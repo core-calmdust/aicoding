@@ -49,12 +49,29 @@ const out = { king: [], max: [], boat: [], safe: [] }, seen = new Set();
 const keyOf = s => Array.from(s.b).join(',') + '|' + s.dice.join(',');
 // greedy: the biggest capture first, then the biggest after it
 function greedyPts(s) { let c = E.clone(s), pts = 0; for (let n = 0; n < 2; n++) { if (c.turn !== 3 || c.ph !== 'move') break; const ms = E.moves(c); if (!ms.length) break; let best = null, bv = -1; for (const m of ms) { const v = c.b[m.t] ? E.VAL[E.typeOf(c.b[m.t])] : 0; if (v > bv) { bv = v; best = m; } } const before = c.pts[3]; E.apply(c, best); pts += c.pts[3] - before; } return pts; }
-function tryTake(s) {
+// (2026-12-05 ユーザー：王のパズルの目に変化を) the king block alone, also used on the same position with the other throws
+const kingPool = {};
+function kingTry(s, all, N, k) {
+  if (out.king.length >= WANT.king * 8) return false;
+  const dk = s.dice.slice().sort().join(); if ((kingPool[dk] || 0) >= 14) return false;   // at most 14 candidates per throw
+  const ok = all.filter(x => x.f.king);
+  const caps = new Set(E.moves(s).filter(m => s.b[m.t]).map(m => m.f + '.' + m.t)).size;
+  if (!ok.length || ok.length / N > .12 || caps < 2) return false;
+  const two = ok.every(x => x.p.ms.length === 2);
+  // two moves needed (the harder kind) — or, on a throw that is not a double, one capture hidden among at least three (few plans do it):
+  // doubles give most of the two-move kind, so without this the theme was nearly all 3-3 / 4-4 / 5-5
+  if (!two && (s.dice[0] === s.dice[1] || caps < 3 || ok.length / N > .08)) return false;
+  const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0];
+  kingPool[dk] = (kingPool[dk] || 0) + 1; out.king.push({ one: !two, P: spec(s, 'king', 0, sol.p.ms, ok.length, N), lvl: (two ? 2 : 0) + (ok.length / N < .04 ? 1 : 0) }); seen.add(k); return true;
+}
+function tryTake(s, onlyKing) {
   if (s.done || s.ph !== 'move' || s.turn !== 3 || s.ctrl[3] !== 3 || !E.kingOn(s, 3)) return;
   const k = keyOf(s); if (seen.has(k)) return;
   const all = judgeAll(s), N = all.length; if (N < 6) return;
   // king
-  if (out.king.length < WANT.king * 2) { const ok = all.filter(x => x.f.king); if (ok.length && ok.length / N <= .12 && ok.every(x => x.p.ms.length === 2) && new Set(E.moves(s).filter(m => s.b[m.t]).map(m => m.f + '.' + m.t)).size >= 2) { const one = false; /* (2026-12-04 review: no 'take the king that stands there' in one move; at least two captures to choose from) */ const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.king.push({ P: spec(s, 'king', 0, sol.p.ms, ok.length, N), lvl: (one ? 0 : 2) + (ok.length / N < .04 ? 1 : 0) }); seen.add(k); return; } }
+  if (kingTry(s, all, N, k)) return;
+  if (onlyKing) return;
+  if (false) { const ok = all.filter(x => x.f.king); if (ok.length && ok.length / N <= .12 && ok.every(x => x.p.ms.length === 2) && new Set(E.moves(s).filter(m => s.b[m.t]).map(m => m.f + '.' + m.t)).size >= 2) { const one = false; /* (2026-12-04 review: no 'take the king that stands there' in one move; at least two captures to choose from) */ const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.king.push({ P: spec(s, 'king', 0, sol.p.ms, ok.length, N), lvl: (one ? 0 : 2) + (ok.length / N < .04 ? 1 : 0) }); seen.add(k); return; } }
   // max
   if (out.max.length < WANT.max * 2) { const best = Math.max(...all.map(x => x.f.pts)); if (best >= 3) { const ok = all.filter(x => x.f.pts === best); const g = greedyPts(s); if (ok.length / N <= .1 && (g < best || ok.every(x => x.p.ms.length === 2) && rnd() < .25)) { const sol = ok.sort((a, b) => a.p.ms.length - b.p.ms.length)[0]; out.max.push({ P: spec(s, 'max', best, sol.p.ms, ok.length, N), lvl: (g < best ? 2 : 0) + (ok.length / N < .03 ? 1 : 0) }); seen.add(k); return; } } }
   // safe: only when the king is attacked now
@@ -66,16 +83,23 @@ function tryTake(s) {
 }
 // self-play positions
 let games = 0;
-while ((out.king.length < WANT.king * 2 || out.max.length < WANT.max * 2 || out.safe.length < WANT.safe * 2) && games < 1500) {
+while ((out.king.length < WANT.king * 8 || out.max.length < WANT.max * 2 || out.safe.length < WANT.safe * 2) && games < 1000) {
   games++;
   const s = E.newGame('biruni', null, Math.floor(rnd() * 1e9) + 1); const lv = 5 + Math.floor(rnd() * 5); let n = 0;
   while (!s.done && n++ < 600) {
-    if (s.ph === 'roll') { E.roll(s); if (s.ph === 'move' && !s.done && rnd() < .5) tryTake(turnPos(s, 3 - s.turn)); continue; }
+    if (s.ph === 'roll') {
+      const s0 = E.clone(s); E.roll(s); if (s.ph === 'move' && !s.done && rnd() < .5) {
+        tryTake(turnPos(s, 3 - s.turn));
+        // the same position with the throws the dice did not give (king puzzles only): a spread of throws, not mostly doubles
+        if (out.king.length < WANT.king * 8 && rnd() < .5) for (const { d } of E.COMBOS.stick) { if (d[0] === s.dice[0] && d[1] === s.dice[1]) continue; const c = E.clone(s0); E.roll(c, d.slice()); if (c.ph === 'move' && !c.done && c.turn === s.turn) tryTake(turnPos(c, 3 - c.turn), true); }
+      }
+      continue;
+    }
     const k = s.turn, r = E.think(s, lv, { rnd }); if (!r || !r.plan.length) { E.pass(s); continue; }
     for (const m of r.plan) { const mm = E.moves(s).find(x => x.f === m.f && x.t === m.t && x.pr === m.pr); if (!mm || s.turn !== k) break; E.apply(s, mm); if (s.done || s.turn !== k || s.ph !== 'move') break; }
     if (!s.done && s.turn === k && s.ph === 'move') E.pass(s);
   }
-  if (games % 50 === 0) process.stderr.write(`games ${games}: king ${out.king.length} max ${out.max.length} safe ${out.safe.length}\n`);
+  if (games % 50 === 0) process.stderr.write(`games ${games}: king ${out.king.length} ${JSON.stringify(kingPool)} max ${out.max.length} safe ${out.safe.length}\n`);
 }
 // boat puzzles: built positions
 function boatPuzzle() {
@@ -124,7 +148,11 @@ for (const [id, grp] of [['king', 'attack'], ['max', 'attack'], ['boat', 'attack
   // (2026-12-04 ユーザー「似たような問題が続く」) drop near-copies first: positions from the same game a turn apart
   const ov = (a, b) => { let s = 0, u = 0; for (let q = 0; q < 64; q++) if (a[q] || b[q]) { u++; if (a[q] === b[q]) s++; } return s / (u || 1); };
   const uniq = []; for (const x of out[id].sort((a, b) => a.lvl - b.lvl || b.P.k / b.P.of - a.P.k / a.P.of)) if (!uniq.some(y => ov(x.P.b, y.P.b) > .55)) uniq.push(x);
-  const L = uniq;
+  // (2026-12-04 re-review: 27 of the 40 king puzzles had 5-5) at most a quarter of a theme on one throw, the rest by order
+  const cnt = {}, cap = id === 'king' ? Math.ceil(WANT[id] / 8) : Math.ceil(WANT[id] / 4)   /* (2026-12-05 ユーザー：王のパズルの目に変化を) king: at most 5 per throw */, capped = [], rest = [];
+  let ones = 0;   // king: the one-capture kind at most 12 of 40
+  for (const x of uniq) { const k = x.P.d.slice().sort().join(); if ((cnt[k] || 0) < cap && !(x.one && ones >= 12)) { cnt[k] = (cnt[k] || 0) + 1; if (x.one) ones++; capped.push(x); } else rest.push(x); }
+  const L = capped.length >= WANT[id] ? capped : capped.concat(rest.sort((a, b) => (a.one ? 1 : 0) - (b.one ? 1 : 0)).slice(0, WANT[id] - capped.length)).sort((a, b) => a.lvl - b.lvl);
   const want = WANT[id], pick = [];
   if (L.length <= want) pick.push(...L); else for (let i = 0; i < want; i++) pick.push(L[Math.round(i * (L.length - 1) / (want - 1))]);
   themes.push({ id, grp, list: pick.map(x => x.P) });

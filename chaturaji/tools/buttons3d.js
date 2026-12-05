@@ -24,17 +24,17 @@ const HOST = process.env.CHT_HOST || 'http://localhost:8804', DPR = +(process.ar
   // tap a DOM button at its centre — only if the button itself is the topmost element there
   const tapBtn = async sel => { const r = await page.evaluate(sel => { const b = document.querySelector(sel); if (!b) return null; const q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, top = document.elementFromPoint(x, y); return { x, y, hit: !!top && (top === b || b.contains(top)), over: top ? (top.id || top.className || top.tagName) + '' : '' }; }, sel); if (!r) return { found: false }; if (r.hit) await page.touchscreen.tap(r.x, r.y); return Object.assign({ found: true }, r); };
   // ① roll
-  if (!(await until(() => { const a = window.__chaturajiTable; if (!a) return false; const s = a._debug.st(); return s && s.turn === 3 && s.ph === 'roll' && document.querySelector('.chdock button'); }, 900000))) bad.push('あなたの番（振る）まで来ない');
+  if (!(await until(() => { const a = window.__chaturajiTable; if (!a) return false; const s = a._debug.st(); return s && s.turn === 3 && s.ph === 'roll' && document.querySelector('.cjdock button'); }, 900000))) bad.push('あなたの番（振る）まで来ない');
   else {
-    const r = await tapBtn('.chdock button.roll');
+    const r = await tapBtn('.cjdock button.roll');
     if (!r.found) bad.push('「振る」が見つからない'); else if (!r.hit) bad.push('「振る」がほかの層に隠れている: ' + r.over); else {
       const done = await until(() => { const s = window.__chaturajiTable._debug.st(); return s.ph === 'move' || s.turn !== 3; }, 60000);
       (done ? ok : bad).push('振る' + (done ? '：目が出た ' + JSON.stringify((await S()).dice) : '：反応なし'));
     }
     // ② end the turn
     if ((await S()).turn === 3 && (await S()).ph === 'move') {
-      await until(() => document.querySelector('.chdock button.end'), 20000);
-      const r2 = await tapBtn('.chdock button.end');
+      await until(() => document.querySelector('.cjdock button.end'), 20000);
+      const r2 = await tapBtn('.cjdock button.end');
       if (!r2.found) bad.push('「番を終える」が見つからない'); else if (!r2.hit) bad.push('「番を終える」がほかの層に隠れている: ' + r2.over);
       else { const d2 = await until(() => window.__chaturajiTable._debug.st().turn !== 3, 30000); (d2 ? ok : bad).push('番を終える' + (d2 ? '' : '：反応なし')); }
     }
@@ -51,9 +51,9 @@ const HOST = process.env.CHT_HOST || 'http://localhost:8804', DPR = +(process.ar
   const alive = await page.evaluate(() => !!window.__chaturajiTable && document.getElementById('bv') && document.getElementById('bv').classList.contains('playing'));
   (alive ? ok : bad).push('駒を選んで Esc' + (alive ? '：選択だけ外れ、卓は残る' : '：卓が閉じた'));
   await tapSq(3 * 8 + 1); await tapSq(3 * 8 + 0);
-  const promo = await until(() => document.querySelector('.chpromo button'), 10000);
+  const promo = await until(() => document.querySelector('.cjpromo button'), 10000);
   if (!promo) bad.push('成りの札が出ない'); else {
-    const r3 = await tapBtn('.chpromo button');
+    const r3 = await tapBtn('.cjpromo button');
     if (!r3.hit) bad.push('成りの札がほかの層に隠れている: ' + r3.over); else { await page.waitForTimeout(2500); const t = await page.evaluate(() => { const E = window.ChaturajiEngine, s = window.__chaturajiTable._debug.st(); return E.typeOf(s.b[3 * 8 + 0]); }); (t && t !== 5 ? ok : bad).push('成りの札をタップ：' + (t && t !== 5 ? '成った（種類 ' + t + '）' : '成らない')); }
   }
   // ⑤ one Esc in a game under way keeps the table

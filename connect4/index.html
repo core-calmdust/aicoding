@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=4">
+<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<style>:root{--gob-base:#112c31;--gob-face:#314043;--gob-face-h:#394a4d;--gob-face-a:#2a383b;--gob-face-d:#263335;--gob-rim:#495d61;--gob-rim-h:#60787d;--gob-rim-d:#3e595f;--gob-rim2:#3b6067;--gob-rim2-h:#5a8790;--gob-ink:#eeece1;--gob-sub:#c9d4cb;--gob-ink-d:#627e84}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #112c31 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -1228,13 +1229,13 @@ body .info-line{font-size:12.5px}
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/headerbar.js?v=71"></script>
+<script src="../shared/headerbar.js?v=73"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=15l14"></script>
 <script src="../shared/watchpause.js?v=2l14"></script>
 <script src="../shared/resign.js?v=3l14"></script>
-<script src="../shared/ruletour.js?v=33tw"></script>
+<script src="../shared/ruletour.js?v=35tw"></script>
 <script src="../shared/tick.js?v=2l14"></script>
 <script src="i18n-online.js?v=l14-hb1"></script>
 <script src="firebase-config.js?v=ac1sh1"></script>
@@ -3447,7 +3448,7 @@ document.addEventListener('keydown', e => {
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261204gf18b-tb1" defer></script>
+<script src="../shared/atlas.js?v=20261205gbmj" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>

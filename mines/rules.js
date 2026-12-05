@@ -300,5 +300,5 @@ function wireList(host, onPick) {
     HB.thumb(cv, pos.P, A.M && A.M.boardPal ? A.M.boardPal() : null, { mask: pos.st.open, flags: pos.st.flag, ring: B0.from || [] }); }); });
 }
 const firstOfTech = k => LES_ORDER.find(id => TECH_G[id[0]] === k) || 'b1';
-window.MinesRules = { open, close, lesson, listHtml, wireList, firstOfTech, lessonCount: () => LES_ORDER.length, get page() { return page; }, LES_ORDER };
+window.MinesRules = { open, close, lesson, listHtml, wireList, firstOfTech, lessonCount: () => LES_ORDER.length, get page() { return page; }, get pages() { return PAGES; }, get live() { return live; }, LES_ORDER };
 })();

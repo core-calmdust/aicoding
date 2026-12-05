@@ -143,6 +143,10 @@ const RMQ = { matches: false };   // effects follow the game's own settings, nev
 const NUMFONT = '"Jost", "Zen Maru Gothic", system-ui, sans-serif';
 const CORAL = [232, 132, 118];
 const calm = c => { const y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return c.map(v => (v + (y - v) * .3) * .93); };
+// how strong the neon is (2026-12-05: two versions for the user to compare): 0 = the calm look (default), 1 = the white core and the soft
+// glow halfway back to the first neon (the colours stay as muted as now). Try it with ?neon=1 in the address.
+const NEON = (() => { try { const q = new URLSearchParams(location.search).get('neon'); return q != null ? Math.max(0, Math.min(1, +q || 0)) : (window.SLIT_NEON != null ? window.SLIT_NEON : 1); } catch (e) { return 1; } })();
+const NV = (calm, mid) => calm + (mid - calm) * NEON;
 function create(cv, opts = {}) {
   const ctx = cv.getContext('2d', { alpha: true });
   let P = null, M = null;           // the puzzle, the marks (0 empty, 1 line, 2 ×)
@@ -170,7 +174,7 @@ function create(cv, opts = {}) {
   function placeLayers() {
     if (!bEl) return;
     const s = bEl.style; s.position = 'absolute'; s.left = cv.offsetLeft + 'px'; s.top = cv.offsetTop + 'px'; s.width = W + 'px'; s.height = Hh + 'px';
-    s.pointerEvents = 'none'; s.mixBlendMode = 'screen'; s.filter = `blur(${Math.max(3, Math.round(LW * 1.25))}px)`; s.opacity = '.32';
+    s.pointerEvents = 'none'; s.mixBlendMode = 'screen'; s.filter = `blur(${Math.max(3, Math.round(LW * 1.25))}px)`; s.opacity = String(NV(.32, .55));
     bEl.width = Math.max(1, Math.round(W / 2)); bEl.height = Math.max(1, Math.round(Hh / 2));
     bloomKey = '';
   }
@@ -446,7 +450,7 @@ function create(cv, opts = {}) {
     const key = Math.round(col[0]) + ',' + Math.round(col[1]) + ',' + Math.round(col[2]) + ':' + (clearT ? Math.round((tNow - clearT) / 40) : 0) + ':' + eAnim.size;
     if (key === bloomKey) return; bloomKey = key;
     const b = bEl.getContext('2d'); b.setTransform(.5, 0, 0, .5, 0, 0); b.clearRect(0, 0, W, Hh);
-    b.lineCap = 'round'; b.strokeStyle = rgbS(col, .7); b.lineWidth = LW * 1.8; b.beginPath();
+    b.lineCap = 'round'; b.strokeStyle = rgbS(col, .7); b.lineWidth = LW * NV(1.8, 2.3); b.beginPath();
     for (let e = 0; e < M.length; e++) if (M[e] === 1) { const [p, q] = edgePts(e); b.moveTo(p[0], p[1]); b.lineTo(q[0], q[1]); }
     b.stroke();
     // the numbers glow faintly too (not the satisfied ones)
@@ -486,7 +490,7 @@ function create(cv, opts = {}) {
       c.strokeStyle = rgbS(mix(C.arrow, [255, 255, 255], .25), .9); c.lineWidth = Math.max(1.4, u * .035); c.beginPath(); c.moveTo(mx - r, my - r); c.lineTo(mx + r, my + r); c.moveTo(mx + r, my - r); c.lineTo(mx - r, my + r); c.stroke();
     }
     // lines: a neon tube (the ink) with a bright core
-    const core = mix(col, [255, 255, 255], .3);
+    const core = mix(col, [255, 255, 255], NV(.3, .55));
     const drawSeg = (ax, ay, bx, by, w, st) => { c.strokeStyle = st; c.lineWidth = w; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); };
     c.lineCap = 'round'; c.lineJoin = 'round';
     const segs = [];
@@ -499,11 +503,11 @@ function create(cv, opts = {}) {
       segs.push([a[0], a[1], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, an && an.add && f < 1]);
     }
     // the shadow-glow under the tubes (on the canvas itself: the bloom layer adds the soft light)
-    c.strokeStyle = rgbS(col, .1); c.lineWidth = LW * 1.6; c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
+    c.strokeStyle = rgbS(col, NV(.1, .2)); c.lineWidth = LW * NV(1.6, 2.1); c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
     let lw = LW; if (turn && ta < 1) lw = LW * (1 + .35 * Math.sin(ta * Math.PI));
     if (ct >= 0) lw = LW * (1 + .25 * Math.sin(clamp(ct / 900, 0, 1) * Math.PI));
     c.strokeStyle = rgbS(col); c.lineWidth = lw; c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
-    c.strokeStyle = rgbS(core, .38); c.lineWidth = Math.max(1, lw * .26); c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
+    c.strokeStyle = rgbS(core, NV(.38, .7)); c.lineWidth = Math.max(1, lw * NV(.26, .34)); c.beginPath(); for (const s of segs) { c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); } c.stroke();
     // the growing tip of a fresh line: a bright bead
     for (const s of segs) if (s[4]) { c.fillStyle = rgbS(core, .95); c.beginPath(); c.arc(s[2], s[3], lw * .62, 0, 7); c.fill(); }
     // points: small; a point on the loop is lit (part of the tube), a branch (3+ lines) is coral

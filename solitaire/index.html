@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-solitaire') || '{}') || {}).set || {}; document.documentElement.dataset.felt = S.defV === 3 ? (S.felt || 'teal') : 'teal'; document.documentElement.dataset.back = (S.backV === 3 && ['skullBlack', 'skull', 'gangsta', 'ornate', 'ornateBlack', 'floral', 'floralBlack', 'azure', 'azureBlack', 'hex', 'cube', 'red', 'blue', 'crimson', 'navy'].includes(S.back)) ? S.back : 'skullBlack'; document.documentElement.dataset.court = S.defV === 3 ? (S.court || 'gangsta') : 'gangsta'; document.documentElement.dataset.face = 'classic'; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=4">
+<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<style>:root{--gob-base:var(--felt2)}   /* 主ボタン・副ボタンの色の元＝この卓・パネルの色（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -126,13 +127,13 @@
 <script src="variants.js?v=2"></script>
 <script src="solver.js?v=2"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="../shared/headerbar.js?v=71"></script>
-<script src="../shared/ruletour.js?v=33tw"></script>
+<script src="../shared/headerbar.js?v=73"></script>
+<script src="../shared/ruletour.js?v=35tw"></script>
 <script src="table.js?v=19"></script>
 <script src="app.js?v=31"></script>
 <script src="../shared/ngtabs.js?v=38"></script>
 <script src="rules.js?v=4"></script>
-<script src="../shared/atlas.js?v=20261204gf18b-tb1" defer></script>
+<script src="../shared/atlas.js?v=20261205gbmj" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
 <script src="../shared/langsel.js?v=2l14" defer></script>

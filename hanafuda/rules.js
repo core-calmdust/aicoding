@@ -145,6 +145,13 @@ function board(api, html) {
   const extra = b.querySelector('.hfr-btns') ? 64 : 0;
   const cw = Math.max(30, Math.min((w - 16 - (maxPer - 1) * 10) / maxPer, (h - extra - rows * 34 - 16) / rows / 1.656, 150));
   b.style.setProperty('--rcw', cw + 'px');
+  shrinkFit(b); requestAnimationFrame(() => shrinkFit(b));
+}
+// then shrink until every card and button is inside the board (the shared course gives the board less room on a phone in landscape)
+function shrinkFit(b) {
+  const over = () => { const r = b.getBoundingClientRect(); if (!r.height) return false; return [...b.querySelectorAll('.hf, .mbtn')].some(e => { const q = e.getBoundingClientRect(); return q.bottom > r.bottom + 1 || q.top < r.top - 1 || q.right > r.right + 1 || q.left < r.left - 1; }); };
+  let c = parseFloat(b.style.getPropertyValue('--rcw')) || 60;
+  for (let k = 0; k < 14 && c > 22 && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
 }
 const PAGES = [
   { id: 'months', setup(api) {
@@ -186,7 +193,7 @@ function koikoiPages() {
 function tourOf(c) {
   if (tours[c]) return tours[c];
   const el = document.createElement('div'); el.className = 'rt-course'; el.dataset.c = c; document.getElementById('rulesBody').appendChild(el);
-  tours[c] = RuleTour.create({ mount: el, store: storeOf(c), lang: () => A.LANG(), aspect: () => c !== 'koikoi' && innerHeight > innerWidth * 1.3 ? 'fill' : 1.25, /* portrait phones: the added rules' boards take all the free space */ sound: k => A.sfx(k),
+  tours[c] = RuleTour.create({ mount: el, store: storeOf(c), lang: () => A.LANG(), aspect: () => c !== 'koikoi' && innerHeight > innerWidth * 1.3 ? 'fill' : innerHeight <= 560 && innerWidth > innerHeight && innerWidth < 1040 ? 0.92 : 1.25, /* phones held sideways: a narrower board leaves the text column room */ /* portrait phones: the added rules' boards take all the free space */ sound: k => A.sfx(k),
     close: () => A.closeOv('#rulesOverlay'), play: () => { A.closeOv('#rulesOverlay'); if (c !== A.curGame()) A.newWith(c); },
     lessons: () => { A.closeOv('#rulesOverlay'); window.HFLessons && HFLessons.open(c); }, onMark: () => pick(),
     pages: c === 'koikoi' ? koikoiPages() : HFVRules.pages(c) });
@@ -202,7 +209,21 @@ function pick() {
     const ids = (c === 'koikoi' ? ['months', 'match', 'draw', 'kinds', 'yaku', 'koi'] : HFVRules.pages(c).slice(1).map(p => p.id));
     const all = ids.every(id => done[id]);
     return `<button type="button" role="tab" data-c="${c}" class="${c === course ? 'on' : ''}" aria-selected="${c === course}">${E(A.t('g.' + c))}${all ? '<small class="ok">✓</small>' : ''}</button>`; }).join('');
+  inHd();
 }
+// (2026-12-05) phones held sideways: the switch row sits in the course's top row (between the step bar and ×), so the guide's
+// text and the task get that height. Only when the step bar keeps at least 90px; otherwise the row stays above.
+const SHORTQ = matchMedia('(orientation:landscape) and (max-height:560px)');
+function inHd() {
+  const body = document.getElementById('rulesBody'), box = document.getElementById('hfRtPick'); if (!body || !box) return;
+  body.classList.remove('hf-inhd'); body.style.removeProperty('--hfpw');
+  if (!SHORTQ.matches || !body.clientWidth) return;
+  body.classList.add('hf-inhd');
+  const pw = Math.ceil(box.getBoundingClientRect().width);
+  if (body.clientWidth - 104 - (pw + 12) < 90) { body.classList.remove('hf-inhd'); return; }
+  body.style.setProperty('--hfpw', pw + 12 + 'px');
+}
+addEventListener('resize', () => { if (document.getElementById('rulesOverlay').classList.contains('on')) inHd(); });
 function show(c, i) {
   const old = tours[course]; if (old && course !== c) old.stop();
   course = c;
@@ -210,6 +231,7 @@ function show(c, i) {
   document.querySelectorAll('#rulesBody > .rt-course').forEach(el => { el.hidden = el.dataset.c !== c; });
   pick();
   tour.open(i || 0);
+  requestAnimationFrame(inHd);
 }
 window.HFRules = {
   // c: the rule (default: the one being played); i: the page (the new-game dialog's rule buttons open page 1, after the intro)

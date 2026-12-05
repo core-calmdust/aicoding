@@ -17,11 +17,11 @@ const STEPS = [
   { id: 'months', ch: 1, center: true, pics: [[0, 1, 2, 3], [8, 9, 10, 11]] },
   { id: 'kinds', ch: 1, center: true, pics: [[0, 4, 1, 2]], labels: true },
   { id: 'table', ch: 1, at: ['#myHand', '#field', '#deck', '#myCaps'] },
-  { id: 'play1', ch: 2, act: 9, at: ['#myHand ' + card(9), '#field ' + card(8)], done: s => s.log.length >= 1 && s.log[0].card === 9 },
+  { id: 'play1', ch: 2, act: 9, at: ['#myHand ' + card(9), '#field ' + card(8)], glow: ['#myHand ' + card(9)],   /* (2026-12-05) only the card to play glows; the field's card is shown, not lit */ done: s => s.log.length >= 1 && s.log[0].card === 9 },
   { id: 'drew', ch: 2, at: ['#myCaps', '#deck'], when: s => s.log.length >= 2 },
   { id: 'opp', ch: 2, at: ['#oppCaps', '#field ' + card(47)], when: s => s.turn === 0 && s.phase === 'play' && s.log.length >= 4 },
-  { id: 'play2', ch: 2, act: 32, at: ['#myHand ' + card(32), '#field ' + card(33)], done: s => s.log.some(e => e.card === 32) },
-  { id: 'koi', ch: 2, top: true, when: s => s.phase === 'koi', done: s => s.phase === 'over', wait: true },
+  { id: 'play2', ch: 2, act: 32, at: ['#myHand ' + card(32), '#field ' + card(33)], glow: ['#myHand ' + card(32)], done: s => s.log.some(e => e.card === 32) },
+  { id: 'koi', ch: 2, top: true, at: ['#koiOverlay.on #btnStop'], when: s => s.phase === 'koi', done: s => s.phase === 'over', wait: true },   /* the 勝負 button glows */
   { id: 'result', ch: 2, top: true, when: s => s.phase === 'over', wait: 'res' },
   { id: 'yaku', ch: 3, center: true, table: true },
   { id: 'double', ch: 3, center: true },
@@ -282,17 +282,18 @@ function draw() {
   const waiting = st.act != null || st.wait;
   const btns = st.last ? `<button type="button" class="mbtn go" id="tuEnd">${A.esc(t('finish'))}</button>`
     : waiting ? `<span class="tu-do">👉 ${A.esc(t('doIt'))}</span>` : `<button type="button" class="mbtn go" id="tuNext">${A.esc(t('next'))}</button>`;
-  box.innerHTML = `<div class="tu-top"><em>${A.esc(t('chap' + st.ch))} · ${A.esc(t('step', { n: idx + 1, m: tot }))}</em><button type="button" class="tu-x" id="tuQuit">${A.esc(t('quit'))}</button></div>
+  box.innerHTML = `<div class="tu-top"><em>${A.esc(t('chap' + st.ch))} · ${A.esc(t('step', { n: idx + 1, m: tot }))}</em><button type="button" class="tu-x" id="tuQuit" data-ovback-close>${A.esc(t('quit'))}</button></div>
     <b class="tu-h">${A.esc(t(st.id + '.t'))}</b><p>${t(st.id + '.b')}</p>${pics(st)}<div class="tu-meter"><i></i></div><div class="tu-btns">${idx > 0 && st.ch !== 2 ? `<button type="button" class="mbtn" id="tuBack">${A.esc(t('back'))}</button>` : ''}${btns}</div>`;
   place();
 }
 function place() {
   const st = cur(); if (!st || !layer) return;
-  const targets = (st.at || []).map(el).filter(Boolean);
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const targets = (st.at || []).map(el).filter(e => e && vis(e)), lit = st.glow ? st.glow.map(el).filter(e => e && vis(e)) : targets;
   // glow on the cards asked for
   document.querySelectorAll('.hf.tu-want').forEach(e => e.classList.remove('tu-want'));
-  if (st.act != null) (st.at || []).forEach(sel => { const e = el(sel); if (e && e.classList.contains('hf')) e.classList.add('tu-want'); });
-  rings.innerHTML = targets.map(e => { const r = e.getBoundingClientRect(); return `<div class="tu-ring" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`; }).join('');
+  if (st.act != null) lit.forEach(e => { if (e.classList.contains('hf')) e.classList.add('tu-want'); });
+  rings.innerHTML = lit.map(e => { const r = e.getBoundingClientRect(); return `<div class="tu-ring" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`; }).join('');
   const mask = layer.querySelector('.tu-mask path'), W = innerWidth, H = innerHeight;
   let d = `M0 0H${W}V${H}H0Z`;
   targets.forEach(e => { const r = e.getBoundingClientRect(); d += `M${r.left - 6} ${r.top - 6}h${r.width + 12}v${r.height + 12}h${-r.width - 12}Z`; });
@@ -322,6 +323,7 @@ function go(i) {
   if (st.when && !st.when(A.state().s)) { box.innerHTML = ''; layer.classList.add('pass', 'dim0'); rings.innerHTML = ''; layer.querySelector('.tu-mask path').setAttribute('d', ''); return; }
   layer.classList.remove('dim0');
   draw();
+  [250, 800].forEach(ms => setTimeout(() => { if (running && cur() === st) place(); }, ms));   // a dialog opening just after (勝負 / こいこい): ring its button
 }
 function ok() {
   A.sfx('ok');
@@ -339,7 +341,7 @@ function onRender() {
 }
 function start() {
   if (!layer) {
-    layer = document.createElement('div'); layer.className = 'tu-layer';
+    layer = document.createElement('div'); layer.className = 'tu-layer'; layer.id = 'tutLayer';   // (#tutLayer: the browser's back ends it — shared/overlayback.js)
     layer.innerHTML = '<svg class="tu-mask"><path fill-rule="evenodd"/></svg><div class="tu-rings"></div><div class="tu-box modal"></div>';
     document.body.appendChild(layer);
     box = layer.querySelector('.tu-box'); rings = layer.querySelector('.tu-rings');
@@ -374,9 +376,9 @@ window.HFTut = {
   offer() {
     let seen = null; try { seen = localStorage.getItem('aicoding-hanafuda-tut'); } catch (e) {}
     if (seen) return;
-    const ov = document.createElement('div'); ov.className = 'overlay on'; ov.id = 'tuOffer';
-    ov.innerHTML = `<div class="modal small tu-offer"><div class="to-art">${C.face(8)}${C.face(32)}</div><h2>${A.esc(t('offer.h'))}</h2><p>${A.esc(t('offer.p'))}</p><div class="modal-actions half"><button type="button" class="mbtn" data-a="no">${A.esc(t('offer.no'))}</button><button type="button" class="mbtn go" data-a="go">${A.esc(t('offer.go'))}</button></div></div>`;
-    document.body.appendChild(ov);
+    const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'tuOffer'; ov.dataset.ovback = '';   // the browser's back = 「あとで」
+    ov.innerHTML = `<div class="modal small tu-offer"><div class="to-art">${C.face(8)}${C.face(32)}</div><h2>${A.esc(t('offer.h'))}</h2><p>${A.esc(t('offer.p'))}</p><div class="modal-actions half"><button type="button" class="mbtn" data-a="no" data-ovback-close>${A.esc(t('offer.no'))}</button><button type="button" class="mbtn go" data-a="go">${A.esc(t('offer.go'))}</button></div></div>`;
+    document.body.appendChild(ov); ov.classList.add('on');   // (.on after it is in the page: the class change is what shared/overlayback.js sees)
     ov.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; ov.remove(); try { localStorage.setItem('aicoding-hanafuda-tut', 'seen'); } catch (er) {} if (b.dataset.a === 'go') start(); });
   },
 };

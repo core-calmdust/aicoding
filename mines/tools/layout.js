@@ -39,7 +39,7 @@ const probe = () => {
   return out;
 };
 (async () => {
-  const srv = await require('./serve.js')(8813), base = 'http://localhost:8813/';
+  const srv = await require('./serve.js')(0), base = 'http://localhost:' + srv.address().port + '/';
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
   const problems = []; let checks = 0;
   const jobs = []; for (const sz of SIZES) for (const lang of LANGS) jobs.push([...sz, lang]);

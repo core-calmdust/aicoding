@@ -684,13 +684,15 @@ let timerI = 0;
 // board that is not tall enough to fill the card left an empty band in it — the card hugs the board (its label, the grid, the margin)
 // and stands in the middle of the free height. PC and phones held sideways keep the card filling the space (the board turns there).
 function fitBoardCard(P) {
-  const w = $('#pBoardWrap'); if (!w) return; w.style.maxHeight = ''; w.style.marginBlock = '';
+  const w = $('#pBoardWrap'); if (!w) return; w.style.maxHeight = ''; w.style.marginTop = w.style.marginBottom = '';
   if (!P || innerWidth >= 1040 || innerWidth > innerHeight) return;
   const W = w.clientWidth, H = w.clientHeight; if (W < 100 || H < 100) return;
   const pad = W < 420 ? 9 : Math.max(14, Math.min(40, Math.min(W, H) * .05)), pe = $('#pPal');
   const top = Math.max(pad, pe && pe.childElementCount && pe.offsetHeight ? pe.offsetTop + pe.offsetHeight + 22 : 0);
   const u = Math.min((W - pad * 2) / P.w, (H - pad - top) / P.h, Math.max(70, Math.min(W, H) / 7.5)), need = Math.ceil(top + u * P.h + pad + 12);
-  if (need < H - 24) { w.style.maxHeight = need + 'px'; w.style.marginBlock = 'auto'; }
+  // (2026-12-05 再レビュー「小さい盤の上の空き」) the card sits high (a quarter of the spare height above it, the rest below, where the
+  // notes appear), not in the middle
+  if (need < H - 24) { w.style.maxHeight = need + 'px'; w.style.marginTop = Math.round(6 + (H - need) * .22) + 'px'; w.style.marginBottom = 'auto'; }
 }
 onRealResize(() => { if (document.body.dataset.screen === 'play' && G && G.P) fitBoardCard(G.P); });
 function ensureBoard() {
@@ -708,13 +710,21 @@ function ensureBoard() {
 // the clock runs from the moment the puzzle opens (2026-12-02 ユーザー「ライン、時間計測は問題を開いた時からにして良い」; before, from
 // the first stroke): it stops while the page is hidden, on the pause button, and holds while a card (#mw, e.g. a new rule's) is
 // over the board. After a time attack's time-up it waits for the next touch (G.wait).
-function startTimer() { if (!G) return; G.running = true; G.held = false; G.wait = false; G.t0 = performance.now(); clearInterval(timerI); timerI = setInterval(tick, 100); tick(); }
+function startTimer() { if (!G) return; G.running = true; G.held = false; G.wait = false; G.t0 = performance.now(); clearTimeout(timerI); tick(); }
 function stopTimer() { if (G && G.running) { G.acc += performance.now() - G.t0; G.running = false; } if (G) G.held = false; clearInterval(timerI); timerI = 0; }
 const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (G.pen || 0) : 0;
 function tick() {
   if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
-  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const e = $('#pTime'), ms = elapsed(), put = x => { if (e && e.textContent !== x) e.textContent = x; }; if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { put(fmt(Math.max(0, left) + 999).replace(/\.\d$/, '')); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { put(fmt(ms).replace(/\.\d$/, '')); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); 
+  // (2026-12-05 再レビュー「待機中も時計で1秒に4回以上動く」) the clock shows whole seconds: the next look is at the next second's
+  // turn (a page or a card hiding it stops it; openModal / closeModal look at once), and the text is written only when it changes
+  clearTimeout(timerI); timerI = 0;
+  if (G && !G.done && (G.running || G.held) && !document.hidden && document.body.dataset.screen === 'play') {
+    const t = G.tl ? ((G.tl - ms) % 1000 + 1000) % 1000 || 1000 : 1000 - ms % 1000;
+    timerI = setTimeout(tick, G.running ? Math.max(40, t + 6) : 1000);
+  }
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const m = board && board.marks;
@@ -732,9 +742,19 @@ function placeTip(e) {
   const pl = $('#play'), bw = $('#pBoardWrap'), ct = $('.pctl'); if (!pl || !bw || !ct) return;
   const P = pl.getBoundingClientRect(), B = bw.getBoundingClientRect(), C = ct.getBoundingClientRect(), h = e.offsetHeight || 40;
   e.style.top = e.style.bottom = '';
-  if (C.top < B.bottom - 4) { e.style.top = '6px'; e.style.bottom = 'auto'; return; }   // (over the slim top bar, not the board)
+  const at = y => { e.style.top = Math.round(y - P.top) + 'px'; e.style.bottom = 'auto'; };
+  // (2026-12-05 再レビュー「PCで吹き出しが操作バーを隠す」) first choice: the empty band inside the board's card, above the grid (under the
+  // theme label) or below it; then the band between the card and the controls; then over the slim top bar
+  if (board && board.puzzle && board.pointXY) {
+    const G = board.puzzle.G, a = board.pointXY(0), z = board.pointXY(G.nP - 1), top = Math.min(a[1], z[1]), bot = Math.max(a[1], z[1]);
+    const pe = $('#pPal'), lab = pe && pe.offsetHeight && getComputedStyle(pe).display !== 'none' ? pe.getBoundingClientRect().bottom : B.top;
+    if (top - 10 - lab >= h + 8) { at((lab + top - 10 - h) / 2); return; }
+    if (B.bottom - (bot + 10) >= h + 8) { at((bot + 10 + B.bottom - h) / 2); return; }
+  }
+  if (C.top < B.bottom - 4) { e.style.top = '6px'; e.style.bottom = 'auto'; return; }   // (the controls at the side: over the slim top bar)
   const gap = C.top - B.bottom;
-  e.style.bottom = (gap >= h + 8 ? P.bottom - C.top + (gap - h) / 2 : P.bottom - C.bottom + Math.max(0, (C.height - h) / 2)) + 'px';
+  if (gap >= h + 8) { at(B.bottom + (gap - h) / 2); return; }
+  e.style.top = '6px'; e.style.bottom = 'auto';   // (no room anywhere: over the top bar, never over the board or the controls)
 }
 function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; placeTip(e); e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
 function hideTip() { $('#pToast').classList.remove('on'); }
@@ -854,6 +874,10 @@ function cleared() {
     ${(G.mode === 'stage' || G.mode === 'var') && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
+  // (2026-12-05 COMMON「クリア後もヘッダーの戻るが効くこと」) the veil leaves the play screen's top bar uncovered (a phone held sideways:
+  // the bar is the left column), so its ‹ still answers while the card is up
+  { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); ov.style.top = ov.style.insetInlineStart = '';
+    if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
@@ -961,12 +985,14 @@ function openModal(html, cls) {
   let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mclose" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
   x.setAttribute('aria-label', xLabel()); x.title = xLabel();
   w.hidden = false; $('#modal').scrollTop = 0; requestAnimationFrame(() => w.classList.add('on'));
+  try { if (G && document.body.dataset.screen === 'play') tick(); } catch (e) {}   // (the clock holds while a card is up)
   clearTimeout(mBackT);
   if (!mHist) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
 }
 function closeModal(how) {
   closeLangPick();
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
+  try { if (G && document.body.dataset.screen === 'play') setTimeout(tick, 0); } catch (e) {}
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
   if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);

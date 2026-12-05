@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニャロロン — the header (logo + title) on phones and PC in all 14 languages: the title is not cut, does not wrap, and
+/* にょろろんアナゴン — the header (logo + title) on phones and PC in all 14 languages: the title is not cut, does not wrap, and
    does not run under the icons. node nobiru/tools/header.js */
 'use strict';
 const W = require('./pw.js');

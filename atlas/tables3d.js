@@ -231,6 +231,8 @@
     // ブレイクスルー (atlas/models/breakthrough.js, 2026-12-05): 'atlas-breakthrough-look' — ウォルナットの象嵌盤 (the default) · 大理石と孔雀石 · 緑の革張り · スレート (the 2D page's four) · メープルとウェンジ · 朱と黒の漆
     breakthrough: { list: ['walnut', 'marble', 'leather', 'slate', 'maple', 'lacquer'], get: () => { const v = ls.get('atlas-breakthrough-look'); return BOARDS.breakthrough.list.includes(v) ? v : 'walnut'; }, set: k => ls.set('atlas-breakthrough-look', k) },
     // アルティメット三目並べ (atlas/models/uttt.js, 2026-12-05): 'atlas-uttt-look' — the 2D page's six boards: 学校の石板 (the default) · くるみと真鍮 · 和紙と墨 · 古紙とインク · 大理石と金 · 桜材と黒檀
+    // ライアーダイス (atlas/models/liarsdice.js, 2026-12-05): 'atlas-liarsdice-look' — the 2D page's four cloths: 緑のラシャ (the default) · 赤茶の革 · 生成りの革 · 紺のラシャ
+    liarsdice: { list: ['baize', 'oxblood', 'tan', 'navy'], get: () => { const v = ls.get('atlas-liarsdice-look'); return BOARDS.liarsdice.list.includes(v) ? v : 'baize'; }, set: k => ls.set('atlas-liarsdice-look', k) },
     uttt: { list: ['slate', 'walnut', 'washi', 'parchment', 'marble', 'cherry'], get: () => { const v = ls.get('atlas-uttt-look'); return BOARDS.uttt.list.includes(v) ? v : 'slate'; }, set: k => ls.set('atlas-uttt-look', k) },
     foxgeese: { list: ['meadow', 'oak', 'bauhaus', 'lux', 'norse', 'delft'], get: () => { let v = ls.get('atlas-foxgeese-look'); v = { slate: 'norse', linen: 'delft', night: 'lux', paper: 'bauhaus' }[v] || v; return BOARDS.foxgeese.list.includes(v) ? v : 'meadow'; }, set: k => ls.set('atlas-foxgeese-look', k) },
     // patolli (atlas/models/patolli.js, 2026-11-16): the 2D page's own board design ('aicoding-patolli' settings.design), as peg — ござ (the default) · 鹿革 · 石板 · 絵文書 · トルコ石 · 夜
@@ -253,7 +255,8 @@
     hitblow: { list: ['midnight', 'casino', 'doodle', 'fruit', 'cipher', 'vault'], get: () => { const v = ls.get('atlas-hitblow-look'); return BOARDS.hitblow.list.includes(v) ? v : 'midnight'; }, set: k => ls.set('atlas-hitblow-look', k) },
     // 立体四目並べ (3D only, atlas/models/cube4.js, remade 2026-11-30 as the game of the 16 posts): 'atlas-cube4-look' — 合板と木の玉 (the default) · 胡桃と真鍮 · クリアアクリル · 大理石と金 · ネオン · キャンディ
     // フリックリンクス (3D only, atlas/models/golf.js, 2026-12-04): 'atlas-golf-look' — the course: グリーンヒルズ (the default) · シーサイドリンクス · レッドキャニオン · ダウンタウン · ギアワークス工場 · ルナベース
-    golf: { list: ['hills', 'links', 'canyon', 'city', 'factory', 'moon', 'snow', 'volcano', 'jungle', 'haunt', 'reef', 'sky', 'toy'], get: () => { const v = ls.get('atlas-golf-look'); return BOARDS.golf.list.includes(v) ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
+    // (2026-12-05 ユーザー：ちゃぶ台メニューでは1番目の盤だけ、コースはゲームの中で選ぶ — the game checks the id against its courses)
+    golf: { list: ['hills'], get: () => { const v = ls.get('atlas-golf-look'); return /^[a-z]{2,12}$/.test(v || '') ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
@@ -344,6 +347,12 @@
     obsidian: { ja: '黒曜石と金', en: 'Obsidian & gold', zh: '黑曜石与金', 'zh-TW': '黑曜石與金', ko: '흑요석과 금', es: 'Obsidiana y oro', fr: 'Obsidienne et or', pt: 'Obsidiana e ouro', de: 'Obsidian & Gold', ru: 'Обсидиан и золото', tr: 'Obsidyen ve altın', id: 'Obsidian & emas', hi: 'ऑब्सिडियन और सोना', ar: 'سبج وذهب' },
     lacquer: { ja: '漆と金蒔絵', en: 'Urushi & gold maki-e', zh: '漆与金莳绘', 'zh-TW': '漆與金蒔繪', ko: '옻칠과 금 마키에', es: 'Laca urushi y oro', fr: 'Laque urushi et or', pt: 'Laca urushi e ouro', de: 'Urushi-Lack & Gold', ru: 'Лак уруси и золото', tr: 'Urushi lake ve altın', id: 'Pernis urushi & emas', hi: 'उरुशी लाख और सोना', ar: 'ورنيش أوروشي وذهب' },
     leather: { ja: '革と金箔押し', en: 'Gilt-tooled leather', zh: '烫金皮革', 'zh-TW': '燙金皮革', ko: '금박 가죽', es: 'Cuero repujado en oro', fr: 'Cuir doré au fer', pt: 'Couro com douração', de: 'Goldgeprägtes Leder', ru: 'Кожа с золотым тиснением', tr: 'Altın varaklı deri', id: 'Kulit berhias emas', hi: 'सुनहरी छाप वाला चमड़ा', ar: 'جلد مذهّب' },
+    },
+    liarsdice: {
+    baize: {"ja": "緑のラシャ", "en": "Green baize", "zh": "绿色台呢", "zh-TW": "綠色檯呢", "ko": "녹색 나사", "es": "Tapete verde", "fr": "Tapis vert", "pt": "Feltro verde", "de": "Grünes Tuch", "ru": "Зелёное сукно", "tr": "Yeşil çuha", "id": "Laken hijau", "hi": "हरा कपड़ा", "ar": "جوخ أخضر"},
+    oxblood: {"ja": "赤茶の革", "en": "Oxblood leather", "zh": "红棕皮革", "zh-TW": "紅棕皮革", "ko": "적갈색 가죽", "es": "Cuero granate", "fr": "Cuir sang-de-bœuf", "pt": "Couro bordô", "de": "Ochsenblutleder", "ru": "Бордовая кожа", "tr": "Bordo deri", "id": "Kulit merah marun", "hi": "गहरा लाल चमड़ा", "ar": "جلد عنابي"},
+    tan: {"ja": "生成りの革", "en": "Natural leather", "zh": "原色皮革", "zh-TW": "原色皮革", "ko": "생가죽", "es": "Cuero natural", "fr": "Cuir naturel", "pt": "Couro natural", "de": "Naturleder", "ru": "Натуральная кожа", "tr": "Doğal deri", "id": "Kulit alami", "hi": "प्राकृतिक चमड़ा", "ar": "جلد طبيعي"},
+    navy: {"ja": "紺のラシャ", "en": "Navy baize", "zh": "藏青台呢", "zh-TW": "藏青檯呢", "ko": "남색 나사", "es": "Tapete azul marino", "fr": "Tapis bleu marine", "pt": "Feltro azul-marinho", "de": "Marineblaues Tuch", "ru": "Тёмно-синее сукно", "tr": "Lacivert çuha", "id": "Laken biru tua", "hi": "गहरा नीला कपड़ा", "ar": "جوخ كحلي"},
     },
     uttt: {
     slate: {"ja": "黒板（石盤）", "en": "School slate", "zh": "黑板（石板）", "zh-TW": "黑板（石板）", "ko": "칠판(석판)", "es": "Pizarra escolar", "fr": "Ardoise d’écolier", "pt": "Lousa escolar", "de": "Schiefertafel", "ru": "Грифельная доска", "tr": "Okul arduvazı", "id": "Batu tulis sekolah", "hi": "स्कूल की स्लेट", "ar": "لوح أردواز مدرسي"},
@@ -501,7 +510,7 @@
   X.boardName = (k, lang, id) => { const g = id && NG[id] && NG[id][k]; if (g) return g[lang] || g.en; const o = N3[k]; if (!o) return k; const n = o[lang] || o.en, c = n.replace(/\s*(?:3D|ثلاثي(?: الأبعاد)?)$/, '').trim(); return c || n; };   // (2026-11-10: the boards' names without '3D')
   // the full games' 「3D盤」 tiles: the board alone, from straight above, no room (atlas/tools/boardicon.html, 2026-11-09)
   X.boardIcon = (id, k) => new URL('img/boardic-' + id + '-' + k + '.webp?v=' + (id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'go' || id === 'gomoku' ? 9 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'chess' ? 7 : 1), ME).href;
-  X.boardThumb = (id, k) => new URL('img/board-' + id + '-' + k + '.webp?v=' + (id === 'golf' ? 4 : id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'hitblow' ? 9 : id === 'go' || id === 'gomoku' ? 9 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'senet' ? 3 : id === 'carrom' ? 5 : id === 'crokinole' ? 5 : id === 'konane' ? 2 : id === 'ludo' ? 2 : id === 'hockey' ? 2 : id === 'peg' ? 10 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'botao' ? 6 : id === 'chess' ? 7 : 1), ME).href;
+  X.boardThumb = (id, k) => new URL('img/board-' + id + '-' + k + '.webp?v=' + (id === 'golf' ? 5 : id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'hitblow' ? 9 : id === 'go' || id === 'gomoku' ? 9 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'senet' ? 3 : id === 'carrom' ? 5 : id === 'crokinole' ? 5 : id === 'konane' ? 2 : id === 'ludo' ? 2 : id === 'hockey' ? 2 : id === 'peg' ? 10 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'botao' ? 6 : id === 'chess' ? 7 : 1), ME).href;
   // choose a board for a game: the shared key is written and the showcase board (if it is that game's) is rebuilt at once
   X.setBoard = (id, k) => { const B = BOARDS[id]; if (!B || !B.list.includes(k)) return; B.set(k); try { dispatchEvent(new CustomEvent('atlas-board', { detail: { id, look: k } })); } catch (e) {} };
   // 駒: the games whose 3D figures come in sets (the board view's panel shows them as a row under 盤; the full game's 「3D駒」 too)
@@ -599,6 +608,15 @@
     } };
   // ブレイクスルー (atlas/models/breakthrough.js SETS, 2026-12-05): 'atlas-breakthrough-pc3' — 柘植と黒檀 (the default) · 雪花石膏と縞瑪瑙 · 銀と青銅 · シーグラスとコバルト (the 2D page's four) · 白磁と瑠璃釉 · 朱漆と黒漆
   // アルティメット三目並べ (atlas/models/uttt.js SETS, 2026-12-05): 'atlas-uttt-pc3' — チョーク (the default) · 朱漆と象牙の駒 (3D tokens) · 墨と朱の筆 · ペンとインク (the 2D page's four)
+  // ライアーダイス (atlas/models/liarsdice.js SETS, 2026-12-05): 'atlas-liarsdice-pc3' — the dice: 骨 (the default) · 黒檀 · 柘植 · 赤い樹脂 (the 2D page's four)
+  PIECES.liarsdice = { list: ['bone', 'ebony', 'boxwood', 'resin'], get: () => { const v = ls.get('atlas-liarsdice-pc3'); return PIECES.liarsdice.list.includes(v) ? v : 'bone'; }, set: k => ls.set('atlas-liarsdice-pc3', k),
+    thumb: k => new URL('img/pc3-liarsdice-' + k + '.webp?v=1', ME).href,
+    names: {
+      bone: {"ja": "骨", "en": "Bone", "zh": "骨", "zh-TW": "骨", "ko": "뼈", "es": "Hueso", "fr": "Os", "pt": "Osso", "de": "Knochen", "ru": "Кость", "tr": "Kemik", "id": "Tulang", "hi": "हड्डी", "ar": "عظم"},
+      ebony: {"ja": "黒檀", "en": "Ebony", "zh": "乌木", "zh-TW": "烏木", "ko": "흑단", "es": "Ébano", "fr": "Ébène", "pt": "Ébano", "de": "Ebenholz", "ru": "Эбен", "tr": "Abanoz", "id": "Eboni", "hi": "आबनूस", "ar": "أبنوس"},
+      boxwood: {"ja": "柘植", "en": "Boxwood", "zh": "黄杨木", "zh-TW": "黃楊木", "ko": "회양목", "es": "Boj", "fr": "Buis", "pt": "Buxo", "de": "Buchsbaum", "ru": "Самшит", "tr": "Şimşir", "id": "Kayu boks", "hi": "बॉक्सवुड", "ar": "خشب البقس"},
+      resin: {"ja": "赤い樹脂", "en": "Red resin", "zh": "红色树脂", "zh-TW": "紅色樹脂", "ko": "빨간 수지", "es": "Resina roja", "fr": "Résine rouge", "pt": "Resina vermelha", "de": "Rotes Harz", "ru": "Красная смола", "tr": "Kırmızı reçine", "id": "Resin merah", "hi": "लाल रेज़िन", "ar": "راتنج أحمر"},
+    } };
   PIECES.uttt = { list: ['chalk', 'token', 'brush', 'ink'], get: () => { const v = ls.get('atlas-uttt-pc3'); return PIECES.uttt.list.includes(v) ? v : 'chalk'; }, set: k => ls.set('atlas-uttt-pc3', k),
     thumb: k => new URL('img/pc3-uttt-' + k + '.webp?v=1', ME).href,
     names: {
@@ -790,6 +808,7 @@
     patolli: ["#170f0b", "radial-gradient(1100px 620px at 14% -14%, rgba(18, 164, 184, 0.26) 0%, transparent 62%), radial-gradient(900px 600px at 112% 116%, rgba(216, 69, 44, 0.24) 0%, transparent 60%), repeating-linear-gradient(45deg, rgba(216, 189, 124, 0.035) 0 6px, transparent 6px 12px)"],
     foxgeese: ["#12150a", "radial-gradient(1200px 700px at 28% -10%, #424b17, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2414, transparent 60%)"],
     latrunculi: ["#15110b", "radial-gradient(1200px 700px at 28% -10%, #433421, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a1a14, transparent 60%)"],
+    liarsdice: ["#0d120e", "radial-gradient(1200px 700px at 28% -10%, #24402f, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2214, transparent 60%)"],
     uttt: ["#0d1210", "radial-gradient(1200px 700px at 28% -10%, #24352d, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2a1c, transparent 60%)"],
     breakthrough: ["#120c08", "radial-gradient(1200px 700px at 28% -10%, #4a2c18, transparent 60%), radial-gradient(900px 600px at 110% 110%, #2a1a10, transparent 60%)"],
     konane: ["#03201f", "radial-gradient(1200px 700px at 28% -10%, #0c5a55, transparent 60%), radial-gradient(900px 600px at 110% 110%, #3a2414, transparent 60%)"],
@@ -3808,4 +3827,5 @@
 
   TABLES[5].floor = (o) => ({ img: leatherFloor(o).image, w: 24, h: 18, dark: true,
     over: 'radial-gradient(80% 70% at 20% 10%, rgba(255,196,120,.20), transparent 62%), radial-gradient(130% 120% at 50% 46%, transparent 52%, rgba(4,8,5,.55))' });
+  try { if (X.placesIn) X.placesIn(); } catch (e) { console.warn('[tables3d] placesIn', e); }   // (a room mounted before this file arrived is built again as the chosen place)
 })();

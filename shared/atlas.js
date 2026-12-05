@@ -61,6 +61,8 @@
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
     { id: 'hearts', cat: 'card', store: ['aicoding-hearts', 'aicoding-hearts-lessons'], href: 'hearts/', color: '#2a5cbc', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 13 },
       name: N("ハーツ", "Hearts", "红心大战", "하트", "Corazones", "Hearts", "Copas", "Hearts", "हार्ट्स", "القلوب", "Червы", "傷心小棧", "Hearts", "Hearts") },
+    { id: 'liarsdice', cat: 'card', also: ['race'], store: ['aicoding-liarsdice', 'aicoding-liarsdice-lessons', 'liarsdice-rated-v1'], href: 'liarsdice/', color: '#2f6a4e', alpha: true, released: '2026-11-28', tags: ['classic', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 4 },
+      name: N("ライアーダイス", "Liar's Dice", "大话骰", "라이어 다이스", "Dados mentirosos", "Dés menteurs", "Dados mentirosos", "Lügenwürfel", "लायर्स डाइस", "نرد الكذّاب", "Кости лжеца", "大話骰", "Dadu Pembohong", "Yalancı Zar") },
     { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
       name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
     { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
@@ -87,8 +89,8 @@
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
       name: N('橋をかけろ', 'Island Bridges', '岛屿连桥', '섬 다리 잇기', 'Puentes entre islas', 'Ponts des îles', 'Pontes entre ilhas', 'Inselbrücken', 'द्वीपों के पुल', 'جسور الجزر', 'Мосты островов', '島嶼連橋', 'Jembatan Pulau', 'Ada Köprüleri') },
-    { id: 'nobiru', cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#e7a1bd', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 360 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
-      name: N('のびのびニャロロン', 'Stretchy Nyaroron', '伸伸喵罗伦', '쭉쭉 냐로론', 'Nyaroron se estira', 'Nyaroron s’étire', 'Nyaroron estica', 'Nyaroron streckt sich', 'न्यारोरोन खिंचे', 'نيارورون يتمدد', 'Няророн тянется', '伸伸喵羅倫', 'Nyaroron Memanjang', 'Uzayan Nyaroron') },
+    { id: 'nobiru', cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#f39a5a', alpha: true, released: '2026-12-04', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 360 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。2026-12-05 チンアナゴのアナゴンが水族館の砂地をうめる「にょろろんアナゴン」に。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
+      name: N('にょろろんアナゴン', 'Nyororon Anagon', '扭扭阿纳贡', '뇨로롱 아나곤', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'न्योरोरोन आनागोन', 'نيورورون أناغون', 'Нёророн Анагон', '扭扭阿納貢', 'Nyororon Anagon', 'Nyororon Anagon') },   /* (2026-12-05 renamed from のびのびニャロロン: a garden eel instead of a stretching cat) */
     { id: 'mathcross', cat: 'puzzle', store: ['aicoding-mathcross'], href: 'mathcross/', color: '#5b6abf', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 1280 },   /* (2026-12-02: 800 stages + 480 variants; 2026-12-01: 計算クロスワード。2D専用のパズル系ページ、ランキングはまいにち数独の Firebase。claude/mathcross-spec.md) */
       name: N('さんすうクロス', 'Math Crossword', '数学填字', '수학 크로스워드', 'Crucigrama matemático', 'Calculs croisés', 'Cruzadinha matemática', 'Rechenrätsel', 'गणित क्रॉसवर्ड', 'الكلمات المتقاطعة الرياضية', 'Математический кроссворд', '數學填字', 'TTS Matematika', 'İşlem Bulmacası') },   /* (names 2026-12-01 v2: each language's usual name for the genre) */
     { id: 'checkers', cat: 'chess', store: ['aicoding-checkers', 'checkers-online-name'], href: 'checkers/', color: '#8e2a3c', released: '2026-10-21', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'mobile'], total: { pz: 500, ls: 13 },
@@ -371,6 +373,7 @@
       const st = (J('aicoding-guandan') || {}).stats || {};
       return { hd: st.hands || 0, ls: cntClear(J('aicoding-guandan-lessons'), 'pass'), ru: rules('guandan') };
     },
+    liarsdice: () => { const st = (J('aicoding-liarsdice') || {}).stats || {}; return { hd: st.games || 0, ls: cntClear(J('aicoding-liarsdice-lessons'), 'pass'), rt: rated('liarsdice-rated-v1'), ru: rules('liarsdice') }; },
     hearts: () => {   // hands played, lessons passed
       const st = (J('aicoding-hearts') || {}).stats || {};
       return { hd: st.hands || 0, ls: cntClear(J('aicoding-hearts-lessons'), 'pass'), ru: rules('hearts') };

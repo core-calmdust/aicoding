@@ -14,39 +14,39 @@
   const L14 = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const TX = {
     ja: { title: 'フリックリンクス', rule: 'ルール', items: 'アイテムあり', pure: 'アイテムなし', holesL: 'ホール数', holesN: '{n}ホール',
-      c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
+      cup_nature: 'ネイチャーカップ', cup_wild: 'ワイルドカップ', cup_town: 'タウンカップ', cup_wonder: 'ワンダーカップ', cup_mystery: 'ミステリーカップ', cup_space: 'スペースカップ', crsB: 'コース', c_haunt: 'ホーンテッドマナー', c_reef: 'ディープリーフ', c_sky: 'スカイアイランド', c_toy: 'おもちゃ箱', c_snow: 'スノーピーク', c_volcano: 'ボルケーノ', c_jungle: 'ジャングルリバー', c_hills: 'グリーンヒルズ', c_links: 'シーサイドリンクス', c_canyon: 'レッドキャニオン', c_city: 'ダウンタウン', c_factory: 'ギアワークス工場', c_moon: 'ルナベース',
       d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
       shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', table: 'テーブル', angle: '視点',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d}cm', wind: '風 {v}', calm: '無風', strokes: '{n}打', total: '合計',
       turn: '{p}の番', think: '{p}がねらっている…', aim: 'ボールを引っぱって狙い、離して打つ', skip: 'タップで早送り', cxl: '離すとキャンセル',
-      cup: 'カップイン！', ob: 'OB！ 1打罰', water: '池ポチャ… 1打罰', acid: '酸のプールに… 1打罰', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
+      cup: 'カップイン！', ob: 'OB！ ペナルティ+1', water: '池ポチャ… ペナルティ+1', acid: '酸のプールに… ペナルティ+1', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
       giveUp: '{p}：{n}打でギブアップ', away: '{p}が遠いので先に打つ',
       r_ace: 'ホールインワン！', r_alb: 'アルバトロス！', r_eagle: 'イーグル！', r_birdie: 'バーディー！', r_par: 'パー', r_bogey: 'ボギー', r_double: 'ダブルボギー', r_more: '+{n}',
       card: 'スコアカード', next: '次のホールへ', holeN: 'ホール {n}', even: 'E',
       stages: 'コース', stageSub: '{a}/{b}ホールでパー以下 · ★{s}', stage: 'コース{c}・{n}番ホール', best: 'ベスト {n}打', noBest: '未挑戦', go: 'あそぶ', cont: '続きから', retry: 'もう一度', nextStage: '次のホール',
       clear: 'クリア！ {n}打（{d}）', fail: '{n}打（{d}）· パー以下で★', star3: '★★★ パーより2打少なく', star2: '★★ パーより1打少なく', star1: '★ パー以内',
-      cl_d: 'ドライバー', cl_s: 'アイアン', cl_w: 'ウェッジ', cl_p: 'パター', cd_d: '一番遠くへ。低く飛んでよく転がる（曲がりやすい）', cd_s: 'ふつうの距離。迷ったらこれ', cd_w: '高く上がってすぐ止まる。バンカーから出すならこれ', cd_p: '転がして打つ。グリーンの上で', rotL: '左に回す（Q）', rotR: '右に回す（E）', selT: 'コースをえらぶ', startH: 'スタートホール', rnd: 'おまかせ', play: 'このコースであそぶ', tipGet: 'ボールを当てると手に入る', howT: 'あそびかた', howM: ['ボールを押して、打ちたい方向と反対へ引っぱる（ほかの所のドラッグで回転、右ドラッグで移動）', '引くほど強く打てる（ゲージの％）', '離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
+      cl_d: 'ドライバー', cl_s: 'アイアン', cl_w: 'ウェッジ', cl_p: 'パター', cd_d: '一番遠くへ。低く飛んでよく転がる（曲がりやすい）', cd_s: 'ふつうの距離。迷ったらこれ', cd_w: '高く上がってすぐ止まる。バンカーから出すならこれ', cd_p: '転がして打つ。グリーンの上で', rotL: '左に回す（Q）', rotR: '右に回す（E）', selT: 'コースをえらぶ', startH: 'スタートホール', rnd: 'おまかせ', play: 'このコースであそぶ', tipGet: 'ボールを当てると手に入る', howT: 'あそびかた', hw: ['引っぱる', '打ちたい方向の反対へ', '引くほど強い', 'ゲージの％が強さ', '離すと打つ', '少ない打数でカップへ', 'ドラッグで回転', '右ドラッグで移動', '画面をなぞると回転', 'クラブとスキルはボールのそばのボタンで'], howM: ['ボールを押して、打ちたい方向と反対へ引っぱる（ほかの所のドラッグで回転、右ドラッグで移動）', '引くほど強く打てる（ゲージの％）', '離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
       howTt: ['ボールを指で押して、打ちたい方向と反対へ引っぱる（ほかの所をなぞると回転）', '引くほど強く打てる（ゲージの％）', '指を離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
       never: 'もう表示しない', note: '「{r}」からいつでも見られます', ok: 'OK',
       lv: ['入門：狙いが大きくぶれる', '初級：まっすぐカップを狙う', '中級：風や坂を読む', '上級：最短の道を正確に攻める'], who: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'],
       you: 'あなた', p1: 'プレイヤー1', p2: 'プレイヤー2' },
     en: { title: 'Flick Links', rule: 'Rule', items: 'With items', pure: 'No items', holesL: 'Holes', holesN: '{n} holes',
-      c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
+      cup_nature: 'Nature Cup', cup_wild: 'Wild Cup', cup_town: 'Town Cup', cup_wonder: 'Wonder Cup', cup_mystery: 'Mystery Cup', cup_space: 'Space Cup', crsB: 'Course', c_haunt: 'Haunted Manor', c_reef: 'Deep Reef', c_sky: 'Sky Islands', c_toy: 'Toy Box', c_snow: 'Snow Peak', c_volcano: 'Volcano', c_jungle: 'Jungle River', c_hills: 'Green Hills', c_links: 'Seaside Links', c_canyon: 'Red Canyon', c_city: 'Downtown', c_factory: 'Gearworks Factory', c_moon: 'Lunar Base',
       d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
       turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull the ball back to aim, let go to hit', skip: 'Tap to speed up', cxl: 'Let go to cancel',
-      cup: 'In the cup!', ob: 'Out of bounds! 1 penalty stroke', water: 'Splash… 1 penalty stroke', acid: 'Into the acid… 1 penalty stroke', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
+      cup: 'In the cup!', ob: 'Out of bounds! Penalty +1', water: 'Splash… Penalty +1', acid: 'Into the acid… Penalty +1', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
       r_ace: 'Hole in one!', r_alb: 'Albatross!', r_eagle: 'Eagle!', r_birdie: 'Birdie!', r_par: 'Par', r_bogey: 'Bogey', r_double: 'Double bogey', r_more: '+{n}',
       card: 'Scorecard', next: 'Next hole', holeN: 'Hole {n}', even: 'E',
       stages: 'Courses', stageSub: 'Par or better on {a}/{b} · ★{s}', stage: 'Course {c} · Hole {n}', best: 'Best {n}', noBest: 'Not played', go: 'Play', cont: 'Continue', retry: 'Retry', nextStage: 'Next hole',
       clear: 'Clear! {n} shots ({d})', fail: '{n} shots ({d}) · par or better for ★', star3: '★★★ Two under par', star2: '★★ One under par', star1: '★ Par or better',
-      cl_d: 'Driver', cl_s: 'Iron', cl_w: 'Wedge', cl_p: 'Putter', cd_d: 'The longest: flies low and runs (and strays more)', cd_s: 'The usual distance — when in doubt', cd_w: 'Flies high and stops dead — the way out of a bunker', cd_p: 'Rolls the ball — for the green', rotL: 'Turn left (Q)', rotR: 'Turn right (E)', selT: 'Choose a course', startH: 'Starting hole', rnd: 'Random', play: 'Play this course', tipGet: 'Hit it with your ball to get it', howT: 'How to play', howM: ['Press the ball and pull away from where you want to hit (drag elsewhere to turn the view, right-drag to move it)', 'The further you pull, the harder (the % gauge)', 'Let go to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
+      cl_d: 'Driver', cl_s: 'Iron', cl_w: 'Wedge', cl_p: 'Putter', cd_d: 'The longest: flies low and runs (and strays more)', cd_s: 'The usual distance — when in doubt', cd_w: 'Flies high and stops dead — the way out of a bunker', cd_p: 'Rolls the ball — for the green', rotL: 'Turn left (Q)', rotR: 'Turn right (E)', selT: 'Choose a course', startH: 'Starting hole', rnd: 'Random', play: 'Play this course', tipGet: 'Hit it with your ball to get it', howT: 'How to play', hw: ['Pull back', 'Away from where you aim', 'Pull further, hit harder', 'The % gauge is the power', 'Let go to hit', 'Hole out in few shots', 'Drag to turn', 'Right-drag to move', 'Slide to turn the view', 'Pick clubs and skills with the buttons by the ball'], howM: ['Press the ball and pull away from where you want to hit (drag elsewhere to turn the view, right-drag to move it)', 'The further you pull, the harder (the % gauge)', 'Let go to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
       howTt: ['Touch the ball and pull away from where you want to hit (slide elsewhere to turn the view)', 'The further you pull, the harder (the % gauge)', 'Lift your finger to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
       never: "Don't show again", note: 'You can see this again under "{r}"', ok: 'OK',
       lv: ['Beginner: a shaky aim', 'Novice: aims straight at the cup', 'Intermediate: reads the wind and the slopes', 'Expert: takes the shortest way, precisely'], who: ['First game', 'Knows the rules', 'Regular player', 'Strong player'],
@@ -107,7 +107,7 @@
 .gftip{position:fixed;z-index:60;transform:translate(-50%,-100%);pointer-events:none;background:#fff;color:#1d2133;border-radius:16px;padding:9px 14px 8px;box-shadow:0 0 0 3px #ff8a1f,0 8px 22px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(78vw,300px);text-align:center;animation:gftip .18s ease-out}.gftip[hidden]{display:none}.gftip b{font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px}.gftip b em{font-style:normal;font-size:20px}.gftip span{font-size:15px;font-weight:800;line-height:1.35}.gftip small{font-size:12px;color:#6b7080;font-weight:700}@keyframes gftip{from{opacity:0;margin-top:6px}}
 .gfsel .gfcard-c{width:min(860px,100%);padding:16px 16px 14px}.gfsel .gfcard-c h2{color:${COLOR};text-shadow:none;margin:0 0 10px;font-size:22px;text-align:center}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
 .gfsh0{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gfsh0 select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:12px;border:0;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6}.gfselft{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,254,248,.85),#fffef8 30%);border-radius:0 0 22px 22px;z-index:2}.gfselft .gfgo{display:block;width:100%;margin:0}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
-.gfsel .gfgo{min-width:min(320px,100%)}.gfwind[hidden]{display:none}
+.gfsel .gfgo{min-width:min(320px,100%)}.gfcs .gfc>div{display:flex;flex-direction:column;gap:3px}.gfcard .gfcups .gfcup,.gfsh .gfcups .gfcup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;padding:8px 3px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;font-size:11px;cursor:pointer;color:#3a4256;transform:none}.gfcard .gfcups .gfcup.on,.gfsh .gfcups .gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}.gfcups .gfcup span{word-break:keep-all;overflow-wrap:anywhere}.gfcups{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}.gfcup{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer;color:#3a4256}.gfcup i{font-style:normal;font-size:24px;line-height:1.1}.gfcup span{font-size:11px;font-weight:900;line-height:1.2;text-align:center}.gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}@media (max-width:620px){.gfcups{grid-template-columns:repeat(3,1fr)}.gfcs{grid-template-columns:1fr!important}.gfcs .gfc{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:6px!important}.gfcs .gfc img{width:112px!important;flex:none}.gfcs .gfc>div{display:flex;flex-direction:column;gap:2px;min-width:0}}.gfwind[hidden]{display:none}
 .gfcard{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.55);padding:14px}.gfcard-c{position:relative;background:#fffdf4;color:#1d2133;border-radius:22px;box-shadow:0 0 0 4px ${COLOR},0 22px 60px rgba(0,0,0,.5);padding:0 0 16px;width:min(680px,100%);max-height:100%;overflow:auto;animation:gfcIn .35s cubic-bezier(.2,1.3,.4,1)}@keyframes gfcIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .gfcard .hd{flex:none;height:auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px 84px 14px 20px;background:linear-gradient(135deg,${COLOR},#1f7a35);color:#fff;border-radius:18px 18px 0 0;overflow:hidden}.gfcard .hd:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(255,255,255,0) 26px 52px)}.gfcard .hd:after{content:'⛳';position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:46px;opacity:.9;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}[dir=rtl] .gfcard .hd:after{right:auto;left:16px}[dir=rtl] .gfcard .hd{padding:16px 20px 14px 84px}@media (max-width:620px){.gfcard h2{font-size:21px}.gfcard .hd:after{font-size:36px}.gfcard .rs{gap:6px}.gfcard .rc{font-size:13px}}
 .gfcard .hd small{flex:none;position:relative;display:block;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85;text-transform:uppercase}.gfcard h2{flex:none;position:relative;margin:2px 0 0;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
@@ -117,8 +117,10 @@
 .gfcard td.tot{font-size:17px;white-space:nowrap;background:#fbf8ec}.gfcard .tp{display:inline-block;margin-inline-start:6px;padding:2px 8px;border-radius:99px;font-size:12px;background:#e9e6da;color:#4a4f60}.gfcard .tp.u{background:#e0453a;color:#fff}.gfcard .tp.o{background:#3e64b8;color:#fff}.gfcard .cr{margin-inline-start:4px}
 .gfcard .lg{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;margin:10px 16px 0;font-size:11px;font-weight:700;color:#7a7d88}.gfcard .lg span{display:inline-flex;align-items:center;gap:5px}.gfcard .lg .mk{width:14px;height:14px;font-size:0;border-width:1.5px}.gfcard .lg .mk.ea,.gfcard .lg .mk.db{box-shadow:0 0 0 1.5px #fff,0 0 0 3px currentColor}
 .gfcard button{display:block;margin:16px auto 0;border:0;border-radius:99px;padding:12px 38px;background:#ff5d5d;color:#fff;font:inherit;font-size:18px;font-weight:900;box-shadow:0 4px 0 #c23b3b;cursor:pointer}.gfcard button:active{transform:translateY(3px);box-shadow:0 1px 0 #c23b3b}
-.gfhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.gfhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px ${COLOR},0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(460px,100%);max-height:100%;overflow:auto}.gfhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:${COLOR}}.gfhow ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.gfhow li{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;line-height:1.35}.gfhow li i{flex:none;width:42px;height:42px;border-radius:50%;background:#e8f6ea;color:${COLOR};display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px}.gfhow label{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;font-weight:700}.gfhow .n{margin:6px 0 0;font-size:13px;color:#6b7080;font-weight:600}.gfhow button{display:block;width:100%;margin-top:14px;border:0;border-radius:99px;padding:13px;background:#ff5d5d;color:#fff;font:inherit;font-size:19px;font-weight:900;box-shadow:0 3px 0 #c23b3b;cursor:pointer}
-@media (min-width:900px) and (hover:hover){.gfhow-c{width:min(620px,60vw);padding:28px 32px 22px}.gfhow li{font-size:19px}.gfcard-c{width:min(820px,70vw)}.gfcard table{font-size:16px}.gfcard h2{font-size:28px}.gfcard .hd{padding:20px 90px 16px 26px}}
+.gfhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.gfhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px ${COLOR},0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(460px,100%);max-height:100%;overflow:auto}.gfhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:${COLOR}}.gfhow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.gfhow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#f1f9f1;border-radius:16px;padding:8px 6px 10px;min-width:0}.gfhow li svg{width:100%;height:auto;display:block}.gfhow li i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:${COLOR};color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900}.gfhow li b{font-size:15px;font-weight:900;line-height:1.25;margin-top:4px;text-wrap:balance}.gfhow li span{font-size:12.5px;font-weight:700;color:#5b6272;line-height:1.3;margin-top:3px;text-wrap:balance}.gfhow .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.gfhow .ops span{display:flex;align-items:center;justify-content:center;text-align:center;gap:7px;background:#f3f4f8;border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800;line-height:1.25;min-width:0}.gfhow .ops span.w{grid-column:1/-1}.gfhow .ft{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-top:14px}.gfhow .ft label,.gfhow .ft .n{margin:0}.gfhow .ops svg{flex:none;width:20px;height:20px}
+@keyframes gfh-pull{0%,12%{transform:translateY(0)}55%,80%{transform:translateY(24px)}100%{transform:translateY(0)}}@keyframes gfh-line{0%,12%{transform:scaleY(0)}55%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}@keyframes gfh-bar{0%,10%{transform:scaleX(.12)}60%,85%{transform:scaleX(1)}100%{transform:scaleX(.12)}}.gfh-f{animation:gfh-pull 2.4s ease-in-out infinite}.gfh-l{transform-origin:60px 44px;animation:gfh-line 2.4s ease-in-out infinite}.gfh-b{transform-origin:22px 0;animation:gfh-bar 2.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.gfh-f,.gfh-l,.gfh-b{animation:none}}
+.gfhow label{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px;font-weight:700}.gfhow .n{margin:6px 0 0;font-size:13px;color:#6b7080;font-weight:600}.gfhow button{display:block;width:100%;margin-top:14px;border:0;border-radius:99px;padding:13px;background:#ff5d5d;color:#fff;font:inherit;font-size:19px;font-weight:900;box-shadow:0 3px 0 #c23b3b;cursor:pointer}
+@media (min-width:900px) and (hover:hover){.gfhow-c{width:min(660px,60vw);padding:28px 32px 22px}.gfhow li b{font-size:19px}.gfhow li span{font-size:14px}.gfhow .ops span{font-size:14.5px}.gfcard-c{width:min(820px,70vw)}.gfcard table{font-size:16px}.gfcard h2{font-size:28px}.gfcard .hd{padding:20px 90px 16px 26px}}
 #bvPz.hbdy{display:flex!important;flex-direction:column;gap:10px;align-items:stretch}#bvPz.hbdy[hidden]{display:none!important}
 .gfstg{display:flex!important;align-items:center;gap:12px;padding:8px 10px!important;text-align:left;width:100%}.gfstg .pic{flex:none;width:76px;height:48px;border-radius:10px;overflow:hidden;background:#cde8c4}.gfstg .pic img{width:100%;height:100%;object-fit:cover;display:block}.gfstg .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gfstg .tx b{font-size:15px}.gfstg .tx small{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gfbar{display:block;height:6px;border-radius:9px;background:#e4eadf;overflow:hidden}.gfbar i{display:block;height:100%;background:linear-gradient(90deg,#9be36b,${COLOR})}
 .gfsh{position:fixed;inset:0;z-index:120;background:rgba(14,20,14,.42);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}.gfsh.on{opacity:1}.gfsh-in{width:min(720px,100vw);max-height:min(92vh,900px);display:flex;flex-direction:column;background:#f8faf3;border-radius:24px 24px 0 0;overflow:hidden;color:#22302a;transform:translateY(30px);transition:transform .22s}.gfsh.on .gfsh-in{transform:none}@media (min-width:820px){.gfsh{align-items:center}.gfsh-in{border-radius:24px}}
@@ -143,16 +145,24 @@
       + (nx ? `<button type="button" class="mxb gfstg" data-daily="${esc(nx)}"><span class="tx"><b>▶ ${esc(tx(lang, 'cont'))}</b><small>${esc(tx(lang, 'c_' + COURSES[Math.max(0, ci)]))} · ${esc(tx(lang, 'holeN', { n: hn }))} · PAR ${nxh ? nxh.par : ''}</small></span></button>` : '');
   }
   function dailyDone() { return false; }
+  // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
+  const CUPDEF = [['nature', '🌿', ['hills', 'links', 'jungle']], ['wild', '🏜️', ['canyon', 'snow', 'volcano']], ['town', '🏙️', ['city', 'factory', 'giant']],
+    ['wonder', '🧸', ['toy', 'candy', 'clock']], ['mystery', '🔮', ['haunt', 'reef', 'crystal']], ['space', '🚀', ['moon', 'sky', 'galaxy']]];
+  const cupsOf = G => CUPDEF.map(([id, ic, cs]) => ({ id, ic, cs: cs.filter(c => G && G.courses.some(o => o.id === c)) })).filter(c => c.cs.length);
   function bookSheet(lang, go) {
     css(); const old = document.getElementById('gfSh'); if (old) old.remove();
     const D = stageData(), G = H(), nx = dailyNext();
     const sh = document.createElement('div'); sh.className = 'gfsh'; sh.id = 'gfSh'; sh.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    sh.innerHTML = `<div class="gfsh-in" role="dialog"><div class="gfsh-h"><span>⛳ ${esc(tx(lang, 'stages'))}</span><button type="button" class="gfsh-x" data-x="1" aria-label="✕">✕</button></div><div class="gfsh-b">${(G ? G.courses : []).map(c => {
+    const CUPS = cupsOf(G), nxc = nx && G && G.holes[nx] ? G.holes[nx].th : 'hills'; let cup = (CUPS.find(c => c.cs.includes(nxc)) || CUPS[0] || {}).id;
+    const paintB = () => { const CP = CUPS.find(c => c.id === cup) || CUPS[0];
+    sh.innerHTML = `<div class="gfsh-in" role="dialog"><div class="gfsh-h"><span>⛳ ${esc(tx(lang, 'stages'))}</span><button type="button" class="gfsh-x" data-x="1" aria-label="✕">✕</button></div><div class="gfcups" style="margin:0 14px 10px">${CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(tx(lang, 'cup_' + c.id))}</span></button>`).join('')}</div><div class="gfsh-b">${(CP ? CP.cs.map(id => G.courses.find(o => o.id === id)) : []).map(c => {
       const st = c.holes.reduce((a, id) => a + stars(D[id], (G.holes[id] || {}).par), 0);
-      return `<div class="gfco"><div class="gfco-h"><img src="${shotImg(c.id)}" alt=""><div><b>${esc(tx(lang, 'c_' + c.id))}</b><small>${esc(tx(lang, 'd_' + c.id))}</small></div><span class="st">★${st}/${c.holes.length * 3}</span></div><div class="gfgrid">${c.holes.map((id, i) => { const h = G.holes[id] || {}, b = D[id], s = stars(b, h.par); return `<button type="button" data-h="${esc(id)}" class="${s ? 'ok' : ''}${id === nx ? ' nx' : ''}"><b>${i + 1}</b><small>PAR${h.par}</small><i>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</i></button>`; }).join('')}</div></div>`; }).join('')}</div></div>`;
+      return `<div class="gfco"><div class="gfco-h"><img src="${shotImg(c.id)}" alt=""><div><b>${esc(tx(lang, 'c_' + c.id))}</b><small>${esc(tx(lang, 'd_' + c.id))}</small></div><span class="st">★${st}/${c.holes.length * 3}</span></div><div class="gfgrid">${c.holes.map((id, i) => { const h = G.holes[id] || {}, b = D[id], s = stars(b, h.par); return `<button type="button" data-h="${esc(id)}" class="${s ? 'ok' : ''}${id === nx ? ' nx' : ''}"><b>${i + 1}</b><small>PAR${h.par}</small><i>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</i></button>`; }).join('')}</div></div>`; }).join('')}</div></div>`; };
+    paintB();
+
     document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
     const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 220); };
-    sh.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { close(); go(b.dataset.h); return; } if (e.target === sh || e.target.closest('[data-x]')) close(); });
+    sh.addEventListener('click', e => { const cp = e.target.closest('[data-cup]'); if (cp) { cup = cp.dataset.cup; paintB(); return; } const b = e.target.closest('[data-h]'); if (b) { close(); go(b.dataset.h); return; } if (e.target === sh || e.target.closest('[data-x]')) close(); });
   }
 
   /* ---------- online: the flick on the wire, the holes of a game ---------- */
@@ -191,6 +201,7 @@
     const youFirst = (+ctx.side || 1) === 1;
     // the course: the 盤 row's (rated: a random one); the holes: all nine, or a run of 1 / 3 from a random start
     let course = T3.BOARDS && T3.BOARDS.golf ? T3.BOARDS.golf.get() : 'hills';
+    if (!G.courses.some(c => c.id === course)) course = 'hills';
     if (rated) course = COURSES[(Math.random() * COURSES.length) | 0];
     let holeIds;
     if (online) { const o = onlineHoles(M.gid, M.v); holeIds = o.holes; course = o.course; }
@@ -215,7 +226,7 @@
       const nb = MG.build(h);
       holeKids.forEach(c => { board.remove(c); c.traverse(o => { if (o.geometry && !o.geometry.__shared && o.geometry.userData && o.geometry.userData.own) o.geometry.dispose(); }); });
       holeKids = [...nb.children]; holeKids.forEach(c => board.add(c));
-      board.userData = nb.userData; U = board.userData; setTimeout(propsOf, 0); U.water = h._list.some(o => o.c === 'W' || o.c === 'L');
+      board.userData = nb.userData; U = board.userData; setTimeout(propsOf, 0); U.water = h._list.some(o => 'WLQU'.includes(o.c));   // (water, acid, lava, rapids: their surfaces move)
       if (ov.parent !== board) board.add(ov);
       kick(400);
     }
@@ -227,7 +238,7 @@
 
     /* ---------- the course scenery (instead of the room), switched by a button ---------- */
     // (the board pops in from above when shown: the ground follows it to where it rests — set again with every framing)
-    const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0), v.z); };
+    const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0) - .3 * U.K, v.z); };   // (2026-12-05 ユーザー：低いタイルがちらつく — a tile as low as the board's foot lay in the very plane of the land: the land a hair lower)
     const SCK = 'atlas-golf-scene';
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
@@ -249,7 +260,8 @@
       if (sceneOn && !scen) {
         const B = h._b, ya = holeYaw(), yc = Math.cos(ya), ys = Math.sin(ya); let hw = 0, hd = 0;   // (the course's half width / length as the land is laid out: along the hole)
         h._list.forEach(o => { for (const [dx, dy] of [[-E.S, 0], [E.S, 0], [0, -E.S], [0, E.S]]) { const [lx, lz] = U.xz(o.x + dx, o.y + dy); hw = Math.max(hw, Math.abs(lx * yc + lz * ys)); hd = Math.max(hd, Math.abs(-lx * ys + lz * yc)); } });
-        scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd }); scenTh = sk;
+        const tiles = h._list.filter(o => !o.s.void).map(o => { const [lx, lz] = U.xz(o.x, o.y); return [lx * yc + lz * ys, -lx * ys + lz * yc]; });   // (the board's own outline, in the land's frame: the land is laid out round it)
+        scen = MG.scenery(h.th, U.K, (B.x1 - B.x0) * U.K, (B.y1 - B.y0) * U.K, { hw, hd, tiles, tr: E.S * U.K }); scenTh = sk;
         sc.add(scen); scenAt();
         // (2026-12-04 全コース90点に) the air: a haze into the distance in the sky's own colour (none on the Moon), and each land's light
         const P = MG.THEME[h.th] || MG.THEME.hills, FOG = { hills: [70, 330], links: [60, 300], canyon: [80, 360], city: [55, 300], factory: [40, 170], snow: [70, 330], volcano: [60, 300], jungle: [50, 260], haunt: [40, 240], reef: [4, 70], sky: [90, 360], toy: [80, 300] }[h.th];
@@ -283,12 +295,17 @@
       bob();
     }
     let bobRaf = 0;
+    // (2026-12-05 ユーザー：回転オブジェクトは常に回転) the windmills turn all the time. tv(): their clock; a flick carries where they stood (shot.mt)
+    let tvOff = 0, millLive = true, millBase = 0; const tv = () => performance.now() / 1000 - tvOff;
     function bob() {   // the capsules float and turn while there are any (a gentle frame loop, as the neon boards)
       cancelAnimationFrame(bobRaf); if (stopped) return;
       let last = 0;
-      const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); if (now - last < 33) return; last = now;
-        if (document.hidden || (T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag'))) return;
-        const s = now / 1000, fl = U && U.water && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible); if (!fl && !any) return; if (fl) kick(60);
+      const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); const smooth = sceneOn && ((MG.sea && MG.sea()) || (U && U.flag));   // (2026-12-05 ユーザー：60fpsでも良い) the scenery's own motion — cars, sea, the flag — every frame; the rest at 30
+        if (!smooth && now - last < 33) return; last = now;
+        if (document.hidden) return;
+        const idle = T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag');   // (no input for a while: the capsules and the water rest — but what moves in the scenery, the cars, the windmills, keeps moving while it is on the screen: 2026-12-05 ユーザー)
+        if (idle && !(MG.sea && MG.sea() && sceneOn) && !(millLive && MG.mill && MG.mill(tv())) && !(U && U.flag && windLv() > 0)) return;
+        const s = now / 1000, fl = U && (U.water || (MG.sea && MG.sea() && sceneOn)) && MG.flow && MG.flow(s), any = itemsG.some(g => g && g.visible), wd = windStep(now), ml = millLive && MG.mill && MG.mill(tv()), fw = flagStep(s); if (!fl && !any && !wd && !ml && !fw) return; if (fl || wd || ml || fw) kick(120);
         itemsG.forEach((g, i) => { if (!g) return; g.userData.orb.position.y = 3 + Math.sin(s * 2 + i) * .5; g.userData.orb.rotation.y = s * 1.4 + i; g.userData.ring.rotation.z = s * .8 + i; }); kick(60); };
       bobRaf = requestAnimationFrame(step);
     }
@@ -406,7 +423,7 @@
     function fitNow() { const now = performance.now(); if (now - fadeT > 120) { fadeT = now; setTimeout(occlude, 0); } if (T3.turn) T3.turn(camCur.yaw); if (scen && baseYaw) scen.rotation.y = camCur.yaw - baseYaw.a; const o = Object.assign({}, camCur); delete o.yaw; T3.fit(o); windShow(); placeBtns(); }
     function camStep(now) {
       camRaf = 0; if (stopped || !camTo) return;
-      const dt = Math.min(.05, (now - camLast) / 1000); camLast = now;
+      const dt = Math.max(0, Math.min(.05, (now - camLast) / 1000)); camLast = now;   // (never back in time: after a long frame the clock of the frame is behind)
       const w0 = 4.2; let moving = false;
       for (const k in camTo) { const x = camCur[k], v = camV[k] || 0, d = camTo[k] - x, a = w0 * w0 * d - 2 * w0 * v, nv = v + a * dt; camV[k] = nv; camCur[k] = x + nv * dt;
         const sc = k === 'fov' ? 30 : k === 'pitch' || k === 'yaw' ? 1 : Math.max(1, Math.abs(camTo.w)); if (Math.abs(d) / sc > 2e-4 || Math.abs(nv) / sc > 2e-3) moving = true; else { camCur[k] = camTo[k]; camV[k] = 0; } }
@@ -439,7 +456,40 @@
     const powEl = document.createElement('div'); powEl.className = 'gfpow'; powEl.hidden = true; document.body.appendChild(powEl);
     // the wind (a dial at the bottom right)
     const windEl = document.createElement('div'); windEl.className = 'gfwind'; (document.getElementById('bv') || document.body).appendChild(windEl);
+    // the wind made visible: pale streaks drifting over the course the way it blows — the stronger the wind, the more of them, the longer and the faster
+    let windG = null, windS = [], windH = null, windT = null, windL = 0;
+    function windFx() {
+      if (windG) { ov.remove(windG); windG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); windG = null; } windS = [];
+      const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]); if (v < 1 || !U || !U.xz) return;
+      const lvl = Math.max(1, Math.round(v / 10)), p0 = U.xz(0, 0), p1 = U.xz(w[0], w[1]), dx = p1[0] - p0[0], dz = p1[1] - p0[1], dl = Math.hypot(dx, dz) || 1, ang = Math.atan2(dz, dx), k = K() / .05 * .36;
+      if (!windT) { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.55, 'rgba(255,255,255,.55)'); g.addColorStop(.9, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 32);
+        const g2 = x.createLinearGradient(0, 0, 0, 32); g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(.5, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g2; x.fillRect(0, 0, 256, 32); windT = new TH.CanvasTexture(c); }
+      windG = new TH.Group(); ov.add(windG);
+      const n = Math.min(16, 3 + lvl * 2);
+      for (let i = 0; i < n; i++) {
+        const len = (2.6 + lvl * .7 + Math.random() * 2) * k, g = new TH.PlaneGeometry(len, (.16 + Math.random() * .14) * k, 18, 1).rotateX(-Math.PI / 2), a = g.attributes.position, amp = (.1 + Math.random() * .22) * k, ph = Math.random() * 6.28, curl = Math.random() < .3;
+        for (let j = 0; j < a.count; j++) { const t = a.getX(j) / len + .5, e = curl ? Math.max(0, t - .55) / .45 : 0; a.setZ(j, a.getZ(j) + Math.sin(t * 4.2 + ph) * amp * (.3 + t * .7) + e * e * amp * 2.4); a.setY(j, Math.sin(t * 3.1 + ph * 1.7) * amp * .35 + e * e * amp * 1.2); }
+        const me = new TH.Mesh(g, new TH.MeshBasicMaterial({ map: windT, transparent: true, opacity: 0, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false })); me.rotation.y = -ang; me.renderOrder = 6; me.visible = false; windG.add(me);
+        windS.push({ m: me, t: -Math.random() * 3, d: 0, x: 0, z: 0 });
+      }
+      windG.userData = { dx: dx / dl, dz: dz / dl, sp: (2.2 + lvl * .8) * k, lvl, k, cells: h._list.filter(o => !o.s.void) };
+    }
+    function windStep(now) {   // → true while there are streaks to move
+      if (!windG || !windS.length) return false;
+      const dt = Math.min(.1, Math.max(0, (now - windL) / 1000)); windL = now; const D = windG.userData;
+      for (const s of windS) { s.t += dt;
+        if (s.t < 0) continue;
+        if (!s.d) { const c = D.cells[Math.random() * D.cells.length | 0], p = W3(c.x, c.y, E.ground(h, c.x, c.y)); s.d = 1.5 + Math.random() * 1.3; const off = (Math.random() - .5) * 3 * D.k;
+          s.x = p[0] - D.dx * D.sp * s.d * .5 - D.dz * off; s.z = p[2] - D.dz * D.sp * s.d * .5 + D.dx * off; s.y = p[1] + (.5 + Math.random() * 1.6) * D.k; s.m.visible = true; }
+        if (s.t > s.d) { s.m.visible = false; s.m.material.opacity = 0; s.d = 0; s.t = -(.2 + Math.random() * (3.2 / D.lvl)); continue; }
+        s.m.position.set(s.x + D.dx * D.sp * s.t, s.y, s.z + D.dz * D.sp * s.t); s.m.material.opacity = Math.sin(Math.PI * s.t / s.d) * Math.min(.7, .34 + D.lvl * .06); }
+      return true;
+    }
+    // (2026-12-05 ユーザー：風の強さで旗がなびく方向とバタバタする感じ) the flag flies down the wind and flaps the harder it blows
+    const windLv = () => { const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]); return v < 1 ? 0 : Math.max(1, Math.round(v / 10)); };
+    function flagStep(t) { if (!U || !U.flag || !MG.flagWave || !U.xz) return false; const w = h.wind || [0, 0], p0 = U.xz(0, 0), p1 = U.xz(w[0], w[1]); return MG.flagWave(U.flag, t, Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), windLv()); }
     function windShow() {
+      if (windH !== h) { windH = h; windFx(); if (windS.length) bob(); }
       const w = h.wind || [0, 0], v = Math.hypot(w[0], w[1]);
       if (v < 1) { windEl.innerHTML = `<span style="font-size:22px">🍃</span><span>${esc(L('calm'))}</span>`; return; }
       // screen direction: board x / y, as the camera shows it (rolled on wide screens)
@@ -486,8 +536,9 @@
       rr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
       table: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h18l-2 3H5z"/><path d="M6 12v7M18 12v7"/></svg>',
     };
+    let crsOn = false;   // (2026-12-05 ユーザー：盤の選択は1つにして、コースはゲームの中で変える) a ⛳ button to change course mid-game
     function sideHtml() {
-      return `<button type="button" data-k="whole" class="${whole ? 'on' : ''}" title="${esc(L(whole ? 'near' : 'whole'))}" aria-label="${esc(L(whole ? 'near' : 'whole'))}">${ICO.whole}</button>`
+      return (crsOn ? `<button type="button" data-k="crs" title="${esc(L('crsB'))}" aria-label="${esc(L('crsB'))}"><span style="font-size:22px;line-height:1">⛳</span></button>` : '') + `<button type="button" data-k="whole" class="${whole ? 'on' : ''}" title="${esc(L(whole ? 'near' : 'whole'))}" aria-label="${esc(L(whole ? 'near' : 'whole'))}">${ICO.whole}</button>`
         + `<button type="button" data-k="view" title="${esc(L('angle'))}" aria-label="${esc(L('angle'))}">${topView ? ICO.view : ICO.top}</button>`
         + `<button type="button" data-k="rl" title="${esc(L('rotL'))}" aria-label="${esc(L('rotL'))}">${ICO.rl}</button><button type="button" data-k="rr" title="${esc(L('rotR'))}" aria-label="${esc(L('rotR'))}">${ICO.rr}</button>`;
     }
@@ -495,6 +546,7 @@
     side.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'); if (!b || stopped) return; SND.click();
       if (b.dataset.k === 'rl' || b.dataset.k === 'rr') { rotate(b.dataset.k === 'rl' ? -1 : 1); return; }
+      if (b.dataset.k === 'crs') { if (cardEl || phase !== 'aim' || busy || over) return; tok++; phase = 'wait'; courseSheet(beginHoleFirst); return; }
       if (b.dataset.k === 'whole') { whole = !whole; panOff = [0, 0]; frame('aim'); }
       else if (b.dataset.k === 'view') { topView = !topView; ls.set(VK, topView ? 'top' : 'angle'); frame(phase === 'anim' ? 'follow' : 'aim'); }
       side.innerHTML = sideHtml(); setTimeout(placeBtns, 700);
@@ -568,7 +620,7 @@
       if (!drag || e.pointerId !== drag.id) return;
       try { el.releasePointerCapture(drag.id); } catch (er) {}
       drag = null; document.documentElement.classList.remove('hand-drag'); powEl.hidden = true;
-      if (aim && aim.pow >= .03 && canAim()) { const a = aim; aim = null; const shot = E.wobble({ ang: a.ang, pow: a.pow, club }, (Math.random() * 1e9) | 0, 0); if (armed) shot.sk = armed; shoot(shot); return; }
+      if (aim && aim.pow >= .03 && canAim()) { const a = aim; aim = null; const shot = E.wobble({ ang: a.ang, pow: a.pow, club }, (Math.random() * 1e9) | 0, 0); if (armed) shot.sk = armed; if (!online) shot.mt = tv() % 1e4; shoot(shot); return; }
       aim = null; showGuides(null);
     }
     function cancel() { if (drag) { try { el.releasePointerCapture(drag.id); } catch (er) {} } drag = null; aim = null; powEl.hidden = true; document.documentElement.classList.remove('hand-drag'); }
@@ -601,7 +653,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=13', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=15', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };
@@ -629,10 +681,10 @@
       return new Promise(done => {
         const F = sim.frames, N = F.length / 3, ball = balls[p], t0 = performance.now(); let el2 = 0, last = t0, ev = 0, lastFollow = 0;
         (function step() {
-          if (stopped) return done();
+          if (stopped) { millLive = true; return done(); }
           const now = performance.now(); el2 += Math.max(0, now - last) / 1000 * speedUp; last = now;
           const fi = Math.min(N - 1, Math.floor(el2 * 60)), x = F[fi * 3], y = F[fi * 3 + 1], z = F[fi * 3 + 2];
-          placeBall(p, x, y, Math.max(z, -8)); if (MG.mill) MG.mill(fi / 60);
+          placeBall(p, x, y, Math.max(z, -8)); if (MG.mill) { if (fi < N - 1) { millLive = false; MG.mill(millBase + fi / 60); tvOff = performance.now() / 1000 - (millBase + fi / 60); } else millLive = true; }
           ball.userData.mesh.rotation.x += .2 * speedUp; ball.userData.sh.visible = z - E.ground(h, x, y) < 6;
           while (ev < sim.events.length && sim.events[ev].t <= el2) {
             const e = sim.events[ev++];
@@ -649,7 +701,7 @@
           fx(now);
           if (now - lastFollow > 220) { lastFollow = now; followAt = [x, y]; frame('follow', .05); }
           kick(120);
-          if (fi < N - 1 || effects.length) requestAnimationFrame(step); else done();
+          if (fi < N - 1 || effects.length) requestAnimationFrame(step); else { millLive = true; done(); }
         })();
       });
     }
@@ -661,7 +713,11 @@
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; bb.hidden = true; clearGuides(); hintShot = null; cancel(); tipHide(); panOff = [0, 0];
       if (online && !auth) shot = fromWire(M.quant(toWire(shot)));   // (the flick as it goes on the wire: both sides play exactly it)
-      const p = m.turn, b = m.balls[p], my = tok;
+      const p = m.turn, b = m.balls[p], my = tok, sx0 = b.x, sy0 = b.y;
+      if (MG.mill && MG.mill(tv())) {   // a hole with windmills
+        if (shot.mt == null || online) { delete shot.mt; const P = Math.PI / (E.MILLW || 2.4), w = (P - (tv() % P)) % P;   // (a flick planned or sent without it: it leaves when the sails come round to where its reckoning has them)
+          if (w > .03) await new Promise(r => setTimeout(r, w * 1000)); if (stopped) return; tvOff = performance.now() / 1000; }
+        millBase = shot.mt || 0; }
       (shot.club === 'p' ? SND.putt : SND.swing)(shot.pow);
       if (shot.sk) toast(SKI[shot.sk] + ' ' + L('s_' + shot.sk));
       const sim = E.simulate(h, b.x, b.y, shot, { frames: true, items: m.items });
@@ -676,6 +732,8 @@
       await playback(sim, p); if (stopped || my !== tok) return;
       m = r.m; const info = r.info;
       armed = '';
+      // (2026-12-05) a flick that got nowhere (met a step and came back): the AI reckons wider next time, as after a wet one
+      if (!info.pen) { const b0 = m.balls[p]; if (b0 && !b0.done && Math.hypot(b0.x - sx0, b0.y - sy0) < 6) { const k = h.id + ':' + Math.round(b0.x) + ',' + Math.round(b0.y); wet[p] = { k, n: (wet[p].n || 0) + 1 }; } }
       if (info.pen) {
         { const b0 = m.balls[p], k = h.id + ':' + Math.round(b0.x) + ',' + Math.round(b0.y); wet[p] = wet[p].k === k ? { k, n: wet[p].n + 1 } : { k, n: 1 }; }
         (info.res === 'water' ? SND.splash : SND.bad)();
@@ -822,9 +880,16 @@
     /* ---------- how to play (first time) ---------- */
     const HK = 'atlas-golf-howto';
     function howtoCard(done) {
-      const steps = L(mousey() ? 'howM' : 'howTt'), ic = ['☝', '💪', '🏌', '⛳'];
+      const w = L('hw'), m = mousey(), G = COLOR, FL = (x, y) => `<path d="M${x} ${y}v-20" stroke="#6b7080" stroke-width="2" stroke-linecap="round"/><path d="M${x} ${y - 20}l12 4-12 5z" fill="#ff5d5d"/><ellipse cx="${x}" cy="${y}" rx="7" ry="2.6" fill="#2b3a2e"/>`,
+        BALL = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>`, FIN = '<circle r="8" fill="#ff8a1f" opacity=".28"/><circle r="4.5" fill="#ff8a1f"/>';
+      const pic = [   // pull back (the finger draws away, the aim runs the other way) · the gauge fills · let go: the ball flies to the cup
+        `<svg viewBox="0 0 120 84">${FL(60, 16)}<path d="M60 36V22" stroke="${G}" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M54 25l6-8 6 8z" fill="${G}"/><path class="gfh-l" d="M60 44v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/>${BALL(60, 44)}<g transform="translate(60 46)"><g class="gfh-f">${FIN}</g></g></svg>`,
+        `<svg viewBox="0 0 120 84"><path class="gfh-l" d="M60 20v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round" style="transform-origin:60px 20px"/>${BALL(60, 20)}<g transform="translate(60 22)"><g class="gfh-f">${FIN}</g></g><rect x="20" y="62" width="80" height="12" rx="6" fill="#dfe3ea"/><clipPath id="gfhc"><rect x="22" y="64" width="76" height="8" rx="4"/></clipPath><g clip-path="url(#gfhc)"><g transform="translate(0 64)"><rect class="gfh-b" x="22" y="0" width="76" height="8" fill="url(#gfhg)"/></g></g><linearGradient id="gfhg"><stop offset="0" stop-color="#5cc04a"/><stop offset=".6" stop-color="#ffc83a"/><stop offset="1" stop-color="#ff5d5d"/></linearGradient><text x="108" y="72" font-size="11" font-weight="900" fill="#5b6272" text-anchor="middle">%</text></svg>`,
+        `<svg viewBox="0 0 120 84">${FL(96, 62)}<path id="gfhp" d="M22 62Q58 2 94 58" fill="none" stroke="${G}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="22" cy="62" r="9" fill="none" stroke="#ff8a1f" stroke-width="2" opacity=".5"><animate attributeName="r" values="5;13" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle><g><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.15;.8;1" calcMode="linear"><mpath href="#gfhp"/></animateMotion>${BALL(0, 0)}</g></svg>`];
+      const OI = { rot: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2v4h-4"/></svg>`, pan: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14M10 3l-2 2M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/></svg>`, club: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L8 15"/><path d="M8 15c-2 0-4 .6-4 1.6S6 18 8.5 17.4z" fill="${G}"/><circle cx="15" cy="15" r="1.6" fill="${G}"/></svg>` };
+      const ops = (m ? [['rot', w[6]], ['pan', w[7]]] : [['rot', w[8]]]).concat([['club', w[9]]]);
       const d = document.createElement('div'); d.className = 'gfhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${steps.map((x, i) => `<li><i>${ic[i]}</i><span>${esc(x)}</span></li>`).join('')}</ol><label><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p><button type="button">${esc(L('ok'))}</button></div>`;
+      d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${pic.map((x, i) => `<li><i>${i + 1}</i>${x}<b>${esc(w[i * 2])}</b><span>${esc(w[i * 2 + 1])}</span></li>`).join('')}</ol><div class="ops">${ops.map(([k, x]) => `<span${k === 'club' || !m ? ' class="w"' : ''}>${OI[k]}${esc(x)}</span>`).join('')}</div><div class="ft"><label><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p></div><button type="button">${esc(L('ok'))}</button></div>`;
       const close = () => { if (d.querySelector('input').checked) ls.set(HK, 'off'); d.remove(); cardEl = null; done(); };
       d.querySelector('button').onclick = close;
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
@@ -838,20 +903,25 @@
     const go = () => { if (choose) courseSheet(beginHoleFirst); else beginHoleFirst(); };
     // (2026-12-04 ユーザー：対戦時のステージはプレイ時に一覧から選ぶ) the courses as cards; tapping one shows it on the table; then the start
     const choose = !stage && !rated && !online;
+    crsOn = choose; side.innerHTML = sideHtml();
     function setupCourse(cid, s0) {
       const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes;
       if (nHoles >= all.length) holeIds = all.slice(); else { if (s0 == null || s0 < 0) s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); }
       course = cid; m = E.newMatch({ holes: holeIds, n: nP, first: youFirst ? 0 : 1, items: itemsOn });
       setHole(holeIds[0]); E.startHole(m, h); makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud(); panOff = [0, 0]; frame('all');
     }
+    // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
+    const CUPS = cupsOf(G);
     function courseSheet(done) {
-      let cid = course, s0 = -1;
+      let cid = course, s0 = -1, cup = (CUPS.find(c => c.cs.includes(course)) || CUPS[0]).id;
       const d = document.createElement('div'); d.className = 'gfcard gfsel'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const parOf = id => G.holes[id].par;
       const paint = () => {
         const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1;
-        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcs">`
-          + G.courses.map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=2" alt="" loading="lazy"><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></button>`).join('') + '</div>'
+        const CP = CUPS.find(c => c.id === cup) || CUPS[0];
+        d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
+          + CUPS.map(c => `<button type="button" class="gfcup${c.id === cup ? ' on' : ''}" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div><div class="gfcs">'
+          + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc${c.id === cid ? ' on' : ''}" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=5" alt="" loading="lazy"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>'
           // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
           + `<div class="gfselft">` + (nHoles < all.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><select data-ss="1"><option value="-1"${s0 < 0 ? ' selected' : ''}>${esc(L('rnd'))}</option>` + Array.from({ length: nS }, (_, i) => `<option value="${i}"${s0 === i ? ' selected' : ''}>${i + 1} · PAR ${parOf(all[i])}</option>`).join('') + '</select></div>' : '')
           + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
@@ -860,6 +930,7 @@
       d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
       d.addEventListener('click', e => {
         const c = e.target.closest('[data-c]'), sb = e.target.closest('[data-s]'), g = e.target.closest('.gfgo');
+        const cp = e.target.closest('[data-cup]'); if (cp) { SND.click(); cup = cp.dataset.cup; paint(); return; }
         if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; setupCourse(cid, 0); } paint(); }
         else if (sb) { SND.click(); s0 = +sb.dataset.s; setupCourse(cid, s0 < 0 ? 0 : s0); paint(); }
         else if (g) { SND.click(); if (T3.BOARDS && T3.BOARDS.golf && T3.BOARDS.golf.set) T3.BOARDS.golf.set(cid); setupCourse(cid, s0); d.remove(); cardEl = null; done(); }
@@ -899,13 +970,13 @@
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); document.documentElement.classList.remove('hand-on', 'hand-drag');
         el.style.touchAction = prevTouch;
-        [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); });
+        [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); }); if (windT) windT.dispose();
         cancelAnimationFrame(camRaf); if (window.AtlasGameOpt && window.AtlasGameOpt[0] === gearOpt) window.AtlasGameOpt = null;
         if (worker) worker.terminate();
         const sc = T3._scene && T3._scene(); if (scen && sc) { sc.remove(scen); sc.fog = null; outdoor(sc, null); } scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
-      _debug: { scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
+      _debug: { windAdv: n => { for (let i = 0; i < n * 20; i++) { windL = performance.now() - 50; windStep(performance.now()); } kick(60); }, wind: () => windS.map(s => [+s.t.toFixed(2), s.m.visible, +s.m.material.opacity.toFixed(2), s.m.position.toArray().map(v => +v.toFixed(1))]), scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
     };
     window.__golfTable = api;
     return api;

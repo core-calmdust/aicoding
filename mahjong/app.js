@@ -721,7 +721,7 @@ const BOSS_IMG = '../images/atlas/av/';
 function clBoss(n) {   // n: Lv.1–10 → { i (0-based band), tier, name, img }
   const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES.riichi; if (!L) return null;
   const i = N.band('riichi', n), b = L[i]; if (!b) return null;
-  return { i, tier: N.tier('riichi', n), name: b.n, img: `${BOSS_IMG}boss-riichi-${i + 1}-${N.top('riichi', i) ? 3 : 2}.webp` };
+  return { i, tier: N.tier('riichi', n), name: b.n, img: `${BOSS_IMG}boss-riichi-${i + 1}-${N.top('riichi', i) ? 3 : 2}.webp${N.avv ? '?v=' + N.avv('riichi') : ''}` };
 }
 function clBossSeat(n) { const B = clBoss(n); if (!B) return classicSeat(2); const c = classicSeat(2); return Object.assign(c, { id: 'clb' + B.i, img: B.img, name: { ja: B.name.ja, en: B.name.en }, boss: B }); }
 // a gift into the Atlas' wallet (once): true when new

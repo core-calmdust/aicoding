@@ -419,5 +419,5 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? -1 : 1)); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); go(page + (rtl ? 1 : -1)); }
 }, true);
-window.SlitherRules = { open, close, get page() { return page; } };
+window.SlitherRules = { open, close, get page() { return page; }, get board() { return live && live.b; }, get pages() { return PAGES.map(p => p.id); }, get done() { return done(); } };   // (board, pages, done: for tools/nav.js)
 })();

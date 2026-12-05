@@ -83,13 +83,15 @@ function item(id) {
   const rows = it.rows.map(([lab, ids], ri) => `<div class="hfr-row"><b>${E(t(lab))}</b><div class="hfr-cards">${ids.map(cid => `<div class="hf ${it.num || r === 'oicho' ? 'num ' : ''}${ri === tapRow && (!it.only || it.only.includes(cid)) ? 'tap' : ''}" data-id="${cid}" ${r === 'oicho' ? nb(cid) : ''}>${C.face(cid)}</div>`).join('')}</div></div>`).join('');
   const btns = it.btns ? `<div class="hfr-btns">${it.btns.map(([v, k]) => `<button type="button" class="mbtn" data-va="${v}">${E(A.t(k))}</button>`).join('')}</div>` : '';
   M().innerHTML = `<h2>${E(t(id + '.t'))}</h2><p class="ls-q">${E(t(id + (prep ? '.b' : '.q')))}</p><div class="hfr ls-board">${rows}${btns}</div><div class="ls-fb" id="lsFb"></div>
-    <div class="modal-actions"><button type="button" class="mbtn" data-vlist>${E(A.t('v.l.back'))}</button><button type="button" class="mbtn go" data-vnext style="${prep ? '' : 'display:none'}">${E(A.t(prep ? 'v.l.got' : 'v.l.next'))}</button></div><button type="button" class="ls-quit" data-close>${E(A.t('v.l.quit'))}</button>`;
+    <div class="modal-actions"><button type="button" class="mbtn" data-vlist data-ovback-close>${E(A.t('v.l.back'))}</button><button type="button" class="mbtn go" data-vnext style="${prep ? '' : 'display:none'}">${E(A.t(prep ? 'v.l.got' : 'v.l.next'))}</button></div><button type="button" class="ls-quit" data-close>${E(A.t('v.l.quit'))}</button>`;
   const b = M().querySelector('.ls-board');
   const per = Math.max(...it.rows.map(x => x[1].length)), nr = it.rows.length;
   // the answer buttons may wrap on a phone: measure them; cards never below 34px
   const fit = () => { const w = b.clientWidth || 600, h = b.clientHeight || 360, bt = b.querySelector('.hfr-btns'), extra = bt ? bt.offsetHeight + 8 : 0;
     b.style.setProperty('--rcw', Math.max(34, Math.min(120, (w - 24 - (per - 1) * 8) / per, (h - extra - nr * 30 - 16) / nr / 1.656)) + 'px'); };
-  fit(); requestAnimationFrame(fit);
+  // then shrink until the board shows everything (a phone in landscape has little height)
+  const fit2 = () => { fit(); let c = parseFloat(b.style.getPropertyValue('--rcw')); for (let k = 0; k < 12 && c > 26 && b.scrollHeight > b.clientHeight + 1; k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); } };
+  fit2(); requestAnimationFrame(fit2);
   if (prep) { prog[id] = 1; saveP(); }
   M().dataset.cur = ''; M().dataset.vcur = id;
 }
@@ -102,7 +104,7 @@ function answer(ok, id) {
 document.addEventListener('click', e => {
   const m = M(); if (!m || !m.contains(e.target)) return;
   const li = e.target.closest('[data-vit]'); if (li) { item(li.dataset.vit); return; }
-  if (e.target.closest('[data-vlist]')) { window.HFLessons.open(rule); return; }
+  if (e.target.closest('[data-vlist]')) { window.HFLsBack = Date.now(); window.HFLessons.open(rule); return; }
   if (e.target.closest('[data-vnext]')) {
     const c = CATS[rule], all = [c.prep.id, ...c.items.map(i => i.id)], i = all.indexOf(m.dataset.vcur);
     if (i + 1 < all.length) item(all[i + 1]); else window.HFLessons.open(rule);

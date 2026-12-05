@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-bridge') || '{}') || {}).set || {}; const d = document.documentElement.dataset; d.felt = S.felt || 'purple'; d.back = S.back || 'ornate'; d.court = S.court || 'classic'; d.cmode = S.cmode || 'simple'; d.face = 'classic'; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=4">
+<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<style>:root{--gob-base:var(--felt2)}   /* 主ボタン・副ボタンの色の元＝この卓・パネルの色（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -117,7 +118,7 @@
 <!-- game result -->
 <div class="overlay" id="resOverlay"><div class="modal small res-modal">
   <div id="resBody" class="res-body"></div>
-  <div class="modal-actions half"><button class="mbtn" id="resClose" data-i18n="close"></button><button class="mbtn go" id="resAgain" data-i18n="r.newGame"></button></div>
+  <div class="modal-actions half res-acts"><button class="mbtn" id="resClose" data-i18n="close"></button><a class="mbtn homebtn" id="resHome" href="../" data-i18n="back"></a><button class="mbtn go" id="resAgain" data-i18n="r.newGame"></button></div>
 </div></div>
 
 <!-- statistics -->
@@ -143,8 +144,8 @@
 <script src="ai.js?v=1"></script>
 <script src="cards.js?v=1"></script>
 <script src="../shared/rulesoffer.js?v=24htbr"></script>
-<script src="../shared/headerbar.js?v=66"></script>
-<script src="../shared/ruletour.js?v=33tw"></script>
+<script src="../shared/headerbar.js?v=73"></script>
+<script src="../shared/ruletour.js?v=35tw"></script>
 <script src="../shared/resign.js?v=3l14"></script>
 <script src="../shared/record.js?v=17"></script>
 <script src="../shared/pickdrop.js?v=8"></script>
@@ -155,10 +156,10 @@
 <script src="puzzles-data.js?v=1"></script>
 <script src="puzzles.js?v=1"></script>
 <script src="lessons.js?v=1"></script>
-<script src="rules.js?v=1"></script>
+<script src="rules.js?v=2"></script>
 <script src="tutorial.js?v=1"></script>
 <script src="../shared/cardbar.js?v=15l14"></script>
-<script src="../shared/atlas.js?v=20261204gf3br" defer></script>
+<script src="../shared/atlas.js?v=20261205gbmj" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
 <script src="../shared/langsel.js?v=2l14" defer></script>

@@ -417,7 +417,7 @@ const BOSS_IMG = '../images/atlas/av/';
 function gbBoss(lv) {
   const N = window.AtlasNPC, L = N && N.BOSSES && N.BOSSES.gbmj; if (!L || !lv) return null;
   const i = N.band('gbmj', lv), b = L[i]; if (!b) return null;
-  return { i, tier: N.tier('gbmj', lv), name: b.n, img: `${BOSS_IMG}boss-gbmj-${i + 1}-${N.top('gbmj', i) ? 3 : 2}.webp` };
+  return { i, tier: N.tier('gbmj', lv), name: b.n, img: `${BOSS_IMG}boss-gbmj-${i + 1}-${N.top('gbmj', i) ? 3 : 2}.webp${N.avv ? '?v=' + N.avv('gbmj') : ''}` };
 }
 function atlasGift(id) { try { const A = window.Atlas; if (!A || !A.load) return false; const W = A.load(); if (!W || W.owned.includes(id)) return false; W.owned.push(id); A.save(W); return true; } catch (e) { return false; } }
 function seatChars(lv) {

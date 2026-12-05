@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* のびのびニャロロン — layout check (playwright + Chrome; ひとふでライン's checker adapted). node nobiru/tools/layout.js [--shots dir] [--langs all]
+/* にょろろんアナゴン — layout check (playwright + Chrome; ひとふでライン's checker adapted). node nobiru/tools/layout.js [--shots dir] [--langs all]
    Screens: home, a level, play (a rule stage), the clear card, settings, rankings (?mock=1), the rules tour (pages 1, 4, 7).
    Sizes: PC 1920×1080, 1366×768, phone 390×844, 360×740, phone sideways 844×390; skins (the app's colours, light and dark): 6 on home and play.
    Finds: anything wider than the window (horizontal overflow), text cut by its box (scrollWidth > clientWidth on
    buttons / labels), buttons whose label wraps to two lines, text under 12 px (also the stage list's labels; a chapter's name broken inside a word; text cut with …), a cell under 40 css px on phones, the board not filling the height when held sideways, (body text under 14 px on phones / 15 px on PC),
    the play screen's bars overlapping the board, the board under 60 % of the free height, controls off screen. */
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs');   // LAY_AQ=day|night: the aquarium's look
 const W = require('./pw.js');
 const args = process.argv.slice(2), base = W.BASE;
 const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -32,7 +32,8 @@ const probe = () => {
   document.querySelectorAll('.rcard p, .hfr-body, .hfr-sec p, .cnote, .rmsg, .hfr-q').forEach(e => { if (!vis(e)) return; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < (phone ? 14 : 15) - .01) out.push(`body text ${fs}px: .${String(e.className).split(' ')[0]}`); });
   if (scr === 'play' && !document.querySelector('.mw:not([hidden])') && document.getElementById('clearOv').hidden) {
     const b = document.querySelector('.pbar').getBoundingClientRect(), c = document.querySelector('.pctl').getBoundingClientRect(), bd = document.getElementById('pBoardWrap').getBoundingClientRect();
-    if (b.width > b.height ? bd.top < b.bottom - 1 : bd.left < b.right - 1) out.push('board under the top bar');   /* (held sideways the bar is a column at the left) */ const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
+    const hit0 = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1, wideP = !!(document.getElementById('pSide') && document.getElementById('pSide').offsetParent);   /* (2026-12-05 wide windows: the bar is a plate at the board's left) */
+    if (wideP || document.documentElement.dir === 'rtl' ? hit0(bd, b) : b.width > b.height ? bd.top < b.bottom - 1 : bd.left < b.right - 1) out.push('board under the top bar');   /* (held sideways the bar is a column at the left) */ const hit = (A, B2) => A.left < B2.right - 1 && A.right > B2.left + 1 && A.top < B2.bottom - 1 && A.bottom > B2.top + 1; if (hit(bd, c)) out.push('board under the controls');
     if (c.bottom > vh + 1) out.push(`controls below the screen (${c.bottom} > ${vh})`);
     const side = c.height > c.width, free = vh - b.height - (side ? 0 : c.height); if (Math.min(bd.height, bd.width) < Math.min(free, vw) * .6 && bd.height < free * .6) out.push(`board small: ${bd.width}×${bd.height}`);
     const B = window.NobiApp && NobiApp.board; if (B && B.puzzle && phone && B.metrics.cs < 40 - .01) out.push(`cell ${B.metrics.cs.toFixed(1)} css px (< 40)`);
@@ -47,7 +48,7 @@ const probe = () => {
   for (const [w, h, mob] of SIZES) for (const lang of LANGS) {
     const ctx = await W.context(b, { viewport: { width: w, height: h }, deviceScaleFactor: mob ? 2 : 1, isMobile: !!mob, hasTouch: !!mob });
     const p = await ctx.newPage(); p.on('pageerror', e => problems.push(`${w}×${h} ${lang}: JS ${e.message}`));
-    await p.addInitScript(l => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-nobiru', JSON.stringify({ seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト' })); }, lang);
+    await p.addInitScript(([l, AQ]) => { if (sessionStorage.getItem('lay-init')) return; sessionStorage.setItem('lay-init', '1'); localStorage.setItem('aicoding-lang', l); if (AQ) localStorage.setItem('aicoding-nobiru-aq', AQ); localStorage.setItem('aicoding-nobiru', JSON.stringify({ seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, st: { '1-1': { s: 3, t: 4200 }, '1-2': { s: 2, t: 6100 } }, name: 'テスト' })); }, [lang, process.env.LAY_AQ || '']);
     await p.goto(base + 'nobiru/?mock=1', { waitUntil: 'networkidle' }); await p.waitForFunction(() => document.body.classList.contains('ready'));
     const themes = lang === 'ja' ? THEMES : ['leaf'];
     const shot = async n => { if (SHOTS) try { await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`), timeout: 90000 }); } catch (e) { console.log(`  (no screenshot ${w}×${h} ${lang} ${n}: ${e.message.split('\n')[0]})`); } };   // (a loaded machine: a slow picture is not a layout problem)

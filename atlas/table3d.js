@@ -814,27 +814,30 @@
       pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35; pen.position.set(W / 2 + 1.15, .16, .6); g.add(pen);
       return g;
     },
-    nobiru() {   // のびのびニャロロン (2026-12-04): a pink pixel room — a raised frame, a sunken floor in two tones, two blocks — and the yellow
-      // Nyaroron stretched through it as a row of soft cubes (lighter every other one), its head a bigger cube with two pointed ears on top,
-      // dark square eyes and pink cheeks; the rest of the floor still to fill
+    nobiru() {   // にょろろんアナゴン (2026-12-05; was のびのびニャロロン): a night-aquarium tank — a rock-blue frame, a floor of sand in two
+      // tones, two rocks — and Anagon the garden eel lying through it out of its burrow: one tube of orange and white bands (a short
+      // rounded piece a cell, joins between), a round head a little wider than the tube with bead eyes and pink cheeks, two small fins,
+      // the sand it has passed glowing pale teal; the rest still to fill
       const TT = T(), g = new TT.Group(), C = 1.25, n = 5, fh = .62, fw = .55, W = n * C;
-      const rim = M({ color: 0xd77a9b, roughness: .55 }), fl1 = M({ color: 0xa7708a, roughness: .85 }), fl2 = M({ color: 0x9d6680, roughness: .85 });
+      const rim = M({ color: 0x6f8fb8, roughness: .6 }), rock = M({ color: 0x7d93ad, roughness: .7 }), fl1 = M({ color: 0xd9bd8a, roughness: .9 }), fl2 = M({ color: 0xcfb27e, roughness: .9 }), glow = M({ color: 0xbfe9df, roughness: .7, emissive: 0x2f6f66, emissiveIntensity: .35 });
       const pos = i => [((i % n) - (n - 1) / 2) * C, (((i / n) | 0) - (n - 1) / 2) * C];
       [[0, -(W + fw) / 2, W + fw * 2, fw], [0, (W + fw) / 2, W + fw * 2, fw], [-(W + fw) / 2, 0, fw, W], [(W + fw) / 2, 0, fw, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, fh, d, .12), rim, x, fh / 2, z)));
-      for (let i = 0; i < n * n; i++) { const [x, z] = pos(i); g.add(mesh(new TT.BoxGeometry(C, .18, C), ((i % n) + ((i / n) | 0)) & 1 ? fl2 : fl1, x, .09, z)); }
-      [6, 17].forEach(i => { const [x, z] = pos(i); g.add(mesh(RB(C, fh, C, .1), rim, x, fh / 2, z)); });
-      // the body along the home's show room answer, 13 cells so far (tail at the bottom-left corner)
       const DXY = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] }; let c = 20; const cells = [c];
-      for (const ch of 'UUUURRRRDDDD'.slice(0, 12)) { const d = DXY[ch]; c += d[0] + d[1] * n; cells.push(c); }
-      const b1 = M({ color: 0xf2c94c, roughness: .45, clearcoat: .4 }), b2 = M({ color: 0xf7d977, roughness: .45, clearcoat: .4 });
-      cells.slice(0, -1).forEach((i, k) => { const [x, z] = pos(i); g.add(mesh(RB(C * .84, .62, C * .84, .16), k & 1 ? b2 : b1, x, .18 + .31, z));
-        const j = cells[k + 1], [x2, z2] = pos(j); g.add(mesh(RB(Math.abs(x2 - x) + C * .5, .5, Math.abs(z2 - z) + C * .5, .12), b1, (x + x2) / 2, .18 + .27, (z + z2) / 2)); });
+      for (const ch of 'UUUURRRRDDDD') { const d = DXY[ch]; c += d[0] + d[1] * n; cells.push(c); }
+      const lit = new Set(cells);
+      for (let i = 0; i < n * n; i++) { const [x, z] = pos(i); g.add(mesh(new TT.BoxGeometry(C, .18, C), lit.has(i) && i !== cells[0] ? glow : ((i % n) + ((i / n) | 0)) & 1 ? fl2 : fl1, x, .09, z)); }
+      [6, 17].forEach(i => { const [x, z] = pos(i); g.add(mesh(RB(C * .92, fh, C * .92, .22), rock, x, fh / 2, z)); });
+      // the burrow at the start
+      { const [x, z] = pos(cells[0]); g.add(mesh(new TT.CylinderGeometry(.5, .56, .06, 24), M({ color: 0xead6ab, roughness: .9 }), x, .2, z)); g.add(mesh(new TT.CylinderGeometry(.34, .34, .07, 20), M({ color: 0x2a2026, roughness: 1 }), x, .21, z)); }
+      const orange = M({ color: 0xf39a5a, roughness: .45, clearcoat: .4 }), white = M({ color: 0xfff4ea, roughness: .45, clearcoat: .4 }), Y = .18 + .26, tw = C * .62;
+      cells.slice(0, -1).forEach((i, k) => { const [x, z] = pos(i); g.add(mesh(RB(tw, .52, tw, .24), k % 3 === 1 ? white : orange, x, Y, z));
+        const j = cells[k + 1], [x2, z2] = pos(j); g.add(mesh(RB(Math.abs(x2 - x) + tw * .7, .46, Math.abs(z2 - z) + tw * .7, .2), k % 3 === 2 ? white : orange, (x + x2) / 2, Y - .02, (z + z2) / 2)); });
       const [hx, hz] = pos(cells[cells.length - 1]), head = new TT.Group();
-      head.add(mesh(RB(C * .98, .8, C * .98, .16), b1, 0, .4, 0));
-      [-1, 1].forEach(s => { head.add(mesh(new TT.ConeGeometry(.2, .42, 4), b1, s * C * .3, .98, -C * .22)); head.add(mesh(new TT.ConeGeometry(.1, .22, 4), M({ color: 0xf2a3b4 }), s * C * .3, 1.0, -C * .19)); });
-      const eye = M({ color: 0x2f2a36, roughness: .3 }), cheek = M({ color: 0xf2a3b4, roughness: .6 });
-      [-1, 1].forEach(s => { head.add(mesh(new TT.BoxGeometry(.13, .04, .22), eye, s * .22, .81, .02)); head.add(mesh(new TT.BoxGeometry(.18, .03, .1), cheek, s * .38, .81, .22)); });
-      head.add(mesh(new TT.BoxGeometry(.2, .03, .06), eye, 0, .81, .28));
+      head.add(mesh(new TT.SphereGeometry(C * .44, 24, 18), orange, 0, .5, 0));
+      const eye = M({ color: 0x2f2a36, roughness: .25, clearcoat: .8 }), cheek = M({ color: 0xf2a3b4, roughness: .6 });
+      [-1, 1].forEach(s => { head.add(mesh(new TT.SphereGeometry(.075, 12, 10), eye, s * .19, .66, .47)); head.add(mesh(new TT.SphereGeometry(.07, 10, 8), cheek, s * .33, .54, .42));
+        head.add(mesh(RB(.22, .08, .3, .04), white, s * .5, .3, -.35)); });   // eyes, cheeks, the pectoral fins at the neck
+      head.add(mesh(new TT.TorusGeometry(.07, .02, 6, 12, Math.PI), eye, 0, .52, .52)); head.children[head.children.length - 1].rotation.set(Math.PI, 0, 0);
       head.position.set(hx, .18, hz); g.add(head);
       return g;
     },
@@ -940,7 +943,7 @@
     const loader = new TT.TextureLoader(), pic = (wg, id, x, y, w, h) => {
       wg.add(mesh(RB(w + .9, h + .9, .3), gold, x, y, .2));
       wg.add(mesh(new TT.PlaneGeometry(w, h), M({ color: 0xf3e9d2, roughness: .9, emissive: 0x7a6040 }), x, y, .37));
-      const t = loader.load('../images/atlas/' + id + '.webp?v=16'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
+      const t = loader.load('../images/atlas/' + id + '.webp?v=17'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
       wg.add(mesh(new TT.PlaneGeometry(w * .86, h * .86), new TT.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: PAINT_GLOW }), x, y, .39));   // (the glow stands in for the picture lamps)
     };
     pic(back, 'chess', -13, 8.6, 5.5, 5.5); pic(back, 'go', 13, 8.6, 5.5, 5.5);
@@ -1101,6 +1104,7 @@
     scene.background = on ? new (T().Color)(bg || '#0b1410').convertSRGBToLinear() : roomBg;
     try { document.body.classList.toggle('solo3d', on); } catch (e) {}
     paintCss(on ? '' : roomCss); if (lampShade && on) lampShade.visible = false;
+    if (!on) placesIn();   // (back from a game's own place: the room must be the chosen one)
     dirty = shadowDirty = true; kick(400);
   }
   /* ---------- scene ---------- */
@@ -1121,7 +1125,15 @@
     k = Math.max(0, Math.min(12, k | 0)); if ((!TABLES[k] && k) || PLACE_OFF.includes(k)) k = 0;
     const same = k === tableStyle; tableStyle = k;
     try { localStorage.setItem('atlas-table', String(k)); } catch (e) {}
-    if (R && scene && !same) {
+    if (R && scene && !same) reroom();
+    say();
+  }
+  // (2026-12-05 ユーザー：書斎を選んでいるのにちゃぶ台になっている) the places (tables3d.js) come after the core: a room mounted before they
+  // arrived was built as the chabudai though another place is chosen, and nothing built it again. tables3d.js calls this when it has run.
+  let roomK = 0;
+  function placesIn() { if (R && scene && !museumOn && (tableStyle && TABLES[tableStyle] ? tableStyle : 0) !== roomK) { console.warn('[table3d] the room is not the chosen place: built again', roomK, tableStyle); reroom(); say(); } }
+  function reroom() {
+    {
       roomGen++; roomObjs.forEach(o => { scene.remove(o); o.traverse && o.traverse(x => { if (x.geometry && !SHARED.has(x.geometry)) x.geometry.dispose(); }); });
       const before = new Set(scene.children); buildRoom(scene, mountOpts.plain || false); roomObjs = scene.children.filter(o => !before.has(o) && o !== root);
       try { envBuild && envBuild(); } catch (e) {}
@@ -1130,7 +1142,6 @@
       if (alignFn) { const c = keyLight && keyLight.shadow.camera; if (c) c.right = -1; fitShadow(); }
       dirty = shadowDirty = true; kick(600);
     }
-    say();
   }
   // 明るさ: 0 暗い（やや抑えた明かり） · 1 標準 · 2 明るい — exposure × BRIGHT[b], the soft light on the board × BOARD_K + BOARD_ADD, a lift of the ambient.
   // Kept in 'atlas-bright2' (the earlier 'atlas-bright' 0 標準 · 1 明るい · 2 とても明るい is read once: 0 → 1, 1 / 2 → 2) (2026-11-07)
@@ -1514,7 +1525,7 @@
     const TT = T(), mode = plain ? 'day' : curTod(), L = LOOK[mode];   // the games themselves are always lit like daytime
     const g = new TT.Group(); scene.add(g); rbCap = 1;
     const FLOOR = -3.4;
-    tblInfo = null; lampShade = null; boardLamp = ambLift = null; roomCss = ''; viewOnly = [];
+    tblInfo = null; lampShade = null; boardLamp = ambLift = null; roomCss = ''; viewOnly = []; roomK = tableStyle && TABLES[tableStyle] ? tableStyle : 0;
     const ST = !plain && tableStyle && TABLES[tableStyle];
     if (ST) {   // one of the other table designs: it builds its own table, surroundings and lights
       rbCap = 4;
@@ -2635,5 +2646,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

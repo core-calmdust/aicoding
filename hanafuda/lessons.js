@@ -275,12 +275,14 @@ function item(id) {
   const rows = it.rows.map(([lab, ids], ri) => `<div class="hfr-row"><b>${E(t(lab))}</b><div class="hfr-cards">${ids.map(cid => `<div class="hf ${ri === tapRow && (!it.only || it.only.includes(cid)) ? 'tap' : ''}" data-id="${cid}">${C.face(cid)}</div>`).join('')}</div></div>`).join('');
   const btns = it.kind === 'koi' ? `<div class="hfr-btns"><button type="button" class="mbtn" data-a="koi">${E(t('go'))}</button><button type="button" class="mbtn go" data-a="stop">${E(t('stop'))}</button></div>` : '';
   M().innerHTML = `<h2>${E(t(id + '.t'))}</h2><p class="ls-q">${E(t(id + (prep ? '.b' : '.q')))}</p><div class="hfr ls-board">${rows}${btns}</div><div class="ls-fb" id="lsFb"></div>
-    <div class="modal-actions"><button type="button" class="mbtn" data-list>${E(t('back'))}</button><button type="button" class="mbtn go" data-next style="${prep ? '' : 'display:none'}">${E(t(prep ? 'got' : 'next'))}</button></div><button type="button" class="ls-quit" data-close>${E(t('quit'))}</button>`;
+    <div class="modal-actions"><button type="button" class="mbtn" data-list data-ovback-close>${E(t('back'))}</button><button type="button" class="mbtn go" data-next style="${prep ? '' : 'display:none'}">${E(t(prep ? 'got' : 'next'))}</button></div><button type="button" class="ls-quit" data-close>${E(t('quit'))}</button>`;
   const b = M().querySelector('.ls-board');
   const per = Math.max(...it.rows.map(r => r[1].length)), nr = it.rows.length, extra = it.kind === 'koi' ? 56 : 0;
   const fit = () => { const w = b.clientWidth || 600, h = b.clientHeight || 360;
     b.style.setProperty('--rcw', Math.max(32, Math.min(120, (w - 24 - (per - 1) * 10) / per, (h - extra - nr * 34 - 16) / nr / 1.656)) + 'px'); };
-  fit(); requestAnimationFrame(fit);
+  // then shrink until the board shows everything (a phone in landscape has little height)
+  const fit2 = () => { fit(); let c = parseFloat(b.style.getPropertyValue('--rcw')); for (let k = 0; k < 12 && c > 26 && b.scrollHeight > b.clientHeight + 1; k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); } };
+  fit2(); requestAnimationFrame(fit2);
   if (prep) { prog[id] = 1; saveP(); }
   M().dataset.cur = id;
 }
@@ -295,7 +297,7 @@ document.addEventListener('click', e => {
   const lr = e.target.closest('[data-lrule]'); if (lr) { lrule = lr.dataset.lrule; list(); return; }
   const tab = e.target.closest('[data-cat]'); if (tab) { cat = tab.dataset.cat; list(); return; }
   const li = e.target.closest('[data-it]'); if (li) { item(li.dataset.it); return; }
-  if (e.target.closest('[data-list]')) { list(); return; }
+  if (e.target.closest('[data-list]')) { window.HFLsBack = Date.now(); list(); return; }
   if (e.target.closest('[data-close]')) { A.closeOv('#lessonOverlay'); return; }
   if (e.target.closest('[data-next]')) {
     const all = CATS.flatMap(c => [c.prep.id, ...c.items.map(i => i.id)]), i = all.indexOf(m.dataset.cur);

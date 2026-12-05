@@ -90,7 +90,14 @@ function appBack() { if (appDepth > 0 && history.state && history.state.scr && h
 // (2026-12-04 ユーザー「戻るボタンが効かない」) the ← buttons go back through the history, and the popstate shows the screen. A back that
 // never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
 // — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
-function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
+// (2026-12-05) "the same screen" is told by a count of screen changes, not the screen's name: a level opened again within the 650 ms
+// (‹ then a quick tap on the next LEVEL) was taken for a dead back and thrown home
+let showN = 0;
+// A dialog just closed by its button still has its own entry on top for 90 ms (closeModal): a ‹ pressed in that moment takes both
+// entries at once (before, the dialog's late back was read as the screen's and the ‹ did nothing — the ranking from the clear card, ×, ‹)
+function histBack(up) { const n0 = showN; clearTimeout(histBack.t); let k = 1;
+  if (mHist && $('#mw').hidden && history.state && history.state.mTop === mId) { clearTimeout(mBackT); mHist = false; k = 2; }
+  try { history.go(-k); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (showN === n0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
@@ -150,7 +157,11 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+// (2026-12-05 PC の新しい配置で ‹ がステージ一覧の1面目と同じ位置に来た) a double click on ‹ must not open the stage under it on the list
+// (only a press on the spot where ‹ was: a quick, deliberate tap elsewhere on the list still opens its stage — back.js taps right away)
+let leftPlayT = 0, leftPlayR = null;
+const fromPlayJust = ev => { if (performance.now() - leftPlayT >= 400 || !leftPlayR || !ev) return false; const r = leftPlayR, m = 6; return ev.clientX >= r.left - m && ev.clientX <= r.right + m && ev.clientY >= r.top - m && ev.clientY <= r.bottom + m; };
+function show(id) { if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -548,7 +559,7 @@ function openLevel(l) {
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = ev => { if (fromPlayJust(ev)) return; const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), HB.sceneOf(gIdx(l, s)), { ink: rec(l, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(l); toNext(); });
 }
@@ -628,10 +639,85 @@ function openVSet(k) {
   const nextS = S.s.findIndex((_, s) => !vRec(k, s));
   $('#stGrid').innerHTML = S.s.map((J, s) => { const r = vRec(k, s), open = vStageOpen(k, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${Math.min(s, 30)}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = ev => { if (fromPlayJust(ev)) return; const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), HB.sceneOf(1000 + VKEYS.indexOf(k) * 40 + s), { ink: vRec(k, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); toNext(); });
   if (!DB.vseen[k]) { DB.vseen[k] = 1; save(); setTimeout(() => vTutor(k), 380); }
+}
+// ---------------------------------------------------------------- PC play layout (2026-12-05 ユーザー「PCだとゲーム画面がスカスカなので
+// ブラウザサイズを活かしたゲーム画面に」): the common header stays on top, the bar and an information panel stand in the left column,
+// the board in the middle is cut to the islands' box (board.js frame mode: one island of sea round the figure) and as large as the
+// window allows, the controls with their names in the right column. app.css "PC play".
+// Three wide shapes (2026-12-05 ユーザー「タブレット横も PC と同じ考え方で」「縦長の PC 画面で盤の上下に大きな余白」), phones unchanged:
+//  - PCW  (a wide window, tablets held sideways too): the left column | the board | the right column (slim under 1280 px);
+//  - TALLW (a PC window about as tall as it is wide or taller): the bar and the information strip above the board, the controls
+//    under it, all as wide as the board;
+//  - TABP (a tablet held upright): the phone's bars, the board cut to the islands' box between them (the theme chip on top of it).
+const PCW = matchMedia('(min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000)');
+const TALLW = matchMedia('(min-width:1040px) and (min-height:560px) and (max-aspect-ratio:6/5)');
+const TABP = matchMedia('(min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5)');
+const framed = () => PCW.matches || TALLW.matches || TABP.matches;
+function fitFrame(P) {
+  const w = $('#pBoardWrap'), pl = $('#play'); P = P || (G && G.bp);
+  w.style.width = w.style.height = w.style.flex = w.style.alignSelf = ''; pl.style.removeProperty('--fw');
+  if (!framed() || !board || !P) { if (board) board.unframe(); return; }
+  const cs = getComputedStyle(pl), top = $('#home .top');
+  if (top && !TABP.matches) document.body.style.setProperty('--topH', top.offsetHeight + 'px');
+  const px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  let aw, ah, chip = 0;
+  if (PCW.matches) { const gap = parseFloat(cs.columnGap) || 20; const own = getComputedStyle($('.pctl')).gridColumnStart === '3'; aw = pl.clientWidth - px - $('.pleft').offsetWidth - (own ? $('.pctl').offsetWidth + gap * 2 : gap); ah = pl.clientHeight - py; }
+  else if (TALLW.matches) { const gap = parseFloat(cs.rowGap) || 16; aw = pl.clientWidth - px; ah = pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2; }
+  else { const r = w.getBoundingClientRect(); aw = r.width; ah = r.height; const pal = $('#pPal'); if (pal && pal.offsetHeight) chip = pal.offsetTop + pal.offsetHeight + 6; }
+  // cells: a seventh of the shorter side of the free area, between 80 and 200 px (a small figure fills the screen without
+  // islands so large that they look clumsy)
+  const place = (aw, ah) => {
+    const cap = Math.max(80, Math.min(200, Math.min(aw, ah - chip) / 7));
+    const f = board.frameFor(P, Math.max(200, aw), Math.max(160, ah), cap, chip);
+    w.style.width = f.w + 'px'; w.style.height = f.h + 'px';
+    if (TABP.matches) { w.style.flex = 'none'; w.style.alignSelf = 'center'; }
+    return f;
+  };
+  if (TALLW.matches) {
+    // (2026-12-05 ユーザー「上下が切れてます」) the strips above and under the board are as wide as the board, and a narrower strip
+    // wraps taller — so the free height is measured again with the strips at their final width, until it stays the same
+    const gap = parseFloat(cs.rowGap) || 16, free = () => pl.clientHeight - py - $('.pleft').offsetHeight - $('.pctl').offsetHeight - gap * 2;
+    let fw = aw;
+    for (let k = 0; k < 5; k++) {
+      pl.style.setProperty('--fw', fw + 'px');
+      const fr = free(), f = place(aw, fr), nf = Math.max(f.w, Math.min(aw, 920));
+      if (Math.abs(nf - fw) < 1) break; fw = nf;
+    }
+    pl.style.setProperty('--fw', fw + 'px'); ah = free();
+  }
+  place(aw, ah);
+  // the last word: nothing may hide under the header or below the window (the board gives way)
+  for (let k = 0; k < 4; k++) {
+    const hb = top && !TABP.matches ? top.getBoundingClientRect().bottom : 0, vh = window.innerHeight;
+    // (the screen may still be sliding in — its entrance animation moves it; measure from where it will rest)
+    const dy = pl.getBoundingClientRect().top - (TABP.matches ? 0 : pl.offsetTop - window.scrollY);
+    const items = [$('.pleft'), $('.pctl'), w].map(e => { const r = e.getBoundingClientRect(); return { top: r.top - dy, bottom: r.bottom - dy, height: r.height }; }).filter(r => r.height > 0);
+    const over = Math.max(0, Math.max(...items.map(r => r.bottom)) - (vh - 6), (hb + 6) - Math.min(...items.map(r => r.top)));
+    if (over < 1) break; ah -= over * (TALLW.matches || TABP.matches ? 1 : 2) + 2; place(aw, ah);
+  }
+}
+addEventListener('resize', () => { clearTimeout(fitFrame.t); fitFrame.t = setTimeout(() => { if (document.body.dataset.screen === 'play' && G) fitFrame(); }, 60); });
+[PCW, TALLW, TABP].forEach(m => m.addEventListener && m.addEventListener('change', () => { if (G) { fitFrame(); if (board) board.resize(); } }));
+// the left panel under the bar: the sea of this stage, the ★★★ target (a bar that empties as the clock runs), the level, its techniques
+// (each opens its page of the rules tour) and how much of the level is cleared. Hidden on phones and tablets (app.css).
+function sideInfo() {
+  const el = $('#pSide'); if (!el || !G) return;
+  const c = HB.stops(DB.theme, G.pal, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[G.pal].k))}</span></div>`;
+  if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
+  if (G.mode === 'stage') {
+    const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
+    h += `<div class="psbox"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${RULES_OF(G.l).map(x => `<button type="button" class="rtag r${x}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
+    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
+  else if (G.mode === 'var') h += `<div class="psbox"><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + G.vk + '.s'))}</b></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
 }
 function playVar(k, s) {
   const S = vSet(k); if (!S) return; const J = S.s[s], P = HE.parse(J);
@@ -679,11 +765,14 @@ function ensureBoard() {
     theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     // (a phone on its side: the chip sits in the left column, off the sea — app.css)
+    frame: () => framed(),
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight && !LAND_LOW.matches ? e.offsetTop + e.offsetHeight + 10 : 0; },
     topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth && !LAND_LOW.matches ? e.offsetLeft + e.offsetWidth : 0; },
     onMove: (st, ev) => { if (!G) return; if (ev.type !== 'blocked') hideTip(); if (ev.type === 'blocked') tip(t('g.blocked'), 1800); if (ev.type === 'back' || ev.type === 'reset') G.undos++;
       if (ev.type === 'add' && G.mode === 'stage' && G.l === 0 && G.s === 0 && !G.taught) { G.taught = 1; setTimeout(() => { if (G && !G.done) tip(t('g.first2'), 3600); }, 900); }
-      saveCur(); updCtl(); },
+      saveCur(); updCtl();
+      // a safety net for the clear card: the board reported done but no card came (1.6 s)
+      if (ev.type === 'add' && board && board.puzzle === G.bp && HE.done(G.bp, board.state)) { const G1 = G; setTimeout(() => { if (G === G1 && !G.done && board && board.cleared && board.puzzle === G.bp) cleared(); }, 1600); } },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
   });
   return board;
@@ -695,9 +784,10 @@ function startTimer() { if (!G) return; G.running = true; G.held = false; G.wait
 function stopTimer() { if (G && G.running) { G.acc += performance.now() - G.t0; G.running = false; } if (G) G.held = false; clearInterval(timerI); timerI = 0; }
 const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (G.pen || 0) : 0;
 function tick() {
-  if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
+  if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden || !$('#rulesWrap').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
-  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const e = $('#pTime'), ms = elapsed(); if (G && G.tl && !G.done) { const left = G.tl - ms; if (e) { e.textContent = fmt(Math.max(0, left) + 999).replace(/\.\d$/, ''); e.classList.toggle('cd', left < 5000); } if (left <= 0 && G.running) timeUp(); } else if (e) { e.textContent = fmt(ms).replace(/\.\d$/, ''); e.classList.remove('cd'); } const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par);
+  const p2 = $('#pPar2'); if (p2 && G) { p2.classList.toggle('over', G.par > 0 && ms > G.par); const m = $('#pParM'); if (m) m.style.setProperty('--f', G.par > 0 ? Math.max(0, 1 - ms / G.par).toFixed(3) : 0); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state;
@@ -708,7 +798,20 @@ function updCtl() {
   $('#cHint').classList.toggle('empty', !(G && G.mode === 'daily') && DB.hints <= 0);
 }
 let tipT = 0;
-function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
+function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; placeTip(e); e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
+// (2026-12-05 iPhone with Safari's bars: the first tip lay over an island of stage 1-1) the tip sits at the bottom of the sea, or at
+// the top (under the theme chip) when that hides fewer islands
+function placeTip(e) {
+  e.style.top = ''; e.style.bottom = '';
+  const B = board, P = B && B.puzzle; if (!P || !B.metrics) return;
+  const r = B.metrics.r + 4, hid = () => { const t = e.getBoundingClientRect(); let n = 0; for (let k = 0; k < P.N; k++) { const [x, y] = B.nodeXY(k); if (x + r > t.left && x - r < t.right && y + r > t.top && y - r < t.bottom) n++; } return n; };
+  const low = hid(); if (!low) return;
+  // a free band of the sea, from the bottom up (the tip's own height, between the theme chip and the bottom)
+  const wrap = e.offsetParent || e.parentNode, H0 = wrap.clientHeight, th = e.offsetHeight, pal = $('#pPal'), top0 = pal && pal.offsetHeight ? pal.offsetTop + pal.offsetHeight + 6 : 8;
+  e.style.bottom = 'auto';
+  for (let y = H0 - th - 8; y >= top0; y -= 6) { e.style.top = y + 'px'; if (!hid()) return; }
+  e.style.top = ''; e.style.bottom = '';
+}
 function hideTip() { $('#pToast').classList.remove('on'); }
 // the stage's colour theme: a small chip under the bar (a swatch of its four colours and its name); it slides in anew with each
 // stage, so a new theme is noticed (2026-12-02 ユーザー「ステージによってテーマが変わる感じ」)
@@ -720,7 +823,7 @@ function showPal(k) {
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
 function setupPlay(P, head) {
-  show('play'); ensureBoard();
+  show('play'); ensureBoard(); $('#pauseOv').hidden = true;
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
   // the rule line under the bar
@@ -729,11 +832,12 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span>` : '';
   $('#pRule').hidden = G.mode !== 'var';
   const sc = HB.SCENES[G.scene] ? G.scene : 'lagoon'; P.sol = P.sol || HE.solve(P); board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
+  G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
   // a technique met for the first time (the first stage of the level that brings it): a card that explains it
+  sideInfo();
   const fresh = G.mode === 'stage' ? newRules(G.l).filter(x => !DB.seenRule[x] && G.s === 0) : [];
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t(isPhone() ? 'g.first' : 'g.firstPc'), 4600), 500);
@@ -776,8 +880,22 @@ let autoT = 0;
 // dialog started the next stage later on its own): any change of screen, the back button, a dialog or the page hidden cancels it,
 // and when it fires it checks that the clear card of the same game is still what is on screen
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
+// (2026-12-05 ユーザー「クリア後のポップアップが出なくなっている」) the card always comes: if anything on the way to it fails (a save, a
+// reward, the rankings), a plain card with the same buttons is shown instead of nothing
 function cleared() {
-  if (!G || G.done) return; stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
+  if (!G || G.done) return;
+  try { clearedCard(); } catch (e) { try { console.error(e); } catch (er) {} clearFallback(); }
+  try { sideInfo(); } catch (e) {}
+}
+function clearFallback() {
+  const ov = $('#clearOv'); if (!G) return; G.done = true;
+  ov.innerHTML = `<div class="cbox"><div class="ctitle">CLEAR!</div><div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button><button class="btn go" id="cHome">${esc(t('home'))}</button></div></div>`;
+  ov.hidden = false; document.body.classList.add('clr'); requestAnimationFrame(() => ov.classList.add('on'));
+  $('#cHome').onclick = () => { closeClear(); goHome(); };
+  $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'var') playVar(G.vk, G.s); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
+}
+function clearedCard() {
+  stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
@@ -826,7 +944,7 @@ function cleared() {
     ${(G.mode === 'stage' || G.mode === 'var') && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  ov.hidden = false; document.body.classList.add('clr'); requestAnimationFrame(() => ov.classList.add('on'));
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -839,7 +957,9 @@ function cleared() {
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'var') playVar(G.vk, G.s); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (G.mode === 'var') openVSet(G.vk); else openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
-  ov.onclick = e => { if (e.target === ov) { clearTimeout(autoT); $('#cNext') && $('#cNext').classList.remove('run'); } };
+  // (2026-12-05 ユーザー「クリア後に上の戻るボタンでホームへ戻れない」) the card's backdrop lets taps through to the header (‹, the
+  // pause is off): a tap anywhere but the card's own 「次へ」 stops the automatic next (app.css body.clr keeps the board and its buttons still)
+  ov.onclick = null;
   clearTimeout(autoT);
   if (DB.auto && nxt && (G.mode === 'stage' || G.mode === 'var') && stars === 3 && !G.lvDone) { const b = $('#cNext'); requestAnimationFrame(() => b.classList.add('run')); autoT = setTimeout(go, 3000); }
 }
@@ -903,7 +1023,7 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__hashiLevelIntro = levelIntro;
-function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
+function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; document.body.classList.remove('clr'); }
 
 // ---------------------------------------------------------------- controls
 function doHint() {
@@ -1061,18 +1181,20 @@ const IC = {
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
-  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
+  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['cRules', 'help'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
   $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }; });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
+  document.addEventListener('pointerdown', e => { if (autoT && !e.target.closest('#cNext')) cancelAuto(); }, true);
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { closeClear(); $('#pauseOv').hidden = true; if (G && G.mode === 'stage') openLevel(G.l); else if (G && G.mode === 'var' && vSet(G.vk)) openVSet(G.vk); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
+  $('#cRules').onclick = () => { const L = G && G.mode === 'stage' ? STAGES.levels[G.l] : null; openRules(L ? RULE_PAGE[TOP(L)] || 0 : 0); };
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
@@ -1094,7 +1216,7 @@ function wire() {
     sw = null; };
   addEventListener('touchstart', e => {
     sw = null; if (e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
-    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
+    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
     sw = { x0: t0.clientX, y0: t0.clientY, el: document.getElementById(scr), on: false, t0: performance.now(), dx: 0 };
   }, { passive: true, capture: true });
   addEventListener('touchmove', e => {
@@ -1106,7 +1228,7 @@ function wire() {
   const swUp = () => { if (!sw) return; if (!sw.on) { sw = null; return; } const v = sw.dx / Math.max(1, performance.now() - sw.t0); swEnd(sw.dx > innerWidth / 3 || (v > .6 && sw.dx > 50)); };
   addEventListener('touchend', swUp, { capture: true }); addEventListener('touchcancel', () => swEnd(false), { capture: true });
   // PC: the trackpad's two-finger swipe to the right, the same step back (the screen slides with it); on ホーム's other tabs, back to ホーム
-  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
+  const openOv = () => !$('#mw').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
   if (window.WheelBack) WheelBack.init({
     skip: '.hfr-board',   // the board itself is fine: a stroke is a press and drag, never a two-finger swipe (and a stroke in progress blocks it)
     can: () => { const scr = document.body.dataset.screen; if (openOv() || (board && board.penActive)) return false; return scr !== 'home' || curTab !== 'daily'; },

@@ -42,7 +42,7 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 盤・駒：`atlas/models/diamond.js`。**すべて高級品の仕上げ**（ユーザー指定 2026-11-30：安っぽいプラスチックは不可）。盤6種（`Table3D.BOARDS.diamond`、`atlas-diamond-look`）＝ウォールナットと真鍮（既定）・黒檀と白蝶貝・大理石と真鍮・黒曜石と金・漆と金蒔絵・革と金箔押し。どの盤も星形の厚板（面取り）＋真鍮／金の半丸の縁＋真鍮で縁取った穴（インスタンス描画）。陣地の色は宝石の深い色（ガーネット・アメジスト・エメラルド・サファイア・トパーズ・パール）。駒6種（`Table3D.PIECES.diamond`、`atlas-diamond-pc3`）＝手吹きガラス（既定、猫目の芯）・カットクリスタル（16面のブリリアント、フラットシェーディング）・削り出しの金属（旋盤の筋）・天然石（カーネリアン・アメジスト・マラカイト・ラピスラズリ・虎目石・ムーンストーン）・真珠・七宝。ガラス・クリスタル・金属・真珠などは宝飾撮影用のライトボックス（黒地にソフトボックス）の環境マップで映り込みを出す。王駒は金の冠（10の尖り＋真珠＋ルビー）。
   - 2026-11-30（2回目）：遠目でも見分けられるように、ウォールナット＝明るい暖かい茶色と杢の光の帯、黒檀＝マカッサル黒檀の太い茶の縞（側面も）と淡く光る白蝶貝の陣地、黒曜石＝真っ黒な面に明るい金の格子（全面）と銀の光の帯。手吹きガラス＝透過（transmission）・屈折率1.52・厚みで色が付く（attenuation）・中の羽根と小さな気泡が屈折して見える。軽量モード（lite）は従来の半透明。
 - 卓で遊ぶ：`atlas/games/diamond.js`（`Atlas3D.diamond`）。カードの「ルールと人数」＝国際2/3/4/6人・日本式3/2人・15個2人・スーパー2/3人（sizes 2,3,4,6,13,12,22,32,33）。AI戦（あなたは赤）とみんなで対戦。選んだ駒は浮いてゆっくり回る、跳びは放物線＋転がり＋着地の光の輪、連続ジャンプは音程が上がる、ゴールが埋まると光が走る、勝つとゴールの駒が順に跳ねる。
-- ルールコース：`atlas/rules/diamond.js`、案内役はガチャのアトラモ「ビーダマライム」（Marblob、av/marble-1）。11ステップ（あいさつ・ゴール・1歩・跳ぶ・連続・どの色も・上がり・居座り・王駒・人数・対局へ）、14言語、正解で自動で次へ。
+- ルールコース：`atlas/rules/diamond.js`、案内役は**ホシアナ**（Starhole、av/starhole-1：体そのものが星の盤の穴で、頭にビー玉をのせている。`atlas/avatars/boss/diamond.js` の `AtlasBoss3D.guide`。2026-12-05 にビーダマライムから交代、ヒストリアの案内役も同じ）。11ステップ（あいさつ・ゴール・1歩・跳ぶ・連続・どの色も・上がり・居座り・王駒・人数・対局へ）、14言語、正解で自動で次へ。
 - 読み込み：`atlas/lazy.js` の `diamond`（../diamond/i18n.js・engine.js、models・games・rules）。サムネイル `atlas/img/board-diamond-*`・`boardic-diamond-*`・`pc3-diamond-*`（`atlas/tools/dmpiece.html` で撮影）。アイコン `images/atlas/diamond.webp`（icons3d.js `diamond`）、トップ `images/icons/diamond.svg`。
 
 ## AIの段差（計測、作業機 Node・2コア）
@@ -55,7 +55,20 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 3Dのカード（`Atlas3D.diamond.mx`）：対戦・レート戦・パズルのタブ。
   - パズル：`atlas/puzzles.js` の `BOOK.diamond`（kind `dm`）。2D と同じ問題と記録 `aicoding-diamond-puzzles`、今日のパズル `aicoding-diamond-daily`（テーマを日替わりで、問題は日付から）。途中で正誤を言わず、ゴールで基準以内ならクリア、基準を過ぎたら「続けても・もう一度でもOK」、基準より多くでゴールしたら「もっと短い道がある」。ヒント3段階（考え方→始めるビー玉→手）、答えは `P.s`（`node diamond/tools/check_puzzles.js --write` が全問の最短手順を検証して書く）。案内はビーダマライム（`pz3.*` の台詞、14言語）。一覧の小さな盤は `AtlasMini.diamond`。アダプタの `api.pz`（load・wait・play・moves・undo・mark・best・state）。
   - レート戦：`atlas/app.js` の `RTG.diamond`（2D と同じ `aicoding-diamond-rated`・同じ RT_LV、K は10局まで48・以後24、2人・国際ルール、時計なし）。2D のレート戦も同じ形式で記録。
-- AI戦のボス（`atlas/npc/roster.js`、20段階→8体）：ピョンハルマ（跳ねる子ウサギ）・プレスコン（ニューヨークのおもちゃ商人）・シュテルンホー（星の盤の学者）・ソーテニャ（パリのスーパージャンプ好き）・ダイヤヌキ（昭和のダイヤモンドゲーム名人）・ティアオパン（跳棋の名手）・ハネロケロ（連続ジャンプの王者）・ダイヤモンブル（最上位：体そのものが六芒星を抱いたビー玉＝ゲームのモチーフ、`sp-boss.js` の `dm` 体型）。称号とまめちしき4つは `atlas/npc/t/<lang>.js`（14言語）。画像 `images/atlas/av/boss-diamond-<n>-<0..3>.webp`（`atlas/tools/bosses.html`）。
+- AI戦のボス（`atlas/npc/roster.js`、20段階→8体、2026-12-05 ゴルフ水準に作り直し）：体そのものがダイヤモンドゲームの要素で、歴史の順に並ぶ。3Dは `atlas/avatars/boss/diamond.js`（sp-boss.js の `dmMarble` から移した）、専用口調 `atlas/npc/v/<lang>/diamond.js`（v: diamond1〜8、14言語×13行）、称号とまめちしきは `atlas/npc/t/<lang>.js`、画像 `images/atlas/av/boss-diamond-<n>-<0..3>.webp`（`node tools/boss-render.js diamond`）。8体全員が対戦に出るよう `AtlasNPC.BANDS.diamond = [3,3,3,3,2,2,2,2]`。
+
+| Lv | 名前 | 体 | R | SR | SSR/UR | 口調 |
+|---|---|---|---|---|---|---|
+| 1–3 | ピョンダマ（Hopmarble、旧ピョンハルマ） | ガラスのビー玉（ガラスのうさ耳、ビー玉の手足） | キャップ | 星のスカーフ | 金・星 | 元気「〜ぴょん」 |
+| 4–6 | ハルマン（Halmon、旧プレスコン） | ハルマ（1883〜84年、G. H. Monks）の16×16盤の階段形の陣地（市松の段、駒が髪、白い口ひげ） | シルクハット・ステッキ | 燕尾服と蝶ネクタイ | 金の市松・星 | 19世紀の紳士 |
+| 7–9 | プレスカン（Presstin） | 1928年ニューヨークのブリキ缶（ふたに星の盤、側面に星のラベル） | ふたが帽子のように開く・ビー玉 | リボンと値札 | 金・星 | 呼びこみの商人 |
+| 10–12 | シュテルンホー（Sternhoot） | 1892年ドイツの Stern-Halma の六芒星の盤（6色の角と穴、中央の六角形がフクロウの顔） | 角帽・丸めがね | 星図のガウン | 金の盤・星 | 星を読む博士「ホー」 |
+| 13–14 | ソーテニャ（Sautcat） | フランスのスーパージャンプの弧（∩形の木に穴とビー玉、上に猫耳、飛んでいくビー玉） | ベレー帽 | リボンと真珠 | 金・星 | パリのお嬢様「〜ですわニャ」 |
+| 15–16 | ダイヤヌキ（Diamanuki） | 日本のダイヤモンドゲームの王駒（大きな駒に「王」、玉の頭、たぬきの尾） | 兜・ビー玉 | 陣羽織 | 金・星 | 武士「〜でござる」 |
+| 17–18 | ティアオパン（Tiaopanda） | 中国の跳棋（跳ぶ棋）の三角の陣地（白黒のビー玉の穴、パンダの耳と目） | 笠・白いビー玉 | スカーフと帯 | 金・星 | クール「…跳ぶ。それだけだ。」 |
+| 19–20 | ダイヤモンブル（Diamarble、UR） | 星の盤を抱えたビー玉の王（猫目のガラス、胸に金の六芒星） | 王冠 | 背中に星の盤の光輪 | 金・マント・星 | 王様 |
+- ハネロケロ（旧7体目）はティアオパンに置きかえて廃止。番号は変えていない（持っているアバターは新しい姿になる）。
+- 出典：Wikipedia「Chinese checkers」（1892年ドイツの Stern-Halma／1928年 Bill と Jack Pressman の売り文句、最初の名は Hop Ching checkers／日本の diamond game／中国名 tiaoqi＝跳ぶ棋／フランスで人気の Super Chinese Checkers）、Wikipedia「Halma」（1883年か1884年、George Howard Monks、16×16、2人用の陣地は19マス、ギリシャ語 hálma＝跳ぶこと）、ja Wikipedia「ダイヤモンドゲーム」（王駒は一直線に並んだ駒をいくつでも跳び越せる）。
 
 ## レッスン（2D・3D、2026-11-30）
 - データ `diamond/lessons.json`（`node diamond/tools/gen_lessons.js 11`、検査 `node diamond/tools/check_lessons.js`）、言葉と盤の事実 `diamond/lessons.js`（`DiaLessons`、14言語、2D と 3D で共通）。記録 `aicoding-diamond-lessons` {id: {best（5問中の正解数）, clear}}、4問正解で合格。

@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=2l14"><script src="../atlas/skin/loading.js?v=4l14"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=4">
+<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<style>:root{--gob-base:#1c2438;--gob-face:#343a47;--gob-face-h:#3d4351;--gob-face-a:#2d323e;--gob-face-d:#292d37;--gob-rim:#4f5667;--gob-rim-h:#676f84;--gob-rim-d:#475067;--gob-rim2:#495573;--gob-rim2-h:#6b7a9f;--gob-ink:#efebe2;--gob-sub:#d2d0d1;--gob-ink-d:#6b758d}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #1c2438 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
 <script src="../shared/phonesnd.js?v=2l14"></script>
@@ -440,7 +441,9 @@ html[lang=ar] .cr-box{direction:rtl;text-align:right}
 .lx-sub{font-size:12px;color:var(--brass);opacity:.9}
 .lx-desc{font-size:12px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lx-card .lx-bar{margin-top:auto;height:4px}
-.lx-credit{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.6}
+.lx-credit{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.6}
+/* rules course on phones: the AI credit stays on the intro and last pages, the board pages give its height to the text and board (2026-12-05) */
+@media (max-width: 520px), (max-height: 560px){#rulesOverlay .modal:has(.rt-main.has-board) > .lx-credit{display:none}}
 html[lang=ar] :is(.lx-card, .lx-banner .tx, .lx-tx){text-align:right}
 html[lang=ar] .lx-st{margin-left:0;margin-right:auto}
 @media (max-width:560px){
@@ -951,13 +954,13 @@ html.rb-study #frame{outline:3px solid var(--accent);outline-offset:3px}
 <script src="../shared/pzbook.js?v=10sk"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="../shared/headerbar.js?v=71"></script>
+<script src="../shared/headerbar.js?v=73"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=15l14"></script>
 <script src="../shared/watchpause.js?v=2l14"></script>
 <script src="../shared/tick.js?v=2l14"></script>
-<script src="../shared/ruletour.js?v=33tw"></script>
+<script src="../shared/ruletour.js?v=35tw"></script>
 <script src="rules.js?v=2"></script>
 <script src="themes.js?v=4"></script>
 <script src="firebase-config.js?v=2sh1"></script>
@@ -1000,7 +1003,7 @@ html.rb-study #frame{outline:3px solid var(--accent);outline-offset:3px}
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
-<script src="../shared/atlas.js?v=20261204gf18b-tb1" defer></script>
+<script src="../shared/atlas.js?v=20261205gbmj" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=4l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261109ac2l14as1mu" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>

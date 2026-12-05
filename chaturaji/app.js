@@ -241,7 +241,9 @@ function update() {
     const st = kingLost && out ? `<span class="pst out">${esc(t('st.out'))}</span>` : cmd ? `<span class="pst cmd">${esc(t('st.cmd', { p: t('c.' + s.ctrl[k]) }))}</span>` : '';
     const tm = s.team && !puzzle ? `<span class="tmk t${E.team(k)}"></span>` : '';
     return `<div class="pl-row${!s.done && s.turn === k ? ' on' : ''}${out ? ' dead' : ''}"><i class="dk" style="background:${B.COL[k]}"></i>${tm}<span class="nm">${esc(seatName(k))}${sub ? `<small>${esc(sub)}</small>` : ''}${st}</span>${puzzle ? '' : `<span class="lf">${esc(t('pts', { n: s.pts[k] }))}</span>`}<i class="tm"></i></div>`;
-  }).join('');
+  }).join('') + (s.team && !puzzle ? (() => {   // (2026-12-05) the partnership game: the two teams' totals — points and the result are the team's
+    const us = G.mode === 'pvp' ? -1 : E.team(G.me), sum = x => [0, 1, 2, 3].filter(k => E.team(k) === x).reduce((a, k) => a + s.pts[k], 0);
+    return `<div class="pl-tot">${[us < 0 ? 1 : us, us < 0 ? 0 : 1 - us].map(x => `<span>${[0, 1, 2, 3].filter(k => E.team(k) === x).map(k => `<i style="background:${B.COL[k]}"></i>`).join('')}${esc(us < 0 ? t('team.' + x) : x === us ? t('duo.us') : t('duo.them'))}<b>${esc(t('pts', { n: sum(x) }))}</b></span>`).join('')}</div>`; })() : '');
   $('#stRule').textContent = t('rule.' + s.rule);
   $('#stMoves').textContent = puzzle ? '' : t('moves', { n: Math.floor(s.nt / 4) + 1 });
   if (!puzzle) {
@@ -366,7 +368,7 @@ $('#btnStartNew').onclick = () => {
 
 /* ---------------------------------------------------------------- puzzles (PZBook) */
 let PUZZLES = null;
-const pzReady = fetch('puzzles.json?v=1').then(r => r.json()).then(d => (PUZZLES = d)).catch(() => null);
+const pzReady = fetch('puzzles.json?v=2').then(r => r.json()).then(d => (PUZZLES = d)).catch(() => null);
 const GRPS = ['attack', 'defend'];
 const PZ_IC = {
   king: '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 14 0z"/><path d="M12 5V3M12 12v7M8 19h8"/></svg>',
@@ -593,6 +595,6 @@ if (window.RulesOffer) RulesOffer.init({ game: 'chaturaji', lang: () => LANG, op
 applyI18n();
 $('#board').addEventListener('click', onTap);
 window.ChtApp = { get LANG() { return LANG; }, t, SND, learn, newGame: () => { hide('#puzzleOverlay'); if (puzzle) quitPuzzle(true); tok++; newGame({ mode: 'ai' }); }, show, hide };
-window.__chtDbg = { G: () => G, E, lesson: i => lsReady().then(() => startLesson(i)), lsGo: () => lsGo(), startPuzzle: (i, j) => pzReady.then(() => startPuzzle(i, j)), roll: d => { if (G.s.ph === 'roll') { const r = E.roll(G.s, d); G.hist.push({ r }); afterAct(true); } }, move: (f, to, pr) => { const m = E.moves(G.s).find(x => x.f === f && x.t === to && (!pr || x.pr === pr)); if (m) return userMove(m); }, newGame: o => { tok++; newGame(o || {}); }, settings };
+window.__chtDbg = { G: () => G, E, end: d => { tok++; busy = false; G.over = true; G.s.done = d; save(); finish(); update(); }, lesson: i => lsReady().then(() => startLesson(i)), lsGo: () => lsGo(), startPuzzle: (i, j) => pzReady.then(() => startPuzzle(i, j)), roll: d => { if (G.s.ph === 'roll') { const r = E.roll(G.s, d); G.hist.push({ r }); afterAct(true); } }, move: (f, to, pr) => { const m = E.moves(G.s).find(x => x.f === f && x.t === to && (!pr || x.pr === pr)); if (m) return userMove(m); }, newGame: o => { tok++; newGame(o || {}); }, settings };
 loadSaved();
 })();

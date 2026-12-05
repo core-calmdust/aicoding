@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* のびのびニャロロン — choose the stages from the candidates (/tmp/nobi-gen, tools/gen.js) and write stages.json and daily.json.
+/* にょろろんアナゴン — choose the stages from the candidates (/tmp/nobi-gen, tools/gen.js) and write stages.json and daily.json.
    Per chapter: drop rooms below the chapter's fun line (engine funScore, about the 30th percentile), and the same room twice (also turned or mirrored);
    then 30 rooms spread over the chapter's difficulty (one per band of D, the best fun score in each band), ordered by D with a
    saw-tooth in every five (a small rest before the peak). The first stages of chapter 1 are the smallest rooms (they teach).
@@ -99,10 +99,12 @@ levels.forEach(L => { let b = 0; L.s.forEach((J, i) => { if (J.w * J.h > L.s[b].
 fs.writeFileSync(path.join(__dirname, '../stages.json'), JSON.stringify({ v: 1, levels }));
 // today's puzzles
 const daily = {};
-// the three tiers never overlap in difficulty (D): easy ≤ 8.5 < 10 ≤ normal ≤ 19 < 21 ≤ hard; the same room only once
-const DR = { e: [0, 8.5], m: [10, 19], h: [21, 99] };
-for (const [k, set, qmin] of [['e', 'de', 70], ['m', 'dm', 80], ['h', 'dh', 65]]) {
-  const list = load(set).filter(J => J.q >= qmin && !J.m.ab && J.m.D >= DR[k][0] && J.m.D <= DR[k][1] && !seen.has(canon(J)) && (seen.add(canon(J)), true));
+// the three tiers never overlap in difficulty (D), the same room only once. (2026-12-05 ユーザー「デイリーが難しすぎる、今のかんたんが
+// ふつうくらいでよい」: every tier one step easier) easy ≤ 4.5 < 5 ≤ normal ≤ 8.5 < 10 ≤ hard ≤ 19, from all the daily candidates
+const DR = { e: [0, 4.5], m: [5, 8.5], h: [10, 19] };
+const DPOOL = load('de').concat(load('dm'), load('dh'));
+for (const [k, qmin] of [['e', 50], ['m', 70], ['h', 75]]) {
+  const list = DPOOL.filter(J => J.q >= qmin && !J.m.ab && J.m.D >= DR[k][0] && J.m.D <= DR[k][1] && !seen.has(canon(J)) && (seen.add(canon(J)), true));
   // a fixed shuffle (the same file gives the same days)
   const r = E.rng(E.hashStr('nobi-daily-' + k)); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   daily[k] = list.map(slim).map(J => { delete J.tm; return J; });

@@ -16,10 +16,11 @@
 const E = window.MinesEngine;
 // ---------------------------------------------------------------- palettes (a skin = a material set; skins.js adds the rest)
 const PAL = {
-  moss: { bg: '#dfe3cc', rim: ['#b88a58', '#8a6238'], grainW: '#6e4b2a', tile: ['#a9c98a', '#85ad66', '#5f8a48'], speck: ['#cfe3a8', '#4f7a3c'], tuft: '#d3e8b0', soil: ['#dcc59b', '#cdb083'], grain: ['#a8855a', '#f2e4c6'], glow: '#c08a3e', cap: ['#c96b82', '#8e3f57'], spot: '#fbf1de', cloth: ['#f0c46e', '#c98a3a'], wave: '#fff4d6' },
+  moss: { bg: '#dfe3cc', rim: ['#b88a58', '#8a6238'], grainW: '#6e4b2a', tile: ['#a3c287', '#8aab6f', '#719358'], speck: ['#cfe3a8', '#4f7a3c'], tuft: '#d3e8b0', soil: ['#f6f0e3', '#f2ecde'], grain: ['#c4b89c', '#fbf8f1'], glow: '#c08a3e', cap: ['#c96b82', '#8e3f57'], spot: '#fbf1de', cloth: ['#e2703f', '#b4472a'], wave: '#fff4d6' },
 };
-// numbers: inks of the forest — moss, lake, rust, violet, ochre, teal, berry, bark (muted, never primary), read on the light earth
-const NUMC = ['', '#2f6f4c', '#2f6584', '#a8472f', '#6a4c8a', '#93651f', '#2d7672', '#8a3b55', '#4a3f33'];
+// numbers (2026-12-05 判読性優先): the eight inks players know from the genre — blue, green, red, indigo, maroon, teal, near-black,
+// grey — each muted a little (no primaries) and far enough apart in hue or lightness to tell at a glance; every one ≥ 4:1 on the opened ground
+const NUMC = ['', '#2b5fae', '#2e7a34', '#b8402c', '#2a2c80', '#86301e', '#127574', '#24211c', '#736d66'];
 const FONT = '"Jost","Zen Maru Gothic",system-ui,sans-serif';
 function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 const mix = (a, b, k) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
@@ -36,62 +37,41 @@ function sprites(cs, pal) {
   if (SPR.has(key)) return SPR.get(key);
   if (SPR.size > 6) SPR.clear();
   const S = { cs, tiles: [], soils: [], nums: [] };
-  const m = Math.round(cs * .05), sty = pal.style || 'moss', R = cs * (sty === 'pebble' ? .3 : sty === 'crystal' ? .12 : .2);
-  // the mossy tile: a soft cushion with a bevel, speckles and tufts (four variants so the field is not a grid of copies)
+  const m = Math.round(cs * .05), sty = pal.style || 'moss', R = cs * (sty === 'pebble' ? .26 : sty === 'crystal' ? .12 : .18);
+  // (2026-12-05 ユーザー「精細にしようとして見づらくなっている」) the board reads first: a closed cell is one calm, even cushion (a soft
+  // top light and a shade below, nothing drawn on it), an opened cell a flat bright surface with a fine line between cells, and the
+  // numbers big and bold in eight inks of clearly different hue and lightness. The forest is in the frame, the page and the effects.
   for (let v = 0; v < 4; v++) {
-    const c = canvasOf(cs, cs), g = c.getContext('2d'), r = prng(17 + v * 131 + cs);
+    const c = canvasOf(cs, cs), g = c.getContext('2d');
     rr(g, m, m, cs - 2 * m, cs - 2 * m, R); g.save(); g.clip();
-    const gr = g.createLinearGradient(0, m, 0, cs - m); gr.addColorStop(0, pal.tile[0]); gr.addColorStop(.55, pal.tile[1]); gr.addColorStop(1, pal.tile[2]);
+    const gr = g.createLinearGradient(0, m, 0, cs - m); gr.addColorStop(0, pal.tile[0]); gr.addColorStop(.5, pal.tile[1]); gr.addColorStop(1, pal.tile[2]);
     g.fillStyle = gr; g.fillRect(0, 0, cs, cs);
-    // a slight tilt of tone per variant
-    g.fillStyle = v % 2 ? rgba(pal.speck[0], .07) : rgba(pal.speck[1], .08); g.fillRect(0, 0, cs, cs);
-    // speckles (moss texture): many tiny soft dots light and dark
-    const nS = Math.round(cs * cs / 26);
-    for (let k = 0; k < nS; k++) { const x = r() * cs, y = r() * cs, s = (.5 + r() * 1.3) * cs / 40; g.fillStyle = rgba(r() < .55 ? pal.speck[0] : pal.speck[1], .12 + r() * .22); g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); }
-    // clumps: a few larger soft blobs of lighter moss
-    for (let k = 0; k < (sty === 'moss' || sty === 'fern' ? 5 : 2); k++) { const x = m + r() * (cs - 2 * m), y = m + r() * (cs * .6), s = cs * (.08 + r() * .1); const rg = g.createRadialGradient(x, y, 0, x, y, s); rg.addColorStop(0, rgba(pal.speck[0], .22)); rg.addColorStop(1, rgba(pal.speck[0], 0)); g.fillStyle = rg; g.fillRect(x - s, y - s, 2 * s, 2 * s); }
-    decorate(g, sty, pal, cs, m, R, r, v);
-    // the light from above (the top bevel) and the shade underneath
-    const hl = g.createLinearGradient(0, m, 0, m + cs * .42); hl.addColorStop(0, 'rgba(255,255,240,.30)'); hl.addColorStop(1, 'rgba(255,255,240,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
-    const sh = g.createLinearGradient(0, cs * .62, 0, cs - m); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(30,40,10,.3)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
-    const sl = g.createLinearGradient(m, 0, cs - m, 0); sl.addColorStop(0, 'rgba(255,255,240,.08)'); sl.addColorStop(.25, 'rgba(255,255,240,0)'); sl.addColorStop(.8, 'rgba(0,0,0,0)'); sl.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = sl; g.fillRect(0, 0, cs, cs);
+    // a whisper of grain, far below anything that could be read as a mark (keeps it from looking like flat vector)
+    const r = prng(17 + v * 131 + cs); for (let k = 0; k < Math.round(cs * cs / 60); k++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.035)'; g.fillRect(r() * cs, r() * cs, Math.max(1, cs / 50), Math.max(1, cs / 50)); }
+    const hl = g.createLinearGradient(0, m, 0, m + cs * .3); hl.addColorStop(0, 'rgba(255,255,245,.32)'); hl.addColorStop(1, 'rgba(255,255,245,0)'); g.fillStyle = hl; g.fillRect(0, 0, cs, cs);
+    const sh = g.createLinearGradient(0, cs * .7, 0, cs - m); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(30,30,10,.22)'); g.fillStyle = sh; g.fillRect(0, 0, cs, cs);
     g.restore();
-    // tufts of moss along the top edge (little arcs that stick out of the cushion)
-    g.strokeStyle = rgba(pal.tuft, .55); g.lineCap = 'round'; g.lineWidth = Math.max(1, cs / 46);
-    for (let k = 0; k < (sty === 'moss' || sty === 'fern' ? 4 + v : 0); k++) { const x = m + R * .6 + r() * (cs - 2 * m - R * 1.2), y = m + 1 + r() * cs * .08, hgt = cs * (.035 + r() * .05), lean = (r() - .5) * cs * .05; g.beginPath(); g.moveTo(x, y + hgt * .6); g.quadraticCurveTo(x + lean * .4, y, x + lean, y - hgt * .4); g.stroke(); }
-    // the rim: a fine darker edge and a thin bright lip on top
-    rr(g, m + .5, m + .5, cs - 2 * m - 1, cs - 2 * m - 1, R); g.strokeStyle = 'rgba(40,46,16,.42)'; g.lineWidth = Math.max(1, cs / 60); g.stroke();
-    g.save(); rr(g, m + 1.5, m + 1.5, cs - 2 * m - 3, cs - 2 * m - 3, R * .9); g.clip(); g.strokeStyle = 'rgba(255,255,235,.18)'; g.lineWidth = Math.max(1, cs / 50); g.beginPath(); g.moveTo(m + R, m + 1.5); g.lineTo(cs - m - R, m + 1.5); g.stroke(); g.restore();
+    rr(g, m + .5, m + .5, cs - 2 * m - 1, cs - 2 * m - 1, R); g.strokeStyle = 'rgba(40,40,20,.38)'; g.lineWidth = Math.max(1, cs / 50); g.stroke();
+    g.save(); rr(g, m + 1.5, m + 1.5, cs - 2 * m - 3, cs - 2 * m - 3, R * .9); g.clip(); g.strokeStyle = 'rgba(255,255,240,.4)'; g.lineWidth = Math.max(1, cs / 40); g.beginPath(); g.moveTo(m + R, m + 1.5); g.lineTo(cs - m - R, m + 1.5); g.stroke(); g.restore();
     S.tiles.push(c);
   }
-  // the tile's shadow on the soil (one soft sprite, a little larger than the cell)
+  // the tile's shadow on the opened ground (one soft sprite): it separates closed from open at a glance
   { const pad = Math.round(cs * .22), c = canvasOf(cs + pad * 2, cs + pad * 2), g = c.getContext('2d');
-    g.shadowColor = 'rgba(60,40,15,.42)'; g.shadowBlur = cs * .12; g.shadowOffsetY = cs * .06; g.fillStyle = 'rgba(60,40,15,.36)';
+    g.shadowColor = 'rgba(40,30,10,.38)'; g.shadowBlur = cs * .1; g.shadowOffsetY = cs * .05; g.fillStyle = 'rgba(40,30,10,.3)';
     rr(g, pad + m + 1, pad + m + 2, cs - 2 * m - 2, cs - 2 * m - 2, R); g.fill(); S.shadow = c; S.pad = pad; }
-  // the soil of an opened cell: warm light earth with grain and a little scattered litter
+  // the opened cell: flat and bright, a fine line at the right and bottom (the grid), nothing else
   for (let v = 0; v < 4; v++) {
-    const c = canvasOf(cs, cs), g = c.getContext('2d'), r = prng(901 + v * 77 + cs);
-    const gr = g.createLinearGradient(0, 0, cs, cs); gr.addColorStop(0, pal.soil[0]); gr.addColorStop(1, pal.soil[1]); g.fillStyle = gr; g.fillRect(0, 0, cs, cs);
-    const nG = Math.round(cs * cs / 18);
-    for (let k = 0; k < nG; k++) { const x = r() * cs, y = r() * cs, s = (.35 + r() * 1.1) * cs / 44; g.fillStyle = rgba(r() < .5 ? pal.grain[0] : pal.grain[1], .18 + r() * .3); g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); }
-    // a few tiny pebbles / needles
-    for (let k = 0; k < 2; k++) { const x = r() * cs, y = r() * cs, a = r() * 3.14, l = cs * (.05 + r() * .07); g.strokeStyle = rgba(pal.grain[0], .35); g.lineWidth = Math.max(1, cs / 70); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-    // a little life on some of the soil: a pebble with a glint, or a tiny clover low in a corner (soft, never over the number)
-    if (v === 2) { const x = cs * .2, y = cs * .78, rp = cs * .055; g.fillStyle = rgba(pal.grain[0], .9); g.beginPath(); g.ellipse(x, y, rp * 1.3, rp, 0, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,245,230,.22)'; g.beginPath(); g.ellipse(x - rp * .4, y - rp * .35, rp * .5, rp * .3, 0, 0, 6.283); g.fill(); }
-    if (v === 3) { const x = cs * .8, y = cs * .8, rl = cs * .045; g.fillStyle = rgba(pal.tuft, .32); [0, 2.1, 4.2].forEach(a => { g.beginPath(); g.ellipse(x + Math.cos(a) * rl, y + Math.sin(a) * rl, rl, rl * .75, a, 0, 6.283); g.fill(); }); }
-    // the faint grid of the cells: a soft groove at the right and bottom
-    g.fillStyle = rgba(pal.grain[0], .38); g.fillRect(cs - Math.max(1, cs / 40), 0, Math.max(1, cs / 40), cs); g.fillRect(0, cs - Math.max(1, cs / 40), cs, Math.max(1, cs / 40));
-    g.fillStyle = 'rgba(255,250,235,.35)'; g.fillRect(0, 0, cs, Math.max(1, cs / 40)); g.fillRect(0, 0, Math.max(1, cs / 40), cs);
+    const c = canvasOf(cs, cs), g = c.getContext('2d');
+    g.fillStyle = pal.soil[0]; g.fillRect(0, 0, cs, cs);
+    const lw = Math.max(1, Math.round(cs / 36)); g.fillStyle = rgba(pal.grain[0], .55); g.fillRect(cs - lw, 0, lw, cs); g.fillRect(0, cs - lw, cs, lw);
     S.soils.push(c);
   }
-  // the numbers: inked into the earth — a pale lip below (pressed in), the figure in its ink, a faint darker edge; no glow
+  // the numbers: big and bold, solid ink (a thin pale rim keeps them crisp on any ground); no glow, no texture
   for (let n = 1; n <= 8; n++) {
-    const c = canvasOf(cs, cs), g = c.getContext('2d'), col = pal.nums ? pal.nums[n] : NUMC[n];
-    g.font = `700 ${Math.round(cs * .6)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const y = cs * .53;
-    g.fillStyle = 'rgba(255,248,230,.55)'; g.fillText(n, cs / 2, y + Math.max(1, cs * .025));
-    g.fillStyle = mix(col, '#1c140c', .35); g.fillText(n, cs / 2, y - Math.max(.5, cs * .01));
-    g.fillStyle = col; g.fillText(n, cs / 2, y);
+    const c = canvasOf(cs, cs), g = c.getContext('2d'), col = NUMC[n];
+    g.font = `800 ${Math.round(cs * .7)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,255,250,.7)'; g.strokeText(n, cs / 2, cs * .54);
+    g.fillStyle = col; g.fillText(n, cs / 2, cs * .54);
     S.nums[n] = c;
   }
   S.flag = flagSprite(cs, pal); S.mush = mushSprite(cs, pal, false); S.mushHit = mushSprite(cs, pal, true); S.mushCalm = mushSprite(cs, pal, false, true);
@@ -187,11 +167,8 @@ function flagSprite(cs, pal) {
   g.fillStyle = cl; g.beginPath(); g.moveTo(49 * u, 19 * u); g.bezierCurveTo(62 * u, 15 * u, 70 * u, 26 * u, 83 * u, 24 * u); g.bezierCurveTo(77 * u, 31 * u, 77 * u, 38 * u, 84 * u, 45 * u); g.bezierCurveTo(70 * u, 47 * u, 62 * u, 38 * u, 49 * u, 44 * u); g.closePath(); g.fill();
   g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.moveTo(64 * u, 21 * u); g.bezierCurveTo(68 * u, 30 * u, 67 * u, 36 * u, 64 * u, 42 * u); g.lineTo(58 * u, 41 * u); g.bezierCurveTo(61 * u, 34 * u, 61 * u, 28 * u, 58 * u, 20 * u); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(255,255,240,.45)'; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(51 * u, 22 * u); g.bezierCurveTo(60 * u, 19 * u, 68 * u, 27 * u, 79 * u, 26 * u); g.stroke();
-  // a small mushroom stamp on the cloth (what the flag marks)
-  g.fillStyle = 'rgba(70,35,25,.55)'; g.beginPath(); g.arc(66 * u, 33 * u, 5 * u, Math.PI, 0); g.fill(); g.fillRect(64.5 * u, 33 * u, 3 * u, 5 * u);
-  // moss mound at the foot
-  const mo = g.createLinearGradient(0, 72 * u, 0, 84 * u); mo.addColorStop(0, pal.tuft); mo.addColorStop(1, pal.tile[2]);
-  g.fillStyle = mo; g.beginPath(); g.ellipse(45.5 * u, 79 * u, 13 * u, 5.5 * u, 0, 0, 6.283); g.fill();
+  // (2026-12-05 判読性) no stamp, no moss mound: a stake and a strong cloth, outlined so it stands off any tile
+  for (const [col, lw] of [['rgba(255,250,235,.85)', 4], ['rgba(40,20,10,.6)', 1.4]]) { g.strokeStyle = col; g.lineWidth = Math.max(1, lw * u); g.beginPath(); g.moveTo(49 * u, 19 * u); g.bezierCurveTo(62 * u, 15 * u, 70 * u, 26 * u, 83 * u, 24 * u); g.bezierCurveTo(77 * u, 31 * u, 77 * u, 38 * u, 84 * u, 45 * u); g.bezierCurveTo(70 * u, 47 * u, 62 * u, 38 * u, 49 * u, 44 * u); g.stroke(); if (lw > 2) { g.fillStyle = cl; g.fill(); } }
   g.restore();
   return c;
 }
@@ -262,7 +239,8 @@ function create(canvas, opts) {
     // (2026-12-04 押しやすさ) on a phone the board takes the whole width: a thin frame and no margin, so a 10-wide board gets ~37 px
     // cells on a 390 px screen (it was 35) and a 9-wide one ~41 px
     const narrow = !opts.mini && W < 520, padK = opts.mini ? .18 : narrow ? .14 : .32, gap = narrow ? 2 : 8;
-    const cs = Math.floor(Math.min((W - gap) / (cols + padK * 2), (H - top - gap) / (rows + padK * 2)) * dpr) / dpr;
+    const cap = opts.maxCs ? opts.maxCs() : 0;   // (PC) the largest cell
+    const cs = Math.floor(Math.min((W - gap) / (cols + padK * 2), (H - top - gap) / (rows + padK * 2), cap > 0 ? cap : 1e9) * dpr) / dpr;
     const bw = cs * cols, bh = cs * rows;
     L = { cs, dpr, cols, rows, rot, W, H, x0: Math.round((W - bw) / 2 * dpr) / dpr, y0: Math.round((top + (H - top - bh) / 2) * dpr) / dpr, pad: cs * padK, narrow };
     S = sprites(Math.round(cs * dpr), pal);

@@ -1,4 +1,4 @@
-/* のびのびニャロロン — the clear card on an iPhone-sized page (390×844, DPR 3): finishes stages and saves pictures to /tmp/nobi/clr. node nobiru/tools/clr-shot.js "L,S;L,S" (0-based) */
+/* にょろろんアナゴン — the clear card on an iPhone-sized page (390×844, DPR 3): finishes stages and saves pictures to /tmp/nobi/clr. node nobiru/tools/clr-shot.js "L,S;L,S" (0-based) */
 const W = require('./pw.js');
 (async () => {
   const b = await W.browser(); const ctx = await W.context(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); const p = await ctx.newPage();

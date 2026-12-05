@@ -1,4 +1,4 @@
-/* のびのびニャロロン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
+/* にょろろんアナゴン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
    settings, rankings. Saves in localStorage 'aicoding-nobiru' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
    The frame of the page is ひとふでライン's (hitofude/app.js), so the two games keep the same home, tabs, rewards and rankings. */
 (function () {
@@ -153,7 +153,13 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+// (2026-12-05 ユーザー「橋やアナゴンもヘッダは出しっぱなしでOK」) a wide window keeps the shared header over the play screen too (its
+// rules, settings and home work in one tap); a phone keeps the board's height (the play bar's ‹ is the way back)
+function moveTop(id) { const tp = document.querySelector('header.top'), home = $('#home'), play = $('#play'); if (!tp || !home || !play) return;
+  const want = id === 'play' && matchMedia('(min-width:1000px) and (min-height:560px)').matches ? play : home; if (tp.parentNode !== want) want.prepend(tp); document.body.classList.toggle('ptop', want === play); }
+addEventListener('resize', () => { if (document.body.dataset.screen === 'play') { moveTop('play'); if (board) setTimeout(() => board.resize(), 0); } });
+function show(id) { cancelAuto(); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
+  if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -168,11 +174,17 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
    the dark neon of the play screen: every skin gets the night paper in its own hue (the page colour's hue; no skin = the leaf's
    green), the accent a bright tint of that hue. Before, only the dark skins were dark and the rest were white pages. */
 function skinVars(I) {
-  let h = 92;   // (no skin yet: the cream Nyoro, the default starter)
+  let h = 48;   // (no skin yet: Anagon's orange, the default starter)
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.3, .05), '--bar2': o(.24, .04), '--acc': o(.8, .14), '--acc2': o(.76, .12, h + 50), '--soft': o(.26, .035), '--bg': o(.15, .02), '--card': o(.2, .022), '--board': o(.18, .02), '--line': o(.31, .03), '--mute': o(.72, .03) };
+  // (2026-12-05 にょろろんアナゴン) the paper is always the night aquarium's deep blue; only the accents take the eel's colour
+  const W = 258;
+  // (2026-12-05 ユーザー「AとBを時間帯によって切り替える」) ひる (B): cream signboards with brown ink over bright water; the accent a deeper
+  // tint of the eel's hue (white letters on it). よる (A): the night aquarium's deep blue (below).
+  if (window.NobiAqua && NobiAqua.tone() === 'day') { const B = 62;
+    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.64, .17), '--acc2': o(.55, .13, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
+  return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
 function applyTheme(I) {
@@ -181,7 +193,7 @@ function applyTheme(I) {
   const sid = I && I.id ? I.id : '';
   if (sid && sid !== window.NobiThumbSkin) { window.NobiThumbSkin = sid; if (board) board.setSkin(sid); if (demoB) demoB.setSkin(sid);
     if (STAGES && document.body.dataset.screen === 'home') renderHome(); else if (STAGES && document.body.dataset.screen === 'level') openLevel(curLevel); }
-  const b = document.body, th = 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
+  const b = document.body, th = window.NobiAqua && NobiAqua.tone() === 'day' ? 'day' : 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
   if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
   SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
@@ -204,6 +216,8 @@ function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
+  // (wide windows) the three buttons carry their words under the icon
+  ['cUndo', 'cReset', 'cHint'].forEach(id => { const b = document.getElementById(id); if (!b) return; let l = b.querySelector('.cbl'); if (!l) { l = document.createElement('span'); l.className = 'cbl'; l.setAttribute('aria-hidden', 'true'); b.appendChild(l); } l.textContent = b.title; });
   document.title = t('title');
   fitTitle();
 }
@@ -540,7 +554,9 @@ function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
   if (!demoB) demoB = HB.create(cv, { mini: true, still: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false, skin: skinId,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1700); } });
-  demoB.setTheme(scene || 'sakura'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'sakura'].bg);
+  demoB.setTheme(scene || 'sakura'); const hd = cv.closest('.hdemo'); if (hd) { hd.style.setProperty('--hfb', HB.SCENES[scene || 'sakura'].bg);
+    // the hero is a tank seen from the side (aqua.js): the room sits on its sand, the water behind it
+    if (window.NobiAqua) { const r = hd.getBoundingClientRect(), k = innerWidth >= 1040 ? 4 : 3; if (r.width > 0) hd.style.backgroundImage = `url(${NobiAqua.tank(Math.ceil(r.width / k), Math.ceil(r.height / k))})`; } }
   const id = ++demoRun; demoLoops = 0;
   requestAnimationFrame(() => { demoB.load(HE.parse(J)); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
 }
@@ -607,8 +623,8 @@ function ensureBoard() {
     theme: 'sakura', sound: SND, haptics: () => DB.vib, skin: skinId,
     // the room's label over the board's top-left: its bottom edge (the room stays below it)
     // (a phone held sideways: the label is a column at the board's left and the room is laid out to its right — leftGap)
-    topGap: () => { const e = $('#pPal'); return sideways() ? 0 : e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
-    leftGap: () => { const e = $('#pPal'); return sideways() && e && e.childElementCount && e.offsetWidth ? e.offsetLeft + e.offsetWidth + 6 : 0; },
+    topGap: () => { const e = $('#pPal'); return sideways() || !e || e.parentNode !== $('#pBoardWrap') ? 0 : e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 4 : 0; },
+    leftGap: () => { const e = $('#pPal'); return sideways() && e && e.parentNode === $('#pBoardWrap') && e && e.childElementCount && e.offsetWidth ? e.offsetLeft + e.offsetWidth + 6 : 0; },
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onMove: (st, ev) => { if (!G) return;
       if (ev.type === 'block') { const k = BLOCK_MSG[ev.why]; if (k) tip(t(k), 2200); return; }
@@ -653,7 +669,8 @@ function showPal(sc) {
   el.querySelectorAll('[data-rule]').forEach(b => { b.onclick = e => { e.stopPropagation(); const x = b.dataset.rule; tip(t('rule.' + x) + ' · ' + t('rule.' + x + '.s'), 3200); }; });
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
-function setupPlay(P, head) {
+function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted or shrunk from a clear card — put back at once, not eased)
+  { const bw = $('#board'); if (bw) { bw.style.transition = 'none'; liftRoom(true); void bw.offsetWidth; bw.style.transition = ''; } }
   show('play'); ensureBoard();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
@@ -661,7 +678,7 @@ function setupPlay(P, head) {
   const r = rulesOf(P);
   $('#pRule').innerHTML = ''; $('#pRule').hidden = true;   // the rules sit in the line over the board (showPal), not above it
   const sc = HB.SCENES[G.scene] ? G.scene : 'sakura'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
-  G.bp = P; board.setSkin(skinId()); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(sc);
+  G.bp = P; board.setSkin(skinId()); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(sc); placePal(); showNote(P);
   requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   $('#cUndo').classList.remove('pulse');
@@ -672,6 +689,14 @@ function setupPlay(P, head) {
 }
 // a phone held sideways: a tall room is shown lying down (turned a quarter), so its cells stay big (claude/nobiru-quality.md 1b)
 const sideways = () => matchMedia('(max-height:500px) and (orientation:landscape)').matches;
+// (2026-12-05 ユーザー「PCだと画面がスカスカ」「文字が小さすぎて盤も小さい」) a wide window: one aquarium exhibit — the room as a big tank in
+// the middle, the stage's plates (the bar, the room's label, the guide) on the left, the buttons on the right (CSS .pside / #play grid)
+const widePlay = () => matchMedia('(min-width:1000px) and (min-height:560px)').matches;
+function placePal() { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
+addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
+// the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
+function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P);
+  el.innerHTML = `<b class="pnh">${esc(t('p.note'))}</b>` + (rs.length ? rs.map(x => `<p><span class="ric r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${esc(t('rule.' + x + '.l'))}</span></p>`).join('') : `<p><span>${esc(t('g.first'))}</span></p>`); }
 const turnFor = J => sideways() && J.h > J.w ? HE.rotJ(J) : null;
 function play(l, s) {
   const J0 = STAGES.levels[l].s[s], rot = turnFor(J0), J = rot ? rot.J : J0, P = HE.parse(J);
@@ -682,7 +707,7 @@ function play(l, s) {
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 2)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 3)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
   if (!DAILY) return null; const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
@@ -850,7 +875,10 @@ function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.rem
 // (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
 // if it must, shrinks a little into the space above the card, so the finished room stays in view
 function liftRoom(off) {
-  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
+  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; w.style.pointerEvents = off ? '' : 'none';   // (lifted, its clear corners must not cover the top bar's ‹: COMMON 2026-12-05)
+  // (2026-12-05 ユーザー「次のステージに移動するとちっちゃくなる」: this test sat inside the comment above, so the lift ran always — on
+  // PC too and on closeClear(true) — and the next stage kept the shrunken, raised canvas)
+  if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
   const box = $('#clearOv .cbox'), bar = $('.pbar'); if (!box || !bar) return;
   const m = board.metrics, P = board.puzzle, cv = $('#pBoardWrap').getBoundingClientRect(), fr = m.cs / 16 * 9;   // (the canvas fills the board, which never moves)
   const top = cv.top + m.y0 - fr, bot = cv.top + m.y0 + m.cs * P.h + fr, room = bot - top, lim = Math.max(bar.getBoundingClientRect().bottom, ($('#pPal') || bar).getBoundingClientRect().bottom) + 4, bx = box.getBoundingClientRect(), tf = getComputedStyle(box).transform, mx = tf && tf !== 'none' ? new DOMMatrix(tf) : null,
@@ -909,7 +937,7 @@ addEventListener('popstate', e => {
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
 }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { e.preventDefault(); e.stopImmediatePropagation(); closeLangPick(); return; } if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lpk')) { e.preventDefault(); e.stopImmediatePropagation(); closeLangPick(); return; } if (e.key === 'Escape' && !(window.SharedTalk && SharedTalk.isOpen) && !$('#mw').hidden && $('#rulesWrap').hidden && !document.querySelector('.greveal.on')) { e.preventDefault(); e.stopImmediatePropagation(); dismissModal(); } }, true);
 $('#mw').addEventListener('click', e => { if (e.target.id === 'mw') dismissModal(); });
 // the language list (the portal's style): a popup over the settings, two columns of cards, the native name over "JA · Japanese"
 const LEN = { ja: 'Japanese', en: 'English', zh: 'Chinese', 'zh-TW': 'Chinese', ko: 'Korean', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ru: 'Russian', tr: 'Turkish', id: 'Indonesian', hi: 'Hindi', ar: 'Arabic' };
@@ -925,6 +953,10 @@ function langPick(onPick) {
 }
 function closeLangPick() { const w = $('#lpk'); if (w) w.remove(); }
 const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+// the aquarium's time: auto (a clock), ひる (a sun), よる (a moon) — pixel icons
+const AQIC = { auto: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2zM6 3v1H4v2H3v4h1v2h2v1h4v-1h2v-2h1V6h-1V4h-2V3zM7 5h2v3h2v2H7z"/></svg>',
+  day: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/></svg>',
+  night: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 1h4v1H8v1H7v2H6v6h1v2h1v1h2v1h3v1h-1v1H6v-1H4v-1H3v-2H2V5h1V3h1V2h2z"/></svg>' };
 function openSettings() {
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
   openModal(`<h3>${esc(t('s.title'))}</h3>
@@ -932,12 +964,14 @@ function openSettings() {
     ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
     <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
     <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
+    ${window.NobiAqua ? `<div class="srow aqrow"><span>${esc(t('s.aq'))}</span><span class="segs aqseg" role="radiogroup">${NobiAqua.MODES.map(m => `<button type="button" role="radio" data-m="${m}" class="${NobiAqua.mode() === m ? 'on' : ''}" aria-checked="${NobiAqua.mode() === m}">${AQIC[m]}<span>${esc(t('s.aq.' + m))}</span></button>`).join('')}</span></div>` : ''}
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     ${syncBox()}
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
+  $$('.aqseg button').forEach(b => { b.onclick = () => { NobiAqua.setMode(b.dataset.m); $$('.aqseg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
@@ -1071,6 +1105,7 @@ function wire() {
 }
 async function boot() {
   applyLang(); applyTheme(); wire();
+  if (window.NobiAqua) NobiAqua.onChange(() => { applyTheme(); const sc = document.body.dataset.screen; if (STAGES && sc === 'home') renderHome(); else if (STAGES && sc === 'level') openLevel(curLevel); });
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }

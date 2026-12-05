@@ -124,6 +124,22 @@ const d0 = new Date(); let dn = 0, dt = 0;
 for (let i = 0; i < (FAST ? 10 : 730); i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   ['e', 'm', 'h'].forEach(k => { const t0 = Date.now(), J = E.daily(ds, k); dt = Math.max(dt, Date.now() - t0); ok(!!J, `daily ${ds} ${k}: built`); if (J) { const P = E.parse(J); ok(E.countSolutions(P, 2).n === 1, `daily ${ds} ${k}: one solution`); ok(E.solveLogic(P).ok, `daily ${ds} ${k}: solvable`); if (i < 30) ok(JSON.stringify(E.daily(ds, k)) === JSON.stringify(J), `daily ${ds} ${k}: same on every build`); dn++; } }); }
 console.log(`daily puzzles checked: ${dn}, slowest build ${dt} ms (node)`);
+// (2026-12-05 ユーザー「デイリーが全体的に難しすぎる。今の『かんたん』が『ふつう』くらい」) the tiers one step down: かんたん easier than the old
+// かんたん (difficulty median under 5.3, only ぴったり・すくなくとも1本), ふつう about the old かんたん (5.3–6.4), むずかしい about the old ふつう
+// (under 8.2; the old むずかしい was 8.6). And no two days alike: never the same puzzle, and one day and the next of the same tier never
+// look the same — over half the islands in the same places and over 40% with the same number there (≤ 3% of the pairs)
+{ const DD = { e: [], m: [], h: [] }, dseen = new Map(); let alike = 0, dpairs = 0, dup = 0;
+  for (let i = 0; i < (FAST ? 20 : 730); i++) { const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    ['e', 'm', 'h'].forEach(k => { const J = E.daily(ds, k); if (!J) return; const key = keyOf(J); if (dseen.has(key)) dup++; dseen.set(key, ds + k);
+      const prev = DD[k][DD[k].length - 1]; if (prev) { dpairs++; const A = new Map(prev.i.map(p => [p[0] + ',' + p[1], p[2]])), m = Math.max(A.size, J.i.length), same = J.i.filter(p => A.has(p[0] + ',' + p[1])).length, sameN = J.i.filter(p => A.get(p[0] + ',' + p[1]) === p[2]).length; if (same / m > .5 && sameN / m > .4) alike++; }
+      DD[k].push(J); }); }
+  ok(dup === 0, `daily: the same puzzle twice (${dup})`);
+  ok(alike / dpairs <= .03, `daily: one day like the next ${(alike / dpairs * 100).toFixed(1)}% (≤3%)`);
+  const mD = k => med(DD[k].map(J => J.d));
+  ok(mD('e') < 5.3, `daily かんたん: difficulty median ${mD('e')} (< 5.3)`); ok(DD.e.every(J => J.k <= 2), 'daily かんたん: ぴったり・すくなくとも1本 only');
+  ok(mD('m') >= 5.3 && mD('m') <= 6.4, `daily ふつう: difficulty median ${mD('m')} (5.3–6.4, the old かんたん)`);
+  ok(mD('h') > mD('m') && mD('h') < 8.2, `daily むずかしい: difficulty median ${mD('h')} (< 8.2, the old ふつう)`);
+  console.log(`daily: difficulty medians e ${mD('e')} · m ${mD('m')} · h ${mD('h')}, islands e ${med(DD.e.map(J => J.i.length))} · m ${med(DD.m.map(J => J.i.length))} · h ${med(DD.h.map(J => J.i.length))}, one day like the next ${(alike / dpairs * 100).toFixed(1)}%`); }
 // ---- 4. words
 global.window = {}; require(path.join(__dirname, '..', 'i18n.js')); const W = window.HASHI_I18N, LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const keys = new Set(); LANGS.forEach(l => Object.keys(W[l]).forEach(k => keys.add(k)));

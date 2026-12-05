@@ -105,7 +105,7 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 - 駒6種（`atlas-breakthrough-pc3`）：柘植と黒檀 wood（既定）・雪花石膏と縞瑪瑙 stone・銀と青銅 metal・シーグラスとコバルト glass（以上は2Dの4組に合わせる）・白磁と瑠璃釉 porcelain・朱漆と黒漆 lacquer（襟に色の輪）。形はろくろのポーン（台座・玉縁・胴・襟・頭）。周方向28分割、輪郭は `Table3D.lp` で間引き（32個で約5万三角形）。
 - 画像：盤アイコン `atlas/img/boardic-breakthrough-<look>.webp`（tools/boardicon.html、512²）、盤サムネ `board-breakthrough-<look>.webp`（boardicon.html ?pcs=wood&el=42、640×480）、駒 `pc3-breakthrough-<set>.webp`（新設 tools/btpiece.html、640×428 el=25）。
 - 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule }`）・レート戦（`RTG.breakthrough`：2D版と同じ記録 `aicoding-breakthrough-rated`・RT_LV・5分＋3秒・予備選）・二人で対戦。手番（白＝先手／黒）、盤の大きさ（8×8 標準・7×7 考案時・6×6 小さい盤）。駒をタップ→光るマス（前・斜め前は青緑の点、取れる駒は赤い輪）。動きは少し浮いて滑り、取られた駒ははじき飛ばされて消える。勝った駒は光って跳ねる。待った・ヒント（Lv.14の手）・投了・時間切れ。
-- ルールコース（案内役：ガチャのアトラモ「ビショパカ」av/bishop-0、落ち着いた丁寧な口調で、うまくいったときだけ「パカ」）：10ステップ（あいさつ・ゴールの段をタップ・前へ1歩・斜め前へすり抜け・斜め前だけで取る・奥の段へ到達・自陣の手前の駒を取って止める・全部取って勝つ・盤の大きさ・対局へ）。課題は engine.js の合法手で判定、正解で解説ののち自動で次へ。14言語。
+- ルールコース（案内役：ゴールタン Goaltan＝生きたゴールの段。最終列の8マスが体、ゴールに着いたポーン、市松のゴールの旗。明るく励ます丁寧な口調。`images/atlas/av/goaltan-1.webp`、2026-12-05 にビショパカから交代。ヒストリアの案内役も同じ）：10ステップ（あいさつ・ゴールの段をタップ・前へ1歩・斜め前へすり抜け・斜め前だけで取る・奥の段へ到達・自陣の手前の駒を取って止める・全部取って勝つ・盤の大きさ・対局へ）。課題は engine.js の合法手で判定、正解で解説ののち自動で次へ。14言語。
 - パズル・レッスンのタブ（2026-12-05）：3D卓で解く。記録は2D版と共通（`aicoding-breakthrough-puzzles` / `-lessons` / `-daily`、今日の一問も2D版と同じ選び方＝曜日ごとのテーマ `daily`）。
   - パズル：`atlas/puzzles.js` の `BOOK.breakthrough`（kind `bt`、`breakthrough/puzzles.json`）。「N手で突破」は engine の厳密ソルバー（ワーカーの `duel` = duelGood・`duelReply`）で判定、「守り切れ」（`P.def`）は `replies`（duelReplies の need 0 が正解）→ 攻め側の最善の試み（Lv.16 の手）を見せて正解。途中で正誤を言わない詰めの共通ルール：手順を外した手は相手の最も粘る応手（赤）を指して、取られた／ふさがれた／ゴールされたを盤の事実で言う。ヒントは3段（考え方 → `P.look` の駒に金の輪 → 最初の一手を緑）。答え（目のボタン）は両者の手順を再生。
   - 案内役はビショパカ（`atlas/games/breakthrough-pz.js` AtlasBtPz：hi・goal・goalDef・mid・wEsc/wTook/wLost/wLast/wOver/wDef・held・hint1/hintText/hintDef/hintDef2 ほか、14言語。ja は言い回しを複数）。パネルの定型（正解・連続正解・ヒント3段目・全問クリア）も `AtlasPuzzleLines.breakthrough` に同じ声で。答えボタンの名前（RVX.lb）を14言語に（前は5言語以外が英語）。
@@ -113,11 +113,11 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
   - ビショパカは丁寧語（です・ます）なので、lessons3d の「台詞を常体にする」変換（casualJa / varyJa）から外した（`POLITE`）。パネルの定型（正解・合格・不合格など）も丁寧語で（`VOICE.breakthrough`）。
   - パズル・レッスンの局面のサムネイル：`AtlasMini.breakthrough`（ウォルナット盤に柘植と黒檀、黒番は盤を回す）。
   - 黒番の局面では盤の枠の座標も回す（`board.userData.setFlip`、h…a・1…8 が上から）。前は白から見た座標のままだった。
-- ボス（2026-12-05、`atlas/npc/roster.js` LEVELS 20・7体、画像 `images/atlas/av/boss-breakthrough-<1-7>-<0-3>.webp` は `atlas/tools/bosses.html` で描画）：ススムリス（前にしか進めない子リス）・ジリオンワン（ゲームを作るソフトの商人＝最初に公開された Zillions of Games）・トロイカホー（7×7で考えた発明家）・ジャッジャニャ（2001年コンテストの審査員）・ネットホーク（ネット対戦の常連）・カベヤブリ（壁を正面から破る突撃隊長）・ヨミキリオン（盤を読み切る計算の王、UR）。称号とまめちしき（14言語、`npc/t/<lang>.js`）。まめちしきは出典の範囲の事実だけ（2000年・7×7・2001年の8×8コンテスト優勝・ポーンの動き・6×5 は後手必勝）。
+- ボス：下の「アトラモ」節（2026-12-05 にゴルフ水準へ作り直し）。
 - フル機能版スキン（`?skin=atlas`、atlas/app.js FULL_SKIN）：ブレイクスルーは付けない。最近の3D専用の新作（チャトランガ四人制・ダイヤモンドゲーム）と同じ `mx: true`（あそぶ＝この3D卓、パズル・レッスンも3D卓）で、2D版は別ページとして残す。
 - 1280幅（2026-12-05 確認）：1280×720 でカード・対局（Lv.1 に勝つまで）・パズル・ボスの勝利表示に重なり・はみ出しなし。
 - パズル・レッスンの確認（playwright、2026-12-05）：1440×900 ja でテーマ w2・守り切れ（正解・誤答）・w3（誤答で赤の応手と説明）・ヒント3段・答え・手待ち・競走・交換を解く（記録 `aicoding-breakthrough-puzzles` に★3）。レッスンは ja の b_cap・s_wall（導入・問い・ヒント・誤答・正解・合格で `aicoding-breakthrough-lessons` に記録）、en の s_break（390×844、80点で合格）。1280×720 en・390×844 ar のパズル。コンソールエラーなし（firebase の AppCheck を除く）。
-- スマホ（390×844 のエミュレーション）でポータル全体の横幅が 405px になる（ホームの下のタブ `nav#tabs` の項目がはみ出す。ラトルンクロルムなど他のゲームでも同じ）。レッスン／パズルのパネル右端が 15px ほど欠ける。大百科共通の不具合で、この PR では直していない。
+- スマホでポータル全体の横幅が広がる件は 2026-12-05 に直した（`atlas-portal-spec.md` の「スマホの横はみ出し」）。
 - 確認（playwright）：PC 1440×900・1920×1080・スマホ 390×844 で1局を最後まで（AI Lv.1 に勝ち、実績・ミッションが出る）、ルールコース10ステップを全部正解で通す、Lv.5 を選んでもカードが閉じない（PC・スマホ）、アラビア語（RTL）・英語のカード。
 - 採点（大百科のチェス・チェッカー・ダイヤモンドの3D盤と並べて、厳しめ）：
 
@@ -128,3 +128,27 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 | ベクター感の無さ | 4 | 盤・駒ともラスターの質感。座標の文字は彫り込み風の淡色 |
 | 視認性 | 5 | 白黒の駒がどの盤でも見分けられる。行き先・取り・最後の手の印がはっきり |
 | 統一感 | 4 | 2D版の既定（ウォルナット×柘植と黒檀）と同じ組み合わせが既定。大百科のチェス盤と並べても浮かない |
+
+## フル機能版（`?skin=atlas`、2026-12-05）
+- 2D版があるので only3d にはしない。大百科のカードは他ゲームと同じく、赤「あそぶ」（3D卓）・白「2Dで遊ぶ」・茶「フル機能で遊ぶ」（`atlas/app.js` の FULL_SKIN）。
+- `breakthrough/index.html` に読み込み（loading 表示 → three.js → table3d / tables3d → `atlas/skin/common.js` → `atlas/models/breakthrough.js` → `atlas/skin/breakthrough.js`）。2D盤のDOMは透明にして上に残し（タップ・印・ヒント）、下に大百科と同じ3D盤（ポータルで選んだ盤・駒）を描く。駒は syncPieces / animateMove を写し、取った駒ははじき飛ばす。座標は3D盤の枠に刻む。デザインタブの盤の行の先頭に「3D」タイル（2Dの盤を選ぶと普通の2D画面）。
+- ポータルのバー・スキン・ボス（AtlasNPC、template の probe）・キャラ会話・続きから・パズル／レッスンの案内（ビショパカの吹き出し）は common.js 共通。
+- カードからの遷移：`?skin=atlas&lv=&side=&size=`（対局）、`&mode=rated|puzzle|lesson&sub=…`。`window.AtlasDeep(mode, sub, tc)`（app.js）が受ける（2D版も `?mode=` で同じ）。オンラインはないので online は扱わない。
+
+## アトラモ（AIのボス、2026-12-05 ゴルフ水準へ作り直し）
+`atlas/npc/roster.js` の `BOSSES.breakthrough`（`LEVELS.breakthrough = 20`、7体）、体は `atlas/avatars/boss/breakthrough.js`（`m.body`）、専用口調は `atlas/npc/v/<lang>/breakthrough.js`（`voice.breakthrough1`〜`7`、14言語×各13行）、称号は `atlas/npc/t/<lang>.js` の `bosses.breakthrough`、画像は `images/atlas/av/boss-breakthrough-<n>-<0..3>.webp`（`node tools/boss-render.js breakthrough`）。
+- ユーザー指示（2026-12-05）：動物に小物ではなく、**体そのものがブレイクスルーの道具・場所**。R で帽子・道具、SR で衣装、SSR/UR は金と星。番号 `boss-breakthrough-<n>` は同じ。
+
+| Lv | 名前 | 体 | 段階 | 口調 |
+|---|---|---|---|---|
+| 1–3 | ススムリス（Stepsquirrel） | 柘植の挽きもののポーン（台座に前向きの矢印、玉の頭が顔、リスのしっぽ） | R 真鍮のヘルメット／SR ポーンの紋の銅の盾とたすき | 前だけ見る「〜リス」 |
+| 4–6 | ジリオンワン（Zilliondog） | ゲームの入ったソフトの箱（表紙に8×8の盤）、上から CD、垂れ耳 | R シルクハット／SR 蝶ネクタイと箱の帯 | 商人「新作入荷ワン」 |
+| 7–9 | トロイカホー（Troykowl） | 生まれの7×7の盤（真ん中にフクロウの顔盤、角が羽角）、コンパス | R 角帽／SR 7×7の設計図のマント | 発明家の博士「〜じゃホー」 |
+| 10–12 | トロフィニャ（Trophcat、旧ジャッジャニャ） | 2001年コンテストの真鍮の優勝カップ（ふちに猫耳、取っ手が腕、台に8×8の銘板） | R ロゼットのリボン／SR 赤いビロードのすそと真珠 | お嬢様の審査員「〜ですわニャ」 |
+| 13–15 | ネットホーク（Nethawk） | ネット対戦のノートPC（画面が顔と盤、鷹の翼） | R ヘッドセット／SR LAN ケーブルのマフラーとアンテナ | クールな常連「…GG」 |
+| 16–18 | カベヤブリ（Wallbuster） | 銅のレンガ壁（上にポーン2列、ひび、牛の角） | R 鉄のかぶと／SR リベットの鉄の帯と黒檀のポーン | 熱血突撃「モォー！」 |
+| 19–20 | ヨミキリオン（Solvelion、UR） | 胴が8×8の盤（両軍のポーン）、たてがみが柘植と黒檀のポーン16個のライオン | R 王冠／SR マントと宝珠／UR 金の盤と金のポーン・星 | 読み切る王 |
+
+- モチーフ：2000年に W. ダン・トロイカが考え、Zillions of Games のファイル（ZRF）で公開／はじめは7×7の盤／2001年の8×8ゲームデザインコンテスト優勝／6×5の盤は後手必勝（Saffidine・Jouandeau・Cazenave「Solving Breakthrough with Race Patterns and Job-Level Proof Number Search」2011）。出典：Wikipedia「Breakthrough (board game)」、同論文。
+- まめちしき（`trivia.breakthrough`）は従来の4本のまま（上の事実の範囲）。
+- 自己採点（ゴルフの評価軸、各5点）：①5 ②5 ③4 ④5 ⑤4 ⑥4＝27。

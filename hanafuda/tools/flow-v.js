@@ -40,7 +40,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m
   await p.evaluate(() => document.querySelector('.ng-mode [data-v=\'"ai"\']').click()); await p.click('#btnNewClose');
   // rules: 4 courses, こいこい 7 pages
   await p.click('#btnRules'); await p.waitForTimeout(600);
-  ok(await p.evaluate(() => document.querySelectorAll('#hfRtPick button').length === 4 && document.querySelectorAll('.rt-course:not([hidden]) .rt-steps button').length >= 7), 'rules: 4 courses, こいこい shown');
+  ok(await p.evaluate(() => document.querySelectorAll('#hfRtPick button').length === 4 && document.querySelectorAll('.rt-course:not([hidden]) .rt-seg [data-rt]').length >= 7), 'rules: 4 courses, こいこい shown');
   await p.click('#hfRtPick [data-c="oicho"]'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => document.querySelector('.rt-course:not([hidden])').dataset.c === 'oicho'), 'rules: switch to おいちょかぶ');
   await p.keyboard.press('Escape');
@@ -63,7 +63,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m
   const t1 = await p.evaluate(() => document.querySelector('.rt-course:not([hidden]) .rt-main').textContent.slice(0, 40)); ok(t1 !== t0, 'rules: 次へ changes the page');
   ok(await prevB(), 'rules: 前へ exists'); await p.waitForTimeout(600);
   const t2 = await p.evaluate(() => document.querySelector('.rt-course:not([hidden]) .rt-main').textContent.slice(0, 40)); ok(t2 === t0, 'rules: 前へ goes back');
-  await p.evaluate(() => { const b = [...document.querySelectorAll('.rt-course:not([hidden]) button')].find(x => x.offsetParent && /^(閉じる)$/.test(x.textContent.trim())); b && b.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const b = [...document.querySelectorAll('.rt-course:not([hidden]) [data-rt-act="close"]')].find(x => x.offsetParent); b && b.click(); }); await p.waitForTimeout(400);
   ok(await p.evaluate(() => !document.querySelector('#rulesOverlay').classList.contains('on')), 'rules: 閉じる closes');
   await p.click('#btnNew'); await p.waitForTimeout(300); await p.click('#btnNewClose'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !document.querySelector('#newOverlay').classList.contains('on')), 'new game: 閉じる closes');

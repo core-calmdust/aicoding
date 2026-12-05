@@ -193,6 +193,18 @@ function create(cv, opts) {
     if (!P || W < 24 || H < 24) return;
     layout.n = (layout.n || 0) + 1; layout.gen = layout.gen || 0;
     // turn the board a quarter when that fits the screen better (a tall board on a wide screen, a wide one on a phone)
+    // a wide PC window (app.js fitFrame, 2026-12-05 ユーザー「PCだとゲーム画面がスカスカ」): the frame is cut to the islands' box,
+    // with FM cells of sea from each outer island's centre to the edge (about one island of sea round the figure)
+    if (!opts.mini && opts.frame && opts.frame()) {
+      // (a band of fixTop px on top stays free for the theme chip — the tablet held upright keeps it over the board)
+      const T = Math.min(fixTop, H * .3), bb = box(); tr = fixTr == null ? fitBox(W, H - T, 1e9).tr : fixTr;
+      const ew = (tr ? bb.h : bb.w) + FM * 2, eh = (tr ? bb.w : bb.h) + FM * 2;
+      cell = Math.min(W / ew, (H - T) / eh, fixCap || 1e9);
+      const cx = tr ? (bb.y0 + bb.y1) / 2 : (bb.x0 + bb.x1) / 2, cy = tr ? (bb.x0 + bb.x1) / 2 : (bb.y0 + bb.y1) / 2;
+      ox = Math.round(W / 2 - (cx + .5) * cell); oy = Math.round(T + (H - T) / 2 - (cy + .5) * cell);
+      r = cell * .4; bw = cell * .25;
+      return paint();
+    }
     const top0 = opts.topGap ? (+opts.topGap() || 0) : 0, pad = opts.mini ? Math.max(10, Math.min(W, H) * .05) : clamp(Math.min(W, H) * .03, 6, 26);
     const bot = Math.max(pad, opts.botGap ? (+opts.botGap() || 0) : 0);
     const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - bot) / (t ? P.W : P.H));
@@ -222,6 +234,9 @@ function create(cv, opts) {
       if (best) { tr = tl; cell = best.c; ox = best.x0; oy = best.y0; }
     }
     r = cell * (W < 500 || low ? .42 : .4); bw = cell * .25;
+    paint();
+  }
+  function paint() {
     // the water: the whole canvas
     water = wcv;
     const wg = water.getContext('2d'); wg.setTransform(1, 0, 0, 1, 0, 0); wg.scale(dpr, dpr); paintWater(wg, W, H, T, (P.N * 131 + P.W * 7 + P.H) | 0, { mini: opts.mini });
@@ -233,6 +248,16 @@ function create(cv, opts) {
     // the finished look of every island, made while the page is idle (so an island reaching its number never waits for its picture)
     const gen0 = ++layout.gen, warm = (k) => { if (layout.gen !== gen0 || !P || k >= P.N) return; sprite(k, 'ok'); (window.requestIdleCallback || setTimeout)(() => warm(k + 1)); };
     (window.requestIdleCallback || setTimeout)(() => warm(0));
+  }
+  // the islands' box (grid cells, untransformed) and the frame that fits it in an area (PC: the frame is sized from this)
+  // (a big figure — 10 cells or more across — keeps three quarters of a cell, so the islands stay as large as before)
+  let FM = 1;
+  let fixTr = null, fixCap = 0, fixTop = 0;
+  function box() { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const p of P.I) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } FM = Math.max(x1 - x0, y1 - y0) >= 9 ? .75 : 1; return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; }
+  function fitBox(aw, ah, cap) {
+    const bb = box(), f = t => Math.min(aw / ((t ? bb.h : bb.w) + FM * 2), ah / ((t ? bb.w : bb.h) + FM * 2), cap);
+    const t = opts.noTurn ? false : f(true) > f(false) * 1.04, c = f(t);
+    return { tr: t, cell: c, w: Math.floor(c * ((t ? bb.h : bb.w) + FM * 2)), h: Math.floor(c * ((t ? bb.w : bb.h) + FM * 2)) };
   }
   function xy(k) { const p = P.I[k], x = tr ? p.y : p.x, y = tr ? p.x : p.y; return [ox + (x + .5) * cell, oy + (y + .5) * cell]; }
 
@@ -362,6 +387,12 @@ function create(cv, opts) {
     return true;
   }
   function afterChange(e, v0, v, A, how) {
+    // the finished check runs whatever the effects do (a sound throwing on a phone left the puzzle solved without its clear)
+    try { afterFx(e, v0, v, A, how); } catch (er) {}
+    if (HE.done(P, st) && !cleared) win();
+    kick();
+  }
+  function afterFx(e, v0, v, A, how) {
     const E = P.edges[e], S = SND();
     if (v > v0) { const B = bridgeEnds(e); setTimeout(() => { if (P && P.edges[e] === E) splash(e, HE.other(P, e, A)); }, 170 + B.L * .9 - 40); if (S && S.plank) S.plank(progress(), P.total * 1); hap(8); }
     else { if (S && S.unplank) S.unplank(progress(), P.total); hap(5); }
@@ -370,8 +401,6 @@ function create(cv, opts) {
       if (s === 'ok') { const [x, y] = xy(k); pops.set(k, { t0: now() + 120 + i * 60, kind: 'ok' }); setTimeout(() => { if (!P) return; sparkle(x, y, 7, ['#fff6d8', '#ffe08a', '#ffffff'], 1); ripple(x, y, 'rgba(255,244,210,.9)', 1.1, 650); if (S && S.isle) S.isle(doneCount()); }, 160 + i * 60); }
       else if (s === 'over') pops.set(k, { t0: now(), kind: 'over' }); });
     if (opts.onMove) opts.onMove(st, { type: v > v0 ? 'add' : 'remove', e, v, how });
-    if (HE.done(P, st)) win();
-    kick();
   }
   const doneCount = () => { let n = 0; for (let k = 0; k < P.N; k++) if (HE.islandState(P, st, k) === 'ok') n++; return n; };
   // the clear: from the first island, the light runs over the bridges island by island (a breadth-first walk), each island blooms with
@@ -383,7 +412,12 @@ function create(cv, opts) {
     while (q.length) { const k = q.shift(); for (const e of P.inc[k]) if (st.br[e] > 0) { const j = HE.other(P, e, k); if (lit[e] == null) lit[e] = at[k] + STEP * .4; if (at[j] == null) { at[j] = at[k] + STEP; q.push(j); } } }
     const last = Math.max(...at.map(v => v || 0));
     clearFx = { t0: now() + 120, at, lit, dur: last + 1800 };
-    const S = SND(); if (S && S.clear) S.clear(P.N);
+    // (2026-12-05 ユーザー「クリア後のポップアップが出なくなっている」) the clear card is promised first: nothing below (a sound that
+    // fails on a phone whose audio was cut off, an effect) may stand between the last bridge and the card
+    // (a board loaded or reset again meanwhile — the rules course's example taken over by a tap — reports nothing: before, the example's
+    // own finish was taken as the player's and the course jumped a page ahead while they were still solving)
+    const P0 = P, st0 = st; setTimeout(() => { if (P === P0 && st === st0 && cleared && opts.onDone) opts.onDone(); }, Math.min(900, 300 + last * .5));
+    try { const S = SND(); if (S && S.clear) S.clear(P.N); } catch (e) {}
     at.forEach((d, k) => { const [x, y] = xy(k); setTimeout(() => { if (!P || !cleared) return; ripple(x, y, 'rgba(255,250,225,.9)', 1.4, 760); if (k % 2 === 0 || P.N < 14) sparkle(x, y, 6, ['#ffffff', '#ffe6a0', '#bff0e6'], 1.3); }, 120 + d); });
     // the sweep of light across the board
     const x0 = ox, y0 = oy, x1 = ox + cell * gw(), y1 = oy + cell * gh();
@@ -392,12 +426,12 @@ function create(cv, opts) {
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = lg; g.fillRect(0, 0, W, H); g.restore(); } });
     hap([14, 50, 22, 50, 40]);
     kick();
-    setTimeout(() => { if (opts.onDone) opts.onDone(); }, Math.min(900, 300 + last * .5));
   }
 
   // ---------------------------------------------------------- input
   const loc = ev => { const R0 = cv.getBoundingClientRect(); return [ev.clientX - R0.left, ev.clientY - R0.top]; };
-  function islandAt(x, y) { let best = -1, bd = Math.max(r * 1.3, 20); for (let k = 0; k < P.N; k++) { const [a, b] = xy(k), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = k; } } return best; }
+  // (2026-12-05) an island answers a finger's reach (48 px across) even on a small board; the nearest island wins
+  function islandAt(x, y) { let best = -1, bd = Math.max(r * 1.35, 24); for (let k = 0; k < P.N; k++) { const [a, b] = xy(k), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = k; } } return best; }
   function edgeAt(x, y) { let best = -1, bd = Math.max(cell * .36, 15);
     for (let e = 0; e < P.E; e++) { const B = bridgeEnds(e), px = x - B.ax, py = y - B.ay, u = px * B.ux + py * B.uy; if (u < 0 || u > B.L) continue; const d = Math.abs(px * -B.uy + py * B.ux); if (d < bd) { bd = d; best = e; } }
     return best; }
@@ -450,6 +484,9 @@ function create(cv, opts) {
       const S = SND(); if (S && S.hint) S.hint(); kick(); },
     setTheme(k) { T = SCENES[k] || SCENES.lagoon; stripKey = ''; layout(); },
     setPalette() {}, resize: layout,
+    // PC: the frame size for an area (aw × ah, cells at most cap px); the turn chosen here is kept by the layout (null: free again)
+    frameFor(p, aw, ah, cap, top) { top = top || 0; const P0 = P; P = p; const f = fitBox(aw, ah - top, cap); P = P0; fixTr = f.tr; fixCap = cap; fixTop = top; f.h += top; return f; },
+    unframe() { fixTr = null; fixCap = 0; fixTop = 0; },
     destroy() { if (ro) ro.disconnect(); wcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
     // a programmatic move (the demo, the rules tour): lay or lift a bridge with the same animation and sound
     set(e, v, from) { return apply(e, v, from, 'auto'); },

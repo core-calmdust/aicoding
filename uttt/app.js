@@ -1853,7 +1853,7 @@ function pzWhy(Pz, o) {
   if (o.last) return t('pz.why.last', { m: o.m });
   const took = !o.mid.own[mB(o.reply)] && o.after.own[mB(o.reply)] === 3 - Pz.me;
   const v = { r: mvIn(null, o.reply), b: bn[mB(o.reply)], t: o.after.forced >= 0 ? bn[o.after.forced] : t('ls.anywhere'), n: o.left, c: pname(Pz.me) };
-  return t(took ? 'pz.why.took' : 'pz.why.far', v);
+  return t((took ? 'pz.why.took' : 'pz.why.far') + (o.after.forced >= 0 ? '' : 'Free'), v);   // (sent to a decided board: 「次はどの小盤にも置けますが」, 2026-12-05)
 }
 function pzFail(Pz, why) {
   Pz.state = 'fail'; Pz.busy = false; update(false); playChime(false); renderPuzzleCard();
@@ -1993,7 +1993,7 @@ function crExplain(i, j) {   // { kind, txt } for move i (played from position i
   const v = { b: crName(pos, b), r: fm.r != null ? '<bdi>' + mvIn(null, fm.r) + '</bdi>' : '', tb: fm.tb != null ? bn[fm.tb] : '', t: fm.t >= 0 ? bn[fm.t] : '' };
   if (ab.res === me) return { kind: 'take', txt: t('cr.missWin', v) };
   if (fm.k === 'lose' && fb.k !== 'lose') return { kind: 'send', txt: t('cr.allowWin', v) };
-  if (fm.k === 'take' && fb.k !== 'take' && fb.k !== 'lose') return { kind: 'send', txt: t('cr.gift', v) };
+  if (fm.k === 'take' && fb.k !== 'take' && fb.k !== 'lose') return { kind: 'send', txt: t(fm.t >= 0 ? 'cr.gift' : 'cr.giftFree', v) };
   if (fm.k === 'free' && fb.k !== 'free') return { kind: 'free', txt: t('cr.free', v) };
   if (tookB && !tookM) return { kind: 'take', txt: t('cr.missTake', Object.assign(v, { tb: bn[mB(b)] })) };
   if (tookM && !tookB) return { kind: 'look', txt: t('cr.tookBad', v) };
@@ -2397,11 +2397,20 @@ document.addEventListener('keydown', e => {
   navGo(k);
 });
 window.addEventListener('resize', () => renderFx());
-// the portal's 3D card opens this page at a part of it (2026-12-05, as backgammon/app.js): ?mode=puzzle | lesson
+// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as checkers/app.js): ?mode=puzzle|lesson|rated &sub=…
+// (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
+window.AtlasDeep = function (mode, sub, tc) {
+  if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;
+  const click = (sel, n = 0) => { const b = document.querySelector(sel); if (b) b.click(); else if (n < 30) setTimeout(() => click(sel, n + 1), 150); };
+  if (mode === 'puzzle') { Promise.resolve(openPuzzles()).then(() => { if (sub === 'd1') click('#pzLevels [data-pbh-daily]'); else if (sub === 'cont') click('#pzLevels [data-pbh-cont]'); }); return true; }
+  if (mode === 'lesson') { openLessons(); return true; }
+  if (mode === 'rated') { openNewDialog(); draft.mode = 'rated'; segSync(); $('#btnStart').click(); return true; }
+  return false;   // (no online play from the card)
+};
 { const q = new URLSearchParams(location.search), m = q.get('mode');
-  if (m === 'puzzle' || m === 'lesson') {
-    const go = () => { try { if (m === 'puzzle') openPuzzles(); else openLessons(); } catch (e) {}
+  if (m && /^(puzzle|lesson|rated)$/.test(m) && q.get('skin') !== 'atlas') {   // the plain 2D page opened at a part of it
+    let n = 0; const go = () => { const r = window.AtlasDeep(m, q.get('sub'), q.get('tc')); if (r === null && ++n < 60) return setTimeout(go, 200);
       ['mode', 'sub', 'tc'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); };
-    if (document.readyState === 'complete') setTimeout(go, 600); else addEventListener('load', () => setTimeout(go, 600));
+    if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', () => setTimeout(go, 1200));
   }
 }

@@ -1301,9 +1301,53 @@ let TRY_W = 99, TRY_X = 99;   // the most empties the timed extra solves (lv.try
 // A level (or opts.cfg) may set t, how hard Multi-ProbCut cuts for that level's searches (without it: MPC.t, 1.5). think
 // puts it in place for the one search and puts the former value back (tools set MPC.t themselves).
 function think(cells, toMove, opts, onProgress) {
-  const lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL], t0 = MPC.t;
+  let lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL]; const t0 = MPC.t;
+  if (opts.clock && lv.mpc && !lv.noise && !opts.analyze) { lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined }; }
   if (lv.t) MPC.t = lv.t;
   try { return think0(cells, toMove, opts, onProgress); } finally { MPC.t = t0; }
+}
+// ---- A clock for the whole game (opts.clock = { left: ms the game still has for our moves, total: ms the clock started with, cap: the most one move may take }), 2026-12-05.
+// The levels read to a fixed depth and solve from a fixed number of empties: almost all of a game's time goes into the two or three moves
+// where the solves begin (Lv.32: 96% in 3 moves). With a clock the move's settings are made from the time left instead, the way Edax,
+// Egaroucid and Neural Reversi do it (claude/reversi-mac-verification.md「時間の使い方」; their ideas, none of their code):
+//  - how far out this device solves is estimated from the solves so far (CLOCK: time = k * g^(empties - 22), corrected after every solve
+//    that finishes or is cut): `wtry` / `xtry` = the empties a win/loss / exact solve is expected to take at most TRYF of the time left,
+//    `wld` / `exact` = where it is expected to take a small part of it (those run without a time limit of their own, as in the levels);
+//  - before the solving range the time left (less what is kept for the solves) is shared by the moves still to play before it;
+//    inside it the midgame search gets a small share and the solves the rest (a solve that finishes makes the later moves cheap);
+//  - the midgame search deepens until the next depth is not expected to fit (think0: lv.clock), longer when the best move changes or
+//    the value falls, shorter when it is stable; a move never takes more than `cap` or HARDF of the time left.
+// The caller keeps the clock: it takes the move's ms from `left`. Without opts.clock nothing changes.
+// A server's clock (GGS: initial / increment / extension — the engines there play with the initial time and a per-move increment, a Fischer
+// clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
+// counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
+// solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.45, SUREF: 0.05, KEEP: 0.5, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
+const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
+function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
+  const est = clockEst(kind, e), k = kind === 'x' ? 'kx' : 'kw';
+  if (done) { if (ms >= 30) CLOCK[k] *= Math.sqrt(Math.max(0.25, Math.min(4, ms / est))); }
+  else if (est < budget * 1.5) CLOCK[k] *= Math.sqrt(Math.max(1, budget * 1.5 / est));
+}
+function clockLevel(lv, ck, cells) {
+  let empties = 0; for (let q = 0; q < 64; q++) if (!cells[q]) empties++;
+  // (strict: a search stops up to some 40 ms after its limit (measured: 20-37 ms in the solves) — 50 ms are taken off for that, and one move gets at
+  //  most 80% of what is on the clock. Below about 0.1 s on the clock nothing can be promised; servers' clocks are minutes.)
+  const strict = ck.inc != null || ck.margin != null, avail = strict ? Math.max(1, ck.left - (ck.margin || 0) - 50) : Math.max(50, ck.left);
+  const R = Math.max(strict ? 1 : 50, avail + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1)), cap = Math.max(strict ? 1 : 50, Math.min(ck.cap || Infinity, R * CLOCK.HARDF, strict ? avail * 0.8 : Infinity));
+  // (fourth version, 2026-12-05: THE SOLVES' SHARE IS KEPT. Sharing "what is left" among the midgame moves let them eat the end's time:
+  //  with 40 s the first exact solve came at 22-23 empties with 3-6 s left — the fixed levels solve from 23-25 and try from 28, and the
+  //  three first versions scored the same against Neural Reversi whether they used 15 s or 25 s of 30. Now KEEP (half) of the game's
+  //  clock — ck.total, what the clock started with; without it, of what is left now — is set aside: the midgame moves share only what
+  //  is above it, and the solving range is where a solve is expected to fit TRYF of that reserve, so it does not shrink as the
+  //  midgame spends.)
+  const keep = Math.min(R, CLOCK.KEEP * (ck.total ? ck.total + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1) : R));
+  const wtry = clockMax('w', keep * CLOCK.TRYF), xtry = Math.min(wtry, clockMax('x', keep * CLOCK.TRYF));
+  const wld = Math.min(wtry, clockMax('w', keep * CLOCK.SUREF)), exact = Math.min(wld, clockMax('x', keep * CLOCK.SUREF));
+  const zone = empties <= wtry, toDo = Math.max(1, Math.ceil((empties - wtry) / 2));
+  const base = zone ? R * CLOCK.TRYF : Math.max(R * 0.02, (R - keep) / toDo);
+  return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, xtry, tryMs: Math.max(strict ? 1 : 50, Math.min(R * CLOCK.TRYF, cap)), time: Math.max(strict ? 1 : 20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(strict ? 1 : 20, Math.min(R * CLOCK.ZONE_ID, cap / 2.5)) : 0, max: cap, clock: strict ? 2 : 1 };
 }
 function think0(cells, toMove, opts, onProgress) {
   const lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL];
@@ -1372,18 +1416,39 @@ function think0(cells, toMove, opts, onProgress) {
   }
 
   const hardTime = time ? Math.min(time * 2.5, opts.time == null && lv.max || Infinity) : Infinity;   // (lv.max: Lv.21-25 stop by 20 s)
-  deadline = time ? t0 + hardTime : Infinity;
+  deadline = time ? t0 + (lv.clock && CLOCK.MODE === 2 ? Math.min(hardTime, lv.idTime || time) : hardTime) : Infinity;
   const softTime = time || Infinity;
 
   // ---- midgame iterative deepening
+  // (lv.clock, 2026-12-05 second version: a new depth is started while less than MINP (75%) of the move's time is used, and the depth in
+  //  progress is cut when the move's time is up — so the move's time is used, not about half of it as with "start the next depth only
+  //  if 1.5 times the time so far fits", the first version: 14.6 s of a 30 s clock against Neural Reversi's 26.2 s. The move's time grows with every change of the
+  //  best move — 1 + half the count, each halving per depth — and with a falling value, +1/8 per disc, 0.95 to 1.6, and shrinks while the
+  //  best move stays: 1, 1, 0.9, 0.85, 0.8. From depth 8 on. As Neural Reversi's time_control.rs does it; never past the hard limit.)
+  //  Third version (CLOCK.MODE 3, the default): the second used the time (24.1 s of 30 against Neural Reversi's 25.7) but won nothing
+  //  with it (+54 ± 15 for Neural Reversi, as with 14.6 s: +49 ± 16) — the depth cut at the move's time was mostly lost. Now a depth is
+  //  started only if it is expected to END in time: the time so far plus the last depth's time times the ratio between the last two
+  //  depths' times (1.3 to 4, smoothed) must fit S (1.5) times the move's time. With depths that cost about twice the one before, the
+  //  time used then averages about the move's time, at most S times it, and all of it goes into depths that finish. MODE 1 / 2: the
+  //  first and second versions, to compare.)
+  const ckStop = lv.clock ? (() => { let lm = -1, ls = null, ema = 0, streak = 0, itT = t0, itPrev = 0, rr = 2; const idT = lv.idTime || time;
+    return (d, r) => { if (d >= 8) { ema = 0.5 * ema + (lm >= 0 && r.move !== lm ? 1 : 0); streak = r.move === lm ? streak + 1 : 0; }
+      const fall = ls === null ? 1 : Math.max(0.95, Math.min(1.6, 1 + (ls - r.score) / (8 * SCALE))); lm = r.move; ls = r.score;
+      const opt = Math.min(hardTime, idT * [1, 1, 0.9, 0.85, 0.8][Math.min(streak, 4)] * (1 + 0.5 * ema) * fall);
+      const now = Date.now(), el = now - t0, it = now - itT; itT = now;
+      if (itPrev > 2 && it > 2) rr = Math.max(1.3, Math.min(4, 0.5 * rr + 0.5 * it / itPrev)); itPrev = it;
+      if (CLOCK.MODE === 1) return el * 1.5 > opt;
+      if (CLOCK.MODE === 2) { deadline = t0 + opt; return el >= opt * CLOCK.MINP; }   // (the depth in progress is cut at the move's time, and what it has found by then counts: PART)
+      return el + it * rr > opt * CLOCK.S; }; })() : null;
+  const itStop = (d, r) => ckStop ? ckStop(d, r) : Date.now() - t0 > softTime * (lv.use || 0.45);
   let prev = null, depthDone = 0;
   // lv.mix (2026-11-11): about half of the positions — chosen by a hash of the position, so the same on every device and thread count —
   // are read to depth lv.mix instead of lv.depth: a level between two depths (the strength gain by depth comes in steps: MODEL_CARD.md「28段階：Lv.17〜27 を深さで刻み直し」)
   const maxDepth = Math.min(lv.mix && mixPick(pl, ph, ol, oh) ? lv.mix : lv.depth, empties);
   const doExact = empties <= lv.exact;
   const tryMs = !opts.rot && lv.tryMs || 0;   // (the lead only: the helpers are stopped by it)
-  const wldNow = !doExact && lv.wld && empties <= Math.max(lv.wld, Math.min(lv.wtry || 0, tryMs ? TRY_W : 99)) && !variety;   // (lv.wtry: Lv.24-28 try the solve further out)
-  const xTry = !doExact && !variety && lv.xtry && empties <= Math.min(lv.xtry, tryMs ? TRY_X : 99);
+  const wldNow = !doExact && lv.wld && empties <= Math.max(lv.wld, Math.min(lv.wtry || 0, tryMs && !lv.clock ? TRY_W : 99)) && !variety;   // (lv.wtry: Lv.24-28 try the solve further out)
+  const xTry = !doExact && !variety && lv.xtry && empties <= Math.min(lv.xtry, tryMs && !lv.clock ? TRY_X : 99);   // (lv.clock: its own estimate of this device, CLOCK)
   const SPL = !opts.rot && (doExact ? !variety : wldNow || xTry) && !ybwOn() ? splitAnnounce(pos) : null;   // (threads: the lead's solve is split at the root)
   const LZ = !variety && lzArr(), lzk = LZ ? lzKey(pos) : 0;   // (threads: the helpers' deeper midgame results)
   const HP = opts.rot ? helperPlan(opts.rot) : null;   // (a helper thread: how it differs from the lead)
@@ -1417,7 +1482,7 @@ function think0(cells, toMove, opts, onProgress) {
             result = r = { move: h.move, score: h.score }; depthDone = d = h.depth;
             prev = prev || new Map(); prev.set(h.move, 1e8 + d);
             onProgress && onProgress({ depth: d, move: r.move, score: r.score / SCALE, nodes, ms: Date.now() - t0 });
-            if (Date.now() - t0 > softTime * (lv.use || 0.45) && !doExact) break;
+            if (itStop(d, r) && !doExact) break;
             continue;
           }
           JMP(0);
@@ -1436,7 +1501,7 @@ function think0(cells, toMove, opts, onProgress) {
         }
       }
       onProgress && onProgress({ depth: d, move: r.move, score: r.score / SCALE, nodes, ms: Date.now() - t0 });
-      if (Date.now() - t0 > softTime * (lv.use || 0.45) && !doExact) break;   // (lv.use: Lv.21-25 start a new depth later and use more of their time)
+      if (itStop(d, r) && !doExact) break;   // (lv.use: Lv.21-25 start a new depth later and use more of their time; lv.clock: itStop above)
     }
     // lv.end (2026-11-12): with lv.end empties or fewer, straight on from the level's depth to the end of the game — the same search with
     // depth = empties (Multi-ProbCut above END_SW empties, the exact solver below: engine.c), an aspiration window of 2 discs around the
@@ -1466,7 +1531,7 @@ function think0(cells, toMove, opts, onProgress) {
   let exactDone = false;
   if (doExact) {
     // exact solve, bounded by deadline
-    if (time) deadline = t0 + Math.max(hardTime, 2000);
+    if (time) deadline = t0 + Math.max(hardTime, lv.clock === 2 ? 0 : 2000);   // (lv.clock 2: a real clock — never past the move's limit)
     else deadline = Infinity;
     try {
       let ordered = orderRoot(moves, prev);
@@ -1491,11 +1556,12 @@ function think0(cells, toMove, opts, onProgress) {
       }
       result = r; exactDone = true;
     } catch (e) { if (e !== ABORT) throw e; }
+    if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - t0, exactDone, Math.max(hardTime, lv.clock === 2 ? 0 : 2000));
   } else if (wldNow && result) {
     // win / draw / loss solve (window -1..1, much cheaper than exact): play a winning move when there is one,
     // else a drawing one; a lost position keeps the midgame choice. Bounded by the same deadline as the exact solve.
     // Beyond lv.wld (Lv.28's wtry) it is only tried with the time left: a solve cut by the deadline changes nothing.
-    if (time) deadline = t0 + (empties <= lv.wld ? Math.max(hardTime, 2000) : hardTime);   // (helper threads: no time, stopped by the lead)
+    if (time) deadline = t0 + (empties <= lv.wld ? Math.max(hardTime, lv.clock === 2 ? 0 : 2000) : hardTime);   // (helper threads: no time, stopped by the lead)
     const tw0 = Date.now(), tryW = tryMs && empties > lv.wld;
     if (tryW) deadline = Math.min(deadline, tw0 + tryMs);
     let wldDone = false;
@@ -1506,8 +1572,10 @@ function think0(cells, toMove, opts, onProgress) {
       if (r.score > 0) result = { move: r.move, score: Math.max(result.score, SCALE) };
       else if (r.score === 0 && result.score < 0) result = { move: r.move, score: 0 };
     } catch (e) { if (e !== ABORT) throw e; }
+    if (lv.clock && !opts.rot) clockObs('w', empties, Date.now() - tw0, wldDone, deadline - tw0);
     if (tryMs) {   // (this device's range of the timed tries)
-      if (!wldDone) { if (tryW) TRY_W = empties - 3; }
+      if (lv.clock) {}
+      else if (!wldDone) { if (tryW) TRY_W = empties - 3; }
       else if (TRY_W < 99 && Date.now() - tw0 < tryMs / 4) TRY_W = Math.max(TRY_W, empties + 1);
       if (xTry && wldDone) deadline = Math.min(t0 + hardTime, Date.now() + tryMs);
     }
@@ -1529,7 +1597,8 @@ function think0(cells, toMove, opts, onProgress) {
         }
         result = r; exactDone = true;
       } catch (e) { if (e !== ABORT) throw e; }
-      if (tryMs) { if (!exactDone) TRY_X = empties - 3; else if (TRY_X < 99 && Date.now() - tx0 < tryMs / 4) TRY_X = Math.max(TRY_X, empties + 1); }
+      if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - tx0, exactDone, deadline - tx0);
+      if (tryMs && !lv.clock) { if (!exactDone) TRY_X = empties - 3; else if (TRY_X < 99 && Date.now() - tx0 < tryMs / 4) TRY_X = Math.max(TRY_X, empties + 1); }
     }
   }
 
@@ -1627,7 +1696,7 @@ function searchMove(cells, toMove, move, depth, alpha, beta, mode, dl) {
   } catch (e) { if (e === ABORT) return null; throw e; }
 }
 const API = {
-  LAZY, think, analyze, searchMove, setWeights, setWeightsGz, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
+  LAZY, CLOCK, think, analyze, searchMove, setWeights, setWeightsGz, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
   evalHand, evaluate: (a, b, c, d) => evaluate(a, b, c, d), search, solve, finalScore, pc,
   get nodes() { return nodes; }, set deadline(v) { deadline = v; },
   TUNE, MPC, get NINST() { return NINST; }, NEXT, get PS_V1() { return PS_V1; }, get PS_V2() { return PS_V2; }, get PHASE_SIZE() { return PHASE_SIZE; }, get PATTERNS() { return PATTERNS; }, get PATTERN_SET() { return PATTERN_SET; }, get WINFO() { return WINFO; }, get USE_EXT() { return USE_EXT; }, get NPHASE() { return NPHASE; }, useSet: k => setupPatterns(SETS[k], k), LEVELS, NLEVELS, SCALE,

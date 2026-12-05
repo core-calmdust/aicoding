@@ -5,7 +5,7 @@
 //  • the page itself (navigation): network first, the cache when offline
 //  • everything else (no ?v, other sites — fonts, Firebase): straight to the network, untouched
 // Bump CACHE to throw everything away (e.g. a file that changed without its ?v going up).
-const CACHE = 'atlas-v1';
+const CACHE = 'atlas-v2';
 self.addEventListener('install', () => self.skipWaiting());
 let cacheP = null;
 const cache = () => cacheP || (cacheP = caches.open(CACHE));

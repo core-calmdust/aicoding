@@ -93,7 +93,7 @@ const pal = () => (M && M.boardPal ? M.boardPal() : null);
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
 // the game (the ← buttons, the edge swipe below) is history.back(), and popstate shows the screen the entry names.
 const DEPTH = { home: 0, level: 1, play: 2 };
-let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
+let navPop = false, navIgnore = 0, navIgnoreT = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
 const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'ta' ? { scr: 'play', ta: G.tier } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
@@ -106,16 +106,22 @@ function navNote(id) {
   let n = 0; if (d < appDepth && !mHist) while (n < navStack.length - 1 && navStack[navStack.length - 1 - n] > d) n++;
   try {
     if (d > appDepth) { history.pushState(st, ''); navStack.push(d); }
-    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navFix = { st, add }; history.go(-n); }
+    else if (n) { navStack.length -= n; const add = navStack[navStack.length - 1] < d; if (add) navStack.push(d); navIgnore++; navIgnoreT = Date.now(); navFix = { st, add }; history.go(-n); }
     else history.replaceState(st, '');
   } catch (e) {}
   appDepth = d;
 }
-function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') history.back(); else { renderHome(); show('home'); } }
+function appBack() { if (appDepth > 0 && history.state && history.state.scr && history.state.scr !== 'home') histBack(() => { renderHome(); show('home'); }); else { renderHome(); show('home'); } }
+// (2026-12-04 ユーザー「戻るボタンが効かない」) the ← buttons go back through the history, and the popstate shows the screen. A back that
+// never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
+// — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
+function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
 addEventListener('popstate', e => {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
+  // (a move of our own that never came — Safari drops a history.go() that another one overtakes — must not eat the user's next back)
+  if (navIgnore > 0 && Date.now() - navIgnoreT > 1500) { navIgnore = 0; navFix = null; }
   if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
@@ -138,7 +144,7 @@ addEventListener('popstate', e => {
 function tabNav() {
   if (document.body.dataset.screen !== 'home' || appDepth !== 0) return;
   const spare = !!(history.state && history.state.htab), away = curTab !== 'daily';
-  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; history.back(); } } catch (e) {}
+  try { if (away && !spare) history.pushState({ scr: 'home', htab: 1 }, ''); else if (!away && spare) { navIgnore++; navIgnoreT = Date.now(); history.back(); } } catch (e) {}
 }
 function closeOverlays() {
   if (!$('#mw').hidden) closeModal();
@@ -639,7 +645,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340,
+    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0,
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onWrongStart: () => tip(t('g.startHere'), 2400),
     onChange: ev => { if (!G) return; if (ev.type === 'chordNo') tip(t('g.chordNo'), 2200); updCtl(); saveCur(); },
@@ -658,7 +664,8 @@ function tick() {
   if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
   const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, '');
-  const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par);
+  const p2 = $('#pPar2'); if (p2 && G) { p2.classList.toggle('over', G.par > 0 && ms > G.par); const m = $('#pParM'); if (m) m.style.setProperty('--f', G.par > 0 ? Math.max(0, 1 - ms / G.par).toFixed(3) : 0); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused && board && board.started && !board.dead) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state;
@@ -679,17 +686,44 @@ function showPal() {
   const pp = $('#pPar'); if (pp) { pp.textContent = G.mode === 'stage' && G.par ? '★★★ ' + fmt(G.par) : ''; pp.title = t('c.par'); pp.classList.remove('over'); }
 }
 function setupPlay(P, head) {
+  if (!$('#clearOv').hidden) closeClear();   // (2026-12-05) a new board never keeps the last one's clear card over it
   show('play'); ensureBoard(); closeFail();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
+  [$('#pLv'), $('#pSt')].forEach(e => e.parentNode.classList.toggle('plong', String(e.textContent).length > 5));   // (PC) a word, not a number: a smaller size
   $('#pLvL').textContent = head[2] || LVW(); $('#pStL').textContent = head[3] || 'STAGE';
   board.setSkin(pal()); board.flagMode = false;
   G.bp = P; showPal();
-  requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); if (st && st.opened) startTimer(); } updCtl(); tick(); });
+  sideInfo(); pcFit();
+  requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); pcFit(); board.load(P, st || undefined); if (st && st.opened) startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = '0:00';
   // a technique met for the first time (stages): a card that explains it, with its lesson
   const k = P.k || 1;
   if (G.mode === 'stage' && k >= 2 && !DB.seenTech[k]) { DB.seenTech[k] = 1; save(); setTimeout(() => techCard(k), 380); }
   else if (G.mode === 'stage' && G.l === 0 && G.s < 2) setTimeout(() => tip(t('g.first'), 4200), 500);
+}
+// ---------------------------------------------------------------- PC play layout (2026-12-05 ユーザー「PCで盤・文字が小さすぎる」、
+// 橋をかけろ PR #5034 と同じ型): the common header stays on top (its buttons work during play), under it one centred row — the left
+// column (the bar: ‹, CHAPTER · STAGE · mushrooms left, the clock, pause; and an information card: the ★★★ target as a bar that empties,
+// the chapter, its technique, the chapter's progress), the board as large as the window allows, the right column (the controls with
+// their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
+const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
+const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
+function pcFit() { const top = $('#home .top'); if (PCW.matches && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
+addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { if (document.body.dataset.screen === 'play') { pcFit(); if (board) board.resize(); } }, 60); });
+PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
+function sideInfo() {
+  const el = $('#pSide'); if (!el || !G) return;
+  let h = '';
+  if (G.mode === 'stage') {
+    const L = STAGES.levels[G.l], n = L.s.length, k = lvTech(L), g = GROUPS.find(x => x[0] === grpOf(L)) || GROUPS[0]; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
+    h += `<div class="psbox pshead"><small style="--tc:${g[1]}">${esc(LVW())} ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
+    h += `<div class="psbox"><small>${esc(t('lx.tech'))}</small><button type="button" class="pstech" data-tk="${k}"><span class="rcic t${k}">${TECH_IC[k]}</span><span>${esc(t('tech.' + k))}</span></button></div>`;
+    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-tk]').forEach(b => { b.onclick = () => { if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(+b.dataset.tk)); }; });
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = pz(J);
@@ -752,7 +786,7 @@ let autoT = 0;
 // and when it fires it checks that the clear card of the same game is still what is on screen
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
 function cleared() {
-  if (!G || G.done) return; stopTimer(); G.done = true; updCtl(); if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
+  if (!G || G.done) return; setTimeout(() => { try { sideInfo(); } catch (e) {} }, 0); stopTimer(); G.done = true; updCtl(); if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
@@ -919,11 +953,12 @@ function closeModal(how) {
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
-  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = true; window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
+  if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
 }
 function dismissModal() { closeModal(); try { renderProfile(); } catch (e) {} }
 addEventListener('popstate', e => {
   cancelAuto();
+  if (mSkipPop && Date.now() - mSkipPop > 1500) mSkipPop = false;   // (our own back that never came: not the user's next one)
   if (mSkipPop) { mSkipPop = false; window.__mPend = Math.max(0, (window.__mPend || 0) - 1); e.stopImmediatePropagation(); return; }
   if (!mHist || (history.state && history.state.hfModal === mId)) return;   // not our entry that went
   mHist = false; if (!$('#mw').hidden) { e.stopImmediatePropagation(); closeModal('pop'); try { renderProfile(); } catch (er) {} }
@@ -1040,7 +1075,7 @@ const IC = {
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
-  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cFlag', 'flag'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
+  [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cFlag', 'flag'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['cRules', 'help'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
@@ -1048,11 +1083,12 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
   $('#cFlag').onclick = () => { if (!board) return; board.flagMode = !board.flagMode; updCtl(); hapt(8); tip(t(board.flagMode ? 'g.flagOn' : 'g.flagOff'), 1500); };
   $('#cReset').onclick = () => { if (!board || !G || G.done || !board.state.opened) return; openModal(`<div class="rcard"><p class="rq">${esc(t('g.resetQ'))}</p><div class="mact"><button class="btn ghost" id="rsNo">${esc(t('no'))}</button><button class="btn go" id="rsYes">${esc(t('yes'))}</button></div></div>`, 'sm');
     $('#rsNo').onclick = closeModal; $('#rsYes').onclick = () => { closeModal(); closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } stopTimer(); G.acc = 0; G.pen = 0; G.hintUsed = 0; G.dead = 0; board.load(G.P); updCtl(); tick(); }; };
   $('#cHint').onclick = doHint;
+  $('#cRules').onclick = () => openRules(0);
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   document.addEventListener('keydown', e => {
@@ -1077,7 +1113,7 @@ function wire() {
     sw = null; };
   addEventListener('touchstart', e => {
     sw = null; if (e.touches.length !== 1) return; const t0 = e.touches[0], scr = document.body.dataset.screen;
-    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov')) return;
+    if (scr === 'home' || t0.clientX > 20 || !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov')) return;
     sw = { x0: t0.clientX, y0: t0.clientY, el: document.getElementById(scr), on: false, t0: performance.now(), dx: 0 };
   }, { passive: true, capture: true });
   addEventListener('touchmove', e => {
@@ -1089,7 +1125,7 @@ function wire() {
   const swUp = () => { if (!sw) return; if (!sw.on) { sw = null; return; } const v = sw.dx / Math.max(1, performance.now() - sw.t0); swEnd(sw.dx > innerWidth / 3 || (v > .6 && sw.dx > 50)); };
   addEventListener('touchend', swUp, { capture: true }); addEventListener('touchcancel', () => swEnd(false), { capture: true });
   // PC: the trackpad's two-finger swipe to the right, the same step back (the screen slides with it); on ホーム's other tabs, back to ホーム
-  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
+  const openOv = () => !$('#mw').hidden || !$('#clearOv').hidden || !$('#rulesWrap').hidden || document.querySelector('.ssk-ov, [data-hmodal]');
   if (window.WheelBack) WheelBack.init({
     skip: '.hfr-board',   // the board itself is fine: a stroke is a press and drag, never a two-finger swipe (and a stroke in progress blocks it)
     can: () => { const scr = document.body.dataset.screen; if (openOv() || (board && board.penActive)) return false; return scr !== 'home' || curTab !== 'daily'; },

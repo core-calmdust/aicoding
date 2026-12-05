@@ -9,7 +9,9 @@
    6 the edge swipe on a stage → the level; a short one springs back
    7 a drag that starts on the board's left column of points is never taken for the swipe
    8 every visible button on home (each tab), level and play: tap it → something answers (screen, dialog, tab, class or marks
-     change), then back to where we were. A button that does nothing is reported. */
+     change), then back to where we were. A button that does nothing is reported.
+   9 the clear card shows, and the top bar’s ‹ works while it is up (a stage, today’s puzzle)
+   10 the rules course step by step with real taps (the example stopped by a tap, the answer tapped edge by edge) */
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const base = (process.argv.slice(2).find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8801/').replace(/\/?$/, '/');
@@ -131,6 +133,36 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   await restore({ s: 'home' }); await wait(500); await p.evaluate(() => SlitherApp.play(0, 0)); await wait(900);
   await sweep('play', '#play .pbar button, #play .pctl button');
   ok(await p.evaluate(() => /\.\.\/$/.test(document.getElementById('homeLink').getAttribute('href'))), '8 the home link points to the site top');
+  // 9 (2026-12-05 COMMON) the clear card: it shows, and the top bar's ‹ answers while it is up (a stage → its list; today's → home)
+  for (const k of ['stage', 'daily']) {
+    if (k === 'stage') { await p.evaluate(() => SlitherApp.show('home')); await wait(300); await lv0(); await p.tap('#stGrid .stt[data-s="1"]'); }
+    else { await p.evaluate(() => SlitherApp.show('home')); await wait(300); await p.tap('#tabs button[data-t="daily"]'); await wait(400); await p.tap('#dailyP .dcard[data-k="m"]'); }
+    await wait(900);
+    await p.evaluate(() => { const B = SlitherApp.board, sol = SlitherEngine.solution(B.puzzle), es = []; sol.forEach((v, e) => { if (v) es.push(e); }); B.set(es.map(e => [e, 1])); });
+    ok(await p.waitForSelector('#clearOv.on', { timeout: 6000 }).then(() => true).catch(() => false), `9 ${k}: the clear card shows`);
+    await wait(1200);
+    let tapped = true; try { await p.tap('#pBack', { timeout: 3000 }); } catch (e) { tapped = false; }
+    await wait(700);
+    ok(tapped && await scr() === (k === 'stage' ? 'level' : 'home') && await p.evaluate(() => document.getElementById('clearOv').hidden), `9 ${k}: the top bar's ‹ works with the clear card up`);
+  }
+  // 10 (2026-12-05 COMMON) the rules course with real taps, every step: the example is handed over by a tap, the answer's lines tapped
+  // one by one (touch at their middles), each step solved; the finish's 閉じる closes it
+  await p.evaluate(() => SlitherApp.show('home')); await wait(300);
+  await p.tap('#btnHelp'); await wait(1000);
+  const rids = await p.evaluate(() => SlitherRules.pages);
+  for (let i = 0; i < rids.length; i++) {
+    const id = rids[i]; await wait(700);
+    if (await p.evaluate(() => !!SlitherRules.board)) {
+      const r = await (await p.$('.hfr-board')).boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + 6); await wait(500);
+      const cell = await p.evaluate(() => { const B = SlitherRules.board; return Math.hypot(...B.pointXY(1).map((v, k) => v - B.pointXY(0)[k])); });
+      ok(cell >= 40, `10 rules ${id}: cells big enough to tap (${Math.round(cell)} px)`);
+      const eds = await p.evaluate(() => { const B = SlitherRules.board, P = B.puzzle, sol = SlitherEngine.solution(P), G = P.G, o = []; sol.forEach((v, e) => { if (v && B.marks[e] !== 1) { const a = B.pointXY(G.edgeP[e * 2]), c = B.pointXY(G.edgeP[e * 2 + 1]); o.push([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, B.marks[e]]); } }); return o; });
+      for (const [x, y, m] of eds) { const n = m === 2 ? 2 : 1; for (let j = 0; j < n; j++) { await p.touchscreen.tap(x, y); await wait(110); } }
+      await wait(600); ok(await p.evaluate(id => !!SlitherRules.done[id], id), `10 rules ${id}: solved by taps`);
+      await wait(2600); if (await p.evaluate(i => SlitherRules.page === i, i)) await p.tap('.hfr-next');
+    } else if (id !== '_finish') await p.tap('.hfr-next');
+  }
+  await p.tap('.hfr-fin [data-act=close]'); await wait(500); ok(await p.evaluate(() => document.getElementById('rulesWrap').hidden), '10 the finish’s close closes the course');
   ok(!errs.length, 'no errors ' + errs.slice(0, 2));
   await b.close();
   console.log(`nav: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

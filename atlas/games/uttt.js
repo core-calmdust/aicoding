@@ -83,7 +83,10 @@
     const U = board.userData, Y = U.top;
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: U.W + 1.4, d: U.H + 1.2, y: Y + .2, pitch: 1.0 } : { w: U.W + .3, d: U.H + .5, y: Y + .2, pitch: 1.0 });
-    const pvp = ctx.mode === 'pvp', human = pvp ? 1 : ctx.side === 2 ? 2 : 1;
+    const PZ = ctx.pz || null;   // PZ: a puzzle / lesson position driven by atlas/puzzles.js · atlas/lessons3d.js (no AI: ctx.pz.moved decides; 2026-12-05)
+    let START = PZ && PZ.spec ? PZ.spec : null;
+    const pvp = !PZ && ctx.mode === 'pvp';
+    let human = PZ ? (PZ.me === 2 ? 2 : 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1;
     const pname = c => X.n[c - 1];
     const SET = () => (T3.PIECES && T3.PIECES.uttt ? T3.PIECES.uttt.get() : 'chalk');
     const slate = () => U.look === 'slate';
@@ -158,7 +161,7 @@
     }
 
     /* ---------- position ---------- */
-    function refresh() { pos = E.replay(null, moves).pos; }
+    function refresh() { pos = E.replay(START, moves).pos; }
     function hud(msg) {
       const num = c => pos ? pos.count(c) : 0;
       const side = c => `<span class="hs ${pos && pos.turn === c && !over ? 'on' : ''}"><i class="dk" style="${DKI(c)}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${num(c)}</b></span>`;
@@ -180,7 +183,7 @@
       showMarks();
       later(done, closed ? 760 : 320);
     }
-    function commit(m) { busy = true; play(m, () => { busy = false; next(); }); }
+    function commit(m) { busy = true; if (PZ) { pzOn = false; play(m, () => { busy = false; pzAfter(); }); return; } play(m, () => { busy = false; next(); }); }
     function next() {
       if (stopped) return;
       const st = E.judge(pos);
@@ -218,13 +221,14 @@
     /* ---------- input ---------- */
     function cellOf(e) { const p = T3.pick(e, Y); if (!p) return -1; return U.pick(p.x, p.z); }
     function onClick(e) {
+      if (PZ && !pzOn) return;
       if (over || busy || thinking || !pos || !(pvp || pos.turn === human) || T3.wasDrag()) return;
       const m = cellOf(e); if (m < 0) return;
       if (legal.includes(m)) { commit(m); return; }
       toast(pos.at(m) ? X.taken : X.sent);
     }
     ctx.el.addEventListener('click', onClick);
-    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === 'uttt') { rebuild(); if (over) strike(E.judge(pos)); showMarks(); } };
+    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === 'uttt') { rebuild(); if (over) strike(E.judge(pos)); showMarks(); if (PZ) pzMark(pzLast); } };
     addEventListener('atlas-pieces', onPcs);
 
     function begin() {
@@ -233,14 +237,74 @@
       refresh(); legal = pos.moves(); rebuild(); hud('');
       later(() => { busy = false; next(); }, 400);
     }
+    /* ---------- puzzle / lesson mode (ctx.pz, 2026-12-05): a position from uttt/puzzles.json or lessons.json, no AI; atlas/puzzles.js ·
+       atlas/lessons3d.js judge each move (ctx.pz.moved(m, info)) and play the replies (api.pz.play). The solver is the game's own exact
+       one (engine.js duelGood / duelReply — what uttt/app.js asks its worker), run in the engine worker. Marks: cells [m, 'ok'|'ng'|'hl'|'ring']
+       or { m, cls } (a disc and a frame on the cell), { zone: b, cls } (a frame round small board b). ---------- */
+    let pzOn = false, pzJ = 0, pzLast = null;
+    const pzMk = new TH.Group(); board.add(pzMk);
+    const PZC = { ok: 0x2fd17a, ng: 0xff3b30, hl: 0xffb21a, ring: 0xffc928 }, pzMat = {};
+    const pm = (k, op) => pzMat[k + op] || (pzMat[k + op] = basic(PZC[k] != null ? PZC[k] : PZC.hl, op));
+    function pzState() { const st = E.judge(pos); return { over: !!st.over, winner: st.winner || 0, why: st.why || '', turn: pos.turn, n: moves.length, forced: pos.boards().length === 1 ? pos.boards()[0] : -1 }; }
+    function pzAfter() { const m = moves[moves.length - 1]; legal = pos.moves(); over = !!E.judge(pos).over; if (over) strike(E.judge(pos)); if (PZ.moved) PZ.moved(m, pzState()); }
+    function pzWait() { busy = false; over = !!(pos && E.judge(pos).over); legal = pos && !over ? pos.moves() : []; pzOn = !PZ.lock && !over; showMarks(); hud(''); }
+    function pzLoad(spec, me, o) {
+      PZ.spec = spec || null; PZ.me = me === 2 ? 2 : 1; PZ.lock = !!(o && o.lock);
+      if (!E) return;   // (the engine is still loading: it starts from PZ)
+      timers.forEach(clearTimeout); timers.length = 0; jid++; pzJ++; pzOn = false; pzLast = null; clear(pzMk); clear(hl);
+      START = PZ.spec; human = PZ.me; moves = []; over = false; busy = true; refresh(); legal = pos.moves(); rebuild(); showMarks(); hud('');
+      later(() => { pzWait(); if (PZ.ready) PZ.ready(); }, 350);
+    }
+    function pzMark(list) {
+      clear(pzMk); pzLast = list; if (list == null || !pos) return;
+      const L0 = typeof list === 'number' ? [[list, 'ring']] : list, slt = slate();
+      for (const e0 of L0) {
+        const e = Array.isArray(e0) && e0[0] && typeof e0[0] === 'object' ? { m: e0[0].m, cls: e0[1] } : e0;   // ([{ m }, cls]: the lessons' marks)
+        if (e && !Array.isArray(e) && e.zone != null) { if (!(e.zone >= 0 && e.zone < 9)) continue; const [x, z, s] = U.boardAt(e.zone), k = e.cls || 'hl'; fill(pzMk, x, z, s * 1.03, pm(k, slt ? .14 : .12), .009); if (k === 'hl') dashed(pzMk, x, z, s * 1.06, .06, pm(k, .95), .018); else frame(pzMk, x, z, s * 1.06, .06, pm(k, .95), .018); continue; }   // (gold = dashed: the 2D's 「点線の小盤」 the hints name)
+        const [q, k0] = e && !Array.isArray(e) ? [e.m != null ? e.m : e.at, e.cls || 'ok'] : e; const k = k0 || 'ring';
+        if (!(q >= 0 && q < 81)) continue; const [x, z] = xz(q);
+        if (k === 'ring') { frame(pzMk, x, z, U.CELL * .9, .04, pm('ring', 1), .018); continue; }
+        fill(pzMk, x, z, U.CELL * .86, pm(k, k === 'hl' ? .4 : .45), .009); frame(pzMk, x, z, U.CELL * .9, .04, pm(k, .95), .018);
+      }
+      kick(400);
+    }
+    // a dashed frame (8 dashes a side) round a square of side s centred at (x, z)
+    function dashed(group, x, z, s, w, m, y) { const n = 8, d = s / n; for (let i = 0; i < n; i++) { const o = -s / 2 + d * (i + .5); [[o, -s / 2, d * .6, w], [o, s / 2, d * .6, w], [-s / 2, o, w, d * .6], [s / 2, o, w, d * .6]].forEach(([dx, dz, a, b]) => { const q = new TH.Mesh(GEO.bar, m); q.scale.set(a, 1, b); q.position.set(x + dx, Y + y, z + dz); q.renderOrder = 3; group.add(q); }); } kick(); }
+    function pzAsk(msg) {
+      const j = ++pzJ;
+      return new Promise(res => {
+        if (!worker) worker = newWorker();
+        worker.onmessage = e => { const r = e.data; if (r.id === -j && r.type === 'result') res(r.error ? null : r); };
+        worker.onerror = () => { worker = null; res(null); };
+        worker.postMessage(Object.assign({ id: -j, start: START, rule }, msg));
+      });
+    }
+    const pzApi = {
+      load: (spec, me, o) => pzLoad(spec, me, o),
+      wait: pzWait,
+      play: m => new Promise(res => { if (!pos || E.judge(pos).over || !pos.moves().includes(m)) return res(false); pzOn = false; busy = true; clear(pzMk); pzLast = null; play(m, () => { busy = false; legal = pos.moves(); over = !!E.judge(pos).over; if (over) strike(E.judge(pos)); res(true); }); }),
+      undo(k = 1) { timers.forEach(clearTimeout); timers.length = 0; moves.splice(Math.max(0, moves.length - k)); refresh(); legal = pos.moves(); over = false; rebuild(); clear(pzMk); pzLast = null; showMarks(); },
+      moves: () => moves.slice(),
+      state: () => pos ? pzState() : {},
+      mark: pzMark,
+      pos: () => pos ? E.replay(START, moves).pos : null,
+      start: () => E ? E.replay(START, []).pos : null,
+      engine: () => E,
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what uttt/app.js accepts)
+      good: (left, mvs) => pzAsk({ type: 'duel', moves: (mvs || moves).slice(), n: left }).then(r => r && r.list ? r.list.map(x => x.m) : []),
+      // the defender's most stubborn reply (engine duelReply), `left` = the attacker's moves left after it
+      reply: left => pzAsk({ type: 'duelReply', moves: moves.slice(), n: left }).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
+    };
+
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
 
     const dbg = {
       at: m => { const [x, z] = xz(m); return T3.project(x, z, Y); },
-      state: () => ({ moves: moves.length, turn: pos && pos.turn, human, pvp, over, busy, thinking, boards: pos ? pos.boards() : [], own: pos ? Array.from(pos.own) : [], marks: Object.keys(pcs).length }),
+      state: () => ({ moves: moves.length, turn: pos && pos.turn, human, pvp, over, pzOn, busy, thinking, boards: pos ? pos.boards() : [], own: pos ? Array.from(pos.own) : [], marks: Object.keys(pcs).length }),
       legal: () => legal.slice(),
-      play: m => { if (busy || over || thinking || !legal.includes(m)) return false; commit(m); return true; },
+      play: m => { if (busy || over || thinking || (PZ && !pzOn) || !legal.includes(m)) return false; commit(m); return true; },
+      pz: () => PZ ? pzApi : null,
     };
     window.Atlas3D.uttt._dbg = dbg;
     const myTurn = () => !!pos && !over && !busy && !thinking && (pvp || pos.turn === human);
@@ -253,7 +317,7 @@
       hud(L.lose); later(() => ctx.onEnd({ win: false, draw: false, level: ctx.level, score: r }), 200);
     }
     const api = {
-      human: human - 1, pz: null,
+      human: human - 1, pz: PZ ? pzApi : null,
       canUndo: () => myTurn() && moves.length >= undoN() && (pvp || moves.length - undoN() >= (human === 2 ? 1 : 0)),
       undo() { if (!api.canUndo()) return; timers.forEach(clearTimeout); timers.length = 0; jid++; moves.splice(moves.length - undoN()); refresh(); rebuild(); ply++; busy = false; next(); },
       canHint: () => myTurn(),
@@ -282,7 +346,7 @@
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
         ctx.el.removeEventListener('click', onClick); removeEventListener('atlas-pieces', onPcs);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null;
-        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
+        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(pzMat).forEach(m => m.dispose());
         if (window.Atlas3D.uttt._dbg === dbg) delete window.Atlas3D.uttt._dbg;
       },
       _debug: dbg,

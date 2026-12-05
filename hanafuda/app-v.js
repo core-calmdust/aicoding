@@ -160,7 +160,7 @@ function finishMatch(resigned) {
   $('#resClose').style.display = '';
   $('#resNext').textContent = t('match.again');
   $('#resNext').onclick = () => { A.closeOv('#resOverlay'); A.openNew(); };
-  A.openOv('#resOverlay'); render();
+  A.resHome(true); A.openOv('#resOverlay'); render();
 }
 function resign() {
   const m = cur(); if (!m || m.over) return;
@@ -189,14 +189,15 @@ function showResult3(r, last) {
   if (r.how === 'shiso') h += `<p class="note">${E(t('v.y.shiso'))}</p>`;
   if (r.how === 'beat') h += `<p class="note">${E(t('v.h.beat', { p: nm(s.sage.p) }))}</p>`;
   if (r.nagashi) h += `<p class="note">${E(t('v.n.nagashi'))}</p>`;
-  const lines = r.lines.filter(l => l.id);
-  if (lines.length) h += `<ul class="ylist">${lines.map(l => `<li><span>${E(nm(l.p))}：${E(t('v.y.' + l.id))}</span><b>${E(g === 'hachi' ? (/^sage/.test(l.id) ? money('hachi', l.mon, true) : t('v.kan', { n: l.kan })) : t('v.pt', { n: l.pts }))}</b></li>`).join('')}</ul>`;
+  // the totals first (この月・合計 stay in sight on a short phone screen), then the yaku that made them
   h += `<table class="v-tab"><tr><th></th>${[0, 1, 2].map(p => `<th>${E(nm(p))}</th>`).join('')}</tr>` +
     `<tr><td>${E(t('v.cardPts'))}</td>${r.pts.map(x => `<td>${x}</td>`).join('')}</tr>` +
     `<tr class="pay"><td>${E(t('v.thisMonth'))}</td>${r.pay.map(x => `<td class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${E(money(g, x, true))}</td>`).join('')}</tr>` +
     `<tr><td>${E(t('v.total'))}</td>${m.scores.map(x => `<td>${E(money(g, x, true))}</td>`).join('')}</tr></table>`;
+  const lines = r.lines.filter(l => l.id);
+  if (lines.length) h += `<ul class="ylist">${lines.map(l => `<li><span>${E(nm(l.p))}：${E(t('v.y.' + l.id))}</span><b>${E(g === 'hachi' ? (/^sage/.test(l.id) ? money('hachi', l.mon, true) : t('v.kan', { n: l.kan })) : t('v.pt', { n: l.pts }))}</b></li>`).join('')}</ul>`;
   h += `<p class="note">${E(t('monthOf', { n: m.k + 1, m: m.months }))}${s.mult > 1 ? ' ・ ' + E(fieldName(s)) : ''}</p>`;
-  $('#resBody').innerHTML = h;
+  $('#resBody').innerHTML = h; A.resHome(false);
   $('#resClose').style.display = '';
   $('#resNext').textContent = t(last ? 'match.h' : 'res.next');
   $('#resNext').onclick = () => { A.closeOv('#resOverlay'); nextHand(); };
@@ -286,7 +287,7 @@ function capsHtml(g, caps, o) {
   const grp = { hikari: [], tane: [], tan: [], kasu: [] };
   caps.slice().sort((a, b) => a - b).forEach(c => grp[HF.CARDS[c].type].push(c));
   const hot = hotOf(g, caps, o);
-  return ['hikari', 'tane', 'tan', 'kasu'].map(k => `<div class="cap-grp ${k} ${hot[k] ? 'yk' : ''}"><b>${E(t('k.' + k))}<em>${grp[k].length}</em></b><div class="stack">${grp[k].map(c => cardEl(c)).join('')}</div></div>`).join('');
+  return ['hikari', 'tane', 'tan', 'kasu'].map(k => `<div class="cap-grp ${k} ${hot[k] ? 'yk' : ''}"><b title="${E(t('k.' + k))}"><span>${E(t('k.' + k))}</span><em>${grp[k].length}</em></b><div class="stack">${grp[k].map(c => cardEl(c)).join('')}</div></div>`).join('');
 }
 let lastKey = '';
 function newIds(s) {
@@ -319,15 +320,15 @@ function fitV() {
   }
   if (pc) {
     // heights: the rivals' row (name + caps label + small cards), the field (rows of cards), my row (name + hand)
-    const TW = tb.clientWidth - 40, TH = tb.clientHeight - 32, K = 0.5, HB = 1.1, G = 10, R1 = 1.656;
+    const TW = tb.clientWidth - 40, TH = tb.clientHeight - 32, K = 0.6, HB = 1.1, G = 10, R1 = 1.656;
     let best = { cw: 0, per: 8 };
     for (let per = 6; per <= 12; per++) {
       const rows = Math.ceil(12 / per);
       const wField = (TW - 40 - per * G) / (per + 1.3);
-      const wHand = (TW - 6 * 8 - 40) / (7 * HB + 4 * K * 2.4);
-      const wOpp = (TW / 2 - 60) / ((1 + 6 * .38) + 4 * 2) / K;
-      const hcw = (TH - 172 - (rows - 1) * G) / R1 / (K + rows + HB);
-      const cw = Math.min(wField, wHand, wOpp, hcw, 170);
+      const wOpp = (TW / 2 - 200) / ((1 + 6 * .38) + 4 * 1.6) / K;   // the plate (≈170px) sits beside the backs and captures
+      const wHand2 = (TW - 200 - 6 * 8 - 40) / (7 * HB + 4 * K * 1.8);
+      const hcw = (TH - 96 - (rows - 1) * G) / R1 / (K + rows + HB);
+      const cw = Math.min(wField, wHand2, wOpp, hcw, 170);
       if (cw > best.cw + .5) best = { cw, per };
     }
     let cw = Math.floor(best.cw);
@@ -339,7 +340,7 @@ function fitV() {
     // phone landscape (844×390): the rivals sit side by side and the cards are sized from the height, so the field and your hand
     // fit under the status strip in one screen
     const land = innerWidth > innerHeight * 1.3 && innerHeight < 560;
-    let cw = land ? Math.floor(Math.min((innerHeight - 100) / (1.656 * 2.6), (tb.clientWidth - 40) / 12, 64))
+    let cw = land ? Math.floor(Math.min((innerHeight - 100) / (1.656 * 2.4), (tb.clientWidth - 40) / 9, 72))
       : Math.max(36, Math.floor(Math.min((innerWidth - 36) / 7.6, 66)));
     const put = c => { R.setProperty('--cw', c + 'px'); R.setProperty('--kw', Math.floor(c * .56) + 'px'); R.setProperty('--hw', c + 'px'); };
     put(cw);

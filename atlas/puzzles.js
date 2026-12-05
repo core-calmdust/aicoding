@@ -37,6 +37,7 @@
     amazons: { guide: '../images/atlas/av/frog-0.webp', name: { ja: 'ケロ', en: 'Kero', zh: '呱呱', 'zh-TW': '呱呱', ko: '케로', es: 'Kero', fr: 'Kero', pt: 'Kero', de: 'Kero', hi: 'केरो', ar: 'كيرو', ru: 'Керо', id: 'Kero', tr: 'Kero' } },
     fanorona: { guide: '../images/atlas/g-crab.webp', name: {"ja":"チェッカニ","en":"Checkrab","zh":"跳棋蟹","zh-TW":"跳棋蟹","ko":"체카니","es":"Checkrab","fr":"Checkrab","pt":"Checkrab","de":"Checkrab","hi":"चेकरैब","ar":"تشيكراب","ru":"Чекраб","id":"Checkrab","tr":"Checkrab"} },   // (the guide of atlas/rules/fanorona.js)
     agon: { guide: '../images/atlas/g-gold.webp', name: {"ja":"キンダイスン","en":"Goldpup","zh":"金骰子汪","zh-TW":"金骰子汪","ko":"킨다이슨","es":"Goldpup","fr":"Goldpup","pt":"Goldpup","de":"Goldpup","hi":"गोल्डपप","ar":"غولد باب","ru":"Голдпап","id":"Goldpup","tr":"Goldpup"} },   // (the guide of atlas/rules/agon.js)
+    uttt: { guide: '../images/atlas/av/renju-0.webp', name: { ja: 'レンジリル', en: 'Renjirrel', zh: '连珠栗栗', 'zh-TW': '連珠栗栗', ko: '렌지릴', es: 'Renjirrel', fr: 'Renjirrel', pt: 'Renjirrel', de: 'Renjirrel', ru: 'Рэндзирел', tr: 'Renjirrel', id: 'Renjirrel', hi: 'रेंजिरल', ar: 'رينجيريل' } },
     breakthrough: { guide: '../images/atlas/av/bishop-0.webp', name: { ja: 'ビショパカ', en: 'Bishpaca', zh: '主教驼驼', 'zh-TW': '主教駝駝', ko: '비쇼파카', es: 'Bishpaca', fr: 'Bishpaca', pt: 'Bishpaca', de: 'Bishpaca', ru: 'Бишпака', tr: 'Bishpaca', id: 'Bishpaca', hi: 'बिशपाका', ar: 'بيشباكا' } },   // (ビショパカ, the guide of atlas/rules/breakthrough.js, 2026-12-05)
     latrunculi: { guide: '../images/atlas/av/pawn-0.webp', name: { ja: 'ポンメェ', en: 'Pawnlamb', zh: '小兵咩', 'zh-TW': '小兵咩', ko: '폰메', es: 'Pawnlamb', fr: 'Pawnlamb', pt: 'Pawnlamb', de: 'Pawnlamb', hi: 'पॉनलैंब', ar: 'باون لامب', ru: 'Понлэмб', id: 'Pawnlamb', tr: 'Pawnlamb' } },   // (ポンメェ, the guide of atlas/rules/latrunculi.js)
     ugolki: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },   // (モリフク, the guide of atlas/rules/ugolki.js)
@@ -333,6 +334,25 @@
       const ch = b[i] || '.', lo = ch.toLowerCase(); if (lo === '.') continue;
       const bl = /[bhvc]/.test(lo) ? lo === 'b' || ch === 'h' || ch === 'v' || ch === 'c' : false, down = ch !== 'b' && ch !== 'w';
       o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .38}" fill="${bl ? '#1f232c' : '#f4f1e8'}" stroke="${bl ? '#05070a' : '#8a8f86'}" stroke-width=".7"/>` + (down ? `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .44}" fill="none" stroke="#d8423a" stroke-width=".9"/>` : ''); }
+    return o + '</svg>';
+  };
+  // uttt (2026-12-05): a uttt/puzzles.json / lessons.json spec { b: 81 chars '.xo' (m = board × 9 + cell), w: the small boards' owners
+  // 'x' 'o' 'd', f: the board to play (−1 = anywhere), side } — the school slate in chalk: × white, ○ pink, the board(s) to play framed
+  window.AtlasMini.uttt = spec => {
+    const b = String(spec && spec.b || ''), w = String(spec && spec.w || ''), f = spec && spec.f != null ? +spec.f : -1, B = 26, c = B / 3, X0 = 3;
+    const bx = k => X0 + (k % 3) * (B + 1), by = k => X0 + Math.floor(k / 3) * (B + 1);
+    let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="6" fill="#7a5532"/><rect x="2" y="2" width="80" height="80" rx="4" fill="#2c3a33"/>';
+    for (let k = 1; k < 3; k++) { o += `<rect x="${X0 + k * (B + 1) - 1.1}" y="3" width="1.2" height="78" fill="#e9e4d4" opacity=".75"/><rect x="3" y="${X0 + k * (B + 1) - 1.1}" width="78" height="1.2" fill="#e9e4d4" opacity=".75"/>`; }
+    for (let k = 0; k < 9; k++) { const x = bx(k), y = by(k);
+      if (f === k) o += `<rect x="${x - .3}" y="${y - .3}" width="${B + .6}" height="${B + .6}" rx="2" fill="rgba(244,241,230,.1)" stroke="#f4f1e6" stroke-width=".9"/>`;
+      for (let t = 1; t < 3; t++) o += `<rect x="${x + t * c - .25}" y="${y + 2}" width=".5" height="${B - 4}" fill="#e9e4d4" opacity=".45"/><rect x="${x + 2}" y="${y + t * c - .25}" width="${B - 4}" height=".5" fill="#e9e4d4" opacity=".45"/>`;
+      const ow = w[k], dim = ow === 'x' || ow === 'o' || ow === 'd';
+      for (let q = 0; q < 9; q++) { const ch = b[k * 9 + q]; if (ch !== 'x' && ch !== 'o') continue; const cx = x + (q % 3 + .5) * c, cy = y + (Math.floor(q / 3) + .5) * c, r = c * .3, op = dim ? .35 : 1;
+        o += ch === 'x' ? `<path d="M${cx - r} ${cy - r}L${cx + r} ${cy + r}M${cx + r} ${cy - r}L${cx - r} ${cy + r}" stroke="#f4f1e6" stroke-width="1.1" stroke-linecap="round" opacity="${op}"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f2a7c0" stroke-width="1.1" opacity="${op}"/>`; }
+      const cx = x + B / 2, cy = y + B / 2, R = B * .34;
+      if (ow === 'x') o += `<path d="M${cx - R} ${cy - R}L${cx + R} ${cy + R}M${cx + R} ${cy - R}L${cx - R} ${cy + R}" stroke="#f4f1e6" stroke-width="2.6" stroke-linecap="round"/>`;
+      else if (ow === 'o') o += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#f2a7c0" stroke-width="2.6"/>`;
+    }
     return o + '</svg>';
   };
   // breakthrough (2026-12-05): a breakthrough/puzzles.json / lessons.json spec { b: 64 chars '.wb', side } — the walnut board with
@@ -962,6 +982,34 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'bt:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/bishop-0.webp',
   };
+  /* ---------- uttt (2026-12-05): uttt/puzzles.json (「N手で大盤に3つ並べる」 w1…w4 · send · free = a win within N against the most
+     stubborn defence, engine duelGood / duelReply; uttt/app.js puzzleMove), the full game's records 'aicoding-uttt-puzzles'
+     { '<theme>-<j>': stars }. Texts: uttt/i18n-ut.js + i18n-ut-more.js (a sandbox), a few lines of レンジリル (UTX in start()). ---------- */
+  BOOK.uttt = {
+    url: '../uttt/puzzles.json?v=1', KEY: 'aicoding-uttt-puzzles', LAST: 'aicoding-uttt-pz-last', data: null, I: null,
+    ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
+    fetch() {
+      const ld = u => fetch(u).then(r => r.text()).catch(() => '');
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../uttt/i18n-ut.js?v=2'), ld('../uttt/i18n-ut-more.js?v=3')]).then(([d, ...src]) => {
+        const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
+        for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
+        this.I = w.I18N; d.levels = d.themes; return d;
+      });
+    },
+    tx(k, lang, v) { const I = this.I || {}; let x = I[lang] && I[lang][k]; if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v && typeof x === 'string' ? fill(x, v) : x; },
+    sv: x => x === true ? 3 : (+x || 0),
+    pr() { return store.get(this.KEY, {}) || {}; },
+    sets() { const pr = this.pr(); return this.data.themes.map((T, i) => ({ key: i, recs: T.puzzles.map((_, j) => this.sv(pr[T.id + '-' + j])), cat: T.grp })); },
+    title(i, lang) { return this.tx('pz.th.' + this.data.themes[i].id, lang); },
+    problem(i, j, X, lang) {
+      const T = this.data.themes[i], P = T.puzzles[j];
+      return { i, j, P, rk: T.id + '-' + j, kind: 'ut', th: T.id, spec: Object.assign({}, P.s), me: P.s.side === 2 ? 2 : 1, n: P.n, count: T.puzzles.length, set: this.title(i, lang) };
+    },
+    save(p, stars, daily) { const pr = this.pr(); pr[p.rk] = Math.max(this.sv(pr[p.rk]), stars); store.set(this.KEY, pr); if (!daily) store.set(this.LAST, String(p.i)); },
+    cats(lang) { return ['Win', 'Tac'].filter(k => this.data.themes.some(T => T.grp === k)).map(k => ({ k, name: this.tx('pz.grp' + k, lang), desc: this.tx('pz.grp' + k + 'Sub', lang), icon: `<svg viewBox="0 0 24 24">${this.ICO[k]}</svg>` })); },
+    look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'ut:' + JSON.stringify(P.s) : '' }; },
+    guide: '../images/atlas/av/renju-0.webp',
+  };
   BOOK.ugolki = {
     url: '../ugolki/puzzles.json?v=4', KEY: 'aicoding-ugolki-puzzles', LAST: 'aicoding-ugolki-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
@@ -1320,7 +1368,7 @@
   };
   /* ---------- the daily puzzles: the same problem of the day as the full games, and their streak record ---------- */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const DAILY = { diamond: { d1: 'aicoding-diamond-daily' }, dots: { d1: 'dots-daily-v1' }, morris: { d1: 'aicoding-morris-daily' }, mancala: { d1: 'aicoding-mancala-v1-daily' }, tafl: { d1: 'aicoding-tafl-daily' }, connect4: { d1: 'aicoding-connect4-v2-daily' }, amazons: { d1: 'aicoding-amazons-daily' }, hex: { d1: 'aicoding-hex-daily' }, backgammon: { d1: 'aicoding-backgammon-v2-daily' }, xiangqi: { d1: 'aicoding-xiangqi-daily' }, janggi: { d1: 'aicoding-janggi-daily' }, foxgeese: { d1: 'aicoding-foxgeese-daily' }, konane: { d1: 'aicoding-konane-daily' }, ugolki: { d1: 'aicoding-ugolki-daily' }, latrunculi: { d1: 'aicoding-latrunculi-daily' }, breakthrough: { d1: 'aicoding-breakthrough-daily' }, agon: { d1: 'aicoding-agon-daily' }, fanorona: { d1: 'aicoding-fanorona-daily' }, checkers: { d1: 'aicoding-checkers-daily' }, go: { d1: 'aicoding-go-daily' }, reversi: { d1: 'reversi-emerald-daily' }, chess: { d1: 'aicoding-chess-daily' }, shogi: { d1: 'shogi-kaya-daily', d2: 'shogi-kaya-daily-easy' }, peg: { d1: 'aicoding-peg-daily', d2: 'aicoding-peg-daily' } };
+  const DAILY = { diamond: { d1: 'aicoding-diamond-daily' }, dots: { d1: 'dots-daily-v1' }, morris: { d1: 'aicoding-morris-daily' }, mancala: { d1: 'aicoding-mancala-v1-daily' }, tafl: { d1: 'aicoding-tafl-daily' }, connect4: { d1: 'aicoding-connect4-v2-daily' }, amazons: { d1: 'aicoding-amazons-daily' }, hex: { d1: 'aicoding-hex-daily' }, backgammon: { d1: 'aicoding-backgammon-v2-daily' }, xiangqi: { d1: 'aicoding-xiangqi-daily' }, janggi: { d1: 'aicoding-janggi-daily' }, foxgeese: { d1: 'aicoding-foxgeese-daily' }, konane: { d1: 'aicoding-konane-daily' }, ugolki: { d1: 'aicoding-ugolki-daily' }, latrunculi: { d1: 'aicoding-latrunculi-daily' }, breakthrough: { d1: 'aicoding-breakthrough-daily' }, uttt: { d1: 'aicoding-uttt-daily' }, agon: { d1: 'aicoding-agon-daily' }, fanorona: { d1: 'aicoding-fanorona-daily' }, checkers: { d1: 'aicoding-checkers-daily' }, go: { d1: 'aicoding-go-daily' }, reversi: { d1: 'reversi-emerald-daily' }, chess: { d1: 'aicoding-chess-daily' }, shogi: { d1: 'shogi-kaya-daily', d2: 'shogi-kaya-daily-easy' }, peg: { d1: 'aicoding-peg-daily', d2: 'aicoding-peg-daily' } };
   function dailyPick(id, which) {
     const B = BOOK[id], now = new Date(), date = ymd(now), wd = now.getDay(), day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
     if (id === 'reversi') {   // (reversi/index.html dailyPick: Mon–Tue level 2, Wed–Thu 3, Fri–Sat 4, Sun 5)
@@ -1337,7 +1385,7 @@
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
     if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
-    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough') {   // (xiangqi/app.js · janggi/app.js · foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
+    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1409,7 +1457,7 @@
     const d = dailyPick(id, which); if (!d) return null;
     const B = BOOK[id]; let p;
     if (id === 'chess') p = B.problem(d.i, d.j, X);
-    else if (id === 'reversi' || id === 'go' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'hex' || id === 'amazons' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') p = B.problem(d.i, d.j, X, lang);
+    else if (id === 'reversi' || id === 'go' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt' || id === 'hex' || id === 'amazons' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') p = B.problem(d.i, d.j, X, lang);
     else if (id === 'checkers' || id === 'backgammon' || id === 'connect4') p = B.problem(d.i, d.j, X, lang, d.date);   // (the day's slot: an old puzzle for dates up to the cut)
     else if (id === 'diamond') p = B.problem(d.i, d.j, X, lang);
     else if (id === 'peg') p = { i: -1, j: 0, P: d.P, kind: 'peg', cells: B.cells(d.P), n: d.P.n, count: 1, set: '' };
@@ -1516,7 +1564,7 @@
     /* ---------- the guide's panel (the rules tour's .rgd) ---------- */
     const el = document.createElement('div'); el.className = 'rgd pzg';
     el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="${GD.guide}" alt=""></div><div class="bub"><div class="nm">${name}<span class="pg"></span></div><div class="tx"></div><div class="rvn" hidden></div><div class="cnt"></div></div></div>
-      <div class="rgd-act">${ctx.share ? `<button type="button" class="btn ghost sm ic pzsh" data-a="share" hidden aria-label="${ctx.shareLabel || 'Share'}" title="${ctx.shareLabel || 'Share'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg><small>${ctx.shareLabel || 'Share'}</small></button>` : ''}<button type="button" class="btn ghost sm ic" data-a="hint" aria-label="${X.hint}" title="${X.hint}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><small>${X.hint}</small></button><button type="button" class="btn ghost sm ic" data-a="again" aria-label="${X.again}" title="${X.again}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><small>${X.again}</small></button>${ctx.onList ? `<button type="button" class="btn ghost sm ic" data-a="list" aria-label="${ctx.t ? ctx.t('bv.list') : ''}" title="${ctx.t ? ctx.t('bv.list') : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><small>${ctx.t ? ctx.t('bv.list') : ''}</small></button>` : ''}${id === 'reversi' || id === 'diamond' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' ? `<button type="button" class="btn ghost sm ic" data-a="ans" aria-label="${RVA.lb}" title="${RVA.lb}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small>${RVA.lb}</small></button>` : ''}<span class="sp"></span><button type="button" class="btn big" data-a="next">${X.next} ▶</button></div>`;
+      <div class="rgd-act">${ctx.share ? `<button type="button" class="btn ghost sm ic pzsh" data-a="share" hidden aria-label="${ctx.shareLabel || 'Share'}" title="${ctx.shareLabel || 'Share'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg><small>${ctx.shareLabel || 'Share'}</small></button>` : ''}<button type="button" class="btn ghost sm ic" data-a="hint" aria-label="${X.hint}" title="${X.hint}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><small>${X.hint}</small></button><button type="button" class="btn ghost sm ic" data-a="again" aria-label="${X.again}" title="${X.again}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><small>${X.again}</small></button>${ctx.onList ? `<button type="button" class="btn ghost sm ic" data-a="list" aria-label="${ctx.t ? ctx.t('bv.list') : ''}" title="${ctx.t ? ctx.t('bv.list') : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><small>${ctx.t ? ctx.t('bv.list') : ''}</small></button>` : ''}${id === 'reversi' || id === 'diamond' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' ? `<button type="button" class="btn ghost sm ic" data-a="ans" aria-label="${RVA.lb}" title="${RVA.lb}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><small>${RVA.lb}</small></button>` : ''}<span class="sp"></span><button type="button" class="btn big" data-a="next">${X.next} ▶</button></div>`;
     ctx.panel.appendChild(el);
     const $ = s => el.querySelector(s);
     function say(html) {   // typed speech; a tap on the bubble shows it all
@@ -1566,6 +1614,7 @@
       if (p.kind === 'ag') return agT(p, 'goal', { n: p.n, c: agName(p.me) });
       if (p.kind === 'lt') return ltT(p, 'goal', { n: p.n, c: ltName(p.me) });
       if (p.kind === 'bt') return btT(p, p.def ? 'goalDef' : 'goal', { n: p.n, k: p.def, c: btName(p.me) });
+      if (p.kind === 'ut') return '<b>' + B.tx('pz.goal', ctx.lang, { c: utName(p.me), n: p.n }) + '</b>';
       if (p.kind === 'fa') return faT(p, faGoalKey(p), { n: p.n, g: p.g, c: faName(p.me) });
       if (p.kind === 'kn') return knT(p, p.th === 'stop' ? 'goalStop' : p.th === 'chain' ? 'goalChain' : p.n === 1 && KNP() && (KNP()[ctx.lang] || {}).goal1 ? 'goal1' : 'goalWin', { n: p.n, c: knName(p.me) });
       if (p.kind === 'tf') return '<b>' + B.tx(p.goal === 'cap' ? 'pz.goalCap' : 'pz.goalEsc', ctx.lang, { c: B.tx(p.me === 1 ? 'p1' : 'p2', ctx.lang), n: p.n }) + '</b>';
@@ -1596,14 +1645,14 @@
           pz: Object.assign({ moves: p.moves, bg: p.bg, step: i => cur ? bgStep(cur, i) : true, fen: p.fen, sfen: p.sfen, sol: p.P.sol, cells: p.cells, toMove: p.toMove, me: p.me, start: p.start, spec: p.spec, g: p.g, view: p.view, marks: p.marks, rule: p.kind === 'gm' ? 'renju' : undefined, last: p.last, judge: p.kind === 'gm' ? (p.vcf ? 'vcf' : 'all') : undefined }, { ready: () => cur && cur.ready && cur.ready(), moved: (u, i) => cur && cur.moved && cur.moved(u, i) }) });
         ctx.Table3D.play(true);   // (after start(): the adapter's show() puts its board on the table in the showcase view)
       } else if (p.kind === 'gm') pz().load(p.start, 'renju', p.me, p.last, { judge: p.vcf ? 'vcf' : 'all' });
-      else if (p.kind === 'ck' || p.kind === 'xq' || p.kind === 'hx' || p.kind === 'am' || p.kind === 'tf' || p.kind === 'mc' || p.kind === 'mm' || p.kind === 'dt' || p.kind === 'fg' || p.kind === 'kn' || p.kind === 'ug' || p.kind === 'ag' || p.kind === 'lt' || p.kind === 'bt') pz().load(p.spec, p.me);
+      else if (p.kind === 'ck' || p.kind === 'xq' || p.kind === 'hx' || p.kind === 'am' || p.kind === 'tf' || p.kind === 'mc' || p.kind === 'mm' || p.kind === 'dt' || p.kind === 'fg' || p.kind === 'kn' || p.kind === 'ug' || p.kind === 'ag' || p.kind === 'lt' || p.kind === 'bt' || p.kind === 'ut') pz().load(p.spec, p.me);
       else if (p.kind === 'fa') pz().load(p.spec, p.me, { g: p.g });
       else if (p.kind === 'c4') pz().load(p.moves, p.me);
       else if (p.kind === 'bg') pz().load(p.bg);
       else if (p.kind === 'go') pz().load(p.spec, p.me, { view: p.view, marks: p.marks });
       else pz().load(p.fen || p.sfen || p.cells, p.P.sol, p.toMove, p.me);
       cur.ready = opts.ready; cur.moved = opts.moved;
-      say((first ? (line('hi') || X.hi[id] || (id === 'gomoku' ? GA.hi : id === 'go' ? GO.hi : id === 'checkers' ? CA.hi : id === 'xiangqi' || id === 'janggi' ? QA.hi : id === 'foxgeese' ? B.tx('hi', ctx.lang) : id === 'diamond' ? BOOK.diamond.PT('pz3.hi', ctx.lang) : id === 'konane' ? knT(p, 'hi') : id === 'ugolki' ? ugT(p, 'hi') : id === 'agon' ? agT(p, 'hi') : id === 'latrunculi' ? ltT(p, 'hi') : id === 'breakthrough' ? btT(p, 'hi') : id === 'fanorona' ? faT(p, 'hi') : id === 'hex' ? HA.hi : id === 'tafl' ? TA.hi : id === 'morris' ? MO.hi : id === 'dots' ? DT.hi : id === 'mancala' ? MA.hi : id === 'amazons' ? AA.hi : id === 'connect4' ? C4.hi : id === 'backgammon' ? QB.hi : '') || PEG_HI[ctx.lang] || PEG_HI.en) : line('intro') || '') + ' ' + goal(p)); first = false;
+      say((first ? (line('hi') || X.hi[id] || (id === 'gomoku' ? GA.hi : id === 'go' ? GO.hi : id === 'checkers' ? CA.hi : id === 'xiangqi' || id === 'janggi' ? QA.hi : id === 'foxgeese' ? B.tx('hi', ctx.lang) : id === 'diamond' ? BOOK.diamond.PT('pz3.hi', ctx.lang) : id === 'konane' ? knT(p, 'hi') : id === 'ugolki' ? ugT(p, 'hi') : id === 'agon' ? agT(p, 'hi') : id === 'latrunculi' ? ltT(p, 'hi') : id === 'breakthrough' ? btT(p, 'hi') : id === 'uttt' ? utX('hi') : id === 'fanorona' ? faT(p, 'hi') : id === 'hex' ? HA.hi : id === 'tafl' ? TA.hi : id === 'morris' ? MO.hi : id === 'dots' ? DT.hi : id === 'mancala' ? MA.hi : id === 'amazons' ? AA.hi : id === 'connect4' ? C4.hi : id === 'backgammon' ? QB.hi : '') || PEG_HI[ctx.lang] || PEG_HI.en) : line('intro') || '') + ' ' + goal(p)); first = false;
     }
     async function onReady(p) {
       if (p !== cur || stopped) return;
@@ -1619,6 +1668,7 @@
       if (p.kind === 'ag' && p.auto) return agAuto(p);
       if (p.kind === 'lt' && p.auto) return ltAuto(p);
       if (p.kind === 'bt' && p.auto) return btAuto(p);
+      if (p.kind === 'ut' && p.auto) return utAuto(p);
       if (p.kind === 'fa' && p.auto) return faAuto(p);
       if (p.kind === 'mm' && p.auto) return mmAuto(p);
       if (p.kind === 'dt' && p.auto) return dtAuto(p);
@@ -1653,6 +1703,7 @@
       if (p.kind === 'ag') return agMoved(p, u, info);
       if (p.kind === 'lt') return ltMoved(p, u, info);
       if (p.kind === 'bt') return btMoved(p, u, info);
+      if (p.kind === 'ut') return utMoved(p, u, info);
       if (p.kind === 'fa') return faMoved(p, u, info);
       if (p.kind === 'mm') return mmMoved(p, u, info);
       if (p.kind === 'dt') return dtMoved(p, u, info);
@@ -2641,6 +2692,73 @@
       }
       p.state = 'answer'; say(btT(p, 'answerDone')); buttons();
     }
+    /* アルティメット三目並べのパズル (2026-12-05; = uttt/app.js puzzleMove). 「N手で大盤に3つ並べる」: the moves that still win within the
+       moves left are the engine's duelGood (asked in the engine worker, as the 2D); after a right move the defender answers with its most
+       stubborn reply (duelReply, gold) and the player goes on. After a move off the solution the defender's reply is played (red) and
+       レンジリル says what it did (the 2D's pz.why.took / far: the board it won, where it sends you). The right move is never shown by itself.
+       The moves are named by the colour of their mark on the board (no coordinates on the 3D table). */
+    const UTX = {
+      ja: { hi: 'やあ、レンジリルだよ！ 大盤に3つ並べる読みのパズル、いっしょに解こう！', show: '答えの手順を見せるね。', done: 'これが答えの手順だよ。「もう一度」で自分でもやってみて！', hint2: '金色の点線で囲んだ小盤から始める手があるよ。' },
+      en: { hi: "Hi, Renjirrel here! Let's read our way to three in a row on the big board!", show: "Here's the winning line.", done: "That's the answer. Try it yourself with Retry!", hint2: 'A winning move starts in a small board framed by a gold dashed line.' },
+      zh: { hi: '嗨，我是连珠栗栗！一起来解在大棋盘上连成三个的谜题吧！', show: '来看看正确的走法。', done: '这就是答案。点“再来一次”自己试试吧！', hint2: '有一步好棋就在金色虚线框住的小棋盘里。' },
+      'zh-TW': { hi: '嗨，我是連珠栗栗！一起來解在大棋盤上連成三個的謎題吧！', show: '來看看正確的走法。', done: '這就是答案。點「再來一次」自己試試吧！', hint2: '有一步好棋就在金色虛線框住的小棋盤裡。' },
+      ko: { hi: '안녕, 렌지릴이야! 큰 판에 셋을 잇는 퍼즐을 같이 풀자!', show: '정답 수순을 보여 줄게.', done: '이게 정답 수순이야. "다시"로 직접 해 봐!', hint2: '금색 점선으로 둘러싼 작은 판에서 시작하는 수가 있어.' },
+      es: { hi: '¡Hola, soy Renjirrel! ¡Vamos a calcular hasta hacer tres en línea en el tablero grande!', show: 'Te muestro la secuencia ganadora.', done: 'Esa es la solución. ¡Inténtalo tú con «Otra vez»!', hint2: 'Hay una jugada ganadora en un tablerito rodeado por una línea discontinua dorada.' },
+      fr: { hi: 'Salut, c’est Renjirrel ! Calculons jusqu’à trois alignés sur la grande grille !', show: 'Voici la suite gagnante.', done: 'Voilà la solution. Essayez vous-même avec « Recommencer » !', hint2: 'Un coup gagnant commence dans une petite grille entourée d’un pointillé doré.' },
+      pt: { hi: 'Oi, sou o Renjirrel! Vamos calcular até fazer três em linha no tabuleiro grande!', show: 'Vou mostrar a sequência vencedora.', done: 'Essa é a resposta. Tente você mesmo com «De novo»!', hint2: 'Há um lance vencedor num tabuleirinho cercado por uma linha tracejada dourada.' },
+      de: { hi: 'Hallo, ich bin Renjirrel! Lass uns bis zu drei in einer Reihe auf dem großen Brett rechnen!', show: 'Ich zeige dir die Gewinnfolge.', done: 'Das ist die Lösung. Versuch es selbst mit „Nochmal“!', hint2: 'Ein Gewinnzug beginnt in einem kleinen Brett mit gestricheltem Goldrahmen.' },
+      ru: { hi: 'Привет, я Рэндзирел! Давай просчитаем путь к трём в ряд на большом поле!', show: 'Покажу выигрышную последовательность.', done: 'Вот решение. Попробуй сам — «Ещё раз»!', hint2: 'Выигрывающий ход начинается в малом поле с золотой пунктирной рамкой.' },
+      tr: { hi: 'Selam, ben Renjirrel! Büyük tahtada üçü yan yana getirmeyi birlikte okuyalım!', show: 'Kazanan sırayı göstereyim.', done: 'Cevap bu. "Tekrar" ile kendin dene!', hint2: 'Kazanan bir hamle altın kesikli çizgiyle çevrili küçük tahtada başlıyor.' },
+      id: { hi: 'Hai, aku Renjirrel! Ayo hitung sampai tiga sejajar di papan besar!', show: 'Kutunjukkan urutan yang menang.', done: 'Itulah jawabannya. Coba sendiri dengan "Ulangi"!', hint2: 'Ada langkah menang yang dimulai di papan kecil berbingkai garis putus-putus emas.' },
+      hi: { hi: 'नमस्ते, मैं रेंजिरल! चलो बड़े बोर्ड पर तीन एक कतार में लाने की पहेली हल करें!', show: 'जीतने वाला क्रम दिखाता हूँ।', done: 'यही जवाब है। "फिर से" से खुद आज़माओ!', hint2: 'एक जीतने वाली चाल सुनहरी बिंदीदार रेखा से घिरे छोटे बोर्ड में शुरू होती है।' },
+      ar: { hi: 'مرحبًا، أنا رينجيريل! لنحسب الطريق إلى ثلاث في صف على الرقعة الكبيرة!', show: 'سأريك التسلسل الفائز.', done: 'هذا هو الحل. جرّبه بنفسك بزر «مرة أخرى»!', hint2: 'هناك نقلة فائزة تبدأ في رقعة صغيرة محاطة بخط ذهبي متقطع.' },
+    };
+    const utX = k => (UTX[ctx.lang] || UTX.en)[k];
+    const utName = c => B.tx(c === 2 ? 'p2' : 'p1', ctx.lang) || (c === 2 ? '○' : '×');
+    const utSpot = k => `<i style="display:inline-block;width:.85em;height:.85em;border-radius:3px;vertical-align:-.1em;background:${k === 'ng' ? '#ff3b30' : k === 'ok' ? '#2fd17a' : '#ffb21a'};box-shadow:0 0 0 1.5px rgba(255,255,255,.8)"></i>`;
+    const utWon = p => { const st = pz().state(); return !!(st.over && st.winner === p.me); };
+    function utFail(p, html) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say(html + ' ' + B.tx('pz.why.answer', ctx.lang)); buttons(); }
+    async function utMoved(p, m, info) {
+      const Z = pz(), left = p.n - p.used;
+      const good = await Z.good(left, Z.moves().slice(0, -1)); if (p !== cur || stopped) return;
+      p.used++;
+      if (utWon(p)) return solved(p);
+      if (!good.includes(m)) {
+        p.failed = true; p.off = true;
+        if (Z.state().over || left <= 1) { Z.mark([{ m, cls: 'ng' }]); return utFail(p, B.tx('pz.why.last', ctx.lang, { m: utSpot('ng') })); }
+        await sleep(300); if (p !== cur) return;
+        const mid = Z.pos(), r = await Z.reply(left - 1); if (p !== cur || stopped) return;
+        if (r == null) return utFail(p, B.tx('pz.why.last', ctx.lang, { m: utSpot('ng') }));
+        const rb = Math.floor(r / 9), took = !mid.own[rb]; await Z.play(r); if (p !== cur) return;
+        const aft = Z.pos(), wonB = took && aft.own[rb] === 3 - p.me, st = Z.state(), bn = B.tx('bname', ctx.lang) || [];
+        Z.mark([{ m: r, cls: 'ng' }]);
+        return utFail(p, B.tx((wonB ? 'pz.why.took' : 'pz.why.far') + (st.forced >= 0 ? '' : 'Free'), ctx.lang, { r: utSpot('ng'), b: bn[rb] || '', t: st.forced >= 0 ? bn[st.forced] || '' : '', n: left - 1, c: utName(p.me) }));
+      }
+      await sleep(250); if (p !== cur) return;
+      const r = await Z.reply(p.n - p.used); if (p !== cur || stopped) return;
+      if (r == null) return solved(p);
+      await sleep(250); if (p !== cur) return;
+      await Z.play(r); if (p !== cur) return;
+      if (utWon(p)) return solved(p);
+      Z.mark([{ m: r, cls: 'hl' }]);
+      say(B.tx('pz.reply', ctx.lang, { m: utSpot('hl'), n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
+    }
+    async function utAuto(p) {   // 答え: the solver's line for both sides (uttt/app.js pzAnswer)
+      p.state = 'busy'; buttons(); say(utX('show'));
+      for (let step = 0; step < 8; step++) {
+        if (p !== cur || stopped) return;
+        const good = await pz().good(p.n - p.used); if (p !== cur || stopped) return;
+        if (!good.length) break;
+        await sleep(450); if (p !== cur) return; pz().mark([{ m: good[0], cls: 'ok' }]); await sleep(500); if (p !== cur) return;
+        if (!(await pz().play(good[0]))) break; if (p !== cur) return; p.used++;
+        if (utWon(p)) break;
+        const r = await pz().reply(p.n - p.used); if (p !== cur || stopped) return; if (r == null) break;
+        await sleep(350); if (p !== cur) return;
+        if (!(await pz().play(r))) break; if (p !== cur) return; pz().mark([{ m: r, cls: 'hl' }]);
+        if (utWon(p)) break;
+      }
+      p.state = 'answer'; say(utX('done')); buttons();
+    }
     async function ugAuto(p) {   // 答え: the solver's line for both sides (ugolki/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(ugT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
@@ -3099,7 +3217,7 @@
     function solved(p) {
       const n = p.answered ? 1 : p.hinted || p.failed || p.off ? 2 : 3;   // (★3 first try · ★2 after a hint, a miss or leaving the line · ★1 after the answer — gomoku/app.js PZBook.starsFor)
       p.state = 'solved'; p.stars = n; chime(true); stars(n);
-      if (p.daily) { dailySolved(p, p.hinted || p.failed); if (id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') B.save(p, n, true); if (id === 'reversi') { const pr = B.pr(); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'chess') { const pr = store.get(B.KEY, {}); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'go') { const pr = store.get(B.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, n); store.set(B.KEY, pr); } }   // (as the full games: chess also keeps the stars, shogi only the streak)
+      if (p.daily) { dailySolved(p, p.hinted || p.failed); if (id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') B.save(p, n, true); if (id === 'reversi') { const pr = B.pr(); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'chess') { const pr = store.get(B.KEY, {}); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'go') { const pr = store.get(B.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, n); store.set(B.KEY, pr); } }   // (as the full games: chess also keeps the stars, shogi only the streak)
       else B.save(p, n);
       streak = n === 3 ? streak + 1 : 0;
       say(n === 3 ? (streak >= 3 && line('streak', { n: streak })) || line('solved') || pick(X.solved) : line('help') || X.solvedHelp);
@@ -3182,6 +3300,13 @@
         p.hl = 3; p.state = 'busy'; buttons(); const good = p.def ? (await pz().saves(p.def)).filter(e => e.need === 0).map(e => e.m) : await pz().good(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
+      if (p.kind === 'ut') {   // 1) the idea (uttt/app.js pz.hint1) · 2) the small boards a solution starts in (gold frames) · 3) the move
+        p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
+        if (!good.length) return; p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
+        if (p.hl === 1) { say(B.tx('pz.hint1', ctx.lang, { n: left })); return; }
+        if (p.hl === 2) { pz().mark([...new Set(good.map(m => Math.floor(m / 9)))].map(b => ({ zone: b, cls: 'hl' }))); say(utX('hint2')); return; }
+        pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
+      }
       if (p.kind === 'ug') {   // 1) the idea (ugolki/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
@@ -3248,9 +3373,9 @@
     $('[data-a=hint]').onclick = hint;
     if ($('[data-a=list]')) $('[data-a=list]').onclick = () => ctx.onList();
     if ($('[data-a=share]')) $('[data-a=share]').onclick = () => { if (cur && cur.state === 'solved') ctx.share({ stars: cur.stars, title: cur.daily ? `${ctx.dailyTitle ? ctx.dailyTitle(cur.daily.which) : ''} ${+cur.daily.date.slice(5, 7)}/${+cur.daily.date.slice(8)}`.trim() : `${cur.set || ''} No.${cur.j + 1}`.trim() }); };   // 一覧 (the portal's list sheet: pick another problem)
-    $('[data-a=again]').onclick = () => { if (!cur) return; begin(cur.daily && (cur.kind === 'peg' || cur.kind === 'bt' || cur.kind === 'fg' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang), false); const a = line('again'); if (a) say(a + ' ' + goal(cur)); };
+    $('[data-a=again]').onclick = () => { if (!cur) return; begin(cur.daily && (cur.kind === 'peg' || cur.kind === 'bt' || cur.kind === 'ut' || cur.kind === 'fg' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang), false); const a = line('again'); if (a) say(a + ' ' + goal(cur)); };
     $('[data-a=next]').onclick = () => nextPuzzle();
-    if ($('[data-a=ans]')) $('[data-a=ans]').onclick = () => { if (!cur || (cur.kind !== 'rv' && cur.kind !== 'gm' && cur.kind !== 'go' && cur.kind !== 'ck' && cur.kind !== 'xq' && cur.kind !== 'bg' && cur.kind !== 'hx' && cur.kind !== 'am' && cur.kind !== 'c4' && cur.kind !== 'tf' && cur.kind !== 'mc' && cur.kind !== 'mm' && cur.kind !== 'dt' && cur.kind !== 'fg' && cur.kind !== 'kn' && cur.kind !== 'ug' && cur.kind !== 'ag' && cur.kind !== 'lt' && cur.kind !== 'bt' && cur.kind !== 'fa' && cur.kind !== 'dm')) return; const np = cur.daily && (cur.kind === 'fg' || cur.kind === 'bt' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang); np.auto = true; begin(np, false); cur.failed = true; cur.answered = true; };
+    if ($('[data-a=ans]')) $('[data-a=ans]').onclick = () => { if (!cur || (cur.kind !== 'rv' && cur.kind !== 'gm' && cur.kind !== 'go' && cur.kind !== 'ck' && cur.kind !== 'xq' && cur.kind !== 'bg' && cur.kind !== 'hx' && cur.kind !== 'am' && cur.kind !== 'c4' && cur.kind !== 'tf' && cur.kind !== 'mc' && cur.kind !== 'mm' && cur.kind !== 'dt' && cur.kind !== 'fg' && cur.kind !== 'kn' && cur.kind !== 'ug' && cur.kind !== 'ag' && cur.kind !== 'lt' && cur.kind !== 'bt' && cur.kind !== 'ut' && cur.kind !== 'fa' && cur.kind !== 'dm')) return; const np = cur.daily && (cur.kind === 'fg' || cur.kind === 'bt' || cur.kind === 'ut' || cur.kind === 'kn' || cur.kind === 'ug' || cur.kind === 'ag' || cur.kind === 'lt' || cur.kind === 'fa' || cur.kind === 'ck' || cur.kind === 'xq' || cur.kind === 'bg' || cur.kind === 'hx' || cur.kind === 'am' || cur.kind === 'c4' || cur.kind === 'tf' || cur.kind === 'mc' || cur.kind === 'mm' || cur.kind === 'dt') ? dailyProblem(id, cur.daily.which, X, ctx.lang) : B.problem(cur.i, cur.j, X, ctx.lang); np.auto = true; begin(np, false); cur.failed = true; cur.answered = true; };
 
     requestAnimationFrame(() => el.classList.add('on'));
     say(X.loading); buttons();

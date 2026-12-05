@@ -390,6 +390,7 @@ function render() {
   box.dataset.n = n;
   renderActbar(); renderSide(); renderNums();
   if (window.LdTut) LdTut.ev('render');
+  if (window.LdPage && LdPage.onRender) try { LdPage.onRender(); } catch (e) {}
 }
 function verdictTxt(R) {
   if (R.t === 'calza') return R.ok ? t(R.gainer >= 0 ? 'rev.calzaOkGain' : 'rev.calzaOk', { n: nameOf(R.by) }) : t('rev.calzaNg', { n: nameOf(R.by), c: R.n });
@@ -788,4 +789,21 @@ if (!resume()) newGame();
 window.LdApp = { get M() { return M; }, get G() { return G(); }, get LANG() { return LANG; }, get U() { return U; }, t, esc, sfx, openOv, closeOv, toast, confirmBox, set, D, save, render, nameOf, bidTxt, bidHtml, actTxt, levelLabel, newGame, startRound, loop, doAct, sched, unsched, persist, rulesFromSet, GRADE,
   setM(m) { M = m; }, startTutorial, endTutorial, showTab(pt) { set.mTab = pt; mTabs(); } };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-csw]'); if (!b || !G()) return; e.preventDefault(); const sc = document.querySelector('.stage'), st = sc ? sc.scrollTop : 0; set.coach = set.coach ? 0 : 1; save(); render(); toast(t('side.coach') + ' ' + (set.coach ? 'ON' : 'OFF')); if (sc) sc.scrollTop = st; });
+// ---- the portal skin (liarsdice/?skin=atlas, atlas/skin/liarsdice.js) reads the game and starts games through this (2026-12-05)
+window.LdPage = { G, U, get M() { return M; }, get NG() { return NG; }, openNew, renderNew, onRender: null };
+// ---- the portal's 3D view card opens this page at a part of it (2026-12-05, as checkers/app.js): ?mode=lesson|rated
+// (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
+window.AtlasDeep = function (mode) {
+  if (!$('#btnStart')) return null;
+  if (mode === 'lesson') { if (!window.LdLessons) return null; LdLessons.open(); return true; }
+  if (mode === 'rated') { if (!window.LdRated) return null; openNew(); NG.mode = 'rated'; renderNew(); $('#btnStart').click(); return true; }
+  return false;   // (no puzzles, no online play from the card)
+};
+{ const q = new URLSearchParams(location.search), m = q.get('mode');
+  if (m && /^(lesson|rated)$/.test(m) && q.get('skin') !== 'atlas') {   // the plain 2D page opened at a part of it
+    let n = 0; const go = () => { const r = window.AtlasDeep(m); if (r === null && ++n < 60) return setTimeout(go, 200);
+      ['mode', 'sub', 'tc'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); };
+    if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', () => setTimeout(go, 1200));
+  }
+}
 })();

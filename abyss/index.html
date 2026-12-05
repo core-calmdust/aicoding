@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1f18">
+<title>Paper Abyss — 紙とダイスのローグライク</title>
+<meta name="description" content="イラスト入りの印刷済みの地図に、鉛筆とカラーペンで書き込みながら進むソロ用ローグライク。数字と紋章のダイス、松明の時間制限、宝箱と行商人。">
+<meta property="og:title" content="Paper Abyss — 紙とダイスのローグライク">
+<meta property="og:description" content="印刷された迷宮の地図に書き込みながら進む、紙とダイスのローグライク。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/abyss/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/abyss.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico">
+<link href="../shared/fonts/gf-klee-one-wght-400-600.css?v=1" rel="stylesheet">
+<link href="../shared/fonts/gf-shippori-mincho-b1-wght-500-700-800.css?v=1" rel="stylesheet">
+<link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700-900.css?v=1" rel="stylesheet">
+<link href="style.css?v=5" rel="stylesheet">
+<script src="../shared/focusgate.js?v=5"></script>
+<script src="../shared/phonesnd.js?v=2l14"></script>
+</head>
+<body data-screen="title">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="pgrain" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="1.25" numOctaves="1" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.42" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="g"/><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="g" in2="w" scale=".8" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="print" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="12" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.6 1.25" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+<filter id="papr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .22  0 0 0 .22 -.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="wcp" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="8" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.5 1.12" result="gm"/><feComposite in="d" in2="gm" operator="in"/></filter>
+<filter id="inkf" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="21" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.4" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="g"/><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="6" result="w"/><feDisplacementMap in="g" in2="w" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="wallf" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="16" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="stain" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="3" seed="14" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="18"/><feGaussianBlur stdDeviation="3"/></filter>
+<pattern id="silverp" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#b8bcc0"/><path d="M0 4L4 0" stroke="#e8eaec" stroke-width=".8"/></pattern>
+<linearGradient id="sheetg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ecd2"/><stop offset="1" stop-color="#ead9b4"/></linearGradient>
+<radialGradient id="warm" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+</defs></svg>
+
+<header class="bar" id="bar">
+  <button class="ib" id="bBack" type="button" aria-label="back"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="bt"><span class="bt-en">Paper Abyss</span><span class="bt-ja" data-t="logo.sub"></span></div>
+  <span class="alpha">ALPHA</span>
+  <button class="ib" id="bRules" type="button" aria-label="rules"><svg viewBox="0 0 24 24"><path d="M4 5Q8 3 12 6Q16 3 20 5V19Q16 17 12 20Q8 17 4 19Z M12 6V20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+  <button class="ib" id="bOpt" type="button" aria-label="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5V5.5M12 18.5V21.5M2.5 12H5.5M18.5 12H21.5M5.3 5.3L7.4 7.4M16.6 16.6L18.7 18.7M5.3 18.7L7.4 16.6M16.6 7.4L18.7 5.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <a class="ib" id="bHome" href="../" aria-label="home"><svg viewBox="0 0 24 24"><path d="M3 11L12 3L21 11M6 9V20H10V14H14V20H18V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
+</header>
+
+<main class="scr" id="sTitle">
+  <div class="cover">
+    <div class="logo"><span class="lg-en">Paper<br>Abyss</span><span class="lg-ja" data-t="logo.sub"></span></div>
+    <p class="lead" data-t="t.lead"></p>
+    <nav class="menu" id="tMenu"></nav>
+    <p class="rec" id="tRec"></p>
+    <p class="rec ghost" id="tGhost"></p>
+    <p class="ver">ALPHA ・ α1 <span data-t="t.alpha"></span></p>
+  </div>
+</main>
+
+<main class="scr" id="sPlay">
+  <section class="sheetbox" id="sheetBox">
+    <svg id="sheet" viewBox="0 0 380 530" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg"></svg>
+  </section>
+  <aside class="tray" id="tray">
+    <div class="dice" id="dice"></div>
+    <div class="mid"><div class="hint" id="hint" aria-live="polite"></div><div class="acts" id="acts"></div></div>
+    <div class="skills" id="skills" hidden></div>
+    <div class="foot">
+      <div class="pens" id="pens"><i class="pen" data-c="pencil" style="background:#3b3a36"></i><i class="pen" data-c="red" style="background:#c0392b"></i><i class="pen" data-c="blue" style="background:#2a6fb0"></i><i class="pen" data-c="green" style="background:#2e9a4a"></i><i class="pen" data-c="gold" style="background:#c99a1e"></i></div>
+      <button class="fb" id="bBag" type="button" data-t="ui.bag"></button>
+      <button class="fb sm" id="bLog" type="button" data-t="ui.log"></button>
+      <button class="end" id="endT" type="button"></button>
+    </div>
+    <div class="log" id="log" aria-hidden="true" hidden></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script src="data.js?v=5"></script>
+<script src="engine.js?v=5"></script>
+<script src="ai.js?v=5"></script>
+<script src="art.js?v=5"></script>
+<script src="print.js?v=5"></script>
+<script src="cards.js?v=5"></script>
+<script src="sound.js?v=5"></script>
+<script src="i18n.js?v=5"></script>
+<script src="game.js?v=5"></script>
+</body>
+</html>

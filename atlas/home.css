@@ -156,6 +156,7 @@ html.skdark .ic .lab .n{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45)}@media 
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:2px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around}
   .tab{flex-direction:column;gap:3px;font-size:11.5px;letter-spacing:0;white-space:nowrap;padding:5px 0 3px;border-radius:14px;flex:1 1 0;min-width:0;max-width:none}
   .tab svg{width:26px;height:26px}
+  .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .tab[aria-selected=true]{background:transparent;color:var(--coral2);box-shadow:none}
   .tab[aria-selected=true] svg{transform:translateY(-2px) scale(1.12)}
   .brand .wm b{font-size:16px}.brand img{width:40px;height:40px}.brand .wm small{font-size:10px}
@@ -777,7 +778,8 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
     .f10l::-webkit-scrollbar{display:none}
     .f10g{padding:6px 4px 7px;border-radius:16px}.f10a{width:46px;height:46px}.f10nm{font-size:12px}.f10k{top:4px;inset-inline-start:4px}
     .f10go{margin-top:10px;padding-top:10px;border-top:2px solid #f1e8d6;justify-content:space-between}
-    .f10go .btn{padding:10px 16px;font-size:15px}
+    .f10go .btn{padding:10px 16px;font-size:15px;min-width:0;flex:0 1 auto;white-space:normal;text-align:center;line-height:1.2}   /* (a long label — de 「Mit den Regeln beginnen」 — wraps inside the card instead of widening the page, 2026-12-05) */
+    .f10go > :not(.btn){flex:none}
   }
   .recent[hidden]{display:none}
   .rch{flex:none;margin:0;display:flex;align-items:center;gap:7px;font:700 14.5px var(--round);color:var(--ink2);white-space:nowrap}
@@ -997,7 +999,7 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 #gsSeg{display:none}
 @media (max-width:760px){.shopsec{margin-top:22px}}
 .gacha{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:20px;align-items:stretch}
-@media (max-width:760px){.gacha{grid-template-columns:1fr;gap:12px}}
+@media (max-width:760px){.gacha{grid-template-columns:minmax(0,1fr);gap:12px}}
 .machine{display:grid;place-items:center;padding:16px}
 .machine svg{width:min(320px,80vw);height:auto;overflow:visible}
 .machine.shake svg{animation:shake .7s}
@@ -1050,7 +1052,7 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .gwallet{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff8e6;border:2px solid #ffe6a6;border-radius:16px;padding:8px 14px;font-weight:700;font-size:13px;color:var(--ink2)}
 .gwallet b{font-family:var(--round);font-size:22px;color:#a66a00;gap:6px}
 .gwallet b i{width:22px;height:22px}
-.gbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .gbig{position:relative;flex-direction:column;gap:6px;padding:18px 10px 16px;border-radius:26px;min-height:116px;font-size:19px;white-space:normal;text-align:center;line-height:1.2}
 .gbig .gl{font-family:var(--round);font-weight:700}
 .gbig .price{font-family:var(--round);font-size:15px;font-weight:700;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 10px 2px 4px}
@@ -1175,10 +1177,13 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
   .gmini .coin{font-size:14px;padding:2px 10px 2px 3px;box-shadow:none;margin-inline-end:auto}.gmini .coin i{width:20px;height:20px}
   .gml{flex:none;border:2px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;font-weight:900;font-size:12px;color:var(--ink2);white-space:nowrap;min-height:34px}
   .gml b{font-family:var(--round);color:var(--ink)}
+  .gmini .gml{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* (es / de … on a 360px phone: the two chips shrink instead of widening the page, 2026-12-05) */
+  @media (max-width:380px){.gmini{gap:4px}.gml{padding:5px 7px;font-size:11.5px}}
   .gbtns{gap:10px}
   .gbig{min-height:74px;padding:12px 8px 10px;gap:4px;font-size:16.5px;border-radius:22px}
   .gbig .price{font-size:14px}
   .gbig .gneed{font-size:11px}
+  .gbadge{max-width:calc(100% + 6px);overflow:hidden;text-overflow:ellipsis;padding:2px 7px;font-size:10.5px;letter-spacing:-.01em}   /* (a long badge — es 「10.ª: SR o mejor garantizado」 — stays on one line within the button instead of widening the page, 2026-12-05) */
   /* ×10 results: 4 per row (10 fit on one phone screen), names kept to two lines */
   .sheet .res:not(.one){display:flex;flex-wrap:wrap;justify-content:center;gap:12px 6px;margin:6px 0 16px}
   .sheet .res:not(.one) .cap{width:calc(25% - 5px)}
@@ -1765,7 +1770,7 @@ html.bv-pland .urtoast{top:calc(52px + var(--sat,env(safe-area-inset-top)));left
 }
 .rgd{grid-template-columns:minmax(0,1fr)}
 .rgd-act{min-width:0}.rgd-act .dots{min-width:0;overflow:hidden}
-@media (max-width:600px){.rgd-act{gap:6px}.rgd-act .btn{padding-left:12px;padding-right:12px}.rgd-act .btn.big{font-size:15px}.rgd-act .dots{gap:4px}.rgd .nm{font-size:11px}}
+@media (max-width:600px){.rgd-act{gap:6px}.rgd-act .btn{padding-left:12px;padding-right:12px}.rgd-act .btn.big{font-size:15px}.rgd-act .dots{gap:4px}.rgd .nm{font-size:12px}}
 @media (max-width:600px){
   .rgd-act:has([data-a=again]) .dots,.rgd-act:has([data-a=again]) .sfx{display:none}
   .rgd-act:has([data-a=again]) .btn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px;font-size:14px;white-space:nowrap}
@@ -2284,18 +2289,18 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 #endc .rtres{display:flex;gap:10px;align-items:center;justify-content:center;margin:2px 0 10px;font-weight:900}#endc .rtres b{font-size:18px}#endc .rtres i{font-style:normal;padding:2px 10px;border-radius:99px;color:#fff;background:#1ea36c}#endc .rtres i.dn{background:#d93c3c}
 .rgd-act .btn.ic{flex:none;width:58px;min-width:0;padding:4px 0 3px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;align-self:stretch;height:auto}   /* (icons only: ヒント · もう一度 · 一覧, 2026-11-11) */
 .rgd-act .btn.ic[disabled]{background:#fff!important;color:var(--ink2)!important;opacity:.4;box-shadow:0 4px 0 var(--line)!important;border:2px solid var(--line)}   /* (disabled: still readable — they showed as blank white pills, 2026-11-21) */
-.rgd-act .btn.ic small{font-size:10px;font-weight:800;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rgd-act .btn.ic small{font-size:12px;font-weight:800;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .rgd-act .btn.ic svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .rgd-act .btn.ic{width:78px;padding:9px 0 7px;gap:4px;border-radius:22px}.rgd-act .btn.ic svg{width:32px;height:32px}.rgd-act .btn.ic small{font-size:13px}.rgd-act .btn.big{font-size:19px;padding-top:16px;padding-bottom:16px}   /* (larger: they looked tiny on the 3D view, 2026-11-11) */
 @media (min-width:701px){.rgd-act .btn.ic{width:auto;flex-direction:row;gap:9px;padding:0 20px 0 16px;min-height:56px;border-radius:99px}.rgd-act .btn.ic svg{width:26px;height:26px}.rgd-act .btn.ic small{font-size:15px;max-width:none}}   /* (room enough on the 3D view: wide pills with the label beside the icon, 2026-11-11) */
-@media (max-width:600px){.rgd-act .btn.ic{width:60px;padding:6px 0 5px;gap:2px}.rgd-act .btn.ic svg{width:26px;height:26px}.rgd-act .btn.ic small{font-size:11px}.rgd-act .btn.big{font-size:16px;padding-top:12px;padding-bottom:12px}}
+@media (max-width:600px){.rgd-act .btn.ic{width:60px;padding:6px 0 5px;gap:2px}.rgd-act .btn.ic svg{width:26px;height:26px}.rgd-act .btn.ic small{font-size:12px}.rgd-act .btn.big{font-size:16px;padding-top:12px;padding-bottom:12px}}
 .rgd.lsg .rgd-act{gap:8px}.rgd.lsg .rgd-act .sp{flex:1}.rgd.lsg .cnt{display:flex;align-items:center;gap:5px;min-height:0}.rgd.lsg .lsd{width:12px;height:12px;border-radius:50%;background:#e6dccb;display:inline-block}.rgd.lsg .lsd.ok{background:#3ccf91}.rgd.lsg .lsd.mid{background:#ffb21e}.rgd.lsg .lsd.ng{background:#ff5d5d}.rgd.lsg .lsd.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
 /* phones (2026-11-24 ユーザー：盤面は可能な限り左右いっぱいに — セリフの見やすさは調整): the guide's bubble and its buttons take less height,
    so the board above them can be framed across the whole width; the bubble is wider (a smaller guide beside it) so a line holds more */
 @media (max-width:600px){.rgd{bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);gap:6px}.rgd-in{gap:6px}.rgd .pic{width:50px;height:50px}
-  .rgd .bub{padding:7px 12px 8px;margin-bottom:4px;border-radius:18px}.rgd .bub::before{bottom:12px}.rgd .bub::after{bottom:13px}.rgd .nm{margin-bottom:1px;font-size:11px}
+  .rgd .bub{padding:7px 12px 8px;margin-bottom:4px;border-radius:18px}.rgd .bub::before{bottom:12px}.rgd .bub::after{bottom:13px}.rgd .nm{margin-bottom:1px;font-size:12px}
   .rgd .tx{font-size:15px;line-height:1.6;min-height:3.2em}.rgd .cnt{margin-top:3px}
-  .rgd-act{padding:3px 5px 6px;gap:6px}.rgd-act .btn.ic{width:54px;padding:4px 0 3px;gap:1px;border-radius:18px}.rgd-act .btn.ic svg{width:22px;height:22px}.rgd-act .btn.ic small{font-size:10.5px}.rgd-act .btn.big{font-size:16px;padding-top:9px;padding-bottom:9px}}
+  .rgd-act{padding:3px 5px 6px;gap:6px}.rgd-act .btn.ic{width:58px;padding:4px 0 3px;gap:1px;border-radius:18px}.rgd-act .btn.ic svg{width:22px;height:22px}.rgd-act .btn.ic small{font-size:12px;letter-spacing:-.01em}.rgd-act .btn.big{font-size:16px;padding-top:9px;padding-bottom:9px}}
 html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_) .msbtn,html[data-pg=gacha]:not(#_) .msbtn,html[data-pg=dress]:not(#_) .msbtn{display:none}   /* (ミッション: not over the 3D view) */
 /* shogi / chess, PC: 対戦 · レート戦 · パズル · レッスン (app.js mxPanels, 2026-11-10) */
 .bvi .mtab3.mtab4 button{padding-inline:4px;font-size:13.5px}.bvi .mxp.mxoff > *{display:none!important}#bvFull.mxgone{display:none!important}.mxone > #bvTable{grid-column:1 / -1}
