@@ -16,7 +16,7 @@
   const A = window.AtlasNPC = window.AtlasNPC || {};
   if (A.skin) return;
   const SRC = (document.currentScript && document.currentScript.src) || location.href;
-  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '43';
+  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '44';
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const loaded = {};
   const load = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }));
@@ -30,7 +30,7 @@
   function ensure(lang, game) {
     const need = [];
     if (!A.BOSSES) need.push(load(BASE + 'roster.js?v=' + V));
-    if (!window.AtlasArt) need.push(load(ATLAS + 'art.js?v=27').catch(() => {}));
+    if (!window.AtlasArt) need.push(load(ATLAS + 'art.js?v=28').catch(() => {}));
     return Promise.all(need).then(() => load(BASE + 't/' + lang + '.js?v=' + V).catch(() => load(BASE + 't/en.js?v=' + V)))
       .then(() => voices(lang, game))
       .then(() => load(BASE + 't2/' + lang + '.js?v=' + V).catch(() => {}))   // more lines + the watchers' own ways of talking (t2/, where there is one)
