@@ -339,4 +339,13 @@ window.SCRAWL_L["id"] = {
 "side.foes": "Musuh terdekat",
 "side.none": "Tak ada musuh terlihat",
 "side.unk": "Terungkap saat bersebelahan",
+"tut.7": "Setelah peti, tekan \"Akhiri giliran\". Dengan dadu baru, lewati sebuah pintu.",
+"tut.8": "Melewati pintu membuka sektor baru (tiap sektor mengisi satu kotak obor). Pilih \"5\" dan ketuk kotak bersinar di balik pintu.",
+"tut.9": "Kotak gosok perak dikerok dengan \"Cari\" bernilai 4+ dari sebelahnya. Pilih \"4\" dan ketuk kotak perak.",
+"tut.10": "Tikus di sebelahmu! Pilih \"2\" dan tekan \"Bertahan\" di bawah dadu (menahan separuh nilai).",
+"tut.11": "Teknik \"Hantaman perisai\": dadu genap memberi 3 ke musuh di sebelah dan mendorongnya. Pilih \"4\" sebelah kanan, ketuk tikus, lalu pilih \"Hantaman perisai\".",
+"tut.m5": "Penguasa lantai 3, Juru Tulis Jurang: kalahkan untuk lolos. Saat terluka ia memanggil tulang dan tintanya memakan obor",
+"tut.m6": "Teknik: Hantaman perisai = dadu genap / Penjaga = 5+ / ★Sapuan = dua dadu berjumlah 8+ / Dobrak = 5+ di pintu terkunci",
+"rule.skill.h": "Teknik dan bertahan",
+"rule.skill": "Tiap teknik sekali per giliran. Hantaman perisai = dadu genap: 3 ke musuh di sebelah dan mendorongnya / Penjaga = 5+: hentikan serangan berikutnya dan balas / ★Sapuan = dua dadu berjumlah 8+: 3 ke semua musuh di sebelah / Dobrak = 5+: hancurkan pintu terkunci. +1 dengan dadu cokelat (warnamu). Bertahan = menahan separuh nilai dadu.",
 };

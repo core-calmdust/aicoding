@@ -2,7 +2,8 @@
    2026-12-05 ユーザー「ゴルフ水準に。体そのものがゲームの道具・場所」：名前は 12-04 にユーザーが承認した5体のまま、体をチャトラジの道具に —
      パサカリス＝4面の長いサイコロ（パーシャカ）/ マユラン＝孔雀の舳先の舟の駒（ルールの案内役も）/ アシュヴァリエ＝旋盤で挽いた馬の駒 /
      ビルニクロウ＝アル＝ビールーニーの写本（開いたページが翼）/ ジャンボラジャ（UR）＝象の駒（ハウダーの天蓋）と王の傘蓋（チャトラ）。
-   駒は大百科の駒（atlas/models/chaturaji.js）と同じ「旋盤の胴」。Lv で白檀 → ラック塗り → ビドリ（黒地に銀象嵌）→ 金。 */
+   駒は大百科の駒（atlas/models/chaturaji.js）と同じ「旋盤の胴」。Lv は体の素材だけで上がる（2026-12-05 レビュー）：白檀 → 赤いラック塗り → ビドリ（黒地に銀象嵌）→ ミーナカリ（深い瑠璃色のエナメル）に金の
+   コフトガリと宝石。サイコロは 骨 → 染めた骨 → ビドリ → 瑠璃。帽子・帯・馬衣・学者の衣は使わない（王の傘蓋だけはジャンボラジャの N から）。 */
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
@@ -13,7 +14,7 @@
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
   // the wood of the tier: N sandalwood, R red lac, SR bidri (black with silver), SSR / UR meenakari (lapis-blue enamel) with gold koftgari and gems; the bands of the turned body
-  const WOOD = t => t >= 3 ? fixed(0x1e3a9a, { rough: .06 }) : t >= 2 ? fixed(0x26262e, { rough: .35 }) : t === 1 ? pl(0xc0301f, { rough: .4 }) : pl(0xd8b07a, { rough: .55 });
+  const WOOD = t => t >= 3 ? fixed(0x14287a, { rough: .03 }) : t >= 2 ? fixed(0x26262e, { rough: .35 }) : t === 1 ? pl(0xc0301f, { rough: .4 }) : pl(0xd8b07a, { rough: .55 });
   const BAND = t => t >= 3 ? goldM() : t === 2 ? fixed(0xdfe4ec, { rough: .25 }) : t === 1 ? pl(0xe0ac22, { rough: .4 }) : pl(0x9a6a3a, { rough: .55 });
   // a turned base (stacked rings like the pieces): bottom disc, a bead, a waist; returns its top y
   const turned = (g, t, r = .6, h = .5) => { const w = WOOD(t), b = BAND(t);
@@ -29,10 +30,10 @@
     const pos = { 2: [.3, .7], 3: [.2, .5, .8], 4: [.14, .38, .62, .86], 5: [.12, .31, .5, .69, .88] }[n];
     pos.forEach(v => { x.fillStyle = gold ? '#a86a10' : '#3a2a20'; x.beginPath(); x.arc(W / 2, H * v, W * .2, 0, 7); x.fill(); x.fillStyle = gold ? '#ffd65a' : '#c0301f'; x.beginPath(); x.arc(W / 2, H * v, W * .09, 0, 7); x.fill(); }); });
   function pasaka(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), bone = L ? fixed(0xfaf0dc, { rough: .05 }) : R2 ? fixed(0xfff2dc, { rough: .08 }) : R1 ? fixed(0xb8864a, { rough: .3 }) : pl(0xf2e6cc, { under: 0xd8c8a8, uk: .4, rough: .55 }),   /* N bone, R oiled and stained bone, SR old ivory, SSR polished ivory set in gold */ fur = pl(0x9a7a5a), cream = pl(0xf4e6d0);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), bone = L ? fixed(0x14287a, { rough: .03 }) : R2 ? fixed(0x1c1c22, { rough: .1 }) : R1 ? fixed(0xb8864a, { rough: .3 }) : pl(0xf2e6cc, { under: 0xd8c8a8, uk: .4, rough: .55 }),   /* N bone, R oiled and stained bone, SR old ivory, SSR polished ivory set in gold */ fur = pl(0x9a7a5a), cream = pl(0xf4e6d0);
     const W = .78, H = 1.9, cy = 1.06; K.sq(g, bone, [0, cy, 0], [W, H, W], .22);
     // pips on the visible faces: 4 at the front below the face, 2 on the left, 3 on the right, 5 at the back
-    const fz = W / 2 + .003; [[4, [0, cy - .44, fz], [0, 0, 0], 1.0], [3, [W / 2 + .003, cy, 0], [0, Math.PI / 2, 0], 1.6], [2, [-W / 2 - .003, cy, 0], [0, -Math.PI / 2, 0], 1.6]].forEach(([n, p, r, h]) => { const d = noShadow(mesh(new T.PlaneGeometry(.26, .86 * h * .6), pipTex(n, false))); d.position.set(...p); d.rotation.set(...r); g.add(d); });
+    const fz = W / 2 + .003; [[4, [0, cy - .44, fz], [0, 0, 0], 1.0], [3, [W / 2 + .003, cy, 0], [0, Math.PI / 2, 0], 1.6], [2, [-W / 2 - .003, cy, 0], [0, -Math.PI / 2, 0], 1.6]].forEach(([n, p, r, h]) => { const d = noShadow(mesh(new T.PlaneGeometry(.26, .86 * h * .6), pipTex(n, tier >= 2))); d.position.set(...p); d.rotation.set(...r); g.add(d); });
     [cy + H / 2 - .02, cy - H / 2 + .02].forEach(y => put(g, mesh(new T.BoxGeometry(W * .9, .04, W * .9), pl(0xd8c8a8)), [0, y, 0]));
     // the squirrel: ears, little paws, feet and the big tail curling up behind
     [-1, 1].forEach(s => { const e = put(g, cone(.13, .3, fur, 12), [s * .26, cy + H / 2 + .1, -.02], [0, 0, -s * .25]); blob(g, pl(0xffb6cc), [s * .26, cy + H / 2 + .08, .06], [.06, .1, .02]);
@@ -65,9 +66,9 @@
     // the tail: a fan of eyed feathers at the stern
     for (let i = 0; i < 9; i++) { const a = -1.15 + i * (2.3 / 8), len = .9; const f = new T.Group(); blob(f, teal, [0, len / 2, 0], [.09, len / 2, .03]);
       blob(f, gold, [0, len * .9, .02], [.07, .08, .02]); blob(f, pl(0x1d3a8a), [0, len * .9, .035], [.04, .05, .01]); f.position.set(-.7, hy + .1, -.12); f.rotation.set(-.35, 0, a); g.add(f); }
-    if (R1) { const cm = pl(0xe0ac22, { rough: .4 }); [-1, 1].forEach(s => [-1, 1].forEach(k => put(g, cyl(.02, .02, .52, cm, 8), [-.2 + s * .22, hy + .42, k * .18])));
+    { const cm = pl(0xe0ac22, { rough: .4 });   /* the canopy and the sail are the boat's own (from N) */ [-1, 1].forEach(s => [-1, 1].forEach(k => put(g, cyl(.02, .02, .52, cm, 8), [-.2 + s * .22, hy + .42, k * .18])));
       put(g, cone(.42, .3, pl(0xc0301f, { rough: .5 }), 8), [-.2, hy + .82, 0]); blob(g, cm, [-.2, hy + 1.0, 0], .05); }
-    if (R2) { const sail = new T.Group(); put(sail, cyl(.02, .02, 1.1, pl(0x8a5a38), 8), [0, .55, 0]);
+    { const sail = new T.Group(); put(sail, cyl(.02, .02, 1.1, pl(0x8a5a38), 8), [0, .55, 0]);
       const cl = noShadow(mesh(new T.PlaneGeometry(.6, .7), K.decal('cj-sail', 128, 150, (x, W2, H2) => { x.clearRect(0, 0, W2, H2); x.fillStyle = '#f4e6cc'; x.fillRect(0, 0, W2, H2); x.fillStyle = '#c0301f'; for (let i = 0; i < 4; i++) x.fillRect(0, i * H2 / 4 + 6, W2, 8);
         x.fillStyle = '#2f9e7a'; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { x.beginPath(); x.arc(20 + j * 44, 24 + i * 37, 7, 0, 7); x.fill(); } })));
       cl.material.side = T.DoubleSide; cl.position.set(.32, .7, 0); sail.add(cl); sail.position.set(-.45, hy + .1, -.05); g.add(sail);
@@ -100,7 +101,6 @@
     [-1, 1].forEach(s => blob(g, w, [s * .5, y0 + .2, .16], [.1, .2, .1], [0, 0, s * .5]));
     const surf = ell(hc, HR);
     const eyes = face(g, surf, { er: .075, gap: .17, v: .06, mouth: 'none', by: .1, bx: .12 }); if (sp.rank >= .5) brows(g, surf, .17, .16, .25);
-    if (R2) { const ln = new T.Group(); put(ln, cyl(.025, .025, 1.6, pl(0x8a5a38), 8), [0, .5, 0]); put(ln, cone(.05, .2, fixed(0xdfe4ec, { rough: .25 }), 10), [0, 1.4, 0]); blob(ln, pl(0xc0301f), [.08, 1.2, 0], [.1, .06, .02]); ln.position.set(-.7, .1, .3); ln.rotation.z = .12; g.add(ln); }
     if (L) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, gemM(i % 2 ? 0x46c8a0 : 0xff3d6e), [Math.sin(a) * .5, y0 - .1, Math.cos(a) * .5], .045); } stars(g, y0 + 1.6, 1.3); }
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, y0 + (R1 ? 1.9 : 1.7), 0, 0];
     return alive(g, eyes);
@@ -114,16 +114,14 @@
     const s = 12, x0 = W / 2 - s * 4, y0 = 150; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#c8a070' : '#f4e6c4'; x.fillRect(x0 + i * s, y0 + j * s, s, s); }
     x.strokeStyle = '#3a2a20'; x.lineWidth = 2; x.strokeRect(x0, y0, s * 8, s * 8); [['#c0301f', 0, 7], ['#2f6b4a', 7, 7], ['#e0ac22', 7, 0], ['#26262e', 0, 0]].forEach(([c, i, j]) => { x.fillStyle = c; x.beginPath(); x.arc(x0 + i * s + s / 2, y0 + j * s + s / 2, s * .38, 0, 7); x.fill(); }); });
   function book(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), lea = L ? fixed(0x1a4a32, { rough: .06 }) : R2 ? fixed(0x9a1a1a, { rough: .12 }) : R1 ? (() => { const d = K.decal('cj-tooled', 64, 64, (x, W) => { x.fillStyle = '#7a3a20'; x.fillRect(0, 0, W, W); x.strokeStyle = '#d8a050'; x.lineWidth = 2; x.strokeRect(6, 6, W - 12, W - 12); x.beginPath(); x.arc(W / 2, W / 2, 14, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; x.beginPath(); x.arc(W / 2 + Math.cos(a) * 20, W / 2 + Math.sin(a) * 20, 3, 0, 7); x.stroke(); } }); return M({ map: d.map, roughness: .4 }); })() : pl(0x7a3a20, { rough: .6 }), gilt = L ? fixed(0xfff2b0) : goldM(), paper = pl(0xf4e6c4, { rough: .9 }), feath = pl(0x8a6a48);
-    const by = R2 ? 1.3 : 1.12;
-    if (R2) { const st = pl(0x6a3a20, { rough: .5 }); [-1, 1].forEach(s => { put(g, mesh(new T.BoxGeometry(.12, .9, .5), st), [0, .42, 0], [0, 0, s * .6]); }); put(g, mesh(new T.BoxGeometry(.9, .06, .56), st), [0, .38, 0]);
-      const cl = pl(0x2f6b4a, { rough: .7 }); K.sq(g, cl, [0, by - .2, .26], [1.12, .3, .06], .3); [-1, 1].forEach(s => blob(g, gilt, [s * .5, by - .36, .3], [.04, .1, .03])); }
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), lea = L ? fixed(0x14287a, { rough: .03 }) : R2 ? fixed(0x1a1416, { rough: .1 }) : R1 ? (() => { const d = K.decal('cj-tooled2', 64, 64, (x, W) => { x.fillStyle = '#b0703a'; x.fillRect(0, 0, W, W); x.strokeStyle = '#d8a050'; x.lineWidth = 2; x.strokeRect(6, 6, W - 12, W - 12); x.beginPath(); x.arc(W / 2, W / 2, 14, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; x.beginPath(); x.arc(W / 2 + Math.cos(a) * 20, W / 2 + Math.sin(a) * 20, 3, 0, 7); x.stroke(); } }); return M({ map: d.map, roughness: .4 }); })() : pl(0x7a3a20, { rough: .6 }), gilt = L ? fixed(0xfff2b0) : goldM(), paper = pl(R1 && !L ? 0xe0b878 : 0xf4e6c4, { rough: .9 }), feath = pl(0x8a6a48);
+    const by = 1.12;
     // the codex: a thick book standing, spine at the back; the face on the front cover
     K.sq(g, paper, [0, by, -.02], [1.0, 1.44, .5], .2); K.sq(g, lea, [0, by, .2], [1.06, 1.5, .1], .2); K.sq(g, lea, [0, by, -.26], [1.06, 1.5, .1], .2);
     put(g, tor(.36, .03, gilt), [0, by + .2, .26]); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, gilt, [Math.sin(a) * .44, by + .2 + Math.cos(a) * .44, .26], .025); }
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => blob(g, gilt, [a * .44, by + c * .66, .26], [.06, .06, .02]));
     // the open pages as wings
-    [-1, 1].forEach(s => { const wg = new T.Group(); [0, 1, 2].forEach(i => { const pg = mesh(new T.PlaneGeometry(.62, .82), i ? M({ color: 0xece0c0, roughness: .9 }) : pageTex); pg.material.side = T.DoubleSide; pg.position.set(s * .31, 0, -i * .015); pg.rotation.y = s * i * .1; wg.add(pg); });
+    [-1, 1].forEach(s => { const wg = new T.Group(); [0, 1, 2].forEach(i => { const pg = mesh(new T.PlaneGeometry(.62, .82), i ? M({ color: R1 && !L ? 0xd8a860 : 0xece0c0, roughness: .9 }) : pageTex); if (!i && R1 && !L) { pg.material = pg.material.clone(); pg.material.color.set(R1 && !R2 ? 0xf0c890 : 0xe0c8a0); }   /* R: the page edges gilt-toned, the leaves marbled */ pg.material.side = T.DoubleSide; pg.position.set(s * .31, 0, -i * .015); pg.rotation.y = s * i * .1; wg.add(pg); });
       wg.position.set(s * .5, by - .05, -.02); wg.rotation.set(0, -s * .55, s * .35); g.add(wg); });
     // owl: tufts, beak, feet
     [-1, 1].forEach(s => { put(g, cone(.1, .3, feath, 8), [s * .4, by + .86, -.02], [0, 0, -s * .4]); put(g, cyl(.03, .03, .2, pl(0xf0a030), 8), [s * .22, .2, .1]); blob(g, pl(0xf0a030), [s * .22, .06, .18], [.11, .04, .12]); });
@@ -131,9 +129,9 @@
     const surf = flatS(0, by + .2, .26);
     [-1, 1].forEach(s => put(g, cyl(.15, .15, .01, fixed(0xf8efd8), 32), [s * .17, by + .22, .255], [Math.PI / 2, 0, 0]));
     const eyes = face(g, flatS(0, by + .22, .262), { er: .08, gap: .17, v: 0, mouth: 'none', by: .16, bx: .12 }); if (sp.rank >= .55) brows(g, flatS(0, by + .22, .27), .17, .18, .2);
-    if (R1) {
+    {   /* the scholar's quill, ink and astrolabe, from N */
       const qa = new T.Group(); put(qa, cyl(.025, .02, .5, pl(0xc8a060), 8), [0, 0, 0]); put(qa, cone(.025, .08, fixed(0x3a2a20), 8), [0, -.29, 0], [Math.PI, 0, 0]); qa.position.set(-.86, .9, .36); qa.rotation.z = -.5; qa.scale.setScalar(1.6); g.add(qa); const ip = new T.Group(); put(ip, cyl(.12, .14, .18, fixed(0x1d2a4a, { rough: .3 }), 16), [0, 0, 0]); put(ip, tor(.1, .02, goldM()), [0, .09, 0], [Math.PI / 2, 0, 0]); ip.position.set(.82, .1, .4); g.add(ip); }   // a bigger quill and the inkpot
-    if (R2) { const as = new T.Group(); put(as, cyl(.2, .2, .03, fixed(0xc8962a, { rough: .35 }), 32), [0, 0, 0], [Math.PI / 2, 0, 0]); put(as, tor(.17, .01, fixed(0x5a3a18)), [0, 0, .02]); put(as, mesh(new T.BoxGeometry(.34, .02, .01), fixed(0x5a3a18)), [0, 0, .025], [0, 0, .5]); put(as, tor(.04, .012, goldM()), [0, .24, 0]);
+    { const as = new T.Group(); put(as, cyl(.2, .2, .03, fixed(0xc8962a, { rough: .35 }), 32), [0, 0, 0], [Math.PI / 2, 0, 0]); put(as, tor(.17, .01, fixed(0x5a3a18)), [0, 0, .02]); put(as, mesh(new T.BoxGeometry(.34, .02, .01), fixed(0x5a3a18)), [0, 0, .025], [0, 0, .5]); put(as, tor(.04, .012, goldM()), [0, .24, 0]);
       as.position.set(.88, .8, .34); as.scale.setScalar(1.6); g.add(as);
       }
     if (L) { const gm = goldM(); [[0, by + .74, 1.08, .07], [0, by - .74, 1.08, .07]].forEach(([x0, y0, w, h]) => put(g, mesh(new T.BoxGeometry(w, h, .05), gm), [x0, y0, .26])); [-1, 1].forEach(s => put(g, mesh(new T.BoxGeometry(.07, 1.5, .05), gm), [s * .53, by, .26]));   /* SSR: the cover's own edges gilded */
@@ -160,7 +158,7 @@
     const surf = ell(hc, HR);
     const eyes = face(g, surf, { er: .085, gap: .24, v: .12, mouth: 'none', by: .12, bx: .14 }); brows(g, surf, .24, .3, .22);
     // the chatra (royal parasol): from R, held up beside the howdah
-    if (R1) { const pr = new T.Group(); put(pr, cyl(.022, .022, 1.7, pl(0x8a5a38), 8), [0, .85, 0]); put(pr, cone(.46, .2, pl(0xe0ac22, { rough: .4 }), 24), [0, 1.74, 0]);
+    { const pr = new T.Group();   /* the chatra (royal parasol), from N */ put(pr, cyl(.022, .022, 1.7, pl(0x8a5a38), 8), [0, .85, 0]); put(pr, cone(.46, .2, pl(0xe0ac22, { rough: .4 }), 24), [0, 1.74, 0]);
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(pr, pl(0xc0301f), [Math.sin(a) * .45, 1.6, Math.cos(a) * .45], [.03, .06, .03]); } blob(pr, b, [0, 1.86, 0], .05); pr.position.set(-.82, .05, .2); g.add(pr); }
     if (L) { const np = new T.Group(), gm = goldM(); for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) { const x0 = (k - r / 2) * .1; blob(np, gm, [x0, -r * .1, 0], .045); } blob(np, gemM(0xd8283c), [0, -.15, .03], .055); np.position.set(0, hc.y - .12, hc.z + HR[2] + .02); g.add(np); }   /* SSR: a gold nettipattam on the brow, a ruby at its heart */
     if (L) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; blob(g, gemM(i % 2 ? 0x46c8a0 : 0xff3d6e), [Math.sin(a) * .44, cy, Math.cos(a) * .44 - .02], .04); } stars(g, cy + 1.0, 1.5); }

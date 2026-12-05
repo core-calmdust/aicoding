@@ -252,7 +252,7 @@ function foesSVG() {
     if (f.awake) s += `<text x="${cx(f.x) + 3}" y="${cy(f.y) + 12}" font-size="13" class="hf" fill="#c0392b">!</text>`;
     s += `</g>`;
   });
-  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><path d="M${x - 9} ${y + 10}Q${x - 10} ${y - 12} ${x} ${y - 13}Q${x + 10} ${y - 12} ${x + 9} ${y + 10}L${x + 5} ${y + 6}L${x} ${y + 11}L${x - 5} ${y + 6}Z" fill="#2a1a2e"/><circle cx="${x - 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/><circle cx="${x + 3.5}" cy="${y - 4}" r="1.8" fill="#ff5a4a"/></g>`; }
+  if (S.shadow) { const [x, y] = mid(S.shadow.x, S.shadow.y); s += `<g class="shadow"><circle cx="${x}" cy="${y}" r="15" fill="#1a1020" opacity=".55"/><circle cx="${x}" cy="${y - 8}" r="4.2" fill="#08060c"/><path d="M${x - 8} ${y + 11}Q${x - 9} ${y - 3} ${x} ${y - 3.5}Q${x + 9} ${y - 3} ${x + 8} ${y + 11}L${x + 4.5} ${y + 7.5}L${x} ${y + 11.5}L${x - 4.5} ${y + 7.5}Z" fill="#08060c"/></g>`; }
   return s;
 }
 function lightSVG() {
@@ -439,6 +439,7 @@ function openPop(ops, x, y) {
   let top = r.top + r.height / 2 - h / 2; top = Math.max(50, Math.min(innerHeight - h - 6, top));
   el.style.left = left + 'px'; el.style.top = top + 'px';
   el.onclick = e => { const b = e.target.closest('button'); if (b) runOpt(ops[+b.dataset.i], x, y); };
+  if (tut && tut.place) requestAnimationFrame(tut.place); // 付箋がメニューを隠さないよう置き直す
 }
 function closePop() { const p = $('pop'); if (p) p.remove(); }
 async function doAct(a) {
@@ -578,7 +579,9 @@ function foeCard(f, w) {
   atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
   const rows = groups.map(g0 => [g0.f.map(face).join(''), T('c.hit', { n: g0.n }), '']);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
-  rows.push([[T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
+  // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
+  const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
+  rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
   if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
   return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
@@ -698,7 +701,7 @@ function openLog() {
 }
 const LEG = [['stairs', 'stairs'], ['key', 'key'], ['chest', 'chest'], ['potion', 'potion', 'red'], ['coin', 'coin'], ['herb', 'herb'], ['spikes', 'spikes'], ['scratch'], ['water'], ['candle', 'candle'], ['skull', 'skull'], ['bones', 'bones'], ['altar', 'altar'], ['rack', 'rack'], ['armor', 'armor'], ['camp', 'camp'], ['merchant', 'merchant'], ['remains', 'remains']];
 function openRules() {
-  const secs = ['goal', 'dice', 'sym', 'map', 'torch', 'foe', 'cards', 'ghost'];
+  const secs = ['goal', 'dice', 'skill', 'sym', 'map', 'torch', 'foe', 'cards', 'ghost'];
   const b = openModal(`<h3 class="mt">${T('rule.t')}</h3><div class="rules">${secs.map(k => `<section><h4>${T('rule.' + k + '.h')}</h4><p>${T('rule.' + k)}</p></section>`).join('')}
     <section><h4>${T('leg.h')}</h4><div class="leggrid">${LEG.map(([k, ic, arg]) => `<div><svg viewBox="0 0 34 34" width="34" height="34">${k === 'scratch' ? '<rect x="3" y="3" width="28" height="28" rx="4" fill="url(#silverp)" stroke="#6a6e74"/><text x="17" y="23" font-size="15" text-anchor="middle" fill="#5e6268">?</text>' : k === 'water' ? '<rect x="2" y="2" width="30" height="30" rx="3" fill="#a9d0e6"/><path d="M5 13q3.5 -3 7 0t7 0t7 0M5 23q3.5 -3 7 0t7 0t7 0" stroke="#2f7cb0" stroke-width="2" fill="none"/>' : PR.sym(ic, 5, 5, 24, arg, 9)}</svg><span>${T('leg.' + k)}</span></div>`).join('')}</div></section>
     <section><h4>${T('rule.faces.h')}</h4><div class="facegrid">${[1, 2, 3, 4, 5, 6].map(v => `<div>${face(v)}<b>${T('sym.' + D.FACE[v])}</b><small>${v === 1 ? T('a.sym.skull') : T('sym.' + D.FACE[v] + '.r')}</small><small class="ec">${T('rule.echo.' + D.FACE[v])}</small></div>`).join('')}</div></section></div>
@@ -746,18 +749,39 @@ function tutStep(n) {
     S0.cells[best[1]][best[0]].t = 'c'; printedKey = ''; t.chest = best; drawAll();
     t.die = i => i === 3; t.cell = (x, y) => x === best[0] && y === best[1]; t.wait = () => S0.cells[best[1]][best[0]].used && !S0.pending;
     coach('tut.5', () => S0.pending ? null : sel.length ? cellRect(best) : dieRect(3)); }
-  if (n === 5) { coachEnd(); }
+  if (n === 5) { // 2回目の手番：扉の向こうへ進めるダイスにする（届かなければ扉の手前へ置き直す）
+    t.end = true; t.onRoll = () => { S0.dice = [{ v: 5, used: 0 }, { v: 4, used: 0 }, { v: 2, used: 0 }, { v: 4, used: 0 }]; S0.pending = null; S0.foes = S0.foes.filter(f => f.id >= 900 && f.hp > 0);
+      const into = () => Object.keys(E.reach(S0, 5)).map(k => k.split(',').map(Number)).filter(([x, y]) => E.secOf(x, y) !== 2);
+      if (!into().length) { for (const d of S0.doors) { if (d.lock) continue; const a = d.d === 'V' ? [d.x, d.y] : [d.x, d.y + 1]; if (E.secOf(a[0], a[1]) === 2 && S0.cells[a[1]][a[0]].t === '.' && !E.foeAt(S0, a[0], a[1])) { S0.x = a[0]; S0.y = a[1]; S0.route.push([a[0], a[1]]); break; } } }
+      t.into = into(); };
+    t.wait = () => S0.turn >= 3; coach('tut.7', () => $('endT').getBoundingClientRect()); }
+  if (n === 6) { const ok = (x, y) => (t.into || []).some(c => c[0] === x && c[1] === y); t.die = i => i === 0; t.cell = ok; t.wait = () => S0.secs.filter(q => q.open).length > 1;
+    coach('tut.8', () => sel.length ? (t.into && t.into[0] ? cellRect(t.into[0]) : null) : dieRect(0)); }
+  if (n === 7) { // 銀の削りマスを隣に置く
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [S0.x + dx, S0.y + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < 10 && y < 12 && S0.secs[E.secOf(x, y)].open && E.edgeOpen(S0, S0.x, S0.y, x, y) && S0.cells[y][x].t === '.' && !E.foeAt(S0, x, y) && !E.isDoorCell(S0, x, y));
+    const q = nb[0]; S0.cells[q[1]][q[0]] = { t: '?', cont: 'coin' }; t.scr = q; t.nb = nb.slice(1); printedKey = ''; drawAll();
+    t.die = i => i === 1; t.cell = (x, y) => x === q[0] && y === q[1]; t.wait = () => S0.cells[q[1]][q[0]].t !== '?';
+    coach('tut.9', () => sel.length ? cellRect(q) : dieRect(1)); }
+  if (n === 8) { // ネズミが隣に来る → 構える
+    const sp = (t.nb || []).find(([x, y]) => S0.cells[y][x].t === '.' && !E.foeAt(S0, x, y)) || [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [S0.x + dx, S0.y + dy]).find(([x, y]) => x >= 0 && y >= 0 && x < 10 && y < 12 && S0.secs[E.secOf(x, y)].open && E.edgeOpen(S0, S0.x, S0.y, x, y) && S0.cells[y][x].t === '.' && !E.foeAt(S0, x, y));
+    S0.foes.push({ id: 901, kind: 'rat', lv: 1, x: sp[0], y: sp[1], hp: 3, awake: 1, known: 1 }); t.rat2 = sp; drawAll();
+    t.die = i => i === 2; t.act = true; t.wait = () => S0.block > 0 || S0.dice[2].used;
+    coach('tut.10', () => sel.length ? $('acts').getBoundingClientRect() : dieRect(2)); }
+  if (n === 9) { const r = () => { const f = S0.foes.find(f => f.id === 901); return f ? [f.x, f.y] : t.rat2; };
+    t.die = i => i === 3; t.cell = (x, y) => { const q = r(); return x === q[0] && y === q[1]; }; t.wait = () => S0.dice[3].used;
+    coach('tut.11', () => $('pop') ? $('pop').getBoundingClientRect() : sel.length ? cellRect(r()) : dieRect(3)); }
+  if (n === 10) { coachEnd(); }
 }
 function tutNext() {
   if (!tut) return;
   if (S && S.pending && S.pending.type === 'chest') { S.pending.safe = 1; const n = $('coach'); if (n) n.hidden = true; const r = $('cring'); if (r) r.hidden = true; return; }
-  if (tut.wait && tut.wait()) tutStep(tut.step + 1); else if (tut.step < 5) tutStep(tut.step);
+  if (tut.wait && tut.wait()) tutStep(tut.step + 1); else if (tut.step < 10) tutStep(tut.step);
 }
 function dieRect(i) { const d = document.querySelector(`#dice .die[data-i="${i}"]`); return d && d.getBoundingClientRect(); }
 function cellRect(c) { const svg = $('sheet'), m = svg.getScreenCTM(); if (!m) return null; const p = svg.createSVGPoint(); p.x = cx(c[0]); p.y = cy(c[1]); const a = p.matrixTransform(m); p.x = cx(c[0] + 1); p.y = cy(c[1] + 1); const b = p.matrixTransform(m); return { left: a.x, top: a.y, right: b.x, bottom: b.y, width: b.x - a.x, height: b.y - a.y }; }
 function coach(key, rectFn, onModal) {
   let n = $('coach'); if (!n) { n = document.createElement('div'); n.id = 'coach'; n.className = 'coach'; document.body.appendChild(n); }
-  n.innerHTML = `<div class="ct">${T('tut.h', { n: Math.min(tut.step + 1, 5), m: 5 })}</div><div class="cb">${T(key)}</div><button class="cq" type="button">${T('tut.quit')}</button>`;
+  n.innerHTML = `<div class="ct">${T('tut.h', { n: Math.min(tut.step + 1, 10), m: 10 })}</div><div class="cb">${T(key)}</div><button class="cq" type="button">${T('tut.quit')}</button>`;
   n.hidden = false; n.querySelector('.cq').onclick = () => endTutorial();
   n.classList.toggle('over', !!onModal);
   const place = () => {
@@ -768,13 +792,17 @@ function coach(key, rectFn, onModal) {
     if (onModal) { n.style.top = 'auto'; n.style.bottom = '10px'; }
     else if (mid > innerHeight * .5) { const sv = $('sheet').getBoundingClientRect(); n.style.top = Math.round(sv.top + sv.height * (OY + 2 * CS) / SH) + 'px'; n.style.bottom = 'auto'; }
     else { n.style.top = 'auto'; n.style.bottom = (innerHeight - (document.getElementById('tray').getBoundingClientRect().top) + 8) + 'px'; }
+    // それでも目的の物（メニューなど）に重なるなら、目的の上か下の空いている側へずらす
+    if (r && !onModal) { const a = n.getBoundingClientRect(); if (a.bottom > r.top - 4 && a.top < r.bottom + 4) { const nh = a.height, hb = 50;
+      if (r.top - hb >= nh + 8) { n.style.top = Math.round(r.top - nh - 8) + 'px'; n.style.bottom = 'auto'; } else { n.style.top = Math.round(Math.min(innerHeight - nh - 4, r.bottom + 8)) + 'px'; n.style.bottom = 'auto'; } } }
   };
   tut.place = place; requestAnimationFrame(place); setTimeout(place, 300);
 }
 function coachEnd() {
   if (modalStack.length) return;
+  if (tut) tut.place = null;
   const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove();
-  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 2, 3, 4].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}</ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
+  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 4, 5, 6].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}</ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
   b.querySelector('[data-o="title"]').onclick = () => closeModal();
   b.querySelector('[data-o="go"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); tut = null; meta.tutDone = 1; store(META, meta); startRun(); };
 }

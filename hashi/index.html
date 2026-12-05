@@ -88,7 +88,7 @@
       <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><span class="cbl" data-i18n="g.hint">ヒント</span><sup id="hintN">5</sup><kbd class="pcx">H</kbd></button><i class="pcx"></i>
       <button class="cb pcx" id="cRules" type="button" data-i18n-title="h.rules"><span class="cbl" data-i18n="h.rules">ルール</span></button>
     </div>
-    <div class="pauseov" id="pauseOv" hidden><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button></div></div>
+    <div class="pauseov" id="pauseOv" hidden data-pveil><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" data-pveil-go type="button" data-i18n="g.resume">つづける</button></div></div>
   </section>
 </div>
 <div class="clearov" id="clearOv" hidden></div>
@@ -110,6 +110,7 @@
 <script src="../shared/gacha-econ.js?v=2"></script>
 <script src="meta.js?v=1"></script>
 <script src="../shared/wheelback.js?v=1"></script>
+<script src="../shared/pauseveil.js?v=1"></script>
 <script src="app.js?v=12"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=4"></script>

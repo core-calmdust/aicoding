@@ -9,7 +9,9 @@
      node tools/ui-audit.js hitofude reversi    … 指定のゲームだけ（大百科の3D卓は atlas:<id>、例 atlas:reversi）
      オプション: --only=result|tour|align   --acts=back,hist,tab（結果で試す操作を絞る）   --out=/tmp/ui-audit   --v（詳しく）
      --vp=1440x900 / 1920x1080 / 1024x768t（t = タッチのタブレット）: 画面の大きさ（既定は iPhone 13）
+     --only=pause: 一時停止の幕（shared/pauseveil.js）— 出る・上のバーにかからない・ぼかし・Esc／戻る／つづけるで再開
      --only=hdr（--vp と）: ホーム・ルール・設定・遊ぶ画面・結果で共通ヘッダーが出ているか（不透明な画面に隠れていないか）
+     --skins=式 --skin=式（$ID を置き換え）: JS で切り替える見た目（スキン）を同じページで全部着て測る（align と）
      --themes（align と）: CSS にある盤・画面のテーマ（html/body の data-bd・data-theme・data-skin）をすべて切り替えて測る
      align: 遊ぶ画面の「揃い」（幅の広い札・盤・下のボタン帯の左右の端 ±2px、同じ行の札の上端・高さ ±2px。claude/quality-bar.md）
    サーバーは不要（リポジトリのファイルを request routing で返す。外への通信は止める）。
@@ -74,6 +76,8 @@ for (const g of ['hearts', 'bridge', 'guandan', 'liarsdice']) R[g] = CARDRES;
 for (const g of ['senet', 'ur']) R[g] = { back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: [`busyToken++; thinking = 0; game.end = { winner: 1 - game.human, why: 'resign' }; game.roll = null; cur = game.plies.length; reviewing = false; update(); onGameEnd()`, 'wait:2500'] } } };
 R.diamond = { src: ['app.js'], back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: ['resign()', 'wait:600', { tap: '.rsg-ov.show .yes' }, 'wait:2500'] } } };
 for (const g of ['poker', 'blackjack', 'baccarat']) R[g] = { back: 'a.home, .hb-home', ends: {} };
+// the games with their own title screen (arcade, story, mahjong portal): the home (title), rules and settings only — no end to play to here
+for (const g of ['comet', 'comet-plus', 'lampblack', 'mahjong', 'dreadnoughts', 'stormshade', 'hexdeck', 'wyrm', 'overkill']) R[g] = R[g] || { back: 'a.home, .hb-home, #homeLink, a.homebtn', ends: {}, tour: false };
 for (const g of ['agon', 'alquerque', 'amazons', 'backgammon', 'breakthrough', 'checkers', 'chess', 'connect4', 'dots', 'fanorona', 'foxgeese', 'go', 'gomoku', 'hex', 'janggi', 'konane', 'latrunculi', 'mancala', 'morris', 'patolli', 'reversi', 'senet', 'shogi', 'tafl', 'ugolki', 'ur', 'uttt', 'xiangqi', 'ludo',
   'baccarat', 'blackjack', 'bridge', 'chaturaji', 'diamond', 'domino', 'guandan', 'hearts', 'liarsdice', 'poker', 'hanafuda']) R[g] = R[g] || BOARD;
 
@@ -401,6 +405,11 @@ async function auditAlign(browser, game, rec, res) {
     res.info.push(`共通ヘッダー: ホーム ${h0 || 'なし'} / 遊ぶ画面 ${h1 || 'なし'}`);
     if (opt.vp && (!h0 || !h1)) res.fails.push({ type: 'NOHEADER', where: tag, how: `共通ヘッダーが出ていない画面：${[!h0 && 'ホーム', !h1 && '遊ぶ画面'].filter(Boolean).join('・')}` });
     if (opt.eval) { await run(page, [String(opt.eval)], rec); await sleep(page, 1200); }   // (--eval=…: e.g. a theme, document.body.dataset.skin='night')
+    // --skins=EXPR (a list of ids, in the page) and --skin=EXPR with $ID (wears one): every look measured in the same page
+    const variants = opt.skins ? await page.evaluate(x => { try { return (0, eval)(x); } catch (e) { return []; } }, String(opt.skins)).catch(() => []) : [null];
+    for (const vid of variants) {
+    if (vid != null) { await page.evaluate(x => { try { (0, eval)(x); } catch (e) {} }, String(opt.skin).replace(/\$ID/g, JSON.stringify(vid))).catch(() => {}); await sleep(page, 500); }
+    const nf0 = res.fails.length;
     const m = await page.evaluate((MINW) => {
       const W = innerWidth, H = innerHeight;
       const card = e => { const s = getComputedStyle(e); const bg = s.backgroundColor, a = /rgba?\(([^)]+)\)/.exec(bg); const alpha = a ? (a[1].split(',')[3] === undefined ? 1 : +a[1].split(',')[3]) : 0; return alpha > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || e.tagName === 'CANVAS'; };
@@ -412,7 +421,8 @@ async function auditAlign(browser, game, rec, res) {
       const ring = s => { let m = 0; if (!s.boxShadow || s.boxShadow === 'none') return 0; for (const part of s.boxShadow.split(/,(?![^()]*\))/)) { if (/inset/.test(part)) continue; const n = (part.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); if (n.length >= 4 && n[0] === 0 && n[1] === 0 && n[2] === 0) m = Math.max(m, n[3]); } return m; };
       const walk = (n, d) => { for (const e of n.children) { if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(e.tagName)) continue; if (getComputedStyle(e).display === 'contents') { if (d < 10) walk(e, d + 1); continue; } if (!shown(e)) continue; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
         const full = (r.width >= W - 1 && r.height >= H * .9) || s.pointerEvents === 'none' || /toast|tip|fx/i.test(typeof e.className === 'string' ? e.className + ' ' + e.id : e.id) || !!e.closest('#mtabs, .mtabs, .hb-info');   // (passing toasts, effect layers: not part of the layout)
-        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * MINW && r.width < W - 1 && r.height >= 24 && card(e)) { const sp = ring(s); blocks.push({ e, n: nm(e), l: Math.round(r.left - sp), r: Math.round(r.right + sp), t: Math.round(r.top), h: Math.round(r.height) }); }
+        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * MINW && r.width < W - 1 && r.height >= 24 && card(e)) { const sp = ring(s); const side = [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean).some(x => [...(x.parentElement ? x.parentElement.children : [])].some(o => { if (o === x || !shown(o)) return false; const q = o.getBoundingClientRect(); return q.width >= 20 && q.bottom > r.top + 4 && q.top < r.bottom - 4 && (q.right <= r.left + 2 || q.left >= r.right - 2); }));   // (beside another item in its row — a back button and a title — a row, not a band)
+          if (!side) blocks.push({ e, n: nm(e), l: Math.round(r.left - sp), r: Math.round(r.right + sp), t: Math.round(r.top), h: Math.round(r.height) }); }
         if (d < 10) walk(e, d + 1); } };
       walk(document.body, 0);
       let own = blocks;
@@ -447,6 +457,9 @@ async function auditAlign(browser, game, rec, res) {
     if (!cmp) res.info.push(`揃い: 比べられる列なし（${m.blocks.map(b => ` ${b.n} ${b.l}–${b.r}`).join(',')}）`);
     for (const r of m.rows) if (r.dt > 2 || r.dh > 2) res.fails.push({ type: 'ALIGNROW', where: tag, how: `${r.p} の同じ行の札 ${r.n} 個（${r.k}）で 上端の差 ${r.dt}px・高さの差 ${r.dh}px` });
     await page.screenshot({ path: path.join(OUT, `${game}-align.png`) }).catch(() => {});
+    if (vid != null) { for (const f of res.fails.slice(nf0)) f.where += ` [skin=${vid}]`; }
+    }
+    if (opt.skins) res.info.push(`見た目 ${variants.length} 種を測定`);
   } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }
   await ctx.close();
 }
@@ -493,6 +506,37 @@ async function auditHdr(browser, game, rec, res) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- 5. the pause veil (--only=pause, shared/pauseveil.js)
+// pause by the game's own button → the veil is shown under the top bars (the bars not covered), the board blurred; Esc resumes;
+// pause again → the browser's back resumes and the game stays; pause again → つづける resumes.
+async function auditPause(browser, game, rec, res) {
+  const ctx = await newCtx(browser); await routeFor(ctx, game, rec);
+  const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {}));
+  const tag = `${game}/pause`; const PB = '#pPause, #sPause, #pClock, #gTime, #btnPause';
+  const veil = () => page.evaluate(() => { const v = [...document.querySelectorAll('[data-pveil].pv-on')].find(e => e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'); /* (not the opacity: it fades in) */ if (!v) return null; const r = v.getBoundingClientRect(); const s = getComputedStyle(v); const bars = [...document.querySelectorAll('header.top, .pbar, .gbar, .sgbar, .hb')].filter(__ua.vis).map(b => b.getBoundingClientRect()).filter(b => b.top < 4 || b.top < r.top); const cover = bars.some(b => b.bottom > r.top + 2); return { top: Math.round(r.top), blur: s.backdropFilter || s.webkitBackdropFilter, cover }; }).catch(() => null);
+  const pause = async () => { const s = await page.evaluate(q => __ua.find(q), PB).catch(() => null); if (!s) return false; await tapSel(page, s); await sleep(page, 900); return true; };
+  try {
+    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    const end = Object.values(rec.ends || {})[0]; await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page);
+    { const go = await page.evaluate(() => { const b = [...document.querySelectorAll('.scov.on button, .sbrief button')].filter(__ua.vis).find(e => /スタート|はじめる|start/i.test(e.textContent)); return b ? __ua.mark(b) : null; }).catch(() => null); if (go) { await tapSel(page, go); await sleep(page, 4500); } }   // (すぴーど数独: the brief's スタート and its count-down first)
+    if (!await pause()) { res.fails.push({ type: 'PAUSE', where: tag, how: '一時停止のボタンが見つからない' }); await ctx.close(); return; }
+    if (V) console.log('   bars', await page.evaluate(() => JSON.stringify([...document.querySelectorAll('header.top, .hb, .atlas-top, .pbar, .gbar, .sgbar, .lbar, .tbar, header.bar, [role=banner]')].map(b => { const r = b.getBoundingClientRect(); return (b.className || b.tagName).toString().slice(0, 12) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' w' + Math.round(r.width) + ' ' + getComputedStyle(b).display; }))).catch(() => ''));
+    const v1 = await veil(); await page.screenshot({ path: path.join(OUT, `${game}-pause.png`) }).catch(() => {});
+    if (!v1) res.fails.push({ type: 'PAUSE', where: tag, how: '一時停止の幕が出ない' });
+    else { res.info.push(`幕 上端 ${v1.top}px・${v1.blur}`); if (v1.cover) res.fails.push({ type: 'PAUSE', where: tag, how: '幕が上のバーにかかっている' }); if (!/blur\((1[6-9]|[2-9]\d)/.test(v1.blur || '')) res.fails.push({ type: 'PAUSE', where: tag, how: `ぼかしが弱い（${v1.blur}）` }); }
+    await page.keyboard.press('Escape'); await sleep(page, 700);
+    if (await veil()) res.fails.push({ type: 'PAUSE', where: tag, how: 'Esc で再開しない' });
+    const fp0 = await page.evaluate(() => __ua.fp());
+    await pause(); await page.goBack({ timeout: 6000 }).catch(() => {}); await sleep(page, 1200);
+    if (await veil()) res.fails.push({ type: 'PAUSE', where: tag, how: 'ブラウザの戻るで再開しない' });
+    else if (!page.url().includes('/' + game + '/') || await page.evaluate(() => __ua.fp()) !== fp0) res.fails.push({ type: 'PAUSE', where: tag, how: 'ブラウザの戻るで遊ぶ画面から出てしまう' });
+    await pause(); const g = await page.evaluate(() => { const v = document.querySelector('[data-pveil].pv-on'); const b = v && (v.querySelector('[data-pveil-go]') || v.querySelector('button')); return b ? __ua.mark(b) : null; });
+    if (g) { await tapSel(page, g); await sleep(page, 900); if (await veil()) res.fails.push({ type: 'PAUSE', where: tag, how: '「つづける」で再開しない' + (V ? ' ' + await page.evaluate(s => { const b = document.querySelector(s); const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return (t ? (t.id || t.className) : '-') + ' ' + document.querySelector('[data-pveil]').hidden; }, g) : '') }); }
+    // nothing left in the history: one back leaves the screen as before (no dead back)
+  } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await PW.chromium.launch({ args: ['--disable-gpu-vsync', '--js-flags=--max-old-space-size=512'] });
   const all = [];
@@ -501,8 +545,9 @@ async function auditHdr(browser, game, rec, res) {
     const rec = R[g];
     if (!rec) { res.info.push('手順なし（未対応）'); }
     else {
-      if (opt.only !== 'tour' && opt.only !== 'align' && opt.only !== 'hdr') await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
-      if (opt.only === 'hdr') await auditHdr(browser, g, rec, res).catch(e => res.errors.push('hdr: ' + e.message.slice(0, 160)));
+      if (!['tour', 'align', 'hdr', 'pause'].includes(opt.only)) await auditResult(browser, g, rec, res).catch(e => res.errors.push('result: ' + e.message.slice(0, 160)));
+      if (opt.only === 'pause') await auditPause(browser, g, rec, res).catch(e => res.errors.push('pause: ' + e.message.slice(0, 160)));
+      else if (opt.only === 'hdr') await auditHdr(browser, g, rec, res).catch(e => res.errors.push('hdr: ' + e.message.slice(0, 160)));
       else if (opt.only === 'align' && opt.themes) {
         // --themes: every board / page theme the game's CSS knows (html|body [data-bd|data-theme|data-skin=…]), one after another
         for (const th of themesOf(g)) { opt.eval = `document.${th.el === 'html' ? 'documentElement' : 'body'}.dataset.${th.k} = '${th.v}'`; const r0 = res.fails.length; await auditAlign(browser, g, rec, res).catch(e => res.errors.push('align: ' + e.message.slice(0, 160))); for (const f of res.fails.slice(r0)) f.where += ` [${th.k}=${th.v}]`; res.info.push(`テーマ ${th.k}=${th.v}: 失敗 ${res.fails.length - r0}`); }
