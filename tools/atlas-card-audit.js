@@ -42,7 +42,7 @@ function snap(dev) {
   // (phones: the 実績 ring sits beside あそぶ in the short card — not part of the buttons' width)
   const ring = act && act.querySelector(':scope > #bvRec'), ab = act && shown(act) ? rel(R(act)) : null;
   if (ab && ring && shown(ring)) ab.w -= R(ring).w + (parseFloat(getComputedStyle(act).columnGap) || 0);
-  return { box, tabs, tabsBox: tabsEl && shown(tabsEl) ? rel(R(tabsEl)) : null, actBox: ab, btns, rows, over, vh: innerHeight, vw: innerWidth };
+  return { inSheet: !!sheet, box, tabs, tabsBox: tabsEl && shown(tabsEl) ? rel(R(tabsEl)) : null, actBox: ab, btns, rows, over, vh: innerHeight, vw: innerWidth };
 }
 
 const NAMES_OK = ['種目', '相手', '時間'];
@@ -68,7 +68,8 @@ function judge(id, dev, snaps, meta) {
     }
     const lone = (k2[0] && !kf[0]) ? k2[0] : (kf[0] && !k2[0]) ? kf[0] : null;
     if (lone && aw && lone.w < aw - 4) v.push(`[${T(s)}] 「${lone.t}」1つだけなのに横いっぱいでない（${lone.w}/${aw}px）`);
-    if (!b.length) v.push(`[${T(s)}] 下のボタンがない`);
+    const EXC = id === 'shanghai' && s.tab === 'stage';   // (上海のステージタブ：パネルがスタートの場所に重なる — ユーザー決定の例外、2026-12-05)
+    if (!b.length && !EXC) v.push(`[${T(s)}] 下のボタンがない`);
     if (meta.has2d && !k2.length && !(dev === 'phone' && !s.tabs.length && !s.btns.length)) v.push(`[${T(s)}] 2D版があるのに「2Dで遊ぶ」がない`);
     if (meta.only3d && (k2.length || kf.length)) v.push(`[${T(s)}] 3D専用なのに 2D/フル のボタン`);
     // the rows' names: 種目 → 相手 → 時間
@@ -87,6 +88,7 @@ function judge(id, dev, snaps, meta) {
       if (first.tabsBox && s.tabsBox && (d(s.tabsBox.y, first.tabsBox.y) || d(s.tabsBox.x, first.tabsBox.x))) v.push(`[${T(first)}→${T(s)}] タブの位置が変わる（y ${first.tabsBox.y} → ${s.tabsBox.y}）`);
       const key = x => x.k;
       const A = first.btns.map(key).join(','), B = s.btns.map(key).join(',');
+      if (id === 'shanghai' && s.tab === 'stage') continue;
       if (A !== B) v.push(`[${T(first)}→${T(s)}] 下のボタンの組が変わる（${A} → ${B}）`);
       else s.btns.forEach((x, i) => { const y = first.btns[i]; if (d(x.y, y.y) || d(x.x, y.x) || d(x.w, y.w) || d(x.h, y.h)) v.push(`[${T(first)}→${T(s)}] 「${x.k}」ボタンの位置が変わる（${y.x},${y.y} ${y.w}×${y.h} → ${x.x},${x.y} ${x.w}×${x.h}）`); });
     }
@@ -105,6 +107,7 @@ async function cardOf(page, dev) {
   await page.waitForTimeout(300);
 }
 
+const bigs = [];
 async function runDev(browser, dev, results) {
   let ctx = null, page = null, errs = [], crashed = false;
   // (re)opens the portal on a game's card: once at the start, again after the page has crashed (a long run over every 3D board)
@@ -135,6 +138,8 @@ async function runDev(browser, dev, results) {
       await cardOf(page, dev);
       const hid = await page.evaluate(() => (location.hash.split('/')[1] || ''));
       if (hid !== g.id) { if (att) { results.push({ id: g.id, dev, v: [`カードが開かない（${hid}）`], snaps: [] }); break; } await openAt(g.id); here = g.id; continue; }
+      // popups of the first visit (login bonus …) over the card: out of the way for the pictures (the card is measured either way)
+      await page.evaluate(() => { for (let k = 0; k < 4; k++) { let x = document.elementFromPoint(innerWidth / 2, innerHeight * .6); while (x && x.parentElement && x.parentElement !== document.body) x = x.parentElement; if (!x || x === document.body || x.id === 'bv' || x.contains(document.getElementById('bvi'))) break; x.style.display = 'none'; } });
       if (dev === 'phone') {   // the あそびかた sheet
         const opened = await page.evaluate(() => { const go = document.getElementById('bvGo'); if (!go) return false; go.click(); return true; });
         if (opened) await page.waitForTimeout(700);
@@ -152,6 +157,7 @@ async function runDev(browser, dev, results) {
       const ext = await page.evaluate(id => !!(window.Atlas3D && Atlas3D[id] && Atlas3D[id].ext), g.id);
       const v = judge(g.id, dev, snaps, { only3d: g.only3d, has2d: g.has2d && !ext });
       if (dev === 'phone') { await page.evaluate(() => { const ps = document.getElementById('bvPS'); if (ps) ps.classList.remove('on'); }); await page.waitForTimeout(300); }
+      { const b3 = snaps.map(s => s.btns.find(b => b.k === '3D' || (s.btns.length === 1 && b))).find(Boolean); if (b3) bigs.push({ id: g.id, dev: dev + (dev === 'phone' && !snaps.some(s => s.inSheet) ? '（カード）' : ''), w: b3.w, h: b3.h, aw: (snaps.find(s => s.actBox) || {}).actBox ? snaps.find(s => s.actBox).actBox.w : 0, ref: v }); }
       results.push({ id: g.id, dev, v, snaps: snaps.map(s => ({ tab: s.tab, box: s.box, tabs: s.tabs.map(x => x.t).join('｜'), btns: s.btns.map(b => b.k + (b.dis ? '(×)' : '')).join(' / '), rows: s.rows.map(r => r.n).join('→') })) });
       process.stderr.write(`${dev} ${g.id}: ${v.length}${v.length ? '  ' + v.join(' | ') : ''}\n`);
       break;
@@ -171,6 +177,13 @@ async function runDev(browser, dev, results) {
   const browser = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const results = [];
   try { for (const dev of DEV) await runDev(browser, dev, results); } finally { await browser.close(); }
+  // the big button (あそぶ / スタート / a 2D game's あそぶ): the same height in every title of a device, across the row (2026-12-05 ユーザー)
+  for (const dev of [...new Set(bigs.map(b => b.dev))]) {
+    const L = bigs.filter(b => b.dev === dev); if (!L.length) continue;   // (phones: the sheet's big button and the short card's あそぶ (a 2D-only game) are compared each in their own group)
+    const cnt = {}; L.forEach(b => { cnt[b.h] = (cnt[b.h] || 0) + 1; }); const mode = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    L.forEach(b => { if (Math.abs(b.h - mode) > 2) { const r = results.find(x => x.id === b.id && dev.startsWith(x.dev)); if (r) r.v.push(`大ボタンの高さ ${b.h}px（ほかは ${mode}px）`); } });
+    console.log(`${dev}: 大ボタンの高さ ${mode}px（${L.length}件）`);
+  }
   const bad = results.filter(r => r.v.length);
   let md = `# 大百科ゲームカード点検（tools/atlas-card-audit.js）\n\n${new Date().toISOString()}　対象 ${DEV.join('・')}　違反のあるカード ${bad.length} / ${results.filter(r => r.id !== '(page)').length}\n\n`;
   md += '| ゲーム | 端末 | タブ | ボタン | 行 | 違反 |\n|---|---|---|---|---|---|\n';
