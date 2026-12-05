@@ -384,7 +384,7 @@ body[data-theme=night] .segs button.on{color:#0d1017}
 .soonb{flex:1;min-width:0}.soont{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.soont b{font-size:15px}.soont span{color:var(--mute);font-size:14px}
 /* (2026-12-02) a progress bar in the reward lists — scoped away from the play screen's top bar (#play > .pbar), which shares the
    class name: unscoped, this rule squashed the play bar to an 8 px empty strip on every screen size */
-:not(#play)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
+:not(#play):not(.pleft)>.pbar{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,var(--line) 70%,var(--card));overflow:hidden}:not(#play):not(.pleft)>.pbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb36b,#ef6a8a 60%,#a477ff)}
 .medal{--mc:#c98d4f;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 40%,#fff),var(--mc));box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.15);color:#fff;filter:saturate(.35) opacity(.7)}
 .medal svg{width:20px;height:20px;stroke-width:2.4}.medal.t1{--mc:#9fa9b8}.medal.t2{--mc:#e2b235}.medal.t3{--mc:#7fd3e8}
 .medal.done{filter:none}.medal.big{width:46px;height:46px}.medal.big svg{width:24px;height:24px}
@@ -1179,3 +1179,85 @@ body.hskon::before{opacity:.12}
   .vpanel .vtx{padding:8px 10px 10px;gap:3px}
   .vpanel .vnm{font-size:13.5px}.vpanel .vds{font-size:11.5px}
 }
+/* ---- PC play (2026-12-05 ユーザー「PCで盤・文字が小さすぎる」「ヘッダは出しっぱなしでOK」、橋をかけろ PR #5034 と同じ型):
+   the common header stays on top (its icons work during play); under it one centred row: the left column (the bar and an information
+   card), the board as large as the window allows (board.js maxCs caps the cell), the right column (the controls with their names and
+   keys, the rules). The columns are as tall as the board area. Phones and tablets keep their bars (.pleft is display:contents). */
+.pleft{display:contents}
+.pside,.pcx,.cbl{display:none}
+@media (min-width:1040px) and (min-height:560px){
+  body[data-screen=play] #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;animation:none;pointer-events:none}
+  body[data-screen=play] #home[hidden]>.top{pointer-events:auto}
+  body[data-screen=play] #home[hidden]>:not(.top){display:none!important}
+  #play{--side:clamp(230px,15.5vw,310px);display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:minmax(0,1fr);justify-content:center;align-items:stretch;column-gap:clamp(16px,1.6vw,28px);height:100svh;min-height:0;box-sizing:border-box;padding:calc(var(--topH,60px) + 16px) clamp(20px,2vw,40px) 20px;max-width:1880px;margin:0 auto}
+  #play .pleft{display:flex;flex-direction:column;gap:14px;grid-column:1;grid-row:1;min-height:0}
+  #play .pbar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"back time pause" "info info info";row-gap:8px;width:auto;margin:0;padding:10px 10px 16px;border-radius:22px}
+  #play #pBack{grid-area:back}#play #pPause{grid-area:pause}#play .pright{display:contents}
+  #play .ptw{grid-area:time;align-items:center;justify-content:center}
+  #play .pb{width:50px;height:50px}#play .pb svg{width:28px;height:28px}
+  #play .pinfo{grid-area:info;gap:clamp(12px,1.4vw,22px)}
+  #play .pinfo div{min-width:0}
+  #play .pinfo small{font-size:clamp(13px,1.3vmin,16px);letter-spacing:.08em}
+  #play .pinfo .pml .mic{width:20px;height:20px}
+  #play .pinfo b{font-size:clamp(28px,3.4vmin,42px)}
+  #play .pinfo i{height:clamp(38px,4.4vmin,52px)}
+  #play .pinfo .plong,#play .pinfo .plong+i,#play .pinfo i:has(+.plong){display:none}   /* a word (time attack's size, a tier) is in the card below */
+  #play .pinfo small{white-space:nowrap}
+  #play .ptime{min-width:0;text-align:center;font-size:clamp(24px,3vmin,36px);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  #play .ppar2{display:none}
+  #play .pside{display:flex;flex-direction:column;gap:clamp(12px,1.6vmin,20px);flex:1 1 auto;min-height:0;overflow:auto;padding:clamp(14px,1.8vmin,22px);border-radius:22px;background:#fbf7ec;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(110,80,40,.18),0 8px 22px -14px rgba(70,50,20,.45)}
+  #play .psbox{display:flex;flex-direction:column;gap:6px}
+  #play .psbox+.psbox{padding-top:clamp(10px,1.4vmin,16px);border-top:1.5px dashed rgba(110,80,40,.2)}
+  #play .psbox>small{font-size:clamp(13px,1.3vmin,15px);font-weight:800;color:#6f6a58;letter-spacing:.02em}
+  #play .pshead>small{display:flex;align-items:center;gap:7px}
+  #play .pshead>small[style]::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--tc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  #play .psbox>b{font-size:clamp(18px,2vmin,24px);font-weight:800;line-height:1.25}
+  #play .psbox>b.num{font-family:'Jost',sans-serif;font-weight:700;font-size:clamp(24px,2.8vmin,34px);font-variant-numeric:tabular-nums}
+  #play .psbox>b.num small{font-size:.6em;color:#6f6a58}
+  #play #pPar2{color:#9a6a12}#play #pPar2.over{color:#9b958a;text-decoration:line-through}
+  #play .psm{display:block;height:8px;border-radius:9px;background:rgba(110,80,40,.12);overflow:hidden}
+  #play .psm i{display:block;height:100%;width:calc(var(--f,0) * 100%);border-radius:9px;background:linear-gradient(90deg,var(--bar),color-mix(in srgb,var(--bar) 60%,#c8d79a));transition:width .2s linear}
+  #play #pParM i{background:linear-gradient(90deg,#d99a2b,#f0c45c)}
+  #play .pstech{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,#fff);box-shadow:inset 0 0 0 1px rgba(110,80,40,.16);font-size:clamp(16px,1.7vmin,19px);font-weight:800;color:var(--ink);text-align:start;cursor:pointer}
+  #play .pstech .rcic{flex:none;width:38px;height:38px}
+  #play .pstech:hover{filter:brightness(.97)}
+  #play .pboard{grid-column:2;grid-row:1;width:auto;max-height:none;margin:0;min-width:0;min-height:0;box-shadow:none;overflow:visible}
+  #play .pctl{grid-column:3;grid-row:1;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;width:auto;margin:0;padding:12px;border-radius:22px;align-self:start}
+  #play .pctl>i{width:auto;height:1.5px;margin:0 10px}
+  #play .cb{flex:none;width:100%;height:clamp(60px,7.4vmin,80px);display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 14px}
+  #play .cb:hover:not(:disabled){background:color-mix(in srgb,var(--acc) 10%,transparent)}
+  #play .cb svg{width:clamp(28px,3.4vmin,36px);height:clamp(28px,3.4vmin,36px);flex:none}
+  #play .cbl{display:block;min-width:0;font-size:clamp(16px,1.8vmin,21px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  #play .cb sup{position:static;margin-inline-start:auto;font-size:clamp(14px,1.5vmin,17px);padding:2px 9px}
+  #play .cb.cflag .fmk{left:30px;bottom:8px}
+  #play .pcx{display:block}#play button.pcx{display:flex}
+  #play .cb kbd{margin-inline-start:auto;min-width:28px;padding:2px 7px;border-radius:7px;font:600 clamp(13px,1.3vmin,15px)/1.3 'Jost',sans-serif;text-align:center;color:#6f6a58;box-shadow:inset 0 0 0 1.5px rgba(110,80,40,.3)}
+  #play .cb sup+kbd{margin-inline-start:8px}
+  #play .cb.cflag.on kbd{color:#3b2a14;box-shadow:inset 0 0 0 1.5px rgba(60,40,10,.4)}
+  #play .ptoast{font-size:clamp(15px,1.7vmin,19px);padding:11px 20px}
+  .pfc{font-size:clamp(15px,1.6vmin,18px)}
+  .clearov{place-items:center;padding:calc(var(--topH,60px) + 16px) 16px 28px}
+  .cbox{max-height:calc(100dvh - var(--topH,60px) - 44px)}
+  .pauseov b{font-size:clamp(22px,2.8vmin,32px)}.pauseov .btn.big{font-size:clamp(17px,1.9vmin,22px);min-width:240px;min-height:58px}
+}
+@media (min-width:1040px) and (max-width:1599px) and (min-height:560px){ #play .cb kbd{display:none} }
+@media (min-width:1040px) and (min-height:560px) and (max-height:820px){
+  #play .pside{gap:9px;padding:12px 14px}
+  #play .psbox+.psbox{padding-top:8px}
+  #play .psbox>b.num{font-size:24px}
+}
+/* (2026-12-05) the clear card's buttons never scroll out of reach: they stay at the card's foot while the rest scrolls (a phone on its
+   side showed the CHAPTER COMPLETE card with ▶ below the fold). Phones on their side: the controls are a column on the right, so the
+   card centres over the board and takes the whole height. */
+.cbox{--cpx:22px;--cpb:18px}
+@media (max-height:760px){.cbox{--cpx:16px;--cpb:14px}}
+.cbox .cact{position:sticky;bottom:calc(-1 * var(--cpb));z-index:2;margin-inline:calc(-1 * var(--cpx));margin-bottom:calc(-1 * var(--cpb));padding:10px var(--cpx) var(--cpb);background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--card) 96%,transparent) 30%)}
+@media (max-height:500px) and (orientation:landscape){
+  .clearov{place-items:center;padding:calc(max(4px,env(safe-area-inset-top)) + 46px) calc(84px + env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  .cbox{width:min(560px,100%);max-height:calc(100dvh - 52px - max(4px,env(safe-area-inset-top)) - env(safe-area-inset-bottom))}
+  .ctitle{font-size:24px}.ctitle.long{font-size:22px}.cstars{font-size:26px;margin:2px 0}
+  .clvg{gap:2px;padding:4px}.clvs b{font-size:18px}
+}
+/* (2026-12-05) a word in the bar (time attack's size, a tier name) keeps to one line in a smaller size, never breaking under the bar */
+.pinfo .plong b{font-size:16px;white-space:nowrap;line-height:1.3}
+@media (max-width:380px){.pinfo .plong b{font-size:14px}}

@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 <link rel="stylesheet" href="mines.css?v=4">
 </head>
 <body data-theme="leaf" data-screen="home">
@@ -76,16 +76,20 @@
   </section>
 
   <section class="screen" id="play" hidden>
+    <div class="pleft">
     <div class="pbar">
       <button class="pb" id="pBack" type="button" data-i18n-title="back"></button>
       <div class="pinfo"><div><small id="pLvL">CHAPTER</small><b id="pLv">1</b></div><i></i><div><small id="pStL">STAGE</small><b id="pSt">1</b></div><i></i><div class="pml" data-i18n-title="g.left"><small class="pmic"></small><b id="mLeft">0</b></div></div>
       <div class="pright"><span class="ptw"><span class="ptime" id="pTime">0:00</span><small class="ppar2" id="pPar"></small></span><button class="pb" id="pPause" type="button" data-i18n-title="g.pause"></button></div>
     </div>
+    <div class="pside" id="pSide"></div>
+    </div>
     <div class="pboard" id="pBoardWrap"><div class="ppal" id="pPal" aria-live="polite"></div><canvas id="board"></canvas><div class="ptoast" id="pToast" role="status"></div><div class="pfail" id="pFail" hidden></div></div>
     <div class="pctl">
-      <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"></button><i></i>
-      <button class="cb cflag" id="cFlag" type="button" data-i18n-title="g.flagMode" aria-pressed="false"><span class="fmk"></span></button><i></i>
-      <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><sup id="hintN">5</sup></button>
+      <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"><span class="cbl" data-i18n="g.reset">やり直し</span><kbd class="pcx">R</kbd></button><i></i>
+      <button class="cb cflag" id="cFlag" type="button" data-i18n-title="g.flagMode" aria-pressed="false"><span class="fmk"></span><span class="cbl" data-i18n="g.flagMode">旗モード</span><kbd class="pcx">F</kbd></button><i></i>
+      <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><span class="cbl" data-i18n="g.hint">ヒント</span><sup id="hintN">5</sup><kbd class="pcx">H</kbd></button><i class="pcx"></i>
+      <button class="cb pcx" id="cRules" type="button" data-i18n-title="h.rules"><span class="cbl" data-i18n="h.rules">ルール</span></button>
     </div>
     <div class="pauseov" id="pauseOv" hidden><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" type="button" data-i18n="g.resume">つづける</button></div></div>
   </section>
@@ -97,7 +101,7 @@
 <script src="engine.js?v=3"></script>
 <script src="i18n.js?v=2"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=4"></script>
+<script src="board.js?v=5"></script>
 <script src="../sudoku/firebase-config.js?v=ac2"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=1"></script>
@@ -107,9 +111,9 @@
 <script src="../shared/chars/talk.js?v=1"></script>
 <script src="skins.js?v=4"></script>
 <script src="../shared/gacha-econ.js?v=2"></script>
-<script src="meta.js?v=1"></script>
+<script src="meta.js?v=2"></script>
 <script src="../shared/wheelback.js?v=1"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script src="../shared/tapword.js?v=1"></script>
 <script src="rules.js?v=3"></script>
 <script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
