@@ -145,6 +145,13 @@ function board(api, html) {
   const extra = b.querySelector('.hfr-btns') ? 64 : 0;
   const cw = Math.max(30, Math.min((w - 16 - (maxPer - 1) * 10) / maxPer, (h - extra - rows * 34 - 16) / rows / 1.656, 150));
   b.style.setProperty('--rcw', cw + 'px');
+  shrinkFit(b); requestAnimationFrame(() => shrinkFit(b));
+}
+// then shrink until every card and button is inside the board (the shared course gives the board less room on a phone in landscape)
+function shrinkFit(b) {
+  const over = () => { const r = b.getBoundingClientRect(); if (!r.height) return false; return [...b.querySelectorAll('.hf, .mbtn')].some(e => { const q = e.getBoundingClientRect(); return q.bottom > r.bottom + 1 || q.top < r.top - 1 || q.right > r.right + 1 || q.left < r.left - 1; }); };
+  let c = parseFloat(b.style.getPropertyValue('--rcw')) || 60;
+  for (let k = 0; k < 14 && c > 22 && over(); k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); }
 }
 const PAGES = [
   { id: 'months', setup(api) {

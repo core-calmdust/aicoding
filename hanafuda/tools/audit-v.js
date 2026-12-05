@@ -17,7 +17,8 @@ const SKINS = [['indigo', 'black'], ['lacquer', 'red'], ['indigo', 'red'], ['lac
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const CHECK = () => {
   const bad = [], W = document.documentElement.clientWidth, H = innerHeight;
-  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; };
+  const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!(r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none')) return false;
+    for (let q = e; q && q !== document.body; q = q.parentElement) if (+getComputedStyle(q).opacity === 0) return false; return true; };
   const roots = [...document.querySelectorAll('.overlay.on .modal')];
   const scope = roots.length ? roots : [document.querySelector('#tableV'), document.querySelector('#side')].filter(Boolean);
   const lines = e => { const r = document.createRange(); r.selectNodeContents(e); const ys = [...r.getClientRects()].map(x => Math.round(x.top)); return new Set(ys.filter((y, i, a) => !a.some(z => z < y && y - z < 8))).size; };
@@ -47,6 +48,10 @@ const CHECK = () => {
   if (innerWidth > innerHeight * 1.3 && innerHeight < 560 && !document.querySelector('.overlay.on')) { const t = [...document.querySelectorAll('#tableV,#table')].find(vis);
     if (t && (t.scrollHeight > t.clientHeight + 1 || t.getBoundingClientRect().bottom > innerHeight + 1 || scrollY > 0)) bad.push('landscape: the table needs scrolling ' + [t.scrollHeight, t.clientHeight, Math.round(t.getBoundingClientRect().bottom), scrollY].join('/')); }
   for (const m of roots) { const r = m.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) bad.push('dialog out'); }
+  // every card and answer button of a mini board is shown whole (not squashed or cut by the board)
+  document.querySelectorAll('.overlay.on .hfr .hf, .overlay.on .hfr-btns .mbtn').forEach(c => { if (!vis(c)) return; const r = c.getBoundingClientRect(), v = clipR(c);
+    if (v.bottom < r.bottom - 2 || v.top > r.top + 2 || v.right < r.right - 2 || v.left > r.left + 2) bad.push('cut:' + (c.dataset.id || c.textContent.trim().slice(0, 12)));
+    const hb = document.querySelector('.m-tabs'); if (hb && vis(hb)) { const q = hb.getBoundingClientRect(); if (r.bottom > q.top + 2 && r.top < q.bottom && r.right > q.left && r.left < q.right && getComputedStyle(hb).zIndex > 1999) bad.push('under the tab bar'); } });
   document.querySelectorAll('.overlay.on .hfr .hf').forEach(c => { const w = c.getBoundingClientRect().width; if (w && w < 30) bad.push('card ' + Math.round(w) + 'px'); });
   return [...new Set(bad)];
 };
@@ -77,11 +82,12 @@ if (MODE === 'table' || MODE === 'all') for (const g of ['hachi', 'hana', 'oicho
   for (const [w, h, d] of SIZES) jobs.push({ k: 'table', g, w, h, d, lang: 'ja', table: 'indigo', back: 'black' });
   for (const [w, h, d] of [[1366, 768, 1], [390, 844, 3]]) for (const [t, bk] of SKINS.slice(1)) jobs.push({ k: 'table', g, w, h, d, lang: 'ja', table: t, back: bk });
   for (const L of LANGS.slice(1)) for (const [w, h, d] of [[1366, 768, 1], [390, 844, 3]]) jobs.push({ k: 'table', g, w, h, d, lang: L });
-  for (const L of ['en', 'de', 'ar']) jobs.push({ k: 'table', g, w: 844, h: 390, d: 3, lang: L });
+  for (const [w, h] of [[844, 390], [667, 375]]) for (const L of ['en', 'de', 'ar', 'ru']) jobs.push({ k: 'table', g, w, h, d: 3, lang: L });
+  jobs.push({ k: 'table', g, w: 667, h: 375, d: 3, lang: 'ja', table: 'indigo', back: 'black' });
 }
-for (const k of ['rules', 'lessons']) if (MODE === k || MODE === 'all') for (const L of ['ja', 'en', 'de', 'ar']) for (const [w, h, d] of [[1366, 768, 1], [390, 844, 3], [360, 740, 2], [844, 390, 3]]) jobs.push({ k, w, h, d, lang: L });
-const RT_ANS = { hachi: ['.hfr .hf[data-id="28"]', '[data-a="zeppa"]', '[data-a="sanbon"]', '.hfr-row:nth-child(2) .hf[data-id="9"]', '[data-a="stop"]', '[data-a="2"]'],
-  hana: ['.hfr-row:last-child .hf[data-id="25"]', '.hfr .hf[data-id="41"]', '.hfr-row:nth-child(2) .hf[data-id="8"]', '[data-a="40"]'],
+for (const k of ['rules', 'lessons']) if (MODE === k || MODE === 'all') for (const L of ['ja', 'en', 'de', 'ar', 'ru']) for (const [w, h, d] of [[1366, 768, 1], [390, 844, 3], [360, 740, 2], [844, 390, 3], [667, 375, 3]]) jobs.push({ k, w, h, d, lang: L });
+const RT_ANS = { hachi: ['.hfr .hf[data-id="28"]', '[data-a="zeppa"]', '[data-a="sanbon"]', '.hfr > .hfr-row .hf[data-id="9"]', '[data-a="stop"]', '[data-a="2"]'],
+  hana: ['.hfr-row:last-child .hf[data-id="25"]', '.hfr .hf[data-id="41"]', '.hfr > .hfr-row .hf[data-id="8"]', '[data-a="40"]'],
   oicho: ['.hfr .hf[data-id="32"]', '[data-a="5"]', '[data-p="2"]', '[data-a="draw"]', '[data-p="0"]', '[data-p="1"]'] };
 const LS = { hachi: [['hp'], ['h1', '.hf.tap[data-id="9"]'], ['h2', '[data-va="haneken"]'], ['h3', '[data-va="stop"]']],
   hana: [['np'], ['n1', '.hf.tap[data-id="10"]'], ['n2', '.hf.tap[data-id="23"]'], ['n3', '.hf.tap[data-id="11"]']],
@@ -107,12 +113,14 @@ const LS = { hachi: [['hp'], ['h1', '.hf.tap[data-id="9"]'], ['h2', '[data-va="h
     } else if (J.k === 'rules') {
       for (const c of ['hachi', 'hana', 'oicho']) {
         await p.evaluate(c => HFRules.open(c, 0), c); await p.waitForTimeout(600);
-        for (let i = 0; i <= RT_ANS[c].length; i++) {
-          await p.evaluate(i => { const x = document.querySelector(`.rt-course:not([hidden]) [data-rt="${i}"]`); x && x.click(); }, i); await p.waitForTimeout(650);
+        // the shared course (#4954): walk with 次へ; on a task page click the answer that is on it
+        for (let i = 0; i < 12; i++) {
           bad.push(...(await p.evaluate(CHECK)).map(x => `${c}${i}:` + x));
-          if (i > 0) { const sel = RT_ANS[c][i - 1]; await p.evaluate(sel => { const x = [...document.querySelectorAll('.rt-course:not([hidden]) ' + sel)].find(e => e.offsetParent); x && x.click(); }, sel); await p.waitForTimeout(500);
-            bad.push(...(await p.evaluate(CHECK)).map(x => `${c}${i}ok:` + x)); }
+          const hit = await p.evaluate(S => { for (const sel of S) { const x = [...document.querySelectorAll('.rt-course:not([hidden]) ' + sel)].find(e => e.offsetParent); if (x) { x.click(); return true; } } return false; }, RT_ANS[c]);
+          if (hit) { await p.waitForTimeout(1400); bad.push(...(await p.evaluate(CHECK)).map(x => `${c}${i}ok:` + x)); }
           await shot(`${c}${i}`);
+          const more = await p.evaluate(() => { const x = [...document.querySelectorAll('.rt-course:not([hidden]) [data-rt-act="next"]')].find(e => e.offsetParent && !e.disabled); x && x.click(); return !!x; });
+          if (!more) break; await p.waitForTimeout(700);
         }
         await p.keyboard.press('Escape'); await p.evaluate(() => HFApp.closeOv('#rulesOverlay'));
       }

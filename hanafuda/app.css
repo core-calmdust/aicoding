@@ -64,6 +64,7 @@ html[data-table=lacquer] .table{background:
 .cap-grp .hf:last-child{margin-inline-end:0}
 .cap-grp b{font-size:14px;color:var(--muted);font-weight:700;white-space:nowrap}
 .cap-grp b em{font-style:normal;color:var(--text);margin-inline-start:4px}
+.vtab .cap-grp b{display:flex;align-items:baseline}.vtab .cap-grp b span{white-space:nowrap}
 .cap-grp.yk b{color:var(--gold)}
 .mid{display:flex;align-items:center;gap:18px;flex:1;min-height:0}
 .deck{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-weight:700}
@@ -501,7 +502,11 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
   .m-tabs{top:104px;bottom:0;left:auto;right:0;width:calc(62px + env(safe-area-inset-right));flex-direction:column;border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) 0 0;box-sizing:border-box}
   .m-tabs button{font-size:11px;padding:4px 2px;min-height:0}
   .m-tabs svg{width:20px;height:20px}
-  .m-tabs button span,.controls .btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .m-tabs button span,.controls .btn span{white-space:normal;overflow:hidden;max-width:100%;line-height:1.12;text-align:center;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .vtab .caps{display:grid;grid-template-columns:repeat(2,max-content);gap:3px 10px;min-width:0;align-content:center}
+  .vtab .cap-grp{flex-direction:row;align-items:center;gap:5px;min-width:0}
+  .vtab .cap-grp b{font-size:11px;line-height:1.15;display:flex;flex-direction:column;align-items:flex-end;min-width:0}
+  .vtab .cap-grp b em{margin:0}
   .stage{padding:4px}
   .table,#tableV{height:calc(100vh - 8px);height:calc(100dvh - 8px);overflow:hidden;padding:6px 10px;gap:6px}
   .table>*,.v3>*{flex:0 0 auto}
@@ -509,10 +514,41 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
   .v3{gap:6px}
   .vtab .o-ctl{flex-wrap:nowrap;min-height:0;gap:12px}.vtab .o-ctl>span{width:auto;white-space:nowrap}.vtab .o-ctl .mbtn{min-height:40px;padding:6px 18px;flex:0 1 auto}
   .vtab .o-pile{padding:4px;gap:3px}.vtab .o-dealer{padding:4px 8px}.vtab .o-flow li{padding:2px 8px 2px 6px}
-  .vtab .v-mine{display:flex;flex-direction:row;align-items:center;gap:8px}
+  .vtab .v-mine{gap:2px}
+  .vtab .row.me .v-who{min-height:0}
   .tstrip{min-height:32px;font-size:13px}
   .side{padding-bottom:16px}
   #table .row.me{flex-direction:row;align-items:flex-end}
   #table .mid{min-height:0}
   .row.opp{flex-wrap:nowrap}
 }
+/* phone landscape lessons: the question on the left, the board on the right at the full height (the cards are sized from it) */
+@media (orientation:landscape) and (max-height:560px) and (max-width:1039px){
+  .lesson-modal:has(>.ls-board){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto 1fr auto auto;column-gap:16px;row-gap:4px;height:calc(100dvh - 20px);max-height:none;width:min(100%,980px);padding:12px 16px}
+  .lesson-modal:has(>.ls-board)>*{grid-column:1;min-width:0}
+  .lesson-modal:has(>.ls-board)>h2{font-size:18px;margin:0}
+  .lesson-modal:has(>.ls-board) .ls-q{font-size:14px;line-height:1.45;margin:0}
+  .lesson-modal:has(>.ls-board) .ls-fb{font-size:14px;line-height:1.45;min-height:0;margin:0;overflow:auto}
+  .lesson-modal:has(>.ls-board) .modal-actions{margin:0;gap:8px;flex-wrap:nowrap}
+  .lesson-modal:has(>.ls-board) .modal-actions .mbtn{min-height:40px;padding:6px 12px;min-width:0}
+  .lesson-modal:has(>.ls-board) .ls-quit{position:static;justify-self:end;margin:0}
+  #lessonOverlay{padding:8px}
+  .lesson-modal>.ls-board{grid-column:2;grid-row:1 / -1;height:100%;min-height:0;padding:4px}
+}
+/* phone landscape rule course (shared ruletour): the ✓ message gets the width — ↺ alone, the side card scrolls inside instead of running under 前へ/次へ */
+@media (orientation:landscape) and (max-height:560px){
+  #rulesOverlay .rt:not(#_):not(#_) .rt-again{width:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}
+  #rulesOverlay .rt:not(#_):not(#_) .rt-again span{display:none}
+  #rulesOverlay .rt:not(#_):not(#_) .rt-msg{font-size:13.5px;line-height:1.4}
+  #rulesOverlay .rt:not(#_):not(#_) .rt-main.has-board > .rt-side{overflow-y:auto;overscroll-behavior:contain}
+}
+/* PC: the name plates sit beside the cards (not above), so the cards get the height (八八・花合わせ) */
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .vtab .v-opp{display:flex;align-items:center;gap:14px}
+  .vtab .v-opp>.v-who{flex:none}
+  .vtab .v-opp>.v-oppb{flex:1;min-width:0}
+  .vtab .v-mine{flex-direction:row;align-items:center;gap:14px}
+  .vtab .v-mine>.v-who{flex:none}
+}
+/* the field's rows follow this table's own --cw (the page's --ch is computed from the こいこい table's --cw, which can be 0 while it is hidden) */
+.vtab{--ch:calc(var(--cw) * 1.656)}

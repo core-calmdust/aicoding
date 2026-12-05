@@ -280,7 +280,9 @@ function item(id) {
   const per = Math.max(...it.rows.map(r => r[1].length)), nr = it.rows.length, extra = it.kind === 'koi' ? 56 : 0;
   const fit = () => { const w = b.clientWidth || 600, h = b.clientHeight || 360;
     b.style.setProperty('--rcw', Math.max(32, Math.min(120, (w - 24 - (per - 1) * 10) / per, (h - extra - nr * 34 - 16) / nr / 1.656)) + 'px'); };
-  fit(); requestAnimationFrame(fit);
+  // then shrink until the board shows everything (a phone in landscape has little height)
+  const fit2 = () => { fit(); let c = parseFloat(b.style.getPropertyValue('--rcw')); for (let k = 0; k < 12 && c > 26 && b.scrollHeight > b.clientHeight + 1; k++) { c = Math.floor(c * .93); b.style.setProperty('--rcw', c + 'px'); } };
+  fit2(); requestAnimationFrame(fit2);
   if (prep) { prog[id] = 1; saveP(); }
   M().dataset.cur = id;
 }
