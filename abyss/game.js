@@ -64,7 +64,7 @@ function printed() {
   const isV = (x, y) => S.vw[y][x] && x < 9 && !S.doors.some(d => d.d === 'V' && d.x === x && d.y === y);
   for (let y = 0; y < 11; y++) for (let x = 0; x < 10; x++) if (isH(x, y) && !(x > 0 && isH(x - 1, y))) { let e = x; while (e + 1 < 10 && isH(e + 1, y)) e++; wall(cx(x), cy(y + 1), cx(e + 1), cy(y + 1), x * 13 + y * 7); }
   for (let x = 0; x < 9; x++) for (let y = 0; y < 12; y++) if (isV(x, y) && !(y > 0 && isV(x, y - 1))) { let e = y; while (e + 1 < 12 && isV(x, e + 1)) e++; wall(cx(x + 1), cy(y), cx(x + 1), cy(e + 1), x * 11 + y * 5 + 3); }
-  w += st(`M${OX} ${OY}L${cx(10)} ${OY}L${cx(10)} ${cy(12)}L${OX} ${cy(12)}Z`, { w: 5.5, amp: .7, c: '#6b4426', seed: 9 });
+  w += st(`M${OX} ${OY}L${cx(10)} ${OY}L${cx(10)} ${cy(12)}L${OX} ${cy(12)}Z`, { w: 5.5, amp: .3, c: "#6b4426", seed: 9 }); // 外枠は揺れを小さく（2本目の細い線が列の文字の間にはみ出さない）
   // 扉
   let dr = '';
   S.doors.forEach((d, i) => {
@@ -94,8 +94,10 @@ function printed() {
   s += `<g filter="url(#wallf)">${w}</g>${dr}`;
   s += `<g filter="url(#wcp)">${fills}</g><g filter="url(#inkf)">${lines}</g>${extra}`;
   // 座標
-  let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 2}" font-size="13" text-anchor="middle">${t}</text>`);
-  for (let r = 0; r < 12; r++) lab += `<text x="${OX - 9}" y="${cy(r) + CS / 2 + 4.5}" font-size="13" text-anchor="middle">${12 - r}</text>`;
+  // 外枠の上辺は、はみ出した細い線（列の文字の間に見えた短い線）ごと、上から1本のインクの線で引き直す
+  let lab = `<path d="M${OX - 1} ${OY}H${cx(10) + 1}" stroke="#6b4426" stroke-width="6.6" stroke-linecap="round" opacity=".96"/>`; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 5}" font-size="13" text-anchor="middle">${t}</text>`);
+  // 行番号：余白の枠線に重ならないよう、数字の下だけ紙の色で抜く（刷り込んだ見出しのように）
+  for (let r = 0; r < 12; r++) { const t = String(12 - r), two = t.length > 1, w = two ? 13.5 : 8.5, xc = two ? OX - 10.5 : OX - 9.5, y0 = cy(r) + CS / 2; lab += `<rect x="${xc - w / 2 - 1}" y="${y0 - 8}" width="${w + 2}" height="15" rx="2" fill="#f2e5c6"/><text x="${xc}" y="${y0 + 4.5}" font-size="${two ? 12 : 13}" text-anchor="middle">${t}</text>`; }
   txt += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
   s += `<path d="M${cx(5)} ${OY}V${cy(12)}M${OX} ${cy(6)}H${cx(10)}" stroke="#c9a77a" stroke-width=".8" stroke-dasharray="2 3"/>`;
   // 折り目（紙を4つ折りにした跡）
@@ -502,6 +504,7 @@ async function play(ev) {
       case 'fmove': break;
       case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
       case 'shadow': if (e.spawn) { snd('dread'); flash(T('e.shadow'), 'bad'); await sleep(500); } break;
+      case 'dark': snd('hurt'); flash(T('e.dark', { n: e.n }), 'bad'); await sleep(300); break;
       case 'caught': snd('hurt'); shake(); flash(T('e.caught', { n: e.n }), 'bad'); await sleep(500); break;
       case 'rise': snd('growl'); flash(T('e.rise'), 'bad'); await sleep(350); break;
       case 'wander': snd('growl'); flash(T('e.wander'), 'bad'); await sleep(300); break;
@@ -554,7 +557,7 @@ function prefetchFonts() {
   if (!document.fonts || !document.fonts.load) return; const d = (window.SCRAWL_L || {})[LANG] || {};
   const txt = [...new Set(Object.keys(d).filter(k => /^(foe|c|r|shop|mi|st|camp|ui|res|inv|boss|e)\./.test(k)).map(k => d[k]).join('') + '0123456789−+♥×')].join('');
   const go = () => ['400', '500', '700', '900'].map(w => w + ' 16px "Zen Kaku Gothic New"').concat(['700 16px "Shippori Mincho B1"', '800 16px "Shippori Mincho B1"']).forEach(f => document.fonts.load(f, txt).catch(() => {}));
-  (window.requestIdleCallback || (f => setTimeout(f, 300)))(go);
+  go(); // 起動直後に開いたカードでも止まらないよう、待たずにすぐ読む（読み込みは並行で進む）
 }
 
 // ================= ダイアログ =================
@@ -817,7 +820,7 @@ function showTitle() {
   show('title'); S = null;
   const has = !!load(SAVE, null);
   $('tMenu').innerHTML = `${has ? `<button class="btn go big" data-o="cont">${T('t.cont')}</button>` : ''}<button class="btn ${has ? '' : 'go '}big" data-o="new">${T('t.new')}</button>
-    <div class="diffs">${['easy', 'normal', 'hard'].map(d => `<button class="chipb${pref.diff === d ? ' on' : ''}" data-d="${d}">${T('diff.' + d)}<small>${T('m.torch')} ${D.DIFF[d].torch} ・ ${T('m.hp')} ${D.DIFF[d].hp}</small></button>`).join('')}</div>
+    <div class="diffs">${['easy', 'normal', 'hard'].map(d => `<button class="chipb${pref.diff === d ? ' on' : ''}" data-d="${d}">${T('diff.' + d)}<small><span>${T('m.torch')} ${D.DIFF[d].torch}</span> <span>${T('m.hp')} ${D.DIFF[d].hp}</span></small></button>`).join('')}</div>
     <div class="row2"><button class="btn${meta.tutDone ? '' : ' hl'}" data-o="tut">${T('t.tut')}</button><button class="btn" data-o="rules">${T('t.rules')}</button></div>`;
   $('tRec').textContent = meta.runs ? T('t.rec', { runs: meta.runs, wins: meta.wins, best: meta.best }) : '';
   $('tGhost').textContent = meta.ghost ? T('t.ghost') : '';
@@ -858,6 +861,7 @@ function goBack() {
 window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } guarded = false; goBack(); guard(); });
 
 function applyLang() {
+  { const tm = document.querySelector('.tmap'); if (tm) tm.src = 'art/' + (LANG === 'ja' ? 'tablemap' : 'tablemap-en') + '.webp?v=2'; } // タイトルの地図は日本語版と英語版
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
   document.title = T('doc.title');

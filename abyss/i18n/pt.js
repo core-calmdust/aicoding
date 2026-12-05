@@ -14,7 +14,7 @@ window.SCRAWL_L["pt"] = {
 "diff.normal": "Aventureiro",
 "diff.normal.r": "Tocha 13",
 "diff.hard": "Veterano",
-"diff.hard.r": "Tocha 10",
+"diff.hard.r": "Tocha 11",
 "q.newrun": "Abandonar a partida salva e começar outra?",
 "q.endleft": "Restam {n} dados. Encerrar o turno?",
 "ui.yes": "Sim",
@@ -223,7 +223,7 @@ window.SCRAWL_L["pt"] = {
 "rule.map.h": "Mapa e marcas",
 "rule.map": "Só o setor de entrada começa aberto; passar uma porta desdobra a próxima folha. Casas prateadas são raspadas buscando ao lado (4+). Seu caminho, o que pega e o que abate são anotados a lápis. Escolha uma caneta para suas próprias marcas.",
 "rule.torch.h": "Tocha (limite de tempo)",
-"rule.torch": "Cada turno preenche uma casa da tocha, e abrir um setor novo também. O selo de tocha a segura nesse turno; o eco de um castiçal apaga 2. Ao descer, meia tocha se soma ao que resta (cheia no último andar). Quando acaba, uma Sombra rasteja da entrada em tinta vermelha, mais rápida a cada turno, e tira muita vida se te alcançar.",
+"rule.torch": "Cada turno preenche uma casa da tocha, e abrir um setor novo também. O selo de tocha a segura nesse turno; o eco de um castiçal apaga 2. Ao descer, meia tocha se soma ao que resta (cheia no último andar). Quando acaba, uma Sombra rasteja da entrada em tinta vermelha, mais rápida a cada turno, e tira muita vida se te alcançar. Acima do último andar, cada turno no escuro também custa 1 de vida (2 no Veterano).",
 "rule.foe.h": "Inimigos",
 "rule.foe": "O número é a força; ao lado de um inimigo, sua carta é revelada. Eles acordam por perto, se aproximam e atacam (pela tabela). Lutar causa 2 se o dado alcançar a defesa, 4 com um 6. Guarda, Escudo e Sentinela bloqueiam.",
 "rule.cards.h": "Baús e mascate",
@@ -348,4 +348,5 @@ window.SCRAWL_L["pt"] = {
 "tut.m6": "Técnicas: Golpe de escudo = dado par / Sentinela = 5+ / ★Varrida = dois dados somando 8+ / Arrombar = 5+ na porta trancada",
 "rule.skill.h": "Técnicas e guarda",
 "rule.skill": "Cada técnica uma vez por turno. Golpe de escudo = dado par: 3 a um inimigo vizinho e o empurra / Sentinela = 5+: para o próximo ataque e revida / ★Varrida = dois dados somando 8+: 3 a cada vizinho / Arrombar = 5+: quebra a porta trancada. +1 com o dado marrom (sua cor). Guarda = bloqueia metade do dado.",
+"e.dark": "A escuridão gela você: vida −{n}",
 };

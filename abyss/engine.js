@@ -142,8 +142,9 @@ function newRun(seed, diff, ghost) {
 }
 function descend(S, ev) {
   S.floor++; S.cleared = (S.cleared || 0) + 1; S.score0 = (S.score0 || 0) + floorScore(S);
+  const left = S.torch;
   S.torch = S.floor >= S.floors && D.RULE.bossFull ? S.torchMax : Math.min(S.torchMax, S.torch + Math.ceil(S.torchMax * D.RULE.torchCarry)); S.shadow = null; S.route = []; S.marks = []; S.memo = []; S.wf = 0; S.af = 0; S.might = 0; S.ghost = null; S.boss = null;
-  S.hp = Math.min(S.hpMax, S.hp + D.RULE.stairsHeal);
+  S.hp = Math.min(S.hpMax, S.hp + D.RULE.stairsHeal + Math.floor(left * (D.RULE.torchHeal || 0)));
   if (S.food > 0) S.food--; else { S.hpMax = Math.max(8, S.hpMax - 2); S.hp = Math.min(S.hp, S.hpMax); ev.push({ t: 'hungry' }); }
   genMap(S); S.route.push([S.x, S.y]); S.seen = {}; see(S);
   if (S.ghostSrc && (S.ghostSrc.floor || 1) === S.floor && !S.ghostDone) placeGhost(S, S.ghostSrc);
@@ -406,6 +407,9 @@ function endTurn(S) {
   // 松明欄
   if (!S.torchSaved) { if (S.torch > 0) { S.torch--; ev.push({ t: 'torch', left: S.torch }); } }
   const bs = S.boss && S.foes.find(f => f.id === S.boss && f.hp > 0); if (bs && bs.phase === 3 && S.torch > 0 && S.secs[secOf(bs.x, bs.y)].open) { S.torch--; ev.push({ t: 'ink', left: S.torch }); }
+  // 暗闇（最後の階より上）：松明が尽きているあいだ、毎手番 体力を削る
+  const dk = ((D.DIFF[S.diff] || {}).dark != null ? D.DIFF[S.diff].dark : D.RULE.darkDrain) || 0;
+  if (S.torch <= 0 && S.floor < S.floors && dk) { S.hp -= dk; ev.push({ t: 'dark', n: dk }); checkDead(S, ev); if (S.over) return ev; }
   // 敵：起きる・近づく・攻める
   S.foes.forEach(f => {
     if (f.hp <= 0 || !S.secs[secOf(f.x, f.y)].open) return;

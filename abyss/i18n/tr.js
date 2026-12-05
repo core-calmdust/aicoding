@@ -14,7 +14,7 @@ window.SCRAWL_L["tr"] = {
 "diff.normal": "Maceracı",
 "diff.normal.r": "Meşale 13",
 "diff.hard": "Usta",
-"diff.hard.r": "Meşale 10",
+"diff.hard.r": "Meşale 11",
 "q.newrun": "Kayıtlı oyunu bırakıp yeniden başlansın mı?",
 "q.endleft": "{n} zar kaldı. Tur bitsin mi?",
 "ui.yes": "Evet",
@@ -223,7 +223,7 @@ window.SCRAWL_L["tr"] = {
 "rule.map.h": "Harita ve işaretler",
 "rule.map": "Başta yalnızca giriş bölgesi açıktır; bir kapıdan geçmek sonraki sayfayı açar. Gümüş kareler yanlarında aranarak (4+) kazınır. Yolun, bulduğun ve yendiğin şeyler kurşun kalemle yazılır. Kendi işaretlerin için bir kalem seç.",
 "rule.torch.h": "Meşale (zaman sınırı)",
-"rule.torch": "Her tur bir meşale kutusu dolar; yeni bir bölge açmak da birini doldurur. Meşale mührü o tur korur; şamdan yankısı 2 siler. İnince kalan meşaleye yarım meşale eklenir (son katta dolu). Biterse girişten kırmızı mürekkeple bir Gölge sürünür, her tur hızlanır ve yetişirse çok can alır.",
+"rule.torch": "Her tur bir meşale kutusu dolar; yeni bir bölge açmak da birini doldurur. Meşale mührü o tur korur; şamdan yankısı 2 siler. İnince kalan meşaleye yarım meşale eklenir (son katta dolu). Biterse girişten kırmızı mürekkeple bir Gölge sürünür, her tur hızlanır ve yetişirse çok can alır. Son kattan önce, karanlıktaki her tur ayrıca 1 can götürür (Usta seviyesinde 2).",
 "rule.foe.h": "Düşmanlar",
 "rule.foe": "Sayı gücüdür; bir düşmanın yanına gelince kartı açılır. Yakında uyanır, yaklaşır ve saldırırlar (tablolarına göre). Zar savunmaya ulaşırsa dövüş 2, 6’da 4 hasar verir. Savunma, Kalkan ve Nöbetçi engeller.",
 "rule.cards.h": "Sandıklar ve satıcı",
@@ -348,4 +348,5 @@ window.SCRAWL_L["tr"] = {
 "tut.m6": "Beceriler: Kalkan darbesi = çift zar / Nöbetçi = 5+ / ★Süpürme = toplamı 8+ iki zar / Kır = kilitli kapıda 5+",
 "rule.skill.h": "Beceriler ve savunma",
 "rule.skill": "Her beceri turda bir kez. Kalkan darbesi = çift zar: yandaki düşmana 3 ve itme / Nöbetçi = 5+: sonraki saldırıyı durdur ve karşılık ver / ★Süpürme = toplamı 8+ iki zar: yandaki herkese 3 / Kır = 5+: kilitli kapıyı kır. Kahverengi (kendi rengin) zarla +1. Savunma = zarın yarısını engeller.",
+"e.dark": "Karanlık seni üşütüyor: can −{n}",
 };
