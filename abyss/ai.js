@@ -1,4 +1,4 @@
-/* 鉛筆迷宮 v3 α1 — ボット（シミュレーション・テスト・画面のヒントで使う）
+/* Paper Abyss — ボット（シミュレーション・テスト・画面のヒントで使う）
    smart：寄り道しつつ松明が減ったら階段へ。speed：階段へ最短。 */
 (function (G) {
 'use strict';
@@ -41,7 +41,7 @@ function chooseGoal(S, style) {
   const low = S.hp <= S.hpMax * .45, isBoss = S.floor >= 3;
   if (toStairs && style !== 'speed' && style !== 'greedy' && low && !isBoss) return toStairs;
   if (toStairs && isBoss && S.hp < S.hpMax * .6 && style !== 'speed') { const heal = gs.filter(g => 'hFp'.includes(g[2])).sort((p, q) => me[E.key(p[0], p[1])] - me[E.key(q[0], q[1])])[0]; if (heal) return heal; }
-  if (toStairs && (style === 'speed' || style !== 'greedy' && S.torch <= Math.max(3, Math.ceil(me[E.key(toStairs[0], toStairs[1])] / 3) + 2))) return toStairs;
+  if (toStairs && (style === 'speed' || style !== 'greedy' && S.torch <= (isBoss ? 2 : Math.max(3, Math.ceil(me[E.key(toStairs[0], toStairs[1])] / 3) + 2)))) return toStairs;
   let best = null, bd = 1e9;
   gs.forEach(g => { if (g[2] === 'D') return; const d = me[E.key(g[0], g[1])] + (g[2] === 'U' ? 1 : 0); if (d < bd) { bd = d; best = g; } });
   if (best) return best;

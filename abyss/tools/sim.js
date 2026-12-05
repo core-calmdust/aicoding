@@ -1,4 +1,6 @@
 // バランスの試算。node tools/sim.js [冒険数] [遊び方,..] [難易度,..]
+// 目標帯（claude/abyss-quality.md）：smart の勝ち 見習い95〜100／冒険者80〜88／熟練55〜70、greedy < smart、speed は smart より25点以上下。外れたら NG を出して終了コード1
+const BAND = { easy: [95, 100], normal: [80, 88], hard: [55, 70] }; const WIN = {}; let ng = 0;
 require('../data.js'); require('../engine.js'); require('../ai.js');
 const E = globalThis.ScrawlEngine, A = globalThis.ScrawlAI;
 const N = +process.argv[2] || 150, styles = (process.argv[3] || 'smart,greedy,speed').split(','), diffs = (process.argv[4] || 'easy,normal,hard').split(',');
@@ -11,5 +13,12 @@ for (const diff of diffs) for (const style of styles) {
     if (S.over === 'win') { w++; sw += S.score; if (bt != null) bossT.push(S.turn - bt); } else if (S.over === 'dead') { d++; sd += S.score || E.score(S); } else st++;
   }
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '-';
+  (WIN[diff] = WIN[diff] || {})[style] = 100 * w / N;
   console.log(`${diff.padEnd(6)} ${style.padEnd(6)} 勝ち ${(100 * w / N).toFixed(0)}% 倒れ ${d} 詰まり ${st}  生還の点 ${(sw / Math.max(w, 1)).toFixed(0)}  倒れた点 ${(sd / Math.max(d, 1)).toFixed(0)}  階ごとの影 ${(100 * shf / fls).toFixed(0)}%  武器 ${(wpn / N).toFixed(1)}  ボス戦 ${avg(bossT)}手番`);
 }
+for (const d in WIN) { const w = WIN[d], b = BAND[d], m = [];
+  if (w.smart != null && b && (w.smart < b[0] || w.smart > b[1])) m.push(`smart ${w.smart.toFixed(0)}% が帯 ${b[0]}〜${b[1]} の外`);
+  if (w.smart != null && w.greedy != null && !(w.greedy < w.smart)) m.push(`greedy ${w.greedy.toFixed(0)}% ≥ smart`);
+  if (w.smart != null && w.speed != null && !(w.speed <= w.smart - 25)) m.push(`speed ${w.speed.toFixed(0)}% が smart に近い`);
+  console.log(m.length ? 'NG' : 'OK', d, m.join('、') || '目標帯どおり'); if (m.length) ng++; }
+process.exitCode = ng ? 1 : 0;

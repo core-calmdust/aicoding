@@ -345,7 +345,7 @@
   const artURL = id => `${ART_DIR}${id}.webp?v=${ART_V}`;
   function art(id) {
     if (typeof document === 'undefined') return svgOf(id).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
-    return `<img class="cart" src="${artURL(id)}" alt="" draggable="false" decoding="sync" style="display:block;width:100%;height:100%;object-fit:cover">`;
+    return `<img class="cart" src="${artURL(id)}" alt="" draggable="false" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover">`;
   }
 
   // 統合ダイスの小さな面（数字＋紋章）
@@ -371,6 +371,12 @@
     shop: '<path d="M4 9H20L19 20H5Z M8 9Q8 4 12 4Q16 4 16 9" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>',
     remains: '<path d="M12 3Q18 3 18 9Q18 13 15 14V20H9V14Q6 13 6 9Q6 3 12 3Z" fill="currentColor"/><path d="M4 21Q12 16 20 21" stroke="currentColor" stroke-width="1.6" fill="none"/>'
   };
+  // 題名の文字：1行に収まる大きさ。12px 未満になる長い名前は2行に折って12px以上を保つ
+  function nameFont(name, k) {
+    const n = [...String(name)].length * (/[\u3000-\u9fff\uac00-\ud7af]/.test(name) ? 1.6 : 1), fs = 15.5 * k * Math.min(1, 12 / Math.max(12, n));
+    if (fs >= 12) return `font-size:${fs}px;letter-spacing:.06em;white-space:nowrap`;
+    return `font-size:${Math.max(12, Math.min(11.2 * k, fs * 2))}px;letter-spacing:0;white-space:normal;line-height:1.02`;
+  }
   function card(o) {
     const W = o.w || 240, H = Math.round(W * 88 / 63), k = W / 240;
     const tc = TYPE[o.type];
@@ -390,7 +396,7 @@
     <g transform="translate(18 9) scale(.75)" style="color:#fff6e6">${TICON[o.type]}</g>
     ${o.badge ? `<rect x="${226 - 8 - 7 * String(o.badge).length}" y="9" width="${7 * String(o.badge).length + 8}" height="18" rx="3" fill="#2a1d14"/><text x="${222 - 3.5 * String(o.badge).length}" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="11" fill="#f1e6c8">${o.badge}</text>` : ''}
   </svg>
-  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${(o.badge ? 22 + 7 * String(o.badge).length : 14) * k}px;display:flex;align-items:center;direction:ltr;overflow:hidden;font-family:'Shippori Mincho B1';font-weight:800;font-size:${15.5 * k * Math.min(1, 12 / Math.max(12, [...String(o.name)].length * (/[\u3000-\u9fff\uac00-\ud7af]/.test(o.name) ? 1.6 : 1)))}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
+  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${(o.badge ? 22 + 7 * String(o.badge).length : 14) * k}px;display:flex;align-items:center;direction:ltr;overflow:hidden;font-family:'Shippori Mincho B1';font-weight:800;${nameFont(o.name, k)};color:#2a1d14">${o.name}</div>
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;
