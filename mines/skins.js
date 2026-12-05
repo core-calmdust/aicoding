@@ -13,14 +13,15 @@ const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 
 const li = lg => Math.max(0, L.indexOf(lg));
 // materials: [names in the 14 languages]
 const MAT = {
-  moss: ['こけ', 'Moss', '苔藓', '苔蘚', '이끼', 'Musgo', 'Mousse', 'Musgo', 'Moos', 'Мох', 'Yosun', 'Lumut', 'काई', 'طحلب'],
-  pebble: ['小石', 'Pebbles', '卵石', '卵石', '조약돌', 'Guijarros', 'Galets', 'Seixos', 'Kiesel', 'Галька', 'Çakıl', 'Kerikil', 'कंकड़', 'حصى'],
-  leaf: ['落ち葉', 'Fallen leaves', '落叶', '落葉', '낙엽', 'Hojarasca', 'Feuilles mortes', 'Folhas caídas', 'Laub', 'Листва', 'Yapraklar', 'Daun gugur', 'पत्ते', 'أوراق متساقطة'],
-  petal: ['花びら', 'Petals', '花瓣', '花瓣', '꽃잎', 'Pétalos', 'Pétales', 'Pétalas', 'Blüten', 'Лепестки', 'Taç yaprakları', 'Kelopak', 'पंखुड़ियाँ', 'بتلات'],
-  frost: ['霜', 'Frost', '霜', '霜', '서리', 'Escarcha', 'Givre', 'Geada', 'Raureif', 'Иней', 'Kırağı', 'Embun beku', 'पाला', 'صقيع'],
-  snow: ['雪', 'Snow', '雪', '雪', '눈', 'Nieve', 'Neige', 'Neve', 'Schnee', 'Снег', 'Kar', 'Salju', 'बर्फ़', 'ثلج'],
-  crystal: ['水晶', 'Crystal', '水晶', '水晶', '수정', 'Cristal', 'Cristal', 'Cristal', 'Kristall', 'Кристалл', 'Kristal', 'Kristal', 'क्रिस्टल', 'بلّور'],
-  fern: ['しだ', 'Ferns', '蕨叶', '蕨葉', '고사리', 'Helechos', 'Fougères', 'Samambaias', 'Farne', 'Папоротник', 'Eğrelti', 'Pakis', 'फ़र्न', 'سرخس'],
+  // (2026-12-05 ハチの巣版) the same eight families (their keys stay: they are in players' saves), now the honeys and combs of the hive
+  moss: ['はちみつ', 'Honey', '蜂蜜', '蜂蜜', '꿀', 'Miel', 'Miel', 'Mel', 'Honig', 'Мёд', 'Bal', 'Madu', 'शहद', 'عسل'],
+  pebble: ['みつろう', 'Beeswax', '蜂蜡', '蜂蠟', '밀랍', 'Cera', 'Cire', 'Cera', 'Bienenwachs', 'Воск', 'Balmumu', 'Lilin lebah', 'मोम', 'شمع العسل'],
+  leaf: ['こはく蜜', 'Amber honey', '琥珀蜜', '琥珀蜜', '호박 꿀', 'Miel ámbar', 'Miel ambré', 'Mel âmbar', 'Bernsteinhonig', 'Янтарный мёд', 'Kehribar bal', 'Madu amber', 'अंबर शहद', 'عسل كهرماني'],
+  petal: ['花の蜜', 'Blossom honey', '花蜜', '花蜜', '꽃꿀', 'Miel de flores', 'Miel de fleurs', 'Mel de flores', 'Blütenhonig', 'Цветочный мёд', 'Çiçek balı', 'Madu bunga', 'फूलों का शहद', 'عسل الزهور'],
+  frost: ['霜の巣', 'Frost comb', '霜之蜂巢', '霜之蜂巢', '서리 벌집', 'Panal helado', 'Rayon givré', 'Favo gelado', 'Raureifwabe', 'Морозные соты', 'Kırağı peteği', 'Sarang beku', 'पाले का छत्ता', 'قرص الصقيع'],
+  snow: ['雪の巣', 'Snow comb', '雪之蜂巢', '雪之蜂巢', '눈 벌집', 'Panal nevado', 'Rayon de neige', 'Favo de neve', 'Schneewabe', 'Снежные соты', 'Kar peteği', 'Sarang salju', 'बर्फ़ का छत्ता', 'قرص الثلج'],
+  crystal: ['水晶の巣', 'Crystal comb', '水晶蜂巢', '水晶蜂巢', '수정 벌집', 'Panal de cristal', 'Rayon de cristal', 'Favo de cristal', 'Kristallwabe', 'Хрустальные соты', 'Kristal petek', 'Sarang kristal', 'क्रिस्टल छत्ता', 'قرص البلّور'],
+  fern: ['ローヤルゼリー', 'Royal jelly', '蜂王浆', '蜂王漿', '로열젤리', 'Jalea real', 'Gelée royale', 'Geleia real', 'Gelée royale', 'Маточное молочко', 'Arı sütü', 'Royal jelly', 'रॉयल जेली', 'الغذاء الملكي'],
 };
 const COLN = {
   forest: ['森', 'Forest', '森林', '森林', '숲', 'Bosque', 'Forêt', 'Floresta', 'Wald', 'Лес', 'Orman', 'Hutan', 'जंगल', 'غابة'],
@@ -46,8 +47,8 @@ const COLN = {
   snow: ['雪', 'Snow', '雪', '雪', '눈', 'Nieve', 'Neige', 'Neve', 'Schnee', 'Снег', 'Kar', 'Salju', 'बर्फ़', 'ثلج'],
   ice: ['こおり', 'Ice', '冰', '冰', '얼음', 'Hielo', 'Glace', 'Gelo', 'Eis', 'Лёд', 'Buz', 'Es', 'बर्फ़ीला', 'جليد'],
   mint: ['ミント', 'Mint', '薄荷', '薄荷', '민트', 'Menta', 'Menthe', 'Menta', 'Minze', 'Мята', 'Nane', 'Mint', 'पुदीना', 'نعناعي'],
-  cave: ['どうくつ', 'Cave', '洞窟', '洞窟', '동굴', 'Cueva', 'Grotte', 'Caverna', 'Höhle', 'Пещера', 'Mağara', 'Gua', 'गुफा', 'كهف'],
-  amethyst: ['むらさき水晶', 'Amethyst', '紫晶', '紫晶', '자수정', 'Amatista', 'Améthyste', 'Ametista', 'Amethyst', 'Аметист', 'Ametist', 'Ametis', 'जामुनी', 'جمشت'],
+  cave: ['よぞら', 'Night sky', '夜空', '夜空', '밤하늘', 'Cielo nocturno', 'Ciel de nuit', 'Céu noturno', 'Nachthimmel', 'Ночное небо', 'Gece göğü', 'Langit malam', 'रात का आसमान', 'سماء الليل'],
+  amethyst: ['むらさき', 'Amethyst', '紫晶', '紫晶', '자수정', 'Amatista', 'Améthyste', 'Ametista', 'Amethyst', 'Аметист', 'Ametist', 'Ametis', 'जामुनी', 'جمشت'],
   aqua: ['みずいろ', 'Aquamarine', '海蓝', '海藍', '아쿠아', 'Aguamarina', 'Aigue-marine', 'Água-marinha', 'Aquamarin', 'Аквамарин', 'Akuamarin', 'Akuamarin', 'एक्वामरीन', 'زبرجد'],
   butterfly: ['ちょうちょ', 'Butterflies', '蝴蝶', '蝴蝶', '나비', 'Mariposas', 'Papillons', 'Borboletas', 'Schmetterlinge', 'Бабочки', 'Kelebekler', 'Kupu-kupu', 'तितलियाँ', 'فراشات'],
   fluff: ['わたげ', 'Dandelion fluff', '蒲公英', '蒲公英', '민들레 씨', 'Vilanos', 'Aigrettes', 'Dente-de-leão', 'Pusteblume', 'Пух одуванчика', 'Karahindiba', 'Dandelion', 'सिंहपर्णी', 'زغب الهندباء'],
@@ -137,6 +138,19 @@ function pal(id) {
   if (m0 === 'frost') { P.tile = [O(.8, .06, h), O(.72, .065, h), O(.63, .06, h)]; }
   if (m0 === 'snow') { P.tile = [O(.84, .012, h), O(.78, .016, h), O(.7, .02, h)]; }
 
+  // (2026-12-05 ハチの巣版) the hive's materials for this skin (board.js uses pal.hive on hexagonal boards, and the classic squares take
+  // the same wax caps): the caps lean to honey gold (warm hues stay near it, others are tinted, never a primary colour), the opened cells
+  // stay a pale cream for the numbers (L .96), the comb walls follow the caps, the flower is the colour farthest from the caps
+  { const warm = (h >= 20 && h <= 110), dh = ((h - 75 + 540) % 360) - 180, honey = m0 === 'moss' || m0 === 'leaf' || m0 === 'fern', capH = honey ? 75 + Math.max(-18, Math.min(18, dh * .25)) : warm ? 75 + dh * .35 : h, Lc = m0 === 'leaf' ? -.06 : m0 === 'pebble' ? .06 : m0 === 'snow' ? .08 : 0;
+    const cC = m0 === 'snow' ? .025 : m0 === 'frost' ? .06 : m0 === 'crystal' ? .08 : m0 === 'pebble' ? .08 : m0 === 'petal' ? .1 : .15;
+    const cool = capH > 150 && capH < 330;
+    // (honey of another colour: the walls take the skin's colour)
+    P.hive = { id: id + ':hive', rim: [O(.72, .08, 62), O(.55, .08, 55)], grainW: O(.4, .06, 55),
+      comb: honey && !warm ? [O(.82, .07, h), O(.68, .08, h - 6)] : [O(.84 + Lc, cC * .9, capH), O(.72 + Lc, cC * .95, capH - 6)], tile: [O(.9 + Lc * .5, cC * .8, capH + 5), O(.8 + Lc, cC, capH), O(.68 + Lc, cC * .95, capH - 8)], capRim: O(.5 + Lc, cC * .8, capH - 10),
+      soil: [O(.965, .03, 88), O(.94, .045, 85)], grain: [O(.75, .08, 75), O(.98, .02, 90)], glow: O(.62, .12, 70), wave: '#fff1c2',
+      petal: cool ? [O(.8, .1, 10), O(.6, .14, 15)] : [O(.76, .11, 275), O(.55, .14, 270)], drop: O(.78, .14, capH) };
+    // the classic squares: the same caps as tiles
+    P.tile = P.hive.tile.slice(); P.rim = [O(.7, .07, 60), O(.54, .07, 55)]; }
   return (palCache[id] = P);
 }
 function info(id) {
@@ -213,14 +227,18 @@ function thumb(id) {
   let b = `<rect width="${W}" height="${H}" fill="${info(id).page}"/>`;
   const sc = sceneSvg(id, 'l').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace(/id="(sk|mg|ry)"/g, 'id="t$1' + id + '"').replace(/url\(#(sk|mg|ry)\)/g, 'url(#t$1' + id + ')');
   b += `<g transform="scale(${W / 1600} ${H / 1000})">${sc}</g>`;
-  b += `<rect x="54" y="34" width="212" height="148" rx="16" fill="${P.rim[1]}"/>`;
-  const cs = 34;
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) {
-    const px = 58 + x * cs, py = 38 + y * cs, open = (x + y * 2) % 5 === 1 || (x > 2 && y > 1 && x + y < 7);
-    if (open) { b += `<rect x="${px}" y="${py}" width="${cs}" height="${cs}" fill="${P.soil[0]}"/>`; if ((x * 3 + y) % 3 === 0) b += `<text x="${px + cs / 2}" y="${py + cs * .72}" font-family="Jost,system-ui,sans-serif" font-weight="700" font-size="24" font-weight="800" fill="${['#2b5fae', '#2e7a34', '#b8402c'][(x + y) % 3]}" text-anchor="middle">${1 + (x + y) % 3}</text>`; continue; }
-    b += `<rect x="${px + 2}" y="${py + 2}" width="${cs - 4}" height="${cs - 4}" rx="${s.m === 'pebble' ? 11 : 8}" fill="${P.tile[1]}"/><rect x="${px + 2}" y="${py + 2}" width="${cs - 4}" height="${(cs - 4) * .45}" rx="8" fill="${P.tile[0]}" opacity=".7"/>`;
-  }
-  b += `<g transform="translate(${58 + cs * 2} ${38 + cs * 2})"><path d="M14 6v24" stroke="#a27a55" stroke-width="3"/><path d="M15 6c6-2 10 3 16 1v10c-6 2-10-3-16-1z" fill="${P.cloth[0]}"/></g>`;
+  // (2026-12-05 ハチの巣版) a corner of the comb: wax caps in the skin's colours, a few opened cells with numbers, a flower on one
+  { const Hv = P.hive, R0 = 19, dx = R0 * 1.732, dy = R0 * 1.5, x0 = 160 - dx * 2.5, y0 = 100 - dy * 1.5;
+    const hx = (cx, cy, r) => { let d = ''; for (let k = 0; k < 6; k++) { const t = Math.PI / 3 * k - Math.PI / 2; d += (k ? 'L' : 'M') + (cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1); } return d + 'Z'; };
+    let comb = '', cells = '';
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 6 - (y & 1); x++) {
+      const cx = x0 + x * dx + (y & 1) * dx / 2, cy = y0 + y * dy, open = (x + y * 2) % 4 === 1 || (x > 2 && y > 1);
+      comb += `<path d="${hx(cx, cy, R0 * 1.12)}" fill="${Hv.comb[1]}"/>`;
+      if (open) { cells += `<path d="${hx(cx, cy, R0 * .9)}" fill="${Hv.soil[0]}" stroke="${Hv.grain[0]}" stroke-width="1"/>`; if ((x * 3 + y) % 3 === 0) cells += `<text x="${cx.toFixed(1)}" y="${(cy + 7).toFixed(1)}" font-family="Jost,system-ui,sans-serif" font-weight="800" font-size="20" fill="${['#1f54a6', '#2a7530', '#b9381f'][(x + y) % 3]}" text-anchor="middle">${1 + (x + y) % 3}</text>`; continue; }
+      cells += `<path d="${hx(cx, cy, R0 * .9)}" fill="${Hv.tile[1]}" stroke="${Hv.capRim}" stroke-width="1.2"/><ellipse cx="${(cx - 4).toFixed(1)}" cy="${(cy - 6).toFixed(1)}" rx="7" ry="3.4" fill="${Hv.tile[0]}" opacity=".8"/>`;
+      if (x === 1 && y === 1) cells += [0, 1, 2, 3, 4].map(k => { const t = k * 1.2566 - 1.5708; return `<circle cx="${(cx + Math.cos(t) * 6).toFixed(1)}" cy="${(cy + Math.sin(t) * 6).toFixed(1)}" r="5" fill="${Hv.petal[0]}" stroke="${Hv.petal[1]}" stroke-width=".8"/>`; }).join('') + `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#ffc82a"/>`;
+    }
+    b += `<g>${comb}${cells}</g>`; }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${b}</svg>`;
   return (thumbs[id] = 'data:image/svg+xml,' + encodeURIComponent(svg));
 }

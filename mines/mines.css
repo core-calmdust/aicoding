@@ -231,7 +231,7 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 @keyframes nWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 .nsay{margin:6px auto 0;max-width:20em;padding:7px 12px;border-radius:14px;background:#fffaf0;box-shadow:inset 0 0 0 1.5px rgba(180,110,20,.3);font-weight:800;font-size:14px;text-align:center;color:#5a3a10}
 @media (prefers-reduced-motion:reduce){.mhero .necta,.mhero .nwing,.mhero .nhand{animation:none}}
-.hfr-board .mhero{height:calc(100% - 50px)}
+.hfr-board:has(.mhero){display:flex;flex-direction:column;align-items:center}.hfr-board .mhero{flex:1 1 0;min-height:0;width:100%;height:auto}.hfr-board .nsay{flex:none;font-size:13.5px;line-height:1.35}   /* (2026-12-05) her line stays inside the square however many lines it takes (en: 3 lines ran over the title) */
 /* (2026-12-05) the longer name keeps to one line in the header */
 .top .logo span{white-space:nowrap}
 @media (max-width:430px){.top .logo{font-size:clamp(15px,4.3vw,17px)}}
@@ -239,3 +239,29 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 /* (2026-12-05) on phones nothing scrolled into view hides under the bottom tab bar (or the group chips above it) */
 @media (max-width:760px){html{scroll-padding-bottom:calc(var(--tbH,72px) + 64px)}}
 @media (max-width:760px){.tabs{background-image:linear-gradient(var(--card),var(--card))}}   /* the same colour as an image layer: the tap audit reads oklch() backgrounds as transparent */
+
+/* (2026-12-05) ネクタ's face beside her words: the hint, the result card, a lesson's task */
+.nface{flex:none;width:34px;height:34px}
+#play .ptoast.nec{display:flex;align-items:center;gap:10px;text-align:start}
+#play .ptoast.nec .nface{width:36px;height:36px}
+.cnecta{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px auto 6px;max-width:100%;font-size:14px;font-weight:800;color:#6a4a12}
+.cnecta .nface{width:32px;height:32px}
+.cnecta span{padding:5px 11px;border-radius:12px;background:color-mix(in srgb,#ffd34d 22%,#fff);box-shadow:inset 0 0 0 1px rgba(180,110,20,.25)}
+.hfr-q.nq{display:flex;align-items:center;gap:10px}.hfr-q.nq .nface{width:34px;height:34px}
+@media (max-height:600px){.cnecta{display:none}}
+/* (quality-bar 2026-12-05) the spacing scale 8 / 12 / 16 and one size for each kind of card */
+.tagrid{gap:16px}
+.lesgrid{gap:16px}
+.dcards{gap:12px}
+.stg .lvgrid{gap:16px}
+@media (max-width:760px){
+  .tagrid{gap:12px}.lesgrid{gap:12px}.dcards{gap:8px}
+  .stg .lvgrid{gap:12px}
+  .lv{min-height:130px}
+  .lescard{min-height:136px}
+}
+
+/* (2026-12-05 「B もちふわ」) がっかり ネクタ beside the card's title after a bee */
+.pft{display:flex;align-items:center;justify-content:center;gap:8px}.pft .nface{flex:none;width:32px;height:32px}
+/* the logo: ネクタ's face (B もちふわ) */
+.lgbee{flex:none;width:1.3em;height:1.42em;margin-block:-.12em;filter:drop-shadow(0 2px 3px rgba(150,90,10,.25))}

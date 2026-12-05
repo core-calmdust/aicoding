@@ -107,6 +107,10 @@ function flowerSprite(cs, pal) {
 }
 // a bee: a round striped body, glassy wings, antennae, rosy cheeks. mood 0 asleep (the answer), 1 cross (it was woken), 2 happy (a clear)
 function beeSprite(cs, mood) {
+  // (2026-12-05 ユーザーが選んだ「B もちふわ」) the board's bees are bee.js's drawings (ねむり / ぷんぷん / にっこり); until those images are
+  // ready (a moment after the page opens) the old drawing stands in, and the boards redraw when they arrive ('nectabee')
+  const im = window.NectaBee && NectaBee.img(mood);
+  if (im) { const c = canvasOf(cs, cs), g = c.getContext('2d'), s = cs * .98; g.imageSmoothingQuality = 'high'; g.drawImage(im, (cs - s) / 2, (cs - s) / 2 + cs * .01, s, s); return c; }
   const c = canvasOf(cs, cs), g = c.getContext('2d'), u = cs / 100;
   g.save(); g.translate(50 * u, 54 * u);
   g.fillStyle = 'rgba(80,40,0,.25)'; g.beginPath(); g.ellipse(0, 28 * u, 22 * u, 5 * u, 0, 0, 6.283); g.fill();
@@ -137,7 +141,7 @@ function beeSprite(cs, mood) {
 // ---------------------------------------------------------------- sprites (per cell size in device px and per palette)
 const SPR = new Map();
 function sprites(cs, pal, ho) {
-  if (ho) { const key = 'hex' + ho + '|' + cs + '|' + pal.id; if (SPR.has(key)) return SPR.get(key); if (SPR.size > 6) SPR.clear(); const S = hexSprites(cs, pal, ho); SPR.set(key, S); return S; }
+  if (ho) { const key = 'hex' + ho + '|' + cs + '|' + pal.id + '|' + pal.tile.join(); if (SPR.has(key)) return SPR.get(key); if (SPR.size > 6) SPR.clear(); const S = hexSprites(cs, pal, ho); SPR.set(key, S); return S; }
   const key = cs + '|' + pal.id + '|' + pal.tile.join() + '|' + (pal.style || 'moss');
   if (SPR.has(key)) return SPR.get(key);
   if (SPR.size > 6) SPR.clear();
@@ -323,6 +327,8 @@ function create(canvas, opts) {
   let raf = 0, dirty = true, hover = -1, press = -1;
   const ovl = document.createElement('div'); ovl.className = 'mb-ovl'; host.appendChild(ovl);
 
+  // the hive's materials: the skin's (skins.js pal().hive), or the default honey
+  const hpal = () => Object.assign({}, PAL.honey, pal && pal.hive ? pal.hive : {});
   const B = {
     get state() { return st; }, get puzzle() { return P; }, get started() { return started; }, get cleared() { return cleared; }, get dead() { return dead; },
     get busy() { return !!ptr; }, get flagMode() { return flagMode; }, set flagMode(v) { flagMode = !!v; },
@@ -369,7 +375,7 @@ function create(canvas, opts) {
     const cx = new Float32Array(P.N), cy = new Float32Array(P.N), q = v => Math.round(v * dpr) / dpr;
     U.forEach((u, i) => { if (!u) return; cx[i] = q(ox + (rot ? u[1] : u[0]) * r); cy[i] = q(oy + (rot ? u[0] : u[1]) * r); });
     L = { hex: true, ho: rot ? 2 : 1, cs, r, dpr, rot, W, H, cx, cy, bx: (W - bx.w * r) / 2, by: (H - bx.h * r) / 2, bw: bx.w * r, bh: bx.h * r, pad: padU * r, narrow, cols: P.w, rows: P.h };
-    S = sprites(Math.round(cs * dpr), PAL.honey, L.ho);
+    S = sprites(Math.round(cs * dpr), hpal(), L.ho);
   }
   const cellXY = i => { if (L.hex) return [L.cx[i] / L.r, L.cy[i] / L.r]; const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
   const cellAt = (px, py) => {
@@ -390,7 +396,7 @@ function create(canvas, opts) {
   // the hive's still picture: a hive frame of honey-coloured wood (grain, a lit edge, a soft shadow), the comb's wax mass following
   // the shape (each cell's wall), then every cell — capped wax, or an opened honey cell with its number
   function drawHive() {
-    const g = bctx, d = L.dpr, cs = S.cs, hp = PAL.honey, r = L.r * d, ho = L.ho;
+    const g = bctx, d = L.dpr, cs = S.cs, hp = hpal(), r = L.r * d, ho = L.ho;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
     const FR = fRect(), fx = FR.x * d, fy = FR.y * d, fw = FR.w * d, fh = FR.h * d, fr = r * .9;
     if (!opts.mini) {
@@ -754,7 +760,8 @@ function create(canvas, opts) {
     layout();
   };
   B.reset = () => { if (!P) return; B.load(P); if (opts.onChange) opts.onChange({ type: 'reset' }); };
-  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P && !L.hex) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
+  addEventListener('nectabee', () => { SPR.clear(); if (L && P) { S = L.hex ? sprites(Math.round(L.cs * L.dpr), hpal(), L.ho) : sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } });
+  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P) { S = L.hex ? sprites(Math.round(L.cs * L.dpr), hpal(), L.ho) : sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
   B.resize = () => layout();
   // the frame's box on the host (css px): the page lines its other bands up with it (quality-bar 2026-12-05: the control tray as wide as the board)
   B.frame = () => L && P ? fRect() : null;
@@ -771,7 +778,7 @@ function thumb(cv, P, pal, o) {
   const at = o.at; let g, W, H, d;
   if (at) { g = cv.getContext('2d'); d = at.d || 1; W = at.w * d; H = at.h * d; g.save(); g.translate(at.x * d, at.y * d); }
   else { const r = cv.getBoundingClientRect(); d = window.devicePixelRatio || 1; W = Math.round(Math.max(20, r.width) * d); H = Math.round(Math.max(20, r.height) * d); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.save(); }
-  if (P.hex) { thumbHive(g, W, H, P, o); g.restore(); return; }
+  if (P.hex) { thumbHive(g, W, H, P, o, Object.assign({}, PAL.honey, pal.hive || {})); g.restore(); return; }
   const rot = P.h > P.w && W / H > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
   const cs0 = Math.min(W / (cols + .6), H / (rows + .6)), cs = cs0 >= 6 ? Math.floor(cs0) : cs0, x0 = Math.round((W - cs * cols) / 2), y0 = Math.round((H - cs * rows) / 2);   // whole device px per cell: no seams
   // which cells show opened: the start's opening, or a share of the board (by distance from the start), or all
@@ -791,8 +798,8 @@ function thumb(cv, P, pal, o) {
   if (!at && !o.open && !o.mask && cs >= 8) { const x = P.s % P.w, y = (P.s / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .8); g.lineWidth = Math.max(1, cs * .08); g.beginPath(); g.arc(x0 + (c + .5) * cs, y0 + (r + .5) * cs, cs * .62, 0, 6.283); g.stroke(); }
   g.restore();
 }
-function thumbHive(g, W, H, P, o) {
-  const hp = PAL.honey, S3 = Math.sqrt(3), U = [];
+function thumbHive(g, W, H, P, o, hp) {
+  hp = hp || PAL.honey; const S3 = Math.sqrt(3), U = [];
   for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
   const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - 1); b = Math.max(b, X + 1); c = Math.min(c, Y - 1); d = Math.max(d, Y + 1); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
   const f = bx => Math.min(W / (bx.w + .4), H / (bx.h + .4)), b0 = box(false), b1 = box(true), rot = f(b1) > f(b0) * 1.08, bx = rot ? b1 : b0, r = f(bx), ho = rot ? 2 : 1;
