@@ -917,7 +917,7 @@ function miniSVG(spec, o) {
   }
   for (const k in o.labels || {}) s += `<text x="${X(+k).toFixed(1)}" y="${(Y(+k) + 3.5).toFixed(1)}" font-size="10" text-anchor="middle" fill="#fff" stroke="rgba(0,0,0,.6)" stroke-width="2.4" paint-order="stroke" font-family="JetBrains Mono,monospace" font-weight="700">${o.labels[k]}</text>`;
   if (o.click) for (let i = 0; i < n * n; i++) s += `<polygon data-p="${i}" points="${hp(X(i), Y(i))}" fill="transparent"/>`;
-  if (o.swapBtn) s += `<g data-p="swap" style="cursor:pointer"><rect x="${(W / 2 - 38).toFixed(1)}" y="2" width="76" height="17" rx="8.5" fill="#e9cf8e" stroke="#7a5a1c"/><text x="${(W / 2).toFixed(1)}" y="14" font-size="10.5" text-anchor="middle" fill="#1b150a" font-weight="700">⇄ ${escHb(o.swapBtn)}</text></g>`;
+  if (o.swapBtn) s += `<g data-p="swap" style="cursor:pointer"><rect x="${(W / 2 - 46).toFixed(1)}" y="0" width="92" height="30" fill="transparent"/><rect x="${(W / 2 - 38).toFixed(1)}" y="2" width="76" height="17" rx="8.5" fill="#e9cf8e" stroke="#7a5a1c"/><text x="${(W / 2).toFixed(1)}" y="14" font-size="10.5" text-anchor="middle" fill="#1b150a" font-weight="700">⇄ ${escHb(o.swapBtn)}</text></g>`;
   return s + '</svg>';
 }
 // position spec from lists of cell names ('f6' …): r = red stones, b = blue stones

@@ -44,7 +44,7 @@ function overview(v) {
 }
 function sizeCards(box, cols, rows) {
   const W = box.clientWidth || 600, H = box.clientHeight || 420;
-  const cw = Math.max(26, Math.min(92, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.42 + 1.2)));
+  const cw = Math.max(W < 520 ? 44 : 26, Math.min(92, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.42 + 1.2)));
   box.style.setProperty('--cw', cw.toFixed(1) + 'px'); box.style.setProperty('--chh', (cw * 1.4).toFixed(1) + 'px');
 }
 const row = cs => `<span class="pkr-row">${cs.map(c => c === '?' ? Cards.html(null, { down: true }) : card(c)).join('')}</span>`;
@@ -72,7 +72,7 @@ function build(v) {
   const m = document.createElement('div'); m.className = 'rt-mount'; m.dataset.v = v; $('#rulesBody').appendChild(m); mounts[v] = m;
   const pages = [{ id: 'intro', title: () => esc(A.vName(v)), body: () => '', html: () => overview(v) + RuleTour.intro({ img: IMG, origin: esc(R(v, 'origin')), players: esc(R(v, 'players')), time: esc(R(v, 'time')), history: esc(R(v, 'hist')), win: esc(R(v, 'win')), culture: esc(R(v, 'cult')), lang: A.LANG }) }];
   RULES[v].forEach((P, j) => pages.push({ id: 'p' + j, title: () => esc((t('r.' + v + '.p')[j] || {}).t || ''), body: () => esc((t('r.' + v + '.p')[j] || {}).b || ''), task: () => esc((t('r.' + v + '.p')[j] || {}).task || ''), setup: api => setupPage(v, j, api), teardown() {} }));
-  const tour = RuleTour.create({ mount: m, store: 'aicoding-blackjack-rules-' + v, lang: () => A.LANG, aspect: 1.45, sound: k => A.sfx(k),
+  const tour = RuleTour.create({ mount: m, store: 'aicoding-blackjack-rules-' + v, lang: () => A.LANG, aspect: 1.45, grow: true, sound: k => A.sfx(k),
     close: () => A.closeOv('#rulesOverlay'),
     lessons: () => { A.closeOv('#rulesOverlay'); window.BJLessons && BJLessons.open({ cat: v === 'classic' ? 'basic' : 'extra' }); },
     play: () => { A.closeOv('#rulesOverlay'); A.newSession(v); },
