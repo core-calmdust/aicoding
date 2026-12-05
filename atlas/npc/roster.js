@@ -352,14 +352,14 @@
       b('botao6', { body: 'flag', c: [0xe83a3a, 0x2a6ad8, 0xffe060] }, 'マカウリン|Macawlin|金刚鹦鹦|金剛鸚鸚|마카우린|Макаулин|मकॉलिन|ماكاولين'),
       b('botao7', { body: 'pitch', c: [0xe8b048, 0x2a9a4a, 0x1d8a3c], cape: 0x1d8a3c }, 'ジャガルティスタ|Jaguartist|画豹豹|畫豹豹|자가루티스타|Джагуартист|जगुआर्टिस्ट|جاغوارتيست'),
     ],
-    crokinole: [
-      b('sleepy', { a: 'beaver', c: [0x8a5a3a, 0xf0dcc0, 0xc8282e], hat: 'cap', hc: [0xc8282e], held: 'disc' }, 'ログビバー|Cabeaver|木屋狸狸|木屋狸狸|로구비바|Кабивер|कैबीवर|كابيفر'),
-      b('merchant', { a: 'rabbit', c: [0xf4f0ea, 0xffffff, 0x2a6ad8], held: 'disc', ex: ['scarf'], sc: 0xc8282e }, 'カンジキピョン|Snowshoebun|雪鞋兔兔|雪鞋兔兔|간지키퐁|Сноушубан|स्नोशूबन|سنوشوبن'),
-      b('trickster', { a: 'fox', c: [0xe8742a, 0xfff4e6, 0xc8282e], hat: 'cap', hc: [0xc8282e], held: 'disc', mouth: 'w' }, 'メプルコン|Mapleko|枫叶狐狐|楓葉狐狐|메푸루콘|Мейплко|मेपलको|مابلكو'),
-      b('scholar', { a: 'owl', c: [0xf4f4f0, 0xffffff, 0x2a2a38], held: 'book', ex: ['glasses'] }, 'ジャッジホー|Refowl|裁判咕咕|裁判咕咕|잣지호|Рефоул|रेफ़ाउल|ريفاول'),
-      b('hothead', { a: 'deer', c: [0x6a4a30, 0xd8c0a0, 0x3a2a1a], hat: 'antlers', held: 'disc' }, 'ムースケ|Moosley|驼鹿鹿|駝鹿鹿|무스케|Музли|मूज़ली|موزلي'),
-      b('cool', { a: 'bird', c: [0x1a1a22, 0xf4f4f4, 0xc8282e], beak: 0x2a2a30, held: 'disc', ex: ['necklace'] }, 'ルーニー|Loonie|鲁尼|魯尼|루니|Луни|लूनी|لوني'),
-      b('king', { a: 'bear', c: [0x7a5a3a, 0xf0dcc0, 0xc8282e], hat: 'tophat', hc: [0x2a2a38, 0xc8282e], held: 'hammer', ex: ['longbeard', 'cape'], bc: 0xd8d0c8, cape: 0xc8282e }, 'ウェットラベア|Wettlabear|韦特熊熊|韋特熊熊|웻토라베어|Ветлабер|वेटलाबेयर|ويتلابير'),
+    crokinole: [   // クロキノール (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a stack of discs, a rubber-sleeved peg, the ditch, the scoring rings, a quarter of the board with its pegs, a black disc, and the octagonal board of 1876 (UR). Bodies: atlas/avatars/boss/crokinole.js
+      b('crokinole1', { body: 'stack', c: [0xf0d8a8, 0xf0dcc0, 0xc8282e], hc: [0xc8282e], sc: 0xc8282e }, 'ログビバー|Cabeaver|木屋狸狸|木屋狸狸|로구비바|Кабивер|कैबीवर|كابيفر'),
+      b('crokinole2', { body: 'peg', c: [0xd8b080, 0xffffff, 0x2a6ad8], hc: [0xc8282e] }, 'カンジキピョン|Snowshoebun|雪鞋兔兔|雪鞋兔兔|간지키퐁|Сноушубан|स्नोशूबन|سنوشوبن'),
+      b('crokinole3', { body: 'ditch', c: [0x1e5a34, 0xfff4e6, 0xc8282e], hc: [0xc8282e] }, 'メプルコン|Mapleko|枫叶狐狐|楓葉狐狐|메푸루콘|Мейплко|मेपलको|مابلكو'),
+      b('crokinole4', { body: 'target', c: [0xf0d8a8, 0xffffff, 0x2a2a38] }, 'ジャッジホー|Refowl|裁判咕咕|裁判咕咕|잣지호|Рефоул|रेफ़ाउल|ريفاول'),
+      b('crokinole5', { body: 'quarter', c: [0xf0d8a8, 0xd8c0a0, 0x3a2a1a] }, 'ムースケ|Moosley|驼鹿鹿|駝鹿鹿|무스케|Музли|मूज़ली|موزلي'),
+      b('crokinole6', { body: 'black', c: [0x1a1a1e, 0xf4f4f4, 0xc8282e] }, 'ルーニー|Loonie|鲁尼|魯尼|루니|Луни|लूनी|لوني'),
+      b('crokinole7', { body: 'octagon', c: [0x3a2014, 0xf0dcc0, 0xc8282e], hc: [0x2a2a38, 0xc8282e], bc: 0xe8e0d8, cape: 0xc8282e }, 'ウェットラベア|Wettlabear|韦特熊熊|韋特熊熊|웻토라베어|Ветлабер|वेटलाबेयर|ويتلابير'),
     ],
     alquerque: [
       b('sleepy', { a: 'cat', c: [0xf0dcc0, 0xfff8ee, 0x3a6ad8], held: 'piece', ex: ['scarf'], sc: 0x3a6ad8 }, 'パティオニャン|Patiokit|庭院喵|庭院喵|파티오냥|Патиокит|पैटियोकिट|باتيوكيت'),
