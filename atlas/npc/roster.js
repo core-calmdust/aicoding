@@ -457,17 +457,18 @@
     // 日本麻雀連盟 of the writer Kikuchi Kan (1929), and the three dragons of the tiles (白・發・中) for the top (UR in the gacha)
     // (2026-11-28, ユーザー「クジャクパイみたいにしっかり麻雀モチーフなキャラに」) built of the game itself: the sparrow's wings, tail and crest are
     // 索子 bamboo, the cat IS a 五筒 tile (赤五 at SR) with a 点棒 tail, the owl's eyes are 一筒 rings, the dragon's crest the 三元牌
-    // ライアーダイス (liarsdice, 2026-12-05 ユーザー「ボスを新設してよい」): the Perudo of the Andes — a die, the leather cup, the doubter's
-    // "dudo!", the exact call "calza", the wild ones, the last-die "palifico" and the bluff king. PLACEHOLDER plush bodies for now: to be
-    // rebuilt as the game's own things (m.body, atlas/avatars/boss/liarsdice.js — see claude/atlamo-howto.md)
+    // ライアーダイス (liarsdice, 2026-12-05 ユーザー「ボスを新設してよい」, the same day built to the golf standard): every boss IS a thing of the
+    // table — a bone die, the leather cup, the revealed hand of five, the bid card, the ebony ace (the wild ones), a seat's name plate with one
+    // die left (palifico), and the top (UR): the tower of the five players' cups with the Inca sun. Bodies: atlas/avatars/boss/liarsdice.js;
+    // voices liarsdice1–7: atlas/npc/v/<lang>/liarsdice.js
     liarsdice: [
-      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff6d8, 0xd8283c], beak: 0xff9a3a, hat: 'cap', hc: [0xd8283c, 0xffffff], held: 'die' }, 'コロピヨ|Rollchick|骰骰鸡|骰骰雞|코로피요|Роллчик|रोलचिक|رولتشيك'),
-      b('merchant', { a: 'camel', c: [0xf0e6d6, 0xfffaf0, 0x8a4a2a], hat: 'straw', hc: [0xd8bd7c, 0x8a4a2a], held: 'die', ex: ['scarf'], sc: 0xc0301f }, 'カップリャマ|Cuplama|杯杯驼|杯杯駝|컵랴마|Каплама|कपलामा|كابلاما'),
-      b('trickster', { a: 'fox', c: [0xe8843a, 0xfff2e0, 0x2f6fb8], hat: 'bandana', hc: [0x2f6fb8], held: 'die', mouth: 'w' }, 'ドゥードコン|Dudofox|多多狐|多多狐|두도콘|Дудофокс|डूडोफ़ॉक्स|دودوفوكس'),
-      b('scholar', { a: 'monkey', c: [0x9a7a5a, 0xf4e6cc, 0x2f9e5b], hat: 'beret', hc: [0x2f9e5b], held: 'die', ex: ['glasses'] }, 'カルザル|Calzamonk|卡尔萨猴|卡爾薩猴|칼자루|Кальзамонк|काल्ज़ामंक|كالزامونك'),
-      b('cool', { a: 'jaguar', c: [0xc89a6a, 0xfff2dc, 0x2a2a38], hat: 'cap', hc: [0x2a2a38, 0xffffff], held: 'die', ex: ['scarf'], sc: 0x2a2a38 }, 'アスピューマ|Acepuma|王牌美洲狮|王牌美洲獅|아스퓨마|Эйспума|ऐसप्यूमा|إيسبوما'),
-      b('hothead', { a: 'hawk', c: [0x2a2a30, 0xfbfaf4, 0xd8283c], beak: 0xe0c070, hat: 'feathers', hc: [0xd8283c, 0xffd65a], held: 'die', ex: ['scarf'], sc: 0xfbfaf4 }, 'パリフィコンドル|Palificondor|独骰神鹰|獨骰神鷹|파리피콘도르|Палификондор|पालीफ़िकोंडोर|باليفيكوندور'),
-      b('king', { a: 'bird', c: [0xff8fb0, 0xffe0ea, 0xffd65a], beak: 0x2a2a30, hat: 'bigcrown', held: 'die', ex: ['cape', 'necklace'], cape: 0x8a2f72 }, 'ブラフラミンゴ|Blufflamingo|虚张火烈鸟|虛張火鶴|블러플라밍고|Блаффламинго|ब्लफ़्लेमिंगो|بلافلامينغو'),
+      b('liarsdice1', { body: 'die', c: [0xf6efe0, 0x2a2420, 0xd8283c], hc: [0xd8283c, 0xffffff] }, 'コロピヨ|Rollchick|骰骰鸡|骰骰雞|코로피요|Роллчик|रोलचिक|رولتشيك'),
+      b('liarsdice2', { body: 'cup', c: [0xc89660, 0xfaf4ea, 0xd8283c], hc: [0xd8283c, 0xf0c040] }, 'カップリャマ|Cuplama|杯杯驼|杯杯駝|컵랴마|Каплама|कपलामा|كابلاما'),
+      b('liarsdice3', { body: 'hand', c: [0xc8283a, 0xfff6ea, 0x2f6fb8], cape: 0x2f6fb8 }, 'ドゥードコン|Dudofox|多多狐|多多狐|두도콘|Дудофокс|डूडोफ़ॉक्स|دودوفوكس'),
+      b('liarsdice4', { body: 'bid', c: [0x6a4028, 0xfbf6ea, 0x2f9e5b] }, 'カルザル|Calzamonk|卡尔萨猴|卡爾薩猴|칼자루|Кальзамонк|काल्ज़ामंक|كالزامونك'),
+      b('liarsdice5', { body: 'ace', c: [0x2a2420, 0xd8283c, 0xffd23a], hc: [0x2a2a38, 0xffffff], sc: 0xd8283c }, 'アスピューマ|Acepuma|王牌美洲狮|王牌美洲獅|아스퓨마|Эйспума|ऐसप्यूमा|إيسبوما'),
+      b('liarsdice6', { body: 'plate', c: [0x5a3420, 0xe8c86a, 0xd8283c], hc: [0x2a2628, 0xfbfaf6, 0xd8283c], cape: 0xd8283c }, 'パリフィコンドル|Palificondor|独骰神鹰|獨骰神鷹|파리피콘도르|Палификондор|पालीफ़िकोंडोर|باليفيكوندور'),
+      b('liarsdice7', { body: 'tower', c: [0xe88aa8, 0xfff4e6, 0xffd65a], hc: [0xffd65a], cape: 0x8a2f72 }, 'ブラフラミンゴ|Blufflamingo|虚张火烈鸟|虛張火鶴|블러플라밍고|Блаффламинго|ब्लफ़्लेमिंगो|بلافلامينغو'),
     ],
     riichi: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/riichi.js — the bamboo sparrow, the 五筒 cat, the mahjong table, the dragon of 白・發・中
       b('riichi1', { body: 'sou', c: [0x3aa860, 0xfff4e0, 0xd8283c] }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
