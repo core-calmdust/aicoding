@@ -1894,3 +1894,28 @@ body[data-aq=day] .segs button:not(.on){color:#4a3424}
 .pauseov .pcard>b{justify-self:center}
 html[dir=rtl] .pauseov .pcard{direction:rtl}
 .pauseov .pcard .btn{min-width:0!important}
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「上メニューが大きすぎる、その下の⭐︎3情報などと統合できれば盤面をより大きく」) phones held upright: one slim bar
+   (‹ · LV 3-17 / 12/42マス ★★★0:39 · 0:12 · Ⅱ, 52 px), no room plate over the board, a slim band of three keys (52 px); the room gets
+   the rest. */
+.pmini{display:none}
+@media (max-width:999px) and (min-height:501px){
+  #play:not(.wl) .pbar{grid-template-columns:auto minmax(0,1fr) auto!important;padding:max(4px,env(safe-area-inset-top)) 8px 4px!important;margin-bottom:var(--sp-1)!important;min-height:52px;box-sizing:border-box}
+  #play:not(.wl) .pinfo{display:none!important}
+  #play:not(.wl) .pmini{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.25;text-align:center}
+  #play:not(.wl) .pmini b{font-family:'DotGothic16','Jost',sans-serif;font-size:var(--fs-3);color:var(--text);letter-spacing:.04em;white-space:nowrap}
+  #play:not(.wl) .pmini span{display:flex;gap:var(--sp-1);font-size:var(--fs-1);color:var(--mute);white-space:nowrap}
+  #play:not(.wl) .pmini em{font-style:normal}
+  #play:not(.wl) .pmini i{font-style:normal;color:#8a5400;font-family:'DotGothic16','Jost',sans-serif}
+  body[data-aq=night] #play:not(.wl) .pmini i{color:#ffcf6e}
+  #play:not(.wl) .pmini i.over{color:var(--mute)}
+  #play:not(.wl) .pmini i.over::after{content:'×';margin-inline-start:2px}
+  #play:not(.wl) .pmini i:empty{display:none}
+  #play:not(.wl) .ptime{font-size:var(--fs-3)!important;min-width:2.8em}
+  #play:not(.wl) .pb{width:44px!important;height:44px!important}
+  #play:not(.wl) #pBoardWrap>.ppal{display:none!important}
+  #play:not(.wl) .pboard{margin:0!important}
+  #play:not(.wl) .pctl{margin:var(--sp-1) auto max(8px,env(safe-area-inset-bottom))!important;padding:4px!important;gap:4px!important}
+  #play:not(.wl) .cb{min-height:44px!important;height:44px!important}
+}
+@media (max-width:999px) and (min-height:501px){#play:not(.wl) .cb svg.pxi{width:36px!important;height:36px!important}}
