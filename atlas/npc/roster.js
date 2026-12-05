@@ -432,13 +432,13 @@
     // a merchant from Gujarat where the board was made, the London printer who registered the game in 1597, the well (31), the one who waits at 58,
     // the king of Spain to whom the Medici sent the game, and the grand duke who sent it (a golden goose).
     goose: [
-      b('goose1', { body: 'cell', c: [0xffe07a, 0xfff8e0, 0xff9a3a], hc: [0xf0d080, 0xff9a3a], sc: 0x3a6ad8 }, 'ガーピヨ|Gosling|小鹅啾|小鵝啾|꽥삐약|Гусёнок|गॉसलिंग|غوسلينغ'),
-      b('goose2', { body: 'chess', c: [0xd8b078, 0xfff0d8, 0xffd65a], hc: [0x2f7a4c, 0xffd65a], rc: 0xc83a4a }, 'グジャラクダ|Gujacamel|古吉驼驼|古吉駝駝|구자낙타|Гуджаверблюд|गुजाकैमल|غوجاجمل'),
-      b('goose3', { body: 'print', c: [0xf0e2c0, 0xf4eadc, 0x2a2a38], rc: 0x5a4a3a }, 'ハンモトホー|Printowl|版元咕|版元咕|판모토호|Принтаул|प्रिंटाउल|برينتاول'),
+      b('goose1', { body: 'cell', c: [0xffe07a, 0xfff8e0, 0xff9a3a] }, 'ガーピヨ|Gosling|小鹅啾|小鵝啾|꽥삐약|Гусёнок|गॉसलिंग|غوسلينغ'),
+      b('goose2', { body: 'chess', c: [0xd8b078, 0xfff0d8, 0xffd65a] }, 'グジャラクダ|Gujacamel|古吉驼驼|古吉駝駝|구자낙타|Гуджаверблюд|गुजाकैमल|غوجاجمل'),
+      b('goose3', { body: 'print', c: [0xf0e2c0, 0xf4eadc, 0x2a2a38] }, 'ハンモトホー|Printowl|版元咕|版元咕|판모토호|Принтаул|प्रिंटाउल|برينتاول'),
       b('goose4', { body: 'well', c: [0x6ab85a, 0x8a3a24, 0x3a6ad8] }, 'イドケロ|Wellfrog|井蛙呱|井蛙呱|우물개굴|Колодеквак|वेलफ़्रॉग|ويلفروغ'),
-      b('goose5', { body: 'death', c: [0x3a3044, 0xffffff, 0x2a2a38], rc: 0x5a3a6a }, 'ゴジュウハチ|Fiftyeight|五十八狼|五十八狼|오십팔랑|Пятьдесятвосемь|फ़िफ़्टीएट|فيفتي‌إيت'),
+      b('goose5', { body: 'death', c: [0x3a3044, 0xffffff, 0x2a2a38] }, 'ゴジュウハチ|Fiftyeight|五十八狼|五十八狼|오십팔랑|Пятьдесятвосемь|फ़िफ़्टीएट|فيفتي‌إيت'),
       b('goose6', { body: 'ship', c: [0x8a5a34, 0xfff0d0, 0x8a2a2a] }, 'フェリペオン|Felipeon|腓力狮王|腓力獅王|펠리페온|Фелипеон|फ़ेलिपियन|فيليبيون'),
-      b('goose7', { body: 'spiral', c: [0x8a5a34, 0xfff8e0, 0xa8472c], cape: 0xa8472c }, 'メディチガチョウ|Medigoose|美第奇金鹅|梅迪奇金鵝|메디치거위|Медигусь|मेडिगूस|ميديغوس'),
+      b('goose7', { body: 'spiral', c: [0x8a5a34, 0xfff8e0, 0xa8472c] }, 'メディチガチョウ|Medigoose|美第奇金鹅|梅迪奇金鵝|메디치거위|Медигусь|मेडिगूस|ميديغوس'),
     ],
     // 六博 (2026-11-23, the museum's liubo board, The Met 1994.285; a reconstruction of our own): the game's own words and Han China — an owlet
     // (梟: the piece stood on end), an otter that pulls the fish from the water, a diviner (the 博局占 slip from Yinwan: fortunes told on the liubo
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u5', v: 1 }, breakthrough: { av: 'b5', v: 1 }, hitblow: { av: 'h5', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b6', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f5', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l5', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u5', v: 1 }, ludo: { av: 'l6', v: 1 }, ur: { av: 'u6', v: 1 }, agon: { av: 'a5', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u5', v: 1 }, breakthrough: { av: 'b5', v: 1 }, hitblow: { av: 'h5', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b6', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f5', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g6', v: 1 }, liubo: { av: 'l5', v: 1 }, janggi: { av: 'j5', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u5', v: 1 }, ludo: { av: 'l6', v: 1 }, ur: { av: 'u6', v: 1 }, agon: { av: 'a5', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
