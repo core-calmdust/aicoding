@@ -565,7 +565,7 @@ function create(canvas, opts) {
     ovl.classList.toggle('hx', !!L.hex);
     const hexSvg = L.hex ? `<svg class="hxr" viewBox="0 0 100 100">${(() => { const a = hexPts(50, 50, 44, L.ho).map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); return `<polygon points="${a}"/>`; })()}</svg>` : '';
     const put = (i, cls, extra) => { const r = cellRect(i), e = document.createElement('i'); e.className = 'mb-o ' + cls; e.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.s}px;height:${r.s}px`; e.innerHTML = hexSvg + (extra || ''); ovl.appendChild(e); return e; };
-    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', L.hex ? '<svg class="hxd" viewBox="0 0 40 40"><path d="M20 8c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/><path d="M16 24a4 4 0 0 0 3 4"/></svg>' : '<svg viewBox="0 0 40 40"><path d="M20 31v-9"/><path d="M20 23c-6 1-10-2-11-8 6-1 10 2 11 8z"/><path d="M20 21c5-1 8-5 8-10-6 0-9 4-8 10z"/></svg>');
+    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', '<svg class="hxd" viewBox="0 0 40 40"><path d="M20 8c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/><path d="M16 24a4 4 0 0 0 3 4"/></svg>');
     if (hintH) {
       hintH.from.forEach(i => put(i, 'mb-from'));
       hintH.safe.forEach(i => put(i, 'mb-safe'));

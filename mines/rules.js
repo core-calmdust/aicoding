@@ -264,7 +264,7 @@ function open(p) {
   if (!LES) { lesLoad().then(L => { if (L) open(p); }); return; }
   pushEntry();
   course = 'rules'; PAGES = RULES;
-  const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+  const wrap = $('#rulesWrap'); wrap.hidden = false; void wrap.offsetWidth; wrap.classList.add('on');
   if (!built) build();
   dir = 1; page = Math.max(0, Math.min(PAGES.length - 1, p | 0)); fitW = 0; render();
 }
@@ -272,7 +272,7 @@ function lesson(id) {
   LES = null; lesLoad().then(L => { if (!L || !L[id]) return;
     pushEntry();
     course = 'les'; PAGES = lessonPages(id);
-    const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+    const wrap = $('#rulesWrap'); wrap.hidden = false; void wrap.offsetWidth; wrap.classList.add('on');
     if (!built) build();
     dir = 1; page = 0; fitW = 0; render(); });
 }

@@ -208,7 +208,9 @@ function sceneSvg(id, o) {
   // bees' flight paths: dotted loops with a tiny bee at the end
   for (let k = 0; k < 2; k++) { const x0 = W * (.3 + k * .35 + r() * .1), y0 = H * (.35 + r() * .15), s0 = Math.min(W, H) * .05;
     b += `<path d="M${f1(x0)} ${f1(y0)}c${f1(s0)} ${f1(-s0)} ${f1(s0 * 2)} ${f1(s0)} ${f1(s0 * 3)} 0s${f1(s0 * 1.5)} ${f1(-s0 * 1.2)} ${f1(s0 * 2.5)} ${f1(-s0 * .4)}" fill="none" stroke="${O(.55, .06, 60)}" stroke-width="${f1(s0 * .05)}" stroke-dasharray="${f1(s0 * .12)} ${f1(s0 * .16)}" opacity=".55"/>`;
-    const bx = x0 + s0 * 5.5, by = y0 - s0 * .4, bs = s0 * .28; b += `<g transform="translate(${f1(bx)} ${f1(by)})"><ellipse cx="${f1(-bs * .3)}" cy="${f1(-bs * .8)}" rx="${f1(bs * .55)}" ry="${f1(bs * .38)}" fill="#fff" opacity=".9"/><ellipse rx="${f1(bs)}" ry="${f1(bs * .78)}" fill="#ffc21f" stroke="#3a2a12" stroke-width="${f1(bs * .12)}"/><path d="M${f1(-bs * .2)} ${f1(-bs * .74)}v${f1(bs * 1.48)}M${f1(bs * .35)} ${f1(-bs * .66)}v${f1(bs * 1.32)}" stroke="#3a2a12" stroke-width="${f1(bs * .22)}"/></g>`; }
+    const bx = x0 + s0 * 5.5, by = y0 - s0 * .4, bs = s0 * .28;
+    // (2026-12-05 「B もちふわ」) the bee at the end of the path is ネクタ's kind (bee.js), not a striped oval
+    if (window.NectaBee) { const k2 = bs * 3.2 / 120; b += `<g transform="translate(${f1(bx - 60 * k2)} ${f1(by - 70 * k2)}) scale(${(k2).toFixed(4)})">${NectaBee.inner('happy', { acc: false, fx: false })}</g>`; } }
   // grass in front
   let g = '';
   for (let i = 0; i < (o === 'l' ? 60 : 36); i++) { const x = r() * W, y = H * (.93 + r() * .06), hh = H * (.02 + r() * .03); g += `M${f1(x)} ${f1(y + hh)}q${f1(hh * .1)} ${f1(-hh * .7)} ${f1((r() - .5) * hh)} ${f1(-hh)}q${f1(hh * .2)} ${f1(hh * .6)} ${f1(hh * .25)} ${f1(hh)}Z`; }
