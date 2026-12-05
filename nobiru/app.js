@@ -655,7 +655,8 @@ function showPal(sc) {
   el.querySelectorAll('[data-rule]').forEach(b => { b.onclick = e => { e.stopPropagation(); const x = b.dataset.rule; tip(t('rule.' + x) + ' · ' + t('rule.' + x + '.s'), 3200); }; });
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
-function setupPlay(P, head) {
+function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted or shrunk from a clear card — put back at once, not eased)
+  { const bw = $('#board'); if (bw) { bw.style.transition = 'none'; liftRoom(true); void bw.offsetWidth; bw.style.transition = ''; } }
   show('play'); ensureBoard();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
@@ -852,7 +853,10 @@ function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.rem
 // (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
 // if it must, shrinks a little into the space above the card, so the finished room stays in view
 function liftRoom(off) {
-  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; w.style.pointerEvents = off ? '' : 'none';   // (lifted, its clear corners must not cover the top bar's ‹: COMMON 2026-12-05) if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
+  const w = $('#board'); if (!w) return; w.style.transform = ''; w.style.transformOrigin = ''; w.style.pointerEvents = off ? '' : 'none';   // (lifted, its clear corners must not cover the top bar's ‹: COMMON 2026-12-05)
+  // (2026-12-05 ユーザー「次のステージに移動するとちっちゃくなる」: this test sat inside the comment above, so the lift ran always — on
+  // PC too and on closeClear(true) — and the next stage kept the shrunken, raised canvas)
+  if (off || !board || !board.puzzle || innerWidth > innerHeight || innerWidth >= 760) return;
   const box = $('#clearOv .cbox'), bar = $('.pbar'); if (!box || !bar) return;
   const m = board.metrics, P = board.puzzle, cv = $('#pBoardWrap').getBoundingClientRect(), fr = m.cs / 16 * 9;   // (the canvas fills the board, which never moves)
   const top = cv.top + m.y0 - fr, bot = cv.top + m.y0 + m.cs * P.h + fr, room = bot - top, lim = Math.max(bar.getBoundingClientRect().bottom, ($('#pPal') || bar).getBoundingClientRect().bottom) + 4, bx = box.getBoundingClientRect(), tf = getComputedStyle(box).transform, mx = tf && tf !== 'none' ? new DOMMatrix(tf) : null,
