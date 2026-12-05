@@ -398,3 +398,16 @@ body.in-puzzle .st-card{display:none}
   .card.controls{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .rt-intro-facts span small,.rt-intro-facts span em,.rt-intro-facts span i,.rt-intro-facts span b{font-size:12px!important}   /* (ルールツアーの紹介の表：発祥・人数・1局の目安 を12pxに) */
+/* (2026-12-04 再レビュー：結果がヘッダーのホームと「世界のボドゲ大百科」を覆い、1回目のタップは閉じるだけだった）結果は画面全体を覆わない
+   小さな層にする：周りは影で暗くするだけ（影はタップを受けない）なので、ヘッダーのホーム・大百科へのリンクは1回で効き、
+   ブラウザの戻るも履歴を1つ足さない（shared/overlayback.js は画面の大半を覆う層だけを数える）。 */
+.res-layer{position:fixed;left:50%;top:50%;z-index:70;width:min(460px,calc(100vw - 32px));transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.res-layer.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.res-layer .modal{transform:none;width:100%;box-shadow:0 0 0 100vmax rgba(10,4,16,.45),0 24px 60px rgba(0,0,0,.55)}
+.res-home{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;text-decoration:none;width:100%}   /* (2026-12-05 ユーザー：結果からホームへ) ヘッダーのホームと同じ行き先（homeback.js が大百科から来たときは大百科へ） */
+.res-home svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pl-tot{display:flex;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}   /* (2026-12-05) 同盟戦：チームの合計点 */
+.pl-tot span{flex:1;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap;min-width:0}
+.pl-tot i{width:10px;height:10px;border-radius:50%;flex:none}.pl-tot b{margin-inline-start:auto;color:var(--ink,#fff);font-size:13px}
+.res-layer .modal{max-height:calc(100dvh - 20px);overflow:auto}
+@media (max-height:480px){.res-layer .res-badge{margin-bottom:2px;transform:scale(.8)}.res-layer .modal-actions{margin-top:12px}.res-layer .mbtn{height:42px}.res-layer .res-home{margin-top:8px}}
