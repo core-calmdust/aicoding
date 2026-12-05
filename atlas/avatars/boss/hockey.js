@@ -8,7 +8,7 @@
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
   const { K, T, V3, blob, mesh, M, ell, face: face0, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, capeOn } = AtlasBoss3D.kit;
   const face = (g, sf, o = {}) => { const n0 = g.children.length, r = face0(g, sf, o); g.traverse(c => { c.userData.face = true; }); g.children.forEach((c, i) => { if (i < n0) c.traverse(d => { d.userData.face = false; }); }); return r; };   // marks the face's parts (eyes, mouth, blush) so treasure() leaves them
-  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const stars = () => {};   // (2026-12-05 レビュー：頭の後ろのキラキラの弧は実質の光輪なので出さない。格は体の素材で)
   const brows = (g, surf, gap, v, k = .3) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * k); g.add(b); });
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
@@ -25,7 +25,10 @@
   // gear's woven black) → SSR/UR chrome with gold — the body's own prints and markings stay
   const carbonM = () => { const d = K.decal('hk-carbon', 64, 64, (x, W) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#2a2d34' : '#16181d'; x.fillRect(i * 8, j * 8, 8, 8); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(i * 8, j * 8, 8, 2); } }); const t = d.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(6, 6); return M({ map: t, roughness: .18, metalness: .2 }); };
   const chromeM = () => M({ color: 0xdfe5ee, roughness: .12, metalness: .55 });   // (bright: the boss renders have no environment map, a full metal reads dark)
-  const lad = (tier, base) => tier >= 3 ? chromeM() : tier >= 2 ? carbonM() : tier >= 1 ? fixed(base, { rough: .25 }) : pl(base, { rough: .45 });
+  // R: the team's livery — the same plastic, glossy, with racing stripes (white and red) moulded in
+  const hexS = c => '#' + c.toString(16).padStart(6, '0');
+  const stripeM = base => { const d = K.decal('hk-stripe-' + base, 64, 64, (x, W) => { x.fillStyle = hexS(base); x.fillRect(0, 0, W, W); x.fillStyle = '#ffffff'; x.fillRect(0, W * .3, W, W * .12); x.fillRect(0, W * .58, W, W * .12); x.fillStyle = '#d83a4a'; x.fillRect(0, W * .45, W, W * .1); }); return M({ map: d.map, roughness: .22 }); };
+  const lad = (tier, base) => tier >= 3 ? chromeM() : tier >= 2 ? carbonM() : tier >= 1 ? stripeM(base) : pl(base, { rough: .45 });
   const mallet = (col, r = .2, L) => { const g = new T.Group(), m = pl(col, { rough: .4 }); put(g, cyl(r, r * 1.05, r * .3, m, 28), [0, r * .15, 0]); put(g, cyl(r * .6, r * .9, r * .5, m, 28), [0, r * .55, 0]); blob(g, m, [0, r * 1.0, 0], [r * .45, r * .4, r * .45]); return g; };
   const puff = (g, p, s) => { const m = M({ color: 0xffffff, transparent: true, opacity: .55, roughness: 1, depthWrite: false }); [0, 1, 2].forEach(i => { const b = blob(g, m, [p[0] + (i - 1) * s * .5, p[1] + i * s * .3, p[2]], s * (.6 - i * .12)); noShadow(b); }); };
 
@@ -39,7 +42,7 @@
   /* リンクペン (Lv.1–3): the puck — a fat black disc standing on its edge, the face on its flat side with a white ring, a penguin's
      flippers, beak and orange feet. R a knitted bobble hat, SR a team scarf and a red stripe round the rim, SSR a gold rim */
   function puck(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), blk = tier >= 3 ? chromeM() : tier >= 2 ? carbonM() : puckM(false), wht = pl(0xffffff);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), blk = tier >= 3 ? chromeM() : tier >= 2 ? fixed(0x3a7ae8, { rough: .06, glow: .3 }) : puckM(false)   /* SR: the TV broadcast's blue-lit puck (FoxTrax, 1996) */, wht = pl(0xffffff);
     const cy = 1.0, R = .82, D = .5; put(g, cyl(R, R, D, blk, 48), [0, cy, 0], [Math.PI / 2, 0, 0]);
     put(g, tor(R, .04, fixed(0x3a3d48, { rough: .4 })), [0, cy, D / 2]); put(g, tor(R, .04, fixed(0x3a3d48, { rough: .4 })), [0, cy, -D / 2]);
     for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; put(g, mesh(new T.BoxGeometry(.03, .04, D * .9), fixed(0x2a2d36)), [Math.cos(a) * R, cy + Math.sin(a) * R, 0], [0, 0, a]); }   // the knurled edge
@@ -50,9 +53,7 @@
     [-1, 1].forEach(s => { blob(g, blk, [s * .86, cy - .1, .06], [.1, .32, .14], [0, 0, s * .5]); blob(g, pl(0xffa83a), [s * .3, .05, .16], [.18, .05, .22]); });
     const surf = flatS(0, cy + .26, D / 2 + .012);
     const eyes = face(g, flatS(0, cy + .3, D / 2 + .05), { er: .085, gap: .22, v: 0, mouth: 'none', by: .14, bx: .14 });
-    if (R1) { const bm = pl(BLUE); blob(g, bm, [0, cy + R - .06, 0], [.42, .26, .3]); put(g, tor(.38, .07, pl(0xffffff)), [0, cy + R - .2, 0], [Math.PI / 2, 0, 0]); blob(g, pl(0xffffff), [0, cy + R + .22, 0], .1); }
-    if (R2) { const sm = pl(RED); put(g, tor(.5, .09, sm), [0, cy - R + .14, .05], [Math.PI / 2, 0, 0]); blob(g, sm, [.3, cy - R - .12, .3], [.09, .22, .05], [0, 0, .25]); [0, 1].forEach(i => blob(g, pl(0xffffff), [.3, cy - R - .02 - i * .12, .34], [.09, .025, .05], [0, 0, .25]));
-      [-1, 1].forEach(s => { const gm = pl(s < 0 ? RED : BLUE, { rough: .6 }); K.sq(g, gm, [s * 1.0, cy - .32, .2], [.3, .34, .3], .5); put(g, cyl(.13, .13, .12, pl(0xffffff), 16), [s * .96, cy - .1, .2]); }); }   // big hockey gloves
+    if (R1) { put(g, tor(.72, .05, pl(RED)), [0, cy, D / 2 + .02]); put(g, tor(.64, .025, pl(0xffffff)), [0, cy, D / 2 + .02]); for (let k = 0; k < 2; k++) put(g, tor(R + .01, .03, pl(k ? RED : 0xffffff)), [0, cy, (k ? -1 : 1) * (D / 2 - .06)]); }   /* R: the official puck's printed rings */
     if (L) { inlay(g, [0, cy - .12, D / 2 + .05], .56, 1, false, 12); [D / 2, -D / 2].forEach(z0 => put(g, tor(R, .045, goldM()), [0, cy, z0])); stars(g, cy + R + .3, 1.3); }
     g.userData.head = [1.2, .8, .1]; g.userData.top = [0, cy + R + (R1 ? .35 : .1), 0, 0];
     return alive(g, eyes);
@@ -77,10 +78,6 @@
     const surf = flatS(0, 1.3, .48);
     const eyes = face(g, surf, { er: .09, gap: .2, v: .04, mouth: 'smile', mw: .07, my: .18, by: .1, bx: .14 });
     blob(g, fixed(0x3a2a20), [0, 1.22, .5], [.05, .035, .02]);
-    if (R1) { const cp = new T.Group(), m = pl(0x2a2a38); blob(cp, m, [0, .1, 0], [.4, .22, .36]); blob(cp, m, [0, .02, -.36], [.26, .03, .2]); cp.position.set(0, 1.86, .04); g.add(cp);
-      const tk = put(g, cyl(.13, .13, .03, fixed(0xd8a03a, { rough: .35 }), 24), [-.84, .82, .3], [Math.PI / 2, 0, 0]); }
-    if (R2) { const v = pl(0x2a6a4a, { rough: .7 }); [-1, 1].forEach(s => K.sq(g, v, [s * .4, .9, .4], [.34, .9, .14], .4)); put(g, mesh(new T.BoxGeometry(.16, .06, .02), pl(0xffffff)), [.4, 1.18, .48]);
-      blob(g, pl(0x8a5a38), [.7, .5, .2], [.14, .16, .1]); }
     if (L) { [[-.1, .7, .49], [.12, .7, .49]].forEach(([x0, y0, z0], i) => blob(g, i ? gemM(0xff3d6e) : goldM(), [x0, y0, z0 + .02], .05)); stars(g, 2.2, 1.3); }
     g.userData.head = [1.2, .8, .1]; g.userData.top = [0, R1 ? 2.15 : 2.0, 0, 0];
     return alive(g, eyes);
@@ -99,9 +96,7 @@
     const surf = ell(V3(0, .9, 0), [.6, .5, .6]);
     const eyes = face(g, surf, { er: .09, gap: .22, v: .14, mouth: 'w', mw: .07, my: .2, by: .1, bx: .14 }); blob(g, fixed(INK), [0, .94, .6], [.05, .035, .02]);
     if (sp.rank >= .45) brows(g, surf, .22, .32, .3);
-    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(false), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); hat(g, 'cap', [BLUE, 0xffffff], L, [0, 1.84, -.02], .62); }
-    if (R2) { const j = pl(BLUE, { rough: .7 }); put(g, cyl(.6, .8, .42, j, 48), [0, .5, 0]); [-1, 1].forEach(s => put(g, tor(.6 + (s > 0 ? .19 : 0), .03, pl(0xffffff)), [0, s > 0 ? .3 : .7, 0], [Math.PI / 2, 0, 0]));
-      const nb = noShadow(mesh(new T.PlaneGeometry(.3, .26), K.decal('hk-num9', 96, 84, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = '900 72px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('9', W / 2, H / 2 + 4); }))); nb.position.set(0, .5, .74); nb.rotation.x = -.35; g.add(nb); }
+    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(false), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); }
     if (L) { inlay(g, [0, .22, 0], .9, 1, true, 16); put(g, tor(.27, .035, goldM()), [0, 1.2, 0], [Math.PI / 2, 0, 0]); put(g, tor(.27, .035, goldM()), [0, 1.52, 0], [Math.PI / 2, 0, 0]); stars(g, 2.2, 1.3); }
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, 2.1, 0, 0];
     return alive(g, eyes);
@@ -124,7 +119,7 @@
     const eyes = face(g, surf, { er: .09, gap: .24, v: .02, mouth: 'none', by: .1, bx: .16 }); brows(g, surf, .24, .18, .32);
     blob(g, fixed(INK), [0, 1.08, .47], [.06, .04, .02]);
     if (R1) { const mk = new T.Group(); [-.12, 0, .12].forEach(x0 => put(mk, mesh(new T.BoxGeometry(.018, .5, .02), fixed(0xc8ccd8, { rough: .3 })), [x0, 0, 0])); [-.12, 0, .12].forEach(y0 => put(mk, mesh(new T.BoxGeometry(.5, .018, .02), fixed(0xc8ccd8, { rough: .3 })), [0, y0, 0]));
-      mk.position.set(0, 1.22, .5); mk.scale.set(1.6, .9, 1); g.add(mk); hat(g, 'helmet', [0xeef0f6, L ? 0xffd65a : RED], L, [0, 1.74, .08], .8);
+      mk.position.set(0, 1.22, .5); mk.scale.set(1.6, .9, 1); g.add(mk);
       const st = new T.Group(), sm = pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.3, .07), sm), [0, .65, 0]); K.sq(st, sm, [.2, .02, 0], [.5, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .2, .08), pl(0x2a2d36)), [0, 1.2, 0]); st.position.set(1.15, .05, .3); st.rotation.z = .12; g.add(st); }
     if (R2) { const pd = pl(RED, { rough: .6 }); K.sq(g, pd, [0, .88, .52], [.9, .24, .1], .4); [-1, 1].forEach(s => K.sq(g, pd, [s * .86, .8, .3], [.32, .72, .14], .4)); K.sq(g, pl(0xffffff), [-1.06, .9, .3], [.06, .5, .44], .3); }
     if (L) stars(g, 2.25, 1.45);
@@ -143,7 +138,7 @@
     K.sq(g, pl(0xf0dcc8), [0, 1.18, .28], [.42, .26, .14], .5); [-1, 1].forEach(s => blob(g, fixed(INK), [s * .09, 1.18, .36], [.03, .03, .01])); put(g, tor(.07, .018, fixed(0xc8ccd8, { rough: .3 })), [0, 1.08, .36]);
     const surf = flatS(0, 1.46, .22);
     const eyes = face(g, surf, { er: .09, gap: .26, v: 0, mouth: 'none', by: .1, bx: .14 }); brows(g, surf, .26, .17, .35);
-    if (R1) { [[-.4, 1.95], [.36, 2.05], [0, 2.2]].forEach(([x0, y0]) => puff(g, [x0, y0, .1], .14)); hat(g, 'bandana', [RED], L, [0, 1.95, -.02], .7); }
+    if (R1) { [[-.4, 1.95], [.36, 2.05], [0, 2.2]].forEach(([x0, y0]) => puff(g, [x0, y0, .1], .14)); }
     if (R2) { const bd = pl(0xffffff, { rough: .5 }); K.sq(g, bd, [0, .42, .3], [1.46, .3, .12], .3); put(g, mesh(new T.BoxGeometry(1.44, .06, .02), pl(RED)), [0, .52, .37]); [-1, 1].forEach(s => K.sq(g, bd, [s * .8, .9, .1], [.14, 1.1, .44], .3));
       const st = new T.Group(), sm = pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.5, .07), sm), [0, .75, 0]); K.sq(st, sm, [.22, .02, 0], [.52, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .22, .08), pl(0x2a2d36)), [0, 1.4, 0]); st.position.set(1.05, .05, .35); st.rotation.z = .12; g.add(st); }
     if (L) { inlay(g, [0, 1.0, .22], .22, 1, false, 8); stars(g, 2.35, 1.4); }
@@ -167,7 +162,7 @@
     [-1, 1].forEach(s => { put(g, cone(.12, .34, feath, 8), [s * .58, 1.86, -.02], [0, 0, -s * .35]); blob(g, feath, [s * .86, 1.0, .02], [.12, .4, .2], [0, 0, s * .2]);
       put(g, cyl(.04, .04, .3, fixed(0x3a3d48), 8), [s * .4, .15, 0]); blob(g, pl(0xf0a030), [s * .4, .03, .12], [.12, .04, .14]); });
     const eyes = face(g, flatS(0, 1.44, .335), { er: .085, gap: .24, v: 0, mouth: 'none', by: .14, bx: .14 }); if (sp.rank >= .55) brows(g, flatS(0, 1.44, .34), .24, .2, .2);
-    if (R1) { hat(g, 'mortar', [0x2a2a38, BLUE], L, [0, 1.72, -.02], .8); const wh = new T.Group(); put(wh, tor(.3, .01, pl(RED)), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); K.sq(wh, fixed(0xc8ccd8, { rough: .25 }), [-.86, -.4, .3], [.14, .08, .08], .4); wh.position.set(0, 1.0, 0); g.add(wh); }
+    if (R1) { const wh = new T.Group(); put(wh, tor(.3, .01, pl(RED)), [0, 0, 0], [Math.PI / 2 - .3, 0, 0]); K.sq(wh, fixed(0xc8ccd8, { rough: .25 }), [-.86, -.4, .3], [.14, .08, .08], .4); wh.position.set(0, 1.0, 0); g.add(wh); }
     if (R2) { [-1, 1].forEach(s => { K.sq(g, fixed(0x3a3d48), [s * .96, 1.5, 0], [.3, .4, .4], .3); put(g, cyl(.12, .12, .02, fixed(0x101218), 24), [s * .96, 1.5, .2], [Math.PI / 2, 0, 0]); });
       put(g, cyl(.12, .14, .2, fixed(RED, { glow: .5, rough: .2 }), 20), [0, 2.32, 0]); [-1, 1].forEach(s => put(g, tor(.17, .02, fixed(L ? 0xffd65a : 0x2a2233)), [s * .24, 1.44, .36])); }
     if (L) stars(g, 2.45, 1.45);
@@ -180,10 +175,9 @@
      on the top corners. R a knit hat and the scarf, SR a varsity sweater round the box and a pennant, UR a gold frame, the trophy cup,
      the cape and the stars */
   function munro(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wood = tier >= 2 ? fixed(0x5a2e16, { rough: .08 }) : pl(0x9a6a40, { rough: tier >= 1 ? .35 : .55 }), fur = pl(0x8a6a50), ice = pl(ICE, { rough: .6 });
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wood = tier >= 2 ? fixed(0x5a2e16, { rough: .08 }) : tier >= 1 ? (() => { const d = K.decal('hk-inlay', 64, 64, (x, W) => { x.fillStyle = '#9a6a40'; x.fillRect(0, 0, W, W); x.fillStyle = '#e8d0a0'; x.fillRect(0, W * .2, W, W * .08); x.fillRect(0, W * .72, W, W * .08); x.fillStyle = '#3a2010'; x.fillRect(0, W * .46, W, W * .08); }); return M({ map: d.map, roughness: .3 }); })() : pl(0x9a6a40, { rough: .55 }), fur = pl(0x8a6a50), ice = pl(ICE, { rough: .6 });
     const W = 1.5, H = .9, D = 1.1, y0 = .2;
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => blob(g, fur, [a * .52, .1, b * .38], [.17, .1, .17]));
-    if (R2) { const sw = pl(0x2a4a8a, { rough: .8 }); K.sq(g, sw, [0, y0 + .32, 0], [W + .1, .5, D + .1], .25); [0, 1].forEach(i => put(g, mesh(new T.BoxGeometry(W + .12, .05, D + .12), pl(0xffffff)), [0, y0 + .18 + i * .14, 0])); }
     K.sq(g, wood, [0, y0 + H / 2, 0], [W, H, D], .18);
     const top = y0 + H; put(g, mesh(new T.BoxGeometry(W - .16, .02, D - .16), ice), [0, top + .005, 0]);
     const tp = noShadow(mesh(new T.PlaneGeometry(D - .18, W - .18), rinkTex('m', false, false))); tp.rotation.set(-Math.PI / 2, 0, Math.PI / 2); tp.position.set(0, top + .02, 0); g.add(tp);
@@ -197,7 +191,6 @@
     K.sq(g, pl(0xf4e2cc), [0, y0 + .4, D / 2 + .02], [.36, .24, .1], .5); blob(g, fixed(INK), [0, y0 + .46, D / 2 + .08], [.06, .04, .03]);
     const surf = flatS(0, y0 + .66, D / 2 + .005);
     const eyes = face(g, surf, { er: .09, gap: .28, v: 0, mouth: 'none', by: .14, bx: .14 }); brows(g, surf, .28, .17, .25);
-    if (R1) { const sc = pl(RED); put(g, tor(.5, .06, sc), [.0, top + .2, -.42], [Math.PI / 2, 0, 0], [1, .5, 1]); }
     if (R2) { const pn = new T.Group(); put(pn, cyl(.015, .015, .9, pl(0x8a5a38), 6), [0, .45, 0]); const f = mesh(new T.ConeGeometry(.14, .56, 3), pl(0x2a4a8a)); f.rotation.z = -Math.PI / 2; f.scale.z = .2; f.position.set(.28, .78, 0); pn.add(f); pn.position.set(W / 2 + .1, top, -.4); g.add(pn); }
     if (L) { const gm = goldM(); [[0, y0 + .02, D / 2 + .01, W, .05], [0, top + .13, D / 2 + .01, W, .05]].forEach(([x0, yy, z0, w, h]) => put(g, mesh(new T.BoxGeometry(w, h, .04), gm), [x0, yy, z0])); }   /* SSR: gold mouldings along the walnut box's own edges */
     if (L) { const cup = new T.Group(), gm = goldM(); put(cup, cyl(.12, .18, .12, gm, 24), [0, .06, 0]); put(cup, cyl(.04, .06, .26, gm, 16), [0, .25, 0]); put(cup, cyl(.26, .1, .3, gm, 24), [0, .52, 0]); [-1, 1].forEach(s => put(cup, tor(.08, .02, gm), [s * .26, .52, 0], [0, 0, Math.PI / 2]));
