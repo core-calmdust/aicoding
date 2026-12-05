@@ -10,6 +10,7 @@
      オプション: --only=result|tour|align   --acts=back,hist,tab（結果で試す操作を絞る）   --out=/tmp/ui-audit   --v（詳しく）
      --vp=1440x900 / 1920x1080 / 1024x768t（t = タッチのタブレット）: 画面の大きさ（既定は iPhone 13）
      --only=hdr（--vp と）: ホーム・ルール・設定・遊ぶ画面・結果で共通ヘッダーが出ているか（不透明な画面に隠れていないか）
+     --skins=式 --skin=式（$ID を置き換え）: JS で切り替える見た目（スキン）を同じページで全部着て測る（align と）
      --themes（align と）: CSS にある盤・画面のテーマ（html/body の data-bd・data-theme・data-skin）をすべて切り替えて測る
      align: 遊ぶ画面の「揃い」（幅の広い札・盤・下のボタン帯の左右の端 ±2px、同じ行の札の上端・高さ ±2px。claude/quality-bar.md）
    サーバーは不要（リポジトリのファイルを request routing で返す。外への通信は止める）。
@@ -74,6 +75,8 @@ for (const g of ['hearts', 'bridge', 'guandan', 'liarsdice']) R[g] = CARDRES;
 for (const g of ['senet', 'ur']) R[g] = { back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: [`busyToken++; thinking = 0; game.end = { winner: 1 - game.human, why: 'resign' }; game.roll = null; cur = game.plies.length; reviewing = false; update(); onGameEnd()`, 'wait:2500'] } } };
 R.diamond = { src: ['app.js'], back: 'a.home, .hb-home', ends: { resign: { start: ['wait:1500'], finish: ['resign()', 'wait:600', { tap: '.rsg-ov.show .yes' }, 'wait:2500'] } } };
 for (const g of ['poker', 'blackjack', 'baccarat']) R[g] = { back: 'a.home, .hb-home', ends: {} };
+// the games with their own title screen (arcade, story, mahjong portal): the home (title), rules and settings only — no end to play to here
+for (const g of ['comet', 'comet-plus', 'lampblack', 'mahjong', 'dreadnoughts', 'stormshade', 'hexdeck', 'wyrm', 'overkill']) R[g] = R[g] || { back: 'a.home, .hb-home, #homeLink, a.homebtn', ends: {}, tour: false };
 for (const g of ['agon', 'alquerque', 'amazons', 'backgammon', 'breakthrough', 'checkers', 'chess', 'connect4', 'dots', 'fanorona', 'foxgeese', 'go', 'gomoku', 'hex', 'janggi', 'konane', 'latrunculi', 'mancala', 'morris', 'patolli', 'reversi', 'senet', 'shogi', 'tafl', 'ugolki', 'ur', 'uttt', 'xiangqi', 'ludo',
   'baccarat', 'blackjack', 'bridge', 'chaturaji', 'diamond', 'domino', 'guandan', 'hearts', 'liarsdice', 'poker', 'hanafuda']) R[g] = R[g] || BOARD;
 
@@ -401,6 +404,11 @@ async function auditAlign(browser, game, rec, res) {
     res.info.push(`共通ヘッダー: ホーム ${h0 || 'なし'} / 遊ぶ画面 ${h1 || 'なし'}`);
     if (opt.vp && (!h0 || !h1)) res.fails.push({ type: 'NOHEADER', where: tag, how: `共通ヘッダーが出ていない画面：${[!h0 && 'ホーム', !h1 && '遊ぶ画面'].filter(Boolean).join('・')}` });
     if (opt.eval) { await run(page, [String(opt.eval)], rec); await sleep(page, 1200); }   // (--eval=…: e.g. a theme, document.body.dataset.skin='night')
+    // --skins=EXPR (a list of ids, in the page) and --skin=EXPR with $ID (wears one): every look measured in the same page
+    const variants = opt.skins ? await page.evaluate(x => { try { return (0, eval)(x); } catch (e) { return []; } }, String(opt.skins)).catch(() => []) : [null];
+    for (const vid of variants) {
+    if (vid != null) { await page.evaluate(x => { try { (0, eval)(x); } catch (e) {} }, String(opt.skin).replace(/\$ID/g, JSON.stringify(vid))).catch(() => {}); await sleep(page, 500); }
+    const nf0 = res.fails.length;
     const m = await page.evaluate((MINW) => {
       const W = innerWidth, H = innerHeight;
       const card = e => { const s = getComputedStyle(e); const bg = s.backgroundColor, a = /rgba?\(([^)]+)\)/.exec(bg); const alpha = a ? (a[1].split(',')[3] === undefined ? 1 : +a[1].split(',')[3]) : 0; return alpha > .04 || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none' || e.tagName === 'CANVAS'; };
@@ -412,7 +420,8 @@ async function auditAlign(browser, game, rec, res) {
       const ring = s => { let m = 0; if (!s.boxShadow || s.boxShadow === 'none') return 0; for (const part of s.boxShadow.split(/,(?![^()]*\))/)) { if (/inset/.test(part)) continue; const n = (part.replace(/rgba?\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); if (n.length >= 4 && n[0] === 0 && n[1] === 0 && n[2] === 0) m = Math.max(m, n[3]); } return m; };
       const walk = (n, d) => { for (const e of n.children) { if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(e.tagName)) continue; if (getComputedStyle(e).display === 'contents') { if (d < 10) walk(e, d + 1); continue; } if (!shown(e)) continue; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
         const full = (r.width >= W - 1 && r.height >= H * .9) || s.pointerEvents === 'none' || /toast|tip|fx/i.test(typeof e.className === 'string' ? e.className + ' ' + e.id : e.id) || !!e.closest('#mtabs, .mtabs, .hb-info');   // (passing toasts, effect layers: not part of the layout)
-        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * MINW && r.width < W - 1 && r.height >= 24 && card(e)) { const sp = ring(s); blocks.push({ e, n: nm(e), l: Math.round(r.left - sp), r: Math.round(r.right + sp), t: Math.round(r.top), h: Math.round(r.height) }); }
+        if (!full && (s.position !== 'fixed' || r.height < H * .4) && r.width >= W * MINW && r.width < W - 1 && r.height >= 24 && card(e)) { const sp = ring(s); const side = [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean).some(x => [...(x.parentElement ? x.parentElement.children : [])].some(o => { if (o === x || !shown(o)) return false; const q = o.getBoundingClientRect(); return q.width >= 20 && q.bottom > r.top + 4 && q.top < r.bottom - 4 && (q.right <= r.left + 2 || q.left >= r.right - 2); }));   // (beside another item in its row — a back button and a title — a row, not a band)
+          if (!side) blocks.push({ e, n: nm(e), l: Math.round(r.left - sp), r: Math.round(r.right + sp), t: Math.round(r.top), h: Math.round(r.height) }); }
         if (d < 10) walk(e, d + 1); } };
       walk(document.body, 0);
       let own = blocks;
@@ -447,6 +456,9 @@ async function auditAlign(browser, game, rec, res) {
     if (!cmp) res.info.push(`揃い: 比べられる列なし（${m.blocks.map(b => ` ${b.n} ${b.l}–${b.r}`).join(',')}）`);
     for (const r of m.rows) if (r.dt > 2 || r.dh > 2) res.fails.push({ type: 'ALIGNROW', where: tag, how: `${r.p} の同じ行の札 ${r.n} 個（${r.k}）で 上端の差 ${r.dt}px・高さの差 ${r.dh}px` });
     await page.screenshot({ path: path.join(OUT, `${game}-align.png`) }).catch(() => {});
+    if (vid != null) { for (const f of res.fails.slice(nf0)) f.where += ` [skin=${vid}]`; }
+    }
+    if (opt.skins) res.info.push(`見た目 ${variants.length} 種を測定`);
   } catch (e) { res.errors.push(`${tag}: ${e.message.slice(0, 160)}`); }
   await ctx.close();
 }
