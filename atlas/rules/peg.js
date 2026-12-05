@@ -1,6 +1,7 @@
 /* =====================================================================
    Peg Solitaire rules — a guided tour on the 3D table (the wooden board chosen in the portal, atlas/models/peg.js),
-   told by the guide character (Bille, the marble with a beret, av/marble-2).
+   told by the guide character アナポコ / Holepop (the middle hole itself, av/anapoko-1,
+   atlas/avatars/boss/peg.js; Bille the marble until 2026-12-05).
    A short hands-on course: the full board, a jump that takes, no diagonals, jumps in a row, the last marble on ◎
    (the Latin cross), the triangle's slanted lines, and the classic problem. Every task is checked by the game's own rules
    (../peg/engine.js, window.PegEngine).
@@ -10,7 +11,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/marble-2.webp', ENG = '../peg/engine.js?v=1';
+  const GUIDE = '../images/atlas/av/anapoko-1.webp', ENG = '../peg/engine.js?v=1';
   const loadEngine = () => window.PegEngine ? Promise.resolve(window.PegEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.PegEngine ? res(window.PegEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // b: the board; p: the marbles ('full' = every hole but the middle); act: what the task accepts; glow: soft gold holes; goal: the ◎ hole
   const STEPS = [
@@ -24,9 +25,9 @@
   ];
 
   const TXT = {
-    ja: { name: 'ビーユ', next: 'つぎへ', back: 'もどる', start: '遊んでみる', again: 'もういちど', tap: '光っている所をタップ', nope: 'そこへは跳べないよ', sel: 'まず跳ぶ玉をタップしてね', stuck: 'その玉は今は跳べないよ', diag: 'ななめには跳べないよ。縦か横だけ！', want: '今回は課題のとおりに跳んでみてね', retry: 'おしい！ もう一度やってみよう',
+    ja: { name: 'アナポコ', next: 'つぎへ', back: 'もどる', start: '遊んでみる', again: 'もういちど', tap: '光っている所をタップ', nope: 'そこへは跳べないよ', sel: 'まず跳ぶ玉をタップしてね', stuck: 'その玉は今は跳べないよ', diag: 'ななめには跳べないよ。縦か横だけ！', want: '今回は課題のとおりに跳んでみてね', retry: 'おしい！ もう一度やってみよう',
       s: [
-      { say: 'ボンジュール！ わたしは<b>ビーユ</b>、フランス生まれのビー玉だよ。今日は17世紀のフランスの宮廷で流行ったひとり遊び、<b>ペグソリテール</b>を覚えよう！ 真ん中の1つだけが空いた、この33穴の盤から始めるよ。' },
+      { say: 'ポコッ！ ボクは<b>アナポコ</b>、ゲームの始めにひとつだけ空いている<b>真ん中の穴</b>なんだ。今日は17世紀のフランスの宮廷で流行ったひとり遊び、<b>ペグソリテール</b>を覚えよう！ 真ん中の1つだけが空いた、この33穴の盤から始めるよ。' },
       { say: '玉は、縦か横の<b>隣の玉を跳び越えて</b>、その向こうの<b>空いた穴</b>へ移るの。跳び越えた玉は取られちゃう。左の光っている玉をタップして、光る穴へ跳ばしてみて！', done: 'コロン！ 跳び越えられた玉は、盤のふちの<b>溝</b>へ転がっていったね。' },
       { say: '穴が縦横に並ぶ盤では、跳べるのは<b>縦と横だけ</b>。ななめには跳べないよ。跳べる手を1つ見つけて、跳んでみて！', done: 'そのとおり！ まっすぐ縦か横だけだよ。' },
       { say: '1回跳んだら1手。でも同じ玉で<b>続けて何回でも</b>跳べるよ。うまくつなげると一気に減らせるの。玉が<b>1つになるまで</b>跳んでみて！', done: '2回続けて跳んで、残り1つ！ 跳べる玉がなくなったら、そこでおしまいだよ。' },
@@ -34,9 +35,9 @@
       { say: '三角の盤では、<b>ななめの線</b>にも沿って跳べるの（6方向）。ななめの線に沿って跳んでみて！', done: 'ななめにも跳べたね！ 盤の形が変わると、考え方もがらりと変わるよ。' },
       { say: 'これでルールはばっちり！ 定番はこの英国式33穴、<b>真ん中を空けて真ん中に1つ残す</b>問題。うまくつなげれば<b>最短18手</b>で解けるんだ。5種類の盤、パズル集、今日の問題も待ってるよ。さあ、遊んでみよう！' },
     ] },
-    en: { name: 'Bille', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tap: 'Tap a glowing spot', nope: "It can't jump there", sel: 'First tap the marble that jumps', stuck: "That marble can't jump right now", diag: 'No diagonal jumps — straight up, down or sideways only!', want: 'This time, follow the task', retry: 'So close! Try once more',
+    en: { name: 'Holepop', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tap: 'Tap a glowing spot', nope: "It can't jump there", sel: 'First tap the marble that jumps', stuck: "That marble can't jump right now", diag: 'No diagonal jumps — straight up, down or sideways only!', want: 'This time, follow the task', retry: 'So close! Try once more',
       s: [
-      { say: "Bonjour! I'm <b>Bille</b>, a marble from France. Today let's learn <b>peg solitaire</b>, the puzzle for one that was the rage at the French court in the 1600s. We start on this 33-hole board with only the middle hole empty." },
+      { say: "Pop! I'm <b>Holepop</b>, the <b>middle hole</b> — the only empty one when a game begins. Today let's learn <b>peg solitaire</b>, the puzzle for one that was the rage at the French court in the 1600s. We start on this 33-hole board with only the middle hole empty." },
       { say: 'A marble <b>jumps over the marble next to it</b>, up, down or sideways, into the <b>empty hole</b> just beyond. The one jumped over is taken. Tap the glowing marble on the left and jump it into the glowing hole!', done: 'Clack! The taken marble rolled into the <b>groove</b> round the rim.' },
       { say: 'On boards with the holes in rows and columns, a marble jumps <b>only up, down or sideways</b> — never diagonally. Find a jump that works and make it!', done: "That's it! Only straight up, down or sideways." },
       { say: 'Each jump is one move, but the same marble may <b>keep jumping</b> — link jumps to clear the board fast. Jump until <b>only one marble</b> is left!', done: 'Two jumps in a row, one marble left! When no marble can jump, the game is over.' },
@@ -44,9 +45,9 @@
       { say: 'On the triangle board marbles also jump <b>along the slanted lines</b> (six directions). Make a jump along a slanted line!', done: 'Slanted jumps work here! A new board shape changes how you think.' },
       { say: 'Now you know the rules! The classic is this English 33-hole board: <b>empty the middle and finish in the middle</b>. Linked well, it takes just <b>18 moves</b>. Five boards, a puzzle book and a daily puzzle are waiting. Let’s play!' },
     ] },
-    zh: { name: '小珠', next: '下一步', back: '返回', start: '开始玩', again: '再来一次', tap: '点击发光的地方', nope: '跳不到那里哦', sel: '先点击要跳的弹珠', stuck: '这颗弹珠现在跳不了', diag: '不能斜着跳，只能横或竖！', want: '这次请按题目来跳', retry: '差一点！再试一次吧',
+    zh: { name: '洞洞跳', next: '下一步', back: '返回', start: '开始玩', again: '再来一次', tap: '点击发光的地方', nope: '跳不到那里哦', sel: '先点击要跳的弹珠', stuck: '这颗弹珠现在跳不了', diag: '不能斜着跳，只能横或竖！', want: '这次请按题目来跳', retry: '差一点！再试一次吧',
       s: [
-      { say: 'Bonjour！我是<b>小珠</b>，来自法国的弹珠。今天来学17世纪法国宫廷流行的单人游戏<b>孔明棋</b>吧！我们从这块只有中央空着的33孔棋盘开始。' },
+      { say: '啵！我是<b>洞洞跳</b>，就是开局时唯一空着的<b>中央的洞</b>。今天来学17世纪法国宫廷流行的单人游戏<b>孔明棋</b>吧！我们从这块只有中央空着的33孔棋盘开始。' },
       { say: '弹珠沿横或竖<b>跳过相邻的弹珠</b>，落到后面的<b>空孔</b>。被跳过的弹珠会被拿走。点击左边发光的弹珠，跳进发光的孔吧！', done: '咕噜！被吃掉的弹珠滚进了棋盘边缘的<b>槽</b>里。' },
       { say: '孔排成横竖方格的棋盘上只能<b>横跳或竖跳</b>，不能斜着跳。找一步能跳的，跳跳看！', done: '没错！只能直着横跳或竖跳。' },
       { say: '每跳一次算一步，但同一颗弹珠<b>可以一直跳下去</b>，连起来就能一口气减少。跳到<b>只剩1颗</b>吧！', done: '连跳两次，只剩1颗！没有弹珠能跳时，游戏就结束了。' },
@@ -54,9 +55,9 @@
       { say: '三角形棋盘上，还可以沿<b>斜线</b>跳（6个方向）。沿斜线跳一次吧！', done: '斜着也能跳！棋盘形状一变，思路也完全不同。' },
       { say: '规则都学会了！经典题是这块英式33孔棋盘：<b>中央空出、最后留在中央</b>。连得好的话<b>最短18步</b>就能解开。5种棋盘、谜题集和每日一题都在等你。来，开始玩吧！' },
     ] },
-    'zh-TW': { name: '小珠', next: '下一步', back: '返回', start: '開始玩', again: '再來一次', tap: '點擊發光的地方', nope: '跳不到那裡喔', sel: '先點擊要跳的彈珠', stuck: '這顆彈珠現在跳不了', diag: '不能斜著跳，只能橫或直！', want: '這次請照題目來跳', retry: '差一點！再試一次吧',
+    'zh-TW': { name: '洞洞跳', next: '下一步', back: '返回', start: '開始玩', again: '再來一次', tap: '點擊發光的地方', nope: '跳不到那裡喔', sel: '先點擊要跳的彈珠', stuck: '這顆彈珠現在跳不了', diag: '不能斜著跳，只能橫或直！', want: '這次請照題目來跳', retry: '差一點！再試一次吧',
       s: [
-      { say: 'Bonjour！我是<b>小珠</b>，來自法國的彈珠。今天來學17世紀法國宮廷流行的單人遊戲<b>孔明棋</b>吧！我們從這塊只有中央空著的33孔棋盤開始。' },
+      { say: '啵！我是<b>洞洞跳</b>，就是開局時唯一空著的<b>中央的洞</b>。今天來學17世紀法國宮廷流行的單人遊戲<b>孔明棋</b>吧！我們從這塊只有中央空著的33孔棋盤開始。' },
       { say: '彈珠沿橫或直<b>跳過相鄰的彈珠</b>，落到後面的<b>空孔</b>。被跳過的彈珠會被拿走。點擊左邊發光的彈珠，跳進發光的孔吧！', done: '咕嚕！被吃掉的彈珠滾進了棋盤邊緣的<b>槽</b>裡。' },
       { say: '孔排成橫直方格的棋盤上只能<b>橫跳或直跳</b>，不能斜著跳。找一步能跳的，跳跳看！', done: '沒錯！只能直著橫跳或直跳。' },
       { say: '每跳一次算一步，但同一顆彈珠<b>可以一直跳下去</b>，連起來就能一口氣減少。跳到<b>只剩1顆</b>吧！', done: '連跳兩次，只剩1顆！沒有彈珠能跳時，遊戲就結束了。' },
@@ -64,9 +65,9 @@
       { say: '三角形棋盤上，還可以沿<b>斜線</b>跳（6個方向）。沿斜線跳一次吧！', done: '斜著也能跳！棋盤形狀一變，思路也完全不同。' },
       { say: '規則都學會了！經典題是這塊英式33孔棋盤：<b>中央空出、最後留在中央</b>。連得好的話<b>最短18步</b>就能解開。5種棋盤、謎題集和每日一題都在等你。來，開始玩吧！' },
     ] },
-    ko: { name: '비유', next: '다음', back: '이전', start: '놀아 보기', again: '다시 하기', tap: '빛나는 곳을 탭', nope: '거기로는 못 뛰어', sel: '먼저 뛸 구슬을 탭해 줘', stuck: '그 구슬은 지금 못 뛰어', diag: '대각선으로는 못 뛰어. 가로나 세로만!', want: '이번엔 과제대로 뛰어 봐', retry: '아깝다! 한 번 더 해 보자',
+    ko: { name: '아나포코', next: '다음', back: '이전', start: '놀아 보기', again: '다시 하기', tap: '빛나는 곳을 탭', nope: '거기로는 못 뛰어', sel: '먼저 뛸 구슬을 탭해 줘', stuck: '그 구슬은 지금 못 뛰어', diag: '대각선으로는 못 뛰어. 가로나 세로만!', want: '이번엔 과제대로 뛰어 봐', retry: '아깝다! 한 번 더 해 보자',
       s: [
-      { say: '봉주르! 나는 <b>비유</b>, 프랑스에서 온 구슬이야. 오늘은 17세기 프랑스 궁정에서 유행한 혼자 하는 놀이, <b>페그 솔리테르</b>를 배워 보자! 가운데 하나만 비어 있는 이 33구멍 판에서 시작해.' },
+      { say: '뽕! 나는 <b>아나포코</b>, 게임을 시작할 때 하나만 비어 있는 <b>가운데 구멍</b>이야. 오늘은 17세기 프랑스 궁정에서 유행한 혼자 하는 놀이, <b>페그 솔리테르</b>를 배워 보자! 가운데 하나만 비어 있는 이 33구멍 판에서 시작해.' },
       { say: '구슬은 가로나 세로로 <b>이웃 구슬을 뛰어넘어</b> 그 너머의 <b>빈 구멍</b>으로 가. 넘은 구슬은 잡혀. 왼쪽의 빛나는 구슬을 탭해서 빛나는 구멍으로 뛰어 봐!', done: '또르르! 잡힌 구슬은 판 가장자리의 <b>홈</b>으로 굴러갔어.' },
       { say: '구멍이 가로세로로 늘어선 판에서는 <b>가로와 세로로만</b> 뛸 수 있어. 대각선은 안 돼. 뛸 수 있는 수를 하나 찾아서 뛰어 봐!', done: '맞아! 곧게 가로나 세로로만.' },
       { say: '한 번 뛰면 한 수. 하지만 같은 구슬로 <b>계속 몇 번이든</b> 뛸 수 있어. 잘 이으면 한꺼번에 줄일 수 있지. 구슬이 <b>하나만 남을 때까지</b> 뛰어 봐!', done: '두 번 연속으로 뛰어서 하나 남았어! 뛸 구슬이 없으면 거기서 끝이야.' },
@@ -74,9 +75,9 @@
       { say: '삼각형 판에서는 <b>대각선</b>을 따라서도 뛸 수 있어(6방향). 대각선을 따라 뛰어 봐!', done: '대각선으로도 뛰었네! 판 모양이 바뀌면 생각하는 법도 확 달라져.' },
       { say: '이제 규칙은 완벽해! 기본은 이 영국식 33구멍 판, <b>가운데를 비우고 가운데에 하나 남기기</b>. 잘 이으면 <b>최단 18수</b>로 풀 수 있어. 5가지 판, 퍼즐집, 오늘의 문제도 기다리고 있어. 자, 놀아 보자!' },
     ] },
-    es: { name: 'Bille', next: 'Siguiente', back: 'Atrás', start: 'Jugar', again: 'Otra vez', tap: 'Toca un punto que brilla', nope: 'No puede saltar ahí', sel: 'Primero toca la canica que salta', stuck: 'Esa canica no puede saltar ahora', diag: '¡No se salta en diagonal: solo vertical u horizontal!', want: 'Esta vez, sigue la tarea', retry: '¡Casi! Prueba otra vez',
+    es: { name: 'Holepop', next: 'Siguiente', back: 'Atrás', start: 'Jugar', again: 'Otra vez', tap: 'Toca un punto que brilla', nope: 'No puede saltar ahí', sel: 'Primero toca la canica que salta', stuck: 'Esa canica no puede saltar ahora', diag: '¡No se salta en diagonal: solo vertical u horizontal!', want: 'Esta vez, sigue la tarea', retry: '¡Casi! Prueba otra vez',
       s: [
-      { say: '¡Bonjour! Soy <b>Bille</b>, una canica de Francia. Hoy aprendemos el <b>solitario</b>, el rompecabezas para uno que hizo furor en la corte francesa del siglo XVII. Empezamos en este tablero de 33 huecos con solo el centro vacío.' },
+      { say: '¡Pop! Soy <b>Holepop</b>, el <b>agujero del centro</b>: el único vacío al empezar. Hoy aprendemos el <b>solitario</b>, el rompecabezas para uno que hizo furor en la corte francesa del siglo XVII. Empezamos en este tablero de 33 huecos con solo el centro vacío.' },
       { say: 'Una canica <b>salta sobre la vecina</b>, en vertical u horizontal, hasta el <b>hueco vacío</b> de detrás. La saltada se retira. ¡Toca la canica que brilla a la izquierda y hazla saltar al hueco que brilla!', done: '¡Clac! La canica capturada rodó a la <b>ranura</b> del borde.' },
       { say: 'En los tableros con los huecos en filas y columnas solo se salta <b>en vertical u horizontal</b>, nunca en diagonal. ¡Busca un salto posible y hazlo!', done: '¡Eso es! Solo en línea recta.' },
       { say: 'Cada salto es un movimiento, pero la misma canica puede <b>seguir saltando</b>: encadena saltos para vaciar rápido. ¡Salta hasta que quede <b>una sola canica</b>!', done: '¡Dos saltos seguidos y queda una! Cuando ninguna canica puede saltar, se acaba la partida.' },
@@ -84,9 +85,9 @@
       { say: 'En el tablero triangular también se salta <b>por las líneas inclinadas</b> (seis direcciones). ¡Haz un salto en diagonal!', done: '¡Aquí sí se salta en diagonal! Otro tablero, otra forma de pensar.' },
       { say: '¡Ya sabes las reglas! El clásico es este tablero inglés de 33: <b>vaciar el centro y terminar en el centro</b>. Bien encadenado, se resuelve en solo <b>18 movimientos</b>. Te esperan cinco tableros, un libro de problemas y el problema del día. ¡A jugar!' },
     ] },
-    fr: { name: 'Bille', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tap: 'Touche un point qui brille', nope: 'Elle ne peut pas sauter là', sel: 'Touche d’abord la bille qui saute', stuck: 'Cette bille ne peut pas sauter pour l’instant', diag: 'Pas de saut en diagonale : en ligne ou en colonne seulement !', want: 'Cette fois, suis la consigne', retry: 'Presque ! Essaie encore',
+    fr: { name: 'Holepop', next: 'Suivant', back: 'Retour', start: 'Jouer', again: 'Encore', tap: 'Touche un point qui brille', nope: 'Elle ne peut pas sauter là', sel: 'Touche d’abord la bille qui saute', stuck: 'Cette bille ne peut pas sauter pour l’instant', diag: 'Pas de saut en diagonale : en ligne ou en colonne seulement !', want: 'Cette fois, suis la consigne', retry: 'Presque ! Essaie encore',
       s: [
-      { say: 'Bonjour ! Moi, c’est <b>Bille</b>, une bille française. Aujourd’hui on apprend le <b>solitaire</b>, le casse-tête pour une personne qui faisait fureur à la cour de France au XVIIe siècle. On commence sur ce plateau de 33 trous dont seul le centre est vide.' },
+      { say: 'Pop ! Moi, c’est <b>Holepop</b>, le <b>trou du milieu</b> : le seul vide au début de la partie. Aujourd’hui on apprend le <b>solitaire</b>, le casse-tête pour une personne qui faisait fureur à la cour de France au XVIIe siècle. On commence sur ce plateau de 33 trous dont seul le centre est vide.' },
       { say: 'Une bille <b>saute par-dessus sa voisine</b>, en ligne ou en colonne, jusqu’au <b>trou vide</b> juste derrière. La bille sautée est prise. Touche la bille qui brille à gauche et fais-la sauter dans le trou lumineux !', done: 'Clac ! La bille prise a roulé dans la <b>rainure</b> du bord.' },
       { say: 'Sur les plateaux aux trous en lignes et colonnes, on saute <b>seulement en ligne ou en colonne</b>, jamais en diagonale. Trouve un saut possible et joue-le !', done: 'Exactement ! Tout droit seulement.' },
       { say: 'Chaque saut est un coup, mais la même bille peut <b>continuer à sauter</b> : enchaîne pour vider vite. Saute jusqu’à ce qu’il ne reste <b>qu’une bille</b> !', done: 'Deux sauts d’affilée, une seule bille ! Quand plus aucune bille ne peut sauter, la partie est finie.' },
@@ -94,9 +95,9 @@
       { say: 'Sur le plateau triangulaire, on saute aussi <b>le long des lignes obliques</b> (six directions). Fais un saut en oblique !', done: 'Ici, on saute aussi en oblique ! Nouveau plateau, nouvelle façon de penser.' },
       { say: 'Tu connais les règles ! Le classique, c’est ce plateau anglais de 33 trous : <b>vider le centre et finir au centre</b>. Bien enchaîné, il se résout en <b>18 coups</b> seulement. Cinq plateaux, un recueil de problèmes et le problème du jour t’attendent. Allez, on joue !' },
     ] },
-    pt: { name: 'Bille', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tap: 'Toque num ponto que brilha', nope: 'Ela não pode saltar aí', sel: 'Primeiro toque na bolinha que salta', stuck: 'Essa bolinha não pode saltar agora', diag: 'Não se salta na diagonal: só vertical ou horizontal!', want: 'Desta vez, siga a tarefa', retry: 'Quase! Tente de novo',
+    pt: { name: 'Holepop', next: 'Próximo', back: 'Voltar', start: 'Jogar', again: 'De novo', tap: 'Toque num ponto que brilha', nope: 'Ela não pode saltar aí', sel: 'Primeiro toque na bolinha que salta', stuck: 'Essa bolinha não pode saltar agora', diag: 'Não se salta na diagonal: só vertical ou horizontal!', want: 'Desta vez, siga a tarefa', retry: 'Quase! Tente de novo',
       s: [
-      { say: 'Bonjour! Eu sou a <b>Bille</b>, uma bolinha de gude da França. Hoje vamos aprender o <b>Resta Um</b>, o quebra-cabeça para uma pessoa que virou febre na corte francesa no século XVII. Começamos neste tabuleiro de 33 buracos com só o centro vazio.' },
+      { say: 'Pop! Eu sou o <b>Holepop</b>, o <b>buraco do meio</b>: o único vazio no começo do jogo. Hoje vamos aprender o <b>Resta Um</b>, o quebra-cabeça para uma pessoa que virou febre na corte francesa no século XVII. Começamos neste tabuleiro de 33 buracos com só o centro vazio.' },
       { say: 'Uma bolinha <b>salta sobre a vizinha</b>, na vertical ou horizontal, até o <b>buraco vazio</b> logo atrás. A saltada sai. Toque na bolinha que brilha à esquerda e salte até o buraco que brilha!', done: 'Clac! A bolinha capturada rolou para o <b>sulco</b> da borda.' },
       { say: 'Nos tabuleiros com os buracos em linhas e colunas só se salta <b>na vertical ou horizontal</b>, nunca na diagonal. Ache um salto possível e faça-o!', done: 'Isso! Só em linha reta.' },
       { say: 'Cada salto é um lance, mas a mesma bolinha pode <b>continuar saltando</b>: encadeie para esvaziar rápido. Salte até sobrar <b>uma só bolinha</b>!', done: 'Dois saltos seguidos, resta uma! Quando nenhuma bolinha pode saltar, o jogo acaba.' },
@@ -104,9 +105,9 @@
       { say: 'No tabuleiro triangular também se salta <b>pelas linhas inclinadas</b> (seis direções). Faça um salto na diagonal!', done: 'Aqui dá para saltar na diagonal! Outro tabuleiro, outro jeito de pensar.' },
       { say: 'Agora você sabe as regras! O clássico é este tabuleiro inglês de 33: <b>esvaziar o centro e terminar no centro</b>. Bem encadeado, sai em apenas <b>18 lances</b>. Cinco tabuleiros, um livro de problemas e o desafio do dia estão esperando. Vamos jogar!' },
     ] },
-    de: { name: 'Bille', next: 'Weiter', back: 'Zurück', start: 'Los spielen', again: 'Nochmal', tap: 'Tippe einen leuchtenden Punkt an', nope: 'Dorthin kann sie nicht springen', sel: 'Tippe zuerst die Murmel an, die springt', stuck: 'Diese Murmel kann gerade nicht springen', diag: 'Diagonal geht nicht – nur senkrecht oder waagerecht!', want: 'Diesmal bitte genau die Aufgabe', retry: 'Knapp! Versuch es noch einmal',
+    de: { name: 'Holepop', next: 'Weiter', back: 'Zurück', start: 'Los spielen', again: 'Nochmal', tap: 'Tippe einen leuchtenden Punkt an', nope: 'Dorthin kann sie nicht springen', sel: 'Tippe zuerst die Murmel an, die springt', stuck: 'Diese Murmel kann gerade nicht springen', diag: 'Diagonal geht nicht – nur senkrecht oder waagerecht!', want: 'Diesmal bitte genau die Aufgabe', retry: 'Knapp! Versuch es noch einmal',
       s: [
-      { say: 'Bonjour! Ich bin <b>Bille</b>, eine Murmel aus Frankreich. Heute lernen wir <b>Solitär</b>, das Geduldspiel für eine Person, das im 17. Jahrhundert am französischen Hof in Mode war. Wir beginnen auf diesem Brett mit 33 Löchern, nur die Mitte ist frei.' },
+      { say: 'Plopp! Ich bin <b>Holepop</b>, das <b>mittlere Loch</b> – das einzige, das zu Beginn leer ist. Heute lernen wir <b>Solitär</b>, das Geduldspiel für eine Person, das im 17. Jahrhundert am französischen Hof in Mode war. Wir beginnen auf diesem Brett mit 33 Löchern, nur die Mitte ist frei.' },
       { say: 'Eine Murmel <b>springt über ihre Nachbarin</b>, senkrecht oder waagerecht, ins <b>leere Loch</b> dahinter. Die übersprungene wird geschlagen. Tippe die leuchtende Murmel links an und lass sie ins leuchtende Loch springen!', done: 'Klack! Die geschlagene Murmel ist in die <b>Rille</b> am Rand gerollt.' },
       { say: 'Auf Brettern mit Löchern in Reihen und Spalten springt man <b>nur senkrecht oder waagerecht</b>, nie diagonal. Finde einen möglichen Sprung und mach ihn!', done: 'Genau! Nur geradeaus.' },
       { say: 'Jeder Sprung ist ein Zug, aber dieselbe Murmel darf <b>weiterspringen</b> – verkette Sprünge, um schnell abzuräumen. Springe, bis <b>nur eine Murmel</b> übrig ist!', done: 'Zwei Sprünge hintereinander, eine Murmel übrig! Kann keine Murmel mehr springen, ist das Spiel vorbei.' },
@@ -114,9 +115,9 @@
       { say: 'Auf dem Dreiecksbrett springt man auch <b>entlang der schrägen Linien</b> (sechs Richtungen). Mach einen schrägen Sprung!', done: 'Hier geht es auch schräg! Ein neues Brett, ein neues Denken.' },
       { say: 'Jetzt kennst du die Regeln! Der Klassiker ist dieses englische Brett mit 33 Löchern: <b>Mitte frei, Ende in der Mitte</b>. Gut verkettet geht es in nur <b>18 Zügen</b>. Fünf Bretter, ein Rätselbuch und die Tagesaufgabe warten. Los geht’s!' },
     ] },
-    ru: { name: 'Бийе', next: 'Далее', back: 'Назад', start: 'Играть', again: 'Ещё раз', tap: 'Нажми на светящееся место', nope: 'Туда прыгнуть нельзя', sel: 'Сначала нажми на шарик, который прыгает', stuck: 'Этот шарик сейчас не может прыгнуть', diag: 'По диагонали нельзя — только по вертикали или горизонтали!', want: 'На этот раз — точно по заданию', retry: 'Почти! Попробуй ещё раз',
+    ru: { name: 'Холпоп', next: 'Далее', back: 'Назад', start: 'Играть', again: 'Ещё раз', tap: 'Нажми на светящееся место', nope: 'Туда прыгнуть нельзя', sel: 'Сначала нажми на шарик, который прыгает', stuck: 'Этот шарик сейчас не может прыгнуть', diag: 'По диагонали нельзя — только по вертикали или горизонтали!', want: 'На этот раз — точно по заданию', retry: 'Почти! Попробуй ещё раз',
       s: [
-      { say: 'Бонжур! Я <b>Бийе</b>, шарик из Франции. Сегодня учимся <b>солитеру</b> — головоломке для одного, модной при французском дворе в XVII веке. Начнём с этой доски на 33 лунки, где пуст только центр.' },
+      { say: 'Чпок! Я <b>Холпоп</b>, <b>центральная лунка</b> — единственная пустая в начале игры. Сегодня учимся <b>солитеру</b> — головоломке для одного, модной при французском дворе в XVII веке. Начнём с этой доски на 33 лунки, где пуст только центр.' },
       { say: 'Шарик <b>перепрыгивает соседний</b> по вертикали или горизонтали в <b>пустую лунку</b> за ним. Перепрыгнутый снимается. Нажми на светящийся шарик слева и прыгни в светящуюся лунку!', done: 'Щёлк! Снятый шарик скатился в <b>желобок</b> по краю.' },
       { say: 'На досках с лунками рядами и столбцами прыгают <b>только по вертикали и горизонтали</b>, по диагонали нельзя. Найди возможный прыжок и сделай его!', done: 'Верно! Только прямо.' },
       { say: 'Каждый прыжок — один ход, но тот же шарик может <b>прыгать дальше</b>: связывай прыжки, чтобы быстро расчистить доску. Прыгай, пока не останется <b>один шарик</b>!', done: 'Два прыжка подряд — остался один! Когда прыгать больше некому, игра окончена.' },
@@ -124,9 +125,9 @@
       { say: 'На треугольной доске прыгают и <b>вдоль наклонных линий</b> (шесть направлений). Сделай наклонный прыжок!', done: 'Здесь можно и наискосок! Другая доска — другое мышление.' },
       { say: 'Теперь ты знаешь правила! Классика — эта английская доска на 33 лунки: <b>освободить центр и закончить в центре</b>. Если хорошо связывать прыжки, хватит <b>18 ходов</b>. Пять досок, сборник задач и задача дня уже ждут. Играем!' },
     ] },
-    tr: { name: 'Bille', next: 'Sonraki', back: 'Geri', start: 'Oyna', again: 'Tekrar', tap: 'Parlayan yere dokun', nope: 'Oraya atlayamaz', sel: 'Önce atlayacak bilyeye dokun', stuck: 'Bu bilye şu an atlayamaz', diag: 'Çapraz atlanmaz — yalnızca dikey ya da yatay!', want: 'Bu sefer göreve uy', retry: 'Az kaldı! Bir daha dene',
+    tr: { name: 'Holepop', next: 'Sonraki', back: 'Geri', start: 'Oyna', again: 'Tekrar', tap: 'Parlayan yere dokun', nope: 'Oraya atlayamaz', sel: 'Önce atlayacak bilyeye dokun', stuck: 'Bu bilye şu an atlayamaz', diag: 'Çapraz atlanmaz — yalnızca dikey ya da yatay!', want: 'Bu sefer göreve uy', retry: 'Az kaldı! Bir daha dene',
       s: [
-      { say: 'Bonjour! Ben <b>Bille</b>, Fransa’dan bir bilye. Bugün 17. yüzyıl Fransız sarayında moda olan tek kişilik bulmaca <b>peg solitaire</b>’i öğrenelim! Yalnızca ortası boş bu 33 delikli tahtayla başlıyoruz.' },
+      { say: 'Pıt! Ben <b>Holepop</b>, oyunun başında boş olan tek delik: <b>ortadaki delik</b>. Bugün 17. yüzyıl Fransız sarayında moda olan tek kişilik bulmaca <b>peg solitaire</b>’i öğrenelim! Yalnızca ortası boş bu 33 delikli tahtayla başlıyoruz.' },
       { say: 'Bilye dikey ya da yatay olarak <b>komşu bilyenin üzerinden</b> hemen arkadaki <b>boş deliğe</b> atlar. Atlanan bilye alınır. Soldaki parlayan bilyeye dokun ve parlayan deliğe atlat!', done: 'Tık! Alınan bilye kenardaki <b>oluğa</b> yuvarlandı.' },
       { say: 'Delikleri satır ve sütun hâlinde dizili tahtalarda yalnızca <b>dikey ve yatay</b> atlanır, çapraz asla. Mümkün bir atlayış bul ve yap!', done: 'Aynen! Yalnızca düz.' },
       { say: 'Her atlayış bir hamledir ama aynı bilye <b>atlamaya devam edebilir</b>: atlayışları zincirleyip hızla temizle. <b>Tek bilye</b> kalana kadar atla!', done: 'Art arda iki atlayış, tek bilye kaldı! Hiçbir bilye atlayamazsa oyun biter.' },
@@ -134,9 +135,9 @@
       { say: 'Üçgen tahtada <b>eğik çizgiler boyunca</b> da atlanır (altı yön). Eğik bir atlayış yap!', done: 'Burada eğik de atlanıyor! Yeni tahta, yeni düşünme biçimi.' },
       { say: 'Artık kuralları biliyorsun! Klasik olan bu 33 delikli İngiliz tahtası: <b>ortayı boşalt, ortada bitir</b>. İyi zincirlenirse yalnızca <b>18 hamlede</b> çözülür. Beş tahta, bulmaca kitabı ve günün bulmacası seni bekliyor. Haydi oynayalım!' },
     ] },
-    id: { name: 'Bille', next: 'Lanjut', back: 'Kembali', start: 'Main', again: 'Lagi', tap: 'Ketuk titik yang bersinar', nope: 'Tidak bisa melompat ke sana', sel: 'Ketuk dulu kelereng yang melompat', stuck: 'Kelereng itu belum bisa melompat', diag: 'Tidak bisa diagonal — hanya vertikal atau horizontal!', want: 'Kali ini, ikuti tugasnya', retry: 'Hampir! Coba sekali lagi',
+    id: { name: 'Holepop', next: 'Lanjut', back: 'Kembali', start: 'Main', again: 'Lagi', tap: 'Ketuk titik yang bersinar', nope: 'Tidak bisa melompat ke sana', sel: 'Ketuk dulu kelereng yang melompat', stuck: 'Kelereng itu belum bisa melompat', diag: 'Tidak bisa diagonal — hanya vertikal atau horizontal!', want: 'Kali ini, ikuti tugasnya', retry: 'Hampir! Coba sekali lagi',
       s: [
-      { say: 'Bonjour! Aku <b>Bille</b>, kelereng dari Prancis. Hari ini kita belajar <b>peg solitaire</b>, teka-teki untuk satu orang yang populer di istana Prancis abad ke-17. Kita mulai di papan 33 lubang ini, hanya bagian tengahnya yang kosong.' },
+      { say: 'Pop! Aku <b>Holepop</b>, <b>lubang tengah</b> — satu-satunya yang kosong saat permainan dimulai. Hari ini kita belajar <b>peg solitaire</b>, teka-teki untuk satu orang yang populer di istana Prancis abad ke-17. Kita mulai di papan 33 lubang ini, hanya bagian tengahnya yang kosong.' },
       { say: 'Kelereng <b>melompati kelereng di sebelahnya</b>, vertikal atau horizontal, ke <b>lubang kosong</b> di baliknya. Yang dilompati diambil. Ketuk kelereng yang bersinar di kiri dan lompatkan ke lubang yang bersinar!', done: 'Klak! Kelereng yang diambil menggelinding ke <b>alur</b> di tepi papan.' },
       { say: 'Di papan dengan lubang berbaris lurus, lompatan hanya <b>vertikal atau horizontal</b>, tidak pernah diagonal. Cari satu lompatan yang bisa lalu lakukan!', done: 'Betul! Hanya lurus.' },
       { say: 'Setiap lompatan satu langkah, tapi kelereng yang sama boleh <b>terus melompat</b>: rangkai lompatan untuk mengosongkan papan dengan cepat. Lompatlah sampai tinggal <b>satu kelereng</b>!', done: 'Dua lompatan beruntun, tinggal satu! Kalau tak ada kelereng yang bisa melompat, permainan selesai.' },
@@ -144,9 +145,9 @@
       { say: 'Di papan segitiga, kelereng juga melompat <b>sepanjang garis miring</b> (enam arah). Lakukan lompatan miring!', done: 'Di sini bisa miring juga! Papan baru, cara berpikir baru.' },
       { say: 'Sekarang kamu tahu aturannya! Yang klasik adalah papan Inggris 33 lubang ini: <b>kosongkan tengah, selesaikan di tengah</b>. Kalau dirangkai dengan baik, cukup <b>18 langkah</b>. Lima papan, buku teka-teki, dan soal harian menunggumu. Ayo main!' },
     ] },
-    hi: { name: 'बीये', next: 'आगे', back: 'पीछे', start: 'खेलो', again: 'फिर से', tap: 'चमकती जगह पर टैप करो', nope: 'वहाँ नहीं कूद सकती', sel: 'पहले कूदने वाली गोली पर टैप करो', stuck: 'यह गोली अभी नहीं कूद सकती', diag: 'तिरछा नहीं — सिर्फ़ ऊपर-नीचे या दाएँ-बाएँ!', want: 'इस बार काम के हिसाब से कूदो', retry: 'बस ज़रा सा! एक बार और',
+    hi: { name: 'होलपॉप', next: 'आगे', back: 'पीछे', start: 'खेलो', again: 'फिर से', tap: 'चमकती जगह पर टैप करो', nope: 'वहाँ नहीं कूद सकती', sel: 'पहले कूदने वाली गोली पर टैप करो', stuck: 'यह गोली अभी नहीं कूद सकती', diag: 'तिरछा नहीं — सिर्फ़ ऊपर-नीचे या दाएँ-बाएँ!', want: 'इस बार काम के हिसाब से कूदो', retry: 'बस ज़रा सा! एक बार और',
       s: [
-      { say: 'बोंजूर! मैं <b>बीये</b> हूँ, फ़्रांस की एक कंचे की गोली। आज सीखते हैं <b>पेग सॉलिटेयर</b>, अकेले की वह पहेली जो 17वीं सदी में फ़्रांसीसी दरबार में बहुत चली। हम इस 33 छेदों वाले बोर्ड से शुरू करेंगे, जिसमें सिर्फ़ बीच का छेद ख़ाली है।' },
+      { say: 'पॉप! मैं <b>होलपॉप</b> हूँ, <b>बीच का छेद</b> — खेल की शुरुआत में अकेला ख़ाली छेद। आज सीखते हैं <b>पेग सॉलिटेयर</b>, अकेले की वह पहेली जो 17वीं सदी में फ़्रांसीसी दरबार में बहुत चली। हम इस 33 छेदों वाले बोर्ड से शुरू करेंगे, जिसमें सिर्फ़ बीच का छेद ख़ाली है।' },
       { say: 'गोली ऊपर-नीचे या दाएँ-बाएँ <b>पड़ोसी गोली के ऊपर से</b> ठीक आगे के <b>ख़ाली छेद</b> में कूदती है। जिसके ऊपर से कूदी, वह हट जाती है। बाईं ओर की चमकती गोली पर टैप करो और चमकते छेद में कुदाओ!', done: 'खट! हटी हुई गोली किनारे की <b>नाली</b> में लुढ़क गई।' },
       { say: 'पंक्तियों-स्तंभों में छेदों वाले बोर्डों पर <b>सिर्फ़ ऊपर-नीचे या दाएँ-बाएँ</b> कूदते हैं, तिरछा कभी नहीं। एक संभव छलाँग ढूँढो और लगाओ!', done: 'बिल्कुल! सिर्फ़ सीधा।' },
       { say: 'हर छलाँग एक चाल है, पर वही गोली <b>लगातार कूद सकती है</b>: छलाँगें जोड़कर जल्दी साफ़ करो। तब तक कूदो जब तक <b>एक ही गोली</b> न बचे!', done: 'लगातार दो छलाँगें, एक गोली बची! जब कोई गोली न कूद सके, खेल ख़त्म।' },
@@ -154,9 +155,9 @@
       { say: 'त्रिकोण बोर्ड पर <b>तिरछी रेखाओं के साथ</b> भी कूद सकते हैं (छह दिशाएँ)। एक तिरछी छलाँग लगाओ!', done: 'यहाँ तिरछा भी चलता है! नया बोर्ड, सोचने का नया ढंग।' },
       { say: 'अब तुम नियम जानते हो! क्लासिक है यह 33 छेदों वाला अंग्रेज़ी बोर्ड: <b>बीच ख़ाली करो, बीच में ख़त्म करो</b>। अच्छे से जोड़ो तो सिर्फ़ <b>18 चालों</b> में हल। पाँच बोर्ड, पहेलियों की किताब और रोज़ की पहेली इंतज़ार में हैं। चलो खेलें!' },
     ] },
-    ar: { name: 'بييه', next: 'التالي', back: 'رجوع', start: 'العب', again: 'مرة أخرى', tap: 'المس مكانًا مضيئًا', nope: 'لا تستطيع القفز إلى هناك', sel: 'المس أولًا الكرة التي تقفز', stuck: 'هذه الكرة لا تستطيع القفز الآن', diag: 'لا قفز قطري — عموديًا أو أفقيًا فقط!', want: 'هذه المرة اتبع المهمة', retry: 'قريب جدًا! حاول مرة أخرى',
+    ar: { name: 'هولبوب', next: 'التالي', back: 'رجوع', start: 'العب', again: 'مرة أخرى', tap: 'المس مكانًا مضيئًا', nope: 'لا تستطيع القفز إلى هناك', sel: 'المس أولًا الكرة التي تقفز', stuck: 'هذه الكرة لا تستطيع القفز الآن', diag: 'لا قفز قطري — عموديًا أو أفقيًا فقط!', want: 'هذه المرة اتبع المهمة', retry: 'قريب جدًا! حاول مرة أخرى',
       s: [
-      { say: 'بونجور! أنا <b>بييه</b>، كرة زجاجية من فرنسا. اليوم نتعلم <b>سوليتير الأوتاد</b>، لغز اللاعب الواحد الذي انتشر في البلاط الفرنسي في القرن السابع عشر. نبدأ على هذه اللوحة ذات الـ33 حفرة، والوسط وحده فارغ.' },
+      { say: 'بوب! أنا <b>هولبوب</b>، <b>الثقب الأوسط</b> — الوحيد الفارغ عند بدء اللعب. اليوم نتعلم <b>سوليتير الأوتاد</b>، لغز اللاعب الواحد الذي انتشر في البلاط الفرنسي في القرن السابع عشر. نبدأ على هذه اللوحة ذات الـ33 حفرة، والوسط وحده فارغ.' },
       { say: 'تقفز الكرة <b>فوق جارتها</b> عموديًا أو أفقيًا إلى <b>الحفرة الفارغة</b> خلفها مباشرة، وتُرفع الكرة التي قُفز فوقها. المس الكرة المضيئة على اليسار واقفز بها إلى الحفرة المضيئة!', done: 'طَق! تدحرجت الكرة المأخوذة إلى <b>المجرى</b> على الحافة.' },
       { say: 'على اللوحات ذات الحفر المصفوفة صفوفًا وأعمدة يكون القفز <b>عموديًا أو أفقيًا فقط</b>، وليس قطريًا أبدًا. جد قفزة ممكنة ونفّذها!', done: 'تمامًا! مستقيمًا فقط.' },
       { say: 'كل قفزة نقلة، لكن الكرة نفسها تستطيع <b>مواصلة القفز</b>: صِل القفزات لتُفرغ اللوحة بسرعة. اقفز حتى تبقى <b>كرة واحدة</b>!', done: 'قفزتان متتاليتان وبقيت واحدة! حين لا تستطيع أي كرة القفز تنتهي اللعبة.' },

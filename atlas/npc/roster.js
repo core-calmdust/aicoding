@@ -104,14 +104,14 @@
       b('hothead', { a: 'bear', c: [0x4a3a3a, 0xe8d8d0, 0xc83a4a], hat: 'helmet', hc: [0xc83a4a, 0x3a3a48], held: 'sword', ex: ['armor', 'cape?'], ac: 0x3a3a48 }, 'コウウベア|Xiangbear|项羽熊熊|項羽熊熊|고우베어|Сянбер|शियांगबेयर|شيانغبير'),
       b('king', { a: 'dragon', c: [0xe83a3a, 0xffe0c8, 0xffd65a], hat: 'bigcrown', held: 'orb', ex: ['robe'], rc: 0xffc030 }, 'リュウホウドラ|Liubangon|刘邦龙龙|劉邦龍龍|류호도라|Любангон|ल्युबैंगॉन|ليوبانغون'),
     ],
-    janggi: [
-      b('sleepy', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x3a6ad8], held: 'disc', ex: ['scarf'], sc: 0x3a6ad8 }, 'ホランギー|Horangee|虎朗仔|虎朗仔|호랑기|Хоранги|होरांगी|هورانغي'),
-      b('merchant', { a: 'rabbit', c: [0xfaf6f2, 0xffffff, 0xe83a5a], hat: 'straw', hc: [0xe8c878, 0xe83a5a], held: 'disc' }, 'シジャンピョン|Sijangbun|集市兔兔|市集兔兔|시장퐁|Сиджанбан|सिजांगबन|سيجانغبن'),
-      b('scholar', { a: 'crane', c: [0xfbfaf4, 0xffffff, 0xe83a3a], beak: 0x5a5a6a, hat: 'gat', held: 'book', ex: ['robe'], rc: 0xfbfaf4 }, 'ソンビヅル|Seonbirdie|书生鹤鹤|書生鶴鶴|선비두루|Сонбёрди|सनबर्डी|سونبيردي'),
-      b('knight', { a: 'dog', c: [0xf0e0c8, 0xfff8ee, 0x3a6ad8], hat: 'helmet', hc: [0x3a6ad8, 0xc8ccd8], held: 'sword' }, 'チンドワン|Jindowoof|珍岛汪|珍島汪|진도멍|Чиндовуф|जिंदोवूफ़|جيندووف'),
-      b('cool', { a: 'bird', c: [0x26262e, 0xfbfaf4, 0x3a6ad8], beak: 0x3a3a48, held: 'scroll', ex: ['scarf'], sc: 0x3a6ad8 }, 'カッチー|Kachee|鹊信宝|鵲信寶|까치동이|Качи|काची|كاتشي'),
-      b('priest', { a: 'bear', c: [0x7a5a46, 0xf0dcc8, 0xffd65a], hat: 'crown', held: 'staff', ex: ['necklace'] }, 'タングンベア|Dangubear|檀君熊熊|檀君熊熊|단군곰돌|Данбер|डांगुबेयर|دانغوبير'),
-      b('king', { a: 'lion', c: [0x5ac8a0, 0xf0fff6, 0x3a6ad8], hat: 'bigcrown', held: 'orb', ex: ['horns', 'cape'], cape: 0x3a6ad8 }, 'ヘチオー|Haechio|獬豸豸|獬豸豸|해치오|Хэчио|हेचियो|هيتشيو'),
+    janggi: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/janggi.js — each boss IS a janggi piece (卒 馬 象 包 車 士 將), octagonal, sized by rank
+      b('janggi1', { body: 'pawn', c: [0xf0d8a8, 0xffa040, 0x1e5ab0] }, 'ホランギー|Horangee|虎朗仔|虎朗仔|호랑기|Хоранги|होरांगी|هورانغي'),
+      b('janggi2', { body: 'horse', c: [0xf0d8a8, 0xfaf6f2, 0xc8202e] }, 'シジャンピョン|Sijangbun|集市兔兔|市集兔兔|시장퐁|Сиджанбан|सिजांगबन|سيجانغبن'),
+      b('janggi3', { body: 'elephant', c: [0xf0d8a8, 0xfbfaf4, 0x1e5ab0] }, 'ソンビヅル|Seonbirdie|书生鹤鹤|書生鶴鶴|선비두루|Сонбёрди|सनबर्डी|سونبيردي'),
+      b('janggi4', { body: 'cannon', c: [0xf0d8a8, 0xf0e0c8, 0xc8202e] }, 'チンドワン|Jindowoof|珍岛汪|珍島汪|진도멍|Чиндовуф|जिंदोवूफ़|جيندووف'),
+      b('janggi5', { body: 'chariot', c: [0xf0d8a8, 0x26262e, 0x1e5ab0] }, 'カッチー|Kachee|鹊信宝|鵲信寶|까치동이|Качи|काची|كاتشي'),
+      b('janggi6', { body: 'guard', c: [0xf0d8a8, 0x7a5a46, 0xc8202e] }, 'タングンベア|Dangubear|檀君熊熊|檀君熊熊|단군곰돌|Данбер|डांगुबेयर|دانغوبير'),
+      b('janggi7', { body: 'general', c: [0xf0d8a8, 0x5ac8a0, 0x1e5ab0] }, 'ヘチオー|Haechio|獬豸豸|獬豸豸|해치오|Хэчио|हेचियो|هيتشيو'),
     ],
     tafl: [
       b('sleepy', { a: 'seal', c: [0xb8c0cc, 0xf0f4fa, 0x3a6ad8], held: 'piece', ex: ['scarf'], sc: 0x3a6ad8 }, 'フィヨザラシ|Fjorseal|峡湾豹豹|峽灣豹豹|피요자라시|Фьорсил|फ़्योरसील|فيورسيل'),
@@ -298,14 +298,16 @@
       b('latrunculi6', { body: 'scutum', c: [0xb8282a, 0xc8a040, 0x8a8a92], cape: 0xc83a3a }, 'レギオガミ|Legiolf|军团狼狼|軍團狼狼|레기오가미|Легиольф|लेजियोल्फ़|ليجيولف'),
       b('latrunculi7', { body: 'slab', c: [0xb8b0a0, 0x5a5246, 0x6a2358], hc: [0x6ad37a], cape: 0x6a2358 }, 'ピソオン|Pision|皮索狮宝|皮索獅寶|피소온|Пизион|पिसियन|بيسيون'),
     ],
-    foxgeese: [   // northern Europe's hunt game: geese and hens, the Icelandic saga, Edward IV's hounds, the wolf of "wolf and sheep", Queen Victoria (claude/foxgeese-spec.md)
-      b('sleepy', { a: 'bird', c: [0xf6f2e8, 0xffffff, 0xe9902a], beak: 0xe9902a, held: 'none' }, 'ネボガチョ|Snoozegoose|瞌睡鹅鹅|瞌睡鵝鵝|네보가초|Снузгус|स्नूज़गूज़|سنوزغوز'),
-      b('merchant', { a: 'bird', c: [0xc87a3a, 0xf6e2c0, 0xd83a3a], beak: 0xf0b030, hat: 'bonnet', held: 'seeds' }, 'ハタケッコ|Farmcluck|农场咯咯|農場咯咯|하타켓코|Фармклак|फ़ार्मक्लक|فارمكلاك'),
-      b('sage', { a: 'sheep', c: [0xe8e2d4, 0xfff8ee, 0x3a6a9a], held: 'book', ex: ['scarf'], sc: 0x3a6a9a }, 'サガメェ|Sagabaa|萨迦咩|薩迦咩|사가메|Сагабэ|सागाबा|ساغابا'),
-      b('knight', { a: 'dog', c: [0xc8a070, 0xfff2de, 0xc83a3a], held: 'none', ex: ['collar'] }, 'ロイヤルワン|Royalwoof|御猎汪|御獵汪|로이야루완|Ройалвуф|रॉयलवूफ़|رويالووف'),
-      b('villain', { a: 'wolf', c: [0x6a6a74, 0xe6e2dc, 0x2a2a38], hat: 'ushanka', hc: [0x5a4030, 0xe8dcc8], held: 'none', brow: 1 }, 'オイカケガミ|Chasolf|追追狼|追追狼|오이카케가미|Чейсольф|चेसोल्फ़|تشيسولف'),
-      b('lady', { a: 'bird', c: [0xfaf6ee, 0xffffff, 0x8a5ac8], beak: 0xe9902a, hat: 'tiara', held: 'fan', ex: ['necklace', 'cape'], cape: 0x8a5ac8 }, 'マジェスグース|Majesgoose|陛下鹅鹅|陛下鵝鵝|마제스구스|Мажесгус|मैजेसगूज़|ماجيسغوز'),
-      b('king', { a: 'fox', c: [0xe07a30, 0xfff2e0, 0xd8a020], hat: 'bigcrown', held: 'orb', ex: ['cape', 'necklace'], cape: 0xb02a3a }, 'エドワツネ|Edwox|爱德狐狐|愛德狐狐|에도와츠네|Эдвокс|एडवॉक्स|إدوكس'),
+    foxgeese: [   // 狐とガチョウ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or record of the hunt game — a goose piece, the hen of
+      // Fox and Hens, the vellum of Grettis saga (halatafl), one of Edward IV's 26 hounds, the wolf of Wolf and Sheep on its chequered square,
+      // Queen Victoria's round marble board, and the UR crowned fox piece (Edward IV's two foxes). Bodies: atlas/avatars/boss/foxgeese.js
+      b('foxgeese1', { body: 'goose', c: [0xfbf8f0, 0xd8b07a, 0xa87a4a], sc: 0x6a9ad8 }, 'ネボガチョ|Snoozegoose|瞌睡鹅鹅|瞌睡鵝鵝|네보가초|Снузгус|स्नूज़गूज़|سنوزغوز'),
+      b('foxgeese2', { body: 'hen', c: [0xc87a3a, 0xd8b07a, 0xa87a4a] }, 'ハタケッコ|Farmcluck|农场咯咯|農場咯咯|하타켓코|Фармклак|फ़ार्मक्लक|فارمكلاك'),
+      b('foxgeese3', { body: 'saga', c: [0xf2e6c8, 0xf6f2ea, 0x3a6a9a] }, 'サガメェ|Sagabaa|萨迦咩|薩迦咩|사가메|Сагабэ|सागाबा|ساغابا'),
+      b('foxgeese4', { body: 'hound', c: [0xd8dce4, 0xc8ced8, 0x9aa0ac] }, 'ロイヤルワン|Royalwoof|御猎汪|御獵汪|로이야루완|Ройалвуф|रॉयलवूफ़|رويالووف'),
+      b('foxgeese5', { body: 'wolf', c: [0x6a6a74, 0xe6e2dc, 0x2a2a38], hc: [0x5a4030, 0xe8dcc8] }, 'オイカケガミ|Chasolf|追追狼|追追狼|오이카케가미|Чейсольф|चेसोल्फ़|تشيسولف'),
+      b('foxgeese6', { body: 'marble', c: [0xf0ece6, 0xffffff, 0x8a5ac8], cape: 0x8a5ac8 }, 'マジェスグース|Majesgoose|陛下鹅鹅|陛下鵝鵝|마제스구스|Мажесгус|मैजेसगूज़|ماجيسغوز'),
+      b('foxgeese7', { body: 'fox', c: [0xe8782e, 0xd8b07a, 0xa87a4a], cape: 0xb02a3a }, 'エドワツネ|Edwox|爱德狐狐|愛德狐狐|에도와츠네|Эдвокс|एडवॉक्स|إدوكس'),
     ],
     patolli: [   // the Aztec game of beans and stakes (2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game or its record, within claude/patolli-spec.md §0 — a bean, the rolled petate, the red and blue pebbles, an old book of the record, the board drawn in rubber on a hide, the 1960 book of the reconstruction, and the top (UR): the X-shaped board itself with Macuilxochitl's crown. Bodies: atlas/avatars/boss/patolli.js
       b('patolli1', { body: 'bean', c: [0x1b1410, 0xfaf4ea, 0xd8452c], hc: [0xd8bd7c, 0xd8452c] }, 'マメヒロチュン|Beanpeep|拾豆啾|拾豆啾|마메히로춘|Бинпип|बीनपीप|بينبيب'),
@@ -498,11 +500,9 @@
       b('gbmj6', { body: 'score', c: [0xffa040, 0x2a2a38, 0xc8202e] }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
       b('gbmj7', { body: 'winds', c: [0x2f9a6a, 0xf0c020, 0xd8283c], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
     ],
-    // peg solitaire (2026-11-14): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js):
-    // N 3 or fewer left · R one left · SR one left on ◎. The flat boards give the princess's, the pyramid Kepler's (UR in the gacha).
-    peg: [
-      b('lady', { a: 'squirrel', c: [0xc8865a, 0xfff2e2, 0x6a5ad8], hat: 'tiara', held: 'orb', ex: ['necklace', 'ruff'] }, 'スービリン|Soubirrel|苏比栗栗|蘇比栗栗|스비린|Субирел|सूबिरल|سوبيريل'),
-      b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2a3a8a], hat: 'wizard', hc: [0x2a3a8a, 0xffd65a], held: 'orb', ex: ['ruff', 'glasses'] }, 'ケプラホー|Keplowl|开普咕|克卜咕|게푸라호|Кеплоул|केप्लाउल|كيبلاول'),
+    peg: [   // peg solitaire (2026-11-14; 2026-12-05 ゴルフ水準に作り直し): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js): N 3 or fewer left · R one left · SR one left on ◎. Bodies: atlas/avatars/boss/peg.js — the French board of 37 holes as the princess's gown, and the pyramid of stacked marbles (Kepler, UR in the gacha)
+      b('peg1', { body: 'french', c: [0x8a5a34, 0xfff2e2, 0x6a5ad8], hc: [0xffd65a], cape: 0x6a5ad8 }, 'スービリン|Soubirrel|苏比栗栗|蘇比栗栗|스비린|Субирел|सूबिरल|سوبيريل'),
+      b('peg2', { body: 'pyramid', c: [0x6a4a30, 0xf4eadc, 0xa8c8f0], hc: [0x2a3a8a, 0xffd65a], cape: 0x2a3a8a }, 'ケプラホー|Keplowl|开普咕|克卜咕|게푸라호|Кеплоул|केप्लाउल|كيبلاول'),
     ],
   };
   // celestial levels (2026-11-13): the levels above CEL[game] are beyond what people play — no rewards for a win. Their boss is the
@@ -510,7 +510,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd2', v: 1 }, diamond: { av: 'd2', v: 1 }, uttt: { av: 'u2', v: 1 }, breakthrough: { av: 'b2', v: 1 }, hitblow: { av: 'h2', v: 1 } , hockey: { av: 'h2', v: 1 }, botao: { av: 'b2', v: 1 }, amazons: { av: 'a2', v: 1 }, latrunculi: { av: 't2', v: 1 }, patolli: { av: 'p2', v: 1 }, sugoroku: { av: 's2', v: 1 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 }, chaturaji: { av: 'c2', v: 1 }, cube4: { av: 'c2', v: 1 }, liarsdice: { av: 'l2', v: 1 }, domino: { av: 'd2', v: 1 }, diamond: { av: 'd2', v: 1 }, uttt: { av: 'u2', v: 1 }, breakthrough: { av: 'b2', v: 1 }, hitblow: { av: 'h2', v: 1 } , hockey: { av: 'h2', v: 1 }, botao: { av: 'b2', v: 1 }, amazons: { av: 'a2', v: 1 }, latrunculi: { av: 't2', v: 1 }, patolli: { av: 'p2', v: 1 }, sugoroku: { av: 's2', v: 1 }, foxgeese: { av: 'f2', v: 1 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
