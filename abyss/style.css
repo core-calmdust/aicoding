@@ -408,3 +408,15 @@ html:not([lang=ja]):not([lang=zh]):not([lang=zh-TW]):not([lang=ko]) .lg-ja{lette
 }
 @media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){.side{flex:0 1 auto;min-height:0;overflow:auto}.mid{min-height:calc(64px * var(--s,1))}.log{min-height:calc(40px * var(--s,1))}}
 @media (max-height:760px){.shopm .shophead>img{aspect-ratio:16/4.5}.shopm .shopit{min-height:44px;padding:4px 8px}.shopm .shoplist{gap:4px}}
+/* レビュー第5回 4・5：PC の文字は本文16px（欄の文字は地図の高さに比例）、右欄の記録は下まで罫線 */
+@media (hover:hover) and (pointer:fine) and (min-width:1040px) and (min-aspect-ratio:3/4){
+  .sgoal li{font-size:max(16px,calc(15px * var(--s,1)))}.side h5{font-size:max(14px,calc(13px * var(--s,1)))}
+  .sfoe,.side,.spot{font-size:max(15px,calc(14px * var(--s,1)))}
+  .log{flex:1 1 auto;min-height:calc(80px * var(--s,1));font-size:max(15px,calc(14px * var(--s,1)));background:repeating-linear-gradient(transparent 0 calc(1.7em - 1px),#e8cf9a33 calc(1.7em - 1px) 1.7em)}
+  .chipa{font-size:max(16px,calc(15px * var(--s,1)))}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:1040px){.score td,.mbox .small,.mbox table{font-size:16px}}
+/* レビュー第5回 9：スマホ下のボタンの文字をそろえる、店の「済み」を折らない、タイトルのカード3枚に枠 */
+.foot .fb,.foot .end{font-size:14px}.foot .end small{font-size:12px}
+.shopit .pr{white-space:nowrap}
+.tcards img{filter:brightness(1.45) saturate(1.1);border:5px solid #f0e2c0;outline:2px solid #17121b}
