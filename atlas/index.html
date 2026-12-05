@@ -150,14 +150,14 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="art.js?v=28"></script>
 <script src="skins.js?v=30"></script>
 <script src="../shared/atlas-updates.js?v=91"></script>
-<script src="../shared/atlas.js?v=20261205nb3an"></script>
+<script src="../shared/atlas.js?v=20261205nb3an-hv1"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mumnsl"></script>
-<script src="i18n/v.js?v=20261205nb3an"></script>
+<script src="i18n/v.js?v=20261205nb3an-hv1"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261205nb3an', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261205nb3an-hv1', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -165,7 +165,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
   L.forEach(function (x) { document.write('<script src="i18n/' + x + '.js?v=' + v + '"><\/script>'); });
 })();
 </script>
-<script src="gamelist-i18n.js?v=20261205nb3an"></script>
+<script src="gamelist-i18n.js?v=20261205nb3an-hv1"></script>
 <script src="img/tex/baked.js?v=4"></script>
 <script>/* the 3D core (2026-12-01): three.js r187 (+ the r128 compatibility layer; ?three=128 loads the old version) — since 2026-12-04 the
    build of only what the site uses (vendor/three-r187-slim.min.js, made by tools/three-slim.js; ?three=full = the whole library), table3d.js, the card
