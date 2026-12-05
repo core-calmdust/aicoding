@@ -128,12 +128,12 @@
     ],
     ur: [   // ウル王朝のゲーム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — the tetrahedral die, a shell-and-lapis piece, the cuneiform rules tablet (c. 177 BC), Woolley's board from the royal tomb, Puabi's gold headdress, the bull-headed lyre and the ziggurat with the rosette (UR). Bodies: atlas/avatars/boss/ur.js
       b('ur1', { body: 'tetra', c: [0xfffaf2, 0xffffff, 0x2a4aa8] }, 'シュメメェ|Sumelamb|苏美咩|蘇美咩|슈메메|Сумелэмб|सुमेलैम्ब|سوميلامب'),
-      b('ur2', { body: 'piece', c: [0xd8b080, 0xfff0dc, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], rc: 0xa8472c }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
-      b('ur3', { body: 'tablet', c: [0xc89868, 0xf6eadc, 0x2a4aa8], rc: 0x5a6ab8 }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
-      b('ur4', { body: 'box', c: [0xe8c890, 0xfff6e6, 0x8a6a3a], rc: 0xa8946a }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
-      b('ur5', { body: 'headdress', c: [0xd8a070, 0xfff4e6, 0x2a4aa8] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
-      b('ur6', { body: 'lyre', c: [0xffc848, 0xfff0cc, 0x2a4aa8] }, 'タテゴモー|Lyremoo|竖琴哞|豎琴哞|다테고모|Лайрму|लायरमू|لايرمو'),
-      b('ur7', { body: 'ziggurat', c: [0xc8a070, 0xfff0d8, 0x2a4aa8], hc: [0xffd65a, 0xffffff], cape: 0x2a4aa8 }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
+      b('ur2', { body: 'piece', c: [0xd8b080, 0xfff0dc, 0xd83a4a] }, 'キャララクダ|Caracamel|驼驼商|駝駝商|캬라라쿠다|Каракэмел|कैराकैमल|كاراكاميل'),
+      b('ur3', { body: 'tablet', c: [0xc89868, 0xf6eadc, 0x2a4aa8] }, 'ネンドホー|Clayowl|泥板咕咕|泥板咕咕|넨도호|Клейоул|क्लेआउल|كلياول'),
+      b('ur4', { body: 'box', c: [0xe8c890, 0xfff6e6, 0x8a6a3a] }, 'ウーリーワン|Woolleypup|伍利汪汪|伍利汪汪|우리완|Вуллипап|वूलीपप|وولليباب'),
+      b('ur5', { body: 'bridge', c: [0xd8a070, 0xfff4e6, 0x2a4aa8] }, 'プアビンビ|Puabambi|普阿比鹿鹿|普阿比鹿鹿|푸아빈비|Пуабамби|पुआबांबी|بوابامبي'),
+      b('ur6', { body: 'eye', c: [0xffc848, 0xfff0cc, 0x2a4aa8] }, 'メダマモー|Eyemoo|眼眼哞|眼眼哞|메다마모|Глазму|आईमू|آيمو'),
+      b('ur7', { body: 'ziggurat', c: [0xc8a070, 0xfff0d8, 0x2a4aa8] }, 'ウルナンムオン|Urnammion|乌纳狮宝|烏納獅寶|우루난무온|Урнаммион|उरनम्मियन|أورناميون'),
     ],
     // セネト (senet, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — the cone piece, the spool piece, the four throwing sticks
     // (Thoth), the tomb painting of the queen at play, square 27 the house of water (Anubis), a crocodile whose back is the board (Sobek), and the
@@ -527,7 +527,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u5', v: 1 }, breakthrough: { av: 'b5', v: 1 }, hitblow: { av: 'h5', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b6', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f5', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l5', v: 1 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u5', v: 1 }, ludo: { av: 'l6', v: 1 }, ur: { av: 'u5', v: 1 }, agon: { av: 'a5', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g4', v: 1 }, chaturaji: { av: 'c5', v: 1 }, cube4: { av: 'c3', v: 2 }, liarsdice: { av: 'l3', v: 2 }, domino: { av: 'd6', v: 1 }, diamond: { av: 'd6', v: 1 }, uttt: { av: 'u5', v: 1 }, breakthrough: { av: 'b5', v: 1 }, hitblow: { av: 'h5', v: 1 } , hockey: { av: 'h6', v: 1 }, botao: { av: 'b6', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't3', v: 2 }, patolli: { av: 'p3', v: 2 }, sugoroku: { av: 's3', v: 2 }, foxgeese: { av: 'f5', v: 1 }, carrom: { av: 'c6', v: 1 }, crokinole: { av: 'k6', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g5', v: 1 }, liubo: { av: 'l5', v: 1 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u5', v: 1 }, ludo: { av: 'l6', v: 1 }, ur: { av: 'u6', v: 1 }, agon: { av: 'a5', v: 1 }, senet: { av: 'n3', v: 2 }, fanorona: { av: 'f3', v: 2 }, alquerque: { av: 'q3', v: 2 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
