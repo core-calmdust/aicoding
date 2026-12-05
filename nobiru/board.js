@@ -285,8 +285,10 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
   }
   // the night glow: the sand the eel has passed shines (夜光虫), round the body in the cells it covers
   if (!this.o.noRoom && fm) { const sc = this.scene || SCENES.sakura, gl = mixI(HEX(sc.floor), 0x9ff0e4, .55), gl2 = mixI(gl, 0xffffff, .55), tw = Math.floor(tm * 4);
-    for (let i = 0; i < segs; i++) { const c = vp[i]; if (P.warp[c] >= 0 || c === P.start) continue; const X = cx(c), Y = cy(c);
-      for (let y = Y; y < Y + R; y++) for (let x = X; x < X + R; x++) { const k = y * LW + x; if (buf[k] || (fm && !fm[k])) continue; const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; buf[k] = abgr(h % 29 === 0 && ((h >> 5) + tw) % 3 ? gl2 : gl); } } }
+    // (2026-12-05 ユーザー「しっぽのタイルも水っぽく」) the burrow's cell glows too once the eel has left it — only its dark hole stays, the tail is in it
+    for (let i = 0; i < segs; i++) { const c = vp[i]; if (P.warp[c] >= 0 || (c === P.start && segs < 2)) continue; const X = cx(c), Y = cy(c), bur = c === P.start;
+      for (let y = Y; y < Y + R; y++) for (let x = X; x < X + R; x++) { const k = y * LW + x; if (buf[k] || (fm && !fm[k])) continue;
+        if (bur && ((x - X + .5 - 8) / 7.4) ** 2 + ((y - Y + .5 - 12) / 3.9) ** 2 < .62) continue; const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; buf[k] = abgr(h % 29 === 0 && ((h >> 5) + tw) % 3 ? gl2 : gl); } } }
   // the face, on the round head
   if (headC && S && S.face) {
     const fc = (fx && fx.face) || 'n', ld = headDir >= 0 ? headDir : 2;
