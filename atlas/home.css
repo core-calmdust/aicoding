@@ -467,6 +467,8 @@ html.bv-on main.wrap{visibility:hidden}
 /* 明るさ during table play (app.js renderPlace): a small segmented pill at the top left, only while playing */
 .bvbrp{display:none;position:absolute;top:calc(12px + var(--sat,env(safe-area-inset-top)));inset-inline-start:12px;z-index:6;align-items:center;gap:2px;padding:3px;border-radius:20px;border:2px solid var(--line);background:#fff;box-shadow:0 2px 0 var(--line)}
 .bv.playing .bvbrp{display:flex}.bv.playing.pland .bvbrp,.bv.hist .bvbrp,.bv.rules .bvbrp{display:none}
+/* (2026-12-05) phones held sideways: no 明るさ pill while playing — it sat over the header before (and in games without) the landscape bar; the place panel keeps it */
+@media (min-aspect-ratio:1/1) and (pointer:coarse) and (max-height:560px),(min-aspect-ratio:1/1) and (pointer:coarse) and (max-width:900px){.bv.playing .bvbrp{display:none!important}}
 /* phones, while playing (2026-11-09): the room's brightness is set in the room, not at the table — no switch; the turn HUD takes its place
    at the top left (clear of やめる at the top right), and the creatures' talk below is a size smaller */
 @media (max-width:560px){
@@ -2303,7 +2305,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   .rgd-act{padding:3px 5px 6px;gap:6px}.rgd-act .btn.ic{width:58px;padding:4px 0 3px;gap:1px;border-radius:18px}.rgd-act .btn.ic svg{width:22px;height:22px}.rgd-act .btn.ic small{font-size:12px;letter-spacing:-.01em}.rgd-act .btn.big{font-size:16px;padding-top:9px;padding-bottom:9px}}
 html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_) .msbtn,html[data-pg=gacha]:not(#_) .msbtn,html[data-pg=dress]:not(#_) .msbtn{display:none}   /* (ミッション: not over the 3D view) */
 /* shogi / chess, PC: 対戦 · レート戦 · パズル · レッスン (app.js mxPanels, 2026-11-10) */
-.bvi .mtab3.mtab4 button{padding-inline:4px;font-size:13.5px}.bvi .mxp.mxoff > *{display:none!important}#bvFull.mxgone{display:none!important}.mxone > #bvTable{grid-column:1 / -1}
+.bvi .mtab3.mtab4 button{padding-inline:4px;font-size:13.5px}.bvi .mxp.mxoff > *{display:none!important}#bvFull.mxgone,.ps-act.ps3row > .mxgone{opacity:.45;filter:grayscale(.7);cursor:not-allowed;pointer-events:none}
 .bvi .mxp[hidden]{display:none!important}
 .bvi #bvRt{flex-direction:column;align-items:stretch;flex-wrap:nowrap}.bvi #bvRt > label{flex:none!important;width:100%}.bvi #bvRt > label[hidden]{display:none}
 .bvi #bvRt .mxrow{display:flex;gap:10px;align-items:center}.bvi #bvRt .mxrow > label{flex:1 1 auto!important;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}.bvi #bvRt .mxrow .mxb{flex:none}
@@ -2320,7 +2322,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 @media (max-width:819px){.bvi #bvMBody > #bvPz:not([hidden]) > .mxb{min-height:42px}.bvi #bvPz{gap:10px 10px}.bvi #bvPegBest,.bvi .opts > .pgbest{min-height:44px;padding:4px 14px}.bvi #bvPegBest b,.bvi .opts > .pgbest b{font-size:19px}}   /* (phones, 2026-11-13: ペグ's boxes the size of the other games' — the board pulldown is the usual 38px, the best box and the puzzle buttons a little over it) */   /* (the パズル panel fills the settings' height like the other tabs: the rows below no longer sit higher, 2026-11-13) */
 .bvi .pgbest{flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;margin:0!important;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:15px;font-weight:900;color:#2b3044}.bvi .pgbest b{margin-inline-start:auto;font-size:23px;line-height:1.1;font-weight:900;color:#e5484d;letter-spacing:.02em;text-shadow:0 2px 0 rgba(229,72,77,.15)}.bvi .pgbest .pgd{font-size:12.5px;font-weight:700;color:#9a8762}.bvi .pgbest em + .pgd{margin-inline-start:0}.bvi .pgbest em{margin-inline-start:0;font-style:normal;font-weight:900;font-size:15px;color:#b07a00;background:#fff;border:2px solid #f3dca0;border-radius:99px;padding:3px 12px}   /* (ペグ: the chosen board's best, large; the same gap as the rows above — 2026-11-13) */
 .bvi #bvPz{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bvi #bvPz .mxb[data-pz="list"]:nth-child(3){grid-column:1 / -1}
-.bvi .act.act3.act1 > a.btn{grid-column:1 / -1}
+.bvi .act.act3.act1 > a.btn,.bvi .act.act3.a2w > a.btn,.bvi .act.act3 > #bvStart{grid-column:1 / -1}
 .bvi .act.act3 #bvTable.mxw{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
 .bvi .lvpick:disabled{background:#f3ead8;color:var(--ink2);cursor:default;opacity:.75}.bvi .lvpick:disabled i{visibility:hidden}   /* (one choice only on this device: ホッケーの操作 on phones, 2026-11-18) */
 .bvi .szrow > label:only-child{flex:1 1 100%!important;min-width:0}.bvi .szrow > label:only-child .sidetg{flex:1 1 auto!important}.bvi .szrow > label:only-child .sidetg > button{flex:1 1 0!important}   /* (a row with the length alone: the toggle runs to the right edge — 2026-11-18 ユーザー) */
@@ -2586,8 +2588,8 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .ps-act.ps3row > .ps3d b{font-size:17px}
 .ps-act.ps3row > .psfx{background:#ffeccc!important;color:#7a4a12!important;box-shadow:0 4px 0 #f0cf98!important;border:2px solid #f6dcae!important}
 .ps-act.ps3row > .ps2d{background:#fff!important;color:var(--ink)!important;box-shadow:0 4px 0 var(--line)!important;border:2px solid var(--line)!important}
-.ps-act.ps3row > .ps2d.psw,.ps-act.ps3row.mxone > .ps2d{grid-column:1 / -1}
-.ps-act.ps3row > .mxgone{display:none!important}
+.ps-act.ps3row > .ps2d.psw{grid-column:1 / -1}
+
 /* (2026-12-03 perf: html.bv-on from atlas/index.html, not html:has(#bv.on) — that re-styled the whole page on every class change; :not(#_) keeps the specificity) */
 /* (2026-12-02, battery and heat) the pages behind the 3D view are covered: their looping animations (the dice icon, the profile bar's talk mark …) wait */
 html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg *::after{animation-play-state:paused!important}
