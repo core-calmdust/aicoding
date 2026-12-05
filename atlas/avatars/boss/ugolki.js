@@ -12,8 +12,8 @@
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const cylS = (c, r) => (u, v) => { const a = Math.asin(Math.max(-1, Math.min(1, u / r))); return { p: V3(c.x + Math.sin(a) * r, c.y + v, c.z + Math.cos(a) * r), n: V3(Math.sin(a), 0, Math.cos(a)) }; };
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
-  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
-  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
+  const stars = (g, y, R = 1.3, z = 1) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], (.07 + (i % 3) * .025) * z); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s * 1.3); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
   const plane = (g, w, h, m, p, rot) => { const o = put(g, mesh(new T.PlaneGeometry(w, h), m), p, rot); noShadow(o); return o; };
   const glaze = (c, o = {}) => fixed(c, Object.assign({ rough: .18, rim: .25 }, o));
   // a Gzhel flower painted in cobalt (or white) — petals, leaves and curls
@@ -32,6 +32,30 @@
   const puck = (g, r, h, white, L, p, rot, plain) => { const pg = new T.Group(); put(pg, cyl(r, r, h, L ? goldM() : glaze(white ? POR : COB), 40), [0, 0, 0], [Math.PI / 2, 0, 0]);
     put(pg, tor(r * .96, h * .3, L ? goldM() : glaze(white ? 0xe8ecf4 : 0x16337e)), [0, 0, h * .3]);
     if (!plain) plane(pg, r * 1.7, r * 1.7, flowerTex('ug-fl' + (white ? 'w' : 'c'), null, white ? '#1d3f9a' : '#f4f6ff'), [0, 0, h / 2 + .004]); pg.position.set(...p); if (rot) pg.rotation.set(...rot); g.add(pg); return pg; };
+
+  /* ---- Lv の段階（2026-12-05 二巡目）：R は帽子と道具を大きく（道具は R から持つ）、SR はマント（体の後ろで左右にはみ出して輪郭が変わる）、
+     SSR / UR は金の縁のマント・金の台座・頭の後ろの金の光輪・大きな星。縮小表示で並べても段が分かるように ---- */
+  const TU = {};   // per body: cape colour, capeTop, cw (cape width), halo, hx, plinth
+  const tierUp = (g, tier, head, top, m, o = {}) => {
+    if (tier < 2) return;
+    g.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(g), L = tier >= 3;
+    const w = Math.max(.62, (bb.max.x - bb.min.x) * .5 * (o.cw || 1)), cx = (bb.max.x + bb.min.x) / 2, zc = Math.min(.1, (bb.max.z + bb.min.z) / 2), d = Math.max(.3, (bb.max.z - bb.min.z) / 2);
+    const ct = o.capeTop || Math.min(head[0] - head[1] * .25, bb.max.y * .82), cm = pl(o.cape || m.cape || m.sc || 0x8a2a3a, { rough: .75 });
+    const cape = (mat, s, h0) => { const cp = mesh(new T.CylinderGeometry(w * .78 * s, w * 1.12 * s, ct - h0, 40, 1, true, Math.PI * .5, Math.PI), mat); cp.material.side = T.DoubleSide;
+      cp.position.set(cx, (ct + h0) / 2, zc); cp.scale.z = (d + .1) / (w * .78); g.add(cp); return cp; };
+    cape(cm, 1, .06); [-1, 1].forEach(s => blob(g, cm, [cx + s * w * .74, ct, zc - .02], [.17, .12, .17]));
+    if (!L) return;
+    cape(goldM(), 1.045, .03); [-1, 1].forEach(s => blob(g, goldM(), [cx + s * w * .74, ct + .04, zc - .02], [.08, .08, .08]));
+    const pr = w * .8 + .02, gm = goldM();
+    [put(g, cyl(pr, pr + .05, .12, gm, 48), [cx, .0, zc + .1]), put(g, cyl(pr - .1, pr - .1, .13, fixed(o.plinth || 0x7a1f2e, { rough: .5 }), 48), [cx, .005, zc + .1])];
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; blob(g, AtlasBoss3D.kit.gemM(i % 2 ? 0xff5a7a : 0x5ad8ff), [cx + Math.sin(a) * (pr + .01), .0, zc + .1 + Math.cos(a) * (pr + .01)], [.05, .05, .05]).userData.fx = true; }
+    const hc = [o.hx || 0, head[0], bb.min.z - .12], hr = head[1] + (o.halo || .2), sb = new T.Group();
+    put(sb, tor(hr, .045, goldM(), Math.PI * 2), [0, 0, 0]);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, len = i % 2 ? .3 : .5, r = put(sb, cone(.07, len, goldM(), 4), [Math.sin(a) * (hr + len / 2), Math.cos(a) * (hr + len / 2), 0]); r.rotation.z = -a; r.scale.z = .3; }
+    sb.position.set(...hc); sb.traverse(ch => { if (ch.isMesh) noShadow(ch); }); sb.userData.fx = true; g.add(sb);   // (fx: left out of the framing, so the body keeps its size)
+    stars(g, top[1] - .1, Math.max(1.5, w + .7), 1.6);
+  };
 
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
@@ -93,7 +117,9 @@
       [-1, 1].forEach(s => { put(g, cone(.08, .2, glaze(POR), 8), [s * .2, 1.56, .08], [0, 0, -s * .3]); blob(g, glaze(COB), [s * .26, .08, .2], [.12, .06, .14]); });
       eyes = face(g, flatS(0, 1.12, .27), { er: .08, gap: .15, v: 0, mouth: 'open', mw: .05, by: .08, bx: .12 });
       held = null;
-      if (R1) { put(g, cyl(.05, .05, .3, L ? goldM() : fixed(0xffd65a), 12), [0, 1.66, -.1]); blob(g, L ? goldM() : fixed(0xffd65a), [0, 1.5, -.1], [.08, .06, .08]); for (let i = 0; i < 3; i++) blob(g, fixed(0xd83a4a), [-.2 + i * .2, 1.66 + Math.sin(i * 2) * .04, -.12], .04); }
+      if (R1) { // (2nd pass: R read the same as N) the coachman's bells hung from the duga and a red plume on top
+        [-1, 1].forEach(s => { const b = new T.Group(); put(b, cone(.16, .26, L ? goldM() : fixed(0xffd65a, { rough: .25 }), 20), [0, 0, 0]); put(b, tor(.16, .025, L ? goldM() : fixed(0xd8a020)), [0, -.13, 0], [Math.PI / 2, 0, 0]); blob(b, fixed(0x5a3a1c), [0, -.15, 0], .04); b.position.set(s * .62, 1.12, -.02); g.add(b); });
+        put(g, cone(.1, .5, pl(0xd83a4a, { rough: .9 }), 12), [0, 1.86, -.1]); blob(g, L ? goldM() : fixed(0xffd65a), [0, 1.62, -.1], [.08, .06, .08]); }
       if (R2) { put(g, tor(.3, .05, pl(m.sc || COB)), [0, .66, .14], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => { for (let i = 0; i < 3; i++) blob(g, fixed(0xffd65a, { rough: .3 }), [s * (.4 + i * .12), .32 - i * .04, .2], .035); }); }
       head = [1.1, .8, .1]; top = [0, 2.0, 0, 0];
     } else if (k === 'hut') {
@@ -112,6 +138,28 @@
       if (R1) { put(g, cyl(.08, .1, .4, pl(0x8a8e98), 12), [.46, 2.36, -.2]); for (let i = 0; i < 3; i++) blob(g, pl(0xe8e8ee, { rough: 1 }), [.5 + i * .08, 2.66 + i * .16, -.2], .08 + i * .03); }
       if (R2) { capeOn(g, pl(m.hc ? m.hc[0] : 0x8a3ad8)); for (let i = 0; i < 4; i++) blob(g, fixed(0xffffff, { glow: .6 }), [-.6 + i * .4, 2.0 + (i % 2) * .2, .3], .05); }
       head = [1.3, .95, .1]; top = [0, 2.6, 0, 0];
+    } else if (k === 'firebird') {
+      // ジャルプティ (天上): the Firebird of the Russian tales, flying corner to corner — its body a porcelain piece painted with a fire
+      // bird in gold and red, its wings fans of the board's tiles glowing like embers, its tail the path of a jump: a trail of pieces
+      // arcing up behind. R the kokoshnik and the golden apple it steals from the Tsar's garden (the tale of Ivan Tsarevich), SR the
+      // cape and a collar of flame feathers, SSR / UR gold, the halo and the stars
+      const FIRE = [0xff3d3d, 0xff7a3a, 0xffd65a], r = .66;
+      put(g, cyl(r, r, .42, glaze(POR), 48), [0, .86, 0], [Math.PI / 2, 0, 0]);
+      put(g, tor(r * .97, .09, goldM()), [0, .86, .14]);
+      plane(g, .96, .96, K.decal('ug-firebird', 128, 128, (x, W) => { x.clearRect(0, 0, W, W); for (let i = 0; i < 7; i++) { const a = Math.PI * (.15 + i * .12); x.fillStyle = ['#ff3d3d', '#ff7a3a', '#ffb03a', '#ffd65a'][i % 4]; x.beginPath(); x.ellipse(64 + Math.cos(a) * 30, 74 + Math.sin(a) * 26, 18, 7, a, 0, 7); x.fill(); }
+        x.fillStyle = '#1d3f9a'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(30 + i * 17, 112, 4, 0, 7); x.fill(); } }), [0, .74, .216]);
+      const hc = V3(0, 1.5, .08), HR = [.38, .36, .34]; blob(g, glaze(POR), [0, 1.5, .08], HR);
+      blob(g, fixed(0xffb03a), [0, 1.44, .44], [.1, .07, .12]);
+      [0, 1, 2].forEach(i => put(g, cone(.06, .34 - Math.abs(i - 1) * .08, fixed(FIRE[i], { glow: .3 }), 8), [(i - 1) * .14, (R1 ? 2.24 : 1.94) - Math.abs(i - 1) * .04, R1 ? -.2 : 0], [0, 0, (1 - i) * .35]));
+      [-1, 1].forEach(s => { const wg = new T.Group(); for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) K.sq(wg, fixed(FIRE[(i + j) % 3], { glow: .25, rough: .3 }), [j * .2 + .1, i * .2, 0], [.18, .18, .06], .3);
+        wg.position.set(s * .6, .8, -.12); wg.scale.x = s; wg.rotation.z = s * -.5; g.add(wg); });
+      for (let i = 0; i < 5; i++) { const t = i / 4; puck(g, .2 - i * .025, .1, i % 2 === 0, false, [.62 + t * .5, .7 + t * 1.1, .05 - t * .2], [0, -.4, 0], true); }   // (rising at its side, in front of the cape)
+      [-1, 1].forEach(s => blob(g, fixed(0xffb03a), [s * .24, .08, .14], [.14, .06, .16]));
+      // (天上 is gacha-only, always SSR/UR: the body keeps its colours — gold only on the trims, or the game's things vanish in gold)
+      eyes = face(g, ell(hc, HR), { er: .075, gap: .15, v: .06, mouth: 'none', by: .07, bx: .12 });
+      if (R1) { hatOn(g, 'kokoshnik', m.hc || [0xffd65a, 0xff3d6e], L, [0, 1.84, -.04], .55); held = new T.Group(); blob(held, goldM(), [0, 0, 0], .16); put(held, cyl(.015, .015, .1, pl(0x6a4a2a), 6), [0, .17, 0]); blob(held, pl(0x3aa040), [.06, .2, 0], [.07, .03, .04]); held.position.set(-.86, .8, .3); }
+      if (R2) { for (let i = 0; i < 9; i++) { const a = Math.PI * (.12 + i / 8 * .76); put(g, cone(.06, .26, fixed(FIRE[i % 3], { glow: .3 }), 8), [Math.cos(a) * .36, 1.18 - Math.sin(a) * .1, .2 + Math.sin(a) * .12], [Math.PI / 2 + .3, 0, Math.PI / 2 - a]); } }
+      head = [1.5, .65, .1]; top = [0, 2.3, 0, 0];
     } else if (k === 'camp') {
       // ボガトベア: the camp a side starts from — twelve pieces (3 × 4) built up into a kremlin wall round a bear-faced tower; the
       // bogatyr's helmet; the forty-move rule's banner (leave the camp by move 40)
@@ -149,9 +197,9 @@
       if (R2) capeOn(g, pl(m.cape || 0x2a2a38));
       head = [1.82, .7, .1]; top = [0, 2.6, 0, 0];
     }
-    if (held) g.add(held);
+    if (held && R1) { held.scale.multiplyScalar(1.3); g.add(held); }
     if (L && k !== 'board') blob(g, goldM(), k === 'white' || k === 'cobalt' ? [0, .32, .24] : k === 'camp' ? [0, 1.28, .3] : k === 'hut' ? [0, .62, .25] : [.42, .5, .5], [.08, .08, .04]);
-    if (L) stars(g, top[1] - .2, k === 'hut' || k === 'camp' || k === 'troika' ? 1.5 : 1.3);
+    tierUp(g, tier, head, top, m, TU[k] || {});
     g.userData.head = head; g.userData.top = top;
     return alive(g, eyes);
   }
