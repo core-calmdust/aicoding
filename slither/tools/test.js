@@ -72,11 +72,12 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
   // only the first LEVEL's opening stages are counting-only (超初級は数問)
   let easy = 0; ST.levels.forEach(L => L.s.forEach(J => { if (J.g === 1) easy++; })); t('counting-only stages are few (≤ 6)', easy <= 6, easy);
   ST.levels.forEach((L, l) => L.s.forEach((J, s) => { if (!(l === 0 && s < 4)) t(`fun ${l + 1}-${s + 1} ≥ 45`, J.q >= 45, J.q); }));
-  // tiers per level as planned: colours from LEVEL 4 (at most 90 stages before the first new technique), supposing from LEVEL 14
+  // tiers per level as planned (2026-12-05, gentler): colours from LEVEL 6 (150 stages of counting and shapes first), supposing from LEVEL 16
   ST.levels.forEach((L, l) => { const mx = Math.max(...L.s.map(x => x.g)); t(`LEVEL ${l + 1} uses no technique beyond its group`, mx <= L.g, mx + ' > ' + L.g); });
-  t('LEVEL 4 brings colours', ST.levels[3].r === 'c'); t('LEVEL 14 brings supposing', ST.levels[13].r === 't');
-  { const first = ST.levels.findIndex(L => L.s.some(x => x.g >= 3)); t('the first new technique within the first 90 stages', first >= 0 && first <= 3, first + 1); }
-  { const g3 = DL.h.filter(x => x.g >= 3).length; t('daily hard: grade 3 at its centre (≥ 80 %)', g3 >= DL.h.length * .8, g3 + '/' + DL.h.length); }
+  t('LEVEL 6 brings colours', ST.levels[5].r === 'c'); t('LEVEL 16 brings supposing', ST.levels[15].r === 't');
+  { const first = ST.levels.findIndex(L => L.s.some(x => x.g >= 3)); t('the first new technique within the first 150 stages', first >= 0 && first <= 5, first + 1); t('no supposing before LEVEL 16', ST.levels.slice(0, 15).every(L => L.s.every(x => x.g < 4))); }
+  // today's puzzles one step down (2026-12-05): no colours or supposing in any tier, かんたん a small board
+  t('daily: grade ≤ 2 in every tier', ['e', 'm', 'h'].every(k => DL[k].every(x => x.g <= 2))); t('daily easy is 5×5', DL.e.every(x => x.w * x.h <= 25));
   const dd = ['e', 'm', 'h'].map(k => med(DL[k].map(x => x.d))); t('daily easy < normal < hard', dd[0] < dd[1] && dd[1] < dd[2], dd.join(' < '));
 }
 
