@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { uttt: 20, breakthrough: 20, chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -377,30 +377,30 @@
       b('scholar', { a: 'owl', c: [0x9a8a7a, 0xf4eadc, 0x2b3683], held: 'book', ex: ['glasses', 'longbeard'], bc: 0xe8e0d8 }, 'クヌースホー|Knuthowl|克努咕|克努咕|구누스호|Кнутоул|क्नूथाउल|كنوثاول'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x2b3683], hat: 'cap', hc: [0x2b3683, 0xffd65a], held: 'scroll', ex: ['mustache', 'cape'], cape: 0x2b3683 }, 'メイロヴィオン|Meirowion|梅罗狮宝|梅羅獅寶|메이로비온|Мейровион|मेइरोवियन|ميروفيون'),
     ],
-    // 立体四目並べ (cube4, 2026-11-30): the cube built into every body — a chick with a little tower on its head (キューピヨ, the
-    // rules guide), a raccoon dog of stacked layers, a deer whose antlers slant like the lines across the layers, a cheetah of threats,
-    // a fox who pierces the layers, a koala of the core (the 8 middle cells on 7 lines), and the top: a dragon inside the cube
-    // itself with the won diagonal glowing through it (UR)
+    // 立体四目並べ (cube4, 2026-11-30; 2026-12-05 ゴルフ水準に作り直し): every boss IS a part of the game of the 16 posts, one of its six boards each —
+    // one bead (plywood), a post of four beads like dango (candy), a slant across the layers (marble), three in a row and the empty fourth
+    // (neon), a layer pierced by posts (walnut), the core 2×2×2 in an acrylic box, and the top (UR): the board itself as a dragon with the
+    // tesseract. Bodies: atlas/avatars/boss/cube4.js; voices cube41–47: atlas/npc/v/<lang>/cube4.js
     cube4: [
-      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff8e0, 0x6a2c91], beak: 0xff9a3a, held: 'piece', ex: ['cubecrown', 'scarf'], sc: 0x6a2c91 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
-      b('merchant', { a: 'tanuki', c: [0x9a7a5a, 0xf4e6d0, 0x2f72f0], hat: 'cap', hc: [0x2f72f0], held: 'piece', ex: ['cubebelly', 'scarf'], sc: 0xe8304a }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
-      b('lady', { a: 'deer', c: [0xc89a6a, 0xfff4e6, 0x6a2c91], hat: 'tiara', held: 'fan', ex: ['cubebelly', 'necklace'] }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
-      b('hothead', { a: 'jaguar', c: [0xf0b84a, 0xfff2d8, 0xe8304a], hat: 'bandana', hc: [0xe8304a], held: 'piece', ex: ['cubecrown'], mouth: 'w' }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
-      b('cool', { a: 'fox', c: [0x8a6ad0, 0xf4eeff, 0x2f72f0], held: 'scroll', ex: ['cubecrown', 'scarf', 'glasses'], sc: 0x2f72f0 }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
-      b('scholar', { a: 'koala', c: [0x9aa0a8, 0xeef0f2, 0x6a2c91], hat: 'mortar', hc: [0x2a2a38, 0x6a2c91], held: 'book', ex: ['cubebelly', 'glasses'] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
-      b('king', { a: 'dragon', c: [0x7a4ad8, 0xf0eaff, 0x6a2c91], held: 'piece', ex: ['cubecage', 'cubecrown', 'cape'], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
+      b('cube41', { body: 'bead', c: [0xf8f0e0, 0x1d1b1a, 0x6a2c91], hc: [0x6a2c91, 0xffffff], sc: 0xffb020 }, 'キューピヨ|Cubeep|方块啾啾|方塊啾啾|큐피요|Кьюбип|क्यूबीप|كيوبيب'),
+      b('cube42', { body: 'stack', c: [0xff6f8e, 0x5fd8b8, 0x8a5a3a], hc: [0xd8b070, 0x8a4a2a] }, 'ダンダヌキ|Layercoon|叠叠狸|疊疊狸|단다누키|Слоеныш|लेयरकून|ليركون'),
+      b('cube43', { body: 'slant', c: [0x22b07e, 0x1c1c24, 0xffd65a], hc: [0xffd65a], cape: 0x6a2c91 }, 'ナナメジカ|Slantdeer|斜斜鹿|斜斜鹿|나나메지카|Косолень|स्लांटडियर|سلانتدير'),
+      b('cube44', { body: 'reach', c: [0xff3fd2, 0x2ef3ff, 0x15151c], hc: [0x2ef3ff], sc: 0x2ef3ff }, 'リーチーター|Reachetah|听牌豹豹|聽牌豹豹|리치타|Угрозепард|रीचीता|ريتشيتا'),
+      b('cube45', { body: 'layer', c: [0x6a4028, 0xf4ead2, 0xc0213a], cape: 0x23305a }, 'ツラヌキツネ|Piercefox|贯穿狐狐|貫穿狐狐|쓰라누키쓰네|Пронзилис|पियरसफ़ॉक्स|بيرسفوكس'),
+      b('cube46', { body: 'core', c: [0xdff2ff, 0xe8304a, 0x2f72f0], hc: [0x2a2a38, 0x2f72f0] }, 'コアラビ|Corala|核心考拉|核心無尾熊|코아라비|Кораля|कोराला|كورالا'),
+      b('cube47', { body: 'cube', c: [0xd9ae74, 0xf8f0e0, 0x6a2c91], hc: [0xffd65a], cape: 0x6a2c91 }, 'テッセラゴン|Tesseragon|超立方龙宝|超立方龍寶|테세라곤|Тессерагон|टेसरागॉन|تيسيراغون'),
     ],
     // フリックリンクス (golf, 2026-12-04, ユーザー「ゴルフをモチーフにしたキャラに」): every boss IS a golf thing, grander level by level — a tee with
     // its ball, a scorecard, the flagstick in the cup, a hex tile of the course, a caddie bag, a golf cart, and the top (UR): the Moon as
-    // a golf ball in the champions' green jacket (Alan Shepard hit two golf balls on the Moon, Apollo 14, 1971). Bodies: sp-boss.js gfBody
+    // a golf ball in the champions' green jacket (Alan Shepard hit two golf balls on the Moon, Apollo 14, 1971). Bodies: atlas/avatars/boss/golf.js (gfBody)
     golf: [
-      b('golf1', { gf: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
-      b('golf2', { gf: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
-      b('golf3', { gf: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
-      b('golf4', { gf: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
-      b('golf5', { gf: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
-      b('golf6', { gf: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
-      b('golf7', { gf: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
+      b('golf1', { body: 'tee', c: [0xf2a8c0, 0xffffff, 0x2fa84f], hc: [0x2fa84f, 0xffffff] }, 'ティーピコ|Teepico|小球座|小球座|티피코|Типико|टीपिको|تيبيكو'),
+      b('golf2', { body: 'card', c: [0x2f9a4a, 0xffffff, 0xd8283c], hc: [0x1f7a3a, 0xffffff] }, 'スコアリー|Scorely|记分卡卡|記分卡卡|스코어리|Скорли|स्कोरली|سكورلي'),
+      b('golf3', { body: 'pin', c: [0xfbfbf8, 0xffffff, 0xe8303a] }, 'フラッピン|Flappin|旗杆飘飘|旗桿飄飄|플래핀|Флэппин|फ़्लैपिन|فلابين'),
+      b('golf4', { body: 'hex', c: [0x3f9a3e, 0x8a5a38, 0xffd23a] }, 'ヘクシバ|Hexsod|六角草坪|六角草坪|헥시바|Хексод|हेक्सॉड|هيكسود'),
+      b('golf5', { body: 'bag', c: [0x23407a, 0x9a5a30, 0xe8303a] }, 'バグディ|Bagaddy|球包仔|球包仔|배가디|Бэгадди|बैगैडी|باغادي'),
+      b('golf6', { body: 'cart', c: [0xf6f6f2, 0x2a3a5a, 0x1f8a3c] }, 'カートロン|Cartron|球车隆|球車隆|카트론|Картрон|कार्ट्रॉन|كارترون'),
+      b('golf7', { body: 'moon', c: [0xe4e4e8, 0xffffff, 0xd8283c], hc: [0x1e6a3c, 0xffd65a], cape: 0x1e6a3c }, 'ルナディンプ|Lunadimple|月球酒窝|月球酒窩|루나딤플|Лунадимпл|लूनाडिम्पल|لوناديمبل'),
     ],
     // 本双六 (2026-11-23, the museum's 木画紫檀双六局): Nara and Heian Japan — the deer of Nara, the envoys who brought the game from Tang China,
     // Sei Shōnagon (枕草子: 碁・双六 for idle hours), Emperor Shirakawa's dice he could not command, the Shōsōin's guards, the Tenpyō court.
@@ -444,36 +444,48 @@
     // calls "Muggins!" on every missed five, the panda of the Chinese 骨牌 (the older tiles of Song China), and the lion who IS
     // a tile with the heaviest number, six (UR)
     domino: [
-      b('sleepy', { dm: 'dolphin', a: 'seal', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
-      b('hothead', { a: 'bird', c: [0x2aa058, 0xffe07a, 0xd8283c], beak: 0xf5c518, hat: 'bandana', hc: [0xd8283c], held: 'dmtile', f: '6|4', ex: ['scarf'], sc: 0xf5c518 }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
-      b('trickster', { a: 'cat', c: [0x2a2230, 0xf4ece4, 0xffd65a], hat: 'hood', hc: [0x1a1620, 0xffd65a], held: 'dmtile', f: '3|3', ex: ['robe'], rc: 0x1a1620 }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
-      b('merchant', { a: 'dog', c: [0xe0c8a0, 0xfff4e6, 0x2a477a], hat: 'cap', hc: [0x2a477a], held: 'dmtile', f: '5|0', ex: ['pipbelly', 'scarf'], pb: [3, 2], sc: 0xc83a4a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0xe07a1a], hat: 'mortar', hc: [0x2a2a38, 0xe07a1a], held: 'dmtile', f: '5|5', ex: ['glasses', 'pipbelly'], pb: [5, 5] }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
-      b('priest', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0xc83a4a], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'dmtile', f: '4|1', ex: ['robe', 'pipbelly'], pb: [1, 4], rc: 0x7a1726 }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
-      b('king', { dm: 'lion', a: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
+      b('domino1', { body: 'dolphin', c: [0x3a6a9a, 0xfbf6ea, 0x2f8ad8], hat: 'straw', hc: [0xe8c070, 0x2f8ad8] }, 'ピプルカ|Pipphin|皮皮芬|皮皮芬|피핀|Пиппин|पिपफ़िन|بِبفين'),
+      b('domino2', { body: 'table', c: [0x2aa058, 0xffe07a, 0xd8283c], hc: [0xd8283c] }, 'パチャロット|Slamparrot|啪啪鹦鹉|啪啪鸚鵡|팍팍앵무|Шлёпугай|स्लैमपैरट|سلامبارّوت'),
+      b('domino3', { body: 'mask', c: [0x2a2230, 0xf4ece4, 0xffd65a], hc: [0x1a1620, 0xffd65a] }, 'ヴェネニャン|Venecat|威尼喵|威尼喵|베네냥|Венекот|वेनेकैट|فينيكات'),
+      b('domino4', { body: 'crib', c: [0xc8945a, 0xfff4e6, 0x2a477a], hc: [0x6a6e5a, 0x3a3a30], ac: 0x1f5a3a }, 'パブワン|Pubpup|酒馆汪汪|酒館汪汪|펍멍|Пабпёс|पबपप|بابباب'),
+      b('domino5', { body: 'spinner', c: [0x6a4a30, 0xf4eadc, 0xe07a1a], hc: [0x2a2a38, 0xe07a1a], rc: 0x2a2a48 }, 'マギンズク|Mugginsowl|马金咕|馬金咕|머긴즈부엉|Магинсова|मगिन्सआउल|ماغينزأول'),
+      b('domino6', { body: 'guppai', c: [0xfbfaf4, 0xffffff, 0xd8283c], hc: [0x1e1c24, 0xd8283c], rc: 0xb8202c }, 'コッパイパンダ|Guppaipanda|骨牌团团|骨牌團團|골패판다|Гупайпанда|गुपाईपांडा|غوباي باندا'),
+      b('domino7', { body: 'lion', c: [0xe0a04a, 0xfbf6ea, 0x2a2230], hat: 'crown', hc: [0xffd65a, 0xd8283c], cape: 0x2a2230 }, 'ロクレオ|Sixleo|六点狮王|六點獅王|육레오|Шестилео|सिक्सलियो|سيكسليو'),
     ],
     // 麻雀 (riichi/, 2026-11-27): the game's own story — the sparrow of its name (麻雀 = sparrow) from the coast of Ningbo where the oldest
     // tiles were found, the 1920s American craze (Babcock's rules, 1920; the flappers' mahjong parties), Japan's first parlours and the
     // 日本麻雀連盟 of the writer Kikuchi Kan (1929), and the three dragons of the tiles (白・發・中) for the top (UR in the gacha)
     // (2026-11-28, ユーザー「クジャクパイみたいにしっかり麻雀モチーフなキャラに」) built of the game itself: the sparrow's wings, tail and crest are
     // 索子 bamboo, the cat IS a 五筒 tile (赤五 at SR) with a 点棒 tail, the owl's eyes are 一筒 rings, the dragon's crest the 三元牌
-    riichi: [
-      b('sleepy', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0x2f9a5a], beak: 0x3a2a20, held: 'mjface', f: 's1', ex: ['soucrest', 'souwings', 'soutail', 'scarf'], sc: 0xd8283c }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
-      b('merchant', { a: 'cat', mj: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x2a477a], hat: 'mortar', hc: [0x1e6a48, 0xd8283c], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x1e6a48 }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
-      b('king', { a: 'dragon', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], held: 'mjface', f: 'chun', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
+    // ライアーダイス (liarsdice, 2026-12-05 ユーザー「ボスを新設してよい」): the Perudo of the Andes — a die, the leather cup, the doubter's
+    // "dudo!", the exact call "calza", the wild ones, the last-die "palifico" and the bluff king. PLACEHOLDER plush bodies for now: to be
+    // rebuilt as the game's own things (m.body, atlas/avatars/boss/liarsdice.js — see claude/atlamo-howto.md)
+    liarsdice: [
+      b('sleepy', { a: 'bird', c: [0xffe27a, 0xfff6d8, 0xd8283c], beak: 0xff9a3a, hat: 'cap', hc: [0xd8283c, 0xffffff], held: 'die' }, 'コロピヨ|Rollchick|骰骰鸡|骰骰雞|코로피요|Роллчик|रोलचिक|رولتشيك'),
+      b('merchant', { a: 'camel', c: [0xf0e6d6, 0xfffaf0, 0x8a4a2a], hat: 'straw', hc: [0xd8bd7c, 0x8a4a2a], held: 'die', ex: ['scarf'], sc: 0xc0301f }, 'カップリャマ|Cuplama|杯杯驼|杯杯駝|컵랴마|Каплама|कपलामा|كابلاما'),
+      b('trickster', { a: 'fox', c: [0xe8843a, 0xfff2e0, 0x2f6fb8], hat: 'bandana', hc: [0x2f6fb8], held: 'die', mouth: 'w' }, 'ドゥードコン|Dudofox|多多狐|多多狐|두도콘|Дудофокс|डूडोफ़ॉक्स|دودوفوكس'),
+      b('scholar', { a: 'monkey', c: [0x9a7a5a, 0xf4e6cc, 0x2f9e5b], hat: 'beret', hc: [0x2f9e5b], held: 'die', ex: ['glasses'] }, 'カルザル|Calzamonk|卡尔萨猴|卡爾薩猴|칼자루|Кальзамонк|काल्ज़ामंक|كالزامونك'),
+      b('cool', { a: 'jaguar', c: [0xc89a6a, 0xfff2dc, 0x2a2a38], hat: 'cap', hc: [0x2a2a38, 0xffffff], held: 'die', ex: ['scarf'], sc: 0x2a2a38 }, 'アスピューマ|Acepuma|王牌美洲狮|王牌美洲獅|아스퓨마|Эйспума|ऐसप्यूमा|إيسبوما'),
+      b('hothead', { a: 'hawk', c: [0x2a2a30, 0xfbfaf4, 0xd8283c], beak: 0xe0c070, hat: 'feathers', hc: [0xd8283c, 0xffd65a], held: 'die', ex: ['scarf'], sc: 0xfbfaf4 }, 'パリフィコンドル|Palificondor|独骰神鹰|獨骰神鷹|파리피콘도르|Палификондор|पालीफ़िकोंडोर|باليفيكوندور'),
+      b('king', { a: 'bird', c: [0xff8fb0, 0xffe0ea, 0xffd65a], beak: 0x2a2a30, hat: 'bigcrown', held: 'die', ex: ['cape', 'necklace'], cape: 0x8a2f72 }, 'ブラフラミンゴ|Blufflamingo|虚张火烈鸟|虛張火鶴|블러플라밍고|Блаффламинго|ब्लफ़्लेमिंगो|بلافلامينغو'),
+    ],
+    riichi: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/riichi.js — the bamboo sparrow, the 五筒 cat, the mahjong table, the dragon of 白・發・中
+      b('riichi1', { body: 'sou', c: [0x3aa860, 0xfff4e0, 0xd8283c] }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
+      b('riichi2', { body: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
+      b('riichi3', { body: 'table', c: [0x8a5a38, 0x1f7a4a, 0x2a477a] }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
+      b('riichi4', { body: 'sangen', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
     ],
     // 国標麻将 (gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
     // sparrow who keeps the eight flowers, the old coin of the ancient tile-money (萬 = 10,000 coins), the owl who wrote the 81 fan
     // down, the crane referee of the 1998 rules, the tiger of the 8-point minimum, and the dragon of the Big Four Winds (88 pts, UR)
-    gbmj: [
-      b('sleepy', { a: 'panda', c: [0xfbfaf4, 0xffffff, 0x2a2a30], held: 'mjface', f: 'hatsu', ex: ['scarf'], sc: 0x1e8a50 }, 'ハツパンダ|Hatsupanda|发财团团|發財團團|하쓰판다|Хацупанда|हात्सुपांडा|هاتسوباندا'),
-      b('lady', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0xd8283c], beak: 0x3a2a20, hat: 'flowers', hc: [0xd8283c, 0xffd65a], held: 'fan', ex: ['souwings', 'soutail', 'necklace'] }, 'ハナスズメ|Flowersparrow|花雀啾啾|花雀啾啾|하나스즈메|Цветовробей|फ़्लावरस्पैरो|فلاورسبارو'),
-      b('merchant', { a: 'monkey', c: [0xa8743a, 0xffe8cc, 0xc8962a], hat: 'fez', hc: [0x7a1726, 0xffd65a], held: 'mjface', f: 'p1', ex: ['necklace'] }, 'コセンザル|Coinmonkey|古钱猴猴|古錢猴猴|고센자루|Монетка-мартышка|कॉइनमंकी|كوينمانكي'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x7a1726], hat: 'mortar', hc: [0x7a1726, 0xffd65a], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x7a1726 }, 'バンシュホー|Fanowl|番种咕|番種咕|반슈호|Фанофилин|फ़ैनआउल|فانأول'),
-      b('scholar', { a: 'crane', c: [0xfbfaf4, 0xffffff, 0xd8283c], beak: 0x5a5a6a, hat: 'mortar', hc: [0x2a2a38, 0xd8283c], held: 'scroll' }, 'キテイヅル|Rulecrane|规则鹤鹤|規則鶴鶴|기테이즈루|Правижуравль|रूलक्रेन|رولكرين'),
-      b('cool', { a: 'tiger', c: [0xffa040, 0xfff4e6, 0x2a2a38], hat: 'crown', hc: [0xffd65a, 0xd8283c], held: 'mjface', f: 'chun', ex: ['cape'], cape: 0x7a1726 }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
-      b('king', { a: 'dragon', c: [0xc8962a, 0xfff4dc, 0x7a1726], held: 'mjface', f: 'hatsu', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
+    gbmj: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/gbmj.js — the 發 tile panda, the flower tiles' sparrow, the cash coins, the 81-fan scroll, the wall's crane referee, the 8-point scoreboard tiger, the four winds' dragon
+      b('gbmj1', { body: 'hatsu', c: [0xfffefa, 0x26262e, 0x1e8a50] }, 'ハツパンダ|Hatsupanda|发财团团|發財團團|하쓰판다|Хацупанда|हात्सुपांडा|هاتسوباندا'),
+      b('gbmj2', { body: 'flower', c: [0xb8865a, 0xfff2e0, 0xe8608a] }, 'ハナスズメ|Flowersparrow|花雀啾啾|花雀啾啾|하나스즈메|Цветовробей|फ़्लावरस्पैरो|فلاورسبارو'),
+      b('gbmj3', { body: 'coin', c: [0xc8963a, 0xffe2c0, 0xd8283c] }, 'コセンザル|Coinmonkey|古钱猴猴|古錢猴猴|고센자루|Монетка-мартышка|कॉइनमंकी|كوينمانكي'),
+      b('gbmj4', { body: 'scroll', c: [0xf8f0dc, 0x6a3a20, 0x2a4a8a] }, 'バンシュホー|Fanowl|番种咕|番種咕|반슈호|Фанофилин|फ़ैनआउल|فانأول'),
+      b('gbmj5', { body: 'wall', c: [0xfbfaf4, 0x1e7a5a, 0xd8283c] }, 'キテイヅル|Rulecrane|规则鹤鹤|規則鶴鶴|기테이즈루|Правижуравль|रूलक्रेन|رولكرين'),
+      b('gbmj6', { body: 'score', c: [0xffa040, 0x2a2a38, 0xc8202e] }, 'ハチテントラ|Eightiger|八番虎虎|八番虎虎|하치텐토라|Восьмитигр|एटाइगर|إيتايغر'),
+      b('gbmj7', { body: 'winds', c: [0x2f9a6a, 0xf0c020, 0xd8283c], cape: 0x1e8a50 }, 'スーシードラ|Sixidra|四喜龙宝|四喜龍寶|스시도라|Сысидра|सिक्सीड्रा|سيكسيدرا'),
     ],
     // peg solitaire (2026-11-14): no AI — the two Atlamo come with the goals of a game without hints (atlas/games/peg.js):
     // N 3 or fewer left · R one left · SR one left on ◎. The flat boards give the princess's, the pyramid Kepler's (UR in the gacha).
@@ -485,19 +497,36 @@
   // celestial levels (2026-11-13): the levels above CEL[game] are beyond what people play — no rewards for a win. Their boss is the
   // last of the roster (cel: 1), whose only avatar is a gacha-only UR. The bosses before it keep their bands of three.
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
+  // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
+  // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r2', v: 1 }, gbmj: { av: 'r2', v: 1 } };
+  A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
   // a game's boss for an AI level (levels beyond the roster count as the last boss)
-  A.band = (g, lv) => { const L = A.BOSSES[g]; if (!L) return -1; if (A.isCel(g, lv)) return L.length - 1; return Math.max(0, Math.min(nb(g) - 1, Math.floor((Math.max(1, lv | 0) - 1) / 3))); };
+  // bands shorter than three levels (2026-12-05 ユーザー「全員出るようにボスが替わるレベル間隔を詰める」): BANDS[game] = levels per boss, in
+  // order (the sum = the levels people play). A band of 2 gives N, then R + SR together; a band of 1 gives N + R + SR at once.
+  A.BANDS = { cube4: [2, 2, 2, 2, 2, 1, 1], diamond: [3, 3, 3, 3, 2, 2, 2, 2] };
+  const bstart = (g, i) => { let s = 1; for (let k = 0; k < i; k++) s += A.BANDS[g][k]; return s; };
+  A.band = (g, lv) => { const L = A.BOSSES[g]; if (!L) return -1; if (A.isCel(g, lv)) return L.length - 1;
+    const B = A.BANDS[g]; if (B) { let i = 0; while (i < nb(g) - 1 && lv >= bstart(g, i + 1)) i++; return i; }
+    return Math.max(0, Math.min(nb(g) - 1, Math.floor((Math.max(1, lv | 0) - 1) / 3))); };
+  // the first level of a boss's band (the level sheet puts the boss's header above it)
+  A.head = (g, lv) => { lv = lv | 0; if (A.isCel(g, lv)) return lv === A.CEL[g] + 1; const B = A.BANDS[g]; if (!B) return (lv - 1) % 3 === 0; const i = A.band(g, lv); return lv === bstart(g, i); };
+  // every tier a win at this level gives (usually one; more in a short band — see BANDS)
+  A.grants = (g, lv) => { if (A.isCel(g, lv)) return []; const B = A.BANDS[g]; if (!B) return [A.tier(g, lv)];
+    const i = A.band(g, lv), s = B[i] || 3, p = Math.max(0, (lv | 0) - bstart(g, i));
+    return s >= 3 ? [Math.min(2, p)] : s === 2 ? (p ? [1, 2] : [0]) : [0, 1, 2]; };
   A.bossId = (g, i) => `boss-${g}-${i + 1}`;
   // the strongest boss people play, and the celestial one: UR (the image is tier 3)
   A.top = (g, i) => { const L = A.BOSSES[g]; return !!L && (i === nb(g) - 1 || !!(L[i] && L[i].cel)); };
   // the avatar tier a win at this level gives: 0 = N, 1 = R, 2 = SR (Lv.1 N, 2 R, 3 SR, 4 N …; levels past the roster: SR); −1 = nothing (celestial)
-  A.tier = (g, lv) => { if (A.isCel(g, lv)) return -1; const i = A.band(g, lv); return i < 0 ? 2 : Math.max(0, Math.min(2, (Math.max(1, lv | 0) - 1) - i * 3)); };
+  A.tier = (g, lv) => { if (A.isCel(g, lv)) return -1; const i = A.band(g, lv); if (i >= 0 && A.BANDS[g]) { const t = A.grants(g, lv); return t[t.length - 1]; }
+    return i < 0 ? 2 : Math.max(0, Math.min(2, (Math.max(1, lv | 0) - 1) - i * 3)); };
   A.range = (g, i) => {
     const L = A.BOSSES[g], top = A.LEVELS[g] || 20, human = A.CEL[g] || top;
     if (L && L[i] && L[i].cel) return human + 1 >= top ? 'Lv.' + top : `Lv.${human + 1}–${top}`;
-    const lo = i * 3 + 1, hi = Math.min(human, i * 3 + 3); return lo === hi ? 'Lv.' + lo : `Lv.${lo}–${hi}`; };
+    const lo = A.BANDS[g] ? bstart(g, i) : i * 3 + 1, hi = Math.min(human, A.BANDS[g] ? lo + (A.BANDS[g][i] || 1) - 1 : i * 3 + 3); return lo === hi ? 'Lv.' + lo : `Lv.${lo}–${hi}`; };
   // the 50 gacha creatures: how they talk when they come to watch (default: cute)
   A.VOICE = { shogi: 'samurai', knight: 'knight', disc: 'sleepy', tile: 'scholar', stone: 'cool', dot: 'cute', plop: 'cute', gem: 'merchant', dice: 'hothead', owl: 'trickster', crab: 'pirate',
     rook: 'sleepy', bishop: 'priest', pawn: 'cute', ryuou: 'king', keima: 'trickster', flippanda: 'sleepy', goke: 'merchant', renju: 'cute', camel: 'sage', ringsnake: 'cool', joker: 'trickster',

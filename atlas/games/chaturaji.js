@@ -13,12 +13,15 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../chaturaji/', VER = '?v=3';
-  const SIZES = [1, 2, 3, 4], RULE_OF = { 1: 'biruni', 2: 'cube', 3: 'nodice', 4: 'ffa' };
+  const BASE = '../chaturaji/', VER = '?v=4';
+  // (2026-12-05 ユーザー「一人で二つ操作するモードが欲しい」) 5: the partnership game with stick dice, you playing red and green
+  const SIZES = [1, 2, 3, 4, 5], RULE_OF = { 1: 'biruni', 2: 'cube', 3: 'nodice', 4: 'ffa', 5: 'biruni' }, DUO = 5;
   const I = () => window.CHT_I18N || {};
   const tr = (k, l, v) => { const o = I()[k]; let s = o ? (o[l] || o.en || o.ja) : k; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] !== undefined ? v[x] : ''); return s; };
   const PL = { ja: 'ルール', en: 'Rules', zh: '规则', 'zh-TW': '規則', ko: '규칙', es: 'Reglas', fr: 'Règles', pt: 'Regras', de: 'Regeln', ru: 'Правила', tr: 'Kurallar', id: 'Aturan', hi: 'नियम', ar: 'القواعد' };
-  const sizeName = (z, l) => tr('rule.s.' + (RULE_OF[z] || 'biruni'), l);   // (short: the card's rule row has room for four only so — 2026-12-04 review)
+  const sizeName = (z, l) => tr('rule.s.' + (+z === DUO ? 'duo' : RULE_OF[z] || 'biruni'), l);
+  // the rule list (five: a pulldown with a line each — adapter.sizePick / optInfo)
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { name: tr(+v === DUO ? 'rule.duo' : 'rule.' + (RULE_OF[v] || 'biruni'), l), sub: tr(+v === DUO ? 'rule.duo.d' : 'rule.' + (RULE_OF[v] || 'biruni') + '.d', l) } : null;   // (short: the card's rule row has room for four only so — 2026-12-04 review)
   const LVD = {
     ja: ['駒の動かし方を覚えるところから', '王を守ることを覚えた人に', 'サイコロの確率を読める人に', '強い人向け。相手の次の目まで読む'],
     en: ['For learning how the pieces move', 'Once you keep your king safe', 'For players who read the odds of the dice', 'For strong players: it reads the next throws'],
@@ -69,24 +72,27 @@
   let cssDone = false;
   function css() {
     if (cssDone) return; cssDone = true; const s = document.createElement('style');
-    s.textContent = `.chs{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:99px;font-weight:700;font-size:13px;white-space:nowrap;opacity:.72;transition:opacity .2s,box-shadow .2s}
-.chs.on{opacity:1;box-shadow:0 0 0 2px rgba(242,184,75,.9)}
-.chs.out{opacity:.4;text-decoration:line-through}
-.chs i{width:15px;height:15px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 4px rgba(0,0,0,.35),inset 2px 2px 3px rgba(255,255,255,.45)}
-.chs b{font-weight:600;opacity:.8;font-size:12px}
-.chm{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
-.chtoast{position:fixed;left:50%;bottom:calc(var(--tbclear,18px) + 64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);padding:10px 18px;border-radius:99px;background:#3a1a2c;color:#fff;font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);pointer-events:none}
-.chdv{position:fixed;z-index:84;transform:translate(-50%,0);display:flex;gap:4px;pointer-events:none}.chdv b{padding:2px 8px;border-radius:99px;background:#fbf3e0;color:#3a1a08;font-size:12px;font-weight:800;white-space:nowrap}.chdv b.u{opacity:.45;text-decoration:line-through}
-.chdock{position:fixed;z-index:85;display:flex;gap:8px;transform:translate(-50%,-50%);pointer-events:none}
-.chdock button{pointer-events:auto;display:flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:99px;border:2px solid #fff3d0;background:linear-gradient(180deg,#ffd27a,#e0a02e);color:#3a1a08;font-weight:800;font-size:14px;box-shadow:0 6px 16px -6px rgba(0,0,0,.6);white-space:nowrap;cursor:pointer}
-.chdock button.end{background:linear-gradient(180deg,#fbf3e6,#d8c8b2)}
-.chdock button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.chdock button.roll{animation:chpulse 1.3s ease-in-out infinite}
+    s.textContent = `.cjpill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:99px;font-weight:700;font-size:13px;white-space:nowrap;opacity:.72;transition:opacity .2s,box-shadow .2s}
+.cjpill.on{opacity:1;box-shadow:0 0 0 2px rgba(242,184,75,.9)}
+.cjpill.out{opacity:.4;text-decoration:line-through}
+.cjpill i{width:15px;height:15px;border-radius:50%;flex:none;box-shadow:inset -2px -3px 4px rgba(0,0,0,.35),inset 2px 2px 3px rgba(255,255,255,.45)}
+.cjpill b{font-weight:600;opacity:.8;font-size:12px}
+.cjteam i{margin-inline-end:-9px;border:2px solid rgba(255,255,255,.85);transition:transform .2s}.cjteam i:last-of-type{margin-inline-end:0}.cjteam i.cur{transform:scale(1.3);z-index:1}.cjteam i.out{opacity:.35}
+@media (max-width:760px){.cjteam .lb{display:none}.cjteam{padding-inline-start:7px}}
+.cjmsg .cjdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.cjmsg{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
+.cjtoast{position:fixed;left:50%;bottom:calc(var(--tbclear,18px) + 64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(92vw,560px);padding:10px 18px;border-radius:99px;background:#3a1a2c;color:#fff;font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);pointer-events:none}
+.cjdv{position:fixed;z-index:84;transform:translate(-50%,0);display:flex;gap:4px;pointer-events:none}.cjdv b{padding:2px 8px;border-radius:99px;background:#fbf3e0;color:#3a1a08;font-size:12px;font-weight:800;white-space:nowrap}.cjdv b.u{opacity:.45;text-decoration:line-through}
+.cjdock{position:fixed;z-index:85;display:flex;gap:8px;transform:translate(-50%,-50%);pointer-events:none}
+.cjdock button{pointer-events:auto;display:flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:99px;border:2px solid #fff3d0;background:linear-gradient(180deg,#ffd27a,#e0a02e);color:#3a1a08;font-weight:800;font-size:14px;box-shadow:0 6px 16px -6px rgba(0,0,0,.6);white-space:nowrap;cursor:pointer}
+.cjdock button.end{background:linear-gradient(180deg,#fbf3e6,#d8c8b2)}
+.cjdock button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cjdock button.roll{animation:chpulse 1.3s ease-in-out infinite}
 @keyframes chpulse{50%{box-shadow:0 0 0 6px rgba(255,210,122,.35),0 6px 16px -6px rgba(0,0,0,.6)}}
-.chpromo{position:fixed;z-index:86;transform:translate(-50%,-110%);display:flex;gap:6px;padding:8px;border-radius:14px;background:rgba(30,12,24,.95);border:1px solid #f2b84b}
-.chpromo button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:10px;border:1px solid #6a3a52;background:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
-.chpromo button:hover{border-color:#f2b84b}
-.chpromo i{width:26px;height:26px;border-radius:50%;display:block}`;
+.cjpromo{position:fixed;z-index:86;transform:translate(-50%,-110%);display:flex;gap:6px;padding:8px;border-radius:14px;background:rgba(30,12,24,.95);border:1px solid #f2b84b}
+.cjpromo button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:10px;border:1px solid #6a3a52;background:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.cjpromo button:hover{border-color:#f2b84b}
+.cjpromo i{width:26px;height:26px;border-radius:50%;display:block}`;
     document.head.appendChild(s);
   }
   const io = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -100,15 +106,20 @@
     const rule = PZ || rated ? 'biruni' : RULE_OF[+ctx.size] || 'biruni';
     const level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 4));
     const ME = PZ ? (PZ.me != null ? PZ.me : 3) : 3;
-    const board = D.board(); T3.show('chaturaji', board);
+    const duo = !PZ && !pvp && !rated && +ctx.size === DUO, MATE = E.partner ? E.partner(ME) : (ME + 2) & 3;   // ひとりで2軍: you play red and green
+    const board = D.board(); T3.show('chaturaji', board); if (ctx.pz && T3.play) T3.play(true);   // (puzzles and lessons: the play view, as a game — 2026-12-04 re-review: the camera stayed low and far)
     const U = board.userData, Y = U.top;
     // the board turns so that your army is in front of you; everything lives in G (local = the engine's squares)
     const G = new TH.Group(); board.add(G);
-    const ROT = Math.PI / 2 * ME; board.rotation.y = ROT;
+    let ROT = Math.PI / 2 * ME; board.rotation.y = ROT;
+    // ひとりで2軍: the board turns to the army you are about to move (its pieces in front of you), as a second player would sit there
+    let facing = ME;
+    function faceTo(k) { if (!duo || k === facing) return Promise.resolve(); const a0 = ROT, a1 = a0 + Math.PI / 2 * (((k - facing) % 4 + 4) % 4 === 3 ? -1 : ((k - facing) % 4 + 4) % 4); facing = k; return anim(650, q => { board.rotation.y = a0 + (a1 - a0) * io(q); }).then(() => { ROT = a1; board.rotation.y = ROT; tagPos(); }); }
     const tall = innerHeight > innerWidth * 1.1;
-    if (T3.fit) T3.fit(tall ? { w: 11.4, d: 12.6, y: Y + .3, pitch: 1.05 } : { w: 11.2, d: 12.2, y: Y + .3, pitch: .98 });
+    // (2026-12-05: puzzles and lessons look down more steeply — the marked squares and the pieces on them stay apart)
+    if (T3.fit) T3.fit(PZ ? (tall ? { w: 10.4, d: 11, y: Y + .2, pitch: 1.22 } : { w: 10.2, d: 10.6, y: Y + .2, pitch: 1.18 }) : tall ? { w: 11.4, d: 12.6, y: Y + .3, pitch: 1.05 } : { w: 11.2, d: 12.2, y: Y + .3, pitch: .98 });
     let st = null, s0 = null, hist = [], stopped = false, busy = false, over = false, sel = -1, msg = '', ply = 0, toastEl = null, toastT = 0, tok = 0;
-    const humanSeat = k => PZ ? k === ME : pvp || k === ME;
+    const humanSeat = k => PZ ? k === ME : pvp || k === ME || (duo && k === MATE);
     const human = k => st && humanSeat(st.ctrl[k] >= 0 ? st.ctrl[k] : k);
     const timers = [], later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const kick = ms => { if (T3.kick) T3.kick(ms || 160); };
@@ -124,9 +135,9 @@
     /* ---------- marks ---------- */
     const mk = new TH.Group(); G.add(mk);
     const basic = (color, op) => new TH.MeshBasicMaterial({ color, transparent: true, opacity: op, toneMapped: false, depthWrite: false });
-    const MAT = { sel: basic(0xffd27a, .95), dest: basic(0xffd27a, .9), cap: basic(0xff8a5a, .9), last: basic(0xfff1c4, .32), hint: basic(0x7fe0ff, .95), ripple: basic(0xfff0c8, .8), ok: basic(0x4fd18b, .95), ng: basic(0xff6b5e, .95), can: basic(0xffd27a, .55) };
-    const GEO = { ring: new TH.TorusGeometry(.42, .03, 6, 40), dot: new TH.CircleGeometry(.14, 24), sq: new TH.PlaneGeometry(.92, .92), frame: new TH.RingGeometry(.43, .48, 4, 1), rip: new TH.RingGeometry(.36, .44, 40), seg: new TH.PlaneGeometry(1, .07) };
-    GEO.ring.rotateX(Math.PI / 2); GEO.dot.rotateX(-Math.PI / 2); GEO.sq.rotateX(-Math.PI / 2); GEO.frame.rotateX(-Math.PI / 2); GEO.frame.rotateY(Math.PI / 4); GEO.rip.rotateX(-Math.PI / 2); GEO.seg.rotateX(-Math.PI / 2);
+    const MAT = { sel: basic(0xffd27a, .95), dest: basic(0xffd27a, .9), cap: basic(0xff8a5a, .9), last: basic(0xfff1c4, .32), hint: basic(0x7fe0ff, .95), ripple: basic(0xfff0c8, .8), ok: basic(0x4fd18b, .95), ng: basic(0xff6b5e, .95), can: basic(0xffd27a, .55), hintF: basic(0x7fe0ff, .3) };
+    const GEO = { ring: new TH.TorusGeometry(.42, .03, 6, 40), dot: new TH.CircleGeometry(.14, 24), sq: new TH.PlaneGeometry(.92, .92), frame: new TH.RingGeometry(.43, .48, 4, 1), rip: new TH.RingGeometry(.36, .44, 40), seg: new TH.PlaneGeometry(1, .07), ringB: new TH.TorusGeometry(.43, .065, 8, 44) };
+    GEO.ring.rotateX(Math.PI / 2); GEO.ringB.rotateX(Math.PI / 2); GEO.dot.rotateX(-Math.PI / 2); GEO.sq.rotateX(-Math.PI / 2); GEO.frame.rotateX(-Math.PI / 2); GEO.frame.rotateY(Math.PI / 4); GEO.rip.rotateX(-Math.PI / 2); GEO.seg.rotateX(-Math.PI / 2);
     function addMark(geo, m, i, y = .02) { const o = new TH.Mesh(geo, m), [x, z] = P(i); o.position.set(x, Y + y, z); o.renderOrder = 3; mk.add(o); return o; }
     function arrow(f, to, m) { const [x0, z0] = P(f), [x1, z1] = P(to), o = new TH.Mesh(GEO.seg, m); o.position.set((x0 + x1) / 2, Y + .03, (z0 + z1) / 2); o.scale.set(Math.hypot(x1 - x0, z1 - z0), 1, 1.6); o.rotation.y = -Math.atan2(z1 - z0, x1 - x0); o.renderOrder = 3; mk.add(o); addMark(GEO.frame, m, to, .035); }
     function clearMarks() { while (mk.children.length) mk.remove(mk.children[0]); kick(); }
@@ -138,10 +149,10 @@
       if (ms.length && sel < 0) new Set(ms.map(m => m.f)).forEach(f => addMark(GEO.frame, MAT.can, f, .03));
       if (sel >= 0) { addMark(GEO.ring, MAT.sel, sel, .04); const seen = new Set(); ms.filter(m => m.f === sel).forEach(m => { if (seen.has(m.t)) return; seen.add(m.t); if (st.b[m.t]) addMark(GEO.ring, MAT.cap, m.t, .05); else addMark(GEO.dot, MAT.dest, m.t, .03); }); }
       if (lsMk) for (const [x, c] of lsMk) {   // lessons / puzzles: [square, 'ring'] · [{ m: 'f.t' }, 'ok' | 'ng']
-        if (typeof x === 'number') { addMark(GEO.ring, MAT.hint, x, .05); addMark(GEO.rip, MAT.hint, x, .045); continue; }
+        if (typeof x === 'number') { addMark(GEO.sq, MAT.hintF, x, .012); addMark(GEO.ringB, MAT.hint, x, .05); addMark(GEO.rip, MAT.hint, x, .045); continue; }   // (2026-12-05: the square of the task — a lit tile under a thick ring, readable from the play view)
         const [f, to] = String(x && x.m).split('.').map(Number); if (f >= 0 && to >= 0) arrow(f, to, MAT[c] || MAT.ok);
       }
-      if (hintM) { addMark(GEO.ring, MAT.hint, hintM.f, .05); if (hintM.t >= 0) addMark(GEO.frame, MAT.hint, hintM.t, .04); }
+      if (hintM) { addMark(GEO.sq, MAT.hintF, hintM.f, .012); addMark(GEO.ringB, MAT.hint, hintM.f, .05); if (hintM.t >= 0) { addMark(GEO.sq, MAT.hintF, hintM.t, .012); addMark(GEO.frame, MAT.hint, hintM.t, .04); } }
       kick(200);
     }
     // the selected piece floats a little
@@ -212,7 +223,7 @@
     let dock = null, dockIv = 0, promoEl = null;
     function dockShow(kind) {
       if (stopped) return; dockHide();
-      dock = document.createElement('div'); dock.className = 'chdock';
+      dock = document.createElement('div'); dock.className = 'cjdock';
       if (kind === 'roll') dock.innerHTML = `<button type="button" class="roll" data-a="roll">${ICON_ROLL}<span>${t('roll')}</span></button>`;
       else dock.innerHTML = `<button type="button" class="end" data-a="pass">${ICON_END}<span>${t('pass')}</span></button>`;
       dock.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.a === 'roll') userRoll(); else userPass(); };
@@ -224,14 +235,14 @@
     function diceTag() {
       const on = !stopped && !over && st && st.dice && st.o.dice !== 'none' && !PZ;
       if (!on) { if (tagEl) tagEl.remove(); tagEl = null; clearInterval(tagIv); tagIv = 0; return; }
-      if (!tagEl) { tagEl = document.createElement('div'); tagEl.className = 'chdv'; document.body.appendChild(tagEl); tagIv = setInterval(tagPos, 250); }
+      if (!tagEl) { tagEl = document.createElement('div'); tagEl.className = 'cjdv'; document.body.appendChild(tagEl); tagIv = setInterval(tagPos, 250); }
       tagEl.innerHTML = st.dice.map((v, n) => `<b class="${st.used[n] ? 'u' : ''}">${v}＝${esc(E.DIE[st.o.dice][v].map(tp => t('p.' + tp)).join('/'))}</b>`).join(''); tagPos();
     }
     function tagPos() { if (!tagEl || !st) return; const k = st.turn, [x0, z0] = trayXZ(k, 0), [x1, z1] = trayXZ(k, 1), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ox = Math.abs(cx) > Math.abs(cz) ? Math.sign(cx) : 0, oz = ox ? 0 : Math.sign(cz), p = project(cx + ox * 1.25, cz + oz * 1.25, Y); if (p) { tagEl.style.left = Math.max(90, Math.min(innerWidth - 90, p.x)) + 'px'; tagEl.style.top = Math.max(60, Math.min(innerHeight - 120, p.y + (dock ? 30 : -14))) + 'px'; } }   /* (beside the dice, outside the frame; under the dock when it shows) */
     function dockHide() { clearInterval(dockIv); if (dock) dock.remove(); dock = null; }
     function promoPick(cand) {
       if (promoEl) promoEl.remove(); const p = project(...P(cand[0].t), Y + .8); if (!p) return commit(cand[0]);
-      promoEl = document.createElement('div'); promoEl.className = 'chpromo'; promoEl.style.left = p.x + 'px'; promoEl.style.top = p.y + 'px';
+      promoEl = document.createElement('div'); promoEl.className = 'cjpromo'; promoEl.style.left = p.x + 'px'; promoEl.style.top = p.y + 'px';
       promoEl.innerHTML = cand.map((m, n) => `<button type="button" data-n="${n}"><i style="background:${D.CSS[st.turn]}"></i>${t('p.' + m.pr)}</button>`).join('');
       promoEl.onclick = e => { const b = e.target.closest('button'); if (!b) return; const m = cand[+b.dataset.n]; promoEl.remove(); promoEl = null; commit(m); };
       document.body.appendChild(promoEl); say(t('msg.promo'));
@@ -239,16 +250,19 @@
 
     /* ---------- HUD ---------- */
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const seatName = k => PZ ? (k === ME ? t('you') : t('c.' + k)) : pvp ? t('c.' + k) : k === ME ? t('you') : t('c.' + k);
+    const seatName = k => PZ ? (k === ME ? t('you') : t('c.' + k)) : pvp || duo ? t('c.' + k) : k === ME ? t('you') : t('c.' + k);
     function hud() {
       if (stopped || !st || PZ) return;
-      const pill = k => `<span class="chs ${st.turn === k && !over ? 'on' : ''}${st.ctrl[k] < 0 ? ' out' : ''}"><i style="background:${D.CSS[k]}"></i>${esc(seatName(k))}<b>${st.pts[k]}</b></span>`;
+      const pill = k => `<span class="cjpill ${st.turn === k && !over ? 'on' : ''}${st.ctrl[k] < 0 ? ' out' : ''}"><i style="background:${D.CSS[k]}"></i>${esc(seatName(k))}<b>${st.pts[k]}</b></span>`;
       // the throw as a chip beside the message (2026-12-04 review: show the result on the board too): 3＝馬 · 4＝象, a used die struck through
-      ctx.hud([0, 1].map(pill).join('') + `<span class="chm">${esc(msg)}</span>` + [2, 3].map(pill).join(''));
+      if (duo) {   // ひとりで2軍: the two teams with their totals; the army to move is the large dot beside the message
+        const tm = E.team(ME), tp = (x, lab) => { const ks = [0, 1, 2, 3].filter(k => E.team(k) === x); return `<span class="cjpill cjteam${E.team(st.turn) === x && !over ? ' on' : ''}">${ks.map(k => `<i class="${st.turn === k && !over ? 'cur' : ''}${st.ctrl[k] < 0 ? ' out' : ''}" style="background:${D.CSS[k]}"></i>`).join('')}<span class="lb">${esc(lab)}</span><b>${ks.reduce((a, k) => a + st.pts[k], 0)}</b></span>`; };
+        ctx.hud(tp(tm, t('duo.us')) + `<span class="cjmsg"><i class="cjdot" style="background:${D.CSS[st.turn]}"></i>${esc(msg)}</span>` + tp(1 - tm, t('duo.them')));
+      } else ctx.hud([0, 1].map(pill).join('') + `<span class="cjmsg">${esc(msg)}</span>` + [2, 3].map(pill).join(''));
       diceTag();
     }
     const say = m => { msg = m || ''; hud(); };
-    function toast(m, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'chtoast'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || 2400); }
+    function toast(m, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'cjtoast'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || 2400); }
 
     /* ---------- the flow ---------- */
     const canAct = () => !!st && !over && !busy && !st.done && human(st.turn) && st.ph === 'move' && !pzLock;
@@ -275,14 +289,15 @@
       next();
     }
     function endOfTurn() { const my = tok; later(() => { if (!over && my === tok) { kick(); next(); } }, 420); }   // (the dice stay; the next army's tray takes them — a stale call after undo / a new position does nothing)
+    function next0() { if (stopped || over) return; marks(); hud(); const k = st.turn; if (st.ph === 'roll') { say(t('duo.turn', { p: t('c.' + k) }) + ' · ' + t('msg.roll')); placeDice(k, null); dockShow('roll'); } else { say(t('duo.turn', { p: t('c.' + k) }) + ' · ' + t('msg.pick')); dockShow('end'); } }   // (after the board has turned)
     function next() {
       if (stopped || over) return; onTurn(); marks();
       const k = st.turn;
       if (st.ph === 'roll') {
-        if (human(k)) { say(pvp ? t('turn', { p: seatName(k) }) + ' · ' + t('msg.roll') : t('msg.roll')); placeDice(k, null); dockShow('roll'); return; }
+        if (human(k)) { if (duo && k !== facing) { busy = true; dockHide(); return faceTo(k).then(() => { busy = false; next0(); }); } say(pvp ? t('turn', { p: seatName(k) }) + ' · ' + t('msg.roll') : duo ? t('duo.turn', { p: t('c.' + k) }) + ' · ' + t('msg.roll') : t('msg.roll')); placeDice(k, null); dockShow('roll'); return; }
         say(t('turn', { p: seatName(k) })); placeDice(k, null); later(() => aiRoll(), 380); return;
       }
-      if (human(k)) { say(t('msg.pick')); dockShow('end'); return; }
+      if (human(k)) { if (duo && k !== facing) { busy = true; return faceTo(k).then(() => { busy = false; next0(); }); } say(duo ? t('duo.turn', { p: t('c.' + k) }) + ' · ' + t('msg.pick') : t('msg.pick')); dockShow('end'); return; }
       aiTurn();
     }
     async function doRoll() {
@@ -397,7 +412,7 @@
         engine: () => st,
       },
       _debug: { pos: j => { tok++; st = E.fromJSON(j); hist.length = 0; sel = -1; hintM = null; over = false; lift(false); dockHide(); rebuild(); placeDice(st.turn, st.dice, st.used); hud(); next(); },   // (tests: chaturaji/tools/buttons3d.js)
-        st: () => st, busy: () => ({ busy, tok, stopped, over, pend: Object.keys(wcb).length, wk: !!wk, level }), commit: m => commit(m), roll: () => userRoll(), at: i => { const [x, z] = P(i); return project(x, z, Y); }, dice: () => { const [x, z] = trayXZ(st.turn, 0); return project(x, z, Y); } },
+        st: () => st, busy: () => ({ busy, tok, stopped, over, pend: Object.keys(wcb).length, wk: !!wk, level }), commit: m => commit(m), roll: () => userRoll(), at: i => { const [x, z] = P(i); return project(x, z, Y); }, dice: () => { const [x, z] = trayXZ(st.turn, 0); return project(x, z, Y); }, duo: () => ({ duo, facing, mine: [0, 1, 2, 3].filter(k => humanSeat(k)) }) },
     };
     window.__chaturajiTable = api;
     begin();
@@ -445,27 +460,27 @@
     if (!PZD) loadPz().then(() => { const el = document.getElementById('bvPz'); if (el && el.querySelector('[data-chload]')) el.innerHTML = dailyHtml(lang); });
     const m = lsj(PZKEY, {}); let a = 0, all = 0; (PZD ? PZD.themes : []).forEach(T => { const r = pzRecs(T, m); a += r.filter(x => x > 0).length; all += r.length; });
     const pic = `<svg viewBox="0 0 64 48"><rect x="10" y="6" width="36" height="36" rx="3" fill="#e0b67c" stroke="#5a2a14" stroke-width="2"/><path d="M19 6v36M28 6v36M37 6v36M10 15h36M10 24h36M10 33h36" stroke="#3a2410" stroke-width="1"/><rect x="40" y="30" width="20" height="7" rx="2.5" fill="#fbf3e0" stroke="#8a6a3a" stroke-width="1.5"/><circle cx="46" cy="33.5" r="1.4" fill="#4a2a10"/><circle cx="51" cy="33.5" r="1.4" fill="#4a2a10"/><circle cx="56" cy="33.5" r="1.4" fill="#4a2a10"/><circle cx="23.5" cy="28.5" r="3.5" fill="#bf2c1c"/></svg>`;
-    return `<button type="button" class="mxb chb" data-hbbook="1"${PZD ? '' : ' data-chload="1"'}><span class="pic">${pic}</span><span class="tx"><b>${escH(gv(lang, 'book'))}</b><small>${a}/${all || '…'}</small><span class="chbar"><i style="width:${all ? a / all * 100 : 0}%"></i></span></span></button>`
-      + `<button type="button" class="mxb pzd${dailyDone() ? ' pzok' : ''}" data-daily="daily"><span>${escH(gv(lang, 'daily'))}</span></button>`;
+    return `<button type="button" class="mxb cjbk mxwide" data-hbbook="1"${PZD ? '' : ' data-chload="1"'}><span class="pic">${pic}</span><span class="tx"><b>${escH(gv(lang, 'book'))}</b><small>${a}/${all || '…'}</small><span class="cjbar"><i style="width:${all ? a / all * 100 : 0}%"></i></span></span></button>`
+      + `<button type="button" class="mxb pzd mxwide${dailyDone() ? ' pzok' : ''}" data-daily="daily"><span>${escH(gv(lang, 'daily'))}</span></button>`;
   }
   const dailyNext = () => dailyDone() ? (PZD ? firstOpen() : null) : 'daily';
   function sheetCss() {
     if (document.getElementById('chSheetCss')) return; const s = document.createElement('style'); s.id = 'chSheetCss';
-    s.textContent = `.chsheet{position:fixed;inset:0;z-index:95;background:rgba(20,8,16,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}.chsheet.on{opacity:1}
-.chsheet .in{width:min(860px,94vw);max-height:86vh;overflow:auto;background:#fffaf2;border-radius:20px;padding:18px 18px 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.6);color:#3a2418}
-.chsheet .hd{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:18px;margin-bottom:10px}.chsheet .hd button{border:0;background:#f1e4cf;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
-.chsheet h4{margin:14px 0 6px;font-size:15px;color:#7a2453}.chsheet h4 small{font-weight:600;color:#8a6a5a;margin-inline-start:8px}
-.chsheet .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
-.chsheet .grid button{height:46px;border-radius:10px;border:1px solid #e6d2b8;background:#fff;font-weight:800;font-size:14px;color:#5a3a28;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.chsheet .grid button small{font-size:10px;color:#e0a020;letter-spacing:-1px}.chsheet .grid button.done{background:#fff4dc;border-color:#e8c46a}
-.chsheet .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.chsheet .ls button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid #e6d2b8;background:#fff;text-align:start;cursor:pointer;color:#3a2418}
-.chsheet .ls button svg{width:52px;height:52px;flex:none}.chsheet .ls b{display:block;font-size:14px}.chsheet .ls small{font-size:12px;color:#8a6a5a}.chsheet .ls .st{margin-inline-start:auto;font-size:11px;font-weight:800;color:#2f7a43}
-.mxb.chb{display:flex;align-items:center;gap:10px}.mxb.chb .pic svg{width:52px;height:40px}.mxb.chb .tx{display:flex;flex-direction:column;flex:1;min-width:0}.chbar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden;margin-top:4px}.chbar i{display:block;height:100%;background:#7a2453}`;
+    s.textContent = `.cjsheet{position:fixed;inset:0;z-index:95;background:rgba(20,8,16,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}.cjsheet.on{opacity:1}
+.cjsheet .in{width:min(860px,94vw);max-height:86vh;overflow:auto;background:#fffaf2;border-radius:20px;padding:18px 18px 22px;box-shadow:0 20px 50px -20px rgba(0,0,0,.6);color:#3a2418}
+.cjsheet .hd{display:flex;align-items:center;justify-content:space-between;font-weight:900;font-size:18px;margin-bottom:10px}.cjsheet .hd button{border:0;background:#f1e4cf;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+.cjsheet h4{margin:14px 0 6px;font-size:15px;color:#7a2453}.cjsheet h4 small{font-weight:600;color:#8a6a5a;margin-inline-start:8px}
+.cjsheet .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+.cjsheet .grid button{height:46px;border-radius:10px;border:1px solid #e6d2b8;background:#fff;font-weight:800;font-size:14px;color:#5a3a28;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cjsheet .grid button small{font-size:10px;color:#e0a020;letter-spacing:-1px}.cjsheet .grid button.done{background:#fff4dc;border-color:#e8c46a}
+.cjsheet .ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.cjsheet .ls button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid #e6d2b8;background:#fff;text-align:start;cursor:pointer;color:#3a2418}
+.cjsheet .ls button svg{width:52px;height:52px;flex:none}.cjsheet .ls b{display:block;font-size:14px}.cjsheet .ls small{font-size:12px;color:#8a6a5a}.cjsheet .ls .st{margin-inline-start:auto;font-size:11px;font-weight:800;color:#2f7a43}
+.mxb.cjbk{display:flex;align-items:center;gap:10px}.mxb.cjbk .pic svg{width:52px;height:40px}.mxb.cjbk .tx{display:flex;flex-direction:column;flex:1;min-width:0}.cjbar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden;margin-top:4px}.cjbar i{display:block;height:100%;background:#7a2453}`;
     document.head.appendChild(s);
   }
   function sheet(lang, title, html, bind) {
     sheetCss(); const old = document.getElementById('chSheet'); if (old) old.remove();
-    const sh = document.createElement('div'); sh.className = 'chsheet'; sh.id = 'chSheet'; sh.innerHTML = `<div class="in" role="dialog"><div class="hd"><span>${escH(title)}</span><button type="button" data-x="1" aria-label="✕">✕</button></div>${html}</div>`;
+    const sh = document.createElement('div'); sh.className = 'cjsheet'; sh.id = 'chSheet'; sh.innerHTML = `<div class="in" role="dialog"><div class="hd"><span>${escH(title)}</span><button type="button" data-x="1" aria-label="✕">✕</button></div>${html}</div>`;
     document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
     const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 220); };
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-x]')) { close(); return; } bind(e, close); });
@@ -481,7 +496,7 @@
     if (!LSD) loadLs().then(() => { const el = document.getElementById('bvLs'); if (el && el.querySelector('[data-chload]')) el.innerHTML = lessonHtml(lang); });
     const pr = window.ChtLessons ? ChtLessons.progress() : lsj('aicoding-chaturaji-lessons', {}), n = LSD ? LSD.steps.length : 0, ok = LSD ? LSD.steps.filter(L => pr[L.id] && pr[L.id].clear).length : 0;
     const pic = `<svg viewBox="0 0 64 48"><path d="M10 18 32 8l22 10-22 10z" fill="#f7e8f0" stroke="#7a2453" stroke-width="2.2"/><path d="M18 22v8c0 3 6 6 14 6s14-3 14-6v-8" fill="none" stroke="#7a2453" stroke-width="2.2"/></svg>`;
-    return `<button type="button" class="mxb chb mxwide" data-c4ls="list"${LSD ? '' : ' data-chload="1"'}><span class="pic">${pic}</span><span class="tx"><b>${escH(gv(lang, 'ls'))}</b><small>${escH(gv(lang, 'prog', { a: ok, b: n || '…' }))}</small><span class="chbar"><i style="width:${n ? ok / n * 100 : 0}%"></i></span></span></button>`;
+    return `<button type="button" class="mxb cjbk mxwide" data-c4ls="list"${LSD ? '' : ' data-chload="1"'}><span class="pic">${pic}</span><span class="tx"><b>${escH(gv(lang, 'ls'))}</b><small>${escH(gv(lang, 'prog', { a: ok, b: n || '…' }))}</small><span class="cjbar"><i style="width:${n ? ok / n * 100 : 0}%"></i></span></span></button>`;
   }
   function lessonSheet(lang, go) {
     loadLs().then(() => {
@@ -515,7 +530,7 @@
       T = PZD.themes[ref.i]; P = T.list[ref.j]; hl = 0; hinted = false; failed = false; done = false;
       if (game) game.stop(); if (!panel) panel = guidePanel(ctx, lang);
       game = start(Object.assign({}, ctx, { pz: { spec: P, me: P.me, dice: P.d, ready: () => {}, moved: (u, info) => moved(info) }, mode: 'puzzle' }));
-      ctx.hud(`<span class="chs on"><i style="background:${window.Table3D.chaturaji.CSS[P.me]}"></i>${escH(tr('you', lang))}</span><span class="chm">${escH(P.g === 'max' ? tr('pz.goal.max', lang, { n: P.n }) : tr('pz.goal.' + P.g, lang))}</span>`);
+      ctx.hud(`<span class="cjpill on"><i style="background:${window.Table3D.chaturaji.CSS[P.me]}"></i>${escH(tr('you', lang))}</span><span class="cjmsg">${escH(P.g === 'max' ? tr('pz.goal.max', lang, { n: P.n }) : tr('pz.goal.' + P.g, lang))}</span>`);
       panel.pg(gv(lang, 'stage', { t: (ref.daily ? gv(lang, 'daily') + ' · ' : '') + tr('pz.th.' + T.id, lang), n: ref.j + 1 }));
       panel.say(gv(lang, 'hi') + '<br><b>' + escH(P.g === 'max' ? tr('pz.goal.max', lang, { n: P.n }) : tr('pz.goal.' + P.g, lang)) + '</b>'); paintBtns();
     }
@@ -558,7 +573,7 @@
     function boardOf(P, lock) { if (game) game.stop(); game = start(Object.assign({}, ctx, { pz: { spec: P, me: P.me, dice: P.d, lock, ready: () => { if (k < 0) game.pz.mark((P.ring || []).map(i => [i, 'ring'])); }, moved: (u, info) => moved(u) }, mode: 'puzzle' })); }
     function go(n) {
       k = n; judged = false; const P = L.problems[Math.max(0, k)];
-      ctx.hud(`<span class="chs on"><i style="background:#7a2453"></i>${escH(gv(lang, 'ls'))}</span><span class="chm">${escH(LT('ls.' + L.id + '.title'))}</span>`);
+      ctx.hud(`<span class="cjpill on"><i style="background:#7a2453"></i>${escH(gv(lang, 'ls'))}</span><span class="cjmsg">${escH(LT('ls.' + L.id + '.title'))}</span>`);
       if (k < 0) { boardOf(P, true); panel.pg(''); panel.say(escH(gv(lang, 'lsHi')) + '<br>' + escH(LT('ls.' + L.id + '.intro'))); panel.buttons([{ label: gv(lang, 'back'), go: () => lessonSheet(lang, i => { L = LSD.steps.find(s => s.id === i) || L; res = []; go(-1); }) }, { label: gv(lang, 'start') + ' ▶', go: () => go(0), big: true }]); return; }
       if (k >= L.problems.length) { const r = res.filter(x => x).length; X().save(L.id, r, L.problems.length); if (r >= 4) SND.win(); panel.pg(''); panel.say(escH(gv(lang, r >= 4 ? 'lsPass' : 'lsFail', { k: r }))); panel.buttons([{ label: gv(lang, 'back'), go: () => lessonSheet(lang, i => { L = LSD.steps.find(s => s.id === i) || L; res = []; go(-1); }) }, { label: (r >= 4 ? gv(lang, 'next') : LT('ls.again')) + ' ▶', go: () => { if (r >= 4) { const i = LSD.steps.indexOf(L); L = LSD.steps[(i + 1) % LSD.steps.length]; } res = []; go(-1); }, big: true }]); if (ctx.onDone) try { ctx.onDone(); } catch (e) {} return; }
       boardOf(P, false); panel.pg(LT('ls.q', { i: k + 1, n: L.problems.length })); panel.say('<b>' + escH(LT('ls.' + L.id + '.goal')) + '</b>');
@@ -579,7 +594,7 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.chaturaji = { mx: true, levels: 15, sides: false, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 1, sizeLabel: l => PL[l] || PL.en, sizeName, levelInfo, start: startAny, SND, RULE_OF, RATING,
+  window.Atlas3D.chaturaji = { mx: true, levels: 15, sides: false, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 1, sizePick: true, optInfo, sizeLabel: l => PL[l] || PL.en, sizeName, levelInfo, start: startAny, SND, RULE_OF, RATING,
     dailyHtml, dailyNext, bookSheet, lessonHtml, lessonSheet, lessonNext, pending: null, loadPz, loadLs };
   function startAny(ctx) {
     const AD = window.Atlas3D.chaturaji, pend = AD.pending; AD.pending = null;

@@ -1120,7 +1120,7 @@ function overview(v) {
 /* ---------- the page boards ---------- */
 function sizeCards(box, cols, rows) {   // card width from the board box: `cols` cards across, `rows` rows of cards
   const W = box.clientWidth || 600, H = box.clientHeight || 420;
-  const cw = Math.max(26, Math.min(92, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.42 + 1.2)));
+  const cw = Math.max(W < 520 ? 44 : 26, Math.min(92, W / (cols * 1.08 + .6), H / (rows * 1.4 * 1.42 + 1.2)));
   box.style.setProperty('--cw', cw.toFixed(1) + 'px'); box.style.setProperty('--chh', (cw * 1.4).toFixed(1) + 'px');
 }
 const row = (cs, o) => `<span class="pkr-row">${cs.map((c, i) => card(c, o && o.cls ? o.cls(c, i) : '')).join('')}</span>`;
@@ -1203,7 +1203,7 @@ function build(v) {
   const m = document.createElement('div'); m.className = 'rt-mount'; m.dataset.v = v; $('#rulesBody').appendChild(m); mounts[v] = m;
   const pages = [{ id: 'intro', title: () => esc(A.vName(v)), body: () => '', html: () => overview(v) + RuleTour.intro({ img: IMG, origin: esc(T(v).origin), players: esc(T(v).players), time: esc(T(v).time), history: esc(T(v).hist), win: esc(T(v).win), culture: esc(T(v).cult), lang: L() }) }];
   RULES[v].forEach((R, j) => pages.push({ id: 'p' + j, title: () => esc(T(v).p[j].t), body: () => esc(T(v).p[j].b), task: () => esc(T(v).p[j].task), setup: api => setupPage(v, j, api), teardown() {} }));
-  const tour = RuleTour.create({ mount: m, store: 'aicoding-poker-rules-' + v, lang: L, aspect: 1.45, sound: k => A.sfx(k),
+  const tour = RuleTour.create({ mount: m, store: 'aicoding-poker-rules-' + v, lang: L, aspect: 1.45, grow: true, sound: k => A.sfx(k),
     close: () => A.closeOv('#rulesOverlay'),
     lessons: () => { A.closeOv('#rulesOverlay'); window.PokerLessons && PokerLessons.open({ cat: v === 'holdem' ? 'basic' : 'games' }); },
     play: () => { A.closeOv('#rulesOverlay'); A.startSession(v); },

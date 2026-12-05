@@ -173,7 +173,7 @@
   // meenakari: the army's colour with small white and gold flowers
   function meenaTex(k) {
     return X.canvasTex('chMeena' + k, SZ(256), SZ(256), (g, W, Hh) => {
-      Hh = Hh || W; const r = rnd(k * 13 + 5); g.fillStyle = CSS[k] === '#262220' ? '#1d2a5a' : CSS[k]; g.fillRect(0, 0, W, Hh);
+      Hh = Hh || W; const r = rnd(k * 13 + 5); g.fillStyle = CSS[k] === '#262220' ? '#17151a' : CSS[k]; g.fillRect(0, 0, W, Hh);   // (meena black: a black ground, not navy — 2026-12-04 review)
       for (let n = 0; n < 22; n++) { const x = (n % 6 + .5) * W / 6 + (Math.floor(n / 6) % 2) * W / 12, y = (Math.floor(n / 6) + .5) * Hh / 4; for (let p = 0; p < 5; p++) { g.save(); g.translate(x, y); g.rotate(p * Math.PI * 2 / 5); g.fillStyle = '#fbf6ec'; g.beginPath(); g.ellipse(0, -W * .03, W * .012, W * .028, 0, 0, Math.PI * 2); g.fill(); g.restore(); } g.fillStyle = '#e8c45a'; g.beginPath(); g.arc(x, y, W * .01, 0, Math.PI * 2); g.fill(); }
     });
   }
@@ -188,13 +188,15 @@
         return { body: phys({ map: bandTex('lac' + k, base, ring, ring2, bands), color: 0xffffff, roughness: .22, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.1 }), trim: phys({ color: 0xe0b84e, roughness: .3, metalness: 1, envMapIntensity: 1.4 }), accent: phys({ color: COL[k], roughness: .22, clearcoat: 1, clearcoatRoughness: .06 }) };
       }
       if (set === 'bone') { const c = new TT.Color(0xefe4cc).lerp(new TT.Color(STAIN[k]), k === 0 ? .92 : .72); const m = phys({ color: c.getHex(), roughness: .38, clearcoat: .5, clearcoatRoughness: .25, envMapIntensity: .9 }); if (!X.lite && 'sheen' in m) { try { m.sheen = .4; } catch (e) {} } return { body: m, trim: phys({ color: 0xf1e7d0, roughness: .4, clearcoat: .4 }), accent: m }; }
-      if (set === 'brass') { const brass = phys({ color: 0xc9a04a, roughness: .26, metalness: 1, envMapIntensity: 1.5 }); const en = phys({ color: k === 0 ? 0x1c1c22 : COL[k], roughness: .15, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1 }); return { body: brass, trim: brass, accent: en }; }
+      if (set === 'brass') {   // (2026-12-04 review: four armies of one metal could not be told apart) each army its own alloy and patina: black smoked bronze, green verdigris, yellow bright brass, red copper
+        const brass = phys({ color: [0x3a2c22, 0x4f8f74, 0xd8ae4a, 0xc0603e][k], roughness: [.42, .5, .24, .28][k], metalness: [.9, .55, 1, 1][k], envMapIntensity: 1.5 }); const en = phys({ color: k === 0 ? 0x1c1c22 : COL[k], roughness: .15, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1 }); return { body: brass, trim: brass, accent: en }; }
       if (set === 'gem') {   // (2026-12-04 review: read like the lac set) cut stone that light passes into: transmission, a refractive index, the army's colour deepening with thickness
         const m = phys({ map: gemTex(k), color: 0xffffff, roughness: .02, metalness: 0, transmission: k === 0 ? .35 : .8, thickness: 1.1, ior: 1.6, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.4, specularIntensity: 1, iridescence: .35, iridescenceIOR: 1.4, emissive: [0x1a1418, 0x0a3a1c, 0x4a3000, 0x3a0a04][k], emissiveIntensity: .5 });
         if (m.attenuationColor) { m.attenuationColor.set([0x403a38, 0x1f8a4c, 0xe8a816, 0xb3261a][k]); m.attenuationDistance = .32; } return { body: m, trim: phys({ color: 0xe0b84e, roughness: .25, metalness: 1, envMapIntensity: 1.5 }), accent: m }; }
       if (set === 'meena') { const gold = phys({ color: 0xe6be5a, roughness: .2, metalness: 1, envMapIntensity: 1.6 }); const en = phys({ map: meenaTex(k), color: 0xffffff, roughness: .12, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1 }); return { body: en, trim: gold, accent: en }; }
       // silver
-      const ag = phys({ color: 0xdfe2e8, roughness: .16, metalness: 1, envMapIntensity: 1.7 }); const gm = phys({ color: k === 0 ? 0x101014 : COL[k], roughness: .05, metalness: .1, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2 });
+      const ag = phys({ color: [0x4a4a52, 0x8cc4a0, 0xead48c, 0xdc8470][k], roughness: [.3, .2, .16, .18][k], metalness: 1, envMapIntensity: 1.7 });   // (oxidised silver, a green-washed silver, gilt silver, rose gold: the army shows on the whole piece)
+      const gm = phys({ color: k === 0 ? 0x101014 : COL[k], roughness: .05, metalness: .1, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.2 });
       return { body: ag, trim: ag, accent: gm };
     });
   }
@@ -215,7 +217,7 @@
       add(lathe('chKing', FOOT.concat([[.17, .13], [.15, .2], [.14, .3], [.16, .36], [.22, .42], [.25, .5], [.235, .58], [.18, .64], [.1, .67], [.115, .69], [.065, .71], [.05, .78], [0, .78]])), bodyM);
       // the parasol: a shallow dome with a scalloped rim
       const para = geo('chPara' + (LO() ? 'l' : ''), () => { const n = LO() ? 24 : 36, gm = new TT.LatheGeometry([[0, .2], [.12, .17], [.22, .1], [.29, .02], [.3, 0], [.27, -.005]].map(([x, y]) => new TT.Vector2(x, y)), n); const p = gm.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > .2) { const a = Math.atan2(z, x), w = 1 + .06 * Math.cos(a * 12); p.setX(i, x * w); p.setZ(i, z * w); p.setY(i, p.getY(i) - (1 - Math.cos(a * 12)) * .012 * (r / .3)); } } gm.computeVertexNormals(); return gm; });
-      const pm = metalBody ? acc : set === 'lac' ? M.accent : set === 'meena' ? trimM : bodyM; add(para, pm, 0, .79); if (set !== 'meena') { const pu = new TT.Mesh(para, mat('chParaIn', () => { const m = trimM.clone(); m.side = TT.BackSide; return m; })); pu.position.y = .79; g.add(pu); }
+      const pm = metalBody ? acc : set === 'lac' ? M.accent : set === 'meena' ? trimM : bodyM; add(para, pm, 0, .79); if (set !== 'meena') { const pu = new TT.Mesh(para, mat('chParaIn' + set + k, () => { const m = (metalBody ? acc : trimM).clone();   /* (2026-12-05: one cached underside served every army — all four parasols read as the first army's metal) */ m.side = TT.BackSide; return m; })); pu.position.y = .79; g.add(pu); }
       add(lathe('chFin', [[0, 0], [.05, 0], [.035, .03], [.045, .06], [.03, .09], [.012, .14], [0, .16]], LO() ? 10 : 16), trimM, 0, .98);
       if (set === 'silver') add(geo('chGemTop', () => new TT.SphereGeometry(.055, 14, 10)), acc, 0, 1.13);
       h = 1.14;

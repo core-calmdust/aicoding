@@ -281,9 +281,11 @@
     /* ---------- marks ---------- */
     const bm = (c, o) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
     function clearMarks() { while (marks.children.length) { const m = marks.children[0]; marks.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); } }
-    function ring(i, c, r = .42) { const g = new TH.TorusGeometry(r, .03, 8, 44); g.rotateX(Math.PI / 2); const m = new TH.Mesh(g, bm(c, .95)); const [x, z] = D.pos(i); m.position.set(x, Y + .05, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
-    function dot(i, c) { const g = new TH.CircleGeometry(.16, 28); g.rotateX(-Math.PI / 2); const m = new TH.Mesh(g, bm(c, .85)); const [x, z] = D.pos(i); m.position.set(x, Y + .03, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
-    function sqMark(i, c) { const g = new TH.RingGeometry(.4, .47, 4, 1); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 4); const m = new TH.Mesh(g, bm(c, .95)); const [x, z] = D.pos(i); m.position.set(x, Y + .035, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
+    function ring(i, c, r = .44) {   // (2026-12-04 re-review: the marks were faint — thicker rings over a soft disc)
+      { const d = new TH.CircleGeometry(r, 36); d.rotateX(-Math.PI / 2); const q = new TH.Mesh(d, bm(c, .32)); const [x, z] = D.pos(i); q.position.set(x, Y + .025, z); q.renderOrder = 2; marks.add(q); }
+      const g = new TH.TorusGeometry(r, .06, 10, 48); g.rotateX(Math.PI / 2); const m = new TH.Mesh(g, bm(c, .95)); const [x, z] = D.pos(i); m.position.set(x, Y + .05, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
+    function dot(i, c) { const g = new TH.CircleGeometry(.22, 28); g.rotateX(-Math.PI / 2); const m = new TH.Mesh(g, bm(c, .85)); const [x, z] = D.pos(i); m.position.set(x, Y + .03, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
+    function sqMark(i, c) { const g = new TH.RingGeometry(.38, .5, 4, 1); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 4); const m = new TH.Mesh(g, bm(c, .95)); const [x, z] = D.pos(i); m.position.set(x, Y + .035, z); m.userData.pulse = true; m.renderOrder = 3; marks.add(m); }
     let pulseOn = false;
     function pulse() { if (stopped) return; const k = .5 + .5 * Math.sin(performance.now() / 260); let any = false; marks.children.forEach(m => { if (m.userData.pulse) { any = true; m.material.opacity = .45 + k * .5; } }); if (any && T3.kick) T3.kick(60); pulseOn = any && !stopped; if (pulseOn) requestAnimationFrame(pulse); }
     { const add0 = marks.add.bind(marks); marks.add = (...a) => { const r = add0(...a); if (!pulseOn && !stopped) { pulseOn = true; requestAnimationFrame(pulse); } if (T3.kick) T3.kick(150); return r; }; }

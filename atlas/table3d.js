@@ -1104,6 +1104,7 @@
     scene.background = on ? new (T().Color)(bg || '#0b1410').convertSRGBToLinear() : roomBg;
     try { document.body.classList.toggle('solo3d', on); } catch (e) {}
     paintCss(on ? '' : roomCss); if (lampShade && on) lampShade.visible = false;
+    if (!on) placesIn();   // (back from a game's own place: the room must be the chosen one)
     dirty = shadowDirty = true; kick(400);
   }
   /* ---------- scene ---------- */
@@ -1124,7 +1125,15 @@
     k = Math.max(0, Math.min(12, k | 0)); if ((!TABLES[k] && k) || PLACE_OFF.includes(k)) k = 0;
     const same = k === tableStyle; tableStyle = k;
     try { localStorage.setItem('atlas-table', String(k)); } catch (e) {}
-    if (R && scene && !same) {
+    if (R && scene && !same) reroom();
+    say();
+  }
+  // (2026-12-05 ユーザー：書斎を選んでいるのにちゃぶ台になっている) the places (tables3d.js) come after the core: a room mounted before they
+  // arrived was built as the chabudai though another place is chosen, and nothing built it again. tables3d.js calls this when it has run.
+  let roomK = 0;
+  function placesIn() { if (R && scene && !museumOn && (tableStyle && TABLES[tableStyle] ? tableStyle : 0) !== roomK) { console.warn('[table3d] the room is not the chosen place: built again', roomK, tableStyle); reroom(); say(); } }
+  function reroom() {
+    {
       roomGen++; roomObjs.forEach(o => { scene.remove(o); o.traverse && o.traverse(x => { if (x.geometry && !SHARED.has(x.geometry)) x.geometry.dispose(); }); });
       const before = new Set(scene.children); buildRoom(scene, mountOpts.plain || false); roomObjs = scene.children.filter(o => !before.has(o) && o !== root);
       try { envBuild && envBuild(); } catch (e) {}
@@ -1133,7 +1142,6 @@
       if (alignFn) { const c = keyLight && keyLight.shadow.camera; if (c) c.right = -1; fitShadow(); }
       dirty = shadowDirty = true; kick(600);
     }
-    say();
   }
   // 明るさ: 0 暗い（やや抑えた明かり） · 1 標準 · 2 明るい — exposure × BRIGHT[b], the soft light on the board × BOARD_K + BOARD_ADD, a lift of the ambient.
   // Kept in 'atlas-bright2' (the earlier 'atlas-bright' 0 標準 · 1 明るい · 2 とても明るい is read once: 0 → 1, 1 / 2 → 2) (2026-11-07)
@@ -1517,7 +1525,7 @@
     const TT = T(), mode = plain ? 'day' : curTod(), L = LOOK[mode];   // the games themselves are always lit like daytime
     const g = new TT.Group(); scene.add(g); rbCap = 1;
     const FLOOR = -3.4;
-    tblInfo = null; lampShade = null; boardLamp = ambLift = null; roomCss = ''; viewOnly = [];
+    tblInfo = null; lampShade = null; boardLamp = ambLift = null; roomCss = ''; viewOnly = []; roomK = tableStyle && TABLES[tableStyle] ? tableStyle : 0;
     const ST = !plain && tableStyle && TABLES[tableStyle];
     if (ST) {   // one of the other table designs: it builds its own table, surroundings and lights
       rbCap = 4;
@@ -2638,5 +2646,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

@@ -109,7 +109,7 @@
 - 操作：画面下の宣言バー（個数 −/＋、目1〜6のダイス絵ボタンに「◯個から」、ダウト・カルサ・宣言）。出せない目・個数は押せない。ヒントは `LDAI.coach`、投了あり、待ったなし。
 - ルールコース「ダイスン」（10ステップ、2Dの r.* 文を使う、ステップ1でカップをタップする課題）。
 - 画像：一覧サムネ `atlas/shots/liarsdice.webp`（`tools/shots.js liarsdice`）、OG `images/atlas/og/liarsdice.jpg`＋`atlas/s/liarsdice.html`、布の絵 `atlas/img/board-/boardic-liarsdice-<look>.webp`（`atlas/tools/boardicon.html?game=liarsdice`）、ダイスの絵 `atlas/img/pc3-liarsdice-<set>.webp`（`atlas/tools/ldpiece.html?set=`）。
-- ボスは置かない（ポーカー・ハーツなど多人数のカード／ダイス卓と同じ扱い）。パズル・3Dレッスンはなし。
+- ボス（2026-12-05 ユーザー「ボスを新設してよい」）：`atlas/npc/roster.js` の `BOSSES.liarsdice`（`LEVELS.liarsdice = 20`、7体）。コロピヨ・カップリャマ・ドゥードコン・カルザル・アスピューマ・パリフィコンドル・ブラフラミンゴ（UR）。いまは仮のぬいぐるみの体で、ゲームの道具そのものの体（`atlas/avatars/boss/liarsdice.js`）に作り直す予定。称号は `atlas/npc/t/<lang>.js`（14言語）。パズル・3Dレッスンはなし。
 - 採点（5点満点）：素材感4（革のシボ・布の毛羽・骨の斑）・陰影4・ベクター感の無さ4・視認性4（ダイスの目は真上寄りの視点で読める）・統一感4（ほかの3D卓と同じ部屋・HUD・下のボタン）。
 - 検証：Playwright で PC 1280/1440/1920・スマホ 390 を1局ずつ（ja/en/ar）、宣言バーのクリック、ルールコース全ステップ、コンソールエラーなし。
 
@@ -117,7 +117,7 @@
 - 2D版があるので only3d にしない。カードは赤「あそぶ」（3D卓）・白「2Dで遊ぶ」・茶「フル機能で遊ぶ」（`atlas/app.js` FULL_SKIN）。
 - `liarsdice/index.html` から `atlas/skin/common.js` → `atlas/models/liarsdice.js` → `atlas/skin/liarsdice.js`。ページの卓（#ldTable）の下に大百科の3D卓（ポータルで選んだ布）を描き、席ごとに革のカップとダイス（ポータルのダイス）を写す：振る間はカップが揺れ、自分のカップは横に倒して5個を見せ、ダウト／カルサで全員のダイスを出す（数える目は少し浮かせる）。名札・吹き出し・中央の宣言・宣言バーはページのまま（明るい大百科の配色）。ページの2Dのカップ・ダイスの絵は隠す。
 - ゲームの状態は app.js の `window.LdPage`（G・U・M・NG・openNew・renderNew、render のたびに onRender）から読む。
-- ボスは置かない（npc: false）。ポータルのバー・スキン・続きからは common.js 共通。
+- ボスは大百科の3D卓（AI戦）だけ（2D・スキン版は npc: false のまま）。ポータルのバー・スキン・続きからは common.js 共通。
 - カードからの遷移：`?skin=atlas&lv=&size=`（対局、size＝人数）、`&mode=rated|lesson` → `window.AtlasDeep`（2D版も `?mode=` で同じ）。
 
 ## ヒストリア（2026-12-05）

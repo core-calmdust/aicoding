@@ -2,6 +2,12 @@
    page words (hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
    ja en zh zh-TW ko es fr pt de ru tr id hi ar */
 module.exports = {
+  // (2026-12-05) the aquarium's time (settings) and the guide plate of the wide play screen
+  's.aq': ['水族館の時間', 'Aquarium time', '水族馆的时间', '水族館的時間', '수족관 시간', 'Hora del acuario', 'Heure de l’aquarium', 'Hora do aquário', 'Aquarium-Zeit', 'Время аквариума', 'Akvaryum saati', 'Waktu akuarium', 'एक्वेरियम का समय', 'وقت الحوض'],
+  's.aq.auto': ['自動', 'Auto', '自动', '自動', '자동', 'Auto', 'Auto', 'Auto', 'Auto', 'Авто', 'Otomatik', 'Otomatis', 'स्वचालित', 'تلقائي'],
+  's.aq.day': ['ひる', 'Day', '白天', '白天', '낮', 'Día', 'Jour', 'Dia', 'Tag', 'День', 'Gündüz', 'Siang', 'दिन', 'نهار'],
+  's.aq.night': ['よる', 'Night', '夜晚', '夜晚', '밤', 'Noche', 'Nuit', 'Noite', 'Nacht', 'Ночь', 'Gece', 'Malam', 'रात', 'ليل'],
+  'p.note': ['この部屋のかいせつ', 'About this room', '本房间说明', '本房間說明', '이 방 안내', 'Sobre esta sala', 'À propos de cette salle', 'Sobre esta sala', 'Über diesen Raum', 'Об этой комнате', 'Bu oda hakkında', 'Tentang ruangan ini', 'इस कमरे के बारे में', 'عن هذه الغرفة'],
   'h.demo': ['おてほん', 'Example', '示范', '示範', '시범', 'Ejemplo', 'Exemple', 'Exemplo', 'Beispiel', 'Пример', 'Örnek', 'Contoh', 'उदाहरण', 'مثال'],
   'h.done': ['クリアした面 {s}', 'Cleared {s}', '已通关 {s}', '已通關 {s}', '클리어 {s}', 'Superada {s}', 'Réussi {s}', 'Concluída {s}', 'Geschafft {s}', 'Пройдено {s}', 'Geçildi {s}', 'Selesai {s}', 'पूरा {s}', 'تم {s}'],
   title: ['にょろろんアナゴン', 'Nyororon Anagon', '扭扭阿纳贡', '扭扭阿納貢', '뇨로롱 아나곤', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'Нёророн Анагон', 'Nyororon Anagon', 'Nyororon Anagon', 'न्योरोरोन आनागोन', 'نيورورون أناغون'],   // (2026-12-05 renamed from にょろろんアナゴン)
