@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* すうじループ — after a clear, everything still answers (2026-12-06 ユーザー「すうじループ、相変わらず成功すると演出後止まります&他のボタンも押せません」).
-   node slither/tools/clear.js [baseURL] [--quick]
+   node slither/tools/clear.js [baseURL] [--quick] [--only=PC:var-time]
    For every way in — today's puzzle (かんたん・ふつう・むずかしい), a stage (from the level list), the variants (かたち・タイムアタック・少ない数字) —
    on an iPhone-like page (390×844, DPR 3, touch: real taps) and a PC (1366×768, mouse clicks), the puzzle is solved edge by edge
    with real taps, then:
@@ -15,7 +15,7 @@
    Every check also needs: no page error, the undo / reset / hint / pause buttons not left dead before the clear. */
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
-const args = process.argv.slice(2), quick = args.includes('--quick');
+const args = process.argv.slice(2), quick = args.includes('--quick'), only = (args.find(a => a.startsWith('--only=')) || '').slice(7);   // --only=PC:var-time
 const base = (args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8801/').replace(/\/?$/, '/');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  ✗ ' + m); } };
 const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
@@ -65,7 +65,11 @@ async function device(b, name, phone) {
 }
 
 // the ways in (from the screens, with real taps: home → the tab → the card / the list → the stage)
-const V = k => async D => { await D.tapSel('#tabs button[data-t="var"]'); await D.W(400); await D.tapSel(`#varSec .vcard[data-k="${k}"]`); await D.W(700); await D.closeDlg(); await D.tapSel('#stGrid .stt[data-s="0"]'); };
+const V = k => async D => { await D.tapSel('#tabs button[data-t="var"]'); await D.W(400);
+  // (the variants are loaded on the first look: wait for the card, then for the set's list)
+  await D.p.waitForSelector(`#varSec .vcard[data-k="${k}"]`, { state: 'visible', timeout: 8000 }).catch(() => {}); await D.tapSel(`#varSec .vcard[data-k="${k}"]`);
+  await D.p.waitForFunction(() => document.body.dataset.screen === 'level' || !document.getElementById('mw').hidden, null, { timeout: 8000 }).catch(() => {}); await D.W(400); await D.closeDlg();
+  await D.p.waitForSelector('#stGrid .stt[data-s="0"]', { state: 'visible', timeout: 8000 }).catch(() => {}); await D.tapSel('#stGrid .stt[data-s="0"]'); };
 const ENTRIES = [
   { k: 'daily-e', open: async D => { await D.tapSel('#tabs button[data-t="daily"]'); await D.W(350); await D.tapSel('#dailyP .dcard[data-k="e"]'); }, up: 'home', last: '#cNext', lastTo: s => s.scr === 'play' && s.g && s.g.startsWith('daily:m') },
   { k: 'daily-m', open: async D => { await D.tapSel('#tabs button[data-t="daily"]'); await D.W(350); await D.tapSel('#dailyP .dcard[data-k="m"]'); }, up: 'home', last: '#cRank', lastTo: s => s.mw },
@@ -101,8 +105,8 @@ async function entry(D, E) {
   const b = await chromium.launch();
   for (const [name, phone] of [['iPhone', true], ['PC', false]]) {
     const D = await device(b, name, phone); D.name = name;
-    for (const E of ENTRIES) { try { await entry(D, E); } catch (e) { ok(false, `${name} ${E.k}: ${e.message.split('\n')[0]}`); } }
-    if (phone) {
+    for (const E of ENTRIES) { if (only && only !== name + ':' + E.k) continue; try { await entry(D, E); } catch (e) { ok(false, `${name} ${E.k}: ${e.message.split('\n')[0]}`); } }
+    if (phone && !only) {
       const daily = ENTRIES[0];
       const faults = [
         ['E every sound call throws', () => { const S = window.SlitherSound; for (const k of Object.keys(S)) if (typeof S[k] === 'function') S[k] = () => { throw new Error('test: sound ' + k); }; }],
