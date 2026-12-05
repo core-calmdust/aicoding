@@ -11,7 +11,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/boss-hitblow-1-0.webp?v=h2', ENG = '../hitblow/engine.js?v=5', ROWS = 6;
+  const GUIDE = '../images/atlas/av/boss-hitblow-1-0.webp?v=h3', ENG = '../hitblow/engine.js?v=5', ROWS = 6;
   const loadEngine = () => window.HitBlowEngine ? Promise.resolve(window.HitBlowEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.HitBlowEngine ? res(window.HitBlowEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // z: the rule (engine RULES); rows: the rows on the board ({ g, by }: by 0 = you (mint) · 1 = the rival (pink) · 2 = a clue (grey)),
   // 'mine' = the learner's first row; sec: the hidden code; lid: the case open; act: what the step waits for; mark: what is pointed at
