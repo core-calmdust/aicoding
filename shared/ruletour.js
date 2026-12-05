@@ -296,6 +296,7 @@ html[lang=ar] .rt-intro{direction:rtl}
 .rt:not(#_):not(#_) .rt-intro-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--rt-acc) 16%,transparent);color:var(--rt-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rt-acc) 45%,transparent)}
 @media (max-width: 400px), (max-height: 560px){.rt:not(#_):not(#_) .rt-intro-tabs button svg{display:none}}
 @media (max-width: 520px){.rt-intro.rt-tabbed .rt-intro-hero img{width:76px;height:76px}.rt-intro.rt-tabbed .rt-intro-hero{gap:12px}}
+@media (max-width: 380px){.rt-intro.rt-tabbed .rt-intro-hero img{width:52px;height:52px}.rt-intro.rt-tabbed .rt-intro-hero{gap:10px}.rt-intro.rt-tabbed .rt-intro-facts{gap:4px}.rt-intro.rt-tabbed .rt-intro-facts span{padding:4px 9px}.rt-intro.rt-tabbed{gap:8px}}   /* (narrow phones, long languages: the intro page fits without scrolling) */
 @media (max-height: 560px){
   .rt-intro.rt-tabbed{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px 14px}
   .rt-intro.rt-tabbed .rt-intro-hero{grid-column:1;grid-row:1;gap:10px;align-items:flex-start;min-height:0;overflow:hidden}

@@ -2406,7 +2406,7 @@ function tourSVG(v, b, o) {
   }
   if (o.sel >= 0) s += `<circle cx="${X(o.sel)}" cy="${Y(o.sel)}" r="${u * 0.44}" fill="none" stroke="#ffe9a8" stroke-width="2.6"/>`;
   for (const i of o.rm || []) s += `<circle cx="${X(i)}" cy="${Y(i)}" r="${u * 0.44}" fill="none" stroke="#ff6b5b" stroke-width="2.2" stroke-dasharray="4 3"/>`;
-  if (o.click) for (let i = 0; i < g.n; i++) s += `<circle data-p="${i}" cx="${X(i)}" cy="${Y(i)}" r="${u * 0.48}" fill="transparent"/>`;
+  if (o.click) for (let i = 0; i < g.n; i++) s += `<circle data-p="${i}" cx="${X(i)}" cy="${Y(i)}" r="${u * 0.5}" fill="transparent"/>`;
   return s + '</svg>';
 }
 function tourSpec(v, gold, silver, h) { const g = E.geom(v), b = Array(g.n).fill(0); gold.forEach(x => (b[g.index[x]] = 1)); silver.forEach(x => (b[g.index[x]] = 2)); return { b: b.join(''), h, side: 1 }; }
