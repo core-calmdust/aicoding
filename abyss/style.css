@@ -281,8 +281,6 @@ html[lang=hi] body,html[lang=ar] body{font-family:'Noto Sans Devanagari','Noto S
 @media (max-height:900px){.shopm .shophead>svg{aspect-ratio:16/6}.shopm .shopit{min-height:48px;padding:4px 8px}.shopm h4{margin:8px 0 2px}}
 .shophead>img{width:130px;height:98px;border-radius:8px;flex:none}.shopm .shophead>img{width:100%;height:auto;aspect-ratio:4/2.3}
 @media (max-height:900px){.shopm .shophead>img{aspect-ratio:16/6}}
-.shophead>canvas{width:130px;height:98px;border-radius:8px;flex:none}.shopm .shophead>canvas{width:100%;height:auto;aspect-ratio:4/2.3}
-@media (max-height:900px){.shopm .shophead>canvas{aspect-ratio:16/6}}
 .bossin .bi-art canvas,.bossin .bi-art img{width:100%;height:100%}
 .shopm .shopit small{padding-right:2.6em!important}
 /* 店の品：名前と説明は左の列、値段は右の列（重ならない） */
