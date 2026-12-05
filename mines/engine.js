@@ -331,17 +331,19 @@ function parTime(P, r) {
 
 // ------------------------------------------------------------------ daily (built on the device: same seed → same board)
 // GEN_V names this generator; changing the generator changes future dailies only (the date is part of the seed).
-const GEN_V = 2;   // 2 (2026-12-04): the first opening at least 14.5 % (was rounded, 13.5 % passed)
+const GEN_V = 3;   // 3 (2026-12-05): the tiers one step easier (ユーザー「デイリーが全体的に難しすぎる。今の『かんたん』が『ふつう』くらいでよい」)
+const GEN_V_OLD = 2;   // 2 (2026-12-04): the first opening at least 14.5 % (was rounded, 13.5 % passed)
 const DAILY = {
-  e: { w: 8, h: 10, n: 12, need: r => r.cnt[2] >= 1 },
-  m: { w: 9, h: 13, n: 22, need: r => r.cnt[2] >= 3 },
-  h: { w: 10, h: 16, n: 34, need: r => r.cnt[2] + r.cnt[3] >= 6 && r.cnt[3] >= 1 },
+  // easy: the basic reading only, a small board that still asks for a few readings; normal = the old easy; hard = the old normal
+  e: { w: 7, h: 9, n: 9, t: 1, need: r => r.cnt[1] >= 5 && r.clicks >= 4 },
+  m: { w: 8, h: 10, n: 12, t: 3, need: r => r.cnt[2] >= 1 },
+  h: { w: 9, h: 13, n: 22, t: 3, need: r => r.cnt[2] >= 3 },
 };
 function daily(date, tier) {
   const D = DAILY[tier];
   for (let k = 0; k < 40; k++) {
     const seed = hash('mines:' + GEN_V + ':' + date + ':' + tier + ':' + k);
-    const P = generate({ w: D.w, h: D.h, n: D.n, seed, maxTech: tier === 'h' ? 4 : 3, accept: (P0, r) => D.need(r), tries: 30 });
+    const P = generate({ w: D.w, h: D.h, n: D.n, seed, maxTech: D.t, accept: (P0, r) => D.need(r) && (D.t > 1 || r.cnt[2] === 0), tries: 30 });
     if (P) { P.id = 'd:' + date + ':' + tier; const r = solveFrom(P); P.d = metrics(P, r).D; P.tm = Math.round(parTime(P, r) / 100); return P; }
   }
   return generate({ w: D.w, h: D.h, n: D.n, seed: hash('mines:fallback:' + date + tier), maxTech: 4 });

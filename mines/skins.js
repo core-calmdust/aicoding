@@ -116,24 +116,27 @@ function pal(id) {
   const C = { moss: .09, pebble: .035, leaf: .1, petal: .07, frost: .03, crystal: .08, fern: .09 }[m];
   // blues read stronger than other hues at the same chroma: a little less colour there, so no skin turns into a primary blue
   const blue = h >= 200 && h <= 265 ? .72 : 1;
-  const Lt = { moss: [.8, .7, .58], pebble: [.8, .7, .58], leaf: [.78, .68, .56], petal: [.88, .8, .69], frost: [.95, .88, .76], crystal: [.8, .69, .56], fern: [.76, .66, .54] }[m];
-  const soilH = m === 'frost' ? 240 : m === 'crystal' ? 300 : m === 'petal' ? 40 : 75, soilC = m === 'frost' ? .018 : m === 'crystal' ? .02 : .045, soilL = m === 'frost' ? .89 : .85;
+  // (2026-12-05 判読性) every material's closed cells sit in the same middle band of lightness, every opened cell is near white: the
+  // two always part clearly, whatever the colour
+  const Lt = { moss: [.74, .67, .59], pebble: [.75, .68, .6], leaf: [.74, .67, .59], petal: [.8, .73, .65], frost: [.78, .71, .63], crystal: [.72, .65, .57], fern: [.73, .66, .58] }[m];
+  const soilH = m === 'frost' ? 240 : m === 'crystal' ? 300 : m === 'petal' ? 40 : 80, soilC = m === 'frost' ? .012 : .018, soilL = .955;
   const woodH = m === 'frost' ? 70 : m === 'crystal' ? 50 : 60;
+  const warmTile = m0 === 'leaf' || ((h >= 330 || h <= 95) && m0 !== 'snow');
   const P = {
     id, style: m0 === 'frost' ? 'ice' : m,
     bg: O(.93, .025, h), rim: [O(.7, .07, woodH), O(.54, .07, woodH - 5)], grainW: O(.4, .06, woodH - 5),
     tile: [O(Lt[0], C * blue, h), O(Lt[1], C * 1.05 * blue, h), O(Lt[2], C * .95 * blue, h)],
     speck: [O(Math.min(.95, Lt[0] + .08), C * .9, h), O(Lt[2] - .12, C * .7, h)],
     tuft: O(Math.min(.94, Lt[0] + .1), C * 1.05, h + (m === 'moss' ? -12 : 0)),
-    soil: [O(soilL, soilC, soilH), O(soilL - .05, soilC * 1.1, soilH)], grain: [O(.62, soilC * 1.2, soilH), O(.95, soilC * .5, soilH)],
+    soil: [O(soilL, soilC, soilH), O(soilL - .012, soilC, soilH)], grain: [O(.74, soilC * 2, soilH), O(.98, soilC * .5, soilH)],
     glow: O(.62, .1, 70), wave: '#fff6dc',
-    cap: [O(.66, .12, 355), O(.5, .11, 350)], spot: '#fbf1de', cloth: [O(.84, .1, 82), O(.68, .12, 62)],
+    cap: [O(.66, .12, 355), O(.5, .11, 350)], spot: '#fbf1de', cloth: warmTile ? [O(.58, .1, 230), O(.45, .1, 240)] : [O(.66, .15, 42), O(.53, .14, 33)],   // the flag's cloth always far from the tile's colour
     deco: m === 'leaf' ? [O(.68, .12, h), O(.56, .12, h - 18), O(.62, .11, h + 25)] : m === 'petal' ? [O(.93, .05, h), O(.84, .08, h + 10), O(.97, .025, h)] : null,
   };
   // (独立レビュー「雪と霜の色の差」) snow is white with a snow cap on blue-grey earth; ice and frost is the skin's colour, clear and glazed
-  if (m0 === 'frost') { P.tile = [O(.88, .055, h), O(.79, .065, h), O(.66, .06, h)]; P.speck = [O(.96, .03, h), O(.6, .05, h)]; P.soil = [O(.86, .03, h), O(.81, .035, h)]; P.grain = [O(.6, .04, h), O(.96, .015, h)]; }
-  if (m0 === 'snow') { P.tile = [O(.98, .006, h), O(.92, .012, h), O(.8, .02, h)]; P.speck = [O(1, 0, h), O(.72, .02, h)]; }
-  if (m === 'leaf') P.tile = [O(.66, .06, 65), O(.58, .06, 60), O(.48, .055, 55)];   // the ground under the leaves is brown; the leaves carry the hue
+  if (m0 === 'frost') { P.tile = [O(.8, .06, h), O(.72, .065, h), O(.63, .06, h)]; }
+  if (m0 === 'snow') { P.tile = [O(.84, .012, h), O(.78, .016, h), O(.7, .02, h)]; }
+
   return (palCache[id] = P);
 }
 function info(id) {
@@ -196,12 +199,8 @@ function thumb(id) {
   const cs = 34;
   for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) {
     const px = 58 + x * cs, py = 38 + y * cs, open = (x + y * 2) % 5 === 1 || (x > 2 && y > 1 && x + y < 7);
-    if (open) { b += `<rect x="${px}" y="${py}" width="${cs}" height="${cs}" fill="${P.soil[0]}"/>`; if ((x * 3 + y) % 3 === 0) b += `<text x="${px + cs / 2}" y="${py + cs * .72}" font-family="Jost,system-ui,sans-serif" font-weight="700" font-size="22" fill="${['#2f6f4c', '#2f6584', '#a8472f'][(x + y) % 3]}" text-anchor="middle">${1 + (x + y) % 3}</text>`; continue; }
+    if (open) { b += `<rect x="${px}" y="${py}" width="${cs}" height="${cs}" fill="${P.soil[0]}"/>`; if ((x * 3 + y) % 3 === 0) b += `<text x="${px + cs / 2}" y="${py + cs * .72}" font-family="Jost,system-ui,sans-serif" font-weight="700" font-size="24" font-weight="800" fill="${['#2b5fae', '#2e7a34', '#b8402c'][(x + y) % 3]}" text-anchor="middle">${1 + (x + y) % 3}</text>`; continue; }
     b += `<rect x="${px + 2}" y="${py + 2}" width="${cs - 4}" height="${cs - 4}" rx="${s.m === 'pebble' ? 11 : 8}" fill="${P.tile[1]}"/><rect x="${px + 2}" y="${py + 2}" width="${cs - 4}" height="${(cs - 4) * .45}" rx="8" fill="${P.tile[0]}" opacity=".7"/>`;
-    if (P.deco && (x + y) % 2 === 0) b += `<ellipse cx="${px + cs * .55}" cy="${py + cs * .5}" rx="${cs * .22}" ry="${cs * .12}" transform="rotate(${(x * 47 + y * 31) % 180} ${px + cs * .55} ${py + cs * .5})" fill="${P.deco[(x + y) % 3]}"/>`;
-    if (s.m === 'snow') b += `<rect x="${px + 2}" y="${py + 2}" width="${cs - 4}" height="${(cs - 4) * .35}" rx="8" fill="#fff" opacity=".55"/>`;
-    if (s.m === 'crystal') b += `<path d="M${px + 4} ${py + cs - 4}L${px + cs / 2} ${py + 4}L${px + cs - 4} ${py + cs - 4}Z" fill="#fff" opacity=".12"/>`;
-    if (s.m === 'fern') b += `<path d="M${px + 8} ${py + cs - 8}Q${px + cs / 2} ${py + cs / 2} ${px + cs - 8} ${py + 8}" stroke="${P.speck[0]}" stroke-width="3" stroke-dasharray="2 2" fill="none"/>`;
   }
   b += `<g transform="translate(${58 + cs * 2} ${38 + cs * 2})"><path d="M14 6v24" stroke="#a27a55" stroke-width="3"/><path d="M15 6c6-2 10 3 16 1v10c-6 2-10-3-16-1z" fill="${P.cloth[0]}"/></g>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${b}</svg>`;

@@ -7,7 +7,7 @@
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 (async () => {
-  const srv = await require('./serve.js')(8831), base = 'http://localhost:8831/';
+  const srv = await require('./serve.js')(0), base = 'http://localhost:' + srv.address().port + '/';
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await ctx.route(u => !/localhost/.test(u.toString()), r => r.abort());
