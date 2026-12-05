@@ -436,14 +436,17 @@
       b('lady', { a: 'tiger', c: [0xf0b050, 0xfff4dc, 0xc8452c], hat: 'tiara', held: 'fan', ex: ['necklace', 'robe'], rc: 0xc8452c }, 'セイオウボトラ|Queentigress|西王母虎|西王母虎|서왕모호랑|Сиванмутигр|क्वीनटाइग्रेस|كوينتايغرس'),
       b('king', { a: 'dragon', c: [0xc8452c, 0xffe8b0, 0x2a2a38], hat: 'bigcrown', held: 'sticks', ex: ['longbeard', 'cape'], cape: 0x2a2a38 }, 'ケイテイリュウ|Jingdragon|景帝龙|景帝龍|경제용|Цзиндракон|जिंगड्रैगन|جينغدراغون'),
     ],
+    // 盤双六 (sugoroku, the museum's 本双六; 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a piece, two antler dice, the dice cup
+    // (the envoy from Tang), the Pillow Book, the die that would not obey (the cloistered emperor), the Shosoin storehouse, and the top (UR): the
+    // marquetry rosewood board itself with a dragon's head. Bodies: atlas/avatars/boss/sugoroku.js
     sugoroku: [
-      b('sleepy', { a: 'cat', c: [0xf6ead6, 0xffffff, 0x2f6a44], hat: 'eboshi', held: 'die' }, 'ナラニャン|Narakit|奈良喵|奈良喵|나라냥|Наракит|नाराकिट|ناراكيت'),
-      b('merchant', { a: 'deer', c: [0xc8945a, 0xfff4e6, 0xb8923a], hat: 'antlers', held: 'die', ex: ['necklace'] }, 'スゴロクジカ|Sugodeer|双六鹿鹿|雙六鹿鹿|스고로쿠지카|Сугодир|सुगोडियर|سوغودير'),
-      b('scholar', { a: 'owl', c: [0x9a8070, 0xf4eadc, 0x8a3a3a], hat: 'eboshi', held: 'scroll', ex: ['robe'], rc: 0x8a3a3a }, 'ケントウホー|Kentowl|遣唐咕|遣唐咕|겐토호|Кентоул|केंटाउल|كينتاول'),
-      b('lady', { a: 'rabbit', c: [0xfbfaf4, 0xffffff, 0xd8607a], hat: 'flowers', held: 'fan', ex: ['robe'], rc: 0xd8607a }, 'ショウナゴピョン|Shonagobun|少纳兔兔|少納兔兔|쇼나고퐁|Шонагобан|शोनागोबन|شوناغوبن'),
-      b('trickster', { a: 'fox', c: [0xff9a4a, 0xfff4e6, 0x3a6ad8], hat: 'kasa', held: 'die', ex: ['scarf'], sc: 0x3a6ad8 }, 'サイノメコン|Dicefox|骰子狐狐|骰子狐狐|사이노메콘|Дайсфокс|डाइसफ़ॉक्स|دايسفوكس'),
-      b('cool', { a: 'hawk', c: [0x8a6a4a, 0xf4e6d0, 0x2a2a38], beak: 0xffc040, hat: 'eboshi', held: 'die', ex: ['robe'], rc: 0x2a2a38 }, 'ショウソウタカ|Shosohawk|正仓隼|正倉隼|쇼소타카|Шосохок|शोसोहॉक|شوسوهوك'),
-      b('king', { a: 'dragon', c: [0x2f6a44, 0xe0f4e0, 0xffd65a], hat: 'bigcrown', held: 'die', ex: ['cape'], cape: 0x6a3a8a }, 'テンピョウドラ|Tempyodra|天平龙宝|天平龍寶|덴표도라|Тэмпёдра|टेम्प्योड्रा|تيمبيودرا'),
+      b('sugoroku1', { body: 'piece', c: [0xf6f0e2, 0x26242a, 0x2f6a44], hc: [0x2a2a38], cc: 0x2f6a44 }, 'ナラニャン|Narakit|奈良喵|奈良喵|나라냥|Наракит|नाराकिट|ناراكيت'),
+      b('sugoroku2', { body: 'dice', c: [0xf0e4c8, 0xc89a64, 0x8a2030] }, 'スゴロクジカ|Sugodeer|双六鹿鹿|雙六鹿鹿|스고로쿠지카|Сугодир|सुगोडियर|سوغودير'),
+      b('sugoroku3', { body: 'tsutsu', c: [0x1e1a1e, 0xffd65a, 0x8a3a3a], hc: [0x2a2a38], rc: 0x8a3a3a }, 'ケントウホー|Kentowl|遣唐咕|遣唐咕|겐토호|Кентоул|केंटाउल|كينتاول'),
+      b('sugoroku4', { body: 'soshi', c: [0xe8c8d0, 0xfbf6ec, 0xd8607a] }, 'ショウナゴピョン|Shonagobun|少纳兔兔|少納兔兔|쇼나고퐁|Шонагобан|शोनागोबन|شوناغوبن'),
+      b('sugoroku5', { body: 'sai', c: [0xf6f0e2, 0x3a7ac8, 0xff9a4a] }, 'サイノメコン|Dicefox|骰子狐狐|骰子狐狐|사이노메콘|Дайсфокс|डाइसफ़ॉक्स|دايسفوكس'),
+      b('sugoroku6', { body: 'azekura', c: [0x8a6a48, 0x3a3a42, 0xffc040] }, 'ショウソウタカ|Shosohawk|正仓隼|正倉隼|쇼소타카|Шосохок|शोसोहॉक|شوسوهوك'),
+      b('sugoroku7', { body: 'ban', c: [0x4a2018, 0x2f6a44, 0xffd65a], hc: [0xffd65a], cape: 0x6a3a8a }, 'テンピョウドラ|Tempyodra|天平龙宝|天平龍寶|덴표도라|Тэмпёдра|टेम्प्योड्रा|تيمبيودرا'),
     ],
     // ドミノ (domino/, 2026-11-30): the game itself and its story — Pipphin the café dolphin who IS a [0|1] tile (the rules guide),
     // the parrot of the Caribbean street-corner tables where the tiles are slammed down, the Venetian cat in the hooded carnival
