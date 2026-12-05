@@ -41,7 +41,7 @@
     const eyes = face(g, surf, { er: .085, gap: .17, v: 0, eyes: 'bead', mouth: 'w', mw: .06, my: .16, by: .1, bx: .1 });
     blob(g, fixed(INK), [0, cy + .32, fz + .02], [.04, .03, .02]);
     if (R1) hat(g, 'turban', [0xe0ac22, 0xc0301f], L, [0, cy + H / 2 + .02, -.02], .66);
-    if (R2) { const z = L ? goldM() : pl(0xe0ac22, { rough: .35 }); const sh = put(g, mesh(new T.BoxGeometry(W + .1, .14, W + .1), z), [0, cy - .06, 0], [0, 0, -.35]); blob(g, pl(0xc0301f), [W / 2 + .06, cy - .24, .3], [.06, .16, .04], [0, 0, .3]); blob(g, pl(0xc0301f), [W / 2 + .1, cy - .26, .2], [.06, .14, .04], [0, 0, -.2]); }
+    if (R2) { capeOn(g, pl(0xc0301f, { rough: .6 })); const z = L ? goldM() : pl(0xe0ac22, { rough: .35 }); const sh = put(g, mesh(new T.BoxGeometry(W + .1, .14, W + .1), z), [0, cy - .06, 0], [0, 0, -.35]); blob(g, pl(0xc0301f), [W / 2 + .06, cy - .24, .3], [.06, .16, .04], [0, 0, .3]); blob(g, pl(0xc0301f), [W / 2 + .1, cy - .26, .2], [.06, .14, .04], [0, 0, -.2]); }
     if (L) stars(g, cy + H / 2 + .3, 1.2);
     g.userData.head = [1.0, .8, .1]; g.userData.top = [0, cy + H / 2 + (R1 ? .5 : .3), 0, 0];
     return alive(g, eyes);
@@ -74,7 +74,15 @@
       cl.material.side = T.DoubleSide; cl.position.set(.32, .7, 0); sail.add(cl); sail.position.set(-.45, hy + .1, -.05); g.add(sail);
       [-.4, .1, .5].forEach(x0 => blob(g, gold, [x0, hy - .14, .32], .04)); }
     if (L) stars(g, hy + 1.6, 1.3);
-    g.userData.head = [1.1, .7, .1]; g.userData.top = [.3, hy + 1.85, .1, 0];
+    let lift = 0;
+    if (sp.m.board) {   // the rules' guide: マユラン sails on the chaturaji board itself (8×8, the four armies' colours in the corners)
+      lift = .26; g.children.forEach(ch => { ch.position.y += lift; });
+      const bt = noShadow(mesh(new T.PlaneGeometry(2.0, 2.0), K.decal('cj-board', 192, 192, (x, W2) => { const c = W2 / 8; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#e8d4a8' : '#f6ead0'; x.fillRect(i * c, j * c, c, c); }
+        [['#c0301f', 0, 0], ['#2f9e7a', 6, 0], ['#e0ac22', 6, 6], ['#1d1d22', 0, 6]].forEach(([col, i0, j0]) => { x.fillStyle = col; x.globalAlpha = .55; x.fillRect(i0 * c, j0 * c, 2 * c, 2 * c); x.globalAlpha = 1; }); x.strokeStyle = '#8a5a38'; x.lineWidth = 3; x.strokeRect(1, 1, W2 - 2, W2 - 2); })));
+      bt.rotation.x = -Math.PI / 2; bt.position.set(0, lift + .002, 0); g.add(bt); K.sq(g, pl(0x8a5a38, { rough: .5 }), [0, lift / 2, 0], [2.08, lift, 2.08], .1);
+      [[-.75, -.75, 0xc0301f], [.75, -.75, 0x2f9e7a], [.75, .75, 0xe0ac22], [-.75, .75, 0x1d1d22]].forEach(([x0, z0, col]) => { put(g, cyl(.09, .11, .16, pl(col, { rough: .4 }), 16), [x0, lift + .08, z0]); blob(g, pl(col, { rough: .4 }), [x0, lift + .2, z0], .07); });
+    }
+    g.userData.head = [1.1, .7 + lift, .1]; g.userData.top = [.3, hy + 1.85 + lift, .1, 0];
     return alive(g, eyes);
   }
 
@@ -163,4 +171,5 @@
 
   const BODIES = { pasaka, boat, horse, book, elephant };
   AtlasBoss3D.body('chaturaji', (sp, tier) => (BODIES[sp.m.body] || pasaka)(sp, tier));
+  AtlasBoss3D.guide('mayuran', 'chaturaji', { body: 'boat', board: 1, c: [0x1d5fb8, 0x2f9e7a, 0xe0ac22] });   // the rules' guide (2026-12-05): マユラン on the board
 })();
