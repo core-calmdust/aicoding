@@ -21,8 +21,8 @@ const cx = c => OX + c * CS, cy = r => OY + r * CS, mid = (c, r) => [cx(c) + CS 
 const ESC = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ================= 紙の描画 =================
-function letter(x, y, t, c) { return `<path d="M${x - 7} ${y - 6}H${x + 5}L${x + 8} ${y}L${x + 5} ${y + 6}H${x - 7}Z" fill="${c}" stroke="#2a3a4a" stroke-width=".7"/><text x="${x - 1}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="pf" font-weight="800" fill="#fff">${t}</text>`; }
-function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="6.3" fill="${c || '#f6efe0'}"/>${A.stroke(A.circ(x, y, 6.3), { w: 1, amp: .35, c: '#3a3028', seed: Math.round(x * 3 + y) })}<text x="${x}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
+function letter(x, y, t, c) { return `<path d="M${x - 7} ${y - 6}H${x + 5}L${x + 8} ${y}L${x + 5} ${y + 6}H${x - 7}Z" fill="${c}" stroke="#2a3a4a" stroke-width=".7"/><text x="${x - 1}" y="${y + 4.2}" font-size="12" text-anchor="middle" class="pf" font-weight="800" fill="#fff">${t}</text>`; }
+function badge(x, y, n, c) { return `<circle cx="${x}" cy="${y}" r="7.6" fill="${c || '#f6efe0'}"/>${A.stroke(A.circ(x, y, 7.6), { w: 1, amp: .35, c: '#3a3028', seed: Math.round(x * 3 + y) })}<text x="${x}" y="${y + 4.2}" font-size="12" text-anchor="middle" class="pf" font-weight="800" fill="#2a1d14">${n}</text>`; }
 const ICON_OF = { '^': 'spikes', c: 'chest', L: 'candle', S: 'skull', B: 'bones', A: 'altar', D: 'stairs', E: 'entry', h: 'herb', F: 'camp', k: 'key', $: 'coin', M: 'merchant', R: 'rack', G: 'armor', o: 'remains' };
 function printed() {
   let txt = '';
@@ -74,14 +74,13 @@ function printed() {
     const p = PR.parts(k, X, Y, 24, arg, sd); fills += p.fill; lines += p.line;
     if (c.t === 'k') txt += letter(X + 20, Y + 3, 'B', '#a8574f');
     if (c.t === 'o') extra += `<circle cx="${X + 12}" cy="${Y + 12}" r="16" fill="#7ac8ff" opacity=".2"/>`;
-    if (c.t === 'E') txt += `<text x="${X + 12}" y="${Y + 31}" font-size="7" text-anchor="middle" class="pf" font-weight="700" fill="#5a4a30">${T('m.entry')}</text>`;
   }
   s += `<g filter="url(#wcp)">${wf}</g><g filter="url(#inkf)">${wl}</g>`;
   s += `<g filter="url(#wallf)">${w}</g>${dr}`;
   s += `<g filter="url(#wcp)">${fills}</g><g filter="url(#inkf)">${lines}</g>${extra}`;
   // 座標
-  let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 4}" font-size="8.5" text-anchor="middle">${t}</text>`);
-  for (let r = 0; r < 12; r++) lab += `<text x="${OX - 8}" y="${cy(r) + CS / 2 + 3}" font-size="8.5" text-anchor="middle">${12 - r}</text>`;
+  let lab = ''; 'ABCDEFGHIJ'.split('').forEach((t, i) => lab += `<text x="${cx(i) + CS / 2}" y="${OY - 2}" font-size="11" text-anchor="middle">${t}</text>`);
+  for (let r = 0; r < 12; r++) lab += `<text x="${OX - 8}" y="${cy(r) + CS / 2 + 4}" font-size="11" text-anchor="middle">${12 - r}</text>`;
   txt += `<g class="pf" font-weight="700" fill="#7a5a3a">${lab}</g>`;
   s += `<path d="M${cx(5)} ${OY}V${cy(12)}M${OX} ${cy(6)}H${cx(10)}" stroke="#c9a77a" stroke-width=".8" stroke-dasharray="2 3"/>`;
   // 折り目（紙を4つ折りにした跡）
@@ -97,16 +96,32 @@ function printedImage(content) {
   printedURL = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   return printedURL;
 }
+const SEC_THEME = { s1: ['entry', 'entry'], s2: ['entry', 'entry'], m1: ['crypt', 'skull'], m2: ['water', 'wave'], m3: ['market', 'merchant'], m4: ['armory', 'rack'], t1: ['stairs', 'stairs'], t2: ['stairs', 'stairs'], b1: ['lair', 'altar'], b2: ['lair', 'altar'] };
 function folded(i) {
-  const qx = i % 2, qy = i >> 1, x = cx(qx * 5), y = cy(qy * 6), W = 5 * CS, H = 6 * CS;
+  const qx = i % 2, qy = i >> 1, x = cx(qx * 5), y = cy(qy * 6), W = 5 * CS, H = 6 * CS, sec = S.secs[i], th = SEC_THEME[sec.id] || ['entry', 'stairs'];
   let s = `<g class="fold" data-s="${i}"><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#cbb48a"/><path d="M${x + W - 46} ${y + H}L${x + W} ${y + H - 46}V${y + H}Z" fill="#7a5a3a" opacity=".35"/><path d="M${x} ${y}H${x + W}V${y + H - 46}L${x + W - 46} ${y + H}H${x}Z" fill="#e6d6b4"/>`;
   s += `<path d="M${x} ${y}H${x + W}V${y + H - 46}L${x + W - 46} ${y + H}H${x}Z" filter="url(#papr)" opacity=".9"/>`;
-  s += `<path d="M${x + 8} ${y + 8}H${x + W - 8}V${y + H - 50}L${x + W - 50} ${y + H - 8}H${x + 8}Z" fill="none" stroke="#b49a6c" stroke-width="1" stroke-dasharray="3 3"/>`;
-  s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/>`;
-  const mx = x + W / 2 - 6, my = y + H / 2 - 8;
-  s += `<circle cx="${mx}" cy="${my}" r="26" fill="none" stroke="#a88a5a" stroke-width="1"/><circle cx="${mx}" cy="${my}" r="20" fill="none" stroke="#a88a5a" stroke-width=".6"/><path d="M${mx} ${my - 30}L${mx + 5} ${my}L${mx} ${my + 30}L${mx - 5} ${my}Z M${mx - 30} ${my}L${mx} ${my - 5}L${mx + 30} ${my}L${mx} ${my + 5}Z" fill="#a88a5a" opacity=".6"/>`;
-  s += `<text x="${mx}" y="${my + 48}" class="pf" font-weight="800" font-size="11" fill="#8a6a3a" text-anchor="middle" letter-spacing="2">${T('m.sector', { n: ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'][i] })}</text>`;
-  s += `<text x="${mx}" y="${my + 62}" class="pf" font-size="8.5" fill="#8a6a3a" text-anchor="middle">${T('m.unfold')}</text></g>`;
+  // 裏から透けて見える表の印刷（左右反転・薄く）＝区画ごとに違う
+  let ghost = '';
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
+    const cell = S.cells[qy * 6 + r][qx * 5 + c], k = cell.t === 'p' ? 'potion' : ICON_OF[cell.t]; if (!k) continue;
+    const X = x + (4 - c) * CS + 5, Y = y + r * CS + 5; ghost += PR.parts(k, X, Y, 24, 'none', (qx * 5 + c) * 31 + r).fill;
+  }
+  s += `<g opacity=".16" transform="translate(${2 * x + W} 0) scale(-1 1)" filter="url(#wcp)">${ghost}</g>`;
+  // 手描きの飾り枠
+  s += A.stroke(`M${x + 8} ${y + 8}L${x + W - 8} ${y + 8}L${x + W - 8} ${y + H - 50}L${x + W - 50} ${y + H - 8}L${x + 8} ${y + H - 8}Z`, { w: 1.1, amp: .6, c: '#a2845a', seed: 300 + i });
+  s += A.stroke(`M${x + 13} ${y + 13}L${x + W - 13} ${y + 13}L${x + W - 13} ${y + H - 54}L${x + W - 54} ${y + H - 13}L${x + 13} ${y + H - 13}Z`, { w: .6, amp: .5, c: '#a2845a', seed: 310 + i });
+  [[x + 13, y + 13], [x + W - 13, y + 13], [x + 13, y + H - 13]].forEach(([px, py], k) => s += `<path d="M${px - 4} ${py}L${px} ${py - 4}L${px + 4} ${py}L${px} ${py + 4}Z" fill="#a2845a"/>`);
+  // 主題の版画（区画の種類ごと）
+  const mx = x + W / 2 - 4, my = y + H / 2 - 22;
+  s += A.stroke(A.circ(mx, my, 34), { w: 1.2, amp: .6, c: '#8a6a3a', seed: 320 + i }) + A.stroke(A.circ(mx, my, 28), { w: .6, amp: .5, c: '#8a6a3a', seed: 330 + i });
+  for (let k = 0; k < 16; k++) { const an = k * Math.PI / 8, r1 = 34, r2 = k % 2 ? 38 : 42; s += `<path d="M${(mx + Math.cos(an) * r1).toFixed(1)} ${(my + Math.sin(an) * r1).toFixed(1)}L${(mx + Math.cos(an) * r2).toFixed(1)} ${(my + Math.sin(an) * r2).toFixed(1)}" stroke="#8a6a3a" stroke-width="1"/>`; }
+  if (th[1] === 'wave') { let d = ''; for (let k = 0; k < 3; k++) { d += `M${mx - 20} ${my - 8 + k * 9}`; for (let q = 0; q < 4; q++) d += `q5 -5 10 0`; } s += A.stroke(d, { w: 2, amp: .4, c: '#2f7cb0', seed: 740 + i }); }
+  else s += `<g opacity=".85">${PR.sym(th[1], mx - 22, my - 22, 44, 'none', 700 + i)}</g>`;
+  const t1 = T('sec.' + th[0]), t2 = T('m.unfold');
+  s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 40, 14)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
+  wrap2(t2, W - 34, 12).forEach((ln, k) => s += `<text x="${mx}" y="${my + 80 + k * 15}" class="pf" font-size="${fitText(ln, W - 30, 12)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
+  s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/></g>`;
   return s;
 }
 // ---- 鉛筆・カラーペン ----
@@ -132,7 +147,7 @@ function ink() {
   segs.forEach(([a, b], i) => s += pencil(arrowD(a, b), 1.8, { op: .55 + .45 * i / segs.length, seed: a[0] * 31 + a[1] * 7 + b[0] * 3 + i }));
   S.marks.forEach((m, i) => {
     const [x, y] = mid(m.x, m.y), c = INKC[m.c] || INKC.pencil;
-    if (m.k === 'o') { s += A.stroke(A.ell(x, y, 15, 14), { w: 1.5, amp: 1.2, c, seed: i * 13 + 5 }); if (m.n) s += `<text x="${x + 13}" y="${y - 6}" font-size="11" class="hf" fill="${c}">${m.n}</text>`; }
+    if (m.k === 'o') { s += A.stroke(A.ell(x, y, 15, 14), { w: 1.5, amp: 1.2, c, seed: i * 13 + 5 }); if (m.n) s += `<text x="${x + 13}" y="${y - 6}" font-size="13" class="hf" fill="${c}">${m.n}</text>`; }
     else if (m.k === 'x') s += A.stroke(`M${x - 11} ${y - 11}L${x + 11} ${y + 11}M${x + 11} ${y - 11}L${x - 11} ${y + 11}`, { w: 1.9, amp: .9, c, seed: i * 7 + 3 });
     else if (m.k === 'fill') s += A.hatch(`M${x - 14} ${y - 14}L${x + 14} ${y - 14}L${x + 14} ${y + 14}L${x - 14} ${y + 14}Z`, { gap: 2.3, ang: 35, c, op: .7, w: 1.3, seed: i + 4 });
     else if (m.k === 'tick') s += A.stroke(`M${x + 8} ${y - 15}L${x + 14} ${y - 9}`, { w: 1.4, c, seed: i });
@@ -156,33 +171,55 @@ function boxes(x, y, n, used, o) {
   }
   return s;
 }
+// 文字幅を測って並べる（14言語で重ならないように）
+const _mc = document.createElement('canvas').getContext('2d');
+function tw(t, px, w, fam) { _mc.font = `${w || 800} ${px}px ${fam || "'Shippori Mincho B1','Zen Kaku Gothic New',sans-serif"}`; return _mc.measureText(String(t)).width * 1.06; }
+function fitText(t, max, px) { let p = px; while (p > 10 && tw(t, p) > max) p -= .5; return p; }
 function topRows() {
-  const ico = (k, x, y, c) => `<g transform="translate(${x} ${y}) scale(.6)">${A.icon(k, { c }).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/var\(--graphite\)/g, c)}</g>`;
-  let s = `<g class="pf" font-weight="800" font-size="9" fill="#5a3a1a">`;
-  s += `<text x="16" y="25">${T('m.torch')}</text>${ico('torch', 40, 13, '#a0522d')}`;
-  const tw = S.torchMax > 16 ? 10.5 : 12, tg = S.torchMax > 16 ? 2 : 2.6;
-  s += `<g id="torchRow">${boxes(58, 15, S.torchMax, S.torchMax - S.torch, { every: 6, w: tw, gap: tg, seed: 3 })}</g>`;
-  s += `<text x="${58 + S.torchMax * (tw + tg) + 4}" y="25" font-size="8" font-weight="700" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${S.torch <= 0 ? T('m.dark') : T('m.torchnote')}</text>`;
-  s += `<text x="16" y="44">${T('m.hp')}</text>${ico('heart', 40, 32, '#b03b2a')}`;
-  const hw = S.hpMax > 20 ? 7.4 : 8.6, hg = S.hpMax > 20 ? 1.6 : 2;
-  s += boxes(58, 34, S.hpMax, S.hpMax - S.hp, { x: 1, w: hw, gap: hg, every: 5, seed: 9 });
-  s += `<text x="${58 + S.hpMax * (hw + hg) + 6}" y="44">${T('m.food')}</text>`;
-  s += boxes(58 + S.hpMax * (hw + hg) + 30, 34, S.foodMax, S.foodMax - S.food, { w: 9.5, gap: 2.2, seed: 5 });
-  s += `<text x="16" y="62" font-size="8.5">${T('m.silver')} <tspan class="hf" font-size="11" fill="#2c2a28">${S.silver}</tspan></text>`;
-  s += `<text x="80" y="62" font-size="8.5">${T('m.weapon')} <tspan class="hf" font-size="11" fill="#2c2a28">+${S.weapon + S.might}</tspan></text>`;
-  s += `<text x="140" y="62" font-size="8.5">${T('m.armor')} <tspan class="hf" font-size="11" fill="#2c2a28">+${S.armor}</tspan></text>`;
-  s += `<text x="196" y="62" font-size="8.5">${T('m.key')} <tspan class="hf" font-size="11" fill="#2c2a28">${S.key ? 'B' : '—'}</tspan></text>`;
-  s += `<text x="250" y="62" font-size="8.5">${T('m.turn')} <tspan class="hf" font-size="11" fill="#2c2a28">${S.turn}</tspan></text>`;
-  s += `<text x="${SW - 16}" y="62" font-size="10" text-anchor="end">${T('m.floor', { n: S.floor })}</text>`;
+  const ico = (k, x, y, c) => `<g transform="translate(${x} ${y}) scale(.62)">${A.icon(k, { c }).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/var\(--graphite\)/g, c)}</g>`;
+  const L = 14, R = SW - 14, FS = 12;
+  const lab = Math.max(tw(T('m.torch'), FS), tw(T('m.hp'), FS)) + 18;
+  let s = `<g class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">`;
+  // 1行目：松明（尽きかけたら赤）＋右端に階
+  const fl = T('m.floor', { n: S.floor }), fw = tw(fl, 13) + 8;
+  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${S.torch <= 0 ? T('m.dark') : T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
+  const tStep = Math.min(14.6, (R - fw - (L + lab + 2)) / S.torchMax);
+  s += `<g id="torchRow">${boxes(L + lab + 2, 10, S.torchMax, S.torchMax - S.torch, { every: 6, w: tStep - 2.4, gap: 2.4, seed: 3 })}</g>`;
+  s += `<text x="${R}" y="21" text-anchor="end" font-size="13">${fl}</text>`;
+  // 2行目：体力
+  s += `<text x="${L}" y="41">${T('m.hp')}</text>${ico('heart', L + lab - 17, 29, '#b03b2a')}`;
+  const hStep = Math.min(11, (R - (L + lab + 2)) / S.hpMax);
+  s += boxes(L + lab + 2, 31, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
+  // 3行目：食料・銀貨・武器・鎧・鍵（測って詰める。入らなければ文字を少し小さく）
+  const items = [[T('m.food'), null], [T('m.silver'), S.silver], [T('m.weapon'), '+' + E.wpn(S)], [T('m.armor'), '+' + E.arm(S)], [T('m.key'), S.key ? 'B' : '—']];
+  let fs = FS, widths, total;
+  for (; fs >= 10.5; fs -= .5) { widths = items.map(([t, v], i) => i === 0 ? tw(t, fs) + 4 + S.foodMax * 11.4 : tw(t, fs) + 4 + tw(v, fs + 2, 600, "'Klee One'")); total = widths.reduce((p, q) => p + q, 0); if (total + 8 * (items.length - 1) <= R - L) break; }
+  const gap = (R - L - total) / (items.length - 1);
+  let x = L;
+  items.forEach(([t, v], i) => {
+    s += `<text x="${x.toFixed(1)}" y="62" font-size="${fs}">${t}</text>`;
+    const vx = x + tw(t, fs) + 4;
+    if (i === 0) s += boxes(vx, 52, S.foodMax, S.foodMax - S.food, { w: 9.4, gap: 2, seed: 5 });
+    else s += `<text x="${vx.toFixed(1)}" y="62" class="hf" font-size="${fs + 2}" fill="#2c2a28">${v}</text>`;
+    x += widths[i] + gap;
+  });
   return s + '</g>';
 }
+// 長い文を2行に分ける（空白があれば空白で、なければ半分で）
+function wrap2(t, max, px) {
+  if (tw(t, px) <= max) return [t];
+  const sp = t.split(' '); if (sp.length > 1) { let best = null; for (let i = 1; i < sp.length; i++) { const a = sp.slice(0, i).join(' '), b = sp.slice(i).join(' '); const m = Math.max(tw(a, px), tw(b, px)); if (!best || m < best[2]) best = [a, b, m]; } return [best[0], best[1]]; }
+  const ch = [...t], h = Math.ceil(ch.length / 2); return [ch.slice(0, h).join(''), ch.slice(h).join('')];
+}
 function memoRow() {
-  let s = `<text x="16" y="${SH - 14}" class="pf" font-weight="800" font-size="9" fill="#5a3a1a">${T('m.memo')}</text><path d="M62 ${SH - 12}H${SW - 16}" stroke="#c9a77a" stroke-width=".8"/>`;
+  const FS = 12, lw = tw(T('m.memo'), FS) + 8;
+  let s = `<text x="14" y="${SH - 13}" class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">${T('m.memo')}</text><path d="M${14 + lw} ${SH - 11}H${SW - 14}" stroke="#c9a77a" stroke-width=".8"/>`;
+  const step = (SW - 14 - (14 + lw)) / 4;
   D.POT_COLORS.forEach((c, i) => {
-    const x = 72 + i * 76; s += `<circle cx="${x}" cy="${SH - 18}" r="4.5" fill="${PR.POTC[c]}"/>`;
+    const x = 14 + lw + 6 + i * step; s += `<circle cx="${x}" cy="${SH - 17}" r="5" fill="${PR.POTC[c]}"/>`;
     const k = S.potKnown[c]; const pr = S.priceSeen && S.priceSeen[c];
     const txt = k ? T('pot.' + k) : pr ? T('m.price', { n: pr }) : '';
-    if (txt) s += `<text x="${x + 8}" y="${SH - 14}" font-size="10" class="hf" fill="#2c2a28">${txt}</text>`;
+    if (txt) s += `<text x="${x + 9}" y="${SH - 12}" font-size="${fitText(txt, step - 14, 13)}" class="hf" fill="#2c2a28">${txt}</text>`;
   });
   return s;
 }
@@ -267,7 +304,7 @@ function hintsSVG() {
   for (const k in tg.cells) {
     const [x, y] = k.split(',').map(Number), [a, b] = mid(x, y), ops = tg.cells[k];
     const foe = ops.find(o => o.tid || o.a === 'sweep'), sr = ops.find(o => o.a === 'search'), ec = ops.find(o => o.echo), br = ops.find(o => o.a === 'breach');
-    if (foe) { s += `<circle cx="${a}" cy="${b}" r="17" fill="#c0392b" opacity=".16"/><circle cx="${a}" cy="${b}" r="17" fill="none" stroke="#c0392b" stroke-width="2.2"/><text x="${a + 12}" y="${b + 16}" font-size="10" class="hf" fill="#c0392b">−${Math.max(...ops.filter(o => o.n).map(o => o.n))}</text>`; }
+    if (foe) { s += `<circle cx="${a}" cy="${b}" r="17" fill="#c0392b" opacity=".16"/><circle cx="${a}" cy="${b}" r="17" fill="none" stroke="#c0392b" stroke-width="2.2"/><text x="${a + 12}" y="${b + 16}" font-size="13" class="hf" fill="#c0392b">−${Math.max(...ops.filter(o => o.n).map(o => o.n))}</text>`; }
     else if (sr || br) s += `<rect x="${cx(x) + 2}" y="${cy(y) + 2}" width="${CS - 4}" height="${CS - 4}" rx="5" fill="none" stroke="#3a6aa0" stroke-width="2.2" stroke-dasharray="4 3"/>`;
     else if (ec) s += `<circle cx="${a}" cy="${b}" r="16" fill="#ffd27a" opacity=".25"/><circle cx="${a}" cy="${b}" r="16" fill="none" stroke="#d89a14" stroke-width="2.4"/>`;
     else s += `<rect x="${cx(x) + 3}" y="${cy(y) + 3}" width="${CS - 6}" height="${CS - 6}" rx="5" fill="#ffe7a8" opacity=".55"/><circle cx="${a}" cy="${b}" r="3.2" fill="#2c2a28" opacity=".35"/>`;
@@ -276,7 +313,7 @@ function hintsSVG() {
   if (hoverCell && tg.cells[E.key(...hoverCell)] && tg.cells[E.key(...hoverCell)].some(o => o.a === 'move')) {
     const R = E.reach(S, S.dice[sel[0]].v), path = E.pathTo(R, hoverCell[0], hoverCell[1]); let d = `M${mid(S.x, S.y).join(' ')}`; path.forEach(p => d += `L${mid(...p).join(' ')}`);
     s += `<path d="${d}" fill="none" stroke="#2c2a28" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round" opacity=".85"/>`;
-    path.forEach((p, i) => { const [x, y] = mid(...p); s += `<circle cx="${x}" cy="${y}" r="7" fill="#fff6dd" stroke="#2c2a28" stroke-width="1"/><text x="${x}" y="${y + 3.6}" font-size="10" text-anchor="middle" class="hf">${i + 1}</text>`; });
+    path.forEach((p, i) => { const [x, y] = mid(...p); s += `<circle cx="${x}" cy="${y}" r="8.5" fill="#fff6dd" stroke="#2c2a28" stroke-width="1"/><text x="${x}" y="${y + 4.3}" font-size="12" text-anchor="middle" class="hf">${i + 1}</text>`; });
   }
   // 呼応できる印（ダイスを選んでいないときは出さない）
   return s;
@@ -296,7 +333,7 @@ function drawTray() {
   $('acts').innerHTML = sel.length ? tg.self.map((o, k) => `<button class="chipa${o.echo ? ' gold' : ''}" data-k="${k}" type="button">${optLabel(o)}</button>`).join('') + `<button class="chipa x" data-k="x" type="button">${T('ui.cancel')}</button>` : '';
   $('skills').innerHTML = '';
   const left = S.dice.filter(d => !d.used).length;
-  $('endT').innerHTML = `${T('ui.end')} <small>${T('ui.left', { n: left })}</small>`;
+  $('endT').innerHTML = `${T('ui.end')} <small>${T(left === 1 ? 'ui.left1' : 'ui.left', { n: left })}</small>`;
   $('endT').classList.toggle('go', left === 0);
   $('pens').querySelectorAll('.pen').forEach(p => p.classList.toggle('on', p.dataset.c === pen));
   $('hint').textContent = trayHint();
@@ -309,7 +346,25 @@ function trayHint() {
   if (S.dice.every(d => d.used)) return T('h.end');
   return T('h.die');
 }
-function drawAll() { drawSheet(); drawTray(); if (tut && tut.place) requestAnimationFrame(tut.place); }
+// ---- 画面の大きさに合わせる：スマホは紙の下を空けない、PC は帯を地図の幅に・ダイスと文字をマスに比例 ----
+const PCQ = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-aspect-ratio: 3/4)');
+function fitLayout() {
+  const box = $('sheetBox'), tray = $('tray'); if (!box || document.body.dataset.screen !== 'play') return;
+  const root = document.documentElement;
+  if (PCQ.matches) {
+    box.style.flex = ''; box.style.height = '';
+    const r = $('sheet').getBoundingClientRect();
+    root.style.setProperty('--sheeth', Math.round(r.height) + 'px'); root.style.setProperty('--s', Math.max(1, Math.min(1.2, r.height / 900)).toFixed(3));
+  } else {
+    root.style.removeProperty('--bandw'); root.style.setProperty('--s', '1');
+    box.style.flex = ''; box.style.height = ''; tray.style.flex = 'none';
+    const avail = innerHeight - 44 - tray.offsetHeight, wNat = box.clientWidth - 10, hNat = wNat * SH / SW + 10;
+    tray.classList.remove('roomy');
+    if (hNat < avail) { box.style.flex = 'none'; box.style.height = hNat + 'px'; tray.style.flex = '1'; if (avail - hNat > 60) tray.classList.add('roomy'); }
+  }
+}
+addEventListener('resize', () => { if (S) fitLayout(); });
+function drawAll() { drawSheet(); drawTray(); fitLayout(); if (tut && tut.place) requestAnimationFrame(tut.place); }
 
 // ================= 操作 =================
 function tapDie(i) {
@@ -347,11 +402,15 @@ function tapCell(x, y, ev) {
 // 候補が複数あるときの小さなメニュー（マスのそば）
 function openPop(ops, x, y) {
   closePop();
-  const svg = $('sheet'), m = svg.getScreenCTM(); const pt = svg.createSVGPoint(); pt.x = cx(x) + CS / 2; pt.y = cy(y); const q = pt.matrixTransform(m);
+  const r = cellRect([x, y]); if (!r) return;
   const el = document.createElement('div'); el.className = 'pop'; el.id = 'pop';
   el.innerHTML = ops.map((o, i) => `<button type="button" data-i="${i}">${optLabel(o)}</button>`).join('');
   document.body.appendChild(el);
-  const w = el.offsetWidth, h = el.offsetHeight; el.style.left = Math.max(6, Math.min(innerWidth - w - 6, q.x - w / 2)) + 'px'; el.style.top = Math.max(50, q.y - h - 8) + 'px';
+  const w = el.offsetWidth, h = el.offsetHeight, gap = 6;
+  // マスの右か左に、縦はマスの中心にそろえる（対象を隠さない）
+  let left = r.right + gap; if (left + w > innerWidth - 6) left = r.left - gap - w; left = Math.max(6, left);
+  let top = r.top + r.height / 2 - h / 2; top = Math.max(50, Math.min(innerHeight - h - 6, top));
+  el.style.left = left + 'px'; el.style.top = top + 'px';
   el.onclick = e => { const b = e.target.closest('button'); if (b) runOpt(ops[+b.dataset.i], x, y); };
 }
 function closePop() { const p = $('pop'); if (p) p.remove(); }
@@ -363,7 +422,7 @@ async function endTurn() {
   if (busy || !S || S.over || S.pending) return;
   if (tut && !tut.end) { tutDeny(); return; }
   const left = S.dice.filter(d => !d.used).length;
-  if (left && !tut && !(await confirmBox(T('q.endleft', { n: left })))) return;
+  if (left && !tut && !S.used.move && !(await confirmBox(T(left === 1 ? 'q.endleft1' : 'q.endleft', { n: left })))) return;
   busy = true; sel = []; mode = null; plan = null;
   const ev = E.endTurn(S); await play(ev);
   if (!S.over) { const r = E.roll(S); if (tut && tut.onRoll) tut.onRoll(); await play(r); }
@@ -379,12 +438,12 @@ async function afterEvents() {
 // ---- 出来事の演出 ----
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let toastT = 0;
-function flash(msg, cls) { logMsg(msg); const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (cls || ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 1600); }
+function flash(msg, cls) { logMsg(msg); const t = $('toast'); const sv = $('sheet') && $('sheet').getBoundingClientRect(); if (sv && sv.height && document.body.dataset.screen === 'play') t.style.top = Math.round(sv.top + sv.height * (OY + 8) / SH) + 'px'; else t.style.top = ''; t.textContent = msg; t.className = 'toast show ' + (cls || ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 1600); }
 function logMsg(m) { const L = $('log'); if (!L) return; const p = document.createElement('div'); p.textContent = m; L.prepend(p); while (L.children.length > 30) L.lastChild.remove(); }
 async function play(ev) {
   for (const e of ev) {
     switch (e.t) {
-      case 'roll': snd('dice'); await rollDice(e.dice); break;
+      case 'roll': logMsg(T('log.turn', { n: S.turn, d: e.dice.join(' ') })); snd('dice'); await rollDice(e.dice); break;
       case 'move': {
         snd('pencil', { dur: Math.min(.9, .12 * e.path.length) });
         for (const p of e.path) { movePawn(p); await sleep(110); }
@@ -392,8 +451,8 @@ async function play(ev) {
       }
       case 'unfold': snd('page'); flash(T('e.unfold')); await sleep(250); break;
       case 'trap': snd('trap'); flash(T('e.trap', { n: e.n }), 'bad'); shake(); await sleep(200); break;
-      case 'pick': snd(e.k === 'coin' ? 'coin' : e.k === 'key' ? 'gem' : 'pick'); flash(T('e.pick.' + e.k, { n: e.n })); break;
-      case 'hit': snd('hit'); break;
+      case 'pick': if (e.x != null) floatAt(e.x, e.y, e.k === 'coin' ? '+' + e.n : '+', 'gain'); snd(e.k === 'coin' ? 'coin' : e.k === 'key' ? 'gem' : 'pick'); flash(T('e.pick.' + e.k, { n: e.n })); break;
+      case 'hit': snd('hit'); floatAt(e.x, e.y, '−' + e.n, 'dmg'); await sleep(160); break;
       case 'miss': snd('weak'); flash(T('e.miss')); break;
       case 'slain': snd('slain'); flash(T('e.slain', { n: e.silver })); await sleep(150); break;
       case 'block': snd('block'); flash(e.n === 'all' ? T('e.sentinel') : T('e.block', { n: e.n })); break;
@@ -406,14 +465,14 @@ async function play(ev) {
       case 'scratch': snd('erase'); flash(T('e.scratch.' + e.k)); await sleep(200); break;
       case 'noise': snd('growl'); flash(T('e.noise'), 'bad'); break;
       case 'nothing': flash(T('e.nothing')); break;
-      case 'wake': break;
-      case 'reveal': { const f = S.foes.find(x => x.id === e.id); if (f && !(meta.seen || {})[f.kind]) { meta.seen = meta.seen || {}; meta.seen[f.kind] = 1; store(META, meta); drawSheet(); await showFoe(f, 1); } break; }
+      case 'wake': { const f = S.foes.find(x => x.id === e.id); if (f && f.kind === 'scribe' && !S.bossSeen) { S.bossSeen = 1; f.known = 1; drawSheet(); await bossIntro(f); } break; }
+      case 'reveal': { const f = S.foes.find(x => x.id === e.id); if (f && f.kind === 'scribe' && !S.bossSeen) { S.bossSeen = 1; drawSheet(); await bossIntro(f); } if (f && !(meta.seen || {})[f.kind]) { meta.seen = meta.seen || {}; meta.seen[f.kind] = 1; store(META, meta); drawSheet(); await showFoe(f, 1); } break; }
       case 'push': break;
       case 'breach': snd('hit'); flash(T('e.breach')); break;
       case 'sweep': break;
       case 'torch': if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
       case 'fmove': break;
-      case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
+      case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
       case 'shadow': if (e.spawn) { snd('dread'); flash(T('e.shadow'), 'bad'); await sleep(500); } break;
       case 'caught': snd('hurt'); shake(); flash(T('e.caught', { n: e.n }), 'bad'); await sleep(500); break;
       case 'rise': snd('growl'); flash(T('e.rise'), 'bad'); await sleep(350); break;
@@ -433,14 +492,33 @@ async function play(ev) {
   drawAll();
 }
 function movePawn(p) { const g = document.querySelector('#sheet .pawn'); if (!g) return; const [x, y] = mid(...p); g.style.transform = `translate(${x}px,${y}px)`; }
+function floatAt(x, y, txt, cls) {
+  const r = cellRect([x, y]); if (!r) return; const el = document.createElement('div'); el.className = 'fnum ' + cls; el.textContent = txt;
+  el.style.left = (r.left + r.width / 2) + 'px'; el.style.top = (r.top + r.height * .2) + 'px'; el.style.fontSize = Math.max(16, r.width * .55) + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 900);
+}
 function shake() { const s = $('sheetBox'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
 async function rollDice(vals) {
   sel = []; drawTray();
   const els = [...document.querySelectorAll('#dice .die')];
-  els.forEach(e => e.classList.add('rolling'));
-  await sleep(520); els.forEach(e => e.classList.remove('rolling'));
-  drawTray();
+  els.forEach((e, i) => { e.style.animationDelay = (i * 60) + 'ms'; e.classList.add('rolling'); });
+  // 転がるあいだ目が変わる（0.75秒）
+  const real = S.dice.map(d => d.v); const t0 = performance.now();
+  while (performance.now() - t0 < 620) { S.dice.forEach(d => d.v = 1 + Math.floor(Math.random() * 6)); $('dice').querySelectorAll('.die').forEach((e, i) => { const n = e.cloneNode(false); }); drawTrayDiceOnly(); await sleep(70); }
+  S.dice.forEach((d, i) => d.v = real[i]);
+  drawTray(); await sleep(140);
+  [...document.querySelectorAll('#dice .die')].forEach(e => { e.classList.add('land'); setTimeout(() => e.classList.remove('land'), 260); });
+  snd('die');
   const cnt = {}; vals.forEach(v => cnt[v] = (cnt[v] || 0) + 1);
+}
+function drawTrayDiceOnly() { $('dice').querySelectorAll('.die').forEach((e, i) => { const d = S.dice[i]; if (!d) return; const tmp = document.createElement('div'); tmp.innerHTML = dieHTML(d, i); const n = tmp.firstChild; e.querySelector('.pips').innerHTML = n.querySelector('.pips').innerHTML; e.querySelector('.dsym').innerHTML = n.querySelector('.dsym').innerHTML; e.querySelector('.dsym').style.color = n.querySelector('.dsym').style.color; }); }
+// ボスの登場：幕を引いて名前を出す
+function bossIntro(f) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'bossin'; el.innerHTML = `<div class="bi-art">${CD.art(D.FOES[f.kind].art)}</div><div class="bi-t"><small>${T('boss.sub')}</small><b>${T('foe.' + f.kind)}</b></div>`;
+    document.body.appendChild(el); snd('dread'); setTimeout(() => snd('growl'), 600);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); res(); }, 450); }, 2100);
+  });
 }
 
 // ================= ダイアログ =================
@@ -459,9 +537,15 @@ const face = n => CD.face(n, Math.round(15 * cardW() / 240));
 // めくったカードは主役：画面の高さの6〜7割（PC）、スマホ縦は幅の88%
 function cardW() { const vw = innerWidth, vh = innerHeight - 44; const byH = (vh - 40 - Math.min(220, vh * .26)) * 63 / 88; const byW = vw * (vw < 700 ? .88 : .6); return Math.max(220, Math.min(860, byH, byW)); }
 function foeCard(f, w) {
-  const fd = D.FOES[f.kind];
-  return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''],
-    rows: [[face(1) + face(2), T('c.hit', { n: fd.atk[0] }), ''], [face(3) + face(4), T('c.hit', { n: fd.atk[1] }), ''], [face(5) + face(6), T('c.hit', { n: fd.atk[2] }), ''], [T('c.guard', { n: fd.guard }), T('c.hp', { n: fd.hp }), T('c.loot', { n: fd.loot })]], foot: T('foe.' + f.kind + '.f') });
+  const fd = D.FOES[f.kind], add = (D.DIFF[S && S.diff] || {}).dmg || 0;
+  const atk = fd.atk.map(n => n + add), groups = [];
+  // 同じ攻撃の行はまとめる（1-2・3-4・5-6）
+  atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
+  const rows = groups.map(g0 => [g0.f.map(face).join(''), T('c.hit', { n: g0.n }), '']);
+  const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
+  rows.push([[T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
+  if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
+  return CD.card({ w: w || cardW(), type: 'foe', art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
 function showFoe(f, first) {
   return new Promise(res => {
@@ -470,7 +554,7 @@ function showFoe(f, first) {
   });
 }
 function chestCard(p) {
-  const rows = [[face(1), T('c.trap'), ''], [face(2) + face(3), T('c.coin'), '+4'], [face(4), T('c.torch'), T('c.torchn')], [face(5), T('c.potion'), ''], [face(6), T('c.coin'), '+6']];
+  const rows = [[face(1), T('c.trap'), ''], [face(2) + face(3), T('c.coin'), '+4'], [face(4), T('c.torch'), T('c.torchn')], [face(5), T('c.potion'), ''], [face(6), T('c.gear'), T('c.gearn')]];
   return CD.card({ w: cardW(), type: 'loot', art: 'hoard', name: T('c.chest'), badge: `${p.rolls.length}/3`, h: [T('c.roll'), T('c.inside'), ''], rows });
 }
 function openPending() {
@@ -499,7 +583,7 @@ function chestDialog() {
     const got = p.got.map(r => `<span class="chip">${T('c.got.' + r)}</span>`).join('');
     return `<div class="cardwrap flip">${chestCard(p)}</div><div class="rollrow">${p.rolls.map(v => `<span class="mini">${face(v)}</span>`).join('')}</div>
       <div class="gotrow">${p.lost ? `<b class="bad">${T('c.lost')}</b>` : got || `<span class="dim">${T('c.empty')}</span>`}${p.safe ? `<span class="chip gold">${T('c.safe')}</span>` : ''}</div>
-      ${tut ? `<div class="tutline">${T('tut.6')}</div>` : ''}<div class="btns"><button class="btn" data-o="take" ${p.rolls.length ? '' : 'hidden'}>${T('c.take')}</button><button class="btn go${p.rolls.length ? ' risk' : ''}" data-o="roll">${p.rolls.length ? T('c.again', { n: 3 - p.rolls.length }) : T('c.open')}<small>${p.rolls.length ? T('c.risk') : ''}</small></button></div>`;
+      ${tut ? `<div class="tutline">${T('tut.6')}</div>` : ''}<div class="btns"><button class="btn" data-o="take" ${p.rolls.length ? '' : 'hidden'}>${T('c.take')}</button><button class="btn go${p.rolls.length ? ' risk' : ''}" data-o="roll">${p.rolls.length ? T('c.again') : T('c.open')}<small>${p.rolls.length ? T('c.risk', { n: 3 - p.rolls.length }) : ''}</small></button></div>`;
   };
   const b = openModal(render(), 'cardm', null); snd('card');
   const bind = () => b.querySelectorAll('[data-o]').forEach(x => x.onclick = async () => {
@@ -528,7 +612,7 @@ function remainsDialog() {
 function shopDialog() {
   const p = S.pending;
   const render = () => {
-    const items = D.SHOP.map(it => `<button class="shopit${p.bought[it.id] ? ' sold' : ''}" data-b="${it.id}" ${p.bought[it.id] || S.silver < it.price ? 'disabled' : ''}><b>${T('shop.' + it.id)}</b><small>${T('shop.' + it.id + '.r')}</small><span class="pr">${p.bought[it.id] ? T('shop.sold') : it.price}</span></button>`).join('');
+    const items = D.SHOP.map(it => `<button class="shopit${p.bought[it.id] ? ' sold' : ''}" data-b="${it.id}" ${p.bought[it.id] || S.silver < E.shopPrice(S, it) ? 'disabled' : ''}><b>${T('shop.' + it.id)}</b><small>${T('shop.' + it.id + '.r')}</small><span class="pr">${p.bought[it.id] ? T('shop.sold') : E.shopPrice(S, it)}</span></button>`).join('');
     const pots = S.potions.map((c, i) => `<button class="potbtn" data-s="${i}"><i style="background:${PR.POTC[c]}"></i>${S.potKnown[c] ? T('pot.' + S.potKnown[c]) : T('pot.unknown')}</button>`).join('');
     return `<div class="shophead">${CD.art('peddler')}<div class="shopt"><h3>${T('shop.t')}</h3><p>${T('shop.p')}</p><div class="silver">${T('m.silver')} <b>${S.silver}</b></div></div></div><div class="shoplist">${items}</div>
       <h4>${T('shop.sell')}</h4><p class="small">${T('shop.sell.p')}</p><div class="potrow">${pots || `<span class="dim">${T('inv.nopot')}</span>`}</div><div class="btns one"><button class="btn" data-o="close">${T('ui.leave')}</button></div>`;
@@ -553,22 +637,32 @@ function showResult() {
   meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
   if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
-  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.prev'), S.score0 || 0], [T('res.silver'), S.silver * 2], [T('res.kills'), S.kills * 3], [T('res.torch'), S.torch * 2], [T('res.secs'), S.secs.filter(s => s.open).length * 5], [T('res.map'), Math.round(E.explored(S) * 35)], [T('res.stairs'), win ? 40 : 0]];
-  const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p', { n: S.floor })}</p>
+  const P = E.scoreParts(S), earned = S.silver + (S.spent || 0);
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.explore'), P.base - S.kills * 3], [T('res.kills'), S.kills * 3], [win ? T('res.silver2', { n: earned }) : T('res.silverh', { n: earned }), P.sil]];
+  if (win) rows.push([T('res.stairs'), P.master], [T('res.mult'), '×1.5']);
+  // まず書き込みで埋まった地図を見せてから、点の表
+  const ban = document.createElement('div'); ban.className = 'endban ' + (win ? 'win' : 'dead'); ban.innerHTML = `<b>${win ? T('res.win') : T('res.dead')}</b>`; document.body.appendChild(ban);
+  setTimeout(() => {
+    ban.remove();
+    const b = openModal(`<h3 class="mt ${win ? 'gold' : 'bad'}">${win ? T('res.win') : T('res.dead')}</h3><p class="q">${win ? T('res.win.p') : T('res.dead.p', { n: S.floor })}</p>
     <table class="score">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${T('res.total')}</td><td>${S.score}</td></tr></table>
     <p class="small">${T('res.best', { n: meta.best })}</p>
-    <div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="again">${T('ui.again')}</button></div>`, 'small', () => showTitle());
-  b.querySelector('[data-o="title"]').onclick = () => closeModal();
-  b.querySelector('[data-o="again"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); startRun(); };
+    <div class="btns"><button class="btn" data-o="map">${T('res.see')}</button><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="again">${T('ui.again')}</button></div>`, 'small resm', () => showTitle());
+    b.querySelector('[data-o="title"]').onclick = () => closeModal();
+    b.querySelector('[data-o="map"]').onclick = () => { $('modal').classList.add('peek'); setTimeout(() => $('modal').classList.remove('peek'), 1800); };
+    b.querySelector('[data-o="again"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); startRun(); };
+  }, 1700);
 }
 function openLog() {
   const items = [...$('log').children].map(d => `<li>${ESC(d.textContent)}</li>`).join('');
   const b = openModal(`<h3 class="mt">${T('log.t')}</h3><ul class="loglist">${items}</ul><div class="btns one"><button class="btn" data-o="close">${T('ui.close')}</button></div>`, 'small');
   b.querySelector('[data-o="close"]').onclick = () => closeModal();
 }
+const LEG = [['stairs', 'stairs'], ['key', 'key'], ['chest', 'chest'], ['potion', 'potion', 'red'], ['coin', 'coin'], ['herb', 'herb'], ['spikes', 'spikes'], ['scratch'], ['water'], ['candle', 'candle'], ['skull', 'skull'], ['bones', 'bones'], ['altar', 'altar'], ['rack', 'rack'], ['armor', 'armor'], ['camp', 'camp'], ['merchant', 'merchant'], ['remains', 'remains']];
 function openRules() {
   const secs = ['goal', 'dice', 'sym', 'map', 'torch', 'foe', 'cards', 'ghost'];
   const b = openModal(`<h3 class="mt">${T('rule.t')}</h3><div class="rules">${secs.map(k => `<section><h4>${T('rule.' + k + '.h')}</h4><p>${T('rule.' + k)}</p></section>`).join('')}
+    <section><h4>${T('leg.h')}</h4><div class="leggrid">${LEG.map(([k, ic, arg]) => `<div><svg viewBox="0 0 34 34" width="34" height="34">${k === 'scratch' ? '<rect x="3" y="3" width="28" height="28" rx="4" fill="url(#silverp)" stroke="#6a6e74"/><text x="17" y="23" font-size="15" text-anchor="middle" fill="#5e6268">?</text>' : k === 'water' ? '<rect x="2" y="2" width="30" height="30" rx="3" fill="#a9d0e6"/><path d="M5 13q3.5 -3 7 0t7 0t7 0M5 23q3.5 -3 7 0t7 0t7 0" stroke="#2f7cb0" stroke-width="2" fill="none"/>' : PR.sym(ic, 5, 5, 24, arg, 9)}</svg><span>${T('leg.' + k)}</span></div>`).join('')}</div></section>
     <section><h4>${T('rule.faces.h')}</h4><div class="facegrid">${[1, 2, 3, 4, 5, 6].map(v => `<div>${face(v)}<b>${T('sym.' + D.FACE[v])}</b><small>${v === 1 ? T('a.sym.skull') : T('sym.' + D.FACE[v] + '.r')}</small><small class="ec">${T('rule.echo.' + D.FACE[v])}</small></div>`).join('')}</div></section></div>
     <div class="btns one"><button class="btn go" data-o="close">${T('ui.close')}</button></div>`, 'rulesm');
   b.querySelector('[data-o="close"]').onclick = () => closeModal();
@@ -634,7 +728,7 @@ function coach(key, rectFn, onModal) {
     // 付箋は目的の物を隠さない側（上半分なら下、下半分なら上）
     const mid = r ? (r.top + r.bottom) / 2 : innerHeight;
     if (onModal) { n.style.top = 'auto'; n.style.bottom = '10px'; }
-    else if (mid > innerHeight * .5) { n.style.top = (48 + 8) + 'px'; n.style.bottom = 'auto'; }
+    else if (mid > innerHeight * .5) { const sv = $('sheet').getBoundingClientRect(); n.style.top = Math.round(sv.top + sv.height * (OY + 2 * CS) / SH) + 'px'; n.style.bottom = 'auto'; }
     else { n.style.top = 'auto'; n.style.bottom = (innerHeight - (document.getElementById('tray').getBoundingClientRect().top) + 8) + 'px'; }
   };
   tut.place = place; requestAnimationFrame(place); setTimeout(place, 300);
@@ -642,7 +736,7 @@ function coach(key, rectFn, onModal) {
 function coachEnd() {
   if (modalStack.length) return;
   const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove();
-  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
+  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 2, 3, 4].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}</ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
   b.querySelector('[data-o="title"]').onclick = () => closeModal();
   b.querySelector('[data-o="go"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); tut = null; meta.tutDone = 1; store(META, meta); startRun(); };
 }
@@ -657,7 +751,7 @@ function showTitle() {
   show('title'); S = null;
   const has = !!load(SAVE, null);
   $('tMenu').innerHTML = `${has ? `<button class="btn go big" data-o="cont">${T('t.cont')}</button>` : ''}<button class="btn ${has ? '' : 'go '}big" data-o="new">${T('t.new')}</button>
-    <div class="diffs">${['easy', 'normal', 'hard'].map(d => `<button class="chipb${pref.diff === d ? ' on' : ''}" data-d="${d}">${T('diff.' + d)}<small>${T('diff.' + d + '.r')}</small></button>`).join('')}</div>
+    <div class="diffs">${['easy', 'normal', 'hard'].map(d => `<button class="chipb${pref.diff === d ? ' on' : ''}" data-d="${d}">${T('diff.' + d)}<small>${T('m.torch')} ${D.DIFF[d].torch} ・ ${T('m.hp')} ${D.DIFF[d].hp}</small></button>`).join('')}</div>
     <div class="row2"><button class="btn${meta.tutDone ? '' : ' hl'}" data-o="tut">${T('t.tut')}</button><button class="btn" data-o="rules">${T('t.rules')}</button></div>`;
   $('tRec').textContent = meta.runs ? T('t.rec', { runs: meta.runs, wins: meta.wins, best: meta.best }) : '';
   $('tGhost').textContent = meta.ghost ? T('t.ghost') : '';
