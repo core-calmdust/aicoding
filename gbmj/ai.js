@@ -128,8 +128,7 @@ function create(o) {
   const defend = level >= 8 ? Math.min(1, (level - 6) / 10) : 0;
   const Q = level >= 12 ? 0.42 : 0.36;
   const winLook = level >= 18;
-  const fineLook = level >= 20 ? 5 : level >= 19 ? 2 : 0;   // （捨て牌の上位いくつまで）   // 先読みの葉を受け入れ・待ちの点まで入れて評価（2026-12-05）   // 先読みで次のツモの和了を数える（2026-12-05）
-  const look = level >= 20 ? 10 : level >= 19 ? 8 : level >= 18 ? 6 : level >= 17 ? 4 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
+  const look = level >= 20 ? 14 : level >= 19 ? 10 : level >= 18 ? 6 : level >= 17 ? 4 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
   const callMargin = 1.03;                     // 鳴くのは今より良くなるとき（測定：控えめに鳴くより強い）
 
   function unseenCounts(r, p) {      // p から見えていない牌の数
@@ -153,11 +152,6 @@ function create(o) {
       return v;
     }
     return value0(r, p, c, melds, unseen, false);
-  }
-  const fineM = new Map();
-  function fineMemo(c, melds, r, p, unseen) {   // （先読みの葉の詳しい評価。見えていない枚数の変化は1枚なので同じ手番の中だけ覚える）
-    const key = c.join('') + '|' + melds.map(x => x.k[0] + x.t).join(',');
-    let v = fineM.get(key); if (v === undefined) { v = value0(r, p, c, melds, unseen, false); fineM.set(key, v); } return v;
   }
   function value0(r, p, c, melds, unseen, fast) {
     const open = melds.some(x => x.k !== 'ankan');
@@ -241,7 +235,6 @@ function create(o) {
       const s = discards[Math.floor(rand() * discards.length)];
       return s;
     }
-    fineM.clear();
     let best = null, bv = -1e9;
     const tried = new Map();
     for (const a of discards) {
@@ -274,12 +267,6 @@ function create(o) {
             const res = GBFan.calc({ melds, hand: h14, win: d, tsumo: true, flowers: 0, seat: r.seatWind(p), round: r.wind });
             if (res.ok && res.pts >= 8) m = 3 * (24 + res.pts);
           }
-          if (fineLook) {   // （Lv.19・20：速い評価の上位2つ・5つの捨て牌だけ、受け入れと待ちの点まで入れて評価し直す）
-            const xs = [];
-            for (let x = 0; x < 34; x++) if (c[x]) { c[x]--; xs.push([x, value(r, p, c, melds, unseen, true)]); c[x]++; }
-            xs.sort((u, w) => w[1] - u[1]);
-            for (const [x] of xs.slice(0, fineLook)) { c[x]--; const v = fineMemo(c, melds, r, p, unseen); if (v > m) m = v; c[x]++; }
-          } else
           for (let x = 0; x < 34; x++) if (c[x]) { c[x]--; const v = value(r, p, c, melds, unseen, true); if (v > m) m = v; c[x]++; }
           c[d]--;
           ev += unseen[d] * m;
