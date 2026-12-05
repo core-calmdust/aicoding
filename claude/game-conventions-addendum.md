@@ -27,6 +27,7 @@
 
 ## 3D専用のタイトル（規定・2026-11-09、手本：キャロム `claude/carrom-spec.md`）
 - 2D版を作らず、大百科の3D卓（`atlas/games/<id>.js`）を本体にするタイトルもある（アクション系など）。台帳 `shared/atlas.js` の GAMES に `only3d: true` を付け、`href` は `atlas/#games/<id>`（トップページ・一覧から大百科の3Dビューへ直接開く）。ポータルのボードカードには「2Dで遊ぶ」リンクを出さない（`atlas/app.js`）。
+- **2D版があるゲームは only3d にしない**（2026-12-05 再確認）：3D卓を足したら、フル機能版（`?skin=atlas`：`atlas/skin/<id>.js`）も作って `atlas/app.js` の FULL_SKIN に入れ、カードに白「2Dで遊ぶ」・茶「フル機能で遊ぶ」を出す。各タブの遷移は `?mode=…` → `window.AtlasDeep`。
 - ルールコース（`atlas/rules/<id>.js`）とヒストリアは必ずセットで作る。エンジン・AIはDOMなしのファイル（`<id>/engine.js`）にして、ワーカー・ルールコース・3D卓で共用する。
 - スクリーンショット（トップページ `images/<id>.webp`・一覧 `atlas/shots/<id>.webp`）は3Dの盤を真上から撮る（`atlas/tools/topdown.html?game=<id>`、透明背景 → 盤の外形で切り出し）。
 - 大百科のカテゴリに「アクション・おはじき」（`action`）を追加（14言語。トップページの `GX_CATS` にも）。

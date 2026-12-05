@@ -128,3 +128,9 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 | ベクター感の無さ | 4 | 盤・駒ともラスターの質感。座標の文字は彫り込み風の淡色 |
 | 視認性 | 5 | 白黒の駒がどの盤でも見分けられる。行き先・取り・最後の手の印がはっきり |
 | 統一感 | 4 | 2D版の既定（ウォルナット×柘植と黒檀）と同じ組み合わせが既定。大百科のチェス盤と並べても浮かない |
+
+## フル機能版（`?skin=atlas`、2026-12-05）
+- 2D版があるので only3d にはしない。大百科のカードは他ゲームと同じく、赤「あそぶ」（3D卓）・白「2Dで遊ぶ」・茶「フル機能で遊ぶ」（`atlas/app.js` の FULL_SKIN）。
+- `breakthrough/index.html` に読み込み（loading 表示 → three.js → table3d / tables3d → `atlas/skin/common.js` → `atlas/models/breakthrough.js` → `atlas/skin/breakthrough.js`）。2D盤のDOMは透明にして上に残し（タップ・印・ヒント）、下に大百科と同じ3D盤（ポータルで選んだ盤・駒）を描く。駒は syncPieces / animateMove を写し、取った駒ははじき飛ばす。座標は3D盤の枠に刻む。デザインタブの盤の行の先頭に「3D」タイル（2Dの盤を選ぶと普通の2D画面）。
+- ポータルのバー・スキン・ボス（AtlasNPC、template の probe）・キャラ会話・続きから・パズル／レッスンの案内（ビショパカの吹き出し）は common.js 共通。
+- カードからの遷移：`?skin=atlas&lv=&side=&size=`（対局）、`&mode=rated|puzzle|lesson&sub=…`。`window.AtlasDeep(mode, sub, tc)`（app.js）が受ける（2D版も `?mode=` で同じ）。オンラインはないので online は扱わない。
