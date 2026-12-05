@@ -654,7 +654,7 @@ const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (
 function tick() {
   if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden || !$('#rulesWrap').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
-  const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, ''); const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, ''); const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); const mp = $('#pMpar'); if (mp && G) mp.classList.toggle('over', G.par > 0 && ms > G.par); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state, len = st ? st.path.length : 0;
@@ -663,6 +663,7 @@ function updCtl() {
   $('#hintN').textContent = G && G.mode === 'daily' ? '+15s' : DB.hints;
   $('#cHint').classList.toggle('empty', !(G && G.mode === 'daily') && DB.hints <= 0);
   // how much of the room is filled
+  { const mf = $('#pMfill'), P0 = G && G.P; if (mf && P0) mf.textContent = t('h.lines', { n: `${len}/${P0.total}` }); }
   const P = G && G.P, f = $('#pFill'); if (f && P) { f.style.setProperty('--f', (len / P.total).toFixed(3)); f.querySelector('b').textContent = t('h.lines', { n: `${len}/${P.total}` }); { const pl = $('#pPal'); if (pl && pl.scrollWidth > pl.clientWidth + 1) f.querySelector('b').textContent = `${len}/${P.total}`; }   /* (a long unit that does not fit: the figures alone) */; }
 }
 let tipT = 0;
@@ -685,6 +686,8 @@ function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
   // (review 3) a word in the number's place (today's difficulty) is set smaller and never runs into the date
+  // (2026-12-06 ユーザー「上メニューが大きすぎる」) phones: one slim bar — the stage, the cells filled and the ★★★ time in its middle
+  { const mid = $('#pMid'), mp = $('#pMpar'); if (mid) mid.textContent = G.mode === 'daily' ? `${head[2] || ''} · ${head[1]}` : `LV ${head[0]}-${head[1]}`; if (mp) mp.textContent = G.mode === 'stage' && G.par ? '★★★ ' + fmt(G.par) : ''; }
   $('#pLv').classList.toggle('txt', !/^[\d/]+$/.test(String(head[0]))); $('#pSt').classList.toggle('txt', !/^[\d/]+$/.test(String(head[1])));
   // the rule line under the bar
   const r = rulesOf(P);
@@ -1119,16 +1122,17 @@ function openRules(page) { try { localStorage.setItem('aicoding-nobiru-rules-see
 
 // ---------------------------------------------------------------- wiring
 // (2026-12-05 ユーザー「上下のuiがドット絵感ないので欲しい」) every icon of the bars is a 12×12 pixel mask (shown at whole multiples: 24 / 36 px)
+// (2026-12-06 ユーザー「したアイコンのドット絵が汚い」) 12×12, every line one dot wide, shown at whole multiples (24 / 36 px)
 const PXI = {
-  back: ['......##....', '.....##.....', '....##......', '...##.......', '..##........', '.##.........', '.##.........', '..##........', '...##.......', '....##......', '.....##.....', '......##....'],
-  pause: ['............', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '............'],
-  undo: ['............', '...#........', '..##........', '.#########..', '.##########.', '..##.....##.', '...#......##', '..........##', '..........##', '.........##.', '....######..', '....#####...'],
-  reset: ['...#####.##.', '..##...####.', '.##.....###.', '.#.....####.', '##..........', '##..........', '##........##', '##........##', '.#........#.', '.##......##.', '..##....##..', '...######...'],
-  hint: ['....####....', '..##....##..', '.#........#.', '.#........#.', '.#........#.', '..#......#..', '...#....#...', '...#....#...', '...######...', '............', '...######...', '....####....'],
-  home: ['.....##.....', '....####....', '...##..##...', '..##....##..', '.##......##.', '##........##', '.#........#.', '.#..####..#.', '.#..#..#..#.', '.#..#..#..#.', '.#..#..#..#.', '.####..####.'],
-  gear: ['.....##.....', '..#..##..#..', '.###.##.###.', '..########..', '..##....##..', '####....####', '####....####', '..##....##..', '..########..', '.###.##.###.', '..#..##..#..', '.....##.....'],
-  help: ['...######...', '..##....##..', '..##....##..', '........##..', '.......##...', '......##....', '.....##.....', '.....##.....', '............', '.....##.....', '.....##.....', '............'],
-  rank: ['.##########.', '##.######.##', '#..######..#', '##.######.##', '..########..', '...######...', '.....##.....', '.....##.....', '....####....', '...######...', '...######...', '............'],
+  back: ['............', '.......#....', '......#.....', '.....#......', '....#.......', '...#........', '...#........', '....#.......', '.....#......', '......#.....', '.......#....', '............'],
+  pause: ['............', '............', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '...##..##...', '............', '............'],
+  undo: ['............', '...#........', '..#.........', '.########...', '..#.....#...', '...#.....#..', '..........#.', '..........#.', '..........#.', '.........#..', '...######...', '............'],
+  reset: ['............', '....####.#..', '...#....##..', '..#....###..', '.#..........', '.#..........', '.#........#.', '.#........#.', '..#......#..', '...#....#...', '....####....', '............'],
+  hint: ['....####....', '...#....#...', '..#......#..', '..#......#..', '..#......#..', '...#....#...', '....#..#....', '....#..#....', '....####....', '............', '....####....', '.....##.....'],
+  home: ['.....##.....', '....#..#....', '...#....#...', '..#......#..', '.#........#.', '####....####', '..#......#..', '..#.####.#..', '..#.#..#.#..', '..#.#..#.#..', '..#.#..#.#..', '..###..###..'],
+  gear: ['.....##.....', '..#.#..#.#..', '.#.#....#.#.', '..#......#..', '.#...##...#.', '#...#..#...#', '#...#..#...#', '.#...##...#.', '..#......#..', '.#.#....#.#.', '..#.#..#.#..', '.....##.....'],
+  help: ['....####....', '...#....#...', '..#......#..', '.........#..', '........#...', '.......#....', '......#.....', '......#.....', '............', '......#.....', '............', '............'],
+  rank: ['.##########.', '#.#......#.#', '#.#......#.#', '.##......##.', '..#......#..', '...#....#...', '....#..#....', '.....##.....', '.....##.....', '....####....', '...#....#...', '...######...'],
 };
 const pxSvg = rows => { let d = ''; rows.forEach((r, y) => { let x = 0; while (x < r.length) { if (r[x] !== '#') { x++; continue; } let e = x; while (e < r.length && r[e] === '#') e++; d += `M${x} ${y}h${e - x}v1h${x - e}z`; x = e; } }); return `<svg class="pxi" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; };
 const IC = Object.fromEntries(Object.entries(PXI).map(([k, v]) => [k, pxSvg(v)]));
