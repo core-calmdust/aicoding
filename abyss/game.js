@@ -7,7 +7,22 @@ const $ = id => document.getElementById(id);
 const SAVE = 'scrawl-run-v3', META = 'scrawl-meta-v3', PREF = 'scrawl-pref-v3';
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 let LANG = (() => { const ok = l => ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].includes(l); try { const l = localStorage.getItem('aicoding-lang'); if (ok(l)) return l; } catch (e) {} const n = (navigator.language || 'en').toLowerCase(); if (/^zh-(tw|hk|mo|hant)/.test(n)) return 'zh-TW'; const b = n.split('-')[0]; return ok(b) ? b : 'en'; })();
-const T = (k, v) => I.t(LANG, k, v);
+// PC（マウス）では「タップ」を「クリック」に言い換える（遊び方の付箋・ヒントだけ）。英語の 1 die
+let _pcq = null;
+const PCW = {
+  ja: [[/タップ/g, 'クリック']], en: [[/\btap\b/g, 'click'], [/\bTap\b/g, 'Click']], ko: [[/탭/g, '클릭']],
+  zh: [[/(^|[：，。、\s])点(?!击)/g, '$1点击']], 'zh-TW': [[/(^|[：，。、\s])點(?!擊)/g, '$1點擊']],
+  es: [[/\bToca\b/g, 'Haz clic en'], [/\btoca\b/g, 'haz clic en']], fr: [[/\bTouchez\b/g, 'Cliquez sur'], [/\btouchez\b/g, 'cliquez sur']],
+  pt: [[/\bToque\b/g, 'Clique em'], [/\btoque\b/g, 'clique em']], de: [[/\bTippe (?:auf )?/g, 'Klicke auf '], [/\btippe (?:auf )?/g, 'klicke auf ']],
+  ru: [[/Коснитесь/g, 'Нажмите на'], [/коснитесь/g, 'нажмите на']], tr: [[/dokun/g, 'tıkla']], id: [[/\bKetuk\b/g, 'Klik'], [/\bketuk\b/g, 'klik']],
+  hi: [[/को छुएँ/g, 'पर क्लिक करें'], [/छुएँ/g, 'क्लिक करें']], ar: [[/المس /g, 'انقر على ']],
+};
+function T(k, v) {
+  let s = I.t(LANG, k, v);
+  if (LANG === 'en' && v && v.n === 1) s = s.replace(/\bdice\b/, 'die');
+  if (/^(h|tut|coach)\./.test(k) && PCW[LANG]) { _pcq = _pcq || matchMedia('(hover: hover) and (pointer: fine)'); if (_pcq.matches) PCW[LANG].forEach(([a, b]) => { s = s.replace(a, b); }); }
+  return s;
+}
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let meta = load(META, { runs: 0, wins: 0, best: 0, ghost: null, seen: {} });
@@ -113,14 +128,15 @@ function folded(i) {
   s += A.stroke(`M${x + 13} ${y + 13}L${x + W - 13} ${y + 13}L${x + W - 13} ${y + H - 54}L${x + W - 54} ${y + H - 13}L${x + 13} ${y + H - 13}Z`, { w: .6, amp: .5, c: '#a2845a', seed: 310 + i });
   [[x + 13, y + 13], [x + W - 13, y + 13], [x + 13, y + H - 13]].forEach(([px, py], k) => s += `<path d="M${px - 4} ${py}L${px} ${py - 4}L${px + 4} ${py}L${px} ${py + 4}Z" fill="#a2845a"/>`);
   // 主題の版画（区画の種類ごと）
-  const mx = x + W / 2 - 4, my = y + H / 2 - 22;
+  const mx = x + W / 2 - 4, my = y + H / 2 - 30;
   s += A.stroke(A.circ(mx, my, 34), { w: 1.2, amp: .6, c: '#8a6a3a', seed: 320 + i }) + A.stroke(A.circ(mx, my, 28), { w: .6, amp: .5, c: '#8a6a3a', seed: 330 + i });
   for (let k = 0; k < 16; k++) { const an = k * Math.PI / 8, r1 = 34, r2 = k % 2 ? 38 : 42; s += `<path d="M${(mx + Math.cos(an) * r1).toFixed(1)} ${(my + Math.sin(an) * r1).toFixed(1)}L${(mx + Math.cos(an) * r2).toFixed(1)} ${(my + Math.sin(an) * r2).toFixed(1)}" stroke="#8a6a3a" stroke-width="1"/>`; }
   if (th[1] === 'wave') { let d = ''; for (let k = 0; k < 3; k++) { d += `M${mx - 20} ${my - 8 + k * 9}`; for (let q = 0; q < 4; q++) d += `q5 -5 10 0`; } s += A.stroke(d, { w: 2, amp: .4, c: '#2f7cb0', seed: 740 + i }); }
   else s += `<g opacity=".85">${PR.sym(th[1], mx - 22, my - 22, 44, 'none', 700 + i)}</g>`;
   const t1 = T('sec.' + th[0]), t2 = T('m.unfold');
+  // 題と説明は、右下のめくれにかからない幅（W−64）に収める
   s += `<text x="${mx}" y="${my + 62}" class="pf" font-weight="800" font-size="${fitText(t1, W - 30, 15)}" fill="#6a4a2a" text-anchor="middle">${t1}</text>`;
-  wrap2(t2, W - 30, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 80 + k * 16}" class="pf" font-size="${fitText(ln, W - 24, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
+  wrap2(t2, W - 34, 13).forEach((ln, k) => s += `<text x="${mx}" y="${my + 82 + k * 18.5}" class="pf" font-size="${fitText(ln, W - 34, 13)}" fill="#8a6a3a" text-anchor="middle">${ln}</text>`);
   s += `<path d="M${x + W} ${y + H - 46}L${x + W - 46} ${y + H}Q${x + W - 34} ${y + H - 30} ${x + W - 14} ${y + H - 22}Z" fill="#f7efdd" stroke="#b49a6c" stroke-width=".8"/></g>`;
   return s;
 }
@@ -182,21 +198,23 @@ function topRows() {
   let s = `<g class="pf" font-weight="800" font-size="${FS}" fill="#5a3a1a">`;
   // 1行目：松明（尽きかけたら赤）＋右端に階
   const fl = T('m.floor', { n: S.floor }), fw = tw(fl, 13) + 8;
-  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${S.torch <= 0 ? T('m.dark') : T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
+  s += `<text x="${L}" y="21" fill="${S.torch <= 3 ? '#b02a20' : '#5a3a1a'}">${T('m.torch')}</text>${ico('torch', L + lab - 17, 9, '#a0522d')}`;
   const tStep = Math.min(14.6, (R - fw - (L + lab + 2)) / S.torchMax);
   s += `<g id="torchRow">${boxes(L + lab + 2, 10, S.torchMax, S.torchMax - S.torch, { every: 6, w: tStep - 2.4, gap: 2.4, seed: 3 })}</g>`;
+  // 松明が尽きたら、塗り終えた欄の上に赤い札で「影が来る！」（欄の幅に収める）
+  if (S.torch <= 0) { const bx = L + lab + 2, bw = tStep * S.torchMax, fsD = fitText(T('m.dark'), bw - 10, 13), dw = Math.min(bw, tw(T('m.dark'), fsD) + 12); s += `<rect x="${(bx + bw / 2 - dw / 2).toFixed(1)}" y="7" width="${dw.toFixed(1)}" height="18" rx="4" fill="#b02a20"/><text x="${(bx + bw / 2).toFixed(1)}" y="21" text-anchor="middle" font-size="${fsD}" fill="#fff4e0">${T('m.dark')}</text>`; }
   s += `<text x="${R}" y="21" text-anchor="end" font-size="13">${fl}</text>`;
   // 2行目：体力
   s += `<text x="${L}" y="41">${T('m.hp')}</text>${ico('heart', L + lab - 17, 29, '#b03b2a')}`;
   const hStep = Math.min(11, (R - (L + lab + 2)) / S.hpMax);
   s += boxes(L + lab + 2, 31, S.hpMax, S.hpMax - S.hp, { x: 1, w: hStep - 1.8, gap: 1.8, every: 5, seed: 9 });
   // 3行目：食料（文字）＋ 銀貨・武器・鎧・鍵（絵と数字。言語に関わらず同じ幅）
-  s += `<text x="${L}" y="63">${T('m.food')}</text>`;
+  s += `<text x="${L}" y="60">${T('m.food')}</text>`;
   const fx = L + tw(T('m.food'), FS) + 5;
-  s += boxes(fx, 52, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
+  s += boxes(fx, 49, S.foodMax, S.foodMax - S.food, { w: 10, gap: 2.2, seed: 5 });
   const stats = [['coin', S.silver, '#b8862a'], ['sword', '+' + E.wpn(S), '#6a6a72'], ['shield', '+' + E.arm(S), '#3a6a9a'], ['key', S.key ? 'B' : '—', '#c18a2a']];
   const x0 = fx + S.foodMax * 12.2 + 10, cw = (R - x0) / stats.length;
-  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 50, col) + `<text x="${(x + 19).toFixed(1)}" y="64" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
+  stats.forEach(([ic, v, col], i) => { const x = x0 + i * cw; s += ico(ic, x, 46, col) + `<text x="${(x + 19).toFixed(1)}" y="60" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${v}</text>`; });
   return s + '</g>';
 }
 // 長い文を2行に分ける（空白があれば空白で、なければ半分で）
