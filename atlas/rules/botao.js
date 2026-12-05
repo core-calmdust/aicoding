@@ -11,7 +11,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/disc-1.webp?v=2';
+  const GUIDE = '../images/atlas/av/tampinha-1.webp?v=1';
   const UI = {
     ja: { name: 'タンピーニャ', next: 'つぎへ', back: 'もどる', start: '試合してみる', again: 'もういちど', tapIt: '盤の上でやってみよう', watch: 'タップしてお手本', origin: 'ブラジル', players: '2人', time: '公式は前後半 各10分', ready: '構えOK' },
     en: { name: 'Tampinha', next: 'Next', back: 'Back', start: "Let's play", again: 'Again', tapIt: 'Try it on the table', watch: 'Tap to watch', origin: 'Brazil', players: '2 players', time: 'officially 2 × 10 min', ready: 'Ready' },
@@ -29,20 +29,20 @@
     ar: { name: 'تامبينيا', next: 'التالي', back: 'رجوع', start: 'لنلعب', again: 'مرة أخرى', tapIt: 'جرّب على الطاولة', watch: 'المس لتشاهد', origin: 'البرازيل', players: 'لاعبان', time: 'رسميًا شوطان × 10 دقائق', ready: 'جاهز' },
   };
   const HELLO = {
-    ja: 'オラ！ びんのフタに乗ってきた<b>タンピーニャ</b>だよ。<b>フチボウ・ジ・ボタン</b>はブラジル生まれの<b>ボタンのサッカー</b>。ボタンを指ではじいてボールを運び、<b>相手のゴールに入れたら1点</b>。昔はびんのフタやシャツのボタンで遊んだんだ！',
-    en: 'Olá! I’m <b>Tampinha</b> — I rode in on a bottle cap. <b>Futebol de botão</b> is Brazil’s <b>button football</b>: flick your buttons to move the ball and <b>score in the far goal</b>. Long ago it was played with bottle caps and shirt buttons!',
-    zh: 'Olá！我是坐着瓶盖来的<b>小瓶盖</b>。<b>纽扣足球</b>是巴西诞生的<b>用纽扣踢的足球</b>：用手指弹纽扣带球，<b>把球送进对方球门得1分</b>。以前人们用瓶盖和衬衫纽扣来玩呢！',
-    'zh-TW': 'Olá！我是坐著瓶蓋來的<b>小瓶蓋</b>。<b>鈕扣足球</b>是巴西誕生的<b>用鈕扣踢的足球</b>：用手指彈鈕扣帶球，<b>把球送進對方球門得1分</b>。以前大家用瓶蓋和襯衫鈕扣來玩喔！',
-    ko: '올라! 병뚜껑을 타고 온 <b>탐피냐</b>야. <b>푸치보우 지 보탕</b>은 브라질에서 태어난 <b>단추 축구</b>. 단추를 손가락으로 튕겨 공을 몰고, <b>상대 골에 넣으면 1점</b>. 옛날엔 병뚜껑이나 셔츠 단추로 놀았대!',
-    es: '¡Olá! Soy <b>Tampinha</b> y llegué montada en una chapita. El <b>futebol de botão</b> es el <b>fútbol de botones</b> de Brasil: golpea tus botones para llevar la pelota y <b>mete gol en la portería rival</b>. ¡Antes se jugaba con chapas y botones de camisa!',
-    fr: 'Olá ! Je suis <b>Tampinha</b>, arrivée sur une capsule. Le <b>futebol de botão</b> est le <b>football de boutons</b> du Brésil : pichenette tes boutons pour mener la balle et <b>marque dans le but adverse</b>. Autrefois on jouait avec des capsules et des boutons de chemise !',
-    pt: 'Olá! Eu sou a <b>Tampinha</b> — cheguei montada numa tampinha de garrafa. O <b>futebol de botão</b> é o futebol jogado com botões: toque os botões para levar a bola e <b>faça gol no adversário</b>. Antigamente era com tampinhas e botões de camisa!',
-    de: 'Olá! Ich bin <b>Tampinha</b> und kam auf einem Kronkorken angeritten. <b>Futebol de botão</b> ist Brasiliens <b>Knopffußball</b>: Schnipp deine Knöpfe, treib den Ball und <b>triff ins gegnerische Tor</b>. Früher spielte man mit Kronkorken und Hemdknöpfen!',
-    ru: 'Ола! Я <b>Тампинья</b>, прикатила на крышечке от бутылки. <b>Футебол ди ботан</b> — бразильский <b>пуговичный футбол</b>: щёлкай пуговицы, веди мяч и <b>забей в чужие ворота</b>. Раньше играли крышечками и пуговицами от рубашек!',
-    tr: 'Olá! Ben bir şişe kapağına binip gelen <b>Tampinha</b>. <b>Futebol de botão</b> Brezilya’nın <b>düğme futbolu</b>: düğmelerine fiske vurup topu taşı ve <b>rakip kaleye gol at</b>. Eskiden şişe kapakları ve gömlek düğmeleriyle oynanırmış!',
-    id: 'Olá! Aku <b>Tampinha</b>, datang naik tutup botol. <b>Futebol de botão</b> adalah <b>sepak bola kancing</b> dari Brasil: sentil kancingmu untuk membawa bola dan <b>cetak gol ke gawang lawan</b>. Dulu dimainkan dengan tutup botol dan kancing baju!',
-    hi: 'ओला! मैं <b>टैम्पिन्या</b> हूँ, बोतल के ढक्कन पर सवार होकर आई। <b>फ़ुतेबोल जी बोताओ</b> ब्राज़ील का <b>बटन फ़ुटबॉल</b> है: बटन मारकर गेंद आगे बढ़ाओ और <b>विरोधी के गोल में डालो</b>। पहले लोग ढक्कनों और कमीज़ के बटनों से खेलते थे!',
-    ar: 'أولا! أنا <b>تامبينيا</b>، جئت راكبة غطاء زجاجة. <b>فوتيبول دي بوتاو</b> هي <b>كرة القدم بالأزرار</b> من البرازيل: انقر أزرارك لتقود الكرة <b>وسجّل في مرمى الخصم</b>. قديمًا كانوا يلعبونها بأغطية الزجاجات وأزرار القمصان!',
+    ja: 'オラ！ 体がまるごとびんのフタの<b>タンピーニャ</b>だよ。<b>フチボウ・ジ・ボタン</b>はブラジル生まれの<b>ボタンのサッカー</b>。ボタンを指ではじいてボールを運び、<b>相手のゴールに入れたら1点</b>。昔はびんのフタやシャツのボタンで遊んだんだ！',
+    en: 'Olá! I’m <b>Tampinha</b> — a bottle cap in person. <b>Futebol de botão</b> is Brazil’s <b>button football</b>: flick your buttons to move the ball and <b>score in the far goal</b>. Long ago it was played with bottle caps and shirt buttons!',
+    zh: 'Olá！我是身体就是瓶盖的<b>小瓶盖</b>。<b>纽扣足球</b>是巴西诞生的<b>用纽扣踢的足球</b>：用手指弹纽扣带球，<b>把球送进对方球门得1分</b>。以前人们用瓶盖和衬衫纽扣来玩呢！',
+    'zh-TW': 'Olá！我是身體就是瓶蓋的<b>小瓶蓋</b>。<b>鈕扣足球</b>是巴西誕生的<b>用鈕扣踢的足球</b>：用手指彈鈕扣帶球，<b>把球送進對方球門得1分</b>。以前大家用瓶蓋和襯衫鈕扣來玩喔！',
+    ko: '올라! 몸 전체가 병뚜껑인 <b>탐피냐</b>야. <b>푸치보우 지 보탕</b>은 브라질에서 태어난 <b>단추 축구</b>. 단추를 손가락으로 튕겨 공을 몰고, <b>상대 골에 넣으면 1점</b>. 옛날엔 병뚜껑이나 셔츠 단추로 놀았대!',
+    es: '¡Olá! Soy <b>Tampinha</b>, una chapita de botella en persona. El <b>futebol de botão</b> es el <b>fútbol de botones</b> de Brasil: golpea tus botones para llevar la pelota y <b>mete gol en la portería rival</b>. ¡Antes se jugaba con chapas y botones de camisa!',
+    fr: 'Olá ! Je suis <b>Tampinha</b>, une capsule de bouteille en personne. Le <b>futebol de botão</b> est le <b>football de boutons</b> du Brésil : pichenette tes boutons pour mener la balle et <b>marque dans le but adverse</b>. Autrefois on jouait avec des capsules et des boutons de chemise !',
+    pt: 'Olá! Eu sou a <b>Tampinha</b> — uma tampinha de garrafa em pessoa. O <b>futebol de botão</b> é o futebol jogado com botões: toque os botões para levar a bola e <b>faça gol no adversário</b>. Antigamente era com tampinhas e botões de camisa!',
+    de: 'Olá! Ich bin <b>Tampinha</b> – ein Kronkorken in Person. <b>Futebol de botão</b> ist Brasiliens <b>Knopffußball</b>: Schnipp deine Knöpfe, treib den Ball und <b>triff ins gegnerische Tor</b>. Früher spielte man mit Kronkorken und Hemdknöpfen!',
+    ru: 'Ола! Я <b>Тампинья</b> — сама бутылочная крышечка. <b>Футебол ди ботан</b> — бразильский <b>пуговичный футбол</b>: щёлкай пуговицы, веди мяч и <b>забей в чужие ворота</b>. Раньше играли крышечками и пуговицами от рубашек!',
+    tr: 'Olá! Ben bir şişe kapağının ta kendisi olan <b>Tampinha</b>. <b>Futebol de botão</b> Brezilya’nın <b>düğme futbolu</b>: düğmelerine fiske vurup topu taşı ve <b>rakip kaleye gol at</b>. Eskiden şişe kapakları ve gömlek düğmeleriyle oynanırmış!',
+    id: 'Olá! Aku <b>Tampinha</b>, tutup botol itu sendiri. <b>Futebol de botão</b> adalah <b>sepak bola kancing</b> dari Brasil: sentil kancingmu untuk membawa bola dan <b>cetak gol ke gawang lawan</b>. Dulu dimainkan dengan tutup botol dan kancing baju!',
+    hi: 'ओला! मैं <b>टैम्पिन्या</b> हूँ, खुद एक बोतल का ढक्कन। <b>फ़ुतेबोल जी बोताओ</b> ब्राज़ील का <b>बटन फ़ुटबॉल</b> है: बटन मारकर गेंद आगे बढ़ाओ और <b>विरोधी के गोल में डालो</b>। पहले लोग ढक्कनों और कमीज़ के बटनों से खेलते थे!',
+    ar: 'أولا! أنا <b>تامبينيا</b>، غطاء زجاجة بنفسي. <b>فوتيبول دي بوتاو</b> هي <b>كرة القدم بالأزرار</b> من البرازيل: انقر أزرارك لتقود الكرة <b>وسجّل في مرمى الخصم</b>. قديمًا كانوا يلعبونها بأغطية الزجاجات وأزرار القمصان!',
   };
   // page texts: t (title), b (body), k (task), ok (done), ng (try again)
   const V = {

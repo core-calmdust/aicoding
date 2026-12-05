@@ -343,14 +343,14 @@
       b('hockey6', { body: 'board', c: [0x23262e, 0xff3a3a, 0xb08a68] }, 'エアホッホー|Airhoot|气垫咕咕|氣墊咕咕|에아홋호|Эйрхут|एयरहूट|إيرهوت'),
       b('hockey7', { body: 'munro', c: [0x9a6a40, 0xf4f8fc, 0xd83a4a], cape: 0xd83a4a }, 'マンローベア|Munrobear|曼罗熊熊|曼羅熊熊|만로베어|Манробер|मनरोबेयर|مونروبير'),
     ],
-    botao: [
-      b('sleepy', { a: 'turtle', c: [0x5a9a5a, 0xe8f0c8, 0xf5c518], hat: 'straw', held: 'disc', ex: ['scarf'], sc: 0x1d8a3c }, 'ハマコウラ|Beachshell|沙滩龟龟|沙灘龜龜|하마코라|Бичшелл|बीचशेल|بيتششيل'),
-      b('merchant', { a: 'monkey', c: [0xf0a030, 0xffe8c0, 0x1d8a3c], hat: 'cap', hc: [0x1d8a3c], held: 'disc', ex: ['necklace'] }, 'タマリーノ|Tamarino|小绢绢|小絹絹|다마리노|Тамарино|तामारिनो|تامارينو'),
-      b('trickster', { a: 'frog', c: [0x2a8ae8, 0xc8e8ff, 0xffd23c], hat: 'bandana', hc: [0xffd23c], held: 'disc', mouth: 'w' }, 'ドリブケロ|Dribbit|运球呱呱|運球呱呱|도리부케로|Дриббит|ड्रिबिट|دريبيت'),
-      b('cool', { a: 'croc', c: [0x4a7a3a, 0xd8e8b0, 0xf5c518], hat: 'cap', hc: [0xf5c518], held: 'shield', ex: ['glasses'] }, 'ワニーパー|Caikeeper|鳄鳄门神|鱷鱷門神|와니파|Кайкипер|काइकीपर|كايكيبر'),
-      b('hothead', { a: 'bull', c: [0xfbfaf4, 0xffffff, 0xe83a6a], hat: 'flowers', held: 'disc', ex: ['necklace', 'cape'], cape: 0x2a6ad8 }, 'ブンバ・メウ・ボイ|Bumba-meu-boi|彩牛|彩牛|붐바 메우 보이|Бумба-меу-бой|बुम्बा मेउ बोई|بومبا ميو بوي'),
-      b('scholar', { a: 'bird', c: [0x2a6ad8, 0xffe060, 0xe83a3a], beak: 0x2a2a30, held: 'book', ex: ['glasses', 'crest'] }, 'マカウリン|Macawlin|金刚鹦鹦|金剛鸚鸚|마카우린|Макаулин|मकॉलिन|ماكاولين'),
-      b('king', { a: 'jaguar', c: [0xe8b048, 0xfff0d0, 0x1d8a3c], hat: 'beret', hc: [0x2a2a38], held: 'disc', ex: ['cape', 'scarf'], cape: 0x1d8a3c, sc: 0xf5c518 }, 'ジャガルティスタ|Jaguartist|画豹豹|畫豹豹|자가루티스타|Джагуартист|जगुआर्टिस्ट|جاغوارتيست'),
+    botao: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/botao.js — the button, the ball, the flicking card, the goal, the festival bull's costume, the corner flag, the felt pitch
+      b('botao1', { body: 'button', c: [0x3aa860, 0x8ac070, 0xf5c518] }, 'ハマコウラ|Beachshell|沙滩龟龟|沙灘龜龜|하마코라|Бичшелл|बीचशेल|بيتششيل'),
+      b('botao2', { body: 'ball', c: [0xfbfaf4, 0xf0a030, 0x1d8a3c] }, 'タマリーノ|Tamarino|小绢绢|小絹絹|다마리노|Тамарино|तामारिनो|تامارينو'),
+      b('botao3', { body: 'paleta', c: [0x2a8ae8, 0xc8e8ff, 0xffd23c] }, 'ドリブケロ|Dribbit|运球呱呱|運球呱呱|도리부케로|Дриббит|ड्रिबिट|دريبيت'),
+      b('botao4', { body: 'goal', c: [0xfbfaf4, 0x4a7a3a, 0xf5c518] }, 'ワニーパー|Caikeeper|鳄鳄门神|鱷鱷門神|와니파|Кайкипер|काइकीपर|كايكيبر'),
+      b('botao5', { body: 'bumba', c: [0x18181e, 0xfbfaf4, 0xe83a6a] }, 'ブンバ・メウ・ボイ|Bumba-meu-boi|彩牛|彩牛|붐바 메우 보이|Бумба-меу-бой|बुम्बा मेउ बोई|بومبا ميو بوي'),
+      b('botao6', { body: 'flag', c: [0xe83a3a, 0x2a6ad8, 0xffe060] }, 'マカウリン|Macawlin|金刚鹦鹦|金剛鸚鸚|마카우린|Макаулин|मकॉलिन|ماكاولين'),
+      b('botao7', { body: 'pitch', c: [0xe8b048, 0x2a9a4a, 0x1d8a3c], cape: 0x1d8a3c }, 'ジャガルティスタ|Jaguartist|画豹豹|畫豹豹|자가루티스타|Джагуартист|जगुआर्टिस्ट|جاغوارتيست'),
     ],
     crokinole: [
       b('sleepy', { a: 'beaver', c: [0x8a5a3a, 0xf0dcc0, 0xc8282e], hat: 'cap', hc: [0xc8282e], held: 'disc' }, 'ログビバー|Cabeaver|木屋狸狸|木屋狸狸|로구비바|Кабивер|कैबीवर|كابيفر'),
