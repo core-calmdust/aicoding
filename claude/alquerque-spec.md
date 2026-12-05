@@ -69,3 +69,11 @@
 ## 推論の高速化（2026-11-20）
 - `fanorona/engine.c` `aqnEval` を wasm SIMD に（1層目 i16x8、2層目 `i32x4.dot_i16x8`。値・局面数は同じ）。engine_simd.wasm のネットありの探索が約+30%。詳細は `alquerque/MODEL_CARD.md`「推論の高速化」。
 - 版：fanorona/engine.js の `WV`（`v=20261120aq3`）、`engine.js?v=fb5s-pro1-mt1-aq3`（fanorona/app.js・index.html・bench.html・alquerque/index.html・atlas/games/fanorona.js・atlas/rules/alquerque.js・atlas/rules/fanorona.js）、`engine_mt.wasm?v=8`、app.js `…-qa2-ns1`（両ページ）、atlas/lazy.js の fanorona・alquerque（games/fanorona 12・rules 10／8）。
+
+## アトラモ（2026-12-05 担当D、作り直し）
+ゴルフの水準（体がゲームの道具・場所・記録、7体で別々の要素、Lvで豪華に、最上位は歴史の題材）で作り直した。体は `atlas/avatars/boss/alquerque.js`（盤と駒の色・材は `atlas/models/alquerque.js` のダマスカス象嵌に合わせた）。名前・体数・番号は変えていない。
+- 1 パティオニャン：8角星を彫った真鍮の駒。2 ジュータンダ：盤の柄を織ったじゅうたんの巻き。3 イスファホー：10世紀の『歌の書』の写本。4 ファルコネロ：跳び越えて取る形（青い駒が真鍮の駒を跳ぶ）。5 カバジェリート：5×5の盤を描いた騎士の盾。6 アルハンゼル：アルハンブラの8角星のタイル。7 アルフォンレオ（UR）：1283年の『遊戯の書』の見開き（右にアルケルケの図、左に遊ぶ人の絵）。
+- Lv：R 帽子（ジャスミンの花冠・ターバン・頭巾・かぶと・ティアラと額の金具・王冠）、SR 服や持ち物（マント・房飾りと鞍布・ひげと葦ペン・籠手・羽根と肩当て・首飾りと扇・マント）、SSR/UR 金と星。
+- 声は14言語×7体×13行（`atlas/npc/v/<lang>/alquerque.js`、roster の v を alquerque1〜7 に）。称号を体に合わせて変え、豆知識に「『遊戯の書』では12こずつなので alquerque de doze」を足した（出典：Libro de los juegos、Wikipedia「Alquerque」「Libro de los juegos」）。
+- ルール案内役はマンカラビ（宝石の甲虫）からラインモ（生きた5×5の盤、`images/atlas/av/linemo-1.webp`）に変え、羽音の「ブーン／Bzzz」を除いた。各言語の名前：ラインモ／Linemo／线盘摩／線盤摩／라인모／Лайнмо／लाइनमो／لاينمو。
+- 段階の差（前のLvとの平均画素差）：2体目 R→SR 2.1% が小さい。4体目の「跳ぶ」形は弧の点線が細く、ひと目で跳躍と読みにくい（直したい点）。

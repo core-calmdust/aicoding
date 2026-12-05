@@ -373,14 +373,17 @@
       b('crokinole6', { body: 'black', c: [0x1a1a1e, 0xf4f4f4, 0xc8282e] }, 'ルーニー|Loonie|鲁尼|魯尼|루니|Луни|लूनी|لوني'),
       b('crokinole7', { body: 'octagon', c: [0x3a2014, 0xf0dcc0, 0xc8282e], hc: [0x2a2a38, 0xc8282e], bc: 0xe8e0d8, cape: 0xc8282e }, 'ウェットラベア|Wettlabear|韦特熊熊|韋特熊熊|웻토라베어|Ветлабер|वेटलाबेयर|ويتلابير'),
     ],
+    // アルケルケ (alquerque, 2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a brass piece, a carpet woven with the board,
+    // the Book of Songs manuscript, the jump capture, a knight's shield painted with the board, an Alhambra zellige panel, and the open
+    // Book of Games of Alfonso X (1283). Bodies: atlas/avatars/boss/alquerque.js
     alquerque: [
-      b('sleepy', { a: 'cat', c: [0xf0dcc0, 0xfff8ee, 0x3a6ad8], held: 'piece', ex: ['scarf'], sc: 0x3a6ad8 }, 'パティオニャン|Patiokit|庭院喵|庭院喵|파티오냥|Патиокит|पैटियोकिट|باتيوكيت'),
-      b('merchant', { a: 'camel', c: [0xd8b080, 0xfff0dc, 0x9a2a24], hat: 'turban', hc: [0x9a2a24, 0xffd65a], held: 'scroll' }, 'ジュータンダ|Carpamel|地毯驼驼|地毯駝駝|주탄다|Карпамел|कार्पामेल|كارباميل'),
-      b('scholar', { a: 'owl', c: [0x9a8070, 0xf4eadc, 0x2a6a6a], hat: 'turban', hc: [0x2a6a6a, 0xffd65a], held: 'book', ex: ['longbeard'] }, 'イスファホー|Isfahowl|伊斯咕|伊斯咕|이스파호|Исфахоул|इस्फ़हाउल|إسفهاول'),
-      b('cool', { a: 'hawk', c: [0x9a7a5a, 0xf4e6d0, 0x2a2a38], beak: 0xffc040, held: 'none', ex: ['scarf'], sc: 0x9a2a24 }, 'ファルコネロ|Falconero|鹰匠隼隼|鷹匠隼隼|파루코네로|Фальконеро|फ़ाल्कोनेरो|فالكونيرو'),
-      b('knight', { a: 'horse', c: [0xe8d8c0, 0xfff6ea, 0xd8a040], hat: 'helmet', hc: [0xd8a040, 0xc8ccd8], held: 'sword', ex: ['armor', 'horsemane'] }, 'カバジェリート|Caballerito|骑士驹驹|騎士駒駒|가바예리토|Кабальерито|कबायेरितो|كاباييريتو'),
-      b('lady', { a: 'deer', c: [0xe0b080, 0xfff4e6, 0x3a6ad8], hat: 'tiara', held: 'fan', ex: ['necklace'] }, 'アルハンゼル|Alhazelle|红宫羚羚|紅宮羚羚|아루한제루|Альхазель|अलहाज़ेल|ألهازيل'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0x9a2a24], hat: 'crown', held: 'book', ex: ['cape', 'longbeard'], bc: 0x6a4a3a, cape: 0x9a2a24 }, 'アルフォンレオ|Alfonleo|阿方狮宝|阿方獅寶|아루폰레오|Альфонлео|अल्फ़ोनलियो|ألفونليو'),
+      b('alquerque1', { body: 'brass', c: [0xd8b04a, 0xfff8ee, 0x2a4aa8], sc: 0x2a4aa8 }, 'パティオニャン|Patiokit|庭院喵|庭院喵|파티오냥|Патиокит|पैटियोकिट|باتيوكيت'),
+      b('alquerque2', { body: 'carpet', c: [0x9a2a24, 0xd8b080, 0xffd65a], hc: [0x9a2a24, 0xffd65a], sc: 0x2a6a6a }, 'ジュータンダ|Carpamel|地毯驼驼|地毯駝駝|주탄다|Карпамел|कार्पामेल|كارباميل'),
+      b('alquerque3', { body: 'book', c: [0x2a6a6a, 0xf4ead0, 0xffd65a], hc: [0x2a6a6a, 0xffd65a] }, 'イスファホー|Isfahowl|伊斯咕|伊斯咕|이스파호|Исфахоул|इस्फ़हाउल|إسفهاول'),
+      b('alquerque4', { body: 'jump', c: [0x2a4aa8, 0x9a7a5a, 0xd8b04a], hc: [0x7a4a2a, 0xd8402c] }, 'ファルコネロ|Falconero|鹰匠隼隼|鷹匠隼隼|파루코네로|Фальконеро|फ़ाल्कोनेरो|فالكونيرو'),
+      b('alquerque5', { body: 'shield', c: [0xd8a040, 0xe8d8c0, 0xd83a4a], hc: [0xc8ccd8, 0xd8a040] }, 'カバジェリート|Caballerito|骑士驹驹|騎士駒駒|가바예리토|Кабальерито|कबायेरितो|كاباييريتو'),
+      b('alquerque6', { body: 'zellige', c: [0xf0e6d0, 0x2a4aa8, 0x2a8a6a], hc: [0xffd65a, 0x3a6ad8] }, 'アルハンゼル|Alhazelle|红宫羚羚|紅宮羚羚|아루한제루|Альхазель|अलहाज़ेल|ألهازيل'),
+      b('alquerque7', { body: 'libro', c: [0xf6ecd4, 0xf0c070, 0x9a2a24], hc: [0xffd65a, 0x9a2a24], cape: 0x9a2a24 }, 'アルフォンレオ|Alfonleo|阿方狮宝|阿方獅寶|아루폰레오|Альфонлео|अल्फ़ोनलियो|ألفونليو'),
     ],
     // ヒット＆ブロー (2026-11-16): code-breakers — a cub detective, the bull of the old pencil game Bulls & Cows, a fox who hides
     // the pins, a Bletchley Park falcon, a wild-guess frog, Knuth's owl (any code in five guesses, 1977), and Meirowitz, the
