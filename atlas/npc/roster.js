@@ -284,14 +284,14 @@
       // (2026-11-19: the celestial levels — the pueo owl, a Hawaiian guardian spirit (ʻaumakua), with a lei. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'owl', c: [0xc8a070, 0xfff4e2, 0x2a2a38], hat: 'flowers', hc: [0xff8fb0, 0xffd65a], hat2: 'halo', held: 'stone', ex: ['angelwings', 'necklace'] }, 'プエオカミ|Pueowl|普埃奥咕|普埃奧咕|푸에오카미|Пуэоул|पुएओउल|بويوول'), { cel: 1 }),
     ],
-    latrunculi: [   // ancient Rome: the game of the soldiers (mercenaries); Varro's record, the poets, the master of the Laus Pisonis (claude/latrunculi-spec.md)
-      b('sleepy', { a: 'sheep', c: [0xf2ece0, 0xfff8ee, 0x8a2f72], held: 'stone', ex: ['scarf'], sc: 0x8a2f72 }, 'ロマメェ|Romabaa|罗马咩|羅馬咩|로마메|Ромабэ|रोमाबा|رومابا'),
-      b('merchant', { a: 'cat', c: [0xd8b890, 0xfff4e4, 0x3a8ad8], held: 'disc', ex: ['necklace'] }, 'ガラスニャン|Glasspurr|琉璃喵|琉璃喵|가라스냥|Глассапурр|ग्लासपर|غلاسبر'),
-      b('trickster', { a: 'fox', c: [0xe8843a, 0xfff2e0, 0x6a2358], hat: 'bandana', hc: [0x6a2358], held: 'sword' }, 'ヨウヘイツネ|Mercenfox|佣兵狐狐|傭兵狐狐|요헤이츠네|Мерценфокс|मर्सेनफ़ॉक्स|ميرسينفوكس'),
-      b('scholar', { a: 'owl', c: [0x9a7a5a, 0xf4e6cc, 0x6a2358], held: 'scroll', ex: ['glasses', 'robe'], rc: 0xf4f0e6 }, 'ウァロホー|Varrowl|瓦罗咕|瓦羅咕|와로호|Варроул|वैराउल|فاراول'),
-      b('lady', { a: 'bird', c: [0xd8c8e8, 0xfff6fa, 0xc83a7a], hat: 'laurel', held: 'quill', ex: ['robe'], rc: 0xfaf4ea }, 'シジンチュン|Poetweet|诗诗鸟|詩詩鳥|시진춘|Поэтвит|पोएट्वीट|بويتويت'),
-      b('knight', { a: 'wolf', c: [0x8a8a92, 0xf0ece6, 0xc83a3a], hat: 'helmet', hc: [0xc8a040, 0xc83a3a], held: 'shield', ex: ['armor', 'cape'], cape: 0xc83a3a }, 'レギオガミ|Legiolf|军团狼狼|軍團狼狼|레기오가미|Легиольф|लेजियोल्फ़|ليجيولف'),
-      b('king', { a: 'lion', c: [0xe8b860, 0xfff4dc, 0x6a2358], hat: 'laurel', held: 'disc', ex: ['cape', 'necklace', 'robe'], cape: 0x6a2358, rc: 0xfaf4ea }, 'ピソオン|Pision|皮索狮宝|皮索獅寶|피소온|Пизион|पिसियन|بيسيون'),
+    latrunculi: [   // ancient Rome (2026-12-05 ゴルフ水準に作り直し): every boss IS a thing of the game — a bone counter, a glass counter, the helmet counter, Varro's wax tablet, the poet's scroll, a legion's scutum with the board, and the top (UR): a stone board dug up, the master of the Laus Pisonis. Bodies: atlas/avatars/boss/latrunculi.js
+      b('latrunculi1', { body: 'bone', c: [0xf2e8d2, 0xfffaf2, 0x8a2f72], hc: [0xc8a070], sc: 0x8a2f72 }, 'ロマメェ|Romabaa|罗马咩|羅馬咩|로마메|Ромабэ|रोमाबा|رومابا'),
+      b('latrunculi2', { body: 'glass', c: [0x6fbfa8, 0xd8c8ff, 0xd8b040] }, 'ガラスニャン|Glasspurr|琉璃喵|琉璃喵|가라스냥|Глассапурр|ग्लासपर|غلاسبر'),
+      b('latrunculi3', { body: 'helm', c: [0xf0ece4, 0xff9a4a, 0xc83a3a], cape: 0xc83a3a }, 'ヨウヘイツネ|Mercenfox|佣兵狐狐|傭兵狐狐|요헤이츠네|Мерценфокс|मर्सेनफ़ॉक्स|ميرسينفوكس'),
+      b('latrunculi4', { body: 'tablet', c: [0x9a6a40, 0x2a2420, 0xc8a040] }, 'ウァロホー|Varrowl|瓦罗咕|瓦羅咕|와로호|Варроул|वैराउल|فاراول'),
+      b('latrunculi5', { body: 'scroll', c: [0xe8d8a8, 0x8a5a30, 0xc83a7a], hc: [0x6ad37a] }, 'シジンチュン|Poetweet|诗诗鸟|詩詩鳥|시진춘|Поэтвит|पोएट्वीट|بويتويت'),
+      b('latrunculi6', { body: 'scutum', c: [0xb8282a, 0xc8a040, 0x8a8a92], cape: 0xc83a3a }, 'レギオガミ|Legiolf|军团狼狼|軍團狼狼|레기오가미|Легиольф|लेजियोल्फ़|ليجيولف'),
+      b('latrunculi7', { body: 'slab', c: [0xb8b0a0, 0x5a5246, 0x6a2358], hc: [0x6ad37a], cape: 0x6a2358 }, 'ピソオン|Pision|皮索狮宝|皮索獅寶|피소온|Пизион|पिसियन|بيسيون'),
     ],
     foxgeese: [   // northern Europe's hunt game: geese and hens, the Icelandic saga, Edward IV's hounds, the wolf of "wolf and sheep", Queen Victoria (claude/foxgeese-spec.md)
       b('sleepy', { a: 'bird', c: [0xf6f2e8, 0xffffff, 0xe9902a], beak: 0xe9902a, held: 'none' }, 'ネボガチョ|Snoozegoose|瞌睡鹅鹅|瞌睡鵝鵝|네보가초|Снузгус|स्नूज़गूज़|سنوزغوز'),
