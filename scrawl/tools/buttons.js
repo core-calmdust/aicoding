@@ -55,6 +55,16 @@ const LIST = `(() => { const m = document.getElementById('modal'), root = m.hidd
     // two backs in a row from play end on the title without leaving the page
     await fresh("ScrawlApp.openSetup('quick');document.querySelector('#suGo').click()"); await p.waitForTimeout(800); await p.evaluate(() => ScrawlApp.openRules(0)); await p.waitForTimeout(300); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(400); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(400);
     const g2 = await p.evaluate(() => [document.body.dataset.screen, location.pathname]); if (g2[0] !== 'title' || !g2[1].includes('/scrawl/')) problems.push(`${w}×${h} two backs from a sheet in play: ${g2.join(' ')}`);
+    // no dead back: after going somewhere and coming back to the title by the page's own buttons (×, OK, ‹, logo),
+    // one browser back must leave the game (no left-over history entry that does nothing)
+    const tapSel = async sel => { await p.waitForSelector(sel, { state: 'visible' }); const r = await p.evaluate(sel => { const e = document.querySelector(sel).getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }, sel); if (mob) await p.touchscreen.tap(r[0], r[1]); else await p.mouse.click(r[0], r[1]); await p.waitForTimeout(500); };
+    for (const [label, steps] of [['rules ×', ['#bRules', '#ruX']], ['settings OK', ['#bOpt', '#stOk']], ['setup ‹', ['[data-m=new]', '#suBack']], ['setup → logo', ['[data-m=new]', '#bLogo']], ['records ‹', ['[data-m=records]', '#lsBack']], ['rules × twice', ['#bRules', '#ruX', '#bRules', '#ruX']], ['play → logo', ['[data-m=new]', '#suGo', '#bLogo']]]) {
+      await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.goto(base + 'scrawl/', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(300); loaded = true;
+      try { for (const st of steps) { await tapSel(st); if (st === '#suGo') await p.waitForTimeout(1200); } } catch (e) { problems.push(`${w}×${h} no-dead-back ${label}: ${e.message.split('\n')[0]}`); continue; }
+      await p.waitForTimeout(400); await p.goBack({ waitUntil: 'commit' }).catch(() => {}); await p.waitForTimeout(800);
+      const path2 = await p.evaluate(() => location.pathname).catch(() => '?'); presses++;
+      if (path2.includes('/scrawl/')) problems.push(`${w}×${h} back did nothing after “${label}” (still ${path2}, screen ${await p.evaluate(() => document.body.dataset.screen).catch(() => '?')})`);
+    }
     await ctx.close();
   }
   await b.close();

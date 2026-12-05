@@ -163,7 +163,7 @@ function bossCard(id, f) {
 }
 function classCard(c) {
   const C = D.CLASSES[c], lk = !unlocked(C.unlock), k = SU.party.indexOf(c);
-  return `<button class="cc${k >= 0 ? ' on' : ''}${lk ? ' lock' : ''}" data-c="${c}" type="button" ${lk ? 'aria-disabled="true"' : ''}><span class="pt">${A.icon(CLS_ICON[c], { w: 1.5 })}</span><span><b>${esc(T('cls.' + c))}</b><small>${lk ? A.icon('lockc') + esc(T('ach.' + C.unlock + '.d')) : esc(T('clsd.' + c))}</small><small>${A.icon('heart')} ${C.hp + (SU.solo ? 5 : 0)} · ${C.skills.map(s => esc(T('act.' + s))).join(' · ')}</small></span>${k >= 0 && !SU.solo ? `<span class="ord">${k + 1}</span>` : ''}</button>`;
+  return `<button class="cc${k >= 0 ? ' on' : ''}${lk ? ' lock' : ''}" data-c="${c}" type="button" ${lk ? 'aria-disabled="true"' : ''}><span class="pt">${A.icon(CLS_ICON[c], { w: 1.5 })}</span><span><b>${esc(T('cls.' + c))}</b><small class="cd">${lk ? A.icon('lockc') + esc(T('ach.' + C.unlock + '.d')) : esc(T('clsd.' + c))}</small><small>${A.icon('heart')} ${C.hp + (SU.solo ? 5 : 0)} · ${C.skills.map(s => esc(T('act.' + s))).join(' · ')}</small></span>${k >= 0 && !SU.solo ? `<span class="ord">${k + 1}</span>` : ''}</button>`;
 }
 function renderSetup() {
   const b = $('#suBody'), daily = SU.kind === 'daily', ch = SU.kind === 'chapter';
@@ -177,7 +177,7 @@ function renderSetup() {
   // party
   h += `<div class="sec" data-tab="p"><h3>${A.icon('party')}${esc(T('su.party'))}<small>${esc(T(SU.solo ? 'su.solo.d' : 'su.party.d'))}</small></h3>
     <div class="seg" id="suPm"><button class="${SU.solo ? 'on' : ''}" data-v="1" type="button">${esc(T('su.solo'))}</button><button class="${SU.solo ? '' : 'on'}" data-v="0" type="button">${esc(T('su.partyMode'))}</button></div>
-    <div class="grid g3" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div><p class="note" id="suLock" hidden></p>${meta.tutorial && !meta.partyTip ? `<div class="sutip" id="suTip">${A.icon('hint')}<p>${esc(T('tu.party'))}</p><button class="btn sm" id="suTipOk" type="button">OK</button></div>` : ''}</div>`;
+    <div class="grid g3 ccg" style="margin-top:10px">${D.CLASS_ORDER.map(classCard).join('')}</div><div class="ccd">${SU.party.map(c => `<p class="note"><b>${esc(T('cls.' + c))}</b> — ${esc(T('clsd.' + c))}</p>`).join('')}</div><p class="note" id="suLock" hidden></p>${meta.tutorial && !meta.partyTip ? `<div class="sutip" id="suTip">${A.icon('hint')}<p>${esc(T('tu.party'))}</p><button class="btn sm" id="suTipOk" type="button">OK</button></div>` : ''}</div>`;
   if (!daily && !ch) {
     h += `<div class="sec" data-tab="d"><h3>${A.icon('skull')}${esc(T('su.diff'))}</h3><div class="grid g5">${D.DIFFS.map((d, i) => `<button class="dc${SU.diff === i && !SU.custom ? ' on' : ''}" data-d="${i}" type="button"><b>${esc(T('diff.' + d.id))}</b><span class="skulls">${Array.from({ length: i + 1 }, () => A.icon('skull')).join('')}</span><small>${esc(T('diffd.' + d.id))}</small></button>`).join('')}</div>`;
     h += `<p class="note"><button class="lnk" id="suCust" type="button">${A.icon('gear')}${esc(T('su.custom'))}</button></p>`;
@@ -291,6 +291,7 @@ function drawMap() {
   let h = '';
   const sd = S.seed + S.floor * 977;
   // corridors (only between rooms you can see one end of)
+  const c0 = h.length;
   const seen = n => !m.fog || n.seen;
   for (let a = 0; a < m.nodes.length; a++) for (const b of m.adj[a]) {
     if (b < a) continue; const A1 = m.nodes[a], B1 = m.nodes[b]; if (!seen(A1) && !seen(B1)) continue;
@@ -301,6 +302,7 @@ function drawMap() {
     h += A.stroke(`M${sx + nx} ${sy + ny}L${ex + nx} ${ey + ny}`, { seed: sd + a * 13 + b, w: 1.3, op: .75 }) + A.stroke(`M${sx - nx} ${sy - ny}L${ex - nx} ${ey - ny}`, { seed: sd + a * 17 + b * 3, w: 1.3, op: .75 });
     if (cost > 1) { const mx = (sx + ex) / 2, my = (sy + ey) / 2; h += `<g transform="translate(${mx - 11} ${my - 11}) scale(.9)">${A.ICONS.wave.split(/(?=M)/).map((p, i) => A.stroke(p, { seed: sd + a + i, w: 1.5, c: 'var(--magic)' })).join('')}</g>`; }
   }
+  h = h.slice(0, c0) + '<g filter="url(#pgrain)">' + h.slice(c0) + '</g>';
   // trail of the pencil (this floor)
   S.trail.forEach(([a, b], k) => { const [x1, y1] = roomXY(m.nodes[a]), [x2, y2] = roomXY(m.nodes[b]); h += `<g class="tr" data-k="${k}">` + A.stroke(`M${x1} ${y1}L${x2} ${y2}`, { seed: sd + 900 + k * 31, w: 3.2, amp: 1.6 }) + `</g>`; });
   // reachable rooms (move mode)
@@ -310,7 +312,7 @@ function drawMap() {
     const [x, y] = roomXY(n), r = roomR(n), vis = seen(n), here = n.i === S.pos;
     const d = n.type === 'lair' ? `M${x - r} ${y - r * .8}L${x + r} ${y - r * .8}L${x + r} ${y + r * .8}L${x - r} ${y + r * .8}Z` : `M${x - r} ${y - r}L${x + r} ${y - r}L${x + r} ${y + r}L${x - r} ${y + r}Z`;
     const can = R && R[n.i];
-    h += `<g class="room${can ? ' can' : ''}" data-i="${n.i}">`;
+    h += `<g class="room${can ? ' can' : ''}" data-i="${n.i}"${can ? '' : ' filter="url(#pgrain)"'}>`;
     if (can) h += `<rect class="reach" x="${x - r - 6}" y="${y - r - 6}" width="${2 * r + 12}" height="${2 * r + 12}" rx="10"/><rect class="reach2" x="${x - r - 6}" y="${y - r - 6}" width="${2 * r + 12}" height="${2 * r + 12}" rx="10"/>`;
     if (!vis) { h += `<g class="fogr">${A.stroke(d, { seed: sd + n.i * 5, w: 1, op: .5 })}</g>`; h += `<rect x="${x - r - 8}" y="${y - r - 8}" width="${2 * r + 16}" height="${2 * r + 16}" fill="transparent"/></g>`; return; }
     if (n.type === 'lair') h += A.hatch(d, { gap: 5, op: .22, seed: sd + 3 });
@@ -321,7 +323,9 @@ function drawMap() {
     if (n.type === 'shop') ic = 'shop';
     if (ic && !(n.done && !n.mon && n.type !== 'shop' && n.type !== 'start')) {
       const s = n.type === 'lair' ? 1.5 : 1.15, col = n.type === 'mon' || n.type === 'elite' || n.mon ? 'var(--blood)' : n.type === 'gem' ? 'var(--magic)' : n.type === 'loot' || n.type === 'chest' || n.type === 'shop' ? 'var(--gold)' : n.type === 'shrine' ? 'var(--heal)' : null;
-      h += `<g transform="translate(${x - 12 * s} ${y - 12 * s}) scale(${s})">${A.ICONS[ic].split(/(?=M)/).map((p, i) => A.stroke(p, { seed: sd + n.i * 11 + i, w: 1.7, amp: .35, c: col || undefined })).join('')}</g>`;
+      // colour only as a pale coloured-pencil wash hatched inside the box; the icon itself stays graphite
+      if (col) { const ir = r - 3, dd = `M${x - ir} ${y - ir}L${x + ir} ${y - ir}L${x + ir} ${y + ir}L${x - ir} ${y + ir}Z`; h += A.hatch(n.type === 'lair' ? d : dd, { gap: 3.2, ang: 52 + (n.i % 3) * 9, op: .34, w: 1.4, c: col, seed: sd + n.i * 3 }); }
+      h += `<g transform="translate(${x - 12 * s} ${y - 12 * s}) scale(${s})">${A.ICONS[ic].split(/(?=M)/).map((p, i) => A.stroke(p, { seed: sd + n.i * 11 + i, w: 1.7, amp: .35 })).join('')}</g>`;
       if (n.mon && !n.mon.boss && n.mon.hp < n.mon.max) h += `<text class="lbl" x="${x}" y="${y + r + 16}" text-anchor="middle">${n.mon.hp}/${n.mon.max}</text>`;
     } else if (n.done && n.type !== 'empty' && n.type !== 'start') {
       const ic2 = ROOM_ICON[n.type]; if (ic2) h += `<g class="donex" transform="translate(${x - 10} ${y - 10}) scale(.84)">${A.ICONS[ic2].split(/(?=M)/).map((p, i) => A.stroke(p, { seed: sd + n.i * 11 + i, w: 1.4, amp: .35, op: .45 })).join('')}</g>` + A.stroke(`M${x - r + 6} ${y + r - 6}L${x + r - 6} ${y - r + 6}`, { seed: sd + n.i, w: 1.8, op: .7 });
@@ -579,7 +583,7 @@ async function onRoll() {
     cb.style.transition = 'none'; cb.style.transform = `rotateX(${Math.random() * 360}deg) rotateY(${Math.random() * 360}deg)`; void cb.offsetWidth;
     cb.style.transition = ''; cb.style.transform = spins + ' ' + ORI[v]; el.dataset.v = v;
   });
-  await wait(950);
+  await wait(680);
   dz.forEach(el => el.classList.remove('roll'));
   const ones = S.dice.filter(v => v === 1).length;
   if (ones) { SND.play('blot', { delay: 0 }); }
@@ -661,12 +665,12 @@ async function runFx() {
         if (e.boss) banner(T('boss.' + e.id), true);
         say(T(e.boss ? 'msg.boss' : 'msg.fight', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) })); log(T(e.boss ? 'msg.boss' : 'msg.fight', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) }));
         if (!PC()) $('#sideScroll').scrollTo({ top: 0, behavior: 'smooth' });
-        await wait(e.boss ? 1100 : 600); break;
+        await wait(e.boss ? 1000 : 450); break;
       }
       case 'reroll': {
         const els = $$('#dice .die'); SND.play('dice', { n: e.idx.length });
         e.idx.forEach(i => { const el = els[i]; if (!el) return; const cb = el.querySelector('.cube'), v = e.dice[i]; el.style.setProperty('--rx', ((Math.random() - .5) * 80) + 'px'); el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll'); cb.style.transform = `rotateX(${720 + (el.dataset.v * 90 % 360)}deg) rotateY(720deg) ` + ORI[v]; el.dataset.v = v; });
-        await wait(950); els.forEach(el => el.classList.remove('roll')); break;
+        await wait(680); els.forEach(el => el.classList.remove('roll')); break;
       }
       case 'act': {
         const els = $$('#dice .die'); e.idx.forEach(i => els[i] && els[i].classList.add('used')); break;
@@ -676,26 +680,26 @@ async function runFx() {
         const at = anchor('#foe .art'); pop((e.weak ? '★' : '') + '−' + e.dmg, at, 'dmg' + (e.dmg >= 10 ? ' big' : ''));
         SND.play('hit', { n: e.dmg }); if (e.weak) SND.play('weak', { delay: .05 });
         const fo = $('#foe'); if (fo) { fo.classList.remove('shake'); void fo.offsetWidth; fo.classList.add('shake'); }
-        drawSide(); await wait(420); break;
+        drawSide(); await wait(330); break;
       }
       case 'block': { pop(e.b >= 99 ? '∞' : '+' + e.b, anchor('#foe .atk'), 'blk'); SND.play('block'); drawSide(); await wait(260); break; }
-      case 'blocked': { pop(e.ward ? '✦0' : '0', anchor('.hero'), 'blk'); SND.play('block'); await wait(320); break; }
+      case 'blocked': { pop(e.ward ? '✦0' : '0', anchor('.hero'), 'blk'); SND.play('block'); await wait(240); break; }
       case 'hurt': {
         if (e.why === 'mon' || e.why === 'dark') log(T('log.hurt', { c: T('cls.' + S.heroes[e.h].cls), n: e.n }));
         const el = $$('.hero')[e.h]; pop('−' + e.n, anchor(el), 'dmg'); SND.play('hurt');
         if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
-        drawSide(); await wait(e.why === 'poison' ? 280 : 430); break;
+        drawSide(); await wait(e.why === 'poison' ? 200 : 300); break;
       }
       case 'heal': { if (e.n > 0) { pop('+' + e.n, anchor($$('.hero')[e.h]), 'heal'); SND.play('heal'); drawSide(); await wait(320); } break; }
       case 'slain': {
         SND.play('slain'); const fo = $('#foe'); if (fo) { fo.style.transition = 'transform .5s, opacity .5s'; fo.style.transform = 'rotate(6deg) translateY(10px)'; fo.style.opacity = '.0'; }
-        say(T('msg.slain', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) })); log(T('msg.slain', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) })); await wait(e.boss ? 900 : 560); if (fo) { fo.style.transition = ''; fo.style.transform = ''; fo.style.opacity = ''; }
+        say(T('msg.slain', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) })); log(T('msg.slain', { m: T((e.boss ? 'boss.' : 'mon.') + e.id) })); await wait(e.boss ? 800 : 420); if (fo) { fo.style.transition = ''; fo.style.transform = ''; fo.style.opacity = ''; }
         if (e.boss) banner(T('msg.bossDown'));
         drawMap(); drawSide(); break;
       }
       case 'phase': { banner(T('msg.phase'), true); SND.play('growl', { boss: true }); drawSide(); await wait(900); break; }
       case 'xp': { pop('+' + e.n + ' XP', anchor('.hero'), 'heal'); await wait(160); break; }
-      case 'level': { log(T('msg.level', { c: T('cls.' + S.heroes[e.h].cls), n: e.lvl })); banner(T('msg.level', { c: T('cls.' + S.heroes[e.h].cls), n: e.lvl })); SND.play('level'); drawSide(); await wait(950); break; }
+      case 'level': { log(T('msg.level', { c: T('cls.' + S.heroes[e.h].cls), n: e.lvl })); banner(T('msg.level', { c: T('cls.' + S.heroes[e.h].cls), n: e.lvl })); SND.play('level'); drawSide(); await wait(680); break; }
       case 'gold': if (e.d) { pop((e.d > 0 ? '+' : '') + e.d, anchor('[data-tip=gold]'), e.d > 0 ? '' : 'dmg'); if (e.d > 0) SND.play('coin'); drawSide(); await wait(220); } break;
       case 'gem': { pop('+' + e.d, anchor('[data-tip=gem]'), 'blk'); SND.play('gem'); drawSide(); await wait(300); break; }
       case 'potion': if (e.d) { pop((e.d > 0 ? '+' : '') + e.d, anchor('#rPot'), e.d > 0 ? 'heal' : ''); SND.play('potion'); drawSide(); await wait(240); } break;
@@ -707,7 +711,7 @@ async function runFx() {
       case 'relic': { if (!meta.seenRelic.includes(e.id)) { meta.seenRelic.push(e.id); saveMeta(); } banner(T('relic.' + e.id)); SND.play('gem'); drawSide(); await wait(800); say(T('relic.' + e.id) + ': ' + T('relicd.' + e.id)); break; }
       case 'trap': { log(e.dmg ? T('msg.trap', { n: e.dmg }) : T('msg.trapSafe')); SND.play('trap'); say(e.dmg ? T('msg.trap', { n: e.dmg }) : T('msg.trapSafe')); pop(e.dmg ? '−' + e.dmg : '0', tokPos(e.i), e.dmg ? 'dmg' : 'blk'); await wait(450); break; }
       case 'chest': { SND.play('coin'); say(T(e.smash ? 'msg.smash' : e.key ? 'msg.keyOpen' : 'msg.pick')); await wait(300); break; }
-      case 'torch': { SND.play('torch'); drawSide(); if (e.left === 3) say(T('msg.torchLow')); await wait(140); break; }
+      case 'torch': { SND.play('torch'); drawSide(); if (e.left === 3) say(T('msg.torchLow')); break; } // overlaps whatever comes next
       case 'torchd': { pop((e.d > 0 ? '+' : '') + e.d, anchor('[data-tip=torch]'), e.d > 0 ? 'heal' : 'dmg'); SND.play('torch'); drawSide(); await wait(260); break; }
       case 'dark': { say(T('msg.dark')); await wait(300); break; }
       case 'steal': { pop('−' + e.g, anchor('[data-tip=gold]'), 'dmg'); say(T('msg.steal')); await wait(300); break; }
@@ -734,7 +738,7 @@ async function inkDrops(n) {
     void d.offsetWidth; d.style.transform = `translate(${to[0] - x}px,${to[1] - y}px) scale(.7)`; d.style.opacity = '.2'; setTimeout(() => d.remove(), 650);
     SND.play('blot', { delay: k * .08 });
   }
-  await wait(620);
+  await wait(420);
 }
 
 /* ---------- modals ---------- */
@@ -767,9 +771,9 @@ async function testShow(e) {
   t.innerHTML = `<span>${esc(T('ui.testNeed', { n: e.need }))}</span><div class="die" style="--ds:64px">${cubeHTML(e.v)}</div>`;
   area.appendChild(t); const cb = t.querySelector('.cube'); cb.style.transition = 'none'; cb.style.transform = 'rotateX(200deg) rotateY(300deg)'; void cb.offsetWidth; cb.style.transition = ''; cb.style.transform = 'rotateX(720deg) rotateY(720deg) ' + ORI[e.v];
   t.querySelector('.die').classList.add('roll'); t.querySelector('.die').style.setProperty('--rx', '30px');
-  SND.play('die'); await wait(1000);
+  SND.play('die'); await wait(750);
   const r = document.createElement('span'); r.className = e.pass ? 'res-ok' : 'res-ng'; r.textContent = (e.bonus ? `(+${e.bonus}) ` : '') + T(e.pass ? 'ui.pass' : 'ui.fail'); t.appendChild(r);
-  SND.play(e.pass ? 'check' : 'deny'); await wait(700);
+  SND.play(e.pass ? 'check' : 'deny'); await wait(500);
 }
 function showPending() {
   const P = S.pending; if (!P) return;
@@ -777,7 +781,7 @@ function showPending() {
   if (P.type === 'event') {
     const EV = D.EVENTS[P.id];
     const opts = EV.o.map((o, k) => { const ok = E.optionOk(S, o), lines = o.reduce((a, e) => effLines(e, a), []); return `<button class="opt" data-k="${k}" type="button" ${ok ? '' : 'disabled'}><b>${esc(T('evo.' + P.id + '.' + k))}</b>${lines.length ? effHTML(lines) : ''}</button>`; }).join('');
-    const b = openModal(`<div class="mh"><h3>${esc(T('ev.' + P.id))}</h3><span class="kind">${esc(T('ui.event'))}</span></div><div class="mbd"><div class="cart"><div class="big">${A.icon(EVENT_ICON[P.id] || 'question', { w: 1.1 })}</div></div><p>${esc(T('evt.' + P.id))}</p><div class="opts">${opts}</div></div>`, 'card');
+    const b = openModal(`<div class="mh"><h3>${esc(T('ev.' + P.id))}</h3><span class="kind">${esc(T('ui.event'))}</span></div><div class="mbd"><div class="cart wide">${A.scene(P.id)}</div><p>${esc(T('evt.' + P.id))}</p><div class="opts">${opts}</div></div>`, 'card');
     b.querySelectorAll('.opt').forEach(o => o.onclick = async () => {
       if (busy) return; busy = true; b.querySelectorAll('.opt').forEach(x => x.disabled = true); SND.play('pencil', { dur: .15 });
       E.choose(S, +o.dataset.k); await runFx(); busy = false; closeModal(); drawAll(); tutEvent('eventDone'); if (S.pending) showPending(); else if (S.over) showResults();
