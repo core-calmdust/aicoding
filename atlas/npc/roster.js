@@ -320,14 +320,14 @@
       b('knight', { a: 'elephant', c: [0xb8bcd0, 0xf0f2fa, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffd65a], held: 'shield', ex: ['armor'], ac: 0xd83a4a }, 'イクサゾウ|Warphant|战象象|戰象象|이쿠사조|Уорфант|वॉरफ़ैंट|وورفانت'),
       b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0xe83a5a], hat: 'turban', hc: [0xfbfaf4, 0xffd65a], held: 'die', ex: ['cape', 'necklace', 'longbeard'], bc: 0x3a3040, cape: 0x2a8a4a }, 'アクバライオン|Akbarion|阿克巴狮宝|阿克巴獅寶|아쿠바라이온|Акбарион|अकबरियन|أكباريون'),
     ],
-    carrom: [
-      b('sleepy', { a: 'squirrel', c: [0xb89a7a, 0xfff0dc, 0x2a2a38], held: 'striker' }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
-      b('merchant', { a: 'bird', c: [0x46c870, 0xf0ffe8, 0xe83a3a], beak: 0xe83a3a, held: 'striker', ex: ['necklace'] }, 'ベランパロ|Verandarrot|阳台鹦鹦|陽台鸚鸚|베란파로|Верандаррот|वेरांडारॉट|فيرانداروت'),
-      b('trickster', { a: 'monkey', c: [0xb07a50, 0xffe0c8, 0xffd65a], hat: 'cap', hc: [0xff8a3a], held: 'striker', mouth: 'w' }, 'ハジキッキ|Flickmonk|弹弹猴|彈彈猴|하지킷키|Фликмонк|फ़्लिकमंक|فليكمونك'),
-      b('hothead', { a: 'bull', c: [0xfbfaf4, 0xffffff, 0xff8a3a], held: 'striker', ex: ['hump', 'necklace'] }, 'ストライモー|Strikemoo|击球哞|擊球哞|스토라이모|Страйкму|स्ट्राइकमू|سترايكمو'),
-      b('cool', { a: 'cat', c: [0xf0c060, 0xfff4e0, 0x2a2a38], held: 'striker', ex: ['scarf'], sc: 0x2a2a38 }, 'エースパード|Acepard|王牌豹豹|王牌豹豹|에스파도|Эйспард|ऐसपार्ड|إيسبارد'),
-      b('lady', { a: 'bird', c: [0x2a6ad8, 0xc8e0ff, 0x46c890], beak: 0x5a5a6a, hat: 'tiara', held: 'fan', ex: ['crest', 'necklace'] }, 'クジャクイーン|Peaqueen|孔雀后后|孔雀后后|구자쿠인|Пиквин|पीक्वीन|بيكويين'),
-      b('king', { a: 'lion', c: [0xf0c070, 0xfff4e0, 0xd83a4a], hat: 'turban', hc: [0xd83a4a, 0xffd65a], held: 'striker', ex: ['cape', 'necklace'], cape: 0x6a3ad8 }, 'マハラジャイオン|Maharajion|大君狮宝|大君獅寶|마하라자이온|Махараджион|महाराजियन|مهاراجيون'),
+    carrom: [   // キャロム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a white man, a black man, the striker, a corner pocket, the baseline with its arrows, the red queen, and the whole board with its four pockets (UR). Bodies: atlas/avatars/boss/carrom.js
+      b('carrom1', { body: 'white', c: [0xf2dcb0, 0xfff0dc, 0x3aa84a] }, 'ヤシリン|Palmirrel|椰栗栗|椰栗栗|야시린|Палмирел|पामिरल|باميريل'),
+      b('carrom2', { body: 'black', c: [0x2a2420, 0xf0ffe8, 0xe83a3a] }, 'ベランパロ|Verandarrot|阳台鹦鹦|陽台鸚鸚|베란파로|Верандаррот|वेरांडारॉट|فيرانداروت'),
+      b('carrom3', { body: 'striker', c: [0xf8f6f0, 0xffe0c8, 0xff8a3a], hc: [0xff8a3a], rc: 0x2a6ad8 }, 'ハジキッキ|Flickmonk|弹弹猴|彈彈猴|하지킷키|Фликмонк|फ़्लिकमंक|فليكمونك'),
+      b('carrom4', { body: 'pocket', c: [0x5a3420, 0xf4dfb0, 0xffd65a], hc: [0xd83a3a] }, 'ストライモー|Strikemoo|击球哞|擊球哞|스토라이모|Страйкму|स्ट्राइकमू|سترايكمو'),
+      b('carrom5', { body: 'baseline', c: [0xf4dfb0, 0xfff4e0, 0x2a2a38], hc: [0x2a2a38], sc: 0xc82838 }, 'エースパード|Acepard|王牌豹豹|王牌豹豹|에스파도|Эйспард|ऐसपार्ड|إيسبارد'),
+      b('carrom6', { body: 'queen', c: [0xd02838, 0xc8e0ff, 0x46c890], hc: [0xffd65a] }, 'クジャクイーン|Peaqueen|孔雀后后|孔雀后后|구자쿠인|Пиквин|पीक्वीन|بيكويين'),
+      b('carrom7', { body: 'board', c: [0x6a3a20, 0xfff4e0, 0xd83a4a], hc: [0xd83a4a, 0xffd65a], cape: 0x6a3ad8 }, 'マハラジャイオン|Maharajion|大君狮宝|大君獅寶|마하라자이온|Махараджион|महाराजियन|مهاراجيون'),
     ],
     hockey: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/hockey.js — the puck, the arcade cabinet, the mallet, the goal, the air-hole surface, the scoreboard, Munro's 1932 table
       b('hockey1', { body: 'puck', c: [0x1d1f26, 0xffffff, 0x2f6fd0] }, 'リンクペン|Rinkguin|冰场企企|冰場企企|린쿠펜|Ринкгвин|रिंकग्विन|رينكغوين'),
