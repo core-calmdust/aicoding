@@ -14,7 +14,7 @@ window.SCRAWL_L["de"] = {
 "diff.normal": "Abenteurer",
 "diff.normal.r": "Fackel 13",
 "diff.hard": "Veteran",
-"diff.hard.r": "Fackel 10",
+"diff.hard.r": "Fackel 11",
 "q.newrun": "Das gespeicherte Spiel aufgeben und neu beginnen?",
 "q.endleft": "Noch {n} Würfel. Zug beenden?",
 "ui.yes": "Ja",
@@ -223,7 +223,7 @@ window.SCRAWL_L["de"] = {
 "rule.map.h": "Karte und Notizen",
 "rule.map": "Nur der Eingangssektor ist anfangs offen; eine Tür entfaltet das nächste Blatt. Silberfelder kratzt du frei, indem du daneben suchst (4+). Dein Weg, Funde und Siege werden mit Bleistift eingetragen. Wähle einen Stift für eigene Markierungen.",
 "rule.torch.h": "Fackel (Zeitlimit)",
-"rule.torch": "Jeder Zug füllt ein Fackelfeld, ebenso das Öffnen eines neuen Abschnitts. Ein Fackel-Siegel hält sie für diesen Zug; ein Leuchter-Echo löscht 2. Beim Abstieg kommt eine halbe Fackel zum Rest hinzu (auf der letzten Ebene voll). Ist sie aus, kriecht ein Schatten in roter Tinte vom Eingang heran, jeden Zug schneller, und kostet viel Leben, wenn er dich erreicht.",
+"rule.torch": "Jeder Zug füllt ein Fackelfeld, ebenso das Öffnen eines neuen Abschnitts. Ein Fackel-Siegel hält sie für diesen Zug; ein Leuchter-Echo löscht 2. Beim Abstieg kommt eine halbe Fackel zum Rest hinzu (auf der letzten Ebene voll). Ist sie aus, kriecht ein Schatten in roter Tinte vom Eingang heran, jeden Zug schneller, und kostet viel Leben, wenn er dich erreicht. Oberhalb der letzten Ebene kostet jeder Zug im Dunkeln außerdem 1 LP (2 auf Veteran).",
 "rule.foe.h": "Gegner",
 "rule.foe": "Die Zahl ist die Stärke; neben einem Gegner wird seine Karte aufgedeckt. Sie erwachen in der Nähe, rücken an und greifen an (nach ihrer Tabelle). Kämpfen macht 2, wenn der Wurf die Abwehr erreicht, 4 bei einer 6. Abwehr, Schild und Wache blocken.",
 "rule.cards.h": "Truhen und Hausierer",
@@ -348,4 +348,5 @@ window.SCRAWL_L["de"] = {
 "tut.m6": "Fertigkeiten: Schildstoß = gerader Würfel / Wächter = 5+ / ★Rundumschlag = zwei Würfel mit 8+ / Durchbruch = 5+ an der verschlossenen Tür",
 "rule.skill.h": "Fertigkeiten und Abwehr",
 "rule.skill": "Jede Fertigkeit einmal pro Zug. Schildstoß = gerader Würfel: 3 an einen Nachbarn und wegstoßen / Wächter = 5+: nächsten Angriff stoppen und zurückschlagen / ★Rundumschlag = zwei Würfel mit 8+: 3 an alle Nachbarn / Durchbruch = 5+: verschlossene Tür aufbrechen. +1 mit dem braunen (eigenen) Würfel. Abwehr = blockt die Hälfte des Würfels.",
+"e.dark": "Die Dunkelheit kühlt dich aus: LP −{n}",
 };

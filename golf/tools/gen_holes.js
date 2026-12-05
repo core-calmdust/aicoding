@@ -30,6 +30,7 @@ const COURSES = [
   { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
   { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
   { id: 'clock', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [0, 0], seed: 1616 },
+  { id: 'crystal', pars: [3, 4, 5, 4, 3, 4, 4, 5, 3], g: 1, wind: [0, 0], seed: 1717 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -254,6 +255,20 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'crystal') {
+    // a cave: stalagmites and crystal spires round a floor of slate, an underground lake across the way; boost crystals on the line
+    // (they drive a rolling ball on — over the lake, if it is running at it), moss about the green, a crystal that knocks the ball away
+    ring.forEach(o => { const k = R(); o.c = k < .45 ? 'H' : k < .8 ? 'X' : 'W'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    if (par >= 4) { const t0 = rr(.4, .6), wdB = rr(9, 14) / L; band(t0, t0 + wdB).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; });
+      const bank = core.filter(o => notNear(o) && !o.ex && o.c === 'F' && o.t < t0 && o.t > t0 - 14 / L).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t))); bank.slice(0, 2).forEach(o => { o.c = 'x'; }); }
+    const line = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .12 && o.t < .85 && !greenAdj(o)).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    const nb = par === 3 ? 1 : 2; for (let k = 0; k < nb && line.length; k++) { const want = k ? .75 : .22, c = line.slice(0, 12).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'x'; line.splice(line.indexOf(c), 1); } }
+    sprinkle(core.filter(greenAdj), 2 + (R() * 2 | 0), 'm');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .3), 1 + (R() * 2 | 0), 'm');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1, 'K');
+    if (R() < .5) stepUp(rr(.68, .86));
+    arrows('G', .5);
   } else if (th === 'clock') {
     // inside the clock tower: floors of brass on several levels, the works standing round them (and drops between); gears that carry
     // a ball round and throw it off, a clock's hands sweeping a tile, bells that knock it away

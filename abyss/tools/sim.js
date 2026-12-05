@@ -1,9 +1,9 @@
 // バランスの試算。node tools/sim.js [冒険数] [遊び方,..] [難易度,..]
-// 目標帯（claude/abyss-quality.md）：smart の勝ち 見習い95〜100／冒険者80〜88／熟練55〜70、greedy < smart、speed は smart より25点以上下。外れたら NG を出して終了コード1
+// 目標帯（claude/abyss-quality.md）：smart の勝ち 見習い95〜100／冒険者80〜88／熟練55〜70、greedy は smart より5ポイント以上下、speed は smart より25ポイント以上下。外れたら NG を出して終了コード1
 const BAND = { easy: [95, 100], normal: [80, 88], hard: [55, 70] }; const WIN = {}; let ng = 0;
 require('../data.js'); require('../engine.js'); require('../ai.js');
 const E = globalThis.ScrawlEngine, A = globalThis.ScrawlAI;
-const N = +process.argv[2] || 150, styles = (process.argv[3] || 'smart,greedy,speed').split(','), diffs = (process.argv[4] || 'easy,normal,hard').split(',');
+const N = +process.argv[2] || 600, styles = (process.argv[3] || 'smart,greedy,speed').split(','), diffs = (process.argv[4] || 'easy,normal,hard').split(',');
 for (const diff of diffs) for (const style of styles) {
   let w = 0, d = 0, st = 0, sw = 0, sd = 0, fls = 0, shf = 0, wpn = 0, bossT = [];
   for (let i = 0; i < N; i++) {
@@ -18,7 +18,7 @@ for (const diff of diffs) for (const style of styles) {
 }
 for (const d in WIN) { const w = WIN[d], b = BAND[d], m = [];
   if (w.smart != null && b && (w.smart < b[0] || w.smart > b[1])) m.push(`smart ${w.smart.toFixed(0)}% が帯 ${b[0]}〜${b[1]} の外`);
-  if (w.smart != null && w.greedy != null && !(w.greedy < w.smart)) m.push(`greedy ${w.greedy.toFixed(0)}% ≥ smart`);
+  if (w.smart != null && w.greedy != null && !(w.greedy <= w.smart - 5)) m.push(`greedy ${w.greedy.toFixed(0)}% が smart より5ポイント以上下でない`);
   if (w.smart != null && w.speed != null && !(w.speed <= w.smart - 25)) m.push(`speed ${w.speed.toFixed(0)}% が smart に近い`);
   console.log(m.length ? 'NG' : 'OK', d, m.join('、') || '目標帯どおり'); if (m.length) ng++; }
 process.exitCode = ng ? 1 : 0;

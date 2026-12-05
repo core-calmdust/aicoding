@@ -14,7 +14,7 @@ window.SCRAWL_L["id"] = {
 "diff.normal": "Petualang",
 "diff.normal.r": "Obor 13",
 "diff.hard": "Veteran",
-"diff.hard.r": "Obor 10",
+"diff.hard.r": "Obor 11",
 "q.newrun": "Tinggalkan permainan tersimpan dan mulai baru?",
 "q.endleft": "Sisa {n} dadu. Akhiri giliran?",
 "ui.yes": "Ya",
@@ -223,7 +223,7 @@ window.SCRAWL_L["id"] = {
 "rule.map.h": "Peta dan tanda",
 "rule.map": "Awalnya hanya sektor masuk yang terbuka; melewati pintu membuka lembar berikutnya. Kotak perak dikerik dengan mencari di sebelahnya (4+). Jalurmu, temuan, dan musuh yang kalah dicatat dengan pensil. Pilih pena untuk tandamu sendiri.",
 "rule.torch.h": "Obor (batas waktu)",
-"rule.torch": "Setiap giliran mengisi satu kotak obor, begitu juga saat membuka sektor baru. Sigil obor menahannya giliran itu; gema kandil menghapus 2. Saat turun, setengah obor ditambahkan ke sisa (penuh di lantai terakhir). Jika habis, Bayangan merayap dari pintu masuk dengan tinta merah, makin cepat tiap giliran, dan menguras banyak nyawa jika menyusulmu.",
+"rule.torch": "Setiap giliran mengisi satu kotak obor, begitu juga saat membuka sektor baru. Sigil obor menahannya giliran itu; gema kandil menghapus 2. Saat turun, setengah obor ditambahkan ke sisa (penuh di lantai terakhir). Jika habis, Bayangan merayap dari pintu masuk dengan tinta merah, makin cepat tiap giliran, dan menguras banyak nyawa jika menyusulmu. Di atas lantai terakhir, tiap giliran dalam gelap juga mengurangi 1 nyawa (2 di Veteran).",
 "rule.foe.h": "Musuh",
 "rule.foe": "Angka adalah kekuatan; di sebelah musuh, kartunya terungkap. Mereka bangun di dekatmu, mendekat dan menyerang (menurut tabelnya). Bertarung memberi 2 bila dadu mencapai pertahanan, 4 dengan 6. Bertahan, Perisai, dan Penjaga menahan.",
 "rule.cards.h": "Peti dan pedagang",
@@ -348,4 +348,5 @@ window.SCRAWL_L["id"] = {
 "tut.m6": "Teknik: Hantaman perisai = dadu genap / Penjaga = 5+ / ★Sapuan = dua dadu berjumlah 8+ / Dobrak = 5+ di pintu terkunci",
 "rule.skill.h": "Teknik dan bertahan",
 "rule.skill": "Tiap teknik sekali per giliran. Hantaman perisai = dadu genap: 3 ke musuh di sebelah dan mendorongnya / Penjaga = 5+: hentikan serangan berikutnya dan balas / ★Sapuan = dua dadu berjumlah 8+: 3 ke semua musuh di sebelah / Dobrak = 5+: hancurkan pintu terkunci. +1 dengan dadu cokelat (warnamu). Bertahan = menahan separuh nilai dadu.",
+"e.dark": "Kegelapan membuatmu menggigil: nyawa −{n}",
 };

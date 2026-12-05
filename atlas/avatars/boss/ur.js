@@ -83,7 +83,7 @@
     } else if (k === 'tablet') {
       // (ネンドホー) the clay tablet with the rules in cuneiform (c. 177 BC): R a carved bone frame and a reed stylus; SR fired and
       // glazed; SSR / UR a lapis-glazed tablet in a mother-of-pearl frame with gems
-      const tm = L ? LAC(0x1a2a6a) : R2 ? LAC(0x8a4a2a) : fixed(0xc89868, { rough: .85 });
+      const tm = R2 ? LAC(0x8a4a2a) : fixed(0xc89868, { rough: .85 });
       K.sq(g, tm, [0, 1.04, 0], [1.1, 1.5, .3], .45);
       craftFrame(g, tier, { p: [0, 1.04, .152], w: 1.08, h: 1.46, b: .09, col: 0xb8483a, ri: 0xf6efe0 });
       const ct = noShadow(mesh(new T.PlaneGeometry(.86, 1.2), cuneiTex(false))); ct.position.set(0, .98, .154); g.add(ct);
@@ -99,7 +99,7 @@
     } else if (k === 'box') {
       // (ウーリーワン) the board from the royal tomb (Woolley's dig, 1922–34), a box on legs: R bone inlay round the field; SR the box in
       // lapis-blue lacquer; SSR / UR a mother-of-pearl band with gems (the plaques kept as they were)
-      const bm = L ? LAC(0x0e0a14) : R2 ? LAC(0xb8483a) : wood(0x3a2a20); K.sq(g, bm, [0, 1.1, 0], [1.9, .78, .3], .2);
+      const bm = R2 ? LAC(0xb8483a) : wood(0x3a2a20); K.sq(g, bm, [0, 1.1, 0], [1.9, .78, .3], .2);
       craftFrame(g, tier, { p: [0, 1.1, .152], w: 1.9, h: .78, b: .12, col: 0xb8483a, ri: 0xb8483a });
       const bt = noShadow(mesh(new T.PlaneGeometry(1.66, .54), boardTex(L))); bt.position.set(0, 1.1, .154); g.add(bt);
       [-1, 1].forEach(s => blob(g, pl(c[0]), [s * .44, 1.62, .02], [.12, .26, .08], [0, 0, s * .3]));
@@ -117,7 +117,7 @@
       // fight (the board comes from the royal cemetery where Queen Puabi lay). A tall strip of two shell squares on the deer's long legs,
       // the face on the top square, small antlers. R lapis strips inlaid down both sides; SR the frame in red lacquer; SSR / UR
       // mother-of-pearl with gems
-      const fm = L ? LAC(0x0e0a14) : R2 ? LAC(0x6a1a10) : wood(0x5a3a24); K.sq(g, fm, [0, 1.2, 0], [.86, 1.66, .26], .2);
+      const fm = R2 ? LAC(0x6a1a10) : wood(0x5a3a24); K.sq(g, fm, [0, 1.2, 0], [.86, 1.66, .26], .2);
       const bt = noShadow(mesh(new T.PlaneGeometry(.74, 1.5), L ? bridgeTex('#1a1420', '#e8eefa') : R2 ? bridgeTex('#b8483a') : bridgeTex())); bt.position.set(0, 1.2, .132); g.add(bt);
       craftFrame(g, tier, { p: [0, 1.2, .134], w: .86, h: 1.66, b: .1, col: 0x1a1420, ri: 0xb8483a, n: 4 });
       [-1, 1].forEach(s => { put(g, cyl(.05, .04, .5, pl(c[0]), 10), [s * .26, .2, 0]); blob(g, fixed(0x3a2a20), [s * .26, .03, .04], [.07, .04, .08]); });
@@ -132,7 +132,7 @@
     } else if (k === 'eye') {
       // (メダマモー) the eye square — the commonest square of the board, five eyes in a cross — with the bull's head: horns, ears, a
       // muzzle under the middle eye. R carved red-limestone corners; SR the plaque on a lapis-lacquered block; SSR / UR mother-of-pearl
-      const bk = L ? LAC(0x0e0a14) : R2 ? LAC(0x14204a) : fixed(0x3a2a20, { rough: .7 }); K.sq(g, bk, [0, 1.0, -.08], [1.4, 1.4, .3], .2);
+      const bk = R2 ? LAC(0x14204a) : fixed(0x3a2a20, { rough: .7 }); K.sq(g, bk, [0, 1.0, -.08], [1.4, 1.4, .3], .2);
       K.sq(g, fixed(SHELL, { rough: .5 }), [0, 1.0, .04], [1.24, 1.24, .12], .2);
       const et = noShadow(mesh(new T.PlaneGeometry(1.2, 1.2), L ? eyeTex('#dce8f6', '#1a2a6a') : R2 ? eyeTex('#b8483a', '#f6efe0') : eyeTex())); et.position.set(0, 1.0, .102); g.add(et);
       craftFrame(g, tier, { p: [0, 1.0, .104], w: 1.3, h: 1.3, b: .12, col: 0x14204a, ri: 0xf6efe0 });
@@ -147,7 +147,7 @@
     } else if (k === 'ziggurat') {
       // (ウルナンムオン, UR) the rosette square set on the ziggurat that Ur-Nammu raised, the lion's mane round it. R shell-and-lapis
       // inlay round the rosette and on the terraces; SR glazed blue brick, a red band; SSR / UR black bitumen terraces, mother-of-pearl, gems
-      const zm = L ? LAC(0x120c0a) : R2 ? LAC(0x2a5ab8) : fixed(c[0], { rough: .8 }), zm2 = L ? LAC(0x1e1612) : R2 ? LAC(0x1a3a8a) : fixed(shade(c[0], -.1), { rough: .8 });
+      const zm = R2 ? LAC(0x2a5ab8) : fixed(c[0], { rough: .8 }), zm2 = R2 ? LAC(0x1a3a8a) : fixed(shade(c[0], -.1), { rough: .8 });
       [[1.8, .5, 0], [1.4, .45, .5], [1.0, .4, .95]].forEach(([w, h, y0], i) => { K.sq(g, i % 2 ? zm2 : zm, [0, y0 + h / 2, 0], [w, h, w * .8], .15); craftFrame(g, tier, { p: [0, y0 + h / 2, w * .4 + .004], w: w - .02, h: h - .02, b: .1, col: 0xb8483a, ri: 0x2a4aa8, n: 4 }); });
       K.sq(g, fixed(0x8a6a4a, { rough: .8 }), [0, .5, .76], [.32, 1.0, .1], .2, [-.5, 0, 0]);
       for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; blob(g, pl(i % 2 ? 0xc8602a : 0xa84a24), [Math.sin(a) * .62, 1.74 + Math.cos(a) * .55, -.05], [.14, .18, .08], [0, 0, -a]); }

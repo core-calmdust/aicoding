@@ -88,7 +88,7 @@
     } else if (k === 'ditch') {
       // (メプルコン) the ditch round the board: a padded green ring standing up, the fox's face on a maple disc caught in it, the
       // ears on top of the ring, a bushy tail. R a cap, SR a scarf and a ring of maple leaves
-      const dm = R2 ? LAC(0x0e3a22) : fixed(0x1e5a34, { rough: .9 }), rim = L ? LAC(0x0e3a22) : R2 ? BRASS() : wood(0x6a3a20);
+      const dm = R2 ? LAC(0x0e3a22) : fixed(0x1e5a34, { rough: .9 }), rim = R2 ? BRASS() : wood(0x6a3a20);
       put(g, tor(.68, .2, dm), [0, 1.1, -.04]); put(g, tor(.9, .06, rim), [0, 1.1, -.04]);
       craftRing(g, tier, { p: [0, 1.1, .17], r: .9, w: .14, col: 0xc8202c, ri: 0xf4ead8, n: 12 });
       put(g, cyl(.48, .48, .12, wood(0xe8742a, { under: 0xc85a1a, uk: .3 }), 40), [0, 1.1, 0], [Math.PI / 2, 0, 0]);

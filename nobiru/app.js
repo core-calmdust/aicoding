@@ -642,7 +642,7 @@ function ensureBoard() {
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
     onLayout: () => playLayout(),
-    maxCell: () => widePlay() && innerWidth / innerHeight < 1.2 ? 180 : 144,   // (review 4: a tall window's small room fills its row's width)
+    maxCell: () => widePlay() && innerWidth / innerHeight < 1.2 ? 400 : 144,   /* (review 5: a tall window — the room fills the height, no cap) */   // (review 4: a tall window's small room fills its row's width)
   });
   return board;
 }
@@ -737,7 +737,11 @@ function playLayout() {
     const nt = $('#pNote');
     if (!tall) {
       // [column | room | column] stay together round the room (a small room does not leave its columns at the window's edges)
-      let t = F.t, h = F.h; if (h < PL.minCol) { t = F.t + F.h / 2 - PL.minCol / 2; h = PL.minCol; }
+      // (review 5「左右の札がほぼ空」) both columns as tall as the fuller one's contents (not the room's whole height), centred on the room
+      Object.assign(side.style, { width: S + 'px', height: 'auto' }); Object.assign(col2.style, { width: S + 'px', height: 'auto' });
+      const nt0 = $('#pNote'); if (nt0) nt0.classList.remove('compact', 'fade');
+      const natural = Math.max(side.scrollHeight, col2.scrollHeight), hMax = Math.max(F.h, 360);
+      let h = Math.min(natural, Math.max(hMax, 360)), t = F.t + F.h / 2 - h / 2; if (t < 8) t = 8;
       const lx = Math.max(M, Math.round(F.l - Gp - S)), rx = Math.min(vw - M - S, Math.round(F.l + F.w + Gp)), half = Math.min(F.l + F.w / 2 - lx, rx + S - (F.l + F.w / 2));
       const L = Math.round(F.l + F.w / 2 - half), R = Math.round(F.l + F.w / 2 + half - S);   // (symmetric about the room's centre)
       Object.assign(side.style, { left: L + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
@@ -1187,15 +1191,19 @@ function wire() {
     back: () => { if (document.body.dataset.screen !== 'home') appBack(); else if (history.state && history.state.htab) history.back(); else setTab('daily'); },
   });
 }
+window.atlasAchHold = () => !!(($('#rulesWrap') && !$('#rulesWrap').hidden) || ($('#mw') && !$('#mw').hidden) || document.querySelector('.ssk-ov, [data-hmodal]') || document.body.classList.contains('paused'));
 async function boot() {
   applyLang(); applyTheme(); wire();
   if (window.NobiAqua) NobiAqua.onChange(() => { applyTheme(); const sc = document.body.dataset.screen; if (STAGES && sc === 'home') renderHome(); else if (STAGES && sc === 'level') openLevel(curLevel); });
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
-  try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
+  try { history.replaceState(history.state && history.state.scr === 'home' && history.state.htab && !history.state.hfModal ? { scr: 'home', htab: 1 } : { scr: 'home' }, ''); } catch (e) {}   // (a reload on a tab keeps its spare entry: no new one each time)
   if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
+  // (独立レビュー5「13番」) a tab restored from the save gets its spare history entry too, so a shared dialog's close (its own back) lands
+  // on that entry instead of the plain home entry (which the popstate turned into ホーム)
+  tabNav();
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
   if (M && !q0.get('stage') && !q0.get('daily')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }

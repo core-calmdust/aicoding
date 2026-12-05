@@ -84,12 +84,12 @@
       // (パチャロット) the street-corner domino table of the Caribbean, as a parrot: four legs, the painted apron is the face (a hooked beak),
       // the felt top with the line of play, the crest, a wing slamming a tile down. R corner cup-holders and a bone inlay round the felt;
       // SR the table lacquered, a brass rail round the felt; SSR a mother-of-pearl rail with gems
-      const lg = L ? LAC(0x0e0a0c) : R2 ? LAC(0x5a1a10) : wood(0x8a5a30), ap = L ? LAC(0x0e0a0c) : R2 ? LAC(0x1f7a4a) : pl(0x2aa058);   // SSR: black lacquer for the raden
+      const lg = R2 ? LAC(0x5a1a10) : wood(0x8a5a30), ap = R2 ? LAC(0x1f7a4a) : pl(0x2aa058);   // SSR: black lacquer for the raden
       [[-.56, -.36], [.56, -.36], [-.56, .36], [.56, .36]].forEach(([x0, z0]) => { put(g, cyl(.065, .055, .56, lg, 12), [x0, .28, z0]); blob(g, lg, [x0, .03, z0 + .02], [.09, .04, .1]); });
       const AS = [1.34, .6, .9]; K.sq(g, ap, [0, .86, 0], AS, .32);
       const front = K.sqs(V3(0, .86, 0), AS, .32);
       craftFrame(g, tier, { p: [0, .86, AS[2] / 2 + .004], w: 1.3, h: .56, b: .08, col: 0xc8202c, ri: 0xf4ead8 });
-      K.sq(g, L ? LAC(0x0e0a0c) : R2 ? LAC(0x4a140c) : wood(0x6a4024), [0, 1.2, 0], [1.62, .12, 1.18], .25); K.sq(g, fixed(0x1f7a4a, { rough: .95 }), [0, 1.265, 0], [1.46, .03, 1.02], .2);
+      K.sq(g, R2 ? LAC(0x4a140c) : wood(0x6a4024), [0, 1.2, 0], [1.62, .12, 1.18], .25); K.sq(g, fixed(0x1f7a4a, { rough: .95 }), [0, 1.265, 0], [1.46, .03, 1.02], .2);
       craftFrame(g, tier, { p: [0, 1.285, 0], w: 1.6, h: 1.16, b: .09, col: 0xc8202c, ri: 0xf4ead8, rx: -Math.PI / 2 });
       const lay = (a, b, x0, z0, rot) => { const t = tileG(.15, .3, a, b, { d: .06, line: '#9a8a70', col: R2 }); t.rotation.set(-Math.PI / 2, 0, rot); t.position.set(x0, 1.3, z0); g.add(t); };
       lay(3, 5, -.5, .18, Math.PI / 2); lay(5, 5, -.27, .18, 0); lay(5, 2, -.04, .18, Math.PI / 2); lay(2, 6, .27, .18, Math.PI / 2);
@@ -170,7 +170,7 @@
       // (ロクレオ, UR) the double-six set itself — its 28 tiles in their wooden box with the sliding lid half open, the [6|6] on the lid, the
       // lion's mane of tiles round it. R carved brass corner caps and a lock, the tiles' tops showing; SR a lacquered box, a red band;
       // SSR / UR the treasure box: a mother-of-pearl lid band set with gems
-      const bm = L ? LAC(0x0e0a0c) : R2 ? LAC(0x6a0a10) : wood(0x8a5a30, { under: 0x5a3a20, uk: .3 }), BS = [1.3, 1.5, .7], cy = 1.0;
+      const bm = R2 ? LAC(0x6a0a10) : wood(0x8a5a30, { under: 0x5a3a20, uk: .3 }), BS = [1.3, 1.5, .7], cy = 1.0;
       K.sq(g, bm, [0, cy, 0], BS, .12);
       for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) K.sq(g, ivory(), [-.48 + i * .19, cy + .62 + r * .02, -.18 + r * .22], [.16, .2, .08], .3);
       const lid = new T.Group(); K.sq(lid, L ? nacreM() : bm, [0, 0, 0], [1.26, 1.1, .08], .1); const ld = noShadow(mesh(new T.PlaneGeometry(.5, 1.0), dmFace(6, 6, R2, '#9a8a70'))); ld.position.z = .042; ld.rotation.z = Math.PI / 2; ld.scale.set(1.6, .9, 1); lid.add(ld);
