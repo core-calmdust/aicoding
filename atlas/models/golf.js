@@ -1232,5 +1232,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, flow, flagWave, sea, mill, waterize, WT, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { build, ball, item, scenery, flow, flagWave, sea, mill, waterize, lavaize, WT, THEME, LOOKS, BASE, BALLC, SKC };
 })();
