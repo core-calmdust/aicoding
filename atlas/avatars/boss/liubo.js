@@ -6,13 +6,14 @@
 (function () {
   'use strict';
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
-  const { K, T, V3, blob, mesh, M, ell, face, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const { K, T, V3, blob, mesh, M, ell, face: kface, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, PROPS, capeOn } = AtlasBoss3D.kit;
+  const face = (g, surf, o = {}) => { if (o.eyes !== 'none') g.userData.faceAt = { surf, o }; return kface(g, surf, o); };   // (remembered for the face's cartouche)
   const LAC = 0x2a1a18, VER = 0xc8452c, IVORY = 0xf2e6c8, STONE = 0xa89c88;
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const cylS = (c, r) => (u, v) => { const a = Math.asin(Math.max(-1, Math.min(1, u / r))); return { p: V3(c.x + Math.sin(a) * r, c.y + v, c.z + Math.cos(a) * r), n: V3(Math.sin(a), 0, Math.cos(a)) }; };
   const brows = (g, surf, gap, v) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * .32); g.add(b); });
   const stars = (g, y, R = 1.3, z = 1) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], (.07 + (i % 3) * .025) * z); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
-  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { if (!OWNH.has(kind) && kind !== 'bigcrown') return null; const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s * 1.3); hg.position.set(...p); hg.rotation.set(rx, 0, rz); g.add(hg); return hg; };
+  const hatOn = (g, kind, hc, L, p, s = .8, rz = 0, rx = 0) => { if (!OWNH.has(kind) && kind !== 'bigcrown') return null; const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s * 1.3); hg.position.set(...p); hg.rotation.set(rx, 0, rz); hg.userData.hat = true; g.add(hg); return hg; };
   const plane = (g, w, h, m, p, rot) => { const o = put(g, mesh(new T.PlaneGeometry(w, h), m), p, rot); noShadow(o); return o; };
   // the liubo board's face: the TLV marks (T in the middle of each edge, L in the corners and mid-edges, V at the corners), the square
   // "water" in the centre; ink = the marks' colour, bg = the board (or transparent)
@@ -41,30 +42,68 @@
   const OUTFIT = false, OWNH = new Set(['lbguan']);   // (the SR outfits and the generic hats are off: own hats of this game only, and the UR's crown)
   const PEARL = [0xf6f0ff, 0xf0fbff, 0xfff4f6];
   const patTex = (key, base, A, B) => { const mt = K.decal('pat-' + 'liubo' + key, 128, 128, (x, W) => { x.fillStyle = base; x.fillRect(0, 0, W, W); x.strokeStyle = A; x.lineWidth = W * .04; x.lineCap = 'round'; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const u = W * (.25 + .5 * k), v = W * (.25 + .5 * j); x.beginPath(); for (let t = 0; t < 30; t++) { const a = t * .5, r = t * W * .007; x.lineTo(u + Math.cos(a) * r, v + Math.sin(a) * r); } x.stroke(); } x.strokeStyle = B; x.lineWidth = W * .03; x.strokeRect(W * .05, W * .05, W * .9, W * .9); }); const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 1.5); t.needsUpdate = true; return t; };
-  const pearlTex = (key, A, B, tint) => { const mt = K.decal('pearl-' + 'liubo' + key, 128, 128, (x, W) => { const gr = x.createLinearGradient(0, 0, W, W); ['#fbf4ff', '#e8f6ff', '#fff0f4', '#f0fff4', '#fbf4ff'].forEach((c, i) => gr.addColorStop(i / 4, c)); x.fillStyle = gr; x.fillRect(0, 0, W, W); x.globalAlpha = .42; x.fillStyle = tint; x.fillRect(0, 0, W, W); x.globalAlpha = 1;
-      for (let i = 0; i < 9; i++) { x.strokeStyle = ['rgba(180,150,255,.28)', 'rgba(120,210,255,.28)', 'rgba(170,255,210,.28)'][i % 3]; x.lineWidth = W * .05; x.beginPath(); x.moveTo(0, i * W / 8); x.bezierCurveTo(W * .3, i * W / 8 - W * .1, W * .7, i * W / 8 + W * .1, W, i * W / 8); x.stroke(); } x.strokeStyle = A; x.lineWidth = W * .04; x.lineCap = 'round'; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const u = W * (.25 + .5 * k), v = W * (.25 + .5 * j); x.beginPath(); for (let t = 0; t < 30; t++) { const a = t * .5, r = t * W * .007; x.lineTo(u + Math.cos(a) * r, v + Math.sin(a) * r); } x.stroke(); } x.strokeStyle = B; x.lineWidth = W * .03; x.strokeRect(W * .05, W * .05, W * .9, W * .9); }); const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 1.5); t.needsUpdate = true; return t; };
+  const pearlTex = (key, A, B, tint, rep = 1.5) => { const mt = K.decal('pearl-' + 'liubo' + key, 128, 128, (x, W) => { const gr = x.createLinearGradient(0, 0, W, W); ['#fbf4ff', '#e8f6ff', '#fff0f4', '#f0fff4', '#fbf4ff'].forEach((c, i) => gr.addColorStop(i / 4, c)); x.fillStyle = gr; x.fillRect(0, 0, W, W); x.globalAlpha = .42; x.fillStyle = tint; x.fillRect(0, 0, W, W); x.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) { x.strokeStyle = ['rgba(180,150,255,.28)', 'rgba(120,210,255,.28)', 'rgba(170,255,210,.28)'][i % 3]; x.lineWidth = W * .05; x.beginPath(); x.moveTo(0, i * W / 8); x.bezierCurveTo(W * .3, i * W / 8 - W * .1, W * .7, i * W / 8 + W * .1, W, i * W / 8); x.stroke(); } x.strokeStyle = A; x.lineWidth = W * .04; x.lineCap = 'round'; for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { const u = W * (.25 + .5 * k), v = W * (.25 + .5 * j); x.beginPath(); for (let t = 0; t < 30; t++) { const a = t * .5, r = t * W * .007; x.lineTo(u + Math.cos(a) * r, v + Math.sin(a) * r); } x.stroke(); } x.strokeStyle = B; x.lineWidth = W * .03; x.strokeRect(W * .05, W * .05, W * .9, W * .9); }); const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep, rep); t.needsUpdate = true; return t; };
   const hexS = c => '#' + new T.Color(c).getHexString();
-  const craft = (g, tier) => { g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); }); const big = bb.getSize(new T.Vector3()).length() * .1;
-    const size = new Map(), sp = new T.Sphere(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || mt.map || o.userData.fx || !mt.color || mt.transparent || !o.geometry.attributes.uv) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); size.set(mt, Math.max(size.get(mt) || 0, sp.radius)); });
-    let n = 0; size.forEach((r, mt) => { const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4) return; const ex = mt.userData.u; n++;
+  const craft = (g, tier, V = { i: 0, pearl: 0xf6f0ff, rep: 1.5 }) => { g.updateMatrixWorld(true); const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) bb.expandByObject(ch); }); const big = bb.getSize(new T.Vector3()).length() * .1;
+    const size = new Map(), sp = new T.Sphere(); g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || mt.map || o.userData.fx || o.userData.cart || !mt.color || mt.transparent || !o.geometry.attributes.uv) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); size.set(mt, Math.max(size.get(mt) || 0, sp.radius)); });
+    const FA = g.userData.faceAt, fc = FA ? FA.surf(0, FA.o.v || 0).p : null, fr = FA ? (FA.o.gap || .3) + (FA.o.er || .1) * 3 : 0, near = new Set();
+    if (fc) g.traverse(o => { const mt = o.isMesh && o.material; if (!mt || !o.geometry.boundingSphere) return; sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); if (sp.center.distanceTo(fc) < fr && sp.radius < fr * .7) near.add(mt); });
+    let n = 0; size.forEach((r, mt) => { if (near.has(mt)) return;   // (the face's own plate / muzzle stays plain)
+ const hsl = {}; mt.color.getHSL(hsl); if (hsl.l < .16 && hsl.s < .4) return; const ex = mt.userData.u; n++;
       const isGold = hsl.h > .1 && hsl.h < .16 && hsl.s > .6 && hsl.l > .5;
       let base;
       if (tier === 1) base = new T.Color().setHSL(hsl.h, Math.min(1, hsl.s + .18), Math.max(.12, hsl.l - .12));
       else if (tier === 2) base = new T.Color(hsl.l > .45 ? 0xc0301e : 0x161012).lerp(mt.color, .1);
-      else base = new T.Color(PEARL[n % 3]).lerp(mt.color, isGold ? .05 : .38);   // (a pale, pearly version of its own colour: the body keeps its identity)
+      else base = new T.Color(n % 2 ? V.pearl : PEARL[(n + V.i) % 3]).lerp(mt.color, isGold ? .05 : .38);   // (a pale, pearly version of its own colour: the body keeps its identity)
       mt.clearcoat = tier >= 2 ? 1 : .4; mt.clearcoatRoughness = .06; mt.roughness = Math.min(mt.roughness, tier >= 2 ? .3 : .55);
-      if (r > big * .5) { mt.map = tier === 3 ? pearlTex(n % 3 + 'x' + mt.color.getHexString(), '#c8301e', '#d8a840', hexS(isGold ? 0xfff4fa : mt.color)) : patTex(tier + 'x' + base.getHexString(), hexS(base), tier === 1 ? '#2a1a14' : '#e0b048', tier === 1 ? hexS(base.clone().offsetHSL(0, 0, -.2)) : '#e0b048'); mt.color.set(0xffffff); }
+      if (r > big * .5) { mt.map = tier === 3 ? pearlTex(n % 3 + 'x' + mt.color.getHexString() + V.i, '#' + new T.Color(GEMS[(V.i + n) % GEMS.length]).getHexString(), '#d8a840', hexS(isGold ? 0xfff4fa : mt.color), V.rep) : patTex(tier + 'x' + base.getHexString(), hexS(base), tier === 1 ? '#2a1a14' : '#e0b048', tier === 1 ? hexS(base.clone().offsetHSL(0, 0, -.2)) : '#e0b048'); mt.color.set(0xffffff); }
       else mt.color.copy(tier === 3 ? new T.Color(isGold ? 0xf4ecff : mt.color.clone().offsetHSL(0, .2, 0)) : base);
       if (tier === 3) { mt.metalness = 0; if (mt.sheen) mt.sheen.set(0xe8d8ff).multiplyScalar(.5); }
       if (ex) { ex.uUnder.value.copy(base.clone().offsetHSL(0, 0, -.12)).convertSRGBToLinear(); if (tier === 3) ex.uGlow.value = .06; }
       mt.needsUpdate = true; }); };
   const kitPiece = (i, sr, L) => { const pg = new T.Group(), pm = L ? goldM() : sr ? fixed(i % 2 ? 0xc8301e : 0x1a1414, { rough: .15 }) : pl(i % 2 ? 0x8a5a38 : 0x5a3a24, { rough: .7 }); K.sq(pg, pm, [0, .12, 0], [.16, .24, .16], .3); if (sr || L) put(pg, tor(.09, .015, L ? AtlasBoss3D.kit.gemM(0x4ad8a0) : fixed(0xd8a840, { rough: .2 })), [0, .24, 0], [Math.PI / 2, 0, 0]); return pg; };
+  /* ---- 六巡目（2026-12-05）：顔は模様をかけない（顔のまわりは元の色のカルトゥーシュ＝絵付けの白抜き、R は色の縁、SR は金属の縁、SSR は宝石の縁）。
+     体ごとに：R の駒（数・左右・積み・倒し）、SR の形の発展（このゲームの模様の冠飾り・腕木・脚の組み合わせ）、SSR の螺鈿の色・宝石・模様の細かさ ---- */
+  const hashK = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const motif = (i, mt) => { const q = new T.Group(); put(q, tor(.08, .025, mt, Math.PI * 1.5), [-.05, 0, 0]); put(q, tor(.06, .025, mt, Math.PI * 1.5), [.07, .02, 0], [0, 0, Math.PI]); return q; };
+  const GEMS = [0xff3d6e, 0x3ab0ff, 0x4ad86a, 0xa86aff, 0xffb02a, 0x2ad8c8, 0xff6a3a];
+  const bodyBox = g => { const bb = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx && !ch.userData.hat) bb.expandByObject(ch); }); return bb; };
+  const cartouche = (g, tier, V) => { const F = g.userData.faceAt; if (!F) return; const { surf, o } = F, er = o.er || .1, gap = o.gap || .3, v = o.v || 0, s0 = surf(0, v - er * .7);
+    const col = new T.Color(0xfff6ea), hl = {}; col.getHSL(hl); hl.h = .08;   // (a plain ivory reserve, as a cartouche left white in a painted ground)
+    const fr = tier === 1 ? '#' + new T.Color().setHSL(hl.h, .5, .45).getHexString() : tier === 2 ? '#' + new T.Color(0xc89a3a).getHexString() : '#' + new T.Color(GEMS[V.i % GEMS.length]).getHexString();
+    const w = 2 * (gap + er * 2.3), h = er * 5.6, mt = M({ map: K.decal('cart-' + 'liubo' + tier + col.getHexString() + V.i, 128, 128, (x, W) => { x.clearRect(0, 0, W, W); x.fillStyle = fr; x.beginPath(); x.ellipse(W / 2, W / 2, W * .49, W * .49, 0, 0, 7); x.fill(); x.fillStyle = '#' + col.getHexString(); x.beginPath(); x.ellipse(W / 2, W / 2, W * (tier === 1 ? .46 : .42), W * (tier === 1 ? .46 : .42), 0, 0, 7); x.fill();
+        if (tier === 3) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; x.fillStyle = k % 2 ? '#fff6e0' : fr; x.beginPath(); x.arc(W / 2 + Math.cos(a) * W * .455, W / 2 + Math.sin(a) * W * .455, W * .03, 0, 7); x.fill(); } }).map, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -1 });
+    const c0 = surf(0, v - er * .7), n0 = surf(-w * .4, v - er * .7), n1 = surf(w * .4, v - er * .7), ang = Math.acos(Math.min(1, n0.n.dot(n1.n))), Rc = ang > .01 ? n0.p.distanceTo(n1.p) / ang : 50;
+    const geo = new T.SphereGeometry(Rc, 64, 40, Math.PI / 2 - w / Rc / 2, w / Rc, Math.PI / 2 - h / Rc / 2, h / Rc); geo.translate(0, 0, -Rc);   // (a fine mesh: the coarse one sank into the head)
+    const dm = mesh(geo, mt); noShadow(dm); dm.userData.cart = true; K.stick(g, dm, c0, .007);
+    g.traverse(q => { const mm = q.material; if (q !== dm && mm && mm.transparent && mm.map && mm.depthWrite === false) q.translateZ(.008); });   // (the blush in front of it)
+  };
+  const forms = (g, tier, V) => { const bb = bodyBox(g), L = tier >= 3, mt = L ? fixed(V.pearl, { rough: .15, sheen: 0xe8d8ff, sheenK: .6 }) : fixed(0xc89a3a, { rough: .22, sheen: 0xfff4d0, sheenK: .5 }); mt.clearcoat = 1;
+    const gm = AtlasBoss3D.kit.gemM(GEMS[V.i % GEMS.length]), F = g.userData.faceAt, fc = F ? F.surf(0, (F.o.v || 0) - (F.o.er || .1) * .7).p : null, fr = F ? (F.o.gap || .3) + (F.o.er || .1) * 2.6 : 0;
+    const tg = []; g.children.forEach(ch => { if (!ch.userData.fx && !ch.userData.hat && !ch.userData.cart) tg.push(ch); }); g.updateMatrixWorld(true);
+    const rc = new T.Raycaster(), sc = .75 + (V.h % 4) * .08;
+    const at = (x, y, k) => { if (fc && Math.hypot(x - fc.x, y - fc.y) < fr) return; rc.set(new T.Vector3(x, y, 4), new T.Vector3(0, 0, -1)); const h = rc.intersectObjects(tg, true).find(q => q.face && q.object.material && !q.object.material.transparent); if (!h) return;
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.z < .35) return; const q = motif(k + V.i, mt); q.scale.setScalar(sc); q.position.copy(h.point).addScaledVector(n, .02); q.lookAt(q.position.clone().add(n)); g.add(q); if (L && k % 3 === 0) { const gb = blob(g, gm, [0, 0, 0], .045); gb.position.copy(h.point).addScaledVector(n, .07); } };
+    const x0 = bb.min.x + .12, x1 = bb.max.x - .12, y0 = bb.min.y + .16, y1 = bb.max.y - .12, nx = Math.max(3, Math.round((x1 - x0) / .26)), ny = Math.max(3, Math.round((y1 - y0) / .26));
+    if (V.f & 1) for (let k = 0; k <= nx; k++) at(x0 + (x1 - x0) * k / nx, y0, k);   // a frieze along the foot
+    if (V.f & 2) for (let k = 0; k <= nx; k++) at(x0 + (x1 - x0) * k / nx, y1, k + 1);   // a cresting along the top edge
+    if (V.f & 4) for (let k = 1; k < ny; k++) [x0, x1].forEach((x, s) => at(x, y0 + (y1 - y0) * k / ny, k + s));   // columns down both sides
+  };
   const tierUp = (g, tier, head, top, m, o = {}) => {
-    if (tier < 1) return;
-    g.updateMatrixWorld(true); const b0 = new T.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) b0.expandByObject(ch); });
-    const half = (b0.max.x - b0.min.x) / 2, cx = (b0.max.x + b0.min.x) / 2;
-    craft(g, tier);
-    if (!o.nopieces) [-1, 1].forEach((s, i) => { const pc = kitPiece(i, tier >= 2, tier >= 3); pc.position.set(cx + s * Math.min(.85, half * .85), 0, .08); pc.scale.setScalar(1.6); pc.traverse(ch => { ch.userData.fx = true; }); pc.userData.fx = true; g.add(pc); });
+    if (tier < 1 || m.guide) return;   // (the rules guides keep their plain look)
+    const h = hashK((m.body || '') + (m.c ? m.c[0] : 0)), i = h % 7, V = { h, i, f: [3, 5, 6, 1, 2, 4, 7][i], pearl: [0xf6eeff, 0xeefaff, 0xfff0f4, 0xf2fff4, 0xfff8e8, 0xf0f4ff, 0xfff0fa][(h >> 3) % 7], rep: 1.1 + ((h >> 6) % 5) * .25 };
+    g.updateMatrixWorld(true); const b0 = bodyBox(g), half = (b0.max.x - b0.min.x) / 2, cx = (b0.max.x + b0.min.x) / 2;
+    cartouche(g, tier, V);
+    craft(g, tier, V);
+    if (tier >= 2) forms(g, tier, V);
+    if (o.nopieces) return;
+    const np = 1 + (h >> 4) % 3, side = (h >> 7) % 2 ? 1 : -1, mode = (h >> 9) % 3;   // 1–3 pieces; on one side; in a row / stacked / one tipped over
+    for (let k = 0; k < np; k++) { const pc = kitPiece(k + i, tier >= 2, tier >= 3); pc.scale.setScalar(1.5);
+      if (mode === 1) pc.position.set(cx + side * Math.min(.85, half * .85), k * .1, .1);
+      else pc.position.set(cx + side * Math.min(.85, half * .85) - side * k * .32, 0, .1 + k * .12);
+      if (mode === 2 && k === np - 1) { pc.rotation.set(1.2, 0, side * .3); pc.position.y += .12; }
+      pc.traverse(ch => { ch.userData.fx = true; }); pc.userData.fx = true; g.add(pc); }
   };
 
   // a Han official's cap (jinxian guan): a black gauze cap, its front plate slanting up and back, red cords under the chin
@@ -74,7 +113,7 @@
   function body(sp, tier) {
     const m = sp.m, k = m.body, L = tier >= 3, R2 = tier >= 2, R1 = tier >= 1, c = m.c, g = new T.Group(), rank = sp.rank || 0;
     let eyes, head = [1.3, .8, .1], top = [0, 2.1, .1, 0], held = null;
-    const lac = L ? goldM() : pl(LAC, { rough: .35 }), ver = L ? goldM() : pl(VER, { rough: .45 });
+    const lac = L ? pl(0x2a1a2a, { rough: .2 }) : pl(LAC, { rough: .35 }), ver = L ? pl(0xd83a5a, { rough: .25 }) : pl(VER, { rough: .45 });   // (SSR: no gold body — the lacquer stays, inlaid with pearl by craft)
     if (k === 'owl') {
       // ヒナキョウ: the piece stood on end — the "owl" (梟) — a lacquered block standing up, ear tufts on its top corners, a red band
       const S = [1.0, 1.6, .76]; K.sq(g, pl(m.c[0] || 0x4a3428, { rough: .35 }), [0, .96, 0], S, .26);
@@ -161,7 +200,7 @@
       // ケイテイリュウ (UR): the heavy liubo board itself — a lacquered slab with the TLV marks and the water, standing as a dragon's body,
       // the head with the board's corner pieces for horns; R crown, SR cape and a bundle of sticks, SSR / UR gold and stars
       const S = [1.3, 1.3, .34]; K.sq(g, lac, [0, .82, 0], S, .2);
-      plane(g, 1.18, 1.18, tlvTex('lb-dragon' + (L ? 'g' : ''), { ink: L ? '#ffd65a' : '#e8c890', water: L ? 'rgba(255,214,90,.5)' : null }), [0, .82, .172]);
+      plane(g, 1.18, 1.18, tlvTex('lb-dragon' + (L ? 'p' : ''), { ink: L ? '#f4e8ff' : '#e8c890', water: L ? 'rgba(200,230,255,.5)' : null }), [0, .82, .172]);
       const f1 = fish(L, .8); f1.position.set(0, .82, .2); g.add(f1);
       const sk = pl(m.c[0] || VER, { rough: .6 }); const hc = V3(0, 1.82, .1), HR = [.5, .42, .44];
       blob(g, sk, [0, 1.82, .1], HR); blob(g, pl(0xffe8b0), [0, 1.66, .48], [.28, .16, .14]); [-1, 1].forEach(s => blob(g, fixed(0x2a1a18), [s * .08, 1.7, .6], [.03, .02, .01]));
