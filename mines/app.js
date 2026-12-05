@@ -664,7 +664,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0, onLayout: () => alignCtl(),
+    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0, fill: () => PCW.matches, onLayout: () => alignCtl(),
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onWrongStart: () => tip(t('g.startHere'), 2400),
     onChange: ev => { if (!G) return; if (ev.type === 'chordNo') tip(t('g.chordNo'), 2200); updCtl(); saveCur(); },
@@ -726,15 +726,41 @@ function setupPlay(P, head) {
 // column (the bar: ‹, CHAPTER · STAGE · mushrooms left, the clock, pause; and an information card: the ★★★ target as a bar that empties,
 // the chapter, its technique, the chapter's progress), the board as large as the window allows, the right column (the controls with
 // their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
-const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
+const PCW = matchMedia('(min-width:1000px) and (min-height:560px)');
 const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
 // the common header's height (--topH): PC and tablets keep it fixed on every screen (app.css, 2026-12-05 「共通ヘッダーは常に出ているように」)
 const HDRW = matchMedia('(min-width:761px) and (min-height:500px)');
-function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
+function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); pcLayout(); }
+// ---- PC: the bands beside the board (左右) or above and under it (上下), whichever gives the bigger cells (2026-12-05 ユーザー「PCでは
+// ブラウザサイズによってUIを盤の上下に回して盤を大きく表示したい」、橋をかけろ #5055/#5074/#5146 と同じ考え方). The window and the board's
+// shape decide: both layouts are worked out (board.js fitFor, the same rules as the board's own layout) and 上下 is taken when its cells
+// are bigger (1%). The frame is the whole board area and the bands keep one size for every stage (only the window changes them); the
+// bands and the frame share their edges (左右: the same top and bottom; 上下: the same left and right).
+let PCV = false;
+function pcLayout() {
+  const pl = $('#play'), P = G && G.bp;
+  if (!pl) return;
+  if (!PCW.matches || !P) { if (PCV) { PCV = false; document.body.classList.remove('pv'); } ['--fw', '--fhh', '--tb', '--bb'].forEach(k => pl.style.removeProperty(k)); return; }
+  const W = Math.min(1880, document.documentElement.clientWidth), H = innerHeight, vw = innerWidth / 100, cl = (a, v, b) => Math.max(a, Math.min(b, v));
+  const topH = parseFloat(document.body.style.getPropertyValue('--topH')) || 60, padT = topH + 16, padB = 20, px = cl(20, 2 * vw, 40);
+  const side = cl(230, 15.5 * vw, 310), gap = cl(16, 1.6 * vw, 28), rg = 16;
+  const tb = Math.round(cl(76, Math.min(innerWidth, H) * .09, 96)), bb = tb - 8;
+  // 左右: the board area between the columns (no wider than 1.4 × its height)
+  const ahH = Math.floor(H - padT - padB), fwH = Math.floor(Math.min(W - 2 * px - 2 * side - 2 * gap, ahH * 1.4));
+  // 上下: the bands above and under; the column as wide as the window allows (no wider than 1.4 × the board's height, at least 720)
+  const ahV = Math.floor(H - padT - padB - tb - bb - 2 * rg), fwV = Math.floor(Math.min(W - 2 * px, Math.max(720, ahV * 1.4)));
+  const cH = HB.fitFor(P, fwH, ahH, PC_CS), cV = HB.fitFor(P, fwV, ahV, PC_CS);
+  const v = ahV > 240 && cV > cH * 1.01;
+  PCV = v; document.body.classList.toggle('pv', v); document.body.classList.toggle('pvn', v && fwV < 1150);   // 上下 on a narrow column: the bar alone (the info strip would cut its words)
+  pl.style.setProperty('--fw', (v ? fwV : fwH) + 'px'); pl.style.setProperty('--fhh', (v ? ahV : ahH) + 'px');
+  pl.style.setProperty('--tb', tb + 'px'); pl.style.setProperty('--bb', bb + 'px');
+  pcLayout.last = { v, cH: Math.round(cH), cV: Math.round(cV), fwH, ahH, fwV, ahV, tb, bb };
+}
 addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { pcFit(); if (document.body.dataset.screen === 'play' && board) board.resize(); }, 60); });
 addEventListener('DOMContentLoaded', () => { pcFit(); if (window.ResizeObserver) { const t = $('#home .top'); if (t) new ResizeObserver(() => pcFit()).observe(t); } });
 HDRW.addEventListener && HDRW.addEventListener('change', () => { pcFit(); if (board) setTimeout(() => board.resize(), 30); });
 PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
+window.MinesPcLayout = () => pcLayout.last;   // (checks) the last layout choice and both sizes
 // (quality-bar 2026-12-05「ボタン帯が盤より細く浮く」の再発防止) phones and tablets: the control tray takes exactly the board frame's width and
 // edges (the board, not the screen, decides the column); PC keeps its right-hand column
 function alignCtl() {

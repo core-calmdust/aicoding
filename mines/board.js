@@ -380,12 +380,19 @@ function create(canvas, opts) {
   const live = i => !P.on || P.on[i];
   B.cellRect = i => L && P ? cellRect(i) : null;
   // ---- the still buffer
+  // the wooden frame (css px in the canvas). (PC, 2026-12-05 「盤の枠と上下の帯を面に関係なく同じ大きさに」) opts.fill: the frame is the
+  // whole board area, the same on every stage, and the comb sits in its middle; otherwise it follows the comb
+  function fRect() {
+    if (opts.fill && opts.fill() && !opts.mini) return { x: 0, y: 0, w: L.W, h: L.H };
+    if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; }
+    const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 };
+  }
   // the hive's still picture: a hive frame of honey-coloured wood (grain, a lit edge, a soft shadow), the comb's wax mass following
   // the shape (each cell's wall), then every cell — capped wax, or an opened honey cell with its number
   function drawHive() {
     const g = bctx, d = L.dpr, cs = S.cs, hp = PAL.honey, r = L.r * d, ho = L.ho;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
-    const fx = (L.bx - L.pad * .55) * d, fy = (L.by - L.pad * .55) * d, fw = (L.bw + L.pad * 1.1) * d, fh = (L.bh + L.pad * 1.1) * d, fr = r * .9;
+    const FR = fRect(), fx = FR.x * d, fy = FR.y * d, fw = FR.w * d, fh = FR.h * d, fr = r * .9;
     if (!opts.mini) {
       g.save(); g.shadowColor = 'rgba(110,60,10,.35)'; g.shadowBlur = r * .9; g.shadowOffsetY = r * .3;
       const wg = g.createLinearGradient(0, fy, 0, fy + fh); wg.addColorStop(0, hp.rim[0]); wg.addColorStop(1, hp.rim[1]); g.fillStyle = wg; rr(g, fx, fy, fw, fh, fr); g.fill(); g.restore();
@@ -428,17 +435,18 @@ function create(canvas, opts) {
     const g = bctx, d = L.dpr, cs = S.cs;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
     const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * (L.narrow ? .9 : .62));
+    const FR = fRect(), FX = Math.round(FR.x * d), FY = Math.round(FR.y * d), FW = Math.round(FR.w * d), FH = Math.round(FR.h * d);   // the wooden tray (PC: the whole board area)
     // the frame: a tray of warm wood (grain lines, a lit top edge), a soft shadow under it on the page, the inner shade
     g.save(); g.shadowColor = 'rgba(70,50,20,.35)'; g.shadowBlur = cs * .45; g.shadowOffsetY = cs * .14;
-    const fr = g.createLinearGradient(0, by - pad, 0, by + bh + pad); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);
-    g.fillStyle = fr; rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.fill(); g.restore();
-    g.save(); rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.clip();
+    const fr = g.createLinearGradient(0, FY, 0, FY + FH); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);
+    g.fillStyle = fr; rr(g, FX, FY, FW, FH, cs * .42); g.fill(); g.restore();
+    g.save(); rr(g, FX, FY, FW, FH, cs * .42); g.clip();
     { const rn = prng(77 + bw + bh), gw = pal.grainW || mix(pal.rim[1], '#000000', .3); g.strokeStyle = rgba(gw, .22); g.lineWidth = Math.max(1, d * .8);
-      for (let k = 0; k < 26; k++) { const yy = by - pad + rn() * (bh + pad * 2), xx = bx - pad + rn() * (bw + pad * 2), ln = cs * (1.5 + rn() * 4), wv = cs * (.04 + rn() * .08);
+      for (let k = 0; k < 26; k++) { const yy = FY + rn() * FH, xx = FX + rn() * FW, ln = cs * (1.5 + rn() * 4), wv = cs * (.04 + rn() * .08);
         g.beginPath(); g.moveTo(xx, yy); g.bezierCurveTo(xx + ln * .33, yy - wv, xx + ln * .66, yy + wv, xx + ln, yy); g.stroke(); }
-      const vv = g.createLinearGradient(bx - pad, 0, bx + bw + pad, 0); vv.addColorStop(0, 'rgba(255,240,210,.1)'); vv.addColorStop(.5, 'rgba(255,240,210,0)'); vv.addColorStop(1, 'rgba(60,30,10,.1)'); g.fillStyle = vv; g.fillRect(bx - pad, by - pad, bw + pad * 2, bh + pad * 2); }
+      const vv = g.createLinearGradient(FX, 0, FX + FW, 0); vv.addColorStop(0, 'rgba(255,240,210,.1)'); vv.addColorStop(.5, 'rgba(255,240,210,0)'); vv.addColorStop(1, 'rgba(60,30,10,.1)'); g.fillStyle = vv; g.fillRect(FX, FY, FW, FH); }
     g.restore();
-    g.strokeStyle = 'rgba(255,244,215,.45)'; g.lineWidth = Math.max(1, d); rr(g, bx - pad + .5, by - pad + .5, bw + pad * 2 - 1, bh + pad * 2 - 1, cs * .42); g.stroke();
+    g.strokeStyle = 'rgba(255,244,215,.45)'; g.lineWidth = Math.max(1, d); rr(g, FX + .5, FY + .5, FW - 1, FH - 1, cs * .42); g.stroke();
     // the board sits a little into the wood: a dark seam all round the field
     g.strokeStyle = rgba(pal.rim[1], .9); g.lineWidth = Math.max(1, d * 1.5); g.strokeRect(bx - d * .75, by - d * .75, bw + d * 1.5, bh + d * 1.5);
     // soil everywhere first (opened cells show it; closed tiles sit on it)
@@ -749,7 +757,7 @@ function create(canvas, opts) {
   B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P && !L.hex) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
   B.resize = () => layout();
   // the frame's box on the host (css px): the page lines its other bands up with it (quality-bar 2026-12-05: the control tray as wide as the board)
-  B.frame = () => { if (!L || !P) return null; if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; } const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 }; };
+  B.frame = () => L && P ? fRect() : null;
   // for the hero's demo and the lessons: act as the player would
   B.act = (kind, i) => kind === 'flag' ? doFlag(i) : kind === 'chord' ? doChord(i) : doReveal(i);
   B.destroy = () => { cancelAnimationFrame(raf); raf = 0; P = null; ovl.remove(); };
@@ -801,5 +809,18 @@ function thumbHive(g, W, H, P, o) {
   if (o.ring) o.ring.forEach(i => { const [x, y] = C(i); hexPath(g, x, y, r * .9, ho); g.strokeStyle = rgba(hp.glow, .95); g.lineWidth = Math.max(1.5, r * .18); g.stroke(); });
   if (!o.open && !o.mask && r >= 4) { const [x, y] = C(P.s); hexPath(g, x, y, r * 1.05, ho); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1, r * .16); g.stroke(); }
 }
-window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites };
+// the cell a board area of W×H css px gives this board (the same rules as layout()/hexLayout() on a wide area, not a phone): app.js
+// compares the PC layouts (the bands beside the board or above and under it) and takes the one with the bigger cells
+function fitFor(P, W, H, cap) {
+  if (P.hex) {
+    const S3 = Math.sqrt(3), U = [];
+    for (let i = 0; i < P.N; i++) { if (!P.on[i]) continue; const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
+    const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { w: b - a, h: d - c }; };
+    const fit = bx => Math.min((W - 8) / (bx.w + 1.4), (H - 8) / (bx.h + 1.4), cap > 0 ? cap / S3 : 1e9);
+    const f0 = fit(box(false)), f1 = fit(box(true)); return 2 * (f1 > f0 * 1.08 ? f1 : f0);
+  }
+  const rot = P.h > P.w && W / Math.max(1, H) > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
+  return Math.min((W - 8) / (cols + .64), (H - 8) / (rows + .64), cap > 0 ? cap : 1e9);
+}
+window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites, fitFor };
 })();
