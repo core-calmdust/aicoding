@@ -2,7 +2,12 @@
    settings, rankings. Saves in localStorage 'aicoding-slither' (+ '-daily'). The board itself is board.js, the rules tour rules.js. */
 (function () {
 'use strict';
-const HE = window.SlitherEngine, HB = window.SlitherBoard, SND = window.SlitherSound, I = window.SLITHER_I18N;
+const HE = window.SlitherEngine, HB = window.SlitherBoard, I = window.SLITHER_I18N;
+// the sounds never stop the game (board.js safeSound: a call that throws is noted in the error log, the game goes on)
+const SND = HB.safeSound ? HB.safeSound(window.SlitherSound || {}) : (window.SlitherSound || {});
+const logErr = HB.logErr || ((w, e) => { try { console.error(w, e); } catch (er) {} });
+addEventListener('error', e => logErr('window', e.error || e.message));
+addEventListener('unhandledrejection', e => logErr('promise', e.reason));
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -215,7 +220,9 @@ function nextOpen() {
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
   return [cl, cs];
 }
-function renderHome() {
+// a part of home that throws never keeps the way home shut (‹, ホーム, back all call this before show('home'))
+function renderHome() { try { renderHome0(); } catch (e) { logErr('renderHome', e); } }
+function renderHome0() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
@@ -702,7 +709,7 @@ function ensureBoard() {
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 22 : 0; },
     onStart: () => { if (G && !G.running && !G.done && !G.paused) startTimer(); hideTip(); },
-    onMove: ev => { if (!G) return; if (ev.type === 'undo' || ev.type === 'reset') G.undos++; if (ev.type !== 'undo' && board) { const n = HE.badClues(G.P, board.marks).length + HE.badPoints(G.P, board.marks).length; if (n && !G.warned) { G.warned = 1; tip(t('g.bad'), 2600); } if (!n) G.warned = 0; } saveCur(); updCtl(); },
+    onMove: ev => { if (!G) return; clearWatch(); if (ev.type === 'undo' || ev.type === 'reset') G.undos++; if (ev.type !== 'undo' && board) { const n = HE.badClues(G.P, board.marks).length + HE.badPoints(G.P, board.marks).length; if (n && !G.warned) { G.warned = 1; tip(t('g.bad'), 2600); } if (!n) G.warned = 0; } saveCur(); updCtl(); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
   });
   return board;
@@ -824,14 +831,40 @@ let autoT = 0;
 // dialog started the next stage later on its own): any change of screen, the back button, a dialog or the page hidden cancels it,
 // and when it fires it checks that the clear card of the same game is still what is on screen
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
+/* (2026-12-06 ユーザー「すうじループ、相変わらず成功すると演出後止まります&他のボタンも押せません」) after a clear the card always comes:
+   the records and coins are kept in a try (an error there is noted and the card still shows), and if the card itself cannot be
+   built a plain one (CLEAR! · again · list / home) takes its place. A watchdog (clearWatch) calls this if the board says solved and
+   the card never came. */
 function cleared() {
-  if (!G || G.done) return; stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
+  if (!G || G.done) return;
+  try { cleared0(); }
+  catch (e) { logErr('cleared', e); try { clearFallback(); } catch (er) { logErr('clearFallback', er); } }
+}
+function clearFallback() {
+  if (!G) return; G.done = true; stopTimer();
+  const ov = $('#clearOv'), g = G;
+  ov.innerHTML = `<div class="cbox"><div class="ctitle">CLEAR!</div><div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${g.mode === 'daily' ? '' : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}<button class="btn go" id="cHome">${esc(t('home'))}</button></div></div>`;
+  ov.style.top = ov.style.insetInlineStart = '';
+  { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
+  ov.hidden = false; ov.classList.add('on');
+  $('#cHome').onclick = () => { closeClear(); goHome(); };
+  $('#cAgain').onclick = () => { closeClear(); if (g.mode === 'var') playVar(g.vk, g.s); else if (g.mode === 'stage') play(g.l, g.s); else playDaily(g.tier); };
+  if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (g.mode === 'var') openVSet(g.vk); else openLevel(g.l); };
+}
+let clearWatchT = 0;
+function clearWatch() {
+  clearTimeout(clearWatchT);
+  clearWatchT = setTimeout(() => { if (G && !G.done && board && board.cleared && board.puzzle === G.bp && document.body.dataset.screen === 'play') { logErr('clearWatch', 'the card did not come'); cleared(); } }, 1600);
+}
+function cleared0() {
+  stopTimer(); G.done = true; try { if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } } catch (e) { logErr('cleared.cur', e); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
   const late = (G.mode === 'stage' || G.mode === 'var') && G.par > 0 && ms > G.par;
   let stars = G.hintUsed ? 1 : (late ? 2 : 3);
   let best = false, first = false, gain = 0, title = 'CLEAR!', coins = 0, cBonus = 0, cLv = 0;
+  try {
   if (G.mode === 'stage') {
     const k = stKey(G.l, G.s), r = DB.st[k];
     first = !r;
@@ -859,8 +892,9 @@ function cleared() {
     if (first && M) { const c = M.dailyCoins(G.tier, G.hintUsed, DD.streak || 1); coins = c.total; cBonus = c.bonus; }
     saveD(); pushDaily(G.tier, ms);
   }
+  } catch (e) { logErr('cleared.records', e); }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : G.mode === 'var' ? (G.s + 1 < vSet(G.vk).s.length ? [G.vk, G.s + 1] : null) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
-  const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t;
+  const bestMs = (() => { try { return G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t; } catch (e) { return ms; } })();
   const spark = '<i></i>'.repeat(8);
   ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
@@ -879,10 +913,7 @@ function cleared() {
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); ov.style.top = ov.style.insetInlineStart = '';
     if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
-  if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
-  if (G.lvDone) lvDoneRun(ov, G.l);
-  // the time counts up to the result
-  { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
+  setTimeout(() => { if (!ov.hidden) ov.classList.add('on'); }, 120);   // (the fade-in never waits on a frame that does not come)
   // into a new LEVEL: the intermission first (levelIntro), then the stage
   const G0 = G, P0 = G && G.bp;
   const go = () => { autoT = 0; const mw = document.getElementById('mw'); if (ov.hidden || !G || G !== G0 || G.bp !== P0 || document.body.dataset.screen !== 'play' || document.hidden || (mw && !mw.hidden)) return; closeClear(); if (G.mode === 'var') { if (nxt) playVar(nxt[0], nxt[1]); return; } if (G.mode === 'stage') { if (nxt) { if (nxt[0] !== G.l) levelIntro(nxt[0], () => { if (document.body.dataset.screen === 'play' && G === G0) play(nxt[0], nxt[1]); }); else play(nxt[0], nxt[1]); } } else playDaily(nxt); };
@@ -891,6 +922,11 @@ function cleared() {
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'var') playVar(G.vk, G.s); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (G.mode === 'var') openVSet(G.vk); else openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
+  // the card's own effects come after its buttons work (an error in one of them leaves the buttons answering)
+  if (coins) { try { earn(coins); } catch (e) { logErr('cleared.earn', e); } setTimeout(() => { try { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); } catch (e) { logErr('cleared.coinFly', e); } }, 900); }
+  if (G.lvDone) { try { lvDoneRun(ov, G.l); } catch (e) { logErr('cleared.lvDone', e); } }
+  // the time counts up to the result
+  { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; if (el) { const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); else el.textContent = fmt(ms); }; requestAnimationFrame(up); } }
   ov.onclick = e => { if (e.target === ov) { clearTimeout(autoT); $('#cNext') && $('#cNext').classList.remove('run'); } };
   clearTimeout(autoT);
   if (DB.auto && nxt && (G.mode === 'stage' || G.mode === 'var') && stars === 3 && !G.lvDone) { const b = $('#cNext'); requestAnimationFrame(() => b.classList.add('run')); autoT = setTimeout(go, 3000); }
@@ -1121,7 +1157,11 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  // (2026-12-06) ‹ while paused: the shared pause veil (shared/pauseveil.js) keeps a history entry of its own and answers the next back with
+  // つづける — so the veil goes first and its entry comes off (history.state.pv gone), then the way up
+  const leaveVeil = then => { const pv = $('#pauseOv'); if (!pv || pv.hidden) { then(); return; } unpause(); let n = 0; const w = () => { if (!(history.state && history.state.pv) || ++n > 16) then(); else setTimeout(w, 50); }; setTimeout(w, 80); };
+  $('#pBack').onclick = () => leaveVeil(pBack0);
+  const pBack0 = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
@@ -1129,7 +1169,7 @@ function wire() {
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   // leaving while paused (its ← / the browser back / a swipe): the stage's list (a daily: home), and the veil never stays over the next stage
-  $('#pauseQuit').onclick = () => { unpause(); $('#pBack').click(); };
+  $('#pauseQuit').onclick = () => leaveVeil(pBack0);
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
