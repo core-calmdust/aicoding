@@ -469,11 +469,11 @@
       b('hothead', { a: 'hawk', c: [0x2a2a30, 0xfbfaf4, 0xd8283c], beak: 0xe0c070, hat: 'feathers', hc: [0xd8283c, 0xffd65a], held: 'die', ex: ['scarf'], sc: 0xfbfaf4 }, 'パリフィコンドル|Palificondor|独骰神鹰|獨骰神鷹|파리피콘도르|Палификондор|पालीफ़िकोंडोर|باليفيكوندور'),
       b('king', { a: 'bird', c: [0xff8fb0, 0xffe0ea, 0xffd65a], beak: 0x2a2a30, hat: 'bigcrown', held: 'die', ex: ['cape', 'necklace'], cape: 0x8a2f72 }, 'ブラフラミンゴ|Blufflamingo|虚张火烈鸟|虛張火鶴|블러플라밍고|Блаффламинго|ब्लफ़्लेमिंगो|بلافلامينغو'),
     ],
-    riichi: [
-      b('sleepy', { a: 'bird', c: [0xb8865a, 0xfff2e0, 0x2f9a5a], beak: 0x3a2a20, held: 'mjface', f: 's1', ex: ['soucrest', 'souwings', 'soutail', 'scarf'], sc: 0xd8283c }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
-      b('merchant', { a: 'cat', mj: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
-      b('scholar', { a: 'owl', c: [0x8a7460, 0xf4eadc, 0x2a477a], hat: 'mortar', hc: [0x1e6a48, 0xd8283c], held: 'mjbook', ex: ['pineyes', 'pinbelly', 'scarf'], sc: 0x1e6a48 }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
-      b('king', { a: 'dragon', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], held: 'mjface', f: 'chun', ex: ['sangenspine', 'tenbouhorns', 'cape'], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
+    riichi: [   // (2026-12-05 ゴルフ水準の作り直し) bodies: atlas/avatars/boss/riichi.js — the bamboo sparrow, the 五筒 cat, the mahjong table, the dragon of 白・發・中
+      b('riichi1', { body: 'sou', c: [0x3aa860, 0xfff4e0, 0xd8283c] }, 'スズメチュン|Sparrowchun|麻雀啾啾|麻雀啾啾|참새짹|Воробьичун|स्पैरोचुन|سبارو تشون'),
+      b('riichi2', { body: 'neko', c: [0xfffefa, 0xffffff, 0xd8283c] }, 'バブコニャン|Babcocat|巴布猫猫|巴布貓貓|바브코냥|Бабкокот|बैबकोकैट|بابكوكات'),
+      b('riichi3', { body: 'table', c: [0x8a5a38, 0x1f7a4a, 0x2a477a] }, 'キクチホー|Kikuowl|菊池咕|菊池咕|기쿠치호|Кикуоул|किकुआउल|كيكوأول'),
+      b('riichi4', { body: 'sangen', c: [0x2f8a5a, 0xf0f8e8, 0xd8283c], cape: 0xd8283c }, 'サンゲンドラ|Sangendra|三元龙宝|三元龍寶|산겐도라|Сангендра|सांगेंड्रा|سانغيندرا'),
     ],
     // 国標麻将 (gbmj/, 2026-11-29): the story of the official rules — the pandas of Chengdu (the WMO world championship, 2007), the
     // sparrow who keeps the eight flowers, the old coin of the ancient tile-money (萬 = 10,000 coins), the owl who wrote the 81 fan
