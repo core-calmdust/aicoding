@@ -1,6 +1,6 @@
 /* =====================================================================
    ライアーダイス rules — a guided tour on the 3D table (the cloth and dice chosen in the portal, atlas/models/liarsdice.js), told by
-   ダイスン / Dicepup (the dice dog of the gacha, g-dice). The words are the 2D page's own rules tour (liarsdice/i18n.js r.*, 14
+   ラシャモ / Baizemo (a living table of green baize, av/rashamo-1, 2026-12-05; formerly ダイスン, the gacha's dice dog). The words are the 2D page's own rules tour (liarsdice/i18n.js r.*, 14
    languages, read into a sandbox) with the table acting each step out: every cup shaken and turned over, your cup lifted (a task:
    tap it), a bid at a seat, a raise, a dudo — every cup lifted and the dice that count lit one by one —, the ones counted as wild,
    calza, palifico, the lost die and the end. Four seats, Perudo rules (liarsdice/engine.js).
@@ -8,8 +8,8 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/g-dice.webp', BASE = '../liarsdice/';
-  const NAME = { ja: 'ダイスン', en: 'Dicepup', zh: '骰子汪', 'zh-TW': '骰子汪', ko: '다이슨', es: 'Dicepup', fr: 'Dicepup', pt: 'Dicepup', de: 'Dicepup', ru: 'Дайспап', tr: 'Dicepup', id: 'Dicepup', hi: 'डाइसपप', ar: 'دايس باب' };
+  const GUIDE = '../images/atlas/av/rashamo-1.webp', BASE = '../liarsdice/';
+  const NAME = { ja: 'ラシャモ', en: 'Baizemo', zh: '绒布台', 'zh-TW': '絨布台', ko: '라샤모', es: 'Baizemo', fr: 'Baizemo', pt: 'Baizemo', de: 'Baizemo', ru: 'Рашамо', tr: 'Baizemo', id: 'Baizemo', hi: 'राशामो', ar: 'راشامو' };
   const UI = {
     ja: { next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tap: 'あなたのカップをタップ' }, en: { next: 'Next', back: 'Back', start: 'Play a game', again: 'Again', tap: 'Tap your cup' },
     zh: { next: '下一步', back: '返回', start: '来玩一局', again: '再来一次', tap: '点你的骰盅' }, 'zh-TW': { next: '下一步', back: '返回', start: '來玩一局', again: '再來一次', tap: '點你的骰盅' },
