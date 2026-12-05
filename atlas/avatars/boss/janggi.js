@@ -23,11 +23,13 @@
     const f = noShadow(mesh(new T.PlaneGeometry(r * 1.9, r * 1.9), pieceTex(ch, col, L))); f.position.set(0, y, d / 2 + .004); f.rotation.z = 0; g.add(f);
     return d / 2 + .006; };
 
+  // each piece's wood is tinted a little toward its animal's colour, so the seven read apart at a glance (still a wooden piece)
+  const mix = (a, b, k) => { const ch = sh => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
   function mk(o) {
     return function (sp, tier) {
       const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), r = o.r, d = .5, y = r + .14;
       if (o.base) o.base(g, L);
-      const fz = piece(g, r, d, y + (o.lift || 0), o.ch, o.col, L, o.wood);
+      const fz = piece(g, r, d, y + (o.lift || 0), o.ch, o.col, L, o.wood || mix(0xf0d8a8, o.tint != null ? o.tint : o.fur, o.tk || .45));
       const yy = y + (o.lift || 0), surf = flatS(0, yy + r * .3, fz);
       const fur = pl(o.fur);
       o.feat(g, { r, y: yy, fz, fur, L, R1, R2, d });
@@ -67,7 +69,8 @@
     // ホランギー: 卒 (the soldier, a small piece) with a tiger's ears, stripes and tail. R a scarf, SR the striped saekdong jacket
     pawn: mk({ r: .62, ch: '卒', col: BLU, fur: 0xffa040, mouth: 'smile',
       feat: (g, p) => { [-1, 1].forEach(s => { blob(g, p.fur, [s * .38, p.y + p.r * .86, 0], [.15, .15, .1]); blob(g, pl(0xfff4e6), [s * .38, p.y + p.r * .86, .05], [.08, .08, .04]); [0, 1].forEach(i => blob(g, pl(0x2a2a30), [s * (p.r - .02), p.y + .1 - i * .2, .1], [.03, .08, .12])); });
-        for (let i = 0; i < 6; i++) blob(g, i % 2 ? pl(0x2a2a30) : p.fur, [.5 + i * .07, .3 + i * .12, -.3], [.07, .07, .07]); },
+        for (let i = 0; i < 7; i++) { const a = i / 6 * 1.6; blob(g, i % 2 ? pl(0x2a2a30) : p.fur, [.62 + Math.sin(a) * .28, .2 + (1 - Math.cos(a)) * .4, -.32], [.1, .1, .1]); }
+        for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4 + .2; const b = blob(g, pl(0x2a2a30), [Math.cos(a) * p.r * .97, p.y + Math.sin(a) * p.r * .97, 0], [.03, .1, .2]); b.rotation.z = a; } },
       hat: (g, p) => { put(g, tor(.34, .07, pl(0x3a6ad8)), [0, p.y - p.r * .82, .1], [Math.PI / 2, 0, 0]); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0xffffff, p.L, 0xd8283c); [-1, 1].forEach(s => [0, 1, 2, 3, 4].forEach(i => put(g, tor(.15 - i * .005, .02, pl([0xd8283c, 0xffd030, 0x2a9a4a, 0x3a6ad8, 0xff8fb0][i])), [s * (p.r + .1), p.y - .3 + i * .06, .1], [Math.PI / 2, 0, s * .5]))); } }),
     // シジャンピョン: 馬 with the rabbit's long ears; R a straw hat of the market, SR a merchant's vest and a bundle
@@ -78,19 +81,19 @@
     // ソンビヅル: 象 with the crane's red crown, white wings and long beak — the scholar (seonbi); R the gat, SR the white dopo robe
     elephant: mk({ r: .72, ch: '象', col: BLU, fur: 0xfbfaf4,
       feat: (g, p) => { blob(g, pl(0xd8283c), [0, p.y + p.r - .04, .04], [.14, .08, .1]); put(g, cone(.05, .36, pl(0x5a5a6a), 10), [0, p.y + p.r * .1, p.fz + .16], [Math.PI / 2 + .4, 0, 0]);
-        [-1, 1].forEach(s => blob(g, p.fur, [s * (p.r + .1), p.y, -.05], [.1, .4, .26], [0, 0, s * .3])); [-1, 1].forEach(s => blob(g, pl(0x2a2a30), [s * (p.r + .14), p.y - .3, -.05], [.06, .14, .2], [0, 0, s * .3])); },
+        [-1, 1].forEach(s => { blob(g, p.fur, [s * (p.r + .3), p.y + .2, -.1], [.12, .56, .3], [0, 0, s * .9]); blob(g, pl(0x2a2a30), [s * (p.r + .62), p.y + .44, -.1], [.08, .2, .24], [0, 0, s * .9]); }); [-1, 1].forEach(s => put(g, cyl(.025, .025, .3, pl(0x5a5a6a), 6), [s * .2, .0, .0])); },
       hat: (g, p) => hat(g, 'gat', [0x8a5a3a], p.L, [0, p.y + p.r - .02, 0], .8),
       sr: (g, p) => { jeogori(g, p.r, p.y, 0xfbfaf4, p.L, 0x2a2a38); put(g, cyl(.012, .012, .7, pl(0x1e5ab0), 6), [p.r + .02, p.y - p.r * .5, .2]); blob(g, pl(0x1e5ab0), [p.r + .02, p.y - p.r * .5 - .36, .2], [.04, .08, .04]); } }),
     // チンドワン: 包 (the cannon) with the Jindo dog's pointed ears and curled tail — the loyal guard; R a helmet, SR the armour
     cannon: mk({ r: .72, ch: '包', col: RED, fur: 0xf0e0c8, brow: true, mouth: 'smile',
       feat: (g, p) => { [-1, 1].forEach(s => put(g, cone(.14, .3, p.fur, 10), [s * .32, p.y + p.r + .06, 0], [0, 0, -s * .2])); blob(g, fixed(INK), [0, p.y + .02, p.fz + .02], [.05, .035, .02]);
-        put(g, tor(.18, .07, p.fur, Math.PI * 1.5), [.4, .5, -.4], [0, Math.PI / 2, 0]); },
+        put(g, tor(.22, .1, p.fur, Math.PI * 1.6), [.9, .62, -.2], [0, Math.PI / 2 - .7, .3]); },
       hat: (g, p) => hat(g, 'helmet', [0x3a6ad8, p.L ? 0xffd65a : 0xc8ccd8], p.L, [0, p.y + p.r - .02, 0], .75),
       sr: (g, p) => { jeogori(g, p.r, p.y, 0x3a6ad8, p.L, 0xffd65a); for (let i = 0; i < 9; i++) { const a = Math.PI / 8 + i * Math.PI / 4; blob(g, pl(0xffd65a), [Math.cos(a) * p.r * 1.0, p.y + Math.sin(a) * p.r * 1.0, .27], .035); } } }),
     // カッチー: 車 (the chariot) with the magpie's black-and-white wings and long tail — the bringer of good news; R a scroll, SR a courier's vest
     chariot: mk({ r: .72, ch: '車', col: BLU, fur: 0x26262e,
       feat: (g, p) => { put(g, cone(.07, .22, pl(0x3a3a48), 10), [0, p.y + p.r * .12, p.fz + .1], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => { blob(g, p.fur, [s * (p.r + .1), p.y + .05, -.05], [.1, .36, .24], [0, 0, s * .3]); blob(g, pl(0xfbfaf4), [s * (p.r + .14), p.y - .1, 0], [.06, .18, .14], [0, 0, s * .3]); });
-        blob(g, p.fur, [0, .5, -.5], [.1, .06, .5], [-.4, 0, 0]); blob(g, pl(0x3a6ad8), [0, .3, -.9], [.08, .04, .2], [-.4, 0, 0]); },
+        const tl = new T.Group(); blob(tl, p.fur, [0, 0, 0], [.1, .7, .05]); blob(tl, pl(0x3a6ad8), [0, .55, .01], [.08, .24, .04]); tl.position.set(1.0, .55, -.25); tl.rotation.z = -.9; g.add(tl); },
       hat: (g, p) => { const sc = new T.Group(); put(sc, cyl(.07, .07, .42, pl(0xfff4dc), 16), [0, 0, 0], [0, 0, Math.PI / 2]); [-1, 1].forEach(s => put(sc, cyl(.05, .05, .08, pl(0x8a5a3a), 10), [s * .25, 0, 0], [0, 0, Math.PI / 2])); sc.position.set(-p.r - .2, p.y - .2, .3); g.add(sc); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0x3a6ad8, p.L, 0xfbfaf4); } }),
     // タングンベア: 士 (the guard of the palace, a small piece) with the bear's round ears — the bear of the founding myth; R the garlic and

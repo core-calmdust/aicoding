@@ -38,7 +38,8 @@
     const surf = flatS(0, cy + .26, D / 2 + .012);
     const eyes = face(g, flatS(0, cy + .3, D / 2 + .05), { er: .085, gap: .22, v: 0, mouth: 'none', by: .14, bx: .14 });
     if (R1) { const bm = pl(BLUE); blob(g, bm, [0, cy + R - .06, 0], [.42, .26, .3]); put(g, tor(.38, .07, pl(0xffffff)), [0, cy + R - .2, 0], [Math.PI / 2, 0, 0]); blob(g, pl(0xffffff), [0, cy + R + .22, 0], .1); }
-    if (R2) { const sm = pl(RED); put(g, tor(.5, .09, sm), [0, cy - R + .14, .05], [Math.PI / 2, 0, 0]); blob(g, sm, [.3, cy - R - .12, .3], [.09, .22, .05], [0, 0, .25]); [0, 1].forEach(i => blob(g, pl(0xffffff), [.3, cy - R - .02 - i * .12, .34], [.09, .025, .05], [0, 0, .25])); }
+    if (R2) { const sm = pl(RED); put(g, tor(.5, .09, sm), [0, cy - R + .14, .05], [Math.PI / 2, 0, 0]); blob(g, sm, [.3, cy - R - .12, .3], [.09, .22, .05], [0, 0, .25]); [0, 1].forEach(i => blob(g, pl(0xffffff), [.3, cy - R - .02 - i * .12, .34], [.09, .025, .05], [0, 0, .25]));
+      [-1, 1].forEach(s => { const gm = L ? goldM() : pl(s < 0 ? RED : BLUE, { rough: .6 }); K.sq(g, gm, [s * 1.0, cy - .32, .2], [.3, .34, .3], .5); put(g, cyl(.13, .13, .12, pl(0xffffff), 16), [s * .96, cy - .1, .2]); }); }   // big hockey gloves
     if (L) stars(g, cy + R + .3, 1.3);
     g.userData.head = [1.2, .8, .1]; g.userData.top = [0, cy + R + (R1 ? .35 : .1), 0, 0];
     return alive(g, eyes);
@@ -86,7 +87,7 @@
     const surf = ell(V3(0, .9, 0), [.6, .5, .6]);
     const eyes = face(g, surf, { er: .09, gap: .22, v: .14, mouth: 'w', mw: .07, my: .2, by: .1, bx: .14 }); blob(g, fixed(INK), [0, .94, .6], [.05, .035, .02]);
     if (sp.rank >= .45) brows(g, surf, .22, .32, .3);
-    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(L), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); }
+    if (R1) { put(g, tor(.31, .07, pl(0xffffff)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); put(g, tor(.31, .025, pl(BLUE)), [0, 1.56, 0], [Math.PI / 2, 0, 0]); const p = new T.Group(); put(p, cyl(.18, .18, .06, puckM(L), 28), [0, 0, 0], [Math.PI / 2, 0, 0]); p.position.set(.86, .6, .4); g.add(p); hat(g, 'helmet', [BLUE, L ? 0xffd65a : 0xffffff], L, [0, 1.84, -.02], .62); }
     if (R2) { const j = pl(BLUE, { rough: .7 }); put(g, cyl(.6, .8, .42, j, 48), [0, .5, 0]); [-1, 1].forEach(s => put(g, tor(.6 + (s > 0 ? .19 : 0), .03, pl(0xffffff)), [0, s > 0 ? .3 : .7, 0], [Math.PI / 2, 0, 0]));
       const nb = noShadow(mesh(new T.PlaneGeometry(.3, .26), K.decal('hk-num9', 96, 84, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.font = '900 72px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('9', W / 2, H / 2 + 4); }))); nb.position.set(0, .5, .74); nb.rotation.x = -.35; g.add(nb); }
     if (L) stars(g, 2.2, 1.3);
@@ -111,7 +112,8 @@
     const eyes = face(g, surf, { er: .09, gap: .24, v: .02, mouth: 'none', by: .1, bx: .16 }); brows(g, surf, .24, .18, .32);
     blob(g, fixed(INK), [0, 1.08, .47], [.06, .04, .02]);
     if (R1) { const mk = new T.Group(); [-.12, 0, .12].forEach(x0 => put(mk, mesh(new T.BoxGeometry(.018, .5, .02), fixed(0xc8ccd8, { rough: .3 })), [x0, 0, 0])); [-.12, 0, .12].forEach(y0 => put(mk, mesh(new T.BoxGeometry(.5, .018, .02), fixed(0xc8ccd8, { rough: .3 })), [0, y0, 0]));
-      mk.position.set(0, 1.22, .5); mk.scale.set(1.6, .9, 1); g.add(mk); }
+      mk.position.set(0, 1.22, .5); mk.scale.set(1.6, .9, 1); g.add(mk); hat(g, 'helmet', [0xeef0f6, L ? 0xffd65a : RED], L, [0, 1.74, .08], .8);
+      const st = new T.Group(), sm = L ? goldM() : pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.3, .07), sm), [0, .65, 0]); K.sq(st, sm, [.2, .02, 0], [.5, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .2, .08), pl(0x2a2d36)), [0, 1.2, 0]); st.position.set(1.15, .05, .3); st.rotation.z = .12; g.add(st); }
     if (R2) { const pd = pl(RED, { rough: .6 }); K.sq(g, pd, [0, .88, .52], [.9, .24, .1], .4); [-1, 1].forEach(s => K.sq(g, pd, [s * .86, .8, .3], [.32, .72, .14], .4)); K.sq(g, pl(0xffffff), [-1.06, .9, .3], [.06, .5, .44], .3); }
     if (L) stars(g, 2.25, 1.45);
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, 2.1, 0, 0];
@@ -130,7 +132,8 @@
     const surf = flatS(0, 1.46, .22);
     const eyes = face(g, surf, { er: .09, gap: .26, v: 0, mouth: 'none', by: .1, bx: .14 }); brows(g, surf, .26, .17, .35);
     if (R1) { [[-.4, 1.95], [.36, 2.05], [0, 2.2]].forEach(([x0, y0]) => puff(g, [x0, y0, .1], .14)); hat(g, 'helmet', [RED, L ? 0xffd65a : 0xffffff], L, [0, 1.92, -.02], .7); }
-    if (R2) { const bd = pl(0xffffff, { rough: .5 }); K.sq(g, bd, [0, .42, .3], [1.46, .3, .12], .3); put(g, mesh(new T.BoxGeometry(1.44, .06, .02), pl(RED)), [0, .52, .37]); [-1, 1].forEach(s => K.sq(g, bd, [s * .8, .9, .1], [.14, 1.1, .44], .3)); }
+    if (R2) { const bd = pl(0xffffff, { rough: .5 }); K.sq(g, bd, [0, .42, .3], [1.46, .3, .12], .3); put(g, mesh(new T.BoxGeometry(1.44, .06, .02), pl(RED)), [0, .52, .37]); [-1, 1].forEach(s => K.sq(g, bd, [s * .8, .9, .1], [.14, 1.1, .44], .3));
+      const st = new T.Group(), sm = L ? goldM() : pl(0x8a5a38, { rough: .6 }); put(st, mesh(new T.BoxGeometry(.07, 1.5, .07), sm), [0, .75, 0]); K.sq(st, sm, [.22, .02, 0], [.52, .1, .1], .3); put(st, mesh(new T.BoxGeometry(.08, .22, .08), pl(0x2a2d36)), [0, 1.4, 0]); st.position.set(1.05, .05, .35); st.rotation.z = .12; g.add(st); }
     if (L) stars(g, 2.35, 1.4);
     g.userData.head = [1.3, .8, .1]; g.userData.top = [0, R1 ? 2.35 : 2.1, 0, 0];
     return alive(g, eyes);
