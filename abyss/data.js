@@ -42,6 +42,7 @@ const FOES = {
   bones: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 2, art: 'bones' },
   warden: { lv: 3, guard: 5, hp: 8, atk: [2, 2, 4], loot: 4, art: 'warden' },
   warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 4], loot: 6, art: 'elder' },
+  inkpot: { lv: 1, guard: 3, hp: 4, atk: [0, 0, 0], loot: 0, art: 'scribe', passive: 1 },
   shade: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 0, art: 'shade' },
   scribe: { lv: 5, guard: 5, hp: 24, atk: [1, 1, 2], loot: 20, art: 'scribe', boss: 1, armor: 3 },
 };
@@ -81,8 +82,8 @@ const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
   easy: { torch: 17, hp: 30, food: 3, boss: 50, dark: 1, ink: [1, 2, 3] },
-  normal: { torch: 13, hp: 25, food: 3, boss: 54, dark: 2, dark1: 6, ink: [0, 1, 2] },
-  hard: { torch: 10, hp: 22, food: 2, boss: 58, dmg: 1, dark: 3 },
+  normal: { torch: 13, hp: 25, food: 3, boss: 57, dark: 2, dark1: 6, ink: [0, 1, 2] },
+  hard: { torch: 10, hp: 24, food: 2, boss: 58, dmg: 1, dark: 3, ink: [0, 0, 1] },
 };
 
 // 時間の決まり：新しい区画を開くと松明欄を塗る数、階段を降りたときに戻る松明（最大の割合）、階段での体力回復
@@ -96,12 +97,14 @@ const RULE = {
   shadeAcc: 1,      // 影は追うほど速くなる（1手番目2マス、2手番目3マス…）
   darkDrain: 1,     // 最後の階より上で松明が尽きているあいだ、毎手番 体力 −1（難易度の dark で上書き）
   bossInk: [0, 1, 1], // 書記の攻撃に足すインク（出目1-2/3-4/5-6）。インクは鎧を通り、少なくとも1しみ込む
+  inkpot: 1,        // 書記の第3段階でインク壺が出る。壊すと松明の減りと主のインクが止まる
+  enrageAt: 11,     // 主が起きて11手番で激昂（鎧が剥がれ、攻撃+1）。ボス戦が長引きすぎないように
   weaponCap: 9,     // 武器の合計の上限
   miracleFloor: 1,  // 奇跡の「武器+1」はその階だけ
   // 点：寄り道で稼ぐより、時間内に抜けるほうが報われる
   turnPar: 40, turnScore: 0, turnCap: 20,
-  effTurns: 23, effExplore: .75, effBonus: 150,  // 「早く広く」：23手番以内に地図の75%を歩いて抜けた階は +80（急ぎすぎても、拾い尽くしても届かない）
-  torchScore: 0, exploreScore: 10, killScore: 3, silverWin: .5,
+  effTurns: 21, effSlack: 4, effExplore0: .75, effExplore: .9, effBonus: 250,  // 「早く広く」：21手番以内に地図の90%で満額 +250。25手番・75%で0へ（連続）
+  torchScore: 0, exploreScore: 10, killScore: 2, silverWin: .3,
 };
 
 G.ScrawlData = { RULE, FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };

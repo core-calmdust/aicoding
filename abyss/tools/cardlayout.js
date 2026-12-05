@@ -21,6 +21,7 @@ const LANGS = (process.env.LANGS || 'ja,en,zh,zh-TW,ko,es,fr,pt,de,ru,tr,id,hi,a
       const r = await p.evaluate(() => {
         const o = []; const els = [...document.querySelectorAll('#mbox *')].filter(e => e.children.length === 0 && e.textContent.trim() && getComputedStyle(e).display !== 'none');
         els.forEach(e => { if ((e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2) && getComputedStyle(e).overflow !== 'visible') o.push('切れ ' + e.textContent.trim().slice(0, 18)); });
+        els.forEach(e => { const c = e.closest('.card2'); if (!c) return; const a = e.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (a.bottom > cr.bottom - 2 || a.right > cr.right + 1) o.push('カードの外 ' + e.textContent.trim().slice(0, 14)); });
         const rs = els.map(e => ({ t: e.textContent.trim().slice(0, 14), r: e.getBoundingClientRect() })).filter(x => x.r.width > 2);
         for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i].r, c = rs[j].r; if (a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2) o.push('重なり ' + rs[i].t + '/' + rs[j].t); }
         els.forEach(e => { const sv = e.closest('svg'); let k = 1; if (sv && sv.viewBox && sv.viewBox.baseVal && sv.viewBox.baseVal.width) k = sv.getBoundingClientRect().width / sv.viewBox.baseVal.width; const fs = parseFloat(getComputedStyle(e).fontSize) * k; if (fs < 11.95) o.push('小さい ' + e.textContent.trim().slice(0, 12) + ' ' + fs.toFixed(1) + 'px'); });

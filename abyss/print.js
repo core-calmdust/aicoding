@@ -66,7 +66,7 @@ function parts(k, x, y, sz, arg, seed) {
 }
 // 単独で使うとき（敵の記号など）
 function sym(k, x, y, sz, arg, seed) { const p = parts(k, x, y, sz, arg, seed || (x * 31 + y * 17)); return `<g filter="url(#wcp)">${p.fill}</g><g filter="url(#inkf)">${p.line}</g>`; }
-const FOE_ICON = { rat: 'rat', goblin: 'goblin', bones: 'knight', warden: 'knight', warden2: 'knight', shade: 'ghost', scribe: 'knight' };
+const FOE_ICON = { rat: 'rat', goblin: 'goblin', bones: 'knight', warden: 'knight', warden2: 'knight', shade: 'ghost', scribe: 'knight', inkpot: 'potion' };
 const LV_ICON = { 1: 'rat', 2: 'goblin', 3: 'knight', 4: 'knight', 5: 'knight' };
 window.ScrawlPrint = { P: S, sym, parts, POTC, FOE_ICON, LV_ICON, rng };
 })();
