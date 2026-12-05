@@ -239,25 +239,6 @@ function nextOpen() {
 }
 // the home's show room (not a stage): a 5 × 5 room with two blocks, filled by the character
 const SHOWROOM = { w: 5, h: 5, g: '......#..........#.......', s: 20, sol: 'UUUURRRRDDDDLUUULDLDDR' };
-// (2026-12-05 独立レビュー4「ホームの文字16種・間9種・内側13種」) on a wide window the home and the stage list keep to the steps: letters
-// 13 / 16 / 20 / 28 / 36, paddings, gaps and vertical margins 8 / 16 / 24 / 32 / 48 (values under 6 px — hairlines, pills — are left)
-const TSTEP = [13, 16, 20, 28, 36], SSTEP = [8, 16, 24, 32, 48];
-function snapUI(root) {
-  if (!root) return; const wide = innerWidth >= 1000;
-  root.querySelectorAll('[data-snap]').forEach(e => { ['font-size', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'row-gap', 'column-gap', 'margin-top', 'margin-bottom'].forEach(p => e.style.removeProperty(p)); e.removeAttribute('data-snap'); });
-  if (!wide) return;
-  const near = (v, L) => L.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
-  const els = [...root.querySelectorAll('*')].filter(e => e.offsetParent && !e.closest('svg, canvas'));
-  const set = [];
-  for (const e of els) { const c = getComputedStyle(e), out = {};
-    if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) { const f = parseFloat(c.fontSize), st = f < 14.5 ? 13 : f < 18 ? 16 : f < 24 ? 20 : f < 32 ? 28 : 36; if (Math.abs(st - f) > .3) out['font-size'] = st; }
-    for (const p of ['padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'row-gap', 'column-gap', 'margin-top', 'margin-bottom']) { const v = parseFloat(c.getPropertyValue(p)); if (v >= 6 && v <= 64) { const n = near(v, SSTEP); if (Math.abs(n - v) > .5) out[p] = n; } }
-    if (Object.keys(out).length) set.push([e, out]); }
-  for (const [e, out] of set) { for (const p in out) e.style.setProperty(p, out[p] + 'px', 'important'); e.setAttribute('data-snap', ''); }
-}
-function snapHome() { requestAnimationFrame(() => { snapUI($('#home .hwrap')); snapUI($('#level')); }); }
-addEventListener('resize', () => { clearTimeout(snapHome.t); snapHome.t = setTimeout(snapHome, 200); });
-{ const wrapS = f => function (...x) { const r = f.apply(this, x); snapHome(); return r; }; renderHome = wrapS(renderHome); setTab = wrapS(setTab); openLevel = wrapS(openLevel); }
 function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
@@ -1062,6 +1043,8 @@ function openSettings() {
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.aqseg button').forEach(b => { b.onclick = () => { NobiAqua.setMode(b.dataset.m); $$('.aqseg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); }; });
+  // (2026-12-05) the whole row (44 px or more) is the switch's tap area
+  $$('#mBody .srow').forEach(r => { const sw = r.querySelector('.sw'); if (!sw) return; r.classList.add('swrow'); r.onclick = e => { if (!e.target.closest('.sw')) sw.click(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
