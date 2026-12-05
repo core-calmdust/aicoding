@@ -217,14 +217,17 @@
       b('uttt6', { body: 'eraser', c: [0xc8604a, 0xece6d6, 0xffffff] }, 'ケシゴリラ|Erasorilla|板擦猩猩|板擦猩猩|케시고릴라|Ластирилла|इरेज़ोरिला|إيريزوريلا'),
       b('uttt7', { body: 'dragon', c: [0x4f8a72, 0xe8f4ea, 0xeea6b9], cape: 0x1f2b26 }, 'ココノツドラゴン|Ninefold Dragon|九盘龙|九盤龍|구판드래곤|Девятидракон|नौबोर्ड ड्रैगन|تنين الرقع التسع'),
     ],
-    breakthrough: [   // ブレイクスルー (2026-12-05): a pawn that only steps forward, the Zillions of Games software (where the game first appeared), the designer W. Dan Troyka (7×7, 2000), a judge of the 2001 8×8 Game Design Competition, online correspondence play, the wall-breaker, and the king of exact reading (the small boards solved by computer); the colours of the 2D page (copper #c25f37, brass #e9b07c)
-      b('sleepy', { a: 'squirrel', c: [0xc8864a, 0xfff0dc, 0xc25f37], hat: 'cap', hc: [0xc25f37, 0xffffff], held: 'piece' }, 'ススムリス|Stepsquirrel|前进松鼠|前進松鼠|스스무리스|Шагобелка|स्टेपगिलहरी|سنجاب الخطوة'),
-      b('merchant', { a: 'dog', c: [0xd8b088, 0xfff4e6, 0x2f6fd0], hat: 'tophat', hc: [0x2a2a38, 0xc25f37], held: 'disc', ex: ['mustache'] }, 'ジリオンワン|Zilliondog|千万汪|千萬汪|질리언멍|Зиллионпёс|ज़िलियनडॉग|زيليون دوغ'),
-      b('scholar', { a: 'owl', c: [0x9a7a5a, 0xf6e6cc, 0xc25f37], hat: 'mortar', hc: [0x2a2a38, 0xe9b07c], held: 'book', ex: ['glasses'] }, 'トロイカホー|Troykowl|特罗伊咕|特羅伊咕|트로이카호|Тройкосыч|ट्रॉयकाउल|ترويكاول'),
-      b('lady', { a: 'cat', c: [0xf4ede4, 0xffffff, 0x8a3a5a], hat: 'beret', hc: [0x8a3a5a], held: 'quill', ex: ['necklace'] }, 'ジャッジャニャ|Judgecat|评审喵|評審喵|저지냥|Судьякот|जजकैट|جادج كات'),
-      b('cool', { a: 'hawk', c: [0x7a5a40, 0xf4e6d0, 0x3a8ad8], hat: 'cap', hc: [0x3a8ad8, 0xffffff], held: 'piece', ex: ['scarf'], sc: 0x3a8ad8 }, 'ネットホーク|Nethawk|网鹰|網鷹|넷호크|Нетястреб|नेटहॉक|نت هوك'),
-      b('hothead', { a: 'bull', c: [0x8a5a3a, 0xf4e2c8, 0xc25f37], hat: 'helmet', hc: [0x6a6e78, 0xc25f37], held: 'shield', ex: ['armor'] }, 'カベヤブリ|Wallbuster|破墙牛|破牆牛|카베야부리|Стенолом|वॉलबस्टर|هادم الجدار'),
-      b('king', { a: 'lion', c: [0xe9b07c, 0xfff4e0, 0xc25f37], hat: 'crown', held: 'orb', ex: ['cape'], cape: 0xc25f37 }, 'ヨミキリオン|Solvelion|算尽狮王|算盡獅王|요미키리온|Решалев|सॉल्वलायन|ليث الحساب'),
+    breakthrough: [   // ブレイクスルー (2026-12-05, ゴルフ水準へ作り直し): every boss IS a thing of the game — a boxwood pawn, the software box the game
+      // first came in (a Zillions of Games file, 2000), the 7×7 board it was born on (W. Dan Troyka), the cup of the 2001 8×8 Game Design
+      // Competition, a laptop for online play, the wall of pawns, and the UR lion whose body is the 8×8 board (small boards solved by computer).
+      // Bodies: atlas/avatars/boss/breakthrough.js
+      b('breakthrough1', { body: 'pawn', c: [0xf0d49a, 0xfff0dc, 0xc25f37], hc: [0xe9b07c, 0xc25f37], sc: 0xd8433b }, 'ススムリス|Stepsquirrel|前进松鼠|前進松鼠|스스무리스|Шагобелка|स्टेपगिलहरी|ستيبسكويرل'),
+      b('breakthrough2', { body: 'box', c: [0x2f6fd0, 0xc8864a, 0xc25f37], hc: [0x2a2a38, 0xc25f37], sc: 0xc25f37 }, 'ジリオンワン|Zilliondog|千万汪|千萬汪|질리언멍|Зиллионпёс|ज़िलियनडॉग|زيليون دوغ'),
+      b('breakthrough3', { body: 'board7', c: [0x7a4a2a, 0xe8c890, 0xc25f37], hc: [0x2a2a38, 0xe9b07c] }, 'トロイカホー|Troykowl|特罗伊咕|特羅伊咕|트로이카호|Тройкосыч|ट्रॉयकाउल|ترويكاول'),
+      b('breakthrough4', { body: 'trophy', c: [0xe9b07c, 0xffffff, 0x8a3a5a], hc: [0x8a3a5a], sc: 0x8a3a5a }, 'トロフィニャ|Trophcat|奖杯喵|獎盃喵|트로피냐|Трофикот|ट्रॉफ़कैट|تروفكات'),
+      b('breakthrough5', { body: 'laptop', c: [0xc8ced8, 0x7a5a40, 0x3a8ad8], hc: [0x3a8ad8], sc: 0x3a8ad8 }, 'ネットホーク|Nethawk|网鹰|網鷹|넷호크|Нетястреб|नेटहॉक|نت هوك'),
+      b('breakthrough6', { body: 'wall', c: [0xc25f37, 0xf4e2c8, 0xe9b07c] }, 'カベヤブリ|Wallbuster|破墙牛|破牆牛|카베야부리|Стенолом|वॉलबस्टर|وول باستر'),
+      b('breakthrough7', { body: 'lion', c: [0x7a4a2a, 0xfff4e0, 0xc25f37], cape: 0xc25f37 }, 'ヨミキリオン|Solvelion|算尽狮王|算盡獅王|요미키리온|Решалев|सॉल्वलायन|سولفلايون'),
     ],
     diamond: [   // ダイヤモンドゲーム (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game, in the order of its history — a glass marble, Halma's corner camp (1883–84), the tin of 1928 New York, Stern-Halma's star board (1892), the French super jump's arch, Japan's king piece, a point of China's tiaoqi, and the marble king carrying the star (UR). Bodies: atlas/avatars/boss/diamond.js
       b('diamond1', { body: 'marble', c: [0x5ab8f0, 0xffffff, 0xd8433b], hc: [0xd8433b, 0xffffff], sc: 0x2a3a8a }, 'ピョンダマ|Hopmarble|跳跳弹珠|跳跳彈珠|퐁다마|Хопмарбл|हॉपमार्बल|هوبماربل'),
