@@ -13,6 +13,9 @@
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
   const LEAF = 0x3aa86a, WOOD = 0x9a6a40;
+  // the material ladder (2026-12-05 方針：Lv は体の素材の格上げ): N plain wood → R oiled and polished → SR ebony (black, mirror-glossy) →
+  // SSR/UR ebony with gold and gems; the bronze queen: bronze → polished → silvered steel → gold
+  const woodL = (tier, base) => tier >= 2 ? fixed(0x1a1412, { rough: .06 }) : pl(base, { rough: tier >= 1 ? .22 : .5 });
   // a 10×10 board face (light / dark squares, a few burnt squares and amazons), for a plane
   const boardTex = (key, gold) => K.decal('am-board-' + key + (gold ? 'g' : ''), 220, 220, (x, W) => { x.clearRect(0, 0, W, W); const s = W / 10;
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { x.fillStyle = (i + j) % 2 ? (gold ? '#c8962a' : '#4a8a4a') : (gold ? '#fff0c0' : '#e8dcb0'); x.fillRect(i * s, j * s, s, s); }
@@ -21,7 +24,7 @@
   // a queen-like amazon piece body (turned, with the crown points), returns the top y
   const queenBody = (g, m, band, s = 1) => { put(g, cyl(.62 * s, .68 * s, .16 * s, m, 40), [0, .08 * s, 0]); put(g, tor(.64 * s, .04 * s, band), [0, .16 * s, 0], [Math.PI / 2, 0, 0]);
     put(g, cyl(.3 * s, .56 * s, .7 * s, m, 40), [0, .5 * s, 0]); put(g, tor(.33 * s, .04 * s, band), [0, .86 * s, 0], [Math.PI / 2, 0, 0]); return .86 * s; };
-  const arrow = (len, L, flame) => { const g = new T.Group(); put(g, cyl(.025, .025, len, pl(0xc8a070), 8), [0, len / 2, 0]); put(g, cone(.07, .18, fixed(0xd8dce6, { rough: .3 }), 12), [0, len + .08, 0]);
+  const arrow = (len, L, flame) => { const g = new T.Group(); put(g, cyl(.025, .025, len, L ? goldM() : pl(0xc8a070), 8), [0, len / 2, 0]); put(g, cone(.07, .18, L ? gemM(0xff3d6e) : fixed(0xd8dce6, { rough: .3 }), 12), [0, len + .08, 0]);
     if (flame) { const fm = fixed(0xff7a2a, { glow: .7 }); fm.emissive && fm.emissive.set(0xff5a1a); blob(g, fm, [0, len + .1, 0], [.07, .12, .07]); }
     [0, 1, 2].forEach(i => { const f = blob(g, pl(0xd83a4a), [Math.cos(i * 2.09) * .04, .08, Math.sin(i * 2.09) * .04], [.012, .1, .06]); f.rotation.y = i * Math.PI * 2 / 3; }); return g; };
 
@@ -35,7 +38,7 @@
   /* ジャイオッタ (Lv.1–3): an amazon piece — a turned queen in rainforest green, the crown's points on top; the giant otter's round ears,
      whiskers and flat tail (the Amazon river's swimmer). R a leaf-and-flower crown, SR a feather necklace and an arrow, SSR gold */
   function queen(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), m = pl(0x7a5238, { rough: .5 }), band = pl(LEAF), cream = pl(0xf0d8b8);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), m = woodL(tier, 0x7a5238), band = pl(LEAF), cream = pl(0xf0d8b8);
     const y0 = queenBody(g, m, band);
     // (2026-12-05) the piece swims in its square: a board square (light wood rim) filled with river water up to the piece's waist —
     // so it reads apart from ペンテシレイア (the armoured queen piece on dry ground)
@@ -60,7 +63,7 @@
   /* ユミザル (Lv.4–6): the bow — the monkey's body IS a bow: the wooden limbs curving up and down from the grip (the head at the grip),
      the string in front, an arrow nocked. R a feather headdress, SR a quiver strap and painted stripes, SSR gold limbs */
   function bow(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wd = pl(WOOD, { rough: .5 }), fur = pl(0xd8a048), cream = pl(0xfff0d8);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), wd = woodL(tier, WOOD), fur = pl(0xd8a048), cream = pl(0xfff0d8);
     const cy = 1.15, R = 1.0, A = Math.PI * .7; const lim = put(g, tor(R, .14, wd, A), [-.55, cy, 0], [0, 0, -A / 2]); [-.5, .5].forEach(k => put(g, tor(R, .145, L ? goldM() : pl(0x5a3a20), .06), [-.55, cy, 0], [0, 0, k * A * .8 - .03]));
     if (L) for (let i = 0; i < 9; i++) { const a = -A / 2 + (i + .5) / 9 * A; blob(g, i % 2 ? gemM(GEMS[(i >> 1) % 3]) : nacreM(), [-.55 + Math.cos(a) * R, cy + Math.sin(a) * R, .13], .05); }   // SSR: gold bindings, the limbs studded with pearl and gems   // thick limbs with dark bindings
     [1, -1].forEach(s => { const a = s * A / 2, p = [-.55 + Math.cos(a) * R, cy + Math.sin(a) * R, 0]; blob(g, wd, p, .1); put(g, cone(.06, .14, wd, 8), [p[0] - .04, p[1] + s * .1, 0], [0, 0, s > 0 ? .5 : Math.PI - .5]); });
@@ -85,7 +88,7 @@
   /* オオハシャン (Lv.7–9): the arrow — standing up on its fletching (the red feathers its feet and tail), the shaft its body, the toucan's
      head on top with the big beak as the arrowhead. R a feather band and a little trade pouch, SR a woven poncho, SSR a gold head */
   function arrowB(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), sh = pl(0xc8a070, { rough: .5 }), blk = pl(0x2a2a30), red = pl(0xd83a4a);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), sh = woodL(tier, 0xc8a070), blk = pl(0x2a2a30), red = pl(0xd83a4a);
     for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .3; const f = blob(g, red, [Math.cos(a) * .18, .36, Math.sin(a) * .18], [.04, .34, .26]); f.rotation.y = -a; }
     put(g, cyl(.32, .3, 1.1, sh, 32), [0, .95, 0]); [.5, 1.4].forEach(y => put(g, tor(.31, .03, pl(0x8a5a2a)), [0, y, 0], [Math.PI / 2, 0, 0]));
     if (R2) { put(g, cyl(.46, .58, .6, pl(0xd83a4a, { rough: .8 }), 6), [0, 1.2, 0]); [0, 1, 2].forEach(i => put(g, cyl(.47 + i * .04, .5 + i * .04, .05, pl([0xffd030, LEAF, 0x2a2a30][i]), 6), [0, 1.36 - i * .14, 0])); }
@@ -104,9 +107,10 @@
   /* ヤドクケロ (Lv.10–12): the quiver — a leather tube full of arrows (their fletchings for hair), painted like the blue poison-dart frog
      with black spots, the frog's eyes on its rim. R a flower crown, SR a strap with beads and a fringe, SSR gold */
   function quiver(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), q = pl(0x2a7ae8, { rough: .35 }), blk = fixed(0x1a1a22, { rough: .4 }), yel = pl(0xffd030);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), q = tier >= 2 ? fixed(0x1e5ad8, { rough: .06 }) : pl(0x2a7ae8, { rough: tier >= 1 ? .2 : .35 }), blk = fixed(0x1a1a22, { rough: .4 }), yel = tier >= 2 ? fixed(0xe8c050, { rough: .15 }) : pl(0xffd030);
+    const spotM = i => L ? (i % 2 ? gemM(GEMS[(i >> 1) % 3]) : goldM()) : blk;   /* SSR: the frog's spots set with gold and gems */
     put(g, cyl(.52, .44, 1.5, q, 36), [0, .9, 0]); put(g, tor(.52, .06, yel), [0, 1.62, 0], [Math.PI / 2, 0, 0]); put(g, cyl(.46, .46, .1, pl(0x8a5a2a), 36), [0, .12, 0]);
-    [[-.3, 1.2], [.2, .9], [-.1, .5], [.32, 1.38], [.36, .55], [-.38, .76]].forEach(([x0, y0]) => { const z = Math.sqrt(Math.max(0, .25 - x0 * x0)); blob(g, blk, [x0 * 1.02, y0, z], [.07, .07, .02]).lookAt(x0 * 3, y0, z * 3); });
+    [[-.3, 1.2], [.2, .9], [-.1, .5], [.32, 1.38], [.36, .55], [-.38, .76]].forEach(([x0, y0]) => { const z = Math.sqrt(Math.max(0, .25 - x0 * x0)); blob(g, spotM(Math.round((x0 + 1) * 10 + y0 * 3)), [x0 * 1.02, y0, z], [.07, .07, .02]).lookAt(x0 * 3, y0, z * 3); });
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const ar = arrow(.6, L, false); ar.rotation.set(Math.PI, 0, 0); ar.position.set(Math.cos(a) * .26, 1.56 + .66, Math.sin(a) * .22 - .08); ar.rotation.z = Math.cos(a) * .25; g.add(ar); }
     [-1, 1].forEach(s => { blob(g, q, [s * .26, 1.72, .26], [.17, .16, .16]); blob(g, pl(0xffffff), [s * .26, 1.74, .36], [.1, .1, .07]); blob(g, q, [s * .58, .9, .1], [.09, .24, .09], [0, 0, s * .5]); blob(g, q, [s * .28, .06, .18], [.18, .06, .2]); });
     const eyes = face(g, flatS(0, 1.74, .43), { er: .085, gap: .26, v: 0, mouth: 'none', blush: false });
@@ -125,7 +129,7 @@
   function flame(sp, tier) {
     const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group();
     const fm = (c, gl) => { const m = fixed(c, { glow: gl, rough: .5 }); if (m.emissive) m.emissive.set(c); m.emissiveIntensity = gl; return m; };
-    const red = fm(0xe83a1a, .25), org = fm(L ? 0xffe060 : 0xff8a2a, .35), yel = fm(L ? 0xfff6c0 : 0xffd040, .5);
+    const red = fm(R2 ? 0xff6a2a : 0xe83a1a, .25), org = fm(L ? 0xffe060 : R2 ? 0xffd040 : 0xff8a2a, .35), yel = fm(L ? 0xfff6c0 : R2 ? 0xe8f4ff : 0xffd040, .5);   /* SR: the flame burns hotter (a white-hot core) */
     put(g, cone(.16, .4, fixed(0xd8dce6, { rough: .3 }), 4), [0, .2, 0]);
     blob(g, red, [0, .9, 0], [.7, .66, .62]); blob(g, org, [0, 1.12, .06], [.56, .62, .5]); blob(g, yel, [0, 1.3, .14], [.36, .4, .34]);
     for (let i = 0; i < 7; i++) { const a = -1.1 + i * (2.2 / 6); put(g, cone(.14, .56 - Math.abs(a) * .12, i % 2 ? org : red, 12), [Math.sin(a) * .46, 1.6 + Math.cos(a) * .3, -.1], [0, 0, -a * .7]); }
@@ -144,7 +148,7 @@
      it, glowing embers on its sides for the jaguar's rosettes, the jaguar's ears and face. R a warrior's feathered helmet, SR armour
      of woven cane, SSR gold embers */
   function burnt(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), ch = fixed(0x2a2420, { rough: .9 }), ash = pl(0x5a5048, { rough: .9 });
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), ch = tier >= 2 ? fixed(0x0e0c10, { rough: .06 }) : fixed(0x2a2420, { rough: tier >= 1 ? .6 : .9 }), ash = pl(0x5a5048, { rough: .9 });
     const em = fixed(L ? 0xffd65a : 0xff7a2a, { glow: .7 }); if (em.emissive) em.emissive.set(L ? 0xffc040 : 0xff5a1a); em.emissiveIntensity = .7;
     K.sq(g, ch, [0, .95, 0], [1.4, 1.5, 1.2], .2); K.sq(g, ash, [0, 1.72, 0], [1.3, .1, 1.1], .3);
     const sp2 = [[-.5, .6], [.4, .5], [-.3, 1.3], [.5, 1.25], [-.55, 1.0], [0, .4], [.2, 1.5]];
@@ -167,7 +171,7 @@
      queen as a cuirass, a Greek helmet with the horse-hair crest (her horse), the crescent pelta shield. R the crest and spear, SR the red
      cloak and greaves, SSR gold */
   function warqueen(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), br = fixed(0xc8963a, { rough: .35 }), red = pl(0xb83a3a);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), br = tier >= 3 ? goldM() : tier >= 2 ? fixed(0xc8d0dc, { rough: .1 }) : fixed(0xc8963a, { rough: tier >= 1 ? .2 : .35 }), red = pl(0xb83a3a);
     const y0 = queenBody(g, br, pl(0xb83a3a), 1.05);
     for (let i = 0; i < 6; i++) { const a = -1 + i * .4; put(g, mesh(new T.BoxGeometry(.12, .3, .03), pl(0x8a5a2a)), [Math.sin(a) * .5, .24, Math.cos(a) * .52], [0, a, 0]); }
     const hc = V3(0, y0 + .5, .02), HR = [.46, .44, .44]; blob(g, pl(0xf4ecdc), [hc.x, hc.y, hc.z], HR);
@@ -189,13 +193,14 @@
      of Hippolyta), a queen's crown above, the jaguar's ears and paws, arrows and amazons painted on the board. R the crown, SR the girdle
      and a cloak, UR gold, gems and the stars */
   function shield(sp, tier) {
-    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), fr = pl(0x6a4a2a, { rough: .5 }), fur = pl(0xf0b850);
+    const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), fr = woodL(tier, 0x6a4a2a), fur = pl(0xf0b850);
     K.sq(g, fr, [0, 1.05, 0], [1.6, 1.6, .2], .15); const bd = noShadow(mesh(new T.PlaneGeometry(1.46, 1.46), boardTex('ur', false))); bd.position.set(0, 1.05, .105); g.add(bd);
     [-1, 1].forEach(s => { blob(g, fur, [s * .56, 1.96, -.02], [.18, .18, .1]); blob(g, fur, [s * .9, 1.0, .06], [.12, .26, .12], [0, 0, s * .5]); blob(g, fur, [s * .34, .12, .1], [.18, .12, .2]); });
     K.sq(g, pl(0xfff4dc), [0, 1.1, .14], [.62, .52, .06], .5);
     const surf = flatS(0, 1.2, .175);
     blob(g, fixed(INK), [0, 1.04, .18], [.05, .035, .02]);
     const eyes = face(g, surf, { er: .085, gap: .17, v: .02, mouth: 'none', by: .08, bx: .1 }); brows(g, surf, .17, .19, .25);
+    if (R1) for (let i = 0; i < 16; i++) { const k = i % 4, sd = i >> 2, t0 = -.7 + k * .467; const p = sd === 0 ? [t0, 1.85] : sd === 1 ? [t0, .25] : sd === 2 ? [-.8, t0 + 1.05] : [.8, t0 + 1.05]; blob(g, pl(0xd8b070, { rough: .3 }), [p[0], p[1], .12], .045); }   /* R: the craftsman's studs round the board's frame */
     if (R1) { const hg = new T.Group(); HATS.crown(hg, [0xffd65a, 0xffffff], L); hg.scale.setScalar(.7); hg.position.set(0, 1.9, .0); g.add(hg); }
     if (R2) { const gd = goldM(); put(g, mesh(new T.BoxGeometry(1.66, .16, .26), gd), [0, .54, 0]); blob(g, gemM(0xff3d6e), [0, .54, .14], [.1, .1, .04]); [-.5, .5].forEach(x0 => blob(g, gemM(0x46c8a0), [x0, .54, .14], [.05, .05, .03])); }
     if (L) { frame(g, 0, 1.05, .12, 1.6, 1.6); }
@@ -228,6 +233,6 @@
         const c = o.material && o.material.color; if (r < .09 && !(o.material && o.material.transparent) && !(c && c.r + c.g + c.b < .45)) o.material = mats[k++ % mats.length]; }); }   // (not the dark bits: noses, holes)
     return g; };
   const BODIES = { queen, bow, arrow: arrowB, quiver, flame, burnt, warqueen, shield, kerodan };
-  AtlasBoss3D.body('amazons', (sp, tier) => { const b = (BODIES[sp.m.body] || queen)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('amazons', (sp, tier) => { const b = (BODIES[sp.m.body] || queen)(sp, tier); return b; });
   AtlasBoss3D.guide('kerodan', 'amazons', { body: 'kerodan', c: [0x2a7ae8, WOOD, LEAF] });
 })();
