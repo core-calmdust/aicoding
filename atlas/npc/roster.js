@@ -242,15 +242,17 @@
       b('diamond7', { body: 'tiao', c: [0xf0dcb4, 0xffffff, 0xd8433b], hc: [0xe8c878], sc: 0xd8433b }, 'ティアオパン|Tiaopanda|跳棋熊猫|跳棋熊貓|탸오판|Тяопанда|तियाओपांडा|تياوباندا'),
       b('diamond8', { body: 'diamarble', c: [0x2f6fd0, 0xbfe0ff, 0xffd34d], cape: 0x2f6fd0 }, 'ダイヤモンブル|Diamarble|钻石弹珠王|鑽石彈珠王|다이아몬블|Диамарбл|डायमार्बल|دياماربل'),
     ],
-    ugolki: [
-      b('sleepy', { a: 'bear', c: [0x9a7a5a, 0xf4e6d0, 0xd83a4a], hat: 'ushanka', hc: [0x6a5040, 0xfff4e6], held: 'piece' }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),
-      b('merchant', { a: 'fox', c: [0xff8a3a, 0xfff4e6, 0xd83a4a], hat: 'ushanka', hc: [0xd83a4a, 0xfff4e6], held: 'tea' }, 'サモワツネ|Samovox|茶炊狐狐|茶炊狐狐|사모와츠네|Самовокс|समोवॉक्स|ساموفوكس'),
-      b('lady', { a: 'rabbit', c: [0xfaf6f2, 0xffffff, 0xd83a4a], hat: 'kokoshnik', hc: [0xd83a4a], held: 'fan', ex: ['necklace'] }, 'マトリョピョン|Matryoshbun|套娃兔兔|套娃兔兔|마트료퐁|Матрёшбан|मात्र्योशबन|ماتريوشبن'),
-      b('scholar', { a: 'dog', c: [0xd8c0a0, 0xfff6ea, 0x3a6ad8], hat: 'tophat', held: 'book', ex: ['glasses', 'mustache'] }, 'モンクスワン|Monkspup|蒙克汪|蒙克汪|몽쿠스완|Монкспап|मंक्सपप|مونكسباب'),
-      b('hothead', { a: 'horse', c: [0xfbfaf4, 0xffffff, 0x3a6ad8], held: 'flag', ex: ['horsemane', 'scarf'], sc: 0x3a6ad8 }, 'トロイカッポ|Troikapony|三驾驹驹|三駕駒駒|도로이캇포|Тройкапони|ट्रोइकापोनी|ترويكابوني'),
-      b('trickster', { a: 'cat', c: [0x3a3440, 0x5a5466, 0x8a3ad8], hat: 'hood', hc: [0x8a3ad8], held: 'broom', mouth: 'w' }, 'ババヤニャン|Babayagat|芭芭喵|芭芭喵|바바야냥|Бабаягат|बाबायागैट|باباياغات'),
-      b('knight', { a: 'bear', c: [0x7a5a46, 0xf0dcc8, 0xd83a4a], hat: 'helmet', hc: [0xd83a4a, 0xffd65a], held: 'sword', ex: ['armor', 'cape'], cape: 0xd83a4a }, 'ボガトベア|Bogatbear|勇士熊熊|勇士熊熊|보가토베어|Богатбер|बोगाटबेयर|بوغاتبير'),
-      b('villain', { a: 'wolf', c: [0x5a5a6a, 0xc8c8d8, 0x46e0a0], hat: 'bigcrown', held: 'orb', ex: ['cape'], cape: 0x2a2a38 }, 'コシェルフ|Koscholf|科西狼狼|科西狼狼|고셰루프|Кощольф|कोशोल्फ़|كوشولف'),
+    ugolki: [   // ウゴルキ (2026-12-05, ゴルフ水準へ作り直し): every boss IS a piece, board or rule of the game — the white piece, the cobalt piece, the Gzhel
+      // painting on a nesting doll, Halma's board (Monks, about 1883), the chain jump (a troika of pieces), the blockade hut in the other corner, the
+      // 3 × 4 camp as a kremlin wall (the 40-move rule) and the UR Gzhel board itself (Koschei). Bodies: atlas/avatars/boss/ugolki.js
+      b('ugolki1', { body: 'white', c: [0xf8f8fa, 0x1d3f9a, 0xd83a4a], hc: [0x6a5040, 0xfff4e6] }, 'ウシャンクマ|Ushankub|毛帽熊仔|毛帽熊仔|우샨쿠마|Ушанкуб|उशांकब|أوشانكوب'),
+      b('ugolki2', { body: 'cobalt', c: [0x1d3f9a, 0xf8f8fa, 0xd83a4a], hc: [0xd83a4a, 0xfff4e6] }, 'コバルツネ|Cobaltox|钴蓝狐狐|鈷藍狐狐|코바루츠네|Кобальтокс|कोबाल्टॉक्स|كوبالتوكس'),
+      b('ugolki3', { body: 'doll', c: [0xf8f8fa, 0x1d3f9a, 0xd83a4a], hc: [0x1d3f9a] }, 'マトリョピョン|Matryoshbun|套娃兔兔|套娃兔兔|마트료퐁|Матрёшбан|मात्र्योशबन|ماتريوشبن'),
+      b('ugolki4', { body: 'halma', c: [0x8a5a38, 0xfff6ea, 0x1d3f9a], hc: [0x2a2a38, 0x1d3f9a] }, 'モンクスワン|Monkspup|蒙克汪|蒙克汪|몽쿠스완|Монкспап|मंक्सपप|مونكسباب'),
+      b('ugolki5', { body: 'troika', c: [0xf8f8fa, 0xd83a4a, 0x1d3f9a], sc: 0x1d3f9a }, 'トロイカッポ|Troikapony|三驾驹驹|三駕駒駒|도로이캇포|Тройкапони|ट्रोइकापोनी|ترويكابوني'),
+      b('ugolki6', { body: 'hut', c: [0x6a5040, 0x3a3440, 0x8a3ad8], hc: [0x8a3ad8] }, 'ババヤニャン|Babayagat|芭芭喵|芭芭喵|바바야냥|Бабаягат|बाबायागैट|باباياغات'),
+      b('ugolki7', { body: 'camp', c: [0xd8433b, 0x7a5a46, 0x1d3f9a], hc: [0xd83a4a, 0xffd65a], cape: 0xd83a4a }, 'ボガトベア|Bogatbear|勇士熊熊|勇士熊熊|보가토베어|Богатбер|बोगाटबेयर|بوغاتبير'),
+      b('ugolki8', { body: 'board', c: [0x5a5a6a, 0xc8c8d8, 0x46e0a0], cape: 0x2a2a38 }, 'コシェルフ|Koscholf|科西狼狼|科西狼狼|고셰루프|Кощольф|कोशोल्फ़|كوشولف'),
       // (2026-11-19: the celestial levels — the Firebird (Zhar-ptitsa) of Russian tales, flying corner to corner. Gacha-only UR, no rewards for a win)
       Object.assign(b('angel', { a: 'bird', c: [0xff7a3a, 0xffd65a, 0xff3d3d], beak: 0xffd65a, hat: 'kokoshnik', hc: [0xffd65a, 0xff3d6e], hat2: 'halo', held: 'piece', ex: ['angelwings', 'crest'] }, 'ジャルプティ|Zharbird|火鸟鸟|火鳥鳥|자르프티|Жарптах|ज़ारबर्ड|زاربيرد'), { cel: 1 }),
     ],
