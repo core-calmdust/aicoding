@@ -223,6 +223,7 @@ function options(S, ids) {
 // ---- 行動 ----
 function useDice(S, ids) { ids.forEach(i => S.dice[i].used = 1); }
 function hitFoe(S, f, n, ev) {
+  const fa = D.FOES[f.kind].armor || 0; if (fa) n = Math.max(0, n - fa);
   f.hp -= n; f.known = 1; f.awake = 1; ev.push({ t: 'hit', id: f.id, n, x: f.x, y: f.y });
   if (f.hp <= 0) { f.hp = 0; S.kills++; const g = D.FOES[f.kind].loot; S.silver += g; ev.push({ t: 'slain', id: f.id, x: f.x, y: f.y, silver: g }); S.marks.push({ k: 'x', c: 'red', x: f.x, y: f.y }); if (f.kind === 'scribe') { S.over = 'win'; S.score = score(S); ev.push({ t: 'bossdown' }, { t: 'win' }); } return; }
   if (f.kind === 'scribe') {

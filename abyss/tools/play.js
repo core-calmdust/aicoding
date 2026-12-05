@@ -10,7 +10,7 @@ fs.mkdirSync(OUT, { recursive: true });
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: 'ja-JP' });
     const errs = []; p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERR', e.message); });
-    await p.goto('http://localhost:8737/abyss/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
+    await p.goto((process.env.BASE || 'http://localhost:8737/') + 'abyss/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
     const shot = async n => p.screenshot({ path: `${OUT}/${n}.png` });
     await shot('00-title');
     const tapSel = async sel => { const el = await p.$(sel); if (!el) throw new Error('なし: ' + sel); const bb = await el.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); };
@@ -47,12 +47,27 @@ fs.mkdirSync(OUT, { recursive: true });
       if (!a) { await tapSel('#endT'); await p.waitForTimeout(250); if (await p.$('#mbox [data-r="1"]')) await tapSel('#mbox [data-r="1"]'); await p.waitForTimeout(900); continue; }
       if (a.a === 'drink') { await tapSel('#bBag'); await tapSel(`#mbox [data-d="${a.i}"]`); await p.waitForTimeout(500); continue; }
       for (const i of a.dice) await tapSel(`#dice .die[data-i="${i}"]`);
-      const btn = ['bash', 'sentinel', 'sweep', 'breach'].includes(a.a) ? `#skills [data-a="${a.a}"]` : `#acts [data-a="${a.a}"]`;
-      await tapSel(btn);
-      if (a.a === 'move') { await tapCell(a.x, a.y); if (!shots.has('plan')) { shots.add('plan'); await shot('05-plan'); } await tapCell(a.x, a.y); }
-      else if (await p.evaluate(() => document.querySelector('#acts .hot,#skills .hot') !== null || ScrawlApp.S && false)) {}
-      const tgt = await p.evaluate(() => document.getElementById('hint').textContent);
-      if (a.tid && /相手|foe/i.test(tgt)) { const f = await p.evaluate(id => { const f = ScrawlApp.S.foes.find(x => x.id === id); return [f.x, f.y]; }, a.tid); await tapCell(...f); }
+      // 盤の対象をタップ（候補が複数ならメニューから）、対象がない行動は丸いボタン
+      const plan = await p.evaluate(a => {
+        const tg = ScrawlApp.targets(), S = ScrawlApp.S;
+        const self = ['guard', 'sentinel'].includes(a.a) || (a.a === 'sym' && !a.tid);
+        if (self) { const k = tg.self.findIndex(o => o.a === a.a); return { chip: k }; }
+        let cell = null, idx = -1;
+        if (a.a === 'move') cell = [a.x, a.y];
+        else if (a.tid) { const f = S.foes.find(f => f.id === a.tid); cell = [f.x, f.y]; }
+        else if (a.a === 'sweep') { const f = ScrawlEngine.adjFoes(S)[0]; cell = [f.x, f.y]; }
+        else if (a.a === 'search') { const sc = ScrawlEngine.adjScratch(S)[0]; cell = sc || [S.x, S.y]; }
+        else if (a.a === 'breach') { for (const k in tg.cells) if (tg.cells[k].some(o => o.a === 'breach')) cell = k.split(',').map(Number); }
+        const list = (cell[0] === S.x && cell[1] === S.y) ? tg.self : (tg.cells[cell.join(',')] || []);
+        idx = list.findIndex(o => o.a === a.a && (!a.tid || o.tid === a.tid));
+        return { cell, idx, n: list.length };
+      }, a);
+      if (plan.chip != null) { if (plan.chip < 0) { await tapSel('#acts [data-k="x"]'); await tapSel('#endT'); continue; } await tapSel(`#acts [data-k="${plan.chip}"]`); }
+      else {
+        if (a.a === 'move' && !shots.has('plan')) { shots.add('plan'); await shot('05-range'); }
+        await tapCell(...plan.cell);
+        if (plan.n > 1) { await p.waitForTimeout(150); if (await p.$('#pop')) await tapSel(`#pop [data-i="${plan.idx}"]`); }
+      }
       await p.waitForTimeout(700);
       const S = await p.evaluate(() => ({ secs: ScrawlApp.S.secs.filter(s => s.open).length, foes: ScrawlEngine.adjFoes(ScrawlApp.S).length, torch: ScrawlApp.S.torch, shadow: !!ScrawlApp.S.shadow }));
       if (S.secs >= 2 && !shots.has('sec2')) { shots.add('sec2'); await shot('06-unfold'); }

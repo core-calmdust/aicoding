@@ -37,13 +37,13 @@ const ECHO = { sword: 'R', shield: 'G', loot: 'c', torch: 'L', moon: 'A', skull:
 
 // 敵（表：出目 1-2 / 3-4 / 5-6 の攻撃）
 const FOES = {
-  rat: { lv: 1, guard: 3, hp: 3, atk: [1, 2, 2], loot: 1, art: 'rat' },
-  goblin: { lv: 2, guard: 4, hp: 5, atk: [2, 2, 3], loot: 3, art: 'goblin' },
-  bones: { lv: 2, guard: 4, hp: 4, atk: [2, 2, 3], loot: 2, art: 'warden' },
-  warden: { lv: 3, guard: 5, hp: 8, atk: [2, 3, 4], loot: 4, art: 'warden' },
-  warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 5], loot: 6, art: 'warden' },
+  rat: { lv: 1, guard: 3, hp: 3, atk: [1, 1, 2], loot: 1, art: 'rat' },
+  goblin: { lv: 2, guard: 4, hp: 5, atk: [1, 2, 3], loot: 3, art: 'goblin' },
+  bones: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 2, art: 'warden' },
+  warden: { lv: 3, guard: 5, hp: 8, atk: [2, 2, 4], loot: 4, art: 'warden' },
+  warden2: { lv: 4, guard: 5, hp: 11, atk: [2, 3, 4], loot: 6, art: 'warden' },
   shade: { lv: 2, guard: 4, hp: 4, atk: [1, 2, 3], loot: 0, art: 'remains' },
-  scribe: { lv: 5, guard: 5, hp: 28, atk: [3, 4, 6], loot: 20, art: 'scribe', boss: 1 },
+  scribe: { lv: 5, guard: 5, hp: 24, atk: [2, 3, 5], loot: 20, art: 'scribe', boss: 1, armor: 3 },
 };
 // 階ごとに敵の強さを足す（2階 +1、3階 +1）
 const FLOOR_LV = { 1: 0, 2: 1, 3: 1 };
@@ -77,9 +77,9 @@ const BLESS = ['heal3', 'torch2', 'might'];
 const OMEN = ['torch1', 'wake', 'hurt1'];
 
 const DIFF = {
-  easy: { torch: 16, hp: 24, food: 3 },
-  normal: { torch: 13, hp: 20, food: 3 },
-  hard: { torch: 11, hp: 18, food: 2 },
+  easy: { torch: 15, hp: 24, food: 3 },
+  normal: { torch: 12, hp: 20, food: 3 },
+  hard: { torch: 10, hp: 18, food: 2 },
 };
 
 G.ScrawlData = { FLOOR_LV, SECTORS, FACE, ECHO, FOES, FOE_BY_LV, POTIONS, POT_COLORS, SHOP, CHEST, REMAINS, SCRATCH, BLESS, OMEN, DIFF };
