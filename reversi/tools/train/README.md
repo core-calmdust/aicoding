@@ -290,3 +290,14 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 15 --n 300 --base L30 
 - `--n` は組の数（黒番・白番で1局ずつ）。変化は自前の定石の乱数だけなので同じ棋譜が何度も出る。出力に「別々の棋譜」の数が出て、± は別々の棋譜を1回ずつ数えた値。
 - 黒番・白番の得点率が分かれて出る（定石の黒番の弱さが実戦でどれだけ響くか）。
 
+### 持ち時間モードの試作を測る（`edax-anchor.js --clock`、2026-12-05）
+エンジンの `think` に `opts.clock = { left: 残りミリ秒, cap: 1手の上限 }` を渡すと、固定の深さの代わりに残り時間から1手ごとの設定を作る（`engine.js` `clockLevel`。渡さなければ今までどおり）。同じ合計時間で今のレベルより強いかを測る：
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+E=~/edax-reversi/bin/mEdax-armv8.5-a
+EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --base L32 --clock 9      # 比べる相手：Lv.32 固定（8.66秒、+74 ± 14）
+EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --base L34 --clock 19     # 比べる相手：Lv.34 固定（19.0秒、+120 ± 16）
+```
+- 出力に、実際に使った時間（1局）、1手の最長（平均・最大）、持ち時間を超えた対局の数が出る。
+- `--base` のレベルは枝刈りの強さと定石の幅だけを決める。`--cap 秒` で1手の上限、`--book book.bin` と組み合わせると初期局面から定石ありで測れる。
+
