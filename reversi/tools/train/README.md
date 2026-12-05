@@ -307,3 +307,16 @@ EDAX=$E node tools/edax-anchor.js --levels 21 --n 50 --base L34 --clock 60 --inc
 ```
 `--inc` か `--margin` を付けると「実際の時計」として扱う：時計に残っている時間（余白と、読みが止まるまでの遅れ 50ms を引いた分）の 80% を1手の上限にし、読み切りの 2秒の下限も使わない。出力の「持ち時間を超えた対局」が 0 であることを確かめる。
 
+#### 両者が同じ時計で対局する（`--both`）：同じ時間での比較はこれで測る
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+E=~/edax-reversi/bin/mEdax-armv8.5-a; N=~/neural-reversi/target/release/cli
+EDAX=$E   node tools/edax-anchor.js --levels 0 --n 100 --base L34 --clock 60 --both                 # Edax と：どちらも 1局 60秒
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 30 --both    # Neural Reversi と：どちらも 1局 30秒
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 20 --inc 1 --both   # フィッシャー方式：20秒＋1手 1秒
+```
+- 相手も同じ持ち時間（と同じ加算）で、それぞれ自分の時間配分で打つ。`--levels 0` は「レベルなし」の印。
+- Edax：1手ごとに `-l 60 -game-time <時計の残り>` で呼ぶ（Edax 自身の対局用の時間配分）。時計から引くのは Edax が表示する読みの時間。加算は知らないので Edax 相手には付けない。Edax の対局サーバー用の作りと同じく、残りが1分超なら 10秒、10秒超なら 2秒少なく伝える。1秒未満は伝えられないので、短い時計では Edax が少し超える（30秒で平均 0.3秒）。**1分以上を使う**。
+- Neural Reversi：`time_settings 秒 加算 0` を対局ごとに1回、`time_left` を毎手。秒単位なので時計は切り捨て。
+- 出力：両者の実際の時間、こちらの1手の最長、どちらかの時計が切れた対局の数。こちらは実際の時計の扱い（切らさない作り）。
+
