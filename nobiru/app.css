@@ -2523,3 +2523,12 @@ html body .bgscene,html body .bgscene.hsk{display:none!important}
   html body.has-sg .tabs:not(#z){border-top:0!important;box-shadow:none!important}
   html body.has-sg .hwrap{padding-bottom:calc(var(--tbH) + var(--sgH) + 28px)!important}
 }
+/* (2026-12-07 ユーザー「おやすみちゅうが暗い」) the nap: by day a bright veil of water (not a brown dusk), the picture in the day's colours, and the
+   name on a glass plate in the ink of the page (it was blue letters on a brown board) */
+html body .pauseov:not(#z){background:rgba(8,16,34,.5)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+body[data-aq=day] .pauseov:not(#z){background:rgba(214,243,249,.66)!important}
+html body .pauseov .pcard>b:not(#z){background:none!important;box-shadow:none!important;border-style:solid!important;border-width:12px!important;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch!important;padding:0 12px!important;color:var(--text)!important;text-shadow:none!important}
+html body .pauseov .pcard>b:not(#z) *{color:var(--text)!important}
+html body .pauseov .pkeys{color:var(--mute)!important;text-shadow:none!important}
+html body .pauseov .cscene{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--line)!important}
+body[data-aq=night] .pauseov .cscene{box-shadow:0 0 0 3px #23365c,0 0 0 6px #0b162e!important}
