@@ -729,11 +729,14 @@
     return g;
   }
   // (2026-12-05) the crystal cave's blocks: stalagmites — a tall one and its lesser neighbours, wet rock, a vein of light up the side
-  function stalagmite(R) {
-    const TT = T(), g = new TT.Group(), rock = STD('gcrrock', { color: lin('#4a4f6c'), roughness: .85, flatShading: true }), vein = STD('gcrvein', { color: lin('#8a9aff'), emissive: lin('#6a7aff'), emissiveIntensity: .9, roughness: .3 });
-    const n = 2 + (R() * 3 | 0); for (let i = 0; i < n; i++) { const hh = (i ? 3 : 6.4) + R() * 2.6, r = (i ? 1.1 : 1.9) + R() * .7, a = R() * 6.283, d = i ? 1.6 + R() * 1.2 : 0, m = new TT.Mesh(G1('crstal', () => new TT.ConeGeometry(1, 1, 7, 3).translate(0, .5, 0)), rock); m.scale.set(r, hh, r); m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); m.rotation.y = R() * 6; m.castShadow = true; g.add(m);
-      if (R() < .6) { const v = new TT.Mesh(G1('crvein', () => new TT.BoxGeometry(.12, 1, .12).translate(0, .5, 0)), vein); v.scale.set(1, hh * .55, 1); v.position.set(m.position.x + r * .42, hh * .12, m.position.z + r * .3); v.rotation.z = .22; g.add(v); } }
-    const fl = new TT.Mesh(G1('crbase', () => new TT.IcosahedronGeometry(1, 0)), rock); fl.scale.set(3.4, .7, 3.4); fl.position.y = .1; g.add(fl); g.rotation.y = R() * 6; return g;
+  function stalagmite(R) {   // (2026-12-07) a geode split open: a pale shell of rock in two halves, amber crystal bursting from the gap, a ring of its light on the floor — the dark cones this replaces were lost against the dark floor
+    const TT = T(), g = new TT.Group(), rock = STD('gcrrock2', { color: lin('#9aa2c8'), roughness: .8, flatShading: true }), inner = STD('gcrin', { color: lin('#3a2c50'), roughness: .6, flatShading: true }), gem = STD('gcrgem', { color: lin('#ffc04a'), emissive: lin('#ff8a1a'), emissiveIntensity: 1.15, roughness: .25, flatShading: true }), gem2 = STD('gcrgem2', { color: lin('#fff0b0'), emissive: lin('#ffb43a'), emissiveIntensity: 1.3, roughness: .2, flatShading: true });
+    const ico = G1('crbase', () => new TT.IcosahedronGeometry(1, 0)), pr = G1('crgem', () => new TT.CylinderGeometry(.62, 1, 1, 6).translate(0, .5, 0));
+    for (const sg of [-1, 1]) { const m = new TT.Mesh(ico, rock); m.scale.set(1.7, 2.9 + R() * .6, 2.5); m.position.set(sg * 1.75, 2.2, 0); m.rotation.set(R() * .4, R() * 6, sg * -.32); m.castShadow = true; g.add(m); }
+    const fl = new TT.Mesh(ico, inner); fl.scale.set(2.6, 1.0, 2.2); fl.position.y = .5; g.add(fl);
+    const n = 5 + (R() * 3 | 0); for (let i = 0; i < n; i++) { const hh = (i ? 3.2 : 6.6) + R() * 2.4, r = (i ? .5 : .85) + R() * .3, a = R() * 6.283, d = i ? .5 + R() * .7 : 0, m = new TT.Mesh(pr, i % 3 === 1 ? gem2 : gem); m.scale.set(r, hh, r); m.position.set(Math.cos(a) * d * .7, .8, Math.sin(a) * d * 1.5); m.rotation.set((R() - .5) * (i ? .7 : .15), R() * 6, (R() - .5) * (i ? .5 : .15)); m.castShadow = true; g.add(m); }
+    const ring = new TT.Mesh(G1('crring', () => new TT.RingGeometry(.86, 1, 24).rotateX(-Math.PI / 2)), STD('gcrring', { color: lin('#ffb43a'), emissive: lin('#ffb43a'), emissiveIntensity: 1.2, transparent: true, opacity: .75, depthWrite: false })); ring.scale.setScalar(3.9); ring.position.y = .08; g.add(ring);
+    g.rotation.y = R() * 6; return g;
   }
   // (2026-12-05) the clock tower's blocks: part of the works — wheels of brass and bronze on one arbor, a drum, a small dial
   function gearStack(R) {
