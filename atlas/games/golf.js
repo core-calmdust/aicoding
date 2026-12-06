@@ -418,7 +418,7 @@
       board.traverse(o => { if (!o.userData || !o.userData.prop) return; const bx = new TH.Box3().setFromObject(o); if (bx.isEmpty()) return; bx.applyMatrix4(inv); props.push({ o, bx, faded: false }); });
     }
     function fadeOf(m) { let f = fadeMats.get(m); if (!f) { f = m.clone(); f.transparent = true; f.opacity = .28; f.depthWrite = false; fadeMats.set(m, f); } return f; }
-    function setFade(P, on) { if (P.faded === on) return; P.faded = on; P.o.traverse(x => { if (!x.isMesh) return; if (on) { x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(fadeOf) : fadeOf(x.material); x.castShadow = false; } else if (x.userData.mat0) { x.material = x.userData.mat0; x.castShadow = true; } }); }
+    function setFade(P, on) { if (P.faded === on) return; P.faded = on; if (MG.fadeProp) MG.fadeProp(P.o, on); P.o.traverse(x => { if (!x.isMesh || x.userData.bproxy) return; if (on) { x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(fadeOf) : fadeOf(x.material); x.castShadow = false; } else if (x.userData.mat0) { x.material = x.userData.mat0; x.castShadow = true; } }); }
     function occlude() {
       if (!T3.project || !props.length || !m || !h) return;
       const tg = []; const b = m.balls[Math.max(0, m.turn)]; if (b && !b.done) tg.push(W3(b.x, b.y, b.z)); tg.push(W3(h.cup[0], h.cup[1], E.ground(h, h.cup[0], h.cup[1])));
