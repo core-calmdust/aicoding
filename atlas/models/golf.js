@@ -276,7 +276,7 @@
     };
     m.customProgramCacheKey = () => 'gflava4_' + k.toFixed(3); m.needsUpdate = true;
   }
-  function waterize(m, acid) {
+  function waterize(m, acid, night) {   // night (2026-12-06): water under no sky — a cave, a moonless pond — reflects a dark blue, not daylight
     m.bumpMap = null; m.roughness = .05; m.metalness = .1; m.envMapIntensity = 1.4;
     m.onBeforeCompile = sh => {
       sh.uniforms.uWT = WT;
@@ -301,10 +301,10 @@
           vec2 go = vec2(fract(gr * 13.7), fract(gr * 71.3)) * .6 + .2; float gd = length(fract(gq2) - go);
           float tw = .5 + .5 * sin(uWT * (3.0 + gr * 6.0) + gr * 40.0);
           float gl = step(.84, gr) * pow(max(tw, 0.0), 8.0) * (1.0 - smoothstep(.0, .22, gd)) * (.5 + .5 * smoothstep(.0, .8, wsh));
-          vec3 skyC = ${acid ? 'vec3(.75, 1.0, .5)' : 'vec3(.78, .92, 1.0)'};
+          vec3 skyC = ${acid ? 'vec3(.75, 1.0, .5)' : night ? 'vec3(.16, .22, .5)' : 'vec3(.78, .92, 1.0)'};
           totalEmissiveRadiance += skyC * (fr * .5 + max(wsh, 0.0) * .3) + vec3(1.0) * (sp * 2.2 + gl * 2.6) - diffuseColor.rgb * max(-wsh, 0.0) * .22; }`);
     };
-    m.customProgramCacheKey = () => 'gfwater' + (acid ? 'L' : 'W');
+    m.customProgramCacheKey = () => 'gfwater' + (acid ? 'L' : night ? 'N' : 'W');
     m.needsUpdate = true;
   }
   // the sides: the layers of stacked tiles (a seam every level), the card's grain; one repeat = one level high
