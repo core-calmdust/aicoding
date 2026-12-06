@@ -2480,3 +2480,36 @@ html body .sw::before{content:none!important}
 html body .sw i{inset-inline-start:2px!important}
 html body .sw.on i{inset-inline-start:32px!important}
 html body .sw.on i{background-color:#fff!important;background-size:22px 22px!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 2px,calc(100% - 4px) 2px,calc(100% - 4px) 4px,calc(100% - 2px) 4px,calc(100% - 2px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 2px) calc(100% - 8px),calc(100% - 2px) calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) calc(100% - 2px),calc(100% - 8px) calc(100% - 2px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 2px),4px calc(100% - 2px),4px calc(100% - 4px),2px calc(100% - 4px),2px calc(100% - 8px),0 calc(100% - 8px),0 8px,2px 8px,2px 4px,4px 4px,4px 2px,8px 2px)}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「もらったssみたいな感じの表示になってない、設定ボックスが左右にスクロールもしてしまう」「今日のランキングボタンも左右いっぱいに」)
+   · the hero had an old wash of colour behind it (.hero::before) — on a skin with a blue accent it showed as a pale box: gone;
+   · the hero's room is laid out at the phone's full sharpness and its place is taller (it was a small room in a big space);
+   · the accent key's own background showed at its four corners (blue on a blue skin): none; the accent key takes the skin's hue (app.js);
+   · the phone's tab band is solid (the page read through it); a modal never scrolls sideways (its × stood 4 px outside);
+   · every row of choices (rankings' かんたん・ふつう・むずかしい, …) fills its row in equal parts. */
+html body .hero::before,html body .hero::after{content:none!important;background:none!important}
+html body .hero .hdemo{position:relative!important}
+html body .hero .hdemo canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;background:none!important}
+@media (max-width:999px){html body .hero .hdemo{height:min(46svh,400px)!important}}
+html body :is(.btn.go,.btn.gach,.btn.gbtn,.hfr-nav button.go,.hfr-fin button.go,.aqseg button.on,.sgbar button.on,.segs button.on,.rtabs button.on,.chips button.on,.atabs button.on,.hfr-prog button.cur,#zkGa):not(#z){background:none!important;background-color:transparent!important}
+@media (max-width:760px){html body .tabs:not(#z){background:#fff!important}body[data-aq=night] .tabs:not(#z){background:#0b162e!important}}
+html body .modal:not(#z){overflow-x:hidden!important}
+html body .modal .mclose{margin-inline-end:-4px!important}
+html body .segs:not(.aqseg){display:flex!important;width:100%!important;gap:8px!important;background:none!important;padding:0!important;box-sizing:border-box}
+html body .segs:not(.aqseg) button{flex:1 1 0!important;min-width:0!important;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the character book (プロフ): the chosen face, then the chips and the grid; the book's rewards are a compact strip under the grid */
+html body .zkm .zrew{margin-top:16px!important;padding-top:12px!important;background:linear-gradient(var(--line),var(--line)) 0 0/100% 2px no-repeat!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+html body .zkm .zrew>b{grid-column:1 / -1}
+html body .zkm .zrew>span{border:0!important;box-shadow:none!important;background:var(--soft)!important;padding:8px 4px!important;min-height:0!important}
+html body .zkm .zrew>span small{font-size:var(--fs-1)!important;line-height:1.2}
+html body .zkm .atabs{display:flex!important;gap:8px!important;background:none!important;padding:0!important}
+html body .zkm .atabs button{flex:1 1 0!important;min-height:44px}
+html body .zkm .chips{display:flex!important;flex-wrap:wrap;gap:6px!important;margin-top:12px!important}
+html body .zkm .chips button{flex:1 1 auto!important;min-width:48px;min-height:36px}
+html body .zkm .chips{display:grid!important;grid-template-columns:1.7fr 1.5fr repeat(5,minmax(0,1fr))!important;gap:4px!important}
+html body .zkm .chips button{min-width:0!important;padding-inline:2px!important;font-size:var(--fs-1)!important;white-space:nowrap}
+html body .zkm .zrew>span small{white-space:normal!important;overflow:visible!important;text-align:center;display:block}
+html body .zkm .zrew>span{overflow:hidden}
+html body .zkm .zrew>span,html body .zkm .zrew>span *{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.25!important}
+html body .zkm .zrew>span{font-size:var(--fs-1)!important;justify-content:flex-start}
