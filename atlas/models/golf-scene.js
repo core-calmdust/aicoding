@@ -1208,13 +1208,13 @@
   // cars that drive round a closed path (pts), one lane each way; → the function that moves them
   // (2026-12-05 ユーザー：水がある場所は水表現に) still water lying on the land — a pond, puddles, wet hollows: every outline in one mesh, with the
   // courses' own water material (ripples, the sky in it). polys: [[x, z] …] outlines, or [cx, cz, r, rot, squash] ellipses
-  function pools(g, polys, yOf, hex, op) {
+  function pools(g, polys, yOf, hex, op, night) {
     if (!polys.length) return null; const TT = T(), pos = [], uv = [], nr = [], idx = [];
     for (const P of polys) { let ring = P; if (typeof P[0] === 'number') { const [cx, cz, r, ro, sq] = P, c = Math.cos(ro), sn = Math.sin(ro); ring = []; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.2832, lx = Math.cos(a) * r, lz = Math.sin(a) * r * sq; ring.push([cx + lx * c - lz * sn, cz + lx * sn + lz * c]); } }
       let mx = 0, mz = 0; for (const q of ring) { mx += q[0]; mz += q[1]; } mx /= ring.length; mz /= ring.length; const y = yOf(mx, mz), b = pos.length / 3; pos.push(mx, y, mz); uv.push(mx * .1, mz * .1); nr.push(0, 1, 0); for (const q of ring) { pos.push(q[0], y, q[1]); uv.push(q[0] * .1, q[1] * .1); nr.push(0, 1, 0); }
       for (let k = 0; k < ring.length; k++) idx.push(b, b + 1 + (k + 1) % ring.length, b + 1 + k); }
     const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new TT.Float32BufferAttribute(uv, 2)); ge.setAttribute('normal', new TT.Float32BufferAttribute(nr, 3)); ge.setIndex(idx);
-    const wc = document.createElement('canvas'); wc.width = wc.height = 4; { const q = wc.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); } const wm = new TT.MeshStandardMaterial({ color: col(hex), map: texOf(wc, true), roughness: .12, metalness: .05, transparent: true, opacity: op, depthWrite: false }), WM = X.golf && X.golf.waterize; if (WM) WM(wm, false); LIVE.push(wm);
+    const wc = document.createElement('canvas'); wc.width = wc.height = 4; { const q = wc.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 4); } const wm = new TT.MeshStandardMaterial({ color: col(hex), map: texOf(wc, true), roughness: .12, metalness: .05, transparent: true, opacity: op, depthWrite: false }), WM = X.golf && X.golf.waterize; if (WM) WM(wm, false, !!night); LIVE.push(wm);
     const m = new TT.Mesh(ge, wm); m.renderOrder = 1; m.receiveShadow = true; g.add(m); return m;
   }
   function ringCars(g, pts, lane, u, list, geoCar, geoBus, m) {
@@ -2929,7 +2929,7 @@
     for (const [ax, az, ar, aa] of AO) { const gr = x2.createRadialGradient(ax, az, ar * .15, ax, az, ar * 1.25); gr.addColorStop(0, `rgba(4,4,12,${aa})`); gr.addColorStop(1, 'rgba(4,4,12,0)'); x2.fillStyle = gr; x2.fillRect(ax - ar * 1.3, az - ar * 1.3, ar * 2.6, ar * 2.6); }
     x2.setTransform(1, 0, 0, 1, 0, 0);
     landOf(g, { rIn, RN, cv, lo, det: .7, height, rep1: 2 * RN / (1.15 * u), rep2: 2 * RN / (7.3 * u), farCol: (x, z, y, out) => out.copy(col('#1c1e30')).multiplyScalar(.5 + fbm(N1, x / (5 * u), z / (5 * u), 2) * .9).lerp(col('#3a3260'), clamp(y / (20 * u), 0, 1) * .5) });
-    pools(g, [[LAKE[0], LAKE[1], LAKE[2], 0, LAKE[3] / LAKE[2]]].concat(PUD.map(([px, pz, pr, rot, sq]) => [px, pz, pr, rot, sq])), () => .03 * u, '#12507a', .8);
+    pools(g, [[LAKE[0], LAKE[1], LAKE[2], 0, LAKE[3] / LAKE[2]]].concat(PUD.map(([px, pz, pr, rot, sq]) => [px, pz, pr, rot, sq])), () => .03 * u, '#12507a', .85, true);
     // the fall down the wall into the lake, and its glow
     { const mb = new MB(), fx = LAKE[0] + 1.2 * u, fz = LAKE[1] - LAKE[3] * .8; for (let k = 0; k < 7; k++) { const y0 = k * 2.4 * u, y1 = (k + 1) * 2.4 * u, w0 = (.5 + k * .04) * u; mb.quad([fx - w0, y0, fz - k * .7 * u], [fx + w0, y0, fz - k * .7 * u], [fx + w0, y1, fz - (k + 1) * .7 * u], [fx - w0, y1, fz - (k + 1) * .7 * u], (x, y, z, out) => out.copy(col('#bff0ff')).lerp(col('#4aa8e0'), clamp(y / (14 * u), 0, 1))); } const fm2 = new TT.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, fog: false, toneMapped: false, side: TT.DoubleSide, depthWrite: false }); LIVE.push(fm2); g.add(new TT.Mesh(mb.geo(), fm2)); }
     // fireflies
