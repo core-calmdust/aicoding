@@ -213,30 +213,6 @@ function pxBoxes() {
   b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out, night ? .14 : .45));
   b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45)), .35));
   b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
-  b.style.setProperty('--bub', bubbleSvg(night, false)); b.style.setProperty('--bubp', bubbleSvg(night, true));
-}
-// (2026-12-07 ユーザー「泡のアイディアはかなり良いです」「上側のボタンとかはまだヤボったいのでよりデザイン性を高めて」) the play screen's controls are
-// BUBBLES, drawn dot by dot (no smooth CSS circle beside the pixel art): a 22-dot bubble — a bright rim, a clear body, a crescent of
-// shade low on the right, a glint high on the left — and the same bubble pulled long (a capsule) for the level's line and the clock.
-// --bub: the round bubble (background-image) · --bubp: the capsule (border-image, 11 dots a cap). Made per theme in pxBoxes.
-function bubbleSvg(night, long) {
-  const n = 22, R = 11, mid = long ? 2 : 0, W = n + mid;
-  const C = night ? { rim: 'rgba(176,220,255,.9)', body: 'rgba(110,180,255,.2)', shade: 'rgba(40,100,190,.42)', glint: 'rgba(230,245,255,.95)' }
-    : { rim: '#ffffff', body: 'rgba(255,255,255,.66)', shade: 'rgba(84,186,214,.42)', glint: '#ffffff' };
-  const at = (x, y) => {   // the dot (x, y) of the round bubble
-    const dx = x + .5 - R, dy = y + .5 - R, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) * 180 / Math.PI;
-    if (d > R) return null; if (d > R - 1.7) return C.rim;
-    if (d > R - 3.9 && a > -8 && a < 98) return C.shade;                            // the crescent, low right
-    if (!long && d > R - 4.6 && d < R - 2.9 && a < -112 && a > -160) return C.glint;   // the glint's arc, high left (the round bubble)
-    if (!long && Math.abs(x - 6) < 1 && Math.abs(y - 13) < 1) return C.glint;         // and its dot
-    if (long && y === 3 && x >= 7 && x <= 10) return C.glint;                          // the capsule: a short glint on its left cap
-    return C.body;
-  };
-  let out = '';
-  for (let y = 0; y < n; y++) { let run = null, x0 = 0; for (let x = 0; x <= W; x++) {
-    let c = null; if (x < W) { if (x < R) c = at(x, y); else if (x >= R + mid) c = at(x - mid, y); else c = y < 2 || y >= n - 2 ? C.rim : y >= n - 4 ? C.shade : C.body; if (long && c === C.shade && x < R) c = at(x, y); }
-    if (c !== run) { if (run) out += `<rect x="${x0}" y="${y}" width="${x - x0}" height="1" fill="${run}"/>`; run = c; x0 = x; } } }
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${n}" viewBox="0 0 ${W} ${n}" shape-rendering="crispEdges">${out}</svg>`)}")`;
 }
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
