@@ -891,7 +891,7 @@ function restoreCur(P) {
   const c = DB.cur; if (!c || c.k !== curKey()) return null;
   if (G && G.mode === 'stage' && DB.set !== 'classic' && (c.hv || 2) !== HIVE_V) return null;
   if (G && G.mode === 'stage' && DB.set === 'classic' && (c.cv || 3) !== CLASSIC_V) return null;   // a board of the hive half-way before its boards were made again
-  try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; st.open[i] = 1; st.opened++; } if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
+  try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; if (!st.open[i]) { st.open[i] = 1; st.opened++; } }   /* (2026-12-06) a hive board's voids are open already in a new state: counted twice, a resumed board cleared 12〜30 cells early */ if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
 }
 function techCard(k) {
   openModal(`<div class="rcard"><div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>
