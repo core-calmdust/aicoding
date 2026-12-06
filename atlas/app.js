@@ -1067,6 +1067,10 @@
   }
   /* tap an icon → it flies to the centre spinning, then turns into the 3D board (≈0.8 s) */
   let flying = false;
+  // (2026-12-07 ユーザー「アイコンがでっぱなしになる事が多々ある」) the flying icon must never outlive the opening of the board:
+  // flyPop = the icon of the flight under way pops now (openBoard0 calls it — the card on screen means the icon goes, whichever way
+  // the board was opened); flyDrop = it is taken away at once (the board closed or stepped while it flies, the page hidden / left)
+  let flyPop = null, flyDrop = null;
   function warm(id) { if (window.AtlasLazy && !AtlasLazy.loaded(id)) return; if (initGL()) tagged(id, () => Table3D.prepare(id)); }   // (a game whose files are not loaded yet: not built from the bare fallback board)   // (the icon intro isn't used by the portal: no icon model is built / compiled)
   function flyOpen(id, img) {
     if (flying) return;
@@ -1081,6 +1085,16 @@
     Object.assign(wrap.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 90, pointerEvents: 'none', perspective: '700px' });
     Object.assign(fly.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block', filter: 'drop-shadow(0 14px 12px rgba(0,0,0,.25))', transformOrigin: '50% 55%', backfaceVisibility: 'visible' });
     wrap.appendChild(fly); document.body.appendChild(wrap); img.style.visibility = 'hidden';
+    // the icon goes for good: its animations stopped first, hidden, then taken out (iOS Safari: a layer taken out with its 3D
+    // transform still filled could stay painted over the board — the perspective / spin are let go before the pop, see finish)
+    let gone = false;
+    const drop = () => {
+      if (gone) return; gone = true;
+      try { wrap.getAnimations({ subtree: true }).forEach(a => a.cancel()); } catch (e) {}
+      wrap.style.display = 'none'; wrap.remove(); img.style.visibility = '';
+      if (flyDrop === drop) { flyDrop = flyPop = null; flying = false; }
+    };
+    flyDrop = drop;
     const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2), sc = Math.min(W * .55, 280) / Math.max(r.width, 1);
     const T1 = 560;
     // sounds follow the phases below: squash → leap (boing), two spins (whoosh ×2), landing (tok)
@@ -1103,22 +1117,27 @@
     let done = false;
     const finish = () => {   // pop: the icon bursts and the board lands
       if (done) return; done = true;
+      if (flyPop === finish) flyPop = null;
+      setTimeout(drop, 1400);   // (set first: whatever happens below, the icon goes — an animation that never reports its end, a hidden tab, a busy phone, 2026-11-16)
       // BANG: the icon swells and pops inside a puff of smoke; the board appears the moment it vanishes
-      fly.getAnimations().forEach(a => a.cancel());
-      wrap.animate([{ opacity: 1, transform: `translate(${dx}px, ${dy}px) scale(${sc})` }, { opacity: 1, transform: `translate(${dx}px, ${dy + 6}px) scale(${sc * 1.12},${sc * .86})`, offset: .35 }, { opacity: 1, transform: `translate(${dx}px, ${dy - 6}px) scale(${sc * 1.3})`, offset: .7 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${sc * .2})` }], { duration: 230, easing: 'ease-in', fill: 'forwards' })
-        .onfinish = () => { wrap.remove(); img.style.visibility = ''; flying = false; };
-      setTimeout(() => { wrap.remove(); img.style.visibility = ''; flying = false; }, 1400);   // (an animation that never reports its end — a hidden tab, a busy phone: the icon must still go, 2026-11-16)
-      magic(cx, cy, 0, Math.min(W * .55, 280), -110);
-      SFX.pop(140); SFX.shimmer(190); SFX.chime(420);   // swell & pop → smoke / sparkle burst → the board appears (reveal at 400 ms)
+      try {
+        fly.getAnimations().forEach(a => a.cancel()); wrap.style.perspective = 'none';   // (the spin is over: no 3D layer left for the pop)
+        wrap.animate([{ opacity: 1, transform: `translate(${dx}px, ${dy}px) scale(${sc})` }, { opacity: 1, transform: `translate(${dx}px, ${dy + 6}px) scale(${sc * 1.12},${sc * .86})`, offset: .35 }, { opacity: 1, transform: `translate(${dx}px, ${dy - 6}px) scale(${sc * 1.3})`, offset: .7 }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${sc * .2})` }], { duration: 230, easing: 'ease-in', fill: 'forwards' })
+          .onfinish = drop;
+      } catch (e) { drop(); }
+      try { magic(cx, cy, 0, Math.min(W * .55, 280), -110); SFX.pop(140); SFX.shimmer(190); SFX.chime(420); } catch (e) {}   // swell & pop → smoke / sparkle burst → the board appears (reveal at 400 ms)
       setTimeout(() => window.Table3D && Table3D.reveal(), 400);   // after the icon has gone and the smoke is at its fullest
     };
+    flyPop = finish;
     setTimeout(() => {
       // keep it alive (wobble) while the board is being built, so a slow phone never shows a frozen icon
       fly.animate([{ transform: 'rotateY(720deg) translateY(0)' }, { transform: 'rotateY(740deg) translateY(-6px)' }, { transform: 'rotateY(700deg) translateY(0)' }], { duration: 360, iterations: Infinity, easing: 'ease-in-out' });
+      // (2026-12-07) the pop no longer waits two frames after the board is built: openBoard0 pops it as the card comes up (flyPop), and
+      // finish runs here too even when opening the card throws — before, a card that threw part way (the 2D-only games' kind picker)
+      // left the icon over the open board until the 7 s safety net, and slow first frames on a phone kept it there for seconds
       const go = () => requestAnimationFrame(() => setTimeout(() => {
-        openBoard(id, true, true);
-        requestAnimationFrame(() => requestAnimationFrame(finish));
-        setTimeout(finish, 900);
+        if (done) return;   // (the 7 s safety net has opened it already: a late go would open it again over another board stepped to)
+        try { openBoard(id, true, true); } finally { finish(); }
       }, 0));
       (window.AtlasLazy ? AtlasLazy.need(id) : Promise.resolve()).then(() => {   // (its files first: atlas/lazy.js)
         try { warm(id); } catch (e) {}
@@ -1127,6 +1146,9 @@
     }, T1);
     setTimeout(() => { if (done) return; try { openBoard(id, true, true); } catch (e) {} finish(); }, T1 + 7000);   // (a step that never answers: after 7 s the icon pops and the card opens all the same)
   }
+  // the page put away (another app, the tab left) after the icon has popped: it is taken out now rather than on a timer that resumes later
+  addEventListener('pagehide', () => { if (flyDrop) flyDrop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && flyDrop && !flyPop) flyDrop(); });
   // magic: sparkles trail the rising icon, then rain down and twinkle over the board as it appears
   function magic(cx, cy, rise, size, shift = 0) {
     const box = document.createElement('div'); box.className = 'magic'; document.body.appendChild(box);
@@ -1192,6 +1214,7 @@
     if (!$('bv').classList.contains('on')) bvDrawer = 0;   // freshly opened: the default (settings) card
     const back = $('bv').classList.contains('playing');   // coming back from a game / the rules on the table
     if (relang) { renderPlace(); return bvCard(g, id, push, false); }   // the language changed: only the card and the labels are rebuilt (the board stays)
+    if (flyPop) flyPop();   // a flying icon pops as its card comes up (2026-12-07: it never stays over the board)
     bvGame = g; stopSession(); renderPlace();   // (the panel's 盤 row follows the game on the table)
     setTimeout(landNudge, 900);
     $('bv').classList.add('on'); $('bv').classList.remove('playing'); $('endc').classList.remove('on');
@@ -2744,7 +2767,7 @@
     $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); goFull('../' + g.href + '?skin=atlas'); };
   }
   landMQ.addEventListener('change', () => setTimeout(landNudge, 400));
-  function closeBoard() { if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
+  function closeBoard() { if (flyDrop) flyDrop(); if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
   $('bvClose').onclick = closeBoard;
   // PC: the header's icons go into the 3D view while it is open (the same buttons, moved: their handlers come along) and back
   // when it closes; the × closes the view, or quits the game / rules tour being played (2026-11-10)
@@ -2927,6 +2950,7 @@
     const bv = $('bv'); if (!bv.classList.contains('on') || bv.classList.contains('playing') || bv.classList.contains('rules') || !bvGame) return;
     const list = A_.byUpdate(), i = list.findIndex(g => g.id === bvGame.id); if (i < 0) return;
     const g = list[(i + d + list.length) % list.length];
+    if (flyDrop) flyDrop();   // (‹ › while the icon still pops: it goes at once)
     stepNav = true; openBoard(g.id, true).finally(() => { stepNav = false; });
   }
   $('bvPrev').onclick = () => stepBoard(-1); $('bvNext').onclick = () => stepBoard(1);
