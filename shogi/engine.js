@@ -1239,12 +1239,19 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
   // The search follows the evaluation (2026-11-27): search v6 was tuned with the net; with the linear evaluation (12〜9級 and the
   // beginner levels) it measured about 100 Elo below search v5 at 27000 and 48000 nodes (120 games each), so those levels keep
   // search v5, the search their node counts were set with. (engine.c P[]: the two sets of numbers)
-  const SV5 = '85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0';
-  // (SV6: the net's search = engine.c's defaults. Since 2026-12-01 these are search v7's numbers: v6 tuned again with the 1280 net.)
-  const SV6 = '85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=4,76=70,77=61,79=2,86=6,88=181,87=122,89=213,93=441,95=84,96=7,97=911,98=4825,99=133,100=314,101=186,102=46,103=119,104=80,105=30,81=3247,9=7035,43=473,17=161,2=50,1=16,112=528,114=246,116=199';
-  let srchCur = 6;
-  function srchUse(v) { if (v === srchCur || !X.set_param) return; for (const kv of (v === 5 ? SV5 : SV6).split(',')) { const [k, x] = kv.split('='); X.set_param(+k, +x); } X.tt_clear(); srchCur = v; }
-  function nueUse(on) { on = !!(on && nueReady); if (on !== nueCur) { X.nue_enable(on ? 1 : 0); X.tt_clear(); nueCur = on; } srchUse(on ? 6 : 5); }
+  const SV5 = '85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0,19=0,125=0,8=0,63=0,90=0,117=0,84=0,42=297,106=0,107=0,21=0,41=0,78=0,80=0,20=0';   // (the tail: what search v9 added, off);
+  // (SV6: the net's search = engine.c's defaults. Since 2026-12-06 these are search v9's numbers — the history statistics as one
+  //  system, the root window, the singular extension's triple step: MODEL_CARD.md. SV7: search v7, of 2026-12-01, kept for reference.)
+  const SV6 = '85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=5,76=80,77=2,79=3,86=96,88=60,87=244,89=388,93=423,95=51,96=21,97=110,98=3088,99=217,100=343,101=166,102=90,103=160,104=120,105=11,81=3942,9=8418,43=105,17=291,2=44,1=16,112=409,114=176,116=139,78=188,80=122,20=22';
+  const SV7 = '85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=4,76=70,77=61,79=2,86=6,88=181,87=122,89=213,93=441,95=84,96=7,97=911,98=4825,99=133,100=314,101=186,102=46,103=119,104=80,105=30,81=3247,9=7035,43=473,17=161,2=50,1=16,112=528,114=246,116=199,19=0,125=0,8=0,63=0,90=0,117=0,84=0,42=297,106=0,107=0,21=0,41=0,78=0,80=0,20=0';
+  // (2026-12-06) Which search: 5 with the linear evaluation; with the net, search v9 where the search is by time or reads 40000
+  // positions or more, search v7 below that. Measured with the same positions on both sides (200 games each): v9 against v7
+  // -74 Elo at 500, -91 at 2000, -3 at 8000, +9 at 40000 (1000 games), and +13 at 0.1 s a move — its deep extensions and tight
+  // pruning pay only when there is depth to spend. The levels below 40000 positions so play exactly as before.
+  const V9_FROM = 40000;
+  let srchCur = 9;
+  function srchUse(v) { if (v === srchCur || !X.set_param) return; for (const kv of (v === 5 ? SV5 : v === 7 ? SV7 : SV6).split(',')) { const [k, x] = kv.split('='); X.set_param(+k, +x); } X.tt_clear(); srchCur = v; }
+  function nueUse(on, nodes) { on = !!(on && nueReady); if (on !== nueCur) { X.nue_enable(on ? 1 : 0); X.tt_clear(); nueCur = on; } srchUse(!on ? 5 : !netS || (nodes > 0 && nodes < V9_FROM) ? 7 : 9); }
   let wReady = Promise.resolve();   // the wasm engine (and its NNUE) loaded, or failed
   try {
     // which net: several threads: the one the page's module is built for; one thread: the new one, else the 512 one
@@ -1322,7 +1329,7 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         return;
       }
       if (useWasm()) {
-        nueUse(!o.linear); wsetup(d);
+        nueUse(!o.linear, (!netS && o.nodes0) || o.nodes || 0); wsetup(d);
         wProgress = (depth, score, nodes, pp, pl) => self.postMessage({ type: 'progress', id: d.id, depth, score, pv: Array.from(new Int32Array(MEM.buffer, pp, pl), m => pos.toUsi(m)), nodes });
         const t0 = Date.now();
         const mv = X.root_search(o.time || 0, o.depth || 0, (!netS && o.nodes0) || o.nodes || 0);

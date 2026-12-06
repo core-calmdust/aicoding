@@ -1225,27 +1225,36 @@ static TLS int rootDepth = 1;
 #else
 #define S5 1
 #endif
-static int useMate1 = 1, rfpDepth = S5 ? 16 : 8, rfpMargin = S5 ? 50 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
+static int useMate1 = 1, rfpDepth = S5 ? 16 : 8, rfpMargin = S5 ? 44 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
 /* before:   /* (2026-11: margin 120 -> 90, adaptive null move on, LMP count P[12] 6 -> 4: +190 Elo at 200k nodes) */
 /* (2026-11-18: search v4's switches on, measured together on the Mac against the search before: +73 Elo at 300k nodes and +70
    at 300 ms per move, 480 different games each. 24 improving, 28 = 4 null move reduction, 29 + 43 = 300 late move pruning at
    every depth, 30 = 8 futility by the reduced depth, 35 = 6 a ply less without a table move, 37 = 1 reductions from the second
    move, 38 losing captures reduced, 40 losing captures after the quiet moves, 42 = 170 history bonus linear in the depth.) */
-static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 7035 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
-                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 297 : 170, [43] = S5 ? 473 : 300,
+static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 8418 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
+                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 133 : 170, [43] = S5 ? 105 : 300,
                     [44] = S5, [45] = S5, [46] = S5 ? 8 : 0, [47] = S5 ? 131 : 0, [48] = S5 ? 43 : 0, [52] = S5 ? 6 : 0, [53] = S5 ? 2 : 0, [58] = S5 ? 346 : 0, [62] = S5,
-                    [75] = S5 ? 4 : 0, [76] = S5 ? 70 : 0, [77] = S5 ? 61 : 0, [79] = S5 ? 2 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
+                    [75] = S5 ? 5 : 0, [76] = S5 ? 80 : 0, [77] = S5 ? 2 : 0, [79] = S5 ? 3 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
                     /* (2026-11-26) search v6: fractional reductions (85-89, 92-97), pruning in the move loop at every node (91, 98-105, 81),
                        and the pruning before the loop, the table cut-off and the quiescence search re-balanced with it (110, 112-116,
                        rfpDepth 11 -> 18, rfpMargin 73 -> 67, the LMR divisor 2.14 -> 1.82): tuned together against YaneuraOu's search
                        (spsa.py --table v6all). Against it 57 -> 82 wins of 200, Gikou 2 25-23 -> 31-17 (MODEL_CARD.md).
                        Search v5 again: PARAMS="85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0" */
-                    [55] = S5, [85] = S5, [91] = S5, [92] = S5 ? 2 : 0, [110] = S5, [113] = S5, [115] = S5 ? 2 : 0,
-                    [86] = S5 ? 6 : 0, [88] = S5 ? 181 : 0, [87] = S5 ? 122 : 0, [89] = S5 ? 213 : 0, [93] = S5 ? 441 : 0, [95] = S5 ? 84 : 0, [96] = S5 ? 7 : 0, [97] = S5 ? 911 : 0,
-                    [98] = S5 ? 4825 : 0, [99] = S5 ? 133 : 0, [100] = S5 ? 314 : 0, [101] = S5 ? 186 : 0, [102] = S5 ? 46 : 0, [103] = S5 ? 119 : 0, [104] = S5 ? 80 : 0, [105] = S5 ? 30 : 0,
-                    [81] = S5 ? 3247 : 0, [112] = S5 ? 528 : 0, [114] = S5 ? 246 : 0, [116] = S5 ? 199 : 0};   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
+                    [55] = 0, [85] = S5, [91] = S5, [92] = S5 ? 2 : 0, [110] = S5, [113] = S5, [115] = S5 ? 2 : 0,
+                    [86] = S5 ? 96 : 0, [88] = S5 ? 60 : 0, [87] = S5 ? 244 : 0, [89] = S5 ? 388 : 0, [93] = S5 ? 423 : 0, [95] = S5 ? 51 : 0, [96] = S5 ? 21 : 0, [97] = S5 ? 110 : 0,
+                    [98] = S5 ? 3088 : 0, [99] = S5 ? 217 : 0, [100] = S5 ? 343 : 0, [101] = S5 ? 166 : 0, [102] = S5 ? 90 : 0, [103] = S5 ? 160 : 0, [104] = S5 ? 120 : 0, [105] = S5 ? 11 : 0,
+                    [81] = S5 ? 3942 : 0, [112] = S5 ? 409 : 0, [114] = S5 ? 176 : 0, [116] = S5 ? 139 : 0,
+                    /* (2026-12-06) search v9: the history statistics as one system (21, history v9), the root window (20), the
+                       singular extension's triple step and the node a ply deeper (78, 80, 19), the small switches (8, 63, 84,
+                       90, 117, 125), the check extension back (55 = 0), and every number above tuned again from YaneuraOu's
+                       values (spsa.py --table v9, v9b: doc 0.69-0.75, MODEL_CARD.md). Against YaneuraOu's search with our
+                       evaluation, 80000 nodes to its 40000: v7 -26 Elo, v9 +37; v9 against v7 +9 (same nodes), +13 (same time).
+                       Search v7 again: engine.js SV7 (the list of everything that changed). */
+                    [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 188 : 0, [80] = S5 ? 122 : 0, [20] = S5 ? 22 : 0
+};   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
-EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
+static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
+EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
 /* experimental features (all off by default):
    P5 log-LMR, P6 counter-move ordering, P7 quiet checks in first qsearch ply, P10 razoring, P11 extend all checks, P12 LMP base;
    search v3 (2026-11-08, MODEL_CARD.md): P22 history v2 (gravity, malus, continuation history; on), P23 ProbCut margin (200, on),
@@ -1349,6 +1358,22 @@ static void h9Clear(void) {
   for (int p = 0; p < 5; p++) for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Low[p][i] = 102;
   for (int b = 0; b < H9_PB; b++) for (int c = 0; c < 2; c++) for (int k = 0; k < CK; k++) h9Pawn[b][c][k] = -1338;
   for (int t = 0; t < 2; t++) for (int i = 0; i < CK * CK; i++) contH[t][i] = -586;
+}
+/* The tables start from their values, not from zero, and the pair tables are read on another scale by the older history: so
+   whenever P21 is set (and at the first search: nothing calls reset_search in the browser) every thread fills its own tables
+   at its next node, and the first of them the shared ones (back to zero for the older history). */
+static int h9SharedSeen; static TLS int h9Seen;   /* (h9Epoch: declared with set_param) */
+static void h9Sync(void) {
+  const int e = h9Epoch; h9Seen = e;
+  if (H9) {
+    for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Main[i] = -5;
+    for (int p = 0; p < 5; p++) for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Low[p][i] = 102;
+  }
+  if (h9SharedSeen != e) { h9SharedSeen = e;
+    if (H9) { for (int b = 0; b < H9_PB; b++) for (int c = 0; c < 2; c++) for (int k = 0; k < CK; k++) h9Pawn[b][c][k] = -1338;
+              for (int t = 0; t < 2; t++) for (int i = 0; i < CK * CK; i++) contH[t][i] = -586; }
+    else memset(contH, 0, sizeof contH);
+  }
 }
 static inline void h9SetPk(int ply) {
   u32 kp = 0; for (int s_ = 0; s_ < 81; s_++) { const int p = board[s_]; if (p && typeOf(p) == FU) kp ^= (u32)ZB_L[s_ * 32 + p]; }
@@ -1738,6 +1763,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   if (ply >= MAXPLY - 1) return evaluate();
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
+  if (h9Seen != h9Epoch) h9Sync();
   if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
   if (!ex || P[3]) {   /* (P3, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
@@ -2599,13 +2625,14 @@ EXPORT(init) void init(void) {
     A1[c][p * 8 + d] = STEP[p * 8 + d] || SLIDE[p * 8 + d]; AS[c][p * 8 + d] = SLIDE[p * 8 + d];
   }
   for (int p = 0; p < 32; p++) { NDIRS[p] = 0; for (int d = 0; d < 8; d++) { if (STEP[p * 8 + d]) DIRS[p][NDIRS[p]++] = d; if (SLIDE[p * 8 + d]) DIRS[p][NDIRS[p]++] = d | 8; } }
-  lmrInit(S5 ? 1.61 : 2.03);   /* (2.14 until search v6) */
+  lmrInit(S5 ? 2.91 : 2.03);   /* (1.61 until search v9) */
+    /* (2.14 until search v6) */
   zseed = 0x2545F4914F6CDD1DULL;
   for (int i = 0; i < 81 * 32; i++) { const unsigned long long r = rnd64(); ZB_L[i] = (i32)r; ZB_H[i] = (i32)(r >> 32); }
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) h9Clear();
+EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
 #ifdef NATIVE
   memset(corrH, 0, sizeof corrH);
 #endif
