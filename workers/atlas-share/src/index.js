@@ -6,11 +6,16 @@
      GET  /i/<id>             the card itself
    Once a card has expired, /r/<game>/<id> goes to the game's own share page (atlas/s/<game>.html, its per-game picture).
    Nothing here draws a picture: drawing one on the Worker takes ~110 ms of CPU, past the free plan's 10 ms.
+   (2026-12-07 ユーザー「リンクのプレビューを画像にする」, the puzzles' own pages — shared/sharecard.js) A card sent from a game's own
+   page (meta p: 1, a game of PAGES) gets the link /g/<game>/<id>: a person who opens it goes on to that page (slither/ …), and
+   once the card has expired the link goes to that page too (its own og:image, the game's picture).
    Free plan budget: KV 1,000 writes/day (one per share), 100,000 reads/day, 1 GB; the app falls back to atlas/s/<game>.html
    whenever this answers anything but 200. */
 
 const MAX_BYTES = 300 * 1024, W = 1200, H = 630;
 const GAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/, ID_RE = /^[A-Za-z0-9]{10}$/;
+// the puzzles that share from their own page (the folder a person is sent to)
+const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/' };
 const LOCALE = { ja: 'ja_JP', en: 'en_US', zh: 'zh_CN', 'zh-TW': 'zh_TW', ko: 'ko_KR', es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR', de: 'de_DE', hi: 'hi_IN', ar: 'ar_AR', ru: 'ru_RU', id: 'id_ID', tr: 'tr_TR' };
 const OPEN = { ja: '遊ぶ', en: 'Play', zh: '开始玩', 'zh-TW': '開始玩', ko: '플레이', es: 'Jugar', fr: 'Jouer', pt: 'Jogar', de: 'Spielen', hi: 'खेलें', ar: 'العب', ru: 'Играть', id: 'Main', tr: 'Oyna' };
 
@@ -68,24 +73,27 @@ async function upload(req, env) {
   if (!u.length || u.length > MAX_BYTES) return no('size', 413, h);
   const im = imageInfo(u); if (!im || im.w !== W || im.h !== H) return no('image ' + (im ? im.w + 'x' + im.h : 'unknown'), 415, h);
   const id = newId(), lang = LOCALE[meta.l] ? meta.l : 'ja';
-  const md = { g, t: im.type, l: lang, ti: clip(meta.t, 120), d: clip(meta.d, 200), n: clip(meta.n, 60) };
+  const pg = meta.p === 1 && Object.prototype.hasOwnProperty.call(PAGES, g);
+  const md = { g, t: im.type, l: lang, ti: clip(meta.t, 120), d: clip(meta.d, 200), n: clip(meta.n, 60), p: pg ? 1 : 0 };
   try {
     await env.SHOTS.put(id, u, { expirationTtl: Math.max(60, (+env.TTL_DAYS || 30) * 86400), metadata: md });
   } catch (e) { return no('store ' + (e && e.message || ''), 503, h); }   // (the day's free writes used up, or KV down: the app keeps its own link)
-  return json({ url: new URL(`/r/${g}/${id}`, req.url).href }, 200, h);
+  return json({ url: new URL(`/${pg ? 'g' : 'r'}/${g}/${id}`, req.url).href }, 200, h);
 }
 
 function gamePage(env, g) { return g === 'atlas' ? env.SITE + 'atlas/' : `${env.SITE}atlas/s/${g}.html`; }
 function playUrl(env, g) { return g === 'atlas' ? env.SITE + 'atlas/' : `${env.SITE}atlas/#games/${g}`; }
 
-async function page(req, env, g, id) {
-  if ((g !== 'atlas' && !GAME_RE.test(g)) || !ID_RE.test(id)) return Response.redirect(env.SITE + 'atlas/', 302);
+async function page(req, env, g, id, own) {
+  if (own && !Object.prototype.hasOwnProperty.call(PAGES, g)) return Response.redirect(env.SITE, 302);
+  if ((g !== 'atlas' && !GAME_RE.test(g)) || !ID_RE.test(id)) return Response.redirect(own ? env.SITE + PAGES[g] : env.SITE + 'atlas/', 302);
   const r = await env.SHOTS.getWithMetadata(id, { type: 'stream' });
   if (r.value) r.value.cancel();
   const m = r.metadata;
-  if (!m || m.g !== g) return Response.redirect(gamePage(env, g), 302);   // expired (or a mistyped link): the game's own share page
-  const self = new URL(req.url), img = new URL(`/i/${id}.${m.t === 'image/png' ? 'png' : 'jpg'}`, self).href, to = playUrl(env, g);
-  const title = m.ti || '世界のボドゲ大百科', desc = m.d || '';
+  // expired (or a mistyped link): the game's own share page — a puzzle's own page (with its og:image) for /g/
+  if (!m || m.g !== g || (own && m.p !== 1)) return Response.redirect(own ? env.SITE + PAGES[g] : gamePage(env, g), 302);
+  const self = new URL(req.url), img = new URL(`/i/${id}.${m.t === 'image/png' ? 'png' : 'jpg'}`, self).href, to = own ? env.SITE + PAGES[g] : playUrl(env, g);
+  const title = m.ti || (own ? 'CALMDUST COLLECTION' : '世界のボドゲ大百科'), desc = m.d || '';
   const html = `<!doctype html>
 <html lang="${esc(m.l)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -109,7 +117,7 @@ async function page(req, env, g, id) {
 <meta name="twitter:image" content="${esc(img)}">
 <script>location.replace(${JSON.stringify(to)});</script>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff3d6;font:700 18px system-ui,sans-serif;color:#2b2b33;padding:16px;box-sizing:border-box}main{max-width:600px;width:100%;text-align:center}img{width:100%;height:auto;border-radius:16px;display:block;margin:0 0 16px}a{color:#3b8a5f}</style>
-</head><body><main><img src="${esc(img)}" alt="${esc(title)}" width="${W}" height="${H}"><a href="${esc(to)}">${esc(OPEN[m.l] || OPEN.ja)} — 世界のボドゲ大百科</a></main></body></html>`;
+</head><body><main><img src="${esc(img)}" alt="${esc(title)}" width="${W}" height="${H}"><a href="${esc(to)}">${esc(OPEN[m.l] || OPEN.ja)} — ${own ? 'CALMDUST COLLECTION' : '世界のボドゲ大百科'}</a></main></body></html>`;
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' } });
 }
 
@@ -134,7 +142,8 @@ export default {
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('method', { status: 405 });
     let m;
-    if ((m = /^\/r\/([^/]+)\/([^/.]+)\/?$/.exec(p))) return page(req, env, m[1], m[2]);
+    if ((m = /^\/r\/([^/]+)\/([^/.]+)\/?$/.exec(p))) return page(req, env, m[1], m[2], false);
+    if ((m = /^\/g\/([^/]+)\/([^/.]+)\/?$/.exec(p))) return page(req, env, m[1], m[2], true);
     if ((m = /^\/i\/([A-Za-z0-9]+)(?:\.(?:jpg|png))?$/.exec(p))) return image(req, env, ctx, m[1]);
     if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'content-type': 'text/plain' } });
     return Response.redirect(env.SITE + 'atlas/', 302);

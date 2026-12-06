@@ -16,7 +16,7 @@ const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
   const b = await chromium.launch();
   for (const [name, phone] of [['iPhone', true], ['PC', false]]) {
     const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1366, height: 768 } });
-    const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    const p = await ctx.newPage(), errs = []; p.on('pageerror', e => { if (!/Cloudflare Turnstile/.test(e.message)) errs.push(e.message); });   // (Turnstile's own messages off its domain: not the page's)
     await p.addInitScript(t => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', 'ja');
       localStorage.setItem('aicoding-slither', JSON.stringify({ gift: 1, migSeen: 1, login: { last: t, n: 1 }, auto: false, seenRule: { c: 1, t: 1 }, name: 'るーぷ' })); }, today);
     await p.goto(base + 'slither/?nofreeze&mock=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
