@@ -1310,7 +1310,13 @@ function think(cells, toMove, opts, onProgress) {
     //  3.7 s -> 1.12 s on a device 3 times slower than assumed). The matches on a clock are played by processes that keep them: tools/edax-anchor.js.)
     const k = opts.clock.k;
     if (k && !CLOCK.seeded) { ['kx', 'kw', 'ks'].forEach((n, i) => { if (k[i] > 0 && isFinite(k[i])) CLOCK[n] = Math.max(CLOCK[n] / 20, Math.min(CLOCK[n] * 20, +k[i])); }); }
-    CLOCK.seeded = 1; ck = true;
+    // (from the book: the positions it ends in are close to even, where a win/loss solve takes several times the usual — the values kept
+    //  from game to game settle at kw about 500 there (about 160 from scattered openings). A first game starts from KWB: with 150, 1.84 s
+    //  a side of a 20 s clock went into win/loss solves that were cut (0.57 s from 300, 0.20 s from 500; the first solve at 24.5 / 23.7 /
+    //  23.3 empties). 10 games each, one thread.)
+    if (!CLOCK.seeded && !k && BOOK && !opts.noBook && CLOCK.KWB) CLOCK.kw = Math.max(CLOCK.kw, CLOCK.KWB);
+    if (!CLOCK.seeded) CLOCK.seeded = k ? 2 : 1;
+    ck = true;
     lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined };
   }
   if (lv.t) MPC.t = lv.t;
@@ -1332,7 +1338,7 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, SCEST: 0, ks: 270, gs: 2.15, CS: 0.16, SCAP: 24, TYP: 8, OUTM: 2.7, TRYF: 0.45, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5, CAPF: 0 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, NREF: 3200, KWB: 500, SCEST: 0, ks: 270, gs: 2.15, CS: 0.16, SCAP: 24, TYP: 8, OUTM: 2.7, TRYF: 0.45, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5, CAPF: 0 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
 // (2026-12-05: THE WIN/LOSS SOLVE'S ESTIMATE TAKES THE VALUE. By the empties alone it was wrong by 5 times either way (sd of the logarithm
 //  1.65 at 26 and at 28 empties, 70 and 28 positions of Lv.22 games) — a close position takes some 50 times longer than a decided one: the
 //  logarithm of the time falls by CS (0.16) per disc of the midgame value's distance from 0, up to SCAP (24) discs (correlation -0.75 /
@@ -1341,6 +1347,17 @@ const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, SCEST: 0, ks: 270, gs: 2.15,
 //  measured so far is the time lost in solves that were cut, 1.67 s -> 0.34 s a side of a 30 s clock (12 games each, one thread).)
 const clockEst = (kind, e, sc) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : !CLOCK.SCEST ? CLOCK.kw * Math.pow(CLOCK.gw, e - 22) : CLOCK.ks * Math.pow(CLOCK.gs, e - 22) * Math.exp(-CLOCK.CS * Math.min(CLOCK.SCAP, Math.abs(sc == null ? CLOCK.TYP : sc))));
 const clockMax = (kind, ms, sc) => { let e = 8; while (e < 40 && clockEst(kind, e + 1, sc) <= ms) e++; return e; };   // the most empties expected to solve within ms
+// (THE DEVICE'S SPEED FROM ITS FIRST MOVE, 2026-12-07. Until a solve has been timed here (clockObs) or an earlier session's values were given
+//  (opts.clock.k), kx / kw / ks are those of the machine they were measured on, whose midgame search runs NREF nodes a millisecond (one
+//  thread, as think0 counts them). The first clock move's own midgame speed scales them once: a device half as fast expects its solves to
+//  take twice as long from the first game on, not after solves cut at the limit have taught it. NREF 0 = off.)
+function clockNps(v) {
+  if (CLOCK.cal || !CLOCK.NREF || !(v > 0)) return;
+  CLOCK.cal = 1;
+  if (CLOCK.seeded === 2) return;
+  const f = Math.max(0.25, Math.min(8, CLOCK.NREF / v));
+  CLOCK.kx *= f; CLOCK.kw *= f; CLOCK.ks *= f;
+}
 function clockObs(kind, e, ms, done, budget, sc) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
   const est = clockEst(kind, e, sc), k = kind === 'x' ? 'kx' : CLOCK.SCEST ? 'ks' : 'kw';
   if (done) { if (ms >= 30) CLOCK[k] *= Math.sqrt(Math.max(0.25, Math.min(4, ms / est))); }
@@ -1549,6 +1566,7 @@ function think0(cells, toMove, opts, onProgress) {
     if (h && h.depth <= maxDepth && (h.depth > depthDone || (partial && h.depth >= depthDone))) { result = { move: h.move, score: h.score }; depthDone = h.depth; }
   }
 
+  if (lv.clock && !opts.rot && nodes > 0) { const el = Date.now() - t0; if (el >= 100) { clockNps(nodes / el); if (CLOCK.trace) CLOCK.trace({ e: empties, kind: 'n', ms: 0, done: true, nps: nodes / el, kx: CLOCK.kx, kw: CLOCK.kw }); } }
   let exactDone = false;
   if (doExact) {
     // exact solve, bounded by deadline
