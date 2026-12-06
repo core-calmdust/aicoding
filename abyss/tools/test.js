@@ -17,9 +17,10 @@ for (let i = 0; i < 3000; i++) {
 }
 // 2) 再現性：同じ種は同じ結果
 { const a = E.newRun(99), b = E.newRun(99); ok(JSON.stringify(a) === JSON.stringify(b), '再現性'); const c = JSON.parse(JSON.stringify(a)); E.act(a, { die: -1, x: a.x, y: a.y }); E.act(c, { die: -1, x: c.x, y: c.y }); ok(JSON.stringify(a) === JSON.stringify(c), '保存→復元で同じ進行'); }
-// 3) 紋章：動かずに3個残す
-{ const S = E.newRun(5); S.dice = [1, 2, 3]; const t = S.torch, s = S.silver; E.act(S, { die: -1, x: S.x, y: S.y }); ok(S.silver === s + 1, '銀貨の紋章'); ok(S.torch === t - 1, '松明の紋章が守り、ドクロが1つ減らす (' + (t - S.torch) + ')'); }
-{ const S = E.newRun(5); S.dice = [6, 6, 6]; E.act(S, { die: -1, x: S.x, y: S.y }); ok(E.top(S) && E.top(S).type === 'moon', '月が満ちるとカード'); E.choose(S, 0); ok(!E.top(S) && S.stage === 0, '選ぶと次の手番'); }
+// 3) 紋章：合ったマスでだけ効く。松明は毎手番1つ
+{ const S = E.newRun(5); S.dice = [1, 2, 3]; const t = S.torch, s = S.silver; E.act(S, { die: -1, x: S.x, y: S.y }); ok(S.silver === s && S.torch === t - 1, '何もないマスでは紋章は効かず、松明が1つ減る'); }
+{ const S = E.newRun(5); S.cells[S.y][S.x - 1 >= 0 ? S.x - 1 : S.x + 1] = { t: '$' }; const tx = S.x - 1 >= 0 ? S.x - 1 : S.x + 1; S.vw[S.y][Math.min(tx, S.x)] = 0; S.dice = [1, 2, 2]; E.act(S, { die: 0, x: tx, y: S.y }); ok(S.silver === 3 + 4, '銀貨のマスで銀貨の紋章2個＝+4 (' + S.silver + ')'); }
+{ const S = E.newRun(5); S.gear = ['lantern']; S.dice = [1, 3, 5]; const t = S.torch; E.act(S, { die: -1, x: S.x, y: S.y }); ok(S.torch === t, 'ランタン：松明の紋章で減らない'); }
 // 4) 戦い：守り以上で1傷、剣は+1
 { const S = E.newRun(5); const f = { kind: 'warden', hp: 4, hpMax: 4, awake: true }; ok(E.hitsOf(S, f, [3, 4, 5]).total === 3, '傷の計算'); S.gear = ['blade', 'hammer']; ok(E.hitsOf(S, f, [3, 4, 6]).total === 4, '道具の傷'); }
 // 5) ボットで500回：止まらない

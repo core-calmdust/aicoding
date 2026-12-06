@@ -30,7 +30,8 @@ const SECTORS = {
   ],
 };
 
-// 統合ダイスの面：目 → 紋章。進むのに使わなかった2個の紋章が効く
+// 統合ダイスの面：目 → 紋章。進むのに使わなかった2個の紋章は「着いたマスの種類と合ったとき」だけ効く：
+// ドクロ＝骨の山（2枚から選ぶ）／銀貨＝銀貨・宝（+2）／松明＝燭台・焚き火（+2）／盾＝敵・罠の傷−1／剣＝敵に+1傷／月＝祭壇（1枚多い）
 const FACE = { 1: 'skull', 2: 'coin', 3: 'torch', 4: 'shield', 5: 'sword', 6: 'moon' };
 
 // 敵：guard＝守り（この数以上の目で1傷）、hp＝体力の箱、atk＝毎回の攻撃、trait＝ひとこと特性
@@ -52,24 +53,24 @@ const GEAR = {
   bow:     { tag: 'w', price: 7 },  // 初めて戦う敵に、先に1傷
   mail:    { tag: 'a', price: 9 },  // 敵から受ける傷 −1
   tower:   { tag: 'a', price: 7 },  // 盾の紋章は2傷ふせぐ
-  gloves:  { tag: '', price: 6 },   // 銀貨の紋章で銀貨+2。戦いでは必ず1傷
-  lantern: { tag: '', price: 7 },   // 松明の紋章で、欄を1つ足す
-  charm:   { tag: '', price: 7 },   // ドクロで松明が減らない。戦いでは1傷
-  ring:    { tag: '', price: 6 },   // 月の欄が2つで満ちる
+  gloves:  { tag: '', price: 6 },   // 銀貨の紋章は、戦いで必ず1傷
+  lantern: { tag: '', price: 7 },   // 松明の紋章を残した手番は、松明が減らない
+  charm:   { tag: '', price: 7 },   // ドクロの紋章は、戦いで必ず1傷
+  ring:    { tag: '', price: 6 },   // 月の紋章は、戦いで+1傷
   boots:   { tag: '', price: 7 },   // 進む目 +1
   rope:    { tag: '', price: 5 },   // 水路を1歩で渡る。罠を踏まずに通り抜ける
   lens:    { tag: '', price: 6 },   // 宝・祭壇で1枚多くめくる
 };
 const GEAR_MAX = 4;
 
-// 月のカード（祭壇、または月の欄が満ちたとき。2枚から1枚選ぶ）
+// 月のカード（祭壇で2枚から1枚選ぶ。月の紋章が合えば1枚多い）
 const MOON = ['full', 'path', 'rain', 'edge', 'veil', 'chart', 'echo', 'tide'];
 // full 体力+4／path 松明の欄+4／rain 銀貨+6／edge この階：月の目は+1傷／veil 影を一度しりぞける
 // chart 残りの区画を開く／echo 振り直し+2／tide 体力の上限+2
 
 // 探索の山札（? のマス。階ごとに切り直す）
 const LOOT = ['purse', 'purse', 'coins', 'coins', 'vial', 'vial', 'stub', 'shard', 'bats', 'scrap'];
-// purse 銀貨+4／coins 銀貨+2／vial 薬瓶／stub 松明の欄+3／shard 月の欄+2／bats 体力−1／scrap 区画を1つ開く
+// purse 銀貨+4／coins 銀貨+2／vial 薬瓶／stub 松明の欄+3／shard 振り直し+1／bats 体力−1／scrap 区画を1つ開く
 // 骨の山札（骨の山。危ないが実入りもある）
 const BONE = ['bsilver', 'bsilver', 'curse', 'strike', 'bquill', 'bquill'];
 // bsilver 銀貨+3／curse 松明−2／strike 体力−2／bquill 振り直し+1
@@ -83,7 +84,7 @@ const TRAPS = {
 
 const RULE = {
   hp: 10, torch: [13, 13, 16], rerolls: 2, rerollMax: 3, potionMax: 3, potionHeal: 5,
-  moonNeed: 3, coin: 3, herb: 2, candle: 2,
+  coin: 3, herb: 2, candle: 2, match: { coin: 2, torch: 2 }, // match＝紋章が合ったときのおまけ
   campHeal: 4, campTorch: 4, chestSilver: 4,
   shadeHit: 3, shadeSpeed: 2,
   shop: { potion: 5, oil: 4, oilTorch: 4, gearUp: 2 }, // 道具の値段は階ごとに +2
