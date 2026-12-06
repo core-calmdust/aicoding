@@ -2321,3 +2321,50 @@ html body .modal:not(#z){padding:2px 8px 8px!important}
 html body .clearov .cbox:not(#z){padding:2px 8px 0!important}
 html body .clearov .cact{margin:8px -8px 0!important;padding:10px 8px 8px!important;background:linear-gradient(180deg,transparent,var(--card) 40%)!important;box-shadow:none!important}
 body[data-aq=night] .clearov .cact{background:none!important}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「ポータル側も先ほど同様抜本的に改善してください」「こちらもドット絵などになってなかったり」)
+   THE PORTAL IS GLASS IN THE TANK, like the play screen's bubbles. No cream paper, no brown frames:
+   · every plate and modal is a pane of glass (app.js glassBoxSvg — the sea shows through, a rim of light, stepped dot corners);
+   · the header and the phone's tab band are the same glass, edge to edge;
+   · the chosen tab's icon stands in a bubble; my page's shortcuts are pixel icons in bubbles (no smooth vector icons);
+   · the accent keys stay solid orange (the eel's colour) — the one strong colour on a screen. */
+body[data-aq=day]{--pxo:#d2ecf3;--glass:rgba(255,255,255,.84);--line:rgba(60,130,160,.18)}
+body[data-aq=night]{--glass:rgba(13,26,52,.82)}
+html body #app header.top,html body.hfix #app>header.top,html body .top{background:var(--glass)!important;box-shadow:0 2px 0 0 rgba(255,255,255,.55)!important}
+body[data-aq=night] #app header.top,body[data-aq=night].hfix #app>header.top{box-shadow:0 2px 0 0 rgba(150,200,255,.22)!important}
+@media (max-width:760px){
+  html body .tabs{background:var(--glass)!important;box-shadow:0 -2px 0 0 rgba(255,255,255,.55)!important}
+  body[data-aq=night] .tabs{box-shadow:0 -2px 0 0 rgba(150,200,255,.22)!important}
+  html body .tabs .tabpill{display:none!important}
+  html body .tabs button{border-image:none!important;background:none!important;box-shadow:none!important;position:relative;color:var(--mute)!important}
+  html body .tabs button.on{color:var(--text)!important}
+  html body .tabs button.on::before{content:'';position:absolute;left:50%;top:1px;width:45px;height:45px;margin-left:-22.5px;background:var(--bubs) center/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
+  html body .tabs button svg.pxi{position:relative;margin-top:6px}
+}
+/* my page's shortcuts: three bubbles a row, the name under each */
+html body .megrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px 8px!important;padding:8px 0!important}
+html body .megrid button{display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important;padding:0!important;min-height:0!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;position:static!important}
+html body .megrid .mebub{position:relative;width:66px;height:66px;display:grid;place-items:center;background:var(--bub) center/100% 100% no-repeat;image-rendering:pixelated}
+html body .megrid .mebub svg.pxi{width:32px!important;height:32px!important;color:var(--acc2)}
+html body .megrid .mebub .gdot{position:absolute!important;top:2px!important;inset-inline-end:2px!important;inset-inline-start:auto!important}
+html body .megrid b{font-size:var(--fs-2)!important;font-weight:400;text-align:center;line-height:1.2}
+html body .megrid button:active .mebub{transform:translateY(3px)}
+/* the day palette goes with the glass: white and pale sea for the surfaces, deep sea blue for the words and the icons, the eel's
+   orange for the accent (the cream, tan and brown of the paper UI are gone). Night keeps its navy. */
+body[data-aq=day]{--card:#f8fcfe!important;--soft:#e4f1f6!important;--text:#1f3a4c!important;--mute:#567284!important;--acc2:#2c5f7c!important;--line:rgba(44,95,124,.16)!important;--aqplt:#2c5f7c}
+html body #app header.top,html body.hfix #app>header.top,html body .top{background:rgba(255,255,255,.95)!important}
+body[data-aq=night] #app header.top,body[data-aq=night].hfix #app>header.top,body[data-aq=night] .top{background:rgba(10,20,42,.95)!important}
+@media (max-width:760px){
+  html body .tabs{background:rgba(255,255,255,.96)!important}
+  body[data-aq=night] .tabs{background:rgba(10,20,42,.96)!important}
+  html body .tabs button.on{color:var(--acc)!important}
+  html body .tabs button.on::before{left:50%;top:0;width:28px;height:3px;margin-left:-14px;background:var(--acc)!important}
+  html body .tabs button svg.pxi{margin-top:0}
+}
+@media (max-width:760px){html body .tabs:not(#z){background:rgba(255,255,255,.96)!important}body[data-aq=night] .tabs:not(#z){background:rgba(10,20,42,.96)!important}}
+html body .top .ib svg.pxi,html body .top .ib{color:var(--acc2)!important}
+html body .hdemo-tag{background:var(--acc)!important;color:var(--onacc)!important;box-shadow:none!important}
+html body .modal:not(#z),html body .clearov .cbox:not(#z),html body #modal{border-image:var(--bx-solid) 4 fill / 12px / 0 stretch!important}
+html body #play:not(.wl) #pPause{width:44px!important;margin-inline:-8px -18px!important}
+@media (max-width:760px){html body #app header.top .series{font-size:11px!important}}

@@ -204,14 +204,27 @@ function pxBoxSvg(face, outline, hi) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${rgbS(C[ch])}"/>`; }));
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" shape-rendering="crispEdges">${r}</svg>`)}")`;
 }
+// (2026-12-07 ユーザー「ポータル側も先ほど同様抜本的に改善してください」「パッとしないUI」) the plates are GLASS, like the play screen's bubbles: the same
+// 12-dot stepped box, but its face lets the sea through, its rim is a line of light (no brown or cyan outline), a paler step up-left, a
+// cooler step low-right. C: { F face, H light step, D shade step, O rim, A the rim's half dot } as CSS colours.
+function glassBoxSvg(C) {
+  const rows = ['..AOOOOOOA..', '.AOHHHHHHOA.', 'AOHFFFFFFDOA', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'AODFFFFFFDOA', '.AODDDDDDOA.', '..AOOOOOOA..']; let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>`; }));
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" shape-rendering="crispEdges">${r}</svg>`)}")`;
+}
 function pxBoxes() {
   const b = document.body, cs = getComputedStyle(b), v = k => cs.getPropertyValue(k).trim(), night = b.dataset.aq === 'night';
   const card = night ? rgbS(mixRGB(toRGB(v('--card')), [0, 0, 0], .04)) : v('--card'), out = v('--pxo') || '#6b4a2a';
   // (2026-12-06 Fable「シンプルかつスマートに」) quiet plates: by night the light edge is only a hint (the outline is the glass's dim blue, not a glow)
   const hi = night ? .1 : .45;
-  b.style.setProperty('--bx-plate', pxBoxSvg(card, out, hi));
-  b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out, night ? .14 : .45));
-  b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45)), .35));
+  b.style.setProperty('--bx-plate', glassBoxSvg(night ? { F: 'rgba(13,26,52,.8)', H: 'rgba(40,70,120,.8)', D: 'rgba(8,18,40,.84)', O: 'rgba(150,200,255,.3)', A: 'rgba(150,200,255,.14)' }
+    : { F: 'rgba(255,255,255,.84)', H: 'rgba(255,255,255,.95)', D: 'rgba(222,240,247,.9)', O: 'rgba(255,255,255,.96)', A: 'rgba(255,255,255,.5)' }));
+  // a modal and the result card stand over the page: the same pane, but solid (the page must not read through the words)
+  b.style.setProperty('--bx-solid', glassBoxSvg(night ? { F: '#0d1a34', H: '#223c68', D: '#081228', O: '#4a6a9c', A: 'rgba(74,106,156,.5)' }
+    : { F: '#fafdff', H: '#ffffff', D: '#e2f1f7', O: '#ffffff', A: 'rgba(255,255,255,.6)' }));
+  b.style.setProperty('--bx-key', glassBoxSvg(night ? { F: 'rgba(70,115,190,.34)', H: 'rgba(120,170,240,.4)', D: 'rgba(40,80,150,.4)', O: 'rgba(165,210,255,.5)', A: 'rgba(165,210,255,.24)' }
+    : { F: 'rgba(255,255,255,.96)', H: '#ffffff', D: 'rgba(205,232,242,.98)', O: 'rgba(120,190,214,.6)', A: 'rgba(120,190,214,.28)' }));
+  b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .28)), .35));
   b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
   b.style.setProperty('--bub', bubArt(night, 22, false)); b.style.setProperty('--bubs', bubArt(night, 15, false)); b.style.setProperty('--bubp', bubArt(night, 15, true));
 }
@@ -321,14 +334,10 @@ function renderMe() {
   const box = $('#meP'); if (!box) return;
   renderDailyTab();   // builds the calendar / ranking / 「もうすぐ達成」 parts, which move here
   const free = M && M.ok && M.freeTen(), np = pendingAch().length;
-  const ic = { ga: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="8" fill="#ffd0e0"/><circle cx="9" cy="8" r="2.4" fill="#ffcd4d"/><circle cx="14" cy="11" r="2.4" fill="#8fc4ff"/><rect x="7" y="17" width="10" height="5" rx="1.5" fill="#f07a8f"/></svg>',
-    zk: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#c7a8ff"/><circle cx="12" cy="11" r="4.5" fill="#fff"/><circle cx="10.4" cy="10.6" r=".9" fill="#43385a"/><circle cx="13.6" cy="10.6" r=".9" fill="#43385a"/></svg>',
-    rk: '<svg viewBox="0 0 24 24"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg>',
-    ach: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="#ffcd4d"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" stroke="#e8a20f" stroke-width="2" fill="none"/><path d="M10 13h4v3h-4zM8 18h8v2H8z" fill="#e8a20f"/></svg>',
-    set: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#cfe3ff"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#5f86c9" stroke-width="2.2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" stroke="#5f86c9" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffe3b3"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5" fill="none" stroke="#d9891a" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="#d9891a"/></svg>' };
+  // (2026-12-07 ユーザー「こちらもドット絵などになってなかったり」) the shortcuts are the bars' pixel icons, each in a bubble
+  const ic = { ga: pxSvg(PXI.gacha), zk: pxSvg(PXI.dress), rk: pxSvg(PXI.podium), ach: pxSvg(PXI.rank), set: pxSvg(PXI.gear), help: pxSvg(PXI.help) };
   const items = (M && M.ok ? [['ga', t('ga.btn'), free], ['zk', M.skT('sk.dress'), 0]] : []).concat([['rk', t('rk.title'), 0], ['ach', t('a.title'), np], ['set', t('s.title'), 0], ['help', t('h.rules'), 0]]);
-  box.innerHTML = `<div class="card mecard"><div class="megrid">${items.map(([k, l, dot]) => `<button type="button" data-me="${k}">${ic[k]}<b>${esc(l)}</b>${dot ? '<i class="gdot"></i>' : ''}</button>`).join('')}</div></div><div class="card mecal" id="meCal"></div><div class="card mesec" id="meSec"></div>`;
+  box.innerHTML = `<div class="card mecard"><div class="megrid">${items.map(([k, l, dot]) => `<button type="button" data-me="${k}"><span class="mebub">${ic[k]}${dot ? '<i class="gdot"></i>' : ''}</span><b>${esc(l)}</b></button>`).join('')}</div></div><div class="card mecal" id="meCal"></div><div class="card mesec" id="meSec"></div>`;
   const cal = $('#dCal'), secs = $$('#dailyP .dlow .dsec');
   if (cal) { $('#meCal').replaceWith(cal); cal.classList.add('mecal'); }
   secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
@@ -1274,6 +1283,9 @@ const PXI = {
   home: ['........................', '........................', '...........##...........', '..........####..........', '.........######.........', '........########........', '.......##########.......', '......############......', '.....##############.....', '....################....', '...##################...', '..####################..', '.######################.', '.....##############.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '........................', '........................', '........................'],
   gear: ['........................', '..........####..........', '..........####..........', '..........####..........', '......#...####...#......', '.....##############.....', '....################....', '.....##############.....', '.....##############.....', '.....#####....#####.....', '.########......########.', '.########......########.', '.########......########.', '.########......########.', '.....#####....#####.....', '.....##############.....', '.....##############.....', '....################....', '.....##############.....', '......#...####...#......', '..........####..........', '..........####..........', '..........####..........', '........................'],
   help: ['........................', '........................', '..........####..........', '........########........', '.......##########.......', '.......##########.......', '......####....####......', '......###......###......', '......###......###......', '...............###......', '..............####......', '...........######.......', '..........#######.......', '..........######........', '..........####..........', '..........####..........', '........................', '........................', '..........####..........', '..........####..........', '..........####..........', '..........####..........', '........................', '........................'],
+  gacha: ['........................', '...........##...........', '........########........', '.......##########.......', '......############......', '.....####.#########.....', '.....###...###.####.....', '.....##.....#...###.....', '....####...#.....###....', '....#####.###...####....', '.....#########.####.....', '.....##############.....', '........................', '....################....', '....################....', '....######....######....', '....######.##.######....', '....######.##.######....', '....######....######....', '....################....', '....################....', '....################....', '........................', '........................'],
+  dress: ['........................', '........................', '........................', '........................', '........................', '.......##......##.......', '......####....####......', '.....##############.....', '....################....', '..####################..', '.######################.', '...##################...', '.....##############.....', '.......##########.......', '.......##########.......', '.......##########.......', '.......##########.......', '.......##########.......', '.......##########.......', '.......##########.......', '.......##########.......', '........................', '........................', '........................'],
+  podium: ['........................', '........................', '........................', '........................', '........................', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '..#############.........', '..#############.........', '..#############.........', '..####################..', '..####################..', '..####################..', '..####################..', '..####################..', '..####################..', '..####################..', '........................', '........................', '........................'],
   rank: ['........................', '........................', '......#..........#......', '....################....', '...##################...', '..###.############.###..', '..##..############..##..', '..##..############..##..', '..###.############.###..', '...##################...', '....################....', '......############......', '.......##########.......', '........########........', '.........######.........', '...........##...........', '...........##...........', '...........##...........', '........########........', '........########........', '......############......', '......############......', '........................', '........................'],
 };
 const PXT = {
