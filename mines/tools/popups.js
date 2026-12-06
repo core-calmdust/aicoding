@@ -87,7 +87,9 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
       if (await mwOpen()) R(`ホーム：${name}を閉じる（✕）`, await closeX());
     }
     // tabs
-    for (const tk of ['stages', 'ta', 'les', touchDev ? 'me' : 'rec', 'daily']) { await tap(`#tabs button[data-t="${tk}"]`); await p.waitForTimeout(500); const s = await shown(`.tabp[data-p="${tk}"]`); R(`ホームのタブ：${tk}`, s === 'ok', s); }
+    for (const tk of ['stages', 'ta', 'les', touchDev ? 'me' : 'rec', 'daily']) { await tap(`#tabs button[data-t="${tk}"]`); await p.waitForTimeout(500); // (2026-12-06) マイページ（スマホ）は上のプロフィール（#prof、タブの外）から始まり、横向きでは中身の札がその下＝下タブの高さに来る：
+      // 見えているかはプロフィールで、中身は出ていること（隠れていない・スクロールで下タブの上まで出る）で確かめる
+      const s = tk === 'me' && touchDev ? ((await shown('#prof')) === 'ok' && (await p.evaluate(() => { const e = document.querySelector('.tabp[data-p="me"]'); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; })) ? 'ok' : 'prof:' + (await shown('#prof'))) : await shown(`.tabp[data-p="${tk}"]`); R(`ホームのタブ：${tk}`, s === 'ok', s); }
 
     // ---------- C. a daily: clear card, header ‹ while it shows
     await p.evaluate(() => MinesApp.playDaily('e')); await p.waitForTimeout(800);

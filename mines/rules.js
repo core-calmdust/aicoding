@@ -155,7 +155,10 @@ function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null
 function position(P) {
   if (P.les) return posOf(LES[P.les].b[P.n]);
   if (P.id === 'start' || P.id === 'solve') {
-    const G = HE.generate({ g: 'x', w: 7, h: 7, n: P.id === 'start' ? 5 : 5, seed: HE.hash('mines-hive-rules:' + P.id), maxTech: 1, minOpen: P.id === 'start' ? 12 : 8 });
+    // (2026-12-06 独立レビュー2「375幅6ページ目46px」) the last page has the longest text: its board is a comb of 7×6 (39 cells, about the
+    // round 7×7's 37) — flatter, so its cells stay as big as the other pages' (49 px at 375 px, not 46)
+    const [gg, gw, gh] = P.id === 'solve' ? ['c', 7, 6] : ['x', 7, 7];
+    const G = HE.generate({ g: gg, w: gw, h: gh, n: 5, seed: HE.hash('mines-hive-rules:' + P.id), maxTech: 1, minOpen: P.id === 'start' ? 12 : 8 });
     return { P: G, st: HE.newState(G) };
   }
   const [k, n] = RB[P.id]; return posOf(HLES[k].b[n]);

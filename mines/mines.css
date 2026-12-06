@@ -72,13 +72,13 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .rcic.t1,.rcic.t2,.rcic.t3,.rcic.t4{display:grid;place-items:center}
 .rcic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .rcnew{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--ochre);margin-bottom:2px}
-.rq{font-size:16px;text-align:center;margin:8px 0 14px}
+.rq{font-size:16px;text-align:center;margin:8px 0 16px}
 .segs{display:inline-flex;gap:4px;flex-wrap:wrap}
 .srow .segs button{padding:6px 11px;border-radius:999px;font-size:13.5px;background:color-mix(in srgb,var(--line) 60%,transparent);color:var(--text)}
 .srow .segs button.on{background:var(--acc);color:#fff;font-weight:700}
 
 /* the time attack tab */
-.tagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.tagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
 .tacard{--i:0;position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v2) 45%,transparent),0 10px 26px -16px rgba(70,50,20,.4);text-align:start;color:var(--text);transition:transform .18s;animation:cardIn .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i) * 70ms) both}
 .tacard:hover{transform:translateY(-2px)}
 .tapic{position:relative;aspect-ratio:1.25;background:radial-gradient(ellipse 80% 70% at 50% 40%,color-mix(in srgb,var(--v1) 18%,transparent),transparent 72%),var(--hfb)}
@@ -90,13 +90,13 @@ body{--hfb:#e6ead6;--ink:#2f2a1f;--wood:#a77b4f;--wood2:#7c5636;--ochre:#b9833a}
 .tabest{display:flex;align-items:baseline;gap:8px;margin-top:4px}.tabest small{font-size:12.5px;color:var(--mute)}.tabest b{font-family:'Jost',sans-serif;font-size:22px;font-weight:700;color:var(--v1)}
 .tameta{font-size:12.5px;color:var(--mute)}
 .tago{margin:8px 12px 12px;padding:9px 0;border-radius:12px;text-align:center;font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--v1),color-mix(in srgb,var(--v2) 70%,var(--v1)));color:#fff;text-shadow:0 1px 1px rgba(40,30,10,.3)}
-.tafoot{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}.tafoot .anote{flex:1;min-width:200px;margin:0}
+.tafoot{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}.tafoot .anote{flex:1;min-width:200px;margin:0}
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .vhead .hic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-inline-end:6px}
 .cta{margin:10px 0 4px;font-size:15px;font-weight:700;color:color-mix(in srgb,var(--acc) 75%,#000)}
 
 /* the lessons tab */
-.lesrules{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);text-align:start;color:var(--text)}
+.lesrules{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,var(--card)),var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);text-align:start;color:var(--text)}
 .lesrules b{display:block;font-size:16px}.lesrules small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .lesrules .lric svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.9;stroke-linecap:round}
 .lesrules em.ok,.lescard em.ok{font-style:normal;color:#3f7a3a;font-weight:800;margin-inline-start:auto}
@@ -213,12 +213,12 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .mb-ovl.hx .mb-wrong .hxr polygon{stroke:#b23a22;stroke-width:7}
 
 /* (2026-12-05 ハチの巣版) the set switch over the stage list: 巣のステージ | クラシック */
-.setsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.setsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
 .setsw button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);text-align:start;color:var(--ink)}
 .setsw button svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round}
 .setsw button b{display:block;font-size:15px;font-weight:800}.setsw button small{display:block;font-size:12.5px;color:var(--mute);font-weight:700}
 .setsw button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));box-shadow:inset 0 0 0 2px var(--acc)}
-.tafam{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:14px 2px 8px;color:var(--ink)}
+.tafam{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:16px 2px 8px;color:var(--ink)}
 .tafam svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round}
 .tafam:first-of-type{margin-top:4px}
 
@@ -306,7 +306,7 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .modal.set .sw{position:relative}.modal.set .sw::after{content:'';position:absolute;inset:-7px -4px}
 .modal.set .segs{flex-wrap:nowrap}.modal.set .segs button{min-height:44px;white-space:nowrap;padding-inline:10px}
 .modal.set #sSkin{min-height:44px}
-.modal.set .mact{margin:14px 0 0}   /* (2026-12-06 独立レビュー2「閉じるが Google ログインに重なる」) in the flow at the end, not over the rows (the × at the top closes too) */
+.modal.set .mact{margin:16px 0 0}   /* (2026-12-06 独立レビュー2「閉じるが Google ログインに重なる」) in the flow at the end, not over the rows (the × at the top closes too) */
 /* (独立レビュー9) a group's line under its name wraps instead of being cut */
 .stgh{flex-wrap:wrap;row-gap:2px}.stgh span{white-space:normal;overflow:visible;flex:1 1 60%}
 

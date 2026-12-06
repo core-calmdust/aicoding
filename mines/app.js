@@ -654,6 +654,7 @@ function demoLoop(id) {
 
 // ---------------------------------------------------------------- level (a stage map: the tiles joined by one stroke, inked as far as cleared)
 let curLevel = 0;
+const stPool = [];
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
@@ -661,10 +662,15 @@ function openLevel(l) {
   { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`; }
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
-    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
+    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><i class="stcv"></i><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
+  // (2026-12-06 独立レビュー2「キャンバスの作り直し」) the tiles' canvases are kept and used again (one per place, for every chapter):
+  // opening chapters one after another makes no new canvas, and a canvas already showing the same board at the same size is not redrawn
+  $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s, cv = stPool[s] || (stPool[s] = document.createElement('canvas')); b.querySelector('.stcv').replaceWith(cv); });
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), pz(L.s[s]), pal(), { open: rec(l, s) ? 1 : 0 }); }); drawMap(l); toNext(); });
+  requestAnimationFrame(() => { const ps = JSON.stringify(pal()) + ':' + (DB.theme || '') + ':' + (window.devicePixelRatio || 1);
+    $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s, cv = b.querySelector('canvas'), r = cv.getBoundingClientRect(), k = [DB.set, l, s, rec(l, s) ? 1 : 0, ps, Math.round(r.width), Math.round(r.height)].join(':');
+      if (cv._k === k) return; cv._k = k; HB.thumb(cv, pz(L.s[s]), pal(), { open: rec(l, s) ? 1 : 0 }); }); drawMap(l); toNext(); });
 }
 // rows snake (left→right, then right→left) so the stroke through the tiles runs along a row and turns down at its end, instead of
 // cutting back across the map; the reading order (the numbers, the tab order) stays 1, 2, 3 …
