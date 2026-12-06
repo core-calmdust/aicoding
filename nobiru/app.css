@@ -2275,3 +2275,26 @@ body #play.wt #pPause{width:40px!important;height:66px!important;margin-inline-e
 body #play.wt #pPause svg.pxi{width:36px!important;height:36px!important}
 body #play.wt .pbar{padding:0!important;align-items:center!important}
 html body[data-aq] #play.wt .pctl,html body[data-aq] #play.wt .pbar{background:none!important;box-shadow:none!important;border-image:none!important}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「泡感は前のドットじゃ無い方が綺麗に見えたので、周囲の線をあまり目立たない感じにした方がいいかも」)
+   The bubbles are soft again: a clear round body that is a little whiter towards its edge, a faint rim (no hard outline), a soft shade
+   low on the right, one small glint high on the left. The capsules are the same glass pulled long. (The dot-drawn bubbleSvg is gone.) */
+body{--bubbg:radial-gradient(circle at 31% 27%,rgba(255,255,255,.95) 0 6%,rgba(255,255,255,0) 9%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.34) 0 52%,rgba(255,255,255,.56) 80%,rgba(255,255,255,.78) 100%);
+  --bubsh:inset 0 0 0 1px rgba(255,255,255,.7),inset -5px -7px 9px rgba(70,170,205,.3),0 3px 7px rgba(30,110,140,.16);
+  --capbg:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.56));
+  --capsh:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 -5px 7px rgba(70,170,205,.2),0 3px 7px rgba(30,110,140,.14)}
+body[data-aq=night]{--bubbg:radial-gradient(circle at 31% 27%,rgba(235,246,255,.9) 0 6%,rgba(235,246,255,0) 9%),radial-gradient(circle at 50% 50%,rgba(120,185,255,.1) 0 52%,rgba(140,200,255,.2) 80%,rgba(170,215,255,.36) 100%);
+  --bubsh:inset 0 0 0 1px rgba(180,220,255,.38),inset -5px -7px 9px rgba(30,80,170,.38),0 3px 8px rgba(0,0,0,.28);
+  --capbg:linear-gradient(180deg,rgba(120,180,255,.2),rgba(90,150,235,.14));
+  --capsh:inset 0 0 0 1px rgba(180,220,255,.36),inset 0 -5px 7px rgba(30,80,170,.3),0 3px 8px rgba(0,0,0,.26)}
+html body #play .cb,html body #play.wh .pcol2 .cb,html body #play.wt .cb,html body #play:not(.wl) .cb,html body #play:not(.wl) #pBack,html body #play.wt #pBack{border-radius:50%!important;background:var(--bubbg)!important;box-shadow:var(--bubsh)!important;image-rendering:auto}
+html body #play:not(.wl) .pmini,html body #play.wt .pmini,html body #play:not(.wl) .pright,html body #play.wt .pright{border:0!important;border-image:none!important;border-radius:999px!important;background:var(--capbg)!important;box-shadow:var(--capsh)!important;image-rendering:auto}
+html body #play:not(.wl) .pmini{padding:0 18px 4px!important;margin:0!important}
+html body #play:not(.wl) .pright{padding:0 6px 0 16px!important;margin:0!important}
+html body #play:not(.wl) #pPause{margin-inline-end:0}
+html body #play:not(.wl) .pmini::after{left:18px;right:18px}
+html body #play.wt .pmini{padding:0 28px 6px!important}html body #play.wt .pmini::after{left:28px;right:28px}
+html body #play.wt .pright{padding:0 10px 0 26px!important}html body #play.wt #pPause{margin-inline-end:0}
+html body #play:not(.wl) .pmini::after,html body #play.wt .pmini::after{border-radius:2px}
+html body #play .cb sup{border-radius:999px!important;box-shadow:0 2px 4px rgba(0,0,0,.18)!important;top:-1px!important;inset-inline-end:-3px!important}
