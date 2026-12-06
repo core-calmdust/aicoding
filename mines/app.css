@@ -118,6 +118,13 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .lbar{display:flex;align-items:center;gap:12px;max-width:1120px;margin:0 auto;padding:16px 22px 8px}
 .lvt{display:flex;flex-direction:column}.lvt small{font-family:'Jost',sans-serif;font-weight:600;color:var(--mute);letter-spacing:.12em}.lvt b{font-size:26px;font-weight:900}
 .lvi{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+/* (2026-12-06 独立レビュー2「章の見出しが折り返しだらけ」) phones: the title keeps one line (the chips go under it), the line above it too */
+@media (max-width:600px){
+  .lbar{flex-wrap:wrap;row-gap:6px}
+  .lvt{flex:1;min-width:0}.lvt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em}
+  .lvt b{font-size:clamp(19px,5.6vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  .lvi{flex-basis:100%;margin-inline-start:56px}
+}
 .rtag{display:inline-flex;align-items:center;gap:5px;padding:4px 11px 4px 8px;border-radius:999px;background:var(--soft);color:var(--text);font-weight:700;font-size:13.5px}
 .rtag svg{width:16px;height:16px;color:var(--acc2)}
 .lwrap{max-width:1120px;margin:0 auto;padding:8px 22px 48px}
@@ -131,7 +138,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .stt{position:relative;aspect-ratio:1;background:var(--card);border-radius:20px;box-shadow:var(--sh);overflow:hidden;transition:transform .15s,box-shadow .2s;animation:cardIn .45s calc(var(--i) * 22ms) cubic-bezier(.2,.8,.2,1) both}
 .stt:active{transform:scale(.97)}
 @media (hover:hover){.stt:not(.lock):hover{transform:translateY(-2px)}}
-.stt canvas{position:absolute;inset:22% 12% 18%;width:76%;height:60%}
+.stt canvas{position:absolute;inset:26% 13% 21%;width:74%;height:53%}   /* (2026-12-06 独立レビュー2) clear of the number above and the ★★★ below */
 .sno{position:absolute;top:9px;inset-inline-start:12px;font-weight:700;font-size:18px;color:var(--mute)}
 .sst{position:absolute;bottom:7px;inset-inline-start:0;inset-inline-end:0;text-align:center;color:#f0a81c;font-size:15px;letter-spacing:2px}.sst em{font-style:normal;color:var(--line)}
 .stm{position:absolute;top:11px;inset-inline-end:11px;font-family:'Jost',sans-serif;font-size:12.5px;color:var(--mute)}
@@ -759,12 +766,12 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .top .logo{font-size:20px;gap:6px;margin:0;line-height:1.08;min-width:0;max-width:100%;text-align:start}
 .top .icons{position:static;gap:0;flex:none}
-.top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}
+.top .ib{position:relative;width:44px;height:44px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:4px;color:var(--text)}.top .ib svg{width:22px;height:22px}
 .top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 @media (max-width:520px){
   .top .logo{font-size:clamp(14px,4.4vw,17px)}
   .top .logo span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
-  .top #homeLink{width:40px;height:40px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}.top #homeLink svg{width:24px;height:24px}
+  .top #homeLink{width:44px;height:44px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}.top #homeLink svg{width:24px;height:24px}
 }
 @media (max-width:370px){.top .series{display:none}.top .lgmark{display:none}}
 .pact .ls{display:none}.pact.short .lf{display:none}.pact.short .ls{display:inline}
@@ -910,7 +917,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .hfr-mode[data-m=demo] i{background:#ff8a3d;animation:hfrBlink 1.2s ease-in-out infinite}
 .hfr-mode[data-m=turn] i{background:var(--acc)}
 @keyframes hfrBlink{50%{opacity:.25}}
-.hfr-replay{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);border:0;border-radius:999px;padding:7px 15px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--mute);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:nowrap}
+.hfr-replay{position:absolute;top:10px;inset-inline-end:10px;bottom:auto;left:auto;transform:none;border:0;border-radius:999px;padding:7px 15px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--mute);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:nowrap}
 .hfr-replay:hover{color:var(--text)}
 /* the pictures of the intro and the finish: the ink draws itself */
 .hfr-hero{width:100%;height:100%;overflow:visible}
@@ -933,10 +940,10 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .hfr-n{font-size:17px;font-weight:700;color:var(--text)}.hfr-of{font-style:normal;font-size:14px}
 .hfr-x{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--text);cursor:pointer}
 .hfr-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.hfr-prog{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(8,1fr);align-items:center;height:34px}
-.hfr-track,.hfr-fill{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px;inset-inline-start:6.25%}
-.hfr-track{inset-inline-end:6.25%;background:var(--line)}
-.hfr-fill{width:calc(87.5% * var(--f,0));background:var(--inkg);transition:width .6s cubic-bezier(.3,.7,.3,1)}
+.hfr-prog{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(var(--n,8),1fr);align-items:center;height:34px}
+.hfr-track,.hfr-fill{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px;inset-inline-start:calc(50% / var(--n,8))}
+.hfr-track{inset-inline-end:calc(50% / var(--n,8));background:var(--line)}
+.hfr-fill{width:calc((100% - 100% / var(--n,8)) * var(--f,0));background:var(--inkg);transition:width .6s cubic-bezier(.3,.7,.3,1)}
 [dir=rtl] .hfr-fill,html[lang=ar] .hfr-fill{transform:scaleX(-1)}
 .hfr-prog button{position:relative;justify-self:center;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--mute);font:700 11.5px 'Jost',sans-serif;cursor:pointer;display:grid;place-items:center;transition:transform .25s,background .25s,border-color .25s}
 .hfr-prog button::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}   /* (phones: the small step dots answer a finger over a 44 px band — 2026-12-05 「チュートリアルがスマホで操作しにくい」) */
@@ -952,6 +959,7 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .hfr-body p{margin:0}
 .hfr-body b{color:var(--acc2);font-weight:800;background:linear-gradient(transparent 64%,color-mix(in srgb,var(--acc) 22%,transparent) 0)}
 .hfr-tk{margin-top:auto;padding:18px 0 10px}
+.hfr-q span{word-break:auto-phrase;text-wrap:pretty}   /* (独立レビュー2「吹き出しの語中折返し」) */
 .hfr-q{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:var(--soft);font-size:16px;font-weight:800;line-height:1.55}
 .hfr-q svg{flex:none;width:22px;height:22px;margin-top:2px;fill:none;stroke:var(--acc2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .hfr-fb{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:3.3em;padding:10px 4px 0;font-size:15px;font-weight:700;line-height:1.5}
@@ -993,7 +1001,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-tk{grid-area:task;margin:0;padding:8px var(--pad) 0}
   .hfr-top{padding:12px var(--pad) 2px}
   .hfr-x{width:36px;height:36px;position:relative}.hfr-x::after{content:'';position:absolute;inset:-5px}.hfr-prog{margin-inline:-12px;z-index:2}.hfr-prog button.cur::after{width:36px;height:36px}   /* (phones: ✕ and the step dots ≥ 44 px to a finger) */
-  .hfr-prog{height:30px}.hfr-prog button{width:22px;height:22px;font-size:10.5px;border-width:1.5px}
+  .hfr-prog{height:32px}.hfr-prog button{width:28px;height:28px;font-size:12px;border-width:1.5px}
   .hfr-stage{margin:0 10px;border-radius:20px;border:0;box-shadow:inset 0 0 0 1px var(--line)}
   .hfr-board{width:min(100cqw - 20px,100cqh - 64px)}
   .hfr-num{display:inline-block;font-size:30px;margin:0 8px 0 0;vertical-align:-2px}
@@ -1004,7 +1012,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-nav{padding:8px var(--pad) max(12px,env(safe-area-inset-bottom))}
   .hfr-nav button{min-height:46px}
   .hfr-mode{top:10px;inset-inline-start:12px;font-size:13px;padding:5px 11px 5px 9px}
-  .hfr-replay{bottom:8px;font-size:13px}
+  .hfr-replay{top:8px;inset-inline-end:8px;font-size:13px}
   /* the intro and the finish: a smaller picture on top, the words scroll under it */
   .hfr.is-intro,.hfr.is-fin{grid-template-rows:auto minmax(140px,26svh) minmax(0,1fr) auto;grid-template-areas:"top" "stage" "head" "nav"}
   .is-intro .hfr-head,.is-fin .hfr-head{overflow-y:auto;overscroll-behavior:contain;padding-top:12px}
@@ -1104,7 +1112,7 @@ body.hskon::before{opacity:.12}
 .lv.full .lvpg small{color:var(--acc2)}
 .sgbar{display:none}
 @media (max-width:760px){
-  :root{--sgH:50px}
+  :root{--sgH:58px}
   .stpanel{padding:14px 12px 16px}
   .stjump{display:none}
   .stg .lvgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1123,9 +1131,10 @@ body.hskon::before{opacity:.12}
   .sgbar::-webkit-scrollbar{display:none}
   body.has-sg .tabs{border-radius:0;box-shadow:none}
   body.has-sg .hwrap{padding-bottom:calc(var(--tbH) + var(--sgH) + 20px)}
-  .sgbar button{flex:1 0 auto;min-width:64px;height:36px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 11px;border-radius:12px;background:color-mix(in srgb,var(--tc) 14%,var(--card));color:var(--tc);line-height:1;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
+  /* (2026-12-06 独立レビュー2「札5つ目が画面外、高さ36px」) the five chips share the width (name over count), 46 px tall */
+  .sgbar button{flex:1 1 0;min-width:0;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;border-radius:12px;background:color-mix(in srgb,var(--tc) 14%,var(--card));color:var(--tc);line-height:1;white-space:nowrap;transition:background .15s,color .15s,transform .1s}
   .sgbar button:active{transform:scale(.96)}
-  .sgbar button b{font-size:13px;font-weight:900}
+  .sgbar button b{font-size:13px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .sgbar button small{font-size:10.5px;font-weight:700;color:var(--mute)}
   .sgbar button.on{background:var(--tc);color:#fff}
   body[data-theme=night] .sgbar button.on{color:#0d1017}

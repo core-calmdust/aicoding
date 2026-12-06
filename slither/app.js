@@ -27,6 +27,22 @@ let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.ge
 if (!DB.vst) DB.vst = {}; if (!DB.vseen) DB.vseen = {};
 delete DB.bgm; delete DB.bgmVol;   // the BGM (#4545) was removed (2026-12-03 ユーザー判断): its saved settings are dropped
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+/* (2026-12-06 ユーザー「入門をLEVEL1にする」) the small boards' level 「ちいさな輪」 came in front as LEVEL 1, and the LEVEL 1–20 before are
+   LEVEL 2–21 now. The stage records (st: clear, ★, time) keep their keys: LEVEL n's stage s is stored under '<n-1>-<s>', the key it had
+   as LEVEL n-1 (stKey below), and 「ちいさな輪」 under '0-<s>' — so a save from before shows the same records on the same stages with
+   nothing moved, and the account sync (shared/atlas-account.js merges st key by key between devices, old version or new) never mixes two
+   numberings. What names a level by its place is moved once, on the first start of this version: the half-done board (cur: 's:0-3' →
+   's:1-3'), the 「つづきから」 place (last) and the highest level kept open (op). lvv: 2 says that was done (never twice). The
+   LEVEL-complete medals and the ★ ranking count cleared levels and stars: they come out the same. */
+const LVV = 2;
+function migrateLevels(D) {
+  if ((D.lvv || 1) >= LVV) return false;
+  if (Array.isArray(D.last) && D.last.length === 2) D.last = [(+D.last[0] || 0) + 1, +D.last[1] || 0];
+  if (D.cur && typeof D.cur.k === 'string') { const m = /^s:(\d+)-(\d+)$/.exec(D.cur.k); if (m) D.cur.k = 's:' + (+m[1] + 1) + '-' + m[2]; }
+  if (D.op) D.op = (+D.op || 0) + 1;
+  D.lvv = LVV; return true;
+}
+if (migrateLevels(DB)) save();
 const DKEY = 'aicoding-slither-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
 DD.days = DD.days || {};
@@ -39,13 +55,18 @@ let STAGES = null;
 let M = null;   // rewards, gacha and the character book (meta.js)
 const dailyCache = {};
 let DAILY = null;   // daily.json: the three pools (each device shows the same puzzle for a date)
-const dailyOf = (d, k) => { if (!DAILY || !DAILY[k] || !DAILY[k].length) return null; return DAILY[k][HE.dailyIndex(d, k, DAILY[k].length)]; };
+// (2026-12-06 ユーザー「5x4 6x4とかのちょっとコンパクトので良いかも」) かんたん from 2026-12-07: the small boards (daily.json e2, 5×4 and
+// 6×4 day by day); the days before keep their 5×5 puzzle (records, rankings and the streak are by date and tier: nothing moves)
+const SMALL_FROM = '2026-12-07';
+const dailyOf = (d, k) => { if (!DAILY) return null; const p = k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length ? 'e2' : k; if (!DAILY[p] || !DAILY[p].length) return null; return DAILY[p][HE.dailyIndex(d, p, DAILY[p].length)]; };
 const RULE_IC = {
   p: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke-dasharray="3 3"/><path d="M4 4h16v8"/><path d="M10.5 11.5h3"/></svg>',
   c: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h8.5V3.5" /><path d="M5.5 5.5l4 4M8 5.5l1.5 1.5" /></svg>',
   t: '<svg viewBox="0 0 24 24"><path d="M5 19 12 5l7 14"/><path d="M8.5 12.5h7"/><circle cx="12" cy="5" r="1.6"/></svg>',
 };
-const stKey = (l, s) => (l + 1) + '-' + (s + 1);
+// a level's board size (LEVEL 1 「ちいさな輪」 has two: 5–6×4)
+const lvSize = (L, x) => { const ws = [...new Set(L.s.map(J => J.w))].sort((a, b) => a - b); return (ws.length > 1 ? ws[0] + '–' + ws[ws.length - 1] : L.w) + x + L.h; };
+const stKey = (l, s) => (STAGES && STAGES.levels[l] && STAGES.levels[l].intro ? 0 : l) + '-' + (s + 1);   // (see migrateLevels: the keys from before stay)
 const rec = (l, s) => DB.st[stKey(l, s)];
 const clearedIn = l => STAGES.levels[l].s.filter((_, s) => rec(l, s)).length;
 const starsIn = l => STAGES.levels[l].s.reduce((a, _, s) => a + ((rec(l, s) || {}).s || 0), 0);
@@ -53,7 +74,10 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // (2026-12-02: 50 stages a level) a level opens when 30 of the one before are cleared; levels opened under the old rule (14 of 20)
 // stay open (DB.op: the highest level open when the stages grew, set once)
 const OPEN_AT = 20;   // (すうじループ: 30 stages a level; 20 of them open the next)
-const levelOpen = l => l === 0 || l <= (DB.op || 0) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-06) LEVEL 1 「ちいさな輪」 (15 stages) and LEVEL 2 are open from the start (the small boards can be skipped); a level of fewer
+// stages opens the next at two thirds of it
+const openAt = l => Math.min(OPEN_AT, Math.ceil(STAGES.levels[l].s.length * 2 / 3));
+const levelOpen = l => l <= 1 || l <= (DB.op || 0) || clearedIn(l - 1) >= openAt(l - 1) || clearedIn(l) > 0;
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -71,7 +95,7 @@ const DEPTH = { home: 0, level: 1, play: 2 };
 let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
-const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
+const navState = id => id === 'level' ? { scr: 'level', l: curLevel, lv: LVV } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0, lv: LVV }) : { scr: 'home' };
 function navNote(id) {
   if (navPop) return;
   const d = DEPTH[id] || 0, st = navState(id);
@@ -95,7 +119,9 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
-  const st = e.state || { scr: 'home' };
+  const st = Object.assign({}, e.state || { scr: 'home' });
+  // (an entry left from before LEVEL 1 「ちいさな輪」 came in front names a level one lower)
+  if (typeof st.l === 'number' && st.lv !== LVV && (st.scr === 'level' || st.scr === 'play')) st.l += 1;
   closeOverlays();
   const wasStage = document.body.dataset.screen === 'play' && G && G.mode === 'stage' ? G.l : null;
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -297,7 +323,7 @@ function grpList() {
 }
 function lvCard(l) {
   const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n;
-  const ic = `<i class="ric r${grpOf(L)}" title="${esc(t('g.' + grpOf(L)))}">${RULE_IC[grpOf(L)]}</i><span class="lvsz num">${L.w}×${L.h}</span>`;
+  const ic = `<i class="ric r${grpOf(L)}" title="${esc(t('g.' + grpOf(L)))}">${RULE_IC[grpOf(L)]}</i><span class="lvsz num">${lvSize(L, '×')}</span>`;
   return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
       <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
@@ -306,7 +332,7 @@ function lvCard(l) {
 }
 function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
-  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
+  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: nStages() }))}</small></div>
     <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
@@ -561,7 +587,7 @@ function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
   $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
-  $('#lvInfo').innerHTML = `<span class="rtag r${grpOf(L)}">${RULE_IC[grpOf(L)]}${esc(t('g.' + grpOf(L)))}</span><span class="rtag">${L.w} × ${L.h}</span>`;
+  $('#lvInfo').innerHTML = `<span class="rtag r${grpOf(L)}">${RULE_IC[grpOf(L)]}${esc(t('g.' + grpOf(L)))}</span><span class="rtag">${lvSize(L, ' × ')}</span>`;
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
@@ -1215,7 +1241,9 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { [STAGES, DAILY] = await Promise.all([fetch('stages.json?v=' + (window.SLIT_STAGES_V || 1)).then(r => r.json()), fetch('daily.json?v=' + (window.SLIT_DAILY_V || 1)).then(r => r.json())]); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
-  { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
+  // (the stage numbers that pick each stage's colours and sounds stay as before LEVEL 1 「ちいさな輪」 came in front; its own stages take
+  // the numbers after the variants, VBASE + 90 …)
+  { let a = 0; G0 = STAGES.levels.map(L => { if (L.intro) return VBASE + 90; const x = a; a += L.s.length; return x; }); }
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { DB.op = 0; save(); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
