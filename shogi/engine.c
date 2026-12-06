@@ -1326,20 +1326,21 @@ static float priorScore(int us, int m) {
 #define PRI_ON 0
 #define priorScore(us, m) 0
 #endif
-/* History v9 (P21, native builds, 2026-12-04): the history statistics kept the way Stockfish / YaneuraOu keep them, as one
+/* History v9 (P21, 2026-12-04; in every build since 2026-12-06): the history statistics kept the way Stockfish / YaneuraOu keep them, as one
    system — the tables, their ranges and starting values, what is read for the ordering, for the pruning and for the
    reductions, and every update. (Their numbers, our code.) The tables:
      main      [side][from, to, promotion]            range 7183, starts at -5
      low ply   [ply < 5][side][from, to, promotion]   range 7183, starts at 102 (reset at every root)
      pair      [earlier move's piece, to][this move's piece, to], read 1, 2, 3, 4 and 6 plies back: one table for the odd
                distances (the opponent's moves) and one for the even ones (contH[0], contH[1])   range 30000, starts at -586
-     pawns     [the pawns' places, 2048 buckets][side][piece, to]   range 8192, starts at -1338
+     pawns     [the pawns' places, 512 buckets][side][piece, to]   range 8192, starts at -1338; one table for all threads
+               (as the pair tables: 2.3 MB, the threads' own blocks have no room for it)
    ordering of quiet moves: 2 main + 2 pawns + the five pairs (+ 8 low ply / (1 + ply)); no killers, no counter move.
    pruning: pair 1 + pair 2 + pawns.   reductions: (2252 main + 1126 pair 1 + 1093 pair 2) / 1024. */
-#ifdef NATIVE
 #define H9 P[21]
-#define H9_PB 2048
-static TLS i16 h9Main[2 * 88 * 81 * 2], h9Low[5][2 * 88 * 81 * 2], h9Pawn[H9_PB][2][CK];
+#define H9_PB 512
+static TLS i16 h9Main[2 * 88 * 81 * 2], h9Low[5][2 * 88 * 81 * 2];
+static i16 h9Pawn[H9_PB][2][CK];
 #define h9MainAt(us, m) h9Main[hIdx(us, m)]
 static TLS int h9Pk[NBUF + 8], h9St[NBUF + 8], h9Mc[NBUF + 8], h9Hit[NBUF + 8], h9Chk[NBUF + 8];   /* by ply: the pawns' bucket; the searched move's reduction statistic; its number; table hit; in check */
 static inline void h9g(i16 *e, int b, int lim) { if (b > lim) b = lim; if (b < -lim) b = -lim; int v = *e; v += b - v * (b < 0 ? -b : b) / lim; *e = (i16)v; }
@@ -1381,18 +1382,6 @@ static void h9UpdQuiet(int us, int m, int b, int ply, int inChk) {
   h9UpdCont(sp, k, b * 750 / 1024, inChk);
   h9g(&h9Pawn[h9Pk[ply]][us][k], b * (b > -4 ? 1104 : 459) / 1024, 8192);
 }
-#else
-#define H9 0
-static int h9Pk[1], h9St[1], h9Mc[1], h9Hit[1], h9Chk[1];   /* (never used: H9 is 0) */
-#define h9MainAt(us, m) 0
-#define h9Clear() ((void)0)
-#define h9SetPk(ply) ((void)0)
-#define h9Order(us, m, ply) 0
-#define h9Stat(us, m) 0
-#define h9Prune(us, m, ply) 0
-#define h9UpdCont(at, k, b, c) ((void)0)
-#define h9UpdQuiet(us, m, b, ply, c) ((void)0)
-#endif
 static inline void contUpd(int k, int b) {   /* the continuation histories alone (k = mKey of the move, the board before it) */
   if (sp >= 1 && ckS[sp - 1] >= 0) gravS(&contH[0][ckS[sp - 1] * CK + k], b);
   if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[1][ckS[sp - 2] * CK + k], b);
@@ -1778,7 +1767,6 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int corrOn = CORR_P && !inChk;
   if (corrOn) rawEval += corrGet(ply);
   evSt[ply] = rawEval;
-#ifdef NATIVE
   /* (history v9) the quiet move that led here is credited by what it did to the static evaluation, at every node: this is
      what drives the main table of the moves that lose ground far below zero (YaneuraOu: -3700 on average for the late quiet
      moves of all nodes, against -500 without it), and so what lets the pruning take them as a few plies shallower */
@@ -1787,7 +1775,6 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     h9g(&h9Main[hIdx(side ^ 1, pm)], df * 11, 7183);
     if (!hit && typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][side ^ 1][ckS[sp - 1]], df * 13, 8192);
   }
-#endif
   /* (P111: the quiet move that led here is credited by what it did to the static evaluation, before any search) */
   if (P[111] && !inChk && !ex && ply >= 1 && sp >= 1 && stMove[sp - 1] && ckS[sp - 1] >= 0 && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && evSt[ply - 1] > -INF + 1) {
     double d_ = -(evSt[ply - 1] + rawEval); int df = (int)(d_ < -190 ? -190 : d_ > 195 ? 195 : d_) + 60;
@@ -2083,10 +2070,8 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         int sb_ = 150 * depth - 85; if (sb_ > 1337) sb_ = 1337; sb_ *= sc_;
         const int pm = stMove[sp - 1], pk_ = ckS[sp - 1];
         h9UpdCont(sp - 1, pk_, sb_ * 263 / 16384, h9Chk[ply - 1]);
-#ifdef NATIVE
         h9g(&h9Main[hIdx(us ^ 1, pm)], sb_ * 215 / 32768, 7183);
         if (typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][us ^ 1][pk_], sb_ * 324 / 8192, 8192);
-#endif
       }
     }
   }
@@ -2324,9 +2309,7 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   ttAge = (ttAge + 1) & 31;
   memset(killers, 0, sizeof killers);
   if (!P[121]) for (int k = 0; k < (int)(sizeof history / 4); k++) history[k] >>= 2;
-#ifdef NATIVE
   if (H9) for (int p_ = 0; p_ < 5; p_++) for (int k = 0; k < 2 * 88 * 81 * 2; k++) h9Low[p_][k] = 102;   /* (the low-ply table is of one root) */
-#endif
   if (!maxDepth) maxDepth = 40;
   static TLS i32 legal[1000];
   int nl = legalMoves(legal, 0);
