@@ -98,6 +98,8 @@ function edgeOpen(S, x, y, nx, ny, ghost) {
 }
 const foeAt = (S, x, y) => S.foes.find(f => f.x === x && f.y === y && f.hp > 0);
 const FEAT = '$hpLk?BS^cRGAFMD';
+// 紋章が合うマス：銀貨・宝＝2、燭台・焚き火＝3、祭壇＝6、骨＝1（敵と罠は盾と剣）
+const MATCH = { $: 2, c: 2, R: 2, G: 2, L: 3, F: 3, A: 6, B: 1, S: 1 };
 // まだ済んでいない記号のマス（止まるとカードや出来事が起きる）
 function feature(S, x, y) {
   const c = S.cells[y][x]; if (c.used || !FEAT.includes(c.t)) return null;
@@ -227,7 +229,7 @@ function run(S, ev) {
     if (S.stage === 1) { S.stage = 2; if (S.moved) arrive(S, ev); continue; }
     if (S.stage === 2) { S.stage = 3; const f = S.target && S.foes.find(q => q.id === S.target && q.hp > 0); if (f) fight(S, f, ev); continue; }
     if (S.stage === 3) { S.stage = 4; endTurn(S, ev); continue; }
-    if (S.stage === 4) { S.stage = 5; const need = has(S, 'ring') ? R.moonNeed - 1 : R.moonNeed; if (S.moon >= need) { S.moon -= need; ev.push({ t: 'moonfull' }); S.pend.push({ type: 'moon', opts: drawMoon(S, has(S, 'lens') ? 3 : 2), src: 'track' }); } continue; }
+    if (S.stage === 4) { S.stage = 5; continue; }
     if (S.stage === 5) { shade(S, ev); if (S.over) break; S.turn++; roll(S); ev.push({ t: 'roll', dice: S.dice.slice() }); }
   }
 }
@@ -238,17 +240,20 @@ function arrive(S, ev) {
   openSec(S, secOf(x, y), ev);
   const t = feature(S, x, y); if (!t) return;
   const done = () => { c.used = 1; };
-  if (t === '$') { done(); S.silver += R.coin; mark(S, x, y, 'o', 'gold', '+' + R.coin); ev.push({ t: 'silver', n: R.coin, at: [x, y] }); }
+  // 残した紋章が、このマスの種類と合っていればおまけ（MATCH[t]＝合う目）
+  const m = MATCH[t] ? S.kept.filter(d => d === MATCH[t]).length : 0;
+  if (m) ev.push({ t: 'match', s: D.FACE[MATCH[t]], n: m });
+  if (t === '$') { done(); const n = R.coin + m * R.match.coin; S.silver += n; mark(S, x, y, 'o', 'gold', '+' + n); ev.push({ t: 'silver', n, at: [x, y] }); }
   else if (t === 'h') { done(); mark(S, x, y, 'fill', 'green'); heal(S, R.herb, ev); }
   else if (t === 'p') { done(); mark(S, x, y, 'o', 'blue'); if (S.potions < R.potionMax) S.potions++; ev.push({ t: 'potion', n: 1 }); }
-  else if (t === 'L') { done(); mark(S, x, y, 'o', 'orange'); addTorch(S, R.candle, ev); }
+  else if (t === 'L') { done(); mark(S, x, y, 'o', 'orange'); addTorch(S, R.candle + m * R.match.torch, ev); }
   else if (t === 'k') { done(); S.key = 1; mark(S, x, y, 'o', 'gold'); ev.push({ t: 'key' }); }
   else if (t === '?') { done(); mark(S, x, y, 'tick', 'green'); card(S, 'loot', draw(S, 'loot', D.LOOT), ev); }
-  else if (t === 'B' || t === 'S') { done(); mark(S, x, y, 'tick', 'green'); card(S, 'bone', draw(S, 'bone', D.BONE), ev); }
+  else if (t === 'B' || t === 'S') { if (m) { S.pend.push({ type: 'bone', at: [x, y], opts: [draw(S, 'bone', D.BONE), draw(S, 'bone', D.BONE)] }); } else { done(); mark(S, x, y, 'tick', 'green'); card(S, 'bone', draw(S, 'bone', D.BONE), ev); } }
   else if (t === '^') { done(); trap(S, draw(S, 'trap', D.TRAP), ev); }
-  else if (t === 'c' || t === 'R' || t === 'G') { S.cards++; S.pend.push({ type: 'gear', src: t, at: [x, y], opts: drawGear(S, has(S, 'lens') ? 3 : 2, t === 'R' ? 'w' : t === 'G' ? 'a' : '') }); }
-  else if (t === 'A') { S.cards++; S.pend.push({ type: 'moon', at: [x, y], opts: drawMoon(S, has(S, 'lens') ? 3 : 2), src: 'altar' }); }
-  else if (t === 'F') { S.cards++; S.pend.push({ type: 'camp', at: [x, y] }); }
+  else if (t === 'c' || t === 'R' || t === 'G') { S.cards++; if (m) { S.silver += m * R.match.coin; ev.push({ t: 'silver', n: m * R.match.coin, at: [x, y] }); } S.pend.push({ type: 'gear', src: t, at: [x, y], opts: drawGear(S, has(S, 'lens') ? 3 : 2, t === 'R' ? 'w' : t === 'G' ? 'a' : '') }); }
+  else if (t === 'A') { S.cards++; S.pend.push({ type: 'moon', at: [x, y], opts: drawMoon(S, (has(S, 'lens') ? 3 : 2) + m), src: 'altar' }); }
+  else if (t === 'F') { S.cards++; S.pend.push({ type: 'camp', at: [x, y], fire: m * R.match.torch }); }
   else if (t === 'M') { S.pend.push({ type: 'shop' }); }
   else if (t === 'D') { S.pend.push({ type: 'stairs' }); }
 }
@@ -257,7 +262,7 @@ function card(S, deck, id, ev) {
   if (id === 'purse') S.silver += 4; else if (id === 'coins') S.silver += 2; else if (id === 'bsilver') S.silver += 3;
   else if (id === 'vial') { if (S.potions < R.potionMax) S.potions++; }
   else if (id === 'stub') addTorch(S, 3, ev);
-  else if (id === 'shard') S.moon += 2;
+  else if (id === 'shard') S.rerolls = Math.min(R.rerollMax + 1, S.rerolls + 1);
   else if (id === 'bats') hurt(S, 1, ev, 'bats');
   else if (id === 'scrap') { const cl = S.secs.map((s, i) => s.open ? -1 : i).filter(i => i >= 0); if (cl.length) openSec(S, cl[0] === 1 && cl.length > 1 ? cl[1] : cl[0], ev); else S.silver += 2; }
   else if (id === 'curse') burn(S, 2, ev);
@@ -286,6 +291,7 @@ function hitsOf(S, f, kept) {
     if (h && d >= 5 && has(S, 'hammer')) h = 2;
     if (d === 5 && F.trait !== 'hollow') h += 1;
     if (d === 6 && S.bless.includes('edge')) h += 1;
+    if (d === 6 && has(S, 'ring')) h += 1;
     rows.push({ d, h }); sum += h;
   });
   const blade = sum + pre > 0 && has(S, 'blade') ? 1 : 0;
@@ -316,13 +322,9 @@ function endTurn(S, ev) {
     if (got > 0 && D.FOES[f.kind].trait === 'steal' && S.silver > 0) { S.silver--; ev.push({ t: 'stolen' }); }
   });
   if (S.over) return;
-  const cnt = n => S.kept.filter(d => d === n).length;
-  const coin = cnt(2) * (has(S, 'gloves') ? 2 : 1), moon = cnt(6), fire = cnt(3), skull = has(S, 'charm') ? 0 : cnt(1);
-  if (coin) { S.silver += coin; ev.push({ t: 'sym', s: 'coin', n: coin }); }
-  if (moon) { S.moon += moon; ev.push({ t: 'sym', s: 'moon', n: moon }); }
-  if (fire) { ev.push({ t: 'sym', s: 'torch', n: fire }); if (has(S, 'lantern')) addTorch(S, fire, ev); }
-  if (skull) ev.push({ t: 'sym', s: 'skull', n: skull });
-  burn(S, (fire ? 0 : 1) + skull, ev);
+  // 松明は毎手番1つ。ランタンがあれば、松明の紋章を残した手番は減らない
+  const keep = has(S, 'lantern') && S.kept.includes(3);
+  if (keep) ev.push({ t: 'match', s: 'torch', n: 0, why: 'lantern' }); else burn(S, 1, ev);
 }
 
 // ---- 影：松明が尽きると入口から追ってくる ----
@@ -367,9 +369,12 @@ function choose(S, k) {
     else if (id === 'chart') S.secs.forEach((s, i) => openSec(S, i, ev));
     else if (id === 'echo') S.rerolls = Math.min(R.rerollMax + 1, S.rerolls + 2);
     else if (id === 'tide') { S.hpMax += 2; S.hp += 2; ev.push({ t: 'heal', n: 2 }); }
+  } else if (p.type === 'bone') {
+    S.pend.pop(); cell.used = 1; mark(S, p.at[0], p.at[1], 'tick', 'green'); const id = p.opts[k] || p.opts[0], other = p.opts.find((o, i) => i !== (p.opts[k] ? k : 0));
+    if (other) S.decks.bone.unshift(other); card(S, 'bone', id, ev);
   } else if (p.type === 'camp') {
     S.pend.pop(); cell.used = 1; mark(S, p.at[0], p.at[1], 'tick', 'green'); S.pile.push('camp:' + (k ? 'fuel' : 'rest'));
-    if (k === 1) addTorch(S, R.campTorch, ev); else heal(S, R.campHeal, ev);
+    if (k === 1) addTorch(S, R.campTorch + (p.fire || 0), ev); else { heal(S, R.campHeal, ev); if (p.fire) addTorch(S, p.fire, ev); }
   } else if (p.type === 'shop') {
     const it = shopItems(S)[k];
     if (!it) { S.pend.pop(); ev.push({ t: 'leave' }); }
@@ -411,5 +416,5 @@ function score(S) {
   return { rows, total: rows.reduce((a, r) => a + r[1], 0) };
 }
 
-G.AbyssEngine = { W, H, newRun, roll, options, reach, pathTo, act, choose, reroll, potion, score, shopItems, hitsOf, guardOf, nextAtk, feature, foeAt, edgeOpen, secOf, key, top, has, standFor };
+G.AbyssEngine = { W, H, newRun, roll, options, reach, pathTo, act, choose, reroll, potion, score, shopItems, hitsOf, guardOf, nextAtk, feature, foeAt, edgeOpen, MATCH, secOf, key, top, has, standFor };
 })(typeof window !== 'undefined' ? window : globalThis);

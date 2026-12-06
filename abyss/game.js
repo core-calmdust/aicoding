@@ -170,12 +170,10 @@ function topRows() {
   // 2行目：体力＋月の欄
   s += `<text x="${L}" y="41">${Tp('m.hp')}</text>${pico('hp', L + lab - 18, 29, 14)}`;
   s += `<g id="hpRow">${boxes(L + lab + 2, 30.5, S.hpMax, S.hpMax - disp.hp, { x: 1, w: 12, gap: 2.4, every: 5, seed: 9, base: R.hp })}</g>`;
-  const need = E.has(S, 'ring') ? R.moonNeed - 1 : R.moonNeed, mw = tw(Tp('m.moon'), FS), mx = Rr - need * 16 - 2;
-  s += `<text x="${mx - 6}" y="41" text-anchor="end">${Tp('m.moon')}</text><g id="moonRow">`;
-  for (let i = 0; i < need; i++) { const x = mx + i * 16 + 7; s += `<circle cx="${x}" cy="36.5" r="6" fill="#fffdf6" stroke="#8a6a3a" stroke-width=".9"/>`; if (i < S.moon) s += A.hatch(A.circ(x, 36.5, 5.4) + 'Z', { gap: 1.6, ang: 40, c: '#6a4a9a', op: .9, w: 1.1, seed: i + 30 }); }
-  s += '</g>';
-  // 3行目：銀貨・薬・鍵・振り直し
-  const stats = [['coin', S.silver], ['flask', '×' + S.potions], ['key', S.key ? '✓' : '—'], ['quill', '×' + S.rerolls]];
+  const rr = '×' + S.rerolls, rl = Tp('m.s3'), rw = tw(rl, 11, 700) + tw(rr, 15, 600, "'Klee One'") + 26;
+  s += pico('quill', Rr - rw, 29, 15) + `<text x="${Rr - rw + 19}" y="42" class="hf" font-size="15" fill="#2c2a28" font-weight="600">${rr}</text><text x="${Rr}" y="41.5" text-anchor="end" font-size="11" font-weight="700" fill="#8a6a3a">${rl}</text>`;
+  // 3行目：銀貨・薬・鍵
+  const stats = [['coin', S.silver], ['flask', '×' + S.potions], ['key', S.key ? '✓' : '—']];
   const cw = (Rr - L) / stats.length;
   stats.forEach(([k, v], i) => {
     const x = L + i * cw; s += k === 'flask' || k === 'key' ? PR.sym(k === 'flask' ? 'potion' : 'key', x, 47.5, 17, 'blue', 40 + i) : pico(k, x + 1, 49, 15);
@@ -225,12 +223,14 @@ function foeOpt(f) {
 }
 function hintsSVG() {
   if (!canAct()) return '';
-  const rk = ranks(); let s = '';
+  const rk = ranks(); let s = '', chips = '';
   const cells = sel >= 0 ? O.per[sel] : O.cells;
   for (const k in cells) {
     const c = cells[k]; if (c.c === 0) continue; const [x, y] = k.split(',').map(Number), col = BAND[rk[sel >= 0 ? sel : c.die]], feat = E.feature(S, x, y) || !S.secs[E.secOf(x, y)].open;
     s += `<rect x="${cx(x) + 2.5}" y="${cy(y) + 2.5}" width="${CS - 5}" height="${CS - 5}" rx="5" fill="${col}" opacity="${feat ? .2 : .13}"/>`;
     if (feat) s += `<rect class="pulse" x="${cx(x) + 2.5}" y="${cy(y) + 2.5}" width="${CS - 5}" height="${CS - 5}" rx="5" fill="none" stroke="${col}" stroke-width="2"/>`;
+    const mt = S.secs[E.secOf(x, y)].open && E.feature(S, x, y) ? E.MATCH[S.cells[y][x].t] : 0, dU = sel >= 0 ? sel : c.die;
+    if (mt && S.dice.some((n, i) => i !== dU && n === mt)) chips += `<g class="mchip"><circle cx="${cx(x) + CS - 6}" cy="${cy(y) + 6}" r="8.5" fill="#fffdf6" stroke="#c99a1e" stroke-width="1.6"/>${pico(D.FACE[mt], cx(x) + CS - 12.5, cy(y) - .5, 13)}</g>`;
     else s += `<circle cx="${cx(x) + CS / 2}" cy="${cy(y) + CS / 2}" r="2.6" fill="${col}" opacity=".75"/>`;
   }
   S.foes.forEach(f => {
@@ -240,7 +240,7 @@ function hintsSVG() {
     if (f.known) { const kept = S.dice.filter((n, i) => i !== o.die), h = E.hitsOf(S, f, kept).total; s += `<g class="pf"><rect x="${x - 15}" y="${y + 10}" width="30" height="14" rx="7" fill="#c0392b"/><text x="${x}" y="${y + 21}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${h > 0 ? '−' + h : '0'}</text></g>`; }
   });
   const [px, py] = mid(S.x, S.y); s += `<circle cx="${px}" cy="${py}" r="15.5" fill="none" stroke="#5a3a1a" stroke-width="1.2" stroke-dasharray="2 3" opacity=".7"/>`;
-  return s;
+  return s + chips;
 }
 // 扉は、折り返した区画との境目でも見えるように上から描く（どこから入れるかが最初から分かる）
 function doorsOver() {
@@ -278,15 +278,19 @@ function symCap(n) {
   const f = D.FACE[n];
   if (f === 'skull' && E.has(S, 'charm')) return T('cap.charm'); if (f === 'coin' && E.has(S, 'gloves')) return T('cap.gloves');
   if (f === 'torch' && E.has(S, 'lantern')) return T('cap.lantern'); if (f === 'shield' && E.has(S, 'tower')) return T('cap.tower');
+  if (f === 'moon' && (E.has(S, 'ring') || S.bless.includes('edge'))) return T('cap.ring');
   return T('cap.' + f);
 }
+const capHTML = n => { const w = WHERE[D.FACE[n]]; return (w ? `<svg class="capi" viewBox="0 0 24 24">${PR.sym(w, 0, 0, 24, null, 5)}</svg>` : '') + symCap(n); };
+// 紋章が合うマスの小さな絵（ダイスの説明と、地図の上の札に使う）
+const WHERE = { skull: 'bones', coin: 'chest', torch: 'candle', moon: 'altar' };
 function drawTray(rolling) {
   if (!S) return;
   const dd = view ? view.dice : S.dice, rk = ranks(dd), act = canAct();
-  $('dice').innerHTML = dd.map((n, i) => `<div class="dslot${sel === i ? ' sel' : ''}${view && view.used != null ? (view.used === i ? ' gone' : ' kept') : ''}" style="--band:${BAND[rk[i]]}"><button type="button" data-i="${i}" class="die${rolling ? ' rolling' : ''}" style="animation-delay:${i * 70}ms" aria-label="${n}"><span class="pips">${PIPS[n].map(([x, y]) => `<b style="left:${x}%;top:${y}%"></b>`).join('')}</span><svg class="dsym" viewBox="0 0 24 24" style="color:${SCOL[D.FACE[n]]}">${SYM[D.FACE[n]]}</svg></button><span class="dcap">${sel === i ? T('cap.move', { n: n + (E.has(S, 'boots') ? 1 : 0) }) : symCap(n)}</span></div>`).join('') +
+  $('dice').innerHTML = dd.map((n, i) => `<div class="dslot${sel === i ? ' sel' : ''}${view && view.used != null ? (view.used === i ? ' gone' : ' kept') : ''}" style="--band:${BAND[rk[i]]}"><button type="button" data-i="${i}" class="die${rolling ? ' rolling' : ''}" style="animation-delay:${i * 70}ms" aria-label="${n}"><span class="pips">${PIPS[n].map(([x, y]) => `<b style="left:${x}%;top:${y}%"></b>`).join('')}</span><svg class="dsym" viewBox="0 0 24 24" style="color:${SCOL[D.FACE[n]]}">${SYM[D.FACE[n]]}</svg></button><span class="dcap">${sel === i ? T('cap.move', { n: n + (E.has(S, 'boots') ? 1 : 0) }) : capHTML(n)}</span></div>`).join('') +
     `<button type="button" id="bRe" class="reroll"${S.rerolls > 0 && act ? '' : ' disabled'}>${ic('quill', 18)}<span>${T('ui.reroll')}</span><b>×${S.rerolls}</b></button>`;
   $('hint').innerHTML = `<span>${hintText()}</span>`;
-  $('faces').innerHTML = `<h4>${T('ui.faces')}</h4>` + [1, 2, 3, 4, 5, 6].map(n => `<span class="${dd.some((d, i) => d === n && !(view && view.used === i)) ? 'on' : ''}">${dieHTML(n, 'sm')}<small>${symCap(n)}</small></span>`).join('');
+  $('faces').innerHTML = `<h4>${T('ui.faces')}</h4>` + [1, 2, 3, 4, 5, 6].map(n => `<span class="${dd.some((d, i) => d === n && !(view && view.used === i)) ? 'on' : ''}">${dieHTML(n, 'sm')}<small>${capHTML(n)}</small></span>`).join('');
   drawTable();
 }
 function hintText() {
@@ -369,7 +373,8 @@ function pickCards(title, cards, descs, okLabel, skip) {
 async function askPending(p) {
   if (p.type === 'gear') return pickCards(T('p.' + p.src), p.opts.map(g => simple('gear', g)), p.opts.map(g => `<b>${T('gear.' + g)}</b>${T('gear.' + g + '.d')}`), T('ui.take'), T('p.gear.skip', { n: R.chestSilver }));
   if (p.type === 'drop') return pickCards(T('p.drop'), p.opts.map(g => simple('gear', g)), p.opts.map(g => `<b>${T('gear.' + g)}</b>${T('gear.' + g + '.d')}`), T('ui.drop'));
-  if (p.type === 'moon') return pickCards(T(p.src === 'altar' ? 'p.altar' : 'p.moon'), p.opts.map(m => simple('moon', m)), p.opts.map(m => `<b>${T('moon.' + m)}</b>${T('moon.' + m + '.d')}`), T('ui.take'));
+  if (p.type === 'bone') return pickCards(T('p.bone'), p.opts.map(m => simple('bone', m)), p.opts.map(m => `<b>${T('bone.' + m)}</b>${T('bone.' + m + '.d')}`), T('ui.take'));
+  if (p.type === 'moon') return pickCards(T('p.altar'), p.opts.map(m => simple('moon', m)), p.opts.map(m => `<b>${T('moon.' + m)}</b>${T('moon.' + m + '.d')}`), T('ui.take'));
   if (p.type === 'camp') { snd('card'); return ask(flip(cardHTML({ fam: 'camp', emb: 'camp', name: T('p.camp'), body: `<div class="desc">${T('p.camp.d')}</div>` })), [btn(T('p.camp.rest'), '', T('p.camp.rest.d', { n: R.campHeal })), btn(T('p.camp.fuel'), '', T('p.camp.fuel.d', { n: R.campTorch }))], 'cardov'); }
   if (p.type === 'stairs') { snd('card'); const k = await ask(flip(cardHTML({ fam: 'stairs', emb: 'stairs', name: T('p.stairs'), body: `<div class="desc">${T('p.stairs.d')}</div>` })), [btn(T('p.stairs.no'), 'ghost'), btn(T('p.stairs.go'), 'go')], 'cardov'); return k === 1 ? 0 : 1; }
   if (p.type === 'boon') return ask(`<h2 class="ovt">${T('p.boon', { n: S.floor })}</h2><p class="ovp">${T('p.boon.d')}</p>`, [btn(T('p.boon.rest'), '', T('p.boon.rest.d', { n: R.boonHeal })), btn(T('p.boon.ready'), '', T('p.boon.ready.d'))], 'plain');
@@ -461,8 +466,7 @@ async function play(ev) {
     else if (e.t === 'moon') { snd('level'); logLine(`<b>${T('moon.' + e.id)}</b>`); drawSheet(); drawTable(); }
     else if (e.t === 'buy') { snd('coin'); drawSheet(); drawTable(); }
     else if (e.t === 'deny') { snd('deny'); }
-    else if (e.t === 'sym') { document.querySelectorAll('#dice .dslot.kept').forEach(d => { const n = view.dice[+d.querySelector('.die').dataset.i]; if (D.FACE[n] === e.s) d.classList.add('fire'); }); if (e.s === 'coin') snd('coin'); else if (e.s === 'moon') snd('gem'); else if (e.s === 'skull') snd('blot'); drawSheet(); await sleep(260); }
-    else if (e.t === 'moonfull') { snd('level'); toast(T('l.moonfull'), 'gold'); await sleep(500); }
+    else if (e.t === 'match') { document.querySelectorAll('#dice .dslot.kept').forEach(d => { const n = view.dice[+d.querySelector('.die').dataset.i]; if (D.FACE[n] === e.s) d.classList.add('fire'); }); snd('gem'); toast(T(e.why ? 'l.match.lantern' : 'l.match.' + e.s, { n: e.n }), 'gold'); logLine(T(e.why ? 'l.match.lantern' : 'l.match.' + e.s, { n: e.n })); await sleep(700); }
     else if (e.t === 'shade') { if (e.born) { toast(T('l.shade.born'), 'bad'); snd('dread'); } else if (e.path && e.path.length) { snd('blot'); } drawSheet(); await sleep(e.born ? 900 : 450); }
     else if (e.t === 'caught') { snd('growl'); toast(T('l.caught'), 'bad'); shake(); await sleep(500); }
     else if (e.t === 'veil') { snd('level'); toast(T('l.veil'), 'gold'); await sleep(500); }
@@ -549,7 +553,7 @@ const RULES = ['move', 'keep', 'card', 'fight', 'torch'];
 function rulesFig(k) {
   const d = (n, c) => dieHTML(n, 'sm ' + (c || ''));
   if (k === 'move') return `<div class="fig">${d(2, 'b0')}${d(4, 'b1 lift')}${d(5, 'b2')}<span class="arr">→</span><span class="path"><i></i><i></i><i></i><i class="p"></i></span></div>`;
-  if (k === 'keep') return `<div class="fig faces">${[1, 2, 3, 4, 5, 6].map(n => `<span>${d(n)}<small>${T('cap.' + D.FACE[n])}</small></span>`).join('')}</div>`;
+  if (k === 'keep') return `<div class="fig faces">${[1, 2, 3, 4, 5, 6].map(n => `<span>${d(n)}<small>${T('capl.' + D.FACE[n])}</small></span>`).join('')}</div>`;
   if (k === 'card') return `<div class="fig cards">${['qmark', 'chest', 'altar', 'camp', 'spikes', 'bones'].map((s, i) => `<svg viewBox="0 0 24 24">${PR.sym(s, 0, 0, 24, null, 50 + i)}</svg>`).join('')}</div>`;
   if (k === 'fight') return `<div class="fig"><span class="gd big">4</span><span class="arr">≤</span>${d(4)}${d(6)}<span class="arr">→</span>${hpBoxes(4, 2, 2)}</div>`;
   return `<div class="fig"><span class="tb">${'<i class="x"></i>'.repeat(5)}<i></i><i></i></span><span class="arr">→</span><svg viewBox="0 0 24 24" class="shd">${PR.sym('ghost', 0, 0, 24, null, 9)}</svg></div>`;

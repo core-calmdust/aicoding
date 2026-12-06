@@ -34,6 +34,7 @@ function turn(S) {
     if (p.type === 'gear') return E.choose(S, S.gear.length >= 4 ? -1 : 0);
     if (p.type === 'drop') return E.choose(S, p.opts.length - 1);
     if (p.type === 'moon') { const pr = ['tide', 'full', 'edge', 'path', 'echo', 'veil', 'rain', 'chart']; let b = 0; p.opts.forEach((o, i) => { if (pr.indexOf(o) < pr.indexOf(p.opts[b])) b = i; }); if (S.hp <= 5 && p.opts.includes('full')) b = p.opts.indexOf('full'); return E.choose(S, b); }
+    if (p.type === 'bone') { const pr = ['bsilver', 'bquill', 'curse', 'strike']; return E.choose(S, pr.indexOf(p.opts[0]) <= pr.indexOf(p.opts[1]) ? 0 : 1); }
     if (p.type === 'camp') return E.choose(S, S.hp <= S.hpMax - 3 ? 0 : 1);
     if (p.type === 'shop') { S._shop = S.floor; const it = E.shopItems(S); const i = it.findIndex(o => !o.sold && o.price <= S.silver && (o.k !== 'gear' || S.gear.length < 4) && (o.k !== 'oil' || S.torch < 8)); return E.choose(S, i); }
     if (p.type === 'stairs') return E.choose(S, 0);

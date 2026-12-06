@@ -78,7 +78,9 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
 .die b{position:absolute;width:19%;height:19%;transform:translate(-50%,-50%);border-radius:50%;background:#2c2a26}
 .die .dsym{position:absolute;right:5%;bottom:5%;width:40%;height:40%}
 .die.sm{width:40px;height:40px;box-shadow:0 2px 0 #b9ad95,0 3px 6px #0006}
-.dcap{font-size:12px;font-weight:700;color:#e9dcc0;white-space:nowrap;line-height:1.2;height:15px}
+.dcap{font-size:12px;font-weight:700;color:#e9dcc0;white-space:nowrap;line-height:1.2;height:18px;display:flex;align-items:center;gap:3px}
+.capi{width:18px;height:18px;background:#fbf5e6;border-radius:4px;flex:none}
+#sheet .mchip{animation:pulse 1.5s ease-in-out infinite reverse}
 .dslot.sel{transform:translateY(-5px)}.dslot.sel .die{box-shadow:0 0 0 3px var(--band),0 0 0 6px #ffd27a,0 7px 10px #0008}.dslot.sel .dcap{color:#ffd27a}
 .dslot.gone{opacity:.28;transform:scale(.9)}
 .dslot.kept .die{box-shadow:0 0 0 3px #ffd27a55,0 4px 0 #b9ad95,0 7px 10px #0008}
@@ -194,7 +196,7 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
 .fig .die{--band:#0000}.fig .die.b0{--band:#2e9a4a}.fig .die.b1{--band:#2a6fb0}.fig .die.b2{--band:#d9822b}.fig .die.lift{transform:translateY(-5px)}
 .fig .arr{font-weight:900;color:#8a6a3a;font-size:18px}
 .fig .path{display:flex;gap:2px}.fig .path i{width:22px;height:22px;border-radius:4px;background:#2a6fb033;border:1.5px solid #2a6fb0}.fig .path i.p{background:#7b5a3c;border-color:#2a1d14;border-radius:50% 50% 30% 30%}
-.fig.faces{gap:6px 10px}.fig.faces>span{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px}.fig.faces small{font-size:12px;font-weight:700;white-space:nowrap}
+.fig.faces{gap:6px 10px}.fig.faces>span{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px}.fig.faces small{font-size:12px;font-weight:700;white-space:nowrap}.fig.faces>span{width:auto!important;min-width:92px}
 .fig.cards svg{width:38px;height:38px;background:#fbf5e6;border-radius:6px;box-shadow:inset 0 0 0 1px #d6c094}
 .fig .gd.big,.fig .gd{width:34px;height:34px;font-size:18px;border-radius:6px 6px 16px 16px}
 .fig .hpb{gap:4px}.fig .hpb i,.fig .tb i{width:20px;height:20px;border-width:1.5px;border-radius:3px}
@@ -220,16 +222,16 @@ body[data-screen=title] #sTitle,body[data-screen=play] #sPlay{display:flex}
   .sheetbox{flex:none;width:auto;height:100%;padding:0}
   .tray{width:var(--trayw);height:100%;border:1px solid #7a5a40;border-radius:14px;padding:24px;box-shadow:inset 0 4px 14px #0008,0 6px 18px #0006}
   .hint{height:52px;font-size:16.5px}
-  .dcap{font-size:14.5px;height:19px}
+  .dcap{font-size:14px;height:22px}.capi{width:22px;height:22px}
   .reroll{font-size:13.5px;min-width:72px}.reroll b{font-size:17px}
   .table{flex-wrap:wrap;overflow:visible;gap:8px;padding:16px 0 0;border-top:1px solid #5a4230}
   .slot.pile{margin-left:0}.slot.empty i{font-size:14px}.slot.pile small{font-size:14px}.slot.pile b{font-size:24px}
   .log{display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-height:0;overflow:hidden;border-top:1px solid #5a4230;padding-top:16px;color:#d9c9a8;font-size:14.5px;line-height:1.45;-webkit-mask-image:linear-gradient(#000 60%,#0000);mask-image:linear-gradient(#000 60%,#0000)}
   .log b{color:#f6ecd2}.log div:first-child{color:#f6ecd2}
-  .faces{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 4px;border-top:1px solid #5a4230;padding-top:16px}
-  .faces h4{grid-column:1/7;font-size:13.5px;color:#a89070;font-weight:700;letter-spacing:.08em}
+  .faces{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;border-top:1px solid #5a4230;padding-top:16px}
+  .faces h4{grid-column:1/4;font-size:13.5px;color:#a89070;font-weight:700;letter-spacing:.08em}
   .faces span{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.5}.faces span.on{opacity:1}
-  .faces .die.sm{width:40px;height:40px}.faces small{font-size:13px;font-weight:700;color:#e9dcc0;white-space:nowrap}
+  .faces .die.sm{width:40px;height:40px}.faces small{font-size:13.5px;font-weight:700;color:#e9dcc0;white-space:nowrap;display:flex;align-items:center;gap:4px}
   .cardov .pcard{width:min(400px,42vh)}.cardov.fight .pcard{width:min(380px,38vh)}
   .btns{width:min(400px,100%)}.res{width:min(400px,100%);font-size:16.5px}.fr{font-size:15px}.die.sm{width:48px;height:48px}
   .pk{width:min(280px,34vh)}.pick.n3 .pk{width:min(250px,31vh)}.pick.n5 .pk{width:min(190px,24vh)}.pick{gap:20px}.pick.n5{gap:12px}
