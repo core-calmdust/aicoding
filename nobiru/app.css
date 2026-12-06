@@ -2513,3 +2513,6 @@ html body .zkm .zrew>span small{white-space:normal!important;overflow:visible!im
 html body .zkm .zrew>span{overflow:hidden}
 html body .zkm .zrew>span,html body .zkm .zrew>span *{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.25!important}
 html body .zkm .zrew>span{font-size:var(--fs-1)!important;justify-content:flex-start}
+/* (2026-12-07 ユーザー「背景が海にならないのは？」) a skin with its own backdrop laid a flat sheet (.bgscene.hsk, the page's colour) over the
+   aquarium — the sea is this game's backdrop on every skin, so that sheet is never shown */
+html body .bgscene,html body .bgscene.hsk{display:none!important}
