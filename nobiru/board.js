@@ -367,7 +367,7 @@ function create(cv, opts) {
   function size() {
     // (2026-12-05 ユーザー「次のステージに移動するとちっちゃくなる」) the layout size, not getBoundingClientRect: that one includes the
     // clear card's lift (a scale that is still easing back when the next stage loads), and the room was laid out that small for good
-    const r = cv.getBoundingClientRect(), cw = cv.clientWidth || r.width, ch = cv.clientHeight || r.height; dpr = Math.min(window.devicePixelRatio || 1, opts.mini ? 2 : 3);
+    const r = cv.getBoundingClientRect(), cw = cv.clientWidth || r.width, ch = cv.clientHeight || r.height; dpr = Math.min(window.devicePixelRatio || 1, opts.mini && !opts.hero ? 2 : 3);
     const W = Math.max(40, Math.round(cw * dpr)), H = Math.max(40, Math.round(ch * dpr));
     if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
     return { W, H };
@@ -375,7 +375,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.hero ? 96 : opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
     pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
     if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)

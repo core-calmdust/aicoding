@@ -187,8 +187,8 @@ function skinVars(I) {
   // (2026-12-05 ユーザー「AとBを時間帯によって切り替える」) ひる (B): cream signboards with brown ink over bright water; the accent a deeper
   // tint of the eel's hue (white letters on it). よる (A): the night aquarium's deep blue (below).
   if (window.NobiAqua && NobiAqua.tone() === 'day') { const B = 62;
-    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.54, .16), '--acc2': o(.45, .12, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
-  return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
+    return { '--bar': o(.5, .075, B), '--bar2': o(.42, .07, B), '--acc': o(.54, .16), '--accf': o(.77, .145), '--ongo': o(.27, .07), '--acc2': o(.45, .12, h + 20), '--soft': o(.93, .04, 85), '--bg': o(.9, .05, 205), '--card': o(.975, .028, 88), '--board': o(.95, .035, 88), '--line': o(.8, .05, 70), '--mute': o(.5, .05, 55) }; }
+  return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--accf': o(.8, .14), '--ongo': o(.22, .06), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
 /* (2026-12-06 ユーザー「ボックスは昔ながらのアンチエイリアスっぽい処理を入れた角丸っぽい表示で良い」) one pixel box for every plate, key and
@@ -633,8 +633,9 @@ function renderRecords() {
 let demoB = null, demoRun = 0, demoLoops = 0;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
-  if (!demoB) demoB = HB.create(cv, { mini: true, still: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false, skin: skinId,
+  if (!demoB) demoB = HB.create(cv, { mini: true, hero: true, still: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false, skin: skinId,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1700); } });
+  if (!demoB.ro && window.ResizeObserver) { demoB.ro = new ResizeObserver(() => { try { demoB.resize(); } catch (e) {} }); demoB.ro.observe(cv.closest('.hdemo') || cv); }   // (2026-12-07: the room is laid out again whenever its place changes size — it stayed small on a phone)
   demoB.setTheme(scene || 'sakura'); const hd = cv.closest('.hdemo'); if (hd) { hd.style.setProperty('--hfb', HB.SCENES[scene || 'sakura'].bg);
     // the hero is a tank seen from the side (aqua.js): the room sits on its sand, the water behind it
     if (window.NobiAqua) { const r = hd.getBoundingClientRect(), k = innerWidth >= 1040 ? 4 : 3; if (r.width > 0) hd.style.backgroundImage = `url(${NobiAqua.tank(Math.ceil(r.width / k), Math.ceil(r.height / k))})`; } }
