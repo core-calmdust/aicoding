@@ -82,9 +82,12 @@ function build() {
   R.root.addEventListener('touchstart', e => { sx = e.target.closest('.hfr-stage, button') ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
   R.root.addEventListener('touchend', e => { if (!sx) return; const dx = e.changedTouches[0].clientX - sx[0], dy = e.changedTouches[0].clientY - sx[1]; sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(page + ((dx < 0) !== (document.documentElement.lang === 'ar') ? 1 : -1)); }, { passive: true });
-  new ResizeObserver(() => fitText()).observe(R.root);
+  new ResizeObserver(() => { fitText(); moreMark(); }).observe(R.root);
+  [R.head, R.copy].forEach(el => el.addEventListener('scroll', moreMark, { passive: true }));   // (2026-12-06) the fade under words that scroll
   built = true;
 }
+// the words that do not fit scroll; while there is more below, their lower edge fades (.more) so a reader sees the rest is there
+function moreMark() { if (!R.root) return; [R.head, R.copy].forEach(el => { const cs = getComputedStyle(el), sc = cs.display !== 'contents' && /auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2; el.classList.toggle('more', sc && el.scrollTop + el.clientHeight < el.scrollHeight - 4); }); }
 let fitW = 0;
 function fitText() {
   if (!R.root || getComputedStyle(R.copy).display !== 'contents') { if (R.root) R.root.style.removeProperty('--txh'); fitW = 0; return; }
@@ -103,13 +106,16 @@ function render() {
   const fin = P.id === '_finish' || P.id === '_lfin';
   R.root.className = 'hfr mfr' + (P.id === 'intro' ? ' is-intro' : fin ? ' is-fin' : ' is-board');
   R.root.style.setProperty('--dx', (dir * 18) + 'px');
-  R.prog.innerHTML = '<i class="hfr-track"></i><i class="hfr-fill"></i>' + PAGES.map((p, i) => `<button type="button" data-go="${i}"><span>${p.id === '_finish' || p.id === '_lfin' ? '★' : i + 1}</span></button>`).join('');
+  // (2026-12-06 独立レビュー2「ステップ1/6 なのに丸7つ」) one dot per step: the closing page (★) has none — 次へ on the last step reaches it
+  const isFin = q => q.id === '_finish' || q.id === '_lfin', nSteps = PAGES.filter(q => !isFin(q)).length;
+  R.prog.style.setProperty('--n', nSteps);
+  R.prog.innerHTML = '<i class="hfr-track"></i><i class="hfr-fill"></i>' + PAGES.map((p, i) => isFin(p) ? '' : `<button type="button" data-go="${i}"><span>${i + 1}</span></button>`).join('');
   R.sl.textContent = course === 'rules' ? t('r.step') : t('l.' + P.les); R.n.textContent = fin ? '★' : page + 1; R.of.textContent = fin ? '' : '/ ' + (n - 1);
   R.x.setAttribute('aria-label', t('close')); R.x.title = t('close');
   R.prev.textContent = t('r.prev'); R.prev.disabled = page === 0;
   R.next.textContent = t('r.next'); R.next.hidden = fin;
-  R.prog.style.setProperty('--f', page / (n - 1));
-  R.prog.querySelectorAll('[data-go]').forEach((b, i) => { b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${t('r.step')} ${i + 1}`); });
+  R.prog.style.setProperty('--f', Math.min(1, page / Math.max(1, nSteps - 1)));
+  R.prog.querySelectorAll('[data-go]').forEach(b => { const i = +b.dataset.go; b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${t('r.step')} ${i + 1}`); });
   R.mode.hidden = !P.k; R.replay.hidden = true; R.replay.textContent = '↺ ' + t('r.replay');
   R.tk.innerHTML = '';
   if (P.id === 'intro') {
@@ -130,12 +136,12 @@ function render() {
     if (A.SND.clear) A.SND.clear();
   } else {
     R.head.innerHTML = headHtml(P, page);
-    R.tk.innerHTML = `<div class="hfr-q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V4"/><path d="M7.5 4.5c3-1.4 5 .9 8-.3 1-.4 2-.9 3-1.2v8c-1 .3-2 .8-3 1.2-3 1.2-5-1.1-8 .3"/></svg><span>${TW(t(P.k))}</span></div><div class="hfr-fb" aria-live="polite"><span></span><button type="button" class="hfr-again" hidden>↺ ${esc(t('r.again'))}</button></div>`;
+    R.tk.innerHTML = `<div class="hfr-q nq">${A.NECTA_FACE || ''}<span>${TW(t(P.k))}</span></div><div class="hfr-fb" aria-live="polite"><span></span><button type="button" class="hfr-again" hidden>↺ ${esc(t('r.again'))}</button></div>`;
     R.tk.querySelector('.hfr-again').onclick = () => { if (live) turn(P, my); };
     startBoard(P, my, !!d[P.id]);
   }
   [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
-  fitText();
+  fitText(); R.head.scrollTop = 0; R.copy.scrollTop = 0; moreMark(); requestAnimationFrame(moreMark);
 }
 function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
 function say(msg, cls) { const f = R.tk.querySelector('.hfr-fb'); if (!f) return; const s = f.firstElementChild; s.className = cls || ''; s.innerHTML = msg ? TW(msg) : ''; f.classList.toggle('on', !!msg); }
@@ -149,7 +155,10 @@ function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null
 function position(P) {
   if (P.les) return posOf(LES[P.les].b[P.n]);
   if (P.id === 'start' || P.id === 'solve') {
-    const G = HE.generate({ g: 'x', w: 7, h: 7, n: P.id === 'start' ? 5 : 5, seed: HE.hash('mines-hive-rules:' + P.id), maxTech: 1, minOpen: P.id === 'start' ? 12 : 8 });
+    // (2026-12-06 独立レビュー2「375幅6ページ目46px」) the last page has the longest text: its board is a comb of 7×6 (39 cells, about the
+    // round 7×7's 37) — flatter, so its cells stay as big as the other pages' (49 px at 375 px, not 46)
+    const [gg, gw, gh] = P.id === 'solve' ? ['c', 7, 6] : ['x', 7, 7];
+    const G = HE.generate({ g: gg, w: gw, h: gh, n: 5, seed: HE.hash('mines-hive-rules:' + P.id), maxTech: 1, minOpen: P.id === 'start' ? 12 : 8 });
     return { P: G, st: HE.newState(G) };
   }
   const [k, n] = RB[P.id]; return posOf(HLES[k].b[n]);
@@ -170,7 +179,7 @@ function startBoard(P, my, cleared) {
     const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
     setTimeout(() => { if (gen === my) go(page + 1); }, 2200); };
   const b = HB.create(cv, { mini: true, noRot: true, sound: SND, haptics: () => !demoOn && A.DB.vib, lesson: P.kind !== 'solve' && P.kind !== 'start', longPress: () => A.DB.lp || 340,
-    freeStart: P.kind !== 'start', noStart: P.kind !== 'start' && P.kind !== 'solve',
+    freeStart: P.kind !== 'start' && P.kind !== 'solve', noStart: P.kind !== 'start' && P.kind !== 'solve',
     guard: (kind, i) => {
       if (demoOn || !live) return true;
       const Pz = live.P, st = live.b.state;
@@ -196,20 +205,23 @@ function startBoard(P, my, cleared) {
   b.setSkin(A.M && A.M.boardPal ? A.M.boardPal() : null);
   live = { b, P: pos.P, page: P, pos };
   R.board.querySelector('.hfr-shield').addEventListener('pointerdown', e => { e.preventDefault(); if (demoOn) { demoOn = false; turn(P, my); } });
-  requestAnimationFrame(() => { if (gen !== my) return; live.b.load(live.P, cloneSt(pos.st)); if (cleared || P.kind === 'solve') turn(P, my); else runDemo(P, my); });
+  requestAnimationFrame(() => { if (gen !== my) return; ldSt(cloneSt(pos.st)); if (cleared || P.kind === 'solve') turn(P, my); else runDemo(P, my); });
 }
 const cloneSt = s => ({ open: new Uint8Array(s.open), flag: new Uint8Array(s.flag), opened: s.opened, boom: -1, moves: [] });
+// (2026-12-06) a new hive state counts its voids as opened, and the board takes any opened count as "started" (no start drop, any first
+// cell): a position with nothing opened yet is loaded as a fresh board, so the start pages show the glowing drop
+function ldSt(st) { live.b.load(live.P, st.opened > (live.P.voids || 0) ? st : undefined); }
 function turn(P, my) {
   if (gen !== my || !live) return;
   demoOn = false; R.board.querySelector('.hfr-shield').hidden = true; finger(null);
-  live.won = false; live.b.load(live.P, cloneSt(live.pos.st)); live.b.flagMode = false; setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
+  live.won = false; ldSt(cloneSt(live.pos.st)); live.b.flagMode = false; setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
 }
 // the example: the numbers it reads light up, then a ghost fingertip opens the safe cells and long-presses the mushrooms
 async function runDemo(P, my) {
   if (gen !== my || !live) return;
   const alive = () => gen === my && demoOn && live;
   demoOn = true; setMode('demo'); say(''); R.board.querySelector('.hfr-shield').hidden = false;
-  live.b.load(live.P, cloneSt(live.pos.st)); finger(null);
+  ldSt(cloneSt(live.pos.st)); finger(null);
   const b = live.b, Pz = live.P;
   await sleep(500); if (!alive()) return;
   let acts = [];
@@ -237,21 +249,9 @@ function finger(p, appear, down) {
 // (2026-12-05 ハチの巣版) the guide: ネクタ (Necta), a round honeybee — her name lives in one place (the i18n key 'necta'); drawn here as SVG
 // (big eyes, rosy cheeks, a little satchel of honey) in two poses: waving hello (the course's first page) and holding up a honey pot (the last)
 function nectaSvg(pose) {
-  const happy = pose === 'fin';
-  return `<g class="necta${happy ? ' fin' : ''}">
-    <ellipse cx="60" cy="108" rx="24" ry="5" fill="rgba(110,60,0,.18)"/>
-    <g class="nwing"><ellipse cx="44" cy="44" rx="16" ry="11" transform="rotate(-28 44 44)" fill="#fff" fill-opacity=".92" stroke="#8fb3d9" stroke-width="1.6"/><ellipse cx="76" cy="42" rx="15" ry="10.5" transform="rotate(24 76 42)" fill="#fff" fill-opacity=".92" stroke="#8fb3d9" stroke-width="1.6"/></g>
-    <g class="nbody"><ellipse cx="60" cy="72" rx="30" ry="27" fill="#ffc21f" stroke="#3a2a12" stroke-width="3"/>
-      <path d="M50 46q-6 26 0 52M70 46q6 26 0 52" stroke="#3a2a12" stroke-width="8" fill="none" stroke-linecap="round" clip-path="ellipse(30px 27px at 60px 72px)"/>
-      <ellipse cx="50" cy="56" rx="10" ry="5" fill="#fff" opacity=".35" transform="rotate(-20 50 56)"/></g>
-    <g class="nhead"><circle cx="60" cy="40" r="19" fill="#ffd34d" stroke="#3a2a12" stroke-width="3"/>
-      <path d="M50 24q-6-12-14-12M70 24q6-12 14-12" stroke="#3a2a12" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="36" cy="12" r="3.6" fill="#ff8fa3" stroke="#3a2a12" stroke-width="1.6"/><circle cx="84" cy="12" r="3.6" fill="#ff8fa3" stroke="#3a2a12" stroke-width="1.6"/>
-      ${happy ? '<path d="M50 39q3-4 6 0M64 39q3-4 6 0" stroke="#3a2a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : '<circle cx="53" cy="39" r="3.6" fill="#3a2a12"/><circle cx="67" cy="39" r="3.6" fill="#3a2a12"/><circle cx="54.3" cy="37.6" r="1.2" fill="#fff"/><circle cx="68.3" cy="37.6" r="1.2" fill="#fff"/>'}
-      <ellipse cx="47" cy="46" rx="4" ry="2.6" fill="#ff9a8a" opacity=".7"/><ellipse cx="73" cy="46" rx="4" ry="2.6" fill="#ff9a8a" opacity=".7"/>
-      <path d="M55 47q5 5 10 0" stroke="#3a2a12" stroke-width="2.4" fill="${happy ? '#c0392b' : 'none'}" stroke-linecap="round"/></g>
-    ${happy ? `<g class="npot"><path d="M76 74h22l-2 22a4 4 0 0 1-4 4H82a4 4 0 0 1-4-4z" fill="#f2b33c" stroke="#3a2a12" stroke-width="2.4"/><rect x="74" y="69" width="26" height="7" rx="3" fill="#c98a3a" stroke="#3a2a12" stroke-width="2.2"/><path d="M80 78q2 6 6 4" stroke="#fff6c8" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`
-      : `<g class="nhand"><path d="M88 62q12-10 10-22" stroke="#3a2a12" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="98" cy="39" r="5" fill="#ffd34d" stroke="#3a2a12" stroke-width="2.4"/></g>`}
-  </g>`;
+  // (2026-12-05 ユーザーが選んだ「B もちふわ」、bee.js): waving hello on the first page, holding up the honey pot on the last
+  const fin = pose === 'fin';
+  return `<g class="necta${fin ? ' fin' : ''}">${window.NectaBee ? NectaBee.inner(fin ? 'cheer' : 'happy', { pose: fin ? 'pot' : 'wave' }) : ''}</g>`;
 }
 function heroHtml(fin) {
   // a little honeycomb behind her (three capped cells and one full of honey), then ネクタ
@@ -276,7 +276,7 @@ function open(p) {
   if (!LES) { lesLoad().then(L => { if (L) open(p); }); return; }
   pushEntry();
   course = 'rules'; PAGES = RULES;
-  const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+  const wrap = $('#rulesWrap'); wrap.hidden = false; void wrap.offsetWidth; wrap.classList.add('on');
   if (!built) build();
   dir = 1; page = Math.max(0, Math.min(PAGES.length - 1, p | 0)); fitW = 0; render();
 }
@@ -284,7 +284,7 @@ function lesson(id) {
   LES = null; lesLoad().then(L => { if (!L || !L[id]) return;
     pushEntry();
     course = 'les'; PAGES = lessonPages(id);
-    const wrap = $('#rulesWrap'); wrap.hidden = false; requestAnimationFrame(() => wrap.classList.add('on'));
+    const wrap = $('#rulesWrap'); wrap.hidden = false; void wrap.offsetWidth; wrap.classList.add('on');
     if (!built) build();
     dir = 1; page = 0; fitW = 0; render(); });
 }

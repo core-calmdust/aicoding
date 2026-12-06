@@ -109,7 +109,7 @@ function init() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   ctx = new AC();
-  out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
+  out = ctx.createGain(); out.gain.value = vol; out.connect(limiter(ctx));
   // a small room: decaying stereo noise as the impulse response
   const len = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 12345 + c * 777; for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = ((s / 0x7fffffff) * 2 - 1) * Math.pow(1 - i / len, 3.2); } }
@@ -126,7 +126,8 @@ let stale = false, rebuilding = false;
 function rebuild() {
   if (rebuilding) return; rebuilding = true;
   const old = ctx; ctx = null; out = wet = bus = null;
-  try { if (old && old.state !== 'closed') old.close(); } catch (e) {}
+  // (the old one is closed a little later: a sound it was just given — this tap's own — still rings out if it can)
+  if (old) setTimeout(() => { try { if (old.state !== 'closed') old.close(); } catch (e) {} }, 1500);
   init(); if (ctx && ctx.resume) ctx.resume().catch(() => {}); stale = false;
   try { const b = ctx.createBuffer(1, 1, ctx.sampleRate), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
   setTimeout(() => { rebuilding = false; }, 300);
@@ -135,9 +136,12 @@ function revive(inGesture) {
   if (!ctx || !on || document.hidden) return;
   if (ctx.state === 'closed') { if (inGesture) rebuild(); return; }
   if (ctx.state === 'running') { stale = false; return; }
-  const c = ctx; let p; try { p = c.resume(); } catch (e) { p = Promise.reject(e); }
-  Promise.resolve(p).catch(() => { if (inGesture && ctx === c) rebuild(); });
-  if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) rebuild(); }, 400);
+  // (2026-12-06) a new context is built only inside a real tap: one built on a finger press, in a drag or in a timer starts
+  // locked on iPhone (Safari lets sound start only in a tap's touchend, a click or a key) and stayed silent until the next tap.
+  // A tap whose resume did not bring the context back (noted 400 ms later) makes the next tap build a fresh one.
+  if (inGesture && stale) { rebuild(); return; }
+  const c = ctx; try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) stale = true; }, 400);
 }
 /* (2026-12-02 ユーザー「ブラウザから別の画面を出して戻した後にサウンドがならなくなる」) iPhone Safari can hand back a context that says
    'running' but is cut off from the speakers once the page has been hidden or has lost focus (another tab, the tab list, the share
@@ -151,9 +155,44 @@ addEventListener('pageshow', e => { if (e.persisted) away = true; revive(false);
 addEventListener('focus', () => revive(false));
 // every voice goes through a bus (to the output and the room); the clear fades the bus out first, so no note of the stroke is still
 // ringing when its chord comes (2026-12-02 ユーザー「最後の余韻が不協和っぽく耳に残る」)
+/* (2026-12-06 ユーザー「連続してクイックに動かすと効果音が重なりすぎて音割れする」) the output goes through a compressor and then a soft
+   limiter (a tanh curve scaled to 0.89 = −1 dBFS, so the sum can never go past it); each kind of sound (a step, a step back, the hint,
+   the clear …) has its own voices: a repeat within the gap is skipped, past the voice count the oldest voice fades out in ~15 ms, and a
+   quick run of steps gets a little softer each step (the climbing notes stay a staircase, not a pile) */
+const CEIL = 0.891;
+function limiter(c) {
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.12;
+  const n = 2048, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = CEIL * Math.tanh(x * 1.6) / Math.tanh(1.6); }
+  const sh = c.createWaveShaper(); sh.curve = curve; sh.oversample = '2x';
+  const pre = c.createGain(); pre.gain.value = 1;   // (the shaper maps ±1 → ±CEIL; louder input is clamped by its curve's ends)
+  comp.connect(pre); pre.connect(sh); sh.connect(c.destination); return comp;
+}
+let voice = null, nogate = false, offline = false; const VO = {};
+const VK = { step: [2, 0.04], back: [2, 0.04], bonk: [1, 0.08], hint: [1, 0.15], clear: [1, 0.3], eat: [2, 0.05], warp: [1, 0.12], chime: [1, 0.12] };
+function voiced(kind, t, fn, vol) {
+  // (2026-12-06 ユーザー「サウンドが聞こえない？」) the gate runs on the wall clock, not the context's: a new context (iPhone builds one after
+  // the page lost focus) starts its clock at 0, and a suspended one does not move — measured against it, every step after the first was
+  // taken for a repeat and skipped. The voices kept belong to one context: a new context starts them afresh.
+  const [max, gap] = VK[kind] || [2, 0.04]; let V = VO[kind]; if (!V || V.ctx !== ctx) V = VO[kind] = { list: [], last: -9, run: 0, ctx };
+  if (nogate) { fn(); return true; }   // (tools: the old behaviour, for the before / after measurement)
+  const w = offline ? t : Date.now() / 1000;   // (Date.now: shared/focusgate.js holds performance.now while the window is not in front)
+  if (w - V.last < gap && w >= V.last) return false;
+  V.run = w - V.last < 0.16 && w >= V.last ? Math.min(V.run + 1, 8) : 0; V.last = w;
+  V.list = V.list.filter(v => v.end > t);
+  while (V.list.length >= max) { const o = V.list.shift(); try { o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.setTargetAtTime(0, t, 0.012); } catch (e) {} }
+  const g = ctx.createGain(); g.gain.value = (vol != null ? vol : 1) * Math.max(0.62, 1 - 0.05 * V.run); g.connect(bus);
+  voice = g; try { fn(); } finally { voice = null; }
+  V.list.push({ g, end: t + 1.4 }); return true;
+}
+function lineAt(k, n, t) { const p = n <= 1 ? 1 : k / (n - 1);
+  voiced('step', t, () => { wet.gain.setTargetAtTime((0.18 + 0.12 * p) * (IN.room || 1), t, 0.08); const m = strike(k, n, t); touch(t, 2400 + (m - 72) * 60, 0.045); }); }
+function backAt(k, n, t) { const m = noteOf(k, n);
+  voiced('back', t, () => { wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12 + octUp()), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02, inst: true }); }); }
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+// real: a tap (a touchend that did not move), a click, a key, a mouse press — the only moments iPhone lets a context start.
+// Called without it (a finger press, from board.js), it only makes the first context / tries resume(); it never rebuilds.
+function unlock(real) { real = real === true; if (ctx && away && on && !document.hidden) { if (real) { away = false; if (ctx.state === 'running') rebuild(); else revive(true); } else revive(false); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(real); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 // o.inst: the stage's instrument sets the grain (the harmonics, the attack, a tremolo, its loudness trim)
@@ -175,7 +214,7 @@ function mallet(f, t, o = {}) {
   let end = g;
   // the vibraphone's tremolo: the level swings ±18 % at a slow rate
   if (I.trem) { const tg = ctx.createGain(); tg.gain.value = 0.82; const lf = ctx.createOscillator(); lf.frequency.value = I.trem; const lg = ctx.createGain(); lg.gain.value = 0.18; lf.connect(lg); lg.connect(tg.gain); g.connect(tg); end = tg; osc.push(lf); }
-  end.connect(lp); lp.connect(o.dry ? out : bus);
+  end.connect(lp); lp.connect(o.dry ? out : (voice || bus));
   osc.forEach(x => { x.start(t); x.stop(t + dec + 0.05); });
 }
 const brOf = I => (I.br != null ? I.br : TH.br);
@@ -184,7 +223,7 @@ function touch(t, f = 2600, gain = 0.05) {
   const n = Math.floor(ctx.sampleRate * 0.04), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
   const s = ctx.createBufferSource(); s.buffer = b; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 1.2;
-  const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+  const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(voice || out); s.start(t);
 }
 // the note for the k-th line of n (0-based): up the pentatonic over about two octaves, from C5
 function stepOf(k, n) { const steps = Math.min(12, Math.max(5, n)); return n <= 1 ? 0 : Math.round(k / (n - 1) * (steps - 1)); }
@@ -215,21 +254,24 @@ function shiftNotes(z) { const up = CHD.v.filter(iv => iv >= 12), k = Math.min(M
 function shiftAt(z, t) { shiftNotes(z).forEach((m, i) => mallet(midi(m), t + i * 0.045, { gain: 0.085 * Math.pow(10, (TH.ct || 0) / 20), decay: 0.8, bright: 0.08, lp: 6000, raw: true, inst: true })); }
 const S = {
   get on() { return on; }, set on(v) { on = !!v; if (ctx) (on ? ctx.resume() : ctx.suspend()); },
+  get state() { return ctx ? ctx.state : 'none'; },
+  _rebuild() { rebuild(); },   // (tools)
   set volume(v) { vol = v; if (out) out.gain.value = v; },
   unlock,
   // for tools/sound.html: render a theme without the speakers (OfflineAudioContext, no room): 'note' — one strike; 'stroke' — the 12
   // notes of a figure in order with their growing brightness; 'clear' — the chord. → Float32Array (mono, 44.1 kHz)
   async render(k, what, seed) {
-    const keep = [ctx, out, wet, bus, TH, IN, FIG, CHD], sr = 44100; let notes = null; const off = new OfflineAudioContext(1, sr * (what === 'stroke' ? 4 : 2), sr);
+    const keep = [ctx, out, wet, bus, TH, IN, FIG, CHD], sr = 44100; let notes = null; const off = new OfflineAudioContext(1, sr * (what === 'stroke' || what === 'burst' ? 4 : 2), sr);
     try {
-      ctx = off; out = off.createGain(); out.gain.value = 1; out.connect(off.destination); wet = off.createGain(); wet.gain.value = 0; wet.connect(out); newBus();
-      TH = THEMES[k % THEMES.length]; pick(seed);
+      ctx = off; out = off.createGain(); out.gain.value = 1; if (seed === 'raw') out.connect(off.destination); else out.connect(limiter(off)); for (const k2 in VO) delete VO[k2]; wet = off.createGain(); wet.gain.value = 0; wet.connect(out); newBus();
+      TH = THEMES[k % THEMES.length]; nogate = seed === 'raw'; offline = true; pick(seed === 'raw' ? 0 : seed);
       if (what === 'note') mallet(midi(TH.root + 12), 0.01, { decay: 0.9, inst: true });
       else if (what === 'stroke') for (let i = 0; i < 12; i++) strike(i, 12, 0.01 + i * 0.25);
+      else if (what === 'burst') { for (let i = 0; i < 40; i++) lineAt(i, 40, 0.01 + i * 0.025); for (let i = 0; i < 20; i++) backAt(39 - i, 40, 1.1 + i * 0.03); for (let i = 0; i < 30; i++) lineAt(20 + i % 20, 40, 1.8 + i * 0.012); voiced('clear', 2.3, () => chord(2.3)); }
       else if (what === 'chime') { notes = shiftNotes(1); shiftAt(1, 0.01); }
       else notes = chord(0.01);
       const buf = await off.startRendering(); return { data: buf.getChannelData(0), f0: midi(TH.root + 12), sr, notes: notes && notes.map(midi) };
-    } finally { [ctx, out, wet, bus, TH, IN, FIG, CHD] = keep; }
+    } finally { nogate = false; offline = false; for (const k2 in VO) delete VO[k2]; [ctx, out, wet, bus, TH, IN, FIG, CHD] = keep; }
   },
   themes: THEMES, insts: INST, figs: FIGS, bank: BANK,
   // the stage's theme (its colour theme's index) and, from the stage's number, its instrument, figure and chord
@@ -238,19 +280,16 @@ const S = {
   start() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 5), t, { gain: 0.2, decay: 0.6, bright: 0.06, inst: true }); touch(t, 1800, 0.04); },
   // (2026-12-01) the sound follows the ink's journey: as the figure fills, the mallet opens up (brighter, a longer ring, more room)
   // and past half way a soft octave below joins in — the same climb the colour makes
-  line(k, n) { if (!on || !init()) return; const t = ctx.currentTime, p = n <= 1 ? 1 : k / (n - 1);
-    wet.gain.setTargetAtTime((0.18 + 0.12 * p) * (IN.room || 1), t, 0.08);
-    const m = strike(k, n, t);
-    touch(t, 2400 + (m - 72) * 60, 0.045); },
-  back(k, n) { if (!on || !init()) return; const t = ctx.currentTime, m = noteOf(k, n); wet.gain.setTargetAtTime(0.18 + 0.12 * (n <= 1 ? 0 : k / (n - 1)), t, 0.08); mallet(midi(m - 12 + octUp()), t, { gain: 0.16, decay: 0.32, lp: 1600, bend: 0.94, bright: 0.02, inst: true }); },
+  line(k, n) { if (!on || !init()) return; lineAt(k, n, ctx.currentTime); },
+  back(k, n) { if (!on || !init()) return; backAt(k, n, ctx.currentTime); },
   dead() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 8 + (TH.minor ? -1 : 0)), t, { gain: 0.15, decay: 0.5, lp: 1800 }); mallet(midi(TH.root - 12), t + 0.16, { gain: 0.15, decay: 0.7, lp: 1500 }); },
-  hint() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root + 12), t, { gain: 0.12, decay: 1.1, inst: true }); mallet(midi(TH.root + 19), t + 0.09, { gain: 0.08, decay: 1.2, inst: true }); },
+  hint() { if (!on || !init()) return; const t = ctx.currentTime; voiced('hint', t, () => { mallet(midi(TH.root + 12), t, { gain: 0.12, decay: 1.1, inst: true }); mallet(midi(TH.root + 19), t + 0.09, { gain: 0.08, decay: 1.2, inst: true }); }); },
   // the clear: the stroke's notes fade (0.08 s), then the theme's jazzy chord is strummed — open voicing, whole-number harmonics,
   // a soft low-pass, little room, and it dies away within about 0.9 s
   clear(n) {
     if (!on || !init()) return; hush(0.08); const t = ctx.currentTime + 0.09;
     wet.gain.setTargetAtTime(0.12, ctx.currentTime, 0.05);
-    chord(t);
+    voiced('clear', t, () => chord(t));
   },
 
   // LEVEL complete: the level's chord rings up and holds (a major 9th, with a bell on top)
@@ -272,16 +311,23 @@ const S = {
   rare() { if (!on || !init()) return; const t = ctx.currentTime; [0, 4, 7, 11, 12, 16, 19, 24].forEach((iv, i) => mallet(midi(72 + iv), t + i * 0.06, { gain: 0.14, decay: 1.6, bright: 0.2 })); },
   // the ink turned to the next colour of the stage's theme: a bright chime of the chord's colour tones (third, seventh, tensions),
   // an octave over the clear's voicing, higher at each turn
-  shift(z) { if (!on || !init()) return; shiftAt(z, ctx.currentTime); },
+  shift(z) { if (!on || !init()) return; const t = ctx.currentTime; voiced('chime', t, () => shiftAt(z, t)); },
   arpTimes, // the clear's note offsets (s), for the board's colour steps
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
   // にょろろんアナゴン: a soft bonk (a wall, the body, a rule), a pipe (down and up again), a snack (a little two-note munch, higher each one)
-  bonk() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.13, decay: 0.18, lp: 900, bend: 0.9, bright: 0 }); touch(t, 700, 0.05); },
+  bonk() { if (!on || !init()) return; const t = ctx.currentTime; voiced('bonk', t, () => { mallet(midi(TH.root - 17), t, { gain: 0.13, decay: 0.18, lp: 900, bend: 0.9, bright: 0 }); touch(t, 700, 0.05); }); },
   warp() { if (!on || !init()) return; const t = ctx.currentTime; [0, 7, 12].forEach((iv, i) => mallet(midi(TH.root + 12 - iv), t + i * 0.035, { gain: 0.09, decay: 0.25, lp: 2400, bend: 0.97 }));
     [0, 7, 12, 19].forEach((iv, i) => mallet(midi(TH.root + iv), t + 0.16 + i * 0.035, { gain: 0.08 + i * 0.01, decay: 0.4, lp: 3200, bright: 0.05, inst: true })); },
   eat(k) { if (!on || !init()) return; const t = ctx.currentTime, b = TH.root + [0, 2, 4, 7, 9, 12, 14, 16, 19][((k || 1) - 1) % 9];
     touch(t, 1600, 0.06); mallet(midi(b), t + 0.01, { gain: 0.15, decay: 0.32, bend: 1.04, inst: true }); mallet(midi(b + 7), t + 0.09, { gain: 0.12, decay: 0.5, inst: true }); },
 };
 window.NobiSound = S;
-['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+{ const T = new Map(), o = { capture: true, passive: true };   // (a touch is a tap when the finger did not travel: a dragged touchend is not a gesture on iPhone)
+  addEventListener('touchstart', e => { for (const t of e.changedTouches) T.set(t.identifier, { x: t.clientX, y: t.clientY, m: false }); }, o);
+  addEventListener('touchmove', e => { for (const t of e.changedTouches) { const q = T.get(t.identifier); if (q && Math.hypot(t.clientX - q.x, t.clientY - q.y) > 10) q.m = true; } }, o);
+  addEventListener('touchend', e => { let tap = false; for (const t of e.changedTouches) { const q = T.get(t.identifier); T.delete(t.identifier); if (q && !q.m) tap = true; } unlock(tap); }, o);
+  addEventListener('touchcancel', e => { for (const t of e.changedTouches) T.delete(t.identifier); }, o);
+  addEventListener('click', () => unlock(true), o);
+  addEventListener('keydown', e => unlock(e.key !== 'Escape'), o);
+  addEventListener('pointerdown', e => unlock(e.pointerType === 'mouse'), o); }
 })();

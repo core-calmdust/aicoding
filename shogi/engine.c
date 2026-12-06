@@ -1225,27 +1225,36 @@ static TLS int rootDepth = 1;
 #else
 #define S5 1
 #endif
-static int useMate1 = 1, rfpDepth = S5 ? 16 : 8, rfpMargin = S5 ? 50 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
+static int useMate1 = 1, rfpDepth = S5 ? 16 : 8, rfpMargin = S5 ? 44 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
 /* before:   /* (2026-11: margin 120 -> 90, adaptive null move on, LMP count P[12] 6 -> 4: +190 Elo at 200k nodes) */
 /* (2026-11-18: search v4's switches on, measured together on the Mac against the search before: +73 Elo at 300k nodes and +70
    at 300 ms per move, 480 different games each. 24 improving, 28 = 4 null move reduction, 29 + 43 = 300 late move pruning at
    every depth, 30 = 8 futility by the reduced depth, 35 = 6 a ply less without a table move, 37 = 1 reductions from the second
    move, 38 losing captures reduced, 40 losing captures after the quiet moves, 42 = 170 history bonus linear in the depth.) */
-static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 7035 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
-                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 297 : 170, [43] = S5 ? 473 : 300,
+static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 8418 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
+                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 133 : 170, [43] = S5 ? 105 : 300,
                     [44] = S5, [45] = S5, [46] = S5 ? 8 : 0, [47] = S5 ? 131 : 0, [48] = S5 ? 43 : 0, [52] = S5 ? 6 : 0, [53] = S5 ? 2 : 0, [58] = S5 ? 346 : 0, [62] = S5,
-                    [75] = S5 ? 4 : 0, [76] = S5 ? 70 : 0, [77] = S5 ? 61 : 0, [79] = S5 ? 2 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
+                    [75] = S5 ? 5 : 0, [76] = S5 ? 80 : 0, [77] = S5 ? 2 : 0, [79] = S5 ? 3 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
                     /* (2026-11-26) search v6: fractional reductions (85-89, 92-97), pruning in the move loop at every node (91, 98-105, 81),
                        and the pruning before the loop, the table cut-off and the quiescence search re-balanced with it (110, 112-116,
                        rfpDepth 11 -> 18, rfpMargin 73 -> 67, the LMR divisor 2.14 -> 1.82): tuned together against YaneuraOu's search
                        (spsa.py --table v6all). Against it 57 -> 82 wins of 200, Gikou 2 25-23 -> 31-17 (MODEL_CARD.md).
                        Search v5 again: PARAMS="85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0" */
-                    [55] = S5, [85] = S5, [91] = S5, [92] = S5 ? 2 : 0, [110] = S5, [113] = S5, [115] = S5 ? 2 : 0,
-                    [86] = S5 ? 6 : 0, [88] = S5 ? 181 : 0, [87] = S5 ? 122 : 0, [89] = S5 ? 213 : 0, [93] = S5 ? 441 : 0, [95] = S5 ? 84 : 0, [96] = S5 ? 7 : 0, [97] = S5 ? 911 : 0,
-                    [98] = S5 ? 4825 : 0, [99] = S5 ? 133 : 0, [100] = S5 ? 314 : 0, [101] = S5 ? 186 : 0, [102] = S5 ? 46 : 0, [103] = S5 ? 119 : 0, [104] = S5 ? 80 : 0, [105] = S5 ? 30 : 0,
-                    [81] = S5 ? 3247 : 0, [112] = S5 ? 528 : 0, [114] = S5 ? 246 : 0, [116] = S5 ? 199 : 0};   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
+                    [55] = 0, [85] = S5, [91] = S5, [92] = S5 ? 2 : 0, [110] = S5, [113] = S5, [115] = S5 ? 2 : 0,
+                    [86] = S5 ? 96 : 0, [88] = S5 ? 60 : 0, [87] = S5 ? 244 : 0, [89] = S5 ? 388 : 0, [93] = S5 ? 423 : 0, [95] = S5 ? 51 : 0, [96] = S5 ? 21 : 0, [97] = S5 ? 110 : 0,
+                    [98] = S5 ? 3088 : 0, [99] = S5 ? 217 : 0, [100] = S5 ? 343 : 0, [101] = S5 ? 166 : 0, [102] = S5 ? 90 : 0, [103] = S5 ? 160 : 0, [104] = S5 ? 120 : 0, [105] = S5 ? 11 : 0,
+                    [81] = S5 ? 3942 : 0, [112] = S5 ? 409 : 0, [114] = S5 ? 176 : 0, [116] = S5 ? 139 : 0,
+                    /* (2026-12-06) search v9: the history statistics as one system (21, history v9), the root window (20), the
+                       singular extension's triple step and the node a ply deeper (78, 80, 19), the small switches (8, 63, 84,
+                       90, 117, 125), the check extension back (55 = 0), and every number above tuned again from YaneuraOu's
+                       values (spsa.py --table v9, v9b: doc 0.69-0.75, MODEL_CARD.md). Against YaneuraOu's search with our
+                       evaluation, 80000 nodes to its 40000: v7 -26 Elo, v9 +37; v9 against v7 +9 (same nodes), +13 (same time).
+                       Search v7 again: engine.js SV7 (the list of everything that changed). */
+                    [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 188 : 0, [80] = S5 ? 122 : 0, [20] = S5 ? 22 : 0
+};   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
-EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
+static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
+EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
 /* experimental features (all off by default):
    P5 log-LMR, P6 counter-move ordering, P7 quiet checks in first qsearch ply, P10 razoring, P11 extend all checks, P12 LMP base;
    search v3 (2026-11-08, MODEL_CARD.md): P22 history v2 (gravity, malus, continuation history; on), P23 ProbCut margin (200, on),
@@ -1326,20 +1335,21 @@ static float priorScore(int us, int m) {
 #define PRI_ON 0
 #define priorScore(us, m) 0
 #endif
-/* History v9 (P21, native builds, 2026-12-04): the history statistics kept the way Stockfish / YaneuraOu keep them, as one
+/* History v9 (P21, 2026-12-04; in every build since 2026-12-06): the history statistics kept the way Stockfish / YaneuraOu keep them, as one
    system — the tables, their ranges and starting values, what is read for the ordering, for the pruning and for the
    reductions, and every update. (Their numbers, our code.) The tables:
      main      [side][from, to, promotion]            range 7183, starts at -5
      low ply   [ply < 5][side][from, to, promotion]   range 7183, starts at 102 (reset at every root)
      pair      [earlier move's piece, to][this move's piece, to], read 1, 2, 3, 4 and 6 plies back: one table for the odd
                distances (the opponent's moves) and one for the even ones (contH[0], contH[1])   range 30000, starts at -586
-     pawns     [the pawns' places, 2048 buckets][side][piece, to]   range 8192, starts at -1338
+     pawns     [the pawns' places, 512 buckets][side][piece, to]   range 8192, starts at -1338; one table for all threads
+               (as the pair tables: 2.3 MB, the threads' own blocks have no room for it)
    ordering of quiet moves: 2 main + 2 pawns + the five pairs (+ 8 low ply / (1 + ply)); no killers, no counter move.
    pruning: pair 1 + pair 2 + pawns.   reductions: (2252 main + 1126 pair 1 + 1093 pair 2) / 1024. */
-#ifdef NATIVE
 #define H9 P[21]
-#define H9_PB 2048
-static TLS i16 h9Main[2 * 88 * 81 * 2], h9Low[5][2 * 88 * 81 * 2], h9Pawn[H9_PB][2][CK];
+#define H9_PB 512
+static TLS i16 h9Main[2 * 88 * 81 * 2], h9Low[5][2 * 88 * 81 * 2];
+static i16 h9Pawn[H9_PB][2][CK];
 #define h9MainAt(us, m) h9Main[hIdx(us, m)]
 static TLS int h9Pk[NBUF + 8], h9St[NBUF + 8], h9Mc[NBUF + 8], h9Hit[NBUF + 8], h9Chk[NBUF + 8];   /* by ply: the pawns' bucket; the searched move's reduction statistic; its number; table hit; in check */
 static inline void h9g(i16 *e, int b, int lim) { if (b > lim) b = lim; if (b < -lim) b = -lim; int v = *e; v += b - v * (b < 0 ? -b : b) / lim; *e = (i16)v; }
@@ -1349,9 +1359,36 @@ static void h9Clear(void) {
   for (int b = 0; b < H9_PB; b++) for (int c = 0; c < 2; c++) for (int k = 0; k < CK; k++) h9Pawn[b][c][k] = -1338;
   for (int t = 0; t < 2; t++) for (int i = 0; i < CK * CK; i++) contH[t][i] = -586;
 }
+/* The tables start from their values, not from zero, and the pair tables are read on another scale by the older history: so
+   whenever P21 is set (and at the first search: nothing calls reset_search in the browser) every thread fills its own tables
+   at its next node, and the first of them the shared ones (back to zero for the older history). */
+static int h9SharedSeen; static TLS int h9Seen;   /* (h9Epoch: declared with set_param) */
+static void h9Sync(void) {
+  const int e = h9Epoch; h9Seen = e;
+  if (H9) {
+    for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Main[i] = -5;
+    for (int p = 0; p < 5; p++) for (int i = 0; i < 2 * 88 * 81 * 2; i++) h9Low[p][i] = 102;
+  }
+  if (h9SharedSeen != e) { h9SharedSeen = e;
+    if (H9) { for (int b = 0; b < H9_PB; b++) for (int c = 0; c < 2; c++) for (int k = 0; k < CK; k++) h9Pawn[b][c][k] = -1338;
+              for (int t = 0; t < 2; t++) for (int i = 0; i < CK * CK; i++) contH[t][i] = -586; }
+    else memset(contH, 0, sizeof contH);
+  }
+}
 static inline void h9SetPk(int ply) {
   u32 kp = 0; for (int s_ = 0; s_ < 81; s_++) { const int p = board[s_]; if (p && typeOf(p) == FU) kp ^= (u32)ZB_L[s_ * 32 + p]; }
   h9Pk[ply] = (int)((kp ^ (kp >> 13)) & (H9_PB - 1));
+}
+/* (2026-12-06) the bucket is the parent's unless the move that led here moved, promoted, captured or dropped a pawn — the 81
+   squares are read only then (and when the parent's bucket is not this thread's own: its position's key is kept with it).
+   The same buckets as before, 8% of the time of a search v9 node. */
+static TLS i32 h9PkH[NBUF + 8];
+static inline void h9SetPkInc(int ply) {
+  if (ply >= 1 && sp >= 1 && h9PkH[ply - 1] && h9PkH[ply - 1] == stHL[sp - 1]) {
+    const int m = stMove[sp - 1], pt = m ? typeOf(board[(m >> 7) & 127]) : 0;
+    if (!m || (pt != FU && !(pt == TO && ((m >> 14) & 1)) && typeOf(stCap[sp - 1]) != FU)) { h9Pk[ply] = h9Pk[ply - 1]; h9PkH[ply] = hl; return; }
+  }
+  h9SetPk(ply); h9PkH[ply] = hl;
 }
 static inline i16 *h9c(int at, int i, int k) { return at >= i && ckS[at - i] >= 0 ? &contH[(i & 1) ^ 1][ckS[at - i] * CK + k] : 0; }
 static inline int h9cv(int i, int k) { const i16 *e = h9c(sp, i, k); return e ? *e : 0; }
@@ -1381,18 +1418,7 @@ static void h9UpdQuiet(int us, int m, int b, int ply, int inChk) {
   h9UpdCont(sp, k, b * 750 / 1024, inChk);
   h9g(&h9Pawn[h9Pk[ply]][us][k], b * (b > -4 ? 1104 : 459) / 1024, 8192);
 }
-#else
-#define H9 0
-static int h9Pk[1], h9St[1], h9Mc[1], h9Hit[1], h9Chk[1];   /* (never used: H9 is 0) */
-#define h9MainAt(us, m) 0
-#define h9Clear() ((void)0)
-#define h9SetPk(ply) ((void)0)
-#define h9Order(us, m, ply) 0
-#define h9Stat(us, m) 0
-#define h9Prune(us, m, ply) 0
-#define h9UpdCont(at, k, b, c) ((void)0)
-#define h9UpdQuiet(us, m, b, ply, c) ((void)0)
-#endif
+static TLS int lmrRed[NBUF + 8];   /* by ply: how many plies the move being searched was reduced (P10 reads the parent's) */
 static inline void contUpd(int k, int b) {   /* the continuation histories alone (k = mKey of the move, the board before it) */
   if (sp >= 1 && ckS[sp - 1] >= 0) gravS(&contH[0][ckS[sp - 1] * CK + k], b);
   if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[1][ckS[sp - 2] * CK + k], b);
@@ -1601,7 +1627,11 @@ static void order2Caps(i32 *moves, i32 *scores, int n, int ttm) {
   for (int i = 0; i < n; i++) {
     int m = moves[i], f = m & 127, cap = board[(m >> 7) & 127];
     if (m == ttm) { scores[i] = 1 << 30; continue; }
-    if (cap) { int sv = see(m); scores[i] = sv < 0 ? -10000000 + sv : 100000000 + VALUE[typeOf(cap)] * 16 + (f > 80 ? 0 : capH[capIdx(m)]); }
+    if (cap) { int sv = see(m); const int ch_ = f > 80 ? 0 : capH[capIdx(m)];
+      /* (P13, 2026-12-06: as YaneuraOu, a capture counts as a losing one only when the exchange loses more than an 18th of what
+         it is ordered by — the piece taken times 7 plus its history; P13 = 100 for that, 0: any loss) */
+      const int thr_ = P[13] ? -(VALUE[typeOf(cap)] * 7 + ch_) * P[13] / 1800 : 0;
+      scores[i] = sv < (thr_ < 0 ? thr_ : 0) ? -10000000 + sv : 100000000 + VALUE[typeOf(cap)] * 16 + ch_; }
     else scores[i] = 90000000 + VALUE[typeOf(board[f]) + 8] - VALUE[typeOf(board[f])];
   }
 }
@@ -1670,7 +1700,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
   i32 *moves = moveBuf[ply], *scores = scoreBuf[ply];
   EvMask ev; if (inChk) evMask(&ev);
   int n = inChk ? genEv(moves, 0, &ev) : gen(moves, 1);
-  if (inChk) { if (H9) h9SetPk(ply); orderMoves(moves, scores, n, ttm, ply); } else order2Caps(moves, scores, n, ttm);
+  if (inChk) { if (H9) { h9SetPk(ply); h9PkH[ply] = 0; } orderMoves(moves, scores, n, ttm, ply); } else order2Caps(moves, scores, n, ttm);
   int legal = 0, mcq = 0;
   PickBlocks *pk = &pkT[ply]; pk->nb = 0;
   for (int i = 0; i < n; i++) {
@@ -1749,7 +1779,8 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   if (ply >= MAXPLY - 1) return evaluate();
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
-  if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
+  if (h9Seen != h9Epoch) h9Sync();
+  if (H9) { h9SetPkInc(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
   if (!ex || P[3]) {   /* (P3, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
     if (H9) h9Hit[ply] = hit;
@@ -1778,7 +1809,14 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int corrOn = CORR_P && !inChk;
   if (corrOn) rawEval += corrGet(ply);
   evSt[ply] = rawEval;
-#ifdef NATIVE
+  /* (P10, 2026-12-06) hindsight, as Stockfish / YaneuraOu: a move that was reduced 3 plies or more and after which the
+     opponent's static evaluation did not get worse is read a ply deeper after all; one reduced 2 or more after which both
+     sides' evaluations add up well above zero (the reduced side lost ground) a ply shallower */
+  if (P[10] && !inChk && !ex && ply >= 1 && lmrRed[ply - 1] >= 2 && evSt[ply - 1] > -INF + 1) {
+    const int pr_ = lmrRed[ply - 1];
+    if (pr_ >= 3 && !(rawEval > -evSt[ply - 1])) depth++;
+    if (pr_ >= 2 && depth >= 2 && rawEval + evSt[ply - 1] > P[10]) depth--;
+  }
   /* (history v9) the quiet move that led here is credited by what it did to the static evaluation, at every node: this is
      what drives the main table of the moves that lose ground far below zero (YaneuraOu: -3700 on average for the late quiet
      moves of all nodes, against -500 without it), and so what lets the pruning take them as a few plies shallower */
@@ -1787,7 +1825,6 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
     h9g(&h9Main[hIdx(side ^ 1, pm)], df * 11, 7183);
     if (!hit && typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][side ^ 1][ckS[sp - 1]], df * 13, 8192);
   }
-#endif
   /* (P111: the quiet move that led here is credited by what it did to the static evaluation, before any search) */
   if (P[111] && !inChk && !ex && ply >= 1 && sp >= 1 && stMove[sp - 1] && ckS[sp - 1] >= 0 && !stCap[sp - 1] && !((stMove[sp - 1] >> 14) & 1) && evSt[ply - 1] > -INF + 1) {
     double d_ = -(evSt[ply - 1] + rawEval); int df = (int)(d_ < -190 ? -190 : d_ > 195 ? 195 : d_) + 60;
@@ -1974,7 +2011,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         const int lim = ply < rootDepth * 2 ? P[92] : 0, e = -r / 1024;
         int d = nd + (e < lim ? e : lim); if (d < 1) d = 1; d += pvNode; ST(stLmr += (d < nd));
         ST(stLr[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15]++); ST(stLd[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15] += nd - d);
+        lmrRed[ply] = nd - d;
         v = -search2(d, -alpha - 1, -alpha, ply + 1, 0, 1);
+        lmrRed[ply] = 0;
         ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][0] += (d < nd)); ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][1] += (d < nd && v > alpha));
         if (v > alpha) {
           nd += (d < nd && v > best + P[95]) - (v < best + P[96]);
@@ -2083,10 +2122,8 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         int sb_ = 150 * depth - 85; if (sb_ > 1337) sb_ = 1337; sb_ *= sc_;
         const int pm = stMove[sp - 1], pk_ = ckS[sp - 1];
         h9UpdCont(sp - 1, pk_, sb_ * 263 / 16384, h9Chk[ply - 1]);
-#ifdef NATIVE
         h9g(&h9Main[hIdx(us ^ 1, pm)], sb_ * 215 / 32768, 7183);
         if (typeOf(board[(pm >> 7) & 127]) != FU && !((pm >> 14) & 1)) h9g(&h9Pawn[h9Pk[ply]][us ^ 1][pk_], sb_ * 324 / 8192, 8192);
-#endif
       }
     }
   }
@@ -2324,9 +2361,7 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   ttAge = (ttAge + 1) & 31;
   memset(killers, 0, sizeof killers);
   if (!P[121]) for (int k = 0; k < (int)(sizeof history / 4); k++) history[k] >>= 2;
-#ifdef NATIVE
   if (H9) for (int p_ = 0; p_ < 5; p_++) for (int k = 0; k < 2 * 88 * 81 * 2; k++) h9Low[p_][k] = 102;   /* (the low-ply table is of one root) */
-#endif
   if (!maxDepth) maxDepth = 40;
   static TLS i32 legal[1000];
   int nl = legalMoves(legal, 0);
@@ -2616,13 +2651,14 @@ EXPORT(init) void init(void) {
     A1[c][p * 8 + d] = STEP[p * 8 + d] || SLIDE[p * 8 + d]; AS[c][p * 8 + d] = SLIDE[p * 8 + d];
   }
   for (int p = 0; p < 32; p++) { NDIRS[p] = 0; for (int d = 0; d < 8; d++) { if (STEP[p * 8 + d]) DIRS[p][NDIRS[p]++] = d; if (SLIDE[p * 8 + d]) DIRS[p][NDIRS[p]++] = d | 8; } }
-  lmrInit(S5 ? 1.61 : 2.03);   /* (2.14 until search v6) */
+  lmrInit(S5 ? 2.91 : 2.03);   /* (1.61 until search v9) */
+    /* (2.14 until search v6) */
   zseed = 0x2545F4914F6CDD1DULL;
   for (int i = 0; i < 81 * 32; i++) { const unsigned long long r = rnd64(); ZB_L[i] = (i32)r; ZB_H[i] = (i32)(r >> 32); }
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) h9Clear();
+EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
 #ifdef NATIVE
   memset(corrH, 0, sizeof corrH);
 #endif

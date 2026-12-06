@@ -7,7 +7,7 @@
   if (!window.AtlasBoss3D || !AtlasBoss3D.kit) return;
   const { K, T, V3, blob, mesh, M, ell, face: face0, alive, INK, noShadow, pl, fixed, goldM, gemM, cone, cyl, tor, put, HATS, capeOn } = AtlasBoss3D.kit;
   const face = (g, sf, o = {}) => { const n0 = g.children.length, r = face0(g, sf, o); g.traverse(c => { c.userData.face = true; }); g.children.forEach((c, i) => { if (i < n0) c.traverse(d => { d.userData.face = false; }); }); return r; };   // marks the face's parts (eyes, mouth, blush) so treasure() leaves them
-  const stars = (g, y, R = 1.3) => { const n0 = g.children.length; for (let i = 0; i < 7; i++) { const a = Math.PI * (1.05 + i / 6 * .9); K.sparkle(g, [Math.cos(a) * R, y - Math.sin(a) * .7, -.45 + Math.sin(a) * .2], .07 + (i % 3) * .025); } g.children.forEach((ch, i) => { if (i >= n0) ch.userData.fx = true; }); };
+  const stars = () => {};   // (2026-12-05 レビュー：頭の後ろのキラキラの弧は実質の光輪なので出さない。格は体の素材で)
   const brows = (g, surf, gap, v, k = .3) => [-1, 1].forEach(s => { const p = surf(s * gap, v), b = mesh(new T.SphereGeometry(1, 16, 10), fixed(INK)); b.scale.set(.1, .028, .02); b.position.copy(p.p).addScaledVector(p.n, .008); b.lookAt(b.position.clone().add(p.n)); b.rotateZ(-s * k); g.add(b); });
   const flatS = (x0, y0, z0) => (u, v) => ({ p: V3(x0 + u, y0 + v, z0), n: V3(0, 0, 1) });
   const hat = (g, kind, hc, L, p, s = .8, rz = 0) => { const hg = new T.Group(); HATS[kind](hg, hc, L); hg.scale.setScalar(s); hg.position.set(...p); hg.rotation.z = rz; g.add(hg); return hg; };
@@ -18,9 +18,13 @@
     x.strokeStyle = col; x.lineWidth = 7; x.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4, u = W / 2 + Math.cos(a) * W * .44, v = W / 2 + Math.sin(a) * W * .44; i ? x.lineTo(u, v) : x.moveTo(u, v); } x.closePath(); x.stroke();
     x.fillStyle = col; x.font = `900 98px ${SERIF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, W / 2, W * .66); });
   // an octagonal piece standing up: radius r, thickness d, centre y; returns the front z
-  const piece = (g, r, d, y, ch, col, L, wood) => { const m = pl(wood || 0xf0d8a8, { rough: .5 });
+  // the material ladder (2026-12-05 方針：Lv は体の素材の格上げ): N plain wood (tinted to the animal) → R the same, oiled, with a carved rim
+  // → SR rosewood (紫檀, deep red-brown, glossy) → SSR/UR rosewood with najeon (mother-of-pearl) and silver
+  const piece = (g, r, d, y, ch, col, L, wood, t = 0) => { const m = t >= 2 ? fixed(0x5a1e14, { rough: .07 }) : t >= 1 ? fixed(mix(wood || 0xf0d8a8, 0x8a5a20, .45), { rough: .25 }) : pl(wood || 0xf0d8a8, { rough: .5 });
     const o = put(g, cyl(r, r, d, m, 8), [0, y, 0], [Math.PI / 2, 0, 0]); o.rotation.y = Math.PI / 8; o.rotation.order = 'XYZ';
-    const rim = put(g, tor(r * .98, .03, pl(L ? 0xfff2b0 : 0xd8b878)), [0, y, d / 2], [0, 0, Math.PI / 8]);
+    const rim = put(g, tor(r * .98, t >= 1 ? .045 : .03, t >= 3 ? fixed(0xe8eef4, { rough: .08 }) : t >= 2 ? fixed(0xc8a060, { rough: .2 }) : pl(t >= 1 ? 0x8a5a30 : 0xd8b878)), [0, y, d / 2], [0, 0, Math.PI / 8]);
+    if (t >= 1) put(g, tor(r * .8, .03, fixed(t >= 3 ? 0xe8eef4 : t >= 2 ? 0xc8a060 : 0x5a3412, { rough: .2 })), [0, y, d / 2 + .006], [0, 0, Math.PI / 8]);   // R: a second carved ring inside the rim
+    if (t >= 2) { const disc = put(g, cyl(r * .7, r * .7, .01, fixed(0xf6ecd6, { rough: .4 }), 8), [0, y, d / 2 - .004], [Math.PI / 2, 0, 0]); disc.rotation.y = Math.PI / 8; disc.rotation.order = 'XYZ'; }   // a light inlaid face so the hanja still reads on the dark rosewood
     const f = noShadow(mesh(new T.PlaneGeometry(r * 1.9, r * 1.9), pieceTex(ch, col, false))); f.position.set(0, y, d / 2 + .004); f.rotation.z = 0; g.add(f);
     return d / 2 + .006; };
 
@@ -30,16 +34,15 @@
     return function (sp, tier) {
       const L = tier >= 3, R1 = tier >= 1, R2 = tier >= 2, g = new T.Group(), r = o.r, d = .5, y = r + .14;
       if (o.base) o.base(g, L);
-      const fz = piece(g, r, d, y + (o.lift || 0), o.ch, o.col, L, o.wood || mix(0xf0d8a8, o.tint != null ? o.tint : o.fur, o.tk || .45));
+      const fz = piece(g, r, d, y + (o.lift || 0), o.ch, o.col, L, o.wood || mix(0xf0d8a8, o.tint != null ? o.tint : o.fur, o.tk || .45), tier);
       const yy = y + (o.lift || 0), surf = flatS(0, yy + r * .3, fz);
       const fur = pl(o.fur);
       o.feat(g, { r, y: yy, fz, fur, L, R1, R2, d });
       [-1, 1].forEach(s => { blob(g, fur, [s * (r + .06), yy - r * .1, .1], [.11, .22, .11], [0, 0, s * .5]); if (!o.noFeet) blob(g, fur, [s * r * .42, .08, .12], [.16, .08, .18]); });
       const eyes = face(g, surf, { er: .08 + r * .02, gap: r * .3, v: 0, mouth: o.mouth || 'none', mw: .06, my: .14, by: .1, bx: .12 });
       if (o.brow) brows(g, surf, r * .3, .16, .3);
-      if (R1 && o.hat) o.hat(g, { r, y: yy, L });
-      if (R2 && o.sr) o.sr(g, { r, y: yy, L, fz });
-      if (L) { const nacre = fixed(0xf2eefa, { rough: .12 }); put(g, tor(r * 1.0, .04, goldM()), [0, yy, fz - .01], [0, 0, Math.PI / 8]); put(g, tor(r * 1.0, .04, goldM()), [0, yy, -fz + .01], [0, 0, Math.PI / 8]);
+      if (R1 && o.hat && o.keepHat) o.hat(g, { r, y: yy, L });   /* (2026-12-05 レビュー：汎用の帽子と SR の韓服は使わない。段は駒の素材で) */
+      if (L) { const nacre = fixed(0xf2eefa, { rough: .12 }); put(g, tor(r * 1.0, .04, fixed(0xe8eef4, { rough: .08 })), [0, yy, fz - .01], [0, 0, Math.PI / 8]); put(g, tor(r * 1.0, .04, fixed(0xe8eef4, { rough: .08 })), [0, yy, -fz + .01], [0, 0, Math.PI / 8]);
         for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; blob(g, i % 6 === 0 ? gemM([0xff3d6e, 0x46c8a0, 0x4a8aff][(i / 6) % 3]) : nacre, [Math.cos(a) * r * .9, yy + Math.sin(a) * r * .9, fz + .01], i % 6 === 0 ? .05 : [.04, .025, .01], [0, 0, a]); }
         stars(g, yy + r + .5, r + .5); }   // SSR/UR: najeon (Korean mother-of-pearl inlay) round the face, the rims in gold, gems
       g.userData.head = [r + .5, .8, .1]; g.userData.top = [0, yy + r + .4, 0, 0];
@@ -48,7 +51,7 @@
   }
   // the hanbok jacket (jeogori) and its ribbon (goreum), the SR outfit for most
   const jeogori = (g, r, y, col, L, col2) => { const m = pl(col, { rough: .7 }), m2 = pl(col2 || 0xfbfaf4, { rough: .7 });
-    K.sq(g, m, [0, y - r * .15, -.34], [r * 2.9, r * 2.5, .14], .3); K.sq(g, m2, [0, y + r * .9, -.27], [r * 2.2, .2, .08], .3); put(g, cone(r * 1.5, y + r * .2, m, 24), [0, (y + r * .2) / 2, -.45]);   // the robe behind, its collar band, the long skirt to the ground   // the robe behind, its collar band
+    put(g, tor(r * .78, .07, m2), [0, y + r * .55, -.05], [Math.PI / 2 - .3, 0, 0]); [-1, 1].forEach(s => blob(g, m, [s * (r + .28), y - r * .2, 0], [.26, .36, .22], [0, 0, s * .7]));   // the collar (dongjeong) and the wide sleeves — no box behind
     [-1, 1].forEach(s => { blob(g, m, [s * (r + .1), y - r * .1, .1], [.15, .27, .15], [0, 0, s * .5]); put(g, tor(.13, .035, m2), [s * (r + .2), y - r * .32, .14], [Math.PI / 2, 0, s * .5]); });
     blob(g, pl(0xd8283c), [r * .74, y - r * .62, .3], [.09, .34, .03], [0, 0, .5]); blob(g, pl(0xd8283c), [r * .82, y - r * .7, .28], [.08, .3, .03], [0, 0, .1]); blob(g, pl(0xd8283c), [r * .66, y - r * .4, .3], [.08, .06, .04]); };
 
@@ -86,7 +89,8 @@
       hat: (g, p) => { put(g, tor(.34, .07, pl(0x3a6ad8)), [0, p.y - p.r * .82, .1], [Math.PI / 2, 0, 0]); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0xffffff, p.L, 0xd8283c); [-1, 1].forEach(s => [0, 1, 2, 3, 4].forEach(i => put(g, tor(.15 - i * .005, .02, pl([0xd8283c, 0xffd030, 0x2a9a4a, 0x3a6ad8, 0xff8fb0][i])), [s * (p.r + .1), p.y - .3 + i * .06, .1], [Math.PI / 2, 0, s * .5]))); } }),
     // シジャンピョン: 馬 with the rabbit's long ears; R a straw hat of the market, SR a merchant's vest and a bundle
-    horse: mk({ r: .72, ch: '馬', col: RED, fur: 0xfaf6f2, mouth: 'w',
+    horse: mk({ r: .72, ch: '馬', col: RED, fur: 0xfaf6f2, mouth: 'w', lift: .16, noFeet: true,
+      base: (g, L) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, c]) => { put(g, cyl(.05, .06, .22, pl(0xfaf6f2), 10), [a * .26, .11, c * .1]); put(g, cyl(.065, .07, .06, pl(0x4a3a30), 10), [a * .26, .03, c * .1]); }),   // the horse piece trots on four little hooves
       feat: (g, p) => { [-1, 1].forEach(s => { blob(g, p.fur, [s * .2, p.y + p.r + .3, -.04], [.1, .34, .08], [0, 0, -s * .15]); blob(g, pl(0xffb6cc), [s * .2, p.y + p.r + .3, .02], [.05, .26, .03], [0, 0, -s * .15]); }); },
       hat: (g, p) => hat(g, 'straw', [0xe8c878, 0xe83a5a], p.L, [0, p.y + p.r - .02, 0], .7),
       sr: (g, p) => { jeogori(g, p.r, p.y, 0x8a5a38, p.L, 0xfbfaf4); if (p.L) { const nr = new T.Group(); put(nr, tor(.1, .025, goldM()), [0, 0, 0]); blob(nr, gemM(0x46c8a0), [0, -.16, 0], [.07, .09, .05]); for (let i = 0; i < 5; i++) put(nr, cyl(.012, .012, .3, pl(0xd8283c), 4), [-.06 + i * .03, -.38, 0]); nr.position.set(p.r * .62, p.y - p.r * .55, .32); g.add(nr); }   /* SSR: a jade norigae with its red tassel */ const b = blob(g, pl(0x3a6ad8), [-.6, p.y + .5, -.4], [.3, .26, .24]); put(g, tor(.1, .03, pl(0xd8283c)), [-.6, p.y + .76, -.4], [0, 0, 0]); } }),
@@ -109,13 +113,14 @@
       base: (g, L) => [-1, 1].forEach(s => { const wm = pl(0x8a5a38, { rough: .5 }); put(g, tor(.3, .05, wm), [s * .62, .32, .05], [0, Math.PI / 2, 0]); for (let i = 0; i < 6; i++) put(g, mesh(new T.BoxGeometry(.03, .56, .03), wm), [s * .62, .32, .05], [i * Math.PI / 6, 0, 0]); put(g, cyl(.06, .06, .1, pl(0x3a6ad8), 10), [s * .62, .32, .05], [0, 0, Math.PI / 2]); }),   // the chariot's wheels
       feat: (g, p) => { put(g, cone(.07, .22, pl(0x3a3a48), 10), [0, p.y + p.r * .12, p.fz + .1], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => { blob(g, p.fur, [s * (p.r + .1), p.y + .05, -.05], [.1, .36, .24], [0, 0, s * .3]); blob(g, pl(0xfbfaf4), [s * (p.r + .14), p.y - .1, 0], [.06, .18, .14], [0, 0, s * .3]); });
         const tl = new T.Group(); blob(tl, p.fur, [0, 0, 0], [.1, .7, .05]); blob(tl, pl(0x3a6ad8), [0, .55, .01], [.08, .24, .04]); tl.position.set(1.0, .55, -.25); tl.rotation.z = -.9; g.add(tl); },
-      hat: (g, p) => { const sc = new T.Group(); put(sc, cyl(.07, .07, .42, pl(0xfff4dc), 16), [0, 0, 0], [0, 0, Math.PI / 2]); [-1, 1].forEach(s => put(sc, cyl(.05, .05, .08, pl(0x8a5a3a), 10), [s * .25, 0, 0], [0, 0, Math.PI / 2])); sc.position.set(-p.r - .2, p.y - .2, .3); g.add(sc); },
+      keepHat: true, hat: (g, p) => { const sc = new T.Group(); put(sc, cyl(.07, .07, .42, pl(0xfff4dc), 16), [0, 0, 0], [0, 0, Math.PI / 2]); [-1, 1].forEach(s => put(sc, cyl(.05, .05, .08, pl(0x8a5a3a), 10), [s * .25, 0, 0], [0, 0, Math.PI / 2])); sc.position.set(-p.r - .2, p.y - .2, .3); g.add(sc); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0x3a6ad8, p.L, 0xfbfaf4); } }),
     // タングンベア: 士 (the guard of the palace, a small piece) with the bear's round ears — the bear of the founding myth; R the garlic and
     // mugwort of the hundred days, SR the shaman's robe and a bronze mirror
-    guard: mk({ r: .62, ch: '士', col: RED, fur: 0x7a5a46, mouth: 'smile',
+    guard: mk({ r: .62, ch: '士', col: RED, fur: 0x7a5a46, mouth: 'smile', lift: .14,
+      base: (g, L) => { const st = pl(0xc8a878, { rough: .6 }); put(g, mesh(new T.BoxGeometry(1.2, .08, .8), st), [0, .04, 0]); put(g, mesh(new T.BoxGeometry(.9, .08, .6), st), [0, .12, 0]); },   // the guard stands on the palace's stone steps
       feat: (g, p) => { [-1, 1].forEach(s => { blob(g, p.fur, [s * .42, p.y + p.r * .82, 0], [.15, .15, .1]); blob(g, pl(0xf0dcc8), [s * .42, p.y + p.r * .82, .05], [.08, .08, .04]); }); blob(g, fixed(INK), [0, p.y + .02, p.fz + .02], [.05, .035, .02]); },
-      hat: (g, p) => { const gar = new T.Group(); blob(gar, pl(0xfbfaf4), [0, 0, 0], [.12, .1, .12]); put(gar, cone(.04, .12, pl(0xd8e0b0), 8), [0, .12, 0]); gar.position.set(-p.r - .16, p.y - .1, .3); g.add(gar);
+      keepHat: true, hat: (g, p) => { const gar = new T.Group(); blob(gar, pl(0xfbfaf4), [0, 0, 0], [.12, .1, .12]); put(gar, cone(.04, .12, pl(0xd8e0b0), 8), [0, .12, 0]); gar.position.set(-p.r - .16, p.y - .1, .3); g.add(gar);
         const mug = new T.Group(); [-.3, 0, .3].forEach(a => blob(mug, pl(0x6a9a5a), [Math.sin(a) * .08, .1, 0], [.04, .14, .02], [0, 0, a])); mug.position.set(p.r + .14, p.y - .2, .3); g.add(mug); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0xd8283c, p.L, 0xfbfaf4); const mr = put(g, cyl(.16, .16, .03, fixed(0xc8962a, { rough: .35 }), 24), [-p.r - .14, p.y - .5, .32], [Math.PI / 2, 0, 0]); put(g, tor(.16, .02, pl(0xd8283c)), [-p.r - .14, p.y - .5, .34]); } }),
     // ヘチオー (UR): 將 (the general, the biggest piece) standing in the palace (the diagonal lines on its base), with the haechi's horn and
@@ -127,6 +132,6 @@
       hat: (g, p) => { const hg = new T.Group(); HATS.crown(hg, [0xffd65a, 0xffffff], p.L); hg.scale.setScalar(.9); hg.position.set(0, p.y + p.r + .12, .02); g.add(hg); },
       sr: (g, p) => { jeogori(g, p.r, p.y, 0xb8202e, p.L, 0xffd65a); const rd = put(g, cyl(.2, .2, .02, pl(0xffd65a), 24), [0, p.y - .1, -.26], [Math.PI / 2, 0, 0]); [-1, 1].forEach(s => put(g, cyl(.17, .17, .02, pl(0xffd65a), 24), [s * (p.r + .2), p.y + .1, .12], [Math.PI / 2, 0, s * .5])); } }),
   };
-  AtlasBoss3D.body('janggi', (sp, tier) => { const b = (BODIES[sp.m.body] || BODIES.pawn)(sp, tier); return treasure(b, tier); });
+  AtlasBoss3D.body('janggi', (sp, tier) => { const b = (BODIES[sp.m.body] || BODIES.pawn)(sp, tier); return b; });
   AtlasBoss3D.guide('jangpanda', 'janggi', { body: 'board', c: [0xd8a868, 0x26262e, 0xc8202e] });
 })();

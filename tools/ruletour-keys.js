@@ -1,7 +1,7 @@
 // ルールコースのキーボード巡回検査（2026-12-05、ユーザー「ルールコース：キーボードが効かない」）：node tools/ruletour-keys.js [--games a,b]
 // PC 1366×768（マウス・キーボード）で各ゲームのルールコース（shared/ruletour.js）を開き、次を確かめる（RT_BASE 既定 http://localhost:8822）：
 //   → で次のページ／← で前のページ／Enter（フォーカスなし）で次へ／PageUp・PageDown／Tab でルールの中のボタンにフォーカスが入る／
-//   ステップ帯のボタンにフォーカスして Enter でそのページへ／Esc でルールが閉じる。1件でも失敗があれば exit 1。
+//   ステップ帯（1つの操作部品）にフォーカスして End・←・Home でページを移り、フォーカスがステップ帯に残る／Esc でルールが閉じる。1件でも失敗があれば exit 1。
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
 const pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -42,9 +42,11 @@ const HOOK = `(() => { let _rt; Object.defineProperty(window, 'RuleTour', { conf
       await key('PageUp'); if (await pg() !== 1) bad.push('PageUp で前へ戻らない');
       // Tab into the tour, then a step button + Enter jumps to that page
       let inTour = false;
-      for (let k = 0; k < 80 && !inTour; k++) { await key('Tab', 40); if (process.env.KDBG) console.log('   focus', await p.evaluate(() => { const a = document.activeElement; return a ? a.tagName + '.' + String(a.className).slice(0, 30) + '#' + a.id : '-'; })); inTour = await p.evaluate(() => { const v = window.__rtVis(), m = typeof v.o.mount === 'string' ? document.querySelector(v.o.mount) : v.o.mount; const a = document.activeElement; return !!(a && m.contains(a) && a.closest('.rt-seg')); }); }
+      for (let k = 0; k < 80 && !inTour; k++) { await key('Tab', 40); if (process.env.KDBG) console.log('   focus', await p.evaluate(() => { const a = document.activeElement; return a ? a.tagName + '.' + String(a.className).slice(0, 30) + '#' + a.id : '-'; })); inTour = await p.evaluate(() => { const v = window.__rtVis(), m = typeof v.o.mount === 'string' ? document.querySelector(v.o.mount) : v.o.mount; const a = document.activeElement; return !!(a && m.contains(a) && a.classList.contains('rt-seg')); }); }
       if (!inTour) bad.push('Tab でステップ帯にフォーカスが入らない');
-      else { const want = await p.evaluate(() => [...document.activeElement.parentElement.children].indexOf(document.activeElement)); await key('Enter', 500); if (await pg() !== want) bad.push(`ステップ帯で Enter してもそのページへ行かない（${want + 1}）`); }
+      else { const n = await p.evaluate(() => window.__rtVis().t.pages.length); await key('End', 500); if (await pg() !== n - 1) bad.push('ステップ帯で End を押しても最後のページへ行かない');
+        await key('ArrowLeft', 500); const fk = await p.evaluate(() => !!(document.activeElement && document.activeElement.classList.contains('rt-seg')));
+        if (await pg() !== n - 2) bad.push('ステップ帯で ← を押しても前へ戻らない'); if (!fk) bad.push('ページを移るとステップ帯のフォーカスが外れる'); await key('Home', 500); if (await pg() !== 0) bad.push('ステップ帯で Home を押しても最初のページへ行かない'); }
       await key('Escape', 700); if (await p.evaluate(() => !!window.__rtVis())) bad.push('Esc で閉じない');
     } catch (e) { bad.push('エラー ' + String(e).slice(0, 80)); }
     if (bad.length) fails.push({ g, bad });

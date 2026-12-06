@@ -8,7 +8,7 @@
 <style>:root{--gob-base:#2b1f15;--gob-face:#3d352f;--gob-face-h:#473e37;--gob-face-a:#352e28;--gob-face-d:#2f2924;--gob-rim:#5b5048;--gob-rim-h:#76695f;--gob-rim-d:#5a4a3d;--gob-rim2:#614f3f;--gob-rim2-h:#8c725d;--gob-ink:#f2eade;--gob-sub:#e1ceb7;--gob-ink-d:#7d6f63}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #2b1f15 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=2l14"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#130d09">
 <meta name="description" content="Floodgateの棋譜と評価値から学習した評価関数で指す、ブラウザ版将棋。20級〜三段の段級位別レッスン付き。">
 <title>将棋 SHOGI</title>
@@ -1941,7 +1941,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/export.js?v=9l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="engine.js?v=20261201v12"></script>
+<script src="engine.js?v=20261206v13"></script>
 <script src="strategy.js?v=20261107l14"></script>
 <script src="cpu-style.js?v=20261113pc"></script>
 <script src="lists-ui.js?v=20261113pc"></script>
@@ -1955,7 +1955,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="../shared/tick.js?v=2l14"></script>
 <script src="../shared/fischer.js?v=1"></script>
 <script>/* the Fischer time control (local and online, shared/fischer.js): its names in every language */ (function () { if (!window.Fischer) return; for (const l in I18N) Object.assign(I18N[l], { 'ol.tcn.fis': Fischer.name(l), 'ol.tcd.fis': Fischer.label('5+10', l), 'ol.tc.fis': Fischer.name(l) + ' ' + Fischer.label('5+10', l), 'ol.rulesFis': Fischer.name(l) + ' — ' + Fischer.desc('5+10', l) }); })();</script>
-<script src="../shared/ruletour.js?v=36tw"></script>
+<script src="../shared/ruletour.js?v=40tw"></script>
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2fisoas1rtftqsh1"></script>
@@ -2131,7 +2131,7 @@ const weightsReady = (async () => {
   return weights;
 })();
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=20261201v12');
+  const w = new Worker('engine.js?v=20261206v13');
   w.onmessage = onmsg;
   w.onerror = e => {
     console.warn('engine worker error', e.message);
@@ -2159,7 +2159,7 @@ aiWorker = makeWorker(aiMsg); anaWorker = makeWorker(anaMsg);
 // device) and stay on the one-thread workers; the timed top steps 七段〜九段 (rated games too: the user's decision 2026-11-08,
 // device differences accepted) and PRO time limits use the pool.
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt_s1280.wasm?v=3', lead: 'engine.js?v=20261201v12&mt=1', helper: 'mt-helper.js?v=3', slot: 12 << 20, initial: 1536, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt_s1280.wasm?v=4', lead: 'engine.js?v=20261206v13&mt=1', helper: 'mt-helper.js?v=3', slot: 12 << 20, initial: 1536, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now(), progress: () => {}, aprogress: () => {} } }),
   after: async (X, mem, ws) => { const wt = await weightsReady; if (wt) ws[0].postMessage({ type: 'weights', buffer: wt.slice(0) }); },
   help: m => { const p = new E.Position(); p.setSfen(m.sfen); const board = Array.from(p.board), hand = Array.from(p.hand), side = p.side, moves = [];

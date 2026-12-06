@@ -28,7 +28,7 @@ function shogiWasm() {
   for (let sg = 0; X.nue_seg_len(sg); sg++) { const k = X.nue_seg_len(sg); u.set(buf.subarray(o, o + k), X.nue_seg_ptr(sg)); o += k; }
   if (o !== buf.length || !X.nue_file_done()) throw new Error('shogi: the net did not load');
   X.nue_enable(1);
-  for (const kv of '85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=4,76=83,77=110,79=3,86=31,88=169,87=163,89=315,93=400,95=62,96=3,97=1087,98=3261,99=207,100=297,101=179,102=81,103=98,104=85,105=29,81=1935,9=6247,43=379,17=182,2=67,1=18,112=391,114=220,116=239'.split(',')) { const [k, x] = kv.split('='); X.set_param(+k, +x); }   // (engine.js SV6: search v6, tuned with the net)
+  for (const kv of '85=1,91=1,92=2,55=1,110=1,113=1,115=2,75=4,76=83,77=110,79=3,86=31,88=169,87=163,89=315,93=400,95=62,96=3,97=1087,98=3261,99=207,100=297,101=179,102=81,103=98,104=85,105=29,81=1935,9=6247,43=379,17=182,2=67,1=18,112=391,114=220,116=239,19=0,125=0,8=0,63=0,90=0,117=0,84=0,42=297,106=0,107=0,21=0,41=0,78=0,80=0,20=0'.split(',')) { const [k, x] = kv.split('='); X.set_param(+k, +x); }   // (engine.js SV6: search v6, tuned with the net)
   return (shX = X);
 }
 function shogiEval(usi, ms) {   // { v: score for the side to move, d: depth } after the moves usi (null: no legal move)

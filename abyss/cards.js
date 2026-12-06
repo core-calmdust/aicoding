@@ -5,7 +5,7 @@
   // 面の塗り＋手描きの輪郭（筆圧の強弱とかすれ）。輪郭は大きな面だけ、art.js の筆の線で
   const SA = typeof window !== 'undefined' && window.ScrawlArt;
   const poly = (pts, c, op) => { let s = `<path d="${pts}" fill="${c}"${op != null ? ` opacity="${op}"` : ''}/>`;
-    if (SA && op == null && pts.length > 34 && c !== 'none' && !/^#f/i.test(c)) s += SA.stroke(pts, { w: .75, amp: .45, c: '#1c120c', op: .5 });
+    if (SA && op == null && pts.length > 24 && c !== 'none' && !/^#f/i.test(c)) s += SA.stroke(pts, { w: 1.05, amp: .6, c: '#24160c', op: .82 });
     return s; };
   const glow = (x, y, r, c, op) => { const id = 'g2_' + (++N); return `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${op == null ? .9 : op}"/><stop offset=".35" stop-color="${c}" stop-opacity="${(op == null ? .9 : op) * .35}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" filter="url(#mdry)" style="mix-blend-mode:screen"/>`; };
   const lin = (c1, c2, x1, y1, x2, y2) => { const id = 'l2_' + (++N); return [id, `<linearGradient id="${id}" x1="${x1 || 0}" y1="${y1 || 0}" x2="${x2 || 0}" y2="${y2 == null ? 1 : y2}"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`]; };
@@ -310,14 +310,13 @@
     s += poly('M0 120L200 116V150H0Z', '#080c16') + poly('M0 120L200 116V120L0 124Z', '#1e3050', .8);
     // 床に落ちた兜と剣（前の冒険者の物）
     s += poly('M40 122L74 118L75 121L41 125Z', '#8a96a0') + poly('M150 118Q150 108 160 108Q170 108 170 118Z', '#6a7680') + poly('M150 118H170V121H150Z', '#4a5660');
-    // 揺らめく人影（裾がほどける）
-    const body = 'M76 126Q70 104 74 84Q78 64 100 60Q122 64 126 84Q130 104 124 126Q118 118 112 126Q106 116 100 126Q94 116 88 126Q82 118 76 126Z';
-    s += `<path d="${body}" fill="#6ab8ff" opacity=".35"/>` + `<path d="M80 122Q76 102 80 86Q84 70 100 66Q116 70 120 86Q124 102 120 122Q114 114 108 122Q104 112 100 122Q96 112 92 122Q86 114 80 122Z" fill="#9fd6ff" opacity=".5"/>`;
-    // 頭と顔の空洞
-    s += `<ellipse cx="100" cy="52" rx="13" ry="15" fill="#b8e2ff" opacity=".8"/>` + `<ellipse cx="95" cy="50" rx="2.6" ry="3.6" fill="#0a1830"/><ellipse cx="105" cy="50" rx="2.6" ry="3.6" fill="#0a1830"/><path d="M96 59Q100 62 104 59" stroke="#0a1830" stroke-width="1.4" fill="none"/>`;
-    s += glow(100, 52, 30, '#bfe6ff', .7);
-    // 伸ばした腕
-    s += `<path d="M78 84Q60 86 50 74" stroke="#9fd6ff" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/><path d="M122 84Q138 92 146 84" stroke="#9fd6ff" stroke-width="7" fill="none" opacity=".45" stroke-linecap="round"/>`;
+    // 顔のない黒い人影（頭・肩・腕のある人の形、裾は煙のようにほどける）。縁だけ青く光る
+    const fig = 'M100 32Q110 32 110 44Q110 53 104 57L104 62Q119 64 124 76Q128 90 127 106Q126 116 123 126Q118 117 113 126Q108 115 102 126Q96 116 91 126Q85 117 79 126Q74 116 73 106Q72 90 76 76Q81 64 96 62L96 57Q90 53 90 44Q90 32 100 32Z';
+    s += `<path d="${fig}" fill="none" stroke="#7ac4ff" stroke-width="4" opacity=".55" filter="url(#mdry)"/><path d="M78 80Q68 98 63 116M122 80Q132 98 139 114" stroke="#7ac4ff" stroke-width="11" fill="none" stroke-linecap="round" opacity=".3" filter="url(#mdry)"/>`;
+    s += `<path d="${fig}" fill="#05070c"/>` + (SA ? SA.stroke(fig, { w: .9, amp: .5, c: '#1a2a44', op: .9 }) : '');
+    // 下げた腕と、ほどけて流れる影
+    s += `<path d="M78 80Q68 98 63 116" stroke="#05070c" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M122 80Q132 98 139 114" stroke="#05070c" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="M80 124Q66 128 50 124M120 124Q136 129 152 125" stroke="#05070c" stroke-width="3" fill="none" opacity=".7"/>`;
     // 立ちのぼる青い火の粉
     s += dots(40, 50, 14, 100, 110, '#cfeaff', 13);
     return s;
@@ -330,22 +329,36 @@
 <filter id="mfiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .55" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .96  0 0 0 0 .92  0 0 0 0 .84  0 0 0 -1.6 1.05"/></filter>
 <pattern id="mhatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 1.6H3.2" stroke="#1c120c" stroke-width=".45"/></pattern>
 <pattern id="mhatch2" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-52)"><path d="M0 2.3H4.6" stroke="#1c120c" stroke-width=".35"/></pattern>
+<filter id="medge" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="luminanceToAlpha" result="l"/><feConvolveMatrix in="l" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" kernelUnitLength=".5" preserveAlpha="false" result="e"/><feComponentTransfer in="e" result="e2"><feFuncA type="linear" slope="7" intercept="-.1"/></feComponentTransfer><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="e2" in2="w" scale=".9" xChannelSelector="R" yChannelSelector="G" result="e3"/><feFlood flood-color="#22150c"/><feComposite in2="e3" operator="in"/></filter>
+<filter id="mlum1" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 0 .35 1 1 .7 .2 0"/><feFuncG type="table" tableValues="0 0 .35 1 1 .7 .2 0"/><feFuncB type="table" tableValues="0 0 .35 1 1 .7 .2 0"/></feComponentTransfer></filter>
+<filter id="mlum2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="d" type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 0 .2 .9 .5 0 0 0"/><feFuncG type="table" tableValues="0 0 .2 .9 .5 0 0 0"/><feFuncB type="table" tableValues="0 0 .2 .9 .5 0 0 0"/></feComponentTransfer></filter>
+<pattern id="phatch" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 1.1H2.2" stroke="#24180f" stroke-width=".5" stroke-linecap="round"/></pattern>
+<pattern id="phatch2" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 1.3H2.6" stroke="#2e2219" stroke-width=".36"/></pattern>
+<filter id="mpencil" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4 .25" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale=".7" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.6" result="gm"/><feComposite in="d" in2="gm" operator="in"/></filter>
+<linearGradient id="lgsh" x1="0" y1="0" x2="1" y2="1"><stop offset=".25" stop-color="#000"/><stop offset=".75" stop-color="#fff"/></linearGradient><mask id="mgr"><rect width="200" height="150" fill="url(#lgsh)"/></mask>
 <radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`;
   const noWhite = s => s.replace(/#ffffff|#fff(?![0-9a-f])/gi, '#efe5cf').replace(/#fff[0-9a-f]{3}/gi, m => m.slice(0, 1) + 'f0e6d0');
   function svgOf(id) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="800" height="600" preserveAspectRatio="xMidYMid slice"><defs>${MATTE}</defs>`
-      + `<g filter="url(#mshape)">${noWhite(ART[id]())}</g>`
-      + `<rect width="200" height="150" fill="url(#mhatch)" opacity=".12" style="mix-blend-mode:multiply"/><rect width="200" height="150" fill="url(#mhatch2)" opacity=".07" style="mix-blend-mode:multiply"/>`
+      // 構図：題名の帯に頭がかからないよう、絵を少し縮めて下げる（周りはぼかした同じ絵で埋める）
+      + (() => { const a = noWhite(ART[id]()), T = 'translate(9 13) scale(.91)';
+        return `<mask id="md1"><g transform="${T}" filter="url(#mlum1)">${a}</g></mask><mask id="md2"><g transform="${T}" filter="url(#mlum2)">${a}</g></mask>`
+          + `<rect width="200" height="150" fill="#0d0a10"/>`
+          + `<g transform="${T}"><g filter="url(#mshape)">${a}</g></g>`
+          // 鉛筆のハッチング：暗いところほど濃く、いちばん暗いところは交差させる
+          + `<g filter="url(#mpencil)" style="mix-blend-mode:multiply"><g mask="url(#mgr)"><rect width="200" height="150" fill="url(#phatch)" mask="url(#md1)" opacity=".75"/><rect width="200" height="150" fill="url(#phatch2)" mask="url(#md2)" opacity=".6"/></g></g>`
+          // ペンの輪郭：形の縁にインクの線（地図と同じ揺らぐ線）
+          + `<g transform="${T}" filter="url(#medge)" opacity=".9">${a}</g>`; })()
       + `<rect width="200" height="150" filter="url(#mfiber)" opacity=".22" style="mix-blend-mode:soft-light"/><rect width="200" height="150" filter="url(#mgrain)" opacity=".55" style="mix-blend-mode:multiply"/>`
       + `<rect width="200" height="150" fill="url(#vig2)"/></svg>`;
   }
   // 絵は tools/bakeart.js で前もって webp に焼いて art/ に置いてある（開くたびにフィルターを計算しない）。絵を変えたら焼き直して ART_V を上げる
-  const ART_V = 1;
+  const ART_V = 3;
   const ART_DIR = (() => { try { const c = document.currentScript; return c && c.src ? new URL('art/', c.src).href : 'art/'; } catch (e) { return 'art/'; } })();
   const artURL = id => `${ART_DIR}${id}.webp?v=${ART_V}`;
   function art(id) {
     if (typeof document === 'undefined') return svgOf(id).replace('<svg ', '<svg style="display:block;width:100%;height:100%" ');
-    return `<img class="cart" src="${artURL(id)}" alt="" draggable="false" decoding="sync" style="display:block;width:100%;height:100%;object-fit:cover">`;
+    return `<img class="cart" src="${artURL(id)}" alt="" draggable="false" decoding="async" style="display:block;width:100%;height:100%;object-fit:cover">`;
   }
 
   // 統合ダイスの小さな面（数字＋紋章）
@@ -371,16 +384,22 @@
     shop: '<path d="M4 9H20L19 20H5Z M8 9Q8 4 12 4Q16 4 16 9" fill="currentColor" stroke="currentColor" stroke-width="1.4"/>',
     remains: '<path d="M12 3Q18 3 18 9Q18 13 15 14V20H9V14Q6 13 6 9Q6 3 12 3Z" fill="currentColor"/><path d="M4 21Q12 16 20 21" stroke="currentColor" stroke-width="1.6" fill="none"/>'
   };
+  // 題名の文字：1行に収まる大きさ。12px 未満になる長い名前は2行に折って12px以上を保つ
+  function nameFont(name, k) {
+    const n = [...String(name)].length * (/[\u3000-\u9fff\uac00-\ud7af]/.test(name) ? 1.6 : 1), fs = 15.5 * k * Math.min(1, 12 / Math.max(12, n));
+    if (fs >= 12) return `font-size:${fs}px;letter-spacing:.06em;white-space:nowrap`;
+    return `font-size:${Math.max(12, Math.min(11.2 * k, fs * 2))}px;letter-spacing:0;white-space:normal;line-height:1.02`;
+  }
   function card(o) {
     const W = o.w || 240, H = Math.round(W * 88 / 63), k = W / 240;
     const tc = TYPE[o.type];
-    const rows = (o.rows || []).map((r, i) => r.length === 1 ? `<div style="padding:${3 * k}px ${8 * k}px;font-size:${(String(r[0]).replace(/<[^>]+>/g, '').length > 34 ? 11 : 12) * k}px;font-weight:700;color:#2a1d14;line-height:1.3;${i % 2 ? '' : 'background:#00000008'}">${r[0]}</div>` : `<div style="display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${21 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${12.5 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;min-width:0;font-size:${12.5 * k}px;color:#2a1d14;line-height:1.2">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${12 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
+    const rows = (o.rows || []).map((r, i) => r.length === 1 ? `<div style="flex:1 1 auto;display:flex;align-items:center;padding:${3 * k}px ${8 * k}px;font-size:${((n => n > 70 ? 10 : n > 34 ? 11 : 12)(String(r[0]).replace(/<[^>]+>/g, '').length)) * k}px;font-weight:700;color:#2a1d14;line-height:1.3;${i % 2 ? '' : 'background:#00000008'}">${r[0]}</div>` : `<div style="flex:1 1 auto;display:flex;align-items:center;gap:${6 * k}px;padding:${2.2 * k}px ${8 * k}px;min-height:${21 * k}px;${i % 2 ? '' : 'background:#00000008'}"><div style="width:${(o.c1 || 50) * k}px;flex:none;white-space:nowrap;font-size:${12.5 * k}px;font-weight:700;color:#2a1d14">${r[0]}</div><div style="flex:1;min-width:0;font-size:${12.5 * k}px;color:#2a1d14;line-height:1.2">${r[1]}</div><div style="flex:none;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${12 * k}px;color:#4a3a28;text-align:right">${r[2] || ''}</div></div>`).join('');
     return `<div class="card2" style="width:${W}px;height:${H}px;position:relative;border-radius:${11 * k}px;overflow:hidden;background:#17121b;box-shadow:0 0 0 ${1.5 * k}px #0b080d inset;${o.style || ''}">
   <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k}px;height:${H * .46}px;border-radius:${6 * k}px ${6 * k}px 0 0;overflow:hidden">${art(o.art)}</div>
   <div style="position:absolute;left:${7 * k}px;right:${7 * k}px;top:${7 * k + H * .46 - 2}px;bottom:${7 * k}px;border-radius:0 0 ${6 * k}px ${6 * k}px;background:#efe4c8;background-image:radial-gradient(120% 90% at 50% 0,#f6eed8,#e4d6b2);display:flex;flex-direction:column;overflow:hidden">
     <div style="padding-top:${8 * k}px;font-family:'Zen Kaku Gothic New';font-weight:700;font-size:${10.5 * k}px;letter-spacing:.08em;color:#8a7454;display:flex;padding-left:${8 * k}px;padding-right:${8 * k}px"><span style="width:${(o.c1 || 50) * k}px">${o.h[0]}</span><span style="flex:1">${o.h[1]}</span><span>${o.h[2] || ''}</span></div>
-    <div style="margin-top:${3 * k}px;border-top:${1 * k}px solid #c9b48a">${rows}</div>
-    ${o.foot && (o.rows || []).length < 5 ? `<div style="margin-top:auto;padding:${4 * k}px ${10 * k}px ${8 * k}px;font-family:'Shippori Mincho B1';font-size:${11 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
+    <div style="margin-top:${3 * k}px;border-top:${1 * k}px solid #c9b48a;flex:1 1 auto;display:flex;flex-direction:column;max-height:${(o.rows || []).length * 34 * k}px">${rows}</div>
+    ${o.foot && (o.rows || []).length < 5 && (o.rows || []).filter(r => r.length === 1).reduce((a, r) => a + String(r[0]).replace(/<[^>]+>/g, '').length, 0) < 80 ? `<div class="cfoot" style="margin-top:auto;padding:${4 * k}px ${10 * k}px ${8 * k}px;font-family:'Shippori Mincho B1';font-size:${11 * k}px;color:#7a6446;text-align:center;font-style:italic">${o.foot}</div>` : ''}
   </div>
   <svg viewBox="0 0 240 40" width="${W}" height="${40 * k}" style="position:absolute;left:0;top:${12 * k}px;overflow:visible">
     <path d="M30 6H226L220 18L226 30H30Z" fill="#000" opacity=".35" transform="translate(1 2)"/>
@@ -388,9 +407,9 @@
     <circle cx="27" cy="18" r="15" fill="#000" opacity=".35" transform="translate(1 2)"/>
     <circle cx="27" cy="18" r="15" fill="${tc}"/><circle cx="27" cy="18" r="15" fill="none" stroke="#f1e6c8" stroke-width="2.2"/><circle cx="27" cy="18" r="11.5" fill="none" stroke="#00000030" stroke-width="1"/>
     <g transform="translate(18 9) scale(.75)" style="color:#fff6e6">${TICON[o.type]}</g>
-    ${o.badge ? `<rect x="${226 - 8 - 7 * String(o.badge).length}" y="9" width="${7 * String(o.badge).length + 8}" height="18" rx="3" fill="#2a1d14"/><text x="${222 - 3.5 * String(o.badge).length}" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="11" fill="#f1e6c8">${o.badge}</text>` : ''}
+    ${o.badge ? `<rect x="${226 - 8 - 7 * String(o.badge).length}" y="9" width="${7 * String(o.badge).length + 8}" height="18" rx="3" fill="#2a1d14"/><text x="${222 - 3.5 * String(o.badge).length}" y="22" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="900" font-size="12" fill="#f1e6c8">${o.badge}</text>` : ''}
   </svg>
-  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${(o.badge ? 22 + 7 * String(o.badge).length : 14) * k}px;display:flex;align-items:center;direction:ltr;overflow:hidden;font-family:'Shippori Mincho B1';font-weight:800;font-size:${15.5 * k * Math.min(1, 12 / Math.max(12, [...String(o.name)].length * (/[\u3000-\u9fff\uac00-\ud7af]/.test(o.name) ? 1.6 : 1)))}px;letter-spacing:.06em;color:#2a1d14;white-space:nowrap">${o.name}</div>
+  <div style="position:absolute;left:${50 * k}px;top:${18 * k}px;height:${24 * k}px;right:${(o.badge ? 22 + 7 * String(o.badge).length : 14) * k}px;display:flex;align-items:center;direction:ltr;overflow:hidden;font-family:'Shippori Mincho B1';font-weight:800;${nameFont(o.name, k)};color:#2a1d14">${o.name}</div>
 </div>`;
   }
   const DEFS = `<radialGradient id="vig2" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>`;

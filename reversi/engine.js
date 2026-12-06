@@ -1302,9 +1302,25 @@ let TRY_W = 99, TRY_X = 99;   // the most empties the timed extra solves (lv.try
 // puts it in place for the one search and puts the former value back (tools set MPC.t themselves).
 function think(cells, toMove, opts, onProgress) {
   let lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL]; const t0 = MPC.t;
-  if (opts.clock && lv.mpc && !lv.noise && !opts.analyze) { lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined }; }
+  let ck = false;
+  if (opts.clock && lv.mpc && !lv.noise && !opts.analyze) {
+    // (opts.clock.k = [kx, kw, ks]: this device's solving speed as an earlier session measured it (the result's `ck`, kept by the page) —
+    //  taken once, before the first clock move. Without it every page load began from the fast desktop's values and learned the device again
+    //  by cut solves: of a Lv.34 game from the book, 20 s, 2.05 s a side went into win/loss solves that were cut (0.71 s with the values kept;
+    //  3.7 s -> 1.12 s on a device 3 times slower than assumed). The matches on a clock are played by processes that keep them: tools/edax-anchor.js.)
+    const k = opts.clock.k;
+    if (k && !CLOCK.seeded) { ['kx', 'kw', 'ks'].forEach((n, i) => { if (k[i] > 0 && isFinite(k[i])) CLOCK[n] = Math.max(CLOCK[n] / 20, Math.min(CLOCK[n] * 20, +k[i])); }); }
+    // (from the book: the positions it ends in are close to even, where a win/loss solve takes several times the usual — the values kept
+    //  from game to game settle at kw about 500 there (about 160 from scattered openings). A first game starts from KWB: with 150, 1.84 s
+    //  a side of a 20 s clock went into win/loss solves that were cut (0.57 s from 300, 0.20 s from 500; the first solve at 24.5 / 23.7 /
+    //  23.3 empties). 10 games each, one thread.)
+    if (!CLOCK.seeded && !k && BOOK && !opts.noBook && CLOCK.KWB) CLOCK.kw = Math.max(CLOCK.kw, CLOCK.KWB);
+    if (!CLOCK.seeded) CLOCK.seeded = k ? 2 : 1;
+    ck = true;
+    lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined };
+  }
   if (lv.t) MPC.t = lv.t;
-  try { return think0(cells, toMove, opts, onProgress); } finally { MPC.t = t0; }
+  try { const r = think0(cells, toMove, opts, onProgress); if (ck && r && !opts.rot) r.ck = [Math.round(CLOCK.kx), Math.round(CLOCK.kw), Math.round(CLOCK.ks)]; return r; } finally { MPC.t = t0; }
 }
 // ---- A clock for the whole game (opts.clock = { left: ms the game still has for our moves, total: ms the clock started with, cap: the most one move may take }), 2026-12-05.
 // The levels read to a fixed depth and solve from a fixed number of empties: almost all of a game's time goes into the two or three moves
@@ -1322,11 +1338,28 @@ function think(cells, toMove, opts, onProgress) {
 // clock; GTP time_settings): { left, inc: ms added after each of our moves, margin: ms never to be used (the connection's delay) }. The plan
 // counts the increments still to come, but a move never takes more than what is on the clock now less the margin — with a real clock the
 // solves' own 2-second floor is off too, so the clock is never overrun by the engine's choice.
-const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, TRYF: 0.45, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5, CAPF: 0 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
-const clockEst = (kind, e) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : CLOCK.kw * Math.pow(CLOCK.gw, e - 22));
-const clockMax = (kind, ms) => { let e = 8; while (e < 40 && clockEst(kind, e + 1) <= ms) e++; return e; };   // the most empties expected to solve within ms
-function clockObs(kind, e, ms, done, budget) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
-  const est = clockEst(kind, e), k = kind === 'x' ? 'kx' : 'kw';
+const CLOCK = { kx: 500, gx: 2.3, kw: 150, gw: 1.9, NREF: 3200, KWB: 500, SCEST: 0, ks: 270, gs: 2.15, CS: 0.16, SCAP: 24, TYP: 8, OUTM: 2.7, TRYF: 0.45, SUREF: 0.05, KEEP: 0.25, HARDF: 0.6, ZONE_ID: 0.08, MINP: 0.75, MODE: 3, S: 1.5, CAPF: 0 };   // (k: ms at 22 empties on a fast desktop; corrected by clockObs)
+// (2026-12-05: THE WIN/LOSS SOLVE'S ESTIMATE TAKES THE VALUE. By the empties alone it was wrong by 5 times either way (sd of the logarithm
+//  1.65 at 26 and at 28 empties, 70 and 28 positions of Lv.22 games) — a close position takes some 50 times longer than a decided one: the
+//  logarithm of the time falls by CS (0.16) per disc of the midgame value's distance from 0, up to SCAP (24) discs (correlation -0.75 /
+//  -0.82; what is left: sd 1.0 to 1.1). ks is the time of a position valued 0 (gs per empty); `sc` in discs, without it a typical TYP (8) discs.
+//  CLOCK.SCEST 1 turns it on — off until its effect on the strength is measured on the same clock (edax-anchor.js --ck "SCEST=1"): what is
+//  measured so far is the time lost in solves that were cut, 1.67 s -> 0.34 s a side of a 30 s clock (12 games each, one thread).)
+const clockEst = (kind, e, sc) => (kind === 'x' ? CLOCK.kx * Math.pow(CLOCK.gx, e - 22) : !CLOCK.SCEST ? CLOCK.kw * Math.pow(CLOCK.gw, e - 22) : CLOCK.ks * Math.pow(CLOCK.gs, e - 22) * Math.exp(-CLOCK.CS * Math.min(CLOCK.SCAP, Math.abs(sc == null ? CLOCK.TYP : sc))));
+const clockMax = (kind, ms, sc) => { let e = 8; while (e < 40 && clockEst(kind, e + 1, sc) <= ms) e++; return e; };   // the most empties expected to solve within ms
+// (THE DEVICE'S SPEED FROM ITS FIRST MOVE, 2026-12-07. Until a solve has been timed here (clockObs) or an earlier session's values were given
+//  (opts.clock.k), kx / kw / ks are those of the machine they were measured on, whose midgame search runs NREF nodes a millisecond (one
+//  thread, as think0 counts them). The first clock move's own midgame speed scales them once: a device half as fast expects its solves to
+//  take twice as long from the first game on, not after solves cut at the limit have taught it. NREF 0 = off.)
+function clockNps(v) {
+  if (CLOCK.cal || !CLOCK.NREF || !(v > 0)) return;
+  CLOCK.cal = 1;
+  if (CLOCK.seeded === 2) return;
+  const f = Math.max(0.25, Math.min(8, CLOCK.NREF / v));
+  CLOCK.kx *= f; CLOCK.kw *= f; CLOCK.ks *= f;
+}
+function clockObs(kind, e, ms, done, budget, sc) {   // a solve at e empties took ms (done), or was cut after its budget: move the estimate towards it (half way, in the logarithm)
+  const est = clockEst(kind, e, sc), k = kind === 'x' ? 'kx' : CLOCK.SCEST ? 'ks' : 'kw';
   if (done) { if (ms >= 30) CLOCK[k] *= Math.sqrt(Math.max(0.25, Math.min(4, ms / est))); }
   else if (est < budget * 1.5) CLOCK[k] *= Math.sqrt(Math.max(1, budget * 1.5 / est));
 }
@@ -1346,9 +1379,10 @@ function clockLevel(lv, ck, cells) {
   const keep = Math.min(R, CLOCK.KEEP * (ck.total ? ck.total + (ck.inc || 0) * Math.max(0, Math.ceil(empties / 2) - 1) : R));
   const wtry = clockMax('w', keep * CLOCK.TRYF), xtry = Math.min(wtry, clockMax('x', keep * CLOCK.TRYF));
   const wld = Math.min(wtry, clockMax('w', keep * CLOCK.SUREF)), exact = Math.min(wld, clockMax('x', keep * CLOCK.SUREF));
+  const wmax = CLOCK.SCEST ? Math.max(wtry, clockMax('w', keep * CLOCK.TRYF, 64)) : wtry;   // (the furthest a win/loss solve can be tried: a decided position)
   const zone = empties <= wtry, toDo = Math.max(1, Math.ceil((empties - wtry) / 2));
   const base = zone ? R * CLOCK.TRYF : Math.max(R * 0.02, (R - keep) / toDo);
-  return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, xtry, tryMs: Math.max(strict ? 1 : 50, Math.min(R * CLOCK.TRYF, cap)), time: Math.max(strict ? 1 : 20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(strict ? 1 : 20, Math.min(R * CLOCK.ZONE_ID, cap / 2.5)) : 0, max: cap, clock: strict ? 2 : 1 };
+  return { depth: 60, mpc: 1, t: lv.t, bm: lv.bm, exact, wld, wtry, wmax, xtry, zone, tryMs: Math.max(strict ? 1 : 50, Math.min(R * CLOCK.TRYF, cap)), time: Math.max(strict ? 1 : 20, Math.min(base, cap / 2.5)), idTime: zone ? Math.max(strict ? 1 : 20, Math.min(R * CLOCK.ZONE_ID, cap / 2.5)) : 0, max: cap, clock: strict ? 2 : 1 };
 }
 function think0(cells, toMove, opts, onProgress) {
   const lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL];
@@ -1363,7 +1397,9 @@ function think0(cells, toMove, opts, onProgress) {
   if ((lv.mpc || opts.book) && !opts.noBook) {   // (opts.book: PRO mode's opening book at any level)
     const bk = bookLookup(pl, ph, ol, oh);
     if (bk && bk.length) {
-      const top = bk[0].score, margin = opts.bookMargin ?? lv.bm ?? 0.8;   // (lv.bm: Lv.22-36 pick within 0.3 discs of the best — 2026-11-18)
+      // (opts.bookEarly / lv.bme = [margin, ply]: that margin before that ply instead — a wider choice in the first moves only, for more
+      //  different games. Off: no level sets it yet; its effect on the strength is to be measured, tools/edax-anchor.js --bme.)
+      const be = opts.bookEarly || lv.bme, top = bk[0].score, margin = be && pc(pl | ol) + pc(ph | oh) - 4 < be[1] ? be[0] : opts.bookMargin ?? lv.bm ?? 0.8;   // (lv.bm: Lv.22-36 pick within 0.3 discs of the best — 2026-11-18)
       const c = bk.filter(x => x.score >= top - margin && moves.includes(x.move));
       if (c.length) { const r = (opts.random || Math.random)(); const pick = c[Math.floor(r * c.length)]; return { move: pick.move, score: pick.score, depth: 0, nodes: 0, ms: Date.now() - t0, book: true }; }
     }
@@ -1447,8 +1483,9 @@ function think0(cells, toMove, opts, onProgress) {
   // are read to depth lv.mix instead of lv.depth: a level between two depths (the strength gain by depth comes in steps: MODEL_CARD.md「28段階：Lv.17〜27 を深さで刻み直し」)
   const maxDepth = Math.min(lv.mix && mixPick(pl, ph, ol, oh) ? lv.mix : lv.depth, empties);
   const doExact = empties <= lv.exact;
+  let wBud = 0;
   const tryMs = !opts.rot && lv.tryMs || 0;   // (the lead only: the helpers are stopped by it)
-  const wldNow = !doExact && lv.wld && empties <= Math.max(lv.wld, Math.min(lv.wtry || 0, tryMs && !lv.clock ? TRY_W : 99)) && !variety;   // (lv.wtry: Lv.24-28 try the solve further out)
+  const wldNow = !doExact && lv.wld && empties <= Math.max(lv.wld, lv.clock ? lv.wmax : Math.min(lv.wtry || 0, tryMs ? TRY_W : 99)) && !variety;   // (lv.clock: up to wmax, decided by the value below)   // (lv.wtry: Lv.24-28 try the solve further out)
   const xTry = !doExact && !variety && lv.xtry && empties <= Math.min(lv.xtry, tryMs && !lv.clock ? TRY_X : 99);   // (lv.clock: its own estimate of this device, CLOCK)
   const SPL = !opts.rot && (doExact ? !variety : wldNow || xTry) && !ybwOn() ? splitAnnounce(pos) : null;   // (threads: the lead's solve is split at the root)
   const LZ = !variety && lzArr(), lzk = LZ ? lzKey(pos) : 0;   // (threads: the helpers' deeper midgame results)
@@ -1529,6 +1566,7 @@ function think0(cells, toMove, opts, onProgress) {
     if (h && h.depth <= maxDepth && (h.depth > depthDone || (partial && h.depth >= depthDone))) { result = { move: h.move, score: h.score }; depthDone = h.depth; }
   }
 
+  if (lv.clock && !opts.rot && nodes > 0) { const el = Date.now() - t0; if (el >= 100) { clockNps(nodes / el); if (CLOCK.trace) CLOCK.trace({ e: empties, kind: 'n', ms: 0, done: true, nps: nodes / el, kx: CLOCK.kx, kw: CLOCK.kw }); } }
   let exactDone = false;
   if (doExact) {
     // exact solve, bounded by deadline
@@ -1558,13 +1596,18 @@ function think0(cells, toMove, opts, onProgress) {
       result = r; exactDone = true;
     } catch (e) { if (e !== ABORT) throw e; }
     if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - t0, exactDone, Math.max(hardTime, lv.clock === 2 ? 0 : 2000));
-  } else if (wldNow && result) {
+    if (lv.clock && CLOCK.trace) CLOCK.trace({ e: empties, kind: 'X', ms: Date.now() - t0, done: exactDone, nodes });
+  } else if (wldNow && result && (!lv.clock || !CLOCK.SCEST || opts.rot || empties <= lv.wld || clockEst('w', empties, result.score / SCALE) * (lv.zone ? 1 : CLOCK.OUTM) <= (wBud = lv.zone ? tryMs : Math.min(tryMs, time)))) {
+    // (lv.clock, beyond the sure range: tried only when it is expected to finish — by the empties and the value (clockEst) — within the
+    //  move's share: the solves' share in their range (lv.zone), the move's own time before it — there only with OUTM (2.7 = e^1, one sd of
+    //  what the estimate leaves open: about 84% finish) to spare, a try that fails being midgame time lost. A helper thread joins whatever the lead does.)
     // win / draw / loss solve (window -1..1, much cheaper than exact): play a winning move when there is one,
     // else a drawing one; a lost position keeps the midgame choice. Bounded by the same deadline as the exact solve.
     // Beyond lv.wld (Lv.28's wtry) it is only tried with the time left: a solve cut by the deadline changes nothing.
     if (time) deadline = t0 + (empties <= lv.wld ? Math.max(hardTime, lv.clock === 2 ? 0 : 2000) : hardTime);   // (helper threads: no time, stopped by the lead)
-    const tw0 = Date.now(), tryW = tryMs && empties > lv.wld;
-    if (tryW) deadline = Math.min(deadline, tw0 + tryMs);
+    const tw0 = Date.now(), tryW = tryMs && empties > lv.wld, trSc = result.score / SCALE;
+    const trW = lv.clock && CLOCK.trace ? { sc: result.score / SCALE, idn: nodes, idd: depthDone, mob: moves.length } : null;
+    if (tryW) deadline = Math.min(deadline, tw0 + (wBud || tryMs));
     let wldDone = false;
     try {
       if (opts.rot && !ybwOn()) splitHelp(pos, empties, opts.rot);
@@ -1573,7 +1616,8 @@ function think0(cells, toMove, opts, onProgress) {
       if (r.score > 0) result = { move: r.move, score: Math.max(result.score, SCALE) };
       else if (r.score === 0 && result.score < 0) result = { move: r.move, score: 0 };
     } catch (e) { if (e !== ABORT) throw e; }
-    if (lv.clock && !opts.rot) clockObs('w', empties, Date.now() - tw0, wldDone, deadline - tw0);
+    if (lv.clock && !opts.rot) clockObs('w', empties, Date.now() - tw0, wldDone, deadline - tw0, trSc);
+    if (lv.clock && CLOCK.trace) CLOCK.trace({ e: empties, kind: 'w', ms: Date.now() - tw0, done: wldDone, id: tw0 - t0, sure: empties <= lv.wld, nodes, ...trW });
     if (tryMs) {   // (this device's range of the timed tries)
       if (lv.clock) {}
       else if (!wldDone) { if (tryW) TRY_W = empties - 3; }
@@ -1599,6 +1643,7 @@ function think0(cells, toMove, opts, onProgress) {
         result = r; exactDone = true;
       } catch (e) { if (e !== ABORT) throw e; }
       if (lv.clock && !opts.rot) clockObs('x', empties, Date.now() - tx0, exactDone, deadline - tx0);
+      if (lv.clock && CLOCK.trace) CLOCK.trace({ e: empties, kind: 'x', ms: Date.now() - tx0, done: exactDone, nodes });
       if (tryMs && !lv.clock) { if (!exactDone) TRY_X = empties - 3; else if (TRY_X < 99 && Date.now() - tx0 < tryMs / 4) TRY_X = Math.max(TRY_X, empties + 1); }
     }
   }

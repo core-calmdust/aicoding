@@ -107,6 +107,10 @@ function flowerSprite(cs, pal) {
 }
 // a bee: a round striped body, glassy wings, antennae, rosy cheeks. mood 0 asleep (the answer), 1 cross (it was woken), 2 happy (a clear)
 function beeSprite(cs, mood) {
+  // (2026-12-05 ユーザーが選んだ「B もちふわ」) the board's bees are bee.js's drawings (ねむり / ぷんぷん / にっこり); until those images are
+  // ready (a moment after the page opens) the old drawing stands in, and the boards redraw when they arrive ('nectabee')
+  const im = window.NectaBee && NectaBee.img(mood);
+  if (im) { const c = canvasOf(cs, cs), g = c.getContext('2d'), s = cs * .98; g.imageSmoothingQuality = 'high'; g.drawImage(im, (cs - s) / 2, (cs - s) / 2 + cs * .01, s, s); return c; }
   const c = canvasOf(cs, cs), g = c.getContext('2d'), u = cs / 100;
   g.save(); g.translate(50 * u, 54 * u);
   g.fillStyle = 'rgba(80,40,0,.25)'; g.beginPath(); g.ellipse(0, 28 * u, 22 * u, 5 * u, 0, 0, 6.283); g.fill();
@@ -137,7 +141,7 @@ function beeSprite(cs, mood) {
 // ---------------------------------------------------------------- sprites (per cell size in device px and per palette)
 const SPR = new Map();
 function sprites(cs, pal, ho) {
-  if (ho) { const key = 'hex' + ho + '|' + cs + '|' + pal.id; if (SPR.has(key)) return SPR.get(key); if (SPR.size > 6) SPR.clear(); const S = hexSprites(cs, pal, ho); SPR.set(key, S); return S; }
+  if (ho) { const key = 'hex' + ho + '|' + cs + '|' + pal.id + '|' + pal.tile.join(); if (SPR.has(key)) return SPR.get(key); if (SPR.size > 6) SPR.clear(); const S = hexSprites(cs, pal, ho); SPR.set(key, S); return S; }
   const key = cs + '|' + pal.id + '|' + pal.tile.join() + '|' + (pal.style || 'moss');
   if (SPR.has(key)) return SPR.get(key);
   if (SPR.size > 6) SPR.clear();
@@ -323,6 +327,8 @@ function create(canvas, opts) {
   let raf = 0, dirty = true, hover = -1, press = -1;
   const ovl = document.createElement('div'); ovl.className = 'mb-ovl'; host.appendChild(ovl);
 
+  // the hive's materials: the skin's (skins.js pal().hive), or the default honey
+  const hpal = () => Object.assign({}, PAL.honey, pal && pal.hive ? pal.hive : {});
   const B = {
     get state() { return st; }, get puzzle() { return P; }, get started() { return started; }, get cleared() { return cleared; }, get dead() { return dead; },
     get busy() { return !!ptr; }, get flagMode() { return flagMode; }, set flagMode(v) { flagMode = !!v; },
@@ -331,7 +337,9 @@ function create(canvas, opts) {
   // ---- layout
   function layout() {
     const r = host.getBoundingClientRect(), W = Math.max(40, r.width), H = Math.max(40, r.height);
-    if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); layout.t = setTimeout(layout, 60); }   // not on screen yet (a screen still opening): measure again
+    // not on screen yet (a screen still opening): measure again — but a hidden board (its screen or tab not shown: no boxes at all) waits
+    // for its ResizeObserver instead (2026-12-06 独立レビュー「見えないヒーローの盤が描き続ける」: 17 layouts and draws a second off screen)
+    if ((r.width < 60 || r.height < 60) && P) { clearTimeout(layout.t); if (!host.getClientRects().length) { L = null; return; } layout.t = setTimeout(layout, 60); }
     // the full device ratio (an iPhone's 3 too: a cap made the board soft there), and the canvas on whole device pixels: its size is
     // a whole number of device px, its CSS size exactly that / dpr, and a sub-pixel offset of the host is taken back by a translate
     const dpr = window.devicePixelRatio || 1;
@@ -360,7 +368,7 @@ function create(canvas, opts) {
     const S3 = Math.sqrt(3), U = [];
     for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
     const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
-    const narrow = !opts.mini && W < 520, padU = opts.mini ? .25 : narrow ? .3 : .7, gap = narrow ? 2 : 8;
+    const narrow = !opts.mini && W < 520, padU = opts.mini ? .25 : narrow ? .3 : opts.fill && opts.fill() ? .5 : .7, gap = narrow ? 2 : 8;   // (PC: the frame cut to the comb, a narrower margin — board.js fitFor)
     const cap = opts.maxCs ? opts.maxCs() : 0;
     const fit = bx => Math.min((W - gap) / (bx.w + padU * 2), (H - gap) / (bx.h + padU * 2), cap > 0 ? cap / S3 : 1e9);
     const b0 = box(false), b1 = box(true), rot = !opts.noRot && fit(b1) > fit(b0) * 1.08, bx = rot ? b1 : b0;
@@ -369,7 +377,7 @@ function create(canvas, opts) {
     const cx = new Float32Array(P.N), cy = new Float32Array(P.N), q = v => Math.round(v * dpr) / dpr;
     U.forEach((u, i) => { if (!u) return; cx[i] = q(ox + (rot ? u[1] : u[0]) * r); cy[i] = q(oy + (rot ? u[0] : u[1]) * r); });
     L = { hex: true, ho: rot ? 2 : 1, cs, r, dpr, rot, W, H, cx, cy, bx: (W - bx.w * r) / 2, by: (H - bx.h * r) / 2, bw: bx.w * r, bh: bx.h * r, pad: padU * r, narrow, cols: P.w, rows: P.h };
-    S = sprites(Math.round(cs * dpr), PAL.honey, L.ho);
+    S = sprites(Math.round(cs * dpr), hpal(), L.ho);
   }
   const cellXY = i => { if (L.hex) return [L.cx[i] / L.r, L.cy[i] / L.r]; const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
   const cellAt = (px, py) => {
@@ -380,12 +388,19 @@ function create(canvas, opts) {
   const live = i => !P.on || P.on[i];
   B.cellRect = i => L && P ? cellRect(i) : null;
   // ---- the still buffer
+  // the wooden frame (css px in the canvas). (PC, 2026-12-05 「盤の枠と上下の帯を面に関係なく同じ大きさに」) opts.fill: the frame is the
+  // whole board area, the same on every stage, and the comb sits in its middle; otherwise it follows the comb
+  function fRect() {
+    if (opts.fill && opts.fill() && !opts.mini) return { x: 0, y: 0, w: L.W, h: L.H };
+    if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; }
+    const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 };
+  }
   // the hive's still picture: a hive frame of honey-coloured wood (grain, a lit edge, a soft shadow), the comb's wax mass following
   // the shape (each cell's wall), then every cell — capped wax, or an opened honey cell with its number
   function drawHive() {
-    const g = bctx, d = L.dpr, cs = S.cs, hp = PAL.honey, r = L.r * d, ho = L.ho;
+    const g = bctx, d = L.dpr, cs = S.cs, hp = hpal(), r = L.r * d, ho = L.ho;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
-    const fx = (L.bx - L.pad * .55) * d, fy = (L.by - L.pad * .55) * d, fw = (L.bw + L.pad * 1.1) * d, fh = (L.bh + L.pad * 1.1) * d, fr = r * .9;
+    const FR = fRect(), fx = FR.x * d, fy = FR.y * d, fw = FR.w * d, fh = FR.h * d, fr = r * .9;
     if (!opts.mini) {
       g.save(); g.shadowColor = 'rgba(110,60,10,.35)'; g.shadowBlur = r * .9; g.shadowOffsetY = r * .3;
       const wg = g.createLinearGradient(0, fy, 0, fy + fh); wg.addColorStop(0, hp.rim[0]); wg.addColorStop(1, hp.rim[1]); g.fillStyle = wg; rr(g, fx, fy, fw, fh, fr); g.fill(); g.restore();
@@ -428,17 +443,18 @@ function create(canvas, opts) {
     const g = bctx, d = L.dpr, cs = S.cs;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, buf.width, buf.height);
     const bx = Math.round(L.x0 * d), by = Math.round(L.y0 * d), bw = L.cols * cs, bh = L.rows * cs, pad = Math.round(L.pad * d * (L.narrow ? .9 : .62));
+    const FR = fRect(), FX = Math.round(FR.x * d), FY = Math.round(FR.y * d), FW = Math.round(FR.w * d), FH = Math.round(FR.h * d);   // the wooden tray (PC: the whole board area)
     // the frame: a tray of warm wood (grain lines, a lit top edge), a soft shadow under it on the page, the inner shade
     g.save(); g.shadowColor = 'rgba(70,50,20,.35)'; g.shadowBlur = cs * .45; g.shadowOffsetY = cs * .14;
-    const fr = g.createLinearGradient(0, by - pad, 0, by + bh + pad); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);
-    g.fillStyle = fr; rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.fill(); g.restore();
-    g.save(); rr(g, bx - pad, by - pad, bw + pad * 2, bh + pad * 2, cs * .42); g.clip();
+    const fr = g.createLinearGradient(0, FY, 0, FY + FH); fr.addColorStop(0, pal.rim[0]); fr.addColorStop(1, pal.rim[1]);
+    g.fillStyle = fr; rr(g, FX, FY, FW, FH, cs * .42); g.fill(); g.restore();
+    g.save(); rr(g, FX, FY, FW, FH, cs * .42); g.clip();
     { const rn = prng(77 + bw + bh), gw = pal.grainW || mix(pal.rim[1], '#000000', .3); g.strokeStyle = rgba(gw, .22); g.lineWidth = Math.max(1, d * .8);
-      for (let k = 0; k < 26; k++) { const yy = by - pad + rn() * (bh + pad * 2), xx = bx - pad + rn() * (bw + pad * 2), ln = cs * (1.5 + rn() * 4), wv = cs * (.04 + rn() * .08);
+      for (let k = 0; k < 26; k++) { const yy = FY + rn() * FH, xx = FX + rn() * FW, ln = cs * (1.5 + rn() * 4), wv = cs * (.04 + rn() * .08);
         g.beginPath(); g.moveTo(xx, yy); g.bezierCurveTo(xx + ln * .33, yy - wv, xx + ln * .66, yy + wv, xx + ln, yy); g.stroke(); }
-      const vv = g.createLinearGradient(bx - pad, 0, bx + bw + pad, 0); vv.addColorStop(0, 'rgba(255,240,210,.1)'); vv.addColorStop(.5, 'rgba(255,240,210,0)'); vv.addColorStop(1, 'rgba(60,30,10,.1)'); g.fillStyle = vv; g.fillRect(bx - pad, by - pad, bw + pad * 2, bh + pad * 2); }
+      const vv = g.createLinearGradient(FX, 0, FX + FW, 0); vv.addColorStop(0, 'rgba(255,240,210,.1)'); vv.addColorStop(.5, 'rgba(255,240,210,0)'); vv.addColorStop(1, 'rgba(60,30,10,.1)'); g.fillStyle = vv; g.fillRect(FX, FY, FW, FH); }
     g.restore();
-    g.strokeStyle = 'rgba(255,244,215,.45)'; g.lineWidth = Math.max(1, d); rr(g, bx - pad + .5, by - pad + .5, bw + pad * 2 - 1, bh + pad * 2 - 1, cs * .42); g.stroke();
+    g.strokeStyle = 'rgba(255,244,215,.45)'; g.lineWidth = Math.max(1, d); rr(g, FX + .5, FY + .5, FW - 1, FH - 1, cs * .42); g.stroke();
     // the board sits a little into the wood: a dark seam all round the field
     g.strokeStyle = rgba(pal.rim[1], .9); g.lineWidth = Math.max(1, d * 1.5); g.strokeRect(bx - d * .75, by - d * .75, bw + d * 1.5, bh + d * 1.5);
     // soil everywhere first (opened cells show it; closed tiles sit on it)
@@ -472,6 +488,7 @@ function create(canvas, opts) {
   function frame() { if (!raf) raf = requestAnimationFrame(tick); }
   function tick(now) {
     raf = 0; if (!L || !P) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    if (!canvas.getClientRects().length) { anim.splice(0).forEach(x => { try { if (x.end) x.end(); } catch (e) {} }); shake = null; dirty = true; return; }   // hidden: nothing to show, the moving things are dropped (the still picture is drawn again when it shows)
     if (dirty) drawBuffer();
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (shake) { const k = Math.max(0, 1 - (now - shake.t0) / shake.dur); if (k <= 0) shake = null; else ctx.translate(Math.sin(now / 18) * shake.a * k * L.dpr, Math.cos(now / 23) * shake.a * k * .6 * L.dpr); }
@@ -551,7 +568,7 @@ function create(canvas, opts) {
     ovl.classList.toggle('hx', !!L.hex);
     const hexSvg = L.hex ? `<svg class="hxr" viewBox="0 0 100 100">${(() => { const a = hexPts(50, 50, 44, L.ho).map(p => p.map(v => v.toFixed(1)).join(',')).join(' '); return `<polygon points="${a}"/>`; })()}</svg>` : '';
     const put = (i, cls, extra) => { const r = cellRect(i), e = document.createElement('i'); e.className = 'mb-o ' + cls; e.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.s}px;height:${r.s}px`; e.innerHTML = hexSvg + (extra || ''); ovl.appendChild(e); return e; };
-    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', L.hex ? '<svg class="hxd" viewBox="0 0 40 40"><path d="M20 8c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/><path d="M16 24a4 4 0 0 0 3 4"/></svg>' : '<svg viewBox="0 0 40 40"><path d="M20 31v-9"/><path d="M20 23c-6 1-10-2-11-8 6-1 10 2 11 8z"/><path d="M20 21c5-1 8-5 8-10-6 0-9 4-8 10z"/></svg>');
+    if (!started && !cleared && !opts.noStart && !st.open[P.s]) put(P.s, 'mb-start', '<svg class="hxd" viewBox="0 0 40 40"><path d="M20 8c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z"/><path d="M16 24a4 4 0 0 0 3 4"/></svg>');
     if (hintH) {
       hintH.from.forEach(i => put(i, 'mb-from'));
       hintH.safe.forEach(i => put(i, 'mb-safe'));
@@ -746,10 +763,11 @@ function create(canvas, opts) {
     layout();
   };
   B.reset = () => { if (!P) return; B.load(P); if (opts.onChange) opts.onChange({ type: 'reset' }); };
-  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P && !L.hex) { S = sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
+  addEventListener('nectabee', () => { SPR.clear(); if (L && P) { S = L.hex ? sprites(Math.round(L.cs * L.dpr), hpal(), L.ho) : sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } });
+  B.setSkin = p => { pal = Object.assign({ id: 'moss' }, PAL.moss, p || {}); if (L && P) { S = L.hex ? sprites(Math.round(L.cs * L.dpr), hpal(), L.ho) : sprites(Math.round(L.cs * L.dpr), pal); dirty = true; frame(); } };
   B.resize = () => layout();
   // the frame's box on the host (css px): the page lines its other bands up with it (quality-bar 2026-12-05: the control tray as wide as the board)
-  B.frame = () => { if (!L || !P) return null; if (L.hex) { const pd = opts.mini ? 0 : L.pad * .55; return { x: L.bx - pd, y: L.by - pd, w: L.bw + pd * 2, h: L.bh + pd * 2 }; } const pd = L.pad * (L.narrow ? .9 : .62); return { x: L.x0 - pd, y: L.y0 - pd, w: L.cols * L.cs + pd * 2, h: L.rows * L.cs + pd * 2 }; };
+  B.frame = () => L && P ? fRect() : null;
   // for the hero's demo and the lessons: act as the player would
   B.act = (kind, i) => kind === 'flag' ? doFlag(i) : kind === 'chord' ? doChord(i) : doReveal(i);
   B.destroy = () => { cancelAnimationFrame(raf); raf = 0; P = null; ovl.remove(); };
@@ -763,7 +781,7 @@ function thumb(cv, P, pal, o) {
   const at = o.at; let g, W, H, d;
   if (at) { g = cv.getContext('2d'); d = at.d || 1; W = at.w * d; H = at.h * d; g.save(); g.translate(at.x * d, at.y * d); }
   else { const r = cv.getBoundingClientRect(); d = window.devicePixelRatio || 1; W = Math.round(Math.max(20, r.width) * d); H = Math.round(Math.max(20, r.height) * d); cv.width = W; cv.height = H; g = cv.getContext('2d'); g.save(); }
-  if (P.hex) { thumbHive(g, W, H, P, o); g.restore(); return; }
+  if (P.hex) { thumbHive(g, W, H, P, o, Object.assign({}, PAL.honey, pal.hive || {})); g.restore(); return; }
   const rot = P.h > P.w && W / H > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
   const cs0 = Math.min(W / (cols + .6), H / (rows + .6)), cs = cs0 >= 6 ? Math.floor(cs0) : cs0, x0 = Math.round((W - cs * cols) / 2), y0 = Math.round((H - cs * rows) / 2);   // whole device px per cell: no seams
   // which cells show opened: the start's opening, or a share of the board (by distance from the start), or all
@@ -783,8 +801,8 @@ function thumb(cv, P, pal, o) {
   if (!at && !o.open && !o.mask && cs >= 8) { const x = P.s % P.w, y = (P.s / P.w) | 0, c = rot ? y : x, r = rot ? x : y; g.strokeStyle = rgba(pal.glow, .8); g.lineWidth = Math.max(1, cs * .08); g.beginPath(); g.arc(x0 + (c + .5) * cs, y0 + (r + .5) * cs, cs * .62, 0, 6.283); g.stroke(); }
   g.restore();
 }
-function thumbHive(g, W, H, P, o) {
-  const hp = PAL.honey, S3 = Math.sqrt(3), U = [];
+function thumbHive(g, W, H, P, o, hp) {
+  hp = hp || PAL.honey; const S3 = Math.sqrt(3), U = [];
   for (let i = 0; i < P.N; i++) { if (!P.on[i]) { U.push(null); continue; } const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
   const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; U.forEach(u => { if (!u) return; const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - 1); b = Math.max(b, X + 1); c = Math.min(c, Y - 1); d = Math.max(d, Y + 1); }); return { x0: a, w: b - a, y0: c, h: d - c }; };
   const f = bx => Math.min(W / (bx.w + .4), H / (bx.h + .4)), b0 = box(false), b1 = box(true), rot = f(b1) > f(b0) * 1.08, bx = rot ? b1 : b0, r = f(bx), ho = rot ? 2 : 1;
@@ -801,5 +819,22 @@ function thumbHive(g, W, H, P, o) {
   if (o.ring) o.ring.forEach(i => { const [x, y] = C(i); hexPath(g, x, y, r * .9, ho); g.strokeStyle = rgba(hp.glow, .95); g.lineWidth = Math.max(1.5, r * .18); g.stroke(); });
   if (!o.open && !o.mask && r >= 4) { const [x, y] = C(P.s); hexPath(g, x, y, r * 1.05, ho); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1, r * .16); g.stroke(); }
 }
-window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites };
+// the cell a board area of W×H css px gives this board (the same rules as layout()/hexLayout() on a wide area, not a phone): app.js
+// compares the PC layouts (the bands beside the board or above and under it) and takes the one with the bigger cells
+function fitFor(P, W, H, cap, padU = .5) {
+  // → { cs: the cell (css px), w, h: the board area that holds this board at that cell — the board and its margin, no more (PC sizes its
+  // board area to it: the frame is cut to the board's own shape, 2026-12-05 ユーザー「盤面のサイズを大きくできるはず」) }
+  if (P.hex) {
+    const S3 = Math.sqrt(3), U = [];
+    for (let i = 0; i < P.N; i++) { if (!P.on[i]) continue; const x = i % P.w, y = (i / P.w) | 0; U.push([(x + (y & 1) * .5) * S3, y * 1.5]); }
+    const box = rot => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const hx = rot ? 1 : S3 / 2, hy = rot ? S3 / 2 : 1; U.forEach(u => { const X = rot ? u[1] : u[0], Y = rot ? u[0] : u[1]; a = Math.min(a, X - hx); b = Math.max(b, X + hx); c = Math.min(c, Y - hy); d = Math.max(d, Y + hy); }); return { w: b - a, h: d - c }; };
+    const fit = bx => Math.min((W - 8) / (bx.w + padU * 2), (H - 8) / (bx.h + padU * 2), cap > 0 ? cap / S3 : 1e9);
+    const b0 = box(false), b1 = box(true), f0 = fit(b0), f1 = fit(b1), rot = f1 > f0 * 1.08, r = rot ? f1 : f0, bx = rot ? b1 : b0;
+    return { cs: 2 * r, w: Math.ceil((bx.w + padU * 2) * r + 8), h: Math.ceil((bx.h + padU * 2) * r + 8) };
+  }
+  const rot = P.h > P.w && W / Math.max(1, H) > 1.12, cols = rot ? P.h : P.w, rows = rot ? P.w : P.h;
+  const cs = Math.min((W - 8) / (cols + .64), (H - 8) / (rows + .64), cap > 0 ? cap : 1e9);
+  return { cs, w: Math.ceil((cols + .64) * cs + 8), h: Math.ceil((rows + .64) * cs + 8) };
+}
+window.MineBoard = { create, thumb, PAL, NUMC, NUMC_HEX, sprites, fitFor };
 })();

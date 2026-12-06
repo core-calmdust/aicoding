@@ -38,7 +38,7 @@ const MSG = { ja: 'ちがいます。ビショップはナナメにしか進め�
         const v = window.__rtVis(), m = typeof v.o.mount === 'string' ? document.querySelector(v.o.mount) : v.o.mount, rt = m.querySelector('.rt');
         const R = el => el.getBoundingClientRect(), iss = [];
         // tiny text outside the board
-        rt.querySelectorAll('*').forEach(el => { if (el.closest('.rt-board') || el.closest('svg')) return; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return; const r = R(el); if (!r.width) return; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) return; const fs = parseFloat(cs.fontSize); if (fs < 12) iss.push(`tiny ${fs}px "${el.textContent.trim().slice(0, 10)}"`); });
+        rt.querySelectorAll('*').forEach(el => { if (el.closest('.rt-board') || el.closest('svg') || el.closest('[data-art]')) return;   // (pictures: a card's printed letters are art, not text) if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return; const r = R(el); if (!r.width) return; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) return; const fs = parseFloat(cs.fontSize); if (fs < 12) iss.push(`tiny ${fs}px "${el.textContent.trim().slice(0, 10)}"`); });
         const api = window.__rtApi; const task = rt.querySelector('.rt-task'), text = rt.querySelector('.rt-text'), bar = rt.querySelector('.rt-bar');
         const vis = (el) => { const r = R(el); const y = Math.min(r.bottom - 2, innerHeight - 1); const x = r.left + Math.min(20, r.width / 2); const h = document.elementFromPoint(x, y); return h && (el.contains(h) || h.contains(el)); };
         const check = (tag) => {

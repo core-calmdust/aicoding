@@ -9,7 +9,7 @@
 <style>:root{--gob-base:#3a1422;--gob-face:#463138;--gob-face-h:#523941;--gob-face-a:#3d2a30;--gob-face-d:#36262b;--gob-rim:#674b53;--gob-rim-h:#84636c;--gob-rim-d:#6a404e;--gob-rim2:#764253;--gob-rim2-h:#a26377;--gob-ink:#f2eae0;--gob-sub:#e3cbc3;--gob-ink-d:#8c6772}   /* 主ボタン・副ボタンの色＝ダイアログの地 #3a1422 と同じ色相で控えめに（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=2l14"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#180c06">
 <meta name="description" content="アラブ世界からヨーロッパへ広まった古典ボードゲーム「アルケルケ」。相手の駒を跳び越えて取る、チェッカーの祖先。20段階AI、対人・オンライン対戦。登録不要でスマホでも遊べます。">
 <title>アルケルケ — 世界のボドゲ大百科</title>
@@ -887,7 +887,8 @@ html[data-bd=abstract] .reserve .lbl{color:#6e4e38;text-shadow:none}
 html[data-bd=lamba]{--wimg:url(img/lamba-sivy.webp);--edge:#3b2470;--wdl:#f6f3ea}
 html[data-bd=lamba][data-rule=dimy]{--wimg:url(img/lamba-dimy.webp)}
 html[data-bd=lamba][data-rule=telo]{--wimg:url(img/lamba-telo.webp)}
-html[data-bd=lamba] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:0 0 0 calc(var(--cell) * .06) #4a2d8c,0 calc(var(--cell) * .1) 0 calc(var(--cell) * .06) #2c1a5c,0 40px 70px -26px rgba(0,0,0,.85)}
+/* (2026-12-05 揃い: the mat's rim drawn inside the frame — outside it stood 3–4 px past the cards' edges) */
+html[data-bd=lamba] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:inset 0 0 0 calc(var(--cell) * .06) #4a2d8c,0 calc(var(--cell) * .1) 0 0 #2c1a5c,0 40px 70px -26px rgba(0,0,0,.85)}
 html[data-bd=lamba] .lines{filter:drop-shadow(0 0 calc(var(--cell) * .02) rgba(0,0,0,.35))}
 html[data-bd=lamba] .lines .ln{stroke:#f6f3ea;stroke-width:.04;opacity:.95}
 html[data-bd=lamba] .lines .ln.dg{opacity:.9}
@@ -940,7 +941,7 @@ html[data-pcs=mono] .pdisc.p1{background:#ece5d6} html[data-pcs=mono] .pdisc.p2{
 html[data-bd=lambared]{--wimg:url(img/lambared-sivy.webp);--edge:#2a1a20;--wdl:#fbf0dc}
 html[data-bd=lambared][data-rule=dimy]{--wimg:url(img/lambared-dimy.webp)}
 html[data-bd=lambared][data-rule=telo]{--wimg:url(img/lambared-telo.webp)}
-html[data-bd=lambared] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:0 0 0 calc(var(--cell) * .06) #3a2028,0 calc(var(--cell) * .1) 0 calc(var(--cell) * .06) #1e1014,0 40px 70px -26px rgba(0,0,0,.85)}
+html[data-bd=lambared] .frame{background:var(--wimg) 0 0 / 100% 100%;box-shadow:inset 0 0 0 calc(var(--cell) * .06) #3a2028,0 calc(var(--cell) * .1) 0 0 #1e1014,0 40px 70px -26px rgba(0,0,0,.85)}
 html[data-bd=lambared] .lines{filter:drop-shadow(0 0 calc(var(--cell) * .02) rgba(0,0,0,.4))}
 html[data-bd=lambared] .lines .ln{stroke:#fbf0dc;stroke-width:.04;opacity:.95}
 html[data-bd=lambared] .lines .pt{fill:#fbf0dc;opacity:1;r:.12}
@@ -1683,7 +1684,7 @@ window.OL_VARIANTS = ['alq', 'alqf']; window.OL_DB_PREFIX = 'alq/';
     };
     fit(); addEventListener('resize', fit);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}   // (the iframe took the room / record links along)
-  } else document.write('<script src="../fanorona/i18n.js?v=fb5l14-nd1"><\/script><script src="../fanorona/pzwhy.js?v=1"><\/script><script src="i18n-alq.js?v=7"><\/script><script src="../fanorona/i18n-online.js?v=l14b"><\/script><script src="../shared/pzbook.js?v=10sk"><\/script><script src="../shared/placement.js?v=1l14"><\/script><script src="../shared/rulesoffer.js?v=24l14j"><\/script><script src="../shared/headerbar.js?v=75"><\/script><script src="../shared/flipbtn.js?v=5fs"><\/script><script src="../shared/cardbar.js?v=15l14"><\/script><script src="../shared/watchpause.js?v=2l14"><\/script><script src="../shared/tick.js?v=2l14"><\/script><script src="../shared/ruletour.js?v=36tw"><\/script><script src="../fanorona/engine.js?v=fb5s-pro1-mt1-aq4"><\/script><script src="firebase-config.js?v=1sh1"><\/script><script src="../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="../fanorona/online.js?v=fb3pfsh1"><\/script><script src="../shared/resign.js?v=3l14"><\/script><script src="../shared/drawoffer.js?v=1l14"><\/script><script src="../fanorona/rvbox.js?v=fb3-l14-mt1"><\/script><script src="../shared/coachkit.js?v=17l14"><\/script><script src="../shared/record.js?v=17"><\/script><script src="../fanorona/coach.js?v=fb5sq-ls"><\/script><script src="../fanorona/coach-i18n.js?v=fb6"><\/script><script src="../shared/export.js?v=9l14"><\/script><script src="../shared/mtengine.js?v=15"><\/script><script>MTEngine.init({ sw: "sw.js?v=1", light: true }); if (MTEngine.coi && window.FanoronaOnline) FanoronaOnline.available = false;<\/script><script src="../fanorona/app.js?v=fb9rh1-crllv-dr1-rc1-l14-ai1-pro1-aim2-mt3-ybw1-pl1-nd1-aqpz1-aqmt1-rp1-pk1-pd1-aqn1-qa2-ns1-aq4-pzw1-lsf1"><\/script><script src="../fanorona/online-ui.js?v=fb2p-dr1"><\/script><script src="../fanorona/landtabs.js?v=fb5"><\/script><script src="../shared/pickdrop.js?v=8l14"><\/script><script src="../shared/ngtabs.js?v=38"><\/script><script src="../shared/nglux.js?v=24l16"><\/script><script src="../shared/resumeng.js?v=1l14"><\/script>');
+  } else document.write('<script src="../fanorona/i18n.js?v=fb5l14-nd1"><\/script><script src="../fanorona/pzwhy.js?v=1"><\/script><script src="i18n-alq.js?v=7"><\/script><script src="../fanorona/i18n-online.js?v=l14b"><\/script><script src="../shared/pzbook.js?v=10sk"><\/script><script src="../shared/placement.js?v=1l14"><\/script><script src="../shared/rulesoffer.js?v=24l14j"><\/script><script src="../shared/headerbar.js?v=75"><\/script><script src="../shared/flipbtn.js?v=5fs"><\/script><script src="../shared/cardbar.js?v=15l14"><\/script><script src="../shared/watchpause.js?v=2l14"><\/script><script src="../shared/tick.js?v=2l14"><\/script><script src="../shared/ruletour.js?v=40tw"><\/script><script src="../fanorona/engine.js?v=fb5s-pro1-mt1-aq4"><\/script><script src="firebase-config.js?v=1sh1"><\/script><script src="../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="../fanorona/online.js?v=fb3pfsh1"><\/script><script src="../shared/resign.js?v=3l14"><\/script><script src="../shared/drawoffer.js?v=1l14"><\/script><script src="../fanorona/rvbox.js?v=fb3-l14-mt1"><\/script><script src="../shared/coachkit.js?v=17l14"><\/script><script src="../shared/record.js?v=17"><\/script><script src="../fanorona/coach.js?v=fb5sq-ls"><\/script><script src="../fanorona/coach-i18n.js?v=fb6"><\/script><script src="../shared/export.js?v=9l14"><\/script><script src="../shared/mtengine.js?v=15"><\/script><script>MTEngine.init({ sw: "sw.js?v=1", light: true }); if (MTEngine.coi && window.FanoronaOnline) FanoronaOnline.available = false;<\/script><script src="../fanorona/app.js?v=fb9rh1-crllv-dr1-rc1-l14-ai1-pro1-aim2-mt3-ybw1-pl1-nd1-aqpz1-aqmt1-rp1-pk1-pd1-aqn1-qa2-ns1-aq4-pzw1-lsf1"><\/script><script src="../fanorona/online-ui.js?v=fb2p-dr1"><\/script><script src="../fanorona/landtabs.js?v=fb5"><\/script><script src="../shared/pickdrop.js?v=8l14"><\/script><script src="../shared/ngtabs.js?v=38"><\/script><script src="../shared/nglux.js?v=24l16"><\/script><script src="../shared/resumeng.js?v=1l14"><\/script>');
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->

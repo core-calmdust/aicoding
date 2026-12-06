@@ -12,7 +12,7 @@
 'use strict';
 const W = require('./pw.js'), fs = require('fs');
 const OUT = process.argv[2] || '/tmp/nobi-ui'; fs.mkdirSync(OUT, { recursive: true });
-const SIZES = [[1920, 1080, 1], [1440, 900, 1], [1024, 768, 2], [390, 844, 3]].filter(([w]) => !process.env.UA_W || process.env.UA_W.split(',').includes(String(w)));
+const SIZES = (process.env.UA_SZ ? process.env.UA_SZ.split(',').map(x => x.split('x').map(Number)).map(([w, h]) => [w, h, w < 760 ? 3 : w <= 1024 ? 2 : 1]) : [[1920, 1080, 1], [1440, 900, 1], [1024, 768, 2], [390, 844, 3]]).filter(([w]) => !process.env.UA_W || process.env.UA_W.split(',').includes(String(w)));
 const TONES = (process.env.UA_T || 'day,night').split(',');
 const LANGS = (process.env.UA_L || 'ja,de,ar,ru,hi').split(',');
 const ALL = (process.env.UA_S || 'home,stages,level,play,clear,lvdone,settings,rules,gacha,zukan,rank,flow').split(','), MAIN = ['home', 'play', 'clear', 'settings', 'level'];
@@ -35,7 +35,8 @@ function audit(o) {
   const PL = '.card,.pbar,.ppal,.pnote,.pctl,.tabs,.lv,.stt,.dcard,.top,.cbox,.btn,.ib,.cb,.segs,.ccoin,.sgbar';
   const plates = [...scope.querySelectorAll(PL)].filter(vis);
   if (!ov && document.body.dataset.screen === 'play') { const tp = document.querySelector('header.top'); if (tp && vis(tp)) plates.push(tp); }
-  for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) { const a = plates[i], b = plates[j]; if (a.contains(b) || b.contains(a)) continue;
+  const pinned = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'sticky' || ps === 'fixed') return true; } return false; };   /* (a sticky bar over the list scrolling under it is meant) */
+  for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) { const a = plates[i], b = plates[j]; if (a.contains(b) || b.contains(a)) continue; if (pinned(a) !== pinned(b)) continue;
     const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect(); const ix = Math.min(A.right, B2.right) - Math.max(A.left, B2.left), iy = Math.min(A.bottom, B2.bottom) - Math.max(A.top, B2.top);
     if (ix > 3 && iy > 3) out.overlap.push(`${name(a)} × ${name(b)} (${Math.round(ix)}×${Math.round(iy)})`); }
   // the room against the plates
@@ -51,7 +52,9 @@ function audit(o) {
   const cv1 = document.createElement('canvas'); cv1.width = cv1.height = 1; const g1 = cv1.getContext('2d', { willReadFrequently: true });
   const lum = c => { if (!c || c === 'transparent') return null; g1.clearRect(0, 0, 1, 1); g1.fillStyle = '#000'; g1.fillStyle = c; g1.fillRect(0, 0, 1, 1); const d = g1.getImageData(0, 0, 1, 1).data; if (!d[3]) return { L: 0, a: 0 };
     const [r, g, b] = [d[0], d[1], d[2]].map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return { L: .2126 * r + .7152 * g + .0722 * b, a: d[3] / 255 }; };
-  const bgOf = e => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage && s.backgroundImage !== 'none' && !/^linear-gradient\(rgba?\(255, 255, 255, 0\.1/.test(s.backgroundImage)) return null; const l = lum(s.backgroundColor); if (l && l.a > .85) return l; } return null; };
+  // (2026-12-06) a pixel box (border-image … fill, app.js pxBoxes) has no background colour: its face is the commonest fill of its 12 × 12 dots
+  const boxFace = s => { const m = /^url\("data:image\/svg\+xml,([^"]+)"\)/.exec(s.borderImageSource || ''); if (!m) return null; const n = {}; let best = null; for (const x of decodeURIComponent(m[1]).matchAll(/fill="(rgb\([^)]+\))"/g)) { n[x[1]] = (n[x[1]] || 0) + 1; if (!best || n[x[1]] > n[best]) best = x[1]; } return best ? lum(best) : null; };
+  const bgOf = e => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); const bf = boxFace(s); if (bf) return bf; if (s.backgroundImage && s.backgroundImage !== 'none' && !/^linear-gradient\(rgba?\(255, 255, 255, 0\.1/.test(s.backgroundImage)) return null; const l = lum(s.backgroundColor); if (l && l.a > .85) return l; } return null; };
   const seen = new Set();
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) { const tn = walker.currentNode; if (!tn.textContent.trim()) continue; const e = tn.parentElement; if (!e || seen.has(e) || !vis(e)) continue; seen.add(e); if (e.closest('svg, canvas, .aqfx, [aria-hidden="true"]')) continue; const deco = !!e.closest('.cstars, .tabs button');   /* (the tabs' pill is a separate element under the label: its contrast is checked by eye) */
@@ -71,6 +74,11 @@ function audit(o) {
     if (!scrolledAway(e).inside && (r.right > innerWidth + 1 || r.left < -1 || (r.bottom > innerHeight + 1 && !ov && document.body.dataset.screen === 'play'))) out.clip.push(`${name(e)} off the window`);
     for (let p = e.parentElement; p && p !== scope.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (/auto|scroll/.test(ps.overflowY + ps.overflowX)) break; if (/hidden|clip/.test(ps.overflow + ps.overflowY + ps.overflowX)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 2 || r.right > q.right + 2 || r.top < q.top - 2 || r.left < q.left - 2) { out.clip.push(`${name(e)} cut by ${name(p).slice(0, 30)}`); } break; } } }
   if (document.body.dataset.screen === 'play' && !ov && document.documentElement.scrollHeight > innerHeight + 2) out.clip.push(`play page ${document.documentElement.scrollHeight}px tall`);
+  // (review 4) things cut inside a plate (an icon button pushed out of a clipped plate) and the result card's buttons out of reach
+  for (const e of scope.querySelectorAll('#play .pside button, #play .pside svg, #play .pcol2 button, #play .pctl button, .cbox .cact .btn')) { if (!e.getClientRects().length) continue; const r = e.getBoundingClientRect();
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p); if (/hidden|clip|auto|scroll/.test(ps.overflow + ps.overflowY + ps.overflowX)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.left < q.left - 1) out.clip.push(`${name(e)} not whole inside ${name(p).slice(0, 24)}`); break; } }
+    if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.clip.push(`${name(e)} off the window`); }
+  if (ov && ov.classList.contains('cbox')) { const nx = document.querySelector('#cNext, #cHome'); if (nx) { const r = nx.getBoundingClientRect(), q = ov.getBoundingClientRect(); if (r.bottom > Math.min(q.bottom, innerHeight) + 1) out.clip.push(`the result card's ${nx.id} below the card (${Math.round(r.bottom)} > ${Math.round(Math.min(q.bottom, innerHeight))})`); } }
   // layout facts: edges, gaps, plate sizes (listed in the report, judged by eye and by the rules below)
   const L = {}; const R = e => { if (!e || !vis(e)) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
   if (document.body.dataset.screen === 'play' && window.NobiApp && NobiApp.board && NobiApp.board.puzzle && !ov) { const B = NobiApp.board, m = B.metrics, wr = document.getElementById('pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
@@ -78,10 +86,13 @@ function audit(o) {
     L.side = R(document.getElementById('pSide')); L.ctl = R(document.querySelector('.pctl')); L.bar = R(document.querySelector('.pbar')); L.pal = R(document.getElementById('pPal')); L.note = R(document.getElementById('pNote'));
     const wl = document.getElementById('play').classList.contains('wl'), wt = document.getElementById('play').classList.contains('wt');
     out.align = [];
-    if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; if (fh >= 420) { for (const [n, b] of [['left column', L.side], ['right column', L.ctl]]) { if (Math.abs(b[1] - L.frame[1]) > 2) out.align.push(`${n} top ${b[1]} ≠ frame ${L.frame[1]}`); if (Math.abs(b[3] - L.frame[3]) > 2) out.align.push(`${n} bottom ${b[3]} ≠ frame ${L.frame[3]}`); } }
-      if (Math.abs((L.side[2] - L.side[0]) - (L.ctl[2] - L.ctl[0])) > 2) out.align.push(`columns ${L.side[2] - L.side[0]} / ${L.ctl[2] - L.ctl[0]} wide`);
-      if (Math.abs(L.side[0] - (innerWidth - L.ctl[2])) > 2) out.align.push(`outer margins ${L.side[0]} / ${innerWidth - L.ctl[2]}`); }
+    if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; { const fm = (L.frame[1] + L.frame[3]) / 2; for (const [n, b] of [['left column', L.side], ['right column', R(document.getElementById('pCol2')) || L.ctl]]) { if (Math.abs((b[1] + b[3]) / 2 - fm) > 3) out.align.push(`${n} middle ${(b[1] + b[3]) / 2} ≠ frame ${fm}`); if (b[1] < L.frame[1] - 2 && b[3] - b[1] <= fh) out.align.push(`${n} above the frame`); } }   /* (review 5: the columns are as tall as their contents, centred on the room) */
+      // (2026-12-06 Fable) one plate on the left, three icon keys on the right: both right beside the room at the same gap (the room itself is
+      // the window's centre — the centre criterion)
+      const c2 = R(document.getElementById('pCol2')) || L.ctl; const gl = L.frame[0] - L.side[2], gr = c2[0] - L.frame[2];
+      if (Math.abs(gl - gr) > 2) out.align.push(`gaps to the room ${gl} / ${gr}`); if (Math.max(gl, gr) > 64) out.align.push(`columns ${gl}/${gr}px from the room (review 4: floating)`); if (Math.min(gl, gr) < 8) out.align.push(`columns touch the room (${gl}/${gr})`); }
     if (wt && L.side && L.ctl) { if (Math.abs(L.side[0] - L.ctl[0]) > 2 || Math.abs(L.side[2] - L.ctl[2]) > 2) out.align.push(`row ${L.side[0]}–${L.side[2]} / band ${L.ctl[0]}–${L.ctl[2]}`);
+      for (const [n, b] of [['row', L.side], ['band', L.ctl]]) if (Math.abs(b[0] - L.frame[0]) > 2 || Math.abs(b[2] - L.frame[2]) > 2) out.align.push(`${n} ${b[0]}–${b[2]} vs frame ${L.frame[0]}–${L.frame[2]} (review 4: ±81)`);
       const kids = [...document.getElementById('pSide').children].filter(vis).map(R); const tops = new Set(kids.map(b => b[1])), hs = new Set(kids.map(b => b[3] - b[1])); if (tops.size > 1 || hs.size > 1) out.align.push(`row plates tops ${[...tops]} heights ${[...hs]}`); }
     if (!wl && L.pal && L.ctl) { if (Math.abs(L.pal[0] - L.frame[0]) > 3 || Math.abs(L.pal[2] - L.frame[2]) > 3) out.align.push(`label ${L.pal[0]}–${L.pal[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); if (Math.abs(L.ctl[0] - L.frame[0]) > 3 || Math.abs(L.ctl[2] - L.frame[2]) > 3) out.align.push(`band ${L.ctl[0]}–${L.ctl[2]} vs frame ${L.frame[0]}–${L.frame[2]}`); }
     // the plates as one part: padding and frame
@@ -102,8 +113,9 @@ function audit(o) {
       const phone = w < 760, tag = `${w}×${h} ${tn} ${lang}`;
       const ctx = await W.context(b, phone ? Object.assign({}, W.devices['iPhone 13']) : { viewport: { width: w, height: h }, deviceScaleFactor: dpr });
       const pg = await ctx.newPage(); pg.on('pageerror', e => rows.push({ tag, scr: 'js', k: 'overflow', v: [e.message] }));
-      await pg.addInitScript(([t, l]) => { localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, st: Object.fromEntries(Array.from({ length: 29 }, (_, i) => ['2-' + (i + 1), { s: 3, t: 9000 }])) })); }, [tn, lang]);
-      const open = async q => { await pg.goto(W.BASE + 'nobiru/?mock=1' + (q || ''), { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1100); };
+      await pg.addInitScript(([t, l]) => { localStorage.setItem('aicoding-lang', l); localStorage.setItem('aicoding-nobiru-aq', t); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'テスト', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 }, st: Object.fromEntries(Array.from({ length: 29 }, (_, i) => ['2-' + (i + 1), { s: 3, t: 9000 }])) })); }, [tn, lang]);
+      const open = async q => { await pg.goto(W.BASE + 'nobiru/?mock=1' + (q || ''), { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1100);
+        for (let k = 0; k < 4; k++) { if (await pg.evaluate(() => document.getElementById('mw').hidden)) break; await pg.evaluate(() => { const b = document.querySelector('#mw .mact .btn, #mw .mclose'); b && b.click(); }); await pg.waitForTimeout(600); } };   /* (the day's stamp card when the date turns) */
       const skip = async () => { for (let i = 0; i < 8; i++) { const on = await pg.evaluate(() => { const e = document.getElementById('lvx'); return !!(e && !e.hidden); }); if (!on) break; await pg.evaluate(() => { const e = document.getElementById('lvx'); e.onpointerdown && e.onpointerdown(); e.onpointerdown && e.onpointerdown(); }); await pg.waitForTimeout(500); } };
       const solve = async () => { await pg.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; for (let i = 1; i < P.sol.length; i++) { if (B.state.path.length > i) continue; B.go(E.dirOf(P, B.state.path[B.state.path.length - 1], P.sol[i])); } }); await pg.waitForFunction(() => !document.getElementById('clearOv').hidden, null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2600); };
       const pixContrast = async () => {   // text over pictures: the background read from the screenshot's pixels round the text box

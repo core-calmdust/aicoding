@@ -43,17 +43,17 @@ let dWorker = null, dWait = {};
 function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); const t0 = today(); Object.keys(o).forEach(x => { if (x < t0) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
 function dailyKnown(d, k) {
   const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
-  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V && (J.s2 || 1) === (HE.DSUB || 1)) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
   return null;
 }
-function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V })); } return Q; }
+function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V, s2: HE.DSUB })); } return Q; }
 function dailyGet(d, k, cb) {
   const P = dailyKnown(d, k); if (P) { cb(P); return; }
   const key = d + ':' + k; if (dWait[key]) { dWait[key].push(cb); return; } dWait[key] = [cb];
   const done = Q => { const l = dWait[key] || []; delete dWait[key]; l.forEach(f => f(Q)); };
   try {
     if (!dWorker) { const se = document.querySelector('script[src^="engine.js"]'), src = se ? se.src : new URL('engine.js', location.href).href;
-      dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V}):null]);};`], { type: 'text/javascript' })));
+      dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V,s2:E.DSUB}):null]);};`], { type: 'text/javascript' })));
       dWorker.onmessage = e => { const [d2, k2, J] = e.data; if (!J) { done2(d2, k2, dailyNow(d2, k2)); return; } dailyStore(d2, k2, J); done2(d2, k2, dailyKnown(d2, k2)); };
       dWorker.onerror = () => { const ks = Object.keys(dWait); dWorker = null; ks.forEach(x => { const [a, b] = x.split(':'); done2(a, b, dailyNow(a, b)); }); }; }
     dWorker.postMessage([d, k]);
@@ -73,6 +73,12 @@ const MUSH_IC = '<svg viewBox="0 0 24 24" class="mic"><ellipse class="w" cx="9.5
 // '1-1'…; the hive's are 'h1-1'…). STAGES is the set on show (DB.set), SETS holds both.
 let SETS = { hive: null, classic: null };
 const setPre = () => DB.set === 'classic' ? '' : 'h';
+// (2026-12-05) ネクタ's face (the guide; her name is the i18n key 'necta'): on hints, the result card and the lessons' tasks
+// (2026-12-05 ユーザーが選んだ「B もちふわ」) drawn by bee.js: にっこり on hints and lessons, the result card's face follows the stars
+// (応援 for ★★★ and a finished chapter, にっこり otherwise), がっかり on the card after a bee
+// (2026-12-05 独立レビュー「顔だけでなく体も見える大きさに」) the whole bee — wings, the white fluffy collar, the scarf — at 44〜64 px
+const nectaFace = e => window.NectaBee ? NectaBee.svg(e, { fx: false }, 'nface nfull') : '';
+const NECTA_FACE = nectaFace('happy');
 const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
 const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === 'h');
 const clearedSet = () => keysOf(DB.set === 'classic' ? 'classic' : 'hive').length;
@@ -98,6 +104,50 @@ const pz = J => HE.parse(J);
 // the skin's board palette (skins.js) for the thumbnails
 const pal = () => (M && M.boardPal ? M.boardPal() : null);
 
+// the hive's boards (hive.json): 3 = 2026-12-06, the later chapters need more than the basic reading (独立レビュー1); 4 = 2026-12-06, chapters 5・8・11・19・20 rebuilt with three shapes and every chapter reordered (独立レビュー2)
+const HIVE_V = 4;
+// the classic boards (stages.json): 4 = 2026-12-06, chapters 15〜20 keep to 15 rows (独立レビュー8)
+const CLASSIC_V = 4;
+// ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
+// （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
+// shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
+const ERRK = 'aicoding-mines-errlog';
+function logErr(where, e) {
+  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'), m = String((e && e.message) || e || '?').slice(0, 300), s = String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ').slice(0, 600);
+    L.push({ t: new Date().toISOString(), w: where, m, s, v: (document.querySelector('script[src^="app.js"]') || {}).src ? document.querySelector('script[src^="app.js"]').src.split('?v=')[1] : '', ua: navigator.userAgent.slice(0, 160) });
+    localStorage.setItem(ERRK, JSON.stringify(L.slice(-12))); } catch (er) {}
+}
+addEventListener('error', e => logErr('window', e.error || e.message));
+addEventListener('unhandledrejection', e => logErr('promise', e.reason));
+// the last word after a throw: ホーム with its tabs, nothing over it, the history bookkeeping cleared
+function rescueHome() {
+  try { const pv = document.getElementById('pauseOv'); if (pv) pv.hidden = true; } catch (e) {}
+  try { if (typeof closeOverlays === 'function') closeOverlays(); } catch (e) {}
+  try { navIgnore = 0; navFix = null; navPop = false; appDepth = 0; navStack.length = 1; } catch (e) {}
+  try { G = null; stopTimer(); } catch (e) {}
+  try { document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== 'home'; }); document.body.dataset.screen = 'home'; moveTabs(); } catch (e) {}
+  try { const k = curTab || 'daily'; document.querySelectorAll('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; }); document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); } catch (e) {}
+}
+// (2026-12-06 独立レビュー2) the last 30 taps, for a report of "a tap did nothing": what was under the finger, whether its click came,
+// the scroll (where, and how long after the last move), the history (length, state), the screen and tab, the visual viewport.
+// Kept in localStorage; 設定 shows it beside 「エラーの記録」 with a copy button.
+const TAPK = 'aicoding-mines-taplog';
+const tapLog = (() => { try { return JSON.parse(localStorage.getItem(TAPK) || '[]'); } catch (e) { return []; } })();
+let lastScrollT = 0, tapSaveT = 0, lastInputT = 0;
+addEventListener('keydown', () => { lastInputT = Date.now(); }, { capture: true, passive: true });
+addEventListener('scroll', () => { lastScrollT = Date.now(); }, { passive: true, capture: true });
+const tapDesc = e => { if (!e || !e.tagName) return '?'; const b = e.closest('button, a, [data-t], canvas') || e; return (b.tagName.toLowerCase() + (b.id ? '#' + b.id : '') + (b.dataset && b.dataset.t ? '[t=' + b.dataset.t + ']' : '') + (typeof b.className === 'string' && b.className ? '.' + b.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 60); };
+const tapSave = () => { clearTimeout(tapSaveT); tapSaveT = setTimeout(() => { try { localStorage.setItem(TAPK, JSON.stringify(tapLog.slice(-30))); } catch (e) {} }, 300); };
+document.addEventListener('pointerdown', e => {
+  lastInputT = Date.now();
+  try { const vv = window.visualViewport, st = history.state;
+    tapLog.push({ t: new Date().toISOString().slice(11, 23), on: tapDesc(e.target), x: Math.round(e.clientX), y: Math.round(e.clientY), pt: e.pointerType, up: 0, click: 0,
+      sy: Math.round(scrollY), sinceScroll: lastScrollT ? Date.now() - lastScrollT : -1, hl: history.length, hs: st ? JSON.stringify(st).slice(0, 80) : 'null',
+      scr: document.body.dataset.screen, tab: typeof curTab === 'string' ? curTab : '', vv: vv ? [Math.round(vv.width), Math.round(vv.height), Math.round(vv.offsetTop), +vv.scale.toFixed(2)].join(',') : '' });
+    if (tapLog.length > 30) tapLog.splice(0, tapLog.length - 30); tapSave(); } catch (er) {} }, { capture: true, passive: true });
+document.addEventListener('pointerup', () => { const l = tapLog[tapLog.length - 1]; if (l) { l.up = 1; tapSave(); } }, { capture: true, passive: true });
+document.addEventListener('click', () => { const l = tapLog[tapLog.length - 1]; if (l) { l.click = 1; l.after = { scr: document.body.dataset.screen, tab: typeof curTab === 'string' ? curTab : '' }; tapSave(); } }, { capture: true, passive: true });
+const guard = (fn, where) => function () { try { return fn.apply(this, arguments); } catch (e) { logErr(where, e); rescueHome(); } };
 // ---------------------------------------------------------------- screens
 // ---- history (2026-12-02 ユーザー「スワイプで前の画面に戻りたい」): home → a level's stages → a stage. Going deeper pushes an entry,
 // so the browser's back (iOS edge swipe, Android back button) comes back inside the game, never off the site; going back inside
@@ -126,7 +176,8 @@ function appBack() { if (appDepth > 0 && history.state && history.state.scr && h
 // never shows anything new — a history move still on its way swallowed it, or it landed on a leftover entry of the same screen (a dialog's)
 // — left the button dead: after 650 ms on the same screen, the screen above is shown directly.
 function histBack(up) { const s0 = document.body.dataset.screen; clearTimeout(histBack.t); try { history.back(); } catch (e) { up(); return; } histBack.t = setTimeout(() => { if (document.body.dataset.screen === s0) up(); }, 650); }
-addEventListener('popstate', e => {
+addEventListener('popstate', e => { try { onPop(e); } catch (er) { logErr('popstate', er); rescueHome(); } });
+function onPop(e) {
   cancelAuto(); const wasHome = document.body.dataset.screen === 'home';
   // a dialog first: the shared ones (gacha, book, skins — shared code with its own history entry and close) are left to their own
   // handler; this game's own dialog is closed and the screen's entry put back — no screen change either way
@@ -134,7 +185,7 @@ addEventListener('popstate', e => {
   if (navIgnore > 0 && Date.now() - navIgnoreT > 1500) { navIgnore = 0; navFix = null; }
   if (navIgnore > 0) { navIgnore--; if (navFix) { try { if (navFix.add) history.pushState(navFix.st, ''); else history.replaceState(navFix.st, ''); } catch (er) {} navFix = null; } return; }   // a go(-n) of navNote: the screen is already shown
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
-  if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
+  if ([...document.querySelectorAll('.ssk-ov, [data-hmodal]')].some(x => !x.hidden && x.getClientRects().length)) return;   // (only one on screen: a left-over hidden one held every back)
   if (!$('#mw').hidden) { closeModal(true); return; }
   const st = e.state || { scr: 'home' };
   closeOverlays();
@@ -149,7 +200,7 @@ addEventListener('popstate', e => {
   appDepth = DEPTH[st.scr] || 0;
   while (navStack.length > 1 && navStack[navStack.length - 1] > appDepth) navStack.pop();
   if (navStack[navStack.length - 1] < appDepth) navStack.push(appDepth);
-});
+}
 // home tabs (2026-12-02 ユーザー「左右スワイプで一つ前のページに戻る」): away from ホーム, one spare entry, pushed on the tap, so the back
 // swipe / back button comes to ホーム first, like まいにち数独; back on ホーム to it again takes the spare entry off
 function tabNav() {
@@ -204,7 +255,8 @@ function skinVars(I) {
   if (I && typeof I.hue === 'number') h = I.hue;   // this game's own skins (skins.js) give their hue
   else if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .01) h = Math.round(h0); }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.58, .12), '--bar2': o(.5, .11), '--acc': o(.58, .12), '--acc2': o(.62, .11, 70), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.5, .03), '--hfb': o(.92, .03) };
+  // (2026-12-05 独立レビュー4「コントラスト」: white on the bar / the accent was 3.6〜4.3) one step darker, so white reads at 4.5 or more
+  return { '--bar': o(.5, .11), '--bar2': o(.44, .1), '--acc': o(.5, .12), '--acc2': o(.52, .11, 60), '--soft': o(.92, .035), '--bg': o(.93, .025), '--card': o(.985, .01, 90), '--board': o(.96, .015), '--line': o(.86, .025), '--mute': o(.45, .03), '--hfb': o(.92, .03) };
 }
 let themeKey = '';
 function applyTheme(I) {
@@ -240,22 +292,22 @@ function renderHome() {
   $('#heroGo').onclick = () => play(cl, cs);
   { const hs = $('#heroSide'), c = clearedIn(cl), n = L.s.length;
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
-      <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
+      <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${clearedSet()}<small>/${nStages()}</small></b></div>`; }
   $('#heroTag').innerHTML = esc(LVW()) + ' <bdi dir="ltr">' + (cl + 1) + '-' + (cs + 1) + '</bdi>';
-  startDemo(J);
-  renderProfile();
-  renderLevels();
+  try { startDemo(J); } catch (e) { logErr('startDemo', e); }
+  try { renderProfile(); } catch (e) { logErr('renderProfile', e); }
+  try { renderLevels(); } catch (e) { logErr('renderLevels', e); }
   // build today's three boards while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
   ['e', 'm', 'h'].forEach((k, i) => idle(() => dailyGet(d, k, () => {}), { timeout: 1500 + i * 500 }));
   // and tomorrow's, quietly afterwards (the worker takes them one by one), so the next day opens with its boards ready
   { const tm = new Date(); tm.setDate(tm.getDate() + 1); const q = n => String(n).padStart(2, '0'), d2 = `${tm.getFullYear()}-${q(tm.getMonth() + 1)}-${q(tm.getDate())}`;
     setTimeout(() => ['e', 'm', 'h'].forEach(k => idle(() => dailyGet(d2, k, () => {}), { timeout: 20000 })), 8000); }
-  const first = !curTab; if (first) curTab = DB.tab || 'daily';
+  // (2026-12-06 独立レビュー2「起動時の pushState」) the game opens on ホーム, always: no history entry is made without a tap
+  const first = !curTab; if (first) curTab = 'daily';
   setTab(curTab, true);
   // (2026-12-05 ユーザー「ステージ一覧で戻るが効かない」、何度も再発) opened again on the remembered ステージ一覧 (or another tab): the spare
   // entry was pushed only by a tab tap, so the first back left the game (or did nothing on a fresh tab / the home-screen app)
-  if (first) tabNav();
 }
 // the pill follows its tab when the tab's size changes (web fonts arriving, language, window size)
 function placePill() { const b = $(`#tabs button[data-t="${curTab}"]`), pill = $('#tabs .tabpill'); if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; } }
@@ -283,7 +335,8 @@ function renderMe() {
   secs.forEach(x => $('#meSec').appendChild(x)); if (!secs.length) $('#meSec').remove();
   $$('#meP [data-me]').forEach(b => b.onclick = () => { const k = b.dataset.me; if (k === 'ga') M.openGacha(); else if (k === 'zk') M.openZukan(); else if (k === 'rk') openRank('e'); else if (k === 'ach') { DB.achSeen = achList().filter(a => a.done).length; save(); openAch(); } else if (k === 'set') openSettings(); else openRules(0); });
 }
-function meDot() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
+function meDot() { try { meDot0(); } catch (e) { logErr('meDot', e); } }
+function meDot0() { const b = $('#tabs button[data-t="me"]'); if (!b || !STAGES) return; b.classList.toggle('dot', !!(pendingAch().length || (M && M.ok && M.freeTen()))); }
 addEventListener('resize', () => { if (curTab === 'me' && !narrowHome() && document.body.dataset.screen === 'home') setTab('daily', true); });
 function setTab(k, quiet) {
   if (k === 'me' && !narrowHome()) k = 'rec';
@@ -294,8 +347,9 @@ function setTab(k, quiet) {
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
   if (b && pill) { pill.style.width = b.offsetWidth + 'px'; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
-  if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'ta') renderTA(); else if (k === 'les') renderLessons();
-  if (STAGES) renderSG();
+  // (2026-12-06) the tab has changed already: a panel that cannot draw is logged and the rest still works
+  try { if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe(); else if (k === 'ta') renderTA(); else if (k === 'les') renderLessons(); } catch (e) { logErr('tab ' + k, e); }
+  try { if (STAGES) renderSG(); } catch (e) { logErr('renderSG', e); }
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
@@ -322,19 +376,28 @@ function lvCard(l) {
       ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
 function renderLevels() {
+  // (2026-12-06 独立レビュー13「キャンバスの作り直し」) the list is drawn again only when something on it changed (the set, the language, the
+  // skin, a chapter's progress or lock): coming back from a stage used to build 20 new pictures each time
+  const sig = [DB.set, LANG, (M && M.skinNow ? JSON.stringify(M.skinNow()) : '').slice(0, 80), DB.theme || '', narrowHome(), STAGES.levels.map((L, l) => clearedIn(l) + ':' + starsIn(l) + (levelOpen(l) ? '' : 'x')).join(',')].join('|');
+  if (sig === renderLevels.sig && $('#lvGrid').children.length) { renderSG(); return; }
+  renderLevels.sig = sig;
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = clearedSet();
   g.innerHTML = `<div class="setsw">${['hive', 'classic'].map(k => `<button type="button" data-set="${k}" class="${DB.set === k ? 'on' : ''}" aria-pressed="${DB.set === k}">${SET_IC[k]}<span><b>${esc(t('set.' + k))}</b><small>${esc(t('set.' + k + '.s'))}</small></span></button>`).join('')}</div>
     <div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
-    <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
+    <div class="stbar"><b class="stl">${esc(t('h.levels'))}</b><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .setsw button').forEach(b => { b.onclick = () => { if (b.dataset.set === DB.set) return; useSet(b.dataset.set); save(); renderHome(); }; });
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l, k: OPEN_AT })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+  // (phones, one row a chapter) a long name (de, ru …) steps down to 12 px rather than being cut
+  requestAnimationFrame(fitNames);
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l]; HB.thumb(b.querySelector('canvas'), pz(L.s[Math.min(L.s.length - 1, 9)]), pal(), { open: levelOpen(l) ? clearedIn(l) / L.s.length : 0 }); }));
   renderSG();
 }
+// (phones, one row a chapter) a long name (de, ru …) steps down to 12 px rather than being cut — the shown group's cards (again when the group changes)
+function fitNames() { if (!narrowHome()) return; $$('#lvGrid .stg .lvnm').forEach(n => { if (!n.clientWidth) return; n.style.fontSize = ''; for (let f = 14.5; n.scrollWidth > n.clientWidth + 1 && f >= 12; f -= .5) n.style.fontSize = f + 'px'; }); }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
 function renderSG() {
   let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
@@ -344,9 +407,11 @@ function renderSG() {
   const gs = grpList(); let sel = DB.sg;
   if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
   if (hw) hw.dataset.sg = sel;
+  if (!bar.dataset.fade) { bar.dataset.fade = 1; const upd = () => bar.classList.toggle('end', bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4); bar.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); setTimeout(upd, 50); }
   bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
   const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
-  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); }; });
+  bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); requestAnimationFrame(fitNames); }; });
+  requestAnimationFrame(fitNames);
 }
 addEventListener('resize', () => { if (STAGES) renderSG(); });
 let htT = 0;
@@ -371,12 +436,13 @@ function achList() {
   return A;
 }
 const ACH_IC = {
-  c: '<path d="M5 13l4 4L19 7"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
-  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
+  // (2026-12-05 独立レビュー6) the hive's own marks: a comb cell with a tick (boards cleared), a hive box (chapters), a bee's face
+  c: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
+  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M4.5 10.5L12 5l7.5 5.5"/><rect x="6" y="10" width="12" height="9.5" rx="1.5"/><path d="M6 14.5h12M10.5 19.5v-2.6h3v2.6"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
   k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 14h2M12 14h2M16 14h0M8 17h2"/>',
   rk: '<path d="M10 20V9h4v11M4 20v-6h4v6M16 20v-8h4v8"/>',
-  face: '<circle cx="12" cy="12" r="8"/><path d="M9 10h0M15 10h0M9 14.5c1.6 1.6 4.4 1.6 6 0"/>',
+  face: '<circle cx="12" cy="13.5" r="7"/><path d="M9.5 7.2C8.8 5.4 7.6 4.5 6.4 4.4M14.5 7.2c.7-1.8 1.9-2.7 3.1-2.8M9.6 12.5h0M14.4 12.5h0M9.6 15.6c1.4 1.3 3.4 1.3 4.8 0"/>',
   stamp: '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8 12.5l2.6 2.6L16 9.5"/>',
   gacha: '<circle cx="12" cy="10" r="6"/><path d="M6 10h12M8 20h8l-1-4H9z"/>',
   tm: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.5 1.5M9.5 3.5h5"/>', les: '<path d="M4 6.5C6.5 5 9.5 5 12 6.8 14.5 5 17.5 5 20 6.5V19c-2.5-1.5-5.5-1.5-8 .3-2.5-1.8-5.5-1.8-8-.3z"/><path d="M12 6.8v12.5"/>',
@@ -462,7 +528,8 @@ function openAch(tab) {
   $('#aClose').onclick = closeModal;
 }
 // ---- the profile card: who, how far, and the shortcuts
-const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M14 38c0-14 8-22 18-22s18 8 18 22c-6 3-30 3-36 0z" fill="#fff" opacity=".92"/><circle cx="25" cy="27" r="3.6" fill="var(--acc2)"/><circle cx="38" cy="24" r="3" fill="var(--acc2)"/><path d="M26 40h12l-1.2 11H27.2z" fill="#fff" opacity=".8"/></svg>';
+// the default avatar (no character chosen yet): ネクタ's face on the honey gradient (2026-12-05 独立レビュー6: it was a mushroom)
+const LINE_AV = `<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/></svg>${window.NectaBee ? NectaBee.face('happy', 'pavn') : ''}`;
 // when the band's buttons don't fit (a narrow phone, a long language), the short labels (キャラ図鑑 → キャラ), then a tighter row
 function fitPact() {
   const el = $('#prof .pact'), card = $('#prof'); if (!el || !card) return;
@@ -587,6 +654,7 @@ function demoLoop(id) {
 
 // ---------------------------------------------------------------- level (a stage map: the tiles joined by one stroke, inked as far as cleared)
 let curLevel = 0;
+const stPool = [];
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
@@ -594,10 +662,15 @@ function openLevel(l) {
   { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`; }
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
-    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
+    return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><i class="stcv"></i><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
+  // (2026-12-06 独立レビュー2「キャンバスの作り直し」) the tiles' canvases are kept and used again (one per place, for every chapter):
+  // opening chapters one after another makes no new canvas, and a canvas already showing the same board at the same size is not redrawn
+  $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s, cv = stPool[s] || (stPool[s] = document.createElement('canvas')); b.querySelector('.stcv').replaceWith(cv); });
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), pz(L.s[s]), pal(), { open: rec(l, s) ? 1 : 0 }); }); drawMap(l); toNext(); });
+  requestAnimationFrame(() => { const ps = JSON.stringify(pal()) + ':' + (DB.theme || '') + ':' + (window.devicePixelRatio || 1);
+    $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s, cv = b.querySelector('canvas'), r = cv.getBoundingClientRect(), k = [DB.set, l, s, rec(l, s) ? 1 : 0, ps, Math.round(r.width), Math.round(r.height)].join(':');
+      if (cv._k === k) return; cv._k = k; HB.thumb(cv, pz(L.s[s]), pal(), { open: rec(l, s) ? 1 : 0 }); }); drawMap(l); toNext(); });
 }
 // rows snake (left→right, then right→left) so the stroke through the tiles runs along a row and turns down at its end, instead of
 // cutting back across the map; the reading order (the numbers, the tab order) stays 1, 2, 3 …
@@ -626,8 +699,8 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); dr
 // ---------------------------------------------------------------- タイムアタック (time attack)
 // three sizes; each try is a fresh board (a random seed, still solvable by reasoning alone). Best time, tries and wins are kept in
 // DB.ta; the best times go to a ranking per size (mines/ta/<k>). No stars here; coins for a win (M.taCoins).
-const TA_K = ['s', 'm', 'l'], TA_H = ['hs', 'hm', 'hl'];   // the classic squares, the hive (2026-12-05)
-const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'], hs: ['#ffe9a8', '#d99a1c'], hm: ['#ffd9a0', '#d07a1a'], hl: ['#f6c98a', '#b0601a'] };
+const TA_K = ['s', 'm', 'l2'], TA_H = ['hs', 'hm', 'hl'];   // the classic squares, the hive (2026-12-05)
+const TA_COL = { s: ['#bfe8c8', '#4f9d6b'], m: ['#bcdcf2', '#4a83b5'], l: ['#f2d6b0', '#b9783f'], l2: ['#f2d6b0', '#b9783f'], hs: ['#ffe9a8', '#d99a1c'], hm: ['#ffd9a0', '#d07a1a'], hl: ['#f6c98a', '#b0601a'] };
 function renderTA() {
   const sec = $('#taSec'); if (!sec) return;
   sec.innerHTML = `<div class="card vpanel tapanel"><div class="vhead"><h2><svg class="hic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5l3 2M9.5 3h5M18.5 6.5l1.5-1.5"/></svg>${esc(t('ta.title'))}</h2><span class="vsub">${esc(t('ta.sub'))}</span></div>
@@ -664,7 +737,7 @@ let timerI = 0;
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
-    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0, onLayout: () => alignCtl(),
+    sound: SND, haptics: () => DB.vib, longPress: () => DB.lp || 340, maxCs: () => PCW.matches ? PC_CS : 0, fill: () => PCW.matches, onLayout: () => alignCtl(),
     onStart: () => { if (G && !G.running && !G.done) startTimer(); hideTip(); },
     onWrongStart: () => tip(t('g.startHere'), 2400),
     onChange: ev => { if (!G) return; if (ev.type === 'chordNo') tip(t('g.chordNo'), 2200); updCtl(); saveCur(); },
@@ -695,7 +768,7 @@ function updCtl() {
   const ml = $('#mLeft'); if (ml && board && board.puzzle) { let f = 0; for (let i = 0; i < board.puzzle.N; i++) f += board.state.flag[i]; ml.textContent = board.puzzle.n - f; }
 }
 let tipT = 0;
-function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
+function tip(s, ms = 2600, nec) { const e = $('#pToast'); if (nec) e.innerHTML = NECTA_FACE + `<span>${esc(s)}</span>`; else e.textContent = s; e.classList.toggle('nec', !!nec); e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
 function hideTip() { $('#pToast').classList.remove('on'); }
 // the mushrooms left (the count minus your flags) sit in the top bar beside CHAPTER · STAGE, and the ★3 time under the clock
 // (nothing over the board: the biggest boards get every pixel on a phone)
@@ -726,15 +799,44 @@ function setupPlay(P, head) {
 // column (the bar: ‹, CHAPTER · STAGE · mushrooms left, the clock, pause; and an information card: the ★★★ target as a bar that empties,
 // the chapter, its technique, the chapter's progress), the board as large as the window allows, the right column (the controls with
 // their names and keys, the rules). app.css "PC play". Phones and tablets keep their bars (.pleft is display:contents there).
-const PCW = matchMedia('(min-width:1040px) and (min-height:560px)');
-const PC_CS = 112;   // the largest cell on PC (css px): a 6×7 board does not swell past the reading distance
+const PCW = matchMedia('(min-width:1000px) and (min-height:560px)');
+// the largest cell on PC (css px; a hex cell up to 2/√3 of it), in proportion to the window: 12% of its shorter side, 96〜220 px
+// (2026-12-05 ユーザー「盤面のサイズを大きくできるはず」: a fixed 112 kept a 7×7 comb at 129 px on a 1820×1870 window)
+let PC_CS = 112; const pcCap = () => (PC_CS = Math.round(Math.max(96, Math.min(220, Math.min(innerWidth, innerHeight) * .12))));
 // the common header's height (--topH): PC and tablets keep it fixed on every screen (app.css, 2026-12-05 「共通ヘッダーは常に出ているように」)
 const HDRW = matchMedia('(min-width:761px) and (min-height:500px)');
-function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); }
+function pcFit() { const top = $('#home .top'); if ((PCW.matches || HDRW.matches) && top && top.offsetHeight) document.body.style.setProperty('--topH', top.offsetHeight + 'px'); pcLayout(); }
+// ---- PC: the bands beside the board (左右) or above and under it (上下), whichever gives the bigger cells (2026-12-05 ユーザー「PCでは
+// ブラウザサイズによってUIを盤の上下に回して盤を大きく表示したい」). Both layouts are worked out from this board's own shape (board.js fitFor:
+// the comb's bounding box, the same rules as the board's layout) and 上下 is taken when its cells are bigger. (2026-12-05 ユーザー「こうやって
+// 長くしてくれと言ってるわけではない」) the frame is cut to the board — the board and a fixed margin, never stretched — and the bands are as
+// tall as what they hold. 左右: the columns stand at the top of the area, at fixed places, the frame's top on their tops; 上下: the bar,
+// the frame and the controls share their left and right edges (a column at least 720 px wide), the three in the middle of the window.
+let PCV = false;
+function pcLayout() {
+  const pl = $('#play'), P = G && G.bp;
+  if (!pl) return;
+  if (!PCW.matches || !P) { if (PCV) { PCV = false; document.body.classList.remove('pv', 'pvn'); } ['--fw', '--fhh', '--tb', '--bb', '--colw'].forEach(k => pl.style.removeProperty(k)); return; }
+  const W = Math.min(1880, document.documentElement.clientWidth), H = innerHeight, vw = innerWidth / 100, cl = (a, v, b) => Math.max(a, Math.min(b, v));
+  const topH = parseFloat(document.body.style.getPropertyValue('--topH')) || 60, padT = topH + 16, padB = 20, px = cl(20, 2 * vw, 40);
+  const side = cl(230, 15.5 * vw, 310), gap = cl(16, 1.6 * vw, 28), rg = 16;
+  const tb = Math.round(cl(76, Math.min(innerWidth, H) * .09, 96)), bb = tb - 8;
+  const ahH = Math.floor(H - padT - padB), awH = Math.floor(W - 2 * px - 2 * side - 2 * gap);
+  const ahV = Math.floor(H - padT - padB - tb - bb - 2 * rg), awV = Math.floor(W - 2 * px);
+  pcCap(); const fH = HB.fitFor(P, awH, ahH, PC_CS), fV = HB.fitFor(P, awV, ahV, PC_CS);
+  // 上下 when its cells are bigger; on a window about as tall as wide (height ≥ 0.9 × width) also when they are nearly as big (≥ 97%)
+  const v = ahV > 240 && (fV.cs > fH.cs * 1.01 || (H >= innerWidth * .9 && fV.cs >= fH.cs * .97)), f = v ? fV : fH;
+  const bw = Math.min(v ? awV : awH, f.w), bh = Math.min(v ? ahV : ahH, f.h), colw = v ? Math.max(bw, Math.min(720, awV)) : bw;
+  PCV = v; document.body.classList.toggle('pv', v); document.body.classList.toggle('pvn', v && colw < 1150);   // 上下 on a narrow column: the bar alone (the info strip would cut its words)
+  pl.style.setProperty('--fw', colw + 'px'); pl.style.setProperty('--fhh', bh + 'px');
+  pl.style.setProperty('--tb', tb + 'px'); pl.style.setProperty('--bb', bb + 'px');
+  pcLayout.last = { v, cH: { cs: Math.round(fH.cs) }, cV: { cs: Math.round(fV.cs) }, bw: colw, bh, tb, bb };
+}
 addEventListener('resize', () => { clearTimeout(pcFit.t); pcFit.t = setTimeout(() => { pcFit(); if (document.body.dataset.screen === 'play' && board) board.resize(); }, 60); });
 addEventListener('DOMContentLoaded', () => { pcFit(); if (window.ResizeObserver) { const t = $('#home .top'); if (t) new ResizeObserver(() => pcFit()).observe(t); } });
 HDRW.addEventListener && HDRW.addEventListener('change', () => { pcFit(); if (board) setTimeout(() => board.resize(), 30); });
 PCW.addEventListener && PCW.addEventListener('change', () => { pcFit(); sideInfo(); if (board) setTimeout(() => board.resize(), 30); });
+window.MinesPcLayout = () => pcLayout.last;   // (checks) the last layout choice and both sizes
 // (quality-bar 2026-12-05「ボタン帯が盤より細く浮く」の再発防止) phones and tablets: the control tray takes exactly the board frame's width and
 // edges (the board, not the screen, decides the column); PC keeps its right-hand column
 function alignCtl() {
@@ -742,6 +844,8 @@ function alignCtl() {
   if (PCW.matches) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; const f = board.frame(); if (f) $('#play').style.setProperty('--fh', Math.round(f.h) + 'px'); return; }   // the side columns as tall as the board frame (their tops on its top edge)
   const f = board.frame(), host = $('#pBoardWrap').getBoundingClientRect(), pl = $('#play').getBoundingClientRect(); if (!f || !host.width) return;
   const land = matchMedia('(max-height:500px) and (orientation:landscape)').matches; if (land) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; return; }
+  // (2026-12-05 独立レビュー7) phones: the tray keeps the screen's width (its edges no longer move with each board's frame); tablets follow the frame
+  if (matchMedia('(max-width:760px)').matches) { c.style.width = c.style.marginLeft = c.style.marginRight = ''; return; }
   c.style.width = Math.round(f.w) + 'px'; c.style.marginLeft = Math.round(host.left - pl.left + f.x) + 'px'; c.style.marginRight = '0';
 }
 function sideInfo() {
@@ -781,11 +885,13 @@ const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.le
 function saveCur() {
   if (!G || G.done || !board || board.puzzle !== G.bp || !curKey()) return;
   const st = board.state; if (!st || !st.opened || board.dead) { if (DB.cur && DB.cur.k === curKey() && (!st || !st.opened)) { DB.cur = null; save(); } return; }
-  DB.cur = { k: curKey(), o: bits(st.open), f: bits(st.flag), ms: Math.round(elapsed() - (G.pen || 0)), h: G.hintUsed, d: G.dead }; save();
+  DB.cur = { k: curKey(), hv: HIVE_V, cv: CLASSIC_V, o: bits(st.open), f: bits(st.flag), ms: Math.round(elapsed() - (G.pen || 0)), h: G.hintUsed, d: G.dead }; save();
 }
 function restoreCur(P) {
   const c = DB.cur; if (!c || c.k !== curKey()) return null;
-  try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; st.open[i] = 1; st.opened++; } if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
+  if (G && G.mode === 'stage' && DB.set !== 'classic' && (c.hv || 2) !== HIVE_V) return null;
+  if (G && G.mode === 'stage' && DB.set === 'classic' && (c.cv || 3) !== CLASSIC_V) return null;   // a board of the hive half-way before its boards were made again
+  try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; if (!st.open[i]) { st.open[i] = 1; st.opened++; } }   /* (2026-12-06) a hive board's voids are open already in a new state: counted twice, a resumed board cleared 12〜30 cells early */ if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
 }
 function techCard(k) {
   openModal(`<div class="rcard"><div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>
@@ -796,9 +902,9 @@ function techCard(k) {
 function failCard() {
   const el = $('#pFail'); if (!el) return;
   const pen = G.mode !== 'stage';
-  el.innerHTML = `<div class="pfc"><b>${esc(t('f.title'))}</b><p>${esc(t('f.msg'))}</p><div class="pfb"><button type="button" class="btn ghost" id="fGive">${esc(t('f.give'))}</button><button type="button" class="btn ghost" id="fAgain">${esc(t('f.again'))}</button><button type="button" class="btn go" id="fUndo">${esc(t('f.undo'))}${pen ? ' <small>+10s</small>' : ''}</button></div>${G.mode === 'stage' ? `<small class="pfn">${esc(t('f.note'))}</small>` : ''}</div>`;
+  el.innerHTML = `<div class="pfc"><b class="pft">${nectaFace('sad')}<span>${esc(t('f.title'))}</span></b><p>${esc(t('f.msg'))}</p><div class="pfb"><button type="button" class="btn ghost" id="fGive">${esc(t('f.give'))}</button><button type="button" class="btn ghost" id="fAgain">${esc(t('f.again'))}</button><button type="button" class="btn go" id="fUndo">${esc(t('f.undo'))}${pen ? ' <small>+10s</small>' : ''}</button></div>${G.mode === 'stage' ? `<small class="pfn">${esc(t('f.note'))}</small>` : ''}</div>`;
   { const r = board.cellRect(board.state.boom), host = $('#pBoardWrap'); el.classList.toggle('top', !!(r && host && r.y + r.s / 2 > host.clientHeight * .55)); }
-  el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  el.hidden = false; void el.offsetWidth; el.classList.add('on');
   $('#fUndo').onclick = () => { closeFail(); if (!board.undoBoom()) return; if (pen) G.pen = (G.pen || 0) + 10000; startTimer(); updCtl(); saveCur(); tip(t('f.undone'), 2400); };
   $('#fAgain').onclick = () => { closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } const g = G; g.acc = 0; g.pen = 0; g.running = false; g.hintUsed = 0; board.load(g.P); updCtl(); tick(); };
   $('#fGive').onclick = () => { closeFail(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } board.giveUp(); setTimeout(() => giveUpCard(), 1300); };
@@ -806,7 +912,7 @@ function failCard() {
 function giveUpCard() {
   const el = $('#pFail'); if (!el || !G) return;
   el.innerHTML = `<div class="pfc sm"><b>${esc(t('f.shown'))}</b><div class="pfb"><button type="button" class="btn ghost" id="fBack">${esc(G.mode === 'stage' ? t('c.list') : t('home'))}</button><button type="button" class="btn go" id="fAgain2">${esc(t('f.again'))}</button></div></div>`;
-  el.hidden = false; requestAnimationFrame(() => el.classList.add('on'));
+  el.hidden = false; void el.offsetWidth; el.classList.add('on');
   $('#fAgain2').onclick = () => { closeFail(); if (G.mode === 'ta') playTA(G.tier); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   $('#fBack').onclick = () => { closeFail(); if (G.mode === 'stage') openLevel(G.l); else goHome(); };
 }
@@ -858,6 +964,7 @@ function cleared() {
   const spark = '<i></i>'.repeat(8);
   ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
+    <div class="cnecta">${nectaFace(G.lvDone || (G.mode === 'ta' ? G.taClean : stars >= 3) ? 'cheer' : 'happy')}<span>${esc(t(G.lvDone ? 'necta.lv' : G.mode === 'ta' ? (G.taClean ? 'necta.c3' : 'necta.c1') : stars >= 3 ? 'necta.c3' : stars === 2 ? 'necta.c2' : 'necta.c1'))}</span></div>
     ${G.mode === 'ta' ? `<div class="cta">${esc(t(G.taClean ? 'ta.clean' : 'ta.dirty'))}</div>` : `<div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>`}
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
     ${bestMs ? `<div class="cline sub"><span>${esc(t('c.best'))}</span><b>${fmt(bestMs)}</b></div>` : ''}
@@ -868,7 +975,7 @@ function cleared() {
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode !== 'stage' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : G.mode === 'ta' ? t('ta.next') : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  ov.hidden = false; void ov.offsetWidth; ov.classList.add('on');
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -960,7 +1067,7 @@ function doHint() {
   if (G.mode !== 'stage') G.pen = (G.pen || 0) + 15000; else { DB.hints--; save(); }
   G.hintUsed++;
   const say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
-  tip(say, 4600);
+  tip(say, 4600, true);   // ネクタ reads the hint
   board.showHint(h); updCtl(); saveCur();
   if (SND.hint) SND.hint();
 }
@@ -977,9 +1084,12 @@ function openModal(html, cls) {
   const w = $('#mw'); $('#mBody').innerHTML = html; $('#modal').className = 'modal ' + (cls || '');
   let x = $('#mX'); if (!x) { x = document.createElement('div'); x.className = 'mxbar'; x.innerHTML = '<button type="button" class="mclose" id="mX"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>'; $('#modal').prepend(x); x = $('#mX'); x.onclick = () => dismissModal(); }
   x.setAttribute('aria-label', xLabel()); x.title = xLabel();
-  w.hidden = false; $('#modal').scrollTop = 0; requestAnimationFrame(() => w.classList.add('on'));
+  w.hidden = false; $('#modal').scrollTop = 0; void w.offsetWidth; w.classList.add('on');   // (2026-12-05 独立レビュー: on a busy PC the next frame came 1〜2.5 s late and the dialog stayed transparent — the class now goes on at once, after a reflow so the fade still plays)
   clearTimeout(mBackT);
-  if (!mHist) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
+  // (2026-12-06 独立レビュー2「起動時の pushState」) a dialog that opens by itself (the day's gift at startup) makes no history entry: Chrome marks
+  // the page's entry as one to skip when an entry is pushed with no tap, and the next ‹ (history.back) jumped over the game to the portal
+  const byTap = Date.now() - lastInputT < 5000;
+  if (!mHist && byTap) { try { mId = 'hf' + Date.now(); history.pushState(Object.assign({}, history.state, { hfModal: mId, mTop: mId }), ''); mHist = true; } catch (e) {} }
 }
 function closeModal(how) {
   closeLangPick();
@@ -1025,6 +1135,12 @@ function openSettings() {
     <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
     <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
     ${syncBox()}
+    ${(() => { const T = tapLog.slice(-30); if (!T.length) return '';   // (2026-12-06) the taps, for a report
+      const txt = T.slice().reverse().map(x => `${x.t} ${x.pt} ${x.on} (${x.x},${x.y}) up${x.up} click${x.click} sy${x.sy} scroll-${x.sinceScroll}ms hl${x.hl} ${x.scr}/${x.tab}${x.after ? ' → ' + x.after.scr + '/' + x.after.tab : ''} vv${x.vv} st${x.hs}`).join('\n');
+      return `<details class="serr"><summary>${esc(t('s.taplog'))} (${T.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sTapTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sTapCopy">${esc(t('s.errcopy'))}</button></div></details>`; })()}
+    ${(() => { let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {} if (!L.length) return '';   // (2026-12-06) what went wrong, for the next report
+      const txt = L.slice().reverse().map(x => `${x.t} [${x.w}] ${x.m}${x.s ? '\n  ' + x.s : ''}${x.v ? '\n  v' + x.v : ''}`).join('\n');
+      return `<details class="serr"><summary>${esc(t('s.errlog'))} (${L.length})</summary><p>${esc(t('s.errhow'))}</p><pre id="sErrTxt">${esc(txt)}</pre><div class="serrb"><button type="button" class="btn ghost sm" id="sErrCopy">${esc(t('s.errcopy'))}</button><button type="button" class="btn ghost sm" id="sErrClear">${esc(t('s.errclear'))}</button></div></details>`; })()}
     <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
@@ -1032,6 +1148,8 @@ function openSettings() {
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') openLevel(curLevel); });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
+  { const tc = $('#sTapCopy'); if (tc) tc.onclick = () => { try { navigator.clipboard.writeText($('#sTapTxt').textContent).then(() => toastHome(t('s.errcopied')), () => {}); } catch (e) {} }; }
+  { const cp = $('#sErrCopy'), cl = $('#sErrClear'); if (cp) cp.onclick = () => { const s = $('#sErrTxt').textContent; try { navigator.clipboard.writeText(s).then(() => toastHome(t('s.errcopied')), () => {}); } catch (e) {} }; if (cl) cl.onclick = () => { try { localStorage.removeItem(ERRK); } catch (e) {} const d = cl.closest('details'); if (d) d.remove(); }; }
   $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
 }
 
@@ -1068,7 +1186,7 @@ function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.put
 function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStarsAll() }).catch(() => {}); }
 function pushTA(k, ms) { if (!ON || !ON.available || !DB.name || !ms) return; ON.putTA(k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
 function openRank(tab) {
-  const ta = /^ta-/.test(tab || ''), tabs = ta ? (/^ta-h/.test(tab) ? ['ta-hs', 'ta-hm', 'ta-hl'] : ['ta-s', 'ta-m', 'ta-l']) : ['e', 'm', 'h', 's'];
+  const ta = /^ta-/.test(tab || ''), tabs = ta ? (/^ta-h/.test(tab) ? ['ta-hs', 'ta-hm', 'ta-hl'] : ['ta-s', 'ta-m', 'ta-l2']) : ['e', 'm', 'h', 's'];
   const lab = k => k === 's' ? t('rk.stars') : /^ta-/.test(k) ? t('ta.' + k.slice(3)) : t('d.' + k);
   openModal(`<h3>${esc(ta ? t('ta.title') + ' · ' + t('rk.title') : t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(lab(k))}</button>`).join('')}</div>
     <div class="rlist" id="rList"></div><div class="rme" id="rMe"></div><div class="mact"><button class="btn go" id="rClose">${esc(t('close'))}</button></div>`, 'rank');
@@ -1112,18 +1230,41 @@ function wire() {
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
   $('#btnSet').onclick = openSettings;
-  $$('#tabs button').forEach(b => { b.onclick = () => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }; });
+  // (2026-12-06 独立レビュー2「効果音だけ出る」) the tap sound comes when a button really acts (its click, or tapAct's pointerup), not on the
+  // finger landing — a tap swallowed by a scroll no longer sounds as if it did something
+  const tapFx = () => { SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} };
+  document.addEventListener('click', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board' || b._tapAct) return; tapFx(); }, true);
+  // the bottom tabs and the ‹ buttons act on the finger's release on the same element (within 10 px), once — iOS can drop the click of a
+  // tap that lands while the page still glides (momentum scroll); the click that may follow is not acted on twice
+  const tapAct = (el, fn) => { if (!el) return; el._tapAct = true; let d = null, done = 0, pend = 0;
+    const run = e => { done = Date.now(); tapFx(); fn(e); };
+    el.addEventListener('pointerdown', e => { if (e.button > 0) return; d = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    el.addEventListener('pointercancel', () => { d = null; });
+    el.addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const ok = Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 10 && el.contains(document.elementFromPoint(e.clientX, e.clientY)); d = null; if (!ok) return;
+      // a finger: the click that follows runs it (a history.back() from the pointerup itself, before Chrome had the tap as the user's,
+      // skipped the game's own entries — the ‹ of a stage went out to the portal); a click that never comes (lost after a scroll, the
+      // bug this is for): the pointerup's own run, a moment later
+      if (e.pointerType === 'touch') { clearTimeout(pend); pend = setTimeout(() => { pend = 0; run(e); }, 350); return; }
+      run(e); });
+    el.addEventListener('click', e => { if (pend) { clearTimeout(pend); pend = 0; run(e); return; } if (Date.now() - done < 800) { e.preventDefault(); return; } run(e); });   // the keyboard, a mouse without pointer events, or a click that came alone
+  };
+  $$('#tabs button').forEach(b => { tapAct(b, guard(() => { if (document.body.dataset.screen !== 'home') { setTab(b.dataset.t, true); renderHome(); show('home'); } else { setTab(b.dataset.t); tabNav(); return; } setTab(b.dataset.t); }, 'tab')); });
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
-  document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
-  $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  tapAct($('#lvBack'), guard(() => appBack(), 'lvBack'));
+  // (2026-12-06) ‹ while paused: the shared pause veil (shared/pauseveil.js) holds a history entry of its own and answers the next back with
+  // つづける — so the veil goes first (its entry comes off), then the way up
+  const pBack0 = () => { saveCur(); stopTimer(); const up = () => { if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; }; if (appDepth > 0 && history.state && history.state.scr === 'play') { histBack(up); return; } up(); };
+  tapAct($('#pBack'), guard(() => { const pv = $('#pauseOv'); if (pv && !pv.hidden) { pv.hidden = true; if (G) G.paused = false; setTimeout(guard(pBack0, 'pBack'), 160); return; } pBack0(); }, 'pBack'));
   $('#cFlag').onclick = () => { if (!board) return; board.flagMode = !board.flagMode; updCtl(); hapt(8); tip(t(board.flagMode ? 'g.flagOn' : 'g.flagOff'), 1500); };
   $('#cReset').onclick = () => { if (!board || !G || G.done || !board.state.opened) return; openModal(`<div class="rcard"><p class="rq">${esc(t('g.resetQ'))}</p><div class="mact"><button class="btn ghost" id="rsNo">${esc(t('no'))}</button><button class="btn go" id="rsYes">${esc(t('yes'))}</button></div></div>`, 'sm');
     $('#rsNo').onclick = closeModal; $('#rsYes').onclick = () => { closeModal(); closeFail(); if (G.mode === 'ta') { playTA(G.tier); return; } if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } stopTimer(); G.acc = 0; G.pen = 0; G.hintUsed = 0; G.dead = 0; board.load(G.P); updCtl(); tick(); }; };
   $('#cHint').onclick = doHint;
   $('#cRules').onclick = () => openRules(0);
-  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
+  // (2026-12-06) PC: the veil starts right of the left column (the bar with ‹ and the clock stays in reach while paused)
+  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); const pv = $('#pauseOv'), pl = $('#play .pleft'); pv.style.setProperty('--pvL', PCW.matches && !PCV && pl ? Math.round(pl.getBoundingClientRect().right + 8) + 'px' : '0px'); pv.style.setProperty('--pvT2', PCW.matches && PCV && pl ? Math.round(pl.getBoundingClientRect().bottom + 8) + 'px' : '0px'); pv.hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  // (2026-12-05 独立レビュー10: phones had no way to the rules while playing) the rules from the pause card; the game stays paused
+  { const pr = $('#pauseRules'); if (pr) pr.onclick = () => openRules(0); }
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if (/^Arrow/.test(e.key) && board && $('#clearOv').hidden) { if (board.key(e.key)) e.preventDefault(); }
@@ -1174,7 +1315,7 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try {
-    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || 3)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || 1)).then(r => r.json())]);
+    const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || CLASSIC_V)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || HIVE_V)).then(r => r.json())]);
     [C, Hv].forEach(X => { if (X.chapters && !X.levels) X.levels = X.chapters; });
     SETS = { classic: C, hive: Hv };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
@@ -1192,6 +1333,10 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.MinesApp = { playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+// (2026-12-06 独立レビュー13) the Atlas's achievement toasts (shared/atlas.js) wait while a dialog, the result card, the rules, the pause
+// or a card after a bee is up — they come once it closes
+window.atlasAchHold = () => { const up = id => { const e = document.getElementById(id); return !!(e && !e.hidden && e.getClientRects().length); };
+  return up('mw') || up('rulesWrap') || up('clearOv') || up('pauseOv') || up('pFail') || [...document.querySelectorAll('.ssk-ov, [data-hmodal], .lpkw, #lvx')].some(x => !x.hidden && x.getClientRects().length); };
+window.MinesApp = { NECTA_FACE, playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();

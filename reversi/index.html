@@ -36,7 +36,7 @@ if (/[?&]skin=atlas\b/.test(location.search) && !matchMedia('(hover: hover) and 
 <script src="../shared/safetop.js?v=3"></script>
 <script src="../shared/latinfs.js?v=1l14"></script>
 <script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=2l14"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#0d1412">
 <meta name="description" content="学習済みパターン評価と終盤完全読みを備えた、強くて美しいブラウザ版リバーシ。">
 <title>Reversi V4</title>
@@ -1802,7 +1802,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 <script>/* the Fischer time control (local and online, shared/fischer.js): its names in every language */ (function () { if (!window.Fischer) return; for (const l in I18N) Object.assign(I18N[l], { 'ol.tcn.fis': Fischer.name(l), 'ol.tcd.fis': Fischer.label('5+10', l), 'ol.tc.fis': Fischer.name(l) + ' ' + Fischer.label('5+10', l), 'ol.rulesFis': Fischer.name(l) + ' — ' + Fischer.desc('5+10', l) }); })();</script>
 <script src="../shared/resign.js?v=3l14"></script>
 <script src="../shared/export.js?v=9l14"></script>
-<script src="../shared/ruletour.js?v=36tw"></script>
+<script src="../shared/ruletour.js?v=40tw"></script>
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
 <script src="online.js?v=stale2fisas1tqsh1"></script>
@@ -1878,8 +1878,13 @@ let positions = [];
 // games and PRO keep their own ways. Off: the level's fixed depths, as before.
 const LV_CLOCK = { 29: 3, 30: 4, 31: 6, 32: 10, 33: 15, 34: 20, 35: 45 };
 const clockAILive = () => { const o = document.querySelector('#newOverlay'), c = document.querySelector('#optClockAI'); return o && c && o.classList.contains('show') ? c.checked : settings.clockAI !== false; };   // (in the new-game dialog: the switch as it stands there)
+// this device's solving speed for the clock's shares (engine.js CLOCK: `ck` in a clock move's result), kept from session to session — by engine path, the threads solve faster
+const CLOCK_K = 'reversi-clock-k';
+const clockKKey = () => (typeof MTP !== 'undefined' && MTP ? 'mt' : 'st');
+function clockK() { try { const d = JSON.parse(localStorage.getItem(CLOCK_K) || 'null'); return d && Array.isArray(d[clockKKey()]) ? d[clockKKey()] : undefined; } catch (e) { return undefined; } }
+function clockKSave(k) { try { const d = JSON.parse(localStorage.getItem(CLOCK_K) || 'null') || {}; d[clockKKey()] = k; localStorage.setItem(CLOCK_K, JSON.stringify(d)); } catch (e) {} }
 const lvClock = (lv, color) => settings.clockAI !== false && LV_CLOCK[lv] && !rtGame() && (settings.mode === 'ai' || settings.mode === 'watch') && !proCfg(lv, color) ? LV_CLOCK[lv] * 1000 : 0;
-const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
+const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with, ['h' + colour] = the clock before each of its moves (by position)
 let cur = 0;                     // displayed index
 let reviewing = false;
 let rbS = null;   // review box study (検討モード): { base, stack: [positions] } — see rbox.js
@@ -2009,7 +2014,7 @@ const wMsg = wt => wt.gz ? { type: 'weights', gz: wt.blob || (wt.blob = new Blob
 const ALLW = new Set();
 addEventListener('atlas-leave', () => { ALLW.forEach(w => { try { w.terminate(); } catch (e) {} }); });
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=84');
+  const w = new Worker('engine.js?v=88');
   ALLW.add(w); { const t = w.terminate.bind(w); w.terminate = () => { ALLW.delete(w); t(); }; }
   w.onmessage = e => { if (e.data && e.data.type === 'weightsLoaded') dispatchEvent(new Event('rv-weights-in')); onmsg(e); };   // (rv-weights-in: the open mark of the 3D page below)
   // a search asked for before the weights have come waits for them (and starts them): it would play with the fallback evaluator
@@ -2055,7 +2060,7 @@ let jobId = 0;
 // the helpers start from other root moves). Without the threads: one thread, or the root split below (4+ cores).
 const MT_CFG = { 25: { exact: 18, wld: 20 }, 26: { exact: 18, wld: 20 }, 27: { exact: 18, wld: 20 }, 28: { exact: 20, wld: 22 }, 29: { exact: 22, wld: 24 }, 30: { exact: 22, wld: 24 }, 31: { exact: 22, wld: 24 }, 32: { exact: 23, wld: 24, wtry: 27, xtry: 25 }, 33: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 34: { exact: 23, wld: 25, wtry: 28, xtry: 25 }, 35: { exact: 24, wld: 26, wtry: 29, xtry: 26 }, 36: { exact: 23, wld: 25, wtry: 32, xtry: 28 } };   // the helpers' settings (engine.js LEVELS)
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=37', helper: 'mt-worker.js?v=37', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=19', lead: 'mt-worker.js?v=41', helper: 'mt-worker.js?v=41', slot: 2 << 20, initial: 1024, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now() } }),
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
@@ -2584,8 +2589,12 @@ async function schedule(animInfo) {
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
     const ckT = pc ? pc.clock : lvClock(lv, color), xo = {};   // the game clock: PRO's 持ち時間, or the level's own (Lv.29-35)
     if (ckT) {   // what this colour's AI has left of it (a new game, or another clock: the whole of it)
-      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; }
-      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2) };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
+      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; aiClk['h' + color] = []; }
+      // (a move taken back: the clock goes back with it. It only ever ran down before — an AI that had to answer again after each undo
+      //  ran out and then read 8 plies where it reads 27 (Lv.34, 20 s, 30 empties). ['h' + colour][cur] = the clock before the move at cur;
+      //  what was noted past cur belongs to a line that was taken back.)
+      { const hc = aiClk['h' + color] || (aiClk['h' + color] = []); if (hc[cur] != null) aiClk[color] = hc[cur]; else hc[cur] = aiClk[color]; hc.length = cur + 1; }
+      (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2), k: clockK() };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
     }
     const tClk = performance.now();
     const usePar = !pc && NPAR >= 2 && PAR_LEVELS[lv] && 64 - cb - cw <= 45 && legalMoves(p.cells, color).length > 1;
@@ -2597,6 +2606,7 @@ async function schedule(animInfo) {
     if (token !== busyToken) return;
     if (!res) res = await (usePar ? parallelThink : think)(p.cells.slice(), color, lv, prog, pc, xo);
     if (ckT) aiClk[color] = Math.max(0, aiClk[color] - (performance.now() - tClk));
+    if (ckT && res && res.ck) clockKSave(res.ck);
     if (token !== busyToken) return;
     // AIの着手は即時：前の手の石が返り終わるのを待つだけ。観戦は今までの間、パスの案内は少しだけ読ませる
     const minDelay = settings.mode === 'watch' ? 450 : (animInfo && animInfo.passed ? 800 : 0);

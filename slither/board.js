@@ -147,6 +147,31 @@ const calm = c => { const y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return
 // glow halfway back to the first neon (the colours stay as muted as now). Try it with ?neon=1 in the address.
 const NEON = (() => { try { const q = new URLSearchParams(location.search).get('neon'); return q != null ? Math.max(0, Math.min(1, +q || 0)) : (window.SLIT_NEON != null ? window.SLIT_NEON : 1); } catch (e) { return 1; } })();
 const NV = (calm, mid) => calm + (mid - calm) * NEON;
+/* (2026-12-06 ユーザー「すうじループ、相変わらず成功すると演出後止まります&他のボタンも押せません」 iPhone Safari) the sound and the
+   haptics never stop the game: a sound call that throws (iPhone's audio can be in odd states after another app, a call, the share
+   sheet …) used to break off finish() before it set the clear card's timer — the loop shone, the card never came, the board stayed
+   frozen. Every call into the sound object goes through safeSound (an error is noted in the error log and the game goes on). */
+const ERRK = 'aicoding-slither-errlog';
+function logErr(where, e) {
+  try { const L = JSON.parse(localStorage.getItem(ERRK) || '[]'), m = String((e && e.message) || e || '?').slice(0, 240), st = String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ').slice(0, 500);
+    L.push({ t: new Date().toISOString(), w: String(where).slice(0, 40), m, st }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-12))); } catch (er) {}
+  try { console.error('[slither] ' + where, e); } catch (er) {}
+}
+function safeSound(S) {
+  if (!S || S.__safe) return S || null;
+  if (typeof Proxy !== 'function') return S;
+  const fns = new Map();
+  return new Proxy(S, {
+    get(t, k) {
+      if (k === '__safe') return true;
+      let v; try { v = t[k]; } catch (e) { logErr('sound.' + String(k), e); return undefined; }
+      if (typeof v !== 'function') return v;
+      let w = fns.get(k); if (!w || w.f !== v) { w = function () { try { return v.apply(t, arguments); } catch (e) { logErr('sound.' + String(k), e); return undefined; } }; w.f = v; fns.set(k, w); }
+      return w;
+    },
+    set(t, k, v) { try { t[k] = v; } catch (e) { logErr('sound.set ' + String(k), e); } return true; },
+  });
+}
 function create(cv, opts = {}) {
   const ctx = cv.getContext('2d', { alpha: true });
   let P = null, M = null;           // the puzzle, the marks (0 empty, 1 line, 2 ×)
@@ -162,7 +187,7 @@ function create(cv, opts = {}) {
   let inkP = 0, inkA = null, hintFx = null, clearT = 0, clearOrder = null;
   let pen = null;                    // an active pointer: { id, x0, y0, x, y, drag, dot, stack, act, changes, button, touch }
   const hap = ms => { if (opts.haptics && opts.haptics() && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
-  const snd = opts.sound || null;
+  const snd = safeSound(opts.sound);
 
   // bloom: a second canvas behind the board at half size, blurred by CSS (works in every browser, iPhone Safari included) — the
   // soft neon around the lines and the lit points; redrawn only when the lines or their colour change
@@ -251,8 +276,8 @@ function create(cv, opts = {}) {
     afterBad = bad;
     if (popped && snd && why !== 'demo') { if (snd.met) snd.met(); else if (snd.tap) snd.tap(); }
     bloomKey = '';
-    if (opts.onMove) opts.onMove({ type: why, changes });
-    if (!cleared && HE.isDone(P, M)) finish();
+    if (opts.onMove) { try { opts.onMove({ type: why, changes }); } catch (e) { logErr('onMove', e); } }
+    if (!cleared && HE.isDone(P, M)) { try { finish(); } catch (e) { logErr('finish', e); } }
     kick();
   }
   let afterBad = 0;
@@ -270,6 +295,8 @@ function create(cv, opts = {}) {
   }
   function finish() {
     cleared = true; frozen = true; clearT = now(); pen = null;
+    // the clear card's timer first: nothing after this line (sound, haptics, the light round the loop) can keep the card away
+    setTimeout(() => { if (cleared && opts.onDone) { try { opts.onDone(); } catch (e) { logErr('onDone', e); } } }, opts.mini ? 500 : 900);
     // the loop's edges in walking order (for the light that runs round it)
     const G = P.G, used = new Uint8Array(M.length), order = []; let start = -1;
     for (let e = 0; e < M.length; e++) if (M[e] === 1) { start = e; break; }
@@ -283,12 +310,11 @@ function create(cv, opts = {}) {
     }
     clearOrder = order;
     // the inside of the loop (cells), for the soft fill
-    const C2 = HE.colours(P, { E: M.map(v => v === 1 ? 1 : 2), X: [] });
-    inside = []; if (C2) { const outR = C2.find(G.OUT), outP = C2.par(G.OUT); for (let c = 0; c < G.nC; c++) if (G.act[c] && (C2.find(c) !== outR || (C2.par(c) ^ outP))) inside.push(c); }
-    if (snd && snd.clear) { const ts = snd.arpTimes ? snd.arpTimes() : null; snd.clear(solLen); }
+    try { const C2 = HE.colours(P, { E: M.map(v => v === 1 ? 1 : 2), X: [] });
+      inside = []; if (C2) { const outR = C2.find(G.OUT), outP = C2.par(G.OUT); for (let c = 0; c < G.nC; c++) if (G.act[c] && (C2.find(c) !== outR || (C2.par(c) ^ outP))) inside.push(c); } } catch (e) { inside = []; logErr('finish.inside', e); }
+    try { if (snd && snd.clear) snd.clear(solLen); } catch (e) { logErr('finish.sound', e); }
     hap([14, 40, 22]);
     kick();
-    setTimeout(() => { if (cleared && opts.onDone) opts.onDone(); }, opts.mini ? 500 : 900);
   }
   let inside = [];
   // caches: the still parts (guide lines, the unlit points) and the numbers are drawn once into canvases and stamped each frame;
@@ -656,5 +682,5 @@ function thumb(cv, P, theme, o = {}) {
     c.restore();
   }
 }
-window.SlitherBoard = { create, THEMES, SCENES, sceneOf, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
+window.SlitherBoard = { create, safeSound, logErr, ERRK, THEMES, SCENES, sceneOf, thumb, journey, stops, loop, PALETTES, palOfStage, palOfDaily, lutAt, edgeOf, ZONES };
 })();

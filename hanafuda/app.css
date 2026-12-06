@@ -233,6 +233,12 @@ html[data-back=red] .hf.back{background-color:#3e0c0b;background-image:image-set
 .hfr-cards{display:flex;gap:10px;flex-wrap:nowrap}
 .hfr .hf{width:var(--rcw,80px);cursor:pointer}
 .hfr .hf.ok{outline-color:#3df59a}
+/* (2026-12-05) cards only to look at: not a tap target (no pointer), drawn smaller; their labels beside them (.hfr-inl) */
+.hfr .hfr-still .hf,.hfr .hfr-show .hf{cursor:default}
+.hfr .hfr-show .hf{width:calc(var(--rcw,80px) * .72)}
+.hfr.hfr-inl{gap:8px;display:grid;justify-content:center;align-content:center;justify-items:start}
+.hfr.hfr-inl .hfr-row{flex-direction:row;align-items:center;gap:8px}
+.hfr.hfr-inl .hfr-row>b{width:50px;flex:none;white-space:normal;text-align:end;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .hfr-btns{display:flex;gap:12px;justify-content:center;margin-top:8px}
 .hfr-btns .mbtn{min-width:140px}
 /* lessons */

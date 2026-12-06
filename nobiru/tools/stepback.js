@@ -11,7 +11,7 @@ const W = require('./pw.js');
       const tag = phone ? 'iPhone' : 'PC';
       const ctx = await W.context(b, phone ? Object.assign({}, W.devices['iPhone 13']) : { viewport: { width: 1440, height: 900 } });
       const pg = await ctx.newPage(); pg.on('pageerror', e => bad.push(`${tag}: JS ${e.message}`));
-      await pg.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })));
+      await pg.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, auto: 0, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } })));
       await pg.goto(W.BASE + 'nobiru/?mock=1&stage=2-3', { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1500);
       const len = () => pg.evaluate(() => NobiApp.board.state.path.length);
       const solDirs = await pg.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; const out = []; let h = P.start; for (let i = 1; i < 5; i++) { out.push(E.dirOf(P, h, P.sol[i])); h = P.sol[i]; } return out; });

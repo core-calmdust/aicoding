@@ -30,6 +30,8 @@ const COURSES = [
   { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
   { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
   { id: 'clock', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [0, 0], seed: 1616 },
+  { id: 'crystal', pars: [3, 4, 5, 4, 3, 4, 4, 5, 3], g: 1, wind: [0, 0], seed: 1717 },
+  { id: 'giant', pars: [4, 3, 4, 5, 3, 4, 5, 3, 4], g: 1, wind: [0, 0], seed: 1818 },
 ];
 const LEN = { 3: [60, 86], 4: [145, 175], 5: [228, 262] };
 
@@ -254,6 +256,34 @@ function generate(th, par, seed, g) {
     sprinkle(core.filter(greenAdj), R() * 2 | 0, 'B');
     arrows('G', .5);
     W(10, 40);
+  } else if (th === 'giant') {
+    // a giant's table: cups, bottles and sugar cubes round a cloth; spilt coffee across the way (a hazard) and a spoon before it — a ball
+    // that stops in the spoon's bowl is flung over; pats of butter (ice), a salt cellar that knocks the ball away
+    ring.forEach(o => { const k = R(); o.c = k < .5 ? 'H' : k < .85 ? 'X' : 'W'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    const nr = par >= 5 ? 2 : 1;
+    for (let k = 0; k < nr; k++) { const t0 = nr === 1 ? rr(.38, .58) : k ? rr(.6, .72) : rr(.26, .38), sp = band(t0, t0 + rr(9, 13) / L); sp.forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; });
+      const pre = core.filter(o => o.t > t0 - 24 / L && o.t < t0 - 4 / L && notNear(o) && !o.ex && o.c === 'F').sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+      if (pre[0]) { pre[0].c = 's'; pre[0].dir = 2; pre[0].ex = { j: 1 }; } }
+    const but = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .15); sprinkle(but, 2 + (R() * 3 | 0), 'I'); core.filter(o => o.c === 'I').forEach(o => nbs(o).forEach(n => { if (n.c === 'F' && !n.ex && notNear(n) && R() < .4) n.c = 'I'; }));
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1 + (R() * 2 | 0), 'K');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .2 && Math.abs(o.x - xc(o.t)) > 5), 1 + (R() * 2 | 0), 'B');
+    if (R() < .5) stepUp(rr(.66, .86));
+    arrows('G', .45);
+  } else if (th === 'crystal') {
+    // a cave: stalagmites and crystal spires round a floor of slate, an underground lake across the way; boost crystals on the line
+    // (they drive a rolling ball on — over the lake, if it is running at it), moss about the green, a crystal that knocks the ball away
+    ring.forEach(o => { const k = R(); o.c = k < .45 ? 'H' : k < .8 ? 'X' : 'W'; });
+    core.forEach(o => { if (o.c === 'R') o.c = 'F'; });
+    if (par >= 4) { const t0 = rr(.4, .6), wdB = rr(9, 14) / L; band(t0, t0 + wdB).forEach(o => { if (!o.ex && o.c !== 'T' && o.c !== 'G') o.c = 'W'; });
+      const bank = core.filter(o => notNear(o) && !o.ex && o.c === 'F' && o.t < t0 && o.t > t0 - 14 / L).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t))); bank.slice(0, 2).forEach(o => { o.c = 'x'; }); }
+    const line = core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .12 && o.t < .85 && !greenAdj(o)).sort((a, b) => Math.abs(a.x - xc(a.t)) - Math.abs(b.x - xc(b.t)));
+    const nb = par === 3 ? 1 : 2; for (let k = 0; k < nb && line.length; k++) { const want = k ? .75 : .22, c = line.slice(0, 12).sort((a, b) => Math.abs(a.t - want) - Math.abs(b.t - want))[0]; if (c) { c.c = 'x'; line.splice(line.indexOf(c), 1); } }
+    sprinkle(core.filter(greenAdj), 2 + (R() * 2 | 0), 'm');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex && o.t > .3), 1 + (R() * 2 | 0), 'm');
+    sprinkle(core.filter(o => o.c === 'F' && notNear(o) && !o.ex), 1, 'K');
+    if (R() < .5) stepUp(rr(.68, .86));
+    arrows('G', .5);
   } else if (th === 'clock') {
     // inside the clock tower: floors of brass on several levels, the works standing round them (and drops between); gears that carry
     // a ball round and throw it off, a clock's hands sweeping a tile, bells that knock it away
@@ -386,6 +416,8 @@ function buildHole(c, i) {
     if (h && c.drag) h.drag = c.drag;
     if (!h) continue;
     h.id = c.id + '-' + (i + 1);
+    // (2026-12-05 巨人の食卓) a spoon must throw the ball somewhere it can be played from — not onto a cup, not into the coffee
+    if (c.id === 'giant') { E.prep(h); let bad = false; for (const o of h._list) { if (o.c !== 's') continue; const d = E.DIRV[o.dir], r = E.simulate(h, o.x - d[0] * 1.5, o.y - d[1] * 1.5, { ang: Math.atan2(d[1], d[0]), pow: .03, club: 'p' }, { fast: true }), t = r.res === 'rest' || r.res === 'cup' ? E.tileAt(h, r.end[0], r.end[1]) : null; if (r.res !== 'cup' && (!t || !'FGIT'.includes(t.c))) bad = true; } if (bad) continue; }
     valueHole(h, 2, 13);
     E.prep(h);
     const tv = E.value(h, h._tee[0], h._tee[1]);

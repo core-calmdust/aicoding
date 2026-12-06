@@ -37,7 +37,7 @@ let tour = null, view = 'rules';
 const R = (id, k) => t('r.' + id + '.' + k);
 function overview() {
   const f = String(t('r.facts')).split('|').filter(Boolean);
-  return `<div class="rt-ov"><span class="rt-ov-art">${A.gArt(2)}</span><div class="rt-ov-t"><p>${esc(t('r.about'))}</p><ul>${f.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+  return `<div class="rt-ov"><span class="rt-ov-art" aria-hidden="true" data-art="">${A.gArt(2)}</span><div class="rt-ov-t"><p>${esc(t('r.about'))}</p><ul>${f.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
 }
 function sizeCards(box, cols, rows) {
   const W = box.clientWidth || 600, H = box.clientHeight || 420;

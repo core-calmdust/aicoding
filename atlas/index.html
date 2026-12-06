@@ -14,7 +14,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="../shared/safetop.js?v=3"></script>
 <script src="../shared/latinfs.js?v=1"></script>
 <script src="../shared/focusgate.js?v=6"></script>
-<script src="../shared/phonesnd.js?v=2"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
 <title>世界のボドゲ大百科 — World Board Game Atlas</title>
 <meta name="description" content="世界のボードゲーム・カードゲームを、強さを選べるAIとレッスンで遊べるポータル。実績・コイン・ガチャ・3Dの卓、ゲームの歴史をたどる博物館も。ブラウザですぐ遊べます。">
 <meta property="og:title" content="世界のボドゲ大百科 — World Board Game Atlas">
@@ -36,7 +36,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <link href="../shared/fonts/gf-rocknroll-one.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
 <script>/* Hindi / Arabic faces only for those languages (2026-12-01; app.js zhFont adds them when picked later) */ try { const l = localStorage.getItem('aicoding-lang') || (navigator.language || '').slice(0, 2), f = l === 'hi' ? 'Devanagari' : l === 'ar' ? 'Arabic' : ''; if (f) document.write('<link id="zhf' + f + '" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+' + f + ':wght@500;700&display=swap">'); } catch (e) {}</script>
 <link rel="stylesheet" href="gamelist.css?v=13">
-<link rel="stylesheet" href="home.css?v=14">
+<link rel="stylesheet" href="home.css?v=15">
 </head>
 <body>
 <header>
@@ -146,18 +146,18 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <canvas id="confetti"></canvas>
 
 <script src="texgen.js?v=5"></script>
-<script src="npc/roster.js?v=58"></script>
+<script src="npc/roster.js?v=89"></script>
 <script src="art.js?v=28"></script>
 <script src="skins.js?v=30"></script>
-<script src="../shared/atlas-updates.js?v=93"></script>
-<script src="../shared/atlas.js?v=20261205gbmj2"></script>
+<script src="../shared/atlas-updates.js?v=95"></script>
+<script src="../shared/atlas.js?v=20261206sl705"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261109ac2as1mumnsl"></script>
-<script src="i18n/v.js?v=20261205nb3an-hv1"></script>
+<script src="i18n/v.js?v=20261205gf18-hv1"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261205nb3an-hv1', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261205gf18-hv1', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -177,7 +177,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
   var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : [/[?&]three=full\b/.test(location.search) ? 'vendor/three-r187.min.js?v=1' : 'vendor/three-r187-slim.min.js?v=1', 'vendor/three-compat.js?v=15'])
-      .concat(['table3d.js?v=203', 'models/cardtables.js?v=4', 'icons3d.js?v=70', 'gacha3d.js?v=8']),
+      .concat(['table3d.js?v=205', 'models/cardtables.js?v=4', 'icons3d.js?v=71', 'gacha3d.js?v=8']),
     PLACES = 'tables3d.js?v=186', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
   function add(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); }); }
@@ -204,7 +204,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=702"></script>
+<script src="lazy.js?v=719"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles.js?v=84"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
@@ -227,7 +227,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="first10.js?v=1"></script>
 <script src="share.js?v=7"></script>
 <link rel="stylesheet" href="historia.css?v=20">
-<script src="historia.js?v=84"></script>
+<script src="historia.js?v=92"></script>
 <link rel="stylesheet" href="skin/loading.css?v=2">
 <script src="skin/loading.js?v=6"></script>
 <script src="vis.js?v=4"></script>
@@ -243,7 +243,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
 (function () {
-  var CSS = ['worldmap.css?v=22', 'museum.css?v=109'], JS = ['worldmap.js?v=48', 'museum.js?v=579'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
+  var CSS = ['worldmap.css?v=22', 'museum.css?v=109'], JS = ['worldmap.js?v=48', 'museum.js?v=580'], p = null, now = /^#(museum|map|tree|gallery)\b/.test(location.hash);
   function css(h) { return new Promise(function (res) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = l.onerror = function () { res(); }; document.body.appendChild(l); }); }
   function js(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { res(); }; document.body.appendChild(s); }); }
   var L = window.AtlasMuseumLoad = function () { return p || (p = Promise.all(CSS.map(css).concat(JS.map(js))).then(function () { L.ready = true; try { dispatchEvent(new Event('atlas-museum')); } catch (e) {} })); };
@@ -251,7 +251,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   addEventListener('load', function () { var f = function () { L(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 2500); });
 })();
 </script>
-<script src="npc/npc.js?v=84"></script>
+<script src="npc/npc.js?v=93"></script>
 <script src="avtalk.js?v=7"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
    html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there; html.mu-exv / html.mu-ov: a museum viewer is in the page / open. The CSS used html:has(#bv.on,…) for these: with a
@@ -269,7 +269,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=598"></script>
+<script src="app.js?v=601"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

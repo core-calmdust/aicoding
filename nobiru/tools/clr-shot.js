@@ -3,7 +3,7 @@ const W = require('./pw.js');
 (async () => {
   const b = await W.browser(); const ctx = await W.context(b, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); const p = await ctx.newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: new Date().toISOString().slice(0, 10), n: 1 } })));
+  await p.addInitScript(() => localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: ((d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()), n: 1 } })));
   await p.goto(W.BASE + 'nobiru/?mock=1'); await p.waitForFunction(() => document.body.classList.contains('ready'));
   for (const [l, s] of (process.argv[2] || '0,3;11,29').split(';').map(x => x.split(',').map(Number))) {
     await p.evaluate(([l, s]) => NobiApp.play(l, s), [l, s]); await p.waitForTimeout(400);

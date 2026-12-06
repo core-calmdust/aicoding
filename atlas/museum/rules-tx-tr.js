@@ -1,6 +1,7 @@
 /* Koleksiyon kural kursu — Müzebaykuş’un sözleri (Türkçe) */
 (window.AtlasMuseumRulesTX = window.AtlasMuseumRulesTX || {})["tr"] = {
   ui: {"name": "Müzebaykuş", "back": "Geri", "next": "İleri", "play": "Bir oyun oyna", "nope": "Hu-hu? Orası değil galiba. Parlayan yere bak", "cant": "Bu taş şu an oynayamaz. Başka birini dene", "pickIt": "Önce parlayan taşa dokun"},
+  guides: { goose: {"name": "Goalander", "nope": "Vak? Orası değil galiba. Parlayan yere bak"} },   // a game's own guide (museum/rules.js GUIDES): its name and «not there» line
   "senet": [
     ["Hu-hu, hoş geldin! Ben rehberin <b>Müzebaykuş</b>. Bu kutu Kral Tutankamon’un mezarından çıktı: bir <b>senet</b>. Bir yarış oyunu: <b>5 taşını önce çıkaran kazanır</b>. Vitrinin içinden sana fısıldayarak anlatayım"],
     ["Yol <b>1’den 30’a</b> <b>ters S</b> biçiminde kıvrılır: üst sıra sağa, orta sıra sola, alt sıra yine sağa. Gece devriye rotama benziyor, değil mi?", "Son kare <b>30</b>’a dokun!", "Doğru! 30’un ardından çıkış gelir. Yolu şimdiden bir küratör gibi okuyorsun"],
@@ -85,14 +86,14 @@
     ["15 taşın hepsi eve girince, atılan sayının hanesinden taşları <b>tahtadan çıkarabilirsin</b> (taş toplama). <b>Hepsini önce toplayan kazanır</b>!", ["<b>6</b> ile 6. hanedeki taşa dokun ve topla", "Ardından <b>3</b> ile 3. hanedeki taşı da topla!"], "İşte böyle, güzel toplama! 15 taşın hepsi çıkınca kazanırsın. Şimdi yapay zekâyla gerçek bir maç. Tahtanın köşesinden seni destekliyorum"],
   ],
   goose: [
-    ["Huu, hoş geldin! Ben <b>Müzebaykuş</b>. Bu <b>Kaz Oyunu</b> tahtası yaklaşık 450 yıl önce Hindistan'ın Gucerat bölgesinde yapıldı. Zar atıp sarmal bir yolda <b>63</b>'e kadar yarışırsın"],
-    ["Yol dıştan içe dönen <b>63 hanedir</b>. <b>63 kapısına</b> ilk varan kazanır! Günümüze kalan en eski tahta olabilir; müzenin hazinesi", "Hedefe, <b>63</b>'e dokun!", "Doğru, o hane hedef! Çiçek biçimli fildişi öyle güzel ki her devriyede dalıp gidiyorum"],
-    ["Sıran gelince <b>iki zar</b> atarsın. Kapanıştan sonra sessiz salonlarda tıkırtıları çok hoş duyulur", "Zarların yanına dokunup at!", "Güzel, <b>3 ve 1</b> dört eder! Taşın 4 hane ilerleyebilir"],
-    ["İki zarın <b>toplamı</b> kadar ilerlersin. Hanelerdeki sayılar eski usul yazılmış; okumak için vitrinin önünde başımı bir tur çevirdim", "Taşını <b>4</b>'e ilerlet!", "Böyle devam, taşın 4. hanede! X'e benzeyen işaret bu tahtanın 4'ü"],
-    ["<b>Kaz</b> hanesine gelirsen <b>aynı sayı kadar bir daha</b> ilerlersin! 3 ve 2 beş eder. 9 da 14 de kaz; tüylü dostlar seni sırayla taşır", ["<b>9</b>'daki kaza!", "Beş daha, <b>14</b>'teki kaza!", "Beş daha, <b>19</b>'a!"], "Harika, kaz hanesinden kaz hanesine tek uçuş! Huu, ben de kuşum, bu duyguyu bilirim"],
-    ["Ama en başta dokuz gelirse kazdan kaza hedefe kadar gidilir. Bu yüzden <b>ilk atış 6 ve 3 ise 26'ya</b>, <b>5 ve 4 ise 53'e</b> gidilir: zar resimli haneler. Eski insanlar bunu iyi düşünmüş", "<b>6 ve 3</b> geldi! Taşını <b>26</b>'ya ilerlet", "Aferin, zar resimli hanedesin! Huu, akıllıca bir kural, değil mi?"],
-    ["Korkutan haneler de var. <b>Kuyu 31</b>: 2 tur bekle. <b>Labirent 42</b>: 39'a dön. <b>Kayık 52</b>: 3 tur bekle. <b>İskelet 58</b>: başa dön! Rakibin hanesine gelirsen yer değiştirirsiniz. Gece devriyemden bile korkunç", "Dene: taşını <b>58</b>'e ilerlet", "Eyvah, başa döndün! Ama iyi baktın: gerçek oyunda iskelet hanesinden uzak dur"],
-    ["Huu, son kural! <b>63</b>'e <b>tam</b> sayıyla girmelisin. Fazlası <b>geri</b> sayılır. Şimdi 60'tasın, üç gelirse hedeftesin. Alkışlar vitrinin içine kadar ulaşır mı?", "<b>2 ve 1</b>! Taşını <b>63</b>'e ilerlet", "Büyük başarı, tam hedef hanesine! Kazandın. Şimdi bu tahtada yapay zekâya karşı gerçek bir oyun oyna"],
+    ["Vak vak, hoş geldin! Ben <b>Goalander</b>, <b>63</b>. kare, bitişin ta kendisi. <b>Kaz oyununun</b> bu tahtası yaklaşık 450 yıl önce Hindistan’ın Gucerat bölgesinde yapıldı. Zar atıp sarmal yolda bana kadar yarışırsın"],
+    ["Yol dıştan içe dönen <b>63 hanedir</b>. <b>63 kapısına</b> ilk varan kazanır! Günümüze kalan en eski tahta olabilir; müzenin hazinesi", "Hedefe, <b>63</b>'e dokun!", "Doğru, o benim, bitiş! Fildişi çiçeğim bu tahtadaki en ince işçilik, kendim söylemesem de"],
+    ["Sıran gelince <b>iki zar</b> atarsın. Tıkırtıları sarmalın ortasına kadar duyuluyor", "Zarların yanına dokunup at!", "Güzel, <b>3 ve 1</b> dört eder! Taşın 4 hane ilerleyebilir"],
+    ["İki sayının <b>toplamı</b> kadar ilerlersin. Sayılar eski usulle yazılmış; ben bile kendi numaramı zor okudum", "Taşını <b>4</b>'e ilerlet!", "Böyle devam, taşın 4. hanede! X'e benzeyen işaret bu tahtanın 4'ü"],
+    ["<b>Kaz</b> hanesine gelirsen <b>aynı sayı kadar bir daha</b> ilerlersin! 3 ve 2 beş eder. 9 da 14 de kaz; tüylü dostlar seni sırayla taşır", ["<b>9</b>'daki kaza!", "Beş daha, <b>14</b>'teki kaza!", "Beş daha, <b>19</b>'a!"], "Harika, kazdan kaza tek uçuşta! Vak vak, akrabalarım çalışkandır, değil mi?"],
+    ["Ama en başta dokuz gelirse kazdan kaza hedefe kadar gidilir. Bu yüzden <b>ilk atış 6 ve 3 ise 26'ya</b>, <b>5 ve 4 ise 53'e</b> gidilir: zar resimli haneler. Eski insanlar bunu iyi düşünmüş", "<b>6 ve 3</b> geldi! Taşını <b>26</b>'ya ilerlet", "Aferin, zar resimli karedesin! Vak vak, akıllıca bir kural, değil mi?"],
+    ["Bazı kareler ısırır. <b>Kuyu 31</b>: 2 tur bekle. <b>Labirent 42</b>: 39’a dön. <b>Kayık 52</b>: 3 tur bekle. <b>İskelet 58</b>: başa dön! Rakibin olduğu kareye gelirsen yer değiştirirsiniz. Bana bu kadar yakınken…", "Dene: taşını <b>58</b>'e ilerlet", "Eyvah, başa döndün! Ama iyi baktın: gerçek oyunda iskelet hanesinden uzak dur"],
+    ["Vak vak, son kural! <b>63</b>’e, yani bana, <b>tam</b> sayıyla girmelisin. Fazlası <b>geri</b> sayılır. 60’tasın, bir üç seni eve getirir. Bekliyorum!", "<b>2 ve 1</b>! Taşını <b>63</b>'e ilerlet", "Büyük başarı, tam hedef hanesine! Kazandın. Şimdi bu tahtada yapay zekâya karşı gerçek bir oyun oyna"],
   ],
   liubo: [
     ["Huu, hoş geldin! Ben <b>Müzebaykuş</b>. Bu, 2000 yıl önce Han dönemi Çin'inden bir <b>liubo</b> tahtası. Nasıl oynandığı kayboldu; bu yüzden sana Atlas'ın eski kayıt parçalarından kurduğu <b>yeniden kurulmuş kurallarla</b> rehberlik edeceğim"],

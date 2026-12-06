@@ -87,7 +87,9 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
       if (await mwOpen()) R(`ホーム：${name}を閉じる（✕）`, await closeX());
     }
     // tabs
-    for (const tk of ['stages', 'ta', 'les', touchDev ? 'me' : 'rec', 'daily']) { await tap(`#tabs button[data-t="${tk}"]`); await p.waitForTimeout(500); const s = await shown(`.tabp[data-p="${tk}"]`); R(`ホームのタブ：${tk}`, s === 'ok', s); }
+    for (const tk of ['stages', 'ta', 'les', touchDev ? 'me' : 'rec', 'daily']) { await tap(`#tabs button[data-t="${tk}"]`); await p.waitForTimeout(500); // (2026-12-06) マイページ（スマホ）は上のプロフィール（#prof、タブの外）から始まり、横向きでは中身の札がその下＝下タブの高さに来る：
+      // 見えているかはプロフィールで、中身は出ていること（隠れていない・スクロールで下タブの上まで出る）で確かめる
+      const s = tk === 'me' && touchDev ? ((await shown('#prof')) === 'ok' && (await p.evaluate(() => { const e = document.querySelector('.tabp[data-p="me"]'); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; })) ? 'ok' : 'prof:' + (await shown('#prof'))) : await shown(`.tabp[data-p="${tk}"]`); R(`ホームのタブ：${tk}`, s === 'ok', s); }
 
     // ---------- C. a daily: clear card, header ‹ while it shows
     await p.evaluate(() => MinesApp.playDaily('e')); await p.waitForTimeout(800);
@@ -148,7 +150,7 @@ const VPS = { phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor:
     { const at = () => p.evaluate(() => document.body.dataset.screen + ':' + (([...document.querySelectorAll('.tabp')].find(x => !x.hidden) || {}).dataset || {}).p + (location.pathname.includes('/mines/') ? '' : ' left'));
       await home(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600);
       await p.goto(base + 'index.html', { waitUntil: 'domcontentloaded' }).catch(() => {}); await p.goto(base + 'mines/?mock=1'); await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(1200); if (await mwOpen()) await closeX();
-      await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); let w = await at(); R('戻る：一覧で開き直す→戻る→ホーム', /^home:daily$/.test(w), w);
+      let w = await at(); R('戻る：一覧で開き直す→ホームで開く（起動時に履歴を積まない）', /^home:daily$/.test(w), w);
       await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await tap('#lvGrid .lv'); await p.waitForTimeout(900); await tap('#lvBack'); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→章→‹→一覧', /^home:stages$/.test(w), w);
       await p.goBack({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1200); w = await at(); R('戻る：一覧→戻る→ホーム', /^home:daily$/.test(w), w); }
     R('JSエラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));

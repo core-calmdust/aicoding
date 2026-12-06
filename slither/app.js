@@ -2,7 +2,12 @@
    settings, rankings. Saves in localStorage 'aicoding-slither' (+ '-daily'). The board itself is board.js, the rules tour rules.js. */
 (function () {
 'use strict';
-const HE = window.SlitherEngine, HB = window.SlitherBoard, SND = window.SlitherSound, I = window.SLITHER_I18N;
+const HE = window.SlitherEngine, HB = window.SlitherBoard, I = window.SLITHER_I18N;
+// the sounds never stop the game (board.js safeSound: a call that throws is noted in the error log, the game goes on)
+const SND = HB.safeSound ? HB.safeSound(window.SlitherSound || {}) : (window.SlitherSound || {});
+const logErr = HB.logErr || ((w, e) => { try { console.error(w, e); } catch (er) {} });
+addEventListener('error', e => logErr('window', e.error || e.message));
+addEventListener('unhandledrejection', e => logErr('promise', e.reason));
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -22,6 +27,22 @@ let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.ge
 if (!DB.vst) DB.vst = {}; if (!DB.vseen) DB.vseen = {};
 delete DB.bgm; delete DB.bgmVol;   // the BGM (#4545) was removed (2026-12-03 ユーザー判断): its saved settings are dropped
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+/* (2026-12-06 ユーザー「入門をLEVEL1にする」) the small boards' level 「ちいさな輪」 came in front as LEVEL 1, and the LEVEL 1–20 before are
+   LEVEL 2–21 now. The stage records (st: clear, ★, time) keep their keys: LEVEL n's stage s is stored under '<n-1>-<s>', the key it had
+   as LEVEL n-1 (stKey below), and 「ちいさな輪」 under '0-<s>' — so a save from before shows the same records on the same stages with
+   nothing moved, and the account sync (shared/atlas-account.js merges st key by key between devices, old version or new) never mixes two
+   numberings. What names a level by its place is moved once, on the first start of this version: the half-done board (cur: 's:0-3' →
+   's:1-3'), the 「つづきから」 place (last) and the highest level kept open (op). lvv: 2 says that was done (never twice). The
+   LEVEL-complete medals and the ★ ranking count cleared levels and stars: they come out the same. */
+const LVV = 2;
+function migrateLevels(D) {
+  if ((D.lvv || 1) >= LVV) return false;
+  if (Array.isArray(D.last) && D.last.length === 2) D.last = [(+D.last[0] || 0) + 1, +D.last[1] || 0];
+  if (D.cur && typeof D.cur.k === 'string') { const m = /^s:(\d+)-(\d+)$/.exec(D.cur.k); if (m) D.cur.k = 's:' + (+m[1] + 1) + '-' + m[2]; }
+  if (D.op) D.op = (+D.op || 0) + 1;
+  D.lvv = LVV; return true;
+}
+if (migrateLevels(DB)) save();
 const DKEY = 'aicoding-slither-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
 DD.days = DD.days || {};
@@ -34,13 +55,18 @@ let STAGES = null;
 let M = null;   // rewards, gacha and the character book (meta.js)
 const dailyCache = {};
 let DAILY = null;   // daily.json: the three pools (each device shows the same puzzle for a date)
-const dailyOf = (d, k) => { if (!DAILY || !DAILY[k] || !DAILY[k].length) return null; return DAILY[k][HE.dailyIndex(d, k, DAILY[k].length)]; };
+// (2026-12-06 ユーザー「5x4 6x4とかのちょっとコンパクトので良いかも」) かんたん from 2026-12-07: the small boards (daily.json e2, 5×4 and
+// 6×4 day by day); the days before keep their 5×5 puzzle (records, rankings and the streak are by date and tier: nothing moves)
+const SMALL_FROM = '2026-12-07';
+const dailyOf = (d, k) => { if (!DAILY) return null; const p = k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length ? 'e2' : k; if (!DAILY[p] || !DAILY[p].length) return null; return DAILY[p][HE.dailyIndex(d, p, DAILY[p].length)]; };
 const RULE_IC = {
   p: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke-dasharray="3 3"/><path d="M4 4h16v8"/><path d="M10.5 11.5h3"/></svg>',
   c: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h8.5V3.5" /><path d="M5.5 5.5l4 4M8 5.5l1.5 1.5" /></svg>',
   t: '<svg viewBox="0 0 24 24"><path d="M5 19 12 5l7 14"/><path d="M8.5 12.5h7"/><circle cx="12" cy="5" r="1.6"/></svg>',
 };
-const stKey = (l, s) => (l + 1) + '-' + (s + 1);
+// a level's board size (LEVEL 1 「ちいさな輪」 has two: 5–6×4)
+const lvSize = (L, x) => { const ws = [...new Set(L.s.map(J => J.w))].sort((a, b) => a - b); return (ws.length > 1 ? ws[0] + '–' + ws[ws.length - 1] : L.w) + x + L.h; };
+const stKey = (l, s) => (STAGES && STAGES.levels[l] && STAGES.levels[l].intro ? 0 : l) + '-' + (s + 1);   // (see migrateLevels: the keys from before stay)
 const rec = (l, s) => DB.st[stKey(l, s)];
 const clearedIn = l => STAGES.levels[l].s.filter((_, s) => rec(l, s)).length;
 const starsIn = l => STAGES.levels[l].s.reduce((a, _, s) => a + ((rec(l, s) || {}).s || 0), 0);
@@ -48,7 +74,10 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // (2026-12-02: 50 stages a level) a level opens when 30 of the one before are cleared; levels opened under the old rule (14 of 20)
 // stay open (DB.op: the highest level open when the stages grew, set once)
 const OPEN_AT = 20;   // (すうじループ: 30 stages a level; 20 of them open the next)
-const levelOpen = l => l === 0 || l <= (DB.op || 0) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-06) LEVEL 1 「ちいさな輪」 (15 stages) and LEVEL 2 are open from the start (the small boards can be skipped); a level of fewer
+// stages opens the next at two thirds of it
+const openAt = l => Math.min(OPEN_AT, Math.ceil(STAGES.levels[l].s.length * 2 / 3));
+const levelOpen = l => l <= 1 || l <= (DB.op || 0) || clearedIn(l - 1) >= openAt(l - 1) || clearedIn(l) > 0;
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -66,7 +95,7 @@ const DEPTH = { home: 0, level: 1, play: 2 };
 let navPop = false, navIgnore = 0, appDepth = 0, navFix = null;
 // the depths of this game's own entries, oldest first (home → a level → a stage is [0, 1, 2]; the hero's ▶ straight to a stage, [0, 2])
 const navStack = [0];
-const navState = id => id === 'level' ? { scr: 'level', l: curLevel } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0 }) : { scr: 'home' };
+const navState = id => id === 'level' ? { scr: 'level', l: curLevel, lv: LVV } : id === 'play' ? (G && G.mode === 'daily' ? { scr: 'play', d: G.tier } : G && G.mode === 'var' ? { scr: 'play', v: G.vk, s: G.s } : { scr: 'play', l: G ? G.l : 0, s: G ? G.s : 0, lv: LVV }) : { scr: 'home' };
 function navNote(id) {
   if (navPop) return;
   const d = DEPTH[id] || 0, st = navState(id);
@@ -90,7 +119,9 @@ addEventListener('popstate', e => {
   if (e.state && e.state.scr == null) return;   // not one of this game's entries
   if (document.querySelector('.ssk-ov, [data-hmodal]')) return;
   if (!$('#mw').hidden) { closeModal(true); return; }
-  const st = e.state || { scr: 'home' };
+  const st = Object.assign({}, e.state || { scr: 'home' });
+  // (an entry left from before LEVEL 1 「ちいさな輪」 came in front names a level one lower)
+  if (typeof st.l === 'number' && st.lv !== LVV && (st.scr === 'level' || st.scr === 'play')) st.l += 1;
   closeOverlays();
   const wasStage = document.body.dataset.screen === 'play' && G && G.mode === 'stage' ? G.l : null;
   if (document.body.dataset.screen === 'play') { saveCur(); stopTimer(); }
@@ -215,12 +246,14 @@ function nextOpen() {
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
   return [cl, cs];
 }
-function renderHome() {
+// a part of home that throws never keeps the way home shut (‹, ホーム, back all call this before show('home'))
+function renderHome() { try { renderHome0(); } catch (e) { logErr('renderHome', e); } }
+function renderHome0() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs];
   $('#heroCap').textContent = fresh ? t('h.first') : 'LEVEL ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = t('lv.' + (cl + 1));
   const P = HE.parse(J);
-  $('#heroSub').innerHTML = `<span>${P.w} × ${P.h}</span><span>${esc(t('h.nums', { n: [...P.clue].filter(x => x >= 0).length }))}</span>${(STAGES.levels[cl].r || '') ? `<i class="ric r${STAGES.levels[cl].r}">${RULE_IC[STAGES.levels[cl].r]}</i>` : ''}`;
+  $('#heroSub').innerHTML = `<span>${P.w} × ${P.h}</span><span>${esc(t('h.nums', { n: [...P.clue].filter(x => x >= 0).length }))}</span>${(STAGES.levels[cl].r || '') ? `<i class="ric r${STAGES.levels[cl].r}" role="img" title="${esc(t('rule.' + STAGES.levels[cl].r))}" aria-label="${esc(t('rule.' + STAGES.levels[cl].r))}">${RULE_IC[STAGES.levels[cl].r]}</i>` : ''}`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   // the hero's right side (PC): this LEVEL's progress and the whole count
@@ -228,7 +261,7 @@ function renderHome() {
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
       <div class="hsl"><span>LEVEL ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
   // the live figure: this stage, or — while the stages are tiny — a fuller hand-made figure from the levels just ahead
-  let DJ = J, tag = 'LEVEL ' + (cl + 1) + '-' + (cs + 1);
+  let DJ = J, tag = '';   // (2026-12-06 ユーザー「盤面表示のところのレベル表記は不要（下にあるし）」) no LEVEL on the picture: the line under it says it
   $('#heroTag').textContent = tag;
   startDemo(DJ, HB.sceneOf(gIdx(cl, cs)));
   renderProfile();
@@ -290,7 +323,7 @@ function grpList() {
 }
 function lvCard(l) {
   const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n;
-  const ic = `<i class="ric r${grpOf(L)}" title="${esc(t('g.' + grpOf(L)))}">${RULE_IC[grpOf(L)]}</i><span class="lvsz num">${L.w}×${L.h}</span>`;
+  const ic = `<i class="ric r${grpOf(L)}" title="${esc(t('g.' + grpOf(L)))}">${RULE_IC[grpOf(L)]}</i><span class="lvsz num">${lvSize(L, '×')}</span>`;
   return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
       <span class="lvtx"><span class="lvno">LEVEL ${l + 1}</span><b class="lvnm">${esc(t('lv.' + (l + 1)))}</b><span class="lvr">${ic}${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
@@ -299,7 +332,7 @@ function lvCard(l) {
 }
 function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
-  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
+  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: nStages() }))}</small></div>
     <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
@@ -554,7 +587,7 @@ function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
   $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
-  $('#lvInfo').innerHTML = `<span class="rtag r${grpOf(L)}">${RULE_IC[grpOf(L)]}${esc(t('g.' + grpOf(L)))}</span><span class="rtag">${L.w} × ${L.h}</span>`;
+  $('#lvInfo').innerHTML = `<span class="rtag r${grpOf(L)}">${RULE_IC[grpOf(L)]}${esc(t('g.' + grpOf(L)))}</span><span class="rtag">${lvSize(L, ' × ')}</span>`;
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
@@ -702,7 +735,7 @@ function ensureBoard() {
     // the theme label over the board's top-left: its bottom edge + room for a node's glow (the figure stays below it)
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight ? e.offsetTop + e.offsetHeight + 22 : 0; },
     onStart: () => { if (G && !G.running && !G.done && !G.paused) startTimer(); hideTip(); },
-    onMove: ev => { if (!G) return; if (ev.type === 'undo' || ev.type === 'reset') G.undos++; if (ev.type !== 'undo' && board) { const n = HE.badClues(G.P, board.marks).length + HE.badPoints(G.P, board.marks).length; if (n && !G.warned) { G.warned = 1; tip(t('g.bad'), 2600); } if (!n) G.warned = 0; } saveCur(); updCtl(); },
+    onMove: ev => { if (!G) return; clearWatch(); if (ev.type === 'undo' || ev.type === 'reset') G.undos++; if (ev.type !== 'undo' && board) { const n = HE.badClues(G.P, board.marks).length + HE.badPoints(G.P, board.marks).length; if (n && !G.warned) { G.warned = 1; tip(t('g.bad'), 2600); } if (!n) G.warned = 0; } saveCur(); updCtl(); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
   });
   return board;
@@ -824,14 +857,40 @@ let autoT = 0;
 // dialog started the next stage later on its own): any change of screen, the back button, a dialog or the page hidden cancels it,
 // and when it fires it checks that the clear card of the same game is still what is on screen
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
+/* (2026-12-06 ユーザー「すうじループ、相変わらず成功すると演出後止まります&他のボタンも押せません」) after a clear the card always comes:
+   the records and coins are kept in a try (an error there is noted and the card still shows), and if the card itself cannot be
+   built a plain one (CLEAR! · again · list / home) takes its place. A watchdog (clearWatch) calls this if the board says solved and
+   the card never came. */
 function cleared() {
-  if (!G || G.done) return; stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
+  if (!G || G.done) return;
+  try { cleared0(); }
+  catch (e) { logErr('cleared', e); try { clearFallback(); } catch (er) { logErr('clearFallback', er); } }
+}
+function clearFallback() {
+  if (!G) return; G.done = true; stopTimer();
+  const ov = $('#clearOv'), g = G;
+  ov.innerHTML = `<div class="cbox"><div class="ctitle">CLEAR!</div><div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${g.mode === 'daily' ? '' : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}<button class="btn go" id="cHome">${esc(t('home'))}</button></div></div>`;
+  ov.style.top = ov.style.insetInlineStart = '';
+  { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
+  ov.hidden = false; ov.classList.add('on');
+  $('#cHome').onclick = () => { closeClear(); goHome(); };
+  $('#cAgain').onclick = () => { closeClear(); if (g.mode === 'var') playVar(g.vk, g.s); else if (g.mode === 'stage') play(g.l, g.s); else playDaily(g.tier); };
+  if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (g.mode === 'var') openVSet(g.vk); else openLevel(g.l); };
+}
+let clearWatchT = 0;
+function clearWatch() {
+  clearTimeout(clearWatchT);
+  clearWatchT = setTimeout(() => { if (G && !G.done && board && board.cleared && board.puzzle === G.bp && document.body.dataset.screen === 'play') { logErr('clearWatch', 'the card did not come'); cleared(); } }, 1600);
+}
+function cleared0() {
+  stopTimer(); G.done = true; try { if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } } catch (e) { logErr('cleared.cur', e); }
   const ms = Math.round(elapsed());
   // ★1 clear · ★2 no hint · ★3 no hint, no dead end and within the stage's target time (2026-12-02 ユーザー「序盤の問題が☆を取り
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
   const late = (G.mode === 'stage' || G.mode === 'var') && G.par > 0 && ms > G.par;
   let stars = G.hintUsed ? 1 : (late ? 2 : 3);
   let best = false, first = false, gain = 0, title = 'CLEAR!', coins = 0, cBonus = 0, cLv = 0;
+  try {
   if (G.mode === 'stage') {
     const k = stKey(G.l, G.s), r = DB.st[k];
     first = !r;
@@ -859,8 +918,9 @@ function cleared() {
     if (first && M) { const c = M.dailyCoins(G.tier, G.hintUsed, DD.streak || 1); coins = c.total; cBonus = c.bonus; }
     saveD(); pushDaily(G.tier, ms);
   }
+  } catch (e) { logErr('cleared.records', e); }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : G.mode === 'var' ? (G.s + 1 < vSet(G.vk).s.length ? [G.vk, G.s + 1] : null) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
-  const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t;
+  const bestMs = (() => { try { return G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t; } catch (e) { return ms; } })();
   const spark = '<i></i>'.repeat(8);
   ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
@@ -879,10 +939,7 @@ function cleared() {
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); ov.style.top = ov.style.insetInlineStart = '';
     if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
-  if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
-  if (G.lvDone) lvDoneRun(ov, G.l);
-  // the time counts up to the result
-  { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); }; requestAnimationFrame(up); }
+  setTimeout(() => { if (!ov.hidden) ov.classList.add('on'); }, 120);   // (the fade-in never waits on a frame that does not come)
   // into a new LEVEL: the intermission first (levelIntro), then the stage
   const G0 = G, P0 = G && G.bp;
   const go = () => { autoT = 0; const mw = document.getElementById('mw'); if (ov.hidden || !G || G !== G0 || G.bp !== P0 || document.body.dataset.screen !== 'play' || document.hidden || (mw && !mw.hidden)) return; closeClear(); if (G.mode === 'var') { if (nxt) playVar(nxt[0], nxt[1]); return; } if (G.mode === 'stage') { if (nxt) { if (nxt[0] !== G.l) levelIntro(nxt[0], () => { if (document.body.dataset.screen === 'play' && G === G0) play(nxt[0], nxt[1]); }); else play(nxt[0], nxt[1]); } } else playDaily(nxt); };
@@ -891,6 +948,11 @@ function cleared() {
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'var') playVar(G.vk, G.s); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (G.mode === 'var') openVSet(G.vk); else openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
+  // the card's own effects come after its buttons work (an error in one of them leaves the buttons answering)
+  if (coins) { try { earn(coins); } catch (e) { logErr('cleared.earn', e); } setTimeout(() => { try { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); } catch (e) { logErr('cleared.coinFly', e); } }, 900); }
+  if (G.lvDone) { try { lvDoneRun(ov, G.l); } catch (e) { logErr('cleared.lvDone', e); } }
+  // the time counts up to the result
+  { const el = ov.querySelector('.cnt'), t0 = performance.now() + 250, dur = 650; if (el) { const up = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3); el.textContent = fmt(Math.round(ms * e)); if (f < 1 && !ov.hidden) requestAnimationFrame(up); else el.textContent = fmt(ms); }; requestAnimationFrame(up); } }
   ov.onclick = e => { if (e.target === ov) { clearTimeout(autoT); $('#cNext') && $('#cNext').classList.remove('run'); } };
   clearTimeout(autoT);
   if (DB.auto && nxt && (G.mode === 'stage' || G.mode === 'var') && stars === 3 && !G.lvDone) { const b = $('#cNext'); requestAnimationFrame(() => b.classList.add('run')); autoT = setTimeout(go, 3000); }
@@ -1121,7 +1183,11 @@ function wire() {
   // every button answers the finger: a soft tick and (where the phone can) a tiny tap
   document.addEventListener('pointerdown', e => { const b = e.target.closest('button, a.ib'); if (!b || b.disabled || b.id === 'board') return; SND.tap(); if (DB.vib && navigator.vibrate) try { navigator.vibrate(4); } catch (er) {} }, { passive: true });
   $('#lvBack').onclick = () => appBack();
-  $('#pBack').onclick = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
+  // (2026-12-06) ‹ while paused: the shared pause veil (shared/pauseveil.js) keeps a history entry of its own and answers the next back with
+  // つづける — so the veil goes first and its entry comes off (history.state.pv gone), then the way up
+  const leaveVeil = then => { const pv = $('#pauseOv'); if (!pv || pv.hidden) { then(); return; } unpause(); let n = 0; const w = () => { if (!(history.state && history.state.pv) || ++n > 16) then(); else setTimeout(w, 50); }; setTimeout(w, 80); };
+  $('#pBack').onclick = () => leaveVeil(pBack0);
+  const pBack0 = () => { saveCur(); stopTimer(); if (appDepth > 0 && history.state && history.state.scr === 'play') { history.back(); return; } if (G && G.mode === 'stage') openLevel(G.l); else { renderHome(); show('home'); } G = null; };
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
@@ -1129,7 +1195,7 @@ function wire() {
   $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
   $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
   // leaving while paused (its ← / the browser back / a swipe): the stage's list (a daily: home), and the veil never stays over the next stage
-  $('#pauseQuit').onclick = () => { unpause(); $('#pBack').click(); };
+  $('#pauseQuit').onclick = () => leaveVeil(pBack0);
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || e.target.tagName === 'INPUT') return;
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); $('#cUndo').click(); }
@@ -1175,7 +1241,9 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { [STAGES, DAILY] = await Promise.all([fetch('stages.json?v=' + (window.SLIT_STAGES_V || 1)).then(r => r.json()), fetch('daily.json?v=' + (window.SLIT_DAILY_V || 1)).then(r => r.json())]); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
-  { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
+  // (the stage numbers that pick each stage's colours and sounds stay as before LEVEL 1 「ちいさな輪」 came in front; its own stages take
+  // the numbers after the variants, VBASE + 90 …)
+  { let a = 0; G0 = STAGES.levels.map(L => { if (L.intro) return VBASE + 90; const x = a; a += L.s.length; return x; }); }
   // the stages grew from 20 to 50 a level (2026-12-02): levels already open under the old rule (14 of the 20 before) stay open
   if (DB.op == null) { DB.op = 0; save(); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}

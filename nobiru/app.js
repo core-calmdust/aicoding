@@ -162,7 +162,7 @@ function moveTop(id) { const tp = document.querySelector('header.top'), home = $
   if (tp.parentNode !== want) { want.prepend(tp); } document.body.classList.toggle('hfix', wide); document.body.classList.toggle('ptop', wide && id === 'play');
   requestAnimationFrame(() => { fitTitle(); document.body.style.setProperty('--hdrH', (wide ? Math.round(tp.getBoundingClientRect().height) : 0) + 'px'); }); }
 addEventListener('resize', () => { moveTop(document.body.dataset.screen); if (document.body.dataset.screen === 'play' && board) setTimeout(() => board.resize(), 0); });
-function show(id) { cancelAuto(); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
+function show(id) { cancelAuto(); if (id !== 'play') pauseOff(false); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
   if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; requestAnimationFrame(fitTitle); if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
@@ -191,6 +191,29 @@ function skinVars(I) {
   return { '--bar': o(.3, .05, W), '--bar2': o(.24, .04, W), '--acc': o(.8, .14), '--acc2': o(.82, .1, h + 30), '--soft': o(.27, .04, W), '--bg': o(.16, .035, W), '--card': o(.22, .04, W), '--board': o(.19, .035, W), '--line': o(.33, .045, W), '--mute': o(.74, .035, W) };
 }
 let themeKey = '';
+/* (2026-12-06 ユーザー「ボックスは昔ながらのアンチエイリアスっぽい処理を入れた角丸っぽい表示で良い」) one pixel box for every plate, key and
+   bar: a 12×12-dot nine-slice (border-image), corners stepped two dots with a half-tone dot between the cut and the outline, a light top
+   and left edge, a shaded bottom and right edge. Drawn from the theme's colours (ひる / よる) whenever the theme changes. */
+const toRGB = (() => { let c1 = null; return c => { if (!c1) { c1 = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c1.canvas.width = c1.canvas.height = 1; } c1.clearRect(0, 0, 1, 1); c1.fillStyle = '#000'; c1.fillStyle = c; c1.fillRect(0, 0, 1, 1); const d = c1.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; }; })();
+const mixRGB = (a, b2, f) => a.map((v, i) => Math.round(v + (b2[i] - v) * f));
+const rgbS = a => `rgb(${a.join(',')})`;
+function pxBoxSvg(face, outline, hi) {
+  const F = toRGB(face), O = toRGB(outline), H = mixRGB(F, [255, 255, 255], hi == null ? .45 : hi), D = mixRGB(F, [0, 0, 0], .12), A = mixRGB(O, F, .5);
+  const rows = ['..AOOOOOOA..', '.AOHHHHHHOA.', 'AOHFFFFFFDOA', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'AODFFFFFFDOA', '.AODDDDDDOA.', '..AOOOOOOA..'];
+  const C = { O, H, F, D, A }; let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${rgbS(C[ch])}"/>`; }));
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" shape-rendering="crispEdges">${r}</svg>`)}")`;
+}
+function pxBoxes() {
+  const b = document.body, cs = getComputedStyle(b), v = k => cs.getPropertyValue(k).trim(), night = b.dataset.aq === 'night';
+  const card = night ? rgbS(mixRGB(toRGB(v('--card')), [0, 0, 0], .04)) : v('--card'), out = v('--pxo') || '#6b4a2a';
+  // (2026-12-06 Fable「シンプルかつスマートに」) quiet plates: by night the light edge is only a hint (the outline is the glass's dim blue, not a glow)
+  const hi = night ? .1 : .45;
+  b.style.setProperty('--bx-plate', pxBoxSvg(card, out, hi));
+  b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out, night ? .14 : .45));
+  b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45)), .35));
+  b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
+}
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
   // the character worn: the board, the hero and every thumbnail draw it
@@ -201,6 +224,7 @@ function applyTheme(I) {
   if (key === themeKey) return; const flip = themeKey && DB.theme !== th; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
   SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
+  requestAnimationFrame(pxBoxes);
   const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(b).getPropertyValue('--bar').trim() || '#33b35d';
   // light ↔ dark: the still pictures of the home and the level are drawn on the other paper
   if (flip && b.dataset.screen === 'home') renderHome();
@@ -211,7 +235,7 @@ function fitTitle() {
   const sp = document.querySelector('#logo span'), ic = document.querySelector('.top .icons'); if (!sp || !ic) return;
   if (!sp.offsetParent) return;   // (review 3: measured while its screen was hidden, the title shrank to 12 px and stayed so)
   sp.style.fontSize = ''; sp.style.whiteSpace = 'nowrap'; sp.style.letterSpacing = '';
-  const rtl = document.documentElement.dir === 'rtl', avail = () => { const a = sp.getBoundingClientRect(), i = ic.getBoundingClientRect(); return rtl ? a.right - i.right - 8 : i.left - a.left - 8; };
+  const rtl = document.documentElement.dir === 'rtl', avail = () => { const a = sp.getBoundingClientRect(), i = ic.getBoundingClientRect(); if (i.bottom <= a.top + 2) { const t = sp.closest('.top').getBoundingClientRect(), pd = 10; return rtl ? a.right - t.left - pd : t.right - a.left - pd; } return rtl ? a.right - i.right - 16 : i.left - a.left - 16;   /* (2026-12-06: 16 px from the icons, as before; on a phone the icons sit on the series row and the title has the row under them) */ };
   let fs = parseFloat(getComputedStyle(sp).fontSize), g = 0;
   while (sp.scrollWidth > avail() && fs > 12 && g++ < 40) { fs -= .5; sp.style.fontSize = fs + 'px'; if (fs < 15) sp.style.letterSpacing = '-.01em'; }
   // (2026-12-05 UI audit) the small series line over the title: shown whole or not at all (ru/de on a phone did not fit and were cut with …;
@@ -323,6 +347,15 @@ function lvCard(l) {
         <span class="lvpg"><span class="lvpb"><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small class="num">${c}/${n}</small></span></span>
       ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
+/* (2026-12-06 ユーザー「中身次第でボックス内のレイアウトが変わりすぎ」) a card's rule marks stay on one row: what does not fit folds into
+   one "+n" mark */
+function fitRic() {
+  $$('#lvGrid .lvr').forEach(r => { const ics = [...r.querySelectorAll('.ric')]; let more = r.querySelector('.ricm'); ics.forEach(i => { i.hidden = false; }); if (more) more.remove();
+    if (r.scrollWidth <= r.clientWidth + 1) return;
+    more = document.createElement('i'); more.className = 'ric ricm'; r.appendChild(more);
+    for (let n = 1; n <= ics.length; n++) { ics[ics.length - n].hidden = true; more.textContent = '+' + n; more.title = ics.slice(ics.length - n).map(i => i.title).join(' · '); if (r.scrollWidth <= r.clientWidth + 1) break; } });
+}
+addEventListener('resize', () => { clearTimeout(fitRic.t); fitRic.t = setTimeout(fitRic, 120); });
 function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
   g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
@@ -332,18 +365,23 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: Math.round(b.querySelector('canvas').offsetWidth * .15) }); }));
+  requestAnimationFrame(fitRic);
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: 0 }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
 function renderSG() {
+  requestAnimationFrame(fitRic);
   let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
   const on = narrowHome() && curTab === 'stages' && document.body.dataset.screen === 'home' && STAGES;
   document.body.classList.toggle('has-sg', !!on); bar.hidden = !on;
-  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; return; }
+  // (2026-12-06 ユーザー「基本、一方通行、組み合わせ以外を選ぶと他のステージまで表示される」) the hiding was a CSS list of group ids
+  // copied from ひとふでライン (p o d c x): どかん・じゅうたん・まっすぐ・おやつ (w z s f) were not in it. Now each section is hidden by id.
+  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; $$('#lvGrid .stg').forEach(e => e.classList.remove('sgoff')); return; }
   const gs = grpList(); let sel = DB.sg;
   if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
   if (hw) hw.dataset.sg = sel;
+  $$('#lvGrid .stg').forEach(e => e.classList.toggle('sgoff', e.dataset.sg !== sel));
   bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
   const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
   bar.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.sg === sel) return; DB.sg = b.dataset.sg; save(); renderSG(); window.scrollTo(0, 0); }; });
@@ -593,14 +631,15 @@ function openLevel(l) {
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
   snake();
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), sceneOfLv(l), { ink: rec(l, s) ? 1 : 0, pad: 3 }); }); drawMap(l); toNext(); });
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), sceneOfLv(l), { ink: rec(l, s) ? 1 : 0, pad: 0 }); }); drawMap(l); toNext(); });
 }
 // rows snake (left→right, then right→left) so the stroke through the tiles runs along a row and turns down at its end, instead of
 // cutting back across the map; the reading order (the numbers, the tab order) stays 1, 2, 3 …
 function snake() {
   const g = $('#stGrid'); if (!g) return; const tiles = $$('#stGrid .stt'); if (!tiles.length) return;
   const cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length);
-  tiles.forEach((b, i) => { const r = Math.floor(i / cols), c = i % cols; b.style.gridRow = r + 1; b.style.gridColumn = (r % 2 ? cols - c : c + 1); });
+  // (2026-12-06 Fable) plain reading order — 1 2 3 / 4 5 6. The rows used to snake for a path that no longer shows; 6 5 4 read as a mistake.
+  tiles.forEach(b => { b.style.gridRow = b.style.gridColumn = ''; }); void cols;
 }
 // the next stage to play: in view when the map opens (50 tiles run far below the fold on a phone)
 function toNext() { const n = $('#stGrid .stt.next'); if (!n) return; const r = n.getBoundingClientRect(); if (r.bottom > innerHeight - 24 || r.top < 0) window.scrollTo(0, Math.max(0, scrollY + r.top - (innerHeight - r.height) / 2)); }
@@ -642,6 +681,7 @@ function ensureBoard() {
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
     onLayout: () => playLayout(),
+    maxCell: () => widePlay() ? (innerWidth / innerHeight < 1.2 ? 400 : 224) : 144,   /* (2026-12-06 ユーザー「PCもスマホも盤面は大きく」: a wide window's small room grows to 224 px a cell) */   /* (review 5: a tall window — the room fills the height, no cap) */   // (review 4: a tall window's small room fills its row's width)
   });
   return board;
 }
@@ -653,7 +693,7 @@ const elapsed = () => G ? G.acc + (G.running ? performance.now() - G.t0 : 0) + (
 function tick() {
   if (G && !G.done && document.body.dataset.screen === 'play') { const card = !$('#mw').hidden || !$('#rulesWrap').hidden, now = performance.now();
     if (card && G.running) { G.acc += now - G.t0; G.running = false; G.held = true; } else if (!card && G.held) { G.held = false; G.running = true; G.t0 = now; } }
-  const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, ''); const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); }
+  const e = $('#pTime'), ms = elapsed(); if (e) e.textContent = fmt(ms).replace(/\.\d$/, ''); const p = $('#pPar'); if (p && G) p.classList.toggle('over', G.par > 0 && ms > G.par); const mp = $('#pMpar'); if (mp && G) mp.classList.toggle('over', G.par > 0 && ms > G.par); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAuto(); if (!G || G.done) return; if (document.hidden) { if (G.running || G.held) { stopTimer(); G.autoPaused = true; } } else if (G.autoPaused && document.body.dataset.screen === 'play' && !G.paused) { G.autoPaused = false; startTimer(); } });
 function updCtl() {
   const st = board && board.state, len = st ? st.path.length : 0;
@@ -662,7 +702,8 @@ function updCtl() {
   $('#hintN').textContent = G && G.mode === 'daily' ? '+15s' : DB.hints;
   $('#cHint').classList.toggle('empty', !(G && G.mode === 'daily') && DB.hints <= 0);
   // how much of the room is filled
-  const P = G && G.P, f = $('#pFill'); if (f && P) { f.style.setProperty('--f', (len / P.total).toFixed(3)); f.querySelector('b').textContent = `${len}/${P.total}`; }
+  { const mf = $('#pMfill'), P0 = G && G.P; if (mf && P0) mf.textContent = `${len}/${P0.total}`; const mi = $('#pMini'); if (mi && P0) mi.style.setProperty('--pf', (100 * len / P0.total).toFixed(1) + '%'); }   // (2026-12-07 one line: the count alone, no unit)
+  const P = G && G.P, f = $('#pFill'); if (f && P) { f.style.setProperty('--f', (len / P.total).toFixed(3)); f.querySelector('b').textContent = t('h.lines', { n: `${len}/${P.total}` }); { const pl = $('#pPal'); if (pl && pl.scrollWidth > pl.clientWidth + 1) f.querySelector('b').textContent = `${len}/${P.total}`; }   /* (a long unit that does not fit: the figures alone) */; }
 }
 let tipT = 0;
 function tip(s, ms = 2600) { const e = $('#pToast'); e.textContent = s; e.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('on'), ms); }
@@ -684,6 +725,8 @@ function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
   // (review 3) a word in the number's place (today's difficulty) is set smaller and never runs into the date
+  // (2026-12-06 ユーザー「上メニューが大きすぎる」) phones: one slim bar — the stage, the cells filled and the ★★★ time in its middle
+  { const mid = $('#pMid'), mp = $('#pMpar'); if (mid) mid.textContent = G.mode === 'daily' ? `${head[2] || ''} · ${head[1]}` : `LV ${head[0]}-${head[1]}`; if (mp) mp.textContent = G.mode === 'stage' && G.par ? '★★★ ' + fmt(G.par) : ''; }
   $('#pLv').classList.toggle('txt', !/^[\d/]+$/.test(String(head[0]))); $('#pSt').classList.toggle('txt', !/^[\d/]+$/.test(String(head[1])));
   // the rule line under the bar
   const r = rulesOf(P);
@@ -696,7 +739,7 @@ function setupPlay(P, head) {   // (a new stage: the canvas is never left lifted
   // a rule seen for the first time: a card that explains it
   const fresh = r.filter(x => !DB.seenRule[x]);
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
-  else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t('g.first'), 4200), 500);
+  else if (G.mode === 'stage' && G.l === 0 && G.s === 0 && !widePlay()) setTimeout(() => tip(t('g.first'), 4200), 500);   // (wide: the guide plate says it — review 4: not twice)
 }
 // a phone held sideways: a tall room is shown lying down (turned a quarter), so its cells stay big (claude/nobiru-quality.md 1b)
 const sideways = () => matchMedia('(max-height:500px) and (orientation:landscape)').matches;
@@ -707,37 +750,57 @@ const widePlay = () => matchMedia('(min-width:1000px) and (min-height:560px)').m
 // side columns of the same width S, margins M and gaps G), and once the room is drawn its frame's top and bottom set the columns' top and
 // bottom (a short room: the columns keep 420 px, centred on it). A tall window: the plates' row over the frame and the button band under it,
 // both exactly the frame's width (at least 720 px). A phone: the room's label and the button band take the frame's width.
-const PL = { M: 32, G: 32, gap: 24, row: 188, band: 96, minCol: 420, minC: 720 };
+const PL = { M: 32, G: 32, gap: 12, row: 70, band: 100, minCol: 420, minC: 720 };   // (2026-12-06 Fable: a tall window has the phone's slim bar and icon keys — 72 px each, the room takes the rest)
 function frameRect() { if (!board || !board.puzzle) return null; const m = board.metrics, P = board.puzzle, wr = $('#pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
   return { l: wr.left + m.x0 - 7 * k, t: wr.top + m.y0 - 10 * k, w: P.w * m.cs + 14 * k, h: P.h * m.cs + 17 * k, wr }; }   // (the frame's opaque pixels, measured: 7 px of art at the sides and bottom, 10 on top)
 function playLayout() {
   const play = $('#play'), wrap = $('#pBoardWrap'), side = $('#pSide'), ctl = $('.pctl'), bar = $('.pbar'), pal = $('#pPal'); if (!play || !wrap) return;
   const wide = widePlay(), tall = wide && innerWidth / innerHeight < 1.2;
   play.classList.toggle('wl', wide); play.classList.toggle('wt', tall); play.classList.toggle('wh', wide && !tall);
-  // the play bar sits in the left column (wide) or at the top (phone)
+  // (review 4) a wide window keeps two columns of the same width: the play bar and the guide on the left, the room's plate and the buttons
+  // on the right (#pCol2). A tall window: one row of plates over the frame. A phone: the bar at the top, the label in the board.
+  let col2 = $('#pCol2'); if (!col2) { col2 = document.createElement('div'); col2.id = 'pCol2'; col2.className = 'pcol2'; play.appendChild(col2); }
   if (wide && bar.parentNode !== side) side.prepend(bar); else if (!wide && bar.parentNode === side) play.insertBefore(bar, side);
-  for (const e of [side, ctl, wrap, pal]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
+  // (2026-12-06 Fable) wide: ONE plate on the left (the bar, the room's line, the guide — #pSide is the plate) and the three keys on the
+  // right, both centred on the room; nothing is stretched, the room takes all the height.
+  if (wide && !tall) { if (pal && pal.parentNode !== side) side.prepend(pal); if (ctl.parentNode !== col2) col2.appendChild(ctl); }
+  else { if (ctl.parentNode === col2) play.insertBefore(ctl, col2.nextSibling); if (pal) placePal(true); }
+  col2.hidden = !(wide && !tall);
+  for (const e of [side, ctl, wrap, pal, col2]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
   if (document.body.dataset.screen !== 'play') return;
-  const pr = play.getBoundingClientRect(), hd = document.querySelector('#play > header.top'), hb = hd ? hd.getBoundingClientRect().bottom - pr.top : 0, vw = document.documentElement.clientWidth, vh = innerHeight;
+  const pr = play.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   if (wide) {
-    const S = Math.round(Math.min(360, Math.max(260, vw * .2)));
-    const row = (G && G.rowFix) || PL.row, box = tall ? { l: PL.M, r: PL.M, t: hb + PL.gap + row + PL.gap, b: PL.M + PL.band + PL.gap } : { l: PL.M + S + PL.G, r: PL.M + S + PL.G, t: hb + PL.gap, b: PL.M };
+    const narrow = vw < 1200, M = tall ? (narrow ? 16 : PL.M) : 16, Gp = tall ? (narrow ? 16 : PL.G) : (narrow ? 16 : 24), gap = tall ? (narrow ? 16 : PL.gap) : 16;
+    play.classList.toggle('wn', narrow && !tall);
+    const S = tall ? (narrow ? Math.max(192, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)))) : (narrow ? Math.max(200, Math.round(vw * .2)) : Math.round(Math.min(320, Math.max(248, vw * .19))));
+    const row = PL.row, box = tall ? { l: M, r: M, t: gap + row + gap, b: M + PL.band + gap } : { l: M + S + Gp, r: M + S + Gp, t: gap, b: M };
     const want = `${box.l}|${box.r}|${box.t}|${box.b}`;
     if (wrap.dataset.box !== want) { wrap.dataset.box = want; Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' }); if (board) { board.resize(); return; } }   // (resize → relayout → here again)
     Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' });
     const F0 = frameRect(); if (!F0) return; const F = Object.assign({}, F0, { t: F0.t - pr.top, l: F0.l - pr.left });
+    const nt = $('#pNote');
     if (!tall) {
-      let t = F.t, h = F.h; if (h < PL.minCol) { t = F.t + F.h / 2 - PL.minCol / 2; h = PL.minCol; }
-      Object.assign(side.style, { left: PL.M + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
-      Object.assign(ctl.style, { left: (vw - PL.M - S) + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
-      { const nt = $('#pNote'); if (nt) { nt.classList.remove('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); } }   // (a short room: the guide keeps the rule names, their words come with a tap)
+      // [column | room | column] stay together round the room (a small room does not leave its columns at the window's edges)
+      // (review 5「左右の札がほぼ空」) both columns as tall as the fuller one's contents (not the room's whole height), centred on the room
+      Object.assign(side.style, { width: S + 'px', height: 'auto' }); Object.assign(col2.style, { width: '72px', height: 'auto' });
+      const nt0 = $('#pNote'); if (nt0) nt0.classList.remove('compact', 'fade');
+      // the guide: whole words if the plate fits the window, the rule names only if not (a tap tells the rule), a fade if even that is too tall
+      const room = pr.height - 16, cy = F.t + F.h / 2, hc = Math.min(col2.scrollHeight, room - 16);
+      if (nt0 && side.scrollHeight > room - 16) { nt0.classList.add('compact'); if (side.scrollHeight > room - 16) nt0.classList.add('fade'); }
+      const hs = Math.min(side.scrollHeight, room - 16);
+      const place = h => { let t = cy - h / 2; if (t < 16) t = 16; if (t + h > room) t = Math.max(16, room - h); return Math.round(t); };
+      // (2026-12-06 ユーザー「戻すボタンなんかはアイコン化しても良い」) the keys are a column of three icon squares right beside the room
+      const KW = 72, L = Math.max(M, Math.round(F.l - Gp - S)), R = Math.min(vw - M - KW, Math.round(F.l + F.w + Gp));
+      Object.assign(side.style, { left: L + 'px', width: S + 'px', top: place(hs) + 'px', height: Math.round(hs) + 'px' });
+      Object.assign(col2.style, { left: R + 'px', width: KW + 'px', top: place(hc) + 'px', height: Math.round(hc) + 'px' });
     } else {
-      const C = Math.min(vw - 2 * PL.M, Math.max(PL.minC, F.w)), l = Math.round(F.l + F.w / 2 - C / 2);
-      Object.assign(side.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t - PL.gap - row) + 'px', height: row + 'px' });
-      // the guide must show whole: if it needs more height, the row grows (once per stage) and the room is laid out again
-      const nt = $('#pNote'); if (nt && G && !G.rowFix) { const extra = nt.scrollHeight - nt.clientHeight; if (extra > 2) { G.rowFix = Math.min(320, row + extra + 8); delete wrap.dataset.box; board.resize(); return; } }
-      Object.assign(ctl.style, { left: l + 'px', width: Math.round(C) + 'px', top: Math.round(F.t + F.h + PL.gap) + 'px', height: PL.band + 'px' });
+      const C = Math.round(F.w), l = Math.round(F.l);   // (the row and the band take the frame's edges exactly)
+      side.classList.remove('two');
+      Object.assign(side.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t - gap - row) + 'px', height: row + 'px' });
+      Object.assign(ctl.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t + F.h + gap) + 'px', height: PL.band + 'px' });
     }
+    // the guide: whole words if they fit, the rule names only if not (a tap tells the rule), and a fade if even that does not fit
+    if (nt && tall) { nt.classList.remove('compact', 'fade'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('fade'); }
     if (G && (G.settle || 0) < 2) { G.settle = (G.settle || 0) + 1; clearTimeout(playLayout.s); playLayout.s = setTimeout(() => { fitTitle(); playLayout(); }, 350); }
   } else if (!sideways()) {
     delete wrap.dataset.box; const F = frameRect(); if (!F) return;
@@ -749,7 +812,91 @@ addEventListener('resize', () => { clearTimeout(playLayout.t); playLayout.t = se
 // the header grows when its pixel font arrives: lay the play screen out again then
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const tp = document.querySelector('header.top'); if (tp) new ResizeObserver(() => { if (document.body.dataset.screen === 'play') { clearTimeout(playLayout.t); playLayout.t = setTimeout(playLayout, 60); } }).observe(tp); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitTitle(); if (document.body.dataset.screen === 'play') playLayout(); });
-function placePal() { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
+// (2026-12-05 ユーザー「一時停止中は背景がぼかされたような感じで一時停止中と表示が出るように」) the room and the plates are blurred and dimmed
+// (the room cannot be read while the clock is stopped), the shared header stays sharp and works; a pixel plate in the middle
+function pauseOn() { if (!G || G.done || G.paused) return; G.paused = true; stopTimer(); hideTip(); const ov = $('#pauseOv'); ov.hidden = false; { const sc = ov.querySelector('.cscene'); if (sc) aqScene(sc, 'pause'); } document.body.classList.add('paused'); requestAnimationFrame(() => { const b = $('#pauseGo'); if (b) b.focus({ preventScroll: true }); }); }
+function pauseOff(resume) { const ov = $('#pauseOv'); if (ov) ov.hidden = true; document.body.classList.remove('paused'); if (!G || !G.paused) return; G.paused = false; if (resume && !G.wait && document.body.dataset.screen === 'play') startTimer(); }
+/* (2026-12-06 ユーザー「CLEAR!が殺風景すぎる」「一時停止中も文字だけじゃなくてビジュアルに」) a little pixel aquarium for the clear and the
+   pause: 96×48 art pixels at a whole multiple (image-rendering: pixelated), ひる / よる colours. clear: Anagon (the eel worn) rises
+   high out of its burrow and smiles, bubbles and sparkles; pause: the lights are down, it sleeps in the sand with Zzz bubbles. */
+/* (2026-12-06 ユーザー「クリアをフォント丸出しにしたくないのでデザインしてほしい」) the clear's title and the LEVEL heading as a drawn pixel logo:
+   letters of two-dot strokes, each one lit at the top and shaded at the bottom, a one-dot outline, a drop shadow, a wave under the
+   word, bubbles and glints round it; ひる・よる colours; shown at a whole multiple of its dots. */
+const PXF = {
+  A: '.####.|##..##|##..##|######|##..##|##..##|##..##', B: '#####.|##..##|##..##|#####.|##..##|##..##|#####.', C: '.####.|##..##|##....|##....|##....|##..##|.####.',
+  D: '#####.|##..##|##..##|##..##|##..##|##..##|#####.', E: '######|##....|##....|#####.|##....|##....|######', F: '######|##....|##....|#####.|##....|##....|##....',
+  G: '.####.|##..##|##....|##.###|##..##|##..##|.#####', H: '##..##|##..##|##..##|######|##..##|##..##|##..##', I: '####|.##.|.##.|.##.|.##.|.##.|####',
+  K: '##..##|##.##.|####..|###...|####..|##.##.|##..##', L: '##....|##....|##....|##....|##....|##....|######', M: '##...##|###.###|#######|##.#.##|##...##|##...##|##...##',
+  N: '##..##|###.##|######|##.###|##..##|##..##|##..##', O: '.####.|##..##|##..##|##..##|##..##|##..##|.####.', P: '#####.|##..##|##..##|#####.|##....|##....|##....',
+  R: '#####.|##..##|##..##|#####.|##.##.|##..##|##..##', S: '.####.|##..##|##....|.####.|....##|##..##|.####.', T: '######|..##..|..##..|..##..|..##..|..##..|..##..',
+  U: '##..##|##..##|##..##|##..##|##..##|##..##|.####.', V: '##..##|##..##|##..##|##..##|##..##|.####.|..##..', Y: '##..##|##..##|.####.|..##..|..##..|..##..|..##..',
+  '0': '.####.|##..##|##.###|######|###.##|##..##|.####.', '1': '..##..|.###..|..##..|..##..|..##..|..##..|.####.', '2': '.####.|##..##|....##|..###.|.##...|##....|######',
+  '3': '#####.|....##|....##|.####.|....##|....##|#####.', '4': '...##.|..###.|.####.|##.##.|######|...##.|...##.', '5': '######|##....|#####.|....##|....##|##..##|.####.',
+  '6': '.####.|##....|##....|#####.|##..##|##..##|.####.', '7': '######|....##|...##.|..##..|..##..|..##..|..##..', '8': '.####.|##..##|##..##|.####.|##..##|##..##|.####.',
+  '9': '.####.|##..##|##..##|.#####|....##|....##|.####.', '!': '##|##|##|##|##|..|##', ' ': '...'
+};
+function pxLogo(text, maxW, maxK) {
+  const night = document.body.dataset.aq === 'night', T = String(text).toUpperCase(), G = [...T].map(c => (PXF[c] || PXF[' ']).split('|'));
+  const pad = 4, gh = 7, tw = G.reduce((a, g) => a + g[0].length + 1, -1), W = tw + pad * 2, H = gh + pad * 2 + 4;
+  const pal = night ? { hi: '#fff8d6', fill: '#ffd24d', low: '#f39a1e', ol: '#1a2440', sh: '#05080f', wave: '#6fd6ff', bub: '#bdf2ff', glint: '#ffffff', spark: '#ffffff' }
+    : { hi: '#fff1d0', fill: '#ff9e45', low: '#e0582a', ol: '#4a2410', sh: '#c9a77a', wave: '#2a9fd0', bub: '#6cc8ea', glint: '#fff6b0', spark: '#f2a51c' };
+  const m = new Uint8Array(W * H); let x0 = pad;   /* 1 = letter */
+  G.forEach(g => { g.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') m[(pad + y) * W + x0 + x] = 1; })); x0 += g[0].length + 1; });
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); const put = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x] === 1;
+  const out0 = new Uint8Array(W * H), st = [];   /* the outside: blank dots joined to the edge (a letter's holes are not outside) */
+  for (let x = 0; x < W; x++) st.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) st.push(y * W, y * W + W - 1);
+  while (st.length) { const i = st.pop(); if (out0[i] || m[i]) continue; out0[i] = 1; const x = i % W, y = i / W | 0; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (y > 0) st.push(i - W); if (y < H - 1) st.push(i + W); }
+  const outer = (x, y) => x >= 0 && y >= 0 && x < W && y < H && out0[y * W + x] === 1;
+  const ring = (x, y) => outer(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) || at(x - 1, y - 1) || at(x + 1, y - 1) || at(x - 1, y + 1) || at(x + 1, y + 1));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (outer(x, y) && !ring(x, y) && (ring(x, y - 1) || ring(x - 1, y - 1))) put(x, y, pal.sh);   /* the drop shadow: the outline's, one dot down */
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ring(x, y) || (!at(x, y) && !outer(x, y) && y >= pad && y < pad + gh)) put(x, y, pal.ol);   /* (a letter's closed holes too: O, A, R, 8 read dark inside) */
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y)) { const r = y - pad; put(x, y, r <= 1 ? pal.hi : r >= 5 ? pal.low : pal.fill); if (!at(x, y - 1) && !at(x - 1, y) && r <= 1) put(x, y, pal.glint); }
+  const wy = pad + gh + 2;   /* a wave under the word */
+  for (let x = pad; x < W - pad; x++) { const y = wy + [0, 1, 1, 0, -1, -1][x % 6]; if (!g.getImageData(x, y, 1, 1).data[3]) put(x, y, pal.wave); }
+  [[1, pad + 1], [W - 3, pad - 1], [W - 2, pad + 4], [2, pad + 5]].forEach(([bx, by], i) => { if (i % 2) { put(bx, by, pal.bub); } else { put(bx + 1, by, pal.bub); put(bx, by + 1, pal.bub); put(bx + 2, by + 1, pal.bub); put(bx + 1, by + 2, pal.bub); } });
+  [[pad + 2, 1], [W - pad - 4, 0]].forEach(([sx, sy]) => { put(sx, sy + 1, pal.spark); put(sx + 1, sy, pal.spark); put(sx + 1, sy + 1, pal.spark); put(sx + 1, sy + 2, pal.spark); put(sx + 2, sy + 1, pal.spark); });   /* glints */
+  const k = Math.max(1, Math.min(maxK || 6, Math.floor(maxW / W))), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const out = document.createElement('canvas'); out.className = 'pxlogo'; out.width = W * k * dpr | 0; out.height = H * k * dpr | 0; out.style.width = W * k + 'px'; out.style.height = H * k + 'px';
+  const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(cv, 0, 0, out.width, out.height);
+  out.setAttribute('role', 'img'); out.setAttribute('aria-label', text);
+  return out;
+}
+function aqScene(cv, kind) {
+  const W = 96, H = 48, night = document.body.dataset.aq === 'night', box = cv.parentElement.getBoundingClientRect();
+  const k = Math.max(2, Math.min(4, Math.floor(Math.min(box.width - 32, 360) / W))); cv.width = W; cv.height = H; cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+  const g = cv.getContext('2d'), px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w, h); };
+  const dim = kind === 'pause';
+  const WATER = night ? (dim ? ['#06101f', '#081527', '#0a1a30'] : ['#0b2140', '#0e2a52', '#123668']) : (dim ? ['#3d7f97', '#356f86', '#2e6176'] : ['#bff1f5', '#8fe0ec', '#62cbe0']);
+  const SAND = night ? ['#2e3a55', '#27324a'] : (dim ? ['#9c8a68', '#8a785a'] : ['#f0dca8', '#e2c88f']);
+  for (let y = 0; y < H; y++) { const b = Math.min(2, Math.floor(y / 14)); for (let x = 0; x < W; x++) px(x, y, (y % 14 > 11 && (x + y) & 1) ? WATER[Math.min(2, b + 1)] : WATER[b]); }
+  if (!dim) { g.globalAlpha = night ? .18 : .28; for (const sx of [14, 44, 74]) for (let y = 0; y < 34; y++) if (y % 4 !== 3) px(sx + y * .35, y, night ? '#7fd6ff' : '#ffffff', 6 - y / 8, 1); g.globalAlpha = 1; }
+  for (let x = 0; x < W; x++) { const t = 40 + Math.round(Math.sin(x / 7) * 1.2); px(x, t, SAND[0], 1, 1); px(x, t + 1, SAND[1], 1, H); }
+  const weed = (x, h, ph) => { for (let y = 0; y < h; y++) { const o = Math.round(Math.sin((y + ph) / 3) * 1.2); px(x + o, 40 - y, night ? '#1e6b62' : dim ? '#2f6e3f' : '#3c9a4a', 1, 1); if (y % 4 === 1) px(x + o + 1, 40 - y, night ? '#2a8a78' : '#5cbc58'); } };
+  weed(6, 16, 0); weed(9, 10, 2); weed(86, 18, 1); weed(90, 11, 3);
+  // the eel: colours of the worn skin (its hue), a striped tube and a round head without a seam
+  const I = M && M.skinNow ? M.skinNow() : null, hue = I && typeof I.hue === 'number' ? I.hue : 28;
+  const c1 = `oklch(${night ? .72 : .76} .15 ${hue})`, c2 = '#fff4ea', ol = '#3a1a10';
+  const burrow = (cx) => { px(cx - 6, 41, '#2a1a1a', 13, 2); px(cx - 5, 40, '#2a1a1a', 11, 1); };
+  if (kind === 'clear') {
+    const cx = 48; burrow(cx);
+    for (let y = 18; y < 42; y++) { const o = Math.round(Math.sin(y / 5) * 1.5); px(cx - 4 + o, y, ol, 9, 1); px(cx - 3 + o, y, Math.floor(y / 4) % 2 ? c2 : c1, 7, 1); }
+    const hx = cx + Math.round(Math.sin(18 / 5) * 1.5); for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); if (d <= 6.4) px(hx + x, 14 + y, d > 5.4 ? ol : c1); }
+    px(hx - 3, 12, ol, 1, 2); px(hx + 2, 12, ol, 1, 2); px(hx - 2, 16, ol, 1, 1); px(hx - 1, 17, ol, 3, 1); px(hx + 2, 16, ol, 1, 1);   // ^ ^ eyes and a smile
+    px(hx - 5, 15, '#ff8fa8', 2, 1); px(hx + 4, 15, '#ff8fa8', 2, 1);
+    const sp = night ? '#ffe9a0' : '#ffffff'; for (const [x, y] of [[30, 8], [64, 6], [24, 22], [70, 20], [38, 4], [58, 26]]) { px(x, y, sp); px(x - 1, y, sp); px(x + 1, y, sp); px(x, y - 1, sp); px(x, y + 1, sp); }
+    for (const [x, y] of [[20, 30], [76, 12], [80, 28]]) { px(x, y - 1, '#ffffff'); px(x - 1, y, '#ffffff'); px(x + 1, y, '#ffffff'); px(x, y + 1, '#ffffff'); }
+  } else {
+    const cx = 44; burrow(cx);
+    // asleep: only the head shows over the sand, the eyes closed
+    for (let y = -5; y <= 0; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); if (d <= 6.4) px(cx + x, 40 + y, d > 5.4 ? ol : c1); }
+    px(cx - 3, 37, ol, 2, 1); px(cx + 2, 37, ol, 2, 1); px(cx - 1, 39, ol, 2, 1);
+    const zc = night ? '#bcd8ff' : '#ffffff'; const Z = (x, y, s) => { for (let i = 0; i < s; i++) { px(x + i, y, zc); px(x + i, y + s - 1, zc); px(x + s - 1 - i, y + i, zc); } };
+    Z(52, 28, 4); Z(58, 20, 5); Z(66, 10, 6);
+    for (const [x, y] of [[50, 33], [56, 26], [63, 17]]) { px(x, y - 1, zc); px(x - 1, y, zc); px(x + 1, y, zc); px(x, y + 1, zc); }
+  }
+}
+function placePal(force) { const e = $('#pPal'), side = $('#pSide'), wrap = $('#pBoardWrap'); if (!e || !side || !wrap) return; if (!force && e.parentNode && e.parentNode.id === 'pCol2' && widePlay()) return; const want = widePlay() ? side : wrap; if (e.parentNode !== want) { want.prepend(e); if (board) board.resize(); } }
 addEventListener('resize', () => { clearTimeout(placePal.t); placePal.t = setTimeout(placePal, 120); });
 // the guide plate (wide windows): what the room's tricks do, in full; a room without tricks gets the first hint
 function showNote(P) { const el = $('#pNote'); if (!el) return; const rs = rulesOf(P); el.classList.remove('compact'); el.onclick = e => { const p = e.target.closest('[data-rule]'); if (p) tip(t('rule.' + p.dataset.rule) + ' · ' + t('rule.' + p.dataset.rule + '.s'), 3200); };
@@ -840,7 +987,7 @@ function cleared() {
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
   const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : DD.days[G.date][G.tier].t;
   const spark = '<i></i>'.repeat(8);
-  ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
+  ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><canvas class="cscene" aria-hidden="true"></canvas><div class="ctitle pxl" dir="ltr"></div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
     <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
     <div class="cline"><span>${esc(t('c.time'))}</span><b class="cnt" data-ms="${ms}">${fmt(0)}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
@@ -852,7 +999,9 @@ function cleared() {
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); liftRoom(); });
+  ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); }); document.body.classList.add('cleared');   // (2026-12-06 ユーザー「クリアで盤を上に表示する必要はない」: no lifted board; the card holds the result)
+  { const sc = ov.querySelector('.cscene'); if (sc) aqScene(sc, 'clear'); }
+  { const tt = ov.querySelector('.ctitle.pxl'); if (tt) { const bw = (ov.querySelector('.cbox') || ov).clientWidth - 32; tt.appendChild(pxLogo(title, Math.min(bw, 420), G.lvDone ? 4 : 5)); } }
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -908,14 +1057,14 @@ function levelIntro(l, done) {
   const c = jCss(l), nr = newRules(l), rs = RULES_OF(l), word = 'LEVEL';
   el.style.cssText = `--j0:${c[0]};--j1:${c[1]};--j2:${c[2]};--j3:${c[3]};--j4:${c[4]}`;
   el.innerHTML = `<div class="lvxbg"></div><div class="lvxin">
-    <div class="lvxw">${[...word].map((ch, i) => `<span style="--d:${80 + i * 35}ms">${ch}</span>`).join('')}</div>
-    <div class="lvxn">${String(l + 1).split('').map((ch, i) => `<span style="--d:${260 + i * 60}ms">${ch}</span>`).join('')}</div>
+    <div class="lvxpx"></div>
     <svg class="lvxr" viewBox="0 0 300 40" aria-hidden="true"><defs><linearGradient id="lvxg" x1="0" x2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".25" stop-color="${c[1]}"/><stop offset=".5" stop-color="${c[2]}"/><stop offset=".75" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient></defs>
       <path d="M10 26C60 8 104 34 150 20S236 6 290 18" pathLength="1"/><circle class="h" cx="290" cy="18" r="5"/></svg>
     <div class="lvxname">${esc(t('lv.' + (l + 1)))}</div>
     ${rs.length ? `<div class="lvxrule${nr.length ? ' new' : ''}">${nr.length ? `<em>${esc(t('lx.new'))}</em>` : `<em class="mix">${esc(t('lx.mix'))}</em>`}${(nr.length ? nr : rs).map(x => `<div class="lvxr1"><span class="rcic r${x}">${RULE_IC[x]}</span><span><b>${esc(t('rule.' + x))}</b>${nr.length ? `<small>${esc(t('rule.' + x + '.s'))}</small>` : ''}</span></div>`).join('')}</div>` : ''}
     <div class="lvxskip">${esc(t('lx.skip'))}</div></div>`;
-  el.hidden = false; el.classList.remove('out', 'ff'); void el.offsetWidth; el.classList.add('on');
+  el.hidden = false; { const px = el.querySelector('.lvxpx'); if (px) px.appendChild(pxLogo(word + ' ' + (l + 1), Math.min(innerWidth - 48, 560), 6)); }   /* (2026-12-06) the heading drawn as the clear's logo */
+  el.classList.remove('out', 'ff'); void el.offsetWidth; el.classList.add('on');
   if (SND.level) SND.level(l); hapt([10, 50, 18]);
   const hold = nr.length ? 3100 : 2250;
   let ended = false;
@@ -928,7 +1077,7 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__nobiLevelIntro = levelIntro;
-function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; liftRoom(true); }
+function closeClear() { document.body.classList.remove('cleared'); cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; liftRoom(true); }
 // (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
 // if it must, shrinks a little into the space above the card, so the finished room stays in view
 function liftRoom(off) {
@@ -1029,6 +1178,8 @@ function openSettings() {
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.aqseg button').forEach(b => { b.onclick = () => { NobiAqua.setMode(b.dataset.m); $$('.aqseg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); }; });
+  // (2026-12-05) the whole row (44 px or more) is the switch's tap area
+  $$('#mBody .srow').forEach(r => { const sw = r.querySelector('.sw'); if (!sw) return; r.classList.add('swrow'); r.onclick = e => { if (!e.target.closest('.sw')) sw.click(); }; });
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
@@ -1093,18 +1244,30 @@ async function loadRank(k) {
 function openRules(page) { try { localStorage.setItem('aicoding-nobiru-rules-seen', '1'); } catch (e) {} if (window.NobiRules) NobiRules.open(page || 0); }
 
 // ---------------------------------------------------------------- wiring
-const IC = {
-  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.8 2.6c-.7.3-1.1.9-1.1 1.6v.8"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>',
-  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/></svg>',
-  home: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-3"/></svg>',
-  reset: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/></svg>',
-  hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
-  rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
+// (2026-12-07 ユーザー「アイコンの出来が良くない・線の太さが違うのは論外・もう少し大きく」) every icon of the bars is a 24 × 24 pixel mask, bold and
+// filled, shown at 24 px (the phone's play keys 32 px, the PC's keys 48 px — whole device dots on a 3× phone). The rows are made by
+// tools/pxicons.js — change the shapes there.
+const PXI = {
+  back: ['........................', '........................', '........................', '........................', '........................', '.............###........', '............###.........', '...........###..........', '..........###...........', '.........###............', '........###.............', '.......###..............', '.......###..............', '........###.............', '.........###............', '..........###...........', '...........###..........', '............###.........', '.............###........', '........................', '........................', '........................', '........................', '........................'],
+  pause: ['........................', '........................', '........................', '........................', '........................', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '......####....####......', '........................', '........................', '........................', '........................', '........................'],
+  undo: ['........................', '........................', '........................', '........#...............', '.......##...............', '......###...............', '.....####...............', '....#####...............', '...##############.......', '..#################.....', '...#################....', '....#####........###....', '.....####.........###...', '......###.........###...', '.......##.........###...', '........#.........###...', '.................###....', '........############....', '........###########.....', '........#########.......', '........................', '........................', '........................', '........................'],
+  reset: ['........................', '............#...........', '............###.........', '............####........', '.........########.......', '.......############.....', '......###########.......', '.....#####..####........', '....#####...###.........', '....####....#...........', '....###..........###....', '...####..........####...', '...####..........####...', '...####..........####...', '....###..........###....', '....####........####....', '....#####......#####....', '.....#####....#####.....', '......############......', '.......##########.......', '.........######.........', '........................', '........................', '........................'],
+  hint: ['........................', '........................', '........................', '........########........', '.......##########.......', '......############......', '......############......', '.....##############.....', '.....##############.....', '.....##############.....', '.....##############.....', '.....##############.....', '......############......', '......############......', '.......##########.......', '........########........', '........########........', '........................', '.........######.........', '.........######.........', '........................', '..........####..........', '........................', '........................'],
+  home: ['........................', '........................', '...........##...........', '..........####..........', '.........######.........', '........########........', '.......##########.......', '......############......', '.....##############.....', '....################....', '...##################...', '..####################..', '.######################.', '.....##############.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '........................', '........................', '........................'],
+  gear: ['........................', '..........####..........', '..........####..........', '..........####..........', '......#...####...#......', '.....##############.....', '....################....', '.....##############.....', '.....##############.....', '.....#####....#####.....', '.########......########.', '.########......########.', '.########......########.', '.########......########.', '.....#####....#####.....', '.....##############.....', '.....##############.....', '....################....', '.....##############.....', '......#...####...#......', '..........####..........', '..........####..........', '..........####..........', '........................'],
+  help: ['........................', '........................', '..........####..........', '........########........', '.......##########.......', '.......##########.......', '......####....####......', '......###......###......', '......###......###......', '...............###......', '..............####......', '...........######.......', '..........#######.......', '..........######........', '..........####..........', '..........####..........', '........................', '........................', '..........####..........', '..........####..........', '..........####..........', '..........####..........', '........................', '........................'],
+  rank: ['........................', '........................', '......#..........#......', '....################....', '...##################...', '..###.############.###..', '..##..############..##..', '..##..############..##..', '..###.############.###..', '...##################...', '....################....', '......############......', '.......##########.......', '........########........', '.........######.........', '...........##...........', '...........##...........', '...........##...........', '........########........', '........########........', '......############......', '......############......', '........................', '........................'],
 };
+const PXT = {
+  daily: ['........................', '........................', '...........##...........', '..........####..........', '.........######.........', '........########........', '.......##########.......', '......############......', '.....##############.....', '....################....', '...##################...', '..####################..', '.######################.', '.....##############.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '.....#####....#####.....', '........................', '........................', '........................'],
+  stages: ['........................', '........................', '........................', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '........................', '........................', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '...########..########...', '........................', '........................', '........................'],
+  rec: ['........................', '........................', '.................####...', '.................####...', '.................####...', '.................####...', '.................####...', '..........####...####...', '..........####...####...', '..........####...####...', '..........####...####...', '..........####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '...####...####...####...', '..####################..', '..####################..', '........................', '........................'],
+  me: ['........................', '........................', '........................', '..........####..........', '.........######.........', '........########........', '........########........', '.......##########.......', '........########........', '........########........', '.........######.........', '..........####..........', '........................', '........................', '.........######.........', '.......##########.......', '......############......', '.....##############.....', '....################....', '....################....', '...##################...', '........................', '........................', '........................'],
+};
+const pxSvg = rows => { let d = ''; rows.forEach((r, y) => { let x = 0; while (x < r.length) { if (r[x] !== '#') { x++; continue; } let e = x; while (e < r.length && r[e] === '#') e++; d += `M${x} ${y}h${e - x}v1h${x - e}z`; x = e; } }); return `<svg class="pxi" viewBox="0 0 ${rows.length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; };
+const IC = Object.fromEntries(Object.entries(PXI).map(([k, v]) => [k, pxSvg(v)]));
 function wire() {
+  $$('#tabs button[data-t]').forEach(b => { const k = b.dataset.t, sv = b.querySelector('svg'); if (sv && PXT[k]) sv.outerHTML = pxSvg(PXT[k]); });
   [['btnAch', 'rank'], ['btnHelp', 'help'], ['btnSet', 'gear'], ['homeLink', 'home'], ['lvBack', 'back'], ['pBack', 'back'], ['cUndo', 'undo'], ['cReset', 'reset'], ['cHint', 'hint'], ['pPause', 'pause'], ['btnRank', 'rank']].forEach(([id, k]) => { const e = document.getElementById(id); if (e) e.insertAdjacentHTML('afterbegin', IC[k]); });
   $('#btnHelp').onclick = () => openRules(0);
   $('#btnAch').onclick = () => { DB.achSeen = achList().filter(x => x.done).length; save(); openAch(); };
@@ -1117,10 +1280,14 @@ function wire() {
   $('#cUndo').onclick = () => { if (board) board.undo(); updCtl(); };
   $('#cReset').onclick = () => { if (board) board.reset(); updCtl(); };
   $('#cHint').onclick = doHint;
-  $('#pPause').onclick = () => { if (!G || G.done) return; G.paused = true; stopTimer(); $('#pauseOv').hidden = false; };
-  $('#pauseGo').onclick = () => { $('#pauseOv').hidden = true; if (!G) return; G.paused = false; if (!G.wait) startTimer(); };
+  $('#pPause').onclick = () => pauseOn();
+  $('#pauseGo').onclick = () => pauseOff(true);
+  $('#pauseBack').onclick = () => { pauseOff(false); $('#pBack').click(); };
   document.addEventListener('keydown', e => {
     if (document.body.dataset.screen !== 'play' || !$('#mw').hidden || !$('#rulesWrap').hidden || e.target.tagName === 'INPUT') return;
+    // (2026-12-05) paused: Space / Esc / Enter / P resume; nothing else reaches the board
+    if (G && G.paused) { if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter' || e.key === 'p' || e.key === 'P') { e.preventDefault(); pauseOff(true); } return; }
+    if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && $('#clearOv').hidden && G && !G.done) { e.preventDefault(); pauseOn(); return; }
     const AK = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
     if (AK[e.key] != null && !e.ctrlKey && !e.metaKey && !e.altKey && $('#clearOv').hidden) { e.preventDefault(); if (board && G && !G.done) { if (!G.running && !G.paused) startTimer(); board.go(AK[e.key]); } return; }
     if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'z' || e.key === 'Z' || e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); $('#cUndo').click(); }
@@ -1160,15 +1327,19 @@ function wire() {
     back: () => { if (document.body.dataset.screen !== 'home') appBack(); else if (history.state && history.state.htab) history.back(); else setTab('daily'); },
   });
 }
+window.atlasAchHold = () => !!(($('#rulesWrap') && !$('#rulesWrap').hidden) || ($('#mw') && !$('#mw').hidden) || document.querySelector('.ssk-ov, [data-hmodal]') || document.body.classList.contains('paused') || ($('#clearOv') && !$('#clearOv').hidden) || ($('#lvx') && !$('#lvx').hidden) || !!document.querySelector('.greveal:not([hidden]), #greveal:not([hidden])'));
 async function boot() {
   applyLang(); applyTheme(); wire();
   if (window.NobiAqua) NobiAqua.onChange(() => { applyTheme(); const sc = document.body.dataset.screen; if (STAGES && sc === 'home') renderHome(); else if (STAGES && sc === 'level') openLevel(curLevel); });
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
   try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
-  try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
+  try { history.replaceState(history.state && history.state.scr === 'home' && history.state.htab && !history.state.hfModal ? { scr: 'home', htab: 1 } : { scr: 'home' }, ''); } catch (e) {}   // (a reload on a tab keeps its spare entry: no new one each time)
   if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
+  // (独立レビュー5「13番」) a tab restored from the save gets its spare history entry too, so a shared dialog's close (its own back) lands
+  // on that entry instead of the plain home entry (which the popstate turned into ホーム)
+  tabNav();
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
   if (M && !q0.get('stage') && !q0.get('daily')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
@@ -1178,6 +1349,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.NobiApp = { setLang(l) { LANG = l; applyLang(); if (document.body.dataset.screen === 'home') renderHome(); }, get levels() { return STAGES ? STAGES.levels : []; }, skinId, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.NobiApp = { setLang(l) { LANG = l; applyLang(); if (document.body.dataset.screen === 'home') renderHome(); }, get levels() { return STAGES ? STAGES.levels : []; }, skinId, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; }, pxLogo };
 boot();
 })();

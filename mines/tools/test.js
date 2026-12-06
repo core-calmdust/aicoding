@@ -152,5 +152,25 @@ const t0 = Date.now();
   ok(n > 300, 'hints checked ' + n);
 }
 
+// (2026-12-05 独立レビュー1「巣の後半が難しくならない」) the hive: each chapter's boards need at least its share of steps beyond the basic
+// reading (pairs ≥4, chains ≥6, the count and the masters ≥10), the count chapters use the count before their last step, and no
+// chapter's least board asks less than the chapter before it
+{ const H = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'hive.json'), 'utf8')), LOW = { b: 0, p: 4, c: 6, n: 10, x: 10 };
+  const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
+  let prev = -1;
+  H.chapters.forEach((C, ci) => {
+    const hs = C.s.map(J => { const P = E.parse(J), r = E.solveFrom(P); ok(r.ok, `hive ${ci + 1}: solvable`);
+      const h = r.cnt[2] + r.cnt[3] + r.cnt[4]; ok(h >= LOW[C.g], `hive ${ci + 1} (${C.g}): steps beyond the basic reading ${h} ≥ ${LOW[C.g]}`);
+      if (C.g === 'n') ok(r.steps.some((s, k) => s.tech === 4 && k < r.steps.length - 1), `hive ${ci + 1}: the count before the last step`);
+      if (C.g === 'c') ok(r.cnt[3] >= 1, `hive ${ci + 1}: a chain`);
+      return h; });
+    // no chapter asks less than the one before it: its least board needs at least as many such steps (the median is shown)
+    const lo = Math.min(...hs); ok(lo >= prev, `hive ${ci + 1}: least steps beyond the basic reading ${lo} (median ${med(hs)}) ≥ chapter before ${prev}`); prev = lo;
+    // (2026-12-06 独立レビュー2「巣の類似度が基準超え」) neighbours differ: mean ≤ 0.42, none over 0.9, at least two shapes, never three alike in a row
+    { const q = require('./similar.js').seqStats(C.s); ok(q.mean <= 0.42 && q.max <= 0.9, `hive ${ci + 1}: neighbours differ (mean ${q.mean.toFixed(2)}, max ${q.max.toFixed(2)})`); }
+    ok(new Set(C.s.map(J => (J.g || '') + J.w + 'x' + J.h)).size >= 2, `hive ${ci + 1}: two or more board shapes`);
+    { const sh = J => (J.g || '') + J.w + 'x' + J.h; let run = 0; for (let k = 2; k < C.s.length; k++) if (sh(C.s[k]) === sh(C.s[k - 1]) && sh(C.s[k]) === sh(C.s[k - 2])) run++; ok(!run, `hive ${ci + 1}: no shape three times in a row (${run})`); }
+  }); }
+
 console.log(`\n${pass} passed, ${fail} failed  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (fail) { console.log(bad.join('\n')); process.exit(1); }
