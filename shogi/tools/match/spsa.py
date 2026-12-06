@@ -142,6 +142,11 @@ _y3 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y3.split(',')))
 TABLES['v9b'] = [(n, k, _y3.get(k, d), min(lo, _y3.get(k, d)), max(hi, _y3.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9']]
 V9B_BASE = ','.join(f'{k}={v}' for k, v in _y3.items() if k not in [t[1] for t in TABLES['v9b']])
 Y4 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=5,76=80,77=2,79=3,86=96,88=60,87=244,89=388,93=423,95=51,96=21,97=110,98=3088,99=217,100=343,101=166,102=90,103=160,104=120,105=11,81=3942,9=8418,43=105,17=291,2=44,1=16,112=409,114=176,116=139,78=188,80=122,20=22"
+# (2026-12-06) the third round, at more nodes (200000 to YaneuraOu's 100000: nearer the top levels' real searches): from the
+# adopted values (Y4 = engine.c's defaults). --table v9c --base v9c
+_y4 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y4.split(',')))
+TABLES['v9c'] = [(n, k, _y4.get(k, d), min(lo, _y4.get(k, d)), max(hi, _y4.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9b']]
+V9C_BASE = ','.join(f'{k}={v}' for k, v in _y4.items() if k not in [t[1] for t in TABLES['v9c']])
 
 PARAMS = TABLES['v4']
 
@@ -213,6 +218,7 @@ def main():
     if a.base == 'v9': a.base = V9_BASE   # (search v9: the switches of the start Y2)
     if getattr(a, 'set', None) == 'y2': a.set = Y2
     if a.base == 'v9b': a.base = V9B_BASE
+    if a.base == 'v9c': a.base = V9C_BASE
     if getattr(a, 'set', None) and a.set.startswith('y4'): a.set = Y4 + a.set[2:]   # search v9 after the second round (doc 0.74)
     if getattr(a, 'set', None) and a.set.startswith('y3'): a.set = Y3 + a.set[2:]   # y3 or y3,k=v,..
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
