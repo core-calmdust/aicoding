@@ -903,12 +903,12 @@ function aqScene(cv, kind) {
   const k = Math.max(2, Math.min(4, Math.floor(Math.min(box.width - 32, 360) / W))); cv.width = W; cv.height = H; cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
   const g = cv.getContext('2d'), px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w, h); };
   const dim = kind === 'pause';
-  const WATER = night ? (dim ? ['#06101f', '#081527', '#0a1a30'] : ['#0b2140', '#0e2a52', '#123668']) : (dim ? ['#3d7f97', '#356f86', '#2e6176'] : ['#bff1f5', '#8fe0ec', '#62cbe0']);
-  const SAND = night ? ['#2e3a55', '#27324a'] : (dim ? ['#9c8a68', '#8a785a'] : ['#f0dca8', '#e2c88f']);
+  const WATER = night ? (dim ? ['#06101f', '#081527', '#0a1a30'] : ['#0b2140', '#0e2a52', '#123668']) : (dim ? ['#aee6ee', '#8ad6e4', '#6ac4d8'] : ['#bff1f5', '#8fe0ec', '#62cbe0'])   /* (2026-12-07 ユーザー「おやすみちゅうが暗い」: the day's nap is in bright water) */;
+  const SAND = night ? ['#2e3a55', '#27324a'] : (dim ? ['#ecd8a6', '#dcc38c'] : ['#f0dca8', '#e2c88f']);
   for (let y = 0; y < H; y++) { const b = Math.min(2, Math.floor(y / 14)); for (let x = 0; x < W; x++) px(x, y, (y % 14 > 11 && (x + y) & 1) ? WATER[Math.min(2, b + 1)] : WATER[b]); }
   if (!dim) { g.globalAlpha = night ? .18 : .28; for (const sx of [14, 44, 74]) for (let y = 0; y < 34; y++) if (y % 4 !== 3) px(sx + y * .35, y, night ? '#7fd6ff' : '#ffffff', 6 - y / 8, 1); g.globalAlpha = 1; }
   for (let x = 0; x < W; x++) { const t = 40 + Math.round(Math.sin(x / 7) * 1.2); px(x, t, SAND[0], 1, 1); px(x, t + 1, SAND[1], 1, H); }
-  const weed = (x, h, ph) => { for (let y = 0; y < h; y++) { const o = Math.round(Math.sin((y + ph) / 3) * 1.2); px(x + o, 40 - y, night ? '#1e6b62' : dim ? '#2f6e3f' : '#3c9a4a', 1, 1); if (y % 4 === 1) px(x + o + 1, 40 - y, night ? '#2a8a78' : '#5cbc58'); } };
+  const weed = (x, h, ph) => { for (let y = 0; y < h; y++) { const o = Math.round(Math.sin((y + ph) / 3) * 1.2); px(x + o, 40 - y, night ? '#1e6b62' : '#3c9a4a', 1, 1); if (y % 4 === 1) px(x + o + 1, 40 - y, night ? '#2a8a78' : '#5cbc58'); } };
   weed(6, 16, 0); weed(9, 10, 2); weed(86, 18, 1); weed(90, 11, 3);
   // the eel: colours of the worn skin (its hue), a striped tube and a round head without a seam
   const I = M && M.skinNow ? M.skinNow() : null, hue = I && typeof I.hue === 'number' ? I.hue : 28;
