@@ -1380,7 +1380,9 @@ function think0(cells, toMove, opts, onProgress) {
   if ((lv.mpc || opts.book) && !opts.noBook) {   // (opts.book: PRO mode's opening book at any level)
     const bk = bookLookup(pl, ph, ol, oh);
     if (bk && bk.length) {
-      const top = bk[0].score, margin = opts.bookMargin ?? lv.bm ?? 0.8;   // (lv.bm: Lv.22-36 pick within 0.3 discs of the best — 2026-11-18)
+      // (opts.bookEarly / lv.bme = [margin, ply]: that margin before that ply instead — a wider choice in the first moves only, for more
+      //  different games. Off: no level sets it yet; its effect on the strength is to be measured, tools/edax-anchor.js --bme.)
+      const be = opts.bookEarly || lv.bme, top = bk[0].score, margin = be && pc(pl | ol) + pc(ph | oh) - 4 < be[1] ? be[0] : opts.bookMargin ?? lv.bm ?? 0.8;   // (lv.bm: Lv.22-36 pick within 0.3 discs of the best — 2026-11-18)
       const c = bk.filter(x => x.score >= top - margin && moves.includes(x.move));
       if (c.length) { const r = (opts.random || Math.random)(); const pick = c[Math.floor(r * c.length)]; return { move: pick.move, score: pick.score, depth: 0, nodes: 0, ms: Date.now() - t0, book: true }; }
     }
