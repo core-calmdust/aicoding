@@ -15,6 +15,8 @@ const BANDS = {
   intro: { tier: 2, z: [.01, .20], sites: 3, pair: 1, spread: .65, flow: [.60, 1], n2: 1.6, hi: [0, 0], wig: .5, tips: 3, prefer: ['03', '0', '33', 'c3', 'c1', 'c2'] },
   easy:  { tier: 2, z: [1 / 12, .17], sites: 1 / 7, spread: .70, flow: [.50, .85], n2: 1.4, hi: [0, 0], k: 'a', wig: .5, tips: 4, prefer: ['03', '0', '33', 'c3', 'c1', 'c2'] },
   big:   { tier: 2, z: [1 / 14, .11], sites: 1 / 11, spread: .70, flow: [.40, .65], n2: 1.9, hi: [0, 0], wig: 1, tips: 4, prefer: ['03', '0', '33', 'c3', 'c1', 'c2'] },
+  // (2026-12-08 今日のふつう: ユーザー「ふつうがちょっと簡単寄り」) between the easy and the hard tier: corner reasoning allowed (k a or b)
+  normal: { tier: 2, z: [1 / 16, .12], sites: 1 / 10, spread: .65, flow: [.50, .62], n2: 2.2, hi: [0, 0], wig: 1, tips: 3, prefer: ['03', '0', '33', 'c3', 'c1', 'c2'] },
   dh:    { tier: 2, z: [1 / 20, .09], sites: 1 / 11, spread: .60, flow: [.30, .55], n2: 2.8, hi: [0, 0], wig: 2, tips: 2, prefer: ['33', '03', '0', 'c3', 'c2', 'c1'] },
   mid:   { tier: 3, z: [1 / 16, .10], sites: 1 / 12, spread: .65, flow: [.35, .70], n2: 2.6, hi: [1, 3], beforeHi: .55, wig: 2, tips: 2, prefer: ['0', '33', '03', 'c3', 'c1', 'c2'] },
   hard:  { tier: 4, z: [1 / 24, .10], sites: 1 / 14, spread: .60, flow: [.25, .60], n2: 3.0, hi: [1, 6], beforeHi: .40, wig: 3, tips: 1, prefer: ['33', '0', 'c3', 'c2', '03', 'c1'] },

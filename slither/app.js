@@ -65,7 +65,9 @@ const SMALL_FROM = '2026-12-07';
 // (2026-12-07 ユーザー「最初からハードルが高い」→ 全部作り直し・今日の問題は公開したその日から) from NEW_FROM the three tiers come from the
 // puzzles made from their entrances (daily.json e3 / m3 / h3, tools/gen-small.js · gen-hooks.js); the days before keep theirs
 const NEW_FROM = window.SLIT_NEW_FROM || '2026-12-07';
-const poolOf = (d, k) => { if (d >= NEW_FROM && DAILY[k + '3'] && DAILY[k + '3'].length) return k + '3'; if (k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length) return 'e2'; return k; };
+// (2026-12-08 ユーザー「ふつうがちょっと簡単寄り」) ふつう from M4_FROM: 7×7 between かんたん and むずかしい (daily.json m4; band 'normal')
+const M4_FROM = window.SLIT_M4_FROM || '2026-12-08';
+const poolOf = (d, k) => { if (k === 'm' && d >= M4_FROM && DAILY.m4 && DAILY.m4.length) return 'm4'; if (d >= NEW_FROM && DAILY[k + '3'] && DAILY[k + '3'].length) return k + '3'; if (k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length) return 'e2'; return k; };
 const dailyOf = (d, k) => { if (!DAILY) return null; const p = poolOf(d, k); if (!DAILY[p] || !DAILY[p].length) return null; return DAILY[p][HE.dailyIndex(d, p, DAILY[p].length)]; };
 const newDaily = d => d >= NEW_FROM;
 const RULE_IC = {
