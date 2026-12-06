@@ -1502,7 +1502,7 @@ body[data-aq=day] #play .ppal .ppar{color:#8a5400}
   body[data-screen=play] .clearov .clvg{gap:5px;padding:var(--sp-1)}
 }
 /* phones: the result card's two quiet buttons share a row, the next one takes the full width under them (no word cut in any language) */
-@media (max-width:999px){.cact{grid-template-columns:1fr 1fr}.cact #cNext,.cact #cHome{grid-column:1/-1}.cact .btn{font-size:var(--fs-2);padding-inline:var(--sp-1)}}
+@media (max-width:999px){.cact{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr)}.cact .btn{font-size:var(--fs-2);padding-inline:var(--sp-1)}}
 /* ==================================================================================================================================
    (2026-12-05 独立レビュー3) the wide play screen, rebuilt on one grid: margins 32, gaps 16/24/32, the plates one shared part (a 3 px pixel
    frame on four sides and a 3 px shadow under it, padding 16, an opaque face, a 20 px title and 16 px text). app.js playLayout() places the
@@ -1894,8 +1894,152 @@ body[data-aq=day] .segs button:not(.on){color:#4a3424}
 .pauseov .pcard>b{justify-self:center}
 html[dir=rtl] .pauseov .pcard{direction:rtl}
 .pauseov .pcard .btn{min-width:0!important}
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「上メニューが大きすぎる、その下の⭐︎3情報などと統合できれば盤面をより大きく」) phones held upright: one slim bar
+   (‹ · LV 3-17 / 12/42マス ★★★0:39 · 0:12 · Ⅱ, 52 px), no room plate over the board, a slim band of three keys (52 px); the room gets
+   the rest. */
+.pmini{display:none}
+@media (max-width:999px) and (min-height:501px){
+  #play:not(.wl) .pbar{grid-template-columns:auto minmax(0,1fr) auto!important;padding:max(8px,env(safe-area-inset-top)) 8px 8px!important;margin-bottom:var(--sp-1)!important;min-height:52px;box-sizing:border-box}
+  #play:not(.wl) .pinfo{display:none!important}
+  #play:not(.wl) .pmini{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.25;text-align:center}
+  #play:not(.wl) .pmini b{font-family:'DotGothic16','Jost',sans-serif;font-size:var(--fs-3);color:var(--text);letter-spacing:.04em;white-space:nowrap}
+  #play:not(.wl) .pmini span{display:flex;gap:var(--sp-1);font-size:var(--fs-1);color:var(--mute);white-space:nowrap}
+  #play:not(.wl) .pmini em{font-style:normal}
+  #play:not(.wl) .pmini i{font-style:normal;color:#8a5400;font-family:'DotGothic16','Jost',sans-serif}
+  body[data-aq=night] #play:not(.wl) .pmini i{color:#ffcf6e}
+  #play:not(.wl) .pmini i.over{color:var(--mute)}
+  #play:not(.wl) .pmini i.over::after{content:'×';margin-inline-start:2px}
+  #play:not(.wl) .pmini i:empty{display:none}
+  #play:not(.wl) .ptime{font-size:var(--fs-3)!important;min-width:2.8em}
+  #play:not(.wl) .pb{width:36px!important;height:36px!important;position:relative}#play:not(.wl) .pb::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  #play:not(.wl) #pBoardWrap>.ppal{display:none!important}
+  #play:not(.wl) .pboard{margin:0!important}
+  #play:not(.wl) .pctl{margin:var(--sp-1) auto max(8px,env(safe-area-inset-bottom))!important;padding:8px!important;gap:8px!important}
+  #play:not(.wl) .cb{min-height:36px!important;height:36px!important;position:relative}#play:not(.wl) .cb::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+}
+@media (max-width:999px) and (min-height:501px){#play:not(.wl) .cb svg.pxi{width:36px!important;height:36px!important}}
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「クリアで盤を上に表示する必要はない」「一時停止中部分をボックスで括らなくて良い」「CLEAR!が殺風景すぎる」「一時停止中も
+   ビジュアルに」) the clear and the pause share one look: a pixel aquarium scene (aqScene, whole multiples) with the words and buttons under
+   it; the pause has no box — its words and buttons stand on the blurred, dimmed screen. */
+canvas.cscene{display:block;margin:0 auto;image-rendering:pixelated;box-shadow:0 0 0 3px var(--pxo),0 6px 0 0 color-mix(in srgb,var(--pxo) 45%,transparent)}
+.clearov .cscene{margin-bottom:var(--sp-2)}
+.clearov .cglow{display:none}
+body.cleared #pBoardWrap{filter:blur(10px) brightness(.8);transition:filter .3s}
+body.cleared .clearov{background:rgba(10,18,36,.35)!important;place-items:center!important}
+.pauseov .pcard{background:none!important;box-shadow:none!important;padding:0!important;min-width:0!important;width:min(380px,calc(100vw - 32px))}
+.pauseov .pcard>.cscene{grid-column:1/-1}
+.pauseov .pcard b{text-shadow:none}
+.pauseov .pkeys{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pauseov{background:rgba(6,12,24,.5)!important}
+body[data-aq=day] .pauseov{background:rgba(40,30,20,.4)!important}
+/* ==================================================================================================================================
+   (2026-12-06) the pixel box everywhere (app.js pxBoxes): a 12-dot nine-slice at 3 px a dot (keys and chips at 2 px), no square outline,
+   no second frame. */
+:is(.card,.lv,.dcard,.stgh,.cbox,.modal,#modal,.tabs,.ppal,.pnote,.pctl,.pbar,.stt,.atlas-ach .b,.ssync,.mw .modal,.rw .modal.rmodal){border-style:solid!important;border-width:0!important;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important}
+:is(.btn:not(.go),.cb,.pb,.sgbar button,.segs button,.rtabs button,.hfr-nav button:not(.go),.stjump button,.aqseg button,.chips button,.atabs button){border-style:solid!important;border-width:0!important;border-image:var(--bx-key) 4 fill / 8px / 0 stretch!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important}
+:is(.btn.go,.hfr-nav button.go,.hfr-fin button.go,.aqseg button.on,.sgbar button.on,.segs button.on,.rtabs button.on,.chips button.on,.atabs button.on){border-style:solid!important;border-width:0!important;border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important;background:transparent!important;box-shadow:none!important}
+.tabpill{border-style:solid!important;border-width:0!important;border-image:var(--bx-sel) 4 fill / 8px / 0 stretch!important;background:transparent!important;box-shadow:none!important;display:block!important}
+:is(.btn,.cb,.pb):active:not(:disabled){transform:translateY(2px)}
+.sgbar button.on,.sgbar button.on *{color:#fff!important}
+/* the shared header: flat pixel icons (24 px) at the spacing of before (2026-12-06「上のアイコン群と周辺との間が狭すぎる」), a bigger title in
+   pixel letters with a stepped outline */
+.top{min-height:56px!important;border-image:none!important;background:var(--card)!important;box-shadow:0 3px 0 0 var(--pxo)!important}
+.top .ib{border-image:none!important;background:transparent!important;box-shadow:none!important;color:var(--acc2)!important}
+.top .ib svg.pxi{width:24px!important;height:24px!important}
+.top .ib::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.top .series{font-size:var(--fs-1)!important;margin-block:0!important;min-height:0!important}
+.top .logo{min-height:0!important;gap:var(--sp-1)!important}
+.top .logo{font-size:clamp(20px,5.4vw,30px)!important}
+.top .logo span{font-family:'DotGothic16','Jost',sans-serif!important;font-weight:400;letter-spacing:.02em;color:var(--acc2)!important;text-shadow:0 2px 0 color-mix(in srgb,var(--acc2) 30%,var(--card))!important}
+body[data-aq=night] .top .logo span{color:#ffcf6e!important}
+.top .lgmark{width:32px!important;height:32px!important}
+/* bottom tabs: pixel icons (24 px) and a pixel plate under the chosen tab */
+.tabs button svg.pxi{width:24px!important;height:24px!important;fill:currentColor!important;stroke:none!important}
+.tabs button.on{color:var(--text)!important}
+/* the stage list's cards: one frame (the room's own), the picture fills its place, no ring; the name wraps instead of running out */
+.lvart{background:none!important;box-shadow:none!important}
+.lvcv{inset:0!important;background:none!important;box-shadow:none!important;image-rendering:pixelated}
+.lvring{display:none!important}
+.lvnm{word-break:normal!important;overflow-wrap:anywhere!important;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.lv .lvtx{min-width:0;overflow:hidden}
+@media (max-width:999px){.stpanel .lvnm{font-size:var(--fs-2)}}
+/* the LEVEL screen's tiles: the room fills the tile between its number and its stars */
+.stt{background:transparent!important}
+.stt canvas{inset:30px 8px 28px!important;width:calc(100% - 16px)!important;height:calc(100% - 58px)!important;image-rendering:pixelated}
+@media (min-width:1000px){.stt canvas{top:40px!important;height:calc(100% - 68px)!important}}
+html[lang=ar] .lvnm{padding-block:4px!important}
+@media (max-width:379px){.stpanel .lvnm{font-size:var(--fs-1)!important}}
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「レベル10とかのボックスは…こんなに大きくなくて良いし、中身次第でボックス内のレイアウトが変わりすぎてる」) the stage list's
+   LEVEL card on one fixed grid, the same for every card: the room (left), then LEVEL n · the name (two lines' room, always) · the rule
+   marks (one row; app.js fitRic folds the rest into "+n") · the progress bar. The stars or the lock sit at the top corner. */
+.lv{display:grid!important;grid-template-columns:var(--lva) minmax(0,1fr);align-items:start!important;column-gap:var(--sp-1)!important;padding:10px 12px 10px 10px!important;--lva:64px;--lvh:22px}
+.lvart{width:var(--lva)!important;height:var(--lva)!important;align-self:start;margin-top:var(--lvat,20px)}
+.lvcv{width:var(--lva)!important;height:var(--lva)!important}
+.lv .lvtx{display:grid!important;grid-template-rows:16px calc(var(--lvh) * 2) 22px 14px;row-gap:3px;padding:0!important;gap:3px 0!important;flex:none!important}
+.lv .lvno{height:16px;line-height:16px;padding-inline-end:56px!important;white-space:nowrap;overflow:hidden}
+.lv .lvnm{line-height:var(--lvh)!important;height:calc(var(--lvh) * 2);align-self:start;padding-block:0!important}
+.lv .lvr{display:flex!important;flex-wrap:nowrap!important;gap:4px;margin:0!important;min-height:0!important;height:22px;overflow:hidden;align-items:center}
+.lv .ric{flex:none;width:20px!important;height:20px!important}.lv .ric svg{width:13px!important;height:13px!important}
+.lv .ric[hidden]{display:none!important}
+.lv .ricm{font-style:normal;font-family:'DotGothic16','Jost',sans-serif;font-size:12px;width:auto!important;padding-inline:3px;min-width:20px}
+.lv .lvr .lvst{position:absolute!important;top:10px;inset-inline-end:12px;margin:0!important;line-height:16px!important}
+.lv .lk{top:10px!important;inset-inline-end:12px!important}
+.lv .lvpg{margin:0!important;height:14px}
+html[lang=ar] .lv{--lvh:24px}html[lang=ar] .lv .lvnm{padding-block:0!important}
+@media (max-width:999px){.lv{--lva:50px;--lvh:18px;--lvat:24px;padding:8px 8px 8px 8px!important}.lv .lvr .lvst,.lv .lk{top:8px!important;inset-inline-end:8px!important}.lv .lvno{padding-inline-end:48px!important}}
+/* the clear's drawn title (app.js pxLogo): no plate, no font, no swash — the logo carries its own wave */
+.clearov .ctitle.pxl{display:block!important;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;text-shadow:none!important;line-height:0;margin:0 auto var(--sp-1)}
+.ctitle.pxl canvas.pxlogo{display:block;margin:0 auto;image-rendering:pixelated;animation:pxPop .5s cubic-bezier(.2,1.6,.4,1) both}
+.clearov.ff .ctitle.pxl canvas{animation-duration:.15s}
+.clearov .cbox:has(.ctitle.pxl) .cswash{display:none}
+@keyframes pxPop{0%{opacity:0;transform:translateY(12px) scale(.6)}100%{opacity:1;transform:none}}
+.lvx .lvxpx{line-height:0;display:flex;justify-content:center}
+.lvx .lvxpx canvas.pxlogo{image-rendering:pixelated;animation:pxPop .5s .08s cubic-bezier(.2,1.6,.4,1) both}
+.top .icons{margin-inline-start:var(--sp-2)!important}   /* (the title keeps 16 px from the icons, as before) */
+/* (2026-12-06 ユーザー「上のアイコン群と周辺との間が狭すぎる。スペースは前くらいあって良い」＋「タイトル文字は大きめに」) phones: the icons keep
+   the old spacing (44 px each, 8 px apart, 10 px from the edge) on the series row, and the title has the whole row under them */
+@media (max-width:999px){
+  #app header.top,header.top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"series icons" "logo logo";align-items:center;row-gap:0}
+  header.top .brand{display:contents!important}
+  header.top>.sp{display:none!important}
+  header.top .series{grid-area:series;align-self:center}
+  header.top .logo{grid-area:logo;justify-self:start;font-size:clamp(22px,6.4vw,30px)!important}
+  header.top .icons{grid-area:icons;margin-inline-start:var(--sp-2)!important}
+}
+.lvx:has(.lvxpx canvas) .lvxr{display:none}   /* (the logo carries its own wave) */
 /* (2026-12-06 ユーザー「ルールの下側に謎の見えないエリア」, 橋をかけろ) the rules course: words that do not fit fade at their lower edge (there is more);
    phones: each intro section's icon beside its heading, the words the full width; the finish's few words sit on the buttons */
 .hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 @media (max-width:760px){ .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1} }
 @media (min-width:1000px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }   /* PC: the finish's words stand on the buttons */
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「アイコンボックスが二重になってる＆スペースが全くないくっついた状態じゃなくしてください（下側も同じく）」「先ほども同じ依頼を
+   したはずですが」) one rule for every screen, checked by tools/boxaudit.js: no frame inside a frame closer than 6 px, no two frames
+   closer than 6 px. Buttons that live inside a framed bar (the play bars' ‹ Ⅱ, the keys 戻す・やり直し・ヒント, the × of a dialog, my page's
+   menu) are plain pixel icons with no frame of their own: pressed, they sink and darken. Framed buttons side by side keep 8 px. */
+#play .pbar .pb,#play .pctl .cb,.modal .mclose,.lpkx,.hfr-x,.greveal .grx,.megrid button{border-image:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+#play .pbar .pb:active,#play .pctl .cb:active,.modal .mclose:active,.lpkx:active,.hfr-x:active,.megrid button:active{background:color-mix(in srgb,var(--pxo) 16%,transparent)!important}
+#play .pbar .pb:focus-visible,#play .pctl .cb:focus-visible,.modal .mclose:focus-visible,.hfr-x:focus-visible,.megrid button:focus-visible{outline:2px dashed var(--acc2);outline-offset:-4px}
+#play .pctl{gap:8px!important;padding:8px!important}
+#play .pbar{padding-inline:8px!important;column-gap:8px!important}
+#play.wl .pctl{gap:var(--sp-1)!important}
+.megrid{gap:8px!important}
+body[data-screen=play] .cact{box-shadow:none!important}
+.pact.tight,.prof .pact,.pact{gap:8px!important}
+.atabs{gap:8px!important;padding-inline:0!important}.atabs button{padding-inline:2px!important}
+.rachm{gap:8px!important}
+.modal .ahd{padding-inline-end:44px}   /* (the achievements' coin pill keeps clear of the ×) */
+@media (max-width:999px){body.has-sg .sgbar:not([hidden]){bottom:calc(var(--tbH) + var(--vvb,0px) + 8px)!important}}
+.hfr-stage{margin-top:8px}
+/* the rules' step numbers (PC): plain numbers, only the current step framed; the picture half of the rules has no ring of its own (it
+   meets the dialog's edge) */
+.hfr-prog button,.hfr-prog button:not(.cur):not(.done){border:0!important;box-shadow:none!important;background:transparent!important;transform:none!important}
+.hfr-prog button.cur{border-style:solid!important;border-width:0!important;border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important;color:#fff!important}
+.hfr-prog button.cur *{color:#fff!important}
+.hfr-prog button.done,.hfr-prog button.ok{background:transparent!important;color:var(--acc2)!important}
+@media (min-width:1000px){.hfr-stage{box-shadow:none!important}}
+.lbar .ib{border-image:none!important;background:transparent!important;box-shadow:none!important;border:0!important}   /* (the LEVEL bar's ‹: like the play bar's) */
+.lbar .ib:active{background:color-mix(in srgb,var(--pxo) 16%,transparent)!important}
