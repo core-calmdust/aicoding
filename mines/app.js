@@ -104,8 +104,8 @@ const pz = J => HE.parse(J);
 // the skin's board palette (skins.js) for the thumbnails
 const pal = () => (M && M.boardPal ? M.boardPal() : null);
 
-// the hive's boards (hive.json): 3 = 2026-12-06, the later chapters need more than the basic reading (独立レビュー1)
-const HIVE_V = 3;
+// the hive's boards (hive.json): 3 = 2026-12-06, the later chapters need more than the basic reading (独立レビュー1); 4 = 2026-12-06, chapters 5・8・11・19・20 rebuilt with three shapes and every chapter reordered (独立レビュー2)
+const HIVE_V = 4;
 // the classic boards (stages.json): 4 = 2026-12-06, chapters 15〜20 keep to 15 rows (独立レビュー8)
 const CLASSIC_V = 4;
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
@@ -292,7 +292,7 @@ function renderHome() {
   $('#heroGo').onclick = () => play(cl, cs);
   { const hs = $('#heroSide'), c = clearedIn(cl), n = L.s.length;
     if (hs) hs.innerHTML = `<div class="hsr"><svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(c / n * 119.4).toFixed(1)} 119.4"/></svg><b class="num">${c}</b><small class="num">/${n}</small></div>
-      <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${Object.keys(DB.st).length}<small>/${nStages()}</small></b></div>`; }
+      <div class="hsl"><span>${esc(LVW())} ${cl + 1} ★</span><b class="num">${starsIn(cl)}<small>/${n * 3}</small></b></div><div class="hsl"><span>${esc(t('r.cleared'))}</span><b class="num">${clearedSet()}<small>/${nStages()}</small></b></div>`; }
   $('#heroTag').innerHTML = esc(LVW()) + ' <bdi dir="ltr">' + (cl + 1) + '-' + (cs + 1) + '</bdi>';
   try { startDemo(J); } catch (e) { logErr('startDemo', e); }
   try { renderProfile(); } catch (e) { logErr('renderProfile', e); }

@@ -166,6 +166,10 @@ const t0 = Date.now();
       return h; });
     // no chapter asks less than the one before it: its least board needs at least as many such steps (the median is shown)
     const lo = Math.min(...hs); ok(lo >= prev, `hive ${ci + 1}: least steps beyond the basic reading ${lo} (median ${med(hs)}) ≥ chapter before ${prev}`); prev = lo;
+    // (2026-12-06 独立レビュー2「巣の類似度が基準超え」) neighbours differ: mean ≤ 0.42, none over 0.9, at least two shapes, never three alike in a row
+    { const q = require('./similar.js').seqStats(C.s); ok(q.mean <= 0.42 && q.max <= 0.9, `hive ${ci + 1}: neighbours differ (mean ${q.mean.toFixed(2)}, max ${q.max.toFixed(2)})`); }
+    ok(new Set(C.s.map(J => (J.g || '') + J.w + 'x' + J.h)).size >= 2, `hive ${ci + 1}: two or more board shapes`);
+    { const sh = J => (J.g || '') + J.w + 'x' + J.h; let run = 0; for (let k = 2; k < C.s.length; k++) if (sh(C.s[k]) === sh(C.s[k - 1]) && sh(C.s[k]) === sh(C.s[k - 2])) run++; ok(!run, `hive ${ci + 1}: no shape three times in a row (${run})`); }
   }); }
 
 console.log(`\n${pass} passed, ${fail} failed  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
