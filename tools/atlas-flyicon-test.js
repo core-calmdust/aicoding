@@ -23,7 +23,7 @@ const VIS = `n => n.style && n.style.zIndex === '90' && n.style.display !== 'non
       if (on) { if (!st) st = performance.now(); window.__ovMax = Math.max(window.__ovMax, performance.now() - st); } else st = 0; }, 30);
   }, VIS);
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const press = sel => dev === 'phone' ? p.tap(sel, { timeout: 8000 }) : p.click(sel, { timeout: 8000 });
+  const press = sel => dev === 'phone' ? p.tap(sel, { timeout: 30000 }) : p.click(sel, { timeout: 30000, noWaitAfter: true });   // (a board built on a slow machine holds the page for seconds)
   const state = () => p.evaluate(VIS => { const vis = eval(VIS), ws = [...document.body.children].filter(vis), c = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     return { n: ws.length, atC: !!(c && ws.some(w => w.contains(c))), on: document.getElementById('bv').classList.contains('on'), id: location.hash.split('/')[1] || '' }; }, VIS);
   await p.goto(base, { waitUntil: 'load' }); await p.waitForTimeout(5000);
@@ -45,7 +45,7 @@ const VIS = `n => n.style && n.style.zIndex === '90' && n.style.display !== 'non
     const first = await p.$eval('#iconGrid [data-g]', x => x.dataset.g); await press(`#iconGrid [data-g="${first}"]`);
     await p.waitForFunction(() => document.getElementById('bv').classList.contains('on'), null, { timeout: 30000 }); await p.waitForTimeout(2000);
     const n = await p.evaluate(() => Atlas.byUpdate().length), seen = new Set();
-    for (let i = 0; i < n; i++) { await press('#bvNext'); await p.waitForTimeout(600); const s = await state(); seen.add(s.id); rows++; if (s.n || s.atC) { bad++; console.log('NG', s.id, 'アイコンが残っている'); } }
+    for (let i = 0; i < n; i++) { try { await press('#bvNext'); } catch (e) { console.log('› を押せない', i); bad++; continue; } await p.waitForTimeout(600); const s = await state(); seen.add(s.id); rows++; if (s.n || s.atC) { bad++; console.log('NG', s.id, 'アイコンが残っている'); } }
     console.log('巡ったゲーム', seen.size);
   }
   console.log(`${dev} ${mode}: ${rows}件中 NG ${bad}件${errs.length ? '（ページのエラーあり: ' + [...new Set(errs)].slice(0, 2).join(' | ') + '）' : ''}`);
