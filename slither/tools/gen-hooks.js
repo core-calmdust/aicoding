@@ -22,12 +22,23 @@ const PER = 30, WANT = +process.env.SLH_WANT || 48;
 const JOBS = {};
 LV.forEach(l => { JOBS[l.key] = { n: WANT, mk: (s) => L.make(l.w, l.h, l.band, l.key + ':' + s, { g: l.gs, tries: 900 }) }; });
 JOBS.m3 = { n: 150, mk: s => L.make(6, 6, 'easy', 'm3:' + s, { g: [2, 2] }) };
+// (2026-12-08 ユーザー「ふつうがちょっと簡単寄り」) ふつう from 2026-12-08: 7×7, band 'normal' (between かんたん and むずかしい)
+JOBS.m4 = { n: 150, mk: s => L.make(7, 7, 'normal', 'm4:' + s, { g: [2, 2] }) };
 JOBS.h3 = { n: 80, mk: s => L.make(8, 8, 'dh', 'h3:' + s, { g: [2, 2] }) };
 JOBS.Vshape = { n: 50, mk: s => { const R = E.rng(E.hash('shape:' + s)), M = SHAPES.pick(R); return L.make(M.w, M.h, 'shape', 'V:' + s, { mask: M, g: [2, 3], tries: 600 }); } };
 JOBS.Vtime = { n: 50, mk: s => L.make(6, 6, 'easy', 'Vt:' + s, { g: [2, 2] }) };
 JOBS.Vfew = { n: 50, mk: s => L.make(7, 7, 'few', 'Vf:' + s, { g: [3, 4], tries: 600 }) };
 const file = k => path.join(CAND, k + '.jsonl');
 const load = k => { if (!fs.existsSync(file(k))) return []; const seen = new Set(); return fs.readFileSync(file(k), 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(c => !seen.has(c.c) && seen.add(c.c)); };
+function dailyPool(k, n) {   // the days in a row never alike (dailyIndex order)
+  let cs = load(k).filter(c => c.fun >= 45).sort((a, b) => a.D - b.D); if (cs.length > n) cs = cs.filter((_, i) => i % (cs.length / n) < 1).slice(0, n);
+  const N = cs.length, order = []; for (let d = 0; d < N; d++) order.push(E.dailyIndex(new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), k, N));
+  for (let pass = 0; pass < 8; pass++) { let bad = 0;
+    for (let d = 1; d < N; d++) { if (!tooAlike(cs[order[d - 1]], cs[order[d]])) continue; bad++;
+      for (let t = 2; t < N; t++) { const d2 = (d + t) % N; if (!d2) continue; const A = cs.slice(); [A[order[d]], A[order[d2]]] = [A[order[d2]], A[order[d]]]; const ok = dd => !tooAlike(A[order[(dd - 1 + N) % N]], A[order[dd]]) && !tooAlike(A[order[dd]], A[order[(dd + 1) % N]]); if (ok(d) && ok(d2)) { cs = A; break; } } }
+    if (!bad) break; }
+  return cs.map(c => L.slim(c));
+}
 const cmd = require.main === module ? (process.argv[2] || 'cand') : '';
 if (cmd === 'cand') {
   const keys = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(JOBS);
@@ -40,6 +51,10 @@ if (cmd === 'cand') {
     }
     console.log(k, 'done', have.length, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
+} else if (cmd === 'pick-daily') {
+  // one daily pool only (its candidates in $SLH_CAND): node slither/tools/gen-hooks.js pick-daily m4 — the stages and the other pools stay
+  const k = process.argv[3], n = k === 'h3' ? 60 : 120, DL = JSON.parse(fs.readFileSync(path.join(OUT, 'daily.json'), 'utf8'));
+  DL[k] = dailyPool(k, n); fs.writeFileSync(path.join(OUT, 'daily.json'), JSON.stringify(DL)); console.log('daily', k, DL[k].length);
 } else if (cmd === 'pick') {
   function pick(cands, N, saw = true) {
     const pool = cands.slice().sort((a, b) => a.D - b.D), out = [], used = new Set();
@@ -79,7 +94,7 @@ if (cmd === 'cand') {
   fs.writeFileSync(path.join(OUT, 'stages.json'), JSON.stringify({ v: 3, levels }));
   // today's ふつう / むずかしい from the day of release (app.js NEW_FROM): days in a row never alike
   const DL = JSON.parse(fs.readFileSync(path.join(OUT, 'daily.json'), 'utf8'));
-  for (const [k, n] of [['m3', 120], ['h3', 60]]) {
+  for (const [k, n] of [['m3', 120], ['h3', 60], ['m4', 120]]) { if (!load(k).length) continue;
     let cs = load(k).filter(c => c.fun >= 45).sort((a, b) => a.D - b.D); if (cs.length > n) cs = cs.filter((_, i) => i % (cs.length / n) < 1).slice(0, n);
     const N = cs.length, order = []; for (let d = 0; d < N; d++) order.push(E.dailyIndex(new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), k, N));
     for (let pass = 0; pass < 8; pass++) { let bad = 0;
