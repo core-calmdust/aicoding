@@ -86,13 +86,10 @@ function printed() {
   s += `<path d="M${SW / 2 - .6} 6V${SH - 6}" stroke="#fff" stroke-width="1.2" opacity=".35"/><path d="M${SW / 2 + .6} 6V${SH - 6}" stroke="#8a6a3a" stroke-width=".8" opacity=".18"/>`;
   return { s, txt };
 }
-let printedURL = '';
-function printedImage(content) {
-  const defs = ['wcp', 'inkf', 'wallf', 'stain', 'papr'].map(id => { const f = document.getElementById(id); return f ? f.outerHTML : ''; }).join('') + $('sheetg').outerHTML;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SW} ${SH}" width="${SW * 3}" height="${SH * 3}"><defs>${defs}</defs><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" fill="url(#sheetg)"/><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" filter="url(#papr)"/><rect x="4" y="4" width="${SW - 8}" height="${SH - 8}" rx="4" fill="none" stroke="#7a5230" stroke-width="2.4"/><rect x="8" y="8" width="${SW - 16}" height="${SH - 16}" rx="3" fill="none" stroke="#b5875a" stroke-width=".8"/>${content}</svg>`;
-  if (printedURL) URL.revokeObjectURL(printedURL);
-  printedURL = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  return printedURL;
+// 印刷の層は、下に敷いた別の SVG（#sheetBg）に描く。変わったときだけ描き直すので、上の層を何度描いてもフィルターは計算し直さない。
+// （以前は blob の SVG 画像にしていたが、iPhone でフィルターつきの記号・壁が描かれなくなることがあった）
+function printedDraw(content) {
+  $('sheetBg').innerHTML = `<rect x="0" y="0" width="${SW}" height="${SH}" rx="6" fill="url(#sheetg)"/><rect x="0" y="0" width="${SW}" height="${SH}" rx="6" filter="url(#papr)"/><rect x="4" y="4" width="${SW - 8}" height="${SH - 8}" rx="4" fill="none" stroke="#7a5230" stroke-width="2.4"/><rect x="8" y="8" width="${SW - 16}" height="${SH - 16}" rx="3" fill="none" stroke="#b5875a" stroke-width=".8"/>${content}`;
 }
 const SEC_THEME = { s1: ['entry', 'entry'], s2: ['entry', 'entry'], m1: ['crypt', 'skull'], m2: ['water', 'wave'], m3: ['market', 'merchant'], m4: ['armory', 'rack'], t1: ['stairs', 'stairs'], t2: ['stairs', 'stairs'], b1: ['lair', 'altar'], b2: ['lair', 'altar'] };
 const _mc = document.createElement('canvas').getContext('2d');
@@ -258,9 +255,8 @@ let printedCache = null, printedKey = '';
 function drawSheet() {
   if (!S) return;
   const pk = JSON.stringify([S.seed, S.floor, S.doors.map(d => d.open), LANG]);
-  if (pk !== printedKey) { printedKey = pk; const p = printed(); printedCache = { url: printedImage(p.s), txt: p.txt }; }
-  let s = `<image href="${printedCache.url}" x="0" y="0" width="${SW}" height="${SH}" preserveAspectRatio="none"/>`;
-  s += `<g filter="url(#print)">${topRows()}${legendRow()}</g>`;
+  if (pk !== printedKey || !$('sheetBg').firstChild) { printedKey = pk; printedDraw(printed().s); }
+  let s = `<g filter="url(#print)">${topRows()}${legendRow()}</g>`;
   S.secs.forEach((sec, i) => { if (!sec.open) s += folded(i); });
   s += doorsOver();
   s += `<g id="inkL">${ink()}</g>`;
@@ -626,6 +622,8 @@ function bind() {
   addEventListener('popstate', () => goBack(true));
   addEventListener('keydown', e => { if (e.key === 'Escape') goBack(false); if (document.body.dataset.screen === 'play' && !ovStack.length && '123'.includes(e.key)) tapDie(+e.key - 1); });
   addEventListener('pointerdown', () => SND.unlock(), { once: true });
+  // 2本指の拡大・ダブルタップの拡大で画面がずれないように（iPhone）
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   addEventListener('resize', () => { if (S && document.body.dataset.screen === 'play') drawSheet(); });
 }
 async function boot() {
