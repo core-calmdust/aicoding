@@ -1884,7 +1884,7 @@ const clockKKey = () => (typeof MTP !== 'undefined' && MTP ? 'mt' : 'st');
 function clockK() { try { const d = JSON.parse(localStorage.getItem(CLOCK_K) || 'null'); return d && Array.isArray(d[clockKKey()]) ? d[clockKKey()] : undefined; } catch (e) { return undefined; } }
 function clockKSave(k) { try { const d = JSON.parse(localStorage.getItem(CLOCK_K) || 'null') || {}; d[clockKKey()] = k; localStorage.setItem(CLOCK_K, JSON.stringify(d)); } catch (e) {} }
 const lvClock = (lv, color) => settings.clockAI !== false && LV_CLOCK[lv] && !rtGame() && (settings.mode === 'ai' || settings.mode === 'watch') && !proCfg(lv, color) ? LV_CLOCK[lv] * 1000 : 0;
-const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with
+const aiClk = {};   // PRO's 持ち時間: [colour] = ms left on that AI's clock, ['t' + colour] = the clock it started with, ['h' + colour] = the clock before each of its moves (by position)
 let cur = 0;                     // displayed index
 let reviewing = false;
 let rbS = null;   // review box study (検討モード): { base, stack: [positions] } — see rbox.js
@@ -2589,7 +2589,11 @@ async function schedule(animInfo) {
     const lv = levelFor(color), [cb, cw] = counts(p.cells), pc = proCfg(lv, color);   // pc: PRO mode (a level of its own)
     const ckT = pc ? pc.clock : lvClock(lv, color), xo = {};   // the game clock: PRO's 持ち時間, or the level's own (Lv.29-35)
     if (ckT) {   // what this colour's AI has left of it (a new game, or another clock: the whole of it)
-      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; }
+      if (cur <= 1 || aiClk[color] == null || aiClk['t' + color] !== ckT) { aiClk[color] = ckT; aiClk['t' + color] = ckT; aiClk['h' + color] = []; }
+      // (a move taken back: the clock goes back with it. It only ever ran down before — an AI that had to answer again after each undo
+      //  ran out and then read 8 plies where it reads 27 (Lv.34, 20 s, 30 empties). ['h' + colour][cur] = the clock before the move at cur;
+      //  what was noted past cur belongs to a line that was taken back.)
+      { const hc = aiClk['h' + color] || (aiClk['h' + color] = []); if (hc[cur] != null) aiClk[color] = hc[cur]; else hc[cur] = aiClk[color]; hc.length = cur + 1; }
       (pc ? pc.opts : xo).clock = { left: aiClk[color], total: ckT, cap: Math.round(ckT * 0.2), k: clockK() };   // (cap: no move makes the person wait more than a fifth of the AI's clock)
     }
     const tClk = performance.now();
