@@ -37,13 +37,13 @@ const CHH = [
   [[['c', 8, 10], ['x', 9, 9], ['h', 9, 9]], .13, 1, 'b', (r, P) => r.cnt[1] >= 5 && r.clicks >= 4 && firstOpen(P) <= .7, 0],
   [[['c', 8, 11], ['f', 11, 11], ['x', 9, 9]], .14, 1, 'b', (r, P) => r.cnt[1] >= 6 && r.clicks >= 5 && firstOpen(P) <= .7, 0],
   [[['c', 8, 11], ['x', 9, 9], ['h', 11, 10]], .17, 2, 'p', r => hardN(r) >= 4, 4],
-  [[['c', 9, 12], ['d', 11, 11], ['f', 11, 11]], .18, 2, 'p', r => hardN(r) >= 4, 4],
+  [[['c', 9, 12], ['d', 11, 11], ['c', 8, 13]], .18, 2, 'p', r => hardN(r) >= 4, 4],
   [[['c', 9, 12], ['x', 11, 11], ['h', 11, 10]], .19, 2, 'p', r => hardN(r) >= 5, 5],
   [[['c', 9, 13], ['d', 11, 11], ['x', 11, 11]], .2, 2, 'p', r => hardN(r) >= 5, 5],
-  [[['c', 9, 13], ['f', 11, 11], ['h', 11, 10]], .21, 2, 'p', r => hardN(r) >= 5, 5],
+  [[['c', 9, 13], ['c', 10, 12], ['c', 8, 14]], .21, 2, 'p', r => hardN(r) >= 5, 5],
   [[['c', 9, 13], ['x', 11, 11], ['c', 10, 14]], .22, 3, 'c', r => r.cnt[3] >= 1 && hardN(r) >= 6, 6],
   [[['c', 10, 14], ['h', 11, 10], ['c', 10, 15]], .23, 3, 'c', r => r.cnt[3] >= 1 && hardN(r) >= 6, 6],
-  [[['c', 10, 14], ['d', 11, 11], ['c', 10, 15]], .24, 3, 'c', r => r.cnt[3] >= 1 && hardN(r) >= 7, 7],
+  [[['c', 10, 14], ['c', 9, 15], ['c', 10, 15]], .24, 3, 'c', r => r.cnt[3] >= 1 && hardN(r) >= 7, 7],
   [[['c', 10, 15], ['c', 9, 16], ['c', 10, 16]], .25, 3, 'c', r => r.cnt[3] >= 1 && hardN(r) >= 7, 7],
   [[['c', 10, 15], ['c', 10, 16], ['c', 9, 17]], .26, 4, 'n', r => cnt4early(r) && hardN(r) >= 10, 10],
   [[['c', 10, 16], ['c', 9, 17], ['c', 10, 17]], .26, 4, 'n', r => cnt4early(r) && hardN(r) >= 10, 10],
@@ -51,8 +51,8 @@ const CHH = [
   [[['c', 10, 16], ['c', 9, 18], ['c', 10, 17]], .27, 4, 'x', r => hardN(r) >= 10, 10],
   [[['c', 10, 17], ['c', 10, 16], ['c', 9, 18]], .27, 4, 'x', r => hardN(r) >= 10, 10],
   [[['c', 10, 17], ['c', 9, 18], ['c', 10, 18]], .27, 4, 'x', r => hardN(r) >= 10, 10],
-  [[['c', 10, 18], ['c', 10, 17], ['c', 9, 18]], .28, 4, 'x', r => hardN(r) >= 10, 10],
-  [[['c', 10, 18], ['c', 9, 18], ['c', 10, 17]], .28, 4, 'x', r => hardN(r) >= 10, 10],
+  [[['c', 10, 18], ['c', 10, 17], ['c', 10, 16]], .28, 4, 'x', r => hardN(r) >= 10, 10],
+  [[['c', 10, 18], ['c', 10, 16], ['c', 10, 17]], .28, 4, 'x', r => hardN(r) >= 10, 10],
 ];
 function climb(P0, maxTech, need, seed, iters) {
   const R = E.rng(seed >>> 0), N = P0.N, keep = new Uint8Array(N); keep[P0.s] = 1; P0.nb[P0.s].forEach(j => { keep[j] = 1; });
@@ -69,11 +69,28 @@ function climb(P0, maxTech, need, seed, iters) {
   }
   return need(r, P) ? P : null;
 }
+// (2026-12-06 独立レビュー2「巣の類似度が基準超え」) the hive's order: boards up to 8 places apart swap while that makes neighbours less
+// alike (the chapter still rises: the first third stays easier than the last, test.js) — the same shape twice in a row costs, three most
+function hiveOrder(list) {
+  const L = list.slice(), shp = J => (J.g || '') + J.w + 'x' + J.h;
+  const cost = a => { let v = 0; for (let k = 0; k < 3; k++) { const m = a.slice(k * 10, k * 10 + 10).reduce((x, J) => x + J.d, 0) / 10; if (k && m < a.slice(k * 10 - 10, k * 10).reduce((x, J) => x + J.d, 0) / 10) v += 5; } for (let q = 1; q < a.length; q++) { const x = S.sim(a[q - 1], a[q]); v += x + (x > .85 ? 2 : 0) + (shp(a[q - 1]) === shp(a[q]) ? .6 : 0); if (q >= 2) v += .5 * S.sim(a[q - 2], a[q]) + (shp(a[q]) === shp(a[q - 1]) && shp(a[q]) === shp(a[q - 2]) ? 3 : 0); } return v; };
+  let c0 = cost(L);
+  for (let pass = 0; pass < 40; pass++) { let moved = false;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { if (j - i > 8) continue;
+      const t = L[i]; L[i] = L[j]; L[j] = t; const c1 = cost(L); if (c1 < c0 - 1e-9) { c0 = c1; moved = true; } else { L[j] = L[i]; L[i] = t; } }
+    if (!moved) break; }
+  return L;
+}
 // --only 1,2,3: build just these chapters, keep the others from the current stages.json
 const ONLY = arg('--only') ? arg('--only').split(',').map(Number) : null;
 const OLD = ONLY ? JSON.parse(fs.readFileSync(path.join(__dirname, '..', FILE), 'utf8')) : null;
 const PER = 30, CAND = 90;
 const S = require('./similar.js');
+if (HIVE && process.argv.includes('--reorder')) {   // node mines/tools/gen-stages.js --hive --reorder [--in file]: only the order of the hive.json boards
+  const F = arg('--in') || path.join(__dirname, '..', FILE), J = JSON.parse(fs.readFileSync(F, 'utf8'));
+  J.chapters.forEach(C => { C.s = hiveOrder(C.s); });
+  fs.writeFileSync(arg('--out') || path.join(__dirname, '..', FILE), JSON.stringify(J)); process.exit(0);
+}
 // (2026-12-04 COMMON 追記「似た問題の連続」) every chapter has three board shapes — its own size, one taller and narrower, one wider
 // and shorter, with about the same density — so neighbours differ at a glance; the order then avoids stages alike (similar.js)
 const shapes = (w, h, n) => { const d = n / (w * h), sh = [[w, h, n]];
@@ -141,7 +158,7 @@ LIST.forEach((row, ci) => {
   }
   order.forEach(J => { delete J.sh; });
   const st = S.seqStats(order);
-  out.chapters.push(HIVE ? { g, s: order } : { g, w, h, n, s: order });
+  out.chapters.push(HIVE ? { g, s: hiveOrder(order) } : { g, w, h, n, s: order });
   console.log('ch', ci + 1, g, SH.map(x => x.join(':')).join(' '), 'cands', cands.length, 'D', order[0].d, '→', order[PER - 1].d, 'sim', st.mean.toFixed(2), st.max.toFixed(2));
 });
 fs.writeFileSync(arg('--out') || path.join(__dirname, '..', FILE), JSON.stringify(out));   // --out: another file (a second worker on other chapters)

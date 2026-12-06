@@ -106,13 +106,16 @@ function render() {
   const fin = P.id === '_finish' || P.id === '_lfin';
   R.root.className = 'hfr mfr' + (P.id === 'intro' ? ' is-intro' : fin ? ' is-fin' : ' is-board');
   R.root.style.setProperty('--dx', (dir * 18) + 'px');
-  R.prog.innerHTML = '<i class="hfr-track"></i><i class="hfr-fill"></i>' + PAGES.map((p, i) => `<button type="button" data-go="${i}"><span>${p.id === '_finish' || p.id === '_lfin' ? '★' : i + 1}</span></button>`).join('');
+  // (2026-12-06 独立レビュー2「ステップ1/6 なのに丸7つ」) one dot per step: the closing page (★) has none — 次へ on the last step reaches it
+  const isFin = q => q.id === '_finish' || q.id === '_lfin', nSteps = PAGES.filter(q => !isFin(q)).length;
+  R.prog.style.setProperty('--n', nSteps);
+  R.prog.innerHTML = '<i class="hfr-track"></i><i class="hfr-fill"></i>' + PAGES.map((p, i) => isFin(p) ? '' : `<button type="button" data-go="${i}"><span>${i + 1}</span></button>`).join('');
   R.sl.textContent = course === 'rules' ? t('r.step') : t('l.' + P.les); R.n.textContent = fin ? '★' : page + 1; R.of.textContent = fin ? '' : '/ ' + (n - 1);
   R.x.setAttribute('aria-label', t('close')); R.x.title = t('close');
   R.prev.textContent = t('r.prev'); R.prev.disabled = page === 0;
   R.next.textContent = t('r.next'); R.next.hidden = fin;
-  R.prog.style.setProperty('--f', page / (n - 1));
-  R.prog.querySelectorAll('[data-go]').forEach((b, i) => { b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${t('r.step')} ${i + 1}`); });
+  R.prog.style.setProperty('--f', Math.min(1, page / Math.max(1, nSteps - 1)));
+  R.prog.querySelectorAll('[data-go]').forEach(b => { const i = +b.dataset.go; b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${t('r.step')} ${i + 1}`); });
   R.mode.hidden = !P.k; R.replay.hidden = true; R.replay.textContent = '↺ ' + t('r.replay');
   R.tk.innerHTML = '';
   if (P.id === 'intro') {
@@ -173,7 +176,7 @@ function startBoard(P, my, cleared) {
     const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
     setTimeout(() => { if (gen === my) go(page + 1); }, 2200); };
   const b = HB.create(cv, { mini: true, noRot: true, sound: SND, haptics: () => !demoOn && A.DB.vib, lesson: P.kind !== 'solve' && P.kind !== 'start', longPress: () => A.DB.lp || 340,
-    freeStart: P.kind !== 'start', noStart: P.kind !== 'start' && P.kind !== 'solve',
+    freeStart: P.kind !== 'start' && P.kind !== 'solve', noStart: P.kind !== 'start' && P.kind !== 'solve',
     guard: (kind, i) => {
       if (demoOn || !live) return true;
       const Pz = live.P, st = live.b.state;
