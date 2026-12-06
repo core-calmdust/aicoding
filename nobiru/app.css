@@ -2200,3 +2200,23 @@ body #play.wl .pb svg.pxi,body #play.wl #pPause svg.pxi{width:30px!important;hei
 html body #app header.top .ib{margin:0!important}
 @media (min-width:340px) and (max-width:370px){html body #app header.top .logo .lgmark{display:block!important}}
 @media (max-width:380px){.dcard{padding-inline:8px!important}}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「世界のボドゲ大百科は小さい文字で出して、その分少しメニューは縦に広げて良い」「アイコン自体のサイズはもう少し大きく出来るはず」
+   「プレイ画面のアイコンも小さい」) The 24 × 24 icons: 24 px in the header, the tabs and the play bar; 32 px on the phone's three play keys;
+   48 px on the PC's keys. Phones: the header is 56 px — the series' name small over the title, the icons 40 px apart. */
+.top .ib svg.pxi,#lvBack svg.pxi,#play .pb svg.pxi,.tabs button svg.pxi,#play.wl .pb svg.pxi,body #play.wl .pb svg.pxi,body #play.wl #pPause svg.pxi{width:24px!important;height:24px!important}
+#play.wl .cb svg.pxi,body #play.wh .pcol2 .cb svg.pxi,body #play.wt .cb svg.pxi{width:48px!important;height:48px!important}
+@media (max-width:999px){
+  body #play:not(.wl) .cb svg.pxi{width:32px!important;height:32px!important}
+  body #play:not(.wl) .cb{height:56px!important;min-height:56px!important}
+}
+@media (max-width:760px){
+  html body #app header.top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center;column-gap:8px;row-gap:0!important;height:calc(56px + env(safe-area-inset-top))!important;padding:env(safe-area-inset-top) 4px 0 10px!important;align-content:center}
+  html body #app header.top .brand{display:contents!important}
+  html body #app header.top .series{display:block!important;grid-column:1;grid-row:1;font-size:10px!important;line-height:1.2!important;padding:0!important;min-height:0!important;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end;opacity:.85}
+  html body #app header.top .logo{grid-column:1;grid-row:2;height:auto!important;align-self:start;font-size:clamp(14px,4.4vw,18px)!important}
+  html body #app header.top .logo .lgmark{width:20px!important;height:20px!important}
+  html body #app header.top .icons{grid-column:2;grid-row:1 / span 2;align-self:center}
+  html body #app header.top .ib{width:40px!important;min-width:40px!important;height:48px!important}
+}
