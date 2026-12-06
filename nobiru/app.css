@@ -2220,3 +2220,58 @@ html body #app header.top .ib{margin:0!important}
   html body #app header.top .icons{grid-column:2;grid-row:1 / span 2;align-self:center}
   html body #app header.top .ib{width:40px!important;min-width:40px!important;height:48px!important}
 }
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「泡のアイディアはかなり良いです」「上側のボタンとかは修正版もまだヤボったいのでよりデザイン性を高めて」)
+   THE PLAY SCREEN HAS NO BARS. Its controls are bubbles in the tank, drawn dot by dot (app.js bubbleSvg):
+   · three round bubbles on the sea floor — undo, restart, hint (66 px; the hint's count is a small tag on its bubble);
+   · top left a small bubble (‹); top centre a capsule — LV 3-20 · ★★★ 0:47.2, a thin line under it fills as the floor is filled;
+     top right a capsule — the clock and Ⅱ.
+   A phone and a tall PC window have exactly these; a wide PC window keeps its plate on the left, its three keys are the same bubbles. */
+#play .cb,body #play.wh .pcol2 .cb,body #play.wt .cb,body #play:not(.wl) .cb{flex:none!important;width:66px!important;height:66px!important;min-height:66px!important;max-height:66px!important;padding:0!important;border:0!important;border-image:none!important;border-radius:0!important;background:var(--bub) center/66px 66px no-repeat!important;box-shadow:none!important;image-rendering:pixelated;position:relative;justify-content:center!important;transition:transform .08s steps(2)}
+#play .cb:active{transform:translateY(3px)}
+#play .cb:disabled,body #play.wh .pcol2 .cb:disabled{opacity:1!important}#play .cb:disabled svg.pxi{opacity:.32}
+#play .cb .cbl{display:none!important}
+#play .cb svg.pxi,body #play.wh .pcol2 .cb svg.pxi,body #play.wt .cb svg.pxi,body #play:not(.wl) .cb svg.pxi{width:32px!important;height:32px!important}
+#play .cb::after{content:none!important}
+#play .cb sup,body #play.wh .pcol2 .cb sup,body #play.wt .cb sup{position:absolute!important;inset:auto!important;top:-2px!important;inset-inline-end:-4px!important;min-width:22px;height:22px;box-sizing:border-box;padding:0 4px;display:grid;place-items:center;font:400 14px/1 'DotGothic16','Jost',sans-serif!important;color:var(--onacc)!important;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
+@keyframes bubbob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+#play .cb{animation:bubbob 3.2s steps(3) infinite}#play .cb:nth-child(2){animation-delay:-1.1s}#play .cb:nth-child(3){animation-delay:-2.2s}
+body #play.wh .pcol2{align-items:center}
+body #play.wh .pcol2 .pctl{gap:24px!important;align-items:center!important}
+/* the band under the room is no band: the bubbles stand on the sea floor */
+@media (max-width:999px){
+  body #play:not(.wl) .pctl{background:none!important;box-shadow:none!important;justify-content:center!important;gap:clamp(20px,8vw,36px)!important;padding:4px 0 calc(18px + env(safe-area-inset-bottom))!important;margin:6px 0 0!important}
+  body #play:not(.wl) .pbar{background:none!important;box-shadow:none!important;height:calc(60px + env(safe-area-inset-top))!important;padding:calc(8px + env(safe-area-inset-top)) 10px 0!important;gap:8px!important;margin:0 0 4px!important;align-items:start!important}
+}
+body #play.wt .pctl{background:none!important;border-image:none!important;box-shadow:none!important;justify-content:center!important;gap:40px!important}
+body #play.wt .pbar{background:none!important;border-image:none!important;box-shadow:none!important;padding:6px 0 0!important;gap:8px!important}
+/* top: the ‹ bubble and the two capsules */
+body #play:not(.wl) #pBack,body #play.wt #pBack{width:44px!important;height:44px!important;border:0!important;border-image:none!important;border-radius:0!important;background:var(--bub) center/44px 44px no-repeat!important;box-shadow:none!important;image-rendering:pixelated}
+body #play:not(.wl) #pBack svg.pxi,body #play.wt #pBack svg.pxi{width:24px!important;height:24px!important;margin-inline-end:2px}
+body #play:not(.wl) .pmini,body #play.wt .pmini,body #play:not(.wl) .pright,body #play.wt .pright{height:44px!important;box-sizing:border-box;border-style:solid!important;border-width:0 22px!important;border-image:var(--bubp) 0 11 fill / 0 22px / 0 stretch!important;background:none!important;box-shadow:none!important;image-rendering:pixelated;display:flex!important;flex-direction:row!important;align-items:center!important;position:relative}
+body #play:not(.wl) .pmini,body #play.wt .pmini{justify-self:center;justify-content:center!important;gap:10px!important;padding:0 0 4px!important;margin:0 -6px!important;max-width:100%;overflow:visible!important;line-height:1!important}
+body #play:not(.wl) .pmini b,body #play.wt .pmini b{font-size:16px!important;letter-spacing:.04em;color:var(--text)}
+body #play:not(.wl) .pmini span,body #play.wt .pmini span{font-size:14px!important;gap:0!important;display:flex}
+body #play:not(.wl) .pmini em,body #play.wt .pmini em{display:none!important}
+body #play:not(.wl) .pmini::after,body #play.wt .pmini::after{content:'';position:absolute;left:-8px;right:-8px;bottom:8px;height:3px;background:linear-gradient(90deg,var(--acc) var(--pf,0%),color-mix(in srgb,var(--text) 18%,transparent) var(--pf,0%))}
+body #play:not(.wl) .pright,body #play.wt .pright{gap:2px!important;padding:0!important;margin:0 -8px 0 0!important}
+body #play:not(.wl) .ptime,body #play.wt .ptime{font-size:16px!important;padding:0!important;min-width:0!important;color:var(--text)}
+body #play:not(.wl) #pPause,body #play.wt #pPause{width:28px!important;height:44px!important;margin-inline-end:-12px;background:none!important;border-image:none!important;box-shadow:none!important}
+body #play:not(.wl) #pPause svg.pxi,body #play.wt #pPause svg.pxi{width:24px!important;height:24px!important}
+/* a PC window: the same bubbles a size up — 88 px keys (48 px icons); a tall window's ‹ and capsules are 66 px */
+body #play.wl .cb,body #play.wh .pcol2 .cb,body #play.wt .cb{width:88px!important;height:88px!important;min-height:88px!important;max-height:88px!important;background-size:88px 88px!important}
+body #play.wl .cb svg.pxi,body #play.wh .pcol2 .cb svg.pxi,body #play.wt .cb svg.pxi{width:48px!important;height:48px!important}
+body #play.wl .cb sup,body #play.wh .pcol2 .cb sup,body #play.wt .cb sup{min-width:28px;height:28px;font-size:18px!important}
+body #play.wt #pBack{width:66px!important;height:66px!important;background-size:66px 66px!important}
+body #play.wt #pBack svg.pxi{width:36px!important;height:36px!important}
+body #play.wt .pmini,body #play.wt .pright{height:66px!important;border-width:0 33px!important;border-image:var(--bubp) 0 11 fill / 0 33px / 0 stretch!important}
+body #play.wt .pmini{gap:16px!important;padding:0 0 6px!important}
+body #play.wt .pmini b,body #play.wt .ptime{font-size:24px!important}
+body #play.wt .pmini span{font-size:20px!important}
+body #play.wt .pmini::after{bottom:12px;height:4px}
+body #play.wt .pright{gap:8px!important;margin:0!important}
+body #play.wt #pPause{width:40px!important;height:66px!important;margin-inline-end:-16px}
+body #play.wt #pPause svg.pxi{width:36px!important;height:36px!important}
+body #play.wt .pbar{padding:0!important;align-items:center!important}
+html body[data-aq] #play.wt .pctl,html body[data-aq] #play.wt .pbar{background:none!important;box-shadow:none!important;border-image:none!important}
