@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>音のチェック</title>
+<script src="../shared/phonesnd.js?v=4"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f1ea; color: #222; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 12px; color: #555; font-size: 13px; }
+  .pad { display: flex; align-items: center; justify-content: center; height: 150px; border-radius: 18px; background: #2f6b5a; color: #fff; font-size: 22px; font-weight: 700; user-select: none; -webkit-user-select: none; touch-action: manipulation; margin-bottom: 12px; }
+  .pad.on { background: #f2c94c; color: #222; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button { min-height: 44px; border: 0; border-radius: 12px; background: #fff; color: #222; font: inherit; font-size: 14px; padding: 8px 10px; box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  button:active { background: #e7e2d6; }
+  .card { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+  .card h2 { font-size: 14px; margin: 0 0 6px; }
+  .big { font-size: 28px; font-weight: 700; }
+  .warn { color: #b3261e; }
+  .ok { color: #1e6b3a; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-all; font: 12px/1.45 ui-monospace, Menlo, monospace; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+</style>
+</head>
+<body>
+<h1>音のチェック</h1>
+<p class="lead">音が遅れているときにこのページを開き、下の大きなボタンを押してください。押した瞬間に色が変わります。色が変わってから音が鳴るまでの遅れを、耳で確かめます。ボタンの下の数字は、ブラウザが報告している音の遅れです。</p>
+
+<div class="pad" id="pad">ここを押す</div>
+
+<div class="card">
+  <h2>いまの音の遅れ（ブラウザの報告）</h2>
+  <div class="big" id="lagBig">—</div>
+  <pre id="stat"></pre>
+</div>
+
+<div class="card">
+  <h2>直るかどうかを試す（上から順に1つずつ。試したら、大きなボタンで遅れを確かめる）</h2>
+  <div class="grid">
+    <button id="bRestart">① 止めて再開する</button>
+    <button id="bFresh">② 作り直す（閉じて新しく）</button>
+    <button id="bAuto">③ 音声モード：auto</button>
+    <button id="bAmb">④ 音声モード：ambient</button>
+    <button id="bPlay">⑤ 音声モード：playback</button>
+    <button id="bEl">⑥ &lt;audio&gt; で鳴らす</button>
+  </div>
+  <div class="row"><button id="bCopy">記録をコピー</button><button id="bClear">記録を消す</button></div>
+</div>
+
+<div class="card">
+  <h2>記録</h2>
+  <pre id="log"></pre>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+  const lines = [];
+  const t0 = Date.now();
+  const stamp = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(6);
+  function log(s) { lines.push(stamp() + '  ' + s); if (lines.length > 200) lines.shift(); $('log').textContent = lines.slice().reverse().join('\n'); }
+  function make() { try { ctx = new AC(); log('新しい context（sampleRate ' + ctx.sampleRate + '）'); } catch (e) { log('context を作れない: ' + e.message); } return ctx; }
+  function get() { if (!ctx || ctx.state === 'closed') make(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } return ctx; }
+  // the output lag the browser reports: the time being rendered now minus the time being heard now
+  function lag(c) {
+    const r = { base: c.baseLatency, out: c.outputLatency, ts: null };
+    try { if (c.getOutputTimestamp) { const o = c.getOutputTimestamp(); if (o && o.contextTime > 0) r.ts = c.currentTime - o.contextTime; } } catch (e) {}
+    return r;
+  }
+  const ms = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v * 1000) + ' ms' : '—';
+  function beep() {
+    const c = get(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'square'; o.frequency.value = 1320; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.08);
+  }
+  const pad = $('pad');
+  let off = 0;
+  function hit(e) { if (e) e.preventDefault(); beep(); pad.classList.add('on'); clearTimeout(off); off = setTimeout(() => pad.classList.remove('on'), 120); const c = ctx; if (c) { const l = lag(c); log('鳴らした（状態 ' + c.state + '・報告の遅れ ' + ms(l.ts) + '・outputLatency ' + ms(l.out) + '）'); } }
+  pad.addEventListener('touchstart', hit, { passive: false });
+  pad.addEventListener('mousedown', hit);
+  // ① suspend → resume
+  $('bRestart').onclick = () => { const c = get(); if (!c) return; log('① 止めて再開する'); c.suspend().then(() => c.resume()).then(() => log('① 再開した（' + c.state + '）')).catch(e => log('① 失敗: ' + e.message)); };
+  // ② close every context of this page and make a new one
+  $('bFresh').onclick = () => { log('② 作り直す'); const old = ctx; ctx = null; if (old) old.close().catch(() => {}); make(); try { ctx.resume(); } catch (e) {} beep(); };
+  function session(type, label) { try { if (!navigator.audioSession) { log(label + ' この端末では音声モードを変えられない'); return; } navigator.audioSession.type = type; log(label + ' 音声モード → ' + navigator.audioSession.type); } catch (e) { log(label + ' 失敗: ' + e.message); } }
+  $('bAuto').onclick = () => session('auto', '③');
+  $('bAmb').onclick = () => session('ambient', '④');
+  $('bPlay').onclick = () => session('playback', '⑤');
+  // ⑥ the same click through an <audio> element (a short WAV made here)
+  let wavUrl = null;
+  function wav() {
+    if (wavUrl) return wavUrl;
+    const sr = 44100, n = Math.round(sr * 0.08), b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const e = Math.exp(-i / (sr * 0.015)); v.setInt16(44 + i * 2, (Math.sin(2 * Math.PI * 1320 * i / sr) > 0 ? 1 : -1) * e * 9000, true); }
+    wavUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); return wavUrl;
+  }
+  $('bEl').onclick = () => { const a = new Audio(wav()); pad.classList.add('on'); setTimeout(() => pad.classList.remove('on'), 120); a.play().then(() => log('⑥ <audio> で鳴らした')).catch(e => log('⑥ 失敗: ' + e.message)); };
+  $('bCopy').onclick = () => { const txt = $('stat').textContent + '\n\n' + lines.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => log('記録をコピーした')).catch(() => log('コピーできなかった')); };
+  $('bClear').onclick = () => { lines.length = 0; $('log').textContent = ''; };
+  document.addEventListener('visibilitychange', () => log(document.hidden ? 'ページが隠れた' : 'ページが戻った'));
+  function tick() {
+    const c = ctx, s = [];
+    s.push('端末: ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''));
+    s.push('音声モード: ' + (navigator.audioSession ? navigator.audioSession.type + '（' + (navigator.audioSession.state || '—') + '）' : '—'));
+    if (c) {
+      const l = lag(c);
+      s.push('状態: ' + c.state + '　sampleRate: ' + c.sampleRate);
+      s.push('baseLatency: ' + ms(l.base) + '　outputLatency: ' + ms(l.out));
+      s.push('報告の遅れ（getOutputTimestamp）: ' + ms(l.ts));
+      s.push('時計: ' + c.currentTime.toFixed(2) + ' 秒');
+      const big = l.ts != null ? l.ts : l.out;
+      $('lagBig').textContent = ms(big);
+      $('lagBig').className = 'big ' + (big > 0.25 ? 'warn' : big != null ? 'ok' : '');
+    } else { s.push('まだ鳴らしていません（大きなボタンを押すと始まります）'); }
+    try { const L = window.PhoneSnd && PhoneSnd.audio && PhoneSnd.audio.lag; if (L) s.push('共通の部品の測定: ' + JSON.stringify(L())); } catch (e) {}
+    $('stat').textContent = s.join('\n');
+  }
+  setInterval(tick, 250); tick();
+})();
+</script>
+</body>

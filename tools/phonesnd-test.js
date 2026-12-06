@@ -87,22 +87,23 @@ function webkitModel(o) {
       return new Promise(res => setTimeout(() => { if (this._st !== 'closed' && this._script) { if (this._stuck) this._stick(false); this._set('suspended'); } res(); }, 15));
     }
     close() { this._set('closed'); return super.close().catch(() => {}); }
-    _source(n) {
-      const s0 = n.start, c = this;
-      n.start = function (...a) {
-        const blip = n.buffer && n.buffer.length <= 1;
-        if (c._locked && act() && !c._script) { note('#' + c._id + ' unlocked by start()'); c._start(); }
-        // (a sound started while the context is suspended waits on its frozen clock: heard if the context runs within 150 ms)
-        if (!blip) { const ok = c._st === 'running' && !c._stuck && !c._locked; if (ok) W.heard++; else if (c._st === 'suspended' && !c._stuck) c._pend.push(now()); else W.lost++; }
-        return s0.apply(this, a);
-      };
-      return n;
-    }
-    createOscillator() { return this._source(super.createOscillator()); }
-    createBufferSource() { return this._source(super.createBufferSource()); }
-    createConstantSource() { return this._source(super.createConstantSource()); }
   }
   window.AudioContext = F; window.webkitAudioContext = F;
+  // (v4: counted where the start really reaches the audio engine — on the prototype, under shared/phonesnd.js's guard, which holds
+  //  a sound asked for while its context does not run and drops it if it would come out late. A sound that comes out more than
+  //  150 ms after it was asked for counts as lost: late is as bad as silent.)
+  for (const K of ['AudioScheduledSourceNode', 'AudioBufferSourceNode', 'OscillatorNode', 'ConstantSourceNode']) {
+    const pr = window[K] && window[K].prototype; if (!pr || !Object.prototype.hasOwnProperty.call(pr, 'start')) continue;
+    const s0 = pr.start;
+    pr.start = function (...a) {
+      const c = this.context, blip = this.buffer && this.buffer.length <= 1;
+      if (c instanceof F) {
+        if (c._locked && act() && !c._script) { note('#' + c._id + ' unlocked by start()'); c._start(); }
+        if (!blip) { const ok = c._st === 'running' && !c._stuck && !c._locked; if (ok) W.heard++; else if (c._st === 'suspended' && !c._stuck) c._pend.push(now()); else W.lost++; }
+      }
+      return s0.apply(this, a);
+    };
+  }
   Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => hidden });
   Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
   Document.prototype.hasFocus = function () { return !hidden; };
@@ -180,6 +181,26 @@ async function tapGame(b, mode) {
   await ctx.close();
   return r;
 }
+async function late(b, mode) {
+  // v4 (2026-12-07 ユーザー「すごい遅延が音に起きる事がある」): the context is interrupted (iOS: back from another app — suspended,
+  // and only a real tap can start it again). A drag asks for a sound: it must not come out a second later, when the next tap
+  // starts the context (before v4 it did — counted lost here). The tap's own sound must be heard.
+  const { ctx, pg, cdp } = await page(b, 'mathcross/', { mode, stuck: false });
+  await pg.waitForTimeout(2500);
+  await pg.evaluate(() => { const ring = () => { if (!window.__lc) window.__lc = new AudioContext(); const c = __lc; if (c.state !== 'running') c.resume();
+      const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(c.destination); o.start(c.currentTime); o.stop(c.currentTime + 0.05); };
+    window.__ring = ring; addEventListener('touchend', ring); });
+  const r = {};
+  r.first = await phase(pg, 'tap: the context is made and sounds', () => pg.touchscreen.tap(195, 30), 'heard');
+  await pg.waitForTimeout(mode === 'transient' ? 5600 : 300);
+  await pg.evaluate(() => { const c = __lc; c._locked = true; c._set('suspended'); });   // interrupted
+  r.drag = await phase(pg, 'interrupted: a drag asks for a sound', () => drag(cdp, [[120, 520], [200, 530], [280, 540]]), 'silent');
+  await pg.waitForTimeout(900);
+  r.tap = await phase(pg, 'a tap a second later', () => pg.touchscreen.tap(195, 30), 'heard');
+  r.log = await pg.evaluate(() => window.PhoneSnd && PhoneSnd.audio ? PhoneSnd.audio.log.filter(e => /hold|flush/.test(e.ev)).map(e => e.ev + ' ' + e.x).join(', ') : '');
+  await ctx.close();
+  return r;
+}
 async function pause(b, mode) {
   // a context the game suspends on purpose (COMET OUTBURST+'s pause) must not be resumed by phonesnd on a click
   const { ctx, pg } = await page(b, 'mathcross/', { mode, stuck: false });
@@ -238,6 +259,12 @@ async function game(b, mode, dir, obj) {
         const r = await game(b, mode, dir, obj);
         chk(r.tap.h > 0 && r.tap.l === 0, `${dir}/${mode}: sounds after a tap (${r.tap.h}/${r.tap.l})`);
         chk(r.back.h > 0 && r.back.l === 0 && r.again.l === 0, `${dir}/${mode}: hidden → shown → the first drag sounds (${r.back.h + r.again.h} heard, ${r.back.l + r.again.l} lost)`);
+      }
+      if (!only || only === 'late') {
+        console.log(`-- late: interrupted, a drag asks for a sound, a tap a second later, WebKit model: ${mode}`);
+        const r = await late(b, mode);
+        chk(r.drag.l + r.tap.l === 0, `late/${mode}: the drag's sound does not come out late (lost ${r.drag.l + r.tap.l})`);
+        chk(r.tap.h > 0, `late/${mode}: the tap sounds (${r.tap.h} heard)  [${r.log}]`);
       }
       if (!only || only === 'pause') {
         const r = await pause(b, mode);
