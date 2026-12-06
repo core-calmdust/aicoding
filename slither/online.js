@@ -69,7 +69,8 @@ window.SlitherOnline = {
     await init();
     const path = `slit/d/${date}/${k}/${uid}`, old = await db.get(path);
     if (old && old.t <= v.t) return false;
-    await db.set(path, { n: clean(v.n), i: v.i | 0, t: Math.max(1500, Math.round(v.t)) }); return true;
+    // v: 3 — a time of the puzzles made from their entrances (2026-12-07; the release day's board shows only these)
+    await db.set(path, Object.assign({ n: clean(v.n), i: v.i | 0, t: Math.max(1500, Math.round(v.t)) }, v.v ? { v: v.v | 0 } : {})); return true;
   },
   async putStars(v) { await init(); await db.set(`slit/s/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(1800, v.s | 0)) }); },
   async top(path, n = 50, by = 't', asc = true) { await init(); return db.top(path, n, by, asc); },
