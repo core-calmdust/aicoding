@@ -2141,3 +2141,42 @@ body #play.wt .cb sup{position:absolute!important;top:auto!important;bottom:8px!
 }
 @media (min-width:1000px) and (max-height:900px){.clearov .cbox.lvd .cscene{display:none!important}}
 html body .hfr-prog button.cur,html body .hfr-prog button.cur span,html body #zkGa,html body #modal .btn.go,html body .modal .btn.go{color:var(--onacc)!important;text-shadow:none!important}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「ドット絵アイコンが荒い」「上メニューの文字などがデカすぎ。一列にまとめて（アイコンサイズもデカい）」
+   「角丸にして不自然なデザインは無理に丸にしないで良い」)
+   1. Icons: the 20 × 20 masks (tools/pxicons.js) at one dot to a CSS pixel — 20 px everywhere, 40 px on the PC's keys.
+   2. Phones: the play bar is ONE line, 44 px — ‹ LV 3-20 · 1/46 · ★★★ 0:47.2 ……… 0:12 Ⅱ — in the small letters.
+   3. The phone's bar and key band are plain straight bands from edge to edge with one line of the frame's colour (no dot corners, no
+      stepped shadow): a band that touches the screen's edges has no corners to round. Plates that float (cards, the PC's plate) keep the
+      12-dot corner. */
+.top .ib svg.pxi,#lvBack svg.pxi,#play .pb svg.pxi,#play .cb svg.pxi,.tabs button svg.pxi,#play.wl .pb svg.pxi{width:20px!important;height:20px!important}
+#play.wl .cb svg.pxi,body #play.wh .pcol2 .cb svg.pxi{width:40px!important;height:40px!important}
+body #play.wt .cb svg.pxi{width:40px!important;height:40px!important}
+#play.wl .pb svg.pxi{width:30px!important;height:30px!important}
+@media (max-width:999px){
+  #play:not(.wl) .cb svg.pxi{width:20px!important;height:20px!important}
+  body #play:not(.wl) .pbar{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center;gap:0!important;min-height:0!important;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 0 0!important;margin:0 0 8px!important;width:100%!important;max-width:none!important;box-sizing:border-box;border:0!important;border-image:none!important;border-radius:0!important;background:var(--card)!important;box-shadow:0 2px 0 0 var(--pxo)!important}
+  body #play:not(.wl) .pmini{flex-direction:row!important;align-items:baseline!important;justify-content:flex-start!important;gap:12px;line-height:1!important;text-align:start;overflow:hidden}
+  body #play:not(.wl) .pmini b{font-size:var(--fs-2)!important;letter-spacing:.02em}
+  body #play:not(.wl) .pmini span{font-size:var(--fs-1)!important;gap:12px!important}
+  body #play:not(.wl) .pright{display:flex;align-items:center;gap:0}
+  body #play:not(.wl) .ptime{font-size:var(--fs-2)!important;min-width:0!important;padding-inline:8px 0}
+  body #play:not(.wl) .pb{width:44px!important;height:44px!important;border-image:none!important;background:none!important;box-shadow:none!important}
+  body #play:not(.wl) .pb::after{content:none!important}
+  body #play:not(.wl) .pctl{width:100%!important;max-width:none!important;box-sizing:border-box;margin:8px 0 0!important;padding:0 0 env(safe-area-inset-bottom)!important;gap:0!important;border:0!important;border-image:none!important;border-radius:0!important;background:var(--card)!important;box-shadow:0 -2px 0 0 var(--pxo)!important}
+  body #play:not(.wl) .cb{flex:1 1 0!important;height:48px!important;min-height:48px!important;border-image:none!important;background:none!important;box-shadow:none!important}
+  body #play:not(.wl) .cb::after{content:none!important}
+}
+@media (max-width:339px){body #play:not(.wl) .pmini i{display:none!important}}
+/* the tall PC window: the same one line, on its floating plate (56 px) */
+body #play.wt .pmini{flex-direction:row!important;align-items:baseline!important;justify-content:flex-start!important;gap:24px;line-height:1!important}
+body #play.wt .pmini b{font-size:var(--fs-4)!important}
+body #play.wt .pmini span{font-size:var(--fs-3)!important;gap:24px!important}
+body #play.wt .pbar{padding:0 16px!important}
+/* the phone's bottom tabs: the same straight band (it touches three edges of the screen); the chosen tab keeps its small key */
+@media (max-width:760px){
+  body .tabs{border:0!important;border-image:none!important;border-radius:0!important;background:var(--card)!important;box-shadow:0 -2px 0 0 var(--pxo)!important}
+}
+body #play.wt .pbar,body #play.wt .pctl{box-shadow:none!important}
+body #play.wl .pb svg.pxi,body #play.wl #pPause svg.pxi{width:30px!important;height:30px!important}
