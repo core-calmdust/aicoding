@@ -411,6 +411,53 @@ function solution(P) {
   else { const r = solve(P, 4); P._sol = r.status === 'solved' ? Uint8Array.from(r.E, v => v === 1 ? 1 : 0) : count(P, 1).sol.map(v => v === 1 ? 1 : 0); }
   return P._sol;
 }
+// ------------------------------------------------------------------ entrances (2026-12-07 ユーザー「ヒントの要になる0が全く無いか、0に隣接して3がある、
+// みたいなヒントの連鎖が無いので最初からハードルが高い」; claude/slither-puzzle-quality.md「入口」)
+// An entrance: a number (or a pair of numbers side by side / diagonal) whose own shape decides a line or a × on an empty board —
+// a 0, a 1 / 2 / 3 in a corner, a number on the edge that its neighbours pin, two 3s together. hookInfo measures how a puzzle starts:
+//   sites   the entrances ([kind, cells]); kinds: '0', 'corner1..3', 'edge1..3', '33adj', '33diag', and other pairs
+//   flow    the share of the board decided by the entrances and then counting only (a number's sides, a point's 0 or 2 lines)
+//   spread  the share of the board's 3×3 blocks that hold an entrance
+//   zeros   0s · z3: 0s beside a 3 · zz: 0s beside another 0
+//   n2      tier-2 steps (corner pairs, no small loop) per 10 cells, in the full solve · hi: tier-3 / 4 steps · beforeHi: the share
+//           decided before the first tier-3 / 4 step
+//   k       grade 2 split: 'a' (patterns: the entrances and counting carry half the board, n2 ≤ 1.4) or 'b' (corner reasoning)
+function localFix(P, cells) {
+  const w = P.w, h = P.h; let c = '';
+  for (let i = 0; i < w * h; i++) c += P.c[i] === '#' ? '#' : cells.includes(i) ? P.c[i] : '.';
+  const Q = parse({ w, h, c }), S = newState(Q); run(Q, S, 2);
+  const out = []; for (let e = 0; e < Q.G.nE; e++) if (Q.G.exist[e] && S.E[e] !== 0) out.push(e);
+  return out;
+}
+function hookInfo(P, solE, st) {
+  const G = P.G, w = P.w, h = P.h, clues = [], sol = solE || solution(P);
+  for (let i = 0; i < w * h; i++) if (P.clue[i] >= 0) clues.push(i);
+  const X = i => i % w, Y = i => (i / w) | 0, border = i => (X(i) === 0 || X(i) === w - 1 ? 1 : 0) + (Y(i) === 0 || Y(i) === h - 1 ? 1 : 0);
+  const sites = [], hook = new Set(), single = new Map();
+  for (const a of clues) { const f = localFix(P, [a]); single.set(a, f.length); if (f.length) { const v = P.clue[a]; sites.push([v === 0 ? '0' : (border(a) === 2 ? 'corner' : 'edge') + v, [a]]); f.forEach(e => hook.add(e)); } }
+  for (let i = 0; i < clues.length; i++) for (let j = i + 1; j < clues.length; j++) {
+    const a = clues[i], b = clues[j]; if (Math.abs(X(a) - X(b)) > 1 || Math.abs(Y(a) - Y(b)) > 1) continue;
+    if (single.get(a) || single.get(b)) continue;
+    const diag = X(a) !== X(b) && Y(a) !== Y(b), CE = (c, k) => G.cellE[c * 4 + k];
+    if (P.clue[a] === 3 && P.clue[b] === 3) {   // the textbook pairs (tier 2 reaches them only later, through its corner masks)
+      const f = Y(a) === Y(b) ? [CE(a, 3), CE(a, 1), CE(b, 1)] : X(a) === X(b) ? [CE(a, 0), CE(a, 2), CE(b, 2)] : X(b) > X(a) ? [CE(a, 0), CE(a, 3), CE(b, 2), CE(b, 1)] : [CE(a, 0), CE(a, 1), CE(b, 2), CE(b, 3)];
+      sites.push([diag ? '33diag' : '33adj', [a, b]]); f.forEach(e => hook.add(e)); continue;
+    }
+    const f = localFix(P, [a, b]); if (!f.length) continue;
+    sites.push([[P.clue[a], P.clue[b]].sort().join('') + (diag ? 'diag' : 'adj'), [a, b]]); f.forEach(e => hook.add(e));
+  }
+  const S = newState(P); for (const e of hook) S.E[e] = sol[e] ? 1 : 2;
+  run(P, S, 1);
+  let nE = 0, dec = 0; for (let e = 0; e < G.nE; e++) if (G.exist[e]) { nE++; if (S.E[e]) dec++; }
+  const hc = new Set(); sites.forEach(x => x[1].forEach(c => hc.add(c)));
+  let regs = 0, withH = 0; for (let by = 0; by < h; by += 3) for (let bx = 0; bx < w; bx += 3) { let any = false, act = false; for (let y = by; y < Math.min(h, by + 3); y++) for (let x = bx; x < Math.min(w, bx + 3); x++) { if (G.act[y * w + x]) act = true; if (hc.has(y * w + x)) any = true; } if (act) { regs++; if (any) withH++; } }
+  let zeros = 0, z3 = 0, zz = 0;
+  for (const c of clues) { if (P.clue[c] !== 0) continue; zeros++; const nb = [[X(c) - 1, Y(c)], [X(c) + 1, Y(c)], [X(c), Y(c) - 1], [X(c), Y(c) + 1]].filter(([x, y]) => x >= 0 && y >= 0 && x < w && y < h).map(([x, y]) => P.clue[y * w + x]); if (nb.includes(3)) z3++; if (nb.includes(0)) zz++; }
+  if (!st) st = solve(P, 4).stats;
+  const tr = [], T = newState(P); run(P, T, 4, null, tr); let before = 0, hiSeen = false; for (const r of tr) { if (r.tier >= 3) { hiSeen = true; break; } before += r.sets.length; }
+  const cells = G.act.reduce((a, x) => a + x, 0), n2 = (st.n[2] || 0) / cells * 10, flow = dec / nE;
+  return { sites, nSites: sites.length, flow, spread: regs ? withH / regs : 0, zeros, z3, zz, n2, hi: (st.n[3] || 0) + (st.n[4] || 0), beforeHi: hiSeen ? before / nE : 1, k: flow >= .5 && n2 <= 1.4 ? 'a' : 'b' };
+}
 // a hint: first a wrong mark (a line that is not in the answer, a × on a line of the answer); otherwise the next deduction
 // from the marks the player already has, at the lowest tier — with the technique and where to look.
 function hint(P, E) {
@@ -479,6 +526,45 @@ function genRegion(w, h, mask, R, frac, wig) {
   }
   return inR;
 }
+// (2026-12-07) 0 beside a 3 — the classic first move — needs a one-cell spur sticking out of a thick part of the region (the spur is
+// the 3, the cell it grows from the 0) or a one-cell bay opening onto open ground. addTips adds up to n of them to a region:
+// it never makes two cells touch only at a corner, keeps the region in one piece and its outside connected to the border.
+function addTips(w, h, mask, inR, R, n) {
+  const G = geom(w, h, mask), act = G.act, N = w * h;
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : inR[y * w + x];
+  const nb = c => { const x = c % w, y = (c / w) | 0, o = []; if (x > 0) o.push(c - 1); if (x < w - 1) o.push(c + 1); if (y > 0) o.push(c - w); if (y < h - 1) o.push(c + w); return o; };
+  const inside = c => c >= 0 && c < N && act[c] && inR[c];
+  const pinchAt = c => { const x = c % w, y = (c / w) | 0; for (const [px, py] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) { const a = at(px - 1, py - 1), b = at(px, py - 1), d = at(px - 1, py), e = at(px, py); if ((a && e && !b && !d) || (b && d && !a && !e)) return true; } return false; };
+  const connected = () => {   // the region in one piece, the outside reaching the border
+    let s0 = -1, cnt = 0; for (let i = 0; i < N; i++) if (inR[i]) { cnt++; if (s0 < 0) s0 = i; }
+    const seen = new Uint8Array(N), q = [s0]; seen[s0] = 1; let k = 0;
+    while (q.length) { const c = q.pop(); k++; for (const d of nb(c)) if (inR[d] && !seen[d]) { seen[d] = 1; q.push(d); } }
+    if (k !== cnt) return false;
+    const so = new Uint8Array(N), qo = [];
+    for (let i = 0; i < N; i++) { const x = i % w, y = (i / w) | 0; if (!inR[i] && (x === 0 || y === 0 || x === w - 1 || y === h - 1)) { so[i] = 1; qo.push(i); } }
+    while (qo.length) { const c = qo.pop(); for (const d of nb(c)) if (!inR[d] && !so[d]) { so[d] = 1; qo.push(d); } }
+    for (let i = 0; i < N; i++) if (!inR[i] && !so[i]) return false;
+    return true;
+  };
+  const cand = [];
+  for (let c = 0; c < N; c++) {
+    if (!act[c]) continue;
+    const ns = nb(c), inN = ns.filter(inside), outN = ns.filter(d => !inside(d));
+    // a spur: c outside, one inside neighbour p whose other neighbours are all inside (p becomes a 0, c a 3)
+    if (!inR[c] && inN.length === 1 && outN.length === ns.length - 1) { const p = inN[0], pn = nb(p).filter(d => d !== c); if (pn.length === 3 && pn.every(inside)) cand.push([c, 1]); }
+    // a bay: c inside, one outside neighbour q whose other neighbours are all outside and on the board (q becomes a 0, c a 3)
+    if (inR[c] && outN.length === 1 && inN.length === ns.length - 1 && ns.length === 4) { const q = outN[0], qn = nb(q).filter(d => d !== c); if (qn.length === 3 && qn.every(d => !inside(d))) cand.push([c, 0]); }
+  }
+  R.shuffle(cand); let made = 0;
+  for (const [c, v] of cand) {
+    if (made >= n) break;
+    if (inR[c] === v) continue;
+    inR[c] = v;
+    if (pinchAt(c) || !connected()) { inR[c] = v ? 0 : 1; continue; }
+    made++;
+  }
+  return made;
+}
 function loopOf(w, h, mask, inR) {
   const G = geom(w, h, mask), E = new Uint8Array(G.nE);
   for (let e = 0; e < G.nE; e++) { const a = G.edgeC[e * 2], b = G.edgeC[e * 2 + 1]; const ia = a < G.nC ? inR[a] : 0, ib = b < G.nC ? inR[b] : 0; E[e] = ia !== ib ? 1 : 0; }
@@ -540,7 +626,7 @@ function metrics(P, st) {
   let blocks = 0, withN = 0; for (let by = 0; by < P.h; by += 3) for (let bx = 0; bx < P.w; bx += 3) { blocks++; let f = false; for (let y = by; y < Math.min(P.h, by + 3); y++) for (let x = bx; x < Math.min(P.w, bx + 3); x++) if (P.clue[y * P.w + x] >= 0) f = true; if (f) withN++; }
   const spread = withN / Math.max(1, blocks);
   const sparse = 1 - clues / cells;
-  const fun = Math.round(100 * (.32 * Math.min(1, hi / .45) + .18 * (mixT / 3) + .22 * Math.min(1, sparse / .62) + .16 * spread + .12 * (1 - Math.min(1, zeros / Math.max(1, clues) / .3))));
+  const fun = Math.round(100 * (.32 * Math.min(1, hi / .45) + .18 * (mixT / 3) + .22 * Math.min(1, sparse / .62) + .16 * spread + .12 * Math.min(1, (zeros + 1) / Math.max(2, cells / 12))));   // (2026-12-07: 0s are entrances — no longer marked down)
   return { D: +D.toFixed(2), fun, clues, cells, zeros, tier: st.max, n: st.n.slice(), e: st.e.slice(), steps: st.steps };
 }
 
@@ -557,7 +643,7 @@ function dailyIndex(date, tier, poolLen) {
 }
 
 const API = { rng, hash, geom, parse, pack, solEncode, solDecode, newState, cloneState, solve, grade, run, stepTier, count, isSolution, isDone, badClues, metClues, badPoints, strayLoop, solution, hint,
-  genRegion, loopOf, fullClues, reduce, generate, metrics, dailyIndex, DAILY_V, colours, chains };
+  genRegion, loopOf, fullClues, reduce, generate, metrics, dailyIndex, DAILY_V, colours, chains, hookInfo, localFix, addTips };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.SlitherEngine = API;
 })(typeof window !== 'undefined' ? window : globalThis);

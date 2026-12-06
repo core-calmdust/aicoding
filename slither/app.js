@@ -43,6 +43,10 @@ function migrateLevels(D) {
   D.lvv = LVV; return true;
 }
 if (migrateLevels(DB)) save();
+// (2026-12-07 ユーザー判断「全部作り直す。クリアと★は残し、途中の盤は捨てる。ベストタイムは消す」) the puzzles of every stage and variant are new
+// (pv 3): the clears and ★ stay; the best times of the puzzles before (t) are no longer read (the new ones are kept in b); the
+// half-done board is dropped (and any half-done board without the puzzle it was drawn on is never restored: restoreCur)
+if ((DB.pv || 1) < 3) { DB.cur = null; DB.pv = 3; save(); }
 const DKEY = 'aicoding-slither-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
 DD.days = DD.days || {};
@@ -58,7 +62,12 @@ let DAILY = null;   // daily.json: the three pools (each device shows the same p
 // (2026-12-06 ユーザー「5x4 6x4とかのちょっとコンパクトので良いかも」) かんたん from 2026-12-07: the small boards (daily.json e2, 5×4 and
 // 6×4 day by day); the days before keep their 5×5 puzzle (records, rankings and the streak are by date and tier: nothing moves)
 const SMALL_FROM = '2026-12-07';
-const dailyOf = (d, k) => { if (!DAILY) return null; const p = k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length ? 'e2' : k; if (!DAILY[p] || !DAILY[p].length) return null; return DAILY[p][HE.dailyIndex(d, p, DAILY[p].length)]; };
+// (2026-12-07 ユーザー「最初からハードルが高い」→ 全部作り直し・今日の問題は公開したその日から) from NEW_FROM the three tiers come from the
+// puzzles made from their entrances (daily.json e3 / m3 / h3, tools/gen-small.js · gen-hooks.js); the days before keep theirs
+const NEW_FROM = window.SLIT_NEW_FROM || '2026-12-07';
+const poolOf = (d, k) => { if (d >= NEW_FROM && DAILY[k + '3'] && DAILY[k + '3'].length) return k + '3'; if (k === 'e' && d >= SMALL_FROM && DAILY.e2 && DAILY.e2.length) return 'e2'; return k; };
+const dailyOf = (d, k) => { if (!DAILY) return null; const p = poolOf(d, k); if (!DAILY[p] || !DAILY[p].length) return null; return DAILY[p][HE.dailyIndex(d, p, DAILY[p].length)]; };
+const newDaily = d => d >= NEW_FROM;
 const RULE_IC = {
   p: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke-dasharray="3 3"/><path d="M4 4h16v8"/><path d="M10.5 11.5h3"/></svg>',
   c: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 12h8.5V3.5" /><path d="M5.5 5.5l4 4M8 5.5l1.5 1.5" /></svg>',
@@ -837,10 +846,10 @@ const curKey = () => G ? (G.mode === 'daily' ? 'd:' + G.date + ':' + G.tier : G.
 function saveCur() {
   if (!G || G.done || !board || board.puzzle !== G.bp) return;
   const m = board.marks; if (!m || !m.some(v => v)) { if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } return; }
-  DB.cur = { k: curKey(), m: Array.from(m).join(''), ms: Math.round(elapsed()) }; save();
+  DB.cur = { k: curKey(), m: Array.from(m).join(''), ms: Math.round(elapsed()), p: HE.hash(G.P.c) }; save();
 }
 function restoreCur(P) {
-  const c = DB.cur; if (!c || c.k !== curKey() || !c.m || c.m.length !== P.G.nE) return null;
+  const c = DB.cur; if (!c || c.k !== curKey() || !c.m || c.m.length !== P.G.nE || c.p !== HE.hash(P.c)) return null;   // (p: the puzzle it was drawn on)
   const m = new Uint8Array(P.G.nE); for (let e = 0; e < m.length; e++) m[e] = +c.m[e] || 0;
   if (HE.isDone(P, m)) return null;
   G.acc = c.ms || 0; return m;
@@ -896,7 +905,8 @@ function cleared0() {
     first = !r;
     if (M) coins = M.stageCoins(r ? r.s : 0, stars, first);
     if (!r || stars > r.s) { DB.st[k] = Object.assign(r || {}, { s: stars }); }
-    if (!r || !r.t || ms < r.t) { DB.st[k].t = ms; best = !!r; }
+    // (2026-12-07: every stage was made anew — the best time is kept in b; t, the time of the puzzle before, is no longer read)
+    if (!r || !r.b || ms < r.b) { DB.st[k].b = ms; best = !!(r && r.b); }
     if (first) { DB.tot = (DB.tot || 0) + 1; if (DB.tot % 5 === 0) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; } }
     if (first && clearedIn(G.l) === STAGES.levels[G.l].s.length) { title = 'LEVEL ' + (G.l + 1) + ' COMPLETE'; G.lvDone = true; if (M) { cLv = M.LEVEL_DONE; coins += cLv; } }
     save(); pushStars();
@@ -905,12 +915,12 @@ function cleared0() {
     first = !r;
     if (M) coins = M.stageCoins(r ? r.s : 0, stars, first);
     if (!r || stars > r.s) DB.vst[k] = Object.assign(r || {}, { s: stars });
-    if (!r || !r.t || ms < r.t) { DB.vst[k].t = ms; best = !!r; }
+    if (!r || !r.b || ms < r.b) { DB.vst[k].b = ms; best = !!(r && r.b); }
     if (first && vCleared(G.vk) === vSet(G.vk).s.length) title = 'COMPLETE';
     save();
   } else {
     const day = DD.days[G.date] = DD.days[G.date] || {}, r = day[G.tier];
-    first = !r; if (!r || ms < r.t) { day[G.tier] = { t: ms, h: G.hintUsed }; best = !!r; }
+    first = !r; if (!r || ms < r.t) { day[G.tier] = Object.assign({ t: ms, h: G.hintUsed }, newDaily(G.date) ? { v: 3 } : {}); best = !!r; }
     // the streak: days with at least one of today's puzzles cleared
     if (first && Object.keys(day).length === 1) { const y = new Date(); y.setDate(y.getDate() - 1); const p = n => String(n).padStart(2, '0'), yd = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`; DD.streak = DD.last === yd ? (DD.streak || 0) + 1 : (DD.last === G.date ? DD.streak : 1); DD.last = G.date; DD.best = Math.max(DD.best || 0, DD.streak); }
     if (first) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; save(); }
@@ -920,7 +930,7 @@ function cleared0() {
   }
   } catch (e) { logErr('cleared.records', e); }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : G.mode === 'var' ? (G.s + 1 < vSet(G.vk).s.length ? [G.vk, G.s + 1] : null) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
-  const bestMs = (() => { try { return G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t; } catch (e) { return ms; } })();
+  const bestMs = (() => { try { return G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].b : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].b : DD.days[G.date][G.tier].t; } catch (e) { return ms; } })();
   const spark = '<i></i>'.repeat(8);
   ov.innerHTML = `<div class="cbox${G.lvDone ? ' lvd' : ''}"><div class="cglow"></div><div class="ctitle${title.length > 10 ? ' long' : ''}">${(() => { let i = 0; return title.split(' ').map(w => `<span class="cw">${[...w].map(c => `<span style="--d:${(i++) * 40}ms">${esc(c)}</span>`).join('')}</span>`).join(' '); })()}</div>
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
@@ -1133,7 +1143,7 @@ addEventListener('atlas-synced', syncedReload);
 
 // ---------------------------------------------------------------- rankings (shared まいにち数独 Firebase, hito/)
 const ON = window.SlitherOnline;
-function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: ms }).catch(() => {}); }
+function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; const d = today(); ON.putDaily(d, k, Object.assign({ n: DB.name, i: M ? M.iconNum() : 0, t: ms }, newDaily(d) ? { v: 3 } : {})).catch(() => {}); }
 function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); }
 function openRank(tab) {
   const tabs = ['e', 'm', 'h', 's'];
@@ -1149,12 +1159,16 @@ async function loadRank(k) {
   L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`; me.innerHTML = '';
   const isS = k === 's', path = isS ? 'slit/s' : `slit/d/${today()}/${k}`;
   try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.t }).catch(() => {}); } }
-    const rows = await ON.top(path, 50, isS ? 's' : 't', !isS);
+    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r && (!newDaily(today()) || r.v === 3)) await ON.putDaily(today(), k, Object.assign({ n: DB.name, i: M ? M.iconNum() : 0, t: r.t }, r.v ? { v: r.v } : {})).catch(() => {}); } }
+    // (2026-12-07) the release day of the new puzzles (NEW_FROM): the board holds times of the day's puzzle before too — only the
+    // times of the new one (v: 3) are shown and ranked
+    const mixed = !isS && today() === NEW_FROM;
+    let rows = await ON.top(path, mixed ? 200 : 50, isS ? 's' : 't', !isS);
+    if (mixed) rows = rows.filter(r => r.v === 3).slice(0, 50);
     if ($('#rList') !== L) return;
     L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
     if (!DB.name) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].t); }); setTimeout(() => loadRank(k), 600); }; }
-    else { const m = await ON.mine(path, isS ? 's' : 't', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : ''; }
+    else { let m = await ON.mine(path, isS ? 's' : 't', !isS); if (m && mixed) { const ix = rows.findIndex(r => r.uid === ON.uid); m = m.me.v === 3 ? { me: m.me, rank: ix >= 0 ? ix + 1 : rows.filter(r => r.t < m.me.t).length + 1 } : null; } me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : ''; }
   } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
 }
 

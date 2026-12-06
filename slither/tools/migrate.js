@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* すうじループ — LEVEL 1 「ちいさな輪」 in front (2026-12-06 ユーザー「入門をLEVEL1にする」): a save from before keeps every record.
    node slither/tools/migrate.js [baseURL]      (iPhone-like: 390×844, DPR 3, touch; and a PC 1366×768 for the board sizes)
-   1 an old save (no lvv): stage records, the half-done board, the 「つづきから」 place → after the first start the same stages (now one
-     LEVEL up) show the same ★, times and clears; the half-done board comes back on the same stage; lvv = 2; a second start moves nothing
+   1 an old save (no lvv, no pv): stage records, the half-done board, the 「つづきから」 place → after the first start the same stages (now
+     one LEVEL up) show the same ★ and clears; lvv = 2, pv = 3; (2026-12-07 every puzzle made anew) the best times of the puzzles
+     before are no longer read and the half-done board is dropped; a new clear keeps its time in b; a second start moves nothing
    2 a history entry from before (a level named by its old place) opens the level it meant
    3 a new player: LEVEL 1 is 「ちいさな輪」 (5×4 / 6×4), LEVEL 1 and 2 open, LEVEL 3 locked; the last stage's 次へ goes to LEVEL 2-1
    4 the board's cell: 5×4 / 6×4 never larger than a 5×5 board's (the cap), on the iPhone and the PC
@@ -33,7 +34,7 @@ const OLD = { gift: 1, migSeen: 1, login: { last: today, n: 1 }, auto: false, se
     ok(D.lvv === 2, '1 lvv = 2 after the first start');
     ok(JSON.stringify(D.st) === JSON.stringify(OLD.st), '1 the stage records are untouched (same keys, same ★ and times)');
     ok(JSON.stringify(D.last) === '[1,5]', '1 「つづきから」 → LEVEL 2-6 (' + JSON.stringify(D.last) + ')');
-    ok(D.cur && D.cur.k === 's:1-3' && D.cur.m === m && D.cur.ms === 12345, '1 the half-done board → LEVEL 2-4 (' + (D.cur && D.cur.k) + ')');
+    ok(D.pv === 3 && !D.cur, '1 pv = 3, the half-done board dropped (the puzzles are new)');
     // what the screens show
     const lv = async l => { await p.evaluate(() => { const m = document.getElementById('mw'); if (m && !m.hidden) document.getElementById('mX').click(); }); await p.waitForTimeout(300);
       await p.evaluate(() => { const t = document.querySelector('#tabs button[data-t="stages"]'); if (t) t.click(); }); await p.waitForTimeout(350);
@@ -49,13 +50,19 @@ const OLD = { gift: 1, migSeen: 1, login: { last: today, n: 1 }, auto: false, se
     await p.evaluate(() => history.back()); await p.waitForTimeout(500);
     // the best time on the stage's clear card is the old one: LEVEL 2-1 = 0:41.0
     await p.evaluate(() => SlitherApp.play(1, 3)); await p.waitForTimeout(1000);
-    ok(await p.evaluate(() => SlitherApp.board.marks.filter(v => v === 1).length) === 3, '1 LEVEL 2-4: the half-done board is back (3 lines)');
-    ok(await p.evaluate(() => SlitherApp.G.acc) === 12345, '1 …with its time');
+    ok(await p.evaluate(() => SlitherApp.board.marks.filter(v => v === 1).length) === 0, '1 LEVEL 2-4: starts empty (no half-done board of the puzzle before)');
+    // a stage cleared before (LEVEL 2-1, ★3 in 41.0 s): solved again — the card's best is the new time, not 0:41.0; ★ stays 3
+    await p.evaluate(() => SlitherApp.play(1, 0)); await p.waitForTimeout(900);
+    await p.evaluate(() => { const B = SlitherApp.board, sol = SlitherEngine.solution(B.puzzle), es = []; sol.forEach((v, e) => { if (v) es.push(e); }); B.set(es.map(e => [e, 1])); });
+    await p.waitForSelector('#clearOv.on', { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(500);
+    const cd = await p.evaluate(() => ({ txt: document.getElementById('clearOv').textContent, r: SlitherApp.DB.st['1-1'] }));
+    ok(cd.r && cd.r.s === 3 && cd.r.t === 41000 && cd.r.b > 0 && cd.r.b < 41000 && !/0:41\.0/.test(cd.txt), '1 LEVEL 2-1 again: ★3 kept, the old best (0:41.0) not shown, the new time in b (' + JSON.stringify(cd.r) + ')');
+    await p.evaluate(() => SlitherApp.closeClear());
     // a second start moves nothing
     await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(800);
     const D2 = await p.evaluate(() => JSON.parse(localStorage.getItem('aicoding-slither')));
     ok(D2.lvv === 2 && JSON.stringify(D2.last) === JSON.stringify(await p.evaluate(() => SlitherApp.DB.last)) && D2.last[0] === 1, '1 a second start: nothing moved again (' + JSON.stringify(D2.last) + ')');
-    ok(JSON.stringify(D2.st) === JSON.stringify(OLD.st), '1 a second start: the records the same');
+    ok(Object.keys(OLD.st).every(k => D2.st[k] && D2.st[k].s === OLD.st[k].s && D2.st[k].t === OLD.st[k].t) && D2.pv === 3, '1 a second start: the clears and ★ the same, nothing moved');
     // the home's 「つづきから」 hero names LEVEL 2
     ok(await p.evaluate(() => /LEVEL 2/.test(document.querySelector('#hero, .hero') ? document.querySelector('#hero, .hero').textContent : document.body.textContent)), '1 home: つづきから in LEVEL 2');
     // 2 an entry from before: { scr: 'level', l: 0 } meant the LEVEL 1 of then = LEVEL 2 now

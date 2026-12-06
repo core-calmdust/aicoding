@@ -5,12 +5,15 @@
    - LEVEL 1 「ちいさな輪」: 15 stages, 5×4 (stages 1–8: the first two by counting alone) then 6×4 (9–15), D rising, fun ≥ 45, no two in a
      row alike (tools/sim.js). It goes in FRONT of stages.json's levels (the LEVEL 1–20 before become 2–21; app.js moves the saves).
      A level made by this tool has intro: 1, and running it again replaces it (it never adds a second one).
-   - today's puzzle かんたん from 2026-12-07: daily.json e2 — 120 puzzles, 60 of each size, dealt so the days alternate 5×4 / 6×4
-     (dailyIndex(date, 'e2', 120): an even day of the cycle a 5×4, an odd day a 6×4), none of them a LEVEL 1 stage.
+   - today's puzzle かんたん from the release of the new puzzles (app.js NEW_FROM): daily.json e3 — 120 puzzles, 60 of each size,
+     dealt so the days alternate 5×4 / 6×4 (dailyIndex(date, 'e3', 120): an even day of the cycle a 5×4, an odd day a 6×4), none of
+     them a LEVEL 1 stage. (e2: the first small boards, 2026-12-07 until then, kept for those days.)
+   (2026-12-07 ユーザー「最初からハードルが高い」) both are made from their entrances (tools/hooklib.js, band 'intro'); run this after
+   tools/gen-hooks.js pick.
    Every puzzle: exactly one answer (a plain search with the counting rules, as tools/uniq.js) and solved by the tiered solver up to
    grade 2 (counting and corner shapes: no colouring, no supposing). gen-stages.js build writes stages.json / daily.json anew from its
    candidate boxes: run this tool after it. */
-const E = require('../engine.js'), fs = require('fs'), path = require('path');
+const E = require('../engine.js'), fs = require('fs'), path = require('path'), HL = require('./hooklib.js');
 const SIMF = require('./sim.js'), tooAlike = (a, b) => a && b && (SIMF.clue(a, b) > .72 || SIMF.loop(a, b) > .5);
 const DIR = path.join(__dirname, '..'), args = process.argv.slice(2), seed0 = +(args[args.indexOf('--seed') + 1] || 0) || 0;
 
@@ -29,16 +32,14 @@ function par(c) { const P = E.parse(c), sol = E.solution(P); let L = 0; for (con
 const slim = c => ({ w: c.w, h: c.h, c: c.c, s: c.s, g: c.g, d: +c.D.toFixed(1), q: c.fun, tm: par(c) });
 
 function cands(w, h, want, tag) {
-  const cache = path.join(require('os').tmpdir(), `slither-small-${tag}-${w}x${h}-${seed0}-${want}.json`);
+  const cache = path.join(require('os').tmpdir(), `slither-small3-${tag}-${w}x${h}-${seed0}-${want}.json`);
   if (fs.existsSync(cache)) return JSON.parse(fs.readFileSync(cache, 'utf8'));
+  // (2026-12-07) made from their entrances (tools/hooklib.js, band 'intro': a 0 or a 0 beside a 3 / two 3s, entrances over the board)
   const out = [], seen = new Set(); let i = 0;
-  while (out.length < want && i < want * 40) {
-    const R = E.rng(E.hash(`small:${tag}:${w}x${h}:${seed0}:${i++}`)), sym = R() < .75 ? 2 : 1;
-    const p = E.generate(w, h, R, { tier: 2, sym, frac: .42 + R() * .2, wig: 3 });
-    if (!p || p.g > 2 || seen.has(p.c)) continue;
-    const P = E.parse(p); if (uniq(P) !== 1) continue;
-    const m = E.metrics(P, p.st); if (!m || (m.fun < 45 && p.g !== 1)) continue;
-    seen.add(p.c); out.push({ w, h, c: p.c, s: p.s, g: p.g, D: m.D, fun: m.fun, n: m.n });
+  while (out.length < want && i < want * 6) {
+    const p = HL.make(w, h, 'intro', `small:${tag}:${seed0}:${i++}`, { g: [1, 2], tries: 200 });
+    if (!p || seen.has(p.c) || (p.fun < 45 && p.g !== 1)) continue;
+    seen.add(p.c); out.push(p);
   }
   fs.writeFileSync(cache, JSON.stringify(out)); return out;
 }
@@ -55,7 +56,7 @@ function spread(pool, n, lo, hi, prev) {
 }
 
 const t0 = Date.now();
-const p54 = cands(5, 4, 1600, 'a'), p64 = cands(6, 4, 700, 'b');
+const p54 = cands(5, 4, 500, 'a'), p64 = cands(6, 4, 300, 'b');
 // two counting-only openers (grade 1, 5×4: rare — about 1 in 80 boards — so they come from the same pool; the most fun two)
 const g1 = p54.filter(c => c.g === 1);
 console.log('candidates 5x4', p54.length, '6x4', p64.length, 'grade 1', g1.length, 'fun', g1.map(c => c.fun).join(','), ((Date.now() - t0) / 1000).toFixed(0) + 's');
@@ -72,17 +73,17 @@ const inL1 = new Set(L1.map(c => c.c));
 // today's かんたん from 12/07: 60 + 60, alternating by the day of the cycle
 const N = 120, pick = (pool) => spread(pool.filter(c => !inL1.has(c.c) && c.g === 2), N / 2, .0, .7, null);
 const A54 = pick(p54), A64 = pick(p64), order = [];
-for (let d = 0; d < N; d++) order.push(E.dailyIndex(new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), 'e2', N));
+for (let d = 0; d < N; d++) order.push(E.dailyIndex(new Date(Date.UTC(2026, 0, 1) + d * 864e5).toISOString().slice(0, 10), 'e3', N));
 const E2 = new Array(N); order.forEach((ix, d) => { E2[ix] = (d % 2 ? A64 : A54)[d >> 1]; });
 
 const ST = JSON.parse(fs.readFileSync(path.join(DIR, 'stages.json'), 'utf8'));
 if (ST.levels[0] && ST.levels[0].intro) ST.levels.shift();
-ST.levels.unshift({ s: L1.map(slim), g: 2, w: 6, h: 4, r: '', intro: 1 });
+ST.levels.unshift({ s: L1.map(c => HL.slim(c)), g: 2, w: 6, h: 4, r: '', intro: 1 });
 fs.writeFileSync(path.join(DIR, 'stages.json'), JSON.stringify(ST));
 const DL = JSON.parse(fs.readFileSync(path.join(DIR, 'daily.json'), 'utf8'));
-DL.e2 = E2.map(slim);
+DL.e3 = E2.map(c => HL.slim(c));
 fs.writeFileSync(path.join(DIR, 'daily.json'), JSON.stringify(DL));
 const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 console.log('LEVEL 1', L1.map(c => `${c.w}x${c.h} g${c.g} D${c.D.toFixed(1)} q${c.fun}`).join(' | '));
 console.log('LEVEL 1 median D', med(L1.map(c => c.D)).toFixed(2), '· old LEVEL 1 (now 2) median', med(ST.levels[1].s.map(x => x.d)));
-console.log('daily e2', E2.length, 'median D', med(E2.map(c => c.D)).toFixed(2), '· e (5×5) median', med(DL.e.map(x => x.d)), '· m', med(DL.m.map(x => x.d)));
+console.log('daily e3', E2.length, 'median D', med(E2.map(c => c.D)).toFixed(2), '· e (5×5) median', med(DL.e.map(x => x.d)), '· m', med(DL.m.map(x => x.d)));
