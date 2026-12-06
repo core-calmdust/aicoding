@@ -2516,3 +2516,10 @@ html body .zkm .zrew>span{font-size:var(--fs-1)!important;justify-content:flex-s
 /* (2026-12-07 ユーザー「背景が海にならないのは？」) a skin with its own backdrop laid a flat sheet (.bgscene.hsk, the page's colour) over the
    aquarium — the sea is this game's backdrop on every skin, so that sheet is never shown */
 html body .bgscene,html body .bgscene.hsk{display:none!important}
+/* (2026-12-07 ユーザー「きほん〜とかのバーを下タブにくっつけて、継ぎ目だけつけてください」) the groups' bar sits on the tab band: one sheet, a seam between */
+@media (max-width:999px){
+  html body.has-sg .sgbar:not([hidden]):not(#z){bottom:calc(var(--tbH) + var(--vvb,0px))!important;background:#fff!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-top:2px solid var(--line)!important;border-bottom:2px solid var(--line)!important;height:calc(var(--sgH) + 8px)!important;padding-block:6px!important;margin:0!important}
+  body[data-aq=night].has-sg .sgbar:not([hidden]):not(#z){background:#0b162e!important}
+  html body.has-sg .tabs:not(#z){border-top:0!important;box-shadow:none!important}
+  html body.has-sg .hwrap{padding-bottom:calc(var(--tbH) + var(--sgH) + 28px)!important}
+}
