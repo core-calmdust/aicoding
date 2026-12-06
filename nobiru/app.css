@@ -2298,3 +2298,26 @@ html body #play.wt .pmini{padding:0 28px 6px!important}html body #play.wt .pmini
 html body #play.wt .pright{padding:0 10px 0 26px!important}html body #play.wt #pPause{margin-inline-end:0}
 html body #play:not(.wl) .pmini::after,html body #play.wt .pmini::after{border-radius:2px}
 html body #play .cb sup{border-radius:999px!important;box-shadow:0 2px 4px rgba(0,0,0,.18)!important;top:-1px!important;inset-inline-end:-3px!important}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「この質感のままドットには出来ないか」) the same glass, in dots: app.js bubArt paints each bubble on a tiny canvas and it is
+   shown enlarged dot for dot. Keys: 22 dots (3 px a dot on phones = 66 px, 4 px on a PC = 88 px). The ‹ and the capsules: 15 dots high
+   (3 px = 45 px; a tall PC window 4 px = 60 px). No CSS circle, no CSS shadow. */
+html body #play .cb,html body #play.wh .pcol2 .cb,html body #play.wt .cb,html body #play:not(.wl) .cb{border-radius:0!important;background:var(--bub) center/100% 100% no-repeat!important;box-shadow:none!important;image-rendering:pixelated}
+html body #play:not(.wl) #pBack,html body #play.wt #pBack{width:45px!important;height:45px!important;border-radius:0!important;background:var(--bubs) center/100% 100% no-repeat!important;box-shadow:none!important;image-rendering:pixelated}
+html body #play:not(.wl) .pmini,html body #play.wt .pmini,html body #play:not(.wl) .pright,html body #play.wt .pright{height:45px!important;border-radius:0!important;background:none!important;box-shadow:none!important;border-style:solid!important;border-width:0 21px!important;border-image:var(--bubp) 0 7 fill / 0 21px / 0 stretch!important;image-rendering:pixelated}
+html body #play:not(.wl) .pmini{padding:0 0 4px!important}html body #play:not(.wl) .pmini::after{left:-2px;right:-2px;border-radius:0}
+html body #play:not(.wl) .pright{padding:0!important}html body #play:not(.wl) #pPause{margin-inline-end:-12px}
+html body #play.wt #pBack{width:60px!important;height:60px!important}
+html body #play.wt .pmini,html body #play.wt .pright{height:60px!important;border-width:0 28px!important;border-image:var(--bubp) 0 7 fill / 0 28px / 0 stretch!important}
+html body #play.wt .pmini{padding:0 0 6px!important}html body #play.wt .pmini::after{left:0;right:0;bottom:10px;border-radius:0}
+html body #play.wt .pright{padding:0!important}html body #play.wt #pPause{height:60px!important;margin-inline-end:-14px}
+html body #play .cb sup{border-radius:0!important;box-shadow:none!important}
+/* (2026-12-07 ユーザー「クリアボックスが上下分断されてるように見える」「オプションなども下が切れる」) a card that scrolls inside (the result card, every
+   modal) has its frame as a REAL 12 px border: what scrolls is clipped inside the frame, never drawn over its bottom edge, and the result
+   card's buttons sit inside the same frame (they used to stand on a wider strip of their own under it). */
+html body .modal:not(#z),html body .clearov .cbox:not(#z){border-style:solid!important;border-width:12px!important;border-color:transparent!important;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch!important;background:none!important}
+html body .modal:not(#z){padding:2px 8px 8px!important}
+html body .clearov .cbox:not(#z){padding:2px 8px 0!important}
+html body .clearov .cact{margin:8px -8px 0!important;padding:10px 8px 8px!important;background:linear-gradient(180deg,transparent,var(--card) 40%)!important;box-shadow:none!important}
+body[data-aq=night] .clearov .cact{background:none!important}

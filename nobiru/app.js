@@ -213,6 +213,24 @@ function pxBoxes() {
   b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out, night ? .14 : .45));
   b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45)), .35));
   b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
+  b.style.setProperty('--bub', bubArt(night, 22, false)); b.style.setProperty('--bubs', bubArt(night, 15, false)); b.style.setProperty('--bubp', bubArt(night, 15, true));
+}
+// (2026-12-07 ユーザー「この質感のままドットには出来ないか」) the soft glass bubble, IN DOTS: the same body (clear in the middle, whiter towards
+// the edge, no outline), the same soft shade low on the right and the one glint high on the left — but painted on a tiny canvas, n dots
+// across, in four steps of white, and shown enlarged dot for dot (image-rendering: pixelated). long = the capsule (two dots between its
+// caps, for a border-image). --bub (22 dots) · --bubs (15 dots, the small ‹) · --bubp (the capsule, 15 dots high).
+function bubArt(night, n, long) {
+  const mid = long ? 2 : 0, W = n + mid, R = n / 2, cv = document.createElement('canvas'); cv.width = W; cv.height = n; const g = cv.getContext('2d');
+  const base = night ? [150, 205, 255] : [255, 255, 255], steps = night ? [.1, .16, .25, .4] : [.34, .46, .6, .8], sh = night ? [30, 80, 170] : [70, 170, 205], floor = long ? (night ? .2 : .6) : 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < W; x++) {
+    const cx = x < R ? x + .5 - R : x >= R + mid ? x - mid + .5 - R : 0, dy = y + .5 - R, d = Math.hypot(cx, dy), t = d / R; if (t > 1) continue;
+    let a = t < .5 ? steps[0] : t < .74 ? steps[1] : t < .9 ? steps[2] : steps[3], c = base; a = Math.max(a, floor);
+    const dir = d ? (cx * .6 + dy * .8) / d : 0;
+    if (long ? (dy > R * .45 && t < .9) : (dir > .5 && t > .56 && t < .9)) { const k = long ? .3 : (dir > .78 && t > .68 ? .42 : .22); c = [0, 1, 2].map(i => Math.round(base[i] * (1 - k) + sh[i] * k)); a = Math.min(.8, a + k * .2); }   // the soft shade, two steps
+    g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`; g.fillRect(x, y, 1, 1);
+  }
+  const gl = Math.max(1, Math.round(n / 11)), gx = Math.round(n * .27), gy = Math.round(n * .23); g.clearRect(gx, gy, gl, gl); g.fillStyle = night ? 'rgba(235,246,255,.92)' : 'rgba(255,255,255,.97)'; g.fillRect(gx, gy, gl, gl);   // the glint
+  return `url("${cv.toDataURL('image/png')}")`;
 }
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
