@@ -1302,9 +1302,19 @@ let TRY_W = 99, TRY_X = 99;   // the most empties the timed extra solves (lv.try
 // puts it in place for the one search and puts the former value back (tools set MPC.t themselves).
 function think(cells, toMove, opts, onProgress) {
   let lv = opts.cfg || LEVELS[opts.level] || LEVELS[DEF_LEVEL]; const t0 = MPC.t;
-  if (opts.clock && lv.mpc && !lv.noise && !opts.analyze) { lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined }; }
+  let ck = false;
+  if (opts.clock && lv.mpc && !lv.noise && !opts.analyze) {
+    // (opts.clock.k = [kx, kw, ks]: this device's solving speed as an earlier session measured it (the result's `ck`, kept by the page) —
+    //  taken once, before the first clock move. Without it every page load began from the fast desktop's values and learned the device again
+    //  by cut solves: of a Lv.34 game from the book, 20 s, 2.05 s a side went into win/loss solves that were cut (0.71 s with the values kept;
+    //  3.7 s -> 1.12 s on a device 3 times slower than assumed). The matches on a clock are played by processes that keep them: tools/edax-anchor.js.)
+    const k = opts.clock.k;
+    if (k && !CLOCK.seeded) { ['kx', 'kw', 'ks'].forEach((n, i) => { if (k[i] > 0 && isFinite(k[i])) CLOCK[n] = Math.max(CLOCK[n] / 20, Math.min(CLOCK[n] * 20, +k[i])); }); }
+    CLOCK.seeded = 1; ck = true;
+    lv = clockLevel(lv, opts.clock, cells); opts = { ...opts, cfg: lv, time: undefined };
+  }
   if (lv.t) MPC.t = lv.t;
-  try { return think0(cells, toMove, opts, onProgress); } finally { MPC.t = t0; }
+  try { const r = think0(cells, toMove, opts, onProgress); if (ck && r && !opts.rot) r.ck = [Math.round(CLOCK.kx), Math.round(CLOCK.kw), Math.round(CLOCK.ks)]; return r; } finally { MPC.t = t0; }
 }
 // ---- A clock for the whole game (opts.clock = { left: ms the game still has for our moves, total: ms the clock started with, cap: the most one move may take }), 2026-12-05.
 // The levels read to a fixed depth and solve from a fixed number of empties: almost all of a game's time goes into the two or three moves

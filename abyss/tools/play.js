@@ -1,84 +1,50 @@
-// iPhone 相当（390×844・DPR3・タッチ）で、ボットの判断を「実際のタップ」に置き換えて1階を最後まで遊ぶ。
-// node tools/play.js [シード] [出力先フォルダ]
-const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
+// 画面を実際に操作して1回の冒険を通す（エラー・止まり・画面の記録）。node tools/play.js [出力の頭] [幅] [高さ] [種]
+const path = require('path'), { execSync } = require('child_process');
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
-const SEED = +process.argv[2] || 12345, OUT = process.argv[3] || '/tmp/abyss-play';
-fs.mkdirSync(OUT, { recursive: true });
+const OUT = process.argv[2] || '/tmp/pl', W = +process.argv[3] || 390, H = +process.argv[4] || 844, SEED = +process.argv[5] || 4242, LANG = process.env.LANG2 || 'ja';
 (async () => {
   const b = await chromium.launch();
-  let ok = false;
   try {
-    const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: 'ja-JP' });
-    const errs = []; p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERR', e.message); });
-    await p.goto((process.env.BASE || 'http://localhost:8737/') + 'abyss/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(700);
-    const shot = async n => p.screenshot({ path: `${OUT}/${n}.png` });
-    await shot('00-title');
-    const tapSel = async sel => { const el = await p.$(sel); if (!el) throw new Error('なし: ' + sel); await el.scrollIntoViewIfNeeded().catch(() => {}); const bb = await el.boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(120); };
-    // 新しい冒険（シードを固定するため、ボタンのあとで差し替える）
-    await tapSel('#tMenu [data-o="new"]'); await p.waitForTimeout(1200);
-    await p.evaluate(s => { const A = ScrawlApp; A.S = ScrawlEngine.newRun(s, 'normal'); ScrawlEngine.roll(A.S); A.enterPlay(false); }, SEED); await p.waitForTimeout(600);
-    await shot('01-start');
-    const cellPt = (x, y) => p.evaluate(([x, y]) => { const svg = document.getElementById('sheet'); const m = svg.getScreenCTM(); const pt = svg.createSVGPoint(); pt.x = 18 + x * 34 + 17; pt.y = 82 + y * 34 + 17; const q = pt.matrixTransform(m); return [q.x, q.y]; }, [x, y]);
-    const tapCell = async (x, y) => { const [cx, cy] = await cellPt(x, y); await p.touchscreen.tap(cx, cy); await p.waitForTimeout(150); };
-    const shots = new Set(); let steps = 0, lastSig = '', same = 0;
-    while (steps++ < 900) {
-      await p.waitForFunction(() => !ScrawlApp.busy || ScrawlApp.modal, null, { timeout: 15000 }); await p.waitForTimeout(80);
-      const st = await p.evaluate(() => { const S = ScrawlApp.S; return { over: S && S.over, modal: ScrawlApp.modal, pending: S && S.pending && S.pending.type, a: S && !S.pending && !S.over ? ScrawlAI.step(S, 'smart') : null, pa: S && S.pending ? ScrawlAI.pending(S, 'smart') : null, turn: S && S.turn }; });
-      if (st.over && st.modal) { await p.waitForTimeout(500); await shot('99-result'); ok = true; break; }
-      if (st.modal) {
-        const has = async s => !!(await p.$('#mbox ' + s));
-        if (await has('[data-r="1"]')) { await tapSel('#mbox [data-r="1"]'); continue; }
-        if (st.pending && !shots.has(st.pending)) { shots.add(st.pending); await p.waitForTimeout(600); await shot('10-' + st.pending); }
-        const pa = st.pa;
-        if (pa) {
-          if (pa.a === 'shop') { if (pa.op === 'buy') await tapSel(`#mbox [data-b="${pa.id}"]`); else if (pa.op === 'sell') await tapSel(`#mbox [data-s="${pa.i}"]`); else await tapSel('#mbox [data-o="close"]'); continue; }
-          const sel = `[data-o="${pa.op}"]`;
-          if (await has(sel)) { await tapSel('#mbox ' + sel); await p.waitForTimeout(450); continue; }
-        }
-        if (await has('[data-x]')) { await tapSel('#mbox [data-x]'); continue; }
-        if (await has('[data-c]')) { if (!shots.has('foe')) { shots.add('foe'); await shot('11-foe'); } await tapSel('#mbox [data-c]'); continue; }
-        if (await has('[data-o="close"]')) { await tapSel('#mbox [data-o="close"]'); continue; }
-        if (await has('[data-o="title"]')) { await shot('99-result'); ok = true; break; }
-        console.log('MODAL', st.pending, JSON.stringify(st.pa), (await p.evaluate(() => document.getElementById('mbox').innerText)).slice(0, 300)); await shot('97-modal'); throw new Error('ダイアログの扱いが分からない');
+    const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: W > 1000 ? 1 : 2, hasTouch: W < 1000, isMobile: W < 1000 });
+    const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto('http://localhost:8737/abyss/?t=' + Date.now()); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('abyss-meta-v4', JSON.stringify({ seenRules: 1 })); }, LANG); await p.reload(); await p.waitForTimeout(600);
+    await p.evaluate(s => { AbyssApp.S = AbyssEngine.newRun(s); AbyssApp.enterPlay(true); }, SEED); await p.waitForTimeout(900);
+    const seen = {}; let taps = 0, turns = 0, idle = 0;
+    const shot = async k => { if (seen[k]) return; seen[k] = 1; await p.waitForTimeout(1300); await p.screenshot({ path: `${OUT}-${k}.png` }); };
+    for (let step = 0; step < 900; step++) {
+      const st = await p.evaluate(() => { const S = AbyssApp.S, ov = [...document.querySelectorAll('.ov.in')].pop(); return { over: S.over, floor: S.floor, turn: S.turn, hp: S.hp, busy: AbyssApp.busy, ov: ov ? ov.className : '', pend: (AbyssEngine.top(S) || {}).type }; });
+      if (st.ov) {
+        idle = 0; const cls = st.ov.includes('result') ? 'result' : st.ov.includes('shop') ? 'shop' : st.ov.includes('choice') ? 'choice-' + (st.pend || 'x') : st.ov.includes('fight') ? 'fight' : st.ov.includes('plain') ? 'plain-' + (st.pend || 'x') : 'card-' + (st.pend || 'auto');
+        await shot(cls);
+        if (cls === 'result') break;
+        const ov = p.locator('.ov.in').last();
+        if (await ov.locator('.pk').count()) { await ov.locator('.pk').first().tap ? await ov.locator('.pk').first().click() : 0; await p.waitForTimeout(150); await shot(cls + '-sel'); await ov.locator('.btn.go').click(); }
+        else if (await ov.locator('.shopit:not(.sold):not(.poor)').count()) { await ov.locator('.shopit:not(.sold):not(.poor)').first().click(); }
+        else { const n = await ov.locator('.btns .btn').count(); await ov.locator('.btns .btn').nth(st.pend === 'camp' || st.pend === 'boon' ? 0 : n - 1).click(); }
+        taps++; await p.waitForTimeout(320); continue;
       }
-      const a = st.a;
-      const sig = JSON.stringify([st.turn, a]); if (sig === lastSig) { if (++same > 3) { console.log('進まない', sig); await shot('98-stuck'); break; } } else { same = 0; lastSig = sig; }
-      if (steps % 10 === 0) console.log('step', steps, 'turn', st.turn, JSON.stringify(a));
-      if (!a) { await tapSel('#endT'); await p.waitForTimeout(250); if (await p.$('#mbox [data-r="1"]')) await tapSel('#mbox [data-r="1"]'); await p.waitForTimeout(900); continue; }
-      if (a.a === 'drink') { await tapSel('#bBag'); await tapSel(`#mbox [data-d="${a.i}"]`); await p.waitForTimeout(500); continue; }
-      for (const i of a.dice) await tapSel(`#dice .die[data-i="${i}"]`);
-      // 盤の対象をタップ（候補が複数ならメニューから）、対象がない行動は丸いボタン
-      const plan = await p.evaluate(a => {
-        const tg = ScrawlApp.targets(), S = ScrawlApp.S;
-        const self = ['guard', 'sentinel'].includes(a.a) || (a.a === 'sym' && !a.tid);
-        if (self) { const k = tg.self.findIndex(o => o.a === a.a); return { chip: k }; }
-        let cell = null, idx = -1;
-        if (a.a === 'move') cell = [a.x, a.y];
-        else if (a.tid) { const f = S.foes.find(f => f.id === a.tid); cell = [f.x, f.y]; }
-        else if (a.a === 'sweep') { const f = ScrawlEngine.adjFoes(S)[0]; cell = [f.x, f.y]; }
-        else if (a.a === 'search') { const sc = ScrawlEngine.adjScratch(S)[0]; cell = sc || [S.x, S.y]; }
-        else if (a.a === 'breach') { for (const k in tg.cells) if (tg.cells[k].some(o => o.a === 'breach')) cell = k.split(',').map(Number); }
-        const list = (cell[0] === S.x && cell[1] === S.y) ? tg.self : (tg.cells[cell.join(',')] || []);
-        idx = list.findIndex(o => o.a === a.a && (!a.tid || o.tid === a.tid));
-        return { cell, idx, n: list.length };
-      }, a);
-      if (plan.chip != null) { if (plan.chip < 0) { await tapSel('#acts [data-k="x"]'); await tapSel('#endT'); continue; } await tapSel(`#acts [data-k="${plan.chip}"]`); }
-      else {
-        if (a.a === 'move' && !shots.has('plan')) { shots.add('plan'); await shot('05-range'); }
-        await tapCell(...plan.cell);
-        if (plan.n > 1) { await p.waitForTimeout(150); if (await p.$('#pop')) await tapSel(`#pop [data-i="${plan.idx}"]`); }
-      }
-      await p.waitForTimeout(700);
-      const S = await p.evaluate(() => ({ secs: ScrawlApp.S.secs.filter(s => s.open).length, foes: ScrawlEngine.adjFoes(ScrawlApp.S).length, torch: ScrawlApp.S.torch, shadow: !!ScrawlApp.S.shadow }));
-      if (S.secs >= 2 && !shots.has('sec2')) { shots.add('sec2'); await shot('06-unfold'); }
-      if (S.foes && !shots.has('fight')) { shots.add('fight'); await shot('07-fight'); }
-      if (S.secs >= 4 && !shots.has('sec4')) { shots.add('sec4'); await shot('08-allopen'); }
-      if (S.shadow && !shots.has('shadow')) { shots.add('shadow'); await shot('09-shadow'); }
+      if (st.busy) { await p.waitForTimeout(150); if (++idle > 80) { errs.push('stuck busy at turn ' + st.turn); break; } continue; }
+      idle = 0; if (st.over) { await p.waitForTimeout(500); continue; }
+      // 行き先：敵（隣）＞ 記号のマス ＞ 遠くのマス。松明が少なければ階段へ
+      const tgt = await p.evaluate(() => {
+        const E = AbyssEngine, S = AbyssApp.S, O = E.options(S); const fo = Object.keys(O.foes).map(Number);
+        const adj = fo.filter(id => O.foes[id].die === -1); if (adj.length) { const f = S.foes.find(q => q.id === adj[0]); return [f.x, f.y]; }
+        const cells = Object.keys(O.cells).map(k => k.split(',').map(Number));
+        const stairs = cells.find(([x, y]) => S.cells[y][x].t === 'D'); if (stairs && (S.torch < 5 || S.turn % 3 === 0)) return stairs;
+        const feats = cells.filter(([x, y]) => E.feature(S, x, y) && S.cells[y][x].t !== 'D' && !(S.cells[y][x].t === 'M' && S._m)); 
+        if (feats.length) { const c = feats[Math.floor(Math.random() * feats.length)]; if (S.cells[c[1]][c[0]].t === 'M') S._m = 1; return c; }
+        const closed = cells.filter(([x, y]) => !S.secs[E.secOf(x, y)].open); if (closed.length) return closed[0];
+        if (fo.length && Math.random() < .6) { const f = S.foes.find(q => q.id === fo[0]); return [f.x, f.y]; }
+        if (cells.length) return cells[Math.floor(Math.random() * cells.length)]; return [S.x, S.y];
+      });
+      const pt = await p.evaluate(([x, y]) => { const svg = document.getElementById('sheet'), m = svg.getScreenCTM(); return [m.a * (18 + x * 34 + 17) + m.e, m.d * (82 + y * 34 + 17) + m.f]; }, tgt);
+      if (!seen.turn3 && st.turn === 3) await shot('turn3');
+      if (W < 1000) await p.touchscreen.tap(pt[0], pt[1]); else await p.mouse.click(pt[0], pt[1]);
+      taps++; turns++; await p.waitForTimeout(200);
     }
-    const fin = await p.evaluate(() => ({ over: ScrawlApp.S && ScrawlApp.S.over, turn: ScrawlApp.S && ScrawlApp.S.turn }));
-    console.log(JSON.stringify(fin), 'steps', steps, errs.length ? 'ERR ' + errs.join(' | ') : 'エラーなし');
-    // 結果画面からホームへ戻れるか（ヘッダーのホームはリンク）
-    console.log('ホームのリンク:', await p.evaluate(() => document.getElementById('bHome').getAttribute('href')));
+    const fin = await p.evaluate(() => { const S = AbyssApp.S; return { over: S.over, floor: S.floor, turn: S.turn, cards: S.cards, kills: S.kills, gear: S.gear }; });
+    await p.screenshot({ path: OUT + '-end.png' });
+    console.log(JSON.stringify(fin), 'taps', taps, 'turns', turns, 'taps/turn', (taps / Math.max(1, fin.turn)).toFixed(2), Object.keys(seen).join(' '));
+    console.log(errs.join('\n') || 'no errors');
   } finally { await b.close(); }
-  process.exit(ok ? 0 : 1);
 })();
