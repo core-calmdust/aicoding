@@ -343,6 +343,35 @@
     p.needsUpdate = true; cloth.geometry.computeVertexNormals(); if (lv > 0) { let d = -ang - cloth.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); cloth.rotation.y += d * .08 + Math.sin(t * 1.3) * .004 * lv; }
     return true;
   }
+  /* (2026-12-07 ユーザー：フレームレートが落ちる) a prop — a tree, a block of buildings, a cluster of crystals — was a group of five to a dozen
+     meshes, each drawn on its own and again into the shadow map: a hole of forty trees cost four hundred draws. fuse() makes one mesh of all a
+     prop's plain parts: their places and colours are written into one geometry (the colour per vertex), drawn with one shared material per
+     kind of surface. What is not plain is left as it is: anything with a picture on it, anything see-through, lit from within or two-sided
+     that the fused surface could not show the same, anything that moves (userData set on it or a group above it), instanced things. */
+  const FUSEM = {};
+  function fuseMat(m0, em, tr) {   // one material per kind of surface: the colour comes per vertex; a glow (em > 0) is the vertex colour again, times em
+    const TT = T(), key = [m0.roughness < .45 ? 's' : 'm', m0.metalness.toFixed(1), m0.flatShading ? 1 : 0, m0.side, em.toFixed(1), tr ? m0.opacity.toFixed(2) + (m0.depthWrite ? 'w' : '') : ''].join('|'); if (FUSEM[key]) return FUSEM[key];
+    const fm = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: m0.roughness, metalness: m0.metalness, flatShading: m0.flatShading, side: m0.side, transparent: !!tr, opacity: tr ? m0.opacity : 1, depthWrite: tr ? m0.depthWrite : true });
+    if (em > 0) { fm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); }; fm.customProgramCacheKey = () => 'gffuse' + em.toFixed(3); }
+    return FUSEM[key] = fm;
+  }
+  function fuse(root) {
+    const TT = T(); if (!root || !root.isObject3D || root.isMesh) return root;
+    root.updateMatrixWorld(true); const inv = new TT.Matrix4().copy(root.matrixWorld).invert(), B = {}, m4 = new TT.Matrix4(), n4 = new TT.Matrix4(), v = new TT.Vector3(), lum = c => c.r * .3 + c.g * .59 + c.b * .11;
+    const emOf = m => m.emissive && m.emissiveIntensity > 0 && lum(m.emissive) > .001 ? Math.min(3, m.emissiveIntensity * lum(m.emissive) / Math.max(.05, lum(m.color))) : 0;
+    const plain = o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return false; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return false; if (m.map || m.alphaMap || m.bumpMap || m.normalMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.envMap || m.alphaTest || m.onBeforeCompile !== TT.Material.prototype.onBeforeCompile || m.wireframe) return false; if (m.transparent && m.opacity < .5) return false; if (o.children.length || o.renderOrder) return false; for (let p = o; p && p !== root; p = p.parent) { if (p.name) return false; for (const k in p.userData) return false; } const ge = o.geometry; return !!(ge && ge.attributes.position && ge.attributes.normal && !ge.morphAttributes.position); };
+    const L = []; root.traverse(o => { if (plain(o)) L.push(o); }); if (L.length < 2) return root;
+    const tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    for (const o of L) { const m = o.material, em = emOf(m), key = [m.roughness < .45 ? 's' : 'm', m.metalness.toFixed(1), m.flatShading ? 1 : 0, m.side, em.toFixed(1), m.transparent ? m.opacity.toFixed(2) + (m.depthWrite ? 'w' : '') : '', o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join('|'); (B[key] || (B[key] = { em, tr: m.transparent, L: [] })).L.push(o); }
+    // a small part alone in its kind (a trunk under a crown) goes with the largest plain kind: one draw, not two
+    { let big = null; for (const k in B) { const g2 = B[k]; if (!g2.em && !g2.tr && (!big || g2.L.length > big.L.length)) big = g2; } if (big && big.L.length > 1) for (const k in B) { const g2 = B[k]; if (g2 !== big && !g2.em && !g2.tr && g2.L.length === 1 && tris(g2.L[0]) <= 60 && g2.L[0].material.side === big.L[0].material.side) { big.L.push(g2.L[0]); delete B[k]; } } }
+    for (const key in B) { const G = B[key].L; if (G.length < 2) continue; const pos = [], nor = [], col = [];
+      for (const o of G) { const ge = o.geometry, P = ge.attributes.position, N = ge.attributes.normal, C = o.material.vertexColors ? ge.attributes.color : null, ix = ge.index, mc = o.material.color, n = ix ? ix.count : P.count; m4.multiplyMatrices(inv, o.matrixWorld); n4.copy(m4).invert().transpose(); const flip = m4.determinant() < 0;
+        for (let t = 0; t < n; t += 3) for (let q = 0; q < 3; q++) { const k = flip ? 2 - q : q, i = ix ? ix.getX(t + k) : t + k; v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).transformDirection(n4); nor.push(v.x, v.y, v.z); col.push(mc.r * (C ? C.getX(i) : 1), mc.g * (C ? C.getY(i) : 1), mc.b * (C ? C.getZ(i) : 1)); } }
+      const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); ge.setAttribute('color', new TT.Float32BufferAttribute(col, 3)); ge.userData.own = 1;   // (the game frees it with the hole)
+      const lead = G.reduce((a, b) => tris(b) > tris(a) ? b : a, G[0]), mesh = new TT.Mesh(ge, fuseMat(lead.material, B[key].em, B[key].tr)); mesh.castShadow = G.some(o => o.castShadow); mesh.receiveShadow = lead.receiveShadow; mesh.userData.fused = 1; for (const o of G) if (o.parent) o.parent.remove(o); root.add(mesh); }
+    return root;
+  }
   function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); for (const m of GW) m.rotation.y = -t * (m.userData.spin || .6); FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || GW.length > 0 || sea(); }
   const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
@@ -439,7 +468,7 @@
   function props(g, h, th, P, W3, K) {
     GW.length = 0;
     const TT = T(), Eg = E(), R = R0(h.seed || 3);
-    const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); m.userData.prop = 1; g.add(m); return m; };   // (prop: the game fades it when it hides the ball or the cup)
+    const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); m.userData.prop = 1; fuse(m); g.add(m); return m; };   // (prop: the game fades it when it hides the ball or the cup)
     const M = (k, o) => STD(k, o);
     h._list.forEach(t => {
       const z0 = t.lv * Eg.H;
