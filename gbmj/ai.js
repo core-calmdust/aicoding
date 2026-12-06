@@ -127,7 +127,8 @@ function create(o) {
   const usePlans = true;
   const defend = level >= 8 ? Math.min(1, (level - 6) / 10) : 0;
   const Q = level >= 12 ? 0.42 : 0.36;
-  const look = level >= 20 ? 10 : level >= 19 ? 8 : level >= 18 ? 6 : level >= 17 ? 4 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
+  const winLook = level >= 18;
+  const look = level >= 20 ? 14 : level >= 19 ? 10 : level >= 18 ? 6 : level >= 17 ? 4 : level >= 16 ? 2 : 0;   // 1枚先読みする候補の数（上位レベル）
   const callMargin = 1.03;                     // 鳴くのは今より良くなるとき（測定：控えめに鳴くより強い）
 
   function unseenCounts(r, p) {      // p から見えていない牌の数
@@ -141,7 +142,18 @@ function create(o) {
     return u.map(x => Math.max(0, x));
   }
   // 手の価値（立牌 c（13枚相当）、副露 melds）
+  // 先読みの速い評価（fast）は手・副露・席と場の風だけで決まるので覚えておく（結果は同じ、先読みが速くなる — 2026-12-05）
+  const fastMemo = new Map();
   function value(r, p, c, melds, unseen, fast) {
+    if (fast) {
+      const key = c.join('') + '|' + melds.map(x => x.k[0] + x.t).join(',') + '|' + r.seatWind(p) + r.wind;
+      let v = fastMemo.get(key);
+      if (v === undefined) { if (fastMemo.size > 300000) fastMemo.clear(); v = value0(r, p, c, melds, unseen, true); fastMemo.set(key, v); }
+      return v;
+    }
+    return value0(r, p, c, melds, unseen, false);
+  }
+  function value0(r, p, c, melds, unseen, fast) {
     const open = melds.some(x => x.k !== 'ankan');
     let bonus = open ? 0 : 2.5;
     const seat = r.seatWind(p) + 27, rw = r.wind + 27;
@@ -250,6 +262,11 @@ function create(o) {
           if (!unseen[d]) continue;
           c[d]++;
           let m = -1e9;
+          if (winLook && GB.shanten(c, melds.length) === -1) {   // （Lv.18〜：次のツモで上がれるなら、その和了の点で数える）
+            const h14 = []; for (let y = 0; y < 34; y++) for (let k = 0; k < c[y]; k++) if (!(y === d && k === c[y] - 1)) h14.push(y);
+            const res = GBFan.calc({ melds, hand: h14, win: d, tsumo: true, flowers: 0, seat: r.seatWind(p), round: r.wind });
+            if (res.ok && res.pts >= 8) m = 3 * (24 + res.pts);
+          }
           for (let x = 0; x < 34; x++) if (c[x]) { c[x]--; const v = value(r, p, c, melds, unseen, true); if (v > m) m = v; c[x]++; }
           c[d]--;
           ev += unseen[d] * m;
