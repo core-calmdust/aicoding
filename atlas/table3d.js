@@ -776,6 +776,82 @@
       g.add(mesh(RB(W, H, D, .45, 3), [side, side, M({ map: face, roughness: .25, clearcoat: .8, bump: false }), side, side, side], 0, H / 2, 0));
       return g;
     },
+    mines() {   // はちみつスイーパー (2026-12-07, the 3D table's simple showcase as the other puzzles): a honey-wood hexagonal tray holding a
+      // comb of 37 pointy-top cells — most opened (cream wax, the bee counts in blue / green / red), a few still capped in glossy honey,
+      // two caps marked with little white flowers, and a round striped bee hovering over the comb
+      const TT = T(), g = new TT.Group(), s = .62, R = 3, sq = Math.sqrt(3);
+      const at = (q, r) => [s * sq * (q + r / 2), s * 1.5 * r];
+      const cells = []; for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (Math.abs(q + r) <= R) cells.push([q, r]);
+      const key = (q, r) => q + ',' + r, bees = new Set(['-2,0', '-2,1', '1,-2', '2,-1', '2,1', '-1,3']), capped = new Set([...bees, '3,-1', '3,0', '-3,3', '0,3', '-3,2']);
+      const flowers = new Set(['-2,0', '1,-2']);
+      const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+      const tray = M({ color: 0xc2802c, roughness: .42, clearcoat: .5 }), trayTop = M({ color: 0x8e5418, roughness: .6 });
+      const tr = mesh(new TT.CylinderGeometry(4.25, 4.45, .4, 6), [tray, trayTop, tray], 0, .2, 0); tr.rotation.y = Math.PI / 6; g.add(tr);
+      const wax = M({ color: 0xfbf1d6, roughness: .55 }), rim = M({ color: 0xe8a33a, roughness: .35, clearcoat: .6 }), cap = M({ color: 0xf0b23c, roughness: .22, clearcoat: .9, clearcoatRoughness: .12 }), capTop = M({ color: 0xf7c95e, roughness: .2, clearcoat: 1, clearcoatRoughness: .1 });
+      const NC = ['', '#2a5fb0', '#2d7a3a', '#c0392b', '#6a2b9a'];
+      // (the digits are drawn turned a quarter: a cylinder's cap maps the picture's up along +x)
+      const numM = {}, num = n => numM[n] || (numM[n] = M({ map: canvasTex('mnN' + n, 128, 128, (c, w, h) => { c.fillStyle = '#fbf1d6'; c.fillRect(0, 0, w, h); c.fillStyle = NC[n]; c.font = '700 92px Jost, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillText(String(n), 0, 5); }), roughness: .55, bump: false }));
+      const cellGeoO = new TT.CylinderGeometry(s * .9, s * .9, .12, 6), rimGeo = new TT.CylinderGeometry(s * .99, s * .99, .3, 6, 1, true), capGeo = new TT.CylinderGeometry(s * .86, s * .92, .3, 6);
+      cells.forEach(([q, r]) => {
+        const [x, z] = at(q, r), k = key(q, r);
+        g.add(mesh(rimGeo, rim, x, .55, z));   // the honey wall round every cell
+        if (capped.has(k)) {
+          g.add(mesh(capGeo, [cap, capTop, cap], x, .62, z));
+          if (flowers.has(k)) {   // a little white flower lying on the cap (the "bee here" mark)
+            const fl = new TT.Group(), pm = M({ color: 0xffffff, roughness: .45 }), cm = M({ color: 0xffc21a, roughness: .35 });
+            for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(new TT.SphereGeometry(.13, 12, 8), pm, Math.cos(a) * .15, 0, Math.sin(a) * .15); p.scale.set(1, .35, 1); fl.add(p); }
+            const c = mesh(new TT.SphereGeometry(.09, 12, 8), cm, 0, .03, 0); c.scale.y = .6; fl.add(c);
+            fl.position.set(x, .8, z); fl.rotation.y = q * .7; g.add(fl);
+          }
+        } else {
+          const n = NB.filter(([dq, dr]) => bees.has(key(q + dq, r + dr))).length;
+          g.add(mesh(cellGeoO, [wax, n ? num(n) : wax, wax], x, .46, z));
+        }
+      });
+      // the bee: a round yellow body with two black bands, bead eyes, pink cheeks, a smile, two glassy wings and feelers
+      const bee = new TT.Group(), yel = M({ color: 0xffd23f, roughness: .3, clearcoat: .7 }), blk = M({ color: 0x2a2118, roughness: .4 });
+      const body = mesh(new TT.SphereGeometry(.5, 24, 16), yel); body.scale.set(1.15, 1, 1); bee.add(body);
+      [-.06, -.34].forEach(x => { const r = .5 * Math.sqrt(1 - (x / .575) ** 2) + .012, b = mesh(new TT.CylinderGeometry(r, r, .13, 28), blk, x, 0, 0); b.rotation.z = Math.PI / 2; bee.add(b); });
+      const st = mesh(new TT.ConeGeometry(.09, .22, 12), blk, -.66, 0, 0); st.rotation.z = Math.PI / 2; bee.add(st);
+      [-.17, .17].forEach(z => { const e = mesh(new TT.SphereGeometry(.065, 12, 8), blk, .5, .1, z); bee.add(e); const ck = mesh(new TT.SphereGeometry(.07, 12, 8), M({ color: 0xff9aa8, roughness: .6 }), .47, -.06, z * 1.55); ck.scale.set(.5, .6, 1); bee.add(ck); });
+      const smile = mesh(new TT.TorusGeometry(.08, .016, 6, 16, Math.PI), blk, .56, -.02, 0); smile.rotation.set(0, Math.PI / 2, Math.PI); bee.add(smile);
+      const wing = M({ color: 0xeaf6ff, roughness: .15, transparent: true, opacity: .72, clearcoat: 1 });
+      [-1, 1].forEach(sd => { const w = mesh(new TT.SphereGeometry(.34, 16, 10), wing, -.08, .45, sd * .22); w.scale.set(1, .25, .62); w.rotation.x = sd * .45; w.castShadow = false; bee.add(w); });
+      [-1, 1].forEach(sd => { const a = mesh(new TT.CylinderGeometry(.018, .018, .34, 6), blk, .36, .5, sd * .14); a.rotation.set(sd * .35, 0, -.55); bee.add(a); bee.add(mesh(new TT.SphereGeometry(.05, 10, 8), blk, .46, .65, sd * .2)); });
+      bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
+      return g;
+    },
+    hashi() {   // 橋をかけろ (2026-12-07, the simple showcase): a tray of shallow teal sea with nine round islands — sand round a grass top
+      // and the island's number — joined by wooden plank bridges (single and double), one link still to build
+      const TT = T(), g = new TT.Group(), u = 1.05, N = 7, W = N * u + 1.2;
+      const sea = canvasTex('hsSea', 512, 512, (c, w, h) => {
+        const gr = c.createRadialGradient(w * .45, h * .4, w * .05, w / 2, h / 2, w * .75); gr.addColorStop(0, '#5cc4c2'); gr.addColorStop(1, '#1f8c93'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 2; for (let i = 0; i < 26; i++) { const x = (i * 97) % w, y = (i * 61) % h; c.beginPath(); c.arc(x, y, 14 + (i % 4) * 6, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+      });
+      const rimM = M({ color: 0xeee3c4, roughness: .7 }), side = M({ color: 0x2b8f95, roughness: .3, clearcoat: .6 });
+      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: sea, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(W + .35) / 2, W + .7, .35], [0, (W + .35) / 2, W + .7, .35], [-(W + .35) / 2, 0, .35, W], [(W + .35) / 2, 0, .35, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .5, d, .1), rimM, x, .25, z)));
+      const P = (i, j) => [(i - (N - 1) / 2) * u, (j - (N - 1) / 2) * u];
+      const IS = { A: [0, 0, 3], B: [4, 0, 3], D: [0, 3, 3], E: [4, 2, 3], F: [6, 2, 3], G: [0, 6, 3], H: [3, 6, 2], I: [3, 4, 2], J: [6, 4, 2] };
+      const BR = [['A', 'B', 2], ['A', 'D', 1], ['B', 'E', 1], ['E', 'F', 2], ['D', 'G', 2], ['G', 'H', 1], ['H', 'I', 1], ['F', 'J', 1]];   // (I–J, one bridge, still to build)
+      const plank = [M({ color: 0xc9924f, roughness: .7 }), M({ color: 0xb98244, roughness: .7 })], rope = M({ color: 0x8a6a45, roughness: .8 });
+      const Y = .5;
+      BR.forEach(([a, b, n]) => {
+        const [x0, z0] = P(IS[a][0], IS[a][1]), [x1, z1] = P(IS[b][0], IS[b][1]), L = Math.hypot(x1 - x0, z1 - z0) - 1.0, ang = Math.atan2(x1 - x0, z1 - z0);
+        const bg = new TT.Group(); bg.position.set((x0 + x1) / 2, Y, (z0 + z1) / 2); bg.rotation.y = ang; g.add(bg);
+        const offs = n === 2 ? [-.2, .2] : [0], pw = n === 2 ? .22 : .38, k = Math.max(2, Math.round(L / .2));
+        offs.forEach(o => {
+          for (let i = 0; i < k; i++) bg.add(mesh(new TT.BoxGeometry(pw, .06, .15), plank[i % 2], o, 0, -L / 2 + (i + .5) * L / k));
+          [-1, 1].forEach(sd => { const r = mesh(new TT.CylinderGeometry(.022, .022, L, 6), rope, o + sd * (pw / 2 - .02), .1, 0); r.rotation.x = Math.PI / 2; bg.add(r); });
+        });
+      });
+      const sand = M({ color: 0xead9a8, roughness: .85 }), grass = M({ color: 0x5f9e6e, roughness: .6 });
+      const numM = {}, num = n => numM[n] || (numM[n] = M({ map: canvasTex('hsN' + n, 128, 128, (c, w, h) => { c.fillStyle = '#5f9e6e'; c.fillRect(0, 0, w, h); c.font = '800 80px "Zen Maru Gothic", Fredoka, Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 12; c.strokeStyle = '#f5f1df'; c.lineJoin = 'round'; c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.strokeText(String(n), 0, 5); c.fillStyle = '#245a3a'; c.fillText(String(n), 0, 5); }), roughness: .5, bump: false }));
+      Object.values(IS).forEach(([i, j, n]) => { const [x, z] = P(i, j);
+        g.add(mesh(new TT.CylinderGeometry(.5, .56, .36, 28), sand, x, .5, z));
+        g.add(mesh(new TT.CylinderGeometry(.4, .42, .1, 28), [grass, num(n), grass], x, .73, z)); });
+      return g;
+    },
     hitofude() {   // ひとふでライン: a chunky toy tablet showing the house of Nicholas half drawn — grey grooves, raised glossy green ink,
       // green dots and a glowing ring at the pen; green bars at the top and bottom (the game's screen); a green stylus beside it
       const TT = T(), g = new TT.Group(), W = 7.2, D = 9.2, H = .5;
