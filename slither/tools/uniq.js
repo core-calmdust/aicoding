@@ -4,7 +4,7 @@
 // (local enumeration of corner pairs and no-small-loop: both sound) and marked so
 const E = require('../engine.js'), fs = require('fs');
 const S = require('../stages.json'), D = require('../daily.json'), V = require('../variants.json');
-const all = []; S.levels.forEach((L, l) => L.s.forEach((J, i) => all.push([`${l + 1}-${i + 1}`, J]))); ['e', 'm', 'h'].forEach(k => D[k].forEach((J, i) => all.push([`d${k}${i}`, J]))); V.sets.forEach(s => s.s.forEach((J, i) => all.push([`v${s.k}${i}`, J])));
+const all = []; S.levels.forEach((L, l) => L.s.forEach((J, i) => all.push([`${l + 1}-${i + 1}`, J]))); ['e', 'm', 'h', 'e2'].forEach(k => (D[k] || []).forEach((J, i) => all.push([`d${k}${i}`, J]))); V.sets.forEach(s => s.s.forEach((J, i) => all.push([`v${s.k}${i}`, J])));
 const OUT = process.env.UNIQ_OUT || '/tmp/slither-uniq.jsonl', done = new Set(fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l).k) : []);
 function count(P, tier, budget) {
   let found = 0, sol = null, nodes = 0, over = false;

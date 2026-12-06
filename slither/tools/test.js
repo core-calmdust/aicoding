@@ -54,11 +54,11 @@ function checkPuzzle(J, name, opt = {}) {
 const seen = new Set();
 let n = 0;
 ST.levels.forEach((L, l) => {
-  t(`LEVEL ${l + 1} has 30`, L.s.length === 30);
+  t(`LEVEL ${l + 1} has ${L.intro ? 15 : 30}`, L.s.length === (L.intro ? 15 : 30)); t(`only LEVEL 1 is the small boards' level`, !L.intro === (l > 0));
   L.s.forEach((J, s) => { const k = J.w + 'x' + J.h + J.c; t(`stage ${l + 1}-${s + 1} not a repeat`, !seen.has(k)); seen.add(k); checkPuzzle(J, `stage ${l + 1}-${s + 1}`); n++;
     t(`stage ${l + 1}-${s + 1} target time`, J.tm >= 50 && J.tm <= 9000, J.tm); });
 });
-['e', 'm', 'h'].forEach(k => { t('daily pool ' + k, DL[k] && DL[k].length >= (k === 'h' ? 60 : 100), DL[k] && DL[k].length); (DL[k] || []).forEach((J, i) => { checkPuzzle(J, `daily ${k}${i}`); n++; }); });
+['e', 'm', 'h', 'e2'].forEach(k => { t('daily pool ' + k, DL[k] && DL[k].length >= (k === 'h' ? 60 : 100), DL[k] && DL[k].length); (DL[k] || []).forEach((J, i) => { checkPuzzle(J, `daily ${k}${i}`); n++; }); });
 VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S.s.forEach((J, i) => { checkPuzzle(J, `variant ${S.k}-${i + 1}`); n++; if (S.k === 'time') t(`variant time ${i + 1} limit`, J.tl >= 20, J.tl); if (S.k === 'shape') t(`variant shape ${i + 1} shaped`, J.c.includes('#') && !!J.t); }); });
 
 // ---- the difficulty curve
@@ -71,13 +71,18 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
   t('last LEVEL well above the first', dN >= d1 * 2, d1 + ' → ' + dN);
   // only the first LEVEL's opening stages are counting-only (超初級は数問)
   let easy = 0; ST.levels.forEach(L => L.s.forEach(J => { if (J.g === 1) easy++; })); t('counting-only stages are few (≤ 6)', easy <= 6, easy);
-  ST.levels.forEach((L, l) => L.s.forEach((J, s) => { if (!(l === 0 && s < 4)) t(`fun ${l + 1}-${s + 1} ≥ 45`, J.q >= 45, J.q); }));
+  ST.levels.forEach((L, l) => L.s.forEach((J, s) => { if (!(l === 1 && s < 4) && !(l === 0 && s < 2)) t(`fun ${l + 1}-${s + 1} ≥ 45`, J.q >= 45, J.q); }));
   // tiers per level as planned (2026-12-05, gentler): colours from LEVEL 6 (150 stages of counting and shapes first), supposing from LEVEL 16
   ST.levels.forEach((L, l) => { const mx = Math.max(...L.s.map(x => x.g)); t(`LEVEL ${l + 1} uses no technique beyond its group`, mx <= L.g, mx + ' > ' + L.g); });
-  t('LEVEL 6 brings colours', ST.levels[5].r === 'c'); t('LEVEL 16 brings supposing', ST.levels[15].r === 't');
-  { const first = ST.levels.findIndex(L => L.s.some(x => x.g >= 3)); t('the first new technique within the first 150 stages', first >= 0 && first <= 5, first + 1); t('no supposing before LEVEL 16', ST.levels.slice(0, 15).every(L => L.s.every(x => x.g < 4))); }
+  t('LEVEL 7 brings colours', ST.levels[6].r === 'c'); t('LEVEL 17 brings supposing', ST.levels[16].r === 't');
+  // (2026-12-06) LEVEL 1 「ちいさな輪」: 5×4 then 6×4, counting and corner shapes only, the first two by counting alone
+  t('LEVEL 1: 5×4 then 6×4', ST.levels[0].s.every((J, i) => (i < 8 ? J.w === 5 : J.w === 6) && J.h === 4)); t('LEVEL 1: the first two by counting alone', ST.levels[0].s.slice(0, 2).every(J => J.g === 1));
+  { const first = ST.levels.findIndex(L => L.s.some(x => x.g >= 3)); t('the first new technique within the first 165 stages', first >= 0 && first <= 6, first + 1); t('no supposing before LEVEL 17', ST.levels.slice(0, 16).every(L => L.s.every(x => x.g < 4))); }
   // today's puzzles one step down (2026-12-05): no colours or supposing in any tier, かんたん a small board
-  t('daily: grade ≤ 2 in every tier', ['e', 'm', 'h'].every(k => DL[k].every(x => x.g <= 2))); t('daily easy is 5×5', DL.e.every(x => x.w * x.h <= 25));
+  t('daily: grade ≤ 2 in every tier', ['e', 'm', 'h', 'e2'].every(k => DL[k].every(x => x.g <= 2))); t('daily easy is 5×5', DL.e.every(x => x.w * x.h <= 25));
+  // (2026-12-06) かんたん from 12/07: 5×4 and 6×4, one size a day then the other, none of them a LEVEL 1 stage, easier than the 5×5 ones
+  { const n = DL.e2.length, d0 = Date.UTC(2026, 0, 1), alt = Array.from({ length: n }, (_, d) => DL.e2[E.dailyIndex(new Date(d0 + d * 864e5).toISOString().slice(0, 10), 'e2', n)]).every((J, d) => J.h === 4 && J.w === (d % 2 ? 6 : 5));
+    t('daily e2: 5×4 / 6×4 day by day', alt); const l1 = new Set(ST.levels[0].s.map(J => J.c)); t('daily e2: no LEVEL 1 stage', DL.e2.every(J => !l1.has(J.c))); t('daily e2 easier than the 5×5 かんたん', med(DL.e2.map(x => x.d)) <= med(DL.e.map(x => x.d))); }
   const dd = ['e', 'm', 'h'].map(k => med(DL[k].map(x => x.d))); t('daily easy < normal < hard', dd[0] < dd[1] && dd[1] < dd[2], dd.join(' < '));
 }
 
@@ -92,7 +97,7 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
   ST.levels.forEach((L, l) => seq(L.s, 'LEVEL ' + (l + 1)));
   VR.sets.forEach(S => seq(S.s, 'variant ' + S.k));
   // today's puzzles, day after day (the order dailyIndex plays them)
-  ['e', 'm', 'h'].forEach(k => { const n = DL[k].length, d0 = Date.UTC(2026, 0, 1); seq(Array.from({ length: n + 1 }, (_, d) => DL[k][E.dailyIndex(new Date(d0 + d * 864e5).toISOString().slice(0, 10), k, n)]), 'daily ' + k + ' day'); });
+  ['e', 'm', 'h', 'e2'].forEach(k => { const n = DL[k].length, d0 = Date.UTC(2026, 0, 1); seq(Array.from({ length: n + 1 }, (_, d) => DL[k][E.dailyIndex(new Date(d0 + d * 864e5).toISOString().slice(0, 10), k, n)]), 'daily ' + k + ' day'); });
   // the same loop never twice in a level
   ST.levels.forEach((L, l) => { const seen2 = new Set(); L.s.forEach((J, i) => { const k = [...ls(J)].join(','); t(`LEVEL ${l + 1} loop ${i + 1} unique`, !seen2.has(k)); seen2.add(k); }); });
   console.log(`similarity: worst numbers ${worstC.toFixed(2)}, worst loop ${worstL.toFixed(2)} (stages in a row)`);
@@ -109,7 +114,7 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
     t(`hints reach the answer (${i})`, done, 'steps ' + steps);
   });
   // a wrong line is pointed out first
-  const J = ST.levels[3].s[0], P = E.parse(J), sol = E.solution(P), m = new Uint8Array(P.G.nE);
+  const J = ST.levels[4].s[0], P = E.parse(J), sol = E.solution(P), m = new Uint8Array(P.G.nE);
   const wrongE = sol.findIndex((v, e) => !v && P.G.exist[e]); m[wrongE] = 1;
   const h = E.hint(P, m); t('hint points out the wrong line', h && h.type === 'wrong' && h.edges.includes(wrongE));
 }
@@ -117,7 +122,7 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
 // ---- the daily pick
 {
   const start = Date.UTC(2026, 0, 1); let okAll = true; const seenE = new Set();
-  for (let d = 0; d < 365 * 3; d++) { const dt = new Date(start + d * 864e5).toISOString().slice(0, 10); for (const k of ['e', 'm', 'h']) { const i = E.dailyIndex(dt, k, DL[k].length); if (!(i >= 0 && i < DL[k].length)) okAll = false; if (k === 'e' && d < DL.e.length) seenE.add(i); } }
+  for (let d = 0; d < 365 * 3; d++) { const dt = new Date(start + d * 864e5).toISOString().slice(0, 10); for (const k of ['e', 'm', 'h', 'e2']) { const i = E.dailyIndex(dt, k, DL[k].length); if (!(i >= 0 && i < DL[k].length)) okAll = false; if (k === 'e' && d < DL.e.length) seenE.add(i); } }
   t('daily index in range for 3 years', okAll);
   t('daily easy: every puzzle once per cycle', seenE.size === DL.e.length, seenE.size + '/' + DL.e.length);
   t('daily index stable', E.dailyIndex('2026-12-04', 'm', 120) === E.dailyIndex('2026-12-04', 'm', 120));
