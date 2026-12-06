@@ -2532,3 +2532,25 @@ html body .pauseov .pcard>b:not(#z) *{color:var(--text)!important}
 html body .pauseov .pkeys{color:var(--mute)!important;text-shadow:none!important}
 html body .pauseov .cscene{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--line)!important}
 body[data-aq=night] .pauseov .cscene{box-shadow:0 0 0 3px #23365c,0 0 0 6px #0b162e!important}
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「あなたのばん（ルールコース）も暗い」「ルールコース、右上の数字の表示もおかしいので修正」)
+   · the turn's tag and 「お手本を見る」 are glass plates in the page's ink (they were a brown board with blue letters, and a dark slab);
+   · the steps: a row of even squares on one line — the step you are on is one whole accent key (it was cut by the row's height). */
+html body .hfr-mode:not(#z){background:none!important;box-shadow:none!important;border-radius:0!important;border-style:solid!important;border-width:8px!important;border-image:var(--bx-plate) 4 fill / 8px / 0 stretch!important;padding:0 6px!important;color:var(--text)!important;font-weight:700}
+html body .hfr-mode:not(#z) *{color:var(--text)!important}
+html body .hfr-mode i{border-radius:0!important;background:var(--mute)!important}
+html body .hfr-mode[data-m=demo] i,html body .hfr-mode[data-m=turn] i{background:var(--accf)!important}
+html body .hfr-replay:not(#z){background:none!important;box-shadow:none!important;border-radius:0!important;border-style:solid!important;border-width:8px!important;border-image:var(--bx-key) 4 fill / 8px / 0 stretch!important;padding:2px 10px!important;color:var(--text)!important;min-height:0!important}
+html body .hfr-replay:not(#z) *{color:var(--text)!important}
+html body .hfr-prog:not(#z){display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;height:44px!important;overflow:visible!important;align-items:center!important}
+html body .hfr-prog button:not(#z){width:36px!important;height:36px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;justify-self:center!important;display:grid!important;place-items:center!important;transform:none!important;line-height:1!important;font-size:var(--fs-2)!important;z-index:1}
+html body .hfr-prog button:not(.cur):not(#z){background:var(--card)!important;border:0!important;box-shadow:inset 0 0 0 2px var(--line)!important;color:var(--mute)!important}
+html body .hfr-prog button:is(.ok,.done):not(.cur):not(#z){box-shadow:inset 0 0 0 2px var(--acc2)!important;color:var(--acc2)!important}
+html body .hfr-prog button:is(.ok,.done):not(.cur):not(#z) *{color:var(--acc2)!important}
+html body .hfr-prog button.cur:not(#z){border-style:solid!important;border-width:8px!important;border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important;box-shadow:none!important}
+html body .hfr-prog button.cur:not(#z)>*{margin:-8px}
+html body .hfr-prog :is(.hfr-track,.hfr-fill){height:2px!important;margin-top:-1px!important;border-radius:0!important}
+html body .hfr-prog .hfr-fill{background:var(--acc2)!important}
+body[data-aq=day] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z),body[data-aq=day] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z) *{color:#1f3a4c!important}
+body[data-aq=night] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z),body[data-aq=night] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z) *{color:#e8eef8!important}
+@media (max-width:999px){html body .hfr-prog:not(#z){display:none!important}}

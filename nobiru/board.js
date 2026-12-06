@@ -70,12 +70,15 @@ Painter.prototype.layout = function (P, box) {
   this.P = P; const w = P.w, h = P.h;
   this.LW = w * R + MG * 2; this.LH = h * R + MG * 2;
   const L0 = box.left || 0, avW = box.W - L0 - box.pad * 2, avH = box.H - box.top - box.pad * 2;   // (left: device px kept free at the left, a phone held sideways)
-  let k = Math.min(avW / this.LW, avH / this.LH, (box.max || 1e9) / R);
+  // (2026-12-07 ユーザー「上の方に出てくるチンアナゴの演出が見切れるので、盤を少し小さめ（見切れない程度）にする」) box.peek: keep room above the
+  // frame for the friends that rise over it at the clear (a head and a neck: 18 pixels over the rim)
+  const ex = box.peek ? Math.max(0, RIM + 18 - MG) : 0;
+  let k = Math.min(avW / this.LW, avH / (this.LH + ex), (box.max || 1e9) / R);
   // whole device pixels per pixel; from 6 up, quarter steps (a pixel is then 6–7 device pixels: the 1-pixel difference cannot be
   // seen, and the cells keep 40 css px on a 360 px phone); only tiny pictures go below one
   k = k >= 3 ? Math.floor(k * 4) / 4 :   /* (review 5: 4 px steps of a cell from k 4 up) */ k >= 1 ? Math.floor(k) : Math.max(.25, k);
   this.k = k; this.cs = k * R; this.rim = RIM * k; this.hgt = HG * k;
-  const ox = Math.round(L0 + (box.W - L0 - this.LW * k) / 2), oy = Math.round(box.top + box.pad + (avH - this.LH * k) / 2);
+  const ox = Math.round(L0 + (box.W - L0 - this.LW * k) / 2), oy = Math.round(box.top + box.pad + ex * k + (avH - (this.LH + ex) * k) / 2);
   this.x0 = ox + MG * k; this.y0 = oy + MG * k;   // the grid's top-left corner (device px)
   for (const c of [this.low, this.shc, this.ov]) { c.width = this.LW; c.height = this.LH; }
   this.img = this.lx.createImageData(this.LW, this.LH); this.buf = new Uint32Array(this.img.data.buffer);
@@ -375,7 +378,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.hero ? 96 : opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
+    pt.layout(P, { W, H, top, left, peek: !opts.mini && innerWidth >= 700 && innerHeight >= 600, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.hero ? 96 : opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
     pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
     if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)

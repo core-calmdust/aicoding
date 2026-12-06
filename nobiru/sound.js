@@ -159,13 +159,17 @@ addEventListener('focus', () => revive(false));
    limiter (a tanh curve scaled to 0.89 = −1 dBFS, so the sum can never go past it); each kind of sound (a step, a step back, the hint,
    the clear …) has its own voices: a repeat within the gap is skipped, past the voice count the oldest voice fades out in ~15 ms, and a
    quick run of steps gets a little softer each step (the climbing notes stay a staircase, not a pile) */
-const CEIL = 0.891;
+/* (2026-12-07 ユーザー「そもそもの音量がめちゃデカいので（RMSでみたら-7くらいまである）そこまでギチギチに詰めないでいいです」) the chain was
+   pressing everything up against the ceiling (a hard compressor with its make-up gain, then a curve that raised quiet sound by half).
+   Now: the sum is turned down first (TRIM), a gentle compressor only catches a pile of sounds, and the curve is close to a straight
+   line that bends near its ceiling (−3 dBFS). tools/soundrms.js: the loudest 300 ms of a burst stays at or under −14 dBFS. */
+const CEIL = 0.708, TRIM = 0.5, DRIVE = 0.9;
 function limiter(c) {
-  const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.002; comp.release.value = 0.12;
-  const n = 2048, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = CEIL * Math.tanh(x * 1.6) / Math.tanh(1.6); }
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.15;
+  const n = 2048, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = CEIL * Math.tanh(x * DRIVE) / Math.tanh(DRIVE); }
   const sh = c.createWaveShaper(); sh.curve = curve; sh.oversample = '2x';
   const pre = c.createGain(); pre.gain.value = 1;   // (the shaper maps ±1 → ±CEIL; louder input is clamped by its curve's ends)
-  comp.connect(pre); pre.connect(sh); sh.connect(c.destination); return comp;
+  const trim = c.createGain(); trim.gain.value = TRIM; trim.connect(comp); comp.connect(pre); pre.connect(sh); sh.connect(c.destination); return trim;
 }
 let voice = null, nogate = false, offline = false; const VO = {};
 const VK = { step: [2, 0.04], back: [2, 0.04], bonk: [1, 0.08], hint: [1, 0.15], clear: [1, 0.3], eat: [2, 0.05], warp: [1, 0.12], chime: [1, 0.12] };
