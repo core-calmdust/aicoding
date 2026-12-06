@@ -1379,6 +1379,17 @@ static inline void h9SetPk(int ply) {
   u32 kp = 0; for (int s_ = 0; s_ < 81; s_++) { const int p = board[s_]; if (p && typeOf(p) == FU) kp ^= (u32)ZB_L[s_ * 32 + p]; }
   h9Pk[ply] = (int)((kp ^ (kp >> 13)) & (H9_PB - 1));
 }
+/* (2026-12-06) the bucket is the parent's unless the move that led here moved, promoted, captured or dropped a pawn — the 81
+   squares are read only then (and when the parent's bucket is not this thread's own: its position's key is kept with it).
+   The same buckets as before, 8% of the time of a search v9 node. */
+static TLS i32 h9PkH[NBUF + 8];
+static inline void h9SetPkInc(int ply) {
+  if (ply >= 1 && sp >= 1 && h9PkH[ply - 1] && h9PkH[ply - 1] == stHL[sp - 1]) {
+    const int m = stMove[sp - 1], pt = m ? typeOf(board[(m >> 7) & 127]) : 0;
+    if (!m || (pt != FU && !(pt == TO && ((m >> 14) & 1)) && typeOf(stCap[sp - 1]) != FU)) { h9Pk[ply] = h9Pk[ply - 1]; h9PkH[ply] = hl; return; }
+  }
+  h9SetPk(ply); h9PkH[ply] = hl;
+}
 static inline i16 *h9c(int at, int i, int k) { return at >= i && ckS[at - i] >= 0 ? &contH[(i & 1) ^ 1][ckS[at - i] * CK + k] : 0; }
 static inline int h9cv(int i, int k) { const i16 *e = h9c(sp, i, k); return e ? *e : 0; }
 static inline int h9Order(int us, int m, int ply) {
@@ -1407,6 +1418,7 @@ static void h9UpdQuiet(int us, int m, int b, int ply, int inChk) {
   h9UpdCont(sp, k, b * 750 / 1024, inChk);
   h9g(&h9Pawn[h9Pk[ply]][us][k], b * (b > -4 ? 1104 : 459) / 1024, 8192);
 }
+static TLS int lmrRed[NBUF + 8];   /* by ply: how many plies the move being searched was reduced (P10 reads the parent's) */
 static inline void contUpd(int k, int b) {   /* the continuation histories alone (k = mKey of the move, the board before it) */
   if (sp >= 1 && ckS[sp - 1] >= 0) gravS(&contH[0][ckS[sp - 1] * CK + k], b);
   if (sp >= 2 && ckS[sp - 2] >= 0) gravS(&contH[1][ckS[sp - 2] * CK + k], b);
@@ -1615,7 +1627,11 @@ static void order2Caps(i32 *moves, i32 *scores, int n, int ttm) {
   for (int i = 0; i < n; i++) {
     int m = moves[i], f = m & 127, cap = board[(m >> 7) & 127];
     if (m == ttm) { scores[i] = 1 << 30; continue; }
-    if (cap) { int sv = see(m); scores[i] = sv < 0 ? -10000000 + sv : 100000000 + VALUE[typeOf(cap)] * 16 + (f > 80 ? 0 : capH[capIdx(m)]); }
+    if (cap) { int sv = see(m); const int ch_ = f > 80 ? 0 : capH[capIdx(m)];
+      /* (P13, 2026-12-06: as YaneuraOu, a capture counts as a losing one only when the exchange loses more than an 18th of what
+         it is ordered by — the piece taken times 7 plus its history; P13 = 100 for that, 0: any loss) */
+      const int thr_ = P[13] ? -(VALUE[typeOf(cap)] * 7 + ch_) * P[13] / 1800 : 0;
+      scores[i] = sv < (thr_ < 0 ? thr_ : 0) ? -10000000 + sv : 100000000 + VALUE[typeOf(cap)] * 16 + ch_; }
     else scores[i] = 90000000 + VALUE[typeOf(board[f]) + 8] - VALUE[typeOf(board[f])];
   }
 }
@@ -1684,7 +1700,7 @@ static double qsearch2(double alpha, double beta, int ply, int pvNode, int qd) {
   i32 *moves = moveBuf[ply], *scores = scoreBuf[ply];
   EvMask ev; if (inChk) evMask(&ev);
   int n = inChk ? genEv(moves, 0, &ev) : gen(moves, 1);
-  if (inChk) { if (H9) h9SetPk(ply); orderMoves(moves, scores, n, ttm, ply); } else order2Caps(moves, scores, n, ttm);
+  if (inChk) { if (H9) { h9SetPk(ply); h9PkH[ply] = 0; } orderMoves(moves, scores, n, ttm, ply); } else order2Caps(moves, scores, n, ttm);
   int legal = 0, mcq = 0;
   PickBlocks *pk = &pkT[ply]; pk->nb = 0;
   for (int i = 0; i < n; i++) {
@@ -1764,7 +1780,7 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int ex = exclM[ply];
   int hit = 0, ttm = 0, ttD = -1, ttF = 0, ttPv = pvNode; double ttS = 0, rawEval = -INF;
   if (h9Seen != h9Epoch) h9Sync();
-  if (H9) { h9SetPk(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
+  if (H9) { h9SetPkInc(ply); h9Chk[ply] = inChk; h9St[ply] = 0; h9Mc[ply] = 0; h9Hit[ply] = 0; }
   if (!ex || P[3]) {   /* (P3, 2026-12-04: the search with a move excluded reads the table too, as YaneuraOu — the entry's move, depth and evaluation; it never cuts on it and never stores) */
     TT2E *e = tt2Probe(&hit); ST(stProbe++); ST(stPv += pvNode);
     if (H9) h9Hit[ply] = hit;
@@ -1793,6 +1809,14 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
   const int corrOn = CORR_P && !inChk;
   if (corrOn) rawEval += corrGet(ply);
   evSt[ply] = rawEval;
+  /* (P10, 2026-12-06) hindsight, as Stockfish / YaneuraOu: a move that was reduced 3 plies or more and after which the
+     opponent's static evaluation did not get worse is read a ply deeper after all; one reduced 2 or more after which both
+     sides' evaluations add up well above zero (the reduced side lost ground) a ply shallower */
+  if (P[10] && !inChk && !ex && ply >= 1 && lmrRed[ply - 1] >= 2 && evSt[ply - 1] > -INF + 1) {
+    const int pr_ = lmrRed[ply - 1];
+    if (pr_ >= 3 && !(rawEval > -evSt[ply - 1])) depth++;
+    if (pr_ >= 2 && depth >= 2 && rawEval + evSt[ply - 1] > P[10]) depth--;
+  }
   /* (history v9) the quiet move that led here is credited by what it did to the static evaluation, at every node: this is
      what drives the main table of the moves that lose ground far below zero (YaneuraOu: -3700 on average for the late quiet
      moves of all nodes, against -500 without it), and so what lets the pruning take them as a few plies shallower */
@@ -1987,7 +2011,9 @@ static double search2(int depth, double alpha, double beta, int ply, int pvNode,
         const int lim = ply < rootDepth * 2 ? P[92] : 0, e = -r / 1024;
         int d = nd + (e < lim ? e : lim); if (d < 1) d = 1; d += pvNode; ST(stLmr += (d < nd));
         ST(stLr[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15]++); ST(stLd[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15] += nd - d);
+        lmrRed[ply] = nd - d;
         v = -search2(d, -alpha - 1, -alpha, ply + 1, 0, 1);
+        lmrRed[ply] = 0;
         ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][0] += (d < nd)); ST(stRe[pvNode ? 0 : cutNode ? 1 : 2][depth < 15 ? depth : 15][1] += (d < nd && v > alpha));
         if (v > alpha) {
           nd += (d < nd && v > best + P[95]) - (v < best + P[96]);
