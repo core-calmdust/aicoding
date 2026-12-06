@@ -882,7 +882,7 @@ function shareResult(R0) {
   else { tag = `LEVEL ${R0.l + 1} · ${t('lv.' + (R0.l + 1))}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${t('title')} LEVEL ${R0.l + 1}-${R0.s + 1} ⏱${time} ${'★'.repeat(R0.stars)}`; }
   let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; const m = /<svg[\s\S]*<\/svg>/.exec(h || ''); av = m ? m[0] : ''; } catch (e) {}
   const url = location.origin + location.pathname.replace(/index\.html$/, '');
-  ShareCard.open({ lang: LANG, color: '#3fb8c8', color2: '#e9f6f8', brandColor: '#2a8f9c', pic: '../images/atlas/slither.webp', game: t('title'), tag, head: time, sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'slither', lang: LANG, color: '#3fb8c8', color2: '#e9f6f8', brandColor: '#2a8f9c', pic: '../images/atlas/slither.webp', game: t('title'), tag, head: time, sub, name: DB.name || '', avatar: av,
     text: line, url, file: 'number-loop.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
 }
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }

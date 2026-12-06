@@ -3,14 +3,19 @@
    itself is tied to the portal (its styles live in atlas/home.css, its text is "game — result #世界のボドゲ大百科", its link is the
    portal's game page and its card goes to the portal's share Worker), so this file takes its words (TX), its social sites and its
    drawing, and lets the page give the share text and the link itself (a daily puzzle: a short Wordle-like line that gives nothing
-   of the answer away). Nothing is sent anywhere: the picture is made in the page, the player picks where it goes.
+   of the answer away).
+   (2026-12-07 ユーザー「リンクのプレビューを画像にする」) As the 大百科 does, the card drawn here is sent to the share Worker
+   (workers/atlas-share/, the same CFG as atlas/share.js) with a Turnstile token; the link it gives back (…/g/<game>/<id>) has
+   this very card as its preview, and sends a person who opens it on to the game's page. While it is on its way the buttons that
+   carry the link (the sites, 共有する, テキストをコピー) wait, dimmed; when it fails (no network, the free plan's 1,000 a day used
+   up) the link stays the game's page. The player still picks where it goes.
    - the card: 1200×630 (the size the social sites show) — the game's picture, its name, the result in big letters, one line under
      it, a tag line over it, the player's avatar and name, the site's name and address
    - the sheet: the picture, the social sites' row (X, LINE, Threads, Bluesky, Facebook, … by language), 共有する (Web Share with the
      picture, where the browser can share files) · 画像を保存 · 画像をコピー (PC) · テキストをコピー. Its own styles (injected once).
-   Contract: ShareCard.open(o) — o: { lang, color, pic (image URL), game, tag, head, sub, name, avatar (svg string), text, url, file,
-             brand, toast(s) }   · ShareCard.draw(o) → canvas   · ShareCard.btn(label, cls) → a button's HTML   · ShareCard.TX
-   Load: <script src="../shared/sharecard.js?v=1"></script> */
+   Contract: ShareCard.open(o) — o: { id (the game's id for the Worker: slither, mines …), lang, color, pic (image URL), game, tag,
+             head, sub, name, avatar (svg string), text, url, file, brand, toast(s) }   · ShareCard.draw(o) → canvas   · ShareCard.btn(label, cls) → a button's HTML   · ShareCard.TX
+   Load:  */
 (() => {
   if (window.ShareCard) return;
   const TX = {
@@ -34,6 +39,8 @@
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const btn = (label, cls, lang) => { if (lang) O.lang = lang; return `<button type="button" class="${cls || 'scbtn'}">${ICON}<span>${esc(label || X('btn'))}</span></button>`; };
+  // the share Worker (workers/atlas-share/README.md) — the same as atlas/share.js CFG; both empty = nothing is sent
+  const CFG = { api: 'https://atlas-share.boardgameatlas.workers.dev', sitekey: '0x4AAAAAAGbIvb3sJlR1Bw9X' };
   const FONT = '"Zen Maru Gothic","Jost","Noto Sans JP","Noto Sans Devanagari","Noto Sans Arabic",system-ui,sans-serif';
   const CSS = `
 .scov{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(12,14,22,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
@@ -53,8 +60,11 @@
 .scsn:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 @media (max-width:420px){.scsns{gap:8px}.scsn{width:44px;height:44px}.scsn svg{width:20px;height:20px}}
 .sca{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.sca button{flex:1 1 150px;min-width:0;min-height:46px;white-space:nowrap;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:16px;padding:0 18px;cursor:pointer;background:var(--sc-go,#2fa36b);color:var(--sc-goink,#fff)}
+.scw .scsn,.scw .sca [data-k=share],.scw .sca [data-k=copyT]{opacity:.4;pointer-events:none;animation:scwp 1.2s ease-in-out infinite}
+@keyframes scwp{50%{opacity:.6}}
+.scts{height:0;overflow:hidden;margin-top:-14px}.scts.on{height:auto;overflow:visible;margin-top:0;display:flex;justify-content:center}
 .sca button.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 25%,transparent)}
-@media (prefers-reduced-motion:reduce){.scov,.scp{transition:none}.scld{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.scov,.scp{transition:none}.scld,.scw .scsn,.scw .sca button{animation:none}}`;
   const st = document.createElement('style'); st.id = 'sharecard-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
   // ---- pictures ----
   const load = src => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -118,6 +128,28 @@
   const SNSBY = { ja: 'x line threads bluesky facebook whatsapp', 'zh-TW': 'line x facebook threads bluesky whatsapp', ko: 'x facebook threads line bluesky whatsapp',
     zh: 'weibo x telegram whatsapp facebook bluesky', ru: 'vk telegram x whatsapp facebook bluesky', _: 'x whatsapp facebook threads bluesky telegram' };
   const snsRow = () => (SNSBY[L()] || SNSBY._).split(' ').map(k => { const [n, c, d] = SNS[k]; return `<a class="scsn" data-s="${k}" href="#" target="_blank" rel="noopener noreferrer" style="--c:${c}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></a>`; }).join('');
+  // ---- the card's own link (the Worker; as atlas/share.js send()) ----
+  let tsP = null;
+  const tsLoad = () => tsP || (tsP = new Promise((res, rej) => { if (window.turnstile) return res(window.turnstile);
+    const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+    sc.onload = () => window.turnstile ? res(window.turnstile) : rej(); sc.onerror = () => { tsP = null; rej(); }; document.head.appendChild(sc); }));
+  const tsToken = box => tsLoad().then(ts => new Promise((res, rej) => { let id = null;
+    const done = f => v => { box.classList.remove('on'); try { if (id != null) ts.remove(id); } catch (e) {} f(v); };
+    id = ts.render(box, { sitekey: CFG.sitekey, action: 'share', appearance: 'interaction-only', language: L() === 'zh' ? 'zh-cn' : L() === 'zh-TW' ? 'zh-tw' : L(),
+      'before-interactive-callback': () => box.classList.add('on'), 'after-interactive-callback': () => box.classList.remove('on'),
+      callback: done(res), 'error-callback': done(rej), 'expired-callback': done(rej), 'timeout-callback': done(rej) }); }));
+  const jpg = (cv, q) => new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+  async function send(cv, o, el, my) {
+    const box = el.querySelector('.scts');
+    let b = await jpg(cv, .86); if (b && b.size > 290 * 1024) b = await jpg(cv, .7); if (!b || b.size > 290 * 1024 || my !== seq) return null;
+    const tok = await tsToken(box); if (my !== seq) return null;
+    const meta = { g: o.id, p: 1, l: L(), t: `${o.game ? o.game + ' — ' : ''}${o.head || ''}`, d: [o.tag, o.sub, o.brand || 'CALMDUST COLLECTION'].filter(Boolean).join(' · '), n: o.name || '' };
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+    try {
+      const r = await fetch(CFG.api.replace(/\/$/, '') + '/up', { method: 'POST', body: b, signal: ac.signal, headers: { 'content-type': b.type, 'x-turnstile': tok, 'x-share-meta': encodeURIComponent(JSON.stringify(meta)) } });
+      if (!r.ok) return null; const d = await r.json(); return d && typeof d.url === 'string' && d.url.startsWith(CFG.api.replace(/\/$/, '') + '/g/') ? d.url : null;
+    } finally { clearTimeout(tm); }
+  }
   // ---- the sheet ----
   let ov = null, blob = null, seq = 0;
   const close = () => { if (ov) { ov.classList.remove('on'); seq++; if (O.onClose) try { O.onClose(); } catch (e) {} } };
@@ -130,15 +162,20 @@
   }
   async function open(o) {
     O = Object.assign({}, o); const el = sheet(), fname = o.file || 'result.png', file = () => new File([blob], fname, { type: 'image/png' });
-    const text = o.text || `${o.game || ''} ${o.head || ''}`.trim(), link = o.url || location.href.replace(/[?#].*$/, '');
+    const text = o.text || `${o.game || ''} ${o.head || ''}`.trim(); let link = o.url || location.href.replace(/[?#].*$/, '');
     el.dir = L() === 'ar' ? 'rtl' : 'ltr';
-    el.innerHTML = `<div class="scp"><div class="sch"><b>${esc(X('h'))}</b><button type="button" class="scx" aria-label="×">×</button></div><div class="scimg"><span class="scld"></span></div><div class="scsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sca"></div></div>`;
+    el.innerHTML = `<div class="scp"><div class="sch"><b>${esc(X('h'))}</b><button type="button" class="scx" aria-label="×">×</button></div><div class="scimg"><span class="scld"></span></div><div class="scsns" role="group" aria-label="${esc(X('sns'))}">${snsRow()}</div><div class="sca"></div>${CFG.api && CFG.sitekey && o.id ? '<div class="scts"></div>' : ''}</div>`;
     el.querySelector('.scx').onclick = close;
-    el.querySelectorAll('.scsn').forEach(a => { a.href = SNSURL[a.dataset.s](text, link); a.onclick = () => { if (blob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !matchMedia('(pointer: coarse)').matches) navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => o.toast && o.toast(X('snsT')), () => {}); }; });
+    const P = el.querySelector('.scp'); let wait = !!(CFG.api && CFG.sitekey && o.id); P.classList.toggle('scw', wait);
+    const hrefs = () => { el.dataset.link = link; el.querySelectorAll('.scsn').forEach(a => { a.href = SNSURL[a.dataset.s](text, link); }); }; hrefs();
+    el.querySelectorAll('.scsn').forEach(a => { a.onclick = e => { if (wait) { e.preventDefault(); return; } if (blob && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && !matchMedia('(pointer: coarse)').matches) navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => o.toast && o.toast(X('snsT')), () => {}); }; });
     requestAnimationFrame(() => el.classList.add('on'));
     blob = null; const my = ++seq;
     let cv; try { cv = await draw(o); } catch (e) { close(); return; }
     blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob || my !== seq) return;
+    const ready = () => { if (my !== seq || !wait) return; wait = false; P.classList.remove('scw'); };
+    const late = () => { if (my !== seq || !wait) return; if (el.querySelector('.scts.on')) setTimeout(late, 2000); else ready(); };
+    if (wait) { send(cv, o, el, my).then(u => { if (u && my === seq) { link = u; hrefs(); } ready(); }, ready); setTimeout(late, 10000); }   // (the card's own link, when the Worker answers)
     const im = new Image(); im.alt = text.replace(/\n/g, ' '); im.src = URL.createObjectURL(blob); el.querySelector('.scimg').replaceChildren(im);
     let canFiles = false; try { canFiles = !!(navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) {}
     const coarse = matchMedia('(pointer: coarse)').matches, canCopy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
@@ -150,7 +187,7 @@
     const A = el.querySelector('.sca'); A.innerHTML = B.map(([k, l, c]) => `<button type="button" class="${c}" data-k="${k}">${esc(l)}</button>`).join('');
     const toast = s => o.toast && o.toast(s);
     A.querySelectorAll('button').forEach(b => b.onclick = async () => {
-      const k = b.dataset.k;
+      const k = b.dataset.k; if (wait && (k === 'share' || k === 'copyT')) return;
       try {
         if (k === 'share') await navigator.share({ files: [file()], text: text + '\n' + link });
         else if (k === 'save') { const a = document.createElement('a'); a.href = im.src; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast(X('saved')); }
@@ -159,5 +196,5 @@
       } catch (e) { if (e && e.name === 'AbortError') return; if (k === 'copyT') toast(text); }
     });
   }
-  window.ShareCard = { open, draw, btn, close, TX, get isOpen() { return !!(ov && ov.classList.contains('on')); } };
+  window.ShareCard = { open, draw, btn, close, TX, CFG, get isOpen() { return !!(ov && ov.classList.contains('on')); }, get link() { return ov && ov.dataset.link || ''; } };
 })();

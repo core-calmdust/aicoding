@@ -89,8 +89,9 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 - 保存：`aicoding-slither`（ステージ `st`、変わり種 `vst`、途中の盤 `cur` は辺ごとの 0/1/2 の文字列）、`aicoding-slither-daily`、`aicoding-slither-rules`。
 
 ## 結果のシェア（2026-12-07 ユーザー「共有ボタンが欲しい」）
-- 部品は `shared/sharecard.js`（ShareCard）。大百科の `atlas/share.js`（AtlasShare）と同じ共有カード（1200×630：ゲームの絵 images/atlas/slither.webp・名前・結果・プレイヤーのアバターと名前・サイト名と住所）とシート（共有する＝Web Share・画像を保存・画像をコピー（PC）・テキストをコピー・SNS の行）。atlas/share.js はそのままでは使えない（見た目は atlas/home.css、共有文は「ゲーム — 結果 #世界のボドゲ大百科」、リンクは大百科のゲームページ、カードは大百科の共有 Worker に送る）ので、言葉（TX、14言語）・SNS の並び・描き方を引き継いだ共通の部品にした。何もどこにも送らない（画像は端末の中で作る）。
+- 部品は `shared/sharecard.js`（ShareCard）。大百科の `atlas/share.js`（AtlasShare）と同じ共有カード（1200×630：ゲームの絵 images/atlas/slither.webp・名前・結果・プレイヤーのアバターと名前・サイト名と住所）とシート（共有する＝Web Share・画像を保存・画像をコピー（PC）・テキストをコピー・SNS の行）。atlas/share.js はそのままでは使えない（見た目は atlas/home.css、共有文は「ゲーム — 結果 #世界のボドゲ大百科」、リンクは大百科のゲームページ、カードは大百科の共有 Worker に送る）ので、言葉（TX、14言語）・SNS の並び・描き方を引き継いだ共通の部品にした。画像は端末の中で作り、リンクのプレビュー用に共有の Worker へ送る（下）。
 - 置き場所：クリアの結果カード（今日の問題・ステージ・変わり種）の「結果をシェア」（44px、ボタンの並びの上の行）。ホームの今日の問題の札：解いた段の右上に丸いボタン（44px）。
+- リンクのプレビュー（2026-12-07 ユーザー「リンクのプレビューを画像にする」）：大百科と同じく、描いたカードを共有の Worker（workers/atlas-share/）へ送り、返ってきたリンク `…/g/slither/<ID>` を共有文と SNS に使う（そのページの og:image が結果カード、開くと slither/ へ。30日で期限切れ、その後は slither/ へ）。送れないとき（上限・通信なし）は slither/ のリンク。
 - 共有文：今日の問題は答えの線を明かさない1行「すうじループ 12/8 ふつう ⏱1:23.4 ★★★」と URL。ステージ「すうじループ LEVEL 3-12 ⏱…」、変わり種「すうじループ タイムアタック 5 ⏱…」。
 - 検査：`node slither/tools/share.js [baseURL]`（iPhone 相当・PC、実タップ）。
 
