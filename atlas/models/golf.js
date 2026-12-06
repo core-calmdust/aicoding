@@ -353,19 +353,45 @@
     const TT = T(), key = [m0.roughness < .45 ? 's' : 'm', m0.metalness.toFixed(1), m0.flatShading ? 1 : 0, m0.side, em.toFixed(1), tr ? m0.opacity.toFixed(2) + (m0.depthWrite ? 'w' : '') : ''].join('|'); if (FUSEM[key]) return FUSEM[key];
     const fm = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: m0.roughness, metalness: m0.metalness, flatShading: m0.flatShading, side: m0.side, transparent: !!tr, opacity: tr ? m0.opacity : 1, depthWrite: tr ? m0.depthWrite : true });
     if (em > 0) { fm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); }; fm.customProgramCacheKey = () => 'gffuse' + em.toFixed(3); }
-    return FUSEM[key] = fm;
+    fm.userData.fk = key; fm.userData.em = em; return FUSEM[key] = fm;
   }
+  /* (2026-12-07 最適化の見直し) one draw for all the props of a kind. After fuse() a hole of 160 trees was still 160 draws (and 160 more
+     into the shadow map). batchProps() writes every prop's fused mesh into one geometry per kind of surface, each prop a range of its
+     vertices, with an alpha per vertex: 1 = solid. Two meshes share that geometry — the solid one draws the vertices at alpha 1 (alpha
+     test), the see-through one only those the game has faded (a prop between the eye and the ball: fadeProp() writes .28 into its range)
+     and is hidden while nothing is faded. The props' own meshes stay in the tree, unseen, as boxes for the game's test of what hides the
+     ball (their geometry is replaced by an empty one that keeps the bounding box). */
+  const BATM = {};
+  function batMat(fm, faded) {
+    const TT = T(), key = fm.userData.fk + (faded ? '|f' : '|s'); if (BATM[key]) return BATM[key]; const em = fm.userData.em || 0;
+    const m = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: fm.roughness, metalness: fm.metalness, flatShading: fm.flatShading, side: fm.side, transparent: !!faded, depthWrite: !faded, alphaTest: faded ? 0 : .5 });
+    m.onBeforeCompile = sh => { let f = sh.fragmentShader; if (faded) f = f.replace('void main() {', 'void main() {\n        if (vColor.a > .9) discard;'); if (em > 0) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); sh.fragmentShader = f; };
+    m.customProgramCacheKey = () => 'gfbat' + (faded ? 'f' : 's') + em.toFixed(3);
+    return BATM[key] = m;
+  }
+  function batchProps(g) {
+    const TT = T(), B = new Map(), v = new TT.Vector3();
+    for (const root of g.children) { if (!root.userData || !root.userData.prop || root.userData.nofuse || root.userData.flag) continue; root.updateMatrix(); for (const c of root.children) if (c.isMesh && c.userData.fused && c.material.userData.fk) { let L = B.get(c.material); if (!L) B.set(c.material, L = []); L.push([root, c]); } }
+    B.forEach((L, fm) => { if (L.length < 3) return; let n = 0; for (const [, c] of L) n += c.geometry.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4); let o = 0, cast = false;
+      const ge = new TT.BufferGeometry(), bat = { ge, faded: 0, solid: null, soft: null };
+      for (const [root, c] of L) { const P = c.geometry.attributes.position, N = c.geometry.attributes.normal, C = c.geometry.attributes.color, m4 = root.matrix; for (let i = 0; i < P.count; i++, o++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); pos[o * 3] = v.x; pos[o * 3 + 1] = v.y; pos[o * 3 + 2] = v.z; v.fromBufferAttribute(N, i).transformDirection(m4); nor[o * 3] = v.x; nor[o * 3 + 1] = v.y; nor[o * 3 + 2] = v.z; col[o * 4] = C.getX(i); col[o * 4 + 1] = C.getY(i); col[o * 4 + 2] = C.getZ(i); col[o * 4 + 3] = 1; }
+        (root.userData.bat || (root.userData.bat = [])).push([bat, o - P.count, P.count]); cast = cast || c.castShadow;
+        c.geometry.computeBoundingBox(); const px = new TT.BufferGeometry(); px.boundingBox = c.geometry.boundingBox.clone(); px.userData.own = 1; c.geometry.dispose(); c.geometry = px; c.visible = false; c.castShadow = false; c.userData.bproxy = 1; }
+      ge.setAttribute('position', new TT.BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.BufferAttribute(nor, 3)); ge.setAttribute('color', new TT.BufferAttribute(col, 4)); ge.computeBoundingSphere(); ge.userData.own = 1;
+      const solid = new TT.Mesh(ge, batMat(fm, false)), soft = new TT.Mesh(ge, batMat(fm, true)); solid.castShadow = cast; solid.receiveShadow = L[0][1].receiveShadow; soft.visible = false; soft.renderOrder = 2; solid.userData.batch = soft.userData.batch = 1; bat.solid = solid; bat.soft = soft; g.add(solid); g.add(soft); });
+  }
+  function fadeProp(root, on) { const L = root && root.userData && root.userData.bat; if (!L) return; for (const [bat, st, n] of L) { const a = bat.ge.attributes.color, arr = a.array, al = on ? .28 : 1; if (arr[st * 4 + 3] === al) continue; for (let i = st; i < st + n; i++) arr[i * 4 + 3] = al; if (a.addUpdateRange) a.addUpdateRange(st * 4, n * 4); a.needsUpdate = true; bat.faded += on ? 1 : -1; bat.soft.visible = bat.faded > 0; } }
   function fuse(root) {
-    const TT = T(); if (!root || !root.isObject3D || root.isMesh) return root;
+    const TT = T(); if (!root || !root.isObject3D || root.isMesh || root.userData.nofuse) return root;
     root.updateMatrixWorld(true); const inv = new TT.Matrix4().copy(root.matrixWorld).invert(), B = {}, m4 = new TT.Matrix4(), n4 = new TT.Matrix4(), v = new TT.Vector3(), lum = c => c.r * .3 + c.g * .59 + c.b * .11;
     const emOf = m => m.emissive && m.emissiveIntensity > 0 && lum(m.emissive) > .001 ? Math.min(3, m.emissiveIntensity * lum(m.emissive) / Math.max(.05, lum(m.color))) : 0;
     const plain = o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return false; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return false; if (m.map || m.alphaMap || m.bumpMap || m.normalMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.envMap || m.alphaTest || m.onBeforeCompile !== TT.Material.prototype.onBeforeCompile || m.wireframe) return false; if (m.transparent && m.opacity < .5) return false; if (o.children.length || o.renderOrder) return false; for (let p = o; p && p !== root; p = p.parent) { if (p.name) return false; for (const k in p.userData) return false; } const ge = o.geometry; return !!(ge && ge.attributes.position && ge.attributes.normal && !ge.morphAttributes.position); };
-    const L = []; root.traverse(o => { if (plain(o)) L.push(o); }); if (L.length < 2) return root;
+    const L = []; root.traverse(o => { if (plain(o)) L.push(o); }); if (!L.length) return root;
     const tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     for (const o of L) { const m = o.material, em = emOf(m), key = [m.roughness < .45 ? 's' : 'm', m.metalness.toFixed(1), m.flatShading ? 1 : 0, m.side, em.toFixed(1), m.transparent ? m.opacity.toFixed(2) + (m.depthWrite ? 'w' : '') : '', o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join('|'); (B[key] || (B[key] = { em, tr: m.transparent, L: [] })).L.push(o); }
     // a small part alone in its kind (a trunk under a crown) goes with the largest plain kind: one draw, not two
     { let big = null; for (const k in B) { const g2 = B[k]; if (!g2.em && !g2.tr && (!big || g2.L.length > big.L.length)) big = g2; } if (big && big.L.length > 1) for (const k in B) { const g2 = B[k]; if (g2 !== big && !g2.em && !g2.tr && g2.L.length === 1 && tris(g2.L[0]) <= 60 && g2.L[0].material.side === big.L[0].material.side) { big.L.push(g2.L[0]); delete B[k]; } } }
-    for (const key in B) { const G = B[key].L; if (G.length < 2) continue; const pos = [], nor = [], col = [];
+    for (const key in B) { const G = B[key].L, pos = [], nor = [], col = [];   // (a part alone in its kind is written out too: batchProps() draws it with its like on the other props)
       for (const o of G) { const ge = o.geometry, P = ge.attributes.position, N = ge.attributes.normal, C = o.material.vertexColors ? ge.attributes.color : null, ix = ge.index, mc = o.material.color, n = ix ? ix.count : P.count; m4.multiplyMatrices(inv, o.matrixWorld); n4.copy(m4).invert().transpose(); const flip = m4.determinant() < 0;
         for (let t = 0; t < n; t += 3) for (let q = 0; q < 3; q++) { const k = flip ? 2 - q : q, i = ix ? ix.getX(t + k) : t + k; v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).transformDirection(n4); nor.push(v.x, v.y, v.z); col.push(mc.r * (C ? C.getX(i) : 1), mc.g * (C ? C.getY(i) : 1), mc.b * (C ? C.getZ(i) : 1)); } }
       const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); ge.setAttribute('color', new TT.Float32BufferAttribute(col, 3)); ge.userData.own = 1;   // (the game frees it with the hole)
@@ -598,7 +624,8 @@
     const pole = new TT.Mesh(G1('pole', () => new TT.CylinderGeometry(.16, .16, 16, 10)), M('gpole', { color: lin('#f6f6f0'), roughness: .35 })); pole.position.y = 8; pole.castShadow = true; flag.add(pole);
     const cloth = new TT.Mesh(G1('flag', () => { const q = new TT.PlaneGeometry(5, 3.2, 10, 1); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin((x + 2.5) * 1.2) * .35 * (x + 2.5) / 5); } q.translate(2.5, 0, 0); q.computeVertexNormals(); return q; }), M('gflag-' + th, { color: lin(P.flag), roughness: .7, side: TT.DoubleSide }));
     cloth.position.y = 14.3; cloth.castShadow = true; flag.add(cloth);
-    put(flag, cx, cy, cz); flag.userData.flag = true; g.userData.flag = flag;
+    flag.userData.nofuse = 1; put(flag, cx, cy, cz); flag.userData.flag = true; g.userData.flag = flag;
+    batchProps(g);
   }
   function tree(R, th) {
     const TT = T(), g = new TT.Group();
@@ -1402,5 +1429,5 @@
     }
     return g;
   };
-  X.golf = { build, ball, item, scenery, flow, flagWave, sea, mill, waterize, lavaize, WT, THEME, LOOKS, BASE, BALLC, SKC };
+  X.golf = { fadeProp, build, ball, item, scenery, flow, flagWave, sea, mill, waterize, lavaize, WT, THEME, LOOKS, BASE, BALLC, SKC };
 })();
