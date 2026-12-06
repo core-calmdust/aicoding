@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2a1f18">
 <title>Paper Abyss — 紙とダイスのローグライク</title>
 <meta name="description" content="イラスト入りの印刷済みの地図に、鉛筆とカラーペンで書き込みながら進むソロ用ローグライク。ダイス3個とカードで潜る、松明が尽きる前に主を倒せ。">
@@ -18,8 +18,8 @@
 <link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700-900.css?v=1" rel="stylesheet">
 <link href="../shared/fonts/gf-noto-sans-arabic-wght-400-700-900.css?v=1" rel="stylesheet">
 <link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-700.css?v=1" rel="stylesheet">
-<link href="style.css?v=41" rel="stylesheet">
-<script src="../shared/focusgate.js?v=41"></script>
+<link href="style.css?v=42" rel="stylesheet">
+<script src="../shared/focusgate.js?v=42"></script>
 <script src="../shared/phonesnd.js?v=3"></script>
 </head>
 <body data-screen="title">
@@ -59,7 +59,8 @@
 
 <main class="scr" id="sPlay">
   <section class="sheetbox" id="sheetBox">
-    <svg id="sheet" viewBox="0 0 380 530" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="sheetwrap"><svg id="sheetBg" viewBox="0 0 380 530" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+    <svg id="sheet" viewBox="0 0 380 530" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg></div>
   </section>
   <aside class="tray" id="tray">
     <div class="hint" id="hint" aria-live="polite"></div>
@@ -72,13 +73,13 @@
 
 <div class="toast" id="toast" aria-live="polite"></div>
 
-<script src="data.js?v=41"></script>
-<script src="engine.js?v=41"></script>
-<script src="art.js?v=41"></script>
-<script src="print.js?v=41"></script>
-<script src="cards.js?v=41"></script>
-<script src="sound.js?v=41"></script>
-<script src="i18n.js?v=41"></script>
-<script src="game.js?v=41"></script>
+<script src="data.js?v=42"></script>
+<script src="engine.js?v=42"></script>
+<script src="art.js?v=42"></script>
+<script src="print.js?v=42"></script>
+<script src="cards.js?v=42"></script>
+<script src="sound.js?v=42"></script>
+<script src="i18n.js?v=42"></script>
+<script src="game.js?v=42"></script>
 </body>
 </html>
