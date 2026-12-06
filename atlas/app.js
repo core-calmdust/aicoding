@@ -1360,6 +1360,10 @@
   const EXT_PH = { ja: '専用のページで遊ぶよ。ボドゲ大百科の実績ももらえるよ♪', en: 'Plays on its own page — your Atlas achievements still count♪', zh: '在专用页面里玩，也能获得大百科成就哦♪', 'zh-TW': '在專用頁面裡玩，也能獲得大百科成就喔♪', ko: '전용 페이지에서 플레이해요. 대백과 업적도 받을 수 있어요♪', es: 'Se juega en su propia página, y los logros del Atlas cuentan♪', fr: 'Se joue sur sa propre page — vos succès de l’Atlas comptent♪', pt: 'Joga-se na própria página — as conquistas do Atlas contam♪', de: 'Wird auf einer eigenen Seite gespielt – Atlas-Erfolge zählen trotzdem♪', hi: 'अपने अलग पेज पर खेलें — एटलस की उपलब्धियाँ भी मिलेंगी♪', ar: 'تُلعب في صفحتها الخاصة، وتُحتسب إنجازات الأطلس♪', ru: 'Играется на своей странице — достижения Атласа засчитываются♪', id: 'Dimainkan di halamannya sendiri — pencapaian Atlas tetap dihitung♪', tr: 'Kendi sayfasında oynanır — Atlas başarıları yine sayılır♪' };
   function bvCard(g, id, push, flown) {
     const ad = glOK && window.Atlas3D && Atlas3D[id], r = P[id];
+    // (2026-12-07) the phone's あそびかた / menu sheets of the game before go now: their choices (#bvSize, #bvRtOpp …) stayed in the page
+    // until playSheet / menuSheet ran at the end, and the pickers below took them for this game's — a game without a 3D adapter then threw
+    // (ad.kindArt, ad.house) part way through its card, after ‹ › from a game with a sheet (ドミノ → はちみつスイーパー …)
+    ['bvPS', 'bvMS'].forEach(k => { const o = $(k); if (o) o.remove(); });
     const rows = [];
     if (g.total.pz) rows.push([pzLbl(g), r.pz || 0, g.total.pz]);
     if (g.total.ls) rows.push([t('pg.ls'), r.ls || 0, g.total.ls]);
@@ -1551,7 +1555,7 @@
       sz.innerHTML = L.map(q => `<option value="${q}">${esc(ad.sizeName ? ad.sizeName(q, lang) : String(q))}</option>`).join(''); sz.value = String(z && L.includes(z) ? z : L[0]);
       const nx = sz.nextElementSibling; if (nx && nx.classList.contains('sidetg')) nx.innerHTML = [...sz.options].map(o => `<button type="button" data-v="${o.value}" class="${o.value === sz.value ? 'on' : ''}">${esc(o.textContent)}</button>`).join(''); else sz.dispatchEvent(new Event('change'));
       if (rtNowHook) rtNowHook(); });
-    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvLsK', 'bvShM', 'bvShD'].forEach(sid => { if (!$(sid) || (sid === 'bvRtOpp' && ad && ad.aiOnly)) return;
+    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvLsK', 'bvShM', 'bvShD'].forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
       { const lb = $(sid).closest('label'), lt = lb ? ((lb.querySelector('.lbt') || {}).textContent || [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')).trim() : '';
         if (((lt && lt === KL && !(MXR && sid === 'bvRuleSel')) || (KF && sid === 'bvSize')) && $(sid).options.length > 1) { kindPick(g, ad, sid, lt); return; } }   // (種目, 2026-11-16: every game as shogi — big cards with a picture and the rule's description)
       // (2026-11-14) data-pick="drop": a small list that drops down right under the button (a few choices: 上海's 難易度)

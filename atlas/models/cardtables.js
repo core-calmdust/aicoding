@@ -10,6 +10,8 @@
                 card shoe and the discard tray
      baccarat   a rounded table: the PLAYER / BANKER boxes, the curved betting layout, both
                 hands dealt (a natural 9 for the Banker), chips, the shoe
+     guandan    (2026-12-07) a deep red table: three pairs on the table, a hand with both jokers, the other seats' backs
+     hanafuda   (2026-12-07) a dark teal table with the game's own card pictures (hanafuda/img/cards)
    Cards: the same printed faces / back as the Solitaire mat (cream face, red lattice back).
    Static showcases: these games are played in 2D (atlas/app.js CARD2D).
    ===================================================================== */
@@ -31,11 +33,20 @@
       else { c.font = '96px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(SUIT[s], 84, 128); }
     });
   }
+  function joker(red) {   // グアンダン's two jokers: JOKER down the corners and a star in the middle (red = the big one)
+    return canvasTex('gdJoker' + (red ? 'R' : 'B'), 160, 224, (c, w, h) => {
+      c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, w, h); const col = red ? '#c0232e' : '#1f1f26'; c.fillStyle = col;
+      c.font = 'bold 22px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; 'JOKER'.split('').forEach((ch, i) => { c.fillText(ch, 18, 22 + i * 22); c.save(); c.translate(w - 18, h - 22 - i * 22); c.rotate(Math.PI); c.fillText(ch, 0, 0); c.restore(); });
+      c.strokeStyle = '#a8873f'; c.lineWidth = 3; c.strokeRect(36, 30, 88, 164);
+      c.save(); c.translate(w / 2, h / 2); c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 15 : 36; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath();
+      c.fillStyle = red ? '#e8b730' : '#9aa3ad'; c.fill(); c.lineWidth = 3; c.strokeStyle = col; c.stroke(); c.restore();
+    });
+  }
   const backTex = () => canvasTex('solBack', 160, 224, (c, w, h) => { c.fillStyle = '#9b1c2b'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 3; for (let i = -h; i < w + h; i += 14) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); } c.strokeStyle = '#fbf3e2'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20); });
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function card(g, r, s, up, x, y, z, ry = 0) {
     const edge = mat('edge', () => M({ color: 0xf2ead8, roughness: .6 })), mb = mat('back', () => M({ map: backTex(), roughness: .5, bump: false }));
-    const top = up ? mat('f' + r + s, () => M({ map: face(r, s), roughness: .45, bump: false })) : mb;
+    const top = up ? mat('f' + r + s, () => M({ map: r === 'JR' || r === 'JB' ? joker(r === 'JR') : face(r, s), roughness: .45, bump: false })) : mb;
     const m = mesh(RB(CW, CH, CD, .012, 1), [edge, edge, top, mb, edge, edge], x, y + CH / 2, z); m.rotation.y = ry; g.add(m); return m;
   }
   // a casino chip: a short cylinder with a printed face (rim stripes, a ring and the value)
@@ -57,7 +68,7 @@
   }
   // the table: a baize top (printed layout on a canvas) inside a padded leather rail on a wooden edge.
   // shape(ctx2d-like path builder for a THREE.Shape, inset) gives the outline
-  function table(key, shapeFn, W, D, printFn) {
+  function table(key, shapeFn, W, D, printFn, felt) {   // felt: [centre, edge] of the baize (default: the casino green)
     const TT = T(), g = new TT.Group();
     // shapeFn draws in plan coordinates (x right, z towards the player); the shape's y is −z (rotateX(−π/2) below turns it back)
     const outline = inset => { const s = new TT.Shape(), q = { moveTo: (x, z) => s.moveTo(x, -z), lineTo: (x, z) => s.lineTo(x, -z), absarc: (x, z, r, a0, a1, cw) => s.absarc(x, -z, r, -a0, -a1, !cw) }; shapeFn(q, inset); return s; };
@@ -78,7 +89,7 @@
     const top = new TT.ShapeGeometry(new TT.Shape(pts(.48)), 1); top.rotateX(-Math.PI / 2);
     const P = top.attributes.position, UV = top.attributes.uv; for (let i = 0; i < UV.count; i++) UV.setXY(i, P.getX(i) / W + .5, .5 - P.getZ(i) / D);
     const tex = canvasTex(key, SZ(1024), Math.round(SZ(1024) * D / W), (c, w, h) => {
-      const gr = c.createRadialGradient(w / 2, h * .45, w * .05, w / 2, h / 2, w * .62); gr.addColorStop(0, '#24806a'); gr.addColorStop(1, '#0e4a3c'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      const gr = c.createRadialGradient(w / 2, h * .45, w * .05, w / 2, h / 2, w * .62); gr.addColorStop(0, (felt || [])[0] || '#24806a'); gr.addColorStop(1, (felt || [])[1] || '#0e4a3c'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
       for (let i = 0; i < 26000; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.04)`; c.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6); }
       c.save(); c.scale(w / W, h / D); c.translate(W / 2, D / 2); printFn(c); c.restore();
     });
@@ -168,6 +179,66 @@
     card(g, 13, 3, true, 1.1, Y, -1.8, -.04); card(g, 9, 1, true, 2.0, Y, -1.8, .06);
     chips(g, -.1, Y, .55, [100, 100, 25]); chips(g, -2.4, Y, 1.6, [25, 5, 5]); chips(g, 2.3, Y, 1.7, [500, 100]); chips(g, .7, Y, 2.1, [5, 5]);
     shoe(g, 4.0, -1.6, -.4);
+    g.scale.setScalar(.93);
+    return g;
+  };
+
+  /* ---------- グアンダン (2026-12-07): the deep red felt of the game's own table — a trick of three pairs on the table, your hand of
+     two decks' worth with both jokers and the level card, the other three seats' backs ---------- */
+  X.MODELS.guandan = function () {
+    const W = 10.4, D = 7.4;
+    const rr = (s, k) => { const a = W / 2 - k, b = D / 2 - k, r = 2.2 - k; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false); };
+    const g = table('gdFelt', rr, W, D, c => {
+      ink(c, .22); c.lineWidth = .03; c.strokeRect(-3.4, -1.75, 6.8, 2.3);
+      text(c, '掼蛋', 0, .95, .62, .2, '"Noto Serif SC", "Songti SC", serif'); text(c, 'GUANDAN', 0, 1.5, .24, .26, 'Georgia, serif', 3);
+      ink(c, .3); c.lineWidth = .03; c.strokeRect(-4.55, -2.75, 1.3, .62); text(c, 'LEVEL 2', -3.9, -2.44, .2, .5, 'Georgia, serif', 1);
+    }, ['#a3262f', '#4e0c14']);
+    const Y = g.userData.top;
+    // the trick on the table: three pairs 3-3 4-4 5-5, laid overlapping
+    [[3, 0], [3, 1], [4, 2], [4, 3], [5, 1], [5, 0]].forEach(([r, s], i) => card(g, r, s, true, -1.55 + i * .62, Y + i * CH, -.7, (i - 2.5) * .02));
+    // your hand, fanned: both jokers, the level card (2♥ — the wild one), aces, a king, queens …
+    const H = [['JR', 0], ['JB', 0], [2, 1], [1, 0], [1, 1], [13, 2], [12, 3], [12, 0], [10, 1], [7, 2]];
+    H.forEach(([r, s], i) => { const t = (i - (H.length - 1) / 2) / H.length, x = t * 5.8, z = 1.8 + Math.abs(t) * .4; card(g, r, s, true, x, Y + i * CH, z, -t * .5); });
+    // the other three seats: a short fan of backs each
+    const backs = (x, z, ry, n) => { for (let i = 0; i < n; i++) { const t = i - (n - 1) / 2; card(g, 1, 0, false, x + Math.cos(ry) * t * .28, Y + i * CH, z - Math.sin(ry) * t * .28, ry + t * .06); } };
+    backs(-4.1, .1, Math.PI / 2, 6); backs(4.1, .1, -Math.PI / 2, 6); backs(0, -2.3, 0, 7);
+    g.scale.setScalar(.93);
+    return g;
+  };
+
+  /* ---------- 花札 (2026-12-07): a dark teal mat with the game's own cards (hanafuda/img/cards — CC BY-SA 4.0, see its LICENSE.md):
+     eight cards on the field, the black-backed stock, your hand, the other player's backs and a small pile of captures ---------- */
+  const HW = .86, HD = 1.42, HH = .05, hfPics = {};
+  function hfPic(name) {   // the card's picture, drawn smaller into a canvas (the files are 640 px wide: a fraction of that is plenty on the table)
+    if (hfPics[name]) return hfPics[name];
+    const TT = T(), cv = document.createElement('canvas'); cv.width = SZ(256); cv.height = SZ(424);
+    const cx = cv.getContext('2d'); cx.fillStyle = name.startsWith('back') ? '#1d1b1a' : '#efe6d0'; cx.fillRect(0, 0, cv.width, cv.height);
+    const t = new TT.CanvasTexture(cv); t.encoding = TT.sRGBEncoding; t.anisotropy = 4;
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { cx.drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; }; im.src = '../hanafuda/img/cards/' + name + '.webp';
+    return (hfPics[name] = t);
+  }
+  function hfCard(g, name, x, y, z, ry = 0) {
+    const edge = mat('hfEdge', () => M({ color: 0x1d1b1a, roughness: .6 })), bk = mat('hfBack', () => M({ map: hfPic('back-black'), roughness: .32, clearcoat: .45, clearcoatRoughness: .3, bump: false }));   // (the lacquered black back)
+    const top = name ? mat('hf-' + name, () => M({ map: hfPic(name), roughness: .5, bump: false })) : bk;
+    const m = mesh(RB(HW, HH, HD, .02, 1), [edge, edge, top, bk, edge, edge], x, y + HH / 2, z); m.rotation.y = ry; g.add(m); return m;
+  }
+  X.MODELS.hanafuda = function () {
+    const W = 10.4, D = 7.4;
+    const rr = (s, k) => { const a = W / 2 - k, b = D / 2 - k, r = 1.2 - k; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false); };
+    const g = table('hfFelt', rr, W, D, c => {
+      text(c, '花札', 0, 1.0, .5, .16, '"Noto Serif JP", "Hiragino Mincho ProN", serif'); text(c, 'KOI-KOI', 0, 1.45, .2, .22, 'Georgia, serif', 3);
+    }, ['#2b5d68', '#0f2a31']);
+    const Y = g.userData.top;
+    // the field: two rows of four
+    ['jan-tanzaku', 'mar-kasu1', 'may-tane', 'aug-hikari', 'sep-tanzaku', 'nov-tane', 'feb-tane', 'dec-kasu1'].forEach((n, i) => hfCard(g, n, -1.65 + (i % 4) * 1.1, Y, -1.05 + (i / 4 | 0) * 1.62, ((i * 37) % 7 - 3) * .012));
+    // the stock: a squared pile of black backs
+    for (let i = 0; i < 7; i++) hfCard(g, null, -3.85 + (i % 2) * .012, Y + i * HH, -.2 - (i % 3) * .01, .05 - i * .008);
+    // your hand
+    const H = ['matsu-tsuru', 'jan-kasu1', 'apr-tane', 'jul-tanzaku', 'oct-tane', 'kiri-houou'];
+    H.forEach((n, i) => { const t = (i - (H.length - 1) / 2) / H.length; hfCard(g, n, t * 5.2, Y + i * HH * .6, 2.15 + Math.abs(t) * .3, -t * .4); });
+    // the other player's hand (backs) and your captures
+    for (let i = 0; i < 6; i++) { const t = (i - 2.5) / 6; hfCard(g, null, t * 4.2, Y + i * HH * .6, -2.3 - Math.abs(t) * .15, t * .3); }
+    [['mar-hikari', 0], ['mar-tanzaku', 1], ['kiku-sakazuki', 2]].forEach(([n, i]) => hfCard(g, n, 3.3 + i * .32, Y + i * HH, 1.0 + i * .05, -.08 + i * .05));
     g.scale.setScalar(.93);
     return g;
   };
