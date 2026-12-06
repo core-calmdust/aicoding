@@ -205,20 +205,23 @@ function startBoard(P, my, cleared) {
   b.setSkin(A.M && A.M.boardPal ? A.M.boardPal() : null);
   live = { b, P: pos.P, page: P, pos };
   R.board.querySelector('.hfr-shield').addEventListener('pointerdown', e => { e.preventDefault(); if (demoOn) { demoOn = false; turn(P, my); } });
-  requestAnimationFrame(() => { if (gen !== my) return; live.b.load(live.P, cloneSt(pos.st)); if (cleared || P.kind === 'solve') turn(P, my); else runDemo(P, my); });
+  requestAnimationFrame(() => { if (gen !== my) return; ldSt(cloneSt(pos.st)); if (cleared || P.kind === 'solve') turn(P, my); else runDemo(P, my); });
 }
 const cloneSt = s => ({ open: new Uint8Array(s.open), flag: new Uint8Array(s.flag), opened: s.opened, boom: -1, moves: [] });
+// (2026-12-06) a new hive state counts its voids as opened, and the board takes any opened count as "started" (no start drop, any first
+// cell): a position with nothing opened yet is loaded as a fresh board, so the start pages show the glowing drop
+function ldSt(st) { live.b.load(live.P, st.opened > (live.P.voids || 0) ? st : undefined); }
 function turn(P, my) {
   if (gen !== my || !live) return;
   demoOn = false; R.board.querySelector('.hfr-shield').hidden = true; finger(null);
-  live.won = false; live.b.load(live.P, cloneSt(live.pos.st)); live.b.flagMode = false; setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
+  live.won = false; ldSt(cloneSt(live.pos.st)); live.b.flagMode = false; setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
 }
 // the example: the numbers it reads light up, then a ghost fingertip opens the safe cells and long-presses the mushrooms
 async function runDemo(P, my) {
   if (gen !== my || !live) return;
   const alive = () => gen === my && demoOn && live;
   demoOn = true; setMode('demo'); say(''); R.board.querySelector('.hfr-shield').hidden = false;
-  live.b.load(live.P, cloneSt(live.pos.st)); finger(null);
+  ldSt(cloneSt(live.pos.st)); finger(null);
   const b = live.b, Pz = live.P;
   await sleep(500); if (!alive()) return;
   let acts = [];
