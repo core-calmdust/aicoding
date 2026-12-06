@@ -1,48 +1,77 @@
-// バランスの試算。node tools/sim.js [1組の冒険数（既定300）] [遊び方,..] [難易度,..]
-// シードは2組（担当とレビュアーの組）で、それぞれの結果と平均・95%の誤差（±）を出す。目標（claude/abyss-quality.md）を外れたら NG を出し終了コード1
-require('../data.js'); require('../engine.js'); require('../ai.js');
-const E = globalThis.ScrawlEngine, A = globalThis.ScrawlAI;
-const N = +process.argv[2] || 300, styles = (process.argv[3] || 'smart,greedy,speed').split(','), diffs = (process.argv[4] || 'easy,normal,hard').split(',');
-const SEEDS = [[50000, 104729], [424242, 7919]];
-const BAND = { easy: [95, 100], normal: [80, 88], hard: [55, 70] };
-const D1 = { easy: [0, 3], normal: [1, 6], hard: [3, 10] }; // smart が1階で倒れる割合
-const ci = (p, n) => 196 * Math.sqrt(Math.max(p * (1 - p), .0001) / n); // 95%（ポイント）
-const R = {}; let ng = 0; const avgA = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-for (const diff of diffs) for (const style of styles) {
-  const per = [];
-  for (const [b, k] of SEEDS) {
-    const m = { n: 0, w: 0, d1: 0, arr3: 0, full3: 0, maxW: 0, bossT: [], sw: 0, shf: 0, fls: 0, bLoss: [], bAtk: 0, bZero: 0, kinds: [], bT: [], eb: [] };
-    for (let i = 0; i < N; i++) {
-      const S = E.newRun(b + i * k, diff); let cur = 1, s1 = 0, t0 = null, hp0 = 0; const ks = new Set(); m.n++;
-      const hook = (a, ev) => { if (t0 == null) return; if (a && typeof a === 'object' && !['miracle', 'chest', 'shop', 'camp', 'stairs', 'remains'].includes(a.a)) ks.add(a.a); (ev || []).forEach(e => { if (e.t === 'atk' && e.id === S.boss) { m.bAtk++; if (!e.n) m.bZero++; } }); };
-      for (let t = 0; t < 300 && !S.over; t++) { A.playTurn(S, style, hook); if (S.shadow) s1 = 1;
-        if (S.floor !== cur) { m.fls++; m.shf += s1; s1 = 0; cur = S.floor; if (cur === 3) { m.arr3++; if (S.hp >= S.hpMax - 1) m.full3++; } }
-        if (S.boss && t0 == null) { const f = S.foes.find(f => f.id === S.boss); if (f && f.awake) { t0 = S.turn; hp0 = S.hp; } } }
-      m.fls++; m.shf += s1; m.maxW = Math.max(m.maxW, E.wpn(S)); (S.raws || []).forEach(r => m.eb.push(100 * (r.eb || 0)));
-      if (t0 != null) { m.bLoss.push(100 * Math.min(1, Math.max(0, hp0 - S.hp) / S.hpMax)); m.bReach = (m.bReach || 0) + 1; if (S.over === 'dead') m.bDead = (m.bDead || 0) + 1; m.bT.push(S.turn - t0); } // ボス戦の体力はボスに着いた全員で測る（倒れた回も含む）
-      if (S.over === 'win') { m.w++; m.sw += S.score; if (t0 != null) { m.bossT.push(S.turn - t0); m.kinds.push(ks.size); } } else if (S.over === 'dead' && S.floor === 1) m.d1++;
-    }
-    per.push(m);
-  }
-  const tot = k => per.reduce((a, m) => a + m[k], 0), n = tot('n'), w = tot('w');
-  const r = { win: 100 * w / n, winCI: ci(w / n, n), sets: per.map(m => (100 * m.w / m.n).toFixed(1)), d1: 100 * tot('d1') / n, full3: 100 * tot('full3') / Math.max(1, tot('arr3')), maxW: Math.max(...per.map(m => m.maxW)),
-    bossT: per.flatMap(m => m.bossT).reduce((a, b) => a + b, 0) / Math.max(1, per.flatMap(m => m.bossT).length), score: tot('sw') / Math.max(1, w), bLoss: avgA(per.flatMap(m => m.bLoss)), eb: avgA(per.flatMap(m => m.eb)), bDead: 100 * tot('bDead') / Math.max(1, tot('bReach')), bT90: (a => a.length ? a.sort((x, y) => x - y)[Math.floor(a.length * .9)] : 0)(per.flatMap(m => m.bT)), bZero: 100 * tot('bZero') / Math.max(1, tot('bAtk')), kinds: avgA(per.flatMap(m => m.kinds)), shade: 100 * tot('shf') / tot('fls') };
-  (R[diff] = R[diff] || {})[style] = r;
-  console.log(`${diff.padEnd(6)} ${style.padEnd(6)} 勝ち ${r.win.toFixed(1)}%±${r.winCI.toFixed(1)}（組ごと ${r.sets.join('/')}） 1階で倒れる ${r.d1.toFixed(1)}%  3階着ほぼ満タン ${r.full3.toFixed(0)}%  武器最大 ${r.maxW}  ボス戦 ${r.bossT.toFixed(1)}手番  生還の点 ${r.score.toFixed(0)}  影の階 ${r.shade.toFixed(0)}%  ボス戦で失う体力（着いた全員） ${r.bLoss.toFixed(0)}%  ボスで倒れる ${r.bDead.toFixed(0)}%  ボス戦90% ${r.bT90}手番  ボスの攻撃0 ${r.bZero.toFixed(0)}%  ボス戦の行動の種類 ${r.kinds.toFixed(1)}  早く広く（満額比） ${r.eb.toFixed(0)}%`);
+// バランスの確認：かんたんなボットで N 回遊ぶ。node tools/sim.js [回数] [型 smart|rush|greedy]
+require('../data.js'); require('../engine.js');
+const E = globalThis.AbyssEngine, D = globalThis.AbyssData;
+const N = +process.argv[2] || 2000, MODE = process.argv[3] || 'smart';
+const key = E.key, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// 目的地までの歩数（敵のマスは重い、記号のマスも通れる扱い）
+function dist(S, tx, ty) {
+  const d = {}, q = [[tx, ty, 0]]; d[key(tx, ty)] = 0;
+  while (q.length) { q.sort((a, b) => a[2] - b[2]); const [x, y, c] = q.shift(); if (c > d[key(x, y)]) continue;
+    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (!E.edgeOpen(S, x, y, nx, ny, true)) continue; const dr = S.doors.find(o => !o.open && o.lock); 
+      const w = c + 1 + (E.foeAt(S, nx, ny) ? 6 : 0); const k = key(nx, ny); if (d[k] == null || d[k] > w) { d[k] = w; q.push([nx, ny, w]); } } }
+  return d;
 }
-for (const d in R) { const r = R[d], m = [], s = r.smart; if (!s) continue; const b = BAND[d];
-  if (s.win < b[0] || s.win > b[1]) m.push(`smart ${s.win.toFixed(1)}% が帯 ${b[0]}〜${b[1]} の外`);
-  if (r.greedy) { const gap = s.win - r.greedy.win; if (gap < 5) m.push(`smart−greedy ${gap.toFixed(1)} < 5`); if (Math.min(...s.sets.map((x, i) => x - r.greedy.sets[i])) < 3) m.push('どちらかの組で smart−greedy < 3'); if (r.greedy.score > s.score) m.push(`greedy の生還点 ${r.greedy.score.toFixed(0)} > smart ${s.score.toFixed(0)}`); }
-  if (r.speed && r.speed.win > s.win - 25) m.push(`speed ${r.speed.win.toFixed(1)}% が smart に近い`);
-  if (r.speed && r.speed.score > s.score) m.push(`speed の生還点 ${r.speed.score.toFixed(0)} > smart ${s.score.toFixed(0)}`);
-  if (r.speed && s.eb - r.speed.eb < 8) m.push(`早く広く smart ${s.eb.toFixed(0)}% − speed ${r.speed.eb.toFixed(0)}% < 8`);
-  if (s.bT90 > 14) m.push(`ボス戦の90%点 ${s.bT90} > 14手番`);
-  if (s.bLoss < 25 || s.bLoss > 40) m.push(`ボス戦で失う体力 ${s.bLoss.toFixed(0)}% が 25〜40 の外`);
-  if (s.bZero > 0) m.push(`ボスの攻撃0 ${s.bZero.toFixed(0)}%`);
-  if (s.kinds < 3) m.push(`ボス戦の行動の種類 ${s.kinds.toFixed(1)} < 3`);
-  if (s.full3 > 40) m.push(`3階着ほぼ満タン ${s.full3.toFixed(0)}% > 40`);
-  if (s.d1 < D1[d][0] || s.d1 > D1[d][1]) m.push(`1階で倒れる ${s.d1.toFixed(1)}% が ${D1[d][0]}〜${D1[d][1]} の外`);
-  if (s.maxW > 9) m.push(`武器最大 ${s.maxW} > 9`);
-  if (s.bossT < 8) m.push(`ボス戦 ${s.bossT.toFixed(1)} < 8手番`);
-  console.log(m.length ? 'NG' : 'OK', d, m.join('、') || '目標どおり'); if (m.length) ng++; }
-process.exitCode = ng ? 1 : 0;
+function find(S, t) { for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) if (S.cells[y][x].t === t && !S.cells[y][x].used) return [x, y]; return null; }
+function goal(S) {
+  const boss = S.foes.find(f => f.id === S.boss && f.hp > 0), stairs = find(S, 'D'), keyc = find(S, 'k');
+  const exit = boss ? [boss.x, boss.y] : stairs;
+  const need = !S.key && S.doors.some(d => d.lock && !d.open) && keyc ? keyc : exit;
+  const here = dist(S, S.x, S.y);
+  const dEnd = here[key(need[0], need[1])] || 0;
+  const hurry = MODE === 'rush' || (MODE === 'smart' && S.torch <= dEnd / 2.6 + 3) || (boss && S.torch < 6);
+  if (!hurry) {
+    let best = null;
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) { const t = E.feature(S, x, y); if (!t || t === 'D' || t === 'M' && S.silver < 6) continue;
+      if (t === '^' || ((t === 'B' || t === 'S') && S.hp < 5)) continue; if (t === 'F' && S.hp > S.hpMax - 3 && S.torch > 6) continue; if (t === 'M' && S._shop === S.floor) continue;
+      const dd = here[key(x, y)]; if (dd == null) continue; const v = dd - ('cRGA'.includes(t) ? 3 : 0) - (t === 'k' ? 4 : 0); if (!best || v < best[2]) best = [x, y, v]; }
+    if (MODE === 'greedy' || (best && best[2] < 9)) if (best) return best;
+  }
+  return need;
+}
+function turn(S) {
+  const p = E.top(S);
+  if (p) {
+    if (p.type === 'gear') return E.choose(S, S.gear.length >= 4 ? -1 : 0);
+    if (p.type === 'drop') return E.choose(S, p.opts.length - 1);
+    if (p.type === 'moon') { const pr = ['tide', 'full', 'edge', 'path', 'echo', 'veil', 'rain', 'chart']; let b = 0; p.opts.forEach((o, i) => { if (pr.indexOf(o) < pr.indexOf(p.opts[b])) b = i; }); if (S.hp <= 5 && p.opts.includes('full')) b = p.opts.indexOf('full'); return E.choose(S, b); }
+    if (p.type === 'camp') return E.choose(S, S.hp <= S.hpMax - 3 ? 0 : 1);
+    if (p.type === 'shop') { S._shop = S.floor; const it = E.shopItems(S); const i = it.findIndex(o => !o.sold && o.price <= S.silver && (o.k !== 'gear' || S.gear.length < 4) && (o.k !== 'oil' || S.torch < 8)); return E.choose(S, i); }
+    if (p.type === 'stairs') return E.choose(S, 0);
+    if (p.type === 'boon') return E.choose(S, S.hp <= S.hpMax - 3 ? 0 : 1);
+  }
+  if (S.potions && S.hp <= S.hpMax - 5) return E.potion(S);
+  const O = E.options(S), g = goal(S);
+  // 隣に起きた敵がいれば戦う（弱っていたら離れる判断はしない単純なボット）
+  const adj = Object.keys(O.foes).map(Number).filter(id => O.foes[id].die === -1);
+  const gf = E.foeAt(S, g[0], g[1]);
+  const dg = dist(S, g[0], g[1]);
+  if (adj.length) { const blockers = adj.filter(id => { const f = S.foes.find(q => q.id === id); return f.awake || (gf && gf.id === id) || (dg[key(f.x, f.y)] || 99) < (dg[key(S.x, S.y)] || 99); }); if (blockers.length) return E.act(S, { die: -1, foe: blockers[0] }); }
+  if (gf && O.foes[gf.id]) return E.act(S, { die: O.foes[gf.id].die, foe: gf.id });
+  if (S.dice.every(d => d <= 2) && S.rerolls > 0 && (dg[key(S.x, S.y)] || 0) > 3) return E.reroll(S);
+  const gk = key(g[0], g[1]);
+  if (O.cells[gk]) return E.act(S, { die: O.cells[gk].die, x: g[0], y: g[1] });
+  // 目的地にいちばん近づけるマスへ（同じなら小さい目、記号のマスは避ける）
+  let best = null;
+  for (const k in O.cells) { const [x, y] = k.split(',').map(Number); const t = E.feature(S, x, y); const pen = t === '^' || ((t === 'B' || t === 'S') && S.hp < 5) ? 15 : 0;
+    const v = (dg[k] == null ? 99 : dg[k]) * 10 + S.dice[O.cells[k].die] + pen; if (!best || v < best[0]) best = [v, x, y, O.cells[k].die]; }
+  // 進む先の敵が道をふさいでいる
+  const fo = Object.keys(O.foes).map(Number).map(id => S.foes.find(q => q.id === id)).filter(f => (dg[key(f.x, f.y)] || 99) < (dg[key(S.x, S.y)] || 99)).sort((a, b) => dg[key(a.x, a.y)] - dg[key(b.x, b.y)])[0];
+  if (fo && (!best || (dg[key(fo.x, fo.y)] || 99) * 10 <= best[0])) return E.act(S, { die: O.foes[fo.id].die, foe: fo.id });
+  if (best && best[0] < (dg[key(S.x, S.y)] || 0) * 10 + 60) return E.act(S, { die: best[3], x: best[1], y: best[2] });
+  if (fo) return E.act(S, { die: O.foes[fo.id].die, foe: fo.id });
+  if (best) return E.act(S, { die: best[3], x: best[1], y: best[2] });
+  return E.act(S, { die: -1, x: S.x, y: S.y });
+}
+module.exports = { turn, goal, E };
+if (require.main === module) {
+const st = { win: 0, f: [0, 0, 0, 0], turns: 0, cards: 0, score: 0, shade: 0, kills: 0, gear: 0, stuck: 0, tf: [0, 0, 0], nf: [0, 0, 0], dmg: {}, cause: {} };
+for (let i = 0; i < N; i++) {
+  const S = E.newRun(1000 + i * 7919); let guard = 0, f0 = 1, t0 = 1;
+  while (!S.over && guard++ < 600) { const ev = turn(S); ev.forEach(e => { if (e.t === 'hurt' && e.n > 0) { st.dmg[e.src] = (st.dmg[e.src] || 0) + e.n; S._last = e.src; } }); if (ev.some(e => e.t === 'caught')) st.shade++; if (S.floor !== f0) { st.tf[f0 - 1] += S.turn - t0; st.nf[f0 - 1]++; f0 = S.floor; t0 = S.turn; } }
+  if (!S.over) st.stuck++; if (S.over === 'dead') { const k = S.floor + ':' + S._last; st.cause[k] = (st.cause[k] || 0) + 1; }
+  if (S.over === 'win') st.win++; st.f[S.floor]++; st.turns += S.turn; st.cards += S.cards; st.score += E.score(S).total; st.kills += S.kills; st.gear += S.gear.length;
+}
+console.log(MODE, 'N=' + N, 'win', (st.win / N * 100).toFixed(1) + '%', 'died on floor', st.f.slice(1).map((n, i) => i === 2 ? n - st.win : n).join('/'), 'turns', (st.turns / N).toFixed(1), 'turns/floor', st.tf.map((t, i) => (t / (st.nf[i] || 1)).toFixed(1)).join('/'),
+  'cards', (st.cards / N).toFixed(1), 'kills', (st.kills / N).toFixed(1), 'gear', (st.gear / N).toFixed(1), 'score', (st.score / N).toFixed(0), 'shade/run', (st.shade / N).toFixed(2), 'stuck', st.stuck);
+console.log(' dmg/run', Object.keys(st.dmg).map(k => k + ' ' + (st.dmg[k] / N).toFixed(1)).join(', '), '| death', Object.keys(st.cause).sort().map(k => k + ' ' + (st.cause[k] / N * 100).toFixed(0) + '%').join(', '));
+}
