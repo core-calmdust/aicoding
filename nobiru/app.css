@@ -1900,7 +1900,7 @@ html[dir=rtl] .pauseov .pcard{direction:rtl}
    the rest. */
 .pmini{display:none}
 @media (max-width:999px) and (min-height:501px){
-  #play:not(.wl) .pbar{grid-template-columns:auto minmax(0,1fr) auto!important;padding:max(4px,env(safe-area-inset-top)) 8px 4px!important;margin-bottom:var(--sp-1)!important;min-height:52px;box-sizing:border-box}
+  #play:not(.wl) .pbar{grid-template-columns:auto minmax(0,1fr) auto!important;padding:max(8px,env(safe-area-inset-top)) 8px 8px!important;margin-bottom:var(--sp-1)!important;min-height:52px;box-sizing:border-box}
   #play:not(.wl) .pinfo{display:none!important}
   #play:not(.wl) .pmini{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.25;text-align:center}
   #play:not(.wl) .pmini b{font-family:'DotGothic16','Jost',sans-serif;font-size:var(--fs-3);color:var(--text);letter-spacing:.04em;white-space:nowrap}
@@ -1912,11 +1912,11 @@ html[dir=rtl] .pauseov .pcard{direction:rtl}
   #play:not(.wl) .pmini i.over::after{content:'×';margin-inline-start:2px}
   #play:not(.wl) .pmini i:empty{display:none}
   #play:not(.wl) .ptime{font-size:var(--fs-3)!important;min-width:2.8em}
-  #play:not(.wl) .pb{width:44px!important;height:44px!important}
+  #play:not(.wl) .pb{width:36px!important;height:36px!important;position:relative}#play:not(.wl) .pb::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
   #play:not(.wl) #pBoardWrap>.ppal{display:none!important}
   #play:not(.wl) .pboard{margin:0!important}
-  #play:not(.wl) .pctl{margin:var(--sp-1) auto max(8px,env(safe-area-inset-bottom))!important;padding:4px!important;gap:4px!important}
-  #play:not(.wl) .cb{min-height:44px!important;height:44px!important}
+  #play:not(.wl) .pctl{margin:var(--sp-1) auto max(8px,env(safe-area-inset-bottom))!important;padding:8px!important;gap:8px!important}
+  #play:not(.wl) .cb{min-height:36px!important;height:36px!important;position:relative}#play:not(.wl) .cb::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 }
 @media (max-width:999px) and (min-height:501px){#play:not(.wl) .cb svg.pxi{width:36px!important;height:36px!important}}
 /* ==================================================================================================================================
@@ -1967,7 +1967,7 @@ body[data-aq=night] .top .logo span{color:#ffcf6e!important}
 @media (max-width:999px){.stpanel .lvnm{font-size:var(--fs-2)}}
 /* the LEVEL screen's tiles: the room fills the tile between its number and its stars */
 .stt{background:transparent!important}
-.stt canvas{inset:30px 6px 28px!important;width:calc(100% - 12px)!important;height:calc(100% - 58px)!important;image-rendering:pixelated}
+.stt canvas{inset:30px 8px 28px!important;width:calc(100% - 16px)!important;height:calc(100% - 58px)!important;image-rendering:pixelated}
 @media (min-width:1000px){.stt canvas{top:40px!important;height:calc(100% - 68px)!important}}
 html[lang=ar] .lvnm{padding-block:4px!important}
 @media (max-width:379px){.stpanel .lvnm{font-size:var(--fs-1)!important}}
@@ -2015,3 +2015,31 @@ html[lang=ar] .lv{--lvh:24px}html[lang=ar] .lv .lvnm{padding-block:0!important}
 .hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 @media (max-width:760px){ .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1} }
 @media (min-width:1000px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }   /* PC: the finish's words stand on the buttons */
+/* ==================================================================================================================================
+   (2026-12-06 ユーザー「アイコンボックスが二重になってる＆スペースが全くないくっついた状態じゃなくしてください（下側も同じく）」「先ほども同じ依頼を
+   したはずですが」) one rule for every screen, checked by tools/boxaudit.js: no frame inside a frame closer than 6 px, no two frames
+   closer than 6 px. Buttons that live inside a framed bar (the play bars' ‹ Ⅱ, the keys 戻す・やり直し・ヒント, the × of a dialog, my page's
+   menu) are plain pixel icons with no frame of their own: pressed, they sink and darken. Framed buttons side by side keep 8 px. */
+#play .pbar .pb,#play .pctl .cb,.modal .mclose,.lpkx,.hfr-x,.greveal .grx,.megrid button{border-image:none!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+#play .pbar .pb:active,#play .pctl .cb:active,.modal .mclose:active,.lpkx:active,.hfr-x:active,.megrid button:active{background:color-mix(in srgb,var(--pxo) 16%,transparent)!important}
+#play .pbar .pb:focus-visible,#play .pctl .cb:focus-visible,.modal .mclose:focus-visible,.hfr-x:focus-visible,.megrid button:focus-visible{outline:2px dashed var(--acc2);outline-offset:-4px}
+#play .pctl{gap:8px!important;padding:8px!important}
+#play .pbar{padding-inline:8px!important;column-gap:8px!important}
+#play.wl .pctl{gap:var(--sp-1)!important}
+.megrid{gap:8px!important}
+body[data-screen=play] .cact{box-shadow:none!important}
+.pact.tight,.prof .pact,.pact{gap:8px!important}
+.atabs{gap:8px!important;padding-inline:0!important}.atabs button{padding-inline:2px!important}
+.rachm{gap:8px!important}
+.modal .ahd{padding-inline-end:44px}   /* (the achievements' coin pill keeps clear of the ×) */
+@media (max-width:999px){body.has-sg .sgbar:not([hidden]){bottom:calc(var(--tbH) + var(--vvb,0px) + 8px)!important}}
+.hfr-stage{margin-top:8px}
+/* the rules' step numbers (PC): plain numbers, only the current step framed; the picture half of the rules has no ring of its own (it
+   meets the dialog's edge) */
+.hfr-prog button,.hfr-prog button:not(.cur):not(.done){border:0!important;box-shadow:none!important;background:transparent!important;transform:none!important}
+.hfr-prog button.cur{border-style:solid!important;border-width:0!important;border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important;color:#fff!important}
+.hfr-prog button.cur *{color:#fff!important}
+.hfr-prog button.done,.hfr-prog button.ok{background:transparent!important;color:var(--acc2)!important}
+@media (min-width:1000px){.hfr-stage{box-shadow:none!important}}
+.lbar .ib{border-image:none!important;background:transparent!important;box-shadow:none!important;border:0!important}   /* (the LEVEL bar's ‹: like the play bar's) */
+.lbar .ib:active{background:color-mix(in srgb,var(--pxo) 16%,transparent)!important}
