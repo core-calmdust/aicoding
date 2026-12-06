@@ -278,6 +278,7 @@
       // only the board drawn again) took the scenery for the room and froze it whenever the view stood still. With a land round the
       // course there is no room to keep: every frame is drawn whole
       if (T3.boSet) T3.boSet(!sceneOn);
+      if (T3.shadowEvery) T3.shadowEvery(sceneOn ? 3 : 0);   // (2026-12-07 ユーザー：フレームレートが落ちる) the shadow map every third frame
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
       kick(600);
     }
@@ -310,6 +311,7 @@
       let last = 0;
       const step = now => { if (stopped) return; bobRaf = requestAnimationFrame(step); const smooth = sceneOn && ((MG.sea && MG.sea()) || (U && U.flag));   // (2026-12-05 ユーザー：60fpsでも良い) the scenery's own motion — cars, sea, the flag — every frame; the rest at 30
         if (!smooth && now - last < 33) return; last = now;
+        if (T3.shadowEvery) T3.shadowEvery(!sceneOn ? 0 : phase === 'anim' ? 1 : 3);   // (a ball in the air: its shadow every frame)
         if (document.hidden) return;
         const idle = T3.decoOn && !T3.decoOn() && !document.documentElement.classList.contains('hand-drag');   // (no input for a while: the capsules and the water rest — but what moves in the scenery, the cars, the windmills, keeps moving while it is on the screen: 2026-12-05 ユーザー)
         if (idle && !(MG.sea && MG.sea() && sceneOn) && !(millLive && MG.mill && MG.mill(tv())) && !(U && U.flag && windLv() > 0)) return;
