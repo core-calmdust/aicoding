@@ -23,10 +23,10 @@ const ST = JSON.parse(fs.readFileSync(path.join(__dirname, '../stages.json'), 'u
       const r = await pg.evaluate(() => { const B = NobiApp.board, m = B.metrics, cv = document.getElementById('board').getBoundingClientRect(), wrap = document.getElementById('pBoardWrap').getBoundingClientRect(), bar = document.querySelector('.pbar').getBoundingClientRect(), ctl = document.querySelector('.pctl').getBoundingClientRect(), P = B.puzzle;
         const pal = document.getElementById('pPal').getBoundingClientRect();
         const side = matchMedia('(max-height:500px) and (orientation:landscape)').matches;
-        return { k: B.k, cs: m.cs, x0: m.x0, y0: m.y0, gw: m.cs * P.w, gh: m.cs * P.h, cw: cv.width, ch: cv.height, palB: side ? 0 : pal.bottom - cv.top, palR: side ? pal.right - cv.left : 0, free: ctl.top - bar.bottom, wrapH: wrap.height }; });
+        return { k: B.k, cs: m.cs, x0: m.x0, y0: m.y0, gw: m.cs * P.w, gh: m.cs * P.h, cw: cv.width, ch: cv.height, palB: side || !document.getElementById('pBoardWrap').contains(document.getElementById('pPal')) ? 0 : pal.bottom - cv.top /* (a wide window: the room's line lives in the left plate, not over the board) */, palR: side ? pal.right - cv.left : 0, free: ctl.top - bar.bottom, wrapH: wrap.height }; });
       n++;
       const tag = `${w}×${h} ${key} ${p.l + 1}-${p.s + 1}`;
-      if (r.k < 1 || (r.k < 6 ? Math.abs(r.k - Math.round(r.k)) > 1e-6 : Math.abs(r.k * 4 - Math.round(r.k * 4)) > 1e-6)) bad.push(`${tag}: pixel scale ${r.k}`);
+      if (r.k < 1 || (r.k < 3 /* (quarter steps from 3 up since review 6) */ ? Math.abs(r.k - Math.round(r.k)) > 1e-6 : Math.abs(r.k * 4 - Math.round(r.k * 4)) > 1e-6)) bad.push(`${tag}: pixel scale ${r.k}`);
       if (r.cs < 40 - .01 && w < 1000) bad.push(`${tag}: cell ${r.cs.toFixed(1)} css px (< 40)`);
       if (csOf[key] != null && Math.abs(csOf[key] - r.cs) > .01) bad.push(`${tag}: cell ${r.cs} ≠ ${csOf[key]} for the same size (rules took room)`); csOf[key] = r.cs;
       const fr = r.cs / 16 * 9;   // the frame and its edge (6 px) + the lifted top (3 px) (the margin is 10)

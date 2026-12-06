@@ -2043,3 +2043,101 @@ body[data-screen=play] .cact{box-shadow:none!important}
 @media (min-width:1000px){.hfr-stage{box-shadow:none!important}}
 .lbar .ib{border-image:none!important;background:transparent!important;box-shadow:none!important;border:0!important}   /* (the LEVEL bar's ‹: like the play bar's) */
 .lbar .ib:active{background:color-mix(in srgb,var(--pxo) 16%,transparent)!important}
+
+/* ==================================================================================================================================
+   (2026-12-06 Fable に引き継ぎ：ユーザー「シンプルかつスマートなUIをPCとスマホで」「PCもスマホも盤面は大きく」「カラーもコンセプトに合うように」)
+   1. Quiet plates. By night the plates' edge is the tank glass's dim blue (not a glowing cyan), so the room and the eel are the brightest
+      things on the screen; by day a soft driftwood brown. app.js pxBoxes draws the same 12-dot box from these.
+   2. A wide window (PC): the shared header is slim; the room takes all the height between it and the window's foot. Left of the room ONE
+      plate (‹ · time · Ⅱ / LEVEL · STAGE / the room's line / the guide); right of it the three keys, plain, one under another. Both are
+      centred on the room and as tall as their contents — nothing is stretched, no plate inside a plate. */
+body[data-aq=night]{--pxo:#33587f;--aqpl:transparent;--aqplb:transparent;--aqplt:#ffd98a}
+body[data-aq=day]{--pxo:#9a6c44}
+body[data-aq=day] .btn{--pxo:#6e4424}
+body.hfix #app>header.top,.top{box-shadow:0 2px 0 0 var(--pxo)!important}
+@media (min-width:1000px) and (min-height:560px){
+  body.hfix #app>header.top{padding-block:6px!important;min-height:0!important}
+  body.hfix #app>header.top .logo{font-size:26px!important}
+  body.hfix #app>header.top .brand{gap:0}
+}
+/* the left plate */
+#play.wh .pside{gap:0!important;padding:8px!important;border-style:solid!important;border-width:0!important;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch!important}
+#play.wh .pside>.pbar,#play.wh .pside>.ppal,#play.wh .pside>.pnote{border-image:none!important;background:none!important;box-shadow:none!important;margin:0!important}
+#play.wh .pside>.pbar{order:0;padding:8px 8px 16px!important}
+#play.wh .pside>.ppal{order:1;padding:16px 8px!important}
+#play.wh .pside>.pnote{order:2;padding:16px 8px 8px!important}
+#play.wh .pside>.ppal,#play.wh .pside>.pnote{background:linear-gradient(var(--line),var(--line)) 8px 0/calc(100% - 16px) 2px no-repeat!important}
+#play.wh .pside>.ppal .prl{display:none!important}
+#play.wh .pnh{background:none!important;box-shadow:none!important;padding:0!important;color:var(--acc2)}
+/* the right keys */
+#play.wh .pcol2{gap:0}
+#play.wh .pcol2 .pctl{border-image:none!important;background:none!important;box-shadow:none!important;padding:0!important;gap:16px!important;flex:none!important}
+#play.wh .pcol2 .cb{flex:none!important;flex-direction:row!important;justify-content:flex-start!important;gap:16px!important;height:72px!important;min-height:72px!important;max-height:none!important;padding:0 24px!important}
+#play.wh .pcol2 .cb .cbl{font-size:var(--fs-3)!important;text-align:start!important;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#play.wh .pcol2 .cb sup{position:static!important;order:3;font-size:var(--fs-3)!important;line-height:1;min-width:1.2em;text-align:end}
+body #play.wh .pcol2 .pctl{background:none!important;box-shadow:none!important}
+body #play.wh .pcol2 .cb{border-style:solid!important;border-width:0!important;border-image:var(--bx-key) 4 fill / 12px / 0 stretch!important;background:none!important;box-shadow:none!important;color:var(--acc2)!important}
+body #play.wh .pcol2 .cb:disabled{opacity:.55!important}
+body #play.wh .pside>.pbar,body #play.wh .pside>.ppal,body #play.wh .pside>.pnote{box-shadow:none!important}
+body #play.wh .pside>.pbar{background:none!important}
+body #play.wh .pside>.ppal,body #play.wh .pside>.pnote{background:linear-gradient(var(--line),var(--line)) 8px 0/calc(100% - 16px) 2px no-repeat!important}
+/* the LEVEL screen: plain reading order, no path; on a wide window the LEVEL's thirty rooms show at once (10 × 3) */
+.stpath{display:none!important}
+@media (min-width:1000px){.stgrid{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:16px!important;max-width:calc((100svh - var(--hdrH,60px) - 176px) * 2 + 16px);margin-inline:auto}.lwrap{max-width:1560px!important;padding-top:24px!important}}
+@media (min-width:761px) and (max-width:999px){.stgrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:16px!important}}
+/* home: the profile's figures stand on the plate itself (no box in the box), a thin line between them; the gacha button is the accent key */
+.prof .pstats>div{background:none!important;border-radius:0!important;box-shadow:none!important;padding-inline:16px!important}
+.prof .pstats>div+div{background:linear-gradient(var(--line),var(--line)) 0 50%/2px 70% no-repeat!important}
+.btn.gach{border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important}
+@media (min-width:901px){.dcols{align-items:stretch!important}}
+/* the stage tab on a wide window: the twelve LEVELs on one 4 × 3 board (the rule marks on a card tell its kind); no chip row, no band per group */
+@media (min-width:1000px){
+  #lvGrid.stpanel{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+  #lvGrid>.sth,#lvGrid>.stbar{grid-column:1/-1;margin:0!important}
+  #lvGrid .stjump,#lvGrid .stgh{display:none!important}
+  #lvGrid .stg,#lvGrid .stg .lvgrid{display:contents!important}
+  #lvGrid .lv{--lva:96px;--lvat:0px;padding:16px!important;column-gap:16px!important;align-items:center!important}
+  #lvGrid .lv .lvart{align-self:center}
+}
+/* (2026-12-06 ユーザー「戻すボタンなんかはもうみたらわかるくらいのレベルなのでアイコン化しても良い」) wide: three icon keys, 72 px squares; the
+   hint's count is a small figure on the key's corner. Their names stay as tooltips and for screen readers. */
+body #play.wh .pcol2 .cb{width:72px!important;height:72px!important;min-height:72px!important;padding:0!important;justify-content:center!important;gap:0!important;position:relative}
+body #play.wh .pcol2 .cb .cbl{display:none!important}
+body #play.wh .pcol2 .cb sup{position:absolute!important;top:auto!important;bottom:8px!important;inset-inline-start:auto!important;inset-inline-end:10px!important;font-size:var(--fs-2)!important;min-width:0}
+body #play.wh .pcol2 .cb svg.pxi{width:36px!important;height:36px!important}
+.btn.gach,body .prof .btn.gach{border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important}
+@media (min-width:1000px) and (max-width:1399px){#lvGrid.stpanel{grid-template-columns:repeat(3,minmax(0,1fr))}#lvGrid .lv{--lva:80px}}
+/* letters on the accent: dark by night (the accent is a light orange), white by day (a deep one) — every accent key and chosen chip */
+body{--onacc:#fff}body[data-aq=night]{--onacc:#1a1208}
+body .modal .btn.gbtn,body .btn.gbtn:not(.x){border-style:solid!important;border-width:0!important;border-image:var(--bx-go) 4 fill / 8px / 0 stretch!important;background:none!important;box-shadow:none!important}
+html body :is(.btn.go,.btn.gach,.btn.gbtn,.hfr-nav button.go,.hfr-fin button.go,.aqseg button.on,.sgbar button.on,.segs button.on,.rtabs button.on,.chips button.on,.atabs button.on),html body :is(.btn.go,.btn.gach,.btn.gbtn,.hfr-nav button.go,.hfr-fin button.go,.aqseg button.on,.sgbar button.on,.segs button.on,.rtabs button.on,.chips button.on,.atabs button.on) :is(b,small,span,em){color:var(--onacc)!important;text-shadow:none!important}
+.btn.gsign,.btn.gsign span{color:var(--text)!important}
+/* the stage tab's cards on a wide window: the rows take the PC letters whole (the count under the bar was cut by a pixel) */
+@media (min-width:1000px){#lvGrid .lv .lvtx{grid-template-rows:18px calc(var(--lvh) * 2) 24px 18px}#lvGrid .lv .lvno{height:18px;line-height:18px}#lvGrid .lv .lvpg{height:18px}#lvGrid .lv .lvr{height:24px}}
+/* a tall window (PC, portrait): the phone's parts at PC size — one slim bar over the room (‹ · LV 3-17 / 12/42マス ★★★ 0:39 · 0:12 · Ⅱ) and a
+   band of three icon keys under it, both the frame's width (72 px each); no other plates, the room takes the rest. */
+body #play.wt .pside{display:block!important;padding:0!important}
+body #play.wt .pside>.ppal,body #play.wt .pside>.pnote{display:none!important}
+body #play.wt .pbar{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:none!important;align-items:center;align-content:center;height:100%;padding:8px 16px!important;box-sizing:border-box;gap:16px!important}
+body #play.wt .pbar>*{grid-area:auto!important}
+body #play.wt .pinfo{display:none!important}
+body #play.wt .pmini{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;line-height:1.25;text-align:center}
+body #play.wt .pmini b{font-family:'DotGothic16','Jost',sans-serif;font-size:var(--fs-4);line-height:1.15;color:var(--text);letter-spacing:.04em;white-space:nowrap}
+body #play.wt .pmini span{display:flex;gap:16px;font-size:var(--fs-2);color:var(--mute);white-space:nowrap}
+body #play.wt .pmini em{font-style:normal}
+body #play.wt .pmini i{font-style:normal;color:#8a5400;font-family:'DotGothic16','Jost',sans-serif}
+body[data-aq=night] #play.wt .pmini i{color:#ffcf6e}
+body #play.wt .pmini i.over{color:var(--mute)}body #play.wt .pmini i.over::after{content:'×';margin-inline-start:2px}body #play.wt .pmini i:empty{display:none}
+body #play.wt .pright{display:flex;align-items:center;gap:16px}
+body #play.wt .pctl{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:16px!important;padding:8px 16px!important}
+body #play.wt .cb{flex:1 1 0!important;height:56px!important;min-height:56px!important;max-height:56px!important;position:relative;justify-content:center!important}
+body #play.wt .cb .cbl{display:none!important}
+body #play.wt .cb sup{position:absolute!important;top:auto!important;bottom:8px!important;inset-inline-start:calc(50% + 16px)!important;inset-inline-end:auto!important;font-size:var(--fs-2)!important}
+/* the result card on a wide window never leaves the window: it stands under the header, scrolls inside if it must, and a low window drops
+   the LEVEL complete card's picture (1024 × 768: its buttons were under the window's foot) */
+@media (min-width:1000px) and (min-height:560px){
+  body[data-screen=play] .clearov{padding-top:calc(var(--hdrH,0px) + 16px)!important;padding-bottom:16px!important;box-sizing:border-box}
+  body[data-screen=play] .clearov .cbox{max-height:calc(100svh - var(--hdrH,0px) - 32px)!important;overflow-y:auto;overscroll-behavior:contain}
+}
+@media (min-width:1000px) and (max-height:900px){.clearov .cbox.lvd .cscene{display:none!important}}
+html body .hfr-prog button.cur,html body .hfr-prog button.cur span,html body #zkGa,html body #modal .btn.go,html body .modal .btn.go{color:var(--onacc)!important;text-shadow:none!important}

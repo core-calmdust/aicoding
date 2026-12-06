@@ -197,8 +197,8 @@ let themeKey = '';
 const toRGB = (() => { let c1 = null; return c => { if (!c1) { c1 = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c1.canvas.width = c1.canvas.height = 1; } c1.clearRect(0, 0, 1, 1); c1.fillStyle = '#000'; c1.fillStyle = c; c1.fillRect(0, 0, 1, 1); const d = c1.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; }; })();
 const mixRGB = (a, b2, f) => a.map((v, i) => Math.round(v + (b2[i] - v) * f));
 const rgbS = a => `rgb(${a.join(',')})`;
-function pxBoxSvg(face, outline) {
-  const F = toRGB(face), O = toRGB(outline), H = mixRGB(F, [255, 255, 255], .45), D = mixRGB(F, [0, 0, 0], .12), A = mixRGB(O, F, .5);
+function pxBoxSvg(face, outline, hi) {
+  const F = toRGB(face), O = toRGB(outline), H = mixRGB(F, [255, 255, 255], hi == null ? .45 : hi), D = mixRGB(F, [0, 0, 0], .12), A = mixRGB(O, F, .5);
   const rows = ['..AOOOOOOA..', '.AOHHHHHHOA.', 'AOHFFFFFFDOA', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'OHFFFFFFFFDO', 'AODFFFFFFDOA', '.AODDDDDDOA.', '..AOOOOOOA..'];
   const C = { O, H, F, D, A }; let r = '';
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${rgbS(C[ch])}"/>`; }));
@@ -207,10 +207,12 @@ function pxBoxSvg(face, outline) {
 function pxBoxes() {
   const b = document.body, cs = getComputedStyle(b), v = k => cs.getPropertyValue(k).trim(), night = b.dataset.aq === 'night';
   const card = night ? rgbS(mixRGB(toRGB(v('--card')), [0, 0, 0], .04)) : v('--card'), out = v('--pxo') || '#6b4a2a';
-  b.style.setProperty('--bx-plate', pxBoxSvg(card, out));
-  b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out));
-  b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45))));
-  b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), .78)), v('--acc')));
+  // (2026-12-06 Fable「シンプルかつスマートに」) quiet plates: by night the light edge is only a hint (the outline is the glass's dim blue, not a glow)
+  const hi = night ? .1 : .45;
+  b.style.setProperty('--bx-plate', pxBoxSvg(card, out, hi));
+  b.style.setProperty('--bx-key', pxBoxSvg(rgbS(mixRGB(toRGB(v('--soft')), toRGB(card), .3)), out, night ? .14 : .45));
+  b.style.setProperty('--bx-go', pxBoxSvg(v('--acc'), rgbS(mixRGB(toRGB(v('--acc')), [0, 0, 0], .45)), .35));
+  b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
 }
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
@@ -636,7 +638,8 @@ function openLevel(l) {
 function snake() {
   const g = $('#stGrid'); if (!g) return; const tiles = $$('#stGrid .stt'); if (!tiles.length) return;
   const cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length);
-  tiles.forEach((b, i) => { const r = Math.floor(i / cols), c = i % cols; b.style.gridRow = r + 1; b.style.gridColumn = (r % 2 ? cols - c : c + 1); });
+  // (2026-12-06 Fable) plain reading order — 1 2 3 / 4 5 6. The rows used to snake for a path that no longer shows; 6 5 4 read as a mistake.
+  tiles.forEach(b => { b.style.gridRow = b.style.gridColumn = ''; }); void cols;
 }
 // the next stage to play: in view when the map opens (50 tiles run far below the fold on a phone)
 function toNext() { const n = $('#stGrid .stt.next'); if (!n) return; const r = n.getBoundingClientRect(); if (r.bottom > innerHeight - 24 || r.top < 0) window.scrollTo(0, Math.max(0, scrollY + r.top - (innerHeight - r.height) / 2)); }
@@ -678,7 +681,7 @@ function ensureBoard() {
     onDead: () => { if (!G) return; G.dead++; tip(t('g.dead')); $('#cUndo').classList.add('pulse'); },
     onDone: () => { if (G && board && board.puzzle === G.bp) cleared(); },
     onLayout: () => playLayout(),
-    maxCell: () => widePlay() && innerWidth / innerHeight < 1.2 ? 400 : 144,   /* (review 5: a tall window — the room fills the height, no cap) */   // (review 4: a tall window's small room fills its row's width)
+    maxCell: () => widePlay() ? (innerWidth / innerHeight < 1.2 ? 400 : 224) : 144,   /* (2026-12-06 ユーザー「PCもスマホも盤面は大きく」: a wide window's small room grows to 224 px a cell) */   /* (review 5: a tall window — the room fills the height, no cap) */   // (review 4: a tall window's small room fills its row's width)
   });
   return board;
 }
@@ -747,7 +750,7 @@ const widePlay = () => matchMedia('(min-width:1000px) and (min-height:560px)').m
 // side columns of the same width S, margins M and gaps G), and once the room is drawn its frame's top and bottom set the columns' top and
 // bottom (a short room: the columns keep 420 px, centred on it). A tall window: the plates' row over the frame and the button band under it,
 // both exactly the frame's width (at least 720 px). A phone: the room's label and the button band take the frame's width.
-const PL = { M: 32, G: 32, gap: 24, row: 188, band: 96, minCol: 420, minC: 720 };
+const PL = { M: 32, G: 32, gap: 16, row: 72, band: 72, minCol: 420, minC: 720 };   // (2026-12-06 Fable: a tall window has the phone's slim bar and icon keys — 72 px each, the room takes the rest)
 function frameRect() { if (!board || !board.puzzle) return null; const m = board.metrics, P = board.puzzle, wr = $('#pBoardWrap').getBoundingClientRect(), k = m.cs / 16;
   return { l: wr.left + m.x0 - 7 * k, t: wr.top + m.y0 - 10 * k, w: P.w * m.cs + 14 * k, h: P.h * m.cs + 17 * k, wr }; }   // (the frame's opaque pixels, measured: 7 px of art at the sides and bottom, 10 on top)
 function playLayout() {
@@ -758,17 +761,19 @@ function playLayout() {
   // on the right (#pCol2). A tall window: one row of plates over the frame. A phone: the bar at the top, the label in the board.
   let col2 = $('#pCol2'); if (!col2) { col2 = document.createElement('div'); col2.id = 'pCol2'; col2.className = 'pcol2'; play.appendChild(col2); }
   if (wide && bar.parentNode !== side) side.prepend(bar); else if (!wide && bar.parentNode === side) play.insertBefore(bar, side);
-  if (wide && !tall) { if (pal && pal.parentNode !== col2) col2.prepend(pal); if (ctl.parentNode !== col2) col2.appendChild(ctl); }
-  else { if (ctl.parentNode === col2) play.insertBefore(ctl, col2.nextSibling); if (pal && pal.parentNode === col2) placePal(true); }
+  // (2026-12-06 Fable) wide: ONE plate on the left (the bar, the room's line, the guide — #pSide is the plate) and the three keys on the
+  // right, both centred on the room; nothing is stretched, the room takes all the height.
+  if (wide && !tall) { if (pal && pal.parentNode !== side) side.prepend(pal); if (ctl.parentNode !== col2) col2.appendChild(ctl); }
+  else { if (ctl.parentNode === col2) play.insertBefore(ctl, col2.nextSibling); if (pal) placePal(true); }
   col2.hidden = !(wide && !tall);
   for (const e of [side, ctl, wrap, pal, col2]) { if (e) { e.style.left = e.style.top = e.style.width = e.style.height = e.style.right = e.style.bottom = ''; } }
   if (document.body.dataset.screen !== 'play') return;
   const pr = play.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   if (wide) {
-    const narrow = vw < 1200, M = narrow ? 16 : PL.M, Gp = narrow ? 16 : PL.G, gap = narrow ? 16 : PL.gap;
+    const narrow = vw < 1200, M = tall ? (narrow ? 16 : PL.M) : 16, Gp = tall ? (narrow ? 16 : PL.G) : (narrow ? 16 : 24), gap = tall ? (narrow ? 16 : PL.gap) : 16;
     play.classList.toggle('wn', narrow && !tall);
-    const S = narrow ? Math.max(192, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)));
-    const row = (G && G.rowFix) || PL.row, box = tall ? { l: M, r: M, t: gap + row + gap, b: M + PL.band + gap } : { l: M + S + Gp, r: M + S + Gp, t: gap, b: M };
+    const S = tall ? (narrow ? Math.max(192, Math.round(vw * .18)) : Math.round(Math.min(360, Math.max(260, vw * .2)))) : (narrow ? Math.max(200, Math.round(vw * .2)) : Math.round(Math.min(320, Math.max(248, vw * .19))));
+    const row = PL.row, box = tall ? { l: M, r: M, t: gap + row + gap, b: M + PL.band + gap } : { l: M + S + Gp, r: M + S + Gp, t: gap, b: M };
     const want = `${box.l}|${box.r}|${box.t}|${box.b}`;
     if (wrap.dataset.box !== want) { wrap.dataset.box = want; Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' }); if (board) { board.resize(); return; } }   // (resize → relayout → here again)
     Object.assign(wrap.style, { left: box.l + 'px', right: box.r + 'px', top: box.t + 'px', bottom: box.b + 'px' });
@@ -777,25 +782,25 @@ function playLayout() {
     if (!tall) {
       // [column | room | column] stay together round the room (a small room does not leave its columns at the window's edges)
       // (review 5「左右の札がほぼ空」) both columns as tall as the fuller one's contents (not the room's whole height), centred on the room
-      Object.assign(side.style, { width: S + 'px', height: 'auto' }); Object.assign(col2.style, { width: S + 'px', height: 'auto' });
+      Object.assign(side.style, { width: S + 'px', height: 'auto' }); Object.assign(col2.style, { width: '72px', height: 'auto' });
       const nt0 = $('#pNote'); if (nt0) nt0.classList.remove('compact', 'fade');
-      // (review 6) never shorter than what the right column needs (its plate + three keys of 56 px): the keys stay inside their plate
-      const need2 = col2.scrollHeight, natural = Math.max(side.scrollHeight, need2), room = innerHeight - pr.top - 16;
-      let h = Math.max(need2, Math.min(natural, Math.max(F.h, 360), room)), t = F.t + F.h / 2 - h / 2; if (t < 8) t = 8; if (t + h > room) t = Math.max(8, room - h);
-      const lx = Math.max(M, Math.round(F.l - Gp - S)), rx = Math.min(vw - M - S, Math.round(F.l + F.w + Gp)), half = Math.min(F.l + F.w / 2 - lx, rx + S - (F.l + F.w / 2));
-      const L = Math.round(F.l + F.w / 2 - half), R = Math.round(F.l + F.w / 2 + half - S);   // (symmetric about the room's centre)
-      Object.assign(side.style, { left: L + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
-      Object.assign(col2.style, { left: R + 'px', width: S + 'px', top: Math.round(t) + 'px', height: Math.round(h) + 'px' });
+      // the guide: whole words if the plate fits the window, the rule names only if not (a tap tells the rule), a fade if even that is too tall
+      const room = pr.height - 16, cy = F.t + F.h / 2, hc = Math.min(col2.scrollHeight, room - 16);
+      if (nt0 && side.scrollHeight > room - 16) { nt0.classList.add('compact'); if (side.scrollHeight > room - 16) nt0.classList.add('fade'); }
+      const hs = Math.min(side.scrollHeight, room - 16);
+      const place = h => { let t = cy - h / 2; if (t < 16) t = 16; if (t + h > room) t = Math.max(16, room - h); return Math.round(t); };
+      // (2026-12-06 ユーザー「戻すボタンなんかはアイコン化しても良い」) the keys are a column of three icon squares right beside the room
+      const KW = 72, L = Math.max(M, Math.round(F.l - Gp - S)), R = Math.min(vw - M - KW, Math.round(F.l + F.w + Gp));
+      Object.assign(side.style, { left: L + 'px', width: S + 'px', top: place(hs) + 'px', height: Math.round(hs) + 'px' });
+      Object.assign(col2.style, { left: R + 'px', width: KW + 'px', top: place(hc) + 'px', height: Math.round(hc) + 'px' });
     } else {
       const C = Math.round(F.w), l = Math.round(F.l);   // (the row and the band take the frame's edges exactly)
-      side.classList.toggle('two', C < 640);
+      side.classList.remove('two');
       Object.assign(side.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t - gap - row) + 'px', height: row + 'px' });
-      // the plates must show whole: if they need more height, the row grows (once per stage) and the room is laid out again
-      if (G && !G.rowFix) { const need = Math.max(0, ...[...side.children].filter(e => side.classList.contains('two') || e.id !== 'pNote').map(e => e.scrollHeight - e.clientHeight)); /* (the guide has its short form and its fade; only the bar and the room's plate grow the row) */ if (need > 2) { G.rowFix = Math.min(side.classList.contains('two') ? 380 : 320, row + need + 8); delete wrap.dataset.box; board.resize(); return; } }
       Object.assign(ctl.style, { left: l + 'px', width: C + 'px', top: Math.round(F.t + F.h + gap) + 'px', height: PL.band + 'px' });
     }
     // the guide: whole words if they fit, the rule names only if not (a tap tells the rule), and a fade if even that does not fit
-    if (nt) { nt.classList.remove('compact', 'fade'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('fade'); }
+    if (nt && tall) { nt.classList.remove('compact', 'fade'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('compact'); if (nt.scrollHeight > nt.clientHeight + 2) nt.classList.add('fade'); }
     if (G && (G.settle || 0) < 2) { G.settle = (G.settle || 0) + 1; clearTimeout(playLayout.s); playLayout.s = setTimeout(() => { fitTitle(); playLayout(); }, 350); }
   } else if (!sideways()) {
     delete wrap.dataset.box; const F = frameRect(); if (!F) return;

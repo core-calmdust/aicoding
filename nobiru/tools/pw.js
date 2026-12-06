@@ -9,7 +9,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 async function route(ctx) {
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
-    if (u.host === 'fonts.gstatic.com' && process.env.PW_FONTS) return r.continue();   // (PW_FONTS=1: the real web fonts, for screenshots)
+    if (u.host === 'fonts.gstatic.com' && process.env.PW_FONTS) {   // (PW_FONTS=1: the real web fonts, for screenshots — fetched once with curl, which knows the proxy, and kept in /tmp)
+      const cf = path.join(require('os').tmpdir(), 'nobi-fonts', u.pathname.replace(/[^\w.-]/g, '_'));
+      try { if (!fs.existsSync(cf)) { fs.mkdirSync(path.dirname(cf), { recursive: true }); require('child_process').execFileSync('curl', ['-sSfL', '--max-time', '30', '-o', cf, u.href]); }
+        return r.fulfill({ status: 200, body: fs.readFileSync(cf), headers: { 'content-type': 'font/woff2', 'access-control-allow-origin': '*' } }); } catch (e) { return r.abort(); }
+    }
     if (u.host !== 'nobi.test') return r.abort();
     let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, p);
