@@ -328,3 +328,12 @@ N=~/neural-reversi/target/release/cli
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 100 --base L34 --clock 30 --both --ck "SCEST=1"
 ```
 比べる相手は、付けない場合の結果（Neural Reversi の得点率 60%、Elo +70 ± 15、2026-12-05）。
+
+### 定石の序盤だけ幅を広げる（`--bme 0.8,6`）を同じ時計で測る
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+N=~/neural-reversi/target/release/cli
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book book.bin --clock 20 --cap 4 --both
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book book.bin --clock 20 --cap 4 --both --bme 0.8,6
+```
+見るところ：自前の得点率と、別々の棋譜の数。
