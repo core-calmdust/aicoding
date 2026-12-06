@@ -15,21 +15,23 @@
    Scenarios (iPhone 13, touch):
      nobiru  — にょろろんアナゴン: drag before any tap, tap, drag, hide → show → drag (its context is rebuilt), tap, drag
      mathcross — さんすうクロス (a tap game): tap, hide → show → tap … with STUCK
+     games   — the 5 ひとふでライン-type sound.js: tap, hide → show → drag, each game's own sound
      comet-plus pause — a context the game suspends on purpose must stay suspended through clicks
    node tools/phonesnd-test.js            (the working tree's phonesnd.js)
-   OLD=1 node tools/phonesnd-test.js      (origin/main's phonesnd.js, for comparison)
+   OLD=1 node tools/phonesnd-test.js      (origin/main's phonesnd.js, or OLD=<commit>, for comparison; OLDGAME=1: origin/main's sound.js of each game)
    ONLY=nobiru MODE=token node tools/phonesnd-test.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const { chromium, devices } = require(path.join(cp.execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..'), BASE = 'http://snd.test/';
-const OLD = process.env.OLD ? cp.execSync('git show origin/main:shared/phonesnd.js', { cwd: ROOT }).toString() : null;
+const OLD = process.env.OLD ? cp.execSync('git show ' + (process.env.OLD === '1' ? 'origin/main' : process.env.OLD) + ':shared/phonesnd.js', { cwd: ROOT }).toString() : null;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4' };
 async function route(ctx) {
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
     if (u.host !== 'snd.test') return r.abort();
     let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
+    if (process.env.OLDGAME && /^\/[a-z]+\/sound\.js$/.test(p)) return r.fulfill({ status: 200, body: cp.execSync('git show origin/main:' + p.slice(1), { cwd: ROOT }), headers: { 'content-type': 'text/javascript' } });
     if (OLD && p === '/shared/phonesnd.js') return r.fulfill({ status: 200, body: OLD, headers: { 'content-type': 'text/javascript' } });
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: 'not found' });
@@ -58,6 +60,8 @@ function webkitModel(o) {
       super(...a);
       this._id = ++seq; this._locked = !act(); this._st = this._locked ? 'suspended' : 'running'; this._script = false; this._stuck = false;
       this._acc = 0; this._since = this._st === 'running' ? now() : null; this._wait = []; this._pend = [];
+      // (the real context underneath runs from the start: its own statechange events must not reach the page)
+      this.addEventListener('statechange', e => { if (!e.__fake) e.stopImmediatePropagation(); });
       W.ctxs.push(this); note('new #' + this._id + ' ' + this._st + (this._locked ? ' (locked)' : ''));
     }
     get state() { return this._st; }
@@ -66,7 +70,7 @@ function webkitModel(o) {
       if (this._st === s) return;
       if (this._since != null) { this._acc += (now() - this._since) / 1000; this._since = null; }
       this._st = s; if (s === 'running' && !this._stuck) this._since = now();
-      note('#' + this._id + ' → ' + s); this.dispatchEvent(new Event('statechange'));
+      note('#' + this._id + ' → ' + s); { const ev = new Event('statechange'); ev.__fake = true; this.dispatchEvent(ev); }
       if (s === 'running') { this._wait.splice(0).forEach(f => f()); for (const t of this._pend.splice(0)) { if (now() - t <= 150) W.heard++; else W.lost++; } }
     }
     _stick(v) { if (this._since != null) { this._acc += (now() - this._since) / 1000; this._since = null; } this._stuck = v; if (!v && this._st === 'running') this._since = now(); }
@@ -192,6 +196,22 @@ async function pause(b, mode) {
   await ctx.close();
   return { s1, s2, s3 };
 }
+// the ひとふでライン-type sound.js (hitofude · hashi · slither · mines · nobiru): tap once, hide → show, then the first thing is a drag
+// (anywhere: their window listeners see it) and a sound from the game's own sound object — it must be heard
+const GAMES = [['hitofude', 'HitoSound'], ['hashi', 'HashiSound'], ['slither', 'SlitherSound'], ['mines', 'MineSound'], ['nobiru', 'NobiSound']];
+async function game(b, mode, dir, obj) {
+  const { ctx, pg, cdp } = await page(b, dir + '/', { mode, stuck: false });
+  await pg.waitForTimeout(3000);
+  const ring = () => pg.evaluate(o => { const S = window[o]; if (!S) return 'none'; (S.tap || S.start).call(S); return 'ok'; }, obj);
+  const r = {};
+  r.tap = await phase(pg, dir + ': a tap, then its sound', async () => { await pg.touchscreen.tap(195, 30); await pg.waitForTimeout(150); await ring(); }, 'heard');
+  await pg.waitForTimeout(mode === 'transient' ? 5600 : 300);
+  await pg.evaluate(() => __WK.hide(true)); await pg.waitForTimeout(400); await pg.evaluate(() => __WK.hide(false)); await pg.waitForTimeout(400);
+  r.back = await phase(pg, dir + ': hidden → shown, a drag, its sound', async () => { await drag(cdp, [[120, 520], [200, 530], [280, 540]]); await ring(); await pg.waitForTimeout(100); await ring(); }, 'heard');
+  r.again = await phase(pg, dir + ': another drag', async () => { await drag(cdp, [[280, 540], [120, 520]]); await ring(); }, 'heard');
+  await ctx.close();
+  return r;
+}
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-gpu'] });
   const only = process.env.ONLY;
@@ -213,6 +233,11 @@ async function pause(b, mode) {
         chk(r.first.h > 0 && r.first.l === 0, `tap/${mode}: the first tap sounds (${r.first.h}/${r.first.l})`);
         chk(r.back.h > 0 && r.back.l === 0, `tap/${mode}: the first tap after hidden → shown sounds (${r.back.h}/${r.back.l})`);
         chk(r.again.l === 0, `tap/${mode}: the next tap sounds (${r.again.h}/${r.again.l})`);
+      }
+      if (!only || only === 'games') for (const [dir, obj] of GAMES) {
+        const r = await game(b, mode, dir, obj);
+        chk(r.tap.h > 0 && r.tap.l === 0, `${dir}/${mode}: sounds after a tap (${r.tap.h}/${r.tap.l})`);
+        chk(r.back.h > 0 && r.back.l === 0 && r.again.l === 0, `${dir}/${mode}: hidden → shown → the first drag sounds (${r.back.h + r.again.h} heard, ${r.back.l + r.again.l} lost)`);
       }
       if (!only || only === 'pause') {
         const r = await pause(b, mode);

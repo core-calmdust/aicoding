@@ -61,13 +61,12 @@ const ROOT = require('path').join(__dirname, '..', '..'), PROD = process.argv[3]
     // ステージ一覧を開いたまま読み込み直す（保存したタブで開く）→ 戻る → ホーム
     await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600);
     await p.reload(); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 }); await p.waitForTimeout(1500);
-    w = await where(); R('読み込み直し → ステージ一覧のまま', /home:stages/.test(w), w);
-    await back(); await p.waitForTimeout(1200); w = await where(); R('読み込み直したステージ一覧 戻る → ホーム', /home:daily/.test(w), w);
+    w = await where(); R('読み込み直し → ホームで開く（独立レビュー2：起動時に履歴を積まない）', /home:daily/.test(w), w);
     await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await back(); await p.waitForTimeout(1200); w = await where(); R('…もう一度一覧 → 戻る → ホーム', /home:daily/.test(w), w);
     // ステージ一覧を開いたまま一度出て、ポータルから開き直す（保存したタブで開く）→ 戻る → ホーム（ゲームの外へ出ない）
     await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(600); await start();
-    w = await where(); R('開き直し → ステージ一覧のまま', /home:stages/.test(w), w);
-    await back(); await p.waitForTimeout(1200); w = await where(); R('開き直したステージ一覧 戻る → ホーム', /home:daily/.test(w), w);
+    w = await where(); R('開き直し → ホームで開く', /home:daily/.test(w), w);
+    await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(700); await back(); await p.waitForTimeout(1200); w = await where(); R('開き直したあと一覧 → 戻る → ホーム', /home:daily/.test(w), w);
     // (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない」) Safari を一度裏に回して戻ったあとの一覧 → 戻る・タブ
     await start(); await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(700);
     { const o = await ctx.newPage(); await o.goto('about:blank').catch(() => {}); await o.bringToFront(); await p.waitForTimeout(1200); await p.bringToFront(); await p.waitForTimeout(800); await o.close(); }
@@ -86,7 +85,8 @@ const ROOT = require('path').join(__dirname, '..', '..'), PROD = process.argv[3]
       D.set = 'classic'; D.tab = 'stages'; D.last = [4, 29]; D.lastH = [7, 29]; D.cur = { k: 'h8:30', o: 'x', f: '', ms: 1 }; D.ta = { hs: { b: 3e4, n: 4, w: 3 } }; D.les = { 1: 1, 2: 1 };
       localStorage.setItem('aicoding-mines', JSON.stringify(D)); const days = {}; for (let k = 0; k < 9; k++) { const d = new Date(Date.now() - k * 864e5), q = n => String(n).padStart(2, '0'); days[`${d.getFullYear()}-${q(d.getMonth() + 1)}-${q(d.getDate())}`] = { e: { t: 3e4, h: 0 }, m: { t: 6e4, h: 1 }, h: { t: 12e4, h: 0 } }; }
       localStorage.setItem('aicoding-mines-daily', JSON.stringify({ days, streak: 9, best: 9 })); });
-    await start(); w = await where(); R('保存データあり：開く → 一覧のまま', /home:stages/.test(w), w);
+    await start(); w = await where(); R('保存データあり：開く → ホーム', /home:daily/.test(w), w);
+    await tap('#tabs button[data-t="stages"]'); await p.waitForTimeout(800);
     await tap('#lvGrid .lv'); await p.waitForTimeout(1000); await tap('#lvBack'); await p.waitForTimeout(1200); w = await where(); R('保存データあり：章 → ‹ → 一覧', /home:stages/.test(w), w);
     await back(); await p.waitForTimeout(1200); w = await where(); R('保存データあり：一覧 → 戻る → ホーム', /home:daily/.test(w), w);
     for (const t of ['stages', 'ta', 'les', 'daily']) { await tap(`#tabs button[data-t="${t}"]`); await p.waitForTimeout(700); w = await where(); R(`保存データあり：下タブ ${t}`, new RegExp('home:' + t).test(w), w); }

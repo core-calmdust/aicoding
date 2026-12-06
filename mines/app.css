@@ -1267,7 +1267,7 @@ body.hskon::before{opacity:.12}
    backdrop starts under it). --topH is its height (app.js pcFit). Phones keep their own bars (home's header, the list's ‹ bar, play's bar). */
 @media (min-width:761px) and (min-height:500px){
   #home>.top{position:fixed;top:0;left:0;right:0;z-index:45}
-  #home.enter{animation:none}#home.enter>:not(.top){animation:scrIn .42s cubic-bezier(.2,.8,.2,1) both}   /* the header stays still while home comes in */
+  #home.enter{animation:none}#home.enter>:not(.top):not(.htoast){animation:scrIn .42s cubic-bezier(.2,.8,.2,1) both}   /* the header stays still while home comes in */
   #home{padding-top:var(--topH,60px)}
   body:not([data-screen=home]) #home[hidden]{display:block!important;position:fixed;top:0;left:0;right:0;z-index:45;min-height:0;padding:0;animation:none;pointer-events:none}
   body:not([data-screen=home]) #home[hidden]>.top{pointer-events:auto}
@@ -1313,3 +1313,8 @@ body.hskon::before{opacity:.12}
   body.pvn #play .pbar{flex:1 1 auto;grid-template-columns:auto 1fr auto auto;grid-template-areas:"back info time pause"}
   body.pvn #play .ppar2{display:block}
 }
+/* (2026-12-06 ユーザー「ルールの下側に謎の見えないエリア」, 橋をかけろ) the rules course: words that do not fit fade at their lower edge (there is more);
+   phones: each intro section's icon beside its heading, the words the full width; the finish's few words sit on the buttons */
+.hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+@media (max-width:760px){ .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1} .hfr.is-fin{grid-template-rows:auto minmax(140px,1fr) auto auto} }
+@media (min-width:761px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }

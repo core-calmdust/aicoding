@@ -125,7 +125,8 @@ let stale = false, rebuilding = false;
 function rebuild() {
   if (rebuilding) return; rebuilding = true;
   const old = ctx; ctx = null; out = wet = bus = null;
-  try { if (old && old.state !== 'closed') old.close(); } catch (e) {}
+  // (the old one is closed a little later: a sound it was just given — this tap's own — still rings out if it can)
+  if (old) setTimeout(() => { try { if (old.state !== 'closed') old.close(); } catch (e) {} }, 1500);
   init(); if (ctx && ctx.resume) ctx.resume().catch(() => {}); stale = false;
   try { const b = ctx.createBuffer(1, 1, ctx.sampleRate), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
   setTimeout(() => { rebuilding = false; }, 300);
@@ -134,9 +135,12 @@ function revive(inGesture) {
   if (!ctx || !on || document.hidden) return;
   if (ctx.state === 'closed') { if (inGesture) rebuild(); return; }
   if (ctx.state === 'running') { stale = false; return; }
-  const c = ctx; let p; try { p = c.resume(); } catch (e) { p = Promise.reject(e); }
-  Promise.resolve(p).catch(() => { if (inGesture && ctx === c) rebuild(); });
-  if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) rebuild(); }, 400);
+  // (2026-12-06) a new context is built only inside a real tap: one built on a finger press, in a drag or in a timer starts
+  // locked on iPhone (Safari lets sound start only in a tap's touchend, a click or a key) and stayed silent until the next tap.
+  // A tap whose resume did not bring the context back (noted 400 ms later) makes the next tap build a fresh one.
+  if (inGesture && stale) { rebuild(); return; }
+  const c = ctx; try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  if (inGesture) setTimeout(() => { if (ctx === c && c.state !== 'running' && !document.hidden && on) stale = true; }, 400);
 }
 /* (2026-12-02 ユーザー「ブラウザから別の画面を出して戻した後にサウンドがならなくなる」) iPhone Safari can hand back a context that says
    'running' but is cut off from the speakers once the page has been hidden or has lost focus (another tab, the tab list, the share
@@ -152,7 +156,9 @@ addEventListener('focus', () => revive(false));
 // ringing when its chord comes (2026-12-02 ユーザー「最後の余韻が不協和っぽく耳に残る」)
 function newBus() { bus = ctx.createGain(); bus.gain.value = 1; bus.connect(out); bus.connect(wet); }
 function hush(sec) { if (!bus) return; const b = bus, t = ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + sec); setTimeout(() => { try { b.disconnect(); } catch (e) {} }, sec * 1000 + 200); newBus(); }
-function unlock() { if (ctx && away && on && !document.hidden) { away = false; rebuild(); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(true); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
+// real: a tap (a touchend that did not move), a click, a key, a mouse press — the only moments iPhone lets a context start.
+// Called without it (a finger press, from board.js), it only makes the first context / tries resume(); it never rebuilds.
+function unlock(real) { real = real === true; if (ctx && away && on && !document.hidden) { if (real) { away = false; if (ctx.state === 'running') rebuild(); else revive(true); } else revive(false); return; } if (ctx && (stale || ctx.state !== 'running') && on) { revive(real); return; } const c = init(); if (c && c.state !== 'running' && !document.hidden) c.resume(); }
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 // one mallet strike
 // o.inst: the stage's instrument sets the grain (the harmonics, the attack, a tremolo, its loudness trim)
@@ -276,5 +282,12 @@ const S = {
   tap() { if (!on || !init()) return; touch(ctx.currentTime, 3000, 0.035); },
 };
 window.HitoSound = S;
-['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
+{ const T = new Map(), o = { capture: true, passive: true };   // (a touch is a tap when the finger did not travel: a dragged touchend is not a gesture on iPhone)
+  addEventListener('touchstart', e => { for (const t of e.changedTouches) T.set(t.identifier, { x: t.clientX, y: t.clientY, m: false }); }, o);
+  addEventListener('touchmove', e => { for (const t of e.changedTouches) { const q = T.get(t.identifier); if (q && Math.hypot(t.clientX - q.x, t.clientY - q.y) > 10) q.m = true; } }, o);
+  addEventListener('touchend', e => { let tap = false; for (const t of e.changedTouches) { const q = T.get(t.identifier); T.delete(t.identifier); if (q && !q.m) tap = true; } unlock(tap); }, o);
+  addEventListener('touchcancel', e => { for (const t of e.changedTouches) T.delete(t.identifier); }, o);
+  addEventListener('click', () => unlock(true), o);
+  addEventListener('keydown', e => unlock(e.key !== 'Escape'), o);
+  addEventListener('pointerdown', e => unlock(e.pointerType === 'mouse'), o); }
 })();

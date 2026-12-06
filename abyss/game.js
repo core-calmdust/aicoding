@@ -385,12 +385,18 @@ addEventListener('resize', () => { if (S) fitLayout(); });
 function drawSide() {
   const el = $('side'); if (!el || !S || !PCQ.matches) { if (el) el.innerHTML = ''; return; }
   const fz = Math.round(20 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1));
-  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const near = S.foes.filter(f => f.hp > 0 && S.secs[E.secOf(f.x, f.y)].open && S.seen[E.key(f.x, f.y)]).map(f => [f, Math.abs(f.x - S.x) + Math.abs(f.y - S.y)]).sort((a, b) => a[1] - b[1]).slice(0, innerHeight < 1100 ? 2 : 3);
   const foes = near.map(([f]) => { const fd = D.FOES[f.kind], hm = f.hpMax || fd.hp;
     return f.known ? `<button class="sfoe" data-f="${f.id}" type="button"><b>${T('foe.' + f.kind)}<i>Lv${fd.lv}</i></b><span>♥ ${f.hp}/${hm} ・ ${T('c.guard', { n: fd.guard })}${f.awake ? '' : ' ・ zZ'}</span><span class="sat">${[1, 3, 5].map((v, i) => CD.face(v, fz) + CD.face(v + 1, fz) + ' −' + (fd.atk[i] + ((D.DIFF[S.diff] || {}).dmg || 0))).join('　')}</span></button>`
       : `<div class="sfoe unk"><b>? <i>Lv${f.lv}</i></b><span>${T('side.unk')}</span></div>`; }).join('') || `<p class="dim">${T('side.none')}</p>`;
   const pots = S.potions.map(c => `<span class="spot"><i style="background:${PR.POTC[c]}"></i>${S.potKnown[c] ? T('pot.' + S.potKnown[c]) : T('pot.unknown')}</span>`).join('') || `<span class="dim">${T('inv.nopot')}</span>`;
-  el.innerHTML = `<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
+  // この階の目安：鍵・行商人・階段・区画と「早く広く」（25手番以内に地図の6割）
+  const ft = S.turn - (S.floorT0 || 0), ex = Math.round(E.explored(S) * 100), has = t => { let f = 0; for (const row of S.cells) for (const c of row) if (c.t === t) f = 1; return f; };
+  const stairsSeen = (() => { for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) if ('DX'.includes(S.cells[y][x].t) && S.secs[E.secOf(x, y)].open) return 1; return S.boss ? 1 : 0; })();
+  const chk = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : '·'}</i>${t}</li>`;
+  const tl = S.torch > 0 ? T('side.torch', { n: S.torch }) : T('m.dark');
+  const goal = `<ul class="sgoal"><li class="${S.torch > 3 ? 'ok' : ''}"><i>☼</i>${tl}</li>${chk(S.key, T('side.key'))}${chk(stairsSeen, T('side.stairs'))}${chk(S.secs.every(q => q.open), T('side.secs', { n: S.secs.filter(q => q.open).length }))}${chk(ft <= D.RULE.effTurns && ex >= D.RULE.effExplore * 100, T('side.eff', { t: Math.max(0, D.RULE.effTurns - ft), p: ex, q: Math.round(D.RULE.effExplore * 100), b: E.effBonus(S, E.explored(S)) + '/' + D.RULE.effBonus }))}</ul>`;
+  el.innerHTML = `<h5>${T('side.floor', { n: S.floor })}</h5>${goal}<h5>${T('side.foes')}</h5>${foes}<h5>${T('ui.bag')}</h5><div class="spots">${pots}</div><h5>${T('ui.log')}</h5>`;
   el.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const f = S.foes.find(f => f.id === +x.dataset.f); if (f && !busy && !S.pending) showFoe(f, 0); });
 }
 function drawAll() { drawSheet(); drawTray(); fitLayout(); drawSide(); if (tut && tut.place) requestAnimationFrame(tut.place); }
@@ -502,8 +508,11 @@ async function play(ev) {
       case 'sweep': break;
       case 'torch': if (e.n) { flash(T('e.torchu'), 'bad'); await sleep(200); } if (e.left <= 3) flash(e.left ? T('e.torchlow', { n: e.left }) : T('e.torchout'), 'bad'); break;
       case 'fmove': break;
-      case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T('e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
+      case 'atk': snd(e.blocked === 'all' || !e.n ? 'block' : 'hurt'); floatAt(S.x, S.y, e.n ? '−' + e.n + '♥' : T('e.blocked'), e.n ? 'hurt' : 'blk'); if (e.n) { shake(); flash(T(e.ink ? 'e.inkatk' : 'e.atk', { n: e.n }), 'bad'); } await sleep(220); break;
       case 'shadow': if (e.spawn) { snd('dread'); flash(T('e.shadow'), 'bad'); await sleep(500); } break;
+      case 'inkpot': snd('dread'); flash(T('e.inkpot'), 'bad'); await sleep(400); break;
+      case 'potbreak': snd('coin'); flash(T('e.potbreak'), 'gold'); await sleep(300); break;
+      case 'enrage': snd('dread'); shake(); flash(T('e.enrage'), 'bad'); await sleep(500); break;
       case 'dark': snd('hurt'); flash(T('e.dark', { n: e.n }), 'bad'); await sleep(300); break;
       case 'caught': snd('hurt'); shake(); flash(T('e.caught', { n: e.n }), 'bad'); await sleep(500); break;
       case 'rise': snd('growl'); flash(T('e.rise'), 'bad'); await sleep(350); break;
@@ -563,7 +572,12 @@ function prefetchFonts() {
 // ================= ダイアログ =================
 let modalStack = [];
 function openModal(html, cls, onClose) {
-  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard(); return $('mbox');
+  const m = $('modal'); m.hidden = false; $('mbox').className = 'mbox ' + (cls || ''); $('mbox').style.setProperty('--cw', cardW() + 'px'); $('mbox').style.setProperty('--k', (cardW() / 240).toFixed(3)); $('mbox').innerHTML = html; modalStack.push(onClose || null); guard();
+  // カードの下の一言が表からはみ出すなら出さない（長い言語・行の多い敵）
+  $('mbox').querySelectorAll('.card2 .cfoot').forEach(ft => { const c = ft.closest('.card2'); if (ft.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom - 4 || ft.parentElement.scrollHeight > ft.parentElement.clientHeight + 1) ft.remove(); });
+  // めくる演出は、絵のデコードが済んでから始める（裏面が見える前に止まらないように）
+  const cw = $('mbox').querySelector('.cardwrap.flip'); if (cw) { cw.classList.add('hold'); const ims = [...cw.querySelectorAll('img')]; Promise.race([Promise.all(ims.map(i => i.decode ? i.decode().catch(() => {}) : 0)), new Promise(r => setTimeout(r, 400))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => cw.classList.remove('hold')))); }
+  return $('mbox');
 }
 function closeModal() { const m = $('modal'); m.hidden = true; $('mbox').innerHTML = ''; const f = modalStack.pop(); if (modalStack.length < pendAt) pendAt = 0; guard(); if (f) f(); if (leaving) return; if (tut && !modalStack.length) setTimeout(tutNext, 30); if (!modalStack.length && S && S.pending && !busy && document.body.dataset.screen === 'play') setTimeout(openPending, 60); }
 function confirmBox(msg) {
@@ -576,19 +590,18 @@ const face = n => CD.face(n, Math.round(15 * cardW() / 240));
 // めくったカードは主役：画面の高さの6〜7割（PC）、スマホ縦は幅の88%
 function cardW() { const vw = innerWidth, vh = innerHeight - 44; const byH = (vh - 40 - Math.min(220, vh * .26)) * 63 / 88; const byW = vw * (vw < 700 ? .88 : .6); return Math.max(220, Math.min(860, byH, byW)); }
 function foeCard(f, w) {
-  const fd = D.FOES[f.kind], add = (D.DIFF[S && S.diff] || {}).dmg || 0;
-  const atk = fd.atk.map(n => n + add), groups = [];
-  // 同じ攻撃の行はまとめる（1-2・3-4・5-6）
-  atk.forEach((n, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === n) g0.f.push(...fs); else groups.push({ n, f: fs }); });
+  const fd = D.FOES[f.kind], tab = E.foeAtk(S || { diff: 'normal' }, f.kind), groups = [];
+  // 同じ攻撃の行はまとめる（1-2・3-4・5-6）。値は engine の foeAtk と同じ（インク＝鎧を通る分は青い滴の♥）
+  tab.forEach((a, i) => { const g0 = groups[groups.length - 1]; const fs = [i * 2 + 1, i * 2 + 2]; if (g0 && g0.n === a.n && g0.ink === a.ink) g0.f.push(...fs); else groups.push({ n: a.n, ink: a.ink, f: fs }); });
   // 攻撃の重さを♥の数でも見せる（表の右側を空けない）
-  const rows = groups.map(g0 => [g0.f.map(face).join(''), '−' + g0.n, `<span style="color:#a8322a;letter-spacing:.05em;font-size:1.15em">${'♥'.repeat(Math.min(6, g0.n))}</span>`]);
+  const rows = groups.map(g0 => [g0.f.map(face).join(''), '−' + g0.n, `<span style="color:#a8322a;letter-spacing:.05em;font-size:1.15em">${'♥'.repeat(Math.max(0, Math.min(6, g0.n - g0.ink)))}<span style="color:#2a4a8a">${'♥'.repeat(Math.min(6, g0.ink))}</span></span>`]);
   const hp = f.hpMax || fd.hp, arm = fd.armor || 0;
   // 守りの説明行がある種類（ネズミ・ゴブリン・墓守）は、まとめの行に守りを重ねて書かない
-  const gLine = ['rat', 'goblin', 'warden'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
+  const gLine = ['rat', 'goblin', 'warden', 'warden2'].includes(f.kind) && I.has(LANG, 'foe.' + f.kind + '.t');
   rows.push([[gLine ? '' : T('c.guard', { n: fd.guard }), T('c.hp', { n: hp }), arm ? T('c.armor', { n: arm }) : '', T('c.loot', { n: fd.loot })].filter(Boolean).join(' ・ ')]);
-  if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${T('foe.' + f.kind + '.t')}</span>`]);
+  if (I.has(LANG, 'foe.' + f.kind + '.t')) rows.push([`<span style="font-weight:500">${tab.some(a => a.ink) ? '<span style="color:#2a4a8a">♥</span> ' : ''}${T('foe.' + f.kind + '.t')}</span>`]);
   const nf = Math.max(...groups.map(g0 => g0.f.length));
-  return CD.card({ w: w || cardW(), type: 'foe', c1: Math.max(50, nf * 29 + 6), art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + f.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
+  return CD.card({ w: w || cardW(), type: 'foe', c1: Math.max(50, nf * 29 + 6), art: fd.art, name: T('foe.' + f.kind), badge: fd.boss ? 'BOSS' : 'Lv' + fd.lv, h: [T('c.roll'), T('c.atk'), ''], rows, foot: T('foe.' + f.kind + '.f') });
 }
 function showFoe(f, first) {
   return new Promise(res => {
@@ -680,11 +693,12 @@ function openBag() {
 }
 function showResult() {
   const win = S.over === 'win';
-  meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
+  S.score = E.score(S); meta.runs++; if (win) meta.wins++; meta.best = Math.max(meta.best || 0, S.score || 0);
   if (!win) meta.ghost = { x: S.x, y: S.y, route: S.route.slice(-80), cls: 'knight', floor: S.floor };
   store(META, meta); clearSave();
   const P = E.scoreParts(S), earned = S.silver + (S.spent || 0);
-  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.explore'), P.base - S.kills * 3], [T('res.kills'), S.kills * 3], [win ? T('res.silver2', { n: earned }) : T('res.silverh', { n: earned }), P.sil]];
+  const ks = D.RULE.killScore == null ? 3 : D.RULE.killScore, sk = D.RULE.silverWin || 2; // 点の内訳は engine.js の係数をそのまま使う
+  const rows = [[T('res.floor'), `${S.floor}/3`], [T('res.explore'), P.base - S.kills * ks], [T('res.kills', { k: ks }), S.kills * ks], [win ? T('res.silver2', { n: earned, k: sk }) : T('res.silverh', { n: earned }), P.sil]];
   if (win) rows.push([T('res.stairs'), P.master], [T('res.mult'), '×1.5']);
   // まず書き込みで埋まった地図を見せてから、点の表
   const ban = document.createElement('div'); ban.className = 'endban ' + (win ? 'win' : 'dead'); ban.innerHTML = `<b>${win ? T('res.win') : T('res.dead')}</b>`; document.body.appendChild(ban);
@@ -790,6 +804,7 @@ function coach(key, rectFn, onModal) {
   n.hidden = false; n.querySelector('.cq').onclick = () => endTutorial();
   n.classList.toggle('over', !!onModal);
   const place = () => {
+    if (!tut || tut.place !== place || !$('coach')) { const rg = $('cring'); if (rg) rg.remove(); return; } // 終わった付箋の遅れた置き直しで金の輪を作らない
     const r = rectFn && rectFn(); const ring = $('cring') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'cring', className: 'cring' });
     if (r) { ring.hidden = false; ring.style.left = (r.left - 6) + 'px'; ring.style.top = (r.top - 6) + 'px'; ring.style.width = (r.width + 12) + 'px'; ring.style.height = (r.height + 12) + 'px'; } else ring.hidden = true;
     // 付箋は目的の物を隠さない側（上半分なら下、下半分なら上）
@@ -808,7 +823,7 @@ function coachEnd() {
   if (tut) tut.place = null;
   const n = $('coach'); if (n) n.remove(); const r = $('cring'); if (r) r.remove();
   sel = []; closePop(); drawAll(); // 選んだダイスの金の枠を残さない
-  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 4, 5, 6].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}</ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
+  const b = openModal(`<h3 class="mt gold">${T('tut.end.t')}</h3><p class="q">${T('tut.end.p')}</p><ul class="tutmore">${[1, 4, 5].map(k => `<li>${T('tut.m' + k)}</li>`).join('')}<li>${T('c.ink')}</li><li>${T('tut.m6')}</li></ul><div class="btns"><button class="btn" data-o="title">${T('ui.title')}</button><button class="btn go" data-o="go">${T('t.new')}</button></div>`, 'small', () => endTutorial());
   b.querySelector('[data-o="title"]').onclick = () => closeModal();
   b.querySelector('[data-o="go"]').onclick = () => { modalStack[modalStack.length - 1] = null; closeModal(); tut = null; meta.tutDone = 1; store(META, meta); startRun(); };
 }
