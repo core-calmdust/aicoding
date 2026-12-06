@@ -11,7 +11,7 @@ const want = {}; S.levels.forEach(L => { const g = L.g || 'p'; want[g] = (want[g
     await pg.addInitScript(() => { const d = (x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'))(new Date()); localStorage.setItem('aicoding-nobiru', JSON.stringify({ name: 'x', gift: 1, migSeen: 1, login: { last: d, n: 1 } })); });
     await pg.goto(W.BASE + 'nobiru/?mock=1', { timeout: 180000 }); await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(800);
     if (phone) await pg.tap('#tabs button[data-t="stages"]'); else await pg.click('#tabs button[data-t="stages"]'); await pg.waitForTimeout(600);
-    const seen = () => pg.evaluate(() => [...document.querySelectorAll('#lvGrid .stg')].filter(e => e.offsetParent).map(e => [e.dataset.sg, [...e.querySelectorAll('.lv')].filter(x => x.offsetParent).length]));
+    const seen = () => pg.evaluate(() => [...document.querySelectorAll('#lvGrid .stg')].filter(e => e.offsetParent || (getComputedStyle(e).display === 'contents' && e.querySelector('.lv').offsetParent) /* (a wide window: the groups are display:contents — one 4 × 3 board of LEVELs) */).map(e => [e.dataset.sg, [...e.querySelectorAll('.lv')].filter(x => x.offsetParent).length]));
     if (phone) {
       const gs = await pg.evaluate(() => [...document.querySelectorAll('#sgBar button')].map(b => b.dataset.sg));
       for (const g of gs) { await pg.tap(`#sgBar button[data-sg="${g}"]`); await pg.waitForTimeout(400); const v = await seen();

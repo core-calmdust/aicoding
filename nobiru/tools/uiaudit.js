@@ -52,7 +52,9 @@ function audit(o) {
   const cv1 = document.createElement('canvas'); cv1.width = cv1.height = 1; const g1 = cv1.getContext('2d', { willReadFrequently: true });
   const lum = c => { if (!c || c === 'transparent') return null; g1.clearRect(0, 0, 1, 1); g1.fillStyle = '#000'; g1.fillStyle = c; g1.fillRect(0, 0, 1, 1); const d = g1.getImageData(0, 0, 1, 1).data; if (!d[3]) return { L: 0, a: 0 };
     const [r, g, b] = [d[0], d[1], d[2]].map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return { L: .2126 * r + .7152 * g + .0722 * b, a: d[3] / 255 }; };
-  const bgOf = e => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.backgroundImage && s.backgroundImage !== 'none' && !/^linear-gradient\(rgba?\(255, 255, 255, 0\.1/.test(s.backgroundImage)) return null; const l = lum(s.backgroundColor); if (l && l.a > .85) return l; } return null; };
+  // (2026-12-06) a pixel box (border-image … fill, app.js pxBoxes) has no background colour: its face is the commonest fill of its 12 × 12 dots
+  const boxFace = s => { const m = /^url\("data:image\/svg\+xml,([^"]+)"\)/.exec(s.borderImageSource || ''); if (!m) return null; const n = {}; let best = null; for (const x of decodeURIComponent(m[1]).matchAll(/fill="(rgb\([^)]+\))"/g)) { n[x[1]] = (n[x[1]] || 0) + 1; if (!best || n[x[1]] > n[best]) best = x[1]; } return best ? lum(best) : null; };
+  const bgOf = e => { for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); const bf = boxFace(s); if (bf) return bf; if (s.backgroundImage && s.backgroundImage !== 'none' && !/^linear-gradient\(rgba?\(255, 255, 255, 0\.1/.test(s.backgroundImage)) return null; const l = lum(s.backgroundColor); if (l && l.a > .85) return l; } return null; };
   const seen = new Set();
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) { const tn = walker.currentNode; if (!tn.textContent.trim()) continue; const e = tn.parentElement; if (!e || seen.has(e) || !vis(e)) continue; seen.add(e); if (e.closest('svg, canvas, .aqfx, [aria-hidden="true"]')) continue; const deco = !!e.closest('.cstars, .tabs button');   /* (the tabs' pill is a separate element under the label: its contrast is checked by eye) */
@@ -85,10 +87,10 @@ function audit(o) {
     const wl = document.getElementById('play').classList.contains('wl'), wt = document.getElementById('play').classList.contains('wt');
     out.align = [];
     if (wl && !wt && L.side && L.ctl) { const fh = L.frame[3] - L.frame[1]; { const fm = (L.frame[1] + L.frame[3]) / 2; for (const [n, b] of [['left column', L.side], ['right column', R(document.getElementById('pCol2')) || L.ctl]]) { if (Math.abs((b[1] + b[3]) / 2 - fm) > 3) out.align.push(`${n} middle ${(b[1] + b[3]) / 2} ≠ frame ${fm}`); if (b[1] < L.frame[1] - 2 && b[3] - b[1] <= fh) out.align.push(`${n} above the frame`); } }   /* (review 5: the columns are as tall as their contents, centred on the room) */
-      { const c2w = R(document.getElementById('pCol2')) || L.ctl; if (Math.abs((L.side[2] - L.side[0]) - (c2w[2] - c2w[0])) > 2) out.align.push(`columns ${L.side[2] - L.side[0]} / ${c2w[2] - c2w[0]} wide`); }
-      const c2 = R(document.getElementById('pCol2')) || L.ctl; const fc = (L.frame[0] + L.frame[2]) / 2; if (Math.abs((L.side[0] + c2[2]) / 2 - fc) > 2) out.align.push(`columns not centred on the room (${(L.side[0] + c2[2]) / 2} / ${fc})`);
-      const gl = L.frame[0] - L.side[2], gr = c2[0] - L.frame[2]; if (Math.max(gl, gr) > 64) out.align.push(`columns ${gl}/${gr}px from the room (review 4: floating)`);
-      if (c2 && Math.abs(c2[1] - L.side[1]) > 2) out.align.push(`column tops ${L.side[1]} / ${c2[1]}`); }
+      // (2026-12-06 Fable) one plate on the left, three icon keys on the right: both right beside the room at the same gap (the room itself is
+      // the window's centre — the centre criterion)
+      const c2 = R(document.getElementById('pCol2')) || L.ctl; const gl = L.frame[0] - L.side[2], gr = c2[0] - L.frame[2];
+      if (Math.abs(gl - gr) > 2) out.align.push(`gaps to the room ${gl} / ${gr}`); if (Math.max(gl, gr) > 64) out.align.push(`columns ${gl}/${gr}px from the room (review 4: floating)`); if (Math.min(gl, gr) < 8) out.align.push(`columns touch the room (${gl}/${gr})`); }
     if (wt && L.side && L.ctl) { if (Math.abs(L.side[0] - L.ctl[0]) > 2 || Math.abs(L.side[2] - L.ctl[2]) > 2) out.align.push(`row ${L.side[0]}–${L.side[2]} / band ${L.ctl[0]}–${L.ctl[2]}`);
       for (const [n, b] of [['row', L.side], ['band', L.ctl]]) if (Math.abs(b[0] - L.frame[0]) > 2 || Math.abs(b[2] - L.frame[2]) > 2) out.align.push(`${n} ${b[0]}–${b[2]} vs frame ${L.frame[0]}–${L.frame[2]} (review 4: ±81)`);
       const kids = [...document.getElementById('pSide').children].filter(vis).map(R); const tops = new Set(kids.map(b => b[1])), hs = new Set(kids.map(b => b[3] - b[1])); if (tops.size > 1 || hs.size > 1) out.align.push(`row plates tops ${[...tops]} heights ${[...hs]}`); }

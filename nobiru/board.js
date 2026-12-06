@@ -16,17 +16,21 @@ const R = 16, MG = 10;   // pixels of a cell in the pixel canvas, and the margin
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 // the rooms (soft colours; the reference pink is calmed down)
 // (2026-12-05 にょろろんアナゴン) a night aquarium: the frame is the reef rock or coral of the tank, the floor its sand under night water
+// (2026-12-06 Fable「カラーの感じもゲームのコンセプトに合うように」) an aquarium's own colours: the floor is light warm sand in every room
+// (it no longer turns grey-brown), the frame is the tank's coral, kelp, sponge or rock — each room one clear sea colour.
 const SCENES = {
-  sakura: { rim: '#d995ad', side: '#b06f88', floor: '#cdb898', floor2: '#c6b192', edge: '#fff0f6', sh: 'rgba(60,24,40,.46)', mark: '#fffaf2', bg: '#1a1830' },
-  mint: { rim: '#80c4b6', side: '#5b9d8f', floor: '#c7bb9b', floor2: '#c0b494', edge: '#effff9', sh: 'rgba(10,40,36,.46)', mark: '#fffaf2', bg: '#122430' },
-  lilac: { rim: '#ab9ddb', side: '#8476b6', floor: '#c5b79e', floor2: '#beb097', edge: '#f6f2ff', sh: 'rgba(28,18,62,.46)', mark: '#fffaf2', bg: '#171a34' },
-  peach: { rim: '#e6ad8e', side: '#c0876c', floor: '#d1bb96', floor2: '#cab48f', edge: '#fff4ec', sh: 'rgba(70,32,14,.46)', mark: '#fffaf2', bg: '#1c1a2c' },
-  sky: { rim: '#90b7dd', side: '#6a91b9', floor: '#c9ba99', floor2: '#c2b392', edge: '#f1f8ff', sh: 'rgba(14,32,62,.46)', mark: '#fffaf2', bg: '#111f33' },
-  lemon: { rim: '#d3c78c', side: '#ad9f68', floor: '#d2c09d', floor2: '#cbb996', edge: '#fffbe8', sh: 'rgba(52,44,10,.46)', mark: '#fffaf2', bg: '#18202c' },
-  matcha: { rim: '#a6c48d', side: '#7f9e67', floor: '#c7b997', floor2: '#c0b290', edge: '#f6ffe9', sh: 'rgba(24,44,12,.46)', mark: '#fffaf2', bg: '#132428' },
-  night: { rim: '#7482bb', side: '#556196', floor: '#aea38f', floor2: '#a89d89', edge: '#dfe6ff', sh: 'rgba(6,8,26,.55)', mark: '#f2f0ff', bg: '#0e1328' },
+  sakura: { rim: '#f2988f', side: '#c96a6c', floor: '#ecd9aa', floor2: '#e4cf9d', edge: '#fff1ec', sh: 'rgba(70,30,30,.42)', mark: '#fffaf0', bg: '#1a1830' },   // coral pink
+  mint: { rim: '#6ccbb6', side: '#3d9a8b', floor: '#e9d9ad', floor2: '#e0cfa0', edge: '#effff9', sh: 'rgba(10,50,44,.42)', mark: '#fffaf0', bg: '#122430' },     // sea green
+  lilac: { rim: '#a99ae2', side: '#7b6dbb', floor: '#e9d8b0', floor2: '#e0cea4', edge: '#f6f2ff', sh: 'rgba(34,22,70,.42)', mark: '#fffaf0', bg: '#171a34' },    // lavender coral
+  peach: { rim: '#f5a66c', side: '#cc7a48', floor: '#eedaa8', floor2: '#e6d09b', edge: '#fff4e6', sh: 'rgba(76,36,12,.42)', mark: '#fffaf0', bg: '#1c1a2c' },    // the eel's orange
+  sky: { rim: '#78bfea', side: '#4a90c4', floor: '#ead9ae', floor2: '#e1cfa1', edge: '#eef9ff', sh: 'rgba(12,36,70,.42)', mark: '#fffaf0', bg: '#111f33' },      // lagoon blue
+  lemon: { rim: '#ead27c', side: '#bb9f4c', floor: '#efddb2', floor2: '#e7d3a5', edge: '#fffbe4', sh: 'rgba(60,48,10,.42)', mark: '#fffaf0', bg: '#18202c' },    // yellow sponge
+  matcha: { rim: '#98cf7c', side: '#68a155', floor: '#e9d9ab', floor2: '#e0cf9e', edge: '#f4ffe6', sh: 'rgba(24,50,12,.42)', mark: '#fffaf0', bg: '#132428' },   // kelp
+  night: { rim: '#7389d0', side: '#4b5ea2', floor: '#ddd0ae', floor2: '#d4c6a2', edge: '#e2e9ff', sh: 'rgba(8,10,34,.5)', mark: '#f6f4ff', bg: '#0e1328' },      // deep-sea rock
 };
 const SC_KEYS = Object.keys(SCENES);
+// the floor's marks (arrows, crosses, corners) are drawn in the frame's colour, deepened — lines in wet sand that read on the light floor
+for (const k of SC_KEYS) { const S = SCENES[k], n = parseInt(S.side.slice(1), 16), m = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * .6 + [58, 40, 34][i] * .4)); S.mark = '#' + m.map(v => v.toString(16).padStart(2, '0')).join(''); }
 const sceneOf = i => SC_KEYS[((i | 0) % SC_KEYS.length + SC_KEYS.length) % SC_KEYS.length];
 const palOfStage = i => ((i | 0) * 7 + 3) % 10;
 const palOfDaily = (d, k) => (E.hashStr(d + k) % 10);
@@ -46,7 +50,7 @@ const mixI = (a, b, f) => { const r = ((a >> 16) & 255) * (1 - f) + ((b >> 16) &
 const toHex = n => '#' + n.toString(16).padStart(6, '0');
 const nightCache = {};
 function sceneFor(k) { const S = SCENES[k] || SCENES.sakura; if (!(window.NobiAqua && NobiAqua.tone() === 'night')) return S; const key = k || 'sakura'; if (nightCache[key]) return nightCache[key];
-  const d = (c, f) => toHex(mixI(HEX(c), 0x0b1830, f)); return (nightCache[key] = Object.assign({}, S, { rim: d(S.rim, .3), side: d(S.side, .3), floor: d(S.floor, .3), floor2: d(S.floor2, .3), edge: d(S.edge, .35), mark: d(S.mark, .15) })); }
+  const d = (c, f) => toHex(mixI(HEX(c), 0x12305a, f)); return (nightCache[key] = Object.assign({}, S, { rim: d(S.rim, .2), side: d(S.side, .22), floor: d(S.floor, .2), floor2: d(S.floor2, .2), edge: d(S.edge, .25), mark: d(S.mark, .08) })); }   // (2026-12-06: a fifth towards night water — moonlit sand, not grey)
 // 3×5 pixel digits (the snacks' numbers)
 const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
 /* ---------------------------------------------------------------- the painter (shared by the board, the thumbnails and portraits)
@@ -371,7 +375,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : 12)) * dpr, max: (opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
+    pt.layout(P, { W, H, top, left, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
     pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
     if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)
