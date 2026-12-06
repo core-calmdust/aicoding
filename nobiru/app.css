@@ -2441,3 +2441,42 @@ html body .dcard .dart{box-shadow:none!important;border:0!important;outline:0!im
 html body #prof .pav{background:var(--bubs) center/100% 100% no-repeat!important;image-rendering:pixelated;border:0!important;box-shadow:none!important;border-radius:0!important;padding:6px!important}
 html body #prof .pav>*{image-rendering:auto;background:none!important;box-shadow:none!important;border:0!important}
 html body .coinpill,html body .pact .coin,html body [class*=coinp]{box-shadow:none!important}
+
+/* (2026-12-07 ユーザー「左メニューと右側コンテンツのボックスの高さギャップが気になるので左に揃えてください」) PC: the right side keeps the left column's lines.
+   Its top is the profile plate's top; its first row ends where the profile plate ends (--profH, set by app.js), so the second row starts
+   level with the tab list: home — the hero is the first row; records — the five figures and the LEVEL chart together are the first row. */
+@media (min-width:1000px){
+  html body .hwrap>.tabp:not(#z){margin:0!important;padding:0!important}
+  html body .hwrap>.tabp>*:first-child:not(#z),html body #recP:not(#z),html body #recP>*:first-child,html body #dailyP>*:first-child,html body #lvGrid:not(#z){margin-top:0!important}
+  html body #recP:not(#z){padding:0!important}
+  html body .hero:not(#z){height:var(--profH,360px)!important;min-height:0!important;margin:0 0 16px!important;box-sizing:border-box}
+  html body .hero .hdemo{height:100%!important;min-height:0!important}
+  html body #recP{display:flex!important;flex-direction:column!important;gap:16px!important}
+  html body #recP>*{margin:0!important}
+  html body #recP .rtiles{height:120px!important;flex:none}
+  html body #recP .rtiles .rtile{height:100%!important;min-height:0!important;box-sizing:border-box}
+  html body #recP .rbars{height:calc(var(--profH,360px) - 136px)!important;min-height:150px;flex:none;box-sizing:border-box;display:flex;flex-direction:column}
+  html body #recP .rbars>:last-child{flex:1 1 auto;min-height:0}
+  html body #lvGrid.stpanel{min-height:calc(var(--profH,360px) + 16px + 180px);box-sizing:border-box;align-content:start}
+}
+@media (min-width:1400px){
+  html body #lvGrid.stpanel{height:calc(var(--profH,360px) + 16px + 180px)!important;min-height:0!important;grid-template-rows:auto auto repeat(3,minmax(0,1fr))!important;gap:12px 16px!important;padding-block:12px!important}
+  html body #lvGrid .lv{--lva:84px;min-height:0!important;padding-block:8px!important}
+}
+html body .sw.on{background:var(--accf)!important}
+
+/* (2026-12-07 ユーザー「振動とかのスイッチのデザインが今無骨なので可愛くしたい」) the switch is a little glass capsule; OFF — a pale bubble rests on its left;
+   ON — the capsule fills with orange and the bubble is Anagon's face, come out on the right. */
+html body .sw:not(#z){width:60px!important;height:30px!important;box-sizing:border-box;border-style:solid!important;border-width:0 14px!important;border-image:var(--bubp) 0 7 fill / 0 14px / 0 stretch!important;background:none!important;box-shadow:none!important;border-radius:0!important;image-rendering:pixelated;position:relative;overflow:visible!important}
+html body .sw::before{content:'';position:absolute;left:-8px;right:-8px;top:6px;bottom:6px;background:var(--accf);opacity:0;transition:opacity .15s steps(3)}
+html body .sw.on::before{opacity:.7}
+html body .sw i{position:absolute!important;top:2px!important;inset-inline-start:-12px!important;width:26px!important;height:26px!important;border-radius:0!important;box-shadow:none!important;background:var(--bubs) center/100% 100% no-repeat!important;image-rendering:pixelated;transition:inset-inline-start .14s steps(4)!important}
+html body .sw.on i{inset-inline-start:18px!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20d%3D%22M6%206h12v13H6z%22%20fill%3D%22%2343210a%22%2F%3E%3Cpath%20d%3D%22M9%202h6v1h-6zM7%203h10v1h-10zM5%204h14v1h-14zM4%205h16v1h-16zM4%206h16v1h-16zM3%207h18v1h-18zM3%208h5v1h-5zM10%208h4v1h-4zM16%208h5v1h-5zM2%209h6v1h-6zM10%209h4v1h-4zM16%209h6v1h-6zM2%2010h6v1h-6zM10%2010h4v1h-4zM16%2010h6v1h-6zM2%2011h6v1h-6zM10%2011h4v1h-4zM16%2011h6v1h-6zM2%2012h20v1h-20zM2%2013h20v1h-20zM2%2014h5v1h-5zM9%2014h6v1h-6zM17%2014h5v1h-5zM3%2015h4v1h-4zM17%2015h4v1h-4zM3%2016h5v1h-5zM16%2016h5v1h-5zM4%2017h16v1h-16zM4%2018h16v1h-16zM5%2019h14v1h-14zM7%2020h10v1h-10zM9%2021h6v1h-6z%22%20fill%3D%22%23ff9a52%22%2F%3E%3Cpath%20d%3D%22M5%2013h2v2H5zM17%2013h2v2h-2z%22%20fill%3D%22%23ffb9a0%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat!important}
+html body .sw.on:not(#z){background:none!important}
+body[data-aq=day]{--swt:#cfe2eb}body[data-aq=night]{--swt:#22395e}
+html body .sw:not(#z){border:0!important;border-image:none!important;background:var(--swt)!important;overflow:hidden!important;clip-path:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 2px) calc(100% - 6px),calc(100% - 2px) calc(100% - 2px),calc(100% - 6px) calc(100% - 2px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 6px),0 calc(100% - 6px),0 6px,2px 6px,2px 2px,6px 2px)}
+html body .sw.on:not(#z){background:var(--accf)!important}
+html body .sw::before{content:none!important}
+html body .sw i{inset-inline-start:2px!important}
+html body .sw.on i{inset-inline-start:32px!important}
+html body .sw.on i{background-color:#fff!important;background-size:22px 22px!important;clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 2px,calc(100% - 4px) 2px,calc(100% - 4px) 4px,calc(100% - 2px) 4px,calc(100% - 2px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 2px) calc(100% - 8px),calc(100% - 2px) calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) calc(100% - 2px),calc(100% - 8px) calc(100% - 2px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 2px),4px calc(100% - 2px),4px calc(100% - 4px),2px calc(100% - 4px),2px calc(100% - 8px),0 calc(100% - 8px),0 8px,2px 8px,2px 4px,4px 4px,4px 2px,8px 2px)}

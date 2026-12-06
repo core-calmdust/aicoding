@@ -332,6 +332,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => plac
 // (gacha, characters, rankings, achievements, settings, rules), the month's calendar, today's ranking and 「もうすぐ達成」; the
 // 今日の問題 tab keeps only today's card and the profile band is not shown above every tab. PC keeps the band and the two columns.
 const narrowHome = () => matchMedia('(max-width:760px)').matches;
+// (2026-12-07 ユーザー「左メニューと右側コンテンツのボックスの高さギャップが気になるので左に揃えてください」) PC: the right side's first row is exactly as
+// tall as the left column's profile plate (--profH), so its second row starts level with the tab list — the boxes' edges run in lines.
+if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const pf = document.getElementById('prof'), hw = document.querySelector('.hwrap'); if (!pf || !hw) return;
+  const set = () => hw.style.setProperty('--profH', Math.round(pf.getBoundingClientRect().height) + 'px'); new ResizeObserver(set).observe(pf); set(); });
 function renderMe() {
   const box = $('#meP'); if (!box) return;
   renderDailyTab();   // builds the calendar / ranking / 「もうすぐ達成」 parts, which move here
