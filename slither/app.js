@@ -185,7 +185,7 @@ addEventListener('resize', moveTabs);
   addEventListener('focusout', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return;
     [80, 450].forEach(ms => setTimeout(() => { if (typing()) return; const y = scrollY; window.scrollTo(scrollX, y + 1); window.scrollTo(scrollX, y); fix(); }, ms)); });
 })();
-function show(id) { cancelAuto(); if (id !== 'play' || !G || !G.paused) unpause(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (id === 'home') requestAnimationFrame(fitTabs); if (STAGES) renderSG(); window.scrollTo(0, 0); }
+function show(id) { cancelAuto(); if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); if (id !== 'play' || !G || !G.paused) unpause(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); if (id === 'home') requestAnimationFrame(fitTabs); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -533,14 +533,15 @@ function renderDailyTab() {
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
-        <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button>`; }).join('')}</div>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc(ShareCard.TX[LANG] ? ShareCard.TX[LANG].btn : ShareCard.TX.en.btn)}" title="${esc(ShareCard.TX[LANG] ? ShareCard.TX[LANG].btn : ShareCard.TX.en.btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+        <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
     <div class="card dlow"><div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
       <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>${esc(t('a.soon'))}</h4></div>${soonHtml(3)}</div>
     </div>`;
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
+  $$('#dailyP .dshr').forEach(b => { b.onclick = e => { e.stopPropagation(); const r = (DD.days[today()] || {})[b.dataset.k]; if (r) shareResult({ mode: 'daily', date: today(), tier: b.dataset.k, ms: r.t, stars: r.h ? 1 : 3 }); }; });
   $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
   const wireCal = () => { const p = $('#calPrev'), n = $('#calNext'); if (p) p.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; if (n) n.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; };
   wireCal(); miniRank('e');
@@ -867,6 +868,23 @@ let autoT = 0;
 // the automatic "next" of the clear card (2026-12-03 ユーザー「直して」: waiting for it and going home, to the list, back or to a
 // dialog started the next stage later on its own): any change of screen, the back button, a dialog or the page hidden cancels it,
 // and when it fires it checks that the clear card of the same game is still what is on screen
+// ---------------------------------------------------------------- share (2026-12-07 ユーザー「共有ボタンが欲しい」)
+// shared/sharecard.js (the 大百科's share card and sheet, as a part for the puzzle pages): a 1200×630 card with the game's picture,
+// the result and the player, and the sheet (共有する · 画像を保存 · 画像をコピー · テキストをコピー · the social sites). Today's
+// puzzle shares a Wordle-like line that gives nothing of the answer away: 「すうじループ 12/8 ふつう ⏱1:23.4 ★★★」 and the link.
+function shareResult(R0) {
+  if (!window.ShareCard) return;
+  cancelAuto();
+  const S = '★'.repeat(R0.stars) + '☆'.repeat(3 - R0.stars), time = fmt(R0.ms), md = d => { const [, m, dd] = d.split('-'); return (+m) + '/' + (+dd); };
+  let tag, sub, line;
+  if (R0.mode === 'daily') { tag = `${t('d.title')} · ${md(R0.date)}`; sub = `${t('d.' + R0.tier)} · ${S}`; line = `${t('title')} ${md(R0.date)} ${t('d.' + R0.tier)} ⏱${time} ${'★'.repeat(R0.stars)}`; }
+  else if (R0.mode === 'var') { tag = `${t('v.title')} · ${t('v.' + R0.vk)}`; sub = `${t('v.' + R0.vk)} ${R0.s + 1} · ${S}`; line = `${t('title')} ${t('v.' + R0.vk)} ${R0.s + 1} ⏱${time} ${'★'.repeat(R0.stars)}`; }
+  else { tag = `LEVEL ${R0.l + 1} · ${t('lv.' + (R0.l + 1))}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${t('title')} LEVEL ${R0.l + 1}-${R0.s + 1} ⏱${time} ${'★'.repeat(R0.stars)}`; }
+  let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; const m = /<svg[\s\S]*<\/svg>/.exec(h || ''); av = m ? m[0] : ''; } catch (e) {}
+  const url = location.origin + location.pathname.replace(/index\.html$/, '');
+  ShareCard.open({ lang: LANG, color: '#3fb8c8', color2: '#e9f6f8', brandColor: '#2a8f9c', pic: '../images/atlas/slither.webp', game: t('title'), tag, head: time, sub, name: DB.name || '', avatar: av,
+    text: line, url, file: 'number-loop.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
+}
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
 /* (2026-12-06 ユーザー「すうじループ、相変わらず成功すると演出後止まります&他のボタンも押せません」) after a clear the card always comes:
    the records and coins are kept in a try (an error there is noted and the card still shows), and if the card itself cannot be
@@ -944,6 +962,7 @@ function cleared0() {
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${(G.mode === 'stage' || G.mode === 'var') && G.par ? `<div class="cline sub cpar${late ? ' late' : ''}"><span>${esc(t('c.par'))}</span><b>${fmt(G.par)}</b></div>` : ''}
     ${(G.mode === 'stage' || G.mode === 'var') && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
+    ${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'scbtn', LANG)}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   // (2026-12-05 COMMON「クリア後もヘッダーの戻るが効くこと」) the veil leaves the play screen's top bar uncovered (a phone held sideways:
@@ -958,6 +977,7 @@ function cleared0() {
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
   $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'var') playVar(G.vk, G.s); else if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
+  { const sb = ov.querySelector('.cshr .scbtn'), g0 = G; if (sb) sb.onclick = () => shareResult(g0.mode === 'daily' ? { mode: 'daily', date: g0.date, tier: g0.tier, ms, stars } : g0.mode === 'var' ? { mode: 'var', vk: g0.vk, s: g0.s, ms, stars } : { mode: 'stage', l: g0.l, s: g0.s, ms, stars }); }
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (G.mode === 'var') openVSet(G.vk); else openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
   // the card's own effects come after its buttons work (an error in one of them leaves the buttons answering)
