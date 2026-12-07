@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <signal.h>
+#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/wait.h>
@@ -47,6 +48,42 @@ static const i8 START[81] = {
 static int hist[400], nh;
 static void setStart(void) { for (int s = 0; s < 81; s++) setupBuf[s] = START[s]; for (int i = 0; i < 16; i++) setupBuf[81 + i] = 0; setupBuf[97] = 0; set_position(); }
 static void replay(void) { setStart(); for (int i = 0; i < nh; i++) play_move(hist[i]); }
+
+/* BOOK=<file> (2026-12-08): the site's opening book (book.json as lines "sfen<TAB>move count move count ...", written by
+   tools/match/spsa.py book) for one side: BOOKWHO=us (default) | them | both. As shogi/index.html bookMove(): from the
+   start position, while at most 30 moves have been played, a move of the position drawn in proportion to its count; the
+   side with the book is not asked for a move then. The test: the same engine with and without the book. */
+static char (*bkKey)[96]; static char (*bkVal)[400]; static int bkN, bkWho, bkUsed, bkAsked;
+static void bkLoad(const char *fn) {
+  FILE *f = fopen(fn, "r"); if (!f) { fprintf(stderr, "BOOK: cannot read %s\n", fn); exit(3); }
+  bkKey = malloc(8000 * sizeof *bkKey); bkVal = malloc(8000 * sizeof *bkVal); static char ln[600];
+  while (bkN < 8000 && fgets(ln, sizeof ln, f)) { char *t = strchr(ln, '\t'); if (!t || t - ln > 95 || strlen(t + 1) > 399) continue; *t = 0; strcpy(bkKey[bkN], ln); strcpy(bkVal[bkN], t + 1); bkN++; }
+  fclose(f); const char *w = getenv("BOOKWHO"); bkWho = !w || !strcmp(w, "us") ? 1 : !strcmp(w, "them") ? 2 : 3;
+  srand((unsigned)(getpid() * 7919u) ^ (unsigned)time(0));
+}
+static void bkSfen(char *o) {   /* the position as the book's key: board, side, hands (R B G S N L P, black first), no move number */
+  static const char L[] = " PLNSBRGKPLNSBR";
+  for (int r = 0; r < 9; r++) { int e = 0;
+    for (int c = 0; c < 9; c++) { int p = board[r * 9 + c]; if (!p) { e++; continue; } if (e) { *o++ = (char)('0' + e); e = 0; }
+      int t = typeOf(p); if (t > OU) *o++ = '+'; *o++ = colorOf(p) ? (char)(L[t] + 32) : L[t]; }
+    if (e) *o++ = (char)('0' + e); if (r < 8) *o++ = '/'; }
+  *o++ = ' '; *o++ = side ? 'w' : 'b'; *o++ = ' '; char *h0 = o; static const int ord[7] = { HI, KA, KI, GI, KE, KY, FU };
+  for (int c = 0; c < 2; c++) for (int i = 0; i < 7; i++) { int n = hand[c * 8 + ord[i]]; if (!n) continue; if (n > 1) o += sprintf(o, "%d", n); *o++ = c ? (char)(L[ord[i]] + 32) : L[ord[i]]; }
+  if (o == h0) *o++ = '-'; *o = 0;
+}
+static int bkMove(int ply) {   /* the position must be the current one (after replay()) */
+  if (!bkN || ply > 30) return 0;
+  char k[128]; bkSfen(k); bkAsked++;
+  for (int i = 0; i < bkN; i++) if (!strcmp(bkKey[i], k)) {
+    char mv[16][8]; int cnt[16], n = 0, tot = 0, q; const char *p = bkVal[i];
+    while (n < 16 && sscanf(p, " %7s %d%n", mv[n], &cnt[n], &q) == 2) { tot += cnt[n]; p += q; n++; }
+    if (!n || tot <= 0) return 0;
+    double x = rand() / (RAND_MAX + 1.0) * tot; int j = 0; for (; j < n - 1; j++) { x -= cnt[j]; if (x <= 0) break; }
+    int m = fromUsi(mv[j]); if (!m) m = fromUsi(mv[0]);
+    if (m) bkUsed++; return m;
+  }
+  return 0;
+}
 
 #ifdef NUE_KB
 /* a build for a net of gtrain / trainkp (NUEK / NUEO / NUEM / NUES; the flags come from the net: tools/nnue/build-kp.sh,
@@ -188,6 +225,7 @@ int main(int argc, char **argv) {
   nue_enable(1);
   { const char *lf = getenv("LINEAR");   /* LINEAR=<weights.bin, unpacked>: the linear evaluation of the site's 12-9 kyu levels instead of the net */
     if (lf) { FILE *w = fopen(lf, "rb"); if (!w) { fprintf(stderr, "LINEAR: no %s\n", lf); return 1; } fread(weights_ptr(), 2, NFEAT, w); fclose(w); nue_enable(0); tt_clear(); } }
+  { const char *bf = getenv("BOOK"); if (bf) bkLoad(bf); }
   { const char *ps = getenv("PARAMS"); int k, v, q; while (ps && sscanf(ps, "%d=%d%n", &k, &v, &q) == 2) { set_param(k, v); ps += q; if (*ps == ',') ps++; } }   /* PARAMS="44=1,45=1": search parameters of our side, in every mode */
   { const char *pw = getenv("PRIORW");   /* PRIORW=<file of floats>: the learned prior of quiet moves (engine.c P69) */
     if (pw) { FILE *w = fopen(pw, "rb"); if (!w) { fprintf(stderr, "PRIORW: no %s\n", pw); return 1; } fread(prior_ptr(), 4, PRI_NW, w); fclose(w); prior_enable(1); } }
@@ -324,7 +362,8 @@ int main(int argc, char **argv) {
       if (reps >= 3) { result = 0; break; }
       int n = legalMoves(LBUF, 1), ours = (side == 0) == weBlack;
       if (!n) { result = ours ? -1 : 1; break; }
-      int m;
+      int m = nh0 == 0 && bkN && (bkWho & (ours ? 1 : 2)) ? bkMove(ply) : 0;
+      if (m) { hist[nh++] = m; continue; }   /* a book move (BOOK): nobody is asked */
       if (ours) {
         if (fBase) {
           double cap = fInc + clk[side] / 25; if (cap > clk[side] - 300) cap = clk[side] - 300; if (cap < 50) cap = 50;

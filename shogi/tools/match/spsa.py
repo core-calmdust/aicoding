@@ -8,6 +8,8 @@
   python3 tools/match/spsa.py test [--work ~/shogi-spsa] [--ms 300 | --nodes N] [--procs 6] [--games 80] [--set "2=80,16=120"]
       a match of a setting (default: the tuned values in spsa.json, rounded) against the engine's defaults; Elo with a 95% range.
 
+  python3 tools/match/spsa.py book [--ms 100 | --nodes N] [--procs 6] [--games 100]
+      the site's opening book (book.json): the engine with the book against itself without it, from the start position.
   python3 tools/match/spsa.py tune --yo ~/shogi-yo-ours/yo-ours --table sing|v6 [--base "85=1,91=1,92=2,55=1"] [--nodes 80000 --yo-nodes 40000] --procs 10
       (2026-11-20) tune AGAINST YaneuraOu's search with our evaluation instead of self-play: theta+ and theta- each play it from
       the same opening, and the parameters move towards the one that scored more. Self-play tuning gave +200 Elo against
@@ -203,7 +205,7 @@ def elo(w, l, d):
     return f'+{w} -{l} ={d}  score {s:.3f}  Elo {f(s):+.0f} ({f(s - e):+.0f} .. {f(s + e):+.0f})'
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['tune', 'test'])
+    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['tune', 'test', 'book'])
     ap.add_argument('--work', default=os.path.expanduser('~/shogi-spsa')); ap.add_argument('--ms', type=int, default=0)
     ap.add_argument('--procs', type=int, default=6); ap.add_argument('--iters', type=int, default=600)
     ap.add_argument('--lr', type=float, default=0.5); ap.add_argument('--games', type=int, default=80); ap.add_argument('--set', default='')
@@ -231,6 +233,26 @@ def main():
     defaults = {k: d for _, k, d, _, _, _ in PARAMS}
 
     yo = os.path.expanduser(a.yo)
+    if a.mode == 'book':
+        # (2026-12-08) the site's opening book: the same engine with the book (shogi/book.json, as index.html bookMove():
+        # start position, up to 30 moves, a move drawn by its count) against itself without it, at --ms or --nodes a move.
+        # The book sits with usimatch's side in half the processes and with kptool's in the other half.
+        bk = json.load(open(os.path.join(SHOGI, 'book.json'))); bf = os.path.join(a.work, 'book.tsv')
+        with open(bf, 'w') as f:
+            for k, e in bk.items(): f.write(k + '\t' + ' '.join(f'{u} {c}' for u, c, *_ in e[:16]) + '\n')
+        ms = -a.nodes if a.nodes else (a.ms or 100); ps = []
+        print(f'with the book vs without, {ms} ms, {a.games * a.procs} games' if ms > 0 else f'with the book vs without, {-ms} nodes, {a.games * a.procs} games', flush=True)
+        kf = os.path.join(a.work, 'book-kifu.txt'); open(kf, 'w').close(); os.environ['KIFU'] = kf     # (to count the different games: the side without the book repeats itself)
+        for i in range(a.procs):
+            os.environ['BOOK'] = bf; os.environ['BOOKWHO'] = 'us' if i % 2 == 0 else 'them'
+            ps.append((play(a.work, site, um, kp, ms - 131 * i if ms < 0 else ms, {}, {}, a.games, [], f'b{i}'), i % 2 == 0))
+        os.environ.pop('BOOK'); os.environ.pop('BOOKWHO'); os.environ.pop('KIFU'); W = L = D = 0
+        for (p, fn), bookInUm in ps:
+            w, l, d = result(p, fn)
+            if bookInUm: W += w; L += l
+            else: W += l; L += w
+            D += d
+        gm = [' '.join(x.split()[3:]) for x in open(kf)]; print('with the book vs without:', elo(W, L, D), f'  ({len(set(gm))} different games of {len(gm)})'); return
     if yo and a.mode == 'test':
         nodes = a.nodes or 80000
         if a.set: cand = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.set.split(',')}
