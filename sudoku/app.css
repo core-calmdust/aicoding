@@ -1029,3 +1029,13 @@ body.night .stampcard .sv{color:#ffd28a}
 
 /* the pause veil (shared/pauseveil.js): the card in the sheet colours of the day / night theme */
 [data-pveil]{--pv-card:var(--sheet);--pv-ink:var(--ink)}
+
+/* share (2026-12-07 ユーザー「共有ボタンが欲しい」; shared/sharecard.js): the result's share button keeps its place; a round button on a
+   solved card of today's puzzles (まいにち and すぴーど), the sheet in the game's colours */
+.ract .btn[data-a=share]{min-height:44px}
+.dcw{position:relative;display:flex;min-width:0}.dcw>.dbtn{flex:1;min-width:0}
+.dshr{position:absolute;z-index:2;top:0;inset-inline-end:0;width:44px;height:44px;display:grid;place-items:center;border:0;padding:0;background:none;color:var(--ink);cursor:pointer}
+.dshr i{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--keyedge),0 2px 6px rgba(67,56,90,.2)}
+.dshr svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dshr:active i{transform:scale(.9)}
+.shcv{--sc-card:var(--sheet,#fffdfe);--sc-ink:var(--ink,#43385a);--sc-go:var(--acc,#ff8fc7);--sc-goink:#fff}

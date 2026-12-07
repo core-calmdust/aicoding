@@ -463,6 +463,7 @@ function revealX() { const ov = $('#greveal'); if (!ov.classList.contains('on') 
 /* ================= screens / routing ================= */
 let screen = 'home', calMonth = null;
 function show(id) {
+  if (window.ShareCard && ShareCard.isOpen) ShareCard.close();
   if (screen === 'game' && id !== 'game') leaveGame();
   if (screen === 'spd' && id !== 'spd' && SPD) SPD.leave();
   screen = id;
@@ -532,7 +533,7 @@ function diffButtons(date, host) {
   host.innerHTML = DIFFS.map(d => {
     const { r, sv } = dailyStatus(date, d);
     const st = r ? '✓ ' + fmtTime(r.t) : sv ? fmtTime(sv.t) : t('d.' + d + '.sub');
-    return `<button class="dbtn ${r ? 'done' : ''}" data-d="${d}">${!r && sv ? `<span class="resume">${esc(t('resume'))}</span>` : ''}${medal(DTIER[d], 'md')}<span class="lb">${esc(t('d.' + d))}</span><span class="st">${esc(st)}</span></button>`;
+    return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-date="${date}" data-dd="${d}" aria-label="${esc(shareLabel())}" title="${esc(shareLabel())}"><i>${SHARE_SVG}</i></button>` : ''}<button class="dbtn ${r ? 'done' : ''}" data-d="${d}">${!r && sv ? `<span class="resume">${esc(t('resume'))}</span>` : ''}${medal(DTIER[d], 'md')}<span class="lb">${esc(t('d.' + d))}</span><span class="st">${esc(st)}</span></button></div>`;
   }).join('');
   host.querySelectorAll('.dbtn').forEach(b => b.onclick = () => { SFX.tap(); go('d/' + date + '/' + b.dataset.d); });
 }
@@ -1469,7 +1470,7 @@ function showResult(rec, o) {
     next = np >= 0 ? `<button class="btn" data-a="next" data-to="x/${G.si + 1}/${np + 1}">${esc(t('res.nextc', { n: np + 1 }))}</button>` : `<button class="btn" data-a="next" data-to="v/${G.si + 1}">${esc(t('res.list'))}</button>`;
   }
   const backTo = kind === 'd' ? '' : kind === 'c' ? 't/' + (cOf(G.ti, G.pi) + 1) + '/m' : 'v/' + (G.si + 1);
-  h += `<div class="ract"><button class="btn ghost" data-a="share"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>${esc(t('share'))}</button>${next}</div>`;
+  h += `<div class="ract"><button class="btn ghost" data-a="share">${SHARE_SVG}${esc(shareLabel())}</button>${next}</div>`;
   h += `<div class="ract" style="margin-top:12px"><button class="btn ghost sm" data-a="back" data-to="${backTo}">${esc(kind === 'd' ? t('res.cal') : kind === 'c' ? t('res.map') : t('res.list'))}</button>${DB.pts >= GACHA_COST || freeTenOk() ? `<button class="btn ghost sm" data-a="gacha">${esc(t('ga.btn'))}</button>` : ''}<button class="btn ghost sm" data-a="view">${esc(t('res.view'))}</button></div>`;
   $('#resBody').innerHTML = h;
   $('#resBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
@@ -1483,14 +1484,39 @@ function showResult(rec, o) {
   openModal('mRes');
   if (o.fresh.length) { SFX.ach(); achNew(true); }
 }
-async function share(rec) {
-  let s;
-  if (G.kind === 'd') s = `${t('title')} ${fmtDate(G.date, { month: 'numeric', day: 'numeric' })} ${{ e: '🥉', m: '🥈', h: '🥇' }[G.d]}${t('d.' + G.d)} ⏱${fmtTime(rec.t)}${!rec.m && !rec.h ? ' ✨' + t('res.perfect') : ''}${lastSubmit ? ' 🏆#' + lastSubmit : ''}`;
-  else s = `${t('title')} ${G.kind === 'c' ? cName(cOf(G.ti, G.pi)) : t('vt.' + G.spec.type)} #${G.kind === 'c' ? (G.pi >> 1) + 1 : G.pi + 1} ${'⭐'.repeat(rec.s || 1)} ⏱${fmtTime(rec.t)}`;
-  const text = s + '\n' + URL_SELF;
+/* share (2026-12-07 ユーザー「共有ボタンが欲しい」、すうじループと同じ形): the line stays the one this game always shared, and now goes
+   with a picture card through shared/sharecard.js — the game's picture, the result, the player — and a link whose preview is that card
+   (the share Worker: …/g/sudoku/<id> or …/g/speed-sudoku/<id>, opening the game's page). Without sharecard.js: the old text share. */
+const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>';
+const shareLabel = () => (window.ShareCard ? (ShareCard.TX[LANG] || ShareCard.TX.en).btn : t('share'));
+function shareCard(o) {   // o: { id, text, url, tag, head, sub, speed } → false when there is no card (the caller shares the text)
+  if (!window.ShareCard) return false;
+  const ic = DB.prof.ch >= 0 && DB.ch[DB.prof.ch] ? DB.prof.ch : -1, sp = o.speed;
+  ShareCard.open(Object.assign({ lang: LANG, color: sp ? '#ff7a3d' : '#ff8fc7', color2: sp ? '#fff4ea' : '#fff3f9', brandColor: sp ? '#d9541a' : '#d9529a',
+    pic: '../' + (sp ? 'images/atlas/speedsudoku.webp' : 'images/atlas/sudoku.webp'), game: sp ? t('sp.title') : t('title'),
+    name: DB.prof.name || '', avatar: iconSvg(ic, { still: true }), file: sp ? 'speed-sudoku.png' : 'daily-sudoku.png', brand: 'CALMDUST COLLECTION', toast: x => toast(esc(x), 'msg') }, o));
+  return true;
+}
+async function shareText(text) {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast(esc(t('copied')), 'msg'); } catch (e) { prompt('', text); }
 }
+// today's puzzle's line (the result card and the round button on a solved card at home): nothing of the answer
+const dailyLine = (date, d, r, rank) => `${t('title')} ${fmtDate(date, { month: 'numeric', day: 'numeric' })} ${{ e: '🥉', m: '🥈', h: '🥇' }[d]}${t('d.' + d)} ⏱${fmtTime(r.t)}${!r.m && !r.h ? ' ✨' + t('res.perfect') : ''}${rank ? ' 🏆#' + rank : ''}`;
+function shareDaily(date, d, r, rank) {
+  const s = dailyLine(date, d, r, rank);
+  if (!shareCard({ id: 'sudoku', text: s, url: URL_SELF, tag: `${t('d.' + d)} · ${fmtDate(date, { month: 'numeric', day: 'numeric' })}`, head: fmtTime(r.t), sub: `${t('res.medal.' + d)}${!r.m && !r.h ? ' · ✨' + t('res.perfect') : ''}` })) shareText(s + '\n' + URL_SELF);
+}
+async function share(rec) {
+  if (G.kind === 'd') { shareDaily(G.date, G.d, rec, lastSubmit); return; }
+  const nm = `${G.kind === 'c' ? cName(cOf(G.ti, G.pi)) : t('vt.' + G.spec.type)} #${G.kind === 'c' ? (G.pi >> 1) + 1 : G.pi + 1}`, n = rec.s || 1;
+  const s = `${t('title')} ${nm} ${'⭐'.repeat(n)} ⏱${fmtTime(rec.t)}`;
+  if (!shareCard({ id: 'sudoku', text: s, url: URL_SELF, tag: `${nm} · ${t('lv.' + G.lv)}`, head: fmtTime(rec.t), sub: '★'.repeat(n) + '☆'.repeat(3 - n) })) shareText(s + '\n' + URL_SELF);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.dshr[data-dd]'); if (!b) return;
+  e.stopPropagation(); const r = (DB.daily[b.dataset.date] || {})[b.dataset.dd]; if (r) { SFX.tap(); shareDaily(b.dataset.date, b.dataset.dd, r); }
+});
 
 /* ================= achievements ================= */
 function dayTier(ds) { const r = DB.daily[ds]; if (!r) return 0; let m = 0; for (const d of DIFFS) if (r[d] && !r[d].late) m = Math.max(m, DTIER[d]); return m; }
@@ -2273,6 +2299,7 @@ const CORE = {
   MODE, BASE, ON, IC, BG, E, GACHA_COST, FIRST_SPEED,
   speedUrl: MODE === 'speed' ? './' : '../speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
   t, esc, fmtN, fmtTime, fmtDate, fmtMonth, locale, today, thisMonth, addDays, addMonths, persist, toast, confetti, SFX, vib,
+  shareCard, shareText, SHARE_SVG, shareLabel,
   medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, rkAvatar, myNum, SC, iconSvg, iconName, iconInfo, rarChip,
   setScene, show, go, goHome, homeJump, openModal, closeModals, openName, openGacha, openZukan, curTod,
   mergeDB, migNotice,   // (tests: tools/shared-chars-test.js)

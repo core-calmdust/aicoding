@@ -1329,3 +1329,6 @@ body[data-theme=leaf] .scov{--sc-goink:#fff}
 .dsech > .segs button{flex:1 1 0;min-width:0;text-align:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}   /* (only this row: the settings' .segs stay beside their label) */
 .rtabs button{flex:1 1 0;min-width:0;text-align:center;padding-inline:4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}   /* (a long word wraps in its tab, never cut) */
 @media (max-width:480px){.rtabs button{font-size:14px}}
+.shcv{--sc-card:var(--card,#fffdf7);--sc-ink:var(--text,#23262f);--sc-go:var(--acc,#2fa36b);--sc-goink:#0d1017}
+body[data-theme=leaf] .shcv{--sc-goink:#fff}
+.dcw .dshr~.dcard .dchk{inset-inline-end:auto;inset-inline-start:6px}   /* (the ✓ moves to the other corner, clear of the share button) */

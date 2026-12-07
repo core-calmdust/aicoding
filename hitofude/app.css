@@ -1283,3 +1283,13 @@ body.gtop .screen{min-height:calc(100svh - var(--toph,0px))}
 #play .pinfo{min-width:0}
 #play .pinfo>div{flex:none}
 #play .pinfo b,#play .pinfo small{white-space:nowrap}
+/* share (2026-12-07 ユーザー「共有ボタンが欲しい」; shared/sharecard.js): the game's own ghost button over the clear card's buttons,
+   a round button on a solved card of today's puzzles; the sheet in the game's colours */
+.cshr{display:flex;justify-content:center;margin-top:12px}
+.cshr .scbtn{min-height:44px;flex:none;gap:8px;font-size:15px;padding:0 18px}
+.scbtn svg,.dshr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dcw{position:relative;display:flex;min-width:0}.dcw>.dcard{flex:1;min-width:0}
+.dshr{position:absolute;z-index:2;top:6px;inset-inline-end:6px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:color-mix(in srgb,var(--card) 88%,transparent);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line),0 2px 8px rgba(0,0,0,.18);cursor:pointer}
+.dshr:active,.cshr .scbtn:active{transform:scale(.96)}
+.shcv{--sc-card:var(--card,#fffdf7);--sc-ink:var(--text,#23262f);--sc-go:var(--acc,#2fa36b);--sc-goink:#fff}
+.dcw .dshr~.dcard .dchk{inset-inline-end:auto;inset-inline-start:6px}   /* (the ✓ moves to the other corner, clear of the share button) */

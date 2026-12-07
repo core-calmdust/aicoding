@@ -166,7 +166,7 @@ function moveTop(id) { const tp = document.querySelector('header.top'), home = $
   if (tp.parentNode !== want) { want.prepend(tp); } document.body.classList.toggle('hfix', wide); document.body.classList.toggle('ptop', wide && id === 'play');
   requestAnimationFrame(() => { fitTitle(); document.body.style.setProperty('--hdrH', (wide ? Math.round(tp.getBoundingClientRect().height) : 0) + 'px'); }); }
 addEventListener('resize', () => { moveTop(document.body.dataset.screen); if (document.body.dataset.screen === 'play' && board) setTimeout(() => board.resize(), 0); });
-function show(id) { cancelAuto(); if (id !== 'play') pauseOff(false); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
+function show(id) { if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); cancelAuto(); if (id !== 'play') pauseOff(false); if (window.NobiAqua) NobiAqua.apply(); moveTop(id);   // (a screen change: the aquarium's time may turn — never inside a stage)
   if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; requestAnimationFrame(fitTitle); if (id !== 'play') stopTimer(); if (STAGES) renderSG(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
@@ -600,8 +600,8 @@ function renderDailyTab() {
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
-        <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button>`; }).join('')}</div>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+        <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
     <div class="card dlow"><div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
@@ -1010,6 +1010,28 @@ let autoT = 0;
 // the automatic "next" of the clear card (2026-12-03 ユーザー「直して」: waiting for it and going home, to the list, back or to a
 // dialog started the next stage later on its own): any change of screen, the back button, a dialog or the page hidden cancels it,
 // and when it fires it checks that the clear card of the same game is still what is on screen
+// ---------------------------------------------------------------- share (2026-12-07 ユーザー「共有ボタンが欲しい」、すうじループと同じ形)
+// shared/sharecard.js: the 1200×630 card (the game's picture, the result, the player) and the sheet; the card goes to the share Worker
+// so the link's preview is this card (…/g/nobiru/<id>, opening the game's page). Today's puzzle shares a line that gives nothing of the
+// answer away: 「<title> 12/8 ふつう ⏱1:23.4 ★★★」 and the link.
+let lastClear = null;
+function shareResult(R0) {
+  if (!window.ShareCard || !R0) return;
+  cancelAuto();
+  const has = k => t(k) !== k, T = t('title'), S = '★'.repeat(R0.stars) + '☆'.repeat(3 - R0.stars), time = fmt(R0.ms), st = '★'.repeat(R0.stars), md = d => { const [, m, dd] = String(d).split('-'); return (+m) + '/' + (+dd); };
+  let tag, sub, line;
+  if (R0.mode === 'daily') { tag = `${t('d.title')} · ${md(R0.date)}`; sub = `${t('d.' + R0.tier)} · ${S}`; line = `${T} ${md(R0.date)} ${t('d.' + R0.tier)} ⏱${time} ${st}`; }
+  else if (R0.mode === 'var') { const nm = has('v.' + R0.vk) ? t('v.' + R0.vk) : R0.vk; tag = has('v.title') ? `${t('v.title')} · ${nm}` : nm; sub = `${nm} ${R0.s + 1} · ${S}`; line = `${T} ${nm} ${R0.s + 1} ⏱${time} ${st}`; }
+  else if (R0.mode === 'ta') { const nm = has('ta.' + R0.tier) ? t('ta.' + R0.tier) : ''; tag = `${t('ta.title')}${nm ? ' · ' + nm : ''}`; sub = `${nm ? nm + ' · ' : ''}${S}`; line = `${T} ${t('ta.title')} ${nm} ⏱${time} ${st}`.replace(/  +/g, ' '); }
+  else { tag = `LEVEL ${R0.l + 1}${has('lv.' + (R0.l + 1)) ? ' · ' + t('lv.' + (R0.l + 1)) : ''}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${T} LEVEL ${R0.l + 1}-${R0.s + 1} ⏱${time} ${st}`; }
+  let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; av = h || ''; /* (an <svg>, or a character bust's <img>: ShareCard draws either) */ } catch (e) {}
+  ShareCard.open({ id: 'nobiru', lang: LANG, color: '#f39a5a', color2: '#e6f4fb', brandColor: '#c0602a', pic: '../images/atlas/nobiru.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
+    text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'nyororon-anagon.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest && e.target.closest('#clearOv .cshr .scbtn'); if (c) { shareResult(lastClear); return; }
+  const d = e.target.closest && e.target.closest('#dailyP .dshr'); if (d) { e.stopPropagation(); const r = (DD.days[today()] || {})[d.dataset.k]; if (r) shareResult({ mode: 'daily', date: today(), tier: d.dataset.k, ms: r.t, stars: r.h ? 1 : 3 }); }
+});
 function cancelAuto() { if (autoT) { clearTimeout(autoT); autoT = 0; } const b = document.getElementById('cNext'); if (b) b.classList.remove('run'); }
 function cleared() {
   if (!G || G.done) return; stopTimer(); G.done = true; if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); }
@@ -1018,6 +1040,7 @@ function cleared() {
   // やすすぎる」: the target comes from a model of each stage's real work, tools/quality.js). Stars already won stay (best kept).
   const late = G.mode === 'stage' && G.par > 0 && ms > G.par;
   let stars = G.hintUsed ? 1 : (G.dead || late ? 2 : 3);
+  lastClear = { mode: G.mode, date: G.date, tier: G.tier, vk: G.vk, l: G.l, s: G.s, ms, stars };   // (the clear card's share button)
   let best = false, first = false, gain = 0, title = 'CLEAR!', coins = 0, cBonus = 0, cLv = 0;
   if (G.mode === 'stage') {
     const k = stKey(G.l, G.s), r = DB.st[k];
@@ -1051,6 +1074,7 @@ function cleared() {
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${G.mode === 'stage' && G.par ? `<div class="cline sub cpar${late ? ' late' : ''}" data-over="${esc(t('p.over'))}"><span>${esc(t('c.par'))}</span><b>${fmt(G.par)}</b></div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
+    ${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); }); document.body.classList.add('cleared'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' }); /* (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area) */   // (2026-12-06 ユーザー「クリアで盤を上に表示する必要はない」: no lifted board; the card holds the result)

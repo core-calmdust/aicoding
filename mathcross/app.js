@@ -400,7 +400,7 @@ function renderHome() {
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
     <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2></div>
     <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
-    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<div class="lvw">${r && window.ShareCard ? `<button type="button" class="dshr" data-d="${ds}" data-lv="${lv}" aria-label="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}"><i>${SHARE_SVG}</i></button>` : ''}<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button></div>`; }).join('')}</div>
     <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
     <p class="note dnote">${esc(t('dailyNote'))}</p>`;
   loadBoards(ds);
@@ -549,7 +549,7 @@ function dialog(html, cls, onClose) {
   return d;
 }
 function closeDlg(how) {
-  closeLangPick();
+  closeLangPick(); if (window.ShareCard && ShareCard.isOpen) ShareCard.close();
   const ov = $('#ov'); if (ov.hidden) return; ov.hidden = true; $('#dlg').innerHTML = ''; const f = dlgClose; dlgClose = null;
   if (how === 'pop') dHist = false;
   else { clearTimeout(dBackT); if (dHist) dBackT = setTimeout(() => { if ($('#ov').hidden && dHist) { dHist = false; if (history.state && history.state.mTop === dId) { dSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90); }
@@ -764,6 +764,31 @@ async function startVar(id, i) {
 
 /* ---------- play ---------- */
 let G = null, M = null;
+// ---------------------------------------------------------------- share (2026-12-07 ユーザー「共有ボタンが欲しい」、すうじループと同じ形)
+// shared/sharecard.js: the 1200×630 card (the game's picture, the result, the player) and the sheet; the card goes to the share Worker,
+// so the link's preview is this card (…/g/mathcross/<id>, opening this page). Today's puzzle shares a line that gives nothing of the
+// answer away: 「さんすうクロス 12/8 ふつう ⏱1:23」 and the link. A row under the result (all the clears), a round button on a solved
+// card of today's puzzles at home (its ✓ moves to the other corner).
+const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>';
+let lastClear = null;
+function shareRow(R0) { lastClear = R0; const db = document.querySelector('#dlg .db'); if (!window.ShareCard || !db) return; db.insertAdjacentHTML('beforeend', `<div class="cshr">${ShareCard.btn(null, 'btn scbtn', lang)}</div>`); }
+function shareResult(R0) {
+  if (!window.ShareCard || !R0) return;
+  const T = t('title'), time = fmtT(R0.ms), S3 = R0.stars ? '★'.repeat(R0.stars) + '☆'.repeat(3 - R0.stars) : '', st = R0.stars ? ' ' + '★'.repeat(R0.stars) : '', md = d => { const [, m, dd] = String(d).split('-'); return (+m) + '/' + (+dd); };
+  let tag, sub, line;
+  if (R0.mode === 'daily') { tag = `${t('daily')} · ${md(R0.ds)}`; sub = t('lv.' + R0.lv); line = `${T} ${md(R0.ds)} ${t('lv.' + R0.lv)} ⏱${time}`; }
+  else if (R0.mode === 'stage') { const nm = t('stageN', { c: R0.c + 1, n: R0.i + 1 }); tag = t('ch.' + PL.CHAPTERS[R0.c].id); sub = `${nm} · ${S3}`; line = `${T} ${nm} ⏱${time}${st}`; }
+  else if (R0.mode === 'var') { const nm = t('varN', { v: t('vn.' + R0.vid), n: R0.i + 1 }); tag = t('vn.' + R0.vid); sub = `${nm} · ${S3}`; line = `${T} ${nm} ⏱${time}${st}`; }
+  else if (R0.mode === 'free') { tag = t('free'); sub = DIFF_NAME(R0.diff); line = `${T} ${t('free')} ${DIFF_NAME(R0.diff)} ⏱${time}`; }
+  else { tag = t('ta'); sub = t('taDone'); line = `${T} ${t('ta')} ⏱${time}`; }
+  let av = ''; try { const ic = M.myIcon(); av = ic.startsWith('m:') ? M.iconFromNum(M.iconNum(ic)) : mascot('normal', 64); } catch (e) {}
+  ShareCard.open({ id: 'mathcross', lang, color: '#5b6abf', color2: '#f8f0de', brandColor: '#4553a6', pic: '../images/atlas/mathcross.webp', game: T, tag, head: time, sub, name: playerName() || '', avatar: av,
+    text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'math-crossword.png', brand: 'CALMDUST COLLECTION', toast: s => toast(s) });
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest && e.target.closest('#dlg .cshr .scbtn'); if (c) { shareResult(lastClear); return; }
+  const d = e.target.closest && e.target.closest('#dailyCard .dshr'); if (d) { e.stopPropagation(); const ds = d.dataset.d, r = (S.dl[ds] || {})[d.dataset.lv]; if (r) shareResult({ mode: 'daily', ds, lv: d.dataset.lv, ms: r.t }); }
+});
 function showView(v, fromPop) { $('#home').hidden = v !== 'home'; $('#play').hidden = v !== 'play'; document.body.classList.toggle('playing', v === 'play'); if (v === 'home') { G && G.stop(); G = null; renderHome(); scrollTo(0, 0); } if (!fromPop) navView(v); }
 /* back (2026-12-02 ユーザー「左右スワイプで一つ前のページに戻る仕組みを」): a game pushes one entry over home, so the browser's back, the back
    swipe (phones, PC trackpads) and the back button come home from it, never off the site; ← and home buttons take that entry off again.
@@ -1166,7 +1191,7 @@ function Game(o) {
       M.recordSolve({ mode: 'daily', diff: LV[o.lv], t: T, h: hints, m: mist });
       const nm = playerName();
       const html = `<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}${medal(MED[o.lv], true).replace('class="md"', 'class="md" style="width:64px;height:64px"')}<div class="big">${esc(fmtT(T))}</div><p>${esc(t('lv.' + o.lv))} · ${esc(dateLabel(o.ds))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${isToday ? `<p>🔥 ${esc(t('streak', { n: M.streakInfo().cur }))}</p>` : `<p class="note">${esc(t('pastNote'))}</p>`}</div><div id="rkMine"></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rRank">${esc(t('ranking'))}</button></div>`;
-      dialog(html, '', null);
+      dialog(html, '', null); shareRow({ mode: 'daily', ds: o.ds, lv: o.lv, ms: T });
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
       $('#rRank').onclick = () => { closeDlg(); openRank(o.ds, o.lv); };
       if (isToday && first && ON && ON.available) {
@@ -1193,6 +1218,7 @@ function Game(o) {
       if (nx && !stOpen(nx[0], nx[1])) nx = null;
       const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length);
       dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      shareRow({ mode: 'stage', c: o.c, i: o.i, ms: T, stars: st2 });
       $('#rList').onclick = () => { closeDlg(); showView('home'); openStages(o.c); };
       if (nx) $('#rNext').onclick = () => { closeDlg(); startStage(nx[0], nx[1]); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
     } else if (o.mode === 'var') {
@@ -1205,6 +1231,7 @@ function Game(o) {
       const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: M.iconNum(M.myIcon()), s: totalStars() });
       const nx = o.i + 1 < varN(o.vid) ? o.i + 1 : null;
       dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('varN', { v: t('vn.' + o.vid), n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx != null ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      shareRow({ mode: 'var', vid: o.vid, i: o.i, ms: T, stars: st2 });
       $('#rList').onclick = () => { closeDlg(); showView('home'); openVarList(o.vid); };
       if (nx != null) $('#rNext').onclick = () => { closeDlg(); startVar(o.vid, nx); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
     } else if (o.mode === 'free') {
@@ -1213,6 +1240,7 @@ function Game(o) {
       M.recordSolve({ mode: 'free', diff: P.diff, t: T, h: hints, m: mist });
       dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(T))}</div><p>${esc(DIFF_NAME(P.diff))}${nb ? ' · ' + esc(t('newBest')) : ' · ' + esc(t('best')) + ' ' + esc(fmtT(b))}</p><p>${esc(t('hintsUsed', { n: hints }))}</p>${gainHtml(gain)}</div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('another'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
+      if (o.key !== 'test') shareRow({ mode: 'free', diff: P.diff, ms: T });
       $('#rAgain').onclick = () => { closeDlg(); startFree(false); };
     } else if (o.mode === 'ta') {
       const ta = o.ta; ta.total += T + hints * 30000;
@@ -1221,6 +1249,7 @@ function Game(o) {
       const gain = { score: 150, total: 150, bonus: 0 }; M.addScore(150);
       dialog(`<div class="dh"><h3>${esc(t('taDone'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="big">${esc(fmtT(ta.total))}</div><p>${nb ? esc(t('newBest')) : esc(t('best')) + ' ' + esc(fmtT(b))}</p>${gainHtml(gain)}<p class="note">${esc(t('taRule'))}</p></div></div><div class="df"><button class="btn" type="button" id="rHome">${esc(t('toHome'))}</button><button class="btn pri" type="button" id="rAgain">${esc(t('again'))}</button></div>`);
       $('#rHome').onclick = () => { closeDlg(); showView('home'); };
+      shareRow({ mode: 'ta', ms: ta.total });
       $('#rAgain').onclick = () => { closeDlg(); startTA(); };
     }
     stampCard();

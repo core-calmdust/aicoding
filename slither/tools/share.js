@@ -25,14 +25,14 @@ const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
     for (let i = 0; i < 3; i++) if (await p.evaluate(() => !document.getElementById('mw').hidden)) { await tapSel('#mX'); await p.waitForTimeout(400); }
     const solve = async () => { const es = await p.evaluate(() => { const B = SlitherApp.board, sol = SlitherEngine.solution(B.puzzle), r = []; sol.forEach((v, e) => { if (v === 1) r.push(B.edgeXY(e)); }); return r; }); for (const [x, y] of es) { await tap(x, y); await p.waitForTimeout(35); } await p.waitForSelector('#clearOv.on', { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(900); };
     const sheet = async tag => {
-      await p.waitForSelector('.scov.on .scimg img', { timeout: 8000 }).catch(() => {});
-      const s = await p.evaluate(() => { const ov = document.querySelector('.scov.on'); if (!ov) return null; const im = ov.querySelector('.scimg img'), x = document.querySelector('.scov.on .scsn[data-s="x"]');
+      await p.waitForSelector('.shcv.on .scimg img', { timeout: 8000 }).catch(() => {});
+      const s = await p.evaluate(() => { const ov = document.querySelector('.shcv.on'); if (!ov) return null; const im = ov.querySelector('.scimg img'), x = document.querySelector('.shcv.on .scsn[data-s="x"]');
         return { img: im ? [im.naturalWidth, im.naturalHeight] : null, sns: [...ov.querySelectorAll('.scsn')].map(a => Math.round(a.getBoundingClientRect().width)), btns: [...ov.querySelectorAll('.sca button')].map(b => [b.dataset.k, Math.round(b.getBoundingClientRect().height)]), close: Math.round(ov.querySelector('.scx').getBoundingClientRect().width), xtext: x ? decodeURIComponent((x.href.match(/text=([^&]*)/) || [])[1] || '') : '' }; });
       ok(s && s.img && s.img[0] === 1200 && s.img[1] === 630, `${name} ${tag}: the sheet shows the 1200×630 card (${JSON.stringify(s && s.img)})`);
       ok(s && s.sns.length >= 5 && s.sns.every(w => w >= 44), `${name} ${tag}: the social sites, 44 px or more (${s && s.sns})`);
       ok(s && s.btns.some(b => b[0] === 'save') && s.btns.some(b => b[0] === 'copyT') && s.btns.every(b => b[1] >= 44) && s.close >= 44, `${name} ${tag}: save · copy text, 44 px or more (${JSON.stringify(s && s.btns)})`);
       if (shots) await p.screenshot({ path: path.join(shots, `${name}-${tag}-sheet.png`) });
-      await tapSel('.scov.on .scx'); await p.waitForTimeout(400); ok(!(await p.evaluate(() => !!document.querySelector('.scov.on'))), `${name} ${tag}: × closes the sheet`);
+      await tapSel('.shcv.on .scx'); await p.waitForTimeout(400); ok(!(await p.evaluate(() => !!document.querySelector('.shcv.on'))), `${name} ${tag}: × closes the sheet`);
       return s;
     };
     // today's ふつう
@@ -66,8 +66,8 @@ const today = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
     await p.evaluate(() => { localStorage.setItem('aicoding-lang', 'ar'); }); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(800);
     for (let i = 0; i < 3; i++) if (await p.evaluate(() => !document.getElementById('mw').hidden)) { await tapSel('#mX'); await p.waitForTimeout(400); }
     await p.evaluate(() => SlitherApp.play(2, 0)); await p.waitForTimeout(900); await solve(); await tapSel('#clearOv .cshr .scbtn');
-    await p.waitForSelector('.scov.on .scimg img', { timeout: 8000 }).catch(() => {});
-    ok(await p.evaluate(() => { const o = document.querySelector('.scov.on'); return !!o && o.dir === 'rtl' && /مشاركة|شارك/.test(o.textContent); }), `${name}: Arabic sheet, right to left`);
+    await p.waitForSelector('.shcv.on .scimg img', { timeout: 8000 }).catch(() => {});
+    ok(await p.evaluate(() => { const o = document.querySelector('.shcv.on'); return !!o && o.dir === 'rtl' && /مشاركة|شارك/.test(o.textContent); }), `${name}: Arabic sheet, right to left`);
     if (shots && phone) await p.screenshot({ path: path.join(shots, `${name}-ar-sheet.png`) });
     ok(!errs.length, `${name}: no page errors (${errs.slice(0, 2).join(' / ')})`);
     await ctx.close();
