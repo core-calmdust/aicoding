@@ -2590,3 +2590,7 @@ html body .hfr-fin:not(#z){display:grid!important;grid-template-columns:repeat(3
 html body .hfr-fin button:not(#z){flex:none!important;min-width:0!important;width:auto!important;padding-inline:4px!important;white-space:normal!important;line-height:1.2!important;overflow-wrap:anywhere}
 @media (min-width:1000px){html body .hfr.is-fin .hfr-copy{padding-bottom:28px}}
 html body .top .logo{cursor:pointer}
+
+
+/* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
+.htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}

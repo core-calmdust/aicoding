@@ -1327,3 +1327,6 @@ body.hskon::before{opacity:.12}
 .hfr-head.more,.hfr-copy.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
 @media (max-width:760px){ .hfr-sec{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}.hfr-sec svg{grid-row:auto;width:20px;height:20px}.hfr-sec p{grid-column:1/-1} .hfr.is-fin{grid-template-rows:auto minmax(140px,1fr) auto auto} }
 @media (min-width:761px){ .is-fin .hfr-copy{justify-content:flex-end}.is-fin .hfr-tk{display:none} }
+
+/* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
+.htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}
