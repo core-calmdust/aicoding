@@ -140,6 +140,7 @@
   // the turf's own say (2026-12-04 ユーザー：確定要素が強い → リアルな感じ): each flick has its own small luck — a gust in the wind, a kick on
   // each landing, the grain of the turf where it rolls onto a new tile. Seeded by the flick itself (both online players see the same);
   // o.nominal: none of it (the aiming guide, the AI's first look)
+  // o.nowind: no wind at all (2026-12-07 ユーザー：風は読み要素 → the aiming guide is drawn in still air; the wind is the player's to read)
   function luckOf(shot) { let s = 2166136261; for (const v of [Math.round(shot.ang * 1e4), Math.round(shot.pow * 1e4), (shot.club || 's').charCodeAt(0)]) { s ^= v & 0xffffffff; s = Math.imul(s, 16777619) >>> 0; } return rng(s); }
 
   // simulate one flick of the ball at (x, y). o.frames: record 60 fps frames [x, y, z, …]. o.fast: no events / frames
@@ -147,7 +148,7 @@
   function simulate(h, x, y, shot, o) {
     prep(h); o = o || {};
     const t0 = tileAt(h, x, y), L = launch(h, shot, t0 && t0.c), gm = h._gm, g = G * gm, sk = shot.sk || '', LU = o.nominal ? null : luckOf(shot), CL = CLUBS[shot.club] || CLUBS.s;
-    const gust = LU ? 1 + gauss(LU) * .22 : 1, gA = LU ? gauss(LU) * .12 : 0, W0 = sk === 'calm' ? [0, 0] : h.wind || [0, 0], W = [(W0[0] * Math.cos(gA) - W0[1] * Math.sin(gA)) * gust, (W0[0] * Math.sin(gA) + W0[1] * Math.cos(gA)) * gust];
+    const gust = LU ? 1 + gauss(LU) * .22 : 1, gA = LU ? gauss(LU) * .12 : 0, W0 = sk === 'calm' || o.nowind ? [0, 0] : h.wind || [0, 0], W = [(W0[0] * Math.cos(gA) - W0[1] * Math.sin(gA)) * gust, (W0[0] * Math.sin(gA) + W0[1] * Math.cos(gA)) * gust];
     const kick = (k) => { if (!LU) return; const a = gauss(LU) * k, f = 1 + gauss(LU) * k * .8, c = Math.cos(a), sn = Math.sin(a), ux = vx * c - vy * sn, uy = vx * sn + vy * c; vx = ux * f; vy = uy * f; };
     const ghost = sk === 'ghost', float = sk === 'float', CR = sk === 'magnet' ? CUPR * 2.2 : CUPR, CAPK = sk === 'magnet' ? 1.6 : 1;
     let spin = sk === 'spin';

@@ -324,7 +324,7 @@
     function ringAt(x, y, z, r, mt) { const m2 = new TH.Mesh(GEO.ring, mt), w = W3(x, y, z); m2.position.set(w[0], w[1] + .02 * K(), w[2]); m2.scale.setScalar(r * K()); m2.renderOrder = 5; gd.add(m2); return m2; }
     // the path of a flick: dots every few cm (the flight in yellow), a ring where it first lands; the whole roll with 予知 (guide)
     function drawPath(shot, mt, full) {
-      const b = m.balls[m.turn], sim = E.simulate(h, b.x, b.y, shot, { frames: true, items: m.items, nominal: !full }), F = sim.frames;   // (the guide: no gust, no luck — the real flick has its own)
+      const b = m.balls[m.turn], sim = E.simulate(h, b.x, b.y, shot, { frames: true, items: m.items, nominal: !full, nowind: !full }), F = sim.frames;   // (the guide: no gust, no luck — the real flick has its own; 2026-12-07 ユーザー：風は読み要素 → and no wind either. 予知 (full) shows the true path, wind and all)
       let n = F.length / 3, stopAt = n, firstLand = -1;
       if (!full) {
         if (shot.club !== 'p') { const e = sim.events.find(x => x.k === 'land' || x.k === 'tree' || x.k === 'wall' || x.k === 'splash' || x.k === 'skip' || x.k === 'roof'); stopAt = e ? Math.min(n, Math.ceil(e.t * 60) + 1) : n; firstLand = stopAt - 1; }
