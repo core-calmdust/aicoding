@@ -2522,7 +2522,7 @@
   // than the tone curve can show, shafts of that light toward the sun, a film grade after the tone curve (firmer contrast, fuller colour,
   // cool shadows and warm lights), a hair of lens colour and darker corners, a fine grain. Only on the path without the board pass (a game that fills the screen with its own scenery: フリックリンクス).
   // Cost: the scene once (4× MSAA), eight small blurs at half / quarter / eighth size, the shafts at an eighth, one full-screen pass. Any failure turns it off.
-  let fxOn = false, fxS = null, fxM = null, fxBad = false;
+  let fxOn = false, fxS = null, fxM = null, fxBad = false, fxErr = '';
   function fxInit(w, h) {
     const TT = T();
     if (fxS && fxS.w === w && fxS.h === h) return fxS;
@@ -2602,7 +2602,7 @@
       draw(M.comp, null);
       R.shadowMap.autoUpdate = sm; R.shadowMap.needsUpdate = sn;
       return true;
-    } catch (e) { fxBad = true; try { R.setRenderTarget(null); } catch (e2) {} fxOff(); console.error('Table3D.fx', e); return false; }
+    } catch (e) { fxBad = true; fxErr = String((e && (e.message || e)) || '?') + ' @ ' + String((e && e.stack) || '').split('\n').slice(1, 3).map(x => x.trim().replace(/https?:\/\/[^ )]*\//g, '')).join(' < '); try { R.setRenderTarget(null); } catch (e2) {} fxOff(); console.error('Table3D.fx', e); return false; }
   }
   let dofS = null;
   function dofInit(w, h) {
@@ -2762,7 +2762,7 @@
       ['tris · scene', idle ? '<b>0</b>  (停止中 · 描画なし)' : `<b>${fmt(all.tri)}</b>  (drawn ${fmt(info.render.triangles)})`],
       ['tris · room', `<b${warn(room.tri, BUD.room)}>${fmt(room.tri)}</b> / ${fmt(BUD.room)}`],
       ['tris · board', `<b${warn(board.tri, BUD.board)}>${fmt(board.tri)}</b> / ${fmt(BUD.board)}`],
-      ['fx', fxOn ? (fxBad ? '<b style="color:#ff8a7a">failed → off</b>' : fxS ? '<b>on</b>' : 'on (not this view)') : 'off'],
+      ['fx', fxOn ? (fxBad ? '<b style="color:#ff8a7a">failed → off</b><br><span style="font-size:10px;white-space:normal;word-break:break-all">' + fxErr.replace(/[<>&]/g, ' ').slice(0, 260) + '</span>' : fxS ? '<b>on</b>' : 'on (not this view)') : 'off'],
       ['tris · other', `<b>${fmt(idle ? 0 : Math.max(0, all.tri - room.tri - board.tri))}</b>  (景色・駒台など)`],   // (2026-12-07 ユーザー：盤の数に対してシーンが多い → what is neither the room nor the board: a game's own scenery (フリックリンクスの景色) and the like)
       ['meshes', `scene ${all.mesh} · room ${room.mesh} · board ${board.mesh}` + (all.inst ? ` · inst ${all.inst}` : '')],
       ['points / lines', fmt(all.pts)],
@@ -2816,5 +2816,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { fx: on => { fxOn = !!on; if (!fxOn) fxOff(); kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
