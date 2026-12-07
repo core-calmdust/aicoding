@@ -2577,6 +2577,46 @@ html body .hfr-fin:not(#z){display:grid!important;grid-template-columns:repeat(3
 html body .hfr-fin button:not(#z){flex:none!important;min-width:0!important;width:auto!important;padding-inline:4px!important;white-space:normal!important;line-height:1.2!important;overflow-wrap:anywhere}
 @media (min-width:1000px){html body .hfr.is-fin .hfr-copy{padding-bottom:28px}}
 html body .top .logo{cursor:pointer}
+/* (2026-12-07 ユーザー「背景の水族館が動くようにしてほしい（魚が泳いだり空気が上に上がったり）」) the living tank (aqua.js makeFx):
+   .aqs = a swimmer: the outer box crosses the screen (translate) and bobs (transform); its picture beats its tail (two frames);
+   .aqb = a bubble: it rises (translate) and sways (transform); .aqj = a jellyfish: it pulses (transform) and drifts (translate) */
+.aqs{left:0;top:var(--y);animation:aqCross var(--d) linear var(--w,0s) infinite,aqBobY var(--bd,4s) steps(8) infinite alternate;will-change:translate}
+.aqs b{display:block;background-size:200% 100%;background-repeat:no-repeat;image-rendering:pixelated;animation:aqFlap .46s steps(2) infinite;opacity:.95}
+.aqs.r{animation-name:aqCrossR,aqBobY}.aqs.r b{scale:-1 1}
+.aqs.sch b{animation-duration:.32s}
+.aqs b.gl{filter:drop-shadow(0 0 4px rgba(127,240,255,.8))}
+@keyframes aqCross{from{translate:-140px 0}to{translate:calc(100vw + 140px) 0}}
+@keyframes aqCrossR{from{translate:calc(100vw + 140px) 0}to{translate:-140px 0}}
+@keyframes aqBobY{from{transform:translateY(calc(var(--bob,10px) * -1))}to{transform:translateY(var(--bob,10px))}}
+@keyframes aqFlap{from{background-position:0 0}to{background-position:calc(var(--fw) * -2) 0}}
+html body .aqb{opacity:.8;animation:aqRise var(--d) linear var(--w,0s) infinite,aqSway var(--sd,2s) steps(6) infinite alternate}
+@keyframes aqRise{from{translate:0 0}to{translate:0 calc(-100vh - 60px)}}
+@keyframes aqSway{from{transform:translateX(calc(var(--sw,6px) * -1))}to{transform:translateX(var(--sw,6px))}}
+html body .aqj{animation:aqBob var(--d) steps(14) var(--w,0s) infinite alternate,aqDrift var(--dr,80s) linear infinite alternate}
+@keyframes aqDrift{from{translate:0 0}to{translate:var(--dx,100px) 0}}
+body[data-aq=day] .aqfx .n,body[data-aq=night] .aqfx .d{display:none}
+body.aqhid .aqfx i,body.aqhid .aqfx b{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.aqfx i,.aqfx b{animation:none!important}.aqs,.aqb{display:none}}
+@media (max-width:760px){.aqs:nth-of-type(even):not(.sch){display:none}}
+/* (2026-12-07 ユーザー「最後の遊んでみる〜なども他のルールステージと同様に一番下にボタンは配置」) the last page: 前へ｜閉じる｜遊んでみる in the bottom row, like every step */
+html body .hfr-nav:not(#z){display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px!important}
+html body .hfr-nav button:not(#z){min-width:0!important;width:auto!important;flex:none!important;padding-inline:4px!important;white-space:normal!important;line-height:1.2!important}
+html body .hfr-nav button[hidden]{display:none!important}
+/* (2026-12-07 ユーザー「スマホだと小さすぎてお試し操作がしにくすぎる」) phones: the practice room fills its stage (it was a small square in the middle):
+   the tag and 「お手本を見る」 share one strip at the top of the stage, the room takes all the rest; the words are a little tighter and the
+   line for 「できました！」 is one line high, so the stage is taller */
+@media (max-width:760px){
+  html body .hfr.is-board .hfr-stage{display:grid!important;place-items:end center!important;padding:0!important}
+  html body .hfr.is-board .hfr-board:not(#z){width:calc(100cqw - 8px)!important;height:calc(100cqh - 42px)!important;aspect-ratio:auto!important;margin-bottom:4px}
+  html body .hfr-mode:not(#z){top:6px!important;inset-inline-start:8px!important;border-width:6px!important;border-image-width:6px!important;font-size:var(--fs-1)!important}
+  html body .hfr-replay:not(#z){top:6px!important;bottom:auto!important;left:auto!important;inset-inline-end:8px!important;transform:none!important;border-width:6px!important;border-image-width:6px!important;font-size:var(--fs-1)!important;padding:0 6px!important}
+  html body .hfr.is-board .hfr-body{line-height:1.5!important;margin-top:4px!important}
+  html body .hfr.is-board .hfr-head{padding-bottom:4px!important}
+  html body .hfr-fb{min-height:1.9em!important;padding-top:2px!important}
+  html body .hfr-tk{padding-top:6px!important}
+  html body .hfr-top{padding-top:8px!important}
+}
+/* ==================================================================================================================================
    (2026-12-07 ユーザー「PCでも程よくカテゴリ分けしたりとデザイン性高いレイアウトにしてください」) the PC's stage list: a board of group panels.
    Each rule is its own glass panel with a colour tab (the group's colour, its mark, its name, what it asks, how far along); the
    panels stand two in a row, the big groups (きほん, 組み合わせ) take the whole row; a panel's chapters share its width. */
@@ -2632,48 +2672,6 @@ html body .top .logo{cursor:pointer}
 @keyframes gtum{from{transform:translate(-4px,4px) rotate(-20deg)}to{transform:translate(4px,-6px) rotate(20deg)}}
 .machine.m2.shake .lamp{animation-duration:.2s}
 @media (prefers-reduced-motion:reduce){.machine.m2 *{animation:none!important}}
-=======
-
 
 /* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
 .htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}
-/* (2026-12-07 ユーザー「背景の水族館が動くようにしてほしい（魚が泳いだり空気が上に上がったり）」) the living tank (aqua.js makeFx):
-   .aqs = a swimmer: the outer box crosses the screen (translate) and bobs (transform); its picture beats its tail (two frames);
-   .aqb = a bubble: it rises (translate) and sways (transform); .aqj = a jellyfish: it pulses (transform) and drifts (translate) */
-.aqs{left:0;top:var(--y);animation:aqCross var(--d) linear var(--w,0s) infinite,aqBobY var(--bd,4s) steps(8) infinite alternate;will-change:translate}
-.aqs b{display:block;background-size:200% 100%;background-repeat:no-repeat;image-rendering:pixelated;animation:aqFlap .46s steps(2) infinite;opacity:.95}
-.aqs.r{animation-name:aqCrossR,aqBobY}.aqs.r b{scale:-1 1}
-.aqs.sch b{animation-duration:.32s}
-.aqs b.gl{filter:drop-shadow(0 0 4px rgba(127,240,255,.8))}
-@keyframes aqCross{from{translate:-140px 0}to{translate:calc(100vw + 140px) 0}}
-@keyframes aqCrossR{from{translate:calc(100vw + 140px) 0}to{translate:-140px 0}}
-@keyframes aqBobY{from{transform:translateY(calc(var(--bob,10px) * -1))}to{transform:translateY(var(--bob,10px))}}
-@keyframes aqFlap{from{background-position:0 0}to{background-position:calc(var(--fw) * -2) 0}}
-html body .aqb{opacity:.8;animation:aqRise var(--d) linear var(--w,0s) infinite,aqSway var(--sd,2s) steps(6) infinite alternate}
-@keyframes aqRise{from{translate:0 0}to{translate:0 calc(-100vh - 60px)}}
-@keyframes aqSway{from{transform:translateX(calc(var(--sw,6px) * -1))}to{transform:translateX(var(--sw,6px))}}
-html body .aqj{animation:aqBob var(--d) steps(14) var(--w,0s) infinite alternate,aqDrift var(--dr,80s) linear infinite alternate}
-@keyframes aqDrift{from{translate:0 0}to{translate:var(--dx,100px) 0}}
-body[data-aq=day] .aqfx .n,body[data-aq=night] .aqfx .d{display:none}
-body.aqhid .aqfx i,body.aqhid .aqfx b{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.aqfx i,.aqfx b{animation:none!important}.aqs,.aqb{display:none}}
-@media (max-width:760px){.aqs:nth-of-type(even):not(.sch){display:none}}
-/* (2026-12-07 ユーザー「最後の遊んでみる〜なども他のルールステージと同様に一番下にボタンは配置」) the last page: 前へ｜閉じる｜遊んでみる in the bottom row, like every step */
-html body .hfr-nav:not(#z){display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px!important}
-html body .hfr-nav button:not(#z){min-width:0!important;width:auto!important;flex:none!important;padding-inline:4px!important;white-space:normal!important;line-height:1.2!important}
-html body .hfr-nav button[hidden]{display:none!important}
-/* (2026-12-07 ユーザー「スマホだと小さすぎてお試し操作がしにくすぎる」) phones: the practice room fills its stage (it was a small square in the middle):
-   the tag and 「お手本を見る」 share one strip at the top of the stage, the room takes all the rest; the words are a little tighter and the
-   line for 「できました！」 is one line high, so the stage is taller */
-@media (max-width:760px){
-  html body .hfr.is-board .hfr-stage{display:grid!important;place-items:end center!important;padding:0!important}
-  html body .hfr.is-board .hfr-board:not(#z){width:calc(100cqw - 8px)!important;height:calc(100cqh - 42px)!important;aspect-ratio:auto!important;margin-bottom:4px}
-  html body .hfr-mode:not(#z){top:6px!important;inset-inline-start:8px!important;border-width:6px!important;border-image-width:6px!important;font-size:var(--fs-1)!important}
-  html body .hfr-replay:not(#z){top:6px!important;bottom:auto!important;left:auto!important;inset-inline-end:8px!important;transform:none!important;border-width:6px!important;border-image-width:6px!important;font-size:var(--fs-1)!important;padding:0 6px!important}
-  html body .hfr.is-board .hfr-body{line-height:1.5!important;margin-top:4px!important}
-  html body .hfr.is-board .hfr-head{padding-bottom:4px!important}
-  html body .hfr-fb{min-height:1.9em!important;padding-top:2px!important}
-  html body .hfr-tk{padding-top:6px!important}
-  html body .hfr-top{padding-top:8px!important}
-}
-/* ===========================================================================================================================
