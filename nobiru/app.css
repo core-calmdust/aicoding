@@ -2720,3 +2720,9 @@ body.nofocus *,body.nofocus *::before,body.nofocus *::after{animation-play-state
 /* (the pixel look) */
 .dshr{border-radius:4px;background:var(--card);color:#7a4a2a;box-shadow:inset 0 0 0 3px #c9824e,3px 3px 0 rgba(80,40,10,.35)}
 .dcw .dshr~.dcard .dchk{inset-inline-end:auto;inset-inline-start:6px}   /* (the ✓ moves to the other corner, clear of the share button) */
+
+/* (2026-12-08 ユーザー「スマホのサイズ次第ではシェアボタンの位置がおかしくなる」) 結果をシェアは、下に貼りつく .cact の中の1段目に置く。
+   外に置くと、カードが縦にあふれたとき貼りついた .cact の下に潜って重なっていた。 */
+.clearov .cact .cshr{grid-column:1/-1;flex:1 1 100%;display:flex;justify-content:center;margin:0 0 2px}
+.clearov .cact .cshr .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+html body .clearov .cact:has(.cshr){background:linear-gradient(180deg,transparent,var(--glass,var(--card)) 12px),linear-gradient(180deg,transparent,var(--glass,var(--card)) 12px)!important;padding-top:14px!important}
