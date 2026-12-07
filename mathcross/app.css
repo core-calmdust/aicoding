@@ -1729,33 +1729,6 @@ html[data-skin=night] .vkp{filter:brightness(.92) saturate(.95)}
 
 /* 変わり種 picture zoom (2026-12-03): the strip under the board that holds タイルぴったり's tiles */
 .vka .tlbg{fill:color-mix(in srgb,var(--cc) 14%,transparent)}
-/* ===== 改行とはみ出し（2026-12-07 ユーザー「改行やらはみ出しやらがあるので修正してください」、mathcross/wrap.js と組） =====
-   ・日本語は wrap.js が文節を .jp に入れる：文節の中では折らない（間の <wbr> だけで折る）。入らない1文節だけは折れる。
-   ・韓国語は語の間だけで折る（keep-all）。どの言語も、最後の行が1〜2文字にならないよう text-wrap:pretty。
-   ・ヘッダーは後ろの文字が透けて読めない不透明度（96〜97%）。 */
-.jp{word-break:keep-all;overflow-wrap:break-word}
-:lang(ko) #app,:lang(ko) #ov,:lang(ko) .greveal{word-break:keep-all;overflow-wrap:break-word}
-#app,#ov,.greveal,.toasts{text-wrap:pretty}
-.top{background:linear-gradient(color-mix(in srgb,var(--card) 97%,transparent),color-mix(in srgb,var(--card) 96%,transparent))}
-/* ホームの「つづきから」（スマホ）：説明は切らずに折り返す、ボタンは文字が入る幅を保つ（入らなければ wrap.js が文字を小さく） */
-@media (max-width:760px){
-  .hci .hcd{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
-  .hcbtns .btn{padding-inline:12px;gap:6px;flex:1 1 auto;min-width:min(max-content,100%)}   /* 2つ並べて入らなければ2段（それぞれ幅いっぱい） */
-  .hcbtns{gap:8px}.hcbtns .btn.pri{min-height:46px;font-size:15px}
-}
-/* 今日の問題の「はじめる」：折らない */
-.lv .go{white-space:nowrap}
-/* ロゴの字はグラデーションで塗る（background-clip:text）。塗る範囲を字の高さより少し広げて、字の上下が欠けないように */
-.top .logo b{padding-block:2px;margin-block:-2px}
-/* wrap.js：小さくしても入らない札は「…」で切らずに折り返す */
-.mxwrap{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-wrap:balance;overflow-wrap:break-word;line-height:1.2}
-/* 変わり種のカードの説明：2行で切らずに全部見せる（長い言語で3行目が隠れていた） */
-.vk .tx > small{display:block;-webkit-line-clamp:unset;overflow:visible}
-.megrid button > span{min-width:0}
-.top .logo b{overflow-wrap:normal}   /* 語の途中で折らない（入らない長い語は wrap.js が文字を小さく） */
-.rstamp b{overflow-wrap:normal}
-.mxtight > svg{display:none}
-.lv .go.mxtight{padding-inline:6px}
 
 /* (2026-12-07 ユーザー「ランキングのかんたん〜などのタブを左右いっぱいに」) today's ranking's tabs: their own row under the heading, across
    the card, the tabs the same width */

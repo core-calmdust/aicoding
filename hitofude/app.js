@@ -723,25 +723,6 @@ function showPal(k) {
   el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span>${G && (G.mode === 'stage' || G.mode === 'var') && G.par ? `<b class="ppar" id="pPar" title="${esc(t('c.par'))}">★★★ ${fmt(G.par)}</b>` : ''}`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
-// 上の帯の値を1行に収める（2026-12-07 ユーザー「ひとふでででむずかしいが折り返し」）：入らなければ ラベルの字間を詰め → 区切りの間を
-// 10px に → 値の文字を同じ割合で（いちばん大きい値が 14px になるまで）。文字が変わったとき・幅が変わったとき・フォントが来たときに測り直す。
-function fitBar() {
-  const pi = document.querySelector('#play .pinfo'); if (!pi || !pi.offsetParent) return;
-  const bs = [...pi.querySelectorAll(':scope > div > b')], sm = [...pi.querySelectorAll(':scope > div > small')];
-  bs.forEach(e => { e.style.fontSize = ''; }); sm.forEach(e => { e.style.letterSpacing = ''; }); pi.style.gap = '';
-  const kids = [...pi.children].filter(k => k.getClientRects().length), room = () => pi.clientWidth;
-  const col = getComputedStyle(pi).flexDirection === 'column', w = k => Math.max(k.scrollWidth, k.offsetWidth);   // (sideways phone: a column)
-  const need = () => col ? Math.max(...kids.map(w)) : kids.reduce((s, k) => s + w(k), 0) + (parseFloat(getComputedStyle(pi).columnGap) || 0) * (kids.length - 1);
-  if (need() <= room() + .5) return;
-  if (sm.some(e => e.scrollWidth > (e.nextElementSibling ? e.nextElementSibling.scrollWidth : 0))) sm.forEach(e => { e.style.letterSpacing = '.04em'; });
-  if (need() > room() + .5 && (parseFloat(getComputedStyle(pi).columnGap) || 0) > 10) pi.style.gap = '10px';
-  const f0 = bs.map(e => parseFloat(getComputedStyle(e).fontSize)), top = Math.max(0, ...f0);
-  for (let k = 1; need() > room() + .5 && top * k > 14; ) { k -= .04; bs.forEach((e, i) => { e.style.fontSize = Math.max(12, f0[i] * k).toFixed(1) + 'px'; }); }
-}
-{ let fbR = 0; const fbQ = () => { if (!fbR) fbR = requestAnimationFrame(() => { fbR = 0; fitBar(); }); };
-  const pi = document.querySelector('#play .pinfo'); if (pi) new MutationObserver(fbQ).observe(pi, { childList: true, subtree: true, characterData: true });
-  addEventListener('resize', fbQ); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fbQ);
-  const pl = document.getElementById('play'); if (pl) new MutationObserver(fbQ).observe(pl, { attributes: true, attributeFilter: ['hidden'] }); }
 function setupPlay(P, head) {
   show('play'); ensureBoard();
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];

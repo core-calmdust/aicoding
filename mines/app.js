@@ -781,25 +781,6 @@ function showPal() {
   const ml = $('#mLeft'); if (ml) ml.textContent = G.P.n;
   const pp = $('#pPar'); if (pp) { pp.textContent = G.mode === 'stage' && G.par ? '★★★ ' + fmt(G.par) : ''; pp.title = t('c.par'); pp.classList.remove('over'); }
 }
-// 上の帯の値を1行に収める（2026-12-07 ユーザー「ひとふでででむずかしいが折り返し」）：入らなければ ラベルの字間を詰め → 区切りの間を
-// 10px に → 値の文字を同じ割合で（いちばん大きい値が 14px になるまで）。文字が変わったとき・幅が変わったとき・フォントが来たときに測り直す。
-function fitBar() {
-  const pi = document.querySelector('#play .pinfo'); if (!pi || !pi.offsetParent) return;
-  const bs = [...pi.querySelectorAll(':scope > div > b')], sm = [...pi.querySelectorAll(':scope > div > small')];
-  bs.forEach(e => { e.style.fontSize = ''; }); sm.forEach(e => { e.style.letterSpacing = ''; }); pi.style.gap = '';
-  const kids = [...pi.children].filter(k => k.getClientRects().length), room = () => pi.clientWidth;
-  const col = getComputedStyle(pi).flexDirection === 'column', w = k => Math.max(k.scrollWidth, k.offsetWidth);   // (sideways phone: a column)
-  const need = () => col ? Math.max(...kids.map(w)) : kids.reduce((s, k) => s + w(k), 0) + (parseFloat(getComputedStyle(pi).columnGap) || 0) * (kids.length - 1);
-  if (need() <= room() + .5) return;
-  if (sm.some(e => e.scrollWidth > (e.nextElementSibling ? e.nextElementSibling.scrollWidth : 0))) sm.forEach(e => { e.style.letterSpacing = '.04em'; });
-  if (need() > room() + .5 && (parseFloat(getComputedStyle(pi).columnGap) || 0) > 10) pi.style.gap = '10px';
-  const f0 = bs.map(e => parseFloat(getComputedStyle(e).fontSize)), top = Math.max(0, ...f0);
-  for (let k = 1; need() > room() + .5 && top * k > 14; ) { k -= .04; bs.forEach((e, i) => { e.style.fontSize = Math.max(12, f0[i] * k).toFixed(1) + 'px'; }); }
-}
-{ let fbR = 0; const fbQ = () => { if (!fbR) fbR = requestAnimationFrame(() => { fbR = 0; fitBar(); }); };
-  const pi = document.querySelector('#play .pinfo'); if (pi) new MutationObserver(fbQ).observe(pi, { childList: true, subtree: true, characterData: true });
-  addEventListener('resize', fbQ); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fbQ);
-  const pl = document.getElementById('play'); if (pl) new MutationObserver(fbQ).observe(pl, { attributes: true, attributeFilter: ['hidden'] }); }
 function setupPlay(P, head) {
   if (!$('#clearOv').hidden) closeClear();   // (2026-12-05) a new board never keeps the last one's clear card over it
   $('#pauseOv').hidden = true; hideTip();   // nor the pause veil (paused, then ‹: the next board opened under it) or the last tip

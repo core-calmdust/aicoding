@@ -2955,6 +2955,27 @@
   // the board view (2026-11-16): a pinch on the card, the sheets or the buttons must not zoom the page itself (iOS Safari: the whole UI
   // then sat bigger than the screen) — the 3D view has its own pinch zoom
   ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => { if ($('bv') && $('bv').classList.contains('on')) e.preventDefault(); }, { passive: false }));
+  // (2026-12-07 ユーザー「つぎへ、のボタンはみ出し」) the guide's bar of the 3D puzzles / lessons (.rgd-act, built by atlas/puzzles.js and
+  // lessons3d.js into #bv): a bar or a label too wide — a long word in some language, a narrow phone — has its labels made smaller together (to
+  // about 3/4: 9 px at least on the icon buttons, 12 px on つぎの問題 / つぎへ, which may also take two lines), never cut with …; again whenever the bar's size or its buttons change
+  function fitRgd(bar) {
+    const L = [...bar.querySelectorAll('.btn.ic small, .btn.big')].filter(el => el.offsetWidth);
+    L.forEach(el => { el.style.fontSize = ''; el.__f = parseFloat(getComputedStyle(el).fontSize); });
+    const cs = getComputedStyle(bar), btns = [...bar.querySelectorAll('button')].filter(b => b.offsetWidth);
+    const out = () => { const B = bar.getBoundingClientRect(), l = B.left + parseFloat(cs.borderLeftWidth), r = B.right - parseFloat(cs.borderRightWidth); return btns.some(b => { const R = b.getBoundingClientRect(); return R.left < l - .5 || R.right > r + .5; }); };
+    const over = () => bar.scrollWidth > bar.clientWidth || out() || L.some(el => { const big = el.tagName !== 'SMALL', box = big ? el : el.parentNode;
+      if (el.scrollWidth > el.clientWidth + 1) return true;
+      const r = document.createRange(); r.selectNodeContents(el); const R = r.getBoundingClientRect(), B = box.getBoundingClientRect(), lh = parseFloat(getComputedStyle(el).lineHeight) || el.__f * 1.2;
+      return R.left < B.left - .5 || R.right > B.right + .5 || R.height > lh * 2.3; });
+    for (let k = .96; k >= .7 && over(); k -= .03) L.forEach(el => { el.style.fontSize = Math.max(el.tagName === 'SMALL' ? 9 : 12, el.__f * k).toFixed(1) + 'px'; });   // (all the labels together: one size across the bar)
+  }
+  if (window.MutationObserver && window.ResizeObserver) new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => {
+    const bar = n.nodeType === 1 && n.classList.contains('rgd') && n.querySelector('.rgd-act'); if (!bar) return;
+    const go = () => fitRgd(bar); requestAnimationFrame(go); if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+    new ResizeObserver(go).observe(bar);
+    new MutationObserver(ms => { if (ms.some(m => !(m.type === 'attributes' && m.attributeName === 'style' && (m.target.tagName === 'SMALL' || m.target.classList.contains('big'))))) go(); })
+      .observe(bar, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+  }))).observe($('bv'), { childList: true });
   function stepBoard(d) {
     const bv = $('bv'); if (!bv.classList.contains('on') || bv.classList.contains('playing') || bv.classList.contains('rules') || !bvGame) return;
     const list = A_.byUpdate(), i = list.findIndex(g => g.id === bvGame.id); if (i < 0) return;
