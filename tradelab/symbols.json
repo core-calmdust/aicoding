@@ -1,6 +1,7 @@
 {
   "note": "Trade Lab の銘柄一覧。tools/fetch_data.py（GitHub Actions）と画面（data.js）の両方が読む。src=yahoo は trade-data ブランチの JSON、src=binance はブラウザから Binance の公開APIを直接読む。",
   "fx": "USDJPY=X",
+  "ctx": ["^VIX", "^TNX", "^GSPC", "^N225", "DX-Y.NYB"],
   "markets": [
     { "id": "jp", "cur": "JPY", "lot": 1, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0005, "src": "yahoo",
     "margin": { "init": 0.3, "maint": 0.2, "buy": 0.028, "borrow": 0.0115, "days": 182, "call": 2, "fill": "c", "lc": 0, "min": 300000, "lot": 100, "levs": [1, 2, 3] },
