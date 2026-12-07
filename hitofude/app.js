@@ -46,7 +46,9 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // (2026-12-02: 50 stages a level) a level opens when 30 of the one before are cleared; levels opened under the old rule (14 of 20)
 // stay open (DB.op: the highest level open when the stages grew, set once)
 const OPEN_AT = 30;
-const levelOpen = l => l === 0 || l <= (DB.op || 0) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of every course is open from the start)
+const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
+const levelOpen = l => l === 0 || grpHead(l) || l <= (DB.op || 0) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -577,7 +579,7 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); if
 // The first time a set is opened, a short tutorial with a small board of the rule (vTutor).
 let VAR = null, varLoading = null;
 const VKEYS = ['ord', 'two', 'mir', 'warp', 'gate', 'str', 'hid', 'time'];
-const VOPEN = [5, 15, 30, 50, 75, 100, 130, 160];   // stages cleared to open each set
+const VOPEN = [0, 15, 30, 50, 75, 100, 130, 160];   // stages cleared to open each set (2026-12-07: the first set is open from the start)
 const VIC = {
   ord: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 9.2 12.6 7.8v8.6"/></svg>',
   two: '<svg viewBox="0 0 24 24"><path d="M4 17c3-9 6-9 8-4M12 7c2 5 5 5 8-3"/><circle cx="4" cy="17" r="1.6"/><circle cx="12" cy="7" r="1.6"/></svg>',

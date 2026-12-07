@@ -57,7 +57,9 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // a chapter opens when 20 of the one before are cleared
 const OPEN_AT = 20;
 // (2026-12-07: the chapters added later name the chapter that opens them — `pre` in stages.json — so the first twelve keep their order)
-const levelOpen = l => { const L = STAGES.levels[l], p = L && L.pre != null ? L.pre : l - 1; return l === 0 || clearedIn(p) >= OPEN_AT || clearedIn(l) > 0; };
+// (2026-12-07 ユーザー「ステージのロックが厳しい。変わり種コースなどは最初のコースは開放」: the first chapter of every course is open from the start)
+const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
+const levelOpen = l => { const L = STAGES.levels[l], p = L && L.pre != null ? L.pre : l - 1; return l === 0 || grpHead(l) || clearedIn(p) >= OPEN_AT || clearedIn(l) > 0; };
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
