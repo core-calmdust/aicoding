@@ -1279,7 +1279,7 @@ const IC = {
   reset: '<svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4.5H15"/></svg>',
   hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
-  flag: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="2.3"/><path d="M12 6.7c-.4-2.6 3.2-3.4 3.6-1M14.3 8.7c2.5-.6 3.6 2.9 1.2 3.6M13.3 11c1 2.4-2.1 4.2-3.2 2M10 10.6c-2.5.4-3.1-3.2-.6-3.6M10.3 7.4c-1.2-2.3 1.6-4 2.6-1.8M12 11.3V21M12 17c-2-2.2-4.2-2-5-.8M12 18.3c1.8-1.8 4-1.6 4.8-.4"/></svg>',   // (2026-12-05) a flower, not a flag
+  flag: '<svg viewBox="0 0 24 24"><ellipse cx="12.00" cy="4.50" rx="2.8" ry="3.2" transform="rotate(0 12.00 4.50)"/><ellipse cx="18.50" cy="8.25" rx="2.8" ry="3.2" transform="rotate(60 18.50 8.25)"/><ellipse cx="18.50" cy="15.75" rx="2.8" ry="3.2" transform="rotate(120 18.50 15.75)"/><ellipse cx="12.00" cy="19.50" rx="2.8" ry="3.2" transform="rotate(180 12.00 19.50)"/><ellipse cx="5.50" cy="15.75" rx="2.8" ry="3.2" transform="rotate(240 5.50 15.75)"/><ellipse cx="5.50" cy="8.25" rx="2.8" ry="3.2" transform="rotate(300 5.50 8.25)"/><circle cx="12" cy="12" r="2.0" fill="currentColor"/></svg>',   // (2026-12-05) a flower, not a flag; (2026-12-08 ユーザー「もっと花っぽいアイコンに🌼」) a daisy: petals round a filled centre
   rank: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>',
 };
 function wire() {
