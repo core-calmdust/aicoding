@@ -264,7 +264,8 @@
     // (第4版 ユーザー：暗くなりすぎ・ライトはあまり変わっていない・ゴッドレイ級に分かる違いを) brighter than without, never darker: the sun a
     // little lower and 1.35× as strong, the sky's fill as it was. And the light itself made visible — shafts of sunlight slanting down across
     // the course (sheets of soft stripes along the sun's own direction, added to the picture; trees and steps cut them). Daylight lands only.
-    const BEAMS = { hills: 1, links: .8, canyon: 1, city: .8, snow: .7, jungle: 1.15, sky: .9, candy: .8, toy: .7, giant: .8, clock: .7 };
+    // (第5版 ユーザー：光が強すぎる → どのマップでもリッチに、派手すぎない程度に) half as strong, and on every land that has air to show it (the sea floor most of all; not the Moon or open space)
+    const BEAMS = { hills: 1, links: .8, canyon: 1, city: .8, snow: .6, jungle: 1.15, sky: .9, candy: .8, toy: .7, giant: .8, clock: 0, reef: 0,   /* (the clock tower and the sea floor have shafts of their own: golf-scene.js softShafts) */ haunt: .7, crystal: .6, volcano: .6, factory: .7, moon: 0, galaxy: 0 };
     let beams = null, beamTex = null;
     function beamsOff() { const sc = T3._scene && T3._scene(); if (beams) { if (sc) sc.remove(beams); beams.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); beams = null; } }
     function beamsOn(sc, k) {
@@ -278,12 +279,12 @@
       [-.9, -.3, .3, .9].forEach((o, n) => { const p = [], uv = [], u0 = n * .37, b = hd.clone().multiplyScalar(o * S * .8);
         for (const [sx, sy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { const v = b.clone().addScaledVector(ax, sx * W / 2).addScaledVector(d, sy * H); p.push(v.x, v.y, v.z); uv.push(u0 + (sx + 1) / 2 * 1.2, 1 - sy); }
         const ge = new TH.BufferGeometry(); ge.setAttribute('position', new TH.Float32BufferAttribute(p, 3)); ge.setAttribute('uv', new TH.Float32BufferAttribute(uv, 2));
-        const me = new TH.Mesh(ge, new TH.MeshBasicMaterial({ map: beamTex, color: new TH.Color(sc0).convertSRGBToLinear().multiplyScalar(.42 * k), transparent: true, opacity: 1, blending: TH.AdditiveBlending, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false }));
+        const me = new TH.Mesh(ge, new TH.MeshBasicMaterial({ map: beamTex, color: new TH.Color(sc0).convertSRGBToLinear().multiplyScalar(.2 * k), transparent: true, opacity: 1, blending: TH.AdditiveBlending, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false }));
         me.renderOrder = 4; me.frustumCulled = false; g.add(me); });
       g.position.copy(scen.position); g.position.y += .2 * U.K; beams = g; sc.add(g);
     }
     function fxLight() { const k = fxOn && sceneOn, sc = T3._scene && T3._scene(); if (!scen || !sc) { beamsOff(); return; }
-      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (!(L.isDirectionalLight && L.castShadow && lit0.has(L))) return; L.intensity = k ? Math.max(I, Math.min(I * 1.35, 2.6)) : I;
+      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (!(L.isDirectionalLight && L.castShadow && lit0.has(L))) return; L.intensity = k ? Math.max(I, Math.min(I * 1.15, 2.4)) : I;
         const d = L.position.length() || 20; if (k) L.position.set(-.5, .74, -.42); else L.position.set(-.42, .82, -.38); L.position.normalize().multiplyScalar(d); });
       if (k && BEAMS[h.th]) beamsOn(sc, BEAMS[h.th]); else beamsOff(); kick(400); }
     function scenery() {

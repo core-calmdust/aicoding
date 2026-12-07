@@ -2540,7 +2540,7 @@
       const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.8, 2., l) / ex, 1.); }');
       // shafts of light: what glows, smeared toward the sun
       const rays = mk({ t: { value: null }, s2: { value: null }, dep: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t, s2, dep; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
-        + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; vec2 q = clamp(u, 0., 1.); acc += (texture2D(t, q).rgb + texture2D(s2, q).rgb * step(.99999, texture2D(dep, q).x) * .55) * w; ws += w; w *= .93; } gl_FragColor = vec4(acc / ws, 1.); }');
+        + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; vec2 q = clamp(u, 0., 1.); acc += (texture2D(t, q).rgb + texture2D(s2, q).rgb * step(.99999, texture2D(dep, q).x) * .22) * w; ws += w; w *= .93; } gl_FragColor = vec4(acc / ws, 1.); }');
       // (同日 ユーザー：ライティングのリッチさがあると分かりやすい) the light that does not reach into corners: ambient occlusion from the depth
       // buffer alone (the surface's facing from the depth's slope, ten taps round each pixel) — trees, steps and props sit on the ground
       const ao = mk({ dep: { value: null }, nf: { value: new TT.Vector2(1, 100) }, pr: { value: new TT.Vector2(1, 1) }, wr: { value: 1 } },
@@ -2562,7 +2562,7 @@
         + 'c = max(c + (c - a1) * .22 * (1. - smoothstep(0., .3, coc)), 0.);\n'
         + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.62, .66, .78), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
         + 'c = mix(c, a1, coc);\n'
-        + 'c += texture2D(bl, vUv).rgb * 1.15 + texture2D(ry, vUv).rgb * rk;\n'
+        + 'c += texture2D(bl, vUv).rgb * .7 + texture2D(ry, vUv).rgb * rk;\n'
         + 'c += sc * pow(clamp(1. - length((vUv - sun) * vec2(asp, 1.)) / 1.7, 0., 1.), 3.);\n'                                             // the sun's side of the picture: flooded with its light                                                               // the glow, the shafts
         + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n'
         + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .16);\n'                                                    // the grade: a firmer curve,
@@ -2592,7 +2592,7 @@
       // the sun on the screen (the light that casts the shadows); behind the lens: no shafts
       let rk = 0; scene.traverse(o => { if (rk || !o.isDirectionalLight || !o.castShadow || !o.visible || !(o.intensity > 0)) return;
         const dir = M.v3.copy(o.position).sub(o.target.position).normalize(), fw = cam.getWorldDirection(M.v4), dt = dir.dot(fw); if (dt < .12) return;
-        const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = 1.1 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.11 * Math.min(2, o.intensity) * rk); });
+        const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = .4 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.1 * Math.min(2, o.intensity) * rk); });
       if (rk) { M.rays.uniforms.t.value = S.f.texture; M.rays.uniforms.s2.value = S.c.texture; M.rays.uniforms.dep.value = S.rt.depthTexture; draw(M.rays, S.e); }
       const U = M.comp.uniforms, fw = cam.getWorldDirection(M.v4), pe = cam.projectionMatrix.elements, zfo = fw.y < -.05 ? Math.max(cam.near * 2, (cam.position.y - camLook) / -fw.y) : 1e4;
       { const A = M.ao.uniforms; A.dep.value = S.rt.depthTexture; A.nf.value.set(cam.near, cam.far); A.pr.value.set(1 / pe[0], 1 / pe[5]); A.wr.value = Math.min(zfo, 200) * .03; draw(M.ao, S.g); bl(S.g, S.g2, 1.2 / S.g.width, 0); bl(S.g2, S.g, 0, 1.2 / S.g.height); }
