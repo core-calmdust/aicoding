@@ -90,11 +90,12 @@
         <div class="sum" id="sum"></div>
         <div class="card">
           <div class="card-h"><h3 id="hEq"></h3><div class="lg" id="lgEq"></div></div>
-          <canvas id="cvEq" height="260"></canvas>
+          <canvas id="cvEq" height="260" style="height:260px"></canvas>
         </div>
         <div class="card">
           <div class="card-h"><h3 id="hPrice"></h3><div class="lg"><span class="lb buy" data-i18n="lg.buy">買い</span><span class="lb sell" data-i18n="lg.sell">売り</span><span class="lb forced" id="lgForced" data-i18n="lg.forced" hidden>強制決済</span></div></div>
-          <canvas id="cvPx" height="220"></canvas>
+          <canvas id="cvPx" height="220" style="height:220px"></canvas>
+          <p class="note" id="intraNote"></p>
         </div>
         <div class="card">
           <div class="card-h"><h3 data-i18n="tbl.h">勝ち残ったBOT</h3><small class="note" data-i18n="tbl.note">行をクリックするとグラフに表示</small></div>
@@ -102,7 +103,7 @@
         </div>
         <div class="card">
           <div class="card-h"><h3 data-i18n="chart.gen">世代ごとの最優秀BOT</h3><div class="lg"><span class="ln tr" data-i18n="lg.train">学習</span><span class="ln te" data-i18n="lg.test">検証</span></div></div>
-          <canvas id="cvGen" height="180"></canvas>
+          <canvas id="cvGen" height="180" style="height:180px"></canvas>
           <p class="note" data-i18n="chart.genNote">学習の成績だけが上がり、検証の成績がついてこなければ過剰最適化です。</p>
         </div>
       </div>
@@ -120,10 +121,10 @@
     <div class="about" id="about"></div>
   </section>
 </div>
-<script src="i18n.js?v=2"></script>
-<script src="engine.js?v=2"></script>
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script src="../shared/langsel.js?v=2" defer></script>
 <script src="../shared/homeback.js?v=2"></script>
 </body>

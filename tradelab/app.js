@@ -139,10 +139,12 @@ async function run() {
     const splitDate = main.t[W.split];
     const sets = [{ d: main, ...W }];
     for (let i = 1; i < ds.length; i++) { const d = ds[i]; if (!d || d.t.length < WARM + 300) continue; const w = windowOf(d, Math.max(from, main.t[W.a]), splitDate); if (w.b - w.split > 40 && w.split - w.a > 200) sets.push({ d, ...w }); }
+    setProg(0.2, t('data.intra'));
+    await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
     const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10 };
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=2');
-    const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy }, a: S.a, split: S.split, b: S.b });
+    worker = new Worker('engine.js?v=3');
+    const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
       worker.onerror = e => ng(new Error(e.message));
@@ -191,6 +193,7 @@ function renderResult() {
   $('#tbl').innerHTML = head + '<tbody>' + rows + '</tbody>';
   $('#hPrice').textContent = t('chart.price', { bot: R[selRow].name, per });
   $('#hEq').textContent = t('chart.eq', { cap: ycap(last.cfg.cap) });
+  $('#intraNote').textContent = d.hFrom ? t('res.intra', { d: dstr(Math.max(d.hFrom, d.t[S0.a])) }) : t('res.intraNone');
   $('#lgForced').hidden = !last.cfg.margin;
   $('#lgEq').innerHTML = eqLines().map(x => `<span><i style="background:${x.col}${x.dash ? ';opacity:.7' : ''}"></i>${esc(x.r.name)}</span>`).join('');
   requestAnimationFrame(drawCharts);
@@ -322,6 +325,8 @@ async function refreshPaper(fresh) {
       let d = pdata.get(k);
       if (!d || fresh) { d = await D.load(m, s, fresh && m !== 'crypto'); pdata.set(k, d); }
       if (m === 'crypto' && fresh) { if (await D.binanceTail(d.raw)) D.rebuild(d); }
+      const st = Math.min(...a.filter(x => x.market + ':' + x.sym === k).map(x => x.start));
+      await D.intraday(m, d, st, fresh).catch(() => { d.hs = null; });
     } catch (e) { console.warn(e); }
   }));
   renderPaper();
@@ -355,7 +360,7 @@ function renderPaper() {
       <div class="row"><span>${t('paper.start', { d: dstr(x.start) })} · ${t('paper.days', { n })}${live}</span><b class="${cls(M.ret)}">${pct(M.ret, 2)}</b></div>
       <div class="row"><span>${t('paper.vs')}</span><b class="${cls(HM.ret)}">${pct(HM.ret, 2)}</b></div>
       <div class="row"><span>${t('paper.pos')}</span><b>${posTxt(ev.r.r.q)}</b></div>
-      <canvas height="70" data-pc="${x.id}"></canvas>${stop}</div>`;
+      <canvas height="70" style="height:70px" data-pc="${x.id}"></canvas>${stop}</div>`;
   }).join('');
   $('#paperUpd').textContent = newest ? t('paper.upd', { d: newest.replace('T', ' ').slice(0, 16) + ' UTC' }) : '';
   a.forEach(x => { const cv = el.querySelector(`canvas[data-pc="${x.id}"]`); if (!cv) return; const ev = paperEval(x); if (!ev || ev.wait) return; mini(cv, ev.r.r.eq, ev.h.r.eq, ev.cap); });
@@ -376,7 +381,7 @@ setInterval(() => { if (document.hidden || !$('#pg-paper').classList.contains('o
 // ---------- how it works ----------
 function renderAbout() {
   const fams = [...E.EVOLVE, 'hold'].map(f => `<li><b>${E.LABEL[f]}</b> ${t('fam.' + f)} — ${t('famd.' + f)}</li>`).join('');
-  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p')}</p>${k === 'a2' ? `<ul>${fams}</ul>` : ''}</section>`).join('')
+  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'ai', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p')}</p>${k === 'a2' ? `<ul>${fams}</ul>` : ''}</section>`).join('')
     + `<section class="disc"><h3>${t('a6.h')}</h3><p>${t('a6.p')}</p></section>`;
 }
 

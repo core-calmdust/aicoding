@@ -93,17 +93,18 @@ const FAM = {
 };
 const EVOLVE = ['sma', 'ema', 'brk', 'rsi', 'bb', 'macd', 'mom', 'dip', 'vol', 'mky'];
 const LABEL = { sma: 'SMA', ema: 'EMA', brk: 'BRK', rsi: 'RSI', bb: 'BB', macd: 'MACD', mom: 'MOM', dip: 'DIP', vol: 'VOL', mky: 'MKY', hold: 'B&H' };
+const exitName = P => (P.sl ? ` SL${P.sl}%` : '') + (P.tp ? ` TP${P.tp}%` : '');
 function botName(b) {
   const P = b.p;
   switch (b.f) {
-    case 'sma': case 'ema': return `${LABEL[b.f]} ${P.f}×${P.s}`;
-    case 'brk': return `BRK ${P.n}/${P.x}`;
-    case 'rsi': return `RSI${P.n} ${P.lo}/${P.hi}`;
-    case 'bb': return `BB ${P.n} ±${P.k.toFixed(1)}σ`;
-    case 'macd': return `MACD ${P.f}/${P.s}/${P.g}`;
-    case 'mom': return `MOM ${P.n}d >${P.th}%`;
-    case 'dip': return `DIP ${P.t} <${P.in}/${P.out}`;
-    case 'vol': return `VOL ${P.t} ${P.tv}%`;
+    case 'sma': case 'ema': return `${LABEL[b.f]} ${P.f}×${P.s}` + exitName(P);
+    case 'brk': return `BRK ${P.n}/${P.x}` + exitName(P);
+    case 'rsi': return `RSI${P.n} ${P.lo}/${P.hi}` + exitName(P);
+    case 'bb': return `BB ${P.n} ±${P.k.toFixed(1)}σ` + exitName(P);
+    case 'macd': return `MACD ${P.f}/${P.s}/${P.g}` + exitName(P);
+    case 'mom': return `MOM ${P.n}d >${P.th}%` + exitName(P);
+    case 'dip': return `DIP ${P.t} <${P.in}/${P.out}` + exitName(P);
+    case 'vol': return `VOL ${P.t} ${P.tv}%` + exitName(P);
     case 'mky': return `MKY #${P.seed}`;
     default: return 'B&H';
   }
@@ -121,18 +122,23 @@ function botName(b) {
 //   min  minimum deposit: no new positions while the collateral is below it; lot  trading unit for margin positions
 // Collateral follows the Japanese rule: cash + unrealized LOSS (gains do not count), rate = collateral / entry value of the position.
 const DAY = t => Date.UTC(Math.floor(t / 10000), Math.floor(t / 100) % 100 - 1, t % 100) / 864e5;
-function sim(d, s, a, b, cfg, keepTrades) {
+// The day's path for resting orders: hourly bars when d.hs (intraday index) has them for day t, else the daily bar.
+// Each bar gives points: its open (a gap: orders fill AT this price), then the extreme against the position, the extreme
+// for it, and the close (inside a bar the order is unknown, so the bad side is assumed to come first).
+function sim(d, s, a, b, cfg, keepTrades, ex) {
   const n = b - a, eq = new Float64Array(n), lev = cfg.lev || 1, mg = cfg.margin || null, sh = !!cfg.short;
   const lot = mg ? mg.lot || 0 : cfg.lot === true ? 1 : cfg.lot || 0, fee = cfg.fee, slip = cfg.slip;
   let cash = cfg.cap, q = 0, last = 0, fills = 0, rt = 0, wins = 0, entryEq = 0, inMkt = 0, bust = false;
   let avg = 0, since = 0, call = -1, cost = 0, calls = 0, forced = 0, expired = 0;
+  const sl = ex && ex.sl ? ex.sl / 100 : 0, tp = ex && ex.tp ? ex.tp / 100 : 0, lc = mg && mg.lc || 0;
+  let intra = 0, entered = -1, stops = 0, takes = 0;
   const trades = keepTrades ? [] : null;
   const coll = p => { const u = q * (p - avg); return cash + q * p - (u > 0 ? u : 0); };   // collateral at price p (yen)
   const rate = p => q ? coll(p) / (Math.abs(q) * avg) : Infinity;
   // move to `want` shares at yen price p (slippage and commission included); kind marks forced trades
-  const fill = (t, want, p, kind, fx) => {
+  const fill = (t, want, p, kind, fx, limit) => {
     const dq = want - q; if (!dq) return;
-    const px = p * (1 + (dq > 0 ? slip : -slip)), was = q;
+    const px = limit ? p : p * (1 + (dq > 0 ? slip : -slip)), was = q;   // a limit order fills at its price
     cash -= dq * px + Math.abs(dq) * px * fee; q = want; fills++;
     if (!was || Math.sign(was) !== Math.sign(q)) { avg = px; since = DAY(d.t[t]); }
     else if (Math.abs(q) > Math.abs(was)) avg = (avg * Math.abs(was) + px * Math.abs(dq)) / Math.abs(q);
@@ -161,14 +167,29 @@ function sim(d, s, a, b, cfg, keepTrades) {
           }
         }
         if (lot) want = Math.trunc(want / lot) * lot;
-        fill(t, want, po);
+        const q0 = q; fill(t, want, po); if (q !== q0) entered = t;
         if (mg && q && call >= 0 && rate(po) >= mg.maint) call = -1;   // the bot itself cut the position enough
         if (!(lot && want === 0 && tgt !== 0)) last = tgt;   // could not afford one unit: try again on the next day
       }
     }
-    if (mg && q && !bust && mg.lc) {   // intraday loss cut at the price where the rate touches lc
-      const pl = (q > 0 ? d.l[t] : d.h[t]) * d.fxc[t];
-      if (rate(pl) < mg.lc) { const ps = (mg.lc * Math.abs(q) * avg - cash) / q, px = q > 0 ? Math.min(po, ps) : Math.max(po, ps); fill(t, 0, px, 'lc', d.fxc[t]); forced++; last = tgt; }
+    if (q && !bust && (sl || tp || lc)) {   // resting orders during the day: stop-loss, take-profit, the broker's loss cut
+      const fx = d.fxc[t], L = q > 0, from = d.hs ? d.hs[t] : 0, to = d.hs ? d.hs[t + 1] : 0, hr = to > from;
+      const stopY = sl ? avg * (L ? 1 - sl : 1 + sl) : NaN, tpY = tp ? avg * (L ? 1 + tp : 1 - tp) : NaN;
+      const lcY = lc ? (lc * Math.abs(q) * avg - cash) / q : NaN;   // price (yen) where the margin rate touches lc
+      if (hr) intra++;
+      const nb = hr ? to - from : 1;
+      out: for (let k = 0; k < nb; k++) {
+        const o = hr ? d.ho[from + k] : d.o[t], h = hr ? d.hh[from + k] : d.h[t], l = hr ? d.hl[from + k] : d.l[t], c = hr ? d.hc[from + k] : d.c[t];
+        const pts = [o, L ? l : h, L ? h : l, c];
+        for (let j = 0; j < 4; j++) {
+          if (j === 0 && k === 0 && entered === t) continue;   // entered at this open: the open is already used
+          const y = pts[j] * fx, gap = j === 0;
+          const bad = v => L ? y <= v : y >= v, good = v => L ? y >= v : y <= v;
+          if (lc && bad(lcY)) { fill(t, 0, gap ? y : lcY, 'lc', fx); forced++; last = tgt; break out; }
+          if (sl && bad(stopY)) { fill(t, 0, gap ? y : stopY, 'sl', fx); stops++; last = tgt; break out; }
+          if (tp && good(tpY)) { fill(t, 0, gap ? y : tpY, 'tp', fx, !gap); takes++; last = tgt; break out; }
+        }
+      }
     }
     if (mg && q && !bust && call >= 0 && t >= call && mg.fill === 'c') { fill(t, 0, pc, 'call', d.fxc[t]); forced++; last = tgt; }   // liquidated at the close
     let e = cash + q * pc;
@@ -179,7 +200,7 @@ function sim(d, s, a, b, cfg, keepTrades) {
     eq[t - a] = e;
   }
   if (q !== 0 && n) { rt++; if (eq[n - 1] > entryEq) wins++; }   // open position at the end counts as a round trip
-  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash, cost, calls, forced, expired };
+  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash, cost, calls, forced, expired, intra, stops, takes };
 }
 function metrics(r, cap, ppy) {
   const eq = r.eq, n = eq.length; if (!n) return { ret: 0, cagr: 0, dd: 0, sharpe: 0, rt: 0, win: 0, fills: 0, expo: 0, bust: false, final: cap, cost: 0, calls: 0, forced: 0, expired: 0 };
@@ -188,19 +209,25 @@ function metrics(r, cap, ppy) {
   m /= n; const sd = Math.sqrt(Math.max(0, m2 / n - m * m));
   const final = eq[n - 1], yrs = n / ppy;
   return { ret: final / cap - 1, cagr: final > 0 ? Math.pow(final / cap, 1 / Math.max(yrs, 1 / ppy)) - 1 : -1, dd, sharpe: sd > 0 ? m / sd * Math.sqrt(ppy) : 0,
-    rt: r.rt, win: r.rt ? r.wins / r.rt : 0, fills: r.fills, expo: r.inMkt / n, bust: r.bust, final, cost: r.cost || 0, calls: r.calls || 0, forced: r.forced || 0, expired: r.expired || 0 };
+    rt: r.rt, win: r.rt ? r.wins / r.rt : 0, fills: r.fills, expo: r.inMkt / n, bust: r.bust, final, cost: r.cost || 0, calls: r.calls || 0, forced: r.forced || 0, expired: r.expired || 0, intra: r.intra || 0, stops: r.stops || 0, takes: r.takes || 0 };
 }
 // fitness for selection (training period only): risk-adjusted return, punished for deep drawdowns and for (almost) never trading
 function fitness(M) { let f = M.sharpe - 1.2 * M.dd; if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; return f; }
 
-function signals(d, b, short) { const key = 'S' + b.f + JSON.stringify(b.p) + (short ? 's' : ''); return cache(d)(key, () => FAM[b.f].sig(d, b.p, short)); }
+function signals(d, b, short) { const P = Object.assign({}, b.p); delete P.sl; delete P.tp;   // exits do not change the signal
+  const key = 'S' + b.f + JSON.stringify(P) + (short ? 's' : ''); return cache(d)(key, () => FAM[b.f].sig(d, P, short)); }
 
 // ---------- evolution ----------
 function snap(v, lo, hi, st) { v = Math.round((Math.min(hi, Math.max(lo, v)) - lo) / st) * st + lo; return +v.toFixed(4); }
+// exit orders every evolved bot may carry (0 = none): a stop-loss (逆指値) and a take-profit limit, in % from the entry price.
+// They rest in the market and fill during the day (hourly path), unlike the bot's own decisions that wait for the close.
+const EXIT = [['sl', 1, 15, 0.5], ['tp', 2, 40, 1]];
+const hasExit = f => f !== 'mky' && f !== 'hold';
+function randExit(p, R) { for (const [nm, lo, hi, st] of EXIT) p[nm] = R() < .5 ? 0 : snap(lo + R() * (hi - lo), lo, hi, st); return p; }
 function randBot(f, R) {
   const F = FAM[f];
-  for (let k = 0; k < 50; k++) { const p = {}; for (const [nm, lo, hi, st] of F.p) p[nm] = snap(lo + R() * (hi - lo), lo, hi, st); if (F.ok(p)) return { f, p }; }
-  const p = {}; for (const [nm, lo, hi] of F.p) p[nm] = lo; return { f, p };
+  for (let k = 0; k < 50; k++) { const p = {}; for (const [nm, lo, hi, st] of F.p) p[nm] = snap(lo + R() * (hi - lo), lo, hi, st); if (F.ok(p)) return { f, p: hasExit(f) ? randExit(p, R) : p }; }
+  const p = {}; for (const [nm, lo, hi] of F.p) p[nm] = lo; return { f, p: hasExit(f) ? randExit(p, R) : p };
 }
 function mutate(b, R, amt) {
   const F = FAM[b.f];
@@ -208,6 +235,10 @@ function mutate(b, R, amt) {
     const p = Object.assign({}, b.p);
     for (const [nm, lo, hi, st] of F.p) if (R() < .7 || F.p.length === 1) { const g = (R() + R() + R() - 1.5) * 1.15; p[nm] = snap(p[nm] + g * (hi - lo) * amt, lo, hi, st); }
     if (b.f === 'mky') p.seed = 1 + Math.floor(R() * 99999);
+    if (hasExit(b.f)) for (const [nm, lo, hi, st] of EXIT) if (R() < .3) {   // switch an exit on/off now and then, or move it
+      if (!p[nm] || R() < .15) p[nm] = p[nm] ? 0 : snap(lo + R() * (hi - lo), lo, hi, st);
+      else p[nm] = snap(p[nm] + (R() + R() + R() - 1.5) * 1.15 * (hi - lo) * amt, lo, hi, st);
+    }
     if (F.ok(p) && JSON.stringify(p) !== JSON.stringify(b.p)) return { f: b.f, p };
   }
   return randBot(b.f, R);
@@ -219,7 +250,7 @@ function evaluate(sets, b, cfg, part) {
   let fs = 0; const per = [];
   for (const S of sets) {
     const sig = signals(S.d, b, cfg.short), lo = part === 'test' ? S.split : S.a, hi = part === 'test' ? S.b : S.split;
-    const M = metrics(sim(S.d, sig, lo, hi, cfg), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M);
+    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M);
   }
   return { fit: fs / sets.length, M: per[0], per };
 }
@@ -272,7 +303,7 @@ function evolve(sets, cfg, onProg) {
 }
 
 // one bot over a span, with its equity and trades (for charts)
-function run(d, b, a, bEnd, cfg) { const r = sim(d, signals(d, b, cfg.short), a, bEnd, cfg, true); return { r, M: metrics(r, cfg.cap, d.ppy || 252) }; }
+function run(d, b, a, bEnd, cfg) { const r = sim(d, signals(d, b, cfg.short), a, bEnd, cfg, true, b.p); return { r, M: metrics(r, cfg.cap, d.ppy || 252) }; }
 
 const API = { FAM, EVOLVE, LABEL, botName, sim, metrics, fitness, evolve, run, signals, key, rng };
 G.TLE = API;
