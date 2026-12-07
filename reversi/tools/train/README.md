@@ -337,3 +337,23 @@ NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 -
 NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book book.bin --clock 20 --cap 4 --both --bme 0.8,6
 ```
 見るところ：自前の得点率と、別々の棋譜の数。
+
+### Neural Reversi のブラウザ版（Lite）を相手に測る（`--opp lite`、2026-12-08）
+相手として動かすだけ（GPL v3。コード・重みは本作に入れない）。本作と同じく wasm を node で動かすので、同じ機械・同じ wasm・1スレッドの比較になる。Lite 版には時計がないので、Lite はレベル（1〜24＝中盤の読みの深さ）、自前は持ち時間で、**使った時間が近い組み合わせ**で比べる。序盤は初期局面からでたらめに10手進めた局面のうち、自前の読みで互角から3石以内のもの（組ごとに同じ局面を先後入れ替え）。
+
+Mac の準備（1回だけ。Rust は Neural Reversi のビルドで入っている）：
+```sh
+cd ~ && git clone https://github.com/natsutteatsuiyone/neural-reversi-wasm.git && cd neural-reversi-wasm
+curl -LO https://github.com/natsutteatsuiyone/neural-reversi-weights/releases/latest/download/eval_wasm-9c7b9796.zst
+rustup target add wasm32-unknown-unknown && cargo install wasm-pack
+RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd" wasm-pack build --target nodejs --out-dir pkg-node-relaxed --release
+ls -la pkg-node-relaxed/web_bg.wasm        # 約 36 MB
+```
+（重みのファイル名は `src/eval.rs` に書いてあるものに合わせる。）
+
+まず Lite の各レベルが Mac で1局に何秒使うかを見る（数分）：
+```sh
+cd ~/Documents/GitHub/aicoding/reversi && git pull
+L=~/neural-reversi-wasm/pkg-node-relaxed
+for l in 14 16 18 20; do LITE=$L node tools/edax-anchor.js --opp lite --levels $l --n 12 --base L29 | grep 得点率; done
+```
