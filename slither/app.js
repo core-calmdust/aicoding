@@ -717,12 +717,12 @@ let vtB = null;
 function vTutor(k) {
   openModal(`<div class="vtut" style="--v1:${VCOL[k][0]};--v2:${VCOL[k][1]}"><div class="vth"><span class="vic">${VIC[k]}</span><div><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + k))}</b></div></div>
     <p class="vtl">${esc(t('v.' + k + '.l'))}</p><div class="vtb"><canvas></canvas></div><p class="vtm" id="vtMsg">${esc(t('v.try'))}</p>
-    <div class="mact"><button class="btn go" id="vtOk" type="button">${esc(t('ok'))}</button></div></div>`, 'sm');
+    <div class="mact"><button class="btn go" id="vtOk" type="button">${esc(t('ok'))}</button></div></div>`, 'sm vtw');   // (2026-12-07 ユーザー「お試し盤面が小さいです」: vtw = the wide dialog, the board as big as the screen allows)
   $('#vtOk').onclick = closeModal;
   if (vtB) { vtB.destroy(); vtB = null; }
   const cv = $('.vtb canvas'), P = HE.parse(VTUT[k]);
   const say = (m, cls) => { const e = $('#vtMsg'); if (e) { e.textContent = m; e.className = 'vtm ' + (cls || ''); } };
-  vtB = HB.create(cv, { mini: true, theme: 'night', sound: SND, haptics: () => DB.vib, onDone: () => say(t('v.good'), 'ok') });
+  vtB = HB.create(cv, { mini: true, uMax: Math.max(70, Math.min(innerWidth, innerHeight) / 7.5), theme: 'night', sound: SND, haptics: () => DB.vib, onDone: () => say(t('v.good'), 'ok') });
   requestAnimationFrame(() => vtB && vtB.load(P));
 }
 
@@ -1298,7 +1298,7 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.SlitherApp = { playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.SlitherApp = { vTutor, get vtB() { return vtB; }, playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 // (2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」) PC・タブレット: the home's top bar (series · logo ·
 // 実績・ルール・設定・ホーム) stays at the top of every screen — the stage list, the game, the clear card; the screens below take the
 // height that is left (--toph). Phones keep it on the home only (the board needs the height).
