@@ -152,9 +152,9 @@ async function run() {
     for (let i = 1; i < ds.length; i++) { const d = ds[i]; if (!d || d.t.length < WARM + 300) continue; const w = windowOf(d, Math.max(from, main.t[W.a]), splitDate); if (w.b - w.split > 40 && w.split - w.a > 200) sets.push({ d, ...w }); }
     setProg(0.2, t('data.intra'));
     await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
-    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, target: ST.target, style: style(), exits: exits(), mm: m.mm };
+    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, ens: 10, target: ST.target, style: style(), exits: exits(), mm: m.mm };
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=6');
+    worker = new Worker('engine.js?v=7');
     const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
@@ -162,7 +162,7 @@ async function run() {
       worker.postMessage({ cmd: 'evolve', sets: sets.map(strip), cfg });
     });
     last = { res, sets, cfg, market: m.id, sym: s.s, symItem: s, n: sets.length };
-    selRow = 0;
+    selRow = res.rows[0].b.f === 'ens' ? 1 : 0;   // the single best bot; the ensemble is the row above it
     $('#prog').hidden = true;
     renderResult();
     if (matchMedia('(max-width: 1039px)').matches) $('#res').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -191,21 +191,23 @@ function verdict(r, hold) {
 function renderResult() {
   if (!last) return;
   $('#resEmpty').hidden = true; $('#resOut').hidden = false;
-  const R = last.res.rows, hold = R.find(r => r.b.f === 'hold'), mky = R.find(r => r.b.f === 'mky'), best = R[0];
+  const R = last.res.rows, hold = R.find(r => r.b.f === 'hold'), mky = R.find(r => r.b.f === 'mky'), ens = R.find(r => r.b.f === 'ens'), best = R.find(r => r.b.f !== 'ens');
   const S0 = last.sets[0], d = S0.d, per = `${dstr(d.t[S0.split])} – ${dstr(d.t[S0.b - 1])}`;
   const mgTxt = M => last.cfg.margin ? `<div class="sub mg">${t('res.cost')} ${yen(M.cost)} · ${t('res.calls')} ${M.calls} · ${t('res.forced')} ${M.forced}</div>` : '';
   const card = (h, r, c) => r ? `<div class="sc ${c || ''}"><h4>${h}</h4><div class="nm">${esc(r.name)}</div><div class="big ${cls(r.test.ret)}">${yen(r.test.final)}</div><div class="sub"><span class="${cls(r.test.ret)}">${pct(r.test.ret)}</span> · DD ${pct(-r.test.dd)} · ${t('col.sharpe')} ${nf(r.test.sharpe, 2)}</div>${mgTxt(r.test)}</div>` : '';
-  const tg = last.cfg.target, bots = R.filter(r => r.b.f !== 'hold' && r.b.f !== 'mky');
+  const tg = last.cfg.target, bots = R.filter(r => r.b.f !== 'hold' && r.b.f !== 'mky' && r.b.f !== 'ens');
   const goal = !tg ? '' : `<div class="goal">${last.res.reached ? t('res.goal', { p: Math.round(tg * 100) + '%', n: bots.filter(r => verdict(r, hold)[0] === 'good').length, m: bots.length, k: last.res.reached })
     + (mky && mky.test.cagr >= tg ? ' ' + t('res.goalLuck') : '') : t('res.goalNone', { p: Math.round(tg * 100) + '%' })}</div>`;
-  $('#sum').innerHTML = goal + card(t('res.best'), best, 'best') + card(t('res.hold'), hold) + card(t('res.monkey'), mky);
+  $('#sum').classList.toggle('four', !!ens);
+  $('#sum').innerHTML = goal + card(t('res.best'), best, 'best') + (ens ? card(t('res.ens', { n: ens.b.p.m.length }), ens, 'ens') : '') + card(t('res.hold'), hold) + card(t('res.monkey'), mky);
   // table
   const head = `<thead><tr><th>#</th><th>${t('col.bot')}</th><th>${t('col.trainRet')}</th><th>${t('col.testRet')}</th><th>${t('col.final')}</th><th>${t('col.dd')}</th><th>${t('col.sharpe')}</th><th>${t('col.trades')}</th><th>${t('col.win')}</th><th>${t('col.verdict')}</th><th></th></tr></thead>`;
+  let no = 0;
   const rows = R.map((r, i) => {
-    const [vc, vt] = verdict(r, hold), ref = r.b.f === 'hold' || r.b.f === 'mky';
+    const [vc, vt] = verdict(r, hold), ref = r.b.f === 'hold' || r.b.f === 'mky', isE = r.b.f === 'ens';
     const avg = (last.n > 1 ? `<br><small class="${cls(r.testAll.ret)}">${t('col.avg')} ${pct(r.testAll.ret)}</small>` : '') + (last.cfg.target ? `<br><small class="${r.test.cagr >= last.cfg.target ? 'up' : 'dim'}">${t('col.cagr')} ${pct(r.test.cagr)}</small>` : '');
     const avgTr = last.cfg.target ? `<br><small class="${r.train.cagr >= last.cfg.target ? 'up' : 'dim'}">${t('col.cagr')} ${pct(r.train.cagr)}</small>` : '';
-    return `<tr data-i="${i}" class="${i === selRow ? 'sel' : ''} ${ref ? 'ref' : ''}"><td>${ref ? '–' : i + 1}</td><td class="bot"><b>${esc(r.name)}</b><small>${t('fam.' + r.b.f)}</small></td>
+    return `<tr data-i="${i}" class="${i === selRow ? 'sel' : ''} ${ref ? 'ref' : ''} ${isE ? 'ens' : ''}"><td>${ref ? '–' : isE ? '◆' : ++no}</td><td class="bot"><b>${esc(r.name)}</b><small>${t('fam.' + r.b.f)}</small></td>
       <td class="${cls(r.train.ret)}">${pct(r.train.ret)}${avgTr}</td><td class="${cls(r.test.ret)}">${pct(r.test.ret)}${avg}</td><td>${yen(r.test.final)}</td>
       <td>${pct(-r.test.dd)}</td><td>${nf(r.test.sharpe, 2)}</td><td>${r.test.rt}${r.test.forced ? `<br><small class="dn">${t('res.forced')} ${r.test.forced}</small>` : ''}</td><td>${r.test.rt ? nf(r.test.win * 100, 0) + '%' : '–'}</td>
       <td><span class="vd ${vc}">${vt}</span></td><td>${r.b.f === 'mky' ? '' : `<button type="button" class="mbtn pp" data-i="${i}">${t('btn.paper')}</button>`}</td></tr>`;
@@ -454,7 +456,7 @@ setInterval(() => { if (document.hidden || !$('#pg-paper').classList.contains('o
 // ---------- how it works ----------
 function renderAbout() {
   const fams = [...E.EVOLVE, 'hold'].map(f => `<li><b>${E.LABEL[f]}</b> ${t('fam.' + f)} — ${t('famd.' + f)}</li>`).join('');
-  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'ai', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p')}</p>${k === 'a2' ? `<ul>${fams}</ul>` : ''}</section>`).join('')
+  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'ai', 'ae', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p')}</p>${k === 'a2' ? `<ul>${fams}</ul>` : ''}</section>`).join('')
     + `<section class="disc"><h3>${t('a6.h')}</h3><p>${t('a6.p')}</p></section>`;
 }
 

@@ -31,13 +31,14 @@ for (const m of CFG.markets.filter(x => MK.includes(x.id))) {
     for (const seed of (V.seeds || [11, 22])) {
       const cfg = Object.assign({ cap: 100000, fee: m.fee, slip: m.slip, lev: m.short ? (m.id === 'fx' ? 5 : 3) : 1, lot: m.lot, short: m.short, seed: seed + back * 7, pop: 48, gens: 12, show: 10 }, V.cfg || {});
       const res = E.evolve(sets, cfg, null);
-      const bots = res.rows.filter(r => r.b.f !== 'hold' && r.b.f !== 'mky'), hold = res.rows.find(r => r.b.f === 'hold');
+      const bots = res.rows.filter(r => r.b.f !== 'hold' && r.b.f !== 'mky' && r.b.f !== 'ens'), hold = res.rows.find(r => r.b.f === 'hold');
       const top = bots.slice(0, V.top || 5);
       // ensemble: capital split equally over the top bots
       const eqs = top.map(r => E.run(d, r.b, split, b, cfg).r.eq), n = b - split, ens = new Float64Array(n);
       for (let i = 0; i < n; i++) { let s = 0; for (const e of eqs) s += e[i]; ens[i] = s / eqs.length; }
       const EM = E.metrics({ eq: ens, rt: 0, wins: 0, fills: 0, inMkt: 0, bust: false }, cfg.cap, 252);
-      rows.push({ m: m.id, s: d.s, back, seed, t1: bots[0].test, t5: top.map(r => r.test), ens: EM, hold: hold.test, tr1: bots[0].train.sharpe });
+      const NB = { f: 'ens', p: { m: top.map(r => r.b) } }, net = E.run(d, NB, split, b, cfg).M;   // one account holding the average target
+      rows.push({ m: m.id, s: d.s, back, seed, net, t1: bots[0].test, t5: top.map(r => r.test), ens: EM, hold: hold.test, tr1: bots[0].train.sharpe });
     }
   }
 }
@@ -45,11 +46,12 @@ const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 const agg = R => ({ n: R.length,
   t1sh: mean(R.map(r => r.t1.sharpe)), t1cagr: mean(R.map(r => r.t1.cagr)), t1dd: mean(R.map(r => r.t1.dd)),
   t5sh: mean(R.map(r => mean(r.t5.map(x => x.sharpe)))), t5cagr: mean(R.map(r => mean(r.t5.map(x => x.cagr)))),
+  netsh: mean(R.map(r => r.net.sharpe)), netcagr: mean(R.map(r => r.net.cagr)), netdd: mean(R.map(r => r.net.dd)), netfills: mean(R.map(r => r.net.fills)), t1fills: mean(R.map(r => r.t1.fills)), beatN: mean(R.map(r => r.net.sharpe > r.hold.sharpe ? 1 : 0)),
   enssh: mean(R.map(r => r.ens.sharpe)), enscagr: mean(R.map(r => r.ens.cagr)), ensdd: mean(R.map(r => r.ens.dd)),
   holdsh: mean(R.map(r => r.hold.sharpe)), holdcagr: mean(R.map(r => r.hold.cagr)), holddd: mean(R.map(r => r.hold.dd)),
   beat1: mean(R.map(r => r.t1.sharpe > r.hold.sharpe ? 1 : 0)), beatE: mean(R.map(r => r.ens.sharpe > r.hold.sharpe ? 1 : 0)),
   pos1: mean(R.map(r => r.t1.ret > 0 ? 1 : 0)), posE: mean(R.map(r => r.ens.ret > 0 ? 1 : 0)), idle1: mean(R.map(r => r.t1.fills ? 0 : 1)), tr1: mean(R.map(r => r.tr1)) });
 const out = { V, all: agg(rows) }; for (const k of MK) { const R = rows.filter(r => r.m === k); if (R.length) out[k] = agg(R); }
-fs.writeFileSync(path.join(OUT, 'tl_exp_' + (V.name || 'x') + '.json'), JSON.stringify({ out, rows: rows.map(r => ({ m: r.m, s: r.s, back: r.back, seed: r.seed, t1: r.t1.sharpe, t5: mean(r.t5.map(x => x.sharpe)), ens: r.ens.sharpe, c1: r.t1.cagr, c5: mean(r.t5.map(x => x.cagr)), ce: r.ens.cagr, h: r.hold.sharpe })) }));
+fs.writeFileSync(path.join(OUT, 'tl_exp_' + (V.name || 'x') + '.json'), JSON.stringify({ out, rows: rows.map(r => ({ m: r.m, s: r.s, back: r.back, seed: r.seed, t1: r.t1.sharpe, t5: mean(r.t5.map(x => x.sharpe)), ens: r.ens.sharpe, net: r.net.sharpe, cn: r.net.cagr, dn: r.net.dd, d1: r.t1.dd, c1: r.t1.cagr, c5: mean(r.t5.map(x => x.cagr)), ce: r.ens.cagr, h: r.hold.sharpe })) }));
 const f = x => typeof x === 'number' ? +x.toFixed(3) : x;
 for (const k in out) if (k !== 'V') console.log((V.name || 'x').padEnd(10), k.padEnd(4), Object.entries(out[k]).map(([a, b]) => a + ' ' + f(b)).join('  '));
