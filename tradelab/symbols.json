@@ -2,7 +2,9 @@
   "note": "Trade Lab の銘柄一覧。tools/fetch_data.py（GitHub Actions）と画面（data.js）の両方が読む。src=yahoo は trade-data ブランチの JSON、src=binance はブラウザから Binance の公開APIを直接読む。",
   "fx": "USDJPY=X",
   "markets": [
-    { "id": "jp", "cur": "JPY", "lot": 1, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0005, "src": "yahoo", "sym": [
+    { "id": "jp", "cur": "JPY", "lot": 1, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0005, "src": "yahoo",
+    "margin": { "init": 0.3, "maint": 0.2, "buy": 0.028, "borrow": 0.0115, "days": 182, "call": 2, "fill": "c", "lc": 0, "min": 300000, "lot": 100, "levs": [1, 2, 3] },
+    "sym": [
       { "s": "7203.T", "ja": "トヨタ自動車", "en": "Toyota Motor" },
       { "s": "6758.T", "ja": "ソニーグループ", "en": "Sony Group" },
       { "s": "7974.T", "ja": "任天堂", "en": "Nintendo" },
@@ -15,7 +17,9 @@
       { "s": "1321.T", "ja": "日経225連動ETF", "en": "Nikkei 225 ETF" },
       { "s": "1306.T", "ja": "TOPIX連動ETF", "en": "TOPIX ETF" }
     ]},
-    { "id": "us", "cur": "USD", "lot": 0, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0003, "src": "yahoo", "sym": [
+    { "id": "us", "cur": "USD", "lot": 0, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0003, "src": "yahoo",
+    "margin": { "init": 0.5, "maint": 0.3, "buy": 0.045, "borrow": 0.02, "days": 0, "call": 3, "fill": "o", "lc": 0.1, "min": 315000, "lot": 1, "levs": [1, 1.5, 2] },
+    "sym": [
       { "s": "AAPL", "ja": "アップル", "en": "Apple" },
       { "s": "MSFT", "ja": "マイクロソフト", "en": "Microsoft" },
       { "s": "NVDA", "ja": "エヌビディア", "en": "NVIDIA" },

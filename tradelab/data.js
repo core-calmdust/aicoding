@@ -12,7 +12,7 @@ const fname = s => s.replace(/[^A-Za-z0-9.]/g, '_') + '.json';
 const mem = new Map();
 let CFG = null;
 
-async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=1')).json(); return CFG; }
+async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=2')).json(); return CFG; }
 const ymd = ms => { const d = new Date(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 
 async function yahoo(s, fresh) {
@@ -50,6 +50,26 @@ async function binanceTail(d) {
   d.upd = new Date().toISOString();
   return true;
 }
+// Yahoo's daily history sometimes holds bars in the wrong unit (a few days ×10 or ÷10, e.g. ETFs around a split) or an old
+// fragment before a long gap. Such a bar would look like a +900% day to the bots, so: walk back from today, undo jumps that are
+// a clean power of ten (whole bars, and single fields inside a bar), and drop everything before a gap of 60+ days.
+function clean(raw) {
+  const n = raw.t.length; if (n < 2) return raw;
+  const F = ['o', 'h', 'l', 'c'], o = Object.assign({}, raw), D = t => Date.UTC(Math.floor(t / 10000), Math.floor(t / 100) % 100 - 1, t % 100) / 864e5;
+  for (const k of F) o[k] = raw[k].slice();
+  const p10 = r => { if (!(r > 0)) return 0; const L = Math.log10(r), e = Math.round(L); return e && Math.abs(L - e) < 0.12 ? e : 0; };
+  let sc = 1, cut = 0, fixed = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    for (const k of F) o[k][i] = raw[k][i] * sc;
+    for (const k of ['o', 'h', 'l']) { const e = p10(o[k][i] / o.c[i]); if (e) { o[k][i] /= 10 ** e; fixed++; } }
+    o.h[i] = Math.max(o.h[i], o.o[i], o.c[i]); o.l[i] = Math.min(o.l[i], o.o[i], o.c[i]);
+    if (i && D(raw.t[i]) - D(raw.t[i - 1]) > 60) { cut = i; break; }
+    if (i) { const e = p10(raw.c[i - 1] * sc / o.o[i]); if (e) { sc /= 10 ** e; fixed++; } }
+  }
+  if (!cut && !fixed) return raw;
+  for (const k of ['t', ...F]) o[k] = (k === 't' ? raw.t : o[k]).slice(cut);
+  return o;
+}
 // align USD/JPY to the asset's days
 function withFx(raw, fx) {
   const n = raw.t.length, fxo = new Float64Array(n), fxc = new Float64Array(n);
@@ -67,7 +87,8 @@ function withFx(raw, fx) {
 async function load(market, sym, fresh) {
   const cfg = await config(), m = cfg.markets.find(x => x.id === market), it = m.sym.find(x => x.s === sym);
   const cur = it.cur || m.cur;
-  const [raw, fx] = await Promise.all([m.src === 'binance' ? binance(sym, fresh) : yahoo(sym, fresh), cur === 'USD' ? yahoo(cfg.fx, fresh) : null]);
+  let [raw, fx] = await Promise.all([m.src === 'binance' ? binance(sym, fresh) : yahoo(sym, fresh), cur === 'USD' ? yahoo(cfg.fx, fresh) : null]);
+  if (m.src !== 'binance') raw = clean(raw); if (fx) fx = clean(fx);
   const F = withFx(raw, fx);
   return { s: sym, t: raw.t.slice(), o: Float64Array.from(raw.o), h: Float64Array.from(raw.h), l: Float64Array.from(raw.l), c: Float64Array.from(raw.c),
     fxo: F.fxo, fxc: F.fxc, ppy: m.src === 'binance' ? 365 : 252, live: !!raw.live, upd: raw.upd, cur, raw, fxRaw: fx };
@@ -79,5 +100,5 @@ function rebuild(d) {
   delete d._k;
   return d;
 }
-window.TLData = { config, load, binanceTail, rebuild, RAW };
+window.TLData = { config, load, binanceTail, rebuild, clean, RAW };
 })();

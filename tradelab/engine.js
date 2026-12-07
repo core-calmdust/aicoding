@@ -4,8 +4,9 @@
    - A bot decides its target position at the close of day t using only data up to t; the order fills at the OPEN of day t+1.
    - Slippage is added to every fill (buy higher / sell lower), plus a commission on the traded value.
    - Money is yen. Prices in other currencies are converted with USD/JPY of that day (open for fills, close for valuation).
-   - Japanese stocks trade in whole shares (1-share units); everything else may hold fractions.
-   - Shorting and leverage only where the market allows (futures, FX). Equity at or below 0 = bust (the bot stops). */
+   - Japanese stocks trade in whole shares (1-share units, 100 on margin); everything else may hold fractions (US stocks on margin: whole shares).
+   - Shorting and leverage only where the market allows (futures, FX, stock margin accounts with interest, margin calls and forced liquidation).
+   - Equity at or below 0 = bust (the bot stops). */
 (function (G) {
 'use strict';
 
@@ -110,46 +111,84 @@ function botName(b) {
 
 // ---------- backtest ----------
 // d: {t,o,h,l,c,fxo,fxc,ppy}; s: signals; run days a..b-1 (b exclusive) starting with cfg.cap yen in cash.
-// cfg: {cap, fee, slip, lev, lot (1 = whole shares), short}
+// cfg: {cap, fee, slip, lev, lot (share unit; 0 = fractions), short, margin}
+// cfg.margin (stock margin trading 信用取引, null = cash account): {init, maint, buy, borrow, days, call, fill, lc, min, lot}
+//   init  initial margin rate (JP 0.30 → up to 3.3×), maint  maintenance rate: below it at a close = margin call (追証)
+//   buy / borrow  yearly interest on the entry value of a long (買方金利) / short (貸株料), charged per calendar day
+//   days  the position must be closed within this many calendar days (制度信用 6 months; 0 = no limit)
+//   call  a margin call not cured (no deposits here) is liquidated `call` bars later, at that bar's open ('o') or close ('c') (fill)
+//   lc  intraday loss cut: all positions closed when the rate falls under lc during the day (0 = none)
+//   min  minimum deposit: no new positions while the collateral is below it; lot  trading unit for margin positions
+// Collateral follows the Japanese rule: cash + unrealized LOSS (gains do not count), rate = collateral / entry value of the position.
+const DAY = t => Date.UTC(Math.floor(t / 10000), Math.floor(t / 100) % 100 - 1, t % 100) / 864e5;
 function sim(d, s, a, b, cfg, keepTrades) {
-  const n = b - a, eq = new Float64Array(n), lev = cfg.lev || 1, sh = !!cfg.short;
+  const n = b - a, eq = new Float64Array(n), lev = cfg.lev || 1, mg = cfg.margin || null, sh = !!cfg.short;
+  const lot = mg ? mg.lot || 0 : cfg.lot === true ? 1 : cfg.lot || 0, fee = cfg.fee, slip = cfg.slip;
   let cash = cfg.cap, q = 0, last = 0, fills = 0, rt = 0, wins = 0, entryEq = 0, inMkt = 0, bust = false;
+  let avg = 0, since = 0, call = -1, cost = 0, calls = 0, forced = 0, expired = 0;
   const trades = keepTrades ? [] : null;
+  const coll = p => { const u = q * (p - avg); return cash + q * p - (u > 0 ? u : 0); };   // collateral at price p (yen)
+  const rate = p => q ? coll(p) / (Math.abs(q) * avg) : Infinity;
+  // move to `want` shares at yen price p (slippage and commission included); kind marks forced trades
+  const fill = (t, want, p, kind, fx) => {
+    const dq = want - q; if (!dq) return;
+    const px = p * (1 + (dq > 0 ? slip : -slip)), was = q;
+    cash -= dq * px + Math.abs(dq) * px * fee; q = want; fills++;
+    if (!was || Math.sign(was) !== Math.sign(q)) { avg = px; since = DAY(d.t[t]); }
+    else if (Math.abs(q) > Math.abs(was)) avg = (avg * Math.abs(was) + px * Math.abs(dq)) / Math.abs(q);
+    if (!q) { avg = 0; call = -1; }
+    if (keepTrades) trades.push({ i: t, q: dq, px: px / (fx || d.fxo[t]), pos: q, k: kind || '' });
+    if (was === 0 && q !== 0) entryEq = cash + q * p;
+    else if (was !== 0 && (q === 0 || Math.sign(q) !== Math.sign(was))) { rt++; const e = cash + q * p; if (e > entryEq) wins++; entryEq = e; }
+  };
   for (let t = a; t < b; t++) {
     let tgt = t > 0 ? s[t - 1] : 0; if (!sh && tgt < 0) tgt = 0; if (tgt !== tgt) tgt = 0;
+    const po = d.o[t] * d.fxo[t], pc = d.c[t] * d.fxc[t];
+    if (mg && q && !bust) {
+      if (t > a) { const c = Math.abs(q) * avg * (q > 0 ? mg.buy : mg.borrow) * (DAY(d.t[t]) - DAY(d.t[t - 1])) / 365; cash -= c; cost += c; }   // interest / stock loan fee
+      if (call >= 0 && t >= call && mg.fill !== 'c') { fill(t, 0, po, 'call'); forced++; last = tgt; }            // margin call not met: liquidated at the open
+      else if (mg.days && DAY(d.t[t]) - since >= mg.days) { fill(t, 0, po, 'exp'); expired++; last = 0; }   // due date (期日): closed; the bot may enter again
+    }
     if (!bust && (Math.abs(tgt - last) > 0.15 || (tgt === 0) !== (last === 0) || tgt * last < 0)) {   // small changes of a sized position (VOL) are not traded
-      const po = d.o[t] * d.fxo[t], eo = cash + q * po;
+      const eo = cash + q * po;
       if (eo > 0) {
-        let want = tgt * lev * eo / po; if (cfg.lot) want = Math.trunc(want);
-        const dq = want - q;
-        if (dq !== 0) {
-          const px = po * (1 + (dq > 0 ? cfg.slip : -cfg.slip));
-          const was = q;
-          cash -= dq * px + Math.abs(dq) * px * cfg.fee; q = want; fills++;
-          if (keepTrades) trades.push({ i: t, q: dq, px: px / d.fxo[t], pos: q });
-          if (was === 0 && q !== 0) entryEq = eo;
-          else if (was !== 0 && (q === 0 || Math.sign(q) !== Math.sign(was))) { rt++; const e = cash + q * po; if (e > entryEq) wins++; entryEq = e; }
+        let want = tgt * lev * eo / po;
+        if (mg) {   // margin limits: initial margin on the new value, no new positions under the minimum deposit
+          const C = coll(po), maxQ = Math.max(0, C / mg.init / po);
+          if (Math.abs(want) > Math.abs(q) || Math.sign(want) !== Math.sign(q)) {
+            if (C < (mg.min || 0)) want = Math.sign(want) === Math.sign(q) ? q : 0;
+            else if (Math.abs(want) > maxQ) want = Math.sign(want) * maxQ;
+          }
         }
-        if (!(cfg.lot && want === 0 && tgt !== 0)) last = tgt;   // could not afford one share: try again on the next day
+        if (lot) want = Math.trunc(want / lot) * lot;
+        fill(t, want, po);
+        if (mg && q && call >= 0 && rate(po) >= mg.maint) call = -1;   // the bot itself cut the position enough
+        if (!(lot && want === 0 && tgt !== 0)) last = tgt;   // could not afford one unit: try again on the next day
       }
     }
-    let e = cash + q * d.c[t] * d.fxc[t];
+    if (mg && q && !bust && mg.lc) {   // intraday loss cut at the price where the rate touches lc
+      const pl = (q > 0 ? d.l[t] : d.h[t]) * d.fxc[t];
+      if (rate(pl) < mg.lc) { const ps = (mg.lc * Math.abs(q) * avg - cash) / q, px = q > 0 ? Math.min(po, ps) : Math.max(po, ps); fill(t, 0, px, 'lc', d.fxc[t]); forced++; last = tgt; }
+    }
+    if (mg && q && !bust && call >= 0 && t >= call && mg.fill === 'c') { fill(t, 0, pc, 'call', d.fxc[t]); forced++; last = tgt; }   // liquidated at the close
+    let e = cash + q * pc;
+    if (mg && q && !bust && call < 0 && rate(pc) < mg.maint) { call = t + mg.call; calls++; }   // margin call (追証)
     if (e <= 0 && !bust) { bust = true; e = 0; cash = 0; q = 0; }
     if (bust) e = 0;
     if (q !== 0) inMkt++;
     eq[t - a] = e;
   }
   if (q !== 0 && n) { rt++; if (eq[n - 1] > entryEq) wins++; }   // open position at the end counts as a round trip
-  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash };
+  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash, cost, calls, forced, expired };
 }
 function metrics(r, cap, ppy) {
-  const eq = r.eq, n = eq.length; if (!n) return { ret: 0, cagr: 0, dd: 0, sharpe: 0, rt: 0, win: 0, fills: 0, expo: 0, bust: false, final: cap };
+  const eq = r.eq, n = eq.length; if (!n) return { ret: 0, cagr: 0, dd: 0, sharpe: 0, rt: 0, win: 0, fills: 0, expo: 0, bust: false, final: cap, cost: 0, calls: 0, forced: 0, expired: 0 };
   let m = 0, m2 = 0, peak = cap, dd = 0, prev = cap;
   for (let i = 0; i < n; i++) { const x = prev > 0 ? eq[i] / prev - 1 : 0; m += x; m2 += x * x; prev = eq[i]; if (eq[i] > peak) peak = eq[i]; const k = peak > 0 ? 1 - eq[i] / peak : 1; if (k > dd) dd = k; }
   m /= n; const sd = Math.sqrt(Math.max(0, m2 / n - m * m));
   const final = eq[n - 1], yrs = n / ppy;
   return { ret: final / cap - 1, cagr: final > 0 ? Math.pow(final / cap, 1 / Math.max(yrs, 1 / ppy)) - 1 : -1, dd, sharpe: sd > 0 ? m / sd * Math.sqrt(ppy) : 0,
-    rt: r.rt, win: r.rt ? r.wins / r.rt : 0, fills: r.fills, expo: r.inMkt / n, bust: r.bust, final };
+    rt: r.rt, win: r.rt ? r.wins / r.rt : 0, fills: r.fills, expo: r.inMkt / n, bust: r.bust, final, cost: r.cost || 0, calls: r.calls || 0, forced: r.forced || 0, expired: r.expired || 0 };
 }
 // fitness for selection (training period only): risk-adjusted return, punished for deep drawdowns and for (almost) never trading
 function fitness(M) { let f = M.sharpe - 1.2 * M.dd; if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; return f; }
@@ -184,7 +223,7 @@ function evaluate(sets, b, cfg, part) {
   }
   return { fit: fs / sets.length, M: per[0], per };
 }
-function avgM(per) { const o = {}; for (const k of ['ret', 'dd', 'sharpe', 'rt', 'win', 'cagr']) o[k] = per.reduce((s, m) => s + m[k], 0) / per.length; return o; }
+function avgM(per) { const o = {}; for (const k of ['ret', 'dd', 'sharpe', 'rt', 'win', 'cagr', 'cost', 'calls', 'forced']) o[k] = per.reduce((s, m) => s + m[k], 0) / per.length; return o; }
 
 function evolve(sets, cfg, onProg) {
   const R = rng(cfg.seed), N = cfg.pop, gens = cfg.gens, fams = cfg.fams || EVOLVE;

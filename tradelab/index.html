@@ -17,7 +17,7 @@
 <link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet">
 <link href="../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
 <link href="../shared/fonts/gf-outfit-wght-400-500-600-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="../shared/focusgate.js?v=5"></script>
 </head>
 <body>
@@ -59,6 +59,10 @@
         <div><h3 data-i18n="set.gens">世代数</h3><div class="seg" id="segGens"></div></div>
         <div><h3 data-i18n="set.pop">BOTの数</h3><div class="seg" id="segPop"></div></div>
       </div>
+      <div class="fld" id="fldAcct" hidden>
+        <h3 data-i18n="set.acct">取引口座</h3><div class="seg txt" id="segAcct"></div>
+        <p class="mginfo" id="mgInfo" hidden></p>
+      </div>
       <div class="fld" id="fldLev">
         <h3 data-i18n="set.lev">レバレッジ（上限）</h3><div class="seg" id="segLev"></div>
       </div>
@@ -67,10 +71,12 @@
         <div class="costs">
           <label><span data-i18n="set.fee">手数料</span><span class="step" data-k="fee"><button type="button" data-d="-1" aria-label="-">−</button><b></b><button type="button" data-d="1" aria-label="+">＋</button></span></label>
           <label><span data-i18n="set.slip">スリッページ</span><span class="step" data-k="slip"><button type="button" data-d="-1" aria-label="-">−</button><b></b><button type="button" data-d="1" aria-label="+">＋</button></span></label>
+          <label class="mgr" hidden><span data-i18n="set.rate">買方金利（年）</span><span class="step" data-k="rate"><button type="button" data-d="-1" aria-label="-">−</button><b></b><button type="button" data-d="1" aria-label="+">＋</button></span></label>
+          <label class="mgr" hidden><span data-i18n="set.loan">貸株料（年）</span><span class="step" data-k="loan"><button type="button" data-d="-1" aria-label="-">−</button><b></b><button type="button" data-d="1" aria-label="+">＋</button></span></label>
         </div>
       </div>
       <label class="tg"><input type="checkbox" id="chkAll"><span class="sw"></span><span><b data-i18n="set.all">市場の全銘柄で鍛える</b><small data-i18n="set.allHint">1銘柄だけに合わせ込む「過剰最適化」を防ぎます</small></span></label>
-      <div class="cap"><span data-i18n="set.cap">初期資金</span><b>¥100,000</b></div>
+      <div class="fld"><h3 data-i18n="set.cap">初期資金</h3><div class="seg caps" id="segCap"></div><p class="src" id="capHint" hidden></p></div>
       <button type="button" class="mbtn go run" id="btnRun" data-i18n="btn.run">BOTを競わせる</button>
       <div class="prog" id="prog" hidden><i></i><span></span></div>
     </aside>
@@ -83,11 +89,11 @@
       <div class="out" id="resOut" hidden>
         <div class="sum" id="sum"></div>
         <div class="card">
-          <div class="card-h"><h3 data-i18n="chart.eq">資産の推移</h3><div class="lg" id="lgEq"></div></div>
+          <div class="card-h"><h3 id="hEq"></h3><div class="lg" id="lgEq"></div></div>
           <canvas id="cvEq" height="260"></canvas>
         </div>
         <div class="card">
-          <div class="card-h"><h3 id="hPrice"></h3><div class="lg"><span class="lb buy" data-i18n="lg.buy">買い</span><span class="lb sell" data-i18n="lg.sell">売り</span></div></div>
+          <div class="card-h"><h3 id="hPrice"></h3><div class="lg"><span class="lb buy" data-i18n="lg.buy">買い</span><span class="lb sell" data-i18n="lg.sell">売り</span><span class="lb forced" id="lgForced" data-i18n="lg.forced" hidden>強制決済</span></div></div>
           <canvas id="cvPx" height="220"></canvas>
         </div>
         <div class="card">
@@ -114,10 +120,10 @@
     <div class="about" id="about"></div>
   </section>
 </div>
-<script src="i18n.js?v=1"></script>
-<script src="engine.js?v=1"></script>
-<script src="data.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
+<script src="engine.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
 <script src="../shared/langsel.js?v=2" defer></script>
 <script src="../shared/homeback.js?v=2"></script>
 </body>
