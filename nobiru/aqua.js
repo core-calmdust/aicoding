@@ -120,7 +120,13 @@
     cv = document.createElement('canvas'); cv.className = 'aqbg'; cv.setAttribute('aria-hidden', 'true');
     document.body.prepend(makeFx()); document.body.prepend(cv);
     let w = innerWidth, hh = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - hh) < 160) return; w = innerWidth; hh = innerHeight; clearTimeout(draw.t); draw.t = setTimeout(draw, 150); });
-    document.addEventListener('visibilitychange', () => document.body.classList.toggle('aqhid', document.hidden));
+    // (2026-12-07 ユーザー「ブラウザフォーカスを外した時は描画を止める」) the page not in front (the tab hidden, or another window or app in front):
+    // every CSS animation of the page stands still (the fish, the bubbles, the gacha machine, the bubbles of the keys) — the canvas
+    // loops are already held by shared/focusgate.js. ?nofreeze turns it off (tests), as there.
+    const nofreeze = /[?&]nofreeze\b/.test(location.search);
+    const away = () => { const off = !nofreeze && (document.hidden || !document.hasFocus()); document.body.classList.toggle('aqhid', off); document.body.classList.toggle('nofocus', off); };
+    document.addEventListener('visibilitychange', away); addEventListener('blur', away); addEventListener('focus', away); addEventListener('pageshow', away);
+    addEventListener('pointermove', () => { if (document.body.classList.contains('nofocus')) away(); }, true); away();
   }
   let cur = null; const fns = [];
   function apply() {

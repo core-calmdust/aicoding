@@ -395,10 +395,12 @@ function fitRic() {
 addEventListener('resize', () => { clearTimeout(fitRic.t); fitRic.t = setTimeout(fitRic, 120); });
 function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
+  // (PC) a group with three chapters or more takes the whole row; the two-chapter groups stand in pairs, and an odd one left over takes a row too
+  const wide = new Set(gs.filter(x => x.ls.length >= 3).map(x => x.g)); { const half = gs.filter(x => !wide.has(x.g)); if (half.length % 2) wide.add(half[half.length - 1].g); }
   g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
     <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
-    ${gs.map(x => `<section class="stg n${x.ls.length}" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><i class="stgi" aria-hidden="true">${RULE_IC[x.g] || ''}</i><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
+    ${gs.map(x => `<section class="stg n${x.ls.length}${wide.has(x.g) ? ' wide' : ''}" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><i class="stgi" aria-hidden="true">${RULE_IC[x.g] || ''}</i><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: (STAGES.levels[l].pre != null ? STAGES.levels[l].pre : l - 1) + 1 }), b); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
@@ -668,9 +670,17 @@ let curLevel = 0;
 function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
-  $('#lvTitle').innerHTML = `<small>LEVEL ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(t('lv.' + (l + 1)))}</b>`;
-  $('#lvInfo').innerHTML = L.r ? [...L.r].map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</span>`).join('') : '';
+  $('#lvTitle').innerHTML = `<small><span>LEVEL ${l + 1}</span><span class="lvx"> · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</span></small><b>${esc(t('lv.' + (l + 1)))}</b>`;
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
+  // (2026-12-07 ユーザー「ステージ一覧：レイアウトを改善してほしい」) PC: the chapter's own panel at the left — how far along, the stars, what its
+  // rules ask, and つづきから for the next stage; the stages are a 6 × 5 board beside it (phones keep the short bar)
+  { const c = clearedIn(l), n = L.s.length, grp = grpOf(L), rs = L.r ? [...L.r] : [];
+    $('#lvInfo').innerHTML = `<div class="lvtags">${rs.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</span>`).join('')}</div>
+      <div class="lvsd"><div class="lvsd-pg"><span class="lvpb"><i style="width:${(c / n * 100).toFixed(1)}%"></i></span><b class="num">${c}/${n}</b></div>
+        <div class="lvsd-st"><span>★</span><b class="num">${starsIn(l)}</b><small class="num">/${n * 3}</small></div>
+        <div class="lvsd-rs">${rs.length ? rs.map(x => `<p><i class="ric r${x}">${RULE_IC[x]}</i><span><b>${esc(t('rule.' + x))}</b><small>${esc(t('rule.' + x + '.s'))}</small></span></p>`).join('') : `<p><span><b>${esc(grpName(grp))}</b><small>${esc(t('g.' + (grp === 'x' ? 'x' : 'p') + '.s'))}</small></span></p>`}</div>
+        ${nextS >= 0 ? `<button type="button" class="btn go" id="lvGo">${esc(t('h.cont'))} <span class="arw">▶</span><small class="num">STAGE ${nextS + 1}</small></button>` : ''}</div>`;
+    const go = $('#lvGo'); if (go) go.onclick = () => play(l, nextS); }
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock'), b); return; } play(l, s); }; });
