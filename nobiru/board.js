@@ -161,6 +161,11 @@ Painter.prototype.markPix = function (i, X, Y, put, C) {
   else if (P.warp[i] >= 0) { const col = HEX(PIPE[this.pipeIdx(i)]), hole = 0x1d1726;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x + .5 - 8) / 1, (y + .5 - 8.3) / .92);
       if (d < 4.6) put(X + x, Y + y, d < 2.2 && x < 8 && y < 8 ? mixI(hole, 0xffffff, .12) : hole); else if (d < 7) put(X + x, Y + y, (x < 7 && y < 7) ? mixI(col, 0xffffff, .35) : (y > 9 ? mixI(col, 0x000000, .2) : col)); } }
+  else if (i === P.goal) { for (const [x, y, c] of STAR) put(X + x, Y + y, c); }
+  else if (P.tun[i]) { for (const [x, y, c] of moundPix(C.fl1, true)) put(X + x, Y + y, c); }
+  else if (P.swc[i]) { for (const [x, y, c] of SWITCH) put(X + x, Y + y, c); }
+  else if (P.gate[i]) { // a rock's socket: a ring of small stones in the sand (the rock itself is drawn with the body: up or sunk)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + .5 - 8, (y + .5 - 8.5) / .9); if (d >= 5.2 && d < 6.6) put(X + x, Y + y, ((x + y) & 1) ? mixI(C.fl1, 0x3a4660, .5) : mixI(C.fl1, 0x3a4660, .28)); else if (d < 5.2) put(X + x, Y + y, mixI(C.fl1, 0x26304a, .38)); } }
   else if (i === P.start && !this.o.noRoom) { // the burrow: a dark hole in a little ring of piled sand (the eel's tail stays in it)
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = ((x + .5 - 8) / 7.4) ** 2 + ((y + .5 - 12) / 3.9) ** 2;   // (a flat ellipse low in the cell: seen under the head)
       if (d < .62) put(X + x, Y + y, mixI(C.fl1, 0x1a1420, d < .4 ? .8 : .64)); else if (d < 1) put(X + x, Y + y, y < 8 ? mixI(C.fl1, 0xffffff, .26) : mixI(C.fl1, 0x000000, .12)); } }
@@ -177,6 +182,35 @@ Painter.prototype.rugPix = function (put, fl1) {
       if (st && inside && ((X + x + Y + y) % 4 < 2)) c = 0xfdf6f2;
       put(X + x, Y + y, c); } }
 };
+/* (2026-12-07 ユーザー「ステージをかなり拡充して欲しい（既存ステージも、新規ルールでも」) the newer cells' pictures (16 × 16 each):
+   the starfish (the body must end on it), the sand tunnel (a mound with a mouth on each side: the body goes under it twice),
+   the switch (a shell button) and the rocks (up: a boulder; sunk: its top level with the sand) */
+const STAR = (() => { const o = [], body = 0xf58a6e, lit = 0xffc2a0, dk = 0xb5503c, ol = 0x6a2a22, in5 = (x, y, R1, R2) => { const a = Math.atan2(y, x) + Math.PI / 2, r = Math.hypot(x, y), seg = Math.PI * 2 / 5, t = Math.abs(((a % seg) + seg) % seg - seg / 2) / (seg / 2); return r <= R2 + (R1 - R2) * (1 - t) ** 1.25; };
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const dx = x + .5 - 8, dy = y + .5 - 8.6; if (in5(dx, dy, 6.9, 2.9)) o.push([x, y, in5(dx, dy, 5.6, 1.9) ? (dx + dy < -2.2 ? lit : dx + dy > 3.4 ? dk : body) : ol]); }
+  o.push([7, 8, 0xffe0c8], [8, 6, 0xffe0c8], [9, 9, 0xffe0c8], [6, 10, lit], [10, 7, lit]); return o; })();
+const SWITCH = (() => { const o = [], ring = 0x5a6480, cap = 0xff6f7d, lit = 0xffb0b8, dk = 0xc24558;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + .5 - 8, (y + .5 - 8.5) / .88); if (d < 6.4 && d >= 4.9) o.push([x, y, y > 9 ? 0x3e4660 : ring]); else if (d < 4.9) o.push([x, y, (x < 7 && y < 8 && d > 2) ? lit : (y > 10 ? dk : cap)]); }
+  return o; })();
+const moundCache = {};
+function moundPix(fl1, mouths) { const key = fl1 + (mouths ? 'm' : ''); if (moundCache[key]) return moundCache[key];
+  // a clay-coloured mound a little darker than the sand, 14 pixels wide (wider than the body's tube), a dark mouth on each side
+  const o = [], top = mixI(fl1, 0xcf9a5c, .72), lit = mixI(top, 0xffffff, .42), dk = mixI(top, 0x6a4424, .42), ol = 0x5a3a24, hole = 0x2c1e22;
+  const inR = (x, y) => x >= 1 && x <= 14 && y >= 1 && y <= 14 && !((x <= 2 || x >= 13) && (y <= 2 || y >= 13) && (Math.min(x - 1, 14 - x) + Math.min(y - 1, 14 - y) < 2));
+  // (the mouths are drawn on the floor only: over the body the mound is whole — the body goes in under its edge)
+  const mouth = (x, y) => mouths && ((x >= 6 && x <= 9 && (y <= 2 || y >= 13)) || (y >= 6 && y <= 9 && (x <= 2 || x >= 13)));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (!inR(x, y)) continue;
+    if (mouth(x, y)) { o.push([x, y, hole]); continue; }
+    const edge = !inR(x - 1, y) || !inR(x + 1, y) || !inR(x, y - 1) || !inR(x, y + 1) || mouth(x - 1, y) || mouth(x + 1, y) || mouth(x, y - 1) || mouth(x, y + 1);
+    o.push([x, y, edge ? ol : (x + y < 11) ? lit : (x + y > 20) ? dk : ((x * 7 + y * 13) % 11 === 0) ? dk : top]); }
+  return (moundCache[key] = o); }
+const ROCK_UP = (() => { const o = [], b = 0x8c97b4, lit = 0xc6cfe4, dk = 0x5c6686, ol = 0x2e3550;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x + .5 - 8) / 6.4, (y + .5 - 7.6) / 6.1), d2 = Math.hypot((x + .5 - 8) / 5.4, (y + .5 - 7.6) / 5.1);
+    if (d <= 1) o.push([x, y, d2 > 1 ? ol : (x + y < 12) ? lit : (x + y > 18 || y > 11) ? dk : b]); }
+  o.push([9, 6, lit], [10, 9, dk], [6, 9, dk], [7, 5, 0xe6ecf8]); for (let x = 4; x <= 12; x++) o.push([x, 14, 0x1a1420, 90]); return o; })();
+const ROCK_DOWN = (() => { const o = [], b = 0x8a94ae, dk = 0x6a7490;   // (sunk: a small flat top, dim — the boulder that is up is the one to see)
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + .5 - 8, (y + .5 - 8.5) / .9); if (d < 3.1) o.push([x, y, (x + y < 16) ? b : dk, 200]); }
+  return o; })();
 const snackPix = {};
 function snackSprite(k) {
   if (snackPix[k]) return snackPix[k];
@@ -198,7 +232,7 @@ Painter.prototype.paintBody = function (vp, vlen, fx) {
   if (!this.U || this.U.length !== mask.length) { this.U = new Float32Array(mask.length); this.V = new Float32Array(mask.length); this.ovr = new Int32Array(mask.length); }
   const U = this.U, V = this.V, ovr = this.ovr;
   mask.fill(0); buf.fill(0); sbuf.fill(0); ovr.fill(-1);
-  this.paintSnacks(vp, vlen);
+  this.paintSnacks(vp, vlen); this.paintRocks(vp, vlen);
   const S = SKN(), skin = this.skin || (S ? S.starters[0] : ''), lk = S ? S.look(skin) : null, fm = this.floorMask;
   const n = Math.min(vp.length, Math.ceil(vlen - 1e-6)); if (!n) { this.lx.putImageData(this.img, 0, 0); this.shx.putImageData(this.sim, 0, 0); return null; }
   const full = Math.floor(vlen + 1e-6), f = vlen - full;
@@ -340,7 +374,7 @@ Painter.prototype.composite = function (vp, vlen, fx) {
   const hp = this.paintBody(vp, vlen, fx);
   c.save(); c.globalAlpha = .28; c.imageSmoothingEnabled = !sharp; c.drawImage(this.shc, X, Y, W, H); c.restore();
   c.imageSmoothingEnabled = !sharp; c.drawImage(this.low, X, Y, W, H);
-  if (this.P.rules.warp) { this.paintLips(vp, vlen); c.drawImage(this.ov, X, Y, W, H); }
+  if (this.P.rules.warp || this.P.rules.tun) { this.paintLips(vp, vlen); c.drawImage(this.ov, X, Y, W, H); }
   c.imageSmoothingEnabled = true;
   return hp;
 };
@@ -351,9 +385,19 @@ Painter.prototype.paintSnacks = function (vp, vlen) {
     for (const [x, y, rgb] of snackSprite(P.food[i])) buf[(Y + y) * LW + X + x] = abgr(rgb);
     for (let x = 3; x <= 11; x++) { const k = (Y + 15) * LW + X + x; if (!buf[k]) buf[k] = abgr(0x000000, 50); } }
 };
+// the rocks, into the body's pixels (under the body): up where the cell is shut, sunk where it is open — by the switches the shown body has pressed
+Painter.prototype.paintRocks = function (vp, vlen) {
+  const P = this.P; if (!P.rules.sw) return; const LW = this.LW, buf = this.buf, shown = vp.slice(0, Math.floor(vlen + .4)), on = new Set(shown);
+  let sw = 0; for (const c of shown) if (P.swc[c]) sw++;
+  for (let i = 0; i < P.n; i++) { if (!P.gate[i] || on.has(i)) continue; const X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R, up = (P.gate[i] === 1) !== ((sw & 1) === 1);
+    for (const [x, y, rgb, a] of (up ? ROCK_UP : ROCK_DOWN)) buf[(Y + y) * LW + X + x] = abgr(rgb, a == null ? 255 : a); }
+};
 // the front half of a pipe's ring, over the body that goes into it
 Painter.prototype.paintLips = function (vp, vlen) {
   const P = this.P, LW = this.LW, ob = this.obuf; ob.fill(0); const inBody = new Set(vp.slice(0, Math.ceil(vlen)));
+  if (P.rules.tun) { const fl1 = HEX((this.scene || SCENES.sakura).floor), hd = vp.length ? vp[Math.min(vp.length, Math.ceil(vlen)) - 1] : -1;
+    // the sand tunnels: the mound over the body that goes under it (not over the head while it is inside)
+    for (let i = 0; i < P.n; i++) { if (!P.tun[i] || !inBody.has(i) || i === hd) continue; const X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R; for (const [x, y, c] of moundPix(fl1, false)) ob[(Y + y) * LW + X + x] = abgr(c); } }
   for (let i = 0; i < P.n; i++) { if (P.warp[i] < 0 || !inBody.has(i)) continue; const col = HEX(PIPE[this.pipeIdx(i)]), X = MG + (i % P.w) * R, Y = MG + ((i / P.w) | 0) * R;
     for (let y = 8; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x + .5 - 8, (y + .5 - 8.3) / .92); if (d >= 4.6 && d < 7) ob[(Y + y) * LW + X + x] = abgr(y > 11 ? mixI(col, 0x000000, .2) : col); else if (d >= 7 && d < 8) ob[(Y + y) * LW + X + x] = abgr(mixI(col, 0x000000, .5)); } }
   this.ovx.putImageData(this.oim, 0, 0);
@@ -489,6 +533,7 @@ function create(cv, opts) {
     // through a pipe while a finger drags: the finger now steers from where it is (relative steps), not towards the old spot
     if (warped && pd && pd.mode === 'drag') { pd.mode = 'swipe'; pd.ox = pd.lx; pd.oy = pd.ly; }
     if (warped) { const a = st.path[st.path.length - 2]; ring(a, PIPE[pt.pipeIdx(c)], .15, .75, 520); puff(a, PIPE[pt.pipeIdx(c)], 8, .5); setTimeout(() => { if (!destroyed) { ring(c, PIPE[pt.pipeIdx(c)], .15, .85, 560); puff(c, '#ffffff', 8, .6); kick(); } }, 190); }
+    if (P.swc[c]) { ring(c, '#ff8f9a', .2, .95, 520); setTimeout(() => { if (destroyed) return; for (let i = 0; i < P.n; i++) if (P.gate[i] && !st.vis[i]) puff(i, '#c6cfe4', 7, .55); if (snd() && snd().shift) snd().shift(st.sw); hap([8, 30, 8]); kick(); }, 90); }   // (2026-12-07) the switch: the rocks trade places
     const ate = P.food[warped ? st.path[st.path.length - 2] : c];
     if (ate) { setTimeout(() => { if (destroyed) return; puff(c, rgbS(SNACK[(ate - 1) % SNACK.length]), 16, .95); puff(c, '#fff6d8', 6, .6); ring(c, rgbS(SNACK[(ate - 1) % SNACK.length]), .2, .6, 460); face = 'e'; faceT = now() + 520; bulge = { from: st.path.length - 1, t0: now() }; if (snd() && snd().eat) snd().eat(ate); kick(); }, 60); }
     else if (!opts.mini || opts.sound) puff(c, 'rgba(255,255,255,.75)', 3, .32);

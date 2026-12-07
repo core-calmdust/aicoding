@@ -23,6 +23,22 @@ const SETS = {
   c10: { w: [7, 7], h: [7, 8], fill: [.86, .98], marks: ['zone', 'food'] },
   c11: { w: [7, 7], h: [8, 9], fill: [.86, .97], marks: ['arrow', 'str', 'turn'], warp: [0, 2] },
   c12: { w: [7, 7], h: [8, 10], fill: [.86, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
+  // (2026-12-07 ユーザー「ステージをかなり拡充して欲しい（既存ステージも、新規ルールでも」) one more chapter for every group, and the new
+  // rules: the starfish (goal), the sand tunnel (tun), the switch and its rocks (sw + the 'gate' marks)
+  c13: { w: [7, 7], h: [7, 9], fill: [.72, .92], marks: [], blobs: [4, 8], multi: 3 },
+  c14: { w: [6, 7], h: [7, 8], fill: [.72, .93], marks: [], blobs: [3, 6], pipes: 2, multi: 2 },
+  c15: { w: [7, 7], h: [8, 9], fill: [.84, .97], marks: ['arrow'], warp: [1, 2] },
+  c16: { w: [7, 7], h: [8, 9], fill: [.85, .98], marks: ['zone'] },
+  c17: { w: [7, 7], h: [8, 9], fill: [.86, .98], marks: ['str', 'turn'] },
+  c18: { w: [7, 7], h: [8, 9], fill: [.86, .98], marks: ['food'] },
+  c19: { w: [7, 7], h: [9, 10], fill: [.86, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [1, 2] },
+  c20: { w: [5, 6], h: [5, 7], fill: [.74, .95], marks: [], goal: 1, need: /\*/ },
+  c21: { w: [6, 7], h: [7, 8], fill: [.82, .97], marks: ['str', 'turn'], goal: 1, need: /\*/ },
+  c22: { w: [5, 6], h: [6, 7], fill: [.8, .97], marks: ['turn'], tun: [1, 2], need: /T/ },
+  c23: { w: [6, 7], h: [7, 9], fill: [.84, .97], marks: ['arrow', 'turn'], tun: [2, 3], need: /T/ },
+  c24: { w: [5, 6], h: [6, 7], fill: [.8, .97], marks: ['gate'], sw: [1, 1], need: /[rq]/ },
+  c25: { w: [6, 7], h: [7, 8], fill: [.84, .97], marks: ['gate'], sw: [1, 2], need: /[rq]/ },
+  c26: { w: [7, 7], h: [8, 10], fill: [.86, .97], marks: ['gate', 'arrow', 'turn', 'str'], sw: [1, 2], tun: [1, 2], goal: 1, need: /T/ },
   de: { w: [5, 6], h: [6, 7], fill: [.74, .93], marks: [], blobs: [2, 4], multi: 2 },
   dm: { w: [6, 7], h: [7, 8], fill: [.82, .96], marks: ['arrow', 'str', 'turn'], warp: [0, 1] },
   dh: { w: [7, 7], h: [8, 10], fill: [.84, .97], marks: ['arrow', 'str', 'turn', 'zone', 'food'], warp: [0, 2] },
@@ -39,7 +55,15 @@ function walk(r, S) {
     const free = c => { let k = 0; for (let d = 0; d < 4; d++) { const j = nb(c, d); if (j >= 0 && !vis[j]) k++; } return k; };
     let c = Math.floor(r() * n); vis[c] = 1; path.push(c);
     const warpAt = new Set(); for (let k = 0; k < nwarp; k++) warpAt.add(Math.floor(target * (.2 + .6 * (k + r()) / nwarp)));
+    const ntun = S.tun ? ri(r, S.tun[0], S.tun[1]) : 0, tuns = new Set();
     while (path.length < target) {
+      // a tunnel: straight across a cell the walk went straight through the other way, onto the empty cell beyond
+      if (tuns.size < ntun && path.length > 6 && r() < .5) { let done = false;
+        for (let d = 0; d < 4 && !done; d++) { const j = nb(c, d); if (j < 0 || !vis[j] || tuns.has(j) || j === path[0]) continue; const k2 = nb(j, d); if (k2 < 0 || vis[k2]) continue;
+          const i = path.indexOf(j); if (i <= 0 || i >= path.length - 1 || pipes.some(p => p.includes(j))) continue; const a = path[i - 1], b = path[i + 1];
+          const da = [0, 1, 2, 3].find(q => nb(a, q) === j), db = [0, 1, 2, 3].find(q => nb(j, q) === b); if (da == null || db == null || da !== db || (da & 1) === (d & 1)) continue;
+          tuns.add(j); path.push(j, k2); vis[k2] = 1; c = k2; done = true; }
+        if (done) continue; }
       const opts = []; for (let d = 0; d < 4; d++) { const j = nb(c, d); if (j >= 0 && !vis[j]) opts.push([j, free(j) + r() * 1.6 + (r() < .12 ? 2 : 0)]); }
       if (!opts.length) break;
       opts.sort((a, b) => a[1] - b[1]); const j = opts[0][0];
@@ -50,9 +74,9 @@ function walk(r, S) {
         if (cand.length) { const k = cand[Math.floor(r() * cand.length)]; vis[k] = 1; pipes.push([c, k]); path.push(k); c = k; }
       }
     }
-    if (path.length < target * .97 || pipes.length < nwarp) continue;
+    if (path.length < target * .97 || pipes.length < nwarp || tuns.size < (S.tun ? S.tun[0] : 0)) continue;
     const g = []; for (let k = 0; k < n; k++) g.push(vis[k] ? '.' : '#');
-    pipes.forEach(([a, b], i) => { g[a] = g[b] = 'abc'[i]; });
+    pipes.forEach(([a, b], i) => { g[a] = g[b] = 'abc'[i]; }); tuns.forEach(c => { g[c] = 'T'; });
     if (pipes.some(([a, b]) => a === path[0] || b === path[0])) continue;
     return { w, h, g, s: path[0], path };
   }
@@ -82,6 +106,7 @@ function candidates(r, B, marks, sol, g) {
     else if (marks.includes('turn')) out.push({ k: 'turn', c, ch: 'x' });
   }
   if (marks.includes('food')) { const none = !g.some(x => /[1-9]/.test(x)); for (let i = 2; i < sol.length; i++) if (g[sol[i]] === '.') { if (!none) out.push({ k: 'food', c: [sol[i]] }); else for (let t = 0; t < 3; t++) { const j = ri(r, 1, sol.length - 1); if (j !== i && g[sol[j]] === '.') out.push({ k: 'food', c: [sol[i], sol[j]] }); } } }
+  if (marks.includes('gate')) { let sw = 0; for (let i = 1; i < sol.length - 1; i++) { const c = sol[i]; if (g[c] === 'S') { sw++; continue; } if (g[c] === '.') out.push({ k: 'gate', c, ch: sw & 1 ? 'r' : 'q' }); } }
   if (marks.includes('zone')) {
     for (let t = 0; t < 14; t++) { const L = ri(r, 4, 8), i = ri(r, 1, Math.max(1, sol.length - L)); const run = sol.slice(i, i + L); if (run.length < 4 || run.some(c => g[c] !== '.')) continue; out.push({ k: 'zone', run }); }
   }
@@ -134,9 +159,13 @@ function blocks(r, S) {
 function make(r, S) {
   let B;
   if (S.blobs) { B = blocks(r, S); if (!B) return null; }
-  else { B = walk(r, S); if (!B) return null; if (!S.marks.length) { B = trim(r, B); if (!B) return null; } }
+  else { B = walk(r, S); if (!B) return null; if (!S.marks.length && !S.goal) { B = trim(r, B); if (!B) return null; } }
   let g = B.g.slice(); const sol = B.path;
   const marks = S.marks;
+  if (S.goal) { const e = sol[sol.length - 1]; if (g[e] !== '.') return null; g[e] = '*'; }
+  if (S.sw) { const n = ri(r, S.sw[0], S.sw[1]); for (let k = 0; k < n; k++) { const i = Math.floor(sol.length * (.22 + .56 * (k + .2 + r() * .6) / n)), c = sol[i]; if (g[c] !== '.' || c === B.s) return null; g[c] = 'S'; }
+    // two rocks to begin with (one of each kind when the walk has room for them)
+    const cs = candidates(r, B, ['gate'], sol, g); for (const ch of ['q', 'r']) { const of = cs.filter(m => m.ch === ch && g[m.c] === '.'); if (of.length) { const m = of[Math.floor(r() * of.length)]; g[m.c] = m.ch; } } }
   for (let round = 0; round < 16; round++) {
     const P = E.parse({ w: B.w, h: B.h, g: g.join(''), s: B.s });
     if (B.ns) break;   // a block room: one answer or a few (checked when it was made)
@@ -152,6 +181,7 @@ function make(r, S) {
   const ns = A.out.length;
   // take away the marks that are not needed (rugs and snacks as a whole kind of mark, one by one for the rest)
   const idx = []; g.forEach((x, i) => { if (/[\^>v<+x]/.test(x)) idx.push(i); });
+  { const gs = []; g.forEach((x, i) => { if (/[rq]/.test(x)) gs.push(i); }); for (let k = gs.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [gs[k], gs[j]] = [gs[j], gs[k]]; } idx.push(...gs.slice(2)); }   // (two rocks always stay)
   for (let k = idx.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
   for (const i of idx) { const h = g.slice(); h[i] = '.'; const Q = E.parse({ w: B.w, h: B.h, g: h.join(''), s: B.s }), A2 = answers(Q); if (!A2.ab && A2.out.length === 1) g = h; }
   for (const z of 'ABCD') { if (!g.includes(z)) continue; const h = g.map(x => x === z ? '.' : x); const Q = E.parse({ w: B.w, h: B.h, g: h.join(''), s: B.s }), A2 = answers(Q); if (!A2.ab && A2.out.length === 1) g = h; }
@@ -162,7 +192,11 @@ function make(r, S) {
   }
   // a chapter's own mark must be there (and needed)
   const has = { arrow: /[\^>v<]/, str: /\+/, turn: /x/, zone: /[A-D]/, food: /[1-9]/ };
-  if (marks.length && !marks.some(k => g.some(x => has[k].test(x)))) return null;
+  const has2 = Object.assign({ gate: /[rq]/ }, has);
+  if (marks.length && !marks.some(k => g.some(x => has2[k].test(x)))) return null;
+  if (S.need && !g.some(x => S.need.test(x))) return null;
+  // the starfish must matter: without it the room has another answer
+  if (S.goal) { const h = g.map(x => x === '*' ? '.' : x); const Q = E.parse({ w: B.w, h: B.h, g: h.join(''), s: B.s }), A2 = answers(Q); if (!A2.ab && A2.out.length < 2) return null; }
   const J = { w: B.w, h: B.h, g: g.join(''), s: B.s };
   if (ns > 1) J.ns = ns;
   P = E.parse(J); const sol2 = E.solve(P); if (!sol2) return null;

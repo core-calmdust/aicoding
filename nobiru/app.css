@@ -2554,3 +2554,24 @@ html body .hfr-prog .hfr-fill{background:var(--acc2)!important}
 body[data-aq=day] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z),body[data-aq=day] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z) *{color:#1f3a4c!important}
 body[data-aq=night] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z),body[data-aq=night] .hfr-stage :is(.hfr-mode,.hfr-replay):not(#z) *{color:#e8eef8!important}
 @media (max-width:999px){html body .hfr-prog:not(#z){display:none!important}}
+/* (2026-12-07: the course has eleven steps now) the steps' row follows their number */
+html body .hfr-prog:not(#z){grid-template-columns:repeat(var(--n,9),minmax(0,1fr))!important}
+html body .hfr-prog button:not(#z){width:30px!important;height:30px!important;font-size:var(--fs-1)!important}
+html body .hfr-prog .hfr-track{inset-inline-start:calc(50% / var(--n,9))!important;inset-inline-end:calc(50% / var(--n,9))!important}
+html body .hfr-prog .hfr-fill{inset-inline-start:calc(50% / var(--n,9))!important;width:calc((100% - 100% / var(--n,9)) * var(--f,0))!important}
+/* (2026-12-07) 26 chapters: the PC's stage panel is as tall as it needs (it was a fixed sheet for 12 cards) and shows the groups —
+   a heading for each rule, its chapters under it, four in a row (three on a narrower PC) */
+@media (min-width:1000px){
+  html body #lvGrid.stpanel:not(#z){display:block!important;height:auto!important;min-height:0!important;padding-block:16px!important}
+  html body #lvGrid.stpanel>.sth{margin-bottom:8px!important}
+  html body #lvGrid .stg:not(#z){display:block!important;margin-top:20px!important}
+  html body #lvGrid .stg .lvgrid:not(#z){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px 16px!important}
+  html body #lvGrid .stgh:not(#z){display:flex!important;align-items:baseline;gap:12px;background:none!important;box-shadow:none!important;border:0!important;border-image:none!important;padding:0 2px 6px!important;margin:0 0 10px!important;border-bottom:2px solid var(--line)!important}
+  html body #lvGrid .stgh b{font-size:var(--fs-3)}
+  html body #lvGrid .stgh span{color:var(--mute);flex:1}
+  html body #lvGrid .lv:not(#z){--lva:84px;min-height:116px!important;padding-block:10px!important}
+}
+@media (min-width:1000px) and (max-width:1399px){html body #lvGrid .stg .lvgrid:not(#z){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* (eleven steps: the steps that are not the current one are plain numbers on the line — no boxes side by side) */
+html body .hfr-prog button:not(.cur):not(#z){background:var(--card)!important;box-shadow:none!important;border:0!important;width:22px!important}
+html body .hfr-prog button:is(.ok,.done):not(.cur):not(#z){box-shadow:none!important;font-weight:900}

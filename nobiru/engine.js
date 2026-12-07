@@ -6,6 +6,10 @@
      '+' straight floor (go straight across) · 'x' corner floor (turn on it) · 'a' 'b' 'c' warp pipes (two of each letter:
      stepping into one comes out of the other, both are filled) · 'A' 'B' 'C' 'D' rugs (once on a rug, fill the whole rug before
      stepping off) · '1' … '9' snacks (eat them in order: 1 first, then 2 …)
+     (2026-12-07) '*' the starfish (the body must end on it: it can only be entered as the last cell) · 'T' a sand tunnel (crossed
+     twice, once up-down and once left-right, straight through each time; it counts as two cells; the body cannot end in it) ·
+     'S' a switch, 'r' a rock that is up until a switch is pressed, 'q' a rock that comes up when a switch is pressed (each switch
+     pressed flips all of them: 'r' can be entered while an odd number of switches is pressed, 'q' while an even number)
    A rule on a floor cell applies while the body passes through it; the last cell of the body only has to be entered rightly.
    Stage format: { w, h, g, s (the start cell), sol? (the answer as letters U R D L, a warp step is just the step into the pipe) }. */
 (function (root) {
@@ -17,7 +21,8 @@ const DL = 'URDL';
 function parse(J) {
   const w = J.w, h = J.h, n = w * h, g = J.g;
   const P = { w, h, n, g, start: J.s, wall: new Uint8Array(n), arr: new Int8Array(n).fill(-1), str: new Uint8Array(n), warp: new Int16Array(n).fill(-1),
-    zone: new Int8Array(n).fill(-1), zsize: [], food: new Uint8Array(n), nfood: 0, total: 0, nb: [], rules: {}, J };
+    zone: new Int8Array(n).fill(-1), zsize: [], food: new Uint8Array(n), nfood: 0, total: 0, nb: [], rules: {}, J,
+    goal: -1, tun: new Uint8Array(n), swc: new Uint8Array(n), gate: new Uint8Array(n), nsw: 0 };
   const wl = {};
   for (let i = 0; i < n; i++) {
     const ch = g[i];
@@ -29,6 +34,11 @@ function parse(J) {
     else if (ch >= 'a' && ch <= 'c') { (wl[ch] = wl[ch] || []).push(i); P.rules.warp = 1; }
     else if (ch >= 'A' && ch <= 'D') { const z = ch.charCodeAt(0) - 65; P.zone[i] = z; P.zsize[z] = (P.zsize[z] || 0) + 1; P.rules.zone = 1; }
     else if (ch >= '1' && ch <= '9') { P.food[i] = +ch; P.nfood = Math.max(P.nfood, +ch); P.rules.food = 1; }
+    else if (ch === '*') { P.goal = i; P.rules.goal = 1; }
+    else if (ch === 'T') { P.tun[i] = 1; P.total++; P.rules.tun = 1; }
+    else if (ch === 'S') { P.swc[i] = 1; P.nsw++; P.rules.sw = 1; }
+    else if (ch === 'r') { P.gate[i] = 1; P.rules.sw = 1; }
+    else if (ch === 'q') { P.gate[i] = 2; P.rules.sw = 1; }
   }
   for (const k in wl) { const [a, b] = wl[k]; if (b != null) { P.warp[a] = b; P.warp[b] = a; } }
   for (let z = 0; z < P.zsize.length; z++) P.zsize[z] = P.zsize[z] || 0;
@@ -36,7 +46,7 @@ function parse(J) {
   P.nb = new Int16Array(n * 4).fill(-1);
   for (let i = 0; i < n; i++) { const x = i % w, y = (i / w) | 0; for (let d = 0; d < 4; d++) { const X = x + DX[d], Y = y + DY[d]; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (!P.wall[j]) P.nb[i * 4 + d] = j; } }
   if (J.sol) P.sol = solCells(P, J.sol);
-  P.ruleList = ['warp', 'arrow', 'str', 'turn', 'zone', 'food'].filter(k => P.rules[k]);
+  P.ruleList = ['warp', 'arrow', 'str', 'turn', 'zone', 'food', 'goal', 'tun', 'sw'].filter(k => P.rules[k]);
   return P;
 }
 // the letters of an answer → the cells in order (a warp step adds the pipe and its other end)
@@ -46,7 +56,7 @@ function solCells(P, s) {
   return st.path.slice();
 }
 function newState(P) {
-  const st = { path: [P.start], vis: new Uint8Array(P.n), din: new Int8Array(P.n).fill(-1), zc: new Int16Array(Math.max(1, P.zsize.length)), food: 1, dirs: [] };
+  const st = { path: [P.start], vis: new Uint8Array(P.n), din: new Int8Array(P.n).fill(-1), zc: new Int16Array(Math.max(1, P.zsize.length)), food: 1, dirs: [], sw: 0 };
   st.vis[P.start] = 1; if (P.zone[P.start] >= 0) st.zc[P.zone[P.start]]++;
   return st;
 }
@@ -55,8 +65,9 @@ const head = st => st.path[st.path.length - 1];
 function step(P, st, d) {
   const h = head(st), c = P.nb[h * 4 + d];
   if (c < 0) return { to: -1, why: 'wall' };
-  if (st.vis[c]) return { to: -1, why: 'body', c };
+  if (P.tun[c] ? (st.vis[c] & (1 << (d & 1))) : st.vis[c]) return { to: -1, why: 'body', c };
   // leaving the head's cell
+  if (P.tun[h] && st.dirs.length && d !== st.dirs[st.dirs.length - 1]) return { to: -1, why: 'tun', c };
   if (P.arr[h] >= 0 && d !== P.arr[h]) return { to: -1, why: 'arrowOut', c };
   const di = st.din[h];
   if (P.str[h] === 1 && di >= 0 && d !== di) return { to: -1, why: 'str', c };
@@ -66,11 +77,15 @@ function step(P, st, d) {
   // entering the cell
   if (P.arr[c] >= 0 && d !== P.arr[c]) return { to: -1, why: 'arrowIn', c };
   if (P.food[c] && P.food[c] !== st.food) return { to: -1, why: 'food', c };
+  if (P.gate[c] && (P.gate[c] === 1) !== ((st.sw & 1) === 1)) return { to: -1, why: 'rock', c };
+  if (c === P.goal && st.path.length + 1 < P.total) return { to: -1, why: 'goal', c };
+  if (P.tun[c] && st.path.length + 1 >= P.total) return { to: -1, why: 'tun', c };
   return { to: c, why: '' };
 }
 function move(P, st, d) {
   const r = step(P, st, d); if (r.to < 0) return false;
-  const c = r.to; st.path.push(c); st.vis[c] = 1; st.din[c] = d; st.dirs.push(d);
+  const c = r.to; st.path.push(c); if (P.tun[c]) st.vis[c] |= 1 << (d & 1); else st.vis[c] = 1; st.din[c] = d; st.dirs.push(d);
+  if (P.swc[c]) st.sw++;
   if (P.zone[c] >= 0) st.zc[P.zone[c]]++;
   if (P.food[c]) st.food++;
   const w = P.warp[c];
@@ -80,14 +95,17 @@ function move(P, st, d) {
 // one step back (a warp's two ends go together); false at the start
 function back(P, st) {
   if (st.path.length <= 1) return false;
-  const pop = () => { const c = st.path.pop(), d = st.dirs.pop(); st.vis[c] = 0; st.din[c] = -1; if (P.zone[c] >= 0) st.zc[P.zone[c]]--; if (P.food[c]) st.food--; return d; };
+  const pop = () => { const c = st.path.pop(), d = st.dirs.pop(); if (P.zone[c] >= 0) st.zc[P.zone[c]]--; if (P.food[c]) st.food--; if (P.swc[c]) st.sw--;
+    if (P.tun[c] && d >= 0) { st.vis[c] &= ~(1 << (d & 1)); st.din[c] = -1; if (st.vis[c]) { const i = st.path.lastIndexOf(c); if (i > 0) st.din[c] = st.dirs[i - 1]; } }
+    else { st.vis[c] = 0; st.din[c] = -1; }
+    return d; };
   if (pop() === -1) pop();
   return true;
 }
 function rewind(P, st, len) { while (st.path.length > Math.max(1, len)) back(P, st); }
 const solved = (P, st) => st.path.length === P.total;
 function legal(P, st) { const o = []; for (let d = 0; d < 4; d++) { const r = step(P, st, d); if (r.to >= 0) o.push(d); } return o; }
-function copy(st) { return { path: st.path.slice(), vis: st.vis.slice(), din: st.din.slice(), zc: st.zc.slice(), food: st.food, dirs: st.dirs.slice() }; }
+function copy(st) { return { path: st.path.slice(), vis: st.vis.slice(), din: st.din.slice(), zc: st.zc.slice(), food: st.food, dirs: st.dirs.slice(), sw: st.sw }; }
 
 /* ---------------------------------------------------------------- the solver
    Depth first. Before going deeper, two sound checks on what is left:
@@ -100,20 +118,25 @@ function viable(P, st) {
   const h = head(st), id = ++markId; if (markId > 2e9) { mark.fill(0); markId = 1; }
   // reachability
   let qh = 0, qt = 0, seen = 0;
-  for (let d = 0; d < 4; d++) { const r = step(P, st, d); if (r.to < 0) continue; const c = r.to; if (mark[c] !== id) { mark[c] = id; queue[qt++] = c; seen++; } }
+  // (a tunnel is two cells to fill: it is empty while one of its ways is; what is left of it is counted)
+  const wt = c => P.tun[c] ? (st.vis[c] === 0 ? 2 : 1) : 1;
+  for (let d = 0; d < 4; d++) { const r = step(P, st, d); if (r.to < 0) continue; const c = r.to; if (mark[c] !== id) { mark[c] = id; queue[qt++] = c; seen += wt(c); } }
   if (!qt) return false;
   while (qh < qt) { const c = queue[qh++]; const w = P.warp[c]; if (w >= 0 && !st.vis[w] && mark[w] !== id) { mark[w] = id; queue[qt++] = w; seen++; }
-    for (let d = 0; d < 4; d++) { const j = P.nb[c * 4 + d]; if (j >= 0 && !st.vis[j] && mark[j] !== id) { mark[j] = id; queue[qt++] = j; seen++; } } }
+    for (let d = 0; d < 4; d++) { const j = P.nb[c * 4 + d]; if (j >= 0 && (P.tun[j] ? st.vis[j] !== 3 : !st.vis[j]) && mark[j] !== id) { mark[j] = id; queue[qt++] = j; seen += wt(j); } } }
   if (seen < left) return false;
+  // rocks: with no switch left to press, a cell that is shut now stays shut
+  if (P.rules.sw && st.sw >= P.nsw) { const odd = st.sw & 1; for (let c = 0; c < n; c++) if (P.gate[c] && !st.vis[c] && (P.gate[c] === 1) !== (odd === 1)) return false; }
   // dead ends
   let ends = 0; const nh = mark; // reuse: cells the head can step into are marked id+? — compute directly
   for (let c = 0; c < n; c++) {
-    if (P.wall[c] || st.vis[c] || P.warp[c] >= 0) continue;
+    if (P.wall[c] || st.vis[c] || P.warp[c] >= 0 || P.tun[c]) continue;
     let u = 0, mask = 0;
     for (let d = 0; d < 4; d++) {
       const j = P.nb[c * 4 + d]; if (j < 0) continue;
       let ok;
-      if (j === h) { ok = step(P, st, (d + 2) & 3).to === c; }
+      if (j === h) { ok = step(P, st, (d + 2) & 3).to === c || (P.tun[h] === 1 && !(st.vis[h] & (1 << (d & 1)))); }
+      else if (P.tun[j]) ok = !(st.vis[j] & (1 << (d & 1)));
       else if (st.vis[j]) ok = false;
       else { ok = true; if (P.arr[j] >= 0 && (P.arr[j] & 1) !== (d & 1)) ok = false; if (P.arr[c] >= 0 && (P.arr[c] & 1) !== (d & 1)) ok = false; }
       if (ok) { u++; mask |= 1 << d; }
@@ -124,6 +147,7 @@ function viable(P, st) {
     else if (P.str[c] === 1) through = (mask & 5) === 5 || (mask & 10) === 10;
     else if (P.str[c] === 2) through = ((mask & 1) || (mask & 4)) && ((mask & 2) || (mask & 8)) ? true : false;
     else through = u >= 2;
+    if (c === P.goal) through = false;   // the starfish is the end
     if (!through && ++ends > 1) return false;
   }
   return true;

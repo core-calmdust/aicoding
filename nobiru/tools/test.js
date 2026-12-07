@@ -23,13 +23,24 @@ const walk = (P, ds) => { const st = E.newState(P); for (const ch of ds) { if (!
 { const P = P0({ w: 3, h: 1, g: '.21', s: 0 }); T(!walk(P, 'R'), 'snack: 2 before 1'); const Q = P0({ w: 3, h: 1, g: '.12', s: 0 }); const st = walk(Q, 'RR'); T(st && st.food === 3, 'snack: in order'); E.back(Q, st); T(st.food === 2, 'snack: back gives it back'); }
 // warp pipes: in one, out of the other, both filled; back takes both
 { const P = P0({ w: 5, h: 3, g: '....a#####a....', s: 0 }); const st = walk(P, 'RRRR'); T(st && st.path.length === 6 && E.head(st) === 10, 'pipe: comes out of its twin'); E.back(P, st); T(st.path.length === 4, 'pipe: back takes both ends'); const st2 = walk(P, 'RRRRRRRR'); T(st2 && E.solved(P, st2), 'pipe: the room'); }
+// (2026-12-07) the starfish: only as the last cell
+{ const P = P0({ w: 3, h: 2, g: '.*....', s: 0 }); T(!walk(P, 'R'), 'starfish: not before the end'); const st = walk(P, 'DRRUL'); T(st && E.solved(P, st), 'starfish: the end'); T(E.count(P, E.newState(P), 9).n === 1, 'starfish: one answer'); }
+// the tunnel: twice, straight, once each way; back gives a way back
+{ const P = P0({ w: 3, h: 3, g: '#.#.T.#..', s: 3 }); T(P.total === 7, 'tunnel: two cells'); T(!walk(P, 'RU'), 'tunnel: no turn in it'); const st = walk(P, 'RRDLUU'); T(st && E.solved(P, st), 'tunnel: across, round and under'); T(st.vis[4] === 3, 'tunnel: both ways used');
+  E.back(P, st); E.back(P, st); T(st.vis[4] === 2 && st.path.length === 5, 'tunnel: back frees one way'); T(E.move(P, st, 0) && E.move(P, st, 0) && E.solved(P, st), 'tunnel: again'); T(E.count(P, E.newState(P), 9).n === 1, 'tunnel: one answer');
+  const Q = P0({ w: 3, h: 1, g: '.T.', s: 0 }); T(E.count(Q, E.newState(Q), 9).n === 0, 'tunnel: must be crossed twice'); }
+// the switch and the rocks: r opens when the switch is pressed, q shuts
+{ const P = P0({ w: 4, h: 1, g: '.rS.', s: 3 }); const st = walk(P, 'LL'); T(st && st.sw === 1 && E.move(P, st, 3) && E.solved(P, st), 'rock: open after the switch'); const Q = P0({ w: 3, h: 1, g: '.r.', s: 0 }); T(!walk(Q, 'R'), 'rock: shut before');
+  const Z = P0({ w: 3, h: 2, g: 'S.q...', s: 3 }); T(!walk(Z, 'URR'), 'rock: comes up after the switch'); T(E.solved(Z, walk(Z, 'RRULL')), 'rock: before the switch'); const st2 = walk(Z, 'U'); E.back(Z, st2); T(st2.sw === 0, 'switch: back unpresses'); }
 // rewind
 { const P = P0({ w: 3, h: 3, g: '.........', s: 0 }); const st = walk(P, 'RRDL'); E.rewind(P, st, 2); T(st.path.length === 2 && E.head(st) === 1, 'rewind to a length'); }
 // the solver counts answers
 { const P = P0({ w: 3, h: 3, g: '....#....', s: 0 }); T(E.count(P, E.newState(P), 9).n === 2, 'count: a ring has two'); const Q = P0({ w: 3, h: 3, g: '.........', s: 4 }); T(E.count(Q, E.newState(Q), 99).n === 8, 'count: 3×3 from the middle has 8'); }
 // viable never cuts a branch that has an answer (brute force on small random rooms)
 { const r = E.rng(7); let n = 0;
-  for (let k = 0; k < 300; k++) { const w = 3 + Math.floor(r() * 2), h = 3 + Math.floor(r() * 2), g = []; for (let i = 0; i < w * h; i++) { const x = r(); g.push(x < .12 ? '#' : x < .17 ? '>' : x < .2 ? '+' : x < .23 ? 'x' : '.'); }
+  for (let k = 0; k < 700; k++) { const w = 3 + Math.floor(r() * 2), h = 3 + Math.floor(r() * 2), g = []; for (let i = 0; i < w * h; i++) { const x = r(); g.push(x < .12 ? '#' : x < .17 ? '>' : x < .2 ? '+' : x < .23 ? 'x' : '.'); }
+    if (k >= 100) { const fl = () => { const c = Math.floor(r() * w * h); return g[c] === '.' ? c : -1; }; const put = ch => { const c = fl(); if (c >= 0) g[c] = ch; };   // the newer cells too
+      if (k % 4 === 0) put('*'); if (k % 3 === 0) { put('T'); if (r() < .4) put('T'); } if (k % 5 < 2) { put('S'); if (r() < .4) put('S'); put('r'); put('q'); if (r() < .5) put('r'); } }
     const s = g.findIndex(c => c === '.'); if (s < 0) continue; const P = P0({ w, h, g: g.join(''), s });
     let brute = 0; const st = E.newState(P); (function rec() { if (st.path.length === P.total) { brute++; return; } for (let d = 0; d < 4; d++) { if (!E.move(P, st, d)) continue; rec(); E.back(P, st); } })();
     T(E.count(P, E.newState(P), 1e9).n === brute, `viable is sound (${w}×${h} ${g.join('')})`); n++; } }
@@ -37,7 +48,9 @@ const walk = (P, ds) => { const st = E.newState(P); for (const ch of ds) { if (!
 // ---- the stages
 const ST = JSON.parse(fs.readFileSync(path.join(__dirname, '../stages.json'), 'utf8'));
 const DA = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily.json'), 'utf8'));
-T(ST.levels.length === 12, '12 chapters');
+T(ST.levels.length === 26, '26 chapters');
+{ const need = { 19: 'g', 20: 'g', 21: 't', 22: 't', 23: 'k', 24: 'k' }; for (const l in need) T(ST.levels[l] && ST.levels[l].s.every(J => P0(J).ruleList.some(k => ({ goal: 'g', tun: 't', sw: 'k' })[k] === need[l])), `LEVEL ${+l + 1}: every room has its rule`);
+  ST.levels.forEach((L, l) => { if (l >= 12) T(L.pre != null && L.pre < l, `LEVEL ${l + 1}: opens after an earlier chapter`); }); }
 const seen = new Set(); let maxW = 0, maxH = 0;
 const spear = a => { const n = a.length, r = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]).map((x, k) => [x[1], k]).sort((x, y) => x[0] - y[0]).map(x => x[1]); let d = 0; for (let i = 0; i < n; i++) d += (r[i] - i) ** 2; return 1 - 6 * d / (n * (n * n - 1)); };
 function checkStage(J, name, rules) {

@@ -176,7 +176,7 @@ const W = {
     ng: 'طريق مسدود. حاول مجددًا' },
 };
 const FINB = { ja: 'ルールはここまで。まずはステージ1から、にょろをのばしてみましょう。', en: 'That’s all the rules. Start with stage 1 and stretch away.', zh: '规则就是这些。先从第1关开始，让妞罗伸长吧。', 'zh-TW': '規則就是這些。先從第1關開始，讓妞羅伸長吧。', ko: '규칙은 여기까지. 스테이지 1부터 뇨로를 늘려 봐요.', es: 'Esas son las reglas. Empieza por la fase 1 y a estirarse.', fr: 'C’est tout pour les règles. Commencez au niveau 1 et étirez-vous.', pt: 'São essas as regras. Comece pela fase 1 e estique à vontade.', de: 'Das sind alle Regeln. Fang mit Stufe 1 an und streck dich.', ru: 'Вот и все правила. Начните с этапа 1 и тянитесь.', tr: 'Kurallar bu kadar. 1. bölümden başla ve uza.', id: 'Itulah semua aturannya. Mulai dari tahap 1 dan memanjanglah.', hi: 'नियम बस इतने हैं। चरण 1 से शुरू करें और खिंचते जाएँ।', ar: 'هذه كل القواعد. ابدأ بالمرحلة 1 وتمدّد.' };
-const w = k => (W[A.LANG] || W.en)[k] || W.en[k];
+const w = k => k && k[0] === '@' ? esc(A.t(k.slice(1))) : (W[A.LANG] || W.en)[k] || W.en[k];   // ('@key': the game's own words, i18n.js)
 const U = {
   ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', demo: 'お手本', turn: 'あなたの番', replay: 'お手本を見る', finT: '準備ができました！', finB: 'ルールはここまで。まずはステージ1から、ひと筆で描いてみましょう。', play: 'ステージで遊ぶ', step: 'ステップ', odd: '線が奇数本の点', hist: '歴史', winL: '勝ち方', cultL: '文化', originL: '発祥', playersL: '人数', timeL: '1問の目安' },
   en: { prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', demo: 'Example', turn: 'Your turn', replay: 'Watch the example', finT: 'You’re ready!', finB: 'That’s all the rules. Start with stage 1 and draw it in one stroke.', play: 'Play the stages', step: 'Step', odd: 'Points with an odd number of lines', hist: 'History', winL: 'How to win', cultL: 'Culture', originL: 'Origin', playersL: 'Players', timeL: 'Time per puzzle' },
@@ -205,6 +205,9 @@ const PZ = {
   str: { w: 4, h: 3, g: '.....+......', s: 0 },
   rug: { w: 4, h: 3, g: '.....AA.....', s: 0 },
   snack: { w: 4, h: 3, g: '...1......2.', s: 0 },
+  star: { w: 4, h: 3, g: '.*..........', s: 8 },
+  tunnel: { w: 4, h: 3, g: '.....T..#...', s: 1 },
+  rock: { w: 4, h: 3, g: 'q..S.##r....', s: 4 },
 };
 // the pages: the intro, seven hands-on boards, the finish
 const PAGES = [
@@ -216,6 +219,10 @@ const PAGES = [
   { id: 'str', t: 'st', b: 'sb', k: 'sk', ok: 'sok', ng: 'ng', rule: 's' },
   { id: 'rug', t: 'rt', b: 'rb', k: 'rk', ok: 'rok', ng: 'ng', rule: 'z' },
   { id: 'snack', t: 'nt', b: 'nb', k: 'nk', ok: 'nok', ng: 'ng', rule: 'f' },
+  // (2026-12-07) the newer rules: their words are the game's own rule texts
+  { id: 'star', t: '@rule.g', b: '@rule.g.l', k: '@rule.g.s', ok: 'mok', ng: 'ng', rule: 'g' },
+  { id: 'tunnel', t: '@rule.t', b: '@rule.t.l', k: '@rule.t.s', ok: 'mok', ng: 'ng', rule: 't' },
+  { id: 'rock', t: '@rule.k', b: '@rule.k.l', k: '@rule.k.s', ok: 'mok', ng: 'ng', rule: 'k' },
   { id: '_finish' },
 ];
 const pageOf = r => Math.max(0, PAGES.findIndex(p => p.rule === r));
@@ -236,7 +243,7 @@ function build() {
     <div class="hfr-copy"><div class="hfr-head"></div><div class="hfr-tk"></div></div>
     <footer class="hfr-nav"><button type="button" class="hfr-prev"></button><button type="button" class="hfr-next go"></button></footer></div>`;
   ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
-  R.root = m.querySelector('.hfr');
+  R.root = m.querySelector('.hfr'); R.prog.style.setProperty('--n', PAGES.length);
   R.prog.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
   R.prev.onclick = () => go(page - 1); R.next.onclick = () => go(page + 1); R.x.onclick = () => close();
   R.replay.onclick = () => { const P = PAGES[page]; if (live && P.k) runDemo(P, gen); };
