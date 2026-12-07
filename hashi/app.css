@@ -1435,3 +1435,11 @@ html{scroll-padding-top:calc(var(--topH,56px) + 8px)}
   .vtw .vtb{height:max(220px,min(calc(100vw - 40px),calc(100svh - 330px)))}
   .vtw .vtl{font-size:16px}
 }
+
+/* (2026-12-07 ユーザー「ランキングのかんたん〜などのタブを左右いっぱいに」) the tab rows fill their card: their own row under the heading,
+   the tabs the same width, the words in the middle (all the puzzles built on this layout) */
+.dsech:has(> .segs){flex-wrap:wrap}
+.dsech > .segs{flex:1 1 100%;width:100%;box-sizing:border-box}
+.dsech > .segs button{flex:1 1 0;min-width:0;text-align:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}   /* (only this row: the settings' .segs stay beside their label) */
+.rtabs button{flex:1 1 0;min-width:0;text-align:center;padding-inline:4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}   /* (a long word wraps in its tab, never cut) */
+@media (max-width:480px){.rtabs button{font-size:14px}}
