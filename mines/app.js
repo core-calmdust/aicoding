@@ -790,11 +790,11 @@ function fitBar() {
   const kids = [...pi.children].filter(k => k.getClientRects().length), room = () => pi.clientWidth;
   const col = getComputedStyle(pi).flexDirection === 'column', w = k => Math.max(k.scrollWidth, k.offsetWidth);   // (sideways phone: a column)
   const need = () => col ? Math.max(...kids.map(w)) : kids.reduce((s, k) => s + w(k), 0) + (parseFloat(getComputedStyle(pi).columnGap) || 0) * (kids.length - 1);
-  if (need() <= room() + .5) return;
+  if (need() <= room() + 1.5) return;   // (1.5: widths are rounded — a bar as wide as its words, PC 上下, must not shrink by rounding)
   if (sm.some(e => e.scrollWidth > (e.nextElementSibling ? e.nextElementSibling.scrollWidth : 0))) sm.forEach(e => { e.style.letterSpacing = '.04em'; });
-  if (need() > room() + .5 && (parseFloat(getComputedStyle(pi).columnGap) || 0) > 10) pi.style.gap = '10px';
+  if (need() > room() + 1.5 && (parseFloat(getComputedStyle(pi).columnGap) || 0) > 10) pi.style.gap = '10px';
   const f0 = bs.map(e => parseFloat(getComputedStyle(e).fontSize)), top = Math.max(0, ...f0);
-  for (let k = 1; need() > room() + .5 && top * k > 14; ) { k -= .04; bs.forEach((e, i) => { e.style.fontSize = Math.max(12, f0[i] * k).toFixed(1) + 'px'; }); }
+  for (let k = 1; need() > room() + 1.5 && top * k > 14; ) { k -= .04; bs.forEach((e, i) => { e.style.fontSize = Math.max(12, f0[i] * k).toFixed(1) + 'px'; }); }
 }
 { let fbR = 0; const fbQ = () => { if (!fbR) fbR = requestAnimationFrame(() => { fbR = 0; fitBar(); }); };
   const pi = document.querySelector('#play .pinfo'); if (pi) new MutationObserver(fbQ).observe(pi, { childList: true, subtree: true, characterData: true });
@@ -804,6 +804,7 @@ function setupPlay(P, head) {
   if (!$('#clearOv').hidden) closeClear();   // (2026-12-05) a new board never keeps the last one's clear card over it
   $('#pauseOv').hidden = true; hideTip();   // nor the pause veil (paused, then ‹: the next board opened under it) or the last tip
   show('play'); ensureBoard(); closeFail();
+  $('#play').dataset.pm = G.mode;   // (PC) today's puzzle / time attack: the date and the tier are in the card beside the bar, not in the bar
   $('#pLv').textContent = head[0]; $('#pSt').textContent = head[1];
   [$('#pLv'), $('#pSt')].forEach(e => e.parentNode.classList.toggle('plong', String(e.textContent).length > (/[\u3000-\u9fff]/.test(e.textContent) ? 4 : 5)));   // (PC) a word, not a number: a smaller size
   $('#pLvL').textContent = head[2] || LVW(); $('#pStL').textContent = head[3] || 'STAGE';
@@ -843,7 +844,8 @@ function pcLayout() {
   const W = Math.min(1880, document.documentElement.clientWidth), H = innerHeight, vw = innerWidth / 100, cl = (a, v, b) => Math.max(a, Math.min(b, v));
   const topH = parseFloat(document.body.style.getPropertyValue('--topH')) || 60, padT = topH + 16, padB = 20, px = cl(20, 2 * vw, 40);
   const side = cl(230, 15.5 * vw, 310), gap = cl(16, 1.6 * vw, 28), rg = 16;
-  const tb = Math.round(cl(76, Math.min(innerWidth, H) * .09, 96)), bb = tb - 8;
+  // (2026-12-07 ユーザー「ステージステータスが文字が大きすぎ」) the top band as low as すうじループ・ひとふでラインの帯 (62px) — 64〜72px; the controls keep their height
+  const tb = Math.round(cl(64, Math.min(innerWidth, H) * .05, 72)), bb = Math.round(cl(76, Math.min(innerWidth, H) * .09, 96)) - 8;
   const ahH = Math.floor(H - padT - padB), awH = Math.floor(W - 2 * px - 2 * side - 2 * gap);
   const ahV = Math.floor(H - padT - padB - tb - bb - 2 * rg), awV = Math.floor(W - 2 * px);
   pcCap(); const fH = HB.fitFor(P, awH, ahH, PC_CS), fV = HB.fitFor(P, awV, ahV, PC_CS);
@@ -1022,7 +1024,7 @@ function cleared() {
     ${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}
     <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode !== 'stage' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : G.mode === 'ta' ? t('ta.next') : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
-  ov.hidden = false; void ov.offsetWidth; ov.classList.add('on'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
+  ov.hidden = false; void ov.offsetWidth; ov.classList.add('on'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar, #play .pleft', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area; PC 上下: the bar and its card beside it, .pleft, are one row over the board)
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result

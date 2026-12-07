@@ -1356,3 +1356,15 @@ body.hskon::before{opacity:.12}
 /* (a honeycomb cell) */
 .dshr{border-radius:0;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);box-shadow:none;background:color-mix(in srgb,var(--acc) 22%,var(--card))}
 .dcw .dshr~.dcard .dchk{inset-inline-end:auto;inset-inline-start:6px}   /* (the ✓ moves to the other corner, clear of the share button) */
+/* (2026-12-07 ユーザー「左上側のステージステータスが他と比べて文字が大きすぎ＆フォントが違う？」) PC の上の帯はすうじループ・ひとふでラインの帯と
+   同じ大きさ：値 24px・ラベル 12.5px（Jost 600）、タイムも 24px、区切り 30px。今日の問題・タイムアタックの日付と段階は横の札にまとめ、帯には出さない
+   （横の札がない上下の細い列 .pvn では帯に残す）。入りきらないときは fitBar がさらに小さくする。 */
+@media (min-width:1000px) and (min-height:560px){
+  #play .pinfo b{font-size:24px;line-height:1.15}
+  #play .pinfo small{font-size:12.5px;letter-spacing:.08em}
+  #play .pinfo .pml .mic{width:16px;height:16px}
+  #play .pinfo i{height:30px}
+  #play .ptime{font-size:24px}
+  #play .pb{width:44px;height:44px}#play .pb svg{width:24px;height:24px}
+  body:not(.pvn) #play:is([data-pm=daily],[data-pm=ta]) .pinfo>:not(.pml){display:none}
+}
