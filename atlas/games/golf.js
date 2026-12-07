@@ -261,11 +261,31 @@
     }
     // (2026-12-07 ユーザー：ライティングのリッチさ) with the screen effects on, the land is lit harder: a stronger sun and less of the sky's even
     // fill — what the sun reaches goes over what the tone curve shows (it glows), what it does not stays deep (and cool, by the grade)
-    function fxLight() { const k = fxOn && sceneOn, sc = T3._scene && T3._scene(); if (!scen || !sc) return;
-      scen.children.forEach(L => { if (!L.isHemisphereLight) return; if (L.userData.i0 == null) L.userData.i0 = L.intensity; L.intensity = L.userData.i0 * (k ? .72 : 1); });
-      // (同日 ユーザー：そんなに大きな違いを感じられない → 第3版) the sun lower in the sky too (longer shadows across the course), and stronger still
-      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (!(L.isDirectionalLight && L.castShadow && lit0.has(L))) return; L.intensity = k ? Math.max(I, Math.min(I * 1.8, 2.7)) : I;
-        const d = L.position.length() || 20; if (k) L.position.set(-.6, .62, -.46); else L.position.set(-.42, .82, -.38); L.position.normalize().multiplyScalar(d); }); kick(400); }
+    // (第4版 ユーザー：暗くなりすぎ・ライトはあまり変わっていない・ゴッドレイ級に分かる違いを) brighter than without, never darker: the sun a
+    // little lower and 1.35× as strong, the sky's fill as it was. And the light itself made visible — shafts of sunlight slanting down across
+    // the course (sheets of soft stripes along the sun's own direction, added to the picture; trees and steps cut them). Daylight lands only.
+    const BEAMS = { hills: 1, links: .8, canyon: 1, city: .8, snow: .7, jungle: 1.15, sky: .9, candy: .8, toy: .7, giant: .8, clock: .7 };
+    let beams = null, beamTex = null;
+    function beamsOff() { const sc = T3._scene && T3._scene(); if (beams) { if (sc) sc.remove(beams); beams.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); beams = null; } }
+    function beamsOn(sc, k) {
+      beamsOff(); if (!scen) return;
+      if (!beamTex) { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const x = c.getContext('2d'), im = x.createImageData(512, 64), R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7), col = new Float32Array(512);
+        for (let n = 0; n < 8; n++) { const cx = R() * 512, w = 5 + R() * 13, a = .5 + R() * .5; for (let i = 0; i < 512; i++) { let d = Math.abs(i - cx); d = Math.min(d, 512 - d); col[i] += a * Math.exp(-d * d / (w * w)); } }
+        for (let yy = 0; yy < 64; yy++) { const v = yy / 63, f = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.15)), 1.4) * (v < .12 ? v / .12 : 1); for (let i = 0; i < 512; i++) { const o = (yy * 512 + i) * 4, a = Math.min(1, Math.max(0, col[i] - .08)) * f; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = a * 255; } }
+        x.putImageData(im, 0, 0); beamTex = new TH.CanvasTexture(c); beamTex.wrapS = TH.RepeatWrapping; }
+      const B = h._b, S = Math.max((B.x1 - B.x0), (B.y1 - B.y0)) * U.K, d = new TH.Vector3(-.5, .74, -.42).normalize(), hd = new TH.Vector3(d.x, 0, d.z).normalize(), ax = new TH.Vector3(-hd.z, 0, hd.x);
+      const [sc0] = SUN[h.th] || SUN.hills, g = new TH.Group(), W = S * 3.4, H = S * 2.6;
+      [-.9, -.3, .3, .9].forEach((o, n) => { const p = [], uv = [], u0 = n * .37, b = hd.clone().multiplyScalar(o * S * .8);
+        for (const [sx, sy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { const v = b.clone().addScaledVector(ax, sx * W / 2).addScaledVector(d, sy * H); p.push(v.x, v.y, v.z); uv.push(u0 + (sx + 1) / 2 * 1.2, 1 - sy); }
+        const ge = new TH.BufferGeometry(); ge.setAttribute('position', new TH.Float32BufferAttribute(p, 3)); ge.setAttribute('uv', new TH.Float32BufferAttribute(uv, 2));
+        const me = new TH.Mesh(ge, new TH.MeshBasicMaterial({ map: beamTex, color: new TH.Color(sc0).convertSRGBToLinear().multiplyScalar(.42 * k), transparent: true, opacity: 1, blending: TH.AdditiveBlending, depthWrite: false, side: TH.DoubleSide, fog: false, toneMapped: false }));
+        me.renderOrder = 4; me.frustumCulled = false; g.add(me); });
+      g.position.copy(scen.position); g.position.y += .2 * U.K; beams = g; sc.add(g);
+    }
+    function fxLight() { const k = fxOn && sceneOn, sc = T3._scene && T3._scene(); if (!scen || !sc) { beamsOff(); return; }
+      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (!(L.isDirectionalLight && L.castShadow && lit0.has(L))) return; L.intensity = k ? Math.max(I, Math.min(I * 1.35, 2.6)) : I;
+        const d = L.position.length() || 20; if (k) L.position.set(-.5, .74, -.42); else L.position.set(-.42, .82, -.38); L.position.normalize().multiplyScalar(d); });
+      if (k && BEAMS[h.th]) beamsOn(sc, BEAMS[h.th]); else beamsOff(); kick(400); }
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
       const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
@@ -1008,7 +1028,7 @@
         [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); }); if (windT) windT.dispose();
         cancelAnimationFrame(camRaf); if (window.AtlasGameOpt && window.AtlasGameOpt[0] === gearOpt) window.AtlasGameOpt = null;
         if (worker) worker.terminate();
-        const sc = T3._scene && T3._scene(); if (scen && sc) { sc.remove(scen); sc.fog = null; outdoor(sc, null); } scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
+        beamsOff(); if (beamTex) { beamTex.dispose(); beamTex = null; } const sc = T3._scene && T3._scene(); if (scen && sc) { sc.remove(scen); sc.fog = null; outdoor(sc, null); } scen = null; if (T3.solo) T3.solo(false); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(x => x.dispose());
       },
       _debug: { windAdv: n => { for (let i = 0; i < n * 20; i++) { windL = performance.now() - 50; windStep(performance.now()); } kick(60); }, wind: () => windS.map(s => [+s.t.toFixed(2), s.m.visible, +s.m.material.opacity.toFixed(2), s.m.position.toArray().map(v => +v.toFixed(1))]), scenObj: () => scen, scen: () => { if (!scen) return null; let tri = 0, ins = 0, dc = 0; scen.traverse(o => { if (!o.isMesh || !o.geometry) return; const gq = o.geometry, n = (gq.index ? gq.index.count : gq.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; tri += n * c; ins += c; dc++; }); return Object.assign({ tri: Math.round(tri), ins, dc }, scen.userData.dbg); }, intro: () => { whole = true; phase = 'wait'; frame('all'); }, cam: () => [camCur, camTo, whole, frameMode, panOff], m: () => m, h: () => h, phase: () => phase, card: (f) => { m.card.forEach((c, p) => { c[m.hi] = c[m.hi] || [3, 5, 2, 4][p] || 4; }); scoreCard(!!f, () => {}); }, shoot: s => { if (!myTurn()) return false; shoot(s); return true; }, sim: (s) => { const b = m.balls[m.turn]; return E.simulate(h, b.x, b.y, s, {}); } },
