@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="icereversi-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16283a"/><stop offset="1" stop-color="#08111b"/></linearGradient>
+    <radialGradient id="icereversi-tint" cx=".22" cy=".12" r=".95"><stop offset="0" stop-color="#9fe6ff" stop-opacity=".34"/><stop offset=".6" stop-color="#9fe6ff" stop-opacity=".05"/><stop offset="1" stop-color="#9fe6ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="icereversi-ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fbff"/><stop offset="1" stop-color="#bcdcef"/></linearGradient>
+    <radialGradient id="icereversi-k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a5f72"/><stop offset="1" stop-color="#07080d"/></radialGradient>
+    <radialGradient id="icereversi-w" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3c7d3"/></radialGradient>
+    <linearGradient id="icereversi-streak" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="40" y2="0"><stop offset="0" stop-color="#7fb4d6" stop-opacity="0"/><stop offset="1" stop-color="#7fb4d6" stop-opacity=".75"/></linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#icereversi-bg)"/>
+  <rect width="96" height="96" rx="22" fill="url(#icereversi-tint)"/>
+  <rect x=".75" y=".75" width="94.5" height="94.5" rx="21.25" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1.5"/>
+  <rect x="14" y="14" width="68" height="68" rx="8" fill="url(#icereversi-ice)"/>
+  <path d="M37 14v68M59 14v68M14 37h68M14 59h68" stroke="#4f8db8" stroke-opacity=".45" stroke-width="1.4"/>
+  <path d="M22 76 L74 22" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>
+  <circle cx="59" cy="37" r="11" fill="url(#icereversi-k)" stroke="#fff" stroke-opacity=".2"/>
+  <path d="M78 64 L46 64" stroke="url(#icereversi-streak)" stroke-width="20" stroke-linecap="round"/>
+  <path d="M76 57h-16M78 71h-14" stroke="#fff" stroke-opacity=".95" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="38" cy="64" r="12" fill="#000" fill-opacity=".35" transform="translate(-1 2.5)"/>
+  <circle cx="38" cy="64" r="12" fill="url(#icereversi-w)"/>
+  <circle cx="38" cy="64" r="8.5" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="1.2"/>
+</svg>
