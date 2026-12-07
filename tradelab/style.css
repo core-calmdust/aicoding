@@ -196,3 +196,12 @@ td .mbtn{min-height:32px;padding:4px 12px;font-size:13px;letter-spacing:.04em}
   .plist{grid-template-columns:minmax(0,1fr)}
   .empty{min-height:240px}
 }
+/* margin account (信用取引) */
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.seg.caps button{flex:1 1 30%}
+.mginfo{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:rgba(255,179,71,.07);border:1px solid rgba(255,179,71,.22);font-size:12.5px;line-height:1.6;color:var(--muted)}
+.sc .sub.mg{margin-top:3px;font-size:12px;color:var(--dim)}
+.lb.forced{color:#ffb347}
+.lb.forced::before{content:"×";width:auto;height:auto;border:0;font-weight:700;color:#ffb347}
+.seg.txt button{font-family:var(--sans)}
+[dir=rtl] #segLev button,[dir=rtl] #segCap button{direction:ltr;unicode-bidi:isolate}
