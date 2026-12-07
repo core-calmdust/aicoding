@@ -1,0 +1,52 @@
+{
+  "note": "Trade Lab の銘柄一覧。tools/fetch_data.py（GitHub Actions）と画面（data.js）の両方が読む。src=yahoo は trade-data ブランチの JSON、src=binance はブラウザから Binance の公開APIを直接読む。",
+  "fx": "USDJPY=X",
+  "markets": [
+    { "id": "jp", "cur": "JPY", "lot": 1, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0005, "src": "yahoo", "sym": [
+      { "s": "7203.T", "ja": "トヨタ自動車", "en": "Toyota Motor" },
+      { "s": "6758.T", "ja": "ソニーグループ", "en": "Sony Group" },
+      { "s": "7974.T", "ja": "任天堂", "en": "Nintendo" },
+      { "s": "8306.T", "ja": "三菱UFJ FG", "en": "Mitsubishi UFJ FG" },
+      { "s": "9984.T", "ja": "ソフトバンクグループ", "en": "SoftBank Group" },
+      { "s": "9983.T", "ja": "ファーストリテイリング", "en": "Fast Retailing" },
+      { "s": "8035.T", "ja": "東京エレクトロン", "en": "Tokyo Electron" },
+      { "s": "6861.T", "ja": "キーエンス", "en": "Keyence" },
+      { "s": "9432.T", "ja": "NTT", "en": "NTT" },
+      { "s": "1321.T", "ja": "日経225連動ETF", "en": "Nikkei 225 ETF" },
+      { "s": "1306.T", "ja": "TOPIX連動ETF", "en": "TOPIX ETF" }
+    ]},
+    { "id": "us", "cur": "USD", "lot": 0, "short": false, "lev": 1, "fee": 0.0005, "slip": 0.0003, "src": "yahoo", "sym": [
+      { "s": "AAPL", "ja": "アップル", "en": "Apple" },
+      { "s": "MSFT", "ja": "マイクロソフト", "en": "Microsoft" },
+      { "s": "NVDA", "ja": "エヌビディア", "en": "NVIDIA" },
+      { "s": "AMZN", "ja": "アマゾン", "en": "Amazon" },
+      { "s": "GOOGL", "ja": "アルファベット", "en": "Alphabet" },
+      { "s": "META", "ja": "メタ", "en": "Meta" },
+      { "s": "TSLA", "ja": "テスラ", "en": "Tesla" },
+      { "s": "SPY", "ja": "S&P500 ETF", "en": "S&P 500 ETF" },
+      { "s": "QQQ", "ja": "ナスダック100 ETF", "en": "Nasdaq-100 ETF" }
+    ]},
+    { "id": "fut", "cur": "USD", "lot": 0, "short": true, "lev": 3, "fee": 0.0002, "slip": 0.0003, "src": "yahoo", "sym": [
+      { "s": "NIY=F", "cur": "JPY", "ja": "日経225先物（CME円建て）", "en": "Nikkei 225 futures (CME, yen)" },
+      { "s": "ES=F", "ja": "S&P500先物", "en": "E-mini S&P 500" },
+      { "s": "NQ=F", "ja": "ナスダック100先物", "en": "E-mini Nasdaq-100" },
+      { "s": "YM=F", "ja": "ダウ先物", "en": "E-mini Dow" },
+      { "s": "GC=F", "ja": "金先物", "en": "Gold futures" },
+      { "s": "CL=F", "ja": "WTI原油先物", "en": "WTI crude oil futures" }
+    ]},
+    { "id": "fx", "cur": "JPY", "lot": 0, "short": true, "lev": 5, "fee": 0, "slip": 0.0001, "src": "yahoo", "sym": [
+      { "s": "USDJPY=X", "ja": "米ドル/円", "en": "USD/JPY" },
+      { "s": "EURJPY=X", "ja": "ユーロ/円", "en": "EUR/JPY" },
+      { "s": "GBPJPY=X", "ja": "英ポンド/円", "en": "GBP/JPY" },
+      { "s": "AUDJPY=X", "ja": "豪ドル/円", "en": "AUD/JPY" }
+    ]},
+    { "id": "crypto", "cur": "USD", "lot": 0, "short": false, "lev": 1, "fee": 0.001, "slip": 0.0005, "src": "binance", "sym": [
+      { "s": "BTCUSDT", "ja": "ビットコイン", "en": "Bitcoin" },
+      { "s": "ETHUSDT", "ja": "イーサリアム", "en": "Ethereum" },
+      { "s": "SOLUSDT", "ja": "ソラナ", "en": "Solana" },
+      { "s": "XRPUSDT", "ja": "エックスアールピー", "en": "XRP" },
+      { "s": "BNBUSDT", "ja": "BNB", "en": "BNB" },
+      { "s": "DOGEUSDT", "ja": "ドージコイン", "en": "Dogecoin" }
+    ]}
+  ]
+}
