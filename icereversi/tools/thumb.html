@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<!-- the top page thumbnail (images/icereversi.webp, 1200 × 750): open at 1200 × 750 and take a picture of the page
+     (a disc sliding in, its trail on the ice, the aim of the next throw) -->
+<link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1200px;height:750px;overflow:hidden}
+body{background:radial-gradient(900px 600px at 25% 30%, #1f4a66, transparent 65%),radial-gradient(800px 600px at 100% 100%, #0e2b44, transparent 60%),#07121b;position:relative;font-family:'Shippori Mincho B1',serif;color:#fff}
+.snow{position:absolute;inset:0;background-image:radial-gradient(1.6px 1.6px at 20px 30px,rgba(255,255,255,.55),transparent),radial-gradient(1.2px 1.2px at 80px 120px,rgba(255,255,255,.4),transparent),radial-gradient(2px 2px at 150px 60px,rgba(255,255,255,.35),transparent);background-size:190px 170px;opacity:.6}
+#cv{position:absolute;left:52px;top:47px;width:656px;height:656px;border-radius:18px;transform:rotate(-4deg);box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+.t{position:absolute;left:748px;top:250px;width:420px}
+.t h1{font-size:76px;font-weight:800;letter-spacing:.04em;line-height:1;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.t h1 span{display:block;font-size:30px;letter-spacing:.42em;margin-top:22px;color:#bfe9ff;font-weight:600}
+.t p{margin-top:34px;font-size:24px;line-height:1.6;color:#d9eef9;font-weight:600;letter-spacing:.08em}
+</style></head><body>
+<div class="snow"></div>
+<canvas id="cv"></canvas>
+<div class="t"><h1>ICE<br>REVERSI<span>氷上リバーシ</span></h1><p>投げて、止めて、<br>挟んで返す。</p></div>
+<script src="../engine.js"></script>
+<script src="../render.js"></script>
+<script>
+const E = ICE, v = new IceView(document.getElementById('cv'), { bd: 'rink', st: 'classic' });
+// a game after some throws, then a white throw caught mid-slide
+const b = new Int8Array(64), put = (s, p) => s.split(' ').forEach(c => { b[(+c[1] - 1) * 8 + 'abcdefgh'.indexOf(c[0])] = p; });
+put('c3 d3 e3 d4 e4 f4 c5 e6 f6', 1); put('d5 e5 c4 b4 f5 d6 c6 g5 f3', 2);
+v.set(b); v.last = -1;
+const th = { s: 1, t: 6.6, a: 0.04, p: 0.85 };
+const r = E.simulate(b, 2, th, { frames: true });
+let k = r.frames.findIndex(f => f[0] < 4.6); if (k < 2) k = Math.floor(r.frames.length * .3);
+v.trail = { pts: r.frames.slice(0, k + 1), t0: performance.now() + 1e9 };
+const A = r.frames[k - 1], B = r.frames[k];
+v.moving = { x: B[0], y: B[1], p: 2, a: 1.2, vx: (B[0] - A[0]) * 60 * 1.3, vy: (B[1] - A[1]) * 60 * 1.3 };
+v.after = c => { const [x, y] = E.startOf(v.ghost); v.disc(x, y, 1, { lift: 1 }); };
+v.resize(656);
+v.ghost = { s: 0, t: 1.6, p: 1 };
+v.aim = { s: 0, t: 1.6, a: -0.5, p: .5, guide: true };
+setTimeout(() => { v.paint(); document.title = 'ready'; }, 600);
+</script>
+</body></html>
