@@ -16,7 +16,7 @@ WORK=${WORK:-$HOME/shogi-kp-work}; mkdir -p "$WORK"
 KP=$(COARSE=1 bash "$HERE/build-kp.sh" "$WORK" "$NET" | tail -1)
 CUR=${CUR:-$SHOGI/nnue.bin.gz}; gzip -dc "$CUR" > "$WORK/cur.bin" 2>/dev/null || cp "$CUR" "$WORK/cur.bin"
 # search v5 (engine.c, the note at P[]): the old side
-V5="85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0,19=0,125=0,8=0,63=0,90=0,117=0,84=0,42=297,106=0,107=0,21=0,41=0,78=0,80=0,20=0"   # (the tail: what search v9 added, off)
+V5="85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0,19=0,125=0,8=0,63=0,90=0,117=0,84=0,42=297,106=0,107=0,21=0,41=0,78=0,80=0,20=0,13=0"   # (the tail: what search v9 added, off)
 echo "new: $(basename "$NET") + the default search; old: the site's net + search v5; $((G * P)) games a line"
 for LV in $LEVELS; do N=${LV%%:*}; FS=$FACTORS; case $LV in *:*) FS=$(echo "${LV#*:}" | tr , " ") ;; esac; for F in $FS; do
   N2=$(awk -v n="$N" -v f="$F" 'BEGIN { x = int(n * f + 0.5); if (x < 1) x = 1; print x }')
