@@ -408,3 +408,26 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .modal.set .sw{width:56px;height:34px}.modal.set .sw i{width:28px;height:28px}.modal.set .sw.on i{inset-inline-start:25px}
 /* (独立レビュー2「PC のカレンダーが透けて花が日付の上に」) PC: the cards are all but opaque over the scene */
 @media (min-width:761px){body.hskon .card,body.hskon .lv,body.hskon .stt,body.hskon .vcard{background:color-mix(in srgb,var(--card) 95%,transparent)}}
+/* (2026-12-08) 変わり種: three sets in the switch; the rules' marks (sunflower · beam · prank) and their cards */
+.setsw:has(button:nth-child(3)){grid-template-columns:1fr 1fr 1fr}
+.vric{fill:none;stroke:none}
+.vric.far .pt ellipse{fill:#f2b326;stroke:#b8740a;stroke-width:.7}.vric.far .dc{fill:#6a3c16;stroke:none}
+.vric.line .bm{stroke:#4fb0e0;stroke-width:3.2;stroke-linecap:round;opacity:.75}.vric.line .ah{fill:#1a7fb2;stroke:none}.vric.line .dc{fill:#bfe4f6;stroke:#1a7fb2;stroke-width:1.4}
+.vric.prank .dc{fill:#d6408e;stroke:none}.vric.prank .pm{stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.ric.vr,.rtag.vr,.rcic.vr{background:color-mix(in srgb,var(--vc) 22%,var(--card))}
+.vr.far{--vc:#f2bf45}.vr.line{--vc:#73c0e6}.vr.prank{--vc:#ef9cc6}
+.ric.vr svg{width:17px;height:17px}.rcic.vr svg{width:34px;height:34px}
+button.rtag.vr{cursor:pointer;border:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--vc) 70%,transparent)}
+.rtag.vr svg{width:18px;height:18px}
+.vrcard .vrpic{display:block;width:100%;max-width:300px;margin:6px auto 4px;height:auto}
+.vrpic polygon{stroke:#c48a2a;stroke-width:1.1}
+.vrpic .cap{fill:#f4c050}.vrpic .cnt{fill:#fff3cf}.vrpic .mid{fill:#fff6d8;stroke-width:2}
+.vrpic.far .cnt{fill:#ffe39a}.vrpic.line .cnt{fill:#cfeaf8}.vrpic.prank .cnt{fill:#ffd9ea}
+.vrpic.far .mid{fill:#6a3c16;stroke:#f2b326}.vrpic.line .mid{fill:#e4f4fc;stroke:#1a7fb2}.vrpic.prank .mid{fill:#ffe3f0;stroke:#d6408e}
+.vrpic .bee{fill:#ffc21f;stroke:#3a2a12;stroke-width:1.2}.vrpic .bee.out{opacity:.55}.vrpic .bst{stroke:#3a2a12;stroke-width:1.6}
+.vrpic .n{font:800 13px "Jost","Zen Maru Gothic",system-ui,sans-serif;text-anchor:middle;fill:#3a2a12;stroke:none}
+.vrpic.far .n{fill:#fff4d6}.vrpic.line .n{fill:#0d5f8c}.vrpic.prank .n{fill:#a3226a}
+.vrpic .ah{fill:#1a7fb2;stroke:none}.vrpic .tg{fill:#d6408e;stroke:#fff;stroke-width:1}
+.vrex{font-size:14px!important;color:var(--mute);text-align:center;margin:0 0 8px!important}
+@media (max-width:760px){.setsw:has(button:nth-child(3)) button{padding:0 6px;gap:5px}.setsw:has(button:nth-child(3)) button svg{width:19px;height:19px}.setsw:has(button:nth-child(3)) button b{font-size:13.5px}}
+.vrpic.far .mid{fill:#fff6d8;stroke:#c48a2a}.vrpic .pt{fill:#f2b326;stroke:#b8740a;stroke-width:.5}.vrpic .dc{fill:#5a3414;stroke:none}

@@ -20,9 +20,9 @@ const t = (k, v) => { let s = (I[LANG] && I[LANG][k] != null ? I[LANG][k] : I.en
 // ---------------------------------------------------------------- save
 // st: 'C-S' → { s: ★, t: best ms } · ta: { s|m|l: { b: best ms, n: plays, w: wins } } · les: { id: 1 } · cur: a board left half-way
 const KEY = 'aicoding-mines';
-const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, cur: null, tot: 0, lp: 340 };
+const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, vseen: {}, lastV: null, cur: null, tot: 0, lp: 340 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
-if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {};
+if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {}; if (!DB.vseen) DB.vseen = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-mines-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
@@ -71,8 +71,9 @@ const TECH_IC = {
 const MUSH_IC = '<svg viewBox="0 0 24 24" class="mic"><ellipse class="w" cx="9.5" cy="6.5" rx="3.6" ry="2.6" transform="rotate(-20 9.5 6.5)"/><ellipse class="w" cx="14.5" cy="6.3" rx="3.4" ry="2.5" transform="rotate(18 14.5 6.3)"/><ellipse class="c" cx="12" cy="13.5" rx="7.5" ry="6"/><path class="t" d="M10 7.8q-1.2 5.7 0 11.4M14 7.8q1.2 5.7 0 11.4"/><circle class="s" cx="7.6" cy="12.5" r="1"/></svg>';
 // (2026-12-05 ハチの巣版) two sets of 600: the hive (main) and the classic square boards (the old stages; their records keep their keys
 // '1-1'…; the hive's are 'h1-1'…). STAGES is the set on show (DB.set), SETS holds both.
-let SETS = { hive: null, classic: null };
-const setPre = () => DB.set === 'classic' ? '' : 'h';
+// (2026-12-08 変わり種) a third set: boards with one extra rule each (variants.json, variant.js), their records 'v1-1'…
+let SETS = { hive: null, classic: null, var: null };
+const setPre = () => DB.set === 'classic' ? '' : DB.set === 'var' ? 'v' : 'h';
 // (2026-12-05) ネクタ's face (the guide; her name is the i18n key 'necta'): on hints, the result card and the lessons' tasks
 // (2026-12-05 ユーザーが選んだ「B もちふわ」) drawn by bee.js: にっこり on hints and lessons, the result card's face follows the stars
 // (応援 for ★★★ and a finished chapter, にっこり otherwise), がっかり on the card after a bee
@@ -80,8 +81,8 @@ const setPre = () => DB.set === 'classic' ? '' : 'h';
 const nectaFace = e => window.NectaBee ? NectaBee.svg(e, { fx: false }, 'nface nfull') : '';
 const NECTA_FACE = nectaFace('happy');
 const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
-const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === 'h');
-const clearedSet = () => keysOf(DB.set === 'classic' ? 'classic' : 'hive').length;
+const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === (set === 'var' ? 'v' : 'h'));
+const clearedSet = () => keysOf(DB.set).length;
 // the ★ of both sets together (the ranking and the achievements count every board ever cleared)
 const totalStarsAll = () => Object.values(DB.st).reduce((a, r) => a + ((r && r.s) || 0), 0);
 function useSet(k) { if (!SETS[k]) return; DB.set = k; STAGES = SETS[k]; G0 = []; let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
@@ -93,7 +94,9 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 const OPEN_AT = 20;
 // (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of every course is open from the start)
 const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
-const levelOpen = l => l === 0 || grpHead(l) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (変わり種: chapters of 10) the chapter before needs 7 of its 10
+const openAt = l => Math.min(OPEN_AT, Math.ceil(STAGES.levels[Math.max(0, l - 1)].s.length * .7));
+const levelOpen = l => l === 0 || grpHead(l) || clearedIn(l - 1) >= openAt(l) || clearedIn(l) > 0;
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
 const nStages = () => STAGES.levels.reduce((a, L) => a + L.s.length, 0);
@@ -102,7 +105,7 @@ const parOf = J => J && J.tm ? J.tm * 100 : 0;
 function stageOpen(l, s) { if (!levelOpen(l)) return false; let first = STAGES.levels[l].s.findIndex((_, i) => !rec(l, i)); if (first < 0) return true; return s <= first + 2 || !!rec(l, s); }
 function nextStage(l, s) { if (s + 1 < STAGES.levels[l].s.length) return [l, s + 1]; if (l + 1 < STAGES.levels.length) return [l + 1, 0]; return null; }
 const LVW = () => t('lvw');   // CHAPTER / 章
-const pz = J => HE.parse(J);
+const pz = J => J.v && window.MinesVariant ? MinesVariant.parse(J) : HE.parse(J);
 // the skin's board palette (skins.js) for the thumbnails
 const pal = () => (M && M.boardPal ? M.boardPal() : null);
 
@@ -110,6 +113,8 @@ const pal = () => (M && M.boardPal ? M.boardPal() : null);
 const HIVE_V = 4;
 // the classic boards (stages.json): 4 = 2026-12-06, chapters 15〜20 keep to 15 rows (独立レビュー8)
 const CLASSIC_V = 4;
+// the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
+const VAR_V = 1;
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -281,7 +286,7 @@ function applyLang() {
 // ---------------------------------------------------------------- home
 let curTab = null;
 function nextOpen() {
-  const lastS = DB.set === 'classic' ? DB.last : DB.lastH, last = lastS && STAGES.levels[lastS[0]] ? lastS : [0, 0];
+  const lastS = DB.set === 'classic' ? DB.last : DB.set === 'var' ? DB.lastV : DB.lastH, last = lastS && STAGES.levels[lastS[0]] ? lastS : [0, 0];
   let [cl, cs] = last; if (rec(cl, cs)) { const n = nextStage(cl, cs); if (n && stageOpen(n[0], n[1])) [cl, cs] = n; }
   return [cl, cs];
 }
@@ -289,7 +294,7 @@ function renderHome() {
   const [cl, cs] = nextOpen(), fresh = !Object.keys(DB.st).length, J = STAGES.levels[cl].s[cs], L = STAGES.levels[cl];
   $('#heroCap').textContent = fresh ? t('h.first') : LVW() + ' ' + (cl + 1) + ' · STAGE ' + (cs + 1);
   $('#heroTitle').textContent = lvName(cl);
-  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(J.g ? t('h.hsize', { c: J.w * J.h - HE.geom(J.g, J.w, J.h).voids, n: nOf(J) }) : t('h.size', { w: J.w, h: J.h, n: nOf(J) }))}</span><i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`;
+  $('#heroSub').innerHTML = `<span>${MUSH_IC}${esc(J.g ? t('h.hsize', { c: J.w * J.h - HE.geom(J.g, J.w, J.h).voids, n: nOf(J) }) : t('h.size', { w: J.w, h: J.h, n: nOf(J) }))}</span>${J.v ? `<i class="ric vr ${J.v}">${RULE_IC[J.v]}</i><em>${esc(t('vr.' + J.v))}</em>` : `<i class="ric t${J.k}" title="${esc(t('tech.' + J.k))}">${TECH_IC[J.k]}</i><em>${esc(t('tech.' + J.k))}</em>`}`;
   $('#heroGo').innerHTML = `${esc(fresh ? t('h.start') : t('h.cont'))} <span class="arw">▶</span>`;
   $('#heroGo').onclick = () => play(cl, cs);
   { const hs = $('#heroSide'), c = clearedIn(cl), n = L.s.length;
@@ -355,12 +360,22 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a']];
+const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vf', '#f2bf45'], ['vl', '#73c0e6'], ['vp', '#ef9cc6']];
+// (変わり種) the rules: their marks, the group (one course a rule) and the cell they show on the board
+const VRULES = ['far', 'line', 'prank'], VGRP = { far: 'vf', line: 'vl', prank: 'vp' };
+const RULE_IC = {
+  far: '<svg viewBox="0 0 24 24" class="vric far"><g class="pt">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<ellipse cx="12" cy="4.6" rx="2" ry="3.4" transform="rotate(${k * 36} 12 12)"/>`).join('') + '</g><circle class="dc" cx="12" cy="12" r="4.4"/></svg>',
+  line: '<svg viewBox="0 0 24 24" class="vric line"><path class="bm" d="M3 12h13"/><path class="ah" d="M14.5 6.5 21 12l-6.5 5.5z"/><circle class="dc" cx="5" cy="12" r="2.6"/></svg>',
+  prank: '<svg viewBox="0 0 24 24" class="vric prank"><circle class="dc" cx="12" cy="12" r="9"/><path class="pm" d="M12 6.8v6.4M8.8 10h6.4M8.8 16.6h6.4"/></svg>',
+};
+const lvRule = L => L && L.r;
 const grpOf = L => L.g || 'b';
 const grpName = g => t('g.' + g);
-const SET_IC = { hive: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg>', classic: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>' };
+const SET_IC = { var: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="2.4"/><path d="M12 6.4v2.2M12 15.4v2.2M7.2 9.2l1.9 1.1M14.9 13.7l1.9 1.1M7.2 14.8l1.9-1.1M14.9 10.3l1.9-1.1"/></svg>', hive: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg>', classic: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>' };
 // chapter names: the hive's own (hv.n), the classic's (lv.n)
-const lvName = l => t((DB.set === 'classic' ? 'lv.' : 'hv.') + (l + 1));
+const lvName = l => { const L = STAGES.levels[l]; if (lvRule(L)) return t('vz.' + L.z); return t((DB.set === 'classic' ? 'lv.' : 'hv.') + (l + 1)); };
+// the mark beside a chapter's name: its rule (変わり種) or its hardest technique
+const lvMark = L => lvRule(L) ? `<i class="ric vr ${L.r}" title="${esc(t('vr.' + L.r))}">${RULE_IC[L.r]}</i>` : `<i class="ric t${lvTech(L)}" title="${esc(t('tech.' + lvTech(L)))}">${TECH_IC[lvTech(L)]}</i>`;
 function grpList() {
   return GROUPS.map(([g, col]) => { const ls = STAGES.levels.map((L, l) => l).filter(l => grpOf(STAGES.levels[l]) === g);
     return { g, col, ls, n: ls.reduce((a, l) => a + clearedIn(l), 0), L: ls.reduce((a, l) => a + STAGES.levels[l].s.length, 0), open: ls.some(levelOpen) }; }).filter(x => x.ls.length);
@@ -373,7 +388,7 @@ function lvCard(l) {
   const L = STAGES.levels[l], open = levelOpen(l), c = clearedIn(l), s = starsIn(l), n = L.s.length, pct = c / n, k = lvTech(L);
   return `<button class="lv${open ? '' : ' lock'}${c === n ? ' full' : ''}" data-l="${l}" style="--i:${l}" ${open ? '' : 'aria-disabled="true"'}>
       <span class="lvart"><canvas class="lvcv"></canvas>${open ? `<svg class="lvring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" style="stroke-dasharray:${(pct * 97.4).toFixed(1)} 97.4"/></svg>` : ''}</span>
-      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(lvName(l))}</b><span class="lvr"><i class="ric t${k}" title="${esc(t('tech.' + k))}">${TECH_IC[k]}</i><span class="lvsz num">${MUSH_IC}${lvRange(L)}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
+      <span class="lvtx"><span class="lvno">${esc(LVW())} ${l + 1}</span><b class="lvnm">${esc(lvName(l))}</b><span class="lvr">${lvMark(L)}<span class="lvsz num">${MUSH_IC}${lvRange(L)}</span>${open && c ? `<span class="lvst">★ ${s}<small>/${n * 3}</small></span>` : ''}</span>
         <span class="lvpg"><span class="lvpb"><i style="width:${(pct * 100).toFixed(1)}%"></i></span><small class="num">${c}/${n}</small></span></span>
       ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</button>`;
 }
@@ -384,14 +399,14 @@ function renderLevels() {
   if (sig === renderLevels.sig && $('#lvGrid').children.length) { renderSG(); return; }
   renderLevels.sig = sig;
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = clearedSet();
-  g.innerHTML = `<div class="setsw">${['hive', 'classic'].map(k => `<button type="button" data-set="${k}" class="${DB.set === k ? 'on' : ''}" aria-pressed="${DB.set === k}">${SET_IC[k]}<span><b>${esc(t('set.' + k))}</b><small>${esc(t('set.' + k + '.s'))}</small></span></button>`).join('')}</div>
+  g.innerHTML = `<div class="setsw">${['hive', 'classic', 'var'].filter(k => SETS[k]).map(k => `<button type="button" data-set="${k}" class="${DB.set === k ? 'on' : ''}" aria-pressed="${DB.set === k}">${SET_IC[k]}<span><b>${esc(t('set.' + k))}</b><small>${esc(t('set.' + k + '.s'))}</small></span></button>`).join('')}</div>
     <div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
     <div class="stbar"><b class="stl">${esc(t('h.levels'))}</b><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .setsw button').forEach(b => { b.onclick = () => { if (b.dataset.set === DB.set) return; useSet(b.dataset.set); save(); renderHome(); }; });
-  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l, k: OPEN_AT }), b); return; } openLevel(l); }; });
+  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l, k: openAt(l) }), b); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   // (phones, one row a chapter) a long name (de, ru …) steps down to 12 px rather than being cut
   requestAnimationFrame(fitNames);
@@ -653,7 +668,7 @@ function demoLoop(id) {
   const next = () => {
     if (!alive() || !demoB.puzzle || demoB.cleared) return;
     const st = demoB.state, K = HE.knowFrom(P, st.open); for (let i = 0; i < P.N; i++) if (st.flag[i]) K[i] = 2;
-    const s = HE.step(P, K); if (!s) return;
+    const s = P.v ? MinesVariant.step(P, K) : HE.step(P, K); if (!s) return;
     const acts = s.mines.filter(i => !st.flag[i]).map(i => ['flag', i]).concat(s.safe.filter(i => !st.open[i]).map(i => ['open', i]));
     let k = 0; const go = () => { if (!alive() || demoB.cleared) return; if (k >= acts.length) { setTimeout(next, 260); return; } const [a, i] = acts[k++]; if (a === 'open' && demoB.state.open[i]) { go(); return; } demoB.act(a, i); setTimeout(go, a === 'flag' ? 210 : 300); };
     go();
@@ -668,7 +683,8 @@ function openLevel(l) {
   curLevel = l; show('level');
   const L = STAGES.levels[l];
   $('#lvTitle').innerHTML = `<small>${esc(LVW())} ${l + 1} · ${clearedIn(l)}/${L.s.length} · ★ ${starsIn(l)}/${L.s.length * 3}</small><b>${esc(lvName(l))}</b>`;
-  { const k = lvTech(L); $('#lvInfo').innerHTML = `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`; }
+  { const k = lvTech(L), r = lvRule(L); $('#lvInfo').innerHTML = (r ? `<button type="button" class="rtag vr ${r}" id="lvRule">${RULE_IC[r]}${esc(t('vr.' + r))}</button>` : '') + `<span class="rtag t${k}">${TECH_IC[k]}${esc(t('tech.' + k))}</span><span class="rtag sz">${MUSH_IC}${lvRange(L)}</span>`;
+    const rb = $('#lvRule'); if (rb) rb.onclick = () => ruleCard(r); }
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><i class="stcv"></i><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
@@ -821,7 +837,9 @@ function setupPlay(P, head) {
   // a technique met for the first time (stages): a card that explains it, with its lesson
   const k = P.k || 1;
   // (2026-12-07: a course's first chapter is open from the start) the techniques up to this one that were skipped are explained with it
-  const ks = []; if (G.mode === 'stage') for (let j = 2; j <= k; j++) if (!DB.seenTech[j] && !STAGES.levels.some((L, i) => L.s.some((J, s) => rec(i, s) && (J.k || 1) >= j))) ks.push(j);
+  const vr = G.mode === 'stage' && G.P.v;
+  if (vr && !DB.vseen[vr]) { DB.vseen[vr] = 1; save(); setTimeout(() => ruleCard(vr, true), 380); return; }
+  const ks = []; if (G.mode === 'stage' && !vr) for (let j = 2; j <= k; j++) if (!DB.seenTech[j] && !STAGES.levels.some((L, i) => L.s.some((J, s) => rec(i, s) && (J.k || 1) >= j))) ks.push(j);
   if (ks.length) { ks.forEach(j => { DB.seenTech[j] = 1; }); save(); setTimeout(() => techCard(ks), 380); }
   else if (G.mode === 'stage' && G.l === 0 && G.s < 2) setTimeout(() => tip(t('g.first'), 4200), 500);
 }
@@ -887,17 +905,19 @@ function sideInfo() {
     const L = STAGES.levels[G.l], n = L.s.length, k = lvTech(L), g = GROUPS.find(x => x[0] === grpOf(L)) || GROUPS[0]; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
     h += `<div class="psbox pshead"><small style="--tc:${g[1]}">${esc(LVW())} ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(lvName(G.l))}</b></div>`;
     if (G.par) h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${fmt(G.par)}</b><span class="psm" id="pParM"><i></i></span></div>`;
+    if (lvRule(L)) h += `<div class="psbox"><small>${esc(t('vr.this'))}</small><button type="button" class="pstech" data-vr="${L.r}"><span class="rcic vr ${L.r}">${RULE_IC[L.r]}</span><span>${esc(t('vr.' + L.r))}</span></button></div>`;
     h += `<div class="psbox"><small>${esc(t('lx.tech'))}</small><button type="button" class="pstech" data-tk="${k}"><span class="rcic t${k}">${TECH_IC[k]}</span><span>${esc(t('tech.' + k))}</span></button></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
   } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
   else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
   el.innerHTML = h;
+  el.querySelectorAll('[data-vr]').forEach(b => { b.onclick = () => ruleCard(b.dataset.vr); });
   el.querySelectorAll('[data-tk]').forEach(b => { b.onclick = () => { if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(+b.dataset.tk)); }; });
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = pz(J);
   G = { mode: 'stage', set: DB.set, l, s, par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, done: false };
-  if (DB.set === 'classic') DB.last = [l, s]; else DB.lastH = [l, s]; save();
+  if (DB.set === 'classic') DB.last = [l, s]; else if (DB.set === 'var') DB.lastV = [l, s]; else DB.lastH = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
 }
 function playDaily(k) {
@@ -911,7 +931,7 @@ function playDaily(k) {
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
 // the key names the board's data too (stages.json v3 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
-const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : 'h1:') + G.l + '-' + G.s) : '';
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : G.set === 'var' ? 'v' + VAR_V + ':' : 'h1:') + G.l + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
@@ -921,7 +941,7 @@ function saveCur() {
 }
 function restoreCur(P) {
   const c = DB.cur; if (!c || c.k !== curKey()) return null;
-  if (G && G.mode === 'stage' && DB.set !== 'classic' && (c.hv || 2) !== HIVE_V) return null;
+  if (G && G.mode === 'stage' && DB.set === 'hive' && (c.hv || 2) !== HIVE_V) return null;
   if (G && G.mode === 'stage' && DB.set === 'classic' && (c.cv || 3) !== CLASSIC_V) return null;   // a board of the hive half-way before its boards were made again
   try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; if (!st.open[i]) { st.open[i] = 1; st.opened++; } }   /* (2026-12-06) a hive board's voids are open already in a new state: counted twice, a resumed board cleared 12〜30 cells early */ if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
 }
@@ -930,6 +950,36 @@ function techCard(ks) {
   openModal(`<div class="rcard">${ks.map(k => `<div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>`).join('')}
     <div class="mact"><button class="btn ghost" id="rcRules">${esc(t('les.open'))}</button><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'sm');
   $('#rcOk').onclick = closeModal; $('#rcRules').onclick = () => { closeModal(); if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(k)); };
+}
+// (変わり種) a rule's card: what its special cell counts, with a small picture of the cells it counts (the first board of the rule
+// opens with it; the rule's tag in the list and beside the board open it again)
+function ruleSvg(r) {
+  // a patch of the hive (pointy top, odd rows half a cell right): the special cell in the middle, the cells it counts tinted
+  const W = 7, H = 5, cx = 3, cy = 2, R = 10, S3 = Math.sqrt(3), at = (x, y) => [14 + (x + (y & 1) * .5) * S3 * R, 14 + y * 1.5 * R];
+  const id = (x, y) => y * W + x, nbr = (x, y) => (y & 1 ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]]).map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H);
+  const cnt = new Set(), bees = new Set();
+  if (r === 'far') { nbr(cx, cy).forEach(([a, b]) => { cnt.add(id(a, b)); nbr(a, b).forEach(([c, d]) => cnt.add(id(c, d))); }); cnt.delete(id(cx, cy)); [[1, 1], [4, 3], [5, 2], [0, 4]].forEach(([a, b]) => bees.add(id(a, b))); }
+  else if (r === 'line') { for (let x = cx + 1; x < W; x++) cnt.add(id(x, cy)); [[5, 2], [2, 1], [4, 3]].forEach(([a, b]) => bees.add(id(a, b))); }
+  else { nbr(cx, cy).forEach(([a, b]) => cnt.add(id(a, b))); [[2, 1], [4, 2]].forEach(([a, b]) => bees.add(id(a, b))); }
+  const num = [...bees].filter(i => cnt.has(i)).length + (r === 'prank' ? 1 : 0);   // the bees it counts (a prank says one more)
+  const hex = (x, y, rr) => { const [px, py] = at(x, y); return Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k - Math.PI / 2; return (px + rr * Math.cos(a)).toFixed(1) + ',' + (py + rr * Math.sin(a)).toFixed(1); }).join(' '); };
+  let h = '';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = id(x, y), [px, py] = at(x, y), mid = x === cx && y === cy;
+    h += `<polygon points="${hex(x, y, R * .93)}" class="${mid ? 'mid' : cnt.has(i) ? 'cnt' : 'cap'}"/>`;
+    if (bees.has(i)) h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${R * .42}" class="bee${cnt.has(i) ? '' : ' out'}"/><path d="M${(px - R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}M${(px + R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}" class="bst"/>`;
+    if (mid && r === 'far') for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283 + .26; h += `<ellipse cx="${(px + Math.cos(a) * R * .58).toFixed(1)}" cy="${(py + Math.sin(a) * R * .58).toFixed(1)}" rx="${(R * .27).toFixed(1)}" ry="${(R * .12).toFixed(1)}" transform="rotate(${(a * 57.3).toFixed(0)} ${(px + Math.cos(a) * R * .58).toFixed(1)} ${(py + Math.sin(a) * R * .58).toFixed(1)})" class="pt"/>`; }
+    if (mid && r === 'far') h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * .46).toFixed(1)}" class="dc"/>`;
+    if (mid) h += `<text x="${px.toFixed(1)}" y="${(py + R * .36).toFixed(1)}" class="n">${num}</text>`; }
+  if (r === 'line') { const [px, py] = at(cx, cy); h += `<path d="M${(px + R * .55).toFixed(1)} ${(py - R * .3).toFixed(1)}l${R * .4} ${R * .3}l${-R * .4} ${R * .3}z" class="ah"/>`; }
+  if (r === 'prank') { const [px, py] = at(cx, cy); h += `<circle cx="${(px + R * .5).toFixed(1)}" cy="${(py - R * .45).toFixed(1)}" r="${R * .26}" class="tg"/>`; }
+  const [mx] = at(W - 1, 1);
+  return `<svg class="vrpic ${r}" viewBox="0 0 ${Math.ceil(mx + R + 14)} ${Math.ceil(at(0, H - 1)[1] + R + 12)}" aria-hidden="true">${h}</svg>`;
+}
+function ruleCard(r, first) {
+  openModal(`<div class="rcard vrcard ${r}"><div class="rc1"><div class="rcic vr ${r}">${RULE_IC[r]}</div><div>${first ? `<small class="rcnew">${esc(t('lx.new'))}</small>` : ''}<b>${esc(t('vr.' + r))}</b><p>${esc(t('vr.' + r + '.l'))}</p></div></div>
+    ${ruleSvg(r)}<p class="vrex">${esc(t('vr.' + r + '.ex'))}</p>
+    <div class="mact"><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'sm');
+  $('#rcOk').onclick = closeModal;
 }
 // a mushroom went off: one step back (★ up to 2 on a stage; +10 s on today's boards and time attack), see the answer, or start again
 function failCard() {
@@ -1086,7 +1136,7 @@ let lvxT = [];
 function levelIntro(l, done) {
   let el = $('#lvx'); if (!el) { el = document.createElement('div'); el.id = 'lvx'; el.className = 'lvx'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   lvxT.forEach(clearTimeout); lvxT = [];
-  const c = jCss(l), nr = newRules(l), rs = l === 0 ? [] : RULES_OF(l), word = t('lvw').toUpperCase();
+  const c = jCss(l), vr = lvRule(STAGES.levels[l]), nr = vr ? [] : newRules(l), rs = vr || l === 0 ? [] : RULES_OF(l), word = t('lvw').toUpperCase();
   el.style.cssText = `--j0:${c[0]};--j1:${c[1]};--j2:${c[2]};--j3:${c[3]};--j4:${c[4]}`;
   el.innerHTML = `<div class="lvxbg"></div><div class="lvxin">
     <div class="lvxw">${[...word].map((ch, i) => `<span style="--d:${80 + i * 35}ms">${ch}</span>`).join('')}</div>
@@ -1095,6 +1145,7 @@ function levelIntro(l, done) {
       <path d="M10 26C60 8 104 34 150 20S236 6 290 18" pathLength="1"/><circle class="h" cx="290" cy="18" r="5"/></svg>
     <div class="lvxname">${esc(lvName(l))}</div>
     ${rs.length ? `<div class="lvxrule${nr.length ? ' new' : ''}">${nr.length ? `<em>${esc(t('lx.new'))}</em>` : `<em class="mix">${esc(t('lx.tech'))}</em>`}${(nr.length ? nr : rs).map(x => `<div class="lvxr1"><span class="rcic t${x}">${TECH_IC[x]}</span><span><b>${esc(t('tech.' + x))}</b>${nr.length ? `<small>${esc(t('tech.' + x + '.s'))}</small>` : ''}</span></div>`).join('')}</div>` : ''}
+    ${vr ? `<div class="lvxrule${grpHead(l) ? ' new' : ''}"><em${grpHead(l) ? '' : ' class="mix"'}>${esc(t(grpHead(l) ? 'lx.new' : 'vr.this'))}</em><div class="lvxr1"><span class="rcic vr ${vr}">${RULE_IC[vr]}</span><span><b>${esc(t('vr.' + vr))}</b><small>${esc(t('vr.' + vr + '.s'))}</small></span></div></div>` : ''}
     <div class="lvxskip">${esc(t('lx.skip'))}</div></div>`;
   el.hidden = false; el.classList.remove('out', 'ff'); void el.offsetWidth; el.classList.add('on');
   if (SND.level) SND.level(l); hapt([10, 50, 18]);
@@ -1123,7 +1174,10 @@ function doHint() {
   if (!h) { tip(t('g.noHint2')); return; }
   if (G.mode !== 'stage') G.pen = (G.pen || 0) + 15000; else { DB.hints--; save(); }
   G.hintUsed++;
-  const say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
+  let say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
+  // (変わり種) when a special number is among those it reads: what that number counts, and its cells shown on the board
+  const vf = G.P.mk && h.tech ? (h.from || []).find(i => G.P.mk[i] >= 3) : undefined;
+  if (vf != null) { const sep = /^(ja|zh)/.test(LANG) ? '' : ' '; say = t('vh.' + { 3: 'far', 4: 'prank', 5: 'line' }[G.P.mk[vf]]) + sep + t(h.safe.length ? 'vh.s' : 'vh.m'); if (board.peek) board.peek(vf, 4600); }
   tip(say, 4600, true);   // ネクタ reads the hint
   board.showHint(h); updCtl(); saveCur();
   if (SND.hint) SND.hint();
@@ -1374,9 +1428,11 @@ async function boot() {
   try {
     const [C, Hv] = await Promise.all([fetch('stages.json?v=' + (window.MINES_STAGES_V || CLASSIC_V)).then(r => r.json()), fetch('hive.json?v=' + (window.MINES_HIVE_V || HIVE_V)).then(r => r.json())]);
     [C, Hv].forEach(X => { if (X.chapters && !X.levels) X.levels = X.chapters; });
-    SETS = { classic: C, hive: Hv };
+    SETS = { classic: C, hive: Hv, var: null };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
-  useSet(DB.set === 'classic' ? 'classic' : 'hive');
+  // (変わり種) a chapter a size of each rule's 30 boards (10 small, 10 middle, 10 large), each rule its own course
+  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VAR_V).then(r => r.json()); const lv = []; VRULES.forEach(r => { const S = V.sets.find(x => x.k === r); if (!S) return; for (let z = 0; z < 3; z++) lv.push({ g: VGRP[r], r, z: z + 1, s: S.s.slice(z * 10, z * 10 + 10) }); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
+  useSet(SETS[DB.set] ? DB.set : 'hive');
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.MinesMetaInit) M = MinesMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: (I, bp) => { applyTheme(I); if (board) board.setSkin(bp); if (demoB) demoB.setSkin(bp); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
