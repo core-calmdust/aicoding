@@ -2537,7 +2537,7 @@
       const blur = mk({ t: { value: null }, d: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * .2270; '
         + 'c += (texture2D(t, vUv + d * 1.3846) + texture2D(t, vUv - d * 1.3846)) * .3162; c += (texture2D(t, vUv + d * 3.2308) + texture2D(t, vUv - d * 3.2308)) * .0703; gl_FragColor = c; }');
       // what glows: the light above what the tone curve can show (× the exposure — a snowfield in daylight is not a lamp)
-      const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.95, 2.4, l) / ex, 1.); }');
+      const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.8, 2., l) / ex, 1.); }');
       // shafts of light: what glows, smeared toward the sun
       const rays = mk({ t: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
         + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; acc += texture2D(t, clamp(u, 0., 1.)).rgb * w; ws += w; w *= .9; } gl_FragColor = vec4(acc / ws, 1.); }');
@@ -2550,7 +2550,7 @@
         + 'vec2 r = wr / (-P.z * pr * 2.); float a0 = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832, occ = 0.;\n'
         + 'for (int i = 0; i < 10; i++) { float fi = (float(i) + .5) / 10., an = a0 + float(i) * 2.4; vec3 Q = pAt(vUv + vec2(cos(an), sin(an)) * r * sqrt(fi)) - P; float d = length(Q);\n'
         + 'occ += max(0., dot(N, Q) / max(d, 1e-4) - .15) * smoothstep(wr * 2.2, wr * .4, d); }\n'
-        + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 2.1, 0., 1.)), 1.); }');
+        + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 3.2, 0., 1.)), 1.); }');
       ao.extensions = { derivatives: true };
       const comp = mk({ ao: { value: null }, sun: { value: new TT.Vector2() }, sc: { value: new TT.Vector3() }, asp: { value: 1 }, t: { value: null }, dep: { value: null }, s1: { value: null }, s2: { value: null }, bl: { value: null }, ry: { value: null }, nf: { value: new TT.Vector2(1, 100) }, zf: { value: 10 }, rk: { value: 0 }, tm: { value: 0 } },
         'uniform sampler2D t, dep, s1, s2, bl, ry, ao; uniform vec2 nf, sun; uniform vec3 sc; uniform float zf, rk, tm, asp; varying vec2 vUv;\n'
@@ -2560,14 +2560,14 @@
         + 'float zn = texture2D(dep, vUv).x * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - zn * (nf.y - nf.x));\n'                          // how far this pixel is
         + 'float coc = max(smoothstep(zf * 1.45, zf * 3.4, z), smoothstep(zf * .5, zf * .26, z) * .8);\n'                                     // out of focus: far beyond the course, right under the lens
         + 'c = max(c + (c - a1) * .5 * (1. - smoothstep(0., .3, coc)), 0.);\n'
-        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.5, .52, .62), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
+        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.34, .38, .52), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
         + 'c = mix(c, a1, smoothstep(0., .45, coc)); c = mix(c, a2, smoothstep(.4, 1., coc));\n'
-        + 'c += texture2D(bl, vUv).rgb * .85 + texture2D(ry, vUv).rgb * rk;\n'
+        + 'c += texture2D(bl, vUv).rgb * 1.15 + texture2D(ry, vUv).rgb * rk;\n'
         + 'c += sc * pow(clamp(1. - length((vUv - sun) * vec2(asp, 1.)) / 1.7, 0., 1.), 3.);\n'                                             // the sun's side of the picture: flooded with its light                                                               // the glow, the shafts
         + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n'
-        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .24);\n'                                                    // the grade: a firmer curve,
-        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.16);\n'                                                         // fuller colour,
-        + 'c *= mix(vec3(.95, 1., 1.07), vec3(1.05, 1.01, .93), smoothstep(.1, .8, l));\n'                                                    // cool shadows, warm lights
+        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .3);\n'                                                    // the grade: a firmer curve,
+        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.24);\n'                                                         // fuller colour,
+        + 'c *= mix(vec3(.9, .98, 1.12), vec3(1.08, 1.02, .9), smoothstep(.08, .75, l));\n'                                                    // cool shadows, warm lights
         + 'c *= 1. - .24 * smoothstep(.7, 1.5, length(p));\n'                                                                                // darker corners
         + 'gl_FragColor.rgb = max(c, 0.);\n#include <colorspace_fragment>\n'
         + 'gl_FragColor.rgb += (fract(sin(dot(vUv + fract(tm), vec2(12.9898, 78.233))) * 43758.5453) - .5) * .014; }');                       // a grain so fine it only kills the banding
@@ -2592,7 +2592,7 @@
       // the sun on the screen (the light that casts the shadows); behind the lens: no shafts
       let rk = 0; scene.traverse(o => { if (rk || !o.isDirectionalLight || !o.castShadow || !o.visible || !(o.intensity > 0)) return;
         const dir = M.v3.copy(o.position).sub(o.target.position).normalize(), fw = cam.getWorldDirection(M.v4), dt = dir.dot(fw); if (dt < .12) return;
-        const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = .5 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.1 * Math.min(1.5, o.intensity) * rk * 2); });
+        const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = 1.1 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.11 * Math.min(2, o.intensity) * rk); });
       if (rk) { M.rays.uniforms.t.value = S.f.texture; draw(M.rays, S.e); }
       const U = M.comp.uniforms, fw = cam.getWorldDirection(M.v4), pe = cam.projectionMatrix.elements, zfo = fw.y < -.05 ? Math.max(cam.near * 2, (cam.position.y - camLook) / -fw.y) : 1e4;
       { const A = M.ao.uniforms; A.dep.value = S.rt.depthTexture; A.nf.value.set(cam.near, cam.far); A.pr.value.set(1 / pe[0], 1 / pe[5]); A.wr.value = Math.min(zfo, 200) * .03; draw(M.ao, S.g); bl(S.g, S.g2, 1.2 / S.g.width, 0); bl(S.g2, S.g, 0, 1.2 / S.g.height); }
@@ -2762,6 +2762,7 @@
       ['tris · scene', idle ? '<b>0</b>  (停止中 · 描画なし)' : `<b>${fmt(all.tri)}</b>  (drawn ${fmt(info.render.triangles)})`],
       ['tris · room', `<b${warn(room.tri, BUD.room)}>${fmt(room.tri)}</b> / ${fmt(BUD.room)}`],
       ['tris · board', `<b${warn(board.tri, BUD.board)}>${fmt(board.tri)}</b> / ${fmt(BUD.board)}`],
+      ['fx', fxOn ? (fxBad ? '<b style="color:#ff8a7a">failed → off</b>' : fxS ? '<b>on</b>' : 'on (not this view)') : 'off'],
       ['tris · other', `<b>${fmt(idle ? 0 : Math.max(0, all.tri - room.tri - board.tri))}</b>  (景色・駒台など)`],   // (2026-12-07 ユーザー：盤の数に対してシーンが多い → what is neither the room nor the board: a game's own scenery (フリックリンクスの景色) and the like)
       ['meshes', `scene ${all.mesh} · room ${room.mesh} · board ${board.mesh}` + (all.inst ? ` · inst ${all.inst}` : '')],
       ['points / lines', fmt(all.pts)],

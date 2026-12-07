@@ -262,8 +262,10 @@
     // (2026-12-07 ユーザー：ライティングのリッチさ) with the screen effects on, the land is lit harder: a stronger sun and less of the sky's even
     // fill — what the sun reaches goes over what the tone curve shows (it glows), what it does not stays deep (and cool, by the grade)
     function fxLight() { const k = fxOn && sceneOn, sc = T3._scene && T3._scene(); if (!scen || !sc) return;
-      scen.children.forEach(L => { if (!L.isHemisphereLight) return; if (L.userData.i0 == null) L.userData.i0 = L.intensity; L.intensity = L.userData.i0 * (k ? .82 : 1); });
-      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (L.isDirectionalLight && L.castShadow && lit0.has(L)) L.intensity = I * (k ? 1.4 : 1); }); kick(200); }
+      scen.children.forEach(L => { if (!L.isHemisphereLight) return; if (L.userData.i0 == null) L.userData.i0 = L.intensity; L.intensity = L.userData.i0 * (k ? .72 : 1); });
+      // (同日 ユーザー：そんなに大きな違いを感じられない → 第3版) the sun lower in the sky too (longer shadows across the course), and stronger still
+      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (!(L.isDirectionalLight && L.castShadow && lit0.has(L))) return; L.intensity = k ? Math.max(I, Math.min(I * 1.8, 2.7)) : I;
+        const d = L.position.length() || 20; if (k) L.position.set(-.6, .62, -.46); else L.position.set(-.42, .82, -.38); L.position.normalize().multiplyScalar(d); }); kick(400); }
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
       const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
