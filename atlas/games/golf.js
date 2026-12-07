@@ -1006,6 +1006,6 @@
 
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.golf = { ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
-    sizes: [1, 3, 9, 101, 103, 109], size0: 3, sizeLabel, sizeName, levelInfo, dailyHtml, dailyDone, dailyNext, bookSheet, pending: null, start, TX, L14, SND, COLOR,
+    sizes: [1, 3, 9, 101, 103, 109], size0: 3, shortSize: z => z % 100 === 1,   /* (2026-12-07 ユーザー：1ホール制ではアトラモがもらえない) */ sizeLabel, sizeName, levelInfo, dailyHtml, dailyDone, dailyNext, bookSheet, pending: null, start, TX, L14, SND, COLOR,
     tabName: (m, l) => m === 'puzzle' ? tx(l, 'stages') : null };
 })();
