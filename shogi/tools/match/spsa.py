@@ -8,6 +8,8 @@
   python3 tools/match/spsa.py test [--work ~/shogi-spsa] [--ms 300 | --nodes N] [--procs 6] [--games 80] [--set "2=80,16=120"]
       a match of a setting (default: the tuned values in spsa.json, rounded) against the engine's defaults; Elo with a 95% range.
 
+  python3 tools/match/spsa.py clock [--fischer 5000,100 | --byo 3000,200] [--set "1=40"] [--vs "0=0/5=0"] [--procs 6] [--games 100]
+      thinking on a clock (engine.c TM): the candidate's constants against the other side's, the same clock for both.
   python3 tools/match/spsa.py book [--ms 100 | --nodes N] [--procs 6] [--games 100]
       the site's opening book (book.json): the engine with the book against itself without it, from the start position.
   python3 tools/match/spsa.py tune --yo ~/shogi-yo-ours/yo-ours --table sing|v6 [--base "85=1,91=1,92=2,55=1"] [--nodes 80000 --yo-nodes 40000] --procs 10
@@ -205,7 +207,7 @@ def elo(w, l, d):
     return f'+{w} -{l} ={d}  score {s:.3f}  Elo {f(s):+.0f} ({f(s - e):+.0f} .. {f(s + e):+.0f})'
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['tune', 'test', 'book'])
+    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['tune', 'test', 'book', 'clock'])
     ap.add_argument('--work', default=os.path.expanduser('~/shogi-spsa')); ap.add_argument('--ms', type=int, default=0)
     ap.add_argument('--procs', type=int, default=6); ap.add_argument('--iters', type=int, default=600)
     ap.add_argument('--lr', type=float, default=0.5); ap.add_argument('--games', type=int, default=80); ap.add_argument('--set', default='')
@@ -213,6 +215,7 @@ def main():
     ap.add_argument('--threads', type=int, default=1, help='both sides search on this many threads (the MT build; since 2026-11-19 its defaults are search v5 with Lazy SMP helpers — search v4 with YBW: 44=0 and its numbers)')
     ap.add_argument('--threads-vs', type=int, default=0, help='test: the threads of the other side (default: --threads). With --vs: what the threads give to one search')
     ap.add_argument('--vs', default='', help='test: the parameters of the other side (default: nothing sent, the engine defaults)')
+    ap.add_argument('--fischer', default='', help='clock: main,inc (ms)'); ap.add_argument('--byo', default='', help='clock: main,byoyomi (ms)')
     ap.add_argument('--table', default='v4', choices=sorted(TABLES)); ap.add_argument('--base', default='', help='parameters fixed on both sides in tune, and added to the candidate in test ("44=1,45=1")')
     ap.add_argument('--nodes', type=int, default=0, help='test: nodes per move instead of time (what the node-limited levels see)')
     ap.add_argument('--yo', default='', help="tune / test AGAINST YaneuraOu's search with our evaluation (the binary of tools/match/yo-ours.sh, e.g. ~/shogi-yo-ours/yo-ours): theta+ and theta- each play it, ours at --nodes (default 80000), it at --yo-nodes (40000). What self-play cannot see.")
@@ -233,6 +236,28 @@ def main():
     defaults = {k: d for _, k, d, _, _, _ in PARAMS}
 
     yo = os.path.expanduser(a.yo)
+    if a.mode == 'clock':
+        # (2026-12-08) thinking on a clock (engine.c clock_begin, TM): both sides get the same clock, --fischer main,inc or
+        # --byo main,byoyomi (ms); --set: the clock constants of the candidate ("" = the defaults), --vs: of the other side
+        # ("0=0" = the plain share that was there before); several --vs, apart by "/", are played one after the other.
+        tcarg = ['--clock', a.byo] if a.byo else ['--fischer', a.fischer or '5000,100']
+        for vs in (a.vs or '0=0').split('/'):
+            ps = []; print(f'clock {" ".join(tcarg)}: [{a.set or "defaults"}] vs [{vs or "defaults"}], {a.games * a.procs} games', flush=True)
+            for i in range(a.procs):
+                r = (i * a.games // 2) % len(ops); f = tempfile.NamedTemporaryFile('w', suffix=f'-c{i}.txt', delete=False); f.write(''.join(ops[r:] + ops[:r])); f.close()
+                A, B = (a.set, vs) if i % 2 == 0 else (vs, a.set)
+                cmd = [um, site, '100ms', kp, a.work, str(a.games), '--openings', f.name] + tcarg
+                for kv in B.split(','):
+                    if kv: cmd += ['--opt', 'TM' + kv]
+                ps.append(((subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=dict(os.environ, KPNET=site, TMSET=A)), f.name), i % 2 == 0))
+            W = L = D = T = 0
+            for (p, fn), candInUm in ps:
+                out = p.communicate()[0]; T += out.count('on time'); p2 = subprocess.Popen(['echo', out], stdout=subprocess.PIPE, text=True); w, l, d = result(p2, fn)
+                if candInUm: W += w; L += l
+                else: W += l; L += w
+                D += d
+            print(f'[{a.set or "defaults"}] vs [{vs or "defaults"}]:', elo(W, L, D), f'  (lost on time: {T})', flush=True)
+        return
     if a.mode == 'book':
         # (2026-12-08) the site's opening book: the same engine with the book (shogi/book.json, as index.html bookMove():
         # start position, up to 30 moves, a move drawn by its count) against itself without it, at --ms or --nodes a move.

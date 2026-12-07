@@ -190,6 +190,7 @@ static int cmd_usi(void) {
 #ifdef MT
     else if (!strncmp(line, "setoption name Threads value ", 29)) { int n = atoi(line + 29); if (n > MT_SLOTS) n = MT_SLOTS; if (n > kpThreads) { int from = kpThreads; kpThreads = n; kpStartHelpers(from); } }
 #endif
+    else if (!strncmp(line, "setoption name TM", 17)) { int k, v; if (sscanf(line + 17, "%d value %d", &k, &v) == 2) set_tm(k, v); }   /* a constant of the clock (engine.c TM) */
     else if (!strncmp(line, "setoption name Param", 20)) { int k, v; if (sscanf(line + 20, "%d value %d", &k, &v) == 2) set_param(k, v); }   /* a search parameter (engine.c set_param): for tools/match/spsa.py */
     else if (!strcmp(line, "usinewgame")) { tt_clear(); reset_search(); }
     else if (!strncmp(line, "position startpos", 17)) {
@@ -198,7 +199,9 @@ static int cmd_usi(void) {
     } else if (!strncmp(line, "go", 2)) {
       double byo = 0; char *q = strstr(line, "byoyomi"); if (q) byo = atof(q + 8);
       replay();
-      int m = nodeLim ? kpSearch(0, nodeLim) : kpSearch(timeMs ? timeMs : byo > 0 ? byo * 0.9 : 1000, 0);
+      /* (2026-12-08) a clock (btime / wtime with binc / winc or byoyomi): engine.c's clock_begin, 50 ms kept for the pipe */
+      double left = 0, inc = 0; { char *b = strstr(line, side ? "wtime" : "btime"), *c = strstr(line, side ? "winc" : "binc"); if (b) left = atof(b + 6); if (c) inc = atof(c + 5); }
+      int m = nodeLim ? kpSearch(0, nodeLim) : timeMs ? kpSearch(timeMs, 0) : left > 0 || inc > 0 ? kpSearch(clock_begin(left, inc, byo, nh, 50), 0) : kpSearch(byo > 0 ? byo * 0.9 : 1000, 0);
       if (!m || resScore <= -(MATE - MAXPLY)) printf("bestmove resign\n");
       else { char b[8]; toUsi(m, b); printf("info depth %d score cp %d\nbestmove %s\n", res[1], (int)resScore, b); }
     } else if (!strcmp(line, "quit")) break;

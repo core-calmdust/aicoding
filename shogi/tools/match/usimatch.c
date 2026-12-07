@@ -196,12 +196,13 @@ static void eStart(const char *path, const char *dir, char **opts, int nopt) {
   fprintf(toE, "isready\n"); fflush(toE);
   if (!readUntil("readyok", line, sizeof line)) { fprintf(stderr, "the USI engine stopped while loading\n"); exit(2); }
 }
-static int fBase, fInc; static double clk[2];   /* --fischer: the clocks by colour (0 = sente), ms */
+static int fBase, fInc, fByo; static double clk[2];   /* --fischer: the clocks by colour (0 = sente), ms */
 static int eMove(int byoyomi, char *out) {   /* 1 move, 0 resign, 2 declares a win */
   char line[8192];
   fprintf(toE, "position startpos moves");
   for (int i = 0; i < nh; i++) { char b[8]; toUsi(hist[i], b); fprintf(toE, " %s", b); }
-  if (fBase) fprintf(toE, "\ngo btime %d wtime %d binc %d winc %d\n", (int)clk[0], (int)clk[1], fInc, fInc);
+  if (fBase && fByo) fprintf(toE, "\ngo btime %d wtime %d byoyomi %d\n", (int)(clk[0] > 0 ? clk[0] : 0), (int)(clk[1] > 0 ? clk[1] : 0), fByo);
+  else if (fBase) fprintf(toE, "\ngo btime %d wtime %d binc %d winc %d\n", (int)clk[0], (int)clk[1], fInc, fInc);
   else fprintf(toE, "\ngo btime 0 wtime 0 byoyomi %d\n", byoyomi);
   fflush(toE);
   if (!readUntil("bestmove", line, sizeof line)) { fprintf(stderr, "the USI engine stopped\n"); exit(2); }
@@ -226,6 +227,7 @@ int main(int argc, char **argv) {
   { const char *lf = getenv("LINEAR");   /* LINEAR=<weights.bin, unpacked>: the linear evaluation of the site's 12-9 kyu levels instead of the net */
     if (lf) { FILE *w = fopen(lf, "rb"); if (!w) { fprintf(stderr, "LINEAR: no %s\n", lf); return 1; } fread(weights_ptr(), 2, NFEAT, w); fclose(w); nue_enable(0); tt_clear(); } }
   { const char *bf = getenv("BOOK"); if (bf) bkLoad(bf); }
+  { const char *ts = getenv("TMSET"); int k, v, q; while (ts && sscanf(ts, "%d=%d%n", &k, &v, &q) == 2) { set_tm(k, v); ts += q; if (*ts == ',') ts++; } }   /* TMSET="0=0": our side's clock constants (engine.c TM) */
   { const char *ps = getenv("PARAMS"); int k, v, q; while (ps && sscanf(ps, "%d=%d%n", &k, &v, &q) == 2) { set_param(k, v); ps += q; if (*ps == ',') ps++; } }   /* PARAMS="44=1,45=1": search parameters of our side, in every mode */
   { const char *pw = getenv("PRIORW");   /* PRIORW=<file of floats>: the learned prior of quiet moves (engine.c P69) */
     if (pw) { FILE *w = fopen(pw, "rb"); if (!w) { fprintf(stderr, "PRIORW: no %s\n", pw); return 1; } fread(prior_ptr(), 4, PRI_NW, w); fclose(w); prior_enable(1); } }
@@ -332,6 +334,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[a], "--param")) { int k, v; if (sscanf(argv[++a], "%d=%d", &k, &v) == 2) set_param(k, v); }   /* our side's search parameter (engine.c set_param) */
     else if (!strcmp(argv[a], "--threads")) nThreads = atoi(argv[++a]);
     else if (!strcmp(argv[a], "--fischer")) { if (sscanf(argv[++a], "%d,%d", &fBase, &fInc) != 2 || fBase <= 0) { fprintf(stderr, "--fischer baseMs,incMs\n"); return 1; } }
+    else if (!strcmp(argv[a], "--clock")) { if (sscanf(argv[++a], "%d,%d", &fBase, &fByo) != 2 || fBase <= 0 || fByo <= 0) { fprintf(stderr, "--clock mainMs,byoyomiMs\n"); return 1; } }   /* main time, then byoyomi a move */
   }
   static char ops[400][256]; int nops = 0;
   if (opf) { FILE *f = fopen(opf, "r"); if (f) { while (nops < 400 && fgets(ops[nops], sizeof ops[0], f)) if (strlen(ops[nops]) > 3) nops++; fclose(f); } }
@@ -366,10 +369,11 @@ int main(int argc, char **argv) {
       if (m) { hist[nh++] = m; continue; }   /* a book move (BOOK): nobody is asked */
       if (ours) {
         if (fBase) {
-          double cap = fInc + clk[side] / 25; if (cap > clk[side] - 300) cap = clk[side] - 300; if (cap < 50) cap = 50;
+          double cap = clock_begin(clk[side], fInc, fByo, ply, 20);   /* (2026-12-08) engine.c's clock; TMSET="0=0": the plain share */
           double t0 = js_now(); m = ourSearch(cap, 0); double el = js_now() - t0;
-          clk[side] -= el; usedO += el; nO++; if (clk[side] < 0) { flag = 1; result = -1; break; }
-          clk[side] += fInc;
+          usedO += el; nO++;
+          if (fByo) { if (el > clk[side] + fByo) { flag = 1; result = -1; break; } clk[side] = el > clk[side] ? 0 : clk[side] - el; }
+          else { clk[side] -= el; if (clk[side] < 0) { flag = 1; result = -1; break; } clk[side] += fInc; }
         } else if (usPath) {
           char mv[16]; eSwap(); int r = eMove(usByo, mv); eSwap();
           if (r == 2) { result = 1; break; }
@@ -380,7 +384,9 @@ int main(int argc, char **argv) {
       } else {
         const int sd = side; double t0 = js_now();
         char mv[16]; int r = eMove(byo, mv);
-        if (fBase) { double el = js_now() - t0; clk[sd] -= el; usedE += el; nE++; if (clk[sd] < -500) { flag = 2; result = 1; break; } clk[sd] += fInc; }   /* (500 ms of grace: the pipe) */
+        if (fBase) { double el = js_now() - t0; usedE += el; nE++;
+          if (fByo) { if (el > clk[sd] + fByo + 500) { flag = 2; result = 1; break; } clk[sd] = el > clk[sd] ? 0 : clk[sd] - el; }
+          else { clk[sd] -= el; if (clk[sd] < -500) { flag = 2; result = 1; break; } clk[sd] += fInc; } }   /* (500 ms of grace: the pipe) */
         if (r == 0) { result = 1; break; }
         if (r == 2) { result = -1; break; }   /* (entering-king win declared by the engine) */
         replay(); m = fromUsi(mv);
