@@ -35,6 +35,11 @@
     tr: { sns: 'Sosyal medyada paylaş', snsT: 'Resim kopyalandı — gönderine yapıştır', btn: 'Sonucu paylaş', h: 'Sonucunu paylaş', share: 'Paylaş', save: 'Resmi kaydet', copy: 'Resmi kopyala', copyT: 'Metni kopyala', copied: 'Kopyalandı', saved: 'Kaydedildi', gacha: 'Gacha sonuçları', pzOk: 'Çözüldü!', you: 'Oyuncu' },
   };
   let O = {};
+  // the card's corner label: the series' name in the player's language (2026-12-07 ユーザー「右下の青い文字は全部世界のボドゲ大百科でOK」;
+  // the names are atlas/i18n.js 'title'). A game's own o.brand is not used for it any more.
+  const SERIES = { ja: '世界のボドゲ大百科', en: 'World Board Game Atlas', zh: '世界桌游大全', 'zh-TW': '世界桌遊大百科', ko: '세계의 보드게임 대전',
+    es: 'Atlas Mundial de Juegos de Mesa', fr: 'Atlas mondial des jeux de société', pt: 'Atlas Mundial de Jogos de Tabuleiro', de: 'Welt-Brettspielatlas',
+    hi: 'विश्व बोर्ड गेम एटलस', ar: 'أطلس ألعاب الطاولة', ru: 'Атлас настольных игр', id: 'Atlas Permainan Papan Dunia', tr: 'Dünya Masa Oyunları Atlası' };
   const L = () => O.lang || 'ja', X = k => (TX[L()] || TX.en)[k] || TX.en[k];
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -101,7 +106,7 @@
     const av = o.avatar ? await svgImg(o.avatar, 200) : null, nm = o.name || X('you');
     if (av) { g.save(); g.beginPath(); g.arc(tx + 42, y + 42, 42, 0, 7); g.closePath(); g.fillStyle = '#efe6d2'; g.fill(); g.clip(); const aw = av.naturalWidth || av.width, ah = av.naturalHeight || av.height, k = 84 / Math.min(aw, ah); g.drawImage(av, tx + (84 - aw * k) / 2, y + (84 - ah * k) / 2 * (ah > aw ? 0 : 1), aw * k, ah * k); g.restore(); }
     g.fillStyle = '#2b2b33'; fit(g, nm, 260, 32, 700); g.fillText(nm, tx + (av ? 100 : 0), y + 54);
-    const brand = o.brand || 'CALMDUST COLLECTION', url = String(o.url || location.href).replace(/^https?:\/\//, '').replace(/[?#].*$/, '');
+    const brand = SERIES[L()] || SERIES.en, url = String(o.url || location.href).replace(/^https?:\/\//, '').replace(/[?#].*$/, '');
     g.textAlign = 'right'; g.fillStyle = o.brandColor || col; g.font = `900 30px ${FONT}`; g.fillText(brand, W - 84, H - 66); const bw = g.measureText(brand).width;
     g.textAlign = 'left'; g.fillStyle = '#a39a86'; fit(g, url, W - 84 - bw - 40 - 84, 22, 700); g.fillText(url, 84, H - 68);
     return cv;
@@ -147,7 +152,7 @@
     const box = el.querySelector('.scts');
     let b = await jpg(cv, .86); if (b && b.size > 290 * 1024) b = await jpg(cv, .7); if (!b || b.size > 290 * 1024 || my !== seq) return null;
     const tok = await tsToken(box); if (my !== seq) return null;
-    const meta = { g: o.id, p: 1, l: L(), t: `${o.game ? o.game + ' — ' : ''}${o.head || ''}`, d: [o.tag, o.sub, o.brand || 'CALMDUST COLLECTION'].filter(Boolean).join(' · '), n: o.name || '' };
+    const meta = { g: o.id, p: 1, l: L(), t: `${o.game ? o.game + ' — ' : ''}${o.head || ''}`, d: [o.tag, o.sub, SERIES[L()] || SERIES.en].filter(Boolean).join(' · '), n: o.name || '' };
     const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
     try {
       const r = await fetch(CFG.api.replace(/\/$/, '') + '/up', { method: 'POST', body: b, signal: ac.signal, headers: { 'content-type': b.type, 'x-turnstile': tok, 'x-share-meta': encodeURIComponent(JSON.stringify(meta)) } });
