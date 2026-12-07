@@ -53,8 +53,15 @@ if (args.includes('--table')) {   // every result so far (edax-anchor.jsonl), on
   process.exit(0);
 }
 if (args.includes('--both') && (!+opt('clock', 0) || opt('opp', 'edax') === 'egaroucid')) { console.error('--both needs --clock, and Edax or Neural Reversi as the opponent'); process.exit(1); }
-const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : OPP === 'neural' ? 'Neural Reversi' : 'Edax'; if (!['edax', 'egaroucid', 'neural'].includes(OPP)) { console.error('--opp edax | egaroucid | neural'); process.exit(1); }
+const OPP = opt('opp', 'edax'), ONAME = OPP === 'egaroucid' ? 'Egaroucid' : OPP === 'neural' ? 'Neural Reversi' : OPP === 'lite' ? 'Neural Reversi Lite' : 'Edax'; if (!['edax', 'egaroucid', 'neural', 'lite'].includes(OPP)) { console.error('--opp edax | egaroucid | neural'); process.exit(1); }
 const NEURAL = process.env.NEURAL; if (OPP === 'neural' && (!NEURAL || !fs.existsSync(NEURAL))) { console.error('set NEURAL to Neural Reversi\'s cli (…/neural-reversi/target/release/cli)'); process.exit(1); }
+// --opp lite: Neural Reversi's browser version (neural-reversi-wasm, GPL v3 — an opponent only, nothing of it goes into the site), its wasm
+// run in node like ours: LITE = the folder of its node build (pkg-node or pkg-node-relaxed, with web.js). It has no clock and no way to set
+// up a position: --levels is its level (1-24, the midgame depth), each game is replayed into it from the initial position, so the openings
+// are --open-ply (10) random plies from a seed per pair, kept when our own search values them within --open-bal (3) discs (not op10.bin) or, with --book, the initial position. Its time is the wall time of
+// its moves (one thread). Compare at the same time used: our --clock set near its time a game.
+const LITE = process.env.LITE; if (OPP === 'lite' && (!LITE || !fs.existsSync(path.join(LITE, 'web.js')))) { console.error('set LITE to the node build of neural-reversi-wasm (…/pkg-node-relaxed, with web.js)'); process.exit(1); }
+const OPLY = +opt('open-ply', 10), OBAL = +opt('open-bal', 3);
 const EDAX = process.env.EDAX; if (OPP === 'edax' && (!EDAX || !fs.existsSync(EDAX))) { console.error('set EDAX to the Edax executable (its data/eval.dat beside it)'); process.exit(1); }
 const EGA = process.env.EGAROUCID_DIR, EGAEXE = EGA && ['Egaroucid_for_Console.out', 'Egaroucid_for_Console.exe'].map(f => path.join(EGA, f)).find(f => fs.existsSync(f));
 if (OPP === 'egaroucid' && !EGAEXE) { console.error('set EGAROUCID_DIR to the directory of Egaroucid_for_Console.out (its resources beside it)'); process.exit(1); }
@@ -95,7 +102,7 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
   if (CKV) for (const kv of CKV.split(',')) { const [k, v] = kv.split('='); if (!(k in E.CLOCK) || !isFinite(+v)) { console.error('--ck: ' + kv); process.exit(1); } E.CLOCK[k] = +v; }
   if (BOOKF) E.setBook(new Uint8Array(fs.readFileSync(path.resolve(BOOKF))));
   let rnd = Math.random; const seed = n => { let a = (n * 2654435761 + 12345) >>> 0; rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-  const level = +args[1], k = +args[2], d = BOOKF ? null : fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
+  const level = +args[1], k = +args[2], d = BOOKF || OPP === 'lite' ? null : fs.readFileSync(OPEN), tmp = path.join(os.tmpdir(), `edax-anchor-${process.pid}.obf`);
   const egaMove = (P, O) => {   // Egaroucid for Console: one table row per problem — | level | depth | move | score | hhh:mm:ss.mmm | nodes | nps |
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X\n');
@@ -123,7 +130,10 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     if (!/^[a-h][1-8]$/i.test(m)) throw new Error('neural: genmove → ' + m);
     return { move: (m.toLowerCase().charCodeAt(0) - 97) + 8 * (+m[1] - 1), sec };
   };
-  const edaxMove = OPP === 'neural' ? nrMove : OPP === 'egaroucid' ? egaMove : (P, O) => {
+  const LW = OPP === 'lite' ? require(path.resolve(LITE, 'web.js')) : null; let LG = null;
+  const liteStart = (hist, liteBlack) => { if (!LG) LG = new LW.Game(!liteBlack); else LG.reset(!liteBlack); LG.set_level(level); for (const m of hist) if (!LG.make_move_unchecked(m)) throw new Error('lite: opening move ' + m); };
+  const liteMove = () => { const t0 = process.hrtime.bigint(), m = LG.ai_move(), sec = Number(process.hrtime.bigint() - t0) / 1e9; if (m == null) throw new Error('lite: no move'); return { move: m, sec, applied: true }; };
+  const edaxMove = OPP === 'lite' ? liteMove : OPP === 'neural' ? nrMove : OPP === 'egaroucid' ? egaMove : (P, O) => {
     let s = ''; for (let q = 0; q < 64; q++) s += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-';
     fs.writeFileSync(tmp, s + ' X;\n');
     const o = cp.execFileSync(EDAX, ['-solve', tmp, '-l', BOTH ? '60' : String(level), '-n', '1', '-book-usage', 'off', ...(BOTH ? ['-game-time', (Math.max(1000, oppLeft > 60000 ? oppLeft - 10000 : oppLeft > 10000 ? oppLeft - 2000 : oppLeft) / 1000).toFixed(3)] : [])], { cwd: path.dirname(EDAX), stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/\*\*\*[^\n]*\*\*\*\r?\n?/g, '');   // (on a clock Edax can print a notice — *** SEARCH STILL RUNNING ? (0) *** — in the middle of the result's line)
@@ -137,12 +147,14 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     return { move: t.move, sec: (u.user + u.system) / 1e6, book: !!t.book }; };
   let firstX = 0, firstXn = 0, firstXs = 0;   // (the empties at our first exact solve of a game)
   let clockLeft = CLK, clockMaxMove = 0, clockOver = 0, oppLeft = CLK, oppOver = 0, oppNew = true;
-  const game = (P, O, edaxFirst) => {   // the disc difference for Edax
+  const game = (P, O, edaxFirst, hist, blackToMove) => {   // the disc difference for Edax
+    if (LW) liteStart(hist || [], edaxFirst ? blackToMove !== false : blackToMove === false);
     let side = edaxFirst ? 0 : 1, passes = 0, tE = 0, tU = 0, ply = 0, bookEnd = 0, seq = ''; const log = []; E.clearTT(); firstX = 0; clockLeft = CLK; clockMaxMove = 0; clockOver = 0; oppLeft = CLK; oppOver = 0; oppNew = true;
     while (passes < 2) {
       const ms = moves(P, O); if (!ms.length) { [P, O] = [O, P]; side ^= 1; passes++; continue; } passes = 0;
       let r; if (ms.length === 1) r = { move: ms[0], sec: 0 }; else if (side === 0) { r = edaxMove(P, O); tE += r.sec; if (BOTH) { oppLeft -= r.sec * 1000; if (oppLeft < 0) oppOver = 1; oppLeft += INCMS || 0; } } else { r = ourMove(P, O); tU += r.sec; }
       if (!ms.includes(r.move)) throw new Error('illegal move ' + r.move);
+      if (LW && !r.applied && !LG.make_move_unchecked(r.move)) throw new Error('lite: move ' + r.move);
       ply++; if (r.book) bookEnd = ply; seq += String.fromCharCode(48 + r.move);
       if (GAMES) { let t = ''; for (let q = 0; q < 64; q++) t += (P >> BigInt(q)) & 1n ? 'X' : (O >> BigInt(q)) & 1n ? 'O' : '-'; log.push([t, side, ms.length]); }
       const f = flips(r.move, P, O), nP = P | f | (1n << BigInt(r.move)); [P, O] = [O & ~f & M64, nP]; side ^= 1;
@@ -150,9 +162,19 @@ if (args[0] === '--worker') {   // one process: its share of the openings for on
     const p = pc(P), o = pc(O), em = 64 - p - o; let df = p - o; df = df > 0 ? df + em : df < 0 ? df - em : 0;
     return { d: side === 0 ? df : -df, tE, tU, log, seq, bookEnd, mx: clockMaxMove, over: clockOver, oover: oppOver, fx: firstX };
   };
-  for (let i = k; i < N && (BOOKF || (i + 1) * 17 <= d.length); i += PROCS) {
-    const P = BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
-    if (BOOKF) seed(i); const a = game(P, O, true); if (BOOKF) seed(i); const c = game(P, O, false);
+  const randomOpening = i => {   // (--opp lite: OPLY random plies from the initial position, no pass among them; the seed is the pair's number)
+    for (let tr = 0; ; tr++) { seed(i * 1000 + tr); let P = 0x0000000810000000n, O = 0x0000001008000000n, ok = true; const hist = [];
+      for (let p = 0; p < OPLY; p++) { const ms = moves(P, O); if (!ms.length) { ok = false; break; } const m = ms[Math.floor(rnd() * ms.length)]; hist.push(m); const f = flips(m, P, O), nP = P | f | (1n << BigInt(m)); [P, O] = [O & ~f & M64, nP]; }
+      if (!ok || !moves(P, O).length) continue;
+      // (only openings our own 8-ply search values within OBAL (3) discs of even: random plies otherwise give positions 9 discs apart by colour,
+      //  where both players win the same side and the match says little)
+      const c = []; for (let q = 0; q < 64; q++) c.push((P >> BigInt(q)) & 1n ? 1 : (O >> BigInt(q)) & 1n ? 2 : 0);
+      if (Math.abs(E.think(c, 1, { level: 12, variety: false, noBook: true }).score) > OBAL) continue;
+      return { P, O, hist, black: OPLY % 2 === 0 }; } };
+  for (let i = k; i < N && (BOOKF || LW || (i + 1) * 17 <= d.length); i += PROCS) {
+    const ro = LW && !BOOKF ? randomOpening(i) : null, hist = ro ? ro.hist : [], btm = ro ? ro.black : true;
+    const P = ro ? ro.P : BOOKF ? 0x0000000810000000n : d.readBigUInt64LE(i * 17), O = ro ? ro.O : BOOKF ? 0x0000001008000000n : d.readBigUInt64LE(i * 17 + 8);   // (the initial position: black to move)
+    if (BOOKF) seed(i); const a = game(P, O, true, hist, btm); if (BOOKF) seed(i); const c = game(P, O, false, hist, btm);
     if (GAMES) for (const g of [a, c]) fs.appendFileSync(GAMES, JSON.stringify({ ...(OPP === 'edax' ? {} : { opp: OPP }), level, base: BNAME + TAG, i, edaxFirst: g === a, d: g.d, pos: g.log }) + '\n');
     process.stdout.write(JSON.stringify({ i, d1: a.d, d2: c.d, tE: a.tE + c.tE, tU: a.tU + c.tU, ...(BOOKF ? { s1: a.seq, s2: c.seq, b1: a.bookEnd, b2: c.bookEnd } : {}), ...(CLK ? { mx: Math.max(a.mx, c.mx), mxs: a.mx + c.mx, over: a.over + c.over, oover: a.oover + c.oover, fx: a.fx + c.fx, fxn: (a.fx ? 1 : 0) + (c.fx ? 1 : 0) } : {}) }) + '\n');
   }
