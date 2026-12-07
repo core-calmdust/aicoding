@@ -53,7 +53,9 @@ const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // (2026-12-02: 50 stages a level) a level opens when 30 of the one before are cleared; levels opened under the old rule (14 of 20)
 // stay open (DB.op: the highest level open when the stages grew, set once)
 const OPEN_AT = 30;
-const levelOpen = l => l === 0 || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of every course is open from the start)
+const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
+const levelOpen = l => l === 0 || grpHead(l) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -597,7 +599,7 @@ onRealResize(() => { if (document.body.dataset.screen === 'level') { snake(); if
 // The first time a set is opened, a short tutorial with a small board of the rule (vTutor).
 let VAR = null, varLoading = null;
 const VKEYS = ['mb3', 'nl', 'q', 'time', 'mix'];
-const VOPEN = [10, 30, 60, 100, 150];   // stages cleared to open each set
+const VOPEN = [0, 30, 60, 100, 150];   // stages cleared to open each set (2026-12-07: the first set is open from the start)
 const VIC = { mb3: RULE_IC.m, nl: RULE_IC.n, q: RULE_IC.q,
   time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4.5l3 2M9.5 2.5h5"/></svg>',
   mix: '<svg viewBox="0 0 24 24"><path d="M3 9h11M3 13h11M3 17h11"/><circle cx="18.5" cy="8" r="3"/><path d="M17.4 7.2a1.2 1.2 0 1 1 1.6 1.1v.6"/></svg>' };
@@ -864,7 +866,7 @@ function setupPlay(P, head) {
   // a rule seen for the first time: a card that explains it
   // a technique met for the first time (the first stage of the level that brings it): a card that explains it
   sideInfo();
-  const fresh = G.mode === 'stage' ? newRules(G.l).filter(x => !DB.seenRule[x] && G.s === 0) : [];
+  const fresh = G.mode === 'stage' ? (G.s === 0 ? unknownRulesTo(G.l) : []) : [];
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t(isPhone() ? 'g.first' : 'g.firstPc'), 4600), 500);
 }
@@ -1022,6 +1024,10 @@ function clearedCard() {
 const RULES_OF = l => (STAGES.levels[l].r || 'f').split('').filter(Boolean);
 // the rules tour's page of each technique
 const RULE_PAGE = { f: 3, l: 4, i: 5, c: 6, t: 7 };
+// (2026-12-07: a course's first chapter is open from the start, so a player can skip ahead) the rules met up to this chapter that are
+// not known yet — known: explained before, or used in a chapter already played
+const knownRule = x => DB.seenRule[x] || STAGES.levels.some((L, i) => clearedIn(i) > 0 && RULES_OF(i).includes(x));
+const unknownRulesTo = l => [...new Set(Array.from({ length: l + 1 }, (_, i) => RULES_OF(i)).flat())].filter(x => !knownRule(x));
 function newRules(l) { const before = new Set(); for (let i = 0; i < l; i++) RULES_OF(i).forEach(r => before.add(r)); return RULES_OF(l).filter(r => !before.has(r)); }
 const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, HB.palOfStage(gIdx(l, 0))); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
 function lvDoneHtml(l) {

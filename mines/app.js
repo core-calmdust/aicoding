@@ -91,7 +91,9 @@ const starsIn = l => STAGES.levels[l].s.reduce((a, _, s) => a + ((rec(l, s) || {
 const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // a chapter opens when 20 of the 30 before are cleared
 const OPEN_AT = 20;
-const levelOpen = l => l === 0 || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of every course is open from the start)
+const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
+const levelOpen = l => l === 0 || grpHead(l) || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
 const nStages = () => STAGES.levels.reduce((a, L) => a + L.s.length, 0);
@@ -815,7 +817,9 @@ function setupPlay(P, head) {
   $('#pTime').textContent = '0:00';
   // a technique met for the first time (stages): a card that explains it, with its lesson
   const k = P.k || 1;
-  if (G.mode === 'stage' && k >= 2 && !DB.seenTech[k]) { DB.seenTech[k] = 1; save(); setTimeout(() => techCard(k), 380); }
+  // (2026-12-07: a course's first chapter is open from the start) the techniques up to this one that were skipped are explained with it
+  const ks = []; if (G.mode === 'stage') for (let j = 2; j <= k; j++) if (!DB.seenTech[j] && !STAGES.levels.some((L, i) => L.s.some((J, s) => rec(i, s) && (J.k || 1) >= j))) ks.push(j);
+  if (ks.length) { ks.forEach(j => { DB.seenTech[j] = 1; }); save(); setTimeout(() => techCard(ks), 380); }
   else if (G.mode === 'stage' && G.l === 0 && G.s < 2) setTimeout(() => tip(t('g.first'), 4200), 500);
 }
 // ---------------------------------------------------------------- PC play layout (2026-12-05 ユーザー「PCで盤・文字が小さすぎる」、
@@ -918,8 +922,9 @@ function restoreCur(P) {
   if (G && G.mode === 'stage' && DB.set === 'classic' && (c.cv || 3) !== CLASSIC_V) return null;   // a board of the hive half-way before its boards were made again
   try { const st = HE.newState(P), o = unbits(c.o, P.N), f = unbits(c.f, P.N); for (let i = 0; i < P.N; i++) { if (o[i]) { if (P.mines[i]) return null; if (!st.open[i]) { st.open[i] = 1; st.opened++; } }   /* (2026-12-06) a hive board's voids are open already in a new state: counted twice, a resumed board cleared 12〜30 cells early */ if (f[i] && !o[i]) st.flag[i] = 1; } G.acc = c.ms || 0; G.hintUsed = c.h || 0; G.dead = c.d || 0; return st; } catch (e) { return null; }
 }
-function techCard(k) {
-  openModal(`<div class="rcard"><div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>
+function techCard(ks) {
+  ks = [].concat(ks); const k = ks[0];
+  openModal(`<div class="rcard">${ks.map(k => `<div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>`).join('')}
     <div class="mact"><button class="btn ghost" id="rcRules">${esc(t('les.open'))}</button><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'sm');
   $('#rcOk').onclick = closeModal; $('#rcRules').onclick = () => { closeModal(); if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(k)); };
 }

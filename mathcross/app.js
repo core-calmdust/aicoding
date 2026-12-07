@@ -256,7 +256,9 @@ const varOpen = (id, i) => i === 0 || (PZ['v:' + id + ':' + (i - 1)] || 0) > 0;
 
 /* ---------- progress ---------- */
 const chStars = c => { let n = 0, cl = 0; for (let i = 0; i < PL.PER; i++) { const s = PZ[PL.CHAPTERS[c].id + ':' + i] || 0; n += s; if (s) cl++; } return { stars: n, clear: cl }; };
-const chOpen = c => c === 0 || chStars(c - 1).clear >= PL.NEED;
+// (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of each difficulty is open from the start)
+const chHead = c => PL.CHAPTERS.findIndex(ch => ch.diff === PL.CHAPTERS[c].diff) === c;
+const chOpen = c => c === 0 || chHead(c) || chStars(c - 1).clear >= PL.NEED;
 const stOpen = (c, i) => chOpen(c) && (i === 0 || (PZ[PL.CHAPTERS[c].id + ':' + (i - 1)] || 0) > 0);
 const nextStage = () => { for (const lim of [PL.COURSE, PL.PER]) for (let c = 0; c < PL.CHAPTERS.length; c++) { if (!chOpen(c)) break; for (let i = 0; i < lim; i++) if (!PZ[PL.CHAPTERS[c].id + ':' + i]) return [c, i]; } let c = 0; while (c + 1 < PL.CHAPTERS.length && chOpen(c + 1)) c++; return [c, PL.PER - 1]; };
 const totalStars = () => Object.values(PZ).reduce((a, v) => a + (+v || 0), 0);
@@ -1216,8 +1218,8 @@ function Game(o) {
       const nm = playerName(); if (nm && ON && ON.available) ON.putStars({ n: nm, i: M.iconNum(M.myIcon()), s: totalStars() });
       let nx = o.i + 1 < PL.PER ? [o.c, o.i + 1] : o.c + 1 < PL.CHAPTERS.length && chOpen(o.c + 1) ? [o.c + 1, 0] : null;
       if (nx && !stOpen(nx[0], nx[1])) nx = null;
-      const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length);
-      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
+      const unlocked = o.i + 1 === PL.PER || (chStars(o.c).clear === PL.NEED && prev === 0 && o.c + 1 < PL.CHAPTERS.length && !chHead(o.c + 1));   // (a difficulty's first chapter is open already)
+      dialog(`<div class="dh"><h3>${esc(t('clear'))}</h3>${M.coinPill(true)}</div><div class="db"><div class="res">${mascot('cheer', 96)}<div class="stars">${'★'.repeat(st2)}<i>${'★'.repeat(3 - st2)}</i></div><div class="big">${esc(fmtT(T))}</div><p>${esc(t('stageN', { c: o.c + 1, n: o.i + 1 }))} · ${esc(t('target', { t: fmtT(par) }))}</p><p>${esc(t('hintsUsed', { n: hints }))} · ${esc(t('mistakes'))} ${mist}</p>${gainHtml(gain)}${unlocked && chStars(o.c).clear >= PL.NEED && o.c + 1 < PL.CHAPTERS.length && !chHead(o.c + 1) ? `<p style="color:var(--accent2)">🔓 ${esc(t('chOpen', { c: t('ch.' + PL.CHAPTERS[o.c + 1].id) }))}</p>` : ''}<p class="note">${esc(t('starNote'))}</p></div></div><div class="df"><button class="btn" type="button" id="rList">${esc(t('toList'))}</button>${nx ? `<button class="btn pri" type="button" id="rNext">${esc(t('nextStage'))}</button>` : `<button class="btn pri" type="button" id="rHome">${esc(t('toHome'))}</button>`}</div>`);
       shareRow({ mode: 'stage', c: o.c, i: o.i, ms: T, stars: st2 });
       $('#rList').onclick = () => { closeDlg(); showView('home'); openStages(o.c); };
       if (nx) $('#rNext').onclick = () => { closeDlg(); startStage(nx[0], nx[1]); }; else $('#rHome').onclick = () => { closeDlg(); showView('home'); };
