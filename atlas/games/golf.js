@@ -671,16 +671,25 @@
     el.addEventListener('pointerdown', pd); el.addEventListener('pointermove', pm); el.addEventListener('pointerup', pu); el.addEventListener('pointercancel', pu);
     const wu = e => { if ((drag && e.pointerId === drag.id) || (pan && e.pointerId === pan.id)) pu(e); }, wm = e => { if (((drag && e.pointerId === drag.id) || (pan && e.pointerId === pan.id)) && e.target !== el) pm(e); };
     // the items' names and what they do: hover (mouse) or tap a capsule (2026-12-04 ユーザー：アイテムがわかりにくい)
-    const tipEl = document.createElement('div'); tipEl.className = 'gftip'; tipEl.hidden = true; document.body.appendChild(tipEl);
-    let tipT = 0, tipI = -1;
+    const tipEl = document.createElement('div'); tipEl.className = 'gftip'; tipEl.hidden = true; (document.getElementById('bv') || document.body).appendChild(tipEl);   // (2026-12-07 ユーザー：何も表示されない — on the body it lay under the board view (#bv, z 70): inside it now, like the wind dial)
+    let tipT = 0, tipI = -1; const tipBox = new TH.Box3(), tipV = new TH.Vector3(), tipV2 = new TH.Vector3();
     function itemAt(x, y) {
       if (!T3.project || !m.items) return -1; let best = -1, bd = mousey() ? 34 : 44;
-      m.items.forEach((it, i) => { if (!it || !itemsG[i] || !itemsG[i].visible) return; const w = W3(it[0], it[1], E.ground(h, it[0], it[1]) + 3), p = T3.project(w[0], w[2], w[1]), d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = i; } });
+      // (2026-12-07 ユーザー：マウスを乗せても説明が出ない) the capsule floats well above its tile and is large on a close view: the point tested was
+      // 3 cm over the ground with a fixed 34 px reach, which a pointer on the capsule itself missed. Now: the capsule as it is drawn (its own
+      // box, wherever it bobs), with the reach of its size on the screen — and its shadow on the ground as before
+      let bs = 1e9;
+      m.items.forEach((it, i) => { const g = itemsG[i]; if (!it || !g || !g.visible) return;
+        const w = W3(it[0], it[1], E.ground(h, it[0], it[1]) + 3), p = T3.project(w[0], w[2], w[1]); let d = Math.hypot(x - p.x, y - p.y), reach = bd;
+        try { const bx = tipBox.setFromObject(g), c = bx.getCenter(tipV), r = bx.getSize(tipV2).length() * .32, q = T3.project(c.x, c.z, c.y), q2 = T3.project(c.x, c.z, c.y + r), pr = Math.max(bd, Math.hypot(q2.x - q.x, q2.y - q.y) * 1.25), d2 = Math.hypot(x - q.x, y - q.y);
+          if (d2 / pr < d / reach) { d = d2; reach = pr; } } catch (e) {}
+        if (d < reach && d / reach < bs) { bs = d / reach; best = i; } });
       return best;
     }
     function tipShow(i) {
       const it = m.items[i]; if (!it) return tipHide(); tipI = i; const k = it[2];
-      const w = W3(it[0], it[1], E.ground(h, it[0], it[1]) + 5), p = T3.project(w[0], w[2], w[1]);
+      const w = W3(it[0], it[1], E.ground(h, it[0], it[1]) + 5); let p = T3.project(w[0], w[2], w[1]);
+      try { const bx = tipBox.setFromObject(itemsG[i]), c = bx.getCenter(tipV), q = T3.project(c.x, c.z, bx.max.y); if (q && q.y < p.y) p = q; } catch (e) {}   // (over the top of the capsule as drawn)
       tipEl.innerHTML = `<b><em>${SKI[k]}</em>${esc(L('s_' + k))}</b><span>${esc(L('sd_' + k))}</span><small>${esc(L('tipGet'))}</small>`;
       tipEl.hidden = false; const r = tipEl.getBoundingClientRect();
       tipEl.style.left = Math.max(r.width / 2 + 8, Math.min(innerWidth - r.width / 2 - 8, p.x)) + 'px'; tipEl.style.top = Math.max(70 + r.height, p.y - 12) + 'px';
