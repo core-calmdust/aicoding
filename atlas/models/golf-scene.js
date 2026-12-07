@@ -449,7 +449,8 @@
       if (LK) { const dn = sstep(-13 * u, -6 * u, s) * sstep(-2.4 * u, -4.2 * u, s) * sstep(rIn + 1.5 * u, rIn + 6 * u, r); h += dn * (.35 + Math.abs(fbm(N3, x / (3.2 * u), z / (3.2 * u), 2) - .5) * 3.4) * 1.5 * u; }   // (the dunes: a broken ridge behind the beach)
       h *= 1 - sstep(-3.2 * u, -.2 * u, s);                                                    // the beach falls gently to the water
       h -= sstep(-1.6 * u, 3 * u, s) * .9 * u + sstep(3 * u, 40, s) * 6;
-      for (const [ix, iz, ir] of ISL) { const q = Math.hypot(x - ix, z - iz) / ir; if (q < 1.6) h += (1 - sstep(0, 1.6, q)) * ir * .9; }
+      // (2026-12-07: the islands are meshes of their own now — see islandOf — and the sea bed only shoals under them)
+      for (const [ix, iz, ir] of ISL) { const q = Math.hypot(x - ix, z - iz) / ir; if (q < 1.6) h += (1 - sstep(0, 1.6, q)) * ir * .12; }
       return h;
     }
 
@@ -589,7 +590,7 @@
       const sv = sd(x, z) / u, r = Math.hypot(x, z);
       out.copy(col(BASE)).lerp(col('#3f7c34'), fbm(N1, x / (8 * u), z / (8 * u), 2) * .7).lerp(col('#3f7f38'), hillK(x, z) * sstep(.42, .6, fbm(N2, x / 34, z / 34, 2)) * .8);
       if (sv > -3.6) { c1.copy(col('#e8d8aa')); if (sv > .25) c1.lerp(col('#46aab0'), sstep(.25, 3, sv) * .5).lerp(col('#1c6e96'), sstep(2.2, 12, sv)); out.lerp(c1, sstep(-3.5, -2.5, sv)); }
-      for (const [ix, iz, ir] of ISL) { const q = Math.hypot(x - ix, z - iz) / ir; if (q < 1.5) out.lerp(col(y > SEA + .8 ? '#5c9c3c' : '#e8d8aa'), 1 - sstep(1.1, 1.5, q)); }
+
       if (LK && sv < -1) out.lerp(col('#9a9a5a'), .5);
       return out.lerp(col(LK ? '#dfe6ea' : '#d5e9f6'), sstep(120, 320, r) * .6);
     };
@@ -689,7 +690,20 @@
     // the lighthouse on its headland; villas on the slopes; islands with palms
     { const y = height(LH[0], LH[1]); one(g, 'light', lighthouse, LH[0], y - .1, LH[1], o * 2.6, 2.2, false); }
     for (let k = 0, n = 0; k < 400 && n < (lo ? 4 : 6); k++) { const a = R() * 6.283, r = rIn + (20 + R() * 60) * u, x = Math.cos(a) * r, z = Math.sin(a) * r; if (sd(x, z) > -5 * u || fwD(x, z) < 3 * u || !free(x, z, 3 * u)) continue; const y = Math.min(height(x, z), height(x + o, z + o), height(x - o, z - o)); SC.put('villa' + (n % 3), x, y, z, o * (1.2 + r / 110), Math.atan2(NX * (D0) - x, NZ * D0 - z), hz(tint(1), x, z)); keep(x, z, 3.2 * u); n++; }
-    for (const [ix, iz, ir] of ISL) for (let k = 0; k < 7; k++) { const a = R() * 6.283, dd = R() * ir * .5, x = ix + Math.cos(a) * dd, z = iz + Math.sin(a) * dd; SC.put('palm' + (k % 3), x, height(x, z), z, o * (4 + R() * 2), R() * 6, hz(tint(1), x, z)); }
+    // (2026-12-07 ユーザー：奥の島をもう少しリアルに) an island is its own piece of land: a beach all round, a hill with a second shoulder, a cliff of
+    // grey rock on its weather side, rocks standing off it, surf at the water's edge; the palms stand on its ground (they hung over the old cone)
+    ISL.forEach(([ix, iz, ir], n) => { const Ni = noise2(31 + n * 7), NA = 28, NRr = 9, ca = 1.1 + n * 2.3, hzc = hz(tint(1), ix, iz), mb = new MB(), c1 = new TT.Color();
+      const rimOf = a => 1 + (fbm(Ni, Math.cos(a) * 1.3 + 5, Math.sin(a) * 1.3 + 5, 2) - .5) * .5, cliff = a => { let d = Math.abs(((a - ca + 9.4248) % 6.2832) - 3.1416); return 1 - sstep(.5, 1.1, d); };
+      const hOf = (a, q) => { const cl = cliff(a), bx = Math.cos(a) * q - .34 * Math.cos(ca + 2.6), bz = Math.sin(a) * q - .34 * Math.sin(ca + 2.6), q2 = Math.hypot(bx, bz) / .5, beach = sstep(1.02, .8, q) * .035, hill = Math.pow(Math.max(0, 1 - Math.pow(q / (.8 - cl * .02), 2)), 1.1 - cl * .5) * .24, sh = Math.max(0, 1 - q2 * q2) * .2, rough = (fbm(Ni, bx * 3, bz * 3, 2) - .5) * .09 * sstep(.95, .5, q); return q > 1.02 ? -.03 : beach + hill + sh + rough; };
+      const P = (a, k) => { const q = k / (NRr - 1) * 1.1, rr = q * rimOf(a) * ir; return [ix + Math.cos(a) * rr, SEA + hOf(a, q) * ir * 1.5, iz + Math.sin(a) * rr, q, a]; };
+      const cOf = (p0, p1, p2) => { const q = (p0[3] + p1[3] + p2[3]) / 3, a = p0[4], y = ((p0[1] + p1[1] + p2[1]) / 3 - SEA) / ir, slope = Math.max(Math.abs(p0[1] - p1[1]), Math.abs(p1[1] - p2[1]), Math.abs(p0[1] - p2[1])) / ir, v = fbm(Ni, p0[0] * .5, p0[2] * .5, 2);
+        if (q > .86 || y < .03) c1.copy(col('#f0e2b4')).lerp(col('#d9c48e'), v); else if (slope > .09 && cliff(a) > .12) c1.copy(col('#8a8478')).lerp(col('#b8b0a0'), v); else c1.copy(col('#3f8a3a')).lerp(col('#7dbb4c'), clamp(y * 2.4 + (v - .5) * .6, 0, 1)); return c1.clone().multiply(hzc); };
+      for (let j = 0; j < NA; j++) { const a0 = j / NA * 6.2832, a1 = (j + 1) / NA * 6.2832; for (let k = 0; k < NRr - 1; k++) { const A = P(a0, k), B = P(a1, k), C = P(a1, k + 1), D2 = P(a0, k + 1); if (k === 0) mb.tri(A, C, D2, cOf(A, C, D2)); else { mb.tri(A, C, B, cOf(A, C, B)); mb.tri(A, D2, C, cOf(A, D2, C)); } } }
+      for (let k = 0; k < 7; k++) { const a = ca + (R() - .5) * 2.6, dd = ir * (1.0 + R() * .35), rs = ir * (.05 + R() * .08); mb.add(lump(0, n * 9 + k, .3), mat(ix + Math.cos(a) * dd, SEA + rs * .25, iz + Math.sin(a) * dd, R() * 6, rs, rs * (.7 + R() * .8), rs), col('#8f887c').clone().multiply(hzc)); }
+      for (let k = 0; k < 16; k++) { const a = R() * 6.283, q = .12 + R() * .55; if (cliff(a) > .4 && q > .4) continue; const p = P(a, q / 1.1 * (NRr - 1)), rs = ir * (.07 + R() * .07); mb.add(lump(0, n * 5 + k + 40, .25), mat(p[0], p[1] - rs * .1, p[2], R() * 6, rs * 1.3, rs * .7, rs * 1.3), col(k % 3 ? '#2f7434' : '#3d8a3c').clone().multiply(hzc)); }
+      const im = new TT.Mesh(mb.geo(), vegMat(true)); im.castShadow = false; g.add(im); LIVE.push(im.geometry);
+      { const fm = new TT.MeshBasicMaterial({ color: new TT.Color('#ffffff'), transparent: true, opacity: .55, depthWrite: false, fog: false }), fb = new MB(); for (let j = 0; j < NA; j++) { const a0 = j / NA * 6.2832, a1 = (j + 1) / NA * 6.2832, r0 = rimOf(a0) * ir, r1 = rimOf(a1) * ir, w0 = 1.0 + .05 * Math.sin(j * 2.1), w1 = 1.0 + .05 * Math.sin((j + 1) * 2.1); fb.quad([ix + Math.cos(a0) * r0 * w0, SEA + .06, iz + Math.sin(a0) * r0 * w0], [ix + Math.cos(a0) * r0 * (w0 + .07), SEA + .06, iz + Math.sin(a0) * r0 * (w0 + .07)], [ix + Math.cos(a1) * r1 * (w1 + .07), SEA + .06, iz + Math.sin(a1) * r1 * (w1 + .07)], [ix + Math.cos(a1) * r1 * w1, SEA + .06, iz + Math.sin(a1) * r1 * w1], '#ffffff'); } const fmh = new TT.Mesh(fb.geo(), fm); fmh.renderOrder = 2; LIVE.push(fm, fmh.geometry); g.add(fmh); }
+      for (let k = 0; k < 20; k++) { const a = R() * 6.283, q = .15 + R() * .68; if (cliff(a) > .5 && q > .5) continue; const p = P(a, q / 1.1 * (NRr - 1)); SC.put('palm' + (k % 3), p[0], p[1] - .1, p[2], o * (3 + R() * 2) * (ir / 11), R() * 6, hz(tint(.95 + R() * .1), ix, iz)); } });
 
     /* --- far off: ranges of hills in the haze, clouds --- */
     { const P2 = [], C2 = [], I2 = [], n = 96; for (const [rr, h0, h1, lowC, topC, sdv] of [[300, 26, 70, '#bcd6ea', '#9dbdd8', 3], [250, 12, 40, '#b4d2c8', '#8fb8a2', 7]]) { const b = P2.length / 3; for (let k = 0; k <= n; k++) { const a = k / n * 6.2832, x = Math.cos(a) * rr, z = Math.sin(a) * rr, land2 = sstep(30, -60, x * NX + z * NZ - D0), hh = (h0 + (h1 - h0) * Math.pow(fbm(N2, Math.cos(a) * 3 + sdv, Math.sin(a) * 3 + sdv, 3), 1.4) * 1.6) * land2; P2.push(x, -6, z, x, hh, z); const cA = col(lowC), cB = col(topC); C2.push(cA.r, cA.g, cA.b, cB.r, cB.g, cB.b); if (k) { const q = b + (k - 1) * 2; I2.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } }
