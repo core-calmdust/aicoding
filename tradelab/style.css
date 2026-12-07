@@ -205,3 +205,6 @@ td .mbtn{min-height:32px;padding:4px 12px;font-size:13px;letter-spacing:.04em}
 .lb.forced::before{content:"×";width:auto;height:auto;border:0;font-weight:700;color:#ffb347}
 .seg.txt button{font-family:var(--sans)}
 [dir=rtl] #segLev button,[dir=rtl] #segCap button{direction:ltr;unicode-bidi:isolate}
+/* target mode */
+.sum .goal{grid-column:1/-1;padding:10px 14px;border-radius:12px;background:rgba(79,216,189,.07);border:1px solid rgba(79,216,189,.25);font-size:13.5px;line-height:1.6;color:var(--text)}
+td small.dim{color:var(--dim)}
