@@ -422,7 +422,7 @@ function create(cv, opts) {
   function relayout() {
     if (!P) return; const { W, H } = size();
     const top = (opts.topGap ? opts.topGap() : 0) * dpr, left = (opts.leftGap ? opts.leftGap() : 0) * dpr;
-    pt.layout(P, { W, H, top, left, peek: !opts.mini && innerWidth >= 700 && innerHeight >= 600, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.hero ? 96 : opts.mini ? 64 : (opts.maxCell ? opts.maxCell() : 144)) * dpr });
+    pt.layout(P, { W, H, top, left, peek: !opts.mini && innerWidth >= 700 && innerHeight >= 600, pad: (opts.mini ? 8 : (innerWidth < 500 ? 0 : innerWidth >= 1000 ? 2 : 12)) * dpr, max: (opts.hero ? 96 : opts.maxCell ? opts.maxCell() : opts.mini ? 64 : 144) * dpr });
     pt.scene = sceneFor(api.theme); pt.skin = opts.skin ? opts.skin() : pt.skin;
     pt.paintStatic(); draw();
     if (opts.onLayout) opts.onLayout();   // (2026-12-05 the wide play layout lines its plates up with the room's frame)

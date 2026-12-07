@@ -4,7 +4,7 @@
    すうじループ・ひとふでライン・橋をかけろ・はちみつスイーパー・にょろろんアナゴン・さんすうクロス, PC 1440×900 and iPhone 390×844: every screen
    (each home tab, the ranking dialog) — every segmented tab row (.segs, .seg, .rtabs, [role=tablist] but the bottom tabs) that is shown:
    its left and right edges against the inner edges of the card it sits in (±2 px), its buttons the same width (±2 px), and with
-   --langs: in all 14 languages no label cut off (scrollWidth ≤ clientWidth). */
+   --langs: in all 14 languages no label cut off (scrollWidth ≤ clientWidth) and none wrapped to a second line (also at 360 px). */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8814/').replace(/\/?$/, '/');
@@ -23,7 +23,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
   const b = await chromium.launch(); const rows = [];
   for (const [g, G] of Object.entries(GAMES)) {
     if (only && !only.includes(g)) continue;
-    for (const [sz, w, h, phone] of [['PC', 1440, 900, false], ['iPhone', 390, 844, true]]) for (const lang of LANGS) {
+    for (const [sz, w, h, phone] of [['PC', 1440, 900, false], ['iPhone', 390, 844, true], ['phone360', 360, 740, true]]) for (const lang of LANGS) {
       const ctx = await b.newContext(phone ? { viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: w, height: h } });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.addInitScript(([seed, lang]) => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', lang); for (const k in seed) localStorage.setItem(k, typeof seed[k] === 'string' ? seed[k] : JSON.stringify(seed[k])); }, [G.seed('aicoding-' + g), lang]);
@@ -36,7 +36,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
             // the card: the nearest ancestor with its own background or border (a card, a dialog), its inner box
             let c = e.parentElement; while (c && c !== document.body) { const cs = getComputedStyle(c); if ((cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none' || parseFloat(cs.borderLeftWidth) > 0 || /(^| )(card|modal|dlg|sheet|panel|dsec|dmrk)( |$)/.test(c.className)) break; c = c.parentElement; }
             const cr = c.getBoundingClientRect(), cs = getComputedStyle(c), L = cr.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), R = cr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-            const ws = bs.map(x => Math.round(x.getBoundingClientRect().width)), cut = bs.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim());
+            const ws = bs.map(x => Math.round(x.getBoundingClientRect().width)), cut = bs.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim())
+              .concat(bs.filter(x => { const rg = document.createRange(); rg.selectNodeContents(x); const tops = new Set([...rg.getClientRects()].filter(q => q.width > 0.5).map(q => Math.round(q.top / 4))); return tops.size > 1; }).map(x => 'wrapped:' + x.textContent.trim()));   // (2026-12-08 ユーザー「むずかしい→折り返さないように」) a label never wraps either
             out.push({ id: e.id || e.className, card: (c.id || c.className).slice(0, 30), dl: Math.round(q.left - L), dr: Math.round(R - q.right), ws, cut, n: bs.length }); }); return out; }, [SEL]);
         for (const x of r) { const key = x.id + '|' + x.card; if (seen.has(key)) continue; seen.add(key);
           const full = Math.abs(x.dl) <= 2 && Math.abs(x.dr) <= 2, eq = Math.max(...x.ws) - Math.min(...x.ws) <= 2;
