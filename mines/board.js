@@ -79,6 +79,48 @@ function hexSprites(cs, pal, ho) {
     g.fillStyle = NUMC_HEX[n]; g.fillText(n, c0, c0 + cs * .03);
     S.nums[n] = c;
   }
+  // (変わり種 variant.js) the numbers of the special cells, made when first needed: kind 3 ひまわり (a sunflower: golden petals round a
+  // seed disc, the number in cream on it — it counts two rings), 5 ビーム (a pale sky cell, a beam across it and an arrowhead at its edge
+  // the way it counts), 4 いたずら (a pink cell, the number a little askew and a small ± tag: one off). k 0: a plain number above 6.
+  S.vc = new Map();
+  S.vnum = (k, n, ang) => {
+    const key = k + ':' + n + ':' + (ang == null ? '' : Math.round(ang * 57.3)); if (S.vc.has(key)) return S.vc.get(key);
+    const c = canvasOf(cs, cs), g = c.getContext('2d'), r = R * .9, two = n > 9, fs = Math.round(cs * (two ? .44 : .56));
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if (k === 3) {
+      g.save(); hexPath(g, c0, c0, r, ho); g.clip();
+      for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283 + .26, px = c0 + Math.cos(a) * r * .6, py = c0 + Math.sin(a) * r * .6;
+        g.save(); g.translate(px, py); g.rotate(a); const pg = g.createLinearGradient(-r * .2, 0, r * .3, 0); pg.addColorStop(0, '#f0a514'); pg.addColorStop(1, '#ffd84a');
+        g.fillStyle = pg; g.beginPath(); g.ellipse(0, 0, r * .3, r * .13, 0, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(160,90,0,.45)'; g.lineWidth = Math.max(1, cs / 70); g.stroke(); g.restore(); }
+      g.restore();
+      const dg = g.createRadialGradient(c0 - r * .12, c0 - r * .14, r * .05, c0, c0, r * .5); dg.addColorStop(0, '#8a5526'); dg.addColorStop(1, '#4e2c10');
+      g.fillStyle = dg; g.beginPath(); g.arc(c0, c0, r * .47, 0, 6.283); g.fill();
+      g.fillStyle = 'rgba(255,220,150,.16)'; for (let q = 0; q < 14; q++) { const a = q * 2.4, d = r * .38 * Math.sqrt((q + .5) / 14); g.beginPath(); g.arc(c0 + Math.cos(a) * d, c0 + Math.sin(a) * d, r * .035, 0, 6.283); g.fill(); }
+      g.font = `800 ${Math.round(cs * (two ? .38 : .46))}px ${FONT}`; g.fillStyle = '#fff4d6'; g.fillText(n, c0, c0 + cs * .025);
+    } else if (k === 5) {
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip();
+      g.fillStyle = 'rgba(150,215,245,.38)'; g.fillRect(0, 0, cs, cs);
+      g.translate(c0, c0); g.rotate(ang || 0);
+      const bg = g.createLinearGradient(0, -r * .3, 0, r * .3); bg.addColorStop(0, 'rgba(90,190,235,0)'); bg.addColorStop(.5, 'rgba(90,190,235,.42)'); bg.addColorStop(1, 'rgba(90,190,235,0)');
+      g.fillStyle = bg; g.fillRect(-r * .2, -r * .3, r * 1.3, r * .6);
+      // the arrow: a shaft from behind the number to a bold head at the cell's edge, the way the beam counts
+      g.strokeStyle = 'rgba(26,127,178,.55)'; g.lineWidth = r * .11; g.lineCap = 'round'; g.beginPath(); g.moveTo(-r * .62, 0); g.lineTo(r * .5, 0); g.stroke();
+      g.fillStyle = '#1a7fb2'; g.strokeStyle = 'rgba(240,250,255,.95)'; g.lineWidth = Math.max(1, cs / 50); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(r * .93, 0); g.lineTo(r * .5, -r * .3); g.lineTo(r * .58, 0); g.lineTo(r * .5, r * .3); g.closePath(); g.stroke(); g.fill();
+      g.restore();
+      g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(240,250,255,.9)'; g.strokeText(n, c0, c0 + cs * .03); g.fillStyle = '#0d5f8c'; g.fillText(n, c0, c0 + cs * .03);
+    } else if (k === 4) {
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip(); g.fillStyle = 'rgba(255,160,200,.36)'; g.fillRect(0, 0, cs, cs);
+      g.strokeStyle = 'rgba(220,80,150,.35)'; g.lineWidth = Math.max(1, cs / 40); g.setLineDash([cs * .05, cs * .05]); hexPath(g, c0, c0, r * .78, ho); g.stroke(); g.restore();
+      g.save(); g.translate(c0 - cs * .04, c0 + cs * .04); g.rotate(-.14);
+      g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,248,252,.9)'; g.strokeText(n, 0, 0); g.fillStyle = '#a3226a'; g.fillText(n, 0, 0); g.restore();
+      const tx = c0 + r * .5, ty = c0 - r * .42, tr = r * .24; g.fillStyle = '#d6408e'; g.beginPath(); g.arc(tx, ty, tr, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, cs / 45); g.stroke();
+      g.font = `800 ${Math.round(tr * 1.6)}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('±', tx, ty + tr * .08);
+    } else {
+      g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,252,240,.85)'; g.strokeText(n, c0, c0 + cs * .03); g.fillStyle = NUMC_HEX[n] || '#3a2a12'; g.fillText(n, c0, c0 + cs * .03);
+    }
+    S.vc.set(key, c); return c;
+  };
   S.flag = flowerSprite(cs, pal); S.mush = beeSprite(cs, 0); S.mushHit = beeSprite(cs, 1); S.mushCalm = beeSprite(cs, 2);
   S.glow = (() => { const s = Math.round(cs * .5), c = canvasOf(s * 2, s * 2), g = c.getContext('2d'), rg = g.createRadialGradient(s, s, 0, s, s, s); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 2 * s, 2 * s); return c; })();
   // particles: flakes of wax (little hexes), honey drops, petals
@@ -324,7 +366,7 @@ function create(canvas, opts) {
   let started = false, cleared = false, dead = false, flagMode = false;
   const anim = [];          // { t0, dur, draw(g, k, now) } — while non-empty, frames run
   const hold = new Set();   // cells opening (the buffer draws them as soil without a number until their animation ends)
-  let raf = 0, dirty = true, hover = -1, press = -1;
+  let raf = 0, dirty = true, hover = -1, press = -1, peek = -1, peekT = -1, peekTm = 0;
   const ovl = document.createElement('div'); ovl.className = 'mb-ovl'; host.appendChild(ovl);
 
   // the hive's materials: the skin's (skins.js pal().hive), or the default honey
@@ -379,6 +421,12 @@ function create(canvas, opts) {
     L = { hex: true, ho: rot ? 2 : 1, cs, r, dpr, rot, W, H, cx, cy, bx: (W - bx.w * r) / 2, by: (H - bx.h * r) / 2, bw: bx.w * r, bh: bx.h * r, pad: padU * r, narrow, cols: P.w, rows: P.h };
     S = sprites(Math.round(cs * dpr), hpal(), L.ho);
   }
+  // the picture of an opened cell's number (null: none) — a plain one, or a special cell's (変わり種); a special cell shows its 0 too
+  const numSpr = i => {
+    const n = P.num[i], k = P.mk ? P.mk[i] : 0;
+    if (k >= 3) { let ang = null; if (k === 5 && L.hex) { const j = P.view[i][0]; ang = Math.atan2(L.cy[j] - L.cy[i], L.cx[j] - L.cx[i]); } return S.vnum ? S.vnum(k, n, ang) : S.nums[n]; }
+    if (!n) return null; return S.nums[n] || (S.vnum ? S.vnum(0, n) : null);
+  };
   const cellXY = i => { if (L.hex) return [L.cx[i] / L.r, L.cy[i] / L.r]; const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
   const cellAt = (px, py) => {
     if (!L) return -1;
@@ -425,7 +473,7 @@ function create(canvas, opts) {
       if (!live(i)) continue; const [x, y] = at(i);
       if (isOpen(i)) {
         if (P.mines[i]) { if (!hold.has(i)) g.drawImage(cleared ? S.mushCalm : i === st.boom ? S.mushHit : S.mush, x, y); continue; }
-        const n = P.num[i]; if (n && !hold.has(i)) g.drawImage(S.nums[n], x, y);
+        const ns = numSpr(i); if (ns && !hold.has(i)) g.drawImage(ns, x, y);
         continue;
       }
       const v = ((i * 2654435761) >>> 28) & 3;
@@ -435,6 +483,15 @@ function create(canvas, opts) {
       if (st.flag[i] && !flagHold.has(i)) g.drawImage(S.flag, x, y);
       if (showWrong && st.flag[i] && !P.mines[i]) drawCross(g, x, y, cs);
       if (showAll && P.mines[i] && !st.flag[i]) { g.globalAlpha = .95; g.drawImage(S.mush, x + cs * .06, y + cs * .06, cs * .88, cs * .88); g.globalAlpha = 1; }
+    }
+    // (変わり種) the cells a special number counts, while the pointer rests on it (a tap on a phone shows them a moment)
+    const pk = peek >= 0 ? peek : peekT;
+    if (pk >= 0 && P.mk && P.mk[pk] >= 3 && P.view && isOpen(pk)) {
+      const col = { 3: '176,84,0', 4: '214,64,142', 5: '26,127,178' }[P.mk[pk]];
+      g.save(); g.lineJoin = 'round';
+      for (const j of P.view[pk]) { if (!live(j)) continue; const [x, y] = at(j); hexPath(g, x + cs / 2, y + cs / 2, cs * .41, ho); g.fillStyle = `rgba(${col},.16)`; g.fill(); g.strokeStyle = `rgba(${col},.85)`; g.lineWidth = Math.max(1.5, cs * .055); g.stroke(); }
+      { const [x, y] = at(pk); hexPath(g, x + cs / 2, y + cs / 2, cs * .45, ho); g.strokeStyle = `rgba(${col},1)`; g.lineWidth = Math.max(2, cs * .07); g.stroke(); }
+      g.restore();
     }
     dirty = false;
   }
@@ -537,10 +594,10 @@ function create(canvas, opts) {
         g.drawImage(S.tiles[v], -cs / 2, -cs / 2); g.restore();
       });
       // the number settles into the earth
-      const n = P.num[i];
+      const ns = P.mines[i] ? null : numSpr(i);
       add(delay + 150, 360, (g, f) => {
         const e = ease.back(f), s = .55 + .45 * e;
-        if (n) { g.save(); g.globalAlpha = Math.min(1, f * 2.2); g.translate(x + cs / 2, y + cs / 2); g.scale(s, s); g.drawImage(S.nums[n], -cs / 2, -cs / 2); g.restore(); }
+        if (ns) { g.save(); g.globalAlpha = Math.min(1, f * 2.2); g.translate(x + cs / 2, y + cs / 2); g.scale(s, s); g.drawImage(ns, -cs / 2, -cs / 2); g.restore(); }
         // the earth settles: a faint ring of dust where the tile was
         g.save(); g.globalAlpha = (1 - f) * .22; const rs = cs * (.4 + f * .5); g.drawImage(S.crumb, x + cs / 2 - rs, y + cs / 2 - rs, rs * 2, rs * 2); g.restore();
       }, () => { hold.delete(i); dirty = true; });
@@ -705,6 +762,8 @@ function create(canvas, opts) {
   // ---- hint
   function clearHint() { if (hintH) { hintH = null; placeOverlays(); } }
   B.clearHint = clearHint;
+  // (変わり種) the cells a special number counts, shown for a while (the hint that reads it)
+  B.peek = (i, ms) => { peekT = i; dirty = true; frame(); clearTimeout(peekTm); peekTm = setTimeout(() => { peekT = -1; dirty = true; frame(); }, ms || 1600); };
   B.showHint = h => { hintH = { from: h.from || [], safe: h.safe || [], mines: h.mines || [], wrongFlag: h.wrongFlag }; placeOverlays(); };
   // ---- input
   let ptr = null, lpT = 0;
@@ -725,7 +784,8 @@ function create(canvas, opts) {
     if (!P) return;
     const [x, y] = pos(e);
     if (ptr && ptr.id === e.pointerId) { if (Math.hypot(x - ptr.x, y - ptr.y) > Math.max(10, L ? L.cs * .45 : 10)) { clearTimeout(lpT); if (press >= 0) { press = -1; dirty = true; frame(); } ptr.moved = true; } return; }
-    if (e.pointerType === 'mouse') { const i = cellAt(x, y), h = i >= 0 && !st.open[i] && !cleared && !dead ? i : -1; if (h !== hover) { hover = h; dirty = true; frame(); } }
+    if (e.pointerType === 'mouse') { const i = cellAt(x, y), h = i >= 0 && !st.open[i] && !cleared && !dead ? i : -1; if (h !== hover) { hover = h; dirty = true; frame(); }
+      const pv = i >= 0 && st.open[i] && P.mk && P.mk[i] >= 3 ? i : -1; if (pv !== peek) { peek = pv; dirty = true; frame(); } }
   });
   const up = e => {
     if (!ptr || ptr.id !== e.pointerId) return;
@@ -734,12 +794,12 @@ function create(canvas, opts) {
     const i = p.i;
     if (!p.touch && (p.btn === 2)) { doFlag(i); return; }
     if (!p.touch && (p.btn === 1 || p.both)) { if (st.open[i]) doChord(i); return; }
-    if (st.open[i]) { doChord(i); return; }
+    if (st.open[i]) { if (P.mk && P.mk[i] >= 3) { peekT = i; dirty = true; frame(); clearTimeout(peekTm); peekTm = setTimeout(() => { peekT = -1; dirty = true; frame(); }, 1600); } doChord(i); return; }
     if (flagMode) { doFlag(i); return; }
     doReveal(i);
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; dirty = true; frame(); } });
+  canvas.addEventListener('pointerleave', () => { if (hover >= 0 || peek >= 0) { hover = -1; peek = -1; dirty = true; frame(); } });
   // keyboard (PC): arrows move a focus ring, Space / Enter opens, F flags
   let kf = -1;
   B.key = k => {
@@ -758,7 +818,7 @@ function create(canvas, opts) {
   // ---- load / reset
   B.load = (P0, st0) => {
     P = P0; st = st0 || E.newState(P); started = !!(st0 && st0.opened); cleared = false; dead = false; hintH = null; showWrong = false; showAll = false;
-    anim.length = 0; hold.clear(); flagHold.clear(); hover = -1; press = -1; kf = -1;
+    anim.length = 0; hold.clear(); flagHold.clear(); hover = -1; press = -1; kf = -1; peek = -1; peekT = -1;
     if (st.boom >= 0) { st.boom = -1; }
     layout();
   };
@@ -812,7 +872,9 @@ function thumbHive(g, W, H, P, o, hp) {
   g.fillStyle = hp.comb[1]; g.beginPath(); for (let i = 0; i < P.N; i++) { if (!U[i]) continue; const [x, y] = C(i); hexPts(x, y, r * 1.14, ho).forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); } g.fill();
   for (let i = 0; i < P.N; i++) {
     if (!U[i]) continue; const [x, y] = C(i);
-    if (open[i] && !P.mines[i]) { hexPath(g, x, y, r * .9, ho); g.fillStyle = hp.soil[0]; g.fill(); const n = P.num[i]; if (n && r >= 4) { g.fillStyle = NUMC_HEX[n]; g.font = `800 ${Math.round(r * 1.15)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
+    if (open[i] && !P.mines[i]) { hexPath(g, x, y, r * .9, ho); g.fillStyle = hp.soil[0]; g.fill(); const n = P.num[i], k = P.mk ? P.mk[i] : 0;
+      if (k >= 3) { hexPath(g, x, y, r * .62, ho); g.fillStyle = k === 3 ? '#e8a514' : k === 4 ? '#f3a6c9' : '#9fd4ee'; g.fill(); if (k === 3) { g.fillStyle = '#5a3414'; g.beginPath(); g.arc(x, y, r * .4, 0, 6.283); g.fill(); } }
+      if ((n || k >= 3) && r >= 4) { g.fillStyle = k === 3 ? '#fff4d6' : k === 4 ? '#a3226a' : k === 5 ? '#0d5f8c' : NUMC_HEX[n] || '#3a2a12'; g.font = `800 ${Math.round(r * (n > 9 ? .85 : 1.15))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
     const gr = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); gr.addColorStop(0, hp.tile[0]); gr.addColorStop(1, hp.tile[2]); hexPath(g, x, y, r * .88, ho); g.fillStyle = gr; g.fill();
     if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = hp.petal[1]; g.beginPath(); g.arc(x, y, r * .45, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(x, y, r * .2, 0, 6.283); g.fill(); }
   }

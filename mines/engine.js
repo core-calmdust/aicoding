@@ -109,13 +109,14 @@ function reveal(P, st, i) {
   st.open[i] = 1; st.opened++;
   for (let k = 0; k < q.length; k++) {
     const c = q[k], d = dist.get(c); out.push({ i: c, d });
-    if (P.num[c] !== 0) continue;
+    if (P.num[c] !== 0 || (P.stop && P.stop[c])) continue;   // (変わり種 variant.js) a bud, a sunflower, a prank or a beam never spreads
     for (const j of P.nb[c]) if (!st.open[j] && !st.flag[j] && !P.mines[j]) { st.open[j] = 1; st.opened++; dist.set(j, d + 1); q.push(j); }
   }
   return out;
 }
 // chord: a number whose flags around it match opens the rest of its neighbours (a wrong flag → the mushroom goes off)
 function chord(P, st, i) {
+  if (P.vchord) return P.vchord(P, st, i);   // (変わり種) weights and longer reaches: variant.js
   if (!st.open[i] || !P.num[i]) return null;
   let f = 0; const hid = [];
   for (const j of P.nb[i]) { if (st.flag[j]) f++; else if (!st.open[j]) hid.push(j); }
@@ -299,6 +300,7 @@ function forced(P, K, count) {
 // first a wrong flag (a flag on a safe cell, in view of an opened number), then the easiest deduction: the cells it decides
 // (safe cells to open, mushrooms to flag) and the numbers it comes from, with the technique for the explanation
 function hint(P, st) {
+  if (P.vhint) return P.vhint(P, st);   // (変わり種) variant.js's solver
   for (let i = 0; i < P.N; i++) if (st.flag[i] && !P.mines[i] && P.nb[i].some(j => st.open[j])) return { tech: 0, wrongFlag: i, safe: [], mines: [], from: [] };
   const K = knowFrom(P, st.open);
   const s = step(P, K);
