@@ -23,6 +23,8 @@ const KEY = 'aicoding-mines';
 const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}, last: null, hints: 5, theme: 'leaf', snd: true, vib: true, auto: true, name: '', seenTech: {}, vseen: {}, lastV: null, cur: null, tot: 0, lp: 340 };
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {}; if (!DB.vseen) DB.vseen = {};
+// (2026-12-08) the prank course (変わり種 chapters 7〜9) was taken out: its records go
+Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); if (DB.lastV && DB.lastV[0] >= 6) DB.lastV = null; if (DB.vseen) delete DB.vseen.prank;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-mines-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
@@ -360,9 +362,10 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vf', '#f2bf45'], ['vl', '#73c0e6'], ['vp', '#ef9cc6']];
+const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vf', '#f2bf45'], ['vl', '#73c0e6']];
 // (変わり種) the rules: their marks, the group (one course a rule) and the cell they show on the board
-const VRULES = ['far', 'line', 'prank'], VGRP = { far: 'vf', line: 'vl', prank: 'vp' };
+// (2026-12-08 ユーザー「直線的に推理出来ないルールは実装すべきではない」: いたずら（±1の数字）は外した)
+const VRULES = ['far', 'line'], VGRP = { far: 'vf', line: 'vl' };
 const RULE_IC = {
   far: '<svg viewBox="0 0 24 24" class="vric far"><g class="pt">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<ellipse cx="12" cy="4.6" rx="2" ry="3.4" transform="rotate(${k * 36} 12 12)"/>`).join('') + '</g><circle class="dc" cx="12" cy="12" r="4.4"/></svg>',
   line: '<svg viewBox="0 0 24 24" class="vric line"><path class="bm" d="M3 12h13"/><path class="ah" d="M14.5 6.5 21 12l-6.5 5.5z"/><circle class="dc" cx="5" cy="12" r="2.6"/></svg>',
