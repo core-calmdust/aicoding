@@ -92,7 +92,7 @@ const FAM = {
   hold: { p: [], ok: () => true, warm: () => 0, sig(d) { return new Float64Array(d.c.length).fill(1); } },   // buy & hold (benchmark, not evolved)
 };
 const EVOLVE = ['sma', 'ema', 'brk', 'rsi', 'bb', 'macd', 'mom', 'dip', 'vol', 'mky'];
-const LABEL = { sma: 'SMA', ema: 'EMA', brk: 'BRK', rsi: 'RSI', bb: 'BB', macd: 'MACD', mom: 'MOM', dip: 'DIP', vol: 'VOL', mky: 'MKY', hold: 'B&H' };
+const LABEL = { sma: 'SMA', ema: 'EMA', brk: 'BRK', rsi: 'RSI', bb: 'BB', macd: 'MACD', mom: 'MOM', dip: 'DIP', vol: 'VOL', mky: 'MKY', hold: 'B&H', ens: 'ENS' };
 const exitName = P => (P.sl ? ` SL${P.sl}%` : '') + (P.tp ? ` TP${P.tp}%` : '');
 function botName(b) {
   const P = b.p;
@@ -106,6 +106,7 @@ function botName(b) {
     case 'dip': return `DIP ${P.t} <${P.in}/${P.out}` + exitName(P);
     case 'vol': return `VOL ${P.t} ${P.tv}%` + exitName(P);
     case 'mky': return `MKY #${P.seed}`;
+    case 'ens': return `ENS ×${P.m.length}`;
     default: return 'B&H';
   }
 }
@@ -228,7 +229,14 @@ function fitness(M, target, style) {
   if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; if (target && M.cagr < target) f -= 0.5 + 3 * (target - M.cagr); return f;
 }
 
-function signals(d, b, short) { const P = Object.assign({}, b.p); delete P.sl; delete P.tp;   // exits do not change the signal
+// 'ens' (ensemble 分散運用): ONE account that holds the average of its member bots' targets - 10 members, 6 of them long = 60% invested.
+// The members' own exit orders are not used (the account holds one net position). p: {m: [bots]}. Measured (walk-forward, claude/tradelab-spec.md): against the single best bot the
+// drawdown gets shallower (stocks 27% -> 22%), the yearly return lower (18.6% -> 15.5%), the Sharpe ratio stays the same.
+function signals(d, b, short) {
+  if (b.f === 'ens') return cache(d)('E' + JSON.stringify(b.p.m) + (short ? 's' : ''), () => { const n = d.c.length, r = new Float64Array(n), M = b.p.m;
+    for (const x of M) { const s = signals(d, x, short); for (let i = 0; i < n; i++) { const v = s[i]; if (v === v) r[i] += v; } }
+    for (let i = 0; i < n; i++) r[i] = Math.round(r[i] / M.length * 1000) / 1000; return r; });
+  const P = Object.assign({}, b.p); delete P.sl; delete P.tp;   // exits do not change the signal
   const key = 'S' + b.f + JSON.stringify(P) + (short ? 's' : ''); return cache(d)(key, () => FAM[b.f].sig(d, P, short)); }
 
 // ---------- evolution ----------
@@ -320,6 +328,7 @@ function evolve(sets, cfg, onProg) {
   const list = top.map(x => x.b);
   if (bestMonkey && !list.some(b => key(b) === bestMonkey[0])) list.push(JSON.parse('{"f":"mky","p":' + bestMonkey[0].slice(3) + '}'));
   list.push({ f: 'hold', p: {} });
+  if (cfg.ens > 1 && top.length > 1) list.unshift({ f: 'ens', p: { m: top.slice(0, cfg.ens).map(x => x.b) } });
   for (const b of list) {
     const tr = evaluate(sets, b, cfg, 'train'), te = evaluate(sets, b, cfg, 'test');
     out.push({ b, name: botName(b), fit: tr.fit, train: tr.M, test: te.M, trainAll: avgM(tr.per), testAll: avgM(te.per), testFit: te.fit });
