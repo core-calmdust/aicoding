@@ -30,7 +30,7 @@ $('#langSel').addEventListener('change', e => { lang = e.target.value; try { loc
 
 // ---------- settings ----------
 let CFG = null;
-const ST = Object.assign({ market: 'jp', sym: {}, period: 10, split: 0.3, gens: 12, pop: 48, lev: {}, fee: {}, slip: {}, all: false, cap: CAP0, acct: {}, mlev: {}, rate: {}, loan: {} },
+const ST = Object.assign({ market: 'jp', sym: {}, period: 10, split: 0.3, gens: 12, pop: 48, lev: {}, fee: {}, slip: {}, all: false, target: 0, cap: CAP0, acct: {}, mlev: {}, rate: {}, loan: {} },
   (() => { try { return JSON.parse(localStorage.getItem(KEY_SET) || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY_SET, JSON.stringify(ST)); } catch (e) {} };
 const COSTS = [0, 0.0001, 0.0002, 0.0003, 0.0005, 0.001, 0.0015, 0.002, 0.003, 0.005, 0.01];
@@ -70,6 +70,7 @@ function renderSetup() {
   seg($('#segSplit'), [0.2, 0.3, 0.4], ST.split, v => Math.round(v * 100) + '%', v => ST.split = v);
   seg($('#segGens'), [5, 12, 25, 40], ST.gens, v => String(v), v => ST.gens = v);
   seg($('#segPop'), [24, 48, 96], ST.pop, v => String(v), v => ST.pop = v);
+  seg($('#segTarget'), [0, 0.05, 0.1, 0.2, 0.3, 0.5, 1], ST.target, v => v ? Math.round(v * 100) + '%' : t('tg.off'), v => ST.target = v);
   const g = margin();
   $('#fldAcct').hidden = !m.margin;
   if (m.margin) seg($('#segAcct'), ['cash', 'margin'], g ? 'margin' : 'cash', v => t('acct.' + v), v => ST.acct[m.id] = v);
@@ -141,9 +142,9 @@ async function run() {
     for (let i = 1; i < ds.length; i++) { const d = ds[i]; if (!d || d.t.length < WARM + 300) continue; const w = windowOf(d, Math.max(from, main.t[W.a]), splitDate); if (w.b - w.split > 40 && w.split - w.a > 200) sets.push({ d, ...w }); }
     setProg(0.2, t('data.intra'));
     await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
-    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10 };
+    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, target: ST.target };
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=3');
+    worker = new Worker('engine.js?v=4');
     const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
@@ -166,6 +167,11 @@ $('#btnRun').addEventListener('click', run);
 function verdict(r, hold) {
   if (r.b.f === 'hold') return ['ref', t('v.bench')];
   if (r.b.f === 'mky') return ['ref', t('v.luck')];
+  const tg = last.cfg.target;
+  if (tg) {   // target mode: did the bot beat the yearly target on the validation period too?
+    if (!r.test.bust && r.test.cagr >= tg) return ['good', t('v.goal')];
+    return r.test.bust || r.test.ret < 0 ? ['loss', t('v.loss')] : ['weak', t('v.miss')];
+  }
   if (r.test.bust || r.test.ret < 0) return ['loss', t('v.loss')];
   if (!r.test.fills) return ['weak', t('v.idle')];
   if (r.test.sharpe >= hold.test.sharpe && r.test.ret > 0) return ['good', t('v.good')];
@@ -179,14 +185,18 @@ function renderResult() {
   const S0 = last.sets[0], d = S0.d, per = `${dstr(d.t[S0.split])} – ${dstr(d.t[S0.b - 1])}`;
   const mgTxt = M => last.cfg.margin ? `<div class="sub mg">${t('res.cost')} ${yen(M.cost)} · ${t('res.calls')} ${M.calls} · ${t('res.forced')} ${M.forced}</div>` : '';
   const card = (h, r, c) => r ? `<div class="sc ${c || ''}"><h4>${h}</h4><div class="nm">${esc(r.name)}</div><div class="big ${cls(r.test.ret)}">${yen(r.test.final)}</div><div class="sub"><span class="${cls(r.test.ret)}">${pct(r.test.ret)}</span> · DD ${pct(-r.test.dd)} · ${t('col.sharpe')} ${nf(r.test.sharpe, 2)}</div>${mgTxt(r.test)}</div>` : '';
-  $('#sum').innerHTML = card(t('res.best'), best, 'best') + card(t('res.hold'), hold) + card(t('res.monkey'), mky);
+  const tg = last.cfg.target, bots = R.filter(r => r.b.f !== 'hold' && r.b.f !== 'mky');
+  const goal = !tg ? '' : `<div class="goal">${last.res.reached ? t('res.goal', { p: Math.round(tg * 100) + '%', n: bots.filter(r => verdict(r, hold)[0] === 'good').length, m: bots.length, k: last.res.reached })
+    + (mky && mky.test.cagr >= tg ? ' ' + t('res.goalLuck') : '') : t('res.goalNone', { p: Math.round(tg * 100) + '%' })}</div>`;
+  $('#sum').innerHTML = goal + card(t('res.best'), best, 'best') + card(t('res.hold'), hold) + card(t('res.monkey'), mky);
   // table
   const head = `<thead><tr><th>#</th><th>${t('col.bot')}</th><th>${t('col.trainRet')}</th><th>${t('col.testRet')}</th><th>${t('col.final')}</th><th>${t('col.dd')}</th><th>${t('col.sharpe')}</th><th>${t('col.trades')}</th><th>${t('col.win')}</th><th>${t('col.verdict')}</th><th></th></tr></thead>`;
   const rows = R.map((r, i) => {
     const [vc, vt] = verdict(r, hold), ref = r.b.f === 'hold' || r.b.f === 'mky';
-    const avg = last.n > 1 ? `<br><small class="${cls(r.testAll.ret)}">${t('col.avg')} ${pct(r.testAll.ret)}</small>` : '';
+    const avg = (last.n > 1 ? `<br><small class="${cls(r.testAll.ret)}">${t('col.avg')} ${pct(r.testAll.ret)}</small>` : '') + (last.cfg.target ? `<br><small class="${r.test.cagr >= last.cfg.target ? 'up' : 'dim'}">${t('col.cagr')} ${pct(r.test.cagr)}</small>` : '');
+    const avgTr = last.cfg.target ? `<br><small class="${r.train.cagr >= last.cfg.target ? 'up' : 'dim'}">${t('col.cagr')} ${pct(r.train.cagr)}</small>` : '';
     return `<tr data-i="${i}" class="${i === selRow ? 'sel' : ''} ${ref ? 'ref' : ''}"><td>${ref ? '–' : i + 1}</td><td class="bot"><b>${esc(r.name)}</b><small>${t('fam.' + r.b.f)}</small></td>
-      <td class="${cls(r.train.ret)}">${pct(r.train.ret)}</td><td class="${cls(r.test.ret)}">${pct(r.test.ret)}${avg}</td><td>${yen(r.test.final)}</td>
+      <td class="${cls(r.train.ret)}">${pct(r.train.ret)}${avgTr}</td><td class="${cls(r.test.ret)}">${pct(r.test.ret)}${avg}</td><td>${yen(r.test.final)}</td>
       <td>${pct(-r.test.dd)}</td><td>${nf(r.test.sharpe, 2)}</td><td>${r.test.rt}${r.test.forced ? `<br><small class="dn">${t('res.forced')} ${r.test.forced}</small>` : ''}</td><td>${r.test.rt ? nf(r.test.win * 100, 0) + '%' : '–'}</td>
       <td><span class="vd ${vc}">${vt}</span></td><td>${r.b.f === 'mky' ? '' : `<button type="button" class="mbtn pp" data-i="${i}">${t('btn.paper')}</button>`}</td></tr>`;
   }).join('');

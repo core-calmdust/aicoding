@@ -212,7 +212,9 @@ function metrics(r, cap, ppy) {
     rt: r.rt, win: r.rt ? r.wins / r.rt : 0, fills: r.fills, expo: r.inMkt / n, bust: r.bust, final, cost: r.cost || 0, calls: r.calls || 0, forced: r.forced || 0, expired: r.expired || 0, intra: r.intra || 0, stops: r.stops || 0, takes: r.takes || 0 };
 }
 // fitness for selection (training period only): risk-adjusted return, punished for deep drawdowns and for (almost) never trading
-function fitness(M) { let f = M.sharpe - 1.2 * M.dd; if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; return f; }
+// target mode (cfg.target = yearly return to beat, e.g. 0.2): falling short of it costs 3 points per 100% of shortfall,
+// so the evolution looks for bots above the target while still preferring smooth ones among them
+function fitness(M, target) { let f = M.sharpe - 1.2 * M.dd; if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; if (target && M.cagr < target) f -= 0.5 + 3 * (target - M.cagr); return f; }
 
 function signals(d, b, short) { const P = Object.assign({}, b.p); delete P.sl; delete P.tp;   // exits do not change the signal
   const key = 'S' + b.f + JSON.stringify(P) + (short ? 's' : ''); return cache(d)(key, () => FAM[b.f].sig(d, P, short)); }
@@ -250,7 +252,7 @@ function evaluate(sets, b, cfg, part) {
   let fs = 0; const per = [];
   for (const S of sets) {
     const sig = signals(S.d, b, cfg.short), lo = part === 'test' ? S.split : S.a, hi = part === 'test' ? S.b : S.split;
-    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M);
+    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M, cfg.target);
   }
   return { fit: fs / sets.length, M: per[0], per };
 }
@@ -290,7 +292,14 @@ function evolve(sets, cfg, onProg) {
     pop = next.concat(monkeys());
   }
   // final report: top of the last generation (one per distinct bot), the best monkey and buy & hold, each on training AND validation
-  const out = [], cnt = {}, top = ranked.filter(x => x.b.f !== 'mky' && (cnt[x.b.f] = (cnt[x.b.f] || 0) + 1) <= 3).slice(0, cfg.show || 12);
+  const out = [], cnt = {};
+  let top = ranked.filter(x => x.b.f !== 'mky' && (cnt[x.b.f] = (cnt[x.b.f] || 0) + 1) <= 3).slice(0, cfg.show || 12), reached = 0;
+  if (cfg.target) {   // every bot tried in any generation that beat the target in training (average over the symbols), best first
+    const fromKey = k => { const i = k.indexOf('{'); return { f: k.slice(0, i), p: JSON.parse(k.slice(i)) }; }, c2 = {};
+    const hit = [...seen.entries()].filter(([k, v]) => !k.startsWith('mky') && avgM(v.per).cagr >= cfg.target).sort((x, y) => y[1].fit - x[1].fit);
+    reached = hit.length;
+    if (hit.length) top = hit.filter(([k]) => { const f = fromKey(k).f; return (c2[f] = (c2[f] || 0) + 1) <= 4; }).slice(0, 20).map(([k, v]) => ({ b: fromKey(k), s: v }));
+  }
   const bestMonkey = [...seen.entries()].filter(([k]) => k.startsWith('mky')).sort((x, y) => y[1].fit - x[1].fit)[0];
   const list = top.map(x => x.b);
   if (bestMonkey && !list.some(b => key(b) === bestMonkey[0])) list.push(JSON.parse('{"f":"mky","p":' + bestMonkey[0].slice(3) + '}'));
@@ -299,7 +308,7 @@ function evolve(sets, cfg, onProg) {
     const tr = evaluate(sets, b, cfg, 'train'), te = evaluate(sets, b, cfg, 'test');
     out.push({ b, name: botName(b), fit: tr.fit, train: tr.M, test: te.M, trainAll: avgM(tr.per), testAll: avgM(te.per), testFit: te.fit });
   }
-  return { rows: out, hist, tested: seen.size };
+  return { rows: out, hist, tested: seen.size, reached };
 }
 
 // one bot over a span, with its equity and trades (for charts)
