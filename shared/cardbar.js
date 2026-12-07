@@ -106,6 +106,7 @@ body.in-lesson:has(#lessonCard.cb-st) #coachCard{display:none!important}   /* �
 .cb-cmp .cb-bar .cb-ic[data-cap]{display:inline-flex!important;flex-direction:column!important;justify-content:center!important;gap:3px!important;height:52px!important;width:auto!important;min-width:50px!important;padding:0 6px!important;overflow:visible!important}
 .cb-cmp .cb-bar .cb-ic[data-cap]::after{content:attr(data-cap);font-size:10px;line-height:1;font-weight:700;letter-spacing:0;white-space:nowrap}
 .cb-cmp .cb-bar .cb-t{height:52px!important;flex:1 1 auto!important}
+.cb-cmp .cb-bar .cb-t{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15!important;text-wrap:balance;min-width:min-content!important}   /* (2026-12-07 ユーザー「つぎへ、のボタンはみ出し」: a long 次の問題 — Siguiente problema … — takes two lines in its tall button instead of being cut with …) */
 .cb-cmp .cb-tools{gap:6px}
 .cb-cmp.cb-5 .cb-bar .cb-ic[data-cap],html.atlas-skin .cb-cmp .cb-bar .cb-ic[data-cap]{min-width:46px!important;padding:0 2px!important}
 html.atlas-skin .cb-cmp .cb-tools,.cb-cmp.cb-5 .cb-tools{gap:5px}
