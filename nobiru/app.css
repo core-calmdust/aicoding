@@ -2622,11 +2622,11 @@ html body .hfr-nav button[hidden]{display:none!important}
    panels stand two in a row, the big groups (きほん, 組み合わせ) take the whole row; a panel's chapters share its width. */
 .stgi{display:none}
 @media (min-width:1000px){
-  html body #lvGrid.stpanel:not(#z){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important;height:auto!important;min-height:0!important;padding-block:16px!important;align-items:stretch!important;grid-template-rows:none!important}
+  html body #lvGrid.stpanel:not(#z){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:dense!important;gap:16px!important;height:auto!important;min-height:0!important;padding-block:16px!important;align-items:stretch!important;grid-template-rows:none!important}
   html body #lvGrid.stpanel>.sth,html body #lvGrid.stpanel>.stbar{grid-column:1/-1}
   html body #lvGrid .stg:not(#z){display:flex!important;flex-direction:column;margin:0!important;padding:0 12px 12px!important;background:color-mix(in srgb,var(--tc) 10%,rgba(255,255,255,.5))!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tc) 55%,#fff)!important;min-width:0}
   body[data-aq=night] #lvGrid .stg:not(#z){background:color-mix(in srgb,var(--tc) 9%,rgba(10,20,44,.55))!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tc) 40%,#0b162e)!important}
-  html body #lvGrid .stg:is([data-sg=p],[data-sg=x]){grid-column:1/-1}
+  html body #lvGrid .stg.wide{grid-column:1/-1}
   html body #lvGrid .stgh:not(#z){display:flex!important;align-items:center!important;gap:10px!important;margin:0 -12px 12px!important;padding:8px 14px!important;background:color-mix(in srgb,var(--tc) 46%,#fff)!important;border:0!important;border-image:none!important;box-shadow:none!important;min-height:44px;box-sizing:border-box}
   body[data-aq=night] #lvGrid .stgh:not(#z){background:color-mix(in srgb,var(--tc) 34%,#0b162e)!important}
   html body #lvGrid .stgh b{font-size:var(--fs-3)!important;color:#2a1a10!important;white-space:nowrap}
@@ -2637,17 +2637,15 @@ html body .hfr-nav button[hidden]{display:none!important}
   html body #lvGrid .stgi:empty{display:none}
   html body #lvGrid .stgi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
   body[data-aq=night] #lvGrid .stgi{background:rgba(0,0,0,.3);color:#f2f6ff}
-  html body #lvGrid .stg .lvgrid:not(#z){display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;gap:12px!important;flex:1}
-  html body #lvGrid .stg[data-sg=x] .lvgrid:not(#z){grid-auto-flow:row!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  /* every card the same size: two in a half panel, four across a whole row (a wide panel with fewer keeps the empty places) */
+  html body #lvGrid .stg .lvgrid:not(#z){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:12px!important;flex:1;align-content:start}
+  html body #lvGrid .stg.wide .lvgrid:not(#z){grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:calc(12px + 13px)!important}
   html body #lvGrid .lv:not(#z){--lva:72px;min-height:112px!important;padding:10px!important;column-gap:10px!important}
-  html body #lvGrid .stg.n3:not([data-sg=p]):not([data-sg=x]) .lv:not(#z){--lva:52px}
 }
 @media (min-width:1000px) and (max-width:1399px){
   html body #lvGrid.stpanel:not(#z){grid-template-columns:minmax(0,1fr)!important}
-  html body #lvGrid .stg[data-sg=x] .lvgrid:not(#z){grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  html body #lvGrid .stg[data-sg=p] .lvgrid:not(#z){grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #lvGrid .stg .lvgrid:not(#z),html body #lvGrid .stg.wide .lvgrid:not(#z){grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:12px!important}
 }
-@media (min-width:1400px){html body #lvGrid .stg.n3:not([data-sg=p]):not([data-sg=x]) .lvno{padding-inline-end:18px;white-space:nowrap;overflow:hidden}}
 /* (2026-12-07 ユーザー「ガチャのドット絵が酷いのでいい感じにしつつアニメーションもするように」) the gacha machine (meta.js machineSvg): its parts move in steps —
    the capsules bob one by one, the eel peeks, bubbles rise in the dome, the lamps blink in turn; a pull shakes it, tumbles the
    capsules and turns the crank twice */
@@ -2675,3 +2673,31 @@ html body .hfr-nav button[hidden]{display:none!important}
 
 /* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
 .htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}
+
+/* ==================================================================================================================================
+   (2026-12-07 ユーザー「ステージ一覧：レイアウトを改善してほしい」) a chapter's stages on a PC: like the home — the chapter's panel at the left (‹, its
+   name, its marks, how far along, what its rules ask, つづきから), the 30 stages a 6 × 5 board in a glass panel beside it, sized
+   so the whole board is in view. Phones keep the short bar and the three-column list. */
+.lvsd{display:none}.lvtags{display:flex;gap:var(--sp-1);flex-wrap:wrap}
+@media (min-width:1000px){
+  html body #level:not([hidden]){display:grid!important;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start;max-width:1392px;margin:0 auto;padding:16px 16px 40px;box-sizing:border-box}
+  html body #level .lbar:not(#z){position:sticky!important;top:calc(var(--hdrH,60px) + 16px)!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;max-width:none!important;margin:0!important;padding:4px 6px 8px!important;background:none!important;box-shadow:none!important;border-style:solid!important;border-width:12px!important;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch!important;z-index:1}
+  html body #level .lbar .ib{align-self:flex-start;margin:-4px 0 -6px -6px!important}
+  html body #level .lvt b{font-size:var(--fs-5,28px)!important;line-height:1.2}
+  html body #level .lvt small .lvx{display:none}
+  html body #level .lvi{margin:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;align-items:stretch!important}
+  html body #level .lvsd{display:flex;flex-direction:column;gap:12px}
+  .lvsd-pg{display:flex;align-items:center;gap:10px}.lvsd-pg .lvpb{flex:1;height:8px;background:var(--soft);display:block}.lvsd-pg .lvpb i{display:block;height:100%;background:var(--accf)}
+  .lvsd-st{display:flex;align-items:baseline;gap:6px;color:var(--text)}.lvsd-st span{color:#e0a020}.lvsd-st b{font-size:var(--fs-4)}.lvsd-st small{color:var(--mute)}
+  .lvsd-rs{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--soft)}
+  .lvsd-rs p{display:flex;gap:8px;align-items:flex-start;margin:0}.lvsd-rs p span{display:flex;flex-direction:column;gap:2px;min-width:0}.lvsd-rs b{font-size:var(--fs-2)}.lvsd-rs small{color:var(--mute);font-size:var(--fs-1);line-height:1.4}
+  .lvsd-rs .ric{flex:none}
+  html body #lvGo{width:100%;min-height:56px;font-size:var(--fs-3);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  html body #lvGo small{flex-basis:100%;text-align:center;font-size:var(--fs-1);opacity:.85;margin-top:-4px}
+  html body #level .lwrap:not(#z){max-width:none!important;margin:0!important;padding:0!important}
+  html body #level .stmap{border-style:solid;border-width:12px;border-image:var(--bx-plate) 4 fill / 12px / 0 stretch;padding:8px}
+  html body #level .stgrid:not(#z){grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;max-width:calc((100svh - var(--hdrH,60px) - 120px) * 1.2)!important;margin-inline:auto!important}
+}
+@media (min-width:1000px) and (max-width:1199px){html body #level:not([hidden]){grid-template-columns:260px minmax(0,1fr)}}
+/* (2026-12-07 ユーザー「ブラウザフォーカスを外した時は描画を止める」) the window not in front: every animation of the page is paused (aqua.js sets the class) */
+body.nofocus *,body.nofocus *::before,body.nofocus *::after{animation-play-state:paused!important}
