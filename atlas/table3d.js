@@ -2432,7 +2432,7 @@
       quietKey = kq; dirty = false;
     } else if (!moving && !dirty && now > kickUntil) return more();   // nothing changed: no frame (the showcase's turntable counts as moving)
     if (BO_OK && mode === 'play' && !museumOn && !quietOn && cur && !glide && camTo > .999 && !ticking) boardPass(now);
-    else { bo.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } if (!(fxOn && mode === 'play' && !museumOn && fxPass())) R.render(scene, cam); }
+    else { bo.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } if (!(fxOn && mode === 'play' && !museumOn && fxPass(now))) R.render(scene, cam); }
     lastDraw = now; dbgTick(now); if (now > kickUntil) dirty = false;
     if (DOF_OK && mode === 'view' && !museumOn && !quietOn) dof();
     return more();
@@ -2517,9 +2517,11 @@
   const DOF_OK = !COARSE && !LITE && !/[?&]nodof\b/.test(location.search);
   // (2026-12-07 ユーザー：シェーダーで画面効果を入れてよりリッチに・オプションでON/OFF) Table3D.fx(on): the frame is drawn into a float
   // target and finished by one shader — a soft glow off what is bright (bloom), the far top and the near bottom of the picture a
-  // little out of focus (a diorama's tilt-shift), a touch more colour, darker corners; the tone curve and sRGB come last, as on
-  // the plain path. Only on the path without the board pass (a game that fills the screen with its own scenery: フリックリンクス).
-  // Cost: the scene once (4× MSAA), five small blurs at half / quarter size, one full-screen pass. Any failure turns it off.
+  // little out of focus … (first version). (同日 ユーザー：劇的に綺麗になった感がない → AAAっぽく、重くせずに) now: real depth of field from the depth
+  // buffer (the course in focus and crisper, the land far beyond it and what is right under the lens soft), a wide glow off what is brighter
+  // than the tone curve can show, shafts of that light toward the sun, a film grade after the tone curve (firmer contrast, fuller colour,
+  // cool shadows and warm lights), a hair of lens colour and darker corners, a fine grain. Only on the path without the board pass (a game that fills the screen with its own scenery: フリックリンクス).
+  // Cost: the scene once (4× MSAA), eight small blurs at half / quarter / eighth size, the shafts at an eighth, one full-screen pass. Any failure turns it off.
   let fxOn = false, fxS = null, fxM = null, fxBad = false;
   function fxInit(w, h) {
     const TT = T();
@@ -2527,39 +2529,77 @@
     if (fxS) fxS.all.forEach(x => x.dispose());
     const o = { minFilter: TT.LinearFilter, magFilter: TT.LinearFilter, type: TT.HalfFloatType, depthBuffer: false, stencilBuffer: false };
     const rt = new TT.WebGLRenderTarget(w, h, Object.assign({}, o, { depthBuffer: true, samples: 4 }));
-    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
-    const a = new TT.WebGLRenderTarget(hw, hh, o), b = new TT.WebGLRenderTarget(hw, hh, o), c = new TT.WebGLRenderTarget(qw, qh, o), d = new TT.WebGLRenderTarget(qw, qh, o);
+    rt.depthTexture = new TT.DepthTexture(w, h); rt.depthTexture.minFilter = rt.depthTexture.magFilter = TT.NearestFilter;
+    const sz = k => [Math.max(1, w >> k), Math.max(1, h >> k)], mkT = k => new TT.WebGLRenderTarget(sz(k)[0], sz(k)[1], o);
+    const a = mkT(1), b = mkT(1), c = mkT(2), d = mkT(2), e = mkT(3), f = mkT(3), g = mkT(1), g2 = mkT(1);
     if (!fxM) {
       const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', mk = (u, fs) => new TT.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
       const blur = mk({ t: { value: null }, d: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * .2270; '
         + 'c += (texture2D(t, vUv + d * 1.3846) + texture2D(t, vUv - d * 1.3846)) * .3162; c += (texture2D(t, vUv + d * 3.2308) + texture2D(t, vUv - d * 3.2308)) * .0703; gl_FragColor = c; }');
-      const bright = mk({ t: { value: null } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(8.)); float l = dot(c, vec3(.2126, .7152, .0722)); gl_FragColor = vec4(c * smoothstep(.7, 1.7, l), 1.); }');
-      const comp = mk({ t: { value: null }, s: { value: null }, b: { value: null } }, 'uniform sampler2D t, s, b; varying vec2 vUv; void main(){ vec2 p = vUv * 2. - 1.; '
-        + 'vec3 c = texture2D(t, vUv).rgb; '
-        + 'float m = smoothstep(.72, 1.05, p.y) * .7 + smoothstep(-.78, -1.05, p.y) * .45; c = mix(c, texture2D(s, vUv).rgb, m); '   // the far top and the near bottom: out of focus
-        + 'c += texture2D(b, vUv).rgb * .5; '                                                                                   // the glow
-        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.1); '                                              // a touch more colour
-        + 'c *= 1. - .3 * smoothstep(.7, 1.55, length(p)); '                                                                     // darker corners
-        + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}');
+      // what glows: the light above what the tone curve can show (× the exposure — a snowfield in daylight is not a lamp)
+      const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.95, 2.4, l) / ex, 1.); }');
+      // shafts of light: what glows, smeared toward the sun
+      const rays = mk({ t: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
+        + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; acc += texture2D(t, clamp(u, 0., 1.)).rgb * w; ws += w; w *= .9; } gl_FragColor = vec4(acc / ws, 1.); }');
+      // (同日 ユーザー：ライティングのリッチさがあると分かりやすい) the light that does not reach into corners: ambient occlusion from the depth
+      // buffer alone (the surface's facing from the depth's slope, ten taps round each pixel) — trees, steps and props sit on the ground
+      const ao = mk({ dep: { value: null }, nf: { value: new TT.Vector2(1, 100) }, pr: { value: new TT.Vector2(1, 1) }, wr: { value: 1 } },
+        'uniform sampler2D dep; uniform vec2 nf, pr; uniform float wr; varying vec2 vUv;\n'
+        + 'vec3 pAt(vec2 uv){ float zn = texture2D(dep, uv).x * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - zn * (nf.y - nf.x)); return vec3((uv * 2. - 1.) * pr * z, -z); }\n'
+        + 'void main(){ vec3 P = pAt(vUv); if (-P.z > nf.y * .5) { gl_FragColor = vec4(1.); return; } vec3 N = normalize(cross(dFdx(P), dFdy(P)));\n'
+        + 'vec2 r = wr / (-P.z * pr * 2.); float a0 = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832, occ = 0.;\n'
+        + 'for (int i = 0; i < 10; i++) { float fi = (float(i) + .5) / 10., an = a0 + float(i) * 2.4; vec3 Q = pAt(vUv + vec2(cos(an), sin(an)) * r * sqrt(fi)) - P; float d = length(Q);\n'
+        + 'occ += max(0., dot(N, Q) / max(d, 1e-4) - .15) * smoothstep(wr * 2.2, wr * .4, d); }\n'
+        + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 2.1, 0., 1.)), 1.); }');
+      ao.extensions = { derivatives: true };
+      const comp = mk({ ao: { value: null }, sun: { value: new TT.Vector2() }, sc: { value: new TT.Vector3() }, asp: { value: 1 }, t: { value: null }, dep: { value: null }, s1: { value: null }, s2: { value: null }, bl: { value: null }, ry: { value: null }, nf: { value: new TT.Vector2(1, 100) }, zf: { value: 10 }, rk: { value: 0 }, tm: { value: 0 } },
+        'uniform sampler2D t, dep, s1, s2, bl, ry, ao; uniform vec2 nf, sun; uniform vec3 sc; uniform float zf, rk, tm, asp; varying vec2 vUv;\n'
+        + 'void main(){ vec2 p = vUv * 2. - 1.;\n'
+        + 'vec2 ca = p * dot(p, p) * .0016; vec3 c = vec3(texture2D(t, vUv + ca).r, texture2D(t, vUv).g, texture2D(t, vUv - ca).b);\n'       // a lens: colours part a hair at the edges
+        + 'vec3 a1 = texture2D(s1, vUv).rgb, a2 = texture2D(s2, vUv).rgb;\n'
+        + 'float zn = texture2D(dep, vUv).x * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - zn * (nf.y - nf.x));\n'                          // how far this pixel is
+        + 'float coc = max(smoothstep(zf * 1.45, zf * 3.4, z), smoothstep(zf * .5, zf * .26, z) * .8);\n'                                     // out of focus: far beyond the course, right under the lens
+        + 'c = max(c + (c - a1) * .5 * (1. - smoothstep(0., .3, coc)), 0.);\n'
+        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.5, .52, .62), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
+        + 'c = mix(c, a1, smoothstep(0., .45, coc)); c = mix(c, a2, smoothstep(.4, 1., coc));\n'
+        + 'c += texture2D(bl, vUv).rgb * .85 + texture2D(ry, vUv).rgb * rk;\n'
+        + 'c += sc * pow(clamp(1. - length((vUv - sun) * vec2(asp, 1.)) / 1.7, 0., 1.), 3.);\n'                                             // the sun's side of the picture: flooded with its light                                                               // the glow, the shafts
+        + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n'
+        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .24);\n'                                                    // the grade: a firmer curve,
+        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.16);\n'                                                         // fuller colour,
+        + 'c *= mix(vec3(.95, 1., 1.07), vec3(1.05, 1.01, .93), smoothstep(.1, .8, l));\n'                                                    // cool shadows, warm lights
+        + 'c *= 1. - .24 * smoothstep(.7, 1.5, length(p));\n'                                                                                // darker corners
+        + 'gl_FragColor.rgb = max(c, 0.);\n#include <colorspace_fragment>\n'
+        + 'gl_FragColor.rgb += (fract(sin(dot(vUv + fract(tm), vec2(12.9898, 78.233))) * 43758.5453) - .5) * .014; }');                       // a grain so fine it only kills the banding
       const qs = new TT.Scene(), qm = new TT.Mesh(new TT.PlaneGeometry(2, 2), blur); qm.frustumCulled = false; qs.add(qm);
-      fxM = { blur, bright, comp, qs, qm, qc: new TT.OrthographicCamera(-1, 1, 1, -1, 0, 1), v: new TT.Vector2() };
+      fxM = { ao, blur, bright, rays, comp, qs, qm, qc: new TT.OrthographicCamera(-1, 1, 1, -1, 0, 1), v: new TT.Vector2(), v3: new TT.Vector3(), v4: new TT.Vector3() };
     }
-    return fxS = { w, h, rt, a, b, c, d, all: [rt, a, b, c, d] };
+    return fxS = { w, h, rt, a, b, c, d, e, f, g, g2, all: [rt, rt.depthTexture, a, b, c, d, e, f, g, g2] };
   }
   function fxOff() { if (fxS) { fxS.all.forEach(x => x.dispose()); fxS = null; } }
-  function fxPass() {   // → true when the frame was drawn
+  function fxPass(now) {   // → true when the frame was drawn
     if (fxBad || !R || !R.capabilities || R.capabilities.isWebGL2 === false) return false;
     try {
-      const TT = T(); if (!fxM) fxM = null; const sz = R.getDrawingBufferSize((fxM && fxM.v) || new TT.Vector2()), S = fxInit(sz.x, sz.y), M = fxM;
+      const TT = T(), sz = R.getDrawingBufferSize(fxM ? fxM.v : new TT.Vector2()), S = fxInit(sz.x, sz.y), M = fxM;
       const draw = (mat, to) => { M.qm.material = mat; R.setRenderTarget(to); R.render(M.qs, M.qc); };
+      const bl = (from, to, dx, dy) => { M.blur.uniforms.t.value = from.texture; M.blur.uniforms.d.value.set(dx, dy); draw(M.blur, to); };
       R.setRenderTarget(S.rt); R.render(scene, cam);
       const sm = R.shadowMap.autoUpdate, sn = R.shadowMap.needsUpdate; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false;
-      M.blur.uniforms.t.value = S.rt.texture; M.blur.uniforms.d.value.set(1.5 / S.a.width, 0); draw(M.blur, S.a);
-      M.blur.uniforms.t.value = S.a.texture; M.blur.uniforms.d.value.set(0, 1.5 / S.a.height); draw(M.blur, S.b);
-      M.bright.uniforms.t.value = S.b.texture; draw(M.bright, S.c);
-      M.blur.uniforms.t.value = S.c.texture; M.blur.uniforms.d.value.set(1.6 / S.c.width, 0); draw(M.blur, S.d);
-      M.blur.uniforms.t.value = S.d.texture; M.blur.uniforms.d.value.set(0, 1.6 / S.c.height); draw(M.blur, S.c);
-      M.comp.uniforms.t.value = S.rt.texture; M.comp.uniforms.s.value = S.b.texture; M.comp.uniforms.b.value = S.c.texture; draw(M.comp, null);
+      bl(S.rt, S.a, 1.4 / S.a.width, 0); bl(S.a, S.b, 0, 1.4 / S.a.height);          // half: soft
+      bl(S.b, S.d, 1.8 / S.c.width, 0); bl(S.d, S.c, 0, 1.8 / S.c.height);           // quarter: softer
+      M.bright.uniforms.t.value = S.c.texture; M.bright.uniforms.ex.value = R.toneMappingExposure || 1; draw(M.bright, S.f);
+      bl(S.f, S.e, 2 / S.e.width, 0); bl(S.e, S.f, 0, 2 / S.e.height); bl(S.f, S.e, 2.6 / S.e.width, 0); bl(S.e, S.f, 0, 2.6 / S.e.height);   // an eighth: the glow, wide
+      // the sun on the screen (the light that casts the shadows); behind the lens: no shafts
+      let rk = 0; scene.traverse(o => { if (rk || !o.isDirectionalLight || !o.castShadow || !o.visible || !(o.intensity > 0)) return;
+        const dir = M.v3.copy(o.position).sub(o.target.position).normalize(), fw = cam.getWorldDirection(M.v4), dt = dir.dot(fw); if (dt < .12) return;
+        const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = .5 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.1 * Math.min(1.5, o.intensity) * rk * 2); });
+      if (rk) { M.rays.uniforms.t.value = S.f.texture; draw(M.rays, S.e); }
+      const U = M.comp.uniforms, fw = cam.getWorldDirection(M.v4), pe = cam.projectionMatrix.elements, zfo = fw.y < -.05 ? Math.max(cam.near * 2, (cam.position.y - camLook) / -fw.y) : 1e4;
+      { const A = M.ao.uniforms; A.dep.value = S.rt.depthTexture; A.nf.value.set(cam.near, cam.far); A.pr.value.set(1 / pe[0], 1 / pe[5]); A.wr.value = Math.min(zfo, 200) * .03; draw(M.ao, S.g); bl(S.g, S.g2, 1.2 / S.g.width, 0); bl(S.g2, S.g, 0, 1.2 / S.g.height); }
+      U.ao.value = S.g.texture; U.asp.value = S.w / S.h; U.sun.value.copy(M.rays.uniforms.sun.value); if (!rk) U.sc.value.set(0, 0, 0);
+      U.t.value = S.rt.texture; U.dep.value = S.rt.depthTexture; U.s1.value = S.b.texture; U.s2.value = S.c.texture; U.bl.value = S.f.texture; U.ry.value = S.e.texture; U.rk.value = rk;
+      U.nf.value.set(cam.near, cam.far); U.zf.value = zfo; U.tm.value = (now || 0) * .001 % 7;
+      draw(M.comp, null);
       R.shadowMap.autoUpdate = sm; R.shadowMap.needsUpdate = sn;
       return true;
     } catch (e) { fxBad = true; try { R.setRenderTarget(null); } catch (e2) {} fxOff(); console.error('Table3D.fx', e); return false; }

@@ -259,6 +259,11 @@
         if (!lit0.has(L)) lit0.set(L, [L.intensity, L.color.clone(), L.position.clone()]);
         if (L.isDirectionalLight && L.castShadow) { L.color.set(col).convertSRGBToLinear(); L.intensity = I; const p0 = lit0.get(L)[2], d = p0.length() || 20; L.position.set(-.42, .82, -.38).normalize().multiplyScalar(d); } else L.intensity = 0; });
     }
+    // (2026-12-07 ユーザー：ライティングのリッチさ) with the screen effects on, the land is lit harder: a stronger sun and less of the sky's even
+    // fill — what the sun reaches goes over what the tone curve shows (it glows), what it does not stays deep (and cool, by the grade)
+    function fxLight() { const k = fxOn && sceneOn, sc = T3._scene && T3._scene(); if (!scen || !sc) return;
+      scen.children.forEach(L => { if (!L.isHemisphereLight) return; if (L.userData.i0 == null) L.userData.i0 = L.intensity; L.intensity = L.userData.i0 * (k ? .82 : 1); });
+      const I = (SUN[h.th] || SUN.hills)[1]; sc.traverse(L => { if (L.isDirectionalLight && L.castShadow && lit0.has(L)) L.intensity = I * (k ? 1.4 : 1); }); kick(200); }
     function scenery() {
       const sc = T3._scene && T3._scene(); if (!sc || !MG.scenery) return;
       const sk = h.id;   // (the land is flat under the board: rebuilt for a bigger hole)
@@ -280,7 +285,7 @@
       // only the board drawn again) took the scenery for the room and froze it whenever the view stood still. With a land round the
       // course there is no room to keep: every frame is drawn whole
       if (T3.boSet) T3.boSet(!sceneOn);
-      if (T3.fx) T3.fx(fxOn && sceneOn);
+      if (T3.fx) T3.fx(fxOn && sceneOn); fxLight();
       if (T3.shadowEvery) T3.shadowEvery(sceneOn ? 3 : 0);   // (2026-12-07 ユーザー：フレームレートが落ちる) the shadow map every third frame
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
       kick(600);
@@ -571,7 +576,7 @@
     addEventListener('keydown', keyRot);
     const gearOpt = { icon: ICO.scene, label: l => tx(l, 'scene'), on: () => sceneOn, set: v => { sceneOn = !!v; ls.set(SCK, sceneOn ? '1' : '0'); scenery(); } };
     // (2026-12-07 ユーザー：シェーダーの画面効果・オプションでON/OFF、スマホは既定OFF・PCは既定ON) Table3D.fx — only with the scenery on
-    const fxOpt = { icon: ICO.fx, label: l => tx(l, 'fx'), on: () => fxOn, set: v => { fxOn = !!v; ls.set(FXK, fxOn ? '1' : '0'); if (T3.fx) T3.fx(fxOn && sceneOn); } };
+    const fxOpt = { icon: ICO.fx, label: l => tx(l, 'fx'), on: () => fxOn, set: v => { fxOn = !!v; ls.set(FXK, fxOn ? '1' : '0'); if (T3.fx) T3.fx(fxOn && sceneOn); fxLight(); } };
     window.AtlasGameOpt = [gearOpt, fxOpt];
 
     /* ---------- the hand: pull back anywhere like a slingshot ---------- */
