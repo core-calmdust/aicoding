@@ -2122,7 +2122,7 @@
     const LSI = '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6v-4.4M21 9.5V15"/></svg>';
     const ps = document.createElement('div'); ps.className = 'psheet'; ps.id = 'bvPS';
     ps.innerHTML = `<div class="ps-in bvi" role="dialog" aria-label="${esc(t('ps.h'))}"><div class="ps-main"><div class="ps-h">${esc(t('ps.h'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>
-      <div class="ps-sec"><div class="ps-t">${esc(t('ps.vs'))}</div><div class="ps-body"></div><div class="ps-act"></div></div>
+      <div class="ps-sec"><div class="ps-body"></div><div class="ps-act"></div></div>
       ${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.pz ? row('puzzle', PZI, pzLbl(g), r.pz || 0, g.total.pz) : ''}${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.ls ? row('lesson', LSI, t('pg.ls'), r.ls || 0, g.total.ls) : ''}</div><div class="ps-subv" hidden></div></div>`;
     $('bv').appendChild(ps);
     const body = ps.querySelector('.ps-body'), pa = ps.querySelector('.ps-act');
