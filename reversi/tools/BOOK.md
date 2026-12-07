@@ -213,3 +213,27 @@ caffeinate -i node book-gen.js solve --dir book-work-v6 --margin 1 --threads 12 
 node book-gen.js build --dir book-work-v6 --book book-x1.bin
 node book-gen.js solve --dir book-work-v6 --book book-x1.bin --margin 1 --list      # 次の回の対象の数
 ```
+
+### 2回目以降：36手目まで伸ばした木（v7）に完全読みの値を入れる → 候補 `tools/book-v8.bin`（2026-12-07）
+- **Mac、幅 1、29〜30手目の 536局面**：12スレッドで約6.6時間（1局面 平均 532秒・中央値 356秒・最長 4,346秒、1スレッドあたり）。値は 0 が 194、−2 が 190、+2 が 81。これだけを v6 の木に入れた定石（`book-x1`）の採点：黒の損 3.08 → 2.72、白 1.29 → 1.52、合計 4.25（誤差の中）。初期局面の値 −1.58。次の回の対象は 670局面（同じ時間がもう一度かかる）。
+- **安い道**：36手目まで伸ばしてあった v7 の木（以前は採点で悪く、不採用）は、終わりが残り24〜27マスなので完全読みが1局面 数秒〜数分で済む。v7 の木に、上の 536局面と、v7 の終わりの局面（幅 1、残り27マス以下）の完全読みを足した。作業機（2スレッド）で 125 → 29 → 0 局面の3回、合わせて約1時間で、することが無くなった。
+- **採点**（Egaroucid、1000局、幅 0.3）：
+
+| 定石 | 黒の損 | 白の損 | 合計（± は95%） | 抜けた局面の値（黒から） | 初期局面の値 |
+|---|---|---|---|---|---|
+| v6（公開中） | 3.08 | 1.29 | 4.37 ± 0.14 | −0.90 | −1.53 |
+| v8 候補 | 2.32 | 0.82 | 3.14 ± 0.08 | −0.44 | −0.85 |
+
+- **定石どうしの対局**（作業機、Lv.28、400局）：v8 候補 対 v6 ＝ 勝率 84.5%、Elo +295 ± 25（黒番 200局全勝、白番 69%）。別々の棋譜 92。
+- 残っている読み違い：12手目の引き分けの手（Egaroucid の値 0）は、まだ −2.0 と見ている（選ぶ手は −0.8／本当は −2）。
+- 変化は減る（別々の棋譜 146 → 71、20手目の局面 36 → 20）。大きさは 893 KB（gzip 644 KB、v6 は 736 KB）。
+- 作業フォルダ `book-work-v7/`（`nodes.jsonl.gz` に v7 の木と完全読みの記録、`--from ../book-work-v6`）から `node book-gen.js build --dir book-work-v7 --book book-v8.bin` で同じファイルができる。
+- 公開の差し替えは、Mac の対局（Lv.31 の定石どうし、Neural Reversi 相手）を見てから。
+
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools && git pull
+node book-match.js book-v8.bin ../book.bin 200 bm-v8-31.jsonl 31 --threads 12
+cd .. && N=~/neural-reversi/target/release/cli
+NEURAL=$N node tools/edax-anchor.js --opp neural --levels 0 --n 300 --base L34 --book tools/book-v8.bin --clock 20 --cap 4 --both
+```
+2つ目の比べる相手は、公開中の定石での結果（自前の得点率 55.5%、Elo +38 ± 50、2026-12-07）。
