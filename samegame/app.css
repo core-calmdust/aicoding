@@ -1515,3 +1515,9 @@ body[data-screen="play"] #app{padding-bottom:0}
 /* narrow phones: the swiss / wa / mid logo keeps its 30px skin size and ran under the top icons; shrink it with the other skins */
 @media (max-width:400px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:24px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:19px}}
 @media (max-width:350px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:21px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:17px;padding-left:6px;padding-right:6px}}
+
+/* 結果のシェア (2026-12-08、shared/sharecard.js)：結果カードのボタンの帯（.rbtns）の先頭の1行。ほかのボタンの並びはそのまま */
+.rbtns .rshr{flex:1 1 100%;display:flex;justify-content:center;min-width:0}
+.rbtns .rshr .btn{flex:0 1 auto;min-height:44px;max-width:100%;gap:8px;font-size:16px;padding:4px 20px}
+.rbtns .rshr .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scbtn svg{width:18px;height:18px;flex:none}
