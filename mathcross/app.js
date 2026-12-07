@@ -67,7 +67,8 @@ const SVG = {
   trophy: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>',
   l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
-  back: '<svg viewBox="0 0 24 24"><path d="M20 5H9l-6 7 6 7h11z"/><path d="M13 9l5 6M18 9l-5 6"/></svg>',
+  // ⌫ (2026-12-07 ユーザー「バツがセンターになるように」): 外形 x2.5〜21.5・y5.5〜18.5（中心 12,12）、四角い部分 x8.5〜21.5 の中心 15 に ×（12.5〜17.5）
+  back: '<svg viewBox="0 0 24 24"><path d="M21.5 5.5H8.5L2.5 12l6 6.5h13z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>',
   next: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 };
 const medal = (c, on) => `<svg class="md" viewBox="0 0 40 40"><path d="M13 2h6l-3 12h-6zM21 2h6l4 12h-6z" fill="${on ? '#c8483a' : '#c9c1b2'}"/><circle cx="20" cy="25" r="12" fill="${on ? c : '#ddd5c4'}"/><circle cx="20" cy="25" r="8.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/><path d="M20 19.5l1.7 3.5 3.8.5-2.8 2.6.7 3.8-3.4-1.9-3.4 1.9.7-3.8-2.8-2.6 3.8-.5z" fill="#fff" fill-opacity="${on ? .9 : .7}"/></svg>`;
@@ -920,7 +921,7 @@ function Game(o) {
     }
   }
   // ---- state
-  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, mi: mist, done, opc: P.opb ? opc : undefined }; save(); };
+  const store = () => { if (o.mode === 'ta') return; S.cur[o.key] = { P: E.encode(P), cur, memo: memo.map(s => s && s.size ? [...s] : null), t: el, h: hints, mi: mist, done, sl: sel, opc: P.opb ? opc : undefined }; save(); };
   const snap = () => ({ cur: cur.slice(), memo: memo.map(s => s ? new Set(s) : null), opc: Object.assign({}, opc) });
   const push = () => { undo.push(snap()); if (undo.length > 500) undo.shift(); redo.length = 0; };
   function nextBlank(from) {
@@ -988,7 +989,7 @@ function Game(o) {
   }
   // ---- zoom: two fingers (pinch / move), double tap to reset; the wheel and the ＋ − buttons on PC
   const Z = { s: 1, x: 0, y: 0 }, cam = $('#bcam'), wrap = $('#bwrap'), ptr = new Map();
-  let pinch = null, pan = null, swallowUntil = 0, lastTap = null;
+  let pinch = null, pan = null, swallowUntil = 0, lastTap = null, fastTap = null;
   function zApply(anim) {
     const W = wrap.clientWidth, H = wrap.clientHeight, bw = cam.offsetWidth, bh = cam.offsetHeight, ox = (W - bw) / 2, oy = (H - bh) / 2;
     if (Z.s <= 1.001) { Z.s = 1; Z.x = 0; Z.y = 0; }
@@ -1024,6 +1025,9 @@ function Game(o) {
   const pu = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null;
     if (!p) return; const still = Math.hypot(p.x - p.x0, p.y - p.y0) < 10 && performance.now() - p.t < 300 && !(pan && pan.moved);
     if (ptr.size === 0) pan = null;
+    // 2026-12-07 ユーザー「箱をタップしてもすぐ切り替わらない」：指が離れた瞬間にマスを選ぶ（click を待たない。動かした・2本指・拡大の移動は除く）。
+    // あとから来る click は fastTap で1回だけ読み捨てる。マウスは pd で数えないので従来どおり click で選ぶ。
+    if (still && ptr.size === 0 && !done && !paused && performance.now() >= swallowUntil) { const el2 = document.elementFromPoint(p.x, p.y); if (el2 && brd.contains(el2) && el2.closest('.c.num.bl, .c.op.opbl')) { fastTap = { t: performance.now(), el: el2.closest('.c') }; onBoard({ target: el2 }); } }
     if (still) { const now = performance.now(); if (lastTap && now - lastTap.t < 380 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 28 && Z.s > 1) { zReset(); swallowUntil = now + 300; lastTap = null; } else lastTap = { t: now, x: p.x, y: p.y }; } };
   const wh = e => { e.preventDefault(); zoomAt(Z.s * Math.exp(-e.deltaY * .0016), e.clientX, e.clientY, false); };
   const swallow = e => { if (performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); } };
@@ -1221,7 +1225,7 @@ function Game(o) {
     }
     stampCard();
   }
-  function stampCard() { const r = $('#dlg .res'); if (r && !r.querySelector('.rstamp')) { r.insertAdjacentHTML('afterbegin', `<span class="rstamp"><b>${esc(t('stamp'))}</b></span>`); const sb = r.querySelector('.rstamp b'); for (let f = 13.5; f > 9 && (sb.scrollWidth > 64 || sb.offsetHeight > 60); f -= .5) sb.style.fontSize = f - .5 + 'px'; setTimeout(() => { SFX.stamp(); buzz(25); }, 380); } }
+  function stampCard() { const r = $('#dlg .res'); if (r && !r.querySelector('.rstamp')) { r.insertAdjacentHTML('afterbegin', `<span class="rstamp"><b>${esc(t('stamp').replace(/ ([!?！？])/g, '\u00a0$1').replace(/^(\S) /u, '$1\u00a0'))}</b></span>`); const sb = r.querySelector('.rstamp b'); for (let f = 13.5; f > 9 && (sb.scrollWidth > 64 || sb.offsetHeight > 60); f -= .5) sb.style.fontSize = f - .5 + 'px'; setTimeout(() => { SFX.stamp(); buzz(25); }, 380); } }
   function gainHtml(g) {
     if (!g) return '';
     setTimeout(() => document.querySelectorAll('#dlg .coinpill b').forEach(b => { b.dataset.v = coins0; b.textContent = M.fmtN(coins0); }), 0);
@@ -1229,7 +1233,7 @@ function Game(o) {
     return `<div class="gain" id="gainBox"><span>${esc(t('scoreGot', { n: M.fmtN(g.total) }))}</span><span class="gc">${M.COIN}+${M.fmtN(g.total)}</span>${g.bonus ? `<small>${esc(t('streakBonus', { n: M.streakInfo().cur, p: g.bonus }))}</small>` : ''}</div>`;
   }
   // ---- wire
-  const onBoard = e => { const ob = e.target.closest('.c.op.opbl'); if (ob) { cycleOp(ob.dataset.ok); return; } const c = e.target.closest('.c.num.bl'); if (c) { opSel = null; onCell(+c.dataset.v); } };
+  const onBoard = e => { if (e.type === 'click' && fastTap) { const ft = fastTap; fastTap = null; if (performance.now() - ft.t < 800) return; } const ob = e.target.closest('.c.op.opbl'); if (ob) { cycleOp(ob.dataset.ok); return; } const c = e.target.closest('.c.num.bl'); if (c) { opSel = null; onCell(+c.dataset.v); } };
   const OPCYC = [null, '+', '-', '*', '/'];
   function setOp(key, x) { if (done || paused) return; push(); hintAt = null; checkOn = 0; if (x) opc[key] = x; else delete opc[key]; opSel = key; SFX.tap(); buzz(6); store(); draw(); checkDone(); }
   function cycleOp(key) { if (!key) return; commitBuf && commitBuf(); setOp(key, OPCYC[(OPCYC.indexOf(opc[key] || null) + 1) % OPCYC.length]); }
@@ -1275,7 +1279,9 @@ function Game(o) {
     last = performance.now(); loop();
     if (done) { brd.classList.add('solved'); }
     if (!sv && o.mode !== 'ta') store();
-    if (sel == null && matchMedia('(hover:hover)').matches) { sel = nextBlank(null); draw(); }
+    // 初手のフォーカス（2026-12-07 ユーザー「初手のボックスのフォーカスが無い」）：スマホでも、開いた時点で最初に入れるマス（→ キーの順の最初の空き）を選ぶ。
+    // 途中から再開したときは最後に選んでいたマス（sv.sl）、なければ最初の空き。クリア済み・時間切れの盤では選ばない。
+    if (sel == null && !done) { const sl = sv && sv.sl; sel = sl != null && blanks.includes(sl) && cur[sl] == null ? sl : nextBlank(null); if (sel != null) draw(); }
   };
   this.stop = () => { clearTimeout(tick); if (!done) store(); wrap.removeEventListener('pointerdown', pd); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); wrap.removeEventListener('wheel', wh); wrap.removeEventListener('click', swallow, true); document.removeEventListener('gesturestart', gs); document.querySelectorAll('.flytile').forEach(f => f.remove()); brd.removeEventListener('click', onBoard); $('#pad').removeEventListener('click', onPad); removeEventListener('keydown', onKeyDown); document.removeEventListener('visibilitychange', onVis); removeEventListener('resize', onResize); };
   this.redraw = () => { draw(); requestAnimationFrame(fitBoard); };
