@@ -93,6 +93,58 @@ async function load(market, sym, fresh) {
   return { s: sym, t: raw.t.slice(), o: Float64Array.from(raw.o), h: Float64Array.from(raw.h), l: Float64Array.from(raw.l), c: Float64Array.from(raw.c),
     fxo: F.fxo, fxc: F.fxc, ppy: m.src === 'binance' ? 365 : 252, live: !!raw.live, upd: raw.upd, cur, raw, fxRaw: fx };
 }
+// ---------- intraday (hourly) path ----------
+// Stocks / futures / FX: h1/<symbol>.json in the trade-data branch (Actions keep adding to it: Yahoo serves only ~2 years of
+// hourly bars, so the file grows from there). Crypto: Binance 1h klines from the start of the run.
+// Raw hourly bar: {ts: unix s, d: session date YYYYMMDD, o,h,l,c}.
+async function hourlyYahoo(s, fresh) {
+  const k = 'h:' + s; if (!fresh && mem.has(k)) return mem.get(k);
+  const p = fetch(RAW + 'h1/' + fname(s) + (fresh ? '?t=' + Date.now() : ''), { cache: fresh ? 'no-store' : 'default' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  mem.set(k, p); return p;
+}
+async function hourlyBinance(s, from, fresh) {
+  const k = 'hb:' + s + ':' + from; if (!fresh && mem.has(k)) return mem.get(k);
+  const p = (async () => {
+    const start = Date.UTC(Math.floor(from / 10000), Math.floor(from / 100) % 100 - 1, from % 100), now = Date.now(), step = 1000 * 3600e3;
+    const pages = []; for (let a = start; a < now; a += step) pages.push(a);
+    const out = { s, d: [], o: [], h: [], l: [], c: [] }, res = new Array(pages.length);
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(6, pages.length) }, async () => {   // a few requests at a time
+      while (i < pages.length) { const j = i++; const r = await fetch(`${BINANCE}?symbol=${s}&interval=1h&limit=1000&startTime=${pages[j]}`, { cache: 'no-store' }); res[j] = r.ok ? await r.json() : []; }
+    }));
+    for (const a of res) for (const x of a) { out.d.push(ymd(x[0])); out.o.push(+x[1]); out.h.push(+x[2]); out.l.push(+x[3]); out.c.push(+x[4]); }
+    return out;
+  })();
+  mem.set(k, p); p.catch(() => mem.delete(k)); return p;
+}
+// attach hourly bars to a daily series: d.hs[t]..d.hs[t+1] are day t's bars in d.ho/hh/hl/hc. Each day's bars are scaled so
+// the last close equals the daily close (adjusted daily prices vs raw hourly ones), and kept inside the day's high-low.
+function attachHourly(d, H) {
+  const n = d.t.length, hs = new Int32Array(n + 1);
+  if (!H || !H.d || !H.d.length) { d.hs = null; return d; }
+  const ho = [], hh = [], hl = [], hc = [];
+  let j = 0;
+  for (let t = 0; t < n; t++) {
+    hs[t] = ho.length;
+    while (j < H.d.length && H.d[j] < d.t[t]) j++;
+    let e = j; while (e < H.d.length && H.d[e] === d.t[t]) e++;
+    if (e > j && H.c[e - 1] > 0) {
+      const k = d.c[t] / H.c[e - 1], lo = d.l[t], hi = d.h[t];
+      const cl = v => Math.min(hi, Math.max(lo, v * k));
+      if (Math.abs(Math.log(k)) < 0.25) for (let i = j; i < e; i++) { ho.push(cl(H.o[i])); hh.push(cl(H.h[i])); hl.push(cl(H.l[i])); hc.push(cl(H.c[i])); }
+    }
+    j = e;
+  }
+  hs[n] = ho.length;
+  Object.assign(d, { hs, ho: Float64Array.from(ho), hh: Float64Array.from(hh), hl: Float64Array.from(hl), hc: Float64Array.from(hc) });
+  d.hFrom = 0; for (let t = 0; t < n; t++) if (hs[t + 1] > hs[t]) { d.hFrom = d.t[t]; break; }
+  return d;
+}
+async function intraday(market, d, from, fresh) {
+  const cfg = await config(), m = cfg.markets.find(x => x.id === market);
+  const H = m.src === 'binance' ? await hourlyBinance(d.s, from, fresh) : await hourlyYahoo(d.s, fresh);
+  return attachHourly(d, H);
+}
 // rebuild an engine series after binanceTail() changed the raw bars
 function rebuild(d) {
   const F = withFx(d.raw, d.fxRaw);
@@ -100,5 +152,5 @@ function rebuild(d) {
   delete d._k;
   return d;
 }
-window.TLData = { config, load, binanceTail, rebuild, clean, RAW };
+window.TLData = { config, load, binanceTail, rebuild, clean, intraday, attachHourly, RAW };
 })();

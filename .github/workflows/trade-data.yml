@@ -1,4 +1,4 @@
-# Trade Lab（tradelab/）の株・先物・為替の日足を毎日取ってきて、trade-data ブランチに置く。
+# Trade Lab（tradelab/）の株・先物・為替の日足と1時間足を毎日取ってきて、trade-data ブランチに置く。
 # 画面は https://raw.githubusercontent.com/core-calmdust/aicoding/trade-data/<銘柄>.json を読む（main は汚さない）。
 # 東京の引け後（16:40 JST）とニューヨークの引け後（6:40 JST）の平日2回。手動実行も可。
 name: trade-data
@@ -38,7 +38,9 @@ jobs:
       - name: 保存
         run: |
           cd out
+          # 履歴は持たない（毎回1コミットだけの枝に置き換える）。毎日全ファイルを書き直すので、履歴を残すとリポジトリが年に数GB膨らむ。
+          # 1時間足の蓄積はファイルの中身（前回分＋新しい分）で行うので、履歴がなくても失われない。
+          git checkout -q --orphan fresh
           git add -A
-          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -q -m "trade-data: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q origin trade-data
+          git push -q -f origin fresh:trade-data

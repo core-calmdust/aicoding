@@ -3,7 +3,10 @@
 使い方: python3 tradelab/tools/fetch_data.py <出力フォルダ>
 - 銘柄は tradelab/symbols.json（src=yahoo の市場と、円換算用の fx）。暗号資産（src=binance）はブラウザが直接読むのでここでは扱わない。
 - 1銘柄＝1ファイル <出力>/<銘柄名の記号を _ にしたもの>.json：{"s","upd","t":[YYYYMMDD…],"o","h","l","c"}。
-- 取得に失敗した銘柄は前回のファイルを残す（全部失敗したら終了コード1）。"""
+- 取得に失敗した銘柄は前回のファイルを残す（全部失敗したら終了コード1）。
+- 1時間足：<出力>/h1/<同じ名前>.json：{"s","upd","ts":[unix秒…],"d":[取引日 YYYYMMDD…],"o","h","l","c"}。
+  Yahoo は1時間足を約2年分しか出さないので、前回のファイルに新しい分を足して貯めていく（古い分は消さない）。
+  取引日：株・為替はその市場の現地日付。先物（=F）は CME の立会いに合わせ、ニューヨーク時間18時以降は翌日の分。"""
 import json, os, re, sys, time, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +54,48 @@ for s in syms:
     ok += 1
     print(s, len(rec['t']), rec['t'][0], rec['t'][-1])
     time.sleep(1)
+
+# ---------- 1時間足（日中の値動き。損切り・利確・ロスカットの判定に使う） ----------
+H1 = os.path.join(OUT, 'h1'); os.makedirs(H1, exist_ok=True)
+hok = 0
+for s in syms:
+    df = None
+    for attempt in range(3):
+        try:
+            df = yf.Ticker(s).history(period='730d', interval='1h', auto_adjust=True, actions=False, prepost=False)
+            if df is not None and len(df): break
+        except Exception as e:
+            print('retry h1', s, e, file=sys.stderr)
+        time.sleep(3 + attempt * 5)
+    if df is None or not len(df):
+        print('FAILED h1', s, file=sys.stderr); continue
+    df = df.dropna(subset=['Open', 'High', 'Low', 'Close'])
+    df = df[(df['Close'] > 0) & (df['Open'] > 0)]
+    idx = df.index
+    if s.endswith('=F'):
+        loc = idx.tz_convert('America/New_York')
+        day = [(x + datetime.timedelta(days=1) if x.hour >= 18 else x).strftime('%Y%m%d') for x in loc]
+    else:
+        day = [x.strftime('%Y%m%d') for x in idx]   # the index is in the exchange's own time zone
+    bars = {}
+    path = os.path.join(H1, fname(s))
+    if os.path.exists(path):   # keep what earlier runs saved (Yahoo forgets bars older than ~2 years)
+        try:
+            old = json.load(open(path))
+            for i, ts in enumerate(old['ts']): bars[ts] = (old['d'][i], old['o'][i], old['h'][i], old['l'][i], old['c'][i])
+        except Exception as e:
+            print('bad old h1', s, e, file=sys.stderr)
+    for i, x in enumerate(idx):
+        bars[int(x.timestamp())] = (int(day[i]), sig(df['Open'].iloc[i]), sig(df['High'].iloc[i]), sig(df['Low'].iloc[i]), sig(df['Close'].iloc[i]))
+    ts = sorted(bars)
+    rec = {'s': s, 'upd': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'ts': ts,
+           'd': [bars[k][0] for k in ts], 'o': [bars[k][1] for k in ts], 'h': [bars[k][2] for k in ts],
+           'l': [bars[k][3] for k in ts], 'c': [bars[k][4] for k in ts]}
+    with open(path, 'w') as f: json.dump(rec, f, separators=(',', ':'))
+    hok += 1
+    print('h1', s, len(ts), rec['d'][0], rec['d'][-1])
+    time.sleep(1)
+print('h1 done', hok, '/', len(syms))
 
 with open(os.path.join(OUT, 'index.json'), 'w') as f:
     json.dump({'upd': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'n': ok}, f)
