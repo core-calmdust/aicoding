@@ -178,7 +178,7 @@ const W = {
 const FINB = { ja: 'ルールはここまで。まずはステージ1から、にょろをのばしてみましょう。', en: 'That’s all the rules. Start with stage 1 and stretch away.', zh: '规则就是这些。先从第1关开始，让妞罗伸长吧。', 'zh-TW': '規則就是這些。先從第1關開始，讓妞羅伸長吧。', ko: '규칙은 여기까지. 스테이지 1부터 뇨로를 늘려 봐요.', es: 'Esas son las reglas. Empieza por la fase 1 y a estirarse.', fr: 'C’est tout pour les règles. Commencez au niveau 1 et étirez-vous.', pt: 'São essas as regras. Comece pela fase 1 e estique à vontade.', de: 'Das sind alle Regeln. Fang mit Stufe 1 an und streck dich.', ru: 'Вот и все правила. Начните с этапа 1 и тянитесь.', tr: 'Kurallar bu kadar. 1. bölümden başla ve uza.', id: 'Itulah semua aturannya. Mulai dari tahap 1 dan memanjanglah.', hi: 'नियम बस इतने हैं। चरण 1 से शुरू करें और खिंचते जाएँ।', ar: 'هذه كل القواعد. ابدأ بالمرحلة 1 وتمدّد.' };
 const w = k => k && k[0] === '@' ? esc(A.t(k.slice(1))) : (W[A.LANG] || W.en)[k] || W.en[k];   // ('@key': the game's own words, i18n.js)
 const U = {
-  ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', demo: 'お手本', turn: 'あなたの番', replay: 'お手本を見る', finT: '準備ができました！', finB: 'ルールはここまで。まずはステージ1から、ひと筆で描いてみましょう。', play: 'ステージで遊ぶ', step: 'ステップ', odd: '線が奇数本の点', hist: '歴史', winL: '勝ち方', cultL: '文化', originL: '発祥', playersL: '人数', timeL: '1問の目安' },
+  ja: { prev: '前へ', next: '次へ', close: '閉じる', again: 'もう一度', demo: 'お手本', turn: 'あなたの番', replay: 'お手本を見る', finT: '準備ができました！', finB: 'ルールはここまで。まずはステージ1から、ひと筆で描いてみましょう。', play: '遊んでみる', step: 'ステップ', odd: '線が奇数本の点', hist: '歴史', winL: '勝ち方', cultL: '文化', originL: '発祥', playersL: '人数', timeL: '1問の目安' },
   en: { prev: 'Back', next: 'Next', close: 'Close', again: 'Try again', demo: 'Example', turn: 'Your turn', replay: 'Watch the example', finT: 'You’re ready!', finB: 'That’s all the rules. Start with stage 1 and draw it in one stroke.', play: 'Play the stages', step: 'Step', odd: 'Points with an odd number of lines', hist: 'History', winL: 'How to win', cultL: 'Culture', originL: 'Origin', playersL: 'Players', timeL: 'Time per puzzle' },
   zh: { prev: '上一步', next: '下一步', close: '关闭', again: '再试一次', demo: '示范', turn: '轮到你了', replay: '看示范', finT: '准备好了！', finB: '规则就是这些。先从第1关开始，一笔画下去吧。', play: '去闯关', step: '步骤', odd: '连着奇数条线的点', hist: '历史', winL: '胜利条件', cultL: '文化', originL: '起源', playersL: '人数', timeL: '每题时长' },
   'zh-TW': { prev: '上一步', next: '下一步', close: '關閉', again: '再試一次', demo: '示範', turn: '輪到你了', replay: '看示範', finT: '準備好了！', finB: '規則就是這些。先從第1關開始，一筆畫下去吧。', play: '去闖關', step: '步驟', odd: '連著奇數條線的點', hist: '歷史', winL: '勝利條件', cultL: '文化', originL: '起源', playersL: '人數', timeL: '每題時間' },
@@ -293,7 +293,8 @@ function render() {
     R.board.innerHTML = ''; R.board.appendChild(heroPic('house'));
   } else if (P.id === '_finish') {
     mark('_finish');
-    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div><div class="hfr-fin"><button type="button" class="go" data-act="play">${esc(u('play'))}</button><button type="button" data-act="close">${esc(u('close'))}</button></div>`;
+    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div><div class="hfr-fin"><button type="button" data-act="prev">${esc(u('prev'))}</button><button type="button" data-act="close">${esc(u('close'))}</button><button type="button" class="go" data-act="play">${esc(u('play'))}</button></div>`;   // (2026-12-07 ユーザー「前へ｜閉じる｜遊んでみる として一列に」)
+    R.head.querySelector('[data-act=prev]').onclick = () => go(page - 1);
     R.head.querySelector('[data-act=play]').onclick = playNow; R.head.querySelector('[data-act=close]').onclick = () => close();
     R.board.innerHTML = ''; R.board.appendChild(heroPic('fin'));
   } else {
