@@ -59,6 +59,7 @@
         <div><h3 data-i18n="set.gens">世代数</h3><div class="seg" id="segGens"></div></div>
         <div><h3 data-i18n="set.pop">BOTの数</h3><div class="seg" id="segPop"></div></div>
       </div>
+      <div class="fld"><h3 data-i18n="set.style">選抜の基準</h3><div class="seg txt" id="segStyle"></div><p class="src" data-i18n="st.hint"></p></div>
       <div class="fld"><h3 data-i18n="set.target">目標の収益率（年率）</h3><div class="seg" id="segTarget"></div><p class="src" data-i18n="tg.hint"></p></div>
       <div class="fld" id="fldAcct" hidden>
         <h3 data-i18n="set.acct">取引口座</h3><div class="seg txt" id="segAcct"></div>
@@ -77,6 +78,7 @@
         </div>
       </div>
       <label class="tg"><input type="checkbox" id="chkAll"><span class="sw"></span><span><b data-i18n="set.all">市場の全銘柄で鍛える</b><small data-i18n="set.allHint">1銘柄だけに合わせ込む「過剰最適化」を防ぎます</small></span></label>
+      <label class="tg"><input type="checkbox" id="chkExits"><span class="sw"></span><span><b data-i18n="set.exits">損切り・利確の注文を使う</b><small data-i18n="set.exitsHint"></small></span></label>
       <div class="fld"><h3 data-i18n="set.cap">初期資金</h3><div class="seg caps" id="segCap"></div><p class="src" id="capHint" hidden></p></div>
       <button type="button" class="mbtn go run" id="btnRun" data-i18n="btn.run">BOTを競わせる</button>
       <div class="prog" id="prog" hidden><i></i><span></span></div>
@@ -122,10 +124,10 @@
     <div class="about" id="about"></div>
   </section>
 </div>
-<script src="i18n.js?v=5"></script>
-<script src="engine.js?v=5"></script>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=5"></script>
+<script src="i18n.js?v=6"></script>
+<script src="engine.js?v=6"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=6"></script>
 <script src="../shared/langsel.js?v=2" defer></script>
 <script src="../shared/homeback.js?v=2"></script>
 </body>

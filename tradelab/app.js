@@ -30,7 +30,7 @@ $('#langSel').addEventListener('change', e => { lang = e.target.value; try { loc
 
 // ---------- settings ----------
 let CFG = null;
-const ST = Object.assign({ market: 'jp', sym: {}, period: 10, split: 0.3, gens: 12, pop: 48, lev: {}, fee: {}, slip: {}, all: false, target: 0, cap: CAP0, acct: {}, mlev: {}, rate: {}, loan: {} },
+const ST = Object.assign({ market: 'jp', sym: {}, period: 10, split: 0.3, gens: 12, pop: 48, lev: {}, fee: {}, slip: {}, all: false, target: 0, style: {}, exits: {}, cap: CAP0, acct: {}, mlev: {}, rate: {}, loan: {} },
   (() => { try { return JSON.parse(localStorage.getItem(KEY_SET) || '{}'); } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY_SET, JSON.stringify(ST)); } catch (e) {} };
 const COSTS = [0, 0.0001, 0.0002, 0.0003, 0.0005, 0.001, 0.0015, 0.002, 0.003, 0.005, 0.01];
@@ -51,6 +51,13 @@ const fee = () => ST.fee[ST.market] ?? mkt().fee, slip = () => ST.slip[ST.market
 const margin = () => { const m = mkt(); if (!m.margin || ST.acct[m.id] !== 'margin') return null;
   return Object.assign({}, m.margin, { buy: ST.rate[m.id] ?? m.margin.buy, borrow: ST.loan[m.id] ?? m.margin.borrow }); };
 const lev = () => { const m = mkt(), g = margin(); if (g) { const v = ST.mlev[m.id] ?? 1; return g.levs.includes(v) ? v : 1; } return m.short ? (ST.lev[ST.market] ?? m.lev) : 1; };
+// what the selection rewards: 'growth' (yearly return) or 'steady' (Sharpe ratio). Default by what the walk-forward measurement
+// showed: growth for cash stock accounts, steady wherever leverage is involved (and crypto, not measured).
+const styleKey = () => ST.market + (margin() ? ':m' : '');
+const style = () => ST.style[styleKey()] || ((ST.market === 'jp' || ST.market === 'us') && !margin() ? 'growth' : 'steady');
+if (typeof ST.exits !== 'object' || !ST.exits) ST.exits = {};
+// stop-loss / take-profit orders: measured to help only on FX (leveraged), to hurt on stocks and futures
+const exits = () => ST.exits[ST.market] ?? ST.market === 'fx';
 const capOf = () => { const g = margin(); return g && ST.cap < g.min ? CAPS.find(v => v >= g.min * 3) : ST.cap; };   // margin below the minimum: 1,000,000 (with just the minimum, one loss stops new positions)
 const cjk = () => lang === 'ja' || lang === 'zh' || lang === 'zh-TW';
 const ycap = v => cjk() && v >= 1e4 ? nf(v / 1e4, v % 1e4 ? 1 : 0) + (lang === 'ja' ? '万円' : '万') : yen(v);
@@ -70,6 +77,8 @@ function renderSetup() {
   seg($('#segSplit'), [0.2, 0.3, 0.4], ST.split, v => Math.round(v * 100) + '%', v => ST.split = v);
   seg($('#segGens'), [5, 12, 25, 40], ST.gens, v => String(v), v => ST.gens = v);
   seg($('#segPop'), [24, 48, 96], ST.pop, v => String(v), v => ST.pop = v);
+  seg($('#segStyle'), ['steady', 'growth'], style(), v => t('st.' + v), v => ST.style[styleKey()] = v);
+  $('#chkExits').checked = exits();
   seg($('#segTarget'), [0, 0.05, 0.1, 0.2, 0.3, 0.5, 1], ST.target, v => v ? Math.round(v * 100) + '%' : t('tg.off'), v => ST.target = v);
   const g = margin();
   $('#fldAcct').hidden = !m.margin;
@@ -104,6 +113,7 @@ $$('.step').forEach(st => st.addEventListener('click', e => {
   ST[k][ST.market] = L[i]; save(); renderSetup();
 }));
 $('#chkAll').addEventListener('change', e => { ST.all = e.target.checked; save(); });
+$('#chkExits').addEventListener('change', e => { ST.exits[ST.market] = e.target.checked; save(); });
 
 // ---------- tabs ----------
 function showTab(id) {
@@ -142,9 +152,9 @@ async function run() {
     for (let i = 1; i < ds.length; i++) { const d = ds[i]; if (!d || d.t.length < WARM + 300) continue; const w = windowOf(d, Math.max(from, main.t[W.a]), splitDate); if (w.b - w.split > 40 && w.split - w.a > 200) sets.push({ d, ...w }); }
     setProg(0.2, t('data.intra'));
     await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
-    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, target: ST.target };
+    const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, target: ST.target, style: style(), exits: exits(), mm: m.mm };
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=5');
+    worker = new Worker('engine.js?v=6');
     const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
@@ -204,7 +214,7 @@ function renderResult() {
   $('#hPrice').textContent = t('chart.price', { bot: R[selRow].name, per });
   $('#hEq').textContent = t('chart.eq', { cap: ycap(last.cfg.cap) });
   $('#intraNote').textContent = d.hFrom ? t('res.intra', { d: dstr(Math.max(d.hFrom, d.t[S0.a])) }) : t('res.intraNone');
-  $('#lgForced').hidden = !last.cfg.margin;
+  $('#lgForced').hidden = !last.cfg.margin && !(last.cfg.lev > 1);
   $('#lgEq').innerHTML = eqLines().map(x => `<span><i style="background:${x.col}${x.dash ? ';opacity:.7' : ''}"></i>${esc(x.r.name)}</span>`).join('');
   requestAnimationFrame(drawCharts);
 }
@@ -323,7 +333,7 @@ const pdata = new Map();   // "market:sym" → engine series
 function startPaper(r) {
   const S = last.sets[0], a = loadP();
   a.unshift({ id: Date.now().toString(36), f: r.b.f, p: r.b.p, name: r.name, market: last.market, sym: last.sym, start: S.d.t[S.d.t.length - 1],
-    fee: last.cfg.fee, slip: last.cfg.slip, lev: last.cfg.lev, cap: last.cfg.cap, margin: last.cfg.margin, created: new Date().toISOString() });
+    fee: last.cfg.fee, slip: last.cfg.slip, lev: last.cfg.lev, cap: last.cfg.cap, margin: last.cfg.margin, mm: last.cfg.mm, created: new Date().toISOString() });
   saveP(a.slice(0, 12)); updCnt();
 }
 function updCnt() { const n = loadP().length, c = $('#paperCnt'); c.hidden = !n; c.textContent = n; }
@@ -343,7 +353,7 @@ async function refreshPaper(fresh) {
 }
 function paperEval(x) {
   const d = pdata.get(x.market + ':' + x.sym); if (!d) return null;
-  const m = CFG.markets.find(q => q.id === x.market), cfg = { cap: x.cap || CAP0, fee: x.fee, slip: x.slip, lev: x.lev, lot: m.lot, short: m.short || !!x.margin, margin: x.margin || null };
+  const m = CFG.markets.find(q => q.id === x.market), cfg = { cap: x.cap || CAP0, fee: x.fee, slip: x.slip, lev: x.lev, lot: m.lot, short: m.short || !!x.margin, margin: x.margin || null, mm: x.mm ?? m.mm };
   let i0 = d.t.lastIndexOf(x.start); if (i0 < 0) i0 = Math.max(0, idxOnOrAfter(d.t, x.start) - 1);
   const b = d.t.length, bot = { f: x.f, p: x.p };
   const sig = E.signals(d, bot, cfg.short);

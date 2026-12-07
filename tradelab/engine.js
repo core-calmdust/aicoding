@@ -120,6 +120,8 @@ function botName(b) {
 //   call  a margin call not cured (no deposits here) is liquidated `call` bars later, at that bar's open ('o') or close ('c') (fill)
 //   lc  intraday loss cut: all positions closed when the rate falls under lc during the day (0 = none)
 //   min  minimum deposit: no new positions while the collateral is below it; lot  trading unit for margin positions
+// cfg.mm (futures / FX, leverage without a stock margin account): forced close during the day when the equity falls under
+//   mm x the position's value (FX: 4% required margin x 50% loss-cut level = 0.02; 0 = when the equity reaches zero).
 // Collateral follows the Japanese rule: cash + unrealized LOSS (gains do not count), rate = collateral / entry value of the position.
 const DAY = t => Date.UTC(Math.floor(t / 10000), Math.floor(t / 100) % 100 - 1, t % 100) / 864e5;
 // The day's path for resting orders: hourly bars when d.hs (intraday index) has them for day t, else the daily bar.
@@ -131,6 +133,7 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
   let cash = cfg.cap, q = 0, last = 0, fills = 0, rt = 0, wins = 0, entryEq = 0, inMkt = 0, bust = false;
   let avg = 0, avgL = 0, since = 0, call = -1, cost = 0, calls = 0, forced = 0, expired = 0;
   const sl = ex && ex.sl ? ex.sl / 100 : 0, tp = ex && ex.tp ? ex.tp / 100 : 0, lc = mg && mg.lc || 0;
+  const mm = !mg && lev > 1 ? cfg.mm || 0 : -1;   // -1: no intraday equity check (unleveraged, or a stock margin account with its own rules)
   let intra = 0, entered = -1, stops = 0, takes = 0;
   const trades = keepTrades ? [] : null;
   const coll = p => { const u = q * (p - avg); return cash + q * p - (u > 0 ? u : 0); };   // collateral at price p (yen)
@@ -173,10 +176,12 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
         if (!(lot && want === 0 && tgt !== 0)) last = tgt;   // could not afford one unit: try again on the next day
       }
     }
-    if (q && !bust && (sl || tp || lc)) {   // resting orders during the day: stop-loss, take-profit, the broker's loss cut
+    if (q && !bust && (sl || tp || lc || mm >= 0)) {   // resting orders during the day: stop-loss, take-profit, the broker's loss cut
       const fx = d.fxc[t], L = q > 0, from = d.hs ? d.hs[t] : 0, to = d.hs ? d.hs[t + 1] : 0, hr = to > from;
-      const stopY = sl ? avg * (L ? 1 - sl : 1 + sl) : NaN, tpY = tp ? avg * (L ? 1 + tp : 1 - tp) : NaN;
-      const lcY = lc ? (lc * Math.abs(q) * avg - cash) / q : NaN;   // price (yen) where the margin rate touches lc
+      // stop and limit prices are set in the asset's own currency (as the real orders are), then compared in yen at today's rate
+      const stopY = sl ? avgL * (L ? 1 - sl : 1 + sl) * fx : NaN, tpY = tp ? avgL * (L ? 1 + tp : 1 - tp) * fx : NaN;
+      const lcY = lc ? (lc * Math.abs(q) * avg - cash) / q   // price (yen) where the margin rate touches lc
+        : mm >= 0 ? (L ? -cash / (q * (1 - mm)) : cash / (-q * (1 + mm))) : NaN;   // … or where the equity touches mm x position value
       if (hr) intra++;
       const nb = hr ? to - from : 1;
       out: for (let k = 0; k < nb; k++) {
@@ -186,9 +191,9 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
           if (j === 0 && k === 0 && entered === t) continue;   // entered at this open: the open is already used
           const y = pts[j] * fx, gap = j === 0;
           const bad = v => L ? y <= v : y >= v, good = v => L ? y >= v : y <= v;
-          if (lc && bad(lcY)) { fill(t, 0, gap ? y : lcY, 'lc', fx); forced++; last = tgt; break out; }
+          if ((lc || mm >= 0) && bad(lcY)) { fill(t, 0, gap ? y : lcY, 'lc', fx); forced++; last = tgt; break out; }
           if (sl && bad(stopY)) { fill(t, 0, gap ? y : stopY, 'sl', fx); stops++; last = tgt; break out; }
-          if (tp && good(tpY)) { fill(t, 0, gap ? y : tpY, 'tp', fx, !gap); takes++; last = tgt; break out; }
+          if (tp && good(tpY)) { fill(t, 0, gap ? y : tpY, 'tp', fx, true); takes++; last = tgt; break out; }
         }
       }
     }
@@ -215,7 +220,13 @@ function metrics(r, cap, ppy) {
 // fitness for selection (training period only): risk-adjusted return, punished for deep drawdowns and for (almost) never trading
 // target mode (cfg.target = yearly return to beat, e.g. 0.2): falling short of it costs 3 points per 100% of shortfall,
 // so the evolution looks for bots above the target while still preferring smooth ones among them
-function fitness(M, target) { let f = M.sharpe - 1.2 * M.dd; if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; if (target && M.cagr < target) f -= 0.5 + 3 * (target - M.cagr); return f; }
+// style 'growth': yearly return counts instead of the Sharpe ratio (5 x CAGR - 1.2 x drawdown). Measured on 27 stocks/futures/FX x 4 end
+// dates x 3 seeds (walk-forward, see claude/tradelab-spec.md): for cash stock accounts the bots it picks did clearly better on unseen
+// data (Sharpe 0.18 -> 0.59 JP, 0.73 -> 0.90 US), at the price of deeper drawdowns; with leverage it only deepened the drawdowns.
+function fitness(M, target, style) {
+  let f = style === 'growth' ? 5 * M.cagr - 1.2 * M.dd : M.sharpe - 1.2 * M.dd;
+  if (M.rt < 3) f -= 0.6; if (M.bust) f -= 5; if (target && M.cagr < target) f -= 0.5 + 3 * (target - M.cagr); return f;
+}
 
 function signals(d, b, short) { const P = Object.assign({}, b.p); delete P.sl; delete P.tp;   // exits do not change the signal
   const key = 'S' + b.f + JSON.stringify(P) + (short ? 's' : ''); return cache(d)(key, () => FAM[b.f].sig(d, P, short)); }
@@ -226,7 +237,10 @@ function snap(v, lo, hi, st) { v = Math.round((Math.min(hi, Math.max(lo, v)) - l
 // They rest in the market and fill during the day (hourly path), unlike the bot's own decisions that wait for the close.
 const EXIT = [['sl', 1, 15, 0.5], ['tp', 2, 40, 1]];
 const hasExit = f => f !== 'mky' && f !== 'hold';
-function randExit(p, R) { for (const [nm, lo, hi, st] of EXIT) p[nm] = R() < .5 ? 0 : snap(lo + R() * (hi - lo), lo, hi, st); return p; }
+// Off unless cfg.exits: in the same walk-forward measurement, letting the evolution tune these two extra numbers made the
+// selected bots worse on unseen data (stop-losses most of all), so they are an option, not the default.
+let EXITS = false;
+function randExit(p, R) { for (const [nm, lo, hi, st] of EXIT) p[nm] = !EXITS || R() < .5 ? 0 : snap(lo + R() * (hi - lo), lo, hi, st); return p; }
 function randBot(f, R) {
   const F = FAM[f];
   for (let k = 0; k < 50; k++) { const p = {}; for (const [nm, lo, hi, st] of F.p) p[nm] = snap(lo + R() * (hi - lo), lo, hi, st); if (F.ok(p)) return { f, p: hasExit(f) ? randExit(p, R) : p }; }
@@ -238,7 +252,7 @@ function mutate(b, R, amt) {
     const p = Object.assign({}, b.p);
     for (const [nm, lo, hi, st] of F.p) if (R() < .7 || F.p.length === 1) { const g = (R() + R() + R() - 1.5) * 1.15; p[nm] = snap(p[nm] + g * (hi - lo) * amt, lo, hi, st); }
     if (b.f === 'mky') p.seed = 1 + Math.floor(R() * 99999);
-    if (hasExit(b.f)) for (const [nm, lo, hi, st] of EXIT) if (R() < .3) {   // switch an exit on/off now and then, or move it
+    if (hasExit(b.f) && EXITS) for (const [nm, lo, hi, st] of EXIT) if (R() < .3) {   // switch an exit on/off now and then, or move it
       if (!p[nm] || R() < .15) p[nm] = p[nm] ? 0 : snap(lo + R() * (hi - lo), lo, hi, st);
       else p[nm] = snap(p[nm] + (R() + R() + R() - 1.5) * 1.15 * (hi - lo) * amt, lo, hi, st);
     }
@@ -253,13 +267,14 @@ function evaluate(sets, b, cfg, part) {
   let fs = 0; const per = [];
   for (const S of sets) {
     const sig = signals(S.d, b, cfg.short), lo = part === 'test' ? S.split : S.a, hi = part === 'test' ? S.b : S.split;
-    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M, cfg.target);
+    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M, cfg.target, cfg.style);
   }
   return { fit: fs / sets.length, M: per[0], per };
 }
 function avgM(per) { const o = {}; for (const k of ['ret', 'dd', 'sharpe', 'rt', 'win', 'cagr', 'cost', 'calls', 'forced']) o[k] = per.reduce((s, m) => s + m[k], 0) / per.length; return o; }
 
 function evolve(sets, cfg, onProg) {
+  EXITS = !!cfg.exits;
   const R = rng(cfg.seed), N = cfg.pop, gens = cfg.gens, fams = cfg.fams || EVOLVE;
   // monkeys (random bots) are the control group: a few fresh ones every generation; they never survive or have children,
   // so the line "how far can pure luck get?" stays visible without letting lottery tickets take over the population
