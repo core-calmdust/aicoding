@@ -217,7 +217,7 @@ function create(cv, opts = {}) {
     const top = Math.max(pad, opts.topGap ? (+opts.topGap() || 0) : 0);
     const gw = tr ? P.h : P.w, gh = tr ? P.w : P.h;
     u = Math.min((W - pad * 2) / gw, (Hh - pad - top) / gh);
-    u = Math.min(u, opts.mini ? 64 : Math.max(70, Math.min(W, Hh) / 7.5));
+    u = Math.min(u, opts.mini ? (opts.uMax || 64) : Math.max(70, Math.min(W, Hh) / 7.5));
     ox = (W - u * gw) / 2; oy = top + (Hh - pad - top - u * gh) / 2;
     LW = clamp(u * .105, opts.mini ? 3 : 3.2, 9.5);
     DR = clamp(u * .055, 2.2, 5);
