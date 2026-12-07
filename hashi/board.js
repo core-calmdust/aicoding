@@ -209,7 +209,7 @@ function create(cv, opts) {
     const bot = Math.max(pad, opts.botGap ? (+opts.botGap() || 0) : 0);
     const fit = t => Math.min((W - pad * 2) / (t ? P.H : P.W), (H - Math.max(pad, top0) - bot) / (t ? P.W : P.H));
     tr = opts.noTurn ? false : fit(true) > fit(false) * 1.04;
-    cell = Math.min(fit(tr), opts.mini ? (opts.passive ? 999 : 96) : W > 900 ? 92 : 80);
+    cell = Math.min(fit(tr), opts.mini ? (opts.passive ? 999 : opts.cellMax || 96) : W > 900 ? 92 : 80);
     let top = Math.max(pad, top0);
     // a wide, low screen (a phone on its side): the label over the board's corner needs no band of its own when the islands
     // start right of it — the board then takes the full height

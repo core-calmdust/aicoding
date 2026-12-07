@@ -1254,3 +1254,18 @@ body.gtop .screen{min-height:calc(100svh - var(--toph,0px))}
 
 /* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
 .htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}
+
+/* (2026-12-07 ユーザー「お試し盤面が小さいです」) a variant's first look: a wide dialog and a trial board as big as the screen allows
+   (PC: up to 820 px wide, the board as tall as the screen leaves; phone: the whole width), bigger words and OK */
+.modal.vtw{width:min(820px,100%)}
+.vtw .vth b{font-size:22px}
+.vtw .vtl{font-size:17px;margin:14px 0 12px}
+.vtw .vtb{height:clamp(260px,calc(100svh - 356px),680px)}
+.vtw .vtm{font-size:16px;margin-top:12px}
+.vtw .mact .btn{min-height:52px;min-width:180px;font-size:17px}
+@media (max-width:600px){
+  .mw:has(.modal.vtw){padding:8px}
+  .modal.vtw{width:100%;padding:16px 12px}
+  .vtw .vtb{height:max(220px,min(calc(100vw - 40px),calc(100svh - 330px)))}
+  .vtw .vtl{font-size:16px}
+}

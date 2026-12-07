@@ -14,7 +14,10 @@
   const iname = it => it.name[lang] || it.name.en;
   // the place of the 3D table (Table3D.table(): 0 ちゃぶ台 … 5 書斎) names the portal's own 3D play: 「ちゃぶ台へ」→「書斎へ」
   const P3 = () => window.Table3D && Table3D.placeText ? Table3D : null;
-  const placeT = kind => { const X = P3(); if (!X) return t(kind === 'go' ? 'today.go' : 'bv.table'); return X.placeText(kind, lang) || t(kind === 'go' ? 'today.go' : 'bv.table'); };
+  // (2026-12-07 ユーザー：フリックリンクスで「書斎で遊ぶ」はおかしい) a game that brings its own place — a land round the course in place of the room — says just あそぶ
+  const ownPlace = () => { try { const m = location.hash.match(/#(?:games|home)\/([a-z0-9]+)/), A = m && window.Atlas3D && Atlas3D[m[1]]; return !!(A && A.ownPlace); } catch (e) { return false; } };
+  const goSubOf = m => { try { const h = location.hash.match(/#(?:games|home)\/([a-z0-9]+)/), A = h && window.Atlas3D && Atlas3D[h[1]]; return (A && A.goSub && A.goSub(m, lang)) || ''; } catch (e) { return ''; } };
+  const placeT = kind => { if (kind === 'play' && ownPlace()) return t('ps.go'); const X = P3(); if (!X) return t(kind === 'go' ? 'today.go' : 'bv.table'); return X.placeText(kind, lang) || t(kind === 'go' ? 'today.go' : 'bv.table'); };
   const utx = u => window.Atlas && Atlas.updText ? Atlas.updText(u, lang) : (lang === 'ja' ? u[2] : u[3]);   // changelog line in the current language
   const fmtDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString(lang, { month: 'short', day: 'numeric' }); } catch (e) { return d; } };
 
@@ -2047,7 +2050,7 @@
     const set = (el, a, b) => { el.innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>` : ''}`; };
     // every tab the same (2026-11-10): red あそぶ = here on the 3D table · brown フル機能で遊ぶ · white 2Dで遊ぶ
     const online = m === 'rated' && $('bvRtOpp') && ($('bvRtOpp').value === 'online' || !RTG[bvGame.id]);
-    set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online ? t('bv.lsSub') : t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)
+    set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online ? t('bv.lsSub') : goSubOf(m) || t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)
     f.classList.toggle('psonl', online);
     const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id) && !(Atlas3D[g.id] && Atlas3D[g.id].lessonHtml)) || (online && !RTG[g.id]);   // (only in the full game: one フル機能で遊ぶ)
     // (2026-12-05 ユーザー：下のボタンは 3D → 2D・フル の順で固定) a tab played only in the full game keeps あそぶ in its place, greyed out
@@ -2119,7 +2122,7 @@
     const LSI = '<svg viewBox="0 0 24 24"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.6V16c0 1.4 2.2 2.6 5 2.6s5-1.2 5-2.6v-4.4M21 9.5V15"/></svg>';
     const ps = document.createElement('div'); ps.className = 'psheet'; ps.id = 'bvPS';
     ps.innerHTML = `<div class="ps-in bvi" role="dialog" aria-label="${esc(t('ps.h'))}"><div class="ps-main"><div class="ps-h">${esc(t('ps.h'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>
-      <div class="ps-sec"><div class="ps-t">${esc(t('ps.vs'))}</div><div class="ps-body"></div><div class="ps-act"></div></div>
+      <div class="ps-sec"><div class="ps-body"></div><div class="ps-act"></div></div>
       ${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.pz ? row('puzzle', PZI, pzLbl(g), r.pz || 0, g.total.pz) : ''}${$('bvMxProg') || SB || !FULL_SKIN[g.id] ? '' : g.total.ls ? row('lesson', LSI, t('pg.ls'), r.ls || 0, g.total.ls) : ''}</div><div class="ps-subv" hidden></div></div>`;
     $('bv').appendChild(ps);
     const body = ps.querySelector('.ps-body'), pa = ps.querySelector('.ps-act');

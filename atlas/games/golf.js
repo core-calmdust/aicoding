@@ -25,7 +25,7 @@
       giveUp: '{p}：{n}打でギブアップ', away: '{p}が遠いので先に打つ',
       r_ace: 'ホールインワン！', r_alb: 'アルバトロス！', r_eagle: 'イーグル！', r_birdie: 'バーディー！', r_par: 'パー', r_bogey: 'ボギー', r_double: 'ダブルボギー', r_more: '+{n}',
       card: 'スコアカード', next: '次のホールへ', holeN: 'ホール {n}', even: 'E',
-      stages: 'コース', stageSub: '{a}/{b}ホールでパー以下 · ★{s}', stage: 'コース{c}・{n}番ホール', best: 'ベスト {n}打', noBest: '未挑戦', go: 'あそぶ', cont: '続きから', retry: 'もう一度', nextStage: '次のホール',
+      stages: 'コース', stageSub: '{a}/{b}ホールでパー以下 · ★{s}', stage: 'コース{c}・{n}番ホール', best: 'ベスト {n}打', noBest: '未挑戦', go: 'あそぶ', cont: '続きから', goSub: 'コースを選んでスタート', retry: 'もう一度', nextStage: '次のホール',
       clear: 'クリア！ {n}打（{d}）', fail: '{n}打（{d}）· パー以下で★', star3: '★★★ パーより2打少なく', star2: '★★ パーより1打少なく', star1: '★ パー以内',
       cl_d: 'ドライバー', cl_s: 'アイアン', cl_w: 'ウェッジ', cl_p: 'パター', cd_d: '一番遠くへ。低く飛んでよく転がる（曲がりやすい）', cd_s: 'ふつうの距離。迷ったらこれ', cd_w: '高く上がってすぐ止まる。バンカーから出すならこれ', cd_p: '転がして打つ。グリーンの上で', rotL: '左に回す（Q）', rotR: '右に回す（E）', selT: 'コースをえらぶ', startH: 'スタートホール', rnd: 'おまかせ', play: 'このコースであそぶ', tipGet: 'ボールを当てると手に入る', howT: 'あそびかた', hw: ['引っぱる', '打ちたい方向の反対へ', '引くほど強い', 'ゲージの％が強さ', '離すと打つ', '少ない打数でカップへ', 'ドラッグで回転', '右ドラッグで移動', '画面をなぞると回転', 'クラブとスキルはボールのそばのボタンで'], howM: ['ボールを押して、打ちたい方向と反対へ引っぱる（ほかの所のドラッグで回転、右ドラッグで移動）', '引くほど強く打てる（ゲージの％）', '離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
       howTt: ['ボールを指で押して、打ちたい方向と反対へ引っぱる（ほかの所をなぞると回転）', '引くほど強く打てる（ゲージの％）', '指を離すと打つ。ボールのそばのボタンでショット／パター・スキルを選ぶ', 'カップに少ない打数で入れよう'],
@@ -44,7 +44,7 @@
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
       r_ace: 'Hole in one!', r_alb: 'Albatross!', r_eagle: 'Eagle!', r_birdie: 'Birdie!', r_par: 'Par', r_bogey: 'Bogey', r_double: 'Double bogey', r_more: '+{n}',
       card: 'Scorecard', next: 'Next hole', holeN: 'Hole {n}', even: 'E',
-      stages: 'Courses', stageSub: 'Par or better on {a}/{b} · ★{s}', stage: 'Course {c} · Hole {n}', best: 'Best {n}', noBest: 'Not played', go: 'Play', cont: 'Continue', retry: 'Retry', nextStage: 'Next hole',
+      stages: 'Courses', stageSub: 'Par or better on {a}/{b} · ★{s}', stage: 'Course {c} · Hole {n}', best: 'Best {n}', noBest: 'Not played', go: 'Play', cont: 'Continue', goSub: 'Pick a course and tee off', retry: 'Retry', nextStage: 'Next hole',
       clear: 'Clear! {n} shots ({d})', fail: '{n} shots ({d}) · par or better for ★', star3: '★★★ Two under par', star2: '★★ One under par', star1: '★ Par or better',
       cl_d: 'Driver', cl_s: 'Iron', cl_w: 'Wedge', cl_p: 'Putter', cd_d: 'The longest: flies low and runs (and strays more)', cd_s: 'The usual distance — when in doubt', cd_w: 'Flies high and stops dead — the way out of a bunker', cd_p: 'Rolls the ball — for the green', rotL: 'Turn left (Q)', rotR: 'Turn right (E)', selT: 'Choose a course', startH: 'Starting hole', rnd: 'Random', play: 'Play this course', tipGet: 'Hit it with your ball to get it', howT: 'How to play', hw: ['Pull back', 'Away from where you aim', 'Pull further, hit harder', 'The % gauge is the power', 'Let go to hit', 'Hole out in few shots', 'Drag to turn', 'Right-drag to move', 'Slide to turn the view', 'Pick clubs and skills with the buttons by the ball'], howM: ['Press the ball and pull away from where you want to hit (drag elsewhere to turn the view, right-drag to move it)', 'The further you pull, the harder (the % gauge)', 'Let go to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
       howTt: ['Touch the ball and pull away from where you want to hit (slide elsewhere to turn the view)', 'The further you pull, the harder (the % gauge)', 'Lift your finger to hit. The buttons by the ball pick shot / putter and skills', 'Hole out in as few shots as you can'],
@@ -145,8 +145,8 @@
     css();
     const S = stageSum(), nx = dailyNext(), nxh = H() && nx ? H().holes[nx] : null;
     const ci = nxh ? COURSES.indexOf(nxh.th) : 0, hn = nx ? +nx.split('-')[1] : 1;
-    return `<button type="button" class="mxb gfstg" data-hbbook="1"><span class="pic"><img src="${shotImg(COURSES[Math.max(0, ci)])}" alt=""></span><span class="tx"><b>${esc(tx(lang, 'stages'))}</b><small>${esc(tx(lang, 'stageSub', { a: S.a, b: S.b, s: S.s }))}</small><span class="gfbar"><i style="width:${S.b ? S.a / S.b * 100 : 0}%"></i></span></span></button>`
-      + (nx ? `<button type="button" class="mxb gfstg" data-daily="${esc(nx)}"><span class="tx"><b>▶ ${esc(tx(lang, 'cont'))}</b><small>${esc(tx(lang, 'c_' + COURSES[Math.max(0, ci)]))} · ${esc(tx(lang, 'holeN', { n: hn }))} · PAR ${nxh ? nxh.par : ''}</small></span></button>` : '');
+    // (2026-12-07 ユーザー：「続きから」を無くしてコンパクトに) one card: the picture of the course you are on, the count; the bar is the table's own, under it
+    return `<button type="button" class="mxb gfstg" data-hbbook="1"><span class="pic"><img src="${shotImg(COURSES[Math.max(0, ci)])}" alt=""></span><span class="tx"><b>${esc(tx(lang, 'stages'))}</b><small>${esc(tx(lang, 'stageSub', { a: S.a, b: S.b, s: S.s }))}</small></span></button>`;
   }
   function dailyDone() { return false; }
   // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
@@ -1006,7 +1006,7 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.golf = { online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
+  window.Atlas3D.golf = { ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
     sizes: [1, 3, 9, 101, 103, 109], size0: 3, sizeLabel, sizeName, levelInfo, dailyHtml, dailyDone, dailyNext, bookSheet, pending: null, start, TX, L14, SND, COLOR,
     tabName: (m, l) => m === 'puzzle' ? tx(l, 'stages') : null };
 })();

@@ -752,12 +752,12 @@ let vtB = null;
 function vTutor(k) {
   openModal(`<div class="vtut" style="--v1:${VCOL[k][0]};--v2:${VCOL[k][1]}"><div class="vth"><span class="vic">${VIC[k]}</span><div><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + k))}</b></div></div>
     <p class="vtl">${esc(t('v.' + k + '.l'))}</p><div class="vtb"><canvas></canvas></div><p class="vtm" id="vtMsg">${esc(t('v.try'))}</p>
-    <div class="mact"><button class="btn go" id="vtOk" type="button">${esc(t('ok'))}</button></div></div>`, 'sm');
+    <div class="mact"><button class="btn go" id="vtOk" type="button">${esc(t('ok'))}</button></div></div>`, 'sm vtw');   // (2026-12-07 ユーザー「お試し盤面が小さいです」: vtw = the wide dialog, the board as big as the screen allows)
   $('#vtOk').onclick = closeModal;
   if (vtB) { vtB.destroy(); vtB = null; }
   const cv = $('.vtb canvas'), P = HE.parse(VTUT[k]);
   const say = (m, cls) => { const e = $('#vtMsg'); if (e) { e.textContent = m; e.className = 'vtm ' + (cls || ''); } };
-  vtB = HB.create(cv, { mini: true, theme: 'lagoon', sound: SND, haptics: () => DB.vib,
+  vtB = HB.create(cv, { mini: true, cellMax: 160, theme: 'lagoon', sound: SND, haptics: () => DB.vib,
     onMove: (st, ev) => { if (ev.type === 'blocked') say(t('g.blocked'), 'ng'); },
     onDone: () => say(t('v.good'), 'ok') });
   requestAnimationFrame(() => vtB && vtB.load(P));
@@ -1260,6 +1260,6 @@ async function boot() {
   else if (q.get('daily')) playDaily(q.get('daily'));
   document.body.classList.add('ready');
 }
-window.HashiApp = { playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.HashiApp = { vTutor, get vtB() { return vtB; }, playVar: (k, s) => loadVar().then(() => playVar(k, s)), closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();
