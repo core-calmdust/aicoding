@@ -5,6 +5,7 @@
 //                           [--keep 4] [--exact 0] [--deep 0] [--deep-err 1] [--deep-cap 1000] [--from dir[,dir]]
 //                           [--lines file|dir[,…]] [--lines-ply 30] [--lines-min 3] [--seed old-book.json] [--seed-ply 99]
 //   node book-gen.js plan   (same options: how many positions are still to read at each depth, and a time estimate)
+//   node book-gen.js solve  [--dir book-work] [--book ../book.bin] [--margin 0.3] [--max-empties 31] [--threads N] [--list]
 //   node book-gen.js build  [--dir book-work] [--book ../book.bin] [--out-window 3]
 //   node book-gen.js verify [--dir book-work] [--n 8]
 //   node book-gen.js status [--dir book-work]
@@ -75,7 +76,7 @@ function evalNode(E, bits, cfg, depth) {
     : (k, lo, hi, d) => -E.search(k.c[0], k.c[1], k.c[2], k.c[3], d - 1, -hi, -lo, 1, false);
   const n0 = E.nodes;
   // move ordering: full-window scores of a shallower search (also warms the transposition table)
-  const sd = exact ? Math.min(D, 10) : Math.max(1, D - 6);
+  const sd = exact ? Math.min(D, empties >= 26 ? 14 : 10) : Math.max(1, D - 6);
   for (const k of kids) { k.o = (exact ? (lo, hi) => -E.search(k.c[0], k.c[1], k.c[2], k.c[3], sd - 1, -hi, -lo, 1, false) : (lo, hi) => S(k, lo, hi, sd))(-32000, 32000); }
   kids.sort((a, b) => b.o - a.o || a.m - b.m);
   const LIM = exact ? 6500 : 32000;
@@ -83,7 +84,12 @@ function evalNode(E, bits, cfg, depth) {
   for (let i = 0; i < kids.length; i++) {
     const k = kids[i];
     let v;
-    if (i === 0) v = S(k, -LIM, LIM, D);
+    if (i === 0 && exact && empties >= 24) {
+      // (a long exact solve: a window of 4 discs around the ordering search's value first, opened by 8 on the side it fails — the full
+      //  window -64..64 costs several times more. The value is the same.)
+      let lo = Math.max(-LIM, Math.round(k.o / 100) * 100 - 400), hi = Math.min(LIM, lo + 800);
+      for (;;) { v = S(k, lo, hi, D); if (v <= lo && lo > -LIM) { hi = v + 100; lo = Math.max(-LIM, v - 800); } else if (v >= hi && hi < LIM) { lo = v - 100; hi = Math.min(LIM, v + 800); } else break; }
+    } else if (i === 0) v = S(k, -LIM, LIM, D);
     else {
       const lo = best - keep;
       v = S(k, lo, best + 1, D);
@@ -101,7 +107,7 @@ if (!isMainThread) {
   const E = loadEngine(workerData.cfg.engine);
   parentPort.on('message', job => {
     const t0 = Date.now();
-    const r = evalNode(E, job.bits, workerData.cfg, job.d);
+    const r = evalNode(E, job.bits, job.exact ? { ...workerData.cfg, exact: 99 } : workerData.cfg, job.d);
     parentPort.postMessage({ k: job.k, p: job.p, d: r.exact ? 99 : job.d, m: r.m, n: r.nodes, x: r.exact ? 1 : 0, ms: Date.now() - t0 });
   });
   return;
@@ -306,6 +312,61 @@ async function run() {
   console.log(stop ? '中断しました。同じコマンドで続きから再開できます。' : `完了：${done.size} 局面（今回 ${evals} 局面を読みました）。次は node book-gen.js build`);
 }
 
+// ------------------------------------------------------------------ solve: the ends of the book's main lines, solved exactly
+// (2026-12-07) Where the book's main lines end (ply 29-30, 30-31 empties) the values are those of a selective search, and that search
+// does not see some drawn lines: one such end was +4.1 for white in the book, +2.0 by our search to the end with its probable cuts
+// (Edax at 95% says +2 as well), and 0 solved exactly. Black then avoids the drawing move 12 plies earlier (it looks 2.4 discs worse
+// than it is) — about 1.4 of the 3.08 discs black loses in the book come from two such positions and their mirror images.
+// solve: walks the built book (--book, made by `build` from this folder) along the moves within --margin discs of each node's
+// best, and solves exactly (no cuts; evalNode with exact) every node there that has such a move leading out of the book and at
+// most --max-empties empties. The records (d 99, x 1) are appended to nodes.jsonl; `build` then backs the exact values up.
+// A new book has new main lines: build, solve again, until solve finds nothing to do. --list: only shows what it would solve.
+async function solve() {
+  const cfg = settings(), done = readNodes(cfg);
+  const bookF = path.resolve(A.book || path.join(RV, 'book.bin')), M = +(A.margin ?? 0.3), ME = +(A['max-empties'] ?? 31);
+  E.setBook(new Uint8Array(fs.readFileSync(bookF)));
+  const seen = new Set(), todo = new Map(); let skipped = 0, already = 0;
+  const st = [START.slice()];
+  while (st.length) {
+    const b = st.pop(), [k, cb] = canon(b[0], b[1], b[2], b[3]);
+    if (seen.has(k)) continue; seen.add(k);
+    const bk = E.bookLookup(b[0], b[1], b[2], b[3]), legal = E.legalList(b[0], b[1], b[2], b[3]);
+    if (!bk || !bk.length || !legal.length) continue;
+    const top = bk[0].score; let out = false;
+    for (const x of bk) if (x.score >= top - M && legal.includes(x.move)) {
+      const c = E.childOf(b[0], b[1], b[2], b[3], x.move), cl = E.bookLookup(c[0], c[1], c[2], c[3]);
+      if (!cl || !cl.length) out = true; else st.push([c[0], c[1], c[2], c[3]]);
+    }
+    if (!out) continue;
+    const r = done.get(k), em = 64 - E.pc(cb[0] | cb[2]) - E.pc(cb[1] | cb[3]);
+    if (r && (r.x || r.d >= 99)) already++; else if (em > ME) skipped++; else todo.set(k, { bits: cb, p: plyOf(cb), em });
+  }
+  const byE = {}; for (const n of todo.values()) byE[n.em] = (byE[n.em] || 0) + 1;
+  console.log(`定石 ${bookF}：最善から ${M} 石以内の筋の局面 ${seen.size}。完全読みする終わりの局面 ${todo.size}（残りマス別 ${JSON.stringify(byE)}）、済み ${already}、残りマスが ${ME} より多くて見送り ${skipped}`);
+  if (A.list || !todo.size) return;
+  const threads = +(A.threads || Math.max(1, os.cpus().length - 1));
+  const out = fs.openSync(NODES, 'a'), pool = [];
+  for (let i = 0; i < Math.min(threads, todo.size); i++) pool.push(new Worker(__filename, { workerData: { cfg } }));
+  process.on('SIGINT', () => { console.log('\n停止します（読み終えた局面は保存済み。同じコマンドで続きから）'); process.exit(1); });
+  const keys = [...todo.keys()].sort((a, b) => todo.get(a).em - todo.get(b).em), t0 = Date.now(); let next = 0, fin = 0;
+  await new Promise(resolve => {
+    const feed = w => {
+      if (next >= keys.length) { if (fin === keys.length) resolve(); return; }
+      const k = keys[next++], n = todo.get(k);
+      w.once('message', r => {
+        fin++; fs.writeSync(out, JSON.stringify(r) + '\n');
+        const o = done.get(k), ov = o && o.m.length ? o.m[0][1] / 100 : NaN;
+        console.log(`  ${fin}/${keys.length}  ${n.p}手目・残り${n.em}マス  ${(r.ms / 1000).toFixed(0)}秒  値 ${ov.toFixed(2)} → ${(r.m[0][1] / 100).toFixed(0)}  経過 ${Math.round((Date.now() - t0) / 60000)}分`);
+        feed(w);
+      });
+      w.postMessage({ k, p: n.p, bits: n.bits, d: 99, exact: true });
+    };
+    pool.forEach(feed);
+  });
+  fs.closeSync(out); await Promise.all(pool.map(w => w.terminate()));
+  console.log(`完了：${keys.length} 局面を完全読み。次は node book-gen.js build → もう一度 solve（することが無くなるまで）`);
+}
+
 // ------------------------------------------------------------------ plan: what is left to read (no search), with a time estimate
 function plan() {
   const cfg = settings(), done = readNodes(cfg);
@@ -504,6 +565,7 @@ function diff() {
 if (cmd === 'run') run();
 else if (cmd === 'plan') plan();
 else if (cmd === 'build') build();
+else if (cmd === 'solve') solve();
 else if (cmd === 'verify') verify();
 else if (cmd === 'diff') diff();
 else status();
