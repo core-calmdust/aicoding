@@ -1611,8 +1611,8 @@
     }
     if ($('bvLv')) {
       const sel = $('bvLv'), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'lvpick'; sel.hidden = true; sel.after(bt);
-      const paint = () => { const o = sel.options[sel.selectedIndex]; bt.innerHTML = `<span>${esc(sel.value === '0' ? t('bv.m.pvp') : matchMedia('(max-width: 819px)').matches ? 'Lv.' + sel.value : o ? o.textContent : '')}</span>${+sel.value && bossOwn(id, +sel.value) ? '<i class="lvck" aria-label="cleared">✓</i>' : ''}${bossImg(id, +sel.value)}<i>▾</i>`; };   // (a cleared level: the ✓ on the closed picker too, 2026-11-11)   // (phones: just Lv.N + the opponent's face)
-      sel.addEventListener('change', paint); paint();
+      const paint = () => { const o = sel.options[sel.selectedIndex]; bt.innerHTML = `<span>${esc(sel.value === '0' ? t('bv.m.pvp') : matchMedia('(max-width: 819px)').matches || bt.dataset.short ? 'Lv.' + sel.value : o ? o.textContent : '')}</span>${+sel.value && bossOwn(id, +sel.value) ? '<i class="lvck" aria-label="cleared">✓</i>' : ''}${bossImg(id, +sel.value)}<i>▾</i>`; };   // (a cleared level: the ✓ on the closed picker too, 2026-11-11)   // (phones: just Lv.N + the opponent's face)
+      bt._paint = paint; sel.addEventListener('change', paint); paint();
       bt.onclick = () => {
         const max = ad.levels, cur = +sel.value;
         const sh = document.createElement('div'); sh.className = 'lvsheet'; sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(t(MX ? 'bv.opp' : 'bv.level'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>${ad.shortSize && $('bvSize') && ad.shortSize(+$('bvSize').value) && (window.AtlasNPC && (AtlasNPC.BOSSES || {})[id]) ? `<div class="lvs-note">${esc(t('bv.shortNote'))}</div>` : ''}<div class="lvs-l">${[...sel.options].map(o => {
@@ -2019,11 +2019,14 @@
     const need = pk => { const cs = getComputedStyle(pk), gap = parseFloat(cs.columnGap) || 6, kids = [...pk.children].filter(c => c.offsetParent || c.tagName === 'I');
       return kids.reduce((n, c) => n + Math.max(c.scrollWidth, c.getBoundingClientRect().width), 0) + gap * Math.max(0, kids.length - 1) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 6; };
     let re = false;
-    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2'); });
+    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2'); o.querySelectorAll('.lvpick[data-short]').forEach(pk => { delete pk.dataset.short; if (pk._paint) pk._paint(); }); });
     mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return;
       const vis = [...o.children].filter(c => !c.hidden && c.offsetParent); if (vis.length < 2) return;
       const pk = [...vis[0].querySelectorAll('.lvpick')].find(x => x.offsetParent); if (!pk) return;
-      if (pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk))) { o.classList.add('wrap2'); re = true; } });
+      const tight = () => pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk));
+      // (2026-12-07 ユーザー：先手・後手を相手の横に置いてカードを圧縮) before giving the second setting a line of its own, the level picker drops the level's name (Lv.N · ✓ · the boss — as on phones)
+      if (tight() && pk._paint && !pk.dataset.short) { pk.dataset.short = '1'; pk._paint(); }
+      if (tight()) { if (pk.dataset.short) { delete pk.dataset.short; pk._paint(); } o.classList.add('wrap2'); re = true; } });
     if (re) L = mark();
     { const f = L.find(x => x.offsetParent), c = f && f.parentElement && [...f.parentElement.children].find(e => e !== f && e.tagName !== 'SELECT' && e.offsetParent);   // (where the settings start: a row without a name, such as carrom's 先手/後手, lines up there)
       if (c) mb.style.setProperty('--lbx', Math.round(Math.abs(c.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'] - f.parentElement.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'])) + 'px'); }
