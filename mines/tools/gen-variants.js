@@ -10,6 +10,10 @@ const E = require('../engine.js'), V = require('../variant.js');
 const SETS = [
   { k: 'far', o: { rate: .22 }, dens: 1 },
   { k: 'line', o: { rate: .28 }, dens: 1.25 },
+  // second round (2026-12-08): ring ドーナツ 85 · axis てんびん 80 · star ほしの目 79 (wall 66 · pot 60 · fan 56 · rows 44 did not pass)
+  { k: 'ring', o: { rate: .22 }, dens: 1 },
+  { k: 'axis', o: { rate: .28 }, dens: 1.25 },
+  { k: 'star', o: { rate: .2 }, dens: 1.25 },
 ];
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
 const PER = 10, POOL = 5;

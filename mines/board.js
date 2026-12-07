@@ -116,6 +116,27 @@ function hexSprites(cs, pal, ho) {
       g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,248,252,.9)'; g.strokeText(n, 0, 0); g.fillStyle = '#a3226a'; g.fillText(n, 0, 0); g.restore();
       const tx = c0 + r * .5, ty = c0 - r * .42, tr = r * .24; g.fillStyle = '#d6408e'; g.beginPath(); g.arc(tx, ty, tr, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, cs / 45); g.stroke();
       g.font = `800 ${Math.round(tr * 1.6)}px ${FONT}`; g.fillStyle = '#fff'; g.fillText('±', tx, ty + tr * .08);
+    } else if (k === 6) {   // ほし: a night-blue cell, six fine rays to its corners' ways, a few specks of starlight, the number in gold
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip();
+      const ng = g.createRadialGradient(c0, c0 - r * .2, r * .1, c0, c0, r); ng.addColorStop(0, '#3f4596'); ng.addColorStop(1, '#262a62'); g.fillStyle = ng; g.fillRect(0, 0, cs, cs);
+      g.strokeStyle = 'rgba(255,226,120,.7)'; g.lineWidth = Math.max(1, cs / 34); g.lineCap = 'round';
+      for (let q = 0; q < 6; q++) { const a = (ang || 0) + q * Math.PI / 3; g.beginPath(); g.moveTo(c0 + Math.cos(a) * r * .5, c0 + Math.sin(a) * r * .5); g.lineTo(c0 + Math.cos(a) * r * .95, c0 + Math.sin(a) * r * .95); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,.55)'; [[-.5, -.18], [.42, .28], [.1, -.62], [-.25, .55]].forEach(([a, b]) => { g.beginPath(); g.arc(c0 + a * r, c0 + b * r, r * .03, 0, 6.283); g.fill(); });
+      g.restore();
+      g.font = `800 ${Math.round(cs * (two ? .4 : .5))}px ${FONT}`; g.fillStyle = '#ffd95a'; g.fillText(n, c0, c0 + cs * .03);
+    } else if (k === 7) {   // つらぬき: a mint cell, a shaft right through it with a head at each end
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip(); g.fillStyle = 'rgba(140,215,175,.38)'; g.fillRect(0, 0, cs, cs);
+      g.translate(c0, c0); g.rotate(ang || 0);
+      g.strokeStyle = 'rgba(30,130,85,.5)'; g.lineWidth = r * .11; g.lineCap = 'round'; g.beginPath(); g.moveTo(-r * .5, 0); g.lineTo(r * .5, 0); g.stroke();
+      g.fillStyle = '#1f8a5a'; g.strokeStyle = 'rgba(240,255,248,.95)'; g.lineWidth = Math.max(1, cs / 50); g.lineJoin = 'round';
+      [1, -1].forEach(sg => { g.beginPath(); g.moveTo(sg * r * .93, 0); g.lineTo(sg * r * .52, -r * .28); g.lineTo(sg * r * .6, 0); g.lineTo(sg * r * .52, r * .28); g.closePath(); g.stroke(); g.fill(); });
+      g.restore();
+      g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(240,255,248,.9)'; g.strokeText(n, c0, c0 + cs * .03); g.fillStyle = '#146b45'; g.fillText(n, c0, c0 + cs * .03);
+    } else if (k === 8) {   // わっか: a lilac cell, a thick ring round the number (it counts the ring two cells out, not the cells beside it)
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip(); g.fillStyle = 'rgba(200,180,240,.4)'; g.fillRect(0, 0, cs, cs); g.restore();
+      g.strokeStyle = '#7b5cc4'; g.lineWidth = r * .13; g.beginPath(); g.arc(c0, c0, r * .62, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = r * .04; g.beginPath(); g.arc(c0, c0, r * .62, 3.6, 4.6); g.stroke();
+      g.font = `800 ${Math.round(cs * (two ? .38 : .46))}px ${FONT}`; g.fillStyle = '#56399e'; g.fillText(n, c0, c0 + cs * .03);
     } else {
       g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,252,240,.85)'; g.strokeText(n, c0, c0 + cs * .03); g.fillStyle = NUMC_HEX[n] || '#3a2a12'; g.fillText(n, c0, c0 + cs * .03);
     }
@@ -424,7 +445,10 @@ function create(canvas, opts) {
   // the picture of an opened cell's number (null: none) — a plain one, or a special cell's (変わり種); a special cell shows its 0 too
   const numSpr = i => {
     const n = P.num[i], k = P.mk ? P.mk[i] : 0;
-    if (k >= 3) { let ang = null; if (k === 5 && L.hex) { const j = P.view[i][0]; ang = Math.atan2(L.cy[j] - L.cy[i], L.cx[j] - L.cx[i]); } return S.vnum ? S.vnum(k, n, ang) : S.nums[n]; }
+    if (k >= 3) { let ang = null;
+      if ((k === 5 || k === 7) && L.hex) { const j = P.view[i][0]; ang = Math.atan2(L.cy[j] - L.cy[i], L.cx[j] - L.cx[i]); }
+      if (k === 6 && L.hex) { const j = P.nb[i][0]; ang = Math.atan2(L.cy[j] - L.cy[i], L.cx[j] - L.cx[i]); }   // the rays follow the board's ways (it turns on a wide screen)
+      return S.vnum ? S.vnum(k, n, ang) : S.nums[n]; }
     if (!n) return null; return S.nums[n] || (S.vnum ? S.vnum(0, n) : null);
   };
   const cellXY = i => { if (L.hex) return [L.cx[i] / L.r, L.cy[i] / L.r]; const x = i % P.w, y = (i / P.w) | 0; return L.rot ? [y, x] : [x, y]; };
@@ -487,7 +511,7 @@ function create(canvas, opts) {
     // (変わり種) the cells a special number counts, while the pointer rests on it (a tap on a phone shows them a moment)
     const pk = peek >= 0 ? peek : peekT;
     if (pk >= 0 && P.mk && P.mk[pk] >= 3 && P.view && isOpen(pk)) {
-      const col = { 3: '176,84,0', 4: '214,64,142', 5: '26,127,178' }[P.mk[pk]];
+      const col = { 3: '176,84,0', 4: '214,64,142', 5: '26,127,178', 6: '62,66,160', 7: '31,138,90', 8: '123,92,196' }[P.mk[pk]];
       g.save(); g.lineJoin = 'round';
       for (const j of P.view[pk]) { if (!live(j)) continue; const [x, y] = at(j); hexPath(g, x + cs / 2, y + cs / 2, cs * .41, ho); g.fillStyle = `rgba(${col},.16)`; g.fill(); g.strokeStyle = `rgba(${col},.85)`; g.lineWidth = Math.max(1.5, cs * .055); g.stroke(); }
       { const [x, y] = at(pk); hexPath(g, x + cs / 2, y + cs / 2, cs * .45, ho); g.strokeStyle = `rgba(${col},1)`; g.lineWidth = Math.max(2, cs * .07); g.stroke(); }
@@ -873,8 +897,8 @@ function thumbHive(g, W, H, P, o, hp) {
   for (let i = 0; i < P.N; i++) {
     if (!U[i]) continue; const [x, y] = C(i);
     if (open[i] && !P.mines[i]) { hexPath(g, x, y, r * .9, ho); g.fillStyle = hp.soil[0]; g.fill(); const n = P.num[i], k = P.mk ? P.mk[i] : 0;
-      if (k >= 3) { hexPath(g, x, y, r * .62, ho); g.fillStyle = k === 3 ? '#e8a514' : k === 4 ? '#f3a6c9' : '#9fd4ee'; g.fill(); if (k === 3) { g.fillStyle = '#5a3414'; g.beginPath(); g.arc(x, y, r * .4, 0, 6.283); g.fill(); } }
-      if ((n || k >= 3) && r >= 4) { g.fillStyle = k === 3 ? '#fff4d6' : k === 4 ? '#a3226a' : k === 5 ? '#0d5f8c' : NUMC_HEX[n] || '#3a2a12'; g.font = `800 ${Math.round(r * (n > 9 ? .85 : 1.15))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
+      if (k >= 3) { hexPath(g, x, y, r * .62, ho); g.fillStyle = { 3: '#e8a514', 4: '#f3a6c9', 5: '#9fd4ee', 6: '#30357a', 7: '#a5dcbf', 8: '#d6c6f2' }[k]; g.fill(); if (k === 3) { g.fillStyle = '#5a3414'; g.beginPath(); g.arc(x, y, r * .4, 0, 6.283); g.fill(); } }
+      if ((n || k >= 3) && r >= 4) { g.fillStyle = { 3: '#fff4d6', 4: '#a3226a', 5: '#0d5f8c', 6: '#ffd95a', 7: '#146b45', 8: '#56399e' }[k] || NUMC_HEX[n] || '#3a2a12'; g.font = `800 ${Math.round(r * (n > 9 ? .85 : 1.15))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
     const gr = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); gr.addColorStop(0, hp.tile[0]); gr.addColorStop(1, hp.tile[2]); hexPath(g, x, y, r * .88, ho); g.fillStyle = gr; g.fill();
     if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = hp.petal[1]; g.beginPath(); g.arc(x, y, r * .45, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(x, y, r * .2, 0, 6.283); g.fill(); }
   }
