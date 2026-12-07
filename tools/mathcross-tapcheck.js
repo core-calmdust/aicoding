@@ -4,7 +4,7 @@
      focus : 今日の問題・ステージ・変わり種の盤を開いた時点で、最初の空きマス（読む順）が選ばれているか。
              2マス選んで中断 → 開き直すと、最後に選んでいたマスが選ばれているか。クリア済みの盤では選ばれていないか。
      tap   : 空きマスを指でタップしてから、そのマスが選ばれた見た目（.sel）になるまでの時間（指を離した瞬間から）。
-             --click-delay を付けると、iPhone の Safari のように click が遅れて届く場合をまねる（click を MS ミリ秒遅らせる）。
+             --click-delay を付けると（タッチのときだけ）、iPhone の Safari のように click が遅れて届く場合をまねる（click を MS ミリ秒遅らせる）。
      rapid : 別々のマスを 60ms おきに4回タップして、最後のマスが選ばれ、途中の選択も取りこぼさないか。
      back  : 盤 → ブラウザの戻る でホームへ戻り、もう一度開くと選択が戻るか。
    既定ではリポジトリをディスクから配る（route）。 */
@@ -20,12 +20,12 @@ const fails = [], rows = [];
     const ctx = await browser.newContext({ viewport: vp, isMobile: mob, hasTouch: mob, deviceScaleFactor: mob ? 3 : 1, serviceWorkers: 'block' });
     if (!BASE) await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'local.test') return r.abort(); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
     await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('tc')) { sessionStorage.setItem('tc', '1'); localStorage.clear(); localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: 'paper' }, login: { last: new Date().toLocaleDateString('sv'), n: 1 }, gift: 1, name: 'Test' })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); localStorage.setItem('atlas-profile-asked', '1'); } } catch (e) {} });
-    if (DELAY) await ctx.addInitScript(ms => { addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('#board')) { e.stopImmediatePropagation(); e.preventDefault(); const t = e.target; setTimeout(() => t.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: e.clientX, clientY: e.clientY })), ms); } }, true); }, DELAY);
+    if (DELAY && mob) await ctx.addInitScript(ms => { addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('#board')) { e.stopImmediatePropagation(); e.preventDefault(); const t = e.target; setTimeout(() => t.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: e.clientX, clientY: e.clientY })), ms); } }, true); }, DELAY);
     const page = await ctx.newPage(); page.setDefaultTimeout(15000);
     await page.goto(URL0 + '?nofreeze&lang=ja'); await page.waitForTimeout(1200);
     const first = () => page.evaluate(() => { const d = MathCross.G.debug(), B = MathCross.G; const order = d.blanks.slice(); return { sel: d.sel, done: d.done, blanks: order, firstEmpty: (() => { const els = [...document.querySelectorAll('#board .c.num.bl')]; const e = els.filter(x => !x.textContent.trim()).sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.round(ra.top) - Math.round(rb.top) || ra.left - rb.left; })[0]; return e ? +e.dataset.v : null; })(), shown: document.querySelectorAll('#board .c.num.bl.sel').length }; });
     // ---- focus on open
-    for (const [scr, fn] of [['daily', () => MathCross.startDaily(new Date().toLocaleDateString('sv'), 'e')], ['stage', () => MathCross.startStage(0, 0)], ['var', async () => { document.querySelector('#htabs button[data-p="var"]').click(); const v = document.querySelector('#varCard [data-v]'); MathCross.S.vseen = Object.assign({}, MathCross.S.vseen, { [v.dataset.v]: 1 }); v.click(); for (let k = 0; k < 40 && !document.querySelector('#vBody .stb'); k++) await new Promise(r => setTimeout(r, 100)); document.querySelector('#vBody .stb').click(); }]]) {
+    for (const [scr, fn] of [['daily', () => MathCross.startDaily(new Date().toLocaleDateString('sv'), 'e')], ['stage', () => MathCross.startDaily(new Date().toLocaleDateString('sv'), 'm')], ['var', async () => { document.querySelector('#htabs button[data-p="var"]').click(); const v = document.querySelector('#varCard [data-v]'); MathCross.S.vseen = Object.assign({}, MathCross.S.vseen, { [v.dataset.v]: 1 }); v.click(); for (let k = 0; k < 40 && !document.querySelector('#vBody .stb'); k++) await new Promise(r => setTimeout(r, 100)); document.querySelector('#vBody .stb').click(); }]]) {
       await page.evaluate(() => { MathCross.showView('home'); }); await page.waitForTimeout(300);
       await page.evaluate(fn); await page.waitForTimeout(1200);
       const f = await first();
@@ -42,8 +42,8 @@ const fails = [], rows = [];
       const ok = [g.dxX, g.dyX, g.dxK, g.dyK].every(v => Math.abs(v) <= 1);
       rows.push([tag, 'bs-icon', ok ? 'OK' : 'NG', `×と四角い部分の中心のずれ x${g.dxX.toFixed(2)} y${g.dyX.toFixed(2)}px、外形とキーの中心のずれ x${g.dxK.toFixed(2)} y${g.dyK.toFixed(2)}px`]); if (!ok) fails.push(`${tag} bs-icon`);
       if (arg('--shots')) { const el = await page.$('#pad [data-k="bs"]'); await el.screenshot({ path: path.join(arg('--shots'), `bs-${tag}.png`) }); } }
-    // ---- tap latency (stage 1-1)
-    await page.evaluate(() => MathCross.showView('home')); await page.evaluate(() => MathCross.startStage(0, 1)); await page.waitForTimeout(1400);
+    // ---- tap latency (stage 1-1, opened again)
+    await page.evaluate(() => MathCross.showView('home')); await page.evaluate(() => MathCross.startDaily(new Date().toLocaleDateString('sv'), 'm')); await page.waitForTimeout(1400);
     await page.evaluate(() => { window.__lat = []; let t0 = 0; addEventListener(matchMedia('(pointer:coarse)').matches ? 'pointerup' : 'mouseup', () => { t0 = performance.now(); }, true);
       new MutationObserver(ms => { for (const m of ms) if (m.target.classList.contains('sel') && !m.oldValue?.includes('sel') && t0) { window.__lat.push(performance.now() - t0); t0 = 0; } }).observe(document.querySelector('#board'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true }); });
     const cells = await page.evaluate(() => [...document.querySelectorAll('#board .c.num.bl')].map(c => { const r = c.getBoundingClientRect(); return { v: +c.dataset.v, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }));
@@ -70,7 +70,7 @@ const fails = [], rows = [];
     if (mob) await page.touchscreen.tap(pick.x, pick.y); else await page.mouse.click(pick.x, pick.y);
     await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(700);
     const home = await page.evaluate(() => !document.querySelector('#home').hidden);
-    await page.evaluate(() => MathCross.startStage(0, 1)); await page.waitForTimeout(1200);
+    await page.evaluate(() => MathCross.startDaily(new Date().toLocaleDateString('sv'), 'm')); await page.waitForTimeout(1200);
     const rs = await page.evaluate(() => MathCross.G.debug().sel);
     rows.push([tag, 'resume', home && rs === pick.v ? 'OK' : 'NG', `戻るでホーム=${home}、再開時の選択=${rs}（最後に選んだ ${pick.v}）`]); if (!(home && rs === pick.v)) fails.push(`${tag} resume`);
     // ---- solved board: no focus

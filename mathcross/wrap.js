@@ -1,5 +1,5 @@
 /* さんすうクロス — 改行とはみ出しの手当て（2026-12-07、ユーザー「改行やらはみ出しやらがあるので修正してください」）
-   1) 日本語の文は語（文節）の途中で折らない：Intl.Segmenter で語に分け、助詞・送りがな・句読点・閉じ括弧を前の語につなぎ、
+   1) 日本語（と中国語）の文は語（文節）の途中で折らない：Intl.Segmenter で語に分け、助詞・送りがな・句読点・閉じ括弧を前の語につなぎ、
       短い括弧書き「（2分）」は1つにまとめる。文節を <span class="jp"> に入れ（word-break:keep-all）、文節の間に <wbr> を置く。
       1文節が箱より長いときだけ overflow-wrap:break-word で折れる（はみ出させない）。
    2) 1行のボタン・札（.btn・.lv .go・.chip・.pill・タブ）は折らずに箱へ収める：入らなければ文字を 0.5px ずつ小さく（12px まで）。
@@ -12,16 +12,18 @@ const FIT = '.btn, .lv .go, .chip, .pill, .htabs button > span, .seg button, .ch
 const CJK = /[぀-ヿ㐀-鿿]/;
 const ATT = /^[ぁ-ゟー〜～、。，．,.！？!?：:・」』）)\]】％%…]+$/u;   // つなぐ：ひらがなだけ・句読点・閉じ括弧
 const OPEN = /[「『（(\[【]$/;
-const STOP = /[、。，．！？!?：:]$/;
-let SEG = null;
-const seg = () => SEG || (SEG = new Intl.Segmenter('ja', { granularity: 'word' }));
-function phrases(s) {
+const STOP = /[、。，．！？!?：:；]$/;
+const SEG = {};
+const seg = lg => SEG[lg] || (SEG[lg] = new Intl.Segmenter(lg, { granularity: 'word' }));
+const ATT_ZH = /^[，。、；：！？,.;:!?）)」』】…·・%％]+$/u;   // 中国語：句読点・閉じ括弧だけつなぐ
+function phrases(s, lg = 'ja') {
+  const zh = /^zh/.test(lg), att = zh ? ATT_ZH : ATT;
   const out = []; let cur = '', paren = false;
   // 短い括弧書き「（2分）」（中身6文字まで）は丸ごと1つ。長い括弧書きは中でも文節で折る
   const shortParen = i => { const j = s.slice(i + 1).search(/[）)」』\]】]/); return j >= 0 && j <= 6; };
-  for (const { segment: w, index } of seg().segment(s)) {
+  for (const { segment: w, index } of seg(zh ? lg : 'ja').segment(s)) {
     if (paren) { cur += w; if (/[）)」』\]】]/.test(w)) paren = false; continue; }
-    const glue = !cur ? false : /^\s+$/.test(w) || OPEN.test(cur) || (ATT.test(w) && !(STOP.test(cur) && !/^[、。，．,.！？!?：:・」』）)\]】]/.test(w))) ||
+    const glue = !cur ? false : /^\s+$/.test(w) || OPEN.test(cur) || (att.test(w) && !(STOP.test(cur) && !/^[、。，．,.！？!?：:・」』）)\]】]/.test(w))) ||
       (/[0-9０-９]$/.test(cur) && /^[0-9０-９A-Za-z\u3400-\u9fff\u30a0-\u30ff%％]/.test(w) && w.length <= 2) ||
       (/^目/.test(w) && /[0-9０-９][\u3400-\u9fff]$/.test(cur)) || (/[＋−×÷=＝+\-]$/.test(cur) && w.length <= 2) || /^[＋−×÷=＝+\-]$/.test(w);
     if (glue) cur += w; else { if (cur) out.push(cur); cur = w; }
@@ -36,7 +38,7 @@ function phraseNode(n) {
   // 折らない箱（white-space:nowrap のボタンなど）には <wbr> を入れない（Chrome は nowrap でも <wbr> で折ってしまう）
   const nw = /nowrap|pre/.test(getComputedStyle(p).whiteSpace) || getComputedStyle(p).textWrapMode === 'nowrap';
   if (nw) return;
-  const ps = phrases(s); if (ps.length < 2) { const sp = document.createElement('span'); sp.className = 'jp'; sp.textContent = s; n.replaceWith(sp); return; }
+  const ps = phrases(s, document.documentElement.lang); if (ps.length < 2) { const sp = document.createElement('span'); sp.className = 'jp'; sp.textContent = s; n.replaceWith(sp); return; }
   const sp = document.createElement('span'); sp.className = 'jp';
   ps.forEach((x, i) => { if (i) sp.appendChild(document.createElement('wbr')); sp.appendChild(document.createTextNode(x)); });
   n.replaceWith(sp);
@@ -49,7 +51,7 @@ function glueNode(n) {
   if (t !== s) n.nodeValue = t;
 }
 function phraseIn(root) {
-  const ja = /^ja\b/.test(document.documentElement.lang || '') && window.Intl && Intl.Segmenter, fn = ja ? phraseNode : glueNode;
+  const ja = /^(ja|zh)/.test(document.documentElement.lang || '') && window.Intl && Intl.Segmenter, fn = ja ? phraseNode : glueNode;   // 中国語も語の途中で折らない
   if (root.nodeType === 3) { fn(root); return; }
   if (root.nodeType !== 1 || root.closest(SKIP)) return;
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
