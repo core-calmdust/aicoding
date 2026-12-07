@@ -1368,3 +1368,11 @@ body.hskon::before{opacity:.12}
   #play .pb{width:44px;height:44px}#play .pb svg{width:24px;height:24px}
   body:not(.pvn) #play:is([data-pm=daily],[data-pm=ta]) .pinfo>:not(.pml){display:none}
 }
+/* (2026-12-07 ユーザー「蜂の数 → 横並び（はちアイコン x 数字）の方が良い」) the bees left: the bee, a small ×, the number in one row, their
+   middles on one line; the number as big as the bar's other values (PC, phones, every mode). fitBar still shrinks it with the others. */
+#play .pinfo .pml{flex-direction:row;align-items:center;justify-content:center;gap:4px}
+#play .pinfo .pml small{display:flex;align-items:center;gap:3px;line-height:1;letter-spacing:0}
+#play .pinfo .pml small::after{content:'×';font:600 13px/1 'Jost',sans-serif;opacity:.8}
+#play .pinfo .pml .mic{width:22px;height:22px}
+#play .pinfo .pml b{min-width:0;line-height:1}
+@media (max-width:760px){ #play .pinfo .pml,#play .pinfo .pml small{gap:1px}#play .pinfo .pml .mic{width:18px;height:18px}#play .pinfo .pml small::after{font-size:11px} }   /* (phones: the row is no wider than the old stack beside "Chapter") */
