@@ -18,7 +18,7 @@
       d_haunt: '呪いの紋章でボールが引き返す幽霊屋敷', d_reef: '水の抵抗と泡で浮き上がる海の底', d_sky: '上昇気流で空の島を渡る', d_toy: '回る風車をすり抜けるおもちゃ箱', d_candy: 'ゼリーで弾んでチョコの川を越えるお菓子の国', d_galaxy: '重力の井戸が球を曲げる、宇宙に浮かぶコース', d_clock: '回る歯車に運ばれ、時計の針をくぐる時計塔の中', d_crystal: '加速クリスタルで地底湖を越える水晶の洞窟', d_giant: 'スプーンに乗せてこぼれたコーヒーを飛び越える、巨人のテーブルの上', d_snow: '氷はすべり、深雪は止まる雪山', d_volcano: '溶岩を間欠泉で飛び越える火山', d_jungle: '急流が球を運ぶ密林', d_hills: '池と木立の王道コース', d_links: '海風が吹く砂丘のコース', d_canyon: '段差と谷を越える岩山', d_city: 'ビルの谷間をぬう市街地', d_factory: 'ベルトとバンパーの工場', d_moon: '重力の小さい月面基地',
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
-      shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', table: 'テーブル', angle: '視点',
+      shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', fx: '画面効果', table: 'テーブル', angle: '視点',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d}cm', wind: '風 {v}', calm: '無風', strokes: '{n}打', total: '合計',
       turn: '{p}の番', think: '{p}がねらっている…', aim: 'ボールを引っぱって狙い、離して打つ', skip: 'タップで早送り', cxl: '離すとキャンセル',
       cup: 'カップイン！', ob: 'OB！ ペナルティ+1', water: '池ポチャ… ペナルティ+1', acid: '酸のプールに… ペナルティ+1', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
@@ -37,7 +37,7 @@
       d_haunt: 'A haunted manor where cursed sigils turn the ball back', d_reef: 'The sea floor: water drags, bubbles lift', d_sky: 'Hop between islands in the sky on updrafts', d_toy: 'Slip past the turning windmills in the toy box', d_candy: 'Bounce on jelly over the chocolate river in the land of sweets', d_galaxy: 'Decks hung in space, where gravity wells bend every shot', d_clock: 'Inside the great clock: gears carry the ball, the hands sweep it aside', d_crystal: 'A cave of crystals: ride the boost crystals over the underground lake', d_giant: 'On a giant’s tea table: stop in a spoon and be flung over the spilt coffee', d_snow: 'Ice slides, deep snow stops', d_volcano: 'Geysers throw you over the lava', d_jungle: 'Rapids carry the ball through the jungle', d_hills: 'The classic: ponds and woods', d_links: 'Dunes in a sea wind', d_canyon: 'Ledges and chasms in red rock', d_city: 'Down the streets between towers', d_factory: 'Belts and bumpers on the shop floor', d_moon: 'A moon base in low gravity',
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Foresight',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
-      shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', table: 'Table', angle: 'View',
+      shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', fx: 'Screen effects', table: 'Table', angle: 'View',
       hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
       turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull the ball back to aim, let go to hit', skip: 'Tap to speed up', cxl: 'Let go to cancel',
       cup: 'In the cup!', ob: 'Out of bounds! Penalty +1', water: 'Splash… Penalty +1', acid: 'Into the acid… Penalty +1', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
@@ -245,6 +245,8 @@
     const scenAt = () => { if (!scen) return; board.updateMatrixWorld(true); const v = new TH.Vector3(); board.getWorldPosition(v); scen.position.set(v.x, Math.min(v.y, 0) - .3 * U.K, v.z); };   // (2026-12-05 ユーザー：低いタイルがちらつく — a tile as low as the board's foot lay in the very plane of the land: the land a hair lower)
     const SCK = 'atlas-golf-scene';
     let sceneOn = ls.get(SCK) !== '0', scen = null, scenTh = '';
+    const FXK = 'atlas-golf-fx', fxPC = (() => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches && Math.min(innerWidth, innerHeight) >= 600; } catch (e) { return false; } })();
+    let fxOn = ls.get(FXK) == null ? fxPC : ls.get(FXK) === '1';
     // (2026-12-04 全コース90点に) a landscape is lit as out of doors, whatever room the table stands in and whatever the hour: the room's
     // lamps and fills go dark while it shows, the key light (the one that casts the shadows) becomes the course's sun; all put back after
     const lit0 = new Map(), env0 = { on: false, v: null };
@@ -278,6 +280,7 @@
       // only the board drawn again) took the scenery for the room and froze it whenever the view stood still. With a land round the
       // course there is no room to keep: every frame is drawn whole
       if (T3.boSet) T3.boSet(!sceneOn);
+      if (T3.fx) T3.fx(fxOn && sceneOn);
       if (T3.shadowEvery) T3.shadowEvery(sceneOn ? 3 : 0);   // (2026-12-07 ユーザー：フレームレートが落ちる) the shadow map every third frame
       if (T3.solo) T3.solo(sceneOn, (MG.THEME[h.th] || MG.THEME.hills).sky[1]);
       kick(600);
@@ -541,6 +544,7 @@
       whole: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M12 8v8M9 15l3 2 3-2"/></svg>',
       view: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><ellipse cx="12" cy="13" rx="9" ry="5.5"/><ellipse cx="12" cy="13" rx="2.6" ry="1.5"/></svg>',
       top: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2"/></svg>',
+      fx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 .3.3 2 .7-2 .7-.3.3-.7 2-.7-2-.3-.3-2-.7 2-.7.3-.3z"/></svg>',
       scene: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 18l6-7 4 4 3-3 7 6z"/><circle cx="17" cy="6" r="2.4"/></svg>',
       rl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg>',
       rr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
@@ -566,7 +570,9 @@
     const keyRot = e => { if (stopped || cardEl || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)) return; const k = e.key.toLowerCase(); if (k === 'q' || k === 'e') { e.preventDefault(); rotate(k === 'q' ? -1 : 1); } };
     addEventListener('keydown', keyRot);
     const gearOpt = { icon: ICO.scene, label: l => tx(l, 'scene'), on: () => sceneOn, set: v => { sceneOn = !!v; ls.set(SCK, sceneOn ? '1' : '0'); scenery(); } };
-    window.AtlasGameOpt = [gearOpt];
+    // (2026-12-07 ユーザー：シェーダーの画面効果・オプションでON/OFF、スマホは既定OFF・PCは既定ON) Table3D.fx — only with the scenery on
+    const fxOpt = { icon: ICO.fx, label: l => tx(l, 'fx'), on: () => fxOn, set: v => { fxOn = !!v; ls.set(FXK, fxOn ? '1' : '0'); if (T3.fx) T3.fx(fxOn && sceneOn); } };
+    window.AtlasGameOpt = [gearOpt, fxOpt];
 
     /* ---------- the hand: pull back anywhere like a slingshot ---------- */
     const el = ctx.el, prevTouch = el.style.touchAction; el.style.touchAction = 'none';
@@ -986,7 +992,7 @@
       stop() {
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
-        if (T3.boSet) T3.boSet(true);
+        if (T3.boSet) T3.boSet(true); if (T3.fx) T3.fx(false);
         stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
