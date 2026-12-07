@@ -86,13 +86,22 @@ const FAM = {
       for (let i = 0; i < r.length; i++) { if (isNaN(T[i]) || !(V[i] > 0)) { r[i] = 0; continue; }
         const w = Math.min(1, (P.tv / 100) / (V[i] * Math.sqrt(ppy))), dir = d.c[i] > T[i] ? 1 : sh ? -1 : 0;
         r[i] = Math.round(dir * w * 10) / 10; } return r; } },
+  // market-context families (need d.vix / d.ix: the VIX and the market's index aligned to the bars by data.js attachCtx; without them: flat)
+  fear: { p: [['hi', 18, 45, 1], ['lo', 12, 28, 1]], ok: P => P.lo + 3 <= P.hi, warm: () => 0,   // buy the fear: in when the VIX jumps above hi, out when it has calmed down below lo
+    sig(d, P) { const r = new Float64Array(d.c.length), V = d.vix; if (!V) return r; let pos = 0;
+      for (let i = 0; i < r.length; i++) { const v = V[i]; if (v === v) { if (pos && v < P.lo) pos = 0; else if (!pos && v > P.hi) pos = 1; } r[i] = pos; } return r; } },
+  rg: { p: [['n', 50, 250, 10], ['v', 15, 40, 1]], ok: () => true, warm: P => P.n,   // regime: long while the index is above its n-day average and the VIX is below v
+    sig(d, P) { const r = new Float64Array(d.c.length), V = d.vix, X = d.ix; if (!V || !X) return r; const M = cache(d)('ixsma' + P.n, () => sma(X, P.n));
+      for (let i = 0; i < r.length; i++) r[i] = X[i] > M[i] && V[i] < P.v ? 1 : 0; return r; } },
   mky: { p: [['p', 2, 20, 1], ['seed', 1, 99999, 1]], ok: () => true, warm: () => 0,   // "monkey": random entries — the control group (luck only)
     sig(d, P, sh) { const R = rng(P.seed * 7919 + d.c.length), r = new Float64Array(d.c.length); let pos = 0;
       for (let i = 0; i < r.length; i++) { if (R() < P.p / 100) pos = pos !== 0 ? 0 : sh && R() < .5 ? -1 : 1; r[i] = pos; } return r; } },
   hold: { p: [], ok: () => true, warm: () => 0, sig(d) { return new Float64Array(d.c.length).fill(1); } },   // buy & hold (benchmark, not evolved)
 };
+// fear / rg read the market context (VIX, index). Added to the pool where the walk-forward measurement showed a gain (stocks, futures); see claude/tradelab-spec.md
+const CTXFAM = ['fear', 'rg'];
 const EVOLVE = ['sma', 'ema', 'brk', 'rsi', 'bb', 'macd', 'mom', 'dip', 'vol', 'mky'];
-const LABEL = { sma: 'SMA', ema: 'EMA', brk: 'BRK', rsi: 'RSI', bb: 'BB', macd: 'MACD', mom: 'MOM', dip: 'DIP', vol: 'VOL', mky: 'MKY', hold: 'B&H', ens: 'ENS' };
+const LABEL = { sma: 'SMA', ema: 'EMA', brk: 'BRK', rsi: 'RSI', bb: 'BB', macd: 'MACD', mom: 'MOM', dip: 'DIP', vol: 'VOL', mky: 'MKY', hold: 'B&H', ens: 'ENS', fear: 'FEAR', rg: 'RG' };
 const exitName = P => (P.sl ? ` SL${P.sl}%` : '') + (P.tp ? ` TP${P.tp}%` : '');
 function botName(b) {
   const P = b.p;
@@ -105,6 +114,8 @@ function botName(b) {
     case 'mom': return `MOM ${P.n}d >${P.th}%` + exitName(P);
     case 'dip': return `DIP ${P.t} <${P.in}/${P.out}` + exitName(P);
     case 'vol': return `VOL ${P.t} ${P.tv}%` + exitName(P);
+    case 'fear': return `FEAR ${P.hi}/${P.lo}` + exitName(P);
+    case 'rg': return `RG ${P.n} <${P.v}` + exitName(P);
     case 'mky': return `MKY #${P.seed}`;
     case 'ens': return `ENS ×${P.m.length}`;
     default: return 'B&H';
@@ -137,6 +148,9 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
   const mm = !mg && lev > 1 ? cfg.mm || 0 : -1;   // -1: no intraday equity check (unleveraged, or a stock margin account with its own rules)
   let intra = 0, entered = -1, stops = 0, takes = 0;
   const trades = keepTrades ? [] : null;
+  // market view (the daily market report, paper trading only): d.gate[t] scales the long targets decided at the close of day t, d.gateS[t] the short ones.
+  // Not used by the selection: fixed market filters (index under its 200-day average, VIX above 25/30) made the picked bots worse on unseen data.
+  const G = cfg.gate && d.gate ? d.gate : null, GS = cfg.gate && d.gateS ? d.gateS : null;
   const coll = p => { const u = q * (p - avg); return cash + q * p - (u > 0 ? u : 0); };   // collateral at price p (yen)
   const rate = p => q ? coll(p) / (Math.abs(q) * avg) : Infinity;
   // move to `want` shares at yen price p (slippage and commission included); kind marks forced trades
@@ -154,6 +168,7 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
   };
   for (let t = a; t < b; t++) {
     let tgt = t > 0 ? s[t - 1] : 0; if (!sh && tgt < 0) tgt = 0; if (tgt !== tgt) tgt = 0;
+    if (t > 0) { if (G && tgt > 0) tgt *= G[t - 1]; else if (GS && tgt < 0) tgt *= GS[t - 1]; }
     const po = d.o[t] * d.fxo[t], pc = d.c[t] * d.fxc[t];
     if (mg && q && !bust) {
       if (t > a) { const c = Math.abs(q) * avg * (q > 0 ? mg.buy : mg.borrow) * (DAY(d.t[t]) - DAY(d.t[t - 1])) / 365; cash -= c; cost += c; }   // interest / stock loan fee
@@ -275,10 +290,11 @@ function evaluate(sets, b, cfg, part) {
   let fs = 0; const per = [];
   for (const S of sets) {
     const sig = signals(S.d, b, cfg.short), lo = part === 'test' ? S.split : S.a, hi = part === 'test' ? S.b : S.split;
-    const M = metrics(sim(S.d, sig, lo, hi, cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M, cfg.target, cfg.style);
+    const M = metrics(sim(S.d, sig, lo, hi, b.f === 'hold' ? noGate(cfg) : cfg, false, b.p), cfg.cap, S.d.ppy || 252); per.push(M); fs += fitness(M, cfg.target, cfg.style);
   }
   return { fit: fs / sets.length, M: per[0], per };
 }
+const noGate = cfg => cfg.gate ? Object.assign({}, cfg, { gate: 0 }) : cfg;   // buy & hold stays the plain benchmark
 function avgM(per) { const o = {}; for (const k of ['ret', 'dd', 'sharpe', 'rt', 'win', 'cagr', 'cost', 'calls', 'forced']) o[k] = per.reduce((s, m) => s + m[k], 0) / per.length; return o; }
 
 function evolve(sets, cfg, onProg) {
@@ -337,9 +353,9 @@ function evolve(sets, cfg, onProg) {
 }
 
 // one bot over a span, with its equity and trades (for charts)
-function run(d, b, a, bEnd, cfg) { const r = sim(d, signals(d, b, cfg.short), a, bEnd, cfg, true, b.p); return { r, M: metrics(r, cfg.cap, d.ppy || 252) }; }
+function run(d, b, a, bEnd, cfg) { const r = sim(d, signals(d, b, cfg.short), a, bEnd, b.f === 'hold' ? noGate(cfg) : cfg, true, b.p); return { r, M: metrics(r, cfg.cap, d.ppy || 252) }; }
 
-const API = { FAM, EVOLVE, LABEL, botName, sim, metrics, fitness, evolve, run, signals, key, rng };
+const API = { FAM, EVOLVE, CTXFAM, LABEL, botName, sim, metrics, fitness, evolve, run, signals, key, rng };
 G.TLE = API;
 
 // ---------- worker side ----------

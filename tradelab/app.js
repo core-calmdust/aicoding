@@ -96,7 +96,7 @@ function renderSetup() {
   seg($('#segCap'), CAPS, capOf(), ycap, v => ST.cap = v, v => g && v < g.min);
   $('#capHint').hidden = !g; if (g) $('#capHint').textContent = t('set.capMin', { min: ycap(g.min) });
   $('#chkAll').checked = !!ST.all;
-  if (!last) $('#emptyTxt').innerHTML = t('res.empty', { n: E.EVOLVE.length - 1 });
+  if (!last) $('#emptyTxt').innerHTML = t('res.empty', { n: E.EVOLVE.length - 1 + (mkt().ctx ? E.CTXFAM.length : 0) });
 }
 $('#mkList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ST.market = b.dataset.m; save(); renderSetup(); });
 const dd = $('#symDD');
@@ -153,9 +153,11 @@ async function run() {
     setProg(0.2, t('data.intra'));
     await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
     const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, ens: 10, target: ST.target, style: style(), exits: exits(), mm: m.mm };
+    // market-context families join the pool where the context loaded (stocks, futures)
+    if (sets.every(S => S.d.vix && S.d.ix)) cfg.fams = E.EVOLVE.filter(f => f !== 'mky').concat(E.CTXFAM, 'mky');
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=7');
-    const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
+    worker = new Worker('engine.js?v=8');
+    const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, vix: S.d.vix, ix: S.d.ix, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
       worker.onerror = e => ng(new Error(e.message));
@@ -331,6 +333,7 @@ let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout
 // ---------- paper trading ----------
 const loadP = () => { try { return JSON.parse(localStorage.getItem(KEY_PAPER) || '[]'); } catch (e) { return []; } };
 const saveP = a => { try { localStorage.setItem(KEY_PAPER, JSON.stringify(a)); } catch (e) {} };
+let REPS = [];
 const pdata = new Map();   // "market:sym" → engine series
 function startPaper(r) {
   const S = last.sets[0], a = loadP();
@@ -341,6 +344,7 @@ function startPaper(r) {
 function updCnt() { const n = loadP().length, c = $('#paperCnt'); c.hidden = !n; c.textContent = n; }
 async function refreshPaper(fresh) {
   const a = loadP(), need = [...new Set(a.map(x => x.market + ':' + x.sym))];
+  REPS = await D.reports(fresh);
   await Promise.all(need.map(async k => {
     const [m, s] = k.split(':');
     try {
@@ -348,6 +352,7 @@ async function refreshPaper(fresh) {
       if (!d || fresh) { d = await D.load(m, s, fresh && m !== 'crypto'); pdata.set(k, d); }
       if (m === 'crypto' && fresh) { if (await D.binanceTail(d.raw)) D.rebuild(d); }
       const st = Math.min(...a.filter(x => x.market + ':' + x.sym === k).map(x => x.start));
+      D.reportGate(d, m, REPS);   // the daily market report as a second, separate run (with / without)
       await D.intraday(m, d, st, fresh).catch(() => { d.hs = null; });
     } catch (e) { console.warn(e); }
   }));
@@ -361,7 +366,8 @@ function paperEval(x) {
   const sig = E.signals(d, bot, cfg.short);
   if (b - 1 <= i0) return { d, wait: true, sig: sig[i0], i0, order: nextOrder(x, d, sig[b - 1], { q: 0, last: 0, avgL: 0 }, cfg.cap, cfg) };
   const r = E.run(d, bot, i0 + 1, b, cfg), h = E.run(d, { f: 'hold', p: {} }, i0 + 1, b, cfg);
-  return { d, r, h, i0, sig: sig[b - 1], cap: cfg.cap, cfg, order: nextOrder(x, d, sig[b - 1], r.r, r.M.final, cfg) };
+  const g = bot.f !== 'hold' && d.repFrom && d.t[b - 1] >= d.repFrom ? E.run(d, bot, i0 + 1, b, Object.assign({}, cfg, { gate: 1 })) : null;
+  return { d, r, h, g, i0, sig: sig[b - 1], cap: cfg.cap, cfg, order: nextOrder(x, d, sig[b - 1], r.r, r.M.final, cfg) };
 }
 // the order the bot would place for the next trading day (shown only: nothing is sent anywhere). Same rules as the engine:
 // it trades only when its target moved enough; size from today's close (the real fill is the next open); lot and margin limits.
@@ -413,7 +419,7 @@ function orderHTML(x, o, m) {
 }
 function renderPaper() {
   if (!CFG) return;
-  const a = loadP(), el = $('#plist'); updCnt();
+  const a = loadP(), el = $('#plist'); updCnt(); renderReport();
   if (!a.length) { el.innerHTML = `<div class="pempty">${t('paper.empty')}</div>`; $('#paperUpd').textContent = ''; return; }
   let newest = '';
   el.innerHTML = a.map(x => {
@@ -429,11 +435,19 @@ function renderPaper() {
     return `<div class="pc">${head}<div class="big ${cls(M.ret)}">${yen(M.final)}</div>
       <div class="row"><span>${t('paper.start', { d: dstr(x.start) })} · ${t('paper.days', { n })}${live}</span><b class="${cls(M.ret)}">${pct(M.ret, 2)}</b></div>
       <div class="row"><span>${t('paper.vs')}</span><b class="${cls(HM.ret)}">${pct(HM.ret, 2)}</b></div>
+${ev.g ? `<div class="row"><span>${t('rep.with')}</span><b class="${cls(ev.g.M.ret)}">${pct(ev.g.M.ret, 2)}</b></div>` : ''}
       <div class="row"><span>${t('paper.pos')}</span><b>${posTxt(ev.r.r.q)}</b></div>
       <canvas height="70" style="height:70px" data-pc="${x.id}"></canvas>${orderHTML(x, ev.order, m)}${stop}</div>`;
   }).join('');
   $('#paperUpd').textContent = newest ? t('paper.upd', { d: newest.replace('T', ' ').slice(0, 16) + ' UTC' }) : '';
   a.forEach(x => { const cv = el.querySelector(`canvas[data-pc="${x.id}"]`); if (!cv) return; const ev = paperEval(x); if (!ev || ev.wait) return; mini(cv, ev.r.r.eq, ev.h.r.eq, ev.cap); });
+}
+// the latest market report (written every weekday morning, Japan time) and its view per market
+function renderReport() {
+  const box = $('#repBox'), R = (REPS || []).slice().sort((x, y) => y.d - x.d)[0];
+  if (!R) { box.innerHTML = `<h3>${t('rep.h')}</h3><p class="dim">${t('rep.none')}</p>`; return; }
+  const chip = id => { const v = R.v && R.v[id]; return v === undefined ? '' : `<span class="rv ${v > 0 ? 'bull' : v < 0 ? 'bear' : ''}">${t('mk.' + id)}<b>${t(v > 0 ? 'rep.bull' : v < 0 ? 'rep.bear' : 'rep.neutral')}</b></span>`; };
+  box.innerHTML = `<h3>${t('rep.h')}<small>${dstr(R.d)}</small></h3><div class="rvs">${CFG.markets.map(m => chip(m.id)).join('')}</div><p>${esc(lang === 'ja' ? R.ja || R.en || '' : R.en || R.ja || '')}</p><p class="dim">${t('rep.note', { n: REPS.length })}</p>`;
 }
 function mini(cv, e1, e2, CAP) {
   const { g, w, h } = canvas(cv); let lo = CAP, hi = CAP;
@@ -455,8 +469,8 @@ setInterval(() => { if (document.hidden || !$('#pg-paper').classList.contains('o
 
 // ---------- how it works ----------
 function renderAbout() {
-  const fams = [...E.EVOLVE, 'hold'].map(f => `<li><b>${E.LABEL[f]}</b> ${t('fam.' + f)} — ${t('famd.' + f)}</li>`).join('');
-  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'ai', 'ae', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p')}</p>${k === 'a2' ? `<ul>${fams}</ul>` : ''}</section>`).join('')
+  const fams = [...E.EVOLVE.filter(f => f !== 'mky'), ...E.CTXFAM, 'mky', 'hold'].map(f => `<li><b>${E.LABEL[f]}</b> ${t('fam.' + f)} — ${t('famd.' + f)}</li>`).join('');
+  $('#about').innerHTML = ['a1', 'a2', 'a3', 'a4', 'am', 'ai', 'ae', 'ar', 'a5'].map(k => `<section><h3>${t(k + '.h')}</h3><p>${t(k + '.p', { n: E.EVOLVE.length - 1, m: E.EVOLVE.length - 1 + E.CTXFAM.length })}</p>${k === 'a2' ? `<p>${t('a2.c')}</p><ul>${fams}</ul>` : ''}</section>`).join('')
     + `<section class="disc"><h3>${t('a6.h')}</h3><p>${t('a6.p')}</p></section>`;
 }
 
@@ -464,6 +478,6 @@ function renderAbout() {
 (async () => {
   try { CFG = await D.config(); } catch (e) { $('#emptyTxt').textContent = t('data.err'); return; }
   applyLang(); updCnt();
-  if (loadP().length) refreshPaper();
+  refreshPaper();
 })();
 })();

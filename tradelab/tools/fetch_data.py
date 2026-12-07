@@ -3,6 +3,7 @@
 使い方: python3 tradelab/tools/fetch_data.py <出力フォルダ>
 - 銘柄は tradelab/symbols.json（src=yahoo の市場と、円換算用の fx）。暗号資産（src=binance）はブラウザが直接読むのでここでは扱わない。
 - 1銘柄＝1ファイル <出力>/<銘柄名の記号を _ にしたもの>.json：{"s","upd","t":[YYYYMMDD…],"o","h","l","c"}。
+- symbols.json の ctx（^VIX・^TNX・^GSPC・^N225・DX-Y.NYB）は市況の物差し。日足だけ取る（1時間足は取らない）。
 - 取得に失敗した銘柄は前回のファイルを残す（全部失敗したら終了コード1）。
 - 取引中でまだ終値が決まっていない今日の日足は保存しない（unfinished）。
 - 1時間足：<出力>/h1/<同じ名前>.json：{"s","upd","ts":[unix秒…],"d":[取引日 YYYYMMDD…],"o","h","l","c"}。
@@ -16,6 +17,8 @@ os.makedirs(OUT, exist_ok=True)
 cfg = json.load(open(os.path.join(ROOT, 'symbols.json'), encoding='utf-8'))
 syms = [cfg['fx']] + [s['s'] for m in cfg['markets'] if m['src'] == 'yahoo' for s in m['sym']]
 syms = list(dict.fromkeys(syms))
+# 市況の物差し（VIX・米10年金利・指数・ドル指数）。売買はしない。日足だけ取る
+ctx = [s for s in cfg.get('ctx', []) if s not in syms]
 
 import yfinance as yf
 
@@ -47,7 +50,7 @@ def unfinished(df, tk):
         print('unfinished? ', e, file=sys.stderr); return True
 
 ok = 0
-for s in syms:
+for s in syms + ctx:
     df = None; tk = None
     for attempt in range(3):
         try:

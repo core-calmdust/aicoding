@@ -6,13 +6,14 @@
 (function () {
 'use strict';
 const q = new URLSearchParams(location.search);
+const REP = q.get('report') || 'https://raw.githubusercontent.com/core-calmdust/aicoding/trade-report/reports.json';
 const RAW = q.get('data') || 'https://raw.githubusercontent.com/core-calmdust/aicoding/trade-data/';
 const BINANCE = 'https://data-api.binance.vision/api/v3/klines';
 const fname = s => s.replace(/[^A-Za-z0-9.]/g, '_') + '.json';
 const mem = new Map();
 let CFG = null;
 
-async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=3')).json(); return CFG; }
+async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=4')).json(); return CFG; }
 const ymd = ms => { const d = new Date(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 
 async function yahoo(s, fresh) {
@@ -49,6 +50,41 @@ async function binanceTail(d) {
   }
   d.upd = new Date().toISOString();
   return true;
+}
+// Market filter (a "gate" for long positions) from the context series (symbols.json ctx: index, VIX). Returns one factor per day of d:
+// 1 = trade as usual, 0 (or spec.half: 0.5) = risk-off. spec: {idx: context symbol whose close must be above its n-day average, n,
+// vix: level above which it is risk-off}. lag: use only context days BEFORE the bar's date (a Tokyo close cannot know the same date's US close).
+function gate(d, C, spec, lag) {
+  const n = d.t.length, g = new Float64Array(n).fill(1), off = spec.half ? 0.5 : 0;
+  const map = (S, f) => { let j = -1; for (let i = 0; i < n; i++) { while (j + 1 < S.t.length && (lag ? S.t[j + 1] < d.t[i] : S.t[j + 1] <= d.t[i])) j++; if (j >= 0 && f(j)) g[i] = off; } };
+  if (spec.idx && C[spec.idx]) { const S = C[spec.idx], N = spec.n || 200, m = new Float64Array(S.t.length); let s = 0;
+    for (let i = 0; i < S.t.length; i++) { s += S.c[i]; if (i >= N) s -= S.c[i - N]; m[i] = i >= N - 1 ? s / N : NaN; }
+    map(S, j => S.c[j] < m[j]); }
+  if (spec.vix && C['^VIX']) { const S = C['^VIX']; map(S, j => S.c[j] > spec.vix); }
+  return g;
+}
+// context for the market-context bot families: d.vix (VIX close) and d.ix (the market's index close) on the bars of d (forward-filled)
+function attachCtx(d, C, ixSym, lag) {
+  const al = S => { if (!S) return null; const n = d.t.length, r = new Float64Array(n).fill(NaN); let j = -1;
+    for (let i = 0; i < n; i++) { while (j + 1 < S.t.length && (lag ? S.t[j + 1] < d.t[i] : S.t[j + 1] <= d.t[i])) j++; if (j >= 0) r[i] = S.c[j]; } return r; };
+  d.vix = al(C['^VIX']); d.ix = al(C[ixSym]); return d;
+}
+// Daily market reports (branch trade-report, written every weekday morning JST): [{d: YYYYMMDD, at, v: {jp, us, fut, fx, crypto: -1|0|1}, ja, en}].
+// Paper trading compares each bot with and without them. The rule is fixed in advance: bearish (-1) halves the long targets, bullish (+1) halves
+// the short targets, from the report's date on, for at most 5 calendar days (an old report says nothing).
+async function reports(fresh) {
+  const k = 'rep'; if (!fresh && mem.has(k)) return mem.get(k);
+  const p = fetch(REP + (fresh ? '?t=' + Date.now() : ''), { cache: fresh ? 'no-store' : 'default' }).then(r => r.ok ? r.json() : []).catch(() => []);
+  mem.set(k, p); return p;
+}
+function reportGate(d, market, R) {
+  const n = d.t.length; d.gate = new Float64Array(n).fill(1); d.gateS = new Float64Array(n).fill(1); d.repFrom = 0;
+  const A = (R || []).filter(r => r && r.v && r.v[market] !== undefined).sort((x, y) => x.d - y.d); if (!A.length) return d;
+  const day = t => Date.UTC(Math.floor(t / 10000), Math.floor(t / 100) % 100 - 1, t % 100) / 864e5;
+  let j = -1; d.repFrom = A[0].d;
+  for (let i = 0; i < n; i++) { while (j + 1 < A.length && A[j + 1].d <= d.t[i]) j++; if (j < 0 || day(d.t[i]) - day(A[j].d) > 5) continue;
+    const v = A[j].v[market]; if (v < 0) d.gate[i] = 0.5; else if (v > 0) d.gateS[i] = 0.5; }
+  return d;
 }
 // Yahoo's daily history sometimes holds bars in the wrong unit (a few days ×10 or ÷10, e.g. ETFs around a split) or an old
 // fragment before a long gap. Such a bar would look like a +900% day to the bots, so: walk back from today, undo jumps that are
@@ -90,8 +126,13 @@ async function load(market, sym, fresh) {
   let [raw, fx] = await Promise.all([m.src === 'binance' ? binance(sym, fresh) : yahoo(sym, fresh), cur === 'USD' ? yahoo(cfg.fx, fresh) : null]);
   if (m.src !== 'binance') raw = clean(raw); if (fx) fx = clean(fx);
   const F = withFx(raw, fx);
-  return { s: sym, t: raw.t.slice(), o: Float64Array.from(raw.o), h: Float64Array.from(raw.h), l: Float64Array.from(raw.l), c: Float64Array.from(raw.c),
-    fxo: F.fxo, fxc: F.fxc, ppy: m.src === 'binance' ? 365 : 252, live: !!raw.live, upd: raw.upd, cur, raw, fxRaw: fx };
+  let C = null;   // market context for the fear / rg families (symbols.json: market.ctx = {ix, lag})
+  if (m.ctx) try { const [v, x] = await Promise.all([yahoo('^VIX', fresh), yahoo(m.ctx.ix, fresh)]); C = { '^VIX': clean(v), [m.ctx.ix]: clean(x) }; } catch (e) { console.warn(e); }
+  const d = await base();
+  if (C) attachCtx(d, C, m.ctx.ix, !!m.ctx.lag);
+  return d;
+  async function base() { return { s: sym, t: raw.t.slice(), o: Float64Array.from(raw.o), h: Float64Array.from(raw.h), l: Float64Array.from(raw.l), c: Float64Array.from(raw.c),
+    fxo: F.fxo, fxc: F.fxc, ppy: m.src === 'binance' ? 365 : 252, live: !!raw.live, upd: raw.upd, cur, raw, fxRaw: fx }; }
 }
 // ---------- intraday (hourly) path ----------
 // Stocks / futures / FX: h1/<symbol>.json in the trade-data branch (Actions keep adding to it: Yahoo serves only ~2 years of
@@ -152,5 +193,5 @@ function rebuild(d) {
   delete d._k;
   return d;
 }
-window.TLData = { config, load, binanceTail, rebuild, clean, intraday, attachHourly, RAW };
+window.TLData = { config, load, binanceTail, rebuild, clean, intraday, attachHourly, gate, attachCtx, reports, reportGate, RAW };
 })();
