@@ -1333,7 +1333,7 @@ body[data-aq=day]{--aqw1:#9ce6ee;--aqw2:#5bc6dc;--aqs:#e8cf96;--aqfr:#8b5a34;--a
 @keyframes aqSwim{from{transform:translateX(-60px)}to{transform:translateX(calc(100vw + 60px))}}
 body[data-aq=day] .aqj,body[data-aq=night] .aqf{display:none}
 body.aqhid .aqfx i{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.aqfx i{animation:none}.aqb{display:none}}
+/* 背景の泡・魚は「視覚効果を減らす」設定でも動かす（2026-12-08 ユーザー指示） */
 #app{position:relative;z-index:1}
 body::before{display:none}
 body,body:not([data-screen=play]){background-color:var(--aqw2);background-image:none}
@@ -2596,7 +2596,6 @@ html body .aqj{animation:aqBob var(--d) steps(14) var(--w,0s) infinite alternate
 @keyframes aqDrift{from{translate:0 0}to{translate:var(--dx,100px) 0}}
 body[data-aq=day] .aqfx .n,body[data-aq=night] .aqfx .d{display:none}
 body.aqhid .aqfx i,body.aqhid .aqfx b{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.aqfx i,.aqfx b{animation:none!important}.aqs,.aqb{display:none}}
 @media (max-width:760px){.aqs:nth-of-type(even):not(.sch){display:none}}
 /* (2026-12-07 ユーザー「最後の遊んでみる〜なども他のルールステージと同様に一番下にボタンは配置」) the last page: 前へ｜閉じる｜遊んでみる in the bottom row, like every step */
 html body .hfr-nav:not(#z){display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px!important}
@@ -2669,7 +2668,6 @@ html body .hfr-nav button[hidden]{display:none!important}
 .machine.m2.shake .cap{animation:gtum .2s steps(2) infinite alternate!important}
 @keyframes gtum{from{transform:translate(-4px,4px) rotate(-20deg)}to{transform:translate(4px,-6px) rotate(20deg)}}
 .machine.m2.shake .lamp{animation-duration:.2s}
-@media (prefers-reduced-motion:reduce){.machine.m2 *{animation:none!important}}
 
 /* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
 .htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}
