@@ -963,7 +963,7 @@ function shareResult(R0) {
   else if (R0.mode === 'ta') { const nm = t('ta.' + R0.tier); tag = `${t('ta.title')} · ${nm}`; sub = t(R0.clean ? 'ta.clean' : 'ta.dirty'); line = `${T} ${t('ta.title')} ${nm} ⏱${time}`; }
   else { tag = `${LVW()} ${R0.l + 1} · ${lvName(R0.l)}`; sub = `${LVW()} ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${T} ${LVW()} ${R0.l + 1}-${R0.s + 1} ⏱${time} ${st}`; }
   let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; av = h || ''; /* (an <svg>, or a character bust's <img>: ShareCard draws either) */ } catch (e) {}
-  ShareCard.open({ id: 'mines', lang: LANG, color: '#7a9a5a', color2: '#fbf1d2', brandColor: '#7a6a2a', pic: '../images/atlas/mines.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'mines', lang: LANG, color: '#c97a0a', color2: '#ffe9a8', brandColor: '#9a5a08', pic: '../images/atlas/mines.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
     text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'honeycomb-sweeper.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
 }
 document.addEventListener('click', e => {
