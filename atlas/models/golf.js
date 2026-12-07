@@ -398,7 +398,8 @@
       const lead = G.reduce((a, b) => tris(b) > tris(a) ? b : a, G[0]), mesh = new TT.Mesh(ge, fuseMat(lead.material, B[key].em, B[key].tr)); mesh.castShadow = G.some(o => o.castShadow); mesh.receiveShadow = lead.receiveShadow; mesh.userData.fused = 1; for (const o of G) if (o.parent) o.parent.remove(o); root.add(mesh); }
     return root;
   }
-  function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); for (const m of GW) m.rotation.y = -t * (m.userData.spin || .6); FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || GW.length > 0 || sea(); }
+  function flow(t) { WT.value = t; if (X.golfScene && X.golfScene.tick) X.golfScene.tick(t); for (const m of GW) m.rotation.y = -t * (m.userData.spin || .6);
+    for (const pf of PUFFS) { const [p0, sp, a, pm] = pf.userData.puff, p = (p0 + t * sp) % 1, e = 1 - (1 - p) * (1 - p), k = .7 + e * 2.3 + Math.sin(t * 2.2 + a) * .08; pf.position.set(Math.sin(a + p * 2.4) * p * 1.3, 1.6 + e * 9.5, Math.cos(a * 1.3 + p * 2) * p * 1.3); pf.scale.set(k, k * (.86 + Math.sin(t * 1.7 + a) * .06), k); pf.rotation.y = a + t * .35; pm.opacity = Math.min(1, p * 7) * Math.pow(1 - p, 1.3) * .62; } FLOW.forEach(m => { if (m.map) { m.map.offset.y = -(t * .05) % 1; m.map.offset.x = Math.sin(t * .4) * .015; if (m.bumpMap) { m.bumpMap.offset.y = -(t * .035) % 1; m.bumpMap.offset.x = Math.cos(t * .3) * .02; } } }); FLOWS.forEach(m => { if (m.parent) m.position.y = m.userData.y0 + Math.sin(t * .8) * .02; }); return FLOW.length > 0 || GW.length > 0 || PUFFS.length > 0 || sea(); }
   const sea = () => !!(X.golfScene && X.golfScene.live());   // (the scenery has moving water)
   const sideMat = th => STD('gs-' + th, { map: sideTex(th), roughness: .9, metalness: th === 'factory' ? .3 : 0 });
   // the fuzz over long grass: alpha-tested blades in a few shells
@@ -490,9 +491,9 @@
 
   /* ---------- props on the tiles ---------- */
   const geo1 = {}, G1 = (k, f) => geo1[k] || (geo1[k] = share(f()));
-  const GW = [];   // (the gravity wells' discs: they turn — see flow)
+  const GW = [], PUFFS = [];   // (the gravity wells' discs: they turn — see flow; the geysers' smoke: it billows)
   function props(g, h, th, P, W3, K) {
-    GW.length = 0;
+    GW.length = 0; PUFFS.length = 0;
     const TT = T(), Eg = E(), R = R0(h.seed || 3);
     const put = (m, x, y, z) => { const w = W3(x, y, z); m.position.set(w[0], w[1], w[2]); m.scale.multiplyScalar(K); m.userData.prop = 1; fuse(m); g.add(m); return m; };   // (prop: the game fades it when it hides the ball or the cup)
     const M = (k, o) => STD(k, o);
@@ -585,7 +586,9 @@
         const b = new TT.Group();
         const cone = new TT.Mesh(G1('gvent', () => new TT.CylinderGeometry(2.2, 3.6, 1.6, 9, 1, true)), M('gvent', { color: lin('#2a2420'), roughness: .9, flatShading: true, side: TT.DoubleSide })); cone.position.y = .8; cone.castShadow = true; b.add(cone);
         const th2 = new TT.Mesh(G1('gthroat', () => new TT.CircleGeometry(2.1, 18)), M('gthroat', { color: lin('#ff7a1a'), emissive: lin('#ff6a10'), emissiveIntensity: 1.4 })); th2.rotation.x = -Math.PI / 2; th2.position.y = 1.2; b.add(th2);
-        for (let i = 0; i < 3; i++) { const st = new TT.Mesh(G1('gsteam', () => new TT.IcosahedronGeometry(1, 1)), new TT.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .45 - i * .1, roughness: 1 })); st.position.set((R() - .5) * .8, 2.8 + i * 2, (R() - .5) * .8); st.scale.setScalar(1.3 + i * .7); b.add(st); }
+        // (2026-12-07 ユーザー：煙を実際にモクモクと) smoke that billows: six puffs, each a clump of three balls, leave the throat one after another,
+        // swell as they climb, lean and turn a little, thin out and are gone — then start again (flow() moves them)
+        { const NP = 6, ph0 = R(); for (let i = 0; i < NP; i++) { const pf = new TT.Group(), pm = new TT.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0, roughness: 1, depthWrite: false }); for (const [x, y, z, r] of [[0, 0, 0, 1], [.62, .28, .2, .72], [-.5, .34, -.36, .66]]) { const q = new TT.Mesh(G1('gsteam', () => new TT.IcosahedronGeometry(1, 1)), pm); q.position.set(x, y, z); q.scale.setScalar(r); pf.add(q); } pf.userData.puff = [(i / NP + ph0) % 1, .13 + R() * .03, R() * 6.28, pm]; pf.rotation.y = R() * 6.28; b.add(pf); PUFFS.push(pf); } }
         if (t.dir >= 0) { const d = Eg.DIRV[t.dir], ang = Math.atan2(d[1], d[0]); const ar = new TT.Mesh(G1('jar', () => { const sh = new TT.Shape(); sh.moveTo(2, 0); sh.lineTo(-.6, -1.4); sh.lineTo(-.6, 1.4); sh.closePath(); const q = new TT.ShapeGeometry(sh); q.rotateX(-Math.PI / 2); return q; }), M('gjar', { color: lin('#ffd23f'), emissive: lin('#ffb020'), emissiveIntensity: .6 })); ar.rotation.y = -ang; put(ar, t.x + d[0] * 4.8, t.y + d[1] * 4.8, z0 + .08); }
         put(b, t.x, t.y, z0);
       }
