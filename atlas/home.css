@@ -2466,7 +2466,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .lvsheet.out{background:rgba(40,30,10,0);transition:background .18s}
 .lvsheet.out .lvs-in{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1)}
 @media (min-width:820px){.lvsheet.out .lvs-in{transform:translateY(10px) scale(.97);opacity:0;transition:transform .16s ease-in,opacity .16s ease-in}}
-.lvs-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px;font-weight:900;font-size:17px;color:var(--ink)}
+.lvs-note{margin:0 18px 8px;padding:8px 12px;border-radius:10px;background:#fff4d6;color:#7a5a12;font-size:13px;font-weight:800;line-height:1.5}.lvs-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px;font-weight:900;font-size:17px;color:var(--ink)}
 .lvs-x{border:0;background:#f3ead8;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;color:var(--ink2)}
 /* the ✕ as a drawn cross, centred (the glyph sat small and low on iPhone, 2026-11-11) */
 .lvs-x{display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:0!important;line-height:0;flex:none}

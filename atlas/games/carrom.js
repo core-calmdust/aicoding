@@ -825,5 +825,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.carrom = { howPics, online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
+  window.Atlas3D.carrom = { howPics, online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, shortSize: z => +z === 1,   /* (2026-12-07 ユーザー：短すぎるモード（1ボード）ではアトラモがもらえない) */ size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
 })();

@@ -1615,7 +1615,7 @@
       sel.addEventListener('change', paint); paint();
       bt.onclick = () => {
         const max = ad.levels, cur = +sel.value;
-        const sh = document.createElement('div'); sh.className = 'lvsheet'; sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(t(MX ? 'bv.opp' : 'bv.level'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="lvs-l">${[...sel.options].map(o => {
+        const sh = document.createElement('div'); sh.className = 'lvsheet'; sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(t(MX ? 'bv.opp' : 'bv.level'))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div>${ad.shortSize && $('bvSize') && ad.shortSize(+$('bvSize').value) && (window.AtlasNPC && (AtlasNPC.BOSSES || {})[id]) ? `<div class="lvs-note">${esc(t('bv.shortNote'))}</div>` : ''}<div class="lvs-l">${[...sel.options].map(o => {
           const n = +o.value, x = ad.levelInfo && n ? lvInfo(ad, id, n, lang) : null;
           if (!n) return `<div class="lvs-sec first" aria-hidden="true"><span>${esc(t('bv.friends'))}</span></div><button type="button" role="option" data-v="0" class="lvs-boss lvpvp${n === cur ? ' on' : ''}">${PVP_SVG}<div><b>${esc(t('bv.m.pvp'))}</b><small>${esc(t('bv.pvpSub'))}</small></div></button><div class="lvs-sec" aria-hidden="true"><span>${esc(t('bv.atlamo'))}</span></div>`;   // (the characters' name, アトラモ, heads the AI opponents, 2026-11-11)   // (a colour box like the bosses' heads, two friends hand in hand — 2026-11-10)   // (shogi / chess: 二人で対戦 heads the 相手 list)
           return bossHead(id, n, cur) + `<button type="button" role="option" data-v="${n}" class="${n === cur ? 'on' : ''}"><b>Lv.${n}</b><span class="nm nmk">${bossRw(id, n)}<span class="nt">${esc(lvNm(x, n, lang, max))}</span>${bossOwn(id, n) ? '<i class="lvck" aria-label="cleared">✓</i>' : ''}</span><span class="meter">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="height:${Math.round(4 + 12 * (i + 1) / max)}px"></i>`).join('')}</span>${x ? `<small>${[x.who ? `<em>${esc(x.who)}</em>` : '', x.desc ? esc(x.desc) : '', x.rating ? `${t('bv.rating')} ${x.rating}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</button>`; }).join('')}</div></div>`;
@@ -1680,6 +1680,7 @@
   function bossRw(g, n) {   // what a win at this level gives: the boss's N / R / SR (dimmed once owned; the ✓ sits after the name — 2026-11-10)
     const N = window.AtlasNPC; if (!N || !N.tier || !(N.BOSSES || {})[g]) return '';
     const t = N.tier(g, n); if (t < 0) return '';   // (celestial levels: a win gives nothing)
+    { const a = (window.Atlas3D || {})[g], z = document.getElementById('bvSize'); if (a && a.shortSize && z && a.shortSize(+z.value)) return ''; }   // (a mode too short to count: no reward mark either)
     return `<i class="rw r${t}${bossOwn(g, n) ? ' got' : ''}">${['N', 'R', 'SR'][t]}</i>`;
   }
   function bossTitles(sh, g) {   // the bosses' titles live in the talk's language files (npc/t/<lang>.js), loaded on demand
@@ -2258,6 +2259,7 @@
         else if (!res.pvp) { A_.recordPlay(W, g.id, res); recPush(g.id, { mode: pmode === 'rated' ? 'rated' : 'ai', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: side % 2 === 0 ? 1 : 0, opp: res.solo ? res.opp : 'AI Lv.' + (res.level || level) + (variant && ad.variants ? ' · ' + ad.variants.name(variant, lang) : ''), key: res.solo ? res.key : (pmode === 'rated' ? 'rt:' : 'ai:') + (res.level || level) + (variant ? ':' + variant : ''), ...(ad.variants ? { v: variant || 'hon', vn: ad.variants.name(variant, lang) } : {}), why: res.solo ? res.why : String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 60), via: '3d' }); }
         if (res.grant && res.grant.length) { W = A_.load(); res.grant.forEach(id => { if (!W.owned.includes(id)) W.owned.push(id); }); A_.save(W); }   // (a solo game's goals: Atlamo — peg solitaire, 2026-11-14)
         refresh();   // two players on one device: no win / loss for the player's record
+        if (ad.shortSize && ad.shortSize(size)) res.short = true;   // (2026-12-07 ユーザー：1R制など短すぎるモードではアトラモがもらえない — the adapter's shortSize(size))
         if (npcT && session === sess && !res.pvp) { npcT.end(res); W = A_.load(); refresh(); }   // (a boss beaten: its N / R / SR was added to the saved wallet)
         setTimeout(() => {
           if (session !== sess) return;

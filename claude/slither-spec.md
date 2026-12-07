@@ -109,3 +109,6 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 
 ## クリアのカードの位置・鍵の案内（2026-12-07 ユーザー「CLEARのボックスを中央に」「鍵の案内が最下部で見切れる」）
 - クリアの結果カードは上のバーと下の帯を除いた空きの中央（shared/clearcenter.js、検査 tools/clear-center.js）。鍵の LEVEL・ステージ・変わり種の案内は押した札のそば、画面の中に収める（toastHome(文, 札)、検査 tools/lock-toast.js）。共通ルールは addendum。
+
+## 変わり種の説明のお試し盤（2026-12-07 ユーザー「お試し盤面が小さいです」）
+- 説明のダイアログ（vTutor）は広い型（.modal.vtw）：PC は幅 820px まで、お試し盤は画面の高さに合わせて 260〜680px、スマホは画面の幅いっぱい（盤は幅に合わせた正方形）。文 17px・OK 52px。マスの上限は本編と同じ（opts.uMax、前は 64px）。検査 `node tools/trial-board.js`（6サイズ×全種類：ダイアログの幅・マス・画面に収まる・実際に操作できる）。

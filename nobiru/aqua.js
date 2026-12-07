@@ -72,13 +72,47 @@
   };
   function sprite(m, col, hi) { const c = document.createElement('canvas'); c.width = m[0].length; c.height = m.length; const g = c.getContext('2d');
     m.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '#') px(g, x, y, hi && y < 2 && x > 1 ? hi : col); })); return c.toDataURL(); }
+  /* (2026-12-07 ユーザー「背景の水族館が動くようにしてほしい（魚が泳いだり空気が上に上がったり）」) the tank is alive: fish of a few kinds cross it at
+     their own depths and speeds (two frames each: the tail beats), a small school keeps together, bubbles rise in strings from the sand
+     and sway, and by night jellyfish drift and little lantern fish glow. All of it is CSS animation of small sprites (transform /
+     translate only), moving in steps; nothing is drawn per frame by script. Reduced motion: still. */
+  // two-frame sprites (side by side in one picture): '#' body, 'w' stripe, 'o' eye, 'd' fin / shade, 'l' light belly
+  const FISH = {
+    clown: [['#...#####...', '##.##w##w#..', '#####w##w#o.', '##.##w##w##.', '#...#####...'], ['....#####...', '#..##w##w#..', '#####w##w#o.', '#..##w##w##.', '....#####...']],
+    blue: [['#....###....', '##..#####d..', '###########.', '#########o##', '###lllllll#.', '##..#####...', '#....###....'], ['.....###....', '#...#####d..', '##.########.', '#########o##', '##.lllllll#.', '#...#####...', '.....###....']],
+    slim: [['#.####.', '#####o#', '#.####.'], ['.#####.', '#####o#', '.#####.']],
+    puff: [['..####..', '.######.', '#######o', '########', '#.####l.', '...ll...'], ['..####..', '.######.', '.######o', '########', '..####l.', '...ll...']],
+  };
+  function sheet(frames, C) { const w = frames[0][0].length, h = frames[0].length, c = document.createElement('canvas'); c.width = w * 2; c.height = h; const g = c.getContext('2d');
+    frames.forEach((m, f) => m.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === '.') return; px(g, f * w + x, y, ch === 'o' ? C.o : ch === 'w' ? C.w : ch === 'd' ? C.d : ch === 'l' ? C.l : (y === 0 || (y === 1 && ch === '#' && m[0][x] !== '#')) ? C.h : C.b); })));
+    return { url: c.toDataURL(), w, h }; }
   function makeFx() {
     fx = document.createElement('div'); fx.className = 'aqfx'; fx.setAttribute('aria-hidden', 'true');
-    const b = sprite(SPR.bub, 'rgba(255,255,255,.85)'), j = sprite(SPR.jelly, '#c9a8ff', '#efe4ff'), j2 = sprite(SPR.jelly, '#8fe6ff', '#e4fbff'), f = sprite(SPR.fish, '#ff9a4f', '#ffd2b0'), f2 = sprite(SPR.fish, '#ff8fb4', '#ffd0e0');
+    const b = sprite(SPR.bub, 'rgba(255,255,255,.9)'), j = sprite(SPR.jelly, '#c9a8ff', '#efe4ff'), j2 = sprite(SPR.jelly, '#8fe6ff', '#e4fbff'), j3 = sprite(SPR.jelly, '#ffb0d8', '#ffe6f2');
+    const S = {
+      clown: sheet(FISH.clown, { b: '#ff8f3f', h: '#ffb070', w: '#fff6ee', o: '#2a1a16', d: '#c9601f', l: '#ffc89a' }),
+      pink: sheet(FISH.clown, { b: '#ff86ae', h: '#ffb0cb', w: '#fff0f6', o: '#3a1826', d: '#d85a86', l: '#ffc8dc' }),
+      blue: sheet(FISH.blue, { b: '#4f8fe0', h: '#86b6f2', w: '#ffffff', o: '#10203a', d: '#f2c94c', l: '#cfe3fb' }),
+      yel: sheet(FISH.blue, { b: '#f2c94c', h: '#f8e08a', w: '#ffffff', o: '#3a2a10', d: '#e08a3a', l: '#fff3c4' }),
+      slim: sheet(FISH.slim, { b: '#dff3f8', h: '#ffffff', w: '#fff', o: '#2a4a5a', d: '#b0d0da', l: '#fff' }),
+      puff: sheet(FISH.puff, { b: '#f6d98a', h: '#fbeab8', w: '#fff', o: '#3a2a18', d: '#d8b05a', l: '#fff8e0' }),
+      glow: sheet(FISH.slim, { b: '#7ff0ff', h: '#d8fbff', w: '#fff', o: '#0a2a40', d: '#4fc8e0', l: '#fff' }),
+      glow2: sheet(FISH.clown, { b: '#6fd8c8', h: '#b8f4ea', w: '#e8fffa', o: '#0a2a30', d: '#3aa898', l: '#c8f8f0' }),
+    };
     let h = '';
-    for (let i = 0; i < 7; i++) h += `<i class="aqb" style="--x:${(8 + i * 13.3 + (i * 37 % 9)).toFixed(1)}%;--d:${14 + (i * 7) % 11}s;--w:${-((i * 5.3) % 14).toFixed(1)}s;--s:${i % 3 ? 3 : 4};background-image:url(${b})"></i>`;
-    h += `<i class="aqj n" style="--x:82%;--y:18%;--d:9s;background-image:url(${j})"></i><i class="aqj n" style="--x:9%;--y:46%;--d:12s;--w:-5s;background-image:url(${j2})"></i>`;
-    h += `<i class="aqf d" style="--y:22%;--d:46s;background-image:url(${f})"></i><i class="aqf d r" style="--y:58%;--d:64s;--w:-30s;background-image:url(${f2})"></i>`;
+    // one fish: kind, depth (% of the height), seconds to cross, delay, pixel size, r = right to left, cls = d (day) / n (night)
+    const fish = (k, y, d, w, sc, r, cls, bob) => { const F = S[k]; h += `<i class="aqs ${cls}${r ? ' r' : ''}" style="--y:${y}%;--d:${d}s;--w:${w}s;--bob:${bob || 10}px;--bd:${(3 + (y % 5) * .6).toFixed(1)}s"><b style="width:${F.w * sc}px;height:${F.h * sc}px;--fw:${F.w * sc}px;background-image:url(${F.url})"></b></i>`; };
+    fish('clown', 16, 34, -4, 4, 0, 'd'); fish('blue', 30, 46, -20, 4, 1, 'd', 16); fish('pink', 47, 28, -12, 3, 0, 'd'); fish('yel', 63, 52, -30, 4, 1, 'd', 14); fish('puff', 76, 64, -8, 4, 0, 'd', 6); fish('clown', 86, 40, -26, 3, 1, 'd');
+    // a school of small silver fish that keeps together (one way by day, the other by night as lantern fish)
+    [[0, 0], [26, -10], [46, 8], [70, -4], [18, 16], [58, 20], [90, 10]].forEach(([dx, dy], k) => { h += `<i class="aqs d sch" style="--y:38%;--d:30s;--w:${(-6 - dx / 40).toFixed(2)}s;--bob:8px;--bd:${3.2 + (k % 3) * .4}s;margin-top:${dy}px"><b style="width:${S.slim.w * 3}px;height:${S.slim.h * 3}px;--fw:${S.slim.w * 3}px;background-image:url(${S.slim.url})"></b></i>`; });
+    [[0, 0], [30, 12], [60, -6], [84, 10], [44, 24]].forEach(([dx, dy], k) => { h += `<i class="aqs n r sch" style="--y:58%;--d:38s;--w:${(-10 - dx / 34).toFixed(2)}s;--bob:8px;--bd:${3.4 + (k % 3) * .5}s;margin-top:${dy}px"><b class="gl" style="width:${S.glow.w * 3}px;height:${S.glow.h * 3}px;--fw:${S.glow.w * 3}px;background-image:url(${S.glow.url})"></b></i>`; });
+    fish('glow2', 24, 44, -18, 3, 0, 'n', 12); fish('glow2', 78, 56, -34, 4, 1, 'n', 10);
+    // bubbles: strings rising from four places on the sand, and a few on their own; each sways as it rises
+    const col = (x, n, d0) => { for (let k = 0; k < n; k++) h += `<i class="aqb" style="--x:calc(${x}% + ${(k * 7) % 11 - 5}px);--d:${d0 + (k % 3) * 1.3}s;--w:${(-(k * (d0 / n)) - (x % 7)).toFixed(1)}s;--s:${k % 3 === 0 ? 4 : k % 3 === 1 ? 2 : 3};--sw:${4 + (k % 3) * 3}px;--sd:${1.6 + (k % 4) * .4}s;background-image:url(${b})"></i>`; };
+    col(7, 5, 9); col(31, 4, 11); col(58, 5, 10); col(84, 4, 12);
+    for (let i = 0; i < 6; i++) h += `<i class="aqb" style="--x:${(14 + i * 15.3 + (i * 37 % 9)).toFixed(1)}%;--d:${13 + (i * 7) % 8}s;--w:${-((i * 5.3) % 14).toFixed(1)}s;--s:${i % 2 ? 3 : 4};--sw:${6 + (i % 3) * 3}px;--sd:${2 + (i % 3) * .5}s;background-image:url(${b})"></i>`;
+    // jellyfish by night: they pulse up and down and drift slowly sideways
+    h += `<i class="aqj n" style="--x:82%;--y:18%;--d:9s;--dr:70s;--dx:-120px;background-image:url(${j})"></i><i class="aqj n" style="--x:9%;--y:46%;--d:12s;--w:-5s;--dr:90s;--dx:140px;background-image:url(${j2})"></i><i class="aqj n" style="--x:46%;--y:70%;--d:10s;--w:-3s;--dr:80s;--dx:-90px;background-image:url(${j3})"></i>`;
     fx.innerHTML = h; return fx;
   }
   function mount() {
@@ -86,7 +120,13 @@
     cv = document.createElement('canvas'); cv.className = 'aqbg'; cv.setAttribute('aria-hidden', 'true');
     document.body.prepend(makeFx()); document.body.prepend(cv);
     let w = innerWidth, hh = innerHeight; addEventListener('resize', () => { if (innerWidth === w && Math.abs(innerHeight - hh) < 160) return; w = innerWidth; hh = innerHeight; clearTimeout(draw.t); draw.t = setTimeout(draw, 150); });
-    document.addEventListener('visibilitychange', () => document.body.classList.toggle('aqhid', document.hidden));
+    // (2026-12-07 ユーザー「ブラウザフォーカスを外した時は描画を止める」) the page not in front (the tab hidden, or another window or app in front):
+    // every CSS animation of the page stands still (the fish, the bubbles, the gacha machine, the bubbles of the keys) — the canvas
+    // loops are already held by shared/focusgate.js. ?nofreeze turns it off (tests), as there.
+    const nofreeze = /[?&]nofreeze\b/.test(location.search);
+    const away = () => { const off = !nofreeze && (document.hidden || !document.hasFocus()); document.body.classList.toggle('aqhid', off); document.body.classList.toggle('nofocus', off); };
+    document.addEventListener('visibilitychange', away); addEventListener('blur', away); addEventListener('focus', away); addEventListener('pageshow', away);
+    addEventListener('pointermove', () => { if (document.body.classList.contains('nofocus')) away(); }, true); away();
   }
   let cur = null; const fns = [];
   function apply() {
