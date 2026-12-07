@@ -2539,8 +2539,8 @@
       // what glows: the light above what the tone curve can show (× the exposure — a snowfield in daylight is not a lamp)
       const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.8, 2., l) / ex, 1.); }');
       // shafts of light: what glows, smeared toward the sun
-      const rays = mk({ t: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
-        + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; acc += texture2D(t, clamp(u, 0., 1.)).rgb * w; ws += w; w *= .9; } gl_FragColor = vec4(acc / ws, 1.); }');
+      const rays = mk({ t: { value: null }, s2: { value: null }, dep: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t, s2, dep; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
+        + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; vec2 q = clamp(u, 0., 1.); acc += (texture2D(t, q).rgb + texture2D(s2, q).rgb * step(.99999, texture2D(dep, q).x) * .55) * w; ws += w; w *= .93; } gl_FragColor = vec4(acc / ws, 1.); }');
       // (同日 ユーザー：ライティングのリッチさがあると分かりやすい) the light that does not reach into corners: ambient occlusion from the depth
       // buffer alone (the surface's facing from the depth's slope, ten taps round each pixel) — trees, steps and props sit on the ground
       const ao = mk({ dep: { value: null }, nf: { value: new TT.Vector2(1, 100) }, pr: { value: new TT.Vector2(1, 1) }, wr: { value: 1 } },
@@ -2550,25 +2550,25 @@
         + 'vec2 r = wr / (-P.z * pr * 2.); float a0 = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832, occ = 0.;\n'
         + 'for (int i = 0; i < 10; i++) { float fi = (float(i) + .5) / 10., an = a0 + float(i) * 2.4; vec3 Q = pAt(vUv + vec2(cos(an), sin(an)) * r * sqrt(fi)) - P; float d = length(Q);\n'
         + 'occ += max(0., dot(N, Q) / max(d, 1e-4) - .15) * smoothstep(wr * 2.2, wr * .4, d); }\n'
-        + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 3.2, 0., 1.)), 1.); }');
+        + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 2.4, 0., 1.)), 1.); }');
       ao.extensions = { derivatives: true };
       const comp = mk({ ao: { value: null }, sun: { value: new TT.Vector2() }, sc: { value: new TT.Vector3() }, asp: { value: 1 }, t: { value: null }, dep: { value: null }, s1: { value: null }, s2: { value: null }, bl: { value: null }, ry: { value: null }, nf: { value: new TT.Vector2(1, 100) }, zf: { value: 10 }, rk: { value: 0 }, tm: { value: 0 } },
         'uniform sampler2D t, dep, s1, s2, bl, ry, ao; uniform vec2 nf, sun; uniform vec3 sc; uniform float zf, rk, tm, asp; varying vec2 vUv;\n'
         + 'void main(){ vec2 p = vUv * 2. - 1.;\n'
-        + 'vec2 ca = p * dot(p, p) * .0016; vec3 c = vec3(texture2D(t, vUv + ca).r, texture2D(t, vUv).g, texture2D(t, vUv - ca).b);\n'       // a lens: colours part a hair at the edges
+        + 'vec3 c = texture2D(t, vUv).rgb;\n'       // a lens: colours part a hair at the edges
         + 'vec3 a1 = texture2D(s1, vUv).rgb, a2 = texture2D(s2, vUv).rgb;\n'
         + 'float zn = texture2D(dep, vUv).x * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - zn * (nf.y - nf.x));\n'                          // how far this pixel is
-        + 'float coc = max(smoothstep(zf * 1.45, zf * 3.4, z), smoothstep(zf * .5, zf * .26, z) * .8);\n'                                     // out of focus: far beyond the course, right under the lens
-        + 'c = max(c + (c - a1) * .5 * (1. - smoothstep(0., .3, coc)), 0.);\n'
-        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.34, .38, .52), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
-        + 'c = mix(c, a1, smoothstep(0., .45, coc)); c = mix(c, a2, smoothstep(.4, 1., coc));\n'
+        + 'float coc = smoothstep(zf * 2.4, zf * 8., z) * .6;\n'   // (第4版 ユーザー：ボカシすぎ) only the land far beyond the course, and only a little                                     // out of focus: far beyond the course, right under the lens
+        + 'c = max(c + (c - a1) * .22 * (1. - smoothstep(0., .3, coc)), 0.);\n'
+        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.62, .66, .78), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
+        + 'c = mix(c, a1, coc);\n'
         + 'c += texture2D(bl, vUv).rgb * 1.15 + texture2D(ry, vUv).rgb * rk;\n'
         + 'c += sc * pow(clamp(1. - length((vUv - sun) * vec2(asp, 1.)) / 1.7, 0., 1.), 3.);\n'                                             // the sun's side of the picture: flooded with its light                                                               // the glow, the shafts
         + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n'
-        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .3);\n'                                                    // the grade: a firmer curve,
-        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.24);\n'                                                         // fuller colour,
-        + 'c *= mix(vec3(.9, .98, 1.12), vec3(1.08, 1.02, .9), smoothstep(.08, .75, l));\n'                                                    // cool shadows, warm lights
-        + 'c *= 1. - .24 * smoothstep(.7, 1.5, length(p));\n'                                                                                // darker corners
+        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .16);\n'                                                    // the grade: a firmer curve,
+        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.1);\n'                                                         // fuller colour,
+        + 'c *= mix(vec3(.96, 1., 1.06), vec3(1.05, 1.01, .95), smoothstep(.08, .75, l));\n'                                                    // cool shadows, warm lights
+        + 'c *= 1. - .14 * smoothstep(.75, 1.5, length(p));\n'                                                                                // darker corners
         + 'gl_FragColor.rgb = max(c, 0.);\n#include <colorspace_fragment>\n'
         + 'gl_FragColor.rgb += (fract(sin(dot(vUv + fract(tm), vec2(12.9898, 78.233))) * 43758.5453) - .5) * .014; }');                       // a grain so fine it only kills the banding
       const qs = new TT.Scene(), qm = new TT.Mesh(new TT.PlaneGeometry(2, 2), blur); qm.frustumCulled = false; qs.add(qm);
@@ -2593,7 +2593,7 @@
       let rk = 0; scene.traverse(o => { if (rk || !o.isDirectionalLight || !o.castShadow || !o.visible || !(o.intensity > 0)) return;
         const dir = M.v3.copy(o.position).sub(o.target.position).normalize(), fw = cam.getWorldDirection(M.v4), dt = dir.dot(fw); if (dt < .12) return;
         const q = M.v3.multiplyScalar(1000).add(cam.position).project(cam); M.rays.uniforms.sun.value.set(q.x * .5 + .5, q.y * .5 + .5); rk = 1.1 * Math.min(1, (dt - .12) / .3); M.comp.uniforms.sc.value.set(o.color.r, o.color.g, o.color.b).multiplyScalar(.11 * Math.min(2, o.intensity) * rk); });
-      if (rk) { M.rays.uniforms.t.value = S.f.texture; draw(M.rays, S.e); }
+      if (rk) { M.rays.uniforms.t.value = S.f.texture; M.rays.uniforms.s2.value = S.c.texture; M.rays.uniforms.dep.value = S.rt.depthTexture; draw(M.rays, S.e); }
       const U = M.comp.uniforms, fw = cam.getWorldDirection(M.v4), pe = cam.projectionMatrix.elements, zfo = fw.y < -.05 ? Math.max(cam.near * 2, (cam.position.y - camLook) / -fw.y) : 1e4;
       { const A = M.ao.uniforms; A.dep.value = S.rt.depthTexture; A.nf.value.set(cam.near, cam.far); A.pr.value.set(1 / pe[0], 1 / pe[5]); A.wr.value = Math.min(zfo, 200) * .03; draw(M.ao, S.g); bl(S.g, S.g2, 1.2 / S.g.width, 0); bl(S.g2, S.g, 0, 1.2 / S.g.height); }
       U.ao.value = S.g.texture; U.asp.value = S.w / S.h; U.sun.value.copy(M.rays.uniforms.sun.value); if (!rk) U.sc.value.set(0, 0, 0);
