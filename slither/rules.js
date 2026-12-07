@@ -252,22 +252,12 @@ function build() {
   R.root.addEventListener('touchstart', e => { sx = e.target.closest('.hfr-stage, button') ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
   R.root.addEventListener('touchend', e => { if (!sx) return; const dx = e.changedTouches[0].clientX - sx[0], dy = e.changedTouches[0].clientY - sx[1]; sx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(page + ((dx < 0) !== (document.documentElement.lang === 'ar') ? 1 : -1)); }, { passive: true });
-  new ResizeObserver(() => { fitText(); place(); moreMark(); }).observe(R.root);
+  new ResizeObserver(() => { place(); moreMark(); }).observe(R.root);
   [R.head, R.copy].forEach(el => el.addEventListener('scroll', moreMark, { passive: true }));   // (2026-12-06) the fade under words that scroll
   built = true;
 }
-// phones: the words above the board keep one height on every page (the tallest page's), so the board never jumps
 // the words that do not fit scroll; while there is more below, their lower edge fades (.more) so a reader sees the rest is there
 function moreMark() { if (!R.root) return; [R.head, R.copy].forEach(el => { const cs = getComputedStyle(el), sc = cs.display !== 'contents' && /auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2; el.classList.toggle('more', sc && el.scrollTop + el.clientHeight < el.scrollHeight - 4); }); }
-let fitW = 0;
-function fitText() {
-  if (!R.root || getComputedStyle(R.copy).display !== 'contents') { if (R.root) R.root.style.removeProperty('--txh'); fitW = 0; return; }
-  const w = R.head.clientWidth; if (!w || w === fitW) return; fitW = w;
-  const pr = document.createElement('div'); pr.className = 'hfr-head'; pr.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${w}px;height:auto`;
-  R.root.appendChild(pr); let mx = 0;
-  PAGES.forEach((P, i) => { if (!P.t) return; pr.innerHTML = headHtml(P, i); mx = Math.max(mx, pr.offsetHeight); });
-  pr.remove(); R.root.style.setProperty('--txh', mx + 'px');
-}
 const two = i => String(i).padStart(2, '0');
 function headHtml(P, i) { return `<div class="hfr-num" aria-hidden="true">${two(i + 1)}</div><h2>${TW(w(P.t))}</h2><div class="hfr-body">${TW(w(P.b))}</div>`; }
 const inkGrad = () => { const c = HB.stops(A.theme).map(v => `rgb(${v.map(x => Math.round(x)).join(',')})`); return `linear-gradient(90deg,${c.join(',')})`; };
@@ -304,7 +294,7 @@ function render() {
   }
   // the page comes in from the side it is heading to (the dialog itself stays)
   [R.head, R.tk, R.board].forEach(el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); });
-  fitText(); R.head.scrollTop = 0; R.copy.scrollTop = 0; moreMark(); requestAnimationFrame(moreMark);
+  R.head.scrollTop = 0; R.copy.scrollTop = 0; moreMark(); requestAnimationFrame(moreMark);
 }
 function go(i) { if (i < 0 || i >= PAGES.length || i === page) return; dir = Math.sign(i - page) * (document.documentElement.lang === 'ar' ? -1 : 1); page = i; render(); }
 function say(msg, cls) { const f = R.tk.querySelector('.hfr-fb'); if (!f) return; const s = f.firstElementChild; s.className = cls || ''; s.innerHTML = msg ? TW(msg) : ''; f.classList.toggle('on', !!msg); }
@@ -318,7 +308,8 @@ function stopBoard() { demoOn = false; if (live) { live.b.destroy(); live = null
 function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><svg class="hfr-ov" aria-hidden="true"></svg><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
-  const b = HB.create(cv, { mini: true, theme: 'leaf',   /* (the first stages' scene: the same points and colours as the game) */  sound: SND, haptics: () => !demoOn && A.DB.vib,
+  // (2026-12-08 ユーザー「すうじループも小さいので大きい表示に」) a phone's board may grow its cells past the mini cap, up to the room it has
+  const b = HB.create(cv, { mini: true, uMax: () => innerWidth <= 760 ? 110 : 64, theme: 'leaf',   /* (the first stages' scene: the same points and colours as the game) */  sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: () => { if (demoOn || !live) return; const m = live.b.marks, bad = HE.badClues(live.P, m).length + HE.badPoints(live.P, m).length; say(bad ? w('ng') : '', bad ? 'ng' : ''); place(); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
