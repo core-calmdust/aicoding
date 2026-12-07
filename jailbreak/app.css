@@ -859,3 +859,13 @@ html[lang=ko] .lg1 { font-family: 'Black Han Sans', var(--disp); font-weight: 40
 html[lang=zh] .lg1 { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif; font-weight: 900; }
 html[lang=hi] .lg1 { font-family: 'Noto Sans Devanagari', sans-serif; font-weight: 700; line-height: 1.15; }
 html[lang=ar] .lg1 { font-family: 'Noto Sans Arabic', sans-serif; font-weight: 700; line-height: 1.2; }
+
+/* 結果のシェア (2026-12-08、shared/sharecard.js)：結果カードの下に貼りついたボタンの帯（.rbtns）の先頭の1行。ほかのボタンの並びはそのまま */
+.rbtns .rshr { flex: 1 1 100%; display: flex; justify-content: center; min-width: 0; }
+.rbtns .rshr .btn { flex: 0 1 auto; min-height: 44px; max-width: 100%; gap: 8px; padding: 6px 18px; background: #fff8e0; }
+.rbtns .rshr .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scbtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 1000px) { .result .rbtns .rshr .btn { min-height: 46px; font-size: 16px; padding: 0 22px; } }
+/* (this page's .ghost is the drag ghost of a block: the sheet's ghost buttons keep their own look) */
+.shcv .sca button.ghost { position: static; left: auto; top: auto; z-index: auto; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 25%, transparent); }
+:where(.shcv .sca) button.ghost { pointer-events: auto; }

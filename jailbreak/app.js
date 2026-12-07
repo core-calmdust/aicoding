@@ -401,7 +401,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rule
 
 /* ============================================================ GAME ============================================================ */
 let G = null;
-function showScreen(id) { $$('.screen').forEach(s => { s.hidden = s.id !== id; }); document.body.dataset.screen = id; scrollTo(0, 0); setTimeout(navSync, 0); }
+function showScreen(id) { if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); $$('.screen').forEach(s => { s.hidden = s.id !== id; }); document.body.dataset.screen = id; scrollTo(0, 0); setTimeout(navSync, 0); }
 // kinds: stage (course 'c' or a stage mode) · daily · sl (searchlight, dsl = daily) · chain
 function newGame(rec, o) {
   const P = E.decode(rec);
@@ -502,6 +502,7 @@ function endTA() {
   DB.stats.taRuns = (DB.stats.taRuns || 0) + 1; if (best) DB.best.ta = ms;
   const coins = addCoin(80 + Math.max(0, 180 - ms / 1000)); save();
   if (ON && ON.available && DB.name) ON.putDaily(run.date, 'ta', Object.assign({ s: Math.max(0, 200000 - Math.round(ms / 100)) }, who())).catch(() => {});
+  shareSet({ tag: `${t('mo.ta')} · ${mdOf(run.date)}`, head: fmtT(ms), sub: `${run.perf}/10 ${t('ta.perf')}`, line: `${t('mo.ta')} ${mdOf(run.date)} ⏱${fmtT(ms)}` });
   showResult(resultCard('ALL CLEAR!', `<div class="rscore">${fmtT(ms)}</div>${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}<div class="rstats"><span><b>${run.perf}<small>/10</small></b>${esc(t('ta.perf'))}</span><span><b>${fmtT(DB.best.ta)}</b>${esc(t('d.best'))}</span></div>${coinLine(coins)}${nameNudge()}`,
     [['again', t('r.retry'), 'org'], ['rank', t('rk.title')], ['home', t('u.home')]]));
   if (DB.set.anim) confetti(); updateBadges();
@@ -842,6 +843,8 @@ function win() {
     if (recsA.every(v => v) && !recsB.every(v => v)) ev.push(t('ev.comp'));
     const ti0 = G.ti0 ?? titleIdx(); if (titleIdx() > ti0) ev.push(t('ev.title', { t: t('ti.' + titleIdx()) }));
     const nj = jj + 1, canNext = nj < N && secOpenQ(recsA, nj);
+    const S3 = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    shareSet({ tag: G.title, head: S3, sub: t('r.moves', { m: mv, o }), line: `${G.title} ${S3}` });
     html = resultCard('ESCAPED!', starRow(stars) + `<p class="rmv">${esc(t('r.moves', { m: mv, o }))}</p><p>${esc(t(G.hinted ? 'r.s0' : stars === 3 ? 'r.s3' : stars === 2 ? 'r.s2' : 'r.s1', { n: o + slack(o) }))}</p>${ev.map(e => `<div class="ev">${esc(e)}</div>`).join('')}${coinLine(coins)}`,
       [['retry', t('r.retry')], canNext ? ['next', t('r.next'), 'org'] : null, ['list', t('u.list')]]);
     [0, 1, 2].forEach(i => i < stars && setTimeout(() => SND.star(i), 500 + i * 180));
@@ -855,6 +858,7 @@ function win() {
     coins = addCoin(final / 60);
     if (best && ON && ON.available && DB.name) ON.putDaily(G.date, G.dk, Object.assign({ s: final }, who())).catch(() => {});
     const row = (l, v, c = '') => `<li class="${c}"><span>${esc(l)}</span><b>${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))}</b></li>`;
+    shareSet({ tag: `${t('d.title')} · ${mdOf(G.date)}`, head: fmt(final), sub: `${t('dl.' + G.dk)} · ${t('md.' + md)}`, line: `${t('d.title')} ${mdOf(G.date)} ${t('dl.' + G.dk)} ${fmt(final)} ${['', '🥉', '🥈', '🥇'][md] || ''}`.trim() });
     html = resultCard(md === 3 ? 'PERFECT ESCAPE!' : 'ESCAPED!', `<div class="rscore">${fmt(final)}</div><ul class="rbonus"><li><span>${esc(t('db.base'))}</span><b>${fmt(B.base)}</b></li>${row(t('db.extra', { n: mv - o }), B.extra, B.extra ? 'neg' : '')}${G.undoN ? row(t('db.undo', { n: G.undoN }), B.undo, 'neg') : ''}${row(t('db.time', { t: mmss(sec) }), B.time, B.time ? 'pos' : '')}</ul>
       <p class="rmv">${esc(t('r.moves', { m: mv, o }))}</p><div class="rmedal"><i class="medal big m${md}"></i>${esc(t('md.' + md))}</div>${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}${nameNudge()}`,
       [['home', t('u.home'), 'org'], ['rank', t('rk.title')]]);
@@ -888,6 +892,7 @@ function endRun() {
   save();
   const left = run.daily ? DSL_TRIES - dlOf(run.date).sl.a : 1;
   const btns = [left > 0 ? ['again', run.daily ? t('r.againN', { n: left }) : t('r.retry'), 'org'] : null, run.daily ? ['rank', t('rk.title')] : null, ['home', t('u.home')]];
+  shareSet({ tag: run.daily ? `${G.title} · ${mdOf(run.date)}` : G.title, head: fmt(sc), sub: `${run.n} ${t('u.escaped')} · ${run.perf} ${t('r.perf')}`, line: `${G.title}${run.daily ? ' ' + mdOf(run.date) : ''} ${fmt(sc)}` });
   showResult(resultCard(G.kind === 'sl' ? 'LIGHTS ON!' : 'BUSTED!', `<div class="rscore">${fmt(sc)}</div>${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}<div class="rstats"><span><b>${run.n}</b>${esc(t('u.escaped'))}</span><span><b>${run.perf}</b>${esc(t('r.perf'))}</span></div>${coinLine(coins)}${run.daily ? nameNudge() : ''}`, btns));
   if (DB.set.anim && sc > 0) confetti(); updateBadges();
 }
@@ -919,7 +924,7 @@ const nameNudge = () => (ON && ON.available && !DB.name) ? `<button class="nudge
 function resultCard(head, body, btns, cls = '') {
   return `<div class="result ${cls}"><div class="rbody"><div class="rhead"><b>${esc(head)}</b></div>${body}</div><div class="rbtns">${btns.filter(Boolean).map(([a, l, c]) => `<button class="btn ${c || ''}" data-act="${a}">${esc(l)}</button>`).join('')}</div></div>`;
 }
-function showResult(html) { const m = $('#gameMsg'); m.innerHTML = html; m.hidden = false; $$('[data-act]', m).forEach(b => { b.onclick = () => resultAct(b.dataset.act); }); centerMsg(); }
+function showResult(html) { const m = $('#gameMsg'); m.innerHTML = html; m.hidden = false; shareBtn(m); $$('[data-act]', m).forEach(b => { b.onclick = () => resultAct(b.dataset.act); }); centerMsg(); }
 // PC: the result card sits on the centre of the board (not of the window, which the side panel shifts)
 function centerMsg() {
   const r = $('#gameMsg .result'); if (!r) return; r.style.translate = '';
@@ -930,6 +935,26 @@ function centerMsg() {
   r.style.translate = `${Math.round(cx)}px ${Math.round(cy)}px`;
 }
 addEventListener('resize', () => { if (!$('#gameMsg').hidden) centerMsg(); });
+// ---------------------------------------------------------------- 結果のシェア (2026-12-08 ユーザー「だつごくとさめがーめにもシェアボタンをつけて、レイアウトには注意」)
+// shared/sharecard.js（すうじループ・アナゴンと同じ形）: 1200×630 のカード（ゲームの絵・ゲーム名・結果・プレイヤー）とシート。共有文は盤面を明かさない1行と URL。
+// ボタンは結果カードの下に貼りついたボタンの帯（.rbtns、カード本文だけがスクロールする）の先頭の行に置く：本文があふれても帯の下に潜らない。
+// SPOTTED!（失敗）には出さない。shareSet は結果を出す直前に呼び、shareBtn がその結果にだけボタンを付ける。
+const GNAME = { ja: 'だつごくスライダー！', en: 'Jailbreak Slider!', zh: '越狱滑块！', ko: '탈옥 슬라이더!', es: '¡Fuga Slider!', fr: 'Évasion Slider !', pt: 'Fuga Slider!', de: 'Ausbruch-Slider!', hi: 'जेलब्रेक स्लाइडर!', ar: 'الهروب سلايدر!', ru: 'Побег-слайдер!', 'zh-TW': '越獄滑塊！', id: 'Slider Kabur!', tr: 'Firar Kaydırmaca!' };
+const mdOf = d => { const [, m, dd] = String(d).split('-'); return (+m) + '/' + (+dd); };
+let shareR = null;
+function shareSet(o) { shareR = o; }
+function shareBtn(m) {
+  const r = shareR; shareR = null; const band = $('.rbtns', m);
+  if (!r || !band || !window.ShareCard) return;
+  const w = document.createElement('div'); w.className = 'rshr'; w.innerHTML = ShareCard.btn(null, 'btn scbtn', lang); band.prepend(w);
+  $('.scbtn', w).onclick = () => shareOpen(r);
+}
+function shareOpen(r) {
+  const T = GNAME[lang] || GNAME.en;
+  let av = ''; try { av = A.inmateSVG(DB.icon) || ''; } catch (e) {}
+  ShareCard.open({ id: 'jailbreak', lang, color: '#f26b1d', color2: '#ffe28a', brandColor: '#b94a0c', pic: '../images/atlas/jailbreak.webp', game: T, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
+    text: `${T} ${r.line}`, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'jailbreak-slider.png', toast });
+}
 function resultAct(a) {
   const m = $('#gameMsg');
   if (a === 'retry') { if (G.kind === 'stage') { const s = G.src, j = G.j; startStage(s, j); G.retried = true; } return; }
