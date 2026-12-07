@@ -520,6 +520,9 @@ function create(cv, opts) {
     // (2026-12-05 ユーザー「進んできた方向の逆（戻る側）に移動した場合は一手戻るアクションに」) a step back onto the neck (the cell the head
     // came from) takes one move back, like 戻す — a swipe, an arrow key or a drag along the body goes back step by step, down to the tail
     if (r.to < 0 && r.why === 'body' && st.path.length > 1 && r.c === st.path[st.path.length - 2] && !quiet) { back(1); return true; }
+    // (2026-12-07 ユーザー「ドカン：こういう時に方向キーだと元に戻れない」) just out of a pipe there is no neck beside the head to step back onto:
+    // there, a key (or swipe) towards a wall or the body — a step that cannot be taken — takes the move through the pipe back
+    if (r.to < 0 && (r.why === 'wall' || r.why === 'body') && !quiet && st.dirs.length && st.dirs[st.dirs.length - 1] === -1) { back(1); return true; }
     if (r.to < 0) {
       if (r.why === 'wall' || r.why === 'body') { if (!quiet) { bonk(d); } }
       else { bonk(d); say({ type: 'block', why: r.why, cell: r.c }); }

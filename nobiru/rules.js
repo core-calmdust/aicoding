@@ -241,11 +241,11 @@ function build() {
       <button type="button" class="hfr-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <nav class="hfr-prog"><i class="hfr-track"></i><i class="hfr-fill"></i>${PAGES.map((p, i) => `<button type="button" data-go="${i}"><span>${p.id === '_finish' ? '★' : i + 1}</span></button>`).join('')}</nav></header>
     <div class="hfr-copy"><div class="hfr-head"></div><div class="hfr-tk"></div></div>
-    <footer class="hfr-nav"><button type="button" class="hfr-prev"></button><button type="button" class="hfr-next go"></button></footer></div>`;
-  ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
+    <footer class="hfr-nav"><button type="button" class="hfr-prev"></button><button type="button" class="hfr-cls" hidden></button><button type="button" class="hfr-next go"></button></footer></div>`;
+  ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'cls', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
   R.root = m.querySelector('.hfr'); R.prog.style.setProperty('--n', PAGES.length);
   R.prog.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
-  R.prev.onclick = () => go(page - 1); R.next.onclick = () => go(page + 1); R.x.onclick = () => close();
+  R.prev.onclick = () => go(page - 1); R.next.onclick = () => { if (PAGES[page].id === '_finish') playNow(); else go(page + 1); }; R.x.onclick = () => close(); R.cls.onclick = () => close();
   R.replay.onclick = () => { const P = PAGES[page]; if (live && P.k) runDemo(P, gen); };
   // phones: a swipe on the words turns the page (never on the board)
   let sx = null;
@@ -280,7 +280,8 @@ function render() {
   R.sl.textContent = u('step'); R.n.textContent = P.id === '_finish' ? '★' : page + 1; R.of.textContent = P.id !== '_finish' ? '/ ' + (n + 1) : '';
   R.x.setAttribute('aria-label', u('close')); R.x.title = u('close');
   R.prev.textContent = u('prev'); R.prev.disabled = page === 0;
-  R.next.textContent = u('next'); R.next.hidden = P.id === '_finish';
+  // (2026-12-07 ユーザー「最後の遊んでみる〜なども他のルールステージと同様に一番下にボタンは配置」) the last page keeps the row at the bottom: 前へ｜閉じる｜遊んでみる
+  R.next.textContent = P.id === '_finish' ? u('play') : u('next'); R.next.hidden = false; R.cls.hidden = P.id !== '_finish'; R.cls.textContent = u('close');
   R.prog.style.setProperty('--f', page / (PAGES.length - 1));
   R.prog.querySelectorAll('[data-go]').forEach((b, i) => { b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${u('step')} ${i + 1}`); if (i === page) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   R.mode.hidden = !P.k; R.replay.hidden = true; R.replay.textContent = '↺ ' + u('replay');
@@ -293,9 +294,8 @@ function render() {
     R.board.innerHTML = ''; R.board.appendChild(heroPic('house'));
   } else if (P.id === '_finish') {
     mark('_finish');
-    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div><div class="hfr-fin"><button type="button" data-act="prev">${esc(u('prev'))}</button><button type="button" data-act="close">${esc(u('close'))}</button><button type="button" class="go" data-act="play">${esc(u('play'))}</button></div>`;   // (2026-12-07 ユーザー「前へ｜閉じる｜遊んでみる として一列に」)
-    R.head.querySelector('[data-act=prev]').onclick = () => go(page - 1);
-    R.head.querySelector('[data-act=play]').onclick = playNow; R.head.querySelector('[data-act=close]').onclick = () => close();
+    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div>`;
+    
     R.board.innerHTML = ''; R.board.appendChild(heroPic('fin'));
   } else {
     R.head.innerHTML = headHtml(P, page);

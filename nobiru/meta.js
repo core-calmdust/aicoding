@@ -174,23 +174,41 @@ addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setT
 // (2026-12-05 独立レビュー4「ガチャの機械が平らなベクター」) the machine is pixel art: a 50×60 grid of 4-unit pixels in the same 200×240 box
 // (so the shake / crank / bobbing capsules keep their origins), outlines one pixel, light from the top left
 function machineSvg() {
-  const P = 4, O = '#2b2420', px = [], put = (x, y, c, w = 1, h = 1) => px.push(`<rect x="${x * P}" y="${y * P}" width="${w * P}" height="${h * P}" fill="${c}"/>`);
-  const disc = (cx, cy, r, f) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d <= r) f(x, y, d); } };
-  // base, body, window, chute
-  put(7, 50, O, 36, 7); put(8, 51, '#fff6e2', 34, 5); for (let x = 10; x < 40; x += 3) put(x, 53, 'var(--acc)');
-  for (let y = 33; y < 50; y++) { const inset = Math.floor((y - 33) / 8); put(10 + inset, y, O, 30 - inset * 2, 1); put(11 + inset, y, y < 36 ? 'color-mix(in srgb,var(--acc) 70%,#fff)' : 'var(--acc)', 28 - inset * 2, 1); }
-  put(14, 35, O, 22, 6); put(15, 36, '#fff6e2', 20, 4); put(17, 37, 'var(--acc2)', 2, 2); put(21, 38, 'var(--acc2)', 3, 1); put(26, 37, 'var(--acc2)', 2, 2); put(30, 38, 'var(--acc2)', 3, 1);
-  put(20, 43, O, 10, 5); put(21, 44, '#1d1720', 8, 3);
-  // the glass dome with its outline and a highlight
-  disc(25, 19.5, 17.5, (x, y, d) => put(x, y, d > 16.5 ? O : '#fffdf6'));
-  // the top cap
-  put(21, 1, O, 8, 4); put(22, 2, 'var(--acc2)', 6, 2); put(24, 2, '#fff', 2, 1);
+  /* (2026-12-07 ユーザー「ガチャのドット絵が酷いのでいい感じにしつつアニメーションもするように」) a new machine, 56 × 68 pixels: a glass dome half full of
+     water with capsules floating in it (each bobs on its own), bubbles rising, a little eel looking out between them; a body in the
+     accent colour with a lit side and a shaded side, a coin plate, a chute with a capsule waiting in it, a crank that turns when you
+     pull; lamps along the base blink in turn. Every moving part is its own group (CSS animates them in steps). */
+  const P = 4, ON = '#22304a', OB = '#4a2814', B = 'var(--accf)', BL = 'color-mix(in srgb,var(--accf) 55%,#fff)', BD = 'color-mix(in srgb,var(--accf) 68%,#5a2a10)', CR = '#fff6e2', CRD = '#ead9b4';
+  const R = (x, y, c, w = 1, h = 1) => `<rect x="${x * P}" y="${y * P}" width="${w * P}" height="${h * P}" fill="${c}"/>`;
+  const disc = (cx, cy, r, f) => { let o = ''; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const d = Math.hypot(x + .5 - cx, y + .5 - cy); if (d <= r) { const c = f(x, y, d); if (c) o += R(x, y, c); } } return o; };
+  let st = '';
+  // the floor shadow, the base with its feet and a row of lamps
+  st += R(9, 65, 'rgba(20,40,70,.22)', 38, 2) + R(7, 57, OB, 42, 8) + R(8, 58, CR, 40, 6) + R(8, 62, CRD, 40, 2) + R(8, 58, '#fffdf4', 40, 1) + R(9, 64, OB, 5, 2) + R(42, 64, OB, 5, 2);
+  let lamps = ''; for (let k = 0; k < 9; k++) lamps += `<g class="lamp l${k % 3}">${R(11 + k * 4, 60, '#ffcf4d', 2, 2)}${R(11 + k * 4, 60, '#fff3b0', 1, 1)}</g>`;
+  // the body: a trapezoid, lit on the left and shaded on the right and under the dome
+  for (let y = 38; y < 57; y++) { const ins = y < 41 ? 2 : y < 49 ? 1 : 0, x0 = 10 + ins, w = 36 - ins * 2; st += R(x0, y, OB, w, 1) + R(x0 + 1, y, B, w - 2, 1) + R(x0 + 1, y, BL, 2, 1) + R(x0 + w - 4, y, BD, 3, 1); }
+  st += R(13, 38, BD, 30, 1) + R(11, 56, BD, 34, 1);
+  // the coin plate: a slot and a star
+  st += R(15, 42, OB, 14, 7) + R(16, 43, CR, 12, 5) + R(16, 47, CRD, 12, 1) + R(18, 44, OB, 1, 3) + R(22, 45, '#ffb238', 3, 1) + R(23, 44, '#ffb238', 1, 3) + R(21, 45, '#ffd98a', 1, 1) + R(25, 45, '#ffd98a', 1, 1);
+  // the chute, a capsule waiting in it
+  st += R(16, 50, OB, 14, 6) + R(17, 51, '#1d1720', 12, 4) + R(17, 51, '#3a2a30', 12, 1);
+  const wait = disc(23, 54.5, 2.6, (x, y, d) => d > 1.9 ? ON : y < 54 ? '#ff9fb8' : '#fffdf6');
+  // the dome: glass, water in its lower half, a rim of light
+  const DX = 28, DY = 20, DR = 19.5;
+  st += disc(DX, DY, DR, (x, y, d) => d > DR - 1 ? ON : y >= 21 ? (y === 21 ? '#eafcff' : ((x + y) & 7) === 0 ? '#b2e6f2' : '#c4eef7') : '#f4fdff');
+  st += R(24, 0, ON, 8, 3) + R(25, 1, '#ff8a5c', 6, 1) + R(25, 1, '#ffc0a0', 2, 1) + R(21, 37, ON, 14, 2) + R(22, 37, '#8fa2c2', 12, 1);
+  // capsules (each its own group): the top half in colour with a light, the bottom half white with a shade
+  const CP = [[17, 30, '#ff9a52'], [26, 32, '#ff9fb8'], [36, 30, '#8fc4ff'], [21, 24, '#ffd36b'], [31, 25, '#c7a8ff'], [13, 23, '#9fe0b4'], [40, 23, '#6fd0d8'], [26, 17, '#ffb36b'], [35, 17, '#ff8fb4'], [18, 16, '#a9c8ff']];
   let caps = '';
-  const CP = [[17, 24, 'var(--acc)'], [26, 27, '#ff9fb8'], [32, 20, '#8fc4ff'], [21, 16, '#ffd36b'], [28, 13, '#c7a8ff'], [14, 30, '#9fe0b4'], [34, 28, 'var(--acc2)'], [24, 32, '#ffb36b'], [22, 23, '#8fc4ff'], [30, 31, '#ff9fb8']];
-  for (const [cx, cy, c] of CP) { let g = ''; disc(cx, cy, 3.6, (x, y, d) => { g += `<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="${d > 2.7 ? O : y >= cy ? '#fffdf6' : c}"/>`; }); caps += `<g>${g}</g>`; }
-  const glare = []; disc(25, 19.5, 16.5, (x, y, d) => { if ((x - 25) * .7 + (y - 19.5) < -9 && d > 11 && d < 15) glare.push(`<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="#fff"/>`); });
-  let crank = ''; disc(36.5, 44.5, 3.6, (x, y, d) => { crank += `<rect x="${x * P}" y="${y * P}" width="${P}" height="${P}" fill="${d > 2.7 ? O : '#ffcf4d'}"/>`; }); crank += `<rect x="${36 * P}" y="${42 * P}" width="${P}" height="${5 * P}" fill="#e5533f"/><rect x="${34 * P}" y="${44 * P}" width="${5 * P}" height="${P}" fill="#e5533f"/>`;
-  return `<svg class="machine" id="mach" viewBox="0 0 200 240" shape-rendering="crispEdges" stroke="none" aria-hidden="true">${px.join('')}<g class="caps">${caps}</g><g opacity=".85">${glare.join('')}</g><g class="crank">${crank}</g></svg>`;
+  CP.forEach(([cx, cy, c], k) => { caps += `<g class="cap c${k % 5}">${disc(cx, cy, 4.3, (x, y, d) => d > 3.3 ? ON : y >= cy ? ((x > cx + 1 && y > cy) ? '#dfe6ee' : '#fffdf6') : ((x < cx - 1 && y < cy - 1) ? '#ffffff' : c))}${R(cx - 4, cy, ON, 8, 0.5)}</g>`; });
+  // the eel looking out between the capsules
+  const eel = `<g class="geel">${disc(29, 27.5, 3.2, (x, y, d) => d > 2.3 ? '#5a2c1c' : '#f39a5a')}${R(27, 30, '#5a2c1c', 1, 4)}${R(31, 30, '#5a2c1c', 1, 4)}${R(28, 30, '#f39a5a', 3, 2)}${R(28, 32, '#fff4ea', 3, 2)}${R(28, 27, '#2a1a16', 1, 1)}${R(30, 27, '#2a1a16', 1, 1)}</g>`;
+  // bubbles in the water, the glare on the glass
+  let bubs = ''; [[16, 34, 0], [33, 35, 1], [41, 30, 2], [24, 36, 3]].forEach(([x, y, k]) => { bubs += `<g class="gbub b${k}">${R(x, y, '#ffffff', 1, 1)}${R(x + 1, y - 1, '#ffffff', 1, 1)}</g>`; });
+  const glare = disc(DX, DY, DR - 2, (x, y, d) => ((x - DX) * .8 + (y - DY) < -11 && d > 12.5 && d < 15.5) ? '#ffffff' : (x === 41 && y > 9 && y < 14) || (x === 42 && y > 11 && y < 16) ? 'rgba(255,255,255,.7)' : '');
+  // the crank: a round knob with a handle
+  const crank = `<g class="crank">${disc(38.5, 48.5, 4.4, (x, y, d) => d > 3.4 ? OB : (x < 38 && y < 48) ? '#fff0b0' : (x > 39 && y > 49) ? '#e0a020' : '#ffcf4d')}${R(38, 46, '#e5533f', 1, 5)}${R(36, 48, '#e5533f', 5, 1)}${R(38, 48, '#fff', 1, 1)}</g>`;
+  return `<svg class="machine m2" id="mach" viewBox="0 0 224 272" shape-rendering="crispEdges" stroke="none" aria-hidden="true">${st}<g class="gwait">${wait}</g>${lamps}<g class="caps">${caps}</g>${eel}${bubs}<g opacity=".9">${glare}</g>${crank}</svg>`;
 }
 let pulling = false;
 const freeTen = () => ok && GE.free10.available(DB());
