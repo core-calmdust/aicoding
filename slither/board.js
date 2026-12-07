@@ -217,7 +217,7 @@ function create(cv, opts = {}) {
     const top = Math.max(pad, opts.topGap ? (+opts.topGap() || 0) : 0);
     const gw = tr ? P.h : P.w, gh = tr ? P.w : P.h;
     u = Math.min((W - pad * 2) / gw, (Hh - pad - top) / gh);
-    u = Math.min(u, opts.mini ? (opts.uMax || 64) : Math.max(70, Math.min(W, Hh) / 7.5));
+    u = Math.min(u, opts.mini ? ((typeof opts.uMax === 'function' ? opts.uMax() : opts.uMax) || 64) : Math.max(70, Math.min(W, Hh) / 7.5));
     ox = (W - u * gw) / 2; oy = top + (Hh - pad - top - u * gh) / 2;
     LW = clamp(u * .105, opts.mini ? 3 : 3.2, 9.5);
     DR = clamp(u * .055, 2.2, 5);
@@ -450,6 +450,15 @@ function create(cv, opts = {}) {
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  // (2026-12-08 ユーザー「ダブルタップで×を入れる形式なのに、ダブルタップすると選択になってしまう」) a double tap on the board is the game's
+  // own gesture: the phone's double-tap text selection (and its zoom, its callout) never starts from the board. The pointer events above
+  // still come (a cancelled touchstart only stops the mouse events made from the touch), and a selection that slipped in is taken away.
+  const noSel = e => { if (e.cancelable) e.preventDefault(); };
+  cv.addEventListener('touchstart', noSel, { passive: false });
+  cv.addEventListener('touchend', noSel, { passive: false });
+  cv.addEventListener('dblclick', noSel);
+  cv.addEventListener('selectstart', noSel);
+  cv.addEventListener('pointerdown', () => { const s = window.getSelection && getSelection(); if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges(); });
   cv.style.touchAction = 'none';
 
   // ---------------------------------------------------------------- hints
