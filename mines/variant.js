@@ -17,7 +17,16 @@
 'use strict';
 const E = root.MinesEngine || (typeof require !== 'undefined' ? require('./engine.js') : null);
 const RULES = ['pot', 'bud', 'far', 'prank', 'zone', 'line', 'star', 'axis', 'ring', 'fan', 'wall', 'rows'];
-const MK = { pot: 1, bud: 2, far: 3, prank: 4, line: 5, star: 6, axis: 7, ring: 8, fan: 9 };
+const MK = { pot: 1, bud: 2, far: 3, prank: 4, line: 5, star: 6, axis: 7, ring: 8, fan: 9, chain: 10, apart: 11 };
+// (2026-12-08 third round, ユーザー「ルールが複雑すぎる。アイディアの光るルールを」: the number still counts the six cells round it — nothing
+// far to trace — and its mark adds one fact about how those bees sit)
+//   chain  つながり  the bees round this number sit side by side, in one unbroken run
+//   apart  ばらばら  no two of the bees round this number are side by side
+// the six places round a cell, in turn (−1: off the board), and the two facts
+function ringOf(P, i) { const x = i % P.w, y = (i / P.w) | 0, out = []; for (let q = 0; q < 6; q++) { const [dx, dy] = HEX_D[y & 1][ROUND[q]], X = x + dx, Y = y + dy, j = Y * P.w + X; out.push(X < 0 || Y < 0 || X >= P.w || Y >= P.h || (P.on && !P.on[j]) ? -1 : j); } return out; }
+const isChain = a => { let n = 0, cut = 0; for (let q = 0; q < 6; q++) { if (a[q]) { n++; if (!a[(q + 1) % 6]) cut++; } } return n <= 1 || n === 6 || cut === 1; };
+const isApart = a => { for (let q = 0; q < 6; q++) if (a[q] && a[(q + 1) % 6]) return false; return true; };
+const shapeOk = (P, i, mines) => { const a = ringOf(P, i).map(j => j >= 0 && mines[j] ? 1 : 0); return P.mk[i] === 10 ? isChain(a) : P.mk[i] === 11 ? isApart(a) : true; };
 // (2026-12-08 second round, ユーザー「直線的に推理出来ないルールは実装すべきではない」: every clue is an exact count)
 //   star  ほしの目    a safe cell opens as a star: its number counts the bees on all six straight lines from it, to the edges
 //   axis  てんびん    a safe cell opens as a balance: its number counts one straight line both ways (an axis)
@@ -81,7 +90,7 @@ function finishV(P) {
 }
 function pack(P) {
   const J = E.pack(P); J.v = P.v;
-  let m = '', p = '', dr = ''; for (let i = 0; i < P.N; i++) if (P.mk[i]) { m += b36(i) + P.mk[i]; if (P.mk[i] === 4) p += P.pk[i] > 0 ? '+' : '-'; if (P.mk[i] === 5 || P.mk[i] === 7 || P.mk[i] === 9) dr += P.dir[i]; }
+  let m = '', p = '', dr = ''; for (let i = 0; i < P.N; i++) if (P.mk[i]) { m += b36(i) + P.mk[i].toString(36); if (P.mk[i] === 4) p += P.pk[i] > 0 ? '+' : '-'; if (P.mk[i] === 5 || P.mk[i] === 7 || P.mk[i] === 9) dr += P.dir[i]; }
   if (m) J.mk = m; if (p) J.pk = p; if (dr) J.dr = dr;
   if (P.walls && P.walls.size) J.wl = [...P.walls].map(e => e.split(',').map(x => b36(+x)).join('')).join('');
   if (P.rows) J.rw = P.rows.join('.');
@@ -93,7 +102,7 @@ function parse(J) {
   const w = J.w, h = J.h, N = w * h, mines = new Uint8Array(N), mk = new Uint8Array(N), pk = new Int8Array(N), dir = new Int8Array(N);
   for (let i = 0; i + 1 < J.m.length; i += 2) mines[parseInt(J.m.slice(i, i + 2), 36)] = 1;
   let q = 0, qd = 0; const ps = J.pk || '', ds = J.dr || '';
-  if (J.mk) for (let i = 0; i + 2 < J.mk.length + 1; i += 3) { const c = parseInt(J.mk.slice(i, i + 2), 36), t = +J.mk[i + 2]; mk[c] = t; if (t === 4) pk[c] = ps[q++] === '-' ? -1 : 1; if (t === 5 || t === 7 || t === 9) dir[c] = +ds[qd++]; }
+  if (J.mk) for (let i = 0; i + 2 < J.mk.length + 1; i += 3) { const c = parseInt(J.mk.slice(i, i + 2), 36), t = parseInt(J.mk[i + 2], 36); mk[c] = t; if (t === 4) pk[c] = ps[q++] === '-' ? -1 : 1; if (t === 5 || t === 7 || t === 9) dir[c] = +ds[qd++]; }
   const zones = J.z ? J.z.split('.').map(s => { const c = []; for (let i = 0; i + 1 < s.length; i += 2) c.push(parseInt(s.slice(i, i + 2), 36)); return { c }; }) : [];
   const walls = new Set(); if (J.wl) for (let i = 0; i + 3 < J.wl.length + 1; i += 4) { const a = parseInt(J.wl.slice(i, i + 2), 36), b = parseInt(J.wl.slice(i + 2, i + 4), 36); walls.add(a < b ? a + ',' + b : b + ',' + a); }
   const rows = J.rw ? J.rw.split('.').map(Number) : null;
@@ -112,12 +121,37 @@ function consOf(P, K) {
     for (const j of P.view[i]) { if (K[j] === 2) m += P.wt[j]; else if (K[j] === 0) { c.push(j); w.push(P.wt[j]); } }
     if (!c.length) continue;
     const vals = P.mk[i] === 4 ? [P.num[i] - 1, P.num[i] + 1] : [P.num[i]];
-    out.push({ c, w, A: vals.map(v => v - m).filter(v => v >= 0), at: i, sp: !!P.vsp[i] || w.some(x => x > 1) });
+    const C = { c, w, A: vals.map(v => v - m).filter(v => v >= 0), at: i, sp: !!P.vsp[i] || w.some(x => x > 1) };
+    if (P.mk[i] === 10 || P.mk[i] === 11) {   // the shape: the ring's places as known bee (1), known safe or off the board (0), or the place of a hidden cell in c
+      const ring = ringOf(P, i), base = ring.map(j => j >= 0 && K[j] === 2 ? 1 : 0), at = ring.map(j => j >= 0 && K[j] === 0 ? c.indexOf(j) : -1), test = P.mk[i] === 10 ? isChain : isApart;
+      C.pred = bits => test(base.map((b, q) => at[q] >= 0 ? bits[at[q]] : b));
+    }
+    out.push(C);
   }
   (P.zones || []).forEach((z, k) => {
     let m = 0; const c = []; z.c.forEach(j => { if (K[j] === 2) m++; else if (K[j] === 0) c.push(j); });
     if (c.length) out.push({ c, w: c.map(() => 1), A: [z.n - m], at: -1 - k, sp: true });
   });
+  // (2026-12-08 third round: rules about the bees themselves, said in one line)
+  //   alone  ひとりぼっち  no two bees are next to each other
+  //   pair   なかよし      every bee has exactly one bee next to it (they live in twos)
+  //   room   へや          the board is cut into rooms, and every room holds exactly one bee (zones, n = 1)
+  // told to the solver per hidden cell on the frontier (next to an opened cell or a known bee): the cell weighs 7, the hidden cells
+  // round it 1 each — "not a bee, or a bee with the right company"
+  if (P.v === 'alone' || P.v === 'pair') {
+    const pair = P.v === 'pair';
+    for (let i = 0; i < P.N; i++) {
+      if (P.on && !P.on[i]) continue;
+      if (K[i] === 2 && pair) { let m = 0; const c = []; for (const j of P.nb[i]) { if (K[j] === 2) m++; else if (K[j] === 0) c.push(j); } if (c.length) out.push({ c, w: c.map(() => 1), A: [1 - m].filter(v => v >= 0), at: -1000 - i, sp: true, bee: i }); continue; }
+      if (K[i] !== 0) continue;
+      let m = 0, front = false; const c = [i], w = [7];
+      for (const j of P.nb[i]) { if (K[j] === 2) { m++; front = true; } else if (K[j] === 0) { c.push(j); w.push(1); } else if (!P.on || P.on[j]) front = true; }
+      if (!front) continue;
+      const A = [0, 1, 2, 3, 4, 5, 6].slice(0, c.length);   // not a bee: anything round it
+      if (pair) { if (m <= 1) A.push(7 + 1 - m); } else if (m === 0) A.push(7);   // a bee: one more bee beside it (pair) / none (alone)
+      out.push({ c, w, A, at: -1000 - i, sp: true, cell: i });
+    }
+  }
   return out;
 }
 // every arrangement of the cells of some constraints that fits them all: per cell how many arrangements hold a bee, the total, and
@@ -126,7 +160,7 @@ function enumC(list, budget) {
   const cells = [], idx = new Map();
   list.forEach(C => C.c.forEach(c => { if (!idx.has(c)) { idx.set(c, cells.length); cells.push(c); } }));
   if (cells.length > 72) return null;
-  const C = list.map(x => ({ c: x.c.map(c => idx.get(c)), w: x.w, A: x.A }));
+  const C = list.map(x => ({ c: x.c.map(c => idx.get(c)), w: x.w, A: x.A, pred: x.pred })), left = C.map(x => x.c.length);
   const cellOf = cells.map(() => []); C.forEach((x, k) => x.c.forEach((ci, q) => cellOf[ci].push([k, x.w[q]])));
   const cur = new Int32Array(C.length), rem = new Int32Array(C.length); C.forEach((x, k) => { rem[k] = x.w.reduce((a, b) => a + b, 0); });
   const val = new Int8Array(cells.length), mineCnt = new Array(cells.length).fill(0), byK = new Map(), cellK = cells.map(() => new Map());
@@ -136,22 +170,31 @@ function enumC(list, budget) {
     if (aborted) return; if (++nodes > budget) { aborted = true; return; }
     if (i === cells.length) { total++; byK.set(mines, (byK.get(mines) || 0) + 1); for (let k = 0; k < cells.length; k++) if (val[k]) { mineCnt[k]++; cellK[k].set(mines, (cellK[k].get(mines) || 0) + 1); } return; }
     for (let v = 0; v <= 1; v++) {
-      for (const [k, w] of cellOf[i]) { cur[k] += v * w; rem[k] -= w; }
+      for (const [k, w] of cellOf[i]) { cur[k] += v * w; rem[k] -= w; left[k]--; }
       let ok = true; for (const [k] of cellOf[i]) if (!fits(k)) { ok = false; break; }
-      if (ok) { val[i] = v; mines += v; rec(i + 1); mines -= v; val[i] = 0; }
-      for (const [k, w] of cellOf[i]) { cur[k] -= v * w; rem[k] += w; }
+      val[i] = v;
+      // a clue about the shape (つながり・ばらばら): checked once all its cells are set
+      if (ok) for (const [k] of cellOf[i]) if (C[k].pred && left[k] === 0 && !C[k].pred(C[k].c.map(ci => val[ci]))) { ok = false; break; }
+      if (ok) { mines += v; rec(i + 1); mines -= v; }
+      val[i] = 0;
+      for (const [k, w] of cellOf[i]) { cur[k] -= v * w; rem[k] += w; left[k]++; }
     }
   };
   rec(0);
   if (aborted || !total) return null;
   return { cells, mineCnt, total, byK, cellK };
 }
+// the same knowledge without the rule: special numbers say nothing, shape marks only count (the evaluation asks "would the player be stuck without the rule?")
+const consPlain = (P, K) => consOf(P, K).filter(C => C.pred || !C.sp).map(C => C.pred ? Object.assign({}, C, { pred: null, sp: false }) : C);
 const forcedOf = r => { const safe = [], mines = []; r.cells.forEach((c, k) => { if (r.mineCnt[k] === 0) safe.push(c); else if (r.mineCnt[k] === r.total) mines.push(c); }); return { safe, mines }; };
 function step(P, K, opts) {
   const maxT = (opts && opts.maxTech) || 4, budget = (opts && opts.budget) || 300000;
-  const cons = consOf(P, K);
+  const cons = (opts && opts.cons) || consOf(P, K);
   // 1 one number (or one bed) alone
-  for (const C of cons) { const r = enumC([C], budget); if (!r) continue; const f = forcedOf(r); if (f.safe.length || f.mines.length) return { tech: 1, safe: f.safe, mines: f.mines, from: [C.at].filter(x => x >= 0), sp: C.sp }; }
+  for (const C of cons) { const r = enumC([C], budget); if (!r) continue; const f = forcedOf(r); if (f.safe.length || f.mines.length) {
+    // a shape mark counts as "the rule was used" only when the count alone would not have said as much
+    let sp = C.sp; if (C.pred) { const r0 = enumC([Object.assign({}, C, { pred: null })], budget), f0 = r0 ? forcedOf(r0) : { safe: [], mines: [] }; sp = f0.safe.length !== f.safe.length || f0.mines.length !== f.mines.length; }
+    return { tech: 1, safe: f.safe, mines: f.mines, from: [C.at].filter(x => x >= 0), sp }; } }
   if (maxT < 2) return null;
   // 2 two that share cells
   const byCell = new Map(); cons.forEach((C, k) => C.c.forEach(j => { if (!byCell.has(j)) byCell.set(j, []); byCell.get(j).push(k); }));
@@ -202,12 +245,13 @@ function solveFrom(P, opts) {
     if (realOpen(P, K) >= P.safe) return { ok: true, steps, tech, cnt, clicks, sp };
     const s = step(P, K, opts);
     if (!s) return { ok: false, steps, tech, cnt, clicks, sp, K };
+    if (opts && opts.keys && s.sp) s.key = !step(P, K, Object.assign({}, opts, { cons: consPlain(P, K) }));   // without the rule: nothing to do here
     // (buds) a deduction the bud made harder: it decides a cell next to an opened bud (the clue that is missing there)
     if (P.v === 'bud' && s.tech >= 2 && s.safe.concat(s.mines).some(c => P.nb[c].some(j => K[j] === 1 && P.mk[j] === 2))) s.sp = true;
     cnt[s.tech]++; tech = Math.max(tech, s.tech); if (s.sp) sp++;
     s.safe.forEach(i => { if (K[i] !== 1) { clicks++; applyStep(P, K, { safe: [i], mines: [] }); } });
     applyStep(P, K, { safe: [], mines: s.mines });
-    steps.push({ tech: s.tech, n: s.safe.length + s.mines.length, sp: !!s.sp });
+    steps.push({ tech: s.tech, n: s.safe.length + s.mines.length, sp: !!s.sp, key: !!s.key });
     if (++guard > P.N * 4) return { ok: false, steps, tech, cnt, clicks, sp, K };
   }
 }
@@ -225,12 +269,22 @@ function vchord(P, st, i) {
   hid.forEach(j => E.reveal(P, st, j).forEach(o => { out.push({ i: o.i, d: o.d + 1 }); }));
   return out;
 }
+// the shape mark (つながり・ばらばら) a step leans on: the one of the numbers it reads whose mark, taken away, would leave less
+// decided (−1: the counts alone say it — the hint then speaks of the numbers only)
+function shapeUse(P, K, s) {
+  const ms = (s.from || []).filter(i => P.mk[i] === 10 || P.mk[i] === 11); if (!ms.length) return -1;
+  const cons = consOf(P, K).filter(C => s.from.includes(C.at)), cnt = r => { if (!r) return 0; const f = forcedOf(r); return f.safe.length + f.mines.length; };
+  const all = cnt(enumC(cons, 900000));
+  for (const m of ms) if (cnt(enumC(cons.map(C => C.at === m ? Object.assign({}, C, { pred: null }) : C), 900000)) < all) return m;
+  return -1;
+}
 function vhint(P, st) {
   for (let i = 0; i < P.N; i++) if (st.flag[i] && !P.mines[i] && (P.view[i].some(j => st.open[j]) || P.nb[i].some(j => st.open[j]) || P.zid[i] >= 0)) return { tech: 0, wrongFlag: i, safe: [], mines: [], from: [] };
   const K = E.knowFrom(P, st.open);
   const s = step(P, K); if (!s) return null;
+  s.shape = shapeUse(P, K, s);
   s.mines = s.mines.filter(i => !st.flag[i]);
-  if (!s.safe.length && !s.mines.length) { const K2 = new Uint8Array(K); for (let i = 0; i < P.N; i++) if (st.flag[i] && P.mines[i]) K2[i] = 2; const s2 = step(P, K2); if (s2) { s2.mines = s2.mines.filter(i => !st.flag[i]); return s2; } }
+  if (!s.safe.length && !s.mines.length) { const K2 = new Uint8Array(K); for (let i = 0; i < P.N; i++) if (st.flag[i] && P.mines[i]) K2[i] = 2; const s2 = step(P, K2); if (s2) { s2.shape = shapeUse(P, K2, s2); s2.mines = s2.mines.filter(i => !st.flag[i]); return s2; } }
   return s;
 }
 
@@ -246,7 +300,28 @@ function generate(o) {
     const s = starts[R.int(starts.length)], keep = new Uint8Array(N); keep[s] = 1; nb[s].forEach(j => { keep[j] = 1; });
     const free = []; for (let i = 0; i < N; i++) if (!keep[i] && (!on || on[i])) free.push(i);
     for (let i = free.length - 1; i > 0; i--) { const j = R.int(i + 1), t = free[i]; free[i] = free[j]; free[j] = t; }
-    const mines = new Uint8Array(N); for (let k = 0; k < n; k++) mines[free[k]] = 1;
+    const mines = new Uint8Array(N); let roomZ = null;
+    if (o.v === 'alone') { let k = 0; for (const i of free) { if (k >= n) break; if (nb[i].some(j => mines[j])) continue; mines[i] = 1; k++; } if (k < n) continue; }
+    else if (o.v === 'pair') { let k = 0; for (const i of free) { if (k >= n - 1) break; if (mines[i] || nb[i].some(j => mines[j])) continue; const js = nb[i].filter(j => !keep[j] && (!on || on[j]) && !mines[j] && !nb[j].some(q => q !== i && mines[q])); if (!js.length) continue; const j = js[R.int(js.length)]; mines[i] = 1; mines[j] = 1; k += 2; } if (k < n - 1) continue; }
+    else if (o.v === 'room') {   // rooms grown from seeds spread over the board, about o.size cells each; one bee in each, outside the start
+      const live = []; for (let i = 0; i < N; i++) if (!on || on[i]) live.push(i);
+      const cnt = Math.max(2, Math.round(live.length / (o.size || 6))), room = new Int16Array(N).fill(-1), order = live.slice();
+      for (let i = order.length - 1; i > 0; i--) { const j = R.int(i + 1), t = order[i]; order[i] = order[j]; order[j] = t; }
+      const seeds = []; for (const i of order) { if (seeds.length >= cnt) break; if (seeds.some(q => q === i || nb[q].includes(i))) continue; seeds.push(i); }
+      const cells = seeds.map((q, k) => { room[q] = k; return [q]; });
+      for (let left = live.length - seeds.length, guard = 0; left > 0 && guard < N * 4; guard++) {   // the smallest room that can still grow takes a free cell beside it
+        let best = -1; cells.forEach((c, k) => { if ((best < 0 || c.length < cells[best].length || (c.length === cells[best].length && R() < .5)) && c.some(a => nb[a].some(b => room[b] < 0 && (!on || on[b])))) best = k; });
+        if (best < 0) break;
+        const fr = []; cells[best].forEach(a => nb[a].forEach(b => { if (room[b] < 0 && (!on || on[b]) && !fr.includes(b)) fr.push(b); }));
+        const b = fr[R.int(fr.length)]; room[b] = best; cells[best].push(b); left--;
+      }
+      if (live.some(i => room[i] < 0)) continue;
+      let ok = true; cells.forEach(c => { const f = c.filter(a => !keep[a]); if (!f.length) { ok = false; return; } mines[f[R.int(f.length)]] = 1; });
+      if (!ok) continue;
+      roomZ = cells.map(c => ({ c: c.sort((a, b) => a - b) }));
+    }
+    else for (let k = 0; k < n; k++) mines[free[k]] = 1;
+    const ruleB = o.v === 'alone' || o.v === 'pair' || o.v === 'room';
     const mk = new Uint8Array(N), pk = new Int8Array(N), dir = new Int8Array(N), walls = new Set(); let zones = [], rows = null;
     if (o.v === 'pot') {   // pots: a third on bees, the rest on free cells
       const np = Math.round(free.length * o.rate), onB = free.filter(i => mines[i]), off = free.filter(i => !mines[i]);
@@ -270,16 +345,19 @@ function generate(o) {
     } else {   // bud · far · prank · line · star · axis · ring · fan: on safe cells away from the start
       const t = MK[o.v], cand = free.filter(i => !mines[i]); cand.slice(0, Math.round(cand.length * o.rate)).forEach(i => {
         const Q = { w, h, on };
+        let tt = t;
+        if (t === 10 || t === 11 || o.v === 'shape') { const a = ringOf(Q, i).map(j => j >= 0 && mines[j] ? 1 : 0), nn = a.reduce((x, y) => x + y, 0); if (nn < 2) return; if (o.v === 'shape') tt = isChain(a) ? 10 : isApart(a) ? 11 : 0; if (!tt || !(tt === 10 ? isChain(a) : isApart(a))) return; }
         if (t === 7) { const ways = [0, 2, 3].filter(d => lineOf(Q, i, d).length + lineOf(Q, i, OPP[d]).length >= 4); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }
         if (t === 9) { const ways = [0, 1, 2, 3, 4, 5].filter(d => fanOf(Q, i, d).length === 3); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }
         if (t === 5) { const Q = { w, h, on }, ways = [0, 1, 2, 3, 4, 5].filter(d => lineOf(Q, i, d).length >= 3); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }
-        mk[i] = t; if (t === 4) pk[i] = R() < .5 ? -1 : 1; });
+        mk[i] = tt; if (t === 4) pk[i] = R() < .5 ? -1 : 1; });
     }
-    const rowZ = () => rows ? rows.map(y => { const c = []; for (let x = 0; x < w; x++) c.push(y * w + x); return { c, row: y }; }) : zones.map(z => ({ c: z.c }));
+    const rowZ = () => roomZ ? roomZ.map(z => ({ c: z.c })) : rows ? rows.map(y => { const c = []; for (let x = 0; x < w; x++) c.push(y * w + x); return { c, row: y }; }) : zones.map(z => ({ c: z.c }));
     let P = finishV({ w, h, g, s, mines, mk, pk, dir, zones: rowZ(), walls, rows, v: o.v });
     if (opened0(P) < minOpen) continue;
+    let placed = 0;
     for (let rep = 0; rep <= (o.repairs != null ? o.repairs : 50); rep++) {
-      const r = solveFrom(P, { maxTech: o.maxTech || 4, budget: o.budget || 120000 });
+      const r = solveFrom(P, { maxTech: o.maxTech || 4, budget: o.budget || 120000, keys: o.keys });
       if (r.ok) {
         if (r.sp < (o.minSp || 0) || (o.need && !o.need(r, P))) break;
         P.k = r.tech; P.c = r.clicks; P.cnt = r.cnt; P.sp = r.sp; P.r = r;
@@ -287,16 +365,33 @@ function generate(o) {
       }
       // repair: a bee on the frontier moves to a hidden cell away from every opened cell (never onto a bud, sunflower or prank cell)
       const K = r.K, front = [], far = [];
+      // (shape marks, o.place) stuck: first a mark where it is the key — an opened number beside hidden cells whose bees do sit in a run
+      // (or apart), tried one by one until one of them gives the next step; only when none does, a bee moves
+      if (o.place && placed < 60) {
+        const cs = []; for (let i = 0; i < N; i++) if (K[i] === 1 && !P.mines[i] && !mk[i] && P.num[i] >= 2 && (!on || on[i]) && nb[i].some(j => K[j] === 0)) cs.push(i);
+        for (let k = cs.length - 1; k > 0; k--) { const j = R.int(k + 1), t = cs[k]; cs[k] = cs[j]; cs[j] = t; }
+        let hit = false;
+        for (const i of cs) {
+          const a = ringOf(P, i).map(j => j >= 0 && P.mines[j] ? 1 : 0), t = isChain(a) ? 10 : isApart(a) ? 11 : 0;
+          if (!t || (o.v === 'chain' && t !== 10) || (o.v === 'apart' && t !== 11)) continue;
+          mk[i] = t; P.vsp[i] = 1;
+          if (step(P, K, { maxTech: o.maxTech || 4, budget: o.budget || 120000 })) { hit = true; placed++; break; }
+          mk[i] = 0; P.vsp[i] = 0;
+        }
+        if (hit) { rep--; continue; }
+      }
       for (let i = 0; i < N; i++) { if (K[i] !== 0 || (on && !on[i])) continue; const touch = nb[i].some(j => K[j] === 1); if (touch) { if (P.mines[i]) front.push(i); } else if (!P.mines[i] && !keep[i] && mk[i] < 2) far.push(i); }
-      if (!front.length || !far.length) break;
+      if (ruleB || !front.length || !far.length) break;   // (the bees of a rule about the bees themselves are not moved one by one)
       const a = front[R.int(front.length)], b = far[R.int(far.length)], m2 = new Uint8Array(P.mines); m2[a] = 0; m2[b] = 1;
       P = finishV({ w, h, g, s, mines: m2, mk, pk: new Int8Array(pk), dir, zones: rowZ(), walls, rows, v: o.v });
+      // a bee that moved may have broken a shape mark (or left its number under 2): that mark comes off
+      { let ch = false; for (let i = 0; i < N; i++) if ((mk[i] === 10 || mk[i] === 11) && (P.num[i] < 2 || !shapeOk(P, i, m2))) { mk[i] = 0; ch = true; } if (ch) P = finishV({ w, h, g, s, mines: m2, mk, pk: new Int8Array(pk), dir, zones: rowZ(), walls, rows, v: o.v }); }
       if (opened0(P) < minOpen) break;
     }
   }
   return null;
 }
 
-const API = { RULES, MK, HEX_D, ROUND, OPP, fanOf, lineOf, finishV, pack, parse, consOf, enumC, step, applyStep, solveFrom, vchord, vhint, generate, far2 };
+const API = { consPlain, RULES, MK, HEX_D, ROUND, OPP, ringOf, isChain, isApart, shapeOk, fanOf, lineOf, finishV, pack, parse, consOf, enumC, step, applyStep, solveFrom, vchord, vhint, generate, far2 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinesVariant = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,7 +24,9 @@ const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {}; if (!DB.vseen) DB.vseen = {};
 // (2026-12-08) the prank course (変わり種 chapters 7〜9) was taken out: its records go
-if (!DB.vmig) { Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); DB.lastV = null; if (DB.vseen) delete DB.vseen.prank; if (DB.cur && /^v1:[678]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig = 1; }   // once: chapters 7〜9 are new courses now
+if (!DB.vmig) { Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); DB.lastV = null; if (DB.vseen) delete DB.vseen.prank; if (DB.cur && /^v1:[678]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig = 1; }
+// (2026-12-08 3回目) once: ほし（章13〜15）は外した — its records go, so nothing counts toward a course that is no longer there
+if (!DB.vmig2) { Object.keys(DB.st).forEach(k => { if (/^v1[345]-/.test(k)) delete DB.st[k]; }); if (DB.vseen) delete DB.vseen.star; DB.lastV = null; if (DB.cur && /^v1:1[234]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig2 = 1; }   // once: chapters 7〜9 are new courses now
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-mines-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
@@ -119,7 +121,7 @@ const HIVE_V = 4;
 const CLASSIC_V = 4;
 // the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
 const VAR_V = 1;
-const VARJ_V = 2;   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
+const VARJ_V = 3;   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -365,18 +367,20 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vl', '#73c0e6'], ['va', '#8fd3ae'], ['vf', '#f2bf45'], ['vr', '#b9a2ea'], ['vs', '#6f78c8']];
+const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vc', '#f0a184'], ['vl', '#73c0e6'], ['va', '#8fd3ae'], ['vf', '#f2bf45'], ['vr', '#b9a2ea']];
 // (変わり種) the rules: their marks, the group (one course a rule) and the cell they show on the board
 // (2026-12-08 ユーザー「直線的に推理出来ないルールは実装すべきではない」: いたずら（±1の数字）は外した)
 // (2026-12-08 2回目) わっか（2つ先の輪だけ）・つらぬき（両向きの一直線）・ほし（6本の直線）を追加。章の番号は追加順（記録キーを変えない）
-const VRULES = ['far', 'line', 'ring', 'axis', 'star'], VGRP = { far: 'vf', line: 'vl', ring: 'vr', axis: 'va', star: 'vs' };
-const VORDER = ['line', 'axis', 'far', 'ring', 'star'];   // the order the courses show: the gentlest first
+// (2026-12-08 3回目 ユーザー「ルールが複雑すぎる。考え抜いたアイディアの光るルールを」) つながり・ばらばら（数字はそのまま、ハチの並び方も
+// 教える印）を追加し、ほし（6本の直線：数える範囲が広すぎて読みにくい）を外した。VRULES の並びは記録キーの番号なので 'star' の席は残す
+const VRULES = ['far', 'line', 'ring', 'axis', 'star', 'shape'], VGRP = { far: 'vf', line: 'vl', ring: 'vr', axis: 'va', shape: 'vc' };
+const VORDER = ['shape', 'line', 'axis', 'far', 'ring'];   // the order the courses show: the gentlest first (ならび: its numbers count as always)
 const RULE_IC = {
   far: '<svg viewBox="0 0 24 24" class="vric far"><g class="pt">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<ellipse cx="12" cy="4.6" rx="2" ry="3.4" transform="rotate(${k * 36} 12 12)"/>`).join('') + '</g><circle class="dc" cx="12" cy="12" r="4.4"/></svg>',
   line: '<svg viewBox="0 0 24 24" class="vric line"><path class="bm" d="M3 12h13"/><path class="ah" d="M14.5 6.5 21 12l-6.5 5.5z"/><circle class="dc" cx="5" cy="12" r="2.6"/></svg>',
   ring: '<svg viewBox="0 0 24 24" class="vric ring"><circle class="dc" cx="12" cy="12" r="10"/><circle class="rg" cx="12" cy="12" r="5.6"/></svg>',
   axis: '<svg viewBox="0 0 24 24" class="vric axis"><path class="bm" d="M6 12h12"/><path class="ah" d="M17 6.5 23 12l-6 5.5zM7 6.5 1 12l6 5.5z"/><circle class="dc" cx="12" cy="12" r="2.6"/></svg>',
-  star: '<svg viewBox="0 0 24 24" class="vric star"><circle class="dc" cx="12" cy="12" r="10.5"/><path class="ry" d="M12 3.5v5M12 15.5v5M4.6 7.8l4.3 2.4M15.1 13.8l4.3 2.4M4.6 16.2l4.3-2.4M15.1 10.2l4.3-2.4"/><circle class="sc" cx="12" cy="12" r="2.4"/></svg>',
+  shape: '<svg viewBox="0 0 24 24" class="vric shape"><path class="cb" d="M5 7.5h14"/><circle class="cd" cx="5" cy="7.5" r="3"/><circle class="cd" cx="12" cy="7.5" r="3"/><circle class="cd" cx="19" cy="7.5" r="3"/><circle class="ad" cx="5" cy="17" r="3"/><circle class="ad" cx="12" cy="17" r="3"/><circle class="ad" cx="19" cy="17" r="3"/></svg>',
   prank: '<svg viewBox="0 0 24 24" class="vric prank"><circle class="dc" cx="12" cy="12" r="9"/><path class="pm" d="M12 6.8v6.4M8.8 10h6.4M8.8 16.6h6.4"/></svg>',
 };
 const lvRule = L => L && L.r;
@@ -964,7 +968,24 @@ function techCard(ks) {
 }
 // (変わり種) a rule's card: what its special cell counts, with a small picture of the cells it counts (the first board of the rule
 // opens with it; the rule's tag in the list and beside the board open it again)
+// つながり・ばらばら: two small flowers of cells side by side — a 3 whose bees sit in one run, a 3 whose bees are all apart
+function shapeSvg() {
+  const R = 13, S3 = Math.sqrt(3), at = (x, y) => [16 + (x + (y & 1) * .5) * S3 * R, 16 + y * 1.5 * R], f = v => v.toFixed(1);
+  const hex = (x, y, rr) => { const [px, py] = at(x, y); return Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k - Math.PI / 2; return f(px + rr * Math.cos(a)) + ',' + f(py + rr * Math.sin(a)); }).join(' '); };
+  let h = '';
+  [[1, 'c', [[1, 0], [2, 0], [2, 1]]], [5, 'a', [[5, 0], [6, 1], [5, 2]]]].forEach(([cx, k, bees]) => {
+    [[cx, 0], [cx + 1, 0], [cx + 1, 1], [cx + 1, 2], [cx, 2], [cx - 1, 1]].forEach(([x, y]) => { const [px, py] = at(x, y), b = bees.some(([a, c]) => a === x && c === y);
+      h += `<polygon points="${hex(x, y, R * .93)}" class="${b ? 'cnt ' + k : 'cap'}"/>`;
+      if (b) h += `<circle cx="${f(px)}" cy="${f(py)}" r="${R * .42}" class="bee"/><path d="M${f(px - R * .14)} ${f(py - R * .38)}v${R * .76}M${f(px + R * .14)} ${f(py - R * .38)}v${R * .76}" class="bst"/>`; });
+    const [px, py] = at(cx, 1), by = py + R * .44, bx = R * .4;
+    h += `<polygon points="${hex(cx, 1, R * .93)}" class="mid ${k}"/><text x="${f(px)}" y="${f(py + R * .08)}" class="n ${k}">3</text>`;
+    if (k === 'c') h += `<path d="M${f(px - bx)} ${f(by)}h${f(bx * 2)}" class="sb"/>`;
+    h += [-1, 0, 1].map(q => `<circle cx="${f(px + q * bx)}" cy="${f(by)}" r="${f(R * .135)}" class="sd ${k}"/>`).join('');
+  });
+  return `<svg class="vrpic shape" viewBox="0 0 ${Math.ceil(at(6, 1)[0] + R + 16)} ${Math.ceil(at(0, 2)[1] + R + 14)}" aria-hidden="true">${h}</svg>`;
+}
 function ruleSvg(r) {
+  if (r === 'shape') return shapeSvg();
   // a patch of the hive (pointy top, odd rows half a cell right): the special cell in the middle, the cells it counts tinted
   const W = 7, H = 5, cx = 3, cy = 2, R = 10, S3 = Math.sqrt(3), at = (x, y) => [14 + (x + (y & 1) * .5) * S3 * R, 14 + y * 1.5 * R];
   const id = (x, y) => y * W + x, nbr = (x, y) => (y & 1 ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]]).map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H);
@@ -973,7 +994,6 @@ function ruleSvg(r) {
   const cnt = new Set(), bees = new Set();
   if (r === 'far') { nbr(cx, cy).forEach(([a, b]) => { cnt.add(id(a, b)); nbr(a, b).forEach(([c, d]) => cnt.add(id(c, d))); }); cnt.delete(id(cx, cy)); [[1, 1], [4, 3], [5, 2], [0, 4]].forEach(([a, b]) => bees.add(id(a, b))); }
   else if (r === 'line') { for (let x = cx + 1; x < W; x++) cnt.add(id(x, cy)); [[5, 2], [2, 1], [4, 3]].forEach(([a, b]) => bees.add(id(a, b))); }
-  else if (r === 'star') { for (let k = 0; k < 6; k++) walk(cx, cy, k).forEach(c => cnt.add(c)); [[5, 2], [2, 0], [4, 1], [1, 3]].forEach(([a, b]) => bees.add(id(a, b))); }
   else if (r === 'axis') { walk(cx, cy, 3).concat(walk(cx, cy, 4)).forEach(c => cnt.add(c)); [[4, 0], [2, 4], [4, 2], [1, 2]].forEach(([a, b]) => bees.add(id(a, b))); }
   else if (r === 'ring') { const n1 = new Set(nbr(cx, cy).map(([a, b]) => id(a, b))); n1.forEach(c => nbr(c % W, (c / W) | 0).forEach(([a, b]) => { if (!n1.has(id(a, b))) cnt.add(id(a, b)); })); cnt.delete(id(cx, cy)); [[2, 1], [5, 2], [1, 1], [0, 4]].forEach(([a, b]) => bees.add(id(a, b))); }
   else { nbr(cx, cy).forEach(([a, b]) => cnt.add(id(a, b))); [[2, 1], [4, 2]].forEach(([a, b]) => bees.add(id(a, b))); }
@@ -1194,8 +1214,9 @@ function doHint() {
   G.hintUsed++;
   let say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
   // (変わり種) when a special number is among those it reads: what that number counts, and its cells shown on the board
-  const vf = G.P.mk && h.tech ? (h.from || []).find(i => G.P.mk[i] >= 3) : undefined;
-  if (vf != null) { const sep = /^(ja|zh)/.test(LANG) ? '' : ' '; say = t('vh.' + { 3: 'far', 4: 'prank', 5: 'line', 6: 'star', 7: 'axis', 8: 'ring' }[G.P.mk[vf]]) + sep + t(h.safe.length ? 'vh.s' : 'vh.m'); if (board.peek) board.peek(vf, 4600); }
+  // (つながり・ばらばら: only when the step leans on the mark — its number counts as always, so the plain words fit the rest)
+  const vf = G.P.mk && h.tech ? (h.shape >= 0 ? h.shape : (h.from || []).find(i => G.P.mk[i] >= 3 && G.P.mk[i] < 10)) : undefined;
+  if (vf != null) { const sep = /^(ja|zh)/.test(LANG) ? '' : ' '; say = t('vh.' + { 3: 'far', 5: 'line', 7: 'axis', 8: 'ring', 10: 'chain', 11: 'apart' }[G.P.mk[vf]]) + sep + t(h.safe.length ? 'vh.s' : 'vh.m'); if (board.peek) board.peek(vf, 4600); }
   tip(say, 4600, true);   // ネクタ reads the hint
   board.showHint(h); updCtl(); saveCur();
   if (SND.hint) SND.hint();

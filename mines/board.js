@@ -137,6 +137,13 @@ function hexSprites(cs, pal, ho) {
       g.strokeStyle = '#7b5cc4'; g.lineWidth = r * .13; g.beginPath(); g.arc(c0, c0, r * .62, 0, 6.283); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = r * .04; g.beginPath(); g.arc(c0, c0, r * .62, 3.6, 4.6); g.stroke();
       g.font = `800 ${Math.round(cs * (two ? .38 : .46))}px ${FONT}`; g.fillStyle = '#56399e'; g.fillText(n, c0, c0 + cs * .03);
+    } else if (k === 10 || k === 11) {   // つながり・ばらばら: the number counts as always; under it three beads — on one bar (its bees sit in one unbroken run) or apart (no two side by side)
+      const ch = k === 10, dk = ch ? '#b5471f' : '#3d4e9c';
+      g.save(); hexPath(g, c0, c0, r * .97, ho); g.clip(); g.fillStyle = ch ? 'rgba(244,150,110,.34)' : 'rgba(150,165,235,.36)'; g.fillRect(0, 0, cs, cs); g.restore();
+      const by = c0 + r * .5, bx = r * .41, br = r * .15;
+      if (ch) { g.strokeStyle = dk; g.lineWidth = r * .15; g.lineCap = 'round'; g.beginPath(); g.moveTo(c0 - bx, by); g.lineTo(c0 + bx, by); g.stroke(); }
+      g.fillStyle = dk; [-1, 0, 1].forEach(q => { g.beginPath(); g.arc(c0 + q * bx, by, br, 0, 6.283); g.fill(); });
+      g.font = `800 ${Math.round(cs * (two ? .4 : .5))}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,252,246,.9)'; g.strokeText(n, c0, c0 - cs * .075); g.fillStyle = dk; g.fillText(n, c0, c0 - cs * .075);
     } else {
       g.font = `800 ${fs}px ${FONT}`; g.lineWidth = Math.max(1, cs * .05); g.strokeStyle = 'rgba(255,252,240,.85)'; g.strokeText(n, c0, c0 + cs * .03); g.fillStyle = NUMC_HEX[n] || '#3a2a12'; g.fillText(n, c0, c0 + cs * .03);
     }
@@ -511,7 +518,7 @@ function create(canvas, opts) {
     // (変わり種) the cells a special number counts, while the pointer rests on it (a tap on a phone shows them a moment)
     const pk = peek >= 0 ? peek : peekT;
     if (pk >= 0 && P.mk && P.mk[pk] >= 3 && P.view && isOpen(pk)) {
-      const col = { 3: '176,84,0', 4: '214,64,142', 5: '26,127,178', 6: '62,66,160', 7: '31,138,90', 8: '123,92,196' }[P.mk[pk]];
+      const col = { 3: '176,84,0', 4: '214,64,142', 5: '26,127,178', 6: '62,66,160', 7: '31,138,90', 8: '123,92,196', 10: '181,71,31', 11: '61,78,156' }[P.mk[pk]];
       g.save(); g.lineJoin = 'round';
       for (const j of P.view[pk]) { if (!live(j)) continue; const [x, y] = at(j); hexPath(g, x + cs / 2, y + cs / 2, cs * .41, ho); g.fillStyle = `rgba(${col},.16)`; g.fill(); g.strokeStyle = `rgba(${col},.85)`; g.lineWidth = Math.max(1.5, cs * .055); g.stroke(); }
       { const [x, y] = at(pk); hexPath(g, x + cs / 2, y + cs / 2, cs * .45, ho); g.strokeStyle = `rgba(${col},1)`; g.lineWidth = Math.max(2, cs * .07); g.stroke(); }
@@ -897,8 +904,8 @@ function thumbHive(g, W, H, P, o, hp) {
   for (let i = 0; i < P.N; i++) {
     if (!U[i]) continue; const [x, y] = C(i);
     if (open[i] && !P.mines[i]) { hexPath(g, x, y, r * .9, ho); g.fillStyle = hp.soil[0]; g.fill(); const n = P.num[i], k = P.mk ? P.mk[i] : 0;
-      if (k >= 3) { hexPath(g, x, y, r * .62, ho); g.fillStyle = { 3: '#e8a514', 4: '#f3a6c9', 5: '#9fd4ee', 6: '#30357a', 7: '#a5dcbf', 8: '#d6c6f2' }[k]; g.fill(); if (k === 3) { g.fillStyle = '#5a3414'; g.beginPath(); g.arc(x, y, r * .4, 0, 6.283); g.fill(); } }
-      if ((n || k >= 3) && r >= 4) { g.fillStyle = { 3: '#fff4d6', 4: '#a3226a', 5: '#0d5f8c', 6: '#ffd95a', 7: '#146b45', 8: '#56399e' }[k] || NUMC_HEX[n] || '#3a2a12'; g.font = `800 ${Math.round(r * (n > 9 ? .85 : 1.15))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
+      if (k >= 3) { hexPath(g, x, y, r * .62, ho); g.fillStyle = { 3: '#e8a514', 4: '#f3a6c9', 5: '#9fd4ee', 6: '#30357a', 7: '#a5dcbf', 8: '#d6c6f2', 10: '#f6c4ad', 11: '#c6cdf0' }[k]; g.fill(); if (k === 3) { g.fillStyle = '#5a3414'; g.beginPath(); g.arc(x, y, r * .4, 0, 6.283); g.fill(); } }
+      if ((n || k >= 3) && r >= 4) { g.fillStyle = { 3: '#fff4d6', 4: '#a3226a', 5: '#0d5f8c', 6: '#ffd95a', 7: '#146b45', 8: '#56399e', 10: '#b5471f', 11: '#3d4e9c' }[k] || NUMC_HEX[n] || '#3a2a12'; g.font = `800 ${Math.round(r * (n > 9 ? .85 : 1.15))}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .06); } continue; }
     const gr = g.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); gr.addColorStop(0, hp.tile[0]); gr.addColorStop(1, hp.tile[2]); hexPath(g, x, y, r * .88, ho); g.fillStyle = gr; g.fill();
     if ((o.open === 1 && P.mines[i]) || (o.flags && o.flags[i])) { g.fillStyle = hp.petal[1]; g.beginPath(); g.arc(x, y, r * .45, 0, 6.283); g.fill(); g.fillStyle = '#ffc82a'; g.beginPath(); g.arc(x, y, r * .2, 0, 6.283); g.fill(); }
   }

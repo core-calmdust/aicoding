@@ -1,0 +1,1717 @@
+{
+ "line": 85,
+ "best": {
+  "chain": {
+   "key": 1.5,
+   "set": {
+    "v": "chain",
+    "dens": 2,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 253,
+   "use": 0.078,
+   "view": 5.7,
+   "cv": 0.234,
+   "sc": {
+    "key": 18,
+    "use": 7,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false
+  },
+  "apart": {
+   "key": 2.87,
+   "set": {
+    "v": "apart",
+    "dens": 2,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 217,
+   "use": 0.111,
+   "view": 5.6,
+   "cv": 0.191,
+   "sc": {
+    "key": 33,
+    "use": 9,
+    "light": 15,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "shape": {
+   "key": 3.63,
+   "set": {
+    "v": "shape",
+    "dens": 2,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 256,
+   "use": 0.166,
+   "view": 5.6,
+   "cv": 0.244,
+   "sc": {
+    "key": 35,
+    "use": 14,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 84,
+   "pass": false
+  },
+  "far": {
+   "key": 6.07,
+   "set": {
+    "v": "far",
+    "dens": 1,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 92,
+   "use": 0.32,
+   "view": 14.6,
+   "cv": 0.299,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 8,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 91,
+   "pass": true
+  },
+  "ring": {
+   "key": 3.77,
+   "set": {
+    "v": "ring",
+    "dens": 1,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 90,
+   "use": 0.305,
+   "view": 9.3,
+   "cv": 0.208,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 12,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 91,
+   "pass": true
+  },
+  "line": {
+   "key": 4.17,
+   "set": {
+    "v": "line",
+    "dens": 1.25,
+    "rate": 0.28
+   },
+   "pool": 90,
+   "seeds": 95,
+   "use": 0.3,
+   "view": 6.6,
+   "cv": 0.241,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 14,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 94,
+   "pass": true
+  },
+  "axis": {
+   "key": 4.47,
+   "set": {
+    "v": "axis",
+    "dens": 1.25,
+    "rate": 0.28
+   },
+   "pool": 90,
+   "seeds": 91,
+   "use": 0.313,
+   "view": 9.1,
+   "cv": 0.353,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 12,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 97,
+   "pass": true
+  },
+  "star": {
+   "key": 4.17,
+   "set": {
+    "v": "star",
+    "dens": 1.25,
+    "rate": 0.2
+   },
+   "pool": 90,
+   "seeds": 90,
+   "use": 0.224,
+   "view": 26,
+   "cv": 0.3,
+   "sc": {
+    "key": 35,
+    "use": 19,
+    "light": 0,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 77,
+   "pass": false
+  },
+  "alone": {
+   "key": 10.63,
+   "set": {
+    "v": "alone",
+    "dens": 1.5
+   },
+   "pool": 90,
+   "seeds": 185,
+   "use": 0.148,
+   "view": 6,
+   "cv": 0.14,
+   "sc": {
+    "key": 35,
+    "use": 12,
+    "light": 15,
+    "spread": 6,
+    "make": 10
+   },
+   "score": 78,
+   "pass": false
+  },
+  "pair": {
+   "key": 4.13,
+   "set": {
+    "v": "pair",
+    "dens": 1.25
+   },
+   "pool": 90,
+   "seeds": 90,
+   "use": 0.081,
+   "view": 6,
+   "cv": 0.311,
+   "sc": {
+    "key": 35,
+    "use": 7,
+    "light": 15,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 80,
+   "pass": false
+  },
+  "room": {
+   "key": 2.9,
+   "set": {
+    "v": "room",
+    "dens": 1,
+    "size": 4.5
+   },
+   "pool": 90,
+   "seeds": 93,
+   "use": 0.063,
+   "view": 6,
+   "cv": 0.246,
+   "sc": {
+    "key": 34,
+    "use": 5,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "wall": {
+   "key": 7.17,
+   "set": {
+    "v": "wall",
+    "dens": 1,
+    "rate": 0.15
+   },
+   "pool": 90,
+   "seeds": 91,
+   "use": 0.515,
+   "view": 6,
+   "cv": 0.336,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 99,
+   "pass": true
+  },
+  "pot": {
+   "key": 17.33,
+   "set": {
+    "v": "pot",
+    "dens": 1.25,
+    "rate": 0.42
+   },
+   "pool": 90,
+   "seeds": 90,
+   "use": 0.601,
+   "view": 6,
+   "cv": 0.254,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 96,
+   "pass": true
+  }
+ },
+ "all": {
+  "chain#0@1": {
+   "set": {
+    "v": "chain",
+    "dens": 1,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.1,
+   "use": 0.019,
+   "view": 5.8,
+   "cv": 0.33,
+   "sc": {
+    "key": 1,
+    "use": 2,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 42,
+   "pass": false
+  },
+  "chain#0@1.25": {
+   "set": {
+    "v": "chain",
+    "dens": 1.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.4,
+   "use": 0.054,
+   "view": 5.7,
+   "cv": 0.354,
+   "sc": {
+    "key": 5,
+    "use": 5,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 50,
+   "pass": false
+  },
+  "chain#0@1.5": {
+   "set": {
+    "v": "chain",
+    "dens": 1.5,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 97,
+   "key": 0.47,
+   "use": 0.053,
+   "view": 5.6,
+   "cv": 0.293,
+   "sc": {
+    "key": 5,
+    "use": 4,
+    "light": 15,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 47,
+   "pass": false
+  },
+  "chain#1@1": {
+   "set": {
+    "v": "chain",
+    "dens": 1,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.1,
+   "use": 0.038,
+   "view": 5.7,
+   "cv": 0.38,
+   "sc": {
+    "key": 1,
+    "use": 3,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 44,
+   "pass": false
+  },
+  "chain#1@1.25": {
+   "set": {
+    "v": "chain",
+    "dens": 1.25,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.53,
+   "use": 0.045,
+   "view": 5.5,
+   "cv": 0.327,
+   "sc": {
+    "key": 6,
+    "use": 4,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 49,
+   "pass": false
+  },
+  "chain#1@1.5": {
+   "set": {
+    "v": "chain",
+    "dens": 1.5,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 98,
+   "key": 0.67,
+   "use": 0.072,
+   "view": 5.6,
+   "cv": 0.239,
+   "sc": {
+    "key": 8,
+    "use": 6,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 49,
+   "pass": false
+  },
+  "apart#0@1": {
+   "set": {
+    "v": "apart",
+    "dens": 1,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.03,
+   "use": 0.021,
+   "view": 5.9,
+   "cv": 0.359,
+   "sc": {
+    "key": 0,
+    "use": 2,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 42,
+   "pass": false
+  },
+  "apart#0@1.25": {
+   "set": {
+    "v": "apart",
+    "dens": 1.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.53,
+   "use": 0.057,
+   "view": 5.7,
+   "cv": 0.283,
+   "sc": {
+    "key": 6,
+    "use": 5,
+    "light": 15,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 48,
+   "pass": false
+  },
+  "apart#0@1.5": {
+   "set": {
+    "v": "apart",
+    "dens": 1.5,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 91,
+   "key": 1.37,
+   "use": 0.059,
+   "view": 5.8,
+   "cv": 0.285,
+   "sc": {
+    "key": 16,
+    "use": 5,
+    "light": 15,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 58,
+   "pass": false
+  },
+  "apart#1@1": {
+   "set": {
+    "v": "apart",
+    "dens": 1,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.37,
+   "use": 0.063,
+   "view": 5.5,
+   "cv": 0.417,
+   "sc": {
+    "key": 4,
+    "use": 5,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 49,
+   "pass": false
+  },
+  "apart#1@1.25": {
+   "set": {
+    "v": "apart",
+    "dens": 1.25,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.4,
+   "use": 0.067,
+   "view": 5.7,
+   "cv": 0.332,
+   "sc": {
+    "key": 5,
+    "use": 6,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 50,
+   "pass": false
+  },
+  "apart#1@1.5": {
+   "set": {
+    "v": "apart",
+    "dens": 1.5,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 95,
+   "key": 1.3,
+   "use": 0.077,
+   "view": 5.7,
+   "cv": 0.25,
+   "sc": {
+    "key": 15,
+    "use": 6,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 57,
+   "pass": false
+  },
+  "shape#0@1": {
+   "set": {
+    "v": "shape",
+    "dens": 1,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.3,
+   "use": 0.031,
+   "view": 5.6,
+   "cv": 0.306,
+   "sc": {
+    "key": 3,
+    "use": 3,
+    "light": 15,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 44,
+   "pass": false
+  },
+  "shape#0@1.25": {
+   "set": {
+    "v": "shape",
+    "dens": 1.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 1.03,
+   "use": 0.064,
+   "view": 5.7,
+   "cv": 0.283,
+   "sc": {
+    "key": 12,
+    "use": 5,
+    "light": 15,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 54,
+   "pass": false
+  },
+  "shape#0@1.5": {
+   "set": {
+    "v": "shape",
+    "dens": 1.5,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 91,
+   "key": 2.07,
+   "use": 0.102,
+   "view": 5.7,
+   "cv": 0.264,
+   "sc": {
+    "key": 24,
+    "use": 9,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 69,
+   "pass": false
+  },
+  "shape#1@1": {
+   "set": {
+    "v": "shape",
+    "dens": 1,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.3,
+   "use": 0.078,
+   "view": 5.6,
+   "cv": 0.394,
+   "sc": {
+    "key": 3,
+    "use": 7,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 50,
+   "pass": false
+  },
+  "shape#1@1.25": {
+   "set": {
+    "v": "shape",
+    "dens": 1.25,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.9,
+   "use": 0.088,
+   "view": 5.6,
+   "cv": 0.3,
+   "sc": {
+    "key": 11,
+    "use": 7,
+    "light": 15,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 56,
+   "pass": false
+  },
+  "shape#1@1.5": {
+   "set": {
+    "v": "shape",
+    "dens": 1.5,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 94,
+   "key": 1.63,
+   "use": 0.113,
+   "view": 5.6,
+   "cv": 0.335,
+   "sc": {
+    "key": 19,
+    "use": 9,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 67,
+   "pass": false
+  },
+  "shape#2@1": {
+   "set": {
+    "v": "shape",
+    "dens": 1,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.27,
+   "use": 0.116,
+   "view": 5.6,
+   "cv": 0.378,
+   "sc": {
+    "key": 3,
+    "use": 10,
+    "light": 15,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 53,
+   "pass": false
+  },
+  "shape#2@1.25": {
+   "set": {
+    "v": "shape",
+    "dens": 1.25,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.57,
+   "use": 0.136,
+   "view": 5.5,
+   "cv": 0.273,
+   "sc": {
+    "key": 7,
+    "use": 11,
+    "light": 15,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 55,
+   "pass": false
+  },
+  "shape#2@1.5": {
+   "set": {
+    "v": "shape",
+    "dens": 1.5,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 95,
+   "key": 1.67,
+   "use": 0.135,
+   "view": 5.4,
+   "cv": 0.234,
+   "sc": {
+    "key": 19,
+    "use": 11,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 65,
+   "pass": false
+  },
+  "shape#0@1.75": {
+   "set": {
+    "v": "shape",
+    "dens": 1.75,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 106,
+   "key": 2.73,
+   "use": 0.138,
+   "view": 5.8,
+   "cv": 0.288,
+   "sc": {
+    "key": 32,
+    "use": 11,
+    "light": 15,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 80,
+   "pass": false
+  },
+  "shape#0@2": {
+   "set": {
+    "v": "shape",
+    "dens": 2,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 244,
+   "key": 3.5,
+   "use": 0.161,
+   "view": 5.7,
+   "cv": 0.197,
+   "sc": {
+    "key": 35,
+    "use": 13,
+    "light": 15,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 81,
+   "pass": false
+  },
+  "shape#1@1.75": {
+   "set": {
+    "v": "shape",
+    "dens": 1.75,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 110,
+   "key": 2.5,
+   "use": 0.139,
+   "view": 5.6,
+   "cv": 0.256,
+   "sc": {
+    "key": 29,
+    "use": 12,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 77,
+   "pass": false
+  },
+  "shape#1@2": {
+   "set": {
+    "v": "shape",
+    "dens": 2,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 256,
+   "key": 3.63,
+   "use": 0.166,
+   "view": 5.6,
+   "cv": 0.244,
+   "sc": {
+    "key": 35,
+    "use": 14,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 84,
+   "pass": false
+  },
+  "shape#2@1.75": {
+   "set": {
+    "v": "shape",
+    "dens": 1.75,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 90,
+   "seeds": 112,
+   "key": 2.23,
+   "use": 0.159,
+   "view": 5.6,
+   "cv": 0.267,
+   "sc": {
+    "key": 26,
+    "use": 13,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "shape#2@2": {
+   "set": {
+    "v": "shape",
+    "dens": 2,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 265,
+   "key": 3.7,
+   "use": 0.175,
+   "view": 5.5,
+   "cv": 0.206,
+   "sc": {
+    "key": 35,
+    "use": 15,
+    "light": 15,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 84,
+   "pass": false
+  },
+  "far#0@1": {
+   "set": {
+    "v": "far",
+    "dens": 1,
+    "rate": 0.14
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 3.43,
+   "use": 0.223,
+   "view": 14.6,
+   "cv": 0.347,
+   "sc": {
+    "key": 35,
+    "use": 19,
+    "light": 8,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 87,
+   "pass": true
+  },
+  "far#0@1.25": {
+   "set": {
+    "v": "far",
+    "dens": 1.25,
+    "rate": 0.14
+   },
+   "pool": 90,
+   "seeds": 95,
+   "key": 4.4,
+   "use": 0.198,
+   "view": 14.6,
+   "cv": 0.23,
+   "sc": {
+    "key": 35,
+    "use": 16,
+    "light": 8,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 79,
+   "pass": false
+  },
+  "far#1@1": {
+   "set": {
+    "v": "far",
+    "dens": 1,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 92,
+   "key": 6.07,
+   "use": 0.32,
+   "view": 14.6,
+   "cv": 0.299,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 8,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 91,
+   "pass": true
+  },
+  "far#1@1.25": {
+   "set": {
+    "v": "far",
+    "dens": 1.25,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 94,
+   "key": 6.93,
+   "use": 0.285,
+   "view": 14.9,
+   "cv": 0.2,
+   "sc": {
+    "key": 35,
+    "use": 24,
+    "light": 8,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 86,
+   "pass": true
+  },
+  "ring#0@1": {
+   "set": {
+    "v": "ring",
+    "dens": 1,
+    "rate": 0.14
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 1.77,
+   "use": 0.191,
+   "view": 9.1,
+   "cv": 0.337,
+   "sc": {
+    "key": 21,
+    "use": 16,
+    "light": 12,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 73,
+   "pass": false
+  },
+  "ring#0@1.25": {
+   "set": {
+    "v": "ring",
+    "dens": 1.25,
+    "rate": 0.14
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 2.9,
+   "use": 0.188,
+   "view": 9.3,
+   "cv": 0.265,
+   "sc": {
+    "key": 34,
+    "use": 16,
+    "light": 12,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 83,
+   "pass": false
+  },
+  "ring#1@1": {
+   "set": {
+    "v": "ring",
+    "dens": 1,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 3.77,
+   "use": 0.305,
+   "view": 9.3,
+   "cv": 0.208,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 12,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 91,
+   "pass": true
+  },
+  "ring#1@1.25": {
+   "set": {
+    "v": "ring",
+    "dens": 1.25,
+    "rate": 0.22
+   },
+   "pool": 90,
+   "seeds": 92,
+   "key": 5.67,
+   "use": 0.299,
+   "view": 9.3,
+   "cv": 0.199,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 12,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 91,
+   "pass": true
+  },
+  "line#0@1.25": {
+   "set": {
+    "v": "line",
+    "dens": 1.25,
+    "rate": 0.18
+   },
+   "pool": 90,
+   "seeds": 97,
+   "key": 2.6,
+   "use": 0.188,
+   "view": 6.6,
+   "cv": 0.33,
+   "sc": {
+    "key": 30,
+    "use": 16,
+    "light": 14,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 84,
+   "pass": false
+  },
+  "line#1@1.25": {
+   "set": {
+    "v": "line",
+    "dens": 1.25,
+    "rate": 0.28
+   },
+   "pool": 90,
+   "seeds": 95,
+   "key": 4.17,
+   "use": 0.3,
+   "view": 6.6,
+   "cv": 0.241,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 14,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 94,
+   "pass": true
+  },
+  "shape#0@2.25": {
+   "set": {
+    "v": "shape",
+    "dens": 2.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 316,
+   "key": 3.87,
+   "use": 0.166,
+   "view": 5.7,
+   "cv": 0.195,
+   "sc": {
+    "key": 35,
+    "use": 14,
+    "light": 15,
+    "spread": 8,
+    "make": 9
+   },
+   "score": 81,
+   "pass": false
+  },
+  "shape#0@2.5": {
+   "set": {
+    "v": "shape",
+    "dens": 2.5,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 569,
+   "key": 4.1,
+   "use": 0.178,
+   "view": 5.7,
+   "cv": 0.201,
+   "sc": {
+    "key": 35,
+    "use": 15,
+    "light": 15,
+    "spread": 9,
+    "make": 5
+   },
+   "score": 79,
+   "pass": false
+  },
+  "shape#1@2.25": {
+   "set": {
+    "v": "shape",
+    "dens": 2.25,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 386,
+   "key": 3.27,
+   "use": 0.179,
+   "view": 5.6,
+   "cv": 0.191,
+   "sc": {
+    "key": 35,
+    "use": 15,
+    "light": 15,
+    "spread": 8,
+    "make": 8
+   },
+   "score": 81,
+   "pass": false
+  },
+  "shape#1@2.5": {
+   "set": {
+    "v": "shape",
+    "dens": 2.5,
+    "rate": 0.25,
+    "place": 1
+   },
+   "pool": 125,
+   "seeds": 600,
+   "key": 3.73,
+   "use": 0.188,
+   "view": 5.7,
+   "cv": 0.163,
+   "sc": {
+    "key": 35,
+    "use": 16,
+    "light": 15,
+    "spread": 7,
+    "make": 4
+   },
+   "score": 77,
+   "pass": false
+  },
+  "shape#2@2.25": {
+   "set": {
+    "v": "shape",
+    "dens": 2.25,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 446,
+   "key": 4.07,
+   "use": 0.186,
+   "view": 5.5,
+   "cv": 0.173,
+   "sc": {
+    "key": 35,
+    "use": 16,
+    "light": 15,
+    "spread": 7,
+    "make": 7
+   },
+   "score": 80,
+   "pass": false
+  },
+  "shape#2@2.5": {
+   "set": {
+    "v": "shape",
+    "dens": 2.5,
+    "rate": 0.5,
+    "place": 1
+   },
+   "pool": 96,
+   "seeds": 600,
+   "key": 3.77,
+   "use": 0.191,
+   "view": 5.6,
+   "cv": 0.162,
+   "sc": {
+    "key": 35,
+    "use": 16,
+    "light": 15,
+    "spread": 7,
+    "make": 3
+   },
+   "score": 76,
+   "pass": false
+  },
+  "chain#0@2": {
+   "set": {
+    "v": "chain",
+    "dens": 2,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 253,
+   "key": 1.5,
+   "use": 0.078,
+   "view": 5.7,
+   "cv": 0.234,
+   "sc": {
+    "key": 18,
+    "use": 7,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false
+  },
+  "chain#0@2.25": {
+   "set": {
+    "v": "chain",
+    "dens": 2.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 355,
+   "key": 1.43,
+   "use": 0.096,
+   "view": 5.8,
+   "cv": 0.22,
+   "sc": {
+    "key": 17,
+    "use": 8,
+    "light": 15,
+    "spread": 9,
+    "make": 8
+   },
+   "score": 57,
+   "pass": false
+  },
+  "chain#1@2": {
+   "set": {
+    "v": "chain",
+    "dens": 2,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 331,
+   "key": 1.5,
+   "use": 0.08,
+   "view": 5.6,
+   "cv": 0.186,
+   "sc": {
+    "key": 18,
+    "use": 7,
+    "light": 15,
+    "spread": 8,
+    "make": 9
+   },
+   "score": 57,
+   "pass": false
+  },
+  "chain#1@2.25": {
+   "set": {
+    "v": "chain",
+    "dens": 2.25,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 482,
+   "key": 1.43,
+   "use": 0.09,
+   "view": 5.6,
+   "cv": 0.258,
+   "sc": {
+    "key": 17,
+    "use": 8,
+    "light": 15,
+    "spread": 11,
+    "make": 6
+   },
+   "score": 57,
+   "pass": false
+  },
+  "apart#0@2": {
+   "set": {
+    "v": "apart",
+    "dens": 2,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 227,
+   "key": 2.17,
+   "use": 0.107,
+   "view": 5.9,
+   "cv": 0.202,
+   "sc": {
+    "key": 25,
+    "use": 9,
+    "light": 15,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 68,
+   "pass": false
+  },
+  "apart#0@2.25": {
+   "set": {
+    "v": "apart",
+    "dens": 2.25,
+    "rate": 0,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 304,
+   "key": 2.5,
+   "use": 0.113,
+   "view": 5.9,
+   "cv": 0.226,
+   "sc": {
+    "key": 29,
+    "use": 9,
+    "light": 15,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 73,
+   "pass": false
+  },
+  "apart#1@2": {
+   "set": {
+    "v": "apart",
+    "dens": 2,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 217,
+   "key": 2.87,
+   "use": 0.111,
+   "view": 5.6,
+   "cv": 0.191,
+   "sc": {
+    "key": 33,
+    "use": 9,
+    "light": 15,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "apart#1@2.25": {
+   "set": {
+    "v": "apart",
+    "dens": 2.25,
+    "rate": 0.3,
+    "place": 1
+   },
+   "pool": 150,
+   "seeds": 283,
+   "key": 2.63,
+   "use": 0.131,
+   "view": 5.7,
+   "cv": 0.198,
+   "sc": {
+    "key": 31,
+    "use": 11,
+    "light": 15,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "axis#0@1.25": {
+   "set": {
+    "v": "axis",
+    "dens": 1.25,
+    "rate": 0.18
+   },
+   "pool": 90,
+   "seeds": 91,
+   "key": 2.8,
+   "use": 0.211,
+   "view": 9.2,
+   "cv": 0.304,
+   "sc": {
+    "key": 33,
+    "use": 18,
+    "light": 12,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 86,
+   "pass": true
+  },
+  "axis#1@1.25": {
+   "set": {
+    "v": "axis",
+    "dens": 1.25,
+    "rate": 0.28
+   },
+   "pool": 90,
+   "seeds": 91,
+   "key": 4.47,
+   "use": 0.313,
+   "view": 9.1,
+   "cv": 0.353,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 12,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 97,
+   "pass": true
+  },
+  "star#0@1.25": {
+   "set": {
+    "v": "star",
+    "dens": 1.25,
+    "rate": 0.12
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 2.93,
+   "use": 0.144,
+   "view": 26.2,
+   "cv": 0.274,
+   "sc": {
+    "key": 34,
+    "use": 12,
+    "light": 0,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 68,
+   "pass": false
+  },
+  "star#1@1.25": {
+   "set": {
+    "v": "star",
+    "dens": 1.25,
+    "rate": 0.2
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 4.17,
+   "use": 0.224,
+   "view": 26,
+   "cv": 0.3,
+   "sc": {
+    "key": 35,
+    "use": 19,
+    "light": 0,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 77,
+   "pass": false
+  },
+  "alone#0@1.25": {
+   "set": {
+    "v": "alone",
+    "dens": 1.25
+   },
+   "pool": 90,
+   "seeds": 107,
+   "key": 6.87,
+   "use": 0.086,
+   "view": 6,
+   "cv": 0.172,
+   "sc": {
+    "key": 35,
+    "use": 7,
+    "light": 15,
+    "spread": 7,
+    "make": 10
+   },
+   "score": 74,
+   "pass": false
+  },
+  "alone#0@1.5": {
+   "set": {
+    "v": "alone",
+    "dens": 1.5
+   },
+   "pool": 90,
+   "seeds": 185,
+   "key": 10.63,
+   "use": 0.148,
+   "view": 6,
+   "cv": 0.14,
+   "sc": {
+    "key": 35,
+    "use": 12,
+    "light": 15,
+    "spread": 6,
+    "make": 10
+   },
+   "score": 78,
+   "pass": false
+  },
+  "pair#0@1.25": {
+   "set": {
+    "v": "pair",
+    "dens": 1.25
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 4.13,
+   "use": 0.081,
+   "view": 6,
+   "cv": 0.311,
+   "sc": {
+    "key": 35,
+    "use": 7,
+    "light": 15,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 80,
+   "pass": false
+  },
+  "pair#0@1.6": {
+   "set": {
+    "v": "pair",
+    "dens": 1.6
+   },
+   "pool": 90,
+   "seeds": 100,
+   "key": 11,
+   "use": 0.138,
+   "view": 6,
+   "cv": 0.173,
+   "sc": {
+    "key": 35,
+    "use": 12,
+    "light": 15,
+    "spread": 7,
+    "make": 10
+   },
+   "score": 79,
+   "pass": false
+  },
+  "room#0@1": {
+   "set": {
+    "v": "room",
+    "dens": 1,
+    "size": 6
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 0.27,
+   "use": 0.014,
+   "view": 6,
+   "cv": 0.264,
+   "sc": {
+    "key": 3,
+    "use": 1,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 40,
+   "pass": false
+  },
+  "room#1@1": {
+   "set": {
+    "v": "room",
+    "dens": 1,
+    "size": 4.5
+   },
+   "pool": 90,
+   "seeds": 93,
+   "key": 2.9,
+   "use": 0.063,
+   "view": 6,
+   "cv": 0.246,
+   "sc": {
+    "key": 34,
+    "use": 5,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 75,
+   "pass": false
+  },
+  "wall#0@1": {
+   "set": {
+    "v": "wall",
+    "dens": 1,
+    "rate": 0.15
+   },
+   "pool": 90,
+   "seeds": 91,
+   "key": 7.17,
+   "use": 0.515,
+   "view": 6,
+   "cv": 0.336,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 15,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 99,
+   "pass": true
+  },
+  "pot#0@1.25": {
+   "set": {
+    "v": "pot",
+    "dens": 1.25,
+    "rate": 0.42
+   },
+   "pool": 90,
+   "seeds": 90,
+   "key": 17.33,
+   "use": 0.601,
+   "view": 6,
+   "cv": 0.254,
+   "sc": {
+    "key": 35,
+    "use": 25,
+    "light": 15,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 96,
+   "pass": true
+  }
+ }
+}
