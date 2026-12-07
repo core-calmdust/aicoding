@@ -144,7 +144,7 @@ async function run() {
     await Promise.all(sets.map(S => D.intraday(m.id, S.d, S.d.t[S.a]).catch(e => { console.warn(e); S.d.hs = null; })));
     const mg = margin(), cfg = { cap: capOf(), fee: fee(), slip: slip(), lev: lev(), lot: m.lot, short: m.short || !!mg, margin: mg, seed: (Math.random() * 1e9) | 0, pop: ST.pop, gens: ST.gens, show: 10, target: ST.target };
     if (worker) worker.terminate();
-    worker = new Worker('engine.js?v=4');
+    worker = new Worker('engine.js?v=5');
     const strip = S => ({ d: { s: S.d.s, t: S.d.t, o: S.d.o, h: S.d.h, l: S.d.l, c: S.d.c, fxo: S.d.fxo, fxc: S.d.fxc, ppy: S.d.ppy, hs: S.d.hs, ho: S.d.ho, hh: S.d.hh, hl: S.d.hl, hc: S.d.hc }, a: S.a, split: S.split, b: S.b });
     const res = await new Promise((ok, ng) => {
       worker.onmessage = e => { const x = e.data; if (x.type === 'prog') setProg(0.2 + 0.8 * x.g / x.n, t('btn.running', { g: x.g, n: x.n })); else if (x.type === 'done') ok(x.res); else ng(new Error(x.msg)); };
@@ -347,9 +347,57 @@ function paperEval(x) {
   let i0 = d.t.lastIndexOf(x.start); if (i0 < 0) i0 = Math.max(0, idxOnOrAfter(d.t, x.start) - 1);
   const b = d.t.length, bot = { f: x.f, p: x.p };
   const sig = E.signals(d, bot, cfg.short);
-  if (b - 1 <= i0) return { d, wait: true, sig: sig[i0], i0 };
+  if (b - 1 <= i0) return { d, wait: true, sig: sig[i0], i0, order: nextOrder(x, d, sig[b - 1], { q: 0, last: 0, avgL: 0 }, cfg.cap, cfg) };
   const r = E.run(d, bot, i0 + 1, b, cfg), h = E.run(d, { f: 'hold', p: {} }, i0 + 1, b, cfg);
-  return { d, r, h, i0, sig: sig[b - 1], cap: cfg.cap };
+  return { d, r, h, i0, sig: sig[b - 1], cap: cfg.cap, cfg, order: nextOrder(x, d, sig[b - 1], r.r, r.M.final, cfg) };
+}
+// the order the bot would place for the next trading day (shown only: nothing is sent anywhere). Same rules as the engine:
+// it trades only when its target moved enough; size from today's close (the real fill is the next open); lot and margin limits.
+function nextOrder(x, d, tg, R, eqY, cfg) {
+  const L = d.t.length - 1, c = d.c[L], fx = d.fxc[L], mg = cfg.margin, P = x.p || {};
+  let tgt = tg !== tg ? 0 : tg; if (!cfg.short && tgt < 0) tgt = 0;
+  const last = R.last, q = R.q;
+  const move = Math.abs(tgt - last) > 0.15 || (tgt === 0) !== (last === 0) || tgt * last < 0;
+  let want = q;
+  if (move && eqY > 0) {
+    want = tgt * cfg.lev * eqY / (c * fx);
+    if (mg) { const maxQ = Math.max(0, eqY / mg.init / (c * fx)); if (Math.abs(want) > maxQ) want = Math.sign(want) * maxQ; }
+    const lot = mg ? mg.lot || 0 : cfg.lot || 0; if (lot) want = Math.trunc(want / lot) * lot;
+  }
+  const dq = want - q, after = want;
+  const entry = after && Math.sign(after) === Math.sign(q) && q ? R.avgL : c;   // new position: about today's close
+  const est = !(after && Math.sign(after) === Math.sign(q) && q);
+  const stop = after && P.sl ? entry * (after > 0 ? 1 - P.sl / 100 : 1 + P.sl / 100) : 0;
+  const take = after && P.tp ? entry * (after > 0 ? 1 + P.tp / 100 : 1 - P.tp / 100) : 0;
+  return { dq, after, q, stop, take, est, price: c, date: d.t[L], lot: mg ? mg.lot || 0 : cfg.lot || 0 };
+}
+// API-ready form of the same order (for a later step that sends it through a broker's API; not used for sending here)
+function orderJSON(x, o) {
+  const it = { symbol: x.sym, market: x.market, account: x.margin ? 'margin' : 'cash', bot: x.name, basedOnClose: dstr(o.date), orders: [] };
+  if (o.dq) it.orders.push({ side: o.dq > 0 ? 'buy' : 'sell', qty: +Math.abs(o.dq).toFixed(6), type: 'market', timing: 'next_open',
+    intent: !o.q ? 'open' : !o.after ? 'close' : Math.sign(o.q) !== Math.sign(o.after) ? 'close_and_reverse' : Math.abs(o.after) > Math.abs(o.q) ? 'add' : 'reduce' });
+  const qa = Math.abs(o.after), side = o.after > 0 ? 'sell' : 'buy';
+  if (o.after && o.stop) it.orders.push({ side, qty: +qa.toFixed(6), type: 'stop', stopPrice: +o.stop.toPrecision(6), timing: 'gtc', intent: 'stop_loss' });
+  if (o.after && o.take) it.orders.push({ side, qty: +qa.toFixed(6), type: 'limit', limitPrice: +o.take.toPrecision(6), timing: 'gtc', intent: 'take_profit' });
+  return JSON.stringify(it, null, 2);
+}
+function orderHTML(x, o, m) {
+  const unit = x.market === 'jp' || x.market === 'us' ? t('ord.sh') : t('ord.unit');
+  const qf = v => nf(Math.abs(v), o.lot ? 0 : Math.abs(v) < 10 ? 4 : 2) + unit;
+  const pf = v => nf(v, v < 10 ? 4 : v < 1000 ? 2 : 0) + (m.cur === 'USD' || (m.sym.find(z => z.s === x.sym) || {}).cur === 'USD' ? ' USD' : m.id === 'crypto' ? ' USDT' : '');
+  const pos = v => v > 0 ? t('paper.long') + ' ' + qf(v) : v < 0 ? t('paper.short') + ' ' + qf(v) : t('paper.flat');
+  let main;
+  if (!o.dq) main = `<div class="ord-l"><b>${t('ord.none')}</b><span>${t('paper.pos')}: ${pos(o.q)}</span></div>`;
+  else {
+    const kind = !o.q ? (o.after > 0 ? (x.margin ? 'ord.mBuy' : 'ord.buy') : 'ord.mSell') : !o.after ? (o.q > 0 ? (x.margin ? 'ord.mCloseL' : 'ord.sell') : 'ord.mCloseS')
+      : Math.sign(o.q) !== Math.sign(o.after) ? 'ord.flip' : Math.abs(o.after) > Math.abs(o.q) ? 'ord.add' : 'ord.reduce';
+    main = `<div class="ord-l"><b class="${o.dq > 0 ? 'up' : 'dn'}">${t(kind)} ${qf(o.dq)}</b><span>${t('ord.mkt')}</span></div>
+      <div class="ord-l"><span>${t('ord.after')}</span><span>${pos(o.after)}</span></div>`;
+  }
+  const side = o.after > 0 ? t('ord.sell') : t('ord.buy'), rl = (k, v) => `<div class="ord-l"><span>${t(k)}</span><span>${side} ${qf(o.after)} @ ${o.est ? '≈' : ''}${pf(v)}</span></div>`;
+  const rest = o.after ? (o.stop ? rl('ord.stop', o.stop) : '') + (o.take ? rl('ord.take', o.take) : '') : '';
+  return `<div class="ord"><div class="ord-h">${t('ord.h', { d: dstr(o.date) })}</div>${main}${rest}
+    <div class="ord-f"><small>${t('ord.note')}${o.est && (o.stop || o.take) ? ' ' + t('ord.est') : ''}</small><button type="button" class="mbtn" data-copy="${x.id}">${t('ord.copy')}</button></div></div>`;
 }
 function renderPaper() {
   if (!CFG) return;
@@ -364,13 +412,13 @@ function renderPaper() {
     const live = ev.d.live ? ` <span class="live">LIVE</span>` : '';
     const posTxt = q => q > 0 ? t('paper.long') : q < 0 ? t('paper.short') : t('paper.flat');
     const stop = `<button type="button" class="mbtn" data-stop="${x.id}">${t('paper.stop')}</button>`;
-    if (ev.wait) return `<div class="pc">${head}<div class="big">${yen(x.cap || CAP0)}</div><div class="row"><span>${t('paper.start', { d: dstr(x.start) })}${live}</span></div><div class="row"><span>${t('paper.wait')}</span><b>${t('paper.next')}: ${posTxt(ev.sig)}</b></div>${stop}</div>`;
+    if (ev.wait) return `<div class="pc">${head}<div class="big">${yen(x.cap || CAP0)}</div><div class="row"><span>${t('paper.start', { d: dstr(x.start) })}${live}</span></div><div class="row"><span>${t('paper.wait')}</span></div>${orderHTML(x, ev.order, m)}${stop}</div>`;
     const M = ev.r.M, HM = ev.h.M, n = ev.r.r.eq.length;
     return `<div class="pc">${head}<div class="big ${cls(M.ret)}">${yen(M.final)}</div>
       <div class="row"><span>${t('paper.start', { d: dstr(x.start) })} · ${t('paper.days', { n })}${live}</span><b class="${cls(M.ret)}">${pct(M.ret, 2)}</b></div>
       <div class="row"><span>${t('paper.vs')}</span><b class="${cls(HM.ret)}">${pct(HM.ret, 2)}</b></div>
       <div class="row"><span>${t('paper.pos')}</span><b>${posTxt(ev.r.r.q)}</b></div>
-      <canvas height="70" style="height:70px" data-pc="${x.id}"></canvas>${stop}</div>`;
+      <canvas height="70" style="height:70px" data-pc="${x.id}"></canvas>${orderHTML(x, ev.order, m)}${stop}</div>`;
   }).join('');
   $('#paperUpd').textContent = newest ? t('paper.upd', { d: newest.replace('T', ' ').slice(0, 16) + ' UTC' }) : '';
   a.forEach(x => { const cv = el.querySelector(`canvas[data-pc="${x.id}"]`); if (!cv) return; const ev = paperEval(x); if (!ev || ev.wait) return; mini(cv, ev.r.r.eq, ev.h.r.eq, ev.cap); });
@@ -384,7 +432,12 @@ function mini(cv, e1, e2, CAP) {
   const line = (arr, col, dash) => { g.strokeStyle = col; g.lineWidth = 1.8; g.setLineDash(dash ? [4, 3] : []); g.beginPath(); g.moveTo(X(0) - (arr.length < 2 ? w : 0), Y(CAP)); arr.forEach((v, i) => g.lineTo(X(i), Y(v))); g.stroke(); };
   line(e2, '#9fb0ba', true); line(e1, '#4fd8bd'); g.setLineDash([]);
 }
-$('#plist').addEventListener('click', e => { const b = e.target.closest('[data-stop]'); if (!b) return; saveP(loadP().filter(x => x.id !== b.dataset.stop)); renderPaper(); });
+$('#plist').addEventListener('click', e => {
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const x = loadP().find(z => z.id === cp.dataset.copy), ev = x && paperEval(x); if (!ev || ev.wait) return;
+    const txt = orderJSON(x, ev.order), done = () => { cp.textContent = t('ord.copied'); setTimeout(() => { cp.textContent = t('ord.copy'); }, 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => {}); return; }
+  const b = e.target.closest('[data-stop]'); if (!b) return; saveP(loadP().filter(x => x.id !== b.dataset.stop)); renderPaper(); });
 // live crypto: refresh every minute while the paper page is visible
 setInterval(() => { if (document.hidden || !$('#pg-paper').classList.contains('on')) return; if (loadP().some(x => x.market === 'crypto')) refreshPaper(true); }, 60000);
 
