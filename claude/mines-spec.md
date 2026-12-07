@@ -145,3 +145,6 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
 
 ## クリアのカードの位置・鍵の案内（2026-12-07 ユーザー「CLEARのボックスを中央に」「鍵の案内が最下部で見切れる」）
 - クリアの結果カードは上のバーと下の帯を除いた空きの中央（shared/clearcenter.js、検査 tools/clear-center.js）。鍵の LEVEL・ステージ・変わり種の案内は押した札のそば、画面の中に収める（toastHome(文, 札)、検査 tools/lock-toast.js）。共通ルールは addendum。
+
+## ランキングのタブ（2026-12-07 ユーザー「タブを左右いっぱいに」）
+- 今日のランキングのタブは見出しの下の行に、カードの左右いっぱい・等分。共通ルールは addendum、検査 tools/tab-rows.js。
