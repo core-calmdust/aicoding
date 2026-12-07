@@ -1,5 +1,5 @@
 /* はちみつスイーパー 変わり種 — the boards of the variant sets (mines/variants.json). The rules are the ones that passed
-   tools/var-eval.js (score ≥ 70: far 遠見の花 · line 光の道 · prank いたずら数字), each with its best setting there.
+   tools/var-eval.js (score ≥ 70: far 遠見の花 · line 光の道; prank いたずら数字 passed too but was taken out 2026-12-08: a number that may be one off can't be read in a straight line), each with its best setting there.
    A set is 30 boards in three sizes (10 each, small → large). Each size: a pool five times as big (claude/puzzle-fun-score.md: 3× or more);
    the first size takes boards spread from the gentlest to the middle of its pool (all use the rule three times or more: they teach it), the others the boards with the
    most "I see!" moments (the rule and two clues or more), and each size is ordered easy → hard. Every board is solved by
@@ -10,7 +10,6 @@ const E = require('../engine.js'), V = require('../variant.js');
 const SETS = [
   { k: 'far', o: { rate: .22 }, dens: 1 },
   { k: 'line', o: { rate: .28 }, dens: 1.25 },
-  { k: 'prank', o: { rate: .4 }, dens: 1.25 },
 ];
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
 const PER = 10, POOL = 5;
