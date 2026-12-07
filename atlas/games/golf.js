@@ -145,8 +145,8 @@
     css();
     const S = stageSum(), nx = dailyNext(), nxh = H() && nx ? H().holes[nx] : null;
     const ci = nxh ? COURSES.indexOf(nxh.th) : 0, hn = nx ? +nx.split('-')[1] : 1;
-    return `<button type="button" class="mxb gfstg" data-hbbook="1"><span class="pic"><img src="${shotImg(COURSES[Math.max(0, ci)])}" alt=""></span><span class="tx"><b>${esc(tx(lang, 'stages'))}</b><small>${esc(tx(lang, 'stageSub', { a: S.a, b: S.b, s: S.s }))}</small><span class="gfbar"><i style="width:${S.b ? S.a / S.b * 100 : 0}%"></i></span></span></button>`
-      + (nx ? `<button type="button" class="mxb gfstg" data-daily="${esc(nx)}"><span class="tx"><b>▶ ${esc(tx(lang, 'cont'))}</b><small>${esc(tx(lang, 'c_' + COURSES[Math.max(0, ci)]))} · ${esc(tx(lang, 'holeN', { n: hn }))} · PAR ${nxh ? nxh.par : ''}</small></span></button>` : '');
+    // (2026-12-07 ユーザー：「続きから」を無くしてコンパクトに) one card: the picture of the course you are on, the count; the bar is the table's own, under it
+    return `<button type="button" class="mxb gfstg" data-hbbook="1"><span class="pic"><img src="${shotImg(COURSES[Math.max(0, ci)])}" alt=""></span><span class="tx"><b>${esc(tx(lang, 'stages'))}</b><small>${esc(tx(lang, 'stageSub', { a: S.a, b: S.b, s: S.s }))}</small></span></button>`;
   }
   function dailyDone() { return false; }
   // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
