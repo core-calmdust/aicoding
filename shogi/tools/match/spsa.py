@@ -147,6 +147,8 @@ Y4 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,8
 _y4 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y4.split(',')))
 TABLES['v9c'] = [(n, k, _y4.get(k, d), min(lo, _y4.get(k, d)), max(hi, _y4.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9b']]
 V9C_BASE = ','.join(f'{k}={v}' for k, v in _y4.items() if k not in [t[1] for t in TABLES['v9c']])
+# (2026-12-07) the third round's values (200000 nodes to YaneuraOu's 100000) with the good-capture threshold (13 = 100): doc 0.77. test --set y5
+Y5 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=5,76=57,77=46,79=3,86=76,88=67,87=221,89=390,93=433,95=39,96=16,97=170,98=3055,99=224,100=305,101=181,102=45,103=157,104=66,105=14,81=3898,9=7459,43=119,17=248,2=47,1=20,112=368,114=239,116=111,78=187,80=114,20=26,13=100"
 
 PARAMS = TABLES['v4']
 
@@ -219,6 +221,7 @@ def main():
     if getattr(a, 'set', None) == 'y2': a.set = Y2
     if a.base == 'v9b': a.base = V9B_BASE
     if a.base == 'v9c': a.base = V9C_BASE
+    if getattr(a, 'set', None) and a.set.startswith('y5'): a.set = Y5 + a.set[2:]
     if getattr(a, 'set', None) and a.set.startswith('y4'): a.set = Y4 + a.set[2:]   # search v9 after the second round (doc 0.74)
     if getattr(a, 'set', None) and a.set.startswith('y3'): a.set = Y3 + a.set[2:]   # y3 or y3,k=v,..
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
