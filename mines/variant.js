@@ -269,12 +269,22 @@ function vchord(P, st, i) {
   hid.forEach(j => E.reveal(P, st, j).forEach(o => { out.push({ i: o.i, d: o.d + 1 }); }));
   return out;
 }
+// the shape mark (つながり・ばらばら) a step leans on: the one of the numbers it reads whose mark, taken away, would leave less
+// decided (−1: the counts alone say it — the hint then speaks of the numbers only)
+function shapeUse(P, K, s) {
+  const ms = (s.from || []).filter(i => P.mk[i] === 10 || P.mk[i] === 11); if (!ms.length) return -1;
+  const cons = consOf(P, K).filter(C => s.from.includes(C.at)), cnt = r => { if (!r) return 0; const f = forcedOf(r); return f.safe.length + f.mines.length; };
+  const all = cnt(enumC(cons, 900000));
+  for (const m of ms) if (cnt(enumC(cons.map(C => C.at === m ? Object.assign({}, C, { pred: null }) : C), 900000)) < all) return m;
+  return -1;
+}
 function vhint(P, st) {
   for (let i = 0; i < P.N; i++) if (st.flag[i] && !P.mines[i] && (P.view[i].some(j => st.open[j]) || P.nb[i].some(j => st.open[j]) || P.zid[i] >= 0)) return { tech: 0, wrongFlag: i, safe: [], mines: [], from: [] };
   const K = E.knowFrom(P, st.open);
   const s = step(P, K); if (!s) return null;
+  s.shape = shapeUse(P, K, s);
   s.mines = s.mines.filter(i => !st.flag[i]);
-  if (!s.safe.length && !s.mines.length) { const K2 = new Uint8Array(K); for (let i = 0; i < P.N; i++) if (st.flag[i] && P.mines[i]) K2[i] = 2; const s2 = step(P, K2); if (s2) { s2.mines = s2.mines.filter(i => !st.flag[i]); return s2; } }
+  if (!s.safe.length && !s.mines.length) { const K2 = new Uint8Array(K); for (let i = 0; i < P.N; i++) if (st.flag[i] && P.mines[i]) K2[i] = 2; const s2 = step(P, K2); if (s2) { s2.shape = shapeUse(P, K2, s2); s2.mines = s2.mines.filter(i => !st.flag[i]); return s2; } }
   return s;
 }
 
