@@ -325,7 +325,7 @@ function openAch(tab) {
 /* ---------------- titles dialog ---------------- */
 function openTitles() {
   const cur = titleNow();
-  dialog(`<div class="dh"><h3>${esc(t('titlePick'))}</h3></div><div class="db"><div class="ttl">${TITLES.map(([k]) => { const o = titleOpen(k); return `<button type="button" data-t="${k}" class="${k === cur ? 'on' : ''}" ${o ? '' : 'disabled'}>${o ? '' : '🔒 '}${esc(t('tt.' + k))}</button>`; }).join('')}</div><p class="note">${esc(t('titleLock'))}</p></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => C.refresh());
+  dialog(`<div class="dh"><h3>${esc(t('titlePick'))}</h3></div><div class="db"><div class="ttl">${TITLES.map(([k]) => { const o = titleOpen(k); return `<button type="button" data-t="${k}" class="${k === cur ? 'on' : ''}" ${o ? '' : 'disabled'}>${o ? '' : '🔒\u00a0'}${esc(t('tt.' + k))}</button>`; }).join('')}</div><p class="note">${esc(t('titleLock'))}</p></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, '', () => C.refresh());
   $$('#dlg .ttl button').forEach(b => b.onclick = () => { S.title = b.dataset.t; save(); SFX.tap(); $$('#dlg .ttl button').forEach(x => x.classList.toggle('on', x === b)); });
 }
 
