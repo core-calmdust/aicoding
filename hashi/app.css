@@ -1417,3 +1417,6 @@ html{scroll-padding-top:calc(var(--topH,56px) + 8px)}
   .hbtns .btn.big{min-height:40px;padding:0 16px;font-size:15px}   /* (2026-12-06 ユーザー「40」) */
 }
 .hdemo-tag:empty{display:none}
+
+/* (2026-12-07) a lock message beside the tapped card (toastHome(s, card)): placed by top, inside the screen */
+.htoast.at{transform:translate(-50%,6px)}.htoast.at.on{transform:translate(-50%,0)}

@@ -106,3 +106,6 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 - `atlas/historia/<14言語>/slither.json`・`atlas/historia/s/slither.json`（tools/historia-src.py で生成）。雑誌での誕生（1989年6月・26号・読者の2作を編集部が組み合わせ）、年表（2000・2006・2007 のゲーム化）、輪を描く図、呼び名と盤、数字で見る、知ってた？。商標の名前は使わない。案内役は `av/ringsnake-0`。
 
 - **今日の問題のランキングは1回目だけ**（2026-12-07 ユーザー「今日の問題のランキングは1回目だけ登録できる（2回目以降は無効、全てのゲーム）」）：その日の最初のクリアのタイムだけを登録する（online.js `putDaily` は記録があれば書かない、ルールも `!data.exists()`）。端末の記録は `t`＝ベスト（画面の表示用）、`f`＝1回目のタイム（ランキングに出す値）。
+
+## クリアのカードの位置・鍵の案内（2026-12-07 ユーザー「CLEARのボックスを中央に」「鍵の案内が最下部で見切れる」）
+- クリアの結果カードは上のバーと下の帯を除いた空きの中央（shared/clearcenter.js、検査 tools/clear-center.js）。鍵の LEVEL・ステージ・変わり種の案内は押した札のそば、画面の中に収める（toastHome(文, 札)、検査 tools/lock-toast.js）。共通ルールは addendum。
