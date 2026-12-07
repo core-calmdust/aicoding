@@ -2352,9 +2352,44 @@ static TLS i32 exclude[1000]; static TLS int nExclude = 0;
 EXPORT(exclude_ptr) i32 *exclude_ptr(void) { return exclude; }
 EXPORT(set_exclude) void set_exclude(int n) { nExclude = n; }
 
+/* Thinking on a clock (2026-12-08; the ideas and the starting numbers: Stockfish / YaneuraOu, the code is ours).
+   clock_begin(left, inc, byoyomi, ply, margin) (ms) sets the time this move should take (tmOpt) and returns the most it
+   may take; the next root_search(max, 0, nodes) then stops after an iteration once the time spent passes
+     tmOpt x falling (the value is below the last move's and the one of 4 iterations ago: longer)
+           x stable  (the best move has not changed for 9 iterations: shorter; this move after a short one: longer)
+           x unsure  (the best move changed in the last iterations: longer).
+   TM[0] = 0: the plain share that was there before (inc + left / 25, an iteration is not started after 55% of it).
+   TM: 1 our moves still to come at the start, 10 fewer per 100 plies, 2 at least; 3 the most = this % of tmOpt, 4 and
+   at most this % of the main time left; 5 / 6 / 7 the three factors on; 8 % of the byoyomi in tmOpt; 9 % scale of the
+   value differences of the falling factor. */
+static int TM[16] = { 1, 50, 14, 500, 30, 1, 1, 1, 60, 100, 45 };
+EXPORT(set_tm) void set_tm(int k, int v) { if (k >= 0 && k < 16) TM[k] = v; }
+static TLS double tmOpt, tmPrevScore = 1e9, tmPrevRed = 0.85, tmChg, tmIt[4], tmLastRed; static TLS int tmBest, tmBestDepth, tmN;
+EXPORT(clock_begin) double clock_begin(double left, double inc, double byo, int ply, double margin) {
+  double hard = left + byo - margin, mx; if (hard < 10) hard = 10;
+  if (!TM[0]) { tmOpt = 0; mx = inc + left / 25 + byo * 0.9; if (mx > hard) mx = hard; if (mx < 10) mx = 10; return mx; }
+  double mtg = TM[1] - ply * TM[10] / 100.0; if (mtg < TM[2]) mtg = TM[2];
+  double avail = left + inc * (mtg - 1) - margin; if (avail < 0) avail = 0;
+  double opt = avail / mtg + byo * TM[8] / 100.0, cap = left * TM[4] / 100.0 + byo - (byo > 0 ? margin : 0);
+  mx = opt * TM[3] / 100.0; if (mx > cap) mx = cap; if (mx > hard) mx = hard; if (mx < 10) mx = 10;
+  if (opt > mx) opt = mx;
+  tmOpt = opt; return mx;
+}
+static int tmStop(int depth, double score, double el) {   /* after an iteration: enough time spent on this move? */
+  if (res[0] != tmBest) { if (tmBest) tmChg += 1; tmBest = res[0]; tmBestDepth = depth; }
+  double fe = 1, red = 1, ins = 1;
+  if (TM[5]) { const double pa = tmPrevScore < 1e8 ? tmPrevScore : score, i4 = tmN >= 4 ? tmIt[tmN & 3] : score;
+    fe = (11.4 + (2.03 * (pa - score) + 0.97 * (i4 - score)) * TM[9] / 100.0) / 100.0; if (fe < 0.58) fe = 0.58; if (fe > 1.67) fe = 1.67; }
+  tmLastRed = tmBestDepth + 8 < depth ? 1.486 : 0.705;
+  if (TM[6]) red = (1.454 + tmPrevRed) / (2.159 * tmLastRed);
+  if (TM[7]) ins = 0.993 + 1.852 * tmChg;
+  tmIt[tmN & 3] = score; tmN++; tmChg *= 0.5;
+  return el > tmOpt * fe * red * ins;
+}
 EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   double t0 = js_now();
   stopFlag = 0; nodes = 0;
+  if (tmOpt > 0) { tmChg = 0; tmBest = 0; tmBestDepth = 0; tmN = 0; tmLastRed = 0.705; }
   deadline = timeMs > 0 ? t0 + timeMs : 0;
   nodeLimit = nodeLim;
 #ifdef MT
@@ -2441,7 +2476,8 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
 #endif
     js_progress(depth, score, nodes, res + 4, pl);
     if ((score < 0 ? -score : score) > MATE - MAXPLY && depth > 3) break;
-    if (deadline > 0 && js_now() - t0 > (deadline - t0) * (P[15] ? P[15] / 100.0 : 0.55)) break;
+    if (tmOpt > 0) { if (tmStop(depth, score, js_now() - t0)) break; }
+    else if (deadline > 0 && js_now() - t0 > (deadline - t0) * (P[15] ? P[15] / 100.0 : 0.55)) break;
     if (nRoot == 1 && depth >= 2) break;
 #ifdef MT
     if (gStop) break;
@@ -2468,6 +2504,7 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   }
 #endif
   res[2] = nodes;
+  if (tmOpt > 0) { tmPrevScore = resScore; tmPrevRed = tmLastRed; tmOpt = 0; }   /* (the clock: carried to our next move) */
   return res[0];
 }
 /* analyze: every root move with a full window; results in rootM/rootS (sorted) */
@@ -2660,7 +2697,7 @@ EXPORT(init) void init(void) {
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
+EXPORT(reset_search) void reset_search(void) { tmPrevScore = 1e9; tmPrevRed = 0.85; tmOpt = 0; memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
 #ifdef NATIVE
   memset(corrH, 0, sizeof corrH);
 #endif
