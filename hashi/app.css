@@ -148,7 +148,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 body{--hfb:#0a1712}
 #play{height:100svh;display:flex;flex-direction:column;background:var(--hfb);transition:background-color .8s}
 .pboard{--board:var(--hfb);--text:#e8edf6;--mute:#a3aec2;--card:color-mix(in srgb,var(--hfb),#fff 9%);--line:rgba(255,255,255,.14)}
-.pbar{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%);flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;background:var(--bar);color:#fff;padding:max(8px,env(safe-area-inset-top)) 12px 10px;border-radius:0 0 22px 22px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 30%,transparent)}
+.pbar{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%);flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--bar);color:#fff;padding:max(8px,env(safe-area-inset-top)) 12px 10px;border-radius:0 0 22px 22px;box-shadow:0 4px 16px color-mix(in srgb,var(--bar) 30%,transparent)}
 .pb{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:#fff}.pb svg{width:24px;height:24px;stroke-width:2.4}
 .pb:active{background:rgba(255,255,255,.16)}
 .pinfo{display:flex;justify-content:center;align-items:center;gap:22px}
@@ -1443,3 +1443,9 @@ html{scroll-padding-top:calc(var(--topH,56px) + 8px)}
 .dsech > .segs button{flex:1 1 0;min-width:0;text-align:center;justify-content:center;overflow:hidden;text-overflow:ellipsis}   /* (only this row: the settings' .segs stay beside their label) */
 .rtabs button{flex:1 1 0;min-width:0;text-align:center;padding-inline:4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}   /* (a long word wraps in its tab, never cut) */
 @media (max-width:480px){.rtabs button{font-size:14px}}
+
+/* 上の帯の値は1行（2026-12-07 ユーザー「ひとふでででむずかしいが折り返し」：「むずかし／い」と折れていた）。中央の列は残りの幅だけ使い（.pbar の minmax(0,1fr)）、
+   入らなければ app.js の fitBar が値の文字を小さくする（ラベルの字間 → 区切りの間 → 値を同じ割合で、いちばん大きい値が 14px まで）。 */
+#play .pinfo{min-width:0}
+#play .pinfo>div{flex:none}
+#play .pinfo b,#play .pinfo small{white-space:nowrap}
