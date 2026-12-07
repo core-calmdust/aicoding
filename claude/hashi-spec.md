@@ -101,3 +101,5 @@ URL: https://core-calmdust.github.io/aicoding/hashi/ ／ 2026-12-04 ALPHA 公開
 
 ## 道具（hashi/tools/）
 - test.js・quality.js・layout.js・gen-stages.js・gen-variants.js・build-i18n.js（`i18n-src.js` が正。共通の文はひとふでラインの i18n から一度だけ取り込む）・boardtest.html（盤だけの確認）。
+
+- **今日の問題のランキングは1回目だけ**（2026-12-07 ユーザー「今日の問題のランキングは1回目だけ登録できる（2回目以降は無効、全てのゲーム）」）：その日の最初のクリアのタイムだけを登録する（online.js `putDaily` は記録があれば書かない、ルールも `!data.exists()`）。端末の記録は `t`＝ベスト（画面の表示用）、`f`＝1回目のタイム（ランキングに出す値）。

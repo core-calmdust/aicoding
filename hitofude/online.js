@@ -64,11 +64,11 @@ window.HitoOnline = {
   get available() { return !!CFG || MOCK; },
   get uid() { return uid; },
   init,
-  // today's puzzles: the best time stays (the rules only accept a faster one)
+  // today's puzzles: the first clear of the day counts (write once: a later time is not taken — 2026-12-07)
   async putDaily(date, k, v) {
     await init();
     const path = `hito/d/${date}/${k}/${uid}`, old = await db.get(path);
-    if (old && old.t <= v.t) return false;
+    if (old) return false;
     await db.set(path, { n: clean(v.n), i: v.i | 0, t: Math.max(1500, Math.round(v.t)) }); return true;
   },
   async putStars(v) { await init(); await db.set(`hito/s/${uid}`, { n: clean(v.n), i: v.i | 0, s: Math.max(0, Math.min(1440, v.s | 0)) }); },
