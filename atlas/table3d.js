@@ -2432,7 +2432,7 @@
       quietKey = kq; dirty = false;
     } else if (!moving && !dirty && now > kickUntil) return more();   // nothing changed: no frame (the showcase's turntable counts as moving)
     if (BO_OK && mode === 'play' && !museumOn && !quietOn && cur && !glide && camTo > .999 && !ticking) boardPass(now);
-    else { bo.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } R.render(scene, cam); }
+    else { bo.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } if (!(fxOn && mode === 'play' && !museumOn && fxPass())) R.render(scene, cam); }
     lastDraw = now; dbgTick(now); if (now > kickUntil) dirty = false;
     if (DOF_OK && mode === 'view' && !museumOn && !quietOn) dof();
     return more();
@@ -2515,6 +2515,55 @@
     cam.layers.set(0); scene.background = bg; R.autoClear = at; R.shadowMap.autoUpdate = au;
   }
   const DOF_OK = !COARSE && !LITE && !/[?&]nodof\b/.test(location.search);
+  // (2026-12-07 ユーザー：シェーダーで画面効果を入れてよりリッチに・オプションでON/OFF) Table3D.fx(on): the frame is drawn into a float
+  // target and finished by one shader — a soft glow off what is bright (bloom), the far top and the near bottom of the picture a
+  // little out of focus (a diorama's tilt-shift), a touch more colour, darker corners; the tone curve and sRGB come last, as on
+  // the plain path. Only on the path without the board pass (a game that fills the screen with its own scenery: フリックリンクス).
+  // Cost: the scene once (4× MSAA), five small blurs at half / quarter size, one full-screen pass. Any failure turns it off.
+  let fxOn = false, fxS = null, fxM = null, fxBad = false;
+  function fxInit(w, h) {
+    const TT = T();
+    if (fxS && fxS.w === w && fxS.h === h) return fxS;
+    if (fxS) fxS.all.forEach(x => x.dispose());
+    const o = { minFilter: TT.LinearFilter, magFilter: TT.LinearFilter, type: TT.HalfFloatType, depthBuffer: false, stencilBuffer: false };
+    const rt = new TT.WebGLRenderTarget(w, h, Object.assign({}, o, { depthBuffer: true, samples: 4 }));
+    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
+    const a = new TT.WebGLRenderTarget(hw, hh, o), b = new TT.WebGLRenderTarget(hw, hh, o), c = new TT.WebGLRenderTarget(qw, qh, o), d = new TT.WebGLRenderTarget(qw, qh, o);
+    if (!fxM) {
+      const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', mk = (u, fs) => new TT.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
+      const blur = mk({ t: { value: null }, d: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * .2270; '
+        + 'c += (texture2D(t, vUv + d * 1.3846) + texture2D(t, vUv - d * 1.3846)) * .3162; c += (texture2D(t, vUv + d * 3.2308) + texture2D(t, vUv - d * 3.2308)) * .0703; gl_FragColor = c; }');
+      const bright = mk({ t: { value: null } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(8.)); float l = dot(c, vec3(.2126, .7152, .0722)); gl_FragColor = vec4(c * smoothstep(.7, 1.7, l), 1.); }');
+      const comp = mk({ t: { value: null }, s: { value: null }, b: { value: null } }, 'uniform sampler2D t, s, b; varying vec2 vUv; void main(){ vec2 p = vUv * 2. - 1.; '
+        + 'vec3 c = texture2D(t, vUv).rgb; '
+        + 'float m = smoothstep(.72, 1.05, p.y) * .7 + smoothstep(-.78, -1.05, p.y) * .45; c = mix(c, texture2D(s, vUv).rgb, m); '   // the far top and the near bottom: out of focus
+        + 'c += texture2D(b, vUv).rgb * .5; '                                                                                   // the glow
+        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.1); '                                              // a touch more colour
+        + 'c *= 1. - .3 * smoothstep(.7, 1.55, length(p)); '                                                                     // darker corners
+        + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}');
+      const qs = new TT.Scene(), qm = new TT.Mesh(new TT.PlaneGeometry(2, 2), blur); qm.frustumCulled = false; qs.add(qm);
+      fxM = { blur, bright, comp, qs, qm, qc: new TT.OrthographicCamera(-1, 1, 1, -1, 0, 1), v: new TT.Vector2() };
+    }
+    return fxS = { w, h, rt, a, b, c, d, all: [rt, a, b, c, d] };
+  }
+  function fxOff() { if (fxS) { fxS.all.forEach(x => x.dispose()); fxS = null; } }
+  function fxPass() {   // → true when the frame was drawn
+    if (fxBad || !R || !R.capabilities || R.capabilities.isWebGL2 === false) return false;
+    try {
+      const TT = T(); if (!fxM) fxM = null; const sz = R.getDrawingBufferSize((fxM && fxM.v) || new TT.Vector2()), S = fxInit(sz.x, sz.y), M = fxM;
+      const draw = (mat, to) => { M.qm.material = mat; R.setRenderTarget(to); R.render(M.qs, M.qc); };
+      R.setRenderTarget(S.rt); R.render(scene, cam);
+      const sm = R.shadowMap.autoUpdate, sn = R.shadowMap.needsUpdate; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false;
+      M.blur.uniforms.t.value = S.rt.texture; M.blur.uniforms.d.value.set(1.5 / S.a.width, 0); draw(M.blur, S.a);
+      M.blur.uniforms.t.value = S.a.texture; M.blur.uniforms.d.value.set(0, 1.5 / S.a.height); draw(M.blur, S.b);
+      M.bright.uniforms.t.value = S.b.texture; draw(M.bright, S.c);
+      M.blur.uniforms.t.value = S.c.texture; M.blur.uniforms.d.value.set(1.6 / S.c.width, 0); draw(M.blur, S.d);
+      M.blur.uniforms.t.value = S.d.texture; M.blur.uniforms.d.value.set(0, 1.6 / S.c.height); draw(M.blur, S.c);
+      M.comp.uniforms.t.value = S.rt.texture; M.comp.uniforms.s.value = S.b.texture; M.comp.uniforms.b.value = S.c.texture; draw(M.comp, null);
+      R.shadowMap.autoUpdate = sm; R.shadowMap.needsUpdate = sn;
+      return true;
+    } catch (e) { fxBad = true; try { R.setRenderTarget(null); } catch (e2) {} fxOff(); console.error('Table3D.fx', e); return false; }
+  }
   let dofS = null;
   function dofInit(w, h) {
     const TT = T();
@@ -2726,5 +2775,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { fx: on => { fxOn = !!on; if (!fxOn) fxOff(); kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
