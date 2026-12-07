@@ -64,11 +64,11 @@ window.SlitherOnline = {
   get available() { return !!CFG || MOCK; },
   get uid() { return uid; },
   init,
-  // today's puzzles: the best time stays (the rules only accept a faster one)
+  // today's puzzles: the first clear of the day counts (write once: a later time is not taken — 2026-12-07)
   async putDaily(date, k, v) {
     await init();
     const path = `slit/d/${date}/${k}/${uid}`, old = await db.get(path);
-    if (old && old.t <= v.t) return false;
+    if (old) return false;
     // v: 3 — a time of the puzzles made from their entrances (2026-12-07; the release day's board shows only these)
     await db.set(path, Object.assign({ n: clean(v.n), i: v.i | 0, t: Math.max(1500, Math.round(v.t)) }, v.v ? { v: v.v | 0 } : {})); return true;
   },

@@ -801,13 +801,13 @@ function cleared() {
     save();
   } else {
     const day = DD.days[G.date] = DD.days[G.date] || {}, r = day[G.tier];
-    first = !r; if (!r || ms < r.t) { day[G.tier] = { t: ms, h: G.hintUsed }; best = !!r; }
+    first = !r; if (!r || ms < r.t) { day[G.tier] = { t: ms, h: G.hintUsed, f: r ? (r.f != null ? r.f : r.t) : ms }; best = !!r; }   // (2026-12-07 ユーザー「今日の問題のランキングは1回目だけ登録できる（2回目以降は無効、全てのゲーム）」) the first clear of the day is the time on the board: f = that time (t stays the best time, shown on the page)
     // the streak: days with at least one of today's puzzles cleared
     if (first && Object.keys(day).length === 1) { const y = new Date(); y.setDate(y.getDate() - 1); const p = n => String(n).padStart(2, '0'), yd = `${y.getFullYear()}-${p(y.getMonth() + 1)}-${p(y.getDate())}`; DD.streak = DD.last === yd ? (DD.streak || 0) + 1 : (DD.last === G.date ? DD.streak : 1); DD.last = G.date; DD.best = Math.max(DD.best || 0, DD.streak); }
     if (first) { DB.hints = Math.min(99, DB.hints + 1); gain = 1; save(); }
     // today's puzzle, the first clear: coins with the streak bonus
     if (first && M) { const c = M.dailyCoins(G.tier, G.hintUsed, DD.streak || 1); coins = c.total; cBonus = c.bonus; }
-    saveD(); pushDaily(G.tier, ms);
+    saveD(); if (first) pushDaily(G.tier, ms);
   }
   const ov = $('#clearOv'), nxt = G.mode === 'stage' ? nextStage(G.l, G.s) : G.mode === 'var' ? (G.s + 1 < vSet(G.vk).s.length ? [G.vk, G.s + 1] : null) : (['e', 'm', 'h'][['e', 'm', 'h'].indexOf(G.tier) + 1] || null);
   const bestMs = G.mode === 'stage' ? DB.st[stKey(G.l, G.s)].t : G.mode === 'var' ? DB.vst[G.vk + '-' + (G.s + 1)].t : DD.days[G.date][G.tier].t;
@@ -1032,11 +1032,11 @@ async function loadRank(k) {
   L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`; me.innerHTML = '';
   const isS = k === 's', path = isS ? 'hito/s' : `hito/d/${today()}/${k}`;
   try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.t }).catch(() => {}); } }
+    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t }).catch(() => {}); } }
     const rows = await ON.top(path, 50, isS ? 's' : 't', !isS);
     if ($('#rList') !== L) return;
     L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
-    if (!DB.name) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].t); }); setTimeout(() => loadRank(k), 600); }; }
+    if (!DB.name) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t); }); setTimeout(() => loadRank(k), 600); }; }
     else { const m = await ON.mine(path, isS ? 's' : 't', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : ''; }
   } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
 }
