@@ -109,8 +109,8 @@ function reveal(P, st, i) {
   st.open[i] = 1; st.opened++;
   for (let k = 0; k < q.length; k++) {
     const c = q[k], d = dist.get(c); out.push({ i: c, d });
-    if (P.num[c] !== 0 || (P.stop && P.stop[c])) continue;   // (変わり種 variant.js) a bud, a sunflower, a prank or a beam never spreads
-    for (const j of P.nb[c]) if (!st.open[j] && !st.flag[j] && !P.mines[j]) { st.open[j] = 1; st.opened++; dist.set(j, d + 1); q.push(j); }
+    if (P.num[c] !== 0 || (P.stop && P.stop[c])) continue;   // (変わり種 variant.js) a special cell never spreads; a 0 spreads only to what it counts (P.fnb: walls)
+    for (const j of (P.fnb || P.nb)[c]) if (!st.open[j] && !st.flag[j] && !P.mines[j]) { st.open[j] = 1; st.opened++; dist.set(j, d + 1); q.push(j); }
   }
   return out;
 }

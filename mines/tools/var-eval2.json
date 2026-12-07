@@ -1,0 +1,987 @@
+{
+ "line": 70,
+ "best": {
+  "star": {
+   "key": "star#21",
+   "set": {
+    "v": "star",
+    "dens": 1.25,
+    "rate": 0.2,
+    "rule": "star"
+   },
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.235,
+   "aha": 3.37,
+   "mix": 0.076,
+   "cv": 0.24,
+   "meanD": 18.1,
+   "sc": {
+    "use": 20,
+    "aha": 30,
+    "mix": 9,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 79,
+   "pass": true,
+   "sec": 199
+  },
+  "axis": {
+   "key": "axis#21",
+   "set": {
+    "v": "axis",
+    "dens": 1.25,
+    "rate": 0.28,
+    "rule": "axis"
+   },
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.298,
+   "aha": 2.73,
+   "mix": 0.07,
+   "cv": 0.218,
+   "meanD": 19.4,
+   "sc": {
+    "use": 26,
+    "aha": 27,
+    "mix": 8,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 80,
+   "pass": true,
+   "sec": 12
+  },
+  "ring": {
+   "key": "ring#20",
+   "set": {
+    "v": "ring",
+    "dens": 1,
+    "rate": 0.22,
+    "rule": "ring"
+   },
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.313,
+   "aha": 2.63,
+   "mix": 0.073,
+   "cv": 0.316,
+   "meanD": 17.5,
+   "sc": {
+    "use": 27,
+    "aha": 26,
+    "mix": 8,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 85,
+   "pass": true,
+   "sec": 0
+  },
+  "fan": {
+   "key": "fan#20",
+   "set": {
+    "v": "fan",
+    "dens": 1,
+    "rate": 0.3,
+    "rule": "fan"
+   },
+   "pool": 150,
+   "seeds": 159,
+   "use": 0.311,
+   "aha": 0.5,
+   "mix": 0.032,
+   "cv": 0.231,
+   "meanD": 13.7,
+   "sc": {
+    "use": 27,
+    "aha": 5,
+    "mix": 4,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 56,
+   "pass": false,
+   "sec": 1
+  },
+  "wall": {
+   "key": "wall#10",
+   "set": {
+    "v": "wall",
+    "dens": 1,
+    "rate": 0.15,
+    "rule": "wall"
+   },
+   "pool": 150,
+   "seeds": 156,
+   "use": 0.576,
+   "aha": 1.13,
+   "mix": 0.042,
+   "cv": 0.237,
+   "meanD": 11.8,
+   "sc": {
+    "use": 30,
+    "aha": 11,
+    "mix": 5,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 66,
+   "pass": false,
+   "sec": 1
+  },
+  "rows": {
+   "key": "rows#21",
+   "set": {
+    "v": "rows",
+    "dens": 1.25,
+    "rate": 0.5,
+    "rule": "rows"
+   },
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.065,
+   "aha": 1.33,
+   "mix": 0.031,
+   "cv": 0.255,
+   "meanD": 15.4,
+   "sc": {
+    "use": 6,
+    "aha": 13,
+    "mix": 4,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 44,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2": {
+   "key": "pot2#20",
+   "set": {
+    "v": "pot",
+    "dens": 1,
+    "rate": 0.55,
+    "rule": "pot2"
+   },
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.828,
+   "aha": 0.23,
+   "mix": 0.022,
+   "cv": 0.349,
+   "meanD": 11.7,
+   "sc": {
+    "use": 30,
+    "aha": 2,
+    "mix": 3,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false,
+   "sec": 0
+  }
+ },
+ "all": {
+  "star#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.107,
+   "aha": 1.23,
+   "mix": 0.031,
+   "cv": 0.314,
+   "meanD": 13.2,
+   "sc": {
+    "use": 9,
+    "aha": 12,
+    "mix": 4,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 48,
+   "pass": false,
+   "sec": 6
+  },
+  "star#01": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.096,
+   "aha": 1.83,
+   "mix": 0.048,
+   "cv": 0.209,
+   "meanD": 17.5,
+   "sc": {
+    "use": 8,
+    "aha": 18,
+    "mix": 5,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 50,
+   "pass": false,
+   "sec": 32
+  },
+  "star#10": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.196,
+   "aha": 1.5,
+   "mix": 0.042,
+   "cv": 0.232,
+   "meanD": 12.5,
+   "sc": {
+    "use": 17,
+    "aha": 15,
+    "mix": 5,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 57,
+   "pass": false,
+   "sec": 18
+  },
+  "star#11": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.152,
+   "aha": 2.83,
+   "mix": 0.06,
+   "cv": 0.268,
+   "meanD": 18.8,
+   "sc": {
+    "use": 13,
+    "aha": 28,
+    "mix": 7,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 69,
+   "pass": false,
+   "sec": 78
+  },
+  "star#20": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.27,
+   "aha": 1.67,
+   "mix": 0.056,
+   "cv": 0.246,
+   "meanD": 12.8,
+   "sc": {
+    "use": 23,
+    "aha": 17,
+    "mix": 6,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 67,
+   "pass": false,
+   "sec": 67
+  },
+  "star#21": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.235,
+   "aha": 3.37,
+   "mix": 0.076,
+   "cv": 0.24,
+   "meanD": 18.1,
+   "sc": {
+    "use": 20,
+    "aha": 30,
+    "mix": 9,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 79,
+   "pass": true,
+   "sec": 199
+  },
+  "axis#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.148,
+   "aha": 1.03,
+   "mix": 0.036,
+   "cv": 0.251,
+   "meanD": 13.7,
+   "sc": {
+    "use": 13,
+    "aha": 10,
+    "mix": 4,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 48,
+   "pass": false,
+   "sec": 0
+  },
+  "axis#01": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.122,
+   "aha": 1.27,
+   "mix": 0.034,
+   "cv": 0.286,
+   "meanD": 17.8,
+   "sc": {
+    "use": 10,
+    "aha": 13,
+    "mix": 4,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 49,
+   "pass": false,
+   "sec": 1
+  },
+  "axis#10": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.223,
+   "aha": 1.7,
+   "mix": 0.043,
+   "cv": 0.203,
+   "meanD": 15.9,
+   "sc": {
+    "use": 19,
+    "aha": 17,
+    "mix": 5,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false,
+   "sec": 1
+  },
+  "axis#11": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.209,
+   "aha": 1.7,
+   "mix": 0.049,
+   "cv": 0.237,
+   "meanD": 17.2,
+   "sc": {
+    "use": 18,
+    "aha": 17,
+    "mix": 6,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 61,
+   "pass": false,
+   "sec": 3
+  },
+  "axis#20": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.322,
+   "aha": 1.97,
+   "mix": 0.054,
+   "cv": 0.278,
+   "meanD": 16.6,
+   "sc": {
+    "use": 28,
+    "aha": 20,
+    "mix": 6,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 76,
+   "pass": true,
+   "sec": 2
+  },
+  "axis#21": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.298,
+   "aha": 2.73,
+   "mix": 0.07,
+   "cv": 0.218,
+   "meanD": 19.4,
+   "sc": {
+    "use": 26,
+    "aha": 27,
+    "mix": 8,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 80,
+   "pass": true,
+   "sec": 12
+  },
+  "ring#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.132,
+   "aha": 1.33,
+   "mix": 0.037,
+   "cv": 0.327,
+   "meanD": 14,
+   "sc": {
+    "use": 11,
+    "aha": 13,
+    "mix": 4,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 52,
+   "pass": false,
+   "sec": 0
+  },
+  "ring#01": {
+   "pool": 150,
+   "seeds": 153,
+   "use": 0.114,
+   "aha": 1.8,
+   "mix": 0.05,
+   "cv": 0.191,
+   "meanD": 18.7,
+   "sc": {
+    "use": 10,
+    "aha": 18,
+    "mix": 6,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 52,
+   "pass": false,
+   "sec": 0
+  },
+  "ring#10": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.224,
+   "aha": 1.8,
+   "mix": 0.05,
+   "cv": 0.286,
+   "meanD": 15.2,
+   "sc": {
+    "use": 19,
+    "aha": 18,
+    "mix": 6,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 65,
+   "pass": false,
+   "sec": 0
+  },
+  "ring#11": {
+   "pool": 150,
+   "seeds": 152,
+   "use": 0.196,
+   "aha": 2.43,
+   "mix": 0.057,
+   "cv": 0.216,
+   "meanD": 18.9,
+   "sc": {
+    "use": 17,
+    "aha": 24,
+    "mix": 7,
+    "spread": 9,
+    "make": 10
+   },
+   "score": 67,
+   "pass": false,
+   "sec": 1
+  },
+  "ring#20": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.313,
+   "aha": 2.63,
+   "mix": 0.073,
+   "cv": 0.316,
+   "meanD": 17.5,
+   "sc": {
+    "use": 27,
+    "aha": 26,
+    "mix": 8,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 85,
+   "pass": true,
+   "sec": 0
+  },
+  "ring#21": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.273,
+   "aha": 3.47,
+   "mix": 0.076,
+   "cv": 0.166,
+   "meanD": 22.6,
+   "sc": {
+    "use": 23,
+    "aha": 30,
+    "mix": 9,
+    "spread": 7,
+    "make": 10
+   },
+   "score": 79,
+   "pass": true,
+   "sec": 1
+  },
+  "fan#00": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.131,
+   "aha": 0.1,
+   "mix": 0.026,
+   "cv": 0.321,
+   "meanD": 13.6,
+   "sc": {
+    "use": 11,
+    "aha": 1,
+    "mix": 3,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 39,
+   "pass": false,
+   "sec": 0
+  },
+  "fan#01": {
+   "pool": 150,
+   "seeds": 159,
+   "use": 0.116,
+   "aha": 0.03,
+   "mix": 0.028,
+   "cv": 0.23,
+   "meanD": 14.9,
+   "sc": {
+    "use": 10,
+    "aha": 0,
+    "mix": 3,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 33,
+   "pass": false,
+   "sec": 0
+  },
+  "fan#10": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.22,
+   "aha": 0.27,
+   "mix": 0.032,
+   "cv": 0.231,
+   "meanD": 13.8,
+   "sc": {
+    "use": 19,
+    "aha": 3,
+    "mix": 4,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 46,
+   "pass": false,
+   "sec": 0
+  },
+  "fan#11": {
+   "pool": 150,
+   "seeds": 189,
+   "use": 0.2,
+   "aha": 0.23,
+   "mix": 0.029,
+   "cv": 0.24,
+   "meanD": 14.1,
+   "sc": {
+    "use": 17,
+    "aha": 2,
+    "mix": 3,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 42,
+   "pass": false,
+   "sec": 1
+  },
+  "fan#20": {
+   "pool": 150,
+   "seeds": 159,
+   "use": 0.311,
+   "aha": 0.5,
+   "mix": 0.032,
+   "cv": 0.231,
+   "meanD": 13.7,
+   "sc": {
+    "use": 27,
+    "aha": 5,
+    "mix": 4,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 56,
+   "pass": false,
+   "sec": 1
+  },
+  "fan#21": {
+   "pool": 150,
+   "seeds": 235,
+   "use": 0.301,
+   "aha": 0.4,
+   "mix": 0.028,
+   "cv": 0.197,
+   "meanD": 13.9,
+   "sc": {
+    "use": 26,
+    "aha": 4,
+    "mix": 3,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 51,
+   "pass": false,
+   "sec": 2
+  },
+  "wall#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.365,
+   "aha": 0.63,
+   "mix": 0.028,
+   "cv": 0.287,
+   "meanD": 13.1,
+   "sc": {
+    "use": 30,
+    "aha": 6,
+    "mix": 3,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 61,
+   "pass": false,
+   "sec": 0
+  },
+  "wall#01": {
+   "pool": 150,
+   "seeds": 157,
+   "use": 0.356,
+   "aha": 0.77,
+   "mix": 0.029,
+   "cv": 0.268,
+   "meanD": 13.8,
+   "sc": {
+    "use": 30,
+    "aha": 8,
+    "mix": 3,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 62,
+   "pass": false,
+   "sec": 1
+  },
+  "wall#10": {
+   "pool": 150,
+   "seeds": 156,
+   "use": 0.576,
+   "aha": 1.13,
+   "mix": 0.042,
+   "cv": 0.237,
+   "meanD": 11.8,
+   "sc": {
+    "use": 30,
+    "aha": 11,
+    "mix": 5,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 66,
+   "pass": false,
+   "sec": 1
+  },
+  "wall#11": {
+   "pool": 150,
+   "seeds": 185,
+   "use": 0.541,
+   "aha": 0.83,
+   "mix": 0.033,
+   "cv": 0.323,
+   "meanD": 13,
+   "sc": {
+    "use": 30,
+    "aha": 8,
+    "mix": 4,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 66,
+   "pass": false,
+   "sec": 2
+  },
+  "wall#20": {
+   "pool": 150,
+   "seeds": 202,
+   "use": 0.734,
+   "aha": 1.13,
+   "mix": 0.038,
+   "cv": 0.186,
+   "meanD": 12,
+   "sc": {
+    "use": 30,
+    "aha": 11,
+    "mix": 4,
+    "spread": 8,
+    "make": 10
+   },
+   "score": 63,
+   "pass": false,
+   "sec": 2
+  },
+  "wall#21": {
+   "pool": 150,
+   "seeds": 382,
+   "use": 0.725,
+   "aha": 1.07,
+   "mix": 0.035,
+   "cv": 0.192,
+   "meanD": 11,
+   "sc": {
+    "use": 30,
+    "aha": 11,
+    "mix": 4,
+    "spread": 8,
+    "make": 8
+   },
+   "score": 61,
+   "pass": false,
+   "sec": 6
+  },
+  "rows#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.025,
+   "aha": 0.23,
+   "mix": 0.032,
+   "cv": 0.288,
+   "meanD": 13,
+   "sc": {
+    "use": 2,
+    "aha": 2,
+    "mix": 4,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 30,
+   "pass": false,
+   "sec": 0
+  },
+  "rows#01": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.035,
+   "aha": 0.73,
+   "mix": 0.031,
+   "cv": 0.274,
+   "meanD": 14.8,
+   "sc": {
+    "use": 3,
+    "aha": 7,
+    "mix": 4,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 36,
+   "pass": false,
+   "sec": 0
+  },
+  "rows#10": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.027,
+   "aha": 0.37,
+   "mix": 0.025,
+   "cv": 0.267,
+   "meanD": 13.4,
+   "sc": {
+    "use": 2,
+    "aha": 4,
+    "mix": 3,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 30,
+   "pass": false,
+   "sec": 0
+  },
+  "rows#11": {
+   "pool": 150,
+   "seeds": 151,
+   "use": 0.049,
+   "aha": 0.87,
+   "mix": 0.032,
+   "cv": 0.267,
+   "meanD": 15.3,
+   "sc": {
+    "use": 4,
+    "aha": 9,
+    "mix": 4,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 38,
+   "pass": false,
+   "sec": 0
+  },
+  "rows#20": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.028,
+   "aha": 0.53,
+   "mix": 0.027,
+   "cv": 0.284,
+   "meanD": 12.8,
+   "sc": {
+    "use": 2,
+    "aha": 5,
+    "mix": 3,
+    "spread": 12,
+    "make": 10
+   },
+   "score": 32,
+   "pass": false,
+   "sec": 0
+  },
+  "rows#21": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.065,
+   "aha": 1.33,
+   "mix": 0.031,
+   "cv": 0.255,
+   "meanD": 15.4,
+   "sc": {
+    "use": 6,
+    "aha": 13,
+    "mix": 4,
+    "spread": 11,
+    "make": 10
+   },
+   "score": 44,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#00": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.532,
+   "aha": 0.1,
+   "mix": 0.023,
+   "cv": 0.389,
+   "meanD": 11.7,
+   "sc": {
+    "use": 30,
+    "aha": 1,
+    "mix": 3,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 59,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#01": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.479,
+   "aha": 0.17,
+   "mix": 0.02,
+   "cv": 0.332,
+   "meanD": 15.6,
+   "sc": {
+    "use": 30,
+    "aha": 2,
+    "mix": 2,
+    "spread": 14,
+    "make": 10
+   },
+   "score": 58,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#10": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.723,
+   "aha": 0.17,
+   "mix": 0.018,
+   "cv": 0.37,
+   "meanD": 9.3,
+   "sc": {
+    "use": 30,
+    "aha": 2,
+    "mix": 2,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 59,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#11": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.649,
+   "aha": 0.33,
+   "mix": 0.027,
+   "cv": 0.309,
+   "meanD": 13.3,
+   "sc": {
+    "use": 30,
+    "aha": 3,
+    "mix": 3,
+    "spread": 13,
+    "make": 10
+   },
+   "score": 59,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#20": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.828,
+   "aha": 0.23,
+   "mix": 0.022,
+   "cv": 0.349,
+   "meanD": 11.7,
+   "sc": {
+    "use": 30,
+    "aha": 2,
+    "mix": 3,
+    "spread": 15,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false,
+   "sec": 0
+  },
+  "pot2#21": {
+   "pool": 150,
+   "seeds": 150,
+   "use": 0.784,
+   "aha": 0.73,
+   "mix": 0.023,
+   "cv": 0.237,
+   "meanD": 15.3,
+   "sc": {
+    "use": 30,
+    "aha": 7,
+    "mix": 3,
+    "spread": 10,
+    "make": 10
+   },
+   "score": 60,
+   "pass": false,
+   "sec": 0
+  }
+ }
+}

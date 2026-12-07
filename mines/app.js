@@ -24,7 +24,7 @@ const DEF = { v: 1, set: 'hive', lastH: null, st: {}, ta: {}, les: {}, claim: {}
 let DB = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } })();
 if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech = {}; if (!DB.vseen) DB.vseen = {};
 // (2026-12-08) the prank course (変わり種 chapters 7〜9) was taken out: its records go
-Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); if (DB.lastV && DB.lastV[0] >= 6) DB.lastV = null; if (DB.vseen) delete DB.vseen.prank;
+if (!DB.vmig) { Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); DB.lastV = null; if (DB.vseen) delete DB.vseen.prank; if (DB.cur && /^v1:[678]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig = 1; }   // once: chapters 7〜9 are new courses now
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-mines-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
@@ -82,7 +82,9 @@ const setPre = () => DB.set === 'classic' ? '' : DB.set === 'var' ? 'v' : 'h';
 // (2026-12-05 独立レビュー「顔だけでなく体も見える大きさに」) the whole bee — wings, the white fluffy collar, the scarf — at 44〜64 px
 const nectaFace = e => window.NectaBee ? NectaBee.svg(e, { fx: false }, 'nface nfull') : '';
 const NECTA_FACE = nectaFace('happy');
-const stKey = (l, s) => setPre() + (l + 1) + '-' + (s + 1);
+// (変わり種) a chapter keeps its own number in the records (kn: the order the rules were added), whatever order the list shows
+const kOf = l => (STAGES.levels[l] && STAGES.levels[l].kn) || l + 1;
+const stKey = (l, s) => setPre() + kOf(l) + '-' + (s + 1);
 const keysOf = set => Object.keys(DB.st).filter(k => set === 'classic' ? /^\d/.test(k) : k[0] === (set === 'var' ? 'v' : 'h'));
 const clearedSet = () => keysOf(DB.set).length;
 // the ★ of both sets together (the ranking and the achievements count every board ever cleared)
@@ -117,6 +119,7 @@ const HIVE_V = 4;
 const CLASSIC_V = 4;
 // the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
 const VAR_V = 1;
+const VARJ_V = 2;   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -362,13 +365,18 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vf', '#f2bf45'], ['vl', '#73c0e6']];
+const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vl', '#73c0e6'], ['va', '#8fd3ae'], ['vf', '#f2bf45'], ['vr', '#b9a2ea'], ['vs', '#6f78c8']];
 // (変わり種) the rules: their marks, the group (one course a rule) and the cell they show on the board
 // (2026-12-08 ユーザー「直線的に推理出来ないルールは実装すべきではない」: いたずら（±1の数字）は外した)
-const VRULES = ['far', 'line'], VGRP = { far: 'vf', line: 'vl' };
+// (2026-12-08 2回目) わっか（2つ先の輪だけ）・つらぬき（両向きの一直線）・ほし（6本の直線）を追加。章の番号は追加順（記録キーを変えない）
+const VRULES = ['far', 'line', 'ring', 'axis', 'star'], VGRP = { far: 'vf', line: 'vl', ring: 'vr', axis: 'va', star: 'vs' };
+const VORDER = ['line', 'axis', 'far', 'ring', 'star'];   // the order the courses show: the gentlest first
 const RULE_IC = {
   far: '<svg viewBox="0 0 24 24" class="vric far"><g class="pt">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<ellipse cx="12" cy="4.6" rx="2" ry="3.4" transform="rotate(${k * 36} 12 12)"/>`).join('') + '</g><circle class="dc" cx="12" cy="12" r="4.4"/></svg>',
   line: '<svg viewBox="0 0 24 24" class="vric line"><path class="bm" d="M3 12h13"/><path class="ah" d="M14.5 6.5 21 12l-6.5 5.5z"/><circle class="dc" cx="5" cy="12" r="2.6"/></svg>',
+  ring: '<svg viewBox="0 0 24 24" class="vric ring"><circle class="dc" cx="12" cy="12" r="10"/><circle class="rg" cx="12" cy="12" r="5.6"/></svg>',
+  axis: '<svg viewBox="0 0 24 24" class="vric axis"><path class="bm" d="M6 12h12"/><path class="ah" d="M17 6.5 23 12l-6 5.5zM7 6.5 1 12l6 5.5z"/><circle class="dc" cx="12" cy="12" r="2.6"/></svg>',
+  star: '<svg viewBox="0 0 24 24" class="vric star"><circle class="dc" cx="12" cy="12" r="10.5"/><path class="ry" d="M12 3.5v5M12 15.5v5M4.6 7.8l4.3 2.4M15.1 13.8l4.3 2.4M4.6 16.2l4.3-2.4M15.1 10.2l4.3-2.4"/><circle class="sc" cx="12" cy="12" r="2.4"/></svg>',
   prank: '<svg viewBox="0 0 24 24" class="vric prank"><circle class="dc" cx="12" cy="12" r="9"/><path class="pm" d="M12 6.8v6.4M8.8 10h6.4M8.8 16.6h6.4"/></svg>',
 };
 const lvRule = L => L && L.r;
@@ -934,7 +942,7 @@ function playDaily(k) {
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
 // the key names the board's data too (stages.json v3 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
-const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : G.set === 'var' ? 'v' + VAR_V + ':' : 'h1:') + G.l + '-' + G.s) : '';
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : G.set === 'var' ? 'v' + VAR_V + ':' : 'h1:') + (kOf(G.l) - 1) + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
@@ -960,20 +968,27 @@ function ruleSvg(r) {
   // a patch of the hive (pointy top, odd rows half a cell right): the special cell in the middle, the cells it counts tinted
   const W = 7, H = 5, cx = 3, cy = 2, R = 10, S3 = Math.sqrt(3), at = (x, y) => [14 + (x + (y & 1) * .5) * S3 * R, 14 + y * 1.5 * R];
   const id = (x, y) => y * W + x, nbr = (x, y) => (y & 1 ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]]).map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H);
+  // a straight line from a cell to the patch's edge (the ways in the engine's order: E, W, NW, NE, SW, SE)
+  const walk = (x, y, k) => { const out = []; for (;;) { const o = (y & 1 ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]] : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]])[k]; x += o[0]; y += o[1]; if (x < 0 || y < 0 || x >= W || y >= H) return out; out.push(id(x, y)); } };
   const cnt = new Set(), bees = new Set();
   if (r === 'far') { nbr(cx, cy).forEach(([a, b]) => { cnt.add(id(a, b)); nbr(a, b).forEach(([c, d]) => cnt.add(id(c, d))); }); cnt.delete(id(cx, cy)); [[1, 1], [4, 3], [5, 2], [0, 4]].forEach(([a, b]) => bees.add(id(a, b))); }
   else if (r === 'line') { for (let x = cx + 1; x < W; x++) cnt.add(id(x, cy)); [[5, 2], [2, 1], [4, 3]].forEach(([a, b]) => bees.add(id(a, b))); }
+  else if (r === 'star') { for (let k = 0; k < 6; k++) walk(cx, cy, k).forEach(c => cnt.add(c)); [[5, 2], [2, 0], [4, 1], [1, 3]].forEach(([a, b]) => bees.add(id(a, b))); }
+  else if (r === 'axis') { walk(cx, cy, 3).concat(walk(cx, cy, 4)).forEach(c => cnt.add(c)); [[4, 0], [2, 4], [4, 2], [1, 2]].forEach(([a, b]) => bees.add(id(a, b))); }
+  else if (r === 'ring') { const n1 = new Set(nbr(cx, cy).map(([a, b]) => id(a, b))); n1.forEach(c => nbr(c % W, (c / W) | 0).forEach(([a, b]) => { if (!n1.has(id(a, b))) cnt.add(id(a, b)); })); cnt.delete(id(cx, cy)); [[2, 1], [5, 2], [1, 1], [0, 4]].forEach(([a, b]) => bees.add(id(a, b))); }
   else { nbr(cx, cy).forEach(([a, b]) => cnt.add(id(a, b))); [[2, 1], [4, 2]].forEach(([a, b]) => bees.add(id(a, b))); }
   const num = [...bees].filter(i => cnt.has(i)).length + (r === 'prank' ? 1 : 0);   // the bees it counts (a prank says one more)
   const hex = (x, y, rr) => { const [px, py] = at(x, y); return Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k - Math.PI / 2; return (px + rr * Math.cos(a)).toFixed(1) + ',' + (py + rr * Math.sin(a)).toFixed(1); }).join(' '); };
   let h = '';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = id(x, y), [px, py] = at(x, y), mid = x === cx && y === cy;
     h += `<polygon points="${hex(x, y, R * .93)}" class="${mid ? 'mid' : cnt.has(i) ? 'cnt' : 'cap'}"/>`;
-    if (bees.has(i)) h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${R * .42}" class="bee${cnt.has(i) ? '' : ' out'}"/><path d="M${(px - R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}M${(px + R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}" class="bst"/>`;
+    if (bees.has(i)) h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${R * .42}" class="bee${cnt.has(i) ? '' : ' out'}"/><path d="M${(px - R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}M${(px + R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}" class="bst${cnt.has(i) ? '' : ' out'}"/>`;
     if (mid && r === 'far') for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283 + .26; h += `<ellipse cx="${(px + Math.cos(a) * R * .58).toFixed(1)}" cy="${(py + Math.sin(a) * R * .58).toFixed(1)}" rx="${(R * .27).toFixed(1)}" ry="${(R * .12).toFixed(1)}" transform="rotate(${(a * 57.3).toFixed(0)} ${(px + Math.cos(a) * R * .58).toFixed(1)} ${(py + Math.sin(a) * R * .58).toFixed(1)})" class="pt"/>`; }
     if (mid && r === 'far') h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * .46).toFixed(1)}" class="dc"/>`;
     if (mid) h += `<text x="${px.toFixed(1)}" y="${(py + R * .36).toFixed(1)}" class="n">${num}</text>`; }
   if (r === 'line') { const [px, py] = at(cx, cy); h += `<path d="M${(px + R * .55).toFixed(1)} ${(py - R * .3).toFixed(1)}l${R * .4} ${R * .3}l${-R * .4} ${R * .3}z" class="ah"/>`; }
+  if (r === 'axis') { const [px, py] = at(cx, cy); h += `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(-60)"><path d="M${R * .5} ${-R * .28}L${R * .92} 0L${R * .5} ${R * .28}zM${-R * .5} ${-R * .28}L${-R * .92} 0L${-R * .5} ${R * .28}z" class="ah"/></g>`; }
+  if (r === 'ring') { const [px, py] = at(cx, cy); h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * .62).toFixed(1)}" class="rgc"/>`; }
   if (r === 'prank') { const [px, py] = at(cx, cy); h += `<circle cx="${(px + R * .5).toFixed(1)}" cy="${(py - R * .45).toFixed(1)}" r="${R * .26}" class="tg"/>`; }
   const [mx] = at(W - 1, 1);
   return `<svg class="vrpic ${r}" viewBox="0 0 ${Math.ceil(mx + R + 14)} ${Math.ceil(at(0, H - 1)[1] + R + 12)}" aria-hidden="true">${h}</svg>`;
@@ -1180,7 +1195,7 @@ function doHint() {
   let say = h.tech === 0 ? t('hint.0') : t('hint.' + h.tech + (h.safe.length ? 's' : 'm'));
   // (変わり種) when a special number is among those it reads: what that number counts, and its cells shown on the board
   const vf = G.P.mk && h.tech ? (h.from || []).find(i => G.P.mk[i] >= 3) : undefined;
-  if (vf != null) { const sep = /^(ja|zh)/.test(LANG) ? '' : ' '; say = t('vh.' + { 3: 'far', 4: 'prank', 5: 'line' }[G.P.mk[vf]]) + sep + t(h.safe.length ? 'vh.s' : 'vh.m'); if (board.peek) board.peek(vf, 4600); }
+  if (vf != null) { const sep = /^(ja|zh)/.test(LANG) ? '' : ' '; say = t('vh.' + { 3: 'far', 4: 'prank', 5: 'line', 6: 'star', 7: 'axis', 8: 'ring' }[G.P.mk[vf]]) + sep + t(h.safe.length ? 'vh.s' : 'vh.m'); if (board.peek) board.peek(vf, 4600); }
   tip(say, 4600, true);   // ネクタ reads the hint
   board.showHint(h); updCtl(); saveCur();
   if (SND.hint) SND.hint();
@@ -1434,7 +1449,7 @@ async function boot() {
     SETS = { classic: C, hive: Hv, var: null };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
   // (変わり種) a chapter a size of each rule's 30 boards (10 small, 10 middle, 10 large), each rule its own course
-  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VAR_V).then(r => r.json()); const lv = []; VRULES.forEach(r => { const S = V.sets.find(x => x.k === r); if (!S) return; for (let z = 0; z < 3; z++) lv.push({ g: VGRP[r], r, z: z + 1, s: S.s.slice(z * 10, z * 10 + 10) }); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
+  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VARJ_V).then(r => r.json()); const lv = []; VORDER.forEach(r => { const S = V.sets.find(x => x.k === r), ri = VRULES.indexOf(r); if (!S || ri < 0) return; for (let z = 0; z < 3; z++) lv.push({ g: VGRP[r], r, z: z + 1, kn: ri * 3 + z + 1, s: S.s.slice(z * 10, z * 10 + 10) }); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
   useSet(SETS[DB.set] ? DB.set : 'hive');
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.MinesMetaInit) M = MinesMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: (I, bp) => { applyTheme(I); if (board) board.setSkin(bp); if (demoB) demoB.setSkin(bp); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });

@@ -16,9 +16,14 @@ const POOL = +process.argv[2] || 90, KEEP = 30;
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
 // each rule is tried with a few settings (how many marked cells, how dense the bees) and judged by its best one: a fair chance for every idea
 const GRID = { none: [{}], pot: [.12, .2, .3, .42].map(rate => ({ rate })), bud: [.12, .2, .3, .4].map(rate => ({ rate })), far: [.08, .14, .22].map(rate => ({ rate })),
-  prank: [.1, .18, .28, .4].map(rate => ({ rate })), zone: [[4, 4, 6], [6, 4, 7], [8, 3, 6], [10, 4, 7], [6, 6, 9]].map(zones => ({ zones })), line: [.1, .18, .28].map(rate => ({ rate })) };
+  prank: [.1, .18, .28, .4].map(rate => ({ rate })), zone: [[4, 4, 6], [6, 4, 7], [8, 3, 6], [10, 4, 7], [6, 6, 9]].map(zones => ({ zones })), line: [.1, .18, .28].map(rate => ({ rate })),
+  // second round (2026-12-08): exact counts only
+  star: [.06, .12, .2].map(rate => ({ rate })), axis: [.1, .18, .28].map(rate => ({ rate })), ring: [.08, .14, .22].map(rate => ({ rate })), fan: [.12, .2, .3].map(rate => ({ rate })),
+  wall: [.08, .15, .25].map(rate => ({ rate })), rows: [.2, .35, .5].map(rate => ({ rate })), pot2: [.3, .42, .55].map(rate => ({ rate, v: 'pot' })) };
+const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 const DENS = [1, 1.25];
-const CAND = {}; for (const v in GRID) GRID[v].forEach((o, i) => DENS.forEach((d, j) => { if (v === 'none' && j) return; CAND[v + (GRID[v].length > 1 || j ? '#' + i + j : '')] = Object.assign({ v, dens: d }, o); }));
+const CAND = {}; for (const v in GRID) if (!ONLY || ONLY.includes(v)) GRID[v].forEach((o, i) => DENS.forEach((d, j) => { if (v === 'none' && j) return; CAND[v + (GRID[v].length > 1 || j ? '#' + i + j : '')] = Object.assign({ v, dens: d }, o); }));
+for (const k in CAND) CAND[k].rule = k.split('#')[0];
 const out = {};
 for (const key of Object.keys(CAND)) {
   const C = CAND[key], v = C.v;
@@ -42,6 +47,6 @@ for (const key of Object.keys(CAND)) {
   console.log(key.padEnd(9), 'score', String(score).padStart(3), score >= 70 ? 'PASS' : '    ', JSON.stringify(sc), `pool ${rs.length}/${seeds}`, `use ${(use * 100).toFixed(0)}%`, `aha ${aha.toFixed(1)}/board`, `2+clues ${(mix * 100).toFixed(0)}%`, `cv ${cv.toFixed(2)}`, `${out[key].sec}s`);
 }
 // the best setting of each rule
-const best = {}; for (const key in out) { const v = CAND[key].v; if (!best[v] || out[key].score > out[best[v]].score) best[v] = key; }
+const best = {}; for (const key in out) { const v = CAND[key].rule; if (!best[v] || out[key].score > out[best[v]].score) best[v] = key; }
 console.log('\nbest:'); for (const v in best) console.log(v.padEnd(6), out[best[v]].score, out[best[v]].pass ? 'PASS' : '', best[v], JSON.stringify(CAND[best[v]]));
-fs.writeFileSync(path.join(__dirname, 'var-eval.json'), JSON.stringify({ line: 70, best: Object.fromEntries(Object.entries(best).map(([v, k]) => [v, Object.assign({ key: k, set: CAND[k] }, out[k])])), all: out }, null, 1) + '\n');
+fs.writeFileSync(path.join(__dirname, ONLY ? 'var-eval2.json' : 'var-eval.json'), JSON.stringify({ line: 70, best: Object.fromEntries(Object.entries(best).map(([v, k]) => [v, Object.assign({ key: k, set: CAND[k] }, out[k])])), all: out }, null, 1) + '\n');
