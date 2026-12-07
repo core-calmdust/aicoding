@@ -348,7 +348,7 @@ function renderLevels() {
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t('g.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
-  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
+  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l }), b); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 12)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), 'night', { ink: clearedIn(l) >= L.s.length ? 1 : 0, pal: HB.palOfStage(gIdx(l, 0)), pad: 6 }); }));
   renderSG();
@@ -368,7 +368,11 @@ function renderSG() {
 }
 addEventListener('resize', () => { if (STAGES) renderSG(); });
 let htT = 0;
-function toastHome(s) { const e = $('#homeToast'); e.textContent = s; e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
+function toastHome(s, at) {   // (2026-12-07 ユーザー「Level X を何問クリアすると〜のポップアップが最下部に出て見切れる」) with `at` (the tapped card): beside that card, inside the screen and clear of the bottom tabs
+  const e = $('#homeToast'); e.textContent = s; e.classList.remove('at'); e.style.top = e.style.bottom = '';
+  if (at && at.getBoundingClientRect) { const r = at.getBoundingClientRect(), tb = document.querySelector('.tabs'), tr = tb && getComputedStyle(tb).position === 'fixed' ? tb.getBoundingClientRect() : null, lim = Math.min(innerHeight, tr && tr.height && tr.top > innerHeight / 2 ? tr.top : innerHeight) - 12;
+    e.classList.add('at'); const h = e.offsetHeight; let y = r.bottom + 10; if (y + h > lim) y = r.top - 10 - h; e.style.top = Math.round(Math.max(12, Math.min(lim - h, y))) + 'px'; e.style.bottom = 'auto'; }
+  e.classList.add('on'); clearTimeout(htT); htT = setTimeout(() => e.classList.remove('on'), 2200); }
 const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 // ---- achievements (computed from the saves): the nearest few show as "almost there"
 function achList() {
@@ -603,7 +607,7 @@ function openLevel(l) {
   let nextS = L.s.findIndex((_, s) => !rec(l, s));
   const g = $('#stGrid'); g.innerHTML = L.s.map((J, s) => { const r = rec(l, s), open = stageOpen(l, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}${J.t ? ' hand' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}${J.t ? `<span class="sname">${esc(t('shape.' + J.t))}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock')); return; } play(l, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock'), b); return; } play(l, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), 'night', { ink: rec(l, s) ? 1 : 0, pal: HB.palOfStage(gIdx(l, s)) }); }); drawMap(l); toNext(); });
 }
@@ -673,7 +677,7 @@ function renderVar() {
         <span class="vpic"><canvas></canvas><span class="vic">${VIC[S.k]}</span>${open ? '' : '<span class="vlkp"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}</span>
         <span class="vtx"><b class="vnm">${esc(t('v.' + S.k))}</b><span class="vds">${esc(t('v.' + S.k + '.d'))}</span>
         ${open ? `<span class="vmeta num"><span>★ ${st}<small>/${L * 3}</small></span><span>${n}<small>/${L}</small></span></span><span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span></span>` : `<span class="vlk">${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
-  $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) })); return; } SND.tap && SND.tap(); openVSet(k); }; });
+  $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) }), b); return; } SND.tap && SND.tap(); openVSet(k); }; });
   requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k); const J = S.s[Math.min(S.s.length - 1, 4)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), 'night', { ink: 1, pad: h * .12, pal: HB.palOfStage(VBASE + VKEYS.indexOf(S.k) * 30) }); }));
 }
 // a set: the same stage map as a level
@@ -686,7 +690,7 @@ function openVSet(k) {
   const nextS = S.s.findIndex((_, s) => !vRec(k, s));
   $('#stGrid').innerHTML = S.s.map((J, s) => { const r = vRec(k, s), open = vStageOpen(k, s);
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${Math.min(s, 30)}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.t ? `<span class="stm">${fmt(r.t)}</span>` : ''}</button>`; }).join('');
-  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock')); return; } playVar(k, s); }; });
+  $$('#stGrid .stt').forEach(b => { b.onclick = () => { const s = +b.dataset.s; if (!vStageOpen(k, s)) { toastHome(t('h.slock'), b); return; } playVar(k, s); }; });
   snake();
   requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(S.s[s]), 'night', { ink: vRec(k, s) ? 1 : 0, pal: HB.palOfStage(VBASE + VKEYS.indexOf(k) * 30 + s) }); }); drawMap(null, S.s.map((_, s) => vRec(k, s))); toNext(); });
   if (!DB.vseen[k]) { DB.vseen[k] = 1; save(); setTimeout(() => vTutor(k), 380); }
@@ -901,7 +905,7 @@ function clearFallback() {
   ov.innerHTML = `<div class="cbox"><div class="ctitle">CLEAR!</div><div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${g.mode === 'daily' ? '' : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}<button class="btn go" id="cHome">${esc(t('home'))}</button></div></div>`;
   ov.style.top = ov.style.insetInlineStart = '';
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
-  ov.hidden = false; ov.classList.add('on');
+  ov.hidden = false; ov.classList.add('on'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
   $('#cHome').onclick = () => { closeClear(); goHome(); };
   $('#cAgain').onclick = () => { closeClear(); if (g.mode === 'var') playVar(g.vk, g.s); else if (g.mode === 'stage') play(g.l, g.s); else playDaily(g.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (g.mode === 'var') openVSet(g.vk); else openLevel(g.l); };
@@ -969,7 +973,7 @@ function cleared0() {
   // the bar is the left column), so its ‹ still answers while the card is up
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); ov.style.top = ov.style.insetInlineStart = '';
     if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
-  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on'));
+  ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on')); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
   setTimeout(() => { if (!ov.hidden) ov.classList.add('on'); }, 120);   // (the fade-in never waits on a frame that does not come)
   // into a new LEVEL: the intermission first (levelIntro), then the stage
   const G0 = G, P0 = G && G.bp;
