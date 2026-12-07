@@ -12,7 +12,7 @@ const fname = s => s.replace(/[^A-Za-z0-9.]/g, '_') + '.json';
 const mem = new Map();
 let CFG = null;
 
-async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=2')).json(); return CFG; }
+async function config() { if (!CFG) CFG = await (await fetch('symbols.json?v=3')).json(); return CFG; }
 const ymd = ms => { const d = new Date(ms); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 
 async function yahoo(s, fresh) {

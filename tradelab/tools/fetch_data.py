@@ -4,6 +4,7 @@
 - 銘柄は tradelab/symbols.json（src=yahoo の市場と、円換算用の fx）。暗号資産（src=binance）はブラウザが直接読むのでここでは扱わない。
 - 1銘柄＝1ファイル <出力>/<銘柄名の記号を _ にしたもの>.json：{"s","upd","t":[YYYYMMDD…],"o","h","l","c"}。
 - 取得に失敗した銘柄は前回のファイルを残す（全部失敗したら終了コード1）。
+- 取引中でまだ終値が決まっていない今日の日足は保存しない（unfinished）。
 - 1時間足：<出力>/h1/<同じ名前>.json：{"s","upd","ts":[unix秒…],"d":[取引日 YYYYMMDD…],"o","h","l","c"}。
   Yahoo は1時間足を約2年分しか出さないので、前回のファイルに新しい分を足して貯めていく（古い分は消さない）。
   取引日：株・為替はその市場の現地日付。先物（=F）は CME の立会いに合わせ、ニューヨーク時間18時以降は翌日の分。"""
@@ -27,18 +28,39 @@ def sig(x):
     d = max(0, 5 - int(floor(log10(abs(x)))))
     return round(float(x), d)
 
+def unfinished(df, tk):
+    """最後の日足が「まだ取引中の今日」のものなら True（終値が確定していないので保存しない。次の回に入る）。
+    取引時間中に手動実行したときや、24時間動く為替・先物で起きる。判断できないときは True（安全側）。"""
+    try:
+        last = df.index[-1]
+        now = last.tz_localize(None).__class__.now(tz=last.tz) if last.tz is not None else None
+        if now is None or last.date() != now.date(): return False
+        meta = getattr(tk, 'history_metadata', None) or {}
+        reg = (meta.get('currentTradingPeriod') or {}).get('regular') or {}
+        end, start = reg.get('end'), reg.get('start')
+        if end is None: return True
+        sec = lambda x: x.timestamp() if hasattr(x, 'timestamp') else float(x)
+        end_s = sec(end)
+        if start is not None and now.timestamp() < sec(start): return False   # 次の立会いの時間帯が出ている＝今日の分は確定済み
+        return now.timestamp() < end_s + 25 * 60   # Yahoo の遅延（最大20分）ぶん待つ
+    except Exception as e:
+        print('unfinished? ', e, file=sys.stderr); return True
+
 ok = 0
 for s in syms:
-    df = None
+    df = None; tk = None
     for attempt in range(3):
         try:
-            df = yf.Ticker(s).history(period='max', interval='1d', auto_adjust=True, actions=False)
+            tk = yf.Ticker(s)
+            df = tk.history(period='max', interval='1d', auto_adjust=True, actions=False)
             if df is not None and len(df): break
         except Exception as e:
             print('retry', s, e, file=sys.stderr)
         time.sleep(3 + attempt * 5)
     if df is None or not len(df):
         print('FAILED', s, file=sys.stderr); continue
+    if unfinished(df, tk):
+        print('drop unfinished bar', s, df.index[-1]); df = df.iloc[:-1]
     df = df[df.index >= '2000-01-01'].dropna(subset=['Open', 'High', 'Low', 'Close'])
     df = df[(df['Close'] > 0) & (df['Open'] > 0)]
     t = [int(d.strftime('%Y%m%d')) for d in df.index]
