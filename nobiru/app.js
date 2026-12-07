@@ -1347,7 +1347,8 @@ function wire() {
     else if ((e.key === 'Enter' || e.key === ' ') && !$('#clearOv').hidden && $('#cNext')) { e.preventDefault(); $('#cNext').click(); }
     else if (e.key === 'Escape') { if (!$('#clearOv').hidden) closeClear(); else $('#pBack').click(); }
   });
-  $('#logo').onclick = () => { if (document.body.dataset.screen !== 'home') goHome(); };
+  // (2026-12-07 ユーザー「左上のにょろろん〜をクリックするとホームへ戻るようにしてほしい」) the name at the top left: from anywhere to the home's ホーム tab, at the top
+  $('#logo').onclick = () => { if (document.body.dataset.screen !== 'home') { if (document.body.dataset.screen === 'play') saveCur(); goHome(); } setTab('daily'); window.scrollTo(0, 0); };
   // the edge swipe (for the home-screen app, which has no browser back gesture): a finger that starts within 20 px of the left edge
   // and moves right drags the screen along; past a third of the width (or a quick flick) it goes back, otherwise it springs back.
   // Never a stroke on the board: if the touch started a line (the board's pen is down), the swipe is dropped.
