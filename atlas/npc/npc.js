@@ -248,13 +248,14 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
       if (said) { S.last = ply; if (S.hNow != null) S.hAt = S.hNow; S.next = ply + Math.round((2 + Math.random() * 2) * S.pace); }
     }
     // the game ended: res = 'w' (the human won) | 'l' | 'd'
-    function end(res) {
+    // short (2026-12-07 ユーザー：1R制ではアトラモがもらえないように): a win in a mode too short to count gives no avatar
+    function end(res, short) {
       if (S.over || !S.boss) return; S.over = true;
       S.timers.forEach(clearTimeout); S.timers = [];
       boss(res === 'w' ? 'lose' : res === 'l' ? 'win' : 'draw');
       later(() => fan(res === 'w' ? 'win' : res === 'l' ? 'lose' : 'draw'), 3600);
       if (S.here > 1) later(() => fan(res === 'w' ? 'win' : res === 'l' ? 'lose' : 'draw'), 7600);   // (a second watcher has its say too)
-      if (res === 'w') grant();
+      if (res === 'w' && !short) grant();
     }
     // beating a boss: the 1st / 2nd / 3rd level of its three gives its N / R / SR avatar (once each)
     function grant() {
@@ -522,8 +523,8 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
     }).catch(() => {});
     return {
       turn(ply) { if (T && ply != null) T.step(ply, null); },
-      end(res) { if (T) T.end(res.draw ? 'd' : res.win ? 'w' : 'l');
-        else if (o.quiet && res.win && !dead) ensure(langNow()).then(() => {   // (quiet: beating the level's boss still gives its N / R / SR)
+      end(res) { if (T) T.end(res.draw ? 'd' : res.win ? 'w' : 'l', !!res.short);
+        else if (o.quiet && res.win && !res.short && !dead) ensure(langNow()).then(() => {   // (quiet: beating the level's boss still gives its N / R / SR)
           const g = o.game, bi = A.band(g, o.level), ts = A.grants ? A.grants(g, o.level) : [A.tier(g, o.level)];
           if (!ts.length || ts[0] < 0 || !window.Atlas || !Atlas.load) return; const W = Atlas.load(); if (!W) return;
           const got = ts.filter(t => !W.owned.includes('av-' + A.bossId(g, bi) + '-' + t)); if (!got.length) return;
