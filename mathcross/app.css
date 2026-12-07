@@ -1756,3 +1756,8 @@ html[data-skin=night] .vkp{filter:brightness(.92) saturate(.95)}
 .rstamp b{overflow-wrap:normal}
 .mxtight > svg{display:none}
 .lv .go.mxtight{padding-inline:6px}
+
+/* (2026-12-07 ユーザー「ランキングのかんたん〜などのタブを左右いっぱいに」) today's ranking's tabs: their own row under the heading, across
+   the card, the tabs the same width */
+.mhead > #rkSeg{flex:1 1 100%;width:100%;display:flex;flex-wrap:nowrap}
+.mhead > #rkSeg button{flex:1 1 0;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis}
