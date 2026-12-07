@@ -22,9 +22,9 @@ function feat(J) {
   if (run) runs[Math.min(4, run - 1)]++;
   const tot = runs.reduce((a, b) => a + b, 0) || 1;
   const path = runs.map(v => v / tot).concat([turns / Math.max(1, sol.length - 2)]);
-  let arrow = 0, cross = 0, corner = 0, zone = 0, food = 0, warp = 0;
-  for (let i = 0; i < P.n; i++) { if (P.arr[i] >= 0) arrow++; if (P.str[i] === 1) cross++; if (P.str[i] === 2) corner++; if (P.zone[i] >= 0) zone++; if (P.food[i]) food++; if (P.warp[i] >= 0) warp++; }
-  const f = { w, h, area: P.n, forms, path, marks: [warp, arrow, cross, corner, zone / 3, food] };
+  let arrow = 0, cross = 0, corner = 0, zone = 0, food = 0, warp = 0, tun = 0, gate = 0, sw = 0;
+  for (let i = 0; i < P.n; i++) { if (P.arr[i] >= 0) arrow++; if (P.str[i] === 1) cross++; if (P.str[i] === 2) corner++; if (P.zone[i] >= 0) zone++; if (P.food[i]) food++; if (P.warp[i] >= 0) warp++; if (P.tun[i]) tun++; if (P.gate[i]) gate++; if (P.swc[i]) sw++; }
+  const f = { w, h, area: P.n, forms, path, marks: [warp, arrow, cross, corner, zone / 3, food, tun, gate, sw, P.goal >= 0 ? 1 : 0] };
   cache.set(J, f); return f;
 }
 const cos = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } if (!x && !y) return 1; if (!x || !y) return 0; return d / Math.sqrt(x * y); };

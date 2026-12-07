@@ -39,10 +39,13 @@ const RULE_IC = {
   s: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M5 5h3M5 5v3M19 19h-3M19 19v-3"/></svg>',
   z: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M4 15h16" stroke-dasharray="2 2"/></svg>',
   f: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="6"/><path d="M12 8c0-2 1-3 3-4"/></svg>',
+  g: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.9 6.4.6-4.8 4.3 1.4 6.2-5.6-3.3-5.6 3.3 1.4-6.2L3 9.5l6.4-.6z"/></svg>',
+  t: '<svg viewBox="0 0 24 24"><path d="M3 18a9 9 0 0 1 18 0z"/><path d="M9 18v-3a3 3 0 0 1 6 0v3"/></svg>',
+  k: '<svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="3"/><path d="M4 20h6"/><path d="M14 20l1.5-7 3-2 2.5 4-1 5z"/></svg>',
 };
 const RULE_KEYS = ['w', 'o', 's', 'z', 'f'];
 // the engine's rule names → the marks
-const RK = { warp: 'w', arrow: 'o', str: 's', turn: 's', zone: 'z', food: 'f' };
+const RK = { warp: 'w', arrow: 'o', str: 's', turn: 's', zone: 'z', food: 'f', goal: 'g', tun: 't', sw: 'k' };
 const rulesOf = P => [...new Set(P.ruleList.map(k => RK[k]))];
 // the room's colours of a chapter (and of today's puzzles)
 const sceneOfLv = l => HB.sceneOf(l);
@@ -53,7 +56,8 @@ const starsIn = l => STAGES.levels[l].s.reduce((a, _, s) => a + ((rec(l, s) || {
 const totalStars = () => STAGES.levels.reduce((a, _, l) => a + starsIn(l), 0);
 // a chapter opens when 20 of the one before are cleared
 const OPEN_AT = 20;
-const levelOpen = l => l === 0 || clearedIn(l - 1) >= OPEN_AT || clearedIn(l) > 0;
+// (2026-12-07: the chapters added later name the chapter that opens them — `pre` in stages.json — so the first twelve keep their order)
+const levelOpen = l => { const L = STAGES.levels[l], p = L && L.pre != null ? L.pre : l - 1; return l === 0 || clearedIn(p) >= OPEN_AT || clearedIn(l) > 0; };
 // stage number over all levels (the colour theme of a stage)
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -364,7 +368,7 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['p', '#f2a7c3'], ['w', '#b9a0ea'], ['o', '#8fc4ef'], ['z', '#f0b48f'], ['s', '#9fd8c0'], ['f', '#f2cf86'], ['x', '#c9b8f2']];
+const GROUPS = [['p', '#f2a7c3'], ['w', '#b9a0ea'], ['o', '#8fc4ef'], ['z', '#f0b48f'], ['s', '#9fd8c0'], ['f', '#f2cf86'], ['g', '#f5a08a'], ['t', '#e3c98a'], ['k', '#a9b4d2'], ['x', '#c9b8f2']];
 const grpOf = L => L.g || 'p';
 const grpName = g => t(g === 'p' ? 'g.p' : g === 'x' ? 'g.x' : 'rule.' + g);
 function grpList() {
@@ -396,7 +400,7 @@ function renderLevels() {
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
     ${gs.map(x => `<section class="stg" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
-  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l })); return; } openLevel(l); }; });
+  $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: (STAGES.levels[l].pre != null ? STAGES.levels[l].pre : l - 1) + 1 })); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
   requestAnimationFrame(fitRic);
   requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[L.cover != null ? L.cover : L.s.length - 1]; if (!pick) return; HB.thumb(b.querySelector('canvas'), HE.parse(pick), sceneOfLv(l), { ink: levelOpen(l) ? Math.max(.08, clearedIn(l) / L.s.length) : 0, pad: 0 }); }));
@@ -699,7 +703,7 @@ let board = null, G = null;   // G: { mode: 'stage'|'daily', l, s, tier, P, t0, 
 let timerI = 0;
 // the character worn (a skin of this game, meta.js) — the board, the thumbnails and the hero all draw it
 const skinId = () => { const I = M && M.skinNow ? M.skinNow() : null; return I && I.id ? I.id : (window.NobiSkins ? NobiSkins.starters[0] : ''); };
-const BLOCK_MSG = { arrowOut: 'g.bArrow', arrowIn: 'g.bArrow', str: 'g.bStr', turn: 'g.bTurn', zone: 'g.bZone', food: 'g.bFood' };
+const BLOCK_MSG = { arrowOut: 'g.bArrow', arrowIn: 'g.bArrow', str: 'g.bStr', turn: 'g.bTurn', zone: 'g.bZone', food: 'g.bFood', goal: 'g.bGoal', tun: 'g.bTun', rock: 'g.bRock' };
 function ensureBoard() {
   if (board) return board;
   board = HB.create($('#board'), {
@@ -1379,7 +1383,7 @@ async function boot() {
   applyLang(); applyTheme(); wire();
   if (window.NobiAqua) NobiAqua.onChange(() => { applyTheme(); const sc = document.body.dataset.screen; if (STAGES && sc === 'home') renderHome(); else if (STAGES && sc === 'level') openLevel(curLevel); });
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState(history.state && history.state.scr === 'home' && history.state.htab && !history.state.hfModal ? { scr: 'home', htab: 1 } : { scr: 'home' }, ''); } catch (e) {}   // (a reload on a tab keeps its spare entry: no new one each time)
   if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
