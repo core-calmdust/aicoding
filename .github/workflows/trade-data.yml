@@ -1,0 +1,44 @@
+# Trade Lab（tradelab/）の株・先物・為替の日足を毎日取ってきて、trade-data ブランチに置く。
+# 画面は https://raw.githubusercontent.com/core-calmdust/aicoding/trade-data/<銘柄>.json を読む（main は汚さない）。
+# 東京の引け後（16:40 JST）とニューヨークの引け後（6:40 JST）の平日2回。手動実行も可。
+name: trade-data
+on:
+  schedule:
+    - cron: '40 7 * * 1-5'
+    - cron: '40 21 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: trade-data
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tradelab
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet yfinance
+      - name: データ置き場（trade-data ブランチ）を用意
+        run: |
+          git config --global user.name "trade-data bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin trade-data >/dev/null; then
+            git clone --depth 1 --branch trade-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out
+          else
+            mkdir out && cd out && git init -q -b trade-data && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            printf '# trade-data\n\nTrade Lab（tradelab/）用の日足データ。GitHub Actions（.github/workflows/trade-data.yml）が毎日更新する。手で編集しない。\n' > README.md
+          fi
+      - name: 取得
+        run: python3 tradelab/tools/fetch_data.py out
+      - name: 保存
+        run: |
+          cd out
+          git add -A
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -q -m "trade-data: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin trade-data
