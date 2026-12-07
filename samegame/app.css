@@ -1515,3 +1515,37 @@ body[data-screen="play"] #app{padding-bottom:0}
 /* narrow phones: the swiss / wa / mid logo keeps its 30px skin size and ran under the top icons; shrink it with the other skins */
 @media (max-width:400px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:24px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:19px}}
 @media (max-width:350px){body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg1{font-size:21px}body:is([data-skin="swiss"],[data-skin="wa"],[data-skin="mid"]) .lg2{font-size:17px;padding-left:6px;padding-right:6px}}
+
+/* 結果のシェア (2026-12-08、shared/sharecard.js)：結果カードのボタンの帯（.rbtns）の先頭の1行。ほかのボタンの並びはそのまま */
+.rbtns .rshr{flex:1 1 100%;display:flex;justify-content:center;min-width:0}
+.rbtns .rshr .btn{flex:0 1 auto;min-height:44px;max-width:100%;gap:8px;font-size:16px;padding:4px 20px}
+.rbtns .rshr .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scbtn svg{width:18px;height:18px;flex:none}
+/* 結果カードを画面に収める (2026-12-08 ユーザー「スクロールしたくないのでレイアウトを作り直して欲しい」)：
+   スマホは結果を画面の中央に（盤の中央ではなく）。高さの低い画面（〜760px）では、見出しの星形・スコア・内訳・ボタンの間を詰め、
+   「残りブロック」とメダルを1行に。320×568 でもスクロールなしで全部見えて押せる（samegame/tools/share-pos.js で測る） */
+.rrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:14px}
+.rrow p,.rrow .rmedal{margin:4px 0}
+@media (max-width:760px){
+  #gameMsg{position:fixed;inset:0;padding:8px}
+}
+@media (max-height:760px){
+  .result{padding:40px 14px 12px}
+  .rhead{top:-36px;height:72px}
+  .rhead b{font-size:28px!important}
+  body[data-skin="swiss"] .rhead{top:-20px;height:40px}body[data-skin="swiss"] .result{padding-top:30px}
+  .rscore{font-size:40px!important}
+  .result p{margin:3px 0;font-size:15px;line-height:1.35}
+  .rbonus{margin:4px auto 4px;padding:4px 12px;font-size:13px}.rbonus li{padding:1px 0}
+  .rstars{margin:0}.rstars i{width:40px;height:40px}
+  .rmedal{margin:2px 0}.rmedal .medal.big{width:26px;height:26px}
+  .ev{margin:3px 4px;padding:1px 10px;font-size:14px}
+  .rcoin{margin-top:2px;font-size:22px}.rcoin svg{width:20px;height:20px}
+  .rstats{margin:6px 0 2px}.rstats b{font-size:19px}
+  .goalchk{margin:4px 0;padding:3px 8px}
+  .nudge{margin:6px 0 0;padding:4px 8px;font-size:14px;line-height:1.3}
+  .rbtns{margin-top:10px;gap:8px}
+  .rbtns .btn{min-height:44px;font-size:16px;padding:4px 10px}
+  .result .note{margin:2px 0 0;font-size:13px;line-height:1.35}
+}
+.rbtns .btn{min-height:44px}

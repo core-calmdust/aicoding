@@ -455,7 +455,7 @@ const goalText = m => t('goal.' + m.goal[0], { n: m.goal[0] === 'score' ? fmt(m.
 /* ============================================================ GAME ============================================================ */
 let G = null; // current game
 const boardEl = () => $('#board');
-function showScreen(id) { $$('.screen').forEach(s => s.hidden = s.id !== id); document.body.dataset.screen = id; window.scrollTo(0, 0); setTimeout(navSync, 0); }
+function showScreen(id) { if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); $$('.screen').forEach(s => s.hidden = s.id !== id); document.body.dataset.screen = id; window.scrollTo(0, 0); setTimeout(navSync, 0); }
 function newGame(cfg) {
   stopLoop();
   const g = Object.assign({ min: 2, keep: false, score: 0, hist: [], combo: 0, maxCombo: 0, lastPop: 0, fever: 0, feverT: 0, feverN: 0, heroN: 0, pops: 0, big: 0, over: false, busy: false, hinted: false, undone: false, retried: false, elapsed: 0 }, cfg);
@@ -901,6 +901,8 @@ function finishPuzzle(perfect) {
       if (after.every(v => v) && !before.every(v => v)) ev.push(t('ev.comp'));
       if (ev.length && DB.set.anim) setTimeout(() => confetti(1), 900);
       const nj = G.j + 1, canNext = nj < 50 && stageOpen(after, nj);
+      const S3 = '★'.repeat(stars) + '☆'.repeat(3 - stars), nm = `${t('th.' + G.th)} ${G.j + 1}`;
+      shareSet({ tag: nm, head: S3, sub: fmt(G.score), line: `${nm} ${S3}` });
       html = resultCard('CLEAR!', starRow(stars) + `
         <p>${esc(t(stars === 3 ? 'r.s3' : stars === 2 ? 'r.s2' : 'r.s1'))}</p>${ev.map(e => `<div class="ev">${esc(e)}</div>`).join('')}${coins ? coinLine(coins) : ''}`,
         [canNext ? ['next', t('r.next'), 'red'] : null, ['retry', t('r.retry')], ['list', t('u.list')]]);
@@ -915,11 +917,13 @@ function finishPuzzle(perfect) {
     rr.md = Math.max(rr.md, md);
     coins = addCoin(final / 25 * D.sc);
     if (best && ON && ON.available && DB.name) ON.putDaily(G.date, D.key, { n: DB.name, i: DB.icon, s: final }).catch(() => {});
-    html = resultCard(perfect ? 'PERFECT!' : t('r.end'), `<div class="rscore">${fmt(final)}</div>${B ? bonusTable(B) : ''}<p>${esc(t('r.left', { n: left }))}</p>${md ? `<div class="rmedal"><i class="medal big m${md}"></i>${esc(t('md.' + md))}</div>` : `<p class="note">${esc(t('d.medals2'))}</p>`}${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}${nameNudge()}`,
+    shareSet({ tag: `${t('d.puzzle')} · ${mdOf(G.date)}`, head: fmt(final), sub: `${t('dl.' + G.dk)} · ${md ? t('md.' + md) : t('r.left', { n: left })}`, line: `${t('d.puzzle')} ${mdOf(G.date)} ${t('dl.' + G.dk)} ${fmt(final)} ${['', '🥉', '🥈', '🥇'][md] || ''}`.trim() });
+    html = resultCard(perfect ? 'PERFECT!' : t('r.end'), `<div class="rscore">${fmt(final)}</div>${B ? bonusTable(B) : ''}<div class="rrow"><p>${esc(t('r.left', { n: left }))}</p>${md ? `<div class="rmedal"><i class="medal big m${md}"></i>${esc(t('md.' + md))}</div>` : ''}</div>${md ? '' : `<p class="note">${esc(t('d.medals2'))}</p>`}${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}${nameNudge()}`,
       [['retry', t('r.retry'), 'red'], ['undo', t('g.undo')], ['home', t('u.home')], ['rank', t('rk.title')]], perfect ? '' : 'plain');
   } else if (k === 'free') {
     const best = G.score > (DB.free[G.fk] || 0); if (best) DB.free[G.fk] = G.score;
     coins = addCoin(G.score / 40);
+    shareSet({ tag: t('f.title'), head: fmt(G.score), sub: t('r.left', { n: left }), line: `${t('f.title')} ${fmt(G.score)}` });
     html = resultCard(perfect ? 'PERFECT!' : t('r.end'), `<div class="rscore">${fmt(G.score)}</div><p>${esc(t('r.left', { n: left }))}</p>${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}`,
       [['new', t('r.new'), 'red'], ['undo', t('g.undo')], ['home', t('u.home')]], perfect ? '' : 'plain');
   }
@@ -973,6 +977,7 @@ function endAction() {
     extra = `<div class="goalchk ${ok ? 'ok' : 'ng'}">${ok ? '✓' : '✕'} ${esc(goalText(m))}<small>${esc(t('r.val', { n: gt === 'score' ? fmt(val) : val }))}</small></div>` + (ok ? starRow(stars) + `<p class="note">${esc(t('r.mstar', { a: fmt(m.s2), b: fmt(m.s3) }))}</p>` : '');
     if (ok) [0, 1, 2].forEach(i => i < stars && setTimeout(() => SND.star(i), 300 + i * 180));
     btns = [ok && MIS[m.id + 1] ? ['nextm', t('r.next'), 'red'] : null, ['again', t('r.retry'), ok ? '' : 'red'], ['home', t('u.home')]];
+    if (ok) { const nm = t('m.no', { n: m.id + 1 }), S3 = '★'.repeat(stars) + '☆'.repeat(3 - stars); shareSet({ tag: `${t('m.h')} · ${t('a.' + G.mode)}`, head: fmt(sc), sub: `${nm} · ${S3}`, line: `${nm} ${S3} ${fmt(sc)}` }); }
     showResult(resultCard(ok ? 'MISSION CLEAR!' : 'MISSION FAILED', `<div class="rscore">${fmt(sc)}</div>${extra}${stats}${coinLine(coins)}`, btns, ok ? '' : 'fail'));
   } else {
     let best = false;
@@ -980,6 +985,7 @@ function endAction() {
     const key = G.mode; if (sc > (DB.act[key] || 0)) { DB.act[key] = sc; best = true; }
     const left = k === 'dblitz' ? 3 - dlRec(G.date)[dkOf(G.mode)].a : 1;
     btns = [left > 0 ? ['again', k === 'dblitz' ? t('r.againN', { n: left }) : t('r.retry'), 'red'] : null, k === 'dblitz' ? ['rank', t('rk.title')] : null, ['home', t('u.home')]];
+    { const nm = k === 'dblitz' ? `${t('d.daily')} ${t('a.' + G.mode)}` : t('a.' + G.mode); shareSet({ tag: k === 'dblitz' ? `${nm} · ${mdOf(G.date)}` : nm, head: fmt(sc), sub: `${t('r.combo')} ${G.maxCombo}`, line: `${nm}${k === 'dblitz' ? ' ' + mdOf(G.date) : ''} ${fmt(sc)}` }); }
     showResult(resultCard(G.mode === 'rise' ? 'GAME OVER' : G.mode === 'fuse' ? 'BURNED OUT!' : G.mode === 'dive' && G.tLeft > 0 ? 'NO WAY!' : G.stuck ? 'NO MOVES!' : 'TIME UP!', `<div class="rscore">${fmt(sc)}</div>${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${G.mode === 'rise' || G.mode === 'fuse' ? `<p>${esc(t('r.surv', { n: Math.floor(G.elapsed) }))}</p>` : ''}${G.mode === 'order' ? `<p>${esc(t('a.order.r', { n: G.ordN }))}</p>` : ''}${G.mode === 'dive' ? `<p>${esc(t('a.dive.r', { n: G.pearlN }))}</p>` : ''}${G.mode === 'dive' && G.tLeft > 0 ? `<p class="note">${esc(t('a.dive.stuck'))}</p>` : ''}${G.stuck ? `<p class="note">${esc(t('a.order.stuck'))}</p>` : ''}${stats}${coinLine(coins)}${k === 'dblitz' ? nameNudge() : ''}`, btns));
   }
   if (DB.set.anim && sc > 0) confetti(1);
@@ -993,9 +999,27 @@ function resultCard(head, body, btns, cls = '') {
   return `<div class="result ${cls}"><div class="rhead">${A.burst(14, 48, 36, cls === 'fail' ? 'var(--mute)' : 'var(--yel)')}<b>${esc(head)}</b></div>${body}<div class="rbtns">${btns.filter(Boolean).map(([a, l, c]) => `<button class="btn ${c || ''}" data-act="${a}">${esc(l)}</button>`).join('')}</div></div>`;
 }
 function showResult(html) {
-  const m = $('#gameMsg'); m.innerHTML = html; m.hidden = false;
+  const m = $('#gameMsg'); m.innerHTML = html; m.hidden = false; shareBtn(m);
   $$('[data-act]', m).forEach(b => b.onclick = () => resultAct(b.dataset.act));
   updateBadges();
+}
+// ---------------------------------------------------------------- 結果のシェア (2026-12-08 ユーザー「だつごくとさめがーめにもシェアボタンをつけて、レイアウトには注意」)
+// shared/sharecard.js（すうじループ・アナゴンと同じ形）: 1200×630 のカード（ゲームの絵・ゲーム名・結果・プレイヤー）とシート。共有文は盤面を明かさない1行と URL。
+// ボタンは結果カードのボタンの帯（.rbtns）の先頭の1行。「もう消せない…」「MISSION FAILED」には出さない。shareSet は結果を出す直前に呼ぶ。
+const mdOf = d => { const [, mm, dd] = String(d).split('-'); return (+mm) + '/' + (+dd); };
+let shareR = null;
+function shareSet(o) { shareR = o; }
+function shareBtn(m) {
+  const r = shareR; shareR = null; const band = $('.rbtns', m);
+  if (!r || !band || !window.ShareCard) return;
+  const w = document.createElement('div'); w.className = 'rshr'; w.innerHTML = ShareCard.btn(null, 'btn scbtn', lang); band.prepend(w);
+  $('.scbtn', w).onclick = () => shareOpen(r);
+}
+function shareOpen(r) {
+  const T = 'SameGame POP!', TJ = lang === 'ja' ? 'さめが〜め POP!' : T;
+  let av = ''; try { av = A.charSVG(DB.icon) || ''; } catch (e) {}
+  ShareCard.open({ id: 'samegame', lang, color: '#2e6f8e', color2: '#f2cb57', brandColor: '#d9622b', pic: '../images/atlas/samegame.webp', game: TJ, tag: r.tag, head: r.head, sub: r.sub, name: DB.name || '', avatar: av,
+    text: `${TJ} ${r.line}`, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'samegame-pop.png', toast });
 }
 function resultAct(a) {
   const m = $('#gameMsg');
@@ -1511,6 +1535,6 @@ async function boot() {
   loginBonus();
   if (ON && ON.available) ON.init().then(() => { if (acct()) { syncNow(true); profCard(); } }).catch(() => {});
 }
-window.SameApp = { get DB() { return DB; }, get G() { return G; }, startStage, startDaily, startAction, MIS, play, maybeThemeTip, afterMove };
+window.SameApp = { get DB() { return DB; }, get G() { return G; }, startStage, startDaily, startAction, startFree, MIS, play, maybeThemeTip, afterMove };
 boot();
 })();
