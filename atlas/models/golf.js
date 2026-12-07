@@ -844,7 +844,7 @@
     return g;
   }
   const SKC = { power: '#ff5a3c', spin: '#3cb4ff', calm: '#7fe0c0', magnet: '#c64bff', ghost: '#cfd6ff', float: '#2fd1ff', guide: '#ffd23f' };
-  const SKL = { power: 'P', spin: 'S', calm: 'C', magnet: 'M', ghost: 'G', float: 'F', guide: 'V' };
+  const SKL = { power: 'P', spin: 'S', calm: 'W', magnet: 'M', ghost: 'G', float: 'F', guide: 'V' };
   function item(kind) {
     const TT = T(), g = new TT.Group(), c = SKC[kind] || '#ffffff';
     const orb = new TT.Mesh(G1('orb', () => new TT.IcosahedronGeometry(1.5, 2)), STD('gorb-' + kind, { color: lin(c), emissive: lin(c), emissiveIntensity: .55, roughness: .15, metalness: .1, transparent: true, opacity: .9 }));
@@ -852,7 +852,7 @@
     const ring = new TT.Mesh(G1('orr', () => new TT.TorusGeometry(2.1, .14, 6, 36)), STD('gorr', { color: lin('#ffffff'), emissive: lin('#ffffff'), emissiveIntensity: .7 })); ring.position.y = 3; ring.rotation.x = 1.2; g.add(ring);
     const pad = new TT.Mesh(G1('orp', () => { const q = new TT.CircleGeometry(2.2, 28); q.rotateX(-Math.PI / 2); return q; }), mat('gorp-' + kind, () => new (T().MeshBasicMaterial)({ color: lin(c), transparent: true, opacity: .35, depthWrite: false }))); pad.position.y = .07; g.add(pad);
     // (2026-12-08 ユーザー：パワーなら P のように頭文字をアイテムに付けて直感的に) the capsule wears its initial: a round badge over it that always
-    // faces the lens — P·S·C·M·G·F·V (Power, Spin, Calm, Magnet, Ghost, Float, Vision), white on the capsule's own colour
+    // faces the lens — P·S·W·M·G·F·V (Power, Spin, Wind — 無風, Magnet, Ghost, Float, Vision), white on the capsule's own colour
     if (TT.Sprite && TT.SpriteMaterial && SKL[kind]) {
       const tex = X.canvasTex('gorl-' + kind, 128, 128, x => { x.clearRect(0, 0, 128, 128); x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fillStyle = '#ffffff'; x.fill(); x.beginPath(); x.arc(64, 64, 50, 0, 7); x.fillStyle = c; x.fill();
         x.font = '900 84px "Arial Black", "Hiragino Sans", "Segoe UI", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = 'rgba(20,26,48,.85)'; x.strokeText(SKL[kind], 64, 70); x.fillStyle = '#ffffff'; x.fillText(SKL[kind], 64, 70); });

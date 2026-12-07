@@ -61,7 +61,7 @@
   const SKEY = 'aicoding-golf-stages';   // { <hole id>: best strokes }
   const H = () => window.GolfHoles, EN = () => window.GolfEngine;
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
-  const SKL = { power: 'P', spin: 'S', calm: 'C', magnet: 'M', ghost: 'G', float: 'F', guide: 'V' }, SKC = { power: '#ff5a3c', spin: '#3cb4ff', calm: '#3fbf9a', magnet: '#c64bff', ghost: '#8f9ad6', float: '#18b8ea', guide: '#e0a800' }, skl = k => `<i class="skl" style="background:${SKC[k] || '#888'}">${SKL[k] || ''}</i>`;   // (2026-12-08 ユーザー：頭文字で直感的に — the same letter on the capsule, its tip and the skill buttons)
+  const SKL = { power: 'P', spin: 'S', calm: 'W', magnet: 'M', ghost: 'G', float: 'F', guide: 'V' }, SKC = { power: '#ff5a3c', spin: '#3cb4ff', calm: '#3fbf9a', magnet: '#c64bff', ghost: '#8f9ad6', float: '#18b8ea', guide: '#e0a800' }, skl = k => `<i class="skl" style="background:${SKC[k] || '#888'}">${SKL[k] || ''}</i>`;   // (2026-12-08 ユーザー：頭文字で直感的に — the same letter on the capsule, its tip and the skill buttons)
   const SKI = { power: '💥', spin: '🌀', calm: '🍃', magnet: '🧲', ghost: '👻', float: '🫧', guide: '🔮' };
 
   /* ---------- sounds ---------- */
