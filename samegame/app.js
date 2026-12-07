@@ -918,7 +918,7 @@ function finishPuzzle(perfect) {
     coins = addCoin(final / 25 * D.sc);
     if (best && ON && ON.available && DB.name) ON.putDaily(G.date, D.key, { n: DB.name, i: DB.icon, s: final }).catch(() => {});
     shareSet({ tag: `${t('d.puzzle')} · ${mdOf(G.date)}`, head: fmt(final), sub: `${t('dl.' + G.dk)} · ${md ? t('md.' + md) : t('r.left', { n: left })}`, line: `${t('d.puzzle')} ${mdOf(G.date)} ${t('dl.' + G.dk)} ${fmt(final)} ${['', '🥉', '🥈', '🥇'][md] || ''}`.trim() });
-    html = resultCard(perfect ? 'PERFECT!' : t('r.end'), `<div class="rscore">${fmt(final)}</div>${B ? bonusTable(B) : ''}<p>${esc(t('r.left', { n: left }))}</p>${md ? `<div class="rmedal"><i class="medal big m${md}"></i>${esc(t('md.' + md))}</div>` : `<p class="note">${esc(t('d.medals2'))}</p>`}${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}${nameNudge()}`,
+    html = resultCard(perfect ? 'PERFECT!' : t('r.end'), `<div class="rscore">${fmt(final)}</div>${B ? bonusTable(B) : ''}<div class="rrow"><p>${esc(t('r.left', { n: left }))}</p>${md ? `<div class="rmedal"><i class="medal big m${md}"></i>${esc(t('md.' + md))}</div>` : ''}</div>${md ? '' : `<p class="note">${esc(t('d.medals2'))}</p>`}${best ? `<div class="ev">${esc(t('r.best'))}</div>` : ''}${coinLine(coins)}${nameNudge()}`,
       [['retry', t('r.retry'), 'red'], ['undo', t('g.undo')], ['home', t('u.home')], ['rank', t('rk.title')]], perfect ? '' : 'plain');
   } else if (k === 'free') {
     const best = G.score > (DB.free[G.fk] || 0); if (best) DB.free[G.fk] = G.score;
@@ -1535,6 +1535,6 @@ async function boot() {
   loginBonus();
   if (ON && ON.available) ON.init().then(() => { if (acct()) { syncNow(true); profCard(); } }).catch(() => {});
 }
-window.SameApp = { get DB() { return DB; }, get G() { return G; }, startStage, startDaily, startAction, MIS, play, maybeThemeTip, afterMove };
+window.SameApp = { get DB() { return DB; }, get G() { return G; }, startStage, startDaily, startAction, startFree, MIS, play, maybeThemeTip, afterMove };
 boot();
 })();
