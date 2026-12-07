@@ -73,7 +73,10 @@
       if (gd.parent !== board) board.add(gd); if (ballG.parent !== board) board.add(ballG);
       ballG.scale.setScalar(U.K);
       const B = h._b, [cx, cz] = U.xz((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2), w = (B.x1 - B.x0) * U.K, d = (B.y1 - B.y0) * U.K;
-      if (T3.fit) T3.fit({ w: w + .6, d: d + .6, y: U.wy(2), cx, cz, pitch: innerHeight > innerWidth ? 1.15 : 1.05 });
+      // (2026-12-07 ユーザー：本番と同じようなパースを) the lesson looks down the hole the way a round does: the same tilt and the same wide lens,
+      // the near side given room (it looms large in perspective, and the ball and Greenmo's card sit there)
+      const pitch = .74, dd = (d + .6) * 1.22;
+      if (T3.fit) T3.fit({ w: (w + .6) * 1.04, d: dd * 1.04 * Math.sin(pitch) * 1.08, y: U.wy(2), cx, cz: cz + (d + .6) * .11, pitch, fov: 50 });
       kick(400);
     }
     const gd = new TH.Group(), ballG = MG.ball(0);

@@ -2673,6 +2673,7 @@
       ['tris · scene', idle ? '<b>0</b>  (停止中 · 描画なし)' : `<b>${fmt(all.tri)}</b>  (drawn ${fmt(info.render.triangles)})`],
       ['tris · room', `<b${warn(room.tri, BUD.room)}>${fmt(room.tri)}</b> / ${fmt(BUD.room)}`],
       ['tris · board', `<b${warn(board.tri, BUD.board)}>${fmt(board.tri)}</b> / ${fmt(BUD.board)}`],
+      ['tris · other', `<b>${fmt(idle ? 0 : Math.max(0, all.tri - room.tri - board.tri))}</b>  (景色・駒台など)`],   // (2026-12-07 ユーザー：盤の数に対してシーンが多い → what is neither the room nor the board: a game's own scenery (フリックリンクスの景色) and the like)
       ['meshes', `scene ${all.mesh} · room ${room.mesh} · board ${board.mesh}` + (all.inst ? ` · inst ${all.inst}` : '')],
       ['points / lines', fmt(all.pts)],
       ['draw calls', String(z0(info.render.calls))],
