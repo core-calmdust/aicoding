@@ -2,22 +2,34 @@
    The app draws the result card itself (atlas/share.js, 1200×630) and sends it here; this Worker keeps it in KV for TTL_DAYS
    and answers the link the player shares:
      POST /up                 the card (image/jpeg or image/png, 1200×630, ≤ 300 KB) + a Turnstile token → { url }
-     GET  /r/<game>/<id>      a small page whose og:image is that card, which sends a person on to atlas/#games/<game>
+     GET  /r/<game>/<id>      a page whose og:image is that card; a person sees the card (the score) and a button to atlas/#games/<game>
      GET  /i/<id>             the card itself
-   Once a card has expired, /r/<game>/<id> goes to the game's own share page (atlas/s/<game>.html, its per-game picture).
+   Once a card has expired, the page says so (with the game's picture as its preview) and keeps the button to the game.
    Nothing here draws a picture: drawing one on the Worker takes ~110 ms of CPU, past the free plan's 10 ms.
    (2026-12-07 ユーザー「リンクのプレビューを画像にする」, the puzzles' own pages — shared/sharecard.js) A card sent from a game's own
-   page (meta p: 1, a game of PAGES) gets the link /g/<game>/<id>: a person who opens it goes on to that page (slither/ …), and
-   once the card has expired the link goes to that page too (its own og:image, the game's picture).
+   page (meta p: 1, a game of PAGES) gets the link /g/<game>/<id>: the same score page, whose button goes to that page (slither/ …).
    Free plan budget: KV 1,000 writes/day (one per share), 100,000 reads/day, 1 GB; the app falls back to atlas/s/<game>.html
    whenever this answers anything but 200. */
 
 const MAX_BYTES = 300 * 1024, W = 1200, H = 630;
 const GAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/, ID_RE = /^[A-Za-z0-9]{10}$/;
 // the puzzles that share from their own page (the folder a person is sent to)
-const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/' };
+const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/', jailbreak: 'jailbreak/', samegame: 'samegame/' };
 const LOCALE = { ja: 'ja_JP', en: 'en_US', zh: 'zh_CN', 'zh-TW': 'zh_TW', ko: 'ko_KR', es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR', de: 'de_DE', hi: 'hi_IN', ar: 'ar_AR', ru: 'ru_RU', id: 'id_ID', tr: 'tr_TR' };
-const OPEN = { ja: '遊ぶ', en: 'Play', zh: '开始玩', 'zh-TW': '開始玩', ko: '플레이', es: 'Jugar', fr: 'Jouer', pt: 'Jogar', de: 'Spielen', hi: 'खेलें', ar: 'العب', ru: 'Играть', id: 'Main', tr: 'Oyna' };
+// (2026-12-08 ユーザー「ゲーム紹介ではなくスコア表示で」「共有ボタンは全てスコア」) the page a person opens shows the card itself (the score), with a
+// button to the game: no more sending them on at once. The words of that page, in the 14 languages of the apps.
+const OPEN = { ja: 'このゲームで遊ぶ', en: 'Play this game', zh: '玩这个游戏', 'zh-TW': '玩這個遊戲', ko: '이 게임 하기', es: 'Jugar a este juego', fr: 'Jouer à ce jeu', pt: 'Jogar este jogo', de: 'Dieses Spiel spielen', hi: 'यह खेल खेलें', ar: 'العب هذه اللعبة', ru: 'Играть в эту игру', id: 'Mainkan game ini', tr: 'Bu oyunu oyna' };
+const GONE = { ja: 'この結果の画像は保存期間（30日）が過ぎました。', en: 'This result picture has expired (kept for 30 days).', zh: '此结果图片已过保存期（30天）。', 'zh-TW': '此結果圖片已超過保存期限（30天）。', ko: '이 결과 이미지는 보관 기간(30일)이 지났어요.', es: 'La imagen de este resultado ha caducado (se guarda 30 días).', fr: 'L’image de ce résultat a expiré (conservée 30 jours).', pt: 'A imagem deste resultado expirou (guardada por 30 dias).', de: 'Das Ergebnisbild ist abgelaufen (30 Tage gespeichert).', hi: 'इस नतीजे का चित्र समाप्त हो गया है (30 दिन तक रखा जाता है)।', ar: 'انتهت صلاحية صورة هذه النتيجة (تُحفظ 30 يومًا).', ru: 'Срок хранения картинки с результатом истёк (30 дней).', id: 'Gambar hasil ini sudah kedaluwarsa (disimpan 30 hari).', tr: 'Bu sonucun resminin süresi doldu (30 gün saklanır).' };
+const SERIES = { ja: '世界のボドゲ大百科', en: 'World Board Game Atlas', zh: '世界桌游大全', 'zh-TW': '世界桌遊大百科', ko: '세계의 보드게임 대전', es: 'Atlas Mundial de Juegos de Mesa', fr: 'Atlas mondial des jeux de société', pt: 'Atlas Mundial de Jogos de Tabuleiro', de: 'Welt-Brettspielatlas', hi: 'विश्व बोर्ड गेम एटलस', ar: 'أطلس ألعاب الطاولة', ru: 'Атлас настольных игр', id: 'Atlas Permainan Papan Dunia', tr: 'Dünya Masa Oyunları Atlası' };
+// the language of a page with no card behind it (expired): the browser's first language the apps know, else Japanese
+function langOf(req) {
+  for (const part of (req.headers.get('accept-language') || '').split(',')) {
+    const t = part.split(';')[0].trim(); if (!t) continue;
+    if (/^zh-(tw|hk|mo|hant)/i.test(t)) return 'zh-TW';
+    const b = t.slice(0, 2).toLowerCase(); if (LOCALE[b]) return b;
+  }
+  return 'ja';
+}
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
@@ -81,44 +93,66 @@ async function upload(req, env) {
   return json({ url: new URL(`/${pg ? 'g' : 'r'}/${g}/${id}`, req.url).href }, 200, h);
 }
 
-function gamePage(env, g) { return g === 'atlas' ? env.SITE + 'atlas/' : `${env.SITE}atlas/s/${g}.html`; }
 function playUrl(env, g) { return g === 'atlas' ? env.SITE + 'atlas/' : `${env.SITE}atlas/#games/${g}`; }
 
-async function page(req, env, g, id, own) {
-  if (own && !Object.prototype.hasOwnProperty.call(PAGES, g)) return Response.redirect(env.SITE, 302);
-  if ((g !== 'atlas' && !GAME_RE.test(g)) || !ID_RE.test(id)) return Response.redirect(own ? env.SITE + PAGES[g] : env.SITE + 'atlas/', 302);
-  const r = await env.SHOTS.getWithMetadata(id, { type: 'stream' });
-  if (r.value) r.value.cancel();
-  const m = r.metadata;
-  // expired (or a mistyped link): the game's own share page — a puzzle's own page (with its og:image) for /g/
-  if (!m || m.g !== g || (own && m.p !== 1)) return Response.redirect(own ? env.SITE + PAGES[g] : gamePage(env, g), 302);
-  const self = new URL(req.url), img = new URL(`/i/${id}.${m.t === 'image/png' ? 'png' : 'jpg'}`, self).href, to = own ? env.SITE + PAGES[g] : playUrl(env, g);
-  const title = m.ti || (own ? 'CALMDUST COLLECTION' : '世界のボドゲ大百科'), desc = m.d || '';
-  const html = `<!doctype html>
-<html lang="${esc(m.l)}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+// The score page: the card as large as the screen allows (phone and PC), the series' name, and one button to the game —
+// the game's own page (PAGES, /g/) or the 大百科's page of that game (/r/). An expired card shows a short note in the same frame.
+// Its og:/twitter: meta is what the social sites read for the preview (the card; once expired, the game's picture as before).
+function shell({ lang, title, desc, ogUrl, img, imgType, alt, to, body }) {
+  const L = LOCALE[lang] ? lang : 'ja', series = SERIES[L];
+  return `<!doctype html>
+<html lang="${esc(L)}" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="${esc(self.origin + self.pathname)}">
+<meta property="og:url" content="${esc(ogUrl)}">
 <meta property="og:site_name" content="CALMDUST COLLECTION">
-<meta property="og:image" content="${esc(img)}">
-<meta property="og:image:type" content="${esc(m.t)}">
+${img ? `<meta property="og:image" content="${esc(img)}">
+${imgType ? `<meta property="og:image:type" content="${esc(imgType)}">
 <meta property="og:image:width" content="${W}">
 <meta property="og:image:height" content="${H}">
-<meta property="og:image:alt" content="${esc(title)}">
-<meta property="og:locale" content="${LOCALE[m.l] || 'ja_JP'}">
-<meta name="twitter:card" content="summary_large_image">
+` : ''}<meta property="og:image:alt" content="${esc(alt)}">
+` : ''}<meta property="og:locale" content="${LOCALE[L]}">
+<meta name="twitter:card" content="${img ? 'summary_large_image' : 'summary'}">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
-<meta name="twitter:image" content="${esc(img)}">
-<script>location.replace(${JSON.stringify(to)});</script>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff3d6;font:700 18px system-ui,sans-serif;color:#2b2b33;padding:16px;box-sizing:border-box}main{max-width:600px;width:100%;text-align:center}img{width:100%;height:auto;border-radius:16px;display:block;margin:0 0 16px}a{color:#3b8a5f}</style>
-</head><body><main><img src="${esc(img)}" alt="${esc(title)}" width="${W}" height="${H}"><a href="${esc(to)}">${esc(OPEN[m.l] || OPEN.ja)} — ${own ? 'CALMDUST COLLECTION' : '世界のボドゲ大百科'}</a></main></body></html>`;
-  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex' } });
+${img ? `<meta name="twitter:image" content="${esc(img)}">
+` : ''}<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:radial-gradient(circle at 20% 10%,#fff8e6,#f3e3bd);color:#2b2b33;font:700 16px "Zen Maru Gothic","Noto Sans JP","Noto Sans Devanagari","Noto Sans Arabic",system-ui,sans-serif}
+.brand{font-size:15px;font-weight:900;letter-spacing:.04em;color:#7a5a2a}
+.card{width:min(100%,1200px,calc((100vh - 170px) * 1.905));width:min(100%,1200px,calc((100dvh - 170px) * 1.905));aspect-ratio:1200/630;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(60,40,10,.28);background:#fffdf7;display:flex;align-items:center;justify-content:center}
+.card img{width:100%;height:100%;display:block}
+.gone{padding:24px;text-align:center;font-size:17px;line-height:1.6;color:#6b6658}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 30px;border-radius:999px;background:#2fa36b;color:#fff;text-decoration:none;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a4e}
+.play:active{transform:translateY(2px);box-shadow:0 2px 0 #1f7a4e}
+.play:focus-visible{outline:3px solid #2b2b33;outline-offset:3px}
+.play svg{width:20px;height:20px;fill:currentColor}
+</style>
+</head><body><div class="brand">${esc(series)}</div><main class="card">${body}</main><a class="play" href="${esc(to)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>${esc(OPEN[L])}</a></body></html>`;
+}
+const htmlRes = (html, age) => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': `public, max-age=${age}`, 'x-robots-tag': 'noindex' } });
+
+async function page(req, env, g, id, own) {
+  if (own && !Object.prototype.hasOwnProperty.call(PAGES, g)) return Response.redirect(env.SITE, 302);
+  if ((g !== 'atlas' && !GAME_RE.test(g)) || !ID_RE.test(id)) return Response.redirect(own ? env.SITE + PAGES[g] : env.SITE + 'atlas/', 302);
+  const r = await env.SHOTS.getWithMetadata(id, { type: 'stream' });
+  if (r.value) r.value.cancel();
+  const m = r.metadata, self = new URL(req.url), to = own ? env.SITE + PAGES[g] : playUrl(env, g);
+  // expired (or a mistyped link): a note in the card's place, the button to the game; the preview is the game's picture
+  if (!m || m.g !== g || (own && m.p !== 1)) {
+    const lang = langOf(req), title = own ? 'CALMDUST COLLECTION' : SERIES[lang];
+    const pic = own ? `${env.SITE}images/${g}.webp` : g === 'atlas' ? `${env.SITE}images/atlas/og-atlas.jpg` : `${env.SITE}images/atlas/og/${g}.jpg`;
+    return htmlRes(shell({ lang, title, desc: GONE[lang], ogUrl: self.origin + self.pathname, img: pic, imgType: '', alt: title, to, body: `<p class="gone">${esc(GONE[lang])}</p>` }), 300);
+  }
+  const img = new URL(`/i/${id}.${m.t === 'image/png' ? 'png' : 'jpg'}`, self).href;
+  const title = m.ti || (own ? 'CALMDUST COLLECTION' : '世界のボドゲ大百科'), desc = m.d || '';
+  return htmlRes(shell({ lang: m.l, title, desc, ogUrl: self.origin + self.pathname, img, imgType: m.t, alt: title, to, body: `<img src="${esc(img)}" alt="${esc(title)}" width="${W}" height="${H}">` }), 300);
 }
 
 async function image(req, env, ctx, id) {
