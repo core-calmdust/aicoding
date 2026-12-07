@@ -405,10 +405,13 @@ function renderSG() {
   let bar = $('#sgBar'); if (!bar) { document.body.insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgBar" hidden></nav>'); bar = $('#sgBar'); }
   const on = narrowHome() && curTab === 'stages' && document.body.dataset.screen === 'home' && STAGES;
   document.body.classList.toggle('has-sg', !!on); bar.hidden = !on;
-  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; return; }
+  const hw = $('.hwrap'); if (!on) { if (hw) delete hw.dataset.sg; $$('#lvGrid .stg').forEach(e => e.classList.remove('sgoff')); return; }
   const gs = grpList(); let sel = DB.sg;
   if (!gs.some(x => x.g === sel)) sel = (gs.find(x => x.open && x.n < x.L) || gs[0]).g;
   if (hw) hw.dataset.sg = sel;
+  // (2026-12-08 ユーザー「もしもの一手が独立したページになってない」: groups missing from the CSS list showed under the one before) the
+  // sections not chosen are hidden by a class, whatever the game's group letters
+  $$('#lvGrid .stg').forEach(e => e.classList.toggle('sgoff', e.dataset.sg !== sel));
   if (!bar.dataset.fade) { bar.dataset.fade = 1; const upd = () => bar.classList.toggle('end', bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4); bar.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); setTimeout(upd, 50); }
   bar.innerHTML = gs.map(x => `<button type="button" data-sg="${x.g}" style="--tc:${x.col}" class="${x.g === sel ? 'on' : ''}${x.n >= x.L ? ' done' : ''}${x.open ? '' : ' lkd'}" aria-pressed="${x.g === sel}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('');
   const cur = bar.querySelector('.on'); if (cur) bar.scrollLeft = Math.max(0, cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2);
