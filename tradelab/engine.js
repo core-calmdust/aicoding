@@ -129,7 +129,7 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
   const n = b - a, eq = new Float64Array(n), lev = cfg.lev || 1, mg = cfg.margin || null, sh = !!cfg.short;
   const lot = mg ? mg.lot || 0 : cfg.lot === true ? 1 : cfg.lot || 0, fee = cfg.fee, slip = cfg.slip;
   let cash = cfg.cap, q = 0, last = 0, fills = 0, rt = 0, wins = 0, entryEq = 0, inMkt = 0, bust = false;
-  let avg = 0, since = 0, call = -1, cost = 0, calls = 0, forced = 0, expired = 0;
+  let avg = 0, avgL = 0, since = 0, call = -1, cost = 0, calls = 0, forced = 0, expired = 0;
   const sl = ex && ex.sl ? ex.sl / 100 : 0, tp = ex && ex.tp ? ex.tp / 100 : 0, lc = mg && mg.lc || 0;
   let intra = 0, entered = -1, stops = 0, takes = 0;
   const trades = keepTrades ? [] : null;
@@ -140,9 +140,10 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
     const dq = want - q; if (!dq) return;
     const px = limit ? p : p * (1 + (dq > 0 ? slip : -slip)), was = q;   // a limit order fills at its price
     cash -= dq * px + Math.abs(dq) * px * fee; q = want; fills++;
-    if (!was || Math.sign(was) !== Math.sign(q)) { avg = px; since = DAY(d.t[t]); }
-    else if (Math.abs(q) > Math.abs(was)) avg = (avg * Math.abs(was) + px * Math.abs(dq)) / Math.abs(q);
-    if (!q) { avg = 0; call = -1; }
+    const pl = px / (fx || d.fxo[t]);   // the same price in the asset's own currency
+    if (!was || Math.sign(was) !== Math.sign(q)) { avg = px; avgL = pl; since = DAY(d.t[t]); }
+    else if (Math.abs(q) > Math.abs(was)) { avg = (avg * Math.abs(was) + px * Math.abs(dq)) / Math.abs(q); avgL = (avgL * Math.abs(was) + pl * Math.abs(dq)) / Math.abs(q); }
+    if (!q) { avg = 0; avgL = 0; call = -1; }
     if (keepTrades) trades.push({ i: t, q: dq, px: px / (fx || d.fxo[t]), pos: q, k: kind || '' });
     if (was === 0 && q !== 0) entryEq = cash + q * p;
     else if (was !== 0 && (q === 0 || Math.sign(q) !== Math.sign(was))) { rt++; const e = cash + q * p; if (e > entryEq) wins++; entryEq = e; }
@@ -200,7 +201,7 @@ function sim(d, s, a, b, cfg, keepTrades, ex) {
     eq[t - a] = e;
   }
   if (q !== 0 && n) { rt++; if (eq[n - 1] > entryEq) wins++; }   // open position at the end counts as a round trip
-  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash, cost, calls, forced, expired, intra, stops, takes };
+  return { eq, fills, rt, wins, inMkt, bust, trades, q, cash, avg, avgL, last, cost, calls, forced, expired, intra, stops, takes };
 }
 function metrics(r, cap, ppy) {
   const eq = r.eq, n = eq.length; if (!n) return { ret: 0, cagr: 0, dd: 0, sharpe: 0, rt: 0, win: 0, fills: 0, expo: 0, bust: false, final: cap, cost: 0, calls: 0, forced: 0, expired: 0 };
