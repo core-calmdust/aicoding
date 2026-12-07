@@ -1761,3 +1761,15 @@ html[data-skin=night] .vkp{filter:brightness(.92) saturate(.95)}
    the card, the tabs the same width */
 .mhead > #rkSeg{flex:1 1 100%;width:100%;display:flex;flex-wrap:nowrap}
 .mhead > #rkSeg button{flex:1 1 0;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis}
+/* share (2026-12-07 ユーザー「共有ボタンが欲しい」; shared/sharecard.js): a button under the result, a round button beside a solved
+   row of today's puzzles; the sheet in the notebook's colours */
+.cshr{display:flex;justify-content:center;margin-top:10px}
+.cshr .scbtn{min-height:44px;padding:0 18px}
+.scbtn svg,.dshr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lvw{position:relative;display:flex;min-width:0}.lvw>.lv{flex:1;min-width:0}
+.dshr{position:absolute;z-index:2;top:0;inset-inline-end:0;width:44px;height:44px;display:grid;place-items:center;border:0;padding:0;background:none;color:var(--ink);cursor:pointer}
+.dshr i{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line),0 2px 6px rgba(70,52,20,.22)}
+.dshr svg{width:16px;height:16px}
+.dshr:active i{transform:scale(.92)}
+.lvw .dshr~.lv .tick{inset-inline-end:auto;inset-inline-start:8px}
+.shcv{--sc-card:var(--card,#fffaf0);--sc-ink:var(--ink,#2d2a3c);--sc-go:var(--accent,#5b6abf);--sc-goink:#fff}

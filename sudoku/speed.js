@@ -214,7 +214,7 @@ function todayCard(compact) {
   const btn = d => {
     const r = dayRec(td, d), a = r ? r.a || 0 : 0, left = Math.max(0, LIMIT_TRIES - a);
     const st = r && r.c != null ? t('sp.best', { n: r.c }) : t('sp.goal', { n: SE.dgoal(td, d) });
-    return `<button class="dbtn sdbtn ${r && r.m ? 'done' : ''}" data-sd="${d}" style="--wc:${['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1]}">${WATCH(dsec(d), ['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1])}<span class="lb">${esc(t('sp.dn', { s: dsec(d) }))}</span><span class="st">${esc(st)}</span><span class="tries">${[0, 1, 2].map(k => `<i class="${k < a ? 'used' : ''}"></i>`).join('')}</span>${r && r.m ? `<span class="smed">${C.miniMedal(DT[d])}</span>` : ''}${!left ? `<span class="resume">${esc(t('sp.practice'))}</span>` : ''}</button>`;
+    return `<div class="dcw">${r && (r.c > 0 || r.m) && window.ShareCard ? `<button type="button" class="dshr" data-sk="${d}" aria-label="${esc(C.shareLabel())}" title="${esc(C.shareLabel())}"><i>${C.SHARE_SVG}</i></button>` : ''}<button class="dbtn sdbtn ${r && r.m ? 'done' : ''}" data-sd="${d}" style="--wc:${['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1]}">${WATCH(dsec(d), ['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1])}<span class="lb">${esc(t('sp.dn', { s: dsec(d) }))}</span><span class="st">${esc(st)}</span><span class="tries">${[0, 1, 2].map(k => `<i class="${k < a ? 'used' : ''}"></i>`).join('')}</span>${r && r.m ? `<span class="smed">${C.miniMedal(DT[d])}</span>` : ''}${!left ? `<span class="resume">${esc(t('sp.practice'))}</span>` : ''}</button></div>`;
   };
   return `<h2>${BOLT.replace('<svg', '<svg class="ttl-ico"')}<span>${esc(t('sp.today'))}</span>${compact ? `<a class="sub sopen" href="${C.speedUrl}">${esc(t('sp.openapp'))} ›</a>` : ''}</h2>
     <div class="date"><span>${esc(C.fmtDate(td, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }))}</span><span class="streak ${sk.cur ? '' : 'zero'}">${C.FLAME}${esc(sk.cur ? t('streak', { n: sk.cur }) : t('streak0'))}</span></div>
@@ -1206,7 +1206,7 @@ function showResult(o) {
   }
   // big main button, then [back home / list] [share] (+ retry after a clear, gacha) below it
   h += `<div class="ract smain">${main}</div>`;
-  h += `<div class="ract ssub"><button class="btn ghost" data-a="back">${g.mode === 'd' ? '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>'}${esc(g.mode === 'd' ? t('sp.home') : t('res.list'))}</button><button class="btn ghost" data-a="share"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>${esc(t('share'))}</button></div>`;
+  h += `<div class="ract ssub"><button class="btn ghost" data-a="back">${g.mode === 'd' ? '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>'}${esc(g.mode === 'd' ? t('sp.home') : t('res.list'))}</button><button class="btn ghost" data-a="share">${C.SHARE_SVG}${esc(C.shareLabel())}</button></div>`;
   $('#resBody').innerHTML = h;
   $('#resBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a; C.SFX.tap();
@@ -1219,14 +1219,23 @@ function showResult(o) {
   C.openModal('mRes');
   announce(o.fresh.filter(a => a.newBg || a.newIc != null).map(a => Object.assign({}, a)));
 }
+// share (2026-12-07, すうじループと同じ形): the same line as before, now with a picture card and a link whose preview is that card
+// (C.shareCard → shared/sharecard.js, the Worker id speed-sudoku). Today's: the count, the points and the medal — nothing of the answer.
+const dLine = (ds, d, c, pts, medal, rank) => `${t('sp.title')} ${C.fmtDate(ds, { month: 'numeric', day: 'numeric' })} ⚡${t('sp.dn', { s: dsec(d, ds) })} ${t('sp.cnt', { n: c })} ${C.fmtN(pts)}pt${medal ? ' ' + { 1: '🥉', 2: '🥈', 3: '🥇' }[DT[d]] : ''}${rank ? ' 🏆#' + rank : ''}`;
+function shareDay(ds, d, c, pts, medal, rank) {
+  const s = dLine(ds, d, c, pts, medal, rank);
+  if (!C.shareCard({ id: 'speed-sudoku', speed: true, text: s, url: C.speedUrlAbs, tag: `${t('sp.dn', { s: dsec(d, ds) })} · ${C.fmtDate(ds, { month: 'numeric', day: 'numeric' })}`, head: t('sp.cnt', { n: c }), sub: `${C.fmtN(pts)}pt${medal ? ' · ' + t('sp.res.medal') : ''}` })) C.shareText(s + '\n' + C.speedUrlAbs);
+}
 async function share(o) {
   const g = R;
-  const s = g.mode === 'd' ? `${t('sp.title')} ${C.fmtDate(g.date, { month: 'numeric', day: 'numeric' })} ⚡${t('sp.dn', { s: dsec(g.d, g.date) })} ${t('sp.cnt', { n: g.solved })} ${C.fmtN(g.pts)}pt${g.solved >= g.goal ? ' ' + { 1: '🥉', 2: '🥈', 3: '🥇' }[DT[g.d]] : ''}${lastRank ? ' 🏆#' + lastRank : ''}`
-    : `${t('sp.title')} ${cname(g.ci)} #${g.pi + 1} ${o.win ? '⭐'.repeat(o.stars) : '💨'}`;
-  const text = s + '\n' + C.speedUrlAbs;
-  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); C.toast(esc(t('copied')), 'msg'); } catch (e) { prompt('', text); }
+  if (g.mode === 'd') { shareDay(g.date, g.d, g.solved, g.pts, g.solved >= g.goal, lastRank); return; }
+  const s = `${t('sp.title')} ${cname(g.ci)} #${g.pi + 1} ${o.win ? '⭐'.repeat(o.stars) : '💨'}`;
+  if (!C.shareCard({ id: 'speed-sudoku', speed: true, text: s, url: C.speedUrlAbs, tag: `${cname(g.ci)} #${g.pi + 1}`, head: o.win ? '★'.repeat(o.stars) + '☆'.repeat(3 - o.stars) : t('sp.res.fail', { n: g.goal - g.solved }), sub: t('sp.kt', { k: g.st.k, s: g.st.t }) })) C.shareText(s + '\n' + C.speedUrlAbs);
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.dshr[data-sk]'); if (!b) return;
+  e.stopPropagation(); const ds = C.today(), d = +b.dataset.sk, r = dayRec(ds, d); if (r && (r.c > 0 || r.m)) { C.SFX.tap(); shareDay(ds, d, r.c || 0, r.p || 0, !!r.m); }
+});
 
 /* ================= achievements modal ================= */
 let achTab = 'daily';

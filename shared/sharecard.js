@@ -12,9 +12,9 @@
    - the card: 1200×630 (the size the social sites show) — the game's picture, its name, the result in big letters, one line under
      it, a tag line over it, the player's avatar and name, the site's name and address
    - the sheet: the picture, the social sites' row (X, LINE, Threads, Bluesky, Facebook, … by language), 共有する (Web Share with the
-     picture, where the browser can share files) · 画像を保存 · 画像をコピー (PC) · テキストをコピー. Its own styles (injected once).
+     picture, where the browser can share files) · 画像を保存 · 画像をコピー (PC) · テキストをコピー. Its own styles (injected once; the overlay's class is shcv — 2026-12-07: not scov, which すぴーど数独's board cover uses).
    Contract: ShareCard.open(o) — o: { id (the game's id for the Worker: slither, mines …), lang, color, pic (image URL), game, tag,
-             head, sub, name, avatar (svg string), text, url, file, brand, toast(s) }   · ShareCard.draw(o) → canvas   · ShareCard.btn(label, cls) → a button's HTML   · ShareCard.TX
+             head, sub, name, avatar (svg string, or html holding an <svg> or an <img>), text, url, file, brand, toast(s) }   · ShareCard.draw(o) → canvas   · ShareCard.btn(label, cls) → a button's HTML   · ShareCard.TX
    Load:  */
 (() => {
   if (window.ShareCard) return;
@@ -43,10 +43,10 @@
   const CFG = { api: 'https://atlas-share.boardgameatlas.workers.dev', sitekey: '0x4AAAAAAGbIvb3sJlR1Bw9X' };
   const FONT = '"Zen Maru Gothic","Jost","Noto Sans JP","Noto Sans Devanagari","Noto Sans Arabic",system-ui,sans-serif';
   const CSS = `
-.scov{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(12,14,22,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
-.scov.on{opacity:1;pointer-events:auto}
+.shcv{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(12,14,22,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
+.shcv.on{opacity:1;pointer-events:auto}
 .scp{width:min(640px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;background:var(--sc-card,#fffdf7);color:var(--sc-ink,#23262f);border-radius:26px;box-shadow:0 30px 70px rgba(0,0,0,.4);transform:translateY(14px) scale(.98);transition:transform .24s cubic-bezier(.2,.9,.3,1.2)}
-.scov.on .scp{transform:none}
+.shcv.on .scp{transform:none}
 .sch{display:flex;align-items:center;justify-content:space-between;gap:10px}.sch b{font-weight:800;font-size:19px}
 .scx{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;font-size:24px;line-height:1;cursor:pointer}
 .scimg{aspect-ratio:1200/630;border-radius:16px;overflow:hidden;background:color-mix(in srgb,currentColor 8%,transparent);display:flex;align-items:center;justify-content:center}
@@ -55,7 +55,7 @@
 @keyframes scspin{to{transform:rotate(360deg)}}
 .scsns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .scsn{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--c);box-shadow:0 3px 0 rgba(0,0,0,.22);transition:transform .12s}
-.scsn svg{width:22px;height:22px}.scov .scsn svg,.scov .scsn svg path{fill:#fff!important;stroke:none!important}   /* (a page's own svg rules never tint the logos) */
+.scsn svg{width:22px;height:22px}.shcv .scsn svg,.shcv .scsn svg path{fill:#fff!important;stroke:none!important}   /* (a page's own svg rules never tint the logos) */
 .scsn:hover{transform:translateY(-2px)}.scsn:active{transform:translateY(1px)}
 .scsn:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 @media (max-width:420px){.scsns{gap:8px}.scsn{width:44px;height:44px}.scsn svg{width:20px;height:20px}}
@@ -64,12 +64,16 @@
 @keyframes scwp{50%{opacity:.6}}
 .scts{height:0;overflow:hidden;margin-top:-14px}.scts.on{height:auto;overflow:visible;margin-top:0;display:flex;justify-content:center}
 .sca button.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 25%,transparent)}
-@media (prefers-reduced-motion:reduce){.scov,.scp{transition:none}.scld,.scw .scsn,.scw .sca button{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.shcv,.scp{transition:none}.scld,.scw .scsn,.scw .sca button{animation:none}}`;
   const st = document.createElement('style'); st.id = 'sharecard-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
   // ---- pictures ----
   const load = src => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
   async function svgImg(svg, size) {
     let s = String(svg || ''); if (!s) return null;
+    // a character bust comes as <img src="…"> (the games' avatarHtml): that picture is drawn (2026-12-07); else the first <svg>
+    const im = /<svg[\s\S]*<\/svg>/.exec(s) ? null : /<img[^>]*\ssrc="([^"]+)"/.exec(s);
+    if (im) { try { return await load(im[1].replace(/&amp;/g, '&')); } catch (e) { return null; } }
+    const sv = /<svg[\s\S]*<\/svg>/.exec(s); if (!sv) return null; s = sv[0];
     if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     s = s.replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1').replace('<svg', `<svg width="${size}" height="${size}"`);
     try { return await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)); } catch (e) { return null; }
@@ -95,7 +99,7 @@
     g.textAlign = 'left';
     rowsT.forEach(([c, t, px, wt, gap]) => { g.fillStyle = c || col; fit(g, t, tw, px, wt); g.fillText(t, tx, y + Math.round(px * .88)); y += px + gap; });
     const av = o.avatar ? await svgImg(o.avatar, 200) : null, nm = o.name || X('you');
-    if (av) { g.save(); g.beginPath(); g.arc(tx + 42, y + 42, 42, 0, 7); g.closePath(); g.fillStyle = '#efe6d2'; g.fill(); g.clip(); g.drawImage(av, tx, y, 84, 84); g.restore(); }
+    if (av) { g.save(); g.beginPath(); g.arc(tx + 42, y + 42, 42, 0, 7); g.closePath(); g.fillStyle = '#efe6d2'; g.fill(); g.clip(); const aw = av.naturalWidth || av.width, ah = av.naturalHeight || av.height, k = 84 / Math.min(aw, ah); g.drawImage(av, tx + (84 - aw * k) / 2, y + (84 - ah * k) / 2 * (ah > aw ? 0 : 1), aw * k, ah * k); g.restore(); }
     g.fillStyle = '#2b2b33'; fit(g, nm, 260, 32, 700); g.fillText(nm, tx + (av ? 100 : 0), y + 54);
     const brand = o.brand || 'CALMDUST COLLECTION', url = String(o.url || location.href).replace(/^https?:\/\//, '').replace(/[?#].*$/, '');
     g.textAlign = 'right'; g.fillStyle = o.brandColor || col; g.font = `900 30px ${FONT}`; g.fillText(brand, W - 84, H - 66); const bw = g.measureText(brand).width;
@@ -155,7 +159,7 @@
   const close = () => { if (ov) { ov.classList.remove('on'); seq++; if (O.onClose) try { O.onClose(); } catch (e) {} } };
   function sheet() {
     if (ov) return ov;
-    ov = document.createElement('div'); ov.className = 'scov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
+    ov = document.createElement('div'); ov.className = 'shcv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('on')) { e.stopImmediatePropagation(); close(); } }, true);
     return ov;
