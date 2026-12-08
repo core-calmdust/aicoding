@@ -1,4 +1,4 @@
-/* NeonMirrorSound — the sounds of ネオンミラー: a soft synth zap for the laser on top of the mallet set (built on 橋をかけろ's (ひとふでライン's mallet and chords, plus the wood of the planks), made with Web Audio (no files).
+/* NeonMirrorSound — the sounds of プリズマティカ: a soft synth zap for the laser on top of the mallet set (built on 橋をかけろ's (ひとふでライン's mallet and chords, plus the wood of the planks), made with Web Audio (no files).
    A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
    Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
    lands on the top note; the clear is a rising arpeggio with a bell shimmer. Undo is the same note, muted and falling. */
@@ -192,7 +192,7 @@ function touch(t, f = 2600, gain = 0.05) {
   const g = ctx.createGain(); g.gain.value = gain; s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
 }
 // a breath of light: noise through a band-pass whose centre glides from f0 to f1 over dur
-/* ネオンミラー: the laser's zap — a detuned pair of saw waves through a lowpass that sweeps from f0 to f1, a quick attack and a soft tail */
+/* プリズマティカ: the laser's zap — a detuned pair of saw waves through a lowpass that sweeps from f0 to f1, a quick attack and a soft tail */
 function zap(t, f0, f1, dur, gain, q) {
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = q || 6;
   lp.frequency.setValueAtTime(f0 * 4, t); lp.frequency.exponentialRampToValueAtTime(Math.max(200, f1 * 3), t + dur);
@@ -323,7 +323,7 @@ const S = {
     mallet(midi(TH.root + 12 + a), t, { gain: 0.07, decay: 0.9, bright: 0.12, lp: 7000, pure: true }); mallet(midi(TH.root + 24 + (a % 12)), t + 0.07, { gain: 0.045, decay: 1.1, bright: 0.1, lp: 8000, pure: true }); },
   blocked() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.14, decay: 0.16, lp: 700 }); wood(t, 3, .7); wood(t + .07, 8, .5); },
   touch() { if (!on || !init()) return; touch(ctx.currentTime, 2400, 0.03); },
-  // ネオンミラー: the laser fired — a short synth zap falling onto the theme's fifth, with a breath of light; absorbed by a block — a
+  // プリズマティカ: the laser fired — a short synth zap falling onto the theme's fifth, with a breath of light; absorbed by a block — a
   // dull low thud and the zap cut short; back to its own emitter — two notes, the second the first's echo; out elsewhere — a bright two-note
   // chime, its pitch from the exit's number, a third higher for a dyed laser (1 pink, 2 cyan, 3 yellow: the theme's 3rd, 5th, 6th);
   // split by a half mirror — the chime's notes spread over the beams; a piece set — a glassy tick (turned: a higher one)

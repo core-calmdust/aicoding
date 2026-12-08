@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ネオンミラー — builds neonmirror/stages.json: 5 courses × 4 LEVEL × 30 STAGE = 600.
+/* プリズマティカ — builds neonmirror/stages.json: 5 courses × 4 LEVEL × 30 STAGE = 600.
    A candidate is a random placement the full probe pins down (engine gen), measured by the CPU prober (par = the median lasers of
    three runs, d = their mean, o = the order of the median run: the home page's demo replays it). Candidates are made per box kind
    (size and inventory) — POOLS — in parallel child processes and kept in tools/cands/<pool>.json. Then each LEVEL takes 30 of its

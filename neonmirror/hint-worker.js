@@ -1,4 +1,4 @@
-/* ネオンミラー — the hint, worked out off the page's thread (the search can take a few seconds on a phone in the big boxes).
+/* プリズマティカ — the hint, worked out off the page's thread (the search can take a few seconds on a phone in the big boxes).
    in: { id, J, shots [{p, outs, lost}], marks [codes], seed } · out: { id, h } */
 self.onmessage = e => {
   const d = e.data;

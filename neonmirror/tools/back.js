@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ネオンミラー — every way back, every clear card, the rules course and the first guide, by real taps (node neonmirror/tools/back.js [baseURL]).
+/* プリズマティカ — every way back, every clear card, the rules course and the first guide, by real taps (node neonmirror/tools/back.js [baseURL]).
    Without a baseURL the repository is served to the browser directly (page.route), no local server needed.
    (Made from ヴォイドスコープ's back.js; the boards are solved by touch: a few emitters fired, each piece's kind picked in the kit and
    its cell tapped until it faces the right way, 答え合わせ.)

@@ -1,4 +1,4 @@
-/* ネオンミラー — the board: a dark glass grid of rounded cells in a ring of laser emitters, neon light. Canvas, no library.
+/* プリズマティカ — the board: a dark glass grid of rounded cells in a ring of laser emitters, neon light. Canvas, no library.
    Two canvases: the still panel (the room's glow, the glass plate, the cells, the unlit emitters: drawn when the size or the scene
    changes) and, over it, what moves (the pieces placed, the emitters' answers, the lasers, the guide light, the reveal). Nothing is
    drawn while nothing moves.
@@ -48,7 +48,7 @@ function neon(g, path, col, w, a, hq, cap) {
   a = a == null ? 1 : a;
   const bl = !!g.__bloom;
   // a near-white light would wash the board out: its halo is fainter and a touch cooler (as a white neon tube's is)
-  const lum = (col[0] * .3 + col[1] * .55 + col[2] * .15) / 255, hk = 1 - .5 * sstep(.55, .95, lum), hc = lum > .8 ? mix(col, [120, 170, 255], .3) : col;
+  const lum = (col[0] * .3 + col[1] * .55 + col[2] * .15) / 255, wk = sstep(.55, .95, lum), hk = 1 - .5 * wk, hc = lum > .8 ? mix(col, [120, 170, 255], .3) : col;
   g.save(); g.lineCap = cap || 'round'; g.lineJoin = 'round';
   // the halo: a wide faint stroke whose shadow (offset far away, so only the blur is seen) is a real blur of the light
   g.globalCompositeOperation = 'lighter';
@@ -60,8 +60,9 @@ function neon(g, path, col, w, a, hq, cap) {
     g.translate(-off, 0); g.strokeStyle = rgb(c, 1); g.lineWidth = lw; path(g); g.stroke(); g.translate(off, 0); };
   // (2026-12-09 ユーザー「レーザーのラインの境界が見えるのでもっとボヤ〜っとしたリッチなエフェクトに」) three glows, wide to narrow, then
   // the tube and its core, each blurred a little, so the light falls off smoothly from the white core into the dark
-  soft(hc, (bl ? .5 : .66) * a * hk, w * 2.4, sb * 1.35);
-  soft(hc, (bl ? .5 : .6) * a * hk, w * 1.8, sb * .55);
+  // (a near-white light: its wide glows smaller and fainter, or many white lasers side by side become a white fog)
+  soft(hc, (bl ? .36 : .48) * a * hk * (1 - .6 * wk), w * 2.2, sb * 1.15 * (1 - .45 * wk));
+  soft(hc, (bl ? .42 : .52) * a * hk * (1 - .35 * wk), w * 1.6, sb * .45 * (1 - .3 * wk));
   soft(mix(hc, WHITE, .1), .55 * a * hk, w * 1.3, w * 1.6);
   if (hq) soft(mix(col, WHITE, .2), .95 * a, w * 1.05, w * .55);
   g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0;

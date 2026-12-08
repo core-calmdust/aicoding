@@ -1003,7 +1003,7 @@
       [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
       return g;
     },
-    neonmirror() {   // ネオンミラー (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 neon box at the end of a game —
+    neonmirror() {   // プリズマティカ (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 neon box at the end of a game —
       // dark glass tiles in a glossy frame lined with a magenta neon tube, the 24 emitters round it (a shot's number where it went
       // in and came out, the way-out ones lit in the beam's colour, the unused ones dark with an arrow), the four pieces shown
       // (a mirror ＼ and ／, a half mirror, a pink mirror) and every shot's beam lit, the one that met the pink mirror turning pink.

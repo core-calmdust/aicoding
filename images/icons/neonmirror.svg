@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- ネオンミラー: a dark neon tile — a pink laser from the left emitter bends up at a cyan mirror, a half mirror lets a yellow beam on -->
+  <!-- プリズマティカ: a dark neon tile — a pink laser from the left emitter bends up at a cyan mirror, a half mirror lets a yellow beam on -->
   <defs>
     <linearGradient id="nm-bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#140d28"/><stop offset="1" stop-color="#2a1146"/></linearGradient>
     <filter id="nm-g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>

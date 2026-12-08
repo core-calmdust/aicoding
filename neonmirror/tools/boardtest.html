@@ -3,7 +3,7 @@
 <body><div id="w"><canvas id="cv"></canvas></div>
 <script src="../engine.js"></script><script src="../board.js"></script>
 <script>
-/* ネオンミラー — the board alone (tools: screenshots of the drawing). ?inv=m3b1 &w=7 &sc=magenta &fire=6 &mark=1 &reveal=1 &seed=3 */
+/* プリズマティカ — the board alone (tools: screenshots of the drawing). ?inv=m3b1 &w=7 &sc=magenta &fire=6 &mark=1 &reveal=1 &seed=3 */
 const E = NeonMirrorEngine, B = NeonMirrorBoard, q = new URLSearchParams(location.search);
 const inv = {}; (q.get('inv') || 'm3').replace(/([a-z])(\d)/g, (_, k, n) => { inv[k] = +n; });
 const w = +(q.get('w') || 6), P = E.gen(w, w, inv, E.hash('bt' + (q.get('seed') || 1)));
