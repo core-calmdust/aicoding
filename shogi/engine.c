@@ -2362,7 +2362,7 @@ EXPORT(set_exclude) void set_exclude(int n) { nExclude = n; }
    TM: 1 our moves still to come at the start, 10 fewer per 100 plies, 2 at least; 3 the most = this % of tmOpt, 4 and
    at most this % of the main time left; 5 / 6 / 7 the three factors on; 8 % of the byoyomi in tmOpt; 9 % scale of the
    value differences of the falling factor; 11 % of tmOpt as a whole (0 = 100: to tell a factor from the amount it spends). */
-static int TM[16] = { 1, 50, 14, 500, 30, 1, 1, 1, 60, 100, 45 };
+static int TM[16] = { 1, 100, 14, 500, 30, 1, 1, 1, 60, 100, 45 };
 EXPORT(set_tm) void set_tm(int k, int v) { if (k >= 0 && k < 16) TM[k] = v; }
 static TLS double tmOpt, tmPrevScore = 1e9, tmPrevRed = 0.85, tmChg, tmIt[4], tmLastRed; static TLS int tmBest, tmBestDepth, tmN;
 EXPORT(clock_begin) double clock_begin(double left, double inc, double byo, int ply, double margin) {
