@@ -2808,14 +2808,15 @@ html body .medal{width:42px;height:42px;background:none!important;box-shadow:non
 html body .medal.big{width:56px;height:56px}
 html body :is(.rachm,.zrew span) .medal{width:28px;height:28px}
 html body .medal svg.pxm{display:block;width:100%!important;height:100%!important;stroke:none!important}
-.medal .mh{fill:#fff;fill-opacity:.7}
-.medal.t0{--mo:#7a4a22;--mr:#c98446;--mf:#efbf8d;--mi:#6b3d17}
-.medal.t1{--mo:#59626f;--mr:#a9b4c2;--mf:#e3e9f0;--mi:#4e5866}
-.medal.t2{--mo:#8a5d08;--mr:#e2a51e;--mf:#ffdc6e;--mi:#7a4f00}
-.medal.t3{--mo:#46298a;--mr:#9a6ff0;--mf:#d6c6ff;--mi:#3f2480}
+/* 2026-12-09 ユーザー「円のドットが荒い・泡をモチーフに」: a bubble; edge dots carry part-colours (opacity attrs from medalArt), the old hand-antialias trick */
+.medal .mh{fill:#fff;fill-opacity:.85}.medal .ml{fill:#fff;fill-opacity:.45}
+.medal.t0{--mo:#a0612e;--mr:#e2a067;--mf:#fbe2c8;--mi:#8a4f1f}
+.medal.t1{--mo:#6c7a90;--mr:#b9c6d4;--mf:#eef4fa;--mi:#4e5866}
+.medal.t2{--mo:#b07c0a;--mr:#f0c23a;--mf:#fff1b8;--mi:#7a4f00}
+.medal.t3{--mo:#6446b8;--mr:#b096ff;--mf:#eee6ff;--mi:#3f2480}
 .medal .mo{fill:var(--mo)}.medal .mr{fill:var(--mr)}.medal .mf{fill:var(--mf)}.medal .mi{fill:var(--mi)}
-.medal.lock .mo{fill:color-mix(in srgb,var(--mr) 70%,#9fb0bb)}.medal.lock .mr{fill:#dfe6ea}.medal.lock .mf{fill:#f1f5f7}.medal.lock .mi{fill:#b7c2ca}.medal.lock .mh{fill-opacity:.5}
-body[data-aq=night] .medal.lock .mo{fill:color-mix(in srgb,var(--mr) 60%,#1a2440)}body[data-aq=night] .medal.lock .mr{fill:#2b3756}body[data-aq=night] .medal.lock .mf{fill:#1f2a45}body[data-aq=night] .medal.lock .mi{fill:#4d5c7e}body[data-aq=night] .medal.lock .mh{fill-opacity:.12}
+.medal.lock .mo{fill:color-mix(in srgb,var(--mr) 70%,#9fb0bb)}.medal.lock .mr{fill:#dfe6ea}.medal.lock .mf{fill:#f1f5f7}.medal.lock .mi{fill:#b7c2ca}.medal.lock .mh{fill-opacity:.5}.medal.lock .ml{fill-opacity:.3}
+body[data-aq=night] .medal.lock .mo{fill:color-mix(in srgb,var(--mr) 60%,#1a2440)}body[data-aq=night] .medal.lock .mr{fill:#2b3756}body[data-aq=night] .medal.lock .mf{fill:#1f2a45}body[data-aq=night] .medal.lock .mi{fill:#4d5c7e}body[data-aq=night] .medal.lock .mh{fill-opacity:.12}body[data-aq=night] .medal.lock .ml{fill-opacity:.08}
 .medal.done.big{animation:none}
 /* the achievements box keeps one size whatever the tab (2026-12-09 ユーザー「実績が開くたびにボックスサイズ変わる」): the list scrolls inside */
 .modal.ach #achBody{height:min(520px,calc(100svh - 300px));min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding:12px 4px 4px;margin:0 -4px}

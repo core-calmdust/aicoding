@@ -470,12 +470,37 @@ const MEDAL_PX = {
 };
 MEDAL_PX.none = '';   // a plain coin (the month medals carry their number)
 const ACH_PX = { c: 'eel', s: 'star', p: 'pearl', l: 'chest', d: 'fish', k: 'bubbles', cal: 'jelly', rk: 'crown', face: 'octo', rar: 'shell', stamp: 'crab', gacha: 'capsule' };
+// (2026-12-09 ユーザー「円のドットが荒く見えるので、昔のアンチエイリアス（薄い色を入れる）で」「泡をモチーフに」) the coin is a bubble: an
+// outline, a tinted rim and a pale inside, a curved shine at the top left with a glint, and a faint reflection at the bottom right.
+// Each dot is sampled 5 × 5 times: a dot the edge only partly covers gets its colour at that share (in quarters), the old hand-made
+// anti-aliasing of pixel art — the circle stays dots but no longer looks jagged. The creature stays crisp on top.
 const medalArt = (() => {
-  const N = 28, ring = f => { let d = ''; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot(x + .5 - 14, y + .5 - 14), a = Math.atan2(y + .5 - 14, x + .5 - 14) * 180 / Math.PI; if (f(r, a)) d += `M${x} ${y}h1v1h-1z`; } return d; };
-  const O = ring(r => r > 12.3 && r <= 13.3), R = ring(r => r > 10.3 && r <= 12.3), F = ring(r => r <= 10.3), H = ring((r, a) => r > 10.3 && r <= 12.3 && a > -150 && a < -110);
+  const N = 28, C = 14, S = 5;
+  const zone = (x, y) => {   // which body part a point is in ('' = outside) and which shine is painted over it
+    const r = Math.hypot(x - C, y - C); if (r > 13.25) return ['', '']; if (r > 12.05) return ['mo', ''];
+    const a = Math.atan2(y - C, x - C) * 180 / Math.PI, body = r > 10.6 ? 'mr' : 'mf';
+    if (Math.hypot(x - 8.6, y - 8.4) < 1.35 || (r > 9.1 && r < 10.7 && a > -168 && a < -104)) return [body, 'mh'];
+    if (r > 9.3 && r < 10.5 && a > 22 && a < 68) return [body, 'ml'];
+    return [body, ''];
+  };
+  const out = {};   // class + opacity → path
+  const add = (k, o, x, y) => { const key = k + ':' + o; out[key] = (out[key] || '') + `M${x} ${y}h1v1h-1z`; };
+  const q = v => Math.round(v * 4) / 4, U = 1 / (S * S);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const cov = {}, sh = {}; let tot = 0;
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const [z, h] = zone(x + (i + .5) / S, y + (j + .5) / S); if (z) { cov[z] = (cov[z] || 0) + U; tot += U; } if (h) sh[h] = (sh[h] || 0) + U; }
+    if (q(tot) === 0) continue;
+    const ks = Object.keys(cov).sort((m, n) => cov[n] - cov[m]);
+    add(ks[0], q(tot), x, y);   // the main colour, as much as the dot is covered (the edge fades into the card)
+    ks.slice(1).forEach(k => { const o = q(cov[k] / tot); if (o > 0) add(k, Math.min(1, o), x, y); });   // the others mixed in
+    Object.keys(sh).forEach(k => { const o = q(sh[k]); if (o > 0) add(k, o, x, y); });   // the shines, over a dot that is always filled
+  }
+  const ORDER = ['mo', 'mr', 'mf', 'ml', 'mh'];
+  const base = Object.keys(out).sort((m, n) => ORDER.indexOf(m.split(':')[0]) - ORDER.indexOf(n.split(':')[0]) || (+n.split(':')[1]) - (+m.split(':')[1]))
+    .map(key => { const [k, o] = key.split(':'); return `<path class="${k}"${+o < 1 ? ` opacity="${o}"` : ''} d="${out[key]}"/>`; }).join('');
   const cache = {};
   return k => cache[k] || (cache[k] = (() => { let ic = ''; (k in MEDAL_PX ? MEDAL_PX[k] : MEDAL_PX.star).split('|').forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') ic += `M${x + 6} ${y + 6}h1v1h-1z`; });
-    return `<svg class="pxm" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true"><path class="mo" d="${O}"/><path class="mr" d="${R}"/><path class="mf" d="${F}"/><path class="mh" d="${H}"/><path class="mi" d="${ic}"/></svg>`; })());
+    return `<svg class="pxm" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true">${base}<path class="mi" d="${ic}"/></svg>`; })());
 })();
 // the same creatures as small one-colour marks (the achievement tabs, the records)
 const seaIc = k => pxSvg((MEDAL_PX[k] || MEDAL_PX.star).split('|'));
