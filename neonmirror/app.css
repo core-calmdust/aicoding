@@ -1754,3 +1754,4 @@ body.hskon .card,body.hskon .lv,body.hskon .stt{background-color:color-mix(in sr
 .hsk-try b{font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hsk-try .btn{flex:none;white-space:nowrap}
 @media (max-width:760px){.hsk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hsk-try{bottom:calc(var(--tbH) + 12px)}}
+#logo.bump>svg{animation:lgBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes lgBump{40%{transform:scale(1.25) rotate(-6deg)}}

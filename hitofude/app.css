@@ -1395,3 +1395,4 @@ html.pcz .hfr-board{width:min(100cqw - 64px,100cqh - 112px * var(--pcz),620px * 
   .stpanel .lvnm{font-size:18px}
   .htext h2{font-size:40px}
 }
+#logo.bump>svg{animation:lgBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes lgBump{40%{transform:scale(1.25) rotate(-6deg)}}

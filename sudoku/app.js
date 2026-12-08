@@ -2270,7 +2270,8 @@ $$('#mePanel [data-me]').forEach(b => b.onclick = () => {
 if (!$('#sgbar')) { $('#home').insertAdjacentHTML('beforeend', '<nav class="sgbar" id="sgbar" hidden></nav>'); document.head.insertAdjacentHTML('beforeend', '<style id="sgcss"></style>'); }
 placeGsel();
 PHONE.addEventListener('change', () => { placeGsel(); if (screen === 'home') setHomeTab(MODE === 'speed' ? DB.homeTabS : DB.homeTab); });
-$('#logo').onclick = () => go('');
+// (2026-12-09 ユーザー「どのタブにいてもタイトル名をクリックするとホームに戻る」) the title: from any screen or tab to the ホーム tab, at the top
+$('#logo').onclick = () => { if (MODE === 'speed') DB.homeTabS = 'daily'; else DB.homeTab = 'daily'; persist(); if (screen === 'home') { setHomeTab('daily'); tabNav(); } else go(''); scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(tabNav, 400); };
 if ($('#calPrev')) { $('#calPrev').onclick = () => { calMonth = addMonths(calMonth, -1); renderCal(); }; $('#calNext').onclick = () => { calMonth = addMonths(calMonth, 1); renderCal(); }; }
 $('#btnSet').onclick = () => { SFX.tap(); openSettings(); };
 $('#btnHelp').onclick = () => { SFX.tap(); openHelp(); };

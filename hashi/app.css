@@ -1512,3 +1512,4 @@ html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.p
   .stpanel .lvnm{font-size:18px}
   .htext h2{font-size:40px}
 }
+#logo.bump>svg{animation:lgBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes lgBump{40%{transform:scale(1.25) rotate(-6deg)}}
