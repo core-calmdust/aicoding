@@ -38,8 +38,10 @@ const GAMES = {
   shogi: {}, chess: {}, checkers: { zoom: .84 }, ugolki: {}, konane: {}, senet: { zoom: .84 }, fanorona: {}, alquerque: { zoom: .84 }, xiangqi: {}, janggi: {}, ludo: {}, tafl: {},
   reversi: { img: 'reversi_v4.webp', zoom: .84 }, go: {}, gomoku: {}, dots: { zoom: .84 }, connect4: { img: 'connect4_v2.webp', zoom: .84 }, morris: { zoom: .84 },
   amazons: {}, peg: {}, shanghai: {}, hex: {}, latrunculi: {}, foxgeese: {}, patolli: {}, mancala: { zoom: .8 }, backgammon: { img: 'backgammon_v2.webp' },
-  mathcross: { fy: .5 }, hitofude: { fy: .5 }, hashi: { fy: .5 }, mines: { fy: .531, zoom: .655 }, nobiru: { fy: .5 }, sudoku: { path: 'sudoku/' }, speedsudoku: { img: 'speed-sudoku.webp', path: 'speed-sudoku/' }, samegame: { fx: .62 }, jailbreak: {},
+  mathcross: { fy: .5 }, sudoku: { path: 'sudoku/' }, speedsudoku: { img: 'speed-sudoku.webp', path: 'speed-sudoku/' }, samegame: { fx: .62 }, jailbreak: {},
   poker: {}, baccarat: {}, blackjack: {}, guandan: { fx: .36, fy: .5 }, hearts: {}, uttt: {}, liarsdice: {}, bridge: { fx: .335, fy: .43, zoom: .78 }, solitaire: {}, carrom: {}, crokinole: {}, hockey: {}, botao: {},
+  // hitofude, hashi, mines, nobiru (2026-12-08): no recipe — their images/ pictures are now title cards (tools/pzthumb.js: the title on the
+  // left, the board on the right), not play screens; the thumbnails in atlas/shots stay the crops of the earlier play screens
   // slither (2026-12-04): no recipe — atlas/shots/slither.webp is a 4:3 crop of the board canvas (1400×900 PC play, a 9×9 stage two-thirds
   // drawn, a few ×, the label over the board left out), made from the game page in headless Chrome: re-take it that way
   // hitblow (2026-11-23): no top-page image — atlas/shots/hitblow.webp is a 1200×900 capture of a 3D AI game in the portal (6 rows played,

@@ -1,0 +1,9 @@
+/* The puzzle games' top-page picture (1200×900, tools/pzthumb.js): the title centred in the left column, the board in a
+   rounded panel on the right. Each <game>/tools/thumb.html sets the colours:
+   --bg (page) · --panel · --panel-edge · --ink (title) · --glow (title's halo) · --sub (the English name) · --bar (gradient) */
+body{margin:0;width:1200px;height:900px;overflow:hidden;background:var(--bg);font-family:'Zen Maru Gothic',sans-serif}
+.ttl{position:absolute;left:30px;top:0;width:420px;height:900px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ttl h1{margin:0;color:var(--ink);font-size:var(--fs,92px);font-weight:900;letter-spacing:.02em;line-height:1.08;text-shadow:var(--glow);white-space:nowrap}
+.ttl .bar{margin-top:32px;width:300px;height:9px;border-radius:5px;background:var(--bar);box-shadow:var(--barsh,none)}
+.ttl p{margin:30px 0 0;color:var(--sub);font:600 var(--sfs,34px) 'Jost',sans-serif;letter-spacing:.08em;white-space:nowrap}
+.wrap{position:absolute;left:470px;top:70px;width:690px;height:760px;border-radius:40px;overflow:hidden;background:var(--panel);box-shadow:var(--panel-edge)}
