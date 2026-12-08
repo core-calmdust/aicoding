@@ -415,34 +415,16 @@ function soonHtml(n) {
   const A = achList().filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n).slice(0, n);
   return A.map(a => `<div class="soon1">${medal(a)}<div class="soonb"><div class="soont"><b>${esc(achName(a))}</b><span class="num">${a.v}/${a.n}</span></div><span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span></div></div>`).join('');
 }
-// the achievements: tabs by kind (stages / ★ / LEVEL / daily / streak), like まいにち数独's — in each, the ones ready to claim
-// first (a claim button; the coins fly to the counter), then "almost there" (the nearest not yet done, highlighted), then the rest
-let achTab = null;
+// the achievements: tabs by kind (stages / ★ / LEVEL / daily / streak) — in each, the ones ready to claim first, then "almost there", then the rest
 function openAch(tab) {
-  const A0 = achList();
-  if (tab) achTab = tab;
-  if (!achTab) { const p = A0.find(a => owed(a) > 0); achTab = p ? ACH_GROUPS.find(g => g[1].includes(p.g))[0] : 'c'; }
-  openModal(`<div class="ahd"><h3>${esc(t('a.title'))} <small class="num" id="achCnt"></small></h3>${coinPill()}</div><div class="atabs" id="achTabs" role="tablist"></div><div id="achBody"></div>
-    <div class="mact"><button class="btn go" id="aClose">${esc(t('close'))}</button></div>`, 'ach');
-  const draw = () => {
-    const A = achList(), pend = A.filter(a => owed(a) > 0), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
-    $('#achCnt').textContent = A.filter(a => a.done).length + '/' + A.length;
-    $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => owed(a) > 0);
-      return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}">${esc(t('at.' + k))}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
-    const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
-    const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
-    const cell = a => { const ready = owed(a) > 0, got = a.done && DB.claim[a.id];
-      return `<div class="ach1${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="asoon">${esc(t('a.soon'))}</em>` : ''}${medal(a, true)}<b>${esc(achName(a))}</b>
-        ${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}
-        ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="arw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; };
-    $('#achBody').innerHTML = (pend.length ? `<button type="button" class="claimbar" id="achAll">${COIN}<span>${esc(t('a.claimN', { n: pend.length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : '') + `<div class="achgrid">${order.map(cell).join('')}</div><p class="anote">${esc(t('a.coinNote'))}</p>`;
-    $$('#achTabs button').forEach(b => b.onclick = () => { achTab = b.dataset.k; if (SND.tap) SND.tap(); draw(); });
-    $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); draw(); renderProfile(); });
-    const all = $('#achAll'); if (all) all.onclick = () => { claimAch(achList().filter(a => owed(a) > 0).map(a => a.id), all); draw(); renderProfile(); };
-  };
-  draw();
-  $('#aClose').onclick = closeModal;
+  // (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して」) the portal missions' two panes,
+  // shared with the other puzzles (shared/axbook.js): the kinds on the side, the chosen kind's band (its pattern = this board) over cards
+  if (!window.AxBook) return;
+  AxBook.ach({ open: openModal, $, $$, esc, t, lang: () => LANG, game: t('title'), av: M ? M.avatarHtml() : LINE_AV, motif: 'neon', groups: ACH_GROUPS,
+    tabIc: k => ACH_IC[ACH_TABIC[k] || k], list: achList, owed, claimed: a => DB.claim[a.id], medal, name: achName, COIN, fmtN, coinPill,
+    claim: claimAch, after: renderProfile, tap: () => { if (SND.tap) SND.tap(); }, tab });
 }
+const ACH_TABIC = { coll: 'face', t: 'tm' };
 // ---- the profile card: who, how far, and the shortcuts
 const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fb0b4"/><stop offset="1" stop-color="#1f7f8c"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M20 34h24" stroke="#d39a62" stroke-width="8"/><path d="M24 30.5v7M29 30.5v7M34 30.5v7M39 30.5v7" stroke="#a8703f" stroke-width="1.6"/><circle cx="16" cy="34" r="10" fill="#f4e3b8"/><circle cx="48" cy="34" r="10" fill="#f4e3b8"/><circle cx="16" cy="32.5" r="6.8" fill="#86c77d"/><circle cx="48" cy="32.5" r="6.8" fill="#86c77d"/></svg>';
 // when the band's buttons don't fit (a narrow phone, a long language), the short labels (キャラ図鑑 → キャラ), then a tighter row
@@ -1296,7 +1278,7 @@ async function boot() {
   try { STAGES = await (await fetch('stages.json?v=' + (window.NM_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
-  if (window.NeonMirrorMetaInit) M = NeonMirrorMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
+  if (window.NeonMirrorMetaInit) M = NeonMirrorMetaInit({ t, esc, motif: 'neon', achIc: ACH_IC, claimAch, owed, achName, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);

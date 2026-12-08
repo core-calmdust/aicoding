@@ -1,0 +1,176 @@
+/* 実績・キャラ図鑑の2ペイン（shared/axbook.js）— ポータルのミッションの形を、各ゲームのテーマ色（--acc --acc2 --card --soft --text
+   --mute --line）で。種類の色は --pc（ステージ＝ゲームの色）。帯の模様 --mo はゲームの盤の形。× はPCで枠の角（案1）。 */
+.modal.axb{--axln:color-mix(in srgb,var(--text) 9%,transparent);--axsf:color-mix(in srgb,var(--text) 4%,var(--card))}
+.modal.axb .axw{display:flex;flex-direction:column;gap:14px}
+.modal.axb .num{font-variant-numeric:tabular-nums}
+/* the side: who / what / how many */
+.axb .axhd{display:flex;align-items:center;gap:12px;min-width:0}
+.axb .axav{position:relative;width:64px;height:64px;flex:none;border-radius:20px;overflow:hidden;display:block;cursor:default;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc) 70%,transparent),0 0 0 2px var(--card)}
+.axb .axav>*{display:block;width:100%;height:100%}.axb .axav>svg:first-child{position:absolute;inset:0}
+.axb .axht{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.axb .axht small{font-size:12px;font-weight:800;color:var(--acc);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-theme=night] .axb .axht small{color:color-mix(in srgb,var(--acc) 80%,#fff)}
+.axb .axht h3{margin:0;font-size:22px;font-weight:900;line-height:1.2;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axb .axhc{display:flex;align-items:center;gap:6px;margin-top:4px}
+.axb .axhc .coinpill{flex:none;padding:2px 10px 2px 3px}.axb .axhc .coinpill .coin{width:20px;height:20px}.axb .axhc .coinpill b{font-size:14px}
+.axb .axcnt{flex:none;font-size:15px;font-weight:800;line-height:1;padding:4px 10px;border-radius:999px;background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln)}
+.axb .axcnt small{font-size:12px;color:var(--mute);font-weight:700}
+/* the kinds */
+.axb .axtabs{display:flex;flex-direction:column;gap:6px}
+.axb .axtab{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:16px;text-align:start;color:var(--text);background:transparent;transition:background .15s,box-shadow .15s}
+@media (hover:hover){.axb .axtab:not(.on):hover{background:color-mix(in srgb,var(--pc) 8%,transparent)}}
+.axb .axtab.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--pc),0 6px 18px -10px color-mix(in srgb,var(--pc) 80%,transparent)}
+.axb .axtl{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.axb .axtl>b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axb .axtab:not(.on) .axtl>b{color:color-mix(in srgb,var(--text) 78%,var(--mute))}
+.axb .axtb{display:flex;align-items:center;gap:8px}
+.axb .axtb small{flex:none;min-width:38px;text-align:end;font-size:12.5px;font-weight:800;color:var(--pc)}
+.axb .axtab .dot{position:absolute;top:6px;inset-inline-start:42px;width:10px;height:10px;border-radius:50%;background:#e5533f;box-shadow:0 0 0 2px var(--card)}
+.axb .axbar{flex:1;display:block;height:6px;border-radius:9px;background:color-mix(in srgb,var(--text) 9%,transparent);overflow:hidden}
+.axb .axbar>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 75%,#fff),var(--pc))}
+/* a kind's tile: the game's own line icon on its colour */
+.axb .axti{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 16%,var(--card));color:var(--pc);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 28%,transparent)}
+.axb .axti svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.axb .axti.big{width:66px;height:66px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 78%,#fff),var(--pc));color:#fff;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--pc) 80%,transparent),inset 0 -3px 0 rgba(0,0,0,.12)}
+.axb .axti.big svg{width:36px;height:36px;stroke-width:2.3}
+/* the coins waiting */
+.axb .axwt{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.axb .axwait{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:18px;text-align:start;color:var(--mute);background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln);cursor:default}
+.axb .axwait .coin{width:34px;height:34px;flex:none;filter:grayscale(.7) opacity(.6)}
+.axb .axwait>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.axb .axwait small{font-size:12px;font-weight:700}.axb .axwait b{font-size:22px;font-weight:900;line-height:1.15}
+.axb .axwait em{flex:none;font-style:normal;font-size:13px;font-weight:800;color:#fff;background:#e0563f;border-radius:999px;padding:7px 12px;white-space:nowrap;box-shadow:0 3px 0 #b83d2a}
+.axb .axwait.on{cursor:pointer;color:#7a4a10;background:linear-gradient(135deg,#fff6d6,#ffe7b8);box-shadow:inset 0 0 0 1.5px #efcf7a,0 8px 20px -12px #c98a10;animation:axwp 2.2s ease-in-out infinite}
+.axb .axwait.on .coin{filter:none}
+body[data-theme=night] .axb .axwait.on{color:#ffe2a8;background:linear-gradient(135deg,#4a3b20,#5a4620);box-shadow:inset 0 0 0 1.5px #8a6a2a}
+@keyframes axwp{50%{transform:translateY(-2px)}}
+.axb .axga{width:100%}
+/* the chosen kind's band */
+.axb .axband{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:22px;background:linear-gradient(115deg,color-mix(in srgb,var(--pc) 20%,var(--card)),color-mix(in srgb,var(--pc) 7%,var(--card)) 70%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 32%,transparent)}
+.axb .axband::after{content:'';position:absolute;z-index:-1;inset-block:6px;inset-inline-end:84px;width:min(240px,46%);background:var(--pc);opacity:.17;-webkit-mask:var(--mo) center/contain no-repeat;mask:var(--mo) center/contain no-repeat}
+[dir=rtl] .axb .axband::after{transform:scaleX(-1)}
+.axb .axbt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.axb .axbt>b{font-size:24px;font-weight:900;line-height:1.15}
+.axb .axdots{display:flex;flex-wrap:wrap;gap:5px}
+.axb .axdots i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tc) 70%,transparent);background:color-mix(in srgb,var(--card) 70%,transparent)}
+.axb .axdots i.on{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tc) 45%,#fff),var(--tc));box-shadow:0 1px 3px color-mix(in srgb,var(--tc) 60%,transparent)}
+.axb .axsum{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:3px 11px 3px 4px;border-radius:999px;background:color-mix(in srgb,#f6c443 22%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#e3a21a 45%,transparent);font-weight:800;font-size:14px}
+.axb .axsum .coin{width:20px;height:20px}
+.axb .axring{position:relative;flex:none;width:74px;height:74px;display:grid;place-items:center}
+.axb .axrg{position:absolute;inset:0;width:100%;height:100%}
+.axb .axrg circle{fill:none;stroke-width:6}.axb .axrg .b{stroke:color-mix(in srgb,var(--pc) 18%,var(--card))}.axb .axrg .v{stroke:var(--pc);stroke-linecap:round;transition:stroke-dasharray .6s}
+.axb .axring b{position:relative;font-size:22px;font-weight:900;line-height:1;display:flex;flex-direction:column;align-items:center}
+.axb .axring small{font-size:12px;color:var(--mute);font-weight:700}
+/* cards of one size */
+.axb .axgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px 12px;padding-top:12px}
+.axb .axc{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:200px;padding:18px 12px 12px;border-radius:20px;text-align:center;background:var(--card);box-shadow:0 0 0 1.5px var(--axln),0 3px 0 var(--axln)}
+.axb .axc .axmd{display:grid;place-items:center;height:52px}
+.axb .axn{font-size:14.5px;font-weight:800;line-height:1.3}
+.axb .axc.lock .axn{color:color-mix(in srgb,var(--text) 70%,var(--mute))}
+.axb .axp{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:auto}
+.axb .axp .axbar{width:100%;flex:none;--pc:var(--acc)}
+.axb .axp small{font-size:12.5px;color:var(--mute);font-weight:700}
+.axb .axrw{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:15px;min-height:30px}
+.axb .axrw .coin{width:20px;height:20px}
+.axb .axrw.got{color:var(--acc2);font-size:13.5px}
+body[data-theme=night] .axb .axrw.got{color:var(--acc)}
+.axb .axc.done{background:linear-gradient(180deg,color-mix(in srgb,#f3c34a 10%,var(--card)),var(--card))}
+.axb .axc.got{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,var(--card)),var(--card))}
+.axb .axc.ready{background:linear-gradient(180deg,color-mix(in srgb,#f3c34a 22%,var(--card)),color-mix(in srgb,#f3c34a 6%,var(--card)));box-shadow:0 0 0 2px #e9b53a,0 3px 0 #d39c22,0 10px 24px -14px #c98a10}
+body[data-theme=night] .axb .axc.ready{background:linear-gradient(180deg,color-mix(in srgb,#f3c34a 13%,var(--card)),var(--card))}
+.axb .axc.soon{box-shadow:0 0 0 2px var(--acc),0 3px 0 color-mix(in srgb,var(--acc) 60%,var(--acc2))}
+.axb .axsoon{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:3px 10px;box-shadow:0 3px 8px -3px color-mix(in srgb,var(--acc) 80%,transparent)}
+body[data-theme=night] .axb .axsoon{color:#0d1017}
+.axb .axgot{position:absolute;top:9px;inset-inline-end:9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
+.axb .axgot svg,.axb .zkeq svg,.axb .zknow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+body[data-theme=night] .axb .axgot{color:#0d1017}
+.axb .axclaim{width:100%;gap:6px;padding:0 10px}
+.axb .axclaim .coin{width:20px;height:20px}
+.axb .axnote{color:var(--mute);font-size:12.5px;margin:14px 2px 0}
+/* the character book */
+.axb .zkpic{flex:none;width:104px;height:104px;border-radius:24px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff,color-mix(in srgb,var(--pc) 30%,#fff));box-shadow:0 0 0 3px var(--card),0 0 0 5px color-mix(in srgb,var(--pc) 55%,transparent),0 10px 22px -10px color-mix(in srgb,var(--pc) 80%,transparent)}
+.axb .zkpic .chimg{width:100%;height:100%;object-fit:contain;padding:6px}
+.axb .zkpic.sk img{width:100%;height:100%;object-fit:cover}
+.axb .zkmeta{display:flex;align-items:center;gap:8px}.axb .zkmeta small{color:var(--mute);font-size:12.5px;font-weight:700}
+.axb .zkttl{font-style:normal;font-size:13px;font-weight:800;color:var(--pc)}
+body[data-theme=night] .axb .zkttl{color:color-mix(in srgb,var(--pc) 70%,#fff)}
+.axb .zkdesc{font-size:13px;line-height:1.5;color:color-mix(in srgb,var(--text) 80%,var(--mute));display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.axb .zkset{flex:none;align-self:flex-end}
+.axb .zknow{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--acc2);padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+body[data-theme=night] .axb .zknow{color:var(--acc)}
+.axb .zkchips{display:flex;flex-wrap:wrap;gap:6px;padding-top:12px}
+.axb .zkc{display:inline-flex;align-items:baseline;gap:6px;padding:6px 13px;border-radius:999px;font-weight:800;font-size:14px;color:var(--text);background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln)}
+.axb .zkc small{font-size:11.5px;color:var(--mute);font-weight:700}
+.axb .zkc.on{background:var(--pc);color:#fff;box-shadow:0 4px 12px -6px var(--pc)}.axb .zkc.on small{color:rgba(255,255,255,.85)}
+.axb .zkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px;padding-top:12px}
+.axb .zkcell{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#fff,color-mix(in srgb,var(--pc) 22%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pc) 55%,transparent),0 3px 0 color-mix(in srgb,var(--pc) 30%,transparent);transition:transform .12s}
+.axb .zkcell .chimg{width:100%;height:100%;object-fit:contain;padding:6px 6px 14px}
+@media (hover:hover){.axb .zkcell:not(.sil):hover{transform:translateY(-2px)}}
+.axb .zkcell.sel{box-shadow:inset 0 0 0 3px var(--pc),0 0 0 3px color-mix(in srgb,var(--pc) 30%,transparent),0 3px 0 color-mix(in srgb,var(--pc) 40%,transparent)}
+.axb .zkr{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font:800 10px/1 'Jost',sans-serif;letter-spacing:.06em;color:#fff;background:var(--pc);padding:2px 7px;border-radius:99px}
+.axb .zkcell .cnt{position:absolute;top:4px;inset-inline-end:5px;font-size:11px;font-weight:800;color:var(--text);background:color-mix(in srgb,var(--card) 85%,transparent);border-radius:99px;padding:1px 6px}
+.axb .zkeq{position:absolute;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
+.axb .zkeq svg{width:13px;height:13px}
+.axb .zkcell.sil{background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln);cursor:default}
+.axb .zkcell.sil .chimg{filter:brightness(0) opacity(.12)}
+body[data-theme=night] .axb .zkcell.sil .chimg{filter:brightness(0) invert(1) opacity(.1)}
+.axb .zkcell .no{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--mute)}
+.axb .zkempty{text-align:center;padding:24px 0}
+.axb .zkrw{margin-top:18px}
+.axb .zkrh{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:900}
+.axb .zkrh::before{content:'';width:6px;height:18px;border-radius:3px;background:linear-gradient(var(--acc),var(--acc2))}
+.axb .hsk-grid{margin-top:12px}
+/* PC: the missions' two panes, the × on the corner */
+@media (min-width:900px){
+  .mw>.modal.axb{position:relative;width:min(1060px,calc(100vw - 72px));height:min(740px,calc(100svh - 72px));max-height:none;padding:0;overflow:visible!important;display:flex;flex-direction:column;border-radius:26px}
+  .modal.axb>#mBody{flex:1;min-height:0;display:flex}
+  .modal.axb .axw{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:304px minmax(0,1fr);gap:0}
+  .modal.axb .axside{display:flex;flex-direction:column;gap:14px;padding:22px 18px 18px;overflow:hidden auto;border-start-start-radius:26px;border-end-start-radius:26px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 11%,var(--card)),color-mix(in srgb,var(--acc) 3%,var(--card)));box-shadow:inset -1px 0 0 var(--axln)}
+  [dir=rtl] .modal.axb .axside{box-shadow:inset 1px 0 0 var(--axln)}
+  .modal.axb .axwt{margin-top:auto}
+  .modal.axb .axhd{padding:0 2px 4px}
+  .modal.axb .axtabs{gap:4px}
+  .modal.axb .axtab{padding:7px 12px}
+  .modal.axb .axti{width:38px;height:38px}
+  .modal.axb .axwait{flex-wrap:wrap;row-gap:10px}
+  .modal.axb .axwait em{flex-basis:100%;text-align:center;padding:9px 12px}
+  .modal.axb .axmain{display:flex;flex-direction:column;min-width:0;min-height:0;padding:24px 24px 0;overflow:hidden;border-start-end-radius:26px;border-end-end-radius:26px}
+  .modal.axb .axbody{flex:1;min-height:0;overflow:auto;padding:0 4px 22px;margin:0 -4px}
+  .modal.axb .axgrid{padding-top:16px}
+  .modal.axb .mxbar{position:absolute;top:-18px;inset-inline-end:-18px;height:auto;z-index:9}
+  .modal.axb .mclose{width:50px;height:50px;margin:0;background:var(--card);box-shadow:0 0 0 1.5px var(--axln),0 4px 0 rgba(0,0,0,.12),0 10px 22px -8px rgba(0,0,0,.5)}
+  [dir=rtl] .modal.axb .mclose{margin:0}
+}
+/* phones: the same parts stacked; the kinds as a row of tiles */
+@media (max-width:899.98px){
+  .mw>.modal.axb{width:min(640px,100%);padding:16px 14px 18px}
+  .modal.axb .axhd{padding-inline-end:40px}
+  .modal.axb .axav{width:52px;height:52px;border-radius:16px}
+  .modal.axb .axht h3{font-size:20px}
+  .modal.axb .axtabs{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:6px}
+  .modal.axb .axtab{min-width:0;width:auto;flex-direction:column;gap:3px;padding:6px 2px 5px;border-radius:14px;background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln)}
+  .modal.axb .axtab.on{background:var(--card);box-shadow:inset 0 0 0 2px var(--pc)}
+  .modal.axb .axtl{align-items:center;gap:2px}
+  .modal.axb .axtl{width:100%}.modal.axb .axtl>b{font-size:11.5px;max-width:100%}
+  .modal.axb .axtb .axbar{display:none}
+  .modal.axb .axtb small{min-width:0;text-align:center;font-size:11.5px}
+  .modal.axb .axtab .dot{top:4px;inset-inline-start:auto;inset-inline-end:5px;width:8px;height:8px}
+  .modal.axb .axti{width:28px;height:28px;border-radius:9px}.modal.axb .axti svg{width:17px;height:17px}
+  .modal.axb .axtl{gap:0}.modal.axb .axtb small{font-size:11px}
+  .modal.axb .axwt{flex-direction:row;align-items:center}
+  .modal.axb .axwait{flex:1;min-width:0;padding:9px 12px}.modal.axb .axwait b{font-size:18px}.modal.axb .axwait .coin{width:28px;height:28px}
+  .modal.axb .axga{flex:1;width:auto}
+  .modal.axb .axband{gap:12px;padding:14px}
+  .modal.axb .axti.big{width:52px;height:52px;border-radius:16px}.modal.axb .axti.big svg{width:28px;height:28px}
+  .modal.axb .axbt>b{font-size:19px}
+  .modal.axb .axring{width:60px;height:60px}.modal.axb .axring b{font-size:18px}
+  .modal.axb .axband::after{inset-inline-end:62px;width:40%;opacity:.09}
+  .modal.axb .axc{min-height:0}
+  .modal.axb .axgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+  .modal.axb .axc{padding:16px 8px 10px}
+  .modal.axb .axclaim{font-size:13px;padding:0 6px}
+  .modal.axb .zkb{flex-wrap:wrap}
+  .modal.axb .zkpic{width:84px;height:84px;border-radius:20px}
+  .modal.axb .zkset{flex-basis:100%;display:flex;justify-content:flex-end}
+  .modal.axb .zkg{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+}
