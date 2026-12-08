@@ -21,7 +21,8 @@ body{margin:0;font-family:var(--font);color:var(--ink);background:var(--cream);
   padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.wrap{max-width:var(--wrapW);margin:0 auto;padding:0 16px}
+:root{--wrapW:clamp(1180px,calc(100vw - 208px),1720px)}   /* PC: the page grows with the window (2026-12-08 ユーザー：横幅を最適化). 1180px up to a 1388px window, then wider, at most 1720px; 104px each side stays free for the floating ミッション button */
 .round{font-family:var(--round)}
 
 /* ---------- header ---------- */
@@ -221,7 +222,7 @@ html[lang=ar] .badge,html[lang=hi] .badge{letter-spacing:0}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--c,var(--mint));transition:width .6s}
 
 /* ---------- home hero: white stage, black & white title, floating toy pieces ---------- */
-.hero{position:relative;margin-top:6px;border-radius:32px;overflow:hidden;height:420px;background:#fff;
+.hero{position:relative;margin-top:6px;border-radius:32px;overflow:hidden;height:clamp(420px,calc((min(100vw,var(--wrapW)) - 32px) * .3),500px);background:#fff;
   box-shadow:0 2px 0 rgba(0,0,0,.06),0 24px 40px -26px rgba(60,40,10,.45);display:grid;place-items:center}
 .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,#fff 40%,#f3f3f1 100%)}
 .props{position:absolute;inset:0}
@@ -2013,7 +2014,7 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
   :root{--ulH:62px}
   .updline .ul-a{width:46px;height:46px;border-radius:13px}.updline .ul-a img{width:42px;height:42px}
   .updline .ul-s{width:44px}
-  .updline{bottom:0;gap:14px;padding:0 max(20px,calc((100% - 1180px) / 2));border-top:2px solid var(--line)}
+  .updline{bottom:0;gap:14px;padding:0 max(20px,calc((100% - var(--wrapW)) / 2));border-top:2px solid var(--line)}
   .updline .ul-k{font-size:12px;padding:4px 11px}
   .updline .ul-d{font-size:14px}.updline .ul-i b{font-size:17px}.updline .ul-t{font-size:15.5px}.updline .ul-s{padding:0 20px}
   .updline .ul-ch{font-size:22px}
