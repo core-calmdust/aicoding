@@ -133,17 +133,21 @@ function ask(msg) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- the throw by pointer (game and tour boards) */
-// press the rim → the disc waits there (slide along the rim to move it); pull into the board → the arrow (direction, power);
-// let go → onThrow({ s, t, a, p }). Back onto the disc → no throw.
+// A slingshot, as the flick of the crokinole / carrom hand: press the rim → the disc waits there (slide along the rim to move
+// it); pull BACK, away from where it should go → the arrow (direction, power) points the other way from the pull; let go →
+// onThrow({ s, t, a, p }). Back onto the disc → no throw. Once the disc is on the rim, a pull may start anywhere (press and
+// pull back from that point): there is little room outside the board, least of all on a phone.
 function ThrowInput(v, o) {
   const MAXP = 3.6, DEAD = .35;
   let drag = null;
   const rimBand = () => IceView.M / IceView.U + .25;
   const inward = s => [[0, 1], [-1, 0], [0, -1], [1, 0]][s];
-  function aimFrom(g, x, y) {
-    const [x0, y0] = E.startOf(g), vx = x - x0, vy = y - y0, d = Math.hypot(vx, vy);
+  // the pull from (ax, ay) to the pointer: the flick goes the opposite way
+  function aimFrom(g, ax, ay, x, y) {
+    const vx = ax - x, vy = ay - y, d = Math.hypot(vx, vy);
     if (d < DEAD) return null;
     const [ix, iy] = inward(g.s);
+    if (ix * vx + iy * vy <= 0) return null;   // pulled into the board: that would flick it straight into the water behind
     let a = Math.atan2(ix * vy - iy * vx, ix * vx + iy * vy), lim = false;
     if (Math.abs(a) > E.DIM.ANG_MAX) { a = Math.sign(a) * E.DIM.ANG_MAX; lim = true; }
     return { s: g.s, t: g.t, a, p: Math.min(1, (d - DEAD) / MAXP), lim };
@@ -152,19 +156,18 @@ function ThrowInput(v, o) {
     if (!o.can()) { if (o.blocked) o.blocked(e); return; }
     const [x, y] = v.toField(e);
     const g = v.ghost;
-    let mode = null;
-    if (g) { const [gx, gy] = E.startOf(g); if (Math.hypot(x - gx, y - gy) < .95) mode = 'aim'; }
+    let mode = null, anchor = null;
+    if (g) { const [gx, gy] = E.startOf(g); if (Math.hypot(x - gx, y - gy) < .95) { mode = 'aim'; anchor = [gx, gy]; } }
     if (!mode) {
       const rim = v.rimAt(x, y);
       if (rim && rim.out <= rimBand()) { v.ghost = { s: rim.s, t: rim.t, p: o.color() }; mode = 'slide'; v.aim = null; if (o.placed) o.placed(); }
-      else if (g) mode = 'aim';
+      else if (g) { mode = 'aim'; anchor = [x, y]; }   // the disc is waiting: pull back from here
       else { if (o.inside) o.inside(); return; }
     }
     e.preventDefault();
     try { cv0().setPointerCapture(e.pointerId); } catch (_) {}
-    drag = { id: e.pointerId, mode, x0: x, y0: y };
+    drag = { id: e.pointerId, mode, anchor };
     v.rimHover = null; v.aim = null;
-    if (mode === 'aim') move(e);
     v.draw(); cv0().classList.add('aiming');
   }
   const cv0 = () => v.cv;
@@ -178,15 +181,15 @@ function ThrowInput(v, o) {
     const g = v.ghost; if (!g) return;
     const [ix, iy] = inward(g.s), [gx, gy] = E.startOf(g);
     if (drag.mode === 'slide') {
-      const inn = (x - gx) * ix + (y - gy) * iy;
-      if (inn < DEAD + .1) {   // still on the rim: slide the disc along it
+      const back = -((x - gx) * ix + (y - gy) * iy);
+      if (back < DEAD + .1) {   // not pulled back yet: slide the disc along the rim
         const tt = g.s === 0 || g.s === 2 ? x : y;
         g.t = Math.max(E.R, Math.min(E.N - E.R, tt)); v.aim = null; v.draw(); if (o.prompt) o.prompt(null); return;
       }
-      drag.mode = 'aim';
+      drag.mode = 'aim'; drag.anchor = E.startOf(g);
     }
-    const A = aimFrom(g, x, y);
-    v.aim = A ? Object.assign(A, { guide: o.guide() }) : null;
+    const A = aimFrom(g, drag.anchor[0], drag.anchor[1], x, y);
+    v.aim = A ? Object.assign(A, { guide: o.guide(), from: drag.anchor, to: [x, y] }) : null;
     if (o.prompt) o.prompt(A);
     v.draw();
   }
