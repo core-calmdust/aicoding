@@ -578,6 +578,11 @@
   const FEAT = { ach: { color: '#d79a1c', art: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20100%22%3E%3Cpath%20d%3D%22M48%2014h8l6%2024h-12zM72%2014h-8l-6%2024h12z%22%20fill%3D%22%23ff6b6b%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2226%22%20fill%3D%22%23d79a1c%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2258%22%20r%3D%2222%22%20fill%3D%22%23ffd84d%22%2F%3E%3Cpath%20d%3D%22M60%2043l4.6%209.4%2010.4%201.5-7.5%207.3%201.8%2010.3L60%2066.6l-9.3%204.9%201.8-10.3-7.5-7.3%2010.4-1.5z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22%2F%3E%3C%2Fsvg%3E' }, gacha: { color: '#e0567a', art: '../images/atlas/av/boss-chess-9-3.webp?v=1' }, map: { color: '#2f86d6', art: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20100%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22o%22%20cx%3D%22.38%22%20cy%3D%22.32%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238fd3ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f86d6%22/%3E%3C/radialGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse%20cx%3D%2260%22%20cy%3D%2295%22%20rx%3D%2230%22%20ry%3D%224%22%20fill%3D%22%23000%22%20opacity%3D%22.18%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22%20fill%3D%22url%28%23o%29%22/%3E%3Cg%20clip-path%3D%22url%28%23c%29%22%20fill%3D%22%23f6e3b0%22%3E%3Cpath%20d%3D%22M20%2030c8-6%2020-8%2026-2%204%204%200%2010%206%2014%205%203%204%2010-2%2012-7%203-8%2012-14%2012-6%200-6-8-12-10-6-2-10-8-8-14%201-5%201-9%204-12z%22/%3E%3Cpath%20d%3D%22M62%2020c10-3%2026%200%2034%208%206%206%204%2014-2%2016-6%202-8%208-14%208s-6-8-12-8-10-4-10-10%200-12%204-14z%22/%3E%3Cpath%20d%3D%22M70%2062c6-2%2014%202%2016%208%202%207-4%2014-10%2016-6%201-8-6-10-12-2-5-1-10%204-12z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22%20fill%3D%22none%22%20stroke%3D%22%231f5fa0%22%20stroke-width%3D%222.4%22/%3E%3Cpath%20d%3D%22M44%2030a26%2026%200%200%201%2012-8%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.55%22/%3E%3Cg%3E%3Cpath%20d%3D%22M38%2044c0-6%204-10%209-10s9%204%209%2010c0%207-9%2014-9%2014s-9-7-9-14z%22%20fill%3D%22%23ff5d5d%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22/%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2244%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M72%2030c0-5%203.5-8.5%207.5-8.5S87%2025%2087%2030c0%206-7.5%2012-7.5%2012S72%2036%2072%2030z%22%20fill%3D%22%23ffc928%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2279.5%22%20cy%3D%2230%22%20r%3D%222.6%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M70%2066c0-4.5%203-7.5%206.5-7.5S83%2061.5%2083%2066c0%205-6.5%2010.5-6.5%2010.5S70%2071%2070%2066z%22%20fill%3D%22%233ccf91%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2276.5%22%20cy%3D%2266%22%20r%3D%222.3%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E' } };
   // 博物館 (2026-11-21): a little museum front — pediment, columns, steps — for its lines in the news
   FEAT.museum = { color: '#9a6a32', art: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="40" ry="4" fill="#000" opacity=".16"/><path d="M60 10 102 32H18z" fill="#ffc928" stroke="#d79a1c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="60" cy="25" r="5" fill="#fff6e2"/><rect x="20" y="32" width="80" height="7" rx="2" fill="#fff6e2" stroke="#e3cf9f" stroke-width="2"/>' + [30, 46, 62, 78].map(x => `<rect x="${x}" y="40" width="12" height="38" rx="3" fill="#fffdf7" stroke="#e3cf9f" stroke-width="2"/><path d="M${x + 4} 44v30M${x + 8} 44v30" stroke="#efe3c8" stroke-width="1.6"/>`).join('') + '<rect x="16" y="78" width="88" height="7" rx="2" fill="#fff6e2" stroke="#e3cf9f" stroke-width="2"/><rect x="10" y="85" width="100" height="6" rx="2" fill="#9a6a32"/></svg>') };
+  // ミッション (2026-12-09): its lines in the news open the missions popup (not a page); its name is the popup's title
+  FEAT.missions = { color: '#f5a00c', open: () => { if (window.AtlasMissions) AtlasMissions.open(); }, nm: () => (window.AtlasMissions && AtlasMissions.title && AtlasMissions.title()) || 'Missions',
+    art: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="34" ry="4" fill="#000" opacity=".16"/><path d="M60 8l12.6 25.5 28.2 4.1-20.4 19.9 4.8 28.1L60 72.4 34.8 85.6l4.8-28.1L19.2 37.6l28.2-4.1z" fill="#ffd84a" stroke="#e08a00" stroke-width="3" stroke-linejoin="round"/><ellipse cx="51" cy="49" rx="3.6" ry="4.6" fill="#3a2a1a"/><ellipse cx="69" cy="49" rx="3.6" ry="4.6" fill="#3a2a1a"/><path d="M54 58q6 5 12 0" fill="none" stroke="#3a2a1a" stroke-width="2.6" stroke-linecap="round"/><circle cx="45" cy="57" r="3.4" fill="#ff8a7a" opacity=".6"/><circle cx="75" cy="57" r="3.4" fill="#ff8a7a" opacity=".6"/><path d="M72 16q8-6 14 0q-7 2-8 9z" fill="#ff5d5d"/></svg>') };
+  const featName = k => FEAT[k] && FEAT[k].nm ? FEAT[k].nm() : t('tab.' + k);
+  const featGo = k => { if (FEAT[k] && FEAT[k].open) FEAT[k].open(); else go(k); };
   function renderHome() {
     renderHero();
     $('hUpd').textContent = t('upd.h'); $('hIcons').textContent = t('upd.games');
@@ -586,12 +591,12 @@
       if (!g) { const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return '';   // a portal feature (tab:<page>): the card opens that tab
         const f = FEAT[k[1]], isNew = A_.daysSince(u[0]) <= 14;
         return `<button class="ut" data-tab="${k[1]}" style="--c:${f.color}"><span class="pan"><span class="new">${isNew ? badgeHtml('new') : ''}</span><span class="dt">${fmtDate(u[0])}</span><img src="${f.art}" alt=""></span>
-        <span class="tx"><b>${esc(t('tab.' + k[1]))}</b><p>${esc(utx(u))}</p></span></button>`; }
+        <span class="tx"><b>${esc(featName(k[1]))}</b><p>${esc(utx(u))}</p></span></button>`; }
       return `<button class="ut" data-g="${g.id}" style="--c:${g.color}"><span class="pan"><span class="new">${A_.badges(g).slice(0, 1).map(badgeHtml).join('')}</span><span class="dt">${fmtDate(u[0])}</span>${artImg(g)}</span>
         <span class="tx"><b>${esc(gname(g))}</b><p>${esc(utx(u))}</p></span></button>`; }).join('');
     updNav();
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
-    document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => go(b.dataset.tab); });
+    document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => featGo(b.dataset.tab); });
     renderFilter(); renderGrid(); renderRecent();
     renderProfile(); renderToday(); renderDQ(); renderWK(); renderSB();
   }
@@ -602,7 +607,7 @@
   const updKey = u => u ? u[0] + '|' + u[1] : '';
   const updSeen = () => { try { return localStorage.getItem(UPD_SEEN) || ''; } catch (e) { return ''; } };
   const updWhat = u => { const g = A_.GAMES.find(x => x.id === u[1]); if (g) return { g, name: gname(g), color: g.color, art: artImg(g) };
-    const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return null; return { tab: k[1], name: t('tab.' + k[1]), color: FEAT[k[1]].color, art: `<img src="${FEAT[k[1]].art}" alt="">` }; };
+    const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return null; return { tab: k[1], name: featName(k[1]), color: FEAT[k[1]].color, art: `<img src="${FEAT[k[1]].art}" alt="">` }; };
   let updSig = '';
   // a news-style headline: the first sentence of the changelog line, cut to ~26 (CJK) / ~52 (others) characters
   const headline = x => { let h = String(x).split(/(?<=[。！？!?])|(?<=\.)\s|[：:—–]\s?/)[0].trim(); const n = /^(ja|zh|ko)$/.test(lang) ? 26 : 52; const c = [...h]; return c.length > n ? c.slice(0, n - 1).join('').replace(/[、,，\s]+$/, '') + '…' : h; };
@@ -729,7 +734,7 @@
     if (sh.querySelector('.usb')) sh.querySelector('.usb').onclick = () => openUpdSheet0(null);
     if (sh.querySelector('.uarc')) sh.querySelector('.uarc').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openUpdSheet(true); };
     sh.querySelectorAll('.uso [data-s]').forEach(b => { b.onclick = () => { arcSort = b.dataset.s; try { localStorage.setItem('atlas-upd-sort', arcSort); } catch (x) {} openUpdSheet0(arc); }; });
-    sh.querySelectorAll('.usr').forEach(b => { b.onclick = () => { closeSheet(); if (b.dataset.g) flyOpen(b.dataset.g, null); else go(b.dataset.tab); }; });
+    sh.querySelectorAll('.usr').forEach(b => { b.onclick = () => { closeSheet(); if (b.dataset.g) flyOpen(b.dataset.g, null); else featGo(b.dataset.tab); }; });
   }
 
   /* home game list: category chips + search (the chip is remembered per viewer) */

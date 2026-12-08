@@ -11,7 +11,7 @@
    progress P: puzzles, lessons, daily, rated; the achievements) plus the pages opened here (AtlasMissions.page(name)).
    A reward is claimed by hand (受け取る) and added to W.bonus — coins are derived (shared/atlas.js coins), so a claim is kept
    in W.ms.c and can never pay twice. The guide: ホシマル, a star of the missions (drawn here).
-   Contract: AtlasMissions.init(ctx) · page(name) · sync() · open(tab)
+   Contract: AtlasMissions.init(ctx) · page(name) · sync() · open(tab) · title() (the popup's name, for its lines in the news)
      ctx = { t, lang(), W(), P(), ACH(), save(W), refresh(), games, gname(g), esc, sfx(kind), confetti(n), canPlay(id), levels(id) }
      (2026-12-01) ctx also: play(id) opens a game's table · art(id) its picture (HTML) · color(id)
    ===================================================================== */
@@ -283,6 +283,7 @@
     const grid = ov.querySelector('.msgrid'); if (!grid) return;
     const cells = grid.querySelectorAll('.mscell'), x = X();
     b.lines.forEach((li, k) => LINES[li].forEach((ci, j) => { const c = cells[ci]; if (!c) return; c.classList.remove('bg'); void c.offsetWidth; c.style.animationDelay = (k * 380 + j * 90) + 'ms'; c.classList.add('bg'); }));
+    b.lines.forEach((li, k) => { const mk = grid.querySelector(`.msmk[data-l="${li}"]`); if (mk) { mk.classList.remove('pop'); void mk.offsetWidth; mk.querySelector('i').style.animationDelay = (k * 380 + 300) + 'ms'; mk.classList.add('pop'); } });
     const t = b.lines.length * 380 + 300;
     setTimeout(() => {
       if (!ov || !grid.isConnected) return;
@@ -335,61 +336,195 @@
    the button under it; leaving, it never catches a tap */
 .msnf .b.out{pointer-events:none}
 @media (max-width:600px),(pointer:coarse){.msnf .b{pointer-events:none}}
-.msov{position:fixed;inset:0;z-index:120;background:rgba(30,20,10,.42);display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+/* ---- the popup (2026-12-09 ユーザー「ミッションのUIが貧弱なのでリッチに」: one fixed size on every tab, a colour per tab, a hero
+   band, the bingo card with its line markers, mission cards; a wide two-pane layout in a browser) ---- */
+.msov{position:fixed;inset:0;z-index:120;background:rgba(30,20,10,.46);display:grid;place-items:center;padding:12px;opacity:0;pointer-events:none;transition:opacity .2s}
 .msov.on{opacity:1;pointer-events:auto}
-.msp{width:min(720px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fffaf0;border-radius:26px;border:3px solid #fff;box-shadow:0 30px 60px -20px rgba(60,30,0,.55);overflow:hidden;transform:translateY(20px) scale(.97);transition:transform .25s cubic-bezier(.3,1.4,.5,1);font-family:var(--font,sans-serif);color:var(--ink,#2b3044)}
+.msp{--tc:#f5a00c;--tc2:#fff1c4;position:relative;width:min(760px,100%);height:min(800px,calc(100dvh - 24px));display:flex;flex-direction:column;background:#fffaf0;border-radius:28px;border:3px solid #fff;box-shadow:0 30px 70px -20px rgba(60,30,0,.6);overflow:hidden;transform:translateY(20px) scale(.97);transition:transform .25s cubic-bezier(.3,1.4,.5,1);font-family:var(--font,sans-serif);color:var(--ink,#2b3044)}
+.msp[data-tab=wk]{--tc2:color-mix(in srgb,var(--tc) 20%,#fff)}
+.msp[data-tab=mo]{--tc:#3b93ea;--tc2:#e1efff}
+.msp[data-tab=lg]{--tc:#9356ee;--tc2:#efe3ff}
 .msov.on .msp{transform:none}
-.mshd{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;background:linear-gradient(180deg,#fff1c9,#fffaf0)}
-.mshd .pic{flex:none;width:64px;height:64px;filter:drop-shadow(0 3px 3px rgba(120,70,0,.25))}.mshd .pic svg{width:100%;height:100%}
-.mshd .say{flex:1;min-width:0}.mshd .say small{font-size:12px;font-weight:900;color:#c98a2a}.mshd .say p{margin:2px 0 0;font-size:14px;font-weight:800;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mshd .say p.one{}   /* (every tab: up to two lines — the box keeps one height, 2026-11-11) */
-.mshd .say p{min-height:2.9em}
-.mshd h3{margin:0;font-size:20px;font-weight:900}.msx{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#f1e6cf;font-size:18px;cursor:pointer;color:var(--ink,#2b3044)}
-.mstabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;margin:0 16px;padding:4px;border-radius:99px;background:#f1e6cf}
-.mstabs button{position:relative;min-width:0;white-space:nowrap;overflow:visible;text-overflow:clip;border:0;border-radius:99px;background:transparent;padding:9px 4px;font:900 14px var(--font,sans-serif);color:#6b7088;cursor:pointer}
-.mstabs button.on{background:#fff;color:var(--ink,#2b3044);box-shadow:0 3px 0 #e3cfa4}.mstabs button i{position:absolute;top:-4px;right:8px;min-width:18px;height:18px;border-radius:99px;background:#ff5d5d;color:#fff;font:900 11px/18px var(--font,sans-serif);font-style:normal;padding:0 5px}
-.mstabs button[data-t=lg].on{background:linear-gradient(90deg,#fff3c4,#ffe2f4,#dff3ff)}
-.mstabs button[data-t=wk].on{background:linear-gradient(90deg,#e4fbf3,#fff6d6)}
-.wkhd{--c:#4fb8a0;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 12px;border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 16%,#fff),#fff);border:2px solid color-mix(in srgb,var(--c) 35%,#fff)}
-.wkhd .wki{flex:none;width:58px;height:58px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--c) 22%,#fff);display:grid;place-items:center}.wkhd .wki img{width:100%;height:100%;object-fit:cover}
-.wkhd .wkt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.wkhd .wkk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:900;color:#6b7088}
-.wkhd .wkk em{font-style:normal;color:#fff;background:#ff8a3d;border-radius:99px;padding:2px 9px}.wkhd b{font-size:18px;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msplay{flex:none;height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--c);color:#fff;font:900 14px var(--font,sans-serif);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 60%,#000 20%);cursor:pointer}
-.msrow .ic.fr{background:#fff;padding:0}.msrow .ic.fr img{width:42px;height:42px}
-.msrow.x2 .md small.sub{display:block;margin-top:3px}
-.msrow.wkall{border-color:#bfe8d2;background:linear-gradient(90deg,#ecfbf3,#fff)}
-.msbd{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px}
-.msnote{display:flex;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;gap:14px;font-size:12.5px;font-weight:800;color:#a07a48;margin:0 2px 10px}
-.msgw{position:relative}
-.msgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mscell{position:relative;height:96px;min-width:0;border-radius:16px;border:2px solid #efe3c8;background:#fff;padding:7px 5px 6px;display:grid;grid-template-rows:26px 1fr auto;justify-items:center;align-items:center;text-align:center;box-shadow:0 3px 0 #efe3c8;font:inherit;color:inherit;cursor:default}
-.mscell .ic{font-size:22px;line-height:1}
-.mscell .tx{font-size:11.5px;font-weight:800;line-height:1.3;color:#4a5068;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.msx{position:absolute;z-index:6;top:12px;inset-inline-end:12px;width:40px;height:40px;border-radius:50%;border:0;background:#f1e6cf;font-size:18px;cursor:pointer;color:var(--ink,#2b3044);transition:transform .15s,background .15s}
+.msx:hover{transform:rotate(90deg);background:#ead9b8}
+.msside{flex:none;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--tc2),#fffaf0 92%);transition:background .3s}
+.mshd{display:flex;align-items:center;gap:12px;padding:14px 60px 8px 16px}
+.mshd .pic{flex:none;width:64px;height:64px;filter:drop-shadow(0 4px 4px rgba(120,70,0,.25));animation:msBob 3.2s ease-in-out infinite}.mshd .pic svg{width:100%;height:100%}
+.mshd .say{flex:1;min-width:0}.mshd .say small{font-size:12px;font-weight:900;color:#c98a2a}.mshd h3{margin:0;font-size:20px;font-weight:900}
+.mshd .say p{margin:2px 0 0;font-size:13.5px;font-weight:800;line-height:1.45;min-height:2.9em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mstabs{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px;margin:2px 14px 0;padding:4px;border-radius:20px;background:#f1e6cf}
+.mstabs button{--k:#f5a00c;position:relative;min-width:0;border:0;border-radius:16px;background:transparent;padding:6px 2px 7px;font:900 12.5px var(--font,sans-serif);color:#6b7088;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .2s,color .2s,transform .15s}
+.mstabs button[data-t=mo]{--k:#3b93ea}.mstabs button[data-t=lg]{--k:#9356ee}.mstabs button[data-t=wk]{--k:var(--wc,#2bb59a)}
+.mstabs button:hover{color:var(--ink,#2b3044)}.mstabs button:active{transform:scale(.97)}
+.mstabs .ti{font-size:20px;line-height:1.1;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.mstabs .tl{min-width:0;max-width:100%;display:flex;flex-direction:column;align-items:center}.mstabs .tl b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mstabs .tp{display:none}
+.mstabs button.on{background:#fff;color:var(--ink,#2b3044);box-shadow:0 3px 0 color-mix(in srgb,var(--k) 45%,#efe3c8)}.mstabs button.on .ti{transform:scale(1.15) rotate(-6deg)}
+.mstabs button[data-t=lg].on{background:linear-gradient(135deg,#fff7d6,#f6e4ff 55%,#e2f1ff)}
+.mstabs .bd{position:absolute;top:-5px;inset-inline-end:4px;min-width:19px;height:19px;border-radius:99px;background:#ff5d5d;color:#fff;font:900 11px/19px var(--font,sans-serif);font-style:normal;padding:0 5px;box-shadow:0 2px 0 #c43a3a;animation:msBadge 1.8s ease-in-out infinite}
+@keyframes msBadge{0%,80%,100%{transform:none}88%{transform:scale(1.2)}}
+.msready{display:none}
+.msmain{flex:1;min-height:0;display:flex;flex-direction:column}
+/* the hero band: what this tab is, at a glance */
+.mshero{position:relative;flex:none;display:flex;align-items:center;gap:12px;margin:12px 14px 0;padding:10px 14px;border-radius:20px;overflow:hidden;background:linear-gradient(115deg,var(--tc2),#fff 75%);border:2px solid color-mix(in srgb,var(--tc) 28%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--tc) 20%,#efe3c8)}
+.mshero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 22%,transparent) 1.6px,transparent 2px) 0 0/16px 16px;-webkit-mask:linear-gradient(90deg,transparent 35%,#000);mask:linear-gradient(90deg,transparent 35%,#000);pointer-events:none}
+[dir=rtl] .mshero::before{-webkit-mask:linear-gradient(270deg,transparent 35%,#000);mask:linear-gradient(270deg,transparent 35%,#000)}
+.mshero>*{position:relative}
+.mshero .hic{flex:none;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:27px;background:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 35%,#efe3c8),inset 0 0 0 2px color-mix(in srgb,var(--tc) 25%,#fff)}
+.mshero .hic img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+.mshero .ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mshero .ht>b{font-size:19px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mshero .hk{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:900;color:color-mix(in srgb,var(--tc) 55%,#5a4a30)}
+.mshero .hk em{font-style:normal;color:#fff;background:#ff8a3d;border-radius:99px;padding:2px 9px;box-shadow:0 2px 0 #d9621a}
+.mshero .pips{display:flex;gap:2px;font-size:13px;letter-spacing:0}.mshero .pips i{font-style:normal;color:#e6d8b8;transition:color .3s}.mshero .pips i.on{color:#ffb21e;text-shadow:0 0 6px rgba(255,190,40,.8)}
+.msring{--p:0;flex:none;position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--tc) calc(var(--p) * 1%),color-mix(in srgb,var(--tc) 14%,#efe6d3) 0)}
+.msring::before{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}
+.msring b,.msring small{position:relative}.msring b{font-size:16px;font-weight:900;line-height:1}.msring small{position:absolute;bottom:11px;font-size:9.5px;font-weight:900;color:#a07a48}
+.msring b{transform:translateY(-4px)}
+.mshero .pot{display:inline-flex;align-items:center;gap:4px;padding:1px 9px 1px 3px;border-radius:99px;background:rgba(255,255,255,.75);color:#a66a00;box-shadow:inset 0 0 0 1.5px #f6d79a}.mshero .pot i{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00);font-size:9.5px;font-style:normal;color:#8a5a00}
+.msrow .ic.fr{position:relative}.msrow .ic.fr .fhs{position:absolute;inset:16%;display:grid;place-items:center}.msrow .ic.fr .fhs svg{width:100%;height:100%}.msrow .ic.fr img{position:relative}
+.msplay{flex:none;height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--tc);color:#fff;font:900 14px var(--font,sans-serif);box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 60%,#000 20%);cursor:pointer;transition:transform .15s}
+.msplay:hover{transform:translateY(-1px)}.msplay:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--tc) 60%,#000 20%)}
+.msp[data-tab=lg] .mshero{background:linear-gradient(120deg,#35205f,#5f37a8 55%,#b45fd0);border-color:#c9a6ff;box-shadow:0 4px 0 #3a2468;color:#fff}
+.msp[data-tab=lg] .mshero::before{background:radial-gradient(circle,rgba(255,255,255,.85) 1px,transparent 1.6px) 0 0/23px 19px,radial-gradient(circle,rgba(255,230,150,.7) 1.2px,transparent 1.8px) 9px 7px/31px 27px;-webkit-mask:none;mask:none;animation:msTw 4s ease-in-out infinite}
+@keyframes msTw{50%{opacity:.45}}
+.msp[data-tab=lg] .mshero .hk{color:#f3e6ff}.msp[data-tab=lg] .mshero .hic{background:linear-gradient(135deg,#fff3c4,#f2dcff);box-shadow:0 3px 0 #2a1850}
+.msp[data-tab=lg] .msring{background:conic-gradient(#ffd34d calc(var(--p) * 1%),rgba(255,255,255,.22) 0)}.msp[data-tab=lg] .msring::before{background:#3d2470}.msp[data-tab=lg] .msring small{color:#e8d6ff}
+.msbd{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px 16px}
+.msbd.in>*{animation:msIn .35s cubic-bezier(.3,1.2,.5,1) both}
+@keyframes msIn{from{opacity:0;transform:translateY(10px)}}
+/* スターター: the bingo card — markers for the columns (and ↙) above, for the rows (and ↘) at the side */
+.msbd.stb{display:flex;flex-direction:column}
+.msgw{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.msgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 28px;grid-template-rows:28px repeat(4,minmax(80px,1fr)) auto;gap:6px;isolation:isolate}
+.msnote{grid-column:1/5;grid-row:6;align-self:center;display:flex;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;gap:2px 14px;font-size:12px;font-weight:800;color:#a07a48;padding:0 2px}
+.mscell{--h:40;position:relative;min-height:0;min-width:0;border-radius:16px;border:2px solid #efe3c8;background:#fff;padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;text-align:center;box-shadow:0 3px 0 #efe3c8;font:inherit;color:inherit;cursor:default;transition:transform .15s}
+.mscell .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:19px;line-height:1;background:hsl(var(--h) 90% 93%);box-shadow:inset 0 -2px 0 hsl(var(--h) 60% 85%)}
+.mscell .tx{font-size:11px;font-weight:800;line-height:1.3;color:#4a5068;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .mscell .cn{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;color:#a07a48;white-space:nowrap}
 .mscell .cn i{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#ffc928;color:#8a5a00;font-size:9px;font-style:normal}
-.mscell .cn em{font-style:normal;color:#b9a988;margin-right:2px}
-.mscell.can{border-color:#ffb21e;background:#fff7dc;box-shadow:0 3px 0 #f0c25a;cursor:pointer}/* (2026-12-03 perf) the breathing halo: a layer behind the cell that grows and fades (transform / opacity, on the compositor) — a box-shadow animation repainted every frame */.msgrid{isolation:isolate}.mscell.can::before{content:'';position:absolute;inset:-7px;border-radius:23px;background:rgba(255,178,30,.5);z-index:-1;pointer-events:none;transform:scale(.85);will-change:transform,opacity;animation:msGlow 1.6s ease-in-out infinite}.mscell.can .cn{color:#d17c00}
+.mscell .cn em{font-style:normal;color:#b9a988;margin-inline-end:2px}
+.mscell.can{border-color:#ffb21e;background:linear-gradient(180deg,#fffbe9,#fff1c4);box-shadow:0 3px 0 #f0c25a;cursor:pointer}.mscell.can:hover{transform:translateY(-2px)}.mscell.can:active{transform:translateY(1px)}
+.mscell.can::before{content:'';position:absolute;inset:-7px;border-radius:23px;background:rgba(255,178,30,.5);z-index:-1;pointer-events:none;transform:scale(.85);will-change:transform,opacity;animation:msGlow 1.6s ease-in-out infinite}.mscell.can .cn{color:#d17c00}
+.mscell.can .ic{animation:msWig 1.6s ease-in-out infinite}.mscell.can .cn{padding:1px 8px 1px 3px;border-radius:99px;background:#fff;box-shadow:0 2px 0 #f0c25a;animation:msRb2 1.6s ease-in-out infinite}
+@keyframes msRb2{0%,100%{transform:none}50%{transform:translateY(-2px)}}
+@keyframes msWig{0%,60%,100%{transform:none}70%{transform:rotate(-12deg) scale(1.08)}85%{transform:rotate(10deg) scale(1.08)}}
 @keyframes msGlow{0%,100%{transform:scale(.85);opacity:1}50%{transform:scale(1);opacity:0}}
-.mscell.got{background:#f2fbf6;border-color:#bfe8d2;box-shadow:0 3px 0 #bfe8d2}.mscell.got::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:900;color:rgba(30,163,108,.28);transform:rotate(-12deg)}
+.mscell.got{background:#f1fbf5;border-color:#bfe8d2;box-shadow:0 3px 0 #bfe8d2}.mscell.got .ic{visibility:hidden}.mscell.got .tx,.mscell.got .cn{opacity:.55}
+.mscell .stp{position:absolute;top:2px;left:50%;width:44px;height:44px;margin:0 0 0 -22px;border-radius:50%;border:3px solid rgba(30,163,108,.6);display:grid;place-items:center;font-size:26px;font-weight:900;color:rgba(30,163,108,.75);transform:rotate(-14deg);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7),inset 0 0 0 5px rgba(30,163,108,.25);background:rgba(255,255,255,.35);pointer-events:none}
+.mscell.nw .stp{animation:msStamp .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes msStamp{0%{opacity:0;transform:rotate(-40deg) scale(2.2)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
 .mscell.bg{animation:msBg .7s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes msBg{0%{transform:scale(1)}40%{transform:scale(1.1);background:#fff3a8;border-color:#ffb21e;box-shadow:0 0 0 4px rgba(255,190,40,.55),0 0 22px 6px rgba(255,190,40,.6)}100%{transform:scale(1)}}
+.msmk{--p:0;display:grid;place-items:center;min-width:0;min-height:0}
+.msmk i{position:relative;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;color:#cdbb95;background:conic-gradient(#ffc23d calc(var(--p) * 1%),#efe3c8 0)}
+.msmk i::before{content:'';position:absolute;inset:3px;border-radius:50%;background:#fffaf0}
+.msmk i b{position:relative;font-weight:900}
+.msmk.on i{background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc928 50%,#e89a00);color:#fff;box-shadow:0 2px 0 #c77f00,0 0 12px rgba(255,190,40,.75)}.msmk.on i::before{display:none}.msmk.on i b{text-shadow:0 1px 0 #b36d00}
+.msmk.pop i{animation:msMk .8s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes msMk{0%{transform:scale(.3) rotate(-120deg)}60%{transform:scale(1.45) rotate(10deg)}100%{transform:none}}
 .msbingo{position:absolute;left:50%;top:50%;z-index:5;width:max-content;max-width:calc(100% - 8px);white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 26px;border-radius:22px;background:linear-gradient(180deg,#fff7c8,#ffd65a);border:3px solid #fff;box-shadow:0 6px 0 #e9a21a,0 18px 36px -10px rgba(120,70,0,.6);pointer-events:none;animation:msPop 2.2s cubic-bezier(.3,1.5,.5,1) both}
 .msbingo b{font-size:28px;font-weight:900;color:#c4500a;letter-spacing:.04em;text-shadow:0 2px 0 #fff}.msbingo span{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:900;color:#8a5a00}
 .msbingo span i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#ffc928;font-size:11px;font-style:normal;border:1.5px solid #e09a00}
-.msp{position:relative}
 .msbingo.all{background:linear-gradient(120deg,#fff3c4,#ffd9f0,#d9f0ff)}
 @keyframes msPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}25%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
-.mscard{margin-top:12px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(90deg,#fff3c4,#ffe9f2);border:2px solid #f6d79a;font-weight:900}
-.mscard span{flex:1;font-size:14px}.mslist{display:flex;flex-direction:column;gap:10px}
-.msrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #efe3c8;box-shadow:0 3px 0 #efe3c8}
-.msrow .ic{flex:none;width:42px;height:42px;border-radius:12px;background:#fff3d8;display:grid;place-items:center;font-size:22px}
-.msrow .md{flex:1;min-width:0}.msrow .md b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:900;line-height:1.35}.msrow .bar{display:block;height:8px;margin-top:6px;border-radius:99px;background:#efe6d3;overflow:hidden}.msrow .bar i{display:block;height:100%;border-radius:99px;background:#ffb21e}
-.msrow .pg{display:flex;align-items:center;gap:8px;margin-top:5px}.msrow .pg .bar{flex:1;margin:0}.msrow .md small{flex:none;display:block;font-size:11.5px;font-weight:800;color:#a07a48}
-.msrow.lgd{border-color:#f0d3ff;background:linear-gradient(100deg,#fff,#fbf4ff);box-shadow:0 3px 0 #ead7f7}.msrow.lgd .ic{background:linear-gradient(135deg,#fff3c4,#f6defe)}
-.msrow.all{border-color:#f6d79a;background:linear-gradient(90deg,#fff8e0,#fff)}
-.msget{flex:none;min-width:96px;height:40px;padding:0 12px;border-radius:99px;border:0;font:900 13px var(--font,sans-serif);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#f1e6cf;color:#a08a64}
-.msget.can{background:#ff5d5d;color:#fff;box-shadow:0 3px 0 #c43a3a}.msget.got{background:#e3f6ec;color:#1ea36c;cursor:default}.msget:disabled{cursor:default}
+/* the mission cards (ウィークリー・マンスリー・レジェンダリー) */
+.mslist{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.msrow{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:#fff;border:2px solid #efe3c8;box-shadow:0 4px 0 #efe3c8;overflow:hidden;transition:transform .15s}
+.msrow .ic{flex:none;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--tc) 14%,#fff);box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tc) 22%,#fff);display:grid;place-items:center;font-size:23px}
+.msrow .md{flex:1;min-width:0}.msrow .md b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:900;line-height:1.35}
+.msrow .bar{position:relative;display:block;height:10px;border-radius:99px;background:#efe6d3;overflow:hidden;box-shadow:inset 0 1px 2px rgba(80,50,0,.12)}
+.msrow .bar i{display:block;height:100%;min-width:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 70%,#fff),var(--tc));box-shadow:inset 0 -2px 0 rgba(0,0,0,.08),inset 0 2px 0 rgba(255,255,255,.35)}
+.msrow .pg{display:flex;align-items:center;gap:8px;margin-top:6px}.msrow .pg .bar{flex:1;margin:0}.msrow .md small{flex:none;display:block;font-size:11.5px;font-weight:800;color:#a07a48}
+.msrow.can{border-color:#ffc23d;background:linear-gradient(100deg,#fff6d6,#fff 70%);box-shadow:0 4px 0 #f0c25a}
+.msrow.can .bar i{background:linear-gradient(90deg,#ffd34d,#ff9f1a)}
+.msrow.can::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.8) 48%,transparent 60%);transform:translateX(-110%);animation:msSweep 2.8s ease-in-out infinite;pointer-events:none}
+@keyframes msSweep{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
+.msrow.can .ic{animation:msWig 1.6s ease-in-out infinite}
+.msrow.got{background:#f7f4ec;box-shadow:0 4px 0 #ece4d2}.msrow.got .ic,.msrow.got .md{opacity:.55}.msrow.got .bar i{background:#7ccfa6}
+.msrow.nw{animation:msRowGot .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes msRowGot{40%{transform:scale(1.03)}}
+.msrow.lgd .ic{background:linear-gradient(135deg,#fff3c4,#f2dcff);box-shadow:inset 0 -3px 0 #e2ccff}
+.msrow.lgd .bar i{background:linear-gradient(90deg,#ffcf4d,#ff7ad1 55%,#9356ee)}
+.msrow.lgd{border-color:#eadbff;box-shadow:0 4px 0 #e4d4fb}
+.msrow.all{grid-column:1/-1;border-color:#f6d79a;background:linear-gradient(90deg,#fff6d8,#fff)}
+.msrow .ic.fr{background:#fff;padding:0}.msrow .ic.fr img{width:44px;height:44px}
+.msrow.x2 .md small.sub,.msrow .md small.sub{display:block;margin-top:4px}
+.msrow.wkall{border-color:#bfe8d2;background:linear-gradient(90deg,#e9fbf2,#fff)}.msrow.wkall .ic.fr{width:56px;height:56px;border-radius:14px}.msrow.wkall .ic.fr img{width:56px;height:56px}
+.msget{position:relative;z-index:1;flex:none;min-width:96px;height:40px;padding:0 12px;border-radius:99px;border:0;font:900 13px var(--font,sans-serif);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#f1e6cf;color:#a08a64;transition:transform .15s}
+.msget.can{background:linear-gradient(180deg,#ff7a6b,#ff4f4f);color:#fff;box-shadow:0 3px 0 #c43a3a}.msget.can:hover{transform:translateY(-1px)}.msget.can:active{transform:translateY(2px);box-shadow:0 1px 0 #c43a3a}.msget.got{background:#e3f6ec;color:#1ea36c;cursor:default}.msget:disabled{cursor:default}
 .msget .cc{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#ffc928;color:#8a5a00;font-size:10px}
-@media (max-width:600px){.wkhd{gap:9px;padding:8px 10px}.wkhd .wki{width:48px;height:48px}.wkhd b{font-size:16px}.msplay{height:36px;padding:0 12px;font-size:13px}.msrow .ic.fr img{width:36px;height:36px}.msrow{gap:9px;padding:9px 10px}.msrow .ic{width:36px;height:36px;font-size:19px}.msrow .md b{font-size:13px}.msget{min-width:74px;height:34px;padding:0 9px;font-size:12px}.msgrid{gap:6px}.mscell{height:84px;padding:6px 3px 5px;border-radius:14px;grid-template-rows:22px 1fr auto}.mscell .tx{font-size:10.5px}.mscell .ic{font-size:19px}.mshd .pic{width:52px;height:52px}.mshd .say p{font-size:13px}.mshd h3{font-size:18px}.mstabs button{font-size:12px;padding:9px 2px}.msbd{padding:12px 12px 16px}.msnote{font-size:12px;gap:10px}.msbingo b{font-size:24px}}
+@media (max-width:600px){
+.msov{padding:8px}.msp{height:min(760px,calc(100dvh - 16px));border-radius:24px}
+.mshd{gap:10px;padding:10px 56px 6px 12px}.mshd .pic{width:50px;height:50px}.mshd h3{font-size:17px}.mshd .say p{font-size:12.5px}.msx{top:10px;width:36px;height:36px;font-size:16px}
+.mstabs{margin:2px 10px 0}.mstabs button{font-size:11px;padding:5px 1px 6px}.mstabs .ti{font-size:17px}
+.mshero{margin:10px 10px 0;padding:8px 10px;gap:10px;border-radius:18px}.mshero .hic{width:40px;height:40px;font-size:22px;border-radius:12px}.mshero .ht>b{font-size:16px}.mshero .hk{font-size:11px}.msring{width:46px;height:46px}.msring::before{inset:5px}.msring b{font-size:14px}.msring small{bottom:8px;font-size:8.5px}
+.msplay{height:34px;padding:0 11px;font-size:12.5px}
+.msbd{padding:10px 10px 14px}
+.msgrid{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr)) 22px;grid-template-rows:22px repeat(4,minmax(74px,1fr)) auto}
+.mscell{border-radius:13px;padding:5px 2px 4px}.mscell .ic{width:28px;height:28px;font-size:16px}.mscell .tx{font-size:10px}.mscell .cn{font-size:10px}.mscell .stp{width:36px;height:36px;margin-left:-18px;top:1px;font-size:18px;border-width:2.5px}
+.msmk i{width:21px;height:21px;font-size:11px}.msmk i::before{inset:2.5px}
+.msnote{font-size:11px;gap:2px 10px}
+.msrow{gap:9px;padding:9px 10px;border-radius:16px}.msrow .ic{width:38px;height:38px;font-size:20px;border-radius:12px}.msrow .ic.fr img{width:38px;height:38px}.msrow.wkall .ic.fr,.msrow.wkall .ic.fr img{width:46px;height:46px}.msrow .md b{font-size:13px}.msget{min-width:74px;height:34px;padding:0 9px;font-size:12px}
+.msbingo b{font-size:24px}}
+/* a browser: two panes — ホシマル, the tabs and the coins to claim at the side; the tab's page wide */
+@media (min-width:900px) and (min-height:560px){
+.msov{padding:24px}
+.msx{top:24px;inset-inline-end:24px;width:46px;height:46px;font-size:20px}
+.msp{width:min(1180px,100%);height:min(780px,calc(100dvh - 48px));flex-direction:row;border-radius:32px}
+.msside{width:290px;padding:22px 16px 18px;background:linear-gradient(180deg,var(--tc2),#fffaf0 75%);border-inline-end:2px solid #f1e6cf}
+.mshd{flex-direction:column;text-align:center;gap:6px;padding:0 0 14px}
+.mshd .pic{width:112px;height:112px}
+.mshd .say{display:flex;flex-direction:column;align-items:center;width:100%}.mshd .say small{font-size:13px}.mshd h3{font-size:26px;letter-spacing:.04em}
+.mshd .say p{position:relative;margin-top:10px;width:100%;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid color-mix(in srgb,var(--tc) 25%,#fff);box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 18%,#efe3c8);font-size:13.5px;min-height:0;-webkit-line-clamp:3;display:-webkit-box;height:calc(3 * 1.45em + 24px);box-sizing:border-box}
+.mshd .say p::before{content:'';position:absolute;top:-9px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom:9px solid color-mix(in srgb,var(--tc) 25%,#fff)}
+.mshd .say p::after{content:'';position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:7px solid #fff}
+.mstabs{display:flex;flex-direction:column;gap:6px;margin:4px 0 0;padding:0;background:none;border-radius:0}
+.mstabs button{flex-direction:row;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.5);border:2px solid transparent;font-size:15px;text-align:start}
+.mstabs button:hover{background:#fff}
+.mstabs .ti{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--k) 14%,#fff)}
+.mstabs .tl{flex:1;align-items:stretch;gap:5px}
+.mstabs .tp{display:flex;align-items:center;gap:8px}.mstabs .tb{flex:1;height:7px;border-radius:99px;background:#efe6d3;overflow:hidden}.mstabs .tb i{display:block;height:100%;border-radius:99px;background:var(--k)}
+.mstabs .tp small{flex:none;font-size:11.5px;font-weight:900;color:#a07a48}
+.mstabs button.on{background:#fff;border-color:color-mix(in srgb,var(--k) 55%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--k) 40%,#efe3c8)}.mstabs button.on .ti{transform:none;animation:msWig 2.4s ease-in-out infinite}
+.mstabs .bd{top:50%;margin-top:-11px;inset-inline-end:-8px;min-width:22px;height:22px;font-size:12px;line-height:22px}
+.msready{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:linear-gradient(120deg,#fff6d0,#fff);border:2px solid #f6d79a;box-shadow:0 4px 0 #f0d08a}
+.msready .rc{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:900 18px var(--font,sans-serif);color:#8a5a00;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc928 55%,#e09a00);box-shadow:0 3px 0 #c77f00}
+.msready.on .rc{animation:msCoin 2.4s ease-in-out infinite}
+@keyframes msCoin{0%,70%,100%{transform:none}80%{transform:rotateY(180deg) translateY(-3px)}}
+.msready span{display:flex;flex-direction:column;line-height:1.25}.msready small{font-size:12px;font-weight:900;color:#a07a48}.msready b{font-size:22px;font-weight:900;color:#c4500a}
+.msready:not(.on){filter:saturate(.3);opacity:.75}
+.msmain{min-width:0}
+.mshero{margin:22px 0 0;margin-inline:24px 84px;padding:16px 20px;gap:16px;border-radius:24px}
+.mshero .hic{width:64px;height:64px;font-size:36px;border-radius:18px}.mshero .hic img{border-radius:16px}
+.mshero .ht>b{font-size:26px}.mshero .hk{font-size:13.5px}.mshero .pips{font-size:16px}
+.msring{width:70px;height:70px}.msring::before{inset:7px}.msring b{font-size:20px}.msring small{bottom:13px;font-size:11px}
+.msplay{height:46px;padding:0 22px;font-size:16px}
+.msbd{padding:16px 24px 24px;scrollbar-gutter:stable}
+.msgrid{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr)) 36px;grid-template-rows:36px repeat(4,minmax(96px,1fr)) auto}
+.mscell{border-radius:20px;padding:10px 8px 9px}.mscell .ic{width:48px;height:48px;font-size:27px}.mscell .tx{font-size:13px}.mscell .cn{font-size:12.5px}.mscell .cn i{width:16px;height:16px;font-size:10px}.mscell .stp{width:60px;height:60px;margin-left:-30px;top:3px;font-size:30px}
+.msmk i{width:32px;height:32px;font-size:15px}.msmk i::before{inset:3.5px}
+.msnote{font-size:13px}
+.mslist{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.msrow{padding:14px 16px;gap:14px;border-radius:20px}.msrow .ic{width:54px;height:54px;font-size:29px;border-radius:16px}.msrow .ic.fr img{width:54px;height:54px}.msrow.wkall .ic.fr,.msrow.wkall .ic.fr img{width:96px;height:96px}.msrow.wkall{padding:16px 20px}.msrow.wkall .md b{font-size:17px}
+.msrow .md b{font-size:15px}.msget{min-width:104px;height:44px;font-size:14px}
+.msrow.can:hover{transform:translateY(-2px)}
+.mslist.wkl{grid-template-columns:repeat(3,minmax(0,1fr))}.mslist.wkl .msrow.x2{grid-column:1/-1}
+.msrow.wkm{flex-direction:column;align-items:stretch;text-align:center;padding:18px 16px 16px;gap:12px}.msrow.wkm .ic{align-self:center;width:72px;height:72px;font-size:38px;border-radius:22px}
+.msrow.wkm .md b{min-height:2.7em;font-size:15.5px}.msrow.wkm .pg{margin-top:10px}.msrow.wkm .msget{width:100%}
+.msbingo b{font-size:34px}}
+/* a phone held sideways (low and wide): the two panes too, compact */
+@media (min-width:640px) and (max-height:559px){
+.msov{padding:8px}.msp{width:min(980px,100%);height:calc(100dvh - 16px);flex-direction:row;border-radius:22px}
+.msside{width:200px;padding:10px 10px 10px;border-inline-end:2px solid #f1e6cf}
+.mshd{padding:0 0 8px;gap:8px}.mshd .pic{width:40px;height:40px}.mshd .say small,.mshd .say p{display:none}.mshd h3{font-size:17px}
+.mstabs{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;background:none}
+.mstabs button{flex-direction:row;gap:8px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.5);font-size:12.5px;text-align:start}.mstabs .ti{font-size:18px}.mstabs .tl{flex:1;align-items:flex-start}
+.mstabs .bd{top:50%;margin-top:-10px;inset-inline-end:-4px}
+.mshero{margin:10px 0 0;margin-inline:12px 60px;padding:6px 10px}.mshero .hic{width:36px;height:36px;font-size:20px}.mshero .ht>b{font-size:15px}.msring{width:40px;height:40px}.msring::before{inset:4px}.msring b{font-size:13px}.msring small{bottom:6px;font-size:8px}
+.msbd{padding:8px 12px 12px}.msgrid{grid-template-columns:repeat(4,minmax(0,1fr)) 22px;grid-template-rows:22px repeat(4,minmax(84px,1fr)) auto}.mscell .ic{width:26px;height:26px;font-size:15px}.mscell .tx{font-size:10.5px}.mscell .stp{width:32px;height:32px;margin-left:-16px;top:2px;font-size:16px}.msmk i{width:21px;height:21px;font-size:11px}
+.mslist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.mshd .pic,.mstabs .bd,.mscell.can .ic,.msrow.can .ic,.msrow.can::after,.mstabs button.on .ti,.msready .rc,.msp[data-tab=lg] .mshero::before{animation:none!important}.msbd.in>*{animation:none}}
 `;
     document.head.appendChild(s);
   }
@@ -398,51 +533,73 @@
     const s0 = state(), got = !!s0.M.c[m.id], can = s0.can(m);
     return `<button type="button" class="msget ${got ? 'got' : can ? 'can' : ''}" data-c="${m.id}" data-n="${coins}" ${can ? '' : 'disabled'}>${got ? '✓ ' + C.esc(X().got) : `${coin}+${coins}`}</button>`;
   }
-  // phones: the popup keeps the starter card's size on every tab (the lists scroll inside), 2026-11-11
-  let stH = 0; addEventListener('resize', () => { stH = 0; });
+  // (2026-12-09) the popup keeps one size on every tab (CSS: a fixed height, the page scrolls inside); a re-render keeps the
+  // page's scroll (a claim no longer jumps to the top), and a new tab's page slides in
+  const TABI = { st: '🌱', wk: '🎲', mo: '📅', lg: '🐉' };
+  const RX = { ja: '受け取れるコイン', en: 'Ready to claim', zh: '可领取的金币', 'zh-TW': '可領取的金幣', ko: '받을 수 있는 코인', es: 'Monedas por cobrar', fr: 'Pièces à récupérer', pt: 'Moedas para resgatar', de: 'Münzen zum Abholen', hi: 'लेने लायक सिक्के', ar: 'عملات جاهزة للاستلام', ru: 'Можно забрать', id: 'Koin siap diambil', tr: 'Alınabilecek jeton' };
+  let lastTab = null, nwId = null;
   function render() {
-    const phone = matchMedia('(max-width: 600px)').matches;
-    if (phone && !stH && tab !== 'st' && ov) { const t0 = tab; tab = 'st'; render0(); const q = ov.querySelector('.msp'); if (q) stH = q.offsetHeight; tab = t0; }
+    const b0 = ov && ov.querySelector('.msbd'), keep = b0 && lastTab === tab ? b0.scrollTop : 0;
     render0();
-    const p = ov && ov.querySelector('.msp'); if (!p) return;
-    if (!phone) { stH = 0; return; }
-    if (tab === 'st') { p.style.height = ''; stH = p.offsetHeight; } else if (stH) p.style.height = stH + 'px';
+    const bd = ov && ov.querySelector('.msbd');
+    if (bd) { bd.scrollTop = keep; if (lastTab !== tab) bd.classList.add('in'); }
+    lastTab = tab; nwId = null;
   }
   function render0() {
     if (!ov) return;
-    const x = X(), s = state(), esc = C.esc;
+    const x = X(), s = state(), esc = C.esc, M = s.M;
     const lk = s.lg.stage || 1, lgName = x.lg + (lk > 1 ? ' ' + lk : '');
     if (lgSeen !== lk) { if (lgSeen && lk > lgSeen) { ord.lg = null; lgUp = lk; } lgSeen = lk; }   // (a new stage: its list is sorted afresh)
     if (tab === 'wk' && !s.wk) tab = 'st';
     const say = tab === 'st' ? x.hi[Math.floor(Date.now() / 60000) % x.hi.length] : tab === 'wk' ? x.wkHi : tab === 'mo' ? x.moHi : lk > 1 ? fill(x.lgHi2, { n: lk }) : x.lgHi;
-    let body = '';
+    const done = L => L.filter(m => M.c[m.id]).length;
+    const cnt = { st: [done(s.st), s.st.length], wk: s.wk ? [done(s.wk.L), s.wk.L.length] : [0, 3], mo: [done(s.mo), s.mo.length], lg: [done(s.lg), s.lg.length] };
+    const ready = s.st.concat(s.wk ? s.wk.list : [], s.mo, s.lg).filter(s.can).reduce((a, m) => a + m.coins, 0) + (s.wk ? s.wk.x2.amt : 0);
+    const ring = ([a, n]) => `<span class="msring" style="--p:${n ? Math.round(a / n * 100) : 0}"><b>${a}</b><small>/ ${n}</small></span>`;
+    const nw = id => nwId === id ? ' nw' : '';
+    const pot = (L, more = 0) => `<span class="pot"><i>¢</i>${(L.reduce((a, m) => a + m.coins, 0) + more).toLocaleString()}</span>`;   // (all the tab pays)
+    const wc = s.wk && C.color ? C.color(s.wk.g) : '#2bb59a';
+    // a mission card (ウィークリー・マンスリー・レジェンダリー)
+    const row = (m, o = {}) => { const got = !!M.c[m.id], can = s.can(m);
+      return `<div class="msrow ${o.cls || ''} ${m.all ? 'all' : ''} ${got ? 'got' : can ? 'can' : ''}${nw(m.id)}"><span class="ic${o.ic ? ' fr' : ''}">${o.ic || m.ic}</span><span class="md"><b>${esc(m.tx)}${o.after || ''}</b><span class="pg"><span class="bar"><i style="width:${Math.round(m.have / m.need * 100)}%"></i></span><small>${m.have.toLocaleString()} / ${m.need.toLocaleString()}</small></span>${o.sub ? `<small class="sub">${esc(o.sub)}</small>` : ''}</span>${o.btn || getBtn(m, m.coins)}</div>`; };
+    let hero = '', body = '';
     if (tab === 'st') {
-      const cell = m => { const got = !!s.M.c[m.id], can = s.can(m), pr = !got && !can && m.need > 1 ? `<em>${m.have}/${m.need}</em>` : '';
-        return `<button type="button" class="mscell ${got ? 'got' : can ? 'can' : ''}" ${can ? `data-c="${m.id}" data-n="${m.coins}"` : 'tabindex="-1"'}><span class="ic">${m.ic}</span><span class="tx">${esc(m.tx)}</span><span class="cn">${pr}<i>¢</i>+${m.coins}</span></button>`; };
-      body = `<div class="msnote"><span>🎯 ${esc(fill(x.line, { n: LINE_COINS }))}</span><span>🌟 ${esc(fill(x.card, { n: CARD_COINS }))}</span></div>
-        <div class="msgw"><div class="msgrid">${s.st.map(cell).join('')}</div></div>`;
+      const nb = s.lines.filter(l => M.c[l.id]).length;
+      hero = `<span class="hic">${TABI.st}</span><span class="ht"><b>${esc(x.st)}</b><span class="hk"><span class="pips" aria-label="${nb} / ${LINES.length}">${LINES.map((_, i) => `<i class="${i < nb ? 'on' : ''}">★</i>`).join('')}</span>${pot(s.st, LINES.length * LINE_COINS + CARD_COINS)}</span></span>${ring(cnt.st)}`;
+      const cell = (m, i) => { const got = !!M.c[m.id], can = s.can(m), pr = !got && !can && m.need > 1 ? `<em>${m.have}/${m.need}</em>` : '';
+        return `<button type="button" class="mscell ${got ? 'got' : can ? 'can' : ''}${nw(m.id)}" style="grid-area:${2 + (i >> 2)}/${(i & 3) + 1};--h:${(i * 67 + 20) % 360}" ${can ? `data-c="${m.id}" data-n="${m.coins}"` : 'tabindex="-1"'}><span class="ic">${m.ic}</span><span class="tx">${esc(m.tx)}</span><span class="cn">${pr}<i>¢</i>+${m.coins}</span>${got ? '<span class="stp">✓</span>' : ''}</button>`; };
+      // the line markers: rows at the side, columns above, ↙ at the top corner, ↘ at the bottom one (LINES: row i = 2i, column i = 2i + 1, 8 ↘, 9 ↙)
+      const mark = li => { const on = !!M.c[s.lines[li].id], n = LINES[li].filter(ci => M.c[s.st[ci].id]).length;
+        const at = li === 8 ? '6/5' : li === 9 ? '1/5' : li % 2 ? `1/${(li >> 1) + 1}` : `${(li >> 1) + 2}/5`;
+        return `<span class="msmk ${on ? 'on' : ''}" data-l="${li}" style="grid-area:${at};--p:${n * 25}"><i><b>${on ? '★' : li === 8 ? '↘' : li === 9 ? '↙' : li % 2 ? '↓' : '←'}</b></i></span>`; };
+      body = `<div class="msgw"><div class="msgrid">${s.st.map(cell).join('')}${LINES.map((_, li) => mark(li)).join('')}<div class="msnote"><span>🎯 ${esc(fill(x.line, { n: LINE_COINS }))}</span><span>🌟 ${esc(fill(x.card, { n: CARD_COINS }))}</span></div></div></div>`;
     } else if (tab === 'wk') {
-      const w = s.wk, row = (m, cls, ic, sub) => `<div class="msrow ${cls || ''}"><span class="ic${ic ? ' fr' : ''}">${ic || m.ic}</span><span class="md"><b>${esc(m.tx)}</b><span class="pg"><span class="bar"><i style="width:${Math.round(m.have / m.need * 100)}%"></i></span><small>${m.have.toLocaleString()} / ${m.need.toLocaleString()}</small></span>${sub ? `<small class="sub">${esc(sub)}</small>` : ''}</span>${getBtn(m, m.coins)}</div>`;
-      const fi = w.f ? `<img src="../images/atlas/frame/${w.f.slice(2)}.webp?v=1" alt="">` : '', a = w.all, aGot = !!s.M.c[a.id], aCan = s.can(a);
+      const w = s.wk, a = w.all, aGot = !!M.c[a.id], aCan = s.can(a);
+      hero = `<span class="hic">${C.art ? C.art(w.g) : TABI.wk}</span><span class="ht"><span class="hk">🎲 ${esc(x.wkG)}<em>${esc(x.wkX2b)}</em></span><b>${esc(gn(w.g))}</b><span class="hk">⏳ ${esc(fill(x.left, { n: w.left }))}</span></span>${C.play ? `<button type="button" class="msplay" data-play="${w.g}">▶ ${esc(x.wkPlay)}</button>` : ''}${ring(cnt.wk)}`;
+      const fi = w.f ? `<span class="fhs">${HOSHI}</span><img src="../images/atlas/frame/${w.f.slice(2)}.webp?v=1" alt="">` : '';
       const allBtn = `<button type="button" class="msget ${aGot ? 'got' : aCan ? 'can' : ''}" data-c="${a.id}" data-n="${a.coins}" ${aCan ? '' : 'disabled'}>${aGot ? '✓ ' + esc(x.got) : a.coins ? `${coin}+${a.coins}` : '🎁 ' + esc(x.claim)}</button>`;
       const x2 = w.x2, x2btn = `<button type="button" class="msget ${x2.amt ? 'can' : ''}" data-x2="1" ${x2.amt ? '' : 'disabled'}>${coin}${x2.amt ? '+' + x2.amt.toLocaleString() : '×2'}</button>`;
       const fname = w.f && window.AtlasArt && AtlasArt.byId(w.f) ? (AtlasArt.byId(w.f).name[C.lang()] || AtlasArt.byId(w.f).name.en) : '';
-      body = `<div class="wkhd" style="--c:${C.color ? C.color(w.g) : '#4fb8a0'}"><span class="wki">${C.art ? C.art(w.g) : ''}</span><span class="wkt"><span class="wkk">🎲 ${esc(x.wkG)}<em>${esc(x.wkX2b)}</em></span><b>${esc(gn(w.g))}</b><span class="wkk">⏳ ${esc(fill(x.left, { n: w.left }))}</span></span>${C.play ? `<button type="button" class="msplay" data-play="${w.g}">▶ ${esc(x.wkPlay)}</button>` : ''}</div>
-        <div class="mslist">${w.L.map(m => row(m)).join('')}
-        <div class="msrow x2"><span class="ic">💰</span><span class="md"><b>${esc(fill(x.wkX2, { g: gn(w.g) }))}</b><small class="sub">${esc(fill(x.wkX2s, { n: x2.n }))}</small></span>${x2btn}</div>
-        <div class="msrow all wkall"><span class="ic fr">${fi}</span><span class="md"><b>${esc(x.wkAll)}${fname ? '「' + esc(fname) + '」' : ''}</b><span class="pg"><span class="bar"><i style="width:${Math.round(a.have / 3 * 100)}%"></i></span><small>${a.have} / 3</small></span>${a.own && !aGot ? `<small class="sub">${esc(fill(x.wkOwn, { n: WK_OWNED }))}</small>` : ''}</span>${allBtn}</div></div>`;
+      body = `<div class="mslist wkl">${w.L.map(m => row(m, { cls: 'wkm' })).join('')}
+        <div class="msrow x2 ${x2.amt ? 'can' : ''}"><span class="ic">💰</span><span class="md"><b>${esc(fill(x.wkX2, { g: gn(w.g) }))}</b><small class="sub">${esc(fill(x.wkX2s, { n: x2.n }))}</small></span>${x2btn}</div>
+        ${row(Object.assign({}, a, { tx: x.wkAll, need: 3, all: false }), { cls: 'all wkall', ic: fi, after: fname ? '「' + esc(fname) + '」' : '', sub: a.own && !aGot ? fill(x.wkOwn, { n: WK_OWNED }) : '', btn: allBtn })}</div>`;
     } else {
-      const L0 = tab === 'mo' ? s.mo : s.lg, O = ord[tab] || (ord[tab] = L0.map((m, i) => [m, i]).sort((a, b) => (s.can(b[0]) - s.can(a[0])) || (!!s.M.c[a[0].id] - !!s.M.c[b[0].id]) || a[1] - b[1]).map(x => x[0].id)),
+      const L0 = tab === 'mo' ? s.mo : s.lg, O = ord[tab] || (ord[tab] = L0.map((m, i) => [m, i]).sort((a, b) => (s.can(b[0]) - s.can(a[0])) || (!!M.c[a[0].id] - !!M.c[b[0].id]) || a[1] - b[1]).map(x => x[0].id)),
         L = L0.slice().sort((a, b) => (O.indexOf(a.id) + 1 || 99) - (O.indexOf(b.id) + 1 || 99)),   // (claimable first, claimed last)
         d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      const M2 = new Intl.DateTimeFormat(C.lang(), { month: 'long' }).format(d);
-      body = (tab === 'mo' ? `<div class="msnote"><span>📅 ${esc(fill(x.month, { m: d.getMonth() + 1, M: M2 }))}</span><span>⏳ ${esc(fill(x.left, { n: last - d.getDate() + 1 }))}</span></div>` : '') +
-        `<div class="mslist">${L.map(m => `<div class="msrow ${tab === 'lg' ? 'lgd' : ''} ${m.all ? 'all' : ''}"><span class="ic">${m.ic}</span><span class="md"><b>${esc(m.tx)}</b><span class="pg"><span class="bar"><i style="width:${Math.round(m.have / m.need * 100)}%"></i></span><small>${m.have.toLocaleString()} / ${m.need.toLocaleString()}</small></span></span>${getBtn(m, m.coins)}</div>`).join('')}</div>`;
+      if (tab === 'mo') {
+        const M2 = new Intl.DateTimeFormat(C.lang(), { month: 'long' }).format(d);
+        hero = `<span class="hic">${TABI.mo}</span><span class="ht"><b>${esc(fill(x.month, { m: d.getMonth() + 1, M: M2 }))}</b><span class="hk"><span>⏳ ${esc(fill(x.left, { n: last - d.getDate() + 1 }))}</span>${pot(s.mo)}</span></span>${ring(cnt.mo)}`;
+      } else hero = `<span class="hic">${TABI.lg}</span><span class="ht"><b>${esc(lgName)}</b><span class="hk">${pot(s.lg)}</span></span>${ring(cnt.lg)}`;
+      body = `<div class="mslist">${L.map(m => row(m, { cls: tab === 'lg' ? 'lgd' : '' })).join('')}</div>`;
     }
-    ov.innerHTML = `<div class="msp" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">
-      <div class="mshd"><span class="pic">${HOSHI}</span><div class="say"><small>${esc(x.name)}</small><h3>${esc(x.title)}</h3><p class="${tab === 'st' ? 'one' : ''}">${esc(say)}</p></div><button type="button" class="msx" aria-label="close">✕</button></div>
-      <div class="mstabs" role="tablist">${[['st', x.st]].concat(s.wk ? [['wk', x.wk]] : [], [['mo', x.mo], ['lg', lgName]]).map(([k, lb]) => `<button type="button" role="tab" data-t="${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}">${esc(lb)}${s.n[k] ? `<i>${s.n[k]}</i>` : ''}</button>`).join('')}</div>
-      <div class="msbd">${body}</div></div>`;
+    const tabs = [['st', x.st]].concat(s.wk ? [['wk', x.wk]] : [], [['mo', x.mo], ['lg', lgName]]);
+    ov.innerHTML = `<div class="msp" role="dialog" aria-modal="true" aria-label="${esc(x.title)}" data-tab="${tab}" style="--wc:${wc}${tab === 'wk' ? ';--tc:' + wc : ''}">
+      <aside class="msside"><div class="mshd"><span class="pic">${HOSHI}</span><div class="say"><small>${esc(x.name)}</small><h3>${esc(x.title)}</h3><p>${esc(say)}</p></div></div>
+      <div class="mstabs" role="tablist" style="--n:${tabs.length}">${tabs.map(([k, lb]) => `<button type="button" role="tab" data-t="${k}" class="${k === tab ? 'on' : ''}" aria-selected="${k === tab}"><span class="ti">${TABI[k]}</span><span class="tl"><b>${esc(lb)}</b><span class="tp"><span class="tb"><i style="width:${cnt[k][1] ? Math.round(cnt[k][0] / cnt[k][1] * 100) : 0}%"></i></span><small>${cnt[k][0]} / ${cnt[k][1]}</small></span></span>${s.n[k] ? `<i class="bd">${s.n[k]}</i>` : ''}</button>`).join('')}</div>
+      <div class="msready ${ready ? 'on' : ''}"><span class="rc">¢</span><span><small>${esc(RX[C.lang()] || RX.en)}</small><b>+${ready.toLocaleString()}</b></span></div></aside>
+      <section class="msmain"><div class="mshero">${hero}</div><div class="msbd ${tab === 'st' ? 'stb' : ''}">${body}</div></section>
+      <button type="button" class="msx" aria-label="close">✕</button></div>`;
   }
   // ウィークリー: the week's limited frame was won (a banner like the bingo's, with the frame)
   function playWkGot() {
@@ -475,12 +632,12 @@
         const tb = e.target.closest('[data-t]'); if (tb) { tab = tb.dataset.t; ord = {}; try { C.sfx('tap'); } catch (x) {} const b = tab === 'st' ? bingo() : null; render(); playBingo(b); return; }
         const pl = e.target.closest('[data-play]'); if (pl && C.play) { close(); try { C.sfx('tap'); } catch (x) {} C.play(pl.dataset.play); return; }
         const x2 = e.target.closest('[data-x2]'); if (x2 && !x2.disabled) { claimX2(); render(); return; }
-        const c = e.target.closest('[data-c]'); if (c && !c.disabled) { claim(c.dataset.c, +c.dataset.n); const b = tab === 'st' ? bingo() : null; render(); playBingo(b); playLgUp(); playWkGot(); }
+        const c = e.target.closest('[data-c]'); if (c && !c.disabled) { nwId = c.dataset.c; claim(c.dataset.c, +c.dataset.n); const b = tab === 'st' ? bingo() : null; render(); playBingo(b); playLgUp(); playWkGot(); }
       });
       addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('on')) close(); });
     }
     const b = tab === 'st' ? bingo() : null;
-    ord = {}; render(); requestAnimationFrame(() => ov.classList.add('on'));
+    ord = {}; lastTab = null; render(); requestAnimationFrame(() => ov.classList.add('on'));
     if (b) setTimeout(() => playBingo(b), 300);
   }
   function close() { if (ov) ov.classList.remove('on'); }
@@ -570,5 +727,5 @@
   }
   // another module's banner in the same queue (旅のスタンプ帳, atlas/stamps.js): { pic (html), k, n, c (html, optional), cls, go }
   function toast(t) { if (!C || !t) return; css(); nq.push(t); nextNote(); }
-  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show, week, toast };
+  window.AtlasMissions = { init(ctx) { C = ctx; sync(); }, page, sync, open, show, week, toast, title: () => (TX[C ? C.lang() : document.documentElement.lang] || TX.en).title };
 })();
