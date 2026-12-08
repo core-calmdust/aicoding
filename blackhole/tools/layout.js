@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ブラックホールさがし — layout check (playwright). node blackhole/tools/layout.js [baseURL] [--shots dir] [--langs all]
    Screens: home, a level, play (a rule stage), the clear card, settings, rankings (?mock=1), the rules tour (pages 1, 4, 7).
-   Sizes: PC 1920×1080, 1366×768, 1280×720, 1024×768, phone 390×844, 360×740, phone sideways 844×390; skins: none, a light one, a dark one (home, play).
+   Sizes: PC 1920×1080, 1366×768, 1280×720, 1024×768, phone 390×844, 360×740, phone sideways 844×390; skins: none, a warm sky, the black-hole horizon (home, play).
    Finds: anything wider than the window (horizontal overflow), text cut by its box (scrollWidth > clientWidth on
    buttons / labels), buttons whose label wraps to two lines, text under 12 px (body text under 14 px on phones / 15 px on PC),
    the play screen's bars overlapping the board, the information card needing a scroll (720 px and taller), the board under 60 % of the free height, controls off screen. */
@@ -12,7 +12,7 @@ const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : nul
 const ALL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const LANGS = args.includes('--langs') ? ALL : args.includes('--lang') ? args[args.indexOf('--lang') + 1].split(',') : ['ja', 'en', 'de', 'ru', 'ar'];
 const SIZES = [[1920, 1080, 0], [1366, 768, 0], [1280, 720, 0], [1024, 768, 0], [390, 844, 1], [360, 740, 1], [844, 390, 1]].filter(([w]) => !args.includes('--sizes') || args[args.indexOf('--sizes') + 1].split(',').includes(String(w)));
-const SKINS = ['', 'LIGHT', 'DARK'];
+const SKINS = ['', 'sea-amber', 'hz-violet'];
 const probe = () => {
   const out = [], vw = innerWidth, vh = innerHeight, vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
   const scr = document.body.dataset.screen, phone = vw < 760 || matchMedia('(pointer: coarse)').matches;
@@ -53,8 +53,8 @@ const probe = () => {
     const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-${lang}-${n}.png`) }); };
     const run = async tag => { await p.waitForTimeout(450); const r = await p.evaluate(probe); checks++; r.forEach(x => { const m = `${w}×${h} ${lang} ${tag}: ${x}`; if (!problems.includes(m)) console.log('  ' + m); problems.push(m); }); await shot(tag); };
     for (const sk of skins) {
-      // a skin worn: the first light / dark one of the shared skins (tried on, not saved)
-      await p.evaluate(k => { const S = window.SharedSkins; if (!S) return; const ids = (typeof S.list === 'function' ? S.list() : S.list).map(x => x.id || x); const id = !k ? '' : ids.find(i => { const I = S.info(i); return I && (k === 'DARK' ? I.dark : !I.dark); }) || ''; BlackHoleApp.M.previewSkin(id); }, sk);
+      // a skin worn: one of the game's own skins (BHSkins; a warm-sky one, and one with the black hole drawn in the sky), tried on, not saved
+      await p.evaluate(k => BlackHoleApp.M.previewSkin(k), sk);
       await p.evaluate(() => { BlackHoleApp.show('home'); });
       await run('home' + (sk ? '-' + sk : ''));
       await p.evaluate(() => BlackHoleApp.play(11, 4)); await run('play' + (sk ? '-' + sk : ''));

@@ -143,32 +143,35 @@ function migNote() {
   return true;
 }
 
-/* ---------------- the shared skins (shared/skins, SharedSkins): the home background, the same as まいにち数独 / さんすうクロス.
-   Owned / worn through the shared ledger (sk, skin); the page's colours follow the skin's page colour (app.js skinVars). ---------------- */
-const SSK = window.SharedSkins || null;
+/* ---------------- its own skins (skins.js, BHSkins; 2026-12-09 ユーザー「ブラックホール探しのスキンも雰囲気と合わないので、こちら専用の
+   スキンを用意してガチャで出せるようにしてほしい」, the same way as ひとふでライン / キノコスイーパー): the shared skins are not used here.
+   4 starters everyone has + 32 from the gacha (R 12 / SR 10 / SSR 6 / UR 4), kept in this game's save (DB().hsk, worn: DB().hskin).
+   A skin colours the page (app.js skinVars, through C.onSkin), puts its night scene behind home, the stages and the board, and gives
+   the board its sky (skinScene → board.js); the first starter keeps the game's own skies. ---------------- */
+const SSK = window.BHSkins || null;
 let SKP = null;   // a skin being tried on (from a gacha result)
-const skOwned = () => (ok && SC.view().sk) || {};
-const skWorn = () => { if (!ok) return ''; const W = SC.view(); return W.skin && (W.sk || {})[W.skin] ? W.skin : ''; };
-function skinNow() { if (!SSK) return null; const id = SKP !== null ? SKP : skWorn(); return id ? SSK.info(id) : null; }
+const skOwned = () => { const o = {}; if (!SSK) return o; SSK.starters.forEach(id => { o[id] = 1; }); const h = DB().hsk || {}; for (const id in h) if (h[id] && SSK.info(id)) o[id] = 1; return o; };
+const skWorn = () => { if (!SSK) return ''; const id = DB().hskin; return id && skOwned()[id] ? id : SSK.starters[0]; };
+const skId = () => SKP || skWorn();
+function skinNow() { if (!SSK) return null; return SSK.info(skId()); }
+// the board's sky of the skin worn (or tried on): a scene object for board.js, or null (the game's own skies, changing every 10 stages)
+const skinScene = () => SSK ? SSK.scene(skId()) : null;
 function applySkin() {
   const I = skinNow(); if (C.onSkin) C.onSkin(I);
   const el = document.querySelector('.bgscene'); if (!el || !SSK) return;
-  el.classList.toggle('ssk', !!I); SSK.layer(el, I ? I.id : '');
-  document.body.classList.toggle('sskon', !!I); document.body.classList.toggle('sskdark', !!(I && I.dark));
+  const art = !!(I && I.art); el.classList.toggle('hsk', art); SSK.layer(el, art ? I.id : '');
+  document.body.classList.toggle('hskon', art);
 }
 function skinCtx() {
-  return { lang: LANG(), cost: GE ? GE.COST : 300, cost10: GE ? GE.COST10 : 2700, dup: GE ? GE.DUP_REFUND : {}, tabs: true,
-    pts: () => SC.view().pts, pay: n => { if (SC.view().pts < n) return false; SC.writeLedger(L => { L.spend = (L.spend | 0) + n; }); return true; },
-    refund: n => SC.writeLedger(L => { L.refund = (L.refund | 0) + n; }), owned: skOwned, add: ids => SC.writeLedger(L => { L.sk = L.sk || {}; ids.forEach(id => { L.sk[id] = 1; }); }),
-    worn: skWorn, wear: id => { SKP = null; SC.writeLedger(L => { L.skin = id || ''; }); if (SSK.mirror) SSK.mirror(id); applySkin(); },
-    preview: id => { SKP = id || ''; applySkin(); if (!id) SKP = null; }, onChange: () => bumpCoins(), onClose: () => C.renderProfile(), toChars: () => openGacha() };
+  return { lang: LANG(), game: t('title'), openModal, closeModal, owned: skOwned, worn: skWorn,
+    wear: id => { SKP = null; if (id && skOwned()[id]) { DB().hskin = id; save(); } applySkin(); },
+    preview: id => { SKP = id || null; applySkin(); } };
 }
 const openSkinPicker = () => { if (SSK) { closeModal(); setTimeout(() => SSK.openPicker(skinCtx()), 60); } };
 const skT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG()) : k;
-const hsT = k => window.SharedCharsI18n ? SharedCharsI18n.t({ title: 'sk.tab.sk', pick: 'sk.picker', ga: 'sk.tab.sk' }[k] || k, LANG()) : k;
+const hsT = k => SSK ? SSK.t(k, LANG(), { g: t('title') }) : k;
 applySkin();
 addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setTimeout(applySkin, 200); });
-addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) applySkin(); });
 
 /* ---------------- the gacha ---------------- */
 // the machine: a glass dome of ink capsules on a stand; the capsules carry the line figures of the game
@@ -217,11 +220,11 @@ function pull(n) {
   const roll = minSR => { const O = ['N', 'R', 'SR', 'SSR', 'UR']; for (let i = O.indexOf(rollRarity(minSR)); i >= 0; i--) { const r = O[i], ch = SC.pool(r), sk = SSK ? SSK.pool(r) : [], m = ch.length + sk.length; if (!m) continue; const k = (Math.random() * m) | 0; return k < ch.length ? { c: ch[k], r } : { s: sk[k - ch.length], r }; } return { c: SC.pool('N')[0], r: 'N' }; };
   const res = []; for (let k = 0; k < n; k++) res.push(roll(false));
   if (n === 10 && !res.some(x => ['SR', 'SSR', 'UR'].includes(x.r))) res[9] = roll(true);
-  const have = Object.assign({}, ownedMap()), haveSk = Object.assign({}, skOwned()); let refund = 0;
+  const have = Object.assign({}, ownedMap()), haveSk = skOwned(); let refund = 0;
   const out = res.map(x => { if (x.s) { const was = haveSk[x.s] ? 1 : 0; haveSk[x.s] = 1; const rf = was ? GE.DUP_REFUND[x.r] : 0; refund += rf; return { s: x.s, r: x.r, isNew: !was, refund: rf }; }
     const i = x.c, was = have[i] || 0; have[i] = was + 1; const rf = was ? GE.DUP_REFUND[x.r] : 0; refund += rf; return { i, r: x.r, isNew: !was, refund: rf }; });
   SC.writeLedger(L => { L.spend = (L.spend | 0) + cost; L.refund = (L.refund | 0) + refund; });
-  { const sks = out.filter(o => o.s && o.isNew).map(o => o.s); if (sks.length) SC.writeLedger(L => { L.sk = L.sk || {}; sks.forEach(id => { L.sk[id] = 1; }); }); }
+  D.hsk = D.hsk || {}; out.forEach(o => { if (o.s) D.hsk[o.s] = 1; });
   const chs = out.filter(o => !o.s);
   SC.grant(chs.map(o => o.i));
   if (chs.length && (myIcon() < 0 || !(SC.view().icon >= 0))) { const best = chs.reduce((a, o) => RORD.indexOf(o.r) < RORD.indexOf(a.r) ? o : a, chs[0]); SC.setIcon(best.i); }
@@ -307,6 +310,6 @@ function talk(i, from, withBook) {
   SharedTalk.open(i, { from, lang: LANG(), name: DB().name || '', coins: W.pts, streak: (DB().login && DB().login.n) || 0, sound: () => !!(SND && SND.on),
     actions: withBook ? [[skT('talk.book'), () => openZukan()]] : [] });
 }
-return { previewSkin: id => { SKP = id || ''; applySkin(); }, talk, ok, applySkin, skinNow, openSkinPicker, skT, hsT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
+return { previewSkin: id => { SKP = id || null; applySkin(); }, talk, ok, applySkin, skinNow, skinScene, skinName: () => SSK ? SSK.name(skId(), LANG()) : '', openSkinPicker, skT, hsT, hasSkins: !!SSK, dailyCoins, stageCoins, LEVEL_DONE, dayTier, monthMedals, extraAch, titleNow, openTitles, loginCheck, welcomeGift, migNote, openGacha, openZukan, freeTen, avatarHtml, rankAvatar, iconNum, myIcon, ownedBook, bookList };
 };
 })();

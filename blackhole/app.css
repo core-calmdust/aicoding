@@ -1621,3 +1621,25 @@ body[data-theme=night] .hfr-nav button.go:disabled{opacity:.5}
 @media (min-width:960px) and (min-height:560px) and (min-aspect-ratio:1201/1000) and (max-height:740px){
   #play .pstech{gap:6px}#play .pstech .rtag{padding:5px 8px}#play .pstech .rtag span{display:none}#play .pstech .rtag svg{width:17px;height:17px}
 }
+/* ---- this game's own skins (skins.js BHSkins, 2026-12-09): the skin's night scene behind home, the stages and the board
+   (its own picture replaces the observatory drawn above); cards let a little of it through; the picker, the book and the try-on bar */
+.bgscene.hsk{display:block;background:var(--bg)}
+body[data-screen=level] .bgscene.hsk{opacity:.8}
+body[data-screen=play] .bgscene.hsk{opacity:.5}
+body.hskon[data-screen=play] #play{background:color-mix(in srgb,var(--hfb) 55%,transparent)}
+body.hskon .card,body.hskon .lv,body.hskon .stt{background-color:color-mix(in srgb,var(--card) 82%,transparent)}
+.hsk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 4px;max-height:min(62vh,560px);overflow-y:auto;padding:2px 2px 6px}
+.hsk-pick{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:start;color:var(--text);cursor:pointer;font:inherit}
+.hsk-pick img{display:block;width:100%;aspect-ratio:16/10;border-radius:9px;object-fit:cover;background:#0a0818}
+.hsk-pick.on{box-shadow:inset 0 0 0 2px var(--acc),0 0 16px -4px color-mix(in srgb,var(--acc) 70%,transparent)}
+.hsk-pick.lock{cursor:default;opacity:.55}
+.hsk-lk{display:block;width:100%;aspect-ratio:16/10;border-radius:9px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--line) 70%,transparent) 0 6px,transparent 6px 12px)}
+.hsk-nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;line-height:1.3}
+.hsk-nm b{flex-basis:100%;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.hsk-nm em{font-style:normal;font-size:12px;padding:1px 7px;border-radius:999px;color:#ffd49a;box-shadow:inset 0 0 0 1px rgba(255,212,154,.45)}
+.hsk-st{font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--acc)}
+.hsk-try{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 10px;border-radius:16px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:inset 0 0 0 1px var(--line),0 10px 30px -10px rgba(0,0,0,.7);color:var(--text)}
+.hsk-try img{width:64px;aspect-ratio:16/10;border-radius:8px;object-fit:cover;flex:none}
+.hsk-try b{font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsk-try .btn{flex:none;white-space:nowrap}
+@media (max-width:760px){.hsk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hsk-try{bottom:calc(var(--tbH) + 12px)}}
