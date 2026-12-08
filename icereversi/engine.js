@@ -9,8 +9,10 @@
    restitution .9). A disc lying on the board, once struck, slows down HEAVY times faster than the flicked disc (it sits
    on the felt; the flicked disc glides on its edge — see HEAVY). When everything has stopped, every disc that moved
    settles into the nearest empty cell (the nearest pair first); discs that did not move keep their cells. Then the
-   flicked disc flips what it sandwiches, as in reversi (only the flicked disc). It stays whether it flips anything or not.
-   Each player has STOCK discs in hand; they take turns until both hands are empty. More discs on the board wins — white,
+   flicked disc flips what it sandwiches, as in reversi; then a disc knocked into a new cell flips what it sandwiches too
+   (see chain()). The flicked disc stays whether it flips anything or not.
+   Each player has STOCK discs in hand; they take turns until both hands are empty — or until only one colour is left on
+   the board: that colour wins at once (a sweep). More discs on the board wins — white,
    who flicks second (and last), gives KOMI (see KOMI).
    (2026-12-08, the first rules — discs frozen to the ice, three throws to make a reversi move — played as plain reversi
     with a fiddly way of putting a disc down: dropped. With every disc as free as a crokinole disc, a hard flick sent any
@@ -79,21 +81,34 @@
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
   function points(b, r) { if (!rulesOf(r).house) return count(b); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += HOUSE[i]; else if (b[i] === 2) o += HOUSE[i]; } return [x, o]; }
-  // KOMI: white flicks last (an answer nobody can answer back), and with the heavy flicked disc one flick turns over a lot.
-  // CPU vs CPU, HEAVY 8 MASS 3, 120 games a level, colours swapped (2026-12-08), black's wins / draws / white's wins:
-  //   base   komi 0 — Lv3 34/2/64, Lv5 24/1/75, Lv7 23/3/73, Lv9 23/6/71; komi 6 — 43/3/55, 39/3/58, 50/4/46, 45/3/52;
-  //          komi 7 — 45/2/53, 42/3/55, 54/4/42, 48/6/46; komi 8 — 47/3/50, 45/1/54, 58/4/38, 54/3/43.  → 7
-  //   house  (Lv5, Lv9) komi 8 — 46/1/53, 51/3/46; 9 — 47/2/52, 54/1/45; 10 — 48/2/50, 55/1/44.            → 9
-  //   wall   (Lv5, Lv9) komi 8 — 41/3/57, 44/6/50; 9 — 43/3/54, 50/8/43; 10 — 46/3/51, 58/3/40.            → 9
-  //   both   (Lv5, Lv9) komi 12 — 43/2/56, 46/4/50; 13 — 44/4/52, 50/8/43; 14 — 48/1/51, 58/2/41.          → 13
-  // (the strongest level even, none past 55 %.) The numbers before the heavy flicked disc (HEAVY 5 MASS 1, komi 4) are in the spec.
+  // KOMI: white flicks last (an answer nobody can answer back). With the chain and the sweep (2026-12-08) most games end in a
+  // sweep, where the komi does not count. CPU vs CPU, 120 games a level, colours swapped, black's wins / draws / white's wins:
+  //   base   komi 0 — Lv3 53/0/47, Lv5 56/0/44, Lv7 53/0/48, Lv9 57/0/43 (Lv5 ends in a sweep 29 games in 30, Lv9 25 in 30;
+  //          black is ahead without komi: a komi cannot help white, so none) → 0
+  //   house  (Lv5, Lv9) komi 0 — 55/1/44, 53/0/47 → 0
+  //   wall   (Lv5, Lv9; sweeps rarer: Lv9 15 in 30) komi 0 — 43/0/58, 38/0/63; 16 — 48/3/48, 47/1/53; 18 — 53/3/44,
+  //          48/1/51; 20 — 57/3/41, 49/4/47 → 18
+  //   both   (Lv5, Lv9) komi 0 — 48/0/53, 48/0/53; 20 — 51/0/49, 50/1/49 → 0 (both within 55 % without it)
+  // Before the chain and the sweep the komi was 7 / 9 / 9 / 13 (the spec has those numbers).
   const ENVK = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : null;
-  const KOMIS = { '': 7, h: 9, w: 9, hw: 13 };
+  const KOMIS = { '': 0, h: 0, w: 18, hw: 0 };
   const KOMI = ENVK != null ? ENVK : KOMIS[''];   // the komi of the basic rules
   const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : ''); };
   const komiOf = r => ENVK != null ? ENVK : KOMIS[keyOf(r)];
   // the score: black's points against white's + komi for black — { b, w, komi, diff (black − white, komi in), winner 1 / 2 / 0 }
-  function score(b, r) { const [x, o] = points(b, r), k = komiOf(r), d = x + k - o; return { b: x, w: o, komi: k, diff: d, winner: d > 0 ? 1 : d < 0 ? 2 : 0 }; }
+  // a sweep (2026-12-08, the player): when only one colour is left on the board, that colour has won, there and then
+  // (komi and points do not count; an empty board is not a sweep)
+  // SWEEP: the sweep counts from this flick on (the board after the n-th flick, counted from 1); before it the game goes on
+  // (the first flicks, with 4–10 discs on the board, swept too easily: Lv5 vs Lv5, 9 games in 10 ended in a sweep, 3 within
+  // 3 flicks)
+  const SWEEP = (typeof process !== 'undefined' && process.env && +process.env.SWEEP) || 11;
+  function sole(b) { const [x, o] = count(b); return x && !o ? 1 : o && !x ? 2 : 0; }
+  // the sweep on board b after n flicks (n left out: the end of the game)
+  const sweepOf = (b, n) => (n == null || n >= SWEEP) ? sole(b) : 0;
+  function score(b, r, n) {
+    const [x, o] = points(b, r), k = komiOf(r), d = x + k - o, sw = sweepOf(b, n);
+    return { b: x, w: o, komi: k, diff: sw ? (sw === 1 ? 1 : -1) * Math.max(Math.abs(d), 1) : d, winner: sw || (d > 0 ? 1 : d < 0 ? 2 : 0), sweep: sw };
+  }
   const cx = sq => (sq & 7) + 0.5, cy = sq => (sq >> 3) + 0.5;
 
   /* ---------- a flick: { s: side 0 T / 1 R / 2 B / 3 L, t: position along the side 0..8 (from the left / top),
@@ -188,10 +203,35 @@
       nb[bq] = C[bk]; where.set(bk, bq); moves.push({ from: ids[bk], to: bq, c: C[bk], slot: bk }); pend.splice(pend.indexOf(bk), 1);
     }
     const cell = where.has(S) ? where.get(S) : -1;
-    const fl = cell >= 0 ? flipsAt(nb, cell, p) : [];
-    for (const q of fl) nb[q] = p;
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
-    return { board: nb, cell, flips: fl, fell, moves, frames, ids, rest, events: ev };
+    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev };
+  }
+
+  /* ---------- the chain (2026-12-08, the player: "a disc that is knocked into a sandwich flips it too, in a chain") ----------
+     On the settled board nb, the discs that can flip are the sources: first the flicked disc (cell, −1 = gone), then every
+     disc that was knocked into a new cell (moved, nearest to the flicked disc first); a flipped disc would be next (wave 2…),
+     but CHAIN stops at the knocked discs. Each source flips, in its own colour, what it sandwiches, as in reversi. A disc
+     is flipped at most once a flick (it then stays as it is: no disc flips back and forth). nb is changed in place.
+     Returns { flips: every flipped cell in order, steps: [{ src, c (the colour flipped to), flips, wave (0 the flicked disc,
+     1 a knocked disc, 2… a flipped disc) }], by: [_, flipped to black, flipped to white] } */
+  // CHAIN: the deepest wave that may flip — 1: the flicked disc and the knocked discs; a disc that has just been flipped does
+  // not flip any further (the player's choice, 2026-12-08). Lv5, 10 games: flips a flick at most 10 without the chain (0),
+  // 28 with it (1), 35 with every flipped disc flipping on (∞); the final margin averages about ±30 (1) and ±35 (∞).
+  const CHAIN = (typeof process !== 'undefined' && process.env && process.env.CHAIN != null && process.env.CHAIN !== '') ? +process.env.CHAIN : 1;
+  function chain(nb, cell, moved, at) {
+    const done = new Uint8Array(64), q = [], steps = [], flips = [], by = [0, 0, 0];
+    if (cell >= 0) q.push([cell, 0]);
+    const d2 = c => (cx(c) - at[0]) ** 2 + (cy(c) - at[1]) ** 2;
+    for (const c of moved.slice().sort((a, b) => d2(a) - d2(b) || a - b)) if (c !== cell) q.push([c, 1]);
+    for (let k = 0; k < q.length; k++) {
+      const [src, w] = q[k], c = nb[src]; if (!c || w > CHAIN) continue;
+      const f = flipsAt(nb, src, c).filter(x => !done[x]);
+      if (!f.length) continue;
+      for (const x of f) { nb[x] = c; done[x] = 1; flips.push(x); by[c]++; q.push([x, w < 2 ? 2 : w + 1]); }
+      steps.push({ src, c, flips: f, wave: w });
+    }
+    return { flips, steps, by };
   }
 
   /* ---------- AI ---------- */
@@ -201,6 +241,8 @@
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
   function evaluate(b, p, left, ru) {
+    // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: 2·STOCK − 2·left − 2 + p)
+    { const sw = sweepOf(b, left == null ? null : 2 * STOCK - 2 * left - 2 + p); if (sw) return sw === p ? 1000 : -1000; }
     ru = rulesOf(ru);
     let v = 0; const w = Math.min(1, (left == null ? 30 : left) / 30), sf = ru.wall ? SAFE_W : SAFE;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? HOUSE[i] : 1) + sf[i] * w);
@@ -273,13 +315,13 @@
   function replay(list, rules) {
     const ru = rulesOf(rules); let b = start(); const hist = [];
     for (const th of list) {
-      const p = turnOf(hist.length); if (!p) break;
-      const r = simulate(b, p, th, { rules: ru }); hist.push({ th, p, cell: r.cell, flips: r.flips, fell: r.fell, moves: r.moves }); b = r.board;
+      const p = turnOf(hist.length); if (!p || sweepOf(b, hist.length)) break;
+      const r = simulate(b, p, th, { rules: ru }); hist.push({ th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves }); b = r.board;
     }
-    const turn = turnOf(hist.length);
+    const turn = sweepOf(b, hist.length) ? 0 : turnOf(hist.length);
     return { board: b, turn, n: hist.length, hist, over: !turn, left: [0, leftOf(hist.length, 1), leftOf(hist.length, 2)] };
   }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { sole, sweepOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);
