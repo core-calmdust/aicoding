@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rendered art for 氷上リバーシ (top view, light from the upper left). Nothing on the page is a flat vector shape: the
-boards (ice, grid, the rim with its 32 launch slots) and the stones are rendered here with material texture.
-  boards   img/bd-<key>.webp        1024 px: the rim (margin M) and the 8 × 8 playing field
+boards (an 8 × 8 slab of ice — or a frozen board — floating on water: its edges are open) and the stones are rendered here with material texture.
+  boards   img/bd-<key>.webp        1024 px: water (margin M) round the 8 × 8 slab
   stones   img/st-<set>-<b|w>.webp   256 px, RGBA: one face of a stone (the page flips between the two)
 boards: rink (an indoor rink: white ice over painted lines, skate scuffs) · lake (black lake ice: depth, trapped bubbles,
         cracks, a snowy shore) · glacier (blue glacier ice, layered) · frost (the classic green board, frozen over)
@@ -175,6 +175,40 @@ def slot_marks(N, depth_col, rim_h, rng, kind='notch'):
 
 
 # =========================================================================================== boards
+def water(rng, N, deep, shallow, glint):
+    """the open water round the slab: slow swell, ripples, a sky glint; darker far from the slab"""
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    sw = fbm(rng, N, [90, 30], [0.6, 0.4])
+    rip = np.sin((x * 0.8 + y * 0.6) / 9.0 + sw * 3.0) * 0.5 + np.sin((x * -0.5 + y * 0.9) / 5.5 + sw * 2.0) * 0.3
+    a, b = field_box(N)
+    dist = np.maximum.reduce([a - x, x - b, a - y, y - b]).clip(0) / (M * N)
+    t = np.clip(0.35 + 0.18 * sw + 0.5 * dist, 0, 1)[..., None]
+    col = C(shallow) * (1 - t) + C(deep) * t
+    h = rip * 0.35 + sw * 0.4
+    col = shade(h, col, gloss=60, spec=0.35, amb=0.75)
+    gl = np.clip(rip - 0.62, 0, 1) * 2.2 * np.clip(1 - dist * 0.6, 0.3, 1)
+    return col + (C(glint) - col) * (0.35 * gl)[..., None]
+
+
+def compose(field, fm, N, rng, deep, shallow, glint, side):
+    """the field is a slab floating on water: open edges (a disc over them falls in), a thin bright lip, the slab's side
+    face showing to the lower right, its shadow on the water"""
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    wat = water(rng, N, deep, shallow, glint)
+    k = N * 0.010
+    sm = np.roll(np.roll(fm, int(k), 0), int(k * 0.6), 1)
+    sidem = np.clip(sm - fm, 0, 1)
+    shadow = np.clip(gaussian_filter(np.roll(np.roll(fm, int(k * 2.4), 0), int(k * 1.6), 1), k * 1.6) - fm, 0, 1)
+    out = wat * (1 - 0.55 * shadow)[..., None]
+    out = out * (1 - sidem[..., None]) + C(side) * (1 + 0.08 * fbm(rng, N, [2, 6], [0.5, 0.5]))[..., None] * sidem[..., None]
+    a, b = field_box(N)
+    e = np.minimum.reduce([x - a, b - x, y - a, b - y])
+    lip = np.clip(1 - np.abs(e - 2.0) / 2.2, 0, 1) * fm
+    lit = np.where((x - a < 6) | (y - a < 6), 1.0, 0.45)
+    field = field + (255 - field) * (0.55 * lip * lit)[..., None]
+    return field * fm[..., None] + out * (1 - fm[..., None])
+
+
 def rink_board():
     rng = np.random.default_rng(31); N = NB
     fm = field_mask(N, 1.2)
@@ -201,19 +235,8 @@ def rink_board():
     col = col + (255 - col) * (0.55 * sc + 0.25 * snow)[..., None]
     h = cloud * 0.25 - sc * 0.6
     ice = shade(h, col, gloss=80, spec=0.55, amb=0.86, env=env_reflection(N, 1.0))
-    # rim: white dasher board (painted, slightly uneven) with a blue kick strip at the field edge
-    rim = np.ones((N, N, 3)) * C('#f2f4f3') * (1 + 0.02 * fbm(rng, N, [40, 4], [0.6, 0.4])[..., None])
-    edge = np.clip(1 - np.abs(np.maximum(np.abs(xx - N / 2), np.abs(yy - N / 2)) - (N / 2 - M * N)) / (N * 0.012), 0, 1)
-    rim = rim * (1 - 0.8 * edge[..., None]) + C('#2f5f93') * 0.8 * edge[..., None]
-    sh, sm = slot_marks(N, None, None, rng)
-    rh = sh + 0.6 * fbm(rng, N, [2], [1]) * 0.1 - edge * 0.6
-    rimc = shade(rh, rim, gloss=30, spec=0.25, amb=0.6)
-    rimc = rimc * (1 - 0.25 * sm[..., None]) + C('#b8d2e6') * 0.25 * sm[..., None]
-    # the ice meets the rim with a soft shadow
-    shadow = gaussian_filter(1 - fm, 6) * fm
-    out = ice * fm[..., None] + rimc * (1 - fm[..., None])
-    out *= (1 - 0.18 * shadow)[..., None]
-    save(out, 'bd-rink.webp')
+    # an ice floe on the night sea
+    save(compose(ice, fm, N, rng, '#06192b', '#16466a', '#cfe8ff', '#8fb6cf'), 'bd-rink.webp')
 
 
 def lake_board():
@@ -241,19 +264,8 @@ def lake_board():
     col = col + (C('#c8dce6') - col) * (0.35 * sc)[..., None]
     h = depth * 0.15 - g * 0.8 - sc * 0.4
     ice = shade(h, col, gloss=120, spec=0.75, amb=0.9, env=env_reflection(N, 0.9, (170, 200, 220)))
-    # shore: packed snow, blue in the shade, glittering grains
-    snow = np.ones((N, N, 3)) * C('#eef3f6')
-    sn = fbm(rng, N, [30, 8, 2], [0.5, 0.3, 0.2])
-    snow = snow * (1 + 0.03 * sn[..., None]) - np.array([16, 8, 0]) * np.clip(-sn, 0, None)[..., None]
-    sh, sm = slot_marks(N, None, None, rng)
-    sh2 = sh * 0.8 + sn * 0.5
-    snowc = shade(sh2, snow, gloss=10, spec=0.08, amb=0.62)
-    glit = (rng.random((N, N)) > 0.9965) * rng.uniform(0.4, 1, (N, N))
-    snowc = snowc + glit[..., None] * 90
-    snowc = snowc * (1 - 0.2 * sm[..., None]) + C('#9cc0d6') * 0.2 * sm[..., None]
-    shadow = gaussian_filter(1 - fm, 7) * fm
-    out = ice * fm[..., None] + snowc * (1 - fm[..., None])
-    out *= (1 - 0.35 * shadow)[..., None]
+    # a slab of black lake ice cut free on dark open water
+    out = compose(ice, fm, N, rng, '#04080d', '#11232f', '#9fb8c8', '#3c5566')
     save(out, 'bd-lake.webp')
 
 
@@ -282,15 +294,8 @@ def glacier_board():
     col = col + (255 - col) * (0.25 * sc)[..., None]
     h = lay * 0.12 - g * 0.8
     ice = shade(h, col, gloss=90, spec=0.6, amb=0.88, env=env_reflection(N, 0.8, (210, 240, 250)))
-    # rim: weathered grey-blue rock (moraine stone)
-    rock = fbm(rng, N, [40, 10, 3, 1], [0.4, 0.3, 0.2, 0.1])
-    rimc = C('#7f8a90') * (1 + 0.12 * rock[..., None])
-    sh, sm = slot_marks(N, None, None, rng)
-    rimc = shade(rock * 1.2 + sh, rimc, gloss=12, spec=0.1, amb=0.55)
-    rimc = rimc * (1 - 0.3 * sm[..., None]) + C('#cfe9f1') * 0.3 * sm[..., None]
-    shadow = gaussian_filter(1 - fm, 6) * fm
-    out = ice * fm[..., None] + rimc * (1 - fm[..., None])
-    out *= (1 - 0.28 * shadow)[..., None]
+    # a calved block of glacier ice on green-blue meltwater
+    out = compose(ice, fm, N, rng, '#03303a', '#0f6a73', '#d8fbff', '#5fb4c9')
     save(out, 'bd-glacier.webp')
 
 
@@ -332,17 +337,8 @@ def frost_board():
     col = col + (C('#eaf4f7') - col) * np.clip(0.8 * rime + haze, 0, 0.9)[..., None]
     h = rime * 0.8 + fbm(rng, N, [1.5], [1]) * 0.05
     board = shade(h, col, gloss=90, spec=0.45, amb=0.8, env=env_reflection(N, 0.7, (200, 230, 220)))
-    # frame: dark lacquered wood with frost in the grain
-    wd = noise(rng, (N, N), 0, aniso=(1.2, 60)) * 0.5 + noise(rng, (N, N), 0, aniso=(8, 160)) * 0.5
-    frame = C('#2a1b12') * (1 + 0.18 * wd[..., None])
-    sh, sm = slot_marks(N, None, None, rng)
-    framec = shade(sh + wd * 0.2, frame, gloss=50, spec=0.35, amb=0.6)
-    fr = np.clip(fbm(rng, N, [1.0, 3], [0.6, 0.4]) * 0.6 - 0.3, 0, 1)
-    framec = framec + (C('#dfe9ee') - framec) * (0.45 * fr)[..., None]
-    framec = framec * (1 - 0.25 * sm[..., None]) + C('#cde3ea') * 0.25 * sm[..., None]
-    shadow = gaussian_filter(1 - fm, 5) * fm
-    out = board * fm[..., None] + framec * (1 - fm[..., None])
-    out *= (1 - 0.3 * shadow)[..., None]
+    # the frozen board adrift on a winter pond
+    out = compose(board, fm, N, rng, '#0b1d1a', '#1f4a44', '#d6efe8', '#123b28')
     save(out, 'bd-frost.webp')
 
 
