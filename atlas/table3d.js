@@ -821,6 +821,54 @@
       bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
       return g;
     },
+    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 night box at the end of a game —
+      // a starfield in a brass frame, the 24 brass lamps showing what each ray did (H dark ring · R the turn-back arrow · a pair of
+      // coloured numbers for a ray that came out elsewhere), the three black holes shown with their glowing discs, and one ray, lit,
+      // that bends twice: down from the top, away from the hole at its diagonal, then away from the next one and out at the bottom.
+      // (the outcomes are the game's own: blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
+      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
+      const sky = canvasTex('bhSky', 1024, 1024, (c, w, h) => {
+        const gr = c.createRadialGradient(w * .45, h * .4, w * .05, w / 2, h / 2, w * .75); gr.addColorStop(0, '#2d2860'); gr.addColorStop(1, '#120f2a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(236,232,255,${.2 + r() * .65})`; c.beginPath(); c.arc(r() * w, r() * h, .6 + r() * 1.9, 0, 7); c.fill(); }
+        const k = w / W, o = w / 2 - F / 2 * k; c.strokeStyle = 'rgba(180,170,255,.30)'; c.lineWidth = 2.5;
+        for (let i = 0; i <= N; i++) { const p = o + i * u * k; c.beginPath(); c.moveTo(o, p); c.lineTo(o + F * k, p); c.stroke(); c.beginPath(); c.moveTo(p, o); c.lineTo(p, o + F * k); c.stroke(); }
+      });
+      const side = M({ color: 0x241f4d, roughness: .35, clearcoat: .5 }), brass = M({ color: 0xd3aa5e, metalness: .7, roughness: .3 });
+      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: sky, roughness: .35, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .46, d, .1), brass, x, .23, z)));
+      const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
+      // the lamps: port p as in the game (top L→R, right T→B, bottom R→L, left B→T)
+      const portXY = p => p < N ? [C(p, 0)[0], -LR] : p < 2 * N ? [LR, C(0, p - N)[1]] : p < 3 * N ? [C(N - 1 - (p - 2 * N), 0)[0], LR] : [-LR, C(0, N - 1 - (p - 3 * N))[1]];
+      const RES = ['H', 7, 15, 16, 'H', 9, 23, 1, 'H', 5, 'R', 'H', 'H', 'R', 18, 2, 3, 'H', 14, 'H', 'R', 'H', 'R', 6];
+      const PAIR = ['#f2b36b', '#8fc7f2', '#a8dc8f', '#f2a0b6', '#c6a8f0', '#f0d873'];
+      const num = {}; let k = 0; RES.forEach((r, p) => { if (typeof r === 'number' && num[p] == null) { num[p] = num[r] = k++; } });
+      const face = (key, draw) => M({ map: canvasTex('bhL' + key, 128, 128, draw), roughness: .35, bump: false });
+      const fH = face('H', (c, w) => { c.fillStyle = '#f6d6e6'; c.fillRect(0, 0, w, w); c.fillStyle = '#0a0814'; c.beginPath(); c.arc(w / 2, w / 2, w * .3, 0, 7); c.fill(); });
+      const fR = face('R', (c, w) => { c.fillStyle = '#fff2cf'; c.fillRect(0, 0, w, w); c.strokeStyle = '#3a2d10'; c.lineWidth = 11; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(w * .36, w * .78); c.lineTo(w * .36, w * .44); c.arc(w * .52, w * .44, w * .16, Math.PI, 0); c.lineTo(w * .68, w * .62); c.stroke();
+        c.fillStyle = '#3a2d10'; c.beginPath(); c.moveTo(w * .55, w * .58); c.lineTo(w * .81, w * .58); c.lineTo(w * .68, w * .78); c.closePath(); c.fill(); });
+      const fN = i => face('N' + i, (c, w) => { c.fillStyle = PAIR[i]; c.fillRect(0, 0, w, w); c.fillStyle = '#1b1630'; c.font = '800 78px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, w / 2 + 5); });
+      const rimL = M({ color: 0xd3aa5e, metalness: .7, roughness: .28 });
+      RES.forEach((r, p) => { const [x, z] = portXY(p);
+        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 32), rimL, x, .51, z));
+        const f = mesh(new TT.CylinderGeometry(.32, .32, .04, 32), [rimL, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), rimL], x, .63, z); f.rotation.y = 0; g.add(f); });
+      // the black holes, revealed: a black ball inside a tilted glowing disc
+      const disk = M({ map: canvasTex('bhDisk', 256, 256, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, w * .2, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.35, '#ffb35c'); gr.addColorStop(.7, '#e0569a'); gr.addColorStop(1, 'rgba(120,60,200,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); }),
+        emissive: 0xff9a5c, emissiveIntensity: .5, transparent: true, side: TT.DoubleSide, roughness: .4, bump: false });
+      const core = M({ color: 0x050409, roughness: .15, metalness: .2 });
+      [12, 28, 35].forEach((cIdx, i) => { const [x, z] = C(cIdx % N, Math.floor(cIdx / N)), hg = new TT.Group(); hg.position.set(x, .78, z);
+        hg.add(mesh(new TT.SphereGeometry(.34, 32, 20), core));
+        const ring = mesh(new TT.RingGeometry(.38, .74, 64), disk); ring.rotation.x = -Math.PI / 2 + .38; ring.rotation.z = i * 1.3; ring.castShadow = false; hg.add(ring); g.add(hg); });
+      // the lit ray: port 3 → down to (3, 3) → west to (1, 3) → down and out at port 16
+      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.3, roughness: .3 }), haloM = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .8, transparent: true, opacity: .25, roughness: .5, depthWrite: false });
+      const pts = [portXY(3), C(3, 3), C(1, 3), portXY(16)], Y = .62;
+      for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group();
+        bg.position.set((x0 + x1) / 2, Y, (z0 + z1) / 2); bg.rotation.y = Math.atan2(x1 - x0, z1 - z0); g.add(bg);
+        [[.07, beamM], [.16, haloM]].forEach(([rr, m]) => { const b = mesh(new TT.CylinderGeometry(rr, rr, L, 16), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); }); }
+      [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.09, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
+      return g;
+    },
     hashi() {   // 橋をかけろ (2026-12-07, the simple showcase): a tray of shallow teal sea with nine round islands — sand round a grass top
       // and the island's number — joined by wooden plank bridges (single and double), one link still to build
       const TT = T(), g = new TT.Group(), u = 1.05, N = 7, W = N * u + 1.2;

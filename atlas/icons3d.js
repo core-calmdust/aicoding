@@ -876,6 +876,44 @@
       mg.lookAt(new T.Vector3(-.15 - .55, 1.25 + .62, .75 + .55)); mg.rotateZ(.95);
       return g;
     },
+    blackhole() {   // ブラックホールさがし (2026-12-08): a corner of the night box — a 3 × 3 starfield with brass lamps round its rim, a black hole
+      // with its glowing disc, and a ray sent from the left lamp that turns away from the hole (diagonally ahead) and leaves by the top
+      const g = new T.Group(), E = 3.5, cell = 1;
+      const sky = M({ map: X.canvasTex('icbh-sky', 512, 512, (c, W) => {
+        const gr = c.createRadialGradient(W * .55, W * .45, 30, W / 2, W / 2, W * .75); gr.addColorStop(0, '#2c2758'); gr.addColorStop(1, '#141230'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(235,230,255,${.25 + r() * .6})`; c.beginPath(); c.arc(r() * W, r() * W, .8 + r() * 1.8, 0, 7); c.fill(); }
+        // the 3 × 3 cells inside the lamp ring (the box is E wide, the cells 3 of 1.0 in the middle — so the lines at ±0.5 and ±1.5 of E)
+        c.strokeStyle = 'rgba(190,180,255,.38)'; c.lineWidth = 3; const k = W / E;
+        [-1.5, -.5, .5, 1.5].forEach(v => { const p = W / 2 + v * k; c.beginPath(); c.moveTo(W / 2 - 1.5 * k, p); c.lineTo(W / 2 + 1.5 * k, p); c.stroke(); c.beginPath(); c.moveTo(p, W / 2 - 1.5 * k); c.lineTo(p, W / 2 + 1.5 * k); c.stroke(); });
+      }), roughness: .5, bump: false });
+      const rim = C(0x1a1738, { roughness: .4 });
+      const box = mesh(new T.BoxGeometry(E, .2, E), [rim, rim, sky, rim, rim, rim]); box.position.y = .1; g.add(box);
+      // the brass frame round the field
+      const brass = C(0xd2a95c, { metalness: .65, roughness: .3 });
+      [[0, -E / 2], [0, E / 2]].forEach(([x, z]) => g.add(at(rbox(E + .1, .12, .1, .04, brass, true), x, .2, z)));
+      [[-E / 2, 0], [E / 2, 0]].forEach(([x, z]) => g.add(at(rbox(.1, .12, E + .1, .04, brass, true), x, .2, z)));
+      // lamps: a brass ring with a dark glass face; the two the ray used glow warm
+      const glassOff = C(0x2a2650, { roughness: .2 }), glow = M({ color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 1.2, roughness: .3 });
+      const lamp = (x, z, lit) => { const o = new T.Group(); o.add(puck(.23, .16, brass, .5)); const f = mesh(new T.CircleGeometry(.15, 32), lit ? glow : glassOff); f.rotation.x = -Math.PI / 2; f.position.y = .165; o.add(f); return at(o, x, .2, z); };
+      const R = 1.47;   // the lamps' line, just inside the frame
+      [-1, 0, 1].forEach(v => { g.add(lamp(v, -R, v === 0)); g.add(lamp(v, R, false)); g.add(lamp(-R, v, v === 0)); g.add(lamp(R, v, false)); });
+      // the black hole in the front-right cell (x 1, z 1): a black ball inside a tilted glowing disc
+      const hole = new T.Group();
+      hole.add(ball(.42, M({ color: 0x050409, roughness: .15, metalness: .2 })));
+      const disk = M({ map: X.canvasTex('icbh-disk', 256, 256, (c, W) => {
+        const gr = c.createRadialGradient(W / 2, W / 2, W * .2, W / 2, W / 2, W / 2); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.35, '#ffb35c'); gr.addColorStop(.7, '#e0569a'); gr.addColorStop(1, 'rgba(120,60,200,0)');
+        c.fillStyle = gr; c.fillRect(0, 0, W, W); }), emissive: 0xff9a5c, emissiveIntensity: .55, transparent: true, side: T.DoubleSide, roughness: .4, bump: false });
+      const ring = mesh(new T.RingGeometry(.47, .92, 72), disk); ring.rotation.x = -Math.PI / 2 + .42; ring.rotation.y = .25; ring.castShadow = false; hole.add(ring);
+      g.add(at(hole, cell, .78, cell));
+      // the ray: from the left lamp along the middle row, then up the middle column (away from the hole) to the top lamp
+      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.4, roughness: .3, transparent: true, opacity: .92 });
+      const haloM = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .9, transparent: true, opacity: .28, roughness: .5, depthWrite: false });
+      const beam = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), m = mesh(new T.CylinderGeometry(.075, .075, L, 16), beamM), hm = mesh(new T.CylinderGeometry(.16, .16, L, 16), haloM); m.castShadow = hm.castShadow = false; m.rotation.z = hm.rotation.z = Math.PI / 2; const o = new T.Group(); o.add(m, hm); o.rotation.y = -Math.atan2(z1 - z0, x1 - x0); return at(o, (x0 + x1) / 2, .32, (z0 + z1) / 2, 0, o.rotation.y, 0); };
+      g.add(beam(-R + .2, 0, 0, 0)); g.add(beam(0, 0, 0, -R + .2));
+      const knee = ball(.09, beamM); knee.castShadow = false; g.add(at(knee, 0, .32, 0));
+      return g;
+    },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
       const PATH = { flame: 'M12 2.6c.7 3.4 4.4 5.1 4.4 9.6a4.4 4.4 0 0 1-8.8 0c0-2 .9-3.3 2.1-4.4-.1 1.8.6 2.9 1.8 3.2-.6-2.8-.2-5.7.5-8.4z', bolt: 'M13.6 2 5 13.4h6.1L10 22l9-12.6h-6.2z', drop: 'M12 2.4c3.6 4.7 6.6 8.4 6.6 12.1a6.6 6.6 0 0 1-13.2 0c0-3.7 3-7.4 6.6-12.1z', heart: 'M12 20.6 4.3 13a4.7 4.7 0 0 1 6.6-6.6L12 7.5l1.1-1.1a4.7 4.7 0 0 1 6.6 6.6z', moon: 'M15.2 2.8a9 9 0 1 0 6 15.4 7.4 7.4 0 0 1-6-15.4z' };
       const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };
@@ -2337,7 +2375,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
