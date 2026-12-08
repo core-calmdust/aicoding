@@ -283,7 +283,20 @@
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   // the levels: aim noise (angle in radians, position along the side in cells, power) and how much it looks at
   //   sub: share of the candidate flicks it considers; k: noisy tries of each; top: the best few tried again (k2 tries)
+  // 2026-12-08 ユーザー「レベル幅を倍くらいまで広げて、下の方のレベルを拡充（Lv1もまだまだ強い）」: 20 levels — Lv11–20 are the
+  // former Lv1–10; Lv1–10 are new and weaker: a wider aim noise, and two kinds of slips — pick: it takes any of the best
+  // share `pick` of the flicks it looked at, not the best; rand: now and then a flick with no plan at all
   const LEVELS = [null,
+    { na: .160, nt: .50, np: .160, sub: .10, k: 1, top: 0, k2: 0, pick: .70, rand: .30 },
+    { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25 },
+    { na: .122, nt: .40, np: .122, sub: .11, k: 1, top: 0, k2: 0, pick: .50, rand: .20 },
+    { na: .108, nt: .35, np: .108, sub: .12, k: 1, top: 0, k2: 0, pick: .40, rand: .15 },
+    { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11 },
+    { na: .087, nt: .28, np: .087, sub: .13, k: 1, top: 0, k2: 0, pick: .22, rand: .08 },
+    { na: .079, nt: .26, np: .079, sub: .14, k: 1, top: 0, k2: 0, pick: .15, rand: .05 },
+    { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03 },
+    { na: .069, nt: .23, np: .069, sub: .15, k: 1, top: 0, k2: 0, pick: .06, rand: .02 },
+    { na: .065, nt: .215, np: .065, sub: .15, k: 1, top: 0, k2: 0, pick: .03, rand: .01 },
     { na: .060, nt: .20, np: .060, sub: .15, k: 1, top: 0, k2: 0 },
     { na: .048, nt: .16, np: .048, sub: .20, k: 1, top: 0, k2: 0 },
     { na: .038, nt: .13, np: .038, sub: .30, k: 1, top: 3, k2: 3 },
@@ -313,6 +326,11 @@
       for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + L.k2); }
       pool.sort((u, v) => v.v - u.v); best = pool[0];
     }
+    if (L.rand && rnd() < L.rand) {   // a flick with no plan: any side, any place, roughly straight in, a middling strength
+      const m = ru.wall ? 1 + R : R, th = { s: (rnd() * 4) | 0, t: m + rnd() * (N - 2 * m), a: gauss(rnd) * .25, p: .15 + rnd() * .55 };
+      th.a = Math.max(-ANG_MAX, Math.min(ANG_MAX, th.a)); return { th, shot: noisy(th, L, rnd), v: 0 };
+    }
+    if (L.pick) best = scored[Math.min(scored.length - 1, (rnd() * Math.max(1, Math.round(L.pick * scored.length))) | 0)];
     return { th: best.th, shot: noisy(best.th, L, rnd), v: best.v };
   }
 

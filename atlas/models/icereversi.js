@@ -35,10 +35,10 @@
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const geos = {}, share = g => { if (X.share) X.share(g); return g; }, geo = (k, f) => geos[k] || (geos[k] = share(f()));
   const LK = {
-    rink: { water: ['#0d2f4d', '#06192b'], fleck: 'rgba(150,200,235,.16)', side: '#d4ecf8', kerb: '#e9f4fb', kerbEdge: '#9cc6e0', dots: ['#1c1d20', '#f3f1ea'] },
-    lake: { water: ['#0b1820', '#03080c'], fleck: 'rgba(170,200,225,.10)', side: '#5b7d96', kerb: '#cfdbe4', kerbEdge: '#7a95aa', dots: ['#2a2c30', '#dcdad4'] },
-    glacier: { water: ['#0b5260', '#032c35'], fleck: 'rgba(170,240,240,.14)', side: '#bff0f6', kerb: '#d9f6fa', kerbEdge: '#7fcfdc', dots: ['#0f2a3e', '#eefbff'] },
-    frost: { water: ['#0f2b26', '#06130f'], fleck: 'rgba(170,220,200,.10)', side: '#cfe6dc', kerb: '#e6efe9', kerbEdge: '#94b8a8', dots: ['#16211d', '#eef3ee'] },
+    rink: { water: ['#0c3550', '#041a2c'], shelf: 'rgba(70,190,220,1)', fleck: 'rgba(150,200,235,.16)', side: '#d4ecf8', kerb: '#e9f4fb', kerbEdge: '#9cc6e0', dots: ['#1c1d20', '#f3f1ea'] },
+    lake: { water: ['#0b1820', '#03080c'], shelf: 'rgba(60,110,140,1)', fleck: 'rgba(170,200,225,.10)', side: '#5b7d96', kerb: '#cfdbe4', kerbEdge: '#7a95aa', dots: ['#2a2c30', '#dcdad4'] },
+    glacier: { water: ['#0b5260', '#032c35'], shelf: 'rgba(90,220,225,1)', fleck: 'rgba(170,240,240,.14)', side: '#bff0f6', kerb: '#d9f6fa', kerbEdge: '#7fcfdc', dots: ['#0f2a3e', '#eefbff'] },
+    frost: { water: ['#0f2b26', '#06130f'], shelf: 'rgba(70,150,130,1)', fleck: 'rgba(170,220,200,.10)', side: '#cfe6dc', kerb: '#e6efe9', kerbEdge: '#94b8a8', dots: ['#16211d', '#eef3ee'] },
   };
 
   /* ---------- the ice's top: the 2D slab's field (loaded) with the house painted on ---------- */
@@ -58,32 +58,214 @@
     g.restore();
   }
   const texs = {};
+  // the field: its own art for the 3D board (icereversi/tools/gen_3d.py, 2048 px — the 2D slab's field was only 848 px),
+  // the house painted on at full size
   function iceTex(look) {
-    const key = look + SZ(1024); if (texs[key]) return texs[key];
-    const TT = T(), W = SZ(1024), c = document.createElement('canvas'); c.width = c.height = W;
+    const key = look + SZ(2048); if (texs[key]) return texs[key];
+    const TT = T(), W = SZ(2048), c = document.createElement('canvas'); c.width = c.height = W;
     const g = c.getContext('2d'), L = LK[look];
     g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W);   // (until the picture comes)
     const t = new TT.CanvasTexture(c); t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     const img = new Image(); img.decoding = 'async';
-    img.onload = () => {
-      const a = FIELD0 * img.width, w = (FIELD1 - FIELD0) * img.width;
-      g.clearRect(0, 0, W, W); g.drawImage(img, a, a, w, w, 0, 0, W, W); house(g, W);
-      t.needsUpdate = true; if (X.kick) X.kick(300);
-    };
-    img.src = new URL('../../icereversi/img/bd-' + look + '.webp?v=1', HERE).href;
+    img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W); t.needsUpdate = true; if (X.kick) X.kick(300); };
+    img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=1', HERE).href;
     return (texs[key] = t);
   }
-  // the water: deep colour, darker away from the light, a few flecks of ice drifting (as the 2D page's water)
+  // its relief and finish (R: bump — skate grooves, scored lines, rime; G: roughness — polished ice glossy, scratches matte)
+  function rbTex(look) {
+    const key = 'rb' + look; if (texs[key]) return texs[key];
+    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-rb.webp?v=1', HERE).href, () => { if (X.kick) X.kick(300); });
+    t.encoding = TT.LinearEncoding; t.anisotropy = 8;
+    return (texs[key] = t);
+  }
+  // the water's colour: deep, lighter over the ice under the surface (round the slab, at the foot of the banks), a line of foam
+  // where it laps the ice. (Its swell and the drifting crumbs of ice are other maps, moved by userData.tick: see lookMats.)
   function waterTex(look) {
-    return X.canvasTex('irWater' + look + SZ(512), SZ(512), SZ(512), (g, W) => {
-      const L = LK[look], gr = g.createRadialGradient(W * .45, W * .4, W * .05, W / 2, W / 2, W * .75);
+    return X.canvasTex('irWater' + look + SZ(1024), SZ(1024), SZ(1024), (g, W) => {
+      const L = LK[look], W2 = (S + 2 * MW + .1) / 2, px = v => (v + W2) / (2 * W2) * W;
+      const gr = g.createRadialGradient(W * .45, W * .4, W * .05, W / 2, W / 2, W * .75);
       gr.addColorStop(0, L.water[0]); gr.addColorStop(1, L.water[1]); g.fillStyle = gr; g.fillRect(0, 0, W, W);
       const nz = X.makeNoise(look.length * 37 + 5), img = g.getImageData(0, 0, W, W), d = img.data;
-      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const v = (nz(x / W * 6, y / W * 6, 3) - .5) * 26, i = (y * W + x) * 4; d[i] += v; d[i + 1] += v; d[i + 2] += v * 1.2; }
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const v = (nz(x / W * 6, y / W * 6, 3) - .5) * 22, i = (y * W + x) * 4; d[i] += v; d[i + 1] += v; d[i + 2] += v * 1.2; }
       g.putImageData(img, 0, 0);
+      const loop = (pts, w, col, a) => { g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(px(x), px(z)) : g.moveTo(px(x), px(z))); g.closePath(); g.stroke(); g.globalAlpha = 1; };
+      const sq = [[-S / 2, -S / 2], [S / 2, -S / 2], [S / 2, S / 2], [-S / 2, S / 2]], bank = shore(look), u = W / (2 * W2);
+      // the ice going on under the water: a turquoise glow fading out from the slab and from the banks
+      for (let k = 10; k >= 1; k--) { loop(sq, u * .09 * k, L.shelf, .05); loop(bank, u * .07 * k, L.shelf, .045); }
+      // foam and slush where the water laps the ice
+      const fz = X.makeNoise(look.length * 11 + 2);
+      [[sq, 1], [bank, 1.3]].forEach(([pts, k]) => {
+        loop(pts, u * .08 * k, 'rgba(225,244,255,1)', .14); loop(pts, u * .04 * k, 'rgba(235,248,255,1)', .22); loop(pts, u * .012 * k, 'rgba(255,255,255,1)', .45);
+        let sd = 7 + look.length; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < pts.length; i++) {   // clots of foam and slush along the line, some drifting off it
+          const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L2 = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / (L2 || 1), nz2 = (x1 - x0) / (L2 || 1);
+          for (let j = 0, n = Math.ceil(L2 * 16); j < n; j++) {
+            const t = (j + rnd()) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, o = (rnd() - .5) * .12 * k * (fz(x * 2, z * 2, 2) + .3), r = .008 + .03 * rnd() ** 2;
+            g.globalAlpha = (.12 + .4 * rnd()) * (1 - Math.abs(o) * 4); g.fillStyle = '#f2faff';
+            g.beginPath(); g.ellipse(px(x + nx * o), px(z + nz2 * o), u * r * (1 + rnd()), u * r, Math.atan2(z1 - z0, x1 - x0), 0, 7); g.fill();
+          }
+        }
+        g.globalAlpha = 1;
+      });
+    });
+  }
+  // light on the moving water: soft glints along the wave crests and a few crumbs of ice, drifting with the current (an
+  // emissive map, so it plays over the water's own colour; tiles seamlessly)
+  function fleckTex(look) {
+    const t = X.canvasTex('irGlint' + look + SZ(512), SZ(512), SZ(512), (g, W) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
       let s = look.length * 977 + 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      g.fillStyle = L.fleck;
-      for (let k = 0; k < 220; k++) { g.save(); g.translate(rnd() * W, rnd() * W); g.rotate(-.6 + rnd() * .3); g.beginPath(); g.ellipse(0, 0, W * (.004 + rnd() * .005), W * .0022, 0, 0, 7); g.fill(); g.restore(); }
+      const wrap = f => { for (const dx of [0, W, -W]) for (const dy of [0, W, -W]) { g.save(); g.translate(dx, dy); f(); g.restore(); } };
+      g.lineCap = 'round';
+      for (let k = 0; k < 140; k++) {   // crest glints: short arcs, mostly across the swell
+        const x = rnd() * W, y = rnd() * W, len = W * (.03 + .07 * rnd()), a = -.5 + (rnd() - .5) * .5, bow = (rnd() - .3) * len * .25, al = .05 + .16 * rnd() ** 2;
+        wrap(() => { g.strokeStyle = `rgba(150,215,240,${al})`; g.lineWidth = W * (.003 + .005 * rnd()); g.beginPath(); g.moveTo(x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2); g.quadraticCurveTo(x - Math.sin(a) * bow, y + Math.cos(a) * bow, x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2); g.stroke(); });
+      }
+      g.fillStyle = 'rgba(205,232,250,.5)';
+      for (let k = 0; k < 90; k++) { const x = rnd() * W, y = rnd() * W, a = -.6 + rnd() * .3, rx = W * (.003 + rnd() * .005), ry = W * .002;
+        wrap(() => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill(); g.restore(); }); }
+    });
+    t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(1.6, 1.6); return t;
+  }
+  // the swell: a tiling normal map (integer wave numbers, so it repeats seamlessly); two copies cross each other, moving
+  function waveTex(k) {
+    const src = X.canvasTex('irWave', 256, 256, (g, W) => {
+      const img = g.createImageData(W, W), d = img.data, WV = [[1, 2, .9, .3], [3, -1, .5, 1.7], [-2, 3, .45, 4.1], [5, 2, .22, 2.2], [-4, -5, .16, .9], [7, -3, .12, 5.3], [2, 9, .08, 3.3]];
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+        let hx = 0, hy = 0; for (const [a, b, amp, ph] of WV) { const c = Math.cos(2 * Math.PI * (a * x + b * y) / W + ph) * amp * 2 * Math.PI / W; hx += c * a; hy += c * b; }
+        const sx = -hx * 26, sy = -hy * 26, l = Math.hypot(sx, sy, 1), i = (y * W + x) * 4;
+        d[i] = (sx / l * .5 + .5) * 255; d[i + 1] = (sy / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    });
+    const key = 'wv' + k; if (texs[key]) return texs[key];
+    const t = src.clone(); t.encoding = T().LinearEncoding; t.wrapS = t.wrapT = T().RepeatWrapping; t.needsUpdate = true;
+    if (k) { t.repeat.set(4.2, 4.2); t.rotation = .7; } else t.repeat.set(2.2, 2.2);
+    return (texs[key] = t);
+  }
+
+  /* ---------- the glacier round the standard board ('rink') ---------- */
+  // a point on a rounded square (half-size h, corner radius r) at the fraction s of the way round, and its outward normal
+  function rrAt(h, r, s) {
+    const e = 2 * (h - r), q = Math.PI * r / 2, P = 4 * (e + q); let d = ((s % 1) + 1) % 1 * P;
+    const C = [[h - r, -(h - r)], [h - r, h - r], [-(h - r), h - r], [-(h - r), -(h - r)]];
+    for (let k = 0; k < 4; k++) {
+      const a0 = -Math.PI / 2 + k * Math.PI / 2, [cx, cz] = C[k];
+      if (d <= e) { const ux = Math.cos(a0 + Math.PI / 2), uz = Math.sin(a0 + Math.PI / 2), x0 = cx + Math.cos(a0) * r - ux * e, z0 = cz + Math.sin(a0) * r - uz * e; return [x0 + ux * d, z0 + uz * d, Math.cos(a0), Math.sin(a0)]; }
+      d -= e;
+      if (d <= q) { const a = a0 + d / r; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }
+      d -= q;
+    }
+    return [h - r, -h, 0, -1];
+  }
+  // smooth periodic wobbles round the loop (whole numbers of waves, so the loop closes)
+  const wob = (s, seed) => { let v = 0, a = 1, n = 0; for (let k = 2; k < 14; k += 1 + (k % 3)) { const p = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; v += a * Math.sin(2 * Math.PI * k * s + (p - Math.floor(p)) * 6.283); n += a; a *= .66; } return v / n; };
+  const GM = 96, GI = MW + S / 2, GO = GI + RIM + .1;   // samples round the glacier; its waterline's base and its outer edge (half-sizes)
+  function glacierRing() {   // per sample: the waterline (x, z), its outward normal, the cliff's height
+    const out = [];
+    for (let i = 0; i < GM; i++) {
+      const s = i / GM, [x, z, nx, nz] = rrAt(GI, .9, s), jut = .05 + .3 * (.5 + .5 * wob(s, 3.1)), top = .74 + .1 * wob(s, 7.7) + .035 * wob(s * 3, 2.3);
+      const [ox0, oz0, onx, onz] = rrAt(GO, .75, s), ow = .05 * wob(s, 4.4), ox = ox0 + onx * ow, oz = oz0 + onz * ow;
+      out.push({ s, x: x - nx * jut, z: z - nz * jut, nx, nz, top, ox, oz, ledge: wob(s * 1, 11.3), tw: wob(s, 5.9) });
+    }
+    return out;
+  }
+  // the water's edge round the slab's basin (for the foam on the water)
+  function shore(look) {
+    if (look === 'rink') return glacierRing().map(p => [p.x, p.z]);
+    const pts = []; for (let i = 0; i < 64; i++) { const [x, z] = rrAt(MW + S / 2, .12, i / 64); pts.push([x, z]); } return pts;
+  }
+  // the glacier: cliffs of faceted ice from under the water up to a lip of snow; the snow on top; the cut outer face
+  // (cliff + snow: two meshes, about 1,350 triangles together — the white basin it replaces was 2,300)
+  function glacierGeo() {
+    return geo('irGlacier', () => {
+      const TT = T(), ring = glacierRing(), cP = [], cU = [], cI = [], sP = [], sU = [], sI = [], sC = [];
+      const Y0 = WY - .3;
+      for (let i = 0; i <= GM; i++) {
+        const p = ring[i % GM], s = i / GM, n = [p.nx, p.nz], at = (o, y) => [p.x + n[0] * o, y, p.z + n[1] * o];
+        const top = p.top, oTop = top - .06;
+        // cliff (inner face): under water → waterline → a ledge → the lip; outer face: under the snow's edge → the table
+        const cl = [at(-.06, Y0), at(0, WY - .02), at(.035 + .05 * p.ledge, WY + (top - WY) * (.45 + .1 * p.tw)), at(.06, top)];
+        const ou = [[p.ox, oTop - .05, p.oz], [p.ox + p.nx * .02, 0, p.oz + p.nz * .02]];
+        [...cl, ...ou].forEach((v, k) => { cP.push(...v); cU.push(s * 22, k < 4 ? (v[1] - Y0) / (top - Y0) : v[1] / (oTop - .05) * .92); });
+        // snow: the lip → a soft crest → across the top → the rounded outer edge
+        const mid = [(p.x + n[0] * .06 + p.ox) / 2, top + .045 + .06 * p.tw, (p.z + n[1] * .06 + p.oz) / 2];
+        // (the top is crumpled: its inner points jolted up and down, so the flat-shaded facets catch the light like pack ice
+        // pressed into ridges; the hollows bluer, the crests white)
+        const jt = k => { const h = Math.sin((i % GM) * 12.9898 + k * 78.233) * 43758.5453; return (h - Math.floor(h)) - .5; };
+        const sn = [at(.06, top), at(.17 + .04 * jt(7), top + .05 + .06 * jt(1)), [mid[0], mid[1] + .07 * jt(2), mid[2]], [p.ox - p.nx * .05, oTop + .04 * jt(3), p.oz - p.nz * .05], [p.ox, oTop - .05, p.oz]];
+        sn.forEach((v, k) => { sP.push(...v); sU.push(s * 5, [0, .12, .55, .9, 1][k]); const f = Math.max(0, Math.min(1, (v[1] - (top - .06)) / .16)) * (k ? 1 : .4); sC.push(.62 + .36 * f, .82 + .17 * f, .93 + .07 * f); });
+      }
+      const strip = (I, per, from, to) => { for (let i = 0; i < GM; i++) for (let k = from; k < to; k++) { const a = i * per + k, b = a + per; I.push(a, b, a + 1, a + 1, b, b + 1); } };
+      strip(cI, 6, 0, 3); strip(cI, 6, 4, 5); strip(sI, 5, 0, 4);
+      const mk = (P, U, I, Cl) => { const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new TT.Float32BufferAttribute(U, 2)); if (Cl) q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I); q.computeVertexNormals(); return q; };
+      return { cliff: mk(cP, cU, cI), snow: mk(sP, sU, sI, sC) };
+    });
+  }
+  // the cliffs' ice: deep blue at the waterline, paler up to compacted white firn under the snow, bent layers, meltwater runnels
+  function cliffTex() {
+    const t = X.canvasTex('irCliff' + SZ(512), SZ(512), SZ(512), (g, W) => {
+      const img = g.createImageData(W, W), d = img.data, nz = X.makeNoise(83);
+      const A = [13, 91, 134], B = [58, 160, 207], Cc = [205, 239, 250];
+      for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+        const u = x / W, v = 1 - y / W;
+        const bend = Math.sin(2 * Math.PI * (2 * u)) * .025 + Math.sin(2 * Math.PI * (5 * u) + 1.3) * .012;
+        const lay = Math.sin((v + bend) * 70) * .5 + Math.sin((v + bend * 1.6) * 190) * .25;
+        const tt = Math.min(1, Math.max(0, v * 1.05 + lay * .035 + (nz(u * 8, v * 8, 3) - .5) * .12));
+        const c = tt < .55 ? A.map((a, i) => a + (B[i] - a) * tt / .55) : B.map((b, i) => b + (Cc[i] - b) * (tt - .55) / .45);
+        const run = Math.pow(Math.abs(Math.sin(2 * Math.PI * 9 * u + Math.sin(2 * Math.PI * 3 * u) * 2 + v * 1.5)), 40) * .35 * (1 - v);
+        const line = Math.max(0, lay - .55) * .5, firn = v > .9 ? (v - .9) * 6 : 0, i = (y * W + x) * 4;
+        for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, c[k] * (1 - line * .35) + (255 - c[k]) * (run + firn * .8));
+        d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    });
+    t.wrapS = T().RepeatWrapping; return t;
+  }
+  // the glacier's top, laid along the band (u round the loop, v from the cliff's lip out): snow shaded blue in its hollows,
+  // wind-scoured blue ice along the lip and in
+  // patches, faint wind ripples (sastrugi) along it
+  function gTopTex() {
+    const t = X.canvasTex('irGTop' + SZ(1024), SZ(1024), SZ(256), (g, W, H) => {
+      H = H || g.canvas.height;
+      const img = g.createImageData(W, H), d = img.data, nz = X.makeNoise(97);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const u = x / W, v = y / H, n = nz(u * 24, v * 6, 4), rip = Math.sin(2 * Math.PI * 20 * u + Math.sin(v * 9) * 2 + n * 3) * .5 + .5;
+        const lip = Math.max(0, 1 - v / .14) ** 1.5 * (.6 + .4 * n), sh = .07 + (n - .5) * .22 + rip * .04;
+        const r = 244 - sh * 120 - lip * 120, gg = 249 - sh * 70 - lip * 50, b = 255 - sh * 20 - lip * 10, i = (y * W + x) * 4;
+        d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      // patches of bare blue ice where the wind scoured the snow away (soft-edged, kept off the tile's ends)
+      for (let k = 0; k < 7; k++) {
+        const cx = W * (.08 + .84 * rnd()), cy = H * (.15 + .5 * rnd()), rx = W * (.02 + .035 * rnd()), ry = H * (.08 + .14 * rnd());
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 1); gr.addColorStop(0, 'rgba(120,190,226,.55)'); gr.addColorStop(.6, 'rgba(160,212,238,.35)'); gr.addColorStop(1, 'rgba(200,232,248,0)');
+        g.save(); g.translate(cx, cy); g.scale(rx, ry); g.translate(-cx, -cy); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 1, 0, 7); g.fill(); g.restore();
+      }
+    });
+    t.wrapS = T().RepeatWrapping; return t;
+  }
+  // seracs: chunks of ice standing on the glacier in the corners, where the ice is pressed together (a squashed
+  // icosahedron each, its corners pushed about: 20 triangles, faceted)
+  function seracs(g, BM) {
+    const TT = T(), ring = glacierRing(), bx = geo('irSerac', () => { const q = new TT.IcosahedronGeometry(.5, 0), P = q.attributes.position; let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const off = new Map(); for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(3) + P.getY(i).toFixed(3) + P.getZ(i).toFixed(3); if (!off.has(k)) off.set(k, .8 + rnd() * .4); const f = off.get(k); P.setXYZ(i, P.getX(i) * f, P.getY(i) * f, P.getZ(i) * f); } q.computeVertexNormals(); return q; });
+    [[.115, .55, 1], [.14, .35, .55], [.1, .78, .5], [.375, .5, .85], [.4, .75, .45], [.62, .55, .95], [.645, .32, .5], [.87, .5, .8], [.895, .72, .55], [.855, .3, .4]].forEach(([f, a, k], j) => {
+      const p = ring[Math.round(f * GM) % GM], w = .3 + .32 * k, h = .2 + .32 * k;
+      const x = p.x + (p.ox - p.x) * a, z = p.z + (p.oz - p.z) * a;
+      const m = new TT.Mesh(bx, BM.serac); m.scale.set(w, h, w * (.75 + .25 * ((j * 37) % 10) / 10));
+      m.position.set(x, p.top + h * .28, z); m.rotation.set((j % 3 - 1) * .15, j * 1.3, (j % 2 ? 1 : -1) * .1);
+      m.castShadow = m.receiveShadow = true; g.add(m);
+    });
+  }
+  // a few floes calved off the cliffs, floating at their feet (they bob on the swell: userData.tick)
+  function floeGeo(k) {
+    return geo('irFloe' + k, () => {
+      const TT = T(), sh = new TT.Shape(), n = 7 + (k % 3); let sd = k * 7919 + 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = .21 * (.65 + rnd() * .5); i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r * .8) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r * .8); }
+      const q = new TT.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: true, bevelThickness: .015, bevelSize: .03, bevelSegments: 1, curveSegments: 1 });
+      q.rotateX(-Math.PI / 2); q.translate(0, -.035, 0);
+      return q;
     });
   }
 
@@ -91,19 +273,33 @@
   function lookMats(look) {
     return mat('irM' + look, () => {
       const TT = T(), L = LK[look], M = X.M;
-      const top = new TT.MeshPhysicalMaterial({ map: iceTex(look), roughness: look === 'frost' ? .85 : .16, metalness: 0, clearcoat: look === 'frost' ? 0 : .7, clearcoatRoughness: .12, envMapIntensity: .55 });
+      // the ice: glossy where polished, matte in the scratches and the snow (its roughness map), the grooves in relief
+      const rb = rbTex(look);
+      const top = new TT.MeshPhysicalMaterial({ map: iceTex(look), roughnessMap: rb, roughness: 1, bumpMap: rb, bumpScale: look === 'frost' ? 1.2 : .8, metalness: 0,
+        clearcoat: look === 'frost' ? .25 : .8, clearcoatRoughness: .07, envMapIntensity: .7, specularIntensity: .9 });
       if (X.lite) { top.clearcoat = 0; }
       const side = new TT.MeshPhysicalMaterial({ color: lin(L.side), roughness: .12, metalness: 0, transparent: true, opacity: .82, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .1, envMapIntensity: .9 });
-      const water = new TT.MeshPhysicalMaterial({ map: waterTex(look), roughness: .08, metalness: .05, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .04, envMapIntensity: 1.1 });
+      // the water: its colour, the swell (two normal maps crossing; the clear coat carries the finer one) and the drifting
+      // crumbs of ice, all moved by userData.tick
+      const water = new TT.MeshPhysicalMaterial({ map: waterTex(look), roughness: .1, metalness: .05, normalMap: waveTex(0), normalScale: new TT.Vector2(.3, .3),
+        clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .03, clearcoatNormalMap: X.lite ? null : waveTex(1), clearcoatNormalScale: new TT.Vector2(.16, .16),
+        emissiveMap: fleckTex(look), emissive: new TT.Color(1, 1, 1), emissiveIntensity: 1, envMapIntensity: 1.1 });
       const floor = new TT.MeshStandardMaterial({ color: lin(L.water[1]), roughness: 1 });
       const kerb = new TT.MeshPhysicalMaterial({ color: lin(L.kerb), roughness: .35, clearcoat: X.lite ? 0 : .6, clearcoatRoughness: .2, envMapIntensity: .7 });
       const kerbEdge = new TT.MeshStandardMaterial({ color: lin(L.kerbEdge), roughness: .4 });
       let rim, cap = null;
-      if (look === 'rink') { rim = M({ color: 0xf4f6f8, roughness: .22, clearcoat: .8, clearcoatRoughness: .15 }); cap = M({ color: 0x1f5fae, roughness: .35, clearcoat: .5 }); }
+      let cliff = null, snow = null, floeSnow = null, serac = null;
+      if (look === 'rink') {   // a glacier round the water: faceted blue ice cliffs, snow on top, its cut face showing the layers
+        cliff = new TT.MeshPhysicalMaterial({ map: cliffTex(), roughness: .14, metalness: 0, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .1, emissive: lin('#0b4a66'), emissiveIntensity: .35, envMapIntensity: 1.1, flatShading: true });
+        snow = new TT.MeshStandardMaterial({ map: gTopTex(), bumpMap: gTopTex(), bumpScale: 2, roughness: .7, envMapIntensity: .9, vertexColors: true, flatShading: true });
+        floeSnow = new TT.MeshStandardMaterial({ map: snowTex(), roughness: .75, color: lin('#f2f8ff'), envMapIntensity: .8 });
+        serac = new TT.MeshPhysicalMaterial({ color: lin('#a8dcf2'), roughness: .16, metalness: 0, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .12, emissive: lin('#1a86b4'), emissiveIntensity: .45, envMapIntensity: 1, flatShading: true });
+        rim = snow;
+      }
       else if (look === 'lake') rim = M({ map: snowTex(), roughness: .8, bumpScale: .02, color: 0xffffff });
       else if (look === 'glacier') rim = new TT.MeshPhysicalMaterial({ color: lin('#c8eef4'), roughness: .1, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .08, envMapIntensity: 1, transparent: true, opacity: .93 });
       else { rim = M({ map: X.wood('irWal', '#6a3a1e', '#2a1309', SZ(1024), SZ(1024), 1.1), roughness: .3, clearcoat: .9, clearcoatRoughness: .18, bumpScale: .004 }); }
-      return { top, side, water, floor, kerb, kerbEdge, rim, cap };
+      return { top, side, water, floor, kerb, kerbEdge, rim, cap, cliff, snow, floeSnow, serac };
     });
   }
   function snowTex() {
@@ -126,14 +322,33 @@
       return X.rvMats();
     });
   }
+  // a disc half (white up, or black down) of its own, lighter than the shared reversi disc (560 triangles): 32 round, one
+  // rounded bevel step carried by its normals, the face a fan — 160 triangles a half, 320 a disc (up to 60 on the board)
+  const DH = X.rvDisc.H * (R / X.rvDisc.R), DB = .022 * (R / X.rvDisc.R);
+  function discHalf(up) {
+    return geo('irDisc' + (up ? 'u' : 'd'), () => {
+      const TT = T(), n = 32, h = DH / 2, sg = up ? 1 : -1;
+      const prof = [[R, 0, 1, 0], [R, h - DB, 1, 0], [R - DB, h, 0, 1]];   // radius, height, normal (radial, up)
+      const P = [], Nn = [], UV = [], I = [];
+      for (let i = 0; i <= n; i++) {
+        const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        prof.forEach(([r, y, nr, ny]) => { const nl = Math.hypot(nr, ny); P.push(ca * r, y * sg, sa * r); Nn.push(ca * nr / nl, ny / nl * sg, sa * nr / nl); UV.push(ca * r / (2 * R) + .5, sa * r / (2 * R) + .5); });
+      }
+      for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 3; if (up) I.push(a, a + 1, b, a + 1, b + 1, b); else I.push(a, b, a + 1, a + 1, b, b + 1); }
+      const c0 = P.length / 3; P.push(0, h * sg, 0); Nn.push(0, sg, 0); UV.push(.5, .5);
+      for (let i = 0; i < n; i++) { const a = i * 3 + 2, b = a + 3; if (up) I.push(c0, b, a); else I.push(c0, a, b); }
+      const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new TT.Float32BufferAttribute(Nn, 3)); q.setAttribute('uv', new TT.Float32BufferAttribute(UV, 2)); q.setIndex(I);
+      return q;
+    });
+  }
   function piece(look, c) {   // c 1 black, 2 white: the disc in a group, its contact shadow beside it
-    const TT = T(), g = new TT.Group(), d = X.rvDisc(discMats(look));
-    d.scale.setScalar(R / X.rvDisc.R); d.position.y = X.rvDisc.H / 2 * (R / X.rvDisc.R);
+    const TT = T(), g = new TT.Group(), M2 = discMats(look), d = new TT.Group();
+    for (const [up, m] of [[true, M2.W], [false, M2.B]]) { const h = new TT.Mesh(discHalf(up), m); h.castShadow = h.receiveShadow = true; d.add(h); }
+    d.position.y = DH / 2;
     if (c === 1) d.rotation.x = Math.PI;
-    d.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     g.add(d);
     const sh = X.contact(R * 1.08, .5); sh.position.y = .003; g.add(sh);
-    g.userData = { disc: d, shadow: sh, c, H: X.rvDisc.H * (R / X.rvDisc.R) };
+    g.userData = { disc: d, shadow: sh, c, H: DH };
     return g;
   }
 
@@ -154,7 +369,7 @@
     return geo(key, () => {
       const TT = T(), sh = new TT.Shape(), rr = (p, a, b) => { p.moveTo(-a + b, -a); p.lineTo(a - b, -a); p.quadraticCurveTo(a, -a, a, -a + b); p.lineTo(a, a - b); p.quadraticCurveTo(a, a, a - b, a); p.lineTo(-a + b, a); p.quadraticCurveTo(-a, a, -a, a - b); p.lineTo(-a, -a + b); p.quadraticCurveTo(-a, -a, -a + b, -a); };
       rr(sh, o, r); const hole = new TT.Path(); rr(hole, i, ri == null ? Math.max(.02, r - (o - i)) : ri); sh.holes.push(hole);
-      const bv = Math.min(.08, (o - i) * .3), q = new TT.ExtrudeGeometry(sh, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .8, bevelSegments: 3, curveSegments: 8 });
+      const bv = Math.min(.08, (o - i) * .3), q = new TT.ExtrudeGeometry(sh, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .8, bevelSegments: 2, curveSegments: 5 });
       q.rotateX(-Math.PI / 2); q.translate(0, y - h + bv, 0);
       const P = q.attributes.position, UV = q.attributes.uv; for (let k = 0; k < UV.count; k++) UV.setXY(k, (P.getX(k) + o) / (2 * o) + P.getY(k) * .1, (P.getZ(k) + o) / (2 * o));
       return q;
@@ -170,9 +385,20 @@
     const water = new TT.Mesh(geo('irWaterP', () => { const q = new TT.PlaneGeometry(WW + .1, WW + .1); q.rotateX(-Math.PI / 2); return q; }), BM.water); water.position.y = WY; water.receiveShadow = true; g.add(water);
     const floor = new TT.Mesh(geo('irFloor', () => new TT.BoxGeometry(WW + .2, .06, WW + .2)), BM.floor); floor.position.y = .03; g.add(floor);
     // the basin's rim (rink: white boards with a blue cap; lake: a snowy shore; glacier: banks of ice; frost: a walnut box)
-    const O = WW / 2 + RIM, I = WW / 2;
-    const rim = new TT.Mesh(ringGeo('irRim', O, I, .5, RIMH, RIMH, .12), BM.rim); rim.castShadow = rim.receiveShadow = true; g.add(rim);
-    if (BM.cap) { const cap = new TT.Mesh(ringGeo('irCap', O + .02, O - .16, .52, .06, RIMH + .045), BM.cap); cap.castShadow = true; g.add(cap); }
+    let O = WW / 2 + RIM; const I = WW / 2, floes = [];
+    if (look === 'rink') {   // the standard board: a glacier round the water, a few floes at the foot of its cliffs
+      const GG = glacierGeo(), cl = new TT.Mesh(GG.cliff, BM.cliff), sn = new TT.Mesh(GG.snow, BM.snow);
+      cl.castShadow = cl.receiveShadow = sn.castShadow = sn.receiveShadow = true; g.add(cl, sn); O = GO; seracs(g, BM);
+      const ring = glacierRing();
+      [[.06, 0], [.3, 1], [.47, 2], [.71, 3], [.9, 4]].forEach(([f, k]) => {
+        const p = ring[Math.round(f * GM) % GM], m = new TT.Mesh(floeGeo(k), [BM.floeSnow, BM.cliff]);
+        m.position.set(p.x - p.nx * .19, WY, p.z - p.nz * .19); m.rotation.y = k * 1.7; m.castShadow = m.receiveShadow = true;
+        m.userData.ph = k * 1.9; g.add(m); floes.push(m);
+      });
+    } else {
+      const rim = new TT.Mesh(ringGeo('irRim', O, I, .5, RIMH, RIMH, .12), BM.rim); rim.castShadow = rim.receiveShadow = true; g.add(rim);
+      if (BM.cap) { const cap = new TT.Mesh(ringGeo('irCap', O + .02, O - .16, .52, .06, RIMH + .045), BM.cap); cap.castShadow = true; g.add(cap); }
+    }
     // the wall: a low kerb of packed ice round the slab (inside face on the board's edge), the corner cells are holes
     if (wall) {
       const kerb = new TT.Mesh(ringGeo('irKerb', S / 2 + KW, S / 2, .14, KH + .16, TOP + KH, .01), BM.kerb); kerb.castShadow = kerb.receiveShadow = true; g.add(kerb);
@@ -190,6 +416,15 @@
     U.piece = c => piece(look, c);
     U.dot = c => LK[look].dots[c === 1 ? 0 : 1];
     U._rb = O; U._s = 2 * O;
+    // the water moves (the game calls this every frame it draws, with the time in seconds): the swell's two maps drift
+    // across each other, the crumbs of ice ride the current, the floes bob
+    U.tick = ts => {
+      const W = BM.water;
+      if (W.normalMap) W.normalMap.offset.set(ts * .011, ts * .006);
+      if (W.clearcoatNormalMap) W.clearcoatNormalMap.offset.set(-ts * .008, ts * .012);
+      if (W.emissiveMap) W.emissiveMap.offset.set(ts * .0045, ts * .0028);
+      floes.forEach(m => { const p = m.userData.ph; m.position.y = WY + Math.sin(ts * 1.1 + p) * .007; m.rotation.x = Math.sin(ts * .9 + p * 1.3) * .03; m.rotation.z = Math.cos(ts * .8 + p) * .03; });
+    };
     return g;
   }
 
