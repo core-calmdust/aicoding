@@ -619,7 +619,7 @@ const TOUR_PAGES = () => [
     // the two optional rules, shown on a board with both on: a flick off the wall into the house, then a white disc into a corner hole
     id: 'opt', title: () => t('tr.opt.t'), body: () => t('tr.opt.b'), task: () => esc(t('tr.opt.task')),
     async setup(api) {
-      const b0 = boardOf([['d5 e4 f6', 1], ['d4 e5 b2 g3', 2]]), v = tourBoard(api, b0, { rules: OPT_RULES });
+      const b0 = boardOf([['e4 f6 g5', 1], ['e5 f4 b2', 2]]), v = tourBoard(api, b0, { rules: OPT_RULES });
       api.watch();
       await api.sleep(700);
       for (const th of optShots(b0)) {
@@ -667,7 +667,7 @@ function optShots(b) {
   // from the bottom at b2, on the line to the corner hole a1: the white disc goes in, the flicked disc stays
   const q = 9, X = E.cellX(q), Y = E.cellY(q);
   for (const tt of [6.2, 5.6, 6.6, 5]) { if (hole) break; const x0 = tt, y0 = E.N + E.R, a = Math.atan2(X - x0, -(Y - y0));
-    for (let p = .9; p > .35 && !hole; p -= .025) for (const da of [0, .01, -.01, .02, -.02]) { const th = { s: 2, t: tt, a: a + da, p }, r = E.simulate(b, 1, th, { rules: OPT_RULES }); if (r.cell >= 0 && r.fell.length === 1 && r.fell[0].sq === q) { hole = th; break; } } }
+    for (let p = .9; p > .35 && !hole; p -= .025) for (const da of [0, .01, -.01, .02, -.02]) { const th = { s: 2, t: tt, a: a + da, p }, r = E.simulate(b, 1, th, { rules: OPT_RULES }); if (r.cell >= 0 && r.fell.length === 1 && r.fell[0].sq === q && r.moves.length === 1) { hole = th; break; } } }
   return [bounce, hole].filter(Boolean);
 }
 function tourFor() {

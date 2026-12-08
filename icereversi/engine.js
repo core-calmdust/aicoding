@@ -79,14 +79,17 @@
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
   function points(b, r) { if (!rulesOf(r).house) return count(b); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += HOUSE[i]; else if (b[i] === 2) o += HOUSE[i]; } return [x, o]; }
-  // KOMI: white flicks last (an answer nobody can answer back). CPU vs CPU, HEAVY 5, 120 games a level, colours swapped
-  // (2026-12-08), black's wins / draws / white's wins: komi 0 — Lv3 42/1/57, Lv5 35/5/60, Lv7 39/4/57, Lv9 28/2/70;
-  // komi 3 — 51/1/48, 47/2/52, 51/4/45, 44/4/52; komi 4 — 52/3/45, 48/1/51, 55/2/42, 48/6/46; komi 5 — 55/4/41,
-  // 49/3/48, 58/5/38, 54/4/42. 4: the strongest level even, none past 55 %.
+  // KOMI: white flicks last (an answer nobody can answer back), and with the heavy flicked disc one flick turns over a lot.
+  // CPU vs CPU, HEAVY 8 MASS 3, 120 games a level, colours swapped (2026-12-08), black's wins / draws / white's wins:
+  //   base   komi 0 — Lv3 34/2/64, Lv5 24/1/75, Lv7 23/3/73, Lv9 23/6/71; komi 6 — 43/3/55, 39/3/58, 50/4/46, 45/3/52;
+  //          komi 7 — 45/2/53, 42/3/55, 54/4/42, 48/6/46; komi 8 — 47/3/50, 45/1/54, 58/4/38, 54/3/43.  → 7
+  //   house  (Lv5, Lv9) komi 8 — 46/1/53, 51/3/46; 9 — 47/2/52, 54/1/45; 10 — 48/2/50, 55/1/44.            → 9
+  //   wall   (Lv5, Lv9) komi 8 — 41/3/57, 44/6/50; 9 — 43/3/54, 50/8/43; 10 — 46/3/51, 58/3/40.            → 9
+  //   both   (Lv5, Lv9) komi 12 — 43/2/56, 46/4/50; 13 — 44/4/52, 50/8/43; 14 — 48/1/51, 58/2/41.          → 13
+  // (the strongest level even, none past 55 %.) The numbers before the heavy flicked disc (HEAVY 5 MASS 1, komi 4) are in the spec.
   const ENVK = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : null;
-  const KOMI = ENVK != null ? ENVK : 4;
-  // the komi of each set of rules (measured: see claude/icereversi-spec.md)
-  const KOMIS = { '': 4, h: 4, w: 4, hw: 4 };
+  const KOMIS = { '': 7, h: 9, w: 9, hw: 13 };
+  const KOMI = ENVK != null ? ENVK : KOMIS[''];   // the komi of the basic rules
   const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : ''); };
   const komiOf = r => ENVK != null ? ENVK : KOMIS[keyOf(r)];
   // the score: black's points against white's + komi for black — { b, w, komi, diff (black − white, komi in), winner 1 / 2 / 0 }
