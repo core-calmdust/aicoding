@@ -957,3 +957,24 @@ html[dir=rtl] .coach .tcn .tcm { transform-origin: right; }
 @media (max-width: 340px) { .coach .tct { height: 58px; font-size: 12.5px; line-height: 1.25; } .coach .tct span { -webkit-line-clamp: 3; } }
 /* very short phones (iPhone SE 1st gen and smaller): the tilt pad of the rule course gets lower so the board keeps its room */
 @media (max-width: 760px) and (max-height: 600px) { #play.tut .tpad .ib { height: 40px; } }
+
+/* (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい（パズルゲーム全部）」「単純に拡大されてるように見えて奇妙」)
+   a big PC screen is not magnified: the home spreads out. 1500px+: a little wider; 1800px+: the daily tab puts the searchlight card beside
+   the daily breakout (cells | calendar) instead of under it; the course / mode grids (auto-fill) simply gain columns. The play screen is unchanged. */
+@media (min-width: 1500px) and (hover: hover) and (pointer: fine) {
+  body[data-screen=home] #app { max-width: min(1500px, calc(100vw - 120px)); }
+  #home { grid-template-columns: 310px minmax(0, 1fr); }
+}
+@media (min-width: 1800px) and (hover: hover) and (pointer: fine) {
+  body[data-screen=home] #app { max-width: min(2100px, calc(100vw - 160px)); }
+  #home { grid-template-columns: 330px minmax(0, 1fr); gap: 20px 28px; }
+  .hpanel.daily:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .42fr); align-items: stretch; gap: 22px; }
+  .dbox { grid-template-columns: minmax(0, 1fr) 360px; }
+  #dSearch { display: flex; flex-direction: column; }
+  #dSearch .slrow { flex: 1; flex-direction: column; justify-content: center; text-align: center; gap: 16px; padding: 10px 6px; }
+  #dSearch .slic { width: 150px; height: 150px; border-radius: 16px; box-shadow: var(--sh2); }
+  #dSearch .slic svg { width: 108px; height: 108px; }
+  #dSearch .slrow h3 { font-size: 22px; } #dSearch .slrow p { font-size: 14px; margin: 6px 0 10px; }
+  #dSearch .dbest { justify-content: center; }
+  .htabs button { font-size: 17px; padding-block: 12px; }
+}

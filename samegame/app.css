@@ -1549,3 +1549,15 @@ body[data-screen="play"] #app{padding-bottom:0}
   .result .note{margin:2px 0 0;font-size:13px;line-height:1.35}
 }
 .rbtns .btn{min-height:44px}
+
+/* (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい（パズルゲーム全部）」「単純に拡大されてるように見えて奇妙」)
+   a big PC screen is not magnified: the home spreads out. 1600px+: a little wider; 1800px+: wider still, the daily puzzle + calendar on top and
+   the action games | free play below keep their room (a single row of three was tried: the calendar crowds the three boards). The play screen is unchanged. */
+@media (min-width:1600px) and (hover:hover) and (pointer:fine){
+  body[data-screen="home"] #app{max-width:min(1600px,calc(100vw - 120px))}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  body[data-screen="home"] #app{max-width:min(2200px,calc(100vw - 160px))}
+  #home{grid-template-columns:320px minmax(0,1fr)}
+}
+
