@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ネオンミラー — writes neonmirror/daily.js: today's three boards from 2026-12-01 for DAYS days (engine dailyGen, par measured here
+/* プリズマティカ — writes neonmirror/daily.js: today's three boards from 2026-12-01 for DAYS days (engine dailyGen, par measured here
    once). The days are made by JOBS child processes in parallel (a board is a few seconds of the CPU prober); a board that already came
    on an earlier day of its tier is made again with the next seed. node neonmirror/tools/gen-daily.js [DAYS] [--jobs 4]
    Rows: "cell.code,cell.code…:par" per day, per tier. Past the table the engine makes the board itself (tools/test.js checks the table
@@ -39,6 +39,6 @@ function finish() {
       seen.add(r.split(':')[0]); out[k].push(r);
     }
   }
-  fs.writeFileSync(OUT, `/* ネオンミラー — today's boards from ${out.from}, ${DAYS} days (tools/gen-daily.js). Rows: cell.code,…:par. */\n(function (D) { if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.NeonMirrorDaily = D; })(${JSON.stringify(out)});\n`);
+  fs.writeFileSync(OUT, `/* プリズマティカ — today's boards from ${out.from}, ${DAYS} days (tools/gen-daily.js). Rows: cell.code,…:par. */\n(function (D) { if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.NeonMirrorDaily = D; })(${JSON.stringify(out)});\n`);
   console.log('days', DAYS, 'bytes', fs.statSync(OUT).size);
 }

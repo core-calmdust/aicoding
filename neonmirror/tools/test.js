@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ネオンミラー — the checks (node neonmirror/tools/test.js [--fast]).
+/* プリズマティカ — the checks (node neonmirror/tools/test.js [--fast]).
    1. the laser on hand-made boards: straight through, turned by ／ and ＼, stopped by a block, split by a half mirror, dyed by a
       coloured mirror (and the last colour wins); a laser without splits or colours is the same both ways
    2. every stage, the rules course's boards and 730 days of daily boards: the full probe pins down one placement — proved by the

@@ -1198,7 +1198,7 @@
       const t0 = dd + (s.r || []).length * 700 + 200;
       (s.a || []).forEach((c, q) => { const x = X(c % n), y = Y(Math.floor(c / n));
         body += `<g class="pc" style="--d:${t0 + q * 160}ms"><circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="#ff9a5c" stroke-width="3" opacity=".75"/><circle cx="${x}" cy="${y}" r="9" fill="#050409"/><circle cx="${x - 3}" cy="${y - 3}" r="2.2" fill="#fff" opacity=".35"/></g>`; });
-    } else if (T === 'neonmirror') {   // ネオンミラー (2026-12-08): the neon box at the end of a game — s.w × s.h cells, s.a the pieces [[cell, code]]
+    } else if (T === 'neonmirror') {   // プリズマティカ (2026-12-08): the neon box at the end of a game — s.w × s.h cells, s.a the pieces [[cell, code]]
       // (cells numbered across; code & 7: 1 ／ · 2 ＼ · 3 block · 4 half ／ · 5 half ＼, code >> 3: 0 white · 1 pink · 2 cyan · 3 yellow), s.L the
       // emitters in port order (top L→R, right T→B, bottom R→L, left B→T): 0 unused, [n, -1] where shot n went in, [n, c] where it came out
       // in colour c; s.r the beams [[c, [[x, y] …]]] in cell units (an emitter at −1 or w / h) drawn in the order given, then the pieces appear

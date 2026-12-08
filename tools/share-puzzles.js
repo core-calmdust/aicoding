@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 結果のシェア — the seven puzzles that got すうじループ's share (2026-12-07 ユーザー「同じ形のシェアを付ける」; shared/sharecard.js):
-   はちみつスイーパー (mines) · 橋をかけろ (hashi) · ヴォイドスコープ (blackhole) · ネオンミラー (neonmirror) · ひとふでライン (hitofude) · さんすうクロス (mathcross) · にょろろんアナゴン (nobiru) ·
+   はちみつスイーパー (mines) · 橋をかけろ (hashi) · ヴォイドスコープ (blackhole) · プリズマティカ (neonmirror) · ひとふでライン (hitofude) · さんすうクロス (mathcross) · にょろろんアナゴン (nobiru) ·
    まいにち数独 (sudoku) · すぴーど数独 (speed-sudoku).
    node tools/share-puzzles.js [baseURL] [--only g1,g2] [--shots dir]
    On an iPhone-like page (390×844, touch) and a PC (1366×768), each game:

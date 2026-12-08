@@ -1,4 +1,4 @@
-/* NeonMirrorEngine — ネオンミラー (a laser-probe deduction puzzle, the mirror kind of ヴォイドスコープ) for the 世界のボドゲ大百科.
+/* NeonMirrorEngine — プリズマティカ (a laser-probe deduction puzzle, the mirror kind of ヴォイドスコープ) for the 世界のボドゲ大百科.
    No DOM: page, worker and node.
    A W×H grid hides a few pieces. A laser enters from an emitter on the rim and runs straight, cell by cell, through each cell's centre:
      • a mirror (／ or ＼, two-sided) turns it 90°;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ネオンミラー — layout check (playwright). node neonmirror/tools/layout.js [baseURL] [--shots dir] [--langs all]
+/* プリズマティカ — layout check (playwright). node neonmirror/tools/layout.js [baseURL] [--shots dir] [--langs all]
    Screens: home, a level, play (a rule stage), the clear card, settings, rankings (?mock=1), the rules tour (pages 1, 4, 7).
    Sizes: PC 1920×1080, 1366×768, 1280×720, 1024×768, phone 390×844, 360×740, phone sideways 844×390; skins: none, a light one, a dark one (home, play).
    Finds: anything wider than the window (horizontal overflow), text cut by its box (scrollWidth > clientWidth on

@@ -1,4 +1,4 @@
-/* ネオンミラー — its own skins (2026-12-09 ユーザー「ビジュアルの方針としては最近ブラックホールでやってるのと同じ問題点がこちらにもあるので
+/* プリズマティカ — its own skins (2026-12-09 ユーザー「ビジュアルの方針としては最近ブラックホールでやってるのと同じ問題点がこちらにもあるので
    同様の方針でビジュアルをリッチに」: the same way as ヴォイドスコープ — the gacha gives characters and skins of this game; the shared skins
    are not used here).
    A skin is a neon night in the city (a skyline, an avenue, a back alley, a canal, a harbour, a rooftop, a highway, a Ferris wheel, a
