@@ -946,6 +946,12 @@
     const n = g.n || 0, box = K.bg ? [0, 0, K.W, K.H] : K.go ? [.45, .45, n + .1, n + .1] : K === SHOGI ? [g.ox - .2, g.oy - .2, 9.4, 9.4] : K === XIANGQI ? [g.ox - .62, g.oy - .62, 9.24, 10.24] : K === CHECKERS ? [g.ox - .12, g.oy - .12, 8.24, 8.24] : K.disc ? [g.ox - .16, g.oy - .16, 8.32, 8.32] : [g.ox, g.oy, 8, 8];
     return `<svg viewBox="${box.map(v => +v.toFixed(2)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${boardSVG(G, K, g, flip).replace(/<text[^>]*>[^<]*<\/text>/g, '')}${P.join('')}</svg>`;
   }
+  /* (2026-12-09 ユーザー: 名局選はチェスが固まっているので、全てのゲームをバランスよく並べる) the wall's order: each kind keeps its own order
+     (GAMES above), and the kinds are spread evenly over the list — the n-th of a kind with c games sits at (n + ½) / c of the way, and the
+     first of every kind comes at the very start, so the first page already shows every kind. A game added later falls into place by itself. */
+  const ORDER = (() => { const c = {}, seen = {}; GAMES.forEach(G => c[G.kind] = (c[G.kind] || 0) + 1); const ks = Object.keys(c);
+    return GAMES.map((G, j) => { const i = seen[G.kind] = (seen[G.kind] ?? -1) + 1; return { G, at: i ? (i + .5) / c[G.kind] : 0, k: ks.indexOf(G.kind), j }; })
+      .sort((a, b) => a.at - b.at || a.k - b.k || a.j - b.j).map(o => o.G); })();
   function wall() {
     stop(); cur = null; host.querySelector('.mxx').classList.remove('on');
     el.wall.hidden = false; el.view.hidden = true;
@@ -953,13 +959,13 @@
     if (!kinds.includes(kind)) kind = 'all';
     el.chips.innerHTML = kinds.length > 2 ? kinds.map(k => `<button type="button" class="chip cat" data-k="${k}" aria-pressed="${k === kind}">${esc(u(k === 'all' ? 'all' : 'k_' + k))}<em>${k === 'all' ? GAMES.length : GAMES.filter(G => G.kind === k).length}</em></button>`).join('') : '';
     el.chips.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; try { localStorage.setItem('atlas-match-kind', kind); } catch (e) {} wall(); const c = el.chips.querySelector(`[data-k="${kind}"]`); if (c) c.focus(); });
-    el.grid.innerHTML = GAMES.filter(G => kind === 'all' || G.kind === kind).map(G => { const x = gt(G.id);
+    el.grid.innerHTML = ORDER.filter(G => kind === 'all' || G.kind === kind).map(G => { const x = gt(G.id);
       return `<button type="button" class="mxc" data-g="${G.id}"><span class="mxth k-${G.kind}">${thumb(G)}</span><span class="mxcl"><i>${esc(u('k_' + G.kind))}</i><b>${esc(x.t)}</b><small>${esc(x.w)} — ${esc(x.b)}</small><small>${esc(x.d)} · ${esc(x.pl)}</small></span></button>`; }).join('');
     el.grid.querySelectorAll('[data-g]').forEach(b => b.onclick = () => show(b.dataset.g, true));
     // (2026-11-27 ユーザー: 12を超えたら次のページ — 他の部屋と同じ) the museum's own pager: search box + the kinds' chips in one bar, 12 a page at every width
     if (window.AtlasMuseum && AtlasMuseum.pager) AtlasMuseum.pager(el.grid, 'match' + (kind === 'all' ? '' : '-' + kind), { rows: { pc: 3, phone: 6 }, extra: el.chips });
     el.lead.textContent = u('lead'); el.credit.textContent = u('credit');
-    if (window.AtlasMuseum && AtlasMuseum.catalog) AtlasMuseum.catalog('match', GAMES.map(G => ({ id: G.id, t: gt(G.id).t })));
+    if (window.AtlasMuseum && AtlasMuseum.catalog) AtlasMuseum.catalog('match', ORDER.map(G => ({ id: G.id, t: gt(G.id).t })));
     MK(null, GAMES.length);
   }
 
