@@ -1,4 +1,5 @@
 /* ボドゲ地図 (Atlas map tab) — atlas/worldmap.js */
+:root{--mapdot:#e3cf9f}   /* the land dots (drawn on the canvas, worldmap.js dotCol) */
 .amhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .amhead .h{margin-bottom:4px}
 .amsub{margin:0 0 8px;color:var(--ink2);font-weight:700;font-size:14px}
