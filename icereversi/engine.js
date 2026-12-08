@@ -250,8 +250,8 @@
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
   function evaluate(b, p, left, ru) {
-    // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: 2·STOCK − 2·left − 2 + p)
-    { const sw = sweepOf(b, left == null ? null : 2 * STOCK - 2 * left - 2 + p); if (sw) return sw === p ? 1000 : -1000; }
+    // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter)
+    { const sw = sweepOf(b, left == null ? null : madeAfter(p, left)); if (sw) return sw === p ? 1000 : -1000; }
     ru = rulesOf(ru);
     let v = 0; const w = Math.min(1, (left == null ? 30 : left) / 30), sf = ru.wall ? SAFE_W : SAFE;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? HOUSE[i] : 1) + sf[i] * w);
@@ -336,8 +336,15 @@
 
   /* ---------- a game ---------- */
   // who flicks the n-th flick (from 0): black first, then turn about
-  const turnOf = n => n < 2 * STOCK ? 1 + (n & 1) : 0;
-  const leftOf = (n, p) => { let k = 0; for (let i = n; i < 2 * STOCK; i++) if (1 + (i & 1) === p) k++; return k; };
+  // the order of the flicks (2026-12-09 ユーザー「黒白白黒で」): black, white, white, black, black, white, white, … — pairs taking
+  // turns to go first, as the hammer changes hands in curling. With plain alternation white always flicked last, and a flick
+  // moves about 17 points (23 near the end) to the one who flicks: black won 38 % (Lv15, 370 games); this order evens it.
+  // After an even number of flicks both have flicked as often (the sweep is judged then, sweepOf).
+  const who = n => 1 + (((n + 1) >> 1) & 1);
+  const turnOf = n => n < 2 * STOCK ? who(n) : 0;
+  const leftOf = (n, p) => { let k = 0; for (let i = n; i < 2 * STOCK; i++) if (who(i) === p) k++; return k; };
+  // the number of flicks made once p has made its flick that leaves it `left` in hand
+  const madeAfter = (p, left) => { let k = 0; for (let i = 0; i < 2 * STOCK; i++) if (who(i) === p && ++k === STOCK - left) return i + 1; return 2 * STOCK; };
   // replay a list of flicks from the start. Returns { board, turn (0 = over), n, hist: [{ th, p, cell, flips, fell, moves }], over }
   function replay(list, rules) {
     const ru = rulesOf(rules); let b = start(); const hist = [];
