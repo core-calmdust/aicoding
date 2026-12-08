@@ -93,7 +93,7 @@
 - 外すタイミングはユーザーが指示する（Claude の判断で外さない）。外すときは両方の印を消し、更新情報（UPDATES）に「正式版に」の行を足す（ソリティアの例）。
 
 ## 大百科のORIGINALバッジ（規定・2026-11-08）
-- トップページで ORIGINAL の印が付くオリジナルタイトル（現在：さめが〜め・だつごくスライダー！・すぴーど数独）は、大百科にも ORIGINAL バッジを付ける。`shared/atlas.js` の GAMES に `original: true`。
+- トップページで ORIGINAL の印が付くオリジナルタイトル（現在：さめが〜め・だつごくスライダー！・すぴーど数独・にょろろんアナゴン・はちみつスイーパー）は、大百科にも ORIGINAL バッジを付ける。`shared/atlas.js` の GAMES に `original: true`。
 - 出てから14日間は NEW、その後は ORIGINAL（`badges()`：BETA → NEW → ORIGINAL → UPDATE の順。BETA の間は ORIGINAL も出さない）。オリジナルの新作を大百科に入れるときは最初から `original: true` を付けておく。
 
 ## 持ち時間のフィッシャー（規定・2026-11-08、共通部品 `shared/fischer.js`）
