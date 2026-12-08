@@ -585,6 +585,9 @@ html.skfx-off #skfx *{animation-play-state:paused!important}`;   // (html.skfx-o
      ride round as their own layers. All of it pauses while the 3D view / Historia / a sheet is open or the tab is hidden. (2026-11-20) */
   const NS = 'http://www.w3.org/2000/svg';
   function sampler(d) { const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', d); const sv = document.createElementNS(NS, 'svg'); sv.style.cssText = 'position:absolute;width:0;height:0'; sv.appendChild(pth); document.body.appendChild(sv); const L = pth.getTotalLength(); return { L, at: t => pth.getPointAtLength(t * L), done: () => sv.remove() }; }
+  /* (2026-12-08) The points along a path, kept per path: getPointAtLength costs ~0.1 ms a call on these long curves, and 竜の峰's
+     dragon (40 segments) and embers (30) all ride one path — sampled again for every piece, wearing it took 2 s (鳳凰 1 s). */
+  const PTS = new Map();
   const secs = (el, k, dflt) => { const v = el.style.getPropertyValue(k) || getComputedStyle(el).getPropertyValue(k); const n = parseFloat(v); return isNaN(n) ? dflt : n; };
   const FADE = { 'a-fadeio': [[0, 0], [.1, .85], [.9, .85], [1, 0]], 'a-ghost': [[0, 0], [.1, .85], [.9, .85], [1, 0]], 'a-jump': [[0, 0], [.1, .85], [.9, .85], [1, 0]], 'a-sail': [[0, 0], [.03, 1], [.95, 1], [1, 0]], 'a-planet': [[0, 0], [.06, 1], [.92, 1], [1, 0]] };
   function motionize(root) {
@@ -595,7 +598,7 @@ html.skfx-off #skfx *{animation-play-state:paused!important}`;   // (html.skfx-o
       const D = secs(e, '--d', 20), DL = secs(e, '--dl', 0);
       let pts = [];
       const m = op.match(/path\("(.+)"\)/);
-      if (m) { const smp = sampler(m[1]), N = Math.max(24, Math.min(160, Math.round(smp.L / 30))); for (let k = 0; k <= N; k++) { const q = smp.at(k / N), q2 = smp.at(Math.min(1, k / N + .002)), q1 = smp.at(Math.max(0, k / N - .002)); pts.push([q.x, q.y, Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180 / Math.PI]); } smp.done(); }
+      if (m) pts = PTS.get(m[1]) || (() => { const smp = sampler(m[1]), N = Math.max(24, Math.min(160, Math.round(smp.L / 30))), a = []; for (let k = 0; k <= N; k++) { const q = smp.at(k / N), q2 = smp.at(Math.min(1, k / N + .002)), q1 = smp.at(Math.max(0, k / N - .002)); a.push([q.x, q.y, Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180 / Math.PI]); } smp.done(); PTS.set(m[1], a); return a; })();
       else { const rx = secs(e, '--rx', 300), ry = secs(e, '--ry', 100); for (let k = 0; k <= 72; k++) { const a = k / 72 * Math.PI * 2 - Math.PI / 2; pts.push([rx * Math.cos(a), ry * Math.sin(a), 0]); } }
       const fade = Object.keys(FADE).find(c => e.classList.contains(c)), depth = e.classList.contains('a-orb2');
       const fk = t => { if (!fade) return null; const F = FADE[fade]; for (let j = 1; j < F.length; j++) if (t <= F[j][0]) { const [t0, v0] = F[j - 1], [t1, v1] = F[j]; return v0 + (v1 - v0) * (t - t0) / (t1 - t0); } return 0; };
