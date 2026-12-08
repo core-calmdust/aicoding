@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), F = path.join(__dirname, '..', 'holes.js');
 // [min, max] cm/s² for a hole that has less than min — indoors: a draught (level 1); the sea floor: a current; open space: the solar wind
 // (同日 ユーザー：全体的にもう少し強めに — the floors on the stronger scale: 70·(m/70)^0.7)
-const FLOOR = { factory: [11, 20], toy: [11, 19], clock: [11, 20], crystal: [11, 20], giant: [11, 19], reef: [17, 31], moon: [11, 18], galaxy: [11, 18] }, DEF = [11, 17];
+const FLOOR = { factory: [11, 20], toy: [11, 19], clock: [11, 20], crystal: [11, 20], giant: [11, 19], reef: [20, 40], moon: [11, 18], galaxy: [11, 18] }, DEF = [11, 17];
 if (typeof window === 'undefined') global.window = global;
 const src = fs.readFileSync(F, 'utf8'), H = require(F), G = H && H.holes ? H : global.GolfHoles;
 let n = 0;
