@@ -146,6 +146,23 @@ html.side-col body:not(.has-clk):not(.in-online) .side .players .player > .stock
 .picks button img{width:100%;aspect-ratio:1;border-radius:7px;display:block;object-fit:cover}
 .picks.st button img{width:62%;margin:6px 0 2px;border-radius:50%}
 .picks button.sel{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent)}
+.ru-opts{display:grid;gap:8px}
+.ru-opts button{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;text-align:start;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--muted);transition:border-color .2s,background .2s,color .2s}
+.ru-opts button svg{width:40px;height:40px;display:block;opacity:.6;transition:opacity .2s}
+.ru-opts button b{display:block;font-size:14.5px;font-weight:700;letter-spacing:.04em}
+.ru-opts button small{display:block;font-size:12.5px;line-height:1.55;color:var(--dim);margin-top:2px}
+.ru-opts button.sel{border-color:rgba(143,216,255,.6);background:var(--panel2);color:var(--text)}
+.ru-opts button.sel svg{opacity:1}
+.ru-opts button.sel small{color:var(--muted)}
+.sw{width:40px;height:22px;border-radius:11px;background:rgba(255,255,255,.14);position:relative;transition:background .2s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#9fb3c2;transition:transform .2s,background .2s}
+.sel .sw{background:var(--accent)}
+.sel .sw::after{transform:translateX(18px);background:#fff}
+[dir=rtl] .sel .sw::after{transform:translateX(-18px)}
+.ru-chips{display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle;margin-inline-end:8px}
+.ru-chips i{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;border:1px solid rgba(143,216,255,.5);color:var(--accent);white-space:nowrap}
+.result-sub .ru-chips{display:flex;justify-content:center;margin:10px 0 0}
+.komi .ru-chips{display:flex;justify-content:center;margin:0 0 6px}
 .ng-note{font-size:13px;color:var(--dim);line-height:1.7;margin-top:-4px}
 /* result */
 #resultOverlay .modal{text-align:center}
@@ -187,6 +204,8 @@ html.side-col body:not(.has-clk):not(.in-online) .side .players .player > .stock
   .player .status{grid-column:1;grid-row:3;min-height:0;margin-top:1px;font-size:11.5px}
   .player .status:empty{display:none}
   .komi{margin-top:6px;font-size:12px}
+  .komi .ru-chips{display:inline-flex;margin:0;margin-inline-end:6px}
+  .ru-chips i{font-size:11px;padding:1px 7px}
   .prompt{font-size:14.5px;margin-top:8px;padding:0 6px}
   .prompt{gap:8px}
   .prompt .pw{gap:6px}
@@ -261,6 +280,13 @@ html[lang=ar] .side-in, html[lang=ar] .modal, html[lang=ar] .prompt{direction:rt
       <label data-i18n="ng.levelW"></label>
       <div class="level-wrap"><input type="range" min="1" max="10" step="1" id="levelRange2"><div class="level-name" id="levelName2"></div></div>
     </div>
+    <div class="field" id="fRules">
+      <label data-i18n="ng.rules"></label>
+      <div class="ru-opts" id="optRules">
+        <button type="button" data-v="house" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#2f6fd0" opacity=".55"/><circle cx="20" cy="20" r="17" fill="none" stroke="#9cc4ff" stroke-width="1.5"/><circle cx="20" cy="20" r="9" fill="#e0483f" opacity=".8"/><circle cx="20" cy="20" r="9" fill="none" stroke="#ffb0a8" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#fff"/></svg><span><b data-i18n="ru.house"></b><small data-i18n="ru.house.d"></small></span><i class="sw"></i></button>
+        <button type="button" data-v="wall" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="5" fill="#2c465c" stroke="#bfe1fa" stroke-width="1.5"/><rect x="8" y="8" width="24" height="24" fill="#cfe4f1"/><rect x="8" y="8" width="7" height="7" rx="2" fill="#0d3a5c"/><rect x="25" y="8" width="7" height="7" rx="2" fill="#0d3a5c"/><rect x="8" y="25" width="7" height="7" rx="2" fill="#0d3a5c"/><rect x="25" y="25" width="7" height="7" rx="2" fill="#0d3a5c"/></svg><span><b data-i18n="ru.wall"></b><small data-i18n="ru.wall.d"></small></span><i class="sw"></i></button>
+      </div>
+    </div>
     <div class="field" id="fDisplay">
       <label data-i18n="ng.display"></label>
       <div class="checks">
@@ -303,15 +329,15 @@ html[lang=ar] .side-in, html[lang=ar] .modal, html[lang=ar] .prompt{direction:rt
   </div>
 </div>
 
-<script src="engine.js?v=2"></script>
-<script src="render.js?v=3"></script>
-<script src="i18n.js?v=5"></script>
+<script src="engine.js?v=3"></script>
+<script src="render.js?v=4"></script>
+<script src="i18n.js?v=6"></script>
 <script src="../shared/rulesoffer.js?v=27ir"></script>
 <script src="../shared/headerbar.js?v=75"></script>
 <script src="../shared/ruletour.js?v=40tw"></script>
 <script src="../shared/resign.js?v=3l14"></script>
 <script src="../shared/record.js?v=17"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script src="../shared/ngtabs.js?v=38"></script>
 <script src="../shared/langsel.js?v=2l14" defer></script>
 </body>
