@@ -618,6 +618,9 @@ static int lmrTable[64][64];
    capture history, and the correction history of the static evaluation (by the pawns and by each side's other pieces).
    One table for all the threads (benign races: a lost update of a heuristic). */
 #define CH_N (12 * 64)
+#ifndef TM_STAB
+#define TM_STAB 0   /* (v11 試験) the soft limit by the best move's stability: +20 Elo with a clock (5+0.05), −27 Elo at a fixed time a move (the site's levels): off */
+#endif
 #ifndef PC_MARGIN
 #define PC_MARGIN 200
 #endif
@@ -642,7 +645,9 @@ static int lmrTable[64][64];
   X(T_HB_C, 1600, 400, 4000) \
   X(T_HIST_PRUNE, 6000, 1000, 16000)   /* history pruning: below -P * depth */ \
   X(T_LMR_HDIV, 12000, 4000, 30000)    /* LMR: reduction - history / DIV */ \
-  X(T_SEEORD, 50, 0, 150)        /* move order: a capture with SEE >= -ORD is a good one */
+  X(T_SEEORD, 50, 0, 150)        /* move order: a capture with SEE >= -ORD is a good one */ \
+  X(T_CH4W, 0, 0, 64)            /* (v11) the continuation history of the move 4 plies before, weight / 64 (0: off; +ON: −10 Elo untuned) */ \
+  X(T_PHW, 0, 0, 64)             /* (v11) the pawn history (the quiet move given the pawns), weight / 64 (0: off; −17 Elo untuned) */
 #ifdef TUNE
 #define TUNE_DECL(n, v, lo, hi) static int n = v;
 #else
@@ -653,6 +658,12 @@ TUNE_LIST(TUNE_DECL)
 #define LMR_HDIV T_LMR_HDIV
 static i16 contHist[CH_N][CH_N];
 static i16 capHist[CH_N][6];
+#if defined(TUNE) || defined(PAWNHIST)
+#define PH_ON 1
+#define PH_N 512   /* (v11 試験) the quiet move given the pawns' placement (by a hash of the pawns) */
+static i16 pawnHist[PH_N][CH_N];
+#define PH_ROW(p) pawnHist[(int)(mix64((p)->bb[0] ^ mix64((p)->bb[6] + 0x9E3779B97F4A7C15ULL)) & (PH_N - 1))]
+#endif
 #define CORR_N 16384
 #define CORR_G 32          /* the entries are centipawns × CORR_G */
 #define CORR_MAX (CORR_G * 256)
@@ -764,6 +775,12 @@ static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, in
   int prev = ply > 0 ? moveStack[ply - 1] : 0, cm = prev ? counterMove[pieceStack[ply - 1]][M_TO(prev)] : 0;
   const i16 *c1 = prev ? contHist[pieceStack[ply - 1] * 64 + M_TO(prev)] : 0;
   const i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
+  const i16 *c4 = T_CH4W && ply > 3 && moveStack[ply - 4] ? contHist[pieceStack[ply - 4] * 64 + M_TO(moveStack[ply - 4])] : 0;
+#ifdef PH_ON
+  const i16 *ph = T_PHW ? PH_ROW(p) : 0;
+#else
+  const i16 *ph = 0;
+#endif
   for (int i = 0; i < n; i++) {
     int m = ml[i];
     if (m == ttm) { sc[i] = 1 << 30; continue; }
@@ -774,7 +791,7 @@ static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, in
     } else if (m == killers[ply][0]) sc[i] = (1 << 27);
     else if (m == killers[ply][1]) sc[i] = (1 << 27) - 1;
     else if (m == cm) sc[i] = (1 << 26);
-    else { int ci = p->board[M_FROM(m)] * 64 + M_TO(m); sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (M_PROMO(m) ? -(1 << 21) : 0); }
+    else { int ci = p->board[M_FROM(m)] * 64 + M_TO(m); sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (c4 ? c4[ci] * T_CH4W / 64 : 0) + (ph ? ph[ci] * T_PHW / 64 : 0) + (M_PROMO(m) ? -(1 << 21) : 0); }
   }
 }
 /* the selection sort's pick: the first of the highest scores in sc[i..n) (2026-11-11: with wasm SIMD the maximum 4 at a
@@ -937,6 +954,12 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
   int best = -INF, bestMove = 0, legal = 0, a0 = alpha;
   i16 *c1 = ply > 0 && moveStack[ply - 1] ? contHist[pieceStack[ply - 1] * 64 + M_TO(moveStack[ply - 1])] : 0;
   i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
+  i16 *c4 = T_CH4W && ply > 3 && moveStack[ply - 4] ? contHist[pieceStack[ply - 4] * 64 + M_TO(moveStack[ply - 4])] : 0;
+#ifdef PH_ON
+  i16 *ph = T_PHW ? PH_ROW(p) : 0;
+#else
+  i16 *ph = 0;
+#endif
   int quiets[64], nq = 0, caps[32], nc = 0;
 #ifdef MT
   int nReal = n, defL[BUSY_DEF], nDef = 0;   /* (busy marks: the moves put off are appended after nReal) */
@@ -965,7 +988,7 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
     int isCap = M_SPEC(m) == 1 || p->board[M_TO(m)] != EMPTY, isQuiet = !isCap && M_PROMO(m) != 4;
     int gc = gives_check(p, m);
     const int ci = p->board[M_FROM(m)] * 64 + M_TO(m);
-    const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) : 0;
+    const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (c4 ? c4[ci] * T_CH4W / 64 : 0) + (ph ? ph[ci] * T_PHW / 64 : 0) : 0;
     if (ply > 0 && best > -MATE_IN_MAX && non_pawn(p, p->side)) {
       if (isQuiet && !gc) {
         if (!pvNode && !chk && depth <= 8 && lgv > (3 + depth * depth) / (2 - improving)) continue;   /* late move pruning */
@@ -1025,9 +1048,9 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
           int bonus = depth * depth * T_HB_M; if (bonus > T_HB_C) bonus = T_HB_C;
           if (isQuiet) {
             int *h = &history[p->side][M_FROM(m)][M_TO(m)]; *h += bonus - *h * bonus / 16384;
-            if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus);
+            if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus); if (c4) hist_upd(&c4[ci], bonus); if (ph) hist_upd(&ph[ci], bonus);
             for (int k = 0; k < nq; k++) { int q = quiets[k], qi = p->board[M_FROM(q)] * 64 + M_TO(q); int *hh = &history[p->side][M_FROM(q)][M_TO(q)]; *hh += -bonus - *hh * bonus / 16384;
-              if (c1) hist_upd(&c1[qi], -bonus); if (c2) hist_upd(&c2[qi], -bonus); }
+              if (c1) hist_upd(&c1[qi], -bonus); if (c2) hist_upd(&c2[qi], -bonus); if (c4) hist_upd(&c4[qi], -bonus); if (ph) hist_upd(&ph[qi], -bonus); }
             if (killers[ply][0] != m) { killers[ply][1] = killers[ply][0]; killers[ply][0] = m; }
             if (ply > 0 && moveStack[ply - 1]) counterMove[pieceStack[ply - 1]][M_TO(moveStack[ply - 1])] = m;
           } else { int cp = M_SPEC(m) == 1 ? PAWN : p->board[M_TO(m)] == EMPTY ? -1 : TYPE(p->board[M_TO(m)]); if (cp >= 0 && cp < 6) hist_upd(&capHist[ci][cp], bonus); }
@@ -1135,6 +1158,9 @@ static int set_param(const char *name, int v) {
 #endif
 EXPORT(new_game) void new_game(void) { tt_clear(); memset(history, 0, sizeof history); memset(counterMove, 0, sizeof counterMove);
   memset(contHist, 0, sizeof contHist); memset(capHist, 0, sizeof capHist); memset(corrPawn, 0, sizeof corrPawn); memset(corrNp, 0, sizeof corrNp);
+#ifdef PH_ON
+  memset(pawnHist, 0, sizeof pawnHist);
+#endif
 #ifdef MT
   memset(busyT, 0, sizeof busyT);
 #endif
@@ -1151,6 +1177,9 @@ EXPORT(think) int think(double softMs, double hardMs, int maxDepth, double nodeL
   /* fallback move: first legal */
   { int ml[256], n = gen_moves(&P, ml, 0); for (int i = 0; i < n; i++) { if (is_legal(&P, ml[i])) { int skip = 0; for (int k = 0; k < nExcluded; k++) if (excludedRoot[k] == ml[i]) skip = 1; if (!skip) { bestMove = ml[i]; break; } } } }
   int prevScore = 0;
+#if TM_STAB
+  int stab = 0;
+#endif
   int dStep = 1, d0 = 1;
 #ifdef MT
   /* (2026-11-09) every thread iterates 1, 2, 3, … like the main one: the helpers' start a ply ahead (every other one) was slower
@@ -1184,6 +1213,9 @@ EXPORT(think) int think(double softMs, double hardMs, int maxDepth, double nodeL
       if (pvLen[0] > 0 && pvTable[0][0] && pvTable[0][0] != bestMove && s > bestScore && s > -INF + 1) { /* conservative: ignore */ }
       break;
     }
+#if TM_STAB
+    { int nb = pvLen[0] > 0 && pvTable[0][0] ? pvTable[0][0] : bestMove; stab = nb == bestMove && d > 1 ? stab + 1 : 0; }
+#endif
     if (pvLen[0] > 0 && pvTable[0][0]) { bestMove = pvTable[0][0]; pvl = pvLen[0]; for (int j = 0; j < pvl; j++) pv[j] = pvTable[0][j]; }
     bestScore = s; prevScore = s; lastDepth = d;
 #ifdef MT
@@ -1195,7 +1227,13 @@ EXPORT(think) int think(double softMs, double hardMs, int maxDepth, double nodeL
 #endif
     js_progress(d, s, nodes, pv, pvl);
     if (bestScore >= MATE_IN_MAX && d >= (MATE - bestScore) + 2) break;
+#if TM_STAB
+    /* (v11) the soft limit by the best move's stability: changed in this iteration ×1.4, the same for 4+ iterations ×0.65
+       (never past the hard limit, which stays the abort) */
+    if (tSoft > 0) { double f = stab == 0 && d > 4 ? 1.4 : stab >= 4 ? 0.65 : stab >= 2 ? 0.85 : 1.0, lim = tSoft * f; if (tHard > 0 && lim > tHard * 0.9) lim = tHard * 0.9; if (lim < tSoft * 0.65) lim = tSoft * 0.65; if (js_now() - tStart >= lim) break; }
+#else
     if (tSoft > 0 && js_now() - tStart >= tSoft) break;
+#endif
 #ifdef MT
     if (gStop) break;
 #endif
