@@ -1,0 +1,227 @@
+/* =====================================================================
+   カーリングリバーシ Curling Reversi — rules tour on the 3D table, told by ハウザラシ / Housel (the seal on the house,
+   av/hauzarashi-1, atlas/avatars/boss/icereversi.js). The words: atlas/rules/icereversi-i18n.js (IR_RULES_I18N).
+   Pages: hello · flick a disc onto the board · stop on a gold dot to flip · knock a white disc into the water · push your own
+   disc to sandwich · two mistakes (watch: too hard, your own disc knocked off) · the house scores (tap a 3) · the wall rule
+   (watch, on the walled board) · the end and the sweep → play.
+   The board, the flick, the guides and the playback are the game's own (Atlas3D.icereversi.start with ctx.tour: the course
+   sets the positions and judges each flick). The flicks that page asks for are helped a little: a flick near one that does
+   the page's job (rim ±0.6 cells, angle ±0.15 rad, power ±20 %) is played as the nearest one that does.
+   Contract: AtlasRules.icereversi = { start(ctx) → { stop(), panel } } — ctx = { el, Table3D, lang, panel, onStart(), onExit() }.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const GUIDE = '../images/atlas/av/hauzarashi-1.webp';
+  const boardOf = spec => { const b = new Int8Array(64); for (const [cells, p] of spec) for (const c of cells.split(' ')) { if (c) b[(+c[1] - 1) * 8 + 'abcdefgh'.indexOf(c[0])] = p; } return b; };
+  const cellOf = c => (+c[1] - 1) * 8 + 'abcdefgh'.indexOf(c[0]);
+  // a position at the end of a game (the 2D tour's): gaps where discs went into the water
+  const endBoard = () => { const rows = ['.1211..1', '2221111.', '.21221.1', '1121221.', '22.21211', '.2212.22', '1112122.', '..1.22.2'], b = new Int8Array(64); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b[r * 8 + c] = rows[r][c] === '.' ? 0 : +rows[r][c]; return b; };
+  const knocked = (r, c) => r.fell.filter(f => f.c === c && f.sq >= 0).length;
+  const PAGES = [
+    { id: 'intro', board: [['d5 e4', 1], ['d4 e5', 2]] },
+    { id: 'throw', kind: 'shot', board: [['d5 e4', 1], ['d4 e5', 2]], ok: r => r.cell >= 0, ng: () => 'throw.ng' },
+    { id: 'flip', kind: 'shot', board: [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], targets: true, ok: r => r.by[1] > 0, n: r => r.by[1], ng: r => r.cell < 0 ? 'flip.ng0' : 'flip.ng', help: true },
+    { id: 'knock', kind: 'shot', board: [['d5 e4 b2', 1], ['d4 e5 g3 g6', 2]], hl: ['g3', 'g6'], ok: r => knocked(r, 2) > 0, n: r => knocked(r, 2), ng: () => 'knock.ng', help: true },
+    // a knocked disc sandwiches: black f4 knocked on to e4 closes d4 c4 against b4 (a4 behind keeps the row from sliding away)
+    { id: 'push', kind: 'shot', board: [['b4 f4', 1], ['a4 c4 d4', 2]], hl: ['f4'], ok: r => r.steps.some(s => s.wave === 1), n: r => r.by[1], ng: () => 'push.ng', help: true },
+    { id: 'water', kind: 'demo', board: [['d5 e4 b7 c7', 1], ['d4 e5 f3', 2]], shots: 'water' },
+    { id: 'house', kind: 'tap', board: [['d4 b6 f3', 1], ['e5 g7 c5', 2]] },
+    { id: 'wall', kind: 'demo', wall: true, board: [['e4 f6 g5', 1], ['e5 f4 b2', 2]], shots: 'wall' },
+    { id: 'end', last: true, end: true },
+  ];
+
+  function start(ctx) {
+    const T3 = ctx.Table3D, E = window.ICE, IRG = window.Atlas3D && Atlas3D.icereversi, I = window.IR_RULES_I18N || { UI: {}, HELLO: {}, VOICE: {} };
+    const lang = ctx.lang, L = Object.assign({}, I.UI.en, I.UI[lang] || {}), VO = Object.assign({}, I.VOICE.en, I.VOICE[lang] || {});
+    const IRT = (window.IR_I18N && (IR_I18N[lang] || IR_I18N.en)) || {}, IRE = (window.IR_I18N && IR_I18N.en) || {};
+    const irt = (k, o) => { let s = IRT[k] != null ? IRT[k] : IRE[k] != null ? IRE[k] : ''; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
+    const T = (k, o) => { let s = VO[k] == null ? '' : VO[k]; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
+    const dbg = {};
+    let stopped = false, step = 0, played = false, busy = false, timers = [], game = null, gWall = null, demoOn = false;
+    const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
+    const sleep = ms => new Promise(r => later(r, ms));
+    const P = () => PAGES[step];
+    const B0 = pg => pg.end ? endBoard() : boardOf(pg.board || []);
+    const rulesOf = wall => ({ house: true, wall: !!wall, chain: false });
+
+    /* ---------- the table: the game's own, driven page by page (a new one only when the wall rule changes) ---------- */
+    const fitNow = () => { if (!game || !T3.fit) return; const d = game.tour.dims, port = innerHeight > innerWidth * 1.1; T3.fit(port ? { w: d.S + .6, d: d.S + 2.6, y: d.Y, pitch: 1.2 } : { w: d.S + 4.6, d: d.S + 6.4, y: d.Y, pitch: 1.12 }); };
+    function ensureGame(wall) {
+      if (game && gWall === !!wall) return;
+      if (game) { try { game.stop(); } catch (e) {} game = null; }
+      gWall = !!wall;
+      game = IRG.start({ Table3D: T3, t: () => '', lang, mode: 'pvp', level: 1, side: 1, size: wall ? 1 : 0, el: ctx.el, hud: null, onEnd() {}, onTurn: null,
+        tour: { onShot: r => shotDone(r), tap: (x, y) => tapAt(x, y), assist: (th, b) => assist(th, b) } });
+      fitNow();
+    }
+    const onResize = () => { fitNow(); lockH(); };
+    addEventListener('resize', onResize);
+
+    // the help: the nearest flick round the player's that does the page's job (rim, angle and power steps), or the player's own
+    function assist(th, b) {
+      const pg = P(); dbg.inTh = th; dbg.outTh = th; if (!pg.help || !pg.ok) return th;
+      const ru = rulesOf(gWall), sim = x => E.simulate(b, 1, x, { rules: ru });
+      if (pg.ok(sim(th))) return th;
+      const m = gWall ? 1 + E.R : E.R, AM = E.DIM.ANG_MAX;
+      let best = null, bd = 1e9;
+      for (let dt = -.6; dt <= .6001; dt += .1) for (let da = -.15; da <= .1501; da += .025) for (let dp = -.2; dp <= .2001; dp += .025) {
+        const t = th.t + dt, a = th.a + da, p = th.p + dp;
+        if (t < m || t > E.N - m || Math.abs(a) > AM || p < .02 || p > 1) continue;
+        const d = Math.abs(dt) / .6 + Math.abs(da) / .15 + Math.abs(dp) / .2; if (d >= bd) continue;
+        const x = { s: th.s, t, a, p }; if (pg.ok(sim(x))) { best = x; bd = d; }
+      }
+      dbg.outTh = best || th; return best || th;
+    }
+    // the two 'mistakes' and the two wall flicks, found by search so they keep working if the physics is retuned (the 2D tour's)
+    function waterShots(b) {
+      const ru = rulesOf(false); let lost = null, own = null;
+      for (let p = .75; p > .3 && !lost; p -= .05) { const th = { s: 3, t: 7.5, a: 0, p }, r = E.simulate(b, 1, th, { rules: ru }); if (r.cell < 0 && !r.fell.some(f => f.sq >= 0)) lost = th; }
+      for (let p = .9; p > .3 && !own; p -= .05) for (const a of [0, .03, -.03, .06, -.06]) { const th = { s: 3, t: 6.5, a, p }, r = E.simulate(b, 1, th, { rules: ru }); if (knocked(r, 1)) { own = th; break; } }
+      return [lost, own].filter(Boolean);
+    }
+    function wallShots(b) {
+      const ru = rulesOf(true); let bounce = null, hole = null;
+      for (let p = .95; p > .4 && !bounce; p -= .025) for (const tt of [2.5, 5.5, 6.5]) { const th = { s: 0, t: tt, a: 0, p }, r = E.simulate(b, 1, th, { rules: ru, frames: true }); if (r.cell >= 0 && !r.fell.length && r.moves.length === 1 && r.events.some(e => e.k === 'wall') && (r.cell >> 3) < 6) { bounce = th; break; } }
+      const q = 9, X = E.cellX(q), Y = E.cellY(q);
+      for (const tt of [6.2, 5.6, 6.6, 5]) { if (hole) break; const x0 = tt, y0 = E.N + E.R, a = Math.atan2(X - x0, -(Y - y0));
+        for (let p = .9; p > .35 && !hole; p -= .025) for (const da of [0, .01, -.01, .02, -.02]) { const th = { s: 2, t: tt, a: a + da, p }, r = E.simulate(b, 1, th, { rules: ru }); if (r.cell >= 0 && r.fell.length === 1 && r.fell[0].sq === q && r.moves.length === 1) { hole = th; break; } } }
+      return [bounce, hole].filter(Boolean);
+    }
+
+    /* ---------- the guide panel (the shared .rgd look of every tour) ---------- */
+    const el = document.createElement('div'); el.className = 'rgd'; el.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    el.innerHTML = `<div class="rgd-in"><div class="pic"><img src="${GUIDE}" alt=""></div><div class="bub"><div class="urm" role="status" aria-live="polite"></div><div class="nm">${L.name}<span class="pg"></span></div><div class="tx"></div><div class="cnt"></div></div></div>
+      <div class="rgd-act"><button type="button" class="btn ghost sm" data-a="back">◀ ${L.back}</button><span class="dots"></span><button type="button" class="btn big" data-a="next">${L.next} ▶</button></div>`;
+    ctx.panel.appendChild(el);
+    const $ = s => el.querySelector(s);
+    $('.dots').innerHTML = PAGES.map(() => '<i></i>').join('');
+    const css = document.createElement('style');
+    css.textContent = '.rgd .urm{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}.rgd .urm.on{opacity:1;transform:none}'
+      + '.rgd .urm span{background:#fff0ee;color:#c23a2a;border:2px solid #f3c4bc;border-radius:14px;padding:6px 14px;font:800 14px/1.4 var(--round,inherit);box-shadow:0 6px 16px -8px rgba(120,30,0,.5);text-align:center}'
+      + '.rgd .urh{display:grid;gap:6px;font-size:14px;line-height:1.6;color:#4a4f66}.rgd .urh .tg{display:flex;gap:6px;flex-wrap:wrap}.rgd .urh .tg span{padding:2px 10px;border-radius:99px;background:#e8f3fb;border:1.5px solid #b9d9ef;font-size:12.5px;font-weight:700}'
+      + '.rgd .urt{background:#fff3c4;color:#7a4a00;border:2px solid #f0c24a;font-weight:900;box-shadow:0 3px 0 #e6b43a;animation:irP 1.6s ease-in-out infinite}@keyframes irP{50%{box-shadow:0 3px 0 #e6b43a,0 0 0 5px rgba(240,194,74,.28)}}'
+      + '@media (max-width:600px) and (max-height:720px){.rgd .tx{font-size:13.5px;line-height:1.55;min-height:0}.rgd .cnt{margin-top:4px}}';
+    document.head.appendChild(css);
+    // the guide's voice: a soft blip as the words type out (every guided course has it — common rule)
+    let ACx = null;
+    const blip = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return; ACx = ACx || window.__atlasAC || new (window.AudioContext || window.webkitAudioContext)(); if (ACx.state === 'suspended') ACx.resume(); const f = 430 + Math.random() * 200, t = ACx.currentTime, o = ACx.createOscillator(), g = ACx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (Math.random() < .5 ? 1.25 : .82), t + .06); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .07); o.connect(g); g.connect(ACx.destination); o.start(t); o.stop(t + .08); } catch (e) {} };
+    let typeT = 0;
+    function say(html) {
+      const tx = $('.tx'); tx.innerHTML = window.TapWord ? TapWord.fix(html) : html; clearInterval(typeT);
+      const nodes = []; (function walkN(nd) { nd.childNodes.forEach(c => { if (c.nodeType === 3) nodes.push([c, c.textContent]); else walkN(c); }); })(tx);
+      nodes.forEach(([nd]) => { nd.textContent = ''; });
+      let ni = 0, ci = 0, bc = 0;
+      typeT = setInterval(() => { if (stopped) return clearInterval(typeT); for (let q = 0; q < 3; q++) { if (ni >= nodes.length) return clearInterval(typeT); const [nd, s] = nodes[ni]; const ch = s[ci]; nd.textContent = s.slice(0, ++ci); if (ch && !/[\s、。，．,.!?！？…—「」（）()]/.test(ch) && ++bc % 3 === 0) blip(); if (ci >= s.length) { ni++; ci = 0; } } }, 22);
+      tx.onclick = () => { clearInterval(typeT); nodes.forEach(([nd, s]) => { nd.textContent = s; }); };
+      const pic = $('.pic'); pic.classList.remove('talk'); void pic.offsetWidth; pic.classList.add('talk');
+    }
+    const cnt = html => { $('.cnt').innerHTML = html || ''; msg(''); };
+    const tag = (html, bg, col) => `<span class="tag" style="white-space:normal;height:auto;line-height:1.35;display:inline-block${bg ? `;background:${bg};color:${col}` : ''}">${html}</span>`;
+    const task = html => `<span class="tag urt" style="white-space:normal;height:auto;line-height:1.4;display:inline-block;background:#fff3c4;color:#7a4a00;border:2px solid #f0c24a">${html}</span>`;
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const chips = () => `<div class="urh"><div class="tg"><span>📍 ${esc(irt('intro.origin'))}</span><span>👥 ${esc(irt('intro.players'))}</span><span>⏱ ${esc(irt('intro.time'))}</span></div></div>`;
+    const endCap = () => { const b = endBoard(), [x, o] = E.points(b, rulesOf(false)); return irt('tr.end.cap', { b: x, w: o, c: irt(x > o ? 'black' : 'white') }); };
+    let msgT = 0;
+    function msg(html) { const m = $('.urm'); clearTimeout(msgT); m.innerHTML = html || ''; m.classList.toggle('on', !!html); if (html) msgT = setTimeout(() => m.classList.remove('on'), 3400); }
+    const SNDbad = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return; const C = ACx = ACx || window.__atlasAC || new (window.AudioContext || window.webkitAudioContext)(), t = C.currentTime, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(220, t + .22); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .26); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + .28); } catch (e) {} };
+    const SNDgood = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return; const C = ACx = ACx || window.__atlasAC || new (window.AudioContext || window.webkitAudioContext)(), t0 = C.currentTime; [660, 880, 1320].forEach((f, i) => { const t = t0 + i * .07, o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + .27); }); } catch (e) {} };
+    function ng(text) { msg(`<span>${text}</span>`); SNDbad(); const b = $('.bub'); if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 }); }
+    const waiting = () => P().id !== 'intro' && !P().last && !played;
+    function buttons() {
+      const pg = P(), wait = waiting();
+      $('[data-a=back]').style.visibility = step ? '' : 'hidden';
+      const nx = $('[data-a=next]');
+      nx.textContent = (window.TapWord ? TapWord.fix : x => x)(pg.last ? L.start + ' ▶' : wait ? (pg.kind === 'demo' ? L.watch : L.tapIt) : L.next + ' ▶');
+      const hold = wait && (pg.kind !== 'demo' || demoOn); nx.disabled = hold; nx.classList.toggle('wait', hold);
+      $('.dots').querySelectorAll('i').forEach((d, i) => d.className = i === step ? 'on' : i < step ? 'done' : '');
+      $('.pg').textContent = `${step + 1} / ${PAGES.length}`;
+      let ag = el.querySelector('[data-a=again]');
+      if (pg.last && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
+      if (!pg.last && ag) ag.remove();
+    }
+    const bodyOf = pg => pg.id === 'intro' ? (I.HELLO[lang] || I.HELLO.en) : `<b>${T(pg.id + '.t')}</b>　${T(pg.id + '.b', { n: E.STOCK, s: E.SWEEP })}`;
+    let lockW = 0;
+    function lockH() {
+      const bub = $('.bub'), tx = $('.tx'), cn = $('.cnt'), w = bub.clientWidth; if (!w || w === lockW) return; lockW = w;
+      const keep = [tx.innerHTML, cn.innerHTML]; bub.style.minHeight = ''; let mx = 0;
+      const meas = (t, c) => { tx.innerHTML = t; cn.innerHTML = c; mx = Math.max(mx, bub.offsetHeight); };
+      meas(bodyOf(PAGES[0]), chips());
+      PAGES.forEach(pg => { if (pg.id === 'intro') return; if (pg.last) return meas(bodyOf(pg), tag('🏁 ' + esc(endCap()))); [task(`👆 ${T(pg.id + '.k')}`), tag(`✓ ${T(pg.id + '.ok', { n: 3 })}`)].forEach(c => meas(bodyOf(pg), c)); });
+      tx.innerHTML = keep[0]; cn.innerHTML = keep[1]; bub.style.minHeight = mx + 'px';
+    }
+
+    /* ---------- pages ---------- */
+    function setPage() {
+      const pg = P();
+      game.tour.set(B0(pg), { targets: !!pg.targets, hl: (pg.hl || []).map(cellOf), play: pg.kind === 'shot' && !played, n: 2 });
+    }
+    function go(nn) {
+      step = Math.max(0, Math.min(PAGES.length - 1, nn)); played = false; busy = false; demoOn = false;
+      timers.forEach(clearTimeout); timers = [];
+      const pg = P(); lockH(); cnt('');
+      ensureGame(pg.wall); setPage();
+      say(bodyOf(pg));
+      if (pg.id === 'intro') cnt(chips());
+      else if (pg.last) cnt(tag('🏁 ' + esc(endCap()), '#e8f3fb', '#1f5a8a'));
+      else cnt(task(`👆 ${T(pg.id + '.k')}`));
+      buttons();
+    }
+    function ok(key, o) {
+      played = true; busy = false; demoOn = false; cnt(tag(`✓ ${T(key, o)}`, '#e8f8ee', '#16784a')); SNDgood(); buttons();
+      if (!P().last) {
+        const s0 = step, ms = 1800 + Math.min(3200, T(key, o).replace(/<[^>]+>/g, '').length * 45);
+        if (window.AtlasRgdTimer) AtlasRgdTimer($('[data-a=next]'), ms, () => step === s0);
+        later(() => { if (step === s0 && played) go(step + 1); }, ms);
+      }
+    }
+    function shotDone(r) {
+      if (stopped) return;
+      const pg = P(), s0 = step; if (pg.kind !== 'shot' || played) return;
+      if (pg.ok(r)) return ok(pg.id + '.ok', { n: pg.n ? pg.n(r) : 0 });
+      ng(T(pg.ng(r)));
+      later(() => { if (step === s0 && !played) setPage(); }, 1500);
+    }
+    function tapAt(x, y) {
+      const pg = P(); if (stopped || played) return;
+      if (pg.kind === 'demo') return demo();
+      if (pg.kind !== 'tap') return;
+      if (x < 0 || y < 0 || x >= E.N || y >= E.N) return;
+      const q = Math.floor(y) * 8 + Math.floor(x), b = B0(pg); if (!b[q]) return;
+      if (E.HOUSE[q] === 3) ok('house.ok'); else ng(T('house.ng', { n: E.HOUSE[q] }));
+    }
+    async function demo() {
+      const pg = P(); if (demoOn || played || pg.kind !== 'demo') return;
+      demoOn = true; buttons(); cnt('');
+      const s0 = step, b0 = B0(pg), list = pg.shots === 'wall' ? wallShots(b0) : waterShots(b0);
+      for (const th of list) {
+        if (stopped || step !== s0) return;
+        setPage(); await sleep(450); if (stopped || step !== s0) return;
+        await game.tour.show(th); if (stopped || step !== s0) return;
+        await sleep(900);
+      }
+      if (stopped || step !== s0) return;
+      ok(pg.id + '.ok');
+    }
+    $('[data-a=next]').onclick = () => { if (P().last) ctx.onStart(); else if (P().kind === 'demo' && !played) demo(); else go(step + 1); };
+    $('[data-a=back]').onclick = () => { if ((!step || P().last) && ctx.onExit) ctx.onExit(); else if (step) go(step - 1); };   // (the last page's もどる: back to the 3D view — the common rule, 2026-11-17)
+    const onKey = e => {
+      if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.stopPropagation(); e.preventDefault(); const nx = $('[data-a=next]'); if (!nx.disabled && !(e.key === 'ArrowRight' && P().last)) nx.click(); }
+      else if (e.key === 'ArrowLeft') { e.stopPropagation(); e.preventDefault(); if (step) go(step - 1); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    requestAnimationFrame(() => el.classList.add('on'));
+    ensureGame(false); if (T3.play) T3.play(true); fitNow(); game.tour.set(B0(PAGES[0]), {});
+    say('…'); buttons();
+    later(() => go(0), 300);
+    const sess = {
+      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
+      panel: el,
+      _debug: { dbg, step: () => step, played: () => played, go, game: () => game, demo, assist: th => assist(th, game.tour.G().board) },
+    };
+    window.__rulesSess = sess;
+    return sess;
+  }
+  window.AtlasRules = window.AtlasRules || {};
+  window.AtlasRules.icereversi = { start };
+})();
