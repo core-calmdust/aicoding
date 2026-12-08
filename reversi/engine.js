@@ -1298,6 +1298,26 @@ function decodeBook(buf) {
   return map;
 }
 function setBook(obj) { BOOK = obj && (obj instanceof ArrayBuffer || ArrayBuffer.isView(obj)) ? decodeBook(obj) : obj; }
+// The book's values near the start lean to one side: from the first position the book's own best line is not the drawn line (the first
+// position is a draw with best play), so the first position reads -1.5 for black. Measured against Egaroucid level 16 on the book's
+// positions (tools/book-audit.js --bias, book v6): up to move 10 the positions the book values between that and 0 for black are worth
+// about 0 (moves 0-6: 44 positions, the judge 0.0 on average), the ones it values well below that or above 0 are about right.
+// The values that are REPORTED (think's score for a book move, analyze's values of book moves) are therefore drawn towards 0 inside that
+// band: for black, with r the first position's book value, a value in [r, 0] reads 0, one in (r - T, r), T = 1, rises from its own value to 0,
+// the others are unchanged; the full amount up to move 10, 0.7 of it at moves 11-12, nothing from move 13 (there the book's values agree
+// with the judge). Which move is played does not change. BOOKFIX.on = false reports the book's values as they are.
+const BOOKFIX = { on: true, W: [[10, 1], [12, 0.7]], T: 1 };
+function bookShown(v, empties, toMove) {
+  if (!BOOKFIX.on || !(BOOK instanceof Map)) return v;
+  if (BOOK.root === undefined) { const r = bookLookup(0x10000000, 0x8, 0x08000000, 0x10); BOOK.root = r && r.length ? r[0].score : 0; }
+  const ply = 60 - empties; let w = 0; for (const [p, x] of BOOKFIX.W) if (ply <= p) { w = x; break; }
+  if (!w || !BOOK.root) return v;
+  const sg = (toMove === 1 ? 1 : -1) * (BOOK.root < 0 ? 1 : -1), r = -Math.abs(BOOK.root), T = BOOKFIX.T;   // (as if the book leaned against black)
+  let b = sg * v;
+  if (b >= 0 || b <= r - T) return v;
+  b = b >= r ? b * (1 - w) : b - r * w * (1 - (r - b) / T);
+  return sg * b || 0;
+}
 
 /**
  * think(cells, toMove, opts) -> {move, score, depth, nodes, exact, ms}
@@ -1424,7 +1444,7 @@ function think0(cells, toMove, opts, onProgress) {
       //  different games. Off: no level sets it yet; its effect on the strength is to be measured, tools/edax-anchor.js --bme.)
       const be = opts.bookEarly || lv.bme, top = bk[0].score, margin = be && pc(pl | ol) + pc(ph | oh) - 4 < be[1] ? be[0] : opts.bookMargin ?? lv.bm ?? 0.8;   // (lv.bm: Lv.22-36 pick within 0.3 discs of the best — 2026-11-18)
       const c = bk.filter(x => x.score >= top - margin && moves.includes(x.move));
-      if (c.length) { const r = (opts.random || Math.random)(); const pick = c[Math.floor(r * c.length)]; return { move: pick.move, score: pick.score, depth: 0, nodes: 0, ms: Date.now() - t0, book: true }; }
+      if (c.length) { const r = (opts.random || Math.random)(); const pick = c[Math.floor(r * c.length)]; return { move: pick.move, score: bookShown(pick.score, 64 - pc(pl | ol) - pc(ph | oh), toMove), depth: 0, nodes: 0, ms: Date.now() - t0, book: true }; }
     }
   }
   const empties = 64 - pc(pl | ol) - pc(ph | oh);
@@ -1737,7 +1757,7 @@ function analyze(cells, toMove, opts, onProgress) {
   const bk = BOOK instanceof Map && !opts.noBook ? bookLookup(pl, ph, ol, oh) : null;
   const withBook = list => {
     if (!bk || !bk.length) return list;
-    const mp = new Map(bk.map(x => [x.move, x.score])), cap = bk[0].score - (BOOK.window || 3);
+    const mp = new Map(bk.map(x => [x.move, bookShown(x.score, empties, toMove)])), cap = bookShown(bk[0].score, empties, toMove) - (BOOK.window || 3);
     return list.map(x => mp.has(x.move) ? Object.assign({}, x, { score: mp.get(x.move), book: true }) : Object.assign({}, x, { score: Math.min(x.score, cap) }));
   };
   try {
@@ -1765,7 +1785,7 @@ function searchMove(cells, toMove, move, depth, alpha, beta, mode, dl) {
   } catch (e) { if (e === ABORT) return null; throw e; }
 }
 const API = {
-  LAZY, CLOCK, think, analyze, searchMove, setWeights, setWeightsGz, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
+  LAZY, CLOCK, BOOKFIX, bookShown, think, analyze, searchMove, setWeights, setWeightsGz, setBook, bookLookup, bookCanon, decodeBook, clearTT, toBits, legalList, childOf, featureIndices,
   evalHand, evaluate: (a, b, c, d) => evaluate(a, b, c, d), search, solve, finalScore, pc,
   get nodes() { return nodes; }, set deadline(v) { deadline = v; },
   TUNE, MPC, get NINST() { return NINST; }, NEXT, get PS_V1() { return PS_V1; }, get PS_V2() { return PS_V2; }, get PHASE_SIZE() { return PHASE_SIZE; }, get PATTERNS() { return PATTERNS; }, get PATTERN_SET() { return PATTERN_SET; }, get WINFO() { return WINFO; }, get USE_EXT() { return USE_EXT; }, get NPHASE() { return NPHASE; }, useSet: k => setupPatterns(SETS[k], k), LEVELS, NLEVELS, SCALE,
