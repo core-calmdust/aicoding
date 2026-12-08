@@ -9,6 +9,9 @@
 #   --eg G: the vectors' table in G copies, one per band of 60/G phases (more parameters, the same work per evaluation)
 #   --nb N: the fully connected part in N copies (default 15 = one per 4 phases);  --noext: without the 4 extras (mobility…)
 #   --qat QA: train with the vectors rounded to 8 bits (value × QA, clipped to ±127), as pnet-export.py --bits 8 stores them
+#   --teacher T.pt --tdim D --thid H [--tnb N] [--teg G] [--tmix A]: distillation (2026-12-09) — a large network (T.pt, trained
+#          by this script with those sizes, never shipped) gives the targets: A × the teacher's value + (1 − A) × the game's
+#          result (A default 1). The teacher runs on the GPU batch by batch, so any amount of data can be used.
 #   --seq: read train.x from the start in blocks of 64 batches, shuffled inside a block (a large file from rvx, which
 #          has the plies mixed; without it every batch is drawn at random from the whole file — fine when it fits in memory)
 # Needs train.x / valid.x (netz-conv.js) in the current folder; --ref ref: ref.x + ref.ref from netz-ref.js (Edax's values).
@@ -45,17 +48,26 @@ def nfeats(r):                                # the network's rows: the band's c
 def tab(r):                                   # the tables' value, in discs
     idx,ph=feats(r); return (w[ph[:,None],idx].sum(1)+w[ph,PS-1])/32.0
 class Net(torch.nn.Module):
-    def __init__(s):
+    def __init__(s,D=D,H=H,NB=NB,EG=EG,QAT=QAT):
         super().__init__()
+        s.D,s.H,s.NB,s.EG,s.QAT=D,H,NB,EG,QAT
         s.emb=torch.nn.Embedding(PS*EG,D); torch.nn.init.normal_(s.emb.weight,0,0.05)
         s.l1=torch.nn.Linear(D,H*NB); s.l2=torch.nn.Linear(H,NB); s.sk=torch.nn.Linear(D,NB); s.bias=torch.nn.Parameter(torch.zeros(NPH))
     def forward(s,idx,ph):
         e=s.emb(idx)
-        if QAT: e=e+(torch.round(torch.clamp(e,-127/QAT,127/QAT)*QAT)/QAT-e).detach()
-        a=e.sum(1); x=torch.clamp(a,0,1)**2; b=ph*NB//NPH; n=len(ph); ar=torch.arange(n,device=ph.device)
-        h=torch.clamp(s.l1(x).view(n,NB,H)[ar,b],0,1)
+        if s.QAT: e=e+(torch.round(torch.clamp(e,-127/s.QAT,127/s.QAT)*s.QAT)/s.QAT-e).detach()
+        a=e.sum(1); x=torch.clamp(a,0,1)**2; b=ph*s.NB//NPH; n=len(ph); ar=torch.arange(n,device=ph.device)
+        h=torch.clamp(s.l1(x).view(n,s.NB,s.H)[ar,b],0,1)
         return ((h*s.l2.weight[b]).sum(1)+s.l2.bias[b]+s.sk(a)[ar,b])*16+s.bias[ph]
 net=Net()
+TEACH=opt('teacher',''); TMIX=opt('tmix',1.0); teacher=None
+if TEACH:
+    TEG=opt('teg',1); teacher=Net(opt('tdim',256),opt('thid',32),opt('tnb',15),TEG,0)
+    teacher.load_state_dict(torch.load(TEACH,map_location='cpu')); teacher.to(DEV).eval()
+    for p_ in teacher.parameters(): p_.requires_grad_(False)
+    def tfeats(r):                            # the teacher's rows (its own band copies; the extras always in: --noext is not for a teacher)
+        idx,ph=feats(r); return idx+(ph*TEG//NPH)[:,None]*PS, ph
+    print('teacher',TEACH,'dim',teacher.D,'hidden',teacher.H,'groups',teacher.NB,'bands',TEG,'mix',TMIX,flush=True)
 if INIT: net.load_state_dict(torch.load(INIT,map_location='cpu'))
 net.to(DEV)
 T=lambda a: torch.tensor(a,device=DEV)
@@ -93,6 +105,8 @@ for s in range(STEPS+1):
     else: r=TR[np.sort(np.random.randint(0,len(TR),BATCH))]
     idx,ph=nfeats(r)
     y=T(r['t'].astype(np.float32)-(tab(r).astype(np.float32) if RES else 0))
+    if teacher is not None:
+        with torch.no_grad(): ti,tp=tfeats(r); y=TMIX*teacher(T(ti),T(tp))+(1-TMIX)*y
     opt_.zero_grad(); loss=((net(T(idx),T(ph))-y)**2).mean(); loss.backward(); opt_.step(); sched.step()
     if s%4000==3999: torch.save(net.state_dict(),OUT+'.pt')
 torch.save(net.state_dict(),OUT+'.pt')
