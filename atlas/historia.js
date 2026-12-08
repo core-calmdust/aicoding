@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1020,6 +1020,18 @@
       body += `<circle cx="${o}" cy="${o}" r="${2.65 * k}" fill="${s.red || '#b8241c'}"/><circle cx="${o}" cy="${o}" r="${1.75 * k}" fill="#141210"/>`;
       const PC = { a: ['#b3312a', '#6a1410'], b: ['#221d1a', '#000'], s: ['#b3312a', '#ffd34d'] };
       pcs(s.pcs).forEach(([x, y, c], i) => { const [f, st2] = PC[c] || PC.a, R = 1.5875 * k; body += `<g class="pc" style="--d:${dd + 500 + i * 90}ms"><circle cx="${X(x)}" cy="${X(y)}" r="${R}" fill="${f}" stroke="${st2}" stroke-width="${c === 's' ? 2 : 1.2}"/><circle cx="${X(x)}" cy="${X(y)}" r="${R * .55}" fill="none" stroke="${st2}" stroke-width=".7" opacity=".6"/></g>`; });
+      (s.arrows || []).forEach(([a, b, c2, d2], i) => { body += `<path class="ar" pathLength="1" style="--d:${dd + (s.pcs || []).length * 90 + 700 + i * 300}ms" d="M${X(a)} ${X(b)}L${X(c2)} ${X(d2)}" marker-end="url(#hsArr2)"/>`; });
+    } else if (T === 'icereversi') {   // カーリングリバーシ (2026-12-09): the 8 × 8 slab of ice floating in its water — the house (the 3-point red
+      // ring, the 2-point blue one), discs at cells "x,y,c" (cell centres x + .5; c: b black | w white | f a falling disc, faded),
+      // arrows [[x0, y0, x1, y1]] in cells (a flick from outside the edge: −0.4 / 8.4)
+      const S = 28, M = 1.4, B = (8 + 2 * M) * S; W = H = B + PD * 2 - 20; const o = PD - 10 + M * S, X = v => o + v * S;
+      body += `<rect x="${PD - 10}" y="${PD - 10}" width="${B}" height="${B}" rx="22" fill="#0e3a57"/><rect x="${PD - 10 + 6}" y="${PD - 10 + 6}" width="${B - 12}" height="${B - 12}" rx="18" fill="none" stroke="#5fc3e8" stroke-opacity=".28" stroke-width="2"/>`;
+      body += `<rect x="${X(-.12)}" y="${X(-.12)}" width="${8.24 * S}" height="${8.24 * S}" rx="4" fill="#7fd1ef" opacity=".35"/><rect x="${X(0)}" y="${X(0)}" width="${8 * S}" height="${8 * S}" rx="2" fill="#f2f8fc"/>`;
+      body += `<circle class="dl" pathLength="1" style="--d:${dd}ms" cx="${X(4)}" cy="${X(4)}" r="${2.2 * S}" fill="rgba(90,150,230,.16)" stroke="#4f86d6" stroke-width="1.4"/><circle class="dl" pathLength="1" style="--d:${dd + 150}ms" cx="${X(4)}" cy="${X(4)}" r="${S}" fill="rgba(230,90,90,.18)" stroke="#d95454" stroke-width="1.4"/>`;
+      for (let i = 1; i < 8; i++) body += ln(X(i), X(0), X(i), X(8), 'gl', dd + 200 + i * 20) + ln(X(0), X(i), X(8), X(i), 'gl', dd + 200 + i * 20);
+      const R = .4 * S;
+      pcs(s.pcs).forEach(([x, y, c], i) => { const f = c === 'f', fill = c === 'b' ? '#1d1f24' : '#f4f2ec', st2 = c === 'b' ? '#000' : '#a9adb4';
+        body += `<g class="pc" style="--d:${dd + 500 + i * 90}ms"${f ? ' opacity=".45"' : ''}><circle cx="${X(+x + .5)}" cy="${X(+y + .5)}" r="${R}" fill="${f ? '#f4f2ec' : fill}" stroke="${st2}" stroke-width="1.2"/>${f ? `<circle cx="${X(+x + .5)}" cy="${X(+y + .5)}" r="${R * 1.6}" fill="none" stroke="#bfe9ff" stroke-width="1.2" stroke-dasharray="3 3"/>` : ''}</g>`; });
       (s.arrows || []).forEach(([a, b, c2, d2], i) => { body += `<path class="ar" pathLength="1" style="--d:${dd + (s.pcs || []).length * 90 + 700 + i * 300}ms" d="M${X(a)} ${X(b)}L${X(c2)} ${X(d2)}" marker-end="url(#hsArr2)"/>`; });
     } else if (T === 'hockey') {   // table hockey: the rink upright (40 × 62 cm), goal slots at the ends, mallets / pucks at cm "x,y,c" (c: r red mallet | y yellow | p puck)
       const k = 4.2, FW = 40, FL = 62, FR = 2.4; W = (FW + 2 * FR) * k + PD * 2 - 20; H = (FL + 2 * FR) * k + PD * 2 - 20; const ox = W / 2, oy = H / 2, X = v => ox + v * k, Yy = v => oy + v * k;
