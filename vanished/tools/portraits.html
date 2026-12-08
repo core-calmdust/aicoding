@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Dev tool (消えた所蔵品): the suspects and the computer detectives as plush figures, built with the bosses' builder
+     (AtlasBoss3D.build, atlas/avatars/sp-boss.js) and the same camera / lights as atlas/tools/bosses.html.
+     ?id=<id>&t=<tier> → window.SHOT (a 640 px PNG). Run: node vanished/tools/shot.js 'vanished/tools/portraits.html?id=curator' out.png
+     The figures (VN_FIG below) are described in claude/vanished-spec.md. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body>
+<script src="../../atlas/vendor/three-r187.min.js"></script>
+<script src="../../atlas/vendor/three-compat.js"></script>
+<script src="../../atlas/table3d.js"></script>
+<script src="../../atlas/icons3d.js"></script>
+<script src="../../atlas/avatars3d.js"></script>
+<script src="../../atlas/npc/roster.js"></script>
+<script src="../../atlas/avatars/sp-boss.js"></script>
+<script>
+(function () {
+  const B = window.AtlasBoss3D, k = B.kit, T = k.T, { blob, pl, fixed, cyl, tor, put, mesh, K } = k;
+  // props of this game
+  B.PROPS.vnLens = c => { const g = new T.Group(); put(g, tor(.17, .035, fixed(0xc8a050, { rough: .3 })), [0, .32, 0]); const gl = mesh(new T.CircleGeometry(.16, 28), fixed(0xcfe8ff, { rough: .05 })); gl.material.transparent = true; gl.material.opacity = .45; put(g, gl, [0, .32, .01]); put(g, cyl(.035, .04, .34, pl(0x5a341c), 10), [0, 0, 0]); return g; };
+  B.PROPS.vnLight = c => { const g = new T.Group(); put(g, cyl(.06, .06, .42, fixed(0x2a2e36, { rough: .4 }), 14), [0, .1, 0]); put(g, cyl(.1, .07, .14, fixed(0x3a3f48, { rough: .35 }), 18), [0, .36, 0]); blob(g, fixed(0xfff6c0, { glow: .5 }), [0, .44, 0], [.08, .02, .08]); return g; };
+  B.PROPS.vnBrush = c => { const g = new T.Group(); put(g, cyl(.025, .03, .5, pl(0xc8783a), 8), [0, .2, 0]); put(g, cyl(.035, .035, .08, fixed(0xc0c4cc, { rough: .3 }), 10), [0, .48, 0]); put(g, k.cone(.045, .14, pl(0x2a6a9a), 10), [0, .6, 0]); return g; };
+  B.PROPS.vnKeys = c => { const g = new T.Group(); put(g, tor(.12, .025, fixed(0xd8b050, { rough: .3 })), [0, .1, 0]); [-1, 0, 1].forEach(s => { put(g, cyl(.018, .018, .26, fixed(0xd8b050, { rough: .3 }), 6), [s * .07, -.08, .02], [0, 0, s * .3]); blob(g, fixed(0xd8b050), [s * .1, -.2, .02], [.035, .02, .02]); }); return g; };
+  B.PROPS.vnPad = c => { const g = new T.Group(); K.sq(g, fixed(0x8a2a2a, { rough: .6 }), [0, 0, 0], [.3, .4, .05], .2); K.sq(g, fixed(0xfff8e8), [0, -.02, .03], [.26, .34, .02], .1); put(g, cyl(.015, .015, .36, pl(0xe8c040), 6), [.18, .02, .05], [0, 0, .3]); return g; };
+  B.PROPS.vnCane = c => { const g = new T.Group(); put(g, cyl(.03, .03, 1.1, fixed(0x1a1410, { rough: .2 }), 10), [0, .2, 0]); blob(g, fixed(0xd8b050, { rough: .25 }), [0, .78, 0], .08); return g; };
+  B.HATS.vnDeer = (g, c) => { const m = pl(c[0] || 0x9a7a4a); blob(g, m, [0, .14, 0], [.54, .3, .54]); blob(g, m, [0, .04, .5], [.28, .04, .2]); blob(g, m, [0, .04, -.5], [.28, .04, .2]); [-1, 1].forEach(s => blob(g, m, [s * .5, .0, 0], [.08, .2, .18])); blob(g, pl(c[1] || 0x5a3a20), [0, .42, 0], .05); };
+  B.HATS.vnPeak = (g, c) => { const m = pl(c[0] || 0x2a3a6a); blob(g, m, [0, .16, 0], [.54, .24, .54]); blob(g, fixed(0x1a1d22, { rough: .3 }), [0, .03, .48], [.36, .03, .24]); blob(g, fixed(0xd8b050), [0, .2, .5], [.08, .08, .02]); };
+  // m = { a: animal, c: [body, face, accent], hat, hc, held, ex }  (hats show from tier 1, the outfit extras from tier 2: we draw tier 2)
+  const FIG = {
+    // suspects
+    curator: { a: 'fox', c: [0xd8823a, 0xfff4e6, 0x7a4ab0], hat: 'beret', hc: [0x7a4ab0], held: 'book', ex: ['glasses', 'scarf'], sc: 0x7a4ab0 },
+    guard: { a: 'dog', c: [0x9a7450, 0xf4e6d0, 0x2a4a8a], hat: 'vnPeak', hc: [0x2a3a6a], held: 'vnLight', ex: ['collar'], cc: 0x2a4a8a },
+    restorer: { a: 'beaver', c: [0xb86a34, 0xf6e0c4, 0x2a8a5a], hat: 'bandana', hc: [0x2a8a5a], held: 'vnBrush', ex: ['glasses'] },
+    janitor: { a: 'tanuki', c: [0x7e7468, 0xf4ece0, 0xd8a030], hat: 'cap', hc: [0xd8a030], held: 'broom', ex: ['scarf'], sc: 0xd8a030 },
+    donor: { a: 'bird', c: [0x1a8a9a, 0xe8f4f0, 0x1a9aa0], hat: 'tophat', hc: [0x1a2a38, 0xd8b050], held: 'vnCane', ex: ['crest', 'monocle', 'ruff'], beak: 0xe8b040 },
+    director: { a: 'elephant', c: [0xa8aab8, 0xf4eee6, 0xb8283a], hat: 'tophat', hc: [0x2a2a38, 0xb8283a], held: 'vnKeys', ex: ['monocle', 'cape'], cape: 0xb8283a },
+    // computer detectives
+    d1: { a: 'penguin', c: [0x2a2e3a, 0xf6f4ee, 0x3a7ad8], hat: 'vnDeer', hc: [0x9a7a4a], held: 'vnLens', ex: ['scarf'], sc: 0x3a7ad8, beak: 0xf0a030 },
+    d2: { a: 'squirrel', c: [0x8a6650, 0xfff0dc, 0x3aa86a], hat: 'beret', hc: [0x3aa86a], held: 'vnPad', ex: ['glasses'] },
+    d3: { a: 'panda', c: [0xf6f4f0, 0xffffff, 0xe8b830], hat: 'tophat', hc: [0x2a2a30, 0xe8b830], held: 'vnLens', ex: ['scarf'], sc: 0xe8b830 },
+    d4: { a: 'cat', c: [0xf4f0e8, 0xfffaf2, 0xd83a7a], hat: 'vnDeer', hc: [0x6a5a4a], held: 'vnPad', ex: ['scarf'], sc: 0xd83a7a },
+    d5: { a: 'mouse', c: [0xa8a0a0, 0xfff0f0, 0x8a5ad8], hat: 'cap', hc: [0x8a5ad8], held: 'vnLens', ex: ['glasses'] },
+  };
+  window.VN_FIG = FIG;
+  Object.keys(FIG).forEach(id => Avatars3D.define('vn-' + id, { name: { ja: id, en: id }, build: (o, t) => B.build({ m: FIG[id], rank: .3, game: 'vanished' }, t), v: [{ acc: [] }, { acc: [] }, { acc: [] }, { acc: [], finish: 'none' }] }));
+  const q = new URLSearchParams(location.search), id = q.get('id') || 'curator', tier = +(q.get('t') || 2), S = +q.get('px') || 640;
+  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setPixelRatio(1); R.setSize(S, S); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
+  document.body.appendChild(R.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x7a5a40, .75));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-7, 16, 9); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); key.shadow.bias = -.0005;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xcfe6ff, .55); rim.position.set(9, 5, -9); scene.add(rim);
+  const g = Avatars3D.make('vn-' + id, tier); scene.add(g);
+  g.rotation.y = .45; g.updateMatrixWorld(true);
+  const box = new THREE.Box3(); g.children.forEach(ch => { if (!ch.userData.fx) box.expandByObject(ch); });
+  const c = box.getCenter(new THREE.Vector3()), r = box.getBoundingSphere(new THREE.Sphere()).radius;
+  const cam = new THREE.PerspectiveCamera(24, 1, .1, 200), dist = r / Math.sin(13 * Math.PI / 180) * .84;
+  cam.position.set(c.x + dist * .04, c.y + dist * .3, c.z + dist * .95); cam.lookAt(c.x, c.y, c.z);
+  setTimeout(() => { R.render(scene, cam); setTimeout(() => { R.render(scene, cam); window.SHOT = R.domElement.toDataURL('image/png'); }, 300); }, 300);
+})();
+</script>
+</body></html>
