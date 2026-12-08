@@ -869,6 +869,62 @@
       [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.09, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
       return g;
     },
+    neonmirror() {   // ネオンミラー (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 neon box at the end of a game —
+      // dark glass tiles in a glossy frame lined with a magenta neon tube, the 24 emitters round it (a shot's number where it went
+      // in and came out, the way-out ones lit in the beam's colour, the unused ones dark with an arrow), the four pieces shown
+      // (a mirror ＼ and ／, a half mirror, a pink mirror) and every shot's beam lit, the one that met the pink mirror turning pink.
+      // (the outcomes are the game's own: neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
+      // shots 18 13 15 11 0 3 5)
+      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
+      const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+      const top = canvasTex('nmTop', 1024, 1024, (c, w, h) => {
+        const gr = c.createRadialGradient(w * .5, h * .45, w * .05, w / 2, h / 2, w * .75); gr.addColorStop(0, '#1d1233'); gr.addColorStop(1, '#0c0716'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        const k = w / W, o = w / 2 - F / 2 * k; c.fillStyle = '#150d26'; rr(c, o - .12 * k, o - .12 * k, (F + .24) * k, (F + .24) * k, .25 * k); c.fill();
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = o + (i + .08) * u * k, y = o + (j + .08) * u * k, s = .84 * u * k, t = c.createLinearGradient(x, y, x, y + s);
+          t.addColorStop(0, '#33264f'); t.addColorStop(1, '#251b3d'); c.fillStyle = t; rr(c, x, y, s, s, .14 * u * k); c.fill(); }
+      });
+      const side = M({ color: 0x1c1230, roughness: .3, clearcoat: .5 }), frame = M({ color: 0x2a1c44, roughness: .25, clearcoat: .6 });
+      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: top, roughness: .3, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .46, d, .1), frame, x, .23, z)));
+      const glowM = (col, emi, k) => M({ color: col, emissive: emi, emissiveIntensity: k, roughness: .3 });
+      const tube = (x0, z0, x1, z1, y, r, m, cap) => { const L = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group(); bg.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); bg.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+        const b = mesh(new TT.CylinderGeometry(r, r, L, 14), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); g.add(bg); };
+      const e = W / 2 - .08, neonF = glowM(0xff3fc8, 0xff1fb0, 1.5);
+      [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]].forEach(([a, b, c2, d]) => tube(a, b, c2, d, .47, .035, neonF));
+      const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
+      const portXY = p => p < N ? [C(p, 0)[0], -LR] : p < 2 * N ? [LR, C(0, p - N)[1]] : p < 3 * N ? [C(N - 1 - (p - 2 * N), 0)[0], LR] : [-LR, C(0, N - 1 - (p - 3 * N))[1]];
+      // a beam's points in cell units, the emitters just outside the grid (−1 or 6) → onto the emitters' line
+      const P2 = ([x, y]) => { const [a, b] = C(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y))); return [x < 0 ? -LR : x >= N ? LR : a, y < 0 ? -LR : y >= N ? LR : b]; };
+      // the emitters: port → [shot number, 'in' | colour out (0 white, 1 pink)]
+      const RES = { 18: [1, 'in'], 1: [1, 0], 10: [1, 0], 13: [2, 'in'], 4: [2, 0], 15: [3, 'in'], 16: [3, 1], 11: [4, 'in'], 2: [4, 1], 0: [5, 'in'], 17: [5, 0], 3: [6, 'in'], 14: [6, 0], 5: [7, 'in'], 7: [7, 0] };
+      const COL = ['#f2f7ff', '#ff4fc8'];
+      const face = (key, draw) => M({ map: canvasTex('nmL' + key, 128, 128, draw), roughness: .3, bump: false });
+      const num = (n, out) => face((out == null ? 'i' : 'o' + out) + n, (c, w) => {
+        c.fillStyle = out == null ? '#0b0d1c' : COL[out]; c.fillRect(0, 0, w, w);
+        if (out == null) { c.strokeStyle = '#f2f7ff'; c.lineWidth = 9; c.beginPath(); c.arc(w / 2, w / 2, w * .4, 0, 7); c.stroke(); }
+        c.fillStyle = out == null ? '#f2f7ff' : '#0b0d1c'; c.font = '700 70px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), w / 2, w / 2 + 4); });
+      const idle = face('idle', (c, w) => { c.fillStyle = '#160e28'; c.fillRect(0, 0, w, w); c.strokeStyle = '#7a5aa8'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(w * .32, w * .42); c.lineTo(w * .5, w * .6); c.lineTo(w * .68, w * .42); c.stroke(); });
+      const ringM = M({ color: 0x3a2a5c, roughness: .3, metalness: .3 });
+      for (let p = 0; p < 4 * N; p++) { const [x, z] = portXY(p), r = RES[p], lit = r && r[1] !== 'in';
+        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 32), lit ? glowM(r[1] ? 0xff4fc8 : 0xdfe8ff, r[1] ? 0xff1fb0 : 0x9fc8ff, .9) : ringM, x, .51, z));
+        const f = mesh(new TT.CylinderGeometry(.33, .33, .04, 32), [ringM, r ? num(r[0], r[1] === 'in' ? null : r[1]) : idle, ringM], x, .63, z);
+        f.rotation.y = r ? Math.PI / 2 : [Math.PI / 2, 0, -Math.PI / 2, Math.PI][Math.floor(p / N)]; g.add(f); }   // (a cap's picture: its top along +x; turned so the numbers stand upright for the player and the arrows point in)
+      // the pieces: glass slabs standing on the diagonal of their cells, the top edge a neon tube of the piece's colour
+      const piece = (cell, code) => { const [x, z] = C(cell % N, Math.floor(cell / N)), ty = code & 7, half = ty === 4 || ty === 5, slash = ty === 1 || ty === 4, pink = code >> 3 === 1;
+        const col = pink ? 0xff4fc8 : half ? 0x9ff4ff : 0xeef2ff, emi = pink ? 0xff1fb0 : half ? 0x36d0ff : 0xb8c8ff, L = u * 1.02, Hm = .62, o = new TT.Group();
+        o.add(mesh(new TT.BoxGeometry(L, Hm, half ? .05 : .08), M({ color: col, emissive: emi, emissiveIntensity: half ? .35 : .5, roughness: .06, metalness: .25, transparent: true, opacity: half ? .38 : .62 }), 0, Hm / 2, 0));
+        const ed = glowM(col, emi, 1.7);
+        [Hm, .03].forEach(y => { const t = mesh(new TT.CylinderGeometry(.045, .045, L, 14), ed, 0, y, 0); t.rotation.z = Math.PI / 2; t.castShadow = false; if (!half || y > .1) o.add(t); });
+        o.position.set(x, .42, z); o.rotation.y = slash ? Math.PI / 4 : -Math.PI / 4; g.add(o); };
+      [[11, 2], [25, 4], [31, 1], [32, 10]].forEach(([c, v]) => piece(c, v));
+      // the beams (the game's own traces, in cell units): white, and pink after the pink mirror
+      const RAYS = [[0, [[-1, 5], [1, 5], [1, -1]]], [0, [[1, 4], [6, 4]]], [0, [[4, 6], [4, -1]]], [0, [[2, 6], [2, 5]]], [1, [[2, 5], [1, 5], [1, 6]]], [0, [[6, 5], [2, 5]]], [1, [[2, 5], [2, -1]]], [0, [[0, -1], [0, 6]]], [0, [[3, -1], [3, 6]]], [0, [[5, -1], [5, 1], [6, 1]]]];
+      const beamM = [glowM(0xf2f7ff, 0xcfe0ff, 1.3), glowM(0xff8ad8, 0xff1fb0, 1.6)], haloM = [0x9fc8ff, 0xff1fb0].map(c => M({ color: c, emissive: c, emissiveIntensity: .9, transparent: true, opacity: .26, roughness: .5, depthWrite: false })), Y = .78;
+      RAYS.forEach(([k, pts]) => { const q = pts.map(P2);
+        for (let i = 0; i < q.length - 1; i++) { const [x0, z0] = q[i], [x1, z1] = q[i + 1]; tube(x0, z0, x1, z1, Y, .055, beamM[k]); tube(x0, z0, x1, z1, Y, .13, haloM[k]); }
+        q.slice(1, -1).forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM[k], x, Y, z); kn.castShadow = false; g.add(kn); }); });
+      return g;
+    },
     hashi() {   // 橋をかけろ (2026-12-07, the simple showcase): a tray of shallow teal sea with nine round islands — sand round a grass top
       // and the island's number — joined by wooden plank bridges (single and double), one link still to build
       const TT = T(), g = new TT.Group(), u = 1.05, N = 7, W = N * u + 1.2;

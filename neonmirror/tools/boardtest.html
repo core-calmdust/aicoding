@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#060a17}#w{position:absolute;inset:0}canvas{display:block;width:100%;height:100%}</style></head>
+<body><div id="w"><canvas id="cv"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+/* ネオンミラー — the board alone (tools: screenshots of the drawing). ?inv=m3b1 &w=7 &sc=magenta &fire=6 &mark=1 &reveal=1 &seed=3 */
+const E = NeonMirrorEngine, B = NeonMirrorBoard, q = new URLSearchParams(location.search);
+const inv = {}; (q.get('inv') || 'm3').replace(/([a-z])(\d)/g, (_, k, n) => { inv[k] = +n; });
+const w = +(q.get('w') || 6), P = E.gen(w, w, inv, E.hash('bt' + (q.get('seed') || 1)));
+window.board = B.create(document.getElementById('cv'), { theme: q.get('sc') || 'cyan', guide: () => q.get('guide') !== '0' });
+board.load(P);
+const order = E.autoplay(P, { seed: 3 }).order.slice(0, +(q.get('fire') || 0));
+order.forEach(p => board.fire(p, 'instant'));
+if (q.get('mark')) { P.A.forEach(([c, v], i) => { if (i < P.A.length - (+q.get('mark') === 2 ? 0 : 1)) board.mark(c, v, 'force'); }); board.mark((P.A[0][0] + 1) % (P.W * P.H), E.XMARK, 'force'); }
+if (q.get('reveal')) setTimeout(() => board.reveal('show'), 200);
+window.P = P;
+</script></body></html>

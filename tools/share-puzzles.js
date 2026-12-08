@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 結果のシェア — the seven puzzles that got すうじループ's share (2026-12-07 ユーザー「同じ形のシェアを付ける」; shared/sharecard.js):
-   はちみつスイーパー (mines) · 橋をかけろ (hashi) · ブラックホールさがし (blackhole) · ひとふでライン (hitofude) · さんすうクロス (mathcross) · にょろろんアナゴン (nobiru) ·
+   はちみつスイーパー (mines) · 橋をかけろ (hashi) · ブラックホールさがし (blackhole) · ネオンミラー (neonmirror) · ひとふでライン (hitofude) · さんすうクロス (mathcross) · にょろろんアナゴン (nobiru) ·
    まいにち数独 (sudoku) · すぴーど数独 (speed-sudoku).
    node tools/share-puzzles.js [baseURL] [--only g1,g2] [--shots dir]
    On an iPhone-like page (390×844, touch) and a PC (1366×768), each game:
@@ -57,6 +57,13 @@ const GAMES = {
     for (const [x, y] of q.cells) { await h.tap(x, y); await h.p.waitForTimeout(160); }
     await h.p.waitForTimeout(200); await h.p.evaluate(() => document.getElementById('cCheck').click());
   }, () => BlackHoleApp.play(1, 0)), { line: (T, D) => new RegExp('^' + T + ' ' + md + ' ' + D + ' 🔦\\d+本 ⏱') }),
+  neonmirror: Object.assign(tabGame('neonmirror', 'NeonMirrorApp', { seenRule: { m: 1, b: 1, s: 1, c: 1 } }, async h => {
+    await h.p.waitForTimeout(600);
+    const q = await h.p.evaluate(() => { const B = NeonMirrorApp.board; return B.portXY(0); });
+    await h.tap(q[0], q[1]); await h.p.waitForTimeout(1500);
+    await h.p.evaluate(() => { const B = NeonMirrorApp.board, P = B.puzzle; P.A.forEach(([c, v]) => B.mark(c, v, 'force')); });
+    await h.p.waitForTimeout(200); await h.p.evaluate(() => document.getElementById('cCheck').click());
+  }, () => NeonMirrorApp.play(1, 0)), { line: (T, D) => new RegExp('^' + T + ' ' + md + ' ' + D + ' ⚡\\d+本 ⏱') }),
   hashi: tabGame('hashi', 'HashiApp', { seenRule: { f: 1, l: 1, i: 1, c: 1, t: 1 } }, async h => {
     const mv = await h.p.evaluate(() => { const B = HashiApp.board, P = B.puzzle, m = []; for (let e = 0; e < P.E; e++) for (let v = B.state.br[e]; v < P.sol[e]; v++) m.push([B.nodeXY(P.edges[e].a), B.nodeXY(P.edges[e].b)]); return m; });
     for (const [a, c] of mv) { await h.tap(a[0], a[1]); await h.p.waitForTimeout(50); await h.tap(c[0], c[1]); await h.p.waitForTimeout(90); }

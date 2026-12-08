@@ -37,6 +37,12 @@ const GAMES = {
     await h.tap(q.lamp[0], q.lamp[1]); await h.p.waitForTimeout(1300);
     for (const [x, y] of q.cells) { await h.tap(x, y); await h.p.waitForTimeout(160); }
     await h.p.waitForTimeout(200); await h.p.evaluate(() => document.getElementById('cCheck').click()); }),
+  neonmirror: tab('neonmirror', 'NeonMirrorApp', { seenRule: { m: 1, b: 1, s: 1, c: 1 } }, 'NeonMirrorApp.play(1, 0)', async h => {
+    await h.p.waitForTimeout(600);
+    const q = await h.p.evaluate(() => { const B = NeonMirrorApp.board; return B.portXY(0); });
+    await h.tap(q[0], q[1]); await h.p.waitForTimeout(1500);
+    await h.p.evaluate(() => { const B = NeonMirrorApp.board, P = B.puzzle; P.A.forEach(([c, v]) => B.mark(c, v, 'force')); });
+    await h.p.waitForTimeout(200); await h.p.evaluate(() => document.getElementById('cCheck').click()); }),
   hashi: tab('hashi', 'HashiApp', { seenRule: { f: 1, l: 1, i: 1, c: 1, t: 1 } }, 'HashiApp.play(1, 0)', async h => {
     await h.p.waitForTimeout(600);
     const mv = await h.p.evaluate(() => { const B = HashiApp.board, P = B.puzzle, m = []; for (let e = 0; e < P.E; e++) for (let v = B.state.br[e]; v < P.sol[e]; v++) m.push([B.nodeXY(P.edges[e].a), B.nodeXY(P.edges[e].b)]); return m; });
