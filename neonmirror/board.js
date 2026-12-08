@@ -55,14 +55,20 @@ function neon(g, path, col, w, a, hq, cap) {
   // (the shadow's blur and offset are in the canvas's pixels, not the drawing's units)
   let m = 1; try { const M = g.getTransform(); m = Math.hypot(M.a, M.b) || 1; } catch (e) {}
   const sb = w * (bl ? (hq ? 7.5 : 5.5) : (hq ? 6.5 : 4.5)), off = 1e4;
-  g.shadowColor = rgb(hc, (bl ? .62 : .8) * a * hk); g.shadowBlur = sb * m; g.shadowOffsetX = off * m; g.shadowOffsetY = 0;
-  g.translate(-off, 0); g.strokeStyle = rgb(col, 1); g.lineWidth = w * 2.4; path(g); g.stroke(); g.translate(off, 0);
+  // a stroke seen only through its blur (the shadow of a copy far off): every layer of the light has soft edges, none a hard band
+  const soft = (c, al, lw, blur) => { g.shadowColor = rgb(c, al); g.shadowBlur = blur * m; g.shadowOffsetX = off * m; g.shadowOffsetY = 0;
+    g.translate(-off, 0); g.strokeStyle = rgb(c, 1); g.lineWidth = lw; path(g); g.stroke(); g.translate(off, 0); };
+  // (2026-12-09 ユーザー「レーザーのラインの境界が見えるのでもっとボヤ〜っとしたリッチなエフェクトに」) three glows, wide to narrow, then
+  // the tube and its core, each blurred a little, so the light falls off smoothly from the white core into the dark
+  soft(hc, (bl ? .5 : .66) * a * hk, w * 2.4, sb * 1.35);
+  soft(hc, (bl ? .5 : .6) * a * hk, w * 1.8, sb * .55);
+  soft(mix(hc, WHITE, .1), .55 * a * hk, w * 1.3, w * 1.6);
+  if (hq) soft(mix(col, WHITE, .2), .95 * a, w * 1.05, w * .55);
   g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0;
-  // the tube's own glow: a soft band just round it
-  g.strokeStyle = rgb(hc, .22 * a * hk); g.lineWidth = w * 2.6; path(g); g.stroke();
   g.globalCompositeOperation = 'source-over';
-  g.strokeStyle = rgb(mix(col, WHITE, .18), .95 * a); g.lineWidth = w * 1.25; path(g); g.stroke();
-  g.strokeStyle = rgb(mix(col, WHITE, .86), a); g.lineWidth = Math.max(1, w * .52); path(g); g.stroke();
+  if (!hq) { g.strokeStyle = rgb(mix(col, WHITE, .18), .7 * a); g.lineWidth = w * 1.05; path(g); g.stroke(); }
+  g.strokeStyle = rgb(mix(col, WHITE, .5), .55 * a); g.lineWidth = w * .75; path(g); g.stroke();
+  g.strokeStyle = rgb(mix(col, WHITE, .9), .95 * a); g.lineWidth = Math.max(.8, w * .36); path(g); g.stroke();
   g.restore();
 }
 function glowDot(g, x, y, r, col, a) {
@@ -501,15 +507,25 @@ function create(cv, opts) {
   }
   // a laser on its way: from the emitter to the grid's edge, a ripple of light through the glass (the same whatever the way: no
   // clue in it), then out at every exit together — or, swallowed, a fizzle at the edge
-  const FL_IN = 300, FL_GAP = 300, FL_OUT = 320;
+  // a shot (2026-12-09 ユーザー「ルールコース、線が中途半端にしか表示されません」): the beam runs from the emitter right to the glass's
+  // edge and flares there as it goes in; it stays lit while the light crosses the box (hidden: that is the puzzle) and comes out at
+  // the far emitters; then both ends stay lit together for a moment, so a shot reads as one line in and out, and fade together
+  const FL_IN = 300, FL_GAP = 300, FL_OUT = 320, FL_HOLD = 650, FL_FADE = 380;
   function drawFlight(F, el) {
     const C = colOf[T.name], HQ = hq();
-    const beam = (p, f, outward, col) => {
-      const [x, y] = portXY(p), [vx, vy] = outV(p), dx = -vx, dy = -vy, L = cell * .62;
+    // f: how far the beam has run (0 → 1); a: its strength (fading at the end). L reaches the glass's edge (the emitter is a cell out)
+    const beam = (p, f, outward, col, a) => {
+      a = a == null ? 1 : a;
+      const [x, y] = portXY(p), [vx, vy] = outV(p), dx = -vx, dy = -vy, L = cell * .56;
       const head = outward ? 1 - f : f, tail = outward ? 1 : 0;
       const ax = x + dx * L * Math.min(head, tail), ay = y + dy * L * Math.min(head, tail), bx = x + dx * L * Math.max(head, tail), by = y + dy * L * Math.max(head, tail);
-      neon(g, gg => { gg.beginPath(); gg.moveTo(ax, ay); gg.lineTo(bx, by); }, col, Math.max(1.6, cell * .045), 1, HQ);
-      glowDot(g, x + dx * L * head, y + dy * L * head, cell * .28, col, .7);
+      g.save(); g.globalAlpha = a;
+      neon(g, gg => { gg.beginPath(); gg.moveTo(ax, ay); gg.lineTo(bx, by); }, col, Math.max(1.6, cell * .05), 1, HQ);
+      // the head while it runs; once it reaches the glass, a flare where the light goes in (or comes out)
+      if (f < 1) glowDot(g, x + dx * L * head, y + dy * L * head, cell * .28, col, .7);
+      else { glowDot(g, x + dx * L, y + dy * L, cell * .34, col, .55); glowDot(g, x + dx * L, y + dy * L, cell * .12, WHITE, .5); }
+      glowDot(g, x, y, cell * .3, col, .35);
+      g.restore();
     };
     const inCol = P.colour ? COL[0] : F.col;
     if (el < FL_IN) { beam(F.p, el / FL_IN, false, inCol); return true; }
@@ -525,13 +541,16 @@ function create(cv, opts) {
     }
     if (!F.outs.length) {
       if (el < FL_IN + FL_GAP + 420) { const f = (el - FL_IN - FL_GAP) / 420, [x, y] = portXY(F.p), [vx, vy] = outV(F.p), ex = x - vx * cell * .62, ey = y - vy * cell * .62;
+        beam(F.p, 1, false, inCol, 1 - f * f);
         g.save(); g.globalAlpha = 1 - f; const Rr = prng(F.p * 13 + 5); g.strokeStyle = rgb(inCol, .9); g.lineWidth = Math.max(1, cell * .025); g.lineCap = 'round';
         for (let i = 0; i < 7; i++) { const a = Rr() * 6.28, d0 = cell * .08 * f, d1 = d0 + cell * (.1 + Rr() * .22) * (1 - f * .4); g.beginPath(); g.moveTo(ex + Math.cos(a) * d0, ey + Math.sin(a) * d0); g.lineTo(ex + Math.cos(a) * d1, ey + Math.sin(a) * d1); g.stroke(); }
         g.restore(); return true; }
       return false;
     }
-    if (el < FL_IN + FL_GAP + FL_OUT) { const f = (el - FL_IN - FL_GAP) / FL_OUT; F.outs.forEach(o => beam(o[0], f, true, P.colour ? COL[o[1]] : F.col)); return true; }
-    if (el < FL_IN + FL_GAP + FL_OUT + 260) { const f = (el - FL_IN - FL_GAP - FL_OUT) / 260; F.outs.forEach(o => { const [x, y] = portXY(o[0]); glowDot(g, x, y, lr * (1.2 + f), P.colour ? COL[o[1]] : F.col, .6 * (1 - f)); }); return true; }
+    const oc = o => P.colour ? COL[o[1]] : F.col, T1 = FL_IN + FL_GAP + FL_OUT, T2 = T1 + FL_HOLD;
+    if (el < T1) { const f = (el - FL_IN - FL_GAP) / FL_OUT; beam(F.p, 1, false, inCol); F.outs.forEach(o => beam(o[0], f, true, oc(o))); return true; }
+    if (el < T2) { const f = (el - T1) / FL_HOLD; beam(F.p, 1, false, inCol); F.outs.forEach(o => { beam(o[0], 1, true, oc(o)); if (f < .45) { const [x, y] = portXY(o[0]); glowDot(g, x, y, lr * (1.2 + f * 2), oc(o), .6 * (1 - f / .45)); } }); return true; }
+    if (el < T2 + FL_FADE) { const a = 1 - (el - T2) / FL_FADE; beam(F.p, 1, false, inCol, a * a); F.outs.forEach(o => beam(o[0], 1, true, oc(o), a * a)); return true; }
     return false;
   }
   // the reveal: the pieces light up one by one, then every fired laser runs its true way (all of them together, step by step)
@@ -664,7 +683,7 @@ function create(cv, opts) {
     frameFor(p, aw, ah, cap) { fixCap = cap; framedOn = true; const ex = p.split ? .5 : 0, c = Math.min(aw / (p.W + 2 + ex), ah / (p.H + 2 + ex), cap); return { cell: c, w: Math.floor(c * (p.W + 2 + ex)), h: Math.floor(c * (p.H + 2 + ex)) }; },
     unframe() { fixCap = 0; framedOn = false; },
     destroy() { if (ro) ro.disconnect(); scv.remove(); bcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
-    get state() { return st; }, get puzzle() { return P; }, get penActive() { return !!press; }, get cleared() { return cleared; }, get busy() { return lockIn || flights.length > 0; },
+    get state() { return st; }, get puzzle() { return P; }, get penActive() { return !!press; }, get cleared() { return cleared; }, get busy() { const tn = now(); return lockIn || flights.some(F => tn - F.t0 < FL_IN + FL_GAP + FL_OUT); },
     picked: () => { pickT = ++tick; }, marked: placed, placedOf, lampOf: p => lampOf(p), guide: () => guide(),
     cellXY: c => { const R0 = cv.getBoundingClientRect(), [x, y] = cellXY(c); return [R0.left + x, R0.top + y]; },
     portXY: p => { const R0 = cv.getBoundingClientRect(), [x, y] = portXY(p); return [R0.left + x, R0.top + y]; },
