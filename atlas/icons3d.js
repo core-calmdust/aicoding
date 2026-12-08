@@ -341,14 +341,63 @@
       g.add(at(goStone(true, .95), p(2), 2.75, p(3), .35, 0, -.2));
       return g;
     },
-    dots() {
-      const g = boardChunk(3, 3.6, M({ color: 0xfffdf6, roughness: .9 }), C(0xe8e1cf));
-      const p = i => -1.2 + 1.2 * i, red = gloss(0xff5d5d), blue = gloss(0x36b4ff);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.add(at(pin(0x2b3044, .7), p(i), .5, p(j)));
-      const bar = (x1, z1, x2, z2, m) => { const b = rbox(1.0, .22, .24, .1, m); b.position.set((p(x1) + p(x2)) / 2, .56, (p(z1) + p(z2)) / 2); if (z1 !== z2) b.rotation.y = Math.PI / 2; g.add(b); };
-      bar(0, 0, 1, 0, red); bar(0, 0, 0, 1, red); bar(1, 0, 1, 1, red); bar(0, 1, 1, 1, red); bar(1, 1, 2, 1, blue); bar(2, 1, 2, 2, blue);
-      const fill = rbox(.95, .08, .95, .1, C(0xffb3b3)); fill.position.set(-.6, .5, -.6); g.add(fill);
-      g.add(at(rbox(1.0, .26, .28, .12, blue), .7, 2.0, .6, .3, .5, -.4));   // the line being drawn
+    dots() {   // (2026-12-08) a spiral notebook open on the plinth with a game written on its page in red and blue ballpoint — inked dots,
+      // hand-drawn lines, a box closed and initialled R (hatched), the running tally at the top in the same hand (Dots Hand: icons.html
+      // loads it first) — and the chunky blue ballpoint leaning in, its tip at the end of the line it is drawing
+      const g = new T.Group(), W = 3.9, CV = .2, TOP = BASE_H, PS = 3.62;
+      g.add(at(rbox(W, CV, W, .3, C(0x2b3a66, { roughness: .55 }), true), 0, 0, 0));                         // the navy hard cover
+      // the block of pages: a darker core, sheets stacked over it with hairline gaps (the page edges)
+      const BH = TOP - CV - .02, NS = 7, sh = BH / NS;
+      g.add(at(rbox(PS - .04, BH, PS - .04, .14, C(0xcfc6b2, { roughness: .9 }), true), 0, CV, 0));
+      for (let k = 0; k < NS; k++) g.add(at(rbox(PS + .06, sh - .016, PS + .06, .1, C(k % 2 ? 0xf3eee2 : 0xefe9da, { roughness: .8 }), true), 0, CV + k * sh + .008, 0));
+      const SP = 1.12, P = (i, j) => [(i - 1) * SP + .16, (j - 1) * SP + .3];
+      const RED = '#c21b2a', BLUE = '#1b44b8', inkEnd = [];
+      const page = mesh(new T.PlaneGeometry(PS, PS), M({ roughness: .8, map: X.canvasTex('icdtpg4', 2048, 2048, (c, N) => {
+        const U = v => (v + PS / 2) / PS * N, K = N / PS;
+        let q = 11; const rr = () => ((q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+        c.fillStyle = '#f7f1e2'; c.fillRect(0, 0, N, N);
+        c.strokeStyle = 'rgba(60,110,200,.62)'; c.lineWidth = 8; for (let z = -1.3; z < PS / 2; z += SP / 2) { c.beginPath(); c.moveTo(0, U(z)); c.lineTo(N, U(z)); c.stroke(); }
+        c.strokeStyle = 'rgba(214,60,72,.75)'; c.lineWidth = 9; c.beginPath(); c.moveTo(U(-1.4), U(-1.5)); c.lineTo(U(-1.4), N); c.stroke();
+        c.fillStyle = '#2a2d36'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(U(-1.5 + i * 3 / 8), U(-1.6), 26, 0, 7); c.fill(); }
+        // a ballpoint stroke: a slightly bowed line drawn twice (the pressure varies), an ink blob where the pen started
+        const stroke = (a, b, col, part = 1) => {
+          const gp = .17, d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), u = [d[0] / L, d[1] / L], n = [-u[1], u[0]];
+          const s0 = [a[0] + u[0] * gp, a[1] + u[1] * gp], e = part < 1 ? [a[0] + d[0] * part, a[1] + d[1] * part] : [b[0] - u[0] * gp, b[1] - u[1] * gp];
+          const bow = (rr() - .5) * .07, m = [(s0[0] + e[0]) / 2 + n[0] * bow, (s0[1] + e[1]) / 2 + n[1] * bow], j = [(rr() - .5) * .025, (rr() - .5) * .025];
+          c.strokeStyle = col; c.lineCap = 'round';
+          for (let p = 0; p < 2; p++) { c.globalAlpha = p ? .55 : 1; c.lineWidth = K * (p ? .05 : .09); c.beginPath(); c.moveTo(U(s0[0] + j[0] * p), U(s0[1] + j[1] * p)); c.quadraticCurveTo(U(m[0]), U(m[1]), U(e[0] - j[0] * p), U(e[1] - j[1] * p)); c.stroke(); }
+          c.globalAlpha = .85; c.fillStyle = col; c.beginPath(); c.arc(U(s0[0]), U(s0[1]), K * .055, 0, 7); c.fill(); c.globalAlpha = 1; return e;
+        };
+        // the closed box: hatching in red, a handwritten R
+        const [x0, z0] = P(0, 0); c.save(); c.beginPath(); c.rect(U(x0) + K * .09, U(z0) + K * .09, K * (SP - .18), K * (SP - .18)); c.clip();
+        c.strokeStyle = RED; c.globalAlpha = .42; c.lineWidth = K * .028; for (let t = -K * SP; t < K * SP * 2; t += K * .13) { c.beginPath(); c.moveTo(U(x0) + t, U(z0)); c.lineTo(U(x0) + t - K * SP, U(z0) + K * SP); c.stroke(); }
+        c.restore(); c.globalAlpha = 1;
+        const hand = px => `italic 700 ${px}px "Dots Hand","Segoe Print","Bradley Hand","Comic Sans MS",cursive`;
+        c.save(); c.translate(U(x0 + SP / 2), U(z0 + SP / 2 + .05)); c.rotate(-.08); c.fillStyle = RED; c.globalAlpha = 1; c.font = hand(K * .78); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('R', 0, 0); c.restore();
+        // the lines (the closed box's sides, red closing it), then the line being drawn — blue, half way
+        [[0, 0, 1, 0, RED], [0, 0, 0, 1, BLUE], [0, 1, 1, 1, RED], [1, 0, 1, 1, RED], [1, 0, 2, 0, BLUE], [2, 0, 2, 1, BLUE], [0, 1, 0, 2, BLUE], [1, 1, 1, 2, RED], [0, 2, 1, 2, RED]]
+          .forEach(([i1, j1, i2, j2, col]) => stroke(P(i1, j1), P(i2, j2), col));
+        inkEnd.push(stroke(P(2, 1), P(2, 2), BLUE, .6));
+        // the inked dots, slightly uneven
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const [x, z] = P(i, j), px = U(x) + (rr() - .5) * 6, pz = U(z) + (rr() - .5) * 6;
+          c.fillStyle = 'rgba(35,37,44,.3)'; c.beginPath(); c.arc(px, pz, K * .125, 0, 7); c.fill(); c.fillStyle = '#1c1e24'; c.beginPath(); c.ellipse(px, pz, K * .095, K * .087, rr() * 3, 0, 7); c.fill(); }
+        // the tally at the top, in each player's ink
+        c.font = hand(K * .46); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        c.fillStyle = RED; c.fillText('R 1', U(-1.25), U(-1.02)); c.fillStyle = BLUE; c.fillText('B 0', U(.25), U(-1.02));
+      }) }));
+      page.rotation.x = -Math.PI / 2; page.position.y = TOP + .004; page.castShadow = false; g.add(page);
+      // the spiral: silver rings through the holes, over the back edge
+      const wire = C(0xc9ced6, { metalness: .85, roughness: .25 });
+      for (let i = 0; i < 9; i++) { const r = mesh(new T.TorusGeometry(.2, .045, 10, 24, Math.PI * 1.25), wire); r.rotation.set(0, Math.PI / 2, Math.PI * .35); r.position.set(-1.5 + i * 3 / 8, TOP - .02, -1.74); g.add(r); }
+      // the pen: a chunky blue ballpoint (silver tip, black grip, blue barrel, silver clip and button) leaning in, its tip on the ink
+      const pen = new T.Group(), silver = C(0xd5d9df, { metalness: .85, roughness: .22 }), blk = C(0x1d1f24, { roughness: .45 }), blue = C(0x2457c9, { roughness: .2, clearcoat: 1, clearcoatRoughness: .06 });
+      const cyl = (r1, r2, h, mat, y) => { const m = mesh(new T.CylinderGeometry(r1, r2, h, 28), mat); m.position.y = y; pen.add(m); return m; };
+      cyl(.11, .02, .2, silver, .1); cyl(.21, .11, .26, silver, .33); cyl(.25, .22, .62, blk, .77);
+      cyl(.27, .25, 1.35, blue, 1.75); cyl(.24, .27, .14, blue, 2.49); cyl(.12, .14, .18, silver, 2.64);
+      const clip = mesh(new T.BoxGeometry(.12, .9, .08), silver); clip.position.set(0, 2.05, -.3); pen.add(clip);
+      const ck = mesh(new T.SphereGeometry(.08, 12, 8), silver); ck.position.set(0, 1.62, -.3); pen.add(ck);
+      const tip = inkEnd[0] || P(2, 1.6);
+      pen.position.set(tip[0], TOP + .01, tip[1]); pen.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(.26, .93, .08).normalize()); pen.rotateY(-.9); g.add(pen);   // leaning out to the right, off the grid
       return g;
     },
     connect4() {
