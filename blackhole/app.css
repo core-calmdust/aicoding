@@ -1361,28 +1361,43 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
      the square that fills the height, app.js fitFrame) in the proportions of that screen at 1820×1870: the strip 0.258 × the board's
      width high (≈ 328 px), the clock 0.286 × wide (≈ 364 px), the controls 0.095 × high (≈ 121 px), 20 px between them */
   #play{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;row-gap:20px;gap:20px;padding-top:calc(var(--topH,56px) + 20px);padding-bottom:26px}
-  #play .pleft{flex-direction:row;align-items:stretch;gap:20px;width:var(--fw,100%);max-width:100%;height:max(calc(var(--fw,1270px) * .258),300px);flex:none}
+  #play .pleft{flex-direction:row;align-items:stretch;gap:20px;width:var(--fw,100%);max-width:100%;min-height:max(calc(var(--fw,1270px) * .258),300px);height:auto;flex:none}   /* grows with its text where a narrow window wraps it (fitFrame then takes the board down to fit) */
   #play .pbar{flex:none;width:calc(var(--fw,1270px) * .286);align-content:center}
   #play .prule{align-self:center}
-  /* the information as one fixed grid: the sea's name on top, then 目標 | LEVEL | 手筋, and クリアした面 under 目標; the five
-     techniques fill their column over both rows */
-  #play .pside{display:grid;grid-template-columns:23% 27% minmax(0,1fr);grid-template-rows:auto 88px minmax(0,1fr);align-items:start;gap:14px 0;flex:1 1 0;min-width:0;overflow:hidden}
-  #play .psc{grid-column:1/-1}
-  #play .psbox{border-top:0;padding:0 24px;border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:0}
-  #play .psbox:nth-child(2){border-inline-start:0;padding-inline-start:0;grid-column:1;grid-row:2}
-  #play .psbox:nth-child(3){grid-column:2;grid-row:2}
-  #play .psbox:nth-child(4){grid-column:3;grid-row:2/4;align-self:stretch}
-  #play .psbox:nth-child(5){grid-column:1;grid-row:3;padding-inline-start:24px;margin-inline-start:0}
-  #play .psbox:nth-child(5)>b,#play .psbox:nth-child(5)>small{overflow:visible;text-overflow:clip}
-  #play .psbox>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #play .psbox:nth-child(3)>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  #play .psbox>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #play .pstech{height:auto;max-height:100%;overflow:hidden;align-content:flex-start}
+  /* the information as one fixed grid (2026-12-08 ユーザー「文字のレイアウト崩れがあるので崩れないように」): the sky's name on top,
+     then ★の目安 | 星図 | LEVEL in three equal columns, and under them 光の動き across two columns beside クリアした面 (the daily
+     puzzle: its tier in LEVEL's place). Nothing is cut: labels and values wrap within their column, each chip stays whole */
+  #play .pside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"sc sc sc" "par map lv" "tech tech cl";grid-template-rows:auto auto auto;align-content:start;align-items:start;gap:clamp(12px,1.4vmin,18px) 0;flex:1 1 0;min-width:0;overflow:hidden}
+  #play .psc{grid-area:sc}
+  #play .psbox{border-top:0;padding:0 clamp(14px,1.6vw,24px);border-inline-start:1.5px dashed rgba(31,74,80,.16);min-width:0;align-self:stretch}
+  #play .ps-par{grid-area:par}#play .ps-map{grid-area:map}#play .ps-lv,#play .ps-day{grid-area:lv}#play .ps-tech{grid-area:tech}#play .ps-cl{grid-area:cl}
+  #play .ps-par,#play .ps-tech{border-inline-start:0;padding-inline-start:0}
+  #play .psbox>small,#play .psbox>b{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-break:strict}
+  #play .psbox>b{font-size:clamp(17px,1.9vmin,22px)}
+  #play .pstech{flex-wrap:wrap;gap:6px;align-content:flex-start}
+  #play .pstech .rtag{white-space:nowrap;flex:none}
+  #play .psbox>b.num{white-space:nowrap}
+  #play .psbox.ps-map .nw{display:inline-block;max-width:100%;white-space:normal}
   #play .pboard{flex:none}
   #play .pctl{flex-direction:row;align-items:center;width:var(--fw,100%);max-width:100%;height:max(calc(var(--fw,1270px) * .095),76px);box-sizing:border-box;padding:10px 14px;gap:6px}
   #play .pctl>i{width:1.5px;height:40px;margin:0}
-  #play .cb{flex:1;width:auto;justify-content:center}
+  #play .cb{flex:1 1 0;min-width:0;width:auto;justify-content:center;gap:10px;padding:0 10px}
   #play .cb kbd,#play .cb sup{margin-inline-start:4px}
+  #play #cRules{flex:none;padding:0 12px}
+}
+/* a narrower tall window: the row keeps every control whole — the key names go (they stay in each button's title) */
+@media (min-width:1040px) and (max-width:1439px) and (min-height:560px) and (max-aspect-ratio:6/5){
+  /* the icon over its word, the count in the corner: five words whole in any language (key names in each button's title) */
+  #play .cb{flex-direction:column;gap:4px;padding:4px 4px}
+  #play .cb svg{width:26px;height:26px}
+  #play .cbl{font-size:14.5px;max-width:100%;white-space:normal;overflow:visible;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+  #play .cb sup{position:absolute;top:4px;inset-inline-start:calc(50% + 12px);margin:0;padding:1px 6px;font-size:12.5px}
+  #play .cb kbd{display:none}
+  #play #cRules{padding:4px 12px}
+  /* the light's behaviours a size smaller, so all five fit their two columns in two rows */
+  #play .pstech{gap:5px}
+  #play .pstech .rtag{font-size:13px;padding:3px 9px 3px 7px;gap:4px}
+  #play .pstech .rtag svg{width:15px;height:15px}
 }
 /* a tablet held upright: the board cut to its islands sits in the middle of the free height (app.js fitFrame) */
 @media (min-width:700px) and (max-width:1039px) and (min-height:560px) and (max-aspect-ratio:6/5){
