@@ -72,6 +72,8 @@ ROUND=2 EXTRA="--init $HOME/shogi-nnue-work/prev.bin --lr 0.0003" bash shogi/too
 | `fetch.sh` | データのダウンロード（再開可） |
 | `prep.c` | 絞り込み・シャッフル |
 | `train.c` | 学習器（pthreads で全コア使用、Adam） |
+| `psvstat.py` | PackedSfenValue ファイルの評価値の大きさ・勝敗の内訳を表示（`--oscale-ref` で `gtrain.py --oscale` の値を出す） |
+| `pilot-dl.sh` | DL水匠15b の評価値を教師にした小さな試験（`fetch`：44 GB をダウンロード、`run`：学習と対局） |
 | `psv.h` | PackedSfenValue の読み取りと、エンジンと同じ入力特徴の計算 |
 
 学習器の出力はエンジンの評価と一致することを確認済みです（同じ局面で `engine_simd.wasm` の評価値と小数点以下まで一致）。
