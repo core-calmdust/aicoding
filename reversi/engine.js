@@ -785,7 +785,7 @@ const QMASK_L = [0x0F0F0F0F, 0xF0F0F0F0 | 0, 0, 0], QMASK_H = [0, 0, 0x0F0F0F0F,
 function quadParity(el, eh, q) { return ((pc(el & QMASK_L[q]) + pc(eh & QMASK_H[q])) & 1) === 1; }
 
 const SMALL = 6;
-const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8, mgh: 0, stabN: 0, sortMin: 0, preEnd: 0, preMin: 16, aspW: 3 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
+const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8, mgh: 0, stabN: 4, sortMin: 7, preEnd: 0, preMin: 16, aspW: 3 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
 function solveJS(pl, ph, ol, oh, alpha, beta, empties, ply, passed) {
   if (empties <= SMALL) return solveSmall(pl, ph, ol, oh, alpha, beta, empties, passed);
   if ((++nodes & 16383) === 0) checkTime();
