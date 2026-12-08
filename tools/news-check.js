@@ -16,6 +16,8 @@ U.forEach((u, i) => {
 });
 // lines older than 14 days before the newest belong in the archive (tools/news-archive.js, 2026-11-17)
 const cut = new Date(new Date(U[0][0] + 'T00:00:00Z').getTime() - 14 * 864e5).toISOString().slice(0, 10);
+const dropCut = new Date(new Date(U[0][0] + 'T00:00:00Z').getTime() - 60 * 864e5).toISOString().slice(0, 10);   // (tools/news-archive.js DROP_DAYS, 2026-12-09)
+if (U.some(u => u[0] < dropCut)) err.push(`${dropCut} より前の行が残っている（60日で破棄） → node tools/news-archive.js を実行`);
 if (MAIN.some(u => u[0] < cut)) err.push(`${cut} より前の行が shared/atlas-updates.js に残っている → node tools/news-archive.js を実行`);
 if (err.length) { console.log(err.join('\n')); process.exit(1); }
 console.log(`OK: ${MAIN.length} 行（アーカイブ ${U.length - MAIN.length} 行）`);

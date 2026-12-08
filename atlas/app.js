@@ -681,8 +681,8 @@
   // the archive (ユーザー指定 2026-11-17：一定期間を過ぎた更新はアーカイブ、並べ替えできるように): lines older than 14 days live in
   // shared/atlas-updates-archive.js (tools/news-archive.js), loaded only when its button is pressed; sorted newest / oldest / by game
   let arcP = null;
-  const arcLoad = () => arcP || (arcP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../shared/atlas-updates-archive.js?v=' + ARC_V; sc.onload = sc.onerror = () => res(window.ATLAS_UPDATES_ARCHIVE || []); document.head.appendChild(sc); }));
-  const ARC_V = 6;
+  const arcLoad = () => arcP || (arcP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../shared/atlas-updates-archive.js?v=' + (window.ATLAS_UPD_ARC_V || ARC_V); sc.onload = sc.onerror = () => res(window.ATLAS_UPDATES_ARCHIVE || []); document.head.appendChild(sc); }));
+  const ARC_V = 6;   // (fallback; tools/news-archive.js writes ATLAS_UPD_ARC_V into shared/atlas-updates.js, 2026-12-09)
   const ARCT = {
     ja: ['過去の更新を見る', 'アーカイブ', '最近の更新', '新しい順', '古い順', 'ゲーム別'],
     en: ['See older updates', 'Archive', 'Recent updates', 'Newest', 'Oldest', 'By game'],
