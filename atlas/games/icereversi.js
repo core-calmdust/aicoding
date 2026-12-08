@@ -12,20 +12,20 @@
 (function () {
   'use strict';
   const TXT = {
-    ja: { none: 'なし', how: 'はじき方', s1: '盤のどこかを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
-    en: { none: 'None', how: 'How to flick', s1: 'Press anywhere on the board and pull back, away from where the disc should go', s2: 'Let go: the disc slides out from the rim behind (the longer the pull, the harder)', s3: 'Where it stops it flips what it sandwiches. Discs in the water are gone', ok: 'Start', never: "Don't show again", note: 'Full rules: “{r}”', skip: 'Tap to speed up', hint: 'Try this line, about {p}% power', pts: '{n} pts', flick: 'Flick {n}' },
-    zh: { none: '无', how: '弹法', s1: '按住棋盘任意处，朝想弹去的反方向拉', s2: '松开后，棋子从后方的边缘滑出（拉得越长越有力）', s3: '停下的格子若夹住对方棋子就翻面。掉进水里的棋子消失', ok: '开始', never: '下次不再显示', note: '详细规则见“{r}”', skip: '点击快进', hint: '建议：这个方向，力度约{p}%', pts: '{n}分', flick: '第{n}手' },
-    'zh-TW': { none: '無', how: '彈法', s1: '按住棋盤任意處，朝想彈去的反方向拉', s2: '放開後，棋子從後方的邊緣滑出（拉得越長越有力）', s3: '停下的格子若夾住對方棋子就翻面。掉進水裡的棋子消失', ok: '開始', never: '下次不再顯示', note: '詳細規則見「{r}」', skip: '點一下快轉', hint: '建議：這個方向，力道約{p}%', pts: '{n}分', flick: '第{n}手' },
-    ko: { none: '없음', how: '튕기는 법', s1: '판 아무 곳이나 누르고, 보내고 싶은 쪽의 반대로 당긴다', s2: '놓으면 뒤쪽 가장자리에서 돌이 미끄러져 나간다 (길게 당길수록 세게)', s3: '멈춘 칸에서 상대 돌을 끼우면 뒤집힌다. 물에 빠진 돌은 사라진다', ok: '시작', never: '다음부터 표시 안 함', note: '자세한 규칙은 「{r}」에서', skip: '탭하면 빨리 감기', hint: '추천: 이 방향, 세기 {p}% 정도', pts: '{n}점', flick: '{n}수째' },
-    es: { none: 'Ninguna', how: 'Cómo lanzar', s1: 'Pulsa en cualquier parte del tablero y tira hacia atrás, al lado contrario de tu objetivo', s2: 'Suelta: la ficha sale desde el borde de detrás (cuanto más tiras, más fuerte)', s3: 'Donde se para voltea lo que encierra. Las fichas que caen al agua desaparecen', ok: 'Empezar', never: 'No volver a mostrar', note: 'Reglas completas: «{r}»', skip: 'Toca para acelerar', hint: 'Prueba esta línea, con un {p}% de fuerza', pts: '{n} pts', flick: 'Lanzamiento {n}' },
-    fr: { none: 'Aucune', how: 'Comment pichenetter', s1: 'Appuie n’importe où sur le plateau et tire en arrière, à l’opposé de ta cible', s2: 'Lâche : le pion part du bord derrière (plus tu tires, plus c’est fort)', s3: 'Là où il s’arrête, il retourne ce qu’il encadre. Les pions tombés à l’eau disparaissent', ok: 'Commencer', never: 'Ne plus afficher', note: 'Règles complètes : « {r} »', skip: 'Touche pour accélérer', hint: 'Essaie cette ligne, environ {p} % de puissance', pts: '{n} pts', flick: 'Tir {n}' },
-    pt: { none: 'Nenhuma', how: 'Como lançar', s1: 'Pressione em qualquer lugar do tabuleiro e puxe para trás, ao contrário do alvo', s2: 'Solte: a peça sai da borda de trás (quanto mais puxar, mais forte)', s3: 'Onde ela para, vira o que cercar. Peças que caem na água somem', ok: 'Começar', never: 'Não mostrar de novo', note: 'Regras completas: “{r}”', skip: 'Toque para acelerar', hint: 'Tente esta linha, com uns {p}% de força', pts: '{n} pts', flick: 'Lance {n}' },
-    de: { none: 'Keine', how: 'So schnippst du', s1: 'Drück irgendwo aufs Brett und zieh zurück, weg vom Ziel', s2: 'Loslassen: der Stein gleitet vom Rand dahinter los (je länger der Zug, desto stärker)', s3: 'Wo er stoppt, dreht er Eingeschlossenes um. Steine im Wasser sind weg', ok: 'Los', never: 'Nicht mehr zeigen', note: 'Alle Regeln: „{r}“', skip: 'Tippen zum Vorspulen', hint: 'Versuch diese Linie, etwa {p} % Kraft', pts: '{n} P.', flick: 'Schnipp {n}' },
-    ru: { none: 'Нет', how: 'Как щёлкать', s1: 'Нажми в любом месте доски и оттяни назад, прочь от цели', s2: 'Отпусти: фишка выскользнет с края позади (чем длиннее оттяжка, тем сильнее)', s3: 'Где она остановится, там переворачивает зажатые фишки. Упавшие в воду исчезают', ok: 'Начать', never: 'Больше не показывать', note: 'Все правила: «{r}»', skip: 'Нажми, чтобы ускорить', hint: 'Попробуй так, сила около {p}%', pts: '{n} оч.', flick: 'Щелчок {n}' },
-    tr: { none: 'Yok', how: 'Nasıl fiskelenir', s1: 'Tahtada herhangi bir yere bas ve hedefin tersine doğru geri çek', s2: 'Bırak: taş arkadaki kenardan kayarak çıkar (ne kadar çekersen o kadar güçlü)', s3: 'Durduğu yerde sıkıştırdığını çevirir. Suya düşen taşlar yok olur', ok: 'Başla', never: 'Bir daha gösterme', note: 'Tüm kurallar: “{r}”', skip: 'Hızlandırmak için dokun', hint: 'Bu çizgiyi dene, yaklaşık %{p} güç', pts: '{n} puan', flick: '{n}. atış' },
-    id: { none: 'Tidak ada', how: 'Cara menyentil', s1: 'Tekan di mana saja di papan lalu tarik ke belakang, berlawanan dengan sasaran', s2: 'Lepaskan: keping meluncur dari tepi di belakang (makin panjang tarikan, makin kuat)', s3: 'Di tempat berhenti, ia membalik yang diapitnya. Keping yang jatuh ke air hilang', ok: 'Mulai', never: 'Jangan tampilkan lagi', note: 'Aturan lengkap: “{r}”', skip: 'Ketuk untuk mempercepat', hint: 'Coba garis ini, tenaga sekitar {p}%', pts: '{n} poin', flick: 'Sentilan {n}' },
-    hi: { none: 'कोई नहीं', how: 'कैसे मारें', s1: 'बोर्ड पर कहीं भी दबाओ और लक्ष्य से उलटी ओर पीछे खींचो', s2: 'छोड़ो: गोटी पीछे के किनारे से फिसलकर निकलेगी (जितना लंबा खींचो, उतना ज़ोर)', s3: 'जहाँ रुके, वहाँ घेरी गई गोटियाँ पलटती हैं। पानी में गिरी गोटियाँ खो जाती हैं', ok: 'शुरू करें', never: 'फिर न दिखाएँ', note: 'पूरे नियम: “{r}”', skip: 'तेज़ करने के लिए छुओ', hint: 'यह रेखा आज़माओ, लगभग {p}% ताक़त', pts: '{n} अंक', flick: 'चाल {n}' },
-    ar: { none: 'لا شيء', how: 'كيف تنقر', s1: 'اضغط في أي مكان على اللوح واسحب للخلف عكس الهدف', s2: 'أفلت: ينزلق القرص من الحافة خلفك (كلما طال السحب زادت القوة)', s3: 'حيث يتوقف يقلب ما يحاصره. الأقراص التي تسقط في الماء تختفي', ok: 'ابدأ', never: 'لا تعرض مرة أخرى', note: 'القواعد كاملة: «{r}»', skip: 'المس للتسريع', hint: 'جرّب هذا الخط بقوة نحو {p}%', pts: '{n} نقطة', flick: 'النقرة {n}' },
+    ja: { t1: '押して、逆へ引く', t2: '離すと滑り出す', t3: '止まって挟めば裏返る', none: 'なし', how: 'はじき方', s1: '盤のどこかを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
+    en: { t1: 'Press and pull back', t2: 'Let go: it slides', t3: 'Stop and sandwich: they flip', none: 'None', how: 'How to flick', s1: 'Press anywhere on the board and pull back, away from where the disc should go', s2: 'Let go: the disc slides out from the rim behind (the longer the pull, the harder)', s3: 'Where it stops it flips what it sandwiches. Discs in the water are gone', ok: 'Start', never: "Don't show again", note: 'Full rules: “{r}”', skip: 'Tap to speed up', hint: 'Try this line, about {p}% power', pts: '{n} pts', flick: 'Flick {n}' },
+    zh: { t1: '按住，往反方向拉', t2: '松开就滑出去', t3: '停下夹住就翻面', none: '无', how: '弹法', s1: '按住棋盘任意处，朝想弹去的反方向拉', s2: '松开后，棋子从后方的边缘滑出（拉得越长越有力）', s3: '停下的格子若夹住对方棋子就翻面。掉进水里的棋子消失', ok: '开始', never: '下次不再显示', note: '详细规则见“{r}”', skip: '点击快进', hint: '建议：这个方向，力度约{p}%', pts: '{n}分', flick: '第{n}手' },
+    'zh-TW': { t1: '按住，往反方向拉', t2: '放開就滑出去', t3: '停下夾住就翻面', none: '無', how: '彈法', s1: '按住棋盤任意處，朝想彈去的反方向拉', s2: '放開後，棋子從後方的邊緣滑出（拉得越長越有力）', s3: '停下的格子若夾住對方棋子就翻面。掉進水裡的棋子消失', ok: '開始', never: '下次不再顯示', note: '詳細規則見「{r}」', skip: '點一下快轉', hint: '建議：這個方向，力道約{p}%', pts: '{n}分', flick: '第{n}手' },
+    ko: { t1: '누르고 반대로 당기기', t2: '놓으면 미끄러져 나가', t3: '멈춰서 끼우면 뒤집혀', none: '없음', how: '튕기는 법', s1: '판 아무 곳이나 누르고, 보내고 싶은 쪽의 반대로 당긴다', s2: '놓으면 뒤쪽 가장자리에서 돌이 미끄러져 나간다 (길게 당길수록 세게)', s3: '멈춘 칸에서 상대 돌을 끼우면 뒤집힌다. 물에 빠진 돌은 사라진다', ok: '시작', never: '다음부터 표시 안 함', note: '자세한 규칙은 「{r}」에서', skip: '탭하면 빨리 감기', hint: '추천: 이 방향, 세기 {p}% 정도', pts: '{n}점', flick: '{n}수째' },
+    es: { t1: 'Pulsa y tira hacia atrás', t2: 'Suelta: se desliza', t3: 'Para y encierra: se voltean', none: 'Ninguna', how: 'Cómo lanzar', s1: 'Pulsa en cualquier parte del tablero y tira hacia atrás, al lado contrario de tu objetivo', s2: 'Suelta: la ficha sale desde el borde de detrás (cuanto más tiras, más fuerte)', s3: 'Donde se para voltea lo que encierra. Las fichas que caen al agua desaparecen', ok: 'Empezar', never: 'No volver a mostrar', note: 'Reglas completas: «{r}»', skip: 'Toca para acelerar', hint: 'Prueba esta línea, con un {p}% de fuerza', pts: '{n} pts', flick: 'Lanzamiento {n}' },
+    fr: { t1: 'Appuie et tire en arrière', t2: 'Lâche : il glisse', t3: 'Arrête-toi et encadre : ça se retourne', none: 'Aucune', how: 'Comment pichenetter', s1: 'Appuie n’importe où sur le plateau et tire en arrière, à l’opposé de ta cible', s2: 'Lâche : le pion part du bord derrière (plus tu tires, plus c’est fort)', s3: 'Là où il s’arrête, il retourne ce qu’il encadre. Les pions tombés à l’eau disparaissent', ok: 'Commencer', never: 'Ne plus afficher', note: 'Règles complètes : « {r} »', skip: 'Touche pour accélérer', hint: 'Essaie cette ligne, environ {p} % de puissance', pts: '{n} pts', flick: 'Tir {n}' },
+    pt: { t1: 'Pressione e puxe para trás', t2: 'Solte: ele desliza', t3: 'Pare e cerque: eles viram', none: 'Nenhuma', how: 'Como lançar', s1: 'Pressione em qualquer lugar do tabuleiro e puxe para trás, ao contrário do alvo', s2: 'Solte: a peça sai da borda de trás (quanto mais puxar, mais forte)', s3: 'Onde ela para, vira o que cercar. Peças que caem na água somem', ok: 'Começar', never: 'Não mostrar de novo', note: 'Regras completas: “{r}”', skip: 'Toque para acelerar', hint: 'Tente esta linha, com uns {p}% de força', pts: '{n} pts', flick: 'Lance {n}' },
+    de: { t1: 'Drücken und zurückziehen', t2: 'Loslassen: er gleitet', t3: 'Liegen bleiben und einschließen: umdrehen', none: 'Keine', how: 'So schnippst du', s1: 'Drück irgendwo aufs Brett und zieh zurück, weg vom Ziel', s2: 'Loslassen: der Stein gleitet vom Rand dahinter los (je länger der Zug, desto stärker)', s3: 'Wo er stoppt, dreht er Eingeschlossenes um. Steine im Wasser sind weg', ok: 'Los', never: 'Nicht mehr zeigen', note: 'Alle Regeln: „{r}“', skip: 'Tippen zum Vorspulen', hint: 'Versuch diese Linie, etwa {p} % Kraft', pts: '{n} P.', flick: 'Schnipp {n}' },
+    ru: { t1: 'Нажми и потяни назад', t2: 'Отпусти — фишка скользит', t3: 'Встала и зажала — переворот', none: 'Нет', how: 'Как щёлкать', s1: 'Нажми в любом месте доски и оттяни назад, прочь от цели', s2: 'Отпусти: фишка выскользнет с края позади (чем длиннее оттяжка, тем сильнее)', s3: 'Где она остановится, там переворачивает зажатые фишки. Упавшие в воду исчезают', ok: 'Начать', never: 'Больше не показывать', note: 'Все правила: «{r}»', skip: 'Нажми, чтобы ускорить', hint: 'Попробуй так, сила около {p}%', pts: '{n} оч.', flick: 'Щелчок {n}' },
+    tr: { t1: 'Bas ve geri çek', t2: 'Bırak: kayar', t3: 'Dur ve arada bırak: döner', none: 'Yok', how: 'Nasıl fiskelenir', s1: 'Tahtada herhangi bir yere bas ve hedefin tersine doğru geri çek', s2: 'Bırak: taş arkadaki kenardan kayarak çıkar (ne kadar çekersen o kadar güçlü)', s3: 'Durduğu yerde sıkıştırdığını çevirir. Suya düşen taşlar yok olur', ok: 'Başla', never: 'Bir daha gösterme', note: 'Tüm kurallar: “{r}”', skip: 'Hızlandırmak için dokun', hint: 'Bu çizgiyi dene, yaklaşık %{p} güç', pts: '{n} puan', flick: '{n}. atış' },
+    id: { t1: 'Tekan dan tarik ke belakang', t2: 'Lepas: keping meluncur', t3: 'Berhenti dan apit: terbalik', none: 'Tidak ada', how: 'Cara menyentil', s1: 'Tekan di mana saja di papan lalu tarik ke belakang, berlawanan dengan sasaran', s2: 'Lepaskan: keping meluncur dari tepi di belakang (makin panjang tarikan, makin kuat)', s3: 'Di tempat berhenti, ia membalik yang diapitnya. Keping yang jatuh ke air hilang', ok: 'Mulai', never: 'Jangan tampilkan lagi', note: 'Aturan lengkap: “{r}”', skip: 'Ketuk untuk mempercepat', hint: 'Coba garis ini, tenaga sekitar {p}%', pts: '{n} poin', flick: 'Sentilan {n}' },
+    hi: { t1: 'दबाओ और उलटा खींचो', t2: 'छोड़ो: गोटी फिसलती है', t3: 'रुककर घेरो: पलट जाती हैं', none: 'कोई नहीं', how: 'कैसे मारें', s1: 'बोर्ड पर कहीं भी दबाओ और लक्ष्य से उलटी ओर पीछे खींचो', s2: 'छोड़ो: गोटी पीछे के किनारे से फिसलकर निकलेगी (जितना लंबा खींचो, उतना ज़ोर)', s3: 'जहाँ रुके, वहाँ घेरी गई गोटियाँ पलटती हैं। पानी में गिरी गोटियाँ खो जाती हैं', ok: 'शुरू करें', never: 'फिर न दिखाएँ', note: 'पूरे नियम: “{r}”', skip: 'तेज़ करने के लिए छुओ', hint: 'यह रेखा आज़माओ, लगभग {p}% ताक़त', pts: '{n} अंक', flick: 'चाल {n}' },
+    ar: { t1: 'اضغط واسحب للخلف', t2: 'اترك: ينزلق القرص', t3: 'توقف وحاصر: تنقلب', none: 'لا شيء', how: 'كيف تنقر', s1: 'اضغط في أي مكان على اللوح واسحب للخلف عكس الهدف', s2: 'أفلت: ينزلق القرص من الحافة خلفك (كلما طال السحب زادت القوة)', s3: 'حيث يتوقف يقلب ما يحاصره. الأقراص التي تسقط في الماء تختفي', ok: 'ابدأ', never: 'لا تعرض مرة أخرى', note: 'القواعد كاملة: «{r}»', skip: 'المس للتسريع', hint: 'جرّب هذا الخط بقوة نحو {p}%', pts: '{n} نقطة', flick: 'النقرة {n}' },
   };
   const LVD = {
     ja: ['入門：狙いが大きくぶれる', '初級：空いたマスに止めて挟む', '中級：相手の石を落とし、中心を取る', '上級：力加減が正確で、守りも考える'],
@@ -61,6 +61,14 @@
     let noise = null, sl = null;
     const ac = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return null; } catch (e) {} try { const C = window.__atlasAC || (window.__atlasAC = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume(); if (!noise) { const n = C.sampleRate; noise = C.createBuffer(1, n, n); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return C; } catch (e) { return null; } };
     function burst(f, q, g, dur, type) { const c = ac(); if (!c) return; const s = c.createBufferSource(); s.buffer = noise; const bp = c.createBiquadFilter(); bp.type = type || 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const gn = c.createGain(), t0 = c.currentTime; gn.gain.setValueAtTime(g, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); s.connect(bp); bp.connect(gn); gn.connect(c.destination); s.start(t0, Math.random() * .5); s.stop(t0 + dur + .02); }
+    let echo = null;
+    function chime(f, g, dur) {
+      const c = ac(); if (!c) return; const t0 = c.currentTime;
+      if (!echo || echo.c !== c) { const dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter(); dl.delayTime.value = .13; fb.gain.value = .32; wet.gain.value = .35; lp.type = 'lowpass'; lp.frequency.value = 3800; dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(c.destination); echo = { c, dl }; }
+      const out = c.createGain(); out.gain.setValueAtTime(.0001, t0); out.gain.exponentialRampToValueAtTime(g, t0 + .005); out.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+      out.connect(c.destination); out.connect(echo.dl);
+      [[1, 1, 1], [2.005, .32, .55], [3.01, .12, .35], [4.17, .05, .25]].forEach(([m, a, dk]) => { const o = c.createOscillator(), gg = c.createGain(); o.type = 'sine'; o.frequency.value = f * m; gg.gain.setValueAtTime(a, t0); gg.gain.exponentialRampToValueAtTime(.0001, t0 + dur * dk); o.connect(gg); gg.connect(out); o.start(t0); o.stop(t0 + dur + .05); });
+    }
     function tone(f, g, dur, type, f2) { const c = ac(); if (!c) return; const o = c.createOscillator(); o.type = type || 'sine'; const t0 = c.currentTime; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); const gn = c.createGain(); gn.gain.setValueAtTime(.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02); }
     return {
       slide(v) {   // the hiss of the disc on the ice, with its speed (cells / s)
@@ -74,7 +82,9 @@
       disc(v) { const k = Math.min(1, v / 30); burst(3200, 3, .35 * k + .05, .07); tone(1250, .1 * k + .02, .06, 'triangle'); },
       fall() { tone(260, .16, .22, 'sine', 90); setTimeout(() => burst(1400, .9, .14, .22, 'lowpass'), 60); },
       place() { burst(1900, 2.5, .22, .06); tone(520, .1, .09, 'sine', 380); },
-      flip(d, w) { burst(2600 + (d % 3) * 300 + Math.min(4, w || 0) * 260, 4, .12, .045); if (w) tone(880 * 2 ** (Math.min(5, w) / 6), .035, .09, 'triangle'); },
+      // a flip (2026-12-08 ユーザー「返す時の効果音を綺麗な感じに」): a glassy chime — sine partials of a small bell, a soft echo —
+      // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
+      flip(d, w) { const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02); },
       good() { [659.25, 987.77].forEach((f, i) => setTimeout(() => tone(f, .07, .4, 'triangle'), i * 90)); },
       bad() { tone(220, .09, .3, 'triangle', 160); },
       end(win) { const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
@@ -145,6 +155,30 @@
     function dots(x0, y0, x1, y1, mat) { const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(len / .26)); for (let i = 0; i < n; i++) { const a = (i + .1) / n, b = (i + .55) / n; bar(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, .055, mat, .015); } }
     function disc(geo, x, y, r, mat, lift) { const m = new TH.Mesh(geo, mat), [a, b] = wx(x, y); m.position.set(a, Y + (lift || .012) + hAt(x, y), b); m.scale.setScalar(r * K); m.renderOrder = 6; gd.add(m); return m; }
     const heat = p => { const c = new TH.Color(); c.setHSL(.55 - .55 * Math.max(0, Math.min(1, p)), .95, .56); return c; };
+    // the aim (2026-12-08 ユーザー「引っ張ってる時の矢印がベクター感丸出し」): a glowing ribbon instead of flat bars — a soft
+    // coloured glow, a bright core that fades in from the tail, chevrons running along it, a rounded head with its own halo;
+    // the pull is a tapering elastic band with a glowing knob. Textures made once (white: the material's colour tints them).
+    const TEX = {};
+    function texOf(k, w, h, draw, rep) { if (TEX[k]) return TEX[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new TH.CanvasTexture(c); if (TH.SRGBColorSpace) t.colorSpace = TH.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = TH.RepeatWrapping; return (TEX[k] = t); }
+    const ribbonTex = (k, core) => texOf(k, 256, 64, (x, w, h) => { for (let i = 0; i < w; i++) { const u = i / (w - 1), a = core ? Math.min(1, .15 + 1.2 * Math.pow(u, .8)) : .35 + .65 * u, g = x.createLinearGradient(0, 0, 0, h);
+      if (core) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, `rgba(255,255,255,${a * .85})`); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(.7, `rgba(255,255,255,${a * .85})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+      else { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+      x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
+    const chevTex = () => texOf('chev', 64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 6; x.beginPath(); x.moveTo(22, 14); x.lineTo(42, 32); x.lineTo(22, 50); x.stroke(); }, true);
+    const glowTex = () => texOf('glow', 64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    const rib = (map, o) => new TH.MeshBasicMaterial({ map, color: 0xffffff, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
+    const AM = { glow: rib(ribbonTex('rg', false), .8), core: rib(ribbonTex('rc', true), 1), chev: rib(chevTex(), .75), halo: rib(glowTex(), .7), head: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), rim: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .95, depthWrite: false }), band: rib(ribbonTex('rb', true), .95), knob: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }), line: rib(ribbonTex('rl', true), .9) };
+    const AG = { plane: (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })(),
+      // a rounded arrowhead pointing +x, tip at the origin, 1 long, 1.3 wide (rounded corners: quadratic curves)
+      head: (() => { const sh = new TH.Shape(), r = .16; sh.moveTo(-r * .6, r * .35); sh.quadraticCurveTo(0, 0, -r * .6, -r * .35); sh.lineTo(-1 + r * .5, -.65 + r * .4); sh.quadraticCurveTo(-1, -.65, -1 + r * .1, -.65 + r * 1.1); sh.quadraticCurveTo(-.82, 0, -1 + r * .1, .65 - r * 1.1); sh.quadraticCurveTo(-1, .65, -1 + r * .5, .65 - r * .4); sh.closePath(); const q = new TH.ShapeGeometry(sh, 8); q.rotateX(-Math.PI / 2); return q; })() };
+    // a flat strip from (x0,y0) to (x1,y1), wid cells wide, its texture's u running tail → head
+    function strip(x0, y0, x1, y1, wid, mat, lift, geo) {
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < .02) return null;
+      const m = new TH.Mesh(geo || AG.plane, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2);
+      m.position.set(a, Y + lift + Math.max(hAt(x0, y0), hAt(x1, y1)), b); m.scale.set(len * K, 1, wid * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = 7; gd.add(m); return m;
+    }
+    let arrRaf = 0;
+    function arrTick() { arrRaf = 0; if (stopped || !aim) return; TEX.chev.offset.x = -((performance.now() / 1000) * (1.2 + 2.4 * (aim.p || 0))) % 1; kick(60); arrRaf = requestAnimationFrame(arrTick); }
     // distance along (dx, dy) from (x0, y0) to the first edge / wall or disc it would touch (the 2D page's ray)
     function ray(b, x0, y0, dx, dy) {
       const R = E.R, w = wall ? R : 0; let best = 30;
@@ -166,42 +200,74 @@
       if (aim) {
         const [x0, y0] = E.startOf(aim, rules), [dx, dy] = E.dirOf(aim), p = Math.max(0, Math.min(1, aim.p));
         if (aim.guide !== false) { const Lr = ray(G.board, x0, y0, dx, dy); dots(x0 + dx * E.R, y0 + dy * E.R, x0 + dx * Lr, y0 + dy * Lr, aim.hint ? MAT.hint : MAT.path); disc(GEO.ring, x0 + dx * Lr, y0 + dy * Lr, .16, aim.hint ? MAT.hint : MAT.path, .016); }
-        if (aim.from && aim.to) {   // the pull: a band from where it started to the pointer, a knob at the pointer
-          const [ax, ay] = aim.from, [bx, by] = aim.to; MAT.band.color.copy(heat(p)); MAT.knob.color.copy(heat(p));
-          bar(ax, ay, bx, by, .06, MAT.band, .03); disc(GEO.dot, bx, by, .13, MAT.knob, .032); disc(GEO.dot, ax, ay, .06, MAT.knob, .032);
+        if (aim.from && aim.to) {   // the pull: an elastic band from where it started to the pointer (thinner as it stretches), a glowing knob
+          const [ax, ay] = aim.from, [bx, by] = aim.to, hc = heat(p), lt = hc.clone().lerp(new TH.Color(0xffffff), .45);
+          AM.band.color.copy(lt); AM.knob.color.copy(hc); AM.rim.color.set(0xffffff);
+          strip(ax, ay, bx, by, .16 - .08 * p, AM.band, .03);
+          disc(GEO.dot, bx, by, .36, AM.halo, .028);
+          disc(GEO.dot, bx, by, .15, AM.rim, .033); disc(GEO.dot, bx, by, .11, AM.knob, .035); disc(GEO.dot, ax, ay, .07, AM.rim, .033);
         }
         // the arrow from the disc: 0.7 … 3.4 cells long with the strength, cool → hot
-        const len = .7 + 2.7 * p, hx = x0 + dx * (E.R + len), hy = y0 + dy * (E.R + len), col = aim.hint ? new TH.Color(0xffd65c) : heat(p);
-        MAT.arrow.color.copy(col);
-        const hs = .34 + .1 * p, w = .13 + .06 * p;
-        bar(x0 + dx * E.R * 1.05, y0 + dy * E.R * 1.05, hx - dx * hs * .8, hy - dy * hs * .8, w + .06, MAT.shade, .036);
-        bar(x0 + dx * E.R * 1.05, y0 + dy * E.R * 1.05, hx - dx * hs * .8, hy - dy * hs * .8, w, MAT.arrow, .04);
-        const hd = new TH.Mesh(GEO.head, MAT.arrow), [a, b] = wx(hx, hy); hd.position.set(a, Y + .042 + hAt(hx, hy), b); hd.scale.setScalar(hs * K); hd.rotation.y = -Math.atan2(dy, dx); hd.renderOrder = 7; gd.add(hd);
+        const len = .7 + 2.7 * p, hs = .42 + .14 * p, hx = x0 + dx * (E.R + len), hy = y0 + dy * (E.R + len), col = aim.hint ? new TH.Color(0xffd65c) : heat(p);
+        const sx0 = x0 + dx * E.R * 1.02, sy0 = y0 + dy * E.R * 1.02, ex = hx - dx * hs * .7, ey = hy - dy * hs * .7, w = .2 + .1 * p;
+        AM.glow.color.copy(col); AM.core.color.copy(col.clone().lerp(new TH.Color(0xffffff), .15)); AM.band.color.copy(col.clone().lerp(new TH.Color(0xffffff), .2)); AM.chev.color.copy(col.clone().lerp(new TH.Color(0xffffff), .8));
+        AM.head.color.copy(col); AM.rim.color.set(0xffffff); AM.halo.color.copy(col);
+        strip(sx0 + .05, sy0 + .06, ex + .05, ey + .06, w * .5, AM.shadow, .03);
+        strip(sx0, sy0, ex, ey, w * 2.1, AM.glow, .036);
+        strip(sx0, sy0, ex, ey, w * .62, AM.core, .04); strip(sx0, sy0, ex, ey, w * .16, AM.line, .041);
+        const cl = Math.hypot(ex - sx0, ey - sy0); if (cl > .3) { TEX.chev.repeat.set(Math.max(1, Math.round(cl / .34)), 1); strip(sx0, sy0, ex, ey, w * .62, AM.chev, .043); }
+        const hl = new TH.Mesh(GEO.dot, AM.halo), [ha, hb] = wx(hx - dx * hs * .45, hy - dy * hs * .45); hl.position.set(ha, Y + .038 + hAt(hx, hy), hb); hl.scale.setScalar(hs * 1.25 * K); hl.renderOrder = 7; gd.add(hl);
+        const mk3 = (mat, sc, lift, back, ro) => { const m = new TH.Mesh(AG.head, mat), [a, b] = wx(hx - dx * (back || 0), hy - dy * (back || 0)); m.position.set(a, Y + lift + hAt(hx, hy), b); m.scale.set(hs * sc * K, 1, hs * sc * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = ro; gd.add(m); return m; };
+        mk3(AM.rim, 1.18, .044, -.04, 8); mk3(AM.head, 1, .046, 0, 9);
+        if (!arrRaf) arrRaf = requestAnimationFrame(arrTick);
       }
       kick(120);
     }
 
     /* ---------- HUD (the crokinole look: pills, a toast, the how-to card) ---------- */
     const css = document.createElement('style');
-    css.textContent = '.hud .irp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-weight:800;font-size:13px;opacity:.62;white-space:nowrap}.hud .irp.on{opacity:1;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.15)}.hud .irp i{width:15px;height:15px;border-radius:50%;display:inline-block;flex:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35)}.hud .irp b{font-size:15px}.hud .irp small{font-weight:700;opacity:.75}.hud .irm{display:flex;flex-direction:column;align-items:center;min-width:0;font-weight:800;font-size:13px;line-height:1.25;max-width:44vw;text-align:center}.hud .irm small{font-size:11px;font-weight:700;opacity:.7;white-space:nowrap}.hud .irm span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hud .irm .pend{color:#c8891a}.hud .irp.nr{gap:5px;padding:3px 8px}.hud .irp.nr .pc{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}.hud .irp.nr .pc b{font-size:14px}.hud .irp.nr .pc small{font-size:10px}.hud .irp.nr .nm{max-width:4.5em;overflow:hidden;text-overflow:ellipsis}'
+    css.textContent = '.hud .irc{display:inline-flex;align-items:center;gap:9px;padding:6px 12px 6px 8px;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:0 1px 4px rgba(0,0,0,.12);opacity:.8;white-space:nowrap;transition:transform .25s,box-shadow .25s,opacity .25s}'
+      + '.hud .irc.on{opacity:1;background:#fff;box-shadow:0 0 0 3px #2f86c8,0 6px 16px rgba(20,60,110,.3);transform:translateY(1px) scale(1.04)}'
+      + '.hud .irc .st{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.25)}'
+      + '.hud .irc .cv{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;min-width:0}.hud .irc .nm{font-size:12px;font-weight:800;color:#5b6272;max-width:7em;overflow:hidden;text-overflow:ellipsis}'
+      + '.hud .irc .sc{display:flex;align-items:baseline;gap:2px;color:#1d2133}.hud .irc .sc b{font-size:28px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.hud .irc .sc small{font-size:13px;font-weight:800;color:#5b6272}'
+      + '.hud .irc .sk{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:3px;row-gap:3px;padding-left:9px;border-left:1.5px solid rgba(0,0,0,.1)}.hud .irc .sk svg{width:18px;height:18px}.hud .irc .sk b{font-size:17px;font-weight:900;color:#1d2133;font-variant-numeric:tabular-nums}'
+      + '.hud .irc .gb{grid-column:1/-1;width:44px;height:5px;border-radius:3px;background:#dfe5ee;overflow:hidden}.hud .irc .gb span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5fb0e8,#2f86c8)}'
+      + '.hud .irm{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.2;max-width:40vw;text-align:center;padding:0 6px}.hud .irm .fl b{font-size:17px;font-weight:900;color:#1d2133}.hud .irm .fl small{font-size:13px;font-weight:800;color:#6b7080}.hud .irm .ru{font-size:11.5px;font-weight:800;color:#2f86c8}'
+      + '.hud .irm .ln{margin-top:2px;font-size:13px;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hud .irm .pend{color:#c8891a}'
+      + '.hud .irc.nr{gap:6px;padding:4px 8px 4px 6px;border-radius:14px}.hud .irc.nr .st{width:22px;height:22px}.hud .irc.nr .sc b{font-size:22px}.hud .irc.nr .sc small{font-size:11px}.hud .irc.nr .sk{display:flex;gap:2px;padding:0;border:0;margin-top:1px}.hud .irc.nr .sk svg{width:13px;height:13px}.hud .irc.nr .sk b{font-size:12.5px;color:#4a5060}.hud .irc.nr .sc b{line-height:.95}.hud .irc.nr .gb{width:30px;height:4px}.hud .irm .fl b{white-space:nowrap}'
       + '.irtoast{position:fixed;left:50%;top:calc(76px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,560px);padding:11px 22px;border-radius:22px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 3px #2f86c8,0 10px 26px rgba(0,0,0,.4);pointer-events:none;text-align:center;line-height:1.45;white-space:pre-line}.irtoast.good{color:#12684a;box-shadow:0 0 0 3px #1f7a55,0 10px 26px rgba(0,0,0,.4)}.irtoast.bad{color:#a8323a;box-shadow:0 0 0 3px #a8323a,0 10px 26px rgba(0,0,0,.4)}'
       + '.irpow{position:fixed;z-index:6;pointer-events:none;padding:4px 10px;border-radius:99px;background:rgba(20,22,34,.82);color:#fff;font-weight:900;font-size:14px;transform:translate(-50%,-160%);white-space:nowrap}'
-      + '.irhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.irhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px #2f86c8,0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(440px,100%);max-height:100%;overflow:auto}.irhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:#2f86c8}.irhow ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.irhow li{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;line-height:1.35}.irhow li i{flex:none;width:30px;height:30px;border-radius:50%;background:#2f86c8;color:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:16px}.irhow li svg{flex:none;width:64px;height:64px;border-radius:14px;background:#e9f4fb}.irhow label{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:14px;font-weight:700;color:#556}.irhow p.n{margin:4px 0 12px;font-size:13px;color:#667}.irhow button{display:block;width:100%;padding:13px;border:0;border-radius:99px;background:#2f86c8;color:#fff;font-size:18px;font-weight:900;cursor:pointer}'
-      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(204px + var(--sab,env(safe-area-inset-bottom)))}';
+      + '.irhow{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px}.irhow-c{background:#fff;color:#1d2133;border-radius:24px;box-shadow:0 0 0 4px #2f86c8,0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(480px,100%);max-height:100%;overflow:auto}.irhow h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:#2f86c8}'
+      + '.irhow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.irhow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#eef6fc;border-radius:16px;padding:8px 6px 10px;min-width:0}.irhow li svg{width:100%;height:auto;display:block}.irhow li i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#2f86c8;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900;z-index:1}.irhow li b{font-size:15px;font-weight:900;line-height:1.25;margin-top:4px;text-wrap:balance}.irhow li span{font-size:12.5px;font-weight:700;color:#5b6272;line-height:1.3;margin-top:3px;text-wrap:balance}'
+      + '.irhow .ft{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-top:14px}.irhow label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;color:#556}.irhow p.n{margin:0;font-size:13px;color:#667}.irhow button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:99px;background:#ff5d5d;color:#fff;font-size:19px;font-weight:900;box-shadow:0 3px 0 #c23b3b;cursor:pointer}'
+      + '@keyframes irh-pull{0%,12%{transform:translateY(0)}55%,80%{transform:translateY(24px)}100%{transform:translateY(0)}}@keyframes irh-line{0%,12%{transform:scaleY(0)}55%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}@keyframes irh-arr{0%,12%{transform:scaleY(.15);opacity:.3}55%,80%{transform:scaleY(1);opacity:1}100%{transform:scaleY(.15);opacity:.3}}.irh-f{animation:irh-pull 2.8s ease-in-out infinite}.irh-l{transform-origin:60px 36px;animation:irh-line 2.8s ease-in-out infinite}.irh-ar{transform-origin:60px 36px;animation:irh-arr 2.8s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.irh-f,.irh-l,.irh-ar{animation:none}}'
+      + '@media (min-width:900px) and (min-height:600px){.irhow-c{width:min(660px,60vw);padding:28px 32px 22px}.irhow li b{font-size:19px}.irhow li span{font-size:14px}}'
+      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}';
     document.head.appendChild(css);
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const HK = 'atlas-icereversi-howto';
     const howtoOn = () => { try { return localStorage.getItem(HK) !== 'off'; } catch (e) { return true; } };
     let cardEl = null;
     // the three pictures: the pull, the slide from the rim, the sandwich
+    // the three pictures, animated (2026-12-08 ユーザー「最初の説明書きをゴルフのようにアニメーション付きで」): 1 press and pull back
+    // (the finger draws away, the arrow grows the other way) · 2 let go: the disc slides in from the rim and stops in a cell ·
+    // 3 a black disc slides up beside a white one: it is sandwiched and flips. One 2.8 s loop each.
+    const ICE_BG = '<rect x="6" y="4" width="108" height="76" rx="8" fill="#eaf5fc" stroke="#9cc6e0" stroke-width="2"/><path d="M33 4v76M60 4v76M87 4v76M6 30h108M6 56h108" stroke="#cfe3f1" stroke-width="1.2"/>';
+    const DK = (cx, cy, c) => `<circle cx="${cx}" cy="${cy}" r="9" fill="${c === 1 ? '#1b1c1f' : '#f7f7f2'}" stroke="${c === 1 ? '#000' : '#b9bdc4'}" stroke-width="1.5"/><ellipse cx="${cx - 3}" cy="${cy - 3.5}" rx="3.2" ry="2" fill="#fff" opacity="${c === 1 ? .22 : .7}"/>`;
+    const FIN = '<circle r="9" fill="#ff8a1f" opacity=".28"/><circle r="5" fill="#ff8a1f"/>';
     const PICS = [
-      '<svg viewBox="0 0 64 64"><rect x="10" y="10" width="44" height="44" rx="3" fill="#fff" stroke="#9cc6e0" stroke-width="2"/><circle cx="32" cy="30" r="4" fill="#2f86c8"/><path d="M32 30 L44 50" stroke="#e8553a" stroke-width="3.5" stroke-linecap="round"/><circle cx="44" cy="50" r="5" fill="#e8553a"/><path d="M32 30 L22 13" stroke="#2f86c8" stroke-width="2.5" stroke-dasharray="3 3"/></svg>',
-      '<svg viewBox="0 0 64 64"><rect x="10" y="6" width="44" height="40" rx="3" fill="#fff" stroke="#9cc6e0" stroke-width="2"/><circle cx="32" cy="50" r="6" fill="#1b1c1f"/><path d="M32 42 L32 16" stroke="#2f86c8" stroke-width="4" stroke-linecap="round"/><path d="M25 22 L32 13 L39 22" fill="none" stroke="#2f86c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-      '<svg viewBox="0 0 64 64"><rect x="4" y="22" width="56" height="20" rx="3" fill="#fff" stroke="#9cc6e0" stroke-width="2"/><circle cx="14" cy="32" r="7" fill="#1b1c1f"/><circle cx="32" cy="32" r="7" fill="#1b1c1f" stroke="#ffd84a" stroke-width="2.5"/><circle cx="50" cy="32" r="7" fill="#1b1c1f"/><path d="M28 14 q4-6 8 0" fill="none" stroke="#e8553a" stroke-width="2.5"/><path d="M36 14 l-1.5 4 l4-1" fill="none" stroke="#e8553a" stroke-width="2.5"/></svg>',
+      `<svg viewBox="0 0 120 84">${ICE_BG}<g class="irh-ar"><path d="M60 34V14" stroke="#2f86c8" stroke-width="4" stroke-linecap="round"/><path d="M52 18l8-10 8 10z" fill="#2f86c8"/></g><path class="irh-l" d="M60 36v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="36" r="3" fill="#ff8a1f"/><g transform="translate(60 36)"><g class="irh-f">${FIN}</g></g></svg>`,
+      `<svg viewBox="0 0 120 84">${ICE_BG}<rect x="51" y="5" width="18" height="24" rx="3" fill="#ffd84a" opacity=".35"><animate attributeName="opacity" values="0;0;.55;0" keyTimes="0;.55;.7;1" dur="2.8s" repeatCount="indefinite"/></rect>`
+        + `<path d="M60 76V20" stroke="#2f86c8" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round" opacity=".7"/>`
+        + `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -58;0 -58;0 0" keyTimes="0;.55;.92;1" calcMode="spline" keySplines=".15 .75 .3 1;0 0 1 1;0 0 1 1" dur="2.8s" repeatCount="indefinite"/>${DK(60, 76, 1)}</g></svg>`,
+      `<svg viewBox="0 0 120 84">${ICE_BG}${DK(33, 43, 1)}<g transform="translate(60 43)"><g><animateTransform attributeName="transform" type="scale" values="1 1;1 1;0 1;1 1;1 1" keyTimes="0;.5;.58;.66;1" dur="2.8s" repeatCount="indefinite"/>${DK(0, 0, 1)}<g><animate attributeName="opacity" values="1;0;1" keyTimes="0;.58;.98" calcMode="discrete" dur="2.8s" repeatCount="indefinite"/>${DK(0, 0, 2)}</g></g></g>`
+        + `<g><animateTransform attributeName="transform" type="translate" values="30 0;0 0;0 0" keyTimes="0;.42;1" calcMode="spline" keySplines=".15 .75 .3 1;0 0 1 1" dur="2.8s" repeatCount="indefinite"/>${DK(87, 43, 1)}</g>`
+        + `<g fill="#ffc93a" opacity="0"><animate attributeName="opacity" values="0;0;1;0" keyTimes="0;.6;.7;.9" dur="2.8s" repeatCount="indefinite"/><path d="M60 20l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2z"/><path d="M76 26l1.5 3.4 3.4 1.5-3.4 1.5-1.5 3.4-1.5-3.4-3.4-1.5 3.4-1.5z"/><path d="M45 27l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3z"/></g></svg>`,
     ];
     function howtoCard(done) {
       const d = document.createElement('div'); d.className = 'irhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="irhow-c" role="dialog" aria-modal="true"><h2>${esc(tx('how'))}</h2><ol>${['s1', 's2', 's3'].map((k, i) => `<li><i>${i + 1}</i>${PICS[i]}<span>${esc(tx(k))}</span></li>`).join('')}</ol><label><input type="checkbox"> ${esc(tx('never'))}</label><p class="n">${esc(tx('note', { r: t('bv.rules') }))}</p><button type="button">${esc(tx('ok'))}</button></div>`;
+      d.innerHTML = `<div class="irhow-c" role="dialog" aria-modal="true"><h2>${esc(tx('how'))}</h2><ol>${[1, 2, 3].map(n => `<li><i>${n}</i>${PICS[n - 1]}<b>${esc(tx('t' + n))}</b><span>${esc(tx('s' + n))}</span></li>`).join('')}</ol><div class="ft"><label><input type="checkbox"> ${esc(tx('never'))}</label><p class="n">${esc(tx('note', { r: t('bv.rules') }))}</p></div><button type="button">${esc(tx('ok'))}</button></div>`;
       const close = () => { if (d.querySelector('input').checked) { try { localStorage.setItem(HK, 'off'); } catch (e) {} } d.remove(); cardEl = null; done && done(); };
       d.querySelector('button').onclick = close;
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
@@ -210,22 +276,33 @@
     let toastEl = null, toastT = 0;
     function toast(m, kind, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'irtoast' + (kind ? ' ' + kind : ''); toastEl.dir = lang === 'ar' ? 'rtl' : 'ltr'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || Math.max(1700, m.length * 70)); }
     const powEl = document.createElement('div'); powEl.className = 'irpow'; powEl.hidden = true; document.body.appendChild(powEl);
+    // the scoreboard (2026-12-08 ユーザー「上部の表示が小さい、点数・残り石数がわかりやすいUIに」): a card a side — the stone, the
+    // name, the score big, the stones left as a number and a gauge; the side to flick lifted with a blue ring
+    const STONE = p => p === 1 ? 'radial-gradient(circle at 34% 30%,#6a6d78 0,#2a2c33 38%,#0d0e12 72%)' : 'radial-gradient(circle at 34% 30%,#fff 0,#f1f1ec 45%,#c9cac4 100%)';
+    const STACK = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="15" rx="7" ry="2.6" fill="#9aa6b8"/><ellipse cx="10" cy="12.6" rx="7" ry="2.6" fill="#c7d0dc"/><ellipse cx="10" cy="10.2" rx="7" ry="2.6" fill="#9aa6b8"/><ellipse cx="10" cy="7.8" rx="7" ry="2.6" fill="#e9eef4" stroke="#9aa6b8" stroke-width=".8"/></svg>';
     function hud() {
       if (stopped || !ctx.hud) return;
       const pt = E.points(G.board, rules), turn = over ? 0 : G.turn;
-      const narrow = innerWidth <= 560;   // (phones: the stock under the points, the pills narrower — the middle line keeps room)
-      const pill = p => `<span class="irp ${turn === p ? 'on' : ''}${narrow ? ' nr' : ''}"><i style="background:${U.dot(p)}" title="${esc(nameOf(p))}"></i>${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}${narrow ? `<span class="pc"><b>${esc(tx('pts', { n: pt[p - 1] }))}</b><small>${esc(it('stock', { n: G.left[p] }))}</small></span>` : `<b>${esc(tx('pts', { n: pt[p - 1] }))}</b><small>${esc(it('stock', { n: G.left[p] }))}</small>`}</span>`;
+      const narrow = innerWidth <= 560;
+      const unit = tx('pts', { n: '\u0001' }).split('\u0001');
+      const card = p => {
+        const n = G.left[p], lab = it('stock', { n });
+        return `<span class="irc${turn === p ? ' on' : ''}${narrow ? ' nr' : ''}"><i class="st" style="background:${STONE(p)}"></i>`
+          + `<span class="cv">${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}<span class="sc">${unit[0] ? `<small>${esc(unit[0])}</small>` : ''}<b>${pt[p - 1]}</b>${unit[1] ? `<small>${esc(unit[1])}</small>` : ''}</span>`
+          + (narrow ? `<span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b></span></span></span>` : `</span><span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b><span class="gb"><span style="width:${Math.round(100 * n / E.STOCK)}%"></span></span></span></span>`);
+      };
       const pend = !over && G.turn && E.pendingOf(G.board, G.n);
-      const sub = `<small>${esc(tx('flick', { n: Math.min(2 * E.STOCK, G.n + (over ? 0 : 1)) }))} / ${2 * E.STOCK}${wall ? ' · ' + esc(it('ru.wall')) : ''}</small>`;
-      const line = pend ? `<span class="pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : `<span>${esc(msg)}</span>`;
+      const k = Math.min(2 * E.STOCK, G.n + (over ? 0 : 1));
+      const sub = narrow ? `<span class="fl"><b>${k}</b><small>/${2 * E.STOCK}</small></span>` : `<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${2 * E.STOCK}</small></span>${wall ? `<small class="ru">${esc(it('ru.wall'))}</small>` : ''}`;
+      const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI: the AI left, you right — as crokinole)
-      ctx.hud(pill(Lp) + `<span class="irm">${sub}${line}</span>` + pill(Rp));
+      ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
     }
     const say = m => { msg = m || ''; hud(); };
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=6'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=7'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -521,7 +598,7 @@
 
     /* ---------- 盤面反転 and the view switch (as crokinole) ---------- */
     const FK = 'atlas-flip-icereversi';
-    let flipped = false; try { flipped = localStorage.getItem(FK) === '1'; } catch (e) {}
+    let flipped = false;
     let viewA = 0, viewRaf = 0;
     function viewTo(now) {
       let to = flipped ? Math.PI : 0; if (!T3.turn) return;
@@ -542,9 +619,9 @@
     const viewBtn = mkBtn('irflip irview', '', '', () => { topView = !topView; try { localStorage.setItem(VK, topView ? 'top' : 'angle'); } catch (e) {} viewSync(); if (T3.fit) T3.fit(baseFit()); kick(800); });
     const viewSync = () => { const Lv = VIEWT[lang] || VIEWT.en, lab = topView ? Lv[1] : Lv[0]; viewBtn.innerHTML = topView ? ICO_ANG : ICO_TOP; viewBtn.title = lab; viewBtn.setAttribute('aria-label', lab); };
     const layer = document.getElementById('bv') || document.body;
-    viewSync(); if (!tour) { layer.appendChild(flipBtn); layer.appendChild(viewBtn); } viewTo(true);
+    viewSync(); if (!tour) layer.appendChild(viewBtn); viewTo(true);   // (2026-12-08 ユーザー「盤の回転アイコンは不要」: the flip button is gone, the view stays as it was turned)
     const onFlipKey = e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); flipBtn.click(); } };
-    document.addEventListener('keydown', onFlipKey);
+    
 
     /* ---------- go ---------- */
     const goNow = () => { G = E.replay(acts, rules); syncAll(); hud(); later(next, 650); };
@@ -583,7 +660,7 @@
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
-        Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
+        Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
       _debug: { G: () => G, phase: () => phase, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; } },
     };

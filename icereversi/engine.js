@@ -207,8 +207,10 @@
       nb[bq] = C[bk]; where.set(bk, bq); moves.push({ from: ids[bk], to: bq, c: C[bk], slot: bk }); pend.splice(pend.indexOf(bk), 1);
     }
     const cell = where.has(S) ? where.get(S) : -1;
-    // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule)
-    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
+    // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule) — and only those that
+    // ended in another cell (2026-12-08 ユーザー「当たっただけで移動もしてない駒まで連鎖してませんか」: a disc nudged that settles
+    // back into its own cell is no source)
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
     return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev };
   }
