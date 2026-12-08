@@ -1688,3 +1688,46 @@ body[data-theme=night] .hfr-nav button.go:disabled{opacity:.5}
 .hfr-kit.side button{flex:none;min-width:54px;padding-inline:4px}
 .hfr-kit.side .kn{max-width:58px;font-size:12px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}
 [dir=rtl] .hfr-kit.side,.hfr[dir=rtl] .hfr-kit.side{inset-inline-end:10px}
+
+/* the neon stamp card (2026-12-09 ユーザー「スタンプをリッチな感じにしたい」, meta.js STAMP_NEON): a night wall of brick under a soft
+   wash of light; each day a small sign on a dark glass panel with screws in its corners; its tube unlit (pale glass) until the visit
+   switches it on — a soft glow, the coloured tube, a white-hot core; today's flickers on as a real tube does. The seventh is a gold
+   gift box on a double panel. */
+.stampcard.nsign{gap:10px;padding:14px;border-radius:18px;border:0;position:relative;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(120,90,255,.16),transparent 60%),radial-gradient(90% 70% at 85% 100%,rgba(54,227,255,.1),transparent 65%),
+    repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 2px,transparent 2px 26px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.36) 0 2px,transparent 2px 52px),
+    linear-gradient(180deg,#1b1526,#120f1c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 40px rgba(0,0,0,.7)}
+.stampcard.nsign .sc{--nc:#36e3ff;aspect-ratio:1/1.12;border:0;border-radius:12px;padding:7px 4px 6px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:3px;
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),linear-gradient(180deg,#141221,#0b0a14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.6),0 6px 14px -6px rgba(0,0,0,.9)}
+.stampcard.nsign .sc::before,.stampcard.nsign .sc::after{content:"";position:absolute;top:6px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c9c4dc,#4b4760 70%);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+.stampcard.nsign .sc::before{left:6px}.stampcard.nsign .sc::after{right:6px}
+body .stampcard.nsign .sc.big{grid-column:span 2;aspect-ratio:auto;background:radial-gradient(70% 90% at 50% 60%,color-mix(in srgb,var(--nc) 14%,transparent),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),linear-gradient(180deg,#1a1520,#0d0a12);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--nc) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.1),0 6px 14px -6px rgba(0,0,0,.9)}
+.stampcard.nsign small{font:700 11.5px/1.1 'Jost','Zen Maru Gothic',sans-serif;letter-spacing:.06em;color:rgba(220,214,245,.55)}
+.stampcard.nsign .sc.done small,.stampcard.nsign .sc.now small{color:color-mix(in srgb,var(--nc) 70%,#fff)}
+.stampcard.nsign .sp{position:relative;min-height:0;width:100%;height:100%}
+.stampcard.nsign .sp svg{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-width:84px;max-height:84px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.stampcard.nsign .nt{stroke:rgba(214,208,240,.16);stroke-width:3.4}
+.stampcard.nsign .ng{stroke:var(--nc);stroke-width:7;opacity:.35;filter:blur(3.2px)}
+.stampcard.nsign .nl{stroke:var(--nc);stroke-width:3;filter:drop-shadow(0 0 2px var(--nc)) drop-shadow(0 0 6px var(--nc))}
+.stampcard.nsign .nk{stroke:color-mix(in srgb,var(--nc) 25%,#fff);stroke-width:1.1}
+.stampcard.nsign .sc.done,.stampcard.nsign .sc.now{background:radial-gradient(75% 70% at 50% 48%,color-mix(in srgb,var(--nc) 16%,transparent),transparent 72%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%),linear-gradient(180deg,#141221,#0b0a14)}
+body .stampcard.nsign .sc.big.done,body .stampcard.nsign .sc.big.now{background:radial-gradient(70% 90% at 50% 55%,color-mix(in srgb,var(--nc) 26%,transparent),transparent 72%),linear-gradient(180deg,#1a1520,#0d0a12)}
+.stampcard.nsign .sv{font:700 13px 'Jost',sans-serif;color:#ffd77a}
+.stampcard.nsign .sc:not(.done):not(.now) .sv{color:rgba(255,215,122,.6)}
+.stampcard.nsign .sc.now{animation:nsOn 1.1s steps(1,end) .35s both}
+.stampcard.nsign .sc.now .ng,.stampcard.nsign .sc.now .nl,.stampcard.nsign .sc.now .nk{animation:nsFlick 1.1s linear .35s both}
+@keyframes nsFlick{0%{opacity:0}8%{opacity:.9}12%{opacity:.1}20%{opacity:1}26%{opacity:.25}34%,100%{opacity:1}}
+@keyframes nsOn{0%{filter:brightness(.8)}34%,100%{filter:none}}
+.stampcard.nsign .sc.now .ng{animation-name:nsFlickG}
+@keyframes nsFlickG{0%{opacity:0}8%{opacity:.3}12%{opacity:.05}20%{opacity:.35}26%{opacity:.1}34%,100%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.stampcard.nsign .sc.now,.stampcard.nsign .sc.now *{animation:none!important}}
+@media (max-width:420px){
+  .stampcard.nsign{gap:7px;padding:10px}
+  .stampcard.nsign .sc{padding:6px 2px 5px;gap:2px}
+  .stampcard.nsign .sc::before,.stampcard.nsign .sc::after{top:4px;width:3px;height:3px}.stampcard.nsign .sc::before{left:4px}.stampcard.nsign .sc::after{right:4px}
+  .stampcard.nsign small{font-size:10.5px}
+  .stampcard.nsign .sv{font-size:12px;gap:2px}.stampcard.nsign .sv .coin{width:13px;height:13px}
+}

@@ -207,7 +207,8 @@ function paintRoom(g, w, h, T, seed, opt) {
 }
 // the plate (dark anodised metal holding the emitters), the tray sunk into it and the glass cells in the tray
 function paintPlate(g, T, x0, y0, cw, W, H, opt) {
-  const C = colOf[T.name], mini = !!(opt && opt.mini), bx = x0 - cw, by = y0 - cw, bw = cw * (W + 2), bh = cw * (H + 2);
+  // (a small board on a card is as finely made as the real one; only a thumbnail is simpler)
+  const C = colOf[T.name], mini = !!(opt && opt.mini) && cw < 22, bx = x0 - cw, by = y0 - cw, bw = cw * (W + 2), bh = cw * (H + 2);
   const px = bx + cw * .08, py = by + cw * .08, pw = bw - cw * .16, ph = bh - cw * .16, pr = cw * .42;
   g.save();
   // the glow of the room's light under the plate, then its shadow
@@ -269,10 +270,12 @@ function paintPlate(g, T, x0, y0, cw, W, H, opt) {
 }
 // an unlit emitter: a turned steel bezel in a socket, a dark domed lens, a chevron etched in the glass pointing into the grid
 function paintEmitter(g, T, x, y, r, side, opt) {
-  const C = colOf[T.name], mini = !!(opt && opt.mini);
+  const C = colOf[T.name], mini = !!(opt && opt.mini) && r < 8;
   if (mini) {
-    g.fillStyle = rgb(C.ring); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.fillStyle = rgb(C.glass); g.beginPath(); g.arc(x, y, r * .76, 0, 7); g.fill(); return;
+    const rg = g.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, rgb(mix(C.ring, WHITE, .35))); rg.addColorStop(1, rgb(mix(C.ring, [0, 0, 0], .35)));
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    const gg = g.createRadialGradient(x, y + r * .3, 0, x, y, r * .76); gg.addColorStop(0, rgb(mix(C.glass, C.accent, .2))); gg.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .4)));
+    g.fillStyle = gg; g.beginPath(); g.arc(x, y, r * .76, 0, 7); g.fill(); return;
   }
   const m = g.getTransform ? g.getTransform().a : 1;
   g.save(); g.shadowColor = 'rgba(0,0,6,.6)'; g.shadowBlur = r * .5 * m; g.shadowOffsetY = r * .16 * m; g.fillStyle = rgb(mix(C.ring, [0, 0, 0], .5)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
