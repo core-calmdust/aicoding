@@ -515,7 +515,7 @@ function nextRunPuzzle() {
   boardIn();
 }
 function startPlay() {
-  $('#gameMsg').hidden = true; showScreen('play'); relayout(); hud(); renderInfo();
+  $('#gameMsg').hidden = true; $('#play').classList.toggle('tut', G.kind === 'tut'); showScreen('play'); relayout(); hud(); renderInfo();
 }
 
 /* ---------------- board DOM ---------------- */
@@ -527,9 +527,13 @@ const hOfTilt = () => { const e = $('#tiltPad'); return e && !e.hidden && e.offs
 function cellSize() {
   // the frame (board + .32 cell of ring + 3px ink a side) fills the play column; the EXIT sign sits on the ring
   const P = G.P, phone = innerWidth < 760;
+  // rule course on a phone held sideways (or any short, wide window): coach card and buttons in a column beside the board
+  if (tutSide()) { const H = innerHeight - 20, W = innerWidth - 32 - TUT_SIDE - 16; return Math.max(24, Math.floor(Math.min((W - 8) / (P.w + .64), (H - 8) / (P.h + .64)))); }
   const used = ['.gbar', '.gbtns', '#gInfo', '#runInfo', '#tiltPad', '.top', '.slbar'].reduce((a, q) => { const e = $(q); return a + (e && !e.hidden && e.offsetParent ? e.offsetHeight + 8 : 0); }, 0);
   const under = ['#gInfo', '#tiltPad'].reduce((a, q) => { const e = $(q); return a + (e && !e.hidden && e.offsetParent ? e.offsetHeight + 8 : 0); }, 0);
-  const H = Math.max(240, innerHeight - used - (phone ? 20 + hOfTilt() : 84));
+  // (the rule course's coach card is taller than the rule line: its top margin is counted too, so nothing scrolls)
+  const gi = $('#gInfo'), extra = G.kind === 'tut' && gi && gi.offsetParent ? (parseFloat(getComputedStyle(gi).marginTop) || 0) + 16 : 0;
+  const H = Math.max(extra ? 170 : 240, innerHeight - used - extra - (phone ? 20 + hOfTilt() : 84));
   const W = phone ? Math.min(innerWidth, 560) - 16 : Math.min(innerWidth - 80, 900);
   return Math.max(28, Math.floor(Math.min((W - 8) / (P.w + .64), (H - 8) / (P.h + .64))));
 }
@@ -552,7 +556,7 @@ function buildBoard() {
   const wr = $('#boardWrap'), phone = innerWidth < 760;
   wr.style.paddingRight = ''; wr.style.paddingBottom = '';
   // PC: the play column (title row, buttons, rule line) takes the width of the board's frame
-  $('#play').style.maxWidth = phone ? '' : Math.max(440, Math.round(cs * (P.w + .64)) + 6) + 'px';
+  $('#play').style.maxWidth = tutSide() ? Math.round(cs * (P.w + .64)) + 6 + TUT_SIDE + 16 + 'px' : phone ? '' : Math.max(440, Math.round(cs * (P.w + .64)) + 6) + 'px';
   let html = '<div class="floor"></div><div class="fxl">';
   const at = c => `style="transform:${tr(c % P.w, (c / P.w) | 0)}"`;
   P.walls.forEach(c => { html += `<div class="cell wall" ${at(c)}></div>`; });
@@ -669,11 +673,11 @@ function hud() {
   // title: a tag in the course / mode colour + the stage (the phone's top band takes the same colour)
   const tg = G.tag; $('#gTitle').innerHTML = tg ? `<span class="ctag">${esc(tg[0])}</span>${tg[1] ? `<span class="cfl">${esc(tg[1])}</span>` : ''}` : esc(G.title || '');
   $('#play').style.setProperty('--band', (tg && tg[2]) || '#2b313c');
-  $('#gTitleSub').innerHTML = (G.m && G.m !== 'basic' ? ruleChip(G.m) : '') + (o >= SUPER && G.kind === 'stage' ? `<span class="supc">${esc(t('u.super'))}</span>` : '');
-  const st = G.kind === 'stage' || G.kind === 'daily' ? starsFor(Math.max(mv, o), o) : 0;
+  $('#gTitleSub').innerHTML = (G.m && G.m !== 'basic' && G.kind !== 'tut' ? ruleChip(G.m) : '') + (o >= SUPER && G.kind === 'stage' ? `<span class="supc">${esc(t('u.super'))}</span>` : '');
+  const st = G.kind === 'stage' || G.kind === 'daily' || G.kind === 'tut' ? starsFor(Math.max(mv, o), o) : 0;
   // moves / best in one box
   $('#gNS').innerHTML = `<small>${esc(t('g.ns'))}</small><b><span class="${mv > o ? 'over' : ''}">${mv}</span><i>/</i><em>${o}</em></b>`;
-  $('#gStars').innerHTML = G.kind === 'stage' || G.kind === 'daily' ? [0, 1, 2].map(i => `<i class="${i < st ? 'on' : ''}">★</i>`).join('') : '';
+  $('#gStars').innerHTML = G.kind === 'stage' || G.kind === 'daily' || G.kind === 'tut' ? [0, 1, 2].map(i => `<i class="${i < st ? 'on' : ''}">★</i>`).join('') : '';
   const lim = $('#gLim'); lim.hidden = !G.limit;
   if (G.limit) { lim.className = `lim ${mv >= G.limit ? 'hot' : mv >= G.limit - 1 ? 'warm' : ''}`; lim.innerHTML = `<small>${esc(t(G.kind === 'chain' ? 'u.budget' : 'u.limit'))}</small><b>${G.limit - mv}</b>`; }
   const run = G.run, bi = $('#runInfo');
@@ -681,14 +685,16 @@ function hud() {
   else if (run) { bi.hidden = false; bi.innerHTML = `<span class="rs"><small>${esc(t('u.score'))}</small><b>${fmt(run.score)}</b></span><span><small>${esc(t('u.escaped'))}</small><b>${run.n}</b></span>${G.kind === 'chain' ? `<span class="lives">${[0, 1, 2].map(i => `<i class="${i < run.lives ? 'on' : ''}"></i>`).join('')}</span>${run.combo > 1 ? `<span class="combo">×${(1 + .1 * run.combo).toFixed(1)}</span>` : ''}` : `<span class="tm" id="slTime">${SL_TIME}</span>`}`; }
   else bi.hidden = true;
   const hb = $('#gHint'), left = hintsLeft();
-  hb.hidden = G.kind !== 'stage'; hb.disabled = G.over;
+  hb.hidden = G.kind !== 'stage' && G.kind !== 'tut'; hb.disabled = G.over;
+  $('#gHintN').hidden = G.kind === 'tut';   // the rule course: hints are free and unlimited
   $('#gHintN').innerHTML = left > 0 ? left : A.ICON.coin; $('#gHintN').classList.toggle('buy', left <= 0);
   $('#gUndo').disabled = !G.hist.length || G.over;
   $('#gRestart').disabled = G.over || !G.hist.length;
   $('#gClock').hidden = G.kind !== 'daily';
 }
 function renderInfo() {
-  const m = G.m, el = $('#gInfo');
+  if (G.kind === 'tut') return renderCoach();
+  const m = G.m, el = $('#gInfo'); el.className = 'ginfo';
   const k = G.kind === 'sl' ? 'sl' : G.kind === 'chain' ? 'chain' : G.kind === 'ta' ? 'ta' : m === 'basic' ? 'basic' : m;
   el.innerHTML = `<span class="ii">${A.MI[k] || A.MI.big}</span><span>${esc(t('in.' + k))}</span>${k !== 'basic' ? `<button class="btn sm qbtn" data-rule="${k}">?</button>` : ''}`;
   balance();
@@ -699,6 +705,7 @@ setInterval(() => { if (G && G.kind === 'daily' && !G.over) { const c = $('#gClo
 let D = null;
 function onDown(e) {
   if (!G || G.over || G.busy || G.paused) return;
+  if (G.kind === 'tut') { if (G.state === 'ng' || E.solved(G.P, G.S)) return; hideDemo(); }
   const crack = e.target.closest('.crack');
   if (crack && crack.classList.contains('can')) { e.preventDefault(); doMove([-1, +crack.dataset.c]); return; }
   const el = e.target.closest('.pc'); if (!el || G.P.tilt) { if (G.P.tilt) tiltStart(e); return; }
@@ -744,6 +751,7 @@ function tiltEnd(e) {
 }
 function tilt(d) {
   if (!G || !G.P.tilt || G.over || G.busy || G.paused) return;
+  if (G.kind === 'tut' && (G.state === 'ng' || E.solved(G.P, G.S))) return;
   if (!E.tiltState(G.P, G.S, d)) { const b = boardEl(); b.classList.remove('shake' + d); void b.offsetWidth; b.classList.add('shake' + d); SND.bump(); return; }
   const b = boardEl(); b.dataset.tilt = d; setTimeout(() => { delete b.dataset.tilt; }, 260);
   doMove([-2, d]);
@@ -753,11 +761,12 @@ function tilt(d) {
 function doMove(m) {
   if (!G || G.over) return;
   const ev = {};
-  G.hist.push(G.S); G.S = E.apply(G.P, G.S, m, ev); G.moves++; DB.stats.moves++;
-  if (m[0] === -1) { SND.dig(); DB.stats.dig++; const c = $(`.crack[data-c="${m[1]}"]`, boardEl()); if (c) { c.classList.add('boom'); } dust(m[1]); }
+  if (G.kind === 'tut') hideDemo();
+  G.hist.push(G.S); G.S = E.apply(G.P, G.S, m, ev); G.moves++; if (G.kind !== 'tut') DB.stats.moves++;
+  if (m[0] === -1) { SND.dig(); if (G.kind !== 'tut') DB.stats.dig++; const c = $(`.crack[data-c="${m[1]}"]`, boardEl()); if (c) { c.classList.add('boom'); } dust(m[1]); }
   else if (m[0] === -2) SND.tilt();
   else SND.slide(Math.abs(m[1] || m[2]));
-  if (ev.key != null) { DB.stats.key++; setTimeout(() => { SND.key(); setTimeout(SND.gate, 250); }, 120); toast(t('tip.keyUsed')); }
+  if (ev.key != null) { if (G.kind !== 'tut') DB.stats.key++; setTimeout(() => { SND.key(); setTimeout(SND.gate, 250); }, 120); toast(t('tip.keyUsed')); }
   if (ev.guards) setTimeout(SND.guard, 140);
   if (ev.lights) { flash('dark'); SND.door(false); toast(t('tip.lights')); shockGuards(); }
   if (ev.vent) { noise(.25, .1, 600); tone(300, .2, 'triangle', .06, 2.2, .05); }
@@ -775,14 +784,14 @@ function doMove(m) {
 function undo() {
   if (!G || !G.hist.length || G.busy || G.over) return;
   G.S = G.hist.pop(); G.moves--; G.undoN++; $('#deadEnd').hidden = true;
-  buildBoard(); hud(); tone(520, .06, 'triangle', .05, .8);
+  buildBoard(); tourReset(); hud(); tone(520, .06, 'triangle', .05, .8);
 }
 function restart() {
   if (!G || G.busy) return;
   if (G.kind === 'sl' || G.kind === 'chain' || G.kind === 'ta') { if (G.over) return; G.S = G.P.s0.slice(); G.hist = []; G.moves = 0; buildBoard(); hud(); return; }
   if (G.over) return;
   G.S = G.P.s0.slice(); G.hist = []; G.moves = 0; G.retried = true; $('#deadEnd').hidden = true; $('#gameMsg').hidden = true;
-  buildBoard(); hud(); tone(440, .08, 'triangle', .05, .7);
+  buildBoard(); tourReset(); hud(); tone(440, .08, 'triangle', .05, .7);
 }
 /* ---------------- hint (solver-driven) ---------------- */
 function nextMove() {
@@ -799,6 +808,7 @@ function nextMove() {
 const HINT_FREE = 3, HINT_COST = 30;
 const hintsLeft = () => !G || G.kind !== 'stage' ? 0 : Math.max(0, HINT_FREE - ((DB.hu || {})[G.rec.k] || 0));
 function hint() {
+  if (G && G.kind === 'tut') { if (G.busy || G.over || G.state === 'ng' || E.solved(G.P, G.S)) return; return showHint(false); }
   if (!G || G.kind !== 'stage' || G.busy || G.over) return;
   if (hintsLeft() <= 0) {
     if (DB.coin < HINT_COST) { SND.bump(); toast(t('h.nocoin', { c: HINT_COST })); return; }
@@ -810,7 +820,7 @@ function showHint(free) {
   const m = nextMove();
   if (!m) { toast(t('h.none')); $('#deadEnd').hidden = false; return; }
   if (free) { DB.hu = DB.hu || {}; DB.hu[G.rec.k] = (DB.hu[G.rec.k] || 0) + 1; save(); }
-  G.hinted = true; DB.stats.hints++; clearHint(); SND.hint(); hud();
+  G.hinted = true; if (G.kind !== 'tut') DB.stats.hints++; clearHint(); SND.hint(); hud();
   const b = boardEl();
   if (m[0] === -1) { const c = $(`.crack[data-c="${m[1]}"]`, b); if (c) c.classList.add('hint'); return; }
   if (m[0] === -2) { const btn = $(`#tiltPad [data-t="${m[1]}"]`); if (btn) btn.classList.add('hint'); return; }
@@ -825,6 +835,7 @@ function clearHint() { const b = boardEl(); if (!b) return; $$('.hint', document
 /* ---------------- endings ---------------- */
 function win() {
   if (!G || G.over) return;
+  if (G.kind === 'tut') return tourWin();
   const o = G.rec.o, mv = G.moves, perfect = mv <= o;
   DB.stats.esc++; if (perfect) DB.stats.perfect++;
   if (G.kind === 'sl' || G.kind === 'chain') return runEscape(perfect);
@@ -868,6 +879,7 @@ function win() {
 }
 function overLimit() {
   if (!G || G.over) return;
+  if (G.kind === 'tut') return tourSpotted();
   if (G.kind === 'chain') { const run = G.run; run.lives--; run.combo = 0; SND.alarm(); flash('alarm'); toast(t('ch.alarm')); if (run.lives <= 0) return endRun(); hud(); setTimeout(nextRunPuzzle, 700); return; }
   G.over = true; SND.alarm(); flash('alarm'); hud();
   showResult(resultCard('SPOTTED!', `<p>${esc(t('r.spotted', { n: G.limit }))}</p>`, [['retry', t('r.retry'), 'org'], ['undo1', t('g.undo')], ['list', t('u.list')]], 'fail'));
@@ -957,6 +969,7 @@ function shareOpen(r) {
 }
 function resultAct(a) {
   const m = $('#gameMsg');
+  if (a.startsWith('tc-')) return tourAct(a);
   if (a === 'retry') { if (G.kind === 'stage') { const s = G.src, j = G.j; startStage(s, j); G.retried = true; } return; }
   if (a === 'undo1') { m.hidden = true; G.over = false; G.S = G.hist.pop() || G.S; G.moves--; buildBoard(); hud(); return; }
   if (a === 'next') {
@@ -974,10 +987,12 @@ function resultAct(a) {
 // leaving a course / rule-mode stage lands on that course's / mode's stage list ("list" on a result does the same)
 function goHome() {
   cancelAnimationFrame(raf);
+  const tb = G && G.kind === 'tut' && TC ? TC.back : null; if (TC) { clearTimeout(TC.timer); TC = null; } $('#play').classList.remove('tut');
   if (G && G.kind === 'stage' && !listAfter) listAfter = G.src;
   if (listAfter) { const L = listAfter; listAfter = null; if (courseOf(L)) { homeTab = 'course'; courseOpenId = L; modeOpenId = null; } else { homeTab = 'modes'; modeOpenId = L; courseOpenId = null; } }
   G = null; $('#deadEnd').hidden = true; $('#gameMsg').hidden = true; if (!$('#modal').hidden) { $('#modal').hidden = true; afterModal = null; setPaused(false); }
   showScreen('home'); renderHome(); const pn = $(`.hpanel[data-p="${homeTab}"]`); if (pn) pn.scrollTop = 0;
+  if (tb) tb();
 }
 const leavePlay = goHome;
 function quitGame() {
@@ -1103,29 +1118,151 @@ const RULE_EX = {
 function maybeRuleTip(m, force, then) {
   if (!force && DB.tut['r_' + m]) { if (then) then(); return false; } DB.tut['r_' + m] = 1; save();
   const ex = RULE_EX[m] || RULE_EX.basic, P = E.decode(Object.assign({ w: 6, h: 6 }, ex));
-  modal(`<div class="tut"><div class="ttl"><span class="ttag">${A.MI[m] || ''}<b>${esc(t('mo.' + m))}</b></span></div><div class="tpanel"><div class="tmas">${A.inmateSVG(DB.icon)}</div><div class="balloon"><p>${esc(t('mo.' + m + '.r'))}</p></div></div><div class="tdemo">${A.miniBoard(P, P.s0, 'mini big')}<p class="note">${esc(t('ex.' + m))}</p></div><div class="mbtns"><button class="btn big org" id="tOk">OK!</button></div></div>`, 'mtut');
+  modal(`<div class="tut"><div class="ttl"><span class="ttag">${A.MI[m] || ''}<b>${esc(t('mo.' + m))}</b></span></div><div class="tpanel"><div class="tmas">${A.inmateSVG(DB.icon)}</div><div class="balloon"><p>${esc(t('mo.' + m + '.r'))}</p></div></div><div class="tdemo">${A.miniBoard(P, P.s0, 'mini big')}<p class="note">${esc(t('ex.' + m))}</p></div><div class="mbtns">${force && TUT_RULE[m] && (!G || $('#play').hidden) ? `<button class="btn big" id="tTry">${A.ICON.play}${esc(t('tc.try'))}</button>` : ''}<button class="btn big org" id="tOk">OK!</button></div></div>`, 'mtut');
   afterModal = then || null;
   $('#tOk').onclick = closeModal;
+  const tryB = $('#tTry'); if (tryB) tryB.onclick = () => { const back = afterModal; afterModal = null; ruleCourse(m, back === openRules ? openRules : null); };
   return true;
 }
 // the rules button: how to play + every rule with its explanation
 function openRules() {
   const rs = ['basic', ...SMODES, 'sl', 'chain', 'ta'];
-  const body = modal(`<h2 class="mh">${esc(t('u.rules'))}</h2><p class="note">${esc(t('ru.d'))}</p><div class="rugrid">${rs.map(m => `<button class="rucard" data-ru="${m}" style="--mc:${MODE_COL[m] || '#555c6a'}"><span class="mic">${A.MI[m] || A.MI.big}</span><span class="mt"><b>${esc(t('mo.' + m))}</b><small>${esc(t('in.' + m))}</small></span></button>`).join('')}</div>`, 'mwide');
-  $$('[data-ru]', body).forEach(b => { b.onclick = () => { const m = b.dataset.ru; if (m === 'basic') tutorial(); else { maybeRuleTip(m, true); afterModal = openRules; } }; });
+  const body = modal(`<h2 class="mh">${esc(t('u.rules'))}</h2><p class="note">${esc(t('ru.d'))}</p><div class="rugrid">${rs.map(m => `<button class="rucard" data-ru="${m}" style="--mc:${MODE_COL[m] || '#555c6a'}"><span class="mic">${A.MI[m] || A.MI.big}</span><span class="mt"><b>${esc(t('mo.' + m))}</b><small>${esc(t('in.' + m))}</small></span>${m === 'basic' || TUT_RULE[m] ? `<span class="rutry" aria-hidden="true">${A.ICON.play}</span>` : ''}</button>`).join('')}</div>`, 'mwide');
+  $$('[data-ru]', body).forEach(b => { b.onclick = () => { const m = b.dataset.ru; if (m === 'basic') tutorial(); else if (TUT_RULE[m]) ruleCourse(m, openRules); else { maybeRuleTip(m, true); afterModal = openRules; } }; });
 }
-// first visit: how to play (3 pages)
-function tutorial() {
-  let k = 0; const pages = ['tu.1', 'tu.2', 'tu.3', 'tu.4'];
-  const EX = [RULE_EX.basic, { g: '......' + '......' + '....AA' + '......' + '......' + '......' }, RULE_EX.silent, RULE_EX.key];
-  const draw = () => {
-    const P = E.decode(Object.assign({ w: 6, h: 6 }, EX[k]));
-    const body = modal(`<div class="tut"><div class="ttl"><span class="ttag"><b>${esc(t('help'))}</b></span><span class="tsub">${k + 1} / ${pages.length}</span></div><div class="tpanel"><div class="tmas">${A.inmateSVG(DB.icon)}</div><div class="balloon"><b>${esc(t(pages[k] + '.h'))}</b><p>${esc(t(pages[k]))}</p></div></div><div class="tdemo">${A.miniBoard(P, P.s0, 'mini big')}</div>
-      <div class="mbtns"><button class="btn big" id="tPrev" ${k ? '' : 'disabled'}>${esc(t('u.prev'))}</button><button class="btn big org" id="tNext">${esc(t(k < pages.length - 1 ? 'u.next' : 'u.start'))}</button></div></div>`, 'mtut');
-    $('#tPrev', body).onclick = () => { if (k) { k--; draw(); } };
-    $('#tNext', body).onclick = () => { if (k < pages.length - 1) { k++; draw(); } else closeModal(); };
-  };
-  draw();
+/* ---------------- rule course: learn by playing (2026-12-08 ユーザー「だつごくスライダーは自分で操作するパートがルールコースに無いので、一から再構成」) ----------------
+   The course runs on the real play screen (same board, same drag, same hint / undo / restart buttons), so the board is as large as in
+   a stage and what you learn is exactly what you will do. The rule line above the board becomes the coach card: STEP n / N on a thin
+   progress bar, a heading, one or two short sentences, and the task (it turns green when done, orange when "not quite").
+   ‹ / 次へ › live in the coach card; a solved step moves on by itself after a short meter on 次へ (the site's rule-course rule).
+   Basic course (あそびかた): 6 boards, each teaching one thing by doing it. Rules list: one small practice board per special rule.
+   Boards: steps 1–3 hand-made, the rest from tools/tutgen.js (pruned to the fewest pieces, rule checks of tools/fun.js); tools/tutcheck.js
+   re-solves every board and checks its optimal move count and that the rule shapes the solution. */
+const TUT_BASIC = [
+  { id: 'go', rec: { g: '......' + '......' + 'AA....' + '......' + '......' + '......', o: 1 }, demo: ['A', 4, 0] },
+  { id: 'axis', rec: { g: '......' + '...B..' + 'AA.B..' + '......' + '.CC...' + '......', o: 2 }, demo: ['B', 0, -1] },
+  { id: 'order', rec: { g: '...B..' + '...B..' + 'AA.B..' + '......' + '...CC.' + '......', o: 3 } },
+  { id: 'stars', rec: { g: '......' + '....H.' + '..AAH.' + '....H.' + '..D.BB' + '..D...', o: 5 }, star: true },
+  { id: 'help', rec: { g: '..HCC.' + '..H...' + '..AAF.' + '...EF.' + '...EBB' + '......', o: 5 }, hint: true },
+  { id: 'key', rec: { g: '......' + '......' + '..AA..' + '...EEk' + '......' + '......', r: 'key', lk: 18, gt: [17], o: 4 } },
+];
+// one practice board per rule (kept small: 1–5 pieces, 3–5 moves, and the rule really matters)
+const TUT_RULE = {
+  key: { g: '......' + '....C.' + '.AA.C.' + '......' + '....k.' + '......', r: 'key', lk: 4, gt: [17], o: 5 },
+  plate: { g: '......' + '......' + '.AA...' + '..H...' + '..HDD.' + '......', r: 'plate', pl: 25, dr: [16], o: 4 },
+  oneway: { g: '......' + '......' + '..AAH.' + '....H.' + '..C.H.' + '..C.GG', r: 'oneway', ow: { C: -1 }, o: 4 },
+  dig: { g: '......' + '...%..' + '..AA%%' + '......' + '...%..' + '......', r: 'dig', o: 4 },
+  tilt: { g: '......' + '.....B' + '.AAF.B' + '...F..' + '...F.#' + '......', r: 'tilt', o: 4 },
+  laser: { g: '......' + '......' + '..AA..' + '..G...' + 'FFG...' + '..G.#.', r: 'laser', lz: [[34, 2]], o: 5 },
+  heavy: { g: '.....E' + '.....E' + '.AA..E' + '......' + '......' + '......', r: 'heavy', hv: { E: 1 }, o: 4 },
+  shutter: { g: '.....F' + '.....F' + 'AA...F' + '......' + '......' + '......', r: 'shutter', sr: [10, 29], sb: [23, 16], o: 3 },
+  twin: { g: '...Z.C' + '.G.Z.C' + '.GAA.C' + '......' + '......' + '....HH', r: 'twin', o: 4 },
+  silent: { g: '.....D' + '.....D' + '..AA.D' + '......' + '...GBB' + '...G..', o: 5, m: 'silent' },
+  ice: { g: '....#.' + '......' + '.AAE..' + '...E..' + '...EC.' + 'LLDDC.', r: 'ice', o: 5 },
+  patrol: { g: '...#..' + '......' + 'AA.EY.' + '...E..' + 'H.CCC.' + 'H.....', r: 'patrol', gd: { Y: -1 }, n: 2, o: 5 },
+  lights: { g: '......' + '...Y.G' + '.AA.FG' + '....FG' + '....F.' + '......', r: 'lights', gd: { Y: -1 }, n: 2, sw: 29, o: 4 },
+  vent: { g: '......' + '..#...' + 'AAx.D.' + '..CCD.' + '......' + '......', r: 'vent', vt: [16, 7], o: 3 },
+  big: { w: 8, h: 8, g: '........' + '........' + '..B....C' + 'AAB...JC' + '..B...JC' + '......J.' + '........' + '........', o: 4, m: 'big' },
+};
+const TUT_COL = '#c8561a', TUT_SIDE = 360;
+const tutSide = () => !!G && G.kind === 'tut' && innerWidth >= 761 && innerHeight <= 560;
+let TC = null;   // { kind: 'basic' | rule, steps, k, done: [], timer, back }
+// entry points: あそびかた (header ? / profile / first visit / ?rules=1) and a rule card of the rules list
+function tutorial(k = 0) { startTour('basic', k); }
+function ruleCourse(m, back) { if (!TUT_RULE[m]) return maybeRuleTip(m, true); startTour(m, 0, back); }
+function startTour(kind, k, back) {
+  if (!$('#modal').hidden) { $('#modal').hidden = true; afterModal = null; setPaused(false); }
+  $('#gameMsg').hidden = true;
+  const steps = kind === 'basic' ? TUT_BASIC : [{ id: 'rule', rec: TUT_RULE[kind] }];
+  TC = { kind, steps, k: 0, done: steps.map(() => 0), back: back || null };
+  tourStep(k);
+}
+function tourStep(k) {
+  if (!TC) return;
+  clearTimeout(TC.timer); TC.timer = 0; $$('.tcnudge').forEach(b => b.classList.remove('tcnudge'));
+  k = Math.max(0, Math.min(TC.steps.length - 1, k)); TC.k = k;
+  const st = TC.steps[k], rec = Object.assign({ w: 6, h: 6 }, st.rec), basic = TC.kind === 'basic';
+  const m = rec.m || rec.r || 'basic', n = TC.steps.length;
+  newGame(rec, { kind: 'tut', m, title: basic ? t('help') : t('mo.' + m), tag: [basic ? t('help') : t('mo.' + m), basic ? `${k + 1}/${n}` : '', basic ? TUT_COL : (MODE_COL[m] || TUT_COL)] });
+  G.limit = m === 'silent' ? rec.o + 2 : 0; G.st = st; G.state = 'todo'; G.msg = '';
+  startPlay(); hud();
+  relayout();   // the board's size is measured with the coach card in place
+  if (st.demo && !TC.done[k]) showDemo(st.demo);
+  boardIn();
+}
+const tourNext = () => { if (!TC) return; if (TC.k < TC.steps.length - 1) tourStep(TC.k + 1); else tourFinish(); };
+const tourPrev = () => { if (TC && TC.k > 0) tourStep(TC.k - 1); };
+// the coach card (in place of the rule line above the board)
+function renderCoach() {
+  const el = $('#gInfo'), st = G.st, k = TC.k, n = TC.steps.length, basic = TC.kind === 'basic', m = G.m;
+  const key = basic ? 'tc.' + st.id : '';
+  const head = basic ? t(key + '.h') : t('mo.' + m), body = basic ? t(key + '.b') : t('mo.' + m + '.s');
+  const task = G.state === 'todo' ? (basic ? t(key + '.t', { o: G.rec.o }) : t('tc.rtask')) : G.msg;
+  const last = k === n - 1, ok = G.state === 'ok';
+  const icon = G.state === 'ok' ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : G.state === 'todo' ? '<svg viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M12 6v8M12 18.2v.1" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
+  el.className = 'ginfo coach';
+  el.innerHTML = `${n > 1 ? `<div class="tcbar" aria-hidden="true">${TC.steps.map((s, i) => `<i class="${TC.done[i] ? 'd' : ''}${i === k ? ' c' : ''}"></i>`).join('')}</div>` : ''}
+    <div class="tcx"><div class="tch"><b>${esc(head)}</b>${basic ? '' : `<button class="ib tcmore" data-rule="${m}" aria-label="${esc(t('tc.more'))}" title="${esc(t('tc.more'))}">${A.ICON.help}</button>`}</div><p>${esc(body)}</p></div>
+    <div class="tcf"><button class="ib tcp" id="tcPrev" aria-label="${esc(t('u.prev'))}" ${k ? '' : 'disabled'}>${A.ICON.arrowL}</button>
+      <div class="tct ${G.state}" role="status" aria-live="polite"><i>${icon}</i><span>${esc(task).replace(/★/g, '<b class="st">★</b>')}</span></div>
+      <button class="btn tcn ${ok ? 'org' : ''}" id="tcNext"><span>${esc(t(last ? 'tc.fin' : 'u.next'))}</span><i class="tcm"></i></button></div>`;
+  $('#tcPrev', el).onclick = tourPrev; $('#tcNext', el).onclick = tourNext;
+  balance();
+}
+// a hand that shows the first drag until you touch the board
+function showDemo([ch, dx, dy]) {
+  const i = G.P.pc.findIndex(q => q.ch === ch); if (i < 0) return;
+  const b = boardEl(), p = G.P.pc[i], cs = G.cs, x = G.S[2 * i], y = G.S[2 * i + 1];
+  const cx = (x + (p.v ? .5 : p.l / 2)) * cs, cy = (y + (p.v ? p.l / 2 : .5)) * cs;
+  const f = document.createElement('div'); f.className = 'tfinger';
+  f.style.setProperty('--x0', cx + 'px'); f.style.setProperty('--y0', cy + 'px'); f.style.setProperty('--dx', dx * cs + 'px'); f.style.setProperty('--dy', dy * cs + 'px');
+  f.innerHTML = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M14 4.5c2 0 3.5 1.6 3.5 3.6V20l1.6-.6c1.7-.6 3.5.3 4 2l.2.6 1.4-.4c1.8-.5 3.6.6 4 2.4l1.6-.3c1.9-.4 3.7.9 3.9 2.8l.6 6.2c.4 4.4-1.3 8.6-4.6 11.4l-1.2 1H15.7l-6.2-9.4c-1-1.6-.6-3.7.9-4.8 1.4-1 3.3-.8 4.4.5l-4.3-17.5V8.1c0-2 1.5-3.6 3.5-3.6z" fill="#fff" stroke="#1f1c19" stroke-width="2.6" stroke-linejoin="round"/></svg><i></i>';
+  b.appendChild(f);
+}
+const hideDemo = () => { const f = $('.tfinger'); if (f) f.remove(); };
+// the board was solved (called by win())
+function tourWin() {
+  const st = G.st, k = TC.k, basic = TC.kind === 'basic', mv = G.moves, o = G.rec.o;
+  setTimeout(() => SND.star(2), 120);
+  if (st.star && mv > o) { G.state = 'warn'; G.msg = t('tc.over', { m: mv, o }); renderCoach(); nudge('#gRestart'); hud(); return; }
+  TC.done[k] = 1; G.state = 'ok';
+  G.msg = basic ? t(st.hint && !G.hinted ? 'tc.help.ok0' : 'tc.' + st.id + '.ok') : t('tc.rok');
+  renderCoach(); hud();
+  if (DB.set.anim) confetti();
+  if (k < TC.steps.length - 1) {
+    // a short meter on 次へ, then the next step (reading time for the line)
+    const ms = Math.min(4200, 1500 + G.msg.length * 45), bar = $('#tcNext .tcm');
+    if (bar) { bar.style.transitionDuration = ms + 'ms'; requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('go'))); }
+    TC.timer = setTimeout(() => { if (TC && TC.k === k && G && G.kind === 'tut') tourStep(k + 1); }, ms);
+  } else TC.timer = setTimeout(() => { if (TC && TC.k === k && G && G.kind === 'tut') tourFinish(); }, 1100);
+}
+// silent practice: the patrol spotted you
+function tourSpotted() { G.state = 'ng'; G.msg = t('tc.spot'); SND.alarm(); flash('alarm'); renderCoach(); nudge('#gRestart'); hud(); }
+function nudge(q) { const b = $(q); if (!b) return; b.classList.remove('tcnudge'); void b.offsetWidth; b.classList.add('tcnudge'); }
+// any move / undo / restart after a message: back to the task line, and no automatic step change
+function tourReset() { if (!TC || !G || G.kind !== 'tut') return; clearTimeout(TC.timer); TC.timer = 0; if (G.state !== 'todo') { G.state = 'todo'; G.msg = ''; renderCoach(); } $$('.tcnudge').forEach(b => b.classList.remove('tcnudge')); }
+function tourFinish() {
+  if (!TC) return; clearTimeout(TC.timer); TC.timer = 0;
+  const basic = TC.kind === 'basic', all = TC.done.every(Boolean), left = TC.done.filter(v => !v).length, m = G.m;
+  G.over = true; hud();
+  const mark = `<div class="tcfin ${all ? 'all' : ''}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="5" ${all ? '' : `stroke-dasharray="${(169.6 * (TC.done.length - left) / TC.done.length).toFixed(1)} 200" transform="rotate(-90 32 32)"`}/>${all ? '<path d="M20 33l8 8 16-17" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' : `<text x="32" y="39" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor" font-family="Jost,sans-serif">${TC.done.length - left}/${TC.done.length}</text>`}</svg></div>`;
+  let html;
+  if (basic) html = resultCard(all ? 'READY!' : t('help'), `${mark}<p>${esc(all ? t('tc.ready') : t('tc.left', { n: left }))}</p>`,
+    [all && ST ? ['tc-halden', t('tc.halden'), 'org'] : ['tc-left', t('tc.goleft'), 'org'], ['tc-rules', t('u.rules')], ['tc-home', t('u.home')]], 'tcres');
+  else html = resultCard('ESCAPED!', `${mark}<p>${esc(t('tc.rdone', { r: t('mo.' + m) }))}</p>`,
+    [ST && ST.modes[m] ? ['tc-play', t('tc.play'), 'org'] : null, ['tc-again', t('tc.again')], ['tc-rules', t('u.rules')]], 'tcres');
+  showResult(html);
+}
+function tourAct(a) {
+  const kind = TC ? TC.kind : 'basic';
+  if (a === 'tc-left') { const j = TC.done.findIndex(v => !v); $('#gameMsg').hidden = true; G.over = false; return tourStep(j < 0 ? 0 : j); }
+  if (a === 'tc-again') { $('#gameMsg').hidden = true; return startTour(kind, 0, TC && TC.back); }
+  TC = null; leavePlay();
+  if (a === 'tc-halden') storyThen('halden', 0, () => startStage('halden', 0));
+  else if (a === 'tc-rules') openRules();
+  else if (a === 'tc-play') { homeTab = 'modes'; modeOpenId = kind; courseOpenId = null; renderHome(); }
 }
 // character lists (profile icons, collection): rarity filter + sort, remembered per viewer
 const SORTS = ['no', 'rar', 'rarA'];
@@ -1352,6 +1489,12 @@ function bind() {
   $('#modalX').onclick = closeModal; $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
   $('#gBack').onclick = quitGame; $('#gUndo').onclick = undo; $('#gHint').onclick = hint; $('#gRestart').onclick = restart;
   $('#deadEnd').onclick = undo;
+  // the rule course: a sideways swipe on the coach card = next / previous step (not on the board: that is for the blocks)
+  { let S0 = null; const gi = $('#gInfo');
+    gi.addEventListener('pointerdown', e => { S0 = G && G.kind === 'tut' && !e.target.closest('button') ? { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId } : null; });
+    gi.addEventListener('pointerup', e => { if (!S0 || e.pointerId !== S0.id) return; const dx = e.clientX - S0.x, dy = e.clientY - S0.y, dt = Date.now() - S0.t; S0 = null;
+      if (dt > 900 || Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6) return; ((dx < 0) !== (document.documentElement.dir === 'rtl') ? tourNext : tourPrev)(); });
+    gi.addEventListener('pointercancel', () => { S0 = null; }); }
   const bw = $('#boardWrap');
   bw.addEventListener('pointerdown', e => { if (e.target.closest('.result,.cd')) return; if (e.target.closest('#board')) onDown(e); });
   addEventListener('pointermove', onMove, { passive: false }); addEventListener('pointerup', e => { onUp(e); tiltEnd(e); }); addEventListener('pointercancel', e => { if (D && e.pointerId === D.id) { D.el.classList.remove('drag'); D = null; render(true); } TS = null; });
@@ -1362,6 +1505,12 @@ function bind() {
       if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'Backspace') { e.preventDefault(); undo(); }
       if (e.key === 'h' && !e.ctrlKey && !e.metaKey) hint();
       if (e.key === 'r' && !e.ctrlKey && !e.metaKey) restart();
+      if (G.kind === 'tut' && $('#gameMsg').hidden) {
+        // the rule course: → / ← (not on a tilt board) · PageDown / PageUp · Enter (nothing focused) = next / previous step
+        const fwd = e.key === 'PageDown' || (e.key === 'Enter' && (!document.activeElement || document.activeElement === document.body)) || (!G.P.tilt && e.key === (document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'));
+        const bwd = e.key === 'PageUp' || (!G.P.tilt && e.key === (document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'));
+        if (fwd) { e.preventDefault(); tourNext(); } else if (bwd) { e.preventDefault(); tourPrev(); }
+      }
       const ak = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 }[e.key]; if (ak != null && G.P.tilt) { e.preventDefault(); tilt(ak); }
     }
   });
@@ -1378,6 +1527,6 @@ async function boot() {
   if (ON && ON.available) ON.init().then(() => { if (acct()) { syncNow(true); profCard(); } }).catch(() => {});
 }
 // test hooks (Playwright) — read-only handles + the real game entry points
-window.JBApp = { get DB() { return DB; }, get G() { return G; }, get ST() { return ST; }, get DL() { return DL; }, startStage, startDaily, startSearch, startChain, startTA, doMove, tilt, hint, nextMove, renderHome, openRank, toast, openSettings, googleLogin, syncNow, mergeDB, save };
+window.JBApp = { get DB() { return DB; }, get G() { return G; }, get ST() { return ST; }, get DL() { return DL; }, startStage, startDaily, startSearch, startChain, startTA, doMove, tilt, hint, nextMove, tutorial, ruleCourse, tourNext, get TC() { return TC; }, renderHome, openRank, toast, openSettings, googleLogin, syncNow, mergeDB, save };
 boot();
 })();
