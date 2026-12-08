@@ -85,9 +85,11 @@
   /* handwriting: the marker hand of the Latin marks, then handwritten webfonts for every other script
      (Kalam: Latin + Devanagari, Zen Kurenaido: kana/kanji, Nanum Pen Script: Hangul, Long Cang: hanzi, Aref Ruqaa: Arabic),
      so 「あ」「山」「나」「आ」「أ」 are scribbled like "AI" instead of falling back to a bold UI font */
-  const HAND = '"Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE","Kalam","Zen Kurenaido","Nanum Pen Script","Long Cang","Aref Ruqaa",cursive';
+  // (2026-12-08) Latin first in the bundled hand of atlas/models/dots.js ("Dots Hand": Kalam Bold, the same on every device — the system
+  // hands exist on a Mac only, and the letters fell back to a serif elsewhere)
+  const HAND = '"Dots Hand","Kalam","Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE","Zen Kurenaido","Nanum Pen Script","Long Cang","Aref Ruqaa",cursive';
   const LATIN = /^[\x20-\x7e -ɏ]*$/;
-  const handFont = (txt, px) => LATIN.test(txt) ? `italic 700 ${px}px ${HAND}` : `400 ${px}px ${HAND}`;
+  const handFont = (txt, px) => LATIN.test(txt) ? `700 ${px}px ${HAND}` : `400 ${px}px ${HAND}`;   // (the hand slants already: no italic)
   const fontWait = new Set();
   function needFont(f, txt) {   // a webfont not loaded yet: load it, then repaint once
     try { if (!document.fonts || document.fonts.check(f, txt)) return; } catch (e) { return; }
