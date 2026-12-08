@@ -270,6 +270,63 @@
   }
 
   /* ---------- materials ---------- */
+  // the current (2026-12-09 ユーザー「盤周辺の水を水流な感じで水が動いている様子に」): the water runs round the slab like a
+  // moat's stream — the swell, its finer ripples and the glints are all carried along a field that circles the slab (the
+  // tangent of a rounded square, wandering a little), drawn as a flow map: each map is read twice, half a cycle apart, each
+  // pulled downstream over its cycle, and the two are blended so that neither's reset shows. On top, the glints are read a
+  // third time along the stream (round the slab, stretched with the current) so that streaks of light run with the water.
+  // FLOW_T is the clock (U.tick).
+  const FLOW_T = { value: 0 };
+  function flowing(m) {
+    const TT = T(), C = TT.ShaderChunk;
+    if (!C || !C.normal_fragment_maps) return;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.irFlowT = FLOW_T;
+      sh.vertexShader = 'varying vec2 vIrP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvIrP = position.xz;');
+      const sub = (chunk, from, tr, fn) => C[chunk] ? C[chunk].split(`texture2D( ${from}, v${from[0].toUpperCase() + from.slice(1)}Uv )`).join(`${fn || 'irFlowTex'}( ${from}, v${from[0].toUpperCase() + from.slice(1)}Uv, ${tr} )`) : '';
+      sh.fragmentShader = `uniform float irFlowT;
+varying vec2 vIrP;
+#ifdef USE_NORMALMAP
+uniform highp mat3 normalMapTransform;
+#endif
+#ifdef USE_CLEARCOAT_NORMALMAP
+uniform highp mat3 clearcoatNormalMapTransform;
+#endif
+#ifdef USE_EMISSIVEMAP
+uniform highp mat3 emissiveMapTransform;
+#endif
+vec2 irFlow( vec2 p ) {
+  vec2 n = normalize( p * p * p + vec2( 1e-5 ) ), t = vec2( n.y, - n.x );
+  float w = .5 * sin( p.x * 1.7 + p.y * 1.1 + irFlowT * .31 ) + .5 * sin( p.y * 2.3 - p.x * .8 - irFlowT * .23 );
+  float v = .8 + .35 * sin( dot( p, vec2( .9, -1.3 ) ) - irFlowT * .4 );
+  return normalize( t + .38 * w * n ) * v;
+}
+vec4 irFlowTex( sampler2D tx, vec2 uv, mat3 tr ) {
+  vec2 f = irFlow( vIrP ) * vec2( 1., -1. ) * ${(.9).toFixed(3)} / ${(S + 2 * MW + .1).toFixed(3)};
+  vec2 d = ( tr * vec3( f, 0. ) ).xy;
+  float a = fract( irFlowT * .34 ), b = fract( irFlowT * .34 + .5 );
+  vec4 c0 = texture2D( tx, uv - d * a ), c1 = texture2D( tx, uv - d * b + vec2( .37, .21 ) );
+  return mix( c0, c1, abs( 1. - 2. * a ) );
+}
+vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
+  vec4 c = irFlowTex( tx, uv, tr );
+#if __VERSION__ >= 300
+  vec2 p = vIrP, q = p * p;
+  float r = pow( dot( q, q ), .25 ), an = atan( p.y, p.x ) * .15915494;
+  vec2 st = vec2( an * 6. + irFlowT * .05, r * .95 ), gx = dFdx( st ), gy = dFdy( st );
+  gx.x -= 6. * floor( gx.x / 6. + .5 ); gy.x -= 6. * floor( gy.x / 6. + .5 );
+  float m = .5 + .5 * sin( an * 18.849556 + irFlowT * .3 + r * 2.3 );
+  c = c * .45 + textureGrad( tx, st, gx, gy ) * m * 1.6;
+#endif
+  return c;
+}
+` + sh.fragmentShader
+        .replace('#include <normal_fragment_maps>', sub('normal_fragment_maps', 'normalMap', 'normalMapTransform'))
+        .replace('#include <clearcoat_normal_fragment_maps>', sub('clearcoat_normal_fragment_maps', 'clearcoatNormalMap', 'clearcoatNormalMapTransform'))
+        .replace('#include <emissivemap_fragment>', sub('emissivemap_fragment', 'emissiveMap', 'emissiveMapTransform', 'irEmis'));
+    };
+    m.customProgramCacheKey = () => 'irflow2';
+  }
   function lookMats(look) {
     return mat('irM' + look, () => {
       const TT = T(), L = LK[look], M = X.M;
@@ -284,6 +341,7 @@
       const water = new TT.MeshPhysicalMaterial({ map: waterTex(look), roughness: .1, metalness: .05, normalMap: waveTex(0), normalScale: new TT.Vector2(.3, .3),
         clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .03, clearcoatNormalMap: X.lite ? null : waveTex(1), clearcoatNormalScale: new TT.Vector2(.16, .16),
         emissiveMap: fleckTex(look), emissive: new TT.Color(1, 1, 1), emissiveIntensity: 1, envMapIntensity: 1.1 });
+      flowing(water);
       const floor = new TT.MeshStandardMaterial({ color: lin(L.water[1]), roughness: 1 });
       const kerb = new TT.MeshPhysicalMaterial({ color: lin(L.kerb), roughness: .35, clearcoat: X.lite ? 0 : .6, clearcoatRoughness: .2, envMapIntensity: .7 });
       const kerbEdge = new TT.MeshStandardMaterial({ color: lin(L.kerbEdge), roughness: .4 });
@@ -419,10 +477,7 @@
     // the water moves (the game calls this every frame it draws, with the time in seconds): the swell's two maps drift
     // across each other, the crumbs of ice ride the current, the floes bob
     U.tick = ts => {
-      const W = BM.water;
-      if (W.normalMap) W.normalMap.offset.set(ts * .011, ts * .006);
-      if (W.clearcoatNormalMap) W.clearcoatNormalMap.offset.set(-ts * .008, ts * .012);
-      if (W.emissiveMap) W.emissiveMap.offset.set(ts * .0045, ts * .0028);
+      FLOW_T.value = ts;   // the current (see flowing); the maps themselves stay put
       floes.forEach(m => { const p = m.userData.ph; m.position.y = WY + Math.sin(ts * 1.1 + p) * .007; m.rotation.x = Math.sin(ts * .9 + p * 1.3) * .03; m.rotation.z = Math.cos(ts * .8 + p) * .03; });
     };
     return g;
