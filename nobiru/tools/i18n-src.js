@@ -2,6 +2,9 @@
    page words (hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
    ja en zh zh-TW ko es fr pt de ru tr id hi ar */
 module.exports = {
+  // (2026-12-09) the achievements' side pane: the coins waiting to be claimed
+  'm.dayU': ['日', ' days', '天', '天', '일', ' días', ' j', ' dias', ' Tage', ' дн.', ' gün', ' hari', ' दिन', ' يوم'],
+  'a.wait': ['受け取れるコイン', 'Coins to claim', '可领取的金币', '可領取的金幣', '받을 수 있는 코인', 'Monedas por recoger', 'Pièces à récupérer', 'Moedas para resgatar', 'Abholbereite Münzen', 'Монеты к получению', 'Alınacak jetonlar', 'Koin yang bisa diambil', 'लेने लायक सिक्के', 'عملات للاستلام'],
   // (2026-12-06 ユーザー「一時停止中ではなくおやすみちゅうに変更」) the pause: Anagon napping in the sand
   'g.paused': ['おやすみちゅう', 'Napping...', '睡午觉中…', '睡午覺中…', '쿨쿨 낮잠 중', 'Echando la siesta...', 'Petite sieste...', 'Tirando uma soneca...', 'Nickerchen...', 'Тихий час...', 'Şekerleme...', 'Lagi bobo...', 'झपकी चल रही है...', 'غفوة صغيرة...'],
   'p.diff': ['むずかしさ', 'LEVEL', '难度', '難度', '난이도', 'NIVEL', 'NIVEAU', 'NÍVEL', 'STUFE', 'УРОВЕНЬ', 'ZORLUK', 'TINGKAT', 'स्तर', 'المستوى'],
