@@ -258,7 +258,9 @@
     // (2026-12-05 ユーザー：ちゃぶ台メニューでは1番目の盤だけ、コースはゲームの中で選ぶ — the game checks the id against its courses)
     golf: { list: ['hills'], get: () => { const v = ls.get('atlas-golf-look'); return /^[a-z]{2,12}$/.test(v || '') ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
     // カーリングリバーシ (3D only on the portal, atlas/models/icereversi.js, 2026-12-08): 'atlas-icereversi-look' — リンク (the default) · 夜の湖 · 氷河 · 霜のフェルト
-    icereversi: { list: ['rink', 'lake', 'glacier', 'frost'], get: () => { const v = ls.get('atlas-icereversi-look'); return BOARDS.icereversi.list.includes(v) ? v : 'rink'; }, set: k => ls.set('atlas-icereversi-look', k) },
+    // (2026-12-09 ユーザー「盤面選択はフチボウみたいにプレイ時に選択する形に（3Dビューからは現在の盤だけ）」: inGame — no 盤 row in the
+    //  board view's panel; the game opens with the picker, and the view shows the board last played)
+    icereversi: { inGame: true, list: ['rink', 'lake', 'glacier', 'frost'], get: () => { const v = ls.get('atlas-icereversi-look'); return BOARDS.icereversi.list.includes(v) ? v : 'rink'; }, set: k => ls.set('atlas-icereversi-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
