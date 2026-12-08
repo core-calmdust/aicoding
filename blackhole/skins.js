@@ -8,8 +8,9 @@
    matter falling round a black hole, glowing surf, fireflies, lightning, a breathing corona) as CSS (transform / opacity only).
    72 skins: 4 starters + 68 from the gacha (R 26 · SR 23 · SSR 13 · UR 6).
    2026-12-09 ユーザー「ベクター感、線丸出しでレベルが低いスキンがあるので、一定以上の品質を担保してください。スキン数は倍欲しいです」:
-   the pictures are no longer SVG shapes but paintings made on a canvas by skinart.js (noise, light and haze per pixel, no outlines);
-   painted when the page is idle and kept in the browser's cache (Cache Storage), so the next visit shows them at once.
+   2026-12-09 ユーザー「ベクターっぽさはあって良い（解像度感も出るし）けど手抜きっぽい感じをやめてほしい…写実っぽくはしなくて良い…
+   あくまでも図形描写で美しく」: the pictures are SVG shapes drawn by skinvec.js in the manner of a careful flat illustration (layers
+   fading into the haze, lit and shaded facets, rims of light, gradients; never a bare line), crisp at any size.
    API (meta.js / app.js): BHSkins.list / starters / info(id) / scene(id) / name(id, lang) / rarity(id) / thumb(id) / thumbTag(id) /
      fillThumbs() / pool(r) /
      layer(el, id) / tryOn(ctx, id) / close() / openPicker(ctx) / bookHtml(ctx) / wireBook(host, ctx, redraw) / t(key, lang)
@@ -168,103 +169,86 @@ function info(id) {
   return { id, r: s.r, hue: s.hue, page: O(.3, greyish(s) ? .03 : .07, s.hue), dark: 1, art: true, moving: !!s.fx, tour: id === 'tour' };
 }
 
-// ---------------------------------------------------------- the picture behind (painted by skinart.js on a canvas)
+// ---------------------------------------------------------- the picture behind (drawn with shapes by skinvec.js, an SVG)
 function rng(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
-const ART_V = 1;   // raise when the paintings change: the copies kept in the browser's cache are then painted again
 const spec = id => { const s = SK[id]; return { id, p: s.p, hue: s.hue, grey: greyish(s), fx: s.fx }; };
 const ART = () => window.BHArt;
-// the canvas's scale: enough for the screen (at most 2× pixels), less on phones so the painting stays quick
-function artK(o) {
-  const [W, H] = ART().DIM[o], dpr = Math.min(2, window.devicePixelRatio || 1), need = Math.max(innerWidth / W, innerHeight / H) * dpr;
-  const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches, cap = coarse ? .85 : 1.2;
-  // a few fixed sizes, so a small change of the window does not paint again
-  return [.5, .7, .85, 1, 1.2].find(v => v >= Math.min(need, cap) - .02) || cap;
-}
-const arts = {};   // key → { url } (an object URL of the painting)
-const artKey = (id, o, k) => `${id}|${o}|${Math.round(k * 100)}`;
-const cacheName = 'bh-skin-art-v' + ART_V;
-// the copies of older paintings are dropped once
-try { if (window.caches) setTimeout(() => caches.keys().then(ks => ks.forEach(n => { if (n.startsWith('bh-skin-art-v') && n !== cacheName) caches.delete(n); })).catch(() => {}), 4000); } catch (e) { /* none */ }
-async function artFromCache(key) {
-  try { if (!window.caches) return null; const c = await caches.open(cacheName), r = await c.match('/bhsk/' + encodeURIComponent(key)); return r ? URL.createObjectURL(await r.blob()) : null; } catch (e) { return null; }
-}
-function artToCache(key, blob) { try { if (window.caches && blob) caches.open(cacheName).then(c => c.put('/bhsk/' + encodeURIComponent(key), new Response(blob, { headers: { 'content-type': blob.type } }))).catch(() => {}); } catch (e) { /* none */ } }
-// the painting for a skin: from memory, from the browser's cache, or painted now (when the page is idle); cb(url)
-const pending = {};
+const f1 = n => Math.round(n * 10) / 10;
+const blobUrl = svg => { try { return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); } catch (e) { return 'data:image/svg+xml,' + encodeURIComponent(svg); } };
+// the copies kept by the canvas paintings of 2026-12-09 (the browser's Cache Storage) are not used any more: dropped once
+try { if (window.caches) setTimeout(() => caches.keys().then(ks => ks.forEach(n => { if (n.startsWith('bh-skin-art-v')) caches.delete(n); })).catch(() => {}), 4000); } catch (e) { /* none */ }
+// the picture for a skin and a side (l / p): an SVG, crisp at any size; made once and kept as an object URL; cb(url) at once
+const arts = {};
 function artFor(id, o, cb) {
-  const k = artK(o), key = artKey(id, o, k);
-  if (arts[key]) { cb(arts[key]); return; }
-  if (pending[key]) { pending[key].push(cb); return; }
-  pending[key] = [cb];
-  const done = url => { arts[key] = url; const l = pending[key]; delete pending[key]; l.forEach(f => f(url)); };
-  artFromCache(key).then(url => {
-    if (url) { done(url); return; }
-    ART().paintAsync(spec(id), o, k, 'blob').then(b => { if (!b) { done(ART().paint(spec(id), o, k).toDataURL()); return; } artToCache(key, b); done(URL.createObjectURL(b)); });
-  });
+  const key = id + '|' + o;
+  if (!arts[key]) arts[key] = blobUrl(ART().svg(spec(id), o, 'a'));
+  cb(arts[key]);
 }
 
-// a thumbnail (320×200): the painting, and a corner of the board (the brass ring of lamps, the chart, one black hole, a ray that bends)
+// a thumbnail (320×200): the picture, a still of what moves, and a corner of the board (the brass ring of lamps, the chart, one
+// black hole, a ray that bends)
 const thumbs = {};
 const TOUR = { bg: '#14122b', sky0: '#2b3160', sky1: '#463a6b', line: '#8e93c8', ring: '#c9a86a', ring2: '#7d6236', glass: '#262a4c', beam: '#ffdf9a', hole: '#ffcf86' };
-const TQ = 2, TK = 320 * TQ / 1600;
-function thumbCanvas(id, base) {
-  const s = SK[id], S = scene(id) || TOUR, q = TQ;
-  let cv; if (base) { cv = document.createElement('canvas'); cv.width = 320 * q; cv.height = 200 * q; cv.getContext('2d').drawImage(base, 0, 0, cv.width, cv.height); } else cv = ART().paint(spec(id), 'l', TK);
-  const c = cv.getContext('2d');
-  c.setTransform(q, 0, 0, q, 0, 0);
+function thumbSvg(id) {
+  const s = SK[id], S = scene(id) || TOUR, P = 't_';
+  let n0 = 0; const gid = () => P + 'g' + (n0++);
+  const defs = [];
+  const radial = (col, a) => { const g = gid(); defs.push(`<radialGradient id="${g}"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".35" stop-color="${col}" stop-opacity="${f1(a * 450) / 1000}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`); return `url(#${g})`; };
+  const gl = (x, y, R, col, a, sy) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(R)}" ry="${f1(R * (sy || 1))}" fill="${radial(col, a)}"/>`;
+  let scene0 = ART().svg(spec(id), 'l', 'a').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  let b = `<g transform="scale(.2)">${scene0}</g>`;
   // the moving skins: a still of what moves
-  { const r = rng(id + 'th'), h = s.hue, gl = (x, y, R, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); c.globalAlpha = 1; };
-    c.save(); c.globalCompositeOperation = 'lighter';
-    if (s.fx === 'aurora') [0, 1, 2].forEach(i => { const col = O(.8, .16, h + [0, 30, -40][i]); for (let k = 0; k < 40; k++) { const x = 30 + i * 70 + k * 3, y = 64 - i * 10 + Math.sin(k * .25 + i) * 6, g = c.createLinearGradient(0, y - 34, 0, y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col); c.globalAlpha = .07; c.fillStyle = g; c.fillRect(x, y - 34, 3, 34); } });
-    if (s.fx === 'meteors') [[250, 20], [200, 50], [290, 64]].forEach(([x, y], i) => { const g = c.createLinearGradient(x, y, x - 40, y + 25); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.strokeStyle = g; c.lineWidth = 1.6 - i * .3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 40 + i * 6, y + 25 - i * 4); c.stroke(); });
-    if (s.fx === 'comet') { const g = c.createLinearGradient(208, 44, 292, 28); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(200,235,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(206, 45); c.lineTo(292, 24); c.lineTo(294, 34); c.closePath(); c.fill(); gl(207, 45, 7, 'rgba(255,255,255,1)', 1); }
-    if (s.fx === 'sats') { gl(240, 54, 5, 'rgba(255,255,255,1)', 1); gl(150, 40, 3, 'rgba(255,255,255,1)', .7); }
-    if (s.fx === 'twinkle' || s.fx === 'disk') for (let i = 0; i < 6; i++) { const x = 120 + r() * 190, y = 10 + r() * 90; gl(x, y, 7, 'rgba(255,255,255,1)', .8); }
-    if (s.fx === 'pulsar') { const col = O(.9, .1, h + 20); c.save(); c.translate(192, 90); c.rotate(-.4); const g = c.createLinearGradient(0, -110, 0, 110); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.globalAlpha = .6; c.fillRect(-2, -110, 4, 220); c.restore(); gl(192, 90, 16, col, .8); gl(192, 90, 5, '#fff', 1); }
-    if (s.fx === 'flies') for (let i = 0; i < 14; i++) gl(r() * 320, 110 + r() * 80, 4 + r() * 3, O(.92, .16, 105), .9);
-    if (s.fx === 'glow') gl(180, 168, 60, O(.8, .15, 200), .35);
-    if (s.fx === 'flash') gl(110, 150, 70, '#e8f0ff', .35);
-    if (s.fx === 'corona') gl(160, 64, 40, '#ffffff', .25);
-    c.restore(); }
+  { const r = rng(id + 'th'), h = s.hue; let f = '';
+    if (s.fx === 'aurora') [0, 1, 2].forEach(i => { const c = O(.8, .16, h + [0, 30, -40][i]), y = 62 - i * 11, x0 = 30 + i * 60, g = gid();
+      defs.push(`<linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".6"/><stop offset=".3" stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`);
+      f += `<path d="M${x0} ${y}C${x0 + 40} ${y - 12} ${x0 + 70} ${y + 10} ${x0 + 120} ${y - 4}S${x0 + 190} ${y - 9} ${x0 + 220} ${y + 2}V${y - 46}C${x0 + 190} ${y - 56} ${x0 + 160} ${y - 42} ${x0 + 120} ${y - 50}S${x0 + 40} ${y - 58} ${x0} ${y - 42}Z" fill="url(#${g})"/>`; });
+    if (s.fx === 'meteors') [[250, 20], [200, 50], [292, 64]].forEach(([x, y], i) => { const g = gid(); defs.push(`<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${x - 40}" y2="${y + 25}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
+      f += `<path d="M${x} ${y - .9}L${x - 40 + i * 6} ${y + 25 - i * 4}L${x} ${y + .9}Z" fill="url(#${g})"/><circle cx="${x}" cy="${y}" r="${1.3 - i * .2}" fill="#fff"/>`; });
+    if (s.fx === 'comet') { const g = gid(); defs.push(`<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="206" y1="45" x2="292" y2="28"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#c8ebff" stop-opacity="0"/></linearGradient>`);
+      f += `<path d="M206 45L292 24L294 34Z" fill="url(#${g})"/>${gl(207, 45, 8, '#ffffff', 1)}<circle cx="207" cy="45" r="2.2" fill="#fff"/>`; }
+    if (s.fx === 'sats') f += `${gl(240, 54, 6, '#ffffff', .9)}<circle cx="240" cy="54" r="1.6" fill="#fff"/>${gl(150, 40, 4, '#ffffff', .6)}<circle cx="150" cy="40" r="1.1" fill="#fff"/>`;
+    if (s.fx === 'twinkle' || s.fx === 'disk') for (let i = 0; i < 6; i++) { const x = 120 + r() * 190, y = 10 + r() * 90, z = 3 + r() * 3; f += `${gl(x, y, 7, '#ffffff', .7)}<path d="M${f1(x - z)} ${f1(y)}Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y - z)}Q${f1(x)} ${f1(y)} ${f1(x + z)} ${f1(y)}Q${f1(x)} ${f1(y)} ${f1(x)} ${f1(y + z)}Q${f1(x)} ${f1(y)} ${f1(x - z)} ${f1(y)}Z" fill="#fff"/>`; }
+    if (s.fx === 'pulsar') { const col = O(.9, .1, h + 20), g = gid(); defs.push(`<linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset=".5" stop-color="${col}" stop-opacity=".75"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`);
+      f += `<rect x="190" y="-20" width="4" height="220" fill="url(#${g})" transform="rotate(-23 192 90)"/>${gl(192, 90, 16, col, .8)}<circle cx="192" cy="90" r="3" fill="#fff"/>`; }
+    if (s.fx === 'flies') for (let i = 0; i < 14; i++) { const x = r() * 320, y = 110 + r() * 80; f += `${gl(x, y, 4 + r() * 3, O(.92, .16, 105), .9)}<circle cx="${f1(x)}" cy="${f1(y)}" r="1" fill="#fff"/>`; }
+    if (s.fx === 'glow') f += gl(180, 168, 60, O(.8, .15, 200), .35, .4);
+    if (s.fx === 'flash') f += gl(110, 150, 70, '#e8f0ff', .35);
+    if (s.fx === 'corona') f += gl(160, 64, 40, '#ffffff', .25);
+    b += f; }
   // the board's corner, bottom-left (inside the middle square too: the gacha's cards show that)
-  const cw = 18, n = 4, x0 = 74, y0 = 200 - 12 - cw * (n + .62), rr = (x, y, w, h, R) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, R) : c.rect(x, y, w, h); };
-  c.globalAlpha = .9; c.fillStyle = S.ring2; rr(x0 - cw * .62, y0 - cw * .62, cw * (n + 1.24), cw * (n + 1.24), 10); c.fill(); c.globalAlpha = 1;
-  const rg = c.createLinearGradient(0, y0 - cw * .5, 0, y0 + cw * (n + .5)); rg.addColorStop(0, S.ring); rg.addColorStop(1, S.ring2);
-  c.fillStyle = rg; rr(x0 - cw * .5, y0 - cw * .5, cw * (n + 1), cw * (n + 1), 8); c.fill();
-  const sg = c.createLinearGradient(0, y0 + cw * .5, 0, y0 + cw * (n + .5)); sg.addColorStop(0, S.sky0); sg.addColorStop(1, S.sky1 || S.sky0);
-  c.fillStyle = sg; rr(x0 + cw * .5, y0 + cw * .5, cw * n, cw * n, 5); c.fill();
-  c.strokeStyle = S.line; c.globalAlpha = .35; c.lineWidth = 1; c.beginPath(); for (let i = 1; i < n; i++) { c.moveTo(x0 + cw * (.5 + i), y0 + cw * .5); c.lineTo(x0 + cw * (.5 + i), y0 + cw * (n + .5)); c.moveTo(x0 + cw * .5, y0 + cw * (.5 + i)); c.lineTo(x0 + cw * (n + .5), y0 + cw * (.5 + i)); } c.stroke(); c.globalAlpha = 1;
-  const lamp = (x, y, f) => { c.beginPath(); c.arc(x, y, cw * .3, 0, 6.283); c.fillStyle = f || S.glass; c.fill(); c.strokeStyle = S.ring; c.lineWidth = 1.8; c.stroke(); };
-  for (let i = 0; i < n; i++) { lamp(x0 + cw * (1 + i), y0); lamp(x0, y0 + cw * (1 + i)); }
+  const cw = 18, n = 4, x0 = 74, y0 = 200 - 12 - cw * (n + .62), g1 = gid(), g2 = gid();
+  defs.push(`<linearGradient id="${g1}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0 - cw * .5}" x2="0" y2="${y0 + cw * (n + .5)}"><stop offset="0" stop-color="${S.ring}"/><stop offset="1" stop-color="${S.ring2}"/></linearGradient><linearGradient id="${g2}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0 + cw * .5}" x2="0" y2="${y0 + cw * (n + .5)}"><stop offset="0" stop-color="${S.sky0}"/><stop offset="1" stop-color="${S.sky1 || S.sky0}"/></linearGradient>`);
+  let bd = `<rect x="${x0 - cw * .62}" y="${y0 - cw * .62}" width="${cw * (n + 1.24)}" height="${cw * (n + 1.24)}" rx="10" fill="${S.ring2}" opacity=".9"/><rect x="${x0 - cw * .5}" y="${y0 - cw * .5}" width="${cw * (n + 1)}" height="${cw * (n + 1)}" rx="8" fill="url(#${g1})"/>`;
+  bd += `<rect x="${x0 + cw * .5}" y="${y0 + cw * .5}" width="${cw * n}" height="${cw * n}" rx="5" fill="url(#${g2})"/>`;
+  let gr = ''; for (let i = 1; i < n; i++) gr += `M${x0 + cw * (.5 + i)} ${y0 + cw * .5}v${cw * n}M${x0 + cw * .5} ${y0 + cw * (.5 + i)}h${cw * n}`;
+  bd += `<path d="${gr}" stroke="${S.line}" stroke-width="1" opacity=".35"/>`;
+  const lamp = (x, y, fill) => `<circle cx="${x}" cy="${y}" r="${cw * .3}" fill="${fill || S.glass}" stroke="${S.ring}" stroke-width="1.8"/>`;
+  for (let i = 0; i < n; i++) bd += lamp(x0 + cw * (1 + i), y0) + lamp(x0, y0 + cw * (1 + i));
   // a ray from the left lamp of row 2 that bends up at the hole's corner and leaves by the top lamp of column 2
   const hx = x0 + cw * 3, hy = y0 + cw * 3, ly = y0 + cw * 2, tx = x0 + cw * 2;
-  c.strokeStyle = S.beam; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, ly); c.lineTo(tx, ly); c.lineTo(tx, y0); c.stroke();
-  lamp(x0, ly, S.beam); lamp(tx, y0, S.beam);
-  c.globalAlpha = .18; c.fillStyle = S.hole; c.beginPath(); c.arc(hx, hy, cw * .44, 0, 6.283); c.fill(); c.globalAlpha = 1;
-  c.strokeStyle = S.hole; c.lineWidth = 2.4; c.beginPath(); c.arc(hx, hy, cw * .3, 0, 6.283); c.stroke(); c.fillStyle = '#040308'; c.beginPath(); c.arc(hx, hy, cw * .22, 0, 6.283); c.fill();
-  return cv;
+  bd += `<path d="M${x0} ${ly}H${tx}V${y0}" fill="none" stroke="${S.beam}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${lamp(x0, ly, S.beam)}${lamp(tx, y0, S.beam)}`;
+  bd += `<circle cx="${hx}" cy="${hy}" r="${f1(cw * .44)}" fill="${S.hole}" opacity=".18"/><circle cx="${hx}" cy="${hy}" r="${f1(cw * .3)}" fill="none" stroke="${S.hole}" stroke-width="2.4"/><circle cx="${hx}" cy="${hy}" r="${f1(cw * .22)}" fill="#040308"/>`;
+  b += bd;
+  // the scene's own <defs> are inside the scaled group, which is fine; the thumbnail's go first
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200"><defs>${defs.join('')}</defs>${b}</svg>`;
 }
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function thumb(id) {
   if (thumbs[id]) return thumbs[id];
   if (!SK[id] || !ART()) return BLANK;
-  return (thumbs[id] = thumbCanvas(id).toDataURL('image/jpeg', .86));
+  return (thumbs[id] = blobUrl(thumbSvg(id)));
 }
-// thumbnails in a grid or on the gacha's cards are filled one by one after they show (img[data-bht]): from the browser's cache when
-// it has them, otherwise painted (and kept there)
+// thumbnails in a grid or on the gacha's cards are filled one by one after they show (img[data-bht]), so a long grid opens at once
 let thumbQ = null;
 function fillThumbs() {
   if (thumbQ) return;
-  const set = (id, url) => { thumbs[id] = url; document.querySelectorAll(`img[data-bhw="${id}"]`).forEach(i => { i.src = url; i.removeAttribute('data-bhw'); i.removeAttribute('data-bht'); }); };
   const step = () => {
     const img = document.querySelector('img[data-bht]');
     if (!img) { thumbQ = null; return; }
-    const id = img.dataset.bht; img.removeAttribute('data-bht');
-    if (thumbs[id] || !SK[id] || !ART()) { set(id, thumb(id)); thumbQ = setTimeout(step, 0); return; }
-    artFromCache('th|' + id).then(url => {
-      if (url) { set(id, url); thumbQ = setTimeout(step, 0); return; }
-      ART().paintAsync(spec(id), 'l', TK, 'bitmap').then(bm => thumbCanvas(id, bm).toBlob(b => { const u = b ? URL.createObjectURL(b) : thumb(id); if (b) artToCache('th|' + id, b); set(id, u); thumbQ = setTimeout(step, 0); }, 'image/jpeg', .86));
-    });
+    const id = img.dataset.bht, url = thumb(id);
+    document.querySelectorAll(`img[data-bhw="${id}"]`).forEach(i => { i.src = url; i.removeAttribute('data-bhw'); i.removeAttribute('data-bht'); });
+    img.removeAttribute('data-bht');
+    thumbQ = setTimeout(step, 0);
   };
   thumbQ = setTimeout(step, 30);
 }
@@ -355,8 +339,7 @@ function style() {
 @media (prefers-reduced-motion:reduce){.bgscene .bfx,.bgscene .bfx *,.bh-orb b{animation-play-state:paused}}`;
   document.head.appendChild(st);
 }
-// the skin's scene in el (the page's fixed background): at once the sky's colours and the moving things, then the painting fades in
-// (painted when the page is idle, or straight from the browser's cache)
+// the skin's scene in el (the page's fixed background): the sky's colours at once under the picture, and the moving things
 function layer(el, id) {
   if (!el) return;
   const I = info(id); if (!I || !ART()) { el.innerHTML = ''; el.dataset.bsk = ''; return; }
