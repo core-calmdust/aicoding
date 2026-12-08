@@ -82,7 +82,7 @@
       const r = list[i];
       if (r.cssRules && !(r instanceof CSSKeyframesRule)) rules(r.cssRules);   // @media / @supports / @layer
       const st = r.style; if (!st || !(r instanceof CSSStyleRule)) continue;
-      if (/data-skin|skdark|atlas-skin|skui/.test(r.selectorText)) continue;   // (already written for the skins)
+      if (/data-skin|skdark|atlas-skin|skui|\.skp\.def/.test(r.selectorText)) continue;   // (already written for the skins; .skp.def = the Cream sample in Dress-up, always the real cream — 2026-12-09)
       const tx = st.cssText; if (tx.indexOf('#') < 0 && tx.indexOf('rgb') < 0) continue;   // (most rules hold no colour at all)
       // property by property, never cssText = … : a shorthand holding var() (body{background:var(--cream)}) serializes its longhands
       // as empty, and writing the text back dropped them (the cream page went white once a skin had been worn, 2026-12-08)
