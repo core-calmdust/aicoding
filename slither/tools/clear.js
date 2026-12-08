@@ -78,9 +78,15 @@ const ENTRIES = [
   { k: 'stage-list', open: async D => { await D.tapSel('#tabs button[data-t="stages"]'); await D.W(350); await D.p.evaluate(() => { const c = document.querySelector('#sgBar button[data-sg="p"]'); if (c && !c.classList.contains('on')) c.click(); }); await D.W(250); await D.tapSel('#lvGrid .lv[data-l="0"]'); await D.W(500); await D.tapSel('#stGrid .stt[data-s="0"]'); }, up: 'level', last: '#cList', lastTo: s => s.scr === 'level' },
   { k: 'var-time', open: V('time'), up: 'level', last: '#cNext', lastTo: s => s.scr === 'play' && s.g === 'var:time:1' },
   { k: 'var-shape', open: V('shape'), up: 'level', last: '#cList', lastTo: s => s.scr === 'level' },
-  { k: 'var-few', open: V('few'), up: 'level', last: '#cAgain', lastTo: s => s.scr === 'play' && !s.done && s.lines === 0 },
+  { k: 'var-few', open: V('few'), up: 'level', last: '#cHomeL', lastTo: s => s.scr === 'home' },
 ];
 
+// (2026-12-09 ユーザー「CLEARボックスの「もう一度」を「ホームへ」に」) a card with 「次へ」 has ホーム on its left instead of もう一度:
+// ホーム must reach home, and the same puzzle is opened again from there; the last puzzle keeps もう一度
+async function again(D, open, name) {
+  if (await D.p.$('#cHomeL')) { await D.tapSel('#cHomeL'); await D.W(900); const h = await D.st(); ok(h.scr === 'home' && !h.ov, `${name}: ホーム → home (${h.scr})`); await open(D); await D.W(900); await D.closeDlg(); }
+  else { await D.tapSel('#cAgain'); await D.W(900); }
+}
 async function home(D) { await D.p.evaluate(() => { SlitherApp.closeClear(); SlitherApp.show('home'); }); await D.closeDlg(); await D.W(300); }
 async function entry(D, E) {
   const name = D.name + ' ' + E.k;
@@ -88,7 +94,7 @@ async function entry(D, E) {
   ok((await D.st()).scr === 'play', name + ': opens');
   // A + B
   await D.solve(); await D.cardOK(E.k);
-  await D.tapSel('#cAgain'); await D.W(900); let s = await D.st(); ok(s.scr === 'play' && !s.done && !s.ov && s.lines === 0, `${name} B: もう一度 → the same puzzle, empty (${JSON.stringify(s)})`);
+  await again(D, E.open, name + ' B'); let s = await D.st(); ok(s.scr === 'play' && !s.done && !s.ov && s.lines === 0, `${name} B: もう一度／ホーム → the same puzzle, empty (${JSON.stringify(s)})`);
   if (quick) return;
   await D.solve(); s = await D.st(); ok(s.ov && s.done, name + ' B: solved again → the card');
   await D.tapSel('#pBack'); await D.W(900); s = await D.st(); ok(s.scr === E.up && !s.ov, `${name} B: ‹ while the card is up → ${E.up} (${s.scr})`);
@@ -118,7 +124,7 @@ async function entry(D, E) {
           await D.p.reload({ waitUntil: 'networkidle' }); await D.W(700); await D.closeDlg();
           const n0 = D.errs.length; await D.p.evaluate(fn); await home(D); await daily.open(D); await D.W(900); await D.closeDlg();
           await D.solve(); await D.cardOK(tag);
-          await D.tapSel('#cAgain'); await D.W(900); const s1 = await D.st(); ok(s1.scr === 'play' && !s1.ov && !s1.done && s1.lines === 0, `${name} ${tag}: もう一度 answers (${JSON.stringify(s1)})`);
+          await again(D, daily.open, name + ' ' + tag); const s1 = await D.st(); ok(s1.scr === 'play' && !s1.ov && !s1.done && s1.lines === 0, `${name} ${tag}: もう一度 answers (${JSON.stringify(s1)})`);
           await D.tapSel('#pBack'); await D.W(800); ok((await D.st()).scr === 'home', `${name} ${tag}: ‹ answers`);
           D.errs.splice(n0);   // (the injected errors are expected here)
         } catch (e) { ok(false, `${name} ${tag}: ${e.message.split('\n')[0]}`); }

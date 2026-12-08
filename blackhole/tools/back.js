@@ -142,7 +142,9 @@ async function clearsAndBacks() {
     await h.tap('#stGrid .stt', 'stage 1'); check(await h.wait(async () => (await h.scr()) === 'play'), 'a stage opens');
     await p.waitForTimeout(600); await h.solveMain();
     check(await h.wait(() => h.clearOn(), 6000), 'stage: the clear card');
-    await h.tap('#cAgain', 'clear: もう一度'); check(await h.wait(async () => (await h.scr()) === 'play' && !(await h.clearOn()) && await p.evaluate(() => BlackHoleApp.G && !BlackHoleApp.G.done && BlackHoleApp.G.s === 0)), 'clear: もう一度 → the same stage again');
+    await h.tap('#cHomeL', 'clear: ホーム'); check(await h.wait(async () => (await h.scr()) === 'home' && !(await h.clearOn())), 'clear: ホーム → home');   // (2026-12-09: 「もう一度」は「ホーム」に)
+    await h.tap('#tabs button[data-t="stages"]', 'tab ステージ'); await p.waitForTimeout(400); await h.tap('#lvGrid .lv', 'LEVEL 1'); await h.wait(async () => (await h.scr()) === 'level');
+    await h.tap('#stGrid .stt', 'stage 1 again'); check(await h.wait(async () => (await h.scr()) === 'play' && await p.evaluate(() => BlackHoleApp.G && !BlackHoleApp.G.done && BlackHoleApp.G.s === 0)), 'the same stage again from the list');
     await p.waitForTimeout(500); await h.solveMain(); check(await h.wait(() => h.clearOn(), 6000), 'stage again: the clear card');
     await h.tap('#cNext', 'clear: 次へ'); check(await h.wait(() => p.evaluate(() => BlackHoleApp.G && BlackHoleApp.G.s === 1 && !BlackHoleApp.G.done)), 'clear: 次へ → the next stage');
     await p.waitForTimeout(500); await h.solveMain(); check(await h.wait(() => h.clearOn(), 6000), 'next stage: the clear card');
@@ -170,7 +172,8 @@ async function clearsAndBacks() {
       if (k === 'e') { await h.tap('#cNext', 'today: next tier'); check(await h.wait(() => p.evaluate(() => BlackHoleApp.G && BlackHoleApp.G.tier === 'm' && !BlackHoleApp.G.done)), 'today かんたん: 「ふつう ▶」 opens ふつう'); await p.waitForTimeout(600); await h.solveMain(); check(await h.wait(() => h.clearOn(), 6000), 'today ふつう (from the card): the clear card');
         await h.tap('#cRank', 'today: ランキング'); check(await h.wait(() => h.modal()), 'today: ランキング opens'); await h.tap('#mX', 'ranking ×'); await h.wait(async () => !(await h.modal()));
         check((await h.scr()) === 'play', 'today: the ranking closed, still on the puzzle'); }
-      if (k === 'm') { await h.tap('#cAgain', 'today: もう一度'); check(await h.wait(() => p.evaluate(() => BlackHoleApp.G && BlackHoleApp.G.tier === 'm' && !BlackHoleApp.G.done)), 'today ふつう: もう一度'); await p.waitForTimeout(600); await h.solveMain(); check(await h.wait(() => h.clearOn(), 6000), 'today ふつう again: the clear card'); }
+      if (k === 'm') { await h.tap('#cHomeL', 'today: ホーム'); check(await h.wait(async () => (await h.scr()) === 'home' && !(await h.clearOn())), 'today ふつう: ホーム → home');
+        await h.tap(`#dailyP .dcard[data-k="m"]`, 'today m again'); check(await h.wait(() => p.evaluate(() => BlackHoleApp.G && BlackHoleApp.G.tier === 'm' && !BlackHoleApp.G.done)), 'today ふつう: again from home'); await p.waitForTimeout(600); await h.solveMain(); check(await h.wait(() => h.clearOn(), 6000), 'today ふつう again: the clear card'); }
       if (k === 'h') { await h.tap('#cHome', 'today むずかしい: ホーム'); check(await h.wait(async () => (await h.scr()) === 'home'), 'today むずかしい: ホーム → home'); continue; }
       await h.tap('#pBack', `today ${k}: ‹ on the clear card`); check(await h.wait(async () => (await h.scr()) === 'home' && !(await h.clearOn())), `today ${k}: ‹ on the clear card → home`);
       await h.tap('#tabs button[data-t="daily"]', 'tab ホーム'); await p.waitForTimeout(400);
