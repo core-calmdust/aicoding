@@ -721,9 +721,9 @@ EXPORT(set_end) void set_end(int e) { END_SW = e; }
    Fewer nodes (-6..-10% at 18-22 empties, with the selective search to the end before the solve: engine.js TUNE.preEnd); the time is to be measured. */
 static int T_MGH = 0;
 EXPORT(set_mgh) void set_mgh(int e) { T_MGH = e; }
-/* (experiments, off) the last squares (4..SMALL empties): the stability cut-off from T_STABN empties (99: none), the moves ordered
+/* (v8, default since 2026-12-08: 4 and 7 — M4 Pro, one thread: exact solves at 18-24 empties take 5-13% less time, the same values) the last squares (4..SMALL empties): the stability cut-off from T_STABN empties (99: none), the moves ordered
    by the opponent's replies from T_SORTMIN empties (99: none). Fewer nodes (-19..-37% at 18 empties); the time is to be measured. */
-static int T_STABN = 99, T_SORTMIN = 99;
+static int T_STABN = 4, T_SORTMIN = 7;
 EXPORT(set_small) void set_small(int stabN, int sortMin) { T_STABN = stabN > 0 ? stabN : 99; T_SORTMIN = sortMin > 0 ? sortMin : 99; }
 static int solve(u64 P, u64 O, int alpha, int beta, int empties, int ply, int passed);
 static int searchI(u64 P, u64 O, int depth, int alpha, int beta, int ply, int passed);
