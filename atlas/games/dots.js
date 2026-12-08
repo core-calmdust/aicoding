@@ -77,7 +77,7 @@
     const THREE = window.THREE, D = T3.dots, K0 = { dead: false };
     const look = D.curLook ? D.curLook() : 'notebook'; let set = D.curSet ? D.curSet() : 'ballpoint';
     const INK = D.inkOf ? D.inkOf(set, look).slice() : [D.RED, D.BLUE];   // (the chosen tools' red and blue; a lighter pair on a dark board)
-    // the handwriting on the page: the bundled hand of atlas/models/dots.js (Kalam Bold), the same on every device
+    // the handwriting on the page: the bundled hand of atlas/models/dots.js (Architects Daughter), the same on every device
     const HF = px => D.handFont ? D.handFont(px) : `italic 700 ${px}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`;
     /* ---------- the notebook, the page we draw on, the two pens ---------- */
     const root = new THREE.Group(), nb = D.board ? D.board(look, false) : D.notebook(false); root.add(nb);
