@@ -719,7 +719,10 @@ function thumb(cv, P, scene, o) {
 const PALETTES = SC_ORDER.map(k => ({ k }));
 const palOfStage = g => SC_ORDER.indexOf(sceneOf(g));
 const palOfDaily = (d, k) => { let h = 7; for (const c of d + k) h = (h * 31 + c.charCodeAt(0)) % 100003; return h % SC_ORDER.length; };
-function stops(_, k) { const C = colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.p0, C.edge, mix(C.accent, C.edge, .35), C.accent]; }
+// k: a palette's number, or the key of a scene (a skin's room, added with addScene)
+function stops(_, k) { const C = colOf[typeof k === 'string' && colOf[k] ? k : SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.p0, C.edge, mix(C.accent, C.edge, .35), C.accent]; }
 function journey(_, k) { const S = stops(_, k), out = []; for (let i = 0; i <= 64; i++) { const f = i / 64 * 3, j = Math.min(2, Math.floor(f)); out.push(mix(S[j], S[j + 1], f - j)); } return out; }
-window.NeonMirrorBoard = { create, thumb, drawPiece, neon, SCENES, SC_ORDER, sceneOf, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, COLORS, paintRoom, paintPlate, paintEmitter, colOf };
+// a skin's room (skins.js NMSkins.scene): kept with the six rooms under its own key, so the boards, thumbnails and chips can use it
+function addScene(S) { if (!S || !S.name) return null; if (!SCENES[S.name]) { SCENES[S.name] = S; colOf[S.name] = {}; for (const c in S) if (typeof S[c] === 'string' && S[c][0] === '#') colOf[S.name][c] = hex(S[c]); } return S.name; }
+window.NeonMirrorBoard = { create, thumb, drawPiece, neon, SCENES, SC_ORDER, sceneOf, addScene, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, COLORS, paintRoom, paintPlate, paintEmitter, colOf };
 })();

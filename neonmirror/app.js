@@ -188,6 +188,23 @@ function skinVars(I) {
   // neon: a near-black violet page, cyan light for the buttons, a pink second colour
   return { '--bar': o(.3, .08), '--bar2': o(.24, .07), '--acc': o(.85, .13, h - 92), '--acc2': o(.74, .2, h + 48), '--soft': o(.25, .05), '--bg': o(.15, .04), '--card': o(.2, .048), '--board': o(.17, .042), '--line': o(.31, .055), '--mute': o(.74, .04) };
 }
+// the board's room: the skin's own (one for every board), or — with ネオンめぐり — the game's six rooms, changing every 10 stages
+const skinSc = () => { const S = M && M.skinScene ? M.skinScene() : null; return S ? HB.addScene(S) : null; };
+const scOf = g => skinSc() || HB.sceneOf(g);
+// the chip on the play screen: the skin's name and colours, or the room's
+const palKey = () => skinSc() || (G ? G.pal : 0);
+const palName = k => typeof k === 'string' ? (M && M.skinName ? M.skinName() : '') : t('pal.' + HB.PALETTES[k].k);
+// a skin put on, taken off or tried on: the boards on screen take its room (once the page is up)
+let skyKey = null;
+function refreshSky() {
+  if (!M || !STAGES) return;
+  const k = skinSc() || ''; if (k === skyKey) return; const first = skyKey === null; skyKey = k; if (first) return;
+  const scr = document.body.dataset.screen;
+  if (scr === 'home') renderHome();
+  if (typeof curLevel === 'number' && STAGES.levels[curLevel]) { const L = STAGES.levels[curLevel]; $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), scOf(gIdx(curLevel, s)), { ink: rec(curLevel, s) ? 1 : 0, num: false, pad: 6 }); }); }
+  if (scr === 'play' && G && board) { G.scene = G.mode === 'stage' ? scOf(gIdx(G.l, G.s)) : skinSc() || HB.sceneOf((HB.palOfDaily(G.date, G.tier) + 'emh'.indexOf(G.tier) * 2) * 10);
+    const sc = HB.SCENES[G.scene] ? G.scene : 'cyan'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg); showPal(palKey(), true); sideInfo(); }
+}
 let themeKey = '';
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
@@ -227,7 +244,7 @@ function renderHome() {
   let DJ = J, tag = '';   // (2026-12-06 ユーザー「盤面表示のところのレベル表記は不要（下にあるし）」) no LEVEL on the picture: the line under it says it
   if (P.W < 6) { const L2 = STAGES.levels[Math.min(STAGES.levels.length - 1, cl + 1)]; DJ = L2.s[Math.min(L2.s.length - 1, 4)]; tag = t('h.preview'); }
   $('#heroTag').textContent = tag;
-  startDemo(DJ, HB.sceneOf(gIdx(cl, cs)));
+  startDemo(DJ, scOf(gIdx(cl, cs)));
   renderProfile();
   renderLevels();
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
@@ -311,7 +328,7 @@ function renderLevels() {
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: l }), b); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
-  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), HB.sceneOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 3 }); }));
+  requestAnimationFrame(() => $$('#lvGrid .lv').forEach(b => { const l = +b.dataset.l, L = STAGES.levels[l], pick = L.s[Math.min(L.s.length - 1, 9)]; HB.thumb(b.querySelector('canvas'), HE.parse(pick), scOf(gIdx(l, 9)), { ink: clearedIn(l) / L.s.length, num: false, pad: 3 }); }));
   renderSG();
 }
 // phones: the group chips above the tab bar (まいにち数独's row); the choice is kept in the save (DB.sg)
@@ -514,7 +531,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), skinSc() || HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
     { const P0 = HE.parse(J), x = 'd.box'; (rules[x] = rules[x] || []).push([k, t('h.box', { w: P0.W, h: P0.H }) + ' · ' + kitText(P0), P0.split ? 's' : P0.inv.b ? 'b' : P0.colour ? 'c' : 'm']); }
     if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = rules['d.box'] ? `<h4>${esc(t('d.rules'))}</h4>` + rules['d.box'].map(([k2, txt, ic]) => `<div class="drule"><i class="ric r${ic}">${RULE_IC[ic]}</i><div><b>${esc(t('d.' + k2))}</b><span>${esc(txt)}</span></div></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
 }
@@ -546,7 +563,7 @@ let demoB = null, demoRun = 0, demoLoops = 0;
 function startDemo(J, scene) {
   const cv = $('#heroDemo'); if (!cv) return;
   if (!demoB) demoB = HB.create(cv, { mini: true, passive: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false });
-  demoB.setTheme(scene || 'dusk'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'dusk'].bg);
+  demoB.setTheme(scene || 'cyan'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'cyan'].bg);
   const id = ++demoRun; demoLoops = 0;
   requestAnimationFrame(() => { const P = HE.parse(J); demoB.load(P); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
 }
@@ -578,7 +595,7 @@ function openLevel(l) {
     return `<button class="stt${r ? ' done' : ''}${open ? '' : ' lock'}${s === nextS ? ' next' : ''}" data-s="${s}" style="--i:${s}"><canvas></canvas><span class="sno">${s + 1}</span><span class="sst">${r ? '★'.repeat(r.s) + '<em>' + '★'.repeat(3 - r.s) + '</em>' : ''}</span>${r && r.r ? `<span class="stm">${esc(rays(r.r))}</span>` : ''}</button>`; }).join('');
   $$('#stGrid .stt').forEach(b => { b.onclick = ev => { if (fromPlayJust(ev)) return; const s = +b.dataset.s; if (!stageOpen(l, s)) { toastHome(t('h.slock'), b); return; } play(l, s); }; });
   snake();
-  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), HB.sceneOf(gIdx(l, s)), { ink: rec(l, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(l); toNext(); });
+  requestAnimationFrame(() => { $$('#stGrid .stt').forEach(b => { const s = +b.dataset.s; HB.thumb(b.querySelector('canvas'), HE.parse(L.s[s]), scOf(gIdx(l, s)), { ink: rec(l, s) ? 1 : 0, num: false, pad: 6 }); }); drawMap(l); toNext(); });
 }
 // rows snake (left→right, then right→left) so the stroke through the tiles runs along a row and turns down at its end, instead of
 // cutting back across the map; the reading order (the numbers, the tab order) stays 1, 2, 3 …
@@ -677,8 +694,8 @@ addEventListener('resize', () => { clearTimeout(fitFrame.t); fitFrame.t = setTim
 // (each opens its page of the rules tour) and how much of the level is cleared. Hidden on phones and tablets (app.css).
 function sideInfo() {
   const el = $('#pSide'); if (!el || !G) return;
-  const c = HB.stops(DB.theme, G.pal, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
-  let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[G.pal].k))}</span></div>`;
+  const pk = palKey(), c = HB.stops(DB.theme, pk, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
+  let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(palName(pk))}</span></div>`;
   if (G.par) { const gl = HE.goals(G.par); h += `<div class="psbox ps-par"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${esc(rays(gl.s3))}</b><span class="psm" id="pParM"><i></i></span></div>`; }
   h += `<div class="psbox ps-map"><small>${esc(t('p.box'))}</small><b><span class="nw">${esc(t('h.box', { w: G.P.W, h: G.P.H }))}</span></b><div class="pskit">${HE.invList(G.P).map(([k, n]) => `<span class="nw" title="${esc(t('k.' + k))}">${KIT_IC[k]}<em>${esc(t('k.' + k))}</em> ×${n}</span>`).join('')}</div></div>`;
   if (G.mode === 'stage') {
@@ -797,9 +814,10 @@ function hideTip() { $('#pToast').classList.remove('on'); }
 const LAND_LOW = matchMedia('(max-height:500px) and (orientation:landscape)');
 function showPal(k, quiet) {
   const el = $('#pPal'); if (!el) return;
+  k = palKey();
   const c = HB.stops(DB.theme, k, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   const gl = G && G.par ? HE.goals(G.par) : null, u = usedRays();
-  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[k].k))}</span><em class="prow"><b class="pray" id="pRays" title="${esc(t('c.rays'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.6"/><path d="M9 12h12"/></svg>${esc(rays(u))}</b>${gl && G.mode === 'stage' ? `<b class="ppar${u > gl.s3 ? ' over' : ''}" id="pPar" title="${esc(t('c.par'))}">★★★ ≤&nbsp;${gl.s3}</b>` : ''}</em>`;
+  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(palName(k))}</span><em class="prow"><b class="pray" id="pRays" title="${esc(t('c.rays'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.6"/><path d="M9 12h12"/></svg>${esc(rays(u))}</b>${gl && G.mode === 'stage' ? `<b class="ppar${u > gl.s3 ? ' over' : ''}" id="pPar" title="${esc(t('c.par'))}">★★★ ≤&nbsp;${gl.s3}</b>` : ''}</em>`;
   // a long scene name on a narrow phone: the name on its own line, the rays and the goal under it (never cut)
   // a phone on its side: the chip sits in the sky left of the board, never over its lamps
   el.style.maxWidth = '';
@@ -833,7 +851,7 @@ function setupPlay(P, head) {
   // the rule line under the bar
   // the rule line under the bar: only the variants have rules of their own
   const r = [];
-  const sc = HB.SCENES[G.scene] ? G.scene : 'dusk'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
+  const sc = HB.SCENES[G.scene] ? G.scene : 'cyan'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
   G.bp = P; G.rpen = 0; G.tool = P.kit[0]; kitBuild(); board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); if (st) G.rpen = st.pen || 0; showPal(G.pal); kitBuild(); startTimer(); } updCtl(); tick(); });
   showPal(G.pal);
   $('#pTime').textContent = '0:00';
@@ -847,7 +865,7 @@ function setupPlay(P, head) {
 }
 function play(l, s) {
   const J = STAGES.levels[l].s[s], P = HE.parse(J);
-  G = { mode: 'stage', l, s, snd: gIdx(l, s), pal: HB.palOfStage(gIdx(l, s)), scene: HB.sceneOf(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
+  G = { mode: 'stage', l, s, snd: gIdx(l, s), pal: HB.palOfStage(gIdx(l, s)), scene: scOf(gIdx(l, s)), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false };
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
 }
@@ -856,7 +874,7 @@ function playDaily(k) {
   const J = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
   if (!J) { toastHome('…'); return; }
   const P = HE.parse(J);
-  G = { mode: 'daily', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: skinSc() || HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
@@ -1004,7 +1022,7 @@ const RULE_PAGE = { m: 2, b: 4, s: 5, c: 6, x: 3 };
 const knownRule = x => DB.seenRule[x] || STAGES.levels.some((L, i) => clearedIn(i) > 0 && RULES_OF(i).includes(x));
 const unknownRulesTo = l => [...new Set(Array.from({ length: l + 1 }, (_, i) => RULES_OF(i)).flat())].filter(x => !knownRule(x));
 function newRules(l) { const before = new Set(); for (let i = 0; i < l; i++) RULES_OF(i).forEach(r => before.add(r)); return RULES_OF(l).filter(r => !before.has(r)); }
-const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, HB.palOfStage(gIdx(l, 0))); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
+const jCss = (l, a = 1) => { const L = HB.journey(DB.theme, skinSc() || HB.palOfStage(gIdx(l, 0))); return [0, 16, 32, 48, 64].map(i => `rgba(${L[i].map(v => Math.round(v)).join(',')},${a})`); };
 function lvDoneHtml(l) {
   const L = STAGES.levels[l], st = starsIn(l), max = L.s.length * 3, c = jCss(l);
   return `<div class="clv" style="--j0:${c[0]};--j2:${c[2]};--j4:${c[4]}"><div class="clvg">${L.s.map((_, i) => `<span style="--i:${i}"></span>`).join('')}<canvas class="clvc"></canvas></div>
@@ -1017,7 +1035,7 @@ function lvDoneRun(ov, l) {
   const cv = ov.querySelector('.clvc'), gr = cv.parentNode.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
   cv.width = Math.round(gr.width * dpr); cv.height = Math.round(gr.height * dpr);
   const boxes = cells.map(c => { const b = c.getBoundingClientRect(); return { x: b.left - gr.left + 2, y: b.top - gr.top + 2, w: b.width - 4, h: b.height - 4, d: dpr }; });
-  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), HB.sceneOf(gIdx(l, i)), { ink: 1, num: false, pad: 3, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
+  const light = i => { const c = cells[i]; if (!c || c.classList.contains('on')) return; c.classList.add('on'); HB.thumb(cv, HE.parse(L.s[i]), scOf(gIdx(l, i)), { ink: 1, num: false, pad: 3, at: boxes[i] }); if (!ff && i % 2 === 0) SND.tap && SND.tap(); };
   cells.forEach((_, i) => timers.push(setTimeout(() => light(i), T0 + i * STEP)));
   const t0 = performance.now() + T0, dur = cells.length * STEP + 200;
   const up = now => { if (ov.hidden) return; const f = ff ? 1 : Math.max(0, Math.min(1, (now - t0) / dur)); n.textContent = '★ ' + Math.round(st * (1 - Math.pow(1 - f, 2))); if (f < 1) requestAnimationFrame(up); else { n.parentNode.classList.add('done'); } };
@@ -1316,7 +1334,8 @@ async function boot() {
   try { STAGES = await (await fetch('stages.json?v=' + (window.NM_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
-  if (window.NeonMirrorMetaInit) M = NeonMirrorMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
+  if (window.NeonMirrorMetaInit) M = NeonMirrorMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => { applyTheme(I); refreshSky(); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
+  skyKey = skinSc() || '';
   renderHome(); show('home');
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
