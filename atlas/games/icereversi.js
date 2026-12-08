@@ -109,7 +109,8 @@
     const U = board.userData, Y = U.top, K = U.K, S = U.S, N = E.N;
     const VK = 'atlas-icereversi-view';
     let topView = false; try { topView = localStorage.getItem(VK) === 'top'; } catch (e) {}
-    const baseFit = () => { const port = innerHeight > innerWidth * 1.1, pitch = topView ? 1.5 : 1.02; return port ? { w: S + 1.1, d: S + 1.1, y: Y, pitch } : { w: S + 2.4, d: S + 2.2, y: Y, pitch }; };
+    // the default framing (2026-12-09 ユーザー「デフォでもう少しだけ引いた構図に」): the moat and a little of the banks round it in view
+    const baseFit = () => { const port = innerHeight > innerWidth * 1.1, pitch = topView ? 1.5 : 1.02; return port ? { w: S + 2, d: S + 1.9, y: Y, pitch } : { w: S + 4, d: S + 3.6, y: Y, pitch }; };
     if (T3.fit) T3.fit(baseFit());
     const onResize = () => { if (T3.fit) T3.fit(baseFit()); };
     addEventListener('resize', onResize);
