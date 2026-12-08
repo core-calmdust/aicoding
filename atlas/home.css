@@ -176,9 +176,6 @@ section.pg{display:none;padding:14px 0 24px}
 section.pg.on{display:block;animation:pgIn .35s ease}
 @keyframes pgIn{from{opacity:0;transform:translateY(8px)}}
 /* (2026-11-24 user: the browser's own back swipe goes back — overscroll-behavior-x is left as the browser has it) */
-section.pg.on.pgR{animation:pgInR .3s ease}section.pg.on.pgL{animation:pgInL .3s ease}   /* (phones: a page reached by a sideways swipe slides in from that side) */
-@keyframes pgInR{from{opacity:0;transform:translateX(40px)}}@keyframes pgInL{from{opacity:0;transform:translateX(-40px)}}
-[dir=rtl] section.pg.on.pgR{animation-name:pgInL}[dir=rtl] section.pg.on.pgL{animation-name:pgInR}
 h2.h{font-family:var(--round);font-weight:700;font-size:22px;margin:22px 0 12px;display:flex;align-items:center;gap:10px}
 @media (max-width:760px){section.pg > h2.h:first-child,section.pg > :first-child > h2.h:first-child,section.pg > :first-child > :first-child > h2.h:first-child{margin-top:6px}}
 h2.h::before{content:'';width:10px;height:22px;border-radius:5px;background:var(--coral);box-shadow:14px 0 0 var(--sun),28px 0 0 var(--sky);margin-right:30px}
@@ -219,7 +216,6 @@ html[lang=ar] .badge,html[lang=hi] .badge{letter-spacing:0}
 .tags{display:flex;flex-wrap:wrap;gap:5px}.tags > .tag[hidden]{display:none}.tag.tagmore{--c:#9a8a6a;padding:0 10px;font-weight:800;cursor:pointer;font-family:inherit}
 .tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 6px;border-radius:99px;font-size:12px;font-weight:700;background:#fff;border:1.5px solid color-mix(in srgb,var(--c) 45%,#fff);color:color-mix(in srgb,var(--c) 85%,#000)}
 .tag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.gicon{width:56px;height:56px;border-radius:16px;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .bar{height:10px;border-radius:99px;background:#efe8d6;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--c,var(--mint));transition:width .6s}
 
@@ -466,7 +462,6 @@ html.bv-on main.wrap{visibility:hidden}
 .dgrid > .plp .plrow{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (min-width:761px){ .dgrid > .plp .plrow{grid-template-columns:repeat(6,minmax(0,1fr))} }
 @media (max-width:760px){ .dgrid > .plp .plrow{display:grid;overflow:visible;margin:0;padding:0} .dgrid > .plp .plcb{flex:none} }
-.dgrid > .plp .plnote{margin:10px 2px 0;font-size:14px;color:var(--ink2)}
 /* 明るさ during table play (app.js renderPlace): a small segmented pill at the top left, only while playing */
 .bvbrp{display:none;position:absolute;top:calc(12px + var(--sat,env(safe-area-inset-top)));inset-inline-start:12px;z-index:6;align-items:center;gap:2px;padding:3px;border-radius:20px;border:2px solid var(--line);background:#fff;box-shadow:0 2px 0 var(--line)}
 .bv.playing .bvbrp{display:flex}.bv.playing.pland .bvbrp,.bv.hist .bvbrp,.bv.rules .bvbrp{display:none}
@@ -593,7 +588,6 @@ html.bv-on main.wrap{visibility:hidden}
 .prof .bgfill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,253,247,.15) 0%,rgba(255,253,247,.93) 38%)}
 [dir=rtl] .prof .bgfill::after{background:linear-gradient(270deg,rgba(255,253,247,.15) 0%,rgba(255,253,247,.93) 38%)}
 .prof > *{position:relative}
-.prof .pr1{display:flex;gap:12px;align-items:center}
 .prof .who{flex:1;min-width:0}
 .av{flex:none;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.1);display:grid;place-items:center;border:0;padding:0;position:relative}
 .av .lv{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font:700 11px var(--round);color:#fff;background:var(--grape);border-radius:99px;padding:1px 7px;box-shadow:0 2px 0 var(--grape2);white-space:nowrap}
@@ -1679,14 +1673,6 @@ html.bv-pland .urtoast{top:calc(52px + var(--sat,env(safe-area-inset-top)));left
 [dir=rtl] .updnav svg{transform:scaleX(-1)}
 @media (max-width:600px){.updnav{width:40px;height:40px}.updnav.prev{left:2px}.updnav.next{right:2px}}
 
-.bvi .lvinfo{flex-basis:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;background:#fff8e8;border:2px solid var(--line);border-radius:16px;padding:8px 12px}
-.bvi .lvinfo .meter{grid-row:span 2;display:flex;gap:3px;align-items:flex-end;height:26px}
-.bvi .lvinfo .meter i{width:5px;border-radius:3px;background:var(--line)}
-.bvi .lvinfo .meter i:nth-child(n){height:calc(8px + var(--h,0px))}
-.bvi .lvinfo .meter i.on{background:linear-gradient(var(--coral),var(--sun))}
-.bvi .lvinfo b{font-size:14px;font-weight:900;color:var(--ink)}
-.bvi .lvinfo small{font-size:12px;color:var(--ink2);line-height:1.4}
-.bvi .lvinfo .meter i:nth-child(1){height:8px}.bvi .lvinfo .meter i:nth-child(2){height:10px}.bvi .lvinfo .meter i:nth-child(3){height:12px}.bvi .lvinfo .meter i:nth-child(4){height:14px}.bvi .lvinfo .meter i:nth-child(5){height:16px}.bvi .lvinfo .meter i:nth-child(6){height:18px}.bvi .lvinfo .meter i:nth-child(7){height:20px}.bvi .lvinfo .meter i:nth-child(8){height:22px}.bvi .lvinfo .meter i:nth-child(9){height:24px}.bvi .lvinfo .meter i:nth-child(10){height:26px}
 
 /* board-viewer card: title + rules button, the two selects on one row, Start and 2D side by side */
 .bvi .rulesb{flex:none;margin-left:auto;box-sizing:border-box;height:47px;transform:translateY(-1.5px);padding:0 18px;border-radius:99px;border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line);display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);white-space:nowrap}
@@ -2099,8 +2085,6 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 .lvs-sec span::before,.lvs-sec span::after{content:'✦';margin:0 8px;font-size:11px;color:#f2b630;vertical-align:2px}
 .lvs-l .lvpvp{display:flex;align-items:center;gap:12px}.lvs-l .lvpvp b{grid-row:auto;min-width:0;font-size:17px;font-weight:900;color:var(--ink)}.lvs-l .lvpvp small{display:block;font-size:12.5px;font-weight:700;color:#3f74a0}
 .lvs-l .lvpvp.on{border-color:#ff5d5d;box-shadow:0 0 0 2px rgba(255,93,93,.25)}
-.pzsheet .lvs-h{gap:8px}.pzsheet .pzs-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pzs-bk{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font:900 20px/1 var(--font);color:var(--ink);cursor:pointer;padding:0 0 2px}
 .pzs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;padding:2px}
 .lvs-l .pzs-c{display:flex;padding:0;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;border-radius:14px;border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line);font:inherit;color:var(--ink);cursor:pointer}
 .lvs-l .pzs-c b{grid-row:auto;min-width:0;font-size:15px;font-weight:900;color:var(--ink)}.lvs-l .pzs-c small{grid-column:auto;font-size:10px;line-height:1;color:#e0a020;letter-spacing:-1px}.lvs-l .pzs-c.ok{background:#fff8e3;border-color:#f3d48a}
@@ -2206,7 +2190,6 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 #lessonOverlay .pzh-ic.gl.t4{background:linear-gradient(140deg,#ff9a7a,#e0603c)}#lessonOverlay .pzh-ic.gl.t5{background:linear-gradient(140deg,#ffd36b,#d99a1c)}
 #lessonOverlay .pzh-dif{display:inline-flex;gap:2px}#lessonOverlay .pzh-dif i{width:5px;height:12px;border-radius:2px;background:#f2b630}
 #lessonOverlay #lessonList .lx-th.sg svg{border-radius:6px!important}
-.bksheet .sh-mini text[fill="#e9d9b5"]{fill:#8a6234}   /* (the hand under a small board: was drawn for the dark page) */
 /* (2026-11-13) the lists' cards: the board picture large on top, the title and one short line under it — no cut-off text */
 @media (min-width:601px){
   #lessonOverlay #lessonList .lx-grid:not(.pzh-days){grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:14px!important}
@@ -2370,8 +2353,6 @@ html[dir=rtl] .uarc i,html[dir=rtl] .usb svg{transform:scaleX(-1)}
 .bksheet .pb-tile.done{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#fff),var(--c2));border-color:color-mix(in srgb,var(--c) 70%,#fff);box-shadow:0 3px 0 color-mix(in srgb,var(--c2) 80%,#000)}
 .bksheet .pb-tile.done .n{color:#fff}
 @media (min-width:820px){.bk-in{border-radius:24px;height:min(88dvh,900px);margin-bottom:4dvh}.bksheet{align-items:center}}
-.lss-cat{margin:12px 2px 4px;font-size:12.5px;font-weight:900;color:var(--ink2)}.lss-cat:first-child{margin-top:0}
-.lssheet .lss b{color:var(--ink2)}.lssheet .lss.pass b{color:#1ea36c}.lss-wait{padding:20px;text-align:center;color:var(--ink2)}
 .recp .rtsum{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center}.recp .rtnow small{display:block;font-size:12px;font-weight:800;color:var(--ink2)}.recp .rtnow b{font-size:30px;font-weight:900;color:var(--ink)}
 .recp .rtcurve{grid-column:1 / -1;width:100%;height:90px}
 .recp .rtd.up{color:#1ea36c}.recp .rtd.dn{color:#d93c3c}
@@ -2410,7 +2391,6 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .bvi .pgbest{flex:1 1 100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;margin:0!important;padding:10px 16px;border-radius:14px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:15px;font-weight:900;color:#2b3044}.bvi .pgbest b{margin-inline-start:auto;font-size:23px;line-height:1.1;font-weight:900;color:#e5484d;letter-spacing:.02em;text-shadow:0 2px 0 rgba(229,72,77,.15)}.bvi .pgbest .pgd{font-size:12.5px;font-weight:700;color:#9a8762}.bvi .pgbest em + .pgd{margin-inline-start:0}.bvi .pgbest em{margin-inline-start:0;font-style:normal;font-weight:900;font-size:15px;color:#b07a00;background:#fff;border:2px solid #f3dca0;border-radius:99px;padding:3px 12px}   /* (ペグ: the chosen board's best, large; the same gap as the rows above — 2026-11-13) */
 .bvi #bvPz{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bvi #bvPz .mxb[data-pz="list"]:nth-child(3){grid-column:1 / -1}
 .bvi .act.act3.act1 > a.btn,.bvi .act.act3.a2w > a.btn,.bvi .act.act3 > #bvStart{grid-column:1 / -1}
-.bvi .act.act3 #bvTable.mxw{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
 .bvi .lvpick:disabled{background:#f3ead8;color:var(--ink2);cursor:default;opacity:.75}.bvi .lvpick:disabled i{visibility:hidden}   /* (one choice only on this device: ホッケーの操作 on phones, 2026-11-18) */
 .bvi .szrow > label:only-child{flex:1 1 100%!important;min-width:0}.bvi .szrow > label:only-child .sidetg{flex:1 1 auto!important}.bvi .szrow > label:only-child .sidetg > button{flex:1 1 0!important}   /* (a row with the length alone: the toggle runs to the right edge — 2026-11-18 ユーザー) */
 .bvi .lvpick{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 12px;font:inherit;font-weight:900;color:var(--ink);cursor:pointer}
@@ -2557,8 +2537,6 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .bvi.mini .R{pointer-events:none}.bvi.mini{padding-bottom:12px!important}
 
 /* 戦績 (records) page — opened from a game's card (2026-11-09) */
-.bvi .recb{margin-left:8px}.bvi .rulesb.ph + .recb.ph{margin-left:6px!important}.bvi .recb.ph{margin-left:auto!important}
-[dir=rtl] .bvi .recb{margin-left:0;margin-right:8px}
 .recov{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:max(14px,var(--sat,env(safe-area-inset-top))) 14px max(14px,env(safe-area-inset-bottom));background:rgba(30,26,40,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s}
 .recov.on{opacity:1;pointer-events:auto}
 .recp{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--line);border-radius:30px;box-shadow:0 8px 0 var(--line),0 30px 70px rgba(30,20,10,.3);overflow:hidden;transform:translateY(14px) scale(.98);transition:transform .26s cubic-bezier(.2,.9,.3,1.2);color:var(--ink)}
@@ -2587,10 +2565,6 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .rtabs button[aria-selected=true]{background:color-mix(in srgb,var(--c) 15%,#fff);color:var(--ink)}
 .recp .rtabs button[aria-selected=true] span{filter:none;opacity:1}
 .recp .rachs{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-family:var(--round);font-size:15px;color:var(--ink2)}.recp .rachs b{font-size:22px;color:var(--mint2)}.recp .rachs .bar{flex:1}
-@media (max-width:819px){.bvi .recb.ph{padding:0 12px}.bvi .recb.ph b{display:none}.bvi .recb.ph span{font-size:19px}.bvi .recb.ph + .rulesb.ph{margin-left:6px!important}}
-.recp .rchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.recp .rchips .chip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-weight:800;font-size:14px;color:var(--ink2);cursor:pointer;box-shadow:0 2px 0 var(--line)}
-.recp .rchips .chip[aria-pressed=true]{background:var(--c);border-color:transparent;color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 70%,#000)}
 .recp .card{background:#fff;border:2px solid var(--line);border-radius:22px;box-shadow:0 4px 0 var(--line)}
 .recp .rsum{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;padding:16px 18px}
 .recp .rring{grid-row:span 3;position:relative;width:118px;height:118px;display:grid;place-items:center}
@@ -2628,11 +2602,10 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
   .recp .rhd .g3{width:50px;height:50px}.recp .rtt h3{font-size:21px}
   .recp .rsum{grid-template-columns:1fr;justify-items:center;text-align:center}.recp .rring{grid-row:auto;width:110px;height:110px}.recp .rnums{width:100%}.recp .rmeta,.recp .rform{justify-content:center}
   .recp .rach{grid-template-columns:1fr}
-  .bvi .recb.ph{margin-left:4px}
 }
 /* (2026-11-12) the white buttons and pills: the off-white of the full games' boxes (#fffaf0) — calmer, one tone with them */
 :root{--btnw:#fffdf8}
-:is(.coin,.icbtn,.lbtn,.btn.ghost,.gbtn,.chip,.gsearch,.drar>button,.bvtodb,.seg,.plic,.gml,.stats .st,.dsort,.pzs-bk,.bk-x,.bk-bk,.ps-back,.rgd-act .sfx,.bvi select,.bvi .lvpick,.bvi .rulesb,.bvi .opts #bvHouse,.bvi .act.act3 #bvTable.mxw,.bvi .row .inhd):not([aria-pressed=true]):not([aria-selected=true]):not(.on):not(.sel):not(.active){background:var(--btnw)!important}
+:is(.coin,.icbtn,.lbtn,.btn.ghost,.gbtn,.chip,.gsearch,.drar>button,.bvtodb,.seg,.plic,.gml,.stats .st,.dsort,.bk-x,.bk-bk,.ps-back,.rgd-act .sfx,.bvi select,.bvi .lvpick,.bvi .rulesb,.bvi .opts #bvHouse,.bvi .row .inhd):not([aria-pressed=true]):not([aria-selected=true]):not(.on):not(.sel):not(.active){background:var(--btnw)!important}
 .tab:not([aria-selected=true]):hover,.bvi .mtab3 button.on,.bvi .sidetg button.on,.plbr button[aria-pressed=true]{background:var(--btnw)!important}
 /* a wide, short screen (a laptop): the game card packs down so the board above it gets the room (2026-11-12) */
 @media (min-width:820px) and (max-height:820px){
