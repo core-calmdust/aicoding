@@ -1,6 +1,6 @@
 # ネオンミラー（neonmirror/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開。ブラックホールさがしの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ブラックホールさがしと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
+URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
 
 ## 名前
 - ja ネオンミラー／en Neon Mirrors／zh 霓虹镜／zh-TW 霓虹鏡／ko 네온 미러／es Espejos de neón／fr Miroirs néon／pt Espelhos neon／de Neonspiegel／ru Неоновые зеркала／tr Neon Aynalar／id Cermin Neon／hi नियॉन दर्पण／ar مرايا النيون。

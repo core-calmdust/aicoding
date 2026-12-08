@@ -876,7 +876,7 @@
       mg.lookAt(new T.Vector3(-.15 - .55, 1.25 + .62, .75 + .55)); mg.rotateZ(.95);
       return g;
     },
-    blackhole() {   // ブラックホールさがし (2026-12-08): a corner of the night box — a 3 × 3 starfield with brass lamps round its rim, a black hole
+    blackhole() {   // ヴォイドスコープ (2026-12-08): a corner of the night box — a 3 × 3 starfield with brass lamps round its rim, a black hole
       // with its glowing disc, and a ray sent from the left lamp that turns away from the hole (diagonally ahead) and leaves by the top
       const g = new T.Group(), E = 3.5, cell = 1;
       const sky = M({ map: X.canvasTex('icbh-sky', 512, 512, (c, W) => {

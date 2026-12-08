@@ -1,4 +1,4 @@
-/* BlackHoleSound — the sounds of ブラックホールさがし (built on 橋をかけろ's (ひとふでライン's mallet and chords, plus the wood of the planks), made with Web Audio (no files).
+/* BlackHoleSound — the sounds of ヴォイドスコープ (built on 橋をかけろ's (ひとふでライン's mallet and chords, plus the wood of the planks), made with Web Audio (no files).
    A soft mallet (kalimba-like: a sine with a quick inharmonic partial) through a small generated room reverb.
    Each line drawn rings the next step of a major pentatonic scale, climbing with the progress of the figure, so the last line
    lands on the top note; the clear is a rising arpeggio with a bell shimmer. Undo is the same note, muted and falling. */
@@ -314,7 +314,7 @@ const S = {
     mallet(midi(TH.root + 12 + a), t, { gain: 0.07, decay: 0.9, bright: 0.12, lp: 7000, pure: true }); mallet(midi(TH.root + 24 + (a % 12)), t + 0.07, { gain: 0.045, decay: 1.1, bright: 0.1, lp: 8000, pure: true }); },
   blocked() { if (!on || !init()) return; const t = ctx.currentTime; mallet(midi(TH.root - 17), t, { gain: 0.14, decay: 0.16, lp: 700 }); wood(t, 3, .7); wood(t + .07, 8, .5); },
   touch() { if (!on || !init()) return; touch(ctx.currentTime, 2400, 0.03); },
-  // ブラックホールさがし: the light sent in — a soft breath of filtered noise rising (the lamp opening) and the theme's note;
+  // ヴォイドスコープ: the light sent in — a soft breath of filtered noise rising (the lamp opening) and the theme's note;
   // swallowed — a falling tone into the deep; turned back — two notes, the second the first's echo; out elsewhere — a bright two-note
   // chime, its pitch from the detour's number (the pair's colour); a mark — a soft knock; the wrong answer — a dull low pair; the win:
   // the clear's chord with a shimmer

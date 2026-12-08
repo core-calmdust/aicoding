@@ -1,7 +1,7 @@
-/* ブラックホールさがし — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
+/* ヴォイドスコープ — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
    node blackhole/tools/build-i18n.js merges these over the shared portal words (taken from ひとふでライン's i18n) into blackhole/i18n.js. */
 module.exports = {
-  title: ['ブラックホールさがし', 'Black Hole Hunt', '寻找黑洞', '尋找黑洞', '블랙홀 찾기', 'Caza de agujeros negros', 'Chasse aux trous noirs', 'Caça aos buracos negros', 'Jagd auf Schwarze Löcher', 'Охота на чёрные дыры', 'Kara Delik Avı', 'Berburu Lubang Hitam', 'ब्लैक होल की खोज', 'صيد الثقوب السوداء'],
+  title: ['ヴォイドスコープ', 'Voidscope', '虚空镜', '虛空鏡', '보이드스코프', 'Voidscope', 'Voidscope', 'Voidscope', 'Voidscope', 'Войдскоп', 'Voidscope', 'Voidscope', 'वॉइडस्कोप', 'فويدسكوب'],
   'h.locked': ['LEVEL {n} を20ステージクリアすると開きます', 'Clear 20 stages of LEVEL {n} to open', '通关 LEVEL {n} 的20关后开放', '通關 LEVEL {n} 的20關後開放', 'LEVEL {n}에서 20스테이지를 클리어하면 열립니다', 'Supera 20 fases del NIVEL {n} para abrirlo', 'Réussissez 20 niveaux du NIVEAU {n} pour l’ouvrir', 'Conclua 20 fases do NÍVEL {n} para abrir', 'Schaffe 20 Stufen von LEVEL {n}, um es zu öffnen', 'Пройдите 20 этапов УРОВНЯ {n}, чтобы открыть', 'Açmak için SEVİYE {n} içinde 20 bölüm geç', 'Selesaikan 20 tahap LEVEL {n} untuk membuka', 'खोलने के लिए LEVEL {n} के 20 चरण पूरे करें', 'أكمل 20 مرحلة من المستوى {n} لفتحه'],
   'h.box': ['{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}'],
   'h.holes': ['ブラックホール{n}個', '{n} black holes', '{n}个黑洞', '{n}個黑洞', '블랙홀 {n}개', '{n} agujeros negros', '{n} trous noirs', '{n} buracos negros', '{n} Schwarze Löcher', 'Чёрных дыр: {n}', '{n} kara delik', '{n} lubang hitam', '{n} ब्लैक होल', '{n} ثقوب سوداء'],

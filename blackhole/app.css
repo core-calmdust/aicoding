@@ -1544,7 +1544,7 @@ html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.p
   .htext h2{font-size:40px}
 }
 
-/* ================= ブラックホールさがし: the night observatory page (2026-12) =================
+/* ================= ヴォイドスコープ: the night observatory page (2026-12) =================
    A dark page (the shell's night rules; --bar/--acc from app.js skinVars): indigo paper, starlight-blue buttons whose edge is the
    same hue a shade deeper (the portal's 2D buttons), a lamp-amber second colour. Behind home: a night sky over a small observatory. */
 body[data-theme=night]{--text:#ebe8f8;--hfb:#110e24;--sh:0 0 0 1px rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.35),0 10px 28px -12px rgba(0,0,0,.6);--sh2:0 14px 44px rgba(0,0,0,.55)}

@@ -1,4 +1,4 @@
-/* BlackHoleEngine — ブラックホールさがし (a ray-probe deduction game of the black-box kind) for the 世界のボドゲ大百科.
+/* BlackHoleEngine — ヴォイドスコープ (a ray-probe deduction game of the black-box kind) for the 世界のボドゲ大百科.
    No DOM: page, worker and node.
    A W×H field hides n black holes. Light enters from a port on the rim and travels straight, cell by cell:
      • a black hole straight ahead swallows it (HIT);

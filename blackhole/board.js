@@ -1,4 +1,4 @@
-/* ブラックホールさがし — the board: a star chart in a brass ring of lamps. Canvas, no library.
+/* ヴォイドスコープ — the board: a star chart in a brass ring of lamps. Canvas, no library.
    Two canvases: the sky (the chart, its stars, the ring and the unlit lamps: drawn when the size or the scene changes) and, over it,
    what moves (the marks, the lamps' answers, the light, the reveal). Nothing is drawn while nothing moves.
    The player taps a lamp to send light in, taps a cell to mark it (black hole → empty → nothing). The light's way inside is never

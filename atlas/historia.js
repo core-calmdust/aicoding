@@ -1176,7 +1176,7 @@
       });
       if (s.bee) { const [i, j] = s.bee, x = cx(i, j), y = cy(j);
         body += `<g class="pc" style="--d:${dd + 1700}ms"><ellipse cx="${x - 6}" cy="${y - 9}" rx="6" ry="4" fill="#fff" opacity=".85" transform="rotate(-25 ${x - 6} ${y - 9})"/><ellipse cx="${x + 6}" cy="${y - 9}" rx="6" ry="4" fill="#fff" opacity=".85" transform="rotate(25 ${x + 6} ${y - 9})"/><ellipse cx="${x}" cy="${y}" rx="10" ry="8.5" fill="#ffcf3a" stroke="#6b4a24" stroke-width="1.3"/><path d="M${x - 3} ${y - 8}v16M${x + 3} ${y - 8}v16" stroke="#5a3a1a" stroke-width="2.6"/><circle cx="${x - 3.4}" cy="${y - 1.5}" r="1.3" fill="#2b2b30"/><circle cx="${x + 3.4}" cy="${y - 1.5}" r="1.3" fill="#2b2b30"/></g>`; }
-    } else if (T === 'blackhole') {   // ブラックホールさがし (2026-12-08): the night box at the end of a game — s.w × s.h cells, s.a the holes (cells numbered
+    } else if (T === 'blackhole') {   // ヴォイドスコープ (2026-12-08): the night box at the end of a game — s.w × s.h cells, s.a the holes (cells numbered
       // across), s.L the lamps' results in port order (top L→R, right T→B, bottom R→L, left B→T: 'H', 'R' or the pair's number), s.r rays
       // drawn in the order given (points in cell units, a lamp at −1 or w / h), then the holes appear
       const S = 30, n = s.w || 6, m = s.h || 6, PAIR = ['#f2b36b', '#8fc7f2', '#a8dc8f', '#f2a0b6', '#c6a8f0', '#f0d873', '#7fd6cc', '#f0a787'];

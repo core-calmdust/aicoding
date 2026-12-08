@@ -1,10 +1,11 @@
-# ブラックホールさがし（blackhole/）仕様
+# ヴォイドスコープ（blackhole/）仕様
 
 URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA 公開。大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。橋をかけろと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#4a3f8c`（夜空の藍）。
 
 ## 名前
+- 2026-12-09 ユーザー指示で「ブラックホールさがし」から「ヴォイドスコープ」に改名。14言語：ja ヴォイドスコープ・en/es/fr/pt/de/tr/id Voidscope・zh 虚空镜・zh-TW 虛空鏡・ko 보이드스코프・ru Войдскоп・hi वॉइडस्कोप・ar فويدسكوب。フォルダ名・保存キー（blackhole/・aicoding-blackhole）はそのまま。
 - 箱の中の玉を光線で探る推理ゲーム（1970年代にイギリスで考案）の仕組みだけを借り、名前・絵柄はオリジナル。元のゲームの商品名は使わない。
-- ja ブラックホールさがし／en Black Hole Hunt／zh 寻找黑洞／zh-TW 尋找黑洞／ko 블랙홀 찾기／es Caza de agujeros negros／fr Chasse aux trous noirs／pt Caça aos buracos negros／de Jagd auf Schwarze Löcher／hi ब्लैक होल की खोज／ar صيد الثقوب السوداء／ru Охота на чёрные дыры／id Berburu Lubang Hitam／tr Kara Delik Avı。
+- ja ヴォイドスコープ／en Voidscope／zh 虚空镜／zh-TW 虛空鏡／ko 보이드스코프／es Voidscope／fr Voidscope／pt Voidscope／de Voidscope／hi वॉइडस्कोप／ar فويدسكوب／ru Войдскоп／id Voidscope／tr Voidscope。
 
 ## ルール（engine.js、DOMなし・node と共用）
 - W×H の箱に n 個のブラックホール（穴）。縁の灯り（ポート）から光を送る。ポートの番号は時計回り：上（左→右）、右（上→下）、下（右→左）、左（下→上）。
