@@ -2361,7 +2361,7 @@ EXPORT(set_exclude) void set_exclude(int n) { nExclude = n; }
    TM[0] = 0: the plain share that was there before (inc + left / 25, an iteration is not started after 55% of it).
    TM: 1 our moves still to come at the start, 10 fewer per 100 plies, 2 at least; 3 the most = this % of tmOpt, 4 and
    at most this % of the main time left; 5 / 6 / 7 the three factors on; 8 % of the byoyomi in tmOpt; 9 % scale of the
-   value differences of the falling factor. */
+   value differences of the falling factor; 11 % of tmOpt as a whole (0 = 100: to tell a factor from the amount it spends). */
 static int TM[16] = { 1, 50, 14, 500, 30, 1, 1, 1, 60, 100, 45 };
 EXPORT(set_tm) void set_tm(int k, int v) { if (k >= 0 && k < 16) TM[k] = v; }
 static TLS double tmOpt, tmPrevScore = 1e9, tmPrevRed = 0.85, tmChg, tmIt[4], tmLastRed; static TLS int tmBest, tmBestDepth, tmN;
@@ -2370,7 +2370,7 @@ EXPORT(clock_begin) double clock_begin(double left, double inc, double byo, int 
   if (!TM[0]) { tmOpt = 0; mx = inc + left / 25 + byo * 0.9; if (mx > hard) mx = hard; if (mx < 10) mx = 10; return mx; }
   double mtg = TM[1] - ply * TM[10] / 100.0; if (mtg < TM[2]) mtg = TM[2];
   double avail = left + inc * (mtg - 1) - margin; if (avail < 0) avail = 0;
-  double opt = avail / mtg + byo * TM[8] / 100.0, cap = left * TM[4] / 100.0 + byo - (byo > 0 ? margin : 0);
+  double opt = (avail / mtg + byo * TM[8] / 100.0) * (TM[11] ? TM[11] : 100) / 100.0, cap = left * TM[4] / 100.0 + byo - (byo > 0 ? margin : 0);
   mx = opt * TM[3] / 100.0; if (mx > cap) mx = cap; if (mx > hard) mx = hard; if (mx < 10) mx = 10;
   if (opt > mx) opt = mx;
   tmOpt = opt; return mx;
