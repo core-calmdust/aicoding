@@ -823,6 +823,59 @@
       g.add(at(bridge(L), 0, by, S));   // the last one 2 — 1: every island has its count — solved
       return g;
     },
+    vanished() {   // 消えた所蔵品 (2026-12-08): a corner of the museum's great hall — marble floor with a star inlay, the robbed display
+      // plinth (empty red cushion, the glass hood knocked off and lying beside it), a velvet rope on brass posts, a face-down case
+      // card and a big brass magnifying glass over the scene
+      const g = new T.Group();
+      const floorTex = X.canvasTex('ic-vnfloor', 512, 512, (c, W) => {
+        c.fillStyle = '#ece6da'; c.fillRect(0, 0, W, W);
+        const u = W / 6; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { c.fillStyle = (x + y) % 2 ? '#e2dacb' : '#f3eee4'; c.fillRect(x * u, y * u, u, u); }
+        c.strokeStyle = 'rgba(120,100,80,.25)'; c.lineWidth = 2; for (let k = 0; k <= 6; k++) { c.beginPath(); c.moveTo(k * u, 0); c.lineTo(k * u, W); c.moveTo(0, k * u); c.lineTo(W, k * u); c.stroke(); }
+        const r = W / 2; c.strokeStyle = '#3b3f52'; c.lineWidth = 16; c.beginPath(); c.arc(r, r, W * .43, 0, 7); c.stroke();
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, L = k % 2 ? W * .26 : W * .38; c.fillStyle = k % 2 ? '#c9a24a' : '#b8333a';
+          c.beginPath(); c.moveTo(r, r); c.lineTo(r + Math.cos(a - .14) * W * .08, r + Math.sin(a - .14) * W * .08); c.lineTo(r + Math.cos(a) * L, r + Math.sin(a) * L); c.lineTo(r + Math.cos(a + .14) * W * .08, r + Math.sin(a + .14) * W * .08); c.closePath(); c.fill(); }
+      });
+      g.add(rbox(3.9, .3, 3.9, .14, C(0x6e6458, { roughness: .7 }), true));
+      const fl = mesh(new T.PlaneGeometry(3.62, 3.62), M({ map: floorTex, roughness: .25, clearcoat: .6 })); fl.rotation.x = -Math.PI / 2; fl.position.y = .302; g.add(fl);
+      const gold = C(0xd4a842, { roughness: .25, metalness: .8 }), dark = C(0x2b2f3c, { roughness: .35, clearcoat: .6 });
+      // the plinth: a dark column with gold bands, the empty cushion on top
+      const pl = new T.Group();
+      pl.add(rbox(1.15, .16, 1.15, .06, gold, true));
+      const col = rbox(.95, 1.0, .95, .05, dark, true); col.position.y = .16; pl.add(col);
+      const capb = rbox(1.15, .12, 1.15, .05, gold, true); capb.position.y = 1.16; pl.add(capb);
+      const cush = rbox(.8, .18, .8, .09, C(0xa8202c, { roughness: .7 }), true); cush.position.y = 1.28; pl.add(cush);
+      const dent = mesh(new T.CircleGeometry(.22, 32), C(0x7a1420, { roughness: .8 })); dent.rotation.x = -Math.PI / 2; dent.position.y = 1.465; pl.add(dent);
+      g.add(at(pl, .45, .3, -.55));
+      // the glass hood, knocked off: lying on its side by the plinth
+      const glass = C(0xcfe8f6, { roughness: .05, transparent: true, opacity: .42, clearcoat: 1 }), hood = new T.Group();
+      hood.add(mesh(new T.BoxGeometry(.8, .9, .8), glass));
+      const edgeM = C(0xc9a24a, { roughness: .3, metalness: .7 });
+      [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].forEach(([x, z]) => hood.add(at(mesh(new T.BoxGeometry(.1, .94, .1), edgeM), x, 0, z)));
+      hood.add(at(mesh(new T.BoxGeometry(.9, .09, .9), edgeM), 0, .45, 0));
+      g.add(at(hood, -.95, .72, -.75, 0, .5, Math.PI / 2 - .08));
+      // the velvet rope on two brass posts, along the front
+      const post = (x, z) => { const o = new T.Group(); o.add(puck(.22, .1, gold)); o.add(at(mesh(new T.CylinderGeometry(.08, .095, .8, 16), gold), 0, .44, 0)); o.add(at(ball(.14, gold), 0, .88, 0)); return at(o, x, .3, z); };
+      g.add(post(-1.5, .35)); g.add(post(-.35, 1.5));
+      { const a = new T.Vector3(-1.5, 1.12, .35), b = new T.Vector3(-.35, 1.12, 1.5), m = a.clone().lerp(b, .5); m.y -= .32;
+        g.add(mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, m, b), 24, .08, 12), C(0xb0202c, { roughness: .6 }))); }
+      // a face-down case card (navy, a gold museum mark)
+      const back = M({ map: X.canvasTex('ic-vncard', 256, 352, (c, W, H) => { c.fillStyle = '#1f2a44'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d4a842'; c.lineWidth = 8; c.strokeRect(14, 14, W - 28, H - 28);
+        c.lineWidth = 9; c.lineJoin = 'round'; const cx = W / 2, cy = H / 2; c.beginPath(); c.moveTo(cx - 70, cy - 30); c.lineTo(cx, cy - 72); c.lineTo(cx + 70, cy - 30); c.closePath(); c.stroke();
+        for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(cx + k * 30, cy - 22); c.lineTo(cx + k * 30, cy + 48); c.stroke(); } c.beginPath(); c.moveTo(cx - 80, cy + 62); c.lineTo(cx + 80, cy + 62); c.stroke(); }), roughness: .45 });
+      const card = mesh(new T.BoxGeometry(.72, .03, .98), [C(0xf3ecda), C(0xf3ecda), back, C(0xf3ecda), C(0xf3ecda), C(0xf3ecda)]);
+      g.add(at(card, 1.2, .32, .75, 0, -.4, 0));
+      // the magnifying glass: a brass ring, a glass lens, a dark wooden handle — big, held over the floor
+      const mg = new T.Group();
+      mg.add(mesh(new T.TorusGeometry(.78, .15, 20, 64), gold));
+      const lens = mesh(new T.CircleGeometry(.76, 48), C(0xe6f6ff, { roughness: .02, transparent: true, opacity: .28, clearcoat: 1, side: T.DoubleSide })); mg.add(lens);
+      mg.add(at(mesh(new T.CylinderGeometry(.1, .1, .24, 16), gold), 0, -.96, 0));
+      mg.add(at(mesh(new T.CylinderGeometry(.13, .16, 1.0, 20), C(0x4a2a18, { roughness: .4, clearcoat: .5 })), 0, -1.5, 0));
+      mg.add(at(ball(.17, gold), 0, -2.04, 0));
+      // the lens turned up toward the viewer (icons are seen corner-on from the front, 35° down), the handle to the lower right
+      mg.scale.setScalar(1.18); mg.position.set(-.1, 1.4, .8); g.add(mg);
+      mg.lookAt(new T.Vector3(-.15 - .55, 1.25 + .62, .75 + .55)); mg.rotateZ(.95);
+      return g;
+    },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
       const PATH = { flame: 'M12 2.6c.7 3.4 4.4 5.1 4.4 9.6a4.4 4.4 0 0 1-8.8 0c0-2 .9-3.3 2.1-4.4-.1 1.8.6 2.9 1.8 3.2-.6-2.8-.2-5.7.5-8.4z', bolt: 'M13.6 2 5 13.4h6.1L10 22l9-12.6h-6.2z', drop: 'M12 2.4c3.6 4.7 6.6 8.4 6.6 12.1a6.6 6.6 0 0 1-13.2 0c0-3.7 3-7.4 6.6-12.1z', heart: 'M12 20.6 4.3 13a4.7 4.7 0 0 1 6.6-6.6L12 7.5l1.1-1.1a4.7 4.7 0 0 1 6.6 6.6z', moon: 'M15.2 2.8a9 9 0 1 0 6 15.4 7.4 7.4 0 0 1-6-15.4z' };
       const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };
@@ -2284,7 +2337,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
