@@ -2788,7 +2788,8 @@
       quietKey = kq; dirty = false;
     } else if (!moving && !dirty && now > kickUntil) return more();   // nothing changed: no frame (the showcase's turntable counts as moving)
     if (BO_OK && mode === 'play' && !museumOn && !quietOn && cur && !glide && camTo > .999 && !ticking) boardPass(now);
-    else { bo.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } if (!(fxOn && mode === 'play' && !museumOn && fxPass(now))) R.render(scene, cam); }
+    else if (VP_OK && mode === 'view' && !museumOn && !quietOn && !alignFn && cur && !glide && camTo === 0 && camK < 1e-4 && viewPass(now, ticking)) bo.key = '';
+    else { bo.key = ''; vp.key = ''; if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } if (!(fxOn && mode === 'play' && !museumOn && fxPass(now))) R.render(scene, cam); }
     lastDraw = now; dbgTick(now); if (now > kickUntil) dirty = false;
     if (DOF_OK && mode === 'view' && !museumOn && !quietOn) dof();
     return more();
@@ -2830,10 +2831,253 @@
       for (const d of c.children) s += d.position.x * 1.3 + d.position.y * 3.1 + d.position.z * 5.3 + (d.visible ? 0 : 17); }
     return s.toFixed(4);
   }
+  /* ---------- the showcase's frames (3D view, 2026-12-09 ユーザー：さらに軽く) ----------
+     In the 3D view the board turns slowly on the table while the room stands still, yet every frame drew the whole room again (~90 %
+     of a frame). Now the finished frame is kept as a picture once the view holds still, and the next frames lay that picture back
+     and draw the scene again only inside a few screen rectangles (scissor): one for the board and one for each of the room's moving
+     things (a character breathing, a flag, a TV: the tick objects), each covering the thing itself (its box as it is now, and as it
+     was when the picture was taken) and every pixel where its shadow can fall. That shadow area is measured when the picture is
+     taken (vpMask): the scene is drawn once more at half size with one plain shader that marks each visible surface lying in a
+     thing's shadow column — the thing's box seen along the sunlight (the board's: the circle it sweeps as it turns), from the thing
+     down to the shadow camera's far end (past it three.js draws no shadow) — one bit per thing. Surfaces under the table top, a
+     deck or a floor are hidden there as in the picture, so a shadow column that runs on below them costs nothing. The board, the
+     moving things and anything see-through are left out of that drawing (what lies behind them counts as seen). So outside the
+     rectangles the pixels are exactly the ones a full drawing gives (checked by comparing whole frames). Everything else falls
+     back to the full drawing (and a new picture): a moved camera or framing, a changed light (a camp fire's flicker), a new texture,
+     a moving thing outgrowing the box it had when measured, a thing with no object to bound it, the rectangles covering most of
+     the screen. Off with ?novp (for comparing). */
+  let VP_OK = !/[?&]novp\b/.test(location.search);
+  const vp = { key: '', pend: '', tex: null, w: 0, h: 0, cap: null, texs: [], tv: -1, ls: '', sh: new Map(), box: new Map(), mrt: null, mmat: null, why: '', area: 0 };
+  const _vb = { b: null, c: null, v: null, w: null };
+  function vpKey() {
+    const e = cam.projectionMatrix.elements, b = scene.background;
+    return [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w, e[0], e[5], e[8], e[9], e[10], e[14]].map(v => v.toFixed(5)).join()
+      + '|' + cw + 'x' + ch + '|' + pr + '|' + scene.children.length + '|' + R.toneMappingExposure.toFixed(4) + '|' + (b && b.isColor ? b.getHexString() : b ? 'o' : '') + '|' + roomGen + '|' + bright + '|' + (cur ? cur.id : 0);
+  }
+  function vpLights() { let s = ''; scene.traverse(o => { if (o.isLight) s += o.intensity.toFixed(4) + o.color.getHexString() + (o.visible ? 1 : 0) + o.position.x.toFixed(2) + o.position.y.toFixed(2) + o.position.z.toFixed(2) + ','; }); return s; }
+  // a thing's box from its meshes' own boxes (an instanced mesh measured anew: its pieces move); cast: only what casts a shadow
+  // (a board's mirror images below its top cast none)
+  const _cb = { t: null };
+  function vpBox(o, b, cast) {
+    const TT = T(), t = _cb.t || (_cb.t = new TT.Box3()); b.makeEmpty();
+    o.traverseVisible(m => { if (!(m.isMesh || m.isPoints || m.isLine || m.isSprite) || cast && !m.castShadow) return;
+      if (m.isSprite) { t.makeEmpty().expandByPoint(m.getWorldPosition(_vb.w || (_vb.w = new TT.Vector3()))).expandByScalar(Math.max(m.scale.x, m.scale.y) * .75); b.union(t); return; }
+      if (m.isInstancedMesh && m.computeBoundingBox) { m.computeBoundingBox(); t.copy(m.boundingBox); }
+      else { const g = m.geometry; if (!g || !g.attributes || !g.attributes.position) return; if (!g.boundingBox) g.computeBoundingBox(); t.copy(g.boundingBox); }
+      if (m.isPoints && m.material && m.material.size && m.material.sizeAttenuation !== false) t.expandByScalar(m.material.size);   // (a point's square reaches past its centre)
+      if (!t.isEmpty()) b.union(t.applyMatrix4(m.matrixWorld)); });
+    return b;
+  }
+  // a world box → a screen rectangle [x0, y0, x1, y1] in CSS px from the top left ([] when it is not in view); a box reaching
+  // behind the camera is cut at the near plane (every edge that crosses it)
+  const _fr2 = { f: null, m: null, p: null };
+  function vpRect(bx) {
+    const TT = T(), v = _vb.v || (_vb.v = new TT.Vector3());
+    if (!_fr2.f) { _fr2.f = new TT.Frustum(); _fr2.m = new TT.Matrix4(); _fr2.p = Array.from({ length: 8 }, () => new TT.Vector3()); }
+    _fr2.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr2.f.setFromProjectionMatrix(_fr2.m); if (!_fr2.f.intersectsBox(bx)) return [];
+    const P = _fr2.p, n = cam.near * 1.01;
+    for (let i = 0; i < 8; i++) P[i].set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).applyMatrix4(cam.matrixWorldInverse);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const put = q => { v.copy(q).applyMatrix4(cam.projectionMatrix); const sx = (v.x + 1) / 2 * cw, sy = (1 - v.y) / 2 * ch; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); };
+    for (let i = 0; i < 8; i++) {
+      if (P[i].z <= -n) { put(P[i]); continue; }
+      for (let j = 0; j < 8; j++) if (P[j].z < -n) put(v.copy(P[i]).lerp(P[j], (-n - P[i].z) / (P[j].z - P[i].z)));
+    }
+    if (x0 > x1) return [];
+    x0 = Math.max(0, Math.floor(x0) - 6); y0 = Math.max(0, Math.floor(y0) - 6); x1 = Math.min(cw, Math.ceil(x1) + 6); y1 = Math.min(ch, Math.ceil(y1) + 6);
+    return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : [];
+  }
+  const vpUnion = (a, b) => !a.length ? b : !b.length ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  const vpThings = ticking => { const l = [root]; if (ticking) for (const f of roomTicks) { if (!f.obj) return null; l.push(f.obj); } return l; };
+  // the shadow areas, once per picture: → Map thing → rectangle ([]: no shadow in view), or null when it cannot be measured
+  const VP_MAX = 24;
+  function vpMask(things) {
+    const TT = T(), out = new Map();
+    const sh = keyLight && keyLight.castShadow && keyLight.visible && keyLight.intensity > 0;
+    if (!sh) { things.forEach(o => out.set(o, [])); return out; }
+    if (things.length > VP_MAX) return null;
+    const sc = keyLight.shadow.camera; keyLight.updateMatrixWorld(); keyLight.target.updateMatrixWorld();
+    // the shadow camera as the next shadow pass will place it (light → target)
+    const lc = new TT.Matrix4().lookAt(keyLight.getWorldPosition(new TT.Vector3()), keyLight.target.getWorldPosition(new TT.Vector3()), new TT.Vector3(0, 1, 0));
+    lc.setPosition(keyLight.getWorldPosition(new TT.Vector3())); const lv = lc.clone().invert();
+    const boxes = [], cb = new TT.Box3(), v = new TT.Vector3(), cx = new TT.Vector3(); let hullL = [];
+    things.forEach((o, i) => {
+      o.updateMatrixWorld(); vpBox(o, cb, true); if (cb.isEmpty()) { boxes.push(null); return; }
+      // the board turns about its own axis: the circle it sweeps; another thing: its box with room to move
+      let pts = [];
+      if (o === root) { root.getWorldPosition(cx); const r = vp.sw ? vp.sw[0] : 0;
+        const rc = r / Math.cos(Math.PI / 16);   // (a 16-gon round the circle: the circle is inside it)
+        for (const yy of vp.sw ? [vp.sw[1], vp.sw[2]] : []) for (let k = 0; k < 16; k++) pts.push(new TT.Vector3(cx.x + rc * Math.cos(k * Math.PI / 8), yy, cx.z + rc * Math.sin(k * Math.PI / 8))); }
+      else { const pb = cb.clone().expandByVector(cb.getSize(v).multiplyScalar(.15)).expandByScalar(.05); for (let k = 0; k < 8; k++) pts.push(new TT.Vector3(k & 1 ? pb.max.x : pb.min.x, k & 2 ? pb.max.y : pb.min.y, k & 4 ? pb.max.z : pb.min.z)); }
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9;
+      pts.forEach(p => { p.applyMatrix4(lv); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, -p.z); });
+      const m = .25;   // (world units round the column: the soft shadow's blur, the normal bias)
+      if (x1 + m < sc.left || x0 - m > sc.right || y1 + m < sc.bottom || y0 - m > sc.top || z0 > sc.far) { boxes.push(null); return; }
+      boxes.push([x0 - m, x1 + m, y0 - m, y1 + m, z0 - m]);
+      if (o === root) {   // the board's column across the light: the convex hull of its sweep (not its box: a box turned across a slanting light
+        // reaches much further on the table), each edge pushed out by m — as lines a·x + b·y + c ≥ 0 inside
+        const q = pts.map(p => [p.x, p.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o2, a, b) => (a[0] - o2[0]) * (b[1] - o2[1]) - (a[1] - o2[1]) * (b[0] - o2[0]);
+        const lo = [], hi = []; for (const p of q) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+        for (let k = q.length - 1; k >= 0; k--) { const p = q[k]; while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+        const hull = lo.slice(0, -1).concat(hi.slice(0, -1)); hullL = [];
+        for (let k = 0; k < hull.length && k < 32; k++) { const a = hull[k], b = hull[(k + 1) % hull.length], nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1;   // (counter-clockwise: the inside is on the left)
+          hullL.push([nx / l, ny / l, -(nx * a[0] + ny * a[1]) / l + m]); }
+        if (hull.length > 32) hullL = [];
+      }
+    });
+    const n = boxes.length;
+    // what already lies in another, still thing's shadow cannot change when the board turns: the depth the shadow pass sees from
+    // everything that stands still (the board and the moving things left out), drawn from the light as three.js draws its shadow
+    // map — each thing from the side it casts with (a one-sided plane casts nothing there) — and anything not sure to cast as drawn
+    // (see-through, cut out, bent by its own shader) left out, so a surface counts as already shaded only when it surely is
+    const SZ = 1024;
+    if (!vp.srt) { vp.srt = new TT.WebGLRenderTarget(SZ, SZ, { depthBuffer: true, stencilBuffer: false }); vp.srt.texture.generateMipmaps = false; vp.srt.texture.minFilter = vp.srt.texture.magFilter = TT.NearestFilter;
+      vp.scam = new TT.OrthographicCamera(-1, 1, 1, -1, .1, 10);
+      vp.smat = [0, 1, 2].map(side => new TT.ShaderMaterial({ side,
+        vertexShader: 'void main(){ vec4 w = vec4(position, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n gl_Position = projectionMatrix * viewMatrix * modelMatrix * w; }',
+        fragmentShader: '#include <packing>\nvoid main(){ gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }' })); }
+    { const C = vp.scam; Object.assign(C, { left: sc.left, right: sc.right, top: sc.top, bottom: sc.bottom, near: sc.near, far: sc.far }); C.updateProjectionMatrix(); lc.decompose(C.position, C.quaternion, C.scale); C.updateMatrixWorld(true); }
+    // drawn at half size; every hidden thing (the board, the moving things, see-through or cut-out surfaces) counts as not there
+    const w = Math.max(1, Math.ceil(cw / 2)), h = Math.max(1, Math.ceil(ch / 2));
+    if (!vp.mrt || vp.mrt.width !== w || vp.mrt.height !== h) { if (vp.mrt) vp.mrt.dispose(); vp.mrt = new TT.WebGLRenderTarget(w, h, { depthBuffer: true, stencilBuffer: false }); vp.mrt.texture.generateMipmaps = false; vp.mrt.texture.minFilter = vp.mrt.texture.magFilter = TT.NearestFilter; }
+    if (!vp.mmat) vp.mmat = new TT.ShaderMaterial({ uniforms: { sr: { value: new TT.Vector4() }, st: { value: null }, eps: { value: 0 }, srad: { value: 0 }, sb: { value: new TT.Vector4() }, hl: { value: Array.from({ length: 32 }, () => new TT.Vector3()) }, hn: { value: 0 }, lv: { value: new TT.Matrix4() }, bx: { value: Array.from({ length: VP_MAX }, () => new TT.Vector4()) }, bz: { value: new Float32Array(VP_MAX) }, n: { value: 0 }, far: { value: 0 }, lvn: { value: 0 } },
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = vec4(position, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n w = modelMatrix * w; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: '#include <packing>\nuniform sampler2D st; uniform float eps; uniform float srad; uniform vec4 sr; uniform vec4 sb; uniform vec3 hl[32]; uniform int hn; uniform mat4 lv; uniform vec4 bx[' + VP_MAX + ']; uniform float bz[' + VP_MAX + ']; uniform int n; uniform float far; uniform float lvn; varying vec3 vW;\n' +
+        'void main(){ vec4 p = lv * vec4(vW, 1.); float d = -p.z; vec4 c = vec4(0.);\n' +
+        ' if (p.x < sb.x || p.x > sb.y || p.y < sb.z || p.y > sb.w) { gl_FragColor = c; return; }\n' +   // (outside the shadow camera: no shadow is drawn there)
+        ' vec2 uv = (p.xy - sr.xz) / (sr.yw - sr.xz);\n' +
+        ' float dz = (d - lvn) / (far - lvn); bool lit = false; for (int k = 0; k < 9; k++) { vec2 o = vec2(float(k % 3 - 1), float(k / 3 - 1)) * srad; if (unpackRGBAToDepth(texture2D(st, uv + o)) >= dz - eps) { lit = true; break; } }\n' +
+        ' if (!lit) { gl_FragColor = c; return; }\n' +   // (every sample round it is behind a still caster: already shaded)
+        ' for (int i = 0; i < ' + VP_MAX + '; i++) { if (i >= n) break; vec4 b = bx[i]; if (b.x < b.y && p.x >= b.x && p.x <= b.y && p.y >= b.z && p.y <= b.w && d >= bz[i] && d <= far) {\n' +
+        '  if (i == 0) { bool away = false; for (int k = 0; k < 32; k++) { if (k >= hn) break; if (dot(hl[k].xy, p.xy) + hl[k].z < 0.) { away = true; break; } } if (away) continue; }\n' +
+        '  int ch = i / 6; float bit = exp2(float(i - ch * 6)) / 255.; if (ch == 0) c.r += bit; else if (ch == 1) c.g += bit; else if (ch == 2) c.b += bit; else c.a += bit; } }\n' +
+        ' gl_FragColor = c; }' });   // (front faces only: a surface drawn from both sides there would hide more than the picture does)
+    const U = vp.mmat.uniforms; U.hn.value = things[0] === root ? hullL.length : 0; hullL.forEach((l, k) => U.hl.value[k].set(l[0], l[1], l[2])); U.lv.value.copy(lv); U.sb.value.set(sc.left - .3, sc.right + .3, sc.bottom - .3, sc.top + .3); U.sr.value.set(sc.left, sc.right, sc.bottom, sc.top);
+    U.st.value = vp.srt.texture; U.lvn.value = sc.near; U.eps.value = .08 / (sc.far - sc.near); U.srad.value = .35 / (sc.right - sc.left);
+    U.n.value = n; U.far.value = sc.far;   // (srad: .35 world units round, the soft shadow's blur)
+    boxes.forEach((b, i) => { if (b) { U.bx.value[i].set(b[0], b[1], b[2], b[3]); U.bz.value[i] = b[4]; } else U.bx.value[i].set(1, 0, 0, 0); });
+    const hid = [], hide = o => { hid.push([o, o.visible]); o.visible = false; };
+    things.forEach(hide);
+    // (only what is surely drawn as it is in the picture may hide a surface: not what is see-through, cut out, drawn from its back,
+    // bent by its own shader or bones — those are left out, so what lies behind them counts as seen)
+    const ownCompile = TT.Material.prototype.onBeforeCompile;
+    scene.traverseVisible(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; if (!o.isMesh || o.isSkinnedMesh || o.morphTargetInfluences) { hide(o); return; }
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms.some(m => !m || m.transparent || m.alphaTest > 0 || !m.depthWrite || !m.depthTest || !m.colorWrite || m.visible === false || m.alphaMap || m.opacity < 1 || m.side === TT.BackSide || m.isShaderMaterial || m.onBeforeCompile !== ownCompile || m.displacementMap)) hide(o); });
+    const bg = scene.background, ov = scene.overrideMaterial, rt = R.getRenderTarget(), au = R.shadowMap.autoUpdate, nu = R.shadowMap.needsUpdate, cc = R.getClearColor(new TT.Color()), ca = R.getClearAlpha(), tm = R.toneMapping;
+    let px = null;
+    try {
+      scene.background = null; scene.overrideMaterial = vp.mmat; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false; R.setClearColor(0x000000, 0); R.toneMapping = TT.NoToneMapping;
+      // two passes: every surface that hides lays its depth; then only the surfaces that take shadows are marked where they are seen
+      // (a floor that takes none shows no shadow, though it lies in the column)
+      { const sides = new Map(); scene.traverseVisible(o2 => { if (!o2.isMesh || !o2.castShadow) return; const m = o2.material; sides.set(o2, m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : m.side === 0 ? 1 : m.side === 1 ? 0 : 2); });
+        const all = []; scene.traverseVisible(o2 => { if (o2.isMesh) all.push(o2); });
+        R.setRenderTarget(vp.srt); R.setClearColor(0xffffff, 1); R.clear(true, true, true); R.setClearColor(0x000000, 0); const ac0 = R.autoClear; R.autoClear = false;
+        for (const side of [0, 1, 2]) { all.forEach(o2 => { o2.visible = sides.get(o2) === side; }); scene.overrideMaterial = vp.smat[side]; R.render(scene, vp.scam); }
+        all.forEach(o2 => { o2.visible = true; }); R.autoClear = ac0; scene.overrideMaterial = vp.mmat; }
+      R.setRenderTarget(vp.mrt); R.clear(true, true, true);
+      vp.mmat.colorWrite = false; vp.mmat.depthWrite = true; R.render(scene, cam);
+      const nr = []; scene.traverseVisible(o2 => { if (o2.isMesh && !o2.receiveShadow) nr.push(o2); }); nr.forEach(o2 => { o2.visible = false; });
+      vp.mmat.colorWrite = true; vp.mmat.depthWrite = false; const ac = R.autoClear; R.autoClear = false; R.render(scene, cam); R.autoClear = ac;
+      nr.forEach(o2 => { o2.visible = true; });
+      px = new Uint8Array(w * h * 4); R.readRenderTargetPixels(vp.mrt, 0, 0, w, h, px);
+    } finally {
+      R.setRenderTarget(rt); scene.background = bg; scene.overrideMaterial = ov; R.shadowMap.autoUpdate = au; R.shadowMap.needsUpdate = nu; R.setClearColor(cc, ca); R.toneMapping = tm;
+      for (let k = hid.length - 1; k >= 0; k--) hid[k][0].visible = hid[k][1];
+    }
+    const rr = boxes.map(() => [1e9, 1e9, -1, -1]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = (y * w + x) * 4; if (!(px[q] | px[q + 1] | px[q + 2] | px[q + 3])) continue;
+      for (let c = 0; c < 4; c++) { const bits = px[q + c]; if (!bits) continue; for (let b = 0; b < 6; b++) if (bits & (1 << b)) { const r = rr[c * 6 + b]; if (!r) continue; if (x < r[0]) r[0] = x; if (y < r[1]) r[1] = y; if (x > r[2]) r[2] = x; if (y > r[3]) r[3] = y; } } }
+    const sx = cw / w, sy = ch / h;
+    things.forEach((o, i) => { const r = rr[i]; out.set(o, r[2] < 0 ? [] : [Math.max(0, Math.floor(r[0] * sx) - 8), Math.max(0, Math.floor((h - 1 - r[3]) * sy) - 8), Math.min(cw, Math.ceil((r[2] + 1) * sx) + 8), Math.min(ch, Math.ceil((h - r[1]) * sy) + 8)]); });
+    return out;
+  }
+  // what moves now, as rectangles; null: something cannot be bounded (draw everything)
+  function vpNow(things, tk) {   // tk: the moving things too (they ran since the picture was taken)
+    const TT = T(), bx = _vb.b || (_vb.b = new TT.Box3()), out = [];
+    cam.updateMatrixWorld();
+    for (const o of things) {
+      if (o !== root && !tk) continue;
+      if (!o.visible) continue;
+      o.updateMatrixWorld(); vpBox(o, bx); if (bx.isEmpty()) continue;
+      const c = vp.box.get(o); if (o !== root && c && !c.containsBox(bx)) return null;   // (a moving thing outgrew the box its shadow was measured for)
+      const s = vp.sh.get(o); if (!s) return null;
+      const r = vpUnion(vpRect(bx), s); if (r.length) out.push(r);
+    }
+    return out;
+  }
+  const vpArea = rs => rs.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0);
+  function vpMerge(rs) {   // overlapping / touching rectangles become one; more than 4 become their union
+    rs = rs.map(r => r.slice());
+    for (let again = true; again;) { again = false;
+      for (let i = 0; i < rs.length && !again; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i], b = rs[j];
+        if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { rs[i] = vpUnion(a, b); rs.splice(j, 1); again = true; break; } } }
+    if (rs.length > 4) rs = [rs.reduce(vpUnion)];
+    return rs;
+  }
+  function vpShadow() { if (shEvery > 1) { R.shadowMap.autoUpdate = false; shN = (shN + 1) % shEvery; R.shadowMap.needsUpdate = shN === 0; } }
+  // the board's sweep (its radius about its axis and its height): part of the picture's key, so a board that grows (its pop-in) is
+  // measured again once it holds still
+  function vpSweep() {   // → [radius about the board's axis, lowest, highest] of what casts a shadow, measured in the board's own frame (the turn left out)
+    const TT = T(), inv = new TT.Matrix4().copy(root.matrixWorld).invert(), m4 = new TT.Matrix4(), t = new TT.Box3(), b = new TT.Box3();
+    root.traverseVisible(m => { if (!m.isMesh || !m.castShadow || m === root) return; if (m.isInstancedMesh && m.computeBoundingBox) { m.computeBoundingBox(); t.copy(m.boundingBox); }
+      else { const g = m.geometry; if (!g || !g.attributes || !g.attributes.position) return; if (!g.boundingBox) g.computeBoundingBox(); t.copy(g.boundingBox); }
+      if (!t.isEmpty()) b.union(t.applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld))); });
+    if (b.isEmpty()) return null;
+    let r = 0; for (let k = 0; k < 8; k++) r = Math.max(r, Math.hypot(k & 1 ? b.max.x : b.min.x, k & 4 ? b.max.z : b.min.z));
+    const s = root.matrixWorld.getMaxScaleOnAxis(), y = root.getWorldPosition(new TT.Vector3()).y;
+    return [r * s, y + b.min.y * s, y + b.max.y * s];
+  }
+  // → true when the frame was drawn here (else the caller draws it in full)
+  function viewPass(now, ticking) {   // (ticking: the room's ticks ran this frame — their things may have moved)
+    root.updateMatrixWorld(true);
+    const TT = T(), things = vpThings(true), sw = vpSweep(), key = vpKey() + '|' + (sw ? sw.map(v => v.toFixed(2)).join() : '-'), ls = vpLights(); vp.sw = sw;
+    const full = why => {   // the whole scene, and the picture taken from it when the view has held still for a frame
+      vp.why = why; vpShadow(); R.render(scene, cam);
+      if (!things || key !== vp.pend) { vp.pend = key; vp.key = ''; return true; }
+      const sh = vpMask(things); if (!sh) { vp.key = ''; return true; }
+      const sz = R.getDrawingBufferSize(new TT.Vector2()), w = sz.x, h = sz.y;
+      if (!vp.tex || vp.w !== w || vp.h !== h) { if (vp.tex) vp.tex.dispose(); vp.tex = new TT.DataTexture(null, w, h, TT.RGBAFormat); vp.tex.minFilter = vp.tex.magFilter = TT.NearestFilter; vp.tex.generateMipmaps = false; vp.w = w; vp.h = h; }
+      R.copyFramebufferToTexture(new TT.Vector2(0, 0), vp.tex);
+      vp.sh = sh; vp.box = new Map(); const b = new TT.Box3();
+      things.forEach(o => { vpBox(o, b); if (o !== root && !b.isEmpty()) { const pb = b.clone(); vp.box.set(o, pb.expandByVector(pb.getSize(new TT.Vector3()).multiplyScalar(.15)).expandByScalar(.05)); } });
+      vp.cap = vpNow(things, true) || []; vp.capB = vpNow(things, false) || []; vp.tk = false; vp.key = key; vp.ls = ls; vp.texs = boTexs(); vp.tv = vp.texs.reduce((a, t) => a + t.version, 0);
+      return true;
+    };
+    if (!things) return full('unbounded');
+    if (key !== vp.key) return full('view');
+    if (ls !== vp.ls) return full('light');
+    if (vp.texs.reduce((a, t) => a + t.version, 0) !== vp.tv) return full('texture');
+    if (ticking) vp.tk = true;
+    const rs = vpNow(things, vp.tk); if (!rs) return full('moved');
+    const draw = vpMerge((vp.tk ? vp.cap : vp.capB).concat(rs)); vp.area = vpArea(draw) / (cw * ch);
+    if (vp.area > .6) { vp.why = 'area'; vpShadow(); R.render(scene, cam); return true; }   // (most of the screen moves: the picture saves little — and stays good, so it is not taken again)
+    vp.why = '';
+    if (!bo.qs) boQuad();
+    bo.mat.uniforms.t.value = vp.tex;
+    const at = R.autoClear; R.setRenderTarget(null); R.autoClear = false; R.render(bo.qs, bo.qc); R.autoClear = at;
+    const au = R.shadowMap.autoUpdate; vpShadow(); const nu = R.shadowMap.autoUpdate || R.shadowMap.needsUpdate;
+    R.setScissorTest(true);
+    draw.forEach((r, i) => {
+      R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = i === 0 && nu;   // (the shadow map once a frame)
+      R.setScissor(r[0], ch - r[3], r[2] - r[0], r[3] - r[1]); R.render(scene, cam);
+    });
+    R.setScissorTest(false); R.shadowMap.autoUpdate = au; R.shadowMap.needsUpdate = false;
+    return true;
+  }
   function boKey() {
     const e = cam.projectionMatrix.elements, b = scene.background;
     return [cam.position.x, cam.position.y, cam.position.z, cam.quaternion.x, cam.quaternion.y, cam.quaternion.z, cam.quaternion.w, yaw, e[0], e[5], e[8], e[9], e[10], e[14]].map(v => v.toFixed(5)).join()
       + '|' + cw + 'x' + ch + '|' + pr + '|' + scene.children.length + '|' + R.toneMappingExposure.toFixed(4) + '|' + (b && b.isColor ? b.getHexString() : b ? 'o' : '') + '|' + roomGen + '|' + bright + '|' + boMoveSig();
+  }
+  function boQuad() {   // the full-screen quad that lays a kept picture back (boardPass, viewPass)
+    const TT = T();
+    const m = new TT.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' });
+    m.toneMapped = false;
+    const q = new TT.Mesh(new TT.PlaneGeometry(2, 2), m); q.frustumCulled = false;
+    bo.qs = new TT.Scene(); bo.qs.add(q); bo.qc = new TT.OrthographicCamera(-1, 1, 1, -1, 0, 1); bo.mat = m;
   }
   function boardPass(now) {
     const TT = T(), key = boKey(), sz = R.getDrawingBufferSize(new TT.Vector2()), w = sz.x, h = sz.y;
@@ -2849,14 +3093,7 @@
         bo.tex = new TT.DataTexture(null, w, h, TT.RGBAFormat); bo.tex.minFilter = bo.tex.magFilter = TT.NearestFilter; bo.tex.generateMipmaps = false; bo.w = w; bo.h = h;
       }
       R.copyFramebufferToTexture(new TT.Vector2(0, 0), bo.tex);
-      if (!bo.qs) {
-        const m = new TT.ShaderMaterial({ uniforms: { t: { value: null } }, depthTest: false, depthWrite: false,
-          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-          fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = texture2D(t, vUv); }' });
-        m.toneMapped = false;
-        const q = new TT.Mesh(new TT.PlaneGeometry(2, 2), m); q.frustumCulled = false;
-        bo.qs = new TT.Scene(); bo.qs.add(q); bo.qc = new TT.OrthographicCamera(-1, 1, 1, -1, 0, 1); bo.mat = m;
-      }
+      if (!bo.qs) boQuad();
       bo.lights.length = 0; scene.traverse(o => { if (o.isLight) { o.layers.enable(BL); bo.lights.push(o); } });
       bo.texs = boTexs(); bo.tv = boTv(); bo.key = key;
     }
@@ -3172,5 +3409,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
