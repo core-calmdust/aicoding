@@ -1664,3 +1664,4 @@ body[data-theme=night] .hfr-nav button.go:disabled{opacity:.5}
 .hfr-kit.side button{flex:none;min-width:54px;padding-inline:4px}
 .hfr-kit.side .kn{max-width:58px;font-size:12px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}
 [dir=rtl] .hfr-kit.side,.hfr[dir=rtl] .hfr-kit.side{inset-inline-end:10px}
+#logo.bump>svg{animation:lgBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes lgBump{40%{transform:scale(1.25) rotate(-6deg)}}
