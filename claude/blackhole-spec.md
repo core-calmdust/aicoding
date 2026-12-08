@@ -52,3 +52,8 @@ URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA �
 - back.js：実機の操作（ルールコースを指で最後まで・戻る操作・クリア）。layout.js：画面の崩れ（はみ出し・切れ・小さい文字・盤の大きさ）を PC／スマホ／横向き × 言語で。どちらも引数なしならリポジトリのファイルを直接返して開く。
 - thumb.html：トップページの絵（`node tools/pzthumb.js blackhole`）。
 - build-i18n.js：i18n.js を作る。
+
+## 大百科（atlas/）
+- 3Dアイコン：`icons3d.js` の `blackhole()`（星空の箱・真鍮のふち・灯り・降着円盤のブラックホール・折れる光）、台座 `#3a2d6e`。`images/atlas/blackhole.webp`。
+- 飾り盤：`table3d.js` の `blackhole()`（6×6 の星図、穴3個、灯り24個に結果の印、2回曲がる光1本）。
+- ヒストリア：案内役はホシッピ。図の型 `blackhole`（w・h、a＝穴のマス番号、L＝灯りの結果を灯りの番号順に 'H'／'R'／ペア番号、r＝光の折れ線の点列（マス単位、灯りは −1 または w・h の位置））。灯りの印は本編と同じ黒い点・U の矢印・番号の色。
