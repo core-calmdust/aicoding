@@ -1298,14 +1298,33 @@ function openProfile() {
   $('#pfSave').onclick = () => { DB.name = $('#pfName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); DB.icon = pend.icon; DB.skin = pend.skin; DB.frame = pend.frame; openProfile.p = null; save(); applySkin(); pushTotals(); closeModal(); };
   $('#modalX').addEventListener('click', () => { openProfile.p = null; }, { once: true });
 }
+// the achievements (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して。テーマはそのゲームの特色を
+// 引き継いで」): the portal missions' two panes (shared/axbook.js) in this game's comic look (.axcomic: thick ink lines, offset shadows,
+// flat colours); the kinds on the side (escapes / courses / modes / daily / collection), the band's pattern = cell bars and a key
+const ACH_KIND = [['esc', /^(esc|perf)/], ['course', /^(c\d|floor|star)/], ['modes', /^(m_|modesAll|sl\d|chain|ta\d|dig|key)/], ['daily', /^(daily|streak|gold)/], ['col', /^col/]];
+const achKind = id => (ACH_KIND.find(([, r]) => r.test(id)) || ACH_KIND[0])[0];
+const ACH_KIC = { esc: '<path d="M14 4H6v16h8"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>', course: 'course', modes: 'modes', daily: 'daily', col: 'locker' };
+const achKIc = k => ACH_KIC[k].startsWith('<') ? `<svg viewBox="0 0 24 24" class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ACH_KIC[k]}</svg>` : A.ICON[ACH_KIC[k]];
+const achTier = rw => rw <= 100 ? 0 : rw <= 400 ? 1 : rw <= 1500 ? 2 : 3;
+function achItems() {
+  return ACH.map(([id, f, rw]) => { const [v, g] = f(DB.stats);
+    return { id, g: achKind(id), name: id.startsWith('m_') ? t('ach.mode', { m: t('mo.' + id.slice(2)) }) : t('ach.' + id), v: Math.min(v, g), n: g, done: v >= g, coins: rw, tier: achTier(rw) }; });
+}
 function openAch() {
-  const rows = ACH.map(([id, f, rw]) => { const [v, g] = f(DB.stats), done = v >= g, got = DB.ach[id];
-    return `<div class="ach ${got ? 'got' : done ? 'ready' : ''}"><span class="ai">${got ? '★' : done ? '!' : ''}</span><span class="at"><b>${esc(id.startsWith('m_') ? t('ach.mode', { m: t('mo.' + id.slice(2)) }) : t('ach.' + id))}</b><span class="bar"><i style="width:${Math.min(100, v / g * 100)}%"></i></span><small>${fmt(Math.min(v, g))} / ${fmt(g)}</small></span>
-      ${got ? `<span class="ag">${esc(t('ach.got'))}</span>` : `<button class="btn sm ${done ? 'org' : ''}" data-ach="${id}" ${done ? '' : 'disabled'}>${A.ICON.coin}${rw}</button>`}</div>`; }).join('');
+  if (!window.AxBook) return;
+  const KL = { esc: () => t('at.esc'), course: () => t('ht.course'), modes: () => t('ht.modes'), daily: () => t('ht.daily'), col: () => t('bk.title') };
+  const T = { 'a.title': () => t('ach.title'), 'a.got': () => t('ach.got'), 'a.coinNote': () => t('ach.d') };
   const ti = titleIdx();
-  const body = modal(`<h2 class="mh">${esc(t('ach.title'))}</h2><p class="note">${esc(t('ach.d'))}</p>
-    <div class="titles">${TITLES.map((v, i) => `<span class="tl ${i <= ti ? 'got' : ''} ${i === ti ? 'cur' : ''}"><b>${esc(t('ti.' + i))}</b><small>★${v}</small></span>`).join('')}</div><div class="alist">${rows}</div>`, 'mwide');
-  $$('[data-ach]', body).forEach(b => { b.onclick = () => { const a = ACH.find(x => x[0] === b.dataset.ach); DB.ach[a[0]] = 1; addCoin(a[2]); SND.coin(); save(); openAch(); updateBadges(); }; });
+  AxBook.ach({ open: (h, cls) => modal(h, cls.replace(/\bach\b/, '').trim() + ' mwide'), $, $$, esc, lang: () => lang,
+    t: k => T[k] ? T[k]() : k.startsWith('at.') ? KL[k.slice(3)]() : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), lang) : t(k),
+    game: t('title') + ' ' + t('lg2'), av: picHTML(), motif: 'bars', cls: 'axcomic', groups: ACH_KIND.map(([k]) => [k, [k]]), tabIc: achKIc,
+    list: achItems, owed: a => a.done && !DB.ach[a.id] ? a.coins : 0, claimed: a => !!DB.ach[a.id], name: a => a.name,
+    medal: (a, big) => `<span class="jbmd t${a.tier}${a.done ? ' on' : ' off'}${big ? ' big' : ''}">${achKIc(a.g)}</span>`,
+    COIN: A.ICON.coin, fmtN: fmt, coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+    claim: ids => { let n = 0; ids.forEach(id => { const a = ACH.find(x => x[0] === id); if (a && !DB.ach[id]) { DB.ach[id] = 1; n += addCoin(a[2]); } }); if (n) SND.coin(); save(); },
+    after: () => { updateCoins(); updateBadges(); }, tap: () => SND.tick && SND.tick(),
+    // the titles (by ★) sit with the courses, where the ★ are earned
+    extra: k => k === 'course' ? `<div class="titles axtitles">${TITLES.map((v, i) => `<span class="tl ${i <= ti ? 'got' : ''} ${i === ti ? 'cur' : ''}"><b>${esc(t('ti.' + i))}</b><small>★${v}</small></span>`).join('')}</div>` : '' });
 }
 // --- gacha: the "Lucky Locker" (inmates + floor skins)
 const RATE = [[3, .03], [2, .12], [1, .30], [0, .55]], G_COST = 200, G_COST10 = 1800, REFUND = [10, 25, 60, 150];
@@ -1342,16 +1361,24 @@ function pull(n) {
   SND.esc(); if (best >= 2) setTimeout(confetti, 300);
   $('#g1').disabled = DB.coin < G_COST; $('#g10').disabled = DB.coin < G_COST10;
 }
-function openBook(tab = 'c') {
-  const own = { c: id => !!DB.own[id], s: id => DB.skinOwn.includes(id), f: id => DB.frameOwn.includes(id) };
-  const cells = tab === 'c' ? sortList(A.INMATES.slice(), c => c.rar, c => c.id).map(c => `<div class="bkc ${DB.own[c.id] ? '' : 'no'} r${c.rar}">${DB.own[c.id] ? A.inmateSVG(c.id) : '<span>?</span>'}<i>${A.RAR[c.rar]}</i><small>No.${String(c.id + 1).padStart(3, '0')}</small></div>`)
-    : sortList((tab === 's' ? SK.FLOORS : SK.FRAMES).map((s, i) => Object.assign({ i }, s)), s => s.rar, s => s.i).map(s => { const has = own[tab](s.id), it = { t: tab, id: s.id };
-      return `<div class="bkc sk ${has ? '' : 'no'} r${s.rar}">${has ? itemSVG(it) : '<span>?</span>'}<i>${A.RAR[s.rar]}</i><small>${has ? esc(itemName(it)) : '???'}</small></div>`; });
-  const nC = Object.keys(DB.own).length, nS = DB.skinOwn.length, nF = DB.frameOwn.length, tot = A.INMATES.length + SK.FLOORS.length + SK.FRAMES.length;
-  const body = modal(`<h2 class="mh">${esc(t('bk.title'))}</h2><p class="note">${esc(t('bk.d', { n: nC + nS + nF, m: tot }))}</p>
-    <div class="mtabs"><button class="${tab === 'c' ? 'on' : ''}" data-bt="c">${esc(t('bk.c'))} <small>${nC}/${A.INMATES.length}</small></button><button class="${tab === 's' ? 'on' : ''}" data-bt="s">${esc(t('bk.s'))} <small>${nS}/${SK.FLOORS.length}</small></button><button class="${tab === 'f' ? 'on' : ''}" data-bt="f">${esc(t('bk.f'))} <small>${nF}/${SK.FRAMES.length}</small></button></div>${sortBar()}<div class="bkgrid ${tab}">${cells.join('') || `<p class="note">${esc(t('so.none'))}</p>`}</div>`, 'mwide');
-  $$('[data-bt]', body).forEach(b => { b.onclick = () => openBook(b.dataset.bt); });
-  bindSort(body, () => openBook(tab));
+// the collection (2026-12-09): the same two panes as the achievements (AxBook.book): inmates / floors / frames on the side, the chosen
+// one big in the band (use it: as the icon / the floor / the frame), the rest as cells (an inmate not yet met is a shadow)
+const BK_IC = { c: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4.4 4-6.8 7.5-6.8s6.5 2.4 7.5 6.8"/><path d="M8 4.5h8"/>', s: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9 3.5v5.7M15 9.2v5.6M9 14.8v5.7"/>', f: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="7.5" y="7.5" width="9" height="9" rx="1"/>' };
+function openBook(tab) {
+  if (!window.AxBook) return;
+  const R = AxBook.RCOL, no = i => 'No.' + String(i + 1).padStart(3, '0');
+  AxBook.book({ open: (h, cls) => modal(h, cls + ' mwide'), $, $$, esc, t, lang: () => lang, tab,
+    game: t('title') + ' ' + t('lg2'), av: picHTML(), motif: 'bars', cls: 'axcomic', title: t('bk.title'),
+    coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+    gacha: { label: t('ga.title'), go: () => openGacha() },
+    rars: A.RAR.map(r => [r, R[r]]),
+    tabs: () => [
+      { k: 'c', label: t('bk.c'), ic: BK_IC.c, col: '#ef7d3a', sil: true, items: A.INMATES.map(c => ({ id: c.id, n: DB.own[c.id] | 0, r: c.rar, no: '', name: no(c.id), img: () => A.inmateSVG(c.id) })) },
+      { k: 's', label: t('bk.s'), ic: BK_IC.s, col: '#17a9b8', items: SK.FLOORS.map((s, i) => ({ id: s.id, n: DB.skinOwn.includes(s.id) ? 1 : 0, r: s.rar, no: no(i), name: skinName(s.id), img: () => `<span class="skp" data-skin="${s.id}"></span>` })) },
+      { k: 'f', label: t('bk.f'), ic: BK_IC.f, col: '#3a8fe0', items: SK.FRAMES.map((s, i) => ({ id: s.id, n: DB.frameOwn.includes(s.id) ? 1 : 0, r: s.rar, no: no(i), name: frameName(s.id), img: () => `<span class="frp" data-frame="${s.id}"></span>` })) }],
+    act: (k, it) => k === 'c' ? { on: DB.icon === it.id, go: () => { DB.icon = it.id; save(); pushTotals(); renderHome(); } }
+      : k === 's' ? { on: DB.skin === it.id, go: () => { DB.skin = it.id; save(); applySkin(); } }
+      : { on: DB.frame === it.id, go: () => { DB.frame = it.id; save(); applySkin(); } } });
 }
 // --- rankings
 async function openRank(tab = 'm') {

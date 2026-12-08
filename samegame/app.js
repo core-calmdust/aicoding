@@ -1128,12 +1128,31 @@ const colOwned = () => Object.keys(DB.own).length + Object.keys(DB.stamps || {})
 const bgCss = b => b.css().replace(/"/g, '&quot;');
 function bgName(b) { return b.pat ? `${t('bgp.' + b.pat)} · ${t('bgc.' + b.pal)}` : t('bg.' + b.id); }
 // --- achievements
+// the achievements (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して。テーマはそのゲームの特色を
+// 引き継いで」): the portal missions' two panes (shared/axbook.js) in this game's pop-art look (.ink: ink lines, offset shadows, square
+// corners, the skin's colours); the kinds on the side (pops / combos / stages / missions / daily / modes / collection), the band's
+// pattern = a board of blocks with one group popping
+const ACH_KIND = [['pop', /^(first|pops|big|perf)/], ['combo', /^(combo|hero|fever)/], ['stage', /^(st\d|star|theme)/], ['mis', /^mis/], ['daily', /^(daily|gold)/], ['mode', /^(blitz|rise)/], ['col', /^col/]];
+const achKind = id => (ACH_KIND.find(([, r]) => r.test(id)) || ACH_KIND[0])[0];
+const ACH_KIC = { pop: '<circle cx="9" cy="14.5" r="5.2"/><circle cx="16.8" cy="7.8" r="3.4"/><path d="M19.5 14.5l2 .8M18.2 18.2l1.4 1.6M14.6 20.4l.5 1.8"/>', combo: 'action', stage: 'stage', mis: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', daily: 'daily', mode: 'trophy', col: 'book' };
+const achKIc = k => ACH_KIC[k].startsWith('<') ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ACH_KIC[k]}</svg>` : A.ICON[ACH_KIC[k]];
+const achTier = rw => rw <= 100 ? 0 : rw <= 400 ? 1 : rw <= 1000 ? 2 : 3;
+function achItems() {
+  return ACH.map(([id, f, rw]) => { const [v, g] = f(DB.stats);
+    return { id, g: achKind(id), name: t('ach.' + id), v: Math.min(v, g), n: g, done: v >= g, coins: rw, tier: achTier(rw) }; });
+}
 function openAch() {
-  const rows = ACH.map(([id, f, rw]) => { const [v, g] = f(DB.stats), done = v >= g, got = DB.ach[id];
-    return `<div class="ach ${got ? 'got' : done ? 'ready' : ''}"><span class="ai">${got ? '★' : done ? '!' : ''}</span><span class="at"><b>${esc(t('ach.' + id))}</b><span class="bar"><i style="width:${Math.min(100, v / g * 100)}%"></i></span><small>${fmt(Math.min(v, g))} / ${fmt(g)}</small></span>
-      ${got ? `<span class="ag">${esc(t('ach.got'))}</span>` : `<button class="btn sm ${done ? 'red' : ''}" data-ach="${id}" ${done ? '' : 'disabled'}>${A.ICON.coin}${rw}</button>`}</div>`; }).join('');
-  const body = modal(`<h2 class="mh">${esc(t('ach.title'))}</h2><p class="note">${esc(t('ach.d'))}</p><div class="alist">${rows}</div>`, 'mwide');
-  $$('[data-ach]', body).forEach(b => b.onclick = () => { const a = ACH.find(x => x[0] === b.dataset.ach); DB.ach[a[0]] = 1; addCoin(a[2]); SND.coin(); save(); openAch(); updateBadges(); });
+  if (!window.AxBook) return;
+  const KL = { pop: () => t('at.pop'), combo: () => t('at.combo'), stage: () => t('ht.stage'), mis: () => t('m.h'), daily: () => t('ht.daily'), mode: () => t('at.mode'), col: () => t('bk.title') };
+  const T = { 'a.title': () => t('ach.title'), 'a.got': () => t('ach.got'), 'a.coinNote': () => t('ach.d') };
+  AxBook.ach({ open: (h, cls) => modal(h, cls.replace(/\bach\b/, '').trim() + ' mwide'), $, $$, esc, lang: () => lang,
+    t: k => T[k] ? T[k]() : k.startsWith('at.') ? KL[k.slice(3)]() : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), lang) : t(k),
+    game: t('title') + ' POP!', av: picHTML(), motif: 'pop', cls: 'axcomic', groups: ACH_KIND.map(([k]) => [k, [k]]), tabIc: achKIc,
+    list: achItems, owed: a => a.done && !DB.ach[a.id] ? a.coins : 0, claimed: a => !!DB.ach[a.id], name: a => a.name,
+    medal: (a, big) => `<span class="sgmd t${a.tier}${a.done ? ' on' : ' off'}${big ? ' big' : ''}">${achKIc(a.g)}</span>`,
+    COIN: A.ICON.coin, fmtN: fmt, coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+    claim: ids => { let n = 0; ids.forEach(id => { const a = ACH.find(x => x[0] === id); if (a && !DB.ach[id]) { DB.ach[id] = 1; n += addCoin(a[2]); } }); if (n) SND.coin(); save(); },
+    after: () => { updateCoins(); updateBadges(); } });
 }
 // --- gacha: characters (icons), stamps and backgrounds share one pool, drawn by rarity
 const RATE = [[4, .01], [3, .04], [2, .12], [1, .28], [0, .55]];
@@ -1187,16 +1206,24 @@ function pull(n) {
   $('#g1').disabled = DB.coin < G_COST; $('#g10').disabled = DB.coin < G_COST10;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function openBook(tab = 'c') {
-  const tabs = [['c', 'ga.kc', A.CHAR_N, Object.keys(DB.own).length], ['s', 'ga.ks', A.STAMP_N, Object.keys(DB.stamps || {}).length], ['b', 'ga.kb', A.BGS.length, DB.bgOwn.length]];
-  const cells = [];
-  if (tab === 'c') for (let i = 0; i < A.CHAR_N; i++) { const o = DB.own[i]; cells.push(`<div class="bk ${o ? '' : 'no'} r${A.RAR(i)}">${o ? A.charSVG(i) : `<span>?</span>`}<i>${A.RNAME[A.RAR(i)]}</i>${o > 1 ? `<em>×${o}</em>` : ''}</div>`); }
-  if (tab === 's') for (let i = 0; i < A.STAMP_N; i++) { const o = (DB.stamps || {})[i]; cells.push(`<div class="bk st ${o ? '' : 'no'} r${A.stampRar(i)}">${o ? A.stampSVG(i) : `<span>?</span>`}<i>${A.RNAME[A.stampRar(i)]}</i>${o > 1 ? `<em>×${o}</em>` : ''}</div>`); }
-  if (tab === 'b') A.BGS.forEach(b => { const o = DB.bgOwn.includes(b.id); cells.push(`<div class="bk bgk ${o ? '' : 'no'} r${b.r || 0}" ${o ? `title="${esc(bgName(b))}"` : ''}>${o ? `<span class="gbg" style="background:${bgCss(b)}"></span>` : `<span>?</span>`}<i>${A.RNAME[b.r || 0]}</i></div>`); });
-  const all = colOwned();
-  const body = modal(`<h2 class="mh">${esc(t('bk.title'))}</h2><p class="note">${esc(t('bk.d', { n: all, m: COL_TOTAL }))}</p><div class="bar big"><i style="width:${all / COL_TOTAL * 100}%"></i></div>
-    <div class="mtabs">${tabs.map(([k, l, n, o]) => `<button class="${k === tab ? 'on' : ''}" data-btab="${k}">${esc(t(l))} <small>${o}/${n}</small></button>`).join('')}</div><div class="bkgrid ${tab === 'b' ? 'bkbg' : ''}">${cells.join('')}</div>`, 'mwide');
-  $$('[data-btab]', body).forEach(b => b.onclick = () => openBook(b.dataset.btab));
+// the collection (2026-12-09): the same two panes as the achievements (AxBook.book): characters / stamps / backgrounds on the side, the
+// chosen one big in the band (use it: as the icon / on the icon, up to 3 stamps / as the background), the rest as cells
+const BK_IC = { c: '<path d="M3 15c2.5-4.5 6.5-7 11-7l2.5-4 1.5 4.5c1.6.6 2.8 1.7 3.5 3-2 3.5-6 5.5-10.5 5.5-3.2 0-5.8-.7-8-2z"/><path d="M3 15l-1 4 4-2.2"/><circle cx="16.5" cy="11.3" r=".9"/>', s: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z"/>', b: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m3.5 18 5.5-5 4 3.5 3-2.5 4.5 4"/>' };
+function openBook(tab) {
+  if (!window.AxBook) return;
+  const R = AxBook.RCOL, no = i => 'No.' + String(i + 1).padStart(3, '0'), st = () => DB.stEq || (DB.stEq = []);
+  AxBook.book({ open: (h, cls) => modal(h, cls + ' mwide'), $, $$, esc, t, lang: () => lang, tab,
+    game: t('title') + ' POP!', av: picHTML(), motif: 'pop', cls: 'axcomic', title: t('bk.title'),
+    coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+    gacha: { label: t('ga.title'), go: () => openGacha() },
+    rars: A.RNAME.map(r => [r, R[r]]),
+    tabs: () => [
+      { k: 'c', label: t('ga.kc'), ic: BK_IC.c, col: '#3a8fe0', items: [...Array(A.CHAR_N).keys()].map(i => ({ id: i, n: DB.own[i] | 0, r: A.RAR(i), name: no(i), img: () => A.charSVG(i) })) },
+      { k: 's', label: t('ga.ks'), ic: BK_IC.s, col: '#ec5a4a', sil: true, items: [...Array(A.STAMP_N).keys()].map(i => ({ id: i, n: (DB.stamps || {})[i] | 0, r: A.stampRar(i), name: no(i), img: () => A.stampSVG(i) })) },
+      { k: 'b', label: t('ga.kb'), ic: BK_IC.b, col: '#17a9b8', items: A.BGS.map((b, i) => ({ id: b.id, n: DB.bgOwn.includes(b.id) ? 1 : 0, r: b.r || 0, no: no(i), name: bgName(b), img: () => `<span class="gbg" style="background:${bgCss(b)}"></span>` })) }],
+    act: (k, it) => k === 'c' ? { on: DB.icon === it.id, go: () => { DB.icon = it.id; save(); pushScores(); renderHome(); } }
+      : k === 's' ? { on: st().includes(it.id), go: () => { const L = st(); if (L.length >= 3) L.shift(); L.push(it.id); save(); renderHome(); } }
+      : { on: DB.bg === it.id, go: () => { DB.bg = it.id; save(); setBg(); } } });
 }
 // --- ranking
 async function openRank(tab = 'p') {

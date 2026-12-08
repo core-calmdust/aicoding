@@ -31,8 +31,8 @@ body[data-theme=night] .axb .axht small{color:color-mix(in srgb,var(--acc) 80%,#
 /* a kind's tile: the game's own line icon on its colour */
 .axb .axti{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--pc) 16%,var(--card));color:var(--pc);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 28%,transparent)}
 .axb .axti svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.axb .axti.big{width:66px;height:66px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 78%,#fff),var(--pc));color:#fff;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--pc) 80%,transparent),inset 0 -3px 0 rgba(0,0,0,.12)}
-.axb .axti.big svg{width:36px;height:36px;stroke-width:2.3}
+.axb .axti.axbig{width:66px;height:66px;border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 78%,#fff),var(--pc));color:#fff;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--pc) 80%,transparent),inset 0 -3px 0 rgba(0,0,0,.12)}
+.axb .axti.axbig svg{width:36px;height:36px;stroke-width:2.3}
 /* the coins waiting */
 .axb .axwt{display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .axb .axwait{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:18px;text-align:start;color:var(--mute);background:var(--axsf);box-shadow:inset 0 0 0 1.5px var(--axln);cursor:default}
@@ -78,7 +78,7 @@ body[data-theme=night] .axb .axrw.got{color:var(--acc)}
 .axb .axc.got{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,var(--card)),var(--card))}
 .axb .axc.ready{background:linear-gradient(180deg,color-mix(in srgb,#f3c34a 22%,var(--card)),color-mix(in srgb,#f3c34a 6%,var(--card)));box-shadow:0 0 0 2px #e9b53a,0 3px 0 #d39c22,0 10px 24px -14px #c98a10}
 body[data-theme=night] .axb .axc.ready{background:linear-gradient(180deg,color-mix(in srgb,#f3c34a 13%,var(--card)),var(--card))}
-.axb .axc.soon{box-shadow:0 0 0 2px var(--acc),0 3px 0 color-mix(in srgb,var(--acc) 60%,var(--acc2))}
+.axb .axc.axsn{box-shadow:0 0 0 2px var(--acc),0 3px 0 color-mix(in srgb,var(--acc) 60%,var(--acc2))}
 .axb .axsoon{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:3px 10px;box-shadow:0 3px 8px -3px color-mix(in srgb,var(--acc) 80%,transparent)}
 body[data-theme=night] .axb .axsoon{color:#0d1017}
 .axb .axgot{position:absolute;top:9px;inset-inline-end:9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff}
@@ -161,9 +161,9 @@ body[data-theme=night] .axb .zkcell.sil .chimg{filter:brightness(0) invert(1) op
   .modal.axb .axwait{flex:1;min-width:0;padding:9px 12px}.modal.axb .axwait b{font-size:18px}.modal.axb .axwait .coin{width:28px;height:28px}
   .modal.axb .axga{flex:1;width:auto}
   .modal.axb .axband{gap:12px;padding:14px}
-  .modal.axb .axti.big{width:52px;height:52px;border-radius:16px}.modal.axb .axti.big svg{width:28px;height:28px}
+  .modal.axb .axti.axbig{width:52px;height:52px;border-radius:16px}.modal.axb .axti.axbig svg{width:28px;height:28px}
   .modal.axb .axbt>b{font-size:19px}
-  .modal.axb .axring{width:60px;height:60px}.modal.axb .axring b{font-size:18px}
+  .modal.axb .axring{width:60px;height:60px}.modal.axb .axring b{font-size:17px}.modal.axb .axring small{font-size:10px}
   .modal.axb .axband::after{inset-inline-end:62px;width:40%;opacity:.09}
   .modal.axb .axc{min-height:0}
   .modal.axb .axgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
@@ -173,4 +173,70 @@ body[data-theme=night] .axb .zkcell.sil .chimg{filter:brightness(0) invert(1) op
   .modal.axb .zkpic{width:84px;height:84px;border-radius:20px}
   .modal.axb .zkset{flex-basis:100%;display:flex;justify-content:flex-end}
   .modal.axb .zkg{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .modal.axb .zkc{padding:5px 10px;font-size:13px}
+}
+/* ガチャの景品の図鑑（AxBook.book）：絵はインラインのSVG／色の板。まだの物はキャラなら影、ほかは「？」 */
+.axb.bkx .zkcell>svg{width:100%;height:100%;padding:6px 6px 16px}
+.axb.bkx .zkpic>svg{width:100%;height:100%}
+.axb.bkx .zkcell.shade>svg{filter:brightness(0) opacity(.13)}
+body[data-theme=night] .axb.bkx .zkcell.shade>svg{filter:brightness(0) invert(1) opacity(.1)}
+.axb .bkq{font:900 26px/1 inherit;color:color-mix(in srgb,var(--mute) 60%,transparent);padding-bottom:10px}
+.axb .zkmeta .bkr{position:static;transform:none;font-size:11px;padding:3px 9px}
+.axb .bkb .axbt{align-self:center}.axb .bkb .zkset{align-self:flex-start;margin-top:6px}
+.axb .bkb .axring{margin-inline-start:auto}
+@media (max-width:899.98px){
+  .modal.axb .bkb{flex-wrap:nowrap}
+  .modal.axb .bkb .zkpic{width:72px;height:72px}
+  .modal.axb .bkb .zkset{flex-basis:auto}
+}
+/* コミック調（太い線・ずらした影・平らな色）：さめが〜め・だつごくスライダー！（.axb.axcomic、色は --axink 線 / --card 紙） */
+.axb.axcomic{--axln:var(--axink,#2a2622);--axsf:color-mix(in srgb,var(--axink,#2a2622) 6%,var(--card))}
+.axb.axcomic .axhd h3,.axb.axcomic .axbt>b{font-family:var(--axdisp,inherit);font-weight:400;letter-spacing:.02em}
+.axb.axcomic .axav{border-radius:var(--axr,10px);box-shadow:none;border:2.5px solid var(--axink);background:var(--card)}
+.axb.axcomic .axcnt{box-shadow:none;border:2px solid var(--axink);background:var(--card)}
+.axb.axcomic .axtab{border:2.5px solid transparent;border-radius:var(--axr,10px)}
+.axb.axcomic .axtab.on{border-color:var(--axink);background:color-mix(in srgb,var(--pc) 16%,var(--card));box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic .axti{border-radius:var(--axr,8px);border:2.5px solid var(--axink);background:var(--pc);color:#fff;box-shadow:none}
+.axb.axcomic .axti svg{stroke-width:2.6}
+.axb.axcomic .axti.axbig{border-radius:var(--axr,12px);border-width:3px;background:var(--pc);box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic .axbar{height:8px;border-radius:3px;background:var(--card);box-shadow:inset 0 0 0 2px var(--axink)}
+.axb.axcomic .axbar>i{border-radius:2px;background:var(--pc);box-shadow:inset 0 0 0 2px var(--axink)}
+.axb.axcomic .axtb small{color:var(--axink)}
+.axb.axcomic .axwait{border-radius:var(--axr,10px);border:2.5px solid var(--axink);box-shadow:none;background:var(--card)}
+.axb.axcomic .axwait.on{background:var(--axyel,#ffcd3c);color:var(--axink);box-shadow:4px 4px 0 var(--axink);animation:none}
+.axb.axcomic .axwait em{border:2.5px solid var(--axink);border-radius:var(--axr,8px);box-shadow:2px 2px 0 var(--axink);background:var(--axred,#d64541)}
+.axb.axcomic .axband{border-radius:var(--axr,12px);background:color-mix(in srgb,var(--pc) 18%,var(--card));box-shadow:none;border:3px solid var(--axink)}
+.axb.axcomic .axband::after{opacity:.22}
+.axb.axcomic .axdots i{box-shadow:none;border:2px solid var(--axink);background:var(--card)}
+.axb.axcomic .axdots i.on{background:var(--tc);box-shadow:none}
+.axb.axcomic .axsum{box-shadow:none;border:2px solid var(--axink);background:var(--axyel,#ffcd3c)}
+.axb.axcomic .axrg circle{stroke-width:7}.axb.axcomic .axrg .b{stroke:var(--card)}
+.axb.axcomic .axring::before{content:'';position:absolute;inset:3px;border-radius:50%;box-shadow:0 0 0 2.5px var(--axink),inset 0 0 0 9.5px transparent,inset 0 0 0 12px var(--axink)}
+.axb.axcomic .axc{border-radius:var(--axr,10px);background:var(--card);border:2.5px solid var(--axink);box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic .axc.lock{background:color-mix(in srgb,var(--axink) 4%,var(--card))}
+.axb.axcomic .axc.done,.axb.axcomic .axc.got{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.axb.axcomic .axc.ready{background:color-mix(in srgb,var(--axyel,#ffcd3c) 40%,var(--card));box-shadow:4px 4px 0 var(--axink)}
+.axb.axcomic .axc.axsn{box-shadow:3px 3px 0 var(--axink),0 0 0 3px var(--acc)}
+.axb.axcomic .axsoon{border:2px solid var(--axink);border-radius:var(--axr,6px);box-shadow:none;color:#fff}
+.axb.axcomic .axgot{border:2px solid var(--axink);color:#fff}
+.axb.axcomic .axclaim{border:2.5px solid var(--axink);border-radius:var(--axr,8px);box-shadow:2px 2px 0 var(--axink)}
+.axb.axcomic .axrw.got{color:var(--acc2)}
+.axb.axcomic .zkpic{border-radius:var(--axr,12px);background:var(--card);border:3px solid var(--axink);box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic .zkcell{border-radius:var(--axr,10px);background:var(--card);border:2.5px solid var(--axink);box-shadow:none}
+.axb.axcomic .zkcell.sel{background:color-mix(in srgb,var(--pc) 22%,var(--card));box-shadow:3px 3px 0 var(--axink)}
+.axb.axcomic .zkcell.sil{background:var(--axsf);border-style:dashed;box-shadow:none}
+.axb.axcomic .zkr{border:2px solid var(--axink);border-radius:var(--axr,99px);font-family:var(--axdisp,inherit);font-weight:400;letter-spacing:.04em}
+.axb.axcomic .zkc{border-radius:var(--axr,99px);background:var(--card);box-shadow:none;border:2px solid var(--axink)}
+.axb.axcomic .zkc.on{color:#fff;background:var(--pc);box-shadow:2px 2px 0 var(--axink)}
+.axb.axcomic .zkeq,.axb.axcomic .zknow{border:2px solid var(--axink)}
+.axb.axcomic .zkcell .cnt{border:2px solid var(--axink);border-radius:var(--axr,99px);background:var(--axyel,#ffcd3c);color:var(--axink)}
+.axb.axcomic .zkset .btn{display:inline-flex;align-items:center;min-height:34px;padding:0 16px;background:var(--acc);color:#fff;border:2.5px solid var(--axink);border-radius:var(--axr,8px);box-shadow:2px 2px 0 var(--axink);font-weight:900}
+.axb.axcomic .axga{background:var(--axyel,#ffcd3c);color:var(--axink);border:2.5px solid var(--axink);border-radius:var(--axr,10px);box-shadow:3px 3px 0 var(--axink);font-weight:900}
+@media (min-width:900px){
+  .modal.axb.axcomic .axside{background:color-mix(in srgb,var(--axink) 5%,var(--card));box-shadow:inset -3px 0 0 var(--axink);border-start-start-radius:var(--axrad,9px);border-end-start-radius:var(--axrad,9px)}
+  .modal.axb.axcomic .axmain{border-start-end-radius:var(--axrad,9px);border-end-end-radius:var(--axrad,9px)}
+  [dir=rtl] .axb.axcomic .axside{box-shadow:inset 3px 0 0 var(--axink)}
+}
+@media (max-width:899.98px){
+  .axb.axcomic .axtab{background:var(--card);border-color:var(--axink)}
 }
