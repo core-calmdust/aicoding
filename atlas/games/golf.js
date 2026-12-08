@@ -19,7 +19,7 @@
       s_power: 'パワー', s_spin: 'スピン', s_calm: '無風', s_magnet: 'マグネット', s_ghost: 'ゴースト', s_float: 'フロート', s_guide: '予知',
       sd_power: '1.5倍飛ぶ', sd_spin: '落ちた所でピタッと止まる', sd_calm: '風の影響を受けない', sd_magnet: 'カップが大きくなる', sd_ghost: '木やビルをすり抜ける', sd_float: '水の上をはねて渡る', sd_guide: '転がる先まで見える',
       shot: 'ショット', putt: 'パター', skill: 'スキル', noSkill: 'なし', whole: '全体を見る', near: 'ボールに寄る', scene: 'コースの景色', fx: '画面効果', table: 'テーブル', angle: '視点',
-      hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d}cm', wind: '風 {v}', calm: '無風', strokes: '{n}打', total: '合計',
+      hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d}cm', wind: '風 {v}', cur: '水流 {v}', calm: '無風', strokes: '{n}打', total: '合計',
       turn: '{p}の番', think: '{p}がねらっている…', aim: 'ボールを引っぱって狙い、離して打つ', skip: 'タップで早送り', cxl: '離すとキャンセル',
       cup: 'カップイン！', ob: 'OB！ ペナルティ+1', water: '池ポチャ… ペナルティ+1', acid: '酸のプールに… ペナルティ+1', tree: '木に当たった', got: 'スキル「{s}」をゲット！', use: '「{s}」を使う',
       giveUp: '{p}：{n}打でギブアップ', away: '{p}が遠いので先に打つ',
@@ -38,7 +38,7 @@
       s_power: 'Power', s_spin: 'Spin', s_calm: 'Calm', s_magnet: 'Magnet', s_ghost: 'Ghost', s_float: 'Float', s_guide: 'Vision',
       sd_power: 'Goes 1.5× as far', sd_spin: 'Stops dead where it lands', sd_calm: 'No wind on this shot', sd_magnet: 'A bigger cup', sd_ghost: 'Flies through trees and towers', sd_float: 'Skips across water', sd_guide: 'Shows the whole path',
       shot: 'Shot', putt: 'Putter', skill: 'Skill', noSkill: 'None', whole: 'Whole hole', near: 'Back to the ball', scene: 'Course view', fx: 'Screen effects', table: 'Table', angle: 'View',
-      hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
+      hole: 'H{n}/{m}', par: 'PAR {p}', yd: '{d} cm', wind: 'Wind {v}', cur: 'Current {v}', calm: 'Calm', strokes: '{n} shots', total: 'Total',
       turn: 'Turn: {p}', think: '{p} is lining up…', aim: 'Pull the ball back to aim, let go to hit', skip: 'Tap to speed up', cxl: 'Let go to cancel',
       cup: 'In the cup!', ob: 'Out of bounds! Penalty +1', water: 'Splash… Penalty +1', acid: 'Into the acid… Penalty +1', tree: 'Into the trees', got: 'Got the {s} skill!', use: 'Use {s}',
       giveUp: '{p} picks up after {n}', away: '{p} is away and plays first',
@@ -536,7 +536,7 @@
       if (v < 1) { windEl.innerHTML = `<span style="font-size:22px">🍃</span><span>${esc(L('calm'))}</span>`; return; }
       // screen direction: board x / y, as the camera shows it (rolled on wide screens)
       const y = camCur ? camCur.yaw : 0, wx = w[0] * Math.cos(y) + w[1] * Math.sin(y), wz = -w[0] * Math.sin(y) + w[1] * Math.cos(y), a = Math.atan2(wz, wx) * 180 / Math.PI;   // (the board turned by the camera's yaw)
-      windEl.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M3 12h14M12 6l6 6-6 6" fill="none" stroke="#2f7ad1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(L('wind', { v: Math.max(1, Math.round(v / 10)) }))}</span>`;
+      windEl.innerHTML = `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M3 12h14M12 6l6 6-6 6" fill="none" stroke="#2f7ad1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(L(h.th === 'reef' ? 'cur' : 'wind', { v: Math.max(1, Math.round(v / 10)) }))}</span>`;   // (2026-12-08 ユーザー：海底は水流というてい)
     }
 
     /* ---------- the buttons beside the ball (club, skills) and the corner buttons ---------- */
@@ -707,7 +707,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker(new URL('../golf/worker.js?v=21', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker(new URL('../golf/worker.js?v=22', document.baseURI).href); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     // wet[p]: how many of p's balls went into the water from the spot it plays from now (the AI then plays it safe)
     const wet = [{ k: '', n: 0 }, { k: '', n: 0 }];
     const wetOf = (p, b) => { const w = wet[p], k = h.id + ':' + Math.round(b.x) + ',' + Math.round(b.y); return w.k === k ? w.n : 0; };

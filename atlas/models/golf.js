@@ -124,7 +124,7 @@
       } else if (code === 'I') {   // ice: pale and clear, with cracks and frost
         const g = c.createLinearGradient(0, 0, W, W); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, a); c.fillStyle = g; c.fillRect(0, 0, W, W);
         const R = R0(31); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = W / 380;
-        for (let i = 0; i < 18; i++) { let x = R() * W, y = R() * W; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - .5) * W / 7; y += (R() - .5) * W / 7; c.lineTo(x, y); } c.stroke(); }
+        cracks(c, W, R, 9, 'rgba(255,255,255,.62)', 'rgba(90,140,190,.3)', W / 260);
         for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * W, r = W / 30 + R() * W / 14, g2 = c.createRadialGradient(x, y, 0, x, y, r); g2.addColorStop(0, 'rgba(255,255,255,.35)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g2; c.fillRect(x - r, y - r, r * 2, r * 2); }
       } else if (code === 'Q') {   // (2026-12-04 ユーザー：もっと赤・オレンジの液状で脈動する溶岩) molten rock: swirls of red, orange and yellow, a few thin crusts
         const im = c.createImageData(W, W), d = im.data, A = rgb('#c81e08'), B2 = rgb('#ff6a10'), Y = rgb('#ffd23a');
@@ -203,9 +203,20 @@
         for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * W, r = W / 80 + R() * W / 26; const g = c.createRadialGradient(x - r * .2, y - r * .2, r * .2, x, y, r); g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(.75, 'rgba(0,0,0,.05)'); g.addColorStop(.9, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
       } else if (code === 'Y') {   // sandstone: strata and cracks
         noisePx(c, W, W, 26, 16); c.globalAlpha = .18; for (let j = 0; j < 14; j++) { c.fillStyle = j & 1 ? hex(a, 1.2) : hex(a, .8); c.fillRect(0, j * W / 14 + Math.sin(j) * 4, W, W / 28); } c.globalAlpha = 1;
-        c.strokeStyle = 'rgba(60,20,10,.35)'; c.lineWidth = W / 260; const R = R0(8); for (let i = 0; i < 14; i++) { let x = R() * W, y = R() * W; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - .5) * W / 10; y += (R() - .5) * W / 10; c.lineTo(x, y); } c.stroke(); }
+        cracks(c, W, R0(8), 7, 'rgba(48,16,10,.6)', 'rgba(255,236,220,.28)', W / 170);
       } else noisePx(c, W, W, 20, 17);
     }, 1);
+  }
+  // (2026-12-08 ユーザー：ヒビっぽくなくてベクターの落書きにしか見えない) a crack is not a scribble: it runs on in one direction with small kinks,
+  // is widest where it starts and thins to a hair, and forks — the fork leaves at a sharp angle and is shorter and finer than its parent.
+  // Each is drawn twice: a pale edge on its lower side (the lit lip), then the dark gap.
+  function cracks(c, W, R, n, dark, lite, w0) {
+    const run = (x, y, a, len, w, depth) => { const steps = Math.max(5, Math.round(len / (W / 70))), d = len / steps, pts = [[x, y, w]], kids = [];
+      for (let i = 1; i <= steps; i++) { a += (R() - .5) * .7; if (R() < .12) a += (R() - .5) * 1.1; x += Math.cos(a) * d; y += Math.sin(a) * d; const ww = w * (1 - i / steps * .88); pts.push([x, y, ww]);
+        if (depth < 2 && i > 1 && i < steps - 1 && R() < (depth ? .1 : .2)) kids.push([x, y, a + (R() < .5 ? 1 : -1) * (.45 + R() * .75), len * (.22 + R() * .3), ww * .62]); }
+      for (const [col, oy] of [[lite, 1], [dark, 0]]) { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], lw = Math.max(.35, (p[2] + q[2]) / 2) * (oy ? 1.5 : 1); c.lineWidth = lw; c.beginPath(); c.moveTo(p[0], p[1] + oy * lw * .7); c.lineTo(q[0], q[1] + oy * lw * .7); c.stroke(); } }
+      kids.forEach(k => run(k[0], k[1], k[2], k[3], k[4], depth + 1)); };
+    for (let i = 0; i < n; i++) run(R() * W, R() * W, R() * 6.2832, W * (.14 + R() * .22), w0 * (.7 + R() * .6), 0);
   }
   // (2026-12-04 ユーザー：水面をもっと水面っぽく綺麗に) clear water: a tileable web of caustic light (cellular F2−F1) over a soft
   // two-tone depth, a few sun glints; bump = the same web as gentle swells (the light slides over them as flow() scrolls both)
