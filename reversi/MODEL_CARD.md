@@ -1722,3 +1722,9 @@ Edax レベル24 相手に、t=1.1 で深さ25〜29・終盤30〜32 の5設定�
 
 - **stabN=4・sortMin=7 を既定にした**（どの残りマスでも速い：−5〜−13%。値は同じ）。
 - mgh=14 は残り22マスまでさらに −3〜−9% だが、残り24マスで遅くなる（×0.865 → ×0.907。前回の測定と同じ傾向）ので既定にしない。
+
+## Praline REV として公開（2026-12-09）
+- このエンジン（`engine.c`・`engine.js`・`engine.wasm`・`engine-wasm.js`）と重み・定石（`weights.bin.gz`・`book.bin`）、Praline の C ヘッダを、別のリポジトリ [core-calmdust/praline](https://github.com/core-calmdust/praline) の `rev/` に **Apache License 2.0** で公開する（ユーザーの判断。重み・定石も同じライセンス）。サイト本体・ほかのゲームは対象外。
+- そちらにだけあるもの：ブラウザ用のつなぎ `praline-rev.js`（Worker と Promise、ルールの関数）、Node 用の `node.js`、簡易の盤 `demo/`、使用例、マニュアル（英・日）。
+- 更新のしかた：`sh reversi/tools/praline-export.sh <praline のチェックアウト>`（ソースの先頭に SPDX の行を足して写し、`rev/SOURCE.txt` に engine.js の版とこのリポジトリのコミットを書く）。写したあと `node rev/examples/node-play.js 18 22` で動作を見てからコミットする。
+- 学習データ（Egaroucid）の規約は「評価関数の生成などに自由に活用可・データの再配布は禁止・出典の明記は任意のお願い」。重みの配布は妨げないので、README・NOTICE に出典を書いた。
