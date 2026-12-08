@@ -665,6 +665,7 @@ html.ptv-open,html.ptv-open body{overflow:hidden}
 
 /* ===== 読み物 (museum/read.js): stories with a quiz and a stamp card ===== */
 .rdx{max-width:1080px;margin:0 auto}
+.muwrap .rdx{max-width:none}   /* (2026-12-08: the shelf uses the room's full width like the other rooms; a story's text keeps its own reading width) */
 .chlk.pt i{background:#7a2e3a}
 .chlk.rm i{background:#3c5a8a}
 .rdcard{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border:2px solid var(--line);border-radius:20px;background:#fffaf0;box-shadow:var(--shadow)}
@@ -856,7 +857,7 @@ a.rdimg{text-decoration:none;color:inherit}
 
 /* ===== 2026-11-24 the museum as one page (ユーザー: 洗練されたWebページとして整理): one sheet of paper holds the title, the rooms' tabs and
    the room, so the skin only frames it — the text no longer needs paper patches of its own ===== */
-.muwrap{max-width:1240px;margin:0 auto 28px;padding:26px 30px 32px;border:1px solid rgba(60,40,20,.10);border-radius:28px;background:#fffbf3;color:var(--ink);
+.muwrap{max-width:max(1240px,var(--wrapW));margin:0 auto 28px;padding:26px 30px 32px;border:1px solid rgba(60,40,20,.10);border-radius:28px;background:#fffbf3;color:var(--ink);
   box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 18px 50px rgba(20,12,4,.18),0 2px 6px rgba(20,12,4,.08)}
 .muwrap .musub,.muwrap .chlead,.muwrap .gxsub,.muwrap .trsub,.muwrap .ptcredit,.muwrap .trlegend,.muwrap .amsub,
 #pg-museum .muwrap .muhead h2.h{width:auto;padding:0;border-radius:0;background:none;box-shadow:none}
