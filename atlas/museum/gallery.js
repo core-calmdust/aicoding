@@ -70,7 +70,7 @@
           <span class="gxtx"><b>${esc(t.name || e.id)}</b><small>${esc(t.date || '')} · ${esc(t.where || '')}</small><i>${esc(op ? (t.museum || '') : cond)}</i></span></button>`;
       }).join('');
       if (window.AtlasMuseum && AtlasMuseum.catalog) AtlasMuseum.catalog('gallery', EX.map(e => ({ id: e.id, img: `../images/atlas/ex/${e.id}.webp?v=${V}`, t: ex(lang, e.id).name || e.id })));
-      if (window.AtlasMuseum && AtlasMuseum.pager) AtlasMuseum.pager(sec.querySelector('.gxgrid'), 'gallery', { rows: { pc: 2, phone: 6 } });
+      if (window.AtlasMuseum && AtlasMuseum.pager) AtlasMuseum.pager(sec.querySelector('.gxgrid'), 'gallery', { rows: { pc: 3, phone: 6 } });
       sec.querySelectorAll('.gxc').forEach(b => b.onclick = () => { const e = EX.find(x => x.id === b.dataset.id); if (isOpen(e)) open(e.id); else { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } });
     });
   }
