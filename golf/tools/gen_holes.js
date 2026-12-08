@@ -9,6 +9,7 @@ const E = require('../engine.js');
 const { S, FLAT, H } = E;
 
 /* ---------- the courses ---------- */
+// (2026-12-08: no course is left without wind — after generating, run golf/tools/wind_patch.js, which fills in the holes whose wind came out under the floor: a draught indoors, a current on the sea floor)
 // pars: the 9 holes' target pars; len: tee→green distance (cm) per par; g: gravity; wind: [min, max] (cm/s²)
 const COURSES = [
   { id: 'hills', pars: [4, 3, 4, 5, 4, 3, 4, 3, 5], g: 1, wind: [0, 26], seed: 101 },
