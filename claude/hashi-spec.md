@@ -124,3 +124,7 @@ URL: https://core-calmdust.github.io/aicoding/hashi/ ／ 2026-12-04 ALPHA 公開
 ### 2026-12-08 正式版に
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
+
+## ヒストリア（2026-12-08）
+
+- `atlas/historia/{s,14言語}/hashi.json`（生成元 `hashi/tools/historia-src.py`）。案内はカワウソ（av/otter-0）。図は `hashi` 型（島の数字は橋から生成時に計算、島は橋の上に描く）。

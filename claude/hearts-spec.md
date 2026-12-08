@@ -109,3 +109,7 @@
 
 ## ヒストリア（2026-12-05）
 - `atlas/historia/{s,14言語}/hearts.json`＋`historia.js` の IDS・GUIDE（addendum「大百科の紹介文・ヒストリアの抜け」の規定どおり）。大百科カードに「ヒストリアを見る」が出る。本文はこの spec の出典の範囲（hist.hearts と同じ事実）。
+
+## 3D の飾りの盤（2026-12-08）
+
+- `atlas/models/cardtables.js` の `hearts`（青いフェルトの角丸の卓、場のトリック・手札・3席の裏札・取り札・スコア表）。遊ぶのはこれまでどおり専用ページ。
