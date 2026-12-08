@@ -621,12 +621,36 @@ static int lmrTable[64][64];
 #ifndef PC_MARGIN
 #define PC_MARGIN 200
 #endif
-#ifndef HIST_PRUNE
-#define HIST_PRUNE 6000
+/* (2026-12-09, MODEL_CARD.md「探索の数値の自動調整」) the search's numbers. A build with -DTUNE (tools/spsa/) can change them at
+   run time (uci.c: setoption); the site's builds have them as constants (the same code as before). name, value, min, max */
+#define TUNE_LIST(X) \
+  X(T_RFP, 75, 30, 150)          /* reverse futility: margin per ply */ \
+  X(T_NMP_A, 20, 0, 50)          /* null move: static eval >= beta - A*depth + B */ \
+  X(T_NMP_B, 160, 0, 400) \
+  X(T_NMP_DIV, 200, 80, 400)     /* null move: reduction + (eval - beta) / DIV (up to 3) */ \
+  X(T_RAZOR, 250, 100, 500)      /* razoring: margin per ply */ \
+  X(T_FUT_A, 90, 30, 200)        /* futility: eval + A + B * depth <= alpha */ \
+  X(T_FUT_B, 90, 30, 200) \
+  X(T_SEEQ, 25, 5, 80)           /* SEE pruning of quiet moves: -Q * depth^2 */ \
+  X(T_SEEC, 90, 30, 200)         /* SEE pruning of captures: -C * depth */ \
+  X(T_SE_M, 2, 1, 5)             /* singular extension: tt score - M * depth */ \
+  X(T_QDELTA, 200, 50, 400)      /* quiescence delta pruning */ \
+  X(T_LMR_B, 75, 0, 200)         /* LMR table: B/100 + ln d * ln m / (D/100) */ \
+  X(T_LMR_D, 225, 150, 350) \
+  X(T_ASP, 20, 8, 60)            /* aspiration window */ \
+  X(T_HB_M, 16, 4, 48)           /* history bonus: M * depth^2, at most C */ \
+  X(T_HB_C, 1600, 400, 4000) \
+  X(T_HIST_PRUNE, 6000, 1000, 16000)   /* history pruning: below -P * depth */ \
+  X(T_LMR_HDIV, 12000, 4000, 30000)    /* LMR: reduction - history / DIV */ \
+  X(T_SEEORD, 50, 0, 150)        /* move order: a capture with SEE >= -ORD is a good one */
+#ifdef TUNE
+#define TUNE_DECL(n, v, lo, hi) static int n = v;
+#else
+#define TUNE_DECL(n, v, lo, hi) enum { n = v };
 #endif
-#ifndef LMR_HDIV
-#define LMR_HDIV 12000
-#endif
+TUNE_LIST(TUNE_DECL)
+#define HIST_PRUNE T_HIST_PRUNE
+#define LMR_HDIV T_LMR_HDIV
 static i16 contHist[CH_N][CH_N];
 static i16 capHist[CH_N][6];
 #define CORR_N 16384
@@ -746,7 +770,7 @@ static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, in
     int cap = M_SPEC(m) == 1 ? PAWN : p->board[M_TO(m)] == EMPTY ? -1 : TYPE(p->board[M_TO(m)]);
     if (cap >= 0 || M_PROMO(m) == 4) {
       int v = (cap >= 0 ? MVV[cap] * 16 + capHist[p->board[M_FROM(m)] * 64 + M_TO(m)][cap] / 8 : 0) - TYPE(p->board[M_FROM(m)]) + (M_PROMO(m) == 4 ? 8000 : 0);
-      sc[i] = see_ge(p, m, -50) ? (1 << 28) + v : -(1 << 20) + v;
+      sc[i] = see_ge(p, m, -T_SEEORD) ? (1 << 28) + v : -(1 << 20) + v;
     } else if (m == killers[ply][0]) sc[i] = (1 << 27);
     else if (m == killers[ply][1]) sc[i] = (1 << 27) - 1;
     else if (m == cm) sc[i] = (1 << 26);
@@ -807,7 +831,7 @@ static int qsearch(Pos *p, int alpha, int beta, int ply) {
     if (!chk) {
       if (sc[i] < (1 << 28) && m != ttm) continue;            /* losing capture */
       int cap = M_SPEC(m) == 1 ? PAWN : TYPE(p->board[M_TO(m)]);
-      if (!M_PROMO(m) && stand + SEEV[cap] + 200 <= alpha) continue;   /* delta */
+      if (!M_PROMO(m) && stand + SEEV[cap] + T_QDELTA <= alpha) continue;   /* delta */
     }
     moveStack[ply] = m; pieceStack[ply] = p->board[M_FROM(m)];
     make_move(p, m);
@@ -868,10 +892,10 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
 
   if (!pvNode && !chk && !excluded) {
     /* reverse futility */
-    if (depth <= 8 && ev - 75 * (depth - improving) >= beta && ev < MATE_IN_MAX) return ev;
+    if (depth <= 8 && ev - T_RFP * (depth - improving) >= beta && ev < MATE_IN_MAX) return ev;
     /* null move */
-    if (depth >= 3 && ev >= beta && staticEvalStack[ply] >= beta - 20 * depth + 160 && non_pawn(p, p->side) && (ply == 0 || moveStack[ply - 1] != 0)) {
-      int R = 3 + depth / 3 + ((ev - beta) / 200 < 3 ? (ev - beta) / 200 : 3);
+    if (depth >= 3 && ev >= beta && staticEvalStack[ply] >= beta - T_NMP_A * depth + T_NMP_B && non_pawn(p, p->side) && (ply == 0 || moveStack[ply - 1] != 0)) {
+      int R = 3 + depth / 3 + ((ev - beta) / T_NMP_DIV < 3 ? (ev - beta) / T_NMP_DIV : 3);
       moveStack[ply] = 0; pieceStack[ply] = 0;
       make_null(p);
       int s = -search(p, -beta, -beta + 1, depth - R, ply + 1, !cutNode, 0);
@@ -880,7 +904,7 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
       if (s >= beta) return s >= MATE_IN_MAX ? beta : s;
     }
     /* razoring */
-    if (depth <= 3 && ev + 250 * depth < alpha) {
+    if (depth <= 3 && ev + T_RAZOR * depth < alpha) {
       int s = qsearch(p, alpha, beta, ply);
       if (s < alpha) return s;
     }
@@ -947,14 +971,14 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
         if (!pvNode && !chk && depth <= 8 && lgv > (3 + depth * depth) / (2 - improving)) continue;   /* late move pruning */
         if (!pvNode && depth <= 4 && m != killers[ply][0] && m != killers[ply][1] && qh < -HIST_PRUNE * depth) continue;   /* history pruning */
         int lmrD = depth - 1 - lmrTable[depth < 63 ? depth : 63][lgv < 63 ? lgv : 63];
-        if (!chk && lmrD <= 8 && ev + 90 + 90 * lmrD <= alpha) continue;                        /* futility */
-        if (lmrD <= 8 && !see_ge(p, m, -25 * lmrD * lmrD)) continue;
-      } else if (depth <= 6 && !see_ge(p, m, -90 * depth)) continue;
+        if (!chk && lmrD <= 8 && ev + T_FUT_A + T_FUT_B * lmrD <= alpha) continue;                        /* futility */
+        if (lmrD <= 8 && !see_ge(p, m, -T_SEEQ * lmrD * lmrD)) continue;
+      } else if (depth <= 6 && !see_ge(p, m, -T_SEEC * depth)) continue;
     }
     /* singular extension */
     int ext = 0;
     if (ply > 0 && m == ttm && !excluded && depth >= 7 && e->depth >= depth - 3 && (e->flag == TT_LOWER || e->flag == TT_EXACT) && ttScore > -MATE_IN_MAX && ttScore < MATE_IN_MAX) {
-      int sb = ttScore - 2 * depth;
+      int sb = ttScore - T_SE_M * depth;
       int s = search(p, sb - 1, sb, (depth - 1) / 2, ply, cutNode, m);
       if (stopFlag) return 0;
       if (s < sb) ext = 1;
@@ -998,7 +1022,7 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
         alpha = s; bestMove = m;
         if (pvNode) { pvTable[ply][ply] = m; for (int j = ply + 1; j < pvLen[ply + 1]; j++) pvTable[ply][j] = pvTable[ply + 1][j]; pvLen[ply] = pvLen[ply + 1] > ply + 1 ? pvLen[ply + 1] : ply + 1; }
         if (s >= beta) {
-          int bonus = depth * depth * 16; if (bonus > 1600) bonus = 1600;
+          int bonus = depth * depth * T_HB_M; if (bonus > T_HB_C) bonus = T_HB_C;
           if (isQuiet) {
             int *h = &history[p->side][M_FROM(m)][M_TO(m)]; *h += bonus - *h * bonus / 16384;
             if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus);
@@ -1098,8 +1122,17 @@ EXPORT(res_nodes) double res_nodes(void) { return resNodes; }
 
 static double ln_(double x) { /* natural log for x >= 1 without libm */ int k = 0; while (x > 2) { x /= 2; k++; } double y = (x - 1) / (x + 1), y2 = y * y, s = 0, t = y; for (int i = 1; i < 40; i += 2) { s += t / i; t *= y2; } return 2 * s + k * 0.69314718055994530942; }
 static void init_search_tables(void) {
-  for (int d = 0; d < 64; d++) for (int m = 0; m < 64; m++) lmrTable[d][m] = (d && m) ? (int)(0.75 + ln_(d) * ln_(m) / 2.25) : 0;
+  for (int d = 0; d < 64; d++) for (int m = 0; m < 64; m++) lmrTable[d][m] = (d && m) ? (int)(T_LMR_B / 100.0 + ln_(d) * ln_(m) / (T_LMR_D / 100.0)) : 0;
 }
+#ifdef TUNE
+/* (tools/spsa/) set a search number by its name (T_ left out); 0: no such name */
+static int str_eq_(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static int set_param(const char *name, int v) {
+#define TUNE_SET(n, d, lo, hi) if (str_eq_(name, #n + 2)) { n = v < lo ? lo : v > hi ? hi : v; init_search_tables(); return 1; }
+  TUNE_LIST(TUNE_SET)
+  return 0;
+}
+#endif
 EXPORT(new_game) void new_game(void) { tt_clear(); memset(history, 0, sizeof history); memset(counterMove, 0, sizeof counterMove);
   memset(contHist, 0, sizeof contHist); memset(capHist, 0, sizeof capHist); memset(corrPawn, 0, sizeof corrPawn); memset(corrNp, 0, sizeof corrNp);
 #ifdef MT
@@ -1135,7 +1168,7 @@ EXPORT(think) int think(double softMs, double hardMs, int maxDepth, double nodeL
 #endif
   for (int d = d0; d <= maxDepth; d += dStep) {
     selDepth = 0;
-    int delta = 20, alpha = -INF, beta = INF, s;
+    int delta = T_ASP, alpha = -INF, beta = INF, s;
     if (d >= 4) { alpha = prevScore - delta; beta = prevScore + delta; }
     for (;;) {
       s = search(&P, alpha, beta, d, 0, 0, 0);
@@ -1249,7 +1282,7 @@ static void spLoad(const SPt *y) {
 /* a quiet move that cut off: the loop's bonus (history, killer, counter move) in this thread's own tables */
 static void spCutBonus(const Pos *p, int m, int depth, int ply) {
   if (!m || M_SPEC(m) == 1 || p->board[M_TO(m)] != EMPTY || M_PROMO(m) == 4) return;
-  int bonus = depth * depth * 16; if (bonus > 1600) bonus = 1600;
+  int bonus = depth * depth * T_HB_M; if (bonus > T_HB_C) bonus = T_HB_C;
   int *h = &history[p->side][M_FROM(m)][M_TO(m)]; *h += bonus - *h * bonus / 16384;
   if (killers[ply][0] != m) { killers[ply][1] = killers[ply][0]; killers[ply][0] = m; }
   if (ply > 0 && moveStack[ply - 1]) counterMove[pieceStack[ply - 1]][M_TO(moveStack[ply - 1])] = m;
@@ -1269,9 +1302,9 @@ static int spSearch(SPt *s, int i, int a) {
       if (!pvNode && !chk && depth <= 8 && legal > (3 + depth * depth) / (2 - improving)) return SP_SKIP;
       if (!pvNode && depth <= 4 && m != s->km0 && m != s->km1 && qh < -HIST_PRUNE * depth) return SP_SKIP;
       int lmrD = depth - 1 - lmrTable[depth < 63 ? depth : 63][legal < 63 ? legal : 63];
-      if (!chk && lmrD <= 8 && ev + 90 + 90 * lmrD <= a) return SP_SKIP;
-      if (lmrD <= 8 && !see_ge(p, m, -25 * lmrD * lmrD)) return SP_SKIP;
-    } else if (depth <= 6 && !see_ge(p, m, -90 * depth)) return SP_SKIP;
+      if (!chk && lmrD <= 8 && ev + T_FUT_A + T_FUT_B * lmrD <= a) return SP_SKIP;
+      if (lmrD <= 8 && !see_ge(p, m, -T_SEEQ * lmrD * lmrD)) return SP_SKIP;
+    } else if (depth <= 6 && !see_ge(p, m, -T_SEEC * depth)) return SP_SKIP;
   }
   moveStack[ply] = m; pieceStack[ply] = p->board[M_FROM(m)];
   make_move(p, m);
