@@ -83,7 +83,13 @@
       if (r.cssRules && !(r instanceof CSSKeyframesRule)) rules(r.cssRules);   // @media / @supports / @layer
       const st = r.style; if (!st || !(r instanceof CSSStyleRule)) continue;
       if (/data-skin|skdark|atlas-skin|skui/.test(r.selectorText)) continue;   // (already written for the skins)
-      const nv = rewrite(st.cssText); if (nv) st.cssText = nv;   // (one parse per rule; most rules hold no colour and are skipped at once)
+      const tx = st.cssText; if (tx.indexOf('#') < 0 && tx.indexOf('rgb') < 0) continue;   // (most rules hold no colour at all)
+      // property by property, never cssText = … : a shorthand holding var() (body{background:var(--cream)}) serializes its longhands
+      // as empty, and writing the text back dropped them (the cream page went white once a skin had been worn, 2026-12-08)
+      for (let j = 0; j < st.length; j++) {
+        const p = st[j], v = st.getPropertyValue(p); if (!v) continue;
+        const nv = rewrite(v); if (nv) st.setProperty(p, nv, st.getPropertyPriority(p));
+      }
     }
   }
   function sheet(s) {
