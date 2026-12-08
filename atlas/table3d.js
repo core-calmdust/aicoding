@@ -872,8 +872,8 @@
       // the base and the rim (2026-12-09 ユーザー「枠とメモリは宇宙船とか宇宙ステーションをイメージした感じに」): a spacecraft's hull — pale
       // titanium plates with their seams, rivets and a few stencilled markings, round the well a dark instrument strip with its scale lit
       // cyan like a ship's display, a lit cyan line in the hull's edge, and at the corners sensor pods with a ring light
-      const lacq = M({ color: 0x2a2f38, roughness: .45, metalness: .5 }), wall = M({ color: 0x0d1018, roughness: .35, metalness: .4 });
-      const ti = M({ color: 0xb9c0ca, metalness: .65, roughness: .3, clearcoat: .4, clearcoatRoughness: .2 }), tiD = M({ color: 0x5b6370, metalness: .7, roughness: .32 });
+      const lacq = M({ color: 0xd8dbe0, roughness: .85 }), wall = M({ color: 0x0d1018, roughness: .35, metalness: .4 });
+      const ti = M({ color: 0xeef0f2, roughness: .82, metalness: 0 }), tiD = M({ color: 0xa9aeb6, roughness: .78, metalness: 0 });   // (white matte paint, a grey for the trims)
       const led = M({ color: 0x3fd8ff, emissive: 0x19c8ff, emissiveIntensity: 1.25, roughness: .3, bump: false }), amb = M({ color: 0xffd08a, emissive: 0xffa53a, emissiveIntensity: 1.4, roughness: .3, bump: false });
       const brass = ti, brassD = tiD;   // (the lamps' cups and rims: the same hull metal)
       g.add(mesh(RB(W, .05, W, .02, 2), lacq, 0, .025, 0));
@@ -883,28 +883,31 @@
       // canvas is what glows (the scale, the indicator lights, the markings' light)
       const E0 = WH + .03, E1 = WH + .27, hull = (glow) => (c, w, h) => {
         const k = w / W, X = v => w / 2 + v * k, box = (e, f) => c.fillRect(X(-e), X(-e), 2 * e * k, 2 * e * k);
-        c.fillStyle = glow ? '#000' : '#c3c9d2'; c.fillRect(0, 0, w, h);
+        c.fillStyle = glow ? '#000' : '#e9ebee'; c.fillRect(0, 0, w, h);
         if (!glow) {
-          // the plates: one per lamp along each side, split at the lamps' gaps and at the corners; each a slightly different shade
+          // (2026-12-09 ユーザー「チタンよりも白い感じ…テカテカしてなくてマット」, with a photo of a spacecraft's white thermal skin): white
+          // matte plates, one per lamp along each side, each a hair different; thin grey seams, a few access panels, brown-gold seam
+          // tapes along the main joints (as on the craft), a fine grain of the paint
           const seams = []; for (let i = 0; i <= N; i++) seams.push((i - N / 2) * u);
           let s = 3; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
-          for (let a = 0; a < seams.length - 1; a++) for (const sd of [-1, 1]) { const v0 = seams[a], v1 = seams[a + 1], sh = 188 + Math.round(rr() * 22);
-            c.fillStyle = `rgb(${sh},${sh + 5},${sh + 12})`; c.fillRect(X(v0), X(sd < 0 ? -W / 2 : E1), (v1 - v0) * k, (W / 2 - E1) * k); c.fillRect(X(sd < 0 ? -W / 2 : E1), X(v0), (W / 2 - E1) * k, (v1 - v0) * k); }
-          const cg = c.createLinearGradient(0, 0, w, h); cg.addColorStop(0, 'rgba(255,255,255,.14)'); cg.addColorStop(1, 'rgba(0,10,30,.16)'); c.fillStyle = cg; c.fillRect(0, 0, w, h);
-          // seams: a dark groove with a bright lip
-          const seam = (x0, y0, x1, y1) => { c.strokeStyle = 'rgba(40,46,58,.75)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 1.5, y0 + 1.5); c.lineTo(x1 + 1.5, y1 + 1.5); c.stroke(); };
+          for (let a = 0; a < seams.length - 1; a++) for (const sd of [-1, 1]) { const v0 = seams[a], v1 = seams[a + 1], sh = 228 + Math.round(rr() * 16);
+            c.fillStyle = `rgb(${sh},${sh + 2},${sh + 4})`; c.fillRect(X(v0), X(sd < 0 ? -W / 2 : E1), (v1 - v0) * k, (W / 2 - E1) * k); c.fillRect(X(sd < 0 ? -W / 2 : E1), X(v0), (W / 2 - E1) * k, (v1 - v0) * k); }
+          const id = c.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (rr() - .5) * 7; d[i] += n; d[i + 1] += n; d[i + 2] += n; } c.putImageData(id, 0, 0);
+          const seam = (x0, y0, x1, y1) => { c.strokeStyle = 'rgba(110,116,126,.55)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
           seams.forEach(v => { for (const sd of [-1, 1]) { const a = sd < 0 ? -W / 2 : E1, b = sd < 0 ? -E1 : W / 2; seam(X(v), X(a), X(v), X(b)); seam(X(a), X(v), X(b), X(v)); } });
-          [E1, W / 2 - .2].forEach(e => { c.strokeStyle = 'rgba(40,46,58,.7)'; c.lineWidth = 2.4; c.strokeRect(X(-e), X(-e), 2 * e * k, 2 * e * k); });
-          // rivets along the plates' edges
-          for (let i = 0; i < 4; i++) for (let t = -W / 2 + .3; t < W / 2 - .2; t += .22) { const d = W / 2 - .1, x = [t, d, t, -d][i], y = [-d, t, d, t][i];
-            c.fillStyle = 'rgba(70,78,92,.8)'; c.beginPath(); c.arc(X(x) + .8, X(y) + .8, 3, 0, 7); c.fill(); c.fillStyle = 'rgba(238,242,248,.95)'; c.beginPath(); c.arc(X(x), X(y), 2.2, 0, 7); c.fill(); }
-          // hazard stripes at the corners, under the pods
-          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { c.save(); c.translate(X(sx * LR), X(sy * LR)); c.beginPath(); c.rect(-.5 * k, -.5 * k, k, k); c.clip();
-            c.fillStyle = '#f2c230'; c.fillRect(-.5 * k, -.5 * k, k, k); c.fillStyle = '#2a2d33'; for (let q = -10; q < 10; q++) { c.beginPath(); c.moveTo(q * 22, -.5 * k); c.lineTo(q * 22 + 11, -.5 * k); c.lineTo(q * 22 + 11 - k, .5 * k); c.lineTo(q * 22 - k, .5 * k); c.fill(); }
-            c.restore(); });
-          // stencilled markings
-          c.fillStyle = 'rgba(52,60,74,.75)'; c.font = '700 22px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText('BH-06 · DEEP FIELD ARRAY', w / 2, X(-W / 2 + .14)); c.fillText('SECTOR 12 · 28 · 35', w / 2, X(W / 2 - .14));
+          // access panels: a thin outline with rounded corners and four screws, on a few plates
+          for (let i = 0; i < 6; i++) { const sd = i % 4, t = ((i * 37) % N - (N - 1) / 2) * u, dd = (E1 + W / 2) / 2 + .1, x = [t, dd, t, -dd][sd], y = [-dd, t, dd, t][sd], pw = (sd % 2 ? .32 : .62) * k, ph = (sd % 2 ? .62 : .32) * k;
+            c.strokeStyle = 'rgba(120,126,136,.6)'; c.lineWidth = 1.4; c.beginPath(); c.roundRect ? c.roundRect(X(x) - pw / 2, X(y) - ph / 2, pw, ph, 6) : c.rect(X(x) - pw / 2, X(y) - ph / 2, pw, ph); c.stroke();
+            c.fillStyle = 'rgba(120,126,136,.7)'; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { c.beginPath(); c.arc(X(x) + a * (pw / 2 - 6), X(y) + b * (ph / 2 - 6), 1.8, 0, 7); c.fill(); }); }
+          // the seam tapes: brown-gold foil along the outer joint and the corner joints, a little uneven, its edges a shade darker
+          const tape = (x0, y0, x1, y1, tw) => { c.lineCap = 'butt'; c.strokeStyle = '#8a6136'; c.lineWidth = tw + 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+            c.strokeStyle = '#b88a52'; c.lineWidth = tw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+            c.strokeStyle = 'rgba(255,226,170,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+          const e = W / 2 - .2; [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]].forEach(([a, b, c2, d2]) => tape(X(a), X(b), X(c2), X(d2), 7));
+          [-N / 2 * u, N / 2 * u].forEach(v => { tape(X(v), X(-W / 2), X(v), X(-E1), 6); tape(X(v), X(E1), X(v), X(W / 2), 6); tape(X(-W / 2), X(v), X(-E1), X(v), 6); tape(X(E1), X(v), X(W / 2), X(v), 6); });
+          // stencilled markings, dark grey
+          c.fillStyle = 'rgba(70,76,88,.7)'; c.font = '700 20px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('BH-06 · DEEP FIELD ARRAY', w / 2, X(-W / 2 + .1)); c.fillText('SECTOR 12 · 28 · 35', w / 2, X(W / 2 - .1));
         }
         // the instrument strip round the well: dark glass, its scale lit cyan (every 10th long, every 5th middle), indicator lights
         if (!glow) { c.fillStyle = '#121a26'; box(E1); c.fillStyle = '#0a0f18'; box(E0 + .02); }
@@ -923,12 +926,16 @@
       };
       const hullT = canvasTex('bhHull', 1024, 1024, hull(false)), hullE = canvasTex('bhHullE', 1024, 1024, hull(true));
       [hullT, hullE].forEach(t => { t.repeat.set(1 / W, 1 / W); t.offset.set(.5, .5); });
-      const enM = M({ map: hullT, emissive: 0xffffff, emissiveMap: hullE, emissiveIntensity: 1, metalness: .45, roughness: .34, clearcoat: .5, clearcoatRoughness: .15, bump: false });
+      const enM = M({ map: hullT, emissive: 0xffffff, emissiveMap: hullE, emissiveIntensity: 1, metalness: 0, roughness: .84, bump: false });
       const band = new TT.ExtrudeGeometry(ring(W / 2, WH, .35), { depth: TOP - .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 10 });
       const bm = mesh(band, [enM, wall], 0, .04, 0); bm.rotation.x = -Math.PI / 2; g.add(bm);
       // the hull's edge: a dark metal skirt, a lit cyan line, a titanium cap; the well's lip a thin metal frame with its own cyan glow
       const mould = (o, i, y, d, m, r = .42) => { const ge = new TT.ExtrudeGeometry(ring(o, i, r), { depth: d, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: 12 }), me = mesh(ge, m, 0, y, 0); me.rotation.x = -Math.PI / 2; g.add(me); return me; };
-      mould(W / 2 + .3, W / 2 - .02, .02, .2, tiD); mould(W / 2 + .33, W / 2 - .02, .23, .07, led).castShadow = false; mould(W / 2 + .3, W / 2 - .02, .31, .15, ti); mould(W / 2 + .1, W / 2 - .06, .46, .05, tiD);
+      // the skirt wrapped in thermal blanket foil (crinkled, silver-gold), as at the foot of the craft
+      const foilT = canvasTex('bhFoil', 512, 512, (c, w, h) => { c.fillStyle = '#ddd6c4'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = rnd() * w, y = rnd() * h, r = 6 + rnd() * 26, a = rnd() * 6.28, l = 190 + Math.round(rnd() * 65);
+        c.fillStyle = `rgba(${l},${l - 6},${l - 24},.5)`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a + 2.2) * r * .7, y + Math.sin(a + 2.2) * r * .7); c.closePath(); c.fill(); } });
+      foilT.wrapS = foilT.wrapT = TT.RepeatWrapping; foilT.repeat.set(.9, .9);
+      mould(W / 2 + .3, W / 2 - .02, .02, .2, M({ color: 0xffffff, map: foilT, metalness: .3, roughness: .42, clearcoat: .3, bumpScale: .02 })); mould(W / 2 + .33, W / 2 - .02, .23, .07, led).castShadow = false; mould(W / 2 + .3, W / 2 - .02, .31, .15, ti); mould(W / 2 + .1, W / 2 - .06, .46, .05, tiD);
       { const lip = new TT.ExtrudeGeometry(ring(WH + .1, WH, .04), { depth: .05, bevelEnabled: true, bevelThickness: .02, bevelSize: .015, bevelSegments: 2 }), lm = mesh(lip, tiD, 0, TOP + .02, 0); lm.rotation.x = -Math.PI / 2; g.add(lm);
         const ll = new TT.ExtrudeGeometry(ring(WH + .015, WH - .005, .02), { depth: .012, bevelEnabled: false }), lt = mesh(ll, led, 0, TOP + .075, 0); lt.rotation.x = -Math.PI / 2; lt.castShadow = false; g.add(lt); }
       // the corners: sensor pods (an eight-sided housing, a lit ring, a dark lens)
