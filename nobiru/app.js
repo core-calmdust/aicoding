@@ -468,12 +468,13 @@ const MEDAL_PX = {
   crab: '................|.#.#........#.#.|.###........###.|..#..........#..|..#..#....#..#..|...#.#....#.#...|...##########...|..############..|..############..|...##########...|..#.#.#..#.#.#..|.#..#.#..#.#..#.|................|................|................|................',
   capsule: '................|.....######.....|...##########...|..##..########..|..#..#########..|.##############.|.##############.|................|.##############.|.##############.|..############..|..############..|...##########...|.....######.....|................|................',
 };
+MEDAL_PX.none = '';   // a plain coin (the month medals carry their number)
 const ACH_PX = { c: 'eel', s: 'star', p: 'pearl', l: 'chest', d: 'fish', k: 'bubbles', cal: 'jelly', rk: 'crown', face: 'octo', rar: 'shell', stamp: 'crab', gacha: 'capsule' };
 const medalArt = (() => {
   const N = 28, ring = f => { let d = ''; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot(x + .5 - 14, y + .5 - 14), a = Math.atan2(y + .5 - 14, x + .5 - 14) * 180 / Math.PI; if (f(r, a)) d += `M${x} ${y}h1v1h-1z`; } return d; };
   const O = ring(r => r > 12.3 && r <= 13.3), R = ring(r => r > 10.3 && r <= 12.3), F = ring(r => r <= 10.3), H = ring((r, a) => r > 10.3 && r <= 12.3 && a > -150 && a < -110);
   const cache = {};
-  return k => cache[k] || (cache[k] = (() => { let ic = ''; (MEDAL_PX[k] || MEDAL_PX.star).split('|').forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') ic += `M${x + 6} ${y + 6}h1v1h-1z`; });
+  return k => cache[k] || (cache[k] = (() => { let ic = ''; (k in MEDAL_PX ? MEDAL_PX[k] : MEDAL_PX.star).split('|').forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') ic += `M${x + 6} ${y + 6}h1v1h-1z`; });
     return `<svg class="pxm" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true"><path class="mo" d="${O}"/><path class="mr" d="${R}"/><path class="mf" d="${F}"/><path class="mh" d="${H}"/><path class="mi" d="${ic}"/></svg>`; })());
 })();
 // the same creatures as small one-colour marks (the achievement tabs, the records)
@@ -607,7 +608,7 @@ function monthCal() {
     h += `<span class="dd${k === today() ? ' td' : ''}${fut ? ' fut' : ''}${n === 3 ? ' all' : ''}"><em>${d}</em><span class="ddots">${['e', 'm', 'h'].map(x => `<i class="${r[x] ? 'on' : ''}"></i>`).join('')}</span></span>`; }
   // この月の実績 (まいにち数独's row): 3 days / 7 days / the whole month in a row; the colour = the level kept up (bronze かんたん · silver ふつう · gold むずかしい)
   const mm = M && M.monthMedals ? M.monthMedals(ymd(first).slice(0, 7)) : null;
-  const med = mm ? `<div class="mmed"><b>${esc(t('m.title'))}</b><div>${[['3', '3'], ['7', '7'], ['all', String(days)]].map(([k, n]) => `<span class="mm${mm[k] ? ' on t' + mm[k] : ''}" title="${esc(t('m.' + k))}"><i>${n}</i><small>${esc(t('m.' + k + 's'))}</small></span>`).join('')}</div></div>` : '';
+  const med = mm ? `<div class="mmed"><b>${esc(t('m.title'))}</b><div>${[['3', '3'], ['7', '7'], ['all', String(days)]].map(([k, n]) => `<span class="mm${mm[k] ? ' on t' + mm[k] : ''}" title="${esc(t('m.' + k))}"><span class="mmc medal t${Math.max(0, (mm[k] || 1) - 1)}${mm[k] ? ' done' : ' lock'}">${medalArt('none')}<i>${n}</i></span><small>${esc(t('m.' + k + 's'))}</small></span>`).join('')}</div></div>` : '';
   return h + `</div>${med}<p class="mnote">${esc(t('cal.note'))}</p>`;
 }
 function renderDailyTab() {
@@ -1227,6 +1228,7 @@ function openModal(html, cls) {
 function closeModal(how) {
   closeLangPick();
   const w = $('#mw'); w.classList.remove('on'); w.hidden = true; $('#mBody').innerHTML = '';
+  if (syncPend) setTimeout(syncedReload, 0);
   if (how === 'pop' || how === true) { mHist = false; return; }   // closed by the back button (also the screen history's popstate: closeModal(true))
   clearTimeout(mBackT);
   if (mHist) mBackT = setTimeout(() => { if ($('#mw').hidden && mHist) { mHist = false; if (history.state && history.state.mTop === mId) { mSkipPop = Date.now(); window.__mPend = (window.__mPend || 0) + 1; history.back(); } } }, 90);
@@ -1301,9 +1303,16 @@ function wireSync() {
 }
 function redrawSync() { const e = $('#sSync'); if (e) { e.outerHTML = syncBox(); wireSync(); } }
 // the account wrote newer saves (another device): read them again, unless a stage is being played (then the next visit does)
+// (2026-12-09 ユーザー「実績を開くと書き直しが入る」: opening the achievements saves, the account synced a moment later and the home was drawn
+// again behind the open box) only when the saves really changed, and never under an open box: then once it closes
+var syncPend = false;
 function syncedReload() {
   if (document.body.dataset.screen === 'play') return;
-  try { DB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); DD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return; }
+  if (!$('#mw').hidden) { syncPend = true; return; }
+  syncPend = false;
+  let nDB, nDD; try { nDB = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); nDD = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; nDD.days = nDD.days || {}; } catch (e) { return; }
+  if (JSON.stringify(nDB) === JSON.stringify(DB) && JSON.stringify(nDD) === JSON.stringify(DD)) return;
+  DB = nDB; DD = nDD;
   if (STAGES && document.body.dataset.screen === 'home') renderHome();
 }
 addEventListener('atlas-synced', syncedReload);

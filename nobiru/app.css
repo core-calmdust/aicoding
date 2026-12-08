@@ -2843,3 +2843,18 @@ html body .bar i[style*="height:0"]{box-shadow:none}
 html body .abar i{border-radius:0!important;background:repeating-linear-gradient(90deg,#f08a3c 0 9px,#fff1e2 9px 12px)!important}
 body[data-aq=night] .abar i{background:repeating-linear-gradient(90deg,#ff9a5c 0 9px,#ffe3cc 9px 12px)!important}
 html body .abar{border-radius:0!important}
+/* the month's calendar in dots (2026-12-09 ユーザー「カレンダーの数字、月の実績ボックスなどがドット感ない」): pixel type, square cells with a
+   one-dot frame, flat fills; the month medals are the pixel coins of the achievements with their number on them */
+html body .mcal .dd{border-radius:0!important;background:color-mix(in srgb,var(--soft) 45%,var(--card));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--line) 70%,transparent)}
+html body .mcal .dd.blank{background:none;box-shadow:none}
+html body .mcal .dd em,html body .mcal .wd,html body .mch b{font-family:'DotGothic16','Pixelify Sans',monospace!important;font-weight:400!important;letter-spacing:0}
+html body .mcal .dd em{font-size:var(--fs-2)!important;line-height:1}
+html body .mcal .dd.all{background:color-mix(in srgb,var(--acc) 24%,var(--card))!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 3px 0 2px rgba(255,255,255,.35)}
+html body .mcal .dd.td{box-shadow:inset 0 0 0 3px var(--acc)!important}
+html body .mcal .dd .ddots i{border-radius:0!important}
+body[data-aq=night] .mcal .dd{background:color-mix(in srgb,#1a2a48 80%,transparent);box-shadow:inset 0 0 0 2px #2a3d62}
+body[data-aq=night] .mcal .dd.all{background:#1d4766!important;box-shadow:inset 0 0 0 2px #3c86b0,inset 0 3px 0 2px rgba(127,233,255,.12)}
+.mm .mmc{position:relative;display:block;width:42px;height:42px}
+.mm .mmc i{position:absolute;inset:0;display:grid;place-items:center;width:auto;height:auto;background:none!important;box-shadow:none!important;border-radius:0!important;font:400 var(--fs-2)/1 'DotGothic16','Pixelify Sans',monospace!important;color:var(--mi)!important;text-shadow:none!important}
+.mm .mmc.lock i{color:#9aa8b2!important}body[data-aq=night] .mm .mmc.lock i{color:#6d7c9c!important}
+.mm small{font-family:'DotGothic16','Pixelify Sans',monospace}
