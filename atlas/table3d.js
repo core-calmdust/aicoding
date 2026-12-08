@@ -890,31 +890,104 @@
       pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35; pen.position.set(W / 2 + 1.15, .16, .6); g.add(pen);
       return g;
     },
-    nobiru() {   // にょろろんアナゴン (2026-12-05; was のびのびニャロロン): a night-aquarium tank — a rock-blue frame, a floor of sand in two
-      // tones, two rocks — and Anagon the garden eel lying through it out of its burrow: one tube of orange and white bands (a short
-      // rounded piece a cell, joins between), a round head a little wider than the tube with bead eyes and pink cheeks, two small fins,
-      // the sand it has passed glowing pale teal; the rest still to fill
-      const TT = T(), g = new TT.Group(), C = 1.25, n = 5, fh = .62, fw = .55, W = n * C;
-      const rim = M({ color: 0x6f8fb8, roughness: .6 }), rock = M({ color: 0x7d93ad, roughness: .7 }), fl1 = M({ color: 0xd9bd8a, roughness: .9 }), fl2 = M({ color: 0xcfb27e, roughness: .9 }), glow = M({ color: 0xbfe9df, roughness: .7, emissive: 0x2f6f66, emissiveIntensity: .35 });
-      const pos = i => [((i % n) - (n - 1) / 2) * C, (((i / n) | 0) - (n - 1) / 2) * C];
-      [[0, -(W + fw) / 2, W + fw * 2, fw], [0, (W + fw) / 2, W + fw * 2, fw], [-(W + fw) / 2, 0, fw, W], [(W + fw) / 2, 0, fw, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, fh, d, .12), rim, x, fh / 2, z)));
+    nobiru() {   // にょろろんアナゴン (2026-12-08: voxels, like its icon in icons3d.js): a night-aquarium tank built of little cubes, 8 to a cell —
+      // a frame of blue rock (an uneven top, a few corals and sea grass at the back), a floor of sand in two tones with grains, two
+      // boulders — and Anagon the garden eel lying through it out of its burrow: a voxel tube in orange and white bands, round at the
+      // turns, its head raised at the end (bead eyes, pink cheeks, a small mouth, white pectoral fins), the sand it has passed glowing
+      // pale teal, the rest still to fill. One mesh per material, only the visible faces, a soft corner shade (AO) and a little
+      // per-cube variation baked into the vertex colours; ~25k triangles.
+      const TT = T(), g = new TT.Group(), C = 1.25, n = 5, V = C / 8, FR = 5, NX = n * 8 + FR * 2, NY = 24, NZ = NX;
+      const grid = new Uint8Array(NX * NY * NZ), at = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ ? 0 : grid[(y * NZ + z) * NX + x];
+      const pal = [null], palIx = {}, col = (hex, grp = 0) => { const k = hex + ':' + grp; if (!palIx[k]) { palIx[k] = pal.length; pal.push({ c: new TT.Color(hex).convertSRGBToLinear(), grp }); } return palIx[k]; };
+      const set = (x, y, z, c) => { if (x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ) grid[(y * NZ + z) * NX + x] = c; };
+      const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+      const SOLID = 0, BODY = 1, GLOW = 2;
+      // --- the floor: a base of dark rock under one layer of sand (two tones by cell, a few grains), the passed cells glowing
       const DXY = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] }; let c = 20; const cells = [c];
       for (const ch of 'UUUURRRRDDDD') { const d = DXY[ch]; c += d[0] + d[1] * n; cells.push(c); }
-      const lit = new Set(cells);
-      for (let i = 0; i < n * n; i++) { const [x, z] = pos(i); g.add(mesh(new TT.BoxGeometry(C, .18, C), lit.has(i) && i !== cells[0] ? glow : ((i % n) + ((i / n) | 0)) & 1 ? fl2 : fl1, x, .09, z)); }
-      [6, 17].forEach(i => { const [x, z] = pos(i); g.add(mesh(RB(C * .92, fh, C * .92, .22), rock, x, fh / 2, z)); });
-      // the burrow at the start
-      { const [x, z] = pos(cells[0]); g.add(mesh(new TT.CylinderGeometry(.5, .56, .06, 24), M({ color: 0xead6ab, roughness: .9 }), x, .2, z)); g.add(mesh(new TT.CylinderGeometry(.34, .34, .07, 20), M({ color: 0x2a2026, roughness: 1 }), x, .21, z)); }
-      const orange = M({ color: 0xf39a5a, roughness: .45, clearcoat: .4 }), white = M({ color: 0xfff4ea, roughness: .45, clearcoat: .4 }), Y = .18 + .26, tw = C * .62;
-      cells.slice(0, -1).forEach((i, k) => { const [x, z] = pos(i); g.add(mesh(RB(tw, .52, tw, .24), k % 3 === 1 ? white : orange, x, Y, z));
-        const j = cells[k + 1], [x2, z2] = pos(j); g.add(mesh(RB(Math.abs(x2 - x) + tw * .7, .46, Math.abs(z2 - z) + tw * .7, .2), k % 3 === 2 ? white : orange, (x + x2) / 2, Y - .02, (z + z2) / 2)); });
-      const [hx, hz] = pos(cells[cells.length - 1]), head = new TT.Group();
-      head.add(mesh(new TT.SphereGeometry(C * .44, 24, 18), orange, 0, .5, 0));
-      const eye = M({ color: 0x2f2a36, roughness: .25, clearcoat: .8 }), cheek = M({ color: 0xf2a3b4, roughness: .6 });
-      [-1, 1].forEach(s => { head.add(mesh(new TT.SphereGeometry(.075, 12, 10), eye, s * .19, .66, .47)); head.add(mesh(new TT.SphereGeometry(.07, 10, 8), cheek, s * .33, .54, .42));
-        head.add(mesh(RB(.22, .08, .3, .04), white, s * .5, .3, -.35)); });   // eyes, cheeks, the pectoral fins at the neck
-      head.add(mesh(new TT.TorusGeometry(.07, .02, 6, 12, Math.PI), eye, 0, .52, .52)); head.children[head.children.length - 1].rotation.set(Math.PI, 0, 0);
-      head.position.set(hx, .18, hz); g.add(head);
+      const lit = new Set(cells.slice(1)), ROCKS = [6, 17];
+      const sandA = [0xdcc08e, 0xd3b582, 0xe4cb9c], sandB = [0xd0b07a, 0xc6a56f, 0xdabd8a], glowC = [0xbfe9df, 0xb0e0d4, 0xd2f2ea], base = col(0x40597d);
+      for (let x = FR; x < NX - FR; x++) for (let z = FR; z < NZ - FR; z++) {
+        const ci = ((z - FR) >> 3) * n + ((x - FR) >> 3), r = hash(x, 1, z), k = r < .12 ? 1 : r > .9 ? 2 : 0;
+        set(x, 0, z, base);
+        set(x, 1, z, lit.has(ci) ? col(glowC[k], GLOW) : col((((x - FR) >> 3) + ((z - FR) >> 3)) & 1 ? sandB[k] : sandA[k]));
+      }
+      // --- the frame: blue rock, 5 cubes wide, its top uneven (4–6 high), the top layer lighter; coral and sea grass at the back
+      const rockC = [0x6383ab, 0x6c8cb5, 0x6787b0, 0x7391b9], rockTop = [0x8ba7c9, 0x93aecf, 0x86a3c5];
+      const fh = (x, z) => 4 + Math.round(Math.sin(x * .29 + z * .23) * .55 + Math.sin(x * .13 - z * .19 + 1.3) * .6 + (hash(x >> 2, 7, z >> 2) - .5) * .5);   // gentle swells, no single-cube spikes
+      for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) {
+        if (x >= FR && x < NX - FR && z >= FR && z < NZ - FR) continue;
+        const cx = Math.min(x, NX - 1 - x), cz = Math.min(z, NZ - 1 - z), corner = cx + cz < 2;   // round off the outer corners
+        if (corner) continue;
+        let h = fh(x, z); if (cx === 0 || cz === 0) h -= 1;   // the outer edge a step lower: the frame reads as a rounded rim
+        for (let y = 0; y <= h; y++) set(x, y, z, y === h ? col(rockTop[(hash(x >> 1, y, z >> 1) * 3) | 0]) : col(rockC[(hash(x >> 1, y >> 1, z >> 1) * 4) | 0]));   // (colour in 2-cube patches: stone, not static)
+      }
+      const top = (x, z) => { for (let y = NY - 1; y >= 0; y--) if (at(x, y, z)) return y; return -1; };
+      // coral: a little branching pink fan, an orange tube clump; sea grass: green strands that lean (only on the back and side walls, so the floor stays in view)
+      const coral = (x0, z0, hex, tips) => { const y0 = top(x0, z0) + 1, m = col(hex), m2 = col(tips);
+        [[0, 0, 0], [0, 1, 0], [0, 2, 0], [-1, 2, 0], [-1, 3, 0], [1, 1, 0], [1, 2, 0], [2, 2, 0], [2, 3, 0], [0, 3, 1], [0, 4, 1]].forEach(([dx, dy, dz], i) => set(x0 + dx, y0 + dy, z0 + dz, i > 7 || dy === 3 && dx === -1 ? m2 : m)); };
+      const tubes = (x0, z0) => { [[0, 0, 4], [1, 1, 3], [-1, 1, 2], [1, -1, 2]].forEach(([dx, dz, hh]) => { const y0 = top(x0 + dx, z0 + dz) + 1; for (let y = 0; y < hh; y++) set(x0 + dx, y0 + y, z0 + dz, col(y === hh - 1 ? 0xffd08a : 0xf08a4b)); }); };
+      const grass = (x0, z0, hh, lean) => { const y0 = top(x0, z0) + 1; for (let y = 0; y < hh; y++) { const dx = Math.round(Math.sin(y * .5 + lean) * 1.1); set(x0 + dx, y0 + y, z0, col(y > hh - 3 ? 0x8fd17a : (y & 1) ? 0x4fa866 : 0x5cb470)); } };
+      coral(8, 2, 0xf3a3be, 0xffd2e0); coral(NX - 12, 1, 0xf3a3be, 0xffd2e0); tubes(NX - 3, 12); tubes(2, NZ - 20);
+      grass(3, 3, 9, 0); grass(5, 2, 7, 2); grass(NX - 4, 3, 10, 1); grass(NX - 3, 6, 6, 3); grass(22, 1, 6, 1.5); grass(2, 22, 7, 2.4);
+      // --- two boulders: rounded lumps of blue-grey rock that fill their cells
+      ROCKS.forEach((i, k) => { const x0 = FR + (i % n) * 8, z0 = FR + ((i / n) | 0) * 8;
+        for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) { const dx = (x - 3.5) / 4.1, dz = (z - 3.5) / 4.1, rr = dx * dx + dz * dz; if (rr > 1.02) continue;
+          const h = Math.round(.4 + 5.2 * Math.sqrt(Math.max(0, 1 - rr * (k ? .95 : 1.05))));   // a smooth dome (no stray cubes on top)
+          for (let y = 2; y <= h + 1; y++) set(x0 + x, y, z0 + z, y === h + 1 ? col(rockTop[(hash(x >> 1, y, (z >> 1) + k) * 3) | 0]) : col(rockC[(hash((x >> 1) + k, y >> 1, z >> 1) * 4) | 0])); } });
+      // --- the burrow at the start: a raised ring of pale sand round a dark hole
+      { const x0 = FR + (cells[0] % n) * 8, z0 = FR + ((cells[0] / n) | 0) * 8, pale = col(0xefdcb2), pale2 = col(0xe6d0a2), hole = col(0x2a2026);
+        for (let x = 0; x < 8; x++) for (let z = 0; z < 8; z++) { const d = Math.hypot(x - 3.5, z - 3.5);
+          if (d < 2.4) set(x0 + x, 1, z0 + z, hole); else if (d < 3.9) set(x0 + x, 2, z0 + z, hash(x, 2, z) < .3 ? pale2 : pale); } }
+      // --- Anagon: a tube (radius 2.7 cubes) along the path through the cell centres, banded by the length along it; out of the burrow at
+      // the start, its neck rising at the end to a round head facing the viewer (+z)
+      const cc = i => [FR + (i % n) * 8 + 4, FR + ((i / n) | 0) * 8 + 4], R = 2.7, cy = 2 + R;
+      const P = []; { const [x, z] = cc(cells[0]); P.push([x, -1, z]); }
+      cells.forEach(i => { const [x, z] = cc(i); P.push([x, cy, z]); });
+      const [hx, hz] = cc(cells[cells.length - 1]); P.pop(); P.push([hx, cy, hz - 1.5]); P.push([hx, cy + 3.5, hz + .2]);
+      const segs = []; let L0 = 0; for (let k = 0; k + 1 < P.length; k++) { const a = P[k], b = P[k + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); segs.push({ a, d, l, s: L0 }); L0 += l; }
+      const orange = col(0xf39a5a, BODY), orange2 = col(0xec8c4c, BODY), white = col(0xfff4ea, BODY), white2 = col(0xf6e9dc, BODY);
+      const H = [hx, cy + 7.2, hz + 1], HR = 4.3;
+      for (let x = FR; x < NX - FR; x++) for (let y = 0; y < NY; y++) for (let z = FR; z < NZ - FR; z++) {
+        const p = [x + .5, y + .5, z + .5]; let best = 1e9, u = 0;
+        for (const s of segs) { const w = [p[0] - s.a[0], p[1] - s.a[1], p[2] - s.a[2]]; let t = (w[0] * s.d[0] + w[1] * s.d[1] + w[2] * s.d[2]) / (s.l * s.l); t = Math.max(0, Math.min(1, t));
+          const q = [s.a[0] + s.d[0] * t - p[0], s.a[1] + s.d[1] * t - p[1], s.a[2] + s.d[2] * t - p[2]], dd = q[0] * q[0] + q[1] * q[1] + q[2] * q[2]; if (dd < best) { best = dd; u = s.s + s.l * t; } }
+        if (best <= R * R && y >= 1) { const band = (u + 1) % 9 >= 6, sh = hash(x, y, z) < .25; set(x, y, z, band ? (sh ? white2 : white) : (sh ? orange2 : orange)); }
+      }
+      // the head: a ball a little wider than the tube; the face on its front cubes
+      const eye = col(0x1d1726, BODY), cheek = col(0xf2a0b0, BODY), mouth = col(0x6a2f1c, BODY), fin = col(0xfff4ea, BODY);
+      const hc = H.map(Math.floor), front = {};
+      for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) for (let k = -5; k <= 5; k++) { if (i * i + j * j + k * k > HR * HR) continue; set(hc[0] + i, hc[1] + j, hc[2] + k, hash(i, j, k) < .2 ? orange2 : orange); const f = i + ',' + j; if (!(front[f] >= k)) front[f] = k; }
+      const face = (i, j, m) => { const k = front[i + ',' + j]; if (k != null) set(hc[0] + i, hc[1] + j, hc[2] + k, m); };
+      [-2, 2].forEach(i => { face(i, 0, eye); face(i, 1, eye); face(i * 1.5, -1, cheek); }); [-1, 0, 1].forEach(i => face(i, -2, mouth));   // (the icon's face)
+      [-1, 1].forEach(s => { for (let y = 0; y < 3; y++) for (let d = 0; d < 2; d++) set(hc[0] + s * (5 + d), hc[1] - 5 + y - d, hc[2] - 2, fin); });
+      // --- mesh it: one geometry per material group, only the faces open to the air, AO from the three cubes round each corner
+      const FACES = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]],
+        [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]], [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]]];
+      const AO = [.52, .68, .84, 1], out = [0, 1, 2].map(() => ({ p: [], n: [], c: [], i: [] }));
+      const ox = -NX / 2, oz = -NZ / 2;
+      for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
+        const v = at(x, y, z); if (!v) continue; const pe = pal[v], o = out[pe.grp], j = (hash(x, y, z) - .5) * .07;
+        for (const [nv, corners] of FACES) {
+          if (at(x + nv[0], y + nv[1], z + nv[2])) continue;
+          const b = o.p.length / 3, ao = [];
+          corners.forEach(cn => {
+            // the two side cubes and the corner cube in the layer the face looks into
+            const d = cn.map((e, a) => nv[a] ? 0 : e * 2 - 1), ax = [0, 1, 2].filter(a => !nv[a]), q = [x + nv[0], y + nv[1], z + nv[2]];
+            const s1 = !!at(q[0] + (ax[0] === 0 ? d[0] : 0), q[1] + (ax[0] === 1 ? d[1] : 0), q[2] + (ax[0] === 2 ? d[2] : 0)), s2 = !!at(q[0] + (ax[1] === 0 ? d[0] : 0), q[1] + (ax[1] === 1 ? d[1] : 0), q[2] + (ax[1] === 2 ? d[2] : 0)), cr = !!at(q[0] + d[0], q[1] + d[1], q[2] + d[2]);
+            const a = s1 && s2 ? 0 : 3 - s1 - s2 - cr; ao.push(a);
+            o.p.push((x + cn[0] + ox) * V, (y + cn[1]) * V, (z + cn[2] + oz) * V); o.n.push(...nv);
+            const k = AO[a] * (1 + j) * (nv[1] < 0 ? .8 : 1); o.c.push(pe.c.r * k, pe.c.g * k, pe.c.b * k);
+          });
+          if (ao[0] + ao[2] > ao[1] + ao[3]) o.i.push(b, b + 1, b + 2, b, b + 2, b + 3); else o.i.push(b + 1, b + 2, b + 3, b + 1, b + 3, b);   // flip the quad where the shade runs the other way
+        }
+      }
+      const mats = [M({ vertexColors: true, roughness: .82 }), M({ vertexColors: true, roughness: .42, clearcoat: .35, clearcoatRoughness: .4 }), M({ vertexColors: true, roughness: .78, emissive: 0x2f6f66, emissiveIntensity: .38 })];
+      out.forEach((o, k) => { if (!o.i.length) return; const gm = new TT.BufferGeometry(); gm.setAttribute('position', new TT.Float32BufferAttribute(o.p, 3)); gm.setAttribute('normal', new TT.Float32BufferAttribute(o.n, 3)); gm.setAttribute('color', new TT.Float32BufferAttribute(o.c, 3)); gm.setIndex(o.i); gm.computeBoundingSphere();
+        mats[k].userData.noMerge = true; g.add(mesh(gm, mats[k])); });   // (vertex colours: kept out of mergeStatic, which keeps only position / normal / uv)
+      // a few glass bubbles over the head
+      const bub = M({ color: 0xeaf9ff, emissive: 0x8fd3ee, emissiveIntensity: .55, roughness: .08, clearcoat: 1, transparent: true, opacity: .82 });
+      [[.25, 3.0, .15, .17], [-.05, 3.45, -.1, .12], [.2, 3.8, -.25, .09]].forEach(([x, y, z, s]) => { const b = mesh(new TT.BoxGeometry(s, s, s), bub, (hx + ox) * V + x, y, (hz + oz) * V + z); b.castShadow = false; b.rotation.set(.3, .6, .2); g.add(b); });
       return g;
     },
     jailbreak() {   // a steel-framed 6×6 cell: concrete floor, crates and lockers, the orange inmate sliding out through the gap, a gold key
