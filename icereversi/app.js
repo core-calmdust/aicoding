@@ -19,15 +19,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const cname = p => t(p === 1 ? 'black' : 'white');
 
 /* ---------------------------------------------------------------- settings & the game */
-const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true, house: false, wall: false, chain: false };
+const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true, wall: false };
 // the game: the flicks from the start ({ s, t, a, p }); who plays what. v: 2 = the flicking rules (2026-12-08; a game saved
 // under the first rules is dropped). rules: { house, wall } — the optional rules of this game (engine.js), fixed when it starts
 let game = null;
-const NORULES = { house: false, wall: false, chain: false };
+const NORULES = { house: true, wall: false, chain: false };   // the house is the rule (2026-12-08), the wall the one option
 const ru = () => (game && game.rules) || NORULES;
 function newGameObj() {
   const human = settings.mode === 'ai' ? (settings.color === 0 ? (Math.random() < .5 ? 1 : 2) : settings.color) : 0;
-  return { v: 2, acts: [], rules: { house: !!settings.house, wall: !!settings.wall, chain: !!settings.chain }, mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
+  return { v: 2, acts: [], rules: { house: true, wall: !!settings.wall, chain: false }, mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
 }
 let G = null;        // replayed state of game.acts
 let viewIdx = null;  // showing the board after this many actions (null: the game as it is)
@@ -36,13 +36,14 @@ function load() {
   try {
     const o = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
     if (o.settings) Object.assign(settings, o.settings);
-    if (o.game && o.game.v === 2 && Array.isArray(o.game.acts)) game = o.game;
+    // a game under the rules before 2026-12-08 (no house, or the chain) is dropped: it would replay differently now
+    if (o.game && o.game.v === 2 && Array.isArray(o.game.acts) && o.game.rules && o.game.rules.house && !o.game.rules.chain) game = o.game;
   } catch (e) {}
   if (!BOARDS.includes(settings.bd)) settings.bd = 'rink';
   if (!STONES.includes(settings.st)) settings.st = 'classic';
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify({ settings, game })); } catch (e) {} }
-const rkey = () => (ru().house ? 'h' : '') + (ru().wall ? 'w' : '') + (ru().chain ? 'c' : '');
+const rkey = () => ru().wall ? 'hw' : 'h';
 const isAI = p => !!game && (game.mode === 'watch' || (game.mode === 'ai' && p !== game.human));
 const pname = p => !game ? cname(p) : game.mode === 'pvp' ? cname(p) : isAI(p) ? t('ai', { n: game.lv[p] }) : t('you');
 
@@ -129,7 +130,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=5'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=6'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -303,8 +304,10 @@ async function playThrow(th) {
   const got = r.by[p], lost = r.by[3 - p], chained = r.steps.some(s => s.wave > 0);
   if (got) parts.push(t(chained ? 'msg.chain' : 'msg.ok', { n: got }));
   if (lost) parts.push(t('msg.back', { n: lost }));
-  if (!G.turn && E.sweepOf(G.board, G.n)) parts.unshift(t('msg.sweep', { c: cname(E.sole(G.board)) }));
-  if (parts.length) toast(parts.join('　'), theirs || got > lost ? 'ok' : r.cell < 0 || mine || lost ? 'ng' : '', 1900);
+  // the sweep (over) or a sweep still to be answered (judged when both have flicked as often): a line of its own, above the rest
+  const sw = !G.turn && E.sweepOf(G.board, G.n), pend = G.turn && E.pendingOf(G.board, G.n);
+  const head = sw ? t('msg.sweep', { c: cname(sw) }) : pend ? t('msg.sweepP', { c: cname(pend), o: cname(3 - pend) }) : '';
+  if (head || parts.length) toast([head, parts.join('　')].filter(Boolean).join('\n'), theirs || got > lost ? 'ok' : r.cell < 0 || mine || lost ? 'ng' : '', head ? 2800 : 1900);
   sync();
   next();
 }
@@ -364,10 +367,12 @@ function renderPrompt(A) {
   if (viewIdx !== null) { el.innerHTML = `<span class="view-bar">${esc(t('view.at', { n: moveNo(viewIdx) }))}<button id="btnViewBack">${esc(t('view.back'))}</button></span>`; $('#btnViewBack').onclick = () => setView(null); return; }
   if (!game) { el.innerHTML = esc(t('pr.start')); return; }
   if (game.over || !G.turn) { el.innerHTML = esc(t('pr.over')); return; }
-  if (game.mode === 'watch') { el.innerHTML = esc(t('pr.watch')); return; }
-  if (isAI(G.turn)) { el.innerHTML = esc(t('think')); return; }
+  // a sweep waiting for the answer: say so above whatever else the line says, until the answer is flicked
+  const pd = E.pendingOf(G.board, G.n), pend = pd ? `<b class="pend">${esc(t('pr.pend', { c: cname(pd), o: cname(3 - pd) }))}</b>` : '';
+  if (game.mode === 'watch') { el.innerHTML = pend || esc(t('pr.watch')); return; }
+  if (isAI(G.turn)) { el.innerHTML = pend || esc(t('think')); return; }
   if (A) { const pc = Math.round(A.p * 100); el.innerHTML = `<b>${esc(t('pr.pull'))}</b><span class="pw">${esc(t('pr.power'))} <i style="--p:${pc}%"></i> ${pc}%</span>`; return; }
-  el.innerHTML = '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
+  el.innerHTML = (pend ? pend + '<br>' : '') + '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
 }
 function moveNo(n) { return n; }
 function sync() {
@@ -446,7 +451,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && view.ghost && canHumanThrow()) { input.reset(); renderPrompt(); }
 });
 // the optional rules of this game, as small labels
-function rulesChips() { const r = ru(), a = []; if (r.chain) a.push(t('ru.chain')); if (r.house) a.push(t('ru.house')); if (r.wall) a.push(t('ru.wall')); return a.length ? `<span class="ru-chips">${a.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''; }
+function rulesChips() { const r = ru(), a = []; if (r.wall) a.push(t('ru.wall')); return a.length ? `<span class="ru-chips">${a.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''; }
 function renderInfo() {
   if (!HB || !HB.on || !game) { if (HB) HB.setInfo(''); return; }
   const [x, o] = E.points(G.board, ru()), K = E.komiOf(ru());
@@ -508,7 +513,7 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 }));
 let draft = {};
 function openNew() {
-  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2, house: !!settings.house, wall: !!settings.wall, chain: !!settings.chain };
+  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2, wall: !!settings.wall };
   $('#optTargets').checked = settings.targets; $('#optGuide').checked = settings.guide;
   ngSync(); designPickers(); show('#newOverlay');
 }
@@ -545,7 +550,7 @@ function designApply() {
 }
 $('#btnCancelNew').onclick = () => hide('#newOverlay');
 $('#btnStart').onclick = () => {
-  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, house: !!draft.house, wall: !!draft.wall, chain: !!draft.chain, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
+  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, wall: !!draft.wall, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
   hide('#newOverlay');
   startGame();
 };
@@ -563,7 +568,7 @@ function boardOf(spec) { const b = new Int8Array(64); for (const [cells, p] of s
 function tourBoard(api, b, o) {
   o = o || {};
   const c = document.createElement('canvas'); api.board.appendChild(c);
-  const v = new IceView(c, { bd: settings.bd, st: settings.st }); if (o.rules) v.rules = o.rules; v.set(b);
+  const v = new IceView(c, { bd: settings.bd, st: settings.st }); v.rules = o.rules || NORULES; v.set(b);
   const fit = () => { const w = api.board.clientWidth, h = api.board.clientHeight; const s = Math.max(120, Math.floor(Math.min(w || 300, h || w || 300))); v.resize(s); };
   fit(); requestAnimationFrame(fit);
   const ro = new ResizeObserver(() => { if (api.alive()) fit(); else ro.disconnect(); }); ro.observe(api.board);
@@ -646,12 +651,17 @@ const TOUR_PAGES = () => [
       api.done(); api.say(esc(t('tr.opt.done')), 'ok');
     },
   },
-  { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }) + t('tr.end.sweep', { n: E.SWEEP }), html: () => { const b = endBoard(), [x, o] = E.count(b), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
+  { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }) + t('tr.end.sweep', { n: E.SWEEP }), html: () => { const b = endBoard(), [x, o] = E.points(b, NORULES), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
 ];
 // a still picture of a board (the board and stone pictures of the chosen design)
 function boardSVG(b) {
   const M = IceView.M, U = IceView.U, S = 1000, r = E.R * U * S / (2 * .44);   // half the stone picture (the stone fills .44 of it each way)
   let h = `<svg viewBox="0 0 ${S} ${S}" role="img"><image href="img/bd-${settings.bd}.webp?v=2" width="${S}" height="${S}"/>`;
+  // the house (the rule since 2026-12-08), as render.js paints it: blue ring 2 points, red circle 3
+  { const C = U * S, m = S / 2, r2 = 2.14 * C, r1 = 1.1 * C, lw = Math.max(1.5, C * .035), ty = k => (M + U * (E.N / 2 - k)) * S;
+    h += `<path d="M${m - r2} ${m}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0M${m - r1} ${m}a${r1} ${r1} 0 1 0 ${2 * r1} 0a${r1} ${r1} 0 1 0 ${-2 * r1} 0" fill="rgba(40,110,215,.22)" fill-rule="evenodd"/>`
+      + `<circle cx="${m}" cy="${m}" r="${r1}" fill="rgba(225,60,55,.30)"/><circle cx="${m}" cy="${m}" r="${r2}" fill="none" stroke="rgba(30,90,190,.75)" stroke-width="${lw}"/><circle cx="${m}" cy="${m}" r="${r1}" fill="none" stroke="rgba(200,45,45,.8)" stroke-width="${lw}"/><circle cx="${m}" cy="${m}" r="${C * .07}" fill="rgba(200,45,45,.85)"/>`
+      + [[.5, '3', 'rgba(170,30,30,.95)'], [1.62, '2', 'rgba(20,70,165,.95)'], [2.6, '1', 'rgba(40,60,80,.8)']].map(([k, s, col]) => `<text x="${m}" y="${ty(k)}" font-size="${Math.round(C * .2)}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${col}" stroke="rgba(255,255,255,.85)" stroke-width="${C * .05}" paint-order="stroke">${s}</text>`).join(''); }
   for (let i = 0; i < 64; i++) if (b[i]) { const x = (M + U * E.cellX(i)) * S, y = (M + U * E.cellY(i)) * S; h += `<image href="img/st-${settings.st}-${b[i] === 1 ? 'b' : 'w'}.webp?v=1" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}"/>`; }
   return h + '</svg>';
 }
