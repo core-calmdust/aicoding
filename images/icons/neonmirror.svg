@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- ネオンミラー: a dark neon tile — a pink laser from the left emitter bends up at a cyan mirror, a half mirror lets a yellow beam on -->
+  <defs>
+    <linearGradient id="nm-bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#140d28"/><stop offset="1" stop-color="#2a1146"/></linearGradient>
+    <filter id="nm-g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#nm-bg)"/>
+  <g stroke="#ffffff" stroke-opacity=".07" stroke-width="1"><path d="M24 8v80M48 8v80M72 8v80M8 24h80M8 48h80M8 72h80"/></g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 60H48V16" stroke="#ff4fc8" stroke-width="9" opacity=".45" filter="url(#nm-g)"/>
+    <path d="M14 60H48V16" stroke="#ffb3e8" stroke-width="3.6"/>
+    <path d="M48 60H84" stroke="#ffe23a" stroke-width="7" opacity=".4" filter="url(#nm-g)"/>
+    <path d="M48 60H84" stroke="#fff6a8" stroke-width="2.8" stroke-dasharray="1 6"/>
+    <path d="M37 71 59 49" stroke="#36e3ff" stroke-width="11" opacity=".5" filter="url(#nm-g)"/>
+    <path d="M37 71 59 49" stroke="#d8fbff" stroke-width="5.4"/>
+  </g>
+  <circle cx="11" cy="60" r="6.5" fill="#1b1230" stroke="#ff8ad8" stroke-width="2.4"/>
+  <circle cx="11" cy="60" r="2.4" fill="#ffd6f2"/>
+  <rect x="64" y="20" width="16" height="16" rx="3.5" fill="#160f24" stroke="#ff6a5c" stroke-width="2.2"/>
+</svg>

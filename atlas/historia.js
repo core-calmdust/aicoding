@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 40;                     // data version (bump when historia/*.json change)
+  const V = 41;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { blackhole: 'av/hoshippi-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('blackhole golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1186,6 +1186,31 @@
       const t0 = dd + (s.r || []).length * 700 + 200;
       (s.a || []).forEach((c, q) => { const x = X(c % n), y = Y(Math.floor(c / n));
         body += `<g class="pc" style="--d:${t0 + q * 160}ms"><circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="#ff9a5c" stroke-width="3" opacity=".75"/><circle cx="${x}" cy="${y}" r="9" fill="#050409"/><circle cx="${x - 3}" cy="${y - 3}" r="2.2" fill="#fff" opacity=".35"/></g>`; });
+    } else if (T === 'neonmirror') {   // ネオンミラー (2026-12-08): the neon box at the end of a game — s.w × s.h cells, s.a the pieces [[cell, code]]
+      // (cells numbered across; code & 7: 1 ／ · 2 ＼ · 3 block · 4 half ／ · 5 half ＼, code >> 3: 0 white · 1 pink · 2 cyan · 3 yellow), s.L the
+      // emitters in port order (top L→R, right T→B, bottom R→L, left B→T): 0 unused, [n, -1] where shot n went in, [n, c] where it came out
+      // in colour c; s.r the beams [[c, [[x, y] …]]] in cell units (an emitter at −1 or w / h) drawn in the order given, then the pieces appear
+      const S = 30, n = s.w || 6, m = s.h || 6, COL = ['#f2f7ff', '#ff4fc8', '#36e3ff', '#ffe23a'];
+      W = (n + 2) * S + PD * 2 - 20; H = (m + 2) * S + PD * 2 - 20;
+      const X = i => PD - 10 + (i + 1.5) * S, Y = j => PD - 10 + (j + 1.5) * S;
+      out.push(`<rect class="bd" x="${PD - 14}" y="${PD - 14}" width="${(n + 2) * S + 8}" height="${(m + 2) * S + 8}" rx="14" fill="#120a22" stroke="#ff4fc8" stroke-width="2.4" style="filter:drop-shadow(0 0 4px #ff4fc8aa)"/>`);
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) out.push(`<rect x="${X(i) - S / 2 + 2.5}" y="${Y(j) - S / 2 + 2.5}" width="${S - 5}" height="${S - 5}" rx="5" fill="#2c2147"/>`);
+      const port = p => p < n ? [p, -1] : p < n + m ? [n, p - n] : p < 2 * n + m ? [n - 1 - (p - n - m), m] : [-1, m - 1 - (p - 2 * n - m)];
+      const inV = p => p < n ? [0, 1] : p < n + m ? [-1, 0] : p < 2 * n + m ? [0, -1] : [1, 0];
+      (s.L || []).forEach((v, p) => { const [i, j] = port(p), x = X(i), y = Y(j); let face;
+        if (!v) { const [a, b] = inV(p); face = `<circle cx="${x}" cy="${y}" r="9.5" fill="#1a1030" stroke="#5a3f86" stroke-width="1.6"/><path d="M${x - 3.2 * b - 2.2 * a} ${y + 3.2 * a - 2.2 * b}L${x + 2.2 * a} ${y + 2.2 * b}L${x + 3.2 * b - 2.2 * a} ${y - 3.2 * a - 2.2 * b}" fill="none" stroke="#8a6ac0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`; }
+        else if (v[1] < 0) face = `<circle cx="${x}" cy="${y}" r="9.5" fill="#0b0d1c" stroke="#f2f7ff" stroke-width="2"/><text x="${x}" y="${y + 4.2}" font-size="12" font-weight="700" text-anchor="middle" fill="#f2f7ff">${esc(v[0])}</text>`;
+        else face = `<circle cx="${x}" cy="${y}" r="9.5" fill="${COL[v[1]] || COL[0]}" style="filter:drop-shadow(0 0 3px ${COL[v[1]] || COL[0]})"/><text x="${x}" y="${y + 4.2}" font-size="12" font-weight="700" text-anchor="middle" fill="#0b0d1c">${esc(v[0])}</text>`;
+        out.push(`<g class="cl" style="--d:${p * 25}ms">${face}</g>`); });
+      (s.r || []).forEach(([c, pts], q) => { const d = 'M' + pts.map(([i, j]) => `${X(i)} ${Y(j)}`).join('L'), k = COL[c] || COL[0];
+        body += `<path class="gl" pathLength="1" style="--d:${dd + q * 420}ms;stroke:${k};stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 3px ${k})" d="${d}"/>`; });
+      const t0 = dd + (s.r || []).length * 420 + 200;
+      (s.a || []).forEach(([c, v], q) => { const x = X(c % n), y = Y(Math.floor(c / n)), ty = v & 7, k = COL[v >> 3] || COL[0], h = S * .36;
+        let g = '';
+        if (ty === 3) g = `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="4" fill="#0b0712" stroke="#ff6a5c" stroke-width="2.4" style="filter:drop-shadow(0 0 3px #ff6a5c)"/>`;
+        else { const sl = ty === 1 || ty === 4, half = ty >= 4, kk = half ? '#9ff4ff' : k;
+          g = `<line x1="${x - h}" y1="${sl ? y + h : y - h}" x2="${x + h}" y2="${sl ? y - h : y + h}" stroke="${kk}" stroke-width="${half ? 3 : 4.2}" stroke-linecap="round"${half ? ' stroke-dasharray="4 3.2"' : ''} style="filter:drop-shadow(0 0 3px ${kk})"/>`; }
+        body += `<g class="pc" style="--d:${t0 + q * 160}ms">${g}</g>`; });
     } else if (T === 'hashi') {   // 橋をかけろ (2026-12-07): islands on a shallow sea — s.i = [[x, y, n]], s.b = [[a, b, k]] bridges (k 1 or 2) drawn in the order given
       const S = 38, n = s.w || 7, m = s.h || 7; W = (n - 1) * S + PD * 2 + 16; H = (m - 1) * S + PD * 2 + 16;
       const X = i => PD + 8 + i * S, Y = j => PD + 8 + j * S;

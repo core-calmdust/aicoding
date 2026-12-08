@@ -217,9 +217,9 @@ async function pause(b, mode) {
   await ctx.close();
   return { s1, s2, s3 };
 }
-// the ひとふでライン-type sound.js (hitofude · hashi · slither · mines · nobiru · blackhole): tap once, hide → show, then the first thing is a drag
+// the ひとふでライン-type sound.js (hitofude · hashi · slither · mines · nobiru · blackhole · neonmirror): tap once, hide → show, then the first thing is a drag
 // (anywhere: their window listeners see it) and a sound from the game's own sound object — it must be heard
-const GAMES = [['hitofude', 'HitoSound'], ['hashi', 'HashiSound'], ['slither', 'SlitherSound'], ['mines', 'MineSound'], ['nobiru', 'NobiSound'], ['blackhole', 'BlackHoleSound']];
+const GAMES = [['hitofude', 'HitoSound'], ['hashi', 'HashiSound'], ['slither', 'SlitherSound'], ['mines', 'MineSound'], ['nobiru', 'NobiSound'], ['blackhole', 'BlackHoleSound'], ['neonmirror', 'NeonMirrorSound']];
 async function game(b, mode, dir, obj) {
   const { ctx, pg, cdp } = await page(b, dir + '/', { mode, stuck: false });
   await pg.waitForTimeout(3000);

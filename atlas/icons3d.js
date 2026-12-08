@@ -914,6 +914,54 @@
       const knee = ball(.09, beamM); knee.castShadow = false; g.add(at(knee, 0, .32, 0));
       return g;
     },
+    neonmirror() {   // ネオンミラー (2026-12-08): a corner of the neon box — 3 × 3 dark glass tiles in a glossy frame with emitters round
+      // its rim; a white beam from the left emitter hits the pink mirror in the middle (＼), turns and goes on pink to the front one;
+      // a cyan mirror (＼) waits at the right corner, a red-framed block at the back left (the mirrors ＼ so that they face the camera)
+      const g = new T.Group(), E = 3.5, R = 1.47;
+      const top = M({ map: X.canvasTex('icnm-top', 512, 512, (c, W) => {
+        c.fillStyle = '#120a22'; c.fillRect(0, 0, W, W); const k = W / E;
+        const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+        c.fillStyle = '#1a1130'; rr(W / 2 - 1.55 * k, W / 2 - 1.55 * k, 3.1 * k, 3.1 * k, .2 * k); c.fill();
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = W / 2 + (i - .43) * k, y = W / 2 + (j - .43) * k, gr = c.createLinearGradient(x, y, x, y + .86 * k);
+          gr.addColorStop(0, '#3a2d5c'); gr.addColorStop(1, '#2a2046'); c.fillStyle = gr; rr(x, y, .86 * k, .86 * k, .14 * k); c.fill(); }
+      }), roughness: .3, bump: false });
+      const rim = C(0x1c1230, { roughness: .3 });
+      g.add(at(mesh(new T.BoxGeometry(E, .2, E), [rim, rim, top, rim, rim, rim]), 0, .1, 0));
+      // the frame: dark glossy rails with a thin magenta neon tube along the inner edge
+      const frame = C(0x2a1c44, { roughness: .25 }), neonF = M({ color: 0xff3fc8, emissive: 0xff1fb0, emissiveIntensity: 1.6, roughness: .3 });
+      [[0, -E / 2], [0, E / 2]].forEach(([x, z]) => { g.add(at(rbox(E + .1, .14, .12, .05, frame, true), x, .2, z)); });
+      [[-E / 2, 0], [E / 2, 0]].forEach(([x, z]) => { g.add(at(rbox(.12, .14, E + .1, .05, frame, true), x, .2, z)); });
+      const tube = (x0, z0, x1, z1, r, m) => { const L = Math.hypot(x1 - x0, z1 - z0), t = mesh(new T.CylinderGeometry(r, r, L, 12), m); t.castShadow = false; t.rotation.z = Math.PI / 2; const o = new T.Group(); o.add(t); return at(o, (x0 + x1) / 2, .36, (z0 + z1) / 2, 0, -Math.atan2(z1 - z0, x1 - x0), 0); };
+      const e = E / 2 - .09; [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]].forEach(([a, b, c2, d]) => { const t = tube(a, b, c2, d, .028, neonF); t.position.y = .35; g.add(t); });
+      // emitters: dark glass pucks in a pale ring; the two the beam used glow white (in) and pink (out)
+      const ringM = C(0x8f86c8, { roughness: .3, metalness: .3 }), off = C(0x170f2a, { roughness: .15 });
+      const glowW = M({ color: 0xf2f7ff, emissive: 0xeaf2ff, emissiveIntensity: 1.25, roughness: .3 }), glowP = M({ color: 0xff4fc8, emissive: 0xff1fb0, emissiveIntensity: 1.8, roughness: .3 });
+      const lamp = (x, z, face) => { const o = new T.Group(); o.add(puck(.22, .15, ringM, .5)); const f = mesh(new T.CircleGeometry(.15, 32), face); f.rotation.x = -Math.PI / 2; f.position.y = .155; o.add(f); return at(o, x, .2, z); };
+      [-1, 0, 1].forEach(v => { g.add(lamp(v, -R, off)); g.add(lamp(v, R, v === 0 ? glowP : off)); g.add(lamp(-R, v, v === 0 ? glowW : off)); g.add(lamp(R, v, off)); });
+      // a mirror: a glass slab standing on its cell along the diagonal, its top edge a neon tube of the mirror's colour
+      const mirror = (x, z, slash, col, emi) => { const o = new T.Group(), L = 1.08, Hm = .78;
+        const glass = M({ color: col, emissive: emi, emissiveIntensity: .55, roughness: .08, metalness: .2, transparent: true, opacity: .62 });
+        const s = mesh(new T.BoxGeometry(L, Hm, .08), glass); s.position.y = Hm / 2; o.add(s);
+        const edge = M({ color: col, emissive: emi, emissiveIntensity: 2, roughness: .3 });
+        [Hm, .02].forEach(y => { const t = mesh(new T.CylinderGeometry(.05, .05, L, 14), edge); t.rotation.z = Math.PI / 2; t.position.y = y; t.castShadow = false; o.add(t); });
+        [-L / 2, L / 2].forEach(xx => { o.add(at(ball(.065, edge), xx, Hm, 0)); const p = mesh(new T.CylinderGeometry(.035, .035, Hm, 10), edge); p.position.set(xx, Hm / 2, 0); p.castShadow = false; o.add(p); });
+        return at(o, x, .22, z, 0, slash ? Math.PI / 4 : -Math.PI / 4, 0); };
+      g.add(mirror(0, 0, false, 0xff3fc8, 0xff1fb0));
+      g.add(mirror(1, 1, false, 0x36e3ff, 0x18c8ff));
+      // the block: a dark cube with a red neon frame
+      const blk = new T.Group(); blk.add(at(rbox(.62, .5, .62, .1, C(0x0d0812, { roughness: .2 }), true), 0, 0, 0));
+      const red = M({ color: 0xff5a4a, emissive: 0xff3a2a, emissiveIntensity: 1.8, roughness: .3 }); const h = .31;
+      [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]].forEach(([a, b, c2, d]) => { const t = tube(a, b, c2, d, .035, red); t.position.y = .52; blk.add(t); });
+      g.add(at(blk, -1, .22, -1));
+      // the beam: white from the left emitter to the mirror, then pink up to the top one
+      const beam = (x0, z0, x1, z1, col, emi) => { const o = new T.Group(), L = Math.hypot(x1 - x0, z1 - z0);
+        const core = mesh(new T.CylinderGeometry(.06, .06, L, 16), M({ color: col, emissive: emi, emissiveIntensity: 1.5, roughness: .3 }));
+        const halo = mesh(new T.CylinderGeometry(.16, .16, L, 16), M({ color: emi, emissive: emi, emissiveIntensity: 1.2, transparent: true, opacity: .38, roughness: .5, depthWrite: false }));
+        [core, halo].forEach(m => { m.rotation.z = Math.PI / 2; m.castShadow = false; o.add(m); }); return at(o, (x0 + x1) / 2, .52, (z0 + z1) / 2, 0, -Math.atan2(z1 - z0, x1 - x0), 0); };
+      g.add(beam(-R + .2, 0, 0, 0, 0xf2f7ff, 0x9fd8ff)); g.add(beam(0, 0, 0, R - .2, 0xffb0e8, 0xff1fb0));
+      const knee = ball(.1, M({ color: 0xffd0f0, emissive: 0xff3fc8, emissiveIntensity: 1.8, roughness: .3 })); knee.castShadow = false; g.add(at(knee, 0, .52, 0));
+      return g;
+    },
     hitblow() {   // a corner of the Midnight board (the 3D default): sockets with glass gems (a picture in each), the answer pins beside a row, a big gem with a heart coming down
       const PATH = { flame: 'M12 2.6c.7 3.4 4.4 5.1 4.4 9.6a4.4 4.4 0 0 1-8.8 0c0-2 .9-3.3 2.1-4.4-.1 1.8.6 2.9 1.8 3.2-.6-2.8-.2-5.7.5-8.4z', bolt: 'M13.6 2 5 13.4h6.1L10 22l9-12.6h-6.2z', drop: 'M12 2.4c3.6 4.7 6.6 8.4 6.6 12.1a6.6 6.6 0 0 1-13.2 0c0-3.7 3-7.4 6.6-12.1z', heart: 'M12 20.6 4.3 13a4.7 4.7 0 0 1 6.6-6.6L12 7.5l1.1-1.1a4.7 4.7 0 0 1 6.6 6.6z', moon: 'M15.2 2.8a9 9 0 1 0 6 15.4 7.4 7.4 0 0 1-6-15.4z' };
       const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((x, i) => Math.round(x + (B[i] - x) * k).toString(16).padStart(2, '0')).join(''); };
@@ -2375,7 +2423,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
