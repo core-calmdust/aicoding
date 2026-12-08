@@ -618,6 +618,9 @@ static int lmrTable[64][64];
    capture history, and the correction history of the static evaluation (by the pawns and by each side's other pieces).
    One table for all the threads (benign races: a lost update of a heuristic). */
 #define CH_N (12 * 64)
+#ifndef CH4
+#define CH4 1   /* the continuation history of the move 4 plies before (v11) */
+#endif
 #ifndef PC_MARGIN
 #define PC_MARGIN 200
 #endif
@@ -653,6 +656,11 @@ TUNE_LIST(TUNE_DECL)
 #define LMR_HDIV T_LMR_HDIV
 static i16 contHist[CH_N][CH_N];
 static i16 capHist[CH_N][6];
+#ifdef PAWNHIST
+#define PH_N 512   /* (v11 試験) the quiet move given the pawns' placement (by a hash of the pawns) */
+static i16 pawnHist[PH_N][CH_N];
+#define PH_ROW(p) pawnHist[(int)(mix64((p)->bb[0] ^ mix64((p)->bb[6] + 0x9E3779B97F4A7C15ULL)) & (PH_N - 1))]
+#endif
 #define CORR_N 16384
 #define CORR_G 32          /* the entries are centipawns × CORR_G */
 #define CORR_MAX (CORR_G * 256)
@@ -701,7 +709,7 @@ typedef int Move;   /* (a move is an int here) */
 #define PL_NO_VALS 1
 #define PL_MT_SPLIT 1      /* (mt_split below: also the moves searched before a split at an expected cut node) */
 #define PL_SP_FIELDS \
-  int cutNode, pvNode, chk, improving, ev, histLen, k0, nk, pm, ppc, pm2, ppc2, se0, se1, km0, km1; volatile int pvl; \
+  int cutNode, pvNode, chk, improving, ev, histLen, k0, nk, pm, ppc, pm2, ppc2, pm3, ppc3, pm4, ppc4, se0, se1, km0, km1; volatile int pvl; \
   const void *cutter;   /* the thread whose move cut off */ \
   Pos pos; u64 hk[SP_HK]; \
   int sc[SP_MV], lg[SP_MV], pvm[MAXPLY + 8];
@@ -764,6 +772,12 @@ static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, in
   int prev = ply > 0 ? moveStack[ply - 1] : 0, cm = prev ? counterMove[pieceStack[ply - 1]][M_TO(prev)] : 0;
   const i16 *c1 = prev ? contHist[pieceStack[ply - 1] * 64 + M_TO(prev)] : 0;
   const i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
+  const i16 *c4 = CH4 && ply > 3 && moveStack[ply - 4] ? contHist[pieceStack[ply - 4] * 64 + M_TO(moveStack[ply - 4])] : 0;
+#ifdef PAWNHIST
+  const i16 *ph = PH_ROW(p);
+#else
+  const i16 *ph = 0;
+#endif
   for (int i = 0; i < n; i++) {
     int m = ml[i];
     if (m == ttm) { sc[i] = 1 << 30; continue; }
@@ -774,7 +788,7 @@ static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, in
     } else if (m == killers[ply][0]) sc[i] = (1 << 27);
     else if (m == killers[ply][1]) sc[i] = (1 << 27) - 1;
     else if (m == cm) sc[i] = (1 << 26);
-    else { int ci = p->board[M_FROM(m)] * 64 + M_TO(m); sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (M_PROMO(m) ? -(1 << 21) : 0); }
+    else { int ci = p->board[M_FROM(m)] * 64 + M_TO(m); sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (c4 ? c4[ci] / 2 : 0) + (ph ? ph[ci] : 0) + (M_PROMO(m) ? -(1 << 21) : 0); }
   }
 }
 /* the selection sort's pick: the first of the highest scores in sc[i..n) (2026-11-11: with wasm SIMD the maximum 4 at a
@@ -937,6 +951,12 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
   int best = -INF, bestMove = 0, legal = 0, a0 = alpha;
   i16 *c1 = ply > 0 && moveStack[ply - 1] ? contHist[pieceStack[ply - 1] * 64 + M_TO(moveStack[ply - 1])] : 0;
   i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
+  i16 *c4 = CH4 && ply > 3 && moveStack[ply - 4] ? contHist[pieceStack[ply - 4] * 64 + M_TO(moveStack[ply - 4])] : 0;
+#ifdef PAWNHIST
+  i16 *ph = PH_ROW(p);
+#else
+  i16 *ph = 0;
+#endif
   int quiets[64], nq = 0, caps[32], nc = 0;
 #ifdef MT
   int nReal = n, defL[BUSY_DEF], nDef = 0;   /* (busy marks: the moves put off are appended after nReal) */
@@ -965,7 +985,7 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
     int isCap = M_SPEC(m) == 1 || p->board[M_TO(m)] != EMPTY, isQuiet = !isCap && M_PROMO(m) != 4;
     int gc = gives_check(p, m);
     const int ci = p->board[M_FROM(m)] * 64 + M_TO(m);
-    const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) : 0;
+    const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (c4 ? c4[ci] / 2 : 0) + (ph ? ph[ci] : 0) : 0;
     if (ply > 0 && best > -MATE_IN_MAX && non_pawn(p, p->side)) {
       if (isQuiet && !gc) {
         if (!pvNode && !chk && depth <= 8 && lgv > (3 + depth * depth) / (2 - improving)) continue;   /* late move pruning */
@@ -1025,9 +1045,9 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
           int bonus = depth * depth * T_HB_M; if (bonus > T_HB_C) bonus = T_HB_C;
           if (isQuiet) {
             int *h = &history[p->side][M_FROM(m)][M_TO(m)]; *h += bonus - *h * bonus / 16384;
-            if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus);
+            if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus); if (c4) hist_upd(&c4[ci], bonus); if (ph) hist_upd(&ph[ci], bonus);
             for (int k = 0; k < nq; k++) { int q = quiets[k], qi = p->board[M_FROM(q)] * 64 + M_TO(q); int *hh = &history[p->side][M_FROM(q)][M_TO(q)]; *hh += -bonus - *hh * bonus / 16384;
-              if (c1) hist_upd(&c1[qi], -bonus); if (c2) hist_upd(&c2[qi], -bonus); }
+              if (c1) hist_upd(&c1[qi], -bonus); if (c2) hist_upd(&c2[qi], -bonus); if (c4) hist_upd(&c4[qi], -bonus); if (ph) hist_upd(&ph[qi], -bonus); }
             if (killers[ply][0] != m) { killers[ply][1] = killers[ply][0]; killers[ply][0] = m; }
             if (ply > 0 && moveStack[ply - 1]) counterMove[pieceStack[ply - 1]][M_TO(moveStack[ply - 1])] = m;
           } else { int cp = M_SPEC(m) == 1 ? PAWN : p->board[M_TO(m)] == EMPTY ? -1 : TYPE(p->board[M_TO(m)]); if (cp >= 0 && cp < 6) hist_upd(&capHist[ci][cp], bonus); }
@@ -1135,6 +1155,9 @@ static int set_param(const char *name, int v) {
 #endif
 EXPORT(new_game) void new_game(void) { tt_clear(); memset(history, 0, sizeof history); memset(counterMove, 0, sizeof counterMove);
   memset(contHist, 0, sizeof contHist); memset(capHist, 0, sizeof capHist); memset(corrPawn, 0, sizeof corrPawn); memset(corrNp, 0, sizeof corrNp);
+#ifdef PAWNHIST
+  memset(pawnHist, 0, sizeof pawnHist);
+#endif
 #ifdef MT
   memset(busyT, 0, sizeof busyT);
 #endif
@@ -1277,6 +1300,8 @@ static void spLoad(const SPt *y) {
   accKc[sp][0] = (u8)nn_kcode(0, P.ksq[0]); accKc[sp][1] = (u8)nn_kcode(1, P.ksq[1]);
   if (sp > 0) { moveStack[sp - 1] = y->pm; pieceStack[sp - 1] = y->ppc; staticEvalStack[sp - 1] = y->se1; }
   if (sp > 1) { moveStack[sp - 2] = y->pm2; pieceStack[sp - 2] = y->ppc2; }
+  if (sp > 2) { moveStack[sp - 3] = y->pm3; pieceStack[sp - 3] = y->ppc3; }
+  if (sp > 3) { moveStack[sp - 4] = y->pm4; pieceStack[sp - 4] = y->ppc4; }
   staticEvalStack[sp] = y->se0; killers[sp][0] = y->km0; killers[sp][1] = y->km1; killers[sp + 1][0] = killers[sp + 1][1] = 0;
 }
 /* a quiet move that cut off: the loop's bonus (history, killer, counter move) in this thread's own tables */
@@ -1375,7 +1400,9 @@ static int splitHere(Pos *p, int alpha, int beta, int depth, int ply, int cutNod
   { const int nh = histLen + ply; int lim = p->half < nh ? p->half : nh; if (lim > SP_HK) lim = SP_HK;
     s->k0 = nh - lim; s->nk = lim; for (int q = 0; q < lim; q++) s->hk[q] = keyHist[nh - lim + q]; }
   s->pm = ply > 0 ? moveStack[ply - 1] : 0; s->ppc = ply > 0 ? pieceStack[ply - 1] : 0;
-  s->pm2 = ply > 1 ? moveStack[ply - 2] : 0; s->ppc2 = ply > 1 ? pieceStack[ply - 2] : 0; s->se1 = ply > 0 ? staticEvalStack[ply - 1] : 0;
+  s->pm2 = ply > 1 ? moveStack[ply - 2] : 0; s->ppc2 = ply > 1 ? pieceStack[ply - 2] : 0;
+  s->pm3 = ply > 2 ? moveStack[ply - 3] : 0; s->ppc3 = ply > 2 ? pieceStack[ply - 3] : 0;
+  s->pm4 = ply > 3 ? moveStack[ply - 4] : 0; s->ppc4 = ply > 3 ? pieceStack[ply - 4] : 0; s->se1 = ply > 0 ? staticEvalStack[ply - 1] : 0;
   s->se0 = staticEvalStack[ply]; s->km0 = killers[ply][0]; s->km1 = killers[ply][1];
   s->root = ply == 0; s->all = 0; s->pv = pvNode; s->alpha = alpha;
   spRun(s, best, bestMove, 0);   /* (praline_ybw.h; the line and another thread's cut-off: spClosed) */
