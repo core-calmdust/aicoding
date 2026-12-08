@@ -41,6 +41,7 @@ class IceView {
     this.rimHover = null;        // { s, t } while the mouse is over the rim
     this.dim = 0;                // dims the field (tour pictures)
     this.hl = null;              // cells to ring (tour)
+    this.rules = null;           // the optional rules of the board shown: { house, wall } (engine.js) — the house rings, the wall and its corner holes
     this.raf = 0; this.busy = 0;
     this.setDesign(this.o.bd || 'rink', this.o.st || 'classic');
   }
@@ -73,7 +74,8 @@ class IceView {
     if (out <= -0.0) return null;
     const s = out === dT ? 0 : out === dR ? 1 : out === dB ? 2 : 3;
     const t = s === 0 || s === 2 ? x : y;
-    return { s, t: Math.max(E.R, Math.min(N - E.R, t)), out };
+    const m = this.rules && this.rules.wall ? 1 + E.R : E.R;
+    return { s, t: Math.max(m, Math.min(N - m, t)), out };
   }
   set(b) { this.b = b.slice ? b.slice() : b; this.draw(); }
   /* ---------- drawing ---------- */
@@ -87,6 +89,7 @@ class IceView {
     const bd = this.I.bd.im;
     if (bd.complete && bd.naturalWidth) c.drawImage(bd, 0, 0, S, S);
     else { c.fillStyle = '#cfe0ea'; c.fillRect(0, 0, S, S); }
+    if (this.rules && (this.rules.house || this.rules.wall)) this.paintRules();
     // the rim where a throw starts: a soft light along the inside of the boards
     if (this.rimGlow) this.paintRim(t);
     // the trail of the last throw (scratches in the ice, fading)
@@ -129,10 +132,10 @@ class IceView {
       c.beginPath(); c.arc(x, y, C * .075, 0, 7); c.fillStyle = this.b[this.last] === 1 ? 'rgba(255,90,70,.95)' : 'rgba(225,50,40,.95)'; c.fill();
     }
     // the rim hover (mouse): where a press would put the disc
-    if (this.rimHover && !this.ghost && !this.moving) { const [x, y] = E.startOf(this.rimHover); this.disc(x, y, this.rimHover.p, { alpha: .45, rot: 0 }); }
+    if (this.rimHover && !this.ghost && !this.moving) { const [x, y] = E.startOf(this.rimHover, this.rules); this.disc(x, y, this.rimHover.p, { alpha: .45, rot: 0 }); }
     // aim (under the waiting disc)
     if (this.aim) this.paintAim(t);
-    if (this.ghost && !this.moving) { const [x, y] = E.startOf(this.ghost); this.disc(x, y, this.ghost.p, { rot: 0, lift: 1 }); }
+    if (this.ghost && !this.moving) { const [x, y] = E.startOf(this.ghost, this.rules); this.disc(x, y, this.ghost.p, { rot: 0, lift: 1 }); }
     if (this.moving) {
       const m = this.moving;
       this.streak(m.x, m.y, m.vx || 0, m.vy || 0);
@@ -189,16 +192,18 @@ class IceView {
     for (const f of this.falls) {
       const k = Math.min(1, (t - f.t0) / DUR), sp = Math.hypot(f.vx, f.vy) || 1, d = Math.min(.9, sp * .04) * ease(Math.min(1, k * 2.5));
       // drifts on over the water, but stays inside the picture (the water round the slab is ~0.8 cell wide)
-      const lim = v => Math.max(-.42, Math.min(E.N + .42, v)), x = lim(f.x + f.vx / sp * d), y = lim(f.y + f.vy / sp * d);
+      // (with the wall it went into a corner hole: it stays in the hole)
+      const hole = this.rules && this.rules.wall, hl = v => v < E.N / 2 ? Math.max(.42, Math.min(.58, v)) : Math.max(E.N - .58, Math.min(E.N - .42, v));
+      const lim = v => Math.max(-.42, Math.min(E.N + .42, v)), x = hole ? f.x + (hl(f.x) - f.x) * ease(Math.min(1, k * 2.5)) : lim(f.x + f.vx / sp * d), y = hole ? f.y + (hl(f.y) - f.y) * ease(Math.min(1, k * 2.5)) : lim(f.y + f.vy / sp * d), rs = hole ? .45 : 1;
       // rings
       const kr = (t - f.t0 - 120) / (DUR + 400);
-      if (kr > 0 && kr < 1) { c.save(); c.strokeStyle = 'rgba(220,240,255,' + (.55 * (1 - kr)) + ')'; c.lineWidth = C * .04; for (const o of [0, .22]) { const kk = kr - o; if (kk <= 0) continue; c.beginPath(); c.ellipse(this.X(x), this.X(y), C * (.35 + 1.1 * kk), C * (.3 + .95 * kk), 0, 0, 7); c.stroke(); } c.restore(); }
+      if (kr > 0 && kr < 1) { c.save(); c.strokeStyle = 'rgba(220,240,255,' + (.55 * (1 - kr)) + ')'; c.lineWidth = C * .04; for (const o of [0, .22]) { const kk = kr - o; if (kk <= 0) continue; c.beginPath(); c.ellipse(this.X(x), this.X(y), C * (.35 + 1.1 * kk) * rs, C * (.3 + .95 * kk) * rs, 0, 0, 7); c.stroke(); } c.restore(); }
       // the splash: drops thrown up ahead of the disc, falling back within half a second
       const ks = (t - f.t0 - 60) / 520;
       if (ks > 0 && ks < 1) {
         c.save(); const ux = f.vx / sp, uy = f.vy / sp, ex = ease(ks);
         for (let j = 0; j < 9; j++) {
-          const an = (j - 4) * .32 + Math.sin(j * 7.3 + f.c) * .12, rr = (.35 + .55 * ((j * 37) % 9) / 9) * ex, ca = Math.cos(an), sa = Math.sin(an);
+          const an = (j - 4) * .32 + Math.sin(j * 7.3 + f.c) * .12, rr = (.35 + .55 * ((j * 37) % 9) / 9) * ex * rs, ca = Math.cos(an), sa = Math.sin(an);
           const dx = ux * ca - uy * sa, dy = uy * ca + ux * sa;
           c.fillStyle = 'rgba(235,248,255,' + (.8 * (1 - ks)) + ')';
           c.beginPath(); c.arc(this.X(x + dx * rr), this.X(y + dy * rr), C * (.05 - .025 * ks) * (1 + (j % 3) * .3), 0, 7); c.fill();
@@ -207,6 +212,50 @@ class IceView {
       }
       if (k < 1) this.disc(x, y, f.c, { alpha: 1 - k, sc: 1 - .45 * ease(k), sx: 1 - .35 * k, rot: f.rot || 0 });
     }
+  }
+  // the optional rules: the curling house (rings: the middle 4 cells 3 points, the 12 round them 2) and the wall with its
+  // four corner holes. Drawn on the board picture, under the discs.
+  paintRules() {
+    const c = this.cx, C = this.C, ru = this.rules, N = E.N, X = v => this.X(v), mid = X(N / 2);
+    c.save();
+    if (ru.house) {
+      const r2 = 2.14 * C, r1 = 1.1 * C;
+      const TAU = Math.PI * 2;
+      c.beginPath(); c.arc(mid, mid, r2, 0, TAU); c.moveTo(mid + r1, mid); c.arc(mid, mid, r1, 0, TAU); c.fillStyle = 'rgba(40,110,215,.22)'; c.fill('evenodd');
+      c.beginPath(); c.arc(mid, mid, r1, 0, 7); c.fillStyle = 'rgba(225,60,55,.30)'; c.fill();
+      c.lineWidth = Math.max(1.5, C * .035);
+      c.strokeStyle = 'rgba(30,90,190,.75)'; c.beginPath(); c.arc(mid, mid, r2, 0, 7); c.stroke();
+      c.strokeStyle = 'rgba(200,45,45,.8)'; c.beginPath(); c.arc(mid, mid, r1, 0, 7); c.stroke();
+      c.beginPath(); c.arc(mid, mid, C * .07, 0, 7); c.fillStyle = 'rgba(200,45,45,.85)'; c.fill();
+      // the points of each ring, small, on the diagonal gaps between the cells
+      c.font = `700 ${Math.round(C * .2)}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const lab = (x, y, s, col) => { c.lineWidth = C * .05; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
+      lab(mid, X(N / 2 - .5), '3', 'rgba(170,30,30,.95)'); lab(mid, X(N / 2 - 1.62), '2', 'rgba(20,70,165,.95)'); lab(mid, X(N / 2 - 2.6), '1', 'rgba(40,60,80,.8)');
+    }
+    if (ru.wall) {
+      // the corner holes: open water, a dark edge under the ice
+      for (const [hx, hy] of [[0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1]]) {
+        const x = X(hx + .06), y = X(hy + .06), w = C * .88, rr = C * .2;
+        c.beginPath(); c.roundRect(x, y, w, w, rr);
+        const g = c.createRadialGradient(x + w * .5, y + w * .55, w * .1, x + w * .5, y + w * .5, w * .75);
+        g.addColorStop(0, '#1d6a95'); g.addColorStop(1, '#0a2c47'); c.fillStyle = g; c.fill();
+        c.save(); c.clip();
+        c.strokeStyle = 'rgba(0,10,25,.6)'; c.lineWidth = C * .16; c.beginPath(); c.roundRect(x, y - C * .02, w, w, rr); c.stroke();
+        c.strokeStyle = 'rgba(190,230,255,.35)'; c.lineWidth = C * .025; c.beginPath(); c.ellipse(x + w * .5, y + w * .6, w * .22, w * .1, 0, 0, 7); c.stroke();
+        c.restore();
+        c.strokeStyle = 'rgba(235,248,255,.8)'; c.lineWidth = Math.max(1, C * .03); c.beginPath(); c.roundRect(x, y, w, w, rr); c.stroke();
+      }
+      // the wall: a low kerb round the slab (the flicked disc starts on top of it)
+      const o = .3 * C, a = X(0), b = X(N), th = o;
+      c.beginPath(); c.roundRect(a - th, a - th, b - a + 2 * th, b - a + 2 * th, th * .9); c.rect(a, a, b - a, b - a);
+      const g = c.createLinearGradient(0, a - th, 0, b + th); g.addColorStop(0, '#3d5a73'); g.addColorStop(1, '#22384c');
+      c.fillStyle = g; c.fill('evenodd');
+      c.lineWidth = Math.max(1, C * .03);
+      c.strokeStyle = 'rgba(190,225,250,.7)'; c.beginPath(); c.roundRect(a - th * .55, a - th * .55, b - a + th * 1.1, b - a + th * 1.1, th * .5); c.stroke();
+      c.strokeStyle = 'rgba(5,15,30,.55)'; c.strokeRect(a, a, b - a, b - a);
+      c.strokeStyle = 'rgba(5,15,30,.5)'; c.beginPath(); c.roundRect(a - th, a - th, b - a + 2 * th, b - a + 2 * th, th * .9); c.stroke();
+    }
+    c.restore();
   }
   paintRim(t) {
     const c = this.cx, S = this.S, a = this.rimGlow * (.55 + .25 * Math.sin(t / 420)), f0 = M * S, f1 = (1 - M) * S, w = M * S;
@@ -233,7 +282,7 @@ class IceView {
   // the aim: an arrow from the waiting disc, as long as the throw is strong; a dotted guide to the first thing it meets
   paintAim(t) {
     const A = this.aim, c = this.cx, C = this.C;
-    const [x0, y0] = E.startOf(A), [dx, dy] = E.dirOf(A), p = Math.max(0, Math.min(1, A.p));
+    const [x0, y0] = E.startOf(A, this.rules), [dx, dy] = E.dirOf(A), p = Math.max(0, Math.min(1, A.p));
     if (A.guide) {
       const L = this.ray(x0, y0, dx, dy);
       c.save(); c.setLineDash([C * .1, C * .12]); c.lineDashOffset = -t / 40; c.lineCap = 'round';
@@ -270,9 +319,9 @@ class IceView {
   }
   // distance along (dx, dy) from (x0, y0) to the first board edge or disc it would touch
   ray(x0, y0, dx, dy) {
-    const N = E.N, R = E.R; let best = 30;
-    // the far edge of the board (there is nothing to stop it there)
-    const edge = (p, d) => { if (d > 1e-9) return (N - p) / d; if (d < -1e-9) return (0 - p) / d; return Infinity; };
+    const N = E.N, R = E.R, w = this.rules && this.rules.wall ? R : 0; let best = 30;
+    // the far edge of the board (there is nothing to stop it there), or the wall
+    const edge = (p, d) => { if (d > 1e-9) return (N - w - p) / d; if (d < -1e-9) return (w - p) / d; return Infinity; };
     best = Math.min(best, edge(x0, dx), edge(y0, dy));
     for (let i = 0; i < 64; i++) {
       if (!this.b[i]) continue;
@@ -322,6 +371,7 @@ class IceView {
     const sc = this.scene; if (!sc) return Promise.resolve();
     const dur = ms || 260, n = sc.pos.length, to = new Map();
     for (const m of r.moves) to.set(m.slot, m.to);
+    for (const f of r.fell) if (f.full && sc.pos[f.slot][2]) { const q = sc.pos[f.slot]; this.falls.push({ x: q[0], y: q[1], c: sc.col[f.slot], vx: 1, vy: 0, t0: now(), rot: sc.rot[f.slot] }); q[2] = 0; }   // no cell left for it
     const from = sc.pos.map(q => q.slice());
     const pre = r.board.slice(); for (const q of r.flips) pre[q] = 3 - p;
     return new Promise(res => {

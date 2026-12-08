@@ -32,11 +32,21 @@
   // 1 → 3–4 discs left on the board, 0.1–0.3 flips a throw; 3 → ~38 left; 4 → ~42; 6 → ~48 (3.1 flips a throw); 15 → ~62
   // (almost nothing falls off: plain reversi again). The real engine, Lv5 vs Lv5, 60 games: 4 → 40 left, 0.40 knocked off and
   // 2.35 flips a flick; 5 → 44, 0.33, 2.58; 6 → 48, 0.27, 2.86. Lv9, 120 games at 5: 33 left, 0.52 knocked off a flick.
-  // 5: about one flick in three sends a disc into the water, and the board still fills two thirds.
-  const HEAVY = (typeof process !== 'undefined' && process.env && +process.env.HEAVY) || 5;
+  // 5: about one flick in three sends a disc into the water, and the board still fills two thirds. (All of that with MASS 1.)
+  // MASS: the flicked disc is this many times as massive as a disc lying on the board — a shooter that ploughs on through
+  // what it hits. With equal masses a row of discs is a Newton's cradle: the flicked disc stops dead, only the far disc of
+  // the row moves, and a flick into a group shifts it a cell at most (the player's report, 2026-12-08: "the attack is weak").
+  // A flick along a row of three (c4 d4 e4) at half / three-quarter / full strength, HEAVY 8 MASS 3: every disc one cell on,
+  // none lost / two to four cells on, one lost / all three lost (HEAVY 5 MASS 1: only the far disc moves, at any strength).
+  // Lv5 vs Lv5, 40 games, discs left / knocked off a flick / flips a flick: HEAVY 5 MASS 2 → 36 / 0.47 / 2.9; 5, 3 → 36 /
+  // 0.47 / 3.1; 6, 2.5 → 41 / 0.39 / 3.5; 8, 2 → 46 / 0.30 / 3.5; 8, 3 → 42 / 0.37 / 3.4; 8, 4 → 41 / 0.39 / 3.4;
+  // 10, 3 → 48 / 0.27 / 4.0; 12, 4 → 48 / 0.28 / 3.8 (before: 5, 1 → 44 / 0.33 / 2.6).
+  // 8 and 3: a group gives way to a hard flick, and the board still fills two thirds.
+  const HEAVY = (typeof process !== 'undefined' && process.env && +process.env.HEAVY) || 8;
+  const MASS = (typeof process !== 'undefined' && process.env && +process.env.MASS) || 3;
   const STOCK = 30;
   const ANG_MAX = 80 * Math.PI / 180;
-  const DIM = { N, R, DECEL, VMAX, ANG_MAX, HEAVY };
+  const DIM = { N, R, DECEL, VMAX, ANG_MAX, HEAVY, MASS };
   // power p in 0..1 → speed (a square law like the crokinole hand: fine control of the soft flicks)
   const speedOf = p => V0 + (VMAX - V0) * Math.max(0, Math.min(1, p)) ** 2;
   const powerOf = v => Math.max(0, Math.min(1, Math.sqrt(Math.max(0, (v - V0) / (VMAX - V0)))));
@@ -55,20 +65,42 @@
     return out;
   }
   function count(b) { let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x++; else if (b[i] === 2) o++; } return [x, o]; }
-  // KOMI: white flicks last (an answer nobody can answer back). CPU vs CPU, HEAVY 5, 120 games a level, colours swapped
-  // (2026-12-08), black's wins / draws / white's wins: komi 0 — Lv3 42/1/57, Lv5 35/5/60, Lv7 39/4/57, Lv9 28/2/70;
-  // komi 3 — 51/1/48, 47/2/52, 51/4/45, 44/4/52; komi 4 — 52/3/45, 48/1/51, 55/2/42, 48/6/46; komi 5 — 55/4/41,
-  // 49/3/48, 58/5/38, 54/4/42. 4: the strongest level even, none past 55 %.
-  const KOMI = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : 4;
-  // the score: black's discs against white's + KOMI for black — { b, w, diff (black − white, komi in), winner 1 / 2 / 0 }
-  function score(b) { const [x, o] = count(b), d = x + KOMI - o; return { b: x, w: o, diff: d, winner: d > 0 ? 1 : d < 0 ? 2 : 0 }; }
+  /* ---------- the optional rules (2026-12-08): { house, wall }, both off by default ----------
+     house — the curling house: a disc scores by how near the middle it lies: the middle 4 cells 3 points, the 12 cells round
+             them 2, every other cell 1 (HOUSE). Sandwiching and flipping are unchanged.
+     wall  — a wall round the board: discs bounce off it (E_W) and nothing falls over the edge; the four corner cells are holes
+             in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner. */
+  let RU = { house: false, wall: false };
+  const setRules = r => { RU = { house: !!(r && r.house), wall: !!(r && r.wall) }; return RU; };
+  const rulesOf = r => r || RU;
+  const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 3 : d < 2.2 ? 2 : 1; });
+  const HOLE = Array.from({ length: 64 }, (_, i) => i === 0 || i === 7 || i === 56 || i === 63);
+  const E_W = 0.6;
+  const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
+  // the points on the board [black, white] (the disc count unless the house is on)
+  function points(b, r) { if (!rulesOf(r).house) return count(b); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += HOUSE[i]; else if (b[i] === 2) o += HOUSE[i]; } return [x, o]; }
+  // KOMI: white flicks last (an answer nobody can answer back), and with the heavy flicked disc one flick turns over a lot.
+  // CPU vs CPU, HEAVY 8 MASS 3, 120 games a level, colours swapped (2026-12-08), black's wins / draws / white's wins:
+  //   base   komi 0 — Lv3 34/2/64, Lv5 24/1/75, Lv7 23/3/73, Lv9 23/6/71; komi 6 — 43/3/55, 39/3/58, 50/4/46, 45/3/52;
+  //          komi 7 — 45/2/53, 42/3/55, 54/4/42, 48/6/46; komi 8 — 47/3/50, 45/1/54, 58/4/38, 54/3/43.  → 7
+  //   house  (Lv5, Lv9) komi 8 — 46/1/53, 51/3/46; 9 — 47/2/52, 54/1/45; 10 — 48/2/50, 55/1/44.            → 9
+  //   wall   (Lv5, Lv9) komi 8 — 41/3/57, 44/6/50; 9 — 43/3/54, 50/8/43; 10 — 46/3/51, 58/3/40.            → 9
+  //   both   (Lv5, Lv9) komi 12 — 43/2/56, 46/4/50; 13 — 44/4/52, 50/8/43; 14 — 48/1/51, 58/2/41.          → 13
+  // (the strongest level even, none past 55 %.) The numbers before the heavy flicked disc (HEAVY 5 MASS 1, komi 4) are in the spec.
+  const ENVK = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : null;
+  const KOMIS = { '': 7, h: 9, w: 9, hw: 13 };
+  const KOMI = ENVK != null ? ENVK : KOMIS[''];   // the komi of the basic rules
+  const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : ''); };
+  const komiOf = r => ENVK != null ? ENVK : KOMIS[keyOf(r)];
+  // the score: black's points against white's + komi for black — { b, w, komi, diff (black − white, komi in), winner 1 / 2 / 0 }
+  function score(b, r) { const [x, o] = points(b, r), k = komiOf(r), d = x + k - o; return { b: x, w: o, komi: k, diff: d, winner: d > 0 ? 1 : d < 0 ? 2 : 0 }; }
   const cx = sq => (sq & 7) + 0.5, cy = sq => (sq >> 3) + 0.5;
 
   /* ---------- a flick: { s: side 0 T / 1 R / 2 B / 3 L, t: position along the side 0..8 (from the left / top),
                           a: angle off square (radians), p: power 0..1 } ---------- */
   // where the disc starts (just outside the board) and the unit vector it travels along
-  function startOf(th) {
-    const t = Math.max(R, Math.min(N - R, th.t));
+  function startOf(th, r) {
+    const m = rulesOf(r).wall ? 1 + R : R, t = Math.max(m, Math.min(N - m, th.t));   // with the wall: not in line with a corner hole
     return th.s === 0 ? [t, -R] : th.s === 1 ? [N + R, t] : th.s === 2 ? [t, N + R] : [-R, t];
   }
   function dirOf(th) {
@@ -87,11 +119,13 @@
   //   events: [{ f, k: 'hit' | 'fall', v, a, b }] }
   function simulate(b, p, th, o) {
     o = o || {};
+    const ru = rulesOf(o.rules), wall = ru.wall;
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
-    const X = new Float64Array(n), Y = new Float64Array(n), VX = new Float64Array(n), VY = new Float64Array(n), ON = new Uint8Array(n), C = new Int8Array(n), MV = new Uint8Array(n), K = new Float64Array(n);
-    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY; }
-    const [x0, y0] = startOf(th), [dx, dy] = dirOf(th), v0 = speedOf(th.p);
+    const X = new Float64Array(n), Y = new Float64Array(n), VX = new Float64Array(n), VY = new Float64Array(n), ON = new Uint8Array(n), C = new Int8Array(n), MV = new Uint8Array(n), K = new Float64Array(n), IM = new Float64Array(n);
+    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY; IM[k] = 1; }
+    IM[S] = 1 / MASS;
+    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p);
     X[S] = x0; Y[S] = y0; VX[S] = dx * v0; VY[S] = dy * v0; ON[S] = 1; C[S] = p; MV[S] = 1; K[S] = DECEL;
     ids.push(-1);
     const frames = o.frames ? [] : null, ev = o.frames ? [] : null, fell = [];
@@ -108,6 +142,16 @@
         VX[i] *= ns / sp; VY[i] *= ns / sp; X[i] += VX[i] * DT; Y[i] += VY[i] * DT; any = true;
         const inside = onBoard(X[i], Y[i]);
         if (i === S && !entered) { if (inside) entered = true; continue; }
+        if (wall) {
+          if (inHole(X[i], Y[i])) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i] }); if (ev) ev.push({ f: frames.length, k: 'fall', a: i }); continue; }
+          let hit = 0;
+          if (X[i] < R && VX[i] < 0) { X[i] = 2 * R - X[i]; VX[i] = -VX[i] * E_W; hit = Math.abs(VX[i]); }
+          else if (X[i] > N - R && VX[i] > 0) { X[i] = 2 * (N - R) - X[i]; VX[i] = -VX[i] * E_W; hit = Math.abs(VX[i]); }
+          if (Y[i] < R && VY[i] < 0) { Y[i] = 2 * R - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
+          else if (Y[i] > N - R && VY[i] > 0) { Y[i] = 2 * (N - R) - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
+          if (hit && ev) ev.push({ f: frames.length, k: 'wall', v: hit, a: i });
+          continue;
+        }
         if (!inside) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i] }); if (ev) ev.push({ f: frames.length, k: 'fall', a: i }); }
       }
       // knocks (a pair with at least one disc moving)
@@ -121,8 +165,8 @@
           X[i] -= nx * ov / 2; Y[i] -= ny * ov / 2; X[j] += nx * ov / 2; Y[j] += ny * ov / 2;
           const rv = (VX[i] - VX[j]) * nx + (VY[i] - VY[j]) * ny;
           if (rv <= 0) continue;
-          const jm = (1 + E_DD) * rv / 2;
-          VX[i] -= jm * nx; VY[i] -= jm * ny; VX[j] += jm * nx; VY[j] += jm * ny;
+          const jm = (1 + E_DD) * rv / (IM[i] + IM[j]);
+          VX[i] -= jm * IM[i] * nx; VY[i] -= jm * IM[i] * ny; VX[j] += jm * IM[j] * nx; VY[j] += jm * IM[j] * ny;
           moving[j] = 1; MV[j] = 1; any = true;
           if (ev) ev.push({ f: frames.length, k: 'hit', v: rv, a: i, b: j });
         }
@@ -139,8 +183,8 @@
     const where = new Map();
     while (pend.length) {
       let bk = -1, bq = -1, bd = Infinity;
-      for (const k of pend) for (let q = 0; q < 64; q++) if (!nb[q]) { const d = (X[k] - cx(q)) ** 2 + (Y[k] - cy(q)) ** 2; if (d < bd) { bd = d; bk = k; bq = q; } }
-      if (bq < 0) break;
+      for (const k of pend) for (let q = 0; q < 64; q++) if (!nb[q] && !(wall && HOLE[q])) { const d = (X[k] - cx(q)) ** 2 + (Y[k] - cy(q)) ** 2; if (d < bd) { bd = d; bk = k; bq = q; } }
+      if (bq < 0) { for (const k of pend) fell.push({ c: C[k], sq: ids[k], full: true, slot: k }); break; }   // no cell left (the wall: 60 cells for 64 discs): they are taken off
       nb[bq] = C[bk]; where.set(bk, bq); moves.push({ from: ids[bk], to: bq, c: C[bk], slot: bk }); pend.splice(pend.indexOf(bk), 1);
     }
     const cell = where.has(S) ? where.get(S) : -1;
@@ -154,25 +198,28 @@
   // value of board b for p with k flicks left for each (higher = better): the disc count, a little for discs in the middle
   // (hard to knock off) and against discs on the edge rows (one soft knock and they fall)
   const SAFE = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, e = Math.min(r, c, 7 - r, 7 - c); return e === 0 ? -0.35 : e === 1 ? 0 : 0.12; });
-  function evaluate(b, p, left) {
-    let v = 0; const w = Math.min(1, (left == null ? 30 : left) / 30);
-    for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * (1 + SAFE[i] * w);
+  // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
+  const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
+  function evaluate(b, p, left, ru) {
+    ru = rulesOf(ru);
+    let v = 0; const w = Math.min(1, (left == null ? 30 : left) / 30), sf = ru.wall ? SAFE_W : SAFE;
+    for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? HOUSE[i] : 1) + sf[i] * w);
     return v;
   }
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
-  function candidates(b, p, rnd, sub) {
-    const out = [];
+  function candidates(b, p, rnd, sub, ru) {
+    const out = [], m = ru.wall ? 1 + R : R;
     for (let q = 0; q < 64; q++) {
-      if (b[q] === p) continue;
+      if (b[q] === p || (ru.wall && HOLE[q])) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
       for (let s = 0; s < 4; s++) {
         const along = s === 0 || s === 2 ? X : Y;
         for (const off of [0, -1.5, 1.5, -3, 3]) {
-          const t = along + off; if (t < R || t > N - R) continue;
+          const t = along + off; if (t < m || t > N - m) continue;
           if (sub < 1 && rnd() > sub) continue;
           const th = { s, t, a: 0, p: 0 };
-          const [x0, y0] = startOf(th), ex = X - x0, ey = Y - y0, d = Math.hypot(ex, ey);
+          const [x0, y0] = startOf(th, ru), ex = X - x0, ey = Y - y0, d = Math.hypot(ex, ey);
           const [ix, iy] = dirOf({ s, a: 0 }), a = Math.atan2(ix * ey - iy * ex, ix * ex + iy * ey);
           if (Math.abs(a) > ANG_MAX) continue;
           if (!opp) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DECEL * d)) });
@@ -202,10 +249,10 @@
   function gauss(rnd) { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   // pick a flick for p on b at a level; left = flicks p has left in hand (this one included).
   // returns { th (what it aims at), shot (what it actually flicks, with its noise), v }
-  function think(b, p, lv, seed, left) {
-    const L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
-    const val = th => evaluate(simulate(b, p, th).board, p, (left || STOCK) - 1);
-    let cands = candidates(b, p, rnd, L.sub);
+  function think(b, p, lv, seed, left, rules) {
+    const ru = rulesOf(rules), L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
+    const val = th => evaluate(simulate(b, p, th, { rules: ru }).board, p, (left || STOCK) - 1, ru);
+    let cands = candidates(b, p, rnd, L.sub, ru);
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
     const scored = cands.map(th => { let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd)); return { th, v: v / L.k }; });
     scored.sort((u, v) => v.v - u.v);
@@ -223,16 +270,16 @@
   const turnOf = n => n < 2 * STOCK ? 1 + (n & 1) : 0;
   const leftOf = (n, p) => { let k = 0; for (let i = n; i < 2 * STOCK; i++) if (1 + (i & 1) === p) k++; return k; };
   // replay a list of flicks from the start. Returns { board, turn (0 = over), n, hist: [{ th, p, cell, flips, fell, moves }], over }
-  function replay(list) {
-    let b = start(); const hist = [];
+  function replay(list, rules) {
+    const ru = rulesOf(rules); let b = start(); const hist = [];
     for (const th of list) {
       const p = turnOf(hist.length); if (!p) break;
-      const r = simulate(b, p, th); hist.push({ th, p, cell: r.cell, flips: r.flips, fell: r.fell, moves: r.moves }); b = r.board;
+      const r = simulate(b, p, th, { rules: ru }); hist.push({ th, p, cell: r.cell, flips: r.flips, fell: r.fell, moves: r.moves }); b = r.board;
     }
     const turn = turnOf(hist.length);
     return { board: b, turn, n: hist.length, hist, over: !turn, left: [0, leftOf(hist.length, 1), leftOf(hist.length, 2)] };
   }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { STOCK, KOMI, HEAVY, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);

@@ -19,17 +19,19 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const cname = p => t(p === 1 ? 'black' : 'white');
 
 /* ---------------------------------------------------------------- settings & the game */
-const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true };
+const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true, house: false, wall: false };
 // the game: the flicks from the start ({ s, t, a, p }); who plays what. v: 2 = the flicking rules (2026-12-08; a game saved
-// under the first rules is dropped)
+// under the first rules is dropped). rules: { house, wall } — the optional rules of this game (engine.js), fixed when it starts
 let game = null;
+const NORULES = { house: false, wall: false };
+const ru = () => (game && game.rules) || NORULES;
 function newGameObj() {
   const human = settings.mode === 'ai' ? (settings.color === 0 ? (Math.random() < .5 ? 1 : 2) : settings.color) : 0;
-  return { v: 2, acts: [], mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
+  return { v: 2, acts: [], rules: { house: !!settings.house, wall: !!settings.wall }, mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
 }
 let G = null;        // replayed state of game.acts
 let viewIdx = null;  // showing the board after this many actions (null: the game as it is)
-function rebuild() { G = E.replay(game.acts); }
+function rebuild() { G = E.replay(game.acts, ru()); view.rules = ru(); }
 function load() {
   try {
     const o = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
@@ -40,6 +42,7 @@ function load() {
   if (!STONES.includes(settings.st)) settings.st = 'classic';
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify({ settings, game })); } catch (e) {} }
+const rkey = () => (ru().house ? 'h' : '') + (ru().wall ? 'w' : '');
 const isAI = p => !!game && (game.mode === 'watch' || (game.mode === 'ai' && p !== game.human));
 const pname = p => !game ? cname(p) : game.mode === 'pvp' ? cname(p) : isAI(p) ? t('ai', { n: game.lv[p] }) : t('you');
 
@@ -108,6 +111,8 @@ const SND = (() => {
       slide.g.gain.setTargetAtTime(v > .05 ? .02 + .07 * k : 0, c.currentTime, .03);
       slide.bp.frequency.setTargetAtTime(1600 + 2400 * k, c.currentTime, .05);
     },
+    // a disc off the wall: a duller knock than disc on disc
+    wall(v) { if (!ok()) return; const k = Math.min(1, v / 30); burst(900, 2, .3 * k + .05, .09); tone(330, .12 * k + .02, .09, 'triangle', 240); },
     disc(v) { if (!ok()) return; const k = Math.min(1, v / 30); burst(3200, 3, .35 * k + .05, .07); tone(1250, .1 * k + .02, .06, 'triangle'); },
     // a disc into the water: a plop, then a little splash
     fall() { if (!ok()) return; tone(260, .16, .22, 'sine', 90); setTimeout(() => burst(1400, .9, .14, .22, 'lowpass'), 60); },
@@ -123,11 +128,11 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=2'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=3'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
-  if (!worker) return new Promise(res => setTimeout(() => { const b = Int8Array.from(msg.b); res((r => ({ th: r.th, shot: r.shot }))(E.think(b, msg.p, msg.lv, msg.seed, msg.left))); }, 30));
+  if (!worker) return new Promise(res => setTimeout(() => { const b = Int8Array.from(msg.b); res((r => ({ th: r.th, shot: r.shot }))(E.think(b, msg.p, msg.lv, msg.seed, msg.left, msg.rules))); }, 30));
   return new Promise(res => { waiting.set(id, res); worker.postMessage(Object.assign({ id }, msg, { b: Array.from(msg.b) })); });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -142,6 +147,10 @@ function ThrowInput(v, o) {
   let drag = null;
   const rimBand = () => IceView.M / IceView.U + .25;
   const inward = s => [[0, 1], [-1, 0], [0, -1], [1, 0]][s];
+  // the rules of the board it is on (the wall: no disc starts in line with a corner hole)
+  const RU = () => (o.rules && o.rules()) || null, st = g => E.startOf(g, RU());
+  const tMin = () => { const r = RU(); return r && r.wall ? 1 + E.R : E.R; };
+  const clampT = t => Math.max(tMin(), Math.min(E.N - tMin(), t));
   // the pull from (ax, ay) to the pointer: the flick goes the opposite way
   function aimFrom(g, ax, ay, x, y) {
     const vx = ax - x, vy = ay - y, d = Math.hypot(vx, vy);
@@ -155,8 +164,8 @@ function ThrowInput(v, o) {
   // where a disc flicked along (pointer → anchor) starts: back from the anchor to the nearest rim line it crosses
   function rimBehind(an, x, y) {
     const vx = an[0] - x, vy = an[1] - y, d = Math.hypot(vx, vy); if (d < DEAD) return null;
-    const ux = vx / d, uy = vy / d, N = E.N, R = E.R; let best = null;
-    const tryS = (s, k, t) => { if (k > -1e-9 && (!best || k < best.k)) best = { s, k, t: Math.max(R, Math.min(N - R, t)) }; };
+    const ux = vx / d, uy = vy / d, N = E.N, R = E.R, m = tMin(); let best = null;
+    const tryS = (s, k, t) => { if (k > -1e-9 && (!best || k < best.k)) best = { s, k, t: Math.max(m, Math.min(N - m, t)) }; };
     if (ux > 1e-6) { const k = (an[0] + R) / ux; tryS(3, k, an[1] - uy * k); }
     if (ux < -1e-6) { const k = (an[0] - N - R) / ux; tryS(1, k, an[1] - uy * k); }
     if (uy > 1e-6) { const k = (an[1] + R) / uy; tryS(0, k, an[0] - ux * k); }
@@ -168,10 +177,10 @@ function ThrowInput(v, o) {
     const [x, y] = v.toField(e);
     const g = v.ghost;
     let mode = null, anchor = null;
-    if (g) { const [gx, gy] = E.startOf(g); if (Math.hypot(x - gx, y - gy) < .95) { mode = 'aim'; anchor = [gx, gy]; } }
+    if (g) { const [gx, gy] = st(g); if (Math.hypot(x - gx, y - gy) < .95) { mode = 'aim'; anchor = [gx, gy]; } }
     if (!mode) {
       const rim = v.rimAt(x, y);
-      if (rim && rim.out <= rimBand()) { v.ghost = { s: rim.s, t: rim.t, p: o.color() }; mode = 'slide'; v.aim = null; if (o.placed) o.placed(); }
+      if (rim && rim.out <= rimBand()) { v.ghost = { s: rim.s, t: clampT(rim.t), p: o.color() }; mode = 'slide'; v.aim = null; if (o.placed) o.placed(); }
       else if (g) { mode = 'aim'; anchor = [x, y]; }   // the disc is waiting: pull back from here
       else { mode = 'free'; anchor = [x, y]; }           // no disc yet: it will start from the rim behind this point
     }
@@ -185,7 +194,7 @@ function ThrowInput(v, o) {
   function move(e) {
     const [x, y] = v.toField(e);
     if (!drag) {   // the mouse over the rim: where the disc would go
-      if (e.pointerType === 'mouse' && o.can() && !v.ghost) { const rim = v.rimAt(x, y); v.rimHover = rim && rim.out <= rimBand() ? { s: rim.s, t: rim.t, p: o.color() } : null; cv0().classList.toggle('can-throw', !!v.rimHover); v.draw(); }
+      if (e.pointerType === 'mouse' && o.can() && !v.ghost) { const rim = v.rimAt(x, y); v.rimHover = rim && rim.out <= rimBand() ? { s: rim.s, t: clampT(rim.t), p: o.color() } : null; cv0().classList.toggle('can-throw', !!v.rimHover); v.draw(); }
       return;
     }
     if (e.pointerId !== drag.id) return;
@@ -199,14 +208,14 @@ function ThrowInput(v, o) {
       v.draw(); return;
     }
     const g = v.ghost; if (!g) return;
-    const [ix, iy] = inward(g.s), [gx, gy] = E.startOf(g);
+    const [ix, iy] = inward(g.s), [gx, gy] = st(g);
     if (drag.mode === 'slide') {
       const back = -((x - gx) * ix + (y - gy) * iy);
       if (back < DEAD + .1) {   // not pulled back yet: slide the disc along the rim
         const tt = g.s === 0 || g.s === 2 ? x : y;
-        g.t = Math.max(E.R, Math.min(E.N - E.R, tt)); v.aim = null; v.draw(); if (o.prompt) o.prompt(null); return;
+        g.t = clampT(tt); v.aim = null; v.draw(); if (o.prompt) o.prompt(null); return;
       }
-      drag.mode = 'aim'; drag.anchor = E.startOf(g);
+      drag.mode = 'aim'; drag.anchor = st(g);
     }
     const A = aimFrom(g, drag.anchor[0], drag.anchor[1], x, y);
     v.aim = A ? Object.assign(A, { guide: o.guide(), from: drag.anchor, to: [x, y] }) : null;
@@ -245,8 +254,8 @@ function ThrowInput(v, o) {
 // the animation of a flick already decided: returns the simulate() result
 async function animateThrow(v, b, p, th, opt) {
   opt = opt || {};
-  const r = E.simulate(b, p, th, { frames: true });
-  await v.throwAnim(r, p, b, { onEvent: ev => { if (ev.k === 'hit') SND.disc(ev.v); }, onFall: () => SND.fall(), onFrame: sp => SND.slide(sp) });
+  const r = E.simulate(b, p, th, { frames: true, rules: opt.rules });
+  await v.throwAnim(r, p, b, { onEvent: ev => { if (ev.k === 'hit') SND.disc(ev.v); else if (ev.k === 'wall') SND.wall(ev.v); }, onFall: () => SND.fall(), onFrame: sp => SND.slide(sp) });
   SND.slide(0);
   await v.settle(r, p);
   if (r.cell >= 0) { SND.place(); await v.place(r.cell, r.board, r.flips, { onFlip: d => SND.flip(d) }); }
@@ -260,6 +269,7 @@ function targetsOf(b, p) { const o = []; for (let i = 0; i < 64; i++) if (!b[i] 
 let busy = 0, token = 0;
 const input = ThrowInput(view, {
   zone: () => document.body,
+  rules: () => ru(),
   can: () => canHumanThrow(),
   color: () => G.turn,
   guide: () => settings.guide,
@@ -278,7 +288,7 @@ async function playThrow(th) {
   const my = ++token; busy++;
   const b = G.board, p = G.turn;
   view.targets = null; renderPrompt();
-  const r = await animateThrow(view, b, p, th);
+  const r = await animateThrow(view, b, p, th, { rules: ru() });
   busy--;
   if (my !== token) return;
   game.acts.push({ s: th.s, t: th.t, a: th.a, p: th.p });
@@ -301,7 +311,7 @@ async function next() {
   if (isAI(G.turn)) {
     busy++; setThinking(G.turn, true); renderPrompt();
     const p = G.turn, lv = game.lv[p];
-    const [res] = await Promise.all([ask({ kind: 'think', b: G.board, p, lv, left: G.left[p], seed: (Math.random() * 2 ** 31) | 0 }), sleep(game.mode === 'watch' ? 350 : 550)]);
+    const [res] = await Promise.all([ask({ kind: 'think', b: G.board, p, lv, left: G.left[p], rules: ru(), seed: (Math.random() * 2 ** 31) | 0 }), sleep(game.mode === 'watch' ? 350 : 550)]);
     setThinking(p, false);
     if (my !== token) { busy--; return; }
     await view.showAim(res.shot, p, 650);
@@ -319,10 +329,10 @@ function finish() {
   if (!game) return;
   if (!game.over) {
     game.over = true; save();
-    const sc = E.score(G.board), w = game.resigned ? 3 - game.resigned : sc.winner;
+    const sc = E.score(G.board, ru()), w = game.resigned ? 3 - game.resigned : sc.winner;
     if (!game.recorded && window.GameRecord && game.mode === 'ai') {
       game.recorded = true; save();
-      GameRecord.add({ mode: 'ai', res: !w ? 'd' : w === game.human ? 'w' : 'l', side: game.human - 1, opp: t('ai', { n: game.lv[3 - game.human] }), key: 'ai:' + game.lv[3 - game.human], n: game.acts.length, why: game.resigned ? 'resign' : '' });
+      GameRecord.add({ mode: 'ai', res: !w ? 'd' : w === game.human ? 'w' : 'l', side: game.human - 1, opp: t('ai', { n: game.lv[3 - game.human] }), key: 'ai:' + game.lv[3 - game.human] + (rkey() ? ':' + rkey() : ''), n: game.acts.length, why: game.resigned ? 'resign' : '' });
     }
     SND.end(game.mode !== 'ai' || w === game.human);
     setTimeout(showResult, 700);
@@ -330,10 +340,10 @@ function finish() {
   sync();
 }
 function showResult() {
-  const sc = E.score(G.board), w = game.resigned ? 3 - game.resigned : sc.winner;
+  const sc = E.score(G.board, ru()), w = game.resigned ? 3 - game.resigned : sc.winner;
   $('#resultDisc').innerHTML = w ? `<span class="pdisc p${w}"></span>` : '<span class="pdisc p1"></span><span class="pdisc p2"></span>';
   $('#resultTitle').textContent = !w ? t('res.draw') : game.mode === 'ai' ? (w === game.human ? t('res.you') : t('res.lose')) : t('res.win', { c: cname(w) });
-  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + t(E.KOMI ? 'res.score' : 'res.score0', { b: sc.b, w: sc.w, k: E.KOMI });
+  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + t(sc.komi ? 'res.score' : 'res.score0', { b: sc.b, w: sc.w, k: sc.komi }) + rulesChips();
   show('#resultOverlay');
 }
 function setThinking(p, on) { const el = $('#pl' + p); if (el) el.classList.toggle('thinking', on); const st = $('#status' + p); if (st) st.textContent = on ? t('think') : ''; }
@@ -357,20 +367,21 @@ function renderPrompt(A) {
 function moveNo(n) { return n; }
 function sync() {
   if (!game) { renderPrompt(); return; }
-  const b = viewIdx !== null ? E.replay(game.acts.slice(0, viewIdx)).board : G.board;
+  const VW = viewIdx !== null ? E.replay(game.acts.slice(0, viewIdx), ru()) : G, b = VW.board, K = E.komiOf(ru());
+  view.rules = ru();
   if (!busy) { view.set(b); view.last = lastCell(viewIdx !== null ? viewIdx : game.acts.length); }
-  const [x, o] = E.count(b);
+  const [x, o] = E.points(b, ru());
   $('#count1').textContent = x; $('#count2').textContent = o;
-  $('#komi1').textContent = E.KOMI ? t('komi.short', { k: E.KOMI }) : '';
-  const left = viewIdx !== null ? E.replay(game.acts.slice(0, viewIdx)).left : G.left;
+  $('#komi1').textContent = K ? t('komi.short', { k: K }) : '';
+  const left = VW.left;
   for (const p of [1, 2]) { const st = $('#stock' + p); if (st) st.textContent = t('stock', { n: left[p] }); }
   $('#name1').textContent = pname(1); $('#name2').textContent = pname(2);
   for (const p of [1, 2]) {
     const el = $('#pl' + p), act = !game.over && viewIdx === null && G.turn === p;
     el.classList.toggle('active', act);
-    const sc = E.score(b); el.classList.toggle('won', game.over && (game.resigned ? 3 - game.resigned : sc.winner) === p);
+    const sc = E.score(b, ru()); el.classList.toggle('won', game.over && (game.resigned ? 3 - game.resigned : sc.winner) === p);
   }
-  $('#komiLine').innerHTML = E.KOMI ? t('komi.line', { k: E.KOMI }) : t('rule.line', { n: E.STOCK });
+  $('#komiLine').innerHTML = rulesChips() + (K ? t(ru().house ? 'komi.line.h' : 'komi.line', { k: K }) : t('rule.line', { n: E.STOCK }));
   view.rimGlow = canHumanThrow() ? 1 : 0;
   if (!canHumanThrow()) { if (!input.dragging && !hintShown) { view.ghost = view.ghost && busy ? view.ghost : null; } view.targets = null; }
   cv.classList.toggle('can-throw', canHumanThrow());
@@ -426,10 +437,12 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { setView(cur + 1); e.preventDefault(); }
   else if (e.key === 'Escape' && view.ghost && canHumanThrow()) { input.reset(); renderPrompt(); }
 });
+// the optional rules of this game, as small labels
+function rulesChips() { const r = ru(), a = []; if (r.house) a.push(t('ru.house')); if (r.wall) a.push(t('ru.wall')); return a.length ? `<span class="ru-chips">${a.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''; }
 function renderInfo() {
   if (!HB || !HB.on || !game) { if (HB) HB.setInfo(''); return; }
-  const [x, o] = E.count(G.board);
-  let h = `<span class="hb-chip"><span class="pdisc p1" style="width:14px;height:14px"></span><b>${x}</b>${E.KOMI ? `<small>+${E.KOMI}</small>` : ''} – <b>${o}</b><span class="pdisc p2" style="width:14px;height:14px"></span></span>`;
+  const [x, o] = E.points(G.board, ru()), K = E.komiOf(ru());
+  let h = `<span class="hb-chip"><span class="pdisc p1" style="width:14px;height:14px"></span><b>${x}</b>${K ? `<small>+${K}</small>` : ''} – <b>${o}</b><span class="pdisc p2" style="width:14px;height:14px"></span></span>`;
   if (!game.over && G.turn) h += `<span class="hb-chip">${esc(t('turn', { c: cname(G.turn) }))} · ${esc(t('stock', { n: G.left[G.turn] }))}</span>`;
   HB.setInfo(h);
 }
@@ -453,7 +466,7 @@ $('#btnHint').onclick = async () => {
   if (!canHumanThrow()) return;
   const my = token; busy++; renderPrompt();
   $('#btnHint').classList.add('on');
-  const res = await ask({ kind: 'think', b: G.board, p: G.turn, lv: E.LV_MAX, left: G.left[G.turn], seed: 12345 });
+  const res = await ask({ kind: 'think', b: G.board, p: G.turn, lv: E.LV_MAX, left: G.left[G.turn], rules: ru(), seed: 12345 });
   busy--; $('#btnHint').classList.remove('on');
   if (my !== token) return;
   hintShown = true;
@@ -487,7 +500,7 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 }));
 let draft = {};
 function openNew() {
-  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2 };
+  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2, house: !!settings.house, wall: !!settings.wall };
   $('#optTargets').checked = settings.targets; $('#optGuide').checked = settings.guide;
   ngSync(); designPickers(); show('#newOverlay');
 }
@@ -501,7 +514,9 @@ function ngSync() {
   $('#levelLabel').textContent = draft.mode === 'watch' ? t('ng.levelB') : t('ng.level');
   $('#levelRange').value = draft.level; $('#levelName').innerHTML = lvHTML(draft.level);
   $('#levelRange2').value = draft.level2; $('#levelName2').innerHTML = lvHTML(draft.level2);
+  document.querySelectorAll('#optRules button').forEach(b => { const on = !!draft[b.dataset.v]; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
 }
+$('#optRules').onclick = e => { const b = e.target.closest('button'); if (b) { draft[b.dataset.v] = !draft[b.dataset.v]; ngSync(); } };
 $('#segMode').onclick = e => { const b = e.target.closest('button'); if (b) { draft.mode = b.dataset.v; ngSync(); } };
 $('#segColor').onclick = e => { const b = e.target.closest('button'); if (b) { draft.color = +b.dataset.v; ngSync(); } };
 $('#levelRange').oninput = e => { draft.level = +e.target.value; ngSync(); };
@@ -522,7 +537,7 @@ function designApply() {
 }
 $('#btnCancelNew').onclick = () => hide('#newOverlay');
 $('#btnStart').onclick = () => {
-  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
+  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, house: !!draft.house, wall: !!draft.wall, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
   hide('#newOverlay');
   startGame();
 };
@@ -540,7 +555,7 @@ function boardOf(spec) { const b = new Int8Array(64); for (const [cells, p] of s
 function tourBoard(api, b, o) {
   o = o || {};
   const c = document.createElement('canvas'); api.board.appendChild(c);
-  const v = new IceView(c, { bd: settings.bd, st: settings.st }); v.set(b);
+  const v = new IceView(c, { bd: settings.bd, st: settings.st }); if (o.rules) v.rules = o.rules; v.set(b);
   const fit = () => { const w = api.board.clientWidth, h = api.board.clientHeight; const s = Math.max(120, Math.floor(Math.min(w || 300, h || w || 300))); v.resize(s); };
   fit(); requestAnimationFrame(fit);
   const ro = new ResizeObserver(() => { if (api.alive()) fit(); else ro.disconnect(); }); ro.observe(api.board);
@@ -600,6 +615,24 @@ const TOUR_PAGES = () => [
       api.done(); api.say(esc(t('tr.water.done')), 'ok');
     },
   },
+  {
+    // the two optional rules, shown on a board with both on: a flick off the wall into the house, then a white disc into a corner hole
+    id: 'opt', title: () => t('tr.opt.t'), body: () => t('tr.opt.b'), task: () => esc(t('tr.opt.task')),
+    async setup(api) {
+      const b0 = boardOf([['e4 f6 g5', 1], ['e5 f4 b2', 2]]), v = tourBoard(api, b0, { rules: OPT_RULES });
+      api.watch();
+      await api.sleep(700);
+      for (const th of optShots(b0)) {
+        if (!api.alive()) return;
+        v.set(b0); await api.sleep(250);
+        await v.showAim(th, 1, 700); await api.sleep(150);
+        await animateThrow(v, b0, 1, th, { rules: OPT_RULES });
+        await api.sleep(900);
+      }
+      if (!api.alive()) return;
+      api.done(); api.say(esc(t('tr.opt.done')), 'ok');
+    },
+  },
   { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }), html: () => { const b = endBoard(), [x, o] = E.count(b), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
 ];
 // a still picture of a board (the board and stone pictures of the chosen design)
@@ -624,6 +657,18 @@ function waterShots(b) {
   // from the left along rank 7 into b7 c7: one of black's own discs goes into the water
   for (let p = .9; p > .3 && !own; p -= .05) for (const a of [0, .03, -.03, .06, -.06]) { const th = { s: 3, t: 6.5, a, p }, r = E.simulate(b, 1, th); if (knocked(r, 1)) { own = th; break; } }
   return [lost, own].filter(Boolean);
+}
+// the 'opt' page's two flicks for black on b (both rules on), found by search so they keep working if the physics is retuned
+const OPT_RULES = { house: true, wall: true };
+function optShots(b) {
+  let bounce = null, hole = null;
+  // down the empty file b from the top: off the far wall and back up the board
+  for (let p = .95; p > .4 && !bounce; p -= .025) for (const tt of [2.5, 5.5, 6.5]) { const th = { s: 0, t: tt, a: 0, p }, r = E.simulate(b, 1, th, { rules: OPT_RULES, frames: true }); if (r.cell >= 0 && !r.fell.length && r.moves.length === 1 && r.events.some(e => e.k === 'wall') && (r.cell >> 3) < 6) { bounce = th; break; } }
+  // from the bottom at b2, on the line to the corner hole a1: the white disc goes in, the flicked disc stays
+  const q = 9, X = E.cellX(q), Y = E.cellY(q);
+  for (const tt of [6.2, 5.6, 6.6, 5]) { if (hole) break; const x0 = tt, y0 = E.N + E.R, a = Math.atan2(X - x0, -(Y - y0));
+    for (let p = .9; p > .35 && !hole; p -= .025) for (const da of [0, .01, -.01, .02, -.02]) { const th = { s: 2, t: tt, a: a + da, p }, r = E.simulate(b, 1, th, { rules: OPT_RULES }); if (r.cell >= 0 && r.fell.length === 1 && r.fell[0].sq === q && r.moves.length === 1) { hole = th; break; } } }
+  return [bounce, hole].filter(Boolean);
 }
 function tourFor() {
   if (TOUR) return TOUR;
