@@ -968,9 +968,10 @@ function play(l, s) {
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 3)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 4)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
-  if (!DAILY) return null; const L = DAILY[k]; if (!L || !L.length) return null;
+  if (!DAILY) return null; const pin = DAILY.pin && DAILY.pin[d]; if (pin && pin[k]) return pin[k];   // (a day before a list was made again keeps its puzzle)
+  const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
   // a step that shares no factor with the list's length walks through every puzzle before one comes again (2026-12-04 review:
   // day × 7 over 357 puzzles used only 51 of them)

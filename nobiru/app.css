@@ -580,16 +580,6 @@ body.achnew .achn:not(:empty){display:block}
 .ttl button{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer}
 .ttl button.on{background:var(--acc);color:#fff;border-color:var(--acc2)}
 .ttl button:disabled{opacity:.45;cursor:default}
-/* stamp card (login reward) — a radio-exercise style card */
-.stampcard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);padding:var(--sp-1);border-radius:16px;background:repeating-linear-gradient(0deg,transparent 0 23px,rgba(91,106,191,.1) 23px 24px),var(--card);border:1.5px solid var(--line)}
-.stampcard .sc{position:relative;aspect-ratio:1;border-radius:12px;border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;background:color-mix(in srgb,var(--card) 70%,transparent)}
-.stampcard .sc.big{grid-column:span 1;border-color:#e3b043;background:linear-gradient(135deg,#fffaf0,#fff0c8)}
-body[data-theme=night] .stampcard .sc.big{background:linear-gradient(135deg,#3a3020,#4a3a20)}
-.stampcard small{font-size:var(--fs-1);color:var(--mute)}
-.stampcard .sv{display:inline-flex;align-items:center;gap:3px;font:700 var(--fs-1) 'Jost',sans-serif;color:#9a5d12}.stampcard .sv .coin{width:16px;height:16px}
-.hanko{position:absolute;inset:10%;border-radius:50%;border:3px solid #d0543d;display:grid;place-items:center;color:#d0543d;font-style:normal;transform:rotate(-14deg);opacity:.85;background:rgba(255,255,255,.2)}
-.hanko b{font:900 var(--fs-3) inherit}
-.sc.now .hanko{animation:hanko .55s cubic-bezier(.3,1.6,.5,1) .35s both}
 @keyframes hanko{from{transform:scale(2.4) rotate(-30deg);opacity:0}60%{opacity:1}}
 .stamp-dlg .df .btn .coin{width:22px;height:22px}
 /* gacha */
@@ -718,10 +708,6 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .ccoin .coinpill{padding:3px var(--sp-1) 3px 4px;gap:5px}.ccoin .coinpill .coin{width:21px;height:21px}.ccoin .coinpill b{font-size:var(--fs-1)}
 .ttl button{display:flex;align-items:center;justify-content:center;gap:var(--sp-1);font-weight:800;color:var(--text);background:var(--card)}
 .ttl button svg{width:15px;height:15px}
-.hanko{display:grid;place-items:center;border-color:#e5533f;color:#e5533f;background:color-mix(in srgb,#e5533f 8%,transparent)}
-.hanko svg{width:70%;height:70%;stroke:#e5533f;stroke-width:3.4;fill:none}.hanko svg circle{fill:#e5533f;stroke:none}
-.stampcard .sc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--card)}
-.stampcard .sv .coin{width:16px;height:16px}
 .mbook{display:flex;justify-content:center;gap:var(--sp-1);margin:var(--sp-1) 0 var(--sp-1)}.mbook span{width:56px;height:56px;border-radius:14px;overflow:hidden;background:var(--soft)}.mbook .chimg{width:100%;height:100%;object-fit:contain}
 .mrow.tot{display:flex;justify-content:space-between;align-items:center;padding:var(--sp-1) var(--sp-1);border-radius:12px;background:var(--soft);font-weight:800}.mrow .coin{width:18px;height:18px}
 .zk.mx button.sil .chimg{filter:brightness(0) opacity(.16)}
@@ -2790,3 +2776,30 @@ html.pcz .hfr-board{width:min(100cqw - 64px,100cqh - 112px * var(--pcz0),620px *
   html body .tabs button{font-size:var(--fs-3)}
   html body .dtop h3{font-size:22px}
 }
+
+/* stamp card (login reward) — an aquarium stamp rally (2026-12-09 ユーザー「スタンプ帳をもっとテーマにあった感じに」): pixel-art sea creatures,
+   one per day, each in its own ink; days to come are printed faintly on the card, day 7 is a gold ticket with the treasure chest */
+.stampcard{--stc-paper:#fffdf5;--stc-dash:#bcd9d8;--stc-ghost:#8fb7b8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);padding:var(--sp-1);border-radius:0;border:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Cg fill='%23ffffff' fill-opacity='.55'%3E%3Crect x='6' y='8' width='3' height='3'/%3E%3Crect x='30' y='30' width='3' height='3'/%3E%3Crect x='38' y='12' width='2' height='2'/%3E%3Crect x='14' y='38' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#bfe8ec,#9fd9e2);
+  box-shadow:inset 0 0 0 var(--px,3px) #6fb8c6}
+.stampcard .sc{--ink:#e0662f;position:relative;aspect-ratio:1/1.06;min-width:0;border-radius:0;border:2px dashed var(--stc-dash);background:var(--stc-paper);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;padding:6px 2px 5px;font-weight:400}
+.stampcard .sc.s2{--ink:#2d7dc8}.stampcard .sc.s3{--ink:#d8432f}.stampcard .sc.s4{--ink:#d4588a}.stampcard .sc.s5{--ink:#8b55c4}.stampcard .sc.s6{--ink:#169690}.stampcard .sc.s7{--ink:#bd8508}
+.stampcard .sc.big{grid-column:span 2;aspect-ratio:auto;border:2px solid #e3b043;--stc-paper:#fff6d6;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(227,176,67,.12) 9px 12px),var(--stc-paper)}
+.stampcard small{font-size:var(--fs-1);line-height:1.2;color:var(--mute);white-space:nowrap}
+.stampcard .sc.done small,.stampcard .sc.now small{color:var(--ink)}
+.stampcard .sp{flex:1;min-height:0;width:100%;position:relative}
+.stampcard .sp i{position:absolute;inset:0;display:block;font-style:normal}
+.stampcard .sp svg{display:block;width:100%;height:100%}
+.stampcard .ghost svg{fill:var(--stc-ghost);opacity:.32}
+.stampcard .hanko{position:static;inset:auto;border:0;border-radius:0;background:none;transform:none;opacity:.92;color:var(--ink)}
+.stampcard .hanko svg{fill:var(--ink);stroke:none;width:100%;height:100%}
+.stampcard .sc.now .hanko{animation:hanko .5s cubic-bezier(.3,1.6,.5,1) .35s both}
+.stampcard .sc.now{border-style:solid;border-color:var(--ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 25%,transparent)}
+.stampcard .sv{display:inline-flex;align-items:center;gap:3px;font:700 var(--fs-1) 'Jost',sans-serif;line-height:1.1;color:#9a5d12}.stampcard .sv .coin{width:16px;height:16px}
+.stampcard .big .sv{font-size:var(--fs-2)}.stampcard .big .sv .coin{width:19px;height:19px}
+body[data-aq=night] .stampcard{--stc-paper:#142440;--stc-dash:#2f4a72;--stc-ghost:#7f9cc4;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Cg fill='%237fe9ff' fill-opacity='.35'%3E%3Crect x='6' y='8' width='3' height='3'/%3E%3Crect x='30' y='30' width='3' height='3'/%3E%3Crect x='38' y='12' width='2' height='2'/%3E%3Crect x='14' y='38' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#0e2a4f,#0a1d3a);box-shadow:inset 0 0 0 var(--px,3px) #23466f}
+body[data-aq=night] .stampcard .sc{--ink:#ff9a5c}body[data-aq=night] .stampcard .sc.s2{--ink:#6cb6ff}body[data-aq=night] .stampcard .sc.s3{--ink:#ff7a66}body[data-aq=night] .stampcard .sc.s4{--ink:#ff8fbd}
+body[data-aq=night] .stampcard .sc.s5{--ink:#b892ff}body[data-aq=night] .stampcard .sc.s6{--ink:#4fd6cf}body[data-aq=night] .stampcard .sc.s7{--ink:#ffcf4a}
+body[data-aq=night] .stampcard .sc.big{--stc-paper:#2c2714;border-color:#b08a2c;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,207,74,.08) 9px 12px),var(--stc-paper)}
+body[data-aq=night] .stampcard .sv{color:#ffcf6e}
+@media (max-width:520px){.stampcard{gap:6px;padding:6px}.stampcard .sc{padding:4px 1px 4px}.stampcard small{font-size:11px}.stampcard .sv{font-size:12px}.stampcard .sv .coin{width:14px;height:14px}}
