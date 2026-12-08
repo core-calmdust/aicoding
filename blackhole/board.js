@@ -480,7 +480,10 @@ function thumb(cv, P, scene, o) {
 const PALETTES = SC_ORDER.map(k => ({ k }));
 const palOfStage = g => SC_ORDER.indexOf(sceneOf(g));
 const palOfDaily = (d, k) => { let h = 7; for (const c of d + k) h = (h * 31 + c.charCodeAt(0)) % 100003; return h % SC_ORDER.length; };
-function stops(_, k) { const C = colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.sky0, C.sky1, C.ring, C.beam]; }
+// k: a palette's number, or the key of a scene (a skin's sky, added with addScene)
+function stops(_, k) { const C = typeof k === 'string' && colOf[k] ? colOf[k] : colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.sky0, C.sky1, C.ring, C.beam]; }
+// a skin's sky (skins.js BHSkins.scene): kept with the six skies under its own key, so the boards, thumbnails and chips can use it
+function addScene(S) { if (!S || !S.name) return null; if (!SCENES[S.name]) { SCENES[S.name] = S; colOf[S.name] = {}; for (const c in S) if (typeof S[c] === 'string' && S[c][0] === '#') colOf[S.name][c] = hex(S[c]); } return S.name; }
 function journey(_, k) { const S = stops(_, k), out = []; for (let i = 0; i <= 64; i++) { const f = i / 64 * 3, j = Math.min(2, Math.floor(f)); out.push(mix(S[j], S[j + 1], f - j)); } return out; }
-window.BlackHoleBoard = { create, thumb, SCENES, SC_ORDER, sceneOf, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, paintSky, drawHole, paintLamp, colOf };
+window.BlackHoleBoard = { create, thumb, SCENES, SC_ORDER, sceneOf, addScene, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, paintSky, drawHole, paintLamp, colOf };
 })();
