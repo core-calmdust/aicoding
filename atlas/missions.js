@@ -379,8 +379,8 @@
 .mshero .pips{display:flex;gap:2px;font-size:13px;letter-spacing:0}.mshero .pips i{font-style:normal;color:#e6d8b8;transition:color .3s}.mshero .pips i.on{color:#ffb21e;text-shadow:0 0 6px rgba(255,190,40,.8)}
 .msring{--p:0;flex:none;position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--tc) calc(var(--p) * 1%),color-mix(in srgb,var(--tc) 14%,#efe6d3) 0)}
 .msring::before{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}
-.msring b,.msring small{position:relative}.msring b{font-size:16px;font-weight:900;line-height:1}.msring small{position:absolute;bottom:11px;font-size:9.5px;font-weight:900;color:#a07a48}
-.msring b{transform:translateY(-4px)}
+.msring b,.msring small{position:relative}.msring b{font:900 19px/1 var(--round,var(--font))}.msring small{position:absolute;bottom:10px;font:900 11.5px/1 var(--round,var(--font));color:#8a6a38}
+.msring b{transform:translateY(-5px)}
 .mshero .pot{display:inline-flex;align-items:center;gap:4px;padding:1px 9px 1px 3px;border-radius:99px;background:rgba(255,255,255,.75);color:#a66a00;box-shadow:inset 0 0 0 1.5px #f6d79a}.mshero .pot i{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00);font-size:9.5px;font-style:normal;color:#8a5a00}
 .msrow .ic.fr{position:relative}.msrow .ic.fr .fhs{position:absolute;inset:16%;display:grid;place-items:center}.msrow .ic.fr .fhs svg{width:100%;height:100%}.msrow .ic.fr img{position:relative}
 .msplay{flex:none;height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--tc);color:#fff;font:900 14px var(--font,sans-serif);box-shadow:0 3px 0 color-mix(in srgb,var(--tc) 60%,#000 20%);cursor:pointer;transition:transform .15s}
@@ -435,7 +435,7 @@
 .msrow .md{flex:1;min-width:0}.msrow .md b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:900;line-height:1.35}
 .msrow .bar{position:relative;display:block;height:10px;border-radius:99px;background:#efe6d3;overflow:hidden;box-shadow:inset 0 1px 2px rgba(80,50,0,.12)}
 .msrow .bar i{display:block;height:100%;min-width:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 70%,#fff),var(--tc));box-shadow:inset 0 -2px 0 rgba(0,0,0,.08),inset 0 2px 0 rgba(255,255,255,.35)}
-.msrow .pg{display:flex;align-items:center;gap:8px;margin-top:6px}.msrow .pg .bar{flex:1;margin:0}.msrow .md small{flex:none;display:block;font-size:11.5px;font-weight:800;color:#a07a48}
+.msrow .pg{display:flex;align-items:center;gap:8px;margin-top:6px}.msrow .pg .bar{flex:1;margin:0}.msrow .md small{flex:none;display:block;font:900 13px var(--round,var(--font));color:#8a6a38}
 .msrow.can{border-color:#ffc23d;background:linear-gradient(100deg,#fff6d6,#fff 70%);box-shadow:0 4px 0 #f0c25a}
 .msrow.can .bar i{background:linear-gradient(90deg,#ffd34d,#ff9f1a)}
 .msrow.can::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.8) 48%,transparent 60%);transform:translateX(-110%);animation:msSweep 2.8s ease-in-out infinite;pointer-events:none}
@@ -449,7 +449,7 @@
 .msrow.lgd{border-color:#eadbff;box-shadow:0 4px 0 #e4d4fb}
 .msrow.all{grid-column:1/-1;border-color:#f6d79a;background:linear-gradient(90deg,#fff6d8,#fff)}
 .msrow .ic.fr{background:#fff;padding:0}.msrow .ic.fr img{width:44px;height:44px}
-.msrow.x2 .md small.sub,.msrow .md small.sub{display:block;margin-top:4px}
+.msrow.x2 .md small.sub,.msrow .md small.sub{display:block;margin-top:4px;font:800 11.5px var(--font,sans-serif);color:#a07a48}
 .msrow.wkall{border-color:#bfe8d2;background:linear-gradient(90deg,#e9fbf2,#fff)}.msrow.wkall .ic.fr{width:56px;height:56px;border-radius:14px}.msrow.wkall .ic.fr img{width:56px;height:56px}
 .msget{position:relative;z-index:1;flex:none;min-width:96px;height:40px;padding:0 12px;border-radius:99px;border:0;font:900 13px var(--font,sans-serif);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#f1e6cf;color:#a08a64;transition:transform .15s}
 .msget.can{background:linear-gradient(180deg,#ff7a6b,#ff4f4f);color:#fff;box-shadow:0 3px 0 #c43a3a}.msget.can:hover{transform:translateY(-1px)}.msget.can:active{transform:translateY(2px);box-shadow:0 1px 0 #c43a3a}.msget.got{background:#e3f6ec;color:#1ea36c;cursor:default}.msget:disabled{cursor:default}
@@ -458,7 +458,7 @@
 .msov{padding:8px}.msp{height:min(760px,calc(100dvh - 16px));border-radius:24px}
 .mshd{gap:10px;padding:10px 56px 6px 12px}.mshd .pic{width:50px;height:50px}.mshd h3{font-size:17px}.mshd .say p{font-size:12.5px}.msx{top:10px;width:36px;height:36px;font-size:16px}
 .mstabs{margin:2px 10px 0}.mstabs button{font-size:11px;padding:5px 1px 6px}.mstabs .ti{font-size:17px}
-.mshero{margin:10px 10px 0;padding:8px 10px;gap:10px;border-radius:18px}.mshero .hic{width:40px;height:40px;font-size:22px;border-radius:12px}.mshero .ht>b{font-size:16px}.mshero .hk{font-size:11px}.msring{width:46px;height:46px}.msring::before{inset:5px}.msring b{font-size:14px}.msring small{bottom:8px;font-size:8.5px}
+.mshero{margin:10px 10px 0;padding:8px 10px;gap:10px;border-radius:18px}.mshero .hic{width:40px;height:40px;font-size:22px;border-radius:12px}.mshero .ht>b{font-size:16px}.mshero .hk{font-size:11px}.msring{width:56px;height:56px}.msring::before{inset:5px}.msring b{font-size:18px}.msring small{bottom:9px;font-size:11px}
 .msplay{height:34px;padding:0 11px;font-size:12.5px}
 .msbd{padding:10px 10px 14px}
 .msgrid{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr)) 22px;grid-template-rows:22px repeat(4,minmax(74px,1fr)) auto}
@@ -485,7 +485,7 @@
 .mstabs .ti{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--k) 14%,#fff)}
 .mstabs .tl{flex:1;align-items:stretch;gap:5px}
 .mstabs .tp{display:flex;align-items:center;gap:8px}.mstabs .tb{flex:1;height:7px;border-radius:99px;background:#efe6d3;overflow:hidden}.mstabs .tb i{display:block;height:100%;border-radius:99px;background:var(--k)}
-.mstabs .tp small{flex:none;font-size:11.5px;font-weight:900;color:#a07a48}
+.mstabs .tp small{flex:none;font:900 16px var(--round,var(--font));color:var(--k)}
 .mstabs button.on{background:#fff;border-color:color-mix(in srgb,var(--k) 55%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--k) 40%,#efe3c8)}.mstabs button.on .ti{transform:none;animation:msWig 2.4s ease-in-out infinite}
 .mstabs .bd{top:50%;margin-top:-11px;inset-inline-end:-8px;min-width:22px;height:22px;font-size:12px;line-height:22px}
 .msready{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:linear-gradient(120deg,#fff6d0,#fff);border:2px solid #f6d79a;box-shadow:0 4px 0 #f0d08a}
@@ -498,7 +498,7 @@
 .mshero{margin:22px 0 0;margin-inline:24px 84px;padding:16px 20px;gap:16px;border-radius:24px}
 .mshero .hic{width:64px;height:64px;font-size:36px;border-radius:18px}.mshero .hic img{border-radius:16px}
 .mshero .ht>b{font-size:26px}.mshero .hk{font-size:13.5px}.mshero .pips{font-size:16px}
-.msring{width:70px;height:70px}.msring::before{inset:7px}.msring b{font-size:20px}.msring small{bottom:13px;font-size:11px}
+.msring{width:84px;height:84px}.msring::before{inset:7px}.msring b{font-size:28px;transform:translateY(-7px)}.msring small{bottom:14px;font-size:14px}
 .msplay{height:46px;padding:0 22px;font-size:16px}
 .msbd{padding:16px 24px 24px;scrollbar-gutter:stable}
 .msgrid{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr)) 36px;grid-template-rows:36px repeat(4,minmax(96px,1fr)) auto}
@@ -521,9 +521,12 @@
 .mstabs{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;background:none}
 .mstabs button{flex-direction:row;gap:8px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.5);font-size:12.5px;text-align:start}.mstabs .ti{font-size:18px}.mstabs .tl{flex:1;align-items:flex-start}
 .mstabs .bd{top:50%;margin-top:-10px;inset-inline-end:-4px}
-.mshero{margin:10px 0 0;margin-inline:12px 60px;padding:6px 10px}.mshero .hic{width:36px;height:36px;font-size:20px}.mshero .ht>b{font-size:15px}.msring{width:40px;height:40px}.msring::before{inset:4px}.msring b{font-size:13px}.msring small{bottom:6px;font-size:8px}
+.mshero{margin:10px 0 0;margin-inline:12px 60px;padding:6px 10px}.mshero .hic{width:36px;height:36px;font-size:20px}.mshero .ht>b{font-size:15px}.msring{width:48px;height:48px}.msring::before{inset:4px}.msring b{font-size:16px}.msring small{bottom:7px;font-size:10px}
 .msbd{padding:8px 12px 12px}.msgrid{grid-template-columns:repeat(4,minmax(0,1fr)) 22px;grid-template-rows:22px repeat(4,minmax(84px,1fr)) auto}.mscell .ic{width:26px;height:26px;font-size:15px}.mscell .tx{font-size:10.5px}.mscell .stp{width:32px;height:32px;margin-left:-16px;top:2px;font-size:16px}.msmk i{width:21px;height:21px;font-size:11px}
 .mslist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* (2026-12-09 ユーザー「数字のフォントを旅のパスポートの可愛いフォントと揃えて」) every number in the round face (--round: Fredoka) */
+.msget,.mscell .cn,.msready b,.msready .rc,.mshero .pot,.mstabs .bd,.msbingo span,.mscell .cn em,.msbtn b{font-family:var(--round,var(--font,sans-serif))}
+
 @media (prefers-reduced-motion:reduce){.mshd .pic,.mstabs .bd,.mscell.can .ic,.msrow.can .ic,.msrow.can::after,.mstabs button.on .ti,.msready .rc,.msp[data-tab=lg] .mshero::before{animation:none!important}.msbd.in>*{animation:none}}
 `;
     document.head.appendChild(s);
