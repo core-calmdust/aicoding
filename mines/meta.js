@@ -278,33 +278,16 @@ function closeReveal() {
 }
 
 /* ---------------- the character book ---------------- */
-let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 function openZukan() {
   if (!ok) { toast('…'); return; }
-  openModal(`<div class="ahd"><h3>${esc(t('zk.title'))}</h3>${coinPill()}</div><div class="atabs zt" id="zkTabs"></div><div id="zkBody"></div>
-    <div class="mact"><button class="btn go" id="zkGa">${esc(t('ga.btn'))}</button></div>`, 'zkm');
-  $('#zkGa').onclick = () => { closeModal(); setTimeout(openGacha, 60); };
-  const draw = () => {
-    const own = ownedMap(), cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', skT('zk.mine')], ['book', skT('zk.book')], ...(SSK ? [['skin', hsT('title')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
-    if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); }); return; }
-    let ids = zkRar === 'all' ? RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP' || own[i]) : SC.byRarity(zkRar);
-    const total = ids.filter(i => rarityOf(i) !== 'SP').length, have = ids.filter(i => own[i] && rarityOf(i) !== 'SP').length;
-    if (zkMode === 'mine') ids = ids.filter(i => own[i]).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || x - y);
-    if (zkSel < 0 || !own[zkSel]) zkSel = cur >= 0 ? cur : (ids.find(i => own[i]) ?? -1);
-    const det = zkSel >= 0 && own[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small class="num">No.${String(zkSel + 1).padStart(3, '0')} · ×${own[zkSel]}</small><b>${esc(SC.name(zkSel, LANG()))}</b><em>${esc(SC.title(zkSel, LANG()))}</em><p>${esc(SC.desc(zkSel, LANG()))}</p>${cur === zkSel ? `<span class="anote">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn go sm" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
-    const A = C.achList().filter(a => a.g === 'coll' && /^(ic|rar)/.test(a.id));
-    const zrew = `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${A.map(a => `<span class="${a.done ? (DB().claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${C.medal(a)}<small>${esc(a.name)}</small><em>${a.done && DB().claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>`;
-    $('#zkBody').innerHTML = det + zrew + `<div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
-      <div class="zk-top"><span class="abar"><i style="width:${(have / Math.max(1, total) * 100).toFixed(1)}%"></i></span><b class="num">${have}/${total}</b></div>
-      ${ids.length ? `<div class="zk mx">${ids.map(i => own[i] ? `<button type="button" data-i="${i}" class="r-${rarityOf(i)}${i === cur ? ' eq' : ''}${i === zkSel ? ' sel' : ''}" title="${esc(SC.name(i, LANG()))}">${chImg(i)}${own[i] > 1 ? `<span class="cnt">×${own[i]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(i)}<span class="no">${i + 1}</span></button>`).join('')}</div>` : `<p class="anote" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
-    { const zi = $('#zkBody .zdet .ic'); if (zi) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
-    $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); });
-    $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; draw(); });
-    $$('#zkBody .zk button[data-i]').forEach(b => b.onclick = () => { zkSel = +b.dataset.i; draw(); const m = $('#modal'); if (m) m.scrollTop = 0; });
-    const st = $('#zkSet'); if (st) st.onclick = () => { SC.setIcon(zkSel); draw(); C.renderProfile(); };
-  };
-  draw();
+  // (2026-12-09) the achievements' two panes (shared/axbook.js): the characters / skins on the side, the chosen one in the band
+  if (!window.AxBook) return;
+  AxBook.zk({ open: openModal, $, $$, esc, t, lang: LANG, game: t('title'), av: avatarHtml(), motif: C.motif, COIN, fmtN, coinPill,
+    claim: C.claimAch, owed: C.owed, claimed: a => DB().claim[a.id], medal: C.medal, name: a => a.name || C.achName(a), after: C.renderProfile, list: C.achList,
+    SC, RORD, rarityOf, ownedMap, myIcon, chImg, rar, talk, gacha: () => { closeModal(); setTimeout(openGacha, 60); },
+    icons: { chars: C.achIc.face, skin: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' },
+    skin: SSK ? { thumb: id => `<img src="${SSK.thumb(id)}" alt="">`, name: id => SSK.name(id, LANG()), worn: skWorn, owned: skOwned, count: SSK.list.length, title: hsT('title'), note: hsT('note'),
+      book: (el, redraw) => { const c = skinCtx(); el.innerHTML = SSK.bookHtml(c).replace(/^<p class="anote">[\s\S]*?<\/p>/, ''); SSK.wireBook(el, c, redraw); } } : null });
 }
 
 /* tap a character and it talks (shared/chars/talk.js) */
