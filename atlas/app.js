@@ -1037,9 +1037,15 @@
   // the new level of about the same strength (reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
   // (Done here, not in games/reversi.js: that loads after the sheet is drawn, and this object is written back as it is.)
   // カーリングリバーシ 2026-12-08: 10 → 20 levels (Lv.1–10 new weaker ones, Lv.11–20 = the old Lv.1–10): the saved choice keeps its strength
-  if (pref['icereversi:lvV'] !== 2) {
+  if ((+pref['icereversi:lvV'] || 0) < 2) {
     const n = Math.round(+pref['icereversi:lv']) || 0; if (n >= 1 && n <= 10) pref['icereversi:lv'] = n + 10;
     pref['icereversi:lvV'] = 2; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+  }
+  // 2026-12-09 re-spread (the former Lv.11 is now Lv.4, Lv.2 · 5 · 8 are Lv.1 · 2 · 3, Lv.12–20 spread over Lv.5–20: engine.js LEVELS)
+  if (pref['icereversi:lvV'] === 2) {
+    const n = Math.round(+pref['icereversi:lv']) || 0;
+    if (n >= 1) pref['icereversi:lv'] = n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : n <= 11 ? 4 : Math.min(20, 4 + Math.round((n - 11) * 16 / 9));
+    pref['icereversi:lvV'] = 3; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
   }
   if (pref['reversi:lvV'] !== 3) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = { 17: 18, 18: 19, 19: 20, 20: 21, 21: 21, 22: 23, 23: 24, 24: 26, 25: 28 };
@@ -1988,6 +1994,7 @@
     "botao": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900],
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
+    "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]
   };
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
@@ -2282,7 +2289,7 @@
         const pk = rtPickG(g.id, S); rtR = { id: 'p3' + Date.now().toString(36), lv: pk.lv, or: pk.or, r: S.r, v: rv || undefined }; level = pk.lv + RTG[g.id].off;
       }
     }
-    const side = rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
+    const side = rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
     if (rtR) rtR.side = side;
     if (!olM) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     lastKind = kind;
@@ -2366,6 +2373,7 @@
     byo: [{ id: 'none' }, { id: 'b30', byo: 30 }, { id: 'm10', main: 600, byo: 30 }, { id: 'm30', main: 1800, byo: 60 }],      // reversi, shogi
     fis: [{ id: 'none' }],   // chess, gomoku … (Fischer only)
     bg: [{ id: 'none' }, { id: 'b30', byo: 30 }, { id: 'm5', main: 300, byo: 30 }, { id: 'm10', main: 600, byo: 30 }],           // backgammon
+    ir: [{ id: 'none' }, { id: 'b10', byo: 10 }, { id: 'b20', byo: 20 }, { id: 'b30', byo: 30 }],   // カーリングリバーシ (2026-12-09 ユーザー「なし、1手10秒、フィッシャーなどを選択」)
   };
   // every game also offers the Fischer presets (common rule 持ち時間のフィッシャー, shared/fischer.js: 1+1 3+2 5+3 10+5 15+10 30+20;
   // ids f3 / f10 / f15 kept from before 2026-11-08)
@@ -2489,7 +2497,7 @@
         C.left = [0, 1].map(() => C.tc ? (C.tc.main || 0) * 1000 : 0); C.show = [0, 1].map(s => !!C.tc && (C.pvp || s === human));
         if (window.CountTick) { CountTick.reset(); CountTick.setMuted(() => !SFX.on); }
         paint(); ck.forEach(el => { el.hidden = true; el._t = ''; });
-        $('bv').classList.toggle('tbon', !sess.noBar); sync(); place(); setTimeout(place, 60);   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
+        $('bv').classList.toggle('tbon', !sess.noBar || !!C.tc); sync(); place(); setTimeout(place, 60);   // (a game without the bar that has a clock — カーリングリバーシ 2026-12-09: the bar shows the clock alone)   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
         clearInterval(iv); iv = setInterval(() => { if (S) sync(); }, 200);
         if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { if (S) place(); }); ro.observe(bar); ro.observe($('hud')); }
       },
