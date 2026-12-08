@@ -384,3 +384,23 @@ for m in 1 0.7; do python3 tools/train/netz/pnet-export.py "$D/pn_kd$m.pt" tools
   node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnkd$m.bin --n 1500 --depth 12 | tail -1; done
 ```
 送るもの：`pn_kd1.log`・`pn_kd0.7.log` の最後の3行と、`pn-mpc` の最後の行（2本分）。採否は、MPC の値を入れて書き出したものを公開ネットと同じ時計で対局して決める（`rvmatch`、設定 18,22,24,28、1000局。誤差の数字だけでは決めない）。
+
+### 評価の精度・段階2：学習データを自前の自己対局で作る（2026-12-09）
+段階0で「頭打ちはデータ側」と出たので、Neural Reversi のやり方で学習データを作る：でたらめな序盤（8〜20手）のあと、両者とも**レベルと同じ読み（深さ12・残り21マスから完全読み）**で打つ自己対局。局面ごとに**読みの値と対局結果の両方**を記録し、学習のときに混ぜる割合を決める（`rvlabel gen`）。
+- 12-05 の「正解の付け方」（同じ局面の値を付け直す、±0）との違い：局面そのものが新しい（強い手の筋の局面＝実際の対局に近い）。教師値も、残り21マス以下は正確な値、それより前も深さ12の読み。
+- 速さ：作業機（x86 2.1GHz）で1コア 毎秒約26局面（1局 約45局面）。Mac の全コアで1日 数千万局面の見込み（最初に測る）。
+- 採否：いつもどおり、今の公開ネットと同じ設定で1000序盤×2局（`pn-match.js`、18,22,24,28）。誤差の数字だけでは決めない。
+
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"
+cc -O3 -o rvlabel rvlabel.c -lz -lm
+# 1) 自己対局（止めても同じコマンドで続きから。--games を増やせば、同じフォルダに続きを足せる）
+caffeinate -i ./rvlabel gen "$D/sp1" --weights ../../weights.bin.gz --games 3000000
+# 2) 試験：ここまでの自己対局を今の学習データ（games90 の 1/4）に混ぜて、公開ネットと同じやり方で学習し直し、公開ネットと対局
+sh netz/sp-pilot.sh "$D" sp1            # 3つ目に混ぜる割合（読みの値の重み、既定 0.5）
+```
+- `rvlabel gen`：`--depth 12 --exact 21 --random 8-20 --balance 12`（最初に読んだ値が ±12石を超える序盤は捨てる。作業機では約4割が残る。`--games` は捨てた分も数えるので、300万で約120万局・約5,000万局面）が既定。進み具合は局の数で出る。`--procs N` でコア数を減らせる。出力は `sp1/gNN.bin`（1局面24バイト：局面・読みの値・対局結果・手数）。
+- `rvlabel gen-export sp1 [sp2 …] out/ --mix 0.5`：rvtrain の手数ごとのファイル（17バイト）に。読みの値と結果のずれを手数ごとに表示する。
+- `rvx … --add フォルダ[:M]`：別のフォルダの手数ごとのファイルを、M 局面に1つ（既定は全部）同じ .x に混ぜる。
+- `netz/sp-pilot.sh`：書き出し → 混ぜた .x（約50GB）→ 学習（8万歩、約1時間）→ 枝刈りの幅を測って書き出し → 対局、を続けて行う。各段は出力があれば飛ばす（`FORCE=1` でやり直し）。

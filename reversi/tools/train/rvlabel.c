@@ -11,6 +11,12 @@
 //   rvlabel selfplay out.bin --weights w.bin.gz --games N [--random 8-40] [--depth 4] [--exact 16] [--procs N]
 //       games from a random opening (that many random plies), then both sides by the search; the positions after the
 //       random part with the final disc difference (empties to the winner) — test data, or more varied positions to label.
+//   rvlabel gen dir --weights w.bin.gz --games N [--depth 12] [--exact 21] [--random 8-20] [--balance 12] [--seed 1] [--procs N]
+//       (2026-12-09) self-play data: games from random openings, every move by the levels' search to --depth (an exact solve
+//       from --exact empties); each position with the search's value and the game's result (dir/gNN.bin). Resumable.
+//       --balance B: drop a game whose first searched value is beyond ±B discs.
+//   rvlabel gen-export dir [dir2…] out/ [--mix 0.5] [--plies 0-59]
+//       -> out/plyNN.bin (17-byte Rec, for netz/rvx.c), target = mix · value + (1 − mix) · result.
 //   rvlabel mpc positions.bin --weights w.bin.gz [--n 1500] [--depth 12] [--procs N] [--write out.bin.gz]
 //       Multi-ProbCut's sigma for these weights: deep (d) and shallow (engine.c: 2·(d/4) + d%2) full-width values of
 //       sample positions, the fit sigma = A + B·depth + C·empties (1/100 disc). --write stores it in the weights' header.
@@ -232,6 +238,147 @@ static int selfplay(int argc, char **argv) {
   return concatParts(OUTF);
 }
 
+
+// ------------------------------------------------------------------ gen (2026-12-09): self-play games for new training data
+/* Neural Reversi's way of making data: games of the engine against itself from random openings, every move chosen by a
+   real search (iterative deepening with Multi-ProbCut to --depth, as the levels; an exact solve from --exact empties), and
+   for each position both the search's value and the game's final result. Each process writes whole games to its own part
+   (dir/gNN.bin, 24-byte GRec); the same command continues (the last game of each part is played again). `gen-export` turns
+   the parts into rvtrain's per-ply files (17-byte Rec) with the target = mix · value + (1 − mix) · result, for rvx. */
+typedef struct __attribute__((packed)) { u64 P, O; uint32_t game; int16_t score; int8_t result; uint8_t ply; } GRec;   /* score: 1/100 disc for P; ply = discs − 4 (+64: the score is exact) */
+static int GBAL = 0; static u64 GSEED = 1;
+static void genPart(char *b, size_t n, const char *dir, int k) { snprintf(b, n, "%s/g%02d.bin", dir, k); }
+static long genRecs(const char *fn) { struct stat st; return stat(fn, &st) ? 0 : (long)(st.st_size / sizeof(GRec)); }
+static long gPos(void) { long n = 0; char fn[4096]; for (int k = 0; k < PROCS; k++) { genPart(fn, sizeof fn, OUTF, k); n += genRecs(fn); } return n; }
+static long gDone(void) {   /* games played so far (also the dropped ones): from the last game of each part */
+  long n = 0; char fn[4096];
+  for (int k = 0; k < PROCS; k++) { genPart(fn, sizeof fn, OUTF, k); const long r = genRecs(fn); if (!r) continue; FILE *f = fopen(fn, "rb"); GRec g;
+    if (f && !fseek(f, (r - 1) * (long)sizeof(GRec), SEEK_SET) && fread(&g, sizeof g, 1, f) == 1) n += ((long)g.game - k) / PROCS + 1; if (f) fclose(f); }
+  return n;
+}
+static void gOrder(int *mv, int n, const int *pri) { for (int i = 1; i < n; i++) { int m = mv[i], j = i - 1; while (j >= 0 && pri[mv[j]] < pri[m]) { mv[j + 1] = mv[j]; j--; } mv[j + 1] = m; } }
+static int gRoot(u64 P, u64 O, const int *mv, int n, int depth, int exact, int alpha, int beta, int *bm) {   /* = rvmatch.c rootPVS */
+  const int e = 64 - pc(P | O); int best = -99999; *bm = mv[0];
+  for (int i = 0; i < n; i++) {
+    const u64 f = flips(mv[i], P, O), nP = P | f | (1ULL << mv[i]), nO = O & ~f; int v;
+#define GS(lo, hi) (exact ? -solve_(lo32(nO), hi32(nO), lo32(nP), hi32(nP), -(hi), -(lo), e - 1, 1, 0) : -search(lo32(nO), hi32(nO), lo32(nP), hi32(nP), depth - 1, -(hi), -(lo), 1, 0))
+    if (i == 0) v = GS(alpha, beta);
+    else { v = GS(alpha, alpha + 1); if (v > alpha) v = GS(v - 1 > alpha ? v - 1 : alpha, beta); }
+#undef GS
+    if (v > best) { best = v; *bm = mv[i]; if (v > alpha) { alpha = v; if (alpha >= beta) break; } }
+  }
+  return best;
+}
+/* the move and its value (1/100 disc; *ex = 1 when exact): rvmatch.c think with the levels' search, every move searched
+   (also a single legal move, for its value) */
+static int gThink(u64 P, u64 O, int *score, int *ex) {
+  u64 m = genMoves(P, O); int mv[40], n = 0; for (; m; m &= m - 1) mv[n++] = lsb(m);
+  const int e = 64 - pc(P | O), doExact = e <= EXACT; int maxD = DEPTH < e ? DEPTH : e; if (doExact && maxD > 10) maxD = 10;
+  int pri[64]; for (int i = 0; i < 64; i++) pri[i] = -1; int bm = mv[0], sc = 0;
+  for (int d = doExact ? 2 : 1; d <= maxD; d++) { gOrder(mv, n, pri); state(1); sc = gRoot(P, O, mv, n, d, 0, -32001, 32001, &bm); pri[bm] = 1000 + d; }
+  *ex = 0;
+  if (doExact) {
+    gOrder(mv, n, pri); int g = (int)lrint(sc / 100.0); g = g > 60 ? 60 : g < -60 ? -60 : g; int lo = g - 3, hi = g + 3, v;
+    for (;;) { state(1); v = gRoot(P, O, mv, n, 0, 1, lo, hi, &bm); if (v <= lo && lo > -65) { hi = v + 1; lo = v - 2 < -65 ? -65 : v - 2; } else if (v >= hi && hi < 65) { lo = v - 1; hi = v + 2 > 65 ? 65 : v + 2; } else break; }
+    sc = v * 100; *ex = 1;
+  }
+  *score = sc; return bm;
+}
+static int genChild(int k) {
+  char fn[4096]; genPart(fn, sizeof fn, OUTF, k);
+  long have = genRecs(fn); uint32_t g0 = (uint32_t)k;
+  if (have) {   /* resume: drop the last game (it may be cut short) and play it again */
+    FILE *f = fopen(fn, "rb"); GRec r; long keep = have;
+    fseek(f, (have - 1) * (long)sizeof(GRec), SEEK_SET); if (fread(&r, sizeof r, 1, f) != 1) { fclose(f); return 1; }
+    const uint32_t last = r.game;
+    while (keep > 0) { fseek(f, (keep - 1) * (long)sizeof(GRec), SEEK_SET); if (fread(&r, sizeof r, 1, f) != 1 || r.game != last) break; keep--; }
+    fclose(f); if (truncate(fn, keep * (long)sizeof(GRec))) return 1; g0 = last;
+  }
+  FILE *o = fopen(fn, "ab"); if (!o) return 1;
+  static GRec buf[128];
+  for (u64 g = g0; g < (u64)GAMES; g += PROCS) {
+    u64 seed = (g + 1) * 0x9E3779B97F4A7C15ULL ^ GSEED * 0xD1B54A32D192ED03ULL; seed ^= seed >> 29; if (!seed) seed = 1;
+#define GRNG() (seed ^= seed << 13, seed ^= seed >> 7, seed ^= seed << 17, seed)
+    u64 P = 0x0000000810000000ULL, O = 0x0000001008000000ULL; int side = 0, n = 0, passes = 0, ok = 1;
+    const int rnd = RLO + (int)(GRNG() % (u64)(RHI - RLO + 1));
+    int sides[128];
+    clear_tt();
+    for (int ply = 0; passes < 2; ) {
+      u64 m = genMoves(P, O);
+      if (!m) { u64 t = P; P = O; O = t; side ^= 1; passes++; continue; }
+      passes = 0; int s;
+      if (ply < rnd) { int c = pc(m), j = (int)(GRNG() % (u64)c); while (j--) m &= m - 1; s = lsb(m); ply++; }
+      else {
+        int sc, ex; s = gThink(P, O, &sc, &ex);
+        if (n == 0 && GBAL > 0 && abs(sc) > GBAL * 100) { ok = 0; break; }   /* a lopsided opening: not this game */
+        GRec r = { P, O, (uint32_t)g, (int16_t)sc, 0, (uint8_t)(pc(P | O) - 4 + (ex ? 64 : 0)) }; buf[n] = r; sides[n] = side; n++;
+      }
+      const u64 f = flips(s, P, O); const u64 nP = P | f | (1ULL << s), nO = O & ~f; P = nO; O = nP; side ^= 1;
+    }
+    if (!ok || !n) continue;
+    const int d = finalScore(P, O);   /* for the side to move now */
+    for (int i = 0; i < n; i++) buf[i].result = (int8_t)(sides[i] == side ? d : -d);
+    fwrite(buf, sizeof(GRec), n, o); fflush(o);
+  }
+  fclose(o); return 0;
+}
+static int gen(int argc, char **argv) {
+  OUTF = argv[2]; const char *wf = 0; DEPTH = 12; EXACT = 21; RLO = 8; RHI = 20; GBAL = 12;
+  for (int i = 3; i < argc; i++) {
+    if (!strcmp(argv[i], "--weights")) wf = argv[++i];
+    else if (!strcmp(argv[i], "--games")) GAMES = atol(argv[++i]);
+    else if (!strcmp(argv[i], "--random")) { if (sscanf(argv[++i], "%d-%d", &RLO, &RHI) != 2) return 1; }
+    else if (!strcmp(argv[i], "--depth")) DEPTH = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--exact")) EXACT = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--balance")) GBAL = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--seed")) GSEED = strtoull(argv[++i], 0, 10);
+    else if (!strcmp(argv[i], "--procs")) PROCS = atoi(argv[++i]);
+  }
+  if (!wf || RHI < RLO || RLO < 0 || DEPTH < 1 || DEPTH > 30) { fprintf(stderr, "--weights? --random lo-hi\n"); return 1; }
+  PROCS = PROCS <= 0 ? nprocs() : PROCS > 100 ? 100 : PROCS;
+  mkdir(OUTF, 0755);
+  { char fn[4096]; genPart(fn, sizeof fn, OUTF, PROCS); struct stat st; if (!stat(fn, &st)) { fprintf(stderr, "%s: parts of a run with more processes — use the same --procs\n", fn); return 1; } }
+  if (setup(wf)) return 1;
+  const long before = gDone();
+  fprintf(stderr, "self-play: %ld games into %s/ (random %d-%d plies, depth %d, exact from %d empties%s, %d processes)%s\n", GAMES, OUTF, RLO, RHI, DEPTH, EXACT,
+    GBAL ? ", lopsided openings dropped" : "", PROCS, before ? " — continuing" : "");
+  const int r = runAll(genChild, GAMES, before, gDone, "games"); if (r) return r;
+  fprintf(stderr, "%ld positions in %s/\n", gPos(), OUTF); return 0;
+}
+/* rvlabel gen-export dir [dir2…] out/ [--mix 0.5] [--plies 0-59]: the games' positions -> out/plyNN.bin (rvtrain's 17-byte Rec,
+   one file per ply = discs − 4), target = mix · the search's value + (1 − mix) · the game's result (discs, rounded). Prints
+   how far the two are apart, by stage. */
+static int genExport(int argc, char **argv) {
+  double mix = 0.5; int plo = 0, phi = 59, nd = 0; const char *dirs[64], *out = 0;
+  for (int i = 2; i < argc; i++) {
+    if (!strcmp(argv[i], "--mix")) mix = atof(argv[++i]);
+    else if (!strcmp(argv[i], "--plies")) { if (sscanf(argv[++i], "%d-%d", &plo, &phi) != 2) return 1; }
+    else if (nd < 64) dirs[nd++] = argv[i];
+  }
+  if (nd < 2) { fprintf(stderr, "usage: rvlabel gen-export dir [dir2…] out/ [--mix 0.5] [--plies 0-59]\n"); return 1; }
+  out = dirs[--nd]; mkdir(out, 0755);
+  FILE *pf[60] = { 0 }; long cnt[60] = { 0 }, tot = 0, games = 0; double sd[6] = { 0 }, sb[6] = { 0 }; long sn[6] = { 0 };
+  for (int p = plo; p <= phi && p < 60; p++) { char fn[4096]; snprintf(fn, sizeof fn, "%s/ply%02d.bin", out, p); pf[p] = fopen(fn, "wb"); if (!pf[p]) { fprintf(stderr, "cannot write %s\n", fn); return 1; } }
+  for (int di = 0; di < nd; di++) for (int k = 0; k < 100; k++) {
+    char fn[4096]; genPart(fn, sizeof fn, dirs[di], k); FILE *f = fopen(fn, "rb"); if (!f) continue;
+    GRec r; uint32_t lastg = 0xFFFFFFFFu;
+    while (fread(&r, sizeof r, 1, f) == 1) {
+      if (r.game != lastg) { games++; lastg = r.game; }
+      const int ply = r.ply & 63; if (ply < plo || ply > phi) continue;
+      const double v = r.score / 100.0, t = mix * v + (1 - mix) * r.result;
+      Rec w = { r.P, r.O, (int8_t)(t > 64 ? 64 : t < -64 ? -64 : lrint(t)) }; fwrite(&w, sizeof w, 1, pf[ply]); cnt[ply]++; tot++;
+      const int b = ply < 20 ? 0 : ply < 30 ? 1 : ply < 40 ? 2 : ply < 50 ? 3 : 4; sd[b] += fabs(v - r.result); sb[b] += v - r.result; sn[b]++;
+    }
+    fclose(f);
+  }
+  for (int p = 0; p < 60; p++) if (pf[p]) fclose(pf[p]);
+  printf("%ld games, %ld positions -> %s/plyNN.bin (target = %.2f x value + %.2f x result)\n", games, tot, out, mix, 1 - mix);
+  printf("value - result, mean |d| (mean d) by ply:");
+  const char *bn[5] = { "-19", "20-29", "30-39", "40-49", "50-" };
+  for (int b = 0; b < 5; b++) if (sn[b]) printf("  %s %.2f (%+.2f)", bn[b], sd[b] / sn[b], sb[b] / sn[b]);
+  printf("\n"); return 0;
+}
+
 // ------------------------------------------------------------------ mpc
 static long NS = 1500; static const char *WOUT;
 static int mpcChild(int k) {
@@ -325,8 +472,12 @@ int main(int argc, char **argv) {
   if (argc >= 4 && !strcmp(argv[1], "label")) return label(argc, argv);
   if (argc >= 3 && !strcmp(argv[1], "selfplay")) return selfplay(argc, argv);
   if (argc >= 3 && !strcmp(argv[1], "mpc")) return mpcFit(argc, argv);
+  if (argc >= 3 && !strcmp(argv[1], "gen")) return gen(argc, argv);
+  if (argc >= 4 && !strcmp(argv[1], "gen-export")) return genExport(argc, argv);
   fprintf(stderr, "usage: rvlabel label in.bin out.bin --weights w.bin.gz [--depth 12] [--exact 22] [--empties 10-50] [--take F] [--limit N] [--blend B] [--procs N]\n"
                   "       rvlabel selfplay out.bin --weights w.bin.gz --games N [--random 8-40] [--depth 4] [--exact 16] [--procs N]\n"
-                  "       rvlabel mpc positions.bin --weights w.bin.gz [--n 1500] [--depth 12] [--procs N] [--write out.bin.gz]\n");
+                  "       rvlabel mpc positions.bin --weights w.bin.gz [--n 1500] [--depth 12] [--procs N] [--write out.bin.gz]\n"
+                  "       rvlabel gen dir --weights w.bin.gz --games N [--depth 12] [--exact 21] [--random 8-20] [--balance 12] [--seed 1] [--procs N]\n"
+                  "       rvlabel gen-export dir [dir2…] out/ [--mix 0.5] [--plies 0-59]\n");
   return 1;
 }
