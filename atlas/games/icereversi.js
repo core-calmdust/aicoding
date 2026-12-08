@@ -88,6 +88,7 @@
     const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 3));
     const wall = +ctx.size === 1, rules = { house: true, wall, chain: false };
     const youC = (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
+    const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
     let look = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
     const board = T3.MODELS.icereversi(true, look, { wall }); T3.show('icereversi', board);
     const U = board.userData, Y = U.top, K = U.K, S = U.S, N = E.N;
@@ -153,13 +154,14 @@
       return Math.max(R, best);
     }
     let aim = null;   // { s, t, a, p, from:[x,y], to:[x,y], hint, ai }
-    let targets = true;
+    let targets = !tour, tourHl = [];
     function showGuides() {
       clearGuides();
       if (stopped || over) return;
       const myTurn = phase === 'place' && G.turn && human(G.turn);
       // where your disc would flip something: small gold dots (as the 2D page's)
-      if (myTurn && targets && !aim) for (let q = 0; q < 64; q++) if (!G.board[q] && !(wall && E.HOLE[q]) && E.flipsAt(G.board, q, G.turn).length) disc(GEO.dot, E.cellX(q), E.cellY(q), .1, MAT.target, .006);
+      if (myTurn && targets && !aim) for (let q = 0; q < 64; q++) if (!G.board[q] && !(wall && E.HOLE[q]) && E.flipsAt(G.board, q, G.turn).length) disc(GEO.dot, E.cellX(q), E.cellY(q), tour ? .17 : .1, MAT.target, .006);
+      if (tourHl.length && !aim) tourHl.forEach(q => { disc(GEO.ring, E.cellX(q), E.cellY(q), .5, MAT.target, .02); });
       if (hover && myTurn && !aim) { const [sx, sy] = E.startOf(hover, rules); disc(GEO.dot, sx, sy, E.R, MAT.ghost, .02); }
       if (aim) {
         const [x0, y0] = E.startOf(aim, rules), [dx, dy] = E.dirOf(aim), p = Math.max(0, Math.min(1, aim.p));
@@ -209,7 +211,7 @@
     function toast(m, kind, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'irtoast' + (kind ? ' ' + kind : ''); toastEl.dir = lang === 'ar' ? 'rtl' : 'ltr'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || Math.max(1700, m.length * 70)); }
     const powEl = document.createElement('div'); powEl.className = 'irpow'; powEl.hidden = true; document.body.appendChild(powEl);
     function hud() {
-      if (stopped) return;
+      if (stopped || !ctx.hud) return;
       const pt = E.points(G.board, rules), turn = over ? 0 : G.turn;
       const narrow = innerWidth <= 560;   // (phones: the stock under the points, the pills narrower — the middle line keeps room)
       const pill = p => `<span class="irp ${turn === p ? 'on' : ''}${narrow ? ' nr' : ''}"><i style="background:${U.dot(p)}" title="${esc(nameOf(p))}"></i>${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}${narrow ? `<span class="pc"><b>${esc(tx('pts', { n: pt[p - 1] }))}</b><small>${esc(it('stock', { n: G.left[p] }))}</small></span>` : `<b>${esc(tx('pts', { n: pt[p - 1] }))}</b><small>${esc(it('stock', { n: G.left[p] }))}</small>`}</span>`;
@@ -223,7 +225,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker('../icereversi/worker.js?v=6'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=6'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -350,7 +352,7 @@
     /* ---------- the flow ---------- */
     async function play(th) {
       if (over || stopped || busy) return;
-      busy = true; phase = 'anim'; aim = null; hover = null; clearGuides(); powEl.hidden = true; say(mousey() ? '' : tx('skip'));
+      busy = true; phase = 'anim'; aim = null; hover = null; clearGuides(); powEl.hidden = true; if (!tour) say(mousey() ? '' : tx('skip'));
       const my = tok, p = G.turn, b0 = G.board;
       if (!hand) newHand(p);
       setColour(hand, p);
@@ -367,6 +369,7 @@
       pcs = npcs; hand = null;
       if (r.cell >= 0) SND.place();
       await flips(r); if (stopped || my !== tok) return;
+      if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
       acts.push({ s: th.s, t: th.t, a: th.a, p: th.p });
       G = E.replay(acts, rules);
       syncAll(); busy = false;
@@ -468,6 +471,7 @@
     function showPow(e, A) { if (!A) { powEl.hidden = true; return; } powEl.hidden = false; powEl.textContent = it('pr.power') + ' ' + Math.round(A.p * 100) + '%'; powEl.style.left = e.clientX + 'px'; powEl.style.top = e.clientY + 'px'; }
     function down(e) {
       if (phase === 'anim' && !stopped) { speedUp = 3; return; }
+      if (tour && tour.tap && phase !== 'place' && !stopped && !busy) { const c = toCell(e); if (c) tour.tap(c[0], c[1]); return; }
       if (!canAim() || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const c = toCell(e); if (!c) return;
       const [x, y] = c; let mode, anchor = null;
@@ -506,8 +510,8 @@
     function up(e) {
       if (!drag || e.pointerId !== drag.id) return;
       const A = aim, free = drag.mode === 'free'; drag = null; powEl.hidden = true;
-      if (A && A.p >= 0 && canAim()) { aim = null; play({ s: A.s, t: A.t, a: A.a, p: A.p }); return; }
-      aim = null; if (free) setGhost(null); say(pvp ? it('turn', { c: cname(G.turn) }) : t('p.turn')); showGuides();
+      if (A && A.p >= 0 && canAim()) { aim = null; const th = { s: A.s, t: A.t, a: A.a, p: A.p }; play(tour && tour.assist ? tour.assist(th, G.board) || th : th); return; }
+      aim = null; if (free) setGhost(null); if (!tour) say(pvp ? it('turn', { c: cname(G.turn) }) : t('p.turn')); showGuides();
     }
     function cancel(e) { if (drag && e.pointerId === drag.id) { drag = null; aim = null; powEl.hidden = true; setGhost(null); showGuides(); } }
     const onDown = e => { const tg = e.target; if (tg && tg.closest && tg.closest('button,a,input,select,textarea,label,.irhow')) return; down(e); };
@@ -538,13 +542,15 @@
     const viewBtn = mkBtn('irflip irview', '', '', () => { topView = !topView; try { localStorage.setItem(VK, topView ? 'top' : 'angle'); } catch (e) {} viewSync(); if (T3.fit) T3.fit(baseFit()); kick(800); });
     const viewSync = () => { const Lv = VIEWT[lang] || VIEWT.en, lab = topView ? Lv[1] : Lv[0]; viewBtn.innerHTML = topView ? ICO_ANG : ICO_TOP; viewBtn.title = lab; viewBtn.setAttribute('aria-label', lab); };
     const layer = document.getElementById('bv') || document.body;
-    viewSync(); layer.appendChild(flipBtn); layer.appendChild(viewBtn); viewTo(true);
+    viewSync(); if (!tour) { layer.appendChild(flipBtn); layer.appendChild(viewBtn); } viewTo(true);
     const onFlipKey = e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); flipBtn.click(); } };
     document.addEventListener('keydown', onFlipKey);
 
     /* ---------- go ---------- */
     const goNow = () => { G = E.replay(acts, rules); syncAll(); hud(); later(next, 650); };
-    if (howtoOn() && !pvp) { told = true; howtoCard(goNow); } else { told = true; goNow(); }
+    let tourDone = null;
+    if (tour) { told = true; syncAll(); }
+    else if (howtoOn() && !pvp) { told = true; howtoCard(goNow); } else { told = true; goNow(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
     const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 70 } : null;
@@ -580,6 +586,31 @@
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
       },
       _debug: { G: () => G, phase: () => phase, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; } },
+    };
+    // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
+    if (tour) api.tour = {
+      set(b, o) {
+        o = o || {}; tok++; busy = false; drag = null; aim = null; hover = null; drop(hand); hand = null; powEl.hidden = true;
+        const nb = Int8Array.from(b), fresh = [];
+        for (let q = 0; q < 64; q++) {
+          const g = pcs[q];
+          if (g && g.userData.c !== nb[q]) { drop(g); pcs[q] = null; }
+          if (nb[q] && !pcs[q]) { const ng = pcs[q] = mk(nb[q]); setColour(ng, nb[q]); fresh.push(q); }
+        }
+        G = { board: nb, turn: 1, n: o.n || 0, left: [0, E.STOCK, E.STOCK], hist: [] };
+        targets = !!o.targets; tourHl = o.hl || []; phase = o.play ? 'place' : 'wait';
+        for (let q = 0; q < 64; q++) if (pcs[q] && !fresh.includes(q)) { const g = pcs[q]; g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.userData.shadow.visible = true; put(g, E.cellX(q), E.cellY(q)); }
+        if (fresh.length) {
+          const t0 = performance.now(), my = tok;
+          (function s() { if (stopped || my !== tok) { fresh.forEach(q => { if (pcs[q]) put(pcs[q], E.cellX(q), E.cellY(q)); }); return; } const k = Math.min(1, (performance.now() - t0) / 420), e = 1 - Math.pow(1 - k, 3); fresh.forEach(q => { if (pcs[q]) put(pcs[q], E.cellX(q), E.cellY(q), (1 - e) * 1.4); }); kick(120); if (k < 1) requestAnimationFrame(s); else SND.place(); })();
+        }
+        showGuides(); kick(300);
+      },
+      allow(on) { if (stopped || busy) return; phase = on ? 'place' : 'wait'; if (!on) { drag = null; aim = null; setGhost(null); } showGuides(); },
+      // a flick played for the player to watch: the disc on the rim, the arrow growing, then the flick → the result
+      show(th) { return new Promise(done => { if (stopped) return done(null); phase = 'wait'; const my = tok; showAim(th, 1, 750).then(() => { if (stopped || my !== tok) return done(null); later(() => { tourDone = done; phase = 'place'; play(th); }, 160); }); }); },
+      busy: () => busy, phase: () => phase, G: () => G, dims: { S, Y, K }, rules,
+      cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; },
     };
     window.__icereversiTable = api;
     return api;
