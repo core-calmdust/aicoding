@@ -129,7 +129,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=5'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=6'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -303,8 +303,10 @@ async function playThrow(th) {
   const got = r.by[p], lost = r.by[3 - p], chained = r.steps.some(s => s.wave > 0);
   if (got) parts.push(t(chained ? 'msg.chain' : 'msg.ok', { n: got }));
   if (lost) parts.push(t('msg.back', { n: lost }));
-  if (!G.turn && E.sweepOf(G.board, G.n)) parts.unshift(t('msg.sweep', { c: cname(E.sole(G.board)) }));
-  if (parts.length) toast(parts.join('　'), theirs || got > lost ? 'ok' : r.cell < 0 || mine || lost ? 'ng' : '', 1900);
+  // the sweep (over) or a sweep still to be answered (judged when both have flicked as often): a line of its own, above the rest
+  const sw = !G.turn && E.sweepOf(G.board, G.n), pend = G.turn && E.pendingOf(G.board, G.n);
+  const head = sw ? t('msg.sweep', { c: cname(sw) }) : pend ? t('msg.sweepP', { c: cname(pend), o: cname(3 - pend) }) : '';
+  if (head || parts.length) toast([head, parts.join('　')].filter(Boolean).join('\n'), theirs || got > lost ? 'ok' : r.cell < 0 || mine || lost ? 'ng' : '', head ? 2800 : 1900);
   sync();
   next();
 }
@@ -364,10 +366,12 @@ function renderPrompt(A) {
   if (viewIdx !== null) { el.innerHTML = `<span class="view-bar">${esc(t('view.at', { n: moveNo(viewIdx) }))}<button id="btnViewBack">${esc(t('view.back'))}</button></span>`; $('#btnViewBack').onclick = () => setView(null); return; }
   if (!game) { el.innerHTML = esc(t('pr.start')); return; }
   if (game.over || !G.turn) { el.innerHTML = esc(t('pr.over')); return; }
-  if (game.mode === 'watch') { el.innerHTML = esc(t('pr.watch')); return; }
-  if (isAI(G.turn)) { el.innerHTML = esc(t('think')); return; }
+  // a sweep waiting for the answer: say so above whatever else the line says, until the answer is flicked
+  const pd = E.pendingOf(G.board, G.n), pend = pd ? `<b class="pend">${esc(t('pr.pend', { c: cname(pd), o: cname(3 - pd) }))}</b>` : '';
+  if (game.mode === 'watch') { el.innerHTML = pend || esc(t('pr.watch')); return; }
+  if (isAI(G.turn)) { el.innerHTML = pend || esc(t('think')); return; }
   if (A) { const pc = Math.round(A.p * 100); el.innerHTML = `<b>${esc(t('pr.pull'))}</b><span class="pw">${esc(t('pr.power'))} <i style="--p:${pc}%"></i> ${pc}%</span>`; return; }
-  el.innerHTML = '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
+  el.innerHTML = (pend ? pend + '<br>' : '') + '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
 }
 function moveNo(n) { return n; }
 function sync() {

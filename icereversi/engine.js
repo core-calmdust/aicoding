@@ -106,8 +106,13 @@
   // 3 flicks)
   const SWEEP = (typeof process !== 'undefined' && process.env && +process.env.SWEEP) || 11;
   function sole(b) { const [x, o] = count(b); return x && !o ? 1 : o && !x ? 2 : 0; }
-  // the sweep on board b after n flicks (n left out: the end of the game)
-  const sweepOf = (b, n) => (n == null || n >= SWEEP) ? sole(b) : 0;
+  // the sweep on board b after n flicks (n left out: the end of the game). It is judged only when both have flicked the same
+  // number of times (n even, after White's flick): right after Black's own flick Black has placed one disc more than White,
+  // and judged then, one-colour boards came 2.4 times as often after Black's flicks as after White's (no sweep rule, Lv9,
+  // 500 / 207) — the sweep was Black's edge, not the play. So a sweep by Black stands only if White's answer leaves no white
+  // disc on the board (pendingOf: swept, the answer still to come)
+  const sweepOf = (b, n) => (n == null || (n >= SWEEP && n % 2 === 0)) ? sole(b) : 0;
+  const pendingOf = (b, n) => (n != null && n >= SWEEP && n % 2 === 1) ? sole(b) : 0;
   function score(b, r, n) {
     const [x, o] = points(b, r), k = komiOf(r), d = x + k - o, sw = sweepOf(b, n);
     return { b: x, w: o, komi: k, diff: sw ? (sw === 1 ? 1 : -1) * Math.max(Math.abs(d), 1) : d, winner: sw || (d > 0 ? 1 : d < 0 ? 2 : 0), sweep: sw };
@@ -328,6 +333,6 @@
     return { board: b, turn, n: hist.length, hist, over: !turn, left: [0, leftOf(hist.length, 1), leftOf(hist.length, 2)] };
   }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { sole, sweepOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { sole, sweepOf, pendingOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);
