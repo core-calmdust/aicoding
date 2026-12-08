@@ -647,3 +647,68 @@ body.scompact .skey .kd{top:4px;inset-inline-start:5px;font-size:11px;padding:2p
 /* the pause veil (shared/pauseveil.js): the card in the sheet colours, as wide as its content */
 .scov[data-pveil]{--pv-card:var(--sheet);--pv-ink:var(--ink)}
 .scov[data-pveil] .sbrief{width:auto;min-width:min(300px,calc(100vw - 48px))}
+
+/* ---------- tutorial v3 (2026-12-08 ユーザー「ルールコース、スマホだと盤面が小さくて触りにくい」「わかりやすく操作しやすく再構成」) ----------
+   the task chip sits outside the speech bubble (beside すうぴょん), the step number shows as "3/10".
+   phones: the dialog takes the whole screen; reading order top to bottom = the words → すうぴょん + the task (its ✓ / ✗ shows in that same
+   chip) → the board as wide as the dialog → the key pad (one row, full width, tall keys) → もどる / つぎへ. */
+.tnum{flex:none;font-family:var(--num);font-weight:600;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tnum b{font-size:1.25em;color:var(--acc);font-weight:700;margin-inline-end:1px}
+#mTut .tsay{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:6px;align-items:center}
+#mTut .tsay .tm{grid-row:1/3}
+#mTut .tsay .tbub{grid-column:2}
+#mTut .tsay .ttask{grid-column:2;justify-self:start;margin-top:0}
+#mTut .tsay:has(.ttask.none) .tm{grid-row:1}
+@media (hover:hover) and (pointer:fine) and (min-width:820px){
+  #mTut .tsay{display:flex}
+  #mTut .tsay .ttask{justify-self:auto;align-self:center;text-align:center}
+}
+@media (max-width:760px){
+  #mTut.modal{padding:0;align-items:stretch}
+  #mTut .sheet.tut{width:100%;height:100%!important;height:100dvh!important;max-height:none!important;border-radius:0;animation:none}
+  #mTut .sheet.tut .sh{flex-wrap:wrap;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px;column-gap:10px;row-gap:2px}
+  #mTut .sheet.tut .sh h3{display:block;font-size:16px;flex:1 1 0}
+  #mTut .sheet.tut .sh .tnum{font-size:14px}
+  /* the step dots become a thin bar under the title row, one segment per step */
+  #mTut .tdots{order:9;flex:1 0 100%;max-width:none;flex-wrap:nowrap;gap:4px;padding-inline-end:8px}
+  #mTut .tdots i,#mTut .tdots i.on{flex:1;width:auto;height:5px}
+  #mTut .tdots i.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+  #mTut .tbody{order:0;padding:2px 14px 8px;gap:8px}
+  /* the words first, then the stage */
+  #mTut .tsay{order:-1;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:8px}
+  #mTut .tsay .tbub{grid-column:1/-1;grid-row:1;padding:9px 13px;border-radius:16px}
+  #mTut .tbub p{font-size:15px;line-height:1.6;max-height:27svh;overflow-y:auto;overscroll-behavior:contain}
+  /* the bubble's tail points down at すうぴょん */
+  #mTut .tbub::before{inset-inline-start:18px;top:auto;bottom:-11px;border:10px solid transparent;border-top-color:color-mix(in srgb,var(--acc) 22%,var(--line));border-bottom:0}
+  #mTut .tbub::after{inset-inline-start:20px;top:auto;bottom:-7px;border:8px solid transparent;border-top-color:var(--surface);border-bottom:0}
+  #mTut .tsay .tm,#mTut .tsay .tmas{grid-row:2;grid-column:1;width:46px;height:46px;margin-inline-start:4px}
+  #mTut .tsay:has(.ttask.none) .tm{grid-row:2}
+  #mTut .tsay .ttask{grid-row:2;grid-column:2;justify-self:stretch;display:flex;align-items:center;min-height:40px;padding:6px 12px;font-size:14.5px;line-height:1.35;border-radius:12px}
+  #mTut .tsay .ttask.none{display:block;visibility:hidden}
+  /* the board: as wide as the dialog, as tall as the room left (key pad 48 + gap 8 + the board's ring) */
+  #mTut .tstage{gap:8px}
+  #mTut .tstage > *{--t9:min(calc((100cqw - 8px) / 9), calc((100cqh - 64px) / 9), 60px);--t4:min(calc((100cqw - 8px) / 4), calc((100cqh - 74px) / 4), 100px)}
+  #mTut .tbd.win{box-shadow:var(--shadow),0 0 0 4px #fff,0 0 0 7px color-mix(in srgb,var(--acc) 45%,transparent)}
+  #mTut .tbd .tc.br{border-right-width:2.5px}#mTut .tbd .tc.bb{border-bottom-width:2.5px}
+  #mTut .tpad{width:calc(var(--t9) * 9);gap:4px}
+  #mTut .tpad.n9 button{height:48px;font-size:24px;border-radius:10px;padding:0}
+  #mTut .tpad.n4 button{height:56px;font-size:28px}
+  #mTut .sf{padding:8px 14px calc(8px + env(safe-area-inset-bottom));gap:10px}
+  #mTut .sf .btn{flex:1;max-width:220px;min-height:46px;padding:10px 12px}
+  #mTut .tcover{max-width:none}
+}
+/* a phone held sideways: the board on the left at full height, the words and the task on the right */
+@media (max-width:960px) and (max-height:500px) and (orientation:landscape){
+  #mTut.modal{padding:0;align-items:stretch}
+  #mTut .sheet.tut{width:100%;height:100dvh!important;max-height:none!important;border-radius:0;animation:none}
+  #mTut .sheet.tut .sh{padding:4px 8px 0 16px}
+  #mTut .tbody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:2px 14px 6px}
+  #mTut .tsay{order:0;align-self:center;max-height:100%;overflow-y:auto}
+  #mTut .tsay .tbub{max-height:none}
+  #mTut .tpad.n9 button{height:40px;font-size:21px}
+  #mTut .tstage > *{--t9:min(calc((100cqw - 8px) / 9), calc((100cqh - 52px) / 9), 60px)}
+  #mTut .sf{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+  #mTut .sf .btn{min-height:40px;padding-block:6px}
+}
+#mTut .tpad button,#mTut .tbd{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mTut .tbd .tc.b{touch-action:none}
