@@ -9,26 +9,27 @@ const E = require('../engine.js');
 const { S, FLAT, H } = E;
 
 /* ---------- the courses ---------- */
+// (2026-12-08 ユーザー：全体的にもう少し強めに、リンクスの最大はそのまま — every range below went through 70·(m/70)^0.7: 5→11, 10→18, 20→29, 30→39, 50→55, 70→70)
 // (2026-12-08: no course is left without wind — after generating, run golf/tools/wind_patch.js, which fills in the holes whose wind came out under the floor: a draught indoors, a current on the sea floor)
 // pars: the 9 holes' target pars; len: tee→green distance (cm) per par; g: gravity; wind: [min, max] (cm/s²)
 const COURSES = [
-  { id: 'hills', pars: [4, 3, 4, 5, 4, 3, 4, 3, 5], g: 1, wind: [0, 26], seed: 101 },
-  { id: 'links', pars: [4, 4, 3, 5, 4, 3, 4, 5, 4], g: 1, wind: [30, 70], seed: 202 },
-  { id: 'canyon', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [10, 40], seed: 303 },
-  { id: 'city', pars: [4, 3, 4, 4, 5, 3, 4, 3, 5], g: 1, wind: [0, 18], seed: 404 },
+  { id: 'hills', pars: [4, 3, 4, 5, 4, 3, 4, 3, 5], g: 1, wind: [0, 35], seed: 101 },
+  { id: 'links', pars: [4, 4, 3, 5, 4, 3, 4, 5, 4], g: 1, wind: [39, 70], seed: 202 },
+  { id: 'canyon', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [18, 47], seed: 303 },
+  { id: 'city', pars: [4, 3, 4, 4, 5, 3, 4, 3, 5], g: 1, wind: [0, 27], seed: 404 },
   { id: 'factory', pars: [3, 4, 4, 3, 5, 4, 3, 4, 5], g: 1, wind: [0, 0], seed: 505 },
   { id: 'moon', pars: [4, 3, 5, 4, 3, 5, 4, 3, 4], g: .6, wind: [0, 0], seed: 606 },
   // (2026-12-04 コース拡充: 18 courses, each its own play) the snow field, the volcano, the jungle
-  { id: 'snow', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [8, 30], seed: 707 },
-  { id: 'volcano', pars: [4, 4, 3, 5, 4, 3, 5, 4, 3], g: 1, wind: [0, 20], seed: 808 },
-  { id: 'jungle', pars: [3, 4, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [0, 12], seed: 909 },
+  { id: 'snow', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [15, 39], seed: 707 },
+  { id: 'volcano', pars: [4, 4, 3, 5, 4, 3, 5, 4, 3], g: 1, wind: [0, 29], seed: 808 },
+  { id: 'jungle', pars: [3, 4, 5, 4, 3, 4, 5, 3, 4], g: 1, wind: [0, 20], seed: 909 },
   // (第2弾) the haunted manor, the reef (under the sea: water's drag on every flight, a lighter fall), the sky islands, the toy box
-  { id: 'haunt', pars: [4, 3, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 10], seed: 1010 },
+  { id: 'haunt', pars: [4, 3, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 18], seed: 1010 },
   { id: 'reef', pars: [3, 4, 4, 5, 3, 4, 5, 3, 4], g: .7, drag: .9, wind: [0, 0], seed: 1111 },
-  { id: 'sky', pars: [4, 4, 3, 5, 4, 3, 4, 5, 3], g: 1, wind: [10, 40], seed: 1212 },
+  { id: 'sky', pars: [4, 4, 3, 5, 4, 3, 4, 5, 3], g: 1, wind: [18, 47], seed: 1212 },
   { id: 'toy', pars: [3, 4, 3, 4, 5, 3, 4, 4, 5], g: 1, wind: [0, 0], seed: 1313 },
   // (2026-12-05 第3弾：全18コースへ) the land of sweets
-  { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 8], seed: 1414 },
+  { id: 'candy', pars: [3, 4, 4, 5, 3, 4, 3, 5, 4], g: 1, wind: [0, 15], seed: 1414 },
   { id: 'galaxy', pars: [4, 3, 5, 4, 3, 4, 5, 3, 4], g: .5, wind: [0, 0], seed: 1515 },
   { id: 'clock', pars: [4, 3, 4, 5, 3, 4, 4, 3, 5], g: 1, wind: [0, 0], seed: 1616 },
   { id: 'crystal', pars: [3, 4, 5, 4, 3, 4, 4, 5, 3], g: 1, wind: [0, 0], seed: 1717 },
