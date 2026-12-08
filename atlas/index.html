@@ -210,7 +210,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="lazy.js?v=766"></script>
 <script src="progress.js?v=1"></script>
 <script src="puzzle-lines.js?v=2"></script>
-<script src="puzzles.js?v=85"></script>
+<script src="puzzles-core.js?v=1"></script>
 <script>/* lessons / openings on the 3D table (lessons3d.js, 1.5 MB): only when a lesson list or a lesson opens, or in idle time once a
    game's board is on show (2026-12-01; it was loaded up front). Until then AtlasLessons is this light stand-in: has() from the list below
    (keep it = the DATA keys at the end of lessons3d.js — lessons3d.js warns in the console when they differ), list / next / data wait for the
@@ -230,8 +230,32 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 <script src="stamps.js?v=6"></script>
 <script src="first10.js?v=1"></script>
 <script src="share.js?v=7"></script>
-<link rel="stylesheet" href="historia.css?v=20">
-<script src="historia.js?v=96"></script>
+<script>/* ヒストリア (historia.js 150 KB + historia.css 40 KB): after the page, in idle time, or at once when a board is on show (its ヒストリア
+   button) or a Historia is opened first (2026-12-09; they were loaded up front). Until then Historia is this light stand-in: has() from
+   IDS (keep it = historia.js IDS — tools/check-lite.js checks it), sync() hides the board's button and fills it once the file is in
+   (it returns a Promise then: app.js lays the board card out again), open() waits for the file;
+   Historia.load() → Promise. historia.js hands the real one over (Historia._attach): the page's references to Historia stay good. */
+(function () {
+  var JS = 'historia.js?v=97', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
+  var IDS = 'blackhole golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ');
+  function load() { return R ? Promise.resolve(R) : p || (p = new Promise(function (res, rej) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; document.head.appendChild(l);
+    var c = new Promise(function (r) { l.onload = l.onerror = r; }), s = document.createElement('script'); s.src = JS;
+    s.onload = function () { c.then(function () { R ? res(R) : (p = null, rej(new Error('historia.js'))); }); };
+    s.onerror = function () { p = null; s.remove(); rej(new Error('historia.js')); }; document.head.appendChild(s); })); }
+  var H = window.Historia = { lite: true, IDS: IDS, load: load,
+    has: function (id) { return R ? R.has(id) : IDS.indexOf(id) >= 0; },
+    hooks: function (h) { hk = h; if (R) R.hooks(h); },
+    sync: function (g, l, c) { if (R) return R.sync(g, l, c); sy = [g, l, c]; var b = document.getElementById('bvHist'); if (b) b.style.display = 'none';
+      return load().then(function () { if (sy) { var a = sy; sy = null; R.sync.apply(R, a); } return true; }, function () {}); },   // (a Promise: app.js lays the card out again)
+    open: function () { var a = arguments; if (R) return R.open.apply(R, a); return load().then(function (r) { return r.open.apply(r, a); }, function () {}); },
+    close: function () { if (R) return R.close(); }, go: function () { if (R) return R.go.apply(R, arguments); },
+    fit: function () { if (R) return R.fit(); }, get on() { return !!R && R.on; },
+    _attach: function (api) { R = api; H.lite = false; if (hk) api.hooks(hk); } };
+  // in idle time after the page, so the first board usually has it at once (a page opened straight on a board asks at its sync)
+  addEventListener('load', function () { var f = function () { load().catch(function () {}); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 8000 }) : setTimeout(f, 4000); });
+})();
+</script>
 <link rel="stylesheet" href="skin/loading.css?v=3">
 <script src="skin/loading.js?v=7"></script>
 <script src="vis.js?v=4"></script>
@@ -258,8 +282,8 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   addEventListener('load', function () { var f = function () { L(); }; window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 2500); });
 })();
 </script>
-<script src="npc/npc.js?v=94"></script>
-<script src="avtalk.js?v=7"></script>
+<script src="npc/npc.js?v=95"></script>
+<script src="avtalk.js?v=8"></script>
 <script>/* Page states as classes on <html> (2026-11-21) — html.cov-on: the 3D view / Historia / a sheet / a level sheet is open;
    html.bv-on: the 3D view; html.rec-on: the records page; html.bv-playing: a game is in play; html.ul-on: the news line is there; html.mu-exv / html.mu-ov: a museum viewer is in the page / open. The CSS used html:has(#bv.on,…) for these: with a
    :has() on the root every class / hidden change anywhere re-styled the whole page (measured: 20,000 elements on the awards tab).
@@ -276,7 +300,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=618"></script>
+<script src="app.js?v=619"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

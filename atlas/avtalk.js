@@ -133,7 +133,7 @@ html[dir=rtl] #avTalk .at-nm{left:auto;right:20px}html[dir=rtl] #avTalk .at-nx{r
   // the lines (talk/<lang>.js, atlas/npc) are fetched ahead, when the page is idle, so the first tap doesn't wait for them
   function preload(lang) {
     lang = L(lang || document.documentElement.lang);
-    const go = () => { texts(lang).catch(() => {}); npc(lang); prestage(); };
+    const go = () => { texts(lang).catch(() => {}); if (window.AtlasNPC && AtlasNPC.ensure) AtlasNPC.ensure(lang, undefined, { ahead: true }).catch(() => {}); prestage(); };   // (t4/'s extra chatter: at the first talk)
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
   }
   // (2026-12-02 perf) the web font comes in pieces by character (unicode-range); a piece arriving re-lays out the whole page.

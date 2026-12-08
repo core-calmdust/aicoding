@@ -1308,6 +1308,8 @@
     if (glOK && !back) prefetchAround(id);
     // a game with lessons: lessons3d.js comes in idle time while its board is on show, so the レッスン tab opens at once (2026-12-01)
     if (window.AtlasLessons && AtlasLessons.lite && AtlasLessons.has(id)) setTimeout(() => idle(() => AtlasLessons.lite && AtlasLessons.load().catch(() => {})), 2500);
+    // …and a game with puzzles: the puzzles (atlas/puzzles.js; the home has only atlas/puzzles-core.js) the same way (2026-12-09)
+    if (window.AtlasPuzzles && AtlasPuzzles.lite && AtlasPuzzles.has(id)) setTimeout(() => idle(() => AtlasPuzzles.lite && AtlasPuzzles.load().catch(() => {})), 2500);
   }
   /* ---------- the boards either side (‹ ›) are got ready behind the one on show (2026-11-13) ----------
      Once this board and its pictures are done and the view has settled: the neighbours' files load, their textures are drawn in the
@@ -1702,8 +1704,9 @@
     fitStage();
     if ($('bvi').animate) $('bvi').animate([{ opacity: 0, translate: '0 36px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: flown ? 260 : 0, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
     $('bvQuit').textContent = t('bv.quit'); $('bvClose').setAttribute('aria-label', t('bv.close')); renderTod(); renderPlace();
-    if (window.Historia) Historia.sync(g, lang, { art: artSrc, name: gname, fit: fitStage });   // the ヒストリア button (atlas/historia.js) opens this game's history
+    const hsy = window.Historia && Historia.sync(g, lang, { art: artSrc, name: gname, fit: fitStage });   // the ヒストリア button (atlas/historia.js) opens this game's history
     if (window.AtlasGameList && AtlasGameList.sheetActions) { AtlasGameList.sheetActions($('bvi'), t); fitStage(); }   // PC: ヒストリア under ルール + ring; tags on one quiet line
+    if (hsy && hsy.then) hsy.then(ok => { if (ok && bvGame === g && window.AtlasGameList && AtlasGameList.sheetActions) { AtlasGameList.sheetActions($('bvi'), t); fitStage(); } });   // (historia.js was still on its way: index.html's light Historia, 2026-12-09)
     playSheet(g, ad, r);
     if (!ad) menuSheet(g);
     if (!ad && matchMedia('(max-width: 819px)').matches) {   // (2026-11-18 ユーザー：カードゲーム・パズルも実績アイコンをカードの中に) the ring beside あそぶ
@@ -2571,6 +2574,7 @@
     if (renderPlace.close) renderPlace.close();
     if ($('bvPS')) $('bvPS').classList.remove('on');
     if (pend3d) { pend3d.then(() => startPuzzle(o)); return; }   // the board isn't on the table yet
+    if (AtlasPuzzles.lite) { const g0 = bvGame; document.body.classList.add('lz-wait'); barWait(AtlasPuzzles.load()).then(() => { if (bvGame === g0) startPuzzle(o); }, () => { if (bvGame === g0) startPlay('full', 'puzzle', 'cont'); }).finally(() => document.body.classList.remove('lz-wait')); return; }   // (atlas/puzzles.js loads on first use, 2026-12-09)
     const g = bvGame; stopSession();
     if (MXG[g.id]) { pref[g.id + ':mode'] = 'puzzle'; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }   // (back from it: the card opens on this tab)
     $('bv').classList.add('playing', 'rules'); $('endc').classList.remove('on');
