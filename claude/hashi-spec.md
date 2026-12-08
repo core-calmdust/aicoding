@@ -127,7 +127,7 @@ URL: https://core-calmdust.github.io/aicoding/hashi/ ／ 2026-12-04 ALPHA 公開
 
 ## ヒストリア（2026-12-08）
 
-- `atlas/historia/{s,14言語}/hashi.json`（生成元 `hashi/tools/historia-src.py`）。案内はカワウソ（av/otter-0）。図は `hashi` 型（島の数字は橋から生成時に計算、島は橋の上に描く）。
+- `atlas/historia/{s,14言語}/hashi.json`（生成元 `hashi/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内はカワウソ（av/otter-0）。図は `hashi` 型（島の数字は橋から生成時に計算、島は橋の上に描く）。
 
 ## トップページの絵（2026-12-08）
 

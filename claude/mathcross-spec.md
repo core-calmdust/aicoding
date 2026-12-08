@@ -371,4 +371,4 @@ URL: https://core-calmdust.github.io/aicoding/mathcross/ ／ 2026-12-01 ALPHA �
 
 ## ヒストリア（2026-12-08）
 
-- `atlas/historia/{s,14言語}/mathcross.json`（生成元 `mathcross/tools/historia-src.py`）。案内は av/tile-1。図は `mathx` 型（5×5 の交わる式、空欄が赤鉛筆で埋まる）。
+- `atlas/historia/{s,14言語}/mathcross.json`（生成元 `mathcross/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内は av/tile-1。図は `mathx` 型（5×5 の交わる式、空欄が赤鉛筆で埋まる）。

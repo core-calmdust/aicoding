@@ -189,7 +189,7 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
 
 ## ヒストリア（2026-12-08）
 
-- `atlas/historia/{s,14言語}/mines.json`（生成元 `mines/tools/historia-src.py`）。案内はハチ（av/bee-2）。図は `hive` 型（六角の巣、数字は生成時に計算）。
+- `atlas/historia/{s,14言語}/mines.json`（生成元 `mines/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内はハチ（av/bee-2）。図は `hive` 型（六角の巣、数字は生成時に計算）。
 
 ## トップページの絵（2026-12-08）
 

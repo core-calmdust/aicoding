@@ -155,6 +155,14 @@ T = {
    tv=["هل تعلم؟", "المس بطاقة!", [["أقصى عدد جسور بين جزيرتين؟", "اثنان"], ["جزيرة «8»؟", "جسران في كل اتجاه من الاتجاهات الأربعة"], ["هل نربط «1» بـ«1»؟", "إن رُبطتا انعزلتا، فعادةً لا"], ["هل تنعطف الجسور؟", "لا. مستقيمة أفقيًا أو عموديًا فقط"]]],
    e=["اجعل الجزر كلها واحدة!", "جسر أخير ويتصل كل شيء!", "اتبع الأرقام وابنِ جسورك واجمع جزر البحر في قطعة واحدة."]),
 }
+# the additions (historia-add.py, 2026-12-08): more cards, dates and a second board paragraph, merged into T
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'historia-add.py'), encoding='utf-8').read())
+S['vars2'] = S['vars2'] + VE
+assert set(ADD) == set(T)
+for l, a in ADD.items():
+    d = T[l]; d['b2'] = [a['b']]; d['v'][2] = d['v'][2] + a['v']; d['tv'][2] = d['tv'][2] + a['tv']
+    d['lg'][2] = a.get('lgpre', []) + d['lg'][2] + a.get('lg', [])
+    if a.get('tl'): d['tl'][2] = sorted(d['tl'][2] + a['tl'], key=lambda x: int(''.join(c for c in x[0] if c.isdigit())))
 assert set(T) == {'ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'}
 for l, d in T.items():
     h = d['hook']; o = d['o']
@@ -162,7 +170,7 @@ for l, d in T.items():
     J = {"hook": {"pre": "", "n": h[0], "unit": h[1], "line": h[2], "say": h[3]}, "ch": [
         {"k": "origin", "t": o[0], "say": o[1], "p": [o[2], o[3]], "pins": d['pins'], "st": d['st']},
         {"k": "tl", "t": d['tl'][0], "say": d['tl'][1], "tl": d['tl'][2]},
-        {"k": "board", "t": d['b'][0], "say": d['b'][1], "cap": d['b'][2], "p": [d['b'][3]]},
+        {"k": "board", "t": d['b'][0], "say": d['b'][1], "cap": d['b'][2], "p": [d['b'][3]] + d.get('b2', [])},
         {"k": "vars", "t": d['v'][0], "say": d['v'][1], "cards": d['v'][2]},
         {"k": "legend", "t": d['lg'][0], "say": d['lg'][1], "items": d['lg'][2]},
         {"k": "trivia", "t": d['tv'][0], "say": d['tv'][1], "cards": d['tv'][2]},
