@@ -250,7 +250,7 @@ function startBoard(P, my, cleared) {
   // (2026-12-05 ユーザー「スマホでチュートリアルが操作しにくい」) on a phone the board keeps only the room the 「お手本」 chip and the
   // 「お手本を見る」 button really take (60 / 58 px left a strip of sea on an iPhone with Safari's bars: islands r≈9px)
   const narrow = () => matchMedia('(max-width:760px)').matches;
-  const b = HB.create(cv, { mini: true, noTurn: false, topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, noTurn: false, cellMax: innerWidth <= 760 ? 96 : 120 * ((window.PCZ && PCZ.k) || 1),   /* (2026-12-08 PC: the islands a size larger, × the wide-window scale) */ topGap: () => narrow() ? (R.mode.offsetTop + R.mode.offsetHeight + 2 || 42) : 60, botGap: () => narrow() ? 38 : 58, theme: ['lagoon', 'morning', 'coral', 'lagoon', 'morning', 'coral', 'sunset', 'night'][page] || 'lagoon', sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'blocked') say(T('g.blocked'), 'ng'); else say(''); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(pok(P), 'ok');
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
