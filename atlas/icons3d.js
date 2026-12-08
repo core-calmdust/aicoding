@@ -341,14 +341,59 @@
       g.add(at(goStone(true, .95), p(2), 2.75, p(3), .35, 0, -.2));
       return g;
     },
-    dots() {
-      const g = boardChunk(3, 3.6, M({ color: 0xfffdf6, roughness: .9 }), C(0xe8e1cf));
-      const p = i => -1.2 + 1.2 * i, red = gloss(0xff5d5d), blue = gloss(0x36b4ff);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.add(at(pin(0x2b3044, .7), p(i), .5, p(j)));
-      const bar = (x1, z1, x2, z2, m) => { const b = rbox(1.0, .22, .24, .1, m); b.position.set((p(x1) + p(x2)) / 2, .56, (p(z1) + p(z2)) / 2); if (z1 !== z2) b.rotation.y = Math.PI / 2; g.add(b); };
-      bar(0, 0, 1, 0, red); bar(0, 0, 0, 1, red); bar(1, 0, 1, 1, red); bar(0, 1, 1, 1, red); bar(1, 1, 2, 1, blue); bar(2, 1, 2, 2, blue);
-      const fill = rbox(.95, .08, .95, .1, C(0xffb3b3)); fill.position.set(-.6, .5, -.6); g.add(fill);
-      g.add(at(rbox(1.0, .26, .28, .12, blue), .7, 2.0, .6, .3, .5, -.4));   // the line being drawn
+    dots() {   // (2026-12-08) a spiral notebook open on the plinth, a game on its page in red and blue ballpoint: inked dots, ink lines, a box
+      // closed and initialled R in red (hatched), and the chunky blue ballpoint leaning in, its tip at the end of the line it is drawing
+      const g = new T.Group(), W = 3.9, CV = .2, TOP = BASE_H, PS = 3.62;
+      g.add(at(rbox(W, CV, W, .3, C(0x2b3a66, { roughness: .55 }), true), 0, 0, 0));                         // the navy hard cover
+      // the block of pages: a darker core, sheets stacked over it with hairline gaps (the page edges)
+      const BH = TOP - CV - .02, NS = 7, sh = BH / NS;
+      g.add(at(rbox(PS - .04, BH, PS - .04, .14, C(0xcfc6b2, { roughness: .9 }), true), 0, CV, 0));
+      for (let k = 0; k < NS; k++) g.add(at(rbox(PS + .06, sh - .016, PS + .06, .1, C(k % 2 ? 0xf3eee2 : 0xefe9da, { roughness: .8 }), true), 0, CV + k * sh + .008, 0));
+      const SP = 1.1, P = (i, j) => [(i - 1) * SP + .14, (j - 1) * SP + .26];
+      // the top page: cream paper, faint blue ruling, a red margin, the punched holes, the closed box's hatching
+      const page = mesh(new T.PlaneGeometry(PS, PS), M({ roughness: .85, map: X.canvasTex('icdtpg2', 1024, 1024, (c, N) => {
+        const U = v => (v + PS / 2) / PS * N;
+        c.fillStyle = '#fbf7ec'; c.fillRect(0, 0, N, N);
+        c.strokeStyle = 'rgba(70,120,200,.5)'; c.lineWidth = 5; for (let z = -1.25; z < PS / 2; z += SP / 2) { c.beginPath(); c.moveTo(0, U(z)); c.lineTo(N, U(z)); c.stroke(); }
+        c.strokeStyle = 'rgba(214,70,80,.65)'; c.lineWidth = 6; c.beginPath(); c.moveTo(U(-1.45), U(-1.5)); c.lineTo(U(-1.45), N); c.stroke();
+        c.fillStyle = '#2a2d36'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(U(-1.5 + i * 3 / 8), U(-1.58), 13, 0, 7); c.fill(); }
+        const [x0, z0] = P(0, 0); c.save(); c.beginPath(); c.rect(U(x0) + 18, U(z0) + 18, U(SP) - U(0) - 36, U(SP) - U(0) - 36); c.clip();
+        c.fillStyle = 'rgba(216,52,60,.08)'; c.fillRect(0, 0, N, N); c.strokeStyle = 'rgba(216,52,60,.42)'; c.lineWidth = 5;
+        for (let t = -400; t < 800; t += 30) { c.beginPath(); c.moveTo(U(x0) + t, U(z0)); c.lineTo(U(x0) + t - 330, U(z0) + 330); c.stroke(); }
+        c.restore();
+      }) }));
+      page.rotation.x = -Math.PI / 2; page.position.y = TOP + .004; page.castShadow = false; g.add(page);
+      // the spiral: silver rings through the holes, over the back edge
+      const wire = C(0xc9ced6, { metalness: .85, roughness: .25 });
+      for (let i = 0; i < 9; i++) { const r = mesh(new T.TorusGeometry(.2, .045, 10, 24, Math.PI * 1.25), wire); r.rotation.set(0, Math.PI / 2, Math.PI * .35); r.position.set(-1.5 + i * 3 / 8, TOP - .02, -1.74); g.add(r); }
+      // the ink: glossy ballpoint lines (a tube with round ends), red and blue
+      const inkR = C(0xe0383f, { roughness: .2, clearcoat: 1, clearcoatRoughness: .08 }), inkB = C(0x2a62d6, { roughness: .2, clearcoat: 1, clearcoatRoughness: .08 });
+      const Y = TOP + .07, LR = .085;
+      const seg = (a, b, mat, r = LR) => { const A = new T.Vector3(a[0], Y, a[1]), B = new T.Vector3(b[0], Y, b[1]), m = mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 16, 1), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.scale.z = .7; g.add(m); };
+      const blob = (p, mat, r = LR) => { const j = mesh(new T.SphereGeometry(r, 16, 10), mat); j.scale.y = .7; j.position.set(p[0], Y, p[1]); g.add(j); };
+      const gap = .2, line = (i1, j1, i2, j2, mat, part = 1) => { const a = P(i1, j1), b = P(i2, j2), d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]), u = [d[0] / L, d[1] / L];
+        const s0 = [a[0] + u[0] * gap, a[1] + u[1] * gap], e = part < 1 ? [a[0] + d[0] * part, a[1] + d[1] * part] : [b[0] - u[0] * gap, b[1] - u[1] * gap];
+        seg(s0, e, mat); blob(s0, mat); blob(e, mat); return e; };
+      line(0, 0, 1, 0, inkR); line(0, 0, 0, 1, inkB); line(0, 1, 1, 1, inkR); line(1, 0, 1, 1, inkR);    // the closed box (red closed it)
+      line(1, 0, 2, 0, inkB); line(2, 0, 2, 1, inkB); line(0, 1, 0, 2, inkB); line(1, 1, 1, 2, inkR); line(0, 2, 1, 2, inkR);
+      const tip = line(2, 1, 2, 2, inkB, .58);                                                              // the line being drawn
+      // R in the box: a quick slanted ballpoint hand, the same glossy red ink
+      { const [bx, bz] = P(.5, .5), sl = z => -z * .22, pts = (q) => q.map(([x, z]) => [bx + x + sl(z), bz + z]), RR = .068;
+        const path = (q) => { const r = pts(q); for (let k = 0; k < r.length - 1; k++) seg(r[k], r[k + 1], inkR, RR); r.forEach(p => blob(p, inkR, RR)); };
+        path([[-.16, .27], [-.16, -.27]]);
+        const bow = [[-.16, -.27]]; for (let k = 0; k <= 8; k++) { const t = -Math.PI / 2 + Math.PI * k / 8; bow.push([.02 + Math.cos(t) * .16, -.12 + Math.sin(t) * .15]); } bow.push([-.16, .03]); path(bow);
+        path([[-.02, .03], [.2, .27]]); }
+      // the inked dots, a little flattened
+      const dotM = C(0x23252c, { roughness: .3, clearcoat: .6 });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const [x, z] = P(i, j), d = ball(.19, dotM, .5); d.position.set(x, TOP + .06, z); g.add(d); }
+      // the pen: a chunky blue ballpoint (silver tip, black grip, blue barrel, silver clip and button) leaning in, its tip on the ink
+      const pen = new T.Group(), silver = C(0xd5d9df, { metalness: .85, roughness: .22 }), blk = C(0x1d1f24, { roughness: .45 }), blue = C(0x2457c9, { roughness: .2, clearcoat: 1, clearcoatRoughness: .06 });
+      const cyl = (r1, r2, h, mat, y) => { const m = mesh(new T.CylinderGeometry(r1, r2, h, 28), mat); m.position.y = y; pen.add(m); return m; };
+      cyl(.11, .02, .2, silver, .1); cyl(.21, .11, .26, silver, .33); cyl(.25, .22, .62, blk, .77);
+      cyl(.27, .25, 1.35, blue, 1.75); cyl(.24, .27, .14, blue, 2.49); cyl(.12, .14, .18, silver, 2.64);
+      const clip = mesh(new T.BoxGeometry(.12, .9, .08), silver); clip.position.set(0, 2.05, -.3); pen.add(clip);
+      const ck = mesh(new T.SphereGeometry(.08, 12, 8), silver); ck.position.set(0, 1.62, -.3); pen.add(ck);
+      pen.position.set(tip[0], Y - .02, tip[1]); pen.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(.42, .86, .22).normalize()); pen.rotateY(-.9); g.add(pen);   // leaning out to the right, off the grid
       return g;
     },
     connect4() {
