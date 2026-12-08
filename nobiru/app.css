@@ -2859,3 +2859,156 @@ body[data-aq=night] .mcal .dd.all{background:#1d4766!important;box-shadow:inset 
 .mm .mmc i{position:absolute;inset:0;display:grid;place-items:center;width:auto;height:auto;background:none!important;box-shadow:none!important;border-radius:0!important;font:400 var(--fs-2)/1 'DotGothic16','Pixelify Sans',monospace!important;color:var(--mi)!important;text-shadow:none!important}
 .mm .mmc.lock i{color:#9aa8b2!important}body[data-aq=night] .mm .mmc.lock i{color:#6d7c9c!important}
 .mm small{font-family:'DotGothic16','Pixelify Sans',monospace}
+/* ==================================================================================================================================
+   (2026-12-09 ユーザー「全体的に洗練されてない、ポータルのミッションの作り直しのような洗練されたUIに（あくまでもドット絵ベースで）」)
+   one heading for every panel: a pixel tile in the panel's colour with its sea creature (app.js phd), the title in dots, a count chip
+   at the end. And the achievements in the missions' shape (app.js openAch): a side pane and a band over cards of one size.
+   ================================================================================================================================== */
+.ptile{--cut:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+  display:grid;place-items:center;flex:none;width:33px;height:33px;background:var(--pc,#ec7a4a);clip-path:var(--cut);box-shadow:inset 0 3px 0 rgba(255,255,255,.32),inset 0 -3px 0 rgba(0,0,0,.2);font-style:normal}
+.ptile svg{display:block;width:21px;height:21px;fill:#fff!important;stroke:none!important;filter:drop-shadow(0 1px 0 rgba(0,0,0,.18))}
+.ptile.big{width:57px;height:57px;box-shadow:inset 0 3px 0 rgba(255,255,255,.32),inset 0 -6px 0 rgba(0,0,0,.18)}.ptile.big svg{width:36px;height:36px}
+html body .phd{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 12px;padding:0}
+html body .phd .pht{font:400 19px/1.2 'DotGothic16','Jost',sans-serif!important;color:var(--text);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html body .phd .phs{font:400 13px/1.3 'DotGothic16','Jost',sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html body .phd .pchip{margin-inline-start:auto;flex:none;display:inline-flex;align-items:baseline;gap:1px;padding:3px 9px;font:400 15px/1.2 'DotGothic16','Jost',sans-serif;color:color-mix(in srgb,var(--pc) 80%,#000);background:color-mix(in srgb,var(--pc) 16%,var(--card));clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+html body .phd .pchip small{font-size:12px;opacity:.75}
+body[data-aq=night] .phd .pchip{color:color-mix(in srgb,var(--pc) 55%,#fff);background:color-mix(in srgb,var(--pc) 22%,transparent)}
+html body .dtop{margin:0!important;display:block!important}.dtop .phd{margin-bottom:6px!important}
+html body .dsech{flex-wrap:wrap}.dsech .phd{margin:0!important;flex:1 1 auto}
+.rbars .phd,.rach .phd{margin-bottom:10px}
+/* the calendar: the month as the title, the two arrows together at the end */
+.mch2 .phd{margin-bottom:10px}.mch2 .pht{text-transform:none}
+.mch2 .mnav{display:flex;gap:6px;margin-inline-start:8px;flex:none}.mch2 .phd:not(:has(.pchip)) .mnav{margin-inline-start:auto}
+.mch2 .mnb{width:36px;height:36px;display:grid;place-items:center;padding:0;color:var(--acc2);border-style:solid!important;border-width:0!important;border-image:var(--bx-key) 4 fill / 8px / 0 stretch!important;background:none!important;box-shadow:none!important}
+.mch2 .mnb svg{width:20px;height:20px;fill:currentColor;stroke:none}.mch2 .mnb.nx svg{transform:scaleX(-1)}[dir=rtl] .mch2 .mnb svg{transform:scaleX(-1)}[dir=rtl] .mch2 .mnb.nx svg{transform:none}
+.mch2 .mnb:disabled{opacity:.35}
+/* the stage list's heading: the same heading; its count stays on the bar under it */
+.sth2 .phd{margin-bottom:8px}
+
+/* ---- achievements: the missions' shape ---- */
+html body .modal.axm{padding:0!important;overflow:hidden!important;display:flex;flex-direction:column}
+html body .modal.axm #mBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.modal.axm .mxbar{position:absolute;top:10px;inset-inline-end:10px;z-index:3;margin:0}
+.axw{flex:1;min-height:0;display:grid}
+.axside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.axhd{display:flex;align-items:center;gap:10px;min-width:0}
+.axav{width:48px;height:48px;image-rendering:pixelated;flex:none;object-fit:contain}
+.axht{min-width:0;flex:1}.axht small{display:block;font:400 12px/1.2 'DotGothic16','Jost',sans-serif;color:var(--acc)}
+.axht h3{margin:0!important;font:400 24px/1.15 'DotGothic16','Jost',sans-serif!important;letter-spacing:.04em;color:var(--text)}
+.axcnt{font:400 18px/1 'DotGothic16','Jost',sans-serif;color:var(--text);flex:none}.axcnt small{font-size:13px;color:var(--mute)}
+.axtabs{display:flex;flex-direction:column;gap:6px}
+.axtab{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 10px;text-align:start;color:var(--text);background:none;border:0;box-shadow:none;cursor:pointer;border-style:solid;border-width:0;border-image:none}
+.axtab .ptile{width:33px;height:33px}
+.axtab:not(.on) .ptile{background:color-mix(in srgb,var(--pc) 55%,var(--card))}
+.axtl{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.axtl b{font:400 15px/1.2 'DotGothic16','Jost',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axtb{display:flex;align-items:center;gap:8px}.axtb .abar{flex:1;height:7px}.axtb small{font:400 13px/1 'DotGothic16','Jost',sans-serif;color:color-mix(in srgb,var(--pc) 75%,var(--text));flex:none;min-width:30px;text-align:end}
+.axtab.on{border-image:var(--bxt) 4 fill / 12px / 0 stretch}
+.axtab .dot{position:absolute;top:6px;inset-inline-start:34px;width:9px;height:9px;background:#e5533f;box-shadow:0 0 0 2px var(--card)}
+@media (hover:hover){.axtab:not(.on):hover{background:color-mix(in srgb,var(--pc) 8%,transparent)}}
+.axwt{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.axwait{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:start;color:var(--text);border-style:solid;border-width:0;border-image:var(--bx-key) 4 fill / 12px / 0 stretch;background:none;box-shadow:none}
+.axwait .coin{width:30px;height:30px;flex:none}
+.axwait>span{flex:1;min-width:0;display:flex;flex-direction:column}.axwait small{font:400 12px/1.25 'DotGothic16','Jost',sans-serif;color:var(--mute)}.axwait b{font:400 22px/1.1 'DotGothic16','Jost',sans-serif}
+.axwait em{font:400 13px/1.2 'DotGothic16','Jost',sans-serif;font-style:normal;color:#fff;background:#c0452b;padding:5px 8px;white-space:nowrap}
+.axwait.on{border-image:var(--bx-gold) 4 fill / 12px / 0 stretch;animation:axGlow 1.6s steps(2) infinite;cursor:pointer}
+.axwait:disabled{opacity:.7}.axwait:disabled .coin{filter:grayscale(.7)}
+@keyframes axGlow{50%{filter:brightness(1.06)}}
+.axwt .coinpill{align-self:flex-start}
+.axmain{min-width:0;min-height:0;display:flex;flex-direction:column}
+.axband{position:relative;display:flex;align-items:center;gap:14px;padding:14px 18px;border-style:solid;border-width:0;border-image:var(--bxt) 4 fill / 12px / 0 stretch;
+  background-image:radial-gradient(color-mix(in srgb,var(--pc) 20%,transparent) 1.5px,transparent 1.6px);background-size:12px 12px;background-position:right 6px top 6px;background-clip:padding-box}
+.axbt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.axbt>b{font:400 24px/1.15 'DotGothic16','Jost',sans-serif;color:var(--text)}
+.axdots{display:flex;flex-wrap:wrap;gap:4px}
+.axdots i{width:12px;height:12px;background:color-mix(in srgb,var(--pc) 22%,var(--card));box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+.axdots i.on.t0{background:#d98a4a}.axdots i.on.t1{background:#a9b6c6}.axdots i.on.t2{background:#f0c23a}.axdots i.on.t3{background:#9a78f0}
+.axdots i.on{box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.18)}
+.axsum{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 4px;font:400 15px/1.2 'DotGothic16','Jost',sans-serif;color:#8a5a08;background:color-mix(in srgb,#f6c443 24%,var(--card))}
+.axsum .coin{width:18px;height:18px}
+body[data-aq=night] .axsum{color:#ffd77a;background:rgba(246,196,67,.16)}
+.axring{position:relative;flex:none;width:80px;height:80px;display:grid;place-items:center}
+.axring .pxr{position:absolute;inset:0;width:100%;height:100%}
+.pxr .rv{fill:var(--pc)}.pxr .rb{fill:color-mix(in srgb,var(--pc) 22%,var(--card))}
+.axring b{position:relative;font:400 26px/1 'DotGothic16','Jost',sans-serif;color:var(--text);display:flex;flex-direction:column;align-items:center}.axring b small{font-size:13px;color:var(--mute);margin-top:2px}
+.axbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 4px 16px;margin:0 -4px}
+.axgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));grid-auto-rows:1fr;gap:14px 12px}
+.axc{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:20px 10px 12px;text-align:center;border-style:solid;border-width:0;border-image:var(--bx-key) 4 fill / 12px / 0 stretch}
+.axmd .medal{margin:0 auto}
+.axn{font:400 15px/1.3 'DotGothic16','Jost',sans-serif;color:var(--text);overflow-wrap:anywhere}
+.axp{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-height:24px}.axp .abar{width:88%;height:7px}.axp small{font:400 12px/1 'DotGothic16','Jost',sans-serif;color:var(--mute)}
+.axrw{margin-top:auto;display:inline-flex;align-items:center;gap:4px;font:400 15px/1.2 'DotGothic16','Jost',sans-serif;color:var(--mute)}.axrw .coin{width:17px;height:17px}
+.axrw.got{color:#2e9a5c}body[data-aq=night] .axrw.got{color:#6fe0a0}
+.axc .aclaim{margin-top:auto}
+.axc.lock .axn{color:var(--mute)}
+.axc.soon{border-image:var(--bx-soon) 4 fill / 12px / 0 stretch}
+.axsoon{position:absolute;top:-2px;left:50%;transform:translateX(-50%);z-index:1;font:400 12px/1 'DotGothic16','Jost',sans-serif;font-style:normal;white-space:nowrap;color:#fff;background:#ec7a4a;padding:4px 8px;box-shadow:0 3px 0 #b8552a}
+.axc.ready{border-image:var(--bx-gold) 4 fill / 12px / 0 stretch;overflow:hidden}
+.axc.ready::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 40% 46%,transparent 46% 52%,rgba(255,255,255,.4) 52% 55%,transparent 55%);background-size:300% 100%;animation:axShine 2.4s steps(12) infinite}
+@keyframes axShine{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.axgot{position:absolute;top:8px;inset-inline-end:8px;width:22px;height:22px;display:grid;place-items:center;background:#3fae6a;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.axgot svg{width:16px;height:16px;fill:#fff;stroke:none}
+.axbody .anote{margin:14px 2px 0;font:400 12px/1.4 'DotGothic16','Jost',sans-serif;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.axc.ready::after,.axwait.on{animation:none}}
+/* PC: two panes */
+@media (min-width:900px){
+  html body .modal.axm{width:min(1000px,calc(100vw - 48px))!important;max-width:none!important;height:min(660px,calc(100svh - 48px))!important;max-height:none!important}
+  .axw{grid-template-columns:268px minmax(0,1fr)}
+  .axside{padding:22px 14px 18px;background:color-mix(in srgb,var(--soft) 55%,transparent);box-shadow:inset -3px 0 0 color-mix(in srgb,var(--line) 70%,transparent)}
+  [dir=rtl] .axside{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--line) 70%,transparent)}
+  .axhd{flex-direction:column;text-align:center;gap:4px;padding-bottom:6px}.axav{width:72px;height:72px}
+  .axht h3{font-size:26px!important}
+  .axcnt{padding:3px 10px;background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+  .axmain{padding:22px 22px 0}
+  .modal.axm .mxbar{top:14px;inset-inline-end:14px}
+  .axband{margin-inline-end:52px}
+}
+/* phones: stacked; the kinds are a row of six tiles */
+@media (max-width:899px){
+  html body .modal.axm{width:100%!important;height:calc(100svh - 24px)!important;max-height:none!important}
+  .axw{grid-template-rows:auto minmax(0,1fr)}
+  .axside{padding:14px 14px 10px;gap:10px}
+  .axhd{padding-inline-end:48px}.axav{width:36px;height:36px}.axht small{display:none}.axht h3{font-size:22px!important}
+  .axtabs{flex-direction:row;gap:4px}
+  .axtab{flex:1 1 0;flex-direction:column;justify-content:center;gap:4px;min-height:0;padding:7px 2px 6px;min-width:0}
+  .axtab .ptile{width:30px;height:30px}.axtab .ptile svg{width:19px;height:19px}
+  .axtl{align-items:center;gap:0}.axtl b,.axtab .axtb .abar{display:none}.axtab .axtb small{min-width:0;text-align:center;font-size:12px}
+  .axtab .dot{top:3px;inset-inline-start:auto;inset-inline-end:6px}
+  .axwt{margin:0;flex-direction:row;align-items:stretch}.axwt .coinpill{align-self:center}
+  .axwait{padding:6px 10px}.axwait .coin{width:24px;height:24px}.axwait b{font-size:18px}
+  .axwait:disabled{display:none}
+  .axmain{padding:2px 14px 0}
+  .axband{padding:10px 12px;gap:10px}.axband .ptile.big{width:45px;height:45px}.axband .ptile.big svg{width:28px;height:28px}
+  .axbt>b{font-size:19px}.axdots i{width:10px;height:10px}
+  .axring{width:62px;height:62px}.axring b{font-size:20px}.axring b small{font-size:11px}
+  .axgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+  .axc{padding:18px 8px 10px}
+}
+html body .modal.axm{position:relative}
+html body .axring .pxr .rv{fill:var(--pc)!important}html body .axring .pxr .rb{fill:color-mix(in srgb,var(--pc) 22%,var(--card))!important}
+.axwait{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:8px}
+.axwait em{grid-column:1/-1;text-align:center}
+.axtabs{gap:4px}.axtab{min-height:48px;padding-block:5px}
+@media (max-width:899px){.axwait{grid-template-columns:auto minmax(0,1fr) auto;row-gap:0;flex:1}.axwait em{grid-column:auto}.axwait small{display:none}}
+html body .pxr,html body .pxr path{stroke:none!important}
+body[data-aq=night] .axc.ready::after{opacity:.35}
+/* records (2026-12-09): each number under its tile; the achievements as rows of the same kind as the achievements' side pane */
+html body .rtile .ptile{margin:0 auto 4px}html body .rtile .rti{display:none}
+html body .rach1.r2{display:grid;grid-template-columns:auto 220px minmax(0,1fr);align-items:center;gap:14px;padding:8px 12px;border-radius:0;background:none;border-style:solid;border-width:0;border-image:var(--bx-key) 4 fill / 12px / 0 stretch}
+.rach1.r2 .rachn{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rach1.r2 .rachn b{font:400 15px/1.2 'DotGothic16','Jost',sans-serif;color:var(--text)}
+.rach1.r2 .rachm{justify-content:flex-start}
+@media (hover:hover){.rach1.r2:hover{border-image:var(--bx-sel) 4 fill / 12px / 0 stretch}}
+@media (max-width:620px){html body .rach1.r2{grid-template-columns:auto minmax(0,1fr)}.rach1.r2 .rachm{grid-column:1/-1}}
+/* the claim bars: the gold pixel box of the achievements */
+html body :is(.claimbar,#recClaim){border-radius:0!important;box-shadow:none!important;background:none!important;border-style:solid!important;border-width:0!important;border-image:var(--bx-gold) 4 fill / 12px / 0 stretch!important;color:var(--text)!important;font-family:'DotGothic16','Jost',sans-serif}
+html body :is(.claimbar,#recClaim) b{font-weight:400}
+/* the small headings inside a panel (今日のルール, この月の実績): dots, with a small square before them */
+html body :is(.drules h4,.mmed>b){display:flex;align-items:center;gap:6px;font:400 14px/1.2 'DotGothic16','Jost',sans-serif!important;color:var(--text)!important}
+html body :is(.drules h4,.mmed>b)::before{content:'';width:6px;height:6px;flex:none;background:var(--acc)}
+html body #lvGrid>.sth2{grid-column:1/-1;margin:0!important}
+/* the groups' headings: the same tile, in the group's colour (a line icon stays a line, white) */
+html body #lvGrid .stgi.ptile{display:grid!important;width:30px;height:30px;background:color-mix(in srgb,var(--tc) 58%,#2b2433)!important;color:#fff!important}
+html body #lvGrid .stgi.ptile svg{width:20px;height:20px}
+html body #lvGrid .stgi.ptile svg:not(.pxi){fill:none!important;stroke:#fff!important;stroke-width:2.2!important}

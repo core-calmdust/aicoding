@@ -234,6 +234,7 @@ function pxBoxes() {
   // orange --acc stays for small marks and words on white
   { const af = v('--accf') || v('--acc'); b.style.setProperty('--bx-go', pxBoxSvg(af, rgbS(mixRGB(toRGB(af), [150, 60, 10], .5)), .4)); }
   b.style.setProperty('--bx-sel', pxBoxSvg(rgbS(mixRGB(toRGB(v('--acc')), toRGB(card), night ? .8 : .78)), v('--acc'), hi));
+  b.style.setProperty('--bx-gold', tintBox('#e8b53a', .8));
   b.style.setProperty('--bub', bubArt(night, 22, false)); b.style.setProperty('--bubs', bubArt(night, 15, false)); b.style.setProperty('--bubp', bubArt(night, 15, true));
 }
 // (2026-12-07 ユーザー「この質感のままドットには出来ないか」) the soft glass bubble, IN DOTS: the same body (clear in the middle, whiter towards
@@ -399,10 +400,10 @@ function renderLevels() {
   const g = $('#lvGrid'), gs = grpList(), all = nStages(), done = Object.keys(DB.st).length;
   // (PC) a group with three chapters or more takes the whole row; the two-chapter groups stand in pairs, and an odd one left over takes a row too
   const wide = new Set(gs.filter(x => x.ls.length >= 3).map(x => x.g)); { const half = gs.filter(x => !wide.has(x.g)); if (half.length % 2) wide.add(half[half.length - 1].g); }
-  g.innerHTML = `<div class="sth"><h2>${esc(t('h.levels'))}</h2><small>${esc(t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }))}</small></div>
+  g.innerHTML = `<div class="sth2">${phd(seaIc('eel'), t('h.levels'), { col: '#ec7a4a', sub: t('h.stcount', { l: STAGES.levels.length, n: STAGES.levels[0].s.length }) })}</div>
     <div class="stbar"><span class="lvpb"><i style="width:${(done / all * 100).toFixed(1)}%"></i></span><b class="num">${done} / ${all}</b></div>
     <div class="stjump">${gs.map(x => `<button type="button" data-j="${x.g}" style="--tc:${x.col}" class="${x.n >= x.L ? 'done' : ''}${x.open ? '' : ' lkd'}"><b>${esc(grpName(x.g))}</b><small class="num">${x.n}/${x.L}</small></button>`).join('')}</div>
-    ${gs.map(x => `<section class="stg n${x.ls.length}${wide.has(x.g) ? ' wide' : ''}" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><i class="stgi" aria-hidden="true">${RULE_IC[x.g] || ''}</i><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
+    ${gs.map(x => `<section class="stg n${x.ls.length}${wide.has(x.g) ? ' wide' : ''}" data-sg="${x.g}" style="--tc:${x.col}"><div class="stgh"><i class="stgi ptile" aria-hidden="true">${RULE_IC[x.g] || seaIc(x.g === 'x' ? 'shell' : 'eel')}</i><b>${esc(grpName(x.g))}</b><span>${esc(t(x.g === 'p' || x.g === 'x' ? 'g.' + x.g + '.s' : 'rule.' + x.g + '.s'))}</span><small class="num">${x.n}/${x.L}</small></div>
       <div class="lvgrid">${x.ls.map(lvCard).join('')}</div></section>`).join('')}`;
   $$('#lvGrid .lv').forEach(b => { b.onclick = () => { const l = +b.dataset.l; if (!levelOpen(l)) { toastHome(t('h.locked', { n: (STAGES.levels[l].pre != null ? STAGES.levels[l].pre : l - 1) + 1 }), b); return; } openLevel(l); }; });
   $$('#lvGrid .stjump button').forEach(b => { b.onclick = () => { const e = $(`#lvGrid .stg[data-sg="${b.dataset.j}"]`); if (e) e.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }; });
@@ -505,6 +506,23 @@ const medalArt = (() => {
 // the same creatures as small one-colour marks (the achievement tabs, the records)
 const seaIc = k => pxSvg((MEDAL_PX[k] || MEDAL_PX.star).split('|'));
 const ACH_TAB_IC = { c: 'eel', s: 'star', l: 'chest', d: 'fish', k: 'bubbles', coll: 'octo' };
+/* (2026-12-09 ユーザー「ポータルのミッションの作り直しみたいな、洗練されたUIに（あくまでもドット絵ベースで）」) the panels' common parts:
+   a heading = a pixel tile in the panel's colour with its sea creature + the title + a count chip; and a ring of dots for "n of m"
+   (the edge dots partly coloured, like the medals). */
+const ACH_COL = { c: '#ec7a4a', s: '#e0a21a', l: '#c27a3a', d: '#2d8fd0', k: '#20a8bf', coll: '#9a6ff0' };
+const phd = (ic, title, o = {}) => `<div class="phd" style="--pc:${o.col || '#ec7a4a'}"><i class="ptile" aria-hidden="true">${ic}</i><b class="pht">${esc(title)}</b>${o.sub ? `<span class="phs">${esc(o.sub)}</span>` : ''}${o.chip != null ? `<span class="pchip num">${o.chip}</span>` : ''}${o.end || ''}</div>`;
+// a pixel box (the plates' nine-slice) in a colour: its face that colour mixed into the card, its outline the colour itself
+const tintBox = (() => { const memo = {}; return (c, k) => { const b = document.body, card = getComputedStyle(b).getPropertyValue('--card').trim() || '#fff', night = b.dataset.aq === 'night', key = c + k + card + night;
+  if (!memo[key]) { const P = toRGB(c); memo[key] = pxBoxSvg(rgbS(mixRGB(P, toRGB(card), night ? Math.max(k, .9) : k)), rgbS(mixRGB(P, night ? [255, 255, 255] : [0, 0, 0], night ? .15 : .1)), night ? .1 : .5).replace(/"/g, "'"); } return memo[key]; }; })();   // (single quotes: it goes into style attributes)
+const pxRing = (f, N = 32) => {
+  const C = N / 2, R1 = C - 4.3, R2 = C - .7, S = 4, U = 1 / (S * S), q = v => Math.round(v * 4) / 4, out = { rv: {}, rb: {} };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let on = 0, off = 0;
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const dx = x + (i + .5) / S - C, dy = y + (j + .5) / S - C, r = Math.hypot(dx, dy); if (r < R1 || r > R2) continue; if ((Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1 < f) on++; else off++; }
+    const o = q((on + off) * U); if (!o) continue; const k = on >= off ? 'rv' : 'rb'; out[k][o] = (out[k][o] || '') + `M${x} ${y}h1v1h-1z`;
+  }
+  return `<svg class="pxr" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true">${['rb', 'rv'].map(k => Object.keys(out[k]).map(o => `<path class="${k}"${+o < 1 ? ` opacity="${o}"` : ''} d="${out[k][o]}"/>`).join('')).join('')}</svg>`;
+};
 const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}">${medalArt(ACH_PX[a.ic])}</span>`;
 const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']], ['coll', ['coll']]];
 const achName = a => a.name || t(a.tpl, { n: a.n });
@@ -562,26 +580,40 @@ function openAch(tab) {
   const A0 = achList();
   if (tab) achTab = tab;
   if (!achTab) { const p = A0.find(a => owed(a) > 0); achTab = p ? ACH_GROUPS.find(g => g[1].includes(p.g))[0] : 'c'; }
-  openModal(`<div class="ahd"><h3>${esc(t('a.title'))} <small class="num" id="achCnt"></small></h3>${coinPill()}</div><div class="atabs" id="achTabs" role="tablist"></div><div id="achBody"></div>
-    <div class="mact"><button class="btn go" id="aClose">${esc(t('close'))}</button></div>`, 'ach');
+  // (2026-12-09 ユーザー「ポータルのミッションの作り直しみたいな、洗練されたUIに」) the missions' shape in dots: PC — a side pane (the eel,
+  // the title, the kinds as a list with their bars, the coins waiting) beside the chosen kind's band (its tile, its medals in a row, the
+  // coins it gives, a ring of dots) over cards of one size; phones — the same parts stacked, the kinds as a row of tiles
+  const av = window.NobiSkins ? `<img class="axav" src="${NobiSkins.thumb(skinId())}" alt="">` : '';
+  openModal(`<div class="axw"><aside class="axside"><div class="axhd">${av}<div class="axht"><small>${esc(t('title'))}</small><h3>${esc(t('a.title'))}</h3></div><span class="axcnt num" id="achCnt"></span></div>
+      <div class="axtabs" id="achTabs" role="tablist"></div><div class="axwt" id="achWait"></div></aside>
+    <section class="axmain"><div class="axhero" id="achHero"></div><div class="axbody" id="achBody"></div></section></div>`, 'ach axm');
+  const md = $('#modal'); md.style.setProperty('--bx-gold', tintBox('#e8b53a', .8)); md.style.setProperty('--bx-soon', tintBox('#ec7a4a', .88));
   const draw = () => {
-    const A = achList(), pend = A.filter(a => owed(a) > 0), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
-    $('#achCnt').textContent = A.filter(a => a.done).length + '/' + A.length;
+    const A = achList(), pend = A.filter(a => owed(a) > 0), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g)), col = ACH_COL[achTab];
+    $('#achCnt').innerHTML = `${A.filter(a => a.done).length}<small>/${A.length}</small>`;
     $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => owed(a) > 0);
-      return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}" title="${esc(t('at.' + k))}" aria-label="${esc(t('at.' + k))}"><span class="ati">${seaIc(ACH_TAB_IC[k])}</span>${k === 's' ? '' : `<span class="atl">${esc(t('at.' + k))}</span>`}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+      return `<button type="button" role="tab" data-k="${k}" class="axtab${k === achTab ? ' on' : ''}" style="--pc:${ACH_COL[k]};--bxt:${tintBox(ACH_COL[k], .84)}" aria-selected="${k === achTab}" title="${esc(t('at.' + k))}" aria-label="${esc(t('at.' + k))}"><i class="ptile">${seaIc(ACH_TAB_IC[k])}</i><span class="axtl"><b>${esc(t('at.' + k))}</b><span class="axtb"><span class="abar"><i style="width:${(d / n.length * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n.length}</small></span></span>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+    const sum = pend.reduce((s2, a) => s2 + owed(a), 0);
+    $('#achWait').innerHTML = `<button type="button" class="axwait${pend.length ? ' on' : ''}" id="achAll"${pend.length ? '' : ' disabled'}>${COIN}<span><small>${esc(t('a.wait'))}</small><b class="num">+${fmtN(sum)}</b></span>${pend.length ? `<em>${esc(t('a.claimAll'))}</em>` : ''}</button>${coinPill()}`;
+    const d = mine.filter(a => a.done).length, coins = mine.reduce((s2, a) => s2 + a.coins, 0);
+    $('#achHero').innerHTML = `<div class="axband" style="--pc:${col};--bxt:${tintBox(col, .86)}"><i class="ptile big">${seaIc(ACH_TAB_IC[achTab])}</i><div class="axbt"><b>${esc(t('at.' + achTab))}</b>
+        <span class="axdots">${mine.map(a => `<i class="t${Math.min(3, a.tier)}${a.done ? ' on' : ''}"></i>`).join('')}</span><span class="axsum">${COIN}<b class="num">${fmtN(coins)}</b></span></div>
+        <span class="axring">${pxRing(d / mine.length)}<b class="num">${d}<small>/${mine.length}</small></b></span></div>`;
     const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
     const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
     const cell = a => { const ready = owed(a) > 0, got = a.done && DB.claim[a.id];
-      return `<div class="ach1${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="asoon">${esc(t('a.soon'))}</em>` : ''}${medal(a, true)}<b>${esc(achName(a))}</b>
-        ${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}
-        ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="arw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; };
-    $('#achBody').innerHTML = (pend.length ? `<button type="button" class="claimbar" id="achAll">${COIN}<span>${esc(t('a.claimN', { n: pend.length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : '') + `<div class="achgrid">${order.map(cell).join('')}</div><p class="anote">${esc(t('a.coinNote'))}</p>`;
-    $$('#achTabs button').forEach(b => b.onclick = () => { achTab = b.dataset.k; if (SND.tap) SND.tap(); draw(); });
+      return `<div class="axc${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${got ? ' got' : ''}${a === soon ? ' soon' : ''}">${a === soon ? `<em class="axsoon">${esc(t('a.soon'))}</em>` : ''}${got ? `<i class="axgot" title="${esc(t('a.got'))}">${pxSvg(PXI.check)}</i>` : ''}
+        <span class="axmd">${medal(a, true)}</span><b class="axn">${esc(achName(a))}</b>
+        <span class="axp">${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}</span>
+        ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="axrw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; };
+    const sc = $('#achBody').scrollTop;
+    $('#achBody').innerHTML = `<div class="axgrid">${order.map(cell).join('')}</div><p class="anote">${esc(t('a.coinNote'))}</p>`;
+    $('#achBody').scrollTop = sc;
+    $$('#achTabs button').forEach(b => b.onclick = () => { if (achTab === b.dataset.k) return; achTab = b.dataset.k; if (SND.tap) SND.tap(); draw(); $('#achBody').scrollTop = 0; });
     $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); draw(); renderProfile(); });
-    const all = $('#achAll'); if (all) all.onclick = () => { claimAch(achList().filter(a => owed(a) > 0).map(a => a.id), all); draw(); renderProfile(); };
+    const all = $('#achAll'); if (all && pend.length) all.onclick = () => { claimAch(achList().filter(a => owed(a) > 0).map(a => a.id), all); draw(); renderProfile(); };
   };
   draw();
-  $('#aClose').onclick = closeModal;
 }
 // ---- the profile card: who, how far, and the shortcuts
 const LINE_AV = '<svg viewBox="0 0 64 64"><defs><linearGradient id="pavg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#pavg)"/><path d="M12 44C17 18 29 16 33 31S49 49 53 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="44" r="4.5" fill="#fff"/><circle cx="53" cy="21" r="4.5" fill="#fff"/></svg>';
@@ -626,7 +658,8 @@ function monthCal() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = first.getDay();
   const loc = LANG === 'zh-TW' ? 'zh-TW' : LANG, wk = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(loc, { weekday: 'narrow' }).format(new Date(2026, 10, 1 + i)));   // 2026-11-01 is a Sunday
   const title = new Intl.DateTimeFormat(loc, { year: 'numeric', month: 'long' }).format(first);
-  let h = `<div class="mch"><button class="ib flat sm" id="calPrev" type="button" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(title)}</b><button class="ib flat sm" id="calNext" type="button" aria-label="next"${y === now.getFullYear() && m === now.getMonth() ? ' disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="mcal">`;
+  const nDone = Object.keys(DD.days).filter(k => k.startsWith(ymd(first).slice(0, 7))).length;
+  let h = `<div class="mch2">${phd(pxSvg(PXI.cal), title, { col: '#20a8bf', chip: nDone ? `${nDone}<small>${esc(t('m.dayU'))}</small>` : null, end: `<span class="mnav"><button class="mnb" id="calPrev" type="button" aria-label="prev">${pxSvg(PXI.back)}</button><button class="mnb nx" id="calNext" type="button" aria-label="next"${y === now.getFullYear() && m === now.getMonth() ? ' disabled' : ''}>${pxSvg(PXI.back)}</button></span>` })}</div><div class="mcal">`;
   h += wk.map((w, i) => `<span class="wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${esc(w)}</span>`).join('');
   for (let i = 0; i < lead; i++) h += '<span class="dd blank"></span>';
   for (let d = 1; d <= days; d++) { const k = ymd(new Date(y, m, d)), r = DD.days[k] || {}, n = Object.keys(r).length, fut = new Date(y, m, d) > now;
@@ -641,14 +674,14 @@ function renderDailyTab() {
   const live = DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
   const dateL = new Intl.DateTimeFormat(LANG === 'zh-TW' ? 'zh-TW' : LANG, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
-      <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
+      <div class="dtop">${phd(seaIc('fish'), t('d.title'), { col: '#ec7a4a' })}</div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
       <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
-    <div class="card dlow"><div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
-      <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>${esc(t('a.soon'))}</h4></div>${soonHtml(3)}</div>
+    <div class="card dlow"><div class="dsec"><div class="dsech">${phd(seaIc('crown'), t('d.todayRank'), { col: '#e0a21a' })}<span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
+      <div class="dsec"><div class="dsech">${phd(seaIc('star'), t('a.soon'), { col: '#9a6ff0' })}</div>${soonHtml(3)}</div>
     </div>`;
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
   $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
@@ -670,13 +703,14 @@ async function miniRank(k) {
 }
 function renderRecords() {
   const tot = totalStars(), cl = Object.keys(DB.st).length, days = Object.keys(DD.days).length, max = nStages() * 3;
-  const tile = (n, l, ic) => `<div class="rtile card"><span class="rti ${ic}">${seaIc(ic)}</span><b class="num">${n}</b><small>${esc(l)}</small></div>`;   // (2026-12-09) a sea creature for each record, not a ring
+  const RC = { star: '#e0a21a', eel: '#ec7a4a', fish: '#2d8fd0', bubbles: '#20a8bf', jelly: '#9a6ff0' };
+  const tile = (n, l, ic) => `<div class="rtile card" style="--pc:${RC[ic]}"><i class="ptile">${seaIc(ic)}</i><b class="num">${n}</b><small>${esc(l)}</small></div>`;   // (2026-12-09) the panels' tile for each record   // (2026-12-09) a sea creature for each record, not a ring
   const A = achList();
   $('#recP').innerHTML = `<div class="rtiles">${tile(tot + '<small>/' + max + '</small>', t('r.stars'), 'star')}${tile(cl + '<small>/' + nStages() + '</small>', t('r.cleared'), 'eel')}${tile(days, t('r.days'), 'fish')}${tile(DD.best || DD.streak || 0, t('r.best'), 'bubbles')}${tile(DB.hints, t('r.hints'), 'jelly')}</div>
-    <div class="card rbars"><div class="dch"><b>${esc(t('r.levels'))}</b></div><div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / (L.s.length * 3) * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
-    <div class="card rach"><div class="dch"><b>${esc(t('a.title'))}</b><span class="num">${A.filter(a => a.done).length}/${A.length}</span></div>
+    <div class="card rbars">${phd(seaIc('star'), t('r.levels'), { col: '#e0a21a' })}<div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / (L.s.length * 3) * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
+    <div class="card rach">${phd(seaIc('shell'), t('a.title'), { col: '#9a6ff0', chip: `${A.filter(a => a.done).length}<small>/${A.length}</small>` })}
       ${pendingAch().length ? `<button type="button" class="claimbar" id="recClaim">${COIN}<span>${esc(t('a.claimN', { n: pendingAch().length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : ''}
-      <div class="rachg">${ACH_GROUPS.map(([k, gs]) => { const L = A.filter(a => gs.includes(a.g)); return `<button type="button" class="rach1" data-k="${k}"><span class="rachn">${esc(t('at.' + k))}<small class="num">${L.filter(a => a.done).length}/${L.length}</small></span><span class="rachm">${L.map(a => medal(a)).join('')}</span></button>`; }).join('')}</div></div>`;
+      <div class="rachg">${ACH_GROUPS.map(([k, gs]) => { const L = A.filter(a => gs.includes(a.g)); const dn = L.filter(a => a.done).length; return `<button type="button" class="rach1 r2" data-k="${k}" style="--pc:${ACH_COL[k]}"><i class="ptile">${seaIc(ACH_TAB_IC[k])}</i><span class="rachn"><b>${esc(t('at.' + k))}</b><span class="axtb"><span class="abar"><i style="width:${(dn / L.length * 100).toFixed(1)}%"></i></span><small class="num">${dn}/${L.length}</small></span></span><span class="rachm">${L.map(a => medal(a)).join('')}</span></button>`; }).join('')}</div></div>`;
   $$('#recP .rach1').forEach(b => b.onclick = () => openAch(b.dataset.k));
   const rc = $('#recClaim'); if (rc) rc.onclick = () => { claimAch(pendingAch().map(a => a.id), rc); renderRecords(); renderProfile(); };
 }
