@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const BASE = '../reversi/';
-  let weights = null, book = null, readyP = null;
+  let weights = null, book = null, readyP = null, readyDone = false;
   // the AI's weights (12.8 MB) and book: loaded on the first game, not with the page; inflated in a worker on the portal
   const gunzipHere = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const ready = () => readyP || (readyP = (async () => {
@@ -21,6 +21,7 @@
       weights = { buffer: buf, nphase: meta.nphase };
     } catch (e) { weights = null; }
     book = await fetch(BASE + 'book.bin?v=4').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);   // (the opening book, decoded in each worker: engine.js decodeBook)
+    readyDone = true;
   })());
 
   /* ---------- sounds (respect the portal's sound switch): a plastic disc clacking onto the board, light ticks as discs turn ---------- */
@@ -69,6 +70,9 @@
 
   function start(ctx) {
     ready();   // start loading the AI now (it is needed from the first AI move)
+    // (2026-12-08, shared/modelgate.js) a game against the AI shows the「AIのモデルを読み込み中」box while it is read, here at the start
+    // — not a silent wait at the AI's first move
+    if ((!ctx.mode || ctx.mode === 'ai' || ctx.mode === 'rated') && !ctx.pz && !readyDone && window.ModelGate) ModelGate.wait({ lang: ctx.lang, ready: () => readyDone, load: ready, size: '9.6 MB', cancel: false });
     const T3 = ctx.Table3D, THREE = window.THREE, t = ctx.t;
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), pass: t('p.pass'), win: t('res.win'), lose: t('res.lose'), draw: t('res.draw') };
     const board = T3.MODELS.reversi(true); T3.show('reversi', board);
