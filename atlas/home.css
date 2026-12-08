@@ -5,6 +5,7 @@
   --mint:#3ccf91; --mint2:#1ea36c; --grape:#8d6bff; --grape2:#6a49d9; --pink:#ff7fbe;
   --r0:#9aa3b5; --r1:#3ccf91; --r2:#36b4ff; --r3:#b46bff; --r4:#ffb21e;
   --shadow:0 2px 0 rgba(43,48,68,.06), 0 10px 24px -12px rgba(120,80,20,.28);
+  --ring0:#efe8d6;   /* the progress rings' track (app.js) */
   --font:'Zen Maru Gothic','Fredoka','Noto Sans Devanagari','Noto Sans Arabic',system-ui,sans-serif;
   --round:'Fredoka','Zen Maru Gothic','Noto Sans Devanagari','Noto Sans Arabic',sans-serif;
 }

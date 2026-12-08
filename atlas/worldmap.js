@@ -91,6 +91,9 @@
   // the starting view: the whole world on wide screens; on phones (a tall, narrow box) the part of it that holds the pins
   const home0 = () => box().w < 520 ? fit(games().map(home), 1.12) : fit([], 0);
   /* ---------- drawing ---------- */
+  // the land dots' colour: worldmap.css --mapdot (atlas/skinui.js re-hues it to the worn skin, 2026-12-08)
+  let dotK = null, dotC = '#e3cf9f';
+  const dotCol = () => { const k = document.documentElement.dataset.skin || ''; if (k !== dotK && host) { dotK = k; dotC = getComputedStyle(host).getPropertyValue('--mapdot').trim() || '#e3cf9f'; } return dotC; };
   function draw() {
     if (!host || !host.isConnected || !el.map) return;
     const b = box(), v = view, dpr = Math.min(2, window.devicePixelRatio || 1), cv = el.cv;
@@ -101,7 +104,7 @@
       // dots stay the same size on screen; zooming in shows more of them (sharper coastlines with the fine mask)
       const P = b.w < 520 ? 7 : 8, r = P * .32;
       const x0 = v.x - b.w / 2 / v.z, y0 = v.y - b.h / 2 / v.z, ox = ((-x0 * v.z) % P + P) % P, oy = ((-y0 * v.z) % P + P) % P;
-      g.fillStyle = '#e3cf9f'; g.beginPath();
+      g.fillStyle = dotCol(); g.beginPath();
       for (let y = oy + P / 2; y < b.h; y += P) {
         const lat = LAT0 - (y0 + y / v.z), row = Math.floor((M.lat0 - lat) / M.step); if (row < 0 || row >= M.nr) continue;
         for (let x = ox + P / 2; x < b.w; x += P) { const wx = x0 + x / v.z, col = Math.floor((((wx % W0) + W0) % W0) / M.step); if (col < M.nc && M.g[row * M.nc + col]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); } }

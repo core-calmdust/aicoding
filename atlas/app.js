@@ -250,7 +250,7 @@
   function badgeHtml(b) { return `<span class="badge ${b}">${esc(A_.badgeText ? A_.badgeText(b, lang) : { new: 'NEW', update: 'UPDATE', alpha: 'ALPHA', beta: 'BETA', original: 'ORIGINAL' }[b] || '')}</span>`; }
   function ring(pct, col) {
     const r = 22, c = 2 * Math.PI * r;
-    return `<span class="ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" stroke="#efe8d6" stroke-width="6"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"/></svg>${pct}%</span>`;
+    return `<span class="ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" style="stroke:var(--ring0,#efe8d6)" stroke-width="6"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"/></svg>${pct}%</span>`;
   }
   // the card's ring (2026-11-18 user: 進み具合の数字をやめて実績の達成率に、押すと実績一覧へ): this game's achievements done / all,
   // a gold medal in the middle so it reads as 実績; a button that opens the records sheet on its 実績 tab
@@ -263,7 +263,7 @@
   // the ring's inside (also the phones' corner button: 2026-11-18 user: スマホの実績アイコンも同じスタイルに)
   function achRingIn(g) {
     const L = ACH.filter(a => a.gid === g.id), done = L.filter(a => a.done).length, pct = L.length ? Math.round(done / L.length * 100) : 0, r = 22, c = 2 * Math.PI * r;
-    return `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" stroke="#efe8d6" stroke-width="6"/>${pct ? `<circle cx="26" cy="26" r="${r}" fill="none" stroke="${g.color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"/>` : ''}</svg><span class="achm">${medalSvg(done && done === L.length ? 3 : 2)}</span><b>${pct}%</b>`;
+    return `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="${r}" fill="none" style="stroke:var(--ring0,#efe8d6)" stroke-width="6"/>${pct ? `<circle cx="26" cy="26" r="${r}" fill="none" stroke="${g.color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"/>` : ''}</svg><span class="achm">${medalSvg(done && done === L.length ? 3 : 2)}</span><b>${pct}%</b>`;
   }
   function medalSvg(tier) {
     const c = [['#e8a46a', '#b8703a'], ['#e3e8f0', '#9aa6b8'], ['#ffd84d', '#d79a1c'], ['#c9f1ff', '#7f8cff']][tier];
@@ -354,7 +354,7 @@
     const vdd = vkeys.length > 1 ? `<div class="rdd rddv"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(recVar === 'all' ? ALLV[lang] || ALLV.en : vnm.get(recVar))}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${['all', ...vkeys].map(k => `<button type="button" role="option" data-vv="${esc(k)}" class="${k === recVar ? 'on' : ''}">${esc(k === 'all' ? ALLV[lang] || ALLV.en : vnm.get(k))}</button>`).join('')}</div></div>` : '';
     const recHtml = all.length ? `${vdd || modes.length > 1 ? '<div class="rdds">' : ''}${vdd}${modes.length > 1 ? `<div class="rdd"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(t('rec.m.' + recMode))}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${modes.map(k => `<button type="button" role="option" data-m="${k}" class="${k === recMode ? 'on' : ''}">${esc(t('rec.m.' + k))}</button>`).join('')}</div></div>` : ''}${vdd || modes.length > 1 ? '</div>' : ''}
         <section class="rsum card">
-          <span class="rring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${R}" fill="none" stroke="#efe8d6" stroke-width="9"/><circle cx="40" cy="40" r="${R}" fill="none" stroke="${g.color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C * wr / 100} ${C}" transform="rotate(-90 40 40)"/></svg><b>${wr}<i>%</i></b><em>${esc(t('rec.rate'))}</em></span>
+          <span class="rring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${R}" fill="none" style="stroke:var(--ring0,#efe8d6)" stroke-width="9"/><circle cx="40" cy="40" r="${R}" fill="none" stroke="${g.color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C * wr / 100} ${C}" transform="rotate(-90 40 40)"/></svg><b>${wr}<i>%</i></b><em>${esc(t('rec.rate'))}</em></span>
           <div class="rnums"><div class="w"><b>${n.w}</b><span>${esc(t('rec.w'))}</span></div><div class="l"><b>${n.l}</b><span>${esc(t('rec.l'))}</span></div><div class="d"><b>${n.d}</b><span>${esc(t('rec.d'))}</span></div></div>
           <div class="rmeta"><span>${esc(t('rec.games', { n: tot }))}</span><span>🔥 ${esc(t('rec.streak', { n: cur }))}</span><span>👑 ${esc(t('rec.best', { n: best }))}</span></div>
           <div class="rform">${L.slice(-15).map(r => `<i class="${r.res}"></i>`).join('')}</div>
