@@ -1,5 +1,5 @@
 /* =====================================================================
-   氷上リバーシ (Ice Reversi) — the page: the game against the AI / two players / AI vs AI, the flick by pointer, the
+   カーリングリバーシ (Curling Reversi, icereversi/) — the page: the game against the AI / two players / AI vs AI, the flick by pointer, the
    record of flicks, the new-game dialog, the hands-on rules (shared/ruletour.js), sounds. Rules and AI: engine.js;
    drawing: render.js. Spec: claude/icereversi-spec.md
    ===================================================================== */
@@ -152,6 +152,17 @@ function ThrowInput(v, o) {
     if (Math.abs(a) > E.DIM.ANG_MAX) { a = Math.sign(a) * E.DIM.ANG_MAX; lim = true; }
     return { s: g.s, t: g.t, a, p: Math.min(1, (d - DEAD) / MAXP), lim };
   }
+  // where a disc flicked along (pointer → anchor) starts: back from the anchor to the nearest rim line it crosses
+  function rimBehind(an, x, y) {
+    const vx = an[0] - x, vy = an[1] - y, d = Math.hypot(vx, vy); if (d < DEAD) return null;
+    const ux = vx / d, uy = vy / d, N = E.N, R = E.R; let best = null;
+    const tryS = (s, k, t) => { if (k > -1e-9 && (!best || k < best.k)) best = { s, k, t: Math.max(R, Math.min(N - R, t)) }; };
+    if (ux > 1e-6) { const k = (an[0] + R) / ux; tryS(3, k, an[1] - uy * k); }
+    if (ux < -1e-6) { const k = (an[0] - N - R) / ux; tryS(1, k, an[1] - uy * k); }
+    if (uy > 1e-6) { const k = (an[1] + R) / uy; tryS(0, k, an[0] - ux * k); }
+    if (uy < -1e-6) { const k = (an[1] - N - R) / uy; tryS(2, k, an[0] - ux * k); }
+    return best;
+  }
   function down(e) {
     if (!o.can()) { if (o.blocked) o.blocked(e); return; }
     const [x, y] = v.toField(e);
@@ -162,7 +173,7 @@ function ThrowInput(v, o) {
       const rim = v.rimAt(x, y);
       if (rim && rim.out <= rimBand()) { v.ghost = { s: rim.s, t: rim.t, p: o.color() }; mode = 'slide'; v.aim = null; if (o.placed) o.placed(); }
       else if (g) { mode = 'aim'; anchor = [x, y]; }   // the disc is waiting: pull back from here
-      else { if (o.inside) o.inside(); return; }
+      else { mode = 'free'; anchor = [x, y]; }           // no disc yet: it will start from the rim behind this point
     }
     e.preventDefault();
     try { cv0().setPointerCapture(e.pointerId); } catch (_) {}
@@ -178,6 +189,15 @@ function ThrowInput(v, o) {
       return;
     }
     if (e.pointerId !== drag.id) return;
+    if (drag.mode === 'free') {   // the line from the pointer through the pressed point: the disc starts where it crosses the rim behind
+      const s0 = rimBehind(drag.anchor, x, y);
+      v.ghost = s0 ? { s: s0.s, t: s0.t, p: o.color() } : null;
+      const A0 = s0 ? aimFrom(v.ghost, drag.anchor[0], drag.anchor[1], x, y) : null;
+      if (!A0) v.ghost = null;
+      v.aim = A0 ? Object.assign(A0, { guide: o.guide(), from: drag.anchor, to: [x, y] }) : null;
+      if (o.prompt) o.prompt(A0);
+      v.draw(); return;
+    }
     const g = v.ghost; if (!g) return;
     const [ix, iy] = inward(g.s), [gx, gy] = E.startOf(g);
     if (drag.mode === 'slide') {
@@ -196,15 +216,27 @@ function ThrowInput(v, o) {
   function up(e) {
     if (!drag || e.pointerId !== drag.id) return;
     cv0().classList.remove('aiming');
-    const A = v.aim; drag = null;
+    const A = v.aim, free = drag.mode === 'free'; drag = null;
     if (A && !A.hint && A.p >= 0) { v.aim = null; o.onThrow({ s: A.s, t: A.t, a: A.a, p: A.p }); }
-    else { v.aim = null; v.draw(); if (o.prompt) o.prompt(null); }
+    else { v.aim = null; if (free) v.ghost = null; v.draw(); if (o.prompt) o.prompt(null); }
   }
-  function cancel(e) { if (drag && e.pointerId === drag.id) { drag = null; v.aim = null; cv0().classList.remove('aiming'); v.draw(); if (o.prompt) o.prompt(null); } }
+  function cancel(e) { if (drag && e.pointerId === drag.id) { if (drag.mode === 'free') v.ghost = null; drag = null; v.aim = null; cv0().classList.remove('aiming'); v.draw(); if (o.prompt) o.prompt(null); } }
   v.cv.addEventListener('pointerdown', down);
   v.cv.addEventListener('pointermove', move);
   v.cv.addEventListener('pointerup', up);
   v.cv.addEventListener('pointercancel', cancel);
+  // the pull is followed on the window too, so it goes on (and ends) outside the board's picture whatever the pointer is over
+  const off = e => drag && e.pointerId === drag.id && e.target !== v.cv;
+  addEventListener('pointermove', e => { if (off(e)) move(e); }, true);
+  addEventListener('pointerup', e => { if (off(e)) up(e); }, true);
+  addEventListener('pointercancel', e => { if (off(e)) cancel(e); }, true);
+  // a pull may also start off the picture (o.zone(): the page round the board), anywhere that is not a button or a panel
+  if (o.zone) addEventListener('pointerdown', e => {
+    if (drag || e.target === v.cv || !o.can() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const z = o.zone(), tg = e.target;
+    if (!z || !z.contains(tg) || (tg.closest && tg.closest('button,a,input,select,textarea,label,[role=button],[role=dialog],.card,.overlay,.hb,header'))) return;
+    down(e);
+  });
   v.cv.addEventListener('pointerleave', () => { if (!drag && v.rimHover) { v.rimHover = null; v.draw(); } });
   return { reset() { drag = null; v.ghost = null; v.aim = null; v.rimHover = null; v.draw(); }, get dragging() { return !!drag; } };
 }
@@ -227,11 +259,11 @@ function targetsOf(b, p) { const o = []; for (let i = 0; i < 64; i++) if (!b[i] 
 /* ---------------------------------------------------------------- the game flow */
 let busy = 0, token = 0;
 const input = ThrowInput(view, {
+  zone: () => document.body,
   can: () => canHumanThrow(),
   color: () => G.turn,
   guide: () => settings.guide,
   prompt: A => renderPrompt(A),
-  inside: () => toast(t('pr.place').replace(/<[^>]+>/g, ''), '', 1600),
   placed: () => { hintShown = false; },
   onThrow: th => humanThrow(th),
 });
@@ -539,7 +571,7 @@ function throwPage(id, spec, judge, opt) {
 // the tour's knocks: the white discs (on the board before the flick) that went into the water
 const knocked = (r, c) => r.fell.filter(f => f.c === c && f.sq >= 0).length;
 const TOUR_PAGES = () => [
-  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=2', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
+  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=3', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
   throwPage('throw', [['d5 e4', 1], ['d4 e5', 2]], (api, r) => { if (r.cell >= 0) api.ok(esc(t('tr.throw.ok'))); else api.ng(esc(t('tr.throw.ng'))); }),
   throwPage('flip', [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], (api, r) => {
     if (r.flips.length) api.ok(esc(t('tr.flip.ok', { n: r.flips.length })));
@@ -612,7 +644,7 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', t(el.dataset.i18nTitle)); });
   { const b = $('#btnResign'); if (window.Resign) { b.innerHTML = Resign.icon + '<span></span>'; b.lastChild.textContent = Resign.label(LANG); b.title = Resign.label(LANG); } }
-  document.title = t('title') + (LANG === 'ja' ? ' — Ice Reversi' : '');
+  document.title = t('title') + (LANG === 'ja' ? ' — Curling Reversi' : '');
   $('#langSel').value = LANG;
 }
 

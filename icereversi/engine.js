@@ -1,5 +1,5 @@
 /* =====================================================================
-   氷上リバーシ (Ice Reversi) — rules, physics and AI. Shared by the page (app.js), the AI worker (worker.js) and the
+   カーリングリバーシ (Curling Reversi, icereversi/) — rules, physics and AI. Shared by the page (app.js), the AI worker (worker.js) and the
    tools (Node). No DOM.
    Units: cells. The board is 8 × 8, x to the right 0..8, y downwards 0..8; cell (r, c) has its centre at (c + .5, r + .5).
    The board has NO rim: a disc whose centre goes over an edge falls off and is gone.
