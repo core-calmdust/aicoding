@@ -94,5 +94,5 @@
 
 ## ヒストリア・3D の飾りの盤（2026-12-08）
 
-- ヒストリア：`atlas/historia/{s,14言語}/bridge.json`（生成元 `bridge/tools/historia-src.py`）。案内はフクロウ（av/owl-0）。図は `bridge` 型（1トリック、契約4♠）。
+- ヒストリア：`atlas/historia/{s,14言語}/bridge.json`（生成元 `bridge/tools/historia-src.py`、2026-12-08 の補強分は `historia-add.py`：年表6・仲間6・記録5・知ってた？8・盤の説明2段落で他ゲーム並みに）。案内はフクロウ（av/owl-0）。図は `bridge` 型（1トリック、契約4♠）。
 - 3D の飾りの盤：`atlas/models/cardtables.js` の `bridge`（紫のフェルトの正方形の卓、ダミー・ビディングボックス）。遊ぶのはこれまでどおり専用ページ。

@@ -128,3 +128,4 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
 - トップの facts の面数を 690 → 705（615＋変わり種90）に。
+- **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/slither.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（夜のガラス盤、LEVEL 6 の 7×8 を答えの約8割まで）。作り方は `slither/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js slither`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/slither.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。

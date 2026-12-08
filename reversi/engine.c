@@ -721,6 +721,10 @@ EXPORT(set_end) void set_end(int e) { END_SW = e; }
    Fewer nodes (-6..-10% at 18-22 empties, with the selective search to the end before the solve: engine.js TUNE.preEnd); the time is to be measured. */
 static int T_MGH = 0;
 EXPORT(set_mgh) void set_mgh(int e) { T_MGH = e; }
+/* (v8, default since 2026-12-08: 4 and 7 — M4 Pro, one thread: exact solves at 18-24 empties take 5-13% less time, the same values) the last squares (4..SMALL empties): the stability cut-off from T_STABN empties (99: none), the moves ordered
+   by the opponent's replies from T_SORTMIN empties (99: none). Fewer nodes (-19..-37% at 18 empties); the time is to be measured. */
+static int T_STABN = 4, T_SORTMIN = 7;
+EXPORT(set_small) void set_small(int stabN, int sortMin) { T_STABN = stabN > 0 ? stabN : 99; T_SORTMIN = sortMin > 0 ? sortMin : 99; }
 static int solve(u64 P, u64 O, int alpha, int beta, int empties, int ply, int passed);
 static int searchI(u64 P, u64 O, int depth, int alpha, int beta, int ply, int passed);
 /* (v7, 2026-11-13) the last ply of the Multi-ProbCut search (remaining depth 1) on its own, as Edax's / Egaroucid's
@@ -963,23 +967,77 @@ static u64 DIAG7M[15], DIAG9M[15];
 static void initDiag(void) {
   for (int s = 0; s < 64; s++) { int r = s >> 3, c = s & 7; DIAG9M[r - c + 7] |= 1ULL << s; DIAG7M[r + c] |= 1ULL << s; }
 }
-static u64 stableOf(u64 X, u64 filled) {
-  u64 fh = 0, fv = 0, f7 = 0, f9 = 0;
-  for (int r = 0; r < 8; r++) { u64 m = ROW1 << (8 * r); if ((filled & m) == m) fh |= m; }
-  for (int c = 0; c < 8; c++) { u64 m = COLA << c; if ((filled & m) == m) fv |= m; }
-  for (int d = 0; d < 15; d++) { if ((filled & DIAG7M[d]) == DIAG7M[d]) f7 |= DIAG7M[d]; if ((filled & DIAG9M[d]) == DIAG9M[d]) f9 |= DIAG9M[d]; }
-  const u64 B = ROW1 | ROW8 | COLA | COLH;
-  u64 st = 0, prev;
+/* (v8, 2026-12-08) stable discs, faster and more of them:
+   - the full lines by doubling instead of 46 loops (a square is on a full line when the squares towards both ends are filled);
+   - the edges by a table: for the 8 squares of an edge (own / other discs), the discs that no sequence of plays on that edge by
+     either colour can flip (an edge disc can only be flipped along its edge). Before: only a full edge, or next to a stable disc;
+   - the inner discs as before: stable in a direction when that line is full or a neighbour on it is stable. */
+static u8 EDGE_ST[65536];   /* [own << 8 | other]: the stable discs of both colours on the edge */
+static u64 SPREAD_A[256];   /* bit r -> the square of row r in column A */
+static u64 FD7[3], FD9[3], FD7L[3], FD9L[3];  /* doubling masks of the two diagonal directions: the squares whose step leaves the board */
+static void initStab(void) {
+  for (int e = 0; e <= 8; e++) for (int p = 0; p < 256; p++) for (int o = 0; o < 256; o++) {
+    if ((p & o) || pc((u64)(~(p | o) & 0xFF)) != e) continue;
+    int st = p | o;
+    for (int x = 0; x < 8 && st; x++) {
+      if ((p | o) & (1 << x)) continue;
+      for (int c = 0; c < 2; c++) {
+        const int me = c ? o : p, he = c ? p : o; int fl = 0;
+        { int t = 0, y = x + 1; while (y < 8 && (he & (1 << y))) { t |= 1 << y; y++; } if (y < 8 && (me & (1 << y))) fl |= t; }
+        { int t = 0, y = x - 1; while (y >= 0 && (he & (1 << y))) { t |= 1 << y; y--; } if (y >= 0 && (me & (1 << y))) fl |= t; }
+        const int me2 = me | fl | (1 << x), he2 = he & ~fl;
+        st &= ~fl & EDGE_ST[c ? (he2 << 8 | me2) : (me2 << 8 | he2)];
+      }
+    }
+    EDGE_ST[p << 8 | o] = (u8)st;
+  }
+  for (int v = 0; v < 256; v++) { u64 m = 0; for (int r = 0; r < 8; r++) if (v & (1 << r)) m |= 1ULL << (8 * r); SPREAD_A[v] = m; }
+  for (int k = 0; k < 3; k++) {
+    const int n = 1 << k; u64 a = 0, b = 0;
+    for (int q = 0; q < 64; q++) {
+      const int r = q >> 3, c = q & 7;
+      if (r + n > 7 || c - n < 0) a |= 1ULL << q;   /* +7 per step: a row up, a column down */
+      if (r + n > 7 || c + n > 7) b |= 1ULL << q;   /* +9 per step */
+    }
+    FD7[k] = a; FD9[k] = b;
+    u64 c2 = 0, d2 = 0;
+    for (int q = 0; q < 64; q++) {
+      const int r = q >> 3, c = q & 7;
+      if (r - n < 0 || c + n > 7) c2 |= 1ULL << q;   /* -7 per step */
+      if (r - n < 0 || c - n < 0) d2 |= 1ULL << q;   /* -9 per step */
+    }
+    FD7L[k] = c2; FD9L[k] = d2;
+  }
+}
+static inline int colBits(u64 X) { return (int)(((X & COLA) * 0x0102040810204080ULL) >> 56); }
+static inline u64 fullDiag(u64 f, int sh, const u64 *M, const u64 *N) {   /* M: the masks towards the high squares, N: towards the low */
+  u64 a = f, b = f;
+  a &= (a >> sh) | M[0]; a &= (a >> (2 * sh)) | M[1]; a &= (a >> (4 * sh)) | M[2];
+  b &= (b << sh) | N[0]; b &= (b << (2 * sh)) | N[1]; b &= (b << (4 * sh)) | N[2];
+  return a & b;
+}
+/* need: the caller only asks whether there are at least this many (0: all of them) — given up as soon as that cannot be */
+static inline u64 stableN(u64 X, u64 filled, int need) {
+  const u64 Y = filled & ~X;
+  u64 st = (u64)(EDGE_ST[(X & 0xFF) << 8 | (Y & 0xFF)] & (X & 0xFF))
+         | (u64)(EDGE_ST[(X >> 56) << 8 | (Y >> 56)] & (X >> 56)) << 56
+         | SPREAD_A[EDGE_ST[colBits(X) << 8 | colBits(Y)] & colBits(X)]
+         | SPREAD_A[EDGE_ST[colBits(X >> 7) << 8 | colBits(Y >> 7)] & colBits(X >> 7)] << 7;
+  const u64 C = X & 0x007E7E7E7E7E7E00ULL;
+  if (!C || pc(st) + pc(C) < need) return st;
+  u64 h = filled; h &= h >> 1; h &= h >> 2; h &= h >> 4; const u64 fh = (h & COLA) * 0xFF;
+  u64 v = filled; v &= v >> 8; v &= v >> 16; v &= v >> 32; const u64 fv = (v & ROW1) * COLA;
+  const u64 f7 = fullDiag(filled, 7, FD7, FD7L), f9 = fullDiag(filled, 9, FD9, FD9L);
+  st |= C & fh & fv & f7 & f9;
+  if (!st) return 0;
+  u64 prev;
   do {
     prev = st;
-    u64 sh = fh | COLA | COLH | ((st >> 1) & ~COLH) | ((st << 1) & ~COLA);
-    u64 sv = fv | ROW1 | ROW8 | (st >> 8) | (st << 8);
-    u64 s9 = f9 | B | ((st >> 9) & ~COLH) | ((st << 9) & ~COLA);
-    u64 s7 = f7 | B | ((st >> 7) & ~COLA) | ((st << 7) & ~COLH);
-    st |= X & sh & sv & s9 & s7;
+    st |= C & (fh | (st >> 1) | (st << 1)) & (fv | (st >> 8) | (st << 8)) & (f9 | (st >> 9) | (st << 9)) & (f7 | (st >> 7) | (st << 7));
   } while (st != prev);
   return st;
 }
+static u64 stableOf(u64 X, u64 filled) { return stableN(X, filled, 0); }
 
 // ------------------------------------------------------------------ endgame solver
 static i8 QUAD[64];
@@ -1063,8 +1121,12 @@ static inline int solve3e(u64 P, u64 O, int alpha, int beta, u64 E, int passed) 
   if (QUAD[a] == QUAD[c]) return solve3(P, O, alpha, beta, b, a, c, passed);
   return solve3(P, O, alpha, beta, a, b, c, passed);
 }
+/* stability cutoff only where it can cut: alpha at least this (by empties; as in Edax) */
+static const i8 STAB_T[65] = { 99, 99, 99, 99, 6, 8, 10, 12, 14, 16, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 48, 50, 50, 52, 52, 54, 54,
+  56, 56, 58, 58, 60, 60, 62, 62, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 };
 static int solveN(u64 P, u64 O, int alpha, int beta, int n, u64 E, int par, int passed) {
   ++nodes;
+  if (n >= T_STABN && alpha >= STAB_T[n]) { const int need = (65 - alpha) >> 1; if (pc(O) >= need) { const int bound = 64 - 2 * pc(stableN(O, P | O, need)); if (bound <= alpha) return bound; } }
   int best = -99;
   const u64 cand = E & neighbours(O), odd = QPAR[par];
   for (int pass = 0; pass < 2; pass++) {
@@ -1081,6 +1143,37 @@ static int solveN(u64 P, u64 O, int alpha, int beta, int n, u64 E, int par, int 
   if (passed) return finalScore(P, O);
   return -solveN(O, P, -beta, -alpha, n, E, par, 1);
 }
+#ifndef SORT_PAR
+#define SORT_PAR 2
+#endif
+/* (v8, experiment) n empties, T_SORTMIN <= n <= SMALL: as solveN, but the moves in the order of the opponent's replies (fewest first, a corner
+   reply counts three; a square in an odd quadrant first among equals) — no table, no evaluation. The squares below it: solveN. */
+static int solveM(u64 P, u64 O, int alpha, int beta, int n, u64 E, int par, int passed) {
+  ++nodes;
+  if (n >= T_STABN && alpha >= STAB_T[n]) { const int need = (65 - alpha) >> 1; if (pc(O) >= need) { const int bound = 64 - 2 * pc(stableN(O, P | O, need)); if (bound <= alpha) return bound; } }
+  int mv[8], sc[8], k = 0; u64 fl[8];
+  const u64 odd = QPAR[par];
+  for (u64 c = E & neighbours(O); c; c &= c - 1) {
+    const int x = lsb(c);
+    const u64 f = flips(x, P, O); if (!f) continue;
+    const u64 om = genMoves(O & ~f, P | f | (1ULL << x));
+    mv[k] = x; fl[k] = f; sc[k] = (pc(om) + 2 * pc(om & 0x8100000000000081ULL)) * 4 + ((odd >> x) & 1 ? 0 : 1) * SORT_PAR - (int)((0x8100000000000081ULL >> x) & 1); k++;
+  }
+  if (!k) {
+    if (passed) return finalScore(P, O);
+    return -solveM(O, P, -beta, -alpha, n, E, par, 1);
+  }
+  int best = -99;
+  for (int i = 0; i < k; i++) {
+    int b = i; for (int j = i + 1; j < k; j++) if (sc[j] < sc[b]) b = j;
+    const int x = mv[b]; const u64 f = fl[b]; mv[b] = mv[i]; fl[b] = fl[i]; sc[b] = sc[i];
+    const u64 nP = P | f | (1ULL << x), nO = O & ~f, nE = E & ~(1ULL << x);
+    const int np = par ^ (1 << QUAD[x]);
+    const int v = n - 1 >= T_SORTMIN ? -solveM(nO, nP, -beta, -alpha, n - 1, nE, np, 0) : n == 4 ? -solve3e(nO, nP, -beta, -alpha, nE, 0) : -solveN(nO, nP, -beta, -alpha, n - 1, nE, np, 0);
+    if (v > best) { best = v; if (v > alpha) { alpha = v; if (alpha >= beta) return best; } }
+  }
+  return best;
+}
 #define SMALL 7
 #define SOLVE_STEP 3
 static int solveSmall(u64 P, u64 O, int alpha, int beta, int empties, int passed) {
@@ -1090,11 +1183,8 @@ static int solveSmall(u64 P, u64 O, int alpha, int beta, int empties, int passed
   if (empties == 2) { const int a = lsb(E); return solve2(P, O, alpha, beta, a, lsb(E & (E - 1))); }
   if (empties == 3) return solve3e(P, O, alpha, beta, E, passed);
   int par = 0; for (u64 x = E; x; x &= x - 1) par ^= 1 << QUAD[lsb(x)];
-  return solveN(P, O, alpha, beta, empties, E, par, passed);
+  return empties >= T_SORTMIN ? solveM(P, O, alpha, beta, empties, E, par, passed) : solveN(P, O, alpha, beta, empties, E, par, passed);
 }
-/* stability cutoff only where it can cut: alpha at least this (by empties; as in Edax) */
-static const i8 STAB_T[65] = { 99, 99, 99, 99, 6, 8, 10, 12, 14, 16, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 48, 50, 50, 52, 52, 54, 54,
-  56, 56, 58, 58, 60, 60, 62, 62, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64 };
 static int STAB_ON = 1;
 EXPORT(set_stab) void set_stab(int on, int mn) { STAB_ON = on; (void)mn; }
 /* endgame table: two slots per bucket (the one with fewer empties is replaced; an entry with more empties than the root
@@ -1382,7 +1472,7 @@ EXPORT(search) int search(u32 pl, u32 ph, u32 ol, u32 oh, int depth, int alpha, 
 EXPORT(solve_) int solve_(u32 pl, u32 ph, u32 ol, u32 oh, int alpha, int beta, int empties, int ply, int passed) { gRootE = empties + 1; IXP[ply] = IXO[ply] = 0; return solve(B(pl, ph), B(ol, oh), alpha, beta, empties, ply, passed); }
 EXPORT(evaluate) int evaluate(u32 pl, u32 ph, u32 ol, u32 oh) { return evalFull(B(pl, ph), B(ol, oh)); }
 EXPORT(init) void init(void) {
-  initRays(); initRayM(); initRayV(); initDiag(); initCnt();
+  initRays(); initRayM(); initRayV(); initDiag(); initCnt(); initStab();
   for (int s = 0; s < 64; s++) NEIGH[s] = neighbours(1ULL << s);
   for (int s = 0; s < 64; s++) QUAD[s] = (i8)(((s >> 5) << 1) | ((s & 7) >> 2));
 #ifdef MT

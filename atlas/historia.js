@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 38;                     // data version (bump when historia/*.json change)
+  const V = 39;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -176,14 +176,21 @@
   }
   // open() from the board view's button, or open('ugolki') from anywhere (the game list): when that game is not the board
   // on the table, Historia runs "solo" over its own backdrop with the game's icon on stage (no 3D needed)
-  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=18';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
+  const artOf = g => ctx && ctx.art ? ctx.art(g) : '../images/atlas/' + g.id + '.webp?v=19';   // (?v: the same number as app.js artSrc — bump both when the icons are re-exported)
   const nameOf = g => ctx && ctx.name && game === g ? ctx.name(g) : (g.name && (g.name[lang] || g.name.en)) || g.id;
   let solo = false, bodyOv = '', fromList = false, swapT = 0;
+  // the loading bar over the page (atlas/progress.js, 2026-12-08 ユーザー「ヒストリアを読み込む際に時間がかかる際は読み込みバーを出して欲しい」)
+  let bar = null, ltok = 0;
+  function barStart(g) { if (bar && bar.alive) bar.cancel(); bar = window.AtlasProgress ? AtlasProgress.start({ icon: artOf(g), fit: true, at: barAt }) : null; return bar; }
+  // (centred on the reading panel once it is open — the board stays clear —; on the screen while the 3D board's files come first)
+  const barAt = () => { const p = on && root && root.querySelector('.hs-pages'); return p ? p.getBoundingClientRect() : null; };
   function open(id) {
     if (on) { if (typeof id !== 'string' || (game && game.id === id)) return; close(true); }
     if (typeof id === 'string') {
       const G = window.Atlas && Atlas.GAMES && Atlas.GAMES.find(x => x.id === id); if (!G || !has(id)) return;
-      if (window.AtlasLazy && !AtlasLazy.loaded(id) && AtlasLazy.has3D(id)) { AtlasLazy.need(id).then(() => open(id)); return; }   // (its 3D board loads first: atlas/lazy.js)
+      // (its 3D board loads first: atlas/lazy.js — with the loading bar (atlas/progress.js), which goes on through the history's own files)
+      if (window.AtlasLazy && !AtlasLazy.loaded(id) && AtlasLazy.has3D(id)) { const b = barStart(G), pt = b && b.part(.7), my = ++ltok;
+        AtlasLazy.need(id, f => { if (pt) pt.set(f); }).then(() => { if (my !== ltok) { if (b) b.cancel(); return; } open(id); }); return; }
       const bv = $('bv'), onBoard = bv && bv.classList.contains('on') && !bv.classList.contains('playing') && game && game.id === id;
       if (!onBoard) { let l = lang; try { l = localStorage.getItem('aicoding-lang') || (l => /^zh-(tw|hk|mo|hant)/i.test(l) ? 'zh-TW' : String(l).slice(0, 2))(navigator.language || 'ja'); } catch (e) {} lang = LANGS.includes(l) ? l : 'en'; game = G; }
       solo = !onBoard; fromList = false;
@@ -212,23 +219,30 @@
     root.querySelector('.hs-no').textContent = '';
     root.querySelector('.hs-guide img').src = guideSrc(g.id);
     root.querySelector('.hs-dots').innerHTML = '';
-    root.querySelector('.hs-pages').innerHTML = `<div class="hs-load"><i></i><i></i><i></i><span>${esc(u('load'))}</span></div>`;
+    root.querySelector('.hs-pages').innerHTML = window.AtlasProgress ? '' : `<div class="hs-load"><i></i><i></i><i></i><span>${esc(u('load'))}</span></div>`;   // (the loading bar instead, when the wait is long enough to see)
     say('');
     root.classList.remove('out'); root.classList.add('on');
     setTimeout(() => { if (on) document.documentElement.classList.add('hs-open'); }, 600);   // (once the overlay covers it: the page underneath stops painting)
     if (!solo) { const bv = $('bv'); if (bv) bv.classList.add('hist'); shift(); requestAnimationFrame(() => { fit(); }); gallery(true, g); }
     if (fromList && has3D) loading3d(g.id);
     paintMute(); bgmStart();
-    Promise.all([getJSON(`historia/s/${g.id}.json`), loadText(g.id), loadMap(), loadFine()]).then(([s, t]) => {   // (the fine land mask too: the first zoom never swaps coarse → fine mid-move)
-      if (my !== tok || !on) return;
-      data = { s, t, ch: chapters(s, t) };
-      root.querySelector('.hs-dots').innerHTML = data.ch.map((c, i) => `<button type="button" data-i="${i}" aria-label="${i + 1}"><i></i></button>`).join('');
-      root.querySelector('.hs-pages').innerHTML = '';
-      go(0, true);
-    }).catch(() => { if (my !== tok) return; root.querySelector('.hs-pages').innerHTML = `<div class="hs-load err"><span>${esc(u('fail'))}</span></div>`; });
+    // the loading bar: the one the 3D board's files started, or a new one (it shows only when the wait is longer than a moment)
+    const b = bar && bar.alive ? bar : barStart(g), pt = b && b.part(1), L = [getJSON(`historia/s/${g.id}.json`), loadText(g.id), loadMap(), loadFine()];
+    let nd = 0; L.forEach(p => p.then(() => { if (pt && my === tok) pt.set(++nd / L.length); }, () => {}));
+    Promise.all(L).then(([s, t]) => {   // (the fine land mask too: the first zoom never swaps coarse → fine mid-move)
+      if (my !== tok || !on) { if (b && my === tok) b.cancel(); return; }
+      const seen = !!(b && b.shown); if (b) b.done(); bar = null;
+      const show = () => { if (my !== tok || !on) return;
+        data = { s, t, ch: chapters(s, t) };
+        root.querySelector('.hs-dots').innerHTML = data.ch.map((c, i) => `<button type="button" data-i="${i}" aria-label="${i + 1}"><i></i></button>`).join('');
+        root.querySelector('.hs-pages').innerHTML = '';
+        go(0, true); };
+      // (a bar on screen fills to 100 % first; the first page comes in as it fades — not under it)
+      if (seen) setTimeout(show, 300); else show();
+    }).catch(() => { if (my !== tok) return; if (b) b.cancel(); bar = null; root.querySelector('.hs-pages').innerHTML = `<div class="hs-load err"><span>${esc(u('fail'))}</span></div>`; });
   }
   function close(swap) {
-    if (!on) return; on = false; tok++;
+    if (!on) return; on = false; tok++; ltok++; if (bar) { bar.cancel(); bar = null; }
     if (window.Table3D && Table3D.quiet) Table3D.quiet(false);
     root.classList.remove('on'); if (!swap) root.classList.add('out');
     document.documentElement.classList.remove('hs-open');

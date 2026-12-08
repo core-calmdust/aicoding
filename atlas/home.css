@@ -362,8 +362,8 @@ html.bv-on main.wrap{visibility:hidden}
 @media (min-width:820px){
   .bvi{padding:24px 30px;border-radius:30px;bottom:24px}
   .bvi .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px 36px;align-items:center}
-  .bvi .R{border-inline-start:2px dashed var(--line);padding-inline-start:32px;display:flex;flex-direction:column;justify-content:center}
-  .bvi.ext .cols{align-items:stretch}.bvi.ext .R{justify-content:flex-start}.bvi.ext .R > .act{margin-top:auto!important}   /* (麻雀: the tabs at the top, あそぶ at the bottom, 2026-11-28) */
+  .bvi .R{border-inline-start:2px dashed var(--line);padding-inline-start:32px;display:flex;flex-direction:column;justify-content:flex-start}
+  .bvi .R > .act{margin-top:auto!important}.bvi .R > .soon.ext{flex:1 1 auto;justify-content:center}   /* (2026-12-08 ユーザー「天井から上タブ・底面からボタンの距離をラトルンクロルムに統一」: every game — the tabs at the top, あそぶ at the bottom, the spare height between; was centred, so a tall left column pushed both in) */
   .bvi h3{font-size:32px}
   .bvi .g3{width:76px;height:76px;border-radius:22px}
   .bvi .ring{width:64px;height:64px;font-size:15px}

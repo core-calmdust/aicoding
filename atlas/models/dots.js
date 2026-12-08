@@ -21,19 +21,20 @@
   const PY = CB + BLK + .004;            // the top page
   const N = 6, SP = 1.12, GZ = .45;      // dots per side, spacing, grid centre offset towards the reader
   const RED = '#d8343c', BLUE = '#2357c9';
-  /* the handwriting on the page (box initials, the tally): one bundled hand for every device (2026-12-08) — Kalam Bold, Latin only
-     (shared/fonts/dots-hand-kalam-700-latin.woff2, SIL OFL: dots-hand-kalam-OFL.txt). The system hands (Bradley Hand…) exist on a Mac
-     only: elsewhere, and in the baked page pictures (atlas/tools/texbake.py on Linux), the letters fell back to a serif. Text drawn
+  /* the handwriting on the page (box initials, the tally): one bundled hand for every device (2026-12-08) — Architects Daughter, Latin only
+     (shared/fonts/dots-hand-architects-daughter-latin.woff2, SIL OFL: dots-hand-architects-daughter-OFL.txt), drawn bold + italic
+     (synthesised: the face is declared 400 / normal) like the Bradley Hand it stands in for. The system hands (Bradley Hand…) exist on a
+     Mac only: elsewhere, and in the baked page pictures (atlas/tools/texbake.py on Linux), the letters fell back to a serif. Text drawn
      before the font is there is drawn again once it is (hand(cb)). */
   const HAND = '"Dots Hand","Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive';
-  const handFont = px => `700 ${px}px ${HAND}`;
+  const handFont = px => `italic 700 ${px}px ${HAND}`;
   let handOK = false; const handQ = [];
   const handGo = () => { if (handOK) return; handOK = true; handQ.splice(0).forEach(f => { try { f(); } catch (e) {} }); try { X.kick && X.kick(300); } catch (e) {} };
   (function () {
     try {
       const fs = document.fonts; if (!fs || typeof FontFace !== 'function') return handGo();
       let f = null; fs.forEach(x => { if (x.family.replace(/["']/g, '') === 'Dots Hand') f = x; });
-      if (!f) { const src = new URL('../../shared/fonts/dots-hand-kalam-700-latin.woff2?v=1', (document.currentScript && document.currentScript.src) || location.href).href; f = new FontFace('Dots Hand', `url(${src}) format('woff2')`, { weight: '700', style: 'normal' }); fs.add(f); }
+      if (!f) { const src = new URL('../../shared/fonts/dots-hand-architects-daughter-latin.woff2?v=1', (document.currentScript && document.currentScript.src) || location.href).href; f = new FontFace('Dots Hand', `url(${src}) format('woff2')`, { weight: '400', style: 'normal' }); fs.add(f); }
       f.load().then(handGo, handGo); setTimeout(handGo, 8000);   // (no font after 8 s: the fallback hands, drawn at last)
     } catch (e) { handGo(); }
   })();

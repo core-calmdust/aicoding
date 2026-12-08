@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- ひとふでライン — the 1200×900 card picture (images/hitofude.webp): node tools/pzthumb.js hitofude
+     The nine-pointed star (LEVEL 11) on the deep-blue glass with the aurora inks, about seven tenths drawn along its answer. -->
+<link href="../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
+<link href="../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 70% 62% at 64% 48%,#1b1f45,#080a18 72%);--panel:var(--sbg,#08111f);--panel-edge:inset 0 0 0 1.5px rgba(255,255,255,.07),0 40px 90px -40px #000;
+--ink:#f1f0ff;--glow:0 0 34px rgba(160,130,255,.45);--sub:#a9a6d8;--bar:linear-gradient(90deg,#5cf0b4,#6fc4ff,#8a7bff,#e46cff);--barsh:0 0 18px rgba(138,123,255,.6);--fs:88px}
+#host{position:absolute;left:30px;top:30px;width:630px;height:700px}
+.hf-tint{position:absolute;inset:0;pointer-events:none;opacity:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}</style>
+</head><body><div class="ttl"><h1>ひとふで<br>ライン</h1><div class="bar"></div><p>ONE STROKE LINE</p></div><div class="wrap"><div id="host"><canvas id="c"></canvas></div></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+const LV = 10, ST = 47, PART = .7, SCENE = 'ocean', PAL = 6;   // LEVEL 11, stage 48 (the nine-pointed star, with one-way lines) · the deep-blue glass, the aurora inks
+fetch('../stages.json').then(r => r.json()).then(S => {
+  const E = HitofudeEngine, HB = HitoBoard;
+  const P = E.parse(S.levels[LV].s[ST]), sol = E.solve(P), st = E.newState(P);
+  E.startAt(P, st, sol.start);
+  sol.path.slice(0, Math.round(sol.path.length * PART)).forEach(m => E.take(P, st, m.e));
+  const scene = SCENE; document.documentElement.style.setProperty('--sbg', HB.SCENES[scene].bg);
+  const B = HB.create(document.getElementById('c'), { theme: scene, pal: PAL });
+  B.load(P, st);
+  setTimeout(() => { document.title = 'ready'; }, 2000);
+});
+</script></body></html>
