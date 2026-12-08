@@ -785,7 +785,7 @@ const QMASK_L = [0x0F0F0F0F, 0xF0F0F0F0 | 0, 0, 0], QMASK_H = [0, 0, 0x0F0F0F0F,
 function quadParity(el, eh, q) { return ((pc(el & QMASK_L[q]) + pc(eh & QMASK_H[q])) & 1) === 1; }
 
 const SMALL = 6;
-const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8, mgh: 0, preEnd: 0, preMin: 16, aspW: 3 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
+const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8, mgh: 0, stabN: 0, sortMin: 0, preEnd: 0, preMin: 16, aspW: 3 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
 function solveJS(pl, ph, ol, oh, alpha, beta, empties, ply, passed) {
   if (empties <= SMALL) return solveSmall(pl, ph, ol, oh, alpha, beta, empties, passed);
   if ((++nodes & 16383) === 0) checkTime();
@@ -932,6 +932,7 @@ function wasmIn() {
   if (WX.set_node_max) WX.set_node_max(nodeMax);
   WX.set_state(nodes, deadline === Infinity ? 0 : deadline, MPC.on ? 1 : 0, MPC.t, MPC.A, MPC.B, MPC.C, MPC.minDepthW, TUNE.evalMin, TUNE.searchMin, TUNE.sDepth, TUNE.kE);
   if (WX.set_mgh) WX.set_mgh(TUNE.mgh);
+  if (WX.set_small) WX.set_small(TUNE.stabN, TUNE.sortMin);
 }
 function wasmOut(v) { nodes = WX.get_nodes(); if (WX.get_aborted()) { aborted = true; throw ABORT; } return v; }
 function search(pl, ph, ol, oh, depth, alpha, beta, ply, passed) {
