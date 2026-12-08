@@ -1383,3 +1383,15 @@ body.hskon::before{opacity:.12}
 .rtabs:has(> button:nth-child(4)){--rtn:4}.rtabs:has(> button:nth-child(5)){--rtn:5}
 .rtabs button{white-space:nowrap;overflow-wrap:normal;letter-spacing:0;padding-inline:2px;font-size:min(1em,calc((100cqi - (var(--rtn) - 1) * var(--rtg)) / var(--rtn) / 5.6))}
 @media (max-width:480px){.rtabs button{font-size:min(14px,calc((100cqi - (var(--rtn) - 1) * var(--rtg)) / var(--rtn) / 5.6))}}
+
+/* ---------- (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい（パズルゲーム全部）」「PC版もルールコースを見やすく」)
+   Big PC windows: shared/pcscale.js puts html.pcz and --pcz (1–1.75 = min(width/1640, height/940)) on mouse-driven windows from about
+   1700 × 980. The home, the stage list (with its bar) and the dialogs grow by that zoom as one piece (same layout, k times larger:
+   letters, cards and the boards' canvases, which draw at the zoomed size). The play screen already fills the window and is left as
+   it is. The rule course grows its dialog to k × (1100 × 740) within the window: the words' column is zoomed, the board's stage is not
+   (the board measures itself and simply gets more room). */
+html.pcz .hwrap,html.pcz .lwrap,html.pcz .lbar{zoom:var(--pcz)}
+html.pcz .mw:not(.rw)>.modal:not(.vtw){zoom:var(--pcz);max-height:calc((100svh - 32px) / var(--pcz))}
+html.pcz .rw .modal.rmodal{width:min(calc(1100px * var(--pcz)),100%);height:min(calc(740px * var(--pcz)),calc(100svh - 32px))}
+html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.pcz .hfr-replay{zoom:var(--pcz)}
+html.pcz .hfr-board{width:min(100cqw - 64px,100cqh - 112px * var(--pcz),620px * var(--pcz))}html.pcz .is-intro .hfr-board,html.pcz .is-fin .hfr-board{width:min(100cqw - 96px,100cqh - 120px,460px * var(--pcz))}

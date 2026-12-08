@@ -341,7 +341,7 @@ const narrowHome = () => matchMedia('(max-width:760px)').matches;
 // (2026-12-07 ユーザー「左メニューと右側コンテンツのボックスの高さギャップが気になるので左に揃えてください」) PC: the right side's first row is exactly as
 // tall as the left column's profile plate (--profH), so its second row starts level with the tab list — the boxes' edges run in lines.
 if (window.ResizeObserver) addEventListener('DOMContentLoaded', () => { const pf = document.getElementById('prof'), hw = document.querySelector('.hwrap'); if (!pf || !hw) return;
-  const set = () => hw.style.setProperty('--profH', Math.round(pf.getBoundingClientRect().height) + 'px'); new ResizeObserver(set).observe(pf); set(); });
+  const set = () => hw.style.setProperty('--profH', Math.round(pf.offsetHeight || pf.getBoundingClientRect().height) + 'px'); new ResizeObserver(set).observe(pf); set(); });
 function renderMe() {
   const box = $('#meP'); if (!box) return;
   renderDailyTab();   // builds the calendar / ranking / 「もうすぐ達成」 parts, which move here
@@ -702,7 +702,8 @@ function toNext() { const n = $('#stGrid .stt.next'); if (!n) return; const r = 
 function drawMap(l, recs) {
   // one smooth stroke through the tile centres in order (rows snake left→right, right→left); inked to the last cleared stage
   const map = $('#stMap'), svg = $('#stPath'), tiles = $$('#stGrid .stt'); if (!map || !tiles.length) return;
-  const R0 = map.getBoundingClientRect(), C = tiles.map(b => { const r = b.getBoundingClientRect(); return [r.left - R0.left + r.width / 2, r.top - R0.top + r.height / 2]; });
+  // (2026-12-08) in the map's own CSS px: on a big PC window the stage list is zoomed (shared/pcscale.js) and getBoundingClientRect reads the zoomed size
+  const z = window.PCZ ? PCZ.of(map) : 1, R1 = map.getBoundingClientRect(), R0 = { left: R1.left, top: R1.top, width: R1.width / z, height: R1.height / z }, C = tiles.map(b => { const r = b.getBoundingClientRect(); return [(r.left - R0.left + r.width / 2) / z, (r.top - R0.top + r.height / 2) / z]; });
   svg.setAttribute('viewBox', `0 0 ${R0.width} ${R0.height}`); svg.style.width = R0.width + 'px'; svg.style.height = R0.height + 'px';
   let d = `M${C[0][0]} ${C[0][1]}`; for (let i = 1; i < C.length; i++) { const a = C[i - 1], b = C[i]; if (Math.abs(a[1] - b[1]) < 4) d += ` L${b[0]} ${b[1]}`; else { const my = (a[1] + b[1]) / 2; d += ` C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`; } }
   let k = -1; (recs || STAGES.levels[l].s.map((_, s) => rec(l, s))).forEach((r, s) => { if (r) k = s; });
