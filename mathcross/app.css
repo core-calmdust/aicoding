@@ -1779,10 +1779,28 @@ html[data-skin=night] .vkp{filter:brightness(.92) saturate(.95)}
    1700 × 980. The home (all its tabs) and the dialogs grow by that zoom as one piece (same layout, k times larger). The play screen
    already fills the window and is left as it is. The rule course grows its dialog to k × (1180 × 800) within the window: the words'
    column is zoomed, the board's sheet is not (the board measures itself and simply gets more room). */
-html.pcz #home{zoom:var(--pcz);width:auto}
-html.pcz .dlg:not(.mxrd){zoom:var(--pcz);max-height:calc((100svh - 32px) / var(--pcz))}
-html.pcz .dlg.big:not(.mxrd){height:min(760px,calc((100svh - 32px) / var(--pcz)))}
-html.pcz .dlg.rkdlg{width:min(1080px,94vw / var(--pcz));height:min(86svh / var(--pcz),820px)}
 html.pcz .dlg.big.mxrd{width:min(calc(1180px * var(--pcz)),calc(100vw - 48px));height:min(calc(800px * var(--pcz)),calc(100svh - 48px))}
 html.pcz .mxr{grid-template-columns:minmax(0,1.1fr) minmax(calc(400px * var(--pcz)),1fr)}
-html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:var(--pcz)}
+html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:min(var(--pcz),1.25)}
+
+/* (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい」「単純に拡大されてるように見えて奇妙」) a big PC screen is not magnified:
+   the home spreads out. 1500px+: a little wider; 1800px+: the daily tab is three columns — the "continue" band over today's puzzles and
+   the calendar, with ranking and "almost there" stacked as a third column; the book's stage grid and the records gain room. */
+@media (min-width:1500px) and (hover:hover) and (pointer:fine){
+  #home{max-width:min(1440px,calc(100vw - 120px))}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  #home{max-width:min(2100px,calc(100vw - 160px))}
+  .dgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.85fr)}
+  .dgrid>.hcont{grid-column:1 / 3;grid-row:1}
+  .dgrid>.daily7{grid-column:1;grid-row:2}
+  .dgrid>.cal7{grid-column:2;grid-row:2}
+  .dgrid>.more7{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column}
+  .more7 .dmx{display:flex!important;flex-direction:column;gap:18px}
+  .more7 .dmx>*{width:auto!important;border:0!important;padding-inline:0!important}
+  .more7 .dmx>.dmnr{border-top:1.5px dashed var(--line)!important;padding-top:16px!important}
+  .more7 .links{margin-top:auto}
+  .stgrid{grid-template-columns:repeat(10,1fr)}
+  .bktiers{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .htabs button{font-size:18px;min-height:52px}
+}

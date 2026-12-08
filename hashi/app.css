@@ -1473,7 +1473,42 @@ html{scroll-padding-top:calc(var(--topH,56px) + 8px)}
    letters, cards and the boards' canvases, which draw at the zoomed size). The play screen already fills the window and is left as
    it is. The rule course grows its dialog to k × (1100 × 740) within the window: the words' column is zoomed, the board's stage is not
    (the board measures itself and simply gets more room). */
-html.pcz .hwrap,html.pcz .lwrap,html.pcz .lbar{zoom:var(--pcz)}
-html.pcz .mw:not(.rw)>.modal:not(.vtw){zoom:var(--pcz);max-height:calc((100svh - 32px) / var(--pcz))}
 html.pcz .rw .modal.rmodal{width:min(calc(1100px * var(--pcz)),100%);height:min(calc(740px * var(--pcz)),calc(100svh - 32px))}
-html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.pcz .hfr-replay{zoom:var(--pcz)}
+html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.pcz .hfr-replay{zoom:min(var(--pcz),1.25)}
+
+/* ---------- (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい（パズルゲーム全部）」「単純に拡大されてるように
+   見えて奇妙」) Wide PC windows: the page is not zoomed — it gets wider and its cards are laid out again for the room.
+   1500 px+: the column 1360 px. 1800 px+: up to 2000 px (80 px from each edge) and the home in two columns — the main one with the
+   next stage and today's puzzles (bigger pictures), the side one with the calendar and the ranking / almost-there stacked; the stage
+   lists, the variants and a level's stage map take more cards a row; the records put the graph beside the achievements. */
+@media (min-width:1500px) and (hover:hover) and (pointer:fine){
+  .hwrap,.lwrap,.lbar{max-width:min(1360px,calc(100vw - 120px))}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  .hwrap,.lwrap,.lbar{max-width:min(2000px,calc(100vw - 160px))}
+  .tabp[data-p=daily]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px 20px;align-items:stretch}
+  .tabp[data-p=daily]>.hero{grid-column:1;grid-row:1;margin:0}
+  #dailyP,#dailyP>.dcols{display:contents}
+  #dailyP .dmain{grid-column:1;grid-row:2 / span 2}
+  #dailyP .dcalc{grid-column:2;grid-row:1 / span 2}
+  #dailyP .dlow{grid-column:2;grid-row:3;margin:0;grid-template-columns:minmax(0,1fr);align-content:start}
+  #dailyP .dlow .dsec+.dsec{border-inline-start:0;padding-inline-start:0;border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+  .hero{grid-template-columns:minmax(260px,420px) minmax(0,1fr) 230px;gap:34px;padding:26px}
+  .stg .lvgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .vpanel .vgrid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+  .stgrid{grid-template-columns:repeat(8,1fr);gap:26px 30px}
+  #recP:not(:empty){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  #recP>.rtiles{grid-column:1 / -1}
+  #recP>*{margin:0!important}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  .pstats{flex:0 1 auto}.pstats>div{flex:0 0 190px;padding:10px 16px}.pstats b{font-size:26px}.pstats small{font-size:13.5px}
+  .prof{gap:24px;padding:18px 24px}.prof .pact{margin-inline-start:auto}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  /* a step larger letters where the wide page has room for them (headings, tabs, the stage cards' names) — the rest keeps its size */
+  .tabs button{font-size:17.5px;padding-block:12px}.tabs button svg{width:24px;height:24px}
+  .dtop h3{font-size:22px}.dsech h4{font-size:18px}
+  .stpanel .lvnm{font-size:18px}
+  .htext h2{font-size:40px}
+}
