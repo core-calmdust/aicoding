@@ -985,8 +985,8 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
 @keyframes hfrInB{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:none}}
 /* phones and narrow windows: one column — the words (a fixed height), the stage, the task, the buttons */
 @media (max-width:760px){
-  .rw{padding:8px}
-  .rw .modal.rmodal{height:calc(100svh - 16px);border-radius:24px}
+  .rw{padding:0}
+  .rw .modal.rmodal{height:100svh;border-radius:0}
   .hfr{--pad:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"top" "head" "stage" "task" "nav"}
   .hfr-copy{display:contents}
   .hfr-head{grid-area:head;padding:2px var(--pad) 6px;min-height:0;max-height:30svh;overflow-y:auto;overscroll-behavior:contain}
@@ -1006,6 +1006,13 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-nav{padding:8px var(--pad) max(12px,env(safe-area-inset-bottom))}
   .hfr-nav button{min-height:46px}
   .hfr-mode{top:10px;inset-inline-start:12px;font-size:13px;padding:5px 11px 5px 9px}
+  /* (2026-12-09 ユーザー「ルールコースの盤をスクロールなしでもう少し大きく」) the whole screen for the course, the step dots beside ✕ (the
+     step's big number already says which), so the stage — and the board in it — gets the height */
+  .hfr-top{grid-template-columns:minmax(0,1fr) auto;padding:max(8px,env(safe-area-inset-top)) 10px 0 var(--pad);gap:0 6px}
+  .hfr-k{display:none}
+  .hfr-prog{grid-column:1;grid-row:1;margin-inline:-6px 0}
+  .hfr-x{grid-column:2;grid-row:1}
+  .hfr-stage{margin:0 8px}
   .hfr-replay{bottom:8px;font-size:13px}
   /* the intro and the finish: a smaller picture on top, the words scroll under it */
   .hfr.is-intro,.hfr.is-fin{grid-template-rows:auto minmax(140px,26svh) minmax(0,1fr) auto;grid-template-areas:"top" "stage" "head" "nav"}
