@@ -366,3 +366,21 @@ D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/
 cd "$D" && caffeinate -i python3 $N/pnet.py 256 32 40000 pn_c256 --nb 60 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_c256.log
 ```
 送るもの：`pn_c256.log` の最後の5行（途中で遅すぎる場合は、最初の数行に出る1,000歩あたりの時間）。
+
+### 評価の精度・段階1：大きいネットを今の大きさに詰める（蒸留、2026-12-09）
+段階0の大きいネット（`pn_c256.pt`、配らない）を「教師」にして、配る大きさ（32次元・全結合16、8ビットで約13MB）の「生徒」を学習する。正解を対局結果（1局の最後の石差。同じ局面でも筋しだいで大きくぶれる）から、教師の評価値（なめらか）に替える。教師は学習中に GPU で1バッチずつ計算するので、読み直しの時間は要らず、データはいくらでも増やせる。
+- 2026-12-05 の「読みの値を正解にする」試験（±0 Elo）との違い：あちらは「浅い読みの結果」を先取りするだけで、対局では実際に読むので上乗せにならなかった。こちらは読みでは得られない「大きいネットの局面の見方」を写す。
+- 段階0で大きいネットが 3.0 前後まで下がったときに行う（3.2 前後のままなら教師が今と同じ水準なので行わない）。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cc -O3 -o rvx netz/rvx.c -lz && ./rvx "$D/games90" "$D/pn_train2.x" --every 2   # 学習用を2倍（約6億局面・約80GB）
+cd "$D"
+# 生徒：教師の値 100%（tmix 1）と、教師 70%＋対局結果 30%（tmix 0.7）の2本。どちらも公開ネットと同じ形・同じ8ビットの学習
+for m in 1 0.7; do caffeinate -i python3 $N/pnet.py 32 16 120000 pn_kd$m --qat 96 --seq --train pn_train2.x --valid pn_valid.x --ref $N/ref \
+  --teacher pn_c256.pt --tdim 256 --thid 32 --tnb 60 --tmix $m 2>&1 | tee pn_kd$m.log; done
+cd ~/Documents/GitHub/aicoding/reversi
+for m in 1 0.7; do python3 tools/train/netz/pnet-export.py "$D/pn_kd$m.pt" tools/train/pnkd$m.bin --bits 8
+  node tools/pn-mpc.js "$D/sample/s_valid.bin" --pnet tools/train/pnkd$m.bin --n 1500 --depth 12 | tail -1; done
+```
+送るもの：`pn_kd1.log`・`pn_kd0.7.log` の最後の3行と、`pn-mpc` の最後の行（2本分）。採否は、MPC の値を入れて書き出したものを公開ネットと同じ時計で対局して決める（`rvmatch`、設定 18,22,24,28、1000局。誤差の数字だけでは決めない）。

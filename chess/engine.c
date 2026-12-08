@@ -614,6 +614,41 @@ static TLS int killers[MAXPLY + 8][2];
 static int counterMove[12][64];
 #endif
 static int lmrTable[64][64];
+/* (v10, 2026-12, MODEL_CARD.md「探索 v10」) continuation history (the quiet move given the moves 1 and 2 plies before),
+   capture history, and the correction history of the static evaluation (by the pawns and by each side's other pieces).
+   One table for all the threads (benign races: a lost update of a heuristic). */
+#define CH_N (12 * 64)
+#ifndef PC_MARGIN
+#define PC_MARGIN 200
+#endif
+#ifndef HIST_PRUNE
+#define HIST_PRUNE 6000
+#endif
+#ifndef LMR_HDIV
+#define LMR_HDIV 12000
+#endif
+static i16 contHist[CH_N][CH_N];
+static i16 capHist[CH_N][6];
+#define CORR_N 16384
+#define CORR_G 32          /* the entries are centipawns × CORR_G */
+#define CORR_MAX (CORR_G * 256)
+static i16 corrPawn[2][CORR_N], corrNp[2][2][CORR_N];
+static TLS int rawEvalStack[MAXPLY + 8];
+static inline u64 mix64(u64 x) { x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ULL; x ^= x >> 33; return x; }
+static inline int corr_ip(const Pos *p) { return (int)(mix64(p->bb[0] ^ mix64(p->bb[6] + 0x9E3779B97F4A7C15ULL)) & (CORR_N - 1)); }
+static inline int corr_in(const Pos *p, int c) { const u64 *b = p->bb + c * 6; return (int)(mix64(b[1] ^ mix64(b[2] ^ mix64(b[3] ^ mix64(b[4] ^ mix64(b[5] + (u64)c))))) & (CORR_N - 1)); }
+static inline int corr_eval(const Pos *p, int raw) {
+  if (raw >= MATE_IN_MAX || raw <= -MATE_IN_MAX) return raw;
+  int c = p->side, v = raw + (2 * corrPawn[c][corr_ip(p)] + corrNp[c][0][corr_in(p, 0)] + corrNp[c][1][corr_in(p, 1)]) / (2 * CORR_G);
+  return v > MATE_IN_MAX - 1 ? MATE_IN_MAX - 1 : v < -MATE_IN_MAX + 1 ? -MATE_IN_MAX + 1 : v;
+}
+static inline void corr_upd1(i16 *e, int target, int w) { int v = (*e * (256 - w) + target * w) / 256; if (v > CORR_MAX) v = CORR_MAX; if (v < -CORR_MAX) v = -CORR_MAX; *e = (i16)v; }
+static void corr_update(const Pos *p, int diff, int depth) {
+  int t = diff * CORR_G; if (t > CORR_MAX) t = CORR_MAX; if (t < -CORR_MAX) t = -CORR_MAX;
+  int w = depth + 1 < 16 ? depth + 1 : 16, c = p->side;
+  corr_upd1(&corrPawn[c][corr_ip(p)], t, w); corr_upd1(&corrNp[c][0][corr_in(p, 0)], t, w); corr_upd1(&corrNp[c][1][corr_in(p, 1)], t, w);
+}
+static inline void hist_upd(i16 *h, int bonus) { int v = *h + bonus - *h * (bonus < 0 ? -bonus : bonus) / 16384; *h = (i16)(v > 16384 ? 16384 : v < -16384 ? -16384 : v); }
 static TLS double nodes, nodeLimit;
 static TLS double tStart, tSoft, tHard;
 static TLS int stopFlag, selDepth;
@@ -642,7 +677,7 @@ typedef int Move;   /* (a move is an int here) */
 #define PL_NO_VALS 1
 #define PL_MT_SPLIT 1      /* (mt_split below: also the moves searched before a split at an expected cut node) */
 #define PL_SP_FIELDS \
-  int cutNode, pvNode, chk, improving, ev, histLen, k0, nk, pm, ppc, se0, se1, km0, km1; volatile int pvl; \
+  int cutNode, pvNode, chk, improving, ev, histLen, k0, nk, pm, ppc, pm2, ppc2, se0, se1, km0, km1; volatile int pvl; \
   const void *cutter;   /* the thread whose move cut off */ \
   Pos pos; u64 hk[SP_HK]; \
   int sc[SP_MV], lg[SP_MV], pvm[MAXPLY + 8];
@@ -703,17 +738,19 @@ static int insufficient(const Pos *p) {
 static const int MVV[7] = {100, 300, 320, 500, 900, 0, 0};
 static void score_moves(const Pos *p, const int *ml, int *sc, int n, int ttm, int ply) {
   int prev = ply > 0 ? moveStack[ply - 1] : 0, cm = prev ? counterMove[pieceStack[ply - 1]][M_TO(prev)] : 0;
+  const i16 *c1 = prev ? contHist[pieceStack[ply - 1] * 64 + M_TO(prev)] : 0;
+  const i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
   for (int i = 0; i < n; i++) {
     int m = ml[i];
     if (m == ttm) { sc[i] = 1 << 30; continue; }
     int cap = M_SPEC(m) == 1 ? PAWN : p->board[M_TO(m)] == EMPTY ? -1 : TYPE(p->board[M_TO(m)]);
     if (cap >= 0 || M_PROMO(m) == 4) {
-      int v = (cap >= 0 ? MVV[cap] * 16 : 0) - TYPE(p->board[M_FROM(m)]) + (M_PROMO(m) == 4 ? 8000 : 0);
+      int v = (cap >= 0 ? MVV[cap] * 16 + capHist[p->board[M_FROM(m)] * 64 + M_TO(m)][cap] / 8 : 0) - TYPE(p->board[M_FROM(m)]) + (M_PROMO(m) == 4 ? 8000 : 0);
       sc[i] = see_ge(p, m, -50) ? (1 << 28) + v : -(1 << 20) + v;
     } else if (m == killers[ply][0]) sc[i] = (1 << 27);
     else if (m == killers[ply][1]) sc[i] = (1 << 27) - 1;
     else if (m == cm) sc[i] = (1 << 26);
-    else sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (M_PROMO(m) ? -(1 << 21) : 0);
+    else { int ci = p->board[M_FROM(m)] * 64 + M_TO(m); sc[i] = history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) + (M_PROMO(m) ? -(1 << 21) : 0); }
   }
 }
 /* the selection sort's pick: the first of the highest scores in sc[i..n) (2026-11-11: with wasm SIMD the maximum 4 at a
@@ -753,9 +790,10 @@ static int qsearch(Pos *p, int alpha, int beta, int ply) {
     ttm = e->move; int s = score_from_tt(e->score, ply);
     if ((e->flag == TT_EXACT) || (e->flag == TT_LOWER && s >= beta) || (e->flag == TT_UPPER && s <= alpha)) return s;
   }
-  int best = -INF, stand = -INF;
+  int best = -INF, stand = -INF, rawS = -INF;
   if (!chk) {
-    stand = (e->key == p->key && e->eval != -INF) ? e->eval : evaluate(p);
+    rawS = (e->key == p->key && e->eval != -INF) ? e->eval : evaluate(p);
+    stand = corr_eval(p, rawS);
     if (stand >= beta) return stand;
     if (stand > alpha) alpha = stand;
     best = stand;
@@ -781,9 +819,9 @@ static int qsearch(Pos *p, int alpha, int beta, int ply) {
   if (chk && !legal) return -MATE + ply;
   if (e->key != p->key || e->depth == 0) {
 #ifdef MT
-    tt_put(p->key, 0, score_to_tt(best, ply), chk ? -INF : stand, best >= beta ? TT_LOWER : best > a0 ? TT_EXACT : TT_UPPER, bestMove ? bestMove : ttm);
+    tt_put(p->key, 0, score_to_tt(best, ply), chk ? -INF : rawS, best >= beta ? TT_LOWER : best > a0 ? TT_EXACT : TT_UPPER, bestMove ? bestMove : ttm);
 #else
-    e->key = p->key; e->depth = 0; e->score = (i16)score_to_tt(best, ply); e->eval = (i16)(chk ? -INF : stand);
+    e->key = p->key; e->depth = 0; e->score = (i16)score_to_tt(best, ply); e->eval = (i16)(chk ? -INF : rawS);
     e->flag = best >= beta ? TT_LOWER : best > a0 ? TT_EXACT : TT_UPPER; e->move = bestMove ? bestMove : ttm;
 #endif
   }
@@ -816,10 +854,11 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
     }
   }
   int ev;
-  if (chk) ev = staticEvalStack[ply] = -INF;
+  if (chk) ev = staticEvalStack[ply] = rawEvalStack[ply] = -INF;
   else if (excluded) ev = staticEvalStack[ply];
   else {
-    ev = (ttHit && e->eval != -INF) ? e->eval : evaluate(p);
+    int raw = (ttHit && e->eval != -INF) ? e->eval : evaluate(p);
+    rawEvalStack[ply] = raw; ev = corr_eval(p, raw);
     staticEvalStack[ply] = ev;
     if (ttHit && ((e->flag == TT_LOWER && ttScore > ev) || (e->flag == TT_UPPER && ttScore < ev) || e->flag == TT_EXACT)) ev = ttScore;
   }
@@ -845,6 +884,26 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
       int s = qsearch(p, alpha, beta, ply);
       if (s < alpha) return s;
     }
+#ifdef PROBCUT
+    /* ProbCut (tried with v10, off: −1 Elo against v10 in 278 games, MODEL_CARD.md「探索 v10」): a capture whose shallow search beats beta by a margin cuts off */
+    const int rb = beta + PC_MARGIN;
+    if (depth >= 5 && beta > -MATE_IN_MAX && rb < MATE_IN_MAX && !(ttHit && e->depth >= depth - 3 && ttScore < rb)) {
+      int ml2[256], sc2[256], n2 = gen_moves(p, ml2, 1);
+      score_moves(p, ml2, sc2, n2, ttm, ply);
+      for (int i = 0; i < n2; i++) {
+        int m = pick(ml2, sc2, n2, i);
+        if (sc2[i] < (1 << 28) && m != ttm) break;   /* the losing captures come last */
+        if (!is_legal(p, m) || !see_ge(p, m, rb - ev)) continue;
+        moveStack[ply] = m; pieceStack[ply] = p->board[M_FROM(m)];
+        make_move(p, m);
+        int s = -qsearch(p, -rb, -rb + 1, ply + 1);
+        if (s >= rb) s = -search(p, -rb, -rb + 1, depth - 4, ply + 1, !cutNode, 0);
+        unmake_move(p, m);
+        if (stopFlag) return 0;
+        if (s >= rb) return s;
+      }
+    }
+#endif
   }
   /* internal iterative reduction */
   if (depth >= 4 && !ttm && (pvNode || cutNode)) depth--;
@@ -852,6 +911,8 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
   int ml[256], sc[256], n = gen_moves(p, ml, 0);
   score_moves(p, ml, sc, n, ttm, ply);
   int best = -INF, bestMove = 0, legal = 0, a0 = alpha;
+  i16 *c1 = ply > 0 && moveStack[ply - 1] ? contHist[pieceStack[ply - 1] * 64 + M_TO(moveStack[ply - 1])] : 0;
+  i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
   int quiets[64], nq = 0, caps[32], nc = 0;
 #ifdef MT
   int nReal = n, defL[BUSY_DEF], nDef = 0;   /* (busy marks: the moves put off are appended after nReal) */
@@ -879,9 +940,12 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
 #endif
     int isCap = M_SPEC(m) == 1 || p->board[M_TO(m)] != EMPTY, isQuiet = !isCap && M_PROMO(m) != 4;
     int gc = gives_check(p, m);
+    const int ci = p->board[M_FROM(m)] * 64 + M_TO(m);
+    const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) : 0;
     if (ply > 0 && best > -MATE_IN_MAX && non_pawn(p, p->side)) {
       if (isQuiet && !gc) {
         if (!pvNode && !chk && depth <= 8 && lgv > (3 + depth * depth) / (2 - improving)) continue;   /* late move pruning */
+        if (!pvNode && depth <= 4 && m != killers[ply][0] && m != killers[ply][1] && qh < -HIST_PRUNE * depth) continue;   /* history pruning */
         int lmrD = depth - 1 - lmrTable[depth < 63 ? depth : 63][lgv < 63 ? lgv : 63];
         if (!chk && lmrD <= 8 && ev + 90 + 90 * lmrD <= alpha) continue;                        /* futility */
         if (lmrD <= 8 && !see_ge(p, m, -25 * lmrD * lmrD)) continue;
@@ -915,7 +979,7 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
         r = lmrTable[depth < 63 ? depth : 63][lgv < 63 ? lgv : 63];
         r -= pvNode; r += !improving; r += cutNode;
         if (gc) r--;
-        if (isQuiet) r -= history[p->side ^ 1][M_FROM(m)][M_TO(m)] / 8000;
+        if (isQuiet) r -= qh / LMR_HDIV;
         if (m == killers[ply][0] || m == killers[ply][1]) r--;
         if (r < 0) r = 0; if (r > nd - 1) r = nd - 1;
       }
@@ -934,27 +998,34 @@ static int search(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, 
         alpha = s; bestMove = m;
         if (pvNode) { pvTable[ply][ply] = m; for (int j = ply + 1; j < pvLen[ply + 1]; j++) pvTable[ply][j] = pvTable[ply + 1][j]; pvLen[ply] = pvLen[ply + 1] > ply + 1 ? pvLen[ply + 1] : ply + 1; }
         if (s >= beta) {
+          int bonus = depth * depth * 16; if (bonus > 1600) bonus = 1600;
           if (isQuiet) {
-            int bonus = depth * depth * 16; if (bonus > 1600) bonus = 1600;
             int *h = &history[p->side][M_FROM(m)][M_TO(m)]; *h += bonus - *h * bonus / 16384;
-            for (int k = 0; k < nq; k++) { int q = quiets[k]; int *hh = &history[p->side][M_FROM(q)][M_TO(q)]; *hh += -bonus - *hh * bonus / 16384; }
+            if (c1) hist_upd(&c1[ci], bonus); if (c2) hist_upd(&c2[ci], bonus);
+            for (int k = 0; k < nq; k++) { int q = quiets[k], qi = p->board[M_FROM(q)] * 64 + M_TO(q); int *hh = &history[p->side][M_FROM(q)][M_TO(q)]; *hh += -bonus - *hh * bonus / 16384;
+              if (c1) hist_upd(&c1[qi], -bonus); if (c2) hist_upd(&c2[qi], -bonus); }
             if (killers[ply][0] != m) { killers[ply][1] = killers[ply][0]; killers[ply][0] = m; }
             if (ply > 0 && moveStack[ply - 1]) counterMove[pieceStack[ply - 1]][M_TO(moveStack[ply - 1])] = m;
-          }
+          } else { int cp = M_SPEC(m) == 1 ? PAWN : p->board[M_TO(m)] == EMPTY ? -1 : TYPE(p->board[M_TO(m)]); if (cp >= 0 && cp < 6) hist_upd(&capHist[ci][cp], bonus); }
+          for (int k = 0; k < nc; k++) { int q = caps[k], cq = M_SPEC(q) == 1 ? PAWN : p->board[M_TO(q)] == EMPTY ? -1 : TYPE(p->board[M_TO(q)]); if (cq >= 0 && cq < 6) hist_upd(&capHist[p->board[M_FROM(q)] * 64 + M_TO(q)][cq], -bonus); }
           break;
         }
       }
     }
     if (isQuiet && nq < 64) quiets[nq++] = m; else if (!isQuiet && nc < 32) caps[nc++] = m;
   }
-  (void)caps;
   if (!legal) return excluded ? alpha : chk ? -MATE + ply : 0;
+  /* the correction history: the search's result against the static evaluation (not after a capture or a promotion as the
+     best move, nor where the bound says nothing about the evaluation) */
+  if (!chk && !excluded && best > -MATE_IN_MAX && best < MATE_IN_MAX && (!bestMove || (p->board[M_TO(bestMove)] == EMPTY && M_SPEC(bestMove) != 1 && !M_PROMO(bestMove))) &&
+      !(best >= beta && best <= staticEvalStack[ply]) && !(best <= a0 && best >= staticEvalStack[ply]))
+    corr_update(p, best - staticEvalStack[ply], depth);
   if (!excluded && !(ply == 0 && nExcluded)) {
 #ifdef MT
-    tt_put(p->key, depth > 0 ? depth : 0, score_to_tt(best, ply), chk ? -INF : staticEvalStack[ply], best >= beta ? TT_LOWER : (pvNode && best > a0) ? TT_EXACT : TT_UPPER, bestMove ? bestMove : ttm);
+    tt_put(p->key, depth > 0 ? depth : 0, score_to_tt(best, ply), chk ? -INF : rawEvalStack[ply], best >= beta ? TT_LOWER : (pvNode && best > a0) ? TT_EXACT : TT_UPPER, bestMove ? bestMove : ttm);
 #else
     e->key = p->key; e->depth = (u8)(depth > 0 ? depth : 0); e->score = (i16)score_to_tt(best, ply);
-    e->eval = (i16)(chk ? -INF : staticEvalStack[ply]);
+    e->eval = (i16)(chk ? -INF : rawEvalStack[ply]);
     e->flag = best >= beta ? TT_LOWER : (pvNode && best > a0) ? TT_EXACT : TT_UPPER;
     e->move = bestMove ? bestMove : ttm;
 #endif
@@ -1030,6 +1101,7 @@ static void init_search_tables(void) {
   for (int d = 0; d < 64; d++) for (int m = 0; m < 64; m++) lmrTable[d][m] = (d && m) ? (int)(0.75 + ln_(d) * ln_(m) / 2.25) : 0;
 }
 EXPORT(new_game) void new_game(void) { tt_clear(); memset(history, 0, sizeof history); memset(counterMove, 0, sizeof counterMove);
+  memset(contHist, 0, sizeof contHist); memset(capHist, 0, sizeof capHist); memset(corrPawn, 0, sizeof corrPawn); memset(corrNp, 0, sizeof corrNp);
 #ifdef MT
   memset(busyT, 0, sizeof busyT);
 #endif
@@ -1171,6 +1243,7 @@ static void spLoad(const SPt *y) {
   for (int k = 0; k <= sp; k++) accDirty[k] = ACC_ALL;   /* (computed afresh, through nnCache) */
   accKc[sp][0] = (u8)nn_kcode(0, P.ksq[0]); accKc[sp][1] = (u8)nn_kcode(1, P.ksq[1]);
   if (sp > 0) { moveStack[sp - 1] = y->pm; pieceStack[sp - 1] = y->ppc; staticEvalStack[sp - 1] = y->se1; }
+  if (sp > 1) { moveStack[sp - 2] = y->pm2; pieceStack[sp - 2] = y->ppc2; }
   staticEvalStack[sp] = y->se0; killers[sp][0] = y->km0; killers[sp][1] = y->km1; killers[sp + 1][0] = killers[sp + 1][1] = 0;
 }
 /* a quiet move that cut off: the loop's bonus (history, killer, counter move) in this thread's own tables */
@@ -1187,9 +1260,14 @@ static int spSearch(SPt *s, int i, int a) {
   const int m = s->mv[i], ply = s->ply, depth = s->depth, legal = s->lg[i], beta = s->beta, pvNode = s->pvNode, cutNode = s->cutNode;
   const int isCap = M_SPEC(m) == 1 || p->board[M_TO(m)] != EMPTY, isQuiet = !isCap && M_PROMO(m) != 4, gc = gives_check(p, m);
   const int best = __atomic_load_n(&s->best, __ATOMIC_ACQUIRE), ev = s->ev, chk = s->chk, improving = s->improving;
+  const i16 *c1 = ply > 0 && moveStack[ply - 1] ? contHist[pieceStack[ply - 1] * 64 + M_TO(moveStack[ply - 1])] : 0;
+  const i16 *c2 = ply > 1 && moveStack[ply - 2] ? contHist[pieceStack[ply - 2] * 64 + M_TO(moveStack[ply - 2])] : 0;
+  const int ci = p->board[M_FROM(m)] * 64 + M_TO(m);
+  const int qh = isQuiet ? history[p->side][M_FROM(m)][M_TO(m)] + (c1 ? c1[ci] : 0) + (c2 ? c2[ci] : 0) : 0;
   if (ply > 0 && best > -MATE_IN_MAX && non_pawn(p, p->side)) {
     if (isQuiet && !gc) {
       if (!pvNode && !chk && depth <= 8 && legal > (3 + depth * depth) / (2 - improving)) return SP_SKIP;
+      if (!pvNode && depth <= 4 && m != s->km0 && m != s->km1 && qh < -HIST_PRUNE * depth) return SP_SKIP;
       int lmrD = depth - 1 - lmrTable[depth < 63 ? depth : 63][legal < 63 ? legal : 63];
       if (!chk && lmrD <= 8 && ev + 90 + 90 * lmrD <= a) return SP_SKIP;
       if (lmrD <= 8 && !see_ge(p, m, -25 * lmrD * lmrD)) return SP_SKIP;
@@ -1202,7 +1280,7 @@ static int spSearch(SPt *s, int i, int a) {
     r = lmrTable[depth < 63 ? depth : 63][legal < 63 ? legal : 63];
     r -= pvNode; r += !improving; r += cutNode;
     if (gc) r--;
-    if (isQuiet) r -= history[p->side ^ 1][M_FROM(m)][M_TO(m)] / 8000;
+    if (isQuiet) r -= qh / LMR_HDIV;
     if (m == s->km0 || m == s->km1) r--;
     if (r < 0) r = 0; if (r > nd - 1) r = nd - 1;
   }
@@ -1263,7 +1341,8 @@ static int splitHere(Pos *p, int alpha, int beta, int depth, int ply, int cutNod
   s->improving = improving; s->ev = ev; s->histLen = histLen;
   { const int nh = histLen + ply; int lim = p->half < nh ? p->half : nh; if (lim > SP_HK) lim = SP_HK;
     s->k0 = nh - lim; s->nk = lim; for (int q = 0; q < lim; q++) s->hk[q] = keyHist[nh - lim + q]; }
-  s->pm = ply > 0 ? moveStack[ply - 1] : 0; s->ppc = ply > 0 ? pieceStack[ply - 1] : 0; s->se1 = ply > 0 ? staticEvalStack[ply - 1] : 0;
+  s->pm = ply > 0 ? moveStack[ply - 1] : 0; s->ppc = ply > 0 ? pieceStack[ply - 1] : 0;
+  s->pm2 = ply > 1 ? moveStack[ply - 2] : 0; s->ppc2 = ply > 1 ? pieceStack[ply - 2] : 0; s->se1 = ply > 0 ? staticEvalStack[ply - 1] : 0;
   s->se0 = staticEvalStack[ply]; s->km0 = killers[ply][0]; s->km1 = killers[ply][1];
   s->root = ply == 0; s->all = 0; s->pv = pvNode; s->alpha = alpha;
   spRun(s, best, bestMove, 0);   /* (praline_ybw.h; the line and another thread's cut-off: spClosed) */
