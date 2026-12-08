@@ -228,7 +228,11 @@ function fitText() {
 }
 const two = i => String(i).padStart(2, '0');
 function headHtml(P, i) { return `<div class="hfr-num" aria-hidden="true">${two(i + 1)}</div><h2>${P.r ? `<i class="hfr-ric">${A.RULE_IC[P.r] || ''}</i>` : ''}${TW(pt(P))}</h2><div class="hfr-body">${TW(pb(P))}</div>`; }
-const inkGrad = () => { const c = HB.stops(0, page).map(v => `rgb(${v.map(x => Math.round(x)).join(',')})`); return `linear-gradient(90deg,${c.join(',')})`; };
+// (2026-12-09 ユーザー「数字の一桁目が暗すぎる」) the scene's sky colours start the gradient and are night-dark on the dark page: every stop is
+// lifted toward white until it reads (relative luminance ≥ .42), keeping its hue
+const lum = v => { const f = x => { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; return .2126 * f(v[0]) + .7152 * f(v[1]) + .0722 * f(v[2]); };
+const lift = v => { let k = 0, w = v; while (lum(w) < .42 && k < 1) { k += .05; w = v.map(x => x + (255 - x) * k); } return w; };
+const inkGrad = () => { const c = HB.stops(0, page).map(v => `rgb(${lift(v).map(x => Math.round(x)).join(',')})`); return `linear-gradient(90deg,${c.join(',')})`; };
 function render() {
   const my = ++gen, P = PAGES[page], n = PAGES.length - 2, d = done();
   stopBoard();
