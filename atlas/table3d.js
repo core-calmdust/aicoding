@@ -1842,7 +1842,7 @@
     scene.background = plain && localFloor ? null : new TT.Color(plain === 'tatami' ? '#6f6a40' : plain ? '#8a5226' : L.sky[1]).convertSRGBToLinear();
     roomBg = scene.background; roomMode = mode;
   }
-  const plainMat = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;   // (NormalBlending, LessEqualDepth)
+  const plainMat = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;   // (1: the normal blending, 3: the "less or equal" depth test)
   function opaqueSort(a, b) {
     if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
     if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
