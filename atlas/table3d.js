@@ -886,8 +886,8 @@
         c.fillStyle = glow ? '#000' : '#e9ebee'; c.fillRect(0, 0, w, h);
         if (!glow) {
           // (2026-12-09 ユーザー「チタンよりも白い感じ…テカテカしてなくてマット」, with a photo of a spacecraft's white thermal skin): white
-          // matte plates, one per lamp along each side, each a hair different; thin grey seams, a few access panels, brown-gold seam
-          // tapes along the main joints (as on the craft), a fine grain of the paint
+          // matte plates, one per lamp along each side, each a hair different; thin grey seams, a few access panels, a fine grain of
+          // the paint
           const seams = []; for (let i = 0; i <= N; i++) seams.push((i - N / 2) * u);
           let s = 3; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
           for (let a = 0; a < seams.length - 1; a++) for (const sd of [-1, 1]) { const v0 = seams[a], v1 = seams[a + 1], sh = 228 + Math.round(rr() * 16);
@@ -899,12 +899,8 @@
           for (let i = 0; i < 6; i++) { const sd = i % 4, t = ((i * 37) % N - (N - 1) / 2) * u, dd = (E1 + W / 2) / 2 + .1, x = [t, dd, t, -dd][sd], y = [-dd, t, dd, t][sd], pw = (sd % 2 ? .32 : .62) * k, ph = (sd % 2 ? .62 : .32) * k;
             c.strokeStyle = 'rgba(120,126,136,.6)'; c.lineWidth = 1.4; c.beginPath(); c.roundRect ? c.roundRect(X(x) - pw / 2, X(y) - ph / 2, pw, ph, 6) : c.rect(X(x) - pw / 2, X(y) - ph / 2, pw, ph); c.stroke();
             c.fillStyle = 'rgba(120,126,136,.7)'; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { c.beginPath(); c.arc(X(x) + a * (pw / 2 - 6), X(y) + b * (ph / 2 - 6), 1.8, 0, 7); c.fill(); }); }
-          // the seam tapes: brown-gold foil along the outer joint and the corner joints, a little uneven, its edges a shade darker
-          const tape = (x0, y0, x1, y1, tw) => { c.lineCap = 'butt'; c.strokeStyle = '#8a6136'; c.lineWidth = tw + 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-            c.strokeStyle = '#b88a52'; c.lineWidth = tw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-            c.strokeStyle = 'rgba(255,226,170,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-          const e = W / 2 - .2; [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]].forEach(([a, b, c2, d2]) => tape(X(a), X(b), X(c2), X(d2), 7));
-          [-N / 2 * u, N / 2 * u].forEach(v => { tape(X(v), X(-W / 2), X(v), X(-E1), 6); tape(X(v), X(E1), X(v), X(W / 2), 6); tape(X(-W / 2), X(v), X(-E1), X(v), 6); tape(X(E1), X(v), X(W / 2), X(v), 6); });
+          // (2026-12-09 ユーザー「茶金のテープはなくていいかな」: no seam tapes; the outer joint a grey seam like the others)
+          { const e = W / 2 - .2; c.strokeStyle = 'rgba(110,116,126,.55)'; c.lineWidth = 1.6; c.strokeRect(X(-e), X(-e), 2 * e * k, 2 * e * k); }
           // stencilled markings, dark grey
           c.fillStyle = 'rgba(70,76,88,.7)'; c.font = '700 20px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.fillText('BH-06 · DEEP FIELD ARRAY', w / 2, X(-W / 2 + .1)); c.fillText('SECTOR 12 · 28 · 35', w / 2, X(W / 2 - .1));
