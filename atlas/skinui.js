@@ -18,6 +18,10 @@
 
   // sheets left as they are: the Historia book is its own parchment; the loading screen and fonts have nothing to re-hue
   const SKIP = /historia\.css|loading\.css|\/fonts\/|fonts\.googleapis/;
+  // rules left as they are: the game equipment — boards, stones and pieces (2026-12-09 ユーザー：盤の色にスキンの色が反映されて見づらい。
+  // 盤の色は変えない) — and the Cream sample in Dress-up (always the real cream). Museum match (名局): the board (.mxwood go/shogi/xiangqi,
+  // .mxlt/.mxdk chess, .mxck* checkers, .mxrv* reversi, .mxbg* backgammon, their lines/points/coordinates) and the pieces on it and in hand.
+  const FIXED = /\.skp\.def|\.mx(?:lt|dk|wood|go|sh|hoshi|xq|xf|xm|xr|st|sg|tk|tg|tb|tw|xp|xt|xg|ck[a-z]*|cm|ct|hk|xk|dot|coord|rv[a-z]*|rd|rf|bg[a-z0-9]*)(?![\w-])/;
 
   /* ---- colour maths (sRGB ↔ OKLab / OKLCH) ---- */
   const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -82,7 +86,7 @@
       const r = list[i];
       if (r.cssRules && !(r instanceof CSSKeyframesRule)) rules(r.cssRules);   // @media / @supports / @layer
       const st = r.style; if (!st || !(r instanceof CSSStyleRule)) continue;
-      if (/data-skin|skdark|atlas-skin|skui|\.skp\.def/.test(r.selectorText)) continue;   // (already written for the skins; .skp.def = the Cream sample in Dress-up, always the real cream — 2026-12-09)
+      if (/data-skin|skdark|atlas-skin|skui/.test(r.selectorText) || FIXED.test(r.selectorText)) continue;   // (already written for the skins / boards and pieces: see FIXED)
       const tx = st.cssText; if (tx.indexOf('#') < 0 && tx.indexOf('rgb') < 0) continue;   // (most rules hold no colour at all)
       // property by property, never cssText = … : a shorthand holding var() (body{background:var(--cream)}) serializes its longhands
       // as empty, and writing the text back dropped them (the cream page went white once a skin had been worn, 2026-12-08)
