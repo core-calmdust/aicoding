@@ -157,6 +157,8 @@
       name: N('クロキノール', 'Crokinole', '克罗基诺', '크로키놀', 'Crokinole', 'Crokinole', 'Crokinole', 'Crokinole', 'क्रोकिनोल', 'كروكينول', 'Крокинол', '克羅基諾', 'Crokinole', 'Crokinole') },
     { id: 'golf', original: true, cat: 'action', store: ['aicoding-golf-stages'], href: 'atlas/#games/golf', only3d: true, color: '#1f9d2f', released: '2026-12-04', official: '2026-12-07', tags: ['ai', 'rated', 'variants', 'mobile'], total: { pz: 162 }, pzName: N('コース', 'Courses', '球场挑战', '코스 도전', 'Recorridos', 'Parcours', 'Percursos', 'Platzrunden', 'कोर्स', 'الملاعب', 'Поля', '球場挑戰', 'Lapangan', 'Sahalar'),   /* (pzName 2026-12-04 ユーザー：ステージがパズル扱いの表記 → コース) */   /* (3D専用 2026-12-04: ヘックスタイルのフリックリンクス、6コース×9ホール) */
       name: N('フリックリンクス', 'Flick Links', '弹指林克斯', '플릭 링크스', 'Flick Links', 'Flick Links', 'Flick Links', 'Flick Links', 'फ़्लिक लिंक्स', 'فليك لينكس', 'Флик-Линкс', '彈指林克斯', 'Flick Links', 'Flick Links') },
+    { id: 'icereversi', original: true, cat: 'action', also: ['line'], store: ['aicoding-icereversi'], href: 'atlas/#games/icereversi', only3d: true, color: '#2f86c8', alpha: 'pre', released: '2026-12-08', tags: ['ai', 'mobile'], total: {},   /* (3D専用 2026-12-08: リバーシとおはじきを合わせたカーリングリバーシ。開発室のPRE（プレアルファ）、2D版 icereversi/ は試作。claude/icereversi-spec.md) */
+      name: N('カーリングリバーシ', 'Curling Reversi', '冰壶黑白棋', '컬링 리버시', 'Reversi Curling', 'Reversi Curling', 'Reversi Curling', 'Curling-Reversi', 'कर्लिंग रिवर्सी', 'ريفرسي الكيرلنغ', 'Кёрлинг-реверси', '冰壺黑白棋', 'Reversi Curling', 'Körling Reversi') },
     { id: 'hockey', cat: 'action', store: ['aicoding-hockey'], href: 'atlas/#games/hockey', only3d: true, color: '#2f6fd0', released: '2026-11-09', official: '2026-11-10', tags: ['ai', 'mobile'], total: {},
       name: N('テーブルホッケー', 'Table Hockey', '桌上冰球', '테이블 하키', 'Hockey de mesa', 'Hockey de table', 'Hóquei de mesa', 'Tischhockey', 'टेबल हॉकी', 'هوكي الطاولة', 'Настольный хоккей', '桌上冰球', 'Hoki meja', 'Masa hokeyi') },
     { id: 'botao', cat: 'action', store: ['aicoding-botao'], href: 'atlas/#games/botao', only3d: true, color: '#5f9e1a', released: '2026-11-17', tags: ['classic', 'ai', 'mobile'], total: {},
@@ -227,7 +229,7 @@
   const newFrom = g => g.official || g.released;
   const updatedOn = g => { const d = lastUpdate(g.id), r = newFrom(g); return d && (!r || d > r) ? d : null; };
   function badges(g) {
-    if (g.alpha) return ['alpha'];
+    if (g.alpha) return [g.alpha === 'pre' ? 'pre' : 'alpha'];   // (alpha: 'pre' — プレアルファ, the lab's PRE: カーリングリバーシ 2026-12-08)
     if (g.beta) return ['beta'];
     if (newFrom(g) && daysSince(newFrom(g)) <= NEW_DAYS) return ['new'];
     const out = [];
@@ -237,7 +239,7 @@
   }
   // badge labels: NEW, BETA and ORIGINAL read the same in every language; UPDATE is localized (14 languages)
   const BADGE_TEXT = {
-    new: 'NEW', alpha: 'ALPHA', beta: 'BETA', original: 'ORIGINAL',
+    new: 'NEW', alpha: 'ALPHA', pre: 'PRE', beta: 'BETA', original: 'ORIGINAL',
     update: 'UPDATE',
   };
   const badgeText = (b, l) => { const t = BADGE_TEXT[b]; return !t ? '' : typeof t === 'string' ? t : t[l] || t.en; };
