@@ -209,7 +209,8 @@
       lanes.push({ f, top, h, n: L }); top += h;
     });
     const vis = new Set(lanes.flatMap(l => l.n.map(n => n.id)));
-    const W = PAD + X(SEG[SEG.length - 1][1]) + 60;
+    // (2026-12-09 ユーザー: 系統樹の右側が切れている) the width also holds the widest node near the end of the axis (the 2026 originals)
+    const W = Math.ceil(Math.max(PAD + X(SEG[SEG.length - 1][1]) + 60, ...nodes.filter(n => vis.has(n.id)).map(n => n.x + n.w + 40)));
     return { lanes, nodes: nodes.filter(n => vis.has(n.id)), byId, H: top, W, PAD, vis };
   }
 
@@ -227,7 +228,7 @@
     el.canvas.style.width = B.W + 'px'; el.canvas.style.height = B.H + 'px';
     // the era bands and the ruler (inside the scroller, stuck at its top)
     el.ruler.style.width = B.W + 'px';
-    el.ruler.innerHTML = ERAS.map(([k, a, b]) => `<span class="trera e-${k}" style="left:${B.PAD + X(a)}px;width:${X(b) - X(a)}px"><b>${esc((tx(lang).era || tx('en').era || {})[k] || '')}</b></span>`).join('')
+    el.ruler.innerHTML = ERAS.map(([k, a, b], i) => `<span class="trera e-${k}" style="left:${B.PAD + X(a)}px;width:${i === ERAS.length - 1 ? B.W - B.PAD - X(a) : X(b) - X(a)}px"><b>${esc((tx(lang).era || tx('en').era || {})[k] || '')}</b></span>`).join('')
       + TICKS.map(y => `<span class="trtick" dir="auto" style="left:${B.PAD + X(y)}px">${esc((YF[lang] || YF.en).tick(y))}</span>`).join('');
     // the lane backgrounds, the lane names (stuck at the start), the grid lines of the ticks
     el.lanes.innerHTML = B.lanes.map((l, i) => `<div class="trlane${i % 2 ? ' odd' : ''}" style="top:${l.top}px;height:${l.h}px;--c:${l.f.c}"></div>`).join('')
