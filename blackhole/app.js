@@ -1168,6 +1168,8 @@ async function loadRank(k) {
 }
 
 // ---------------------------------------------------------------- rules
+// (2026-12-09) the portal's award toasts wait while the rules course is open (it fills a phone's screen; the toast hid its ✕ and step dots)
+window.atlasAchHold = () => { const w = document.getElementById('rulesWrap'); return !!(w && !w.hidden); };
 function openRules(page) { try { localStorage.setItem('aicoding-blackhole-rules-seen', '1'); } catch (e) {} if (window.BlackHoleRules) BlackHoleRules.open(page || 0); }
 
 // ---------------------------------------------------------------- wiring
