@@ -698,7 +698,7 @@
       tipEl.hidden = false; const r = tipEl.getBoundingClientRect();
       tipEl.style.left = Math.max(r.width / 2 + 8, Math.min(innerWidth - r.width / 2 - 8, p.x)) + 'px'; tipEl.style.top = Math.max(70 + r.height, p.y - 12) + 'px';
     }
-    function tipHide() { tipEl.hidden = true; tipI = -1; clearTimeout(tipT); }
+    function tipHide() { tipEl.hidden = true; tipI = -1; clearTimeout(tipT); el.style.cursor = ''; }
     function hoverTip(e) { const i = itemAt(e.clientX, e.clientY); if (i < 0) { if (tipI >= 0) tipHide(); el.style.cursor = ''; return; } el.style.cursor = 'help'; if (i !== tipI) tipShow(i); }
     function tapTip(e) { const i = itemAt(e.clientX, e.clientY); if (i < 0) return tipHide(); tipShow(i); clearTimeout(tipT); tipT = setTimeout(tipHide, 3200); }
     addEventListener('pointerup', wu, true); addEventListener('pointermove', wm, true);
@@ -1079,7 +1079,7 @@
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); document.documentElement.classList.remove('hand-on', 'hand-drag');
-        el.style.touchAction = prevTouch;
+        el.style.touchAction = prevTouch; el.style.cursor = '';
         [powEl, bb, side, windEl, toastEl, cardEl, tipEl].forEach(x => { if (x) x.remove(); }); if (windT) windT.dispose();
         cancelAnimationFrame(camRaf); if (window.AtlasGameOpt && window.AtlasGameOpt[0] === gearOpt) window.AtlasGameOpt = null;
         if (worker) worker.terminate();
