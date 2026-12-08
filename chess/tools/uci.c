@@ -12,7 +12,17 @@ int main(int argc, char **argv) {
   char line[65536];
   while (fgets(line, sizeof line, stdin)) {
     line[strcspn(line, "\r\n")] = 0;
-    if (!strcmp(line, "uci")) { printf("id name AtlasChess\nid author core-calmdust\nuciok\n"); fflush(stdout); }
+    if (!strcmp(line, "uci")) {
+      printf("id name AtlasChess\nid author core-calmdust\n");
+#ifdef TUNE
+#define TUNE_OPT(n, d, lo, hi) printf("option name %s type spin default %d min %d max %d\n", #n + 2, (int)d, (int)lo, (int)hi);
+      TUNE_LIST(TUNE_OPT)
+#endif
+      printf("uciok\n"); fflush(stdout);
+    }
+#ifdef TUNE
+    else if (!strncmp(line, "setoption name ", 15)) { char nm[64]; int v; if (sscanf(line + 15, "%63s value %d", nm, &v) == 2) set_param(nm, v); }
+#endif
     else if (!strcmp(line, "isready")) { printf("readyok\n"); fflush(stdout); }
     else if (!strcmp(line, "ucinewgame")) new_game();
     else if (!strncmp(line, "position", 8)) {

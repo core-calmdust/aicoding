@@ -2,6 +2,7 @@ tafl/nnwork*/
 tafl/data*/
 *.nnue.pt
 checkers/nnwork*/
+chess/nnwork*/
 checkers/egdb.d/
 *.nnue.npz
 reversi/tools/book-work*/nodes.jsonl

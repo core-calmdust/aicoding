@@ -19,7 +19,8 @@
        (the trainer's --check prints the same numbers from Python: they must be identical).
    nntool bench <net.bin> <data.bin> <positions> <nodes>
        speed: the same searches (positions spread over the data file, table cleared, node limit) -> nodes per second
-   nntool match <uci binary[,binary for B]> <netA> <netB> <nodes|Nms> <games> <seed>
+   nntool match <uci binary[,binary for B]> <netA> <netB> <nodes|Nms> <games> <seed> [optsA optsB]
+     (opts: "RFP=80,FUT_A=95" sent as setoption to a -DTUNE build; tools/spsa/)
        netA vs netB, both as the native UCI engine (tools/uci.c) in child processes; pairs of games from the same random
        opening with colours swapped. Prints "+W -L =D" for netA and the score. "-" for a net = hand-made evaluation. */
 #include <stdio.h>
@@ -190,6 +191,12 @@ static int cmd_match(int argc, char **argv) {
   /* "binA,binB": a different build for each net (e.g. a net with another hidden size, tools/nnue/build.sh NN_H) */
   static char bins[2][1024]; strncpy(bins[0], argv[2], 1023); char *cm = strchr(bins[0], ','); strcpy(bins[1], cm ? cm + 1 : bins[0]); if (cm) *cm = 0;
   Eng e[2]; eng_start(&e[0], bins[0], argv[3]); eng_start(&e[1], bins[1], argv[4]);
+  for (int i = 0; i < 2 && argc > 9; i++) {   /* the search numbers of each side (tools/spsa/) */
+    char buf[4096]; strncpy(buf, argv[8 + i], sizeof buf - 1); buf[sizeof buf - 1] = 0;
+    for (char *t = strtok(buf, ","); t; t = strtok(NULL, ",")) { char *eq = strchr(t, '='); if (!eq) continue; *eq = 0; fprintf(e[i].to, "setoption name %s value %s\n", t, eq + 1); }
+    fprintf(e[i].to, "isready\n"); fflush(e[i].to);
+    char line[4096]; while (fgets(line, sizeof line, e[i].from)) if (!strncmp(line, "readyok", 7)) break;
+  }
   int w = 0, l = 0, d = 0, op[16], nop = 0;
   static char pos[1 << 15];
   for (int g = 0; g < games; g++) {
