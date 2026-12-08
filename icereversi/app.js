@@ -1,6 +1,6 @@
 /* =====================================================================
-   氷上リバーシ (Ice Reversi) — the page: the game against the AI / two players / AI vs AI, the throw by pointer, the
-   record of throws, the new-game dialog, the hands-on rules (shared/ruletour.js), sounds. Rules and AI: engine.js;
+   氷上リバーシ (Ice Reversi) — the page: the game against the AI / two players / AI vs AI, the flick by pointer, the
+   record of flicks, the new-game dialog, the hands-on rules (shared/ruletour.js), sounds. Rules and AI: engine.js;
    drawing: render.js. Spec: claude/icereversi-spec.md
    ===================================================================== */
 (function () {
@@ -20,11 +20,12 @@ const cname = p => t(p === 1 ? 'black' : 'white');
 
 /* ---------------------------------------------------------------- settings & the game */
 const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true };
-// the game: the actions from the start (throws { s, t, a, p } and picks { q }); who plays what
+// the game: the flicks from the start ({ s, t, a, p }); who plays what. v: 2 = the flicking rules (2026-12-08; a game saved
+// under the first rules is dropped)
 let game = null;
 function newGameObj() {
   const human = settings.mode === 'ai' ? (settings.color === 0 ? (Math.random() < .5 ? 1 : 2) : settings.color) : 0;
-  return { acts: [], mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
+  return { v: 2, acts: [], mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
 }
 let G = null;        // replayed state of game.acts
 let viewIdx = null;  // showing the board after this many actions (null: the game as it is)
@@ -33,7 +34,7 @@ function load() {
   try {
     const o = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
     if (o.settings) Object.assign(settings, o.settings);
-    if (o.game && Array.isArray(o.game.acts)) game = o.game;
+    if (o.game && o.game.v === 2 && Array.isArray(o.game.acts)) game = o.game;
   } catch (e) {}
   if (!BOARDS.includes(settings.bd)) settings.bd = 'rink';
   if (!STONES.includes(settings.st)) settings.st = 'classic';
@@ -103,16 +104,15 @@ const SND = (() => {
         const g = c.createGain(); g.gain.value = 0; s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(c.destination); s.start();
         slide = { s, g, bp };
       }
-      const k = Math.min(1, v / 12);
+      const k = Math.min(1, v / 30);
       slide.g.gain.setTargetAtTime(v > .05 ? .02 + .07 * k : 0, c.currentTime, .03);
       slide.bp.frequency.setTargetAtTime(1600 + 2400 * k, c.currentTime, .05);
     },
-    wall(v) { if (!ok()) return; const k = Math.min(1, v / 10); tone(120, .25 * k + .04, .16, 'sine', 70); burst(900, 1.2, .12 * k + .02, .08); },
-    disc(v) { if (!ok()) return; const k = Math.min(1, v / 10); burst(3200, 3, .35 * k + .05, .07); tone(1250, .1 * k + .02, .06, 'triangle'); },
+    disc(v) { if (!ok()) return; const k = Math.min(1, v / 30); burst(3200, 3, .35 * k + .05, .07); tone(1250, .1 * k + .02, .06, 'triangle'); },
+    // a disc into the water: a plop, then a little splash
+    fall() { if (!ok()) return; tone(260, .16, .22, 'sine', 90); setTimeout(() => burst(1400, .9, .14, .22, 'lowpass'), 60); },
     place() { if (!ok()) return; burst(1900, 2.5, .22, .06); tone(520, .1, .09, 'sine', 380); },
     flip(d) { if (!ok()) return; burst(2600 + (d % 3) * 300, 4, .12, .045); },
-    miss() { if (!ok()) return; tone(330, .09, .28, 'triangle', 180); },
-    pick() { if (!ok()) return; tone(660, .07, .16, 'sine'); setTimeout(() => tone(440, .07, .22, 'sine'), 110); },
     end(win) { if (!ok()) return; const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
   };
 })();
@@ -123,11 +123,11 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=1'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=2'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
-  if (!worker) return new Promise(res => setTimeout(() => { const b = Int8Array.from(msg.b); res(msg.kind === 'pick' ? { q: E.pickFor(b, msg.p, msg.lv) } : (r => ({ th: r.th, shot: r.shot }))(E.think(b, msg.p, msg.lv, msg.seed, msg.tr))); }, 30));
+  if (!worker) return new Promise(res => setTimeout(() => { const b = Int8Array.from(msg.b); res((r => ({ th: r.th, shot: r.shot }))(E.think(b, msg.p, msg.lv, msg.seed, msg.left))); }, 30));
   return new Promise(res => { waiting.set(id, res); worker.postMessage(Object.assign({ id }, msg, { b: Array.from(msg.b) })); });
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -207,23 +207,19 @@ function ThrowInput(v, o) {
 }
 
 /* ---------------------------------------------------------------- playing a throw / a pick (animated) */
-// the animation of a throw already decided: returns the simulate() result
+// the animation of a flick already decided: returns the simulate() result
 async function animateThrow(v, b, p, th, opt) {
   opt = opt || {};
   const r = E.simulate(b, p, th, { frames: true });
-  await v.throwAnim(r, p, { onEvent: ev => { if (ev.k === 'wall') SND.wall(ev.v); else SND.disc(ev.v); }, onFrame: sp => SND.slide(sp) });
+  await v.throwAnim(r, p, b, { onEvent: ev => { if (ev.k === 'hit') SND.disc(ev.v); }, onFall: () => SND.fall(), onFrame: sp => SND.slide(sp) });
   SND.slide(0);
-  if (r.ok) { await v.settle(r.stop, p); SND.place(); await v.place(r.stop, r.board, r.flips, { onFlip: d => SND.flip(d) }); }
-  else { SND.miss(); await v.fail(r); }
+  await v.settle(r, p);
+  if (r.cell >= 0) { SND.place(); await v.place(r.cell, r.board, r.flips, { onFlip: d => SND.flip(d) }); }
+  else { v.set(r.board); await sleep(300); }
   return r;
 }
-async function animatePick(v, b, p, q) {
-  const nb = E.play(b, p, q), fl = E.flipsAt(b, q, p);
-  v.hl = null; v.targets = null;
-  SND.pick(); SND.place();
-  await v.place(q, nb, fl, { onFlip: d => SND.flip(d) });
-  return { board: nb, flips: fl };
-}
+// cells where p's disc would flip something (the yellow dots)
+function targetsOf(b, p) { const o = []; for (let i = 0; i < 64; i++) if (!b[i] && E.flipsAt(b, i, p).length) o.push(i); return o; }
 
 /* ---------------------------------------------------------------- the game flow */
 let busy = 0, token = 0;
@@ -236,8 +232,7 @@ const input = ThrowInput(view, {
   placed: () => { hintShown = false; },
   onThrow: th => humanThrow(th),
 });
-function canHumanThrow() { return !!game && !game.over && viewIdx === null && !busy && G.turn && !G.pick && !isAI(G.turn); }
-function canHumanPick() { return !!game && !game.over && viewIdx === null && !busy && G.turn && G.pick && !isAI(3 - G.turn); }
+function canHumanThrow() { return !!game && !game.over && viewIdx === null && !busy && G.turn && !isAI(G.turn); }
 let hintShown = false;
 async function humanThrow(th) {
   if (!canHumanThrow()) return;
@@ -246,33 +241,20 @@ async function humanThrow(th) {
 }
 async function playThrow(th) {
   const my = ++token; busy++;
-  const b = G.board, p = G.turn, tr = G.tr;
+  const b = G.board, p = G.turn;
   view.targets = null; renderPrompt();
   const r = await animateThrow(view, b, p, th);
   busy--;
   if (my !== token) return;
   game.acts.push({ s: th.s, t: th.t, a: th.a, p: th.p });
   rebuild(); save();
-  if (r.ok) toast(t('msg.ok', { n: r.flips.length }), 'ok');
-  else { const left = E.TRIES - tr; toast((r.lost ? t('msg.out') : t('msg.miss')) + (left > 0 && G.turn === p && !G.pick ? '　' + t('msg.left', { n: left }) : ''), 'ng'); }
-  afterAction(p, r.ok);
-}
-async function playPick(q) {
-  const my = ++token; busy++;
-  const b = G.board, p = G.turn;
-  await animatePick(view, b, p, q);
-  busy--;
-  if (my !== token) return;
-  game.acts.push({ q });
-  rebuild(); save();
-  toast(t('msg.picked', { o: cname(3 - p), sq: E.sqName(q) }), '');
-  afterAction(p, true);
-}
-// after a throw / pick by p: passes, the end, then whoever acts next
-function afterAction(p, placed) {
-  let d = 900;
-  if (placed && G.turn === p && G.turn) { setTimeout(() => toast(t('msg.pass', { c: cname(3 - p) }), '', 1700), d); d += 1900; }
-  if (G.pick && pickWhy() === 'noreach') setTimeout(() => toast(t('msg.noreach', { c: cname(G.turn) }), '', 1900), d);
+  // what happened: discs knocked into the water (theirs / one's own), the flicked disc lost, flips
+  const theirs = r.fell.filter(f => f.c !== p && f.sq >= 0).length, mine = r.fell.filter(f => f.c === p && f.sq >= 0).length, parts = [];
+  if (r.cell < 0) parts.push(t('msg.lost'));
+  if (theirs) parts.push(t('msg.knock', { n: theirs }));
+  if (mine) parts.push(t('msg.own', { n: mine }));
+  if (r.flips.length) parts.push(t('msg.ok', { n: r.flips.length }));
+  if (parts.length) toast(parts.join('　'), theirs || r.flips.length ? 'ok' : r.cell < 0 || mine ? 'ng' : '', 1700);
   sync();
   next();
 }
@@ -281,24 +263,10 @@ async function next() {
   if (!game || viewIdx !== null) return;
   if (!G.turn) { finish(); return; }
   const my = token;
-  if (G.pick) {
-    const chooser = 3 - G.turn;
-    if (isAI(chooser)) {
-      busy++; renderPrompt();
-      view.hl = E.targets(G.board, G.turn); view.draw();
-      const [res] = await Promise.all([ask({ kind: 'pick', b: G.board, p: G.turn, lv: game.lv[chooser] }), sleep(900)]);
-      busy--;
-      if (my !== token) return;
-      view.hl = null;
-      await playPick(res.q);
-    } else { view.hl = E.targets(G.board, G.turn); view.targets = null; view.draw(); renderPrompt(); }
-    return;
-  }
-  view.hl = null;
   if (isAI(G.turn)) {
     busy++; setThinking(G.turn, true); renderPrompt();
     const p = G.turn, lv = game.lv[p];
-    const [res] = await Promise.all([ask({ kind: 'think', b: G.board, p, lv, tr: G.tr, seed: (Math.random() * 2 ** 31) | 0 }), sleep(game.mode === 'watch' ? 350 : 550)]);
+    const [res] = await Promise.all([ask({ kind: 'think', b: G.board, p, lv, left: G.left[p], seed: (Math.random() * 2 ** 31) | 0 }), sleep(game.mode === 'watch' ? 350 : 550)]);
     setThinking(p, false);
     if (my !== token) { busy--; return; }
     await view.showAim(res.shot, p, 650);
@@ -308,8 +276,8 @@ async function next() {
     await playThrow(res.shot);
     return;
   }
-  // the human throws: the rim lights up
-  view.targets = settings.targets ? E.targets(G.board, G.turn) : null;
+  // the human flicks: the water's edge lights up
+  view.targets = settings.targets ? targetsOf(G.board, G.turn) : null;
   view.draw();
 }
 function finish() {
@@ -330,7 +298,7 @@ function showResult() {
   const sc = E.score(G.board), w = game.resigned ? 3 - game.resigned : sc.winner;
   $('#resultDisc').innerHTML = w ? `<span class="pdisc p${w}"></span>` : '<span class="pdisc p1"></span><span class="pdisc p2"></span>';
   $('#resultTitle').textContent = !w ? t('res.draw') : game.mode === 'ai' ? (w === game.human ? t('res.you') : t('res.lose')) : t('res.win', { c: cname(w) });
-  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + t('res.score', { b: sc.b, w: sc.w, k: E.KOMI });
+  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + t(E.KOMI ? 'res.score' : 'res.score0', { b: sc.b, w: sc.w, k: E.KOMI });
   show('#resultOverlay');
 }
 function setThinking(p, on) { const el = $('#pl' + p); if (el) el.classList.toggle('thinking', on); const st = $('#status' + p); if (st) st.textContent = on ? t('think') : ''; }
@@ -347,49 +315,47 @@ function renderPrompt(A) {
   if (!game) { el.innerHTML = esc(t('pr.start')); return; }
   if (game.over || !G.turn) { el.innerHTML = esc(t('pr.over')); return; }
   if (game.mode === 'watch') { el.innerHTML = esc(t('pr.watch')); return; }
-  if (G.pick) { const c = cname(G.turn), o = cname(3 - G.turn), w = pickWhy() === 'miss' ? '' : 'nr'; el.innerHTML = '<span>' + (isAI(3 - G.turn) ? esc(t('pr.picking' + w, { c, o })) : t('pr.pick' + w, { c, o })) + '</span>'; return; }
   if (isAI(G.turn)) { el.innerHTML = esc(t('think')); return; }
-  if (A) { const pc = Math.round(A.p * 100); el.innerHTML = `${pips()}<b>${esc(t('pr.pull'))}</b><span class="pw">${esc(t('pr.power'))} <i style="--p:${pc}%"></i> ${pc}%</span>`; return; }
-  el.innerHTML = pips() + '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
+  if (A) { const pc = Math.round(A.p * 100); el.innerHTML = `<b>${esc(t('pr.pull'))}</b><span class="pw">${esc(t('pr.power'))} <i style="--p:${pc}%"></i> ${pc}%</span>`; return; }
+  el.innerHTML = '<span>' + (game.mode === 'pvp' ? `<b>${esc(t('turn', { c: cname(G.turn) }))}</b>　` : '') + t('pr.place') + '</span>';
 }
-// why the opponent picks: three misses, or no cell to flip can be reached ('noreach')
-function pickWhy() { const h = G.hist[G.hist.length - 1]; return h && !h.ok && h.p === G.turn ? 'miss' : 'noreach'; }
-function pips() { let h = '<span class="pips">'; for (let i = 1; i <= E.TRIES; i++) h += `<i class="${i >= G.tr ? 'on' : 'x'}"></i>`; return h + '</span>'; }
-function moveNo(n) { let k = 0; for (let i = 0; i < n && i < G.hist.length; i++) if (G.hist[i].ok) k++; return k; }
+function moveNo(n) { return n; }
 function sync() {
   if (!game) { renderPrompt(); return; }
   const b = viewIdx !== null ? E.replay(game.acts.slice(0, viewIdx)).board : G.board;
   if (!busy) { view.set(b); view.last = lastCell(viewIdx !== null ? viewIdx : game.acts.length); }
   const [x, o] = E.count(b);
   $('#count1').textContent = x; $('#count2').textContent = o;
-  $('#komi1').textContent = t('komi.short', { k: E.KOMI });
+  $('#komi1').textContent = E.KOMI ? t('komi.short', { k: E.KOMI }) : '';
+  const left = viewIdx !== null ? E.replay(game.acts.slice(0, viewIdx)).left : G.left;
+  for (const p of [1, 2]) { const st = $('#stock' + p); if (st) st.textContent = t('stock', { n: left[p] }); }
   $('#name1').textContent = pname(1); $('#name2').textContent = pname(2);
   for (const p of [1, 2]) {
-    const el = $('#pl' + p), act = !game.over && viewIdx === null && (G.pick ? 3 - G.turn : G.turn) === p;
+    const el = $('#pl' + p), act = !game.over && viewIdx === null && G.turn === p;
     el.classList.toggle('active', act);
     const sc = E.score(b); el.classList.toggle('won', game.over && (game.resigned ? 3 - game.resigned : sc.winner) === p);
   }
-  $('#komiLine').innerHTML = t('komi.line', { k: E.KOMI });
+  $('#komiLine').innerHTML = E.KOMI ? t('komi.line', { k: E.KOMI }) : t('rule.line', { n: E.STOCK });
   view.rimGlow = canHumanThrow() ? 1 : 0;
   if (!canHumanThrow()) { if (!input.dragging && !hintShown) { view.ghost = view.ghost && busy ? view.ghost : null; } view.targets = null; }
-  if (canHumanPick()) view.hl = E.targets(G.board, G.turn);
-  cv.classList.toggle('can-throw', canHumanThrow() || canHumanPick());
-  $('#btnUndo').disabled = !undoTarget();
+  cv.classList.toggle('can-throw', canHumanThrow());
+  $('#btnUndo').disabled = undoTarget() == null;
   $('#btnHint').disabled = !canHumanThrow();
   $('#btnResign').disabled = !game || game.over || game.mode === 'watch';
   renderKifu(); renderPrompt(); renderInfo();
 }
-function lastCell(n) { for (let i = Math.min(n, G.hist.length) - 1; i >= 0; i--) if (G.hist[i].ok) return G.hist[i].stop; return -1; }
+function lastCell(n) { const h = G.hist[Math.min(n, G.hist.length) - 1]; return h ? h.cell : -1; }
 function renderKifu() {
   const el = $('#kifu');
   if (!game || !game.acts.length) { el.innerHTML = `<div class="empty">${esc(t('kf.empty'))}</div>`; navSync(); return; }
-  let h = '', k = 0;
+  let h = '';
   G.hist.forEach((e, i) => {
-    let num = '', what;
-    if (e.ok) { k++; num = k; }
-    if (e.pick) what = `<span class="sq">${E.sqName(e.stop)}</span><span class="pk">${esc(t('kf.pick'))}</span>`;
-    else if (e.ok) what = `<span class="sq">${E.sqName(e.stop)}</span><span>${esc(t('kf.ok', { n: e.flips.length }))}</span>`;
-    else what = `<span class="sq">${e.lost ? '—' : E.sqName(e.stop)}</span><span class="x">${esc(e.lost ? t('kf.out') : t('kf.miss'))}</span>`;
+    const num = i + 1, theirs = e.fell.filter(f => f.c !== e.p && f.sq >= 0).length, mine = e.fell.filter(f => f.c === e.p && f.sq >= 0).length, bits = [];
+    if (e.flips.length) bits.push(`<span>${esc(t('kf.ok', { n: e.flips.length }))}</span>`);
+    if (theirs) bits.push(`<span class="ko">${esc(t('kf.knock', { n: theirs }))}</span>`);
+    if (mine) bits.push(`<span class="x">${esc(t('kf.own', { n: mine }))}</span>`);
+    if (e.cell < 0) bits.push(`<span class="x">${esc(t('kf.lost'))}</span>`);
+    const what = `<span class="sq">${E.sqName(e.cell)}</span>` + bits.join('');
     const cur = viewIdx === i + 1 || (viewIdx === null && i === G.hist.length - 1);
     h += `<button data-i="${i + 1}" class="${cur ? 'cur' : ''}"><em>${num}</em><span class="pdisc p${e.p}"></span>${what}</button>`;
   });
@@ -428,45 +394,31 @@ addEventListener('keydown', e => {
 function renderInfo() {
   if (!HB || !HB.on || !game) { if (HB) HB.setInfo(''); return; }
   const [x, o] = E.count(G.board);
-  let h = `<span class="hb-chip"><span class="pdisc p1" style="width:14px;height:14px"></span><b>${x}</b><small>+${E.KOMI}</small> – <b>${o}</b><span class="pdisc p2" style="width:14px;height:14px"></span></span>`;
-  if (!game.over && G.turn) h += `<span class="hb-chip">${esc(t('turn', { c: cname(G.pick ? 3 - G.turn : G.turn) }))}${G.pick ? '' : ' · ' + esc(t('throwN', { n: G.tr }))}</span>`;
+  let h = `<span class="hb-chip"><span class="pdisc p1" style="width:14px;height:14px"></span><b>${x}</b>${E.KOMI ? `<small>+${E.KOMI}</small>` : ''} – <b>${o}</b><span class="pdisc p2" style="width:14px;height:14px"></span></span>`;
+  if (!game.over && G.turn) h += `<span class="hb-chip">${esc(t('turn', { c: cname(G.turn) }))} · ${esc(t('stock', { n: G.left[G.turn] }))}</span>`;
   HB.setInfo(h);
 }
-
-/* ---------------------------------------------------------------- picks by the human (after the AI's / the other player's three misses) */
-cv.addEventListener('click', e => {
-  if (!canHumanPick()) return;
-  const [x, y] = view.toField(e); if (x < 0 || y < 0 || x >= 8 || y >= 8) return;
-  const q = (y | 0) * 8 + (x | 0);
-  if (!E.targets(G.board, G.turn).includes(q)) return;
-  playPick(q);
-});
 
 /* ---------------------------------------------------------------- buttons */
 function undoTarget() {
   if (!game || game.mode === 'watch' || !game.acts.length || viewIdx !== null) return null;
   if (game.mode === 'pvp') return game.acts.length - 1;
-  // back to the last time the human acted (a throw, or a pick for the AI), before their latest action
-  for (let k = game.acts.length - 1; k >= 0; k--) {
-    const s = E.replay(game.acts.slice(0, k));
-    if (!s.turn) continue;
-    const actor = s.pick ? 3 - s.turn : s.turn;
-    if (actor === game.human) return k;
-  }
+  // back to before the human's latest flick
+  for (let k = game.acts.length - 1; k >= 0; k--) if (E.turnOf(k) === game.human) return k;
   return null;
 }
 $('#btnUndo').onclick = () => {
   const k = undoTarget(); if (k == null) return;
   token++; busy = 0; setThinking(1, false); setThinking(2, false);
   game.acts = game.acts.slice(0, k); game.over = false; game.resigned = 0;
-  rebuild(); input.reset(); view.hl = null; view.moving = null; view.flip.clear(); save(); hide('#resultOverlay');
+  rebuild(); input.reset(); view.hl = null; view.moving = null; view.scene = null; view.falls = []; view.flip.clear(); save(); hide('#resultOverlay');
   next();
 };
 $('#btnHint').onclick = async () => {
   if (!canHumanThrow()) return;
   const my = token; busy++; renderPrompt();
   $('#btnHint').classList.add('on');
-  const res = await ask({ kind: 'think', b: G.board, p: G.turn, lv: E.LV_MAX, tr: G.tr, seed: 12345 });
+  const res = await ask({ kind: 'think', b: G.board, p: G.turn, lv: E.LV_MAX, left: G.left[G.turn], seed: 12345 });
   busy--; $('#btnHint').classList.remove('on');
   if (my !== token) return;
   hintShown = true;
@@ -480,7 +432,7 @@ $('#btnResign').onclick = () => {
   Resign.confirm({ lang: LANG }).then(ok => {
     if (!ok) return;
     token++; busy = 0;
-    game.resigned = game.mode === 'ai' ? game.human : (G.pick ? 3 - G.turn : G.turn) || 1;
+    game.resigned = game.mode === 'ai' ? game.human : G.turn || 1;
     input.reset(); finish();
   });
 };
@@ -520,7 +472,7 @@ $('#segColor').onclick = e => { const b = e.target.closest('button'); if (b) { d
 $('#levelRange').oninput = e => { draft.level = +e.target.value; ngSync(); };
 $('#levelRange2').oninput = e => { draft.level2 = +e.target.value; ngSync(); };
 function designPickers() {
-  $('#bdRow').innerHTML = BOARDS.map(k => `<button data-bd="${k}" class="${settings.bd === k ? 'sel' : ''}"><img src="img/bd-${k}.webp?v=1" alt="" loading="lazy"><span>${esc(t('bd.' + k))}</span></button>`).join('');
+  $('#bdRow').innerHTML = BOARDS.map(k => `<button data-bd="${k}" class="${settings.bd === k ? 'sel' : ''}"><img src="img/bd-${k}.webp?v=2" alt="" loading="lazy"><span>${esc(t('bd.' + k))}</span></button>`).join('');
   $('#stRow').innerHTML = STONES.map(k => `<button data-st="${k}" class="${settings.st === k ? 'sel' : ''}"><img src="img/st-${k}-b.webp?v=1" alt="" loading="lazy"><span>${esc(t('st.' + k))}</span></button>`).join('');
 }
 $('#bdRow').addEventListener('click', e => { const b = e.target.closest('button[data-bd]'); if (!b) return; settings.bd = b.dataset.bd; designApply(); designPickers(); save(); });
@@ -542,7 +494,7 @@ $('#btnStart').onclick = () => {
 function startGame() {
   token++; busy = 0; setThinking(1, false); setThinking(2, false);
   game = newGameObj(); viewIdx = null; rebuild();
-  input.reset(); view.hl = null; view.moving = null; view.trail = null; view.flip.clear(); view.last = -1;
+  input.reset(); view.hl = null; view.moving = null; view.scene = null; view.falls = []; view.trail = null; view.flip.clear(); view.last = -1;
   save(); sync(); next();
 }
 
@@ -566,12 +518,13 @@ function throwPage(id, spec, judge, opt) {
     setup(api) {
       const b0 = boardOf(spec), v = tourBoard(api, b0);
       let busyT = false;
-      if (opt.targets) v.targets = E.targets(b0, 1);
+      if (opt.targets) v.targets = targetsOf(b0, 1);
+      if (opt.hl) v.hl = opt.hl.map(q => boardOf([[q, 1]]).indexOf(1));
       v.rimGlow = 1;
       ThrowInput(v, {
         can: () => api.alive() && !busyT && !api.state.done, color: () => 1, guide: () => true,
         onThrow: async th => {
-          busyT = true; v.rimGlow = 0; v.targets = null;
+          busyT = true; v.rimGlow = 0; v.targets = null; v.hl = null;
           const r = await animateThrow(v, b0, 1, th);
           if (!api.alive()) return;
           judge(api, r, v);
@@ -580,66 +533,62 @@ function throwPage(id, spec, judge, opt) {
     },
   };
 }
+// the tour's knocks: the white discs (on the board before the flick) that went into the water
+const knocked = (r, c) => r.fell.filter(f => f.c === c && f.sq >= 0).length;
 const TOUR_PAGES = () => [
-  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=1', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) },
-  throwPage('throw', [['d5 e4', 1], ['d4 e5', 2]], (api, r) => { if (r.stop >= 0) api.ok(esc(t('tr.throw.ok'))); else api.ng(esc(t('tr.throw.ng'))); }),
-  throwPage('flip', [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], (api, r) => { if (r.ok) api.ok(esc(t('tr.flip.ok', { n: r.flips.length }))); else api.ng(esc(t('tr.flip.ng'))); }, { targets: true }),
+  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=2', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
+  throwPage('throw', [['d5 e4', 1], ['d4 e5', 2]], (api, r) => { if (r.cell >= 0) api.ok(esc(t('tr.throw.ok'))); else api.ng(esc(t('tr.throw.ng'))); }),
+  throwPage('flip', [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], (api, r) => {
+    if (r.flips.length) api.ok(esc(t('tr.flip.ok', { n: r.flips.length })));
+    else api.ng(esc(t(r.cell < 0 ? 'tr.flip.ng0' : 'tr.flip.ng')));
+  }, { targets: true }),
+  throwPage('knock', [['d5 e4 b2', 1], ['d4 e5 g3 g6', 2]], (api, r) => {
+    const n = knocked(r, 2);
+    if (n) api.ok(esc(t('tr.knock.ok', { n })));
+    else api.ng(esc(t('tr.knock.ng')));
+  }, { hl: ['g3', 'g6'] }),
   {
-    id: 'miss', title: () => t('tr.miss.t'), body: () => t('tr.miss.b'), task: () => esc(t('tr.miss.task')),
+    id: 'water', title: () => t('tr.water.t'), body: () => t('tr.water.b'), task: () => esc(t('tr.water.task')),
     async setup(api) {
-      const b0 = boardOf([['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]]), v = tourBoard(api, b0);
+      const b0 = boardOf([['d5 e4 b7 c7', 1], ['d4 e5 f3', 2]]), v = tourBoard(api, b0);
       api.watch();
       await api.sleep(700);
-      // three misses (a throw that stops where it flips nothing, one over the rim, one more short), then white picks
-      const shots = missShots(b0);
-      for (const th of shots) {
+      // 1) too hard down an empty lane: the flicked disc slides off the far edge   2) a hard flick into one's own pair: the front one is knocked off
+      for (const th of waterShots(b0)) {
         if (!api.alive()) return;
-        await v.showAim(th, 1, 600); await api.sleep(150);
+        v.set(b0); await api.sleep(250);
+        await v.showAim(th, 1, 700); await api.sleep(150);
         await animateThrow(v, b0, 1, th);
-        await api.sleep(350);
+        await api.sleep(700);
       }
       if (!api.alive()) return;
-      v.hl = E.targets(b0, 1); v.draw();
-      await api.sleep(1100);
-      if (!api.alive()) return;
-      const q = E.pickFor(b0, 1, 6);
-      await animatePick(v, b0, 1, q);
-      api.done(); api.say(esc(t('tr.miss.done')) + ` (${E.sqName(q)})`, 'ok');
+      api.done(); api.say(esc(t('tr.water.done')), 'ok');
     },
   },
-  throwPage('bounce', [['c4 b6 f2', 1], ['d4', 2]], (api, r, v) => {
-    if (r.ok && r.hits.length) api.ok(esc(t('tr.bounce.ok')));
-    else if (r.ok) api.ng(esc(t('tr.bounce.ng0')));
-    else api.ng(esc(t('tr.bounce.ng')));
-  }, { targets: true }),
-  { id: 'end', title: () => t('tr.end.t'), body: () => t('tr.end.b'), html: () => `<figure class="tour-end">${boardSVG(endBoard())}<figcaption>${esc(t('tr.end.cap'))}</figcaption></figure>` },
+  { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }), html: () => { const b = endBoard(), [x, o] = E.count(b), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
 ];
 // a still picture of a board (the board and stone pictures of the chosen design)
 function boardSVG(b) {
   const M = IceView.M, U = IceView.U, S = 1000, r = E.R * U * S / (2 * .44);   // half the stone picture (the stone fills .44 of it each way)
-  let h = `<svg viewBox="0 0 ${S} ${S}" role="img"><image href="img/bd-${settings.bd}.webp?v=1" width="${S}" height="${S}"/>`;
+  let h = `<svg viewBox="0 0 ${S} ${S}" role="img"><image href="img/bd-${settings.bd}.webp?v=2" width="${S}" height="${S}"/>`;
   for (let i = 0; i < 64; i++) if (b[i]) { const x = (M + U * E.cellX(i)) * S, y = (M + U * E.cellY(i)) * S; h += `<image href="img/st-${settings.st}-${b[i] === 1 ? 'b' : 'w'}.webp?v=1" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}"/>`; }
   return h + '</svg>';
 }
-// a position at the end: black 30, white 34 (the komi example)
+// a position at the end of a game: gaps where discs went into the water (. = empty)
 function endBoard() {
   const b = new Int8Array(64);
-  const rows = ['22221111', '22211111', '22122111', '21212211', '22121221', '22212122', '11121222', '11112222'];
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b[r * 8 + c] = +rows[r][c];
+  const rows = ['.1211..1', '2221111.', '.21221.1', '1121221.', '22.21211', '.2212.22', '1112122.', '..1.22.2'];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b[r * 8 + c] = rows[r][c] === '.' ? 0 : +rows[r][c];
   return b;
 }
-// three throws that miss on b (for black): found by trying throws until one stops on a cell that flips nothing, one goes out
-function missShots(b) {
-  const rnd = E.rng(4242), out = []; let stop = null, lost = null, k = 0;
-  while ((!stop || !lost) && k++ < 4000) {
-    const th = { s: (rnd() * 4) | 0, t: .6 + rnd() * 6.8, a: (rnd() * 2 - 1) * .7, p: rnd() };
-    const r = E.simulate(b, 1, th);
-    if (!r.ok && r.stop >= 0 && !stop && r.hits.length === 0) stop = th;
-    if (!r.ok && r.lost && !lost && th.p > .55) lost = th;
-  }
-  let stop2 = null; k = 0;
-  while (!stop2 && k++ < 4000) { const th = { s: (rnd() * 4) | 0, t: .6 + rnd() * 6.8, a: (rnd() * 2 - 1) * .5, p: rnd() * .4 }; const r = E.simulate(b, 1, th); if (!r.ok && r.stop >= 0 && th.s !== (stop && stop.s)) stop2 = th; }
-  return [stop, lost, stop2].filter(Boolean);
+// the 'water' page's two flicks for black on b: found by search so they keep working if the physics is retuned
+function waterShots(b) {
+  let lost = null, own = null;
+  // along the empty top row (rank 8) from the left, hard: off the far side
+  for (let p = .75; p > .3 && !lost; p -= .05) { const th = { s: 3, t: 7.5, a: 0, p }, r = E.simulate(b, 1, th); if (r.cell < 0 && !r.fell.some(f => f.sq >= 0)) lost = th; }
+  // from the left along rank 7 into b7 c7: one of black's own discs goes into the water
+  for (let p = .9; p > .3 && !own; p -= .05) for (const a of [0, .03, -.03, .06, -.06]) { const th = { s: 3, t: 6.5, a, p }, r = E.simulate(b, 1, th); if (knocked(r, 1)) { own = th; break; } }
+  return [lost, own].filter(Boolean);
 }
 function tourFor() {
   if (TOUR) return TOUR;
@@ -688,5 +637,5 @@ $('#langSel').onchange = e => {
 };
 if (game) { rebuild(); sync(); if (!game.over) next(); }
 else { sync(); if (!localStorage.getItem('aicoding-icereversi-rules-seen')) setTimeout(() => openNew(), 300); }
-window.__ir = { get game() { return game; }, get G() { return G; }, view, settings, playThrow, startGame, setView, E };
+window.__ir = { get game() { return game; }, get G() { return G; }, view, settings, playThrow, startGame, setView, openRules, E };
 })();

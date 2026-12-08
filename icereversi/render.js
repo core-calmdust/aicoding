@@ -1,7 +1,7 @@
 /* =====================================================================
    氷上リバーシ — the board view (canvas). Used by the game (app.js) and the rules tour's mini boards.
-   The board picture (img/bd-*.webp, tools/gen_art.py) has the rink boards round the 8 × 8 field: field = [M, 1 − M] of the
-   picture, a cell = U of it. Discs are the stone pictures (img/st-<set>-<b|w>.webp, radius 0.44 of the picture).
+   The board picture (img/bd-*.webp, tools/gen_art.py) is the 8 × 8 slab on water: field = [M, 1 − M] of the picture, a cell
+   = U of it; a disc over the edge drops into the water. Discs are the stone pictures (img/st-<set>-<b|w>.webp, radius 0.44 of the picture).
    Nothing here decides anything: it draws what it is told and plays the animations (each returns a Promise).
    ===================================================================== */
 (function () {
@@ -29,6 +29,8 @@ class IceView {
     this.flip = new Map();       // cell → { t0, dur, from (colour shown before) }
     this.pop = new Map();        // cell → { t0, dur } (a disc settling in)
     this.moving = null;          // { x, y, p, a (rotation), alpha, scale }
+    this.scene = null;           // during a flick: every disc from the simulation { pos: [[x, y, on]…], col, vel, rot }
+    this.falls = [];             // discs going into the water { x, y, c, vx, vy, t0 }
     this.ghost = null;           // the disc waiting at the rim: { s, t, p }
     this.aim = null;             // { s, t, a, p, lim, guide, hint }
     this.targets = null;         // cells where the side to move may flip something
@@ -44,7 +46,7 @@ class IceView {
   }
   setDesign(bd, st) {
     this.bd = bd; this.st = st;
-    const a = img(BASE + 'img/bd-' + bd + '.webp?v=1'), b1 = img(BASE + 'img/st-' + st + '-b.webp?v=1'), b2 = img(BASE + 'img/st-' + st + '-w.webp?v=1');
+    const a = img(BASE + 'img/bd-' + bd + '.webp?v=2'), b1 = img(BASE + 'img/st-' + st + '-b.webp?v=1'), b2 = img(BASE + 'img/st-' + st + '-w.webp?v=1');
     this.I = { bd: a, s1: b1, s2: b2 };
     return Promise.all([a.p, b1.p, b2.p]).then(() => this.draw());
   }
@@ -76,7 +78,7 @@ class IceView {
   set(b) { this.b = b.slice ? b.slice() : b; this.draw(); }
   /* ---------- drawing ---------- */
   draw() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(); }); }
-  animating() { return this.flip.size || this.pop.size || this.moving || this.marks.length || (this.trail && now() - this.trail.t0 < 2600) || this.rimGlow || this.aim || this.busy; }
+  animating() { return this.flip.size || this.pop.size || this.moving || this.scene || this.falls.length || this.marks.length || (this.trail && now() - this.trail.t0 < 2600) || this.rimGlow || this.aim || this.busy; }
   paint() {
     const c = this.cx, S = this.S, C = this.C, t = now();
     if (!S) return;
@@ -101,8 +103,14 @@ class IceView {
       c.restore();
     }
     if (this.hl) { c.save(); for (const q of this.hl) { const x = this.X(E.cellX(q)), y = this.X(E.cellY(q)); c.beginPath(); c.arc(x, y, C * .47, 0, 7); c.lineWidth = C * .07; c.strokeStyle = 'rgba(255,204,64,' + (.55 + .35 * Math.sin(t / 220)) + ')'; c.stroke(); } c.restore(); }
+    // discs going into the water (under everything on the board)
+    if (this.falls.length) this.paintFalls(t);
     // discs
-    for (let i = 0; i < 64; i++) {
+    if (this.scene) {
+      const sc = this.scene;
+      for (let k = 0; k < sc.pos.length; k++) { const [x, y, on] = sc.pos[k]; if (!on) continue; const v = sc.vel[k]; if (v) this.streak(x, y, v[0], v[1]); this.disc(x, y, sc.col[k], { rot: sc.rot[k], lift: k === sc.pos.length - 1 ? 1 : 0 }); }
+    }
+    else for (let i = 0; i < 64; i++) {
       const v = this.b[i]; if (!v) continue;
       let sx = 1, col = v, sc = 1;
       const f = this.flip.get(i);
@@ -126,18 +134,8 @@ class IceView {
     if (this.aim) this.paintAim(t);
     if (this.ghost && !this.moving) { const [x, y] = E.startOf(this.ghost); this.disc(x, y, this.ghost.p, { rot: 0, lift: 1 }); }
     if (this.moving) {
-      const m = this.moving, sp = Math.hypot(m.vx || 0, m.vy || 0);
-      // a soft streak behind a fast disc (spray of ice)
-      if (sp > 1.5) {
-        const L = Math.min(1.8, sp * .12), ux = m.vx / sp, uy = m.vy / sp, x0 = this.X(m.x), y0 = this.X(m.y), x1 = this.X(m.x - ux * L), y1 = this.X(m.y - uy * L);
-        const g = c.createLinearGradient(x0, y0, x1, y1); const a = Math.min(.5, sp * .04);
-        g.addColorStop(0, 'rgba(120,170,205,' + a + ')'); g.addColorStop(.5, 'rgba(200,228,245,' + a * .6 + ')'); g.addColorStop(1, 'rgba(235,248,255,0)');
-        c.save(); c.lineCap = 'round'; c.strokeStyle = g; c.lineWidth = E.R * 1.7 * C; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-        // ice spray: a few bright flecks thrown off the sides
-        c.fillStyle = 'rgba(255,255,255,' + a * 1.4 + ')';
-        for (let j = 1; j <= 6; j++) { const q = j / 7, s = (j % 2 ? 1 : -1) * (E.R * (.75 + .25 * Math.sin(j * 2.1))) * C; c.beginPath(); c.arc(x0 + (x1 - x0) * q - uy * s, y0 + (y1 - y0) * q + ux * s, C * (.035 - q * .02), 0, 7); c.fill(); }
-        c.restore();
-      }
+      const m = this.moving;
+      this.streak(m.x, m.y, m.vx || 0, m.vy || 0);
       this.disc(m.x, m.y, m.p, { rot: m.a || 0, alpha: m.alpha == null ? 1 : m.alpha, sc: m.scale || 1, lift: 1 });
     }
     if (this.after) this.after(c);
@@ -172,6 +170,43 @@ class IceView {
     if (im.complete && im.naturalWidth) c.drawImage(im, -d / 2, -d / 2, d, d);
     else { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = p === 1 ? '#15171b' : '#eceae4'; c.fill(); }
     c.restore();
+  }
+  // a soft streak behind a fast disc (spray of ice), speed in cells / s
+  streak(x, y, vx, vy) {
+    const sp = Math.hypot(vx, vy); if (sp < 3) return;
+    const c = this.cx, C = this.C, L = Math.min(2.2, sp * .045), ux = vx / sp, uy = vy / sp, x0 = this.X(x), y0 = this.X(y), x1 = this.X(x - ux * L), y1 = this.X(y - uy * L);
+    const g = c.createLinearGradient(x0, y0, x1, y1), a = Math.min(.5, sp * .015);
+    g.addColorStop(0, 'rgba(120,170,205,' + a + ')'); g.addColorStop(.5, 'rgba(200,228,245,' + a * .6 + ')'); g.addColorStop(1, 'rgba(235,248,255,0)');
+    c.save(); c.lineCap = 'round'; c.strokeStyle = g; c.lineWidth = E.R * 1.7 * C; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,' + a * 1.4 + ')';
+    for (let j = 1; j <= 6; j++) { const q = j / 7, s = (j % 2 ? 1 : -1) * (E.R * (.75 + .25 * Math.sin(j * 2.1))) * C; c.beginPath(); c.arc(x0 + (x1 - x0) * q - uy * s, y0 + (y1 - y0) * q + ux * s, C * (.035 - q * .02), 0, 7); c.fill(); }
+    c.restore();
+  }
+  // a disc over the edge drops into the water: it drifts on a little, tips and sinks; rings spread on the water
+  paintFalls(t) {
+    const c = this.cx, C = this.C, DUR = 900;
+    this.falls = this.falls.filter(f => t - f.t0 < DUR + 600);
+    for (const f of this.falls) {
+      const k = Math.min(1, (t - f.t0) / DUR), sp = Math.hypot(f.vx, f.vy) || 1, d = Math.min(.9, sp * .04) * ease(Math.min(1, k * 2.5));
+      // drifts on over the water, but stays inside the picture (the water round the slab is ~0.8 cell wide)
+      const lim = v => Math.max(-.42, Math.min(E.N + .42, v)), x = lim(f.x + f.vx / sp * d), y = lim(f.y + f.vy / sp * d);
+      // rings
+      const kr = (t - f.t0 - 120) / (DUR + 400);
+      if (kr > 0 && kr < 1) { c.save(); c.strokeStyle = 'rgba(220,240,255,' + (.55 * (1 - kr)) + ')'; c.lineWidth = C * .04; for (const o of [0, .22]) { const kk = kr - o; if (kk <= 0) continue; c.beginPath(); c.ellipse(this.X(x), this.X(y), C * (.35 + 1.1 * kk), C * (.3 + .95 * kk), 0, 0, 7); c.stroke(); } c.restore(); }
+      // the splash: drops thrown up ahead of the disc, falling back within half a second
+      const ks = (t - f.t0 - 60) / 520;
+      if (ks > 0 && ks < 1) {
+        c.save(); const ux = f.vx / sp, uy = f.vy / sp, ex = ease(ks);
+        for (let j = 0; j < 9; j++) {
+          const an = (j - 4) * .32 + Math.sin(j * 7.3 + f.c) * .12, rr = (.35 + .55 * ((j * 37) % 9) / 9) * ex, ca = Math.cos(an), sa = Math.sin(an);
+          const dx = ux * ca - uy * sa, dy = uy * ca + ux * sa;
+          c.fillStyle = 'rgba(235,248,255,' + (.8 * (1 - ks)) + ')';
+          c.beginPath(); c.arc(this.X(x + dx * rr), this.X(y + dy * rr), C * (.05 - .025 * ks) * (1 + (j % 3) * .3), 0, 7); c.fill();
+        }
+        c.restore();
+      }
+      if (k < 1) this.disc(x, y, f.c, { alpha: 1 - k, sc: 1 - .45 * ease(k), sx: 1 - .35 * k, rot: f.rot || 0 });
+    }
   }
   paintRim(t) {
     const c = this.cx, S = this.S, a = this.rimGlow * (.55 + .25 * Math.sin(t / 420)), f0 = M * S, f1 = (1 - M) * S, w = M * S;
@@ -225,9 +260,9 @@ class IceView {
   // distance along (dx, dy) from (x0, y0) to the first board edge or disc it would touch
   ray(x0, y0, dx, dy) {
     const N = E.N, R = E.R; let best = 30;
-    // walls (only once inside)
-    const wall = (p, d, lo, hi) => { if (d > 1e-9) return (hi - p) / d; if (d < -1e-9) return (lo - p) / d; return Infinity; };
-    const tx = wall(x0, dx, R, N - R), ty = wall(y0, dy, R, N - R); best = Math.min(best, tx, ty);
+    // the far edge of the board (there is nothing to stop it there)
+    const edge = (p, d) => { if (d > 1e-9) return (N - p) / d; if (d < -1e-9) return (0 - p) / d; return Infinity; };
+    best = Math.min(best, edge(x0, dx), edge(y0, dy));
     for (let i = 0; i < 64; i++) {
       if (!this.b[i]) continue;
       const ex = E.cellX(i) - x0, ey = E.cellY(i) - y0, pr = ex * dx + ey * dy; if (pr <= 0) continue;
@@ -237,25 +272,33 @@ class IceView {
     return Math.max(E.R, best);
   }
   /* ---------- animations ---------- */
-  // the throw: frames from E.simulate (one every 1/60 s), played at speed k (1 = real time). onEvent(ev) for the sounds,
-  // onFrame(speed) for the slide sound
-  throwAnim(r, p, o) {
+  // the flick: r from E.simulate(b, p, th, { frames: true }) on board b, played at speed k (1 = real time). Every disc moves
+  // as the simulation says; a disc over the edge drops into the water. onEvent(ev) for the sounds, onFrame(speed of the
+  // flicked disc) for the slide sound
+  throwAnim(r, p, b, o) {
     o = o || {};
-    const fr = r.frames, evs = (r.events || []).slice(), k = o.speed || 1;
-    this.ghost = null; this.aim = null; this.rimHover = null;
-    this.trail = { pts: [fr[0]], t0: Infinity };
-    let rot = 0;
+    const fr = r.frames, n = r.ids.length, evs = (r.events || []).slice(), k = o.speed || 1;
+    const col = r.ids.map(q => q < 0 ? p : b[q]), rot = r.ids.map(q => q < 0 ? 0 : (q * 2.399) % 6.283), was = new Uint8Array(n).fill(1);
+    this.ghost = null; this.aim = null; this.rimHover = null; this.targets = null; this.last = -1;
+    this.trail = { pts: [[fr[0][(n - 1) * 3], fr[0][(n - 1) * 3 + 1]]], t0: Infinity };
     return new Promise(res => {
       const t0 = now(); this.busy++;
       const step = () => {
         const f = Math.min(fr.length - 1, ((now() - t0) / 1000) * 60 * k);
         const i = Math.floor(f), a = f - i, A = fr[i], B = fr[Math.min(fr.length - 1, i + 1)];
-        const x = A[0] + (B[0] - A[0]) * a, y = A[1] + (B[1] - A[1]) * a;
-        const prev = this.moving; if (prev) rot += Math.hypot(x - prev.x, y - prev.y) * .9;
-        this.moving = { x, y, p, a: rot, vx: (B[0] - A[0]) * 60, vy: (B[1] - A[1]) * 60 };
-        const tp = this.trail.pts, lp = tp[tp.length - 1]; if (Math.hypot(x - lp[0], y - lp[1]) > .08) tp.push([x, y]);
+        const pos = [], vel = [];
+        for (let m = 0; m < n; m++) {
+          const on = A[m * 3 + 2] && B[m * 3 + 2];
+          const x = A[m * 3] + (B[m * 3] - A[m * 3]) * a, y = A[m * 3 + 1] + (B[m * 3 + 1] - A[m * 3 + 1]) * a;
+          const vx = (B[m * 3] - A[m * 3]) * 60, vy = (B[m * 3 + 1] - A[m * 3 + 1]) * 60;
+          if (vx || vy) rot[m] += Math.hypot(vx, vy) / 60 * .9 * (m === n - 1 ? 1 : .5);
+          if (was[m] && !on) { was[m] = 0; this.falls.push({ x: A[m * 3], y: A[m * 3 + 1], c: col[m], vx: vx || 1, vy, t0: now(), rot: rot[m] }); if (o.onFall) o.onFall(col[m]); }
+          pos.push([x, y, on]); vel.push(on ? [vx, vy] : null);
+        }
+        this.scene = { pos, col, vel, rot };
+        const L = pos[n - 1]; if (L[2]) { const tp = this.trail.pts, lp = tp[tp.length - 1]; if (Math.hypot(L[0] - lp[0], L[1] - lp[1]) > .08) tp.push([L[0], L[1]]); }
         while (evs.length && evs[0].f <= f) { const e = evs.shift(); if (o.onEvent) o.onEvent(e); }
-        if (o.onFrame) { const v = Math.hypot(B[0] - A[0], B[1] - A[1]) * 60; o.onFrame(v); }
+        if (o.onFrame) o.onFrame(vel[n - 1] ? Math.hypot(vel[n - 1][0], vel[n - 1][1]) : 0);
         this.draw();
         if (f >= fr.length - 1) { this.busy--; this.trail.t0 = now(); if (o.onFrame) o.onFrame(0); res(); return; }
         requestAnimationFrame(step);
@@ -263,17 +306,21 @@ class IceView {
       requestAnimationFrame(step);
     });
   }
-  // the disc slides from where it stopped to the centre of its cell
-  settle(cell, p, ms) {
-    const m = this.moving; if (!m) return Promise.resolve();
-    const x0 = m.x, y0 = m.y, x1 = E.cellX(cell), y1 = E.cellY(cell), dur = ms || 160;
+  // the discs that moved slide into their cells (r.moves), all together; then the board is the settled one, before the flips
+  settle(r, p, ms) {
+    const sc = this.scene; if (!sc) return Promise.resolve();
+    const dur = ms || 260, n = sc.pos.length, to = new Map();
+    for (const m of r.moves) to.set(m.slot, m.to);
+    const from = sc.pos.map(q => q.slice());
+    const pre = r.board.slice(); for (const q of r.flips) pre[q] = 3 - p;
     return new Promise(res => {
       const t0 = now(); this.busy++;
       const step = () => {
         const k = Math.min(1, (now() - t0) / dur), e = easeIO(k);
-        this.moving = { x: x0 + (x1 - x0) * e, y: y0 + (y1 - y0) * e, p, a: m.a };
+        for (let m = 0; m < n; m++) { if (!from[m][2] || !to.has(m)) continue; const q = to.get(m); sc.pos[m] = [from[m][0] + (E.cellX(q) - from[m][0]) * e, from[m][1] + (E.cellY(q) - from[m][1]) * e, 1]; }
+        sc.vel = sc.vel.map(() => null);
         this.draw();
-        if (k >= 1) { this.busy--; res(); return; }
+        if (k >= 1) { this.busy--; this.scene = null; this.b = pre; this.draw(); res(); return; }
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -290,25 +337,6 @@ class IceView {
     for (const q of flips) { const d = dist(q), t0 = t + 120 + (d - 1) * 90; this.flip.set(q, { t0, dur: 380, from }); end = Math.max(end, t0 + 380 - t); if (o.onFlip) setTimeout(() => o.onFlip(d), Math.max(0, t0 - t + 150)); }
     this.draw();
     return new Promise(res => setTimeout(res, end + 40));
-  }
-  // a failed throw: a red ✕ where it stopped, then it fades away (or slides off over the boards)
-  fail(r, o) {
-    o = o || {};
-    const m = this.moving; if (!m) return Promise.resolve();
-    this.marks.push({ x: m.x, y: m.y, kind: 'x', t0: now(), dur: 1100 });
-    const dur = 700, t0 = now();
-    return new Promise(res => {
-      this.busy++;
-      const step = () => {
-        const k = Math.min(1, (now() - t0) / dur);
-        const sh = k < .4 ? Math.sin(k * 60) * .045 * (1 - k / .4) : 0;
-        this.moving = { x: m.x + sh, y: m.y, p: m.p, a: m.a, alpha: k < .35 ? 1 : 1 - (k - .35) / .65, scale: 1 - .15 * Math.max(0, k - .35) };
-        this.draw();
-        if (k >= 1) { this.moving = null; this.busy--; res(); return; }
-        requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
   }
   // the AI shows its throw: the disc goes to its place on the rim, the arrow grows to its strength
   showAim(th, p, ms) {
