@@ -2919,18 +2919,38 @@
   }
   function setPieces(v) {
     const X = P3(), g = bvGame; if (!X || !g || !X.PIECES || !X.PIECES[g.id] || X.PIECES[g.id].get() === v) return;
-    X.setPieces(g.id, v); rebuildTable(g);
+    seenLook.add(g.id + '|pc|' + X.PIECES[g.id].get());
+    X.setPieces(g.id, v); rebuildTable(g, g.id + '|pc|' + v);
+  }
+  // a board / pieces / place shown for the first time is made then and there (its pictures drawn, its shapes built — a second or two
+  // on a slow machine, the screen frozen): the loading bar in the middle of the screen first (2026-12-09 ユーザー「盤を切り替えるときに
+  // 読み込みが必要な際も読み込み中のバーを出すように（画面中央に）」), painted before the work starts, then on through the pictures
+  // texgen still draws after it. One seen before this visit is quick: no bar (texAfter as before, if pictures are still coming).
+  const seenLook = new Set();
+  function buildWithBar(g, key, build, fadeIn) {
+    const first = !!key && !seenLook.has(key); if (key) seenLook.add(key);
+    const h = first && window.AtlasProgress && !document.documentElement.classList.contains('bvboot') ? AtlasProgress.start({ icon: g ? artSrc(g) : '', delay: 0 }) : null;
+    const bp = h && h.part(.55);
+    const run = () => {
+      try { build(); } catch (e) { console.warn(e); }
+      if (!h) texAfter(g);
+      else if (h.alive) { bp.set(1); const tp = h.part(.45); if (g && TG && TG.progress && texBusy(g.id)) texBar(tp, [g.id, 'room']).then(() => h.done(), () => h.done()); else h.done(); }
+      fadeIn();
+    };
+    if (h) { bp.set(0); frame2().then(run); } else run();
   }
   // another 3D board: the shared key is written (the full game shows it too) and the board on the table is rebuilt at once
   function setBoard(v) {
     const X = P3(), g = bvGame; if (!X || !g || !X.BOARDS[g.id] || X.BOARDS[g.id].get() === v) return;
-    X.setBoard(g.id, v); rebuildTable(g);
+    seenLook.add(g.id + '|bd|' + X.BOARDS[g.id].get());
+    X.setBoard(g.id, v); rebuildTable(g, g.id + '|bd|' + v);
   }
-  function rebuildTable(g) {
+  function rebuildTable(g, key) {
     const m = $('bvPlMenu'); if (m && !m.hidden) placeInto(m);
     if (!glOK || !$('bv').classList.contains('on') || $('bv').classList.contains('playing')) return;
     const gl = $('gl'); clearTimeout(plFade); gl.style.transition = 'opacity .12s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { Table3D.show(g.id, null, { still: true }); Table3D.play(false); } catch (e) { console.warn(e); } texAfter(g); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; })); }, 130);
+    plFade = setTimeout(() => buildWithBar(g, key, () => { Table3D.show(g.id, null, { still: true }); Table3D.play(false); },
+      () => requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; }))), 130);
   }
   // switching: a quick fade of the 3D room while it is rebuilt (no reload; the board on the table stays)
   let plFade = 0;
@@ -2938,8 +2958,10 @@
     const X = P3(); if (!X || k === X.table()) return;
     const gl = $('gl'), vis = glOK && $('bv').classList.contains('on');
     if (!vis) { X.setTable(k); return; }
+    seenLook.add('place|' + X.table());
     clearTimeout(plFade); gl.style.transition = 'opacity .16s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { X.setTable(k); } catch (e) { console.warn(e); } texAfter(bvGame); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; })); }, 170);
+    plFade = setTimeout(() => buildWithBar(bvGame, 'place|' + k, () => X.setTable(k),
+      () => requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; }))), 170);
   }
   // re-draws a place panel without losing where its rows were scrolled to (picking a place used to jump the row back to its start)
   function placeInto(root, big) {
