@@ -286,27 +286,32 @@
   // 2026-12-08 ユーザー「レベル幅を倍くらいまで広げて、下の方のレベルを拡充（Lv1もまだまだ強い）」: 20 levels — Lv11–20 are the
   // former Lv1–10; Lv1–10 are new and weaker: a wider aim noise, and two kinds of slips — pick: it takes any of the best
   // share `pick` of the flicks it looked at, not the best; rand: now and then a flick with no plan at all
+  // 2026-12-09 ユーザー「今のルールで試してみたらLv11が程よく弱いので、これがLv4くらいになるのが目安で」: re-spread — Lv1–3 are the
+  // former Lv2 · Lv5 · Lv8, Lv4 the former Lv11, Lv5–19 step evenly (each setting eased between the former levels) up to the
+  // former Lv20, and Lv20 is the former Lv20 weighing each flick twice over its aim's spread (k 2, top 16). Looking one flick
+  // further (the opponent’s best answer to the best few) was measured too and gained nothing (42 % against this Lv20,
+  // 60 games): the flicks’ scatter outweighs it.
   const LEVELS = [null,
-    { na: .160, nt: .50, np: .160, sub: .10, k: 1, top: 0, k2: 0, pick: .70, rand: .30 },
     { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25 },
-    { na: .122, nt: .40, np: .122, sub: .11, k: 1, top: 0, k2: 0, pick: .50, rand: .20 },
-    { na: .108, nt: .35, np: .108, sub: .12, k: 1, top: 0, k2: 0, pick: .40, rand: .15 },
     { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11 },
-    { na: .087, nt: .28, np: .087, sub: .13, k: 1, top: 0, k2: 0, pick: .22, rand: .08 },
-    { na: .079, nt: .26, np: .079, sub: .14, k: 1, top: 0, k2: 0, pick: .15, rand: .05 },
     { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03 },
-    { na: .069, nt: .23, np: .069, sub: .15, k: 1, top: 0, k2: 0, pick: .06, rand: .02 },
-    { na: .065, nt: .215, np: .065, sub: .15, k: 1, top: 0, k2: 0, pick: .03, rand: .01 },
-    { na: .060, nt: .20, np: .060, sub: .15, k: 1, top: 0, k2: 0 },
-    { na: .048, nt: .16, np: .048, sub: .20, k: 1, top: 0, k2: 0 },
-    { na: .038, nt: .13, np: .038, sub: .30, k: 1, top: 3, k2: 3 },
-    { na: .030, nt: .10, np: .030, sub: .40, k: 1, top: 4, k2: 4 },
-    { na: .024, nt: .08, np: .024, sub: .55, k: 1, top: 5, k2: 5 },
-    { na: .019, nt: .065, np: .019, sub: .70, k: 1, top: 6, k2: 6 },
-    { na: .015, nt: .05, np: .015, sub: .85, k: 1, top: 8, k2: 6 },
-    { na: .012, nt: .04, np: .012, sub: 1, k: 1, top: 8, k2: 8 },
-    { na: .009, nt: .03, np: .009, sub: 1, k: 1, top: 10, k2: 8 },
-    { na: .006, nt: .02, np: .006, sub: 1, k: 1, top: 12, k2: 10 },
+    { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0 },
+    { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0 },
+    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 0, k2: 0 },
+    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2 },
+    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 3 },
+    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 4, k2: 4 },
+    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4 },
+    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5 },
+    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6 },
+    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6 },
+    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6 },
+    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6 },
+    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8 },
+    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8 },
+    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8 },
+    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9 },
+    { na: .006, nt: .02, np: .006, sub: 1, k: 2, top: 16, k2: 16 },
   ];
   const LV_MAX = LEVELS.length - 1;
   const noisy = (th, L, rnd) => ({ s: th.s, t: Math.max(R, Math.min(N - R, th.t + gauss(rnd) * L.nt)), a: th.a + gauss(rnd) * L.na, p: Math.max(0, Math.min(1, th.p + gauss(rnd) * L.np)) });
