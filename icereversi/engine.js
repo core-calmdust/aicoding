@@ -67,36 +67,32 @@
     return out;
   }
   function count(b) { let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x++; else if (b[i] === 2) o++; } return [x, o]; }
-  /* ---------- the optional rules (2026-12-08): { house, wall }, both off by default ----------
-     chain — every knocked disc flips what it sandwiches, the opponent's too (without it, only the flicker's own knocked
-             discs do: see chain()).
-     house — the curling house: a disc scores by how near the middle it lies: the middle 4 cells 3 points, the 12 cells round
-             them 2, every other cell 1 (HOUSE). Sandwiching and flipping are unchanged.
-     wall  — a wall round the board: discs bounce off it (E_W) and nothing falls over the edge; the four corner cells are holes
-             in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner. */
-  let RU = { house: false, wall: false, chain: false };
-  const setRules = r => { RU = { house: !!(r && r.house), wall: !!(r && r.wall), chain: !!(r && r.chain) }; return RU; };
-  const rulesOf = r => r || RU;
+  /* ---------- the rules (2026-12-08, the player): the house is the rule, the wall the one option ----------
+     house — the curling house (always on): a disc scores by how near the middle it lies: the middle 4 cells 3 points, the 12
+             cells round them 2, every other cell 1 (HOUSE). Sandwiching and flipping are unchanged.
+     wall  — (optional, off by default) a wall round the board: discs bounce off it (E_W) and nothing falls over the edge; the
+             four corner cells are holes in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner.
+     chain — dropped (it flipped with the opponent's knocked discs too: too much chance). Only the flicker's own knocked discs
+             flip (chain()); the flag stays false. */
+  const RU0 = Object.freeze({ house: true, wall: false, chain: false }), RUW = Object.freeze({ house: true, wall: true, chain: false });
+  let RU = RU0;
+  const setRules = r => { RU = r && r.wall ? RUW : RU0; return RU; };
+  const rulesOf = r => (r || RU).wall ? RUW : RU0;
   const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 3 : d < 2.2 ? 2 : 1; });
   const HOLE = Array.from({ length: 64 }, (_, i) => i === 0 || i === 7 || i === 56 || i === 63);
   const E_W = 0.6;
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
   function points(b, r) { if (!rulesOf(r).house) return count(b); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += HOUSE[i]; else if (b[i] === 2) o += HOUSE[i]; } return [x, o]; }
-  // KOMI: white flicks last (an answer nobody can answer back). With the sweep (2026-12-08) most games end in a sweep
-  // (Lv9: 19–27 games in 30), where the komi does not count. CPU vs CPU, 120 games a level, colours swapped, black's wins /
-  // draws / white's wins (a sweep counted as a sweep, whatever the komi):
-  //   base        komi 0 — Lv3 49/1/50, Lv5 53/1/46, Lv7 50/0/50, Lv9 57/0/43 → 0
-  //   house       komi 0 — Lv5 54/2/44, Lv9 72/0/28 (even −30 leaves Lv9 at 67/0/33: no komi evens it) → 0
-  //   wall        komi 0 — Lv5 43/3/55, Lv9 58/0/42 (the levels lean opposite ways) → 0
-  //   house+wall  komi 0 — Lv5 61/0/39, Lv9 58/0/43 → 0
-  //   chain (the earlier default rule; the same counting): komi 0 — base Lv3 53/0/47, Lv5 56/0/44, Lv7 53/0/48, Lv9 57/0/43;
-  //               house 55/1/44, 53/0/47; house+wall 48/0/53, 48/0/53 → 0;
-  //   chain+wall  komi 0 — Lv5 49/0/51, Lv9 37/0/63; 18 — 55/1/44, 42/1/58 → 18
+  // KOMI (2026-12-08): none. The first/second edge came from when the sweep was judged (see sweepOf), not from the play; with
+  // it judged at equal flick counts, CPU vs CPU, same level both sides, colours swapped, black's wins / white's wins:
+  //   house        Lv5 50/50 (240 games), Lv9 56/44 (160) → 0
+  //   house+wall   Lv5 57/43 (160), Lv9 64/36 (96); a komi hardly moves it (white +20: 52/48, 60/40; the margins are all or
+  //                nothing), so none is given: the wall is an option, and its lean is told to the player
   const ENVK = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : null;
-  const KOMIS = { '': 0, h: 0, w: 0, hw: 0, c: 0, hc: 0, wc: 18, hwc: 0 };
-  const KOMI = ENVK != null ? ENVK : KOMIS[''];   // the komi of the basic rules
-  const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : '') + (r.chain ? 'c' : ''); };
+  const KOMIS = { h: 0, hw: 0 };
+  const KOMI = ENVK != null ? ENVK : KOMIS.h;   // the komi of the basic rules
+  const keyOf = r => rulesOf(r).wall ? 'hw' : 'h';
   const komiOf = r => ENVK != null ? ENVK : KOMIS[keyOf(r)];
   // the score: black's points against white's + komi for black — { b, w, komi, diff (black − white, komi in), winner 1 / 2 / 0 }
   // a sweep (2026-12-08, the player): when only one colour is left on the board, that colour has won, there and then
