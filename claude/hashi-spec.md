@@ -128,4 +128,7 @@ URL: https://core-calmdust.github.io/aicoding/hashi/ ／ 2026-12-04 ALPHA 公開
 ## ヒストリア（2026-12-08）
 
 - `atlas/historia/{s,14言語}/hashi.json`（生成元 `hashi/tools/historia-src.py`）。案内はカワウソ（av/otter-0）。図は `hashi` 型（島の数字は橋から生成時に計算、島は橋の上に描く）。
+
+## トップページの絵（2026-12-08）
+
 - **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/hashi.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（ラグーンの海、LEVEL 14 の 10×12 を左上から7割の島まで答えの橋）。作り方は `hashi/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js hashi`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/hashi.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。
