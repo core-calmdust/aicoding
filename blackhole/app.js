@@ -681,16 +681,16 @@ function sideInfo() {
   const el = $('#pSide'); if (!el || !G) return;
   const pk = palKey(), c = HB.stops(DB.theme, pk, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(palName(pk))}</span></div>`;
-  if (G.par) { const gl = HE.goals(G.par); h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${esc(rays(gl.s3))}</b><span class="psm" id="pParM"><i></i></span></div>`; }
-  h += `<div class="psbox"><small>${esc(t('p.box'))}</small><b><span class="nw">${esc(t('h.box', { w: G.P.W, h: G.P.H }))} ·</span> <span class="nw">${esc(t('h.holes', { n: G.P.n }))}</span></b></div>`;
+  if (G.par) { const gl = HE.goals(G.par); h += `<div class="psbox ps-par"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${esc(rays(gl.s3))}</b><span class="psm" id="pParM"><i></i></span></div>`; }
+  h += `<div class="psbox ps-map"><small>${esc(t('p.box'))}</small><b><span class="nw">${esc(t('h.box', { w: G.P.W, h: G.P.H }))} ·</span> <span class="nw">${esc(t('h.holes', { n: G.P.n }))}</span></b></div>`;
   if (G.mode === 'stage') {
     const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
-    h += `<div class="psbox"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    h += `<div class="psbox ps-lv"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
     // all five techniques in their fixed order, the ones this level does not use dimmed — the card is the same on every stage
     const rs = RULES_OF(G.l);
-    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${['h', 'b', 'r', 'm', 'k'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
-    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
+    h += `<div class="psbox ps-tech"><small>${esc(t('p.tech'))}</small><div class="pstech">${['h', 'b', 'r', 'm', 'k'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
+    h += `<div class="psbox ps-cl"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox ps-day"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
 }
