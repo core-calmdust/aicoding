@@ -472,6 +472,9 @@
 .msov{padding:24px}
 .msx{top:24px;inset-inline-end:24px;width:46px;height:46px;font-size:20px}
 .msp{width:min(1180px,100%);height:min(780px,calc(100dvh - 48px));flex-direction:row;border-radius:32px}
+/* (2026-12-09 ユーザー「右上の×のせいで中のボックスが短くなる」) the × sits ON the panel's corner, half outside: the page's band runs to the right edge */
+.msp{overflow:visible}.msside{overflow:hidden;border-start-start-radius:29px;border-end-start-radius:29px}.msmain{overflow:hidden;border-start-end-radius:29px;border-end-end-radius:29px}
+.msx{top:-18px;inset-inline-end:-18px;width:50px;height:50px;background:#fff;box-shadow:0 4px 0 rgba(120,90,40,.22),0 10px 22px -8px rgba(60,30,0,.55)}
 .msside{width:290px;padding:22px 16px 18px;background:linear-gradient(180deg,var(--tc2),#fffaf0 75%);border-inline-end:2px solid #f1e6cf}
 .mshd{flex-direction:column;text-align:center;gap:6px;padding:0 0 14px}
 .mshd .pic{width:112px;height:112px}
@@ -495,7 +498,7 @@
 .msready span{display:flex;flex-direction:column;line-height:1.25}.msready small{font-size:12px;font-weight:900;color:#a07a48}.msready b{font-size:22px;font-weight:900;color:#c4500a}
 .msready:not(.on){filter:saturate(.3);opacity:.75}
 .msmain{min-width:0}
-.mshero{margin:22px 0 0;margin-inline:24px 84px;padding:16px 20px;gap:16px;border-radius:24px}
+.mshero{margin:22px 0 0;margin-inline:24px 24px;padding:16px 20px;gap:16px;border-radius:24px}
 .mshero .hic{width:64px;height:64px;font-size:36px;border-radius:18px}.mshero .hic img{border-radius:16px}
 .mshero .ht>b{font-size:26px}.mshero .hk{font-size:13.5px}.mshero .pips{font-size:16px}
 .msring{width:84px;height:84px}.msring::before{inset:7px}.msring b{font-size:28px;transform:translateY(-7px)}.msring small{bottom:14px;font-size:14px}

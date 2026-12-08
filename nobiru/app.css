@@ -3068,3 +3068,14 @@ html body .zkx .hsk-pick .hsk-nm{font-family:'DotGothic16','Jost',sans-serif}
   html body .zkx .hsk-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
 }
 @media (max-width:899px){.zkb .axring{display:none}}
+/* (2026-12-09 ユーザー「右上の×のせいで中のボックスが短くなる」) PC: the × sits on the window's corner, half outside, like the portal's missions —
+   the band runs to the right edge */
+@media (min-width:900px){
+  html body .modal.axm:not(#z){overflow:visible!important}
+  html body .modal.axm .mxbar{top:-24px;inset-inline-end:-24px}
+  html body .modal.axm .axband{margin-inline-end:0}
+}
+@media (min-width:900px){
+  html body .modal.axm .mclose{width:48px!important;height:48px!important;margin:0!important;border-style:solid!important;border-width:0!important;border-image:var(--bx-solid) 4 fill / 12px / 0 stretch!important;filter:drop-shadow(0 4px 6px rgba(0,30,60,.25))}
+}
+@media (min-width:900px){html body .modal.axm .axbody{margin-bottom:14px}}
