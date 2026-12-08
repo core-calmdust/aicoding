@@ -2768,8 +2768,25 @@ html body .clearov .cact:has(.cshr){background:linear-gradient(180deg,transparen
    letters, cards and the boards' canvases, which draw at the zoomed size). The play screen already fills the window and is left as
    it is. The rule course grows its dialog to k × (1100 × 740) within the window: the words' column is zoomed, the board's stage is not
    (the board measures itself and simply gets more room). */
-html.pcz .hwrap,html.pcz .lwrap,html.pcz .lbar{zoom:var(--pcz)}
-html.pcz .mw:not(.rw)>.modal:not(.vtw){zoom:var(--pcz);max-height:calc((100svh - 32px) / var(--pcz))}
 html.pcz .rw .modal.rmodal{width:min(calc(1100px * var(--pcz0)),100%);height:min(calc(740px * var(--pcz0)),calc(100svh - 32px))}
-html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.pcz .hfr-replay{zoom:var(--pcz0)}
+html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.pcz .hfr-replay{zoom:min(var(--pcz0),1.25)}
 html.pcz .hfr-board{width:min(100cqw - 64px,100cqh - 112px * var(--pcz0),620px * var(--pcz0))}html.pcz .is-intro .hfr-board,html.pcz .is-fin .hfr-board{width:min(100cqw - 96px,100cqh - 120px,460px * var(--pcz0))}
+
+/* (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい」「単純に拡大されてるように見えて奇妙」) a big PC screen: not magnified —
+   the page spreads out. 1500px+: a little wider; 1800px+: the right side's daily view becomes three columns (today's puzzles | calendar | ranking over
+   the near achievements), the stage grid gains columns, and the records' boxes sit two abreast. */
+@media (min-width:1500px) and (hover:hover) and (pointer:fine){
+  html body .hwrap:not(#z){max-width:min(1760px,calc(100vw - 120px))!important;grid-template-columns:320px minmax(0,1fr)!important}
+}
+@media (min-width:1800px) and (hover:hover) and (pointer:fine){
+  html body .hwrap:not(#z){max-width:min(2200px,calc(100vw - 160px))!important;grid-template-columns:340px minmax(0,1fr)!important;column-gap:28px!important}
+  html body #dailyP:not(#z){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.95fr);gap:16px;align-items:stretch}
+  html body #dailyP>.dcols:not(#z){display:contents}
+  html body #dailyP .dmain{grid-column:1;margin:0!important}
+  html body #dailyP .dcalc{grid-column:2;margin:0!important}
+  html body #dailyP .dlow:not(#z){grid-column:3;grid-row:1;margin:0!important;grid-template-columns:minmax(0,1fr);align-content:start}
+  html body #dailyP .dlow .dsec+.dsec{border-inline-start:0;padding-inline-start:0;border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+  html body .stg .lvgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  html body .tabs button{font-size:var(--fs-3)}
+  html body .dtop h3{font-size:22px}
+}
