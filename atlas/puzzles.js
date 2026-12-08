@@ -10,42 +10,14 @@
      shogi 詰将棋:      every move must be a check; the defender answers from the stored line while the player follows
                       it (composed problems), otherwise the engine's tsumeDefend; mating within the count solves it.
    Contract: AtlasPuzzles.has(id) · AtlasPuzzles.start(ctx) → { stop(), panel }
+   (2026-12-09) The home page loads only atlas/puzzles-core.js (has, the guides G, DAILY, done); this file comes when a board is on
+   show or a puzzle is wanted (AtlasPuzzles.load()), and adds start / sets / cats / book to the same AtlasPuzzles.
    ctx = { id, Table3D, lang, t, el, panel (DOM host), adapter (Atlas3D[id]), onExit() }
    ===================================================================== */
 (function () {
   'use strict';
   const STAGE = 10, UNLOCK = 6;   // shared/pzbook.js: puzzles come in stages of 10; 6 cleared opens the next stage
-  const G = {
-    chess: { guide: '../images/atlas/g-knight.webp', name: { ja: 'ナイトン', en: 'Knighton', zh: '奈顿', ko: '나이톤', es: 'Caballón', fr: 'Chevalou', pt: 'Cavalinho', de: 'Springolin', hi: 'नाइटन', ar: 'فارسون', ru: 'Найтон', 'zh-TW': '奈頓', id: 'Knighton', tr: 'Knighton' } },
-    reversi: { guide: '../images/atlas/g-disc.webp', name: { ja: 'リバガメ', en: 'Flipturtle', zh: '翻翻龟', ko: '리바거북', es: 'Tortugavuelta', fr: 'Tortuflip', pt: 'Tartavira', de: 'Wendekröte', hi: 'पलटकछुआ', ar: 'سلحفاة القلب', ru: 'Перевертуша', 'zh-TW': '翻翻龜', id: 'Kurakura Balik', tr: 'Çevirkaplumbağa' } },
-    shogi: { guide: '../images/atlas/g-shogi.webp', name: { ja: 'ショウギツネ', en: 'Shogitsune', zh: '将棋狐', ko: '쇼기여우', es: 'Shogizorro', fr: 'Shogirenard', pt: 'Shogiraposa', de: 'Shogifuchs', hi: 'शोगी लोमड़ी', ar: 'ثعلب الشوغي', ru: 'Сёгицунэ', 'zh-TW': '將棋狐', id: 'Shogitsune', tr: 'Shogitsune' } },
-    gomoku: { guide: '../images/atlas/g-stone.webp', name: { ja: 'ゴイシペン', en: 'Stoneguin', zh: '棋石企鹅', ko: '바둑돌펭', es: 'Pingüipiedra', fr: 'Pingopierre', pt: 'Pinguipedra', de: 'Steinguin', hi: 'स्टोनगुइन', ar: 'بطريق الحجر', ru: 'Стоунгвин', 'zh-TW': '棋子企鵝', id: 'Stoneguin', tr: 'Stoneguin' } },
-    go: { guide: '../images/atlas/g-stone.webp', name: { ja: 'ゴイシペン', en: 'Stoneguin', zh: '棋石企鹅', ko: '바둑돌펭', es: 'Pingüipiedra', fr: 'Pingopierre', pt: 'Pinguipedra', de: 'Steinguin', hi: 'स्टोनगुइन', ar: 'بطريق الحجر', ru: 'Стоунгвин', 'zh-TW': '棋子企鵝', id: 'Stoneguin', tr: 'Stoneguin' } },
-    hex: { guide: '../images/atlas/g-stone.webp', name: { ja: 'ゴイシペン', en: 'Stoneguin', zh: '棋石企鹅', ko: '바둑돌펭', es: 'Pingüipiedra', fr: 'Pingopierre', pt: 'Pinguipedra', de: 'Steinguin', hi: 'स्टोनगुइन', ar: 'بطريق الحجر', ru: 'Стоунгвин', 'zh-TW': '棋子企鵝', id: 'Stoneguin', tr: 'Stoneguin' } },
-    checkers: { guide: '../images/atlas/g-crab.webp', name: { ja: 'チェッカニ', en: 'Checkrab', zh: '跳棋蟹', ko: '체카니', es: 'Checkrab', fr: 'Checkrab', pt: 'Checkrab', de: 'Checkrab', hi: 'चेकरैब', ar: 'تشيكراب', ru: 'Чекраб', 'zh-TW': '跳棋蟹', id: 'Checkrab', tr: 'Checkrab' } },
-    janggi: { guide: '../images/atlas/av/jangpanda-1.webp', name: {"ja":"チャンギパンダ","en":"Janggipanda","zh":"棋盘团团","zh-TW":"棋盤團團","ko":"장기판다","es":"Janggipanda","fr":"Janggipanda","pt":"Janggipanda","de":"Janggipanda","hi":"जांगीपांडा","ar":"جانغيباندا","ru":"Чангипанда","id":"Janggipanda","tr":"Janggipanda"} },   // (the janggi guide = atlas/rules/janggi.js: チャンギパンダ, 2026-12-05)
-    xiangqi: { guide: '../images/atlas/g-shogi.webp', name: { ja: 'ショウギツネ', en: 'Shogitsune', zh: '将棋狐', ko: '쇼기여우', es: 'Shogizorro', fr: 'Shogirenard', pt: 'Shogiraposa', de: 'Shogifuchs', hi: 'शोगी लोमड़ी', ar: 'ثعلب الشوغي', ru: 'Сёгицунэ', 'zh-TW': '將棋狐', id: 'Shogitsune', tr: 'Shogitsune' } },   // (the xiangqi guide is the shogi fox, as atlas/rules/xiangqi.js)
-    backgammon: { guide: '../images/atlas/g-dice.webp', name: {"ja":"ダイスン","en":"Dicepup","zh":"骰子汪","ko":"다이슨","es":"Dicepup","fr":"Dicepup","pt":"Dicepup","de":"Dicepup","hi":"डाइसपप","ar":"دايس باب","ru":"Дайспап","zh-TW":"骰子汪","id":"Dicepup","tr":"Dicepup"} },
-    senet: { noPz: true, guide: '../images/atlas/av/camel-2.webp', name: {"ja":"セティ","en":"Seti","zh":"塞提","ko":"세티","es":"Seti","fr":"Seti","pt":"Seti","de":"Seti","hi":"सेती","ar":"سيتي","ru":"Сети","zh-TW":"塞提","id":"Seti","tr":"Seti"} },   // (senet: セティ, the rules tour's camel, guides the 3D lessons; no puzzles — addendum 2026-11-24)
-    patolli: { noPz: true, guide: '../images/atlas/g-dice.webp', name: {"ja":"ダイスン","en":"Dicepup","zh":"骰子汪","ko":"다이슨","es":"Dicepup","fr":"Dicepup","pt":"Dicepup","de":"Dicepup","hi":"डाइसपप","ar":"دايس باب","ru":"Дайспап","zh-TW":"骰子汪","id":"Dicepup","tr":"Dicepup"} },   // (patolli: ダイスン, the rules tour's guide, leads the 3D lessons; no puzzles — addendum 2026-11-24)
-    ur: { noPz: true, guide: '../images/atlas/g-dice.webp', name: {"ja":"ダイスン","en":"Dicepup","zh":"骰子汪","ko":"다이슨","es":"Dicepup","fr":"Dicepup","pt":"Dicepup","de":"Dicepup","hi":"डाइसपप","ar":"دايس باب","ru":"Дайспап","zh-TW":"骰子汪","id":"Dicepup","tr":"Dicepup"} },   // (ur: ダイスン guides the 3D lessons; no puzzles for the dice-race games — addendum 2026-11-24)
-    connect4: { guide: '../images/atlas/g-plop.webp', name: { ja: 'ポトンウサ', en: 'Plopbun', zh: '叮咚兔', 'zh-TW': '叮咚兔', ko: '포통우사', es: 'Plopbun', fr: 'Plopbun', pt: 'Plopbun', de: 'Plopbun', hi: 'प्लॉपबन', ar: 'بلوب بن', ru: 'Плопбан', id: 'Plopbun', tr: 'Plopbun' } },
-    mancala: { guide: '../images/atlas/g-gem.webp', name: {"ja": "マンカラビ", "en": "Gembeetle", "zh": "宝石甲虫", "ko": "보석풍뎅이", "es": "Escarabajoya", "fr": "Scarabijou", "pt": "Besourojoia", "de": "Juwelkäfer", "hi": "रत्नू भौंरा", "ar": "خنفوس الجواهر", "ru": "Джембитл", "zh-TW": "寶石甲蟲", "id": "Gembeetle", "tr": "Gembeetle"} },
-    dots: { guide: '../images/atlas/g-dot.webp', name: { ja: 'ハコピヨ', en: 'Boxchick', zh: '方块小鸡', 'zh-TW': '方塊小雞', ko: '하코피요', es: 'Boxchick', fr: 'Boxchick', pt: 'Boxchick', de: 'Boxchick', hi: 'बॉक्सचिक', ar: 'بوكس تشيك', ru: 'Боксчик', id: 'Boxchick', tr: 'Boxchick' } },
-    morris: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },
-    tafl: { guide: '../images/atlas/g-puffin.webp', name: { ja: 'タフリン', en: 'Taflin', zh: '塔芙林', 'zh-TW': '塔芙林', ko: '타플린', es: 'Taflín', fr: 'Taflin', pt: 'Taflin', de: 'Taflin', hi: 'टैफ़लिन', ar: 'تافلين', ru: 'Тафлин', id: 'Taflin', tr: 'Taflin' } },
-    amazons: { guide: '../images/atlas/av/frog-0.webp', name: { ja: 'ケロ', en: 'Kero', zh: '呱呱', 'zh-TW': '呱呱', ko: '케로', es: 'Kero', fr: 'Kero', pt: 'Kero', de: 'Kero', hi: 'केरो', ar: 'كيرو', ru: 'Керо', id: 'Kero', tr: 'Kero' } },
-    fanorona: { guide: '../images/atlas/g-crab.webp', name: {"ja":"チェッカニ","en":"Checkrab","zh":"跳棋蟹","zh-TW":"跳棋蟹","ko":"체카니","es":"Checkrab","fr":"Checkrab","pt":"Checkrab","de":"Checkrab","hi":"चेकरैब","ar":"تشيكراب","ru":"Чекраб","id":"Checkrab","tr":"Checkrab"} },   // (the guide of atlas/rules/fanorona.js)
-    agon: { guide: '../images/atlas/g-gold.webp', name: {"ja":"キンダイスン","en":"Goldpup","zh":"金骰子汪","zh-TW":"金骰子汪","ko":"킨다이슨","es":"Goldpup","fr":"Goldpup","pt":"Goldpup","de":"Goldpup","hi":"गोल्डपप","ar":"غولد باب","ru":"Голдпап","id":"Goldpup","tr":"Goldpup"} },   // (the guide of atlas/rules/agon.js)
-    uttt: { guide: '../images/atlas/av/slaton-1.webp', name: { ja: 'スレートン', en: 'Slaton', zh: '石板板', 'zh-TW': '石板板', ko: '슬레이톤', es: 'Slaton', fr: 'Slaton', pt: 'Slaton', de: 'Slaton', ru: 'Слейтон', tr: 'Slaton', id: 'Slaton', hi: 'स्लेटन', ar: 'سليتون' } },   // (スレートン, the guide of atlas/rules/uttt.js — 2026-12-05 2nd pass, was レンジリル)
-    breakthrough: { guide: '../images/atlas/av/goaltan-1.webp', name: { ja: 'ゴールタン', en: 'Goaltan', zh: '终点格格', 'zh-TW': '終點格格', ko: '고루탄', es: 'Goaltan', fr: 'Goaltan', pt: 'Goaltan', de: 'Goaltan', ru: 'Голтан', tr: 'Goaltan', id: 'Goaltan', hi: 'गोलटन', ar: 'غولتان' } },   // (ゴールタン, the guide of atlas/rules/breakthrough.js — 2026-12-05 2nd pass, was ビショパカ)
-    latrunculi: { guide: '../images/atlas/av/pawn-0.webp', name: { ja: 'ポンメェ', en: 'Pawnlamb', zh: '小兵咩', 'zh-TW': '小兵咩', ko: '폰메', es: 'Pawnlamb', fr: 'Pawnlamb', pt: 'Pawnlamb', de: 'Pawnlamb', hi: 'पॉनलैंब', ar: 'باون لامب', ru: 'Понлэмб', id: 'Pawnlamb', tr: 'Pawnlamb' } },   // (ポンメェ, the guide of atlas/rules/latrunculi.js)
-    ugolki: { guide: '../images/atlas/g-owl.webp', name: { ja: 'モリフク', en: 'Millowl', zh: '方阵猫头鹰', 'zh-TW': '方陣貓頭鷹', ko: '모리후쿠', es: 'Millowl', fr: 'Millowl', pt: 'Millowl', de: 'Millowl', hi: 'मिलआउल', ar: 'ميل أول', ru: 'Миллоул', id: 'Millowl', tr: 'Millowl' } },   // (モリフク, the guide of atlas/rules/ugolki.js)
-    konane: { guide: '../images/atlas/av/papamoo-1.webp', name: {"ja":"パパモー","en":"Papamoo","zh":"石盘哞哞","zh-TW":"石盤哞哞","ko":"파파모","es":"Papamoo","fr":"Papamoo","pt":"Papamoo","de":"Papamoo","hi":"पापामू","ar":"بابامو","ru":"Папаму","id":"Papamoo","tr":"Papamoo"} },   // (the guide of atlas/rules/konane.js: パパモー, 2026-12-05)
-    foxgeese: { guide: '../images/atlas/av/duck-0.webp', name: {"ja":"ドミダック","en":"Dominoduck","zh":"骨牌鸭鸭","zh-TW":"骨牌鴨鴨","ko":"도미닥","es":"Dominoduck","fr":"Dominoduck","pt":"Dominoduck","de":"Dominoduck","hi":"डोमिनोडक","ar":"دومينو دك","ru":"Доминоутка","id":"Dominoduck","tr":"Dominoduck"} },   // (the guide of atlas/rules/foxgeese.js)
-    diamond: { guide: '../images/atlas/av/marble-1.webp', name: { ja: 'ビーダマライム', en: 'Marblob', zh: '弹珠咕噜', 'zh-TW': '彈珠咕嚕', ko: '비다마라이무', es: 'Marblob', fr: 'Marblob', pt: 'Marblob', de: 'Marblob', hi: 'मार्बलॉब', ar: 'ماربلوب', ru: 'Марблоб', id: 'Marblob', tr: 'Marblob' } },   // (the guide of atlas/rules/diamond.js)
-    peg: { guide: '../images/atlas/av/marble-2.webp', name: { ja: 'ビーユ', en: 'Bille', zh: '比尤', ko: '비유', es: 'Bille', fr: 'Bille', pt: 'Bille', de: 'Bille', hi: 'बिय', ar: 'بيّ', ru: 'Бий', 'zh-TW': '比尤', id: 'Bille', tr: 'Bille' } },
-  };
+  const P0 = window.AtlasPuzzles, G = P0.G;   // the guides (atlas/puzzles-core.js, loaded by the page before this file)
   // the guide's lines ({n}, {c}, {a}, {b}: filled in; arrays: one is picked at random)
   const TX = {
     ja: { hint: 'ヒント', again: 'もう一度', next: 'つぎの問題', setMate: '{n}手メイト', setTac: '戦術 {a}–{b}', white: '白', black: '黒',
@@ -1368,7 +1340,7 @@
   };
   /* ---------- the daily puzzles: the same problem of the day as the full games, and their streak record ---------- */
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const DAILY = { diamond: { d1: 'aicoding-diamond-daily' }, dots: { d1: 'dots-daily-v1' }, morris: { d1: 'aicoding-morris-daily' }, mancala: { d1: 'aicoding-mancala-v1-daily' }, tafl: { d1: 'aicoding-tafl-daily' }, connect4: { d1: 'aicoding-connect4-v2-daily' }, amazons: { d1: 'aicoding-amazons-daily' }, hex: { d1: 'aicoding-hex-daily' }, backgammon: { d1: 'aicoding-backgammon-v2-daily' }, xiangqi: { d1: 'aicoding-xiangqi-daily' }, janggi: { d1: 'aicoding-janggi-daily' }, foxgeese: { d1: 'aicoding-foxgeese-daily' }, konane: { d1: 'aicoding-konane-daily' }, ugolki: { d1: 'aicoding-ugolki-daily' }, latrunculi: { d1: 'aicoding-latrunculi-daily' }, breakthrough: { d1: 'aicoding-breakthrough-daily' }, uttt: { d1: 'aicoding-uttt-daily' }, agon: { d1: 'aicoding-agon-daily' }, fanorona: { d1: 'aicoding-fanorona-daily' }, checkers: { d1: 'aicoding-checkers-daily' }, go: { d1: 'aicoding-go-daily' }, reversi: { d1: 'reversi-emerald-daily' }, chess: { d1: 'aicoding-chess-daily' }, shogi: { d1: 'shogi-kaya-daily', d2: 'shogi-kaya-daily-easy' }, peg: { d1: 'aicoding-peg-daily', d2: 'aicoding-peg-daily' } };
+  const DAILY = P0.DAILY;
   function dailyPick(id, which) {
     const B = BOOK[id], now = new Date(), date = ymd(now), wd = now.getDay(), day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
     if (id === 'reversi') {   // (reversi/index.html dailyPick: Mon–Tue level 2, Wed–Thu 3, Fri–Sat 4, Sun 5)
@@ -3398,10 +3370,5 @@
   // full game lists them (pinned old / new versions), the daily picks
   const book = id => loadBook(id).then(B => ({ sets: B.sets(), data: B.data, problems: i => id === 'shogi' ? B.list(B.data.sets[i], B.stars()) : id === 'peg' ? B.data.themes[i].list : B.data.levels[i].puzzles, daily: w => dailyPick(id, w), LAST: B.LAST, DAILY: DAILY[id] }));
   // today's puzzle solved? (the card's ✓, 2026-11-13) — the full games' own daily stores
-  function done(id, which, date) {   // (date 'YYYY-MM-DD': that day's — the home's 今日の一問 claims yesterday's too, 2026-12-01)
-    const D = DAILY[id]; if (!D) return false; const k = D[which] || D.d1, o = store.get(k, null) || {}, today = date || ymd(new Date());
-    if (id === 'peg' && which === 'd2') return !!(o.easy && o.easy[today]);
-    return !!(o.days && o.days[today]);
-  }
-  window.AtlasPuzzles = { has: id => !!G[id] && !G[id].noPz, start, G, sets: setsOf, cats: catsOf, book, done, dailyIds: Object.keys(DAILY) };   // (G: the guides — atlas/lessons3d.js too)
+  Object.assign(P0, { lite: false, ready: true, start, sets: setsOf, cats: catsOf, book });   // (atlas/puzzles-core.js made AtlasPuzzles: has, G, DAILY, done, dailyIds)
 })();

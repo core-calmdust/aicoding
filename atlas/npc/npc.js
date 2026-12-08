@@ -27,7 +27,8 @@
   const fresh = a => { if (!a || !a.length) return ''; const c = a.filter(x => !said.includes(x)), x = pick(c.length ? c : a); said.push(x); if (said.length > 6) said.shift(); return x; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // ensure(lang, game): the talk's language files; with a game, also that game's own boss voices (see voices below)
-  function ensure(lang, game) {
+  // (o.ahead: fetched ahead in idle time, nobody talking yet — t4/ (the large extra chatter, 350–500 KB) waits for a real talk, 2026-12-09)
+  function ensure(lang, game, o) {
     const need = [];
     if (!A.BOSSES) need.push(load(BASE + 'roster.js?v=' + V));
     if (!window.AtlasArt) need.push(load(ATLAS + 'art.js?v=28').catch(() => {}));
@@ -35,7 +36,7 @@
       .then(() => voices(lang, game))
       .then(() => load(BASE + 't2/' + lang + '.js?v=' + V).catch(() => {}))   // more lines + the watchers' own ways of talking (t2/, where there is one)
       .then(() => load(BASE + 't3/' + lang + '.js?v=' + V).catch(() => {}))   // the Atlamo's chatter: their own lines, more trivia, days of the year (t3/)
-      .then(() => { load(BASE + 't4/' + lang + '.js?v=' + V).catch(() => {}); });   // …and a great deal more of it (t4/, large: comes in the background, added when it arrives)
+      .then(() => { if (!(o && o.ahead)) load(BASE + 't4/' + lang + '.js?v=' + V).catch(() => {}); });   // …and a great deal more of it (t4/, large: comes in the background, added when it arrives)
   }
   // a game's own boss voices (2026-12-05): bosses with a voice of their own (roster v: e.g. golf1–golf7, not one of the shared
   // voices of t/<lang>.js) have it in npc/v/<lang>/<game>.js, one small file per game and language — AtlasNPC.gameVoice(lang,

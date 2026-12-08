@@ -68,6 +68,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
+  // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
   const IDS = new Set('blackhole golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
@@ -1224,5 +1225,7 @@
     return `<svg class="dg${bigOne ? ' big' : ''}" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" dir="ltr" aria-hidden="true" style="--ln:${line}"><defs><marker id="hsArr2" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 1 9 5 0 9z" fill="#d8423a"/></marker></defs>${out.join('')}${body}</svg>`;
   }
 
-  window.Historia = { sync, open, has, hooks: h => { hk = h; }, close: () => close(), go, fit, get on() { return on; }, _diag: diag, get _bgm() { return bgm; } };
+  const api = { sync, open, has, hooks: h => { hk = h; }, close: () => close(), go, fit, get on() { return on; }, _diag: diag, get _bgm() { return bgm; } };
+  // (2026-12-09) the portal page holds a light Historia (atlas/index.html) that loads this file when it is first wanted: hand it the real one
+  if (window.Historia && Historia._attach) Historia._attach(api); else window.Historia = api;
 })();
