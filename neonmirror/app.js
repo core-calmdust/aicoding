@@ -646,8 +646,17 @@ function fitFrame(P) {
     // fw + fw·k = the free height (k measured at a trial width); never wider than the window allows
     fw = Math.floor(Math.min(aw, 1270)); pl.style.setProperty('--fw', fw + 'px');
     const k = ($('.pleft').offsetHeight + $('.pctl').offsetHeight) / fw, room = free() + $('.pleft').offsetHeight + $('.pctl').offsetHeight;
-    fw = Math.floor(Math.max(320, Math.min(aw, room / (1 + k))));
-    pl.style.setProperty('--fw', fw + 'px'); fh = Math.min(fw, Math.floor(free()));
+    // (2026-12-09 ユーザー「盤の横幅を上下のボックスと合わせて良い」) the kit under the grid takes its own band, so the area is the
+    // square plus that band: the grid then fills the strips' width instead of shrinking to make room for the kit
+    const kh = ($('#pKit') && $('#pKit').offsetHeight) ? $('#pKit').offsetHeight + 12 : 0;
+    fw = Math.floor(Math.max(320, Math.min(aw, (room - kh) / (1 + k))));
+    // the strips' text wraps more at a narrower width (their height is not a fixed share): of the widths the window allows, the one
+    // that gives the grid the most room — the narrowest of those within 2 % of it, so the grid is as wide as the strips where it can be
+    const side = f => { pl.style.setProperty('--fw', f + 'px'); return Math.min(f, room - kh - $('.pleft').offsetHeight - $('.pctl').offsetHeight); };
+    const hi = Math.floor(Math.min(aw, 1270)), cand = [];
+    for (let f = hi; f >= 320; f -= 16) cand.push([f, side(f)]);
+    if (cand.length) { const best = Math.max(...cand.map(c => c[1])); fw = cand.filter(c => c[1] >= best * .98).reduce((a, c) => c[0] < a ? c[0] : a, hi); }
+    pl.style.setProperty('--fw', fw + 'px'); fh = Math.min(fw + kh, Math.floor(free()));
   } else if (PCW.matches) { fw = Math.floor(Math.min(aw, ah * 1.4)); fh = Math.floor(ah); }
   else { fw = aw; fh = ah; }
   ah = fh; aw = fw;
@@ -670,16 +679,16 @@ function sideInfo() {
   const el = $('#pSide'); if (!el || !G) return;
   const c = HB.stops(DB.theme, G.pal, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   let h = `<div class="psc"><i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(t('pal.' + HB.PALETTES[G.pal].k))}</span></div>`;
-  if (G.par) { const gl = HE.goals(G.par); h += `<div class="psbox"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${esc(rays(gl.s3))}</b><span class="psm" id="pParM"><i></i></span></div>`; }
-  h += `<div class="psbox"><small>${esc(t('p.box'))}</small><b><span class="nw">${esc(t('h.box', { w: G.P.W, h: G.P.H }))}</span></b><div class="pskit">${HE.invList(G.P).map(([k, n]) => `<span class="nw">${KIT_IC[k]}${esc(t('k.' + k))} ×${n}</span>`).join('')}</div></div>`;
+  if (G.par) { const gl = HE.goals(G.par); h += `<div class="psbox ps-par"><small>${esc(t('c.par'))}</small><b class="num" id="pPar2">${esc(rays(gl.s3))}</b><span class="psm" id="pParM"><i></i></span></div>`; }
+  h += `<div class="psbox ps-map"><small>${esc(t('p.box'))}</small><b><span class="nw">${esc(t('h.box', { w: G.P.W, h: G.P.H }))}</span></b><div class="pskit">${HE.invList(G.P).map(([k, n]) => `<span class="nw" title="${esc(t('k.' + k))}">${KIT_IC[k]}<em>${esc(t('k.' + k))}</em> ×${n}</span>`).join('')}</div></div>`;
   if (G.mode === 'stage') {
     const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
-    h += `<div class="psbox"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
+    h += `<div class="psbox ps-lv"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
     // all five techniques in their fixed order, the ones this level does not use dimmed — the card is the same on every stage
     const rs = RULES_OF(G.l);
-    h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${['m', 'b', 's', 'c'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
-    h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
+    h += `<div class="psbox ps-tech"><small>${esc(t('p.tech'))}</small><div class="pstech">${['m', 'b', 's', 'c'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
+    h += `<div class="psbox ps-cl"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox ps-day"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
 }
@@ -692,6 +701,7 @@ function ensureBoard() {
     theme: DB.theme, sound: SND, haptics: () => DB.vib, hq: hqOn,
     frame: () => framed(), tool: () => (G && G.tool) || 'm', guide: () => DB.guide !== false,
     botGap: () => { const e = $('#pKit'); return e && e.offsetHeight ? e.offsetHeight + 12 : 0; },
+    onLayout: () => kitFit(),
     topGap: () => { const e = $('#pPal'); return e && e.childElementCount && e.offsetHeight && !LAND_LOW.matches ? e.offsetTop + e.offsetHeight + 8 : 0; },
     topGapW: () => { const e = $('#pPal'); return e && e.offsetWidth && !LAND_LOW.matches ? e.offsetLeft + e.offsetWidth : 0; },
     onMove: (st, ev) => { if (!G || board.puzzle !== G.bp) return;
@@ -743,7 +753,16 @@ function kitBuild() {
   el.classList.toggle('one', kit.length === 1); el.classList.toggle('many', kit.length >= 4);
   el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { G.tool = b.dataset.k; board.picked(); kitDraw(); hideTip(); }; });
   $('#kGuide').onclick = () => { DB.guide = DB.guide === false; save(); kitDraw(); if (board) board.redraw(); tip(t(DB.guide ? 'g.guideOn' : 'g.guideOff'), 2200); };
-  kitDraw();
+  kitDraw(); kitFit();
+}
+// (2026-12-09 ユーザー「盤の横幅を上下のボックスと合わせて良い」) the kit is as wide as the board's plate on every layout, its buttons
+// sharing the width — as large and readable as the controls under it
+function kitFit() {
+  const el = $('#pKit'); if (!el || !G || !board || !board.metrics || !G.bp) return;
+  const M = board.metrics, P = G.bp, pw = M.cell * (P.W + 2 + (P.split ? .5 : 0)) - M.cell * .16;
+  if (pw > 40) el.style.width = Math.round(Math.min(pw, M.W - 12)) + 'px';
+  // a word longer than its button steps down a size or two (never cut)
+  el.querySelectorAll('.kn').forEach(n => { n.style.fontSize = ''; let f = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth + 1 && f > 10.5) { f -= .5; n.style.fontSize = f + 'px'; } });
 }
 function kitDraw() {
   const el = $('#pKit'); if (!el || !G || !board || !board.state || board.puzzle !== G.bp) return;
@@ -949,7 +968,7 @@ function clearedCard() {
     ${G.par ? `<div class="cline sub cpar${late ? ' late' : ''}"><span>${esc(t('c.par'))}</span><b>★★★ ≤ ${gl.s3} · ★★ ≤ ${gl.s2}</b></div>` : ''}
     ${G.mode !== 'daily' && stars < 3 ? `<div class="cnote">${esc(t(G.hintUsed ? 'c.n1' : 'c.n3', { n: gl.s3 }))}</div>` : ''}
     ${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}
-    <div class="cact"><button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
+    <div class="cact">${nxt ? `<button class="btn ghost" id="cHomeL">${esc(t('home'))}</button>` : `<button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>`}${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; document.body.classList.add('clr'); requestAnimationFrame(() => ov.classList.add('on')); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
@@ -961,7 +980,8 @@ function clearedCard() {
   const go = () => { autoT = 0; const mw = document.getElementById('mw'); if (ov.hidden || !G || G !== G0 || G.bp !== P0 || document.body.dataset.screen !== 'play' || document.hidden || (mw && !mw.hidden)) return; closeClear(); if (G.mode === 'stage') { if (nxt) { if (nxt[0] !== G.l) levelIntro(nxt[0], () => { if (document.body.dataset.screen === 'play' && G === G0) play(nxt[0], nxt[1]); }); else play(nxt[0], nxt[1]); } } else playDaily(nxt); };
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
-  $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
+  if ($('#cHomeL')) $('#cHomeL').onclick = () => { closeClear(); goHome(); };   // (2026-12-09 ユーザー「もう一度ではなくホームボタンに（共通）」: 次へがあるときは左にホーム、最後の面だけもう一度)
+  if ($('#cAgain')) $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
   // (2026-12-05 ユーザー「クリア後に上の戻るボタンでホームへ戻れない」) the card's backdrop lets taps through to the header (‹, the
