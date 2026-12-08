@@ -954,12 +954,19 @@
           const q = [s.a[0] + s.d[0] * t - p[0], s.a[1] + s.d[1] * t - p[1], s.a[2] + s.d[2] * t - p[2]], dd = q[0] * q[0] + q[1] * q[1] + q[2] * q[2]; if (dd < best) { best = dd; u = s.s + s.l * t; } }
         if (best <= R * R && y >= 1) { const band = (u + 1) % 9 >= 6, sh = hash(x, y, z) < .25; set(x, y, z, band ? (sh ? white2 : white) : (sh ? orange2 : orange)); }
       }
-      // the head: a ball a little wider than the tube; the face on its front cubes
-      const eye = col(0x1d1726, BODY), cheek = col(0xf2a0b0, BODY), mouth = col(0x6a2f1c, BODY), fin = col(0xfff4ea, BODY);
-      const hc = H.map(Math.floor), front = {};
-      for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) for (let k = -5; k <= 5; k++) { if (i * i + j * j + k * k > HR * HR) continue; set(hc[0] + i, hc[1] + j, hc[2] + k, hash(i, j, k) < .2 ? orange2 : orange); const f = i + ',' + j; if (!(front[f] >= k)) front[f] = k; }
+      // the head: a soft rounded block (a superellipsoid, 9 cubes across) with a flat front, so the face reads as pixel art — wide-set
+      // 2×2 eyes low on the face, each with a white catch-light, rosy 2-cube cheeks under them, a little v smile between (2026-12-08
+      // ユーザー「顔をもう少し可愛く」: the round front had made a snout of the middle column)
+      const eye = col(0x241a2e, BODY), shine = col(0xffffff, BODY), cheek = col(0xf7a6b8, BODY), mouth = col(0x8c3b2c, BODY), fin = col(0xfff4ea, BODY), headC = col(0xf5a066, BODY), headT = col(0xf7a86f, BODY);
+      const hc = H.map(Math.floor), KF = 3, front = {};
+      for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) for (let k = -5; k <= KF; k++) {
+        if (Math.abs(i / 4.6) ** 2.6 + Math.abs(j / 4.4) ** 2.6 + Math.abs(k / 4.2) ** 2.6 > 1) continue;
+        set(hc[0] + i, hc[1] + j, hc[2] + k, j >= 3 ? headT : headC); const f = i + ',' + j; if (!(front[f] >= k)) front[f] = k; }
       const face = (i, j, m) => { const k = front[i + ',' + j]; if (k != null) set(hc[0] + i, hc[1] + j, hc[2] + k, m); };
-      [-2, 2].forEach(i => { face(i, 0, eye); face(i, 1, eye); face(i * 1.5, -1, cheek); }); [-1, 0, 1].forEach(i => face(i, -2, mouth));   // (the icon's face)
+      [-1, 1].forEach(s => { const a = s * 2, b = s * 3;   // eyes at columns ±2..±3, rows -1..0; the catch-light in the upper outer cube
+        face(a, 0, eye); face(b, 0, s < 0 ? shine : eye); face(a, -1, eye); face(b, -1, eye); if (s > 0) face(a, 0, shine), face(b, 0, eye);
+        face(b, -2, cheek); face(s * 4, -2, cheek); });
+      face(-1, -2, mouth); face(1, -2, mouth); face(0, -3, mouth);   // a little v smile between the cheeks
       [-1, 1].forEach(s => { for (let y = 0; y < 3; y++) for (let d = 0; d < 2; d++) set(hc[0] + s * (5 + d), hc[1] - 5 + y - d, hc[2] - 2, fin); });
       // --- mesh it: one geometry per material group, only the faces open to the air, AO from the three cubes round each corner
       const FACES = [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]], [[0, 1, 0], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]],
