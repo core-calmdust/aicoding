@@ -4,7 +4,8 @@
 // seed, so the result is the same every run. Run it again after gen_holes.js makes a hole whose wind came out under the floor.
 const fs = require('fs'), path = require('path'), F = path.join(__dirname, '..', 'holes.js');
 // [min, max] cm/s² for a hole that has less than min — indoors: a draught (level 1); the sea floor: a current; open space: the solar wind
-const FLOOR = { factory: [5, 12], toy: [5, 11], clock: [5, 12], crystal: [5, 12], giant: [5, 11], reef: [9, 22], moon: [5, 10], galaxy: [5, 10] }, DEF = [5, 9];
+// (同日 ユーザー：全体的にもう少し強めに — the floors on the stronger scale: 70·(m/70)^0.7)
+const FLOOR = { factory: [11, 20], toy: [11, 19], clock: [11, 20], crystal: [11, 20], giant: [11, 19], reef: [17, 31], moon: [11, 18], galaxy: [11, 18] }, DEF = [11, 17];
 if (typeof window === 'undefined') global.window = global;
 const src = fs.readFileSync(F, 'utf8'), H = require(F), G = H && H.holes ? H : global.GolfHoles;
 let n = 0;
