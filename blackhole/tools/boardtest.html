@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#ebe8f3}#w{position:absolute;inset:0}canvas{display:block;width:100%;height:100%}</style></head>
+<body><div id="w"><canvas id="cv"></canvas></div>
+<script src="../engine.js"></script><script src="../board.js"></script>
+<script>
+const E = BlackHoleEngine, B = BlackHoleBoard, q = new URLSearchParams(location.search);
+const st = JSON.parse(document.querySelector('script[src="../board.js"]') && '{}');
+const J = E.daily('2026-12-08', q.get('t') || 'h');
+const P = E.parse(J);
+window.board = B.create(document.getElementById('cv'), { theme: q.get('sc') || 'dusk' });
+board.load(P);
+</script></body></html>

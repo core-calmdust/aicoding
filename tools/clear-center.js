@@ -31,6 +31,12 @@ const GAMES = {
     await h.tap(x, y); }),
   nobiru: tab('nobiru', 'NobiApp', { seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, st: { '1-1': { s: 3, t: 4000 } } }, 'NobiApp.play(0, 1)', async h => {
     await h.p.waitForTimeout(600); await h.p.evaluate(() => { const B = NobiApp.board, P = B.puzzle, E = NobiApp.E; for (let i = 1; i < P.sol.length; i++) { if (B.state.path.length > i) continue; B.go(E.dirOf(P, B.state.path[B.state.path.length - 1], P.sol[i])); } }); }),
+  blackhole: tab('blackhole', 'BlackHoleApp', { seenRule: { h: 1, b: 1, r: 1, m: 1, k: 1 } }, 'BlackHoleApp.play(1, 0)', async h => {
+    await h.p.waitForTimeout(600);
+    const q = await h.p.evaluate(() => { const B = BlackHoleApp.board, P = B.puzzle; return { lamp: B.portXY(0), cells: P.A.filter(c => B.state.marks[c] !== 1).map(c => B.cellXY(c)) }; });
+    await h.tap(q.lamp[0], q.lamp[1]); await h.p.waitForTimeout(1300);
+    for (const [x, y] of q.cells) { await h.tap(x, y); await h.p.waitForTimeout(160); }
+    await h.p.waitForTimeout(200); await h.p.evaluate(() => document.getElementById('cCheck').click()); }),
   hashi: tab('hashi', 'HashiApp', { seenRule: { f: 1, l: 1, i: 1, c: 1, t: 1 } }, 'HashiApp.play(1, 0)', async h => {
     await h.p.waitForTimeout(600);
     const mv = await h.p.evaluate(() => { const B = HashiApp.board, P = B.puzzle, m = []; for (let e = 0; e < P.E; e++) for (let v = B.state.br[e]; v < P.sol[e]; v++) m.push([B.nodeXY(P.edges[e].a), B.nodeXY(P.edges[e].b)]); return m; });

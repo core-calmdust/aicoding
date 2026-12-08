@@ -89,6 +89,8 @@
       name: N('はちみつスイーパー', 'Honeycomb Sweeper', '蜂蜜扫雷', '벌집 지뢰찾기', 'Buscaabejas', 'Démineur des ruches', 'Caça-Abelhas', 'Wabensucher', 'शहद स्वीपर', 'كاسحة العسل', 'Медовый сапёр', '蜂蜜踩地雷', 'Penyapu Madu', 'Bal Peteği') },
     { id: 'cube4', cat: 'puzzle', store: ['aicoding-cube4'], href: 'atlas/#games/cube4', only3d: true, color: '#6a2c91', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'mobile'], total: { pz: 180, ls: 8 },   /* (3D専用 2026-11-30: 4×4×4 の立体四目並べ。「Qubic」は商標なので一般名) */
       name: N('立体四目並べ', '3D Four in a Row', '立体四子棋', '입체 사목', 'Cuatro en línea 3D', 'Quatre en ligne 3D', 'Quatro em linha 3D', 'Vier in einer Reihe 3D', '3D चार की कतार', 'أربعة في صف ثلاثية الأبعاد', 'Четыре в ряд 3D', '立體四子棋', 'Empat Berjajar 3D', '3B Dörtlü Dizi') },
+    { id: 'blackhole', cat: 'deduce', store: ['aicoding-blackhole'], href: 'blackhole/', color: '#4a3f8c', alpha: true, released: '2026-12-08', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 600 },   /* (2026-12-08: 縁から光を送り、出かたで隠れたブラックホールを当てる光線探査の推理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/blackhole-spec.md) */
+      name: N('ブラックホールさがし', 'Black Hole Hunt', '寻找黑洞', '블랙홀 찾기', 'Caza de agujeros negros', 'Chasse aux trous noirs', 'Caça aos buracos negros', 'Jagd auf Schwarze Löcher', 'ब्लैक होल की खोज', 'صيد الثقوب السوداء', 'Охота на чёрные дыры', '尋找黑洞', 'Berburu Lubang Hitam', 'Kara Delik Avı') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
       name: N('橋をかけろ', 'Island Bridges', '岛屿连桥', '섬 다리 잇기', 'Puentes entre islas', 'Ponts des îles', 'Pontes entre ilhas', 'Inselbrücken', 'द्वीपों के पुल', 'جسور الجزر', 'Мосты островов', '島嶼連橋', 'Jembatan Pulau', 'Ada Köprüleri') },
     { id: 'nobiru', original: true, cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#f39a5a', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 780 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。2026-12-05 チンアナゴのアナゴンが水族館の砂地をうめる「にょろろんアナゴン」に。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
@@ -294,6 +296,8 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1680, dl: daily('aicoding-hitofude-daily'), ru: rules('hitofude') }; },
     nobiru: () => { const D = J('aicoding-nobiru') || {}, v = Object.values(D.st || {});   // st: 'L-S' → { s, t } (26 × 30)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 780, dl: daily('aicoding-nobiru-daily'), ru: rules('nobiru') }; },
+    blackhole: () => { const D = J('aicoding-blackhole') || {}, v = Object.values(D.st || {});   // st: 'L-S' → { s, t, r } (20 × 30)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 600, dl: daily('aicoding-blackhole-daily'), ru: rules('blackhole') }; },
     hashi: () => { const D = J('aicoding-hashi') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 50), vst: 変わり種 '<rule>-<n>' (5 × 40)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1200, dl: daily('aicoding-hashi-daily'), ru: rules('hashi') }; },
     mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (hive 20 × 30, classic 20 × 30, variants 5 × 30); les: lessons done; daily: aicoding-mines-daily
@@ -647,6 +651,7 @@
     const sg = J('samegame-pop-v1'); if (sg && typeof sg === 'object' && sg.name !== n12) { sg.name = n12; lsSet('samegame-pop-v1', JSON.stringify(sg)); }
     const jb = J('jailbreak-slide-v1'); if (jb && typeof jb === 'object' && jb.name !== n12) { jb.name = n12; lsSet('jailbreak-slide-v1', JSON.stringify(jb)); }
     const nb = J('aicoding-nobiru'); if (nb && typeof nb === 'object' && nb.name !== n12) { nb.name = n12; lsSet('aicoding-nobiru', JSON.stringify(nb)); }
+    const bh = J('aicoding-blackhole'); if (bh && typeof bh === 'object' && bh.name !== n12) { bh.name = n12; lsSet('aicoding-blackhole', JSON.stringify(bh)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
     const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }

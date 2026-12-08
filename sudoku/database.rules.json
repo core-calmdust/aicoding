@@ -280,6 +280,34 @@
         }
       }
     },
+    "blackhole": {
+      "d": {
+        "$date": {
+          ".validate": "$date.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+          "$k": {
+            ".read": "auth != null",
+            ".indexOn": [
+              "q"
+            ],
+            ".validate": "$k === 'e' || $k === 'm' || $k === 'h'",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists() && !data.exists()",
+              ".validate": "newData.hasChildren(['n', 'i', 't', 'r', 'q']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('i').isNumber() && newData.child('i').val() >= 0 && newData.child('i').val() < 1000 && newData.child('t').isNumber() && newData.child('t').val() >= 1500 && newData.child('t').val() <= 86400000 && newData.child('r').isNumber() && newData.child('r').val() >= 1 && newData.child('r').val() <= 99 && newData.child('q').val() === newData.child('r').val() * 100000000 + newData.child('t').val()"
+            }
+          }
+        }
+      },
+      "s": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "s"
+        ],
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['n', 'i', 's']) && newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('i').isNumber() && newData.child('i').val() >= 0 && newData.child('i').val() < 1000 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 3000"
+        }
+      }
+    },
     "nobi": {
       "d": {
         "$date": {
