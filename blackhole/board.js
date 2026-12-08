@@ -35,114 +35,262 @@ const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENE
 // the colours of the light's ways (a detour's two lamps share one): soft, far apart in hue, readable with a dark number
 const PAIR = ['#f2b36b', '#8fc7f2', '#a8dc8f', '#f2a0b6', '#c6a8f0', '#f0d873', '#7fd6cc', '#f0a787', '#b5c0f2', '#d4e48a', '#e9b2e4', '#9fd0a4', '#f5c7a0', '#a6dcef', '#e6c28f', '#c8b6d8'];
 
+// ------------------------------------------------------------------ materials (2026-12-08 ユーザー「ベクター感が強いので、もう少しリッチな
+// 感じに…より質感の良いもの」): the still layer is painted once per size, so it can afford real surfaces — a sky of soft nebulae and dust
+// (domain-warped noise), stars of different warmth with glow, a fine grain over everything; the ring and the lamps as turned, polished
+// brass (a conic sheen, bevels catching the light from the upper left, a groove, a drop shadow); the lamps' faces as domed glass
+// (a deep core, an inner shadow under the rim, light pooled at the bottom, a specular highlight). Nothing new is drawn on the chart:
+// only its surface changes, so it reads exactly as before.
+const NOISE = new Map();
+function lattice(seed, L) { const R = prng(seed), a = new Float32Array(L * L); for (let i = 0; i < a.length; i++) a[i] = R(); return a; }
+function vnoise(a, L, x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const x0 = ((xi % L) + L) % L, y0 = ((yi % L) + L) % L, x1 = (x0 + 1) % L, y1 = (y0 + 1) % L;
+  const p = a[y0 * L + x0], q = a[y0 * L + x1], r = a[y1 * L + x0], s = a[y1 * L + x1];
+  return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v;
+}
+function fbm(a, L, x, y, oct) { let s = 0, w = .5, f = 1, n = 0; for (let k = 0; k < oct; k++) { s += w * vnoise(a, L, x * f + k * 17.3, y * f + k * 9.1); n += w; w *= .5; f *= 2.03; } return s / n; }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mkCanvas = (w, h) => { if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// the nebula of a sky: glowing clouds (drawn with 'screen') and the dark dust across them (drawn over), small pictures scaled up soft
+function nebula(T, seed, mini) {
+  const key = T.name + ':' + seed + (mini ? ':m' : ''); if (NOISE.has(key)) return NOISE.get(key);
+  const C = colOf[T.name], S = mini ? 72 : 176, L = 24, A = lattice(seed * 7919 + 13, L), B = lattice(seed * 104729 + 7, L);
+  const glow = mkCanvas(S, S), dust = mkCanvas(S, S), gg = glow.getContext('2d'), dg = dust.getContext('2d');
+  const gi = gg.createImageData(S, S), di = dg.createImageData(S, S);
+  const sat = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map(v => clamp(m + (v - m) * 1.6, 0, 255)); }, cA = sat(mix(C.line, C.sky1, .2)), cB = sat(mix(C.hole, C.beam, .25)), sc = 3.2 / S;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = i * sc, y = j * sc;
+    const wx = fbm(B, L, x + 3.1, y + 1.7, 3), wy = fbm(B, L, x + 8.3, y + 2.9, 3);
+    const n = fbm(A, L, x + wx * 2.2, y + wy * 2.2, 5), m = fbm(B, L, x * 1.7 - wy * 1.5, y * 1.7 + wx * 1.5, 4);
+    const cl = sstep(.42, .78, n), warm = sstep(.45, .7, wx), k = (j * S + i) * 4;
+    const c = mix(cA, cB, warm * .55);
+    gi.data[k] = c[0]; gi.data[k + 1] = c[1]; gi.data[k + 2] = c[2]; gi.data[k + 3] = Math.round(255 * cl * (.42 + .3 * sstep(.5, .9, n)));
+    const d = sstep(.52, .72, m) * sstep(.3, .6, n);
+    di.data[k] = 4; di.data[k + 1] = 3; di.data[k + 2] = 12; di.data[k + 3] = Math.round(255 * d * .5);
+  }
+  gg.putImageData(gi, 0, 0); dg.putImageData(di, 0, 0);
+  const r = { glow, dust }; if (NOISE.size > 24) NOISE.clear(); NOISE.set(key, r); return r;
+}
+// a fine grain (film, paper): a small tile of noise used as a pattern at the screen's own pixels
+let GRAIN = null;
+function grain(g, x, y, w, h, a) {
+  if (!GRAIN) { const N = 128, c = mkCanvas(N, N), cg = c.getContext('2d'), id = cg.createImageData(N, N), R = prng(99);
+    for (let i = 0; i < N * N; i++) { const v = R() * 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } cg.putImageData(id, 0, 0); GRAIN = c; }
+  const pat = g.createPattern(GRAIN, 'repeat'); if (!pat) return;
+  try { const m = g.getTransform(); if (pat.setTransform && m.a > 0) pat.setTransform(new DOMMatrix().scale(1 / m.a)); } catch (e) {}
+  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.fillStyle = pat; g.fillRect(x, y, w, h); g.restore();
+}
+const rrect = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, w, h); };
+// polished brass along a line: bright where it faces the light, two soft reflections, darker in its turns
+function brassLin(g, C, x0, y0, x1, y1) {
+  const b = g.createLinearGradient(x0, y0, x1, y1), hi = mix(C.ring, [255, 250, 232], .55), lo = mix(C.ring2, [20, 12, 4], .25);
+  b.addColorStop(0, rgb(hi)); b.addColorStop(.14, rgb(C.ring)); b.addColorStop(.3, rgb(mix(C.ring, C.ring2, .6))); b.addColorStop(.46, rgb(mix(C.ring, [255, 245, 220], .32)));
+  b.addColorStop(.62, rgb(C.ring)); b.addColorStop(.8, rgb(lo)); b.addColorStop(.92, rgb(C.ring2)); b.addColorStop(1, rgb(mix(C.ring, [255, 245, 220], .15)));
+  return b;
+}
+// turned brass round a centre (the lamp's bezel): a conic sheen, as a lathe leaves it
+function brassCone(g, C, x, y, r) {
+  if (!g.createConicGradient) return brassLin(g, C, x - r, y - r, x + r, y + r);
+  const b = g.createConicGradient(-Math.PI * .8, x, y), hi = mix(C.ring, [255, 250, 232], .6), lo = mix(C.ring2, [20, 12, 4], .3), md = mix(C.ring, C.ring2, .45);
+  [[0, hi], [.09, C.ring], [.2, md], [.31, lo], [.42, md], [.5, mix(C.ring, [255, 245, 220], .4)], [.58, C.ring], [.7, lo], [.82, md], [.92, C.ring], [1, hi]].forEach(([s, c]) => b.addColorStop(s, rgb(c)));
+  return b;
+}
+
 // ------------------------------------------------------------------ the sky (a still picture per size and scene)
 function paintSky(g, w, h, T, seed, box, opt) {
-  const C = colOf[T.name], R = prng(seed || 7);
+  const C = colOf[T.name], R = prng(seed || 7), mini = !!(opt && opt.mini);
   const lg = g.createLinearGradient(0, 0, w * .3, h);
   lg.addColorStop(0, rgb(C.sky0)); lg.addColorStop(1, rgb(C.sky1));
   g.fillStyle = lg; g.fillRect(0, 0, w, h);
-  // clouds of faint light (painted, big and soft)
-  const n = opt && opt.mini ? 5 : 14;
-  for (let i = 0; i < n; i++) {
-    const x = R() * w, y = R() * h, r = (.18 + R() * .3) * Math.max(w, h), light = R() < .55;
-    const rg = g.createRadialGradient(x, y, 0, x, y, r), c = light ? mix(C.sky1, C.line, .5) : mix(C.sky0, [0, 0, 0], .35);
-    rg.addColorStop(0, rgb(c, light ? .16 : .22)); rg.addColorStop(1, rgb(c, 0));
-    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  // stars: many tiny, a few brighter with a soft cross
-  const m = Math.round(w * h / (opt && opt.mini ? 900 : 520));
+  // the nebula: soft clouds of light, then the dust lanes over them
+  const nb = nebula(T, (seed | 0) % 997, mini);
+  g.save(); g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = mini ? .75 : .9; g.drawImage(nb.glow, 0, 0, w, h);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = mini ? .6 : .85; g.drawImage(nb.dust, 0, 0, w, h);
+  g.restore();
+  // stars: many tiny of different warmth, a few bright ones with a halo and fading spikes
+  const warm = [255, 214, 170], cold = [196, 214, 255];
+  const m = Math.round(w * h / (mini ? 900 : 480));
   for (let i = 0; i < m; i++) {
-    const x = R() * w, y = R() * h, big = R() < .06, a = .25 + R() * .55, s = big ? .9 + R() * .9 : .35 + R() * .5;
-    g.fillStyle = rgb(C.star, a); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
-    if (big && !(opt && opt.mini)) { g.strokeStyle = rgb(C.star, a * .35); g.lineWidth = .6; g.beginPath(); g.moveTo(x - s * 4, y); g.lineTo(x + s * 4, y); g.moveTo(x, y - s * 4); g.lineTo(x, y + s * 4); g.stroke(); }
+    const x = R() * w, y = R() * h, big = R() < .05, a = .22 + R() * .6, s = big ? .9 + R() * 1 : .3 + R() * .55, tt = R();
+    const c = tt < .2 ? mix(C.star, warm, .6) : tt > .78 ? mix(C.star, cold, .6) : C.star;
+    if (big && !mini) {
+      const hr = s * 7, hg = g.createRadialGradient(x, y, 0, x, y, hr); hg.addColorStop(0, rgb(c, a * .45)); hg.addColorStop(.25, rgb(c, a * .12)); hg.addColorStop(1, rgb(c, 0));
+      g.fillStyle = hg; g.fillRect(x - hr, y - hr, hr * 2, hr * 2);
+      const sp = s * (5 + R() * 4);
+      [[sp, 0], [0, sp]].forEach(([dx, dy]) => { const lgS = g.createLinearGradient(x - dx, y - dy, x + dx, y + dy); lgS.addColorStop(0, rgb(c, 0)); lgS.addColorStop(.5, rgb(c, a * .55)); lgS.addColorStop(1, rgb(c, 0));
+        g.strokeStyle = lgS; g.lineWidth = .7; g.beginPath(); g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); g.stroke(); });
+    }
+    g.fillStyle = rgb(mix(c, [255, 255, 255], big ? .5 : 0), a); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
   }
+  // the edges a little darker (the eye goes to the chart), and the grain of a printed plate
+  const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.hypot(w, h) * .6);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,2,10,.38)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  if (!mini) grain(g, 0, 0, w, h, .07);
 }
-// the chart inside the ring: a darker plate with a fine grid and the cells' corner crosses (the coordinates of a star atlas)
+// the chart inside the ring: a dark glass plate sunk into the brass, a fine grid and the cells' corner crosses (a star atlas)
 function paintField(g, T, x0, y0, cw, W, H, opt) {
-  const C = colOf[T.name], fw = cw * W, fh = cw * H;
-  g.save();
+  const C = colOf[T.name], fw = cw * W, fh = cw * H, mini = !!(opt && opt.mini);
   const rr = Math.min(cw * .22, 10);
-  g.beginPath(); g.roundRect ? g.roundRect(x0, y0, fw, fh, rr) : g.rect(x0, y0, fw, fh); g.clip();
-  g.fillStyle = rgb(mix(C.sky0, [0, 0, 0], .28), .55); g.fillRect(x0, y0, fw, fh);
-  // a gentle vignette towards the plate's middle (the eye rests there)
+  g.save();
+  rrect(g, x0, y0, fw, fh, rr); g.clip();
+  g.fillStyle = rgb(mix(C.sky0, [0, 0, 0], .3), .62); g.fillRect(x0, y0, fw, fh);
+  // the plate's middle a little lighter (the eye rests there), a faint sheen across the glass
   const vg = g.createRadialGradient(x0 + fw / 2, y0 + fh / 2, Math.min(fw, fh) * .1, x0 + fw / 2, y0 + fh / 2, Math.max(fw, fh) * .75);
-  vg.addColorStop(0, rgb(mix(C.sky1, C.line, .18), .22)); vg.addColorStop(1, rgb(C.sky0, 0)); g.fillStyle = vg; g.fillRect(x0, y0, fw, fh);
+  vg.addColorStop(0, rgb(mix(C.sky1, C.line, .2), .2)); vg.addColorStop(1, rgb(C.sky0, 0)); g.fillStyle = vg; g.fillRect(x0, y0, fw, fh);
+  if (!mini) { const sh = g.createLinearGradient(x0, y0, x0 + fw * .7, y0 + fh); sh.addColorStop(0, 'rgba(255,255,255,.07)'); sh.addColorStop(.35, 'rgba(255,255,255,.015)'); sh.addColorStop(.36, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x0, y0, fw, fh); }
   // the grid
-  g.strokeStyle = rgb(C.line, opt && opt.mini ? .2 : .18); g.lineWidth = opt && opt.mini ? .6 : 1;
+  g.strokeStyle = rgb(C.line, mini ? .2 : .17); g.lineWidth = mini ? .6 : 1;
   g.beginPath();
   for (let i = 1; i < W; i++) { const x = Math.round(x0 + i * cw) + .5; g.moveTo(x, y0); g.lineTo(x, y0 + fh); }
   for (let j = 1; j < H; j++) { const y = Math.round(y0 + j * cw) + .5; g.moveTo(x0, y); g.lineTo(x0 + fw, y); }
   g.stroke();
-  if (!(opt && opt.mini)) {
-    // small crosses at the corners (brighter than the grid), the chart's marks
-    g.strokeStyle = rgb(C.line, .42); g.lineWidth = 1; const k = Math.max(2, cw * .07);
+  if (!mini) {
+    // small crosses at the corners (brighter than the grid), the chart's marks, each with a faint glow
+    const k = Math.max(2, cw * .07);
     g.beginPath();
     for (let i = 1; i < W; i++) for (let j = 1; j < H; j++) { const x = Math.round(x0 + i * cw) + .5, y = Math.round(y0 + j * cw) + .5; g.moveTo(x - k, y); g.lineTo(x + k, y); g.moveTo(x, y - k); g.lineTo(x, y + k); }
-    g.stroke();
+    g.save(); g.strokeStyle = rgb(C.line, .18); g.lineWidth = 3; g.stroke(); g.restore();
+    g.strokeStyle = rgb(mix(C.line, [255, 255, 255], .25), .5); g.lineWidth = 1; g.stroke();
+    // sunk into the ring: its shadow falls on the plate from the upper left
+    g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = cw * .28; g.shadowOffsetX = cw * .03; g.shadowOffsetY = cw * .06;
+    g.strokeStyle = '#000'; g.lineWidth = cw; rrect(g, x0 - cw / 2, y0 - cw / 2, fw + cw, fh + cw, rr + cw / 2); g.stroke(); g.restore();
+    grain(g, x0, y0, fw, fh, .05);
   }
   g.restore();
-  // the plate's edge: a thin bright line
-  g.strokeStyle = rgb(C.line, .5); g.lineWidth = opt && opt.mini ? .8 : 1.2;
-  g.beginPath(); g.roundRect ? g.roundRect(x0 + .5, y0 + .5, fw - 1, fh - 1, rr) : g.rect(x0 + .5, y0 + .5, fw - 1, fh - 1); g.stroke();
+  // the plate's edge: a thin brass lip, lit on its lower right (the light falls into the hollow)
+  const lw = mini ? .9 : Math.max(1.4, cw * .03);
+  if (mini) { g.strokeStyle = rgb(C.ring, .7); g.lineWidth = lw; rrect(g, x0 + .5, y0 + .5, fw - 1, fh - 1, rr); g.stroke(); return; }
+  g.strokeStyle = brassLin(g, C, x0 + fw, y0 + fh, x0, y0); g.lineWidth = lw; rrect(g, x0 - lw / 2, y0 - lw / 2, fw + lw, fh + lw, rr + lw / 2); g.stroke();
+  const ed = g.createLinearGradient(x0, y0, x0 + fw, y0 + fh); ed.addColorStop(0, 'rgba(0,0,0,.45)'); ed.addColorStop(.5, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(255,240,210,.35)');
+  g.strokeStyle = ed; g.lineWidth = 1; rrect(g, x0 + .5, y0 + .5, fw - 1, fh - 1, rr); g.stroke();
 }
-// the brass ring round the chart (a band one cell wide holding the lamps)
+// the brass ring round the chart (a band one cell wide holding the lamps): dark enamel framed by a polished, bevelled brass rim
 function paintRing(g, T, x0, y0, cw, W, H, opt) {
-  const C = colOf[T.name], ow = cw * (W + 2), oh = cw * (H + 2), bx = x0 - cw, by = y0 - cw, rad = cw * .5;
+  const C = colOf[T.name], ow = cw * (W + 2), oh = cw * (H + 2), bx = x0 - cw, by = y0 - cw, rad = cw * .5, mini = !!(opt && opt.mini);
+  const ix = bx + cw * .06, iy = by + cw * .06, iw = ow - cw * .12, ih = oh - cw * .12;
   g.save();
-  // the band: dark with a brass rim on both sides
-  g.beginPath(); g.roundRect ? g.roundRect(bx + cw * .06, by + cw * .06, ow - cw * .12, oh - cw * .12, rad) : g.rect(bx, by, ow, oh);
+  // its shadow on the sky
+  if (!mini) { g.save(); g.shadowColor = 'rgba(0,0,8,.6)'; g.shadowBlur = cw * .6; g.shadowOffsetY = cw * .16; rrect(g, ix, iy, iw, ih, rad); g.fillStyle = rgb(mix(C.sky0, [0, 0, 0], .6)); g.fill(); g.restore(); }
+  // the enamel: deep, a little warmer at the lower right, with a soft gloss from the upper left
+  rrect(g, ix, iy, iw, ih, rad);
   const bg = g.createLinearGradient(bx, by, bx + ow * .4, by + oh);
-  bg.addColorStop(0, rgb(mix(C.sky0, [0, 0, 0], .45), .72)); bg.addColorStop(1, rgb(mix(C.sky1, [0, 0, 0], .5), .72));
+  bg.addColorStop(0, rgb(mix(C.sky0, [0, 0, 0], .42), mini ? .72 : .94)); bg.addColorStop(1, rgb(mix(C.sky1, [0, 0, 0], .5), mini ? .72 : .94));
   g.fillStyle = bg; g.fill();
-  const lw = Math.max(1.2, cw * .05);
-  const brass = g.createLinearGradient(bx, by, bx + ow, by + oh); brass.addColorStop(0, rgb(mix(C.ring, [255, 255, 255], .25))); brass.addColorStop(.5, rgb(C.ring)); brass.addColorStop(1, rgb(C.ring2));
-  g.strokeStyle = brass; g.lineWidth = lw; g.stroke();
-  // ticks between the lamps (the dial's divisions)
-  if (!(opt && opt.mini)) {
-    g.strokeStyle = rgb(C.ring, .5); g.lineWidth = Math.max(1, cw * .025);
+  if (mini) { g.strokeStyle = brassLin(g, C, bx, by, bx + ow, by + oh); g.lineWidth = Math.max(1.2, cw * .05); g.stroke(); g.restore(); return; }
+  g.save(); g.clip();
+  const gl = g.createRadialGradient(bx + ow * .25, by + oh * .1, 0, bx + ow * .25, by + oh * .1, Math.max(ow, oh) * .8);
+  gl.addColorStop(0, rgb(mix(C.line, [255, 255, 255], .2), .1)); gl.addColorStop(1, rgb(C.line, 0)); g.fillStyle = gl; g.fillRect(bx, by, ow, oh);
+  grain(g, bx, by, ow, oh, .06);
+  g.restore();
+  // the rim: a band of polished brass (outer edge lit at the top left, inner edge lit at the bottom right: it stands up)
+  const t = Math.max(2.4, cw * .085);
+  g.beginPath(); if (g.roundRect) { g.roundRect(ix, iy, iw, ih, rad); g.roundRect(ix + t, iy + t, iw - t * 2, ih - t * 2, Math.max(0, rad - t)); } else { g.rect(ix, iy, iw, ih); g.rect(ix + t, iy + t, iw - t * 2, ih - t * 2); }
+  g.fillStyle = brassLin(g, C, bx, by, bx + ow, by + oh); g.fill('evenodd');
+  const lit = (a, b) => { const q = g.createLinearGradient(bx, by, bx + ow, by + oh); q.addColorStop(0, a); q.addColorStop(.5, 'rgba(0,0,0,0)'); q.addColorStop(1, b); return q; };
+  g.lineWidth = Math.max(1, t * .22);
+  g.strokeStyle = lit('rgba(255,250,232,.75)', 'rgba(30,18,4,.55)'); rrect(g, ix + g.lineWidth / 2, iy + g.lineWidth / 2, iw - g.lineWidth, ih - g.lineWidth, rad); g.stroke();
+  g.strokeStyle = lit('rgba(30,18,4,.6)', 'rgba(255,250,232,.55)'); rrect(g, ix + t - g.lineWidth / 2, iy + t - g.lineWidth / 2, iw - t * 2 + g.lineWidth, ih - t * 2 + g.lineWidth, Math.max(0, rad - t)); g.stroke();
+  // ticks between the lamps (the dial's divisions), engraved: a dark cut with a bright lip under it
+  const tick = (dx, dy, col) => {
+    g.strokeStyle = col; g.lineWidth = Math.max(1, cw * .028); g.lineCap = 'round';
     g.beginPath();
-    for (let i = 0; i <= W; i++) { const x = x0 + i * cw; g.moveTo(x, by + cw * .16); g.lineTo(x, by + cw * .3); g.moveTo(x, y0 + H * cw + cw * .7); g.lineTo(x, y0 + H * cw + cw * .84); }
-    for (let j = 0; j <= H; j++) { const y = y0 + j * cw; g.moveTo(bx + cw * .16, y); g.lineTo(bx + cw * .3, y); g.moveTo(x0 + W * cw + cw * .7, y); g.lineTo(x0 + W * cw + cw * .84, y); }
+    for (let i = 0; i <= W; i++) { const x = x0 + i * cw + dx; g.moveTo(x, by + cw * .17 + dy); g.lineTo(x, by + cw * .3 + dy); g.moveTo(x, y0 + H * cw + cw * .7 + dy); g.lineTo(x, y0 + H * cw + cw * .83 + dy); }
+    for (let j = 0; j <= H; j++) { const y = y0 + j * cw + dy; g.moveTo(bx + cw * .17 + dx, y); g.lineTo(bx + cw * .3 + dx, y); g.moveTo(x0 + W * cw + cw * .7 + dx, y); g.lineTo(x0 + W * cw + cw * .83 + dx, y); }
     g.stroke();
-  }
+  };
+  tick(.7, .9, rgb(mix(C.ring, [255, 245, 220], .3), .35)); tick(0, 0, rgb(C.ring, .7));
   g.restore();
 }
-// an unlit lamp: a brass bezel round a dark glass, its little window facing the chart
+// a domed glass face (the lamp's window, lit or not): an inner shadow under the rim, light pooled at its bottom, a highlight on top
+function glassShine(g, x, y, r, lit, tint) {
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+  const sh = g.createLinearGradient(x, y - r, x, y + r * .2); sh.addColorStop(0, `rgba(0,0,0,${lit ? .18 : .5})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2);
+  const pool = g.createRadialGradient(x, y + r * .95, 0, x, y + r * .95, r * 1.05); pool.addColorStop(0, rgb(tint, lit ? .5 : .42)); pool.addColorStop(1, rgb(tint, 0));
+  g.globalCompositeOperation = lit ? 'source-over' : 'screen'; g.fillStyle = pool; g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over';
+  g.translate(x - r * .26, y - r * .42); g.rotate(-.42); g.scale(1, .5);
+  const sp = g.createRadialGradient(0, 0, 0, 0, 0, r * .5); sp.addColorStop(0, `rgba(255,255,255,${lit ? .7 : .42})`); sp.addColorStop(.55, `rgba(255,255,255,${lit ? .2 : .1})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sp; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill();
+  g.restore();
+  // the glass's rim catching light at its lower right
+  g.save(); const rim = g.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.6, 'rgba(255,255,255,0)'); rim.addColorStop(1, `rgba(255,255,255,${lit ? .55 : .3})`);
+  g.strokeStyle = rim; g.lineWidth = Math.max(.8, r * .06); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke(); g.restore();
+}
+// an unlit lamp: a turned brass bezel round a dark domed glass, its little window facing the chart
 function paintLamp(g, T, x, y, r, side, opt) {
-  const C = colOf[T.name];
-  const br = g.createLinearGradient(x - r, y - r, x + r, y + r); br.addColorStop(0, rgb(mix(C.ring, [255, 255, 255], .35))); br.addColorStop(.55, rgb(C.ring)); br.addColorStop(1, rgb(C.ring2));
-  g.fillStyle = br; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  const gl = g.createRadialGradient(x - r * .25, y - r * .3, r * .1, x, y, r * .78); gl.addColorStop(0, rgb(mix(C.glass, C.line, .35))); gl.addColorStop(1, rgb(C.glass));
-  g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * .74, 0, 7); g.fill();
-  // the window's little arrow (which way the light goes in): a soft chevron
-  if (!(opt && opt.mini) && r > 7) {
+  const C = colOf[T.name], mini = !!(opt && opt.mini);
+  if (!mini) { g.save(); g.shadowColor = 'rgba(0,0,6,.55)'; g.shadowBlur = r * .45; g.shadowOffsetY = r * .16; g.fillStyle = rgb(C.ring2); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); }
+  g.fillStyle = brassCone(g, C, x, y, r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (!mini && r > 7) {
+    // the bezel's bevel: its outer edge lit from the upper left, then a dark groove round the glass
+    const bv = g.createLinearGradient(x - r, y - r, x + r, y + r); bv.addColorStop(0, 'rgba(255,252,236,.7)'); bv.addColorStop(.45, 'rgba(255,252,236,0)'); bv.addColorStop(.55, 'rgba(20,12,2,0)'); bv.addColorStop(1, 'rgba(20,12,2,.5)');
+    g.strokeStyle = bv; g.lineWidth = Math.max(1, r * .07); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke();
+    const gv = g.createLinearGradient(x - r, y - r, x + r, y + r); gv.addColorStop(0, 'rgba(20,12,2,.75)'); gv.addColorStop(1, 'rgba(255,248,226,.6)');
+    g.strokeStyle = gv; g.lineWidth = Math.max(1, r * .06); g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.stroke();
+  }
+  const gr = r * .74, gl = g.createRadialGradient(x, y + gr * .35, gr * .05, x, y, gr);
+  gl.addColorStop(0, rgb(mix(C.glass, C.line, .3))); gl.addColorStop(.7, rgb(C.glass)); gl.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .45)));
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, gr, 0, 7); g.fill();
+  if (!mini && r > 7) glassShine(g, x, y, gr, false, C.line);
+  // the window's little arrow (which way the light goes in): a soft chevron etched in the glass
+  if (!mini && r > 7) {
     const a = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side];   // top lamps shine down, right ones left, bottom ones up, left ones right
-    g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = rgb(C.ring, .55); g.lineWidth = Math.max(1, r * .12); g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(-r * .12, -r * .26); g.lineTo(r * .16, 0); g.lineTo(-r * .12, r * .26); g.stroke(); g.restore();
+    g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = Math.max(1, r * .12); g.lineCap = 'round'; g.lineJoin = 'round';
+    const chev = () => { g.beginPath(); g.moveTo(-r * .12, -r * .26); g.lineTo(r * .16, 0); g.lineTo(-r * .12, r * .26); g.stroke(); };
+    g.shadowColor = rgb(C.ring, .5); g.shadowBlur = r * .2; g.strokeStyle = rgb(mix(C.ring, [255, 245, 220], .2), .62); chev();
+    g.restore();
   }
 }
-// a black hole (revealed): the dark core, a thin bright ring of bent light, a faint swirl of the light it pulls (seeded, still)
+// a black hole (revealed): the dark core, its tilted disc of light (brighter on the side turning towards us), the far side of the
+// disc bent up over the top, a thin photon ring and a faint swirl of the light it pulls (seeded, still)
 function drawHole(g, T, x, y, r, seed, t, opt) {
-  const C = colOf[T.name], R = prng(seed || 3);
+  const C = colOf[T.name], R = prng(seed || 3), mini = !!(opt && opt.mini);
   t = t == null ? 1 : t;
+  const tilt = -.16 + (R() - .5) * .24, hot = mix(C.hole, [255, 255, 255], .55);
   g.save(); g.globalAlpha *= clamp(t * 1.4, 0, 1);
   // the glow of the disc of light round it
-  const halo = g.createRadialGradient(x, y, r * .5, x, y, r * 1.6); halo.addColorStop(0, rgb(C.hole, .32)); halo.addColorStop(1, rgb(C.hole, 0));
-  g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 1.6, 0, 7); g.fill();
+  const halo = g.createRadialGradient(x, y, r * .5, x, y, r * 1.7); halo.addColorStop(0, rgb(C.hole, .34)); halo.addColorStop(1, rgb(C.hole, 0));
+  g.fillStyle = halo; g.beginPath(); g.arc(x, y, r * 1.7, 0, 7); g.fill();
   // the swirl: a few arcs leaning in
   g.lineCap = 'round';
   const spin = (opt && opt.spin) || 0;
   for (let i = 0; i < 5; i++) {
-    const a0 = R() * 6.28 + spin, len = 1.6 + R() * 1.4, rr = r * (.78 + R() * .5);
-    g.strokeStyle = rgb(mix(C.hole, [255, 255, 255], .25), .22 + R() * .25); g.lineWidth = Math.max(.8, r * (.05 + R() * .05));
+    const a0 = R() * 6.28 + spin, len = 1.6 + R() * 1.4, rr = r * (.85 + R() * .5);
+    g.strokeStyle = rgb(mix(C.hole, [255, 255, 255], .25), .08 + R() * .12); g.lineWidth = Math.max(.8, r * (.04 + R() * .04));
     g.beginPath(); g.arc(x, y, rr, a0, a0 + len); g.stroke();
   }
+  const grow = .6 + .4 * ease.back(clamp(t, 0, 1)), cr = r * .6 * grow;
+  // the disc (a flattened ring of hot light whose brightness runs round it: the side turning towards us is brighter)
+  const discStyle = () => { if (!g.createConicGradient) return rgb(hot, .9); const st = g.createConicGradient(0, 0, 0);
+    st.addColorStop(0, rgb(C.hole, .5)); st.addColorStop(.3, rgb(hot, .95)); st.addColorStop(.5, rgb(hot, 1)); st.addColorStop(.72, rgb(C.hole, .65)); st.addColorStop(1, rgb(C.hole, .5)); return st; };
+  const disc = (front) => {
+    g.save(); g.translate(x, y); g.rotate(tilt); g.scale(1, .27);
+    if (front) { g.beginPath(); g.rect(-r * 3, 0, r * 6, r * 3); g.clip(); }
+    g.strokeStyle = discStyle(); g.shadowColor = rgb(C.hole, .9); g.shadowBlur = r * .35;
+    g.globalAlpha *= .4; g.lineWidth = r * .6; g.beginPath(); g.arc(0, 0, r * 1.08, 0, 7); g.stroke();
+    g.globalAlpha /= .4; g.lineWidth = r * .2; g.beginPath(); g.arc(0, 0, r * .98, 0, 7); g.stroke();
+    g.restore();
+  };
+  // the light of the disc's far side, bent round the hole: a glowing arch over it and a thin one under it
+  const lens = (up) => {
+    g.save(); g.translate(x, y); g.rotate(tilt);
+    const ar = g.createLinearGradient(-cr * 1.3, 0, cr * 1.3, 0); ar.addColorStop(0, rgb(hot, up ? .5 : 0)); ar.addColorStop(.3, rgb(hot, up ? .8 : .35)); ar.addColorStop(.6, rgb(hot, up ? 1 : .5)); ar.addColorStop(1, rgb(hot, up ? .6 : 0));
+    g.strokeStyle = ar; g.shadowColor = rgb(C.hole, .9); g.shadowBlur = r * .3; g.lineCap = 'round';
+    g.lineWidth = Math.max(1, r * (up ? .2 : .06)); g.beginPath();
+    if (up) g.ellipse(0, cr * .05, cr * 1.16, cr * 1.14, 0, Math.PI * .98, Math.PI * 2.02); else g.ellipse(0, 0, cr * 1.1, cr * 1.08, 0, Math.PI * .1, Math.PI * .9);
+    g.stroke(); g.restore();
+  };
+  if (!mini) { disc(false); lens(true); }
   // the core
-  const core = g.createRadialGradient(x, y, 0, x, y, r * .72); core.addColorStop(0, '#000'); core.addColorStop(.75, '#05040a'); core.addColorStop(1, rgb(mix(C.sky0, [0, 0, 0], .6)));
-  g.fillStyle = core; g.beginPath(); g.arc(x, y, r * .7 * (.6 + .4 * ease.back(clamp(t, 0, 1))), 0, 7); g.fill();
-  // the photon ring
-  g.strokeStyle = rgb(mix(C.hole, [255, 255, 255], .45), .9); g.lineWidth = Math.max(1, r * .07);
-  g.beginPath(); g.arc(x, y, r * .72, 0, 7); g.stroke();
+  const core = g.createRadialGradient(x, y, 0, x, y, cr * 1.05); core.addColorStop(0, '#000'); core.addColorStop(.85, '#030209'); core.addColorStop(1, rgb(mix(C.sky0, [0, 0, 0], .7)));
+  g.fillStyle = core; g.beginPath(); g.arc(x, y, cr, 0, 7); g.fill();
+  if (!mini) { lens(false); disc(true); }
+  // the photon ring: a fine, soft line of light at the core's edge
+  g.save(); g.shadowColor = rgb(C.hole, .8); g.shadowBlur = mini ? 0 : r * .2;
+  g.strokeStyle = rgb(mix(C.hole, [255, 255, 255], .5), mini ? .92 : .7); g.lineWidth = Math.max(1, r * (mini ? .06 : .035));
+  g.beginPath(); g.arc(x, y, cr * 1.01, 0, 7); g.stroke(); g.restore();
   g.restore();
 }
 
@@ -232,8 +380,8 @@ function create(cv, opts) {
       const s = ease.back(f);
       if (reveal && reveal.done && m === 1 && P.at[c]) continue;   // the true one is drawn by the reveal
       if (m === 1) drawGuess(x, y, cell * .36 * s, reveal && reveal.done ? (P.at[c] ? 'ok' : 'bad') : '');
-      else { g.strokeStyle = rgb(C.ink, .5 * f); g.lineWidth = Math.max(1.2, cell * .045); g.lineCap = 'round'; const k = cell * .12 * s;
-        g.beginPath(); g.moveTo(x - k, y - k); g.lineTo(x + k, y + k); g.moveTo(x + k, y - k); g.lineTo(x - k, y + k); g.stroke(); }
+      else { g.save(); g.shadowColor = rgb(C.ink, .35 * f); g.shadowBlur = cell * .08; g.strokeStyle = rgb(C.ink, .55 * f); g.lineWidth = Math.max(1.2, cell * .045); g.lineCap = 'round'; const k = cell * .12 * s;
+        g.beginPath(); g.moveTo(x - k, y - k); g.lineTo(x + k, y + k); g.moveTo(x + k, y - k); g.lineTo(x - k, y + k); g.stroke(); g.restore(); }
     }
     // the press feedback on a cell
     if (press && press.c >= 0 && !press.moved) { const [x, y] = cellXY(press.c); g.fillStyle = rgb(C.ink, .08); g.fillRect(x - cell / 2 + 1, y - cell / 2 + 1, cell - 2, cell - 2); }
@@ -254,33 +402,44 @@ function create(cv, opts) {
   const kick = () => loop();
   // a guess: a dark disc with a dashed ring in the player's ink (not the real thing: that is revealed only at the end)
   function drawGuess(x, y, r, how) {
-    const C = colOf[T.name];
-    g.fillStyle = 'rgba(4,4,12,.78)'; g.beginPath(); g.arc(x, y, r * .78, 0, 7); g.fill();
-    g.strokeStyle = how === 'bad' ? 'rgba(240,120,110,.95)' : rgb(C.ink, .92); g.lineWidth = Math.max(1.4, r * .13);
-    g.setLineDash([r * .32, r * .2]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]);
-    if (how === 'bad') { g.strokeStyle = 'rgba(240,120,110,.95)'; g.lineWidth = Math.max(1.6, r * .14); const k = r * .4; g.beginPath(); g.moveTo(x - k, y - k); g.lineTo(x + k, y + k); g.moveTo(x + k, y - k); g.lineTo(x - k, y + k); g.stroke(); }
+    const C = colOf[T.name], ink = how === 'bad' ? [240, 120, 110] : C.ink;
+    // a dark glass token set on the chart (its shadow under it, a faint shine on its dome)
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = r * .3; g.shadowOffsetY = r * .1;
+    const tg = g.createRadialGradient(x - r * .2, y - r * .25, r * .05, x, y, r * .8); tg.addColorStop(0, 'rgba(46,42,74,.96)'); tg.addColorStop(1, 'rgba(4,4,12,.94)');
+    g.fillStyle = tg; g.beginPath(); g.arc(x, y, r * .78, 0, 7); g.fill(); g.restore();
+    if (r > 6) glassShine(g, x, y, r * .78, false, mix(C.line, ink, .4));
+    // the ring in the player's ink (dashed: a guess, not the real thing), glowing softly
+    g.save(); g.shadowColor = rgb(ink, .6); g.shadowBlur = r * .25;
+    g.strokeStyle = rgb(ink, .94); g.lineWidth = Math.max(1.4, r * .13); g.lineCap = 'round';
+    g.setLineDash([r * .3, r * .22]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]);
+    if (how === 'bad') { g.lineWidth = Math.max(1.6, r * .14); const k = r * .4; g.beginPath(); g.moveTo(x - k, y - k); g.lineTo(x + k, y + k); g.moveTo(x + k, y - k); g.lineTo(x - k, y + k); g.stroke(); }
+    g.restore();
   }
   // a lamp's answer: H a swallowed light (a black dot in a pale glass), R a light come straight back (a U), a detour: its colour and number
   function drawAnswer(x, y, L, f, age) {
     const C = colOf[T.name], s = L.s, r = lr * .74 * ease.back(f);
     g.save();
     if (age < 900) { const a = 1 - age / 900; g.fillStyle = rgb(s.r === 'X' ? hex(PAIR[s.k % PAIR.length]) : C.beam, .35 * a); g.beginPath(); g.arc(x, y, lr * (1.2 + .6 * (age / 900)), 0, 7); g.fill(); }
+    // the glass lit from inside: a glow round it, brightest at its heart, deeper towards the rim, then the same dome's shine
+    const col = s.r === 'X' ? hex(PAIR[s.k % PAIR.length]) : mix(C.beam, [255, 255, 255], s.r === 'H' ? .4 : .25);
+    g.save(); g.shadowColor = rgb(col, .7); g.shadowBlur = lr * .5;
+    const lg = g.createRadialGradient(x, y + r * .18, r * .05, x, y, r); lg.addColorStop(0, rgb(mix(col, [255, 255, 255], .55))); lg.addColorStop(.62, rgb(col)); lg.addColorStop(1, rgb(mix(col, [70, 36, 24], .32)));
+    g.fillStyle = lg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+    if (r > 4) glassShine(g, x, y, r, true, mix(col, [255, 255, 255], .6));
     if (s.r === 'H') {
-      g.fillStyle = rgb(mix(C.beam, [255, 255, 255], .4)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-      g.fillStyle = '#0b0a14'; g.beginPath(); g.arc(x, y, r * .5, 0, 7); g.fill();
+      const dg = g.createRadialGradient(x - r * .1, y - r * .12, 0, x, y, r * .5); dg.addColorStop(0, '#1c1830'); dg.addColorStop(1, '#06050c');
+      g.fillStyle = dg; g.beginPath(); g.arc(x, y, r * .5, 0, 7); g.fill();
       g.strokeStyle = rgb(C.hole, .9); g.lineWidth = Math.max(1, r * .1); g.beginPath(); g.arc(x, y, r * .62, 0, 7); g.stroke();
     } else if (s.r === 'R') {
-      g.fillStyle = rgb(mix(C.beam, [255, 255, 255], .25)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
       // a U-turn arrow pointing back out of the chart
       const side = P.g.side(s.p), a = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side];
       g.translate(x, y); g.rotate(a); g.strokeStyle = '#3b2f1d'; g.lineWidth = Math.max(1.4, r * .17); g.lineCap = 'round'; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(-r * .45, -r * .3); g.lineTo(r * .1, -r * .3); g.arc(r * .1, 0, r * .3, -Math.PI / 2, Math.PI / 2); g.lineTo(-r * .45, r * .3); g.stroke();
       g.beginPath(); g.moveTo(-r * .2, r * .08); g.lineTo(-r * .48, r * .3); g.lineTo(-r * .2, r * .52); g.stroke();
-    } else {
-      const col = hex(PAIR[s.k % PAIR.length]);
-      g.fillStyle = rgb(col); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-      g.strokeStyle = rgb(mix(col, [255, 255, 255], .55)); g.lineWidth = Math.max(1, r * .08); g.beginPath(); g.arc(x, y, r * .92, 0, 7); g.stroke();
-      if (r > 5) { g.fillStyle = '#231b2e'; g.font = `700 ${Math.round(r * 1.05)}px Jost, "Zen Maru Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(s.k + 1), x, y + r * .05); }
+    } else if (r > 5) {
+      g.font = `700 ${Math.round(r * 1.05)}px Jost, "Zen Maru Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = rgb(mix(col, [255, 255, 255], .6), .6); g.fillText(String(s.k + 1), x, y + r * .05 + Math.max(.8, r * .04));
+      g.fillStyle = '#231b2e'; g.fillText(String(s.k + 1), x, y + r * .05);
     }
     g.restore();
   }
@@ -480,7 +639,10 @@ function thumb(cv, P, scene, o) {
 const PALETTES = SC_ORDER.map(k => ({ k }));
 const palOfStage = g => SC_ORDER.indexOf(sceneOf(g));
 const palOfDaily = (d, k) => { let h = 7; for (const c of d + k) h = (h * 31 + c.charCodeAt(0)) % 100003; return h % SC_ORDER.length; };
-function stops(_, k) { const C = colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.sky0, C.sky1, C.ring, C.beam]; }
+// k: a palette's number, or the key of a scene (a skin's sky, added with addScene)
+function stops(_, k) { const C = typeof k === 'string' && colOf[k] ? colOf[k] : colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.sky0, C.sky1, C.ring, C.beam]; }
+// a skin's sky (skins.js BHSkins.scene): kept with the six skies under its own key, so the boards, thumbnails and chips can use it
+function addScene(S) { if (!S || !S.name) return null; if (!SCENES[S.name]) { SCENES[S.name] = S; colOf[S.name] = {}; for (const c in S) if (typeof S[c] === 'string' && S[c][0] === '#') colOf[S.name][c] = hex(S[c]); } return S.name; }
 function journey(_, k) { const S = stops(_, k), out = []; for (let i = 0; i <= 64; i++) { const f = i / 64 * 3, j = Math.min(2, Math.floor(f)); out.push(mix(S[j], S[j + 1], f - j)); } return out; }
-window.BlackHoleBoard = { create, thumb, SCENES, SC_ORDER, sceneOf, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, paintSky, drawHole, paintLamp, colOf };
+window.BlackHoleBoard = { create, thumb, SCENES, SC_ORDER, sceneOf, addScene, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, paintSky, drawHole, paintLamp, colOf };
 })();

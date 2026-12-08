@@ -12,20 +12,20 @@
 (function () {
   'use strict';
   const TXT = {
-    ja: { t1: '押して、逆へ引く', t2: '離すと滑り出す', t3: '止まって挟めば裏返る', none: 'なし', how: 'はじき方', s1: '盤のどこかを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
-    en: { t1: 'Press and pull back', t2: 'Let go: it slides', t3: 'Stop and sandwich: they flip', none: 'None', how: 'How to flick', s1: 'Press anywhere on the board and pull back, away from where the disc should go', s2: 'Let go: the disc slides out from the rim behind (the longer the pull, the harder)', s3: 'Where it stops it flips what it sandwiches. Discs in the water are gone', ok: 'Start', never: "Don't show again", note: 'Full rules: “{r}”', skip: 'Tap to speed up', hint: 'Try this line, about {p}% power', pts: '{n} pts', flick: 'Flick {n}' },
-    zh: { t1: '按住，往反方向拉', t2: '松开就滑出去', t3: '停下夹住就翻面', none: '无', how: '弹法', s1: '按住棋盘任意处，朝想弹去的反方向拉', s2: '松开后，棋子从后方的边缘滑出（拉得越长越有力）', s3: '停下的格子若夹住对方棋子就翻面。掉进水里的棋子消失', ok: '开始', never: '下次不再显示', note: '详细规则见“{r}”', skip: '点击快进', hint: '建议：这个方向，力度约{p}%', pts: '{n}分', flick: '第{n}手' },
-    'zh-TW': { t1: '按住，往反方向拉', t2: '放開就滑出去', t3: '停下夾住就翻面', none: '無', how: '彈法', s1: '按住棋盤任意處，朝想彈去的反方向拉', s2: '放開後，棋子從後方的邊緣滑出（拉得越長越有力）', s3: '停下的格子若夾住對方棋子就翻面。掉進水裡的棋子消失', ok: '開始', never: '下次不再顯示', note: '詳細規則見「{r}」', skip: '點一下快轉', hint: '建議：這個方向，力道約{p}%', pts: '{n}分', flick: '第{n}手' },
-    ko: { t1: '누르고 반대로 당기기', t2: '놓으면 미끄러져 나가', t3: '멈춰서 끼우면 뒤집혀', none: '없음', how: '튕기는 법', s1: '판 아무 곳이나 누르고, 보내고 싶은 쪽의 반대로 당긴다', s2: '놓으면 뒤쪽 가장자리에서 돌이 미끄러져 나간다 (길게 당길수록 세게)', s3: '멈춘 칸에서 상대 돌을 끼우면 뒤집힌다. 물에 빠진 돌은 사라진다', ok: '시작', never: '다음부터 표시 안 함', note: '자세한 규칙은 「{r}」에서', skip: '탭하면 빨리 감기', hint: '추천: 이 방향, 세기 {p}% 정도', pts: '{n}점', flick: '{n}수째' },
-    es: { t1: 'Pulsa y tira hacia atrás', t2: 'Suelta: se desliza', t3: 'Para y encierra: se voltean', none: 'Ninguna', how: 'Cómo lanzar', s1: 'Pulsa en cualquier parte del tablero y tira hacia atrás, al lado contrario de tu objetivo', s2: 'Suelta: la ficha sale desde el borde de detrás (cuanto más tiras, más fuerte)', s3: 'Donde se para voltea lo que encierra. Las fichas que caen al agua desaparecen', ok: 'Empezar', never: 'No volver a mostrar', note: 'Reglas completas: «{r}»', skip: 'Toca para acelerar', hint: 'Prueba esta línea, con un {p}% de fuerza', pts: '{n} pts', flick: 'Lanzamiento {n}' },
-    fr: { t1: 'Appuie et tire en arrière', t2: 'Lâche : il glisse', t3: 'Arrête-toi et encadre : ça se retourne', none: 'Aucune', how: 'Comment pichenetter', s1: 'Appuie n’importe où sur le plateau et tire en arrière, à l’opposé de ta cible', s2: 'Lâche : le pion part du bord derrière (plus tu tires, plus c’est fort)', s3: 'Là où il s’arrête, il retourne ce qu’il encadre. Les pions tombés à l’eau disparaissent', ok: 'Commencer', never: 'Ne plus afficher', note: 'Règles complètes : « {r} »', skip: 'Touche pour accélérer', hint: 'Essaie cette ligne, environ {p} % de puissance', pts: '{n} pts', flick: 'Tir {n}' },
-    pt: { t1: 'Pressione e puxe para trás', t2: 'Solte: ele desliza', t3: 'Pare e cerque: eles viram', none: 'Nenhuma', how: 'Como lançar', s1: 'Pressione em qualquer lugar do tabuleiro e puxe para trás, ao contrário do alvo', s2: 'Solte: a peça sai da borda de trás (quanto mais puxar, mais forte)', s3: 'Onde ela para, vira o que cercar. Peças que caem na água somem', ok: 'Começar', never: 'Não mostrar de novo', note: 'Regras completas: “{r}”', skip: 'Toque para acelerar', hint: 'Tente esta linha, com uns {p}% de força', pts: '{n} pts', flick: 'Lance {n}' },
-    de: { t1: 'Drücken und zurückziehen', t2: 'Loslassen: er gleitet', t3: 'Liegen bleiben und einschließen: umdrehen', none: 'Keine', how: 'So schnippst du', s1: 'Drück irgendwo aufs Brett und zieh zurück, weg vom Ziel', s2: 'Loslassen: der Stein gleitet vom Rand dahinter los (je länger der Zug, desto stärker)', s3: 'Wo er stoppt, dreht er Eingeschlossenes um. Steine im Wasser sind weg', ok: 'Los', never: 'Nicht mehr zeigen', note: 'Alle Regeln: „{r}“', skip: 'Tippen zum Vorspulen', hint: 'Versuch diese Linie, etwa {p} % Kraft', pts: '{n} P.', flick: 'Schnipp {n}' },
-    ru: { t1: 'Нажми и потяни назад', t2: 'Отпусти — фишка скользит', t3: 'Встала и зажала — переворот', none: 'Нет', how: 'Как щёлкать', s1: 'Нажми в любом месте доски и оттяни назад, прочь от цели', s2: 'Отпусти: фишка выскользнет с края позади (чем длиннее оттяжка, тем сильнее)', s3: 'Где она остановится, там переворачивает зажатые фишки. Упавшие в воду исчезают', ok: 'Начать', never: 'Больше не показывать', note: 'Все правила: «{r}»', skip: 'Нажми, чтобы ускорить', hint: 'Попробуй так, сила около {p}%', pts: '{n} оч.', flick: 'Щелчок {n}' },
-    tr: { t1: 'Bas ve geri çek', t2: 'Bırak: kayar', t3: 'Dur ve arada bırak: döner', none: 'Yok', how: 'Nasıl fiskelenir', s1: 'Tahtada herhangi bir yere bas ve hedefin tersine doğru geri çek', s2: 'Bırak: taş arkadaki kenardan kayarak çıkar (ne kadar çekersen o kadar güçlü)', s3: 'Durduğu yerde sıkıştırdığını çevirir. Suya düşen taşlar yok olur', ok: 'Başla', never: 'Bir daha gösterme', note: 'Tüm kurallar: “{r}”', skip: 'Hızlandırmak için dokun', hint: 'Bu çizgiyi dene, yaklaşık %{p} güç', pts: '{n} puan', flick: '{n}. atış' },
-    id: { t1: 'Tekan dan tarik ke belakang', t2: 'Lepas: keping meluncur', t3: 'Berhenti dan apit: terbalik', none: 'Tidak ada', how: 'Cara menyentil', s1: 'Tekan di mana saja di papan lalu tarik ke belakang, berlawanan dengan sasaran', s2: 'Lepaskan: keping meluncur dari tepi di belakang (makin panjang tarikan, makin kuat)', s3: 'Di tempat berhenti, ia membalik yang diapitnya. Keping yang jatuh ke air hilang', ok: 'Mulai', never: 'Jangan tampilkan lagi', note: 'Aturan lengkap: “{r}”', skip: 'Ketuk untuk mempercepat', hint: 'Coba garis ini, tenaga sekitar {p}%', pts: '{n} poin', flick: 'Sentilan {n}' },
-    hi: { t1: 'दबाओ और उलटा खींचो', t2: 'छोड़ो: गोटी फिसलती है', t3: 'रुककर घेरो: पलट जाती हैं', none: 'कोई नहीं', how: 'कैसे मारें', s1: 'बोर्ड पर कहीं भी दबाओ और लक्ष्य से उलटी ओर पीछे खींचो', s2: 'छोड़ो: गोटी पीछे के किनारे से फिसलकर निकलेगी (जितना लंबा खींचो, उतना ज़ोर)', s3: 'जहाँ रुके, वहाँ घेरी गई गोटियाँ पलटती हैं। पानी में गिरी गोटियाँ खो जाती हैं', ok: 'शुरू करें', never: 'फिर न दिखाएँ', note: 'पूरे नियम: “{r}”', skip: 'तेज़ करने के लिए छुओ', hint: 'यह रेखा आज़माओ, लगभग {p}% ताक़त', pts: '{n} अंक', flick: 'चाल {n}' },
-    ar: { t1: 'اضغط واسحب للخلف', t2: 'اترك: ينزلق القرص', t3: 'توقف وحاصر: تنقلب', none: 'لا شيء', how: 'كيف تنقر', s1: 'اضغط في أي مكان على اللوح واسحب للخلف عكس الهدف', s2: 'أفلت: ينزلق القرص من الحافة خلفك (كلما طال السحب زادت القوة)', s3: 'حيث يتوقف يقلب ما يحاصره. الأقراص التي تسقط في الماء تختفي', ok: 'ابدأ', never: 'لا تعرض مرة أخرى', note: 'القواعد كاملة: «{r}»', skip: 'المس للتسريع', hint: 'جرّب هذا الخط بقوة نحو {p}%', pts: '{n} نقطة', flick: 'النقرة {n}' },
+    ja: { ev0: '標準', ev1: '氷河の壁', t1: '押して、逆へ引く', t2: '離すと滑り出す', t3: '止まって挟めば裏返る', none: 'なし', how: 'はじき方', s1: '盤のどこかを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
+    en: { ev0: 'Standard', ev1: 'Glacier Walls', t1: 'Press and pull back', t2: 'Let go: it slides', t3: 'Stop and sandwich: they flip', none: 'None', how: 'How to flick', s1: 'Press anywhere on the board and pull back, away from where the disc should go', s2: 'Let go: the disc slides out from the rim behind (the longer the pull, the harder)', s3: 'Where it stops it flips what it sandwiches. Discs in the water are gone', ok: 'Start', never: "Don't show again", note: 'Full rules: “{r}”', skip: 'Tap to speed up', hint: 'Try this line, about {p}% power', pts: '{n} pts', flick: 'Flick {n}' },
+    zh: { ev0: '标准', ev1: '冰川之墙', t1: '按住，往反方向拉', t2: '松开就滑出去', t3: '停下夹住就翻面', none: '无', how: '弹法', s1: '按住棋盘任意处，朝想弹去的反方向拉', s2: '松开后，棋子从后方的边缘滑出（拉得越长越有力）', s3: '停下的格子若夹住对方棋子就翻面。掉进水里的棋子消失', ok: '开始', never: '下次不再显示', note: '详细规则见“{r}”', skip: '点击快进', hint: '建议：这个方向，力度约{p}%', pts: '{n}分', flick: '第{n}手' },
+    'zh-TW': { ev0: '標準', ev1: '冰川之牆', t1: '按住，往反方向拉', t2: '放開就滑出去', t3: '停下夾住就翻面', none: '無', how: '彈法', s1: '按住棋盤任意處，朝想彈去的反方向拉', s2: '放開後，棋子從後方的邊緣滑出（拉得越長越有力）', s3: '停下的格子若夾住對方棋子就翻面。掉進水裡的棋子消失', ok: '開始', never: '下次不再顯示', note: '詳細規則見「{r}」', skip: '點一下快轉', hint: '建議：這個方向，力道約{p}%', pts: '{n}分', flick: '第{n}手' },
+    ko: { ev0: '표준', ev1: '빙하의 벽', t1: '누르고 반대로 당기기', t2: '놓으면 미끄러져 나가', t3: '멈춰서 끼우면 뒤집혀', none: '없음', how: '튕기는 법', s1: '판 아무 곳이나 누르고, 보내고 싶은 쪽의 반대로 당긴다', s2: '놓으면 뒤쪽 가장자리에서 돌이 미끄러져 나간다 (길게 당길수록 세게)', s3: '멈춘 칸에서 상대 돌을 끼우면 뒤집힌다. 물에 빠진 돌은 사라진다', ok: '시작', never: '다음부터 표시 안 함', note: '자세한 규칙은 「{r}」에서', skip: '탭하면 빨리 감기', hint: '추천: 이 방향, 세기 {p}% 정도', pts: '{n}점', flick: '{n}수째' },
+    es: { ev0: 'Estándar', ev1: 'Muros de glaciar', t1: 'Pulsa y tira hacia atrás', t2: 'Suelta: se desliza', t3: 'Para y encierra: se voltean', none: 'Ninguna', how: 'Cómo lanzar', s1: 'Pulsa en cualquier parte del tablero y tira hacia atrás, al lado contrario de tu objetivo', s2: 'Suelta: la ficha sale desde el borde de detrás (cuanto más tiras, más fuerte)', s3: 'Donde se para voltea lo que encierra. Las fichas que caen al agua desaparecen', ok: 'Empezar', never: 'No volver a mostrar', note: 'Reglas completas: «{r}»', skip: 'Toca para acelerar', hint: 'Prueba esta línea, con un {p}% de fuerza', pts: '{n} pts', flick: 'Lanzamiento {n}' },
+    fr: { ev0: 'Standard', ev1: 'Murs de glacier', t1: 'Appuie et tire en arrière', t2: 'Lâche : il glisse', t3: 'Arrête-toi et encadre : ça se retourne', none: 'Aucune', how: 'Comment pichenetter', s1: 'Appuie n’importe où sur le plateau et tire en arrière, à l’opposé de ta cible', s2: 'Lâche : le pion part du bord derrière (plus tu tires, plus c’est fort)', s3: 'Là où il s’arrête, il retourne ce qu’il encadre. Les pions tombés à l’eau disparaissent', ok: 'Commencer', never: 'Ne plus afficher', note: 'Règles complètes : « {r} »', skip: 'Touche pour accélérer', hint: 'Essaie cette ligne, environ {p} % de puissance', pts: '{n} pts', flick: 'Tir {n}' },
+    pt: { ev0: 'Padrão', ev1: 'Muros de geleira', t1: 'Pressione e puxe para trás', t2: 'Solte: ele desliza', t3: 'Pare e cerque: eles viram', none: 'Nenhuma', how: 'Como lançar', s1: 'Pressione em qualquer lugar do tabuleiro e puxe para trás, ao contrário do alvo', s2: 'Solte: a peça sai da borda de trás (quanto mais puxar, mais forte)', s3: 'Onde ela para, vira o que cercar. Peças que caem na água somem', ok: 'Começar', never: 'Não mostrar de novo', note: 'Regras completas: “{r}”', skip: 'Toque para acelerar', hint: 'Tente esta linha, com uns {p}% de força', pts: '{n} pts', flick: 'Lance {n}' },
+    de: { ev0: 'Standard', ev1: 'Gletscherwände', t1: 'Drücken und zurückziehen', t2: 'Loslassen: er gleitet', t3: 'Liegen bleiben und einschließen: umdrehen', none: 'Keine', how: 'So schnippst du', s1: 'Drück irgendwo aufs Brett und zieh zurück, weg vom Ziel', s2: 'Loslassen: der Stein gleitet vom Rand dahinter los (je länger der Zug, desto stärker)', s3: 'Wo er stoppt, dreht er Eingeschlossenes um. Steine im Wasser sind weg', ok: 'Los', never: 'Nicht mehr zeigen', note: 'Alle Regeln: „{r}“', skip: 'Tippen zum Vorspulen', hint: 'Versuch diese Linie, etwa {p} % Kraft', pts: '{n} P.', flick: 'Schnipp {n}' },
+    ru: { ev0: 'Стандарт', ev1: 'Ледниковые стены', t1: 'Нажми и потяни назад', t2: 'Отпусти — фишка скользит', t3: 'Встала и зажала — переворот', none: 'Нет', how: 'Как щёлкать', s1: 'Нажми в любом месте доски и оттяни назад, прочь от цели', s2: 'Отпусти: фишка выскользнет с края позади (чем длиннее оттяжка, тем сильнее)', s3: 'Где она остановится, там переворачивает зажатые фишки. Упавшие в воду исчезают', ok: 'Начать', never: 'Больше не показывать', note: 'Все правила: «{r}»', skip: 'Нажми, чтобы ускорить', hint: 'Попробуй так, сила около {p}%', pts: '{n} оч.', flick: 'Щелчок {n}' },
+    tr: { ev0: 'Standart', ev1: 'Buzul duvarları', t1: 'Bas ve geri çek', t2: 'Bırak: kayar', t3: 'Dur ve arada bırak: döner', none: 'Yok', how: 'Nasıl fiskelenir', s1: 'Tahtada herhangi bir yere bas ve hedefin tersine doğru geri çek', s2: 'Bırak: taş arkadaki kenardan kayarak çıkar (ne kadar çekersen o kadar güçlü)', s3: 'Durduğu yerde sıkıştırdığını çevirir. Suya düşen taşlar yok olur', ok: 'Başla', never: 'Bir daha gösterme', note: 'Tüm kurallar: “{r}”', skip: 'Hızlandırmak için dokun', hint: 'Bu çizgiyi dene, yaklaşık %{p} güç', pts: '{n} puan', flick: '{n}. atış' },
+    id: { ev0: 'Standar', ev1: 'Dinding gletser', t1: 'Tekan dan tarik ke belakang', t2: 'Lepas: keping meluncur', t3: 'Berhenti dan apit: terbalik', none: 'Tidak ada', how: 'Cara menyentil', s1: 'Tekan di mana saja di papan lalu tarik ke belakang, berlawanan dengan sasaran', s2: 'Lepaskan: keping meluncur dari tepi di belakang (makin panjang tarikan, makin kuat)', s3: 'Di tempat berhenti, ia membalik yang diapitnya. Keping yang jatuh ke air hilang', ok: 'Mulai', never: 'Jangan tampilkan lagi', note: 'Aturan lengkap: “{r}”', skip: 'Ketuk untuk mempercepat', hint: 'Coba garis ini, tenaga sekitar {p}%', pts: '{n} poin', flick: 'Sentilan {n}' },
+    hi: { ev0: 'मानक', ev1: 'हिमनद की दीवारें', t1: 'दबाओ और उलटा खींचो', t2: 'छोड़ो: गोटी फिसलती है', t3: 'रुककर घेरो: पलट जाती हैं', none: 'कोई नहीं', how: 'कैसे मारें', s1: 'बोर्ड पर कहीं भी दबाओ और लक्ष्य से उलटी ओर पीछे खींचो', s2: 'छोड़ो: गोटी पीछे के किनारे से फिसलकर निकलेगी (जितना लंबा खींचो, उतना ज़ोर)', s3: 'जहाँ रुके, वहाँ घेरी गई गोटियाँ पलटती हैं। पानी में गिरी गोटियाँ खो जाती हैं', ok: 'शुरू करें', never: 'फिर न दिखाएँ', note: 'पूरे नियम: “{r}”', skip: 'तेज़ करने के लिए छुओ', hint: 'यह रेखा आज़माओ, लगभग {p}% ताक़त', pts: '{n} अंक', flick: 'चाल {n}' },
+    ar: { ev0: 'قياسي', ev1: 'جدران الجليد', t1: 'اضغط واسحب للخلف', t2: 'اترك: ينزلق القرص', t3: 'توقف وحاصر: تنقلب', none: 'لا شيء', how: 'كيف تنقر', s1: 'اضغط في أي مكان على اللوح واسحب للخلف عكس الهدف', s2: 'أفلت: ينزلق القرص من الحافة خلفك (كلما طال السحب زادت القوة)', s3: 'حيث يتوقف يقلب ما يحاصره. الأقراص التي تسقط في الماء تختفي', ok: 'ابدأ', never: 'لا تعرض مرة أخرى', note: 'القواعد كاملة: «{r}»', skip: 'المس للتسريع', hint: 'جرّب هذا الخط بقوة نحو {p}%', pts: '{n} نقطة', flick: 'النقرة {n}' },
   };
   const LVD = {
     ja: ['入門：狙いが大きくぶれる', '初級：空いたマスに止めて挟む', '中級：相手の石を落とし、中心を取る', '上級：力加減が正確で、守りも考える'],
@@ -50,10 +50,11 @@
   };
   const IR = l => (window.IR_I18N && (IR_I18N[l] || IR_I18N.en)) || {};
   const irt = (l, k, o) => { let s = IR(l)[k]; if (s == null) s = (window.IR_I18N && IR_I18N.en[k]) || k; if (Array.isArray(s)) return s; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
-  function levelInfo(n, lang) { const b = n <= 5 ? 0 : n <= 10 ? 1 : n <= 15 ? 2 : 3;   // (20 levels since 2026-12-08: Lv11–20 the former Lv1–10)
+  function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3;   // (2026-12-09: Lv4 = the former Lv11, see engine.js LEVELS)
   return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
   const SIZES = [0, 1];
-  const sizeName = (z, l) => z === 1 ? irt(l, 'ru.wall') : (TXT[l] || TXT.en).none;
+  // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
+  const sizeName = (z, l) => (TXT[l] || TXT.en)[z === 1 ? 'ev1' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
@@ -109,7 +110,8 @@
     const U = board.userData, Y = U.top, K = U.K, S = U.S, N = E.N;
     const VK = 'atlas-icereversi-view';
     let topView = false; try { topView = localStorage.getItem(VK) === 'top'; } catch (e) {}
-    const baseFit = () => { const port = innerHeight > innerWidth * 1.1, pitch = topView ? 1.5 : 1.02; return port ? { w: S + 1.1, d: S + 1.1, y: Y, pitch } : { w: S + 2.4, d: S + 2.2, y: Y, pitch }; };
+    // the default framing (2026-12-09 ユーザー「デフォでもう少しだけ引いた構図に」): the moat and a little of the banks round it in view
+    const baseFit = () => { const port = innerHeight > innerWidth * 1.1, pitch = topView ? 1.5 : 1.02; return port ? { w: S + 2, d: S + 1.9, y: Y, pitch } : { w: S + 4, d: S + 3.6, y: Y, pitch }; };
     if (T3.fit) T3.fit(baseFit());
     const onResize = () => { if (T3.fit) T3.fit(baseFit()); };
     addEventListener('resize', onResize);
@@ -171,8 +173,14 @@
       x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
     const chevTex = () => texOf('chev', 64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 6; x.beginPath(); x.moveTo(22, 14); x.lineTo(42, 32); x.lineTo(22, 50); x.stroke(); }, true);
     const glowTex = () => texOf('glow', 64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    // 2026-12-09 ユーザー「矢印の先や後ろの丸がベクター感丸出しにならないように、矢印の先が>の形のグローな矢印に」: the head is an
+    // open chevron of light (a blurred wide stroke under a bright thin one), the knob and the far ring are soft orbs of light
+    const chevHead = (k, lw, blur, a) => texOf(k, 128, 128, (x, w) => { x.clearRect(0, 0, w, w); x.strokeStyle = `rgba(255,255,255,${a})`; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = '#fff'; x.shadowBlur = blur;
+      for (let i = 0; i < (blur > 10 ? 2 : 1); i++) { x.lineWidth = lw; x.beginPath(); x.moveTo(w * .34, w * .16); x.lineTo(w * .8, w * .5); x.lineTo(w * .34, w * .84); x.stroke(); } });
+    const orbTex = () => texOf('orb', 128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.16, 'rgba(255,255,255,.95)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(.55, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    const ringTex = () => texOf('sring', 128, 128, (x, w) => { const img = x.createImageData(w, w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const r = Math.hypot(i + .5 - w / 2, j + .5 - w / 2) / (w / 2), a = Math.exp(-Math.pow((r - .6) / .09, 2)) * .95 + Math.exp(-Math.pow((r - .6) / .25, 2)) * .3 + (r < .6 ? .08 : 0), k = (j * w + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(255 * Math.min(1, r > .98 ? 0 : a)); } x.putImageData(img, 0, 0); });
     const rib = (map, o) => new TH.MeshBasicMaterial({ map, color: 0xffffff, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
-    const AM = { glow: rib(ribbonTex('rg', false), .8), core: rib(ribbonTex('rc', true), 1), chev: rib(chevTex(), .75), halo: rib(glowTex(), .7), head: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), rim: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .95, depthWrite: false }), band: rib(ribbonTex('rb', true), .95), knob: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }), line: rib(ribbonTex('rl', true), .9) };
+    const AM = { glow: rib(ribbonTex('rg', false), .8), core: rib(ribbonTex('rc', true), 1), chev: rib(chevTex(), .75), halo: rib(glowTex(), .7), head: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), rim: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .95, depthWrite: false }), band: rib(ribbonTex('rb', true), .95), knob: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }), line: rib(ribbonTex('rl', true), .9), hGlow: rib(chevHead('chg', 22, 26, .9), .95), hCore: rib(chevHead('chc', 9, 5, 1), 1), orb: rib(orbTex(), 1), orbHalo: rib(orbTex(), .55), ring: rib(ringTex(), .9) };
     const AG = { plane: (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })(),
       // a rounded arrowhead pointing +x, tip at the origin, 1 long, 1.3 wide (rounded corners: quadratic curves)
       head: (() => { const sh = new TH.Shape(), r = .16; sh.moveTo(-r * .6, r * .35); sh.quadraticCurveTo(0, 0, -r * .6, -r * .35); sh.lineTo(-1 + r * .5, -.65 + r * .4); sh.quadraticCurveTo(-1, -.65, -1 + r * .1, -.65 + r * 1.1); sh.quadraticCurveTo(-.82, 0, -1 + r * .1, .65 - r * 1.1); sh.quadraticCurveTo(-1, .65, -1 + r * .5, .65 - r * .4); sh.closePath(); const q = new TH.ShapeGeometry(sh, 8); q.rotateX(-Math.PI / 2); return q; })() };
@@ -182,6 +190,8 @@
       const m = new TH.Mesh(geo || AG.plane, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2);
       m.position.set(a, Y + lift + Math.max(hAt(x0, y0), hAt(x1, y1)), b); m.scale.set(len * K, 1, wid * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = 7; gd.add(m); return m;
     }
+    // a flat square of light centred at (x, y), r cells from its centre to its side, turned to (dx, dy)
+    function spr(mat, x, y, r, lift, ro, dx, dy) { const m = new TH.Mesh(AG.plane, mat), [a, b] = wx(x, y); m.position.set(a, Y + lift + hAt(x, y), b); m.scale.set(2 * r * K, 1, 2 * r * K); if (dx != null) m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = ro || 7; gd.add(m); return m; }
     let arrRaf = 0;
     function arrTick() { arrRaf = 0; if (stopped || !aim) return; TEX.chev.offset.x = -((performance.now() / 1000) * (1.2 + 2.4 * (aim.p || 0))) % 1; kick(60); arrRaf = requestAnimationFrame(arrTick); }
     // distance along (dx, dy) from (x0, y0) to the first edge / wall or disc it would touch (the 2D page's ray)
@@ -204,26 +214,28 @@
       if (hover && myTurn && !aim) { const [sx, sy] = E.startOf(hover, rules); disc(GEO.dot, sx, sy, E.R, MAT.ghost, .02); }
       if (aim) {
         const [x0, y0] = E.startOf(aim, rules), [dx, dy] = E.dirOf(aim), p = Math.max(0, Math.min(1, aim.p));
-        if (aim.guide !== false) { const Lr = ray(G.board, x0, y0, dx, dy); dots(x0 + dx * E.R, y0 + dy * E.R, x0 + dx * Lr, y0 + dy * Lr, aim.hint ? MAT.hint : MAT.path); disc(GEO.ring, x0 + dx * Lr, y0 + dy * Lr, .16, aim.hint ? MAT.hint : MAT.path, .016); }
+        if (aim.guide !== false) { const Lr = ray(G.board, x0, y0, dx, dy); dots(x0 + dx * E.R, y0 + dy * E.R, x0 + dx * Lr, y0 + dy * Lr, aim.hint ? MAT.hint : MAT.path); AM.ring.color.set(aim.hint ? 0xffd65c : 0xffffff); spr(AM.ring, x0 + dx * Lr, y0 + dy * Lr, .27, .016, 6); }
         if (aim.from && aim.to) {   // the pull: an elastic band from where it started to the pointer (thinner as it stretches), a glowing knob
           const [ax, ay] = aim.from, [bx, by] = aim.to, hc = heat(p), lt = hc.clone().lerp(new TH.Color(0xffffff), .45);
-          AM.band.color.copy(lt); AM.knob.color.copy(hc); AM.rim.color.set(0xffffff);
+          AM.band.color.copy(lt);
           strip(ax, ay, bx, by, .16 - .08 * p, AM.band, .03);
-          disc(GEO.dot, bx, by, .36, AM.halo, .028);
-          disc(GEO.dot, bx, by, .15, AM.rim, .033); disc(GEO.dot, bx, by, .11, AM.knob, .035); disc(GEO.dot, ax, ay, .07, AM.rim, .033);
+          AM.orbHalo.color.copy(hc); AM.orb.color.copy(hc.clone().lerp(new TH.Color(0xffffff), .35));
+          spr(AM.orbHalo, bx, by, .5, .028); spr(AM.orb, bx, by, .26, .034, 8); spr(AM.orb, ax, ay, .13, .033, 8);
         }
         // the arrow from the disc: 0.7 … 3.4 cells long with the strength, cool → hot
         const len = .7 + 2.7 * p, hs = .42 + .14 * p, hx = x0 + dx * (E.R + len), hy = y0 + dy * (E.R + len), col = aim.hint ? new TH.Color(0xffd65c) : heat(p);
-        const sx0 = x0 + dx * E.R * 1.02, sy0 = y0 + dy * E.R * 1.02, ex = hx - dx * hs * .7, ey = hy - dy * hs * .7, w = .2 + .1 * p;
+        const sx0 = x0 + dx * E.R * 1.02, sy0 = y0 + dy * E.R * 1.02, ex = hx - dx * hs * .35, ey = hy - dy * hs * .35, w = .2 + .1 * p;
         AM.glow.color.copy(col); AM.core.color.copy(col.clone().lerp(new TH.Color(0xffffff), .15)); AM.band.color.copy(col.clone().lerp(new TH.Color(0xffffff), .2)); AM.chev.color.copy(col.clone().lerp(new TH.Color(0xffffff), .8));
-        AM.head.color.copy(col); AM.rim.color.set(0xffffff); AM.halo.color.copy(col);
+        AM.halo.color.copy(col);
         strip(sx0 + .05, sy0 + .06, ex + .05, ey + .06, w * .5, AM.shadow, .03);
         strip(sx0, sy0, ex, ey, w * 2.1, AM.glow, .036);
         strip(sx0, sy0, ex, ey, w * .62, AM.core, .04); strip(sx0, sy0, ex, ey, w * .16, AM.line, .041);
         const cl = Math.hypot(ex - sx0, ey - sy0); if (cl > .3) { TEX.chev.repeat.set(Math.max(1, Math.round(cl / .34)), 1); strip(sx0, sy0, ex, ey, w * .62, AM.chev, .043); }
-        const hl = new TH.Mesh(GEO.dot, AM.halo), [ha, hb] = wx(hx - dx * hs * .45, hy - dy * hs * .45); hl.position.set(ha, Y + .038 + hAt(hx, hy), hb); hl.scale.setScalar(hs * 1.25 * K); hl.renderOrder = 7; gd.add(hl);
-        const mk3 = (mat, sc, lift, back, ro) => { const m = new TH.Mesh(AG.head, mat), [a, b] = wx(hx - dx * (back || 0), hy - dy * (back || 0)); m.position.set(a, Y + lift + hAt(hx, hy), b); m.scale.set(hs * sc * K, 1, hs * sc * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = ro; gd.add(m); return m; };
-        mk3(AM.rim, 1.18, .044, -.04, 8); mk3(AM.head, 1, .046, 0, 9);
+        // the head: an open chevron of light whose point is at the tip (the texture's point sits at 0.8 of its width)
+        AM.hGlow.color.copy(col); AM.hCore.color.copy(col.clone().lerp(new TH.Color(0xffffff), .55));
+        const hr = hs * 1.2, hcx = hx - dx * hr * .6, hcy = hy - dy * hr * .6;
+        spr(AM.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
+        spr(AM.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(AM.hCore, hcx, hcy, hr, .046, 9, dx, dy);
         if (!arrRaf) arrRaf = requestAnimationFrame(arrTick);
       }
       kick(120);
@@ -247,7 +259,19 @@
       + '.irhow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.irhow li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#eef6fc;border-radius:16px;padding:8px 6px 10px;min-width:0}.irhow li svg{width:100%;height:auto;display:block}.irhow li i{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#2f86c8;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:900;z-index:1}.irhow li b{font-size:15px;font-weight:900;line-height:1.25;margin-top:4px;text-wrap:balance}.irhow li span{font-size:12.5px;font-weight:700;color:#5b6272;line-height:1.3;margin-top:3px;text-wrap:balance}'
       + '.irhow .ft{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;margin-top:14px}.irhow label{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;color:#556}.irhow p.n{margin:0;font-size:13px;color:#667}.irhow button{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:99px;background:#ff5d5d;color:#fff;font-size:19px;font-weight:900;box-shadow:0 3px 0 #c23b3b;cursor:pointer}'
       + '@keyframes irh-pull{0%,12%{transform:translateY(0)}55%,80%{transform:translateY(24px)}100%{transform:translateY(0)}}@keyframes irh-line{0%,12%{transform:scaleY(0)}55%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}@keyframes irh-arr{0%,12%{transform:scaleY(.15);opacity:.3}55%,80%{transform:scaleY(1);opacity:1}100%{transform:scaleY(.15);opacity:.3}}.irh-f{animation:irh-pull 2.8s ease-in-out infinite}.irh-l{transform-origin:60px 36px;animation:irh-line 2.8s ease-in-out infinite}.irh-ar{transform-origin:60px 36px;animation:irh-arr 2.8s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.irh-f,.irh-l,.irh-ar{animation:none}}'
-      + '@media (min-width:900px) and (min-height:600px){.irhow-c{width:min(660px,60vw);padding:28px 32px 22px}.irhow li b{font-size:19px}.irhow li span{font-size:14px}}'
+      // on a computer (2026-12-09 ユーザー「はじき方はもう少し大きく表示するように＠PC」): the card fills most of the screen and
+      // everything in it scales with the card's width (container units), so it reads at a glance from the chair
+      + '@media (min-width:900px) and (min-height:600px){.irhow{padding:3vh 3vw}.irhow-c{width:min(1080px,84vw,122vh);padding:clamp(26px,3.2vw,46px) clamp(28px,3.6vw,52px) clamp(22px,2.6vw,38px);border-radius:32px;container-type:inline-size}'
+      + '.irhow h2{font-size:clamp(28px,4.4cqi,46px);margin-bottom:2.2cqi}.irhow ol{gap:2cqi}.irhow li{border-radius:2.4cqi;padding:1.4cqi 1.2cqi 2cqi}.irhow li i{width:3.6cqi;height:3.6cqi;font-size:2.1cqi;left:1.3cqi;top:1.3cqi}'
+      + '.irhow li b{font-size:clamp(19px,2.9cqi,30px);margin-top:1cqi}.irhow li span{font-size:clamp(14px,2.05cqi,21px);margin-top:.7cqi;line-height:1.4}'
+      + '.irhow .ft{margin-top:2.2cqi}.irhow label{font-size:clamp(14px,2cqi,20px);gap:1.2cqi}.irhow label input{width:2.2cqi;height:2.2cqi}.irhow p.n{font-size:clamp(13px,1.8cqi,18px)}'
+      + '.irhow button{margin-top:2.2cqi;padding:1.9cqi;font-size:clamp(19px,3cqi,30px);box-shadow:0 .5cqi 0 #c23b3b}}'
+      // the scoreboard on a computer (2026-12-09 ユーザー「こちらはもっと大きくみやすくして良いです」): about 1.6 times as big
+      + '@media (min-width:1000px) and (min-height:620px){.hud .irc{gap:14px;padding:10px 20px 10px 12px;border-radius:26px}.hud .irc .st{width:48px;height:48px}'
+      + '.hud .irc .nm{font-size:17px;max-width:8em}.hud .irc .sc b{font-size:44px}.hud .irc .sc small{font-size:19px}'
+      + '.hud .irc .sk{column-gap:5px;row-gap:5px;padding-left:14px;border-left-width:2px}.hud .irc .sk svg{width:28px;height:28px}.hud .irc .sk b{font-size:27px}.hud .irc .gb{width:72px;height:8px;border-radius:4px}'
+      + '.hud .irm{padding:0 12px;max-width:30vw}.hud .irm .fl b{font-size:27px}.hud .irm .fl small{font-size:19px}.hud .irm .ru{font-size:16px}.hud .irm .ln{font-size:18px;margin-top:4px}'
+      + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
       + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}';
     document.head.appendChild(css);
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -307,7 +331,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=9'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=10'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -495,7 +519,7 @@
       if (!G.turn) return later(finish, 700);
       later(next, 650);
     }
-    function onTurn() { if (ctx.onTurn) ctx.onTurn(G.turn === youC || pvp ? 0 : 1, { human: human(G.turn), ply: G.n }); }
+    function onTurn() { if (ctx.onTurn) ctx.onTurn(pvp ? (G.turn === 1 ? 0 : 1) : G.turn === youC ? 0 : 1, { human: human(G.turn), ply: G.n }); }
     async function next() {
       if (over || stopped) return;
       onTurn();
@@ -743,5 +767,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 0, sizeLabel, sizeName, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, aiOnly: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, levelInfo, start, TXT };
 })();

@@ -450,21 +450,36 @@ function achList() {
   if (M) M.extraAch().forEach(a => A.push(a));
   return A;
 }
-const ACH_IC = {
-  c: '<path d="M5 13l4 4L19 7"/>', s: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8-4.2-4.1 5.8-.8z"/>',
-  p: '<path d="M4 17l3-9 5 6 5-6 3 9z"/>', l: '<path d="M5 20V5h10l-2 4 2 4H5"/>', d: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 15l2 2 4-4"/>',
-  k: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 2-1-2-1-5 0-7z"/>',
-  cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 14h2M12 14h2M16 14h0M8 17h2"/>',
-  rk: '<path d="M10 20V9h4v11M4 20v-6h4v6M16 20v-8h4v8"/>',
-  face: '<circle cx="12" cy="12" r="8"/><path d="M9 10h0M15 10h0M9 14.5c1.6 1.6 4.4 1.6 6 0"/>',
-  stamp: '<rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M8 12.5l2.6 2.6L16 9.5"/>',
-  gacha: '<circle cx="12" cy="10" r="6"/><path d="M6 10h12M8 20h8l-1-4H9z"/>',
+// a medal: a round pixel-art coin of the aquarium (2026-12-09 ユーザー「実績のアイコンが水族館とあんまり関係なさそうなモチーフ」): bronze /
+// silver / gold / purple, with a sea creature for each kind — the garden eel (stages), a starfish (★), a pearl (★★★), the treasure chest
+// (a LEVEL conquered), a fish (today's puzzles), bubbles (the streak), a jellyfish (month medals), a crown (rankings), an octopus
+// (characters), a shell (a rarity completed), a crab (stamps), a capsule (the gacha). Not yet: a pale coin whose rim keeps the rank's colour.
+const MEDAL_PX = {
+  eel: '......####......|....########....|...##.#######...|...##########...|.....#########..|..........####..|...........###..|...........###..|..........###...|..........###...|...........###..|...........###..|..........###...|..........###...|..####...#####..|################',
+  star: '................|.......##.......|.......##.......|......####......|......####......|.##############.|..############..|...##########...|....########....|....########....|...####..####...|...###....###...|..###......###..|..##........##..|................|................',
+  pearl: '................|................|.....######.....|....########....|...##..######...|...#..#######...|...##########...|...##########...|....########....|.....######.....|................|.##############.|..#.##.##.##.#..|...##########...|.....######.....|................',
+  chest: '................|................|...##########...|..#.########.#..|.##.########.##.|.##.########.##.|................|.##.###..###.##.|.##.###..###.##.|.##.####.###.##.|.##.########.##.|.##.########.##.|.##############.|................|................|................',
+  fish: '................|................|......##........|....#######....#|..#########...##|.##.########.###|.####.##########|.####.##########|.###########.###|..#########...##|....#######....#|................|................|................|................|................',
+  bubbles: '................|..........####..|.........#....#.|.........#.#..#.|.........#....#.|..........####..|...###..........|..#...#.........|..#.#.#.........|..#...#.........|...###....##....|.........#..#...|.........#..#...|..........##....|................|................',
+  jelly: '.....######.....|...##########...|..##..########..|.##..#########..|.##############.|.##############.|.#.##.####.##.#.|...#..#..#..#...|...#..#..#..#...|..#..#..#..#....|..#..#..#..#....|...#..#..#..#...|...#..#..#..#...|................|................|................',
+  crown: '................|................|................|.#.....##.....#.|.##...####...##.|.###.######.###.|.##############.|.##############.|.###.##..##.###.|.##############.|.##############.|................|.##############.|................|................|................',
+  octo: '................|.....######.....|....########....|...##########...|...##.####.##...|...##.####.##...|...##########...|....########....|..############..|.##.#..##..#.##.|##..#..##..#..##|#..##..##..##..#|................|................|................|................',
+  shell: '......####......|....##.##.##....|...###.##.###...|..#.##.##.##.#..|.##.##.##.##.##.|.##.##.##.##.##.|.##.##.##.##.##.|..#.##.##.##.#..|...#.#.##.#.#...|....##.##.##....|.....#.##.#.....|...##########...|....########....|................|................|................',
+  crab: '................|.#.#........#.#.|.###........###.|..#..........#..|..#..#....#..#..|...#.#....#.#...|...##########...|..############..|..############..|...##########...|..#.#.#..#.#.#..|.#..#.#..#.#..#.|................|................|................|................',
+  capsule: '................|.....######.....|...##########...|..##..########..|..#..#########..|.##############.|.##############.|................|.##############.|.##############.|..############..|..############..|...##########...|.....######.....|................|................',
 };
-// a medal: achieved — the full metal of its rank (bronze / silver / gold / purple); not yet — a pale grey disc whose rim keeps a
-// thin ring of the rank's colour (you can tell which medal it will be, and at a glance that it is not yours yet)
-// (2026-12-07 ユーザー「ドット絵などになってなかったり」) the medals' marks are the pixel icons (tools/pxicons.js), not thin vector lines
-const ACH_PX = { c: 'check', s: 'star', p: 'crown', l: 'flag', d: 'cal', k: 'flame', cal: 'cal', rk: 'podium', face: 'face', stamp: 'stamp', gacha: 'gacha' };
-const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}">${pxSvg(PXI[ACH_PX[a.ic]] || PXI.star)}</span>`;
+const ACH_PX = { c: 'eel', s: 'star', p: 'pearl', l: 'chest', d: 'fish', k: 'bubbles', cal: 'jelly', rk: 'crown', face: 'octo', rar: 'shell', stamp: 'crab', gacha: 'capsule' };
+const medalArt = (() => {
+  const N = 28, ring = f => { let d = ''; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot(x + .5 - 14, y + .5 - 14), a = Math.atan2(y + .5 - 14, x + .5 - 14) * 180 / Math.PI; if (f(r, a)) d += `M${x} ${y}h1v1h-1z`; } return d; };
+  const O = ring(r => r > 12.3 && r <= 13.3), R = ring(r => r > 10.3 && r <= 12.3), F = ring(r => r <= 10.3), H = ring((r, a) => r > 10.3 && r <= 12.3 && a > -150 && a < -110);
+  const cache = {};
+  return k => cache[k] || (cache[k] = (() => { let ic = ''; (MEDAL_PX[k] || MEDAL_PX.star).split('|').forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') ic += `M${x + 6} ${y + 6}h1v1h-1z`; });
+    return `<svg class="pxm" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true"><path class="mo" d="${O}"/><path class="mr" d="${R}"/><path class="mf" d="${F}"/><path class="mh" d="${H}"/><path class="mi" d="${ic}"/></svg>`; })());
+})();
+// the same creatures as small one-colour marks (the achievement tabs, the records)
+const seaIc = k => pxSvg((MEDAL_PX[k] || MEDAL_PX.star).split('|'));
+const ACH_TAB_IC = { c: 'eel', s: 'star', l: 'chest', d: 'fish', k: 'bubbles', coll: 'octo' };
+const medal = (a, big) => `<span class="medal t${Math.min(3, a.tier)}${a.done ? ' done' : ' lock'}${big ? ' big' : ''}">${medalArt(ACH_PX[a.ic])}</span>`;
 const ACH_GROUPS = [['c', ['c']], ['s', ['s', 'p']], ['l', ['l']], ['d', ['d']], ['k', ['k']], ['coll', ['coll']]];
 const achName = a => a.name || t(a.tpl, { n: a.n });
 
@@ -527,7 +542,7 @@ function openAch(tab) {
     const A = achList(), pend = A.filter(a => owed(a) > 0), G = ACH_GROUPS.find(g => g[0] === achTab)[1], mine = A.filter(a => G.includes(a.g));
     $('#achCnt').textContent = A.filter(a => a.done).length + '/' + A.length;
     $('#achTabs').innerHTML = ACH_GROUPS.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => owed(a) > 0);
-      return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}">${esc(t('at.' + k))}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+      return `<button type="button" role="tab" data-k="${k}" class="${k === achTab ? 'on' : ''}" aria-selected="${k === achTab}" title="${esc(t('at.' + k))}" aria-label="${esc(t('at.' + k))}"><span class="ati">${seaIc(ACH_TAB_IC[k])}</span>${k === 's' ? '' : `<span class="atl">${esc(t('at.' + k))}</span>`}<small class="num">${d}/${n.length}</small>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
     const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
     const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
     const cell = a => { const ready = owed(a) > 0, got = a.done && DB.claim[a.id];
@@ -629,10 +644,9 @@ async function miniRank(k) {
 }
 function renderRecords() {
   const tot = totalStars(), cl = Object.keys(DB.st).length, days = Object.keys(DD.days).length, max = nStages() * 3;
-  const ring = (v, m) => `<svg class="bigring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" style="stroke-dasharray:${(v / m * 119.4).toFixed(1)} 119.4"/></svg>`;
-  const tile = (n, l, extra = '') => `<div class="rtile card">${extra}<b class="num">${n}</b><small>${esc(l)}</small></div>`;
+  const tile = (n, l, ic) => `<div class="rtile card"><span class="rti ${ic}">${seaIc(ic)}</span><b class="num">${n}</b><small>${esc(l)}</small></div>`;   // (2026-12-09) a sea creature for each record, not a ring
   const A = achList();
-  $('#recP').innerHTML = `<div class="rtiles">${tile(tot, t('r.stars'), ring(tot, max))}${tile(cl + '<small>/' + nStages() + '</small>', t('r.cleared'))}${tile(days, t('r.days'))}${tile(DD.best || DD.streak || 0, t('r.best'))}${tile(DB.hints, t('r.hints'))}</div>
+  $('#recP').innerHTML = `<div class="rtiles">${tile(tot + '<small>/' + max + '</small>', t('r.stars'), 'star')}${tile(cl + '<small>/' + nStages() + '</small>', t('r.cleared'), 'eel')}${tile(days, t('r.days'), 'fish')}${tile(DD.best || DD.streak || 0, t('r.best'), 'bubbles')}${tile(DB.hints, t('r.hints'), 'jelly')}</div>
     <div class="card rbars"><div class="dch"><b>${esc(t('r.levels'))}</b></div><div class="bars">${STAGES.levels.map((L, l) => { const s = starsIn(l); return `<span class="bar${levelOpen(l) ? '' : ' lock'}" title="LEVEL ${l + 1} ★${s}"><i style="height:${(s / (L.s.length * 3) * 100).toFixed(1)}%"></i><em>${l + 1}</em></span>`; }).join('')}</div></div>
     <div class="card rach"><div class="dch"><b>${esc(t('a.title'))}</b><span class="num">${A.filter(a => a.done).length}/${A.length}</span></div>
       ${pendingAch().length ? `<button type="button" class="claimbar" id="recClaim">${COIN}<span>${esc(t('a.claimN', { n: pendingAch().length }))}</span><b>${esc(t('a.claimAll'))}</b></button>` : ''}
@@ -968,9 +982,10 @@ function play(l, s) {
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 3)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 4)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
-  if (!DAILY) return null; const L = DAILY[k]; if (!L || !L.length) return null;
+  if (!DAILY) return null; const pin = DAILY.pin && DAILY.pin[d]; if (pin && pin[k]) return pin[k];   // (a day before a list was made again keeps its puzzle)
+  const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
   // a step that shares no factor with the list's length walks through every puzzle before one comes again (2026-12-04 review:
   // day × 7 over 357 puzzles used only 51 of them)
@@ -1077,7 +1092,7 @@ function cleared() {
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
     ${G.mode === 'stage' && G.par ? `<div class="cline sub cpar${late ? ' late' : ''}" data-over="${esc(t('p.over'))}"><span>${esc(t('c.par'))}</span><b>${fmt(G.par)}</b></div>` : ''}
     ${G.mode === 'stage' && stars < 3 ? `<div class="cnote">${esc(t(stars === 1 ? 'c.n1' : G.dead ? 'c.n2' : 'c.n3', { t: fmt(G.par) }))}</div>` : ''}
-    <div class="cact">${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}<button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
+    <div class="cact">${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}${nxt ? `<button class="btn ghost" id="cHomeL">${esc(t('home'))}</button>` : `<button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>`}${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); }); document.body.classList.add('cleared'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' }); /* (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area) */   // (2026-12-06 ユーザー「クリアで盤を上に表示する必要はない」: no lifted board; the card holds the result)
   { const sc = ov.querySelector('.cscene'); if (sc) aqScene(sc, 'clear'); }
@@ -1091,7 +1106,8 @@ function cleared() {
   const go = () => { autoT = 0; const mw = document.getElementById('mw'); if (ov.hidden || !G || G !== G0 || G.bp !== P0 || document.body.dataset.screen !== 'play' || document.hidden || (mw && !mw.hidden)) return; closeClear(); if (G.mode === 'stage') { if (nxt) { if (nxt[0] !== G.l) levelIntro(nxt[0], () => { if (document.body.dataset.screen === 'play' && G === G0) play(nxt[0], nxt[1]); }); else play(nxt[0], nxt[1]); } } else playDaily(nxt); };
   if ($('#cNext')) $('#cNext').onclick = go;
   if ($('#cHome')) $('#cHome').onclick = () => { closeClear(); goHome(); };
-  $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
+  if ($('#cHomeL')) $('#cHomeL').onclick = () => { closeClear(); goHome(); };   // (2026-12-09 ユーザー「CLEARボックスの「もう一度」を「ホームへ」に」: 次へがあるときは左にホーム、最後の面だけもう一度)
+  if ($('#cAgain')) $('#cAgain').onclick = () => { closeClear(); if (G.mode === 'stage') play(G.l, G.s); else playDaily(G.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); openLevel(G.l); };
   if ($('#cRank')) $('#cRank').onclick = () => { closeClear(); openRank(G.tier); };
   ov.onclick = e => { if (e.target === ov) { clearTimeout(autoT); $('#cNext') && $('#cNext').classList.remove('run'); } };

@@ -681,8 +681,8 @@
   // the archive (ユーザー指定 2026-11-17：一定期間を過ぎた更新はアーカイブ、並べ替えできるように): lines older than 14 days live in
   // shared/atlas-updates-archive.js (tools/news-archive.js), loaded only when its button is pressed; sorted newest / oldest / by game
   let arcP = null;
-  const arcLoad = () => arcP || (arcP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../shared/atlas-updates-archive.js?v=' + ARC_V; sc.onload = sc.onerror = () => res(window.ATLAS_UPDATES_ARCHIVE || []); document.head.appendChild(sc); }));
-  const ARC_V = 6;
+  const arcLoad = () => arcP || (arcP = new Promise(res => { const sc = document.createElement('script'); sc.src = '../shared/atlas-updates-archive.js?v=' + (window.ATLAS_UPD_ARC_V || ARC_V); sc.onload = sc.onerror = () => res(window.ATLAS_UPDATES_ARCHIVE || []); document.head.appendChild(sc); }));
+  const ARC_V = 6;   // (fallback; tools/news-archive.js writes ATLAS_UPD_ARC_V into shared/atlas-updates.js, 2026-12-09)
   const ARCT = {
     ja: ['過去の更新を見る', 'アーカイブ', '最近の更新', '新しい順', '古い順', 'ゲーム別'],
     en: ['See older updates', 'Archive', 'Recent updates', 'Newest', 'Oldest', 'By game'],
@@ -1037,9 +1037,15 @@
   // the new level of about the same strength (reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
   // (Done here, not in games/reversi.js: that loads after the sheet is drawn, and this object is written back as it is.)
   // カーリングリバーシ 2026-12-08: 10 → 20 levels (Lv.1–10 new weaker ones, Lv.11–20 = the old Lv.1–10): the saved choice keeps its strength
-  if (pref['icereversi:lvV'] !== 2) {
+  if ((+pref['icereversi:lvV'] || 0) < 2) {
     const n = Math.round(+pref['icereversi:lv']) || 0; if (n >= 1 && n <= 10) pref['icereversi:lv'] = n + 10;
     pref['icereversi:lvV'] = 2; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+  }
+  // 2026-12-09 re-spread (the former Lv.11 is now Lv.4, Lv.2 · 5 · 8 are Lv.1 · 2 · 3, Lv.12–20 spread over Lv.5–20: engine.js LEVELS)
+  if (pref['icereversi:lvV'] === 2) {
+    const n = Math.round(+pref['icereversi:lv']) || 0;
+    if (n >= 1) pref['icereversi:lv'] = n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : n <= 11 ? 4 : Math.min(20, 4 + Math.round((n - 11) * 16 / 9));
+    pref['icereversi:lvV'] = 3; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
   }
   if (pref['reversi:lvV'] !== 3) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = { 17: 18, 18: 19, 19: 20, 20: 21, 21: 21, 22: 23, 23: 24, 24: 26, 25: 28 };
@@ -1988,6 +1994,7 @@
     "botao": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900],
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
+    "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]
   };
   Object.keys(OWN_LV).forEach(id => { if (!RTG[id]) RTG[id] = { key: 'atlas-rated-' + id, start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' }, lv: OWN_LV[id], own: true }; });
@@ -2083,14 +2090,22 @@
     const need = pk => { const cs = getComputedStyle(pk), gap = parseFloat(cs.columnGap) || 6, kids = [...pk.children].filter(c => c.offsetParent || c.tagName === 'I');
       return kids.reduce((n, c) => n + Math.max(c.scrollWidth, c.getBoundingClientRect().width), 0) + gap * Math.max(0, kids.length - 1) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 6; };
     let re = false;
-    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2'); o.querySelectorAll('.lvpick[data-short]').forEach(pk => { delete pk.dataset.short; if (pk._paint) pk._paint(); }); });
+    // (2026-12-09 ユーザー「相手と手番を一列に」) the second picker of a row (手番: 🦊 狐・先手 …) gives the first the room it does not need
+    const share = (l2, on) => { const p2 = l2 && l2.querySelector(':scope > .lvpick'); if (!p2) return false;
+      if (on) { l2.style.setProperty('flex', 'none', 'important'); p2.style.flex = 'none'; p2.style.width = Math.ceil(need(p2)) + 'px'; } else { l2.style.removeProperty('flex'); p2.style.flex = ''; p2.style.width = ''; } return true; };
+    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2', 'cmp1', 'cmp2'); [...o.children].forEach(c => share(c, false)); o.querySelectorAll('.lvpick[data-short]').forEach(pk => { delete pk.dataset.short; if (pk._paint) pk._paint(); }); });
     mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return;
       const vis = [...o.children].filter(c => !c.hidden && c.offsetParent); if (vis.length < 2) return;
       const pk = [...vis[0].querySelectorAll('.lvpick')].find(x => x.offsetParent); if (!pk) return;
-      const tight = () => pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk));
+      // (two pickers side by side — 相手 · 手番: the row also counts as too tight when the second has dropped to a line of its own by itself)
+      const two = vis.length === 2 && !!vis[1].querySelector(':scope > .lvpick'), broke = () => two && Math.abs(vis[1].getBoundingClientRect().top - vis[0].getBoundingClientRect().top) > 4;
+      const tight = () => broke() || pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk));
       // (2026-12-07 ユーザー：先手・後手を相手の横に置いてカードを圧縮) before giving the second setting a line of its own, the level picker drops the level's name (Lv.N · ✓ · the boss — as on phones)
-      if (tight() && pk._paint && !pk.dataset.short) { pk.dataset.short = '1'; pk._paint(); }
-      if (tight()) { if (pk.dataset.short) { delete pk.dataset.short; pk._paint(); } o.classList.add('wrap2'); re = true; } });
+      // one step at a time until both fit on the line: the second picker shrinks to what it shows (the level keeps its name) →
+      // the level drops its name → narrower padding and a size smaller → the level's boss figure goes — and only then two lines
+      const steps = [() => {}, () => { if (pk._paint) { pk.dataset.short = '1'; pk._paint(); } }, () => o.classList.add('cmp1'), () => o.classList.add('cmp2')];
+      for (const st of steps) { if (!tight()) break; st(); if (!tight()) break; if (two && share(vis[1], true) && tight()) share(vis[1], false); }
+      if (tight()) { if (pk.dataset.short) { delete pk.dataset.short; pk._paint(); } o.classList.remove('cmp1', 'cmp2'); o.classList.add('wrap2'); re = true; } });
     if (re) L = mark();
     { const f = L.find(x => x.offsetParent), c = f && f.parentElement && [...f.parentElement.children].find(e => e !== f && e.tagName !== 'SELECT' && e.offsetParent);   // (where the settings start: a row without a name, such as carrom's 先手/後手, lines up there)
       if (c) mb.style.setProperty('--lbx', Math.round(Math.abs(c.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'] - f.parentElement.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'])) + 'px'); }
@@ -2102,6 +2117,7 @@
     L.forEach(x => { const l = x.parentElement, row = l.parentElement; if (!x.offsetParent || !row) return; const r = rr(l);
       const alone = ![...row.children].some(c => c !== l && !c.hidden && c.offsetParent && (() => { const q = rr(c); return q.bottom > r.top + 2 && q.top < r.bottom - 2; })());
       if (alone && l.querySelector(':scope > .sidetg')) l.classList.add('ln1'); });
+    if (!mb._chg) { mb._chg = 1; mb.addEventListener('change', () => requestAnimationFrame(() => { if (mb.isConnected) lblAlign(); }), true); }   // (capture: the pickers' change events do not bubble)   // (another level / side: its words are longer or shorter — the 相手 · 手番 line fitted again)
     if (!mb._ro && window.ResizeObserver) {   // (the panel's width changes — a resized window, a web font arriving: laid out again)
       let lw = mb.clientWidth, q = 0; mb._ro = new ResizeObserver(() => { const cw = mb.clientWidth; if (cw === lw || q) return; lw = cw; q = requestAnimationFrame(() => { q = 0; lblAlign(); }); }); mb._ro.observe(mb);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (mb.isConnected) lblAlign(); });
@@ -2282,7 +2298,7 @@
         const pk = rtPickG(g.id, S); rtR = { id: 'p3' + Date.now().toString(36), lv: pk.lv, or: pk.or, r: S.r, v: rv || undefined }; level = pk.lv + RTG[g.id].off;
       }
     }
-    const side = rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
+    const side = rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
     if (rtR) rtR.side = side;
     if (!olM) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     lastKind = kind;
@@ -2366,6 +2382,7 @@
     byo: [{ id: 'none' }, { id: 'b30', byo: 30 }, { id: 'm10', main: 600, byo: 30 }, { id: 'm30', main: 1800, byo: 60 }],      // reversi, shogi
     fis: [{ id: 'none' }],   // chess, gomoku … (Fischer only)
     bg: [{ id: 'none' }, { id: 'b30', byo: 30 }, { id: 'm5', main: 300, byo: 30 }, { id: 'm10', main: 600, byo: 30 }],           // backgammon
+    ir: [{ id: 'none' }, { id: 'b10', byo: 10 }, { id: 'b20', byo: 20 }, { id: 'b30', byo: 30 }],   // カーリングリバーシ (2026-12-09 ユーザー「なし、1手10秒、フィッシャーなどを選択」)
   };
   // every game also offers the Fischer presets (common rule 持ち時間のフィッシャー, shared/fischer.js: 1+1 3+2 5+3 10+5 15+10 30+20;
   // ids f3 / f10 / f15 kept from before 2026-11-08)
@@ -2489,7 +2506,7 @@
         C.left = [0, 1].map(() => C.tc ? (C.tc.main || 0) * 1000 : 0); C.show = [0, 1].map(s => !!C.tc && (C.pvp || s === human));
         if (window.CountTick) { CountTick.reset(); CountTick.setMuted(() => !SFX.on); }
         paint(); ck.forEach(el => { el.hidden = true; el._t = ''; });
-        $('bv').classList.toggle('tbon', !sess.noBar); sync(); place(); setTimeout(place, 60);   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
+        $('bv').classList.toggle('tbon', !sess.noBar || !!C.tc); sync(); place(); setTimeout(place, 60);   // (a game without the bar that has a clock — カーリングリバーシ 2026-12-09: the bar shows the clock alone)   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
         clearInterval(iv); iv = setInterval(() => { if (S) sync(); }, 200);
         if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { if (S) place(); }); ro.observe(bar); ro.observe($('hud')); }
       },
@@ -2919,18 +2936,38 @@
   }
   function setPieces(v) {
     const X = P3(), g = bvGame; if (!X || !g || !X.PIECES || !X.PIECES[g.id] || X.PIECES[g.id].get() === v) return;
-    X.setPieces(g.id, v); rebuildTable(g);
+    seenLook.add(g.id + '|pc|' + X.PIECES[g.id].get());
+    X.setPieces(g.id, v); rebuildTable(g, g.id + '|pc|' + v);
+  }
+  // a board / pieces / place shown for the first time is made then and there (its pictures drawn, its shapes built — a second or two
+  // on a slow machine, the screen frozen): the loading bar in the middle of the screen first (2026-12-09 ユーザー「盤を切り替えるときに
+  // 読み込みが必要な際も読み込み中のバーを出すように（画面中央に）」), painted before the work starts, then on through the pictures
+  // texgen still draws after it. One seen before this visit is quick: no bar (texAfter as before, if pictures are still coming).
+  const seenLook = new Set();
+  function buildWithBar(g, key, build, fadeIn) {
+    const first = !!key && !seenLook.has(key); if (key) seenLook.add(key);
+    const h = first && window.AtlasProgress && !document.documentElement.classList.contains('bvboot') ? AtlasProgress.start({ icon: g ? artSrc(g) : '', delay: 0 }) : null;
+    const bp = h && h.part(.55);
+    const run = () => {
+      try { build(); } catch (e) { console.warn(e); }
+      if (!h) texAfter(g);
+      else if (h.alive) { bp.set(1); const tp = h.part(.45); if (g && TG && TG.progress && texBusy(g.id)) texBar(tp, [g.id, 'room']).then(() => h.done(), () => h.done()); else h.done(); }
+      fadeIn();
+    };
+    if (h) { bp.set(0); frame2().then(run); } else run();
   }
   // another 3D board: the shared key is written (the full game shows it too) and the board on the table is rebuilt at once
   function setBoard(v) {
     const X = P3(), g = bvGame; if (!X || !g || !X.BOARDS[g.id] || X.BOARDS[g.id].get() === v) return;
-    X.setBoard(g.id, v); rebuildTable(g);
+    seenLook.add(g.id + '|bd|' + X.BOARDS[g.id].get());
+    X.setBoard(g.id, v); rebuildTable(g, g.id + '|bd|' + v);
   }
-  function rebuildTable(g) {
+  function rebuildTable(g, key) {
     const m = $('bvPlMenu'); if (m && !m.hidden) placeInto(m);
     if (!glOK || !$('bv').classList.contains('on') || $('bv').classList.contains('playing')) return;
     const gl = $('gl'); clearTimeout(plFade); gl.style.transition = 'opacity .12s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { Table3D.show(g.id, null, { still: true }); Table3D.play(false); } catch (e) { console.warn(e); } texAfter(g); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; })); }, 130);
+    plFade = setTimeout(() => buildWithBar(g, key, () => { Table3D.show(g.id, null, { still: true }); Table3D.play(false); },
+      () => requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; }))), 130);
   }
   // switching: a quick fade of the 3D room while it is rebuilt (no reload; the board on the table stays)
   let plFade = 0;
@@ -2938,8 +2975,10 @@
     const X = P3(); if (!X || k === X.table()) return;
     const gl = $('gl'), vis = glOK && $('bv').classList.contains('on');
     if (!vis) { X.setTable(k); return; }
+    seenLook.add('place|' + X.table());
     clearTimeout(plFade); gl.style.transition = 'opacity .16s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { X.setTable(k); } catch (e) { console.warn(e); } texAfter(bvGame); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; })); }, 170);
+    plFade = setTimeout(() => buildWithBar(bvGame, 'place|' + k, () => X.setTable(k),
+      () => requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; }))), 170);
   }
   // re-draws a place panel without losing where its rows were scrolled to (picking a place used to jump the row back to its start)
   function placeInto(root, big) {

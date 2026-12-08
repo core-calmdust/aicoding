@@ -25,7 +25,7 @@ const probe = () => { const vis = [...document.querySelectorAll('.screen')].filt
       await open('&stage=2-3'); await check('a stage', 'play');
       await solve(); await tap('#cList'); await check('clear → 一覧', 'level');
       await open('&stage=2-3'); await solve(); await tap('#cNext'); await check('clear → 次へ', 'play');
-      await solve(); await tap('#cAgain'); await check('clear → もう一度', 'play');
+      await solve(); await tap('#cHomeL'); await check('clear → ホーム', 'home'); await open('&stage=2-3');   // (2026-12-09: 「もう一度」は「次へ」があるとき「ホーム」に)
       await tap('#pBack'); await check('‹ from play');
       await open('&stage=2-3'); await pg.goBack().catch(() => {}); await pg.waitForTimeout(900); await check('browser back from play');
       await open(); await tap('#dailyP .dcard[data-k="e"]'); await check("today's puzzle", 'play');

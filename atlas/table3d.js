@@ -821,52 +821,186 @@
       bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
       return g;
     },
-    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 night box at the end of a game —
-      // a starfield in a brass frame, the 24 brass lamps showing what each ray did (H dark ring · R the turn-back arrow · a pair of
-      // coloured numbers for a ray that came out elsewhere), the three black holes shown with their glowing discs, and one ray, lit,
-      // that bends twice: down from the top, away from the hole at its diagonal, then away from the next one and out at the bottom.
+    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles; 2026-12-08 ユーザー「もう少しゴージャスに、盤の中の
+      // 宇宙みたいなイメージに」): a brass-and-enamel observatory box whose middle is a deep well of space — a nebula and a band of stars on its
+      // floor (lit from within), stars floating at every depth, a glass plate over it with the 6 × 6 chart engraved — and in that space the
+      // three black holes, each a black ball in a tilted disc of hot light with its ring of bent light round it, and one ray, lit, bending
+      // twice. On the rim, 24 turned-brass lamps under glass domes show what each ray did (H dark ring · R the turn-back arrow · a pair of
+      // coloured numbers for a ray that came out elsewhere); compass roses at the corners, a degree scale engraved in gold round the well.
       // (the outcomes are the game's own: blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
-      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
-      const sky = canvasTex('bhSky', 1024, 1024, (c, w, h) => {
-        const gr = c.createRadialGradient(w * .45, h * .4, w * .05, w / 2, h / 2, w * .75); gr.addColorStop(0, '#2d2860'); gr.addColorStop(1, '#120f2a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-        let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(236,232,255,${.2 + r() * .65})`; c.beginPath(); c.arc(r() * w, r() * h, .6 + r() * 1.9, 0, 7); c.fill(); }
-        const k = w / W, o = w / 2 - F / 2 * k; c.strokeStyle = 'rgba(180,170,255,.30)'; c.lineWidth = 2.5;
-        for (let i = 0; i <= N; i++) { const p = o + i * u * k; c.beginPath(); c.moveTo(o, p); c.lineTo(o + F * k, p); c.stroke(); c.beginPath(); c.moveTo(p, o); c.lineTo(p, o + F * k); c.stroke(); }
+      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .86, W = F + 3.1, WH = F / 2 + .12, TOP = .4, FLOOR = .05;
+      let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+      // value noise for the nebula (fbm, warped)
+      const L = 32, lat = Array.from({ length: L * L }, rnd), lat2 = Array.from({ length: L * L }, rnd);
+      const vn = (a, x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, uu = fx * fx * (3 - 2 * fx), vv = fy * fy * (3 - 2 * fy), x0 = ((xi % L) + L) % L, y0 = ((yi % L) + L) % L, x1 = (x0 + 1) % L, y1 = (y0 + 1) % L, p = a[y0 * L + x0], q = a[y0 * L + x1], r = a[y1 * L + x0], s = a[y1 * L + x1]; return p + (q - p) * uu + (r - p) * vv + (p - q - r + s) * uu * vv; };
+      const fbm = (a, x, y, o) => { let s = 0, w = .5, f = 1, n = 0; for (let k = 0; k < o; k++) { s += w * vn(a, x * f + k * 17.3, y * f + k * 9.1); n += w; w *= .5; f *= 2.03; } return s / n; };
+      const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      // the floor of the well: deep space
+      const space = canvasTex('bhSpace2', 1024, 1024, (c, w, h) => {
+        const gr = c.createRadialGradient(w * .5, h * .5, w * .05, w / 2, h / 2, w * .72); gr.addColorStop(0, '#1d1846'); gr.addColorStop(1, '#07061a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        const S = 200, nc = document.createElement('canvas'); nc.width = nc.height = S; const nx = nc.getContext('2d'), id = nx.createImageData(S, S);
+        const A = [[150, 84, 232], [70, 104, 242], [52, 184, 214], [214, 72, 178]];
+        for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+          const x = i / S * 3.4, y = j / S * 3.4, wx = fbm(lat2, x + 3.1, y + 1.7, 3), wy = fbm(lat2, x + 8.3, y + 2.9, 3);
+          const n = fbm(lat, x + wx * 2.4, y + wy * 2.4, 5), m = fbm(lat2, x * 1.8 - wy * 1.6, y * 1.8 + wx * 1.6, 4);
+          // a band of light across the box (the galaxy seen edge on), its clouds coloured by the warp
+          const band = Math.exp(-Math.pow(((i - j * .62) / S - .2) / .3, 2)), cl = ss(.38, .8, n) * (.45 + .75 * band);
+          const t = (wx * 2.6 + n * 1.4 + i / S * .8) % 4, k0 = Math.floor(t), f = t - k0, ca = A[k0 % 4], cb = A[(k0 + 1) % 4], col = [0, 1, 2].map(q => ca[q] + (cb[q] - ca[q]) * f);
+          const dust = ss(.55, .74, m) * ss(.35, .6, n), o = (j * S + i) * 4, a = Math.min(1, cl * .85) * (1 - dust * .8);
+          id.data[o] = col[0]; id.data[o + 1] = col[1]; id.data[o + 2] = col[2]; id.data[o + 3] = Math.round(255 * a);
+        }
+        nx.putImageData(id, 0, 0);
+        c.save(); c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'screen'; c.globalAlpha = .8; c.drawImage(nc, 0, 0, w, h); c.restore();
+        // the band's bright core, warm
+        c.save(); c.translate(w * .55, h * .5); c.rotate(Math.atan2(1, .62)); const bg = c.createLinearGradient(0, -h * .2, 0, h * .2); bg.addColorStop(0, 'rgba(255,214,170,0)'); bg.addColorStop(.5, 'rgba(255,220,180,.16)'); bg.addColorStop(1, 'rgba(255,214,170,0)'); c.fillStyle = bg; c.globalCompositeOperation = 'screen'; c.fillRect(-w, -h * .2, w * 2, h * .4); c.restore();
+        // stars: thick in the band, every warmth; the bright ones with a halo and spikes
+        const star = (x, y, r, col, a) => { c.fillStyle = `rgba(${col},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+        const cols = ['255,250,240', '200,216,255', '255,222,186', '236,226,255'];
+        for (let i = 0; i < 2600; i++) { let x = rnd() * w, y = rnd() * h; if (rnd() < .5) { const t = rnd(), d = (rnd() + rnd() + rnd() - 1.5) * .18; x = (t + d * .85) * w; y = (t * 1.6 - .32 + d) * h * .62 + h * .19; }
+          star(x, y, .5 + rnd() * 1.1, cols[i % 4], .25 + rnd() * .6); }
+        for (let i = 0; i < 46; i++) { const x = rnd() * w, y = rnd() * h, r = 1.6 + rnd() * 2.2, col = cols[i % 4], hg = c.createRadialGradient(x, y, 0, x, y, r * 9);
+          hg.addColorStop(0, `rgba(${col},.55)`); hg.addColorStop(.2, `rgba(${col},.14)`); hg.addColorStop(1, `rgba(${col},0)`); c.fillStyle = hg; c.fillRect(x - r * 9, y - r * 9, r * 18, r * 18);
+          c.strokeStyle = `rgba(${col},.5)`; c.lineWidth = 1.2; const sp = r * (5 + rnd() * 5); c.beginPath(); c.moveTo(x - sp, y); c.lineTo(x + sp, y); c.moveTo(x, y - sp); c.lineTo(x, y + sp); c.stroke(); star(x, y, r, '255,255,255', .95); }
+        // two far galaxies: a tilted spiral of dots
+        [[.18, .78, 70, .5, '236,214,255'], [.84, .2, 52, -.7, '210,236,255']].forEach(([gx, gy, R, rot, col]) => { c.save(); c.translate(gx * w, gy * h); c.rotate(rot); c.scale(1, .45);
+          const cg = c.createRadialGradient(0, 0, 0, 0, 0, R * .5); cg.addColorStop(0, `rgba(${col},.8)`); cg.addColorStop(1, `rgba(${col},0)`); c.fillStyle = cg; c.beginPath(); c.arc(0, 0, R * .5, 0, 7); c.fill();
+          for (let i = 0; i < 420; i++) { const arm = i % 2, t = rnd(), a = t * 4.2 + arm * Math.PI + (rnd() - .5) * .5, rr = t * R; star(Math.cos(a) * rr, Math.sin(a) * rr, .6 + rnd(), col, .25 + (1 - t) * .5); }
+          c.restore(); });
+        // a soft dark edge where the well's walls meet the floor
+        const vg = c.createRadialGradient(w / 2, h / 2, w * .36, w / 2, h / 2, w * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,8,.65)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
       });
-      const side = M({ color: 0x241f4d, roughness: .35, clearcoat: .5 }), brass = M({ color: 0xd3aa5e, metalness: .7, roughness: .3 });
-      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: sky, roughness: .35, bump: false }), side, side, side], 0, .2, 0));
-      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .46, d, .1), brass, x, .23, z)));
+      // the base and the rim (2026-12-09 ユーザー「枠とメモリは宇宙船とか宇宙ステーションをイメージした感じに」): a spacecraft's hull — pale
+      // titanium plates with their seams, rivets and a few stencilled markings, round the well a dark instrument strip with its scale lit
+      // cyan like a ship's display, a lit cyan line in the hull's edge, and at the corners sensor pods with a ring light
+      const lacq = M({ color: 0xd8dbe0, roughness: .85 }), wall = M({ color: 0x0d1018, roughness: .35, metalness: .4 });
+      const ti = M({ color: 0xeef0f2, roughness: .82, metalness: 0 }), tiD = M({ color: 0xa9aeb6, roughness: .78, metalness: 0 });   // (white matte paint, a grey for the trims)
+      const led = M({ color: 0x3fd8ff, emissive: 0x19c8ff, emissiveIntensity: 1.25, roughness: .3, bump: false }), amb = M({ color: 0xffd08a, emissive: 0xffa53a, emissiveIntensity: 1.4, roughness: .3, bump: false });
+      const brass = ti, brassD = tiD;   // (the lamps' cups and rims: the same hull metal)
+      g.add(mesh(RB(W, .05, W, .02, 2), lacq, 0, .025, 0));
+      const ring = (o, i, r) => { const sh = new TT.Shape(); sh.moveTo(-o + r, -o); sh.lineTo(o - r, -o); sh.quadraticCurveTo(o, -o, o, -o + r); sh.lineTo(o, o - r); sh.quadraticCurveTo(o, o, o - r, o); sh.lineTo(-o + r, o); sh.quadraticCurveTo(-o, o, -o, o - r); sh.lineTo(-o, -o + r); sh.quadraticCurveTo(-o, -o, -o + r, -o);
+        const ho = new TT.Path(); ho.moveTo(-i, -i); ho.lineTo(-i, i); ho.lineTo(i, i); ho.lineTo(i, -i); ho.lineTo(-i, -i); sh.holes.push(ho); return sh; };
+      // the hull's top (planar UVs in world units; the canvas's top is the far side): its plates and the instrument strip; the second
+      // canvas is what glows (the scale, the indicator lights, the markings' light)
+      const E0 = WH + .03, E1 = WH + .27, hull = (glow) => (c, w, h) => {
+        const k = w / W, X = v => w / 2 + v * k, box = (e, f) => c.fillRect(X(-e), X(-e), 2 * e * k, 2 * e * k);
+        c.fillStyle = glow ? '#000' : '#e9ebee'; c.fillRect(0, 0, w, h);
+        if (!glow) {
+          // (2026-12-09 ユーザー「チタンよりも白い感じ…テカテカしてなくてマット」, with a photo of a spacecraft's white thermal skin): white
+          // matte plates, one per lamp along each side, each a hair different; thin grey seams, a few access panels, a fine grain of
+          // the paint
+          const seams = []; for (let i = 0; i <= N; i++) seams.push((i - N / 2) * u);
+          let s = 3; const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
+          for (let a = 0; a < seams.length - 1; a++) for (const sd of [-1, 1]) { const v0 = seams[a], v1 = seams[a + 1], sh = 228 + Math.round(rr() * 16);
+            c.fillStyle = `rgb(${sh},${sh + 2},${sh + 4})`; c.fillRect(X(v0), X(sd < 0 ? -W / 2 : E1), (v1 - v0) * k, (W / 2 - E1) * k); c.fillRect(X(sd < 0 ? -W / 2 : E1), X(v0), (W / 2 - E1) * k, (v1 - v0) * k); }
+          const id = c.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (rr() - .5) * 7; d[i] += n; d[i + 1] += n; d[i + 2] += n; } c.putImageData(id, 0, 0);
+          const seam = (x0, y0, x1, y1) => { c.strokeStyle = 'rgba(110,116,126,.55)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+          seams.forEach(v => { for (const sd of [-1, 1]) { const a = sd < 0 ? -W / 2 : E1, b = sd < 0 ? -E1 : W / 2; seam(X(v), X(a), X(v), X(b)); seam(X(a), X(v), X(b), X(v)); } });
+          // access panels: a thin outline with rounded corners and four screws, on a few plates
+          for (let i = 0; i < 6; i++) { const sd = i % 4, t = ((i * 37) % N - (N - 1) / 2) * u, dd = (E1 + W / 2) / 2 + .1, x = [t, dd, t, -dd][sd], y = [-dd, t, dd, t][sd], pw = (sd % 2 ? .32 : .62) * k, ph = (sd % 2 ? .62 : .32) * k;
+            c.strokeStyle = 'rgba(120,126,136,.6)'; c.lineWidth = 1.4; c.beginPath(); c.roundRect ? c.roundRect(X(x) - pw / 2, X(y) - ph / 2, pw, ph, 6) : c.rect(X(x) - pw / 2, X(y) - ph / 2, pw, ph); c.stroke();
+            c.fillStyle = 'rgba(120,126,136,.7)'; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { c.beginPath(); c.arc(X(x) + a * (pw / 2 - 6), X(y) + b * (ph / 2 - 6), 1.8, 0, 7); c.fill(); }); }
+          // (2026-12-09 ユーザー「茶金のテープはなくていいかな」: no seam tapes; the outer joint a grey seam like the others)
+          { const e = W / 2 - .2; c.strokeStyle = 'rgba(110,116,126,.55)'; c.lineWidth = 1.6; c.strokeRect(X(-e), X(-e), 2 * e * k, 2 * e * k); }
+          // stencilled markings, dark grey
+          c.fillStyle = 'rgba(70,76,88,.7)'; c.font = '700 20px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('BH-06 · DEEP FIELD ARRAY', w / 2, X(-W / 2 + .1)); c.fillText('SECTOR 12 · 28 · 35', w / 2, X(W / 2 - .1));
+        }
+        // the instrument strip round the well: dark glass, its scale lit cyan (every 10th long, every 5th middle), indicator lights
+        if (!glow) { c.fillStyle = '#121a26'; box(E1); c.fillStyle = '#0a0f18'; box(E0 + .02); }
+        else { c.fillStyle = '#000'; box(E1); }
+        c.save(); c.beginPath(); c.rect(0, 0, w, h); c.rect(X(-E0), X(-E0), 2 * E0 * k, 2 * E0 * k); c.clip('evenodd');
+        const cy = glow ? 'rgba(90,236,255,1)' : 'rgba(120,236,255,.95)';
+        for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i <= 120; i++) { const v = -E0 + i * 2 * E0 / 120, l = i % 10 === 0 ? .18 : i % 5 === 0 ? .12 : .07, e = E0 + .02;
+          c.strokeStyle = cy; c.lineWidth = i % 10 === 0 ? 2.6 : 1.6; c.beginPath(); c.moveTo(X(v), X(sd * e)); c.lineTo(X(v), X(sd * (e + l))); c.stroke(); c.beginPath(); c.moveTo(X(sd * e), X(v)); c.lineTo(X(sd * (e + l)), X(v)); c.stroke(); }
+        // the cells' numbers along the scale, like a display's read-out
+        c.fillStyle = cy; c.font = '600 15px Jost, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (let i = 0; i < N; i++) { const v = (i - (N - 1) / 2) * u, e = E1 - .05; c.fillText(String.fromCharCode(65 + i), X(v), X(-e)); c.fillText(String(i + 1), X(-e), X(v)); }
+        c.restore();
+        // small indicator lights on the strip's corners (amber) and a lit line at the hull's edge
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { c.fillStyle = glow ? '#ffb347' : '#ffcf8a'; c.beginPath(); c.arc(X(sx * (E1 - .1)), X(sy * (E1 - .1)), 6, 0, 7); c.fill(); });
+        c.strokeStyle = glow ? 'rgba(70,220,255,1)' : 'rgba(150,240,255,1)'; c.lineWidth = 3; c.strokeRect(X(-E1), X(-E1), 2 * E1 * k, 2 * E1 * k);
+      };
+      const hullT = canvasTex('bhHull', 1024, 1024, hull(false)), hullE = canvasTex('bhHullE', 1024, 1024, hull(true));
+      [hullT, hullE].forEach(t => { t.repeat.set(1 / W, 1 / W); t.offset.set(.5, .5); });
+      const enM = M({ map: hullT, emissive: 0xffffff, emissiveMap: hullE, emissiveIntensity: 1, metalness: 0, roughness: .84, bump: false });
+      const band = new TT.ExtrudeGeometry(ring(W / 2, WH, .35), { depth: TOP - .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 10 });
+      const bm = mesh(band, [enM, wall], 0, .04, 0); bm.rotation.x = -Math.PI / 2; g.add(bm);
+      // the hull's edge: a dark metal skirt, a lit cyan line, a titanium cap; the well's lip a thin metal frame with its own cyan glow
+      const mould = (o, i, y, d, m, r = .42) => { const ge = new TT.ExtrudeGeometry(ring(o, i, r), { depth: d, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: 12 }), me = mesh(ge, m, 0, y, 0); me.rotation.x = -Math.PI / 2; g.add(me); return me; };
+      // the skirt wrapped in thermal blanket foil (crinkled, silver-gold), as at the foot of the craft
+      const foilT = canvasTex('bhFoil', 512, 512, (c, w, h) => { c.fillStyle = '#ddd6c4'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = rnd() * w, y = rnd() * h, r = 6 + rnd() * 26, a = rnd() * 6.28, l = 190 + Math.round(rnd() * 65);
+        c.fillStyle = `rgba(${l},${l - 6},${l - 24},.5)`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a + 2.2) * r * .7, y + Math.sin(a + 2.2) * r * .7); c.closePath(); c.fill(); } });
+      foilT.wrapS = foilT.wrapT = TT.RepeatWrapping; foilT.repeat.set(.9, .9);
+      mould(W / 2 + .3, W / 2 - .02, .02, .2, M({ color: 0xffffff, map: foilT, metalness: .3, roughness: .42, clearcoat: .3, bumpScale: .02 })); mould(W / 2 + .33, W / 2 - .02, .23, .07, led).castShadow = false; mould(W / 2 + .3, W / 2 - .02, .31, .15, ti); mould(W / 2 + .1, W / 2 - .06, .46, .05, tiD);
+      { const lip = new TT.ExtrudeGeometry(ring(WH + .1, WH, .04), { depth: .05, bevelEnabled: true, bevelThickness: .02, bevelSize: .015, bevelSegments: 2 }), lm = mesh(lip, tiD, 0, TOP + .02, 0); lm.rotation.x = -Math.PI / 2; g.add(lm);
+        const ll = new TT.ExtrudeGeometry(ring(WH + .015, WH - .005, .02), { depth: .012, bevelEnabled: false }), lt = mesh(ll, led, 0, TOP + .075, 0); lt.rotation.x = -Math.PI / 2; lt.castShadow = false; g.add(lt); }
+      // the corners: sensor pods (an eight-sided housing, a lit ring, a dark lens)
+      const lens = M({ color: 0x0c1420, roughness: .05, metalness: .3, clearcoat: 1 });
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { const x = sx * LR, z = sz * LR;
+        const pod = mesh(new TT.CylinderGeometry(.36, .42, .2, 8), ti, x, TOP + .1, z); pod.rotation.y = Math.PI / 8; g.add(pod);
+        const rl = mesh(new TT.TorusGeometry(.24, .03, 10, 40), sx * sz > 0 ? led : amb, x, TOP + .205, z); rl.rotation.x = -Math.PI / 2; rl.castShadow = false; g.add(rl);
+        const ln = mesh(new TT.SphereGeometry(.17, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lens, x, TOP + .2, z); ln.scale.y = .55; g.add(ln); });
+      // the well: its floor of space (lit from within), stars floating at every depth, the glass plate with the chart engraved
+      g.add(mesh(new TT.BoxGeometry(2 * WH, .02, 2 * WH), [wall, wall, M({ map: space, emissive: 0xffffff, emissiveMap: space, emissiveIntensity: .78, roughness: .9, bump: false }), wall, wall, wall], 0, FLOOR, 0));
+      const dot = canvasTex('bhDot', 64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.7)'); gr.addColorStop(.45, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
+      { const n = 260, P = new Float32Array(n * 3), Cc = new Float32Array(n * 3), pal = [[1, .97, .92], [.78, .85, 1], [1, .86, .72], [.95, .82, 1]];
+        for (let i = 0; i < n; i++) { P[i * 3] = (rnd() * 2 - 1) * (WH - .1); P[i * 3 + 1] = FLOOR + .05 + rnd() * (TOP - FLOOR - .1); P[i * 3 + 2] = (rnd() * 2 - 1) * (WH - .1); const q = pal[i % 4], b = .55 + rnd() * .45; Cc.set([q[0] * b, q[1] * b, q[2] * b], i * 3); }
+        const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.BufferAttribute(P, 3)); ge.setAttribute('color', new TT.BufferAttribute(Cc, 3));
+        g.add(new TT.Points(ge, new TT.PointsMaterial({ size: .11, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: TT.AdditiveBlending, sizeAttenuation: true }))); }
+      const chart = canvasTex('bhChart', 1024, 1024, (c, w, h) => { c.clearRect(0, 0, w, h); const k = w / (2 * WH), o = (WH - F / 2) * k;
+        c.strokeStyle = 'rgba(206,196,255,.42)'; c.lineWidth = 2; for (let i = 0; i <= N; i++) { const p = o + i * u * k; c.beginPath(); c.moveTo(o, p); c.lineTo(o + F * k, p); c.stroke(); c.beginPath(); c.moveTo(p, o); c.lineTo(p, o + F * k); c.stroke(); }
+        c.strokeStyle = 'rgba(255,226,170,.8)'; c.lineWidth = 2.6; for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) { const x = o + i * u * k, y = o + j * u * k, d = 9; c.beginPath(); c.moveTo(x - d, y); c.lineTo(x + d, y); c.moveTo(x, y - d); c.lineTo(x, y + d); c.stroke(); } });
+      const glass = mesh(new TT.PlaneGeometry(2 * WH, 2 * WH), M({ map: chart, emissive: 0xffffff, emissiveMap: chart, emissiveIntensity: .5, transparent: true, opacity: .9, roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, depthWrite: false, bump: false }), 0, TOP - .01, 0);
+      glass.rotation.x = -Math.PI / 2; glass.castShadow = false; glass.renderOrder = 3; g.add(glass);
       const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
       // the lamps: port p as in the game (top L→R, right T→B, bottom R→L, left B→T)
       const portXY = p => p < N ? [C(p, 0)[0], -LR] : p < 2 * N ? [LR, C(0, p - N)[1]] : p < 3 * N ? [C(N - 1 - (p - 2 * N), 0)[0], LR] : [-LR, C(0, N - 1 - (p - 3 * N))[1]];
       const RES = ['H', 7, 15, 16, 'H', 9, 23, 1, 'H', 5, 'R', 'H', 'H', 'R', 18, 2, 3, 'H', 14, 'H', 'R', 'H', 'R', 6];
       const PAIR = ['#f2b36b', '#8fc7f2', '#a8dc8f', '#f2a0b6', '#c6a8f0', '#f0d873'];
       const num = {}; let k = 0; RES.forEach((r, p) => { if (typeof r === 'number' && num[p] == null) { num[p] = num[r] = k++; } });
-      const face = (key, draw) => M({ map: canvasTex('bhL' + key, 128, 128, draw), roughness: .35, bump: false });
-      const fH = face('H', (c, w) => { c.fillStyle = '#f6d6e6'; c.fillRect(0, 0, w, w); c.fillStyle = '#0a0814'; c.beginPath(); c.arc(w / 2, w / 2, w * .3, 0, 7); c.fill(); });
-      const fR = face('R', (c, w) => { c.fillStyle = '#fff2cf'; c.fillRect(0, 0, w, w); c.strokeStyle = '#3a2d10'; c.lineWidth = 11; c.lineCap = 'round';
+      const face = (key, draw) => { const t = canvasTex('bhL2' + key, 128, 128, draw); return M({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35, roughness: .3, bump: false }); };
+      const glow = (c, w, col) => { const gr = c.createRadialGradient(w / 2, w * .58, w * .05, w / 2, w / 2, w * .62); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, col); gr.addColorStop(1, col); c.fillStyle = gr; c.fillRect(0, 0, w, w); };
+      const fH = face('H', (c, w) => { glow(c, w, '#f6d6e6'); c.fillStyle = '#0a0814'; c.beginPath(); c.arc(w / 2, w / 2, w * .28, 0, 7); c.fill(); c.strokeStyle = '#ffb2c8'; c.lineWidth = 5; c.beginPath(); c.arc(w / 2, w / 2, w * .33, 0, 7); c.stroke(); });
+      const fR = face('R', (c, w) => { glow(c, w, '#fff0c6'); c.strokeStyle = '#3a2d10'; c.lineWidth = 11; c.lineCap = 'round';
         c.beginPath(); c.moveTo(w * .36, w * .78); c.lineTo(w * .36, w * .44); c.arc(w * .52, w * .44, w * .16, Math.PI, 0); c.lineTo(w * .68, w * .62); c.stroke();
         c.fillStyle = '#3a2d10'; c.beginPath(); c.moveTo(w * .55, w * .58); c.lineTo(w * .81, w * .58); c.lineTo(w * .68, w * .78); c.closePath(); c.fill(); });
-      const fN = i => face('N' + i, (c, w) => { c.fillStyle = PAIR[i]; c.fillRect(0, 0, w, w); c.fillStyle = '#1b1630'; c.font = '800 78px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, w / 2 + 5); });
-      const rimL = M({ color: 0xd3aa5e, metalness: .7, roughness: .28 });
+      const fN = i => face('N' + i, (c, w) => { glow(c, w, PAIR[i]); c.fillStyle = '#1b1630'; c.font = '800 78px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, w / 2 + 5); });
+      // a docking port (a lathe profile in the hull's metal: foot, body, a lip round the face, a lit ring), a domed glass over the face
+      const cupG = new TT.LatheGeometry([[.001, 0], [.47, 0], [.49, .04], [.45, .08], [.44, .18], [.47, .21], [.46, .25], [.37, .26], [.34, .2], [.001, .2]].map(([x, y]) => new TT.Vector2(x, y)), 40);
+      const portRing = new TT.TorusGeometry(.405, .014, 8, 48);   // (a docking port's lit ring)
+      const domeG = new TT.SphereGeometry(.345, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      const domeM = M({ color: 0xffffff, roughness: .02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .16, depthWrite: false, bump: false });
       RES.forEach((r, p) => { const [x, z] = portXY(p);
-        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 32), rimL, x, .51, z));
-        const f = mesh(new TT.CylinderGeometry(.32, .32, .04, 32), [rimL, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), rimL], x, .63, z); f.rotation.y = 0; g.add(f); });
-      // the black holes, revealed: a black ball inside a tilted glowing disc
-      const disk = M({ map: canvasTex('bhDisk', 256, 256, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, w * .2, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.35, '#ffb35c'); gr.addColorStop(.7, '#e0569a'); gr.addColorStop(1, 'rgba(120,60,200,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); }),
-        emissive: 0xff9a5c, emissiveIntensity: .5, transparent: true, side: TT.DoubleSide, roughness: .4, bump: false });
-      const core = M({ color: 0x050409, roughness: .15, metalness: .2 });
-      [12, 28, 35].forEach((cIdx, i) => { const [x, z] = C(cIdx % N, Math.floor(cIdx / N)), hg = new TT.Group(); hg.position.set(x, .78, z);
-        hg.add(mesh(new TT.SphereGeometry(.34, 32, 20), core));
-        const ring = mesh(new TT.RingGeometry(.38, .74, 64), disk); ring.rotation.x = -Math.PI / 2 + .38; ring.rotation.z = i * 1.3; ring.castShadow = false; hg.add(ring); g.add(hg); });
-      // the lit ray: port 3 → down to (3, 3) → west to (1, 3) → down and out at port 16
-      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.3, roughness: .3 }), haloM = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .8, transparent: true, opacity: .25, roughness: .5, depthWrite: false });
-      const pts = [portXY(3), C(3, 3), C(1, 3), portXY(16)], Y = .62;
-      for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group();
+        g.add(mesh(cupG, brass, x, TOP, z));
+        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); g.add(f);
+        const d = mesh(domeG, domeM, x, TOP + .215, z); d.scale.y = .42; d.castShadow = false; d.renderOrder = 4; g.add(d);
+        const lr = mesh(portRing, led, x, TOP + .245, z); lr.rotation.x = -Math.PI / 2; lr.castShadow = false; g.add(lr); });
+      // the black holes in the space of the well: a black ball, its tilted disc of hot light (brighter on one side), and round it, facing
+      // the eye wherever it stands, the ring of light bent by the hole, in a soft violet glow
+      const diskT = canvasTex('bhDisk2', 512, 512, (c, w) => { const cx = w / 2; c.clearRect(0, 0, w, w);
+        for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2, b = .55 + .45 * Math.cos(a - .6), gr = c.createRadialGradient(cx, cx, w * .2, cx, cx, w * .5);
+          gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.04, `rgba(255,252,236,${b})`); gr.addColorStop(.3, `rgba(255,196,110,${.9 * b})`); gr.addColorStop(.62, `rgba(232,96,150,${.55 * b})`); gr.addColorStop(1, 'rgba(110,60,210,0)');
+          c.fillStyle = gr; c.beginPath(); c.moveTo(cx, cx); c.arc(cx, cx, w / 2, a, a + Math.PI / 180 + .004); c.closePath(); c.fill(); }
+        c.globalCompositeOperation = 'destination-out'; c.lineWidth = 1.4; for (let i = 0; i < 70; i++) { const r = w * (.21 + rnd() * .28), a = rnd() * 6.28; c.strokeStyle = `rgba(0,0,0,${.15 + rnd() * .3})`; c.beginPath(); c.arc(cx, cx, r, a, a + .6 + rnd() * 1.6); c.stroke(); } });
+      const diskM = M({ map: diskT, emissive: 0xffffff, emissiveMap: diskT, emissiveIntensity: 1.6, transparent: true, side: TT.DoubleSide, depthWrite: false, blending: TT.AdditiveBlending, roughness: .6, bump: false });
+      const haloT = canvasTex('bhHalo', 256, 256, (c, w) => { const cx = w / 2; c.clearRect(0, 0, w, w);
+        const g1 = c.createRadialGradient(cx, cx, 0, cx, cx, cx); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(.36, 'rgba(0,0,0,0)'); g1.addColorStop(.4, 'rgba(255,238,210,.95)'); g1.addColorStop(.46, 'rgba(255,176,120,.5)'); g1.addColorStop(.62, 'rgba(176,110,255,.22)'); g1.addColorStop(1, 'rgba(90,60,200,0)');
+        c.fillStyle = g1; c.fillRect(0, 0, w, w); });
+      const haloM = new TT.SpriteMaterial({ map: haloT, transparent: true, depthWrite: false, blending: TT.AdditiveBlending });
+      const core = M({ color: 0x020205, roughness: .2, metalness: .3, clearcoat: .6 });
+      [12, 28, 35].forEach((cIdx, i) => { const [x, z] = C(cIdx % N, Math.floor(cIdx / N)), hg = new TT.Group(); hg.position.set(x, .23, z);
+        hg.add(mesh(new TT.SphereGeometry(.24, 32, 20), core));
+        const sp = new TT.Sprite(haloM); sp.scale.set(.86, .86, 1); sp.renderOrder = 2; hg.add(sp);
+        const dk = mesh(new TT.PlaneGeometry(1.6, 1.6), diskM); dk.rotation.x = -Math.PI / 2 + .2;   // (tilted no more than the well's depth allows: floor .05 · glass .4)
+        dk.rotation.z = i * 1.3 + .4; dk.castShadow = false; dk.receiveShadow = false; dk.renderOrder = 2; hg.add(dk); g.add(hg); });
+      // the lit ray (inside the space, under the glass): from the lamp's side of the well at port 3 → down to (3, 3) → west to (1, 3) →
+      // down and out at port 16
+      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.4, roughness: .3 }), beamH = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .9, transparent: true, opacity: .28, roughness: .5, depthWrite: false, blending: TT.AdditiveBlending });
+      const pts = [[portXY(3)[0], -WH], C(3, 3), C(1, 3), [portXY(16)[0], WH]], Y = .26;
+      for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], Ln = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group();
         bg.position.set((x0 + x1) / 2, Y, (z0 + z1) / 2); bg.rotation.y = Math.atan2(x1 - x0, z1 - z0); g.add(bg);
-        [[.07, beamM], [.16, haloM]].forEach(([rr, m]) => { const b = mesh(new TT.CylinderGeometry(rr, rr, L, 16), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); }); }
-      [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.09, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
+        [[.05, beamM], [.15, beamH]].forEach(([rr, m]) => { const b = mesh(new TT.CylinderGeometry(rr, rr, Ln, 16), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); }); }
+      [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
       return g;
     },
     neonmirror() {   // ネオンミラー (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 neon box at the end of a game —
@@ -1898,6 +2032,15 @@
     scene.background = plain && localFloor ? null : new TT.Color(plain === 'tatami' ? '#6f6a40' : plain ? '#8a5226' : L.sky[1]).convertSRGBToLinear();
     roomBg = scene.background; roomMode = mode;
   }
+  const plainMat = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;   // (1: the normal blending, 3: the "less or equal" depth test)
+  function opaqueSort(a, b) {
+    if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+    if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+    const pa = plainMat(a.material), pb = plainMat(b.material);
+    if (pa !== pb) return pa ? -1 : 1;
+    if (pa) return a.z !== b.z ? a.z - b.z : a.id - b.id;
+    return a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id;   // (three.js's own order)
+  }
   function mount(container, opts = {}) {
     el = container;
     const coarse = COARSE, skinPage = !!opts.local;
@@ -1909,6 +2052,12 @@
     let aaPref = null; try { aaPref = localStorage.getItem('atlas-aa'); } catch (e) {}
     R = new (T().WebGLRenderer)({ antialias: aaPref === '1' ? true : aaPref === '0' ? false : !LITE && pr < 1.5, alpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(pr);
+    // (2026-12-09 ユーザー：見えない所まで描いている) opaque things nearest first: three.js sorts them by material before depth, so
+    // the floor / the table / the room were shaded in full and then covered by what stands in front (the board, the pieces) — the
+    // GPU's early depth test now skips those hidden pixels (measured: the main pass −25 %). Materials that do not simply write depth
+    // (the lacquer's reflections: no depth write, stencil, custom blending) keep their old order, after the plain ones of their
+    // renderOrder; the renderOrder groups themselves (the mirrors' -2 / -1) are untouched. The picture is the same.
+    if (!/[?&]nof2b\b/.test(location.search)) R.setOpaqueSort(opaqueSort);   // (?nof2b: three.js's own order, for comparing)
     R.shadowMap.enabled = true; R.shadowMap.type = LITE ? T().PCFShadowMap : T().PCFSoftShadowMap;
     // skin pages: a static shadow map, redrawn only while something moves (kick) or the board changes — not for a scroll / re-alignment
     R.__skinPage = skinPage; if (skinPage) R.shadowMap.autoUpdate = false;
@@ -3023,5 +3172,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

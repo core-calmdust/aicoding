@@ -92,7 +92,7 @@ const slim = J => { const o = { w: J.w, h: J.h, g: J.g, s: J.s, sol: J.sol, tm: 
 const levels = [];
 const OLD = (() => { try { const o = JSON.parse(fs.readFileSync(path.join(__dirname, '../stages.json'), 'utf8')); return o.levels && o.levels.length >= KEEP ? o : null; } catch (e) { return null; } })();
 if (OLD) { OLD.levels.slice(0, KEEP).forEach(L => { levels.push(L); L.s.forEach(J => seen.add(canon(J))); });
-  try { const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily.json'), 'utf8')); for (const k in D) D[k].forEach(J => seen.add(canon(J))); } catch (e) {} }
+  try { const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily.json'), 'utf8')); for (const k in D) if (Array.isArray(D[k])) D[k].forEach(J => seen.add(canon(J))); } catch (e) {} }
 CH.forEach((C, i) => {
   if (OLD && i < KEEP) return;
   let list = load(C.set);
@@ -120,14 +120,17 @@ if (OLD) { console.log('stages', levels.reduce((a, L) => a + L.s.length, 0), '(t
 const daily = {};
 // the three tiers never overlap in difficulty (D), the same room only once. (2026-12-05 ユーザー「デイリーが難しすぎる、今のかんたんが
 // ふつうくらいでよい」: every tier one step easier) easy ≤ 4.5 < 5 ≤ normal ≤ 8.5 < 10 ≤ hard ≤ 19, from all the daily candidates
-const DR = { e: [0, 4.5], m: [5, 8.5], h: [10, 19] };
-const DPOOL = load('de').concat(load('dm'), load('dh'));
-for (const [k, qmin] of [['e', 50], ['m', 70], ['h', 75]]) {
-  const list = DPOOL.filter(J => J.q >= qmin && !J.m.ab && J.m.D >= DR[k][0] && J.m.D <= DR[k][1] && !seen.has(canon(J)) && (seen.add(canon(J)), true));
+// (2026-12-09 ユーザー「かんたんとふつうのレベル差があんまり感じられない」: normal made again by tools/daily-m.js — bigger rooms with
+// marks, D 7–9.5, from the dm candidates only)
+const DR = { e: [0, 4.5], m: [7, 9.5], h: [10, 19] }, DMIN_CELLS = { m: 34 };
+const DPOOL = load('de').concat(load('dm'), load('dh')), DSET = { e: null, m: 'dm', h: null };
+for (const [k, qmin] of [['e', 50], ['m', 80], ['h', 75]]) {
+  const list = (DSET[k] ? load(DSET[k]) : DPOOL).filter(J => J.q >= qmin && !J.m.ab && J.m.D >= DR[k][0] && J.m.D <= DR[k][1] && J.m.cells >= (DMIN_CELLS[k] || 0) && !seen.has(canon(J)) && (seen.add(canon(J)), true));
   // a fixed shuffle (the same file gives the same days)
   const r = E.rng(E.hashStr('nobi-daily-' + k)); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   daily[k] = list.map(slim).map(J => { delete J.tm; return J; });
   console.log('daily', k, daily[k].length, 'D med', daily[k].map(x => x.d).sort((a, b) => a - b)[daily[k].length >> 1]);
 }
+try { const old = JSON.parse(fs.readFileSync(path.join(__dirname, '../daily.json'), 'utf8')); if (old.pin) daily.pin = old.pin; } catch (e) {}   // the days kept from an earlier list
 fs.writeFileSync(path.join(__dirname, '../daily.json'), JSON.stringify(daily));
 console.log('stages', levels.reduce((a, L) => a + L.s.length, 0));
