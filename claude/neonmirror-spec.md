@@ -1,9 +1,11 @@
-# ネオンミラー（neonmirror/）仕様
+# プリズマティカ（neonmirror/）仕様
 
 URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
 
 ## 名前
-- ja ネオンミラー／en Neon Mirrors／zh 霓虹镜／zh-TW 霓虹鏡／ko 네온 미러／es Espejos de neón／fr Miroirs néon／pt Espelhos neon／de Neonspiegel／ru Неоновые зеркала／tr Neon Aynalar／id Cermin Neon／hi नियॉन दर्पण／ar مرايا النيون。
+- ja プリズマティカ／en Prismatica／zh 棱镜光境／zh-TW 稜鏡光境／ko 프리즈마티카／es Prismatica／fr Prismatica／pt Prismatica／de Prismatica／ru Призматика／tr Prismatica／id Prismatica／hi प्रिज़्मैटिका／ar بريزماتيكا。
+- サブタイトル（i18n `sub`）：ja レーザー反射パズル／en Laser reflection puzzle ほか14言語。ページの `<title>` は「名前 — サブタイトル」、ロゴの右に小さく（幅420px以下では隠す）。トップの絵にも入れる。
+- 2026-12-09 ユーザー指示で「ネオンミラー」（Neon Mirrors）から改名。フォルダ `neonmirror/`・保存キー・DBの節・ゲームid は据え置き。
 - 光線探査の推理ゲームと「鏡でレーザーを導くパズル」の仕組みだけを借り、名前・絵柄はオリジナル。
 
 ## ルール（engine.js、DOMなし・node と共用）

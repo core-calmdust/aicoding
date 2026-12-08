@@ -1,4 +1,4 @@
-/* ネオンミラー — the pictures of its own skins, drawn with shapes (SVG): neon nights in the city.
+/* プリズマティカ — the pictures of its own skins, drawn with shapes (SVG): neon nights in the city.
    (2026-12-09 ユーザー「ビジュアルの方針としては最近ブラックホールでやってるのと同じ問題点がこちらにもあるので同様の方針でビジュアルをリッチに」:
    the same rules as ヴォイドスコープ's skins — crisp shapes at any size, a flat illustration done with care, never a bare stroked line
    used as a picture: layers that sink into the haze, every building with a lit face and a shaded side, rims of light where the neon

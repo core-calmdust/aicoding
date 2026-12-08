@@ -914,7 +914,7 @@
       const knee = ball(.09, beamM); knee.castShadow = false; g.add(at(knee, 0, .32, 0));
       return g;
     },
-    neonmirror() {   // ネオンミラー (2026-12-08): a corner of the neon box — 3 × 3 dark glass tiles in a glossy frame with emitters round
+    neonmirror() {   // プリズマティカ (2026-12-08): a corner of the neon box — 3 × 3 dark glass tiles in a glossy frame with emitters round
       // its rim; a white beam from the left emitter hits the pink mirror in the middle (＼), turns and goes on pink to the front one;
       // a cyan mirror (＼) waits at the right corner, a red-framed block at the back left (the mirrors ＼ so that they face the camera)
       const g = new T.Group(), E = 3.5, R = 1.47;

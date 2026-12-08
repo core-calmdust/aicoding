@@ -1,7 +1,9 @@
-/* ネオンミラー — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
+/* プリズマティカ — the game's own words in 14 languages (order: ja en zh zh-TW ko es fr pt de ru tr id hi ar).
    node neonmirror/tools/build-i18n.js merges these over the shared portal words (taken from ひとふでライン's i18n) into neonmirror/i18n.js. */
 module.exports = {
-  title: ['ネオンミラー', 'Neon Mirrors', '霓虹镜', '霓虹鏡', '네온 미러', 'Espejos de neón', 'Miroirs néon', 'Espelhos neon', 'Neonspiegel', 'Неоновые зеркала', 'Neon Aynalar', 'Cermin Neon', 'नियॉन दर्पण', 'مرايا النيون'],
+  title: ['プリズマティカ', 'Prismatica', '棱镜光境', '稜鏡光境', '프리즈마티카', 'Prismatica', 'Prismatica', 'Prismatica', 'Prismatica', 'Призматика', 'Prismatica', 'Prismatica', 'प्रिज़्मैटिका', 'بريزماتيكا'],
+  // the subtitle (2026-12-09 ユーザー「サブタイトルに…わかりやすい標語」「レーザー反射パズルでOK」)
+  sub: ['レーザー反射パズル', 'Laser reflection puzzle', '激光反射谜题', '雷射反射謎題', '레이저 반사 퍼즐', 'Puzle de reflejos láser', 'Puzzle de reflets laser', 'Quebra-cabeça de reflexos a laser', 'Laser-Spiegelrätsel', 'Головоломка с отражением лазера', 'Lazer yansıtma bulmacası', 'Teka-teki pantulan laser', 'लेज़र परावर्तन पहेली', 'لغز انعكاس الليزر'],
   'h.locked': ['LEVEL {n} を20ステージクリアすると開きます', 'Clear 20 stages of LEVEL {n} to open', '通关 LEVEL {n} 的20关后开放', '通關 LEVEL {n} 的20關後開放', 'LEVEL {n}에서 20스테이지를 클리어하면 열립니다', 'Supera 20 fases del NIVEL {n} para abrirlo', 'Réussissez 20 niveaux du NIVEAU {n} pour ouvrir', 'Conclua 20 fases do NÍVEL {n} para abrir', 'Schaffe 20 Stufen von LEVEL {n}, um es zu öffnen', 'Пройдите 20 этапов УРОВНЯ {n}, чтобы открыть', 'Açmak için SEVİYE {n} içinde 20 aşama geç', 'Selesaikan 20 tahap LEVEL {n} untuk membuka', 'खोलने के लिए LEVEL {n} के 20 स्टेज पार करें', 'أكمل 20 مرحلة من المستوى {n} لفتحه'],
   'h.box': ['{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}', '{w}×{h}'],
   'h.preview': ['この先のステージ', 'A stage ahead', '后面的关卡', '後面的關卡', '앞으로의 스테이지', 'Una fase más adelante', 'Un niveau à venir', 'Uma fase à frente', 'Eine spätere Stufe', 'Этап впереди', 'İlerideki bir aşama', 'Tahap selanjutnya', 'आगे का स्टेज', 'مرحلة قادمة'],

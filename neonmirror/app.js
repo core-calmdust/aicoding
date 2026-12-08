@@ -1,4 +1,4 @@
-/* ネオンミラー — the page: home (continue, today's puzzles, the 5 courses × 4 levels), a level's stages, the play screen (with
+/* プリズマティカ — the page: home (continue, today's puzzles, the 5 courses × 4 levels), a level's stages, the play screen (with
    the piece kit), the clear card, settings, rankings. Saves in localStorage 'aicoding-neonmirror' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
    (The page is built on 橋をかけろ's, itself ひとふでライン's: the same portal, history, rewards and shared gacha.) */
 (function () {
@@ -218,7 +218,7 @@ function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
-  document.title = t('title');
+  document.title = t('title') + ' — ' + t('sub');
 }
 
 // ---------------------------------------------------------------- home
