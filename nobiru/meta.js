@@ -106,6 +106,47 @@ function openTitles() {
 }
 
 /* ---------------- the daily stamp card and the welcome gift ---------------- */
+// (2026-12-09 ユーザー「アナゴンのスタンプ帳をもっとテーマにあった感じに」) an aquarium stamp rally: every day of the round has its own
+// sea creature, pressed in pixel art and its own ink — the garden eel, fish, crab, shell, octopus, jellyfish, and the treasure chest on day 7.
+// Days still to come show their stamp faintly printed on the card (what you will get); a pressed stamp loses a few dots, like real ink.
+const STAMP_PX = [
+  // チンアナゴ (a garden eel out of the sand)
+  '......####......|....########....|...##.#######...|...##########...|.....#########..|..........####..|...........###..|...........###..|..........###...|..........###...|...........###..|...........###..|..........###...|..........###...|..####...#####..|################',
+  // fish
+  '................|......##........|....#######....#|..#########...##|.##.########.###|.####.##########|.####.##########|.###########.###|..#########...##|....#######....#',
+  // crab
+  '................|.#.#........#.#.|.###........###.|..#..........#..|..#..#....#..#..|...#.#....#.#...|...##########...|..############..|..############..|...##########...|..#.#.#..#.#.#..|.#..#.#..#.#..#.',
+  // scallop
+  '......####......|....##.##.##....|...###.##.###...|..#.##.##.##.#..|.##.##.##.##.##.|.##.##.##.##.##.|.##.##.##.##.##.|..#.##.##.##.#..|...#.#.##.#.#...|....##.##.##....|.....#.##.#.....|...##########...|....########....',
+  // octopus
+  '................|.....######.....|....########....|...##########...|...##.####.##...|...##.####.##...|...##########...|....########....|..############..|.##.#..##..#.##.|##..#..##..#..##|#..##..##..##..#',
+  // jellyfish
+  '.....######.....|...##########...|..##..########..|.##..#########..|.##############.|.##############.|.#.##.####.##.#.|...#..#..#..#...|...#..#..#..#...|..#..#..#..#....|..#..#..#..#....|...#..#..#..#...|...#..#..#..#...',
+  // treasure chest
+  '................|...##########...|..#.########.#..|.##.########.##.|.##.########.##.|................|.##.###..###.##.|.##.###..###.##.|.##.####.###.##.|.##.########.##.|.##.########.##.|.##############.',
+];
+const SPARK = ['..#..', '..#..', '##.##', '..#..', '..#..'];
+function stampSvg(i, worn) {
+  const big = i === 6, W = big ? 40 : 24, H = 24, on = new Set(), put = (x, y) => on.add(x + ',' + y);
+  if (big) {   // a ticket-shaped frame: a thick outline with stepped corners and a thin line inside
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const cx = Math.min(x, W - 1 - x), cy = Math.min(y, H - 1 - y), c = cx + cy;
+      if (c < 3) continue;
+      if (cx < 2 || cy < 2 || c < 5) put(x, y);
+      else if ((cx === 3 || cy === 3) && cx >= 3 && cy >= 3 && c >= 7) put(x, y);
+    }
+    [[5, 6], [30, 13]].forEach(([ox, oy]) => SPARK.forEach((r, y) => [...r].forEach((ch, x) => ch === '#' && put(ox + x, oy + y))));
+  } else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x + .5 - 12, y + .5 - 12); if (d >= 10.4 && d <= 11.9) put(x, y); }
+  const rows = STAMP_PX[i].split('|'), ox = (W - 16) >> 1, oy = 4 + ((16 - rows.length) >> 1);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => ch === '#' && put(ox + x, oy + y)));
+  let d = '', h = 2166136261 ^ (i * 977);
+  for (const k of on) {
+    const [x, y] = k.split(',').map(Number);
+    if (worn) { h = Math.imul(h ^ (x * 31 + y * 131), 16777619) >>> 0; if (h % 100 < 5) continue; }   // ink that did not take
+    d += `M${x} ${y}h1v1h-1z`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+}
 function loginCheck() {
   if (!ok) return false;
   const D = DB(), td = today(); D.login = D.login || { last: '', n: 0 }; if (D.login.last === td) return false;
@@ -113,7 +154,7 @@ function loginCheck() {
   D.login.last = td; D.login.n = (D.login.n || 0) + 1; save();
   const k = (D.login.n - 1) % 7, coins = GE.STAMP[k]; earn(coins);
   setTimeout(() => {
-    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><svg viewBox="0 0 40 40"><path d="M7 30C11 14 19 12 22 21s10 8 12-8" /><circle cx="7" cy="30" r="2.6"/><circle cx="34" cy="13" r="2.6"/></svg></i>` : ''}</div>`).join('')}</div>
+    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc s${i + 1}${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sp">${i <= k ? `<i class="hanko">${stampSvg(i, true)}</i>` : `<i class="ghost">${stampSvg(i, false)}</i>`}</span><span class="sv">${COIN}${fmtN(c)}</span></div>`).join('')}</div>
       <p class="anote">${esc(t('login.d'))}</p><div class="mact"><button class="btn go" id="lgOk">${COIN}<span>${esc(t('a.claim'))} +${fmtN(coins)}</span></button></div>`, 'stampm');
     setTimeout(() => { if (SND.stamp) SND.stamp(); hap(18); }, 380);
     $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { if ($('#lgOk')) closeModal(); C.renderProfile(); }, 900); }; // the close waits for the coins to fly: only if the stamp card is still shown
