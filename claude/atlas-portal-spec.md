@@ -227,6 +227,7 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
   - **読み込み（2026-12-01）**：lessons3d.js（1.5MB）は最初には読まない。atlas/index.html の軽い `AtlasLessons`（`lite: true`）が `has(id)` を ID 一覧で答え、`list / next / data` は本体を読んでから返す。本体はレッスン一覧・レッスン開始のとき、またはレッスンのあるゲームの盤を開いて約2.5秒後の idle に読む。**`lessons3d.js` の `DATA` にゲームを足したら index.html の `IDS` にも足す**（違うとコンソールに警告）。lessons3d.js の `?v=` は index.html の `SRC` で上げる。
   - **ヒストリア・パズルの読み込み（2026-12-09）**：トップでは読まない。ヒストリアは atlas/index.html の軽い `Historia`（`lite: true`、`has(id)` は同ファイルの IDS＝historia.js の IDS と同じ。CI `tools/check-lite.js`）が受け、historia.js／historia.css はページの後の idle か、盤を開いた／ヒストリアを開いたときに読む（本体は `Historia._attach` で代役に入る。`sync()` が読み込み待ちのときは Promise を返し、app.js が盤のカードを並べ直す）。パズルは atlas/puzzles-core.js（案内役 G・今日の一問 DAILY・`has / done / dailyIds`。新しいパズルの案内役と今日の一問のキーはここ）だけを最初に読み、本体 atlas/puzzles.js はパズルのあるゲームの盤を開いて約2.5秒後の idle か、パズル開始・一覧のときに読む（`AtlasPuzzles.load()`、`sets / cats / book` は自分で待つ、`start` は app.js `startPuzzle` が待つ）。
   - **キャラ会話の t4（2026-12-09）**：atlas/npc/t4/<lang>.js（350〜500KB）は idle の先読み（avtalk.js preload → `AtlasNPC.ensure(lang, , { ahead: true })`）では読まず、最初の会話・観戦キャラの登場のときに裏で読む。
+  - **トップの描画中の計測（2026-12-09）**：app.js の描画（renderHero・renderGrid・updNav・ニュースの帯）の途中で寸法を読むとページ全体を何度もレイアウトし直すので、計測は `inFrame(key, f)` で次のフレームにまとめる（タイトル幅・アイコン名の縮小・更新列の端・帯の幅）。横スクロール列の ‹ › の判定（scrollGuide）も読み→書きを全列まとめて行う。`<html>` の CSS 変数（dsegPos の --tabsH など）は値が変わったときだけ書く。
   - チェスの駒の動き（ドリル）はフル版で開く。
 
 ### 全ゲームへの展開（2026-11-11〜、1ゲームずつ）

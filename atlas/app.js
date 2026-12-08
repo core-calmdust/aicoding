@@ -469,8 +469,14 @@
       tx.setAttribute('font-size', fs); tx.setAttribute('letter-spacing', Math.round(fs * .05)); tx.setAttribute('y', (205 + fs * .36).toFixed(1));
     }
   }
+  /* (2026-12-09 perf) measuring in the middle of a render (the title's width, the icon labels, the updates row's ends) laid the whole
+     page out once per measure, between big innerHTML writes. These measures go to inFrame(key, f): all run together in the next
+     frame, before it is drawn, after every write — the page is laid out once for all of them. */
+  const inFrame = (() => { const q = new Map(); let r = 0;
+    return (k, f) => { q.set(k, f); if (!r) r = requestAnimationFrame(() => { r = 0; const fs = [...q.values()]; q.clear(); fs.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }); }; })();
+  const PHONE_HERO = matchMedia('(max-width: 759.98px)');   // (= innerWidth < 760, which lays the page out when read)
   function renderHero(titleOnly) {
-    const ja = lang === 'ja', phone = innerWidth < 760;
+    const ja = lang === 'ja', phone = PHONE_HERO.matches;
     // long titles put their first part in the tag above the ribbon (like 世界の in Japanese), so the ribbon keeps big letters
     const SPLIT = { ja: ['世界の', 'ボドゲ大百科'], fr: ['ATLAS MONDIAL', 'Jeux de société'], es: ['ATLAS MUNDIAL', 'Juegos de Mesa'], pt: ['ATLAS MUNDIAL', 'Jogos de Tabuleiro'],
       de: ['WELT', 'Brettspiel-Atlas'], id: ['ATLAS DUNIA', 'Permainan Papan'], tr: ['DÜNYA ATLASI', 'Masa Oyunları'], ru: ['АТЛАС', 'Настольные игры'],
@@ -480,10 +486,10 @@
     // not in front / the hero is off screen starts paused (it used to turn on, unfocused, after such a redraw — 2026-11-11)
     const o = $('ttl').querySelector('.ttlRing'), ct = (() => { try { const a = o && o.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } })();
     $('ttl').innerHTML = emblem(SPLIT ? SPLIT[1] : t('title'), SPLIT ? SPLIT[0] : '', ALL_N());   // (2026-12-02 user: one number again, the games and the museum's playable exhibits together — 「58 GAMES」; 12-01's 「52 GAMES +6 MUSEUM」 read as too much)
-    { const r = $('ttl').querySelector('.ttlRing'); try { const a = r && r.getAnimations()[0]; if (a && ct != null) a.currentTime = ct; } catch (e) {} }
+    if (ct != null) { const r = $('ttl').querySelector('.ttlRing'); try { const a = r && r.getAnimations()[0]; if (a) a.currentTime = ct; } catch (e) {} }   // (only on a redraw: getAnimations lays the page out)
     svgSync();
     $('ttl').setAttribute('aria-label', t('title') + ' — World Board Game Atlas');
-    fitTitle();
+    inFrame('title', fitTitle);
     if (titleOnly && $('props').childElementCount) return;   // (the font arrived: only the title is redrawn, the pieces keep floating)
     const bob = [...$('props').querySelectorAll('.pp img')].map(i => { try { const a = i.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } });
     $('props').innerHTML = PROPS.filter((_, i) => !phone || i < 17).map(([img, gid, x, y, w, r], i) => `<span class="pp" data-g="${gid}" style="--x:${x}%;--y:${y}%;--w:${Math.round(w * (phone ? .44 : 1))}px;--r:${r}deg"><span class="pb"><img src="../images/atlas/p-${img}.webp?v=2" alt="" decoding="async"></span></span>`).join('');
@@ -565,14 +571,14 @@
   // ‹ › buttons page the recent-updates row (one card step; hidden at either end)
   function updNav() {
     const row = $('updRow'), pv = $('updPrev'), nx = $('updNext'); if (!row || !pv) return;
-    const rtl = getComputedStyle(row).direction === 'rtl';
+    const rtl = document.documentElement.dir === 'rtl';   // (the page's direction: getComputedStyle here re-styled the page mid-render)
     const step = () => { const c = row.querySelector('.ut'); return c ? c.offsetWidth + 16 : row.clientWidth * .8; };
     const sync = () => { const max = row.scrollWidth - row.clientWidth - 2, x = Math.abs(row.scrollLeft); pv.hidden = x < 10; nx.hidden = x >= max - 8; };
     pv.onclick = () => row.scrollBy({ left: (rtl ? 1 : -1) * step(), behavior: 'smooth' });
     nx.onclick = () => row.scrollBy({ left: (rtl ? -1 : 1) * step(), behavior: 'smooth' });
     row.onscroll = () => requestAnimationFrame(sync);
     if (!updNav.ro && window.ResizeObserver) { updNav.ro = new ResizeObserver(() => sync()); updNav.ro.observe(row); }
-    sync(); setTimeout(sync, 300);
+    inFrame('updNav', sync); setTimeout(sync, 300);
   }
   // portal features that can appear in the recent-updates row (UPDATES lines with the id tab:<page>)
   const FEAT = { ach: { color: '#d79a1c', art: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20100%22%3E%3Cpath%20d%3D%22M48%2014h8l6%2024h-12zM72%2014h-8l-6%2024h12z%22%20fill%3D%22%23ff6b6b%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2226%22%20fill%3D%22%23d79a1c%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2258%22%20r%3D%2222%22%20fill%3D%22%23ffd84d%22%2F%3E%3Cpath%20d%3D%22M60%2043l4.6%209.4%2010.4%201.5-7.5%207.3%201.8%2010.3L60%2066.6l-9.3%204.9%201.8-10.3-7.5-7.3%2010.4-1.5z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22%2F%3E%3C%2Fsvg%3E' }, gacha: { color: '#e0567a', art: '../images/atlas/av/boss-chess-9-3.webp?v=1' }, map: { color: '#2f86d6', art: 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20100%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22o%22%20cx%3D%22.38%22%20cy%3D%22.32%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%238fd3ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232f86d6%22/%3E%3C/radialGradient%3E%3CclipPath%20id%3D%22c%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cellipse%20cx%3D%2260%22%20cy%3D%2295%22%20rx%3D%2230%22%20ry%3D%224%22%20fill%3D%22%23000%22%20opacity%3D%22.18%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22%20fill%3D%22url%28%23o%29%22/%3E%3Cg%20clip-path%3D%22url%28%23c%29%22%20fill%3D%22%23f6e3b0%22%3E%3Cpath%20d%3D%22M20%2030c8-6%2020-8%2026-2%204%204%200%2010%206%2014%205%203%204%2010-2%2012-7%203-8%2012-14%2012-6%200-6-8-12-10-6-2-10-8-8-14%201-5%201-9%204-12z%22/%3E%3Cpath%20d%3D%22M62%2020c10-3%2026%200%2034%208%206%206%204%2014-2%2016-6%202-8%208-14%208s-6-8-12-8-10-4-10-10%200-12%204-14z%22/%3E%3Cpath%20d%3D%22M70%2062c6-2%2014%202%2016%208%202%207-4%2014-10%2016-6%201-8-6-10-12-2-5-1-10%204-12z%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2254%22%20r%3D%2238%22%20fill%3D%22none%22%20stroke%3D%22%231f5fa0%22%20stroke-width%3D%222.4%22/%3E%3Cpath%20d%3D%22M44%2030a26%2026%200%200%201%2012-8%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.55%22/%3E%3Cg%3E%3Cpath%20d%3D%22M38%2044c0-6%204-10%209-10s9%204%209%2010c0%207-9%2014-9%2014s-9-7-9-14z%22%20fill%3D%22%23ff5d5d%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22/%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2244%22%20r%3D%223.2%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M72%2030c0-5%203.5-8.5%207.5-8.5S87%2025%2087%2030c0%206-7.5%2012-7.5%2012S72%2036%2072%2030z%22%20fill%3D%22%23ffc928%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2279.5%22%20cy%3D%2230%22%20r%3D%222.6%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3Cg%3E%3Cpath%20d%3D%22M70%2066c0-4.5%203-7.5%206.5-7.5S83%2061.5%2083%2066c0%205-6.5%2010.5-6.5%2010.5S70%2071%2070%2066z%22%20fill%3D%22%233ccf91%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2276.5%22%20cy%3D%2266%22%20r%3D%222.3%22%20fill%3D%22%23fff%22/%3E%3C/g%3E%3C/svg%3E' } };
@@ -625,7 +631,8 @@
       el.style.setProperty('--ud', Math.max(16, el.querySelector('.ul-g').textContent.length * .2).toFixed(1) + 's');   // (a guess until it can be measured)
     }
     // one copy runs past at ~40px/s: measured once the ticker is on screen (it is display:none on PC and on the map / きせかえ)
-    if (!el._w) { const w = el.querySelector('.ul-g').offsetWidth; if (w) { el._w = w; el.style.setProperty('--ud', Math.max(12, w / 40).toFixed(1) + 's'); } }
+    // (2026-12-09 perf: in the next frame, with the page's other reads — read here, mid-render, it laid the page out an extra time)
+    if (!el._w && !el._wq) { el._wq = 1; requestAnimationFrame(() => { el._wq = 0; const g = el._w ? null : el.querySelector('.ul-g'), w = g && g.offsetWidth; if (w) { el._w = w; el.style.setProperty('--ud', Math.max(12, w / 40).toFixed(1) + 's'); } }); }
     updFold(el, items.length && fresh);
   }
   /* (2026-12-01) phones: the ticker folds away once it has been seen — after one full run of its text the band goes and a small
@@ -913,7 +920,7 @@
     $('gNone').hidden = !!(list.length + mus.length); $('gNone').textContent = t('search.none');
     $('iconGrid').querySelectorAll('[data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     if ($('rndTile')) $('rndTile').onclick = () => rollRandom(list);
-    if (window.AtlasGameList && AtlasGameList.fitLabels) AtlasGameList.fitLabels($('iconGrid').querySelectorAll('.ic span.n'));   // long names shrink rather than end in "…"
+    if (window.AtlasGameList && AtlasGameList.fitLabels) inFrame('labels', () => AtlasGameList.fitLabels($('iconGrid').querySelectorAll('.ic span.n')));   // long names shrink rather than end in "…"
     favMark();
   }
   // random: the die hops, a quick roulette of the visible games' icons, then the picked one flies to the board
@@ -3169,14 +3176,22 @@
       b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${side === 'l' ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
       b.onclick = e => { e.stopPropagation(); row.scrollBy({ left: d * Math.max(140, row.clientWidth * .7), behavior: 'smooth' }); }; w.appendChild(b); return b; };
     const L = mk('l', -1), Rb = mk('r', 1);
-    const upd = () => { const rtl = getComputedStyle(row).direction === 'rtl', x = Math.abs(row.scrollLeft), m = row.scrollWidth - row.clientWidth;
+    // read() measures and returns the writes: sgLater runs every row's reads first, then all the writes (2026-12-09 perf: a read
+    // after another row's class change laid the whole page out again — one layout per row at the start and on each resize)
+    const read = () => { if (!row.isConnected) return null; const rtl = getComputedStyle(row).direction === 'rtl', x = Math.abs(row.scrollLeft), m = row.scrollWidth - row.clientWidth;
       const scr = m > 8 && getComputedStyle(row).overflowX !== 'visible', a = scr && x > 8, b = scr && x < m - 8;   // (8: snap padding is not 'more')   // a: hidden at the start, b: at the end
       const left = rtl ? b : a, right = rtl ? a : b;
-      L.classList.toggle('on', left); Rb.classList.toggle('on', right); row.classList.toggle('sgL', left); row.classList.toggle('sgR', right); };
-    row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
-    try { new ResizeObserver(upd).observe(row); } catch (e) {}
-    try { new MutationObserver(() => requestAnimationFrame(upd)).observe(row, { childList: true }); } catch (e) {}
-    requestAnimationFrame(upd); setTimeout(upd, 400);
+      return () => { L.classList.toggle('on', left); Rb.classList.toggle('on', right); row.classList.toggle('sgL', left); row.classList.toggle('sgR', right); }; };
+    const upd = () => { const w = read(); if (w) w(); }, later = () => sgLater(read);
+    row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', later);
+    try { new ResizeObserver(later).observe(row); } catch (e) {}
+    try { new MutationObserver(later).observe(row, { childList: true }); } catch (e) {}
+    later(); setTimeout(later, 400);
+  }
+  const sgQ = new Set(); let sgRaf = 0;
+  function sgLater(read) {
+    sgQ.add(read); if (sgRaf) return;
+    sgRaf = requestAnimationFrame(() => { sgRaf = 0; const rs = [...sgQ]; sgQ.clear(); rs.map(r => r()).forEach(w => { if (w) w(); }); });
   }
   const sgScan = root => { if (root.matches && root.matches(SG_SEL)) scrollGuide(root); if (root.querySelectorAll) root.querySelectorAll(SG_SEL).forEach(scrollGuide); };
   sgScan(document.body);
@@ -3495,13 +3510,15 @@
   // phone: keep the fixed kind tabs (#dseg) sitting right on top of the bottom tab bar, whatever its height
   function dsegPos() {
     const st = document.documentElement.style, tb = document.querySelector('.tabs'), hd = document.querySelector('header'), dt = document.querySelector('#pg-dress .dtop');
-    if (tb) st.setProperty('--tabsH', tb.offsetHeight + 'px');
-    if (hd) st.setProperty('--hdrH', hd.offsetHeight + 'px');   // PC きせかえ: the sticky title/tabs row sits under the header,
-    if (dt && dt.offsetHeight) st.setProperty('--dtopH', Math.min(dt.offsetHeight, 140) + 'px');   // (capped: a row wrapped while the page was narrow never pushes the card far down)   //  and the name card under that row
+    // (2026-12-09 perf) all three read first, then only a changed one written: a variable set on <html> re-styles the whole page, and a
+    // read after it waited for that — it was up to three whole-page re-styles each time, mostly for the same numbers
+    const v = [['--tabsH', tb && tb.offsetHeight], ['--hdrH', hd && hd.offsetHeight],   // PC きせかえ: the sticky title/tabs row sits under the header,
+      ['--dtopH', dt && dt.offsetHeight ? Math.min(dt.offsetHeight, 140) : null]];   // (capped: a row wrapped while the page was narrow never pushes the card far down)   //  and the name card under that row
+    v.forEach(([k, n]) => { if (n == null || n === false) return; const x = n + 'px'; if (st.getPropertyValue(k) !== x) st.setProperty(k, x); });
   }
   addEventListener('resize', dsegPos);   // (also places the updates ticker above the tab bar on every tab;
   if (window.ResizeObserver) { const ro = new ResizeObserver(dsegPos); ro.observe(tabsEl); const dt = document.querySelector('#pg-dress .dtop'), hd = document.querySelector('header'); if (dt) ro.observe(dt); if (hd) ro.observe(hd); }   // (the header too: a banner coming and going changed its height and left the name card too low, 2026-11-10)
-  addEventListener('hashchange', () => setTimeout(dsegPos, 0)); setTimeout(dsegPos, 1500); if (document.fonts && document.fonts.ready) document.fonts.ready.then(dsegPos);   //  the bar grows when its labels' web font arrives, e.g. Arabic)
+  addEventListener('hashchange', () => setTimeout(dsegPos, 0)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(dsegPos);   //  the bar grows when its labels' web font arrives, e.g. Arabic)
   function dressInfo(it) {
     openSheet(`<div class="dinfo"><div class="card item r${it.rar} locked" data-kind="${it.kind}"><span class="rar">${ART.RAR[it.rar]}</span><div class="art">${ART.svg(it.id)}</div></div>
       <h3>${esc(iname(it))}</h3><div class="gnote">${it.kind === 'skin' && window.AtlasSkins ? esc(AtlasSkins.t('kind', lang)) : t('kind.' + it.kind)} · ${t('dress.notyet')}</div><p class="dget">${it.earn ? '🎁 ' + esc(it.earn.how[lang] || it.earn.how.en) : t('dress.get')}</p>
@@ -3842,7 +3859,7 @@
     if (dt) { const chk = () => { if (page !== 'dress') { if (dt.classList.contains('stuck')) dt.classList.remove('stuck'); return; }   // (2026-12-03 perf: only きせかえ reads it — every page's scroll read the layout here)
       const top = parseFloat(getComputedStyle(dt).top) || 0; dt.classList.toggle('stuck', dt.offsetParent !== null && dt.getBoundingClientRect().top <= top + .5 && scrollY > 4); };
       addEventListener('scroll', chk, { passive: true }); addEventListener('resize', chk); } }
-  applyLang(); refresh(); dsegPos();
+  applyLang(); refresh(); requestAnimationFrame(dsegPos);   // (2026-12-09 perf: after the first render, before it is drawn — not one extra layout of the empty page first)
   // the address's # → the page (and a game's board, #games/<id>); at the start, and again when only the # changes while the portal
   // is open (a link to #games/chess, the address edited by hand: 2026-12-01 — it used to be read at the start only)
   function route(hash = location.hash) {
