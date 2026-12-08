@@ -183,6 +183,9 @@
 .sbov{padding:24px}
 .sbx{top:24px;inset-inline-end:24px;width:46px;height:46px;font-size:20px}
 .sbp{width:min(1180px,100%);height:min(780px,calc(100dvh - 48px));flex-direction:row;border-radius:32px}
+/* (2026-12-09 ユーザー「右上の×のせいで中のボックスが短くなる」) the × sits ON the panel's corner, half outside: the page's band runs to the right edge */
+.sbp{overflow:visible}.sbside{overflow:hidden;border-start-start-radius:29px;border-end-start-radius:29px}.sbmain{overflow:hidden;border-start-end-radius:29px;border-end-end-radius:29px}
+.sbx{top:-18px;inset-inline-end:-18px;width:50px;height:50px;background:#fff;box-shadow:0 4px 0 rgba(120,90,40,.22),0 10px 22px -8px rgba(60,30,0,.55)}
 .sbside{width:290px;padding:22px 16px 18px;background:linear-gradient(180deg,#e2ebff,#fffaf0 75%);border-inline-end:2px solid #ece5d6}
 .sbhd{flex-direction:column;text-align:center;gap:6px;padding:0 0 14px}
 .sbhd .pic{width:104px;height:104px}.sbhd .cnt{display:none}
@@ -205,7 +208,7 @@
 .sbtot .tt{display:flex;flex-direction:column;gap:4px;line-height:1.25}.sbtot .tt>small{font-size:13px;font-weight:900;color:#5a6a90}
 .sbtot .fx{display:flex;flex-direction:row;gap:5px}.sbtot .fx i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px;background:#efe7d6;filter:grayscale(1);opacity:.55}.sbtot .fx i.on{background:#fff;filter:none;opacity:1;box-shadow:0 0 0 2px #ffc928}
 .sbmain{min-width:0}
-.sbhero{margin:22px 0 0;margin-inline:24px 84px;padding:14px 20px;gap:16px;border-radius:24px}
+.sbhero{margin:22px 0 0;margin-inline:24px 24px;padding:14px 20px;gap:16px;border-radius:24px}
 .sbhero .fr{width:84px;height:84px}.sbhero .fr .ic{font-size:34px}
 .sbhero .ht>b{font-size:26px}.sbhero .hk{font-size:13.5px}
 .sbring{width:84px;height:84px}.sbring::before{inset:7px}.sbring b{font-size:28px;transform:translateY(-7px)}.sbring small{bottom:14px;font-size:14px}
