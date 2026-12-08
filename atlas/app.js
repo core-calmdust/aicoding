@@ -1029,6 +1029,11 @@
   // reversi's AI ladder: 2026-11-11 its 25 levels became 28 (Lv.17–27 by depth, the strongest is Lv.28). The saved choice moves to
   // the new level of about the same strength (reversi/index.html LV_25TO28); 'reversi:lvV' 2 = the 25-level ladder (also when unset), 3 = 28.
   // (Done here, not in games/reversi.js: that loads after the sheet is drawn, and this object is written back as it is.)
+  // カーリングリバーシ 2026-12-08: 10 → 20 levels (Lv.1–10 new weaker ones, Lv.11–20 = the old Lv.1–10): the saved choice keeps its strength
+  if (pref['icereversi:lvV'] !== 2) {
+    const n = Math.round(+pref['icereversi:lv']) || 0; if (n >= 1 && n <= 10) pref['icereversi:lv'] = n + 10;
+    pref['icereversi:lvV'] = 2; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+  }
   if (pref['reversi:lvV'] !== 3) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = { 17: 18, 18: 19, 19: 20, 20: 21, 21: 21, 22: 23, 23: 24, 24: 26, 25: 28 };
     if (M[n]) pref['reversi:lv'] = M[n];

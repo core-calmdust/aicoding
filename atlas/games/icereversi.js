@@ -50,7 +50,8 @@
   };
   const IR = l => (window.IR_I18N && (IR_I18N[l] || IR_I18N.en)) || {};
   const irt = (l, k, o) => { let s = IR(l)[k]; if (s == null) s = (window.IR_I18N && IR_I18N.en[k]) || k; if (Array.isArray(s)) return s; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
-  function levelInfo(n, lang) { const b = n <= 2 ? 0 : n <= 5 ? 1 : n <= 8 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
+  function levelInfo(n, lang) { const b = n <= 5 ? 0 : n <= 10 ? 1 : n <= 15 ? 2 : 3;   // (20 levels since 2026-12-08: Lv11–20 the former Lv1–10)
+  return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
   const SIZES = [0, 1];
   const sizeName = (z, l) => z === 1 ? irt(l, 'ru.wall') : (TXT[l] || TXT.en).none;
   const sizeLabel = l => irt(l, 'ng.rules');
@@ -80,7 +81,11 @@
       flick() { burst(2400, 1.2, .25, .04); tone(900, .05, .05, 'triangle', 300); },
       wall(v) { const k = Math.min(1, v / 30); burst(900, 2, .3 * k + .05, .09); tone(330, .12 * k + .02, .09, 'triangle', 240); },
       disc(v) { const k = Math.min(1, v / 30); burst(3200, 3, .35 * k + .05, .07); tone(1250, .1 * k + .02, .06, 'triangle'); },
-      fall() { tone(260, .16, .22, 'sine', 90); setTimeout(() => burst(1400, .9, .14, .22, 'lowpass'), 60); },
+      // the plop: the hollow 'bloop' of a body punching into water (a short sine chirp rising), under it the slap and the
+      // spray (filtered noise); drip / bubble: the bead falling back, the bubbles coming up
+      fall() { tone(150, .2, .09, 'sine', 70); setTimeout(() => tone(380, .14, .11, 'sine', 1150), 25); burst(900, .8, .16, .16, 'lowpass'); setTimeout(() => burst(3400, .9, .07, .35, 'bandpass'), 40); },
+      drip() { tone(900, .05, .06, 'sine', 1900); },
+      bubble() { tone(520 + Math.random() * 300, .035, .05, 'sine', 1300 + Math.random() * 500); },
       place() { burst(1900, 2.5, .22, .06); tone(520, .1, .09, 'sine', 380); },
       // a flip (2026-12-08 ユーザー「返す時の効果音を綺麗な感じに」): a glassy chime — sine partials of a small bell, a soft echo —
       // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
@@ -95,7 +100,7 @@
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = window.ICE, lang = ctx.lang, L = TXT[lang] || TXT.en;
     const tx = (k, o) => { let s = L[k] != null ? L[k] : (TXT.en[k] != null ? TXT.en[k] : k); if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const it = (k, o) => irt(lang, k, o), plain = s => String(s).replace(/<[^>]*>/g, '');
-    const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 3));
+    const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
     const wall = +ctx.size === 1, rules = { house: true, wall, chain: false };
     const youC = (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
@@ -144,7 +149,7 @@
     const basic = (c, o) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
     const MAT = { arrow: basic(0xffffff, .95), shade: basic(0x001428, .35), path: basic(0xffffff, .8), hint: basic(0xffd65c, .95), band: basic(0xffffff, .9), knob: basic(0xffffff, .95), target: basic(0xffd84a, .9), ghost: basic(0xffffff, .3), splash: basic(0xffffff, .7), rimLit: basic(0x9fe3ff, .22) };
     const GEO = { bar: new TH.BoxGeometry(1, .004, 1), head: (() => { const s = new TH.Shape(); s.moveTo(0, 0); s.lineTo(-1, .62); s.lineTo(-1, -.62); s.closePath(); const q = new TH.ShapeGeometry(s); q.rotateX(-Math.PI / 2); return q; })(),
-      dot: (() => { const q = new TH.CircleGeometry(1, 20); q.rotateX(-Math.PI / 2); return q; })(), ring: (() => { const q = new TH.RingGeometry(.82, 1, 32); q.rotateX(-Math.PI / 2); return q; })() };
+      dot: (() => { const q = new TH.CircleGeometry(1, 20); q.rotateX(-Math.PI / 2); return q; })(), ring: (() => { const q = new TH.RingGeometry(.82, 1, 32); q.rotateX(-Math.PI / 2); return q; })(), drop: new TH.SphereGeometry(1, 8, 6) };
     const own = new Set();
     function clearGuides() { while (gd.children.length) { const c = gd.children[0]; gd.remove(c); if (own.has(c.material)) { c.material.dispose(); own.delete(c.material); } } kick(100); }
     function bar(x0, y0, x1, y1, wid, mat, lift) {
@@ -302,7 +307,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=7'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=8'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -319,16 +324,41 @@
     const fx = new Set();   // running effects (splashes, sinking discs): each a step(now) → false when done
     let fxRaf = 0;
     function fxRun() { if (fxRaf) return; const step = () => { fxRaf = 0; if (stopped) return; const now = performance.now(); fx.forEach(f => { if (!f(now)) fx.delete(f); }); kick(80); if (fx.size) fxRaf = requestAnimationFrame(step); }; fxRaf = requestAnimationFrame(step); }
+    // the plop (2026-12-08 ユーザー「落ちる時のアニメーション（ぽちゃん感、水飛沫など）を凝ったものに」): a crown of droplets
+    // thrown up round the hole the disc punched, a column of water rising out of it and falling back (dropping one last bead),
+    // a patch of foam, three ripples running out one after another, and a few bubbles coming up as the disc goes down
     function splash(x, y, big) {
-      const [a, b] = wx(x, y), m = MAT.splash.clone(), r = new TH.Mesh(GEO.ring, m); own.add(m);
-      r.position.set(a, U.WY + .012, b); r.renderOrder = 5; board.add(r);
-      const drops = []; for (let i = 0; i < (big ? 7 : 5); i++) { const d = new TH.Mesh(GEO.dot, m); d.rotation.x = Math.PI / 2 * 0; const an = Math.random() * Math.PI * 2, sp = .8 + Math.random() * 1.2; d.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: 1.6 + Math.random() * 1.4 }; d.position.set(a, U.WY + .02, b); d.scale.setScalar(.035 + Math.random() * .03); board.add(d); drops.push(d); }
-      const t0 = performance.now();
+      const [a, b] = wx(x, y), WY = U.WY, t0 = performance.now(), parts = [], R0 = E.R * K;
+      const ripT = texOf('ripple', 256, 256, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);   // a ripple: a bright crest, a dark trough inside it
+          g.addColorStop(0, 'rgba(0,20,40,0)'); g.addColorStop(.62, 'rgba(0,20,40,0)'); g.addColorStop(.76, 'rgba(0,25,45,.35)'); g.addColorStop(.86, 'rgba(235,248,255,.95)'); g.addColorStop(.93, 'rgba(200,235,255,.35)'); g.addColorStop(1, 'rgba(200,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+      const foamT = texOf('foam', 256, 256, (x, w) => { let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // churned foam: clots, thinner towards its edge
+          for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * w * .45, rr = w * (.012 + .045 * r() * (1 - d / w * 1.6)); x.globalAlpha = .18 + .4 * r() * (1 - d / (w * .5)); x.fillStyle = '#f4fbff'; x.beginPath(); x.arc(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, Math.max(1, rr), 0, 7); x.fill(); } });
+      const mk = (geo, col, op, map) => { const m = MAT.splash.clone(); m.color.setHex(col); m.opacity = op; if (map) { m.map = map; m.depthWrite = false; } own.add(m); const o = new TH.Mesh(geo, m); o.renderOrder = 5; board.add(o); parts.push(o); return o; };
+      const foam = mk(GEO.dot, 0xffffff, .9, foamT); foam.position.set(a, WY + .004, b);
+      const rings = [0, .17, .38].map(d => { const r = mk(GEO.dot, 0xffffff, 0, ripT); r.position.set(a, WY + .008, b); r.userData.d = d; return r; });
+      const n = big ? 22 : 16, drops = [];
+      for (let i = 0; i < n; i++) {   // the crown: thrown out and up, the bigger ones slower
+        const an = (i + Math.random() * .6) / n * Math.PI * 2, sz = .016 + Math.random() * .03, sp = (.45 + Math.random() * 1.1) * (1.2 - sz * 10);
+        const d = mk(GEO.drop, 0xf2fbff, .92); d.position.set(a + Math.cos(an) * R0 * .8, WY + .02, b + Math.sin(an) * R0 * .8);
+        d.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: 1.3 + Math.random() * 1.3, s: sz, wet: false, t: Math.random() * .04 }; drops.push(d);
+      }
+      const jet = mk(GEO.drop, 0xe6f5ff, .9); jet.position.set(a, WY, b); jet.scale.set(.001, .001, .001);
+      let bead = null, last = t0, blips = 0;
+      const bub = []; for (let i = 0; i < (big ? 6 : 4); i++) bub.push({ t: .55 + i * .2 + Math.random() * .15, x: a + (Math.random() - .5) * R0 * .9, z: b + (Math.random() - .5) * R0 * .9, m: null });
       fx.add(now => {
-        const k = Math.min(1, (now - t0) / 650), e = 1 - (1 - k) * (1 - k), dt = Math.min(.05, (now - (r.userData.last || t0)) / 1000); r.userData.last = now;
-        r.scale.setScalar(E.R * K * (.6 + 2.4 * e)); m.opacity = .75 * (1 - k);
-        drops.forEach(d => { const u = d.userData; u.vy -= 9 * dt; d.position.x += u.vx * dt; d.position.z += u.vz * dt; d.position.y = Math.max(U.WY, d.position.y + u.vy * dt); });
-        if (k >= 1) { board.remove(r); drops.forEach(d => board.remove(d)); m.dispose(); own.delete(m); return false; }
+        const s = (now - t0) / 1000 * speedUp, dt = Math.min(.05, (now - last) / 1000) * speedUp; last = now;
+        // foam: spreads and thins out
+        foam.scale.setScalar(R0 * (1.1 + 1.2 * Math.min(1, s / 1.2))); foam.rotation.y = s * .3; foam.material.opacity = .9 * Math.max(0, 1 - s / 1.8);
+        rings.forEach(r => { const k = (s - r.userData.d) / 1.05; if (k < 0) return; const e = 1 - (1 - Math.min(1, k)) ** 2; r.scale.setScalar(R0 * (.8 + 3.4 * e)); r.material.opacity = k < 1 ? (1 - k) * (r.userData.d ? .7 : 1) : 0; });
+        drops.forEach(d => { const u = d.userData; if (d.visible === false || s < u.t) return; u.vy -= 9 * dt; d.position.x += u.vx * dt; d.position.z += u.vz * dt; d.position.y += u.vy * dt;
+          d.scale.set(u.s, u.s * (1 + Math.min(1.4, Math.abs(u.vy) * .35)), u.s);
+          if (d.position.y <= WY && u.vy < 0) { d.visible = false; } });
+        // the column: up for 0.2 s after the plop, then back down; it throws off a bead at the top
+        const js = s - .16; if (js > 0 && js < .55) { const k = js / .55, h = Math.sin(Math.PI * Math.min(1, k)) * (big ? .34 : .27); jet.scale.set(.045 * (1 - k * .4), Math.max(.001, h), .045 * (1 - k * .4)); jet.position.y = WY + h * .45; if (!bead && k > .45) { bead = mk(GEO.drop, 0xf2fbff, .95); bead.position.set(a, WY + h * .9, b); bead.userData = { vy: .9 }; bead.scale.setScalar(.03); } } else if (js >= .55) jet.visible = false;
+        if (bead && bead.visible) { const u = bead.userData; u.vy -= 9 * dt; bead.position.y += u.vy * dt; if (bead.position.y <= WY) { bead.visible = false; const r = mk(GEO.dot, 0xffffff, .5, ripT); r.position.set(a, WY + .009, b); r.scale.setScalar(.06); r.userData.d = js + .16; rings.push(r); SND.drip(); } }
+        // bubbles: a little ring that swells and pops
+        bub.forEach(q => { const k = (s - q.t) / .35; if (k < 0) return; if (!q.m) { q.m = mk(GEO.ring, 0xffffff, .7); q.m.position.set(q.x, WY + .01, q.z); if (blips++ < 3) SND.bubble(); } if (k < 1) { q.m.scale.setScalar(.025 + .05 * k); q.m.material.opacity = .75 * (1 - k * k); } else q.m.visible = false; });
+        if (s > 2.4) { parts.forEach(o => { board.remove(o); o.material.dispose(); own.delete(o.material); }); return false; }
         return true;
       });
       fxRun(); SND.fall();
@@ -596,6 +626,24 @@
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true);
     const prevTouch = ctx.el.style.touchAction; ctx.el.style.touchAction = 'none';
 
+    /* ---------- the water flows (2026-12-08 ユーザー「本当に水が流れているような海っぽい感じに」) ---------- */
+    // the board's tick (models/icereversi.js) moves the swell, the drifting ice and the floes: about 30 frames a second
+    // (25 on a phone) while someone is playing; 40 s without a touch and it eases to a stop (a still screen draws nothing),
+    // the next touch sets it going again. Reduced motion: still water.
+    let wRaf = 0, wLast = 0, wT = 0, wSp = 1, wAct = performance.now();
+    const wStill = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), wGap = T3.coarse ? 39 : 32;
+    function waterTick(now) {
+      wRaf = 0; if (stopped || !U.tick || document.hidden) return;
+      if (wLast && now - wLast < wGap) { wRaf = requestAnimationFrame(waterTick); return; }
+      const dt = wLast ? Math.min(.1, (now - wLast) / 1000) : 0, idle = now - wAct > 40000; wLast = now;
+      wSp += ((idle ? 0 : 1) - wSp) * Math.min(1, dt * 1.2); wT += dt * wSp; U.tick(wT); if (T3.redraw) T3.redraw(); else kick(1);
+      if (!idle || wSp > .01) wRaf = requestAnimationFrame(waterTick);
+    }
+    const waterWake = () => { wAct = performance.now(); if (!wRaf && !wStill && !stopped) { wLast = 0; wRaf = requestAnimationFrame(waterTick); } };
+    const onVis = () => { if (!document.hidden) waterWake(); };
+    addEventListener('pointerdown', waterWake, true); addEventListener('pointermove', waterWake, true); document.addEventListener('visibilitychange', onVis);
+    if (U.tick) U.tick(0); waterWake();
+
     /* ---------- 盤面反転 and the view switch (as crokinole) ---------- */
     const FK = 'atlas-flip-icereversi';
     let flipped = false;
@@ -657,12 +705,13 @@
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop();
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true);
+        removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { G: () => G, phase: () => phase, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; } },
+      _debug: { G: () => G, phase: () => phase, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big) },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {
@@ -694,5 +743,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { levels: 10, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 0, sizeLabel, sizeName, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 0, sizeLabel, sizeName, levelInfo, start, TXT };
 })();
