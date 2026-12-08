@@ -241,6 +241,17 @@ class IceView {
       c.beginPath(); c.moveTo(this.X(x0 + dx * E.R), this.X(y0 + dy * E.R)); c.lineTo(this.X(x0 + dx * L), this.X(y0 + dy * L)); c.stroke();
       c.restore();
     }
+    // the pull (a slingshot): the band from where the pull started to the pointer, coloured with the strength
+    if (A.from && A.to) {
+      const cc = heat(p), [ax, ay] = A.from, [bx2, by2] = A.to;
+      c.save(); c.lineCap = 'round';
+      c.strokeStyle = 'rgba(0,20,40,.3)'; c.lineWidth = C * .1; c.beginPath(); c.moveTo(this.X(ax), this.X(ay)); c.lineTo(this.X(bx2), this.X(by2)); c.stroke();
+      c.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},.9)`; c.lineWidth = C * .05; c.beginPath(); c.moveTo(this.X(ax), this.X(ay)); c.lineTo(this.X(bx2), this.X(by2)); c.stroke();
+      c.fillStyle = `rgb(${cc[0]},${cc[1]},${cc[2]})`; c.strokeStyle = 'rgba(0,20,40,.4)'; c.lineWidth = C * .03;
+      c.beginPath(); c.arc(this.X(bx2), this.X(by2), C * .13, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.arc(this.X(ax), this.X(ay), C * .06, 0, 7); c.fill();
+      c.restore();
+    }
     // the arrow: length 0.7 .. 3.4 cells, colour cool → hot with the strength
     const len = .7 + 2.7 * p, hx = x0 + dx * (E.R + len), hy = y0 + dy * (E.R + len), bx = x0 + dx * E.R * 1.05, by = y0 + dy * E.R * 1.05;
     const col = A.hint ? [255, 214, 92] : heat(p);
