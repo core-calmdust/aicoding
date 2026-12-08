@@ -171,8 +171,14 @@
       x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
     const chevTex = () => texOf('chev', 64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 6; x.beginPath(); x.moveTo(22, 14); x.lineTo(42, 32); x.lineTo(22, 50); x.stroke(); }, true);
     const glowTex = () => texOf('glow', 64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    // 2026-12-09 ユーザー「矢印の先や後ろの丸がベクター感丸出しにならないように、矢印の先が>の形のグローな矢印に」: the head is an
+    // open chevron of light (a blurred wide stroke under a bright thin one), the knob and the far ring are soft orbs of light
+    const chevHead = (k, lw, blur, a) => texOf(k, 128, 128, (x, w) => { x.clearRect(0, 0, w, w); x.strokeStyle = `rgba(255,255,255,${a})`; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = '#fff'; x.shadowBlur = blur;
+      for (let i = 0; i < (blur > 10 ? 2 : 1); i++) { x.lineWidth = lw; x.beginPath(); x.moveTo(w * .34, w * .16); x.lineTo(w * .8, w * .5); x.lineTo(w * .34, w * .84); x.stroke(); } });
+    const orbTex = () => texOf('orb', 128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.16, 'rgba(255,255,255,.95)'); g.addColorStop(.3, 'rgba(255,255,255,.5)'); g.addColorStop(.55, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+    const ringTex = () => texOf('sring', 128, 128, (x, w) => { const img = x.createImageData(w, w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const r = Math.hypot(i + .5 - w / 2, j + .5 - w / 2) / (w / 2), a = Math.exp(-Math.pow((r - .6) / .09, 2)) * .95 + Math.exp(-Math.pow((r - .6) / .25, 2)) * .3 + (r < .6 ? .08 : 0), k = (j * w + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = Math.round(255 * Math.min(1, r > .98 ? 0 : a)); } x.putImageData(img, 0, 0); });
     const rib = (map, o) => new TH.MeshBasicMaterial({ map, color: 0xffffff, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
-    const AM = { glow: rib(ribbonTex('rg', false), .8), core: rib(ribbonTex('rc', true), 1), chev: rib(chevTex(), .75), halo: rib(glowTex(), .7), head: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), rim: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .95, depthWrite: false }), band: rib(ribbonTex('rb', true), .95), knob: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }), line: rib(ribbonTex('rl', true), .9) };
+    const AM = { glow: rib(ribbonTex('rg', false), .8), core: rib(ribbonTex('rc', true), 1), chev: rib(chevTex(), .75), halo: rib(glowTex(), .7), head: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), rim: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .95, depthWrite: false }), band: rib(ribbonTex('rb', true), .95), knob: new TH.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }), shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }), line: rib(ribbonTex('rl', true), .9), hGlow: rib(chevHead('chg', 22, 26, .9), .95), hCore: rib(chevHead('chc', 9, 5, 1), 1), orb: rib(orbTex(), 1), orbHalo: rib(orbTex(), .55), ring: rib(ringTex(), .9) };
     const AG = { plane: (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })(),
       // a rounded arrowhead pointing +x, tip at the origin, 1 long, 1.3 wide (rounded corners: quadratic curves)
       head: (() => { const sh = new TH.Shape(), r = .16; sh.moveTo(-r * .6, r * .35); sh.quadraticCurveTo(0, 0, -r * .6, -r * .35); sh.lineTo(-1 + r * .5, -.65 + r * .4); sh.quadraticCurveTo(-1, -.65, -1 + r * .1, -.65 + r * 1.1); sh.quadraticCurveTo(-.82, 0, -1 + r * .1, .65 - r * 1.1); sh.quadraticCurveTo(-1, .65, -1 + r * .5, .65 - r * .4); sh.closePath(); const q = new TH.ShapeGeometry(sh, 8); q.rotateX(-Math.PI / 2); return q; })() };
@@ -182,6 +188,8 @@
       const m = new TH.Mesh(geo || AG.plane, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2);
       m.position.set(a, Y + lift + Math.max(hAt(x0, y0), hAt(x1, y1)), b); m.scale.set(len * K, 1, wid * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = 7; gd.add(m); return m;
     }
+    // a flat square of light centred at (x, y), r cells from its centre to its side, turned to (dx, dy)
+    function spr(mat, x, y, r, lift, ro, dx, dy) { const m = new TH.Mesh(AG.plane, mat), [a, b] = wx(x, y); m.position.set(a, Y + lift + hAt(x, y), b); m.scale.set(2 * r * K, 1, 2 * r * K); if (dx != null) m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = ro || 7; gd.add(m); return m; }
     let arrRaf = 0;
     function arrTick() { arrRaf = 0; if (stopped || !aim) return; TEX.chev.offset.x = -((performance.now() / 1000) * (1.2 + 2.4 * (aim.p || 0))) % 1; kick(60); arrRaf = requestAnimationFrame(arrTick); }
     // distance along (dx, dy) from (x0, y0) to the first edge / wall or disc it would touch (the 2D page's ray)
@@ -204,26 +212,28 @@
       if (hover && myTurn && !aim) { const [sx, sy] = E.startOf(hover, rules); disc(GEO.dot, sx, sy, E.R, MAT.ghost, .02); }
       if (aim) {
         const [x0, y0] = E.startOf(aim, rules), [dx, dy] = E.dirOf(aim), p = Math.max(0, Math.min(1, aim.p));
-        if (aim.guide !== false) { const Lr = ray(G.board, x0, y0, dx, dy); dots(x0 + dx * E.R, y0 + dy * E.R, x0 + dx * Lr, y0 + dy * Lr, aim.hint ? MAT.hint : MAT.path); disc(GEO.ring, x0 + dx * Lr, y0 + dy * Lr, .16, aim.hint ? MAT.hint : MAT.path, .016); }
+        if (aim.guide !== false) { const Lr = ray(G.board, x0, y0, dx, dy); dots(x0 + dx * E.R, y0 + dy * E.R, x0 + dx * Lr, y0 + dy * Lr, aim.hint ? MAT.hint : MAT.path); AM.ring.color.set(aim.hint ? 0xffd65c : 0xffffff); spr(AM.ring, x0 + dx * Lr, y0 + dy * Lr, .27, .016, 6); }
         if (aim.from && aim.to) {   // the pull: an elastic band from where it started to the pointer (thinner as it stretches), a glowing knob
           const [ax, ay] = aim.from, [bx, by] = aim.to, hc = heat(p), lt = hc.clone().lerp(new TH.Color(0xffffff), .45);
-          AM.band.color.copy(lt); AM.knob.color.copy(hc); AM.rim.color.set(0xffffff);
+          AM.band.color.copy(lt);
           strip(ax, ay, bx, by, .16 - .08 * p, AM.band, .03);
-          disc(GEO.dot, bx, by, .36, AM.halo, .028);
-          disc(GEO.dot, bx, by, .15, AM.rim, .033); disc(GEO.dot, bx, by, .11, AM.knob, .035); disc(GEO.dot, ax, ay, .07, AM.rim, .033);
+          AM.orbHalo.color.copy(hc); AM.orb.color.copy(hc.clone().lerp(new TH.Color(0xffffff), .35));
+          spr(AM.orbHalo, bx, by, .5, .028); spr(AM.orb, bx, by, .26, .034, 8); spr(AM.orb, ax, ay, .13, .033, 8);
         }
         // the arrow from the disc: 0.7 … 3.4 cells long with the strength, cool → hot
         const len = .7 + 2.7 * p, hs = .42 + .14 * p, hx = x0 + dx * (E.R + len), hy = y0 + dy * (E.R + len), col = aim.hint ? new TH.Color(0xffd65c) : heat(p);
-        const sx0 = x0 + dx * E.R * 1.02, sy0 = y0 + dy * E.R * 1.02, ex = hx - dx * hs * .7, ey = hy - dy * hs * .7, w = .2 + .1 * p;
+        const sx0 = x0 + dx * E.R * 1.02, sy0 = y0 + dy * E.R * 1.02, ex = hx - dx * hs * .35, ey = hy - dy * hs * .35, w = .2 + .1 * p;
         AM.glow.color.copy(col); AM.core.color.copy(col.clone().lerp(new TH.Color(0xffffff), .15)); AM.band.color.copy(col.clone().lerp(new TH.Color(0xffffff), .2)); AM.chev.color.copy(col.clone().lerp(new TH.Color(0xffffff), .8));
-        AM.head.color.copy(col); AM.rim.color.set(0xffffff); AM.halo.color.copy(col);
+        AM.halo.color.copy(col);
         strip(sx0 + .05, sy0 + .06, ex + .05, ey + .06, w * .5, AM.shadow, .03);
         strip(sx0, sy0, ex, ey, w * 2.1, AM.glow, .036);
         strip(sx0, sy0, ex, ey, w * .62, AM.core, .04); strip(sx0, sy0, ex, ey, w * .16, AM.line, .041);
         const cl = Math.hypot(ex - sx0, ey - sy0); if (cl > .3) { TEX.chev.repeat.set(Math.max(1, Math.round(cl / .34)), 1); strip(sx0, sy0, ex, ey, w * .62, AM.chev, .043); }
-        const hl = new TH.Mesh(GEO.dot, AM.halo), [ha, hb] = wx(hx - dx * hs * .45, hy - dy * hs * .45); hl.position.set(ha, Y + .038 + hAt(hx, hy), hb); hl.scale.setScalar(hs * 1.25 * K); hl.renderOrder = 7; gd.add(hl);
-        const mk3 = (mat, sc, lift, back, ro) => { const m = new TH.Mesh(AG.head, mat), [a, b] = wx(hx - dx * (back || 0), hy - dy * (back || 0)); m.position.set(a, Y + lift + hAt(hx, hy), b); m.scale.set(hs * sc * K, 1, hs * sc * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = ro; gd.add(m); return m; };
-        mk3(AM.rim, 1.18, .044, -.04, 8); mk3(AM.head, 1, .046, 0, 9);
+        // the head: an open chevron of light whose point is at the tip (the texture's point sits at 0.8 of its width)
+        AM.hGlow.color.copy(col); AM.hCore.color.copy(col.clone().lerp(new TH.Color(0xffffff), .55));
+        const hr = hs * 1.2, hcx = hx - dx * hr * .6, hcy = hy - dy * hr * .6;
+        spr(AM.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
+        spr(AM.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(AM.hCore, hcx, hcy, hr, .046, 9, dx, dy);
         if (!arrRaf) arrRaf = requestAnimationFrame(arrTick);
       }
       kick(120);
