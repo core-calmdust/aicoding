@@ -91,3 +91,8 @@
 
 ## 検査ツール（`bridge/tools/`）
 - `test.js`（ルール・得点・方式 52 項目＋乱数ゲーム）、`test-dds.js`、`bid-check.js`、`arena.js`、`verify-puzzles.js`、`verify-lessons.js`、`tut-run.js`（チュートリアルを最後まで）、`layout.js`（5サイズ×言語×フェルトのはみ出し検査）、`shot.js`。
+
+## ヒストリア・3D の飾りの盤（2026-12-08）
+
+- ヒストリア：`atlas/historia/{s,14言語}/bridge.json`（生成元 `bridge/tools/historia-src.py`）。案内はフクロウ（av/owl-0）。図は `bridge` 型（1トリック、契約4♠）。
+- 3D の飾りの盤：`atlas/models/cardtables.js` の `bridge`（紫のフェルトの正方形の卓、ダミー・ビディングボックス）。遊ぶのはこれまでどおり専用ページ。

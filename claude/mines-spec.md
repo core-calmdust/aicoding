@@ -185,3 +185,7 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
 - トップページの絵 `images/mines.webp`（1200×900）を六角形の巣のプレイ画面に撮り直した（章7-5、安全なマスの約2/3を手筋どおりに開けた途中、PC 800×600 ×1.5）。大百科の一覧の絵 `atlas/shots/mines.webp` はそこから `node tools/shots.js mines`（`fy .531・zoom .655`）。面数を最新に：巣600＋クラシック600＋変わり種150＝1350（トップの facts・説明文、台帳の total.pz と pzMax）、タグに variants。
+
+## ヒストリア（2026-12-08）
+
+- `atlas/historia/{s,14言語}/mines.json`（生成元 `mines/tools/historia-src.py`）。案内はハチ（av/bee-2）。図は `hive` 型（六角の巣、数字は生成時に計算）。

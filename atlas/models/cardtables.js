@@ -12,6 +12,8 @@
                 hands dealt (a natural 9 for the Banker), chips, the shoe
      guandan    (2026-12-07) a deep red table: three pairs on the table, a hand with both jokers, the other seats' backs
      hanafuda   (2026-12-07) a dark teal table with the game's own card pictures (hanafuda/img/cards)
+     hearts     (2026-12-07) the blue felt, a trick with the queen of spades, your hand, rose backs, taken tricks, a score pad
+     bridge     (2026-12-07) a square purple table: the dummy in suit columns, quitted tricks, the 4♠ bid card
    Cards: the same printed faces / back as the Solitaire mat (cream face, red lattice back).
    Static showcases: these games are played in 2D (atlas/app.js CARD2D).
    ===================================================================== */
@@ -239,6 +241,117 @@
     // the other player's hand (backs) and your captures
     for (let i = 0; i < 6; i++) { const t = (i - 2.5) / 6; hfCard(g, null, t * 4.2, Y + i * HH * .6, -2.3 - Math.abs(t) * .15, t * .3); }
     [['mar-hikari', 0], ['mar-tanzaku', 1], ['kiku-sakazuki', 2]].forEach(([n, i]) => hfCard(g, n, 3.3 + i * .32, Y + i * HH, 1.0 + i * .05, -.08 + i * .05));
+    g.scale.setScalar(.93);
+    return g;
+  };
+
+  /* ---------- shared for ハーツ / コントラクトブリッジ (2026-12-07): a card with a back of its own (each game's default back in 2D) ---------- */
+  // an arch of letters over a point, read from the near side (the 2D felts' curved print): centre (cx, cz) below the arch, radius R
+  const arch = (c, s, cx, cz, R, span, size, a = .5, ls = 0) => { ink(c, a); c.font = `${size}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const n = s.length;
+    for (let i = 0; i < n; i++) { const t = Math.PI * 1.5 + span * ((i + .5) / n - .5); c.save(); c.translate(cx + Math.cos(t) * R, cz + Math.sin(t) * R); c.rotate(t + Math.PI / 2); c.fillText(s[i], 0, 0); c.restore(); } };
+  function cardB(g, r, s, up, x, y, z, ry, back) {
+    const edge = mat('edge', () => M({ color: 0xf2ead8, roughness: .6 }));
+    const top = up ? mat('f' + r + s, () => M({ map: face(r, s), roughness: .45, bump: false })) : back;
+    const m = mesh(RB(CW, CH, CD, .012, 1), [edge, edge, top, back, edge, edge], x, y + CH / 2, z); m.rotation.y = ry || 0; g.add(m); return m;
+  }
+  const fanOf = (g, n, cx, cz, ry, step, Y, back) => { for (let i = 0; i < n; i++) { const t = i - (n - 1) / 2, c = Math.cos(ry), s = Math.sin(ry);
+    cardB(g, 1, 0, false, cx + c * t * step, Y + i * CH, cz - s * t * step + Math.abs(t) * .025 * (Math.abs(c) > .5 ? 1 : 0), ry + t * .045, back); } };
+
+  /* ---------- ハーツ (2026-12-07): the blue felt of the game's own table with its printed arc (HEARTS · WORLD BOARD GAME ATLAS), a trick in the
+     middle where the queen of spades has just been dropped on a heart lead, your hand, the other three seats' backs (the rose back: a burgundy
+     guilloché with a gold frame and a heart medallion, as in 2D), the tricks already taken and a score pad ---------- */
+  function roseBack() {
+    return canvasTex('htRoseBack', 160, 224, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, w * .35, h); gr.addColorStop(0, '#9b2340'); gr.addColorStop(1, '#4f0b1d'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.save(); c.translate(w / 2, h / 2); c.strokeStyle = 'rgba(255,210,190,.13)'; c.lineWidth = 1; for (let r = 5; r < 140; r += 5) { c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke(); } c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.05)'; for (let i = -h; i < w + h; i += 7) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h * .58, h); c.stroke(); c.beginPath(); c.moveTo(i + h * .58, 0); c.lineTo(i, h); c.stroke(); }
+      c.lineWidth = 6; c.strokeStyle = '#f6ead0'; c.strokeRect(3, 3, w - 6, h - 6); c.lineWidth = 4; c.strokeStyle = '#7b1530'; c.strokeRect(8, 8, w - 16, h - 16);
+      c.lineWidth = 2; c.strokeStyle = 'rgba(243,213,138,.8)'; c.strokeRect(12, 12, w - 24, h - 24);
+      c.save(); c.translate(w / 2, h / 2); c.strokeStyle = 'rgba(243,213,138,.65)'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = 'rgba(243,213,138,.9)'; c.beginPath(); c.moveTo(0, 9); c.bezierCurveTo(-15, -2, -9, -15, 0, -7); c.bezierCurveTo(9, -15, 15, -2, 0, 9); c.fill(); c.restore();
+    });
+  }
+  X.MODELS.hearts = function () {
+    const W = 10.4, D = 7.4, TT = T();
+    const rr = (s, k) => { const a = W / 2 - k, b = D / 2 - k, r = 2.2 - k; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false); };
+    const g = table('htFelt', rr, W, D, c => {
+      arch(c, 'HEARTS', 0, 2.1, 3.55, .62, .46, .3);   // (the 2D felt's arc over the trick)
+      arch(c, 'WORLD BOARD GAME ATLAS', 0, 2.1, 3.12, .86, .15, .26);
+      ink(c, .16); c.lineWidth = .025; c.beginPath(); c.arc(0, .12, 1.5, 0, Math.PI * 2); c.stroke();
+    }, ['#2b69a6', '#0f2a4d']);
+    const Y = g.userData.top, back = mat('htBack', () => M({ map: roseBack(), roughness: .42, clearcoat: .35, clearcoatRoughness: .35, bump: false }));
+    // the trick: West led 5♥, North 10♥, East dropped the Q♠ (no hearts left), you follow with 3♥ — North takes the queen
+    [[5, 1, -.78, .15, Math.PI / 2 + .1], [10, 1, 0, -.55, .06], [12, 0, .8, .12, -Math.PI / 2 - .14], [3, 1, .05, .9, -.08]].forEach(([r, s, x, z, ry], i) => cardB(g, r, s, true, x, Y + i * CH, z, ry, back));
+    // your hand: hearts and spades left, the 2♣ long gone
+    const H = [[1, 0], [11, 0], [4, 0], [13, 1], [8, 1], [2, 1], [12, 2], [6, 2], [10, 3]];   // (three tricks gone and this one played: nine left)
+    H.forEach(([r, s], i) => { const t = (i - (H.length - 1) / 2) / H.length; cardB(g, r, s, true, t * 5.4, Y + i * CH, 2.0 + Math.abs(t) * .4, -t * .5, back); });
+    fanOf(g, 9, -3.9, .05, Math.PI / 2, .3, Y, back); fanOf(g, 9, 3.9, .05, -Math.PI / 2, .3, Y, back); fanOf(g, 9, 0, -2.4, 0, .3, Y, back);
+    // tricks already taken: small squared piles of backs (North's and yours)
+    const pile = (x, z, n, ry) => { for (let i = 0; i < n; i++) cardB(g, 1, 0, false, x + (i % 2) * .02, Y + i * CH, z - (i % 3) * .015, ry + (i % 2 ? .04 : -.03), back); };
+    pile(2.6, -2.25, 12, -.35);   // (North has taken all three so far)
+    // the score pad and a pencil
+    const pad = canvasTex('htPad', SZ(256), SZ(320), (c, w, h) => {
+      c.fillStyle = '#f7f1e2'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(70,110,170,.45)'; c.lineWidth = w * .006; for (let y = h * .2; y < h; y += h * .1) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+      c.strokeStyle = 'rgba(190,60,70,.55)'; [.25, .5, .75].forEach(f => { c.beginPath(); c.moveTo(w * f, h * .06); c.lineTo(w * f, h); c.stroke(); });
+      c.fillStyle = '#2b2f45'; c.font = `bold ${Math.round(w * .085)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      ['YOU', 'W', 'N', 'E'].forEach((s, i) => c.fillText(s, w * (.125 + i * .25), h * .13));
+      c.font = `${Math.round(w * .09)}px "Comic Sans MS", "Segoe Print", cursive`; c.fillStyle = '#28305a';
+      [[3, 8, 13, 2], [5, 21, 13, 13], [26, 21, 13, 18]].forEach((row, j) => row.forEach((v, i) => c.fillText(String(v), w * (.125 + i * .25), h * (.25 + j * .1))));
+      c.strokeStyle = '#28305a'; c.lineWidth = w * .008; c.beginPath(); c.moveTo(w * .04, h * .43); c.lineTo(w * .21, h * .3); c.stroke();   // (a moon shot crossed out)
+    });
+    const padM = mesh(RB(1.2, .06, 1.5, .04, 1), [mat('padE', () => M({ color: 0xe8e0cc, roughness: .8 })), mat('padE'), mat('padT', () => M({ map: pad, roughness: .85, bump: false })), mat('padE'), mat('padE'), mat('padE')], -2.6, Y + .03, -2.2);
+    padM.rotation.y = .38; g.add(padM);
+    const pen = new TT.Group(), wood = mat('penW', () => M({ color: 0xe9b949, roughness: .5 }));
+    const body = mesh(new TT.CylinderGeometry(.055, .055, 1.6, 6), wood, 0, 0, 0); body.rotation.z = Math.PI / 2; pen.add(body);
+    const tip = mesh(new TT.ConeGeometry(.055, .2, 6), mat('penT', () => M({ color: 0xe8cfa2, roughness: .7 })), -.9, 0, 0); tip.rotation.z = Math.PI / 2; pen.add(tip);
+    const er = mesh(new TT.CylinderGeometry(.057, .057, .16, 10), mat('penE', () => M({ color: 0xe58aa0, roughness: .8 })), .88, 0, 0); er.rotation.z = Math.PI / 2; pen.add(er);
+    pen.position.set(-2.35, Y + .13, -2.05); pen.rotation.y = -.75; g.add(pen);
+    g.scale.setScalar(.93);
+    return g;
+  };
+
+  /* ---------- コントラクトブリッジ (2026-12-07): a square card table in the game's purple felt (N / E / S / W printed at the sides), the dummy laid
+     face up in four suit columns at North, your hand (the declarer, South), the defenders' backs (the ornate back, the game's default),
+     the trick in play, each player's own row of quitted tricks (won upright, lost crosswise — the duplicate way) and the contract
+     card 4♠ from the bidding box ---------- */
+  const imgTex = (key, url, w, h, bg) => mat('img:' + key, () => { const TT = T(), cv = document.createElement('canvas'); cv.width = SZ(w); cv.height = SZ(h);
+    const cx = cv.getContext('2d'); cx.fillStyle = bg; cx.fillRect(0, 0, cv.width, cv.height); const t = new TT.CanvasTexture(cv); t.encoding = TT.sRGBEncoding; t.anisotropy = 4;
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { const px = cv.width * .045, py = cv.height * .0325; cx.drawImage(im, px, py, cv.width - px * 2, cv.height - py * 2); t.needsUpdate = true; }; im.src = url; return t; });
+  X.MODELS.bridge = function () {
+    const W = 9.6, D = 9.6;
+    const sq = (s, k) => { const a = W / 2 - k, b = D / 2 - k, r = .9 - k * .8; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0, false); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2, false); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false); };
+    const g = table('brFelt', sq, W, D, c => {
+      arch(c, 'CONTRACT BRIDGE', 0, 4.2, 3.4, .82, .34, .28);   // (under the trick, read from South)
+      arch(c, 'WORLD BOARD GAME ATLAS', 0, 4.2, 3.0, .74, .14, .24);
+      [['N', 0, -4.05, 0], ['E', 4.05, 0, Math.PI / 2], ['S', 0, 4.05, Math.PI], ['W', -4.05, 0, -Math.PI / 2]].forEach(([s, x, z, a]) => { c.save(); c.translate(x, z); c.rotate(a); text(c, s, 0, 0, .34, .3, 'Georgia, serif'); c.restore(); });
+    }, ['#6b44a0', '#24123d']);
+    const Y = g.userData.top, back = imgTex('brOrnate', '../solitaire/img/back-ornate.webp', 160, 224, '#ffffff');
+    const bk = mat('brBack', () => M({ map: back, roughness: .45, bump: false }));
+    // the dummy (North): four columns, the top card of each nearest the far side, overlapping towards the middle
+    const dummy = [[0, [1, 13, 11, 4]], [1, [12, 9, 3]], [2, [10, 7]], [3, [8]]];   // (two tricks gone, the 2♦ just played: ten left; face() suits 0 ♠ 1 ♥ 2 ♦ 3 ♣)
+    dummy.forEach(([s, rs], ci) => rs.forEach((r, k) => cardB(g, r, s, true, -1.75 + ci * 1.17, Y + k * CH, -3.1 + k * .42, 0, bk)));
+    // your hand (South): eleven left (two tricks quitted, your card to this one still to come)
+    const H = [[7, 0], [12, 0], [10, 0], [9, 0], [8, 0], [1, 1], [10, 1], [1, 2], [5, 2], [13, 3], [2, 3]];
+    H.forEach(([r, s], i) => { const t = (i - (H.length - 1) / 2) / H.length; cardB(g, r, s, true, .25 + t * 5.0, Y + i * CH, 3.05 + Math.abs(t) * .4, -t * .48, bk); });
+    fanOf(g, 10, -3.75, -.45, Math.PI / 2, .28, Y, bk); fanOf(g, 10, 3.75, -.45, -Math.PI / 2, .28, Y, bk);
+    // the trick in play: West led the K♦, the dummy's 2♦ (pulled out toward the middle), East's 9♦
+    cardB(g, 13, 2, true, -.75, Y, -.15, Math.PI / 2 + .06, bk); cardB(g, 2, 2, true, .02, Y, -.95, .03, bk); cardB(g, 9, 2, true, .78, Y + CH, -.1, -Math.PI / 2 - .08, bk);
+    // quitted tricks in front of each player: won = upright, lost = crosswise, overlapping in a row
+    const row = (x0, z0, dx, dz, ry, list) => list.forEach((won, i) => cardB(g, 1, 0, false, x0 + dx * i, Y + i * CH, z0 + dz * i, ry + (won ? 0 : Math.PI / 2), bk));
+    row(2.0, 1.85, .3, 0, 0, [1, 0]); row(-2.6, -2.0, 0, .3, Math.PI / 2, [0, 1]); row(2.6, 1.0, 0, -.3, Math.PI / 2, [0, 1]);
+    // the contract: 4♠ from the bidding box, stood up in its little tray
+    const bid = canvasTex('brBid4S', SZ(128), SZ(256), (c, w, h) => {
+      c.fillStyle = '#fbfaf6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1f2a6b'; c.lineWidth = w * .05; c.strokeRect(w * .06, h * .03, w * .88, h * .94);
+      c.fillStyle = '#1f1f26'; c.font = `bold ${Math.round(w * .5)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('4', w / 2, h * .26); c.font = `${Math.round(w * .56)}px serif`; c.fillText('♠', w / 2, h * .52);
+      c.font = `bold ${Math.round(w * .2)}px Georgia, serif`; c.fillText('4♠', w / 2, h * .85);
+    });
+    const TT = T(), tray = mat('brTray', () => M({ color: 0x2a1c14, roughness: .35, clearcoat: .5 }));
+    const bx = -3.5, bz = 3.0, box = new TT.Group();
+    box.add(mesh(RB(1.5, .34, .9, .05, 2), tray, 0, .17, 0));
+    for (let i = 0; i < 5; i++) box.add(mesh(RB(.24, .62, .05, .01, 1), mat('bidSide', () => M({ color: 0xf3efe4, roughness: .6 })), -.5 + i * .25, .45, -.15 + (i % 2) * .05));
+    const bc = mesh(RB(.62, 1.15, .03, .02, 1), [mat('bidE', () => M({ color: 0xf0ecdf, roughness: .6 })), mat('bidE'), mat('bidE'), mat('bidE'), mat('bidF', () => M({ map: bid, roughness: .5, bump: false })), mat('bidE')], .42, .72, .3);
+    bc.rotation.x = -.22; box.add(bc);
+    box.position.set(bx, Y, bz); box.rotation.y = .5; g.add(box);
     g.scale.setScalar(.93);
     return g;
   };
