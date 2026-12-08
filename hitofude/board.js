@@ -180,7 +180,9 @@ function create(cv, opts = {}) {
 
   // ---------------------------------------------------------- layout
   function layout() {
-    const r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
+    // (2026-12-08 ユーザー「数字と円がズレてます」) the layout size, not the drawn one: a board that is being scaled in (the rules course's
+    // page turn, scale .96 → 1) used to lay its figure out 4 % small, and the marks set over it (the counts, the rings) missed the points
+    const r = cv.getBoundingClientRect(); W = cv.clientWidth || r.width; Hh = cv.clientHeight || r.height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(Hh * dpr));
     placeLayers();
@@ -215,6 +217,7 @@ function create(cv, opts = {}) {
     START_R = clamp(unit * .48, 22, big ? Math.max(46, base * .07) : 46);
     buildGeo();
     const px = P.nodes.map(X); BB = [Math.min(...px.map(q => q[0])), Math.min(...px.map(q => q[1])), Math.max(...px.map(q => q[0])), Math.max(...px.map(q => q[1]))];
+    if (opts.onLayout) opts.onLayout();   // (marks set over the board — the rules course's counts and rings — follow every new layout)
   }
   const X = p => [p[0] * sc + ox, p[1] * sc + oy];
   function polyOf(E) {
@@ -476,7 +479,7 @@ function create(cv, opts = {}) {
   }
 
   // ---------------------------------------------------------- input
-  function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function local(e) { const r = cv.getBoundingClientRect(), kx = r.width ? W / r.width : 1, ky = r.height ? Hh / r.height : 1; return [(e.clientX - r.left) * kx, (e.clientY - r.top) * ky]; }   // (a scaled board: back to layout px)
   function nearestNode(x, y, R) { let b = -1, bd = R; for (let i = 0; i < P.N; i++) { if (!P.deg[i]) continue; const [nx, ny] = X(P.nodes[i]), d = Math.hypot(nx - x, ny - y); if (d < bd) { bd = d; b = i; } } return b; }
   function feed(x, y) {
     // cut long jumps into short steps
@@ -1018,7 +1021,7 @@ function create(cv, opts = {}) {
     get state() { return st; }, get puzzle() { return P; }, get cleared() { return cleared; }, get penActive() { return !!pen; },
     set frozen(v) { frozen = v; }, get frozen() { return frozen; },
     // tests and the rules tour: where a point is on screen
-    nodeXY(i) { const r = cv.getBoundingClientRect(), [x, y] = X(P.nodes[i]); return [r.left + x, r.top + y]; },
+    nodeXY(i) { const r = cv.getBoundingClientRect(), [x, y] = X(P.nodes[i]); return [r.left + x * (W ? r.width / W : 1), r.top + y * (Hh ? r.height / Hh : 1)]; },
     get metrics() { return { LW, NR, SNAP, START_R, unit }; },
     clearHint() { hintFx = null; kick(); },
     // a pen driven by code (the home screen's demo): local coordinates; 'down' | 'move' | 'up'
