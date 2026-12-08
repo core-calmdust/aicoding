@@ -339,8 +339,8 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       // the water: its colour, the swell (two normal maps crossing; the clear coat carries the finer one) and the drifting
       // crumbs of ice, all moved by userData.tick
       const water = new TT.MeshPhysicalMaterial({ map: waterTex(look), roughness: .1, metalness: .05, normalMap: waveTex(0), normalScale: new TT.Vector2(.3, .3),
-        clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .03, clearcoatNormalMap: X.lite ? null : waveTex(1), clearcoatNormalScale: new TT.Vector2(.16, .16),
-        emissiveMap: fleckTex(look), emissive: new TT.Color(1, 1, 1), emissiveIntensity: 1, envMapIntensity: 1.1 });
+        clearcoat: X.lite ? 0 : .3, clearcoatRoughness: .03, clearcoatNormalMap: X.lite ? null : waveTex(1), clearcoatNormalScale: new TT.Vector2(.16, .16),
+        emissiveMap: fleckTex(look), emissive: new TT.Color(1, 1, 1), emissiveIntensity: 1.3, envMapIntensity: 1.1, specularIntensity: .2 });
       flowing(water);
       const floor = new TT.MeshStandardMaterial({ color: lin(L.water[1]), roughness: 1 });
       const kerb = new TT.MeshPhysicalMaterial({ color: lin(L.kerb), roughness: .35, clearcoat: X.lite ? 0 : .6, clearcoatRoughness: .2, envMapIntensity: .7 });

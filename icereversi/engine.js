@@ -74,10 +74,20 @@
              four corner cells are holes in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner.
      chain — dropped (it flipped with the opponent's knocked discs too: too much chance). Only the flicker's own knocked discs
              flip (chain()); the flag stays false. */
-  const RU0 = Object.freeze({ house: true, wall: false, chain: false }), RUW = Object.freeze({ house: true, wall: true, chain: false });
+  // ice (2026-12-09 ユーザー「盤面によって滑りの差が生まれるようにしたい」): each board's ice slides its own way —
+  //   k: the flicked disc's friction, h: the discs lying on the board (multipliers on DECEL and on DECEL·HEAVY).
+  //   How far a struck disc flies goes with k / h (the flicker's speed at the hit, for a flick aimed to stop just past it).
+  //   rink std · lake slick (everything slides: a light pull goes far, the strength tells more) · glacier lively (hard ice:
+  //   a struck disc flies — more off the board) · frost felt (the felt grips: pull harder, and the discs on it hold on —
+  //   a fuller board). The AI aims with the same ice.
+  const ICES = { std: { k: 1, h: 1 }, slick: { k: .7, h: .7 }, lively: { k: 1, h: .75 }, felt: { k: 1.3, h: 1.8 } };
+  const ICE_OF = { rink: 'std', lake: 'slick', glacier: 'lively', frost: 'felt' };
+  const RUC = {};
+  const ruleOf = (wall, ice) => { ice = ICES[ice] ? ice : 'std'; const key = (wall ? 'w' : '') + ice; return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, ice, k: ICES[ice].k, h: ICES[ice].h })); };
+  const RU0 = ruleOf(false, 'std'), RUW = ruleOf(true, 'std');
   let RU = RU0;
-  const setRules = r => { RU = r && r.wall ? RUW : RU0; return RU; };
-  const rulesOf = r => (r || RU).wall ? RUW : RU0;
+  const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice); };
+  const setRules = r => { RU = rulesOf(r || RU0); return RU; };
   const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 3 : d < 2.2 ? 2 : 1; });
   const HOLE = Array.from({ length: 64 }, (_, i) => i === 0 || i === 7 || i === 56 || i === 63);
   const E_W = 0.6;
@@ -142,10 +152,10 @@
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
     const X = new Float64Array(n), Y = new Float64Array(n), VX = new Float64Array(n), VY = new Float64Array(n), ON = new Uint8Array(n), C = new Int8Array(n), MV = new Uint8Array(n), K = new Float64Array(n), IM = new Float64Array(n);
-    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY; IM[k] = 1; }
+    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY * ru.h; IM[k] = 1; }
     IM[S] = 1 / MASS;
     const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p);
-    X[S] = x0; Y[S] = y0; VX[S] = dx * v0; VY[S] = dy * v0; ON[S] = 1; C[S] = p; MV[S] = 1; K[S] = DECEL;
+    X[S] = x0; Y[S] = y0; VX[S] = dx * v0; VY[S] = dy * v0; ON[S] = 1; C[S] = p; MV[S] = 1; K[S] = DECEL * ru.k;
     ids.push(-1);
     const frames = o.frames ? [] : null, ev = o.frames ? [] : null, fell = [];
     const snap = () => { const f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i * 3] = X[i]; f[i * 3 + 1] = Y[i]; f[i * 3 + 2] = ON[i]; } frames.push(f); };
@@ -260,7 +270,7 @@
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
   function candidates(b, p, rnd, sub, ru) {
-    const out = [], m = ru.wall ? 1 + R : R;
+    const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k;
     for (let q = 0; q < 64; q++) {
       if (b[q] === p || (ru.wall && HOLE[q])) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
@@ -273,8 +283,8 @@
           const [x0, y0] = startOf(th, ru), ex = X - x0, ey = Y - y0, d = Math.hypot(ex, ey);
           const [ix, iy] = dirOf({ s, a: 0 }), a = Math.atan2(ix * ey - iy * ex, ix * ex + iy * ey);
           if (Math.abs(a) > ANG_MAX) continue;
-          if (!opp) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DECEL * d)) });
-          else for (const extra of [1.2, 6, 25]) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DECEL * (d + extra))) });
+          if (!opp) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DK * d)) });
+          else for (const extra of [1.2, 6, 25]) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DK * (d + extra))) });
         }
       }
     }
@@ -361,6 +371,6 @@
     return { board: b, turn, n: hist.length, hist, over: !turn, left: [0, leftOf(hist.length, 1), leftOf(hist.length, 2)] };
   }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { sole, sweepOf, pendingOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { ICES, ICE_OF, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);
