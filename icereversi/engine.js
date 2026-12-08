@@ -68,12 +68,14 @@
   }
   function count(b) { let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x++; else if (b[i] === 2) o++; } return [x, o]; }
   /* ---------- the optional rules (2026-12-08): { house, wall }, both off by default ----------
+     chain — every knocked disc flips what it sandwiches, the opponent's too (without it, only the flicker's own knocked
+             discs do: see chain()).
      house — the curling house: a disc scores by how near the middle it lies: the middle 4 cells 3 points, the 12 cells round
              them 2, every other cell 1 (HOUSE). Sandwiching and flipping are unchanged.
      wall  — a wall round the board: discs bounce off it (E_W) and nothing falls over the edge; the four corner cells are holes
              in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner. */
-  let RU = { house: false, wall: false };
-  const setRules = r => { RU = { house: !!(r && r.house), wall: !!(r && r.wall) }; return RU; };
+  let RU = { house: false, wall: false, chain: false };
+  const setRules = r => { RU = { house: !!(r && r.house), wall: !!(r && r.wall), chain: !!(r && r.chain) }; return RU; };
   const rulesOf = r => r || RU;
   const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 3 : d < 2.2 ? 2 : 1; });
   const HOLE = Array.from({ length: 64 }, (_, i) => i === 0 || i === 7 || i === 56 || i === 63);
@@ -81,19 +83,20 @@
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
   function points(b, r) { if (!rulesOf(r).house) return count(b); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += HOUSE[i]; else if (b[i] === 2) o += HOUSE[i]; } return [x, o]; }
-  // KOMI: white flicks last (an answer nobody can answer back). With the chain and the sweep (2026-12-08) most games end in a
-  // sweep, where the komi does not count. CPU vs CPU, 120 games a level, colours swapped, black's wins / draws / white's wins:
-  //   base   komi 0 — Lv3 53/0/47, Lv5 56/0/44, Lv7 53/0/48, Lv9 57/0/43 (Lv5 ends in a sweep 29 games in 30, Lv9 25 in 30;
-  //          black is ahead without komi: a komi cannot help white, so none) → 0
-  //   house  (Lv5, Lv9) komi 0 — 55/1/44, 53/0/47 → 0
-  //   wall   (Lv5, Lv9; sweeps rarer: Lv9 15 in 30) komi 0 — 43/0/58, 38/0/63; 16 — 48/3/48, 47/1/53; 18 — 53/3/44,
-  //          48/1/51; 20 — 57/3/41, 49/4/47 → 18
-  //   both   (Lv5, Lv9) komi 0 — 48/0/53, 48/0/53; 20 — 51/0/49, 50/1/49 → 0 (both within 55 % without it)
-  // Before the chain and the sweep the komi was 7 / 9 / 9 / 13 (the spec has those numbers).
+  // KOMI: white flicks last (an answer nobody can answer back). With the sweep (2026-12-08) most games end in a sweep
+  // (Lv9: 19–27 games in 30), where the komi does not count. CPU vs CPU, 120 games a level, colours swapped, black's wins /
+  // draws / white's wins (a sweep counted as a sweep, whatever the komi):
+  //   base        komi 0 — Lv3 49/1/50, Lv5 53/1/46, Lv7 50/0/50, Lv9 57/0/43 → 0
+  //   house       komi 0 — Lv5 54/2/44, Lv9 72/0/28 (even −30 leaves Lv9 at 67/0/33: no komi evens it) → 0
+  //   wall        komi 0 — Lv5 43/3/55, Lv9 58/0/42 (the levels lean opposite ways) → 0
+  //   house+wall  komi 0 — Lv5 61/0/39, Lv9 58/0/43 → 0
+  //   chain (the earlier default rule; the same counting): komi 0 — base Lv3 53/0/47, Lv5 56/0/44, Lv7 53/0/48, Lv9 57/0/43;
+  //               house 55/1/44, 53/0/47; house+wall 48/0/53, 48/0/53 → 0;
+  //   chain+wall  komi 0 — Lv5 49/0/51, Lv9 37/0/63; 18 — 55/1/44, 42/1/58 → 18
   const ENVK = (typeof process !== 'undefined' && process.env && process.env.KOMI != null && process.env.KOMI !== '') ? +process.env.KOMI : null;
-  const KOMIS = { '': 0, h: 0, w: 18, hw: 0 };
+  const KOMIS = { '': 0, h: 0, w: 0, hw: 0, c: 0, hc: 0, wc: 18, hwc: 0 };
   const KOMI = ENVK != null ? ENVK : KOMIS[''];   // the komi of the basic rules
-  const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : ''); };
+  const keyOf = r => { r = rulesOf(r); return (r.house ? 'h' : '') + (r.wall ? 'w' : '') + (r.chain ? 'c' : ''); };
   const komiOf = r => ENVK != null ? ENVK : KOMIS[keyOf(r)];
   // the score: black's points against white's + komi for black — { b, w, komi, diff (black − white, komi in), winner 1 / 2 / 0 }
   // a sweep (2026-12-08, the player): when only one colour is left on the board, that colour has won, there and then
@@ -203,14 +206,17 @@
       nb[bq] = C[bk]; where.set(bk, bq); moves.push({ from: ids[bk], to: bq, c: C[bk], slot: bk }); pend.splice(pend.indexOf(bk), 1);
     }
     const cell = where.has(S) ? where.get(S) : -1;
-    const ch = chain(nb, cell, moves.filter(m => m.slot !== S).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
+    // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule)
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
     return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev };
   }
 
   /* ---------- the chain (2026-12-08, the player: "a disc that is knocked into a sandwich flips it too, in a chain") ----------
-     On the settled board nb, the discs that can flip are the sources: first the flicked disc (cell, −1 = gone), then every
-     disc that was knocked into a new cell (moved, nearest to the flicked disc first); a flipped disc would be next (wave 2…),
+     On the settled board nb, the discs that can flip are the sources: first the flicked disc (cell, −1 = gone), then the
+     discs knocked into a new cell (moved, nearest to the flicked disc first) — by default only the flicker's own (2026-12-08,
+     the player: "only when my own disc, knocked, sandwiches theirs"; the opponent's knocked discs flipping back made the
+     game too much a matter of luck), with the chain rule every one; a flipped disc would be next (wave 2…),
      but CHAIN stops at the knocked discs. Each source flips, in its own colour, what it sandwiches, as in reversi. A disc
      is flipped at most once a flick (it then stays as it is: no disc flips back and forth). nb is changed in place.
      Returns { flips: every flipped cell in order, steps: [{ src, c (the colour flipped to), flips, wave (0 the flicked disc,
