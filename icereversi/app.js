@@ -19,15 +19,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const cname = p => t(p === 1 ? 'black' : 'white');
 
 /* ---------------------------------------------------------------- settings & the game */
-const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true, house: false, wall: false };
+const settings = { mode: 'ai', color: 1, level: 3, level2: 6, targets: true, guide: true, bd: 'rink', st: 'classic', sound: true, house: false, wall: false, chain: false };
 // the game: the flicks from the start ({ s, t, a, p }); who plays what. v: 2 = the flicking rules (2026-12-08; a game saved
 // under the first rules is dropped). rules: { house, wall } — the optional rules of this game (engine.js), fixed when it starts
 let game = null;
-const NORULES = { house: false, wall: false };
+const NORULES = { house: false, wall: false, chain: false };
 const ru = () => (game && game.rules) || NORULES;
 function newGameObj() {
   const human = settings.mode === 'ai' ? (settings.color === 0 ? (Math.random() < .5 ? 1 : 2) : settings.color) : 0;
-  return { v: 2, acts: [], rules: { house: !!settings.house, wall: !!settings.wall }, mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
+  return { v: 2, acts: [], rules: { house: !!settings.house, wall: !!settings.wall, chain: !!settings.chain }, mode: settings.mode, human, lv: settings.mode === 'watch' ? { 1: settings.level, 2: settings.level2 } : { 1: settings.level, 2: settings.level }, over: false, resigned: 0, recorded: false };
 }
 let G = null;        // replayed state of game.acts
 let viewIdx = null;  // showing the board after this many actions (null: the game as it is)
@@ -42,7 +42,7 @@ function load() {
   if (!STONES.includes(settings.st)) settings.st = 'classic';
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify({ settings, game })); } catch (e) {} }
-const rkey = () => (ru().house ? 'h' : '') + (ru().wall ? 'w' : '');
+const rkey = () => (ru().house ? 'h' : '') + (ru().wall ? 'w' : '') + (ru().chain ? 'c' : '');
 const isAI = p => !!game && (game.mode === 'watch' || (game.mode === 'ai' && p !== game.human));
 const pname = p => !game ? cname(p) : game.mode === 'pvp' ? cname(p) : isAI(p) ? t('ai', { n: game.lv[p] }) : t('you');
 
@@ -129,7 +129,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=4'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=5'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -446,7 +446,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && view.ghost && canHumanThrow()) { input.reset(); renderPrompt(); }
 });
 // the optional rules of this game, as small labels
-function rulesChips() { const r = ru(), a = []; if (r.house) a.push(t('ru.house')); if (r.wall) a.push(t('ru.wall')); return a.length ? `<span class="ru-chips">${a.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''; }
+function rulesChips() { const r = ru(), a = []; if (r.chain) a.push(t('ru.chain')); if (r.house) a.push(t('ru.house')); if (r.wall) a.push(t('ru.wall')); return a.length ? `<span class="ru-chips">${a.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''; }
 function renderInfo() {
   if (!HB || !HB.on || !game) { if (HB) HB.setInfo(''); return; }
   const [x, o] = E.points(G.board, ru()), K = E.komiOf(ru());
@@ -508,7 +508,7 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e
 }));
 let draft = {};
 function openNew() {
-  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2, house: !!settings.house, wall: !!settings.wall };
+  draft = { mode: settings.mode, color: settings.color, level: settings.level, level2: settings.level2, house: !!settings.house, wall: !!settings.wall, chain: !!settings.chain };
   $('#optTargets').checked = settings.targets; $('#optGuide').checked = settings.guide;
   ngSync(); designPickers(); show('#newOverlay');
 }
@@ -545,7 +545,7 @@ function designApply() {
 }
 $('#btnCancelNew').onclick = () => hide('#newOverlay');
 $('#btnStart').onclick = () => {
-  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, house: !!draft.house, wall: !!draft.wall, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
+  Object.assign(settings, { mode: draft.mode, color: draft.color, level: draft.level, level2: draft.level2, house: !!draft.house, wall: !!draft.wall, chain: !!draft.chain, targets: $('#optTargets').checked, guide: $('#optGuide').checked });
   hide('#newOverlay');
   startGame();
 };
