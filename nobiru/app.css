@@ -2803,3 +2803,43 @@ body[data-aq=night] .stampcard .sc.s5{--ink:#b892ff}body[data-aq=night] .stampca
 body[data-aq=night] .stampcard .sc.big{--stc-paper:#2c2714;border-color:#b08a2c;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(255,207,74,.08) 9px 12px),var(--stc-paper)}
 body[data-aq=night] .stampcard .sv{color:#ffcf6e}
 @media (max-width:520px){.stampcard{gap:6px;padding:6px}.stampcard .sc{padding:4px 1px 4px}.stampcard small{font-size:11px}.stampcard .sv{font-size:12px}.stampcard .sv .coin{width:14px;height:14px}}
+/* medals — round pixel coins of the aquarium (2026-12-09): the coin is the picture (app.js medalArt), sized on whole multiples of its 28-dot grid */
+html body .medal{width:42px;height:42px;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;filter:none!important;padding:0!important;display:block;flex:none}
+html body .medal.big{width:56px;height:56px}
+html body :is(.rachm,.zrew span) .medal{width:28px;height:28px}
+html body .medal svg.pxm{display:block;width:100%!important;height:100%!important;stroke:none!important}
+.medal .mh{fill:#fff;fill-opacity:.7}
+.medal.t0{--mo:#7a4a22;--mr:#c98446;--mf:#efbf8d;--mi:#6b3d17}
+.medal.t1{--mo:#59626f;--mr:#a9b4c2;--mf:#e3e9f0;--mi:#4e5866}
+.medal.t2{--mo:#8a5d08;--mr:#e2a51e;--mf:#ffdc6e;--mi:#7a4f00}
+.medal.t3{--mo:#46298a;--mr:#9a6ff0;--mf:#d6c6ff;--mi:#3f2480}
+.medal .mo{fill:var(--mo)}.medal .mr{fill:var(--mr)}.medal .mf{fill:var(--mf)}.medal .mi{fill:var(--mi)}
+.medal.lock .mo{fill:color-mix(in srgb,var(--mr) 70%,#9fb0bb)}.medal.lock .mr{fill:#dfe6ea}.medal.lock .mf{fill:#f1f5f7}.medal.lock .mi{fill:#b7c2ca}.medal.lock .mh{fill-opacity:.5}
+body[data-aq=night] .medal.lock .mo{fill:color-mix(in srgb,var(--mr) 60%,#1a2440)}body[data-aq=night] .medal.lock .mr{fill:#2b3756}body[data-aq=night] .medal.lock .mf{fill:#1f2a45}body[data-aq=night] .medal.lock .mi{fill:#4d5c7e}body[data-aq=night] .medal.lock .mh{fill-opacity:.12}
+.medal.done.big{animation:none}
+/* the achievements box keeps one size whatever the tab (2026-12-09 ユーザー「実績が開くたびにボックスサイズ変わる」): the list scrolls inside */
+.modal.ach #achBody{height:min(520px,calc(100svh - 300px));min-height:240px;overflow-y:auto;overscroll-behavior:contain;padding:12px 4px 4px;margin:0 -4px}
+.modal.ach .ach1{padding-top:18px}
+.modal.ach .atabs button{gap:2px;padding-block:6px}
+.modal.ach .atabs .ati{display:block;width:22px;height:22px}.modal.ach .atabs .ati svg{display:block;width:100%;height:100%;fill:currentColor;stroke:none}
+.modal.ach .atabs .atl{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:620px){.modal.ach #achBody{height:calc(100svh - 262px)}.modal.ach .atabs .atl{display:none}.modal.ach .atabs .ati{width:24px;height:24px}}
+/* records: a pixel sea creature over each number (2026-12-09: the ★ ring was a thin arc behind the number) */
+.rtile .rti{display:block;width:28px;height:28px;margin-bottom:2px}.rtile .rti svg{display:block;width:100%;height:100%;stroke:none}
+.rti.star svg{fill:#e8a21a}.rti.eel svg{fill:#e0662f}.rti.fish svg{fill:#2d7dc8}.rti.bubbles svg{fill:#33a6c4}.rti.jelly svg{fill:#9a6ff0}
+body[data-aq=night] .rti.star svg{fill:#ffcf4a}body[data-aq=night] .rti.eel svg{fill:#ff9a5c}body[data-aq=night] .rti.fish svg{fill:#6cb6ff}body[data-aq=night] .rti.bubbles svg{fill:#7fe9ff}body[data-aq=night] .rti.jelly svg{fill:#b892ff}
+.rach .dch{display:flex;align-items:baseline;gap:var(--sp-1)}
+/* titles: the lock sits in the corner, so a title on two lines stays centred like the others */
+.ttl button{position:relative;padding-inline:26px!important;text-align:center;line-height:1.3}
+.ttl button svg{position:absolute;inset-inline-start:9px;top:50%;translate:0 -50%;width:13px!important;height:13px!important}
+/* the stage cards on a phone: the ★ count goes on the row under the name, never on top of "LEVEL n" */
+@media (max-width:999px){html body .lv .lvr .lvst{position:static!important;top:auto!important;inset-inline-end:auto!important;margin-inline-start:2px!important}html body .lv .lvno{padding-inline-end:22px!important}}
+/* ★ per LEVEL: each bar is an anago's striped body coming up from the sand (2026-12-09) */
+html body .bar{border-radius:0!important}
+html body .bar i{border-radius:0!important;background:repeating-linear-gradient(0deg,#f08a3c 0 9px,#fff1e2 9px 12px)!important;box-shadow:inset 2px 0 0 rgba(0,0,0,.12),inset -2px 0 0 rgba(0,0,0,.12),0 -3px 0 #c9602a}
+body[data-aq=night] .bar i{background:repeating-linear-gradient(0deg,#ff9a5c 0 9px,#ffe3cc 9px 12px)!important;box-shadow:inset 2px 0 0 rgba(0,0,0,.18),inset -2px 0 0 rgba(0,0,0,.18),0 -3px 0 #ffc79a}
+html body .bar i[style*="height:0"]{box-shadow:none}
+/* achievement progress: the same anago stripes */
+html body .abar i{border-radius:0!important;background:repeating-linear-gradient(90deg,#f08a3c 0 9px,#fff1e2 9px 12px)!important}
+body[data-aq=night] .abar i{background:repeating-linear-gradient(90deg,#ff9a5c 0 9px,#ffe3cc 9px 12px)!important}
+html body .abar{border-radius:0!important}

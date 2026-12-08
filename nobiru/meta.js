@@ -75,7 +75,7 @@ function extraAch() {
   if (ok) {
     const om = ownedMap(), own = bookList().filter(i => om[i]).length, tot = bookList().length;
     [[10, 0], [30, 1], [60, 1], [120, 2], [250, 3], [tot, 3]].forEach(([n, tier], k) => add('coll', 'ic' + (k === 5 ? 'all' : n), own >= n, tier, 'face', k === 5 ? t('a.icAll') : t('a.ic', { n }), own, n));
-    RORD.slice().reverse().forEach((r, k) => { const ids = SC.pool(r), have = ids.filter(i => om[i]).length; add('coll', 'rar.' + r, ids.length && have >= ids.length, [2, 2, 3, 3, 3][k], 's', t('a.rar', { r }), have, ids.length || 1, GE ? GE.COMPLETE_REW[r] : 0); });
+    RORD.slice().reverse().forEach((r, k) => { const ids = SC.pool(r), have = ids.filter(i => om[i]).length; add('coll', 'rar.' + r, ids.length && have >= ids.length, [2, 2, 3, 3, 3][k], 'rar', t('a.rar', { r }), have, ids.length || 1, GE ? GE.COMPLETE_REW[r] : 0); });
   }
   const lg = (D.login || {}).n || 0;
   [[7, 0], [30, 1], [100, 2]].forEach(([n, tier]) => add('coll', 'login' + n, lg >= n, tier, 'stamp', t('a.login', { n }), lg, n));
