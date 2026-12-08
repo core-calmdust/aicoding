@@ -42,6 +42,7 @@ class IceView {
     this.dim = 0;                // dims the field (tour pictures)
     this.hl = null;              // cells to ring (tour)
     this.rules = null;           // the optional rules of the board shown: { house, wall } (engine.js) — the house rings, the wall and its corner holes
+    this.pulse = [];             // a ring round a disc that sets off a chain { q, t0, dur, c }
     this.raf = 0; this.busy = 0;
     this.setDesign(this.o.bd || 'rink', this.o.st || 'classic');
   }
@@ -80,7 +81,7 @@ class IceView {
   set(b) { this.b = b.slice ? b.slice() : b; this.draw(); }
   /* ---------- drawing ---------- */
   draw() { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.paint(); }); }
-  animating() { return this.flip.size || this.pop.size || this.moving || this.scene || this.falls.length || this.marks.length || (this.trail && now() - this.trail.t0 < 2600) || this.rimGlow || this.aim || this.busy; }
+  animating() { return this.flip.size || this.pulse.length || this.pop.size || this.moving || this.scene || this.falls.length || this.marks.length || (this.trail && now() - this.trail.t0 < 2600) || this.rimGlow || this.aim || this.busy; }
   paint() {
     const c = this.cx, S = this.S, C = this.C, t = now();
     if (!S) return;
@@ -125,6 +126,17 @@ class IceView {
       const pp = this.pop.get(i);
       if (pp) { const k = Math.min(1, (t - pp.t0) / pp.dur); if (k >= 1) this.pop.delete(i); else sc *= 1 + .08 * Math.sin(Math.PI * k); }
       this.disc(E.cellX(i), E.cellY(i), col, { sx, sc, rot: (i * 2.399) % 6.283 });
+    }
+    // a disc setting off a chain: a ring spreading out from it
+    if (this.pulse.length) {
+      this.pulse = this.pulse.filter(u => t - u.t0 < u.dur);
+      for (const u of this.pulse) {
+        const k = (t - u.t0) / u.dur; if (k < 0) continue;
+        const x = this.X(E.cellX(u.q)), y = this.X(E.cellY(u.q));
+        c.save(); c.globalAlpha = (1 - k) * .9; c.lineWidth = C * (.09 - .05 * k);
+        c.strokeStyle = u.c === 1 ? 'rgba(255,196,80,1)' : 'rgba(120,215,255,1)';
+        c.beginPath(); c.arc(x, y, C * (.42 + .4 * ease(k)), 0, 7); c.stroke(); c.restore();
+      }
     }
     // last move
     if (this.last >= 0 && this.b[this.last] && !this.flip.size) {
@@ -373,7 +385,7 @@ class IceView {
     for (const m of r.moves) to.set(m.slot, m.to);
     for (const f of r.fell) if (f.full && sc.pos[f.slot][2]) { const q = sc.pos[f.slot]; this.falls.push({ x: q[0], y: q[1], c: sc.col[f.slot], vx: 1, vy: 0, t0: now(), rot: sc.rot[f.slot] }); q[2] = 0; }   // no cell left for it
     const from = sc.pos.map(q => q.slice());
-    const pre = r.board.slice(); for (const q of r.flips) pre[q] = 3 - p;
+    const pre = r.board.slice(); for (const st of r.steps) for (const q of st.flips) pre[q] = 3 - st.c;
     return new Promise(res => {
       const t0 = now(); this.busy++;
       const step = () => {
@@ -387,18 +399,31 @@ class IceView {
       requestAnimationFrame(step);
     });
   }
-  // the disc lands in its cell (board b already has it), then the flips spread out from it
-  place(cell, nb, flips, o) {
+  // the disc lands in its cell (cell −1: it is gone), then the flips: each step of r.steps (engine.js chain()) spreads out
+  // from its source. The flicked disc's flips first; a knocked disc's once those are over (its source rings); a flipped
+  // disc's flips start as soon as that disc has turned over — the chain runs on across the board. nb: the board after it all.
+  place(cell, nb, steps, o) {
     o = o || {};
-    this.moving = null; this.b = nb.slice(); this.last = cell;
-    const t = now(); this.pop.set(cell, { t0: t, dur: 240 });
-    const from = 3 - nb[cell];
-    const dist = q => Math.max(Math.abs((q >> 3) - (cell >> 3)), Math.abs((q & 7) - (cell & 7)));
-    let end = 0;
-    for (const q of flips) { const d = dist(q), t0 = t + 120 + (d - 1) * 90; this.flip.set(q, { t0, dur: 380, from }); end = Math.max(end, t0 + 380 - t); if (o.onFlip) setTimeout(() => o.onFlip(d), Math.max(0, t0 - t + 150)); }
+    this.moving = null; this.last = cell;
+    const t = now(), FL = 380, GAP = 90, done = new Map();   // cell → when its flip ends (ms from t)
+    if (cell >= 0) this.pop.set(cell, { t0: t, dur: 240 });
+    let end = 0, w0 = 0;
+    for (const st of steps) if (st.wave === 0) { for (const q of st.flips) w0 = Math.max(w0, 120 + (this.ring(st.src, q) - 1) * GAP + FL); }
+    for (const st of steps) {
+      const s0 = st.wave === 0 ? 120 : st.wave === 1 ? Math.max(w0, cell >= 0 ? 260 : 0) + 140 : (done.get(st.src) || 0) + 40;
+      if (st.wave >= 1) this.pulse.push({ q: st.src, t0: t + s0 - 120, dur: 520, c: st.c });
+      for (const q of st.flips) {
+        const d = this.ring(st.src, q), a = s0 + (d - 1) * GAP;
+        this.flip.set(q, { t0: t + a, dur: FL, from: 3 - st.c, to: st.c });
+        done.set(q, a + FL); end = Math.max(end, a + FL);
+        if (o.onFlip) setTimeout(() => o.onFlip(d, st.wave), Math.max(0, a + 150));
+      }
+    }
+    this.b = nb.slice();
     this.draw();
     return new Promise(res => setTimeout(res, end + 40));
   }
+  ring(a, b) { return Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7))); }
   // the AI shows its throw: the disc goes to its place on the rim, the arrow grows to its strength
   showAim(th, p, ms) {
     const dur = ms || 700;
