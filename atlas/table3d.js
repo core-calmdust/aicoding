@@ -821,52 +821,144 @@
       bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
       return g;
     },
-    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles): a 6 × 6 night box at the end of a game —
-      // a starfield in a brass frame, the 24 brass lamps showing what each ray did (H dark ring · R the turn-back arrow · a pair of
-      // coloured numbers for a ray that came out elsewhere), the three black holes shown with their glowing discs, and one ray, lit,
-      // that bends twice: down from the top, away from the hole at its diagonal, then away from the next one and out at the bottom.
+    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles; 2026-12-08 ユーザー「もう少しゴージャスに、盤の中の
+      // 宇宙みたいなイメージに」): a brass-and-enamel observatory box whose middle is a deep well of space — a nebula and a band of stars on its
+      // floor (lit from within), stars floating at every depth, a glass plate over it with the 6 × 6 chart engraved — and in that space the
+      // three black holes, each a black ball in a tilted disc of hot light with its ring of bent light round it, and one ray, lit, bending
+      // twice. On the rim, 24 turned-brass lamps under glass domes show what each ray did (H dark ring · R the turn-back arrow · a pair of
+      // coloured numbers for a ray that came out elsewhere); compass roses at the corners, a degree scale engraved in gold round the well.
       // (the outcomes are the game's own: blackhole/engine.js on holes 12, 28 and 35 — 6 × 6, cells numbered across)
-      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
-      const sky = canvasTex('bhSky', 1024, 1024, (c, w, h) => {
-        const gr = c.createRadialGradient(w * .45, h * .4, w * .05, w / 2, h / 2, w * .75); gr.addColorStop(0, '#2d2860'); gr.addColorStop(1, '#120f2a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-        let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-        for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(236,232,255,${.2 + r() * .65})`; c.beginPath(); c.arc(r() * w, r() * h, .6 + r() * 1.9, 0, 7); c.fill(); }
-        const k = w / W, o = w / 2 - F / 2 * k; c.strokeStyle = 'rgba(180,170,255,.30)'; c.lineWidth = 2.5;
-        for (let i = 0; i <= N; i++) { const p = o + i * u * k; c.beginPath(); c.moveTo(o, p); c.lineTo(o + F * k, p); c.stroke(); c.beginPath(); c.moveTo(p, o); c.lineTo(p, o + F * k); c.stroke(); }
+      const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5, WH = F / 2 + .12, TOP = .4, FLOOR = .05;
+      let s0 = 7; const rnd = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+      // value noise for the nebula (fbm, warped)
+      const L = 32, lat = Array.from({ length: L * L }, rnd), lat2 = Array.from({ length: L * L }, rnd);
+      const vn = (a, x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, uu = fx * fx * (3 - 2 * fx), vv = fy * fy * (3 - 2 * fy), x0 = ((xi % L) + L) % L, y0 = ((yi % L) + L) % L, x1 = (x0 + 1) % L, y1 = (y0 + 1) % L, p = a[y0 * L + x0], q = a[y0 * L + x1], r = a[y1 * L + x0], s = a[y1 * L + x1]; return p + (q - p) * uu + (r - p) * vv + (p - q - r + s) * uu * vv; };
+      const fbm = (a, x, y, o) => { let s = 0, w = .5, f = 1, n = 0; for (let k = 0; k < o; k++) { s += w * vn(a, x * f + k * 17.3, y * f + k * 9.1); n += w; w *= .5; f *= 2.03; } return s / n; };
+      const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      // the floor of the well: deep space
+      const space = canvasTex('bhSpace2', 1024, 1024, (c, w, h) => {
+        const gr = c.createRadialGradient(w * .5, h * .5, w * .05, w / 2, h / 2, w * .72); gr.addColorStop(0, '#1d1846'); gr.addColorStop(1, '#07061a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        const S = 200, nc = document.createElement('canvas'); nc.width = nc.height = S; const nx = nc.getContext('2d'), id = nx.createImageData(S, S);
+        const A = [[150, 84, 232], [70, 104, 242], [52, 184, 214], [214, 72, 178]];
+        for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+          const x = i / S * 3.4, y = j / S * 3.4, wx = fbm(lat2, x + 3.1, y + 1.7, 3), wy = fbm(lat2, x + 8.3, y + 2.9, 3);
+          const n = fbm(lat, x + wx * 2.4, y + wy * 2.4, 5), m = fbm(lat2, x * 1.8 - wy * 1.6, y * 1.8 + wx * 1.6, 4);
+          // a band of light across the box (the galaxy seen edge on), its clouds coloured by the warp
+          const band = Math.exp(-Math.pow(((i - j * .62) / S - .2) / .3, 2)), cl = ss(.38, .8, n) * (.45 + .75 * band);
+          const t = (wx * 2.6 + n * 1.4 + i / S * .8) % 4, k0 = Math.floor(t), f = t - k0, ca = A[k0 % 4], cb = A[(k0 + 1) % 4], col = [0, 1, 2].map(q => ca[q] + (cb[q] - ca[q]) * f);
+          const dust = ss(.55, .74, m) * ss(.35, .6, n), o = (j * S + i) * 4, a = Math.min(1, cl * .85) * (1 - dust * .8);
+          id.data[o] = col[0]; id.data[o + 1] = col[1]; id.data[o + 2] = col[2]; id.data[o + 3] = Math.round(255 * a);
+        }
+        nx.putImageData(id, 0, 0);
+        c.save(); c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'screen'; c.globalAlpha = .8; c.drawImage(nc, 0, 0, w, h); c.restore();
+        // the band's bright core, warm
+        c.save(); c.translate(w * .55, h * .5); c.rotate(Math.atan2(1, .62)); const bg = c.createLinearGradient(0, -h * .2, 0, h * .2); bg.addColorStop(0, 'rgba(255,214,170,0)'); bg.addColorStop(.5, 'rgba(255,220,180,.16)'); bg.addColorStop(1, 'rgba(255,214,170,0)'); c.fillStyle = bg; c.globalCompositeOperation = 'screen'; c.fillRect(-w, -h * .2, w * 2, h * .4); c.restore();
+        // stars: thick in the band, every warmth; the bright ones with a halo and spikes
+        const star = (x, y, r, col, a) => { c.fillStyle = `rgba(${col},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+        const cols = ['255,250,240', '200,216,255', '255,222,186', '236,226,255'];
+        for (let i = 0; i < 2600; i++) { let x = rnd() * w, y = rnd() * h; if (rnd() < .5) { const t = rnd(), d = (rnd() + rnd() + rnd() - 1.5) * .18; x = (t + d * .85) * w; y = (t * 1.6 - .32 + d) * h * .62 + h * .19; }
+          star(x, y, .5 + rnd() * 1.1, cols[i % 4], .25 + rnd() * .6); }
+        for (let i = 0; i < 46; i++) { const x = rnd() * w, y = rnd() * h, r = 1.6 + rnd() * 2.2, col = cols[i % 4], hg = c.createRadialGradient(x, y, 0, x, y, r * 9);
+          hg.addColorStop(0, `rgba(${col},.55)`); hg.addColorStop(.2, `rgba(${col},.14)`); hg.addColorStop(1, `rgba(${col},0)`); c.fillStyle = hg; c.fillRect(x - r * 9, y - r * 9, r * 18, r * 18);
+          c.strokeStyle = `rgba(${col},.5)`; c.lineWidth = 1.2; const sp = r * (5 + rnd() * 5); c.beginPath(); c.moveTo(x - sp, y); c.lineTo(x + sp, y); c.moveTo(x, y - sp); c.lineTo(x, y + sp); c.stroke(); star(x, y, r, '255,255,255', .95); }
+        // two far galaxies: a tilted spiral of dots
+        [[.18, .78, 70, .5, '236,214,255'], [.84, .2, 52, -.7, '210,236,255']].forEach(([gx, gy, R, rot, col]) => { c.save(); c.translate(gx * w, gy * h); c.rotate(rot); c.scale(1, .45);
+          const cg = c.createRadialGradient(0, 0, 0, 0, 0, R * .5); cg.addColorStop(0, `rgba(${col},.8)`); cg.addColorStop(1, `rgba(${col},0)`); c.fillStyle = cg; c.beginPath(); c.arc(0, 0, R * .5, 0, 7); c.fill();
+          for (let i = 0; i < 420; i++) { const arm = i % 2, t = rnd(), a = t * 4.2 + arm * Math.PI + (rnd() - .5) * .5, rr = t * R; star(Math.cos(a) * rr, Math.sin(a) * rr, .6 + rnd(), col, .25 + (1 - t) * .5); }
+          c.restore(); });
+        // a soft dark edge where the well's walls meet the floor
+        const vg = c.createRadialGradient(w / 2, h / 2, w * .36, w / 2, h / 2, w * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,8,.65)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
       });
-      const side = M({ color: 0x241f4d, roughness: .35, clearcoat: .5 }), brass = M({ color: 0xd3aa5e, metalness: .7, roughness: .3 });
-      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: sky, roughness: .35, bump: false }), side, side, side], 0, .2, 0));
-      [[0, -(W + .3) / 2, W + .6, .3], [0, (W + .3) / 2, W + .6, .3], [-(W + .3) / 2, 0, .3, W], [(W + .3) / 2, 0, .3, W]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .46, d, .1), brass, x, .23, z)));
+      // the base and the rim: dark blue enamel in a brass frame, the well cut through it
+      const lacq = M({ color: 0x1a1640, roughness: .22, clearcoat: 1, clearcoatRoughness: .08 }), wall = M({ color: 0x0b0a22, roughness: .4, clearcoat: .6 });
+      const brass = M({ color: 0xe0b868, metalness: .62, roughness: .24, clearcoat: .5, clearcoatRoughness: .15 }), brassD = M({ color: 0xb48a46, metalness: .6, roughness: .3 });
+      g.add(mesh(RB(W, .05, W, .02, 2), lacq, 0, .025, 0));
+      const ring = (o, i, r) => { const sh = new TT.Shape(); sh.moveTo(-o + r, -o); sh.lineTo(o - r, -o); sh.quadraticCurveTo(o, -o, o, -o + r); sh.lineTo(o, o - r); sh.quadraticCurveTo(o, o, o - r, o); sh.lineTo(-o + r, o); sh.quadraticCurveTo(-o, o, -o, o - r); sh.lineTo(-o, -o + r); sh.quadraticCurveTo(-o, -o, -o + r, -o);
+        const ho = new TT.Path(); ho.moveTo(-i, -i); ho.lineTo(-i, i); ho.lineTo(i, i); ho.lineTo(i, -i); ho.lineTo(-i, -i); sh.holes.push(ho); return sh; };
+      // the enamel's top: a degree scale in gold round the well, fine star-chart lines across the band (planar UVs in world units)
+      const enamel = canvasTex('bhEnamel', 1024, 1024, (c, w, h) => {
+        const k = w / W, X = v => w / 2 + v * k; c.fillStyle = '#17143a'; c.fillRect(0, 0, w, h);
+        const gl = c.createRadialGradient(w * .3, h * .25, 0, w * .3, h * .25, w * .9); gl.addColorStop(0, 'rgba(120,110,220,.18)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gl; c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(226,186,110,.55)'; c.lineWidth = 2;
+        [WH + .16, W / 2 - .2].forEach(e => { c.strokeRect(X(-e), X(-e), e * 2 * k, e * 2 * k); });
+        c.lineWidth = 1.6;
+        for (let s = -1; s <= 1; s += 2) for (let i = 0; i <= 120; i++) { const v = -WH - .16 + i * (2 * WH + .32) / 120, l = i % 10 === 0 ? .16 : i % 5 === 0 ? .1 : .06, e = WH + .16;
+          c.beginPath(); c.moveTo(X(v), X(s * e)); c.lineTo(X(v), X(s * (e + l))); c.stroke(); c.beginPath(); c.moveTo(X(s * e), X(v)); c.lineTo(X(s * (e + l)), X(v)); c.stroke(); }
+        c.strokeStyle = 'rgba(190,176,255,.16)'; c.lineWidth = 1.4; c.fillStyle = 'rgba(236,226,255,.5)';
+        for (let i = 0; i < 40; i++) { const sd = i % 4, t = rnd() * 2 - 1, d = WH + .35 + rnd() * .5, x = [t * W * .45, d, t * W * .45, -d][sd], y = [-d, t * W * .45, d, t * W * .45][sd];
+          c.beginPath(); c.arc(X(x), X(y), 1.5 + rnd() * 1.5, 0, 7); c.fill(); if (i % 3) { c.beginPath(); c.moveTo(X(x), X(y)); c.lineTo(X(x + (rnd() - .5) * .8), X(y + (rnd() - .5) * .8)); c.stroke(); } }
+      });
+      enamel.repeat.set(1 / W, 1 / W); enamel.offset.set(.5, .5);
+      const enM = M({ map: enamel, roughness: .2, clearcoat: 1, clearcoatRoughness: .06, bump: false });
+      const band = new TT.ExtrudeGeometry(ring(W / 2, WH, .35), { depth: TOP - .06, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 10 });
+      const bm = mesh(band, [enM, wall], 0, .04, 0); bm.rotation.x = -Math.PI / 2; g.add(bm);
+      // brass: the outer moulding (two steps), the lip round the well, rosettes at the corners
+      const mould = (o, i, y, d, m) => { const ge = new TT.ExtrudeGeometry(ring(o, i, .42), { depth: d, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: 12 }), me = mesh(ge, m, 0, y, 0); me.rotation.x = -Math.PI / 2; g.add(me); };
+      mould(W / 2 + .3, W / 2 - .02, .02, .44, brass); mould(W / 2 + .12, W / 2 - .06, .46, .06, brassD);
+      { const lip = new TT.ExtrudeGeometry(ring(WH + .1, WH, .04), { depth: .05, bevelEnabled: true, bevelThickness: .02, bevelSize: .015, bevelSegments: 2 }), lm = mesh(lip, brass, 0, TOP + .02, 0); lm.rotation.x = -Math.PI / 2; g.add(lm); }
+      const gem = M({ color: 0x5a7bff, roughness: .05, metalness: .1, clearcoat: 1, emissive: 0x2a3cff, emissiveIntensity: .35 });
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => { const sh = new TT.Shape(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2 - Math.PI / 2, r = i % 4 === 0 ? .5 : i % 2 === 0 ? .26 : .13; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+        const ro = mesh(new TT.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: true, bevelThickness: .025, bevelSize: .025, bevelSegments: 2 }), brass, sx * LR, TOP + .02, sz * LR); ro.rotation.x = -Math.PI / 2; g.add(ro);
+        g.add(mesh(new TT.SphereGeometry(.1, 20, 12), gem, sx * LR, TOP + .1, sz * LR)); });
+      // the well: its floor of space (lit from within), stars floating at every depth, the glass plate with the chart engraved
+      g.add(mesh(new TT.BoxGeometry(2 * WH, .02, 2 * WH), [wall, wall, M({ map: space, emissive: 0xffffff, emissiveMap: space, emissiveIntensity: .78, roughness: .9, bump: false }), wall, wall, wall], 0, FLOOR, 0));
+      const dot = canvasTex('bhDot', 64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.7)'); gr.addColorStop(.45, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
+      { const n = 260, P = new Float32Array(n * 3), Cc = new Float32Array(n * 3), pal = [[1, .97, .92], [.78, .85, 1], [1, .86, .72], [.95, .82, 1]];
+        for (let i = 0; i < n; i++) { P[i * 3] = (rnd() * 2 - 1) * (WH - .1); P[i * 3 + 1] = FLOOR + .05 + rnd() * (TOP - FLOOR - .1); P[i * 3 + 2] = (rnd() * 2 - 1) * (WH - .1); const q = pal[i % 4], b = .55 + rnd() * .45; Cc.set([q[0] * b, q[1] * b, q[2] * b], i * 3); }
+        const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.BufferAttribute(P, 3)); ge.setAttribute('color', new TT.BufferAttribute(Cc, 3));
+        g.add(new TT.Points(ge, new TT.PointsMaterial({ size: .11, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: TT.AdditiveBlending, sizeAttenuation: true }))); }
+      const chart = canvasTex('bhChart', 1024, 1024, (c, w, h) => { c.clearRect(0, 0, w, h); const k = w / (2 * WH), o = (WH - F / 2) * k;
+        c.strokeStyle = 'rgba(206,196,255,.42)'; c.lineWidth = 2; for (let i = 0; i <= N; i++) { const p = o + i * u * k; c.beginPath(); c.moveTo(o, p); c.lineTo(o + F * k, p); c.stroke(); c.beginPath(); c.moveTo(p, o); c.lineTo(p, o + F * k); c.stroke(); }
+        c.strokeStyle = 'rgba(255,226,170,.8)'; c.lineWidth = 2.6; for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) { const x = o + i * u * k, y = o + j * u * k, d = 9; c.beginPath(); c.moveTo(x - d, y); c.lineTo(x + d, y); c.moveTo(x, y - d); c.lineTo(x, y + d); c.stroke(); } });
+      const glass = mesh(new TT.PlaneGeometry(2 * WH, 2 * WH), M({ map: chart, emissive: 0xffffff, emissiveMap: chart, emissiveIntensity: .5, transparent: true, opacity: .9, roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, depthWrite: false, bump: false }), 0, TOP - .01, 0);
+      glass.rotation.x = -Math.PI / 2; glass.castShadow = false; glass.renderOrder = 3; g.add(glass);
       const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
       // the lamps: port p as in the game (top L→R, right T→B, bottom R→L, left B→T)
       const portXY = p => p < N ? [C(p, 0)[0], -LR] : p < 2 * N ? [LR, C(0, p - N)[1]] : p < 3 * N ? [C(N - 1 - (p - 2 * N), 0)[0], LR] : [-LR, C(0, N - 1 - (p - 3 * N))[1]];
       const RES = ['H', 7, 15, 16, 'H', 9, 23, 1, 'H', 5, 'R', 'H', 'H', 'R', 18, 2, 3, 'H', 14, 'H', 'R', 'H', 'R', 6];
       const PAIR = ['#f2b36b', '#8fc7f2', '#a8dc8f', '#f2a0b6', '#c6a8f0', '#f0d873'];
       const num = {}; let k = 0; RES.forEach((r, p) => { if (typeof r === 'number' && num[p] == null) { num[p] = num[r] = k++; } });
-      const face = (key, draw) => M({ map: canvasTex('bhL' + key, 128, 128, draw), roughness: .35, bump: false });
-      const fH = face('H', (c, w) => { c.fillStyle = '#f6d6e6'; c.fillRect(0, 0, w, w); c.fillStyle = '#0a0814'; c.beginPath(); c.arc(w / 2, w / 2, w * .3, 0, 7); c.fill(); });
-      const fR = face('R', (c, w) => { c.fillStyle = '#fff2cf'; c.fillRect(0, 0, w, w); c.strokeStyle = '#3a2d10'; c.lineWidth = 11; c.lineCap = 'round';
+      const face = (key, draw) => { const t = canvasTex('bhL2' + key, 128, 128, draw); return M({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35, roughness: .3, bump: false }); };
+      const glow = (c, w, col) => { const gr = c.createRadialGradient(w / 2, w * .58, w * .05, w / 2, w / 2, w * .62); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, col); gr.addColorStop(1, col); c.fillStyle = gr; c.fillRect(0, 0, w, w); };
+      const fH = face('H', (c, w) => { glow(c, w, '#f6d6e6'); c.fillStyle = '#0a0814'; c.beginPath(); c.arc(w / 2, w / 2, w * .28, 0, 7); c.fill(); c.strokeStyle = '#ffb2c8'; c.lineWidth = 5; c.beginPath(); c.arc(w / 2, w / 2, w * .33, 0, 7); c.stroke(); });
+      const fR = face('R', (c, w) => { glow(c, w, '#fff0c6'); c.strokeStyle = '#3a2d10'; c.lineWidth = 11; c.lineCap = 'round';
         c.beginPath(); c.moveTo(w * .36, w * .78); c.lineTo(w * .36, w * .44); c.arc(w * .52, w * .44, w * .16, Math.PI, 0); c.lineTo(w * .68, w * .62); c.stroke();
         c.fillStyle = '#3a2d10'; c.beginPath(); c.moveTo(w * .55, w * .58); c.lineTo(w * .81, w * .58); c.lineTo(w * .68, w * .78); c.closePath(); c.fill(); });
-      const fN = i => face('N' + i, (c, w) => { c.fillStyle = PAIR[i]; c.fillRect(0, 0, w, w); c.fillStyle = '#1b1630'; c.font = '800 78px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, w / 2 + 5); });
-      const rimL = M({ color: 0xd3aa5e, metalness: .7, roughness: .28 });
+      const fN = i => face('N' + i, (c, w) => { glow(c, w, PAIR[i]); c.fillStyle = '#1b1630'; c.font = '800 78px Jost, "Zen Maru Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, w / 2 + 5); });
+      // a turned brass cup (a lathe profile: foot, body, a lip round the face), a domed glass over the face
+      const cupG = new TT.LatheGeometry([[.001, 0], [.47, 0], [.49, .04], [.45, .08], [.44, .18], [.47, .21], [.46, .25], [.37, .26], [.34, .2], [.001, .2]].map(([x, y]) => new TT.Vector2(x, y)), 40);
+      const domeG = new TT.SphereGeometry(.345, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+      const domeM = M({ color: 0xffffff, roughness: .02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .16, depthWrite: false, bump: false });
       RES.forEach((r, p) => { const [x, z] = portXY(p);
-        g.add(mesh(new TT.CylinderGeometry(.42, .46, .22, 32), rimL, x, .51, z));
-        const f = mesh(new TT.CylinderGeometry(.32, .32, .04, 32), [rimL, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), rimL], x, .63, z); f.rotation.y = 0; g.add(f); });
-      // the black holes, revealed: a black ball inside a tilted glowing disc
-      const disk = M({ map: canvasTex('bhDisk', 256, 256, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, w * .2, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.35, '#ffb35c'); gr.addColorStop(.7, '#e0569a'); gr.addColorStop(1, 'rgba(120,60,200,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); }),
-        emissive: 0xff9a5c, emissiveIntensity: .5, transparent: true, side: TT.DoubleSide, roughness: .4, bump: false });
-      const core = M({ color: 0x050409, roughness: .15, metalness: .2 });
-      [12, 28, 35].forEach((cIdx, i) => { const [x, z] = C(cIdx % N, Math.floor(cIdx / N)), hg = new TT.Group(); hg.position.set(x, .78, z);
-        hg.add(mesh(new TT.SphereGeometry(.34, 32, 20), core));
-        const ring = mesh(new TT.RingGeometry(.38, .74, 64), disk); ring.rotation.x = -Math.PI / 2 + .38; ring.rotation.z = i * 1.3; ring.castShadow = false; hg.add(ring); g.add(hg); });
-      // the lit ray: port 3 → down to (3, 3) → west to (1, 3) → down and out at port 16
-      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.3, roughness: .3 }), haloM = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .8, transparent: true, opacity: .25, roughness: .5, depthWrite: false });
-      const pts = [portXY(3), C(3, 3), C(1, 3), portXY(16)], Y = .62;
-      for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group();
+        g.add(mesh(cupG, brass, x, TOP, z));
+        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); g.add(f);
+        const d = mesh(domeG, domeM, x, TOP + .215, z); d.scale.y = .42; d.castShadow = false; d.renderOrder = 4; g.add(d); });
+      // the black holes in the space of the well: a black ball, its tilted disc of hot light (brighter on one side), and round it, facing
+      // the eye wherever it stands, the ring of light bent by the hole, in a soft violet glow
+      const diskT = canvasTex('bhDisk2', 512, 512, (c, w) => { const cx = w / 2; c.clearRect(0, 0, w, w);
+        for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2, b = .55 + .45 * Math.cos(a - .6), gr = c.createRadialGradient(cx, cx, w * .2, cx, cx, w * .5);
+          gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.04, `rgba(255,252,236,${b})`); gr.addColorStop(.3, `rgba(255,196,110,${.9 * b})`); gr.addColorStop(.62, `rgba(232,96,150,${.55 * b})`); gr.addColorStop(1, 'rgba(110,60,210,0)');
+          c.fillStyle = gr; c.beginPath(); c.moveTo(cx, cx); c.arc(cx, cx, w / 2, a, a + Math.PI / 180 + .004); c.closePath(); c.fill(); }
+        c.globalCompositeOperation = 'destination-out'; c.lineWidth = 1.4; for (let i = 0; i < 70; i++) { const r = w * (.21 + rnd() * .28), a = rnd() * 6.28; c.strokeStyle = `rgba(0,0,0,${.15 + rnd() * .3})`; c.beginPath(); c.arc(cx, cx, r, a, a + .6 + rnd() * 1.6); c.stroke(); } });
+      const diskM = M({ map: diskT, emissive: 0xffffff, emissiveMap: diskT, emissiveIntensity: 1.6, transparent: true, side: TT.DoubleSide, depthWrite: false, blending: TT.AdditiveBlending, roughness: .6, bump: false });
+      const haloT = canvasTex('bhHalo', 256, 256, (c, w) => { const cx = w / 2; c.clearRect(0, 0, w, w);
+        const g1 = c.createRadialGradient(cx, cx, 0, cx, cx, cx); g1.addColorStop(0, 'rgba(0,0,0,0)'); g1.addColorStop(.36, 'rgba(0,0,0,0)'); g1.addColorStop(.4, 'rgba(255,238,210,.95)'); g1.addColorStop(.46, 'rgba(255,176,120,.5)'); g1.addColorStop(.62, 'rgba(176,110,255,.22)'); g1.addColorStop(1, 'rgba(90,60,200,0)');
+        c.fillStyle = g1; c.fillRect(0, 0, w, w); });
+      const haloM = new TT.SpriteMaterial({ map: haloT, transparent: true, depthWrite: false, blending: TT.AdditiveBlending });
+      const core = M({ color: 0x020205, roughness: .2, metalness: .3, clearcoat: .6 });
+      [12, 28, 35].forEach((cIdx, i) => { const [x, z] = C(cIdx % N, Math.floor(cIdx / N)), hg = new TT.Group(); hg.position.set(x, .23, z);
+        hg.add(mesh(new TT.SphereGeometry(.24, 32, 20), core));
+        const sp = new TT.Sprite(haloM); sp.scale.set(.86, .86, 1); sp.renderOrder = 2; hg.add(sp);
+        const dk = mesh(new TT.PlaneGeometry(1.6, 1.6), diskM); dk.rotation.x = -Math.PI / 2 + .2;   // (tilted no more than the well's depth allows: floor .05 · glass .4)
+        dk.rotation.z = i * 1.3 + .4; dk.castShadow = false; dk.receiveShadow = false; dk.renderOrder = 2; hg.add(dk); g.add(hg); });
+      // the lit ray (inside the space, under the glass): from the lamp's side of the well at port 3 → down to (3, 3) → west to (1, 3) →
+      // down and out at port 16
+      const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.4, roughness: .3 }), beamH = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .9, transparent: true, opacity: .28, roughness: .5, depthWrite: false, blending: TT.AdditiveBlending });
+      const pts = [[portXY(3)[0], -WH], C(3, 3), C(1, 3), [portXY(16)[0], WH]], Y = .26;
+      for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], Ln = Math.hypot(x1 - x0, z1 - z0), bg = new TT.Group();
         bg.position.set((x0 + x1) / 2, Y, (z0 + z1) / 2); bg.rotation.y = Math.atan2(x1 - x0, z1 - z0); g.add(bg);
-        [[.07, beamM], [.16, haloM]].forEach(([rr, m]) => { const b = mesh(new TT.CylinderGeometry(rr, rr, L, 16), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); }); }
-      [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.09, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
+        [[.05, beamM], [.15, beamH]].forEach(([rr, m]) => { const b = mesh(new TT.CylinderGeometry(rr, rr, Ln, 16), m); b.rotation.x = Math.PI / 2; b.castShadow = false; bg.add(b); }); }
+      [pts[1], pts[2]].forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM, x, Y, z); kn.castShadow = false; g.add(kn); });
       return g;
     },
     hashi() {   // 橋をかけろ (2026-12-07, the simple showcase): a tray of shallow teal sea with nine round islands — sand round a grass top
