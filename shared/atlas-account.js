@@ -111,7 +111,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const m = Object.assign({}, older, newer);
     for (const f of ['st', 'vst']) {
       const a = older[f] || {}, b = newer[f] || {}, o = Object.assign({}, a, b);
-      for (const k in a) if (a[k] && b[k]) { o[k] = Object.assign({}, b[k], { s: Math.max(a[k].s || 0, b[k].s || 0), t: Math.min(a[k].t || 1e12, b[k].t || 1e12) }); if (a[k].r || b[k].r) o[k].r = Math.min(a[k].r || 1e9, b[k].r || 1e9); }   // r: the fewest rays / lasers (ブラックホールさがし・ネオンミラー)
+      for (const k in a) if (a[k] && b[k]) { o[k] = Object.assign({}, b[k], { s: Math.max(a[k].s || 0, b[k].s || 0), t: Math.min(a[k].t || 1e12, b[k].t || 1e12) }); if (a[k].r || b[k].r) o[k].r = Math.min(a[k].r || 1e9, b[k].r || 1e9); }   // r: the fewest rays / lasers (ヴォイドスコープ・ネオンミラー)
       m[f] = o;
     }
     for (const f of ['vseen', 'claim', 'seenRule', 'hsk', 'les', 'seenTech']) if (older[f] || newer[f]) m[f] = Object.assign({}, older[f] || {}, newer[f] || {});

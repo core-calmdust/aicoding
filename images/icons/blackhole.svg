@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- ブラックホールさがし: a night-sky tile — a brass lamp on the left sends a ray that bends round a black hole (its glowing ring) and leaves upward -->
+  <!-- ヴォイドスコープ: a night-sky tile — a brass lamp on the left sends a ray that bends round a black hole (its glowing ring) and leaves upward -->
   <defs>
     <linearGradient id="bh-sky" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#1a1638"/><stop offset="1" stop-color="#3a2d66"/></linearGradient>
     <radialGradient id="bh-glow"><stop offset=".42" stop-color="#ffcf86" stop-opacity=".0"/><stop offset=".58" stop-color="#ffcf86" stop-opacity=".9"/><stop offset=".72" stop-color="#e8a35a" stop-opacity=".35"/><stop offset="1" stop-color="#8f86e8" stop-opacity="0"/></radialGradient>

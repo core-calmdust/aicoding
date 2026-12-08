@@ -821,7 +821,7 @@
       bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
       return g;
     },
-    blackhole() {   // ブラックホールさがし (2026-12-08, the simple showcase as the other puzzles; 2026-12-08 ユーザー「もう少しゴージャスに、盤の中の
+    blackhole() {   // ヴォイドスコープ (2026-12-08, the simple showcase as the other puzzles; 2026-12-08 ユーザー「もう少しゴージャスに、盤の中の
       // 宇宙みたいなイメージに」): a brass-and-enamel observatory box whose middle is a deep well of space — a nebula and a band of stars on its
       // floor (lit from within), stars floating at every depth, a glass plate over it with the 6 × 6 chart engraved — and in that space the
       // three black holes, each a black ball in a tilted disc of hot light with its ring of bent light round it, and one ray, lit, bending

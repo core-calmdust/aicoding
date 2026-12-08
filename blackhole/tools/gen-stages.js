@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ブラックホールさがし — builds blackhole/stages.json: 20 LEVEL × 30 STAGE.
+/* ヴォイドスコープ — builds blackhole/stages.json: 20 LEVEL × 30 STAGE.
    A candidate is a random placement the full probe pins down (engine gen), measured by the CPU prober (par = the median rays of
    three runs, d = their mean). Candidates are made per box kind (size, holes, the ways the light may show) — POOLS — and kept in
    tools/cands.json (not served). Then the LEVELs are dealt from the pools in order so the difficulty never steps back: a LEVEL takes,

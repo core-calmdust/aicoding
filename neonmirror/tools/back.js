@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ネオンミラー — every way back, every clear card, the rules course and the first guide, by real taps (node neonmirror/tools/back.js [baseURL]).
    Without a baseURL the repository is served to the browser directly (page.route), no local server needed.
-   (Made from ブラックホールさがし's back.js; the boards are solved by touch: a few emitters fired, each piece's kind picked in the kit and
+   (Made from ヴォイドスコープ's back.js; the boards are solved by touch: a few emitters fired, each piece's kind picked in the kit and
    its cell tapped until it faces the right way, 答え合わせ.)
    (2026-12-05 ユーザー「スマホでチュートリアルが操作しにくい」「クリア後のポップアップが出なくなっている」「戻るボタンが機能していない」)
    An iPhone 13 (390×844, DPR 3, touch, mobile) — and the same phone with Safari's bars shown (390×664) for the rules course. Every

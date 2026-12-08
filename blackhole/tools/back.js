@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ブラックホールさがし — every way back, every clear card, the rules course and the first guide, by real taps (node blackhole/tools/back.js [baseURL]).
+/* ヴォイドスコープ — every way back, every clear card, the rules course and the first guide, by real taps (node blackhole/tools/back.js [baseURL]).
    Without a baseURL the repository is served to the browser directly (page.route), no local server needed.
    (Made from 橋をかけろ's back.js; the boxes are solved by touch: a few lamps fired, the holes marked, 答え合わせ.)
    (2026-12-05 ユーザー「スマホでチュートリアルが操作しにくい」「クリア後のポップアップが出なくなっている」「戻るボタンが機能していない」)

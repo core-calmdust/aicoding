@@ -1,4 +1,4 @@
-/* ブラックホールさがし — the pictures of its skins, drawn with shapes (SVG).
+/* ヴォイドスコープ — the pictures of its skins, drawn with shapes (SVG).
    2026-12-09 ユーザー「ベクターっぽさはあって良い（解像度感も出るし）けど手抜きっぽい感じをやめてほしい…写実っぽくはしなくて良い…
    あくまでも図形描写で美しく」. So: crisp shapes at any size, in the manner of a flat illustration done with care — layers that
    fade into the haze, every mountain / dune / rock / tree with a lit side and a shaded side as separate facets, snow caps with

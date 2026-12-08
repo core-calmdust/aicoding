@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ブラックホールさがし — the checks (node blackhole/tools/test.js [--fast]).
+/* ヴォイドスコープ — the checks (node blackhole/tools/test.js [--fast]).
    1. the light on hand-made boxes: swallowed, straight through, bent, turned back at the rim and between two holes, bent twice;
       a detour is the same both ways
    2. every stage, the rules course's boxes and 730 days of daily boxes: the full probe pins down one placement — proved by the

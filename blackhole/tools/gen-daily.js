@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ブラックホールさがし — writes blackhole/daily.js: today's three boxes from 2026-12-01 for DAYS days (engine dailyGen, a box given on
+/* ヴォイドスコープ — writes blackhole/daily.js: today's three boxes from 2026-12-01 for DAYS days (engine dailyGen, a box given on
    an earlier day skipped so none comes twice, par measured here once). node blackhole/tools/gen-daily.js [DAYS]
    Rows: "holes:par" per day, per tier. Past the table the engine makes the box itself (tools/test.js checks the table covers two years). */
 const fs = require('fs'), path = require('path');
@@ -13,6 +13,6 @@ for (let i = 0; i < DAYS; i++) {
   for (const k of ['e', 'm', 'h']) { const J = E.dailyGen(day(i), k, seen[k]); seen[k].add(J.a.join()); out[k].push(J.a.join() + ':' + J.par); }
   if (i % 100 === 99) console.log(day(i));
 }
-fs.writeFileSync(OUT, `/* ブラックホールさがし — today's boxes from ${out.from}, ${DAYS} days (tools/gen-daily.js). Rows: holes:par. */\n(function (D) { if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.BlackHoleDaily = D; })(${JSON.stringify(out)});\n`);
+fs.writeFileSync(OUT, `/* ヴォイドスコープ — today's boxes from ${out.from}, ${DAYS} days (tools/gen-daily.js). Rows: holes:par. */\n(function (D) { if (typeof module !== 'undefined' && module.exports) module.exports = D; else window.BlackHoleDaily = D; })(${JSON.stringify(out)});\n`);
 try { fs.unlinkSync(OUT + '.old'); } catch (e) {}
 console.log('days', DAYS, 'bytes', fs.statSync(OUT).size);

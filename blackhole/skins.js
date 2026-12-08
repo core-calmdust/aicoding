@@ -1,4 +1,4 @@
-/* ブラックホールさがし — its own skins (2026-12-09 ユーザー「ブラックホール探しのスキンも雰囲気と合わないので、こちら専用のスキンを
+/* ヴォイドスコープ — its own skins (2026-12-09 ユーザー「ブラックホール探しのスキンも雰囲気と合わないので、こちら専用のスキンを
    用意してガチャで出せるようにしてほしい」; the same way as ひとふでライン / キノコスイーパー: the gacha gives characters and skins of this
    game, the shared skins are not used here).
    A skin is a place under the night sky (an observatory, dunes, a shore, snowy peaks, a lake, rooftops, the Moon, an orbit, a ringed
