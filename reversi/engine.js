@@ -492,6 +492,29 @@ function setWeightsNet(arr) {
   // (the threads' shared memory: every thread was handed its own copy of the blob — keep only the engine's)
   if (WON && WSH && W.buffer !== WX.memory.buffer) { W = new Int16Array(WX.memory.buffer, WSH, W.length); NETV = null; }
 }
+// (2026-12-08) A thread of the shared memory (engine_mt.wasm) whose lead has already loaded the network there: this thread takes
+// only its own JS state from the blob's header — it does not unpack the file again. Before, each of the 8 threads unpacked
+// its own copy (9.6 MB of gzip each) and copied it over the same shared memory. The engine's own state (W, the tables, PN*) is
+// shared and was set by the lead (engine.c: not TLS). Only a network's blob; false: load it the usual way.
+function attachWeights(ptr, len) {
+  try {
+    if (!WX || !ptr || typeof SharedArrayBuffer !== 'function' || !(WX.memory.buffer instanceof SharedArrayBuffer)) return false;
+    const arr = new Int16Array(WX.memory.buffer, ptr, len);
+    if (!(len > 64 && arr[0] === 0x4554 && arr[1] === 0x504E) || !(WX.pn_set && WX.pn_set(1))) return false;
+    const dv = new DataView(arr.buffer, arr.byteOffset, 64), h = k => dv.getInt32(4 * k, true), f = k => dv.getFloat32(4 * k, true);
+    const n = { D: h(1), H: h(2), NB: h(3), QA: h(4), rows: h(5), bytes: h(6) === 1 ? 1 : 2, noext: h(8) === 1 };
+    if (n.NB !== 15 || h(7) > 1 || n.D > 128 || n.D & 7 || n.H > 64 || n.H & 3) return false;
+    if (PATTERN_SET !== 'B') setupPatterns(SETS.B, 'B');
+    USE_EXT = 4; PHASE_SIZE = PS_V2; NPHASE = 60;
+    if (n.rows !== PHASE_SIZE) return false;
+    W = arr; NET = n; NETV = null; WP = 0; WSH = ptr;
+    const mpc = f(9) > 0 ? { A: f(9), B: f(10), C: f(11) } : null;
+    Object.assign(MPC, mpc || MPC_V4);
+    WINFO = { version: 6, nphase: 60, set: 'B', next: 4, net: { d: n.D, h: n.H, bits: 8 * n.bytes }, mpc };
+    evaluate = evalPattern; WON = true;
+    return true;
+  } catch (e) { return false; }
+}
 function setWeightsV5(d) {
   {
     NET = null; W = d.w; NPHASE = d.nphase;
@@ -1759,13 +1782,20 @@ if (typeof self !== 'undefined' && typeof self.postMessage === 'function' && typ
   const handle = (ev) => {
     const m = ev.data;
     wfix();
+    // (at / len: where a network's blob is in a shared memory — the page hands it to the other threads, 'weightsAt')
+    const wAt = () => (WON && WSH && NET && W && typeof SharedArrayBuffer === 'function' && WX.memory.buffer instanceof SharedArrayBuffer ? { at: WSH, len: W.length } : {});
     if (m.type === 'weights' && m.gz) {
-      return setWeightsGz(m.gz, m.nphase).then(() => { self.postMessage({ type: 'weightsLoaded' }); },
+      return setWeightsGz(m.gz, m.nphase).then(() => { self.postMessage({ type: 'weightsLoaded', ...wAt() }); },
         e => { self.postMessage({ type: 'weightsLoaded', failed: String(e && e.message || e) }); });
+    }
+    if (m.type === 'weightsAt') {   // (a thread of the shared memory: the lead has the network there — attachWeights)
+      const ok = attachWeights(m.ptr, m.len);
+      self.postMessage(ok ? { type: 'weightsLoaded', shared: true } : { type: 'weightsLoaded', failed: 'attach' });
+      return;
     }
     if (m.type === 'weights') {
       setWeights(new Int16Array(m.buffer), m.nphase);
-      self.postMessage({ type: 'weightsLoaded' });
+      self.postMessage({ type: 'weightsLoaded', ...wAt() });
     } else if (m.type === 'think') {
       const r = think(m.cells, m.toMove, m.opts, p => self.postMessage({ type: 'progress', id: m.id, ...p }));
       self.postMessage({ type: 'result', id: m.id, ...r });
