@@ -1419,7 +1419,8 @@ function boot() {
   applyLang(); if (LITE) document.documentElement.classList.add('lite'); BGM.load();
   const setTop = () => document.documentElement.style.setProperty('--toph', ($('.top').getBoundingClientRect().height | 0) + 'px'); setTop(); addEventListener('resize', setTop);
   $('#btnRules').onclick = openRules; $('#btnSet').onclick = openSettings; $('#btnAch').onclick = () => { SFX.tap(); M.openAch(); };
-  $('#logo').onclick = () => { closeDlg(); showView('home'); };
+  // (2026-12-09 ユーザー「どのタブにいてもタイトル名をクリックするとホームに戻る」) the title: from a game or any tab to the デイリー (ホーム) tab, at the top
+  $('#logo').onclick = () => { closeDlg(); if ($('#home').hidden) { homeTab = 'daily'; showView('home'); setTimeout(tabNav, 400); } else { if (homeTab !== 'daily') { goTab('daily'); tabNav(); } scrollTo({ top: 0, behavior: 'smooth' }); } };
   $('#pBack').onclick = () => showView('home');
   // PC: the trackpad's two-finger swipe to the right goes back too (the game slides with it); on the home's other tabs, back to デイリー
   if (window.WheelBack) WheelBack.init({
