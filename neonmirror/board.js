@@ -41,15 +41,34 @@ const COL = COLORS.map(hex);
 const PAIR = ['#ff5ad6', '#3de9ff', '#b8ff4a', '#ffb13d', '#a98bff', '#ff6b7f', '#4dffb8', '#ffe74a', '#5c9dff', '#ff8a3d', '#e070ff', '#7dffe0', '#ffd27a', '#8fd0ff', '#ff9ec7', '#c4ff8a'];
 
 // ------------------------------------------------------------------ neon strokes
-// a path stroked as neon: wide faint glow, a brighter band, a white-hot core. path(g) builds the path. hq: more glow layers.
+// (2026-12-09 ユーザー「ネオンはもっとブラー感のあるライトに」) a path stroked as a neon tube: a soft halo that is really blurred
+// (the canvas's own gaussian shadow), the coloured tube, a white-hot core. On the board the whole moving layer also gets a bloom
+// pass (bloom() below: the light spills into the glass round it), so there the halo is lighter. path(g) builds the path.
 function neon(g, path, col, w, a, hq, cap) {
   a = a == null ? 1 : a;
-  g.save(); g.lineCap = cap || 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
-  const L = hq ? [[9, .045], [5.5, .08], [3.2, .16], [2, .3]] : [[6, .07], [3.4, .16], [2, .3]];
-  for (const [k, al] of L) { g.strokeStyle = rgb(col, al * a); g.lineWidth = w * k; path(g); g.stroke(); }
+  const bl = !!g.__bloom;
+  // a near-white light would wash the board out: its halo is fainter and a touch cooler (as a white neon tube's is)
+  const lum = (col[0] * .3 + col[1] * .55 + col[2] * .15) / 255, hk = 1 - .5 * sstep(.55, .95, lum), hc = lum > .8 ? mix(col, [120, 170, 255], .3) : col;
+  g.save(); g.lineCap = cap || 'round'; g.lineJoin = 'round';
+  // the halo: a wide faint stroke whose shadow (offset far away, so only the blur is seen) is a real blur of the light
+  g.globalCompositeOperation = 'lighter';
+  // (the shadow's blur and offset are in the canvas's pixels, not the drawing's units)
+  let m = 1; try { const M = g.getTransform(); m = Math.hypot(M.a, M.b) || 1; } catch (e) {}
+  const sb = w * (bl ? (hq ? 7.5 : 5.5) : (hq ? 6.5 : 4.5)), off = 1e4;
+  // a stroke seen only through its blur (the shadow of a copy far off): every layer of the light has soft edges, none a hard band
+  const soft = (c, al, lw, blur) => { g.shadowColor = rgb(c, al); g.shadowBlur = blur * m; g.shadowOffsetX = off * m; g.shadowOffsetY = 0;
+    g.translate(-off, 0); g.strokeStyle = rgb(c, 1); g.lineWidth = lw; path(g); g.stroke(); g.translate(off, 0); };
+  // (2026-12-09 ユーザー「レーザーのラインの境界が見えるのでもっとボヤ〜っとしたリッチなエフェクトに」) three glows, wide to narrow, then
+  // the tube and its core, each blurred a little, so the light falls off smoothly from the white core into the dark
+  soft(hc, (bl ? .5 : .66) * a * hk, w * 2.4, sb * 1.35);
+  soft(hc, (bl ? .5 : .6) * a * hk, w * 1.8, sb * .55);
+  soft(mix(hc, WHITE, .1), .55 * a * hk, w * 1.3, w * 1.6);
+  if (hq) soft(mix(col, WHITE, .2), .95 * a, w * 1.05, w * .55);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0;
   g.globalCompositeOperation = 'source-over';
-  g.strokeStyle = rgb(mix(col, WHITE, .2), .96 * a); g.lineWidth = w * 1.2; path(g); g.stroke();
-  g.strokeStyle = rgb(mix(col, WHITE, .82), a); g.lineWidth = Math.max(1, w * .55); path(g); g.stroke();
+  if (!hq) { g.strokeStyle = rgb(mix(col, WHITE, .18), .7 * a); g.lineWidth = w * 1.05; path(g); g.stroke(); }
+  g.strokeStyle = rgb(mix(col, WHITE, .5), .55 * a); g.lineWidth = w * .75; path(g); g.stroke();
+  g.strokeStyle = rgb(mix(col, WHITE, .9), .95 * a); g.lineWidth = Math.max(.8, w * .36); path(g); g.stroke();
   g.restore();
 }
 function glowDot(g, x, y, r, col, a) {
@@ -92,61 +111,196 @@ function drawPiece(g, code, x, y, s, o) {
   } else {
     // a mirror: a glass capsule along the diagonal, lit from inside in its colour
     const bw = s * .13;
+    // (lit glass, never dark: a dark body over the bloom read as an outline round the light)
     g.save(); g.rotate(slash ? -Math.PI / 4 : Math.PI / 4); rr(g, -L * 1.414 / 1.06, -bw / 2, L * 2.828 / 1.06, bw, bw / 2);
-    g.fillStyle = rgb(mix(col, [10, 14, 30], .55), .55 * a); g.fill(); g.restore();
+    const cg = g.createLinearGradient(0, -bw / 2, 0, bw / 2); cg.addColorStop(0, rgb(col, 0)); cg.addColorStop(.3, rgb(mix(col, WHITE, .3), .16 * a)); cg.addColorStop(.5, rgb(col, .24 * a)); cg.addColorStop(.7, rgb(col, .12 * a)); cg.addColorStop(1, rgb(col, 0));
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = cg; g.fill(); g.restore();
     neon(g, bar, col, w, a * (o.mark ? .85 : 1), o.hq);
     if (c && s > 14) { g.fillStyle = rgb(col, a); g.beginPath(); g.arc(slash ? -L * .62 : L * .62, slash ? L * .62 : L * .62, s * .045, 0, 7); g.fill(); }
   }
   g.restore();
 }
 
-// ------------------------------------------------------------------ the still panel
-function paintRoom(g, w, h, T, seed, opt) {
-  const C = colOf[T.name], R = prng(seed || 7);
-  g.fillStyle = rgb(C.bg); g.fillRect(0, 0, w, h);
-  // haze of the room's neon: a few soft blooms
-  const n = opt && opt.mini ? 3 : 6;
-  for (let i = 0; i < n; i++) {
-    const x = R() * w, y = R() * h, r = (.25 + R() * .35) * Math.max(w, h), c = i % 2 ? C.accent : C.edge;
-    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgb(c, i % 2 ? .07 : .16)); rg.addColorStop(1, rgb(c, 0));
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
-  }
-  // a faint floor grid in perspective-free dots (the lab's tiles)
-  if (!(opt && opt.mini)) { const st = Math.max(18, Math.min(w, h) / 22); g.fillStyle = rgb(C.edge, .35);
-    for (let y = st / 2; y < h; y += st) for (let x = st / 2; x < w; x += st) { g.fillRect(Math.round(x), Math.round(y), 1, 1); } }
+// ------------------------------------------------------------------ materials (2026-12-09 ユーザー「ブラックホールと同じ問題点がこちらにも
+// あるので同様の方針でビジュアルをリッチに」): the still layer is painted once per size, so it can afford real surfaces, as ブラックホールさがし
+// does — a night room of drifting haze and out-of-focus neon (noise fields, blurred lights), a fine grain over everything; the plate
+// as dark anodised metal with a bevel catching the light and a neon trim; the cells as smoked glass tiles sunk in a tray (an inner
+// shadow, a sheen across the top, the light pooled at the bottom); the emitters as turned steel bezels round domed glass. No outlines
+// for their own sake and no flat fills: only the surface changes, the board reads exactly as before.
+const NOISE = new Map();
+function lattice(seed, L) { const R = prng(seed), a = new Float32Array(L * L); for (let i = 0; i < a.length; i++) a[i] = R(); return a; }
+function vnoise(a, L, x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const x0 = ((xi % L) + L) % L, y0 = ((yi % L) + L) % L, x1 = (x0 + 1) % L, y1 = (y0 + 1) % L;
+  const p = a[y0 * L + x0], q = a[y0 * L + x1], r = a[y1 * L + x0], s = a[y1 * L + x1];
+  return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v;
 }
-// the glass plate and its cells (rounded tiles with gaps, the reference look), the emitters' ring band
+function fbm(a, L, x, y, oct) { let s = 0, w = .5, f = 1, n = 0; for (let k = 0; k < oct; k++) { s += w * vnoise(a, L, x * f + k * 17.3, y * f + k * 9.1); n += w; w *= .5; f *= 2.03; } return s / n; }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mkCanvas = (w, h) => { if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// the room's haze: smoke lit by the neon, in the scene's two colours (a small picture scaled up soft)
+function haze(T, seed, mini) {
+  const key = T.name + ':' + seed + (mini ? ':m' : ''); if (NOISE.has(key)) return NOISE.get(key);
+  const C = colOf[T.name], S = mini ? 64 : 160, L = 24, A = lattice(seed * 7919 + 13, L), B = lattice(seed * 104729 + 7, L);
+  const c = mkCanvas(S, S), cg = c.getContext('2d'), id = cg.createImageData(S, S), sc = 2.6 / S;
+  const cA = mix(C.accent, C.edge, .35), cB = mix(C.edge, C.ring, .5);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const x = i * sc, y = j * sc, wx = fbm(B, L, x + 3.1, y + 1.7, 3), wy = fbm(B, L, x + 8.3, y + 2.9, 3);
+    const n = fbm(A, L, x + wx * 2, y + wy * 2, 5), cl = sstep(.4, .8, n), k = (j * S + i) * 4, col = mix(cB, cA, sstep(.45, .7, wx));
+    id.data[k] = col[0]; id.data[k + 1] = col[1]; id.data[k + 2] = col[2]; id.data[k + 3] = Math.round(255 * cl * .5);
+  }
+  cg.putImageData(id, 0, 0);
+  if (NOISE.size > 24) NOISE.clear(); NOISE.set(key, c); return c;
+}
+// a fine grain (film): a small tile of noise used as a pattern at the screen's own pixels
+let GRAIN = null;
+function grain(g, x, y, w, h, a) {
+  if (!GRAIN) { const N = 128, c = mkCanvas(N, N), cg = c.getContext('2d'), id = cg.createImageData(N, N), R = prng(99);
+    for (let i = 0; i < N * N; i++) { const v = R() * 255; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } cg.putImageData(id, 0, 0); GRAIN = c; }
+  const pat = g.createPattern(GRAIN, 'repeat'); if (!pat) return;
+  try { const m = g.getTransform(); if (pat.setTransform && m.a > 0) pat.setTransform(new DOMMatrix().scale(1 / m.a)); } catch (e) {}
+  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.fillStyle = pat; g.fillRect(x, y, w, h); g.restore();
+}
+// brushed steel tinted by the scene, round a centre (an emitter's bezel): a conic sheen, as a lathe leaves it
+function steelCone(g, C, x, y, r) {
+  const base = mix(C.ring, [150, 160, 190], .35), hi = mix(base, WHITE, .62), lo = mix(base, [4, 4, 12], .62), md = mix(base, [4, 4, 12], .25);
+  if (!g.createConicGradient) { const l = g.createLinearGradient(x - r, y - r, x + r, y + r); l.addColorStop(0, rgb(hi)); l.addColorStop(.5, rgb(md)); l.addColorStop(1, rgb(lo)); return l; }
+  const b = g.createConicGradient(-Math.PI * .8, x, y);
+  [[0, hi], [.1, base], [.22, md], [.33, lo], [.44, md], [.52, mix(base, WHITE, .35)], [.6, base], [.72, lo], [.84, md], [.93, base], [1, hi]].forEach(([s, c]) => b.addColorStop(s, rgb(c)));
+  return b;
+}
+// a domed glass face: an inner shadow under the rim, light pooled at its bottom, a highlight on top, the rim catching light
+function glassShine(g, x, y, r, lit, tint) {
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+  const sh = g.createLinearGradient(x, y - r, x, y + r * .2); sh.addColorStop(0, `rgba(0,0,0,${lit ? .16 : .5})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2);
+  const pool = g.createRadialGradient(x, y + r * .95, 0, x, y + r * .95, r * 1.05); pool.addColorStop(0, rgb(tint, lit ? .45 : .38)); pool.addColorStop(1, rgb(tint, 0));
+  g.globalCompositeOperation = 'screen'; g.fillStyle = pool; g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over';
+  g.translate(x - r * .26, y - r * .42); g.rotate(-.42); g.scale(1, .5);
+  const sp = g.createRadialGradient(0, 0, 0, 0, 0, r * .5); sp.addColorStop(0, `rgba(255,255,255,${lit ? .62 : .4})`); sp.addColorStop(.55, `rgba(255,255,255,${lit ? .18 : .1})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sp; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill();
+  g.restore();
+  g.save(); const rim = g.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.6, 'rgba(255,255,255,0)'); rim.addColorStop(1, `rgba(255,255,255,${lit ? .5 : .28})`);
+  g.strokeStyle = rim; g.lineWidth = Math.max(.8, r * .06); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke(); g.restore();
+}
+
+// ------------------------------------------------------------------ the still panel
+// the room: deep night, a haze of smoke lit by the neon, out-of-focus neon lights far behind (soft discs, a few rings), a floor glow
+// under the plate, the corners darker, the grain of film
+function paintRoom(g, w, h, T, seed, opt) {
+  const C = colOf[T.name], R = prng(seed || 7), mini = !!(opt && opt.mini);
+  const lg = g.createLinearGradient(0, 0, w * .35, h);
+  lg.addColorStop(0, rgb(mix(C.bg, C.p0, .55))); lg.addColorStop(.55, rgb(C.bg)); lg.addColorStop(1, rgb(mix(C.bg, [0, 0, 0], .35)));
+  g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  // the haze
+  const hz = haze(T, (seed | 0) % 997, mini);
+  g.save(); g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = mini ? .5 : .62; g.drawImage(hz, 0, 0, w, h); g.restore();
+  // the far lights: soft discs of neon (a lens's bokeh), the larger the dimmer
+  const n = mini ? 5 : 16, D = Math.max(w, h), pal = [C.accent, mix(C.accent, C.edge, .5), hex(PAIR[(seed | 0) % PAIR.length]), C.ring];
+  g.save(); g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < n; i++) {
+    const x = R() * w, y = R() * h, r = D * (.018 + R() * R() * .07), c = pal[i % pal.length], a = .05 + R() * .1 * (1 - r / (D * .09));
+    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgb(c, a * .7)); rg.addColorStop(.72, rgb(c, a)); rg.addColorStop(.86, rgb(mix(c, WHITE, .2), a * 1.15)); rg.addColorStop(1, rgb(c, 0));
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  // two broad washes of the scene's light from the upper left and the lower right
+  [[.15, .05, C.accent, .1], [.9, .95, C.edge, .22]].forEach(([fx, fy, c, a]) => { const x = fx * w, y = fy * h, r = D * .75, rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgb(c, a)); rg.addColorStop(1, rgb(c, 0)); g.fillStyle = rg; g.fillRect(0, 0, w, h); });
+  g.restore();
+  const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .32, w / 2, h / 2, Math.hypot(w, h) * .62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,6,.45)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  if (!mini) grain(g, 0, 0, w, h, .06);
+}
+// the plate (dark anodised metal holding the emitters), the tray sunk into it and the glass cells in the tray
 function paintPlate(g, T, x0, y0, cw, W, H, opt) {
-  const C = colOf[T.name], mini = opt && opt.mini, bx = x0 - cw, by = y0 - cw, bw = cw * (W + 2), bh = cw * (H + 2);
+  // (a small board on a card is as finely made as the real one; only a thumbnail is simpler)
+  const C = colOf[T.name], mini = !!(opt && opt.mini) && cw < 22, bx = x0 - cw, by = y0 - cw, bw = cw * (W + 2), bh = cw * (H + 2);
+  const px = bx + cw * .08, py = by + cw * .08, pw = bw - cw * .16, ph = bh - cw * .16, pr = cw * .42;
   g.save();
-  // the outer plate (the emitters sit on it)
-  rr(g, bx + cw * .08, by + cw * .08, bw - cw * .16, bh - cw * .16, cw * .42);
-  const pg = g.createLinearGradient(bx, by, bx + bw * .3, by + bh); pg.addColorStop(0, rgb(C.p0)); pg.addColorStop(1, rgb(C.p1));
+  // the glow of the room's light under the plate, then its shadow
+  if (!mini) {
+    const fg = g.createRadialGradient(px + pw / 2, py + ph * .55, Math.min(pw, ph) * .3, px + pw / 2, py + ph * .55, Math.max(pw, ph) * .78);
+    fg.addColorStop(0, rgb(C.accent, .14)); fg.addColorStop(1, rgb(C.accent, 0)); g.fillStyle = fg; g.fillRect(px - pw * .3, py - ph * .3, pw * 1.6, ph * 1.6);
+    g.save(); g.shadowColor = 'rgba(0,0,6,.75)'; g.shadowBlur = cw * .9; g.shadowOffsetY = cw * .22; rr(g, px, py, pw, ph, pr); g.fillStyle = rgb(C.p1); g.fill(); g.restore();
+  }
+  // the metal: deep, a soft sheen from the upper left, brushed (grain)
+  rr(g, px, py, pw, ph, pr);
+  const pg = g.createLinearGradient(px, py, px + pw * .35, py + ph); pg.addColorStop(0, rgb(mix(C.p0, C.edge, .18))); pg.addColorStop(.5, rgb(C.p0)); pg.addColorStop(1, rgb(mix(C.p1, [0, 0, 0], .25)));
   g.fillStyle = pg; g.fill();
-  g.strokeStyle = rgb(C.edge, .9); g.lineWidth = Math.max(1, cw * .03); g.stroke();
-  // the inner tray under the cells
-  const pad = cw * .1; rr(g, x0 - pad, y0 - pad, cw * W + pad * 2, cw * H + pad * 2, cw * .22);
-  g.fillStyle = rgb(mix(C.p1, [0, 0, 0], .35)); g.fill(); g.strokeStyle = rgb(C.edge, .55); g.lineWidth = Math.max(1, cw * .02); g.stroke();
-  // the cells: glass tiles, a highlight on the upper edge
+  if (!mini) {
+    g.save(); rr(g, px, py, pw, ph, pr); g.clip();
+    const gl = g.createRadialGradient(px + pw * .22, py + ph * .08, 0, px + pw * .22, py + ph * .08, Math.max(pw, ph) * .85);
+    gl.addColorStop(0, rgb(mix(C.edge, WHITE, .25), .16)); gl.addColorStop(1, rgb(C.edge, 0)); g.fillStyle = gl; g.fillRect(px, py, pw, ph);
+    grain(g, px, py, pw, ph, .07);
+    g.restore();
+  }
+  // the bevel: the outer edge lit at the upper left, dark at the lower right; a thin neon trim just inside, softly glowing
+  const lit = (a, b) => { const q = g.createLinearGradient(px, py, px + pw, py + ph); q.addColorStop(0, a); q.addColorStop(.5, 'rgba(0,0,0,0)'); q.addColorStop(1, b); return q; };
+  const bv = Math.max(1, cw * (mini ? .03 : .035));
+  g.lineWidth = bv; g.strokeStyle = lit(`rgba(255,255,255,${mini ? .22 : .3})`, 'rgba(0,0,0,.55)'); rr(g, px + bv / 2, py + bv / 2, pw - bv, ph - bv, pr); g.stroke();
+  if (!mini) {
+    const t = cw * .13, tw = Math.max(1, cw * .02);
+    g.save(); g.shadowColor = rgb(C.accent, .8); g.shadowBlur = cw * .22 * (g.getTransform ? g.getTransform().a : 1);
+    g.strokeStyle = rgb(mix(C.accent, WHITE, .15), .42); g.lineWidth = tw; rr(g, px + t, py + t, pw - t * 2, ph - t * 2, pr - t); g.stroke(); g.restore();
+  } else { g.strokeStyle = rgb(C.edge, .8); g.lineWidth = Math.max(.6, cw * .025); rr(g, px + cw * .1, py + cw * .1, pw - cw * .2, ph - cw * .2, pr * .8); g.stroke(); }
+  // the tray sunk into the plate: darker, its upper edge in shadow and its lower lip lit
+  const pad = cw * .1, tx = x0 - pad, ty = y0 - pad, tw2 = cw * W + pad * 2, th = cw * H + pad * 2, trr = cw * .22;
+  rr(g, tx, ty, tw2, th, trr); g.fillStyle = rgb(mix(C.p1, [0, 0, 0], .45)); g.fill();
+  if (!mini) {
+    g.save(); rr(g, tx, ty, tw2, th, trr); g.clip();
+    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = cw * .3 * (g.getTransform ? g.getTransform().a : 1); g.shadowOffsetY = cw * .06 * (g.getTransform ? g.getTransform().a : 1);
+    g.strokeStyle = '#000'; g.lineWidth = cw; rr(g, tx - cw / 2, ty - cw / 2, tw2 + cw, th + cw, trr + cw / 2); g.stroke(); g.restore();
+    g.lineWidth = Math.max(1, cw * .02); g.strokeStyle = lit('rgba(0,0,0,.6)', rgb(mix(C.edge, WHITE, .3), .45)); rr(g, tx, ty, tw2, th, trr); g.stroke();
+  }
+  // the cells: smoked glass tiles
   const gap = Math.max(1, cw * (mini ? .07 : .075)), r = cw * .16;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = x0 + i * cw + gap, y = y0 + j * cw + gap, s = cw - gap * 2;
-    rr(g, x, y, s, s, r); const cg = g.createLinearGradient(x, y, x, y + s); cg.addColorStop(0, rgb(C.cell)); cg.addColorStop(1, rgb(C.cell2));
+    rr(g, x, y, s, s, r); const cg = g.createLinearGradient(x, y, x + s * .3, y + s); cg.addColorStop(0, rgb(mix(C.cell, C.edge, .12))); cg.addColorStop(1, rgb(C.cell2));
     g.fillStyle = cg; g.fill();
-    if (!mini) { g.strokeStyle = rgb(C.edge, .45); g.lineWidth = 1; g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(x + r, y + 1.2); g.lineTo(x + s - r, y + 1.2); g.stroke(); }
+    if (mini) continue;
+    g.save(); rr(g, x, y, s, s, r); g.clip();
+    // a sheen across the top, the scene's light pooled at the bottom, a diagonal reflection
+    const sh = g.createLinearGradient(x, y, x, y + s * .5); sh.addColorStop(0, 'rgba(255,255,255,.075)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x, y, s, s);
+    const pool = g.createRadialGradient(x + s / 2, y + s * 1.05, 0, x + s / 2, y + s * 1.05, s * .75); pool.addColorStop(0, rgb(C.accent, .07)); pool.addColorStop(1, rgb(C.accent, 0)); g.fillStyle = pool; g.fillRect(x, y, s, s);
+    const rf = g.createLinearGradient(x, y, x + s, y + s); rf.addColorStop(0, 'rgba(255,255,255,0)'); rf.addColorStop(.3, 'rgba(255,255,255,0)'); rf.addColorStop(.34, 'rgba(255,255,255,.035)'); rf.addColorStop(.5, 'rgba(255,255,255,.012)'); rf.addColorStop(.52, 'rgba(255,255,255,0)');
+    g.fillStyle = rf; g.fillRect(x, y, s, s);
+    g.restore();
+    // its rim: lit at the top, a dark edge at the bottom (the tile stands in the tray)
+    g.lineWidth = Math.max(1, cw * .016);
+    const rim = g.createLinearGradient(x, y, x, y + s); rim.addColorStop(0, rgb(mix(C.edge, WHITE, .35), .5)); rim.addColorStop(.5, rgb(C.edge, .22)); rim.addColorStop(1, 'rgba(0,0,0,.4)');
+    g.strokeStyle = rim; rr(g, x + .5, y + .5, s - 1, s - 1, r); g.stroke();
   }
+  if (!mini) grain(g, tx, ty, tw2, th, .05);
   g.restore();
 }
-// an unlit emitter: a dark lens in a ring, a small chevron pointing into the grid
+// an unlit emitter: a turned steel bezel in a socket, a dark domed lens, a chevron etched in the glass pointing into the grid
 function paintEmitter(g, T, x, y, r, side, opt) {
-  const C = colOf[T.name];
-  g.fillStyle = rgb(C.glass); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  g.strokeStyle = rgb(C.ring); g.lineWidth = Math.max(1, r * .14); g.beginPath(); g.arc(x, y, r * .92, 0, 7); g.stroke();
-  if (!(opt && opt.mini) && r > 7) {
+  const C = colOf[T.name], mini = !!(opt && opt.mini) && r < 8;
+  if (mini) {
+    const rg = g.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, rgb(mix(C.ring, WHITE, .35))); rg.addColorStop(1, rgb(mix(C.ring, [0, 0, 0], .35)));
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    const gg = g.createRadialGradient(x, y + r * .3, 0, x, y, r * .76); gg.addColorStop(0, rgb(mix(C.glass, C.accent, .2))); gg.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .4)));
+    g.fillStyle = gg; g.beginPath(); g.arc(x, y, r * .76, 0, 7); g.fill(); return;
+  }
+  const m = g.getTransform ? g.getTransform().a : 1;
+  g.save(); g.shadowColor = 'rgba(0,0,6,.6)'; g.shadowBlur = r * .5 * m; g.shadowOffsetY = r * .16 * m; g.fillStyle = rgb(mix(C.ring, [0, 0, 0], .5)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+  g.fillStyle = steelCone(g, C, x, y, r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (r > 7) {
+    const bv = g.createLinearGradient(x - r, y - r, x + r, y + r); bv.addColorStop(0, 'rgba(255,255,255,.6)'); bv.addColorStop(.45, 'rgba(255,255,255,0)'); bv.addColorStop(.55, 'rgba(0,0,0,0)'); bv.addColorStop(1, 'rgba(0,0,0,.5)');
+    g.strokeStyle = bv; g.lineWidth = Math.max(1, r * .07); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke();
+    const gv = g.createLinearGradient(x - r, y - r, x + r, y + r); gv.addColorStop(0, 'rgba(0,0,0,.75)'); gv.addColorStop(1, 'rgba(255,255,255,.45)');
+    g.strokeStyle = gv; g.lineWidth = Math.max(1, r * .06); g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.stroke();
+  }
+  const gr = r * .74, gl = g.createRadialGradient(x, y + gr * .35, gr * .05, x, y, gr);
+  gl.addColorStop(0, rgb(mix(C.glass, C.accent, .16))); gl.addColorStop(.7, rgb(C.glass)); gl.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .5)));
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, gr, 0, 7); g.fill();
+  if (r > 7) {
+    glassShine(g, x, y, gr, false, C.accent);
     const a = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side];
-    g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = rgb(mix(C.ring, C.accent, .35), .8); g.lineWidth = Math.max(1, r * .12); g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(-r * .14, -r * .28); g.lineTo(r * .16, 0); g.lineTo(-r * .14, r * .28); g.stroke(); g.restore();
+    g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = Math.max(1, r * .12); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = rgb(C.accent, .7); g.shadowBlur = r * .35 * m; g.strokeStyle = rgb(mix(C.ring, C.accent, .45), .78);
+    g.beginPath(); g.moveTo(-r * .12, -r * .26); g.lineTo(r * .16, 0); g.lineTo(-r * .12, r * .26); g.stroke(); g.restore();
   }
 }
 
@@ -157,7 +311,14 @@ function create(cv, opts) {
   const scv = document.createElement('canvas'); scv.className = 'nm-panel'; scv.setAttribute('aria-hidden', 'true');
   const par = cv.parentNode; if (par) { if (getComputedStyle(par).position === 'static') par.style.position = 'relative'; par.insertBefore(scv, cv); }
   scv.style.cssText = 'position:absolute;pointer-events:none;border-radius:inherit';
-  const placeS = () => { scv.style.left = cv.offsetLeft + 'px'; scv.style.top = cv.offsetTop + 'px'; scv.style.width = cv.offsetWidth + 'px'; scv.style.height = cv.offsetHeight + 'px'; };
+  // the bloom (2026-12-09 ユーザー「ネオンはもっとブラー感のあるライトに」): under the moving layer, a small canvas holding that layer's
+  // light blurred (halved again and again, the halves added back up), stretched to the board's size and laid on with 'screen' —
+  // light only spills, dark never stains. Every browser (no canvas filters needed).
+  const bcv = document.createElement('canvas'); bcv.className = 'nm-bloom'; bcv.setAttribute('aria-hidden', 'true');
+  bcv.style.cssText = 'position:absolute;pointer-events:none;border-radius:inherit;mix-blend-mode:screen';
+  if (par) par.insertBefore(bcv, cv);
+  g.__bloom = true;
+  const placeS = () => { for (const c of [scv, bcv]) { c.style.left = cv.offsetLeft + 'px'; c.style.top = cv.offsetTop + 'px'; c.style.width = cv.offsetWidth + 'px'; c.style.height = cv.offsetHeight + 'px'; } };
   if (getComputedStyle(cv).position === 'static') cv.style.position = 'relative';
   let T = SCENES[opts.theme] || SCENES.cyan, P = null, st = null;
   let W = 0, H = 0, dpr = 1, cell = 40, ox = 0, oy = 0, lr = 12;
@@ -175,7 +336,7 @@ function create(cv, opts) {
     const R0 = cv.getBoundingClientRect(); W = R0.width; H = R0.height;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    placeS(); scv.width = cv.width; scv.height = cv.height;
+    placeS(); scv.width = cv.width; scv.height = cv.height; BL = null;
     if (!P || W < 24 || H < 24) return;
     layout.n = (layout.n || 0) + 1;
     const gw = P.W + 2 + (P.split ? .5 : 0), gh = P.H + 2 + (P.split ? .5 : 0);
@@ -191,6 +352,7 @@ function create(cv, opts) {
     ox = Math.round((W - cell * P.W) / 2); oy = Math.round(top + (H - top - bot - cell * gh) / 2 + cell * (gh - P.H) / 2);
     lr = cell * .34;
     paint();
+    if (opts.onLayout) opts.onLayout();
   }
   function paint() {
     const sg = scv.getContext('2d'); sg.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -236,15 +398,6 @@ function create(cv, opts) {
     if (!P) return;
     const tn = now(); let busy = false; const HQ = hq();
     const C = colOf[T.name];
-    // the guide light (under the pieces)
-    if (guideOn() && !reveal && st.shots.length) {
-      g.save(); g.setLineDash([cell * .1, cell * .09]); g.lineDashOffset = -(tn / 60) % (cell * .19);
-      for (const G of guide()) { const col = shotCol(G.s, 0);
-        for (const e of G.r.edges) { const cc = P.colour ? COL[e[4]] : col; g.strokeStyle = rgb(cc, G.same ? .55 : .38); g.lineWidth = Math.max(1.2, cell * .035); edgePath(e, 1)(g); g.stroke(); }
-      }
-      g.restore();
-      if (!opts.mini && st.shots.length) busy = busy || opts.guideAnim !== false;
-    }
     // the reveal: the true pieces glow in, then every fired laser along its true way
     if (reveal) { const f = (tn - reveal.t0) / reveal.dur; if (f < 1) busy = true; drawReveal(clamp(f, 0, 1), tn); }
     // the hint: a cell or an emitter in a breathing ring of the scene's neon
@@ -259,6 +412,28 @@ function create(cv, opts) {
       const [x, y] = cellXY(c), t0 = pops.get('c' + c), f = t0 ? clamp((tn - t0) / 280, 0, 1) : 1; if (f < 1) busy = true;
       drawPiece(g, m, x, y, cell, { mark: true, t: f, hq: HQ, a: reveal ? .4 : 1 });
     }
+    // the lasers in flight
+    for (let i = flights.length - 1; i >= 0; i--) { const F = flights[i], el = tn - F.t0; busy = true; if (!drawFlight(F, el)) flights.splice(i, 1); }
+    for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i], f = (tn - e.t0) / e.dur; if (f < 0) { busy = true; continue; } if (f >= 1) { fx.splice(i, 1); continue; } busy = true; e.draw(f); }
+    // the lit emitters' halo (it blooms with the light; the lens itself is drawn sharp after)
+    for (let p = 0; p < P.NP; p++) { const L = lampOf(p); if (!L) continue; const m = L.inn || L.outs[0], [x, y] = portXY(p);
+      const col = L.inn ? (!m.outs.length ? (P.colour ? COL[0] : hex('#ff6a5c')) : P.colour ? COL[0] : shotCol(m)) : (P.colour ? COL[m.outs.find(o => o[0] === p)[1]] : shotCol(m));
+      glowDot(g, x, y, lr * 1.25, col, .55); }
+    // the light so far blooms (under this layer: the lines stay sharp, their glow spreads into the glass); the emitters' answers
+    // and the press feedback are drawn after it, so their numbers stay crisp
+    // (only when the light changed: the guide's marching dashes alone, drawn after it, do not redo it)
+    let mh = 0; for (let i = 0; i < st.marks.length; i++) mh = (mh * 31 + st.marks[i]) | 0;
+    const bk = (layout.n | 0) + ':' + mh + ':' + st.shots.length + ':' + (reveal ? 1 : 0) + ':' + T.name;
+    if (busy || bk !== bloom.k) { bloom.k = bk; bloom(); }
+    // the guide light: drawn after the bloom (a helper, not a light: it does not glow) and under everything already drawn
+    if (guideOn() && !reveal && st.shots.length) {
+      g.save(); g.globalCompositeOperation = 'destination-over'; g.setLineDash([cell * .1, cell * .09]); g.lineDashOffset = -(tn / 60) % (cell * .19);
+      for (const G of guide()) { const col = shotCol(G.s, 0);
+        for (const e of G.r.edges) { const cc = P.colour ? COL[e[4]] : col; g.strokeStyle = rgb(cc, G.same ? .55 : .38); g.lineWidth = Math.max(1.2, cell * .035); edgePath(e, 1)(g); g.stroke(); }
+      }
+      g.restore();
+      if (!opts.mini && st.shots.length) busy = busy || opts.guideAnim !== false;
+    }
     // the press feedback on a cell
     if (press && press.c >= 0 && !press.moved) { const [x, y] = cellXY(press.c); g.fillStyle = rgb(C.accent, .08); rr(g, x - cell * .42, y - cell * .42, cell * .84, cell * .84, cell * .15); g.fill(); }
     // the emitters' answers
@@ -269,10 +444,23 @@ function create(cv, opts) {
       const t0 = pops.get(p), f = t0 ? clamp((tn - t0) / 360, 0, 1) : 1; if (f < 1 || (t0 && tn - t0 < 900)) busy = true;
       drawAnswer(p, x, y, L, f, t0 ? tn - t0 : 1e9);
     }
-    // the lasers in flight
-    for (let i = flights.length - 1; i >= 0; i--) { const F = flights[i], el = tn - F.t0; busy = true; if (!drawFlight(F, el)) flights.splice(i, 1); }
-    for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i], f = (tn - e.t0) / e.dur; if (f < 0) { busy = true; continue; } if (f >= 1) { fx.splice(i, 1); continue; } busy = true; e.draw(f); }
     if (busy) loop();
+  }
+  // the bloom pass: cv → ½ → ¼ (the bloom canvas's own size) → ⅛ → 1/16 → 1/32, then each level added into the one above it, so the
+  // widest glow is the softest
+  let BL = null;
+  function bloom() {
+    const w0 = cv.width, h0 = cv.height; if (w0 < 16 || h0 < 16) return;
+    if (!BL) { BL = []; let w = w0, h = h0; for (let i = 0; i < 5; i++) { w = Math.max(1, Math.ceil(w / 2)); h = Math.max(1, Math.ceil(h / 2)); BL.push(i === 1 ? null : mkCanvas(w, h)); if (i === 1) { bcv.width = w; bcv.height = h; } } BL[1] = mkCanvas(bcv.width, bcv.height); }
+    let src = cv;
+    for (const c of BL) { const x = c.getContext('2d'); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.drawImage(src, 0, 0, c.width, c.height); src = c; }
+    for (let i = BL.length - 1; i >= 3; i--) { const x = BL[i - 1].getContext('2d'); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .9; x.drawImage(BL[i], 0, 0, BL[i - 1].width, BL[i - 1].height); }
+    const b = bcv.getContext('2d'), k = opts.mini ? .8 : 1;
+    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.fillStyle = '#000'; b.fillRect(0, 0, bcv.width, bcv.height);
+    b.globalCompositeOperation = 'lighter'; b.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in b) b.imageSmoothingQuality = 'high';
+    b.globalAlpha = .6 * k; b.drawImage(BL[1], 0, 0);
+    b.globalAlpha = .85 * k; b.drawImage(BL[2], 0, 0, bcv.width, bcv.height);
+    b.globalAlpha = .4 * k; b.drawImage(BL[3], 0, 0, bcv.width, bcv.height);
   }
   function loop() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
   const kick = () => loop();
@@ -282,8 +470,12 @@ function create(cv, opts) {
   function badge(x, y, r, col, label, o) {
     o = o || {};
     if (o.glow) glowDot(g, x, y, r * 2.2, col, o.glow);
-    g.fillStyle = o.fill ? rgb(col) : rgb([10, 12, 26], .92); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    // a lit lens: lit from inside in its colour (a hot middle), or dark glass in a ring of its neon; domed glass over it
+    if (o.fill) { const fg = g.createRadialGradient(x, y + r * .15, 0, x, y, r); fg.addColorStop(0, rgb(mix(col, WHITE, .55))); fg.addColorStop(.6, rgb(col)); fg.addColorStop(1, rgb(mix(col, [0, 0, 0], .25))); g.fillStyle = fg; }
+    else { const fg = g.createRadialGradient(x, y + r * .4, 0, x, y, r); fg.addColorStop(0, rgb(mix([10, 12, 26], col, .28), .95)); fg.addColorStop(1, rgb([8, 9, 20], .94)); g.fillStyle = fg; }
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
     g.strokeStyle = rgb(mix(col, WHITE, .3)); g.lineWidth = Math.max(1.2, r * .16); g.beginPath(); g.arc(x, y, r * .9, 0, 7); g.stroke();
+    if (r > 9) glassShine(g, x, y, r * .82, true, o.fill ? WHITE : col);
     if (label === 'H') {   // swallowed: a small dark cube
       const h = r * .42; g.fillStyle = '#05060c'; rr(g, x - h, y - h, h * 2, h * 2, h * .3); g.fill(); g.strokeStyle = rgb(col, .9); g.lineWidth = Math.max(1, r * .1); g.stroke();
     } else if (label != null && r > 5) {
@@ -315,15 +507,25 @@ function create(cv, opts) {
   }
   // a laser on its way: from the emitter to the grid's edge, a ripple of light through the glass (the same whatever the way: no
   // clue in it), then out at every exit together — or, swallowed, a fizzle at the edge
-  const FL_IN = 300, FL_GAP = 300, FL_OUT = 320;
+  // a shot (2026-12-09 ユーザー「ルールコース、線が中途半端にしか表示されません」): the beam runs from the emitter right to the glass's
+  // edge and flares there as it goes in; it stays lit while the light crosses the box (hidden: that is the puzzle) and comes out at
+  // the far emitters; then both ends stay lit together for a moment, so a shot reads as one line in and out, and fade together
+  const FL_IN = 300, FL_GAP = 300, FL_OUT = 320, FL_HOLD = 650, FL_FADE = 380;
   function drawFlight(F, el) {
     const C = colOf[T.name], HQ = hq();
-    const beam = (p, f, outward, col) => {
-      const [x, y] = portXY(p), [vx, vy] = outV(p), dx = -vx, dy = -vy, L = cell * .62;
+    // f: how far the beam has run (0 → 1); a: its strength (fading at the end). L reaches the glass's edge (the emitter is a cell out)
+    const beam = (p, f, outward, col, a) => {
+      a = a == null ? 1 : a;
+      const [x, y] = portXY(p), [vx, vy] = outV(p), dx = -vx, dy = -vy, L = cell * .56;
       const head = outward ? 1 - f : f, tail = outward ? 1 : 0;
       const ax = x + dx * L * Math.min(head, tail), ay = y + dy * L * Math.min(head, tail), bx = x + dx * L * Math.max(head, tail), by = y + dy * L * Math.max(head, tail);
-      neon(g, gg => { gg.beginPath(); gg.moveTo(ax, ay); gg.lineTo(bx, by); }, col, Math.max(1.6, cell * .045), 1, HQ);
-      glowDot(g, x + dx * L * head, y + dy * L * head, cell * .28, col, .7);
+      g.save(); g.globalAlpha = a;
+      neon(g, gg => { gg.beginPath(); gg.moveTo(ax, ay); gg.lineTo(bx, by); }, col, Math.max(1.6, cell * .05), 1, HQ);
+      // the head while it runs; once it reaches the glass, a flare where the light goes in (or comes out)
+      if (f < 1) glowDot(g, x + dx * L * head, y + dy * L * head, cell * .28, col, .7);
+      else { glowDot(g, x + dx * L, y + dy * L, cell * .34, col, .55); glowDot(g, x + dx * L, y + dy * L, cell * .12, WHITE, .5); }
+      glowDot(g, x, y, cell * .3, col, .35);
+      g.restore();
     };
     const inCol = P.colour ? COL[0] : F.col;
     if (el < FL_IN) { beam(F.p, el / FL_IN, false, inCol); return true; }
@@ -339,13 +541,16 @@ function create(cv, opts) {
     }
     if (!F.outs.length) {
       if (el < FL_IN + FL_GAP + 420) { const f = (el - FL_IN - FL_GAP) / 420, [x, y] = portXY(F.p), [vx, vy] = outV(F.p), ex = x - vx * cell * .62, ey = y - vy * cell * .62;
+        beam(F.p, 1, false, inCol, 1 - f * f);
         g.save(); g.globalAlpha = 1 - f; const Rr = prng(F.p * 13 + 5); g.strokeStyle = rgb(inCol, .9); g.lineWidth = Math.max(1, cell * .025); g.lineCap = 'round';
         for (let i = 0; i < 7; i++) { const a = Rr() * 6.28, d0 = cell * .08 * f, d1 = d0 + cell * (.1 + Rr() * .22) * (1 - f * .4); g.beginPath(); g.moveTo(ex + Math.cos(a) * d0, ey + Math.sin(a) * d0); g.lineTo(ex + Math.cos(a) * d1, ey + Math.sin(a) * d1); g.stroke(); }
         g.restore(); return true; }
       return false;
     }
-    if (el < FL_IN + FL_GAP + FL_OUT) { const f = (el - FL_IN - FL_GAP) / FL_OUT; F.outs.forEach(o => beam(o[0], f, true, P.colour ? COL[o[1]] : F.col)); return true; }
-    if (el < FL_IN + FL_GAP + FL_OUT + 260) { const f = (el - FL_IN - FL_GAP - FL_OUT) / 260; F.outs.forEach(o => { const [x, y] = portXY(o[0]); glowDot(g, x, y, lr * (1.2 + f), P.colour ? COL[o[1]] : F.col, .6 * (1 - f)); }); return true; }
+    const oc = o => P.colour ? COL[o[1]] : F.col, T1 = FL_IN + FL_GAP + FL_OUT, T2 = T1 + FL_HOLD;
+    if (el < T1) { const f = (el - FL_IN - FL_GAP) / FL_OUT; beam(F.p, 1, false, inCol); F.outs.forEach(o => beam(o[0], f, true, oc(o))); return true; }
+    if (el < T2) { const f = (el - T1) / FL_HOLD; beam(F.p, 1, false, inCol); F.outs.forEach(o => { beam(o[0], 1, true, oc(o)); if (f < .45) { const [x, y] = portXY(o[0]); glowDot(g, x, y, lr * (1.2 + f * 2), oc(o), .6 * (1 - f / .45)); } }); return true; }
+    if (el < T2 + FL_FADE) { const a = 1 - (el - T2) / FL_FADE; beam(F.p, 1, false, inCol, a * a); F.outs.forEach(o => beam(o[0], 1, true, oc(o), a * a)); return true; }
     return false;
   }
   // the reveal: the pieces light up one by one, then every fired laser runs its true way (all of them together, step by step)
@@ -355,14 +560,20 @@ function create(cv, opts) {
     const lf = clamp((f - .22) / .7, 0, 1); if (lf <= 0) { if (f >= 1 && !R.done) { R.done = true; if (R.cb) setTimeout(R.cb, 0); } return; }
     const T0 = lf * (R.maxT + 1);
     // the glass the light runs through warms up (a faint tint of the cells crossed)
+    // (once per cell, however many lasers cross it)
+    const warm = new Map();
     R.paths.forEach(pt => { for (const e of pt.edges) { const u = clamp(T0 - e[5] - .5, 0, 1); if (u <= 0 || e[2] < 0 || e[3] < 0 || e[2] >= P.W || e[3] >= P.H) continue;
-      const cc = P.colour ? COL[e[4]] : pt.col, [x, y] = gridXY(e[2], e[3]); g.fillStyle = rgb(cc, .07 * u); rr(g, x - cell * .43, y - cell * .43, cell * .86, cell * .86, cell * .16); g.fill(); } });
+      const k = e[3] * P.W + e[2], o = warm.get(k); if (!o || o[1] < u) warm.set(k, [P.colour ? COL[e[4]] : pt.col, u]); } });
+    warm.forEach(([cc, u], k) => { const [x, y] = gridXY(k % P.W, Math.floor(k / P.W)); g.fillStyle = rgb(cc, .05 * u); rr(g, x - cell * .43, y - cell * .43, cell * .86, cell * .86, cell * .16); g.fill(); });
+    // every lit stretch of one colour as one path (one stroke: where the lasers cross or turn, the light does not pile up)
+    const grp = new Map(), heads = [];
     R.paths.forEach(pt => {
-      const col = pt.col;
-      for (const e of pt.edges) { const u = clamp(T0 - e[5], 0, 1); if (u <= 0) continue; const cc = P.colour ? COL[e[4]] : col;
-        neon(g, edgePath(e, ease.out2(u)), cc, Math.max(1.4, cell * .045), .95, HQ, 'butt');
-        if (u < 1) { const [ax, ay] = gridXY(e[0], e[1]), [bx, by] = gridXY(e[2], e[3]), k = ease.out2(u); glowDot(g, ax + (bx - ax) * k, ay + (by - ay) * k, cell * .3, cc, .8); } }
+      for (const e of pt.edges) { const u = clamp(T0 - e[5], 0, 1); if (u <= 0) continue; const cc = P.colour ? COL[e[4]] : pt.col, key = cc.join();
+        if (!grp.has(key)) grp.set(key, { cc, s: [] }); grp.get(key).s.push([e, ease.out2(u)]);
+        if (u < 1) { const [ax, ay] = gridXY(e[0], e[1]), [bx, by] = gridXY(e[2], e[3]), k = ease.out2(u); heads.push([ax + (bx - ax) * k, ay + (by - ay) * k, cc]); } }
     });
+    grp.forEach(({ cc, s }) => neon(g, gg => { gg.beginPath(); for (const [e, k] of s) { const [ax, ay] = gridXY(e[0], e[1]), [bx, by] = gridXY(e[2], e[3]); gg.moveTo(ax, ay); gg.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); } }, cc, Math.max(1.4, cell * .045), .95, HQ));
+    heads.forEach(([x, y, cc]) => glowDot(g, x, y, cell * .26, cc, .55));
     // the pieces again, over the light (the light seems to strike them)
     P.A.forEach(([c, v]) => { const [x, y] = cellXY(c); if (pf >= 1) drawPiece(g, v, x, y, cell, { hq: HQ }); });
     if (f >= 1 && !R.done) { R.done = true; if (R.cb) setTimeout(R.cb, 0); }
@@ -471,8 +682,8 @@ function create(cv, opts) {
     setPalette() {}, resize: () => layout(), redraw: () => { guideC = null; kick(); },
     frameFor(p, aw, ah, cap) { fixCap = cap; framedOn = true; const ex = p.split ? .5 : 0, c = Math.min(aw / (p.W + 2 + ex), ah / (p.H + 2 + ex), cap); return { cell: c, w: Math.floor(c * (p.W + 2 + ex)), h: Math.floor(c * (p.H + 2 + ex)) }; },
     unframe() { fixCap = 0; framedOn = false; },
-    destroy() { if (ro) ro.disconnect(); scv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
-    get state() { return st; }, get puzzle() { return P; }, get penActive() { return !!press; }, get cleared() { return cleared; }, get busy() { return lockIn || flights.length > 0; },
+    destroy() { if (ro) ro.disconnect(); scv.remove(); bcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
+    get state() { return st; }, get puzzle() { return P; }, get penActive() { return !!press; }, get cleared() { return cleared; }, get busy() { const tn = now(); return lockIn || flights.some(F => tn - F.t0 < FL_IN + FL_GAP + FL_OUT); },
     picked: () => { pickT = ++tick; }, marked: placed, placedOf, lampOf: p => lampOf(p), guide: () => guide(),
     cellXY: c => { const R0 = cv.getBoundingClientRect(), [x, y] = cellXY(c); return [R0.left + x, R0.top + y]; },
     portXY: p => { const R0 = cv.getBoundingClientRect(), [x, y] = portXY(p); return [R0.left + x, R0.top + y]; },
@@ -511,8 +722,10 @@ function thumb(cv, P, scene, o) {
   if (ink >= 1) {
     // the lasers of the CPU's probe (or a few), then the pieces
     const ports = (P.J && P.J.o && P.J.o.length ? P.J.o : [0, P.W, P.W + P.H]).slice(0, 4);
+    const grp = new Map();
     ports.forEach((p, i) => { const r = HE.fire(P, p, null, true), col = hex(PAIR[i % PAIR.length]);
-      r.edges.forEach(e => neon(g, gg => { gg.beginPath(); gg.moveTo(ox + (e[0] + .5) * cell, oy + (e[1] + .5) * cell); gg.lineTo(ox + (e[2] + .5) * cell, oy + (e[3] + .5) * cell); }, P.colour ? COL[e[4]] : col, Math.max(.8, cell * .05), .85, false)); });
+      r.edges.forEach(e => { const cc = P.colour ? COL[e[4]] : col, key = cc.join(); if (!grp.has(key)) grp.set(key, { cc, s: [] }); grp.get(key).s.push(e); }); });
+    grp.forEach(({ cc, s }) => neon(g, gg => { gg.beginPath(); for (const e of s) { gg.moveTo(ox + (e[0] + .5) * cell, oy + (e[1] + .5) * cell); gg.lineTo(ox + (e[2] + .5) * cell, oy + (e[3] + .5) * cell); } }, cc, Math.max(.8, cell * .05), .85, false));
     P.A.forEach(([c, v]) => drawPiece(g, v, ox + (c % P.W + .5) * cell, oy + (Math.floor(c / P.W) + .5) * cell, cell, {}));
   } else if (o.q !== false && cell > 6) {
     const cx = ox + P.W * cell / 2, cy = oy + P.H * cell / 2, rg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(P.W, P.H) * cell * .5);
@@ -525,7 +738,10 @@ function thumb(cv, P, scene, o) {
 const PALETTES = SC_ORDER.map(k => ({ k }));
 const palOfStage = g => SC_ORDER.indexOf(sceneOf(g));
 const palOfDaily = (d, k) => { let h = 7; for (const c of d + k) h = (h * 31 + c.charCodeAt(0)) % 100003; return h % SC_ORDER.length; };
-function stops(_, k) { const C = colOf[SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.p0, C.edge, mix(C.accent, C.edge, .35), C.accent]; }
+// k: a palette's number, or the key of a scene (a skin's room, added with addScene)
+function stops(_, k) { const C = colOf[typeof k === 'string' && colOf[k] ? k : SC_ORDER[(k | 0) % SC_ORDER.length]]; return [C.p0, C.edge, mix(C.accent, C.edge, .35), C.accent]; }
 function journey(_, k) { const S = stops(_, k), out = []; for (let i = 0; i <= 64; i++) { const f = i / 64 * 3, j = Math.min(2, Math.floor(f)); out.push(mix(S[j], S[j + 1], f - j)); } return out; }
-window.NeonMirrorBoard = { create, thumb, drawPiece, neon, SCENES, SC_ORDER, sceneOf, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, COLORS, paintRoom, paintPlate, paintEmitter, colOf };
+// a skin's room (skins.js NMSkins.scene): kept with the six rooms under its own key, so the boards, thumbnails and chips can use it
+function addScene(S) { if (!S || !S.name) return null; if (!SCENES[S.name]) { SCENES[S.name] = S; colOf[S.name] = {}; for (const c in S) if (typeof S[c] === 'string' && S[c][0] === '#') colOf[S.name][c] = hex(S[c]); } return S.name; }
+window.NeonMirrorBoard = { create, thumb, drawPiece, neon, SCENES, SC_ORDER, sceneOf, addScene, PALETTES, palOfStage, palOfDaily, stops, journey, PAIR, COLORS, paintRoom, paintPlate, paintEmitter, colOf };
 })();

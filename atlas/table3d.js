@@ -1028,7 +1028,9 @@
       const C = (x, y) => [(x - (N - 1) / 2) * u, (y - (N - 1) / 2) * u];
       const portXY = p => p < N ? [C(p, 0)[0], -LR] : p < 2 * N ? [LR, C(0, p - N)[1]] : p < 3 * N ? [C(N - 1 - (p - 2 * N), 0)[0], LR] : [-LR, C(0, N - 1 - (p - 3 * N))[1]];
       // a beam's points in cell units, the emitters just outside the grid (−1 or 6) → onto the emitters' line
-      const P2 = ([x, y]) => { const [a, b] = C(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y))); return [x < 0 ? -LR : x >= N ? LR : a, y < 0 ? -LR : y >= N ? LR : b]; };
+      // (2026-12-09 ユーザー「数字ボタンの上にレーザーが乗っているように見えるので、ボタンからレーザーが出ているような感じに」): an end at an emitter
+      // stops at the button's side that faces the box, so the beam comes out of the button (low, at the height of its lit body)
+      const PE = .4, P2 = ([x, y]) => { const [a, b] = C(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y))); return [x < 0 ? -LR + PE : x >= N ? LR - PE : a, y < 0 ? -LR + PE : y >= N ? LR - PE : b]; };
       // the emitters: port → [shot number, 'in' | colour out (0 white, 1 pink)]
       const RES = { 18: [1, 'in'], 1: [1, 0], 10: [1, 0], 13: [2, 'in'], 4: [2, 0], 15: [3, 'in'], 16: [3, 1], 11: [4, 'in'], 2: [4, 1], 0: [5, 'in'], 17: [5, 0], 3: [6, 'in'], 14: [6, 0], 5: [7, 'in'], 7: [7, 0] };
       const COL = ['#f2f7ff', '#ff4fc8'];
@@ -1053,9 +1055,11 @@
       [[11, 2], [25, 4], [31, 1], [32, 10]].forEach(([c, v]) => piece(c, v));
       // the beams (the game's own traces, in cell units): white, and pink after the pink mirror
       const RAYS = [[0, [[-1, 5], [1, 5], [1, -1]]], [0, [[1, 4], [6, 4]]], [0, [[4, 6], [4, -1]]], [0, [[2, 6], [2, 5]]], [1, [[2, 5], [1, 5], [1, 6]]], [0, [[6, 5], [2, 5]]], [1, [[2, 5], [2, -1]]], [0, [[0, -1], [0, 6]]], [0, [[3, -1], [3, 6]]], [0, [[5, -1], [5, 1], [6, 1]]]];
-      const beamM = [glowM(0xf2f7ff, 0xcfe0ff, 1.3), glowM(0xff8ad8, 0xff1fb0, 1.6)], haloM = [0x9fc8ff, 0xff1fb0].map(c => M({ color: c, emissive: c, emissiveIntensity: .9, transparent: true, opacity: .26, roughness: .5, depthWrite: false })), Y = .78;
+      const beamM = [glowM(0xf2f7ff, 0xcfe0ff, 1.3), glowM(0xff8ad8, 0xff1fb0, 1.6)], haloM = [0x9fc8ff, 0xff1fb0].map(c => M({ color: c, emissive: c, emissiveIntensity: .9, transparent: true, opacity: .22, roughness: .5, depthWrite: false })), Y = .52;
       RAYS.forEach(([k, pts]) => { const q = pts.map(P2);
-        for (let i = 0; i < q.length - 1; i++) { const [x0, z0] = q[i], [x1, z1] = q[i + 1]; tube(x0, z0, x1, z1, Y, .055, beamM[k]); tube(x0, z0, x1, z1, Y, .13, haloM[k]); }
+        for (let i = 0; i < q.length - 1; i++) { const [x0, z0] = q[i], [x1, z1] = q[i + 1]; tube(x0, z0, x1, z1, Y, .05, beamM[k]); tube(x0, z0, x1, z1, Y, .1, haloM[k]); }
+        // where it leaves the button: a small glowing mouth on the button's side
+        [q[0], q[q.length - 1]].forEach(([x, z]) => { const m = mesh(new TT.SphereGeometry(.1, 16, 12), haloM[k], x, Y, z); m.castShadow = false; g.add(m); });
         q.slice(1, -1).forEach(([x, z]) => { const kn = mesh(new TT.SphereGeometry(.08, 16, 12), beamM[k], x, Y, z); kn.castShadow = false; g.add(kn); }); });
       return g;
     },
