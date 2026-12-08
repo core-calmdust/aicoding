@@ -140,6 +140,7 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
     - 巣の盤を途中から再開すると、空きマスを二重に数え、12〜30マス早くクリアになるおそれがあった。app.js の再開処理で、開いていないマスだけ数える。
   - 2 巣の13〜20章を「達人の盤」としてまとめる見せ方：作らない。難しさが頭打ちのため（ユーザー判断 2026-12-06「難易度的に無理なら作らないでOK」）。
 - 3D卓の飾りの盤、ヒストリア。大百科のアイコン（icons3d.js・images/atlas/mines.webp）は別担当が森のモチーフで作り直し中（触らない）。
+- オリジナル扱い（2026-12-08 ユーザー「はちみつもオリジナル扱いでOK」）：トップの tags と大百科（shared/atlas.js）に original。
 - ランキングの DB ルールの公開（ユーザー作業）。
 
 - **今日の問題のランキングは1回目だけ**（2026-12-07 ユーザー「今日の問題のランキングは1回目だけ登録できる（2回目以降は無効、全てのゲーム）」）：その日の最初のクリアのタイムだけを登録する（online.js `putDaily` は記録があれば書かない、ルールも `!data.exists()`）。端末の記録は `t`＝ベスト（画面の表示用）、`f`＝1回目のタイム（ランキングに出す値）。
@@ -185,3 +186,7 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
 - トップページの絵 `images/mines.webp`（1200×900）を六角形の巣のプレイ画面に撮り直した（章7-5、安全なマスの約2/3を手筋どおりに開けた途中、PC 800×600 ×1.5）。大百科の一覧の絵 `atlas/shots/mines.webp` はそこから `node tools/shots.js mines`（`fy .531・zoom .655`）。面数を最新に：巣600＋クラシック600＋変わり種150＝1350（トップの facts・説明文、台帳の total.pz と pzMax）、タグに variants。
+
+## ヒストリア（2026-12-08）
+
+- `atlas/historia/{s,14言語}/mines.json`（生成元 `mines/tools/historia-src.py`）。案内はハチ（av/bee-2）。図は `hive` 型（六角の巣、数字は生成時に計算）。

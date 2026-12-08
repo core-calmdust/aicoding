@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 37;                     // data version (bump when historia/*.json change)
+  const V = 38;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { hearts: 'av/joker-3', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -68,7 +68,7 @@
 
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
-  const IDS = new Set('golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1134,6 +1134,51 @@
       if (s.ball) { const [x, y] = C(s.ball[0], s.ball[1]); body += piece(x, y + 3, 'w', null, 4.6, null, dd + 700); }
       (s.arrows || []).forEach(([c1, r1, c2, r2], i) => { const [x1, y1] = C(c1, r1), [x2, y2] = C(c2, r2);
         body += `<path class="ar" pathLength="1" style="--d:${dd + 1000 + i * 350}ms" d="M${x1.toFixed(1)} ${(y1 - 6).toFixed(1)}Q${((x1 + x2) / 2 + 14).toFixed(1)} ${((y1 + y2) / 2).toFixed(1)} ${x2.toFixed(1)} ${(y2 + 8).toFixed(1)}" marker-end="url(#hsArr2)"/>`; });
+    } else if (T === 'hive') {   // はちみつスイーパー (2026-12-07): a honeycomb of pointed-top cells (odd rows half a cell right) on a honey-wood tray —
+      // s.c = ["x,y,v"]: v a number 0–6 (opened, in the order given), b a hidden bee (a wax cap; s.bee = the one that wakes), f a flower on a cap, c a closed cap
+      const r = 15, hw = r * Math.sqrt(3), n = s.w || 7, m = s.h || 6; W = n * hw + hw / 2 + PD * 2; H = (m - 1) * r * 1.5 + r * 2 + PD * 2;
+      const cx = (i, j) => PD + hw / 2 + i * hw + (j % 2 ? hw / 2 : 0), cy = j => PD + r + j * r * 1.5;
+      const hexP = (x, y, k) => [0, 1, 2, 3, 4, 5].map(q => { const a = Math.PI / 3 * q - Math.PI / 2; return (x + Math.cos(a) * k).toFixed(1) + ',' + (y + Math.sin(a) * k).toFixed(1); }).join(' ');
+      const NUM = ['#b59a63', '#3a78d8', '#2f9e55', '#d8423a', '#6a3fb8', '#a3461f', '#1f7f86'];
+      out.push(`<rect class="bd" x="${PD - 12}" y="${PD - 12}" width="${W - PD * 2 + 24}" height="${H - PD * 2 + 24}" rx="14" fill="#c99a4c" stroke="#8a5e22" stroke-width="2"/>`);
+      let k = 0;
+      (s.c || []).forEach(t => { const [i, j, v] = t.split(','), x = cx(+i, +j), y = cy(+j);
+        out.push(`<polygon points="${hexP(x, y, r - .8)}" fill="#f2b632" stroke="#b8801c" stroke-width="1.2"/><polygon points="${hexP(x, y - 1.5, r - 5)}" fill="#ffd36b" opacity=".75"/>`);
+        if (/^\d$/.test(v)) { const d = dd + k++ * 120; body += `<g class="pc" style="--d:${d}ms"><polygon points="${hexP(x, y, r - .8)}" fill="#fff4d2" stroke="#e1c27e" stroke-width="1.2"/>${v !== '0' ? `<text x="${x}" y="${y + 5.5}" font-size="15" text-anchor="middle" fill="${NUM[+v]}">${v}</text>` : ''}</g>`; }
+        else if (v === 'f') body += `<g class="pc" style="--d:${dd + 1400}ms">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="${x}" cy="${y - 5}" rx="3.4" ry="5.2" transform="rotate(${a} ${x} ${y})" fill="#ff8fb3"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.2" fill="#ffd23f"/></g>`;
+      });
+      if (s.bee) { const [i, j] = s.bee, x = cx(i, j), y = cy(j);
+        body += `<g class="pc" style="--d:${dd + 1700}ms"><ellipse cx="${x - 6}" cy="${y - 9}" rx="6" ry="4" fill="#fff" opacity=".85" transform="rotate(-25 ${x - 6} ${y - 9})"/><ellipse cx="${x + 6}" cy="${y - 9}" rx="6" ry="4" fill="#fff" opacity=".85" transform="rotate(25 ${x + 6} ${y - 9})"/><ellipse cx="${x}" cy="${y}" rx="10" ry="8.5" fill="#ffcf3a" stroke="#6b4a24" stroke-width="1.3"/><path d="M${x - 3} ${y - 8}v16M${x + 3} ${y - 8}v16" stroke="#5a3a1a" stroke-width="2.6"/><circle cx="${x - 3.4}" cy="${y - 1.5}" r="1.3" fill="#2b2b30"/><circle cx="${x + 3.4}" cy="${y - 1.5}" r="1.3" fill="#2b2b30"/></g>`; }
+    } else if (T === 'hashi') {   // 橋をかけろ (2026-12-07): islands on a shallow sea — s.i = [[x, y, n]], s.b = [[a, b, k]] bridges (k 1 or 2) drawn in the order given
+      const S = 38, n = s.w || 7, m = s.h || 7; W = (n - 1) * S + PD * 2 + 16; H = (m - 1) * S + PD * 2 + 16;
+      const X = i => PD + 8 + i * S, Y = j => PD + 8 + j * S;
+      out.push(`<rect class="bd" x="${PD - 10}" y="${PD - 10}" width="${(n - 1) * S + 36}" height="${(m - 1) * S + 36}" rx="16" fill="#7fcfd0" stroke="#3d9ea3" stroke-width="2"/>`);
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) out.push(`<circle cx="${X(i)}" cy="${Y(j)}" r="1.4" fill="#ffffff" opacity=".45"/>`);
+      (s.b || []).forEach(([a, b, k], q) => { const A = s.i[a], B = s.i[b], hz = A[1] === B[1], off = k === 2 ? [-4, 4] : [0];
+        off.forEach((o, z) => { const x1 = X(A[0]) + (hz ? 0 : o), y1 = Y(A[1]) + (hz ? o : 0), x2 = X(B[0]) + (hz ? 0 : o), y2 = Y(B[1]) + (hz ? o : 0);
+          body += `<path class="gl" pathLength="1" style="--d:${dd + q * 230 + z * 90}ms;stroke:#9a6a35;stroke-width:4.2" d="M${x1} ${y1}L${x2} ${y2}"/>`; }); });
+      // (the islands go after the bridges, so a bridge ends under the island instead of crossing its number)
+      s.i.forEach(([i, j, v], q) => { body += `<g class="cl" style="--d:${q * 40}ms"><circle cx="${X(i)}" cy="${Y(j) + 1.5}" r="14.5" fill="rgba(30,90,95,.28)"/><circle cx="${X(i)}" cy="${Y(j)}" r="14.5" fill="#f3dfae" stroke="#c79a4e" stroke-width="1.6"/><circle cx="${X(i)}" cy="${Y(j)}" r="11" fill="#8ccf6e"/><text x="${X(i)}" y="${Y(j) + 5.4}" font-size="15.5" font-weight="800" text-anchor="middle" fill="#ffffff" stroke="#3b6b2a" stroke-width="2.8" paint-order="stroke">${v}</text></g>`; });
+    } else if (T === 'mathx') {   // さんすうクロス (2026-12-07): crossing sums on a notebook page — s.c = ["x,y,ch"] (ch: a digit or number, + − × ÷ =; a leading ? = a blank
+      // that fills itself in red pencil, in the order given)
+      const S = 30, n = s.w || 5, m = s.h || 5; W = n * S + PD * 2; H = m * S + PD * 2;
+      out.push(`<rect class="bd" x="${PD - 12}" y="${PD - 12}" width="${n * S + 24}" height="${m * S + 24}" rx="10" fill="#fffaf0" stroke="#d9cfb6"/>`);
+      for (let j = 1; j < m * 2; j++) out.push(`<line x1="${PD - 12}" x2="${PD + n * S + 12}" y1="${PD + j * S / 2}" y2="${PD + j * S / 2}" stroke="#c9d6ee" stroke-width=".6"/>`);
+      let k = 0;
+      (s.c || []).forEach(t => { const [i, j, ch0] = t.split(','), x = PD + +i * S, y = PD + +j * S, blank = ch0[0] === '?', ch = blank ? ch0.slice(1) : ch0, op = /^[+−×÷=]$/.test(ch);
+        out.push(`<rect x="${x + 1.5}" y="${y + 1.5}" width="${S - 3}" height="${S - 3}" rx="4" fill="${op ? '#e8ebf8' : '#ffffff'}" stroke="#5b6abf" stroke-width="${op ? .8 : 1.3}"/>`);
+        if (blank) body += `<text class="pc" style="--d:${dd + k++ * 260}ms" x="${x + S / 2}" y="${y + S / 2 + 6}" font-size="${ch.length > 1 ? 14 : 17}" text-anchor="middle" fill="#d0543d">${esc(ch)}</text>`;
+        else out.push(`<text x="${x + S / 2}" y="${y + S / 2 + 6}" font-size="${op ? 16 : ch.length > 1 ? 14 : 17}" text-anchor="middle" fill="${op ? '#5b6abf' : '#2b3044'}">${esc(ch)}</text>`);
+      });
+    } else if (T === 'bridge') {   // contract bridge (2026-12-07): the square table seen from above — N E S W, one trick (s.tr = 4 cards from North
+      // clockwise, played in the order s.ord), the contract (s.ct) on its bid card
+      const D = 220; W = H = D + PD * 2; const C = PD + D / 2, cw = 34, chh = 48;
+      out.push(`<rect class="bd" x="${PD}" y="${PD}" width="${D}" height="${D}" rx="18" fill="#56357f" stroke="#2a1640" stroke-width="5"/><rect x="${PD + 10}" y="${PD + 10}" width="${D - 20}" height="${D - 20}" rx="12" fill="none" stroke="rgba(255,255,255,.16)"/>`);
+      [['N', C, PD + 20], ['E', PD + D - 18, C + 5], ['S', C, PD + D - 12], ['W', PD + 18, C + 5]].forEach(([t, x, y]) => out.push(`<text x="${x}" y="${y}" font-size="14" text-anchor="middle" fill="rgba(255,255,255,.55)">${t}</text>`));
+      const pos = [[C, C - 30, 0], [C + 34, C, 90], [C, C + 30, 0], [C - 34, C, 90]];
+      (s.tr || []).forEach((cd, q) => { const red = /[♥♦]/.test(cd), rk = cd.slice(0, -1), su = cd.slice(-1), [x, y, a] = pos[q], o = (s.ord || [0, 1, 2, 3]).indexOf(q), col = red ? '#d03a32' : '#2b2b30';
+        body += `<g transform="translate(${x} ${y}) rotate(${a})"><g class="pc" style="--d:${dd + o * 320}ms"><rect x="${-cw / 2}" y="${-chh / 2}" width="${cw}" height="${chh}" rx="4" fill="#fffdf7" stroke="#cbbf9e"/><text x="${-cw / 2 + 4}" y="${-chh / 2 + 12}" font-size="11" fill="${col}">${esc(rk)}</text><text y="9" font-size="20" text-anchor="middle" fill="${col}">${esc(su)}</text></g></g>`; });
+      if (s.ct) { const red = /[♥♦]/.test(s.ct); out.push(`<g transform="translate(${PD + D - 44} ${PD + D - 44})"><rect x="-16" y="-22" width="32" height="44" rx="4" fill="#fbfaf6" stroke="#1f2a6b" stroke-width="2"/><text y="7" font-size="15" text-anchor="middle" fill="${red ? '#d03a32' : '#1f1f26'}">${esc(s.ct)}</text></g>`); }
     } else if (T === 'c4') {
       const n = s.w || 7, m = s.h || 6, S = 30; W = n * S + PD * 2; H = m * S + PD * 2;
       body += `<rect x="${PD - 6}" y="${PD - 6}" width="${n * S + 12}" height="${m * S + 12}" rx="10" fill="#2f6fd8"/>`;
