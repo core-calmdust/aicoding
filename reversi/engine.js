@@ -785,7 +785,7 @@ const QMASK_L = [0x0F0F0F0F, 0xF0F0F0F0 | 0, 0, 0], QMASK_H = [0, 0, 0x0F0F0F0F,
 function quadParity(el, eh, q) { return ((pc(el & QMASK_L[q]) + pc(eh & QMASK_H[q])) & 1) === 1; }
 
 const SMALL = 6;
-const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
+const TUNE = { evalMin: 13, searchMin: 18, sDepth: 2, kE: 8, mgh: 0, preEnd: 0, preMin: 16, aspW: 3 };   // (2026-11-12: 12 / 14 / 1 before; engine.c also searches a ply deeper every 3 empties above searchMin)
 function solveJS(pl, ph, ol, oh, alpha, beta, empties, ply, passed) {
   if (empties <= SMALL) return solveSmall(pl, ph, ol, oh, alpha, beta, empties, passed);
   if ((++nodes & 16383) === 0) checkTime();
@@ -931,6 +931,7 @@ function wasmWeights() {
 function wasmIn() {
   if (WX.set_node_max) WX.set_node_max(nodeMax);
   WX.set_state(nodes, deadline === Infinity ? 0 : deadline, MPC.on ? 1 : 0, MPC.t, MPC.A, MPC.B, MPC.C, MPC.minDepthW, TUNE.evalMin, TUNE.searchMin, TUNE.sDepth, TUNE.kE);
+  if (WX.set_mgh) WX.set_mgh(TUNE.mgh);
 }
 function wasmOut(v) { nodes = WX.get_nodes(); if (WX.get_aborted()) { aborted = true; throw ABORT; } return v; }
 function search(pl, ph, ol, oh, depth, alpha, beta, ply, passed) {
@@ -1587,7 +1588,7 @@ function think0(cells, toMove, opts, onProgress) {
     // lv.end (2026-11-12): with lv.end empties or fewer, straight on from the level's depth to the end of the game — the same search with
     // depth = empties (Multi-ProbCut above END_SW empties, the exact solver below: engine.c), an aspiration window of 2 discs around the
     // value so far. Lv.20: +72 Elo for 1.76× the time with end 26 (MODEL_CARD.md「終局まで読む（lv.end）」). The win/draw/loss and exact solves follow as before.
-    if (lv.end && WON && WX.set_end && !opts.rot && !doExact && !variety && result && empties <= lv.end && empties > depthDone && depthDone === midMax) {
+    if ((doExact ? TUNE.preEnd && empties >= TUNE.preMin : lv.end && empties <= lv.end) && WON && WX.set_end && !opts.rot && !variety && result && empties > depthDone && depthDone === midMax) {
       const ordered = orderRoot(moves, prev);
       let lo = result.score - 200, hi = result.score + 200, r;
       for (;;) {
@@ -1625,8 +1626,8 @@ function think0(cells, toMove, opts, onProgress) {
         r = { move: all[0].move, score: all[0].score, all };
       } else {
         // aspiration window around the midgame estimate
-        const g = result ? Math.max(-60, Math.min(60, Math.round(result.score / SCALE))) : 0;
-        let lo = g - 3, hi = g + 3;
+        const g = result ? Math.max(-60, Math.min(60, TUNE.aspW < 3 ? 2 * Math.round(result.score / SCALE / 2) : Math.round(result.score / SCALE))) : 0;
+        let lo = g - TUNE.aspW, hi = g + TUNE.aspW;
         if (opts.rot && !ybwOn()) splitHelp(pos, empties, opts.rot);   // a helper thread: join the lead's split solve (if it has one; YBW: a Lazy helper solves on its own)
         for (;;) {
           r = SPL ? rootSplit(SPL, pos, ordered, lo, hi) : rootPVS(pos, ordered, 0, 'exact', lo, hi);

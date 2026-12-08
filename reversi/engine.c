@@ -717,6 +717,10 @@ static void spOpen(SPt *sp, int kind, u64 P, u64 O, int depth, int alpha, int be
    or fewer are left: exact values below, Multi-ProbCut above. 0 (the default, and the JS fallback): as before. */
 static int END_SW;
 EXPORT(set_end) void set_end(int e) { END_SW = e; }
+/* (experiment, off: 0) the solver's first move from the midgame table where the endgame table has none, with this many empties or more.
+   Fewer nodes (-6..-10% at 18-22 empties, with the selective search to the end before the solve: engine.js TUNE.preEnd); the time is to be measured. */
+static int T_MGH = 0;
+EXPORT(set_mgh) void set_mgh(int e) { T_MGH = e; }
 static int solve(u64 P, u64 O, int alpha, int beta, int empties, int ply, int passed);
 static int searchI(u64 P, u64 O, int depth, int alpha, int beta, int ply, int passed);
 /* (v7, 2026-11-13) the last ply of the Multi-ProbCut search (remaining depth 1) on its own, as Edax's / Egaroucid's
@@ -1135,6 +1139,7 @@ static int solve(u64 P, u64 O, int alpha, int beta, int empties, int ply, int pa
       ttMove = em;
     }
   }
+  if (T_MGH && ttMove < 0 && empties >= T_MGH && TTB) { u64 td; if (ttFindB(TTB + ((hash(P, O) & TTM) << 2), tkey(P, O), &td)) ttMove = DT_M(td); }
   if (STAB_ON && alpha >= STAB_T[empties]) {   // the opponent's stable discs bound our score from above
     int bound = 64 - 2 * pc(stableOf(O, P | O));
     if (bound <= alpha) return bound;
