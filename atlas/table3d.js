@@ -2037,12 +2037,25 @@
     roomBg = scene.background; roomMode = mode;
   }
   const plainMat = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;   // (1: the normal blending, 3: the "less or equal" depth test)
+  // the order key: how far the thing reaches away from the eye (its bounding sphere's far side), not its middle — a wide floor or wall
+  // has its middle near the board and was drawn first, filling the whole screen only to be covered (2026-12-09: up to +30% a frame)
+  const _sf = new WeakMap(), _sv = [];
+  function sortFar(o) {
+    const f = R.info.render.frame, e = _sf.get(o); if (e && e[0] === f) return e[1];
+    if (!_sv.length) { const TT = T(); _sv.push(new TT.Vector3(), new TT.Vector3()); }
+    const bs = o.boundingSphere || (o.geometry && (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)));
+    let z = 0;
+    if (bs && cam) { const c = _sv[0].copy(bs.center).applyMatrix4(o.matrixWorld), d = cam.getWorldDirection(_sv[1]);
+      z = c.sub(cam.position).dot(d) + bs.radius * o.matrixWorld.getMaxScaleOnAxis(); }
+    if (e) { e[0] = f; e[1] = z; } else _sf.set(o, [f, z]);
+    return z;
+  }
   function opaqueSort(a, b) {
     if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
     if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
     const pa = plainMat(a.material), pb = plainMat(b.material);
     if (pa !== pb) return pa ? -1 : 1;
-    if (pa) return a.z !== b.z ? a.z - b.z : a.id - b.id;
+    if (pa) { const za = sortFar(a.object), zb = sortFar(b.object); return za !== zb ? za - zb : a.id - b.id; }
     return a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id;   // (three.js's own order)
   }
   function mount(container, opts = {}) {
