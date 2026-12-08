@@ -1842,6 +1842,15 @@
     scene.background = plain && localFloor ? null : new TT.Color(plain === 'tatami' ? '#6f6a40' : plain ? '#8a5226' : L.sky[1]).convertSRGBToLinear();
     roomBg = scene.background; roomMode = mode;
   }
+  const plainMat = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;   // (1: the normal blending, 3: the "less or equal" depth test)
+  function opaqueSort(a, b) {
+    if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+    if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+    const pa = plainMat(a.material), pb = plainMat(b.material);
+    if (pa !== pb) return pa ? -1 : 1;
+    if (pa) return a.z !== b.z ? a.z - b.z : a.id - b.id;
+    return a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id;   // (three.js's own order)
+  }
   function mount(container, opts = {}) {
     el = container;
     const coarse = COARSE, skinPage = !!opts.local;
@@ -1853,6 +1862,12 @@
     let aaPref = null; try { aaPref = localStorage.getItem('atlas-aa'); } catch (e) {}
     R = new (T().WebGLRenderer)({ antialias: aaPref === '1' ? true : aaPref === '0' ? false : !LITE && pr < 1.5, alpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(pr);
+    // (2026-12-09 ユーザー：見えない所まで描いている) opaque things nearest first: three.js sorts them by material before depth, so
+    // the floor / the table / the room were shaded in full and then covered by what stands in front (the board, the pieces) — the
+    // GPU's early depth test now skips those hidden pixels (measured: the main pass −25 %). Materials that do not simply write depth
+    // (the lacquer's reflections: no depth write, stencil, custom blending) keep their old order, after the plain ones of their
+    // renderOrder; the renderOrder groups themselves (the mirrors' -2 / -1) are untouched. The picture is the same.
+    if (!/[?&]nof2b\b/.test(location.search)) R.setOpaqueSort(opaqueSort);   // (?nof2b: three.js's own order, for comparing)
     R.shadowMap.enabled = true; R.shadowMap.type = LITE ? T().PCFShadowMap : T().PCFSoftShadowMap;
     // skin pages: a static shadow map, redrawn only while something moves (kick) or the board changes — not for a scroll / re-alignment
     R.__skinPage = skinPage; if (skinPage) R.shadowMap.autoUpdate = false;
@@ -2967,5 +2982,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();
