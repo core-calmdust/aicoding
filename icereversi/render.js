@@ -1,5 +1,5 @@
 /* =====================================================================
-   氷上リバーシ — the board view (canvas). Used by the game (app.js) and the rules tour's mini boards.
+   カーリングリバーシ — the board view (canvas). Used by the game (app.js) and the rules tour's mini boards.
    The board picture (img/bd-*.webp, tools/gen_art.py) is the 8 × 8 slab on water: field = [M, 1 − M] of the picture, a cell
    = U of it; a disc over the edge drops into the water. Discs are the stone pictures (img/st-<set>-<b|w>.webp, radius 0.44 of the picture).
    Nothing here decides anything: it draws what it is told and plays the animations (each returns a Promise).

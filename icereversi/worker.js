@@ -1,4 +1,4 @@
-/* 氷上リバーシ — the AI's thinking off the page's thread */
+/* カーリングリバーシ — the AI's thinking off the page's thread */
 importScripts('engine.js?v=2');
 onmessage = e => {
   const m = e.data, b = Int8Array.from(m.b);
