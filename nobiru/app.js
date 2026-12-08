@@ -1511,7 +1511,7 @@ async function boot() {
   try { STAGES = await (await fetch('stages.json?v=' + (window.NOBI_STAGES_V || 3))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState(history.state && history.state.scr === 'home' && history.state.htab && !history.state.hfModal ? { scr: 'home', htab: 1 } : { scr: 'home' }, ''); } catch (e) {}   // (a reload on a tab keeps its spare entry: no new one each time)
-  if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
+  if (window.NobiMetaInit) M = NobiMetaInit({ t, esc, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, seaIc, tintBox, pxRing, claimAch, owed, renderProfile, lineAvatar: () => nyAv(), onSkin: I => applyTheme(I), get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
   renderHome(); show('home');
   // (独立レビュー5「13番」) a tab restored from the save gets its spare history entry too, so a shared dialog's close (its own back) lands
   // on that entry instead of the plain home entry (which the popstate turned into ホーム)

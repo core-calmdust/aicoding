@@ -339,35 +339,58 @@ function closeReveal() {
 /* ---------------- the character book ---------------- */
 let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 let zkRar0 = 1;
+// (2026-12-09 ユーザー「キャラ図鑑もいい感じに」) the book in the achievements' shape: PC — a side pane (the eel, the title, the two books
+// as tabs with their bars, the gacha and the coins) beside a band (the chosen character, or the eels' note) over cards of one size;
+// phones — the same parts stacked. The rarities are pixel chips with their counts; the rewards are the achievements' cards.
+const RCOL = { UR: '#9a6ff0', SSR: '#e0a21a', SR: '#ec7a4a', R: '#2d8fd0', N: '#7d8ea3', SP: '#20a8bf' };
 function openZukan() {
   if (!ok) { toast('…'); return; }
-  openModal(`<div class="ahd"><h3>${esc(t('zk.title'))}</h3>${coinPill()}</div><div class="atabs zt" id="zkTabs"></div><div id="zkBody"></div>
-    <div class="mact"><button class="btn go" id="zkGa">${esc(t('ga.btn'))}</button></div>`, 'zkm');
+  const av = SSK ? `<img class="axav" src="${SSK.thumb(skWorn())}" alt="">` : '';
+  openModal(`<div class="axw"><aside class="axside"><div class="axhd">${av}<div class="axht"><small>${esc(t('title'))}</small><h3>${esc(t('zk.title'))}</h3></div><span class="axcnt num" id="zkCnt"></span></div>
+      <div class="axtabs" id="zkTabs" role="tablist"></div><div class="axwt"><button type="button" class="btn go zkga" id="zkGa">${esc(t('ga.btn'))}</button>${coinPill()}</div></aside>
+    <section class="axmain"><div class="axhero" id="zkHero"></div><div class="axbody" id="zkBody"></div></section></div>`, 'axm zkx');
   $('#zkGa').onclick = () => { closeModal(); setTimeout(openGacha, 60); };
+  const md = $('#modal'); md.style.setProperty('--bx-gold', C.tintBox('#e8b53a', .8)); md.style.setProperty('--bx-soon', C.tintBox('#ec7a4a', .88));
   const draw = () => {
     const own = ownedMap(), cur = myIcon();
-    // (2026-12-07 ユーザー「キャラ図鑑がまだだいぶレガシーなuiなのでテコ入れ、プロフとにょろの二択分けでいいかも」) two tabs: プロフ (the face you show —
-    // every character in one grid, 「もってる」 the first chip) and にょろ (the eel you play)
     if (zkMode !== 'skin') zkMode = 'prof'; if (zkRar0) { zkRar0 = 0; zkRar = 'mine'; }
     const L2 = (m) => m[LANG()] || m[String(LANG()).split('-')[0]] || m.en;
     const PROF = L2({ ja: 'プロフ', en: 'Profile', zh: '头像', 'zh-TW': '頭像', 'zh-Hant': '頭像', ko: '프로필', es: 'Perfil', fr: 'Profil', pt: 'Perfil', de: 'Profil', ru: 'Профиль', tr: 'Profil', id: 'Profil', hi: 'प्रोफ़ाइल', ar: 'الملف' });
     const MINE = LANG() === 'ja' ? 'もってる' : skT('zk.mine');
-    $('#zkTabs').innerHTML = [['prof', PROF], ...(SSK ? [['skin', hsT('title')]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
-    if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); }); return; }
+    const all = RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP'), have = all.filter(i => own[i]).length;
+    const sk = SSK ? skinCtx() : null, skOwn = sk ? sk.owned() : {}, skAll = SSK ? SSK.list.length : 0, skHave = SSK ? SSK.list.filter(id => skOwn[id]).length : 0;
+    const tabs = [['prof', PROF, 'octo', '#9a6ff0', have, all.length], ...(SSK ? [['skin', hsT('title'), 'eel', '#ec7a4a', skHave, skAll]] : [])];
+    $('#zkCnt').innerHTML = zkMode === 'skin' ? `${skHave}<small>/${skAll}</small>` : `${have}<small>/${all.length}</small>`;
+    $('#zkTabs').innerHTML = tabs.map(([k, l, ic, col, d, n]) => `<button type="button" role="tab" data-k="${k}" class="axtab${k === zkMode ? ' on' : ''}" style="--pc:${col};--bxt:${C.tintBox(col, .84)}" aria-selected="${k === zkMode}"><i class="ptile">${C.seaIc(ic)}</i><span class="axtl"><b>${esc(l)}</b><span class="axtb"><span class="abar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`).join('');
+    $$('#zkTabs button').forEach(b => b.onclick = () => { if (zkMode === b.dataset.k) return; zkMode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
+    if (zkMode === 'skin' && SSK) {
+      const wi = skWorn();
+      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:#ec7a4a;--bxt:${C.tintBox('#ec7a4a', .86)}"><span class="zkpic"><img src="${SSK.thumb(wi)}" alt=""></span><div class="axbt"><b>${esc(SSK.name(wi, LANG()))}</b><span class="zkdesc">${esc(hsT('note'))}</span></div>
+        <span class="axring">${C.pxRing(skHave / Math.max(1, skAll))}<b class="num">${skHave}<small>/${skAll}</small></b></span></div>`;
+      $('#zkBody').innerHTML = SSK.bookHtml(sk).replace(/^<p class="anote">[\s\S]*?<\/p>/, ''); SSK.wireBook($('#zkBody'), sk, draw); return;
+    }
     let ids = zkRar === 'all' || zkRar === 'mine' ? RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP' || own[i]) : SC.byRarity(zkRar);
-    const total = ids.filter(i => rarityOf(i) !== 'SP').length, have = ids.filter(i => own[i] && rarityOf(i) !== 'SP').length;
     if (zkRar === 'mine') ids = ids.filter(i => own[i]).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || x - y);
     if (zkSel < 0 || !own[zkSel]) zkSel = cur >= 0 ? cur : (ids.find(i => own[i]) ?? -1);
-    const det = zkSel >= 0 && own[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small class="num">No.${String(zkSel + 1).padStart(3, '0')} · ×${own[zkSel]}</small><b>${esc(SC.name(zkSel, LANG()))}</b><em>${esc(SC.title(zkSel, LANG()))}</em><p>${esc(SC.desc(zkSel, LANG()))}</p>${cur === zkSel ? `<span class="anote">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn go sm" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
+    const sr = zkSel >= 0 ? rarityOf(zkSel) : 'N', scol = RCOL[sr] || RCOL.N;
+    $('#zkHero').innerHTML = zkSel >= 0 && own[zkSel] ? `<div class="axband zkb r-${sr}" style="--pc:${scol};--bxt:${C.tintBox(scol, .86)}"><span class="zkpic">${chImg(zkSel, 'big')}</span><div class="axbt"><span class="zkmeta">${rar(sr)}<small class="num">No.${String(zkSel + 1).padStart(3, '0')} · ×${own[zkSel]}</small></span><b>${esc(SC.name(zkSel, LANG()))}</b><em class="zkttl">${esc(SC.title(zkSel, LANG()))}</em><span class="zkdesc">${esc(SC.desc(zkSel, LANG()))}</span></div>
+        <span class="zkset">${cur === zkSel ? `<span class="zknow">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn go sm" id="zkSet">${esc(t('ga.set'))}</button>`}</span></div>`
+      : `<div class="axband zkb" style="--pc:#9a6ff0;--bxt:${C.tintBox('#9a6ff0', .86)}"><i class="ptile big">${C.seaIc('octo')}</i><div class="axbt"><b>${esc(t('zk.title'))}</b><span class="zkdesc">${esc(t('zk.none'))}</span></div></div>`;
+    const cnt = r => { const L = r === 'mine' ? all.filter(i => own[i]) : r === 'all' ? all : SC.byRarity(r).filter(i => rarityOf(i) !== 'SP'); return r === 'mine' ? `${L.length}` : `${L.filter(i => own[i]).length}/${L.length}`; };
     const A = C.achList().filter(a => a.g === 'coll' && /^(ic|rar)/.test(a.id));
-    const zrew = `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${A.map(a => `<span class="${a.done ? (DB().claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${C.medal(a)}<small>${esc(a.name)}</small><em>${a.done && DB().claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>`;
-    $('#zkBody').innerHTML = det + `<div class="chips">${['mine', 'all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'mine' ? esc(MINE) : r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
-      <div class="zk-top"><span class="abar"><i style="width:${(have / Math.max(1, total) * 100).toFixed(1)}%"></i></span><b class="num">${have}/${total}</b></div>
-      ${ids.length ? `<div class="zk mx">${ids.map(i => own[i] ? `<button type="button" data-i="${i}" class="r-${rarityOf(i)}${i === cur ? ' eq' : ''}${i === zkSel ? ' sel' : ''}" title="${esc(SC.name(i, LANG()))}">${chImg(i)}${own[i] > 1 ? `<span class="cnt">×${own[i]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(i)}<span class="no">${i + 1}</span></button>`).join('')}</div>` : `<p class="anote" style="text-align:center">${esc(t('zk.none'))}</p>`}` + zrew;
-    { const zi = $('#zkBody .zdet .ic'); if (zi) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
-    $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; draw(); });
-    $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; draw(); });
-    $$('#zkBody .zk button[data-i]').forEach(b => b.onclick = () => { zkSel = +b.dataset.i; draw(); const m = $('#modal'); if (m) m.scrollTop = 0; });
+    const rew = A.map(a => { const ready = C.owed(a) > 0, got = a.done && DB().claim[a.id];
+      return `<div class="axc${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${got ? ' got' : ''}">${got ? '<i class="axgot"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="M6 1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1v-1h1z"/></svg></i>' : ''}<span class="axmd">${C.medal(a, true)}</span><b class="axn">${esc(a.name)}</b>
+        <span class="axp">${a.done ? '' : `<span class="abar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}</span>
+        ${ready ? `<button type="button" class="btn go sm aclaim" data-claim="${a.id}">${COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${fmtN(a.coins)}</b></button>` : `<span class="axrw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${COIN}<b class="num">${fmtN(a.coins)}</b>`}</span>`}</div>`; }).join('');
+    const sc = $('#zkBody').scrollTop;
+    $('#zkBody').innerHTML = `<div class="zkchips">${['mine', 'all', ...RORD].map(r => `<button type="button" data-r="${r}" class="zkc${r === zkRar ? ' on' : ''}" style="--pc:${RCOL[r] || '#2a8fb0'}"><b>${r === 'mine' ? esc(MINE) : r === 'all' ? esc(t('zk.all')) : r}</b><small class="num">${cnt(r)}</small></button>`).join('')}</div>
+      ${ids.length ? `<div class="zkg">${ids.map(i => own[i] ? `<button type="button" data-i="${i}" class="zkcell r-${rarityOf(i)}${i === cur ? ' eq' : ''}${i === zkSel ? ' sel' : ''}" style="--pc:${RCOL[rarityOf(i)] || RCOL.N}" title="${esc(SC.name(i, LANG()))}">${chImg(i)}<span class="zkr">${rarityOf(i)}</span>${own[i] > 1 ? `<span class="cnt num">×${own[i]}</span>` : ''}${i === cur ? '<i class="zkeq"></i>' : ''}</button>` : `<button type="button" disabled class="zkcell sil">${chImg(i)}<span class="no num">${i + 1}</span></button>`).join('')}</div>` : `<p class="anote zkempty">${esc(t('zk.none'))}</p>`}
+      <div class="zkrw"><h4 class="zkrh">${esc(t('zk.rew'))}</h4><div class="axgrid">${rew}</div></div>`;
+    $('#zkBody').scrollTop = sc;
+    { const zi = $('#zkHero .zkpic'); if (zi && zkSel >= 0 && own[zkSel]) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
+    $$('#zkBody .zkchips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; draw(); $('#zkBody').scrollTop = 0; });
+    $$('#zkBody .zkg button[data-i]').forEach(b => b.onclick = () => { zkSel = +b.dataset.i; draw(); });
+    $$('#zkBody [data-claim]').forEach(b => b.onclick = () => { C.claimAch([b.dataset.claim], b); draw(); C.renderProfile(); });
     const st = $('#zkSet'); if (st) st.onclick = () => { SC.setIcon(zkSel); draw(); C.renderProfile(); };
   };
   draw();
