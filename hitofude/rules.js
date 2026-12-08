@@ -214,7 +214,7 @@ function build() {
   ['stage', 'board', 'mode', 'replay', 'top', 'sl', 'n', 'of', 'x', 'prog', 'fill', 'copy', 'head', 'tk', 'nav', 'prev', 'next'].forEach(k => R[k] = m.querySelector('.hfr-' + k));
   R.root = m.querySelector('.hfr');
   R.prog.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
-  R.prev.onclick = () => go(page - 1); R.next.onclick = () => go(page + 1); R.x.onclick = () => close();
+  R.prev.onclick = () => go(page - 1); R.next.onclick = () => PAGES[page].id === '_finish' ? playNow() : go(page + 1); R.x.onclick = () => close();
   R.replay.onclick = () => { const P = PAGES[page]; if (live && P.k) runDemo(P, gen); };
   // phones: a swipe on the words turns the page (never on the board)
   let sx = null;
@@ -239,7 +239,9 @@ function render() {
   R.sl.textContent = u('step'); R.n.textContent = P.id === '_finish' ? '★' : page + 1; R.of.textContent = P.id !== '_finish' ? '/ ' + (n + 1) : '';
   R.x.setAttribute('aria-label', u('close')); R.x.title = u('close');
   R.prev.textContent = u('prev'); R.prev.disabled = page === 0;
-  R.next.textContent = u('next'); R.next.hidden = P.id === '_finish';
+  // (2026-12-08 ユーザー「ボタンが縦に3並びになってるので、コンパクトにせいぜい二列に」) the last page has no buttons of its own: the
+  // bottom row becomes 前へ ・ ステージで遊ぶ (閉じる is the ✕ at the top), one row on every screen
+  R.next.textContent = u(P.id === '_finish' ? 'play' : 'next'); R.next.hidden = false;
   R.prog.style.setProperty('--f', page / (PAGES.length - 1));
   R.prog.querySelectorAll('[data-go]').forEach((b, i) => { b.className = (i === page ? 'cur ' : '') + (d[PAGES[i].id] ? 'ok' : ''); b.setAttribute('aria-label', `${u('step')} ${i + 1}`); if (i === page) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   R.mode.hidden = !P.k; R.replay.hidden = true; R.replay.textContent = '↺ ' + u('replay');
@@ -252,8 +254,7 @@ function render() {
     R.board.innerHTML = heroSvg('house');
   } else if (P.id === '_finish') {
     mark('_finish');
-    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div><div class="hfr-fin"><button type="button" class="go" data-act="play">${esc(u('play'))}</button><button type="button" data-act="close">${esc(u('close'))}</button></div>`;
-    R.head.querySelector('[data-act=play]').onclick = playNow; R.head.querySelector('[data-act=close]').onclick = () => close();
+    R.head.innerHTML = `<h2>${esc(u('finT'))}</h2><div class="hfr-body"><p>${esc(u('finB'))}</p></div>`;
     R.board.innerHTML = heroSvg('fin');
   } else {
     R.head.innerHTML = headHtml(P, page);
@@ -281,7 +282,7 @@ function startBoard(P, my, cleared) {
   // board's room (the cap on its closest points' gap lifted); a page that shows the counts of lines keeps room at the sides for the
   // counts (set beside their points, see place) and a band at the foot for the legend (線が奇数本の点), so neither ever sits on a point
   const ph = () => innerWidth <= 760;
-  const b = HB.create(cv, { mini: true, gapMax: () => ph() ? .62 : 0, pad: () => ph() ? (P.odd ? 50 : 26) : 0, padTop: () => ph() ? 28 : 0, botGap: () => ph() && P.odd ? 58 : 0, theme: A.theme, sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, gapMax: () => ph() ? .62 : 0, pad: () => ph() ? (P.odd ? 50 : 26) : 0, padTop: () => ph() ? 28 : 0, botGap: () => ph() && P.odd ? 58 : 0, theme: A.theme, onLayout: () => requestAnimationFrame(place), sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'start') { say(''); if (P.start && st.start != null && live.P.deg[st.start] % 2 === 0 && live.P.deg.some(x => x & 1)) say(w(P.start), 'ng'); } },
     onDead: () => { if (demoOn || gen !== my) return; say(w(P.ng), 'ng'); setTimeout(() => { if (gen === my && live) turn(P, my); }, 1900); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();

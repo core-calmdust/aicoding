@@ -1342,3 +1342,9 @@ body.gtop .screen{min-height:calc(100svh - var(--toph,0px))}
   .hfr-mode{top:10px;inset-inline-start:12px;font-size:13px;padding:5px 11px 5px 9px}.hfr-replay{bottom:8px;font-size:13px}
   .is-intro .hfr-head h2,.is-fin .hfr-head h2{display:block;margin-bottom:8px}
 }
+/* (2026-12-08 ユーザー「ボタンが縦に3並びになってるので、コンパクトにせいぜい二列に」) the last page: one row, 前へ and ステージで遊ぶ; the
+   go button takes the room its label needs (never wrapped), 前へ the rest */
+.hfr.is-fin .hfr-nav button{white-space:nowrap;padding-inline:12px}
+.hfr.is-fin .hfr-nav .hfr-prev{flex:1 1 0;min-width:0}
+.hfr.is-fin .hfr-nav .hfr-next{flex:1.6 1 auto}
+@media (max-width:360px){.hfr.is-fin .hfr-nav button{font-size:14px;padding-inline:8px}}
