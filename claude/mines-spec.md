@@ -190,3 +190,4 @@ URL: https://core-calmdust.github.io/aicoding/mines/ ／ 2026-12-04 ALPHA 公開
 ## ヒストリア（2026-12-08）
 
 - `atlas/historia/{s,14言語}/mines.json`（生成元 `mines/tools/historia-src.py`）。案内はハチ（av/bee-2）。図は `hive` 型（六角の巣、数字は生成時に計算）。
+- **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/mines.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（ハチの巣・章7の大きな六角形を手筋どおりに半分あまり開け、見つけたハチに花。盤の木枠がパネルいっぱい）。作り方は `mines/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js mines`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/mines.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。

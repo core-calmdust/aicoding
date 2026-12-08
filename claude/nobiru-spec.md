@@ -296,3 +296,4 @@ URL: https://core-calmdust.github.io/aicoding/nobiru/ ／ 2026-12-04 ALPHA 公�
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
 - 面数を最新に（26レベル×30面＝780）：トップの説明文（ヒトデ・すなのトンネル・スイッチの岩を追加）と facts、台帳の total.pz と pzMax。
+- **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/nobiru.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（ひるの水族館（aqua.js の tank）を背に、章18（おやつ）の部屋をアナゴンが答えの6割ほどのびたところ。文字は DotGothic16、パネルは角が欠けるドット絵の形）。作り方は `nobiru/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js nobiru`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/nobiru.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。

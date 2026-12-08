@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>thumb</title>
+<!-- にょろろんアナゴン — the 1200×900 card picture (images/nobiru.webp): node tools/pzthumb.js nobiru
+     The day aquarium (aqua.js tank, pixel art) behind a おやつ room of chapter 18, Anagon stretched along most of its answer. -->
+<link href="../../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../font-dotgothic16.css?v=1" rel="stylesheet">
+<link href="../../tools/pzthumb.css?v=1" rel="stylesheet">
+<style>:root{--bg:radial-gradient(ellipse 70% 62% at 64% 48%,#1c2c5a,#0b1024 72%);--panel:#43b3d1;--panel-edge:inset 0 0 0 1.5px rgba(255,255,255,.1),0 40px 90px -40px #000;
+--ink:#fff4e4;--glow:4px 4px 0 #d9573a,0 0 30px rgba(245,166,108,.35);--sub:#bccbf2;--bar:linear-gradient(90deg,#ffb27a 0 25%,#fff4e4 25% 50%,#ffb27a 50% 75%,#fff4e4 75%);--barsh:0 0 16px rgba(245,166,108,.5);--fs:80px;--sfs:38px}
+.ttl h1{font-family:'DotGothic16',sans-serif;font-weight:400;line-height:1.18;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill}
+.ttl p{font-family:'DotGothic16',sans-serif;font-weight:400;letter-spacing:.1em}
+.ttl .bar{border-radius:0;height:10px}
+.wrap{border-radius:0;clip-path:polygon(0 12px,12px 12px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 12px) calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 12px),0 calc(100% - 12px))}
+#tank{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#c{position:absolute;left:40px;top:40px;width:610px;height:640px;display:block}</style>
+</head><body><div class="ttl"><h1>にょろろん<br>アナゴン</h1><div class="bar"></div><p>NYORORON ANAGON</p></div><div class="wrap"><img id="tank" alt=""><canvas id="c"></canvas></div>
+<script>try { localStorage.setItem('aicoding-nobiru-aq', 'day'); } catch (e) {}</script>
+<script src="../aqua.js"></script><script src="../engine.js"></script><script src="../board.js"></script><script src="../skins.js"></script>
+<script>
+document.querySelectorAll('canvas.aqbg').forEach(e => e.remove()); document.querySelectorAll('body > div:not(.ttl):not(.wrap)').forEach(e => e.remove());
+const LV = 17, ST = 4, PART = .62, SCENE = 'sakura';   // chapter 18 (おやつ), its cover stage
+document.getElementById('tank').src = NobiAqua.tank(230, 253);
+fetch('../stages.json').then(r => r.json()).then(S => {
+  const E = NobiEngine, J = S.levels[LV].s[ST], P = E.parse(J), path = E.solCells(P, J.sol), st = E.newState(P);
+  const n = Math.round(path.length * PART);
+  for (let i = 1; i < n; i++) { const a = path[i - 1], b = path[i]; let d = -1; for (let k = 0; k < 4; k++) if (P.nb[a * 4 + k] === b) d = k; if (d < 0 || !E.move(P, st, d)) break; }
+  const B = NobiBoard.create(document.getElementById('c'), { theme: SCENE, still: true, skin: () => NobiSkins.starters[0] });
+  B.load(P, st);
+  setTimeout(() => { document.title = 'ready'; }, 1500);
+});
+</script></body></html>
