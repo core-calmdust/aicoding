@@ -1,0 +1,136 @@
+/* 実績・キャラ図鑑の2ペイン（ポータルのミッションの作り直しと同じ形）— パズルの共通部品（2026-12-09）
+   ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して欲しい。テーマはもちろんそのゲームの特色を引き継いで」
+   PC: 左に見出し（アバター・ゲーム名・題・数）と種類のリスト（色タイル＋バー）と受け取れるコイン、右に選んだ種類の帯（大きなタイル・
+   メダルの点・コイン・輪）と同じ高さのカード。× はPCでは枠の角に半分はみ出す（案1）。スマホ: 同じ部品を縦に、種類はタイルの横並び。
+   色と飾りはゲームのもの：テーマ色（--acc / --acc2 / --card / --soft / --text / --mute）と、帯の模様（o.motif：そのゲームの盤の形）。
+   AxBook.ach(o) / AxBook.zk(o)：o はゲーム側の部品（openModal・t・medal・achList など。下の各関数の先頭を参照）。見た目は axbook.css。 */
+(function () {
+'use strict';
+const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
+const W = {
+  wait: ['受け取れるコイン', 'Coins to claim', '可领取的金币', '可領取的金幣', '받을 수 있는 코인', 'Monedas por recoger', 'Pièces à récupérer', 'Moedas para resgatar', 'Abholbereite Münzen', 'Монеты к получению', 'Alınacak jetonlar', 'Koin yang bisa diambil', 'लेने लायक सिक्के', 'عملات للاستلام'],
+  mine: ['もってる', 'Owned', '已拥有', '已擁有', '보유', 'Tengo', 'Obtenus', 'Tenho', 'Besitz', 'Есть', 'Sahip', 'Dimiliki', 'मेरे पास', 'لديّ'],
+  chars: ['キャラ', 'Characters', '角色', '角色', '캐릭터', 'Personajes', 'Personnages', 'Personagens', 'Figuren', 'Персонажи', 'Karakterler', 'Karakter', 'किरदार', 'الشخصيات'],
+};
+const wt = (k, lang) => { const L = W[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
+
+// the kinds' colours: the same meaning in every game (stages = the game's own colour)
+const COL = { c: 'var(--acc)', s: '#e9a91c', p: '#e9a91c', l: '#ef7d3a', d: '#3a8fe0', k: '#ec5a4a', t: '#17a9b8', e: '#17a9b8', coll: '#9a6ff0' };
+const RCOL = { UR: '#b07ad6', SSR: '#e09b12', SR: '#8f9bb0', R: '#3f9ee6', N: '#7d9488', SP: '#20a8bf' };
+const TIER = ['#c98d4f', '#9fa9b8', '#e2b235', '#9a6ff0'];
+
+// the band's pattern: each game's own board, drawn once as a mask (the colour comes from the kind)
+const MOTIF = {
+  hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
+  hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
+  loop: '<g>' + [0, 1, 2, 3, 4, 5, 6].map(x => [0, 1, 2, 3, 4].map(y => `<circle cx="${12 + x * 26}" cy="${8 + y * 26}" r="3.2"/>`).join('')).join('') + '</g><path d="M38 8H90V34H142V86H64V60H38Z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>',
+  hive: (() => { let s = ''; const h = (x, y, f) => { const r = 15, p = [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' '); s += `<polygon points="${p}" ${f ? 'fill="#000"' : 'fill="none" stroke="#000" stroke-width="3.6"'}/>`; };
+    [[28, 20, 0], [54, 20, 0], [80, 20, 1], [106, 20, 0], [41, 43, 0], [67, 43, 1], [93, 43, 0], [119, 43, 0], [28, 66, 0], [54, 66, 0], [80, 66, 0], [106, 66, 1], [132, 66, 0], [67, 89, 0], [93, 89, 0], [119, 89, 0]].forEach(([x, y, f]) => h(x, y, f)); return s; })(),
+  void: '<g fill="none" stroke="#000"><circle cx="98" cy="58" r="16" stroke-width="7"/><circle cx="98" cy="58" r="30" stroke-width="2.4"/><circle cx="98" cy="58" r="46" stroke-width="1.6" stroke-dasharray="3 6"/></g><circle cx="98" cy="58" r="7"/><g><path d="M24 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path d="M150 96l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="40" cy="92" r="2.4"/><circle cx="160" cy="20" r="2"/><circle cx="16" cy="60" r="1.8"/></g>',
+  neon: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M6 30H56L56 88H118L118 22H170" stroke-width="4.5" stroke-linejoin="round"/><path d="M46 20 66 40M46 98 66 78M108 98 128 78M108 12 128 32" stroke-width="7"/></g><circle cx="6" cy="30" r="6"/><circle cx="170" cy="22" r="7" fill="none" stroke="#000" stroke-width="3"/>',
+};
+const moCache = {};
+function motifUrl(k) {
+  if (!MOTIF[k]) return 'none';
+  return moCache[k] || (moCache[k] = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 112">${MOTIF[k]}</svg>`)}')`);   // (single quotes: it goes in a style attribute)
+}
+function ring(f) {   // a smooth ring, the done part in the kind's colour
+  const r = 25, c = 2 * Math.PI * r, d = Math.max(0, Math.min(1, f)) * c;
+  return `<svg class="axrg" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="${r}" class="b"/><circle cx="30" cy="30" r="${r}" class="v" stroke-dasharray="${d.toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 30 30)"/></svg>`;
+}
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>';
+const tile = (ic, big) => `<i class="axti${big ? ' big' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></i>`;
+const st = {};   // the chosen tab, by game
+
+/* o: open(html, cls), $, $$, esc, t, lang, game (its name), av (avatar html), motif, groups (ACH_GROUPS), tabIc(k) → svg inside,
+   list(), owed(a), claimed(a), medal(a, big), name(a), COIN, fmtN, coinPill(), claim(ids, el), after(), tap(), tab (optional) */
+function ach(o) {
+  const { $, $$, esc, t } = o, key = o.motif || 'x', A0 = o.list();
+  if (o.tab) st[key] = o.tab;
+  if (!st[key]) { const p = A0.find(a => o.owed(a) > 0); st[key] = p ? o.groups.find(g => g[1].includes(p.g))[0] : o.groups[0][0]; }
+  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav">${o.av || ''}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('a.title'))}</h3><span class="axhc"><span class="axcnt num" id="achCnt"></span><span id="achPill"></span></span></div></div>
+      <div class="axtabs" id="achTabs" role="tablist"></div><div class="axwt" id="achWait"></div></aside>
+    <section class="axmain"><div class="axhero" id="achHero"></div><div class="axbody" id="achBody"></div></section></div>`, 'ach axb');
+  const draw = () => {
+    const A = o.list(), pend = A.filter(a => o.owed(a) > 0), tab = st[key], G = o.groups.find(g => g[0] === tab)[1], mine = A.filter(a => G.includes(a.g)), col = COL[tab] || 'var(--acc)';
+    $('#achCnt').innerHTML = `${A.filter(a => a.done).length}<small>/${A.length}</small>`;
+    $('#achTabs').style.setProperty('--cols', o.groups.length <= 4 ? o.groups.length : Math.ceil(o.groups.length / 2));
+    $('#achTabs').innerHTML = o.groups.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => o.owed(a) > 0);
+      return `<button type="button" role="tab" data-k="${k}" class="axtab${k === tab ? ' on' : ''}" style="--pc:${COL[k] || 'var(--acc)'}" aria-selected="${k === tab}" title="${esc(t('at.' + k))}">${tile(o.tabIc(k))}<span class="axtl"><b>${esc(t('at.' + k))}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n.length) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n.length}</small></span></span>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+    const sum = pend.reduce((s, a) => s + o.owed(a), 0);
+    $('#achWait').innerHTML = `<button type="button" class="axwait${pend.length ? ' on' : ''}" id="achAll"${pend.length ? '' : ' disabled'}>${o.COIN}<span><small>${esc(wt('wait', o.lang()))}</small><b class="num">+${o.fmtN(sum)}</b></span>${pend.length ? `<em>${esc(t('a.claimAll'))}</em>` : ''}</button>`;
+    $('#achPill').innerHTML = o.coinPill();
+    const d = mine.filter(a => a.done).length, coins = mine.reduce((s, a) => s + a.coins, 0);
+    $('#achHero').innerHTML = `<div class="axband" style="--pc:${col};--mo:${motifUrl(o.motif)}">${tile(o.tabIc(tab), true)}<div class="axbt"><b>${esc(t('at.' + tab))}</b>
+        <span class="axdots">${mine.map(a => `<i style="--tc:${TIER[Math.min(3, a.tier | 0)]}" class="${a.done ? 'on' : ''}"></i>`).join('')}</span><span class="axsum">${o.COIN}<b class="num">${o.fmtN(coins)}</b></span></div>
+        <span class="axring">${ring(d / Math.max(1, mine.length))}<b class="num">${d}<small>/${mine.length}</small></b></span></div>`;
+    const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
+    const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => o.owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
+    const sc = $('#achBody').scrollTop;
+    $('#achBody').innerHTML = `<div class="axgrid">${order.map(a => card(o, a, a === soon)).join('')}</div><p class="axnote">${esc(t('a.coinNote'))}</p>`;
+    $('#achBody').scrollTop = sc;
+    $$('#achTabs button').forEach(b => b.onclick = () => { if (st[key] === b.dataset.k) return; st[key] = b.dataset.k; if (o.tap) o.tap(); draw(); $('#achBody').scrollTop = 0; });
+    $$('#achBody [data-claim]').forEach(b => b.onclick = () => { o.claim([b.dataset.claim], b); draw(); o.after(); });
+    const all = $('#achAll'); if (all && pend.length) all.onclick = () => { o.claim(o.list().filter(a => o.owed(a) > 0).map(a => a.id), all); draw(); o.after(); };
+  };
+  draw();
+}
+// one achievement as a card: the medal, its name, the bar, then the reward (or the claim button)
+function card(o, a, soon) {
+  const { esc, t } = o, ready = o.owed(a) > 0, got = a.done && o.claimed(a);
+  return `<div class="axc${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${got ? ' got' : ''}${soon ? ' soon' : ''}">${soon ? `<em class="axsoon">${esc(t('a.soon'))}</em>` : ''}${got ? `<i class="axgot" title="${esc(t('a.got'))}">${CHECK}</i>` : ''}
+    <span class="axmd">${o.medal(a, true)}</span><b class="axn">${esc(o.name(a))}</b>
+    <span class="axp">${a.done ? '' : `<span class="axbar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}</span>
+    ${ready ? `<button type="button" class="btn go sm axclaim" data-claim="${a.id}">${o.COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${o.fmtN(o.owed(a))}</b></button>` : `<span class="axrw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${o.COIN}<b class="num">${o.fmtN(a.coins)}</b>`}</span>`}</div>`;
+}
+
+/* o: as for ach (open, $, $$, esc, t, lang, game, av, motif, COIN, fmtN, coinPill, claim, owed, claimed, medal, after) and
+   SC, RORD, rarityOf(i), ownedMap(), myIcon(), chImg(i, cls), rar(r), talk(i, el), gacha() (opens it), list() (the achievements),
+   skin: null or { thumb(id), name(id), worn(), owned(), count, title, note, book(el, redraw) }, icons: { chars, skin } (svg inside) */
+const zs = {};
+function zk(o) {
+  const { $, $$, esc, t, SC } = o, key = o.motif || 'x', s = zs[key] || (zs[key] = { mode: 'prof', rar: 'all', sel: -1 }), lang = o.lang();
+  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav">${o.av || ''}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('zk.title'))}</h3><span class="axhc"><span class="axcnt num" id="zkCnt"></span>${o.coinPill()}</span></div></div>
+      <div class="axtabs" id="zkTabs" role="tablist"></div><div class="axwt"><button type="button" class="btn go axga" id="zkGa">${esc(t('ga.btn'))}</button></div></aside>
+    <section class="axmain"><div class="axhero" id="zkHero"></div><div class="axbody" id="zkBody"></div></section></div>`, 'axb zkx');
+  $('#zkGa').onclick = () => o.gacha();
+  const draw = () => {
+    const own = o.ownedMap(), cur = o.myIcon(), RO = SC.list;
+    if (s.mode !== 'skin' || !o.skin) s.mode = 'prof';
+    const all = RO.map((d, i) => i).filter(i => o.rarityOf(i) !== 'SP'), have = all.filter(i => own[i]).length;
+    const sk = o.skin, skOwn = sk ? sk.owned() : {}, skHave = sk ? Object.keys(skOwn).filter(id => skOwn[id]).length : 0;
+    const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : [])];
+    $('#zkCnt').innerHTML = s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
+    $('#zkTabs').style.setProperty('--cols', tabs.length);
+    $('#zkTabs').innerHTML = tabs.map(([k, l, ic, col, d, n]) => `<button type="button" role="tab" data-k="${k}" class="axtab${k === s.mode ? ' on' : ''}" style="--pc:${col}" aria-selected="${k === s.mode}">${tile(ic)}<span class="axtl"><b>${esc(l)}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`).join('');
+    $$('#zkTabs button').forEach(b => b.onclick = () => { if (s.mode === b.dataset.k) return; s.mode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
+    if (s.mode === 'skin') {
+      const wi = sk.worn();
+      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><span class="zkpic sk">${sk.thumb(wi)}</span><div class="axbt"><b>${esc(sk.name(wi))}</b><span class="zkdesc">${esc(sk.note)}</span></div>
+        <span class="axring">${ring(skHave / Math.max(1, sk.count))}<b class="num">${skHave}<small>/${sk.count}</small></b></span></div>`;
+      sk.book($('#zkBody'), draw); return;
+    }
+    let ids = s.rar === 'all' || s.rar === 'mine' ? RO.map((d, i) => i).filter(i => o.rarityOf(i) !== 'SP' || own[i]) : SC.byRarity(s.rar);
+    if (s.rar === 'mine') ids = ids.filter(i => own[i]).sort((x, y) => o.RORD.indexOf(o.rarityOf(x)) - o.RORD.indexOf(o.rarityOf(y)) || x - y);
+    if (s.sel < 0 || !own[s.sel]) s.sel = cur >= 0 ? cur : (ids.find(i => own[i]) ?? -1);
+    const sel = s.sel, sr = sel >= 0 ? o.rarityOf(sel) : 'N', scol = RCOL[sr] || RCOL.N;
+    $('#zkHero').innerHTML = sel >= 0 && own[sel] ? `<div class="axband zkb r-${sr}" style="--pc:${scol};--mo:${motifUrl(o.motif)}"><span class="zkpic">${o.chImg(sel, 'big')}</span><div class="axbt"><span class="zkmeta">${o.rar(sr)}<small class="num">No.${String(sel + 1).padStart(3, '0')} · ×${own[sel]}</small></span><b>${esc(SC.name(sel, lang))}</b><em class="zkttl">${esc(SC.title(sel, lang))}</em><span class="zkdesc">${esc(SC.desc(sel, lang))}</span></div>
+        <span class="zkset">${cur === sel ? `<span class="zknow">${CHECK}${esc(t('zk.current'))}</span>` : `<button type="button" class="btn go sm" id="zkSet">${esc(t('ga.set'))}</button>`}</span></div>`
+      : `<div class="axband zkb" style="--pc:#9a6ff0;--mo:${motifUrl(o.motif)}">${tile(o.icons.chars, true)}<div class="axbt"><b>${esc(t('zk.title'))}</b><span class="zkdesc">${esc(t('zk.none'))}</span></div></div>`;
+    const cnt = r => { const L = r === 'mine' ? all.filter(i => own[i]) : r === 'all' ? all : SC.byRarity(r).filter(i => o.rarityOf(i) !== 'SP'); return r === 'mine' ? `${L.length}` : `${L.filter(i => own[i]).length}/${L.length}`; };
+    const rew = o.list().filter(a => a.g === 'coll' && /^(ic|rar)/.test(a.id)).map(a => card(o, a, false)).join('');
+    const sc = $('#zkBody').scrollTop;
+    $('#zkBody').innerHTML = `<div class="zkchips">${['mine', 'all', ...o.RORD].map(r => `<button type="button" data-r="${r}" class="zkc${r === s.rar ? ' on' : ''}" style="--pc:${RCOL[r] || 'var(--acc)'}"><b>${r === 'mine' ? esc(wt('mine', lang)) : r === 'all' ? esc(t('zk.all')) : r}</b><small class="num">${cnt(r)}</small></button>`).join('')}</div>
+      ${ids.length ? `<div class="zkg">${ids.map(i => own[i] ? `<button type="button" data-i="${i}" class="zkcell r-${o.rarityOf(i)}${i === cur ? ' eq' : ''}${i === sel ? ' sel' : ''}" style="--pc:${RCOL[o.rarityOf(i)] || RCOL.N}" title="${esc(SC.name(i, lang))}">${o.chImg(i)}<span class="zkr">${o.rarityOf(i)}</span>${own[i] > 1 ? `<span class="cnt num">×${own[i]}</span>` : ''}${i === cur ? `<i class="zkeq">${CHECK}</i>` : ''}</button>` : `<button type="button" disabled class="zkcell sil">${o.chImg(i)}<span class="no num">${i + 1}</span></button>`).join('')}</div>` : `<p class="axnote zkempty">${esc(t('zk.none'))}</p>`}
+      <div class="zkrw"><h4 class="zkrh">${esc(t('zk.rew'))}</h4><div class="axgrid">${rew}</div></div>`;
+    $('#zkBody').scrollTop = sc;
+    { const zi = $('#zkHero .zkpic'); if (zi && sel >= 0 && own[sel]) { zi.style.cursor = 'pointer'; zi.onclick = () => o.talk(sel, zi); } }
+    $$('#zkBody .zkchips button').forEach(b => b.onclick = () => { s.rar = b.dataset.r; draw(); $('#zkBody').scrollTop = 0; });
+    $$('#zkBody .zkg button[data-i]').forEach(b => b.onclick = () => { s.sel = +b.dataset.i; draw(); });
+    $$('#zkBody [data-claim]').forEach(b => b.onclick = () => { o.claim([b.dataset.claim], b); draw(); o.after(); });
+    const set = $('#zkSet'); if (set) set.onclick = () => { SC.setIcon(sel); draw(); o.after(); };
+  };
+  draw();
+}
+window.AxBook = { ach, zk, motifUrl, ring, COL, RCOL };
+})();
