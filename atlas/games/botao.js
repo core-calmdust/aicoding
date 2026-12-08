@@ -1101,7 +1101,7 @@
         neonReset(); TRAIL.forEach(m => { board.remove(m); m.material.dispose(); }); TRAIL.length = 0;
         if (U && U.goalWidth) U.goalWidth(0);
         stopped = true; sbDrop(); tok++; timers.forEach(clearTimeout); board.remove(beacon); beacon.material.dispose(); starTex.dispose(); clearInterval(pulseT); clearInterval(clkT); clearInterval(keeperT);
-        ctx.el.removeEventListener('pointerdown', pd); ctx.el.removeEventListener('pointermove', pm); ctx.el.removeEventListener('pointerup', pu); ctx.el.removeEventListener('pointercancel', pu);
+        ctx.el.removeEventListener('pointerdown', pd); ctx.el.removeEventListener('pointermove', pm); ctx.el.removeEventListener('pointerup', pu); ctx.el.removeEventListener('pointercancel', pu); ctx.el.style.cursor = '';
         removeEventListener('pointermove', wm, true); removeEventListener('pointerup', wu, true); removeEventListener('pointercancel', wu, true);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); HTML.classList.remove('hand-on'); HTML.classList.remove('hand-drag');
         document.removeEventListener('keydown', onKey); document.removeEventListener('keydown', onFlipKey); removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch;
