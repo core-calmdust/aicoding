@@ -11,6 +11,23 @@
    ===================================================================== */
 (function () {
   'use strict';
+  // the board picker's lines (2026-12-09): how each board's ice slides (engine ICES: std · slick · lively · felt)
+  const PICK = {
+    ja: { sub: '盤ごとに、氷の滑り方がちがうよ', std: '標準の氷。いちばん素直な滑り', slick: 'よく滑る。軽く引くだけで遠くまで、力加減がシビア', lively: '硬い氷。当てた石がよく飛び、水に落ちやすい', felt: '止まりやすい。強めに引き、盤の石は押し出しにくい' },
+    en: { sub: 'Each board’s ice slides its own way', std: 'Standard ice: the most even glide', slick: 'Slippery: a light pull goes far, so judge it finely', lively: 'Hard ice: a struck disc flies and drops into the water', felt: 'Grippy: pull harder; discs on the board hold their ground' },
+    zh: { sub: '每个棋盘的冰面滑法都不一样', std: '标准冰面，滑行最平稳', slick: '很滑：轻轻一拉就滑很远，力度要拿捏', lively: '硬冰：被撞的子飞得远，容易落水', felt: '容易停：要用力拉，盘上的子不易被推走' },
+    'zh-TW': { sub: '每個棋盤的冰面滑法都不一樣', std: '標準冰面，滑行最平穩', slick: '很滑：輕輕一拉就滑很遠，力道要拿捏', lively: '硬冰：被撞的子飛得遠，容易落水', felt: '容易停：要用力拉，盤上的子不易被推走' },
+    ko: { sub: '보드마다 얼음이 미끄러지는 방식이 달라요', std: '표준 얼음. 가장 고르게 미끄러짐', slick: '잘 미끄러짐. 살짝 당겨도 멀리 가니 힘 조절이 섬세', lively: '단단한 얼음. 맞은 돌이 멀리 날아가 물에 빠지기 쉬움', felt: '잘 멈춤. 세게 당겨야 하고, 판 위의 돌은 잘 안 밀림' },
+    es: { sub: 'El hielo de cada tablero desliza a su manera', std: 'Hielo estándar: el deslizamiento más parejo', slick: 'Resbaladizo: un tirón suave llega lejos, hay que medir bien', lively: 'Hielo duro: la ficha golpeada vuela y cae al agua', felt: 'Agarra: tira más fuerte; las fichas del tablero resisten' },
+    fr: { sub: 'La glace de chaque plateau glisse à sa façon', std: 'Glace standard : la glisse la plus régulière', slick: 'Glissante : une petite traction va loin, à doser finement', lively: 'Glace dure : le pion frappé vole et tombe à l’eau', felt: 'Accrocheuse : tire plus fort ; les pions en place résistent' },
+    pt: { sub: 'O gelo de cada tabuleiro desliza de um jeito', std: 'Gelo padrão: o deslize mais uniforme', slick: 'Escorregadio: um puxão leve vai longe, dose com cuidado', lively: 'Gelo duro: a peça atingida voa e cai na água', felt: 'Aderente: puxe mais forte; as peças no tabuleiro resistem' },
+    de: { sub: 'Auf jedem Brett gleitet das Eis anders', std: 'Normales Eis: das gleichmäßigste Gleiten', slick: 'Glatt: schon leichtes Ziehen trägt weit, fein dosieren', lively: 'Hartes Eis: getroffene Steine fliegen und fallen ins Wasser', felt: 'Griffig: kräftiger ziehen; Steine auf dem Brett halten stand' },
+    ru: { sub: 'На каждом поле лёд скользит по-своему', std: 'Обычный лёд: самое ровное скольжение', slick: 'Скользкий: даже лёгкий рывок уносит далеко, точнее с силой', lively: 'Твёрдый лёд: сбитая шашка летит и падает в воду', felt: 'Цепкий: тяните сильнее; шашки на поле держатся' },
+    tr: { sub: 'Her tahtanın buzu farklı kayar', std: 'Standart buz: en dengeli kayış', slick: 'Kaygan: hafif çekiş bile uzağa gider, gücü iyi ayarla', lively: 'Sert buz: vurulan taş uçar ve suya düşer', felt: 'Tutucu: daha sert çek; tahtadaki taşlar zor itilir' },
+    id: { sub: 'Es di tiap papan meluncur dengan caranya sendiri', std: 'Es standar: luncuran paling rata', slick: 'Licin: tarikan ringan pun jauh, atur tenaga dengan cermat', lively: 'Es keras: keping yang ditabrak terlempar dan jatuh ke air', felt: 'Mencengkeram: tarik lebih kuat; keping di papan sulit terdorong' },
+    hi: { sub: 'हर बोर्ड की बर्फ़ अलग तरह से फिसलती है', std: 'सामान्य बर्फ़: सबसे एकसार फिसलन', slick: 'फिसलन भरी: हल्का खींचना भी दूर तक, ज़ोर ध्यान से', lively: 'सख़्त बर्फ़: टकराई गोटी उड़कर पानी में गिरती है', felt: 'पकड़ वाली: ज़्यादा ज़ोर से खींचो; बोर्ड की गोटियाँ टिकी रहती हैं' },
+    ar: { sub: 'جليد كل لوحة ينزلق بطريقته', std: 'جليد عادي: أكثر انزلاق انتظامًا', slick: 'زلق: سحبة خفيفة تذهب بعيدًا، فقدّر القوة بدقة', lively: 'جليد صلب: القطعة المضروبة تطير وتسقط في الماء', felt: 'متماسك: اسحب أقوى؛ القطع على اللوحة تصمد' },
+  };
   const TXT = {
     ja: { ev0: '標準', ev1: '氷河の壁', t1: '押して、逆へ引く', t2: '離すと滑り出す', t3: '止まって挟めば裏返る', none: 'なし', how: 'はじき方', s1: '盤のどこかを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
     en: { ev0: 'Standard', ev1: 'Glacier Walls', t1: 'Press and pull back', t2: 'Let go: it slides', t3: 'Stop and sandwich: they flip', none: 'None', how: 'How to flick', s1: 'Press anywhere on the board and pull back, away from where the disc should go', s2: 'Let go: the disc slides out from the rim behind (the longer the pull, the harder)', s3: 'Where it stops it flips what it sandwiches. Discs in the water are gone', ok: 'Start', never: "Don't show again", note: 'Full rules: “{r}”', skip: 'Tap to speed up', hint: 'Try this line, about {p}% power', pts: '{n} pts', flick: 'Flick {n}' },
@@ -102,12 +119,16 @@
     const tx = (k, o) => { let s = L[k] != null ? L[k] : (TXT.en[k] != null ? TXT.en[k] : k); if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const it = (k, o) => irt(lang, k, o), plain = s => String(s).replace(/<[^>]*>/g, '');
     const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
-    const wall = +ctx.size === 1, rules = { house: true, wall, chain: false };
+    const wall = +ctx.size === 1;
     const youC = (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
     let look = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
+    // each board's ice slides its own way (engine ICES · ICE_OF, 2026-12-09); the rules course keeps to the standard ice
+    const rulesFor = v => E.rulesOf({ wall, ice: tour ? 'std' : E.ICE_OF[v] || 'std' });
+    let rules = rulesFor(look);
     const board = T3.MODELS.icereversi(true, look, { wall }); T3.show('icereversi', board);
-    const U = board.userData, Y = U.top, K = U.K, S = U.S, N = E.N;
+    let U = board.userData, modelKids = new Set(board.children);
+    const Y = U.top, K = U.K, S = U.S, N = E.N;
     const VK = 'atlas-icereversi-view';
     let topView = false; try { topView = localStorage.getItem(VK) === 'top'; } catch (e) {}
     // the default framing (2026-12-09 ユーザー「デフォでもう少しだけ引いた構図に」): the moat and a little of the banks round it in view
@@ -331,7 +352,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=10'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=11'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -695,11 +716,37 @@
     const onFlipKey = e => { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); flipBtn.click(); } };
     
 
+    /* ---------- the board, picked at the start (2026-12-09 ユーザー「盤面選択はフチボウみたいにプレイ時に選択する形に」) ---------- */
+    // the board view shows the board last played; the game opens with the picker (atlas/games/boardpick.js): each board's
+    // picture, its name and how its ice slides. Picking one swaps the board's own parts in place (the discs are remade in its
+    // look) and the ice with it; the first time a board is built the loading bar shows (AtlasLookBar, atlas/app.js).
+    function setLook(v) {
+      if (v === look || stopped) return; look = v; rules = rulesFor(v);
+      try { if (T3.setBoard) T3.setBoard('icereversi', v); } catch (e) {}
+      const build = () => {
+        if (stopped) return;
+        const nb = T3.MODELS.icereversi(true, v, { wall });
+        modelKids.forEach(c => board.remove(c)); modelKids = new Set(nb.children); [...nb.children].forEach(c => board.add(c)); board.userData = nb.userData; U = board.userData;
+        pcs.forEach(g => drop(g)); pcs = new Array(64).fill(null); drop(hand); hand = null; board.remove(gd); board.add(gd);
+        syncAll(); if (U.tick) U.tick(wT); kick(600);
+      };
+      if (window.AtlasLookBar) window.AtlasLookBar('icereversi|bd|' + v, build); else build();
+    }
+    const BDL = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.list : ['rink', 'lake', 'glacier', 'frost'];
+    const pick = () => {
+      if (stopped) return;
+      if (!window.AtlasBoardPick) { goNow(); return; }
+      const P = window.AtlasBoardPick, il = PICK[lang] ? lang : 'en';
+      P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
+        pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=1', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
+        click: () => SND.place(), onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } });
+    };
+
     /* ---------- go ---------- */
     const goNow = () => { G = E.replay(acts, rules); syncAll(); hud(); later(next, 650); };
     let tourDone = null;
     if (tour) { told = true; syncAll(); }
-    else if (howtoOn() && !pvp) { told = true; howtoCard(goNow); } else { told = true; goNow(); }
+    else if (howtoOn() && !pvp) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
     const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 70 } : null;
