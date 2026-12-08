@@ -77,6 +77,8 @@
     const THREE = window.THREE, D = T3.dots, K0 = { dead: false };
     const look = D.curLook ? D.curLook() : 'notebook'; let set = D.curSet ? D.curSet() : 'ballpoint';
     const INK = D.inkOf ? D.inkOf(set, look).slice() : [D.RED, D.BLUE];   // (the chosen tools' red and blue; a lighter pair on a dark board)
+    // the handwriting on the page: the bundled hand of atlas/models/dots.js (Kalam Bold), the same on every device
+    const HF = px => D.handFont ? D.handFont(px) : `italic 700 ${px}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`;
     /* ---------- the notebook, the page we draw on, the two pens ---------- */
     const root = new THREE.Group(), nb = D.board ? D.board(look, false) : D.notebook(false); root.add(nb);
     const PW = D.PW, PD = D.PD, PY = D.PY;
@@ -117,16 +119,18 @@
       let q = 131 * (bx + 3); const rr = () => ((q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
       D.boxMark(set, c, x0, y0, sz, col, rr, U);
       c.save(); c.translate(x0 + sz / 2, y0 + sz / 2 + U(.04)); c.rotate((rr() - .5) * .3); c.globalAlpha = .9; c.fillStyle = col;
-      c.font = `italic 700 ${U(Math.min(.95, SP * .5))}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = HF(U(Math.min(.95, SP * .5))); c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(o ? 'B' : 'R', 0, 0); c.restore();
     }
     let lastDraw = null;
+    // a page inked before the hand had loaded is inked again once it is
+    if (D.hand) D.hand(() => { if (lastDraw && !K0.dead) redraw(...lastDraw); });
     function redraw(by, owner, score) {   // paper + every drawn line + every closed box + the running tally in the margin
       lastDraw = [by, owner, score];
       const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(paper, 0, 0); c.setTransform(1, 0, 0, PH / CH, 0, 0);
       for (let bx = 0; bx < B; bx++) if (owner[bx] >= 0) boxInk(c, bx, owner[bx]);
       for (let e = 0; e < E; e++) if (by[e] >= 0) inkStroke(c, strokeOf(e), INK[by[e]]);
-      c.font = `italic 700 ${U(.34)}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.font = HF(U(.34)); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       const tally = k => k > 0 ? '  ' + 'I'.repeat(k).replace(/(IIIII)/g, '$1 ') : '';
       c.fillStyle = INK[0]; c.fillText('R' + tally(score[0]), U(1.1), U(1.6)); c.fillStyle = INK[1]; c.fillText('B' + tally(score[1]), U(4.1), U(1.6));
       tex.needsUpdate = true; if (T3.kick) T3.kick(150);

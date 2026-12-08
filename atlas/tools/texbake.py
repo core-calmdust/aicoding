@@ -22,6 +22,8 @@ async def run(b, scale, coarse=False):
     # every model file of the portal (the page itself loads only some), one after another
     mods = sorted(m for m in os.listdir(os.path.join(ROOT, 'models')) if m.endswith('.js'))
     await pg.evaluate("""async (mods) => { for (const m of mods) if (!document.querySelector('script[src*="models/' + m + '"]')) await new Promise(r => { const s = document.createElement('script'); s.src = '../models/' + m + '?bake=' + Date.now(); s.onload = s.onerror = r; document.head.appendChild(s); }); }""", mods)
+    # the fonts the models bundle (atlas/models/dots.js "Dots Hand"…): loaded before anything is drawn, or the letters bake in a fallback serif
+    await pg.evaluate("Promise.all([...document.fonts].map(f => f.status === 'loaded' ? 0 : f.load().catch(() => 0)))")
     got = await pg.evaluate("""(TH) => { const X = Table3D, out = {}, ids = Object.keys(X.MODELS);
       for (const id of ids) { const B = X.BOARDS && X.BOARDS[id], looks = B ? B.list : [undefined];
         for (const lk of looks) { try { if (B) B.set(lk); X.MODELS[id](true, lk); X.MODELS[id](false, lk); } catch (e) {} } }

@@ -21,6 +21,23 @@
   const PY = CB + BLK + .004;            // the top page
   const N = 6, SP = 1.12, GZ = .45;      // dots per side, spacing, grid centre offset towards the reader
   const RED = '#d8343c', BLUE = '#2357c9';
+  /* the handwriting on the page (box initials, the tally): one bundled hand for every device (2026-12-08) — Kalam Bold, Latin only
+     (shared/fonts/dots-hand-kalam-700-latin.woff2, SIL OFL: dots-hand-kalam-OFL.txt). The system hands (Bradley Hand…) exist on a Mac
+     only: elsewhere, and in the baked page pictures (atlas/tools/texbake.py on Linux), the letters fell back to a serif. Text drawn
+     before the font is there is drawn again once it is (hand(cb)). */
+  const HAND = '"Dots Hand","Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive';
+  const handFont = px => `700 ${px}px ${HAND}`;
+  let handOK = false; const handQ = [];
+  const handGo = () => { if (handOK) return; handOK = true; handQ.splice(0).forEach(f => { try { f(); } catch (e) {} }); try { X.kick && X.kick(300); } catch (e) {} };
+  (function () {
+    try {
+      const fs = document.fonts; if (!fs || typeof FontFace !== 'function') return handGo();
+      let f = null; fs.forEach(x => { if (x.family.replace(/["']/g, '') === 'Dots Hand') f = x; });
+      if (!f) { const src = new URL('../../shared/fonts/dots-hand-kalam-700-latin.woff2?v=1', (document.currentScript && document.currentScript.src) || location.href).href; f = new FontFace('Dots Hand', `url(${src}) format('woff2')`, { weight: '700', style: 'normal' }); fs.add(f); }
+      f.load().then(handGo, handGo); setTimeout(handGo, 8000);   // (no font after 8 s: the fallback hands, drawn at last)
+    } catch (e) { handGo(); }
+  })();
+  function hand(cb) { if (handOK) cb(); else handQ.push(cb); return handOK; }   // cb now, or once the hand is loaded
   // the game: lines [kind h|v, row, col, colour 0 red | 1 blue]; boxes [row, col, owner]
   const BOXES = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [3, 3, 1], [3, 4, 1], [4, 4, 1], [2, 4, 1], [4, 0, 0]];
   const EXTRA = [['h', 2, 2, 1], ['v', 1, 2, 0], ['h', 1, 3, 0], ['v', 3, 1, 1], ['h', 5, 2, 0], ['v', 0, 3, 1], ['h', 0, 3, 1], ['v', 2, 2, 1], ['h', 3, 1, 0], ['v', 4, 2, 0], ['h', 2, 0, 1], ['v', 2, 0, 0], ['h', 1, 2, 1]];
@@ -74,8 +91,8 @@
     c.globalAlpha = .8; c.fillStyle = col; c.beginPath(); c.arc(x1, y1, w * .62, 0, 7); c.fill(); c.globalAlpha = 1;
   }
   function pageTex(game) {
-    const s = X.texScale(), w = Math.round(2048 * s), h = Math.round(w * PD / PW), k = w / PW;
-    return X.canvasTex('dtPage' + (game ? 'G' : '') + s, w, h, (c) => {
+    const s = X.texScale(), w = Math.round(2048 * s), h = Math.round(w * PD / PW), k = w / PW, LT = lateText(), late = LT.late;
+    const t = LT.set(X.canvasTex('dtPage' + (game ? 'G' : '') + s, w, h, (c) => {
       paperBase(c, w, h, k, game ? 3 : 9, game && (c => {
       const U = v => v * k, X0 = PW / 2 - (N - 1) * SP / 2, Z0 = PD / 2 + GZ - (N - 1) * SP / 2;
       const px = i => U(X0 + i * SP), pz = j => U(Z0 + j * SP);
@@ -87,9 +104,9 @@
         c.strokeStyle = col; c.globalAlpha = .26; c.lineWidth = U(.022);
         for (let t = -sz; t < sz * 2; t += U(.13)) { c.beginPath(); c.moveTo(x0 + t + (rnd() - .5) * U(.03), y0); c.lineTo(x0 + t - sz + (rnd() - .5) * U(.03), y0 + sz); c.stroke(); }
         c.restore();
-        c.save(); c.translate(x0 + sz / 2, y0 + sz / 2 + U(.04)); c.rotate((rnd() - .5) * .3); c.globalAlpha = .9; c.fillStyle = col;
-        c.font = `italic 700 ${U(.56)}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(o ? 'B' : 'R', 0, 0); c.restore();
+        const rot = (rnd() - .5) * .3;
+        late(() => { c.save(); c.translate(x0 + sz / 2, y0 + sz / 2 + U(.04)); c.rotate(rot); c.globalAlpha = .9; c.fillStyle = col;
+          c.font = handFont(U(.56)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o ? 'B' : 'R', 0, 0); c.restore(); });
       }
       // the lines: every side of a finished box (the closing one in the owner's colour), then the open lines
       const seen = new Set(), L = [];
@@ -108,11 +125,18 @@
         c.fillStyle = 'rgba(35,37,44,.3)'; c.beginPath(); c.arc(x, y, U(.09), 0, 7); c.fill();
       }
       // the running score in the top margin, in each player's ink
-      c.font = `italic 700 ${U(.34)}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
       const sr = BOXES.filter(b => !b[2]).length, sb = BOXES.length - sr;
-      c.fillStyle = RED; c.fillText('R  ' + 'I'.repeat(sr), U(1.1), U(1.6)); c.fillStyle = BLUE; c.fillText('B  ' + 'I'.repeat(sb), U(3.6), U(1.6));
+      late(() => { c.font = handFont(U(.34)); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+        c.fillStyle = RED; c.fillText('R  ' + 'I'.repeat(sr), U(1.1), U(1.6)); c.fillStyle = BLUE; c.fillText('B  ' + 'I'.repeat(sb), U(3.6), U(1.6)); });
     }));
-    });
+    }));
+    return t;
+  }
+  // the handwriting of a page drawing: at once when the hand is there, else drawn on once it comes (and the texture re-sent)
+  function lateText() {
+    let t = null, held = false;
+    const late = f => { if (!hand(() => { f(); if (held && t) { t.needsUpdate = true; } })) held = true; };
+    return { late, set: tx => { t = tx; if (held) t.needsUpdate = true; return tx; } };
   }
   // the edges of the page block: many sheets, fine grey lines
   function edgeTex() {
@@ -379,6 +403,9 @@
   }
 
   /* ---------- the boards: each one a group with the page (userData.page) at height PY ---------- */
+  // the body under a flat page stops this far below it: a body whose top met the page (clipboard pad, slate, whiteboard) fought it
+  // for the depth (stripes and blocks flickering over the ink, worst from afar: 書斎, 2026-12-08)
+  const SUNK = .006;
   const flatPage = (g, look, set, game, mat) => {
     const TT = T(), pg = new TT.PlaneGeometry(PW, PD); pg.rotateX(-Math.PI / 2); pg.translate(0, PY, 0);
     const m = new TT.Mesh(pg, M(Object.assign({ map: pageTex2(look, set, game), roughness: .85, bump: false }, mat || {}))); m.receiveShadow = true; g.add(m);
@@ -408,7 +435,7 @@
       const mason = M({ map: plainTex('dtMason', [112, 76, 46], 22, 3), roughness: .7, bumpScale: .003 });
       box(g, PW + .8, .07, PD + 1.35, mason, 0, .035, -.25, .1);
       const edge = M({ map: edgeTex(), roughness: .9, bump: false });
-      const blk = new TT.Mesh(new TT.BoxGeometry(PW, PY - .07, PD), [edge, edge, M({ color: 0xf3f5ee }), edge, edge, edge]); blk.position.y = .07 + (PY - .07) / 2; blk.castShadow = blk.receiveShadow = true; g.add(blk);
+      const blk = new TT.Mesh(new TT.BoxGeometry(PW, PY - .07 - SUNK, PD), [edge, edge, M({ color: 0xf3f5ee }), edge, edge, edge]); blk.position.y = .07 + (PY - .07 - SUNK) / 2; blk.castShadow = blk.receiveShadow = true; g.add(blk);
       flatPage(g, look, set, game);
       box(g, PW + .01, .02, .26, M({ color: 0x7a2a22, roughness: .6 }), 0, PY + .009, -PD / 2 + .13);   // the pad's gum
       const chrome = M({ color: 0xd2d5da, metalness: .85, roughness: .25 });
@@ -418,7 +445,7 @@
       const ring = new TT.Mesh(new TT.TorusGeometry(.42, .035, 8, 28, Math.PI), chrome); ring.rotation.x = -Math.PI / 2 + .5; ring.position.set(0, PY + .05, -PD / 2 - .2); ring.castShadow = true; g.add(ring);
       for (const x of [-1.2, 1.2]) { const r = new TT.Mesh(new TT.CylinderGeometry(.06, .06, .03, 10), chrome); r.position.set(x, .14, -PD / 2 - .62); g.add(r); }
     } else if (look === 'slate') {
-      box(g, PW, PY, PD, M({ color: 0x2c3431, roughness: .9 }), 0, PY / 2, 0);
+      box(g, PW, PY - SUNK, PD, M({ color: 0x2c3431, roughness: .9 }), 0, (PY - SUNK) / 2, 0);
       flatPage(g, look, set, game, { roughness: .92 });
       const wood = M({ map: woodTex('dtFrame', [176, 128, 82], 26, 5), roughness: .6, bumpScale: .006 }), F = .44, FH = PY + .08;
       box(g, PW + F * 2, FH, F, wood, 0, FH / 2, -PD / 2 - F / 2, .06); box(g, PW + F * 2, FH, F, wood, 0, FH / 2, PD / 2 + F / 2, .06);
@@ -458,7 +485,7 @@
         const k = new TT.Mesh(new TT.SphereGeometry(.075, 10, 8), hemp); k.position.set(x, PY + .08, -PD / 2 + .33); k.castShadow = true; g.add(k);
       }
     } else if (look === 'whiteboard') {
-      box(g, PW, PY, PD, M({ color: 0xe9ecef, roughness: .5 }), 0, PY / 2, 0);
+      box(g, PW, PY - SUNK, PD, M({ color: 0xe9ecef, roughness: .5 }), 0, (PY - SUNK) / 2, 0);
       flatPage(g, look, set, game, { roughness: .22, clearcoat: .6, clearcoatRoughness: .15 });
       const alu = M({ color: 0xc3c8cf, metalness: .8, roughness: .3 }), F = .22, FH = PY + .06;
       box(g, PW + F * 2, FH, F, alu, 0, FH / 2, -PD / 2 - F / 2, .03); box(g, PW + F * 2, FH, F, alu, 0, FH / 2, PD / 2 + F / 2, .03);
@@ -513,8 +540,8 @@
 
   /* ---------- the page texture of a board (the showcase: a game in progress) ---------- */
   function pageTex2(look, set, game) {
-    const s = X.texScale(), w = Math.round(2048 * s), h = Math.round(w * PD / PW), k = w / PW, U = v => v * k;
-    return X.canvasTex('dtP2' + look + (game ? set : '') + s, w, h, (c) => {
+    const s = X.texScale(), w = Math.round(2048 * s), h = Math.round(w * PD / PW), k = w / PW, U = v => v * k, LT = lateText(), late = LT.late;
+    return LT.set(X.canvasTex('dtP2' + look + (game ? set : '') + s, w, h, (c) => {
       const X0 = PW / 2 - (N - 1) * SP / 2, Z0 = PD / 2 + GZ - (N - 1) * SP / 2, dots = [];
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) dots.push([X0 + i * SP, Z0 + j * SP]);
       surface(look, c, U, { dots, sp: SP, z0: Z0 });
@@ -522,8 +549,9 @@
       const INK = inkOf(set, look), rnd = rng(77), px = i => X0 + i * SP, pz = j => Z0 + j * SP;
       for (const [r, cc, o] of BOXES) {
         boxMark(set, c, U(px(cc)), U(pz(r)), U(SP), INK[o], rnd, U);
-        c.save(); c.translate(U(px(cc) + SP / 2), U(pz(r) + SP / 2 + .04)); c.rotate((rnd() - .5) * .3); c.globalAlpha = .9; c.fillStyle = INK[o];
-        c.font = `italic 700 ${U(.56)}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o ? 'B' : 'R', 0, 0); c.restore();
+        const rot = (rnd() - .5) * .3;
+        late(() => { c.save(); c.translate(U(px(cc) + SP / 2), U(pz(r) + SP / 2 + .04)); c.rotate(rot); c.globalAlpha = .9; c.fillStyle = INK[o];
+          c.font = handFont(U(.56)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o ? 'B' : 'R', 0, 0); c.restore(); });
       }
       const seen = new Set(), L = [], add = (kd, r, cc, col) => { const key = kd + r + ',' + cc; if (seen.has(key)) return; seen.add(key); L.push([kd, r, cc, col]); };
       BOXES.forEach(([r, cc, o], i) => [['h', r, cc], ['h', r + 1, cc], ['v', r, cc], ['v', r, cc + 1]].forEach((sd, j) => add(...sd, j === (i % 4) ? o : (i + j) % 2)));
@@ -535,14 +563,14 @@
         const Lg = Math.hypot(x2 - x1, z2 - z1), bow = (rnd() - .5) * Lg * .06;
         stroke(set, c, { x1, z1, x2, z2, cx: (x1 + x2) / 2 - (z2 - z1) / Lg * bow, cz: (z1 + z2) / 2 + (x2 - x1) / Lg * bow, w: strokeW(set), j: [(rnd() - .5) * .03, (rnd() - .5) * .03] }, INK[col], U);
       }
-      c.font = `italic 700 ${U(.34)}px "Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive`; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
       const sr = BOXES.filter(b => !b[2]).length, sb = BOXES.length - sr;
-      c.fillStyle = INK[0]; c.fillText('R  ' + 'I'.repeat(sr), U(1.1), U(1.6)); c.fillStyle = INK[1]; c.fillText('B  ' + 'I'.repeat(sb), U(3.6), U(1.6));
-    });
+      late(() => { c.font = handFont(U(.34)); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+        c.fillStyle = INK[0]; c.fillText('R  ' + 'I'.repeat(sr), U(1.1), U(1.6)); c.fillStyle = INK[1]; c.fillText('B  ' + 'I'.repeat(sb), U(3.6), U(1.6)); });
+    }));
   }
 
   X.dots = { notebook, pen, inkLine, PW, PD, PY, N, SP, GZ, RED, BLUE, HOLES, holeX,   // (for table play)
-    LOOKS, SETS, curLook, curSet, board, tool, surface, stroke, boxMark, inkOf, strokeW, dark: isDark };
+    LOOKS, SETS, curLook, curSet, board, tool, surface, stroke, boxMark, inkOf, strokeW, dark: isDark, HAND, handFont, hand };
   X.MODELS.dots = function (live) {
     const TT = T(), root = new TT.Group(), look = curLook(), set = curSet(), nb = board(look, !live);
     nb.rotation.y = .06; nb.position.set(-.5, 0, 0); root.add(nb);
