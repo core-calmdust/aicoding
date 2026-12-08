@@ -2066,7 +2066,18 @@ const MTP = window.MTEngine ? MTEngine.use({
   after: async (X, mem, ws) => {
     if (X.w_defer) X.w_defer(); X.init();   // (the tables in the shared memory, once; w_defer: the weights get memory of their size when they come — engine.c w_alloc)
     const wt = await loadWeights(), bk = await bookReady;
-    ws.forEach(w => { if (wt) w.postMessage(wMsg(wt)); if (bk) w.postMessage({ type: 'book', book: bk }); });
+    // (2026-12-08) the pool is ready only when every thread has unpacked the weights. Before, it was "ready" as soon as they were
+    // sent: a game started in the first seconds after the page opened (always, when it is opened from the portal's card with a
+    // level of the threads — Lv.17 and up) gave its first move to threads still unpacking, and the move came only when the last of
+    // them had finished and answered — 11 s with 8 threads on 2 cores, 0.2 s in the next game. Until then mtThink finds no free
+    // pool and the move is read the usual way, on the one worker that has had the weights since the page loaded.
+    await Promise.all(ws.map(w => new Promise(res => {
+      if (bk) w.postMessage({ type: 'book', book: bk });
+      if (!wt) return res();
+      const f = e => { if (e.data && e.data.type === 'weightsLoaded') { w.removeEventListener('message', f); res(); } };
+      w.addEventListener('message', f); setTimeout(res, 30000);
+      w.postMessage(wMsg(wt));
+    })));
   },
   help: m => { const o = m.opts || {}, L = o.cfg ? { exact: o.cfg.exact, wld: o.cfg.wld || o.cfg.exact + 2 } : MT_CFG[o.level], ex = L ? L.exact : o.exact || 18;   // (o.cfg: PRO mode)
     return { cells: m.cells, toMove: m.toMove, cfg: { depth: 60, exact: ex, wld: L ? L.wld : ex + 2, mpc: 1, ...(L && L.wtry ? { wtry: L.wtry, xtry: L.xtry } : {}) } }; },   // (Lv.28's wider solve: the helpers join it)
