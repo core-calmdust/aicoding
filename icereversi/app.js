@@ -117,7 +117,8 @@ const SND = (() => {
     // a disc into the water: a plop, then a little splash
     fall() { if (!ok()) return; tone(260, .16, .22, 'sine', 90); setTimeout(() => burst(1400, .9, .14, .22, 'lowpass'), 60); },
     place() { if (!ok()) return; burst(1900, 2.5, .22, .06); tone(520, .1, .09, 'sine', 380); },
-    flip(d) { if (!ok()) return; burst(2600 + (d % 3) * 300, 4, .12, .045); },
+    // a flip; further down a chain (w ≥ 1) a little higher each time
+    flip(d, w) { if (!ok()) return; burst(2600 + (d % 3) * 300 + Math.min(4, w || 0) * 260, 4, .12, .045); if (w) tone(880 * 2 ** (Math.min(5, w) / 6), .035, .09, 'triangle'); },
     end(win) { if (!ok()) return; const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
   };
 })();
@@ -128,7 +129,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=3'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=4'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -258,7 +259,8 @@ async function animateThrow(v, b, p, th, opt) {
   await v.throwAnim(r, p, b, { onEvent: ev => { if (ev.k === 'hit') SND.disc(ev.v); else if (ev.k === 'wall') SND.wall(ev.v); }, onFall: () => SND.fall(), onFrame: sp => SND.slide(sp) });
   SND.slide(0);
   await v.settle(r, p);
-  if (r.cell >= 0) { SND.place(); await v.place(r.cell, r.board, r.flips, { onFlip: d => SND.flip(d) }); }
+  if (r.cell >= 0) SND.place();
+  if (r.cell >= 0 || r.flips.length) await v.place(r.cell, r.board, r.steps, { onFlip: (d, w) => SND.flip(d, w) });
   else { v.set(r.board); await sleep(300); }
   return r;
 }
@@ -298,8 +300,11 @@ async function playThrow(th) {
   if (r.cell < 0) parts.push(t('msg.lost'));
   if (theirs) parts.push(t('msg.knock', { n: theirs }));
   if (mine) parts.push(t('msg.own', { n: mine }));
-  if (r.flips.length) parts.push(t('msg.ok', { n: r.flips.length }));
-  if (parts.length) toast(parts.join('　'), theirs || r.flips.length ? 'ok' : r.cell < 0 || mine ? 'ng' : '', 1700);
+  const got = r.by[p], lost = r.by[3 - p], chained = r.steps.some(s => s.wave > 0);
+  if (got) parts.push(t(chained ? 'msg.chain' : 'msg.ok', { n: got }));
+  if (lost) parts.push(t('msg.back', { n: lost }));
+  if (!G.turn && E.sweepOf(G.board, G.n)) parts.unshift(t('msg.sweep', { c: cname(E.sole(G.board)) }));
+  if (parts.length) toast(parts.join('　'), theirs || got > lost ? 'ok' : r.cell < 0 || mine || lost ? 'ng' : '', 1900);
   sync();
   next();
 }
@@ -329,7 +334,7 @@ function finish() {
   if (!game) return;
   if (!game.over) {
     game.over = true; save();
-    const sc = E.score(G.board, ru()), w = game.resigned ? 3 - game.resigned : sc.winner;
+    const sc = E.score(G.board, ru(), G.n), w = game.resigned ? 3 - game.resigned : sc.winner;
     if (!game.recorded && window.GameRecord && game.mode === 'ai') {
       game.recorded = true; save();
       GameRecord.add({ mode: 'ai', res: !w ? 'd' : w === game.human ? 'w' : 'l', side: game.human - 1, opp: t('ai', { n: game.lv[3 - game.human] }), key: 'ai:' + game.lv[3 - game.human] + (rkey() ? ':' + rkey() : ''), n: game.acts.length, why: game.resigned ? 'resign' : '' });
@@ -340,10 +345,10 @@ function finish() {
   sync();
 }
 function showResult() {
-  const sc = E.score(G.board, ru()), w = game.resigned ? 3 - game.resigned : sc.winner;
+  const sc = E.score(G.board, ru(), G.n), w = game.resigned ? 3 - game.resigned : sc.winner;
   $('#resultDisc').innerHTML = w ? `<span class="pdisc p${w}"></span>` : '<span class="pdisc p1"></span><span class="pdisc p2"></span>';
   $('#resultTitle').textContent = !w ? t('res.draw') : game.mode === 'ai' ? (w === game.human ? t('res.you') : t('res.lose')) : t('res.win', { c: cname(w) });
-  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + t(sc.komi ? 'res.score' : 'res.score0', { b: sc.b, w: sc.w, k: sc.komi }) + rulesChips();
+  $('#resultSub').innerHTML = (game.resigned ? esc(t('res.resign', { c: cname(game.resigned) })) + '<br>' : '') + (sc.sweep && !game.resigned ? `<b class="sweep">${esc(t('res.sweep', { c: cname(sc.sweep) }))}</b><br>` : '') + t(sc.komi ? 'res.score' : 'res.score0', { b: sc.b, w: sc.w, k: sc.komi }) + rulesChips();
   show('#resultOverlay');
 }
 function setThinking(p, on) { const el = $('#pl' + p); if (el) el.classList.toggle('thinking', on); const st = $('#status' + p); if (st) st.textContent = on ? t('think') : ''; }
@@ -379,7 +384,7 @@ function sync() {
   for (const p of [1, 2]) {
     const el = $('#pl' + p), act = !game.over && viewIdx === null && G.turn === p;
     el.classList.toggle('active', act);
-    const sc = E.score(b, ru()); el.classList.toggle('won', game.over && (game.resigned ? 3 - game.resigned : sc.winner) === p);
+    const sc = E.score(b, ru(), VW.n); el.classList.toggle('won', game.over && (game.resigned ? 3 - game.resigned : sc.winner) === p);
   }
   $('#komiLine').innerHTML = rulesChips() + (K ? t(ru().house ? 'komi.line.h' : 'komi.line', { k: K }) : t('rule.line', { n: E.STOCK }));
   view.rimGlow = canHumanThrow() ? 1 : 0;
@@ -397,7 +402,10 @@ function renderKifu() {
   let h = '';
   G.hist.forEach((e, i) => {
     const num = i + 1, theirs = e.fell.filter(f => f.c !== e.p && f.sq >= 0).length, mine = e.fell.filter(f => f.c === e.p && f.sq >= 0).length, bits = [];
-    if (e.flips.length) bits.push(`<span>${esc(t('kf.ok', { n: e.flips.length }))}</span>`);
+    const got = e.by[e.p], lost = e.by[3 - e.p];
+    if (got) bits.push(`<span>${esc(t('kf.ok', { n: got }))}</span>`);
+    if (e.steps.some(s => s.wave > 0)) bits.push(`<span class="ch">${esc(t('kf.chain'))}</span>`);
+    if (lost) bits.push(`<span class="x">${esc(t('kf.back', { n: lost }))}</span>`);
     if (theirs) bits.push(`<span class="ko">${esc(t('kf.knock', { n: theirs }))}</span>`);
     if (mine) bits.push(`<span class="x">${esc(t('kf.own', { n: mine }))}</span>`);
     if (e.cell < 0) bits.push(`<span class="x">${esc(t('kf.lost'))}</span>`);
@@ -589,7 +597,7 @@ const TOUR_PAGES = () => [
   { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=3', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
   throwPage('throw', [['d5 e4', 1], ['d4 e5', 2]], (api, r) => { if (r.cell >= 0) api.ok(esc(t('tr.throw.ok'))); else api.ng(esc(t('tr.throw.ng'))); }),
   throwPage('flip', [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], (api, r) => {
-    if (r.flips.length) api.ok(esc(t('tr.flip.ok', { n: r.flips.length })));
+    if (r.by[1]) api.ok(esc(t('tr.flip.ok', { n: r.by[1] })));
     else api.ng(esc(t(r.cell < 0 ? 'tr.flip.ng0' : 'tr.flip.ng')));
   }, { targets: true }),
   throwPage('knock', [['d5 e4 b2', 1], ['d4 e5 g3 g6', 2]], (api, r) => {
@@ -597,6 +605,11 @@ const TOUR_PAGES = () => [
     if (n) api.ok(esc(t('tr.knock.ok', { n })));
     else api.ng(esc(t('tr.knock.ng')));
   }, { hl: ['g3', 'g6'] }),
+  // a knocked disc sandwiches: black f4 knocked on to e4 closes d4 c4 against b4 (a4 behind keeps the row from sliding away)
+  throwPage('chain', [['b4 f4', 1], ['a4 c4 d4', 2]], (api, r) => {
+    if (r.steps.some(s => s.wave === 1)) api.ok(esc(t('tr.chain.ok', { n: r.by[1] })));
+    else api.ng(esc(t('tr.chain.ng')));
+  }, { hl: ['f4'] }),
   {
     id: 'water', title: () => t('tr.water.t'), body: () => t('tr.water.b'), task: () => esc(t('tr.water.task')),
     async setup(api) {
@@ -633,7 +646,7 @@ const TOUR_PAGES = () => [
       api.done(); api.say(esc(t('tr.opt.done')), 'ok');
     },
   },
-  { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }), html: () => { const b = endBoard(), [x, o] = E.count(b), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
+  { id: 'end', title: () => t('tr.end.t'), body: () => t(E.KOMI ? 'tr.end.bk' : 'tr.end.b', { n: E.STOCK, k: E.KOMI }) + t('tr.end.sweep', { n: E.SWEEP }), html: () => { const b = endBoard(), [x, o] = E.count(b), w = x + E.KOMI > o ? 1 : 2; return `<figure class="tour-end">${boardSVG(b)}<figcaption>${esc(t(E.KOMI ? 'tr.end.capk' : 'tr.end.cap', { b: x, w: o, k: E.KOMI, s: x + E.KOMI, c: t(w === 1 ? 'black' : 'white') }))}</figcaption></figure>`; } },
 ];
 // a still picture of a board (the board and stone pictures of the chosen design)
 function boardSVG(b) {

@@ -357,3 +357,12 @@ cd ~/Documents/GitHub/aicoding/reversi && git pull
 L=~/neural-reversi-wasm/pkg-node-relaxed
 for l in 14 16 18 20; do LITE=$L node tools/edax-anchor.js --opp lite --levels $l --n 12 --base L29 | grep 得点率; done
 ```
+
+### 評価の精度の再開・段階0：大きいネットで上限を見る（2026-12-08）
+今のデータのまま、256次元・全結合32・1手ごとに60組のネットを学習して、Edax の値との差（`vs Edax … | all`）が 32次元の 3.39（4万歩）からどこまで下がるかを見る。配る大きさの試験ではなく、頭打ちの原因が「データ」か「大きさ」かを分けるための1本。
+```sh
+cd ~/Documents/GitHub/aicoding/reversi/tools/train && git pull && source ~/venv-reversi/bin/activate
+D="/Volumes/Orico A 8TB/shogi_data/reversi_data"; N=~/Documents/GitHub/aicoding/reversi/tools/train/netz
+cd "$D" && caffeinate -i python3 $N/pnet.py 256 32 40000 pn_c256 --nb 60 --seq --train pn_train.x --valid pn_valid.x --ref $N/ref 2>&1 | tee pn_c256.log
+```
+送るもの：`pn_c256.log` の最後の5行（途中で遅すぎる場合は、最初の数行に出る1,000歩あたりの時間）。
