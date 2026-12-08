@@ -2090,14 +2090,22 @@
     const need = pk => { const cs = getComputedStyle(pk), gap = parseFloat(cs.columnGap) || 6, kids = [...pk.children].filter(c => c.offsetParent || c.tagName === 'I');
       return kids.reduce((n, c) => n + Math.max(c.scrollWidth, c.getBoundingClientRect().width), 0) + gap * Math.max(0, kids.length - 1) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 6; };
     let re = false;
-    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2'); o.querySelectorAll('.lvpick[data-short]').forEach(pk => { delete pk.dataset.short; if (pk._paint) pk._paint(); }); });
+    // (2026-12-09 ユーザー「相手と手番を一列に」) the second picker of a row (手番: 🦊 狐・先手 …) gives the first the room it does not need
+    const share = (l2, on) => { const p2 = l2 && l2.querySelector(':scope > .lvpick'); if (!p2) return false;
+      if (on) { l2.style.setProperty('flex', 'none', 'important'); p2.style.flex = 'none'; p2.style.width = Math.ceil(need(p2)) + 'px'; } else { l2.style.removeProperty('flex'); p2.style.flex = ''; p2.style.width = ''; } return true; };
+    mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return; o.classList.remove('wrap2', 'cmp1', 'cmp2'); [...o.children].forEach(c => share(c, false)); o.querySelectorAll('.lvpick[data-short]').forEach(pk => { delete pk.dataset.short; if (pk._paint) pk._paint(); }); });
     mb.querySelectorAll('.opts').forEach(o => { if (o.hidden || !o.offsetParent) return;
       const vis = [...o.children].filter(c => !c.hidden && c.offsetParent); if (vis.length < 2) return;
       const pk = [...vis[0].querySelectorAll('.lvpick')].find(x => x.offsetParent); if (!pk) return;
-      const tight = () => pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk));
+      // (two pickers side by side — 相手 · 手番: the row also counts as too tight when the second has dropped to a line of its own by itself)
+      const two = vis.length === 2 && !!vis[1].querySelector(':scope > .lvpick'), broke = () => two && Math.abs(vis[1].getBoundingClientRect().top - vis[0].getBoundingClientRect().top) > 4;
+      const tight = () => broke() || pk.getBoundingClientRect().width < Math.max(o.id === 'bvOpts' ? 110 : 64, need(pk));
       // (2026-12-07 ユーザー：先手・後手を相手の横に置いてカードを圧縮) before giving the second setting a line of its own, the level picker drops the level's name (Lv.N · ✓ · the boss — as on phones)
-      if (tight() && pk._paint && !pk.dataset.short) { pk.dataset.short = '1'; pk._paint(); }
-      if (tight()) { if (pk.dataset.short) { delete pk.dataset.short; pk._paint(); } o.classList.add('wrap2'); re = true; } });
+      // one step at a time until both fit on the line: the second picker shrinks to what it shows (the level keeps its name) →
+      // the level drops its name → narrower padding and a size smaller → the level's boss figure goes — and only then two lines
+      const steps = [() => {}, () => { if (pk._paint) { pk.dataset.short = '1'; pk._paint(); } }, () => o.classList.add('cmp1'), () => o.classList.add('cmp2')];
+      for (const st of steps) { if (!tight()) break; st(); if (!tight()) break; if (two && share(vis[1], true) && tight()) share(vis[1], false); }
+      if (tight()) { if (pk.dataset.short) { delete pk.dataset.short; pk._paint(); } o.classList.remove('cmp1', 'cmp2'); o.classList.add('wrap2'); re = true; } });
     if (re) L = mark();
     { const f = L.find(x => x.offsetParent), c = f && f.parentElement && [...f.parentElement.children].find(e => e !== f && e.tagName !== 'SELECT' && e.offsetParent);   // (where the settings start: a row without a name, such as carrom's 先手/後手, lines up there)
       if (c) mb.style.setProperty('--lbx', Math.round(Math.abs(c.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'] - f.parentElement.getBoundingClientRect()[getComputedStyle(mb).direction === 'rtl' ? 'right' : 'left'])) + 'px'); }
@@ -2109,6 +2117,7 @@
     L.forEach(x => { const l = x.parentElement, row = l.parentElement; if (!x.offsetParent || !row) return; const r = rr(l);
       const alone = ![...row.children].some(c => c !== l && !c.hidden && c.offsetParent && (() => { const q = rr(c); return q.bottom > r.top + 2 && q.top < r.bottom - 2; })());
       if (alone && l.querySelector(':scope > .sidetg')) l.classList.add('ln1'); });
+    if (!mb._chg) { mb._chg = 1; mb.addEventListener('change', () => requestAnimationFrame(() => { if (mb.isConnected) lblAlign(); }), true); }   // (capture: the pickers' change events do not bubble)   // (another level / side: its words are longer or shorter — the 相手 · 手番 line fitted again)
     if (!mb._ro && window.ResizeObserver) {   // (the panel's width changes — a resized window, a web font arriving: laid out again)
       let lw = mb.clientWidth, q = 0; mb._ro = new ResizeObserver(() => { const cw = mb.clientWidth; if (cw === lw || q) return; lw = cw; q = requestAnimationFrame(() => { q = 0; lblAlign(); }); }); mb._ro.observe(mb);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (mb.isConnected) lblAlign(); });

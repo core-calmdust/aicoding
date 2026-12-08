@@ -2660,3 +2660,8 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
 .ps-act.ps3row > .ps3d,.ps-act > #bvStart{box-sizing:border-box;min-height:62px}
 /* (2026-12-05) the centred HUD pill never runs under やめる (コナネの横画面で手番表示の右端が潜っていた): its width leaves やめる's width (+ margin) on both sides; a long message wraps to two lines */
 @media (min-width:561px){.bv.playing:not(.pland) .hud{width:max-content;max-width:calc(100% - 2 * (var(--qw,120px) + 26px));box-sizing:border-box}.bv.playing:not(.pland) .hud .hm{white-space:normal;flex:1 1 auto;min-width:8em;line-height:1.25}}
+
+/* (2026-12-09 ユーザー「相手と手番を一列に」) a 相手 + 手番 row that would not fit on one line: narrower padding and a size smaller (cmp1),
+   then without the level's boss figure (cmp2) — app.js lblAlign, before the row is given two lines (wrap2) */
+#bv .bvi .opts.cmp1{column-gap:10px}#bv .bvi .opts.cmp1 > label{gap:6px}#bv .bvi .opts.cmp1 .lvpick{padding:0 10px;font-size:15px;gap:4px}
+#bv .bvi .opts.cmp2 .lvpick .lvb{display:none}
