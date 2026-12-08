@@ -1205,10 +1205,50 @@
     try { if (id === 'ludo' && pref['ludo:rule'] === 'pachisi' && Table3D.MODELS.ludo) return Table3D.MODELS.ludo(false, 'pachisi'); } catch (e) {}
     return null;
   }
+  /* ---------- the loading bar (atlas/progress.js, 2026-12-08 ユーザー「ロード中のバーと進捗がわかるようにしたい」) ----------
+     over the board's place (between the top buttons and the card), for every wait of the 3D view that has no show of its own: ‹ › to a
+     board whose files are not loaded yet, its pictures still being drawn, a place / board / pieces made anew, lessons, online … The
+     icon's flight from the home keeps its own show (no bar). A wait shorter than ~0.2 s shows nothing. */
+  const stageRect = () => {
+    const bv = $('bv'), card = $('bvi'), top = 70; let r = { left: 0, top, width: innerWidth, height: innerHeight - top };
+    if (bv && bv.classList.contains('on') && card) {
+      const c = card.getBoundingClientRect();
+      if (c.width && c.height && c.top > top + 90 && c.top < innerHeight) r.height = c.top - top;   // (the card below the board)
+      else if (c.width && c.left > innerWidth * .42) r.width = c.left;   // (the card beside it: landscape phones, wide layouts)
+    }
+    return r;
+  };
+  const loadBar = (g, at) => window.AtlasProgress && !document.documentElement.classList.contains('bvboot') ? AtlasProgress.start({ at: at || stageRect, icon: g ? artSrc(g) : '' }) : null;
+  // a part of the bar follows texgen's pictures for these groups until they are all drawn (→ Promise)
+  function texBar(part, names) {
+    if (!TG || !TG.progress) return TG ? TG.idle(names) : Promise.resolve();
+    const tick = () => { const [d, n] = TG.progress(names); if (n) part.set(d / n); };
+    tick(); const iv = setInterval(tick, 90);
+    TG.prioritize(names);
+    return TG.idle(names).then(() => { clearInterval(iv); part.set(1); }, e => { clearInterval(iv); throw e; });
+  }
+  // a wait with nothing to count (one file): the bar creeps on until it is over
+  function barWait(p, g) { const h = loadBar(g || bvGame); if (!h) return p; h.part(1).set(0); Promise.resolve(p).then(() => h.done(), () => h.cancel()); return p; }
+  // after a board / pieces / place is made anew: the bar while its pictures are drawn (none when they are done at once)
+  function texAfter(g) { if (!g || !TG || !TG.progress || !texBusy(g.id)) return; const h = loadBar(g); if (!h) return; texBar(h.part(1), [g.id, 'room']).then(() => h.done(), () => h.done()); }
+  let obBar = null;   // the bar of the board being opened (its files loaded, its pictures still to come: openBoard0 carries it on)
+  const frame2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   function openBoard(id, push = true, flown = false) {
     const L = window.AtlasLazy;
-    if (L && !L.loaded(id)) { const tok = ++openTok; document.body.classList.add('lz-wait'); return L.need(id).then(() => { document.body.classList.remove('lz-wait'); if (tok === openTok) openBoard0(id, push, flown); }); }
-    ++openTok; openBoard0(id, push, flown); return Promise.resolve();
+    if (L && !L.loaded(id)) {
+      const tok = ++openTok; document.body.classList.add('lz-wait');
+      const g = A_.GAMES.find(x => x.id === id), h = flown ? null : loadBar(g);
+      if (obBar && obBar !== h) obBar.cancel(); obBar = null;
+      const fp = h && h.part(.62), bp = h && h.part(.08), tp = h && h.part(.3);
+      return L.need(id, fp ? f => fp.set(f) : undefined).then(() => (h && h.shown ? frame2() : null)).then(() => {   // (the bar at its new place before the board is built)
+        document.body.classList.remove('lz-wait');
+        if (tok !== openTok) { if (h) h.cancel(); return; }
+        if (h) obBar = Object.assign(h, { _id: id, _bp: bp, _tp: tp });
+        try { openBoard0(id, push, flown); } finally { if (h && obBar === h) { obBar = null; h.done(); } }
+      });
+    }
+    ++openTok; if (obBar) { obBar.cancel(); obBar = null; }
+    openBoard0(id, push, flown); return Promise.resolve();
   }
   let stepNav = false;   // (the ‹ › steps don't count as 最近遊んだ)
   function openBoard0(id, push = true, flown = false, relang = false) {
@@ -1240,6 +1280,10 @@
       if (TG && !back) try { warm(id); } catch (e) {}   // (built now, so its textures are under way)
       if (!back && texBusy(id)) {   // its textures are still being drawn (opened right after the page loaded): show it when they are done
         const tok = ++show3dTok, gl = $('gl');
+        // the loading bar: the one openBoard started (its files were loaded), or one for the pictures alone (not after the icon's flight)
+        let h = obBar && obBar._id === id ? obBar : null; obBar = null;
+        if (!h && !flown) { h = loadBar(g); if (h) h._tp = h.part(1); }
+        if (h) { if (h._bp) h._bp.set(1); texBar(h._tp, [id, 'room']).then(() => (pend3d || null)).then(() => h.done(), () => h.done()); }
         if (Table3D.swap && !glFirst) {   // (2026-11-12) the picture of the moment stays over the view meanwhile (it was hidden: the page's one colour showed)
           gl.style.visibility = '';
           pend3d = new Promise(res => Table3D.swap(() => { if (tok === show3dTok) { pend3d = null; if (bvGame === g && $('bv').classList.contains('on')) show3d(); } res(); }, texReady(id), true));   // (no fade: the new board simply appears)
@@ -1855,7 +1899,7 @@
   // the lobby (atlas/online3d.js) over the card; a matched game starts on the table (startPlay with olMatch)
   function openOnline3D(g, join) {
     const ad = Atlas3D[g.id]; if (!ad) return;
-    if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) AtlasLazy.need(ad.online.lazy).then(() => { if (window.Online3D) openOnline3D(g, join); }); return; }
+    if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) { const h = loadBar(g), pt = h && h.part(1); const pr = AtlasLazy.need(ad.online.lazy, pt ? f => pt.set(f) : undefined); if (h) pr.then(() => h.done(), () => h.cancel()); pr.then(() => { if (window.Online3D) openOnline3D(g, join); }); } return; }
     if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {}
     Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), join,
       onStart: m => { if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
@@ -2212,7 +2256,7 @@
     if (pmode === 'rated') {   // レート戦 on the table: the opponent from the player's rating (the full game's ladder and record)
       if (!RTG[g.id]) pmode = 'ai';
       else {
-        if (!window.Placement) { needPlacement().then(() => startPlay(kind)); return; }
+        if (!window.Placement) { barWait(needPlacement(), g).then(() => startPlay(kind)); return; }
         const rv = bvVarEl(g) && kind === 'table' ? bvVarEl(g).dataset.v || '' : rtRuleV(g.id), S = rtLoadG(g.id, rv);   // (the variant's own rating)
         if (Placement.gate(S, x => rtSaveG(g.id, x, rv), () => startPlay(kind))) return;   // (a player with games, before placement existed: asked once)
         const pk = rtPickG(g.id, S); rtR = { id: 'p3' + Date.now().toString(36), lv: pk.lv, or: pk.or, r: S.r, v: rv || undefined }; level = pk.lv + RTG[g.id].off;
@@ -2528,7 +2572,7 @@
   // lessons / openings on the 3D table (atlas/lessons3d.js, 2026-11-10): kind 'list' (lessons) | 'open' (定跡); key: which one (else the next one)
   function startLesson3D(kind, key) {
     if (!window.AtlasLessons) return startPlay('full', 'lesson', kind);
-    if (AtlasLessons.lite) { document.body.classList.add('lz-wait'); return AtlasLessons.load().then(() => startLesson3D(kind, key), () => startPlay('full', 'lesson', kind)).finally(() => document.body.classList.remove('lz-wait')); }   // (lessons3d.js loads on first use, 2026-12-01)
+    if (AtlasLessons.lite) { document.body.classList.add('lz-wait'); return barWait(AtlasLessons.load()).then(() => startLesson3D(kind, key), () => startPlay('full', 'lesson', kind)).finally(() => document.body.classList.remove('lz-wait')); }   // (lessons3d.js loads on first use, 2026-12-01)
     if (renderPlace.close) renderPlace.close();
     if (pend3d) { pend3d.then(() => startLesson3D(kind, key)); return; }
     const g = bvGame; stopSession();
@@ -2730,7 +2774,7 @@
     if (!window.AtlasLessons && !XA) return startPlay('full', 'lesson', kind);
     const TTL = XA && XA.lsTitle ? XA.lsTitle(kind, lang) : t(kind === 'open' ? 'bv.lsOp' : 'bv.ls');
     const S0 = bookSheet(TTL); lxHead(S0, g, TTL); const TK = 'atlas-lxtab-' + g.id + '-' + (kind === 'open' ? 'o' : 'l');
-    (XA ? XA.lsList(kind, lang) : AtlasLessons.list(g.id, kind === 'open' ? 'open' : 'lesson', lang)).then(items => {
+    (XA ? XA.lsList(kind, lang) : AtlasLessons.lite ? barWait(AtlasLessons.list(g.id, kind === 'open' ? 'open' : 'lesson', lang), g) : AtlasLessons.list(g.id, kind === 'open' ? 'open' : 'lesson', lang)).then(items => {
       const cats = []; items.forEach((x, i) => { x.i = i; const k = x.cat || ''; let c = cats.find(y => y.k === k); if (!c) cats.push(c = { k, name: x.catName || '', items: [] }); c.items.push(x); });
       let cur = null; try { cur = localStorage.getItem(TK); } catch (e) {}
       if (!cats.some(c => c.k === cur)) { const c = cats.find(c => c.items.some(x => x.st !== 'pass')) || cats[0]; cur = c ? c.k : ''; }
@@ -2865,7 +2909,7 @@
     const m = $('bvPlMenu'); if (m && !m.hidden) placeInto(m);
     if (!glOK || !$('bv').classList.contains('on') || $('bv').classList.contains('playing')) return;
     const gl = $('gl'); clearTimeout(plFade); gl.style.transition = 'opacity .12s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { Table3D.show(g.id, null, { still: true }); Table3D.play(false); } catch (e) { console.warn(e); } requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; })); }, 130);
+    plFade = setTimeout(() => { try { Table3D.show(g.id, null, { still: true }); Table3D.play(false); } catch (e) { console.warn(e); } texAfter(g); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; })); }, 130);
   }
   // switching: a quick fade of the 3D room while it is rebuilt (no reload; the board on the table stays)
   let plFade = 0;
@@ -2874,7 +2918,7 @@
     const gl = $('gl'), vis = glOK && $('bv').classList.contains('on');
     if (!vis) { X.setTable(k); return; }
     clearTimeout(plFade); gl.style.transition = 'opacity .16s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => { try { X.setTable(k); } catch (e) { console.warn(e); } requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; })); }, 170);
+    plFade = setTimeout(() => { try { X.setTable(k); } catch (e) { console.warn(e); } texAfter(bvGame); requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .28s ease-in'; gl.style.opacity = ''; })); }, 170);
   }
   // re-draws a place panel without losing where its rows were scrolled to (picking a place used to jump the row back to its start)
   function placeInto(root, big) {

@@ -108,7 +108,7 @@
 .gftip{position:fixed;z-index:60;transform:translate(-50%,-100%);pointer-events:none;background:#fff;color:#1d2133;border-radius:16px;padding:9px 14px 8px;box-shadow:0 0 0 3px #ff8a1f,0 8px 22px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:min(78vw,300px);text-align:center;animation:gftip .18s ease-out}.gftip[hidden]{display:none}.skl{display:inline-flex;align-items:center;justify-content:center;width:1.45em;height:1.45em;border-radius:50%;color:#fff;font-style:normal;font-weight:900;font-size:.82em;font-family:"Arial Black",sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.3);margin-inline-end:5px;flex:none;vertical-align:middle}.gftip b{font-size:17px;font-weight:900;display:flex;align-items:center;gap:6px}.gftip b em{font-style:normal;font-size:20px}.gftip span{font-size:15px;font-weight:800;line-height:1.35}.gftip small{font-size:12px;color:#6b7080;font-weight:700}@keyframes gftip{from{opacity:0;margin-top:6px}}
 .gfsel .gfcard-c{width:min(860px,100%);padding:16px 16px 14px}.gfsel .gfcard-c h2{color:${COLOR};text-shadow:none;margin:0 0 10px;font-size:22px;text-align:center}.gfcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media (max-width:620px){.gfcs{grid-template-columns:repeat(2,1fr);gap:8px}}.gfcs .gfc{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;padding:6px 6px 9px;border-radius:16px;border:0;background:#f1f4ea;color:#1d2133;box-shadow:inset 0 0 0 2px #e1e6d6;cursor:pointer;font:inherit;text-align:start}.gfcs .gfc img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#cde8c4;display:block}.gfcs .gfc b{font-size:16px;font-weight:900;padding:2px 4px 0}.gfcs .gfc small{font-size:12px;font-weight:700;color:#5d6475;padding:0 4px;line-height:1.3}.gfcs .gfc i{font-style:normal;font-size:12px;font-weight:900;color:${COLOR};padding:0 4px}.gfcs .gfc.on{background:#e4f6e2;box-shadow:inset 0 0 0 3px ${COLOR}}
 .gfsh0{display:flex;align-items:center;gap:10px;margin:0 0 10px}.gfsh0 select{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:800;padding:9px 12px;border-radius:12px;border:0;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6}.gfselft{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(255,254,248,.85),#fffef8 30%);border-radius:0 0 22px 22px;z-index:2}.gfselft .gfgo{display:block;width:100%;margin:0}.gfsh0>span{font-weight:900;font-size:15px;margin-inline-end:4px}.gfsel .gfsh0 button{margin:0;display:inline-flex;align-items:baseline;gap:3px;padding:7px 12px;border-radius:99px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font-size:15px}.gfsel .gfsh0 button small{font-size:11px;opacity:.7}.gfsel .gfsh0 button.on{background:${COLOR};color:#fff;box-shadow:none}
-.gfsel .gfgo{min-width:min(320px,100%)}.gfcs .gfc>div{display:flex;flex-direction:column;gap:3px}.gfcard .gfcups .gfcup,.gfsh .gfcups .gfcup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;padding:8px 3px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;font-size:11px;cursor:pointer;color:#3a4256;transform:none}.gfcard .gfcups .gfcup.on,.gfsh .gfcups .gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}.gfcups .gfcup span{word-break:keep-all;overflow-wrap:anywhere}.gfcups{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}.gfcup{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer;color:#3a4256}.gfcup i{font-style:normal;font-size:24px;line-height:1.1}.gfcup span{font-size:11px;font-weight:900;line-height:1.2;text-align:center}.gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}@media (max-width:620px){.gfcups{grid-template-columns:repeat(3,1fr)}.gfcs{grid-template-columns:1fr!important}.gfcs .gfc{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:6px!important}.gfcs .gfc img{width:112px!important;flex:none}.gfcs .gfc>div{display:flex;flex-direction:column;gap:2px;min-width:0}}.gfwind[hidden]{display:none}
+.gfsel .gfgo{min-width:min(320px,100%)}.gfsel.busy .gfgo{opacity:.55;pointer-events:none;cursor:progress}.gfcs .gfc>div{display:flex;flex-direction:column;gap:3px}.gfcard .gfcups .gfcup,.gfsh .gfcups .gfcup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;padding:8px 3px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;font-size:11px;cursor:pointer;color:#3a4256;transform:none}.gfcard .gfcups .gfcup.on,.gfsh .gfcups .gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}.gfcups .gfcup span{word-break:keep-all;overflow-wrap:anywhere}.gfcups{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 12px}.gfcup{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px 4px;border:0;border-radius:14px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer;color:#3a4256}.gfcup i{font-style:normal;font-size:24px;line-height:1.1}.gfcup span{font-size:11px;font-weight:900;line-height:1.2;text-align:center}.gfcup.on{background:${COLOR};color:#fff;box-shadow:0 3px 0 #1f7a35}@media (max-width:620px){.gfcups{grid-template-columns:repeat(3,1fr)}.gfcs{grid-template-columns:1fr!important}.gfcs .gfc{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:6px!important}.gfcs .gfc img{width:112px!important;flex:none}.gfcs .gfc>div{display:flex;flex-direction:column;gap:2px;min-width:0}}.gfwind[hidden]{display:none}
 .gfsel .gfselft{display:flex;flex-direction:column;gap:8px}.gfsel .gfsh0{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;min-width:0}.gfsel .gfsh0>span{font-size:12px;font-weight:900;color:#5d6475;margin:0}.gfhs{display:flex;gap:5px;overflow-x:auto;padding:2px;scrollbar-width:none}.gfhs::-webkit-scrollbar{display:none}
 .gfsel .gfsh0 .gfhs button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;width:46px;min-height:44px;padding:4px 0 3px;border:0;border-radius:12px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer}.gfsel .gfsh0 .gfhs button b{font-size:17px;font-weight:900;line-height:1.15}.gfsel .gfsh0 .gfhs button small{font-size:9.5px;font-weight:800;opacity:.75;white-space:nowrap}.gfsel .gfsh0 .gfhs button.rnd{width:auto;padding:4px 9px 3px}.gfsel .gfsh0 .gfhs button.on{background:${COLOR};color:#fff;box-shadow:0 2px 0 #1f7a35}.gfsel .gfsh0 .gfhs button.on small{opacity:.95}
 @media (min-width:621px){.gfsel .gfcard-c{font-size:clamp(13px,min(1.3vw,2.05vh),23px);width:min(62em,96vw)!important;padding:1em 1em .9em}.gfsel .gfcard-c h2{font-size:1.45em;margin:0 0 .5em}.gfsel .gfcups{gap:.45em;margin:0 0 .75em}.gfsel .gfcups .gfcup{padding:.5em .2em;border-radius:.9em;font-size:1em}.gfsel .gfcup i{font-size:1.7em}.gfsel .gfcup span{font-size:.74em}.gfsel .gfcs{gap:.65em}.gfsel .gfcs .gfc{padding:.4em .4em .6em;border-radius:1em;gap:.2em}.gfsel .gfcs .gfc img{border-radius:.7em}.gfsel .gfcs .gfc b{font-size:1.08em}.gfsel .gfcs .gfc small,.gfsel .gfcs .gfc i{font-size:.8em}
@@ -452,7 +452,7 @@
     function fadeOf(m) { let f = fadeMats.get(m); if (!f) { f = m.clone(); f.transparent = true; f.opacity = .28; f.depthWrite = false; fadeMats.set(m, f); } return f; }
     function setFade(P, on) { if (P.faded === on) return; P.faded = on; if (MG.fadeProp) MG.fadeProp(P.o, on); P.o.traverse(x => { if (!x.isMesh || x.userData.bproxy) return; if (on) { x.userData.mat0 = x.material; x.material = Array.isArray(x.material) ? x.material.map(fadeOf) : fadeOf(x.material); x.castShadow = false; } else if (x.userData.mat0) { x.material = x.userData.mat0; x.castShadow = true; } }); }
     function occlude() {
-      if (!T3.project || !props.length || !m || !h) return;
+      if (!T3.project || !props.length || !m || !h || !m.balls) return;
       const tg = []; const b = m.balls[Math.max(0, m.turn)]; if (b && !b.done) tg.push(W3(b.x, b.y, b.z)); tg.push(W3(h.cup[0], h.cup[1], E.ground(h, h.cup[0], h.cup[1])));
       const tp = tg.map(w => T3.project(w[0], w[2], w[1]));
       let ch = false;
@@ -904,12 +904,38 @@
       if (m.over) { scoreCard(true, online ? () => { phase = 'wait'; pump(); } : finish); if (!online) SND.win(); return; }
       scoreCard(false, () => { m = E.nextHole(m); beginHole(); });
     }
+    /* ---------- (2026-12-08 ユーザー：コース選びなどでデータのロードを挟む際に、ロード中のバーと進捗がわかるように) ----------
+       a hole is built in steps with the loading bar (atlas/progress.js) over it: the hole (a), its land (b), then the shaders compiled
+       and the pictures uploaded (Table3D.warm). The picture on screen is held meanwhile (Table3D.hold): no half-built course shows,
+       and the page answers between the steps. A later build takes an earlier one's place (a course tapped while another builds). */
+    let bTok = 0, building = null;
+    const breath = () => new Promise(r => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 160); });   // (a frame for the bar; never stuck on a hidden page)
+    function staged(a, b, at) {
+      const my = ++bTok, P = window.AtlasProgress, bar = P ? P.start(Object.assign({ delay: 0 }, typeof at === 'function' ? { at } : at || {})) : null;
+      const pa = bar && bar.part(.32), pb = bar && bar.part(.26), pw = bar && bar.part(.42);
+      const still = () => my === bTok && !stopped;
+      if (T3.hold) T3.hold(true);
+      const run = (async () => {
+        try {
+          if (bar) await breath(); if (!still()) return false;
+          try { a(); } catch (e) { console.warn(e); } if (pa) pa.set(1); await breath(); if (!still()) return false;
+          try { b(); } catch (e) { console.warn(e); } if (pb) pb.set(1); await breath(); if (!still()) return false;
+          if (T3.warm) await T3.warm(f => { if (pw && still()) pw.set(f); });
+          return still();
+        } finally {
+          if (my === bTok || stopped) { if (T3.hold) T3.hold(false); if (bar) bar.done(); if (my === bTok) building = null; }
+        }
+      })();
+      building = run; return run;
+    }
+    const stageAt = () => { const r = el.getBoundingClientRect(); return r.width ? r : null; };
     function beginHole() {
-      setHole(m.holes[m.hi]); E.startHole(m, h); userYaw = 0;
-      makeBalls(); makeItems(); syncBalls(); scenery(); windShow();
+      staged(() => { setHole(m.holes[m.hi]); E.startHole(m, h); userYaw = 0; makeBalls(); makeItems(); syncBalls(); }, () => { scenery(); windShow(); hud(); }, stageAt).then(ok => {
+      if (!ok) return;
       hud(); whole = true; frame('all', .06);
       toast(`${L('holeN', { n: m.hi + 1 })} · PAR ${h.par}` + (nP > 1 ? '\n' + names[m.turn] : ''));
       later(() => { whole = false; next(); }, sceneOn ? 2600 : 1700);
+      });
     }
     function finish() {
       if (over) return; over = true; phase = 'over'; bb.hidden = true; clearGuides(); if (ctx.onTurn) ctx.onTurn(-1);
@@ -953,22 +979,30 @@
     /* ---------- go ---------- */
     // (2026-12-07 ユーザー：フォーカスが外れている時は描画を止める — the 12-05 `__focusGate.keep` (keep moving behind another window) is withdrawn; an online round still runs on, as on every game)
     E.startHole(m, h);
-    makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud();
+    makeBalls(); makeItems(); syncBalls(); windShow(); hud();
     frame('all');
-    const go = () => { if (choose) courseSheet(beginHoleFirst); else beginHoleFirst(); };
+    // (2026-12-08) the land and the warm-up in steps with the loading bar (the hole is on the table already): the course sheet / the first shot wait for them
+    const first = staged(() => {}, () => { scenery(); windShow(); hud(); frame('all'); }, stageAt);
+    const go = () => first.then(() => { if (stopped) return; if (choose) courseSheet(beginHoleFirst); else beginHoleFirst(); });
     // (2026-12-04 ユーザー：対戦時のステージはプレイ時に一覧から選ぶ) the courses as cards; tapping one shows it on the table; then the start
     const choose = !stage && !rated && !online;
     crsOn = choose; side.innerHTML = sideHtml();
-    function setupCourse(cid, s0) {
+    function setupCourse(cid, s0, at) {
       const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes;
       if (nHoles >= all.length) holeIds = all.slice(); else { if (s0 == null || s0 < 0) s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); }
-      course = cid; m = E.newMatch({ holes: holeIds, n: nP, first: youFirst ? 0 : 1, items: itemsOn });
-      setHole(holeIds[0]); E.startHole(m, h); makeBalls(); makeItems(); syncBalls(); scenery(); windShow(); hud(); panOff = [0, 0]; frame('all');
+      course = cid; const ids = holeIds, nm = () => { m = E.newMatch({ holes: ids, n: nP, first: youFirst ? 0 : 1, items: itemsOn }); };   // (the new match with the new hole: nothing reads a match without its hole meanwhile)
+      const rest = () => { makeBalls(); makeItems(); syncBalls(); windShow(); hud(); panOff = [0, 0]; frame('all'); };
+      if (!building && h && h.id === ids[0] && (!sceneOn || (scen && scenTh === h.id))) { bTok++; nm(); E.startHole(m, h); rest(); return Promise.resolve(true); }   // (that hole is on the table already: only the match starts afresh)
+      return staged(() => { nm(); setHole(ids[0]); E.startHole(m, h); makeBalls(); makeItems(); syncBalls(); }, () => { scenery(); rest(); }, at);
     }
     // (2026-12-05 ユーザー：ステージセレクトはカテゴリ分類して、スクロールなしで) the courses in cups of three, like a kart racer's
     const CUPS = cupsOf(G);
     function courseSheet(done) {
       let cid = course, s0 = -1, cup = (CUPS.find(c => c.cs.includes(course)) || CUPS[0]).id;
+      // 「おまかせ」's start is drawn when the course is chosen and shown on the table at once: the play button then starts right there
+      // (it used to show hole 1 and draw the start only on play — another course build, 2026-12-08)
+      const nSt = id => { const all = (G.courses.find(c => c.id === id) || G.courses[0]).holes; return nHoles >= all.length ? 1 : all.length - nHoles + 1; };
+      let rs = Math.max(0, ((G.courses.find(c => c.id === cid) || G.courses[0]).holes).indexOf(holeIds[0]));
       const d = document.createElement('div'); d.className = 'gfcard gfsel'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
       const parOf = id => G.holes[id].par;
       // (2026-12-05 ユーザー：カップを切り替えると書き換えが入る — 入らないように) the sheet is built once, every cup's cards in it; choosing a
@@ -992,13 +1026,20 @@
         foot();
       };
       paint();
-      d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; setupCourse(cid, s0 < 0 ? 0 : s0); });
+      const cardAt = () => { const im = d.querySelector(`[data-c="${cid}"]`), r = im && im.getBoundingClientRect(); return r && r.width ? r : null; };   // (the loading bar over the course's own card)
+      let going = false;
+      d.addEventListener('change', e => { const sl = e.target.closest('[data-ss]'); if (!sl) return; s0 = +sl.value; if (s0 < 0) rs = (Math.random() * nSt(cid)) | 0; setupCourse(cid, s0 < 0 ? rs : s0, { at: cardAt, fit: true }); });
       d.addEventListener('click', e => {
         const c = e.target.closest('[data-c]'), sb = e.target.closest('[data-s]'), g = e.target.closest('.gfgo');
         const cp = e.target.closest('[data-cup]'); if (cp) { SND.click(); cup = cp.dataset.cup; paint(); return; }
-        if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; setupCourse(cid, 0); } paint(); }
-        else if (sb) { SND.click(); s0 = +sb.dataset.s; setupCourse(cid, s0 < 0 ? 0 : s0); paint(); }
-        else if (g) { SND.click(); if (T3.BOARDS && T3.BOARDS.golf && T3.BOARDS.golf.set) T3.BOARDS.golf.set(cid); setupCourse(cid, s0); d.remove(); cardEl = null; done(); }
+        if (going) return;   // (the course chosen is being got ready: the sheet waits for it)
+        if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; rs = (Math.random() * nSt(cid)) | 0; paint(); setupCourse(cid, rs, { at: cardAt, fit: true }); } else paint(); }
+        else if (sb) { SND.click(); s0 = +sb.dataset.s; if (s0 < 0) rs = (Math.random() * nSt(cid)) | 0; paint(); setupCourse(cid, s0 < 0 ? rs : s0, { at: cardAt, fit: true }); }
+        else if (g) {
+          SND.click(); if (T3.BOARDS && T3.BOARDS.golf && T3.BOARDS.golf.set) T3.BOARDS.golf.set(cid);
+          going = true; d.classList.add('busy');
+          setupCourse(cid, s0 < 0 ? rs : s0, { at: cardAt, fit: true }).then(ok => { if (!ok || stopped) { going = false; d.classList.remove('busy'); return; } d.remove(); cardEl = null; done(); });
+        }
       });
       ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
       document.body.appendChild(d); cardEl = d;

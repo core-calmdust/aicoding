@@ -2163,6 +2163,27 @@
   // actually moved (the camera, the framing, a kick) — the showcase otherwise redraws the whole gallery every frame
   let quietOn = false, quietKey = '';
   function quiet(on) { quietOn = !!on; quietKey = ''; kick(300); }
+  /* (2026-12-08, the loading bar — atlas/progress.js) a game that builds its next scene in steps (フリックリンクス' courses: the hole, its
+     land, then this): hold(true) keeps the picture on screen as it is — no frame drawn, so no half-built scene shows and no shader is
+     compiled in the middle — and warm(cb) → Promise compiles the scene's shaders (in parallel where the browser can) and uploads its
+     pictures a few at a time, cb(f) telling how far it has got (0…1); hold(false) then draws the finished scene at once. */
+  let holdOn = false;
+  function hold(on) { holdOn = !!on; if (!holdOn) kick(400); }
+  async function warm(cb) {
+    const say = f => { try { if (cb) cb(f); } catch (e) {} };
+    if (!R || !scene || !cam) return say(1);
+    try { if (R.compileAsync) await R.compileAsync(scene, cam); else R.compile(scene, cam); } catch (e) {}
+    say(.55);
+    if (!R.initTexture) return say(1);
+    const ts = new Set(); scene.traverse(o => { const ms = o.material ? [].concat(o.material) : []; ms.forEach(m => TEXK.forEach(k => { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && t.image) ts.add(t); })); });
+    const P = R.properties, todo = [...ts].filter(t => { try { const q = P && P.get(t); return !q || !q.__webglInit || q.__version !== t.version; } catch (e) { return true; } });
+    let i = 0, t0 = performance.now();
+    for (const t of todo) {
+      try { R.initTexture(t); } catch (e) {}
+      i++; if (performance.now() - t0 > 24) { say(.55 + .45 * i / todo.length); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
+    }
+    say(1);
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else kick(300); });
   // window not focused (another window or the browser's side panel in front): no continuous rendering, but the picture stays —
   // anything that would change it (a resize: the side panel narrows the window, a move, the camera following the board) still
@@ -2328,7 +2349,7 @@
   // one frame; the next one is asked for only while step() says something still needs frames
   function loop(now = performance.now()) {
     rafId = 0;
-    if (document.hidden || !R) { parked = true; return; }
+    if (document.hidden || !R || holdOn) { parked = true; return; }   // (held: the picture of the moment stays while a game builds its next scene in steps)
     if (parked) { parked = false; lastT = 0; }
     const more = step(now);
     if (rafId) return;   // (a kick inside the frame — or a resize() drawing at once — has asked for the next one already)
@@ -2816,5 +2837,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

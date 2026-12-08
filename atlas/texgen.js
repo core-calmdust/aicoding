@@ -54,12 +54,18 @@
     if (after) after(g, c.width, c.height);
     touched(c); if (c2) touched(c2);
   }
+  // how far each group has got (2026-12-08, the loading bar — atlas/progress.js): pictures started / finished since the group was last idle
+  const N = new Map();   // group → { t, d }
   function track(promise, ...cs) {
     cs.forEach(c => c && pend.set(c, promise));
     const set = G.get(cur) || (G.set(cur, new Set()), G.get(cur)); set.add(promise);
-    promise.then(() => set.delete(promise), () => set.delete(promise));
+    const n = N.get(cur) || (N.set(cur, { t: 0, d: 0 }), N.get(cur)); n.t++;
+    const off = () => { set.delete(promise); n.d++; if (!set.size) { n.t = 0; n.d = 0; } };
+    promise.then(off, off);
     return promise;
   }
+  // [done, total] of the pictures under way for these groups (0, 0 when none)
+  function progress(names) { let d = 0, t = 0; names.forEach(k => { const n = N.get(k); if (n && n.t) { d += Math.min(n.d, n.t); t += n.t; } }); return [d, t]; }
 
   /* ---------- the worker pool ---------- */
   function spawn() {
@@ -198,5 +204,5 @@
     });
   }
 
-  window.AtlasTexGen = { paint, later, ready, group, idle, settle, busy, prioritize, gunzip, get on() { return OK; } };
+  window.AtlasTexGen = { paint, later, ready, group, idle, settle, busy, prioritize, progress, gunzip, get on() { return OK; } };
 })();
