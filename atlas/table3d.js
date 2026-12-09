@@ -2288,8 +2288,11 @@
     let pan = null; const ray = new (T().Raycaster)(), ndc = new (T().Vector2)();
     const onBoard = e => { if (!cur) return false; const r = container.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam); return ray.intersectObject(root, true).some(h => h.object.visible !== false); };
     container.addEventListener('pointerdown', e => {
-      if (mode !== 'play' || pts.size > 1 || camK < .9 || !cur || NO_PAN[cur.userData.gameId] || fitTo && fitTo.roll || orthoWant) return;
-      if (onBoard(e)) return;
+      if (mode !== 'play' || pts.size > 1 || camK < .9 || !cur || fitTo && fitTo.roll || orthoWant) return;
+      // (a game that shares the board with its own drags can say where a slide is the view's: Table3D.panGate(e) → true. カーリング
+      //  リバーシ, 2026-12-09 ユーザー「スマホ：引っ張らない部分をスライドで上下左右にも移動できるように」: a finger away from the rim)
+      const gate = window.Table3D && window.Table3D.panGate;
+      if (gate) { if (!gate(e)) return; } else if (NO_PAN[cur.userData.gameId] || onBoard(e)) return;
       pan = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, id: e.pointerId };
     }, true);
     container.addEventListener('pointermove', e => {
