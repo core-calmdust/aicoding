@@ -63,7 +63,9 @@
     const tall = innerHeight > innerWidth * 1.15;   // phones held upright: the width decides, so frame a little wider and keep the board centred
     if (T3.fit) T3.fit(tall ? { w: U.W + 1.9, d: U.W + 3.4, y: Y - 1.3, cy: Y, pitch: 1.0 } : { w: U.W + .6, d: U.W + 3.4, y: Y - 2.4, cy: Y, pitch: 1.0 });   // the whole board from the player's side: the near side and the legs show
     const pvp = ctx.mode === 'pvp', PZ = ctx.pz || null;   // PZ: a puzzle / lesson position driven by atlas/puzzles.js · lessons3d.js (no AI: ctx.pz.moved decides)
-    let human = PZ ? (PZ.me || 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human, GR = ruleOf(ctx.size), rule = PZ ? PZ.rule || RULE : GR, startP = PZ ? PZ.start || null : null, lastP = PZ ? PZ.last : -1;
+    const OL = !PZ && ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? (PZ.me || 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human, GR = OL ? RULE : ruleOf(ctx.size), rule = PZ ? PZ.rule || RULE : GR, startP = PZ ? PZ.start || null : null, lastP = PZ ? PZ.last : -1;
     const pname = col => X.n[col - 1], fmt = (s, p) => s.replace('{p}', p);
     const xz = m => U.pt(m % 15, 14 - Math.floor(m / 15));
 
@@ -130,7 +132,7 @@
 
     /* ---------- HUD ---------- */
     function hud(msg) {
-      const side = col => `<span class="hs ${pos && pos.side === col && !over ? 'on' : ''}"><i class="dk ${col === 1 ? 'b' : 'w'}"></i>${pvp ? pname(col) : col === human ? L.you : L.ai}</span>`;
+      const side = col => `<span class="hs ${pos && pos.side === col && !over ? 'on' : ''}"><i class="dk ${col === 1 ? 'b' : 'w'}"></i>${pvp ? pname(col) : col === human ? L.you : OL ? esc(OL.names[col - 1]) : L.ai}</span>`;
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
     function toast(msg) {
@@ -146,6 +148,7 @@
       return s;
     }
     function play(m, col) {
+      if (OL && !olIn && col === human) OL.send(moves.length, E.sqName(m)); olIn = false;
       moves.push(m); pos.make(m); ply++; onTurn();
       const wait = place(m, col, true); showMarks(); return wait;
     }
@@ -156,7 +159,18 @@
       showMarks(); onTurn();
       if (pvp) { hud(fmt(X.turn, pname(pos.side))); busy = false; return; }
       if (pos.side === human) { hud(L.turn); busy = false; return; }
+      if (OL) { olWait(); return; }
       aiMove();
+    }
+    /* ---------- online: the opponent's stone from the record ---------- */
+    function olWait() {
+      busy = true; hud(t('p.oppTurn')); const k = moves.length;
+      OL.next(k).then(u => {
+        if (stopped || over || moves.length !== k || u == null) return;
+        const m = E.sqOf(u);
+        if (m < 0 || !pos.isLegal(m)) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; const w = play(m, ai); later(next, w + 60);
+      });
     }
     function end(s) {
       over = true; busy = false; showMarks(); if (ctx.onTurn) ctx.onTurn(-1);
@@ -165,7 +179,7 @@
       if (pvp) { hud(wt || L.draw); later(() => ctx.onEnd({ win: false, draw, level: ctx.level, score: draw ? X.full : X.five, pvp: true, winnerText: wt }), 1300); return; }
       const win = s.winner === human;
       hud(draw ? L.draw : win ? L.win : L.lose);
-      later(() => ctx.onEnd({ win, draw, level: ctx.level, score: draw ? X.full : X.five }), s.line ? 1300 : 400);
+      later(() => ctx.onEnd({ win, draw, level: ctx.level, score: draw ? X.full : X.five, olWhy: s.why || (draw ? 'full' : 'five') }), s.line ? 1300 : 400);
     }
     function aiMove() {
       busy = true; hud(L.think);
@@ -264,14 +278,16 @@
       timers.forEach(clearTimeout); timers.length = 0; jid++;
       Object.values(st).forEach(g => stones.remove(g)); for (const k in st) delete st[k];
       moves = []; pos = E.replay(rule, []); over = false; busy = true;
+      if (OL) for (const u of OL.moves()) { const m = E.sqOf(u); if (m < 0 || !pos.isLegal(m)) break; place(m, pos.side, false); moves.push(m); pos.make(m); }
       hud(''); later(next, 650);
     }
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { pzLoad(PZ.start, PZ.rule, PZ.me, PZ.last, { noForbid: PZ.noForbid, judge: PZ.judge, pick: PZ.pick, lock: PZ.lock }); return; } worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { pzLoad(PZ.start, PZ.rule, PZ.me, PZ.last, { noForbid: PZ.noForbid, judge: PZ.judge, pick: PZ.pick, lock: PZ.lock }); return; } if (!OL) worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
 
     // test hooks (positions on screen, state)
     const dbg = {
       at: m => { const [x, z] = xz(m); return T3.project(x, z, Y); },
+      olLegal: () => { const L = []; if (pos) for (let m = 0; m < 225; m++) if (!pos.at(m) && pos.isLegal(m)) L.push(E.sqName(m)); return L; }, olCommit: u => { if (OL && pos && !busy && !over && pos.side === human) { const m = E.sqOf(u); if (m >= 0 && pos.isLegal(m)) { busy = true; const w = play(m, human); later(next, w + 60); } } },   // (tests: a move of the player on the table, online)
       state: () => ({ hint: hintM, moves: moves.slice(), side: pos && pos.side, human, over, busy, pvp, stones: Object.keys(st).length }),
     };
     window.Atlas3D.gomoku._dbg = dbg;
@@ -316,6 +332,7 @@
         });
       },
       canResign: () => !!pos && !over,
+      stopInput() { over = true; busy = false; jid++; showMarks(); hud(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stop() {
@@ -357,5 +374,5 @@
     return { name, desc: L.lvd[n <= 3 ? 0 : n <= 9 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n], who: W[n - 1] };
   }
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.gomoku = { levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', sizes: [1, 2, 3], size0: 1, sizeLabel: l => (RN[l] || RN.en)[0], sizeName: (z, l) => (RN[l] || RN.en)[z] || (RN[l] || RN.en)[1], levelInfo, start };   // table: start() plays on the chabudai itself
+  window.Atlas3D.gomoku = { online: { lazy: 'olboard', board: true }, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', sizes: [1, 2, 3], size0: 1, sizeLabel: l => (RN[l] || RN.en)[0], sizeName: (z, l) => (RN[l] || RN.en)[z] || (RN[l] || RN.en)[1], levelInfo, start };   // table: start() plays on the chabudai itself
 })();

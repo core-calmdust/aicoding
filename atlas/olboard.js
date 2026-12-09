@@ -39,6 +39,12 @@
     go: { mod: 'GoOnline', pre: ['../go/rules.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', rp: true, V: ['9', '13', '19'], tc: { 9: T(300000, 5000), 13: T(600000, 10000), 19: T(1200000, 15000) }, size: { 9: 9, 13: 13, 19: 19 } },
     dots: { mod: 'DotsOnline', pre: ['../dots/engine.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', shim: 'n', V: ['4', '3', '5'], tc: { 3: T(60000, 3000), 4: T(120000, 3000), 5: T(180000, 3000) }, size: { 3: 3, 4: 4, 5: 5 } },
     mancala: { mod: 'MancalaOnline', pre: ['../mancala/engine.js?v=20261114p1'], cfg: 'firebase-config.js?v=ac2sh1', js: 'online.js?v=stale2pfas1tqsh1', dly: 5000, V: ['kalah4', 'kalah6', 'basic4', 'basic6', 'easy4', 'easy6', 'sunka4', 'sunka6'], tc: { kalah4: T(180000, 0), kalah6: T(300000, 0), basic4: T(180000, 0), basic6: T(300000, 0), easy4: T(180000, 0), easy6: T(300000, 0), sunka4: T(180000, 0), sunka6: T(300000, 0) }, size: { kalah4: 304, kalah6: 306, basic4: 204, basic6: 206, easy4: 104, easy6: 106, sunka4: 404, sunka6: 406 } },
+    // the older family (window.Online): moves as text tokens (USI / UCI / squares), the variant = the clock (tc), byoyomi,
+    // the board's end reported by the players (markOver). first: the record's side that moves first; win: how the record says the winner
+    shogi: { mod: 'Online', fam: 'B', tok: ' ', first: 'b', win: 'c01', pre: [], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2fisoas1rtftqsh1ro1', V: ['fast', 'long', 'blitz'], tc: { fast: { main: 300000, byo: 30000 }, long: { main: 600000, byo: 30000 }, blitz: { main: 0, byo: 30000 } } },
+    chess: { mod: 'Online', fam: 'B', tok: ' ', first: 'w', win: 'p12', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale1od1pfas1tqsh1', V: ['blitz', 'rapid', 'classical'], tc: { blitz: T(180000, 2000), rapid: T(600000, 5000), classical: T(900000, 10000) } },
+    reversi: { mod: 'Online', fam: 'B', tok: 2, first: 'b', win: 'none', pre: [], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2fisas1tqsh1', V: ['fast', 'long', 'blitz'], tc: { fast: { main: 300000, byo: 30000 }, long: { main: 600000, byo: 30000 }, blitz: { main: 0, byo: 30000 } } },
+    gomoku: { mod: 'Online', fam: 'B', tok: ' ', first: 'w', win: 'p12', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1ru1', V: ['blitz', 'rapid', 'classical'], tc: { blitz: T(180000, 2000), rapid: T(600000, 5000), classical: T(900000, 10000) } },
     morris: { mod: 'MorrisOnline', pre: ['../morris/engine.js?v=20261114eg-zf1'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['nine', 'twelve', 'six'], tc: { nine: T(300000, 5000), twelve: T(360000, 5000), six: T(180000, 3000) }, size: { nine: 9, twelve: 12, six: 6 } },
   };
   Object.keys(G).forEach(id => { const g = G[id]; g.def = g.def || g.V[0]; });
@@ -69,11 +75,37 @@
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);
-    return MODS[id] = S.shim ? SHIM[S.shim](M) : M;
+    return MODS[id] = S.fam === 'B' ? SHIM.tc(M, S) : S.shim ? SHIM[S.shim](M) : M;
   }
   // an older online.js (dots): the board size n instead of the variant v, replay(n, s) → { edges, turn 0 / 1, scores } — seen here
   // through the same calls as the others (v = String(n), moves = the edges, turn 1 / 2)
   const SHIM = {
+    // window.Online (shogi, chess, reversi, gomoku): the clock id tc plays the part of v; sides by S.first
+    tc(M, S) {
+      const V = x => (x && x.tc != null ? Object.assign({}, x, { v: x.tc, sv: x.v || '' }) : x), F = S.first, X = F === 'b' ? 'w' : 'b';
+      const W = Object.create(M);
+      Object.assign(W, {
+        tcOf: g => (M.TC && g && M.TC[g.tc]) || S.tc[S.def],
+        sideNo: (g, u) => (g[F] === u ? 1 : g[X] === u ? 2 : 0),
+        // 1 = the first player, 2 = the second, 0 = a draw, undefined = ended on the board without a winner in the record (reversi: the board says)
+        winnerOf(g) {
+          if (!g || g.status === 'play') return null;
+          if (g.status === 'resign' || g.status === 'timeout' || g.status === 'abandon') return g.draw ? 0 : g.loser === g[F] ? 2 : 1;
+          if (g.status === 'draw') return 0;
+          if (typeof g.win !== 'number') return undefined;
+          return S.win === 'c01' ? (g.win < 0 ? 0 : g.win + 1) : g.win;
+        },
+        enterLobby: o => M.enterLobby(Object.assign({}, o, { tc: o.v, v: '' })),
+        createRoom: o => M.createRoom(Object.assign({}, o, { tc: o.v, v: '' })),
+        watchRooms: cb => M.watchRooms(L => cb((L || []).map(V))),
+        onRoom: f => M.onRoom((ev, r, x) => f(ev, V(r), x)),
+        watchGame: (gid, cb) => M.watchGame(gid, g => cb(V(g))),
+        getGame: gid => M.getGame(gid).then(V),
+        replay(v, s) { const L = S.tok === 2 ? String(s || '').match(/../g) || [] : String(s || '').split(' ').filter(Boolean); return { ok: true, moves: L, turn: (L.length & 1) + 1, over: false }; },
+      });
+      Object.defineProperty(W, 'room', { get: () => V(M.room) });
+      return W;
+    },
     n(M) {
       const V = x => (x && x.n != null && x.v == null ? Object.assign({}, x, { v: String(x.n) }) : x);
       const W = Object.create(M);
@@ -132,7 +164,7 @@
     }
     const LIVE = 'atlas-olb-live:' + id;
     const live = { get: () => { try { return M && M.uid ? localStorage.getItem(LIVE + ':' + M.uid) || null : null; } catch (e) { return null; } }, set: gid => { try { if (!M || !M.uid) return; if (gid) localStorage.setItem(LIVE + ':' + M.uid, gid); else localStorage.removeItem(LIVE + ':' + M.uid); } catch (e) {} } };
-    const plain = r => !r || !r.o;   // (a room with its own rules (o, shared/olroom.js): played in the full game only)
+    const plain = r => !r || (!r.o && !r.sv);   // (a room with its own rules (o, shared/olroom.js): played in the full game only)
     const N = {
       game: id, board: true, mock: MOCK, DELAY: 0, GRACE: 3000, FREE: 0, perMove: false, V: S.V, def: S.def,
       clock: v => { const c = S.tc[v]; return c ? [c.main, c.inc || 0] : null; },
@@ -158,25 +190,28 @@
   // ---------------------------------------------------------------- one game on the table
   function match(N, gid, g0) {
     const M = N.mod, uid = M.uid, S = G[N.game];
-    let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '', own;
-    const me = g0.b === uid ? 0 : 1, opp = me === 0 ? g0.w : g0.b;
+    let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '', own, bw;   // bw: the board's own winner (fam B: reported by the table)
+    const F = S.first || 'b', X = F === 'b' ? 'w' : 'b', FB = S.fam === 'B';   // F: the record's side that moves first (chess: w)
+    const me = g0[F] === uid ? 0 : 1, opp = me === 0 ? g0[X] : g0[F];
     const fns = new Set(), waits = new Set();
-    const rep = () => { try { return S.rp ? M.rp(g) : S.repG ? M.replay(g, g.moves || '') : M.replay(g.v, g.moves || ''); } catch (e) { console.warn(e); return { ok: false, moves: [], turn: 0, over: false }; } };
+    const rep = () => { if (FB) { const r = M.replay(g.v, g.moves); if (m.tm) r.turn = m.tm; return r; } try { return S.rp ? M.rp(g) : S.repG ? M.replay(g, g.moves || '') : M.replay(g.v, g.moves || ''); } catch (e) { console.warn(e); return { ok: false, moves: [], turn: 0, over: false }; } };
     const tcOf = () => M.tcOf ? M.tcOf(g) : S.tc[g.v] || S.tc[S.def];
-    const sideKey = n => n === 1 ? 'b' : 'w';
+    const sideKey = n => n === 1 ? F : X;
     const mainOf = k => { const v = g['m' + k]; return typeof v === 'number' ? Math.max(0, v) : tcOf().main; };
     const m = {
       board: true, gid, me, side: me + 1, net: N, get g() { return g; }, v: g0.v,
-      names: [g0.bn || '?', g0.wn || '?'], ratings: [g0.br, g0.wr], rated: !!g0.rated,
+      names: [g0[F + 'n'] || '?', g0[X + 'n'] || '?'], ratings: [g0[F + 'r'], g0[X + 'r']], rated: !!g0.rated,
+      tm: 0,   // (fam B with passes the record does not hold — reversi: the table says whose turn it is, 1 / 2)
       moves() { const r = rep(); return r.ok || r.moves ? r.moves.slice() : []; },
       get n() { return m.moves().length; },
       toMove() { if (!g || g.status !== 'play') return -1; const r = rep(); return r.over ? -1 : r.turn - 1; },
       // each side's time as it stands now: [b, w] in ms (the side to move: less what it has used since the last move)
       clocks() {
         if (!g) return [0, 0];
-        const r = ['b', 'w'].map(mainOf), tm = m.toMove();
-        if (tm >= 0) r[tm] = Math.max(0, r[tm] - Math.max(0, M.now() - (g.t || 0) - (S.dly || 0)));   // (dly: the free seconds of every move, mancala)
-        if (g.status === 'timeout') r[g.loser === g.b ? 0 : 1] = 0;
+        const r = [F, X].map(mainOf), tm = m.toMove(), byo = tcOf().byo || 0;
+        if (tm >= 0) { const left = r[tm] - Math.max(0, M.now() - (g.t || 0) - (S.dly || 0)); r[tm] = left > 0 || !byo ? Math.max(0, left) : Math.max(0, byo + left); }   // (dly: the free seconds of every move, mancala; byo: then the byoyomi)
+        r.forEach((x, i) => { if (i !== tm && !x && byo) r[i] = byo; });
+        if (g.status === 'timeout') r[g.loser === g[F] ? 0 : 1] = 0;
         return r;
       },
       // the move with index n, once the record has it; null when the game ended first (resign, time, abandonment) or stopped
@@ -200,9 +235,17 @@
       settle(diff, dead) { if (!M.settleScore || !g || g.status !== 'play') return; own = diff === 0 ? .5 : (diff > 0) === (me === 0) ? 1 : 0; M.settleScore(gid, m.moves().length, diff, M.encList ? M.encList(dead) : '').catch(e => console.warn(e)); },
       on(f) { fns.add(f); return () => fns.delete(f); },
       onResync: null,
-      winner: () => M.winnerOf(g),
+      winner: () => win(),
+      // fam B: the table's board ended the game (w: 1 first player, 2 second, 0 draw; why: the game's own reason) — the record is marked over
+      over(w, why) {
+        if (!FB || !g) return;
+        bw = w; own = w === 0 ? .5 : w === me + 1 ? 1 : 0;   // (also when the other player marked the record first: reversi's record has no winner)
+        if (g.status !== 'play') return;
+        const n = m.moves().length;
+        (S.win === 'none' ? M.markOver(gid) : M.markOver(gid, S.win === 'c01' ? (w === 0 ? -1 : w - 1) : w, why || 'board', n)).catch(e => console.warn(e));
+      },
       // my result: { s (1 / 0.5 / 0), why: the board's reason | 'resign' | 'timeout' | 'abandon', mine: the loser was me }
-      result() { const w = M.winnerOf(g); if (w === null || w === undefined) return null; return { s: w === 0 ? .5 : w === me + 1 ? 1 : 0, why: g.status === 'over' ? g.why || g.reason || 'board' : g.status, mine: g.loser === uid }; },
+      result() { const w = win(); if (w === null || w === undefined) return null; return { s: w === 0 ? .5 : w === me + 1 ? 1 : 0, why: g.status === 'over' ? g.why || g.reason || 'board' : g.status, mine: g.loser === uid }; },
       async finish() {
         N.live.set(null);
         const r = m.result();
@@ -212,6 +255,7 @@
       },
       stop() { stopped = true; clearInterval(claimT); off(); waits.forEach(f => f()); waits.clear(); },
     };
+    function win() { const w = M.winnerOf(g); return w === undefined && g && g.status === 'over' ? (bw === undefined ? null : bw) : w; }
     // the move written here was refused (the clock, a race): the table starts again from the record
     function resync() { if (stopped || !g || g.status !== 'play') return; if (m.onResync) m.onResync(); }
     N.live.set(gid);

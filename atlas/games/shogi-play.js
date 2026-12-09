@@ -138,7 +138,9 @@
     const fmt = (s, n) => s.replace('{n}', n);
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose'), draw: t('res.draw') };
     injectCss();
-    const VAR = ctx.pz ? '' : ctx.variant || '', VR = VAR === 'random' ? '' : VAR, VA = window.Atlas3D && Atlas3D.shogi && Atlas3D.shogi.variants;   // VR: a variant with rules of its own
+    const OL = !ctx.pz && ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    const VAR = ctx.pz || OL ? '' : ctx.variant || '', VR = VAR === 'random' ? '' : VAR, VA = window.Atlas3D && Atlas3D.shogi && Atlas3D.shogi.variants;   // VR: a variant with rules of its own
     const [NW, NH] = VDIM[VR] || [9, 9], C0 = 9 - NW;   // its W × H board sits in the top right of the engine's 9 × 9 numbering
     const VNAME = VAR && VA ? VA.name(VAR, ctx.lang) : '', vtxt = k => VA ? VA.text(ctx.lang, k) : '';
     const board = T3.MODELS.shogi(true, NW !== 9 || NH !== 9 ? { w: NW, h: NH } : undefined); board.scale.setScalar(SC); T3.show('shogi', board);
@@ -149,7 +151,7 @@
     const PZ = ctx.pz || null;
     let SF = PZ ? PZ.sfen : VR ? VA.sfen(VR) + ' b - 1' : VAR === 'random' ? randomStart() : START;
     let zoomOn = true, region = null, zbtn = null, pzSol = PZ ? PZ.sol || [] : [], pan = [0, 0], zEase = false;   // zEase: zoom in / out glides (≈0.4 s) instead of cutting (2026-11-10)   // (詰将棋 zoom: declared before layout() first runs)
-    let hc = PZ ? (SF.split(' ')[1] === 'w' ? 1 : 0) : pvp ? 0 : ctx.side === 2 ? 1 : 0, ac = hc ^ 1;         // engine colours: 0 = sente (black), 1 = gote
+    let hc = PZ ? (SF.split(' ')[1] === 'w' ? 1 : 0) : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ac = hc ^ 1;         // engine colours: 0 = sente (black), 1 = gote
     const lvIdx = Math.max(0, Math.min(LEVELS.length - 1, (window.Atlas3D && Atlas3D.shogi && Atlas3D.shogi.engLv ? Atlas3D.shogi.engLv(ctx.level || 8) : ctx.level || 8) - 1)), LV = LEVELS[lvIdx];
     const vIdx = Math.round(lvIdx * 18 / (LEVELS.length - 1)), VLVL = VR ? vLevel(vIdx, VR) : null;   // (the variants: the level's place on their own 19 steps)
     const newPos = () => VR === 'mini' ? new MiniShogi() : VR === 'hasami' ? new HasamiShogi() : VR ? VShogi.make(VR) : new E.Position();
@@ -346,7 +348,7 @@
 
     /* ---------- hud ---------- */
     function hud(msg) {
-      const side = c => `<span class="hs ${P && P.side === c && !over ? 'on' : ''}"><i class="sgk">${c ? '☖' : '☗'}</i>${pvp ? PX.n[c] : c === hc ? L.you : L.ai}</span>`;
+      const side = c => `<span class="hs ${P && P.side === c && !over ? 'on' : ''}"><i class="sgk">${c ? '☖' : '☗'}</i>${pvp ? PX.n[c] : c === hc ? L.you : OL ? esc(OL.names[c]) : L.ai}</span>`;
       ctx.hud(`${side(0)}<span class="hm">${msg || ''}</span>${side(1)}`);
     }
     const plyTag = () => (VNAME && moves.length < 2 ? VNAME + ' · ' : '') + fmt(S.ply, moves.length + 1);   // (a variant: its name at the start)
@@ -355,6 +357,7 @@
     function play(m, done) {
       const c = P.side, who = c === hc ? 0 : 1, from = E.mFrom(m), to = E.mTo(m), drop = E.isDrop(m), promo = E.mPromo(m);
       const victim = drop ? 0 : P.board[to], before = VR === 'hasami' ? Object.keys(pcs).map(Number) : null;
+      if (OL && !olIn && c === hc) OL.send(moves.length, P.toUsi(m)); olIn = false;
       moves.push(P.toUsi(m)); P.doMove(m);
       const nt = P.board[to] & 15, extra = before ? before.filter(sq => sq !== from && sq !== to && !P.board[sq] && pcs[sq]) : [];   // (はさみ将棋: the pieces taken by the sandwich) P.histChk[P.hn - 1] = P.inCheck() ? 1 : 0; P.sp = 0; hint = null; hintJ++; ply++; onTurn();
       last = { from: drop ? -1 : from, to }; sel = null; clearMarks();
@@ -429,7 +432,7 @@
       if (pvp && o.by != null) sc = t('act.pvpEnd', { p: PX.n[o.by], r: o.reason === 'time' ? t('act.timeout') : t('act.resigned'), w: wt });   // the side to move resigned / ran out of time
       hud(`${draw ? L.draw : pvp ? wt : win ? L.win : L.lose} · ${sc}`);
       if (o.reason === 'mate' && P.king) { const k = P.king[o.winner ^ 1], g = pcs[k]; if (g) { const r0 = g.rotation.y; anim(700, k2 => { g.rotation.y = r0 + Math.sin(k2 * Math.PI * 7) * .16 * (1 - k2); }, () => { g.rotation.y = r0; }); } }
-      ctx.onEnd(pvp ? { win: false, draw, level: ctx.level, score: sc, pvp: true, winnerText: wt } : { win, draw, level: ctx.level, score: sc });
+      ctx.onEnd(pvp ? { win: false, draw, level: ctx.level, score: sc, pvp: true, winnerText: wt } : { win, draw, level: ctx.level, score: sc, olWhy: o.reason });
     }
     function next() {
       if (stopped || over) return;
@@ -437,7 +440,18 @@
       onTurn();
       const chk = P.inCheck() ? S.check + ' ' : '';
       if (pvp || P.side === hc) { legal = P.legalMoves(true); busy = false; hud(`${plyTag()} · ${chk}${pvp ? PX.turn.replace('{p}', PX.n[P.side]) : L.turn}`); drawMarks(); return; }
+      if (OL) { busy = true; legal = []; hud(`${plyTag()} · ${chk}${t('p.oppTurn')}`); drawMarks(); olWait(); return; }
       busy = true; legal = []; hud(`${plyTag()} · ${chk}${L.think}`); drawMarks(); aiMove();
+    }
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      const k = moves.length;
+      OL.next(k).then(u => {
+        if (stopped || over || moves.length !== k || u == null) return;
+        const m = P.fromUsi(u);
+        if (!m || !P.legalMoves(true).includes(m)) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; play(m, next);
+      });
     }
     function bookMove() {
       if (!book || VAR || lvIdx < 2 || moves.length > 30) return null;
@@ -526,8 +540,9 @@
       if (stopped) return;
       E = r.E; book = r.book; weights = r.weights;
       P = newPos(); P.setSfen(SF);
-      if (!pvp) worker = newWorker();
-      buildBoard(true); buildHands();
+      if (!pvp && !OL) worker = newWorker();
+      if (OL && OL.moves().length) { moves = OL.moves(); replay(moves.length); } else buildBoard(true);
+      buildHands();
       if (PZ) { later(pzReady, 80 + 40 * 14 + 300); return; }
       hud(plyTag());
       later(next, 80 + 40 * 14 + 400);
@@ -656,6 +671,7 @@
         });
       },
       canResign: () => !!P && !over,
+      stopInput() { over = over || { winner: -1, reason: 'online' }; busy = true; sel = null; jobId++; closePopup(); drawMarks(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (!P || over) return; const by = pvp ? P.side : hc; end({ winner: by ^ 1, reason: 'resign', ply: moves.length, by }); },
       timeout(side) { if (!P || over) return; end({ winner: side ^ 1, reason: 'time', ply: moves.length, by: side }); },
       stop() {
@@ -677,6 +693,7 @@
         for (let sq = 0; sq < 81; sq++) { const code = P.board[sq], g = pcs[sq]; if (!!code !== !!g) out.push('mismatch ' + sq); else if (g && (g.userData.ty !== (code & 15) || g.userData.c !== code >> 4)) out.push('type ' + sq); }
         return out;
       },
+      olLegal: () => P ? P.legalMoves(true).map(m => P.toUsi(m)) : [], olCommit: u => { if (OL && P && !busy && !over && P.side === hc) { const m = P.fromUsi(u); if (m) { busy = true; play(m, next); } } },   // (tests: a move of the player on the table, online)
       state: () => ({ hint: hint && hint.usi, moves: moves.slice(), side: P && P.side, hc, pvp, busy, over, sfen: P && P.sfen(), legal: legal.map(m => P.toUsi(m)), popup: !!popup, tall, hand: P && Array.from(P.hand) }),
     };
     window.__shogiTable = dbg;
