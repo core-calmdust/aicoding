@@ -16,8 +16,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'images', 'atlas', 'goban3d')
 W, H = 2048, 616
 SS = 2   # supersampling for the drawn shapes
+WL = 4 * W   # blue / karakusa: the four faces drawn as one strip round the board, then cut, so the pattern runs on across the corners
+             # (2026-12-09, the user: 「横の模様が繋がるように」); the strip wraps (its end meets its start at the front-left corner)
 
-def blur(a, s): return ndimage.gaussian_filter(a, s)
+def blur(a, s): return ndimage.gaussian_filter(a, s, mode=('reflect', 'wrap'))   # (wraps across: the four faces are one loop)
 def C(c): return np.array(c, np.float32)[None, None, :]
 def mix(a, b, t): return a * (1 - t[..., None]) + b * t[..., None]
 def down(a):   # SS → 1
@@ -37,6 +39,11 @@ def shade(h, k=1.0, L=(-.55, -.65, .52)):
     gy, gx = np.gradient(h); nx, ny, nz = -gx * k, -gy * k, np.ones_like(h)
     l = np.sqrt(nx * nx + ny * ny + 1); L = np.array(L, np.float32); L /= np.linalg.norm(L)
     return (nx * L[0] + ny * L[1] + nz * L[2]) / l
+def wf3(X, Y, sx, sy, seed, oct=4):
+    """f3 that wraps round the strip: x is taken round a circle (feature size kept)"""
+    r = WL / (2 * math.pi); a = X / r
+    return f3(r * np.cos(a) + r, Y, r * np.sin(a) + r, sx, sy, sx, seed, oct)
+def wrapx(x, m, w=WL): return [o for o in (0, -w, w) if -m < x + o < w + m]   # the copies of something at x, m wide, that show on the strip
 def powder(seed, w=W, h=H, s=.6):   # metal powder: fine grains, some catching the light
     g = np.random.default_rng(seed).random((h, w)).astype(np.float32)
     return blur(g, s) * 2 - .5 + (g > .985) * .5
@@ -290,24 +297,25 @@ def porcelain(pv, gm, bm, X, Y, seed, ground_col):
     rough = .05 * (1 - gm) + .22 * gm; metal = gm * .95; hgt = (op - .5) * .2 * (1 - gm) + gm * .45 - om * .03
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
 # the faces (v2 again — the user preferred it to the European faces: 「前の花のやつ」): a big white lotus scroll on cobalt
-def blue_side(face):
-    X, Y = grid(W, H)
-    col = C(GLAZE) * (1 + (f3(X, Y, X * 0, 300, 300, 1, 5 + face, 3)[..., None] - .5) * .025)
-    col = col + C((-6, -3, 2)) * smooth(.4, .8, f3(X, Y, X * 0, 500, 200, 1, 9 + face, 3))[..., None]   # the glaze pools a touch bluer
+def blue_loop():
+    W = WL; X, Y = grid(W, H)
+    col = C(GLAZE) * (1 + (wf3(X, Y, 300, 300, 5, 3)[..., None] - .5) * .025)
+    col = col + C((-6, -3, 2)) * smooth(.4, .8, wf3(X, Y, 500, 200, 9, 3))[..., None]   # the glaze pools a touch bluer
     T0, T1 = 64, 470            # the main band (lotus scroll)
     P0 = 492                    # the lotus-petal band below it
     im = Image.new('L', (W * SS, H * SS), 0); d = ImageDraw.Draw(im); s = SS
     # the main band (v2, the user: もっと積極的な絵柄で): a big lotus scroll left white on a deep cobalt ground (the reverse of
     # the usual — 白抜き, as on the boldest Yuan pieces), blossoms nearly the band's height, broad leaves, the stems as white ribbons
     im2 = Image.new('L', (W * SS, H * SS), 0); d2 = ImageDraw.Draw(im2)
-    R = np.random.default_rng(10 + face); per = 1024.0; ph0 = face * 256.0; mid = (T0 + T1) / 2; A = (T1 - T0) * .24
+    per = 1024.0; ph0 = per * .2; mid = (T0 + T1) / 2; A = (T1 - T0) * .24   # (ph0: the blossoms halfway between the corners)
     stem = lambda x: mid + A * math.sin((x + ph0) / per * 2 * math.pi)
     def ribbon(pts, w_):   # a white stem with a dark outline
         d2.line(pts, fill=LINE, width=int((w_ + 5) * s), joint='curve'); d2.line(pts, fill=WASH, width=int(w_ * s), joint='curve')
-    ribbon([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 600)], 9)
+    ribbon([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 2400)], 9)
     blos = []
-    for k in range(-1, 4):
+    for k in range(-1, 9):   # 8 periods round the loop; k -1 and 8 are the copies over the seam
         for half, sg in ((0, -1), (.5, 1)):
+            R = np.random.default_rng(10 + (k % 8) * 2 + int(half * 2))
             x0 = k * per + per * .25 - ph0 + half * per
             y0 = stem(x0); bx = x0 + per * .2; by = mid - sg * A * .1 + sg * 8
             br = [(xx * s, (y0 + (by - y0) * math.sin((xx - x0) / (bx - x0) * math.pi / 2) - sg * 34 * math.sin((xx - x0) / (bx - x0) * math.pi)) * s) for xx in np.linspace(x0, bx, 30)]
@@ -324,13 +332,14 @@ def blue_side(face):
     d.rectangle([0, 0, W * s, (T0 + 3) * s], fill=0); d.rectangle([0, (T1 - 3) * s, W * s, H * s], fill=0)
     for y, w_ in [(14, 6), (24, 2.2), (T0 - 10, 2.2), (T0, 5), (T1, 5), (T1 + 10, 2.2), (H - 14, 6), (H - 24, 2.2)]:
         d.line([(0, y * s), (W * s, y * s)], fill=LINE, width=int(w_ * s))
-    for i in range(int(W / 24) + 1):   # a row of beads (v3: no key fret — the user: 中華系のモチーフは避ける)
-        x = i * 24 + 12; yb = (29 + T0 - 15) / 2; r = 6 if i % 2 else 3.6
+    bs = W / 344   # (a whole number of beads round the loop)
+    for i in range(344):   # a row of beads (v3: no key fret — the user: 中華系のモチーフは避ける)
+        x = i * bs + bs / 2; yb = (29 + T0 - 15) / 2; r = 6 if i % 2 else 3.6
         d.ellipse([(x - r) * s, (yb - r) * s, (x + r) * s, (yb + r) * s], fill=LINE)
     # 蓮弁: lotus-petal panels at the foot, washed in cobalt, a flame (如意頭) left white in each
     pw = 2048 / 14; top = T1 + 22; bot = H - 30
-    for i in range(16):
-        cx = (i - .5) * pw + (face * 37) % pw
+    for i in range(-1, 14 * 4 + 1):
+        cx = (i + .5) * pw
         def arch(inset):
             l, rgt = cx - pw * .45 + inset, cx + pw * .45 - inset; tt = top + inset * 1.1; hh = (bot - tt) * .62
             return [(rgt * s, bot * s)] + [((cx + (rgt - cx) * math.cos(a)) * s, (tt + hh - hh * math.sin(a) ** .8) * s) for a in np.linspace(0, math.pi, 30)] + [(l * s, bot * s)]
@@ -341,10 +350,10 @@ def blue_side(face):
         d.line([(cx * s, (top + 60) * s), (cx * s, (bot - 12) * s)], fill=0, width=int(4 * s))
     pv = down(np.asarray(im, np.float32))
     om = smooth(170, 250, pv); wm = np.clip(pv / WASH, 0, 1) * (1 - om)
-    mott = f3(X, Y, X * 0, 22, 22, 1, 20 + face, 4)
+    mott = wf3(X, Y, 22, 22, 20, 4)
     near = blur(om, 4)   # the painter's wash is deeper towards the outline
     wk = np.clip(wm * (.42 + near * .5 + (mott - .5) * .45), 0, 1)
-    spk = (np.random.default_rng(30 + face).random((H, W)) > .9988).astype(np.float32); spk = np.clip(blur(spk, 1.0) * 8, 0, 1) * smooth(.4, .7, blur(om, 1.5) * 2)
+    spk = (np.random.default_rng(30).random((H, W)) > .9988).astype(np.float32); spk = np.clip(blur(spk, 1.0) * 8, 0, 1) * smooth(.4, .7, blur(om, 1.5) * 2)
     ok = np.clip(om * (.82 + (mott - .5) * .35), 0, 1)
     bleed = np.clip(blur(om, 1.8) - om, 0, 1) * .3   # the cobalt runs a little under the glaze
     col = mix(col, C(COB_W), np.clip(wk + bleed * .6, 0, 1))
@@ -353,15 +362,15 @@ def blue_side(face):
     # the main band: cobalt ground, the scroll white with a pale wash towards its outlines, the outlines a deep blue
     pv2 = down(np.asarray(im2, np.float32)); o2 = smooth(170, 250, pv2); f2 = np.clip(pv2 / WASH, 0, 1) * (1 - o2)
     band = smooth(T0 + 2, T0 + 5, Y) * (1 - smooth(T1 - 5, T1 - 2, Y))
-    m2 = f3(X, Y, X * 0, 40, 40, 1, 60 + face, 4); m3 = f3(X, Y, X * 0, 9, 9, 1, 65 + face, 3)
+    m2 = wf3(X, Y, 40, 40, 60, 4); m3 = wf3(X, Y, 9, 9, 65, 3)
     ground = mix(C((40, 66, 160)) * np.ones((H, W, 1), np.float32), C((16, 28, 98)), np.clip(.35 + (m2 - .5) * 1.4 + (m3 - .5) * .4, 0, 1))
-    gspk = (np.random.default_rng(70 + face).random((H, W)) > .9975).astype(np.float32); ground = mix(ground, C((8, 12, 52)), np.clip(blur(gspk, 1.2) * 7, 0, 1) * .7)   # heaped specks
+    gspk = (np.random.default_rng(70).random((H, W)) > .9975).astype(np.float32); ground = mix(ground, C((8, 12, 52)), np.clip(blur(gspk, 1.2) * 7, 0, 1) * .7)   # heaped specks
     near2 = blur(o2, 5)
     white = mix(C(GLAZE) * np.ones((H, W, 1), np.float32), C((150, 172, 222)), np.clip(near2 * .8 + (m3 - .5) * .25, 0, .75))
     bc = mix(ground, white, f2); bc = mix(bc, C((14, 24, 86)), o2)
     bc = mix(bc, C((60, 86, 170)), np.clip(blur(o2, 1.4) - o2, 0, 1) * (1 - f2) * .5)
     col = mix(col, bc, band); ok = np.maximum(ok * (1 - band), (o2 + (1 - f2) * .3) * band)
-    op = f3(X, Y, X * 0, 5, 5, 1, 40 + face, 2)   # the glaze: a soft orange-peel, very glossy
+    op = wf3(X, Y, 5, 5, 40, 2)   # the glaze: a soft orange-peel, very glossy
     return np.clip(col, 0, 255), mmap(np.full((H, W), .05, np.float32), np.zeros((H, W), np.float32), (op - .5) * .25 - ok * .04)
 
 def blue_surf():
@@ -479,52 +488,60 @@ def mum(dA, dB, cx, cy, r, s, R):
                 d.line([((cx + math.cos(a) * r * .7) * s, (cy + math.sin(a) * r * .7) * s), (x2 * s, y2 * s)], fill=0, width=max(1, int(1.2 * s)))
     rr = r * .2; dA.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=255)
     for k in range(9): a = k / 9 * 2 * math.pi; px, py = cx + math.cos(a) * rr * .55, cy + math.sin(a) * rr * .55; dA.ellipse([(px - 2.4) * s, (py - 2.4) * s, (px + 2.4) * s, (py + 2.4) * s], fill=0)
-def karakusa_side(face):
+def karakusa_loop():
     """v3 (the user: 「家紋なども交えてオリジナルくらいの密度の高さを」): crests and chrysanthemums set all over the face (two
        staggered rows), two vines weaving round them, and every gap filled with smaller scrolls curling off the vines, each with its
        leaves (gold, pale gold, silver, copper), as densely as on the Edo boards"""
-    X, Y = grid(W, H)
-    t = smooth(.36, .74, f3(X, Y, X * 0, 420, 170, 1, 700 + face, 4))      # ぼかし: black ↔ vermilion-brown clouds
+    W = WL; X, Y = grid(W, H)
+    t = smooth(.36, .74, wf3(X, Y, 420, 170, 700, 4))      # ぼかし: black ↔ vermilion-brown clouds
     base = mix(C((16, 9, 6)) * np.ones((H, W, 1), np.float32), C((124, 48, 18)), t)
-    fl, sp = nashiji(X, Y, 710 + face, base, .025 + .1 * t)
-    col = mix(base, C(KG) * (1 + (np.random.default_rng(720 + face).random((H, W)).astype(np.float32)[..., None] - .5) * .3), fl * .6) + sp[..., None] * 36
+    fl, sp = nashiji(X, Y, 710, base, .025 + .1 * t, W, H)
+    col = mix(base, C(KG) * (1 + (np.random.default_rng(720).random((H, W)).astype(np.float32)[..., None] - .5) * .3), fl * .6) + sp[..., None] * 36
     metal = .1 + fl * .55; rough = .25 - fl * .05; hgt = fl * .05
-    R = np.random.default_rng(730 + face)
+    R = np.random.default_rng(730)
     ims = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('g', 'p', 's', 'c')}; D = {k: ImageDraw.Draw(v) for k, v in ims.items()}; s = SS
     Q = 4; occ = Image.new('L', (W // Q, H // Q), 0); O = ImageDraw.Draw(occ)   # what is taken, at ¼ size, for placing the scrolls
-    def take_line(pts, w_): O.line([(x / s / Q, y / s / Q) for x, y in pts], fill=255, width=max(1, int(w_ / Q + 1)))
-    def take_disc(x, y, r): O.ellipse([(x - r) / Q, (y - r) / Q, (x + r) / Q, (y + r) / Q], fill=255)
+    def wline(d, pts, **kw):   # a line in drawn (×s) coordinates, with its copies over the seam
+        xs = [x for x, y in pts]
+        for o in (0, -W * s, W * s):
+            if min(xs) + o < W * s + 40 and max(xs) + o > -40: d.line([(x + o, y) for x, y in pts], **kw)
+    def take_line(pts, w_):
+        for o in (0, -W, W): O.line([((x / s + o) / Q, y / s / Q) for x, y in pts], fill=255, width=max(1, int(w_ / Q + 1)))
+    def take_disc(x, y, r):
+        for o in wrapx(x, r): O.ellipse([(x + o - r) / Q, (y - r) / Q, (x + o + r) / Q, (y + r) / Q], fill=255)
     # medallions: crests on the middle line (in the eyes of the two vines), chrysanthemums above and below where the vines cross
-    per = 820.0; ph = face * 205.0; mid = H / 2; A = H * .2
+    per = W / 10; ph = per * .125; mid = H / 2; A = H * .2   # (ph: each corner halfway between a crest and a chrysanthemum)
     wav = [lambda x: mid + A * math.sin((x + ph) / per * 2 * math.pi), lambda x: mid - A * math.sin((x + ph) / per * 2 * math.pi)]
     kinds = ['tomoe', 'hanabishi', 'umebachi', 'karahana']; meds = []
-    for k in range(-1, 5):
+    for k in range(-1, 11):   # 10 periods round the loop; k -1 and 10 are the copies over the seam
         for half in (0, .5):
-            xe = k * per + per * (.25 + half) - ph + (per * .0)   # an eye of the lattice (the vines farthest apart)
-            xe = k * per + per * half - ph + per * .25
+            xe = k * per + per * half - ph + per * .25   # an eye of the lattice (the vines farthest apart)
             xc = xe + per * .25                                    # a crossing
-            meds.append(('crest', xe, mid, 74, kinds[(k * 2 + int(half * 2) + face) % 4]))
-            meds.append(('mum', xc, mid + (-1 if (k + int(half * 2)) % 2 else 1) * H * .3, 80, None))
+            meds.append(('crest', xe, mid, 74, kinds[(k * 2 + int(half * 2)) % 4]))
+            meds.append(('mum', xc, mid + (-1 if (k + int(half * 2)) % 2 else 1) * H * .3, 80, (k % 10) * 2 + int(half * 2)))
     for kind, x, y, r, kk in meds:
         if -r * 1.2 < x < W + r * 1.2: take_disc(x, y, r + 10)
     # the two vines, each broken where it passes a medallion
     for wv in wav:
-        pts = [(x * s, wv(x) * s) for x in np.linspace(-60, W + 60, 900)]
+        pts = [(x * s, wv(x) * s) for x in np.linspace(-60, W + 60, 3600)]
         D['g'].line(pts, fill=255, width=int(6 * s), joint='curve'); take_line(pts, 6)
     def leafy(x, y, ang, size, tone=None):
-        if 14 < y < H - 14 and -20 < x < W + 20:
-            trefoil(D[tone or R.choice(['g', 'g', 'g', 'g', 'p', 'p', 's', 's', 'c'])], x, y, ang, size, s); take_disc(x, y, size * .8)
+        if 14 < y < H - 14:
+            dd = D[tone or R.choice(['g', 'g', 'g', 'g', 'p', 'p', 's', 's', 'c'])]
+            for o in wrapx(x, size * 1.5): trefoil(dd, x + o, y, ang, size, s)
+            take_disc(x, y, size * .8)
     # scrolls: again and again, the emptiest point gets a spiral that springs from the nearest stroke (it passes through that point,
     # so the branch leaves the stroke curling, never as a straight stalk)
     stroke = Image.new('L', occ.size, 0); SD = ImageDraw.Draw(stroke)
-    for wv in wav: SD.line([(x / Q, wv(x) / Q) for x in np.linspace(-60, W + 60, 400)], fill=255, width=2)
-    for it in range(400):
+    for wv in wav: SD.line([(x / Q, wv(x) / Q) for x in np.linspace(-60, W + 60, 1600)], fill=255, width=2)
+    PQ = 48; wrapq = lambda a: np.concatenate([a[:, -PQ:], a, a[:, :PQ]], 1)   # (the distances are measured across the seam)
+    for it in range(1600):
         a_ = np.asarray(occ) > 0; a_[:4, :] = True; a_[-4:, :] = True
-        dist = ndimage.distance_transform_edt(~a_)[:, 4:-4]
-        y0_, x0_ = np.unravel_index(np.argmax(dist), dist.shape); x0_ += 4; dm = dist.max() * Q
+        dist = ndimage.distance_transform_edt(~wrapq(a_))[:, PQ:-PQ]
+        y0_, x0_ = np.unravel_index(np.argmax(dist), dist.shape); dm = dist.max() * Q
         if dm < 24: break
-        _, (iy, ix) = ndimage.distance_transform_edt(~(np.asarray(stroke) > 0), return_indices=True)
-        cx, cy = x0_ * Q + Q / 2, y0_ * Q + Q / 2; px, py = ix[y0_, x0_] * Q + Q / 2, iy[y0_, x0_] * Q + Q / 2   # the nearest stroke
+        _, (iy, ix) = ndimage.distance_transform_edt(~wrapq(np.asarray(stroke) > 0), return_indices=True)
+        cx, cy = x0_ * Q + Q / 2, y0_ * Q + Q / 2; px, py = (ix[y0_, x0_ + PQ] - PQ) * Q + Q / 2, iy[y0_, x0_ + PQ] * Q + Q / 2   # the nearest stroke
         L = math.hypot(cx - px, cy - py); rs = min(L, dm * 1.1, 78)
         if L > rs: cx, cy = px + (cx - px) * rs / L, py + (cy - py) * rs / L
         a0 = math.atan2(py - cy, px - cx); sg = 1 if R.random() < .5 else -1
@@ -533,8 +550,8 @@ def karakusa_side(face):
             ang = a0 + sg * u * 2 * math.pi * turns; rr = rs * (1 - u) ** 1.15 + 3
             pts.append(((cx + math.cos(ang) * rr) * s, (cy + math.sin(ang) * rr) * s))
         w_ = 4.6 if rs > 40 else 3.4
-        D['g'].line(pts, fill=255, width=int(w_ * s), joint='curve'); take_line(pts, w_ + 8); take_disc(cx, cy, rs * .75)
-        SD.line([(x / s / Q, y / s / Q) for x, y in pts[:70]], fill=255, width=1)
+        wline(D['g'], pts, fill=255, width=int(w_ * s), joint='curve'); take_line(pts, w_ + 8); take_disc(cx, cy, rs * .75)
+        for o in (0, -W, W): SD.line([((x / s + o) / Q, y / s / Q) for x, y in pts[:70]], fill=255, width=1)
         n = 2 + int(rs / 24)
         for j in range(n):   # leaves along the outside of the scroll's first turn, alternating sides
             u = .12 + .42 * j / n; ang = a0 + sg * u * 2 * math.pi * turns; rr = rs * (1 - u) ** 1.15 + 3; side = 1 if j % 2 == 0 else -1
@@ -546,13 +563,13 @@ def karakusa_side(face):
         for dd in D.values(): dd.ellipse([(x - r - 6) * s, (y - r - 6) * s, (x + r + 6) * s, (y + r + 6) * s], fill=0)
         if kind == 'crest': crest(D['g'], x, y, r, kk, s)
         else:
-            a_, b_ = ('s', 'g') if R.random() < .5 else ('g', 'p'); mum(D[a_], D[b_], x, y, r, s, R)
+            Rm = np.random.default_rng(750 + kk); a_, b_ = ('s', 'g') if Rm.random() < .5 else ('g', 'p'); mum(D[a_], D[b_], x, y, r, s, Rm)
     for y_ in (8, H - 8): D['g'].line([(0, y_ * s), (W * s, y_ * s)], fill=255, width=int(4 * s))   # gold fillets top and bottom
     M = {k: down(np.asarray(v, np.float32) / 255) for k, v in ims.items()}
     allm = np.clip(sum(M.values()), 0, 1)
     hh = blur(allm, 1.6) * 6 + blur(allm, .7) * 2
     lam = np.clip(shade(hh, 1.0), 0, 1.3)
-    pw = powder(740 + face)
+    pw = powder(740, W, H)
     for k, c_ in (('g', KG), ('p', KP), ('s', KS), ('c', KC)):
         mk = M[k]
         mc = C(c_) * (.62 + .48 * lam)[..., None] * (1 + (pw[..., None] - .5) * .22)
@@ -561,6 +578,13 @@ def karakusa_side(face):
     hgt = hgt + allm * .55
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
 
+_loops = {}
+def loop_face(fn):
+    def side(face):
+        if fn not in _loops: _loops[fn] = fn()
+        c, m = _loops[fn]; return c[:, face * W:(face + 1) * W], m[:, face * W:(face + 1) * W]
+    return side
+blue_side = loop_face(blue_loop); karakusa_side = loop_face(karakusa_loop)
 SIDES = {'zen': zen_side, 'blue': blue_side, 'karakusa': karakusa_side}
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(SIDES)
