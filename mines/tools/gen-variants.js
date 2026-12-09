@@ -35,10 +35,15 @@ const MORE = [{ z: 4, w: 9, h: 12, n: 17 }, { z: 5, w: 10, h: 14, n: 24 }, { z: 
 const MORE_WH = { far: { w: 10, h: 15 } };   // ひまわり: 10×17 builds slowly and no harder than 10×15 with more bees
 const ORDER = [1, 4, 2, 5, 3, 6];   // the chapters as they show: by difficulty
 const PER = 10, POOL = 5;
+// (2026-12-10 ユーザー「1コース20面を目標に」) ten more boards a chapter, after its ten (those and their records stay): their own seeds
+// (mines-var:4:), the same size and rules, from the chapter's middle difficulty up (median D or more), the ones where the rule
+// matters most; ミックス keeps its combinations in turn. A chapter's boards: s[a…a+9] then s[b…b+9] (ch: [z, a, b])
+const EXTRA = 10;
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
 function buildSet(S) {
   const list = [], dOf = {};
-  const gen = (Z, zi, pre, nn, hard, kr) => {
+  const prm = {};
+  const gen = (Z, zi, pre, nn, hard, kr, raw) => {
     const pool = [], all = S.o.mix, combos = [];
     if (kr) (function walk(a, from) { if (a.length === kr) { combos.push(a); return; } for (let q = from; q < all.length; q++) walk(a.concat(all[q]), q + 1); })([], 0);
     for (let k = 0; pool.length < PER * POOL && k < PER * POOL * 6; k++) {
@@ -51,6 +56,7 @@ function buildSet(S) {
       if (r.sp < (S.minSp || 3)) continue;
       pool.push({ P, r, aha, D: E.metrics(P, r).D, fun: aha * 3 + r.sp / Math.max(1, r.steps.length) * 10 + hard, cb: sub ? sub.join('+') : '' });
     }
+    if (raw) return pool;
     // ミックス: the combinations in turn (the best of each, so no pair of rules takes the chapter over); its first chapter takes the
     // gentler half of each combination's boards
     if (kr && kr < all.length) {
@@ -67,25 +73,43 @@ function buildSet(S) {
     if (pick.length < PER) throw new Error('not enough boards ' + S.k + ' ' + zi + ': ' + pick.length);
     return pick;
   };
+  // the ten more of a chapter (EXTRA): returns where they start in the list
+  const more = z => {
+    const p = prm[z], pool = gen(p.Z, p.zi, 'mines-var:4:', p.nn, p.hard, p.kr, true), m = med(dOf[z]), minA = p.hard ? 2 : z === 1 ? 0 : 1;
+    const fit = pool.filter(x => x.aha >= minA), up = fit.filter(x => x.D >= m);
+    let pick;
+    if (p.kr && p.kr < S.o.mix.length) {
+      const by = new Map(); up.forEach(x => { if (!by.has(x.cb)) by.set(x.cb, []); by.get(x.cb).push(x); });
+      const qs = [...by.values()].map(A => A.sort((a, b) => b.fun - a.fun)); pick = [];
+      for (let q = 0; pick.length < EXTRA && qs.some(A => A.length); q = (q + 1) % qs.length) if (qs[q].length) pick.push(qs[q].shift());
+    } else pick = up.sort((a, b) => b.fun - a.fun).slice(0, EXTRA);
+    // too few from the middle up: the hardest of the rest
+    if (pick.length < EXTRA) pick = pick.concat(fit.filter(x => !pick.includes(x)).sort((a, b) => b.D - a.D).slice(0, EXTRA - pick.length));
+    if (pick.length < EXTRA) throw new Error('not enough extra boards ' + S.k + ' z' + z + ': ' + pick.length);
+    pick.sort((a, b) => a.D - b.D);
+    const at = list.length; put(pick, z + '+'); return at;
+  };
   const put = (pick, z) => {
-    dOf[z] = pick.map(x => x.D);
+    if (!dOf[z]) dOf[z] = pick.map(x => x.D);
     pick.forEach(x => { const P = x.P; P.d = x.D; P.tm = Math.round(E.parTime(P, x.r) / 100); P.id = 'v:' + S.k + ':' + (list.length + 1); const J = V.pack(P); delete J.c; J.c = x.r.clicks; list.push(J); });
     console.error(S.k, 'z' + z, 'D', pick.map(x => x.D).join(' '), 'aha', pick.map(x => x.aha).join(' '));
   };
   if (S.chs) {   // ミックス: its own chapters, in order
-    S.chs.forEach(C => { const pick = gen({ w: C.w, h: C.h }, C.z, 'mines-var:3:', Math.round(C.n * S.dens), C.hard, C.kr); if (!pick) throw new Error('mix z' + C.z + ': too few boards'); put(pick, C.z); });
+    S.chs.forEach(C => { prm[C.z] = { Z: { w: C.w, h: C.h }, zi: C.z, nn: Math.round(C.n * S.dens), hard: C.hard, kr: C.kr }; const pick = gen({ w: C.w, h: C.h }, C.z, 'mines-var:3:', Math.round(C.n * S.dens), C.hard, C.kr); if (!pick) throw new Error('mix z' + C.z + ': too few boards'); put(pick, C.z); });
+    const ch = S.chs.map((C, q) => [C.z, q * PER]); ch.forEach(c => c.push(more(c[0])));
     list.forEach(J => { const P = V.parse(J), r = V.solveFrom(P); if (!r.ok) throw new Error('unsolvable ' + J.id); });
-    return { k: S.k, s: list, ch: S.chs.map((C, q) => [C.z, q * PER]) };
+    return { k: S.k, s: list, ch };
   }
-  SIZES.forEach((Z, zi) => put(gen(Z, zi, 'mines-var:1:', Math.round(Z.n * (Array.isArray(S.dens) ? S.dens[zi] : S.dens))), zi + 1));
+  SIZES.forEach((Z, zi) => { const nn = Math.round(Z.n * (Array.isArray(S.dens) ? S.dens[zi] : S.dens)); prm[zi + 1] = { Z, zi, nn }; put(gen(Z, zi, 'mines-var:1:', nn), zi + 1); });
   const ch = [[1, 0], [2, 10], [3, 20]];
   for (const M of MORE) {
     const Z = Object.assign({ w: M.w, h: M.h }, M.hard && MORE_WH[S.k] || {}), nn = typeof M.n === 'object' ? M.n[S.k] : Math.round(M.n * (Array.isArray(S.dens) ? S.dens[1] : S.dens));
     const pick = gen(Z, M.z, 'mines-var:2:', nn, M.hard);
     if (M.hard && !pick) { console.error(S.k, 'z6: too few boards where the rule is the key — the limit'); continue; }
     if (M.hard && med(pick.map(x => x.D)) < med(dOf[3]) * 1.1) { console.error(S.k, 'z6 not harder: median', med(pick.map(x => x.D)), 'vs', med(dOf[3]), '— the limit'); continue; }
-    ch.push([M.z, list.length]); put(pick, M.z);
+    prm[M.z] = { Z, zi: M.z, nn, hard: M.hard }; ch.push([M.z, list.length]); put(pick, M.z);
   }
+  ch.forEach(c => c.push(more(c[0])));
   // every board again from its packed form: solvable without a guess, the same rule steps
   list.forEach(J => { const P = V.parse(J), r = V.solveFrom(P); if (!r.ok) throw new Error('unsolvable ' + J.id); });
   // ch: the chapters in the order they show, [z, the index of their first board in s]

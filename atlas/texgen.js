@@ -13,11 +13,13 @@
      AtlasTexGen.idle(names)       → Promise, resolved when that work is done (prioritize(names) first)
      AtlasTexGen.gunzip(buf)       → Promise<ArrayBuffer>, inflated in a worker
    Without workers (or with ?notexgen) everything runs synchronously, exactly as before.
+   (2026-12-09) Each picture a worker draws is also kept on the device (Cache Storage 'atlas-texkeep-1', texgen-worker.js): on the next
+   visit it comes back from there in a few ms instead of being drawn again (seconds on a phone). ?notexkeep turns that off.
    The game pages don't load this file: their model code keeps its synchronous path.
    ===================================================================== */
 (function () {
   'use strict';
-  const SRC = (() => { try { return new URL('texgen-worker.js?v=1', document.currentScript.src).href; } catch (e) { return 'texgen-worker.js?v=1'; } })();
+  const SRC = (() => { try { return new URL('texgen-worker.js?v=2', document.currentScript.src).href; } catch (e) { return 'texgen-worker.js?v=2'; } })();
   let OK = typeof Worker === 'function' && typeof ImageData === 'function' && !/[?&]notexgen\b/.test(location.search);
   // (2026-12-02, memory) phones: at most 2 workers (each holds its own copy of the drawing code and its pixel buffers); and on every
   // device the pool closes when it has had nothing to draw for a while (REST ms) — a fresh one is made for the next job
@@ -108,7 +110,7 @@
       if (!w) { if (!OK) { while (queue.length) { const j = queue.shift(); if (runOrRetry(j)) j.done(); } } return; }
       const job = queue.shift(); w.busy = 1; running.set(job.id, job); w.job = job; clearTimeout(w.dog); w.dog = setTimeout(() => lost(w), DOG);
       let src = libSrc.get(job.lib); if (!src) { src = job.lib.toString(); libSrc.set(job.lib, src); }
-      w.postMessage({ id: job.id, src, name: job.name, p: job.p, W: job.c.width, H: job.c.height, W2: job.c2 ? job.c2.width : 0, H2: job.c2 ? job.c2.height : 0 });
+      w.postMessage({ id: job.id, src, name: job.name, p: job.p, W: job.c.width, H: job.c.height, W2: job.c2 ? job.c2.width : 0, H2: job.c2 ? job.c2.height : 0, key: job.keep || '' });
     }
   }
 
@@ -125,6 +127,9 @@
     let ps = ''; try { ps = JSON.stringify(pv); } catch (e) { return null; }
     return job.name + '-' + lh + fnv(ps) + '-' + job.c.width + 'x' + job.c.height + (job.c2 ? '-' + job.c2.width + 'x' + job.c2.height : '');
   }
+  // the device's copy of the pictures (texgen-worker.js): off with ?notexkeep
+  const KEEP = !/[?&]notexkeep\b/.test(location.search);
+  let nzH = ''; const nzHash = () => nzH || (nzH = fnv(String(X().makeNoise)));
   const KL_HERE = (() => { try { return new URL('img/tex/k/', document.currentScript.src).href; } catch (e) { return 'img/tex/k/'; } })();
   function fromBake(job, key, v) {
     const load = (f) => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = KL_HERE + f + '.webp?v=' + v; });
@@ -148,7 +153,10 @@
     const job = { id: ++seq, c, c2, lib, name, p, after, group: cur };
     if (window.__klRec && X() && X().makeNoise) { record(job, klKey(job)); return c; }
     if (!OK || !X() || !X().makeNoise) { runHere(job); return c; }
-    const B = window.ATLAS_KL, key = B && klKey(job), v = key && B[key];
+    const B = window.ATLAS_KL, key = klKey(job), v = key && B && B[key];
+    // (2026-12-09) a picture drawn once is kept on the device (the worker's Cache Storage, texgen-worker.js): the key also carries the
+    // noise's own source, so a change to either draws it anew
+    if (key && KEEP) job.keep = key + '-' + nzHash();
     if (v) {   // a baked one: the image(s), or the worker if they fail to load
       track(fromBake(job, key, v).catch(() => new Promise(res => { job.done = res; queue.push(job); pump(); })), c, c2);
       return c;

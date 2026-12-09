@@ -1404,7 +1404,12 @@
       const g = A_.GAMES.find(x => x.id === id), h = flown ? null : loadBar(g);
       if (obBar && obBar !== h) obBar.cancel(); obBar = null;
       const fp = h && h.part(.62), bp = h && h.part(.08), tp = h && h.part(.3);
-      return L.need(id, fp ? f => fp.set(f) : undefined).then(() => (h && h.shown ? frame2() : null)).then(() => {   // (the bar at its new place before the board is built)
+      const np = L.need(id, fp ? f => fp.set(f) : undefined);
+      // (2026-12-09 ユーザー「スマホだと盤が出るまでに時間がかかる」) phones build the room only at the first board: it is built as soon as
+      // the 3D core is there, while the game's own files are still coming (asked for just above), and its pictures are drawn in the
+      // workers meanwhile too — before, all of it started after the last file had come
+      if (!glOK && window.Atlas3DCore) Atlas3DCore().then(() => { if (tok === openTok && !glOK) try { initGL(); } catch (e) {} }, () => {});
+      return np.then(() => (h && h.shown ? frame2() : null)).then(() => {   // (the bar at its new place before the board is built)
         document.body.classList.remove('lz-wait');
         if (tok !== openTok) { if (h) h.cancel(); return; }
         if (h) obBar = Object.assign(h, { _id: id, _bp: bp, _tp: tp });

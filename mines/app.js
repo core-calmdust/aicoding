@@ -103,7 +103,8 @@ const OPEN_AT = 20;
 // (2026-12-07 ユーザー「ステージのロックが厳しい。最初からある程度は遊ばせる」: the first chapter of every course is open from the start)
 const grpHead = l => { const g = grpOf(STAGES.levels[l]); return STAGES.levels.findIndex(L => grpOf(L) === g) === l; };
 // (変わり種: chapters of 10) the chapter before needs 7 of its 10
-const openAt = l => Math.min(OPEN_AT, Math.ceil(STAGES.levels[Math.max(0, l - 1)].s.length * .7));
+// (変わり種, 2026-12-10: twenty boards a chapter now) the next chapter still opens at 7 cleared, as when a chapter had ten (nothing opened before locks again)
+const openAt = l => Math.min(STAGES.levels[l] && STAGES.levels[l].r ? 7 : OPEN_AT, Math.ceil(STAGES.levels[Math.max(0, l - 1)].s.length * .7));
 const levelOpen = l => l === 0 || grpHead(l) || clearedIn(l - 1) >= openAt(l) || clearedIn(l) > 0;
 let G0 = [];
 const gIdx = (l, s) => (G0[l] || 0) + s;
@@ -123,7 +124,8 @@ const HIVE_V = 4;
 const CLASSIC_V = 4;
 // the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
 const VAR_V = 1;
-const VARJ_V = 6;   // 6: ミックス by the number of rules (2 → 5), its records under v201〜206; 5: ミックス added, ならびの最難関の章 rebuilt (only boards where the mark is the key); 4: three more chapters a course (z 4〜6; the first 30 boards unchanged)   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
+const VARJ_V = 7;   // 7: twenty boards a chapter (ten more after the ten), the chapters' own names
+// ミックス by the number of rules (2 → 5), its records under v201〜206; 5: ミックス added, ならびの最難関の章 rebuilt (only boards where the mark is the key); 4: three more chapters a course (z 4〜6; the first 30 boards unchanged)   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -392,8 +394,8 @@ const grpOf = L => L.g || 'b';
 const grpName = g => t('g.' + g);
 const SET_IC = { var: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><circle cx="12" cy="12" r="2.4"/><path d="M12 6.4v2.2M12 15.4v2.2M7.2 9.2l1.9 1.1M14.9 13.7l1.9 1.1M7.2 14.8l1.9-1.1M14.9 10.3l1.9-1.1"/></svg>', hive: '<svg viewBox="0 0 24 24"><path d="M12 2.5 20.2 7.2v9.6L12 21.5 3.8 16.8V7.2z"/><path d="M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg>', classic: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>' };
 // chapter names: the hive's own (hv.n), the classic's (lv.n)
-// (ミックス 2026-12-10: its chapters are named by the number of rules, vzm.)
-const lvName = l => { const L = STAGES.levels[l]; if (lvRule(L)) return t((L.r === 'mix' ? 'vzm.' : 'vz.') + L.z); return t((DB.set === 'classic' ? 'lv.' : 'hv.') + (l + 1)); };
+// (2026-12-10) a variant chapter's name: its course's own (vn.<rule>.<place>); vz./vzm. (size, number of rules) stay as the fallback
+const lvName = l => { const L = STAGES.levels[l]; if (lvRule(L)) return L.q && t('vn.' + L.r + '.' + L.q) !== 'vn.' + L.r + '.' + L.q ? t('vn.' + L.r + '.' + L.q) : t((L.r === 'mix' ? 'vzm.' : 'vz.') + L.z); return t((DB.set === 'classic' ? 'lv.' : 'hv.') + (l + 1)); };
 // the mark beside a chapter's name: its rule (変わり種) or its hardest technique
 const lvMark = L => lvRule(L) ? `<i class="ric vr ${L.r}" title="${esc(t('vr.' + L.r))}">${RULE_IC[L.r]}</i>` : `<i class="ric t${lvTech(L)}" title="${esc(t('tech.' + lvTech(L)))}">${TECH_IC[lvTech(L)]}</i>`;
 function grpList() {
@@ -1491,7 +1493,8 @@ async function boot() {
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
   // (変わり種) a chapter a size of each rule's 30 boards (10 small, 10 middle, 10 large), each rule its own course
   // (2026-12-10) a course's chapters in S.ch's order (by difficulty); the added ones (z 4〜6) keep their records under v101〜
-  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VARJ_V).then(r => r.json()); const lv = []; VORDER.forEach(r => { const S = V.sets.find(x => x.k === r), ri = VRULES.indexOf(r); if (!S || ri < 0) return; (S.ch || [[1, 0], [2, 10], [3, 20]]).forEach(([z, a]) => lv.push({ g: VGRP[r], r, z, kn: r === 'mix' ? 200 + z : z <= 3 ? ri * 3 + z : 100 + ri * 3 + z - 3, s: S.s.slice(a, a + 10) })); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
+  // (2026-12-10 ユーザー「1コース20面を目標に」) a chapter: its first ten (s[a…]) then ten more (s[b…]), so its records 1〜10 stay; q: its place in the course (the chapter's name)
+  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VARJ_V).then(r => r.json()); const lv = []; VORDER.forEach(r => { const S = V.sets.find(x => x.k === r), ri = VRULES.indexOf(r); if (!S || ri < 0) return; (S.ch || [[1, 0], [2, 10], [3, 20]]).forEach(([z, a, b], q) => lv.push({ g: VGRP[r], r, z, q: q + 1, kn: r === 'mix' ? 200 + z : z <= 3 ? ri * 3 + z : 100 + ri * 3 + z - 3, s: S.s.slice(a, a + 10).concat(b != null ? S.s.slice(b, b + 10) : []) })); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
   useSet(SETS[DB.set] ? DB.set : 'hive');
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.MinesMetaInit) M = MinesMetaInit({ t, esc, motif: 'hive', achIc: ACH_IC, claimAch, owed, achName, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: (I, bp) => { applyTheme(I); if (board) board.setSkin(bp); if (demoB) demoB.setSkin(bp); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
