@@ -51,4 +51,5 @@
 - `atlas/i18n.js` の about・hist（14言語）、`atlas/gamelist-i18n.js` の一言、`atlas/lazy.js` の models、`atlas/app.js` の R3。3Dアイコン `images/atlas/vanished.webp`（`atlas/icons3d.js` の `vanished`：大理石の床・空の台座と倒れたガラスケース・ロープ・伏せたカード・虫めがね）、トップ用 `images/icons/vanished.svg`、サムネ `images/vanished.webp`・`atlas/shots/vanished.webp`（`tools/shots.js`）。トップ `index.html` の GAMES（kind DEDUCTION、key vn）。`shared/rulesoffer.js` に案内文。
 
 ## この先
-- アトラモのボス（各レベル帯の案内役）とヒストリア、3D卓での対局は後の段階。
+- アトラモのボス（各レベル帯の案内役）、3D卓での対局は後の段階。
+- ヒストリア：2026-12-09 に追加（`atlas/historia/{s,14言語}/vanished.json`、案内役ルーペンギン、図の型 `vanished`）。推理小説（ポー1841・ホームズ1887）→『モナ・リザ』盗難（1911）→屋敷の推理ボードゲーム（1944考案・1949発売、商品名は出さない）→ボストンの美術館盗難（1990）。

@@ -6,7 +6,7 @@
    app.js calls Historia.sync(game, lang) when a board opens, and defers its stage framing to Historia.fit() while open. */
 (function () {
   'use strict';
-  const V = 41;                     // data version (bump when historia/*.json change)
+  const V = 42;                     // data version (bump when historia/*.json change)
   const BGM_SRC = 'historia/bgm.mp3', BGM_VOL = .28;
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];   // (a game without text in a language falls back to English)
   const UI = {
@@ -44,7 +44,7 @@
   };
   Object.keys(UIQ).forEach(l => { UI[l] = Object.assign(UI[l] || {}, UIQ[l]); });
   // the guide who narrates each game: the game's own Atlas Mon where it has one, else a plush avatar that suits it
-  const GUIDE = { icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
+  const GUIDE = { icereversi: 'av/hauzarashi-1', blackhole: 'av/hoshippi-0', neonmirror: 'av/buriki-0', vanished: 'av/loupenguin-0', hearts: 'av/joker-3', bridge: 'av/owl-0', mines: 'av/bee-2', hashi: 'av/otter-0', mathcross: 'av/tile-1', liarsdice: 'av/rashamo-1', uttt: 'av/slaton-1', golf: 'av/greenmo-1', hitofude: 'av/snail-0', slither: 'av/ringsnake-0', nobiru: 'av/ringsnake-0', shogi: 'm-shogi', chess: 'm-knight', reversi: 'm-disc', sudoku: 'm-tile', speedsudoku: 'av/tile-2', samegame: 'av/hippo-0', jailbreak: 'av/mole-0',
     poker: 'av/joker-0', baccarat: 'av/joker-1', blackjack: 'av/joker-2', solitaire: 'av/ghost-0', checkers: 'm-crab', ugolki: 'av/gzhelin-1', agon: 'av/hexthrone-1', fanorona: 'av/akashiamo-1',
     alquerque: 'av/linemo-1', xiangqi: 'av/ryuou-0', tafl: 'av/seal-0', go: 'av/goke-0', gomoku: 'm-stone', dots: 'm-dot', connect4: 'm-plop', mancala: 'm-gem',
     cube4: 'av/postmo-1', backgammon: 'm-dice', morris: 'm-owl', hex: 'av/bee-0', ur: 'av/rosetton-1', konane: 'av/papamoo-1', senet: 'av/senetta-1', janggi: 'av/jangpanda-1', ludo: 'av/yadorin-1', carrom: 'av/mannakame-1', crokinole: 'av/nijuppo-1', hockey: 'av/fuwarink-1', botao: 'av/tampinha-1', amazons: 'av/kerodan-1', peg: 'av/anapoko-1', shanghai: 'av/peacock-0', latrunculi: 'av/tabula-1', foxgeese: 'av/jujika-1', guandan: 'av/redpanda-0', hanafuda: 'av/momiji-0', diamond: 'av/starhole-1', breakthrough: 'av/goaltan-1', domino: 'av/hariyama-1', patolli: 'av/petaten-1', hitblow: 'av/boss-hitblow-1-0', riichi: 'av/peacock-0', gbmj: 'av/chun-0', chaturaji: 'av/mayuran-1' };
@@ -69,7 +69,7 @@
   /* ---------- entry button (in the board view, top-left of the 3D scene) ---------- */
   // the games that have a history (historia/s/<id>.json); a newer game without one shows no ヒストリア button
   // (keep atlas/index.html's light Historia IDS the same — the home's buttons read that one before this file is loaded; CI: tools/check-lite.js)
-  const IDS = new Set('icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross'.split(' ')), has = id => IDS.has(id);
+  const IDS = new Set('icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished'.split(' ')), has = id => IDS.has(id);
   function sync(g, l, c) {
     game = g; lang = LANGS.includes(l) ? l : 'en'; if (c) ctx = c;
     const b = $('bvHist'); if (!b) return;
@@ -1223,6 +1223,56 @@
         else { const sl = ty === 1 || ty === 4, half = ty >= 4, kk = half ? '#9ff4ff' : k;
           g = `<line x1="${x - h}" y1="${sl ? y + h : y - h}" x2="${x + h}" y2="${sl ? y - h : y + h}" stroke="${kk}" stroke-width="${half ? 3 : 4.2}" stroke-linecap="round"${half ? ' stroke-dasharray="4 3.2"' : ''} style="filter:drop-shadow(0 0 3px ${kk})"/>`; }
         body += `<g class="pc" style="--d:${t0 + q * 160}ms">${g}</g>`; });
+    } else if (T === 'vanished') {   // 消えた所蔵品 (2026-12-09): the museum floor seen from above — 3 × 3 rooms (library · maps · office / cafe · hall ·
+      // garden / vault · workshop · shop), doors between neighbours, the two secret passages (corner to opposite corner: trapdoors in the pair's colour);
+      // s.det = the other detectives' colours waiting in the hall, s.mv = the walk of your detective (room numbers, a corner → opposite corner step is a
+      // passage, drawn as a dashed arc), then your token and its "?" (the suggestion) in the last room, and the case file: three cards face down
+      const S = 62, G = 6, F = 8, B = F * 2 + S * 3 + G * 2, bx = PD, by = PD, cfW = 86;
+      W = PD * 2 + B + 16 + cfW; H = PD * 2 + B;
+      const RX = k => bx + F + (k % 3) * (S + G), RY = k => by + F + Math.floor(k / 3) * (S + G), CX = k => RX(k) + S / 2, CY = k => RY(k) + S / 2;
+      out.push(`<rect class="bd" x="${bx}" y="${by}" width="${B}" height="${B}" rx="10" fill="#8c7b66" stroke="#5d4f40" stroke-width="2"/>`);
+      const room = k => { const x = RX(k), y = RY(k), c = (dx, dy, w, h, f, ex = '') => `<rect x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" width="${w}" height="${h}" fill="${f}"${ex}/>`;
+        let g = '';
+        if (k === 0) { g = c(0, 0, S, S, '#8a5a34') + c(12, 16, 38, 30, '#2f6b4a', ' rx="2"') + c(17, 21, 28, 20, '#3f8560', ' rx="1"') + c(22, 25, 18, 10, '#a3703f');
+          ['#c0463c', '#e0b347', '#4b7fc0', '#6aa356', '#e8e0cc', '#9a5cc0', '#c0463c', '#4b7fc0', '#e0b347'].forEach((f, i) => { g += c(4 + i * 6, 3, 5, 8, f); }); }
+        else if (k === 1) g = c(0, 0, S, S, '#1f2f6b') + `<circle cx="${CX(k)}" cy="${CY(k) - 4}" r="20" fill="none" stroke="#d8b25a" stroke-width="1.6"/><circle cx="${CX(k)}" cy="${CY(k) - 4}" r="9" fill="#e8e4d4"/><path d="M${CX(k)} ${CY(k) - 26}L${CX(k) + 4} ${CY(k) - 4}L${CX(k)} ${CY(k) + 18}L${CX(k) - 4} ${CY(k) - 4}Z" fill="#d8b25a"/>` + c(14, 50, 34, 7, '#efe6cc', ' rx="1.5"');
+        else if (k === 2) g = c(0, 0, S, S, '#7a4a2c') + c(9, 9, 44, 42, '#a8323a', ' rx="2"') + c(15, 18, 32, 14, '#3f7a52', ' rx="2"') + c(20, 21, 7, 6, '#f4efe2') + c(32, 22, 7, 6, '#f4efe2');
+        else if (k === 3) { g = c(0, 0, S, S, '#f4f1ea'); for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) if ((i + j) % 2) g += c(i * S / 6, j * S / 6, S / 6, S / 6, '#22232a');
+          [[20, 22], [42, 36], [22, 46]].forEach(([u, v]) => { g += `<circle cx="${x + u}" cy="${y + v}" r="7" fill="#ffffff" stroke="#c9c4b8"/>`; }); }
+        else if (k === 4) { g = c(0, 0, S, S, '#eceae4') + `<circle cx="${CX(k)}" cy="${CY(k)}" r="23" fill="none" stroke="#4a4f66" stroke-width="2.2"/>`;
+          const st = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 7 : (i % 4 ? 15 : 21); st.push(`${(CX(k) + Math.sin(a) * r).toFixed(1)},${(CY(k) - Math.cos(a) * r).toFixed(1)}`); }
+          g += `<polygon points="${st.join(' ')}" fill="#9a8a6a" opacity=".8"/><rect x="${CX(k) - 5}" y="${CY(k) - 5}" width="10" height="10" fill="#b8323a"/>`; }
+        else if (k === 5) g = c(0, 0, S, S, '#5fa548') + c(S / 2 - 5, 0, 10, S, '#ece3c8') + c(0, S / 2 - 5, S, 10, '#ece3c8') + `<circle cx="${CX(k)}" cy="${CY(k)}" r="13" fill="#ece3c8"/><circle cx="${CX(k)}" cy="${CY(k)}" r="9.5" fill="#8fd0e8"/>` + [[10, 10], [52, 12], [11, 50], [50, 51]].map(([u, v]) => `<circle cx="${x + u}" cy="${y + v}" r="6.5" fill="#3f8a3a"/>`).join('');
+        else if (k === 6) g = c(0, 0, S, S, '#9aa1a8') + c(30, 0, 3, S, '#e0c33a') + [[8, 30, -12], [20, 44, 8], [40, 14, 18]].map(([u, v, a]) => `<rect x="${x + u}" y="${y + v}" width="14" height="11" fill="#c9a46a" stroke="#8a6a3a" transform="rotate(${a} ${x + u + 7} ${y + v + 5.5})"/>`).join('');
+        else if (k === 7) g = c(0, 0, S, S, '#e6c995') + c(10, 8, 42, 9, '#b98a52', ' rx="1.5"') + c(22, 32, 18, 14, '#b98a52', ' rx="1.5"') + `<circle cx="${x + 31}" cy="${y + 39}" r="3" fill="#4a5a7a"/>`;
+        else { g = c(0, 0, S, S, '#e8e2d8'); for (let i = 0; i < 26; i++) g += `<circle cx="${(x + 3 + (i * 37) % 56).toFixed(1)}" cy="${(y + 3 + (i * 23) % 56).toFixed(1)}" r=".9" fill="${['#b8a48a', '#8a9ab0', '#c08a8a'][i % 3]}"/>`;
+          g += `<circle cx="${CX(k)}" cy="${CY(k)}" r="14" fill="#8a5a3a"/>` + ['#e8c84a', '#5ab0a0', '#d0607a', '#6a8ad0'].map((f, i) => c(S / 2 - 9 + (i % 2) * 10, S / 2 - 9 + Math.floor(i / 2) * 10, 7, 7, f)).join('') + ['#e8c84a', '#5ab0a0', '#d0607a', '#6a8ad0', '#9a6ad0'].map((f, i) => c(8 + i * 9, S - 8, 7, 5, f)).join(''); }
+        return `<g class="cl" style="--d:${k * 45}ms"><clipPath id="vnR${k}"><rect x="${x}" y="${y}" width="${S}" height="${S}" rx="3"/></clipPath><g clip-path="url(#vnR${k})">${g}</g><rect x="${x}" y="${y}" width="${S}" height="${S}" rx="3" fill="none" stroke="#3d342a" stroke-opacity=".5"/></g>`; };
+      for (let k = 0; k < 9; k++) out.push(room(k));
+      for (let k = 0; k < 9; k++) { const i = k % 3, j = Math.floor(k / 3);   // doors: a gold sill in the wall to the right and below
+        if (i < 2) out.push(`<rect class="cl" style="--d:${420 + k * 20}ms" x="${RX(k) + S - 1}" y="${CY(k) - 8}" width="${G + 2}" height="16" rx="1.5" fill="#e0b84a"/>`);
+        if (j < 2) out.push(`<rect class="cl" style="--d:${420 + k * 20}ms" x="${CX(k) - 8}" y="${RY(k) + S - 1}" width="16" height="${G + 2}" rx="1.5" fill="#e0b84a"/>`); }
+      const PAIR = { 0: '#ffd166', 8: '#ffd166', 2: '#7fe0d4', 6: '#7fe0d4' }, corner = k => [RX(k) + (k % 3 === 2 ? S - 12 : 12), RY(k) + (k < 3 ? 12 : S - 12)];
+      [0, 2, 6, 8].forEach(k => { const [x, y] = corner(k); out.push(`<g class="cl" style="--d:600ms"><rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="3" fill="#2a2220" stroke="${PAIR[k]}" stroke-width="2.2"/><path d="M${x - 4} ${y - 2}H${x + 4}M${x - 4} ${y + 2}H${x + 4}" stroke="${PAIR[k]}" stroke-width="1.2" opacity=".8"/></g>`); });
+      const det = s.det || ['#e0605a', '#5a9ae0', '#6ac07a'], tok = (x, y, f, r = 7) => `<circle cx="${x}" cy="${y + 1.5}" r="${r}" fill="rgba(0,0,0,.28)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="#ffffff" stroke-width="1.8"/><circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .3}" fill="#fff" opacity=".45"/>`;
+      det.forEach((f, q) => { const a = -Math.PI / 2 + (q + .5) * 2 * Math.PI / Math.max(3, det.length + 1); body += `<g class="pc" style="--d:${dd + q * 90}ms">${tok(CX(4) + Math.cos(a) * 15, CY(4) + Math.sin(a) * 15, f)}</g>`; });
+      const mv = s.mv || [4, 1, 2, 6], me = s.me || '#f0b030', t1 = dd + det.length * 90 + 200;
+      for (let q = 1; q < mv.length; q++) { const a = mv[q - 1], b = mv[q], x1 = CX(a), y1 = CY(a), x2 = CX(b), y2 = CY(b);
+        const pas = PAIR[a] && PAIR[b] && a + b === 8 && a !== b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, nx = -(y2 - y1), ny = x2 - x1, L = Math.hypot(nx, ny) || 1, bend = pas ? 100 : 0;
+        const d = pas ? `M${x1} ${y1}Q${(mx + nx / L * bend).toFixed(1)} ${(my + ny / L * bend).toFixed(1)} ${x2} ${y2}` : `M${x1} ${y1}L${x2} ${y2}`;
+        body += `<path class="gl" pathLength="1" style="--d:${t1 + (q - 1) * 520}ms;stroke:${pas ? PAIR[a] : me};stroke-width:${pas ? 3 : 3.6};stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.55))" d="${d}"/>`; }
+      const end = mv[mv.length - 1], t2 = t1 + (mv.length - 1) * 520 + 150, ex = CX(end), ey = CY(end) + 6;
+      body += `<g class="pc" style="--d:${t2}ms">${tok(ex, ey, me, 8.5)}</g>`;
+      body += `<g class="pc" style="--d:${t2 + 260}ms"><path d="M${ex + 4} ${ey - 30}h22a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-14l-6 6v-6h-2a5 5 0 0 1-5-5v-12a5 5 0 0 1 5-5z" fill="#fffdf6" stroke="#3d342a" stroke-width="1.4"/><text x="${ex + 17}" y="${ey - 14.5}" text-anchor="middle" font-size="14" font-weight="800" fill="#b8323a">?</text></g>`;
+      // the case file: a manila folder, a red seal, three cards face down (suspect · exhibit · room)
+      const fx = bx + B + 16, fy = by + 18, fh = B - 36, t3 = t2 + 600;
+      out.push(`<g class="cl" style="--d:300ms"><path d="M${fx} ${fy + 10}a6 6 0 0 1 6-6h22l6 6h46a6 6 0 0 1 6 6v${fh - 16}a6 6 0 0 1-6 6h-74a6 6 0 0 1-6-6z" fill="#d9b36a" stroke="#9a7838" stroke-width="1.4"/><circle cx="${fx + cfW - 14}" cy="${fy + 22}" r="7" fill="#b8323a"/><circle cx="${fx + cfW - 14}" cy="${fy + 22}" r="3.5" fill="none" stroke="#f0c0b0" stroke-width="1.2"/></g>`);
+      const ic = [(x, y) => `<circle cx="${x}" cy="${y - 5}" r="5" fill="#e9dfc8"/><path d="M${x - 9} ${y + 8}a9 8 0 0 1 18 0z" fill="#e9dfc8"/>`,
+        (x, y) => `<rect x="${x - 9}" y="${y - 8}" width="18" height="16" rx="2" fill="none" stroke="#e9dfc8" stroke-width="1.6"/><path d="M${x - 3} ${y - 8}V${y + 8}M${x + 3} ${y - 8}V${y + 8}M${x - 9} ${y - 2.7}H${x + 9}M${x - 9} ${y + 2.7}H${x + 9}" stroke="#e9dfc8" stroke-width="1"/>`,
+        (x, y) => `<path d="M${x - 8} ${y + 9}V${y - 6}a8 7 0 0 1 16 0V${y + 9}z" fill="none" stroke="#e9dfc8" stroke-width="1.6"/><circle cx="${x + 3.5}" cy="${y + 2}" r="1.4" fill="#e9dfc8"/>`];
+      const cw = 52, ch = (fh - 36) / 3 - 6;
+      ic.forEach((f, q) => { const x = fx + (cfW - cw) / 2, y = fy + 34 + q * (ch + 6);
+        body += `<g class="pc" style="--d:${t3 + q * 220}ms"><rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="5" fill="#2b3142" stroke="#c9a85a" stroke-width="1.6"/><rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="3" fill="none" stroke="#c9a85a" stroke-opacity=".45"/>${f(x + cw / 2 - 8, y + ch / 2)}<text x="${x + cw - 12}" y="${y + ch / 2 + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="#f0c860">?</text></g>`; });
     } else if (T === 'hashi') {   // 橋をかけろ (2026-12-07): islands on a shallow sea — s.i = [[x, y, n]], s.b = [[a, b, k]] bridges (k 1 or 2) drawn in the order given
       const S = 38, n = s.w || 7, m = s.h || 7; W = (n - 1) * S + PD * 2 + 16; H = (m - 1) * S + PD * 2 + 16;
       const X = i => PD + 8 + i * S, Y = j => PD + 8 + j * S;
