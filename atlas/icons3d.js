@@ -1805,7 +1805,7 @@
         // the boards already won: a big × top-left, a big ○ bottom-right
         X2(c, P(.5), P(.5), S * .34, 40, W0); O2(c, P(2.5), P(2.5), S * .31, 34, PK);
       }), roughness: .88 });
-      const g = boardChunk(3, 3.6, top, M({ map: X.wood('icutw', '#c79a62', '#8a5f30'), roughness: .55 }));
+      const g = boardChunk(3, 3.6, top, M({ map: softWood('icutw2', '#d2a56c', '#946538'), roughness: .5 }));
       // the hovering ○: a fat ring of pink chalk (a dusty matte surface), tipped toward the camera, over the empty top-right board
       const pinkDust = X.canvasTex('icutcp2', 256, 256, (c, W) => { c.fillStyle = '#e98aa6'; c.fillRect(0, 0, W, W); for (let i = 0; i < 4200; i++) { c.fillStyle = rnd() < .5 ? 'rgba(130,40,70,.08)' : 'rgba(255,235,240,.2)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } });
       const ring = mesh(new T.TorusGeometry(.46, .17, 28, 64), M({ map: pinkDust, roughness: .9 }));
