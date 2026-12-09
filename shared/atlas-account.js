@@ -73,7 +73,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   /* ---------- which keys ---------- */
   function prefixes() {
     const G = (window.Atlas && window.Atlas.GAMES) || [];
-    const p = ['atlas-v1', 'aicoding-lang', 'atlas-ach-meta', 'atlas-rec-'];   // (atlas-rec-<game>: the record page's games)   // (ach-meta: the portal-only counts behind the achievements → the same coins everywhere)
+    const p = ['atlas-v1', 'aicoding-lang', 'atlas-ach-meta', 'atlas-rec-', 'atlas-time'];   // (atlas-time: the play time, shared/playtime.js — 2026-12-10)   // (atlas-rec-<game>: the record page's games)   // (ach-meta: the portal-only counts behind the achievements → the same coins everywhere)
     G.forEach(g => { (g.store || []).forEach(x => p.push(x)); p.push('aicoding-' + g.id + '-rules-seen'); });
     ((window.Atlas && window.Atlas.MUSEUM) || []).forEach(id => p.push('aicoding-museum-' + id));   // (2026-12-02: a museum exhibit's rules course seen — it counts as a game played; goose's chess side is aicoding-museum-goose-ch-…)
     return p;
@@ -85,7 +85,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     return out;
   }
   // progress records: merge instead of overwrite
-  const MERGE = /(puzzles|tsume|lessons|open|daily|exam|rules|drill|rated|mainichi-sudoku-v1|^atlas-v1$)/;
+  const MERGE = /(puzzles|tsume|lessons|open|daily|exam|rules|drill|rated|mainichi-sudoku-v1|^atlas-v1$|^atlas-time$)/;
   // a running game / settings blob: the key IS one of the store prefixes (e.g. 'aicoding-chess') → newest wins
   const IN_PROGRESS = k => k === 'shogi-kaya-v1' || (prefixes().includes(k) && !/^(mainichi-sudoku-v1|atlas-v1)$/.test(k) && !MERGE.test(k));
 
