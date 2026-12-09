@@ -62,5 +62,5 @@
     name: (v, l) => !v ? vt(l, 'hon') : HB[v] ? vt(l, 'heian') + ' ' + vt(l, 'heianB' + HB[v]) : vt(l, v),
     desc: (v, l) => vt(l, (!v ? 'hon' : HB[v] ? 'heian' : v) + 'D') };
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.shogi = { variants, engLv, levels: 30, reward: 26, sides: true, modes: ['ai', 'rated', 'pvp'], levelInfo, table: true, tableModes: ['ai', 'pvp'], clock: 'byo', start: ctx => window.AtlasShogiPlay.start(ctx) };   // table: plays on the chabudai (games/shogi-play.js)
+  window.Atlas3D.shogi = { online: { lazy: 'olboard', board: true }, variants, engLv, levels: 30, reward: 26, sides: true, modes: ['ai', 'rated', 'pvp'], levelInfo, table: true, tableModes: ['ai', 'pvp'], clock: 'byo', start: ctx => window.AtlasShogiPlay.start(ctx) };   // table: plays on the chabudai (games/shogi-play.js)
 })();

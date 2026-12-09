@@ -94,7 +94,10 @@
     // no AI: after each of the player's moves ctx.pz.moved(sq, info) decides, and the replies come through api.pz.play
     const PZ = ctx.pz || null;
     if (PZ && PZ.cells == null && PZ.fen) { const [c, m] = String(PZ.fen).split(':'); PZ.cells = c; PZ.toMove = +m || 1; }   // (lessons: '<64 cells>:<side to move>')
-    let human = PZ ? +PZ.toMove : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
+    const OL = !PZ && ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false, olN = 0;   // olN: the discs placed (the record's moves; a pass is not written)
+    const olSq = u => 'abcdefgh'.indexOf(u[0]) + (+u.slice(1) - 1) * 8;   // (reversi/online.js enc: column letter + row number)
+    let human = PZ ? +PZ.toMove : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
     let cells = Array(64).fill(0); cells[27] = cells[36] = 2; cells[28] = cells[35] = 1;
     if (PZ) cells = String(PZ.cells).split('').map(Number);
     let turn = PZ ? human : 1, over = false, stopped = false, busy = false, worker = null, ply = 0, hist = [], last = -1, hintW = null, hintJ = 0, aiJ = 0, hintSq = -1;
@@ -162,10 +165,11 @@
     }
     function hud(msg) {
       const b = count(cells, 1), w = count(cells, 2);
-      const side = c => `<span class="hs ${turn === c && !over ? 'on' : ''}"><i class="dk ${c === 1 ? 'b' : 'w'}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${c === 1 ? b : w}</b></span>`;
+      const side = c => `<span class="hs ${turn === c && !over ? 'on' : ''}"><i class="dk ${c === 1 ? 'b' : 'w'}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${c === 1 ? b : w}</b></span>`;
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
     function apply(sq, color) {
+      if (OL && !olIn && color === human) OL.send(olN, sq); olIn = false; olN++;
       if (pvp || color === human) hist.push({ cells: cells.slice(), turn: color, last });   // 待った: back to before this move
       hideHint(); ply++; last = sq;
       const fl = flipsOf(cells, sq, color);
@@ -183,9 +187,29 @@
       if (!me.length && !opp.length) return end();
       if (!me.length) { SND.pass(); hud(pvp ? pname(turn) + ' · ' + L.pass : L.pass); turn = 3 - turn; ply++; onTurn(); if (T3.kick) T3.kick(150); return setTimeout(next, pvp ? 1400 : 900); }
       showHints(); onTurn(); if (T3.kick) T3.kick(150);
+      if (OL) OL.tm = turn;   // (the record has no passes: whose clock runs is the board's turn)
       if (pvp) { hud(PX.turn.replace('{p}', pname(turn))); return; }
       if (turn === human) { hud(L.turn); return; }
+      if (OL) { hud(t('p.oppTurn')); olWait(); return; }
       hud(L.think); aiMove();
+    }
+    /* ---------- online: the opponent's disc from the record; a game picked up again: its discs at once ---------- */
+    function olWait() {
+      busy = true; const n = olN;
+      OL.next(n).then(u => {
+        if (stopped || over || olN !== n || u == null) return;
+        const sq = olSq(String(u));
+        if (!(sq >= 0 && sq < 64) || !flipsOf(cells, sq, ai).length) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; const wait = apply(sq, ai); turn = human; busy = false; onTurn(); setTimeout(next, wait);
+      });
+    }
+    function olLoad() {
+      for (const u of OL.moves()) {
+        const sq = olSq(String(u)); let c = turn; if (!flipsOf(cells, sq, c).length) c = 3 - c;
+        const fl = flipsOf(cells, sq, c); if (!fl.length) break;
+        cells[sq] = c; fl.forEach(x => { cells[x] = c; }); turn = 3 - c; last = sq; olN++;
+      }
+      rebuild();
     }
     async function aiMove() {
       busy = true;
@@ -269,9 +293,9 @@
       },
     };
     if (PZ) { hud(''); setTimeout(() => { if (!stopped && PZ.ready) PZ.ready(); }, 650); }
-    else { setTimeout(next, 600); hud(''); }
+    else { if (OL && OL.moves().length) olLoad(); setTimeout(next, 600); hud(''); }
     // test hooks (Playwright): a square's screen position, the state
-    window.Atlas3D.reversi._dbg = { at: sq => { const [x, z] = pos(sq); return T3.project(x, z, Y); }, state: () => ({ turn, over, busy, pvp, legal: legal(cells, turn), b: count(cells, 1), w: count(cells, 2), hint: hintSq, hist: hist.length, discs: Object.keys(discs).length }) };
+    window.Atlas3D.reversi._dbg = { olLegal: () => legal(cells, turn).map(sq => 'abcdefgh'[sq & 7] + ((sq >> 3) + 1)), olCommit: u => { if (!OL || over || busy || turn !== human) return; const sq = olSq(u); if (!flipsOf(cells, sq, human).length) return; busy = true; const wait = apply(sq, human); turn = ai; onTurn(); setTimeout(() => { busy = false; next(); }, wait); }, at: sq => { const [x, z] = pos(sq); return T3.project(x, z, Y); }, state: () => ({ moves: olN, turn, over, busy, pvp, legal: legal(cells, turn), b: count(cells, 1), w: count(cells, 2), hint: hintSq, hist: hist.length, discs: Object.keys(discs).length }) };
     /* ---------- 待った · 投了 · ヒント · time-out (the portal's action bar) ---------- */
     function rebuild() {   // the discs as `cells` says (after 待った)
       Object.keys(discs).forEach(k => { board.remove(discs[k].outer); delete discs[k]; });
@@ -316,6 +340,7 @@
         }));
       },
       canResign: () => !over,
+      stopInput() { over = true; busy = false; aiJ++; hideHint(); while (hints.children.length) hints.remove(hints.children[0]); hud(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (!over) finish(pvp ? turn : human, 'resign'); },
       timeout(side) { if (!over) finish(side + 1, 'time'); },
       stop() { stopped = true; ctx.el.removeEventListener('click', onClick); if (worker) worker.terminate(); if (hintW) hintW.terminate(); if (anaW) anaW.terminate(); hintRing.geometry.dispose(); hintGlow.geometry.dispose(); },
@@ -376,5 +401,5 @@
     const L = LVN[lang] || LVN.en, W = WHO[lang] || WHO.en;
     return { name: L[0][n - 1], desc: L[1][n - 1], rating: RATING[n], who: W[n - 1] };
   }
-  window.Atlas3D.reversi = { levels: 36, reward: 28, ratings: RATING, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'byo', start, levelInfo };   // table: start() plays on the chabudai itself
+  window.Atlas3D.reversi = { online: { lazy: 'olboard', board: true }, levels: 36, reward: 28, ratings: RATING, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'byo', start, levelInfo };   // table: start() plays on the chabudai itself
 })();

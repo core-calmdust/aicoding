@@ -2480,7 +2480,7 @@
      time, an abandonment), the bar's clocks are the record's, 投了 writes the resignation; 待った / ヒント are off. A move the record
      refused (the clock fell, a race) starts the table again from the record. ---------- */
   let olbCur = null, olbEnd = null, olbBoard = null;
-  function olbBoardEnd(res) { olbBoard = res || {}; if (olbCur) olbCheck(olbCur); }   // (the board says it is over: the record says so with the last move)
+  function olbBoardEnd(res) { olbBoard = res || {}; const m = olbCur; if (m && m.over) m.over(olbBoard.draw ? 0 : olbBoard.win ? m.me + 1 : 2 - m.me, olbBoard.olWhy); if (m) olbCheck(m); }   // (fam B — shogi, chess, reversi, gomoku: the table's board ends the record (markOver))   // (the board says it is over: the record says so with the last move)
   function olbWire(g, sess, m) {
     olbCur = m; olbBoard = null;
     sess.noUndo = true; sess.noHint = true; sess.canUndo = () => false; sess.canHint = () => false; sess.offerDraw = null;
@@ -2499,7 +2499,7 @@
     const f = olbEnd; olbEnd = null;
     const why = R.why, k = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
     const b = olbBoard || {}, rt = m.finish();
-    if (session && session.stopInput) try { session.stopInput(); } catch (e) {}
+    if (g.status !== 'over' && session && session.stopInput) try { session.stopInput(); } catch (e) {}   // (ended on the board: the table has shown it already)
     TB.end();
     setTimeout(() => f({ _olb: true, online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: b.score || '', why: k ? Online3D.tr(lang, k) : '', rt, rated: m.rated, opp: m.names[1 - m.me], side: m.me }), olbBoard ? 300 : 600);
   }
