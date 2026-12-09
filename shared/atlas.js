@@ -690,7 +690,41 @@
     };
     addEventListener('pagehide', back); document.addEventListener('visibilitychange', () => { if (document.hidden) back(); });
   })();
-  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
+  /* ---------------- one AI rating per game (2026-12-10 ユーザー「vsAIのレートは種目問わず共通にしてほしい」) ----------------
+     The rated games against the AI used to keep a rating per 種目 ('<key>:<variant>' beside the standard '<key>': shogi's variants,
+     the 3D table's variants / カーリングリバーシ's 種目). They now all play on '<key>'. mergeRated(key) folds the old per-種目 records
+     into it once: the rating is the standard game's (or, if it has no games, the most played 種目's), the games / wins / losses add up,
+     the histories join (each old game tagged with its 種目, v; fo = folded from another 種目's rating, kept off the curves). Idempotent: S.km remembers how many games of each 種目 were folded in,
+     so a 種目 record that comes back from the account sync only adds what is new. A record reset after (S.rs) takes nothing older. */
+  function mergeRated(key) {
+    const subs = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(key + ':')) subs.push(k); } } catch (e) { return false; }
+    if (!subs.length) return false;
+    const ok = x => x && typeof x.r === 'number' && isFinite(x.r);
+    let M = J(key); if (!ok(M)) M = null;
+    const V = subs.map(k => ({ k, v: k.slice(key.length + 1), S: J(k) })).filter(x => ok(x.S) && (x.S.n || 0) > 0);
+    let out;
+    if (!M || (!(M.n > 0) && !M.rs && !M.km)) {   // nothing on the standard game yet: the most played 種目's rating carries on
+      const B = V.slice().sort((a, b) => (b.S.n || 0) - (a.S.n || 0))[0];
+      if (!B) { subs.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); return false; }
+      out = Object.assign({}, B.S, { hist: (B.S.hist || []).map(h => Object.assign({ v: B.v }, h)), km: { [B.v]: B.S.n || 0 } });
+    } else out = Object.assign({}, M, { hist: (M.hist || []).slice(), km: Object.assign({}, M.km || {}) });
+    const seen = new Set(out.hist.map(h => h && h.id).filter(Boolean));
+    V.forEach(({ v, S }) => {
+      const add = (S.n || 0) - (out.km[v] || 0); if (add <= 0) return;
+      const H = (S.hist || []).filter(h => h && !seen.has(h.id) && !(out.rs && (h.t || 0) <= out.rs));
+      if (!(v in out.km) && !out.rs) { out.n = (out.n || 0) + (S.n || 0); out.w = (out.w || 0) + (S.w || 0); out.l = (out.l || 0) + (S.l || 0); out.d = (out.d || 0) + (S.d || 0); }
+      else {   // (after a reset, or games of this 種目 played on another device since it was folded in: only the new games in its history)
+        out.n = (out.n || 0) + H.length; H.forEach(h => { if (h.s === 1) out.w = (out.w || 0) + 1; else if (h.s === 0) out.l = (out.l || 0) + 1; else out.d = (out.d || 0) + 1; });
+      }
+      H.forEach(h => { seen.add(h.id); out.hist.push(Object.assign({ v }, h, { fo: 1 })); });   // (fo: its r was that 種目's own rating — left out of the rating curves)
+      out.km[v] = S.n || 0;
+    });
+    out.hist.sort((a, b) => (a.t || 0) - (b.t || 0)); if (out.hist.length > 100) out.hist = out.hist.slice(-100);
+    try { localStorage.setItem(key, JSON.stringify(out)); subs.forEach(k => localStorage.removeItem(k)); } catch (e) { return false; }
+    return true;
+  }
+  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, mergeRated, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
 })();
 
 /* =====================================================================
