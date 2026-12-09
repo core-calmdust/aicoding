@@ -108,11 +108,29 @@
   };
   const spx = (l, k, o) => { let v = (SPX[l] || SPX.en)[k]; if (v == null) v = SPX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
   const SP_COL = { heavy: '#5d6678', ice: '#5fc3f2', burst: '#ff7a2f', mag: '#e0453f', ghost: '#9a7cf0' };
-  const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp'];   // 種目 (size) → the engine's event
-  const SIZES = [0, 1, 2, 3, 4, 5, 6];
+  // 陣取り (種目 7, 2026-12-09): its name and card line ({p}: a quarter's points, engine ZONE_P)
+  const ZNX = {
+    ja: { ev7: '陣取り', d7: '盤を4つの区画に分け、終局時に各区画で石の多いほうに+{p}点（同数はなし）。的は標準と同じ' },
+    en: { ev7: 'Territories', d7: 'The board is split into four quarters; at the end, whoever has more discs in a quarter scores +{p} (a tie: no one). The house as in Standard' },
+    zh: { ev7: '占地', d7: '棋盘分为4个区域，终局时各区域棋子多的一方+{p}分（同数无人得分）。靶与标准相同' },
+    'zh-TW': { ev7: '佔地', d7: '棋盤分為4個區域，終局時各區域棋子多的一方+{p}分（同數無人得分）。靶與標準相同' },
+    ko: { ev7: '땅따먹기', d7: '판을 4구역으로 나누고, 끝날 때 각 구역에서 돌이 더 많은 쪽이 +{p}점(같으면 없음). 하우스는 표준과 같음' },
+    es: { ev7: 'Territorios', d7: 'El tablero se divide en cuatro cuadrantes; al final, quien tenga más fichas en cada uno suma +{p} (empate: nadie). La casa como en Estándar' },
+    fr: { ev7: 'Territoires', d7: 'Le plateau est divisé en quatre quarts ; à la fin, celui qui a le plus de pions dans un quart marque +{p} (égalité : personne). La maison comme en Standard' },
+    pt: { ev7: 'Territórios', d7: 'O tabuleiro é dividido em quatro quadrantes; no fim, quem tiver mais peças em cada um ganha +{p} (empate: ninguém). A casa como no Padrão' },
+    de: { ev7: 'Reviere', d7: 'Das Brett ist in vier Viertel geteilt; am Ende bekommt, wer in einem Viertel mehr Steine hat, +{p} (Gleichstand: niemand). Das Haus wie bei Standard' },
+    ru: { ev7: 'Территории', d7: 'Поле поделено на четыре четверти; в конце тот, у кого в четверти больше фишек, получает +{p} (поровну — никто). Дом как в стандарте' },
+    tr: { ev7: 'Bölge kapmaca', d7: 'Tahta dört çeyreğe bölünür; sonunda bir çeyrekte daha çok taşı olan +{p} alır (eşitlikte kimse). Ev Standart’taki gibi' },
+    id: { ev7: 'Wilayah', d7: 'Papan dibagi empat kuadran; di akhir, yang kepingnya lebih banyak di tiap kuadran mendapat +{p} (seri: tidak ada). Rumah sama seperti Standar' },
+    hi: { ev7: 'इलाक़ा', d7: 'बोर्ड चार हिस्सों में बँटा है; अंत में हर हिस्से में जिसकी गोटियाँ ज़्यादा हों उसे +{p} (बराबरी पर किसी को नहीं)। हाउस मानक जैसा' },
+    ar: { ev7: 'الأقاليم', d7: 'تُقسَم الرقعة إلى أربعة أرباع؛ وفي النهاية يحصل صاحب الأقراص الأكثر في كل ربع على ‎+{p} (التعادل: لا أحد). البيت كما في القياسي' },
+  };
+  const znx = (l, k) => ((ZNX[l] || ZNX.en)[k] || ZNX.en[k]).split('{p}').join(String((window.ICE && window.ICE.ZONE_P) || 5));
+  const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp', 'zone'];   // 種目 (size) → the engine's event
+  const SIZES = [0, 1, 2, 3, 4, 5, 6, 7];
   // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
-  const sizeName = (z, l) => z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
+  const sizeName = (z, l) => z === 7 ? znx(l, 'ev7') : z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
   // the 種目 cards (2026-12-09 ユーザー「種目に説明も入れる（画像も）」): a picture of each event's board (atlas/img/kind/icereversi-<z>.webp,
   // the 3D board seen from the default camera) and a line on what it changes
@@ -132,8 +150,8 @@
     hi: ['बुनियादी नियम। हाउस: लाल घेरा 3, नीला 2, बाक़ी 1। बर्फ़ से बाहर गई गोटी पानी में गिरती है', 'बोर्ड के चारों ओर बर्फ़ की दीवार: गोटियाँ टकराकर लौटती हैं और सिर्फ़ चार कोनों के छेदों में गिरती हैं। हाउस मानक जैसा', 'सिर्फ़ लाल घेरा ज़्यादा: 2, बाक़ी 1। आख़िरी चाल कम पलटती है, पहला और दूसरा खिलाड़ी लगभग बराबर: प्रतियोगिता के नियम'],
     ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
   };
-  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v === 6 ? spx(l, 'd6') : +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
-  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(6, +v || 0))}.webp?v=4" alt="" class="kimg">` : '';
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v === 7 ? znx(l, 'd7') : +v === 6 ? spx(l, 'd6') : +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(7, +v || 0))}.webp?v=4" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -273,7 +291,7 @@
         if (!g) g = pcs[q] = mk(b[q]);
         setColour(g, b[q]); g.rotation.set(0, 0, 0); g.userData.shadow.visible = true; put(g, E.cellX(q), E.cellY(q));
       }
-      iceMarks(G.x && G.x.crack, false); if (SPON) frzSync(false); kick(200);
+      iceMarks(G.x && G.x.crack, false); if (SPON) frzSync(false); if (ZON) zoneSync(!busy ? false : true); kick(200);
     }
     function newHand(p) { drop(hand); hand = mk(p); hand.visible = false; return hand; }
     /* ---------- 特別な石 (種目 6): the stone chosen for the next flick (spSel), its look on the disc in hand ---------- */
@@ -653,7 +671,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=21'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=22'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p), frz: G.x && G.x.frz ? Array.from(G.x.frz) : null };
       return new Promise(res => {
@@ -855,6 +873,44 @@
       x.putImageData(id, 0, 0);
     });
     const GEO_DEC = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
+    /* ---------- 陣取り (種目 7): the four quarters ---------- */
+    // the line between the quarters: a soft band of frost across the ice (blurred, grained — no drawn line), under the discs;
+    // each quarter's holder: a medallion just off the board's corner beside it, of the holder's colour with its +5 (a tie: a pale
+    // frosted one). It swells and chimes when a quarter changes hands.
+    const ZON = ev === 'zone';
+    const frostBandT = () => blurTex('irZoneBand', 256, (x, w) => { let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2;
+      const g = x.createLinearGradient(0, 0, 0, w); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.35, 'rgba(225,245,255,.55)'); g.addColorStop(.5, 'rgba(255,255,255,.95)'); g.addColorStop(.65, 'rgba(225,245,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      for (let i = 0; i < 420; i++) { const px = r() * w, py = c + (r() + r() + r() - 1.5) * w * .22, z = .6 + r() * 2.2; x.fillStyle = `rgba(255,255,255,${.2 + r() * .6})`; x.beginPath(); x.arc(px, py, z, 0, 7); x.fill(); }
+      x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineCap = 'round'; for (let i = 0; i < 40; i++) { const px = r() * w, py = c + (r() - .5) * w * .3, L = w * (.03 + r() * .06), a = (r() - .5) * 1.4; x.lineWidth = .8 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); } }, 1.6);
+    const medalT = h => texOf('irZoneM' + h, 256, 256, (x, w) => { const c = w / 2, R1 = w * .4;
+      // a soft shadow under it, the token (the holder's stone: a glossy black or white, a tie: frosted glass), a light rim, its +5
+      const sh = x.createRadialGradient(c, c + w * .04, R1 * .7, c, c + w * .04, R1 * 1.22); sh.addColorStop(0, 'rgba(0,25,50,.35)'); sh.addColorStop(1, 'rgba(0,25,50,0)'); x.fillStyle = sh; x.fillRect(0, 0, w, w);
+      const g = x.createRadialGradient(c - R1 * .35, c - R1 * .45, R1 * .05, c, c, R1);
+      if (h === 1) { g.addColorStop(0, '#5a6170'); g.addColorStop(.45, '#262a33'); g.addColorStop(1, '#0b0d12'); }
+      else if (h === 2) { g.addColorStop(0, '#ffffff'); g.addColorStop(.6, '#eef1f5'); g.addColorStop(1, '#c9d1db'); }
+      else { g.addColorStop(0, 'rgba(240,250,255,.75)'); g.addColorStop(1, 'rgba(170,215,240,.45)'); }
+      x.fillStyle = g; x.beginPath(); x.arc(c, c, R1, 0, 7); x.fill();
+      const rim = x.createRadialGradient(c, c, R1 * .82, c, c, R1); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(1, h === 1 ? 'rgba(160,190,230,.55)' : 'rgba(255,255,255,.9)'); x.fillStyle = rim; x.beginPath(); x.arc(c, c, R1, 0, 7); x.fill();
+      x.font = '800 104px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = h === 1 ? '#f4f7ff' : h === 2 ? '#1d3a5c' : 'rgba(40,90,130,.55)'; x.fillText('+' + E.ZONE_P, c, c + 6); });
+    let zoneG = null, zoneH = [-1, -1, -1, -1];
+    function zoneSync(animate) {
+      if (!ZON || tour) return;
+      if (!zoneG) {
+        zoneG = new TH.Group(); board.add(zoneG);
+        const bm = new TH.MeshBasicMaterial({ map: frostBandT(), color: 0x4f9fd8, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 });
+        for (const vert of [0, 1]) { const m = new TH.Mesh(GEO_DEC, bm), [a, b] = wx(N / 2, N / 2), [a1, b1] = wx(vert ? N / 2 : 0, vert ? 0 : N / 2), [a2, b2] = wx(vert ? N / 2 : N, vert ? N : N / 2);
+          m.position.set(a, Y + .0015, b); m.scale.set(Math.hypot(a2 - a1, b2 - b1), 1, .3 * K); m.rotation.y = -Math.atan2(b2 - b1, a2 - a1); m.renderOrder = 1; zoneG.add(m); }
+        zoneG.userData.med = [0, 1, 2, 3].map(z => { const m = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: medalT(0), transparent: true, depthWrite: false, toneMapped: false })), cx0 = z & 1 ? N + .62 : -.62, cy0 = z & 2 ? N + .62 : -.62, [a, b] = wx(cx0, cy0);
+          m.position.set(a, Y + .06 * K, b); m.scale.set(1.05 * K, 1, 1.05 * K); m.renderOrder = 9; zoneG.add(m); return m; });
+      }
+      const zs = E.zones(G.board); let changed = false;
+      zs.forEach((v, z) => { const h = v[0]; if (zoneH[z] === h) return; const m = zoneG.userData.med[z]; m.material.map = medalT(h); m.material.needsUpdate = true;
+        if (animate && zoneH[z] >= 0 && h) { changed = true; const t0 = performance.now(); fx.add(now => { const k = Math.min(1, (now - t0) * speedUp / 520), e = 1 + .35 * Math.sin(Math.PI * k) * (1 - k * .3); m.scale.set(1.05 * K * e, 1, 1.05 * K * e); kick(60); return k < 1; }); fxRun(); const [a, b] = [m.position.x, m.position.z]; frostBurst(a, b, 1); }
+        zoneH[z] = h; });
+      if (changed) SND.bonus();
+      kick(150);
+    }
     function iceMarks(crack, animate) {
       const C = E.CRACK;
       for (let q = 0; q < 64; q++) {

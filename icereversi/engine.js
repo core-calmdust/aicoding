@@ -98,7 +98,9 @@
   //   cleared between them, the second end in the other order (white first, black last); the points of both ends add up.
   //   'sp' special stones (2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): each player may flick a
   //   special stone SP_N times a game (any of the five, chosen before the flick: th.k), see SPK.
-  const EVS = { dt: 1, crack: 1, wind: 1, sp: 1 };
+  //   'zone' 陣取り (2026-12-09 ユーザー「陣取りがいわゆる撃ち合いだけで終わらないルールになりそうで良いかも」): the board in four
+  //   quarters (4×4 each, ZONES); at the end each quarter's majority (more discs in it) scores ZONE_P more. A tie: no one.
+  const EVS = { dt: 1, crack: 1, wind: 1, sp: 1, zone: 1 };
   /* ---------- special stones (ev 'sp') ----------
      heavy  — SP_HEAVY times the flicked disc's mass: it ploughs through a row and is hardly turned aside.
      ice    — it freezes where it stops (2026-12-09, the proposal こあ chose: 「止まったマスで凍りつき、以後3投のあいだ動かず裏返りも
@@ -141,7 +143,15 @@
   const E_W = 0.6;
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
-  function points(b, r) { if (!rulesOf(r).house) return count(b); const H = houseOf(r); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += H[i]; else if (b[i] === 2) o += H[i]; } return [x, o]; }
+  function points(b, r) { const ru = rulesOf(r); if (!ru.house) return count(b); const H = houseOf(ru); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += H[i]; else if (b[i] === 2) o += H[i]; }
+    if (ru.ev === 'zone') for (const z of zones(b)) if (z[0] === 1) x += ZONE_P; else if (z[0] === 2) o += ZONE_P;
+    return [x, o]; }
+  // 陣取り: the quarter of a cell (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) and each quarter's [holder (0 a tie),
+  // black's discs, white's]
+  const ZONE_SOFT = (typeof process !== 'undefined' && process.env && process.env.ZS != null) ? +process.env.ZS : 2;
+  const ZONE_P = (typeof process !== 'undefined' && process.env && process.env.ZP != null) ? +process.env.ZP : 5;
+  const zoneOf = q => ((q >> 5) << 1) | ((q & 7) >> 2);
+  function zones(b) { const z = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let q = 0; q < 64; q++) if (b[q]) z[zoneOf(q)][b[q]]++; for (const v of z) v[0] = v[1] > v[2] ? 1 : v[2] > v[1] ? 2 : 0; return z; }
   // KOMI (2026-12-08): none. The first/second edge came from when the sweep was judged (see sweepOf), not from the play; with
   // it judged at equal flick counts, CPU vs CPU, same level both sides, colours swapped, black's wins / white's wins:
   //   house        Lv5 50/50 (240 games), Lv9 56/44 (160) → 0
@@ -373,6 +383,8 @@
     // (cracking ice: a disc on a cell one rest from breaking is a little weaker — a knock and a disc settling there sinks it)
     if (crack) for (let i = 0; i < 64; i++) if (b[i] && crack[i] === CRACK - 1) v -= (b[i] === p ? 1 : -1) * .25 * w;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? H[i] : 1) + sf[i] * w);
+    // (陣取り: a quarter's lead counts its points in part while flicks remain — a lead of one is easily undone — and in full at the end)
+    if (ru.ev === 'zone') for (const z of zones(b)) { const d = (z[p] - z[3 - p]) / (1 + ZONE_SOFT * w); v += ZONE_P * Math.max(-1, Math.min(1, d)); }
     // (the ice stone: a frozen disc can be neither knocked away nor flipped for a few flicks — a little firmer)
     if (frz) for (let i = 0; i < 64; i++) if (b[i] && frz[i]) v += (b[i] === p ? 1 : -1) * SP_FRZ_V * (ru.house ? H[i] : 1) * frz[i] / SP_FRZ;
     return v;
@@ -556,6 +568,6 @@
     return { board: st.b, turn, n, hist: st.hist, over: !turn, left: [0, leftOf(n, 1, ru), leftOf(n, 2, ru)], x: st.x, wind: turn && ru.ev === 'wind' ? windOf(st.seed, n) : null, end: endOf(Math.min(n, 2 * STOCK - 1), ru) }; };
   function replay(list, rules, seed) { const st = fresh(rules, seed); for (const th of list) if (!advance(st, th)) break; return view(st); }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, SP_FRZ, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, SP_FRZ, ZONE_P, zoneOf, zones, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);
