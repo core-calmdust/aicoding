@@ -1702,6 +1702,7 @@
           const n = +o.value, x = ad.levelInfo && n ? lvInfo(ad, id, n, lang) : null;
           if (!n) return `<div class="lvs-sec first" aria-hidden="true"><span>${esc(t('bv.friends'))}</span></div><button type="button" role="option" data-v="0" class="lvs-boss lvpvp${n === cur ? ' on' : ''}">${PVP_SVG}<div><b>${esc(t('bv.m.pvp'))}</b><small>${esc(t('bv.pvpSub'))}</small></div></button><div class="lvs-sec" aria-hidden="true"><span>${esc(t('bv.atlamo'))}</span></div>`;   // (the characters' name, アトラモ, heads the AI opponents, 2026-11-11)   // (a colour box like the bosses' heads, two friends hand in hand — 2026-11-10)   // (shogi / chess: 二人で対戦 heads the 相手 list)
           return bossHead(id, n, cur) + `<button type="button" role="option" data-v="${n}" class="${n === cur ? 'on' : ''}"><b>Lv.${n}</b><span class="nm nmk">${bossRw(id, n)}<span class="nt">${esc(lvNm(x, n, lang, max))}</span>${bossOwn(id, n) ? '<i class="lvck" aria-label="cleared">✓</i>' : ''}</span><span class="meter">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="height:${Math.round(4 + 12 * (i + 1) / max)}px"></i>`).join('')}</span>${x ? `<small>${[x.who ? `<em>${esc(x.who)}</em>` : '', x.desc ? esc(x.desc) : '', x.rating ? `${t('bv.rating')} ${x.rating}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</button>`; }).join('')}</div></div>`;
+        sh.classList.add('lvopp'); lvBands(sh.querySelector('.lvs-l'));   // (2026-12-09 ユーザー「アトラモ選択…ブラウザ幅を活かしてより大きく」: wide screens lay each boss beside its levels)
         document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
         const close = () => { if (sh.classList.contains('out')) return; sh.classList.add('out'); sh.classList.remove('on'); setTimeout(() => sh.remove(), 240); };
         sh.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); close(); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
@@ -1755,6 +1756,18 @@
     if (!L || !(N.head ? N.head(g, n) : (N.isCel(g, n) ? n === N.CEL[g] + 1 : (n - 1) % 3 === 0))) return '';   // (the celestial levels: one head, above the first of them)
     const i = N.band(g, n), b = L[i], top = N.top(g, i), on = N.band(g, cur) === i;
     return `<div class="lvs-boss${top ? ' ur' : ''}${b.cel ? ' cel' : ''}${on ? ' on' : ''}" data-bi="${i}"><img src="../images/atlas/av/${N.bossId(g, i)}-${top ? 3 : 2}.webp?v=${(N.avv && N.avv(g)) || 1}" alt="" loading="lazy"><div><span>${esc(N.range(g, i))}${top ? ' <i>UR</i>' : ''}</span><b>${esc(b.n[lang] || b.n.en)}</b><small></small></div></div>`;
+  }
+  // the 相手 list's levels grouped under their boss (.lvs-band = the boss head + .lvs-bl, its levels): on phones both are display:contents
+  // (the list as before); on wide screens the head stands on the left and its levels side by side on the right (home.css)
+  function lvBands(l) {
+    if (!l || !l.querySelector('.lvs-boss:not(.lvpvp)')) return;
+    let bl = null;
+    [...l.children].forEach(c => {
+      if (c.classList.contains('lvs-boss') && !c.classList.contains('lvpvp')) { const band = document.createElement('div'); band.className = 'lvs-band'; bl = document.createElement('div'); bl.className = 'lvs-bl'; c.before(band); band.append(c, bl); }
+      else if (bl && c.matches('button[data-v]:not(.lvpvp)')) bl.append(c);
+      else bl = null;
+    });
+    l.classList.add('banded');
   }
   function bossImg(g, n) {   // the level's boss, small, in the level button (the N / R / SR a win there gives)
     const N = window.AtlasNPC; if (!N || !N.tier || !(N.BOSSES || {})[g] || !n) return '';

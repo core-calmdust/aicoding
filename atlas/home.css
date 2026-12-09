@@ -2535,6 +2535,40 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 @media (hover:hover){.lvs-l button[data-v]:hover{border-color:#ffb27a;background:#fff3e6;box-shadow:0 0 0 3px rgba(255,160,90,.18)}
   .lvs-l button.lvpvp:hover{border-color:#6fb6ea;background:linear-gradient(100deg,#cbe8ff,#eaf6ff 70%);box-shadow:0 0 0 3px rgba(80,160,230,.2)}}
 .lvs-l button.on{border-color:var(--coral,#ff5d5d);background:#fff4f0;box-shadow:0 0 0 2px rgba(255,93,93,.15)}
+/* 相手・時間のシートを大画面で大きく（2026-12-09 ユーザー「アトラモ選択、時間選択など、ブラウザ幅を活かしてより大きく表示してほしい（全ゲーム）」）
+   相手：アトラモ（ボス）ごとの帯 .lvs-band ＝ 左にアトラモ、右にそのレベルを横並び（app.js lvBands）。スマホは帯を display:contents にして今までどおりの1列
+   時間・種目などの一覧（.tcsheet）：2列、文字を大きく */
+.lvs-band,.lvs-bl{display:contents}
+.lvs-band>.lvs-boss{margin-top:10px}.lvs-l>.lvs-band:first-child>.lvs-boss{margin-top:0}
+@media (min-width:820px) and (min-height:560px){
+  .lvsheet.lvopp .lvs-in{width:min(1200px,94vw);max-height:min(92vh,1000px)}
+  .lvsheet:is(.lvopp,.tcsheet) .lvs-h{font-size:22px;padding:20px 24px 10px}.lvsheet:is(.lvopp,.tcsheet) .lvs-x{width:40px;height:40px}
+  .lvsheet.lvopp .lvs-note{margin:0 24px 10px;font-size:14px}
+  .lvsheet.lvopp .lvs-l{padding:6px 24px 22px;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lvsheet.lvopp .lvs-l.banded{grid-template-columns:minmax(0,1fr)}
+  .lvsheet.lvopp .lvs-sec{font-size:17px;margin:10px 4px 4px}.lvsheet.lvopp .lvs-sec:not(.first){margin-top:16px}
+  .lvsheet.lvopp .lvs-sec,.lvsheet.lvopp .lvpvp{grid-column:1/-1}
+  .lvsheet.lvopp .lvs-l .lvpvp{padding:8px 20px 8px 14px;gap:18px}.lvsheet.lvopp .lvs-l .lvpvp svg{width:120px;height:96px}
+  .lvsheet.lvopp .lvs-l .lvpvp b{font-size:21px}.lvsheet.lvopp .lvs-l .lvpvp small{font-size:14.5px;margin-top:2px}
+  .lvsheet.lvopp .lvs-band{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;align-items:stretch}
+  .lvsheet.lvopp .lvs-band>.lvs-boss{margin:0;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px 10px;text-align:center}
+  .lvsheet.lvopp .lvs-band>.lvs-boss img{width:88px;height:88px;margin:0;transform:scale(1.15)}
+  .lvsheet.lvopp .lvs-band>.lvs-boss div{align-items:center}.lvsheet.lvopp .lvs-band>.lvs-boss.cel{background:linear-gradient(170deg,#3a3a48 0,#f4f6ff 14%,#fffdf2 62%,#fff3c4)}
+  .lvsheet.lvopp .lvs-band>.lvs-boss span{font-size:13px;justify-content:center}.lvsheet.lvopp .lvs-band>.lvs-boss b{font-size:19px}.lvsheet.lvopp .lvs-band>.lvs-boss small{font-size:13px;line-height:1.4}
+  .lvsheet.lvopp .lvs-bl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:stretch}
+  .lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp){grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;gap:4px 12px;align-items:center;align-content:start;padding:14px 16px;border-radius:16px}
+  .lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp) b{grid-row:1/3;align-self:center;font-size:18px;min-width:52px}
+  .lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp) .nm{grid-column:2;font-size:18px;line-height:1.35}
+  .lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp) .meter{grid-column:2;grid-row:2;height:18px;max-width:220px}.lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp) .meter i{flex:1 1 0;width:auto;max-width:5px}
+  .lvsheet.lvopp .lvs-l button[data-v]:not(.lvpvp) small{grid-column:1/-1;grid-row:3;font-size:13.5px;line-height:1.55;margin-top:4px}
+  .lvsheet.lvopp .lvs-l button .nm .lvck{width:24px;height:24px;font-size:14px}.lvsheet.lvopp .lvs-l button .nm .rw{font-size:11.5px}
+  .lvsheet.tcsheet .lvs-in{width:min(900px,94vw);max-height:min(92vh,900px)}
+  .lvsheet.tcsheet .lvs-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 24px 18px}
+  .lvsheet.tcsheet .lvs-l button{padding:16px 18px;gap:4px 14px;border-radius:16px;align-content:center}
+  .lvsheet.tcsheet .lvs-l button b{font-size:20px;min-width:34px}.lvsheet.tcsheet .lvs-l button .nm{font-size:19px}.lvsheet.tcsheet .lvs-l button small{font-size:14px;line-height:1.5;white-space:normal}
+  .lvsheet.tcsheet .tcnote{padding:0 24px 20px;font-size:14px}
+}
+@media (min-width:1180px) and (min-height:560px){.lvsheet.lvopp .lvs-l{grid-template-columns:repeat(3,minmax(0,1fr))}.lvsheet.lvopp .lvs-band{grid-template-columns:220px minmax(0,1fr);gap:12px}}
 .bvi.mini .R{pointer-events:none}.bvi.mini{padding-bottom:12px!important}
 
 /* 戦績 (records) page — opened from a game's card (2026-11-09) */
