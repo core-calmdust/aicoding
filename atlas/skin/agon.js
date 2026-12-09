@@ -4,7 +4,7 @@
    lessons, openings, puzzles, review / analysis, the coach…). This file:
      • draws one of six 3D boards with one of six sets of pieces (atlas/models/agon.js; Table3D.BOARDS / PIECES.agon), picked
        in the new-game dialog's design tab (「3D盤」「3D駒」, 2026-12-10): the 1842 London parlour board, the American folk-art
-       panel, pietra dura, Tunbridge ware, Boulle marquetry, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
+       panel, pietra dura, slate & brass (modern), Boulle marquetry, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
        mosaic, tortoiseshell & brass, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
        The camera is aligned to the DOM board, which stays on top (transparent) for taps, the targets,
        the red "to relocate" rings, arrows, hints and labels; the side plates sit above / below the slab
@@ -21,7 +21,7 @@
   const boardDom = document.getElementById('board'), piecesDom = document.getElementById('pieces'), de = document.documentElement;
   const LK = 'atlas-agon-look';
   const LOOKS = A3.LOOKS || ['victorian', 'folk'];
-  const OLD = { malachite: 'boulle' };   // (2026-12-10: the malachite board became Boulle the same day)
+  const OLD = { malachite: 'boulle', tunbridge: 'slate' };   // (2026-12-10: the malachite board became Boulle the same day; Tunbridge ware gave way to slate)
   let look = 'victorian'; try { const v = OLD[localStorage.getItem(LK)] || localStorage.getItem(LK); if (LOOKS.includes(v) || v === '2d') look = v; } catch (e) {}
   let last3 = look === '2d' ? 'victorian' : look;
   try { const v = OLD[localStorage.getItem(LK + '3')] || localStorage.getItem(LK + '3'); if (LOOKS.includes(v)) last3 = look === '2d' ? v : look; } catch (e) {}
