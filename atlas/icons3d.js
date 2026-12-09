@@ -295,6 +295,28 @@
       g.add(at(revDisc(1.25, 'b'), .55, 2.0, -.35, 1.05, .2, .35));   // the big disc mid-flip
       return g;
     },
+    icereversi() {   // カーリングリバーシ (2026-12-09): a block of rink ice (the grid, the house — red centre, blue ring — painted under the
+      // ice), a white and a black disc resting in the house, and a big disc flicked in, gliding fast with streaks of frost behind
+      const top = M({ map: X.canvasTex('icir', 512, 512, (g, W) => {
+        const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f4fafd'); gr.addColorStop(1, '#dcecf5'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+        const c = W * .5, hb = g.createRadialGradient(c, c, 0, c, c, W * .4); hb.addColorStop(0, 'rgba(70,140,220,.0)'); hb.addColorStop(.36, 'rgba(70,140,220,.0)'); hb.addColorStop(.37, 'rgba(52,118,210,.8)'); hb.addColorStop(.99, 'rgba(52,118,210,.7)'); hb.addColorStop(1, 'rgba(66,132,214,0)');
+        g.fillStyle = hb; g.beginPath(); g.arc(c, c, W * .4, 0, 7); g.fill();
+        g.fillStyle = 'rgba(226,58,58,.92)'; g.beginPath(); g.arc(c, c, W * .15, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(40,96,170,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(c, c, W * .4, 0, 7); g.stroke();
+        g.strokeStyle = 'rgba(200,40,40,.9)'; g.beginPath(); g.arc(c, c, W * .15, 0, 7); g.stroke();
+        g.strokeStyle = '#7fb0d6'; g.lineWidth = 7; for (let i = 1; i < 3; i++) { const q = i * W / 3; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, W); g.stroke(); g.beginPath(); g.moveTo(0, q); g.lineTo(W, q); g.stroke(); }
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const x = (k * 97) % W, y = (k * 173) % W; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 60, y + 10, x + 130, y - 8); g.stroke(); }   // skate scratches
+      }), roughness: .12 });
+      const g = boardChunk(3, 3.6, top, C(0x6fc0e4, { roughness: .1 }));
+      const S = 3.3 / 3, p = i => -1.65 + S * (i + .5);
+      g.add(at(revDisc(.7, 'w'), p(1) - .55, .5, p(1) - .1));   // in the house: white up, black up
+      g.add(at(revDisc(.7, 'b'), p(1) + .05, .5, p(1) + .55));
+      g.add(at(revDisc(.7, 'w'), p(2) - .05, .5, p(0) + .1));
+      // the flicked disc: big, bounding in over the house (as every icon's star piece, in the air), chips of ice kicked up below it
+      g.add(at(revDisc(1.25, 'w'), .45, 1.85, -.2, .5, .2, .38));
+      const chip = C(0xe9f7ff, { roughness: .12 }); [[.9, .66, .55, .13], [1.2, .78, .1, .1], [.55, .6, .95, .08], [1.35, .6, .75, .07]].forEach(([x, y, z, r]) => { const m = mesh(new T.OctahedronGeometry(r, 0), chip); g.add(at(m, x, y, z, .5, .7, .2)); });
+      return g;
+    },
     shogi() {
       const g = boardChunk(3, 3.6, gridMat('sh', '#f1c97a', '#3a2410', 3, { lw: 8 }), M({ map: softWood('icw', '#e8b866', '#b07a32') }));
       g.add(at(shogiPiece('歩', .62, undefined, true), -1.05, .62, 1.05, -Math.PI / 2, 0, 0));

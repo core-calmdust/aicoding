@@ -134,86 +134,196 @@ def rink():
     save(col, 'ice3d-rink.webp'); save_rb(relief, rough, 'ice3d-rink-rb.webp')
 
 
+def crack_path(rng, x, y, ang, L_):
+    """a crack as it runs through ice: straight-ish runs that kink at small angles (not a smooth wiggle), with a fine
+    raggedness of a pixel or two along every run"""
+    pts = [(x, y)]; done = 0.0; a = ang
+    while done < L_:
+        seg = rng.uniform(14, 70) * SC; a += rng.normal(0, 0.22)
+        n = max(2, int(seg / (2.2 * SC)))
+        for k in range(1, n + 1):
+            t = seg * k / n; j = rng.normal(0, 0.35 * SC)
+            pts.append((x + math.cos(a) * t - math.sin(a) * j, y + math.sin(a) * t + math.cos(a) * j))
+        x, y = x + math.cos(a) * seg, y + math.sin(a) * seg; done += seg
+    return pts
+
+
+def fractures(rng, mains, stars_):
+    """cracks in clear black ice seen from above (2026-12-09 ユーザー「描かれている線がベクター臭すぎるので、湖に張った氷の亀裂
+    ならそれっぽいリアルな感じに」). Each crack is a fracture PLANE going down into the ice at a slant: from above, a crisp
+    bright line where it breaks the surface, and to one side the plane itself, milky and plumed, fading with depth — smeared
+    from the line along the slant, swelling and pinching along the crack. Fine hairline cracks run off the main ones, and a
+    faint polygon network of old thermal cracks lies deeper. → (plane, edge, hair, net): masks 0..1"""
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    P = np.zeros((N, N)); E = np.zeros((N, N)); H = []
+    def one(pts, W, depth):
+        """W: the plane's reach (px) · depth: its slant direction"""
+        L = poly_mask(N, [(pts, 1.6 * SC)], 2, 0.5)
+        sm = np.zeros((N, N)); J = 34
+        for j in range(1, J + 1):
+            t = j / J; dx, dy = int(round(depth[0] * W * t)), int(round(depth[1] * W * t))
+            sm = np.maximum(sm, np.roll(L, (dy, dx), (0, 1)) * (1 - t) ** 1.6)
+        return L, sm
+    cracks_ = []
+    for _ in range(mains):
+        e = rng.integers(4); u = rng.uniform(.1, .9) * N   # from an edge, across the field
+        x0, y0, a = [(u, -20, math.pi / 2), (N + 20, u, math.pi), (u, N + 20, -math.pi / 2), (-20, u, 0)][e]
+        a += rng.normal(0, .35)
+        pts = crack_path(rng, x0, y0, a, rng.uniform(700, 1100) * SC)
+        cracks_.append((pts, rng.uniform(14, 26) * SC, a))
+        for _ in range(rng.integers(1, 4)):   # branches
+            k = rng.integers(len(pts) // 6, len(pts) - 2)
+            ab = a + rng.choice([-1, 1]) * rng.uniform(.45, 1.0)
+            cracks_.append((crack_path(rng, pts[k][0], pts[k][1], ab, rng.uniform(90, 300) * SC), rng.uniform(5, 12) * SC, ab))
+    for _ in range(stars_):   # an impact star: radial cracks and a broken ring
+        cx, cy = rng.uniform(.25, .75) * N, rng.uniform(.25, .75) * N; m = rng.integers(5, 8)
+        for k in range(m):
+            ak = 2 * math.pi * (k + rng.uniform(-.3, .3)) / m
+            cracks_.append((crack_path(rng, cx, cy, ak, rng.uniform(60, 190) * SC), rng.uniform(5, 11) * SC, ak))
+        r = rng.uniform(26, 44) * SC; a0 = rng.uniform(0, 6.28)
+        ring = [(cx + math.cos(a0 + t) * r * (1 + .05 * math.sin(7 * t)), cy + math.sin(a0 + t) * r * (1 + .05 * math.sin(7 * t))) for t in np.linspace(0, rng.uniform(2, 4), 60)]
+        cracks_.append((ring, 6 * SC, a0 + 1.5))
+    SW = np.clip(0.55 + 0.6 * noise(rng, (N, N), 55 * SC), 0.1, 1.2); LV_ = np.clip(0.55 + 0.55 * noise(rng, (N, N), 30 * SC), 0.15, 1)
+    for i, (pts, W, a) in enumerate(cracks_):
+        side = rng.choice([-1, 1]); dep = (-math.sin(a) * side * .8 + .25 * math.cos(a), math.cos(a) * side * .8 + .25 * math.sin(a))
+        L, sm = one(pts, W, dep)
+        o = (i * 389) % N, (i * 677) % N
+        swell = np.roll(SW, o, (0, 1))   # the plane swells and pinches along the crack
+        live = np.roll(LV_, o[::-1], (0, 1))   # the surface line is not one even stroke
+        P = np.maximum(P, sm * swell); E = np.maximum(E, L * live)
+        for _ in range(len(pts) // 70):   # hairlines off it
+            k = rng.integers(1, len(pts) - 1)
+            H.append((crack_path(rng, pts[k][0], pts[k][1], a + rng.choice([-1, 1]) * rng.uniform(.6, 1.6), rng.uniform(10, 38) * SC), 0.5 * SC))
+    # plumes on the plane: fine feathering running across it (anisotropic noise), the deeper part soft
+    plume = np.clip(0.5 + 0.5 * noise(rng, (N, N), 0, aniso=(0.8 * SC, 6 * SC)), 0, 1) * 0.5 + 0.5
+    P = gaussian_filter(P, 1.4 * SC) * 0.55 + gaussian_filter(P, 0.5) * plume * 0.6
+    # the old crack network deep in the ice: Voronoi cell edges, warped, only in patches
+    k = 140; seeds = np.zeros((N, N), bool)
+    sx, sy = rng.integers(0, N, k), rng.integers(0, N, k); seeds[sy, sx] = True
+    wx = (x + noise(rng, (N, N), 40 * SC) * 18 * SC).clip(0, N - 1).astype(int); wy = (y + noise(rng, (N, N), 40 * SC) * 18 * SC).clip(0, N - 1).astype(int)
+    from scipy.ndimage import distance_transform_edt
+    _, (iy, ix) = distance_transform_edt(~seeds, return_indices=True)
+    lab = (iy * N + ix)[wy, wx]
+    edge = ((lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1))).astype(float)
+    patch = np.clip(fbm(rng, N, [160 * SC, 50 * SC], [0.7, 0.3]) * 0.8 - 0.15, 0, 1)
+    net = gaussian_filter(edge, 0.9) * patch
+    return np.clip(P, 0, 1), np.clip(E, 0, 1), poly_mask(N, H, 2, 0.5), np.clip(net, 0, 1)
+
+
+def bubble_stacks(rng, n):
+    """methane bubbles frozen in lake ice: clusters of flat white discs stacked at different depths"""
+    y, x = np.mgrid[0:N, 0:N].astype(float); m = np.zeros((N, N)); rim = np.zeros((N, N))
+    for _ in range(n):
+        cx, cy = rng.uniform(0, N), rng.uniform(0, N)
+        for _ in range(rng.integers(6, 22)):
+            bx, by = cx + rng.normal(0, 9 * SC), cy + rng.normal(0, 9 * SC); r = rng.uniform(1.2, 5.5) * SC * rng.uniform(.6, 1) ** 2; dep = rng.uniform(.25, 1)
+            x0, x1, y0, y1 = int(max(0, bx - r - 3)), int(min(N, bx + r + 4)), int(max(0, by - r - 3)), int(min(N, by + r + 4))
+            if x1 <= x0 or y1 <= y0: continue
+            d = np.hypot(x[y0:y1, x0:x1] - bx, (y[y0:y1, x0:x1] - by) * rng.uniform(1, 1.3)) / r
+            body = np.clip((1 - d) * 2.2, 0, 1) * (0.55 + 0.25 * d) * dep
+            m[y0:y1, x0:x1] = np.maximum(m[y0:y1, x0:x1], body)
+            hl = np.clip(1 - np.hypot(x[y0:y1, x0:x1] - bx + r * .3, y[y0:y1, x0:x1] - by + r * .3) / (r * .35 + .8), 0, 1)
+            rim[y0:y1, x0:x1] = np.maximum(rim[y0:y1, x0:x1], hl * dep)
+    return gaussian_filter(m, 0.8), gaussian_filter(rim, 0.6)
+
+
 def lake():
+    """black ice on a night lake: dark water seen through clear ice, real fracture planes, methane bubble stacks, a faint
+    old crack network, snow dust in patches (no long skate lines: they read as vector strokes)"""
     rng = np.random.default_rng(147)
-    depth = fbm(rng, N, [160 * SC, 50 * SC, 14 * SC], [0.55, 0.3, 0.15])
-    base = C('#0f2232') * (1 + 0.25 * depth[..., None]) + C('#1d4a63') * np.clip(depth * 0.4 + 0.3, 0, 1)[..., None] * 0.5
-    cr = cracks(rng, 7, (80, 260))
-    crs = gaussian_filter(cr, 2.5 * SC)   # the fracture planes go down into the ice: a soft glow round each line
-    bf, bg = bubbles(rng, 520, 0.6, 2.8)
-    col = base + (C('#bfdbe8') - base) * np.clip(0.25 * crs * 3, 0, .35)[..., None]
-    col = col + (C('#d9eef7') - col) * (0.65 * cr)[..., None]
-    col = col + (C('#d4e8f2') - col) * np.clip(0.6 * bf + 0.8 * bg, 0, 1)[..., None]
+    depth = fbm(rng, N, [200 * SC, 60 * SC, 14 * SC], [0.55, 0.3, 0.15])
+    base = C('#0b1c2a') * (1 + 0.22 * depth[..., None]) + C('#1b4a66') * np.clip(depth * 0.45 + 0.3, 0, 1)[..., None] * 0.55
+    P, E, H, net = fractures(rng, 3, 1)
+    bf, bg = bubbles(rng, 380, 0.5, 2.2)
+    sf, sr = bubble_stacks(rng, 7)
+    col = base + (C('#3d6a82') - base) * np.clip(0.55 * net, 0, .5)[..., None]
+    col = col + (C('#a9cfe0') - col) * np.clip(0.75 * P, 0, .7)[..., None]
+    col = col + (C('#cfe6f1') - col) * np.clip(0.55 * H, 0, .55)[..., None]
+    col = col * (1 - 0.25 * np.roll(E, (2, 2), (0, 1))[..., None])   # the line's shadow on the water below
+    col = col + (C('#f4fbff') - col) * np.clip(1.0 * E, 0, .95)[..., None]
+    col = col + (C('#d4e8f2') - col) * np.clip(0.55 * bf + 0.8 * bg, 0, 1)[..., None]
+    col = col + (C('#e6f3fa') - col) * np.clip(0.7 * sf + 0.5 * sr, 0, .9)[..., None]
     g = grid(1.7, 0.5); gs = grid(4.0, 1.6)
     col = col * (1 - 0.15 * gs[..., None])
-    col = col + (C('#e4f2f8') - col) * (0.72 * g)[..., None]
+    col = col + (C('#e4f2f8') - col) * (0.7 * g)[..., None]
     st = stars(0.06); col = col + (C('#e4f2f8') - col) * (0.8 * st)[..., None]
-    sc = scuffs(rng, 140, (80, 320), (0.3, 1.0))
-    dust = frost_dust(rng, 0.6)
-    col = col + (C('#c8dce6') - col) * np.clip(0.35 * sc + 0.55 * dust, 0, .8)[..., None]
-    relief = depth * 0.06 - g * 0.8 - sc * 0.45 + dust * 0.3
+    dust = frost_dust(rng, 0.55)
+    wind = noise(rng, (N, N), 0, aniso=(6 * SC, 90 * SC)) * 0.6 + noise(rng, (N, N), 0, aniso=(1.5 * SC, 18 * SC)) * 0.4   # streaks along the wind
+    drift = gaussian_filter(np.clip(wind * 0.8 + fbm(rng, N, [150 * SC], [1]) * 0.7 - 1.45, 0, 1), 1.5) * 0.3   # thin wind-blown streaks of powder snow
+    col = col + (C('#cfe1ea') - col) * np.clip(0.55 * dust + drift, 0, .8)[..., None]
+    relief = depth * 0.06 - g * 0.8 + (dust + drift) * 0.3 - E * 0.6 - H * 0.2
     col = depth_shade(relief, col, 1.2)
-    rough = 0.05 + 0.4 * sc + 0.35 * g + 0.6 * dust
+    rough = 0.04 + 0.35 * g + 0.6 * (dust + drift) + 0.35 * E + 0.15 * H
     save(col, 'ice3d-lake.webp'); save_rb(relief, rough, 'ice3d-lake-rb.webp')
 
 
 def glacier():
+    """(2026-12-09 ユーザー「氷河：これも盤面の作り込み」) old glacier ice cut flat: blue and white foliation bands bent by the
+    flow, bands of tiny bubbles along them, a faint streak of moraine dust, a few healed crevasses (deep blue seams with a
+    pale halo), the clear blue showing through where the ice is densest"""
     rng = np.random.default_rng(153)
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    warp = noise(rng, (N, N), 0, aniso=(140 * SC, 60 * SC)) * 40 * SC
-    lay = np.sin((y * 0.9 + x * 0.35 + warp) / (23.0 * SC)) * 0.5 + np.sin((y * 0.9 + x * 0.35 + warp) / (7.0 * SC)) * 0.18
+    warp = noise(rng, (N, N), 0, aniso=(140 * SC, 60 * SC)) * 40 * SC + noise(rng, (N, N), 0, aniso=(30 * SC, 12 * SC)) * 6 * SC
+    ph = (y * 0.9 + x * 0.35 + warp)
+    lay = np.sin(ph / (23.0 * SC)) * 0.5 + np.sin(ph / (7.0 * SC)) * 0.18 + np.sin(ph / (2.6 * SC)) * 0.06
     tone = fbm(rng, N, [120 * SC, 30 * SC, 4 * SC], [0.65, 0.28, 0.07])
     t = np.clip(0.5 + 0.22 * lay + 0.25 * tone, 0, 1)[..., None]
-    col = C('#c3e8f0') * (1 - t) + C('#2c8fb0') * t
-    bf, bg = bubbles(rng, 420, 0.5, 2.4)
-    col = col + (C('#eaf8fb') - col) * np.clip(0.55 * bf + 0.8 * bg, 0, 1)[..., None]
+    col = C('#c9ebf2') * (1 - t) + C('#2a8db0') * t
+    # bubble bands: the white layers are white because of bubbles — fine specks thick in them
+    band = np.clip(-lay * 1.6 - 0.2, 0, 1)
+    speck = np.clip(noise(rng, (N, N), 0.6) - 1.6, 0, None) * band
+    col = col + (C('#f2fbfd') - col) * np.clip(0.9 * gaussian_filter(speck, 0.6) + 0.25 * band, 0, .8)[..., None]
+    bf, bg = bubbles(rng, 300, 0.5, 2.0)
+    col = col + (C('#eaf8fb') - col) * np.clip(0.5 * bf + 0.8 * bg, 0, 1)[..., None]
+    # a streak of moraine dust along one band
+    dust_b = np.exp(-((np.sin(ph / (61 * SC) + 1.1)) ** 2) / 0.006) * np.clip(fbm(rng, N, [50 * SC, 8 * SC], [0.6, 0.4]) * 0.6 + 0.5, 0, 1)
+    col = col * (1 - 0.18 * dust_b[..., None]) + C('#8a8f8c') * (0.18 * dust_b)[..., None]
+    # healed crevasses: thin deep-blue seams across the bands, a pale halo of refrozen ice round them
+    polys = []
+    for _ in range(3):
+        x0, y0 = rng.uniform(0, N), rng.uniform(0, N); a = rng.uniform(-0.5, 0.5) + 2.6   # roughly across the foliation
+        pts = crack_path(rng, x0 - math.cos(a) * 400 * SC, y0 - math.sin(a) * 400 * SC, a, rng.uniform(300, 700) * SC)
+        polys.append((pts, rng.uniform(1.2, 2.4) * SC))
+    seam = gaussian_filter(poly_mask(N, polys, 2, 0.6), 0.9 * SC) * 1.6
+    halo = gaussian_filter(seam, 9 * SC)
+    col = col + (C('#e4f6fb') - col) * np.clip(halo * 4, 0, .5)[..., None]
+    col = col + (C('#0d5f86') - col) * np.clip(seam * 0.55, 0, .5)[..., None]
     g = grid(1.9, 0.6); gs = grid(5.0, 2.0)
     col = col * (1 - 0.12 * gs[..., None])
     col = col + (C('#f1fbfd') - col) * (0.65 * g)[..., None]
     st = stars(0.06); col = col + (C('#f1fbfd') - col) * (0.8 * st)[..., None]
-    sc = scuffs(rng, 120, (60, 260), (0.3, 0.9))
-    dust = frost_dust(rng, 0.5)
-    col = col + (255 - col) * np.clip(0.3 * sc + 0.5 * dust, 0, .8)[..., None]
-    relief = lay * 0.05 - g * 0.8 - sc * 0.4 + dust * 0.3
+    dust = frost_dust(rng, 0.45)
+    col = col + (255 - col) * np.clip(0.5 * dust, 0, .8)[..., None]
+    relief = lay * 0.05 - g * 0.8 + dust * 0.3 - seam * 0.4
     col = depth_shade(relief, col, 1.2)
-    rough = 0.07 + 0.4 * sc + 0.3 * g + 0.55 * dust
+    rough = 0.06 + 0.3 * g + 0.55 * dust + 0.2 * seam
     save(col, 'ice3d-glacier.webp'); save_rb(relief, rough, 'ice3d-glacier-rb.webp')
 
 
 def frost():
+    """(2026-12-09 ユーザー「周辺の白と木目がギャップあるので、全て木目に統一」) the green felt of a fine othello board, edge to
+    edge (no white rime band: the slab's sides are walnut, models/icereversi.js): the felt's nap (fine fibres, a soft sheen
+    brushed one way), the printed lines, and the frost of the name only as a faint sparkle of hoarfrost crystals on the nap"""
     rng = np.random.default_rng(161)
     y, x = np.mgrid[0:N, 0:N].astype(float)
-    felt = C('#1f7a4d') * (1 + 0.06 * fbm(rng, N, [1.6, 2.5 * SC, 6 * SC], [0.4, 0.35, 0.25])[..., None])
+    # the nap: short fibres (anisotropic noise along the brush), a slow mottling, a sheen that runs with the brush
+    fib = noise(rng, (N, N), 0, aniso=(0.7 * SC, 3.2 * SC)) * 0.55 + noise(rng, (N, N), 0.9 * SC) * 0.45
+    mott = fbm(rng, N, [90 * SC, 26 * SC], [0.7, 0.3])
+    sheen = np.clip(0.5 + 0.5 * np.sin((x * 0.6 + y) / (N * 0.55) * math.pi + mott * 0.6), 0, 1)
+    felt = C('#1e7449') * (1 + 0.07 * fib[..., None] + 0.05 * mott[..., None]) + C('#3aa06c') * (0.10 * sheen)[..., None]
     g = grid(2.4, 0.6)
-    col = felt * (1 - 0.85 * g[..., None]) + C('#0d2f1f') * 0.85 * g[..., None]
-    st = stars(0.075); col = col * (1 - st[..., None]) + C('#0d2f1f') * st[..., None]
-    a, b = 0.0, float(N)
-    edge_d = np.minimum.reduce([x - a, b - x, y - a, b - y]) / (b - a)
-    polys = []
-    for _ in range(2600):
-        side = rng.integers(4); s = rng.uniform(a, b); dd = rng.exponential(0.06) * (b - a)
-        if side == 0: px, py, ang = s, a + dd, math.pi / 2
-        elif side == 1: px, py, ang = s, b - dd, -math.pi / 2
-        elif side == 2: px, py, ang = a + dd, s, 0
-        else: px, py, ang = b - dd, s, math.pi
-        ang += rng.normal(0, 0.7); Lf = rng.uniform(8, 34) * SC
-        ex, ey = px + math.cos(ang) * Lf, py + math.sin(ang) * Lf
-        polys.append(([(px, py), (ex, ey)], 0.9 * SC * .8))
-        for k in range(1, 6):
-            t = k / 6; bx, by = px + (ex - px) * t, py + (ey - py) * t; bl = Lf * 0.38 * (1 - t)
-            for sgn in (-1, 1):
-                aa = ang + sgn * 0.9
-                polys.append(([(bx, by), (bx + math.cos(aa) * bl, by + math.sin(aa) * bl)], 0.55 * SC * .8))
-    feathers = poly_mask(N, polys, 2, 0.5)
-    n1 = fbm(rng, N, [14 * SC, 5 * SC, 1.6 * SC, 0.9 * SC], [0.37, 0.32, 0.2, 0.11])
-    grow_ = np.clip(1 - edge_d / 0.16, 0, 1) ** 1.6 + np.clip(1 - np.hypot(np.minimum(x - a, b - x), np.minimum(y - a, b - y)) / ((b - a) * 0.32), 0, 1) ** 2 * 0.6
-    rime = np.clip((n1 * 0.5 + grow_ * 1.4 - 0.75) * 2.2, 0, 1)
-    rime = np.clip(rime * (0.7 + 0.3 * np.clip(noise(rng, (N, N), 0.6 * SC), -1, 1)) + feathers * np.clip(grow_ * 1.2, 0, 1) * 0.8, 0, 1)
-    haze = np.clip(1 - edge_d / 0.12, 0, 1) ** 2 * 0.2
-    col = col + (C('#eaf4f7') - col) * np.clip(0.8 * rime + haze, 0, 0.92)[..., None]
-    relief = rime * 0.8 + fbm(rng, N, [1.5], [1]) * 0.04
-    col = depth_shade(relief, col, 0.8)
-    rough = 0.22 + 0.6 * rime
+    ink = C('#0c2b1c')
+    col = felt * (1 - 0.85 * g[..., None]) + ink * 0.85 * g[..., None]
+    st = stars(0.075); col = col * (1 - st[..., None]) + ink * st[..., None]
+    # hoarfrost: a fine dust of rime caught on the fibres' tips — specks, not shapes — a little thicker towards the corners
+    corner = np.clip(1 - np.hypot(np.minimum(x, N - x), np.minimum(y, N - y)) / (N * 0.55), 0, 1) ** 1.5
+    speck = np.clip(noise(rng, (N, N), 0.55) - 2.3, 0, None) * 1.6 * (fib > 0.2)
+    patch = np.clip(fbm(rng, N, [40 * SC, 12 * SC], [0.6, 0.4]) * 0.5 + 0.2 + 0.6 * corner, 0, 1)
+    cry = np.clip(gaussian_filter(speck * patch, 0.6) * 1.4 + np.clip(fbm(rng, N, [2.2 * SC, 0.8 * SC], [0.6, 0.4]) - 1.6, 0, 1) * 0.5 * corner, 0, 1)
+    col = col + (C('#e9f3f5') - col) * np.clip(0.8 * cry, 0, 0.85)[..., None]
+    relief = fib * 0.05 + cry * 0.4 - g * 0.3
+    col = depth_shade(relief, col, 0.5)
+    rough = np.clip(0.78 - 0.1 * sheen + 0.1 * cry, 0, 1)
     save(col, 'ice3d-frost.webp'); save_rb(relief, rough, 'ice3d-frost-rb.webp')
 
 
