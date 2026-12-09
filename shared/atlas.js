@@ -642,7 +642,13 @@
      The portal's profile name is used as the player name in all games: the online games' name keys
      ('<id>-online-name', pushed to their server when the online panel starts) and the daily-ranking
      names of Daily Sudoku / Speed Sudoku / SameGame POP!. A name changed inside a game comes back to the portal. */
-  const NAME_GAMES = ['shogi', 'chess', 'reversi', 'checkers', 'go', 'gomoku', 'dots', 'morris', 'backgammon', 'connect4', 'mancala', 'hex', 'tafl', 'xiangqi', 'janggi'];
+  const NAME_GAMES = ['shogi', 'chess', 'reversi', 'checkers', 'go', 'gomoku', 'dots', 'morris', 'backgammon', 'connect4', 'mancala', 'hex', 'tafl', 'xiangqi', 'janggi',
+    'agon', 'amazons', 'breakthrough', 'fanorona', 'foxgeese', 'konane', 'latrunculi', 'ludo', 'patolli', 'senet', 'ugolki', 'ur', 'uttt'];
+  // a game's name key: '<id>-online-name', except senet ('sn-…') and ultimate tic-tac-toe (konane's server and key);
+  // 'atlas-online-name': the portal's own online games (atlas/online3d.js — curling reversi, carrom, crokinole, golf, …)
+  const NAME_KEY_OF = { senet: 'sn-online-name', uttt: 'konane-online-name' };
+  const nameKey = g => NAME_KEY_OF[g] || g + '-online-name';
+  const NAME_KEYS = NAME_GAMES.map(nameKey).concat('atlas-online-name').filter((k, i, a) => a.indexOf(k) === i);
   const cleanName = (n, max) => String(n || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 16);
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // apps: also the JSON save files of the sudoku / SameGame apps — only from the portal (never while that app is open)
@@ -650,7 +656,8 @@
   const untag = n => String(n || '').replace(/[＠@]PORTAL$/i, '');
   function shareName(name, apps, here) {
     name = cleanName(untag(name)); if (!name) return;
-    NAME_GAMES.forEach(g => { const v = g === here && /[?&]skin=atlas/.test(location.search) ? cleanName(name, 16 - TAG.length) + TAG : name; if (lsGet(g + '-online-name') !== v) lsSet(g + '-online-name', v); });
+    const mine = here && /[?&]skin=atlas/.test(location.search) ? nameKey(here) : '';
+    NAME_KEYS.forEach(k => { const v = k === mine ? cleanName(name, 16 - TAG.length) + TAG : name; if (lsGet(k) !== v) lsSet(k, v); });
     if (!apps) return;
     const n12 = name.slice(0, 12);
     const sd = J('mainichi-sudoku-v1'); if (sd && typeof sd === 'object') { sd.prof = sd.prof || {}; if (sd.prof.name !== n12) { sd.prof.name = n12; lsSet('mainichi-sudoku-v1', JSON.stringify(sd)); } }
@@ -670,7 +677,7 @@
     if (!here || here === 'atlas' || !NAME_GAMES.includes(here)) return;
     const W0 = J(KEY) || {}, start = cleanName(W0.name);
     if (start) shareName(start, false, here);
-    const key = here + '-online-name', seen = lsGet(key);
+    const key = nameKey(here), seen = lsGet(key);
     const back = () => {
       if (lsGet(key) === seen) return;
       const now = cleanName(untag(lsGet(key))); if (!now) return;
