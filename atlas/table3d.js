@@ -3173,10 +3173,27 @@
       for (let c = 0; c < 4; c++) { const bits = px[q + c]; if (!bits) continue; for (let b = 0; b < 6; b++) if (bits & (1 << b)) { const r = rr[c * 6 + b]; if (!r) continue; if (x < r[0]) r[0] = x; if (y < r[1]) r[1] = y; if (x > r[2]) r[2] = x; if (y > r[3]) r[3] = y; } } }
     const sx = cw / w, sy = ch / h;
     things.forEach((o, i) => { const r = rr[i]; out.set(o, r[2] < 0 ? [] : [Math.max(0, Math.floor(r[0] * sx) - 8), Math.max(0, Math.floor((h - 1 - r[3]) * sy) - 8), Math.min(cw, Math.ceil((r[2] + 1) * sx) + 8), Math.min(ch, Math.ceil((h - r[1]) * sy) + 8)]); });
+    // the marked pixels themselves (vpPix): the board's own and everyone's, widened by the same 8 px as the rectangles above
+    const root0 = things[0] === root, mr = new Uint8Array(w * h), ma = new Uint8Array(w * h);
+    for (let k = 0, q = 0; k < w * h; k++, q += 4) { if (px[q] | px[q + 1] | px[q + 2] | px[q + 3]) { ma[k] = 255; if (root0 && px[q] & 1) mr[k] = 255; } }
+    const dx = Math.ceil(9 / sx), dy = Math.ceil(9 / sy);
+    vp.mkNew = { w, h, root: vpGrow(mr, w, h, dx, dy), all: vpGrow(ma, w, h, dx, dy) };
     return out;
   }
+  function vpGrow(m, w, h, dx, dy) {   // → [the mask widened by dx × dy texels, the share of it that is set]
+    const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { const r = y * w; let last = -1e9;   // (rows: the nearest set texel on the left, then on the right)
+      for (let x = 0; x < w; x++) { if (m[r + x]) last = x; if (x - last <= dx) t[r + x] = 255; }
+      last = 1e9; for (let x = w - 1; x >= 0; x--) { if (m[r + x]) last = x; if (last - x <= dx) t[r + x] = 255; } }
+    let n = 0;
+    for (let x = 0; x < w; x++) { let last = -1e9;
+      for (let y = 0; y < h; y++) { if (t[y * w + x]) last = y; if (y - last <= dy) o[y * w + x] = 255; }
+      last = 1e9; for (let y = h - 1; y >= 0; y--) { if (t[y * w + x]) last = y; if (last - y <= dy) o[y * w + x] = 255; } }
+    for (let k = 0; k < w * h; k++) if (o[k]) n++;
+    return [o, n / (w * h)];
+  }
   // what moves now, as rectangles; null: something cannot be bounded (draw everything)
-  function vpNow(things, tk) {   // tk: the moving things too (they ran since the picture was taken)
+  function vpNow(things, tk, fp) {   // fp: an array that gets the things' own rectangles (their shadows left out)   // tk: the moving things too (they ran since the picture was taken)
     const TT = T(), bx = _vb.b || (_vb.b = new TT.Box3()), out = [];
     cam.updateMatrixWorld();
     for (const o of things) {
@@ -3185,9 +3202,64 @@
       o.updateMatrixWorld(); vpBox(o, bx); if (bx.isEmpty()) continue;
       const c = vp.box.get(o); if (o !== root && c && !c.containsBox(bx)) return null;   // (a moving thing outgrew the box its shadow was measured for)
       const s = vp.sh.get(o); if (!s) return null;
-      const r = vpUnion(vpRect(bx), s); if (r.length) out.push(r);
+      const rb = vpRect(bx), r = vpUnion(rb, s); if (r.length) out.push(r); if (fp && rb.length) fp.push(rb);
     }
     return out;
+  }
+  /* ---------- only the pixels that can change (vpPix, 2026-12-09 ユーザー：影が画面の大半に落ちる場所も軽く) ----------
+     In a place with a low sun (書斎・縁側・スカイラウンジ・茶館…) the board's shadow column runs far across the table and the floor:
+     its rectangle — and so the board's — covered 60–80 % of the screen and every frame was drawn whole, though the pixels that can
+     really change (the marked ones of vpMask) were only 20–30 %. Now the frame is still drawn inside the rectangles, but first a
+     blocker (a full-screen quad drawn before everything else, at the nearest depth) covers every pixel that is neither marked
+     (widened by the same 8 px) nor inside a thing's own rectangle: the scene's surfaces fail the depth test there before they are
+     shaded. What still reaches those pixels (a surface that ignores the depth test, a reflection drawn only where something is in
+     front) is wiped at the end by laying the kept picture back on exactly those pixels. So every pixel is either the full drawing's
+     or the picture's, as before (checked by comparing whole frames). The 3D view has no stencil buffer (the board's reflections
+     rely on it being off), hence the depth. Off with ?nopix (for comparing). */
+  let PIX_OK = !/[?&]nopix\b/.test(location.search); const VP_FP = 8;
+  const PIX_GLSL = 'uniform sampler2D mk; uniform vec2 bs; uniform vec4 fp[' + VP_FP + ']; uniform int nf;\n' +
+    'bool keep(){ vec2 p = gl_FragCoord.xy; if (texture2D(mk, p / bs).r > .5) return true;\n' +
+    ' for (int i = 0; i < ' + VP_FP + '; i++) { if (i >= nf) break; vec4 r = fp[i]; if (p.x >= r.x && p.x < r.z && p.y >= r.y && p.y < r.w) return true; } return false; }\n';
+  function vpMaskTex(TT) {   // the masks of the picture just taken → textures (one texel = one texel of vpMask's half-size drawing)
+    const m = vp.mkNew; vp.mkNew = null; if (!m) { vp.mk = null; return; }
+    // (glass that refracts — transmission — reads a drawing of the whole scene made inside the same render, where the blocker would
+    // hide what it sees through: not with such a thing in the scene)
+    let tr = false; scene.traverseVisible(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; if (ms.some(mt => mt && mt.transmission > 0)) tr = true; });
+    if (tr) { vp.mk = null; return; }
+    // (uploaded by bumping the versions itself: needsUpdate is watched (wakeHooks) and would ask for frames that nothing needs)
+    const up = t => { t.version++; t.source.needsUpdate = true; };
+    const tex = (a, old) => { if (old && old.image.width === m.w && old.image.height === m.h) { old.image.data.set(a); up(old); return old; }
+      if (old) old.dispose(); const t = new TT.DataTexture(a, m.w, m.h, TT.RedFormat); t.unpackAlignment = 1; t.minFilter = t.magFilter = TT.NearestFilter; t.generateMipmaps = false; up(t); return t; };
+    const o = vp.mk || {};
+    vp.mk = { r: tex(m.root[0], o.r), a: tex(m.all[0], o.a), sr: vpSat(m.root[0], m.w, m.h, o.sr), sa: vpSat(m.all[0], m.w, m.h, o.sa), w: m.w, h: m.h };
+  }
+  function vpSat(a, w, h, old) {   // summed-area table of a mask: its set texels in any rectangle at once
+    const W = w + 1, S = old && old.length === W * (h + 1) ? old : new Int32Array(W * (h + 1));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { if (a[y * w + x]) row++; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + row; } }
+    return S;
+  }
+  function vpIn(S, r) {   // → the mask's set pixels (CSS px²) inside the rectangle r (CSS px from the top left)
+    const w = vp.mk.w, h = vp.mk.h, sx = cw / w, sy = ch / h, W = w + 1, cl = (v, n) => Math.max(0, Math.min(n, v));
+    const x0 = cl(Math.floor(r[0] / sx), w), x1 = cl(Math.ceil(r[2] / sx), w), y0 = cl(Math.floor((ch - r[3]) / sy), h), y1 = cl(Math.ceil((ch - r[1]) / sy), h);
+    return (S[y1 * W + x1] - S[y0 * W + x1] - S[y1 * W + x0] + S[y0 * W + x0]) * sx * sy;
+  }
+  function vpPixSet(fps) {
+    const TT = T(), sz = R.getDrawingBufferSize(new TT.Vector2()), k = sz.x / cw;
+    if (!vp.blk) {
+      const U = { mk: { value: null }, bs: { value: new TT.Vector2() }, fp: { value: Array.from({ length: VP_FP }, () => new TT.Vector4()) }, nf: { value: 0 }, t: { value: null } };
+      // (depthFunc 1: always — it lays its depth whatever is there; the quad sits at the near plane: depth 0)
+      const bm = new TT.ShaderMaterial({ uniforms: U, depthFunc: 1, depthWrite: true, colorWrite: false, side: 2,
+        vertexShader: 'void main(){ gl_Position = vec4(position.xy, -1., 1.); }',
+        fragmentShader: PIX_GLSL + 'void main(){ if (keep()) discard; gl_FragColor = vec4(0.); }' });
+      vp.blk = new TT.Mesh(new TT.PlaneGeometry(2, 2), bm); Object.assign(vp.blk, { frustumCulled: false, renderOrder: -1e9, castShadow: false, receiveShadow: false }); vp.blk.userData.noInst = true;
+      const rm = new TT.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false,
+        vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: PIX_GLSL + 'uniform sampler2D t; void main(){ if (keep()) discard; gl_FragColor = texture2D(t, gl_FragCoord.xy / bs); }' });
+      rm.toneMapped = false; const q = new TT.Mesh(new TT.PlaneGeometry(2, 2), rm); q.frustumCulled = false;
+      vp.rqs = new TT.Scene(); vp.rqs.add(q); vp.pu = U;
+    }
+    const U = vp.pu; U.mk.value = vp.tk ? vp.mk.a : vp.mk.r; U.t.value = vp.tex; U.bs.value.set(sz.x, sz.y); U.nf.value = fps.length;
+    fps.forEach((r, i) => U.fp.value[i].set(r[0] * k, (ch - r[3]) * k, r[2] * k, (ch - r[1]) * k));
   }
   const vpArea = rs => rs.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0);
   function vpMerge(rs) {   // overlapping / touching rectangles become one; more than 4 become their union
@@ -3217,14 +3289,17 @@
     const TT = T(), things = vpThings(true), sw = vpSweep(), key = vpKey() + '|' + (sw ? sw.map(v => v.toFixed(2)).join() : '-'), ls = vpLights(); vp.sw = sw;
     const full = why => {   // the whole scene, and the picture taken from it when the view has held still for a frame
       vp.why = why; vpShadow(); R.render(scene, cam);
-      if (!things || key !== vp.pend) { vp.pend = key; vp.key = ''; return true; }
+      // (a picture only once the view and the light have held still for a frame: a flickering light — the camp fire — changes every
+      // frame, and taking a picture every frame (vpMask and a copy) made each frame heavier than with no kept picture at all)
+      if (!things || key + '#' + ls !== vp.pend) { vp.pend = key + '#' + ls; vp.key = ''; return true; }
       const sh = vpMask(things); if (!sh) { vp.key = ''; return true; }
       const sz = R.getDrawingBufferSize(new TT.Vector2()), w = sz.x, h = sz.y;
       if (!vp.tex || vp.w !== w || vp.h !== h) { if (vp.tex) vp.tex.dispose(); vp.tex = new TT.DataTexture(null, w, h, TT.RGBAFormat); vp.tex.minFilter = vp.tex.magFilter = TT.NearestFilter; vp.tex.generateMipmaps = false; vp.w = w; vp.h = h; }
       R.copyFramebufferToTexture(new TT.Vector2(0, 0), vp.tex);
       vp.sh = sh; vp.box = new Map(); const b = new TT.Box3();
       things.forEach(o => { vpBox(o, b); if (o !== root && !b.isEmpty()) { const pb = b.clone(); vp.box.set(o, pb.expandByVector(pb.getSize(new TT.Vector3()).multiplyScalar(.15)).expandByScalar(.05)); } });
-      vp.cap = vpNow(things, true) || []; vp.capB = vpNow(things, false) || []; vp.tk = false; vp.key = key; vp.ls = ls; vp.texs = boTexs(); vp.tv = vp.texs.reduce((a, t) => a + t.version, 0);
+      vp.fp = []; vp.fpB = []; vp.cap = vpNow(things, true, vp.fp) || []; vp.capB = vpNow(things, false, vp.fpB) || []; vp.tk = false;
+      vpMaskTex(TT); vp.key = key; vp.ls = ls; vp.texs = boTexs(); vp.tv = vp.texs.reduce((a, t) => a + t.version, 0);
       return true;
     };
     if (!things) return full('unbounded');
@@ -3234,16 +3309,28 @@
     if (ticking) vp.tk = true;
     const rs = vpNow(things, vp.tk); if (!rs) return full('moved');
     const draw = vpMerge((vp.tk ? vp.cap : vp.capB).concat(rs)); vp.area = vpArea(draw) / (cw * ch);
-    if (vp.area > .6) { vp.why = 'area'; vpShadow(); R.render(scene, cam); return true; }   // (most of the screen moves: the picture saves little — and stays good, so it is not taken again)
-    vp.why = '';
+    // the pixels (vpPix): inside the rectangles only the marked pixels and the things' own rectangles are drawn again
+    let fps = null, pix = false;
+    if (PIX_OK && vp.mk) { const fp = []; vpNow(things, vp.tk, fp); fps = vpMerge((vp.tk ? vp.fp : vp.fpB).concat(fp));
+      // (worth it only when the pixels drawn again are clearly fewer than the rectangles: the blocker and the picture laid back cost
+      // two light passes over them — measured: under rectangles that are drawn as they are, a share of .8 made the frame no faster;
+      // where the rectangles are too large and the whole frame would be drawn, a share of .5–.7 saved 25–45 %)
+      const S = vp.tk ? vp.mk.sa : vp.mk.sr; let n = 0; for (const r of draw) n += vpIn(S, r); for (const r of fps) n += vpArea([r]) - vpIn(S, r);
+      vp.pix = n / Math.max(1, vpArea(draw)); pix = vp.pix < (vp.area > .6 ? .9 : .7) && fps.length <= VP_FP; }
+    if (pix ? false : vp.area > .6) { vp.why = 'area'; vpShadow(); R.render(scene, cam); return true; }   // (most of the screen moves: the picture saves little — and stays good, so it is not taken again)
+    vp.why = pix ? 'pix' : '';
     if (!bo.qs) boQuad();
     bo.mat.uniforms.t.value = vp.tex;
     const at = R.autoClear; R.setRenderTarget(null); R.autoClear = false; R.render(bo.qs, bo.qc); R.autoClear = at;
     const au = R.shadowMap.autoUpdate; vpShadow(); const nu = R.shadowMap.autoUpdate || R.shadowMap.needsUpdate;
+    if (pix) vpPixSet(fps);
     R.setScissorTest(true);
     draw.forEach((r, i) => {
       R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = i === 0 && nu;   // (the shadow map once a frame)
-      R.setScissor(r[0], ch - r[3], r[2] - r[0], r[3] - r[1]); R.render(scene, cam);
+      R.setScissor(r[0], ch - r[3], r[2] - r[0], r[3] - r[1]);
+      if (pix) scene.add(vp.blk);
+      try { R.render(scene, cam); } finally { if (pix) scene.remove(vp.blk); }
+      if (pix) { R.autoClear = false; R.render(vp.rqs, bo.qc); R.autoClear = at; }
     });
     R.setScissorTest(false); R.shadowMap.autoUpdate = au; R.shadowMap.needsUpdate = false;
     return true;
