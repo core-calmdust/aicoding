@@ -10,7 +10,7 @@
    a mouse can also drag the canvas. */
 (function () {
   'use strict';
-  const V = 6;
+  const V = 7;
   /* ---------- the families (lanes), top to bottom ---------- */
   const FAM = [
     { k: 'race', c: '#c27a2c', i: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/>' },
@@ -36,16 +36,20 @@
     ['pachisi', 'race', 1570, { c: 16 }],
     ['backgammon', 'race', 1645, { y: 1645 }, 'g'],
     ['ludo', 'race', 1896, { y: 1896 }, 'g'],
+    ['liarsdice', 'race', 1600, { k: 'unk' }, 'g'],   // (2026-12-09) 南米の伝承のダイス
 
     ['go', 'line', -400, { c: -4, ca: 1 }, 'g'],
+    ['tictactoe', 'line', -1300, { c: -13, ca: 1, q: 1 }],
     ['morris', 'line', 50, { c: 1, ca: 1 }, 'g'],
     ['gomoku', 'line', 1700, { k: 'edo' }, 'g'],
     ['annexation', 'line', 1875, { d: 1870 }],
     ['reversi', 'line', 1885, { d: 1880 }, 'g'],
     ['dots', 'line', 1889, { y: 1889 }, 'g'],
     ['hex', 'line', 1942, { y: 1942 }, 'g'],
+    ['cube4', 'line', 1968, { y: 1968, ca: 1 }, 'g'],
     ['connect4', 'line', 1974, { y: 1974 }, 'g'],
     ['amazons', 'line', 1988, { y: 1988 }, 'g'],
+    ['uttt', 'line', 2013, { y: 2013 }, 'g'],
 
     ['latrunculi', 'hunt', -100, { c: -1 }, 'g'],
     ['tafl', 'hunt', 350, { c: 4, ca: 1 }, 'g'],
@@ -60,6 +64,7 @@
     ['shogi', 'war', 1050, { c: 11 }, 'g'],
     ['janggi', 'war', 1400, { c: 15 }, 'g'],
     ['chess', 'war', 1475, { c: 15, late: 1 }, 'g'],
+    ['breakthrough', 'war', 2000, { y: 2000 }, 'g'],
 
     ['alquerque', 'jump', 950, { c: 10 }, 'g'],
     ['checkers', 'jump', 1150, { c: 12, ca: 1 }, 'g'],
@@ -68,38 +73,64 @@
     ['halma', 'jump', 1883, { y: 1883, ca: 1 }],
     ['sternhalma', 'jump', 1892, { y: 1892 }],
     ['ugolki', 'jump', 1910, { c: 20 }, 'g'],
+    ['diamond', 'jump', 1930, { c: 20 }, 'g'],
 
     ['leaf', 'card', 868, { y: 868 }],
+    ['paipai', 'card', 1250, { c: 13 }],
     ['cards', 'card', 1370, { d: 1370 }],
     ['ventiuna', 'card', 1613, { y: 1613 }],
+    ['whist', 'card', 1650, { c: 17 }],
+    ['domino', 'card', 1730, { c: 18 }, 'g'],
     ['poque', 'card', 1750, { c: 18 }],
+    ['reversis', 'card', 1755, { y: 1750, ca: 1 }],
+    ['hanafuda', 'card', 1795, { c: 18, late: 1 }, 'g'],
     ['solitaire', 'card', 1783, { y: 1783 }, 'g'],
     ['poker', 'card', 1829, { y: 1829, ca: 1 }, 'g'],
     ['baccarat', 'card', 1835, { c: 19 }, 'g'],
     ['blackjack', 'card', 1860, { c: 19 }, 'g'],
+    ['hearts', 'card', 1885, { d: 1880 }, 'g'],
     ['mahjong', 'card', 1875, { d: 1870 }],
+    ['bridge', 'card', 1925, { y: 1925 }, 'g'],
+    ['riichi', 'card', 1955, { d: 1950 }, 'g'],
+    ['guandan', 'card', 1965, { d: 1960 }, 'g'],
     ['shanghai', 'card', 1981, { y: 1981 }, 'g'],
     ['gbmj', 'card', 1998, { y: 1998 }, 'g'],
 
     ['peg', 'puzzle', 1697, { y: 1697 }, 'g'],
+    ['hitofude', 'puzzle', 1736, { y: 1736 }, 'g'],
     ['latin', 'puzzle', 1782, { y: 1782 }],
+    ['icosian', 'puzzle', 1857, { y: 1857 }],
     ['fifteen', 'puzzle', 1875, { d: 1870 }],
     ['pennant', 'puzzle', 1909, { y: 1909 }],
+    ['crossword', 'puzzle', 1913, { y: 1913 }],
     ['bulls', 'puzzle', 1920, { c: 20, ca: 1 }],
+    ['mystery', 'puzzle', 1944, { y: 1944 }],
+    ['mathcross', 'puzzle', 1966, { y: 1966 }, 'g'],
     ['hitblow', 'puzzle', 1970, { y: 1970 }, 'g'],
+    ['blackhole', 'puzzle', 1976, { d: 1970 }, 'g'],
     ['numberplace', 'puzzle', 1979, { y: 1979 }],
+    ['minesweeper', 'puzzle', 1983, { y: 1983 }],
     ['sudoku', 'puzzle', 1984, { y: 1984 }, 'g'],
     ['chainshot', 'puzzle', 1985, { y: 1985 }],
+    ['hashi', 'puzzle', 1989, { y: 1989 }, 'g'],
+    ['slither', 'puzzle', 1989, { y: 1989 }, 'g'],
     ['speedsudoku', 'puzzle', 2026, { y: 2026 }, 'go'],
     ['jailbreak', 'puzzle', 2026, { y: 2026 }, 'go'],
     ['samegame', 'puzzle', 2026, { y: 2026 }, 'go'],
+    ['neonmirror', 'puzzle', 2026, { y: 2026 }, 'g'],   // (2026-12-09 ユーザー: CALMDUST のオリジナルは日本発)
+    ['mines', 'puzzle', 2026, { y: 2026 }, 'go'],
+    ['nobiru', 'puzzle', 2026, { y: 2026 }, 'go'],
+    ['vanished', 'puzzle', 2026, { y: 2026 }, 'go'],
 
+    ['curling', 'flick', 1511, { c: 16 }],
     ['crokinole', 'flick', 1876, { y: 1876 }, 'g'],
     ['gombfoci', 'flick', 1905, { c: 20, early: 1 }],
     ['carrom', 'flick', 1910, { c: 20, early: 1 }, 'g'],
     ['botao', 'flick', 1930, { y: 1930 }, 'g'],
     ['hockey', 'flick', 1932, { y: 1932 }, 'g'],
     ['airhockey', 'flick', 1972, { y: 1972 }],
+    ['golf', 'flick', 2026, { y: 2026 }, 'go'],
+    ['icereversi', 'flick', 2026, { y: 2026 }, 'go'],
   ];
   // uncollected games that can still be played inside an Atlas game (2026-11-21 user: パチーシはルドーの種目で遊べる)
   // (2026-11-21 user: エアホッケーはテーブルホッケーの台のバリエーションにあるので、この台も遊べる — board: the table chosen when it opens)
@@ -120,6 +151,12 @@
     ['latin', 'numberplace', 0], ['numberplace', 'sudoku', 1], ['sudoku', 'speedsudoku', 1], ['fifteen', 'pennant', 0], ['pennant', 'jailbreak', 1],
     ['chainshot', 'samegame', 1], ['bulls', 'hitblow', 1],
     ['gombfoci', 'botao', 0], ['hockey', 'airhockey', 1],
+    // (2026-12-09) the rest of the Atlas's games
+    ['tictactoe', 'uttt', 1], ['tictactoe', 'cube4', 1], ['cube4', 'connect4', 0], ['chess', 'breakthrough', 0], ['sternhalma', 'diamond', 1],
+    ['paipai', 'domino', 0], ['cards', 'whist', 1], ['whist', 'bridge', 1], ['cards', 'reversis', 1], ['reversis', 'hearts', 1],
+    ['cards', 'hanafuda', 1], ['cards', 'guandan', 1], ['mahjong', 'riichi', 1],
+    ['hitofude', 'hashi', 0], ['icosian', 'nobiru', 0], ['crossword', 'mathcross', 0], ['blackhole', 'neonmirror', 1], ['minesweeper', 'mines', 1], ['mystery', 'vanished', 1],
+    ['curling', 'icereversi', 1], ['reversi', 'icereversi', 1], ['crokinole', 'icereversi', 0], ['crokinole', 'golf', 0], ['carrom', 'golf', 0],
   ];
   /* ---------- the time scale: [from year, to year, px at zoom 1] ---------- */
   const SEG = [[-3300, -1000, 250], [-1000, 500, 420], [500, 1500, 760], [1500, 1850, 760], [1850, 1950, 600], [1950, 2040, 360]];
