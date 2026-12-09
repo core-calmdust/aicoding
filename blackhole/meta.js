@@ -113,7 +113,7 @@ function loginCheck() {
   D.login.last = td; D.login.n = (D.login.n || 0) + 1; save();
   const k = (D.login.n - 1) % 7, coins = GE.STAMP[k]; earn(coins);
   setTimeout(() => {
-    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><svg viewBox="0 0 40 40"><path d="M12 21h16" stroke="currentColor" stroke-width="4"/><path d="M15 18.5v5M19 18.5v5M23 18.5v5M27 18.5v5" stroke="currentColor" stroke-width="1.2" opacity=".6"/><circle cx="9.5" cy="21" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="30.5" cy="21" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></i>` : ''}</div>`).join('')}</div>
+    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div>${window.AxBook && AxBook.stamps ? AxBook.stamps({ theme: C.motif, days: GE.STAMP, k, label: i => esc(t('login.day', { n: i + 1 })), COIN, fmtN }) : ''}
       <p class="anote">${esc(t('login.d'))}</p><div class="mact"><button class="btn go" id="lgOk">${COIN}<span>${esc(t('a.claim'))} +${fmtN(coins)}</span></button></div>`, 'stampm');
     setTimeout(() => { if (SND.stamp) SND.stamp(); hap(18); }, 380);
     $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { if ($('#lgOk')) closeModal(); C.renderProfile(); }, 900); }; // the close waits for the coins to fly: only if the stamp card is still shown

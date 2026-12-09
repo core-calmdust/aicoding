@@ -22,6 +22,8 @@ const W = {
   got2: ['集めた数', 'Collected', '已收集', '已收集', '모은 수', 'Conseguidos', 'Obtenus', 'Coletados', 'Gesammelt', 'Собрано', 'Toplanan', 'Terkumpul', 'जमा किए', 'المجموعة'],
   rates: ['出る確率', 'Drop rates', '出现概率', '出現機率', '등장 확률', 'Probabilidades', 'Probabilités', 'Probabilidades', 'Chancen', 'Шансы', 'Çıkma oranları', 'Peluang', 'मिलने की संभावना', 'نسب الظهور'],
   got: ['受け取り済み', 'Claimed', '已领取', '已領取', '받음', 'Recogido', 'Récupéré', 'Resgatado', 'Abgeholt', 'Получено', 'Alındı', 'Sudah diambil', 'ले लिया', 'تم الاستلام'],
+  lbT: ['ログインボーナス', 'Login bonus', '登录奖励', '登入獎勵', '로그인 보너스', 'Bono diario', 'Bonus de connexion', 'Bônus diário', 'Login-Bonus', 'Бонус за вход', 'Giriş ödülü', 'Bonus login', 'लॉगिन बोनस', 'مكافأة الدخول'],
+  lbDay: ['{n}日目', 'Day {n}', '第{n}天', '第{n}天', '{n}일째', 'Día {n}', 'Jour {n}', 'Dia {n}', 'Tag {n}', 'День {n}', '{n}. gün', 'Hari {n}', 'दिन {n}', 'اليوم {n}'],
 };
 const wt = (k, lang) => { const L = W[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
 
@@ -247,5 +249,62 @@ function gacha(o) {
 }
 // after a pull (the reveal closed): the counts, the lineup, the ring
 const gachaUpdate = () => { if (gLast) try { gLast(); } catch (e) {} };
-window.AxBook = { ach, zk, book, gacha, gachaUpdate, motifUrl, ring, COL, RCOL, TIER, word: wt };
+/* the stamp book (ログインボーナス, 2026-12-09 ユーザー「スタンプも今回作り直したようにテーマに沿って作り直してください」): seven days
+   on the game's own paper (its board as a watermark), each day a stamp of the game's world in its own ink, the days to come as faint
+   outlines, the links between the days drawn the game's way (one stroke / bridges / a loop / a star map …), today pressed in.
+   o: theme (the motif key), days ([coins × 7]), k (today, 0–6), label(i) → "1日目", COIN (html), fmtN, done (k is already stamped) */
+const SW = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+const S7 = {
+  // ひとふでライン: one-stroke figures; the start and the end of the stroke are dots
+  hito: ['M20 5 24.5 15.5 36 16.5 27 24 30 35.5 20 29 10 35.5 13 24 4 16.5 15.5 15.5Z', 'M20 33C8 25 4 17 8 11s11-5 12 2c1-7 8-8 12-2s0 14-12 22Z', 'M5 21c7-9 19-10 26 0-7 9-19 9-26 0Zm26 0 5-6v12Z', 'M9 33V11l6 6h10l6-6v22Z', 'M7 34V18L20 7l13 11v16H24v-9h-8v9Z', 'M20 35V19c-8 0-12-5-12-12 8 0 12 5 12 12 0-7 4-11 11-11 0 7-4 11-11 11', 'M5 31 9 11l7 8 4-12 4 12 7-8 4 20Z']
+    .map((d, i) => { const m = d.match(/^M([\d.]+)[ ,]([\d.]+)/); return `<path d="${d}" ${SW}/><circle cx="${m[1]}" cy="${m[2]}" r="3.2" fill="currentColor"/>`; }),
+  // 橋をかけろ: an island with the day's number, bridges to the next day; the seventh a lighthouse island
+  hashi: [1, 2, 3, 4, 5, 6].map(n => `<circle cx="20" cy="20" r="14" ${SW} stroke-width="3"/><text x="20" y="26.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="18" fill="currentColor">${n}</text>`)
+    .concat(['<circle cx="20" cy="26" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 26V12l4-5 4 5v14M14.5 12h11M17 17h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 9l6 3M32 9l-6 3M20 3v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>']),
+  // すうじループ: a 4×4 field of dots and a loop that grows day by day
+  loop: ['M7 7H16V16H7Z', 'M7 7H25V16H7Z', 'M7 7H25V25H7Z', 'M7 7H25V25H16V16H7Z', 'M7 7H34V16H25V25H16V16H7Z', 'M7 7H34V34H25V16H16V34H7Z', 'M7 34V7L13 16 20.5 7 28 16 34 7V34Z']
+    .map(d => `<g fill="currentColor" opacity=".35">${[7, 16, 25, 34].map(x => [7, 16, 25, 34].map(y => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('')).join('')}</g><path d="${d}" ${SW} stroke-width="3"/>`),
+  // はちみつスイーパー: a hexagon with the hive's things
+  hive: ['<ellipse cx="20" cy="23" rx="8" ry="6"/><path d="M17 17.5v11M21.5 17v12" stroke-width="2.2"/><ellipse cx="15" cy="14" rx="4.5" ry="3.2"/><ellipse cx="25" cy="14" rx="4.5" ry="3.2"/>',
+    '<circle cx="20" cy="20" r="3.6"/>' + [0, 1, 2, 3, 4].map(k => { const a = k * 1.2566 - 1.57; return `<circle cx="${(20 + Math.cos(a) * 8).toFixed(1)}" cy="${(20 + Math.sin(a) * 8).toFixed(1)}" r="4.2"/>`; }).join(''),
+    '<path d="M20 9c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z"/><path d="M16 25a4 4 0 0 0 4 4" stroke-width="2"/>',
+    '<path d="M11 29c0-10 6-17 18-18 0 12-7 18-17 18Zm0 0 8-8"/>',
+    '<circle cx="20" cy="20" r="6"/>' + [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k * .785; return `<path d="M${(20 + Math.cos(a) * 9.5).toFixed(1)} ${(20 + Math.sin(a) * 9.5).toFixed(1)}L${(20 + Math.cos(a) * 13).toFixed(1)} ${(20 + Math.sin(a) * 13).toFixed(1)}"/>`; }).join(''),
+    '<path d="M13 15h14l-1 15a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3Z"/><path d="M12 12h16M16 21h8"/>',
+    '<path d="M11 17h18l-1.5 14a3 3 0 0 1-3 2.7h-9a3 3 0 0 1-3-2.7Z"/><path d="M10 14h20M24 14l3-7"/><path d="M14 24c3 2 9 2 12 0" stroke-width="2"/><path d="M14 9l2-3 2 3 2-3 2 3" stroke-width="2"/>']
+    .map(s => `<polygon points="20,2.5 35.2,11.3 35.2,28.7 20,37.5 4.8,28.7 4.8,11.3" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><g transform="translate(20 20) scale(.72) translate(-20 -20)" ${SW}>${s}</g>`),
+  // ヴォイドスコープ: the sky's things; the seventh the black hole
+  void: ['<circle cx="20" cy="20" r="8"/><ellipse cx="20" cy="20" rx="16" ry="5" transform="rotate(-20 20 20)"/>', '<circle cx="27" cy="13" r="5"/><path d="M23 17 7 33M24.5 18.5 12 31M21.5 15.5 9 28"/>', '<path d="M26 7a13 13 0 1 0 7 20A11 11 0 0 1 26 7Z"/>',
+    '<path d="M20 4l3.2 12.8L36 20l-12.8 3.2L20 36l-3.2-12.8L4 20l12.8-3.2Z"/>', '<path d="M20 20c0-4 6-4 6 0 0 7-12 7-12 0 0-10 18-10 18 0 0 13-24 13-24 0"/>', '<path d="M20 5c6 5 8 12 6 21h-12c-2-9 0-16 6-21Z"/><circle cx="20" cy="15" r="2.6"/><path d="M14 26l-4 6h6M26 26l4 6h-6"/>',
+    '<circle cx="20" cy="20" r="6" fill="currentColor"/><circle cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="16" stroke-dasharray="2 4"/>'].map(s => `<g ${SW}>${s}</g>`),
+  // さんすうクロス: the day's digit in a box, a little sum in the corner
+  cross: [1, 2, 3, 4, 5, 6].map((n, i) => `<rect x="5" y="5" width="30" height="30" rx="8" ${SW}/><text x="20" y="28" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="21" fill="currentColor">${n}</text><path d="${['M30 9v6M27 12h6', 'M27 12h6', 'M27 10.5h6M27 13.5h6'][i % 3]}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`)
+    .concat([`<rect x="5" y="9" width="30" height="26" rx="8" ${SW}/><path d="M13 19h14M13 25h14" ${SW} stroke-width="3"/><path d="M11 9 13 3l4 4 3-5 3 5 4-4 2 6" ${SW} stroke-width="2"/>`]),
+  // まいにち数独: a 3×3 box that fills a little more each day; the seventh with a heart in the middle
+  sudoku: [1, 2, 3, 4, 5, 6, 9].map(n => { const O = [4, 0, 8, 2, 6, 1, 7, 3, 5]; return `<rect x="5" y="5" width="30" height="30" rx="5" ${SW}/><path d="M15 5v30M25 5v30M5 15h30M5 25h30" stroke="currentColor" stroke-width="1.4" opacity=".6"/>` + O.slice(0, n).map(c => `<rect x="${6.8 + (c % 3) * 10}" y="${6.8 + ((c / 3) | 0) * 10}" width="6.4" height="6.4" rx="1.6" fill="currentColor"/>`).join('') + (n === 9 ? '<path d="M20 25.5c-4-2.6-5-4.6-3.6-6.2 1.2-1.3 3-.8 3.6.6.6-1.4 2.4-1.9 3.6-.6 1.4 1.6.4 3.6-3.6 6.2Z" fill="#fff"/>' : ''); }),
+  // さめが〜め POP!: the comic's sound words in a burst
+  pop: ['POP!', 'ZAP!', 'BAM!', 'WOW!', 'BOOM!', 'KA-POW!', 'WHAAM!!'].map((w, i) => { const P = [...Array(16)].map((_, k) => { const a = k * Math.PI / 8 + i * .2, r = k % 2 ? 11 : 18; return (20 + Math.cos(a) * r).toFixed(1) + ',' + (20 + Math.sin(a) * r * .86).toFixed(1); }).join(' ');
+    return `<polygon points="${P}" fill="currentColor" opacity=".2"/><polygon points="${P}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="20" y="${w.length > 5 ? 22.5 : 24}" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-weight="900" font-size="${w.length > 5 ? 8.5 : 11}" fill="currentColor" transform="rotate(-8 20 20)">${w}</text>`; }),
+  // だつごくスライダー！: the days scratched on the cell wall (tally marks); the seventh, the key
+  bars: [1, 2, 3, 4, 5, 6].map(n => { let s = ''; for (let k = 0; k < Math.min(n, 4); k++) s += `<path d="M${10 + k * 6.5} ${9 + (k % 2)}l-1 ${21 - (k % 2)}"/>`; if (n >= 5) s += '<path d="M6 26 32 12"/>'; if (n === 6) s += '<path d="M31 9l-1 22"/>'; return `<g ${SW} stroke-width="3">${s}</g>`; })
+    .concat([`<g ${SW} stroke-width="3"><circle cx="13" cy="20" r="7"/><path d="M20 20h15M29 20v6M34 20v4"/></g><circle cx="13" cy="20" r="2.4" fill="currentColor"/>`]),
+};
+// each day's ink (the game's colours); the 7th is gold in every book
+const INK = {
+  hito: ['#2fb5a8', '#f0698a', '#4f8ff0', '#9a6ff0', '#ef8a3a', '#3fae5c', '#e0a41c'], hashi: ['#3a8fe0', '#17a9b8', '#3fae5c', '#ef8a3a', '#e5533f', '#9a6ff0', '#e0a41c'],
+  loop: ['#5b8def', '#2fb5a8', '#9a6ff0', '#f0698a', '#ef8a3a', '#3fae5c', '#e0a41c'], hive: ['#e9a91c', '#ef7d3a', '#d9a514', '#5aa84a', '#f2b51e', '#c9792a', '#e0a41c'],
+  void: ['#8a7bff', '#58c4ff', '#c9b6ff', '#ffd76a', '#ff7fc8', '#6ef0d2', '#e0a41c'], cross: ['#ef7d6a', '#f0a43a', '#e9c43a', '#5cc28a', '#4aa8e8', '#8f7ee8', '#e0a41c'],
+  sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
+  bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
+};
+// how the days are linked: the game's own line
+const LINK = { hito: 'line', hashi: 'bridge', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+function stamps(o) {
+  const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
+  const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
+    return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
+  return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
+}
+const MO = { hito: 'hito', hashi: 'hashi', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+window.AxBook = { ach, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();

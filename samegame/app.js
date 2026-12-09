@@ -1456,9 +1456,11 @@ function loginBonus() {
 }
 function openLoginBonus() {
   const day = ((DB.lbs || 1) - 1) % 7, n = LB[day];
-  const cells = LB.map((c, i) => `<div class="lbc ${i < day ? 'got' : i === day ? 'now' : ''}"><small>${esc(t('lb.day', { n: i + 1 }))}</small>${i === 6 ? '<b class="lbbig">★</b>' : ''}<span>${A.ICON.coin}${c}</span>${i < day ? '<i class="lbst">✓</i>' : ''}</div>`).join('');
-  modal(`<div class="tut">${ttag('lb.title', t('lb.streak', { n: DB.lbs || 1 }))}<div class="lbgrid">${cells}</div><p class="lbmsg">${esc(t('lb.msg', { n }))}</p><div class="mbtns"><button class="btn big red" id="lbGet">${A.ICON.coin}${esc(t('lb.get', { n }))}</button></div></div>`, 'mtut mtip mlb');
-  $('#lbGet').onclick = () => { addCoin(n); SND.coin(); const c = $('.lbc.now'); if (c) { c.classList.add('got'); c.insertAdjacentHTML('beforeend', '<i class="lbst">✓</i>'); } $('#lbGet').disabled = true; setTimeout(() => { $('#modal').hidden = true; renderHome(); }, 700); };
+  // the stamp book in the comic's own ink (AxBook.stamps, 2026-12-09); the old grid stays only if the shared part is missing
+  const book = window.AxBook && AxBook.stamps ? `<div class="lbbook">${AxBook.stamps({ theme: 'pop', days: LB, k: day, label: i => esc(t('lb.day', { n: i + 1 })), COIN: A.ICON.coin, fmtN: fmt })}</div>`
+    : `<div class="lbgrid">${LB.map((c, i) => `<div class="lbc ${i < day ? 'got' : i === day ? 'now' : ''}"><small>${esc(t('lb.day', { n: i + 1 }))}</small>${i === 6 ? '<b class="lbbig">★</b>' : ''}<span>${A.ICON.coin}${c}</span>${i < day ? '<i class="lbst">✓</i>' : ''}</div>`).join('')}</div>`;
+  modal(`<div class="tut">${ttag('lb.title', t('lb.streak', { n: DB.lbs || 1 }))}${book}<p class="lbmsg">${esc(t('lb.msg', { n }))}</p><div class="mbtns"><button class="btn big red" id="lbGet">${A.ICON.coin}${esc(t('lb.get', { n }))}</button></div></div>`, 'mtut mtip mlb');
+  $('#lbGet').onclick = () => { addCoin(n); SND.coin(); const c = $('.lbc.now'); if (c) { c.classList.add('got'); c.insertAdjacentHTML('beforeend', '<i class="lbst">✓</i>'); } const s = $('.sbc.now'); if (s) s.classList.add('done'); $('#lbGet').disabled = true; setTimeout(() => { $('#modal').hidden = true; renderHome(); }, 700); };
 }
 
 /* ---------------- Google sign-in + cloud sync ---------------- */

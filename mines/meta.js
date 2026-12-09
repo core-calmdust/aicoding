@@ -118,7 +118,7 @@ function loginCheck() {
   // — opening it there replaced that dialog before it could be read — nor over the rules course or a game; it comes when home is free
   const free = () => document.getElementById('mw').hidden && document.getElementById('rulesWrap').hidden && document.body.dataset.screen === 'home' && !document.querySelector('.greveal.on');
   const show = () => { if (!free()) { setTimeout(show, 500); return; }
-    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><svg viewBox="0 0 40 40"><path d="M8 24c0-9 5.5-14 12-14s12 5 12 14c-4 2-20 2-24 0z"/><circle cx="16" cy="17" r="1.8"/><circle cx="24" cy="15.5" r="1.5"/><path d="M16.5 25.5h7l-.8 7h-5.4z"/></svg></i>` : ''}</div>`).join('')}</div>
+    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div>${window.AxBook && AxBook.stamps ? AxBook.stamps({ theme: C.motif, days: GE.STAMP, k, label: i => esc(t('login.day', { n: i + 1 })), COIN, fmtN }) : ''}
       <p class="anote">${esc(t('login.d'))}</p><div class="mact"><button class="btn go" id="lgOk">${COIN}<span>${esc(t('a.claim'))} +${fmtN(coins)}</span></button></div>`, 'stampm');
     setTimeout(() => { if (SND.stamp) SND.stamp(); hap(18); }, 380);
     $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { if ($('#lgOk')) closeModal(); C.renderProfile(); }, 900); }; // the close waits for the coins to fly: only if the stamp card is still shown
