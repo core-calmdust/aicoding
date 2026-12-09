@@ -511,14 +511,15 @@ html.bv-on main.wrap{visibility:hidden}
 .endc .sc{font-family:var(--round);font-weight:700;font-size:20px;color:var(--ink2)}
 .endc .eacts{width:100%}.endc .eacts > .btn{flex:1 1 0;min-width:0;white-space:nowrap;padding-left:10px;padding-right:10px}   /* (やめる · もう一局 side by side on phones too, 2026-11-13) */
 /* 結果のシェア (atlas/share.js, 2026-12-01): a quiet pill under the result's buttons, and the sheet with the share picture */
-.eshr{display:flex;justify-content:center;width:100%;margin-top:2px}
+.eshr{display:flex;justify-content:center;width:100%;margin-top:6px}
 #sheet .eshr{margin-top:8px}
 /* online: the two players' avatars (atlas/online3d.js profiles a) — the result card and the games' HUD pills, where the avatar takes the colour dot's place in a ring of that colour (2026-12-01) */
 .eopp{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 6px;min-width:0}.eopp .eav{display:inline-flex;flex:none}.eopp .eav svg{display:block}.eopp em{font-style:normal;font-family:Fredoka,sans-serif;font-weight:600;font-size:14px;color:#8a8070}.eopp b{font-weight:900;font-size:15px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .pav{display:inline-flex;flex:none;width:22px;height:22px;margin:-3px 1px;font-style:normal;border-radius:50%;box-shadow:0 0 0 2.5px var(--pc,transparent),0 0 0 3.5px rgba(0,0,0,.18)}.hud .pav svg{display:block;width:100%;height:100%}
-.shbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 12px;border-radius:99px;font:800 14px var(--round);color:var(--ink2);cursor:pointer}
-.shbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.shbtn:hover{background:rgba(0,0,0,.05)}
+/* (2026-12-09 ユーザー「結果をシェアをもう少し大きく」) a tinted pill, 46px tall, that reads as a button but stays quieter than やめる · もう一局 */
+.shbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;background:color-mix(in srgb,currentColor 9%,transparent);padding:10px 24px;border-radius:99px;font:800 17px var(--round);color:var(--ink2);cursor:pointer;transition:background .15s,transform .1s;-webkit-tap-highlight-color:transparent}
+.shbtn svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.shbtn:hover{background:color-mix(in srgb,currentColor 15%,transparent)}.shbtn:active{transform:scale(.97)}
 .shov{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(30,26,40,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s}
 .shov.on{opacity:1;pointer-events:auto}
 .shp{width:min(640px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:16px 18px 20px;background:var(--paper);border:3px solid var(--line);border-radius:28px;box-shadow:0 8px 0 var(--line),0 30px 70px rgba(30,20,10,.3);color:var(--ink);transform:translateY(14px) scale(.98);transition:transform .24s cubic-bezier(.2,.9,.3,1.2)}
@@ -542,7 +543,7 @@ html.bv-on main.wrap{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.shw .shsn,.shw .sha [data-k=share],.shw .sha [data-k=copyT]{animation:none}}
 .pzsh[hidden]{display:none!important}
 @media (max-width:560px){.endc .eacts.e3{gap:6px!important}.endc .eacts.e3 > .btn{font-size:15px;padding-left:4px;padding-right:4px;min-width:0!important;overflow:hidden;text-overflow:clip}}   /* (three buttons — 上海's 次へ — fit a phone, 2026-11-14) */
-@media (min-width:900px) and (pointer:fine){.endc{gap:16px;padding:36px 48px;min-width:460px;border-radius:34px}.endc h3{font-size:42px}.endc .sc{font-size:28px}.endc .gnote{font-size:17px}.endc .gbest{font-size:19px;font-weight:800}.endc .btn{min-width:170px!important;height:60px!important;font-size:20px!important;padding:0 26px!important}}   /* (PC: the end card larger, 2026-11-13) */
+@media (min-width:900px) and (pointer:fine){.endc{gap:16px;padding:36px 48px;min-width:460px;border-radius:34px}.endc h3{font-size:42px}.endc .sc{font-size:28px}.endc .gnote{font-size:17px}.endc .gbest{font-size:19px;font-weight:800}.endc .btn{min-width:170px!important;height:60px!important;font-size:20px!important;padding:0 26px!important}.endc .shbtn{min-height:52px;padding:12px 30px;font-size:19px}.endc .shbtn svg{width:24px;height:24px}}   /* (PC: the end card larger, 2026-11-13) */
 /* table play: the action bar (待った · 投了 · ヒント) with the clocks at its ends — bottom centre, the board is framed above it */
 .tbar{position:absolute;z-index:3;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px;border-radius:99px;background:rgba(255,253,247,.95);border:2px solid #fff;box-shadow:0 10px 24px -12px rgba(80,40,0,.5);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s}
 .bv.playing.tbon .tbar{opacity:1;visibility:visible;pointer-events:auto}
