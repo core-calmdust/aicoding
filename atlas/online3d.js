@@ -114,6 +114,7 @@
   // ---------------------------------------------------------------- the backend (one per game)
   const NETS = {};
   function net(game) {
+    if (window.OLBoard && OLBoard.has(game)) return OLBoard.net(game);   // (a board game with a full version: its own online, atlas/olboard.js)
     if (NETS[game]) return NETS[game];
     const GI = GAMES[game] || { V: ['std'], def: 'std' };
     const varOk = v => GI.V.includes(v);
@@ -641,7 +642,7 @@
 .o3-ro{display:flex;flex-direction:column;gap:7px;padding-top:2px}.o3-ro .o3-seg button{font-size:13px;padding:7px 4px}
 .o3-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.o3-ch.pic{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .o3-ch button{font:inherit;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:6px 6px;border-radius:12px;border:2px solid #ead9b6;background:#fff;cursor:pointer;color:#2b3044;font-size:12.5px;font-weight:800;line-height:1.25;text-align:center}
-.o3-ch.pic button{padding:4px 4px 5px}.o3-ch button span{overflow-wrap:anywhere}
+.o3-ch.pic button{padding:4px 4px 5px}.o3-ch button span{overflow-wrap:anywhere}.o3-ch button small{font-size:11px;font-weight:700;color:#6a7088}
 .o3-ch button i{display:block;aspect-ratio:16/10;border-radius:8px;background:#f3ead6 center/cover no-repeat}.o3-ch button i.rnd{display:flex;align-items:center;justify-content:center;color:var(--o3c,#c23a7a);background:#fff6e2}.o3-ch button i.rnd svg{width:42%;height:auto}
 .o3-ch button:hover{border-color:#d9c49a}.o3-ch button.on{border-color:var(--o3c,#c23a7a);box-shadow:0 2px 0 var(--o3c,#c23a7a)}
 .o3-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
@@ -674,7 +675,11 @@
     const getV = () => { let v = null; try { v = localStorage.getItem(VK); } catch (e) {} return N.V.includes(v) ? v : N.def; };
     const setV = v => { try { localStorage.setItem(VK, v); } catch (e) {} };
     const rk = () => { try { return localStorage.getItem(RK) === 'key' ? 'key' : 'open'; } catch (e) { return 'open'; } };
-    const lenName = v => { const L = o.lens || []; const x = L.find(y => y[0] === v); return x ? x[1] : v; };
+    const lenName = v => { const L = o.lens || []; const x = L.find(y => y[0] === v); return x ? (x[2] ? x[1] + ' · ' + x[2] : x[1]) : v; };
+    // (a lens with a third part — a board game's 種目 and its clock, atlas/olboard.js: the name, the clock small under it; more than
+    // three of them: a grid of cards as the room's settings)
+    const lenHtml = v => { const x = (o.lens || []).find(y => y[0] === v); return x && x[2] ? `<span>${esc(x[1])}</span><small>${esc(x[2])}</small>` : esc(lenName(v)); };
+    const lenBox = N.V.length > 3 || (o.lens || []).some(x => x[2]) ? 'o3-ch' : 'o3-seg';
     const tcTxt = () => T(N.perMove ? 'act' : 'shot', { s: Math.round(N.DELAY / 1000) });
     const CK = !!N.clock(N.def);   // (a reserve + increment: the choice is the time control itself, its name says it all)
     const lenTag = v => CK ? lenName(v) : lenName(v) + ' · ' + tcTxt();
@@ -696,7 +701,7 @@
     const roRndArt = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="9" width="22" height="22" rx="5" fill="#fff" stroke="currentColor" stroke-width="2.4"/><g fill="currentColor"><circle cx="15" cy="15" r="2.2"/><circle cx="25" cy="15" r="2.2"/><circle cx="20" cy="20" r="2.2"/><circle cx="15" cy="25" r="2.2"/><circle cx="25" cy="25" r="2.2"/></g></svg>';
     function roomSetHtml() {
       const m = roGet(), rv = getRV();
-      let h = N.V.length > 1 && RO_LEN ? `<div class="o3-l">${esc(CK ? T('tcLabel') : o.lenLabel || T('tcLabel'))}</div><div class="o3-seg" role="radiogroup">${N.V.map(v => `<button type="button" data-rv="${v}" class="${v === rv ? 'on' : ''}" role="radio" aria-checked="${v === rv}">${esc(lenName(v))}</button>`).join('')}</div>` : '';
+      let h = N.V.length > 1 && RO_LEN ? `<div class="o3-l">${esc(o.vLabel || (CK ? T('tcLabel') : o.lenLabel || T('tcLabel')))}</div><div class="${lenBox}" role="radiogroup">${N.V.map(v => `<button type="button" data-rv="${v}" class="${v === rv ? 'on' : ''}" role="radio" aria-checked="${v === rv}">${lenHtml(v)}</button>`).join('')}</div>` : '';
       for (const x of RO) {
         const its = (x.rnd ? [{ v: '*', name: T('random'), rnd: true }] : []).concat(x.items), pic = x.items.some(i => i.img);
         const btn = i => `<button type="button" data-ro="${esc(x.id)}" data-rov="${esc(i.v)}" class="${m[x.id] === i.v ? 'on' : ''}" role="radio" aria-checked="${m[x.id] === i.v}" title="${esc(i.desc || i.name)}">${pic ? (i.rnd ? `<i class="rnd">${roRndArt}</i>` : `<i style="background-image:url('${esc(i.img || '')}')"></i>`) : ''}<span>${esc(i.name)}</span></button>`;
@@ -717,8 +722,8 @@
         if (g.status !== 'play' || !N.sideNo(g, N.uid)) { N.live.set(null); render('menu'); return; }
         closed = true; clearInterval(tick); offRooms && offRooms(); offRoom && offRoom();
         el.classList.remove('on'); setTimeout(() => el.remove(), 200);
-        const m = match(N, gid, g);
-        Promise.race([m.avReady, new Promise(r => setTimeout(r, 1500))]).then(() => o.onStart(m));   // (the avatars on the table from the first frame; a slow read: the defaults until it comes)
+        const m = N.match ? N.match(gid, g) : match(N, gid, g);
+        Promise.race([m.avReady || Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(() => o.onStart(m));   // (the avatars on the table from the first frame; a slow read: the defaults until it comes)
       }).catch(e => { console.warn(e); render('error'); });
     }
     el.querySelector('.o3-x').onclick = () => close();
@@ -761,8 +766,8 @@
       const R = N.room, cv = getV();
       B.innerHTML = `<div class="o3-me"><i class="o3-av o3-mav">${avHtml(N.avKnown(N.uid), 48)}</i><input id="o3Name" maxlength="16" value="${esc(P.name)}" aria-label="${esc(T('rename'))}"><div class="o3-r"><small>R</small><b>${P.rating}</b><em>${esc(T('record', { w: P.wins || 0, l: P.losses || 0, d: P.draws || 0 }))}</em></div></div>
         <div class="o3-g"><section class="o3-p"><h3>${esc(T('paneRated'))}<small>${esc(T('paneRatedSub'))}</small></h3>
-          <div class="o3-l">${esc(CK ? T('tcLabel') : o.lenLabel || '')}</div><div class="o3-seg" role="radiogroup">${N.V.map(v => `<button type="button" data-v="${v}" class="${v === cv ? 'on' : ''}">${esc(lenName(v))}</button>`).join('')}</div>
-          <details class="o3-d"><summary>${esc(T('rulesMore'))}</summary><p>${esc(T('findDesc'))} ${esc(CK ? T('rulesFis', { f: Math.round(N.FREE / 1000) }) : T(N.perMove ? 'rulesAct' : 'rules', { s: Math.round(N.DELAY / 1000) }))}</p></details>
+          <div class="o3-l">${esc(o.vLabel || (CK ? T('tcLabel') : o.lenLabel || ''))}</div><div class="${lenBox}" role="radiogroup">${N.V.map(v => `<button type="button" data-v="${v}" class="${v === cv ? 'on' : ''}">${lenHtml(v)}</button>`).join('')}</div>
+          <details class="o3-d"><summary>${esc(T('rulesMore'))}</summary><p>${esc(T('findDesc'))} ${N.board ? '' : esc(CK ? T('rulesFis', { f: Math.round(N.FREE / 1000) }) : T(N.perMove ? 'rulesAct' : 'rules', { s: Math.round(N.DELAY / 1000) }))}</p></details>
           ${histHtml()}
           <div class="o3-l">${esc(T('rank'))}</div><div class="o3-ls" id="o3Rank"><div class="e">…</div></div>
           <div class="o3-sp"></div><button type="button" class="o3-btn go wide" id="o3Find">${esc(T('find'))}</button></section>
@@ -774,7 +779,7 @@
           ${roomSetHtml()}
           <div class="o3-sp"></div><button type="button" class="o3-btn wide" id="o3Make">${esc(T('makeRoom'))}</button></section></div>`;
       $('#o3Name').onchange = async e => { try { e.target.value = await N.setName(e.target.value); } catch (x) {} };
-      el.querySelectorAll('.o3-seg [data-v]').forEach(b => b.onclick = () => { setV(b.dataset.v); el.querySelectorAll('.o3-seg [data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+      el.querySelectorAll('.o3-p [data-v]').forEach(b => b.onclick = () => { setV(b.dataset.v); el.querySelectorAll('.o3-p [data-v]').forEach(x => x.classList.toggle('on', x === b)); });
       el.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { try { localStorage.setItem(RK, b.dataset.rk); } catch (x) {} el.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('on', x === b)); });
       el.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => { try { localStorage.setItem(RVK, b.dataset.rv); } catch (x) {} el.querySelectorAll('[data-rv]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
       el.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => { roSet(b.dataset.ro, b.dataset.rov); el.querySelectorAll('[data-ro]').forEach(x => { if (x.dataset.ro !== b.dataset.ro) return; x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });

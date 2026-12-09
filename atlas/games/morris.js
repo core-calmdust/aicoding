@@ -56,7 +56,9 @@
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: 10.6, d: 9.6, y: Y - .4, pitch: 1.18 } : { w: 10.2, d: 9.4, y: Y - .6, pitch: 1.14 });   // the whole board with both channels, from the player's side
     const pvp = !PZ && ctx.mode === 'pvp';
-    let human = PZ ? (PZ.me === 2 ? 2 : 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
     const pname = c => X.n[c - 1], fmt = (s, p) => s.replace('{p}', p);
     const NONE = 31, mFrom = m => m & 31, mTo = m => (m >> 5) & 31, mRm = m => (m >> 10) & 31;
 
@@ -88,7 +90,7 @@
     function hud(msg) {
       const side = c => {
         const n = pos ? pos.cnt[c] + pos.hand[c] : 9;
-        return `<span class="hs ${pos && pos.side === c && !over ? 'on' : ''}"><i class="dk" style="${DOT[c]}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${n}</b></span>`;
+        return `<span class="hs ${pos && pos.side === c && !over ? 'on' : ''}"><i class="dk" style="${DOT[c]}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${n}</b></span>`;
       };
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
@@ -111,6 +113,7 @@
     function replay() { const r = E.replay(RULE, START, moves); pos = r.pos; hashes = r.hashes; }
     function play(m) {   // returns the ms until the pieces have landed
       const before = pos, mover = before.side, fly = mFrom(m) !== NONE && before.flying(mover);
+      if (OL && !olIn && mover === human) OL.send(moves.length, m);   // (online: the record first — the move plays here at once)
       moves.push(m); pos.play(m); hashes.push(pos.h1); ply++; hintMv = -1; sel = null; hintJ++;
       const w = set.sync(Object.assign(stateOf(pos), { fly }));
       showMarks(); onTurn();
@@ -126,7 +129,7 @@
       const ph = phase(pos, pos.side);
       if (pvp) { hud(fmt(TN, pname(pos.side)) + ' · ' + ph); busy = false; return; }
       if (pos.side === human) { hud(L.turn + ' · ' + ph); busy = false; if (pos.flying(human) && !pos.placing()) toast(X.fly); return; }
-      aiMove();
+      if (OL) { olWait(); return; } aiMove();
     }
     function end(s) {
       over = true; busy = false; sel = null; showMarks(); if (ctx.onTurn) ctx.onTurn(-1);
@@ -135,6 +138,10 @@
       const win = s.winner === human;
       hud(draw ? L.draw : win ? L.win : L.lose);
       later(() => ctx.onEnd({ win, draw, level: ctx.level, score: why }), 1100);
+    }
+    function olWait() {   // (online: the opponent's move from the record)
+      busy = true; hud(t('p.oppTurn')); const k = moves.length;
+      OL.next(k).then(m => { if (stopped || over || moves.length !== k) return; if (m == null) return; if (!pos.moves().includes(m)) { if (OL.onResync) OL.onResync(); return; } olIn = true; const w = play(m); olIn = false; later(next, w + 120); });
     }
     function aiMove() {
       busy = true; hud(L.think);
@@ -211,7 +218,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
-      G = E.geom(RULE); moves = []; replay(); over = false; busy = true; sel = null;
+      G = E.geom(RULE); moves = OL ? OL.moves() : []; replay(); over = false; busy = true; sel = null;
       set.sync(stateOf(pos), false); showMarks();
       hud(''); later(next, 650);
     }
@@ -264,10 +271,11 @@
       analyze: ms => pzReq({ type: 'analyze', time: ms || 400 }).then(r => (r && r.list) || []),
     };
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { G = E.geom(RULE); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock, marks: PZ.marks }); return; } worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { G = E.geom(RULE); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock, marks: PZ.marks }); return; } if (!OL) worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
 
     // test hooks (positions on screen, state)
     const dbg = {
+      olLegal: () => pos ? pos.moves() : [], olCommit: m => { if (OL && pos && !busy && !over && pos.side === human) commit(m); },   // (tests: a move of the player on the table, online)
       at: i => { const [x, z] = set.xz(i); return T3.project(x, z, Y); },
       state: () => ({ moves: moves.slice(), side: pos && pos.side, human, over, busy, pvp, sel: sel && { stage: sel.stage, from: sel.from, to: sel.to, rm: sel.cands.map(mRm) }, b: pos && Array.from(pos.b), hand: pos && [pos.hand[1], pos.hand[2]], onBoard: set.count(), hint: hintMv }),
       legal: () => pos ? pos.moves().map(m => ({ f: mFrom(m), t: mTo(m), r: mRm(m) })) : [],
@@ -337,6 +345,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
+      stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
@@ -388,5 +397,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.morris = { kindFirst: true, sizes: [9, 12, 6], size0: 9, sizeLabel: l => rtx(l).L, sizeName: (z, l) => rtx(l).n[RIX[RULE_OF[z] || 'nine']], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rtx(l).d[RIX[RULE_OF[+v] || 'nine']] } : null, levels: 11, reward: 10, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', levelInfo, start };   // table: start() plays on the chabudai itself
+  window.Atlas3D.morris = { online: { lazy: 'olboard', board: true }, kindFirst: true, sizes: [9, 12, 6], size0: 9, sizeLabel: l => rtx(l).L, sizeName: (z, l) => rtx(l).n[RIX[RULE_OF[z] || 'nine']], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rtx(l).d[RIX[RULE_OF[+v] || 'nine']] } : null, levels: 11, reward: 10, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', levelInfo, start };   // table: start() plays on the chabudai itself
 })();

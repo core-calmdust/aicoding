@@ -102,7 +102,9 @@
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: U.W + .6, d: U.H + .8, y: U.top + .2, pitch: 1.0 } : { w: U.W + .3, d: U.H + .5, y: U.top + .2, pitch: 1.0 });
     const pvp = !PZ && ctx.mode === 'pvp';
-    let human = PZ ? (PZ.me === 2 ? 2 : 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1;
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1;
     let flip = human === 2;
     const pname = c => X.n[c - 1];
     let E = null;
@@ -175,7 +177,7 @@
     function refresh() { pos = E.replay(START, moves).pos; }
     function hud(msg) {
       const num = c => pos ? (pos.placing ? pos.hand[c - 1] : pos.cap[c - 1]) : 0;
-      const side = c => `<span class="hs ${pos && pos.side + 1 === c && !over ? 'on' : ''}"><i class="dk" style="${DK[c - 1]}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${num(c)}</b></span>`;
+      const side = c => `<span class="hs ${pos && pos.side + 1 === c && !over ? 'on' : ''}"><i class="dk" style="${DK[c - 1]}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${num(c)}</b></span>`;
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
     function toast(msg) {
@@ -232,7 +234,7 @@
       pcs[e.to] = p;
       later(() => travel(p.g, e.path || [e.from, e.to], e.leap, after), d0);
     }
-    function commit(m) { if (PZ) { const before = pos.clone(); pzOn = false; busy = true; play(m, () => { busy = false; pzAfter(before); }); return; } busy = true; play(m, () => { busy = false; next(); }); }
+    function commit(m) { if (PZ) { const before = pos.clone(); pzOn = false; busy = true; play(m, () => { busy = false; pzAfter(before); }); return; } if (OL && !olIn) OL.send(moves.length, m); olIn = false; busy = true; play(m, () => { busy = false; next(); }); }
     function next() {
       if (stopped || PZ) return;
       const st = E.judge(pos);
@@ -247,7 +249,7 @@
         if (pos.placing && moves.length < 2) toast(X.place); else if (rmList.length > 1) toast(X.rm);   // (phones show no line in the HUD: what to do now, once)
         return;
       }
-      aiMove();
+      if (OL) { olWait(); return; } aiMove();
     }
     function end(st) {
       over = true; busy = false; clear(mv); if (ctx.onTurn) ctx.onTurn(-1);
@@ -256,6 +258,12 @@
       const win = !draw && st.winner === human;
       hud(draw ? L.draw : win ? L.win : L.lose);
       later(() => ctx.onEnd({ win, draw, level: ctx.level, score: why }), 700);
+    }
+
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      thinking = true; hud(t('p.oppTurn')); const n = moves.length;
+      OL.next(n).then(m => { if (stopped || over || moves.length !== n) return; thinking = false; if (m == null) return; if (!legal.includes(m)) { if (OL.onResync) OL.onResync(); return; } olIn = true; commit(m); });
     }
 
     /* ---------- AI: the game's engine worker ---------- */
@@ -312,8 +320,8 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(mv); clear(hl);
-      moves = []; over = false; busy = true; sel = null; thinking = false; jid++; rmSel = -1; rmList = [];
-      refresh(); legal = pos.moves(); const wait = setup(); hud('');
+      moves = OL ? OL.moves() : []; over = false; busy = true; sel = null; thinking = false; jid++; rmSel = -1; rmList = [];
+      refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
     /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当D): a position from latrunculi/puzzles.json ("take a counter within N", Seneca
@@ -390,9 +398,10 @@
     };
 
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp && !OL) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
 
     const dbg = {
+      olLegal: () => pos ? pos.moves() : [], olCommit: m => { if (OL && pos && !busy && !thinking && !over) commit(m); },   // (tests: a move of the player on the table, online)
       at: i => { const [x, z] = xz(i); return T3.project(x, z, U.top); },
       state: () => ({ moves: moves.length, side: pos && pos.side, human, pvp, over, busy, thinking, pzOn, rule, placing: pos && pos.placing, sel: sel ? sel.from : null, pieces: Object.keys(pcs).length, turned: Object.values(pcs).filter(p => p.inc).length, cap: pos && pos.cap.slice(), hand: pos && pos.hand.slice(), rmList: rmList.slice(), rmSel }),
       legal: () => legal.map(m => { const e = E.effect(pos, m); return { m, from: E.mFrom(m), to: E.mTo(m), rm: E.mRm(m), hit: e.blocks.length + e.takes.length, free: e.frees.length }; }),
@@ -436,6 +445,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.side + 1 : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
+      stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
@@ -506,6 +516,6 @@
     return o + '</svg>';
   }
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.latrunculi = { levels: 26, reward: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizes: RSZ, size0: 1, sizeLabel: () => 'Rules',
+  window.Atlas3D.latrunculi = { online: { lazy: 'olboard', board: true }, levels: 26, reward: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizes: RSZ, size0: 1, sizeLabel: () => 'Rules',
     sizeName: (z, l) => rn(l).n[rix(z)], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rn(l).d[rix(v)] } : null, kindArt, levelInfo, start };
 })();

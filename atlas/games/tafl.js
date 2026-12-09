@@ -74,7 +74,9 @@
     const U = board.userData, Y = U.top, S = U.S, cs = U.cs;
     if (T3.fit) T3.fit({ w: S + 1.3, d: S + 1.8, y: Y + .3, pitch: 1.0 });   // the whole board, large, from the player's side
     const pvp = ctx.mode === 'pvp';
-    let human = PZ ? (PZ.me === 2 ? 1 : 0) : pvp ? 0 : ctx.side === 2 ? 1 : 0;   // engine sides: 0 = attackers (P1, first), 1 = defenders
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? (PZ.me === 2 ? 1 : 0) : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0;   // engine sides: 0 = attackers (P1, first), 1 = defenders
     const mover = () => pvp && pos ? pos.side : human;
     const xz = i => U.cell(i % n, Math.floor(i / n));
 
@@ -158,7 +160,7 @@
     }
     function hud(msg) {
       const cnt = c => c ? pos.count(2) + 1 : pos.count(1);
-      const side = c => `<span class="hs ${pos && pos.side === c && !over ? 'on' : ''}"><i class="dk ${c ? 'w' : 'b'}"></i>${pvp ? X.n[c] : c === human ? L.you : L.ai}<b>${pos ? cnt(c) : ''}</b></span>`;
+      const side = c => `<span class="hs ${pos && pos.side === c && !over ? 'on' : ''}"><i class="dk ${c ? 'w' : 'b'}"></i>${pvp ? X.n[c] : c === human ? L.you : OL ? esc(OL.names[c]) : L.ai}<b>${pos ? cnt(c) : ''}</b></span>`;
       ctx.hud(`${side(0)}<span class="hm">${msg || ''}</span>${side(1)}`);
     }
     function showMarks() {
@@ -201,7 +203,7 @@
     }
     function commit(m) {
       if (PZ) { const before = pos.clone(); pzOn = false; busy = true; pzClear(); play(m, () => { busy = false; pzAfter(before); }); return; }   // (a puzzle / lesson: the caller judges the move)
-      busy = true; play(m, () => { busy = false; next(); });
+      if (OL && !olIn) OL.send(moves.length, m); olIn = false; busy = true; play(m, () => { busy = false; next(); });
     }
     function next() {
       if (stopped) return;
@@ -210,6 +212,7 @@
       onTurn();
       const note = pos.edgeBoxed && pos.edgeBoxed() ? (X.edge || TX.en.edge) : '';   // the king on the edge, boxed in by attackers: still free (four sides needed)
       if (pvp || pos.side === human) { hud(note || (pvp ? X.turn.replace('{c}', X.n[pos.side]) : L.turn)); return; }
+      if (OL) { olWait(); return; }
       aiMove(note);
     }
     function end(st) {
@@ -227,6 +230,12 @@
         if (ksq != null) { const k = pcs[ksq]; mark(hl, GEO.tile, MAT.win, +ksq, .011); later(() => { horn(); anim(700, e => lift(k, Math.sin(e * Math.PI) * .7), () => { lift(k, 0); land(k); }); }, 300); wait = 1100; }
       }
       later(() => ctx.onEnd(pvp ? { win: false, draw: !!st.draw, level: ctx.level, score: why, pvp: true, winnerText: wt } : { win, draw: !!st.draw, level: ctx.level, score: why }), wait);
+    }
+
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      thinking = true; hud(t('p.oppTurn')); const n = moves.length;
+      OL.next(n).then(m => { if (stopped || over || moves.length !== n) return; thinking = false; if (m == null) return; if (!legal.includes(m)) { if (OL.onResync) OL.onResync(); return; } olIn = true; commit(m); });
     }
 
     /* ---------- AI: the game's engine worker ---------- */
@@ -327,15 +336,16 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(mv); clear(hl);
-      moves = []; over = false; busy = true; sel = -1; thinking = false; jid++;
-      refresh(); const wait = setup(); hud('');
+      moves = OL ? OL.moves() : []; over = false; busy = true; sel = -1; thinking = false; jid++;
+      refresh(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp) worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; if (PZ) { pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp && !OL) worker = new Worker(BASE + 'engine.js' + VER); begin(); }).catch(() => hud('⚠'));
 
     // test hooks (screen position of a square, state, the pieces)
     const dbg = {
+      olLegal: () => pos ? pos.moves() : [], olCommit: m => { if (OL && pos && !busy && !thinking && !over) commit(m); },   // (tests: a move of the player on the table, online)
       at: nm => { const i = E.sqParse(nm, n), [x, z] = xz(i); return T3.project(x, z, Y); },
       state: () => ({ v, n, hint: hintMv >= 0 ? E.sqName(E.mFrom(hintMv), n) + '-' + E.sqName(E.mTo(hintMv), n) : '', moves: moves.length, side: pos && pos.side, human, pvp, over, busy, thinking, sel, pieces: Object.keys(pcs).length, legal: legal.length }),
       legal: () => legal.map(m => E.sqName(E.mFrom(m), n) + '-' + E.sqName(E.mTo(m), n)),
@@ -405,6 +415,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side, 'time'); },
+      stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout);
@@ -438,6 +449,6 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.tafl = { levels: 30, reward: 25, sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizePick: true, sizes: [11, 111, 112, 9, 7, 71], size0: 11, sizeLabel: l => SIZE_L[l] || SIZE_L.en,
+  window.Atlas3D.tafl = { online: { lazy: 'olboard', board: true }, levels: 30, reward: 25, sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizePick: true, sizes: [11, 111, 112, 9, 7, 71], size0: 11, sizeLabel: l => SIZE_L[l] || SIZE_L.en,
     sizeName: (z, l) => rn(l).n[RIDS.indexOf(VAR[z] || 'copenhagen')], optInfo: (sid, v, l) => sid === 'bvSize' && VAR[+v] ? { sub: rn(l).d[RIDS.indexOf(VAR[+v])] } : null, levelInfo, start };   // table: start() plays on the chabudai itself
 })();
