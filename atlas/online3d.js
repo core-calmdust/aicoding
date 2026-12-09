@@ -28,6 +28,8 @@
   // ---- avatars (2026-12-01): the player's own avatar (the portal's 着せ替え: icon · bg · frame) is published with the name in
   // profiles/<uid>.a as "icon|bg|frame" (ids only, at most 64 — the published rules' profiles/$uid/$other, no rules change);
   // anyone's is read back and every id checked against the portal's items (atlas/art.js) — unknown ids fall back to the defaults
+  // the player's name online is the portal's profile name (マイページ・ホームの名前; shared/atlas.js shareName) when there is one
+  const portalName = () => { try { const n = window.Atlas && Atlas.load && Atlas.load().name; return String(n || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); } catch (e) { return ''; } };
   const AVK = ['icon', 'bg', 'frame'];
   function myAv() {
     try { const a = (window.Atlas && Atlas.load && Atlas.load().av) || {}; const s = AVK.map(k => /^[a-z0-9-]{1,24}$/.test(a[k] || '') ? a[k] : '').join('|'); return s !== '||' && s.length <= 64 ? s : ''; }
@@ -243,7 +245,7 @@
       return ready;
     }
     const NAME_KEY = 'atlas-online-name';
-    const localName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
+    const localName = () => { const p = portalName(); if (p) return p; try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
     function defaultName() { const n = localName(); if (n) return n; const d = 'Player' + Math.floor(1000 + Math.random() * 9000); try { localStorage.setItem(NAME_KEY, d); } catch (e) {} return d; }
     const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16) || defaultName();
     // the public profile (name + avatar): written only when it changed
@@ -277,6 +279,7 @@
     async function setName(name) {
       name = cleanName(name);
       try { localStorage.setItem(NAME_KEY, name); } catch (e) {}
+      try { dispatchEvent(new CustomEvent('atlas-name', { detail: { name } })); } catch (e) {}   // (the portal name too: atlas/app.js)
       if (!profile) return name;
       profile.name = name; if (presOn) db.update('presence/' + uid, { name }).catch(() => {});
       await db.update('players/' + uid, { name });
@@ -692,6 +695,7 @@
       if (view === 'error') { B.innerHTML = `<div class="o3-w"><div class="o3-ic">⚠️</div><b>${esc(T('error'))}</b><div class="o3-acts"><button type="button" class="o3-btn go" id="o3Retry">${esc(T('retry'))}</button></div></div>`; $('#o3Retry').onclick = boot; return; }
       if (view === 'resume') { B.innerHTML = `<div class="o3-w"><div class="o3-spin"></div><b>${esc(T('resume'))}</b></div>`; return; }
       const P = N.profile;
+      { const pn = portalName(); if (pn && P && P.name !== pn) N.setName(pn).catch(() => {}); }   // (renamed in the portal / synced from another device since the panel connected)
       if (view === 'search') {
         const s = st || {}, sv = s.v || getV();
         B.innerHTML = `<div class="o3-w"><div class="o3-spin"></div><b>${esc(T('searching'))}</b><span class="o3-tag">${esc(lenTag(sv))}</span><small>${esc(T('searchInfo', { w: s.same || 0, r: s.window || 100 }))}</small><div class="o3-acts"><button type="button" class="o3-btn" id="o3Cancel">${esc(T('cancel'))}</button></div></div>`;

@@ -203,7 +203,9 @@
 
   // ================================================================ a room (both sides)
   function code5() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; }
-  const myName = () => { const DB = J() && J().DB; return (DB && DB.oname) || TX('プレイヤー', 'Player'); };
+  // on the portal's mahjong (riichi/, which loads shared/atlas.js) the name is the portal's profile name; a rename here goes back to it
+  const portalName = () => { try { const n = window.Atlas && Atlas.load && Atlas.load().name; return String(n || '').replace(/[\u0000-\u001f\u007f<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); } catch (e) { return ''; } };
+  const myName = () => { const DB = J() && J().DB; return portalName() || (DB && DB.oname) || TX('プレイヤー', 'Player'); };
   const myCh = () => { const o = J().mySeat(); return { id: o.id, key: MJSkills.key(o.skill, o.tier), pid: o.partner ? o.partner.id : null, pkey: o.partner && o.skill2 ? MJSkills.key(o.skill2, o.tier2) : null }; };
   function charOf(ch, name, i) { if (CL()) return J().classicSeat(i, name && name !== 'BOT' ? name : null); const C = MJChars.get(ch && ch.id) || MJChars.list[0]; const P = ch && ch.pid ? MJChars.get(ch.pid) : null; return J().seatChar(C, ch && ch.key || 'swap:0', P, ch && ch.pkey); }
   function botCh(taken) { const pool = MJChars.list.filter(c => c.reward == null && !taken.has(c.id)); const c = pool[(Math.random() * pool.length) | 0]; taken.add(c.id); return { id: c.id, key: J().rollSkillKey() }; }
@@ -457,10 +459,11 @@
       else body += `<div class="ol-pane"><p class="ol-d">${esc(TX('ルームを作ってコードを友だちに伝えるか、コードを入れて参加します。空いた席は BOT が入ります。', 'Make a room and share its code, or join with a code. BOTs fill the empty seats.'))}</p>
         ${skSeg(fSk, 'fsk')}<div class="ol-row"><div class="seg ol-len"><button class="${freeLen === 'east' ? 'on' : ''}" data-len="east">${esc(TX('東風戦', 'East'))}</button><button class="${freeLen === 'south' ? 'on' : ''}" data-len="south">${esc(TX('半荘戦', 'South'))}</button></div><button class="btn gold" data-a="make">${esc(TX('ルームを作る', 'Make a room'))}</button></div>
         <div class="ol-row"><input id="olCode" maxlength="5" placeholder="${esc(TX('コード', 'Code'))}" autocomplete="off"><button class="btn" data-a="join">${esc(TX('参加', 'Join'))}</button></div></div>`;
-      body += `<div class="ol-name"><small>${esc(TX('表示名', 'Name'))}</small><input id="olName" maxlength="12" value="${esc((DB && DB.oname) || '')}" placeholder="${esc(TX('プレイヤー', 'Player'))}"></div>`;
+      body += `<div class="ol-name"><small>${esc(TX('表示名', 'Name'))}</small><input id="olName" maxlength="12" value="${esc(portalName() || (DB && DB.oname) || '')}" placeholder="${esc(TX('プレイヤー', 'Player'))}"></div>`;
     }
     const box = J().modal(`<header class="ol-h"><h3>${esc(TX('オンライン対戦', 'Online'))}</h3><button class="x" data-a="close" aria-label="close">×</button></header>${body}`, 'online');
-    const nm = box.querySelector('#olName'); if (nm) nm.addEventListener('change', () => { const DB = J().DB; DB.oname = nm.value.trim().slice(0, 12); J()._save(); });
+    const nm = box.querySelector('#olName'); if (nm) nm.addEventListener('change', () => { const DB = J().DB; DB.oname = nm.value.trim().slice(0, 12); J()._save();
+      if (DB.oname && window.Atlas && Atlas.load && Atlas.save) { const W = Atlas.load(); if (W.name !== DB.oname) { W.name = DB.oname; Atlas.save(W); if (Atlas.shareName) Atlas.shareName(W.name); } } });
     box.addEventListener('click', async e => {
       const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; drawLobby(); return; }
       const ln = e.target.closest('[data-len]'); if (ln) { freeLen = ln.dataset.len; drawLobby(); return; }

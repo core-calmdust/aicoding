@@ -407,7 +407,8 @@
   if (window.AtlasAccount) {
     AtlasAccount.on(() => renderAcc());
     // (the 2-minute cloud sync: the page is drawn again only when what it shows changed — it made the home jump every 2 minutes, 2026-11-11)
-    window.addEventListener('atlas-synced', () => { const sg = lsSig(); if (sg === renderSig) return; W = A_.load(); refresh(); if (!session) render(page); });
+    // (a synced name — and the games' name keys the sync may have brought back from another device — go to every game again)
+    window.addEventListener('atlas-synced', () => { const w = A_.load(); if (w.name && A_.shareName) A_.shareName(w.name, true); const sg = lsSig(); if (sg === renderSig) return; W = A_.load(); refresh(); if (!session) render(page); });
     // when the name changes, fill it in from Google if empty
     AtlasAccount.on(st => { if (st.user && !W.name && st.user.name) { W.name = st.user.name.slice(0, 16); A_.save(W); if (A_.shareName) A_.shareName(W.name, true); ['nameIn', 'dpName'].forEach(id => { const ni = $(id); if (ni) ni.value = W.name; }); } });
   }
@@ -3200,6 +3201,8 @@
     ['nameIn', 'dpName'].forEach(id => { const ni = $(id); if (ni && ni.value !== W.name) ni.value = W.name; });
     const mn = document.querySelector('#dmini .mnm'); if (mn) mn.textContent = W.name || t('pf.player');
   }
+  // a rename in the portal's own online panel (atlas/online3d.js) is the portal name too
+  addEventListener('atlas-name', e => { const v = String((e.detail && e.detail.name) || '').replace(/[＠@]PORTAL$/i, '').trim(); if (v && v !== W.name) setName(v); });
   // the character flies up big and talks (atlas/avtalk.js); without it, straight to dress-up (the home card) / nothing (きせかえ)
   function talk(from, onDress) {
     if (!window.AvTalk) return onDress && onDress();
