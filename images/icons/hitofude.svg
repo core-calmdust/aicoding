@@ -1,17 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-  <!-- ひとふでライン: a white tile with the house of Nicholas half drawn in one stroke — grey lines still to go, green ink deepening along the stroke, the pen's glowing ring -->
+  <!-- ひとふでライン (2026-12-10, the game's neon look): a night glass tile — a star traced in one stroke, the lines drawn so far one pink neon tube, the rest dim glass, the pen's glowing bead -->
   <defs>
-    <linearGradient id="hf-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd07d"/><stop offset="1" stop-color="#1f9a4c"/></linearGradient>
-    <linearGradient id="hf-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe08c"/><stop offset="1" stop-color="#0f8a40"/></linearGradient>
-    <radialGradient id="hf-glow"><stop offset="0" stop-color="#2fbf63" stop-opacity=".35"/><stop offset="1" stop-color="#2fbf63" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hf-bg" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#1d6a4e"/><stop offset="1" stop-color="#0c3326"/></linearGradient>
+    <pattern id="hf-dot" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#9effe0" fill-opacity=".12"/></pattern>
+    <filter id="hf-g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.8"/></filter>
   </defs>
   <rect width="96" height="96" rx="22" fill="url(#hf-bg)"/>
-  <rect x="11" y="11" width="74" height="74" rx="16" fill="#fff"/>
+  <rect width="96" height="96" rx="22" fill="url(#hf-dot)"/>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M48 20 28 44 M28 44 28 76 M28 76 68 44 M68 44 68 76" stroke="#dfe5e1" stroke-width="5"/>
-    <path d="M28 76 68 76 28 44 68 44 48 20" stroke="url(#hf-ink)" stroke-width="6.5"/>
+    <path d="M28.2 51.8 69.8 81.9 48 15" stroke="#7fe0c4" stroke-opacity=".55" stroke-width="3.4"/>
+    <path d="M28.2 51.8 69.8 81.9 48 15" stroke="#0c241f" stroke-width="1.2"/>
+    <path d="M48 15 26.2 81.9 83.2 40.6H12.8L28.2 51.8" stroke="#ff4aa6" stroke-width="11" opacity=".55" filter="url(#hf-g)"/>
+    <path d="M48 15 26.2 81.9 83.2 40.6H12.8L28.2 51.8" stroke="#ff5fb2" stroke-width="5"/>
+    <path d="M48 15 26.2 81.9 83.2 40.6H12.8L28.2 51.8" stroke="#ffd2ea" stroke-width="1.9"/>
   </g>
-  <circle cx="48" cy="20" r="13" fill="url(#hf-glow)"/>
-  <circle cx="48" cy="20" r="8.5" fill="none" stroke="#2fbf63" stroke-opacity=".55" stroke-width="2"/>
-  <g fill="#2fbf63"><circle cx="48" cy="20" r="4.4"/><circle cx="28" cy="44" r="4.4"/><circle cx="68" cy="44" r="4.4"/><circle cx="28" cy="76" r="4.4"/><circle cx="68" cy="76" r="4.4"/></g>
+  <g stroke-width="2.2"><circle cx="69.8" cy="81.9" r="3.6" fill="#0c241f" stroke="#8fe8cc"/>
+    <g fill="#ffd2ea" stroke="#ff5fb2"><circle cx="48" cy="15" r="3.6"/><circle cx="26.2" cy="81.9" r="3.6"/><circle cx="83.2" cy="40.6" r="3.6"/><circle cx="12.8" cy="40.6" r="3.6"/></g></g>
+  <circle cx="28.2" cy="51.8" r="8" fill="#ff4aa6" opacity=".55" filter="url(#hf-g)"/>
+  <circle cx="28.2" cy="51.8" r="6.6" fill="none" stroke="#ff7cc0" stroke-width="1.8"/>
+  <circle cx="28.2" cy="51.8" r="3.4" fill="#fff4fa"/>
 </svg>

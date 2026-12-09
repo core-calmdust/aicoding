@@ -179,7 +179,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
    AtlasPlaces() → Promise, 'atlas-places' tells the page (2026-11-10). */
 (function () {
   var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : [/[?&]three=full\b/.test(location.search) ? 'vendor/three-r187.min.js?v=1' : 'vendor/three-r187-slim.min.js?v=2', 'vendor/three-compat.js?v=15'])
-      .concat(['table3d.js?v=254', 'models/cardtables.js?v=6', 'icons3d.js?v=89', 'gacha3d.js?v=8']),
+      .concat(['table3d.js?v=255', 'models/cardtables.js?v=6', 'icons3d.js?v=90', 'gacha3d.js?v=8']),
     PLACES = 'tables3d.js?v=197', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
   var nC = 0;   // core files run so far (the loading bar: Atlas3DCore.count() → [run, all])
@@ -237,7 +237,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (it returns a Promise then: app.js lays the board card out again), open() waits for the file;
    Historia.load() → Promise. historia.js hands the real one over (Historia._attach): the page's references to Historia stay good. */
 (function () {
-  var JS = 'historia.js?v=114', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
+  var JS = 'historia.js?v=115', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
   var IDS = 'icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished'.split(' ');
   function load() { return R ? Promise.resolve(R) : p || (p = new Promise(function (res, rej) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; document.head.appendChild(l);
@@ -301,7 +301,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=658"></script>
+<script src="app.js?v=659"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ

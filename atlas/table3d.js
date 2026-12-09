@@ -1255,42 +1255,66 @@
         g.add(mesh(new TT.CylinderGeometry(.4, .42, .1, 28), [grass, num(n), grass], x, .73, z)); });
       return g;
     },
-    hitofude() {   // ひとふでライン: a chunky toy tablet showing the house of Nicholas half drawn — grey grooves, raised glossy green ink,
-      // green dots and a glowing ring at the pen; green bars at the top and bottom (the game's screen); a green stylus beside it
-      const TT = T(), g = new TT.Group(), W = 7.2, D = 9.2, H = .5;
-      const green = 0x33b35d, ink0 = 0x3bcf6e, ink1 = 0x119a4b;
-      const face = canvasTex('hfTab', 512, 640, (c, w, h) => {
-        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
-        c.fillStyle = '#33b35d'; const r = 40; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, 70); c.quadraticCurveTo(w, 70 + r, w - r, 70 + r); c.lineTo(r, 70 + r); c.quadraticCurveTo(0, 70 + r, 0, 70); c.closePath(); c.fill();
-        c.fillStyle = '#fff'; c.font = '600 22px Jost, Arial, sans-serif'; c.textAlign = 'center'; c.fillText('LEVEL', w * .38, 44); c.fillText('STAGE', w * .62, 44); c.font = '600 38px Jost, Arial, sans-serif'; c.fillText('1', w * .38, 88); c.fillText('3', w * .62, 88);
-        c.fillRect(w / 2 - 1, 28, 2, 64);
-        c.fillStyle = '#33b35d'; c.beginPath(); if (c.roundRect) c.roundRect(28, h - 92, w - 56, 64, 18); else c.rect(28, h - 92, w - 56, 64); c.fill();
-        c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
-        [w * .25, w * .5, w * .75].forEach((x, i) => { c.beginPath(); if (i === 0) { c.moveTo(x + 10, h - 72); c.lineTo(x - 6, h - 60); c.lineTo(x + 10, h - 48); } else if (i === 1) { c.arc(x, h - 60, 13, -.4, 4.9); } else { c.arc(x, h - 64, 10, Math.PI * .9, Math.PI * 2.1); c.moveTo(x - 5, h - 47); c.lineTo(x + 5, h - 47); } c.stroke(); });
+    hitofude() {   // ひとふでライン (2026-12-10, the game's neon look, as its icon in icons3d.js): the night board of a stage being played —
+      // a dark glass panel with a faint dot grid in a dark glossy frame lined with a thin cyan tube, the theme's colour chip in its corner,
+      // and the cat figure (hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
+      // neon tube in the line's colour (pink: the ミント theme near the end), the rest dim glass tubes, the points rings on little glass
+      // posts (lit where the line has passed), the pen's glowing bead and ring on the curve it is drawing
+      const TT = T(), g = new TT.Group(), W = 8.4, F = W + .5, Y = .78, k = 7.2 / 100, LC = 0xff4aa6;
+      const N = (col, o) => new TT.MeshBasicMaterial(Object.assign({ color: col, toneMapped: false }, o || {}));   // neon: unlit, outside the tone mapping
+      const hot = new TT.Color(LC).lerp(new TT.Color(0xffffff), .5).getHex(), css = h => '#' + h.toString(16).padStart(6, '0');
+      const PT = { E1: [12, 6], E2: [88, 6], H1: [32, 30], H2: [68, 30], C1: [8, 62], C2: [92, 62], B: [50, 94] };
+      const xz = ([u, v]) => [(u - 50) * k, (v - 50) * k + .2];
+      // the stroke C1 → E1 → H1 → H2 → E2 → C2, then on round the chin toward B (the pen at t = .55); B → C1 still to go
+      const qb = (A, Q, B, t) => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * Q[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * Q[1] + t * t * B[1]];
+      const curve = (A, Q, B, t0, t1, n = 24) => { const o = []; for (let i = 0; i <= n; i++) o.push(qb(A, Q, B, t0 + (t1 - t0) * i / n)); return o; };
+      const TP = .55, LIT = [['C1', 'E1'], ['E1', 'H1'], ['H1', 'H2'], ['H2', 'E2'], ['E2', 'C2']].map(([a, b]) => [PT[a], PT[b]]);
+      LIT.push(curve(PT.C2, [84, 94], PT.B, 0, TP));
+      const DIM = [curve(PT.C2, [84, 94], PT.B, TP, 1), curve(PT.B, [16, 94], PT.C1, 0, 1)], pen = qb(PT.C2, [84, 94], PT.B, TP);
+      const top = canvasTex('hfNeonTop', 1024, 1024, (c, w) => {
+        const K = w / W, cx = v => w / 2 + v * K, gr = c.createRadialGradient(w * .5, w * .45, w * .05, w / 2, w / 2, w * .75);
+        gr.addColorStop(0, '#174837'); gr.addColorStop(1, '#0a2119'); c.fillStyle = gr; c.fillRect(0, 0, w, w);
+        c.fillStyle = 'rgba(150,255,225,.12)'; const st = .42 * K; for (let x = st / 2; x < w; x += st) for (let y = st / 2; y < w; y += st) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }
+        // the light the tubes throw on the glass
+        c.lineCap = c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter';
+        const glow = (lines, col, a, lw, blur) => { c.save(); c.filter = `blur(${blur}px)`; c.strokeStyle = col; c.globalAlpha = a; c.lineWidth = lw;
+          lines.forEach(L => { c.beginPath(); L.forEach((p, i) => { const [x, z] = xz(p); i ? c.lineTo(cx(x), cx(z)) : c.moveTo(cx(x), cx(z)); }); c.stroke(); }); c.restore(); };
+        glow(DIM, '#5fd6b4', .14, 16, 9); glow(LIT, css(LC), .5, 48, 22); glow(LIT, css(LC), .4, 16, 6);
+        const [px, pz] = xz(pen); c.save(); c.filter = 'blur(18px)'; c.fillStyle = css(LC); c.globalAlpha = .7; c.beginPath(); c.arc(cx(px), cx(pz), 46, 0, 7); c.fill(); c.restore();
+        // the theme chip in the top-left corner: the four colours of the ミント theme in a little pill (no name: the board is shown in every language)
+        c.globalCompositeOperation = 'source-over'; const x0 = w * .05, y0 = w * .045, rr = (x, y, ww, hh, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, ww, hh, r); else c.rect(x, y, ww, hh); };
+        c.fillStyle = 'rgba(8,20,18,.85)'; c.strokeStyle = 'rgba(120,230,210,.35)'; c.lineWidth = 2; rr(x0, y0, 96, 44, 22); c.fill(); c.stroke();
+        c.save(); rr(x0 + 18, y0 + 14, 60, 16, 8); c.clip(); ['#5ff0c0', '#5cc8ff', '#ff6ab8', '#ffe066'].forEach((col, i) => { c.fillStyle = col; c.fillRect(x0 + 18 + i * 15, y0 + 14, 15, 16); }); c.restore();
       });
-      const side = M({ color: 0xf4f6f5, roughness: .32, clearcoat: .6 });
-      g.add(mesh(RB(W, H, D, .45, 3), [side, side, M({ map: face, roughness: .3, clearcoat: .5, bump: false }), side, side, side], 0, H / 2, 0));
-      // the figure on the screen (house of Nicholas), in board units on the face
-      const Y = H + .02, sx = W * .62 / 2, P = [[-1, .55], [1, .55], [-1, -.35], [1, -.35], [0, -1.05]].map(([x, z]) => [x * sx, z * 2.6 + .45]);
-      const grey = M({ color: 0xe2e6e3, roughness: .7 }), dot = M({ color: green, roughness: .25, clearcoat: .8 });
-      const seg = (a, b, r, mat, y) => { const A = new TT.Vector3(a[0], y, a[1]), B = new TT.Vector3(b[0], y, b[1]), L = A.distanceTo(B), m = mesh(new TT.CylinderGeometry(r, r, L, 10, 1), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new TT.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
-      const E = [[0, 1], [0, 2], [1, 3], [2, 3], [0, 3], [1, 2], [2, 4], [3, 4]];
-      E.forEach(([a, b]) => { const m = seg(P[a], P[b], .07, grey, Y); m.scale.set(1, 1, .35); m.castShadow = false; g.add(m); });
-      // the stroke so far: bottom-left → bottom-right → (diagonal) top-left → top-right → the roof's top (four lines), colours along it
-      const order = [0, 1, 2, 3, 4], drawn = 4;
-      for (let i = 0; i < drawn; i++) { const k = i / (drawn - 1), col = new TT.Color(ink0).lerp(new TT.Color(ink1), k), mat = M({ color: '#' + col.getHexString(), roughness: .18, clearcoat: 1, clearcoatRoughness: .1 });
-        const a = P[order[i]], b = P[order[i + 1]]; g.add(seg(a, b, .12, mat, Y + .08)); const j = mesh(new TT.SphereGeometry(.12, 12, 8), mat); j.position.set(b[0], Y + .08, b[1]); g.add(j); }
-      P.forEach(p => { const d = mesh(new TT.CylinderGeometry(.2, .2, .1, 24), dot); d.position.set(p[0], Y + .05, p[1]); g.add(d); });
-      // the pen's ring: a soft glowing torus round the point it rests on
-      const hp = P[order[drawn]], ring = mesh(new TT.TorusGeometry(.42, .045, 8, 40), M({ color: 0x7fe0a2, emissive: 0x2fbf63, emissiveIntensity: .6, roughness: .4 })); ring.rotation.x = -Math.PI / 2; ring.position.set(hp[0], Y + .1, hp[1]); ring.castShadow = false; g.add(ring);
-      const halo = mesh(new TT.CircleGeometry(.55, 32), new TT.MeshBasicMaterial({ color: 0x2fbf63, transparent: true, opacity: .16, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.set(hp[0], Y + .015, hp[1]); halo.castShadow = false; halo.receiveShadow = false; g.add(halo);
-      // a green stylus lying beside the tablet
-      const pen = new TT.Group(), pg = M({ color: green, roughness: .3, clearcoat: .8 }), pw = M({ color: 0xf6f6f2, roughness: .4 });
-      const body = mesh(new TT.CylinderGeometry(.15, .15, 4.6, 18), pg); pen.add(body);
-      const tip = mesh(new TT.ConeGeometry(.15, .5, 18), pw); tip.position.y = -2.55; tip.rotation.x = Math.PI; pen.add(tip);
-      const cap = mesh(new TT.SphereGeometry(.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), pg); cap.position.y = 2.3; pen.add(cap);
-      const clip = mesh(new TT.BoxGeometry(.05, 1.2, .1), pw); clip.position.set(0, 1.5, .17); pen.add(clip);
-      pen.rotation.z = Math.PI / 2; pen.rotation.y = -.35; pen.position.set(W / 2 + 1.15, .16, .6); g.add(pen);
+      const side = M({ color: 0x0d1f1c, roughness: .3, clearcoat: .5 }), frame = M({ color: 0x16302c, roughness: .2, clearcoat: .8 });
+      g.add(mesh(RB(W, .4, W, .3, 3), [side, side, M({ map: top, roughness: .2, metalness: .1, clearcoat: .6, bump: false }), side, side, side], 0, .2, 0));
+      [[0, -(F - .25) / 2, F, .5], [0, (F - .25) / 2, F, .5], [-(F - .25) / 2, 0, .5, F], [(F - .25) / 2, 0, .5, F]].forEach(([x, z, w, d]) => g.add(mesh(RB(w, .52, d, .12), frame, x, .26, z)));
+      const tube = (A, B, r, m, y) => { const a = new TT.Vector3(A[0], y, A[1]), b = new TT.Vector3(B[0], y, B[1]), t = mesh(new TT.CylinderGeometry(r, r, a.distanceTo(b), 14, 1), m);
+        t.position.copy(a).add(b).multiplyScalar(.5); t.quaternion.setFromUnitVectors(new TT.Vector3(0, 1, 0), b.clone().sub(a).normalize()); t.castShadow = false; return t; };
+      const path = (pts, r, m) => { const v = pts.map(p => { const [x, z] = xz(p); return new TT.Vector3(x, Y, z); });
+        const t = mesh(v.length === 2 ? new TT.TubeGeometry(new TT.LineCurve3(v[0], v[1]), 1, r, 14, false) : new TT.TubeGeometry(new TT.CatmullRomCurve3(v), v.length * 2, r, 14, false), m); t.castShadow = false; return t; };
+      const e = W / 2 - .12, cyan = N(0x2ad2cc);
+      [[[-e, -e], [e, -e]], [[e, -e], [e, e]], [[e, e], [-e, e]], [[-e, e], [-e, -e]]].forEach(([A, B]) => g.add(tube(A, B, .035, cyan, .42)));
+      // the dim tubes: a pale glass sleeve round a dark core
+      const glassM = M({ color: 0x8fdcc4, emissive: 0x2a9c80, emissiveIntensity: .3, roughness: .08, transparent: true, opacity: .4, depthWrite: false }), coreM = M({ color: 0x1a4a40, roughness: .3 });
+      DIM.forEach(L => { g.add(path(L, .14, glassM)); g.add(path(L, .065, coreM)); });
+      // the lit line: a hot core, the tube in the line's colour, a soft halo
+      const coreL = N(hot), tubeL = N(LC), haloL = N(LC, { transparent: true, opacity: .17, depthWrite: false, blending: TT.AdditiveBlending });
+      LIT.forEach(L => { g.add(path(L, .06, coreL)); g.add(path(L, .16, tubeL)); g.add(path(L, .32, haloL)); });
+      LIT.slice(0, 5).forEach(([, B]) => { const [x, z] = xz(B), j = mesh(new TT.SphereGeometry(.16, 16, 12), tubeL, x, Y, z); j.castShadow = false; g.add(j); });
+      // the points: rings on glass posts — lit in the line's colour where it has passed, dim mint where it has not (B)
+      const ringOff = M({ color: 0x7fd8bc, emissive: 0x2a9c80, emissiveIntensity: .45, roughness: .25 }), hole = M({ color: 0x0c1d1a, roughness: .3 });
+      Object.keys(PT).forEach(id => { const on = id !== 'B', [x, z] = xz(PT[id]), o = new TT.Group(); o.position.set(x, Y, z);
+        const r = mesh(new TT.TorusGeometry(.34, .09, 14, 40), on ? tubeL : ringOff); r.rotation.x = -Math.PI / 2; r.castShadow = false; o.add(r);
+        const d = mesh(new TT.CircleGeometry(.27, 32), on ? coreL : hole); d.rotation.x = -Math.PI / 2; d.position.y = .01; o.add(d);
+        const post = mesh(new TT.CylinderGeometry(.06, .09, Y - .4, 10), glassM, 0, -(Y - .4) / 2, 0); post.castShadow = false; o.add(post);
+        if (on) { const h = mesh(new TT.CircleGeometry(.62, 32), haloL); h.rotation.x = -Math.PI / 2; h.position.y = -.03; o.add(h); }
+        g.add(o); });
+      // the pen: a glowing bead in a ring of light at the line's end
+      const [px, pz] = xz(pen);
+      const bead = mesh(new TT.SphereGeometry(.26, 24, 16), N(0xfff0f8), px, Y + .06, pz); bead.castShadow = false; g.add(bead);
+      const aura = mesh(new TT.SphereGeometry(.5, 24, 16), haloL, px, Y + .06, pz); aura.castShadow = false; g.add(aura);
+      const pr = mesh(new TT.TorusGeometry(.62, .06, 12, 48), N(LC, { transparent: true, opacity: .85 }), px, Y, pz); pr.rotation.x = -Math.PI / 2; pr.castShadow = false; g.add(pr);
       return g;
     },
     nobiru() {   // にょろろんアナゴン (2026-12-08: voxels, like its icon in icons3d.js): a night-aquarium tank built of little cubes, 8 to a cell —
@@ -1502,7 +1526,7 @@
     const loader = new TT.TextureLoader(), pic = (wg, id, x, y, w, h) => {
       wg.add(mesh(RB(w + .9, h + .9, .3), gold, x, y, .2));
       wg.add(mesh(new TT.PlaneGeometry(w, h), M({ color: 0xf3e9d2, roughness: .9, emissive: 0x7a6040 }), x, y, .37));
-      const t = loader.load('../images/atlas/' + id + '.webp?v=28'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
+      const t = loader.load('../images/atlas/' + id + '.webp?v=29'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
       wg.add(mesh(new TT.PlaneGeometry(w * .86, h * .86), new TT.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: PAINT_GLOW }), x, y, .39));   // (the glow stands in for the picture lamps)
     };
     pic(back, 'chess', -13, 8.6, 5.5, 5.5); pic(back, 'go', 13, 8.6, 5.5, 5.5);
