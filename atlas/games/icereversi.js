@@ -664,22 +664,39 @@
     const numTex = n => texOf('irCrkN2' + n, 256, 256, (x, w) => { x.font = '800 190px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
       const y = w / 2 + 10; x.shadowColor = 'rgba(0,20,40,.45)'; x.shadowBlur = 14; x.lineWidth = 22; x.strokeStyle = 'rgba(255,255,255,.95)'; x.strokeText(String(n), w / 2, y); x.shadowBlur = 0;
       x.fillStyle = '#123a63'; x.fillText(String(n), w / 2, y); });
-    const holeTex = v => texOf('irHole' + v, 256, 256, (x, w) => {
-      let sd = 311 + v * 57; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2, R0 = c * .84, n = 26, rim = [];
-      for (let i = 0; i < n; i++) rim.push(R0 * (.82 + r() * .2));
-      const P = (i, k) => { const a = i / n * Math.PI * 2; return [c + Math.cos(a) * rim[i % n] * k, c + Math.sin(a) * rim[i % n] * k]; };
-      const poly = k => { x.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = P(i, k); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.closePath(); };
-      // the broken ice around it: a frosted ring with shards, then the cut edge (pale, bluish down the ice's thickness), then the water
-      const g0 = x.createRadialGradient(c, c, R0 * .7, c, c, c); g0.addColorStop(0, 'rgba(255,255,255,.75)'); g0.addColorStop(.55, 'rgba(230,246,255,.35)'); g0.addColorStop(1, 'rgba(230,246,255,0)'); x.fillStyle = g0; x.fillRect(0, 0, w, w);
-      x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; for (let i = 0; i < 30; i++) { const a = r() * Math.PI * 2, r0 = R0 * (.95 + r() * .05), L = c * (.06 + r() * .12); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .25) * (r0 + L), c + Math.sin(a + (r() - .5) * .25) * (r0 + L)); x.stroke(); }
-      poly(1); x.fillStyle = '#cfeefc'; x.fill();
-      poly(.88); const g1 = x.createRadialGradient(c + c * .06, c + c * .08, R0 * .5, c, c, R0); g1.addColorStop(0, '#0f3a57'); g1.addColorStop(.75, '#2a7aa8'); g1.addColorStop(1, '#8fd0ef'); x.fillStyle = g1; x.fill();
-      poly(.74); const g2 = x.createRadialGradient(c, c, 0, c, c, R0 * .8); g2.addColorStop(0, '#04131f'); g2.addColorStop(.8, '#082436'); g2.addColorStop(1, '#14506f'); x.fillStyle = g2; x.fill();
-      // a glint of the sky on the water, two floating chips of ice
-      { const gg = x.createRadialGradient(c - R0 * .2, c - R0 * .25, 0, c - R0 * .2, c - R0 * .25, R0 * .4); gg.addColorStop(0, 'rgba(150,205,240,.2)'); gg.addColorStop(1, 'rgba(150,205,240,0)'); x.fillStyle = gg; x.fillRect(0, 0, w, w); }
-      for (let i = 0; i < 2; i++) { const a = r() * 6.28, d = R0 * (.25 + r() * .3), s = c * (.06 + r() * .05), px = c + Math.cos(a) * d, py = c + Math.sin(a) * d; x.fillStyle = 'rgba(220,242,255,.85)'; x.beginPath(); x.moveTo(px - s, py); x.lineTo(px - s * .2, py - s * .8); x.lineTo(px + s, py - s * .1); x.lineTo(px + s * .1, py + s * .7); x.closePath(); x.fill(); }
-      { const g3 = x.createRadialGradient(c, c, R0 * .78, c, c, R0 * 1.06); g3.addColorStop(0, 'rgba(255,255,255,0)'); g3.addColorStop(.6, 'rgba(255,255,255,.35)'); g3.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g3; x.fillRect(0, 0, w, w); }
-      const id = x.getImageData(0, 0, w, w), D = id.data; for (let o = 3; o < D.length; o += 4) if (D[o]) D[o] = Math.min(255, D[o] * (.8 + r() * .35)); x.putImageData(id, 0, 0);
+    // the hole (2026-12-09 ユーザー「この落とし穴もベクター感減らして」): no flat bands, no outline — a ragged break (fractal edge),
+    // the ice's thickness seen down its broken wall (light at the lip to dark green-blue under the water), plates of broken ice
+    // tilted round it, crushed ice and cracks running out, dark water with a soft sheen; soft layers drawn small and scaled up,
+    // and a grain over all of it
+    const holeTex = v => texOf('irHole2_' + v, 512, 512, (x, w) => {
+      let sd = 311 + v * 57; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2, R0 = c * .6;
+      // the break's edge: a fractal of the circle (big bites, then finer teeth)
+      const n = 120, rim = new Array(n).fill(1);
+      for (const [k, a] of [[5, .11], [9, .06], [17, .03], [31, .014]]) { const ph = r() * 6.28, ph2 = r() * 6.28; for (let i = 0; i < n; i++) { const t = i / n * 6.28; rim[i] += a * (Math.sin(t * k + ph) * .6 + Math.sin(t * (k + 2) + ph2) * .4) + a * .25 * (r() - .5); } }
+      const P = (i, k) => { const t = i / n * 6.28; return [c + Math.cos(t) * R0 * rim[i % n] * k, c + Math.sin(t) * R0 * rim[i % n] * k]; };
+      const path = (g, k) => { g.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = P(i, k); i ? g.lineTo(a, b) : g.moveTo(a, b); } g.closePath(); };
+      // 1. soft layers at a quarter: the crushed white round it, the shade of the depth
+      const s4 = document.createElement('canvas'); s4.width = s4.height = w / 4; const y = s4.getContext('2d'); y.scale(.25, .25);
+      { const g = y.createRadialGradient(c, c, R0 * .85, c, c, c * .98); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.4, 'rgba(235,247,255,.45)'); g.addColorStop(1, 'rgba(235,247,255,0)'); y.fillStyle = g; y.fillRect(0, 0, w, w); }
+      x.drawImage(s4, 0, 0, w, w);
+      // 2. broken plates of ice tilted round the hole (each a ragged quad, lit on one side) and cracks running out
+      x.lineCap = 'round';
+      for (let k = 0; k < 9; k++) { const t = r() * 6.28, d = R0 * (1.02 + r() * .22), z = R0 * (.12 + r() * .14), px = c + Math.cos(t) * d, py = c + Math.sin(t) * d, a0 = t + (r() - .5);
+        x.fillStyle = `rgba(${215 + r() * 30 | 0},${238 + r() * 15 | 0},255,${.35 + r() * .35})`; x.beginPath(); for (let q = 0; q < 5; q++) { const aa = a0 + q / 5 * 6.28 + (r() - .5) * .6, rr = z * (.6 + r() * .6); q ? x.lineTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr * .7) : x.moveTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr * .7); } x.closePath(); x.fill(); }
+      for (let k = 0; k < 10; k++) { const t = r() * 6.28; let px = c + Math.cos(t) * R0, py = c + Math.sin(t) * R0, aa = t; const L = R0 * (.25 + r() * .55), m = 8;
+        for (let q = 0; q < m; q++) { aa += (r() - .5) * .35; const nx = px + Math.cos(aa) * L / m, ny = py + Math.sin(aa) * L / m; x.strokeStyle = `rgba(255,255,255,${(.75 - q / m * .6) * (.5 + r() * .5)})`; x.lineWidth = Math.max(.6, 3 * (1 - q / m) * (.5 + r())); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; } }
+      // 3. the broken wall: the ice's thickness seen from above, bright at the lip, greener and darker down to the water
+      path(x, 1); const gw = x.createRadialGradient(c, c, R0 * .78, c, c, R0 * 1.12); gw.addColorStop(0, '#0b3a4f'); gw.addColorStop(.3, '#2a86ad'); gw.addColorStop(.7, '#a9e2f5'); gw.addColorStop(1, '#f4fcff'); x.fillStyle = gw; x.fill();
+      // 4. the water: dark, deeper at the middle, a soft sheen of the sky off one side, a slush ring at its edge
+      x.save(); path(x, .84); x.clip();
+      const g2 = x.createRadialGradient(c + R0 * .1, c + R0 * .12, 0, c, c, R0 * .9); g2.addColorStop(0, '#020c14'); g2.addColorStop(.7, '#061d2c'); g2.addColorStop(1, '#0e3d55'); x.fillStyle = g2; x.fillRect(0, 0, w, w);
+      { const gg = x.createRadialGradient(c - R0 * .28, c - R0 * .3, 0, c - R0 * .28, c - R0 * .3, R0 * .55); gg.addColorStop(0, 'rgba(140,200,235,.22)'); gg.addColorStop(1, 'rgba(140,200,235,0)'); x.fillStyle = gg; x.fillRect(0, 0, w, w); }
+      for (let k = 0; k < 70; k++) { const t = r() * 6.28, d = R0 * (.7 + r() * .16), z = 1 + r() * 4; x.fillStyle = `rgba(220,240,255,${.15 + r() * .3})`; x.beginPath(); x.ellipse(c + Math.cos(t) * d, c + Math.sin(t) * d, z, z * .6, t, 0, 6.28); x.fill(); }
+      x.restore();
+      // 5. the grain: every pixel shaken a little (the bands and the edges lose their clean lines)
+      const id = x.getImageData(0, 0, w, w), D = id.data;
+      for (let o = 0; o < D.length; o += 4) { if (!D[o + 3]) continue; const f = .9 + r() * .2; D[o] = Math.min(255, D[o] * f); D[o + 1] = Math.min(255, D[o + 1] * f); D[o + 2] = Math.min(255, D[o + 2] * f); D[o + 3] = Math.min(255, D[o + 3] * (.9 + r() * .15)); }
+      x.putImageData(id, 0, 0);
     });
     const GEO_DEC = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
     function iceMarks(crack, animate) {
@@ -691,7 +708,7 @@
         if (!lv) continue;
         const v = (q * 7 + 3) % CRK_V, hole = lv >= C;
         const mat = new TH.MeshBasicMaterial({ map: hole ? holeTex(v) : crackTex(lv, v), transparent: true, opacity: hole ? 1 : .92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
-        const m = new TH.Mesh(GEO_DEC, mat), [a, b] = wx(E.cellX(q), E.cellY(q)), sz = (hole ? 2 * E.HOLE_R * 1.32 : .98) * K;
+        const m = new TH.Mesh(GEO_DEC, mat), [a, b] = wx(E.cellX(q), E.cellY(q)), sz = (hole ? 2 * E.HOLE_R * 1.85 : .98) * K;
         m.position.set(a, Y + (hole ? .003 : .002), b); m.rotation.y = v * 1.57 + q; m.renderOrder = hole ? 2 : 1; board.add(m); marks[q] = { m, lv };
         if (!hole) {   // (the count, big and faint, over the disc on the cell too: drawn last, no depth test — 2026-12-09 ユーザー「半透明の数字は石の上に表示」)
           const nm = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: numTex(C - lv), transparent: true, opacity: .82, depthWrite: false, depthTest: false, toneMapped: false }));
