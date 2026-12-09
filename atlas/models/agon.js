@@ -1,5 +1,6 @@
 /* =====================================================================
-   Agon (Queen's Guard, London 1842) on the 3D table — two boards from the 2D page's own art
+   Agon (Queen's Guard, London 1842) on the 3D table — six boards and six sets of pieces (2026-12-10: the four historical /
+   premium ones added to the first two; boards and pieces picked apart — Table3D.BOARDS.agon / PIECES.agon)
    (agon/tools/gen_art.py writes agon/img/3d-<look>-c|n|r.webp: the unlit colours, a normal map of
    its height field, roughness / metalness):
      'folk'       an American folk-art panel: milk paint on one thick pine board, a hundred years of
@@ -11,9 +12,22 @@
                   old varnish, laid in a polished mahogany board with a moulded edge, gilt rules,
                   corner fleurons and the gilt hexagram on the green throne. Pieces: turned bone and
                   ebony discs with lathe rings, hexagonal queens with a carved crown (bone inlay on ebony).
+     'pietra'     Florence, 17th c.: a pietra dura table top — Belgian black marble, every cell a slice of hardstone, gilt-bronze
+                  fillets, hardstone flower sprays; an ebony frame with a gilt bead
+     'tunbridge'  Tunbridge Wells, 1840s: rosewood, parquetry cells of English woods, holly / ebony stringing, a tessellated mosaic
+                  border of roses (end-grain tesserae) and a mosaic rose on the throne
+     'malachite'  St Petersburg, 19th c.: Russian-mosaic malachite with rhodonite rings and a lapis throne, a gilt-bronze laurel
+                  band, palmettes and a beaded rim; gilt bun feet
+     'guilloche'  a court jeweller's, c. 1900: translucent enamel over engine-turned gold (royal blue / oyster rings), a ruby throne
+                  with rose-cut diamonds, seed pearls round the field, chased-gold wreaths; gold ball feet
+   (agon/tools/gen_art_lux.py: img/3d-<look>-c|n|r.webp, the sides 3d-<look>-s|sn|sr.webp)
+   Sets: 'bone' (bone / ebony, the Victorian board's), 'folk' (milk paint, the folk board's), and with faces from
+   agon/tools/gen_art_lux_pc.py (img/3p-<set>-<1|2>-<g|q>-c|n|r.webp): 'onyx' (white / black onyx, a pietra dura flower, gold
+   crowns), 'mosaic' (holly / rosewood, a Tunbridge mosaic rose; mosaic crowns), 'ormolu' (gilt / patinated bronze, a malachite
+   cabochon, gilt crowns), 'enamel' (oyster / midnight-blue guilloché enamel in gold, seed pearls, gold crowns)
    Registers into Table3D:
      Table3D.MODELS.agon(live)   the Victorian board (+ a game in progress unless live)
-     Table3D.agon = { board(look), piece(look, kind), B, R }
+     Table3D.agon = { board(look), piece(set, kind), LOOKS, SETS, B, R }
      userData: { look, B, top, pt(x, y) → [x, z] (hex units: x right, y down, 0,0 = the throne), piece(kind) }
    Units: one hex step (centre to centre) is 1.0; the board is 12.8 square (the 2D picture, 80 px a step).
    ===================================================================== */
@@ -24,6 +38,13 @@
   const SZ = v => Math.round(v * (X.texScale ? X.texScale() : 1));
   const LO = () => !!(X.coarse || X.lite);
   const B = 12.8, R = .42, QR = .46, GH = .15, QH = .19;
+  const LOOKS = ['victorian', 'folk', 'pietra', 'tunbridge', 'malachite', 'guilloche'], SETS = ['bone', 'folk', 'onyx', 'mosaic', 'ormolu', 'enamel'];
+  const lookOk = k => LOOKS.includes(k) ? k : 'victorian', setOk = k => SETS.includes(k) ? k : 'bone';
+  // the slab of each board: thickness, the bevel of its edge, the corner radius, the feet under it (0: none)
+  const SLAB = { victorian: [.5, .11, .18, 0], folk: [.6, .05, 0, 0], pietra: [.62, .1, .14, 0], tunbridge: [.5, .1, .2, 0], malachite: [.5, .07, .26, .2], guilloche: [.42, .06, .3, .18] };
+  // the set a board brings when no set was ever picked (the first two boards had their own pieces)
+  const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', tunbridge: 'mosaic', malachite: 'ormolu', guilloche: 'enamel' };
+  const curSet = look => { try { const P = X.PIECES && X.PIECES.agon; if (P) return P.get(); } catch (e) {} return SET_OF[look] || 'bone'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../agon/img/', s).href; } catch (e) {} return '../agon/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -81,8 +102,8 @@
   function outline(look) {
     const TT = T(), sh = new TT.Shape(), h = B / 2;
     if (look !== 'folk') {
-      const a = h - .18; sh.moveTo(-a, -h); sh.lineTo(a, -h); sh.absarc(a, -a, .18, -Math.PI / 2, 0, false); sh.lineTo(h, a); sh.absarc(a, a, .18, 0, Math.PI / 2, false);
-      sh.lineTo(-a, h); sh.absarc(-a, a, .18, Math.PI / 2, Math.PI, false); sh.lineTo(-h, -a); sh.absarc(-a, -a, .18, Math.PI, Math.PI * 1.5, false);
+      const cr = SLAB[look][2], a = h - cr; sh.moveTo(-a, -h); sh.lineTo(a, -h); sh.absarc(a, -a, cr, -Math.PI / 2, 0, false); sh.lineTo(h, a); sh.absarc(a, a, cr, 0, Math.PI / 2, false);
+      sh.lineTo(-a, h); sh.absarc(-a, a, cr, Math.PI / 2, Math.PI, false); sh.lineTo(-h, -a); sh.absarc(-a, -a, cr, Math.PI, Math.PI * 1.5, false);
       return sh;
     }
     const rr = rnd(77), step = LO() ? .14 : .07, pts = [];
@@ -111,7 +132,7 @@
   }
   // the slab, split in two meshes: the top (the flat face and the upper, rounded part of the edge: the 2D picture) and the sides
   function slabGeos(look) {
-    const TT = T(), folk = look === 'folk', TH = folk ? .6 : .5, bv = folk ? .05 : .11;
+    const TT = T(), folk = look === 'folk', TH = SLAB[look][0], bv = SLAB[look][1];
     const g0 = new TT.ExtrudeGeometry(outline(look), { depth: TH - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv - .004, bevelSegments: folk ? (LO() ? 2 : 3) : (LO() ? 3 : 6), curveSegments: LO() ? 4 : 8, steps: 1 });
     g0.rotateX(-Math.PI / 2); g0.translate(0, bv, 0);
     const k = (B - .004) / (B + 2 * (bv - .004)); g0.scale(k, 1, k);
@@ -145,17 +166,42 @@
     }
     N.set(out); g.attributes.normal.needsUpdate = true;
   }
+  // the four boards of 2026-12-10: their sides baked too (3d-<look>-s: colour, -sn: normal map, -sr: roughness / metalness)
+  const smaps = {};
+  function sideMaps(look) {
+    if (smaps[look]) return smaps[look];
+    const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
+    return (smaps[look] = { c: ld('s', true), n: ld('sn'), r: ld('sr') });
+  }
+  // feet: gilt-bronze buns (malachite) / gold balls on a collar (guilloche)
+  function footGeo(look, h) {
+    const key = gkey('foot-' + look); if (geos[key]) return geos[key];
+    const TT = T(), p = look === 'malachite'
+      ? [[0, 0], [.2, 0], [.27, .03], [.3, .08], [.28, .13], [.22, .16], [.24, .175], [.3, .19], [.3, h]]
+      : [[0, 0], [.08, .004], [.15, .03], [.18, .07], [.17, .11], [.12, .14], [.15, .155], [.22, .165], [.22, h]];
+    const g = new TT.LatheGeometry(p.map(([a, b]) => new TT.Vector2(a, b)), LO() ? 16 : 28); if (X.share) X.share(g); return (geos[key] = g);
+  }
   function board(look) {
-    look = look === 'folk' ? 'folk' : 'victorian';
-    const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk';
-    const { topG, sideG, TH } = slabGeos(look);
-    const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: folk ? .7 : 1.15 },
-      folk ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
-    const sideM = mat('side-' + look, () => phys(folk ? { map: sideTex(look), roughness: .86, metalness: 0, color: 0xffffff, envMapIntensity: .6 } : { map: sideTex(look), roughness: .3, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, color: 0xffffff, envMapIntensity: 1.1 }));
+    look = lookOk(look);
+    const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk', old = look === 'folk' || look === 'victorian';
+    const { topG, sideG, TH } = slabGeos(look), FH = SLAB[look][3];
+    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], malachite: [1.0, .45, .08, 1.2], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
+    const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff },
+      old ? { normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), envMapIntensity: folk ? .7 : 1.15 } : { normalScale: new TT.Vector2(TOP[look][0], TOP[look][0]), envMapIntensity: TOP[look][3], clearcoat: TOP[look][1], clearcoatRoughness: TOP[look][2] },
+      folk || !old ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
+    let sideM;
+    if (old) sideM = mat('side-' + look, () => phys(folk ? { map: sideTex(look), roughness: .86, metalness: 0, color: 0xffffff, envMapIntensity: .6 } : { map: sideTex(look), roughness: .3, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, color: 0xffffff, envMapIntensity: 1.1 }));
+    else sideM = mat('side-' + look, () => { const sm = sideMaps(look); return phys({ map: sm.c, normalMap: sm.n, roughnessMap: sm.r, metalnessMap: sm.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.15, clearcoat: look === 'tunbridge' ? .4 : .2, clearcoatRoughness: .2 }); });
     const top = new TT.Mesh(topG, topM), side = new TT.Mesh(sideG, sideM);
     top.castShadow = top.receiveShadow = side.castShadow = side.receiveShadow = true;
+    top.position.y = side.position.y = FH;
     g.add(top, side);
-    g.userData = { look, B, top: TH + .002, pt: (x, y) => [x, y], piece: kind => piece(look, kind) };
+    if (FH) {
+      const fm = mat('foot-' + look, () => phys({ color: look === 'malachite' ? '#d9b260' : '#e8c878', roughness: .3, metalness: 1, envMapIntensity: 1.2 })), o = B / 2 - .55;
+      for (const [x, z] of [[-o, -o], [o, -o], [-o, o], [o, o]]) { const f = new TT.Mesh(footGeo(look, FH + .02), fm); f.position.set(x, 0, z); f.castShadow = true; f.receiveShadow = true; g.add(f); }
+    }
+    g.userData = { look, B, top: FH + TH + .002, pt: (x, y) => [x, y], piece: kind => piece(curSet(look), kind) };
     return g;
   }
 
@@ -238,11 +284,45 @@
       const rim = g.createRadialGradient(c, c, W * .38, c, c, W * .5); rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, side === 1 ? 'rgba(120,85,45,.55)' : 'rgba(150,110,60,.4)'); g.fillStyle = rim; g.fillRect(0, 0, W, W);
     });
   }
-  function pieceMats(look, side) {
+  // the premium sets' faces (agon/tools/gen_art_lux_pc.py): colour, normal map, roughness / metalness
+  const fmaps = {};
+  function faceMaps(set, side, q) {
+    const key = set + side + q; if (fmaps[key]) return fmaps[key];
+    const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
+  }
+  // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
+  function bandTex(key, a, b, k) {
+    return X.canvasTex(key, SZ(256), SZ(256), (g, W, H) => {
+      const img = g.createImageData(W, H), d = img.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const u = x / W, v = y / H, w = NZ(u * 4, v * 3, 3) * 2.2, t = Math.pow(.5 + .5 * Math.sin((v * 9 + w) * Math.PI), 3) * k + NZ(u * 20, v * 20, 2) * .15;
+        const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = a[c] + (b[c] - a[c]) * Math.min(1, t); d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    });
+  }
+  function pieceMats(set, side) {
     const TT = T();
-    if (look === 'folk') {
+    if (set === 'folk') {
       const body = mat('fb' + side, () => phys({ color: side === 1 ? '#d9c9a2' : '#221e1a', roughness: .82, metalness: 0, envMapIntensity: .6 }));
       return { body, face: q => mat('ff' + side + q, () => { const m = phys({ map: folkFace(side, q), color: 0xffffff, roughness: .8, metalness: 0, envMapIntensity: .6 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; }), crown: null };   // (painted faces drawn in front: no flicker from afar)
+    }
+    if (set !== 'bone') {
+      const L1 = side === 1;
+      const BODY = {
+        onyx: () => phys(L1 ? { map: bandTex('agOnyx1', [236, 231, 220], [250, 247, 240], .8), color: 0xffffff, roughness: .12, metalness: 0, clearcoat: .8, clearcoatRoughness: .06, envMapIntensity: 1.1 }
+          : { map: bandTex('agOnyx2', [10, 10, 12], [34, 32, 38], .8), color: 0xffffff, roughness: .1, metalness: 0, clearcoat: .9, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
+        mosaic: () => phys(L1 ? { map: grainTex('agHolly', [242, 236, 222], [222, 212, 190], 1.6), color: 0xffffff, roughness: .32, metalness: 0, clearcoat: .45, clearcoatRoughness: .2, envMapIntensity: 1.0 }
+          : { map: grainTex('agRosewood', [70, 28, 18], [28, 10, 6], 2.0), color: 0xffffff, roughness: .3, metalness: 0, clearcoat: .55, clearcoatRoughness: .18, envMapIntensity: 1.05 }),
+        ormolu: () => phys(L1 ? { color: '#dcb35a', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { color: '#3a2a1e', roughness: .42, metalness: .6, envMapIntensity: 1.1 }),
+        enamel: () => phys({ color: '#e4c072', roughness: .2, metalness: 1, envMapIntensity: 1.3 }),
+      };
+      const body = mat(set + 'B' + side, BODY[set]);
+      const face = q => mat(set + 'F' + side + q, () => { const f = faceMaps(set, side, q); const m = phys({ map: f.c, normalMap: f.n, normalScale: new TT.Vector2(.8, .8), roughnessMap: f.r, metalnessMap: f.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.2, clearcoat: set === 'enamel' || set === 'onyx' ? .8 : .2, clearcoatRoughness: .05 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; });
+      const crown = set === 'mosaic' ? null : mat('crownG' + set, () => phys({ color: set === 'enamel' ? '#f0cf7a' : '#e2bb62', roughness: .22, metalness: 1, envMapIntensity: 1.35 }));
+      return { body, face, crown };
     }
     const bone = () => phys({ map: grainTex('agBone', [233, 222, 196], [204, 188, 156], 2.2), color: 0xffffff, roughness: .36, metalness: 0, clearcoat: .35, clearcoatRoughness: .3, envMapIntensity: 1.05 });
     const ebony = () => phys({ map: grainTex('agEbony', [30, 25, 22], [58, 44, 34], 1.6), color: 0xffffff, roughness: .26, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, envMapIntensity: 1.1 });
@@ -252,32 +332,32 @@
     return { body, face: null, crown };
   }
   // kind: 1 White guard, 2 White queen, 3 Black guard, 4 Black queen (agon/app.js)
-  function piece(look, kind) {
-    look = look === 'folk' ? 'folk' : 'victorian';
-    const TT = T(), g = new TT.Group(), side = kind <= 2 ? 1 : 2, queen = kind === 2 || kind === 4, M = pieceMats(look, side), folk = look === 'folk';
+  function piece(set, kind) {
+    set = setOk(set === 'victorian' ? 'bone' : set);   // (the first boards' names were their sets' too)
+    const TT = T(), g = new TT.Group(), side = kind <= 2 ? 1 : 2, queen = kind === 2 || kind === 4, M = pieceMats(set, side), faced = !!M.face, turned = set === 'bone';
     const h = queen ? QH : GH;
     if (queen) {
-      const body = new TT.Mesh(queenGeo(), folk ? [M.face(true), M.body] : M.body); body.castShadow = body.receiveShadow = true; g.add(body);
-      if (!folk) { const cr = new TT.Mesh(crownGeo(), M.crown); cr.position.y = QH; cr.castShadow = true; g.add(cr); }
+      const body = new TT.Mesh(queenGeo(), faced ? [M.face(true), M.body] : M.body); body.castShadow = body.receiveShadow = true; g.add(body);
+      if (M.crown) { const cr = new TT.Mesh(crownGeo(), M.crown); cr.position.y = QH; cr.castShadow = true; g.add(cr); }
     } else {
-      const body = new TT.Mesh(guardGeo(!folk), M.body); body.castShadow = body.receiveShadow = true; g.add(body);
-      if (folk) { const f = new TT.Mesh(faceGeo(), M.face(false)); f.position.y = GH + .009; f.receiveShadow = true; g.add(f); }
+      const body = new TT.Mesh(guardGeo(turned), M.body); body.castShadow = body.receiveShadow = true; g.add(body);
+      if (faced) { const f = new TT.Mesh(faceGeo(), M.face(false)); f.position.y = GH + .009; f.receiveShadow = true; g.add(f); }
     }
     g.userData = { kind, side, queen, h };
     return g;
   }
 
   X.MODELS.agon = function (live) {
-    const look = !live && X.BOARDS && X.BOARDS.agon ? X.BOARDS.agon.get() : 'victorian';   // the showcase: the chosen 3D board
+    const look = X.BOARDS && X.BOARDS.agon ? X.BOARDS.agon.get() : 'victorian', set = curSet(look);   // the chosen 3D board (and pieces)
     const g = board(look), U = g.userData, Y = U.top;
     if (live) return g;
     // a game in progress: White's queen near the throne with guards gathering, Black closing in
     const XC = (q, r) => [q + r / 2, r * Math.sqrt(3) / 2];
-    const put = (q, r, kind) => { const p = piece(look, kind), [x, z] = XC(q, r); p.position.set(x, Y, z); g.add(p); const sh = X.contact(R * .95, .5); sh.position.set(x, Y + .001, z); g.add(sh); };
+    const put = (q, r, kind) => { const p = piece(set, kind), [x, z] = XC(q, r); p.position.set(x, Y, z); g.add(p); const sh = X.contact(R * .95, .5); sh.position.set(x, Y + .001, z); g.add(sh); };
     put(1, -1, 2); put(0, -1, 1); put(2, -1, 1); put(1, 0, 1); put(-2, 3, 1); put(4, -5, 1); put(-5, 2, 1);
     put(-1, 0, 4); put(0, 1, 3); put(2, -2, 3); put(-2, 1, 3); put(3, 1, 3); put(-4, 0, 3); put(1, 3, 3);
     g.scale.setScalar(.74);
     return g;
   };
-  X.agon = { board, piece, B, R, QR, GH, QH };
+  X.agon = { board, piece, LOOKS, SETS, SET_OF, B, R, QR, GH, QH };
 })();

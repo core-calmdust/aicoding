@@ -2,10 +2,10 @@
    Agon — portal skin (agon/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, online,
    lessons, openings, puzzles, review / analysis, the coach…). This file:
-     • draws one of two 3D boards (atlas/models/agon.js), picked in the new-game dialog's design tab:
-         – the American folk-art panel (worn milk paint on a split, knocked pine board) with milk-painted pieces
-         – the 1842 London parlour board (lithographed field in polished mahogany, gilt) with bone and ebony
-       or the page's own 2D boards (any 2D board tile = the plain 2D page in the portal frame).
+     • draws one of six 3D boards with one of six sets of pieces (atlas/models/agon.js; Table3D.BOARDS / PIECES.agon), picked
+       in the new-game dialog's design tab (「3D盤」「3D駒」, 2026-12-10): the 1842 London parlour board, the American folk-art
+       panel, pietra dura, Tunbridge ware, malachite & ormolu, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
+       mosaic, ormolu & malachite, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
        The camera is aligned to the DOM board, which stays on top (transparent) for taps, the targets,
        the red "to relocate" rings, arrows, hints and labels; the side plates sit above / below the slab
      • mirrors the page's pieces (syncPieces / animateMove) into turned discs and hexagonal queens:
@@ -20,9 +20,10 @@
   if (!THREE || !T3 || !A3 || !E || !window.AtlasSkin || typeof window.syncPieces !== 'function' || typeof window.animateMove !== 'function') return;
   const boardDom = document.getElementById('board'), piecesDom = document.getElementById('pieces'), de = document.documentElement;
   const LK = 'atlas-agon-look';
-  let look = 'victorian'; try { const v = localStorage.getItem(LK); if (v === 'folk' || v === 'victorian' || v === '2d') look = v; } catch (e) {}
+  const LOOKS = A3.LOOKS || ['victorian', 'folk'];
+  let look = 'victorian'; try { const v = localStorage.getItem(LK); if (LOOKS.includes(v) || v === '2d') look = v; } catch (e) {}
   let last3 = look === '2d' ? 'victorian' : look;
-  try { const v = localStorage.getItem(LK + '3'); if (v === 'folk' || v === 'victorian') last3 = look === '2d' ? v : look; } catch (e) {}
+  try { const v = localStorage.getItem(LK + '3'); if (LOOKS.includes(v)) last3 = look === '2d' ? v : look; } catch (e) {}
   let root = A3.board(last3), U = root.userData, Y = U.top;
 
   /* ---------- page: the DOM board's pictures become invisible (taps, rings and marks stay) ---------- */
@@ -44,13 +45,11 @@ html.atlas-agon3 .reserve .rsv-plate{background:rgba(255,250,238,.9)!important;c
 html.atlas-agon3 .reserve .rsv-plate b{color:#2b1a0e!important}
 html.atlas-agon3 .reserve .rsv-plate .rsv-w{color:#6b4a2a!important}
 html.atlas-agon3 .reserve .rsv-plate .rsv-w.hot{color:#c7362a!important}
-#bdRow.ag3row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-#bdRow button.ag3{position:relative}
-#bdRow button.ag3 img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;box-shadow:0 3px 6px rgba(60,30,10,.3)}
-#bdRow button.ag3::after{content:'3D';position:absolute;top:8px;inset-inline-start:8px;padding:1px 7px;border-radius:99px;background:linear-gradient(180deg,#ffcf5c,#e09a00);color:#fff;font:900 10.5px/1.5 'Fredoka',system-ui,sans-serif;letter-spacing:.06em;box-shadow:0 2px 0 #b97a00;pointer-events:none}
-html.atlas-agon3 .ag3note{margin:8px 0 0;padding:12px 14px;border-radius:14px;background:#fbf3e2;border:2px solid #ecd9b4;font-size:13px;line-height:1.6;color:#5a4330}
-html:not(.atlas-agon3) .ag3note{display:none!important}
-html.atlas-agon3 .ag3note b{display:block;font-size:14px;color:#7a3a1c;margin-bottom:2px}
+html.atlas-skin #f3D{margin:12px 0 0;padding:10px 12px 12px;border-radius:14px;background:#f6f1e4;border:2px solid #e2cf9e}
+html.atlas-skin #f3D > label{display:block;font-weight:700;font-size:13px;color:#7a5a1c;margin:0 0 8px}
+html.atlas-skin #f3D > label.pc3l{margin-top:12px}
+html.atlas-skin #f3D .bdrow button img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px}
+html.atlas-skin #f3D .bdrow.pc3 button img{aspect-ratio:3/2;background:radial-gradient(80% 80% at 50% 40%,#6a5e52,#2a231d);padding:4%;box-sizing:border-box}
 `;
   document.head.appendChild(st);
 
@@ -84,49 +83,44 @@ html.atlas-agon3 .ag3note b{display:block;font-size:14px;color:#7a3a1c;margin-bo
     const chk = () => { const r = boardDom.getBoundingClientRect(), k = Math.round(r.left) + ',' + Math.round(r.top + scrollY) + ',' + Math.round(r.width); if (k !== lastK) { lastK = k; dispatchEvent(new Event('resize')); } };
     if (app && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(chk)).observe(app); setTimeout(chk, 3000); setTimeout(chk, 6000); }
 
-  /* ---------- the design tab: two 3D boards first, then the page's own 2D boards ---------- */
-  const LBL = {
-    folk: { ja: ['3D 民藝盤', 'ミルクペイントの松板・使い込み'], en: ['3D folk-art board', 'Milk paint on pine, well worn'], zh: ['3D 民间彩绘盘', '松木乳漆·久经使用'], ko: ['3D 민예 판', '소나무 우유 페인트·오래 쓴'], es: ['Tablero folk 3D', 'Pintura de leche sobre pino, muy usado'], fr: ['Plateau folk 3D', 'Peinture au lait sur pin, très usé'], pt: ['Tabuleiro folk 3D', 'Tinta de leite sobre pinho, bem gasto'], de: ['Volkskunst-Brett 3D', 'Milchfarbe auf Kiefer, abgegriffen'], hi: ['3D लोक-कला बोर्ड', 'चीड़ पर मिल्क पेंट, खूब घिसा'], ar: ['رقعة شعبية ثلاثية الأبعاد', 'طلاء حليبي على خشب الصنوبر، مستعملة كثيرًا'], ru: ['3D: народная доска', 'Молочная краска на сосне, потёртая'], 'zh-TW': ['3D 民藝棋盤', '牛奶漆松木板・使用痕跡'], id: ['Papan 3D seni rakyat', 'Cat susu di kayu pinus, sudah usang'], tr: ['3D halk sanatı tahtası', 'Çam üzerine süt boyası, eskimiş'] },
-    victorian: { ja: ['3D ヴィクトリア盤', '1842年ロンドン・マホガニーと金'], en: ['3D Victorian board', 'London 1842: mahogany and gilt'], zh: ['3D 维多利亚盘', '1842年伦敦·桃花心木与金饰'], ko: ['3D 빅토리아 판', '1842년 런던·마호가니와 금박'], es: ['Tablero victoriano 3D', 'Londres 1842: caoba y dorado'], fr: ['Plateau victorien 3D', 'Londres 1842 : acajou et dorure'], pt: ['Tabuleiro vitoriano 3D', 'Londres 1842: mogno e dourado'], de: ['Viktorianisches Brett 3D', 'London 1842: Mahagoni und Gold'], hi: ['3D विक्टोरियन बोर्ड', 'लंदन 1842: महोगनी और सोना'], ar: ['رقعة فيكتورية ثلاثية الأبعاد', 'لندن 1842: ماهوجني وتذهيب'], ru: ['3D: викторианская доска', 'Лондон, 1842: красное дерево и позолота'], 'zh-TW': ['3D 維多利亞棋盤', '1842年倫敦・桃花心木與鍍金'], id: ['Papan 3D Victoria', 'London 1842: mahoni dan sepuhan emas'], tr: ['3D Viktorya tahtası', 'Londra 1842: maun ve yaldız'] },
-  };
-  const NOTE = {
-    ja: ['3D盤の駒', '民藝盤はミルクペイントの木駒（クリームに赤・黒にからし色）、ヴィクトリア盤は骨と黒檀の駒で表示します。女王は六角形の駒です。'],
-    en: ['Pieces on the 3D boards', 'The folk-art board uses milk-painted wooden pieces (cream with red, black with mustard), the Victorian board bone and ebony. Queens are the hexagonal pieces.'],
-    zh: ['3D棋盘的棋子', '民间彩绘盘使用乳漆木棋子（米色配红、黑色配芥黄），维多利亚盘使用骨与乌木棋子。六角形的是女王。'],
-    ko: ['3D 판의 말', '민예 판은 우유 페인트 나무 말(크림에 빨강, 검정에 겨자색), 빅토리아 판은 뼈와 흑단 말입니다. 육각형 말이 여왕입니다.'],
-    es: ['Piezas de los tableros 3D', 'El tablero folk usa piezas de madera pintadas (crema con rojo, negro con mostaza); el victoriano, hueso y ébano. Las reinas son las piezas hexagonales.'],
-    fr: ['Pièces des plateaux 3D', 'Le plateau folk a des pièces en bois peintes (crème et rouge, noir et moutarde), le victorien des pièces en os et ébène. Les reines sont hexagonales.'],
-    pt: ['Peças dos tabuleiros 3D', 'O tabuleiro folk usa peças de madeira pintadas (creme com vermelho, preto com mostarda); o vitoriano, osso e ébano. As rainhas são as peças hexagonais.'],
-    de: ['Steine der 3D-Bretter', 'Das Volkskunst-Brett hat bemalte Holzsteine (Creme mit Rot, Schwarz mit Senfgelb), das viktorianische Bein und Ebenholz. Die Königinnen sind sechseckig.'],
-    hi: ['3D बोर्ड के मोहरे', 'लोक-कला बोर्ड पर रंगे लकड़ी के मोहरे (क्रीम पर लाल, काले पर सरसों), विक्टोरियन पर हड्डी और आबनूस। षट्कोण मोहरे रानियाँ हैं।'],
-    ar: ['قطع الرقعتين ثلاثيتي الأبعاد', 'الرقعة الشعبية بقطع خشبية مطلية (كريمي مع أحمر، أسود مع خردلي)، والفيكتورية بقطع من العظم والأبنوس. الملكات هي القطع السداسية.'],
-    ru: ['Фишки на 3D-досках', 'На народной доске — деревянные фишки на молочной краске (кремовые с красным, чёрные с горчичным), на викторианской — кость и эбен. Королевы — шестиугольные фишки.'],
-    'zh-TW': ['3D棋盤的棋子', '民藝棋盤使用牛奶漆木棋子（奶油色配紅、黑色配芥末黃），維多利亞棋盤使用骨與烏木棋子。六角形的棋子是女王。'],
-    id: ['Bidak di papan 3D', 'Papan seni rakyat memakai bidak kayu bercat susu (krem dengan merah, hitam dengan mustard), papan Victoria memakai tulang dan eboni. Ratu adalah bidak heksagon.'],
-    tr: ['3D tahtalardaki taşlar', 'Halk sanatı tahtasında süt boyalı ahşap taşlar (kırmızılı krem, hardallı siyah), Viktorya tahtasında kemik ve abanoz kullanılır. Kraliçeler altıgen taşlardır.'],
-  };
+  /* ---------- the new-game dialog: 「3D盤」 (six boards) and 「3D駒」 (six sets) under the page's own 2D boards (as checkers; 2026-12-10)
+     — picking a 2D board shows the plain 2D page ---------- */
+  const T3L = { ja: '3D盤', en: '3D boards', zh: '3D棋盘', ko: '3D 판', es: 'Tableros 3D', fr: 'Plateaux 3D', pt: 'Tabuleiros 3D', de: '3D-Bretter', hi: '3D बोर्ड', ar: 'رقع ثلاثية الأبعاد', ru: '3D-доски', 'zh-TW': '3D棋盤', id: 'Papan 3D', tr: '3D tahtalar' };
+  const P3L = { ja: '3D駒', en: '3D pieces', zh: '3D棋子', ko: '3D 말', es: 'Piezas 3D', fr: 'Pièces 3D', pt: 'Peças 3D', de: '3D-Steine', hi: '3D मोहरे', ar: 'قطع ثلاثية الأبعاد', ru: '3D-фишки', 'zh-TW': '3D棋子', id: 'Bidak 3D', tr: '3D taşlar' };
   const lang = () => (l => /^zh-(tw|hk|mo|hant)/i.test(l) ? 'zh-TW' : String(l).slice(0, 2))((document.getElementById('langSel') || {}).value || document.documentElement.lang || 'ja');
+  const PS = () => T3.PIECES && T3.PIECES.agon;
+  let f3 = null;
   function paintRow() {
-    const row = document.getElementById('bdRow'); if (!row) return;
-    row.classList.add('ag3row');
-    ['victorian', 'folk'].reverse().forEach(k => {
-      let b = row.querySelector(`button[data-a3="${k}"]`);
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ag3'; b.dataset.a3 = k; }
-      if (row.firstElementChild !== b && !(k === 'folk' && row.firstElementChild && row.firstElementChild.dataset.a3 === 'victorian' && row.children[1] === b)) row.prepend(b);
-      const L = LBL[k][lang()] || LBL[k].en, on = look === k;
-      b.innerHTML = `<img src="img/bd-${k}.webp" alt="" draggable="false"><span></span>`;
-      const sp = b.querySelector('span'); sp.textContent = L[0]; const sm = document.createElement('small'); sm.textContent = L[1]; sp.appendChild(sm);
-      b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on));
+    const P = PS(); if (!f3) return;
+    const l = lang(), on = look !== '2d', cs = P ? P.get() : '';
+    const [lb, lp] = f3.querySelectorAll('label'); lb.textContent = T3L[l] || T3L.en; lp.textContent = P3L[l] || P3L.en;
+    const [row, prow] = f3.querySelectorAll('.bdrow');
+    if (!row.children.length) LOOKS.forEach(k => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.look = k;
+      const im = document.createElement('img'); im.src = T3.boardIcon ? T3.boardIcon('agon', k) : ''; im.alt = ''; im.draggable = false;
+      bt.append(im, document.createElement('span')); bt.onclick = () => setLook(k); row.appendChild(bt);
     });
-    // order: victorian, folk, then the 2D boards
-    const v = row.querySelector('button[data-a3="victorian"]'), f = row.querySelector('button[data-a3="folk"]'); if (v && f) { row.prepend(f); row.prepend(v); }
-    if (look !== '2d') row.querySelectorAll('button:not([data-a3])').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
-    const fd = document.getElementById('fDesign');
-    if (fd) { let p = fd.querySelector('.ag3note'); if (!p) { p = document.createElement('p'); p.className = 'ag3note'; fd.appendChild(p); } const n = NOTE[lang()] || NOTE.en; p.innerHTML = ''; const bb = document.createElement('b'); bb.textContent = n[0]; p.append(bb, n[1]); }
+    if (P && !prow.children.length) P.list.forEach(k => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.set = k;
+      const im = document.createElement('img'); im.src = P.thumb(k); im.alt = ''; im.draggable = false;
+      bt.append(im, document.createElement('span')); bt.onclick = () => setSet(k); prow.appendChild(bt);
+    });
+    row.querySelectorAll('button').forEach(bt => { const k = bt.dataset.look, sel = on && look === k; bt.querySelector('span').textContent = T3.boardName ? T3.boardName(k, l, 'agon') : k; bt.classList.toggle('sel', sel); bt.setAttribute('aria-pressed', String(sel)); });
+    prow.querySelectorAll('button').forEach(bt => { const k = bt.dataset.set, sel = on && cs === k; bt.querySelector('span').textContent = T3.pieceName ? T3.pieceName('agon', k, l) : k; bt.classList.toggle('sel', sel); bt.setAttribute('aria-pressed', String(sel)); });
+    const r2 = document.getElementById('bdRow');
+    if (r2 && on) r2.querySelectorAll('button').forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', 'false'); });
+  }
+  function setSet(k) {
+    if (T3.setPieces) T3.setPieces('agon', k); else if (PS()) PS().set(k);
+    tok++; for (const [, o] of P3) drop(o.g); P3.clear();
+    if (look === '2d') { setLook(last3); return; }
+    try { mirror(); } catch (e) {}
+    paintRow(); T3.kick(600);
   }
   let V = null;
   function setLook(k) {
-    look = k; try { localStorage.setItem(LK, k); if (k !== '2d') localStorage.setItem(LK + '3', k); } catch (e) {}
+    look = k; if (k !== '2d') last3 = k;
+    try { localStorage.setItem(LK, k); if (k !== '2d') localStorage.setItem(LK + '3', k); } catch (e) {}
     if (k !== '2d' && k !== U.look) {   // a new board (and its pieces)
       for (const [, o] of P3) drop(o.g); P3.clear();
       root = A3.board(k); U = root.userData; Y = U.top;
@@ -139,14 +133,15 @@ html.atlas-agon3 .ag3note b{display:block;font-size:14px;color:#7a3a1c;margin-bo
     [0, 150, 600].forEach(ms => setTimeout(() => dispatchEvent(new Event('resize')), ms));
   }
   {
-    const row = document.getElementById('bdRow');
+    const row = document.getElementById('bdRow'), fd = document.getElementById('fDesign');
+    if (fd) { f3 = document.createElement('div'); f3.id = 'f3D'; f3.innerHTML = '<label></label><div class="bdrow"></div><label class="pc3l"></label><div class="bdrow pc3"></div>'; (row && row.parentNode === fd ? fd : fd).appendChild(f3); }
     if (row) row.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !row.contains(b)) return;
-      if (b.dataset.a3) { e.stopImmediatePropagation(); setLook(b.dataset.a3); return; }
       setTimeout(() => setLook('2d'), 0);   // a 2D board: the game's own handler picks it, the page shows its 2D board
     }, true);
     if (typeof window.designPickers === 'function') { const od = window.designPickers; window.designPickers = function () { const r = od.apply(this, arguments); try { paintRow(); } catch (e) {} return r; }; }
     const ls = document.getElementById('langSel'); if (ls) ls.addEventListener('change', () => setTimeout(paintRow, 30));
+    addEventListener('storage', e => { if (e.key === 'atlas-agon-pc3') { tok++; for (const [, o] of P3) drop(o.g); P3.clear(); try { mirror(); } catch (x) {} paintRow(); } });
   }
   if (skin.view) V = skin.view({ key: 'atlas-agon-view', init: look !== '2d', cls: ['atlas-agon'], on() { setTimeout(() => dispatchEvent(new Event('resize')), 0); } });
 
