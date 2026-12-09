@@ -412,15 +412,26 @@
     // when the name changes, fill it in from Google if empty
     AtlasAccount.on(st => { if (st.user && !W.name && st.user.name) { W.name = st.user.name.slice(0, 16); A_.save(W); if (A_.shareName) A_.shareName(W.name, true); ['nameIn', 'dpName'].forEach(id => { const ni = $(id); if (ni) ni.value = W.name; }); } });
   }
-  // floating toy pieces around the title: [piece image, game, x%, y%, width px, rotation]
-  // the pieces floating round the title: one signature piece per game (the first 11 are the ones phones show)
-  const PROPS = [['shogi', 'shogi', 22, 14, 84, 8], ['knightB', 'chess', 6, 70, 96, 0], ['disc', 'reversi', 20, 84, 104, -6], ['xq', 'xiangqi', 92, 20, 86, 10],
-    ['stoneB', 'go', 33, 92, 70, 0], ['die', 'backgammon', 9, 22, 92, -12], ['king', 'checkers', 80, 88, 88, -8], ['card', 'solitaire', 95, 64, 86, 10],
-    ['gzhel', 'ugolki', 61, 8, 74, 0], ['urPiece', 'ur', 66, 92, 80, 6], ['c4', 'connect4', 3, 45, 80, -14],
-    ['agonQueen', 'agon', 45, 10, 66, 0], ['woodBall', 'fanorona', 78, 10, 58, 0], ['taflKing', 'tafl', 97, 40, 72, 0], ['chip', 'poker', 50, 95, 66, 0],
-    ['gem', 'mancala', 33, 9, 50, 0], ['tile', 'sudoku', 89, 82, 58, 10], ['block', 'samegame', 12, 95, 56, -8], ['coin', 'alquerque', 14, 36, 52, 0],
-    ['hexRed', 'hex', 87, 32, 50, 0], ['key', 'jailbreak', 73, 22, 56, 0], ['dotBar', 'dots', 27, 26, 56, 0], ['cardH', 'baccarat', 86, 58, 60, -10],
-    ['stoneW', 'gomoku', 4, 9, 54, 0], ['checker', 'morris', 15, 60, 58, -8], ['gzhelB', 'ugolki', 97, 92, 50, 0]];
+  // the pieces floating round the title (2026-12-09 ユーザー「掲載されてないゲームのコマも載るように。全部だとごちゃつくので今くらいの数を上限に、
+  // ロードするたびにランダムに入れ替わる」): the 26 places stay as they were laid out ([x%, y%, width px, rotation]; phones show the first 17),
+  // and every page load deals them a fresh random pick of the games, one piece each. PROP_ART: each game's piece(s)
+  // (images/atlas/p-<name>.webp, made by atlas/tools/icons.html ?kind=piece&id=<name> from atlas/icons3d.js PIECES — a new game gets its own
+  // piece there and a line here); a game with several draws one of them.
+  const PROP_SLOTS = [[22, 14, 84, 8], [6, 70, 96, 0], [20, 84, 104, -6], [92, 20, 86, 10], [33, 92, 70, 0], [9, 22, 92, -12], [80, 88, 88, -8], [95, 64, 86, 10],
+    [61, 8, 74, 0], [66, 92, 80, 6], [3, 45, 80, -14], [45, 10, 66, 0], [78, 10, 58, 0], [97, 40, 72, 0], [50, 95, 66, 0], [33, 9, 50, 0], [89, 82, 58, 10],
+    [12, 95, 56, -8], [14, 36, 52, 0], [87, 32, 50, 0], [73, 22, 56, 0], [27, 26, 56, 0], [86, 58, 60, -10], [4, 9, 54, 0], [15, 60, 58, -8], [97, 92, 50, 0]];
+  const PROP_ART = { shogi: ['shogi'], chess: ['knightB', 'knight', 'pawn'], reversi: ['disc'], xiangqi: ['xq'], janggi: ['jg'], go: ['stoneB'], gomoku: ['stoneW'],
+    backgammon: ['die', 'bgChecker'], checkers: ['king'], solitaire: ['card'], baccarat: ['cardH'], poker: ['chip'], ugolki: ['gzhel', 'gzhelB'], ur: ['urPiece'],
+    connect4: ['c4'], agon: ['agonQueen'], fanorona: ['woodBall'], tafl: ['taflKing'], mancala: ['gem', 'gem2'], sudoku: ['tile'], samegame: ['block'],
+    alquerque: ['coin'], hex: ['hexRed'], jailbreak: ['key'], dots: ['dotBar'], morris: ['checker'] };
+  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
+    'konane', 'patolli', 'senet', 'latrunculi', 'chaturaji', 'amazons', 'breakthrough', 'uttt', 'foxgeese', 'domino', 'golf', 'icereversi', 'ludo', 'carrom',
+    'crokinole', 'hockey', 'botao', 'blackjack', 'guandan', 'hearts', 'liarsdice', 'bridge', 'hanafuda', 'riichi', 'gbmj', 'shanghai'].forEach(id => { PROP_ART[id] = [id]; });
+  const PROPS = (() => {   // [piece image, game, x%, y%, width px, rotation] — dealt once per page load (a redraw keeps the same pieces)
+    const ids = A_.GAMES.map(g => g.id).filter(id => PROP_ART[id]), pick = a => a[Math.random() * a.length | 0];
+    for (let i = ids.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [ids[i], ids[k]] = [ids[k], ids[i]]; }
+    return PROP_SLOTS.slice(0, ids.length).map((sl, i) => [pick(PROP_ART[ids[i]]), ids[i], ...sl]);
+  })();
   // title emblem: a compass seal (the "atlas") with ring lettering and a swallow-tail ribbon
   const TF = 'RocknRoll One';   // title face: characterful but stays legible (Dela Gothic crushed the dakuten)
   function emblem(main, pre, n) {
@@ -494,7 +505,7 @@
     inFrame('title', fitTitle);
     if (titleOnly && $('props').childElementCount) return;   // (the font arrived: only the title is redrawn, the pieces keep floating)
     const bob = [...$('props').querySelectorAll('.pp img')].map(i => { try { const a = i.getAnimations()[0]; return a ? a.currentTime : null; } catch (e) { return null; } });
-    $('props').innerHTML = PROPS.filter((_, i) => !phone || i < 17).map(([img, gid, x, y, w, r], i) => `<span class="pp" data-g="${gid}" style="--x:${x}%;--y:${y}%;--w:${Math.round(w * (phone ? .44 : 1))}px;--r:${r}deg"><span class="pb"><img src="../images/atlas/p-${img}.webp?v=2" alt="" decoding="async"></span></span>`).join('');
+    $('props').innerHTML = PROPS.filter((_, i) => !phone || i < 17).map(([img, gid, x, y, w, r], i) => `<span class="pp" data-g="${gid}" style="--x:${x}%;--y:${y}%;--w:${Math.round(w * (phone ? .44 : 1))}px;--r:${r}deg"><span class="pb"><img src="../images/atlas/p-${img}.webp?v=3" alt="" decoding="async"></span></span>`).join('');
     $('props').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { hop(b, true); SFX.shimmer(60); SFX.chime(290); setTimeout(() => openBoard(b.dataset.g), 380); });   // (the sparkle a game icon ends on when its board appears)
     startProps();
     if (bob.length) $('props').querySelectorAll('.pp img').forEach((i, k) => { try { const a = i.getAnimations()[0]; if (a && bob[k] != null) a.currentTime = bob[k]; } catch (e) {} });

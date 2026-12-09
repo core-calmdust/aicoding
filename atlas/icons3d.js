@@ -55,6 +55,8 @@
   }
   const grp = (...k) => { const g = new T.Group(); k.forEach(x => g.add(x)); return g; };
   const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
+  // HERO: marks an icon scene's star piece(s) — PIECES takes them out of the scene for the title's floating props (heroes())
+  const HERO = (o, k = 1) => { o.userData.hero = k; return o; };
 
   /* ---------- pieces ---------- */
   /* (2026-12-09) the shogi icon's pieces wear the brush inscriptions of the real sets: the 一字書き sheet the 3D boards use
@@ -182,9 +184,24 @@
   }
   function pin(hex, s = 1) { const g = new T.Group(); g.add(at(ball(.3, gloss(hex)), 0, .3, 0)); g.scale.setScalar(s); return g; }
 
+  /* the star piece(s) of an icon scene (marked HERO there), taken out of it with their place and turn in the scene kept (keys: which
+     marks; fn(h, g) may move them), then set on the floor and turned as the icon shows them (the piece render turns its model by −.5) */
+  function heroes(id) {
+    const s = ICONS[id](), out = {}; s.updateMatrixWorld(true); const list = [];
+    s.traverse(o => { if (o.userData.hero) list.push(o); });
+    list.forEach(o => { o.matrixWorld.decompose(o.position, o.quaternion, o.scale); o.parent.remove(o); out[o.userData.hero] = o; });
+    return out;
+  }
+  function fromIcon(id, keys = [1], fn) {
+    const h = heroes(id), g = new T.Group(); keys.forEach(k => { if (h[k]) g.add(h[k]); });
+    if (fn) fn(h, g);
+    const w = new T.Group(), r = new T.Group(); r.add(g); r.rotation.y = Math.PI / 4 + .5; w.add(r);
+    w.updateMatrixWorld(true); const b = new T.Box3().setFromObject(r), c = b.getCenter(new T.Vector3());
+    r.position.set(-c.x, -b.min.y, -c.z); return w;
+  }
   const PIECES = {
     die: () => die(1.2),
-    shogi: () => at(shogiPiece('王', 1.4), 0, 0, 0, -.25, 0, 0),
+    shogi: () => at(shogiPiece('王', 1.4, undefined, true), 0, 0, 0, -.25, 0, 0),   // (2026-12-09: the real sets' brush 王, as the shogi icon)
     shogi2: () => at(shogiPiece('飛', 1.3, '#f3d08a'), 0, 0, 0, -.25, 0, .12),
     knight: () => knight(C(0xe6dece, { roughness: .32 }), 1),
     knightB: () => knight(C(0x26232a, { roughness: .3 }), 1),
@@ -265,6 +282,101 @@
       const g = new T.Group(), blue = gloss(0x36b4ff); g.add(at(pin(0x2b3044, 1.2), -.65, 0, 0)); g.add(at(pin(0x2b3044, 1.2), .65, 0, 0));
       g.add(at(rbox(1.3, .26, .3, .12, blue), 0, .23, 0)); g.scale.setScalar(1.1); return at(g, 0, 0, 0, .3, .3, -.2);
     },
+    // (2026-12-09 ユーザー「トップロゴに掲載されてないゲームのコマも載るように」) every other game's piece: most are the star piece of the
+    // game's own icon scene, taken out of it (HERO marks it there) and turned as it is in the icon; the rest are built here
+    speedsudoku: () => fromIcon('speedsudoku', [1, 2], h => { h[1].position.set(0, 0, 0); h[1].rotation.set(.3, -Math.PI / 4, -.15); h[2].scale.setScalar(.62); h[2].position.set(.95, .55, .55); h[2].rotation.set(0, -.5, -.15); }),
+    mathcross: () => at(numTile('+', 1.3, '#5b6abf', '#ffffff'), 0, 0, 0, .35, .5, -.2),   // (turned .5: the + upright in the render)
+    slither: () => {   // a cream "3" inside a ring of the loop's glossy teal tube
+      const g = new T.Group(), ink = C(0x2f7f86, { roughness: .16, clearcoat: 1, clearcoatRoughness: .06 }), e = .78, y = .16;
+      g.add(at(numTile(3, .95, '#fbf7ee', '#2c3a40'), 0, 0, 0, 0, .5, 0));
+      const P = [[-e, -e], [e, -e], [e, e], [-e, e]];
+      P.forEach((a, k) => { const b = P[(k + 1) % 4], A = new T.Vector3(a[0], y, a[1]), B = new T.Vector3(b[0], y, b[1]), m = mesh(new T.CylinderGeometry(.13, .13, A.distanceTo(B), 18, 1), ink);
+        m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); g.add(m); g.add(at(ball(.13, ink), a[0], y, a[1])); });
+      g.scale.setScalar(1.2); return at(grp(g), 0, 0, 0, .35, 0, -.15);
+    },
+    hitofude: () => fromIcon('hitofude'),
+    mines: () => fromIcon('mines'),
+    nobiru: () => fromIcon('nobiru'),
+    hashi: () => fromIcon('hashi', [1, 2]),
+    cube4: () => {   // a post on its plywood foot with a black and a white bead on it, a gold one coming down
+      const g = new T.Group(), post = C(0xefd6a6, { roughness: .45 });
+      g.add(puck(.62, .2, M({ map: X.wood('icc4b', '#d9ae74', '#b0814a'), roughness: .5 }), .4));
+      g.add(at(mesh(new T.CylinderGeometry(.07, .07, 2.3, 14), post), 0, 1.3, 0));
+      [[C(0x1d1b1a, { roughness: .25, clearcoat: .9 }), .56], [C(0xf8f0e0, { roughness: .45 }), 1.28], [C(0xf2b632, { roughness: .2, metalness: .3, clearcoat: 1 }), 2.3]].forEach(([m, y]) => { const b = mesh(new T.SphereGeometry(.4, 28, 18), m); b.scale.y = .9; b.position.y = y; g.add(b); });
+      g.scale.setScalar(1.1); return g;
+    },
+    blackhole: () => fromIcon('blackhole'),
+    neonmirror: () => fromIcon('neonmirror', [1], (h, g) => {   // the pink neon mirror standing on its dark glass tile
+      h[1].position.set(0, .2, 0); h[1].traverse(o => { if (o.material && o.material.transparent) { o.material = o.material.clone(); o.material.opacity = .9; } });
+      g.add(at(rbox(1.3, .2, 1.3, .14, C(0x2a2046, { roughness: .2 }), true), 0, 0, 0, 0, Math.PI / 4, 0)); }),
+    vanished: () => fromIcon('vanished'),
+    hitblow: () => fromIcon('hitblow'),
+    peg: () => {   // the big blue glass marble sitting in a cupped hole of the walnut board
+      const g = new T.Group(); g.add(puck(.72, .34, M({ map: softWood('icpgs', '#8a5430', '#4a2a14'), roughness: .4 }), .4));
+      const cup = mesh(new T.CircleGeometry(.5, 40), M({ map: X.canvasTex('p-pgcup', 128, 128, (c, W) => { const gr = c.createRadialGradient(W * .45, W * .45, 4, W / 2, W / 2, W / 2); gr.addColorStop(0, '#120802'); gr.addColorStop(.8, '#2a1406'); gr.addColorStop(1, '#5a3418'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), roughness: .6 }));
+      cup.rotation.x = -Math.PI / 2; cup.position.y = .342; cup.castShadow = false; g.add(cup);
+      const m = ball(.5, C(0x3d7fe0, { roughness: .08 })); m.position.y = .7; g.add(m);
+      const hl = ball(.1, M({ color: 0xffffff, roughness: .05, emissive: 0xffffff, emissiveIntensity: .4 })); hl.position.set(-.2, .98, .18); g.add(hl);
+      g.scale.setScalar(1.2); return g;
+    },   // (tipped: the white swirl in sight)
+    diamond: () => {   // two glossy glass marbles, the red one leaning on the blue
+      const g = new T.Group(), glass = col => C(col, { roughness: .04, metalness: .25 }), hi = C(0xffffff, { roughness: .1 });
+      const marble = (col, r, x, z) => { g.add(at(ball(r, glass(col)), x, r, z)); g.add(at(ball(r * .25, hi, .6), x - r * .28, r * 1.5, z + r * .24)); };
+      marble(0x2f6fd0, .42, .5, -.42); marble(0xd8433b, .58, -.12, .12);
+      return g;
+    },
+    konane: () => {   // the rough beach pebbles: a basalt one resting on a coral one
+      const g = new T.Group(), peb = (white, sx, sy, sz) => { const m = ball(.5, C(white ? 0xe9e1cf : 0x24221f, { roughness: white ? .9 : .7 })); m.scale.set(sx, sy, sz); return m; };
+      g.add(at(peb(true, 1.05, .42, .92), .25, .2, .1, 0, .4, 0)); g.add(at(peb(false, 1.0, .44, 1.12), -.22, .52, -.08, .1, -.3, -.22));
+      g.scale.setScalar(1.3); return g;
+    },
+    patolli: () => fromIcon('patolli', [1], h => {   // the red pebble, and a black bean with its white mark beside it
+      h[1].position.set(0, 0, 0); h[1].rotation.set(0, 0, 0);
+      const b = new T.Group(), m = ball(.3, C(0x1a1613, { roughness: .35 }), .55); m.scale.z = 1.5; m.position.y = .17; b.add(m); const d = ball(.07, C(0xfbf6ea, { roughness: .5 }), .5); d.position.y = .33; b.add(d);
+      b.scale.setScalar(1.15); h[1].parent.add(at(b, .72, 0, .48, 0, .7, 0)); }),
+    senet: () => fromIcon('senet', [1, 2], h => { h[1].position.set(0, .62 * 1.3, 0); h[1].rotation.set(0, 0, Math.PI / 2); h[2].position.set(.15, 0, -1.05); }),   // the ivory spool on its side, the ebony cone
+    latrunculi: () => fromIcon('latrunculi'),
+    chaturaji: () => fromIcon('chaturaji'),
+    amazons: () => fromIcon('amazons'),
+    breakthrough: () => fromIcon('breakthrough'),
+    uttt: () => fromIcon('uttt'),
+    foxgeese: () => fromIcon('foxgeese'),
+    domino: () => fromIcon('domino'),
+    golf: () => fromIcon('golf', [1], h => {   // the dimpled ball sitting on a red tee
+      const t = new T.Group(), red = C(0xe8323a, { roughness: .3 }); t.add(at(mesh(new T.CylinderGeometry(.05, .03, .5, 14), red), 0, .25, 0)); t.add(at(mesh(new T.CylinderGeometry(.22, .06, .14, 24), red), 0, .55, 0));
+      h[1].position.set(0, .62 + .55, 0); h[1].parent.add(t); }),
+    icereversi: () => {   // a floe of glossy blue ice with a reversi disc slid onto it
+      const g = new T.Group(), sh = new T.Shape(); let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = .95 + (r() - .5) * .3; k ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } sh.closePath();
+      const geo = new T.ExtrudeGeometry(sh, { depth: .2, bevelEnabled: true, bevelThickness: .08, bevelSize: .08, bevelSegments: 3 }); geo.rotateX(-Math.PI / 2); geo.translate(0, .08, 0); geo.computeVertexNormals();
+      g.add(mesh(geo, C(0x6fc0e4, { roughness: .06, clearcoat: 1, clearcoatRoughness: .05 })));
+      const frost = mesh(new T.CircleGeometry(.5, 32), M({ map: X.canvasTex('p-irfrost', 128, 128, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), transparent: true, depthWrite: false, roughness: .5 }));
+      frost.rotation.x = -Math.PI / 2; frost.position.set(-.35, .365, .3); frost.castShadow = false; g.add(frost);
+      g.add(at(revDisc(.95, 'w'), .15, .36, -.1, .08, 0, -.05));
+      g.scale.setScalar(1.15); return g;
+    },
+    ludo: () => fromIcon('ludo'),
+    carrom: () => fromIcon('carrom', [2, 3, 1], h => {   // the men stacked, the red queen on top
+      [h[2], h[3], h[1]].forEach((o, i) => { o.scale.setScalar(1.4); o.position.set(i % 2 ? .1 : -.06, i * .24 * 1.4, i === 2 ? .08 : 0); o.rotation.set(0, i, 0); }); h[1].scale.setScalar(1.1); h[1].position.y = 2 * .24 * 1.4; }),
+    crokinole: () => fromIcon('crokinole', [1], h => {   // the red disc, and one of the brass pegs with its rubber ring
+      h[1].position.set(0, 0, 0); h[1].rotation.set(.12, 0, -.1);
+      const p = new T.Group(); p.add(at(mesh(new T.CylinderGeometry(.07, .07, .36, 16), C(0xd4a64e, { roughness: .25, metalness: 1 })), 0, .18, 0)); p.add(at(mesh(new T.CylinderGeometry(.11, .11, .16, 18), C(0x161616, { roughness: .8 })), 0, .1, 0));
+      p.scale.setScalar(1.75); h[1].parent.add(at(p, .55, 0, -.62)); }),
+    hockey: () => fromIcon('hockey', [1], h => { h[1].position.set(0, 0, 0); h[1].parent.add(at(puck(.3, .12, C(0xf6f4ee, { roughness: .3 }), .4), .62, 0, .5)); }),
+    botao: () => fromIcon('botao'),
+    blackjack: () => {   // a short stack of the table's chips: green, gold, black on top
+      const g = new T.Group(); [['bjg', '#1d8b52', '#f7f1e3', '#eef3e6', 0x1d8b52], ['bjy', '#d9a93a', '#2a1f08', '#fbf3dc', 0xd9a93a, true], ['bjk', '#23262e', '#e8c66e', '#f1ede2', 0x23262e]]
+        .forEach((c, i) => g.add(at(pcChip(...c), (i % 2 ? .05 : -.03), i * .2, (i === 1 ? .04 : 0), 0, i * .9, 0)));
+      g.scale.setScalar(1.35); return at(grp(g), 0, 0, 0, .3, 0, .15);
+    },
+    guandan: () => fromIcon('guandan'),
+    hearts: () => fromIcon('hearts'),
+    liarsdice: () => fromIcon('liarsdice', [1, 2], h => { h[2].position.x += .45; h[2].position.z -= .35; }),
+    bridge: () => fromIcon('bridge', [1, 2], (h, g) => { g.rotation.x = .45; g.scale.setScalar(1.3); }),   // the gold 4♠ contract token, tipped up
+    hanafuda: () => fromIcon('hanafuda'),
+    riichi: () => fromIcon('riichi'),
+    gbmj: () => fromIcon('gbmj'),
+    shanghai: () => fromIcon('shanghai'),
   };
 
   /* ---------- icon scenes ---------- */
@@ -644,7 +756,7 @@
       const g = boardChunk(3, 3.6, top, side);
       const S = 3.1 / 3, p = i => -1.55 + S * (i + .5), L = X.latrunculi, k = 1.45;
       const helm = (col, inc) => { const o = L.piece(col, 'helm'); if (inc) L.turn(o, 1); o.scale.setScalar(k); return o; };
-      g.add(at(helm(1), p(0), .5, p(1))); g.add(at(helm(2, true), p(1), .5, p(1))); g.add(at(helm(1), p(2), .5, p(1)));
+      g.add(at(helm(1), p(0), .5, p(1))); g.add(at(helm(2, true), p(1), .5, p(1))); g.add(HERO(at(helm(1), p(2), .5, p(1))));
       g.add(at(helm(2), p(2), .5, p(2)));
       return g;
     },
@@ -700,8 +812,8 @@
       const g = boardChunk(4, 3.6, top, side);
       const D = X.chaturaji, TY = .5, st = (3.1 * .8) / 4, p = i => -3.1 * .4 + st * (i + .5);
       // (turned a quarter-π for the icon: on screen cell (0, 0) is the left corner, (3, 3) the right, (3, 0) behind, (0, 3) in front)
-      const put = (k, t, set, i, j, ry, sc) => { const o = D.piece(k, t, set); o.scale.setScalar(sc || 1.35); g.add(at(o, p(i), TY, p(j), 0, ry || 0, 0)); };
-      put(2, 3, 'lac', .35, 2.65, Math.PI * .1, 1.3); put(1, 2, 'lac', .3, .3, Math.PI * .3, 1.3); put(0, 4, 'lac', 3, 3, Math.PI * 1.25, 1.3); put(3, 1, 'lac', 1.9, 1.1, Math.PI * .25, 1.55);   // ((1, 2) moved in from the left corner 2026-12-04: it stuck out past the base)
+      const put = (k, t, set, i, j, ry, sc) => { const o = D.piece(k, t, set); o.scale.setScalar(sc || 1.35); g.add(at(o, p(i), TY, p(j), 0, ry || 0, 0)); return o; };
+      put(2, 3, 'lac', .35, 2.65, Math.PI * .1, 1.3); put(1, 2, 'lac', .3, .3, Math.PI * .3, 1.3); put(0, 4, 'lac', 3, 3, Math.PI * 1.25, 1.3); HERO(put(3, 1, 'lac', 1.9, 1.1, Math.PI * .25, 1.55));   // ((1, 2) moved in from the left corner 2026-12-04: it stuck out past the base)
       const d1 = D.die(), d2 = D.die(); d1.scale.setScalar(1.3); d2.scale.setScalar(1.3);
       g.add(at(d1, p(1.45), TY + D.DW * 1.3 / 2, p(2.75), 0, .7, 0)); d1.rotation.x = D.FACE_ROT[5]; g.add(at(d2, p(1.95), TY + D.DW * 1.3 / 2, p(3.15), 0, .95, 0)); d2.rotation.x = D.FACE_ROT[3];
       return g;
@@ -736,7 +848,7 @@
         const nose = ball(.055, ink); nose.position.set(0, .42, .55); o.add(nose);
         o.scale.setScalar(sc); return o; };
       g.add(at(goose(.8), p(1), .5, p(1), 0, -.35)); g.add(at(goose(.8), p(0), .5, p(1), 0, -.1)); g.add(at(goose(.8), p(2), .5, p(2), 0, -.6));   // (the faces toward the camera)
-      g.add(at(fox(1.25), p(1) + .05, 2.0, p(1) - .05, .3, -.35, -.12));   // over the goose in the middle, towards the empty point, looking at us
+      g.add(HERO(at(fox(1.25), p(1) + .05, 2.0, p(1) - .05, .3, -.35, -.12)));   // over the goose in the middle, towards the empty point, looking at us
       const dotM = gloss(0xffb43a);
       for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, d = ball(.075, dotM); d.position.set(p(2) + (p(0) - p(2)) * t, .7 + Math.sin(t * Math.PI) * 1.05, p(0) + (p(2) - p(0)) * t); g.add(d); }
       return g;
@@ -762,7 +874,7 @@
       g.add(at(tile(5, 1), .99, Y, .9, 0, Math.PI / 2, 0));
       g.add(at(tile(2, 3), -.95 - .31 - .62, Y, .9 - .31 - .62, 0, 0, 0));
       // the big double six, tipping over toward the line (the falling domino)
-      const big = tile(6, 6, 1.8); big.rotation.set(1.0, -.78, 0); big.position.set(-.15, Y + .72, -.25); g.add(big);
+      const big = tile(6, 6, 1.8); big.rotation.set(1.0, -.78, 0); big.position.set(-.15, Y + .72, -.25); g.add(HERO(big));
       return g;
     },
     golf() {   // フリックリンクス: a corner of hexagonal turf tiles (one raised a level, its layered edge showing), the flag in the cup, a big dimpled ball
@@ -780,7 +892,7 @@
       const pole = mesh(new T.CylinderGeometry(.035, .035, 1.5, 10), C(0xf6f6f0)); pole.position.set(.55, Y + 1.3, -.45); g.add(pole);   // (a little shorter 2026-12-04: the tall flag made the icon fit by height, its base 5px narrower than the others)
       const flag = mesh(new T.PlaneGeometry(.75, .48), C(0xe8323a, { side: T.DoubleSide, roughness: .6 })); flag.position.set(.92, Y + 1.8, -.45); g.add(flag);
       const dimp = M({ map: X.canvasTex('icgfb', 256, 128, (c, W) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, W / 2); for (let j = 0; j < 8; j++) for (let i = 0; i < 16; i++) { c.fillStyle = 'rgba(0,0,0,.13)'; c.beginPath(); c.arc((i + (j & 1) * .5) * W / 16, (j + .5) * W / 16, W / 44, 0, 7); c.fill(); } }), roughness: .3, clearcoat: .6 });
-      const ball = mesh(new T.SphereGeometry(.62, 40, 28), dimp); ball.position.set(-.55, Y + .62, .5); g.add(ball);
+      const ball = mesh(new T.SphereGeometry(.62, 40, 28), dimp); ball.position.set(-.55, Y + .62, .5); g.add(HERO(ball));
       return g;
     },
     cube4() {   // 立体四目並べ (the game of the 16 posts): a plywood base with 3×3 posts seen from a corner, black and white wooden beads
@@ -833,7 +945,7 @@
       const grip = mesh(new T.CylinderGeometry(.33, .27, .4, 24), white); grip.position.y = .7; pen.add(grip);
       const barrel = mesh(new T.CylinderGeometry(.36, .33, 1.2, 24), body); barrel.position.y = 1.5; pen.add(barrel);
       const cap = mesh(new T.SphereGeometry(.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); cap.position.y = 2.1; pen.add(cap);
-      pen.position.set(mid[0], Y + .3, mid[1]); pen.rotation.set(-.55, 0, -.75); g.add(pen);
+      pen.position.set(mid[0], Y + .3, mid[1]); pen.rotation.set(-.55, 0, -.75); g.add(HERO(pen));
       return g;
     },
     mines() {   // はちみつスイーパー (2026-12-05, was キノコスイーパー): a little honeycomb of seven wax cells on the board — four capped with
@@ -883,7 +995,7 @@
       [-1, 1].forEach(sx => { const ant = new T.CatmullRomCurve3([new T.Vector3(sx * .14, 1.42, .05), new T.Vector3(sx * .2, 1.6, .06), new T.Vector3(sx * .32, 1.7, .04)]); bee.add(mesh(new T.TubeGeometry(ant, 12, .028, 8, false), C(0x4a2e14, { roughness: .4 })));
         const tipb = ball(.085, yel); tipb.position.set(sx * .32, 1.7, .04); bee.add(tipb);
         const w = mesh(new T.CircleGeometry(.32, 32), wing); w.scale.set(1, .72, 1); w.position.set(sx * .46, .32, -.32); w.rotation.set(-.2, sx * .5, sx * .5); bee.add(w); });
-      bee.scale.setScalar(1.05); g.add(at(bee, -.55, 1.15, -.45, .05, -.55, 0));
+      bee.scale.setScalar(1.05); g.add(HERO(at(bee, -.55, 1.15, -.45, .05, -.55, 0)));
       return g;
     },
     nobiru() {   // にょろろんアナゴン (2026-12-05; was のびのびニャロロン): a 3×3 patch of aquarium sand with two burrows, and two garden eels of
@@ -909,10 +1021,10 @@
           put(i, hy + y, j + hz, m); }
         // pectoral fins at the neck
         [-1, 1].forEach(sx => { for (let y = 0; y < 3; y++) for (let k = 0; k < 2; k++) put(sx * (r + 1 + k), H - 4 + y - k, Math.round(lean(H - 4)) - k, band ? cB : C(0xfbe3ec, { roughness: .6 })); });
-        e.position.set(x, Y0, z); e.rotation.y = turn; g.add(e); };
+        e.position.set(x, Y0, z); e.rotation.y = turn; g.add(e); return e; };
       const orange = C(0xf39a5a, { roughness: .5 }), white = C(0xfff4ea, { roughness: .55 }), pink = C(0xf5b3c9, { roughness: .5 });
       burrow(-.25, -.3); burrow(.75, .55);
-      eel(-.25, -.3, 19, 3, orange, white, true, -Math.PI / 4);
+      HERO(eel(-.25, -.3, 19, 3, orange, white, true, -Math.PI / 4));
       eel(.75, .55, 11, 3, pink, pink, false, -Math.PI / 4 - .5);
       // bubbles
       const bub = C(0xdff4ff, { roughness: .05, clearcoat: 1, transparent: true, opacity: .55 });
@@ -942,10 +1054,10 @@
       }), roughness: .18, clearcoat: .8, bump: false });
       const sea = mesh(new T.BoxGeometry(3.5, .16, 3.5), [C(0x1d6f7e), C(0x1d6f7e), water, C(0x1d6f7e), C(0x1d6f7e), C(0x1d6f7e)]); sea.position.y = .08; g.add(sea);
       const p = [[-S, -S, '2'], [S, -S, '3'], [S, S, '2'], [-S, S, '1']];
-      p.forEach(([x, z, n]) => g.add(at(isle(n), x, .1, z)));
+      p.forEach(([x, z, n]) => g.add(at(n === '3' ? HERO(isle(n)) : isle(n), x, .1, z)));
       const L = 2 * S - 1.1, by = .3;
       g.add(at(bridge(L, .28), 0, by, -S - .22)); g.add(at(bridge(L, .28), 0, by, -S + .22));   // the double bridge 2 — 3
-      g.add(at(bridge(L), S, by, 0, 0, Math.PI / 2, 0));   // the single bridge 3 — 2
+      g.add(HERO(at(bridge(L), S, by, 0, 0, Math.PI / 2, 0), 2));   // the single bridge 3 — 2
       g.add(at(bridge(L), 0, by, S));   // the last one 2 — 1: every island has its count — solved
       return g;
     },
@@ -998,7 +1110,7 @@
       mg.add(at(mesh(new T.CylinderGeometry(.13, .16, 1.0, 20), C(0x4a2a18, { roughness: .4, clearcoat: .5 })), 0, -1.5, 0));
       mg.add(at(ball(.17, gold), 0, -2.04, 0));
       // the lens turned up toward the viewer (icons are seen corner-on from the front, 35° down), the handle to the lower right
-      mg.scale.setScalar(1.18); mg.position.set(-.1, 1.4, .8); g.add(mg);
+      mg.scale.setScalar(1.18); mg.position.set(-.1, 1.4, .8); g.add(HERO(mg));
       mg.lookAt(new T.Vector3(-.15 - .55, 1.25 + .62, .75 + .55)); mg.rotateZ(.95);
       return g;
     },
@@ -1044,7 +1156,7 @@
       const photon = mesh(new T.TorusGeometry(.645, .03, 12, 96), M({ color: 0xfff6e0, emissive: 0xffe0a0, emissiveIntensity: 2.2, roughness: .3 })); photon.castShadow = false; face.add(photon);
       const arc = mesh(new T.TorusGeometry(.84, .075, 14, 72, Math.PI), M({ color: 0xffb060, emissive: 0xff8a30, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .9 }));
       arc.castShadow = false; arc.scale.set(1, .92, .4); face.add(arc);
-      g.add(at(hole, 0, 1.12, 0));
+      g.add(HERO(at(hole, 0, 1.12, 0)));
       // its shadow-like glow on the field below
       const pool = mesh(new T.CircleGeometry(1.15, 48), M({ map: X.canvasTex('icbh-pool', 128, 128, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,170,110,.55)'); gr.addColorStop(.5, 'rgba(200,90,200,.25)'); gr.addColorStop(1, 'rgba(120,60,220,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), transparent: true, depthWrite: false, roughness: .8, bump: false }));
       pool.rotation.x = -Math.PI / 2; pool.position.y = .205; pool.castShadow = false; g.add(pool);
@@ -1088,7 +1200,7 @@
         [Hm, .02].forEach(y => { const t = mesh(new T.CylinderGeometry(.05, .05, L, 14), edge); t.rotation.z = Math.PI / 2; t.position.y = y; t.castShadow = false; o.add(t); });
         [-L / 2, L / 2].forEach(xx => { o.add(at(ball(.065, edge), xx, Hm, 0)); const p = mesh(new T.CylinderGeometry(.035, .035, Hm, 10), edge); p.position.set(xx, Hm / 2, 0); p.castShadow = false; o.add(p); });
         return at(o, x, .22, z, 0, slash ? Math.PI / 4 : -Math.PI / 4, 0); };
-      g.add(mirror(0, 0, false, 0xff3fc8, 0xff1fb0));
+      g.add(HERO(mirror(0, 0, false, 0xff3fc8, 0xff1fb0)));
       g.add(mirror(1, 1, false, 0x36e3ff, 0x18c8ff));
       // the block: a dark cube with a red neon frame
       const blk = new T.Group(); blk.add(at(rbox(.62, .5, .62, .1, C(0x0d0812, { roughness: .2 }), true), 0, 0, 0));
@@ -1133,7 +1245,7 @@
       const fx = p(2), d = S * .2;
       [[0, '#ff5aa8'], [1, '#ff5aa8'], [2, '#f4f7ff']].forEach(([k, c]) => pin(c, fx + (k % 2 ? d : -d), p(0) + (k < 2 ? -d : d)));
       [[0, '#ff5aa8'], [1, '#f4f7ff'], [2, '#f4f7ff'], [3, '#f4f7ff']].forEach(([k, c]) => pin(c, fx + (k % 2 ? d : -d), p(1) + (k < 2 ? -d : d)));
-      g.add(at(gem('#ff76c4', 'heart', 1.9), p(1) - .1, 2.6, p(2) - .2, .36, 0, -.24));   // the big gem coming down into the last row
+      g.add(HERO(at(gem('#ff76c4', 'heart', 1.9), p(1) - .1, 2.6, p(2) - .2, .36, 0, -.24)));   // the big gem coming down into the last row
       return g;
     },
     patolli() {   // the crossing of the mat board (the 3D default): a woven reed mat with the track drawn in black rubber, the four middle squares; a big red pebble, a blue one, and the black beans with their white marks
@@ -1154,7 +1266,7 @@
       const pebble = (hex, sc) => { const o = new T.Group(), m = ball(.5, C(hex, { roughness: .28 }), .5); m.position.y = .25; m.scale.x = 1.12; o.add(m); o.scale.setScalar(sc); return o; };
       const bean = (sc, up) => { const o = new T.Group(), m = ball(.3, C(0x1a1613, { roughness: .35 }), .55); m.scale.z = 1.5; m.position.y = .17; o.add(m); if (up) { const d = ball(.07, C(0xfbf6ea, { roughness: .5 }), .5); d.position.y = .33; o.add(d); } o.scale.setScalar(sc); return o; };
       g.add(at(pebble(0x2f63c9, .62), q(2), .5, q(0))); g.add(at(pebble(0xc8362b, .62), q(5), .5, q(3))); g.add(at(pebble(0x2f63c9, .62), q(3), .5, q(5)));
-      g.add(at(pebble(0xc8362b, 1.3), q(2) + .1, 1.6, q(2) + .1, .25, 0, -.3));   // the big red pebble coming down on the crossing
+      g.add(HERO(at(pebble(0xc8362b, 1.3), q(2) + .1, 1.6, q(2) + .1, .25, 0, -.3)));   // the big red pebble coming down on the crossing
       g.add(at(bean(.9, true), q(0) + .1, .5, q(5) - .1, 0, .6)); g.add(at(bean(.9, false), q(5) - .15, .5, q(0) + .2, 0, -.4)); g.add(at(bean(.9, true), q(0) + .25, .5, q(0) + .3, 0, 1.2));
       return g;
     },
@@ -1181,8 +1293,8 @@
       const spool = () => { const p = new T.Group(); p.add(lathe([[0, 0], [.6, 0], [.62, .06], [.6, .18], [.46, .26], [.32, .42], [.28, .58], [.32, .74], [.46, .88], [.6, .96], [.62, 1.06], [.58, 1.12], [0, 1.13]], ivory)); return p; };
       const cone = () => { const p = new T.Group(); p.add(lathe([[0, 0], [.55, 0], [.57, .07], [.5, .18], [.34, .55], [.2, .9], [.16, 1.02], [.2, 1.1], [.2, 1.2], [.13, 1.3], [0, 1.33]], ebony)); return p; };
       const S = 3.1 / 3, p = i => -1.55 + S * (i + .5);
-      g.add(at(cone(), p(0), .5, p(0), 0, 0, 0));
-      const sp = spool(); sp.scale.setScalar(1.3); g.add(at(sp, p(0) + .25, 1.75, p(2) - .15, .25, 0, .2));
+      g.add(HERO(at(cone(), p(0), .5, p(0), 0, 0, 0), 2));
+      const sp = spool(); sp.scale.setScalar(1.3); g.add(HERO(at(sp, p(0) + .25, 1.75, p(2) - .15, .25, 0, .2)));
       const dotM = gloss(0x8c9a2e);
       for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, d = ball(.085, dotM); d.position.set(p(0) + (p(1) - p(0)) * t + .2, .75 + Math.sin(t * Math.PI) * 1.1, p(2)); g.add(d); }
       const stick = mesh(new T.BoxGeometry(.28, .09, 2.2), [ebony, ebony, C(0xf2e6c6, { roughness: .5 }), ebony, ebony, ebony]); g.add(at(stick, p(2) + .1, .55, p(0) + .3, 0, .5, 0));
@@ -1345,7 +1457,7 @@
       const stuck = shaft(1.0); stuck.rotation.set(-Math.PI, 0, .35); stuck.position.set(p(2) + .12, 1.45, p(2) - .05); g.add(stuck);
       g.add(at(amazon(false, .62), p(0), .5, p(2)));
       // the big ivory amazon gliding in; its arrow flying off to the right, a trail of jade dots behind it
-      g.add(at(amazon(true, 1.15), p(1) - .25, 1.15, p(0) + .25, .18, 0, -.12));
+      g.add(HERO(at(amazon(true, 1.15), p(1) - .25, 1.15, p(0) + .25, .18, 0, -.12)));
       const fly = shaft(1.1); fly.rotation.set(0, 0, -1.25); fly.position.set(p(1) + .35, 2.15, p(0) + .1); g.add(fly);
       const dotM = gloss(0x3f9a62);
       for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, d = ball(.07, dotM); d.position.set(p(0) + (p(1) - .25 - p(0)) * t, .62 + t * .55, p(2) + (p(0) + .25 - p(2)) * t); g.add(d); }
@@ -1376,7 +1488,7 @@
       [[0, 1, 0], [2, 1, 0], [1, 0, 0], [0, 2, 1], [2, 2, 1]].forEach(([x, z, w]) => g.add(at(pawn(!!w, .66), p(x), .5, p(z))));
       const ring = mesh(new T.TorusGeometry(.4, .06, 12, 40), gloss(0xe9b04c)); ring.rotation.x = -Math.PI / 2; ring.position.set(p(0), .53, p(0)); g.add(ring);   // the far row
       // the big boxwood pawn slipping through the gap in the ebony row, leaning on toward the far corner
-      g.add(at(pawn(true, 1.08), p(1) - .1, .95, p(1) - .1, -.16, 0, .16));
+      g.add(HERO(at(pawn(true, 1.08), p(1) - .1, .95, p(1) - .1, -.16, 0, .16)));
       const dotM = gloss(0xe58a5c);
       for (let i = 0; i < 4; i++) { const t = (i + .5) / 4, d = ball(.075, dotM); d.position.set(p(1) + .1 - .2 * t, .58 + t * .3, p(2) - .05 + (p(1) + .35 - p(2)) * t); g.add(d); }
       return g;
@@ -1400,7 +1512,7 @@
       const arc = t => [p(0) + (p(2) - p(0)) * t, y0 + Math.sin(t * Math.PI) * 1.15, p(0) + (p(2) - p(0)) * t];
       const dotM = gloss(0xf1c879);
       [.1, .2].forEach(t => { const d = ball(.07, dotM), q = arc(t); d.position.set(q[0], q[1], q[2]); g.add(d); });
-      const q = arc(.36); g.add(at(marble(0x3d7fe0, .56), q[0], q[1] + .12, q[2]));
+      const q = arc(.36); g.add(HERO(at(marble(0x3d7fe0, .56), q[0], q[1] + .12, q[2])));
       return g;
     },
     riichi() {   // 麻雀 (riichi/, 2026-11-27): a corner of the green-felt automatic table — the 1000-point riichi stick laid out, a few
@@ -1421,7 +1533,7 @@
       const sh = S.TH * .72 / 2;
       [11, 12, 13].forEach((f, i) => g.add(at(tile(f, .72, 1.3), -1.3 + i * .58, y0 + sh + .22, -1.22)));
       // the big red five (五萬) hopping in, leaning toward the viewer
-      const big = tile(4, 1.35, .58); big.position.set(.15, y0 + .75, .25); g.add(big);
+      const big = tile(4, 1.35, .58); big.position.set(.15, y0 + .75, .25); g.add(HERO(big));
       const dotM = gloss(0xf1c879);
       [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
@@ -1438,7 +1550,7 @@
         const outer = new T.Group(); outer.add(inner); outer.rotation.y = ry == null ? -Math.PI / 4 : ry; outer.scale.setScalar(s); return outer; };
       const sh = S.TH * .72 / 2;
       [18, 19, 20].forEach((f, i) => g.add(at(tile(f, .72, 1.3), -1.3 + i * .58, y0 + sh + .22, -1.22)));   // (一二三索)
-      const big = tile(32, 1.35, .58); big.position.set(.15, y0 + .75, .25); g.add(big);   // 發
+      const big = tile(32, 1.35, .58); big.position.set(.15, y0 + .75, .25); g.add(HERO(big));   // 發
       const dotM = gloss(0xf1c879);
       [[.55, .95, .2], [.78, .78, .02]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
@@ -1456,7 +1568,7 @@
       g.add(at(tile(26, .82), -.2, y0, -1.0));      // 九索
       g.add(at(tile(27, .82), -.55, y0 + h, -.6)); // 東, on the two
       g.add(at(tile(33, .82), .95, y0, .2));        // the lying 中
-      const big = tile(33, 1.45, .62); big.position.set(-.15, y0 + .55, .95); g.add(big);   // the 中 lifting
+      const big = tile(33, 1.45, .62); big.position.set(-.15, y0 + .55, .95); g.add(HERO(big));   // the 中 lifting
       const dotM = gloss(0xf1c879);
       [[.4, .9, .55], [.62, .72, .36]].forEach(([x, y, z]) => { const d = ball(.07, dotM); d.position.set(x, y0 + y, z); g.add(d); });
       return g;
@@ -1521,10 +1633,10 @@
     speedsudoku() {
       const g = new T.Group(), cols = ['#ffffff', '#ffe2cc', '#ffffff', '#fff3c4'], nums = [1, '', 3, 2];
       for (let i = 0; i < 4; i++) { const x = (i % 2 - .5) * 1.15, z = ((i / 2 | 0) - .5) * 1.15; g.add(at(nums[i] ? numTile(nums[i], 1.05, cols[i]) : rbox(1.05, .5, 1.05, .18, C(parseInt(cols[i].slice(1), 16))), x, 0, z)); }
-      g.add(at(numTile(4, 1.15, '#ff7a3d', '#ffffff'), -.25, 1.6, -.1, .35, .3, -.2));
+      g.add(HERO(at(numTile(4, 1.15, '#ff7a3d', '#ffffff'), -.25, 1.6, -.1, .35, .3, -.2)));
       const sh = new T.Shape(); [[.35, 1.25], [-.5, -.05], [-.02, -.05], [-.3, -1.25], [.55, .18], [.07, .18]].forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
       const bolt = mesh(new T.ExtrudeGeometry(sh, { depth: .28, bevelEnabled: true, bevelThickness: .08, bevelSize: .07, bevelSegments: 4 }), gloss(0xffcd3c));
-      g.add(at(bolt, 1.35, 1.25, .7, 0, -.5, -.15));
+      g.add(HERO(at(bolt, 1.35, 1.25, .7, 0, -.5, -.15), 2));
       return g;
     },
     samegame() {   // a 3×3 patch of patterned mid-century blocks; an orange pair pops up
@@ -1591,9 +1703,9 @@
       const hand = pcStand(pcFan([[3, 'c'], [2, 'd'], [1, 'h'], [0, 's']].map(([su, k]) => pcCard(pcFace('a' + k, 'A', su), .12)), .36, .125, .42), .3, .02, 1.14);
       hand.position.set(.35, 0, -.35); g0.add(hand);
       // the contract token: a gold puck printed 4♠
-      const coin = puck(.66, .2, C(0xd9a441, { roughness: .28, metalness: .55 }), .3); g0.add(at(coin, -.55, 0, 1.25));
+      const coin = puck(.66, .2, C(0xd9a441, { roughness: .28, metalness: .55 }), .3); g0.add(HERO(at(coin, -.55, 0, 1.25)));
       const ctTex = X.canvasTex('ic-brct', 256, 256, (c, W) => { c.fillStyle = '#3a2008'; c.font = 'bold 120px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('4♠', W / 2, W / 2 + 6); });
-      const cf = mesh(new T.CircleGeometry(.6, 40), M({ map: ctTex, transparent: true, roughness: .35 })); g0.add(at(cf, -.55, .205, 1.25, -Math.PI / 2, 0, -Math.PI / 4));
+      const cf = mesh(new T.CircleGeometry(.6, 40), M({ map: ctTex, transparent: true, roughness: .35 })); g0.add(HERO(at(cf, -.55, .205, 1.25, -Math.PI / 2, 0, -Math.PI / 4), 2));
       return g0;
     },
     guandan() {   // a cinnabar (China red) felt with a gold border: a bomb (four 5s fanned out), the big joker on top and a gold ★ token (the wild card)
@@ -1613,7 +1725,7 @@
         st(W * .6, H * .52, 88, 38, '#c8243a'); st(W * .6, H * .52, 50, 22, '#e3bf6a');
       });
       // the bomb: four 5s held up as a fanned hand, the big joker standing behind it (2026-12-09: stood up)
-      const jk = pcStand(pcCard(jokerTex, .12), .28, -.2, 1.08); jk.position.set(-.55, 0, -.85); g0.add(jk);
+      const jk = pcStand(pcCard(jokerTex, .12), .28, -.2, 1.08); jk.position.set(-.55, 0, -.85); g0.add(HERO(jk));
       const bomb = pcStand(pcFan([0, 1, 3, 2].map(su => pcCard(pcFace('5' + 'shcd'[su], '5', su), .12)), .3, .125, .42), .32, .08, 1.08);
       bomb.position.set(.2, 0, .4); g0.add(bomb);
       // the wild card's ★ token (black lacquer with a gold star)
@@ -1692,7 +1804,7 @@
       g0.add(at(card(M({ map: pineTex, roughness: .45 }), .2), -.75, 0, .95, 0, -.55, 0));
       // 桜に幕 standing behind, the moon card standing big in front of it
       const sk = stand(M({ map: sakuraTex, roughness: .45 }), .22, .3, .92, .22); sk.position.set(-.45, sk.userData.up + .02, -.6); g0.add(sk);
-      const mo = stand(M({ map: moonTex, roughness: .45 }), .24, .38, 1.1, -.05); mo.position.set(.45, mo.userData.up + .02, .15); g0.add(mo);
+      const mo = stand(M({ map: moonTex, roughness: .45 }), .24, .38, 1.1, -.05); mo.position.set(.45, mo.userData.up + .02, .15); g0.add(HERO(mo));
       return g0;
     },
     blackjack() {   // a deep-teal blackjack felt: ivory printed arcs and a gold betting circle; a blackjack (A♠ + K♥) standing up (2026-12-09),
@@ -1765,7 +1877,7 @@
       const hs = new T.Shape(); hs.moveTo(0, -.62); hs.bezierCurveTo(-.95, .02, -.62, .78, 0, .3); hs.bezierCurveTo(.62, .78, .95, .02, 0, -.62);
       const hg = new T.ExtrudeGeometry(hs, { depth: .16, bevelEnabled: true, bevelThickness: .17, bevelSize: .14, bevelSegments: 8, curveSegments: 28 }); hg.translate(0, 0, -.08); hg.computeVertexNormals();
       const heart = mesh(hg, C(0xd2232f, { roughness: .3, clearcoat: .6, clearcoatRoughness: .25 }));
-      const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(hw);
+      const hw = new T.Group(); hw.add(heart); heart.rotation.x = -.12; hw.rotation.y = -Math.PI / 4 + .18; hw.position.set(.95, .78, .9); g0.add(HERO(hw));
       return g0;
     },
     uttt() {   // アルティメット三目並べ (uttt/, 2026-12-09 描き直し、ユーザー「アイコンがごちゃっとしてるので、もっと整理した感じに」): the game's school
@@ -1811,7 +1923,7 @@
       // the hovering ○: a fat ring of pink chalk (a dusty matte surface), tipped toward the camera, over the empty top-right board
       const pinkDust = X.canvasTex('icutcp2', 256, 256, (c, W) => { c.fillStyle = '#e98aa6'; c.fillRect(0, 0, W, W); for (let i = 0; i < 4200; i++) { c.fillStyle = rnd() < .5 ? 'rgba(130,40,70,.08)' : 'rgba(255,235,240,.2)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } });
       const ring = mesh(new T.TorusGeometry(.46, .17, 28, 64), M({ map: pinkDust, roughness: .9 }));
-      g.add(at(ring, .72, 1.72, -.66, -Math.PI / 2 + .6, 0, .3));
+      g.add(HERO(at(ring, .72, 1.72, -.66, -Math.PI / 2 + .6, 0, .3)));
       return g;
     },
     liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
@@ -1844,7 +1956,7 @@
       // lying on its side: the axis toward the viewer (local −x, +z), resting on the felt; tapered, so it tips a little
       const tip = Math.atan2(R1 - R0, HH);
       const lay = new T.Group(); cup.rotation.x = Math.PI / 2 - tip; cup.position.y = 0; lay.add(cup);
-      const turn = new T.Group(); turn.add(lay); turn.rotation.y = -Math.PI / 4 + .25; turn.position.set(.5, (R1 - .02) * 1.3, -.6); turn.scale.setScalar(1.3); lay.position.z = -HH * .55; g0.add(turn);
+      const turn = new T.Group(); turn.add(lay); turn.rotation.y = -Math.PI / 4 + .25; turn.position.set(.5, (R1 - .02) * 1.3, -.6); turn.scale.setScalar(1.3); lay.position.z = -HH * .55; g0.add(HERO(turn));
       // bone dice: a warm ivory with fine pores, dark drilled pips
       const bone = X.canvasTex('ic-ldbn', 256, 256, (c, W) => {
         c.fillStyle = '#e4d3ac'; c.fillRect(0, 0, W, W);
@@ -1864,7 +1976,7 @@
         return d; };
       const S = .56;
       [[[5, 2, 3, 4, 6, 1], -.7, .35, .2], [[5, 2, 1, 6, 4, 3], .05, .85, -.5], [[1, 6, 2, 5, 3, 4], -.5, 1.3, .9], [[5, 2, 6, 1, 3, 4], .75, 1.3, .35], [[3, 4, 5, 2, 1, 6], -1.2, 1.05, -.3]].forEach(([f, x, z, ry]) => {
-        const d = boneDie(f); d.scale.setScalar(S); d.position.set(x, S, z); d.rotation.y = ry; g0.add(d); });
+        const d = boneDie(f); d.scale.setScalar(S); d.position.set(x, S, z); d.rotation.y = ry; g0.add(f[0] === 1 ? HERO(d, 2) : d); });
       return g0;
     },
     poker() {   // a luxury black felt square: pocket aces held up as a hand (2026-12-09: stood up), toy chip stacks (red / black / white), a dealer button
@@ -1910,7 +2022,7 @@
       [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([x, z]) => { const d = mesh(new T.CylinderGeometry(.06, .06, .02, 16), pip); d.position.set(x * .15, .625, z * .17); dg.add(d); });
       [[0, 0]].forEach(() => { const d = mesh(new T.CylinderGeometry(.08, .08, .02, 16), C(0xd7302a, { roughness: .4 })); d.rotation.x = Math.PI / 2; d.position.set(0, .31, .315); dg.add(d); });
       g.add(at(dg, q(4) - .05, .5, q(3) + .15, 0, .5, 0));
-      g.add(at(pawn(0xe2403a, 1.6), -.15, 1.85, .1, .38, 0, -.3));
+      g.add(HERO(at(pawn(0xe2403a, 1.6), -.15, 1.85, .1, .38, 0, -.3)));
       return g;
     },
     carrom() {   // a corner of a carrom board (honey plywood, a deep pocket, the arrow pointing into it, the base line with its red circle);
@@ -1928,12 +2040,12 @@
       }), roughness: .3 });
       const g = boardChunk(4, 3.6, top, C(0x6a2717, { roughness: .32 }));
       const disc = (hex, r, h, ring) => { const d = new T.Group(); d.add(puck(r, h, C(hex, { roughness: .3 }), .42)); if (ring) { const t = mesh(new T.TorusGeometry(r * .62, r * .07, 10, 40), C(ring, { roughness: .3 })); t.rotation.x = Math.PI / 2; t.position.y = h; d.add(t); } return d; };
-      g.add(at(disc(0xf3e6c8, .46, .24, 0xd8bf8e), U(.5), .5, U(.22)));
-      g.add(at(disc(0x2a1f19, .46, .24, 0x4a3a2e), U(.82), .5, U(.5)));
+      g.add(HERO(at(disc(0xf3e6c8, .46, .24, 0xd8bf8e), U(.5), .5, U(.22)), 2));
+      g.add(HERO(at(disc(0x2a1f19, .46, .24, 0x4a3a2e), U(.82), .5, U(.5)), 3));
       const st = disc(0xf7f4ee, .56, .22); const star = mesh(new T.CircleGeometry(.26, 5), C(0xc3271f, { roughness: .4 })); star.rotation.x = -Math.PI / 2; star.position.y = .226; st.add(star);
       g.add(at(st, U(.3), .5, U(.74)));
       // the queen: a fat red puck with a turned ring, leaping
-      const q = disc(0xc8262b, .6, .34, 0xe04a4a); q.scale.setScalar(1.45); g.add(at(q, .25, 1.95, -.25, .45, 0, -.3));
+      const q = disc(0xc8262b, .6, .34, 0xe04a4a); q.scale.setScalar(1.45); g.add(HERO(at(q, .25, 1.95, -.25, .45, 0, -.3)));
       return g;
     },
     hockey() {   // a corner of the rink (navy felt, the middle line and circle, a birch rail with the goal slot), a mallet (black
@@ -1954,7 +2066,7 @@
       mal.add(at(mesh(new T.CylinderGeometry(.36, .36, .02, 32), red), 0, .17, 0));
       mal.add(at(mesh(new T.CylinderGeometry(.07, .09, .8, 16), black), 0, .56, 0));
       mal.add(at(mesh(new T.SphereGeometry(.16, 24, 16), red), 0, 1.0, 0));
-      g.add(at(mal, U(.66), .5, U(.7)));
+      g.add(HERO(at(mal, U(.66), .5, U(.7))));
       const pk = puck(.3, .12, C(0xf6f4ee, { roughness: .3 }), .4); g.add(at(pk, -.35, 1.1, -.25, .3, 0, -.2));
       return g;
     },
@@ -1985,7 +2097,7 @@
         q.strokeStyle = '#d4352a'; q.lineWidth = 16; q.beginPath(); q.arc(W / 2, W / 2, W * .42, 0, 7); q.stroke();
         q.fillStyle = '#d4352a'; q.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? W * .13 : W * .3; q.lineTo(W / 2 + Math.cos(a) * rr, W / 2 + Math.sin(a) * rr); } q.fill();
       }), roughness: .35 })); btn.add(at(crest, 0, H + .006, 0));
-      g.add(at(btn, U(.64), .55, U(.66), .1, .4, -.06));
+      g.add(HERO(at(btn, U(.64), .55, U(.66), .1, .4, -.06)));
       const ball = mesh(new T.SphereGeometry(.22, 24, 16), C(0xf6f1e4, { roughness: .95 })); g.add(at(ball, U(.4), 1.05, U(.36)));
       return g;
     },
@@ -2009,7 +2121,7 @@
       g.add(at(disc(0x231d1a, 0x4a3a2e), U(.8), .5, U(.36)));
       g.add(at(disc(0xb3312a, 0x7a1d18), U(.62), .5, U(.63)));
       // the flicked disc, leaping
-      const q = disc(0xb3312a, 0x7a1d18); q.scale.setScalar(1.75); g.add(at(q, .1, 1.95, -.15, .42, 0, -.28));
+      const q = disc(0xb3312a, 0x7a1d18); q.scale.setScalar(1.75); g.add(HERO(at(q, .1, 1.95, -.15, .42, 0, -.28)));
       return g;
     },
     ur() {   // a corner of the Ur board: shell plaques (a rosette, eyes, five circles) on a lapis grid in a black frame with a
