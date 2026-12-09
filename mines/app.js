@@ -123,7 +123,7 @@ const HIVE_V = 4;
 const CLASSIC_V = 4;
 // the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
 const VAR_V = 1;
-const VARJ_V = 4;   // 4: three more chapters a course (z 4〜6; the first 30 boards unchanged)   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
+const VARJ_V = 5;   // 5: ミックス added, ならびの最難関の章 rebuilt (only boards where the mark is the key); 4: three more chapters a course (z 4〜6; the first 30 boards unchanged)   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -369,19 +369,21 @@ function setTab(k, quiet) {
 }
 // ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vc', '#f0a184'], ['vl', '#73c0e6'], ['va', '#8fd3ae'], ['vf', '#f2bf45'], ['vr', '#b9a2ea']];
+const GROUPS = [['b', '#8fd6a6'], ['p', '#86c3e8'], ['c', '#b8a4ee'], ['n', '#f0b98a'], ['x', '#ecd08a'], ['vc', '#f0a184'], ['vl', '#73c0e6'], ['va', '#8fd3ae'], ['vf', '#f2bf45'], ['vr', '#b9a2ea'], ['vm', '#e9a3c6']];
 // (変わり種) the rules: their marks, the group (one course a rule) and the cell they show on the board
 // (2026-12-08 ユーザー「直線的に推理出来ないルールは実装すべきではない」: いたずら（±1の数字）は外した)
 // (2026-12-08 2回目) わっか（2つ先の輪だけ）・つらぬき（両向きの一直線）・ほし（6本の直線）を追加。章の番号は追加順（記録キーを変えない）
 // (2026-12-08 3回目 ユーザー「ルールが複雑すぎる。考え抜いたアイディアの光るルールを」) つながり・ばらばら（数字はそのまま、ハチの並び方も
 // 教える印）を追加し、ほし（6本の直線：数える範囲が広すぎて読みにくい）を外した。VRULES の並びは記録キーの番号なので 'star' の席は残す
-const VRULES = ['far', 'line', 'ring', 'axis', 'star', 'shape'], VGRP = { far: 'vf', line: 'vl', ring: 'vr', axis: 'va', shape: 'vc' };
-const VORDER = ['shape', 'line', 'axis', 'far', 'ring'];   // the order the courses show: the gentlest first (ならび: its numbers count as always)
+// (2026-12-10 ユーザー「ミックスのコースは作れますか」) ミックス: the five rules' cells on one board, last in the list
+const VRULES = ['far', 'line', 'ring', 'axis', 'star', 'shape', 'mix'], VGRP = { far: 'vf', line: 'vl', ring: 'vr', axis: 'va', shape: 'vc', mix: 'vm' };
+const VORDER = ['shape', 'line', 'axis', 'far', 'ring', 'mix'];   // the order the courses show: the gentlest first (ならび: its numbers count as always)
 const RULE_IC = {
   far: '<svg viewBox="0 0 24 24" class="vric far"><g class="pt">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<ellipse cx="12" cy="4.6" rx="2" ry="3.4" transform="rotate(${k * 36} 12 12)"/>`).join('') + '</g><circle class="dc" cx="12" cy="12" r="4.4"/></svg>',
   line: '<svg viewBox="0 0 24 24" class="vric line"><path class="bm" d="M3 12h13"/><path class="ah" d="M14.5 6.5 21 12l-6.5 5.5z"/><circle class="dc" cx="5" cy="12" r="2.6"/></svg>',
   ring: '<svg viewBox="0 0 24 24" class="vric ring"><circle class="dc" cx="12" cy="12" r="10"/><circle class="rg" cx="12" cy="12" r="5.6"/></svg>',
   axis: '<svg viewBox="0 0 24 24" class="vric axis"><path class="bm" d="M6 12h12"/><path class="ah" d="M17 6.5 23 12l-6 5.5zM7 6.5 1 12l6 5.5z"/><circle class="dc" cx="12" cy="12" r="2.6"/></svg>',
+  mix: '<svg viewBox="0 0 24 24" class="vric mix"><circle class="m1" cx="12" cy="5" r="3.6"/><circle class="m2" cx="19" cy="12" r="3.6"/><circle class="m3" cx="12" cy="19" r="3.6"/><circle class="m4" cx="5" cy="12" r="3.6"/><circle class="m5" cx="12" cy="12" r="3.3"/></svg>',
   shape: '<svg viewBox="0 0 24 24" class="vric shape"><path class="cb" d="M5 7.5h14"/><circle class="cd" cx="5" cy="7.5" r="3"/><circle class="cd" cx="12" cy="7.5" r="3"/><circle class="cd" cx="19" cy="7.5" r="3"/><circle class="ad" cx="5" cy="17" r="3"/><circle class="ad" cx="12" cy="17" r="3"/><circle class="ad" cx="19" cy="17" r="3"/></svg>',
   prank: '<svg viewBox="0 0 24 24" class="vric prank"><circle class="dc" cx="12" cy="12" r="9"/><path class="pm" d="M12 6.8v6.4M8.8 10h6.4M8.8 16.6h6.4"/></svg>',
 };
@@ -1002,7 +1004,18 @@ function ruleSvg(r) {
 // the words on the side (the mark, its name, the one-line gist on the rule's colour, the full rule) and, on a stage with the hive's
 // pattern, the picture large with what is counted and what is not and the picture's own line; the × on the box's corner. On a phone
 // one column that fits without scrolling: the head, the gist, the picture, the rule, the line, OK across.
+// ミックス: its card lists the five rules (a tap on one opens that rule's own card)
+const MIXR = ['shape', 'line', 'axis', 'far', 'ring'];
+function mixCard(first) {
+  openModal(`<div class="vrc vr mix"><div class="vrside"><div class="vrhd"><div class="rcic vr mix">${RULE_IC.mix}</div><div class="vrht"><small class="rcnew">${esc(t(first ? 'lx.new' : 'vr.this'))}</small><h3>${esc(t('vr.mix'))}</h3></div></div>
+    <p class="vrgist">${esc(t('vr.mix.s'))}</p><p class="vrl">${esc(t('vr.mix.l'))}</p></div>
+    <div class="vrfig"><div class="vrmix">${MIXR.map(r => `<button type="button" class="vrmr vr ${r}" data-r="${r}"><span class="rcic vr ${r}">${RULE_IC[r]}</span><span class="vrmt"><b>${esc(t('vr.' + r))}</b><small>${esc(t('vr.' + r + '.s'))}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div></div>
+    <div class="mact"><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'vrm');
+  $('#rcOk').onclick = closeModal;
+  $$('.vrmr').forEach(b => { b.onclick = () => { closeModal(); setTimeout(() => ruleCard(b.dataset.r), 60); }; });
+}
 function ruleCard(r, first) {
+  if (r === 'mix') return mixCard(first);
   // the key under the picture: a tinted cell = counted, a faint bee = not counted (ならび: its two kinds of mark)
   const sw = (cls, bee) => `<svg class="vrpic ${r} vrsw" viewBox="0 0 22 22" aria-hidden="true"><polygon points="11,1.5 19.2,6.25 19.2,15.75 11,20.5 2.8,15.75 2.8,6.25" class="${cls}"/>${bee ? '<circle cx="11" cy="11" r="4.6" class="bee out"/><path d="M9.5 7v8M12.5 7v8" class="bst out"/>' : ''}</svg>`;
   const lg = r === 'shape' ? `<div class="vrlg"><span>${sw('mid c')}${esc(t('vr.shape.c'))}</span><span>${sw('mid a')}${esc(t('vr.shape.a'))}</span></div>`
