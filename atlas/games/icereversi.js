@@ -759,7 +759,7 @@
       if (!window.AtlasBoardPick) { goNow(); return; }
       const P = window.AtlasBoardPick, il = PICK[lang] ? lang : 'en';
       P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
-        pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=3', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
+        pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=4', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
         click: () => SND.place(), onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } });
     };
 

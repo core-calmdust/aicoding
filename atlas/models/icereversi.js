@@ -7,8 +7,8 @@
    · 'lake'    a night lake: the dark clear ice with its cracks and bubbles, a snowy shore round black water; discs of polished
                granite (pale and charcoal, speckled)
    · 'glacier' the turquoise glacier ice, banks of blue-white ice round teal water; glossy glass-like discs
-   · 'frost'   the green felt frosted at its edges (an othello board left out in the cold), a walnut box round dark green
-               water; frosted satin discs
+   · 'frost'   the green felt of an othello board, a faint hoarfrost on its nap, walnut sides, in a walnut box round dark
+               green water; frosted satin discs
    The house (the curling rings: 3 / 2 / 1 points) is painted on the ice. The wall (an option): a low kerb of packed ice round
    the slab (the flicked disc starts on top of it) and the four corner cells cut out of the slab, open water below.
    Registers into Table3D:
@@ -30,6 +30,7 @@
   const TOP = .46, SLAB = .3, WY = TOP - .1, KH = .075, KW = .44 * K;   // the ice's top, its thickness, the water, the kerb
   const MW = 1.55, RIM = .5, RIMH = TOP + .1;   // the water round the slab (world), the basin's rim (width, top)
   const LOOKS = ['rink', 'lake', 'glacier', 'frost'];
+  const IV = { frost: 3, lake: 3, glacier: 3 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
   const lookNow = () => X.BOARDS && X.BOARDS.icereversi ? X.BOARDS.icereversi.get() : 'rink';
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -78,13 +79,13 @@
     const t = new TT.CanvasTexture(c); t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     const img = new Image(); img.decoding = 'async';
     img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W, pro); t.needsUpdate = true; if (X.kick) X.kick(300); };
-    img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=1', HERE).href;
+    img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=' + (IV[look] || 1), HERE).href;
     return (texs[key] = t);
   }
   // its relief and finish (R: bump — skate grooves, scored lines, rime; G: roughness — polished ice glossy, scratches matte)
   function rbTex(look) {
     const key = 'rb' + look; if (texs[key]) return texs[key];
-    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-rb.webp?v=1', HERE).href, () => { if (X.kick) X.kick(300); });
+    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-rb.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
     t.encoding = TT.LinearEncoding; t.anisotropy = 8;
     return (texs[key] = t);
   }
@@ -183,6 +184,8 @@
   // the water's edge round the slab's basin (for the foam on the water)
   function shore(look) {
     if (look === 'rink') return glacierRing().map(p => [p.x, p.z]);
+    if (look === 'lake') return lakeRing().map(p => [p.x, p.z]);
+    if (look === 'glacier') return fjordRing().map(p => [p.x, p.z]);
     const pts = []; for (let i = 0; i < 64; i++) { const [x, z] = rrAt(MW + S / 2, .12, i / 64); pts.push([x, z]); } return pts;
   }
   // the glacier: cliffs of faceted ice from under the water up to a lip of snow; the snow on top; the cut outer face
@@ -279,6 +282,178 @@
     });
   }
 
+  /* ---------- the night lake's shore (2026-12-09 ユーザー「周囲の白も雪の水辺みたいなモチーフにして、美しいデザインに」) ----------
+     a natural shore instead of a white ring: a thin shelf of grey-blue shore ice at the waterline, then soft banks of snow
+     rising in drifts and dipping in hollows, rounded off down to the table; on it dark rocks with caps of snow, clumps of
+     dry reeds and cattails at the water, small pines heavy with snow on the far side, and a lantern glowing warm.
+     Everything is merged by kind (snow · rocks · reeds · pines · lantern): a handful of draw calls. */
+  function lakeRing() {
+    const out = [];
+    for (let i = 0; i < GM; i++) {
+      const s = i / GM, [x, z, nx, nz] = rrAt(GI, .9, s), jut = .03 + .16 * (.5 + .5 * wob(s, 2.7));
+      const top = WY + .2 + .13 * (.5 + .5 * wob(s, 6.1)) + .05 * wob(s * 2, 9.4);
+      const [ox0, oz0, onx, onz] = rrAt(GO + .1, .9, s), ow = .16 + .16 * wob(s, 8.2) + .06 * wob(s * 2, 3.3), ox = ox0 + onx * ow, oz = oz0 + onz * ow;   // (the outer edge wanders: drifts, not a ring)
+      out.push({ s, x: x - nx * jut, z: z - nz * jut, nx, nz, top, ox, oz, w: wob(s, 13.3), d: wob(s * 3, 4.9) });
+    }
+    return out;
+  }
+  // a few geometries in one (positions, normals, colours; each given as [geometry, matrix, colour fn (x, y, z, ny) → [r, g, b]])
+  function bake(parts) {
+    const TT = T(), P = [], Nn = [], Cl = [], v = new TT.Vector3(), n = new TT.Vector3(), nm = new TT.Matrix3();
+    for (const [g0, m, col] of parts) {
+      const g = g0.index ? g0.toNonIndexed() : g0; nm.getNormalMatrix(m);
+      const pa = g.attributes.position, na = g.attributes.normal;
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m); n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize();
+        P.push(v.x, v.y, v.z); Nn.push(n.x, n.y, n.z); Cl.push(...col(v.x, v.y, v.z, n.y));
+      }
+    }
+    const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new TT.Float32BufferAttribute(Nn, 3)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3));
+    return q;
+  }
+  const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * Math.max(0, Math.min(1, t)));
+  const hx = c => { const q = lin(c); return [q.r, q.g, q.b]; };
+  function lakeShoreGeo() {
+    return geo('irLakeShore', () => {
+      const TT = T(), ring = lakeRing(), P = [], U = [], Cl = [], I = [];
+      const ICE = hx('#6f8ea3'), ICE2 = hx('#a9c0cf'), SNOW = hx('#f3f8fc'), HOL = hx('#b7cde0'), EDGE = hx('#dfe9f2');
+      const PER = 9;
+      for (let i = 0; i <= GM; i++) {
+        const p = ring[i % GM], s = i / GM, at = (o, y) => [p.x + p.nx * o, y, p.z + p.nz * o];
+        const bw = Math.hypot(p.ox - p.x, p.oz - p.z), top = p.top, d = .5 + .5 * p.d;
+        const jt = k => { const h = Math.sin((i % GM) * 12.9898 + k * 78.233) * 43758.5453; return (h - Math.floor(h)) - .5; };   // (wind-packed lumps)
+        const V = [
+          [at(-.08, WY - .12), ICE], [at(0, WY + .006), ICE], [at(.05, WY + .022), ICE2],   // under water → the shore ice's shelf
+          [at(.085, WY + .05), mix3(EDGE, ICE2, .4)], [at(.13, WY + .1 + .04 * d), EDGE],            // its broken edge, the first snow
+          [at(bw * (.3 + .06 * p.w), top - .04 * d), mix3(SNOW, HOL, .35 * d)],                    // the drift's face (bluer in hollows)
+          [at(bw * (.55 + .08 * p.w), top + .02 + .035 * jt(1)), mix3(SNOW, HOL, Math.max(0, -jt(1)) * .7)], [[p.ox - p.nx * .1, top - .08 + .03 * jt(2), p.oz - p.nz * .1], mix3(SNOW, HOL, .25 + .3 * Math.max(0, -jt(2)))],
+          [[p.ox, .0, p.oz], HOL],
+        ];
+        V.forEach(([v, c], k) => { P.push(...v); U.push(s * 7, k / (PER - 1)); Cl.push(...c); });
+      }
+      for (let i = 0; i < GM; i++) for (let k = 0; k < PER - 1; k++) { const a = i * PER + k, b = a + PER; I.push(a, b, a + 1, a + 1, b, b + 1); }
+      const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new TT.Float32BufferAttribute(U, 2)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I); q.computeVertexNormals();
+      return q;
+    });
+  }
+  // a point on the shore: f round the loop, a 0 (waterline) … 1 (outer edge), and the snow's height there
+  function shoreAt(ring, f, a) {
+    const p = ring[Math.round(f * GM) % GM], x = p.x + (p.ox - p.x) * a, z = p.z + (p.oz - p.z) * a;
+    const y = a < .12 ? WY + .03 : a < .3 ? WY + .1 + (p.top - WY - .1) * (a - .12) / .18 : p.top - .02;
+    return { p, x, z, y };
+  }
+  function lakeProps() {
+    return geo('irLakeProps', () => {
+      const TT = T(), ring = lakeRing(), Mx = new TT.Matrix4(), q = new TT.Quaternion(), e = new TT.Euler();
+      let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const mtx = (x, y, z, sx, sy, sz, rx, ry, rz) => new TT.Matrix4().compose(new TT.Vector3(x, y, z), q.setFromEuler(e.set(rx || 0, ry || 0, rz || 0)), new TT.Vector3(sx, sy, sz));
+      // rocks: faceted, dark wet granite below, a cap of snow on whatever faces up
+      const rockG = (() => { const g = new TT.DodecahedronGeometry(.5, 0), P = g.attributes.position, off = new Map(); for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(3) + P.getY(i).toFixed(3) + P.getZ(i).toFixed(3); if (!off.has(k)) off.set(k, .78 + rnd() * .4); const f = off.get(k); P.setXYZ(i, P.getX(i) * f, P.getY(i) * f, P.getZ(i) * f); } g.computeVertexNormals(); return g; })();
+      const RK = hx('#2c3238'), RK2 = hx('#48525c'), SN = hx('#eef5fa');
+      const rocks = [];
+      [[.03, .12, .9], [.085, .3, .55], [.2, .1, .7], [.27, .55, .5], [.36, .14, .8], [.44, .2, .45], [.55, .1, .65], [.62, .4, .5], [.71, .12, .85], [.8, .25, .55], [.92, .13, .7], [.97, .5, .45]].forEach(([f, a, k], j) => {
+        const P = shoreAt(ring, f, a), w = .2 + .3 * k, h = .12 + .2 * k;
+        rocks.push([rockG, mtx(P.x, P.y - h * .15, P.z, w, h, w * (.7 + .3 * rnd()), (rnd() - .5) * .3, rnd() * 6, (rnd() - .5) * .3), (x, y, z, ny) => ny > .7 && y > P.y + h * .05 ? mix3(RK2, SN, (ny - .7) / .12) : mix3(RK, RK2, (y - P.y + h * .4) / (h * .8))]);
+      });
+      // reeds and cattails: thin stalks leaning out of the water at the shore, in clumps; dry straw colour, brown heads
+      const stalk = new TT.CylinderGeometry(.004, .007, 1, 3, 1, true), head = new TT.CylinderGeometry(.013, .013, 1, 5, 1), leaf = new TT.ConeGeometry(.012, 1, 3, 1, true);
+      const ST = hx('#a8925f'), ST2 = hx('#6f5c36'), HD = hx('#4a2f1c');
+      const reeds = [];
+      [.05, .16, .24, .41, .5, .58, .74, .83, .9].forEach((f, j) => {
+        const P0 = shoreAt(ring, f, .04);
+        for (let k = 0; k < 14; k++) {
+          const ox = (rnd() - .5) * .3, oz = (rnd() - .5) * .3, h = .3 + rnd() * .4, lx = (rnd() - .5) * .35, lz = (rnd() - .5) * .35;
+          const x = P0.x + ox, z = P0.z + oz, y0 = WY - .01, m = mtx(x, y0 + h / 2, z, 1, h, 1, lx, 0, lz);
+          reeds.push([rnd() < .6 ? stalk : leaf, m, (X_, y) => mix3(ST2, ST, (y - y0) / h)]);
+          if (k % 3 === 0) { const hy = h * .82, tip = new TT.Vector3(0, hy - h / 2, 0).applyMatrix4(m.clone().multiply(new TT.Matrix4().makeScale(1, 1 / h, 1))); reeds.push([head, mtx(tip.x, tip.y, tip.z, 1, .07, 1, lx, 0, lz), () => HD]); }
+        }
+      });
+      // pines heavy with snow (three tiers each, the white on the tiers' tops), on the far side and the corners
+      const tier = new TT.ConeGeometry(1, 1, 9, 4), trunk = new TT.CylinderGeometry(.018, .025, 1, 5);
+      const PG = hx('#17382c'), PG2 = hx('#25503f'), TR = hx('#3b2a1e');
+      const pines = [];
+      [[.3, .62, 1], [.335, .55, .7], [.42, .66, .85], [.5, .6, 1.15], [.56, .68, .75], [.66, .6, .9], [.7, .52, .65], [.13, .62, .8], [.87, .6, .85]].forEach(([f, a, k]) => {
+        k *= 2.1; const P = shoreAt(ring, f, a), y0 = P.y - .02;
+        pines.push([trunk, mtx(P.x, y0 + .05 * k, P.z, k, .1 * k, k), () => TR]);
+        for (let t = 0; t < 3; t++) {
+          const r = (.16 - t * .04) * k, h = (.2 - t * .03) * k, cy = y0 + (.09 + t * .1) * k + h / 2;
+          pines.push([tier, mtx(P.x, cy, P.z, r, h, r, 0, rnd() * 3, 0), (x, y, z, ny) => { const up = (y - (cy - h / 2)) / h; return ny < -.5 ? PG : up > .7 - .08 * t ? mix3(hx('#dfeaf3'), SN, (up - .6) * 2.5) : up > .45 ? mix3(PG2, hx('#cfdfec'), (up - .45) * 2.2) : mix3(PG, PG2, up * 2); }]);
+        }
+      });
+      // a lantern on a post near the far-left corner: a dark iron frame, the warm glass glowing (emissive), a cap of snow
+      const box = new TT.BoxGeometry(1, 1, 1), L = shoreAt(ring, .37, .3), IR = hx('#1c1f22');
+      const lantern = [[box, mtx(L.x, L.y + .12, L.z, .03, .24, .03), () => IR], [box, mtx(L.x, L.y + .28, L.z, .085, .012, .085), () => IR], [box, mtx(L.x, L.y + .37, L.z, .095, .015, .095), () => SN], [new TT.ConeGeometry(.07, .06, 4), mtx(L.x, L.y + .355, L.z, 1, 1, 1, 0, Math.PI / 4, 0), () => IR]];
+      const glass = [[box, mtx(L.x, L.y + .32, L.z, .07, .075, .07), () => hx('#ffcf7a')]];
+      return { rocks: bake(rocks), reeds: bake(reeds), pines: bake(pines), lantern: bake(lantern), glass: bake(glass), lamp: [L.x, L.y + .32, L.z] };
+    });
+  }
+
+  /* ---------- the glacier board's fjord (2026-12-09 ユーザー「周囲を氷河クルーズっぽい感じにしたい（水辺にクルーズ船を浮かべても良い）」) ----------
+     the water is a fjord: dark rock walls round it, steep and faceted, snow lying on their ledges and tops; on the far side a
+     glacier's tongue comes down to the water as a blue ice cliff; icebergs float in the channel (they bob), and a small
+     white cruise ship sails slowly round the board. */
+  function fjordRing() {
+    const out = [];
+    for (let i = 0; i < GM; i++) {
+      const s = i / GM, [x, z, nx, nz] = rrAt(GI, .9, s), jut = .02 + .12 * (.5 + .5 * wob(s, 5.3));
+      // the glacier's tongue on the far side (s round .5 — see rrAt: the loop starts at the near-right corner)
+      const gl = Math.max(0, Math.min(1, (-z - GI + .6) / .5)) * Math.max(0, Math.min(1, 1.6 - Math.abs(x) / 1.6));   // (the far side's middle)
+      const top = WY + .5 + .42 * (.5 + .5 * wob(s, 1.7)) + .16 * wob(s * 3, 8.8) - .2 * gl;
+      const [ox0, oz0, onx, onz] = rrAt(GO + .1, .9, s), ow = .2 + .14 * wob(s, 2.2), ox = ox0 + onx * ow, oz = oz0 + onz * ow;
+      out.push({ s, x: x - nx * jut, z: z - nz * jut, nx, nz, top, ox, oz, gl, w: wob(s, 4.4), sn: wob(s * 2, 17.1), sl: wob(s * 3, 21.7) });
+    }
+    return out;
+  }
+  function fjordGeo() {
+    return geo('irFjord', () => {
+      const TT = T(), ring = fjordRing(), P = [], I = [], Cl = [];
+      const RK = hx('#1e2226'), RK2 = hx('#30353b'), RK3 = hx('#454a4f'), SN = hx('#e6eef4'), SH = hx('#a9bfd0'), GI1 = hx('#1f6f96'), GI2 = hx('#8fcfe6');
+      const PER = 9;
+      for (let i = 0; i <= GM; i++) {
+        const p = ring[i % GM], at = (o, y) => [p.x + p.nx * o, y, p.z + p.nz * o], bw = Math.hypot(p.ox - p.x, p.oz - p.z), top = p.top;
+        const jt = k => { const h = Math.sin((i % GM) * 12.9898 + k * 78.233) * 43758.5453; return (h - Math.floor(h)) - .5; };
+        const g = p.gl, rock = (y, k) => mix3(mix3(RK, RK2, (y - WY) / (top - WY) + .3 * jt(k)), mix3(GI1, GI2, (y - WY) / (top - WY)), g * 1.4);
+        const yL = WY + (top - WY) * (.45 + .15 * jt(3)), yH = WY + (top - WY) * (.82 + .1 * jt(4));
+        const V = [
+          [at(-.08, WY - .15), rock(WY, 0)], [at(0, WY), rock(WY, 1)],
+          [at(.05 + .04 * jt(5), yL), rock(yL, 2)], [at(.09 + .05 * jt(6), yL + .015), p.sl > -.05 ? mix3(SN, SH, .4) : rock(yL, 7)],   // a ledge, snow on it
+          [at(.14 + .04 * jt(8), yH), rock(yH, 8)], [at(.2 + .05 * jt(9), top), mix3(SN, SH, .25 + .3 * jt(10))],   // the lip, the snow on top
+          [at(bw * (.6 + .1 * p.w), top + .02 + .05 * jt(11)), mix3(mix3(SN, SH, .25 + .2 * jt(12)), mix3(RK2, RK3, .5 + .5 * jt(13)), Math.max(0, Math.min(1, (p.sn + .05) * 5)) * (1 - g))], [[p.ox - p.nx * .04, top - .1 - .04 * jt(14), p.oz - p.nz * .04], mix3(RK3, SH, Math.max(0, Math.min(1, -(p.sn + .2) * 5)) * .8)], [[p.ox, 0, p.oz], RK],
+        ];
+        V.forEach(([v, c]) => { P.push(...v); Cl.push(...c); });
+      }
+      for (let i = 0; i < GM; i++) for (let k = 0; k < PER - 1; k++) { const a = i * PER + k, b = a + PER; I.push(a, b, a + 1, a + 1, b, b + 1); }
+      const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I);
+      q.computeVertexNormals(); return q;   // (smooth: the rock's breaks are in its shape, the snow lies soft)
+    });
+  }
+  // icebergs: faceted, white above, blue towards the water and under it (a squashed icosahedron, half sunk)
+  function bergGeo(k) {
+    return geo('irBerg' + k, () => {
+      const TT = T(), g = new TT.IcosahedronGeometry(.5, 1), Pp = g.attributes.position; let sd = k * 911 + 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const off = new Map();
+      for (let i = 0; i < Pp.count; i++) { const key = Pp.getX(i).toFixed(3) + Pp.getY(i).toFixed(3) + Pp.getZ(i).toFixed(3); if (!off.has(key)) off.set(key, .75 + rnd() * .45); const f = off.get(key); let y = Pp.getY(i) * f; if (y > .15) y = .15 + (y - .15) * (k % 2 ? 1.6 : .7); Pp.setXYZ(i, Pp.getX(i) * f, y, Pp.getZ(i) * f); }
+      const W = hx('#f4fbff'), B = hx('#7fd0ec'), D = hx('#1f7fa8');
+      return bake([[g, new TT.Matrix4(), (x, y, z, ny) => y > .08 ? mix3(B, W, Math.min(1, (y - .08) * 6 + ny * .3)) : mix3(D, B, (y + .3) * 2.5)]]);
+    });
+  }
+  // the cruise ship: a white hull with a navy band and a pointed bow, three decks of windows (lit warm), a red funnel
+  function shipGeo() {
+    return geo('irShip', () => {
+      const TT = T(), Mx = (x, y, z, sx, sy, sz) => new TT.Matrix4().compose(new TT.Vector3(x, y, z), new TT.Quaternion(), new TT.Vector3(sx, sy, sz));
+      const hs = new TT.Shape(); hs.moveTo(-.5, -.1); hs.lineTo(.32, -.1); hs.quadraticCurveTo(.5, -.08, .6, 0); hs.quadraticCurveTo(.5, .08, .32, .1); hs.lineTo(-.5, .1); hs.quadraticCurveTo(-.56, 0, -.5, -.1);
+      const hull = new TT.ExtrudeGeometry(hs, { depth: .13, bevelEnabled: false, curveSegments: 4 }); hull.rotateX(-Math.PI / 2); hull.translate(0, -.06, 0);
+      const box = new TT.BoxGeometry(1, 1, 1), cyl = new TT.CylinderGeometry(.035, .042, 1, 10);
+      const WH = hx('#f6f7f8'), NV = hx('#1d2f4f'), WN = hx('#ffd27a'), RD = hx('#c8322e'), DK = hx('#9aa4ad');
+      const parts = [[hull, new TT.Matrix4(), (x, y) => y < -.015 ? NV : WH]];
+      [[.07, .8, .17, 0], [.11, .62, .14, -.04], [.15, .44, .11, -.08]].forEach(([y, l, w, dx]) => {
+        parts.push([box, Mx(dx - .05, y, 0, l, .04, w), (x, yy, z, ny) => Math.abs(ny) < .5 && yy < y + .006 && yy > y - .02 ? WN : WH]);   // a deck: its windows a warm band round it
+        parts.push([box, Mx(dx - .05, y + .022, 0, l + .02, .006, w + .02), () => DK]);
+      });
+      parts.push([cyl, Mx(-.2, .22, 0, 1, .09, 1), (x, y) => y > .245 ? hx('#1a1a1a') : RD]);
+      return bake(parts);
+    });
+  }
+
   /* ---------- materials ---------- */
   // the current (2026-12-09 ユーザー「盤周辺の水を水流な感じで水が動いている様子に」): the water runs round the slab like a
   // moat's stream — the swell, its finer ripples and the glints are all carried along a field that circles the slab (the
@@ -345,7 +520,10 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       const top = new TT.MeshPhysicalMaterial({ map: iceTex(look), roughnessMap: rb, roughness: 1, bumpMap: rb, bumpScale: look === 'frost' ? 1.2 : .8, metalness: 0,
         clearcoat: look === 'frost' ? .25 : .8, clearcoatRoughness: .07, envMapIntensity: .7, specularIntensity: .9 });
       if (X.lite) { top.clearcoat = 0; }
-      const side = new TT.MeshPhysicalMaterial({ color: lin(L.side), roughness: .12, metalness: 0, transparent: true, opacity: .82, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .1, envMapIntensity: .9 });
+      // (frost, 2026-12-09 ユーザー「周辺の白と木目がギャップあるので、全て木目に統一」: the felt board's sides and the wall's kerb are
+      // walnut, as the box round it — no white rime, no pale ice edge)
+      const walnut = look === 'frost' ? M({ map: X.wood('irWal', '#6a3a1e', '#2a1309', SZ(1024), SZ(1024), 1.1), roughness: .3, clearcoat: .9, clearcoatRoughness: .18, bumpScale: .004 }) : null;
+      const side = walnut || new TT.MeshPhysicalMaterial({ color: lin(L.side), roughness: .12, metalness: 0, transparent: true, opacity: .82, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .1, envMapIntensity: .9 });
       // the water: its colour, the swell (two normal maps crossing; the clear coat carries the finer one) and the drifting
       // crumbs of ice, all moved by userData.tick
       const water = new TT.MeshPhysicalMaterial({ map: waterTex(look), roughness: .1, metalness: .05, normalMap: waveTex(0), normalScale: new TT.Vector2(.3, .3),
@@ -353,8 +531,8 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
         emissiveMap: fleckTex(look), emissive: new TT.Color(1, 1, 1), emissiveIntensity: 1.3, envMapIntensity: 1.1, specularIntensity: .2 });
       flowing(water);
       const floor = new TT.MeshStandardMaterial({ color: lin(L.water[1]), roughness: 1 });
-      const kerb = new TT.MeshPhysicalMaterial({ color: lin(L.kerb), roughness: .35, clearcoat: X.lite ? 0 : .6, clearcoatRoughness: .2, envMapIntensity: .7 });
-      const kerbEdge = new TT.MeshStandardMaterial({ color: lin(L.kerbEdge), roughness: .4 });
+      const kerb = walnut || new TT.MeshPhysicalMaterial({ color: lin(L.kerb), roughness: .35, clearcoat: X.lite ? 0 : .6, clearcoatRoughness: .2, envMapIntensity: .7 });
+      const kerbEdge = walnut || new TT.MeshStandardMaterial({ color: lin(L.kerbEdge), roughness: .4 });
       let rim, cap = null;
       let cliff = null, snow = null, floeSnow = null, serac = null;
       if (look === 'rink') {   // a glacier round the water: faceted blue ice cliffs, snow on top, its cut face showing the layers
@@ -364,9 +542,19 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
         serac = new TT.MeshPhysicalMaterial({ color: lin('#a8dcf2'), roughness: .16, metalness: 0, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .12, emissive: lin('#1a86b4'), emissiveIntensity: .45, envMapIntensity: 1, flatShading: true });
         rim = snow;
       }
-      else if (look === 'lake') rim = M({ map: snowTex(), roughness: .8, bumpScale: .02, color: 0xffffff });
-      else if (look === 'glacier') rim = new TT.MeshPhysicalMaterial({ color: lin('#c8eef4'), roughness: .1, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .08, envMapIntensity: 1, transparent: true, opacity: .93 });
-      else { rim = M({ map: X.wood('irWal', '#6a3a1e', '#2a1309', SZ(1024), SZ(1024), 1.1), roughness: .3, clearcoat: .9, clearcoatRoughness: .18, bumpScale: .004 }); }
+      else if (look === 'lake') {   // the snowy shore (vertex colours: shore ice → snow → blue hollows) and its things
+        rim = new TT.MeshStandardMaterial({ map: snowTex(), bumpMap: snowTex(), bumpScale: 1.2, roughness: .85, vertexColors: true, envMapIntensity: .8 });
+        snow = { rock: new TT.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true, envMapIntensity: .6 }),
+          reed: new TT.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: TT.DoubleSide }),
+          pine: new TT.MeshStandardMaterial({ vertexColors: true, roughness: .85, flatShading: true }),
+          glass: new TT.MeshStandardMaterial({ vertexColors: true, emissive: lin('#ffb24a'), emissiveIntensity: 2.2, roughness: .3 }) };
+      }
+      else if (look === 'glacier') {   // the fjord: faceted rock and snow (vertex colours), icebergs, the ship
+        rim = new TT.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .35 });
+        snow = { berg: new TT.MeshPhysicalMaterial({ vertexColors: true, roughness: .2, clearcoat: X.lite ? 0 : .8, clearcoatRoughness: .15, flatShading: true, emissive: lin('#0e5a7a'), emissiveIntensity: .25, envMapIntensity: 1 }),
+          ship: new TT.MeshStandardMaterial({ vertexColors: true, roughness: .35, envMapIntensity: .9, emissive: lin('#3a2a10'), emissiveIntensity: .0 }) };
+      }
+      else rim = walnut;
       return { top, side, water, floor, kerb, kerbEdge, rim, cap, cliff, snow, floeSnow, serac };
     });
   }
@@ -464,6 +652,22 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
         m.position.set(p.x - p.nx * .19, WY, p.z - p.nz * .19); m.rotation.y = k * 1.7; m.castShadow = m.receiveShadow = true;
         m.userData.ph = k * 1.9; g.add(m); floes.push(m);
       });
+    } else if (look === 'lake') {   // a snowy shore round the black water, rocks, reeds, pines, a lantern
+      const sh = new TT.Mesh(lakeShoreGeo(), BM.rim); sh.castShadow = sh.receiveShadow = true; sh.userData.keep = true; g.add(sh); O = GO;
+      const LP = lakeProps(), Q = BM.snow;
+      [[LP.rocks, Q.rock], [LP.reeds, Q.reed], [LP.pines, Q.pine], [LP.lantern, Q.rock], [LP.glass, Q.glass]].forEach(([gq, m]) => { const me = new TT.Mesh(gq, m); me.castShadow = m !== Q.glass; me.receiveShadow = true; me.userData.keep = true; g.add(me); });   // (keep: mergeStatic would drop the vertex colours)
+      // the lantern's warm pool of light on the snow (a soft additive disc: no light of its own to cost a shadow pass)
+      const glow = new TT.Mesh(geo('irGlowP', () => { const q = new TT.PlaneGeometry(1.1, 1.1); q.rotateX(-Math.PI / 2); return q; }), mat('irGlowM', () => new TT.MeshBasicMaterial({ map: X.canvasTex('irGlow', 128, 128, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,190,110,.55)'); gr.addColorStop(.4, 'rgba(255,170,90,.18)'); gr.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), transparent: true, depthWrite: false, blending: TT.AdditiveBlending })));
+      glow.position.set(LP.lamp[0], LP.lamp[1] - .26, LP.lamp[2]); glow.renderOrder = 3; g.add(glow);
+    } else if (look === 'glacier') {   // a fjord: rock walls with snow, a glacier's tongue, icebergs, a cruise ship
+      const fj = new TT.Mesh(fjordGeo(), BM.rim); fj.castShadow = fj.receiveShadow = true; fj.userData.keep = true; g.add(fj); O = GO;
+      const ch = MW / 2 + S / 2;   // the channel's middle (half-size)
+      [[-.95, -.55, .55, 0], [.6, -.96, .7, 1], [.97, .3, .4, 2], [-.4, .97, .32, 3], [-.97, .6, .26, 4], [.25, -.93, .22, 5], [.93, -.72, .3, 6]].forEach(([fx, fz, k, j]) => {
+        const m = new TT.Mesh(bergGeo(j), BM.snow.berg); m.scale.set(k * 1.3, k, k * (1 + .3 * (j % 2))); m.position.set(fx * (ch + .45), WY - .02, fz * (ch + .45)); m.rotation.y = j * 1.9; m.castShadow = m.receiveShadow = true;
+        m.userData.ph = j * 1.3; m.userData.k = k; m.userData.keep = true; g.add(m); floes.push(m);
+      });
+      const ship = new TT.Mesh(shipGeo(), BM.snow.ship); ship.castShadow = ship.receiveShadow = true; ship.position.set(-ch, WY + .02, -.2); g.add(ship);
+      ship.userData.ship = ship.userData.keep = true; floes.push(ship);
     } else {
       const rim = new TT.Mesh(ringGeo('irRim', O, I, .5, RIMH, RIMH, .12), BM.rim); rim.castShadow = rim.receiveShadow = true; g.add(rim);
       if (BM.cap) { const cap = new TT.Mesh(ringGeo('irCap', O + .02, O - .16, .52, .06, RIMH + .045), BM.cap); cap.castShadow = true; g.add(cap); }
@@ -489,7 +693,12 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     // across each other, the crumbs of ice ride the current, the floes bob
     U.tick = ts => {
       FLOW_T.value = ts;   // the current (see flowing); the maps themselves stay put
-      floes.forEach(m => { const p = m.userData.ph; m.position.y = WY + Math.sin(ts * 1.1 + p) * .007; m.rotation.x = Math.sin(ts * .9 + p * 1.3) * .03; m.rotation.z = Math.cos(ts * .8 + p) * .03; });
+      floes.forEach(m => {
+        if (m.userData.ship) {   // the cruise ship sails slowly round the board along the channel (one lap ≈ 3 minutes)
+          const ch = MW / 2 + S / 2 - .1, u = (ts / 180) % 1, [x, z] = rrAt(ch, .7, u), [x2, z2] = rrAt(ch, .7, u + .002);
+          m.position.set(x, WY + .015 + Math.sin(ts * 1.3) * .004, z); m.rotation.set(Math.sin(ts * .9) * .015, Math.atan2(-(z2 - z), x2 - x), Math.cos(ts * .7) * .02); return;
+        }
+        const p = m.userData.ph; m.position.y = WY + (m.userData.k ? -.02 : 0) + Math.sin(ts * 1.1 + p) * .007; m.rotation.x = Math.sin(ts * .9 + p * 1.3) * .03; m.rotation.z = Math.cos(ts * .8 + p) * .03; });
     };
     return g;
   }
