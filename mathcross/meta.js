@@ -292,34 +292,39 @@ function nearHtml(n) {
 function wireNear(host) { const b = host.querySelector('#nearClaim'); if (b) b.onclick = () => { claim(pending().map(a => a.id), b); C.refresh(); }; }
 
 /* ---------------- achievements dialog ---------------- */
+// (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して。テーマはそのゲームの特色を引き継いで」)
+// the portal missions' two panes (shared/axbook.js) in this game's cream and blue: the kinds on the side (daily / puzzle book /
+// challenges / collection), the chosen kind's band (its pattern = a little math cross) over cards with this game's ribbon medals;
+// the streak and the month medals sit with the daily kind
+const ACH_TABIC = {
+  daily: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h2.5M13.5 14.5H16"/>',
+  book: '<path d="M4 5.5C6.5 4.2 9.3 4.2 12 6c2.7-1.8 5.5-1.8 8-.5v13c-2.5-1.3-5.3-1.3-8 .5-2.7-1.8-5.5-1.8-8-.5z"/><path d="M12 6v13"/>',
+  chal: '<path d="M13.5 3 5.5 13.5H12l-1.5 7.5 8-10.5H12z"/>',
+  coll: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c1.8 1.9 5 1.9 6.8 0"/><circle cx="9" cy="10" r=".9"/><circle cx="15" cy="10" r=".9"/>',
+};
 let achTab = 'daily';
+function achItems() {
+  return catalog().map(a => ({ id: a.id, g: a.group === 'month' ? 'daily' : a.group, name: a.name, v: a.prog ? Math.min(a.prog[0], a.prog[1]) : a.got ? 1 : 0, n: a.prog ? a.prog[1] : 1,
+    done: a.got, coins: a.coins, tier: Math.max(0, Math.min(3, (a.tier | 0) - 1)), mt: a.tier, ic: a.ic }));
+}
 function openAch(tab) {
   if (tab) achTab = tab;
-  const tabs = [['daily', 'ach.daily'], ['book', 'ach.book'], ['chal', 'ach.chal'], ['coll', 'ach.coll']];
-  const draw = () => {
-    const all = catalog(), by = g => all.filter(a => a.group === g), pend = all.filter(a => a.got && !S.claim[a.id]);
-    const cell = a => `<div class="ach${a.got ? '' : ' lock'}${a.got && !S.claim[a.id] ? ' ready' : ''}">${badge(a.tier, a.ic)}<b>${esc(a.name)}</b>${a.prog && !a.got ? `<div class="nbar"><i style="width:${Math.min(100, a.prog[0] / a.prog[1] * 100).toFixed(1)}%"></i></div><small>${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}</small>` : ''}<span class="rw">${a.got && S.claim[a.id] ? esc(t('got')) : `${COIN}${fmtN(a.coins)}`}</span>${a.got && !S.claim[a.id] ? `<button type="button" class="btn sm pri" data-claim="${esc(a.id)}">${esc(t('claim'))}</button>` : ''}</div>`;
-    let h = pend.length ? `<button type="button" class="claimbar big" id="achAll">${COIN}<span>${esc(t('claimN', { n: pend.length }))}</span><b>${esc(t('claimAll'))}</b></button>` : '';
-    if (achTab === 'daily') {
-      const sk = streakInfo();
-      h += `<div class="abig">${badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('rec.bestStreak'))} ${sk.best} · ${esc(t('streakBonus', { n: Math.max(1, sk.cur), p: GE.streakBonus(sk.cur) }))}</small></div></div>`;
-      h += `<h4>${esc(t('ach.month'))}</h4>`;
-      let ym = thisMonth(); const ms = []; while (ym >= FIRST.slice(0, 7)) { ms.push(ym); ym = addMonths(ym, -1); }
-      h += ms.map(m => { const mb = monthMedals(m); return `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${mb.days}/${mb.nd} · ${esc(t('score'))} ${fmtN(monthScore(m))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="${mb[k] ? '' : 'lock'}">${badge(mb[k] ? mb[k] + (k === 'all' ? 1 : 0) : 1, k === 'all' ? 'cal' : k)}<small>${esc(t(l))}</small></span>`).join('')}</div></div>`; }).join('');
-      h += `<p class="note">${esc(t('m.tier'))}</p>`;
-      // (no ranking section: the ranking achievements were retired on 2026-12-02)
-      h += `<h4>${esc(t('ach.daily'))}</h4><div class="agrid">${by('daily').concat(by('month')).map(cell).join('')}</div>`;
-    } else if (achTab === 'book') h += `<div class="agrid">${by('book').map(cell).join('')}</div>`;
-    else if (achTab === 'chal') h += `<div class="agrid">${by('chal').map(cell).join('')}</div>`;
-    else h += `<p class="note">${esc(t('coinShare'))}</p><div class="agrid">${by('coll').map(cell).join('')}</div>`;
-    $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === achTab ? 'on' : ''}">${esc(t(l))}${all.some(a => a.group === k && a.got && !S.claim[a.id]) ? '<i class="dot"></i>' : ''}</button>`).join('');
-    $('#achBody').innerHTML = h;
-    $$('#achTabs button').forEach(b => b.onclick = () => { achTab = b.dataset.k; SFX.tap(); draw(); });
-    $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claim([b.dataset.claim], b); draw(); C.refreshProfile(); });
-    const all2 = $('#achAll'); if (all2) all2.onclick = () => { const ids = catalog().filter(a => a.got && !S.claim[a.id]).map(a => a.id); claim(ids, all2); draw(); C.refreshProfile(); };
-  };
-  dialog(`<div class="dh"><h3>${badge(3, 'crown', 'h')}${esc(t('ach'))}</h3>${coinPill(true)}</div><div class="tabs" id="achTabs"></div><div class="db" id="achBody"></div><div class="df"><button class="btn pri" type="button" data-x>${esc(t('close'))}</button></div>`, 'big ach-dlg', () => C.refresh());
-  draw();
+  if (!window.AxBook) return;
+  const KL = { daily: 'ach.daily', book: 'ach.book', chal: 'ach.chal', coll: 'ach.coll' };
+  const T = { 'a.title': 'ach', 'a.got': 'got', 'a.coinNote': 'coinShare' };
+  AxBook.ach({ open: (h, cls) => dialog(h, 'big modal ' + cls.replace(/\bach\b/, '').trim(), () => C.refresh()), $, $$, esc, lang: () => C.lang(), tab: achTab,
+    t: k => T[k] ? t(T[k]) : k.startsWith('at.') ? t(KL[k.slice(3)]) : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), C.lang()) : t(k),
+    game: t('title'), av: iconHtml(myIcon(), 64), motif: 'cross', groups: [['daily', ['daily']], ['book', ['book']], ['chal', ['chal']], ['coll', ['coll']]],
+    tabIc: k => ACH_TABIC[k], list: achItems, owed: a => a.done && !S.claim[a.id] ? a.coins : 0, claimed: a => !!S.claim[a.id], name: a => a.name,
+    medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), COIN, fmtN, coinPill: () => coinPill(true),
+    claim: (ids, el) => { claim(ids, el); }, after: () => C.refreshProfile(), tap: () => SFX.tap(),
+    // the streak and the month medals (3 days / 7 in a row / the whole month) sit with the daily kind
+    extra: k => {
+      if (k !== 'daily') return '';
+      const sk = streakInfo(); let ym = thisMonth(); const ms = []; while (ym >= FIRST.slice(0, 7)) { ms.push(ym); ym = addMonths(ym, -1); }
+      return `<div class="mcx"><div class="abig">${badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('rec.bestStreak'))} ${sk.best} · ${esc(t('streakBonus', { n: Math.max(1, sk.cur), p: GE.streakBonus(sk.cur) }))}</small></div></div>
+        <h4>${esc(t('ach.month'))}</h4>${ms.map(m => { const mb = monthMedals(m); return `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${mb.days}/${mb.nd} · ${esc(t('score'))} ${fmtN(monthScore(m))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([q, l]) => `<span class="${mb[q] ? '' : 'lock'}">${badge(mb[q] ? mb[q] + (q === 'all' ? 1 : 0) : 1, q === 'all' ? 'cal' : q)}<small>${esc(t(l))}</small></span>`).join('')}</div></div>`; }).join('')}<p class="note">${esc(t('m.tier'))}</p></div>`;
+    } });
 }
 
 /* ---------------- titles dialog ---------------- */
@@ -479,7 +484,6 @@ function closeReveal() {
 }
 
 /* ---------------- the character catalogue ---------------- */
-let zkMode = 'mine', zkRar = 'all', zkSel = '';
 /* tap a character and it talks (shared/chars/talk.js) */
 function talk(i, from, withBook) {
   if (!window.SharedTalk || !SC || !SC.ok(i)) return;
@@ -488,35 +492,21 @@ function talk(i, from, withBook) {
 }
 function openZukan() {
   if (!RO.length) { toast(t('rkOff')); return; }
-  dialog(`<div class="dh"><h3>${esc(t('zukan'))}</h3></div><div class="tabs" id="zkTabs"></div><div class="db" id="zkBody"></div><div class="df"><button class="btn pri" type="button" id="zkGa">${esc(t('gacha'))}</button></div>`, 'big zk-dlg', () => C.refresh());
-  $('#zkGa').onclick = () => { closeDlg(); setTimeout(openGacha, 60); };
-  const draw = () => {
-    const cur = myIcon();
-    $('#zkTabs').innerHTML = [['mine', SharedCharsI18n.t('zk.mine', C.lang())], ['book', SharedCharsI18n.t('zk.book', C.lang())], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', C.lang())]] : [])].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === zkMode ? 'on' : ''}">${esc(l)}</button>`).join('');
-    let body = '';
-    if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, draw); $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); }); return; }
-    {
-      let ids = zkRar === 'all' ? SC.bookOrder().map(SC.id).filter(id => rarityOf(id) !== 'SP' || MXC()[id] > 0) : chIds(zkRar).sort((x, y) => SC.bookNo(CH[x].i) - SC.bookNo(CH[y].i));
-      const total = ids.length, own = ids.filter(id => MXC()[id] > 0).length;
-      if (zkMode === 'mine') ids = ids.filter(id => MXC()[id] > 0).sort((x, y) => RORD.indexOf(rarityOf(x)) - RORD.indexOf(rarityOf(y)) || SC.bookNo(CH[x].i) - SC.bookNo(CH[y].i));
-      if (!zkSel || !MXC()[zkSel]) zkSel = cur.startsWith('m:') ? cur.slice(2) : (ids.find(id => MXC()[id] > 0) || '');
-      const det = zkSel && MXC()[zkSel] ? `<div class="zdet r-${rarityOf(zkSel)}"><div class="ic">${chImg(zkSel, 'big')}</div><div class="zd">${rar(rarityOf(zkSel))} <small>No.${String(SC.bookNo(CH[zkSel].i)).padStart(3, '0')} · ×${MXC()[zkSel]}</small><b>${esc(chName(zkSel))}</b><em>${esc(chTitle(zkSel))}</em><p>${esc(chDesc(zkSel))}</p>${cur === 'm:' + zkSel ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button type="button" class="btn sm pri" id="zkSet">${esc(t('ga.set'))}</button>`}</div></div>` : '';
-      const rew = catalog().filter(a => a.group === 'coll' && /^(ic|rar)/.test(a.id));
-      body = det + `<div class="zrew"><b>${esc(t('zk.rew'))}</b>${rew.map(a => `<span class="${a.got ? (S.claim[a.id] ? 'got' : 'ready') : ''}" title="${esc(a.name)}">${badge(a.tier, a.ic)}<small>${esc(a.name)}</small><em>${a.got && S.claim[a.id] ? '✓' : `${COIN}${fmtN(a.coins)}`}</em></span>`).join('')}</div>
-        <div class="chips">${['all', ...RORD].map(r => `<button type="button" data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>
-        <div class="zk-top"><div class="nbar"><i style="width:${own / total * 100}%"></i></div><b>${own}/${total}</b></div>
-        ${ids.some(id => MXC()[id] > 0) ? `<p class="zk-hint">${esc(t('zk.tapHint'))}</p>` : ''}${ids.length ? `<div class="zk mx">${ids.map(id => MXC()[id] > 0 ? `<button type="button" data-id="${id}" class="r-${rarityOf(id)}${'m:' + id === cur ? ' eq' : ''}${id === zkSel ? ' sel' : ''}" title="${esc(chName(id))}">${chImg(id)}${MXC()[id] > 1 ? `<span class="cnt">×${MXC()[id]}</span>` : ''}</button>` : `<button type="button" disabled class="sil">${chImg(id)}<span class="no">${SC.bookNo(CH[id].i)}</span></button>`).join('')}</div>` : `<p class="note" style="text-align:center">${esc(t('zk.none'))}</p>`}`;
-    }
-    $('#zkBody').innerHTML = body;
-    { const zi = $('#zkBody .zdet .ic'); if (zi && CH[zkSel]) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(CH[zkSel].i, zi); } }
-    $$('#zkTabs button').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); draw(); });
-    $$('#zkBody .chips button').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); draw(); });
-    /* tapping one of your characters makes it your icon right away (no extra 「アイコンにする」 press); a pop on the picture and a toast say it changed */
-    const useIcon = id => { const was = myIcon() === 'm:' + id; zkSel = id; if (!was) { setIcon(id); SFX.good(); C.refreshProfile(); } else SFX.tap(); draw(); $('#zkBody').scrollTop = 0; if (!was) { const zi = $('#zkBody .zdet .ic'), tile = $(`#zkBody .zk button[data-id="${id}"]`); [zi, tile].forEach(e => e && e.classList.add('just')); toast(t('zk.setDone')); } };
-    $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => useIcon(b.dataset.id));
-    const st = $('#zkSet'); if (st) st.onclick = () => useIcon(zkSel);
-  };
-  draw();
+  // (2026-12-09) the achievements' two panes (shared/axbook.js): the characters / skins on the side, the chosen one in the band
+  if (!window.AxBook) return;
+  const L = () => C.lang(), sT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, L()) : k;
+  const T = { 'zk.title': () => t('zukan'), 'ga.btn': () => t('gacha') };
+  const ownedMap = () => { const ch = wallet().ch, o = {}; for (const k in ch) if (SC.ok(+k) && ch[k] > 0) o[+k] = ch[k]; return o; };
+  const myIdx = () => { const m = myIcon(); return m.startsWith('m:') && CH[m.slice(2)] ? CH[m.slice(2)].i : -1; };
+  const skOwned = () => wallet().sk || {}, skWorn = () => { const W = wallet(); return W.skin && W.sk[W.skin] ? W.skin : ''; };
+  AxBook.zk({ open: (h, cls) => dialog(h, 'big modal ' + cls, () => C.refresh()), $, $$, esc, t: k => T[k] ? T[k]() : t(k), lang: L, game: t('title'), av: iconHtml(myIcon(), 64), motif: 'cross',
+    COIN, fmtN, coinPill: () => coinPill(true), claim: (ids, el) => { claim(ids, el); }, owed: a => a.done && !S.claim[a.id] ? a.coins : 0, claimed: a => !!S.claim[a.id],
+    medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), name: a => a.name, after: () => { _mx = null; C.refreshProfile(); }, list: achItems,
+    SC, RORD, rarityOf: i => SC.rarity(i), ownedMap, myIcon: myIdx, chImg: (i, cls) => SC.img(i, { cls: 'chimg ' + (cls || ''), lang: L() }), rar, talk,
+    gacha: () => { closeDlg(); setTimeout(openGacha, 60); },
+    icons: { chars: ACH_TABIC.coll, skin: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' },
+    skin: SSK ? { thumb: id => id ? `<img src="${SSK.thumb(id)}" alt="">` : C.mascot('normal', 96), name: id => id ? SSK.name(id, L()) : sT('sk.none'), worn: skWorn, owned: skOwned, count: SSK.list.length, title: sT('sk.tab.sk'), note: sT('sk.note'),
+      book: (el, redraw) => { const c = skinCtx(); el.innerHTML = SSK.bookHtml(c).replace(/^<p class="ssk-note">[\s\S]*?<\/p>/, ""); SSK.wireBook(el, c, redraw); } } : null });
 }
 
 const ownedN = () => owned().length, bookN = () => RO.filter(d => d.r < 5).length;
