@@ -17,9 +17,14 @@
   // a position at the end of a game (the 2D tour's): gaps where discs went into the water
   const endBoard = () => { const rows = ['.1211..1', '2221111.', '.21221.1', '1121221.', '22.21211', '.2212.22', '1112122.', '..1.22.2'], b = new Int8Array(64); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b[r * 8 + c] = rows[r][c] === '.' ? 0 : +rows[r][c]; return b; };
   const knocked = (r, c) => r.fell.filter(f => f.c === c && f.sq >= 0).length;
+  const TOUCH = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
   const PAGES = [
     { id: 'intro', board: [['d5 e4', 1], ['d4 e5', 2]] },
     { id: 'throw', kind: 'shot', board: [['d5 e4', 1], ['d4 e5', 2]], ok: r => r.cell >= 0, ng: () => 'throw.ng' },
+    // (phones only — 2026-12-09 ユーザー「スマホに関する情報はPCだと不要、スマホだときちんと分割して」: moving the view with a finger and
+    //  pinching were a second paragraph on the flick's page; on a phone they are a page of their own, tried on the board, and a
+    //  computer never shows them)
+    TOUCH && { id: 'view', kind: 'view', board: [['d5 e4', 1], ['d4 e5', 2]] },
     { id: 'flip', kind: 'shot', board: [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], targets: true, ok: r => r.by[1] > 0, n: r => r.by[1], ng: r => r.cell < 0 ? 'flip.ng0' : 'flip.ng', help: true },
     { id: 'knock', kind: 'shot', board: [['d5 e4 b2', 1], ['d4 e5 g3 g6', 2]], hl: ['g3', 'g6'], ok: r => knocked(r, 2) > 0, n: r => knocked(r, 2), ng: () => 'knock.ng', help: true },
     // a knocked disc sandwiches: black f4 knocked on to e4 closes d4 c4 against b4 (a4 behind keeps the row from sliding away)
@@ -28,7 +33,7 @@
     { id: 'house', kind: 'tap', board: [['d4 b6 f3', 1], ['e5 g7 c5', 2]] },
     { id: 'wall', kind: 'demo', wall: true, board: [['e4 f6 g5', 1], ['e5 f4 b2', 2]], shots: 'wall' },
     { id: 'end', last: true, end: true },
-  ];
+  ].filter(Boolean);
 
   function start(ctx) {
     const T3 = ctx.Table3D, E = window.ICE, IRG = window.Atlas3D && Atlas3D.icereversi, I = window.IR_RULES_I18N || { UI: {}, HELLO: {}, VOICE: {} };
@@ -56,6 +61,14 @@
       fitNow();
     }
     const onResize = () => { fitNow(); lockH(); };
+    // the view page: done once a finger has moved the view (a slide that the game lets the view take — Table3D.panGate) or two
+    // fingers have pinched
+    const vw = { pts: new Map() };
+    const vDown = e => { if (e.pointerType === 'mouse') return; const g = window.Table3D && Table3D.panGate; vw.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !g || !!g(e) }); };
+    const vMove = e => { const q = vw.pts.get(e.pointerId); if (!q || P().kind !== 'view' || played) return;
+      if (vw.pts.size >= 2 ? Math.hypot(e.clientX - q.x, e.clientY - q.y) > 24 : q.pan && Math.hypot(e.clientX - q.x, e.clientY - q.y) > 48) { vw.pts.clear(); ok('view.ok'); } };
+    const vUp = e => vw.pts.delete(e.pointerId);
+    ctx.el.addEventListener('pointerdown', vDown, true); ctx.el.addEventListener('pointermove', vMove, true); ctx.el.addEventListener('pointerup', vUp, true); ctx.el.addEventListener('pointercancel', vUp, true);
     addEventListener('resize', onResize);
 
     // the help: the nearest flick round the player's that does the page's job (rim, angle and power steps), or the player's own
@@ -216,7 +229,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
+      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); ctx.el.removeEventListener('pointerdown', vDown, true); ctx.el.removeEventListener('pointermove', vMove, true); ctx.el.removeEventListener('pointerup', vUp, true); ctx.el.removeEventListener('pointercancel', vUp, true); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
       panel: el,
       _debug: { dbg, step: () => step, played: () => played, go, game: () => game, demo, assist: th => assist(th, game.tour.G().board) },
     };
