@@ -413,21 +413,23 @@
 
   /* ---------- the picture looks (2026-11-15): a surface without the grid (images/atlas/goban3d/surf-<look>, atlas/tools/goban-tex.py),
      the grid drawn on it here for any n, in the look's own way ---------- */
-  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue 青花 · jade 翡翠.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
+  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue 青花 · karakusa 唐草蒔絵.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
   const PLOOK = {
     cosmos: { line: 'glow', col: '#bfe6ff', star: 'star', leg: { color: 0x0a0a12, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }, bottom: 0x07070c, gloss: { clearcoat: 1, clearcoatRoughness: .06 }, emis: true },
-    // 枯山水 · 青花 · 翡翠 (2026-12-09, the user: 極めて美しい超高級盤に): each face its own picture (side-<look>-0…3, atlas/tools/goban-lux.py),
-    // the faces lacquered / glazed / polished (sgloss); 翡翠 replaces 竹 and has its gold grid inlaid (metal: the 'mr' layer)
+    // 枯山水 · 青花 · 唐草蒔絵 (2026-12-09, the user: 極めて美しい超高級盤に): each face its own picture (side-<look>-0…3, atlas/tools/goban-lux.py),
+    // the faces lacquered / glazed (sgloss). (metalGrid: a gold grid inlaid — metal only on the lines, the 'mr' layer; unused since 翡翠 went)
     zen: { line: 'groove', col: 'rgba(96,84,64,.82)', star: 'pit', faces: true, sgloss: { clearcoat: 1, clearcoatRoughness: .05 }, leg: { color: 0x0e0c0b, roughness: .16, clearcoat: 1, clearcoatRoughness: .04 }, bottom: 0x0c0a09 },
     blue: { line: 'brush', col: 'rgba(32,62,150,.92)', star: 'dot', faces: true, leg: { color: 0x1a2c74, roughness: .08, clearcoat: 1, clearcoatRoughness: .03 }, bottom: 0xe8e6de, gloss: { clearcoat: 1, clearcoatRoughness: .04 } },
-    jade: { line: 'gold', col: '#c9a24e', star: 'gold', faces: true, metalGrid: true, leg: { color: 0xd0a650, metalness: 1, roughness: .26 }, bottom: 0x123a24, gloss: { clearcoat: 1, clearcoatRoughness: .03 } },
+    // 唐草蒔絵 (2026-12-09, replacing 翡翠 — the user: 蒔絵碁盤を): a gold 梨子地 top with black lacquer lines; the faces 赤黒ぼかし with a gold
+    // scroll, leaves in four metals, roundels and chrysanthemums; the legs the same ground (leg-karakusa)
+    karakusa: { line: 'ink', col: 'rgba(36,16,6,.9)', star: 'dot', faces: true, legTex: true, sgloss: { clearcoat: 1, clearcoatRoughness: .06 }, leg: { color: 0xffffff, roughness: .3, clearcoat: 1, clearcoatRoughness: .06 }, bottom: 0x2a140a, gloss: { clearcoat: .9, clearcoatRoughness: .08 } },
     tile: { line: 'grout', col: 'rgba(238,232,214,.97)', star: 'tile', leg: { color: 0xece6d6, roughness: .5 }, bottom: 0xd8d0be, gloss: { clearcoat: .9, clearcoatRoughness: .1 } },
     gingham: { line: 'stitch', col: 'rgba(24,20,20,.95)', star: 'button', leg: { color: 0xb88a50, roughness: .7 }, bottom: 0xa07a46 },
     slate: { line: 'chalk', col: 'rgba(236,238,230,.85)', star: 'chalkdot', leg: { color: 0xa87c48, roughness: .6 }, bottom: 0x8a643a },
     denim: { line: 'jeans', col: '#e8a040', star: 'rivet', leg: { color: 0x2a3550, roughness: .6, metalness: 0 }, bottom: 0x1c2438 },
   };
-  const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'jade'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
-  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=2';
+  const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'karakusa'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
+  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=3';
   const gbImg = {};
   function gb3(name, srgb = true) { if (gbImg[name]) return gbImg[name];
     const t = new (T().TextureLoader)().load(GB3 + name + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V, () => { if (X.kick) X.kick(300); });
@@ -534,6 +536,7 @@
       const L = PLOOK[look], sm = gb3('surf-' + look + '-m', false);
       const tp = Object.assign({ map: pTop(n, margin, look), roughnessMap: sm, roughness: 1, metalness: 0, bumpMap: pTop(n, margin, look, 'bump'), bumpScale: .003 }, L.gloss || {});
       if (L.metalGrid) { const mr = pTop(n, margin, look, 'mr'); Object.assign(tp, { roughnessMap: mr, metalnessMap: mr, metalness: 1 }); }
+      else if (L.legTex) Object.assign(tp, { metalnessMap: sm, metalness: 1 });   // (the 梨子地's gold flakes: metal in the map's B)
       if (L.emis) Object.assign(tp, { emissiveMap: pTop(n, margin, look, 'emis'), emissive: new TT.Color(0xffffff), emissiveIntensity: .9 });
       o.top = new TT[tp.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](tp);
       const sideMat = nm => {
@@ -543,7 +546,8 @@
       };
       if (L.faces) o.sides = [0, 1, 2, 3].map(f => sideMat('side-' + look + '-' + f));   // each face its own picture
       else { const side = sideMat('side-' + look); o.sides = [side, side, side, side]; }
-      o.leg = new TT.MeshPhysicalMaterial(Object.assign({}, L.leg, { color: new TT.Color(L.leg.color).convertSRGBToLinear() }));
+      o.leg = new TT.MeshPhysicalMaterial(Object.assign({}, L.leg, { color: new TT.Color(L.leg.color).convertSRGBToLinear() },
+        L.legTex ? { map: gb3('leg-' + look), roughnessMap: gb3('leg-' + look + '-m', false), metalnessMap: gb3('leg-' + look + '-m', false), metalness: 1, roughness: 1 } : {}));
       o.bottom = M({ color: L.bottom, roughness: .8 });
       return (mats[key] = o);
     }

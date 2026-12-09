@@ -60,7 +60,7 @@ def zen_surf():
     col = C((226, 220, 204)) * (1 + (s[..., None] - .5) * .18 + (rip[..., None] - .5) * .05)
     hgt = (s - .5) * .5 + (rip - .5) * .35
     return col, mmap(np.full((TW, TW), .95, np.float32), Z(X), hgt)
-# (2026-12-09) zen's sides, 青花 (surf + sides) and 翡翠 (which replaced 竹) are drawn by atlas/tools/goban-lux.py: one picture per face
+# (2026-12-09) zen's sides, 青花 (surf + sides) and 唐草蒔絵 (which replaced 竹) are drawn by atlas/tools/goban-lux.py: one picture per face
 
 # ---------- モザイク (zellige tiles) ----------
 def tiles(X, Y, w, h, n, seed, pal):

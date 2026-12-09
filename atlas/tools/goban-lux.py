@@ -1,14 +1,9 @@
-# The go boards' fine sides (2026-12-09, the user: 「枯山水をテーマに極めて美しい超高級盤へ」「青花も陶器をイメージして美しく」
-# 「竹は廃止 → 翡翠」): writes images/atlas/goban3d/side-<look>-<0..3>(.webp, -m.webp) and, for jade, surf-jade.
-#   python3 atlas/tools/goban-lux.py [zen|blue|jade …]        (numpy, scipy, Pillow; then python3 atlas/tools/mobile-tex.py)
+# The go boards' fine sides (2026-12-09, the user: 「枯山水をテーマに極めて美しい超高級盤へ」「青花も陶器をイメージして美しく」, then
+# 「枯山水はチープ → 白砂の線・現代アート風」「青花はもっと積極的に」「翡翠はイマイチ → 蒔絵碁盤」): writes images/atlas/goban3d/
+# side-<look>-<0..3>(.webp, -m.webp), and for blue / karakusa the top (surf-<look>), for karakusa the legs (leg-karakusa).
+#   python3 atlas/tools/goban-lux.py [zen|blue|karakusa …] [-f<face>] [-nosurf]   (numpy, scipy, Pillow; then the -h copies:
+#   atlas/tools/mobile-tex.py, or its half() on the new files)
 # Each face is its own picture (front +z = 0, right = 1, back = 2, left = 3), 2048 × 616 (the board's face is 1 : .3).
-#   zen  枯山水蒔絵: black 呂色 lacquer; silver raked sand (straight lines, rings round each island), gold rocks on green-gold
-#        moss islands (高蒔絵), a row of 雨落ち pebbles at the foot. Fifteen stones over the four faces (5+2 · 3 · 2 · 3),
-#        like Ryōan-ji: you never see them all at once.
-#   blue 青花: Ming-style cobalt on a soft blue-white glaze: 雷文 band, 纏枝蓮 (scrolling lotus) in outline and wash with
-#        heaped dark specks, 蓮弁 (lotus-petal panels) at the foot.
-#   jade 翡翠: the top a pale green jade slab (the gold grid is drawn in goban.js); the faces carved deep green jade:
-#        raised key fret, a band of 如意雲 cloud scrolls, gilt lines between.
 # The -m map: R height, G roughness, B metalness.
 import os, sys, math
 import numpy as np
@@ -47,121 +42,81 @@ def powder(seed, w=W, h=H, s=.6):   # metal powder: fine grains, some catching t
     return blur(g, s) * 2 - .5 + (g > .985) * .5
 
 # =====================================================================================================
-# 枯山水 (zen)
+# 枯山水 (zen) — v2 (2026-12-09, the user: 「チープすぎ。蒔絵・白い砂の線・現代アート風のイメージで」):
+# white sand pours over the top edge onto a black urushi face; its raked lines follow the shore it makes and ring the stones set in it;
+# below the shore, polished black lacquer with stones of rough black relief flecked with gold leaf; three gold lines trace the shore.
 # =====================================================================================================
-LAC = (17, 15, 14)
-GOLD = (222, 184, 104); GOLD_D = (120, 84, 34); SILV = (206, 208, 212); MOSS = (138, 146, 88); MOSS_D = (60, 72, 40)
-# rock groups per face: (centre x, centre y in the field, [(dx, dy, rx, ry, angle°, seed) …]) — 5+2 · 3 · 2 · 3 = 15
-ZEN = [
-    [(560, 300, [(-60, -6, 84, 54, -8, 1), (78, -22, 48, 36, 12, 2), (150, 26, 30, 22, -20, 3), (-186, 34, 32, 23, 5, 4), (20, 66, 24, 17, 0, 5)]),
-     (1520, 330, [(0, 0, 64, 42, 10, 6), (82, 18, 30, 22, -15, 7)])],
-    [(1050, 290, [(-40, 0, 78, 50, 6, 8), (60, -16, 44, 32, -10, 9), (22, 52, 24, 17, 20, 10)])],
-    [(760, 320, [(0, 0, 70, 46, -6, 11), (-92, 20, 34, 24, 14, 12)])],
-    [(1300, 300, [(30, 0, 84, 52, 4, 13), (-80, 24, 40, 28, -12, 14), (120, 34, 22, 16, 8, 15)])],
+LAC = (14, 12, 11); SAND = (238, 233, 220); GOLD = (226, 190, 112)
+def shore(face):
+    """the sand's lower edge, y of x: the same height at both ends (the faces meet at the corners)"""
+    R = np.random.default_rng(500 + face); k = [R.uniform(-1, 1) for _ in range(4)]
+    def f(x):
+        t = x / W
+        return H * (.5 + .2 * k[0] * np.sin(math.pi * t) + .12 * k[1] * np.sin(2 * math.pi * t) + .08 * k[2] * np.sin(3 * math.pi * t) + .04 * k[3] * np.sin(5 * math.pi * t))
+    return f
+ZROCK = [   # (x, y as a share of H, radius, in the sand?) per face
+    [(.24, .24, 56, 1), (.31, .29, 30, 1), (.7, .8, 92, 0), (.82, .86, 54, 0)],
+    [(.62, .2, 64, 1), (.25, .82, 70, 0), (.36, .86, 40, 0)],
+    [(.4, .26, 48, 1), (.47, .3, 26, 1), (.78, .82, 84, 0)],
+    [(.7, .24, 58, 1), (.2, .8, 88, 0), (.33, .9, 44, 0), (.9, .84, 36, 0)],
 ]
-ZK = 1.3                  # the rock groups drawn this much larger than listed
-FT, FB = 44, 540          # the raked field between these rows; below it the pebble band
-def rock_height(X, Y, cx, cy, rx, ry, ang, seed):
-    a = math.radians(ang); dx, dy = X - cx, Y - cy
-    u = (dx * math.cos(a) + dy * math.sin(a)) / rx; v = (-dx * math.sin(a) + dy * math.cos(a)) / ry
-    th = np.arctan2(v, u); rr = np.sqrt(u * u + v * v)
-    # an irregular outline (a few lobes) and faceted top (stepped noise)
-    edge = 1 + .12 * np.sin(th * 3 + seed) + .07 * np.sin(th * 5 + seed * 2.3) + .05 * np.sin(th * 7 + seed * .7)
-    q = rr / edge
-    hgt = np.sqrt(np.clip(1 - q * q, 0, 1)) ** .8
-    fac = f3(X, Y, X * 0, rx * .55, ry * .55, 1, 100 + seed, 3)
-    hgt = hgt * (.75 + .5 * fac)
-    return hgt * (q < 1), q
 def zen_side(face):
-    X, Y = grid(W, H)
-    # 呂色: a deep, very slightly warm black with a soft depth
-    col = C(LAC) * (1 + (f3(X, Y, X * 0, 600, 300, 1, 3 + face, 4)[..., None] - .5) * .22)
-    rough = np.full((H, W), .1, np.float32); metal = np.zeros((H, W), np.float32); hgt = np.zeros((H, W), np.float32)
-    # rocks and islands
-    rockH = np.zeros((H, W), np.float32); rockM = np.zeros((H, W), np.float32); isl = np.full((H, W), -1, np.float32)
-    for gx, gy, rocks in ZEN[face]:
-        for dx, dy, rx, ry, an, sd in rocks:
-            dx, dy, rx, ry = dx * ZK, dy * ZK, rx * ZK, ry * ZK
-            h_, q = rock_height(X, Y, gx + dx, gy + dy, rx, ry, an, sd)
-            rockH = np.maximum(rockH, h_); rockM = np.maximum(rockM, smooth(1.0, .9, q))
-            # the moss island: a softer, larger blob round each rock
-            dd = np.sqrt(((X - gx - dx) / (rx * 1.55 + 18)) ** 2 + ((Y - gy - dy - ry * .18) / (ry * 1.5 + 16)) ** 2)
-            isl = np.maximum(isl, 1 - dd)
-    isl = isl + (f3(X, Y, X * 0, 26, 26, 1, 40 + face, 4) - .5) * .32
-    islM = smooth(-.02, .02, isl)
-    # raking: rings round each island (distance outside it), straight lines elsewhere
-    dist = ndimage.distance_transform_edt(blur(islM, 7) < .35).astype(np.float32)
-    SP_ = 19.0; RING = SP_ * 4 + .1
-    ph_ring = dist / SP_; ph_str = (Y - FT) / SP_
-    ring = dist < RING
-    ph = np.where(ring, ph_ring, ph_str)
-    wob = (f3(X, Y, X * 0, 220, 220, 1, 50 + face, 3) - .5) * .25   # a hand-raked line is never perfectly even
-    tine = np.cos((ph + wob * (1 - ring) - .45 * ring) * 2 * math.pi)
-    line = smooth(.72, .97, tine)
-    field = (Y > FT + 4) & (Y < FB - 4)
-    line = line * field * (1 - islM)
-    # where rings meet the straight lines, the outermost ring is drawn whole (a clean boundary)
-    seam = np.exp(-((dist - RING) / 1.4) ** 2) * field * 0
-    lineS = np.clip(line, 0, 1) * (.78 + powder(60 + face) * .3)
-    col = mix(col, C(SILV), np.clip(lineS * .7, 0, 1))
-    metal += lineS * .55; rough = rough * (1 - lineS) + .38 * lineS; hgt += lineS * .08
-    # moss: green-gold powder, denser (brighter) inside, a raised rim of the 高蒔絵
-    mp = powder(70 + face, s=.8); mt = f3(X, Y, X * 0, 14, 14, 1, 80 + face, 3)
-    inner = smooth(.0, .09, isl)
-    mc = mix(C(MOSS_D) * np.ones((H, W, 1), np.float32), C(MOSS) * (1 + (mp[..., None] - .5) * .5), np.clip(.35 + inner * .5 + (mt - .5) * .6, 0, 1))
-    mc *= (1 + (mp[..., None] - .5) * .35)
-    col = mix(col, mc, islM * .97)
-    metal = metal * (1 - islM) + .45 * islM; rough = rough * (1 - islM) + .5 * islM
-    hgt += islM * (.18 + mt * .08)
-    # rocks: raised gold, shaded, with a fine engraved line round each facet (毛彫) and a dark ring of lacquer (くくり)
-    H2 = blur(rockH, 1.2) * 46
-    lam = np.clip(shade(H2, 1.0), 0, 1)
-    face_noise = f3(X, Y, X * 0, 18, 18, 1, 90 + face, 3)
-    tone = np.zeros((H, W), np.float32)   # each rock its own metal: gold, a paler 青金, a deeper 赤金
-    rid = 0
-    for gx, gy, rocks in ZEN[face]:
-        for dx, dy, rx, ry, an, sd in rocks:
-            dx, dy, rx, ry = dx * ZK, dy * ZK, rx * ZK, ry * ZK
-            h_, q = rock_height(X, Y, gx + dx, gy + dy, rx, ry, an, sd); tone = np.where(h_ > 0, (sd % 3) / 2, tone)
-    tone = blur(tone, 1)
-    hi = mix(C(GOLD) * np.ones((H, W, 1), np.float32), C((214, 206, 150)), np.clip(1 - np.abs(tone - .5) * 2, 0, 1) * .7)
-    hi = mix(hi, C((228, 160, 92)), np.clip(tone * 2 - 1, 0, 1) * .55)
-    lo = C(GOLD_D) * .8
-    t_ = np.clip(lam * 1.3 - .25 + (face_noise - .5) * .3, 0, 1) ** 1.2
-    rc = mix(lo * np.ones((H, W, 1), np.float32), hi, t_) + (np.clip(lam - .92, 0, 1) * 600)[..., None] * C((1, .95, .8))
-    rc = rc * (1 + (powder(95 + face, s=.5)[..., None] - .5) * .18)
-    # the 毛彫 lines: contours of the faceted height
-    ctr = np.abs(np.sin(H2 / 46 * math.pi * 3.2)); kebori = (1 - smooth(.0, .12, ctr)) * smooth(.08, .3, rockH) * .55
-    rc = rc * (1 - kebori[..., None] * .55)
-    kuk = np.clip(blur((rockH > 0).astype(np.float32), 1.6) - (rockH > .02), 0, 1) * 1.6   # a thin dark outline
-    rm = smooth(.0, .06, rockH)
-    col = mix(col, rc, rm); col = col * (1 - np.clip(kuk, 0, .85)[..., None])
-    metal = metal * (1 - rm) + .7 * rm; rough = rough * (1 - rm) + (.28 + kebori * .3) * rm
-    hgt = hgt * (1 - rm) + (.3 + rockH * .7) * rm
-    # gold hairlines framing the field, and the band of 雨落ち pebbles at the foot
-    def hair(y, w_):
-        m_ = np.exp(-((Y - y) / w_) ** 2); return m_
-    gl = hair(FT - 10, 1.4) + hair(FB + 6, 1.4) + hair(H - 22, 1.2) + hair(18, 1.0)
-    gl = np.clip(gl, 0, 1)
-    col = mix(col, C(GOLD) * (1 + (powder(99 + face)[..., None] - .5) * .2), gl); metal = np.maximum(metal, gl); rough = rough * (1 - gl) + .3 * gl; hgt += gl * .12
-    # pebbles: two staggered rows of small rounded stones in silver-grey, each shaded
-    R = np.random.default_rng(200 + face); pH = np.zeros((H, W), np.float32)
-    py0, py1 = FB + 14, H - 32
-    for row in range(3):
-        x = -10.0 + row * 7
-        cy = py0 + (py1 - py0) * (.18 + .32 * row)
-        while x < W + 20:
-            rx = R.uniform(8, 12); ry = rx * R.uniform(.6, .8); cx_ = x + rx; cy_ = cy + R.uniform(-3, 3)
-            x0, x1 = int(max(0, cx_ - rx - 2)), int(min(W, cx_ + rx + 3)); y0, y1 = int(max(0, cy_ - ry - 2)), int(min(H, cy_ + ry + 3))
-            if x1 > x0:
-                xx, yy = X[y0:y1, x0:x1], Y[y0:y1, x0:x1]; a = R.uniform(-.4, .4)
-                u = ((xx - cx_) * math.cos(a) + (yy - cy_) * math.sin(a)) / rx; v = (-(xx - cx_) * math.sin(a) + (yy - cy_) * math.cos(a)) / ry
-                q = np.clip(1 - u * u - v * v, 0, 1); pH[y0:y1, x0:x1] = np.maximum(pH[y0:y1, x0:x1], np.sqrt(q))
-            x += rx * 2 + R.uniform(2, 5)
-    pm = smooth(0, .15, pH); pl = np.clip(shade(blur(pH, .8) * 9), 0, 1)
-    ptone = blur((np.random.default_rng(400 + face).random((H, W)) > .5).astype(np.float32), 6)
-    pc = C((36, 36, 40)) + C((120, 122, 128)) * (pl[..., None] ** 2.2) * (.7 + ptone[..., None] * .5) + powder(300 + face)[..., None] * 10
-    col = mix(col, pc, pm); metal = metal * (1 - pm) + .75 * pm; rough = rough * (1 - pm) + .42 * pm; hgt = hgt * (1 - pm) + pH * .35 * pm
+    X, Y = grid(W, H); yb = shore(face)(X)
+    # a soft-edged sand mass: its edge wanders a little at a finer scale
+    edge = yb + (f3(X, Y, X * 0, 60, 60, 1, 510 + face, 3) - .5) * 14
+    sand = smooth(-1.2, 1.2, edge - Y)
+    # stones: rough black relief (a lumpy dome, then fine crumbled texture) — in the sand and on the black below
+    rockH = np.zeros((H, W), np.float32); rid = np.zeros((H, W), np.float32)
+    for i, (rx_, ry_, r, ins) in enumerate(ZROCK[face]):
+        cx, cy = rx_ * W, ry_ * H
+        if ins: cy = min(cy, float(yb[0, int(cx)]) - r - 40)   # well inside the sand
+        dx, dy = (X - cx) / (r * 1.35), (Y - cy) / r
+        th = np.arctan2(dy, dx); rr = np.sqrt(dx * dx + dy * dy)
+        q = rr / (1 + .16 * np.sin(th * 3 + i * 2.1 + face) + .1 * np.sin(th * 5 + i) + (f3(X, Y, X * 0, 14, 14, 1, 520 + i + face * 9, 3) - .5) * .35)
+        h_ = np.sqrt(np.clip(1 - q * q, 0, 1)) ** .7
+        rockH = np.maximum(rockH, h_); rid = np.where(h_ > 0, i + 1, rid)
+    rockM = smooth(0, .08, rockH)
+    # raking: parallel to the shore (distance from it, inside the sand); rings round the stones set in the sand
+    dB = ndimage.distance_transform_edt(sand > .5).astype(np.float32)
+    dR = ndimage.distance_transform_edt(rockM < .5).astype(np.float32)
+    SP = 15.0; RR = SP * 5.2
+    ring = (dR < RR) & (sand > .5)
+    ph = np.where(ring, dR / SP + .5, dB / SP + .3) + (f3(X, Y, X * 0, 160, 160, 1, 530 + face, 3) - .5) * .18 * (1 - ring)
+    groove = np.cos(ph * 2 * math.pi)                      # +1 the ridge, −1 the furrow
+    # the sand: a raked relief, lit; fine grains
+    gr = np.random.default_rng(540 + face).random((H, W)).astype(np.float32)
+    hs = (groove * .5 + .5) * 3.2 + blur(gr, .6) * .5
+    lam = np.clip(shade(hs, 1.0), 0, 1.2)
+    sc = C(SAND) * (.7 + .38 * lam)[..., None] * (1 + (blur(gr, .5)[..., None] - .5) * .16)
+    sc = sc * (1 - smooth(.0, 6.0, 6.0 - dB)[..., None] * .12)   # a hair of shadow where the sand stops
+    col = C(LAC) * (1 + (f3(X, Y, X * 0, 500, 260, 1, 550 + face, 4)[..., None] - .5) * .25)
+    col = mix(col, sc, sand)
+    rough = .08 * (1 - sand) + .86 * sand; metal = np.zeros((H, W), np.float32); hgt = sand * (.15 + groove * .12)
+    # three gold lines tracing the shore on the black side (as in the modern pieces: a thin gilt contour)
+    dOut = ndimage.distance_transform_edt(sand < .5).astype(np.float32)
+    gl = sum(np.exp(-((dOut - o) / w_) ** 2) for o, w_ in ((9, 1.6), (19, 1.2), (28, .9)))
+    gl = np.clip(gl, 0, 1) * (1 - sand) * (1 - rockM)
+    gold_c = C(GOLD) * (1 + (powder(560 + face)[..., None] - .5) * .25)
+    col = mix(col, gold_c, gl); metal = np.maximum(metal, gl * .9); rough = rough * (1 - gl) + .3 * gl; hgt += gl * .2
+    # gold dust drifting over the black (撒き: a cloud of fine flakes, thickest near the shore and round the stones)
+    near = np.exp(-dOut / 60) * .8 + blur(rockM, 40) * 2.5
+    dens = np.clip(smooth(.45, .8, f3(X, Y, X * 0, 120, 70, 1, 600 + face, 4)) * near, 0, 1) * (1 - sand) * (1 - rockM) * (1 - gl)
+    fl = (np.random.default_rng(610 + face).random((H, W)) < dens * .16).astype(np.float32)
+    fl = np.clip(fl * .8 + blur(fl, .7) * 1.5, 0, 1)
+    col = mix(col, gold_c, fl * .9); metal = np.maximum(metal, fl * .85); rough = rough * (1 - fl) + .35 * fl
+    # the stones: glossy black relief, crumbled; gold leaf caught in the hollows of the top
+    tex = f3(X, Y, X * 0, 5, 5, 1, 570 + face, 3); tex2 = f3(X, Y, X * 0, 2, 2, 1, 575 + face, 2)
+    RH = rockH * 34 + (tex - .5) * 9 * rockM + (tex2 - .5) * 3 * rockM
+    lamR = shade(blur(RH, .7), 1.0)
+    rc = C((10, 10, 11)) + C((150, 148, 142)) * (np.clip(lamR - .6, 0, 1) ** 1.6)[..., None] * 2.6
+    leaf = smooth(.6, .66, f3(X, Y, X * 0, 22, 22, 1, 580 + face, 4)) * smooth(.35, .6, rockH) * smooth(.45, .55, 1 - tex)
+    lc = C(GOLD) * (.75 + .5 * np.clip(lamR, 0, 1))[..., None] * (1 + (powder(590 + face, s=.4)[..., None] - .5) * .3)
+    rc = mix(rc, lc, leaf)
+    shadow = np.clip(blur(rockM, 6) * 1.2 - rockM, 0, 1) * .55    # the stones cast a soft shadow on the sand / lacquer
+    col = col * (1 - shadow[..., None])
+    col = mix(col, rc, rockM)
+    metal = metal * (1 - rockM) + leaf * rockM; rough = rough * (1 - rockM) + (.14 + leaf * .2) * rockM
+    hgt = hgt * (1 - rockM) + np.clip(.2 + RH / 40, 0, 1) * rockM
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
 
 # =====================================================================================================
@@ -216,25 +171,29 @@ def blue_side(face):
     T0, T1 = 64, 470            # the main band (lotus scroll)
     P0 = 492                    # the lotus-petal band below it
     im = Image.new('L', (W * SS, H * SS), 0); d = ImageDraw.Draw(im); s = SS
-    # the lotus scroll: a main stem waving across, a blossom in every loop, leaves and tendrils on the stem
-    R = np.random.default_rng(10 + face); per = 1024.0; ph0 = face * 256.0; mid = (T0 + T1) / 2; A = (T1 - T0) * .2
+    # the main band (v2, the user: もっと積極的な絵柄で): a big lotus scroll left white on a deep cobalt ground (the reverse of
+    # the usual — 白抜き, as on the boldest Yuan pieces), blossoms nearly the band's height, broad leaves, the stems as white ribbons
+    im2 = Image.new('L', (W * SS, H * SS), 0); d2 = ImageDraw.Draw(im2)
+    R = np.random.default_rng(10 + face); per = 1024.0; ph0 = face * 256.0; mid = (T0 + T1) / 2; A = (T1 - T0) * .24
     stem = lambda x: mid + A * math.sin((x + ph0) / per * 2 * math.pi)
-    d.line([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 600)], fill=LINE, width=int(4.6 * s), joint='curve')
+    def ribbon(pts, w_):   # a white stem with a dark outline
+        d2.line(pts, fill=LINE, width=int((w_ + 5) * s), joint='curve'); d2.line(pts, fill=WASH, width=int(w_ * s), joint='curve')
+    ribbon([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 600)], 9)
     blos = []
     for k in range(-1, 4):
         for half, sg in ((0, -1), (.5, 1)):
-            x0 = k * per + per * .25 - ph0 + half * per   # a crest (sg −1: the blossom hangs below) or a trough (above)
-            y0 = stem(x0); bx = x0 + per * .2; by = mid - sg * A * .05 + sg * 10
-            br = [(xx * s, (y0 + (by - y0) * math.sin((xx - x0) / (bx - x0) * math.pi / 2) - sg * 26 * math.sin((xx - x0) / (bx - x0) * math.pi)) * s) for xx in np.linspace(x0, bx, 30)]
-            d.line(br, fill=LINE, width=int(3.4 * s), joint='curve')
-            for t, la, Lk in ((.0, -160 + sg * 30, 1), (.28, 20 - sg * 55, .9), (.42, 200 + sg * 50, 1.1), (.7, -30 + sg * 70, .85), (.86, 160 - sg * 60, .8)):
+            x0 = k * per + per * .25 - ph0 + half * per
+            y0 = stem(x0); bx = x0 + per * .2; by = mid - sg * A * .1 + sg * 8
+            br = [(xx * s, (y0 + (by - y0) * math.sin((xx - x0) / (bx - x0) * math.pi / 2) - sg * 34 * math.sin((xx - x0) / (bx - x0) * math.pi)) * s) for xx in np.linspace(x0, bx, 30)]
+            ribbon(br, 6)
+            for t, la, Lk in ((.0, -160 + sg * 30, 1), (.3, 20 - sg * 55, .95), (.44, 200 + sg * 50, 1.1), (.72, -30 + sg * 70, .9), (.9, 160 - sg * 60, .85)):
                 lx = x0 - per * .1 + per * .5 * t; ly = stem(lx)
-                leaf(d, lx, ly, la + R.uniform(-10, 10), R.uniform(96, 124) * Lk, R.uniform(24, 30) * Lk, s, R.integers(2, 4))
-            tx = x0 + per * .36; ty = stem(tx)
-            d.line([(tx * s, ty * s), ((tx + 16) * s, (ty + sg * 26) * s)], fill=LINE, width=int(2.4 * s))
-            spiral(d, tx + 30, ty + sg * 36, 18, 1.4, math.pi, sg, s, 2.4)
+                leaf(d2, lx, ly, la + R.uniform(-10, 10), R.uniform(130, 160) * Lk, R.uniform(34, 42) * Lk, s, R.integers(2, 4))
+            tx = x0 + per * .38; ty = stem(tx)
+            d2.line([(tx * s, ty * s), ((tx + 20) * s, (ty + sg * 30) * s)], fill=WASH, width=int(4 * s))
+            spiral(d2, tx + 36, ty + sg * 44, 24, 1.4, math.pi, sg, s, 4, fill=WASH)
             blos.append((bx, by))
-    for bx, by in blos: lotus(d, bx, by + 30, 104, s)   # the blossoms over the leaves
+    for bx, by in blos: lotus(d2, bx, by + 44, 150, s)
     # clear outside the main band, then the borders
     d.rectangle([0, 0, W * s, (T0 + 3) * s], fill=0); d.rectangle([0, (T1 - 3) * s, W * s, H * s], fill=0)
     for y, w_ in [(14, 6), (24, 2.2), (T0 - 10, 2.2), (T0, 5), (T1, 5), (T1 + 10, 2.2), (H - 14, 6), (H - 24, 2.2)]:
@@ -267,6 +226,17 @@ def blue_side(face):
     col = mix(col, C(COB_W), np.clip(wk + bleed * .6, 0, 1))
     col = mix(col, C(COB_D), ok)
     col = mix(col, C((10, 16, 60)), spk * .7)
+    # the main band: cobalt ground, the scroll white with a pale wash towards its outlines, the outlines a deep blue
+    pv2 = down(np.asarray(im2, np.float32)); o2 = smooth(170, 250, pv2); f2 = np.clip(pv2 / WASH, 0, 1) * (1 - o2)
+    band = smooth(T0 + 2, T0 + 5, Y) * (1 - smooth(T1 - 5, T1 - 2, Y))
+    m2 = f3(X, Y, X * 0, 40, 40, 1, 60 + face, 4); m3 = f3(X, Y, X * 0, 9, 9, 1, 65 + face, 3)
+    ground = mix(C((40, 66, 160)) * np.ones((H, W, 1), np.float32), C((16, 28, 98)), np.clip(.35 + (m2 - .5) * 1.4 + (m3 - .5) * .4, 0, 1))
+    gspk = (np.random.default_rng(70 + face).random((H, W)) > .9975).astype(np.float32); ground = mix(ground, C((8, 12, 52)), np.clip(blur(gspk, 1.2) * 7, 0, 1) * .7)   # heaped specks
+    near2 = blur(o2, 5)
+    white = mix(C(GLAZE) * np.ones((H, W, 1), np.float32), C((150, 172, 222)), np.clip(near2 * .8 + (m3 - .5) * .25, 0, .75))
+    bc = mix(ground, white, f2); bc = mix(bc, C((14, 24, 86)), o2)
+    bc = mix(bc, C((60, 86, 170)), np.clip(blur(o2, 1.4) - o2, 0, 1) * (1 - f2) * .5)
+    col = mix(col, bc, band); ok = np.maximum(ok * (1 - band), (o2 + (1 - f2) * .3) * band)
     op = f3(X, Y, X * 0, 5, 5, 1, 40 + face, 2)   # the glaze: a soft orange-peel, very glossy
     return np.clip(col, 0, 255), mmap(np.full((H, W), .05, np.float32), np.zeros((H, W), np.float32), (op - .5) * .25 - ok * .04)
 
@@ -300,92 +270,132 @@ def blue_surf():
     return np.clip(col, 0, 255), mmap(np.full((N, N), .06, np.float32), np.zeros((N, N), np.float32), (op - .5) * .2)
 
 # =====================================================================================================
-# 翡翠 (jade)
+# 唐草蒔絵 (karakusa) — 2026-12-09, in place of 翡翠 (the user: 「翡翠はイマイチ → 蒔絵碁盤を」, after an Edo court board):
+# the top a gold 梨子地 (gold flakes in amber lacquer); the faces a ground shaded from black to a deep vermilion-brown (ぼかし) with
+# gold flakes, over it a gold scrolling vine (唐草) curling into spirals, broad three-lobed leaves in four metals (gold, pale gold,
+# silver, copper), roundels of a 唐花 flower in a ring, and chrysanthemum bursts in fine lines. (No family crest: a generic flower.)
 # =====================================================================================================
-def jade_col(X, Y, seed, pale):
-    Z = np.zeros_like(X)
-    q = f3(X, Y, Z, 1.3, 1.3, 1.3, seed, 5); r = f3(X + q * 1.4, Y - q, Z, .8, .9, .8, seed + 7, 5)
-    if pale:   # the top: a pale, glassy green, soft clouds of richer green flowing through it, milky drifts, fine veins
-        A = np.array([200, 226, 200], np.float32); B = np.array([128, 192, 146], np.float32); E = np.array([70, 160, 106], np.float32); V = np.array([88, 150, 108], np.float32)
-        ka, ke, kv = .75, .35, .12
-    else:      # the faces: a deep, glowing emerald
-        A = np.array([70, 156, 106], np.float32); B = np.array([16, 88, 54], np.float32); E = np.array([4, 58, 34], np.float32); V = np.array([150, 214, 176], np.float32)
-        ka, ke, kv = .8, .45, .3
-    t = smooth(.2, .85, r + (q - .5) * .6) * ka; col = A * (1 - t[..., None]) + B * t[..., None]
-    em = smooth(.55, .85, f3(X + q, Y, Z, 1.1, 1.6, 1.1, seed + 31, 5)) * ke; col = col * (1 - em[..., None]) + E * em[..., None]
-    milk = smooth(.58, .86, f3(X, Y + q, Z, .7, 1.4, .7, seed + 13, 5)) * .35
-    col = col * (1 - milk[..., None]) + np.array([236, 244, 232], np.float32) * milk[..., None]
-    v = np.abs(np.sin((f3(X, Y, Z, 2.2, 2.2, 2.2, seed + 19, 4) * 7 + q * 3) * math.pi)); vein = (1 - smooth(0, .035, v)) * smooth(.45, .7, f3(X, Y, Z, 1.2, 1.2, 1.2, seed + 23, 3)) * kv
-    col = col * (1 - vein[..., None]) + V * vein[..., None]
-    col *= (1 + (n3(X, Y, Z, .01, .01, .01, seed + 17) - .5) * .05)[..., None]   # the fine crystals
-    sp = smooth(.88, .97, n3(X, Y, Z, .007, .007, .007, seed + 29)); col += (sp * 12)[..., None] * np.array([.8, 1, .85], np.float32)
-    return col
-def jade_surf():
-    N = 2048; X, Y = grid(N, N); X /= 512; Y /= 512
-    col = jade_col(X, Y, 3, True)
-    # a fine gilt double line round the edge
-    Xp, Yp = X * 512, Y * 512; e = np.minimum(np.minimum(Xp, N - Xp), np.minimum(Yp, N - Yp))
-    gl = np.exp(-((e - 18) / 2.4) ** 2) + np.exp(-((e - 34) / 1.3) ** 2)
-    col = mix(col, C((212, 172, 92)), np.clip(gl, 0, 1))
-    rough = np.full((N, N), .07, np.float32) + (f3(X, Y, X * 0, .3, .3, 1, 9, 3) - .5) * .04
-    rough = rough * (1 - np.clip(gl, 0, 1)) + .3 * np.clip(gl, 0, 1)
-    return np.clip(col, 0, 255), mmap(rough, np.clip(gl, 0, 1), np.clip(gl, 0, 1) * .3)
-def ruyi(d, cx, cy, r, s, w):
-    """a 如意雲: three lobes (a heart-like head) each curling into a spiral, a pointed tail below"""
-    for ox, oy, rr, a0, sg in ((0, -r * .55, r * .55, math.pi * .5, 1), (-r * .62, 0, r * .45, 0, -1), (r * .62, 0, r * .45, math.pi, 1)):
-        pts = [((cx + ox + math.cos(a0 + sg * t * 1.75 * 2 * math.pi) * rr * (1 - t * .8)) * s, (cy + oy + math.sin(a0 + sg * t * 1.75 * 2 * math.pi) * rr * (1 - t * .8)) * s) for t in np.linspace(0, 1, 48)]
-        d.line(pts, fill=255, width=int(w * s), joint='curve')
-    d.line([((cx - r * .62) * s, (cy + r * .45) * s), (cx * s, (cy + r * 1.05) * s), ((cx + r * .62) * s, (cy + r * .45) * s)], fill=255, width=int(w * s), joint='curve')
-def jade_side(face):
+KG = (232, 192, 112); KP = (226, 214, 170); KS = (196, 196, 190); KC = (206, 128, 74)
+def nashiji(X, Y, seed, base, dens, w=W, h=H):
+    """gold flakes in lacquer: returns (flake mask 0..1, sparkle)"""
+    R = np.random.default_rng(seed); g = R.random((h, w)).astype(np.float32)
+    fl = (g < dens).astype(np.float32); fl = np.clip(fl * .6 + blur(fl, .6) * 1.4, 0, 1)
+    sp = (g < dens * .08).astype(np.float32)
+    return fl, sp
+def karakusa_surf():
+    N = 2048; X, Y = grid(N, N)
+    base = mix(C((196, 138, 64)) * np.ones((N, N, 1), np.float32), C((150, 88, 38)), smooth(.25, .9, f3(X, Y, X * 0, 600, 600, 1, 7, 4)) * .55)
+    fl, sp = nashiji(X, Y, 11, base, .16, N, N)
+    col = mix(base, C(KG), fl * .3) + sp[..., None] * 26
+    # a fine gold border line near the edge
+    e = np.minimum(np.minimum(X, N - X), np.minimum(Y, N - Y)); gl = np.clip(np.exp(-((e - 16) / 2.2) ** 2), 0, 1)
+    col = mix(col, C((70, 34, 12)), gl * .8)
+    return np.clip(col, 0, 255), mmap(.32 - fl * .1, .25 + fl * .5, (fl - .5) * .15)
+def karakusa_leg():
+    N = 512; X, Y = grid(N, N)
+    t = smooth(.35, .75, f3(X, Y, X * 0, 90, 90, 1, 31, 4))
+    base = mix(C((22, 12, 8)) * np.ones((N, N, 1), np.float32), C((150, 66, 26)), t)
+    fl, sp = nashiji(X, Y, 33, base, .22 + .3 * t, N, N)
+    col = mix(base, C(KG), fl * .55) + sp[..., None] * 30
+    return np.clip(col, 0, 255), mmap(.3 - fl * .1, .15 + fl * .5, fl * .1)
+def trefoil(d, x, y, ang, r, s, fill=255):
+    """a broad three-lobed leaf (as on the Edo scroll boards): three rounded lobes and a short stalk"""
+    a = math.radians(ang)
+    for k, (da, rr, off) in enumerate(((0, .52, .62), (-1.05, .44, .5), (1.05, .44, .5))):
+        cx = x + math.cos(a + da) * r * off; cy = y + math.sin(a + da) * r * off; R_ = r * rr
+        d.ellipse([(cx - R_) * s, (cy - R_) * s, (cx + R_) * s, (cy + R_) * s], fill=fill)
+    d.ellipse([(x - r * .3) * s, (y - r * .3) * s, (x + r * .3) * s, (y + r * .3) * s], fill=fill)
+def karakusa_side(face):
     X, Y = grid(W, H)
-    col = jade_col(X / 512, Y / 512 + face * 3.1, 50 + face * 11, False)
-    def draw(d, s):
-        # raised fillets (border lines)
-        for y, w_ in [(22, 7), (96, 7), (H - 96, 7), (H - 22, 7)]:
-            d.line([(0, y * s), (W * s, y * s)], fill=255, width=int(w_ * s))
-        # key fret in the upper and lower bands
-        u = 56.0
-        for (y0, y1) in ((34, 84), (H - 84, H - 34)):
-            for i in range(int(W / u) + 2):
-                x = i * u - (face * 13) % u
-                P = [(x, y1), (x, y0), (x + u - 8, y0), (x + u - 8, y1 - 9), (x + 14, y1 - 9), (x + 14, y0 + 13), (x + u - 24, y0 + 13), (x + u - 24, y1 - 22)]
-                d.line([(a * s, b * s) for a, b in P], fill=255, width=int(6 * s), joint='curve')
-        # the main band: a cloud band (雲帯) — large 如意雲 heads at alternating heights, each trailing a flowing tail of
-        # three parallel strokes, linked by an S scroll that curls up at both ends
-        n = 6; pw = W / n; mid = H / 2
-        for i in range(-1, n + 1):
-            cx = (i + .5) * pw - (face * 97) % pw; fl = 1 if i % 2 == 0 else -1; cy = mid - fl * 34
-            for k in range(3):   # the tail, behind the head
-                o = (k - 1) * 17
-                pts = [((cx - 70 - 150 * t) * s, (cy + 30 + o + fl * 40 * math.sin(t * math.pi) - t * 10 * fl) * s) for t in np.linspace(0, 1, 30)]
-                d.line(pts, fill=255, width=int((8 - k * 1.5) * s), joint='curve')
-            ruyi(d, cx, cy, 70, s, 11)
-            # linking S scroll from this head to the next one's tail
-            x0, x1 = cx + 64, cx + pw - 230; y0, y1 = cy + 20, mid + fl * 34 + 46
-            pts = [((x0 + (x1 - x0) * t) * s, (y0 + (y1 - y0) * (3 * t * t - 2 * t ** 3)) * s) for t in np.linspace(0, 1, 30)]
-            d.line(pts, fill=255, width=int(9 * s), joint='curve')
-            spiral(d, x1 + 4, y1 + fl * 22, 22, 1.25, -math.pi / 2 * fl, fl, s, 8)
-            spiral(d, x0 + 30, y0 - fl * 50, 16, 1.1, math.pi / 2, -fl, s, 7)
-    m = mask(draw)
-    # the carving: the raised design (m) is polished, the ground cut back, rounded off and a little matte; a soft shadow in the hollows
-    h = blur(m, 2.2) * 1.0 + blur(m, .9) * .6
-    lam = shade(h * 26, 1.0)
-    ao = np.clip(blur(m, 7) * .9 - m, 0, 1)
-    col = col * (1 - (1 - m)[..., None] * .28) * (1 - ao[..., None] * .4)        # the ground is lower: darker
-    col = col * (.72 + .5 * np.clip(lam, 0, 1.2))[..., None]
-    col += (np.clip(lam - .9, 0, 1) * m * 160)[..., None] * np.array([.85, 1, .9], np.float32)   # the polish catches the light on the ridges
-    # gilt lines just inside the fillets (the 金線 of a court piece)
-    gl = sum(np.exp(-((Y - y) / 1.3) ** 2) for y in (8, 108, H - 108, H - 8))
-    gl = np.clip(gl, 0, 1); col = mix(col, C((214, 174, 92)), gl)
-    rough = .09 + (1 - m) * .2; rough = rough * (1 - gl) + .3 * gl
-    return np.clip(col, 0, 255), mmap(rough, gl, (m - .5) * .9 + gl * .2)
+    t = smooth(.36, .74, f3(X, Y, X * 0, 420, 170, 1, 700 + face, 4))      # ぼかし: black ↔ vermilion-brown clouds
+    base = mix(C((16, 9, 6)) * np.ones((H, W, 1), np.float32), C((124, 48, 18)), t)
+    fl, sp = nashiji(X, Y, 710 + face, base, .025 + .1 * t)
+    col = mix(base, C(KG) * (1 + (np.random.default_rng(720 + face).random((H, W)).astype(np.float32)[..., None] - .5) * .3), fl * .6) + sp[..., None] * 36
+    metal = .1 + fl * .55; rough = .25 - fl * .05; hgt = fl * .05
+    R = np.random.default_rng(730 + face)
+    ims = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('g', 'p', 's', 'c')}; D = {k: ImageDraw.Draw(v) for k, v in ims.items()}; s = SS
+    # the vine: one wave across the face; in every hollow of it a branch springs off and curls into a big spiral
+    # (crest → the spiral sits under it, trough → over it), the spirals nearly the face's height
+    per = 900.0; A = H * .3; ph = face * 225.0; mid = H / 2; rs = 150.0
+    wave = lambda x: mid + A * math.sin((x + ph) / per * 2 * math.pi)
+    D['g'].line([(x * s, wave(x) * s) for x in np.linspace(-60, W + 60, 900)], fill=255, width=int(7 * s), joint='curve')
+    spots = []
+    def leafy(x, y, ang, size):
+        if 16 < y < H - 16: trefoil(D[R.choice(['g', 'g', 'g', 'p', 's', 'c'])], x, y, ang, size, s)
+    for k in range(-2, 5):
+        for half in (.25, .75):
+            x0 = k * per + half * per - ph; y0 = wave(x0); sg = -1 if half == .25 else 1   # .25: the wave's lowest point (image y down)
+            cx, cy = x0, mid + sg * 8; rs = abs(y0 - cy)   # the spiral leaves the stem along it (tangent), no kink
+            # from the stem at its turning point into the spiral (outer radius rs, about 1.3 turns, to a curl)
+            a0 = math.atan2(y0 - cy, x0 - cx); pts = []
+            for u in np.linspace(0, 1, 120):
+                ang = a0 + sg * u * 2 * math.pi * 1.3; rr = rs * (1 - u) ** 1.0 + 6
+                pts.append(((cx + math.cos(ang) * rr) * s, (cy + math.sin(ang) * rr) * s))
+            D['g'].line(pts, fill=255, width=int(5 * s), joint='curve')
+            spots.append((cx, cy, sg))
+            for j in range(13):   # leaves on both sides of the spiral's turns
+                u = .05 + .68 * j / 13; ang0 = a0 + sg * u * 2 * math.pi * 1.3; rr = rs * (1 - u) + 6; side = 1 if j % 2 else -1
+                leafy(cx + math.cos(ang0) * (rr + 26 * side), cy + math.sin(ang0) * (rr + 26 * side), math.degrees(ang0) + (0 if side > 0 else 180), R.uniform(22, 30))
+            # small scrolls off the stem where it crosses the middle, curling into the corners above and below
+            xm = x0 + per / 4; ym = wave(xm)
+            for vs in (-1, 1):
+                ex, ey = xm + 70 * -sg, ym + vs * 150; cx2, cy2 = ex, ey - vs * 46 * 0 
+                br = [((xm + (ex - xm) * t_) * s, (ym + (ey - ym) * (1 - (1 - t_) ** 2)) * s) for t_ in np.linspace(0, 1, 20)]
+                a1 = math.atan2(0, 0); pts2 = []
+                for u in np.linspace(0, 1, 60):
+                    ang = (math.pi if sg > 0 else 0) + vs * sg * u * 2 * math.pi * 1.15; rr = 50 * (1 - u) + 4
+                    pts2.append(((ex + (50 if sg > 0 else -50) + math.cos(ang) * rr) * s, (ey + math.sin(ang) * rr) * s))
+                D['g'].line(br + pts2, fill=255, width=int(3.6 * s), joint='curve')
+                for j in range(5): u = .1 + .15 * j; ang = (math.pi if sg > 0 else 0) + vs * sg * u * 2 * math.pi * 1.15; rr = 50 * (1 - u) + 30; leafy(ex + (50 if sg > 0 else -50) + math.cos(ang) * rr, ey + math.sin(ang) * rr, math.degrees(ang), R.uniform(16, 21))
+            for j in range(5):   # and along the stem, with a tendril now and then
+                xx = x0 + per * (.06 + .085 * j); yy = wave(xx); side = 1 if j % 2 else -1
+                leafy(xx, yy + side * 26, 90 * side, R.uniform(18, 24))
+                if j == 2:
+                    q = [((xx + 10 + math.cos(v * 6) * 18 * (1 - v)) * s, (yy - side * (14 + 34 * v) + math.sin(v * 6) * 18 * (1 - v)) * s) for v in np.linspace(0, 1, 30)]
+                    D['g'].line(q, fill=255, width=int(3 * s), joint='curve')
+    # roundels (a 唐花 in a ring) in some of the spiral hearts, chrysanthemum bursts in the others
+    for i, (cx, cy, sg) in enumerate(spots):
+        if not (-80 < cx < W + 80): continue
+        for dd in D.values(): dd.ellipse([(cx - 70) * s, (cy - 70) * s, (cx + 70) * s, (cy + 70) * s], fill=0)   # the medallion's ground kept clear
+        if i % 3 == 0:
+            r = 60; d = D['g']
+            d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s], outline=255, width=int(6 * s))
+            d.ellipse([(cx - r + 12) * s, (cy - r + 12) * s, (cx + r - 12) * s, (cy + r - 12) * s], fill=0)
+            for k in range(4):   # four rounded petals with a notch, a round heart
+                a = k * math.pi / 2 + math.pi / 4; px, py = cx + math.cos(a) * 20, cy + math.sin(a) * 20
+                d.ellipse([(px - 19) * s, (py - 19) * s, (px + 19) * s, (py + 19) * s], fill=255)
+                nx, ny = cx + math.cos(a) * 38, cy + math.sin(a) * 38; d.ellipse([(nx - 6) * s, (ny - 6) * s, (nx + 6) * s, (ny + 6) * s], fill=0)
+            d.ellipse([(cx - 12) * s, (cy - 12) * s, (cx + 12) * s, (cy + 12) * s], fill=0); d.ellipse([(cx - 7) * s, (cy - 7) * s, (cx + 7) * s, (cy + 7) * s], fill=255)
+        else:
+            tone = 's' if i % 3 == 1 else 'p'; d = D[tone]; r = 66
+            d2_ = D['g']; d2_.ellipse([(cx - r - 4) * s, (cy - r - 4) * s, (cx + r + 4) * s, (cy + r + 4) * s], fill=0)
+            for k in range(64):   # fine petals radiating from a small heart, two rings
+                a = k / 64 * 2 * math.pi + (k % 2) * .03; r1 = r * (.92 if k % 2 else 1)
+                d.line([((cx + math.cos(a) * 14) * s, (cy + math.sin(a) * 14) * s), ((cx + math.cos(a) * r1) * s, (cy + math.sin(a) * r1) * s)], fill=255, width=int(2.2 * s))
+            d.ellipse([(cx - 13) * s, (cy - 13) * s, (cx + 13) * s, (cy + 13) * s], fill=255)
+    # gold fillets top and bottom
+    for y_ in (10, H - 10): D['g'].line([(0, y_ * s), (W * s, y_ * s)], fill=255, width=int(4 * s))
+    M = {k: down(np.asarray(v, np.float32) / 255) for k, v in ims.items()}
+    allm = np.clip(sum(M.values()), 0, 1)
+    hh = blur(allm, 1.6) * 6 + blur(allm, .7) * 2
+    lam = np.clip(shade(hh, 1.0), 0, 1.3)
+    pw = powder(740 + face)
+    for k, c_ in (('g', KG), ('p', KP), ('s', KS), ('c', KC)):
+        mk = M[k]
+        mc = C(c_) * (.62 + .48 * lam)[..., None] * (1 + (pw[..., None] - .5) * .22)
+        col = mix(col, mc, mk); metal = metal * (1 - mk) + .85 * mk; rough = rough * (1 - mk) + .3 * mk
+    # a hairline of dark lacquer round each raised shape (くくり)
+    kuk = np.clip(blur(allm, 1.2) - allm, 0, 1) * 1.2; col = col * (1 - np.clip(kuk, 0, .6)[..., None])
+    hgt = hgt + allm * .55
+    return np.clip(col, 0, 255), mmap(rough, metal, hgt)
 
-SIDES = {'zen': zen_side, 'blue': blue_side, 'jade': jade_side}
+SIDES = {'zen': zen_side, 'blue': blue_side, 'karakusa': karakusa_side}
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(SIDES)
     faces = [int(a[2:]) for a in sys.argv[1:] if a.startswith('-f')] or [0, 1, 2, 3]
     for nme in names:
-        if nme in ('jade', 'blue') and '-nosurf' not in sys.argv:
-            c, m = (jade_surf if nme == 'jade' else blue_surf)(); put('surf-' + nme, c, m)
+        if nme in ('karakusa', 'blue') and '-nosurf' not in sys.argv:
+            c, m = (karakusa_surf if nme == 'karakusa' else blue_surf)(); put('surf-' + nme, c, m)
+        if nme == 'karakusa' and '-nosurf' not in sys.argv: c, m = karakusa_leg(); put('leg-karakusa', c, m)
         for f in faces:
             c, m = SIDES[nme](f); put('side-%s-%d' % (nme, f), c, m)
