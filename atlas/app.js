@@ -592,6 +592,9 @@
     art: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="90" rx="46" ry="5" fill="#000" opacity=".16"/><path d="M14 46 60 70 106 46v10L60 80 14 56z" fill="#9a6a32"/><path d="M60 70 106 46v10L60 80z" fill="#7a5226"/>' +
       (() => { const P = (u, v) => [60 + (u - v) * 11.5, 22 + (u + v) * 6]; let o = ''; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)].map(c => c.join(' ')).join(' L'); o += `<path d="M${q}z" fill="${(i + j) % 2 ? '#e8c48a' : '#fff6e2'}"/>`; } return o; })() +
       '<path d="M60 22 106 46 60 70 14 46z" fill="none" stroke="#d79a1c" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="48.5" cy="40" rx="5.5" ry="3.2" fill="#2b2b33"/><path d="M43 40v-6a5.5 3.2 0 0 0 11 0v6" fill="#2b2b33"/><ellipse cx="48.5" cy="34" rx="5.5" ry="3.2" fill="#55555f"/><ellipse cx="71.5" cy="52" rx="5.5" ry="3.2" fill="#d9d4c7"/><path d="M66 52v-6a5.5 3.2 0 0 0 11 0v6" fill="#d9d4c7"/><ellipse cx="71.5" cy="46" rx="5.5" ry="3.2" fill="#fffdf7"/></svg>') };
+  // オススメ on the home (2026-12-09): its news card opens the home at that box
+  FEAT.home = { color: '#1ea58a', open: () => { go('home'); requestAnimationFrame(() => { const r = $('reco'); if (r && !r.hidden && r.offsetParent) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }); },
+    art: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="40" ry="4.5" fill="#000" opacity=".16"/><rect x="18" y="16" width="84" height="70" rx="14" fill="#fff" stroke="#dccaa6" stroke-width="3"/><rect x="27" y="27" width="31" height="23" rx="6" fill="#2f86c8"/><rect x="62" y="27" width="31" height="23" rx="6" fill="#2f7a5a"/><rect x="27" y="54" width="31" height="23" rx="6" fill="#1f9d2f"/><rect x="62" y="54" width="31" height="23" rx="6" fill="#45b83f"/><circle cx="96" cy="18" r="14" fill="#1ea58a" stroke="#fff" stroke-width="3"/><path d="M96 9.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#fff"/></svg>') };
   const featName = k => FEAT[k] && FEAT[k].nm ? FEAT[k].nm() : t('tab.' + k);
   const featGo = k => { if (FEAT[k] && FEAT[k].open) FEAT[k].open(); else go(k); };
   function renderHome() {
@@ -609,7 +612,7 @@
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => featGo(b.dataset.tab); });
     renderFilter(); renderGrid(); renderRecent();
-    renderProfile(); renderToday(); renderDQ(); renderWK(); renderSB();
+    renderProfile(); renderToday(); renderReco(); renderDQ(); renderWK(); renderSB();
   }
   /* phones: a one-line updates ticker (#updLine, fixed above the tab bar by CSS ≤760px, on every tab but the map / きせかえ):
      the newest few changelog lines run across it as one CSS transform loop (no JS frames; paused with the page by atlas-idle).
@@ -973,6 +976,22 @@
       requestAnimationFrame(fitH); if (document.fonts) document.fonts.ready.then(fitH);
       if (!renderToday.rs) { renderToday.rs = 1; let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(() => { const f = document.querySelector('#today [data-hist]'); if (f && f.__fit) f.__fit(); }, 150); }); }
       hb.__fit = fitH; }
+  }
+
+  /* オススメ (2026-12-09 ユーザー指定): four games chosen by hand, in one box beside 本日のゲーム (PC only — ≤860px it is hidden and the
+     phone home stays as it was). The user swaps them from time to time: edit RECO (ids of A_.GAMES, four, in order). */
+  const RECO = ['icereversi', 'riichi', 'golf', 'hitofude'];
+  function renderReco() {
+    const el = $('reco'); if (!el) return;
+    const L = RECO.map(id => A_.GAMES.find(g => g.id === id)).filter(Boolean).slice(0, 4);
+    el.hidden = !L.length; if (!L.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<span class="kk"><span class="lbl">★ ${esc(t('reco.h'))}</span></span>
+      <span class="rcw">${L.map(g => { const b = A_.badges(g)[0], tl = t('tl.' + g.id);
+        return `<span class="rc" role="button" tabindex="0" data-g="${g.id}" style="--c:${g.color}"><span class="rp">${artImg(g)}${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}</span><b>${esc(gname(g))}</b><small>${esc(tl !== 'tl.' + g.id ? tl : '')}</small></span>`; }).join('')}</span>`;
+    el.setAttribute('aria-label', t('reco.h'));
+    el.querySelectorAll('.rc[data-g]').forEach(b => { const f = e => { e.preventDefault(); e.stopPropagation(); flyOpen(b.dataset.g, b.querySelector('.rp img')); };
+      b.onclick = f; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') f(e); }; });
+    if (window.AtlasGameList && AtlasGameList.fitLabels) inFrame('recoLabels', () => AtlasGameList.fitLabels(el.querySelectorAll('.rc > b')));
   }
 
   /* 今日の一問 (2026-12-01): one puzzle a day across the games (the same for everybody), on the home under 今日のゲーム. It is that
@@ -3171,6 +3190,24 @@
   // the talk's lines are fetched ahead while the page is idle (the first tap on the character doesn't wait for the network)
   let talkPre = '';
   const talkPreload = () => { if (talkPre === lang || !window.AvTalk || !AvTalk.preload) return; talkPre = lang; AvTalk.preload(lang); };
+  /* PC (≥861px, 2026-12-09 ユーザー「プロフをホバーにして左下に」): the profile card leaves the top row and floats bottom left, the
+     missions button's mirror — a narrow card (アトラモ・Lv, then coins · streak · awards); the mouse over it (a tap on a touch
+     screen) opens the full card in place. It lives in <body> there (the page's enter animation would move a fixed child), and
+     goes back to the top row on a narrower window. Only on the home; hidden over a board, Historia and the covers. */
+  const PROF_FL = matchMedia('(min-width:861px)');
+  function profDock() {
+    const el = $('prof'), row = document.querySelector('#pg-home .toprow'); if (!el || !row) return;
+    const fl = PROF_FL.matches;
+    if (fl && el.parentNode !== document.body) document.body.appendChild(el);
+    else if (!fl && el.parentNode !== row) row.insertBefore(el, row.firstChild);
+    el.classList.toggle('fl', fl); if (!fl) el.classList.remove('fo');
+    if (profDock.on) return; profDock.on = 1;
+    PROF_FL.addEventListener('change', profDock);
+    // touch: the first tap opens the card (the character's talk waits for the next one); a tap elsewhere closes it
+    el.addEventListener('click', e => { if (!el.classList.contains('fl') || el.classList.contains('fo') || matchMedia('(hover:hover)').matches) return;
+      e.preventDefault(); e.stopPropagation(); el.classList.add('fo'); }, true);
+    document.addEventListener('pointerdown', e => { if (el.classList.contains('fo') && !el.contains(e.target)) el.classList.remove('fo'); }, true);
+  }
   function renderProfile() {
     const { touched, done, s, pos, lv } = profStats();
     // profile card: big avatar on its own backdrop · name · three stat tiles · the login week as a row of coin stamps
@@ -3179,8 +3216,10 @@
       <button type="button" class="pf-sum" id="pfMore" aria-expanded="${pfOpen}" aria-controls="pfDet" aria-label="${esc(t('pf.more'))}"><span class="pfc"><i>¢</i><span class="coinM">${C.balance.toLocaleString()}</span></span><span class="pfs">🔥${s}</span><svg class="pfv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="pf-det" id="pfDet"><div class="ptiles">${pTile('<i class="cn">¢</i>', `<span class="coinM">${C.balance.toLocaleString()}</span>`, null, t('pf.coins'), 'coin')}${pTile('🏆', done, ACH.length, t('pf.ach'))}${pTile('🎲', touched, ALL_N(), t('pf.games'))}</div>
       ${weekHtml('🔥 ' + esc(t('login.day', { n: s })), pos)}
-      <div class="accw"></div></div></div>`;
+      <div class="accw"></div></div>
+      <div class="pf-mini" aria-hidden="true"><span class="m1" title="${esc(t('pf.coins'))}"><i>¢</i><span class="coinM">${C.balance.toLocaleString()}</span></span><span class="m2" title="${esc(t('login.day', { n: s }))}">🔥${s}</span><span class="m3" title="${esc(t('pf.ach'))}">🏆${done}</span></div></div>`;
     $('prof').classList.toggle('open', pfOpen);
+    profDock();
     { // wearing an SSR / UR (icon, background or frame): the home profile card gets the same running light, glow and twinkle as the dress-up name card (2026-11-10)
       const el = $('prof'), top = Math.max(-1, ...['icon', 'bg', 'frame'].map(k => { const it = ART.byId(W.av[k]); return it ? it.rar : -1; }));
       el.classList.toggle('nr3', top === 3); el.classList.toggle('nr4', top === 4);

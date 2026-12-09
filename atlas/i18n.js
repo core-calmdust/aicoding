@@ -1113,6 +1113,8 @@ tr: {
 })(window.ATLAS_I18N);
 (function (L) {
   const add = (k, o) => { for (const l in o) (L[l] = L[l] || {})[k] = o[l]; };
+  // オススメ on the PC home (2026-12-09): four games chosen by hand, beside 本日のゲーム
+  add('reco.h', { ja: "オススメ", en: "Recommended", zh: "推荐", 'zh-TW': "推薦", ko: "추천", es: "Recomendados", fr: "Recommandés", pt: "Recomendados", de: "Empfohlen", hi: "सुझाए गए", ar: "مقترحة", ru: "Рекомендуем", id: "Rekomendasi", tr: "Önerilenler" });
   // 今日の一問 on the home (2026-12-01)
   add('dq.h', { ja: "今日の一問", en: "Puzzle of the day", zh: "今日一题", ko: "오늘의 한 문제", es: "Problema del día", fr: "Problème du jour", pt: "Problema do dia", de: "Rätsel des Tages", hi: "आज की पहेली", ar: "لغز اليوم", ru: "Задача дня", 'zh-TW': "今日一題", id: "Soal hari ini", tr: "Günün bulmacası" });
   add('dq.sub', { ja: "{n}からの出題。正解で ¢{c}", en: "From {n}. Solve it for ¢{c}", zh: "{n}出题。答对得 ¢{c}", ko: "{n}의 출제. 정답이면 ¢{c}", es: "De {n}. Resuélvelo y gana ¢{c}", fr: "De {n}. Résous-le : ¢{c}", pt: "De {n}. Resolva e ganhe ¢{c}", de: "Von {n}. Lösen bringt ¢{c}", hi: "{n} की पहेली। हल करो, ¢{c} पाओ", ar: "من {n}. حُلَّه واربح ¢{c}", ru: "От {n}. Реши и получи ¢{c}", 'zh-TW': "{n}出題。答對得 ¢{c}", id: "Dari {n}. Pecahkan, dapat ¢{c}", tr: "{n} soruyor. Çöz, ¢{c} kazan" });
