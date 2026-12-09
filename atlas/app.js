@@ -2266,6 +2266,32 @@
   const PLACE_JS = '../shared/placement.js?v=3rs';
   const needPlacement = () => window.Placement ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = PLACE_JS; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
   let rtCur = null;   // the rated game being played on the table: { gid, R } (leaving it before the end = a loss, as in the full games)
+  // (2026-12-10 ユーザー「もう一局を選んで一手も指してない状況で退出してもスコア引かれる…点数が下がる、それでも退出するか、をポップアップで」)
+  // leaving a rated game before its end asks first, with the rating it will drop to (in the placement games: one of them is lost)
+  const RTLQ = {
+    ja: ['レート戦を退出しますか？', 'ここで退出すると、この対局は負けとして記録され、レートが下がります。', '予備選のこの1局が負けとして記録されます。'],
+    en: ['Leave this rated game?', 'Leaving now counts this game as a loss, and your rating goes down.', 'This placement game will count as a loss.'],
+    zh: ['要退出等级分对局吗？', '现在退出，本局将记为负，等级分会下降。', '本场定级赛将记为负。'],
+    'zh-TW': ['要退出積分對局嗎？', '現在退出，本局將記為落敗，積分會下降。', '本場定級賽將記為落敗。'],
+    ko: ['레이팅전을 나가시겠습니까?', '지금 나가면 이 대국은 패배로 기록되고 레이팅이 내려갑니다.', '이 배치전 1국이 패배로 기록됩니다.'],
+    es: ['¿Salir de la partida puntuada?', 'Si sales ahora, la partida cuenta como derrota y tu puntuación baja.', 'Esta partida de clasificación contará como derrota.'],
+    fr: ['Quitter la partie classée ?', 'Si vous quittez maintenant, la partie compte comme une défaite et votre classement baisse.', 'Cette partie de placement comptera comme une défaite.'],
+    pt: ['Sair da partida ranqueada?', 'Se sair agora, a partida conta como derrota e sua pontuação cai.', 'Esta partida de classificação contará como derrota.'],
+    de: ['Gewertete Partie verlassen?', 'Wenn du jetzt gehst, zählt die Partie als Niederlage und deine Wertung sinkt.', 'Diese Einstufungspartie zählt als Niederlage.'],
+    hi: ['रेटेड खेल छोड़ें?', 'अभी छोड़ने पर यह खेल हार गिना जाएगा और आपकी रेटिंग घटेगी।', 'यह प्लेसमेंट खेल हार गिना जाएगा।'],
+    ar: ['هل تغادر المباراة المصنفة؟', 'إذا غادرت الآن فستُحتسب المباراة خسارة وينخفض تصنيفك.', 'ستُحتسب مباراة التصنيف هذه خسارة.'],
+    ru: ['Покинуть рейтинговую партию?', 'Если уйти сейчас, партия засчитается как поражение и рейтинг снизится.', 'Эта отборочная партия засчитается как поражение.'],
+    id: ['Keluar dari permainan berperingkat?', 'Jika keluar sekarang, permainan ini dihitung kalah dan ratingmu turun.', 'Permainan penempatan ini akan dihitung kalah.'],
+    tr: ['Dereceli oyundan çıkılsın mı?', 'Şimdi çıkarsan bu oyun yenilgi sayılır ve puanın düşer.', 'Bu yerleştirme oyunu yenilgi sayılacak.'],
+  };
+  function rtLeaveAsk(go) {   // go: what leaving does — run at once when no rated game is on, else after はい
+    const c = rtCur; if (!c || c.R.done || !RTG[c.gid] || !window.Resign) { go(); return; }
+    const L = RTLQ[lang] || RTLQ.en, S = rtLoadG(c.gid, c.R.v), pl = window.Placement && Placement.on(S);
+    let note = pl ? L[2] : L[1];
+    if (!pl) { const adj = RTG[c.gid].adj && c.R.side ? RTG[c.gid].adj(c.R.lv, c.R.side) : 0, K = S.n < 10 ? 48 : 24, Ex = 1 / (1 + Math.pow(10, (c.R.or - S.r - adj) / 400)), now = Math.max(0, Math.round(S.r - K * Ex));
+      const fw = /^(ja|zh)/.test(lang); note += `\nR ${S.r} → ${now}${fw ? '（' : ' ('}−${S.r - now}${fw ? '）' : ')'}`; }   // (the same sum as rtSettleG with a loss)
+    Resign.confirm({ lang, question: L[0], note }).then(ok => { if (ok) go(); });
+  }
   const rtTc = (id, opp) => { const L = rtList(id, opp); if (!L) return null; return L.find(c => c.id === pref[id + ':rtTc:' + opp]) || L[0]; };
   // (2026-12-05 ユーザー「スタートボタンが小さい」) スタート ▶ carries a second line as あそぶ ▶ does, so the big buttons are one size in every title
   const START_SUB = { ja: 'このまま3Dで遊ぶ', en: 'right here in 3D', zh: '直接在3D中游玩', 'zh-TW': '直接在3D中遊玩', ko: '바로 3D로 플레이', es: 'aquí mismo en 3D', fr: 'ici même en 3D', pt: 'aqui mesmo em 3D', de: 'direkt hier in 3D', hi: 'यहीं 3D में खेलें', ar: 'هنا مباشرة بتقنية 3D', ru: 'прямо здесь в 3D', id: 'langsung di sini dalam 3D', tr: 'doğrudan burada 3D olarak' };
@@ -2563,8 +2589,16 @@
   }
 
     const variant = bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too — the variant is kept in the game; the rating is one for every 種目, 2026-12-10)
-    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
-      onTurn: (s, info) => { if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
+    // (2026-12-10 ユーザー「レート戦中はプロフのところにRいくつ、みたいな表示を（小さめで良い）」) the rated game's ratings, small, in the
+    // HUD's two player chips: the player's own and the AI's (hSide: which chip is the player's — learned from the first ctx.onTurn; the R goes right after the name, before the chip's <b>)
+    let hSide = null;
+    const hudRt = () => {
+      if (!rtR || hSide == null || session && session !== sess && sess) return;
+      const hs = $('hud').querySelectorAll('.hs'); if (hs.length !== 2) return;
+      hs.forEach((e, i) => { let m = e.querySelector('.hrt'); if (!m) { m = document.createElement('small'); m.className = 'hrt'; const b = e.querySelector(':scope > b'); b ? e.insertBefore(m, b) : e.appendChild(m); } m.textContent = 'R' + (i === hSide ? (rtR.done ? rtR.done.now : rtR.r) : rtR.or); });
+    };
+    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
+      onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
       onEnd: res => {
         if (session === sess) TB.end();
         const rtX = rtR && rtCur && rtCur.R === rtR ? rtSettleG(g.id, rtR, res.draw ? .5 : res.win ? 1 : 0, String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 40)) : null;
@@ -3128,7 +3162,7 @@
   }
   landMQ.addEventListener('change', () => setTimeout(landNudge, 400));
   function closeBoard() { olClose(); if (flyDrop) flyDrop(); if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
-  $('bvClose').onclick = closeBoard;
+  $('bvClose').onclick = () => rtLeaveAsk(closeBoard);
   // PC: the header's icons go into the 3D view while it is open (the same buttons, moved: their handlers come along) and back
   // when it closes; the × closes the view, or quits the game / rules tour being played (2026-11-10)
   { const bv = $('bv'), top = $('bvTop'), X = $('bvX'), MQ = matchMedia('(hover:hover) and (pointer:fine) and (min-width:900px)');
@@ -3313,7 +3347,7 @@
     }
   }
   renderPlace();
-  $('bvQuit').onclick = () => { if (rulesFromList && $('bv').classList.contains('rules')) { rulesFromList = false; closeBoard(); } else openBoard(bvGame.id); };   // rules opened from the game list: back to the list
+  $('bvQuit').onclick = () => rtLeaveAsk(() => { if (rulesFromList && $('bv').classList.contains('rules')) { rulesFromList = false; closeBoard(); } else openBoard(bvGame.id); });   // rules opened from the game list: back to the list
   // (2026-11-14) Esc with a picker / panel open over the board (the card's level, size, mode … list sheets, 上海's 星座マップ, the
   // records overlay): close just that one and stay on the game's 3D view — before the board's own Esc (back to the page you came
   // from) or anything else runs. Capture phase on window: the first listener of all. One rule for every game.
