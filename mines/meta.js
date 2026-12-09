@@ -282,7 +282,7 @@ function openZukan() {
   if (!ok) { toast('…'); return; }
   // (2026-12-09) the achievements' two panes (shared/axbook.js): the characters / skins on the side, the chosen one in the band
   if (!window.AxBook) return;
-  AxBook.zk({ open: openModal, $, $$, esc, t, lang: LANG, game: t('title'), av: avatarHtml(), motif: C.motif, COIN, fmtN, coinPill,
+  AxBook.zk({ open: openModal, $, $$, esc, t, lang: LANG, game: t('title'), av: () => avatarHtml(), motif: C.motif, COIN, fmtN, coinPill,
     claim: C.claimAch, owed: C.owed, claimed: a => DB().claim[a.id], medal: C.medal, name: a => a.name || C.achName(a), after: C.renderProfile, list: C.achList,
     SC, RORD, rarityOf, ownedMap, myIcon, chImg, rar, talk, gacha: () => { closeModal(); setTimeout(openGacha, 60); },
     icons: { chars: C.achIc.face, skin: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' },

@@ -314,7 +314,7 @@ function openAch(tab) {
   const T = { 'a.title': 'ach', 'a.got': 'got', 'a.coinNote': 'coinShare' };
   AxBook.ach({ open: (h, cls) => dialog(h, 'big modal ' + cls.replace(/\bach\b/, '').trim(), () => C.refresh()), $, $$, esc, lang: () => C.lang(), tab: achTab,
     t: k => T[k] ? t(T[k]) : k.startsWith('at.') ? t(KL[k.slice(3)]) : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), C.lang()) : t(k),
-    game: t('title'), av: iconHtml(myIcon(), 64), motif: 'cross', groups: [['daily', ['daily']], ['book', ['book']], ['chal', ['chal']], ['coll', ['coll']]],
+    game: t('title'), av: () => iconHtml(myIcon(), 64), motif: 'cross', groups: [['daily', ['daily']], ['book', ['book']], ['chal', ['chal']], ['coll', ['coll']]],
     tabIc: k => ACH_TABIC[k], list: achItems, owed: a => a.done && !S.claim[a.id] ? a.coins : 0, claimed: a => !!S.claim[a.id], name: a => a.name,
     medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), COIN, fmtN, coinPill: () => coinPill(true),
     claim: (ids, el) => { claim(ids, el); }, after: () => C.refreshProfile(), tap: () => SFX.tap(),
@@ -499,7 +499,7 @@ function openZukan() {
   const ownedMap = () => { const ch = wallet().ch, o = {}; for (const k in ch) if (SC.ok(+k) && ch[k] > 0) o[+k] = ch[k]; return o; };
   const myIdx = () => { const m = myIcon(); return m.startsWith('m:') && CH[m.slice(2)] ? CH[m.slice(2)].i : -1; };
   const skOwned = () => wallet().sk || {}, skWorn = () => { const W = wallet(); return W.skin && W.sk[W.skin] ? W.skin : ''; };
-  AxBook.zk({ open: (h, cls) => dialog(h, 'big modal ' + cls, () => C.refresh()), $, $$, esc, t: k => T[k] ? T[k]() : t(k), lang: L, game: t('title'), av: iconHtml(myIcon(), 64), motif: 'cross',
+  AxBook.zk({ open: (h, cls) => dialog(h, 'big modal ' + cls, () => C.refresh()), $, $$, esc, t: k => T[k] ? T[k]() : t(k), lang: L, game: t('title'), av: () => iconHtml(myIcon(), 64), motif: 'cross',
     COIN, fmtN, coinPill: () => coinPill(true), claim: (ids, el) => { claim(ids, el); }, owed: a => a.done && !S.claim[a.id] ? a.coins : 0, claimed: a => !!S.claim[a.id],
     medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), name: a => a.name, after: () => { _mx = null; C.refreshProfile(); }, list: achItems,
     SC, RORD, rarityOf: i => SC.rarity(i), ownedMap, myIcon: myIdx, chImg: (i, cls) => SC.img(i, { cls: 'chimg ' + (cls || ''), lang: L() }), rar, talk,

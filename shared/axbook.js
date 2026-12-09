@@ -62,6 +62,7 @@ function ring(f) {   // a smooth ring, the done part in the kind's colour
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>';
 const tile = (ic, big) => `<i class="axti${big ? ' axbig' : ''}">${/^\s*<svg/.test(ic) ? ic : `<svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>`}</i>`;   // (the inside of a 24×24 line icon, or a whole svg)
 const st = {};   // the chosen tab, by game
+const avH = o => (typeof o.av === 'function' ? o.av() : o.av) || '';   // (a function: redrawn after the icon changes in the book)
 
 /* o: open(html, cls), $, $$, esc, t, lang, game (its name), av (avatar html), motif, groups (ACH_GROUPS), tabIc(k) → svg inside,
    list(), owed(a), claimed(a), medal(a, big), name(a), COIN, fmtN, coinPill(), claim(ids, el), after(), tap(), tab (optional),
@@ -70,7 +71,7 @@ function ach(o) {
   const { $, $$, esc, t } = o, key = o.motif || 'x', A0 = o.list();
   if (o.tab) st[key] = o.tab;
   if (!st[key]) { const p = A0.find(a => o.owed(a) > 0); st[key] = p ? o.groups.find(g => g[1].includes(p.g))[0] : o.groups[0][0]; }
-  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav">${o.av || ''}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('a.title'))}</h3><span class="axhc"><span class="axcnt num" id="achCnt"></span><span id="achPill"></span></span></div></div>
+  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav" id="axAv">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('a.title'))}</h3><span class="axhc"><span class="axcnt num" id="achCnt"></span><span id="achPill"></span></span></div></div>
       <div class="axtabs" id="achTabs" role="tablist"></div><div class="axwt" id="achWait"></div></aside>
     <section class="axmain"><div class="axhero" id="achHero"></div><div class="axbody" id="achBody"></div></section></div>`, 'ach axb' + (o.cls ? ' ' + o.cls : ''));
   const draw = () => {
@@ -112,7 +113,7 @@ function card(o, a, soon) {
 const zs = {};
 function zk(o) {
   const { $, $$, esc, t, SC } = o, key = o.motif || 'x', s = zs[key] || (zs[key] = { mode: 'prof', rar: 'all', sel: -1 }), lang = o.lang();
-  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav">${o.av || ''}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('zk.title'))}</h3><span class="axhc"><span class="axcnt num" id="zkCnt"></span>${o.coinPill()}</span></div></div>
+  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav" id="axAv">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(t('zk.title'))}</h3><span class="axhc"><span class="axcnt num" id="zkCnt"></span>${o.coinPill()}</span></div></div>
       <div class="axtabs" id="zkTabs" role="tablist"></div><div class="axwt"><button type="button" class="btn go axga" id="zkGa">${esc(t('ga.btn'))}</button></div></aside>
     <section class="axmain"><div class="axhero" id="zkHero"></div><div class="axbody" id="zkBody"></div></section></div>`, 'axb zkx' + (o.cls ? ' ' + o.cls : ''));
   $('#zkGa').onclick = () => o.gacha();
@@ -122,6 +123,7 @@ function zk(o) {
     const all = RO.map((d, i) => i).filter(i => o.rarityOf(i) !== 'SP'), have = all.filter(i => own[i]).length;
     const sk = o.skin, skOwn = sk ? sk.owned() : {}, skHave = sk ? Object.keys(skOwn).filter(id => skOwn[id]).length : 0;
     const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : [])];
+    { const av = $('#axAv'), h = avH(o); if (av && av._h !== h) { av._h = h; av.innerHTML = h; } }
     $('#zkCnt').innerHTML = s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
     $('#zkTabs').style.setProperty('--cols', tabs.length);
     $('#zkTabs').innerHTML = tabs.map(([k, l, ic, col, d, n]) => `<button type="button" role="tab" data-k="${k}" class="axtab${k === s.mode ? ' on' : ''}" style="--pc:${col}" aria-selected="${k === s.mode}">${tile(ic)}<span class="axtl"><b>${esc(l)}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`).join('');
@@ -162,7 +164,7 @@ const bs = {};
 function book(o) {
   const { $, $$, esc, t } = o, key = o.motif || 'x', s = bs[key] || (bs[key] = { k: null, rar: 'all', sel: {} }), lang = o.lang();
   if (o.tab) s.k = o.tab;
-  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav">${o.av || ''}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title)}</h3><span class="axhc"><span class="axcnt num" id="bkCnt"></span>${o.coinPill ? o.coinPill() : ''}</span></div></div>
+  o.open(`<div class="axw"><aside class="axside"><div class="axhd"><span class="axav pav" id="axAv">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title)}</h3><span class="axhc"><span class="axcnt num" id="bkCnt"></span>${o.coinPill ? o.coinPill() : ''}</span></div></div>
       <div class="axtabs" id="bkTabs" role="tablist"></div><div class="axwt">${o.gacha ? `<button type="button" class="btn go axga" id="bkGa">${esc(o.gacha.label)}</button>` : ''}</div></aside>
     <section class="axmain"><div class="axhero" id="bkHero"></div><div class="axbody" id="bkBody"></div></section></div>`, 'axb zkx bkx' + (o.cls ? ' ' + o.cls : ''));
   if (o.gacha) $('#bkGa').onclick = () => o.gacha.go();
@@ -170,6 +172,7 @@ function book(o) {
   const draw = () => {
     const T = o.tabs(); if (!T.some(x => x.k === s.k)) s.k = T[0].k;
     const tb = T.find(x => x.k === s.k), its = tb.items, has = it => it.n > 0, nHave = x => x.items.filter(has).length;
+    { const av = $('#axAv'), h = avH(o); if (av && av._h !== h) { av._h = h; av.innerHTML = h; } }
     $('#bkCnt').innerHTML = `${T.reduce((a, x) => a + nHave(x), 0)}<small>/${T.reduce((a, x) => a + x.items.length, 0)}</small>`;
     $('#bkTabs').style.setProperty('--cols', T.length);
     $('#bkTabs').innerHTML = T.map(x => { const d = nHave(x), n = x.items.length; return `<button type="button" role="tab" data-k="${x.k}" class="axtab${x.k === s.k ? ' on' : ''}" style="--pc:${x.col}" aria-selected="${x.k === s.k}">${tile(x.ic)}<span class="axtl"><b>${esc(x.label)}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`; }).join('');
