@@ -456,16 +456,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   // Otherwise post records why the guest left ('no' declined, 'timeout' no answer in REMATCH_MS, 'left' guest left, 'host' host declined)
   // and the host's client reopens the room (game/guest cleared, fresh expiry) for the next entrant.
   const REMATCH_MS = 10000;
-  let roomCode = null, roomTc = null, roomPriv = false, roomTitle = '', roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomCode = null, roomRu = '', roomTc = null, roomPriv = false, roomTitle = '', roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: 'open' | 'extend' | 'closed' | 'expired' | 'gone' | 'matched' | 'reopen' (x = the finished game)
-  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, title: roomTitle, tc: roomTc, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, title: roomTitle, tc: roomTc, ru: roomRu, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomTc = d.tc; roomPriv = !!d.priv; roomTitle = d.title || ''; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomRu = ruOk(d.ru) ? d.ru : ''; roomTc = d.tc; roomPriv = !!d.priv; roomTitle = d.title || ''; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -495,22 +495,26 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const g = await db.get('games/' + s.gid);
     if (!g || g.room !== s.code || g.host !== uid || g.status !== 'play') return null;
     const expires = db.now() + ROOM_TTL, guest = g.b === uid ? g.w : g.b, gname = g.b === uid ? g.wn : g.bn;
-    const r = await db.txn('rooms/' + s.code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc: s.tc || g.tc || DEF_TC, created: db.stamp(), hb: db.stamp(), expires, game: s.gid, guest, gname, priv: !!s.priv, title: s.title || '' } : cur.host === uid ? cur : undefined);
+    const r = await db.txn('rooms/' + s.code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc: s.tc || g.tc || DEF_TC, created: db.stamp(), hb: db.stamp(), expires, game: s.gid, guest, gname, priv: !!s.priv, title: s.title || '', ...ruF(g.ru) } : cur.host === uid ? cur : undefined);
     if (!r.committed || !r.value || r.value.host !== uid) return null;
     const v = r.value;
-    roomAttach(s.code, { tc: v.tc, priv: v.priv, title: v.title, expires: v.expires, game: v.game }, cbs);
+    roomAttach(s.code, { tc: v.tc, priv: v.priv, title: v.title, expires: v.expires, game: v.game, ru: v.ru }, cbs);
     return s.code;
   }
-  async function createRoom({ onMatched, onExpired, priv, tc, title }) {
+  // a room's rule (2026-12-09 ユーザー「部屋で対戦するときは種目や盤を選べるように」): ru = 'standard' / 'free' on the room and its games
+  // (absent = renju, as every rated game). The rules let a room / a game carry a short string of their own
+  const RU = ['standard', 'free'], ruOk = r => RU.includes(r), ruF = r => (ruOk(r) ? { ru: r } : {});
+  async function createRoom({ onMatched, onExpired, priv, tc, title, ru }) {
+    ru = ruOk(ru) ? ru : '';
     title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 24);
     tc = TC[tc] ? tc : DEF_TC;
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, title } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, title, ...ruF(ru) } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { tc, priv: !!priv, title, expires }, { onMatched, onExpired });
+      roomAttach(code, { tc, priv: !!priv, title, expires, ru }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -551,7 +555,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
         const ngid = db.push('games');
         const meB = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = meB ? me : op, W = meB ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.tc), created: db.stamp(), t: db.stamp() });
+        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.tc), ...ruF(g.ru), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -595,7 +599,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const gid = db.push('games');
     const black = Math.random() < 0.5 ? uid : rm.host, white = black === uid ? rm.host : uid;
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: black, w: white, bn: names[black], wn: names[white], br: rates[black], wr: rates[white], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.tc), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: black, w: white, bn: names[black], wn: names[white], br: rates[black], wr: rates[white], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.tc), ...ruF(rm.ru), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;

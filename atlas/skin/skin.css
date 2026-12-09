@@ -562,12 +562,12 @@ html.atlas-skin:not(.atlas-2d) body:not(#_) .ck-bt > :is(span, small, i, em){bor
 html.atlas-skin:not(.atlas-2d) body:not(#_) .ck-sw.on{background:var(--a-sun)!important}
 
 /* ---- tabs: the portal's segmented tabs (a cream track, the chosen one a white pill) ---- */
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .dk-tc, .modal .tabs, .pro-seg){gap:4px!important;padding:4px!important;border-radius:99px!important;background:var(--a-track)!important;border:0!important;box-shadow:none!important}
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .dk-tc, .modal .tabs, .pro-seg) > :is(button, a, [role=tab]){border:0!important;border-radius:99px!important;background:transparent!important;box-shadow:none!important;color:var(--a-ink2)!important;font-weight:900!important}
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .dk-tc, .modal .tabs, .pro-seg) > :is(button, a, [role=tab]) *{color:inherit!important}
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .dk-tc, .modal .tabs, .pro-seg) > :is(.sel, .on, .active, [aria-selected=true], [aria-pressed=true]){background:var(--a-tile)!important;color:var(--a-ink)!important;box-shadow:0 3px 0 var(--a-line)!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .ol-ru, .dk-tc, .modal .tabs, .pro-seg){gap:4px!important;padding:4px!important;border-radius:99px!important;background:var(--a-track)!important;border:0!important;box-shadow:none!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .ol-ru, .dk-tc, .modal .tabs, .pro-seg) > :is(button, a, [role=tab]){border:0!important;border-radius:99px!important;background:transparent!important;box-shadow:none!important;color:var(--a-ink2)!important;font-weight:900!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .ol-ru, .dk-tc, .modal .tabs, .pro-seg) > :is(button, a, [role=tab]) *{color:inherit!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.seg, .lx-tabs, .pbh-tabs, .ngt-bar, .ol-tc, .ol-rk, .ol-ru, .dk-tc, .modal .tabs, .pro-seg) > :is(.sel, .on, .active, [aria-selected=true], [aria-pressed=true]){background:var(--a-tile)!important;color:var(--a-ink)!important;box-shadow:0 3px 0 var(--a-line)!important}
 html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.ngt-bar, .modal .tabs) > *::after{display:none!important}   /* (the underline of the old tabs) */
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.ol-tc, .ol-rk, .dk-tc) > button small{color:var(--a-ink2)!important;font-weight:700!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.ol-tc, .ol-rk, .ol-ru, .dk-tc) > button small{color:var(--a-ink2)!important;font-weight:700!important}
 
 /* ---- cards inside a box (games to pick, lessons, puzzle sets): white tiles, the chosen one coral ---- */
 html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.ngt-gcard, .lesson-item, .lx-card, .pbh-card, .rt-card, .op-book .ob){background:var(--a-tile)!important;border:2px solid var(--a-line)!important;border-radius:20px!important;box-shadow:0 3px 0 var(--a-line)!important}
@@ -631,7 +631,7 @@ html.atlas-skin:not(.atlas-2d) body:not(#_) .ck-more{padding:4px 2px!important;f
 /* the inner ring of some games' cards (ur / senet .card::before): one edge, as in shogi */
 html.atlas-skin:not(.atlas-2d) body:not(#_) .card:not(.hb-menu)::before{display:none!important}
 /* the dock's time controls: the label in the middle of its pill; no focus ring for a click */
-html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.dk-tc, .ol-tc, .ol-rk) > button{display:inline-flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;line-height:1.15!important}
+html.atlas-skin:not(.atlas-2d) body:not(#_) :is(.dk-tc, .ol-tc, .ol-rk, .ol-ru) > button{display:inline-flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;line-height:1.15!important}
 html.atlas-skin:not(.atlas-2d) body:not(#_) .dock :is(button, input, select):focus:not(:focus-visible){outline:none!important}
 /* the dock's ground: the portal's page — its dotted cream, with a soft gradient */
 html.atlas-skin:not(.atlas-2d) body:not(#_) .dock{background:radial-gradient(circle at 1px 1px,rgba(200,150,60,.16) 1.4px,transparent 1.6px) 0 0/22px 22px,linear-gradient(180deg,#fff8e8 0%,#fff1d6 100%)!important}

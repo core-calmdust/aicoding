@@ -50,10 +50,24 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   const encList = list => (list || []).map(enc).join('');
   function decList(s, n) { const out = []; s = String(s || ''); for (let i = 0; i + 1 < s.length; i += 2) { const v = K64.indexOf(s[i]) * 64 + K64.indexOf(s[i + 1]); if (v >= 0 && v < n * n && K64.indexOf(s[i]) >= 0) out.push(v); } return out; }
   // replay a move string: { ok, moves[] (points, PASS = -1), turn (1 Black / 2 White to move), over (two passes in a row), bad, pos }
-  function replay(v, s) {
-    const R = window.GoRules, n = varOk(v) ? +v : 0, moves = [];
+  // ---- a room's own settings (2026-12-09 ユーザー「部屋で対戦するときは種目や盤を選べるように」): o = "n=<5–19>;r=jp|cn;k=auto|<komi>;
+  // h=<0, 2–9>;c=r|b|w" (shared/olroom.js) on the room and its games. Rated games (no o): the board of v, Japanese rules, komi 6.5,
+  // no handicap. A handicap game: Black's stones stand from the start and Black's first move in the record is a pass (the record
+  // keeps strict alternation, Black first), so White plays the first real move; that pass does not count towards two passes.
+  const SZ_MIN = 5, SZ_MAX = 19, KOMIS = ['0.5', '0', '5.5', '6.5', '7.5'];
+  const tcForN = n => (n <= 9 ? '9' : n <= 13 ? '13' : '19');   // (the clock of a room's board: the nearest of the three)
+  function gspec(g) {
+    const R = window.GoRules, o = g && window.OLRoom ? OLRoom.parse(g.o) : null, v = g && varOk(g.v) ? +g.v : 0;
+    if (!o) return { n: v, rule: RULE, komi: KOMI, ha: 0, room: false };
+    let n = Math.round(+o.n); if (!(n >= SZ_MIN && n <= SZ_MAX)) n = v;
+    const rule = n < 9 ? 'cn' : o.r === 'cn' ? 'cn' : 'jp', ha = n >= 7 && +o.h >= 2 && +o.h <= 9 ? Math.round(+o.h) : 0;
+    const komi = ha ? 0.5 : KOMIS.includes(o.k) ? +o.k : R && R.defaultKomi ? R.defaultKomi(n, rule) : KOMI;
+    return { n, rule, komi, ha, room: true, c: o.c === 'b' || o.c === 'w' ? o.c : 'r' };
+  }
+  function replay(v, s, sp) {
+    const R = window.GoRules, n = sp && sp.n ? sp.n : varOk(v) ? +v : 0, ha = sp && sp.ha ? sp.ha : 0, moves = [];
     s = String(s || '');
-    let pos = n ? R.Pos.from({ n }) : null, over = false;
+    let pos = n ? R.Pos.from(ha ? { n, stones: R.handicapPoints(n, ha).map(i => [i, 1]), turn: 1 } : { n }) : null, over = false;
     const bad = i => ({ ok: false, bad: i, moves, turn: pos ? pos.turn : 1, over, pos });
     if (!n || s.length % 2) return bad(Math.floor(s.length / 2));
     for (let i = 0; i < s.length; i += 2) {
@@ -61,13 +75,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
       let m;
       if (s[i] === '_' && s[i + 1] === '_') m = PASS;
       else { const a = K64.indexOf(s[i]), b = K64.indexOf(s[i + 1]); m = a * 64 + b; if (a < 0 || b < 0 || m >= n * n) return bad(i / 2); }
+      if (ha && i === 0 && m !== PASS) return bad(0);   // (a handicap game: Black's first record move is the pass after its stones)
       const r = pos.tryPlay(m); if (!r) return bad(i / 2);
       pos = r.pos; moves.push(m);
-      over = moves.length >= 2 && m === PASS && moves[moves.length - 2] === PASS;
+      over = moves.length >= (ha ? 3 : 2) && m === PASS && moves[moves.length - 2] === PASS;
     }
     return { ok: true, moves, turn: pos.turn, over, pos };
   }
   const sideNo = (g, u) => (g.b === u ? 1 : g.w === u ? 2 : 0);
+  const rp = (g, s) => replay(g.v, s == null ? g.moves : s, gspec(g));   // (a game's moves with its own settings)
+  const roOf = o => (window.OLRoom && OLRoom.ok(o) ? { o } : {});
 
   let db = null, uid = null, profile = null, ready = null;
   // anti-tamper protocol (shared/onlinesec.js): 'secure' once the new rules are published, else exactly the old behaviour
@@ -472,16 +489,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- rooms (unrated; open = listed, priv = joined only with the code)
-  let roomCode = null, roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomO = '', roomCode = null, roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
-  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, o: roomO, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: open | closed | expired | gone | matched | reopen
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomV = d.v; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomV = d.v; roomO = window.OLRoom && OLRoom.ok(d.o) ? d.o : ''; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -503,15 +520,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     roomTimer = setInterval(roomCheck, 5000);
     roomEmit('open');
   }
-  async function createRoom({ onMatched, onExpired, priv, v }) {
-    v = varOk(v) ? v : DEF_V;
+  async function createRoom({ onMatched, onExpired, priv, v, o }) {
+    v = varOk(v) ? v : DEF_V; o = window.OLRoom && OLRoom.ok(o) ? o : '';
+    if (o) v = tcForN(gspec({ v, o }).n);
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, ...roOf(o) } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { v, priv: !!priv, expires }, { onMatched, onExpired });
+      roomAttach(code, { v, priv: !!priv, expires, o }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -549,9 +567,10 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     try {
       if (g && g.post === 'again') {      // both agreed: next game in the same room, the other player moves first
         const ngid = db.push('games');
-        const iFirst = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
+        const hc = gspec(g).c, iFirst = hc === 'b' ? true : hc === 'w' ? false : g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = iFirst ? me : op, W = iFirst ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
+        const ob = iFirst ? uid : (g.b === uid ? g.w : g.b), ow = ob === g.b ? g.w : g.b;   // (a room's colours: kept; else swapped)
+        await db.set('games/' + ngid, { b: ob, w: ow, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.v), ...roOf(g.o), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -586,9 +605,9 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     if (!roomLive(rm) || rm.host === uid) return null;
     await leave();
     const gid = db.push('games');
-    const first = Math.random() < 0.5 ? uid : rm.host, second = first === uid ? rm.host : uid;
+    const hc = gspec({ v: rm.v, o: rm.o }).c, first = hc === 'b' ? rm.host : hc === 'w' ? uid : Math.random() < 0.5 ? uid : rm.host, second = first === uid ? rm.host : uid;   // (a room's colours: the maker's pick)
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.v), ...roOf(rm.o), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;
@@ -647,10 +666,10 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const r = await db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || String(g.moves || '').length !== len * 2 || !varOk(g.v)) return;
-      const st = replay(g.v, g.moves);
+      const st = rp(g);
       if (!st.ok || st.over) return;
       if (sideNo(g, uid) !== st.turn) return;                                 // not my turn
-      const after = replay(g.v, String(g.moves || '') + enc(m));
+      const after = rp(g, String(g.moves || '') + enc(m));
       if (!after.ok) return;                                                   // illegal move
       const side = sideOf(g, uid);
       if (!chargeClock(g, side)) return;
@@ -662,14 +681,14 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
   const resign = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play' || !sideNo(g, uid)) return; g.status = 'resign'; g.loser = uid; return g; });
   // no clock claims once both players have passed (the game is being counted)
-  const claimTimeout = (gid, oppUid) => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play' || db.now() - g.t < mainOf(g, sideOf(g, oppUid)) + GRACE || replay(g.v, g.moves).over) return; g.status = 'timeout'; g.loser = oppUid; return g; });
+  const claimTimeout = (gid, oppUid) => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play' || db.now() - g.t < mainOf(g, sideOf(g, oppUid)) + GRACE || rp(g).over) return; g.status = 'timeout'; g.loser = oppUid; return g; });
   // the opponent left (no presence) while it is their turn: after ABANDON_MS the player still here wins
   async function claimAbandon(gid, oppUid) {
     if (await db.get('presence/' + oppUid)) return { committed: false };
     return db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || db.now() - g.t < ABANDON_MS) return;
-      const st = replay(g.v, g.moves); if (!st.ok || st.over || st.turn !== sideNo(g, oppUid)) return;
+      const st = rp(g); if (!st.ok || st.over || st.turn !== sideNo(g, oppUid)) return;
       g.status = 'abandon'; g.loser = oppUid; return g;
     });
   }
@@ -679,7 +698,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   const settleScore = (gid, len, diff, dead) => db.txn('games/' + gid, g => {
     if (g === null) return null;
     if (g.status !== 'play' || !sideNo(g, uid) || String(g.moves || '').length !== len * 2) return;
-    const st = replay(g.v, g.moves); if (!st.ok || !st.over) return;
+    const st = rp(g); if (!st.ok || !st.over) return;
     g.status = 'over'; g.win = diff > 0 ? 1 : diff < 0 ? 2 : 0; g.why = 'score'; g.pts = Math.abs(diff); g.dead = String(dead || ''); return g;
   });
   // the winner of a finished game: 1 first player, 2 second, 0 draw
@@ -693,7 +712,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   // secure protocol: my own result of a game record that ended on the board (null: not finished by my replay → disputed)
   // (the page passes its own count; without one the record's result is taken when the moves really end with two passes)
-  function secOwn(g, score) { const st = replay(g.v, g.moves); if (!st.ok || !st.over) return null; return score; }
+  function secOwn(g, score) { const st = rp(g); if (!st.ok || !st.over) return null; return score; }
   // the history entry of a settled rated game (same fields as below)
   function secDecorate(np, p, G, s, nr) {
     const hist = Array.isArray(p.hist) ? p.hist.slice() : (p.hist && typeof p.hist === 'object' ? Object.values(p.hist) : []);
@@ -764,7 +783,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   window.GoOnline = {
     CHAT_N, CHAT_LEN, CHAT_GAP, watchChat, sendChat,
-    available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, RULE, KOMI, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, K64, HIST_N, PASS,
+    available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, RULE, KOMI, gspec, rp, tcForN, SZ_MIN, SZ_MAX, KOMIS, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, K64, HIST_N, PASS,
     tcOf, clockOf, replay, enc, encList, decList, sideNo, cleanName, defaultName, localName,
     get room() { return db ? room() : null; },
     getGame: gid => db.get('games/' + gid),
