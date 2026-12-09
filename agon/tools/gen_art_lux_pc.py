@@ -117,21 +117,23 @@ def set_mosaic(light, queen):
     else: wd, hw = GA.wood(big, 5, C('#4a1c12'), C('#2e100a'), C('#120604'), warp=10, pore=.45)
     alb = wd.copy(); h = hw * .5; rough = np.full(SH, .3); metal = np.zeros(SH)
     if not queen:
+        tt = 6 / 256                       # a tessera in half-size units
         def lab(u, v):
             r = math.hypot(u, v); a = math.atan2(v, u)
-            if r < .12: return 'k'
-            if r < .24: return 'r1'
-            if r < .36 + .03 * math.cos(a * 5): return 'r2'
-            if r < .46 + .03 * math.cos(a * 5 + .6): return 'r3'
-            if r < .52: return 'p'
-            if .56 < r < .8:   # the ring: green leaves and yellow buds on black
-                s = (a / (2 * math.pi) * 12) % 1
-                if abs(s - .5) < .32 * (1 - abs((r - .68) / .12)) : return 'g2' if r < .68 else 'g3'
-                if abs(s) < .08 or abs(s - 1) < .08: return 'y'
+            if r < .5:
+                c = LX.tess_rose(r / .5, a)
+                if c: return c
+            if r < .82:   # a wreath of leaves on ebony, yellow buds between
+                for k in range(8):
+                    la = k * math.pi / 4 + math.pi / 8
+                    pu = u * math.cos(la) + v * math.sin(la); pv = -u * math.sin(la) + v * math.cos(la)
+                    lc = LX.tess_leaf(pu - .47, pv, .32, .085, tt)
+                    if lc: return lc
+                    if math.hypot(pu - .72, pv + .17) < .045: return 'y'
                 return 'k'
-            if .8 <= r < .86: return 'y'
+            if r < .88: return 'y'
             return ''
-        a_, h_, m_ = tess(lab, 512 / 64, 'k')
+        a_, h_, m_ = tess(lab, 6, 'k')
     else:
         def lab(u, v):
             r = math.hypot(u, v)
@@ -148,7 +150,7 @@ def set_mosaic(light, queen):
                     if abs(cx - px) < .1 * (cy - ht) / (-.05 - ht) + .02 and cy > ht: return 'y'
                     if math.hypot(cx - px, cy - ht + .06) < .07: return 'w'
             return 'k'
-        a_, h_, m_ = tess(lab, 512 / 60, 'k')
+        a_, h_, m_ = tess(lab, 8, 'k')
     alb = mix(alb, a_, m_); h = h * (1 - m_) + h_ * m_
     # a holly / ebony stringing round the mosaic
     ring = smooth(.012, .004, np.abs((RR if not queen else 1 - HSD / .866) - (.88 if not queen else .78)))
