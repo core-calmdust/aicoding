@@ -1344,6 +1344,27 @@ function rollOne(g) { let r = Math.random(), rar = 0; for (const [k, p] of RATE)
 function openGacha(into) {
   // phones: the locker is a tab of its own (the profile link goes there too)
   if (!into && PHONE.matches && !$('#home').hidden) { if (!$('#modal').hidden) { $('#modal').hidden = true; setPaused(false); } return setHomeTab('gacha'); }
+  if (window.AxBook && AxBook.gacha) {
+    // (2026-12-09) the achievements' two panes in this game's comic look: the LUCKY LOCKER and the pull buttons in the side, the lineup /
+    // rates / kinds in the main, the results (#gaRes) on top of the main. Phones: the same parts stacked, in the locker tab
+    const cnt = k => (k === 'c' ? A.INMATES : k === 's' ? SK.FLOORS : SK.FRAMES).length;
+    const uniq = P => P.filter((x, i) => P.findIndex(y => y.t === x.t && y.id === x.id) === i);
+    const own = () => ({ c: Object.keys(DB.own).length, s: DB.skinOwn.length, f: DB.frameOwn.length });
+    const open = into ? (h, cls) => { into.innerHTML = `<div class="axbox axb ${cls}">${h}</div>`; } : (h, cls) => modal(h, cls + ' mwide');
+    AxBook.gacha({ open, $, $$, esc, t, lang: () => lang, game: t('title'), av: () => picHTML(), motif: 'bars', cls: 'axcomic jbga', title: t('ga.title'),
+      coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+      machine: `<div class="gmach"><div class="glock">${'<i></i>'.repeat(6)}<b>LUCKY LOCKER</b></div></div>`,
+      btns: `<div class="gbtns"><button class="btn big org" id="g1" ${DB.coin < G_COST ? 'disabled' : ''}>${esc(t('ga.one'))}<small>${A.ICON.coin}${G_COST}</small></button><button class="btn big blue" id="g10" ${DB.coin < G_COST10 ? 'disabled' : ''}>${esc(t('ga.ten'))}<small>${A.ICON.coin}${fmt(G_COST10)}</small></button></div>`,
+      note10: esc(t('ga.rate')), rates: RATE.map(([k, p]) => [A.RAR[k], p]),
+      prog: r => { const P = uniq(GPOOL[A.RAR.indexOf(r)] || []); return [P.filter(hasItem).length, P.length]; },
+      total: () => { const o = own(); return [o.c + o.s + o.f, cnt('c') + cnt('s') + cnt('f')]; },
+      feat: () => uniq([...GPOOL[3], ...GPOOL[2]]).filter(x => x.t === 'c').slice(0, 6).map(it => ({ img: A.inmateSVG(it.id), r: A.RAR[itemRar(it)], own: hasItem(it), sil: '<b class="axgq">?</b>' })),
+      kinds: () => { const o = own(); return [['c', 'bk.c'], ['s', 'bk.s'], ['f', 'bk.f']].map(([k, l]) => ({ label: t(l), have: o[k], total: cnt(k), ic: BK_IC[k] })); },
+      notes: [esc(t('ga.dup', { a: REFUND[0], b: REFUND[1], c: REFUND[2], d: REFUND[3] }))],
+      zk: { label: () => t('bk.title'), go: () => { if (!into) closeModal(); setTimeout(() => openBook(), 60); } } });
+    $('#g1').onclick = () => pull(1); $('#g10').onclick = () => pull(10);
+    return;
+  }
   const html = `<h2 class="mh">${esc(t('ga.title'))}</h2><div class="gmach"><div class="glock">${'<i></i>'.repeat(6)}<b>LUCKY LOCKER</b></div><div class="gcoin">${A.ICON.coin}<b class="coinv">${fmt(DB.coin)}</b></div>
     <div class="gbtns"><button class="btn big org" id="g1" ${DB.coin < G_COST ? 'disabled' : ''}>${esc(t('ga.one'))}<small>${A.ICON.coin}${G_COST}</small></button><button class="btn big blue" id="g10" ${DB.coin < G_COST10 ? 'disabled' : ''}>${esc(t('ga.ten'))}<small>${A.ICON.coin}${fmt(G_COST10)}</small></button></div>
     <p class="note">${esc(t('ga.rate'))}</p><p class="note">${esc(t('ga.dup', { a: REFUND[0], b: REFUND[1], c: REFUND[2], d: REFUND[3] }))}</p></div><div id="gaRes"></div>`;
@@ -1360,6 +1381,8 @@ function pull(n) {
   $('#gaRes').innerHTML = `<div class="gres r${best}"><div class="gitems n${n}">${items.map((it, i) => `<div class="gi r${itemRar(it)}" style="--i:${i}">${itemSVG(it)}<span class="gk">${esc(itemName(it))}</span><span class="rr">${A.RAR[itemRar(it)]}</span>${it.dup ? `<span class="dup">+${REFUND[itemRar(it)]}</span>` : '<span class="new">NEW</span>'}</div>`).join('')}</div>${refund ? `<p class="note">${esc(t('ga.refund', { n: refund }))}</p>` : ''}</div>`;
   SND.esc(); if (best >= 2) setTimeout(confetti, 300);
   $('#g1').disabled = DB.coin < G_COST; $('#g10').disabled = DB.coin < G_COST10;
+  if (window.AxBook && AxBook.gachaUpdate) AxBook.gachaUpdate();
+  $('#gaRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // the collection (2026-12-09): the same two panes as the achievements (AxBook.book): inmates / floors / frames on the side, the chosen
 // one big in the band (use it: as the icon / the floor / the frame), the rest as cells (an inmate not yet met is a shadow)

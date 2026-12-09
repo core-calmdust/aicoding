@@ -18,6 +18,9 @@ const W = {
   using: ['使用中', 'In use', '使用中', '使用中', '사용 중', 'En uso', 'Utilisé', 'Em uso', 'In Benutzung', 'Используется', 'Kullanımda', 'Dipakai', 'इस्तेमाल में', 'قيد الاستخدام'],
   all: ['すべて', 'All', '全部', '全部', '전체', 'Todo', 'Tout', 'Tudo', 'Alle', 'Все', 'Tümü', 'Semua', 'सभी', 'الكل'],
   none: ['まだ持っていません', 'None yet', '还没有', '還沒有', '아직 없어요', 'Aún no hay', 'Rien pour l’instant', 'Nada ainda', 'Noch nichts', 'Пока нет', 'Henüz yok', 'Belum ada', 'अभी कुछ नहीं', 'لا شيء بعد'],
+  lineup: ['ラインナップ', 'Lineup', '奖品阵容', '獎品陣容', '라인업', 'Premios', 'Les lots', 'Prêmios', 'Die Preise', 'Призы', 'Ödüller', 'Daftar hadiah', 'इनाम', 'الجوائز'],
+  got2: ['集めた数', 'Collected', '已收集', '已收集', '모은 수', 'Conseguidos', 'Obtenus', 'Coletados', 'Gesammelt', 'Собрано', 'Toplanan', 'Terkumpul', 'जमा किए', 'المجموعة'],
+  rates: ['出る確率', 'Drop rates', '出现概率', '出現機率', '등장 확률', 'Probabilidades', 'Probabilités', 'Probabilidades', 'Chancen', 'Шансы', 'Çıkma oranları', 'Peluang', 'मिलने की संभावना', 'نسب الظهور'],
   got: ['受け取り済み', 'Claimed', '已领取', '已領取', '받음', 'Recogido', 'Récupéré', 'Resgatado', 'Abgeholt', 'Получено', 'Alındı', 'Sudah diambil', 'ले लिया', 'تم الاستلام'],
 };
 const wt = (k, lang) => { const L = W[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
@@ -203,5 +206,46 @@ function book(o) {
   };
   draw();
 }
-window.AxBook = { ach, zk, book, motifUrl, ring, COL, RCOL, TIER, word: wt };
+/* the gacha (2026-12-09 ユーザー「パズルゲームのガチャ画面も今回テコ入れしたような雰囲気にあうリッチなUIにして欲しい」): the same two panes.
+   The side: who + the machine on a stage (the band's pattern behind it) + the game's own pull buttons; the main: the lineup band
+   (the top prizes, a silhouette until owned, the collected ring), the rates as rows (chip · % · a bar of the chance · collected of
+   that rarity), the kinds (characters / skins / stamps …) and the notes. The pulls and the reveal stay the game's (same ids).
+   o: open(html, cls), $, $$, esc, t, lang, game, av, motif, cls, title, coinPill(), machine (html), btns (html: #ga1 / #ga10 …),
+   note10, rates [[r, p]], rcol(r) (colour), rar(r) (chip html), prog(r) → [have, total] (or null), total() → [have, total],
+   feat() → [{ img, r, own, name, sil? (html instead of a silhouette of img) }] (the lineup, up to 6), kinds() → [{ label, have, total, ic? }], notes [text], zk { label, go } */
+let gLast = null;
+function gacha(o) {
+  const { $, $$, esc, t } = o, lang = o.lang();
+  o.open(`<div class="axw axgw"><aside class="axside"><div class="axhd"><span class="axav pav" id="axAv">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title)}</h3><span class="axhc"><span class="axcnt num" id="gaCnt"></span><span id="gaPill"></span></span></div></div>
+      <div class="axgst" style="--mo:${motifUrl(o.motif)}"><i class="axgsh"></i>${o.machine || ''}</div>
+      <div class="axgbx">${o.btns || ''}${o.note10 ? `<p class="axgn">${o.note10}</p>` : ''}</div></aside>
+    <section class="axmain"><div class="axhero" id="gaHero"></div><div class="axbody"><div id="gaRes" class="axgres"></div><div id="gaList"></div></div></section></div>`, 'axb axgacha' + (o.cls ? ' ' + o.cls : ''));
+  if (o.opened) o.opened();
+  const draw = () => {
+    if (!$('#gaHero')) return;
+    const [h, n] = o.total(), RC = r => (o.rcol && o.rcol(r)) || RCOL[r] || 'var(--acc)';
+    { const av = $('#axAv'), x = avH(o); if (av && av._h !== x) { av._h = x; av.innerHTML = x; } }
+    $('#gaCnt').innerHTML = `${h}<small>/${n}</small>`;
+    $('#gaPill').innerHTML = o.coinPill ? o.coinPill() : '';
+    const F = o.feat ? o.feat() : [];
+    $('#gaHero').innerHTML = `<div class="axband axgband" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><div class="axbt"><b>${esc(wt('lineup', lang))}</b>
+        <span class="axgfl">${F.map((f, k) => `<span class="axgf${f.own ? '' : ' sil'}" style="--rc:${RC(f.r)};animation-delay:${k * .06}s" title="${esc(f.own ? f.name || '' : '？？？')}">${!f.own && f.sil ? f.sil : f.img}<em>${f.r}</em></span>`).join('')}</span></div>
+        <span class="axring">${ring(h / Math.max(1, n))}<b class="num">${h}<small>/${n}</small></b></span></div>`;
+    const top = Math.max(...o.rates.map(([, p]) => p));
+    const rows = o.rates.map(([r, p]) => { const pg = o.prog ? o.prog(r) : null;
+      return `<div class="axgr" style="--rc:${RC(r)}"><span class="axgrc">${o.rar ? o.rar(r) : `<span class="axgrar">${esc(r)}</span>`}</span><b class="num axgp">${(p * 100).toFixed(p < .01 ? 1 : 1)}<small>%</small></b>
+        <span class="axgch"><i style="width:${Math.max(3, Math.sqrt(p / top) * 100).toFixed(1)}%"></i></span>
+        ${pg ? `<span class="axgh"><span class="axbar" style="--pc:${RC(r)}"><i style="width:${(pg[0] / Math.max(1, pg[1]) * 100).toFixed(1)}%"></i></span><small class="num">${pg[0]}/${pg[1]}</small></span>` : ''}</div>`; }).join('');
+    const K = o.kinds ? o.kinds() : [];
+    $('#gaList').innerHTML = `<h4 class="axgt">${esc(o.ratesLabel || wt('rates', lang))}<small>${esc(wt('got2', lang))}</small></h4><div class="axgrs">${rows}</div>
+      ${K.length ? `<div class="axgk">${K.map(k => `<div class="axgki">${k.ic ? tile(k.ic) : ''}<span><small>${esc(k.label)}</small><b class="num">${k.have}<small>/${k.total}</small></b></span><span class="axbar"><i style="width:${(k.have / Math.max(1, k.total) * 100).toFixed(1)}%"></i></span></div>`).join('')}</div>` : ''}
+      ${(o.notes || []).filter(Boolean).map(x => `<p class="axnote">${x}</p>`).join('')}
+      ${o.zk ? `<button type="button" class="btn ghost sm axgzk" id="gaZk">${esc(typeof o.zk.label === 'function' ? o.zk.label() : o.zk.label)}</button>` : ''}`;
+    const z = $('#gaZk'); if (z && o.zk) z.onclick = () => o.zk.go();
+  };
+  gLast = draw; draw();
+}
+// after a pull (the reveal closed): the counts, the lineup, the ring
+const gachaUpdate = () => { if (gLast) try { gLast(); } catch (e) {} };
+window.AxBook = { ach, zk, book, gacha, gachaUpdate, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();

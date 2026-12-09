@@ -416,6 +416,21 @@ addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key ===
 function openGacha() {
   if (!RO.length) { toast(t('rkOff')); return; }
   const W = wallet(), own = owned().length;
+  if (window.AxBook && AxBook.gacha) {
+    // (2026-12-09) the achievements' two panes: the machine and the pull buttons in the side, the lineup / rates in the main
+    const om = () => { const ch = wallet().ch, o = {}; for (const k in ch) if (SC.ok(+k) && ch[k] > 0) o[+k] = 1; return o; };
+    const all = RO.map((d, i) => i).filter(i => SC.rarity(i) !== 'SP');
+    AxBook.gacha({ open: (h, cls) => dialog(h, 'big modal ' + cls, () => C.refresh()), $, $$, esc, t, lang: () => C.lang(), game: t('title'), av: () => iconHtml(myIcon(), 64), motif: 'cross', title: t('ga.title'), coinPill: () => coinPill(true),
+      machine: machineSvg(), btns: `<div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn(W)}</div>`,
+      note10: SC.nw(esc(t('ga.tenNote'))), rates: RATES, rar, ratesLabel: t('ga.rates'),
+      prog: r => { const o = om(), c = all.filter(i => SC.rarity(i) === r); return [c.filter(i => o[i]).length, c.length]; },
+      total: () => [owned().length, bookN()],
+      feat: () => { const o = om(); return [...SC.pool('UR'), ...SC.pool('SSR')].slice(0, 6).map(i => ({ img: SC.img(i, { cls: 'chimg', lang: C.lang() }), r: SC.rarity(i), own: !!o[i], name: SC.name(i, C.lang()) })); },
+      notes: [esc(t('coinShare'))],
+      zk: { label: () => `${t('zukan')} ${owned().length}/${bookN()}`, go: () => { closeDlg(); setTimeout(openZukan, 60); } } });
+    $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
+    return;
+  }
   dialog(`<div class="dh"><h3>${esc(t('ga.title'))}</h3>${coinPill(true, W)}</div><div class="db gacha-b">
     <div class="gstage">${machineSvg()}<div class="gside"><div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GACHA_COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn(W)}</div>
       <p class="note">${SC.nw(esc(t('ga.tenNote')))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
@@ -481,6 +496,7 @@ function closeReveal() {
   if (g10) { if (g10.classList.contains('free') && !freeTen()) { g10.outerHTML = tenBtn(W); const n10 = $('#ga10'); if (n10) n10.onclick = () => pull(10); } else if (!freeTen()) g10.disabled = W.pts < GACHA10_COST; }
   const z = $('#gaZk'); if (z) z.textContent = `${t('zukan')} ${owned().length}/${RO.length}`;
   announce(syncAch()); C.refreshProfile();
+  _mx = null; if (window.AxBook && AxBook.gachaUpdate) AxBook.gachaUpdate();
 }
 
 /* ---------------- the character catalogue ---------------- */

@@ -197,6 +197,22 @@ const tenBtn = W => freeTen()
 function openGacha() {
   if (!ok) { toast('…'); return; }
   const W = wallet();
+  if (window.AxBook && AxBook.gacha) {
+    // (2026-12-09) the achievements' two panes: the machine and the pull buttons in the side, the lineup / rates / kinds in the main
+    const RO = SC.list, all = RO.map((d, i) => i).filter(i => rarityOf(i) !== 'SP');
+    const skR = r => (SSK ? SSK.pool(r) : []);
+    AxBook.gacha({ open: openModal, $, $$, esc, t, lang: LANG, game: t('title'), av: () => avatarHtml(), motif: C.motif, title: t('ga.title'), coinPill,
+      machine: machineSvg(), btns: `<div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>`,
+      note10: SC ? SC.nw(esc(t('ga.tenNote'))) : esc(t('ga.tenNote')), rates: GE.RATES, rar, ratesLabel: t('ga.rates'),
+      prog: r => { const own = ownedMap(), sk = skOwned(), c = all.filter(i => rarityOf(i) === r), s = skR(r); return [c.filter(i => own[i]).length + s.filter(id => sk[id]).length, c.length + s.length]; },
+      total: () => { const sk = skOwned(); return [ownedBook().length + (SSK ? SSK.list.filter(x => sk[x.id || x]).length : 0), bookList().length + (SSK ? SSK.list.length : 0)]; },
+      feat: () => { const own = ownedMap(); return [...SC.pool('UR'), ...SC.pool('SSR')].slice(0, 6).map(i => ({ img: chImg(i), r: rarityOf(i), own: !!own[i], name: SC.name(i, LANG()) })); },
+      kinds: () => { const sk = skOwned(); return [{ label: t('zk.title'), have: ownedBook().length, total: bookList().length, ic: C.achIc.face }, ...(SSK ? [{ label: hsT('title'), have: SSK.list.filter(x => sk[x.id || x]).length, total: SSK.list.length, ic: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' }] : [])]; },
+      notes: [esc(t('ga.share')) + (SSK ? ' · ' + esc(hsT('ga')) : '')],
+      zk: { label: () => `${t('zk.title')} ${ownedBook().length}/${bookList().length}`, go: () => { closeModal(); setTimeout(openZukan, 60); } } });
+    $('#ga1').onclick = () => pull(1); $('#ga10').onclick = () => pull(10);
+    return;
+  }
   openModal(`<div class="ahd"><h3>${esc(t('ga.title'))}</h3>${coinPill()}</div><div class="gacha-b"><div class="gstage">${machineSvg()}<div class="gside">
       <div class="gbtns"><button type="button" class="btn gbtn" id="ga1" ${W.pts < GE.COST ? 'disabled' : ''}><b>${esc(t('ga.one'))}</b><small>${COIN}${fmtN(GE.COST)}</small></button>${tenBtn(W)}</div>
       <p class="anote">${SC ? SC.nw(esc(t('ga.tenNote'))) : esc(t('ga.tenNote'))}</p><div class="rates"><b>${esc(t('ga.rates'))}</b>${GE.RATES.map(([k, p]) => `<span>${rar(k)} ${(p * 100).toFixed(1)}%</span>`).join('')}</div>
@@ -267,6 +283,7 @@ function closeReveal() {
   if (g10) { if (g10.classList.contains('free') && !freeTen()) { g10.outerHTML = tenBtn(W); const n10 = $('#ga10'); if (n10) n10.onclick = () => pull(10); } else if (!freeTen()) g10.disabled = W.pts < GE.COST10; }
   const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} ${ownedBook().length}/${bookList().length}`;
   C.renderProfile();
+  if (window.AxBook && AxBook.gachaUpdate) AxBook.gachaUpdate();
 }
 
 /* ---------------- the character book ---------------- */

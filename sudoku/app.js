@@ -1912,6 +1912,21 @@ function machineSvg() {
 }
 function openGacha() {
   if (!IC) { toast(esc(t('rk.err')), 'msg'); return; }
+  if (window.AxBook && AxBook.gacha && SC) {
+    // (2026-12-09) the achievements' two panes (#mAx): the machine and the pull buttons in the side, the lineup / rates in the main
+    const om = () => { const o = {}; for (const k in DB.ch) if (SC.ok(+k) && DB.ch[k] > 0) o[+k] = 1; return o; };
+    const all = SC.list.map((d, i) => i).filter(i => SC.rarity(i) !== 'SP');
+    AxBook.gacha({ open: axOpen, $: ax$, $$: ax$$, esc, t, lang: () => LANG, game: t('title'), av: () => iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku', title: t('ga.title'), coinPill: () => ptsPill(),
+      machine: machineSvg(), btns: `<div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>`,
+      note10: SC.nw(esc(t('ga.ten.note'))), rates: RATES, rar: r => rarChip(r),
+      prog: r => { const o = om(), c = all.filter(i => SC.rarity(i) === r); return [c.filter(i => o[i]).length, c.length]; },
+      total: () => [ownedCount(), bookSize()],
+      feat: () => { const o = om(); return [...SC.pool('UR'), ...SC.pool('SSR')].slice(0, 6).map(i => ({ img: SC.img(i, { cls: 'chimg', lang: LANG }), r: SC.rarity(i), own: !!o[i], name: SC.name(i, LANG) })); },
+      notes: [esc(t('ga.note'))],
+      zk: { label: () => `${t('zk.title')} (${ownedCount()}/${bookSize()})`, go: () => { closeModals(); setTimeout(openZukan, 60); } } });
+    gaBtns();
+    return;
+  }
   const r = RATES.slice().reverse();
   $('#gaBody').innerHTML = `${machineSvg()}<div class="gbal">${COIN}<span id="gaPts">${fmtN(DB.pts)}</span></div>
     <div class="gbtns"><button class="btn" id="ga1">${esc(t('ga.one'))}<small>${COIN}${fmtN(GACHA_COST)}</small></button>${tenBtn()}</div>
@@ -1991,6 +2006,7 @@ function closeReveal() {
   if ($('#mGacha').classList.contains('on')) { $('#gaPts').textContent = fmtN(DB.pts); gaBtns(); const z = $('#gaZk'); if (z) z.textContent = `${t('zk.title')} (${ownedCount()}/${bookSize()})`; }
   if (screen === 'home') renderProfile();
   refreshDots();
+  const mx = $('#mAx'); if (mx && mx.classList.contains('on') && mx.querySelector('.axgacha')) { gaBtns(); if (window.AxBook && AxBook.gachaUpdate) AxBook.gachaUpdate(); }
 }
 
 /* ---- tap a character and it talks (shared/chars/talk.js): the home's character, the book's big picture, a pulled card ---- */
