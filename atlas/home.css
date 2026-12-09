@@ -2738,7 +2738,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 65%,#fff),var(--tc));box-shadow:inset 0 -2px 0 rgba(0,0,0,.08),inset 0 2px 0 rgba(255,255,255,.35)}
 .recp .rt .bar{margin-top:6px}
 /* あそびの記録 (2026-12-10): やりこみ rings · the play calendar · when (weekdays + a 24-hour clock) · how (a donut) · highlights · milestones */
-.recp .rhero .hpc{position:absolute;z-index:0;inset-inline-end:84px;top:50%;height:132%;width:auto;transform:translateY(-50%) rotate(-10deg);opacity:.95;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(40,30,10,.18));animation:pcBob 4s ease-in-out infinite}
+.recp .rhero .hpc{display:none;position:absolute;z-index:0;inset-inline-end:84px;top:50%;height:132%;width:auto;transform:translateY(-50%) rotate(-10deg);opacity:.95;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(40,30,10,.18));animation:pcBob 4s ease-in-out infinite}
 @keyframes pcBob{0%,100%{transform:translateY(-50%) rotate(-10deg)}50%{transform:translateY(-54%) rotate(-6deg)}}
 .recp .pyari{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .recp .pyc{display:flex;align-items:center;gap:12px;padding:11px 14px;min-width:0}
@@ -2818,12 +2818,12 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 @media (min-width:900px) and (min-height:560px){
   .recp .pduo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .recp .pcg{--cs:26px}
+  .recp .rhero .hpc{display:block}   /* (the piece only on the big screen: on phones it hid the numbers — 2026-12-10 ユーザー「スマホは石が邪魔」) */
   .recp .pduo>:only-child{grid-column:1/-1}
 }
 @media (max-width:560px){
   .recp .pcw .wk.o{display:none}
   .recp .pcw,.recp .pcg{--cs:17px}.recp .pcw i{border-radius:4px}
-  .recp .rhero .hpc{display:none}
   .recp .pyari,.recp .phls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .recp .pyc{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 11px}.recp .pyc .ic{width:40px;height:40px;font-size:21px;border-radius:12px}.recp .pring{width:48px;height:48px}.recp .pring b{font-size:14px}.recp .pyc .md{width:100%}.recp .pyc .md>b{font-size:21px}
   .recp .phl{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 11px}.recp .phl .hi{width:40px;height:40px;font-size:21px}.recp .phl .md{width:100%}.recp .phl .md>b{font-size:16px}
