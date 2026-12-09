@@ -4,7 +4,7 @@
   g: the guard's face disc (the tile's inscribed circle = the face's edge); q: the queen's hexagonal top (pointy-top, the tile's
   height = its corner-to-corner size). 1 = White (the light side), 2 = Black.
   onyx    white / black onyx, a gold ring and a pietra dura flower (carnelian petals, green jasper leaves, a Siena heart)
-  steel   modern, abstract, for the slate board: White brass, Black blackened steel, faces composed of planes in different finishes
+  steel   modern, abstract, for the slate board: White stainless steel (silver), Black blackened steel, faces composed of planes in different finishes
           with a piece of the other metal let in (guards: a diagonal split and an off-centre disc; queens: an isometric cube of
           three planes). (It replaced the Tunbridge mosaic set, 2026-12-10.)
   boulle  Boulle work: White brass with a red-shell fleuron, Black red shell with a brass fleuron (one cut, two panels)
@@ -121,7 +121,7 @@ def set_steel(light, queen):
     GA.seed(940 + light * 2 + queen)
     u, v = X / (NP / 2), Y / (NP / 2)
     r = RR if not queen else (1 - HSD / .866)
-    brass = lambda t: mix(C('#9a7632'), C('#f0d48c'), np.clip(t, 0, 1))
+    brass = lambda t: mix(C('#7e848b'), C('#eef0f2'), np.clip(t, 0, 1))     # (2026-12-10: stainless silver, not brass)
     steel = lambda t: mix(C('#101214'), C('#565d64'), np.clip(t, 0, 1))
     base, other = (brass, steel) if light else (steel, brass)
     def brushed(ang, s0):
