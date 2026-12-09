@@ -280,7 +280,7 @@ def porcelain(pv, gm, bm, X, Y, seed, ground_col):
     wk = np.clip(wm * (.5 + near * .5 + (mott - .5) * .4), 0, 1); bleed = np.clip(blur(om, 1.4) - om, 0, 1) * .25
     col = mix(col, C((70, 100, 192)), np.clip(wk + bleed * .5, 0, 1)); col = mix(col, C((22, 38, 126)), np.clip(om * (.85 + (mott - .5) * .3), 0, 1))
     m2 = f3(X, Y, X * 0, 60, 60, 1, seed + 3, 4)
-    gr = mix(C(ROI) * np.ones((h, w, 1), np.float32), C((40, 62, 160)), np.clip(.3 + (m2 - .5) * .6, 0, 1))   # bleu de roi, gently clouded
+    gr = mix(C(ROI) * np.ones((h, w, 1), np.float32), C((40, 62, 160)), np.clip(.3 + (m2 - .5) * .9, 0, 1))   # bleu de roi, gently clouded
     col = mix(col, gr, bm)
     hh = blur(gm, 1.3) * 5 + blur(gm, .6) * 1.5; lam = np.clip(shade(hh, 1.0), 0, 1.3)
     pw = powder(seed + 4, w, h, .5)
@@ -289,62 +289,47 @@ def porcelain(pv, gm, bm, X, Y, seed, ground_col):
     op = f3(X, Y, X * 0, 5, 5, 1, seed + 5, 2)
     rough = .05 * (1 - gm) + .22 * gm; metal = gm * .95; hgt = (op - .5) * .2 * (1 - gm) + gm * .45 - om * .03
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
-def gbow(d, x, y, sc, s, tails=True):
-    """a gilt ribbon bow, its tails falling"""
-    for sg in (-1, 1):
-        P = [((x + sg * (8 + 44 * sc * (1 - math.cos(a)))) * s, (y - 20 * sc * math.sin(a)) * s) for a in np.linspace(0, math.pi, 18)] + \
-            [((x + sg * (8 + 44 * sc * (1 - math.cos(a)))) * s, (y + 16 * sc * math.sin(a)) * s) for a in np.linspace(math.pi, 0, 18)]
-        d.line(P + [P[0]], fill=255, width=int(6 * s), joint='curve')
-        if tails:
-            T = [((x + sg * (6 + 16 * t + 10 * math.sin(t * 5.5))) * s, (y + 8 + 120 * sc * t) * s) for t in np.linspace(0, 1, 24)]
-            d.line(T, fill=255, width=int(6 * s), joint='curve')
-    d.ellipse([(x - 12 * sc) * s, (y - 12 * sc) * s, (x + 12 * sc) * s, (y + 12 * sc) * s], fill=255)
 def blue_side(face):
-    """v4 (the user: 「側面をもっと大胆に」): the whole face in bleu de roi; a great white oval reserve with a full bouquet of roses in
-       cobalt, in a heavy beaded gilt frame wreathed in laurel; on either side a gilt laurel swag hung from gilt bows over a round
-       white reserve with a single big rose; gilt laurel and beading along the top and the foot"""
     X, Y = grid(W, H); s = SS; R = np.random.default_rng(10 + face)
     L_ = lambda: Image.new('L', (W * SS, H * SS), 0)
     ip, ig, ib = L_(), L_(), L_(); dp, dg, db = ImageDraw.Draw(ip), ImageDraw.Draw(ig), ImageDraw.Draw(ib)
-    db.rectangle([0, 0, W * s, H * s], fill=255)
-    for y, w_ in ((6, 8), (20, 2.4), (H - 20, 2.4), (H - 7, 8)): dg.line([(0, y * s), (W * s, y * s)], fill=255, width=int(w_ * s))
-    laurel(dg, -20, W + 20, 42, s, .9)
-    yb = H - 40
-    for i in range(int(W / 24) + 1):
-        x = i * 24 + 12; r = 6.4 if i % 2 else 4; dg.ellipse([(x - r) * s, (yb - r) * s, (x + r) * s, (yb + r) * s], fill=255)
-    # the great reserve
-    cx, cy, rx, ry = W / 2, H / 2 + 4, 392, 222
-    db.polygon(oval(cx, cy, rx, ry, s, 180), fill=0)
-    dg.line(oval(cx, cy, rx + 4, ry + 4, s, 180), fill=255, width=int(12 * s), joint='curve')
-    dg.line(oval(cx, cy, rx - 16, ry - 16, s, 180), fill=255, width=int(3 * s), joint='curve')
-    for a in np.linspace(0, 2 * math.pi, 96, endpoint=False):
-        px, py = cx + (rx + 22) * math.cos(a), cy + (ry + 22) * math.sin(a); dg.ellipse([(px - 5) * s, (py - 5) * s, (px + 5) * s, (py + 5) * s], fill=255)
-    for sg in (-1, 1):   # laurel wreathing the frame from the foot up both sides
-        P = [(cx + sg * (rx + 46) * math.sin(u), cy + (ry + 40) * math.cos(u)) for u in np.linspace(.08, 2.75, 70)]
-        laurel_path(dg, P, s, 1.15, taper=True)
-    gbow(dg, cx, cy - ry - 22, 1.1, s, tails=False)
-    bouquet(dp, cx, cy + 2, 1.14, s, R)
-    # the swags and the round reserves on either side
-    for x0, x1 in ((84, cx - rx - 96), (cx + rx + 96, W - 84)):
-        mx = (x0 + x1) / 2; sag = 150
-        P = [(x0 + (x1 - x0) * t, 96 + sag * math.sin(math.pi * t)) for t in np.linspace(0, 1, 60)]
-        laurel_path(dg, P, s, 1.5, taper=True)
-        for x in (x0, x1):
-            gbow(dg, x, 86, .9, s)
-            laurel_path(dg, [(x, 110), (x, 250)], s, 1.0, taper=True)   # the drops
-        rr = 104; ry_ = 404
-        db.ellipse([(mx - rr) * s, (ry_ - rr) * s, (mx + rr) * s, (ry_ + rr) * s], fill=0)
-        dg.ellipse([(mx - rr - 6) * s, (ry_ - rr - 6) * s, (mx + rr + 6) * s, (ry_ + rr + 6) * s], outline=255, width=int(9 * s))
-        for a in np.linspace(0, 2 * math.pi, 40, endpoint=False):
-            px, py = mx + (rr + 20) * math.cos(a), ry_ + (rr + 20) * math.sin(a); dg.ellipse([(px - 4.4) * s, (py - 4.4) * s, (px + 4.4) * s, (py + 4.4) * s], fill=255)
-        for ang, L in ((200, 64), (-20, 64), (130, 52), (50, 52), (250, 46), (-70, 46)):
-            a = math.radians(ang); pleaf(dp, mx + math.cos(a) * 30, ry_ + math.sin(a) * 30, ang + R.uniform(-8, 8), L, L * .32, s)
-        rose(dp, mx, ry_, 54, s, R)
-        for ang in (-130, -50, 90): a = math.radians(ang); floret(dp, mx + math.cos(a) * 82, ry_ + math.sin(a) * 82, 13, s)
-        for k in range(4):   # gilt sprays flanking the medallion
-            sg = -1 if k < 2 else 1; up = 1 if k % 2 else -1
-            P = [(mx + sg * (rr + 34) * math.cos(u), ry_ + up * (rr + 34) * math.sin(u)) for u in np.linspace(.15, .75, 14)]
-            laurel_path(dg, P, s, .7, taper=True)
+    B0, B1 = 22, 96; C0, C1 = 524, 596           # the cobalt bands
+    db.rectangle([0, B0 * s, W * s, B1 * s], fill=255); db.rectangle([0, C0 * s, W * s, C1 * s], fill=255)
+    for y, w_ in ((6, 7), (B0 + 5, 2), (B1 - 5, 2), (C0 + 5, 2), (C1 - 5, 2), (H - 8, 7)): dg.line([(0, y * s), (W * s, y * s)], fill=255, width=int(w_ * s))
+    laurel(dg, -20, W + 20, (B0 + B1) / 2, s, 1.0)
+    # the lower band: gilt beading between two lines, a rosette now and then
+    yb = (C0 + C1) / 2
+    for i in range(int(W / 22) + 1):
+        x = i * 22 + 11
+        if i % 12 == 6:
+            for k in range(8): a = k * math.pi / 4; px, py = x + math.cos(a) * 14, yb + math.sin(a) * 14; dg.ellipse([(px - 7) * s, (py - 7) * s, (px + 7) * s, (py + 7) * s], fill=255)
+            dg.ellipse([(x - 7) * s, (yb - 7) * s, (x + 7) * s, (yb + 7) * s], fill=0); dg.ellipse([(x - 4) * s, (yb - 4) * s, (x + 4) * s, (yb + 4) * s], fill=255)
+        elif i % 12 not in (5, 7): dg.ellipse([(x - 6) * s, (yb - 6) * s, (x + 6) * s, (yb + 6) * s], fill=255)
+    # the cartouche: a gilt oval frame (beaded), the bouquet painted inside
+    cx, cy, rx, ry = W / 2, (B1 + C0) / 2, 300, 178
+    dg.line(oval(cx, cy, rx, ry, s), fill=255, width=int(7 * s), joint='curve'); dg.line(oval(cx, cy, rx - 20, ry - 20, s), fill=255, width=int(2.4 * s), joint='curve')
+    for a in np.linspace(0, 2 * math.pi, 72, endpoint=False):
+        px, py = cx + (rx - 10.5) * math.cos(a), cy + (ry - 10.5) * math.sin(a); dg.ellipse([(px - 3.6) * s, (py - 3.6) * s, (px + 3.6) * s, (py + 3.6) * s], fill=255)
+    for sg in (-1, 1):   # gilt laurel sprays rising round the frame from its foot, crossed under it
+        P = [(cx + sg * (rx + 16) * math.sin(u), cy + (ry + 16) * math.cos(u)) for u in np.linspace(-.12, 1.25, 40)]
+        laurel_path(dg, P, s, .78, taper=True)
+    for sg in (-1, 1):   # a gilt ribbon bow at the top of the frame, its tails along it
+        P = [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 - 20 * math.sin(a)) * s) for a in np.linspace(0, math.pi, 16)] + \
+            [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 + 14 * math.sin(a)) * s) for a in np.linspace(math.pi, 0, 16)]
+        dg.line(P + [P[0]], fill=255, width=int(5 * s), joint='curve')
+        T = [((cx + sg * (rx * math.sin(u) + 4)) * s, (cy - ry * math.cos(u) + 10 + 8 * math.sin(u * 9)) * s) for u in np.linspace(.04, .5, 24)]
+        dg.line(T, fill=255, width=int(4 * s), joint='curve')
+    dg.ellipse([(cx - 10) * s, (cy - ry - 14) * s, (cx + 10) * s, (cy - ry + 6) * s], fill=255)
+    bouquet(dp, cx, cy - 2, .86, s, R)
+    # festoons hung from bows on either side of the cartouche
+    for x0, x1 in ((80, cx - rx - 70), (cx + rx + 70, W - 80)):
+        festoon(dp, x0, x1, B1 + 34, 150, s, R)
+        for x in (x0, x1): bow(dp, x, B1 + 30, 1.0, s)
+        # a scattered sprig beneath each swag
+        mx = (x0 + x1) / 2 + 10; my = C0 - 78
+        dp.line([((mx - 70) * s, (my + 30) * s), ((mx + 10) * s, (my + 4) * s), ((mx + 60) * s, (my - 14) * s)], fill=LINE, width=int(2.6 * s), joint='curve')
+        pleaf(dp, mx - 30, my + 16, 205, 50, 15, s); pleaf(dp, mx + 10, my + 4, -40, 44, 13, s); pleaf(dp, mx - 4, my + 8, 140, 40, 12, s)
+        tulip(dp, mx - 70, my + 30, 200, 40, s); rose(dp, mx + 64, my - 16, 28, s, R); floret(dp, mx + 18, my - 30, 12, s); floret(dp, mx - 50, my - 4, 11, s)
     pv = down(np.asarray(ip, np.float32)); gm = down(np.asarray(ig, np.float32) / 255); bm = down(np.asarray(ib, np.float32) / 255)
     return porcelain(pv, gm, bm, X, Y, 50 + face, ROI)
 
