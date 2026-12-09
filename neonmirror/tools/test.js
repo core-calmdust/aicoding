@@ -27,6 +27,19 @@ ok(outs(B([[12, 9]]), 2) === '[[17,1]]', 'a pink mirror turns and dyes');
 ok(outs(B([[12, 9]]), 17) === '[[2,1]]', 'a pink mirror the other way round too');
 { const P = B([[12, 9], [10, 18]]), r = E.fire(P, 2); ok(r.outs.length === 1 && r.outs[0][0] === 0 && r.outs[0][1] === 2 && r.dyes === 2, `the last coloured mirror's colour wins (got ${JSON.stringify(r.outs)} dyes ${r.dyes})`); }
 ok(outs(B([[12, 1], [10, 2]]), 2) !== outs(B([[12, 1]]), 2), 'a second mirror changes the way');
+// one-way mirrors (2026-12-09): 6/7 ／＼ silvered on the upper face (／ top-left, ＼ top-right), 14/15 on the lower
+ok(outs(B([[12, 6]]), 2) === '[[17,0]]' && outs(B([[12, 6]]), 17) === '[[2,0]]', 'one-way ／ (upper face): turns a laser that meets the face');
+ok(outs(B([[12, 6]]), 12) === '[[2,0]]' && outs(B([[12, 6]]), 7) === '[[17,0]]', 'one-way ／ (upper face): from the back it goes straight through');
+ok(outs(B([[12, 14]]), 12) === '[[7,0]]' && outs(B([[12, 14]]), 2) === '[[12,0]]', 'one-way ／ (lower face): turns from below, passes from above');
+ok(outs(B([[12, 7]]), 2) === '[[7,0]]' && outs(B([[12, 7]]), 17) === '[[7,0]]', 'one-way ＼ (upper face): turns from above, passes from the left');
+ok(outs(B([[12, 15]]), 17) === '[[12,0]]' && outs(B([[12, 15]]), 7) === '[[17,0]]', 'one-way ＼ (lower face): turns from the left, passes from the right');
+ok(E.fire(B([[12, 14]]), 2).outs[0][1] === 0 && E.colOf(14) === 0, 'a one-way mirror never dyes');
+ok(!B([[12, 6]]).rev && B([[12, 6]]).oneway, 'a box with a one-way mirror: the way back is not the same laser');
+{ const c = E.KIND_CODES.o; ok(c.length === 4 && E.flipOf(c[0]) === c[1] && E.flipOf(c[3]) === 0, 'a one-way mirror turns through its four directions'); }
+// a box where a laser would circle for ever: the trace says so, and the search never counts it
+// (four one-way mirrors at a square's corners, the laser from the left on row 1 slips in through a back and goes round)
+{ const P = B([[6, 14], [8, 15], [18, 6], [16, 7]]), r = E.fire(P, 18); ok(r.loop && !r.outs.length, 'a laser can circle among one-way mirrors (the trace says loop)');
+  ok(E.count(P, E.obsAll(P), 2) === 0, 'the search never counts a placement where a laser circles'); ok(E.tags(P).includes('l'), 'tags: l'); }
 { const R = E.rng(5); let bad = 0;
   for (let t = 0; t < 300; t++) { const a = [], used = new Set(); for (let i = 0; i < 3; i++) { let c; do c = Math.floor(R() * 25); while (used.has(c)); used.add(c); a.push([c, [1, 2, 3][Math.floor(R() * 3)]]); }
     const P = B(a); for (let p = 0; p < 20; p++) { const r = E.fire(P, p); if (r.outs.length === 1) { const q = r.outs[0][0], b2 = E.fire(P, q); if (b2.outs.length !== 1 || b2.outs[0][0] !== p) bad++; } } }
@@ -42,7 +55,9 @@ function plainCount(P) {
   let n = 0; const a = [], used = new Uint8Array(N);
   const rec = (i, from) => {
     if (n > 1) return;
-    if (i === kinds.length) { const Q = E.parse({ w: P.W, h: P.H, a: a.slice() }); if (Array.from({ length: P.NP }, (_, p) => E.code(E.fire(Q, p))).join('|') === want) n++; return; }
+    if (i === kinds.length) { const Q = E.parse({ w: P.W, h: P.H, a: a.slice() }), rs = Array.from({ length: P.NP }, (_, p) => E.fire(Q, p));
+      // (a one-way box: a placement where a laser would circle for ever is no box — the rules say no laser does)
+      if (!(Q.oneway && rs.some(r => r.loop)) && rs.map(E.code).join('|') === want) n++; return; }
     const k = kinds[i], st = i && kinds[i - 1] === k ? from : 0;   // the same kind in rising cells (no placement counted twice)
     for (let c = st; c < N; c++) { if (used[c]) continue; used[c] = 1; for (const v of E.KIND_CODES[k]) { a.push([c, v]); rec(i + 1, c + 1); a.pop(); } used[c] = 0; }
   };
@@ -59,7 +74,8 @@ function checkBox(J, name, plainOK) {
   return P;
 }
 const S = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'stages.json'), 'utf8'));
-ok(S.levels.length === 20 && S.levels.every(L => L.s.length === 30), 'stages: 20 × 30');
+ok(S.levels.length === 24 && S.levels.every(L => L.s.length === 30), 'stages: 24 × 30');
+ok(S.levels.every(L => L.s.every(J => !J.t.includes('l'))), 'stages: no laser circles in any box');
 let prevMed = 0;
 const gD = {};
 S.levels.forEach((L, l) => {
@@ -72,7 +88,7 @@ S.levels.forEach((L, l) => {
     { const obs = []; J.o.forEach(p => E.addObs(obs, P, p, E.fire(P, p))); ok(E.count(P, obs, 2) === 1, `${nm}: the CPU's lasers settle it`); }
     checkBox(J, nm, !FAST || s % 10 === 0);
   });
-  const NEED = { a: 'b', b: 'h', c: 's', d: 'c', e: 'h' };
+  const NEED = { a: 'b', b: 'h', c: 's', d: 'c', e: 'h', f: 't' };
   ok(L.s.every(J => J.t.includes(NEED[L.g])), `L${l + 1}: every stage shows the course's piece at work (${NEED[L.g]})`);
   if (l && S.levels[l - 1].g !== L.g) prevMed = 0;   // each course starts gentle again
   const m = med(L.s.map(J => J.d)); ok(m >= prevMed, `L${l + 1}: difficulty median ${m} under the level before (${prevMed})`); prevMed = m;
@@ -86,8 +102,8 @@ console.log('difficulty medians by level', S.levels.map(L => med(L.s.map(J => J.
 global.window = { NeonMirrorApp: null };
 const rsrc = fs.readFileSync(path.join(__dirname, '..', 'rules.js'), 'utf8');
 const PZ = eval('(' + rsrc.match(/const PZ = (\{[\s\S]*?\n\});/)[1] + ')');
-const WAY = { fire: r => r.bends === 0 && r.outs.length === 1, m: r => r.bends > 0, mark: r => r.bends > 0, b: r => !r.outs.length, s: r => r.outs.length > 1, c: r => r.outs.some(o => o[1]) };
-const TAG = { m: 'b', mark: 'b', b: 'h', s: 's', c: 'c' };
+const WAY = { fire: r => r.bends === 0 && r.outs.length === 1, m: r => r.bends > 0, mark: r => r.bends > 0, b: r => !r.outs.length, s: r => r.outs.length > 1, c: r => r.outs.some(o => o[1]), o: r => r.thru > 0 };
+const TAG = { m: 'b', mark: 'b', b: 'h', s: 's', c: 'c', o: 'w' };
 for (const id in PZ) {
   if (id === 'hero') { const P = checkBox(PZ.hero, 'rules hero', true); const o = []; PZ.hero.o.forEach(p => E.addObs(o, P, p, E.fire(P, p))); ok(E.count(P, o, 2) === 1, 'rules hero: its lasers settle it'); continue; }
   const D = PZ[id].d, U = PZ[id].u, Pd = checkBox(D, `rules ${id} example`, true), Pu = checkBox(U, `rules ${id} turn`, true);

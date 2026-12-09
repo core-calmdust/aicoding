@@ -83,10 +83,10 @@ async function rulesCourse(vp) {
     const h = H(p), tag = `rules ${vp.width}×${vp.height}`;
     await h.tap('#btnHelp', `${tag}: ? opens the course`);
     check(await h.wait(() => h.vis('#rulesWrap')), `${tag}: the course opens`);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       await p.waitForTimeout(700);
       const m = await p.evaluate(() => { const r = s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; };
-        const pr = document.querySelector('.hfr-prog').getBoundingClientRect(), col = pr.width / 8, dots = [...document.querySelectorAll('.hfr-prog [data-go]')].map(b => { const s = getComputedStyle(b, '::after'), q = b.getBoundingClientRect(); const aw = s.content && s.content !== 'none' ? parseFloat(s.width) || 0 : 0, ah = s.content && s.content !== 'none' ? parseFloat(s.height) || 0 : 0; return Math.min(Math.max(q.width, aw), col, Math.max(q.height, ah)); });
+        const pr = document.querySelector('.hfr-prog').getBoundingClientRect(), col = pr.width / 9, dots = [...document.querySelectorAll('.hfr-prog [data-go]')].map(b => { const s = getComputedStyle(b, '::after'), q = b.getBoundingClientRect(); const aw = s.content && s.content !== 'none' ? parseFloat(s.width) || 0 : 0, ah = s.content && s.content !== 'none' ? parseFloat(s.height) || 0 : 0; return Math.min(Math.max(q.width, aw), col, Math.max(q.height, ah)); });
         const md = document.querySelector('.rmodal'), hd = document.querySelector('.hfr-head'), met = (window.NeonMirrorRules && document.querySelector('.hfr-board canvas')) ? null : null;
         return { page: NeonMirrorRules.page, next: r('.hfr-next'), prev: r('.hfr-prev'), x: r('.hfr-x'), board: r('.hfr-stage'), dot: Math.min(...dots), scroll: md.scrollHeight - md.clientHeight, headCut: hd.scrollHeight - hd.clientHeight, vh: innerHeight }; });
       check(m.page === i, `${tag}: step ${i + 1} shown (page ${m.page + 1})`); if (m.page !== i) await p.evaluate(j => NeonMirrorRules.open(j), i), await p.waitForTimeout(700);
@@ -94,7 +94,7 @@ async function rulesCourse(vp) {
       check(m.prev && m.prev.h >= 44, `${tag} step ${i + 1}: 「前へ」 ≥44 px`); check(m.x && m.x.w >= 36, `${tag} step ${i + 1}: × ≥36 px`);
       check(m.dot >= 36, `${tag} step ${i + 1}: a step dot's reach ${Math.round(m.dot)} px (≥36)`);
       check(m.scroll <= 1, `${tag} step ${i + 1}: no scrolling of the dialog (${m.scroll}px)`);
-      const isBoard = i >= 1 && i <= 6;   // 7 boards to play; the finish (★) runs the hero demo
+      const isBoard = i >= 1 && i <= 7;   // 7 boards to play (fire … one-way mirror); the finish (★) runs the hero demo
       if (isBoard) {
         check(m.board && m.board.h >= (vp.height >= 800 ? 330 : 240), `${tag} step ${i + 1}: the board ${m.board ? Math.round(m.board.h) : 0} px high (≥${vp.height >= 800 ? 330 : 240})`);
         // the example: a tap on the board hands it over at once
@@ -110,7 +110,7 @@ async function rulesCourse(vp) {
         else await h.solveBox('NeonMirrorRules.live.b', '.hfr-ck', '.hfr-kit');
         check(await h.wait(() => p.evaluate(() => (document.querySelector('.hfr-fb span') || {}).className === 'ok'), 3500), `${tag} step ${i + 1}: solved by touch (✓)`);
       }
-      if (i < 7) {
+      if (i < 8) {
         // a solved board moves on by itself after 2.4 s (checked: it does); the other steps by a touch on 「次へ」
         if (isBoard) check(await h.wait(() => p.evaluate(j => NeonMirrorRules.page === j, i + 1), 7000), `${tag} step ${i + 1}: solved → the next step by itself`);
         else { await h.tap('.hfr-next', `${tag} step ${i + 1}: 次へ`); await h.wait(() => p.evaluate(j => NeonMirrorRules.page === j, i + 1), 3000); } }

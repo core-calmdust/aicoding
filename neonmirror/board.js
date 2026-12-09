@@ -37,6 +37,7 @@ const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENE
 // the lasers' own colours: white and the three dyes (pink, cyan, yellow) — the colour course reads them, so they are fixed
 const COLORS = ['#f2f7ff', '#ff4fc8', '#36e3ff', '#ffe23a'];
 const COL = COLORS.map(hex);
+const OW_COL = '#c79bff';   // the one-way mirror's lavender (no laser is ever this colour)
 // the colours of the shots in the courses without dyes (an emitter and its exit share one): neon, far apart in hue
 const PAIR = ['#ff5ad6', '#3de9ff', '#b8ff4a', '#ffb13d', '#a98bff', '#ff6b7f', '#4dffb8', '#ffe74a', '#5c9dff', '#ff8a3d', '#e070ff', '#7dffe0', '#ffd27a', '#8fd0ff', '#ff9ec7', '#c4ff8a'];
 
@@ -98,6 +99,31 @@ function drawPiece(g, code, x, y, s, o) {
     neon(g, gg => rr(gg, -h, -h, h * 2, h * 2, s * .09), col, Math.max(1, s * .022), a * (o.mark ? .8 : 1), o.hq);
     g.fillStyle = `rgba(0,0,0,${.85 * a})`; g.beginPath(); g.arc(0, 0, s * .1, 0, 7); g.fill();
     g.strokeStyle = rgb(col, .7 * a); g.lineWidth = Math.max(1, s * .02); g.beginPath(); g.arc(0, 0, s * .14, 0, 7); g.stroke();
+    g.restore(); return;
+  }
+  if (ty === HE.T_OSL || ty === HE.T_OBS) {
+    // a one-way mirror (2026-12-09): a pane of clear glass silvered on one face. The silvered face is a bright lavender neon edge with a
+    // sheen spilling to its side (where the light turns); behind it the glass is only faintly lit, its far edge dotted (light passes)
+    const sl = ty === HE.T_OSL, fs = (code >> 3) & 1 ? 1 : -1, col = hex(OW_COL), L2 = s * .36 * 1.414, bw = s * .15, w = Math.max(1.6, s * .05);
+    g.save(); g.rotate(sl ? -Math.PI / 4 : Math.PI / 4);
+    // the glass behind the face
+    g.globalCompositeOperation = 'lighter';
+    const pg = g.createLinearGradient(0, 0, 0, -fs * bw); pg.addColorStop(0, rgb(mix(col, WHITE, .35), .3 * a)); pg.addColorStop(.55, rgb(col, .12 * a)); pg.addColorStop(1, rgb(col, .05 * a));
+    g.fillStyle = pg; rr(g, -L2, fs > 0 ? -bw : 0, L2 * 2, bw, bw * .3); g.fill();
+    // the sheen on the silvered side: light pooled against the face
+    const sg = g.createLinearGradient(0, 0, 0, fs * s * .2); sg.addColorStop(0, rgb(col, .34 * a)); sg.addColorStop(1, rgb(col, 0));
+    g.fillStyle = sg; g.fillRect(-L2 * .9, fs > 0 ? 0 : -s * .2, L2 * 1.8, s * .2);
+    g.globalCompositeOperation = 'source-over';
+    // the clear far edge: a dotted line
+    g.save(); g.setLineDash([Math.max(1, s * .025), s * .05]); g.lineCap = 'round'; g.strokeStyle = rgb(mix(col, WHITE, .4), .55 * a); g.lineWidth = Math.max(1, s * .018);
+    g.beginPath(); g.moveTo(-L2 * .92, -fs * bw); g.lineTo(L2 * .92, -fs * bw); g.stroke(); g.restore();
+    // three small chevrons on the silvered side, pointing at the face: "light turns here"
+    if (s > 16) { g.strokeStyle = rgb(mix(col, WHITE, .7), .7 * a); g.lineWidth = Math.max(1, s * .02); g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const k of [-.45, 0, .45]) { const cx = k * L2, h = s * .04, y0 = fs * s * .085; g.beginPath(); g.moveTo(cx - h, y0); g.lineTo(cx, y0 - fs * h * .9); g.lineTo(cx + h, y0); g.stroke(); } }
+    g.restore();
+    // the silvered face (drawn unrotated: the glow's shadow offset is in screen space)
+    const L = s * .36;
+    neon(g, gg => { gg.beginPath(); gg.moveTo(-L, sl ? L : -L); gg.lineTo(L, sl ? -L : L); }, col, w, a * (o.mark ? .85 : 1), o.hq);
     g.restore(); return;
   }
   const slash = ty === HE.T_SL || ty === HE.T_HSL, half = ty === HE.T_HSL || ty === HE.T_HBS;
@@ -513,7 +539,7 @@ function create(cv, opts) {
   // the far emitters; then both ends stay lit together for a moment, so a shot reads as one line in and out, and fade together
   const FL_IN = 300, FL_GAP = 300, FL_OUT = 320, FL_HOLD = 650, FL_FADE = 380;
   function drawFlight(F, el) {
-    const C = colOf[T.name], HQ = hq();
+    const HQ = hq();
     // f: how far the beam has run (0 → 1); a: its strength (fading at the end). L reaches the glass's edge (the emitter is a cell out)
     const beam = (p, f, outward, col, a) => {
       a = a == null ? 1 : a;
@@ -521,6 +547,13 @@ function create(cv, opts) {
       const head = outward ? 1 - f : f, tail = outward ? 1 : 0;
       const ax = x + dx * L * Math.min(head, tail), ay = y + dy * L * Math.min(head, tail), bx = x + dx * L * Math.max(head, tail), by = y + dy * L * Math.max(head, tail);
       g.save(); g.globalAlpha = a;
+      // (2026-12-09 ユーザー「レーザーが入り口出口にしか出なくて、す〜っと通る感じになってない」) once at the glass, the beam goes on under
+      // it and fades away by the first cell's centre (every laser runs straight that far: nothing told)
+      if (f >= 1) { const ex = x + dx * L, ey = y + dy * L, tx = x + dx * cell, ty = y + dy * cell, lg = g.createLinearGradient(ex, ey, tx, ty);
+        lg.addColorStop(0, rgb(mix(col, WHITE, .35), .75)); lg.addColorStop(.5, rgb(col, .3)); lg.addColorStop(1, rgb(col, 0));
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.strokeStyle = lg;
+        g.lineWidth = Math.max(4, cell * .2); g.globalAlpha = a * .35; g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.stroke();
+        g.lineWidth = Math.max(1.4, cell * .045); g.globalAlpha = a; g.beginPath(); g.moveTo(ex, ey); g.lineTo(tx, ty); g.stroke(); g.restore(); }
       neon(g, gg => { gg.beginPath(); gg.moveTo(ax, ay); gg.lineTo(bx, by); }, col, Math.max(1.6, cell * .05), 1, HQ);
       // the head while it runs; once it reaches the glass, a flare where the light goes in (or comes out)
       if (f < 1) glowDot(g, x + dx * L * head, y + dy * L * head, cell * .28, col, .7);
@@ -529,15 +562,35 @@ function create(cv, opts) {
       g.restore();
     };
     const inCol = P.colour ? COL[0] : F.col;
+    // the light crossing the box: a soft glow under the smoked glass running from where the laser went in to each emitter it comes out
+    // of (swallowed: it sinks in and dies away part way). Only the two ends are known to the player, so it is drawn as diffuse light —
+    // a wide blurred comet with a long tail, never a line — and runs straight between them, which no laser's way does (lasers turn at
+    // right angles): it says "the light went through", not where.
+    const t0 = FL_IN * .55, t1 = FL_IN + FL_GAP + FL_OUT * .45;
+    if (el > t0 && el < t1 + 260) {
+      const k = clamp((el - t0) / (t1 - t0), 0, 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, fade = el > t1 ? 1 - (el - t1) / 260 : 1;
+      const [ix, iy] = portXY(F.p), [ivx, ivy] = outV(F.p), sx = ix - ivx * cell * .56, sy = iy - ivy * cell * .56;
+      const ends = F.outs.length ? F.outs.map(o => { const [x, y] = portXY(o[0]), [vx, vy] = outV(o[0]); return [x - vx * cell * .56, y - vy * cell * .56, P.colour ? COL[o[1]] : F.col, 1]; })
+        : [[sx - ivx * cell * Math.min(P.W, P.H) * .55, sy - ivy * cell * Math.min(P.W, P.H) * .55, inCol, 0]];
+      g.save(); rr(g, ox, oy, P.W * cell, P.H * cell, cell * .2); g.clip(); g.globalCompositeOperation = 'lighter';
+      for (const [ex, ey, oc2, keep] of ends) {
+        const life = keep ? fade : fade * (1 - e) * (1 - e) * 1.4;
+        // (out where it went in: it runs in a way and comes back)
+        const back = Math.hypot(ex - sx, ey - sy) < cell * .1, dep = cell * Math.min(P.W, P.H) * .42;
+        const at = q => back ? [sx - ivx * dep * (1 - Math.abs(2 * q - 1)), sy - ivy * dep * (1 - Math.abs(2 * q - 1))] : [sx + (ex - sx) * q, sy + (ey - sy) * q];
+        for (let i = 13; i >= 0; i--) {   // the tail first, the head last
+          const q = e - i * .035; if (q < 0) continue;
+          const [hx, hy] = at(q), w = 1 - i / 14;
+          glowDot(g, hx, hy, cell * (.5 + .25 * w), mix(inCol, oc2, q), .16 * w * life);
+        }
+        const [hx, hy] = at(e);
+        glowDot(g, hx, hy, cell * .42, mix(inCol, oc2, e), .5 * life); glowDot(g, hx, hy, cell * .13, WHITE, .45 * life);
+      }
+      g.restore();
+    }
     if (el < FL_IN) { beam(F.p, el / FL_IN, false, inCol); return true; }
     if (el < FL_IN + FL_GAP) {
-      const f = (el - FL_IN) / FL_GAP; beam(F.p, 1, false, inCol);
-      // the glass shimmers: a soft band of light sweeping across from the entry side
-      const [vx, vy] = outV(F.p), cx = ox + P.W * cell / 2, cy = oy + P.H * cell / 2, span = (Math.abs(vx) ? P.W : P.H) * cell;
-      const px = cx + vx * span * (.5 - f), py = cy + vy * span * (.5 - f);
-      const lg = g.createLinearGradient(px + vx * cell, py + vy * cell, px - vx * cell, py - vy * cell);
-      lg.addColorStop(0, rgb(C.accent, 0)); lg.addColorStop(.5, rgb(mix(inCol, C.accent, .4), .1 * Math.sin(f * Math.PI))); lg.addColorStop(1, rgb(C.accent, 0));
-      g.save(); rr(g, ox, oy, P.W * cell, P.H * cell, cell * .2); g.clip(); g.fillStyle = lg; g.fillRect(ox, oy, P.W * cell, P.H * cell); g.restore();
+      beam(F.p, 1, false, inCol);
       return true;
     }
     if (!F.outs.length) {

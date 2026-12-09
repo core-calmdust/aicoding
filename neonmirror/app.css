@@ -97,6 +97,7 @@ html[lang=ja] .series,html[lang^=zh] .series,html[lang=ko] .series{text-transfor
 .lv.full{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 60%,transparent),var(--sh)}
 .ric{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--soft);color:var(--acc2)}.ric svg{width:15px;height:15px}
 .ric.rc,.rtag.rc svg,.ric.rc svg{color:#e8603c}
+.ric.ro,.rtag.ro svg,.ric.ro svg{color:#a77ce0}
 .htoast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--text);color:var(--card);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 .htoast.on{opacity:1;transform:translate(-50%,0)}
 /* records */
@@ -259,6 +260,7 @@ body{--hfb:#0a1712}
 .rcard .rc1{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
 .rcic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--acc2)}.rcic svg{width:30px;height:30px}
 .rcic.rc{color:#e8603c}
+.rcic.ro{color:#a77ce0}
 .rcard b{font-size:19px}.rcard p{margin:4px 0 0;font-size:15.5px}
 .rtabs{display:flex;gap:6px;flex-wrap:wrap}
 .rtabs button{flex:1;padding:8px 6px;border-radius:12px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line);white-space:nowrap}
@@ -911,7 +913,8 @@ button.rtag.vhelp{cursor:pointer;border:0}
 .hfr-mode[data-m=demo] i{background:#ff8a3d;animation:hfrBlink 1.2s ease-in-out infinite}
 .hfr-mode[data-m=turn] i{background:var(--acc)}
 @keyframes hfrBlink{50%{opacity:.25}}
-.hfr-replay{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);border:0;border-radius:999px;padding:7px 15px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--mute);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:nowrap}
+/* (2026-12-09) in the top corner opposite the mode chip on every screen: at the bottom it sat over the kit of pieces */
+.hfr-replay{position:absolute;top:14px;inset-inline-end:16px;border:0;border-radius:999px;padding:7px 15px;background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--mute);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:nowrap}
 .hfr-replay:hover{color:var(--text)}
 /* the pictures of the intro and the finish: the ink draws itself */
 .hfr-hero{width:100%;height:100%;overflow:visible}
@@ -1013,7 +1016,7 @@ body[data-theme=night] .hfr-nav button.go,body[data-theme=night] .hfr-fin button
   .hfr-prog{grid-column:1;grid-row:1;margin-inline:-6px 0}
   .hfr-x{grid-column:2;grid-row:1}
   .hfr-stage{margin:0 8px}
-  .hfr-replay{bottom:8px;font-size:13px}
+  .hfr-replay{font-size:13px}
   /* the intro and the finish: a smaller picture on top, the words scroll under it */
   .hfr.is-intro,.hfr.is-fin{grid-template-rows:auto minmax(140px,26svh) minmax(0,1fr) auto;grid-template-areas:"top" "stage" "head" "nav"}
   .hfr.is-fin{grid-template-rows:auto minmax(140px,1fr) auto auto}   /* (2026-12-06) the finish's few words sit on the buttons; the picture takes the rest (no blank band) */
@@ -1684,6 +1687,7 @@ body[data-theme=night] .hfr-nav button.go:disabled{opacity:.5}
 @keyframes hbusy{50%{opacity:.45}}
 /* the rules course's kit: a row under the board, or (a wide stage) a column at the side */
 .hfr-kit{z-index:2}
+.hfr-kit:not(.side) button{min-width:84px}
 .hfr-kit.side{left:auto;inset-inline-end:10px;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column}
 .hfr-kit.side button{flex:none;min-width:54px;padding-inline:4px}
 .hfr-kit.side .kn{max-width:58px;font-size:12px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}

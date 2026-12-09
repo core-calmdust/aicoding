@@ -5,11 +5,15 @@
      • a coloured mirror turns it the same way and dyes it its colour (the light leaves in the colour of the last coloured mirror);
      • a block swallows it;
      • a half mirror (／ or ＼) splits it: one beam goes on, one turns as a mirror would;
+     • a one-way mirror (／ or ＼, 2026-12-09) is silvered on one face only: light that meets that face turns as at a mirror, light
+       from the back goes straight through. So a laser fired back need not retrace its way; and since two ways can now run into one, a
+       laser could circle for ever: no box has one that does, and the search never counts a placement where one would;
      • off the grid it comes out at the emitter there (the one it came from, too, when it is turned straight back).
    The player fires lasers, reads where (and in what colour) they come out, then places the pieces: kind, place and direction.
    Ports: 0..W-1 top (left→right), W..W+H-1 right (top→bottom), then bottom (right→left), then left (bottom→top) = clockwise.
-   A piece is a code: low 3 bits the type (1 ／, 2 ＼, 3 block, 4 half ／, 5 half ＼), the rest the colour (0 white, 1 pink, 2 cyan,
-   3 yellow; mirrors only). Packed form: { w, h, a: [[cell, code] …] (cell = y*w+x), d?, par?, t? }. Integer arithmetic only on the
+   A piece is a code: low 3 bits the type (1 ／, 2 ＼, 3 block, 4 half ／, 5 half ＼, 6 one-way ／, 7 one-way ＼), the rest the colour
+   (0 white, 1 pink, 2 cyan, 3 yellow; mirrors only) — for a one-way mirror the face instead: 0 the upper one (／ top-left, ＼ top-right),
+   1 the lower one (／ bottom-right, ＼ bottom-left). Packed form: { w, h, a: [[cell, code] …] (cell = y*w+x), d?, par?, t? }. Integer arithmetic only on the
    seeded random. */
 (function (root) {
 'use strict';
@@ -27,16 +31,21 @@ function hash(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i
 // ------------------------------------------------------------------ pieces
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];          // dirs: 0 up, 1 right, 2 down, 3 left
 const SL = [1, 0, 3, 2], BS = [3, 2, 1, 0];             // ／ turns up↔right, down↔left; ＼ turns up↔left, down↔right
-const T_SL = 1, T_BS = 2, T_BLOCK = 3, T_HSL = 4, T_HBS = 5;
+const T_SL = 1, T_BS = 2, T_BLOCK = 3, T_HSL = 4, T_HBS = 5, T_OSL = 6, T_OBS = 7;
+// a one-way mirror turns the light that meets its silvered face: the beams heading into that face. ／ upper face (top-left): heading
+// right or down; lower (bottom-right): up or left. ＼ upper face (top-right): heading left or down; lower (bottom-left): up or right.
+const OW_HIT = [[[0, 1, 1, 0], [1, 0, 0, 1]], [[0, 0, 1, 1], [1, 1, 0, 0]]];   // [／ ＼][face][dir]
+const owHits = (v, d) => OW_HIT[(v & 7) - T_OSL][(v >> 3) & 1][d] === 1;
 const XMARK = 99;                                        // the player's "nothing here" mark (never a piece)
-const typeOf = v => v & 7, colOf = v => v >> 3;
-// the kinds a box may hide (the inventory): white mirror, the three coloured mirrors, block, half mirror
-const KINDS = ['m', 'p', 'c', 'y', 'b', 's'];
-const KIND_CODES = { m: [1, 2], p: [9, 10], c: [17, 18], y: [25, 26], b: [3], s: [4, 5] };
-const kindOf = v => { const t = v & 7, c = v >> 3; return t === 1 || t === 2 ? (c ? 'pcy'[c - 1] : 'm') : t === 3 ? 'b' : t === 4 || t === 5 ? 's' : ''; };
-const turnOf = (t, d) => (t === T_SL || t === T_HSL) ? SL[d] : BS[d];
-// the next code of the same kind (／ → ＼ → none), for a tap that turns a piece
-const flipOf = v => { const t = v & 7; return t === 1 || t === 4 ? v + 1 : 0; };
+const typeOf = v => v & 7, colOf = v => ((v & 7) >= T_OSL ? 0 : v >> 3);
+// the kinds a box may hide (the inventory): white mirror, the three coloured mirrors, block, half mirror, one-way mirror
+const KINDS = ['m', 'p', 'c', 'y', 'b', 's', 'o'];
+// (a one-way mirror's four: ／ upper face, ＼ upper, ／ lower, ＼ lower — a quarter turn each)
+const KIND_CODES = { m: [1, 2], p: [9, 10], c: [17, 18], y: [25, 26], b: [3], s: [4, 5], o: [6, 7, 14, 15] };
+const kindOf = v => { const t = v & 7, c = v >> 3; return t === 1 || t === 2 ? (c ? 'pcy'[c - 1] : 'm') : t === 3 ? 'b' : t === 4 || t === 5 ? 's' : t === 6 || t === 7 ? 'o' : ''; };
+const turnOf = (t, d) => (t === T_SL || t === T_HSL || t === T_OSL) ? SL[d] : BS[d];
+// the next code of the same kind (／ → ＼ → none; a one-way mirror through its four turns), for a tap that turns a piece
+const flipOf = v => { const t = v & 7; if (t >= T_OSL) { const c = KIND_CODES.o, i = c.indexOf(v); return i >= 0 && i < 3 ? c[i + 1] : 0; } return t === 1 || t === 4 ? v + 1 : 0; };
 
 // ------------------------------------------------------------------ geometry
 function geom(W, H) {
@@ -67,10 +76,10 @@ function parse(J) {
   const A = (J.a || []).map(x => [x[0], x[1]]).sort((a, b) => a[0] - b[0]);
   A.forEach(([c, v]) => { at[c] = v; const k = kindOf(v); inv[k] = (inv[k] || 0) + 1; });
   const kit = KINDS.filter(k => inv[k]);
-  const colour = kit.some(k => 'pcy'.includes(k)), split = !!inv.s;
-  // rev: a laser's way reversed is a laser's way (no half mirror) and its exit says nothing new (no colour): firing at an exit is
-  // firing the same laser back
-  return { W, H, g, NP: g.NP, n: A.length, A, at, inv, kit, colour, split, rev: !colour && !split, d: J.d || 0, par: J.par || 0, t: J.t || '', J };
+  const colour = kit.some(k => 'pcy'.includes(k)), split = !!inv.s, oneway = !!inv.o;
+  // rev: a laser's way reversed is a laser's way (no half mirror, no one-way mirror) and its exit says nothing new (no colour):
+  // firing at an exit is firing the same laser back
+  return { W, H, g, NP: g.NP, n: A.length, A, at, inv, kit, colour, split, oneway, rev: !colour && !split && !oneway, d: J.d || 0, par: J.par || 0, t: J.t || '', J };
 }
 function pack(P) { const J = { w: P.W, h: P.H, a: P.A.map(x => x.slice()) }; ['d', 'par'].forEach(k => { if (P[k]) J[k] = P[k]; }); if (P.t) J.t = P.t; return J; }
 // the inventory in a fixed order: [[kind, count] …]
@@ -82,7 +91,7 @@ const invList = P => KINDS.filter(k => P.inv[k]).map(k => [k, P.inv[k]]);
 // units, the emitter just outside the grid) }.
 function trace(g, cell, p, wantPath) {
   const W = g.W, H = g.H, P0 = g.port[p], seen = new Set(), outs = new Map(), edges = wantPath ? [] : null;
-  let lost = false, bends = 0, splits = 0, dyes = 0, need = -1, blocks = 0, hx = 0, hy = 0, hd = 0, hc = 0, fc = 0;
+  let lost = false, loop = false, bends = 0, splits = 0, dyes = 0, need = -1, blocks = 0, hx = 0, hy = 0, hd = 0, hc = 0, fc = 0, thru = 0, ow = 0;
   const q = [[P0.x, P0.y, P0.d, 0, 0]];
   for (let qi = 0; qi < q.length; qi++) {
     let [x, y, d, c, t] = q[qi];
@@ -99,11 +108,12 @@ function trace(g, cell, p, wantPath) {
       const ty = v & 7;
       if (ty === T_BLOCK) { lost = true; blocks++; break; }
       if (ty === T_SL || ty === T_BS) { d = turnOf(ty, d); bends++; const cc = v >> 3; if (cc && cc !== c) dyes++; if (cc) { c = cc; if (!fc) fc = cc; } }
+      else if (ty >= T_OSL) { if (owHits(v, d)) { d = turnOf(ty, d); bends++; ow++; } else thru++; }
       else if (ty === T_HSL || ty === T_HBS) { const d2 = turnOf(ty, d); const k2 = ((y * W + x) * 4 + d2) * 4 + c; if (!seen.has(k2)) { seen.add(k2); q.push([x, y, d2, c, t]); splits++; } }
-      const k = ((y * W + x) * 4 + d) * 4 + c; if (seen.has(k)) { lost = true; break; } seen.add(k);
+      const k = ((y * W + x) * 4 + d) * 4 + c; if (seen.has(k)) { lost = true; if (!splits) loop = true; break; } seen.add(k);
     }
   }
-  return { outs: [...outs.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]), lost, bends, splits, dyes, blocks, need, hx, hy, hd, hc, fc, edges };
+  return { outs: [...outs.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]), lost, loop, bends, splits, dyes, blocks, need, hx, hy, hd, hc, fc, thru, ow, edges };
 }
 // the answer for port p given the pieces of P (or a code array)
 function fire(P, p, at, wantPath) { const W = P.W, A = at || P.at; return trace(P.g, (x, y) => A[y * W + x], p, wantPath); }
@@ -126,7 +136,7 @@ function minTurns(x, y, d, E) {
   const cx = d & 1 ? ex : x, cy = d & 1 ? y : ey;
   return DX[d] * (cx - x) + DY[d] * (cy - y) > 0 ? 1 : 3;
 }
-const ORIENT = { m: 2, p: 2, c: 2, y: 2, b: 1, s: 2 };
+const ORIENT = { m: 2, p: 2, c: 2, y: 2, b: 1, s: 2, o: 4 };
 function falling(n, k) { let r = 1; for (let i = 0; i < k; i++) r *= (n - i); return r; }
 let PICK = 'most', NOPRUNE = false;
 function search(W, H, inv, obs, opts) {
@@ -139,13 +149,15 @@ function search(W, H, inv, obs, opts) {
   // pieces placed so far: turning ones (mirrors, half mirrors), blocks, mirrors of each colour — and the ones still to place
   const split = !!inv.s; let pTurn = 0, pBlock = 0; const pCol = [0, 0, 0, 0];
   const remOf = k => { const j = kinds.indexOf(k); return j < 0 ? 0 : rem[j]; };
-  const turners = () => pTurn + remOf('m') + remOf('p') + remOf('c') + remOf('y') + remOf('s');
-  const tally = (v, s2) => { if (!v) return; const t = v & 7; if (t === T_BLOCK) pBlock += s2; else { pTurn += s2; const c = v >> 3; if (c) pCol[c] += s2; } };
+  const turners = () => pTurn + remOf('m') + remOf('p') + remOf('c') + remOf('y') + remOf('s') + remOf('o');
+  const tally = (v, s2) => { if (!v) return; const t = v & 7; if (t === T_BLOCK) pBlock += s2; else { pTurn += s2; const c = colOf(v); if (c) pCol[c] += s2; } };
+  const noLoop = !!inv.o;
   const K = obs.length, settled = new Uint8Array(K), slack = new Int16Array(K);
   const want = obs.map(o => o[1]), wild = obs.map(o => !!o[2]), wantP = obs.map(o => o[1].map(k => k >> 2));
   // a ray against what was seen: -1 right, -2 wrong, or the cell it waits for
   const check = i => {
     const r = trace(g, cell, obs[i][0], false), ks = r.outs.map(o => o[0] * 4 + o[1]);
+    if (noLoop && r.loop) return -2;
     if (wild[i]) { for (const k of ks) if (!wantP[i].includes(k >> 2)) return -2;
       // fired the other way, the laser came out in the colour of the last coloured mirror on its way = the first one met from here
       const X = obs[i][3] == null ? -1 : obs[i][3]; if (X >= 0 && r.fc && r.fc !== X) return -2; if (X > 0 && r.need < 0 && !r.fc) return -2; }
@@ -226,7 +238,7 @@ function unique(P, maxNodes) { const r = search(P.W, P.H, P.inv, obsAll(P), { li
 function addObs(obs, P, p, r) {
   const ks = outKeys(r);
   if (!obs.some(o => o[0] === p && !o[2])) { for (let i = obs.length - 1; i >= 0; i--) if (obs[i][0] === p) obs.splice(i, 1); obs.push([p, ks, false]); }
-  if (!P.split && r.outs.length === 1 && !r.lost) { const q = r.outs[0][0]; if (q !== p && !obs.some(o => o[0] === q)) obs.push(P.colour ? [q, [p * 4], true, r.outs[0][1]] : [q, [p * 4], false]); }
+  if (!P.split && !P.oneway && r.outs.length === 1 && !r.lost) { const q = r.outs[0][0]; if (q !== p && !obs.some(o => o[0] === q)) obs.push(P.colour ? [q, [p * 4], true, r.outs[0][1]] : [q, [p * 4], false]); }
   return obs;
 }
 
@@ -304,6 +316,7 @@ function gen(W, H, inv, seed, opts) {
     // a block on the very rim is often only a dead emitter: at most one, and never two side by side
     if (a.some(([c, v], i) => a.some(([e, w], j) => j !== i && (v & 7) === T_BLOCK && (w & 7) === T_BLOCK && Math.abs(c % W - e % W) + Math.abs(((c / W) | 0) - ((e / W) | 0)) === 1))) continue;
     const P = parse({ w: W, h: H, a });
+    if (P.oneway && allRays(P).some(r => r.loop)) continue;
     if (opts.need && !opts.need(P)) continue;
     if (!unique(P, opts.maxNodes)) continue;
     return P;
@@ -318,11 +331,15 @@ function measure(P, runs) {
 
 // ------------------------------------------------------------------ what a box shows (over every laser): the stage's techniques
 // b a laser turned · d a laser turned twice or more · h a laser swallowed whole · s a laser split (two exits or more) · r a laser
-// back at its own emitter · c a laser out in colour · e a laser dyed twice (its colour changed on the way)
+// back at its own emitter · c a laser out in colour · e a laser dyed twice (its colour changed on the way) · o a laser turned by a
+// one-way mirror · t a laser through one's back · w a laser whose way back is not its way (fired at its exit, it comes out elsewhere)
+// · l a laser circling (never in a box)
 function tags(P) {
-  const rays = allRays(P); let b = 0, d = 0, h = 0, s = 0, r = 0, c = 0, e = 0;
-  rays.forEach((x, p) => { if (x.bends) b = 1; if (x.bends >= 2) d = 1; if (!x.outs.length) h = 1; if (x.outs.length >= 2) s = 1; if (x.outs.some(o => o[0] === p)) r = 1; if (x.outs.some(o => o[1])) c = 1; if (x.dyes >= 2) e = 1; });
-  return (b ? 'b' : '') + (d ? 'd' : '') + (h ? 'h' : '') + (s ? 's' : '') + (r ? 'r' : '') + (c ? 'c' : '') + (e ? 'e' : '');
+  const rays = allRays(P); let b = 0, d = 0, h = 0, s = 0, r = 0, c = 0, e = 0, o = 0, t = 0, w = 0, l = 0;
+  rays.forEach((x, p) => { if (x.bends) b = 1; if (x.bends >= 2) d = 1; if (!x.outs.length) h = 1; if (x.outs.length >= 2) s = 1; if (x.outs.some(o => o[0] === p)) r = 1; if (x.outs.some(o => o[1])) c = 1; if (x.dyes >= 2) e = 1;
+    if (x.ow) o = 1; if (x.thru) t = 1; if (x.loop) l = 1;
+    if (x.outs.length === 1 && !x.lost) { const q = x.outs[0][0], y = rays[q]; if (!(y.outs.length === 1 && y.outs[0][0] === p)) w = 1; } });
+  return (b ? 'b' : '') + (d ? 'd' : '') + (h ? 'h' : '') + (s ? 's' : '') + (r ? 'r' : '') + (c ? 'c' : '') + (e ? 'e' : '') + (o ? 'o' : '') + (t ? 't' : '') + (w ? 'w' : '') + (l ? 'l' : '');
 }
 // ★ from the lasers used (a wrong answer adds PEN): ★★★ within par + a fifth (at least +1), ★★ within that + two fifths (at least +2)
 const PEN = 5;
@@ -364,7 +381,7 @@ function check(P, marks) {
   return { ok: !wrong.length && !missed.length, wrong, missed };
 }
 
-const API = { hint, setPick: k => { PICK = k; }, setNoPrune: v => { NOPRUNE = !!v; }, tags, PEN, goals, stars, rng, hash, geom: G, parse, pack, invList, trace, fire, allRays, code, outKeys, search, count, unique, known, sample, fresh, bestPort, autoplay, addObs, obsAll, gen, measure, daily, dailyGen, dayIndex, check, GEN_V, DAILY, DX, DY, KINDS, KIND_CODES, kindOf, typeOf, colOf, flipOf, XMARK, T_SL, T_BS, T_BLOCK, T_HSL, T_HBS };
+const API = { hint, setPick: k => { PICK = k; }, setNoPrune: v => { NOPRUNE = !!v; }, tags, PEN, goals, stars, rng, hash, geom: G, parse, pack, invList, trace, fire, allRays, code, outKeys, search, count, unique, known, sample, fresh, bestPort, autoplay, addObs, obsAll, gen, measure, daily, dailyGen, dayIndex, check, GEN_V, DAILY, DX, DY, KINDS, KIND_CODES, kindOf, typeOf, colOf, flipOf, XMARK, T_SL, T_BS, T_BLOCK, T_HSL, T_HBS, T_OSL, T_OBS, owHits };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.NeonMirrorEngine = API;
 })(typeof self !== 'undefined' ? self : this);

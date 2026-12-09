@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* プリズマティカ — builds neonmirror/stages.json: 5 courses × 4 LEVEL × 30 STAGE = 600.
+/* プリズマティカ — builds neonmirror/stages.json: 6 courses × 4 LEVEL × 30 STAGE = 720.
    A candidate is a random placement the full probe pins down (engine gen), measured by the CPU prober (par = the median lasers of
    three runs, d = their mean, o = the order of the median run: the home page's demo replays it). Candidates are made per box kind
    (size and inventory) — POOLS — in parallel child processes and kept in tools/cands/<pool>.json. Then each LEVEL takes 30 of its
@@ -32,20 +32,26 @@ const POOLS = {
   x6cb: { w: 6, h: 6, inv: { p: 1, c: 1, y: 1, b: 1 }, need: 'hc', c: 70 },
   x7bs: { w: 7, h: 7, inv: { m: 3, b: 1, s: 1 }, need: 'hs', c: 70 },
   x6all: { w: 6, h: 6, inv: { m: 1, p: 1, c: 1, b: 1, s: 1 }, need: 'hsc', c: 72, split: 3 },
+  // 片面ミラー (2026-12-09): t a laser through a one-way mirror's back · w a laser whose way back is another
+  o511: { w: 5, h: 5, inv: { m: 1, o: 1 }, need: 'ot', c: 70 },
+  o52: { w: 5, h: 5, inv: { o: 2 }, need: 'otw', c: 70 },
+  o622: { w: 6, h: 6, inv: { m: 2, o: 2 }, need: 'otw', c: 70, split: 2 },
+  o6b: { w: 6, h: 6, inv: { m: 2, o: 2, b: 1 }, need: 'otwh', c: 72, split: 3 },
 };
-// the LEVELs: g course (a 鏡 · b ブロック · c ハーフミラー · d 色の鏡 · e ミックス) · k the course's sign · r the pieces · pool
+// the LEVELs: g course (a 鏡 · b ブロック · c ハーフミラー · d 色の鏡 · e ミックス · f 片面ミラー) · k the course's sign · r the pieces · pool
 const LEVELS = [
   { g: 'a', k: 'm', p: 'm52' }, { g: 'a', k: 'm', p: 'm53' }, { g: 'a', k: 'm', p: 'm63' }, { g: 'a', k: 'm', p: 'm64' },
   { g: 'b', k: 'b', p: 'b621' }, { g: 'b', k: 'b', p: 'b631' }, { g: 'b', k: 'b', p: 'b731' }, { g: 'b', k: 'b', p: 'b732' },
   { g: 'c', k: 's', p: 's511' }, { g: 'c', k: 's', p: 's521' }, { g: 'c', k: 's', p: 's621' }, { g: 'c', k: 's', p: 's631' },
   { g: 'd', k: 'c', p: 'c52' }, { g: 'd', k: 'c', p: 'c63' }, { g: 'd', k: 'c', p: 'c64' }, { g: 'd', k: 'c', p: 'c74' },
   { g: 'e', k: 'x', p: 'x6bs' }, { g: 'e', k: 'x', p: 'x6cb' }, { g: 'e', k: 'x', p: 'x6all' }, { g: 'e', k: 'x', p: 'x7bs' },
+  { g: 'f', k: 'o', p: 'o511' }, { g: 'f', k: 'o', p: 'o52' }, { g: 'f', k: 'o', p: 'o622' }, { g: 'f', k: 'o', p: 'o6b' },
 ];
 const PER = 30;
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const SEED = +(opt('--seed') || 2026), RESEL = args.includes('--reselect'), JOBS = +(opt('--jobs') || 4);
 const key = J => J.a.map(x => x.join('.')).join(',') + '/' + J.w + 'x' + J.h;
-const rulesOf = inv => 'm' + (inv.b ? 'b' : '') + (inv.s ? 's' : '') + (inv.p || inv.c || inv.y ? 'c' : '');
+const rulesOf = inv => 'm' + (inv.b ? 'b' : '') + (inv.s ? 's' : '') + (inv.p || inv.c || inv.y ? 'c' : '') + (inv.o ? 'o' : '');
 const file = (id, part) => path.join(CDIR, id + (part != null ? '.' + part : '') + '.json');
 // a pool's candidates (a split pool is made by several children, each its own part file)
 const load = id => { const D = POOLS[id], rd = f => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
