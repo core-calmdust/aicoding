@@ -11,7 +11,8 @@
 //   18 – 19.5px → --lfh  (half the bump)
 //   ≥ 20px      → unchanged (titles, headings and display text are big enough already)
 // Selectors of the logo / wordmark (.brand .wm, .atlas-logo, …) are skipped. em / % sizes follow their parent.
-// Include it early in <head>:  <script src="../shared/latinfs.js?v=1"></script>
+// Nothing is rewritten while the page is in ja / zh / ko (factor 1): the walk starts the first time <html lang> scales.
+// Include it early in <head>:  <script src="../shared/latinfs.js?v=2"></script>
 (function () {
 'use strict';
 if (window.LatinFS) return;
@@ -66,9 +67,21 @@ function inline(root) {
 const def = document.createElement('style'); def.id = 'latinfs'; def.textContent = DEF;
 (document.head || document.documentElement).appendChild(def);
 
+// (2026-12-10 perf) only while a language that scales is on: in ja / zh / ko the factor is 1, and rewriting every font-size rule
+// there changed nothing on screen but cost a walk of every style sheet (the portal: thousands of rules) and, because each rule
+// written makes the sheet dirty, a full style recalc + relayout of the page each time a sheet came in (museum.css, historia.css …).
+// The first time <html lang> is one that scales, everything is rewritten (all sheets, every inline font-size) and kept up from then on.
+const SCALED = /^(en|es|fr|pt|de|ar|hi)\b/i;
+let on = false;
+const scaled = () => SCALED.test(document.documentElement.lang || '');
+function start() {
+  if (on || !scaled()) return; on = true;
+  scan(); if (document.body) inline(document.body);
+}
 let queued = false;
-const later = () => { if (queued) return; queued = true; Promise.resolve().then(() => { queued = false; scan(); }); };
+const later = () => { if (queued || !on) return; queued = true; Promise.resolve().then(() => { queued = false; scan(); }); };
 new MutationObserver(ms => {
+  if (!on) return;
   for (const m of ms) {
     const t = m.target;
     if (t.nodeName === 'STYLE') later();
@@ -79,8 +92,11 @@ new MutationObserver(ms => {
     }
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
-scan();
-document.addEventListener('DOMContentLoaded', () => { scan(); if (document.body) inline(document.body); });
-addEventListener('load', scan);
-window.LatinFS = { scan, fix };
+new MutationObserver(start).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+// a <link> that was still loading when the walk ran: its rules come in later (also before start: done stays empty for it)
+document.addEventListener('load', e => { if (on && e.target && e.target.nodeName === 'LINK') scan(); }, true);
+start();
+document.addEventListener('DOMContentLoaded', () => { if (on) { scan(); if (document.body) inline(document.body); } else start(); });
+addEventListener('load', () => { if (on) scan(); else start(); });
+window.LatinFS = { scan, fix, get on() { return on; } };
 })();

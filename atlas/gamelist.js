@@ -35,17 +35,57 @@
     const groups = cats.map(k => [k, list.filter(g => grp(g) === k)]).filter(([, a]) => a.length);
     // a category heading over every group, whatever the chip or search (counts are of the shown games); group: false turns them off
     const head = c.group !== false && groups.length > 0;
-    const html = groups.map(([k, a]) => `<section class="glg">${head ? `<h3 class="glh"><span>${c.esc(c.t('cat.' + k))}</span><em>${a.length}</em></h3>` : ''}
-      <div class="glgrid">${a.map(g => card(g, c)).join('')}</div></section>`).join('');
+    const secs = groups.map(([k, a]) => `<section class="glg">${head ? `<h3 class="glh"><span>${c.esc(c.t('cat.' + k))}</span><em>${a.length}</em></h3>` : ''}
+      <div class="glgrid">${a.map(g => card(g, c)).join('')}</div></section>`), html = secs.join('');
     // (2026-12-03 perf) the same list again (coming back to the tab, a refresh with nothing new): the cards stay as they are,
     // already fitted — it rebuilt ~60 cards and measured every name each time
-    if (root._glHtml === html && root._glCtx === fcCtx() && root.firstElementChild) return;
-    root._glHtml = html; root._glCtx = fcCtx();
-    root.innerHTML = html;
-    // the footer buttons act on their own (the card's link is a sibling, so they never open it)
-    root.querySelectorAll('[data-rules]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); c.onRules && c.onRules(b.dataset.rules); });
-    root.querySelectorAll('[data-hist]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.Historia) (c.onHistoria ? c.onHistoria(b.dataset.hist) : Historia.open(b.dataset.hist)); });
-    if (root.offsetParent) watchFit(root); else requestAnimationFrame(() => root.offsetParent && watchFit(root));
+    // (2026-12-10 perf) the window's width is read only when the list is the same (fcCtx reads innerWidth, which lays the page out: on a
+    // first render that was a whole layout of the page before the list was even in it). _glCtx is set once the list has been fitted
+    if (root._glHtml === html && root.firstElementChild && root._glCtx === fcCtx()) return;
+    root._glHtml = html; root._glCtx = ''; root._glTok = null;
+    // (2026-12-10 perf) the groups that fill the first screens (FIRST cards) go in now; the others follow a few groups per task after the
+    // first frame is drawn, so the tab opens without laying out, styling and fitting ~70 cards in one go (≈1 s on a phone's CPU, one
+    // long freeze). A newer render drops what was still to come. c.onChunk(el): called for each part put in (the card links)
+    let k = 0, n = 0; while (k < secs.length && (n < FIRST || !k)) n += groups[k++][1].length;
+    root.innerHTML = secs.slice(0, k).join('');
+    wire(root, c);
+    if (c.onChunk) c.onChunk(root);
+    fitSoon(root);
+    const rest = secs.slice(k).map((h, i) => [h, groups[k + i][1].length]);
+    if (rest.length) {
+      const tok = root._glTok = {};
+      const next = () => {
+        if (root._glTok !== tok) return;
+        // a few groups at a time (CHUNK cards): each part costs a layout of the page and a fitting pass of its own
+        let h = '', m = 0; while (rest.length && (m < CHUNK || !m)) { const [x, cnt] = rest.shift(); h += x; m += cnt; }
+        const tp = document.createElement('template'); tp.innerHTML = h;   // (a template: its pictures don't start loading before they are in the page)
+        const add = [...tp.content.children]; root.append(tp.content);
+        add.forEach(sec => { wire(sec, c); if (c.onChunk) c.onChunk(sec); fitSoon(root, sec); });
+        if (rest.length) later(next); else root._glTok = null;
+      };
+      requestAnimationFrame(() => later(next));   // (after the first part has been drawn)
+    }
+  }
+  const FIRST = 14;   // cards put in at once: more than a phone's first two screens and a PC's first screen
+  const CHUNK = 10;   // cards per later part (at least one group: small groups go together, each part its own task)
+  const later = f => setTimeout(f, 0);
+  // the footer buttons act on their own (the card's link is a sibling, so they never open it)
+  function wire(el, c) {
+    el.querySelectorAll('[data-rules]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); c.onRules && c.onRules(b.dataset.rules); });
+    el.querySelectorAll('[data-hist]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (window.Historia) (c.onHistoria ? c.onHistoria(b.dataset.hist) : Historia.open(b.dataset.hist)); });
+  }
+  // (2026-12-10 perf) fitted in the next frame, before it is drawn: measured mid-render, it laid the whole page out once with the new
+  // list and the page's other renders (the rest of the tab, the header …) then made the frame lay it out again. A part added later is
+  // fitted on its own (scope); the whole list is fitted when the window / the fonts change (watchFit)
+  function fitSoon(root, scope) {
+    (root._fitS = root._fitS || new Set()).add(scope || root);
+    if (root._fitQ) return;
+    root._fitQ = requestAnimationFrame(() => {
+      root._fitQ = 0; const S = [...root._fitS]; root._fitS.clear();
+      if (!root.offsetParent) return;
+      if (!fitRoot || S.includes(root)) { watchFit(root); root._glCtx = fcCtx(); }
+      else S.forEach(sc => sc.isConnected && fit(root, false, sc));
+    });
   }
   // (2026-12-03 perf) what fitting found for a label (its step, its shortened text) is kept per text and place, for this window
   // width and language: a list built again (a filter, a search, the language back) puts the same labels right without measuring
@@ -67,9 +107,9 @@
     }
     return over;
   }
-  function fit(root, fresh) {
+  function fit(root, fresh, scope) {
     const ctx = fcCtx(); if (fresh || ctx !== fcKey) { FC.clear(); fcKey = ctx; }
-    const all = [...root.querySelectorAll('.glc .n, .glc .tl, .glc .glb span')];
+    const all = [...(scope || root).querySelectorAll('.glc .n, .glc .tl, .glc .glb span')];
     all.forEach(e => { e.classList.remove(...FIT); if (e.dataset.full) { e.textContent = e.dataset.full; e.removeAttribute('title'); delete e.dataset.full; } });
     const els = [];
     all.forEach(e => { const k = e._fk = fcK(e), r = FC.get(k); if (!r) { els.push(e); return; }
