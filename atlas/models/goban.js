@@ -429,7 +429,7 @@
     denim: { line: 'jeans', col: '#e8a040', star: 'rivet', leg: { color: 0x2a3550, roughness: .6, metalness: 0 }, bottom: 0x1c2438 },
   };
   const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'karakusa'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
-  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=4';
+  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=5';
   const gbImg = {};
   function gb3(name, srgb = true) { if (gbImg[name]) return gbImg[name];
     const t = new (T().TextureLoader)().load(GB3 + name + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V, () => { if (X.kick) X.kick(300); });
