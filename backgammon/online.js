@@ -945,6 +945,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     getGame: gid => db.get('games/' + gid),
     init, setName, setPresence, watchPresence, watchRooms, watchLobby, enterLobby, createRoom, joinRoom, leave, leaveLobby, closeRoom, extendRoom, onRoom,
     setPost, requestRematch, answerRematch, expireRematch, roomGameOf, spectate, watchCount,
+    roomInfo: async code => { code = normCode(code); const rm = code ? await db.get('rooms/' + code) : null; return rm ? { v: rm.v, cube: rm.cube !== false } : null; },   // (the portal's 3D table plays a single game without the cube: a room of another kind opens in the full game)
     winnerOf, history, watchGame, commit, reveal, act, offerResign, answerResign, resign, claimTimeout, claimAbandon, nextGame, applyResult, presenceOf: u => db.get('presence/' + u), topPlayers, elo,
     account, google, logout, onAuth, pull, push,
     get uid() { return uid; }, get profile() { return profile; }, get ready() { return !!(db && uid && profile && dkey); }, now: () => (db ? db.now() : Date.now()),

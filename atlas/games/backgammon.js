@@ -54,6 +54,13 @@
     const L = Object.assign({}, TX.en, TX[ctx.lang] || {}, PV.en, PV[ctx.lang] || {}, { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') });
     const SFX = (window.AtlasRules && AtlasRules.backgammon && AtlasRules.backgammon.SFX) || NOSFX;
     const level = Math.max(1, Math.min(10, +ctx.level || 6)), PVP = ctx.mode === 'pvp';   // pvp: two players on this device (no AI)
+    // online (atlas/olboard.js, the full game's record — the single game without the cube): you play side 0 (the near side) whichever
+    // side of the record you are; flip: you are the record's w, the sides mirrored (the position's halves swapped, the moves are in
+    // each side's own numbering). The opponent's rolls and plays come from the record; your roll is your reveal of the dice chain
+    const OL = !PVP && !ctx.pz && ctx.online && ctx.online.board ? ctx.online : null, flip = OL && OL.side === 2 ? 1 : 0;
+    let olN = 0, olD = null;   // (olN: the record's actions played on the table · olD: the roll in play as the record has it)
+    const A26 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', oppName = () => esc(String(OL.names[flip ? 0 : 1] || '?'));
+    const swapP = p => { const q = new Int8Array(52); for (let i = 0; i < 26; i++) { q[i] = p[26 + i]; q[26 + i] = p[i]; } return q; };
     const PZ = ctx.pz || null;   // a puzzle / lesson position driven by atlas/puzzles.js · lessons3d.js (no AI, no roll: the dice are given; ctx.pz.step / moved judge)
     // the game's saved look and checker colours (backgammon/app.js settings, the skin's board-design choice)
     let look = 'marq', ck = ['gold', 'black'];
@@ -63,7 +70,7 @@
       if (st.ck && M3.CKL[st.ck[0]] && M3.CKL[st.ck[1]] && st.ck[0] !== st.ck[1]) ck = st.ck.slice();
     } catch (e) {}
     const CID = [ck[0], ck[1]];
-    const cname = s => (CN[ctx.lang] || CN.en)[CID[s]] || CID[s], pname = s => PVP ? cname(s) : s ? L.ai : L.you;   // engine side 0 = you (bottom, 24 → 1), side 1 = the AI
+    const cname = s => (CN[ctx.lang] || CN.en)[CID[s]] || CID[s], pname = s => PVP ? cname(s) : s ? (OL ? oppName() : L.ai) : L.you;   // engine side 0 = you (bottom, 24 → 1), side 1 = the AI
 
     // the case (H = 12; the phone-landscape layout gives it the full game's flatter landscape height, see reshape) inside a holder
     // that also carries the checkers, dice and marks, so the case can be swapped without touching them
@@ -300,20 +307,24 @@
     function commit() {
       if (!T || busy || legalNow().length) return;
       if (!T.plays.some(x => BG.key(x.pos) === BG.key(T.pos))) return;   // safety: must be one of the legal plays
-      const me = T.side; pos = T.pos; T = null; hintPlay = null; hintJ++; clearMarks(); SFX.tok(.5, 1.5);
+      const me = T.side; if (OL) olSend(T.steps.map(x => x.code)); pos = T.pos; T = null; hintPlay = null; hintJ++; clearMarks(); SFX.tok(.5, 1.5);
       if (!checkEnd()) nextTurn(1 - me);
     }
     function beginMove(d, side = 0) {   // a human's move (side 1 too in a two-player game): the engine in that side's own numbering
       if (stopped || over) return;
       toMove = side; T = { side, dice: d, left: d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice(), steps: [], pos: pos.slice(), start: pos.slice(), plays: BG.genPlays(pos, side, d[0], d[1]) };
-      if (T.plays.length === 1 && !T.plays[0].moves.length) { T = null; say(PVP ? L.noMoveC.replace('{c}', cname(side)) : L.noMove); later(() => { if (!over) { dimDice([]); nextTurn(1 - side); } }, 1700); return; }
+      if (T.plays.length === 1 && !T.plays[0].moves.length) { T = null; if (OL) olSend([]); say(PVP ? L.noMoveC.replace('{c}', cname(side)) : L.noMove); later(() => { if (!over) { dimDice([]); nextTurn(1 - side); } }, 1700); return; }
       hist.push({ pos: pos.slice(), dice: d.slice(), side });
       phase = 'move'; afterStep();
     }
     async function humanRoll() {
       if (phase !== 'roll' || stopped || over) return;
       phase = 'anim'; say('');
-      const side = toMove === 1 ? 1 : 0, d = nextRoll(); await rollFor(side, d); if (stopped || over) return;
+      const side = toMove === 1 ? 1 : 0;
+      let d;
+      if (OL) { const k = olN; OL.roll(k); const r = await OL.dice(k); if (stopped || over || !r) return; olD = r.d.slice(); d = r.d.slice(); }   // (online: my reveal, then the opponent's — the dice both chains give)
+      else d = nextRoll();
+      await rollFor(side, d); if (stopped || over) return;
       beginMove(d, side);
     }
 
@@ -356,8 +367,58 @@
       if (stopped || over || checkEnd()) return;
       await sleep(250); if (!over) yourTurn();
     }
+    // online: my play (the steps' codes) goes into the record with the roll's dice
+    function olSend(codes) { if (!olD) return; OL.send(olN, '' + olD[0] + olD[1] + codes.map(c => A26[BG.mvFrom(c)] + A26[BG.mvTo(c)]).join('')); olN++; olD = null; }
+    // online: the opponent's turn from the record — its dice (d0: the opening roll, already on the table), then its play
+    async function olOpp(d0) {
+      if (stopped || over) return;
+      toMove = 1; phase = 'ai'; say(''); turnOn(1);
+      const k = olN, bad = () => { if (OL.onResync) OL.onResync(); };
+      let d = d0;
+      if (!d) { const r = await OL.dice(k); if (stopped || over || !r) return; if ((r.mover ^ flip) !== 1) return bad(); d = r.d.slice(); await rollFor(1, d); if (stopped || over) return; }
+      const a = await OL.next(k); if (stopped || over || !a) return;
+      const moves = a.t === 'r' ? a.m : null, plays = BG.genPlays(pos, 1, d[0], d[1]);
+      if (!moves || !plays.some(x => { const q = pos.slice(); moves.forEach(c => BG.apply(q, 1, BG.mvFrom(c), BG.mvTo(c))); return BG.key(q) === BG.key(x.pos); })) return bad();
+      olN++;
+      if (!moves.length) { say(L.noMove); await sleep(1500); if (stopped || over) return; dimDice([]); return yourTurn(); }
+      { const q = pos.slice(), nt = moves.map(c => { const f = BG.mvFrom(c), tt = BG.mvTo(c), hit = BG.mvHit(BG.apply(q, 1, f, tt)); return (f === 25 ? 'bar' : f) + '/' + (tt === 0 ? 'off' : tt) + (hit ? '*' : ''); });
+        lastAI = `${oppName()}: ${nt.join(' ')}`; }
+      const left = d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice();
+      for (const c of moves) {
+        if (stopped || over) return;
+        const from = BG.mvFrom(c), to = BG.mvTo(c);
+        await stepAnim(1, from, to, false); BG.apply(pos, 1, from, to);
+        const dd = from - to, i = left.indexOf(dd) >= 0 ? left.indexOf(dd) : left.indexOf(Math.min(...left.filter(v => v > dd)));
+        if (i >= 0) left.splice(i, 1); else left.pop();
+        dimDice(left); hud(); await sleep(140);
+      }
+      if (stopped || over || checkEnd()) return;
+      await sleep(250); if (!over) yourTurn();
+    }
+    // online: the game from the record — resumed where it stands, or the opening roll (both reveals) on the table
+    async function olStart() {
+      const acts = OL.moves();
+      if (acts.length) {
+        const st0 = BG.replay(acts); pos = flip ? swapP(st0.pos) : Int8Array.from(st0.pos); rebuildCks(); olN = acts.length; hud();
+        if (checkEnd()) return;
+        if ((st0.turn ^ flip) === 0) yourTurn(0); else olOpp();
+        return;
+      }
+      await sleep(900 + 30 * 14); if (stopped) return;
+      const r = await OL.dice(0); if (stopped || over || !r) return;
+      const d = flip ? [r.d[1], r.d[0]] : r.d.slice();   // (d[0]: your die)
+      await throwDice([{ id: CID[0], v: d[0], x: halfX(0), y: Y + .4, z: 0, size: .8, dir: 1 }, { id: CID[1], v: d[1], x: halfX(1), y: Y + .4, z: 0, size: .8, dir: -1 }]);
+      if (stopped) return;
+      const s = d[0] > d[1] ? 0 : 1; toMove = s;
+      say(`${s ? oppName() : L.youFirst} ${d[0]}–${d[1]}`);
+      await sleep(1300); if (stopped) return;
+      const sp = diceSpots(2, s), p0 = dice.map(o => o.position.clone());
+      await animP(380, k => dice.forEach((o, i) => { o.position.set(p0[i].x + (sp[i].x - p0[i].x) * io(k), p0[i].y + Math.sin(k * Math.PI) * .5, p0[i].z + (sp[i].z - p0[i].z) * io(k)); }));
+      if (stopped) return;
+      if (s === 0) { olD = r.d.slice(); say(''); turnOn(0); beginMove(d, 0); } else olOpp(d);
+    }
     function yourTurn(side = 0) { if (stopped || over) return; toMove = side; phase = 'roll'; turnOn(side); say(PVP ? L.turnC.replace('{c}', cname(side)) : ''); }
-    function nextTurn(side) { if (PVP) yourTurn(side); else if (side === 1) aiTurn(); else yourTurn(0); }
+    function nextTurn(side) { if (PVP) yourTurn(side); else if (side === 1) (OL ? olOpp() : aiTurn()); else yourTurn(0); }
 
     /* ---------- the end ---------- */
     function checkEnd() {
@@ -443,7 +504,7 @@
       const b = []; let m = msg;
       if (PVP && toMove >= 0 && (m === L.tapCk || m === L.tapDest)) m = `<b>${cname(toMove)}</b> · ${m}`;   // two players: whose move it is
       if (isPL()) {   // phone held sideways: the full game's landscape row — player chips, a status line (the AI's last move · the prompt), buttons on the board
-        const nm = s => PVP ? cname(s) : s ? `${L.ai} Lv${level}` : L.you, chip = s => `<span class="hs ${toMove === s ? 'on' : ''}">${dot(s)}${nm(s)}<b>${pips(s)}</b></span>`;
+        const nm = s => PVP ? cname(s) : s ? (OL ? oppName() : `${L.ai} Lv${level}`) : L.you, chip = s => `<span class="hs ${toMove === s ? 'on' : ''}">${dot(s)}${nm(s)}<b>${pips(s)}</b></span>`;
         const bb = (a, cls, lb) => `<button type="button" class="bbtn ${cls}" data-bgt="${a}">${lb}</button>`, sb = [];
         if (phase === 'roll') { b.push(bb('roll', 'go', L.roll)); if (!m) m = PVP ? L.turnC.replace('{c}', cname(toMove)) : L.turn; }
         else if (phase === 'move' && T && !busy) {
@@ -510,8 +571,9 @@
       try { await loadBG(); } catch (e) { say('…'); return; }
       if (stopped) return;
       if (PZ) { pzBoot(); return; }
-      if (!PVP) ask({ type: 'eval', pos: Array.from(BG.initial()), side: 0 });   // starts the worker now: nets + bear-off database load while you roll
+      if (!PVP && !OL) ask({ type: 'eval', pos: Array.from(BG.initial()), side: 0 });   // starts the worker now: nets + bear-off database load while you roll
       pos = BG.initial(); seed = BG.randomSeed(); stream = new BG.DiceStream(seed, 0); hud();
+      if (OL) { olStart(); return; }
       await sleep(900 + 30 * 14);
       // the opening roll: one die each; the higher one starts and plays both
       let d = nextRoll(); if (!PVP && (ctx.side === 1 || ctx.side === 2) && (d[0] > d[1] ? 0 : 1) !== (ctx.side === 2 ? 1 : 0)) d = [d[1], d[0]];   // 手番: the chosen starter's die is the higher
@@ -662,12 +724,14 @@
       canResign: () => !stopped && !over && !!pos,
       resign() { if (!over && pos) finish(PVP ? (toMove >= 0 ? toMove : 0) : 0, 'resign'); },
       timeout(side) { finish(side, 'time'); },
+      olFlip: !!flip,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)
+      stopInput() { over = true; phase = 'over'; toMove = -1; T = null; hintPlay = null; hintJ++; busy = false; drop(); clearMarks(); if (ctx.onTurn) ctx.onTurn(-1); hud(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; timers.forEach(clearTimeout); timers = [];
         ctx.el.removeEventListener('click', onClick); document.removeEventListener('click', onHud, true);
         if (worker) worker.terminate(); worker = null; jobs.clear(); css.remove(); bub.remove(); bbt.remove(); clearInterval(bbIv); counts(); if (bvEl) bvEl.classList.remove('land', 'bgwide'); removeEventListener('resize', placeLater); FR.stop();
       },
-      _debug: { hint: () => hintPlay, hist: () => hist.length, marks: () => marks.children.length, hit: (x, y) => hitOf({ clientX: x, clientY: y }), st: () => ({ phase, busy, toMove, over, sel, pos: pos && Array.from(pos), T: T && { side: T.side, left: T.left.slice(), steps: T.steps.length, legal: legalNow(), pos: Array.from(T.pos) }, dests: dests && [...dests.keys()] }),
+      _debug: { olRoll: () => humanRoll(), olPlay: () => { if (!T) return false; const pl = T.plays[(T.plays.length - 1) >> 1]; if (!pl) return false; T.pos = pl.pos.slice(); T.steps = pl.moves.map(c => ({ code: c, from: BG.mvFrom(c), to: BG.mvTo(c), die: 0 })); T.left = []; busy = false; commit(); rebuildCks(); return true; }, olN: () => olN, hint: () => hintPlay, hist: () => hist.length, marks: () => marks.children.length, hit: (x, y) => hitOf({ clientX: x, clientY: y }), st: () => ({ phase, busy, toMove, over, sel, pos: pos && Array.from(pos), T: T && { side: T.side, left: T.left.slice(), steps: T.steps.length, legal: legalNow(), pos: Array.from(T.pos) }, dests: dests && [...dests.keys()] }),
         pt: p => { const sd = T ? T.side : 0, at = locOf(sd, p), c = topOf(sd, at); const [x, z] = c && p !== 0 ? [c.m.position.x, c.m.position.z] : landXZ(sd, at); const v = FR.toCur(x, Y, z); return T3.project(v.x, v.z, v.y); },
         dst: p => { const sd = T ? T.side : 0, [x, z] = landXZ(sd, locOf(sd, p)); const v = FR.toCur(x, Y, z); return T3.project(v.x, v.z, v.y); } },
     };
@@ -697,5 +761,5 @@
     return { name: L[0][n - 1], desc: L[1][n - 1], who: Wh[n - 1] };
   }
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.backgammon = { levels: 10, sides: true, modes: ['ai', 'pvp'], table: true, land: 'pill', tableModes: ['ai', 'pvp'], clock: 'bg', levelInfo, start: tableStart, files: { BASE, BV } };   // table: start() plays on the chabudai itself
+  window.Atlas3D.backgammon = { online: { lazy: 'olboard', board: true }, levels: 10, sides: true, modes: ['ai', 'pvp'], table: true, land: 'pill', tableModes: ['ai', 'pvp'], clock: 'bg', levelInfo, start: tableStart, files: { BASE, BV } };   // table: start() plays on the chabudai itself
 })();
