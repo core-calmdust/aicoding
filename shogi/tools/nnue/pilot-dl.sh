@@ -7,8 +7,7 @@
 #                                               run again to continue) and print what the scores look like (psvstat.py)
 #   bash shogi/tools/nnue/pilot-dl.sh run       train pilot_f.bin (lambda 1.0 = the scores alone, like d) and play it: 20000 nodes, 1000 games
 # D (default "/Volumes/Orico A 8TB/shogi_data") = the data disk; the files go to $D/dlsuisho/.
-# OSCALE: gtrain.py's --oscale. Default: so that the net's output stays as large as d's (micro's scores, --oscale 1.0):
-# the size of $D/micro1b.bin's scores / the size of these (psvstat.py --oscale-ref); 1.0 without that file.
+# OSCALE: gtrain.py's --oscale. Default: measured (below), so that the net gives the teacher's win rate on micro's scale.
 # NAME (default f): the net is $D/pilot_$NAME.bin. EXTRA: more options for gtrain.py (another run: NAME=g EXTRA="--lambda 0.75").
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); D=${D:-/Volumes/Orico A 8TB/shogi_data}; S="$D/dlsuisho"; NAME=${NAME:-f}
@@ -37,13 +36,24 @@ FILES=("$S/shuffled_01.bin" "$S/shuffled_02.bin" "$S/shuffled_03.bin")
 case "$1" in
 fetch)
   get shuffled_01.bin ""; get shuffled_02.bin ""; get shuffled_03.bin $PART
-  python3 "$HERE/psvstat.py" "${FILES[@]}" $([ -f "$D/micro1b.bin" ] && echo --oscale-ref "$D/micro1b.bin")
+  python3 "$HERE/psvstat.py" "${FILES[@]}"
   [ -f "$D/train.bin" ] && python3 "$HERE/psvstat.py" "$D/train.bin"
   ;;
 run)
   for f in "${FILES[@]}"; do [ -f "$f" ] || { echo "missing $f: run 'pilot-dl.sh fetch' first"; exit 1; }; done
   if [ -z "$OSCALE" ]; then
-    if [ -f "$D/micro1b.bin" ]; then OSCALE=$(python3 "$HERE/psvstat.py" "${FILES[0]}" --oscale-ref "$D/micro1b.bin" | awk '/^oscale/ { print $2 }'); else OSCALE=1.0; echo "no $D/micro1b.bin: --oscale 1.0"; fi
+    # (2026-12-09) these scores are about 5 times ours (median 1232 against 249; a quarter over 3000): the net learns the teacher's
+    # win rate, and gives it on micro's scale (the one d's net and the search's margins have). micro's own evaluation of the first
+    # 2 million positions of shuffled_03.bin (relabel.py --static, about a minute), then the s that fits best: psvstat.py --fit.
+    Y=${Y:-$HOME/shogi-yo-ours}; E="$Y/yo-SFNN_ka2_2048_8_64_progress8"; M="$S/micro_s03.bin"
+    if [ "$(size "$M")" != 80000000 ]; then
+      [ -x "$E" ] || { echo "no engine at $E: cannot measure the scale (run with OSCALE=<value>)"; exit 1; }
+      rm -f "$M" "$M".part*
+      python3 "$HERE/relabel.py" "${FILES[2]}" "$M" --static --scale 1 --engine "$E" --opt "EvalDir=$Y/eval-SFNN_ka2_2048_8_64_progress8" --opt FV_SCALE=24 --count 2000000 --procs 10 | tail -1
+    fi
+    python3 "$HERE/psvstat.py" --fit "${FILES[2]}" "$M"
+    OSCALE=$(python3 "$HERE/psvstat.py" --fit "${FILES[2]}" "$M" | awk '/^oscale/ { print $2 }')
+    [ -n "$OSCALE" ] || { echo "the scale could not be measured (run with OSCALE=<value>)"; exit 1; }
   fi
   echo "pilot_$NAME: --oscale $OSCALE $EXTRA"
   cd "$HERE"
