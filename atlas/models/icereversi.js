@@ -1220,5 +1220,5 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     return g;
   };
   X.MODELS.icereversi.LOOKS = LOOKS;
-  X.icereversi = { board, LOOKS, K, N, TOP };
+  X.icereversi = { board, LOOKS, K, N, TOP, fx: { FLOW_T, gemBake, bake, sparkMat, mat, geo, hx, mix3, lin } };   // (fx: the palace's parts, models/icereversi-palace.js)
 })();

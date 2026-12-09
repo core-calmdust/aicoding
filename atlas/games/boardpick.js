@@ -4,7 +4,7 @@
    wraps it with the hand's wobble per board) and atlas/games/icereversi.js (the ice's slide per board).
    AtlasBoardPick(o): o = { lang, list: [look…], cur, name(look), thumb(look) / pick(look) (the picture), desc(look) (the
    line under the name), sub (the line under the title; default: the wobble's), color, click() (a sound), onPick(look),
-   onStart(look), onBack(), opts: [{ id, name, desc, on }] (switches under the boards, e.g. icereversi's 2 ends), onOpt(id, on) } → { close }
+   onStart(look), onBack(), opts: [{ id, name, desc, on }] (switches under the boards, side by side where they fit, e.g. icereversi's 2 ends and its palace), onOpt(id, on) } → { close }
    ===================================================================== */
 (function () {
   'use strict';
@@ -31,7 +31,7 @@
 .bpk-g b{display:block;font-size:14.5px;font-weight:900}.bpk-g small{display:block;font-size:11.5px;font-weight:700;color:#5b6074;line-height:1.35;margin-top:2px}
 .bpk-f{display:flex;gap:10px;margin-top:12px}.bpk-f button{flex:1;padding:12px;border:0;border-radius:99px;font:inherit;font-size:17px;font-weight:900;cursor:pointer}
 .bpk-f .bk{flex:1;background:#ece6d8;color:#3a3f52;box-shadow:0 3px 0 #d4ccb8}.bpk-f .go{background:#ff5d5d;color:#fff;box-shadow:0 3px 0 #c23b3b}
-.bpk-o{display:flex;flex-direction:column;gap:7px;margin-top:11px}.bpk-o button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:2px solid #e6dcc6;border-radius:14px;background:#fff;padding:8px 12px;font:inherit;color:inherit;cursor:pointer}
+.bpk-o{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.bpk-o button{display:flex;align-items:center;gap:11px;flex:1 1 250px;min-width:0;text-align:left;border:2px solid #e6dcc6;border-radius:14px;background:#fff;padding:8px 12px;font:inherit;color:inherit;cursor:pointer}
 .bpk-o .sw{flex:none;position:relative;width:44px;height:26px;border-radius:99px;background:#cfd3dc;transition:background .18s}.bpk-o .sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
 .bpk-o button[aria-checked=true]{border-color:var(--bpk,#2f6fd0)}.bpk-o button[aria-checked=true] .sw{background:var(--bpk,#2f6fd0)}.bpk-o button[aria-checked=true] .sw::after{transform:translateX(18px)}[dir=rtl] .bpk-o button[aria-checked=true] .sw::after{transform:translateX(-18px)}
 .bpk-o b{display:block;font-size:14.5px;font-weight:900}.bpk-o small{display:block;font-size:11.5px;font-weight:700;color:#5b6074;line-height:1.35}
@@ -39,7 +39,7 @@
 @media (min-width:900px) and (min-height:600px) and (hover:hover){.bpk-c{width:min(1120px,82vw);padding:24px 30px 22px;border-radius:30px}.bpk h2{font-size:28px}.bpk .sub{font-size:15px;margin-bottom:16px}
 .bpk-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.bpk-g button{flex-direction:column;align-items:stretch;gap:10px;padding:10px 10px 14px;border-radius:20px}
 .bpk-g .th{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px}.bpk-g .th img{transform:scale(1.3)}.bpk-g b{font-size:20px;padding:0 6px}.bpk-g small{font-size:14px;padding:0 6px}
-.bpk-f{max-width:640px;margin:16px auto 0}.bpk-f button{font-size:21px;padding:15px}.bpk-o{max-width:640px;margin:14px auto 0}.bpk-o b{font-size:17px}.bpk-o small{font-size:13.5px}}
+.bpk-f{max-width:640px;margin:16px auto 0}.bpk-f button{font-size:21px;padding:15px}.bpk-o{max-width:820px;margin:14px auto 0}.bpk-o b{font-size:17px}.bpk-o small{font-size:13.5px}}
 @media (min-width:900px) and (min-height:600px) and (hover:hover){.bpk-g.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.bpk-g.n4 .th{aspect-ratio:4/3}.bpk-g.n4 .th img{transform:scale(1.5)}}
 @media (min-width:900px) and (max-height:820px) and (hover:hover){.bpk-g .th{aspect-ratio:2/1}.bpk-g{gap:12px}}`;
       document.head.appendChild(c);
