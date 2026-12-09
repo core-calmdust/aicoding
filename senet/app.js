@@ -977,7 +977,7 @@ function rtStatsHtml() {
   html += `<div style="font-size:12.5px;color:var(--muted);margin-top:3px">${S.n ? esc(t('rt.rec', { n: S.n, w: S.w, l: S.l })) : esc(t('rt.none'))}</div>`;
   if (window.Placement) html += Placement.note(S);
   if (h.length) html += `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">` + h.map(x => `<span style="font:11px 'JetBrains Mono',monospace;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:${x.s ? '#8fe3b8' : '#ff9b90'}">${x.s ? 'W' : 'L'} ${rtD(x.d)}</span>`).join('') + '</div>';
-  return html + '</div>';
+  return html + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: rtStatsHtml, live: rtLive }) : '') + '</div>';   // (レートのリセット 2026-12-09)
 }
 // leaving a rated game in progress asks first (the game is then lost)
 const RT_GUARD = '#btnNew, #btnLesson, #btnStart';

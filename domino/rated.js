@@ -50,6 +50,7 @@ function cardHtml() {
   html += `<div class="rt-rec">${esc(st.n ? t('rt.rec', { n: st.n, w: st.w }) : t('rt.none'))}</div>`;
   if (window.Placement) html += Placement.note(st);
   if (h.length) html += `<div class="rt-hist">` + h.map(x => `<span class="rt-chip ${x.s >= .99 ? 'w' : x.s <= .01 ? 'l' : 'd'}" title="Lv.${x.lv} · R${x.or}">Lv${x.lv}<b>${rtD(x.d)}</b></span>`).join('') + `</div>`;
+  html += window.Placement ? Placement.resetBtn({ key: STORE, start: START, html: () => { nextPick = null; return cardHtml(); }, live: () => { const S = A.S; return !!(S.M && S.mode === 'rated' && S.rt && !S.rt.done && !S.over); } }) : '';   // (レートのリセット 2026-12-09)
   return html + `</div><p class="diff-desc">${esc(t('rt.desc'))}</p><button type="button" class="sbtn" id="rtGo">${esc(t('rt.play'))}</button>`;
 }
 function ngHtml() {

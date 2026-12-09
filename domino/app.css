@@ -1543,3 +1543,15 @@ html body.pk.dm .brand-l a.series{font-size:12px!important}
 .pk.dm .m-tabs button span{font-size:12px!important;white-space:nowrap}
 /* the Mexican train lives on the atlas's 3D table: a link under the rules */
 .mtlink{display:block;margin:10px 2px 0;padding:10px 14px;border-radius:12px;border:1px dashed var(--line);color:var(--text);text-decoration:none;font-size:14px;line-height:1.5}.mtlink:hover{background:rgba(255,255,255,.05)}
+/* the rating card (rated.js cardHtml / ngHtml, as liar's dice — the styles were missing, 2026-12-09) */
+.rt-card{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.rt-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rt-r{font:800 30px 'Cormorant Garamond',serif}.rt-r small{font-size:14px;color:var(--muted)}
+.rt-prov{font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.08)}
+.rt-rec{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.rt-hist{display:flex;gap:4px;flex-wrap:wrap}
+.rt-chip{font-size:11px;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.06)}.rt-chip b{margin-inline-start:4px}
+.rt-chip.w b{color:#9ff0c4}.rt-chip.l b{color:#ff9b90}
+.rt-res .up{color:#9ff0c4}.rt-res .down{color:#ff9b90}
+.rt-ng{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+.rt-ng p{margin:6px 0 4px;font-size:14px}.rt-ng small{color:var(--muted);font-size:12px}

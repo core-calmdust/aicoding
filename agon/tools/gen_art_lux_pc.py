@@ -5,7 +5,7 @@
   height = its corner-to-corner size). 1 = White (the light side), 2 = Black.
   onyx    white / black onyx, a gold ring and a pietra dura flower (carnelian petals, green jasper leaves, a Siena heart)
   mosaic  holly / rosewood, a ring of Tunbridge tesserae round a mosaic rose; the queens a mosaic crown on ebony tesserae
-  ormolu  gilt / dark patinated bronze, chased rays, a beaded bezel holding a malachite cabochon
+  boulle  Boulle work: White brass with a red-shell fleuron, Black red shell with a brass fleuron (one cut, two panels)
   enamel  oyster-white / midnight-blue enamel over a guilloché sunburst, gold wires; seed pearls round the queens"""
 import os, math
 import numpy as np
@@ -117,21 +117,23 @@ def set_mosaic(light, queen):
     else: wd, hw = GA.wood(big, 5, C('#4a1c12'), C('#2e100a'), C('#120604'), warp=10, pore=.45)
     alb = wd.copy(); h = hw * .5; rough = np.full(SH, .3); metal = np.zeros(SH)
     if not queen:
+        tt = 6 / 256                       # a tessera in half-size units
         def lab(u, v):
             r = math.hypot(u, v); a = math.atan2(v, u)
-            if r < .12: return 'k'
-            if r < .24: return 'r1'
-            if r < .36 + .03 * math.cos(a * 5): return 'r2'
-            if r < .46 + .03 * math.cos(a * 5 + .6): return 'r3'
-            if r < .52: return 'p'
-            if .56 < r < .8:   # the ring: green leaves and yellow buds on black
-                s = (a / (2 * math.pi) * 12) % 1
-                if abs(s - .5) < .32 * (1 - abs((r - .68) / .12)) : return 'g2' if r < .68 else 'g3'
-                if abs(s) < .08 or abs(s - 1) < .08: return 'y'
+            if r < .5:
+                c = LX.tess_rose(r / .5, a)
+                if c: return c
+            if r < .82:   # a wreath of leaves on ebony, yellow buds between
+                for k in range(8):
+                    la = k * math.pi / 4 + math.pi / 8
+                    pu = u * math.cos(la) + v * math.sin(la); pv = -u * math.sin(la) + v * math.cos(la)
+                    lc = LX.tess_leaf(pu - .47, pv, .32, .085, tt)
+                    if lc: return lc
+                    if math.hypot(pu - .72, pv + .17) < .045: return 'y'
                 return 'k'
-            if .8 <= r < .86: return 'y'
+            if r < .88: return 'y'
             return ''
-        a_, h_, m_ = tess(lab, 512 / 64, 'k')
+        a_, h_, m_ = tess(lab, 6, 'k')
     else:
         def lab(u, v):
             r = math.hypot(u, v)
@@ -148,7 +150,7 @@ def set_mosaic(light, queen):
                     if abs(cx - px) < .1 * (cy - ht) / (-.05 - ht) + .02 and cy > ht: return 'y'
                     if math.hypot(cx - px, cy - ht + .06) < .07: return 'w'
             return 'k'
-        a_, h_, m_ = tess(lab, 512 / 60, 'k')
+        a_, h_, m_ = tess(lab, 8, 'k')
     alb = mix(alb, a_, m_); h = h * (1 - m_) + h_ * m_
     # a holly / ebony stringing round the mosaic
     ring = smooth(.012, .004, np.abs((RR if not queen else 1 - HSD / .866) - (.88 if not queen else .78)))
@@ -156,32 +158,34 @@ def set_mosaic(light, queen):
     return alb, h, rough, metal
 
 
-def set_ormolu(light, queen):
+def set_boulle(light, queen):
+    """Boulle work, the two panels of one cut: White a brass face with the fleuron of red shell let into it (contre-partie),
+    Black a face of red shell with the brass fleuron (première-partie); an engraved brass ring and a pewter line round both."""
     GA.seed(920 + light * 2 + queen)
-    if light: base = mix(C('#9a7330'), C('#ecc86e'), .55 + .1 * nz(1) + .1 * nz(30))
-    else: base = mix(C('#1e1712'), C('#3b2c20'), .5 + .15 * nz(2) + .1 * nz(30))
-    gilt = mix(C('#9a7330'), C('#f0d07a'), .6 + .1 * nz(1))
-    h = np.zeros(SH); metal = np.full(SH, 1.0 if light else .55); rough = np.full(SH, .38 if light else .5)
     r = RR if not queen else (1 - HSD / .866)
-    # chased rays on the field of the face
-    rays = .5 + .5 * np.cos(AN * 48)
-    h += rays * .25 * smooth(.42, .5, r) * smooth(.8, .74, r)
-    # a beaded bezel round the cabochon and a beaded rim
-    for rr, nb, br in ((.44, 28, .035), (.8, 44, .032)):
-        a = (AN + math.pi) / (2 * math.pi) * nb
-        fa = (a - np.floor(a) - .5) * 2 * math.pi * rr / nb
-        d = np.hypot(fa, r - rr) / br
-        bead = np.sqrt(np.clip(1 - d ** 2, 0, 1))
-        h += bead * 2.2
-        m = smooth(1.05, .9, d)
-        base = mix(base, gilt, m); metal = np.maximum(metal, m); rough = rough * (1 - m) + .25 * m
-    # the malachite cabochon: a domed oval of banded green
-    cab = smooth(.405, .39, r) * (not queen)   # (the queens: the gilt crown stands over the middle)
-    mal = LX.malachite_field(SH, NP / 2 + 120, NP / 2 - 60, 6.0, 31 + light)
-    dome = np.sqrt(np.clip(1 - (r / .4) ** 2, 0, 1))
-    h += cab * dome * 6
-    alb = mix(base, mal * (.85 + .25 * dome)[..., None], cab)
-    metal = metal * (1 - cab); rough = rough * (1 - cab) + .08 * cab
+    shell = LX.tortoiseshell(SH, 941 + light + 2 * queen, 1.5)
+    shell = np.clip(mix(shell, C('#c8501e'), .22) * 1.12, 0, 255)      # the pieces' shell chosen clear and bright (they stand out on the board)
+    brass = mix(C('#b48a36'), C('#f2d27c'), np.clip(.55 + .12 * nz(30) + .08 * nz(2), 0, 1))
+    pewter = mix(C('#8e8f8c'), C('#c9cac4'), .55 + .1 * nz(20))
+    k = 256 / 40 * (.66 if not queen else .6)
+    fl = LX.boulle_stamp(256, k)
+    if light: bm = 1 - fl
+    else: bm = fl.copy()
+    ring = smooth(.02, .008, np.abs(r - .86))       # a brass ring (on the shell) / a shell line (in the brass)
+    pew = smooth(.012, .005, np.abs(r - .93))
+    if light: bm = bm * (1 - ring)
+    else: bm = np.maximum(bm, ring)
+    bm = bm * (1 - pew)
+    eng = LX.engraved(bm, 3.0) if False else None
+    dt = distance_transform_edt(bm > .5)
+    eng = smooth(1.2, 0, np.abs(dt - 6.0)) * (bm > .5)
+    alb = mix(shell, brass, bm); alb = mix(alb, pewter, pew)
+    alb = mix(alb, C('#2a1a0a'), eng * .7)
+    cut = np.clip(np.abs(gaussian_filter(bm, 1.0) - bm) * 5, 0, 1)
+    alb = mix(alb, C('#140804'), cut * .45)
+    metal = np.clip(bm + pew, 0, 1) * .95
+    rough = .1 * (1 - metal) + (.3 + .05 * nz(3)) * metal + eng * .15
+    h = -eng * .8 - cut * .3
     return alb, h, rough, metal
 
 
@@ -219,7 +223,7 @@ def set_enamel(light, queen):
     return alb, h, rough, metal
 
 
-SETS = {'onyx': set_onyx, 'mosaic': set_mosaic, 'ormolu': set_ormolu, 'enamel': set_enamel}
+SETS = {'onyx': set_onyx, 'mosaic': set_mosaic, 'boulle': set_boulle, 'enamel': set_enamel}
 
 
 def main(only=None):

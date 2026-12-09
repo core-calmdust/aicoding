@@ -1113,7 +1113,7 @@ function rtStatsHtml() {
   html += `<div class="rt-rec">${S.n ? t('rt.rec', { n: S.n, w: S.w, l: S.l, d: S.d }) : t('rt.none')}</div>`;
   if (P) html += P.note(S);
   if (h.length) html += `<div class="rt-lbl2">${t('rt.recent')}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : 'l'; return `<span class="rt-chip ${c}" title="Lv.${x.lv} · R${x.or}"><i>${t('rt.' + c.toUpperCase())}</i><b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
-  return html + '</div>';
+  return html + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: rtStatsHtml, live: rtLive }) : '') + '</div>';   // (レートのリセット 2026-12-09)
 }
 // buttons that leave a rated game in progress ask first (the game is then lost)
 const RT_GUARD = '#btnNew, #btnLesson, #btnPuzzle, #btnStart';

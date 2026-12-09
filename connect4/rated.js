@@ -110,7 +110,7 @@ function rtStatsHtml() {
   if (h.length) html += `<div class="rt-lbl2">${esc(t('rt.recent'))}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'd'; return `<span class="rt-chip ${c}" title="${esc(lvName(x.lv) + ' · R' + x.or)}"><i>${esc(t('rt.' + c.toUpperCase()))}</i>Lv${x.lv}<b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
   if (!pick) pick = rtPick(st.r);
   html += `<div class="rt-opp">${esc(t('rt.next'))} <b>${AIW()} ${esc(lvName(pick.lv))}</b> <span class="rt-tag ${pick.tag}">R ${pick.or} · ${esc(t('rt.' + pick.tag))}</span></div>`;
-  return html + `</div><p class="rt-desc">${esc(t('rt.desc'))}</p>`;
+  return html + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: () => { pick = null; return rtStatsHtml(); }, live: rtLive }) : '') + `</div><p class="rt-desc">${esc(t('rt.desc'))}</p>`;
 }
 
 // ---- styles

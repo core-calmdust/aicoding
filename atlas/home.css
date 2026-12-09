@@ -719,6 +719,39 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .gsort:focus-within{border-color:var(--sky)}
 @media (max-width:760px){.gfilter{flex-direction:column-reverse;align-items:stretch;gap:8px}.gsearch{width:auto;margin:0}.gfilter .cats{margin:0 -16px;padding:2px 16px 4px}
   .gfilter{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'q s' 'c c'}.gfilter > .sgw,.gfilter > .cats{grid-area:c}.gfilter > .gsearch:not(.gsort){grid-area:q}.gfilter > .gsort{grid-area:s}}
+/* ゲーム一覧の見出しの行 (2026-12-10 ユーザー「スマホ版のゲーム一覧トップがゴチャついてる」): 見出し · さがす · 並び替え in one row, the
+   category chips alone under the 最近遊んだ / はじめての10ゲーム cards. A phone: さがす is a round 🔍 that opens the field on the next line */
+.ghd{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+.ghd > h2.h{flex:1;min-width:0;margin:0}
+.ghd .gsearch{margin:0}
+.gqb{display:none}
+.gfc{display:block;margin:0 0 4px}
+@media (max-width:760px){
+  .ghd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'h b s' 'q q q';gap:0 8px;margin-top:6px}
+  .ghd > h2.h{grid-area:h}.ghd .gqb{grid-area:b}.ghd .gsort{grid-area:s}.ghd .gq{grid-area:q}
+  .ghd .gsearch{height:40px}
+  .gqb{display:grid;place-items:center;width:40px;padding:0;border-radius:50%;color:var(--ink);cursor:pointer;font:inherit}
+  .gqb svg{width:19px;height:19px}
+  .gqb[aria-pressed=true]{background:var(--ink)!important;border-color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 70%,#000);color:#fff}
+  .ghd .gq{display:none;width:auto}
+  .ghd.qopen .gq{display:flex;margin-top:10px;animation:gqIn .22s ease}
+  .gfc{margin:0 0 2px}
+  .gfc .cats{margin:0 -16px;padding:2px 16px 4px}
+  /* 最近遊んだゲーム on the phone's ゲーム tab (2026-12-10 ユーザー「ボックスがやや大きめ」→ B案): no box, no clock, the 3D icons alone in one
+     row; the name is the button's label (title / aria-label), 続きから a coral ring with a ▶ badge, a pinned one keeps its 📌 */
+  .recent.rcg{display:block;background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 10px}
+  .recent.rcg[hidden]{display:none}
+  .rcg .rch{display:none}
+  .rcg .rcl{gap:10px;margin:0 -16px;padding:4px 16px 6px;-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
+  .rcg .rci{position:relative;width:56px;height:56px;padding:0;justify-content:center;border-radius:18px;background:#fff;box-shadow:0 3px 0 var(--line)}
+  .rcg .rci .art{width:46px;height:46px}
+  .rcg .rci .n,.rcg .rci .tx{display:none}
+  .rcg .rci.rs{border-color:var(--coral)}
+  .rcg .rci.rs::after{content:'';position:absolute;inset-inline-end:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;
+    background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 2l5 3-5 3z' fill='%23fff'/%3E%3C/svg%3E") 55% 50%/10px no-repeat}
+  .gfc .sgn{display:none}   /* (touch: the fade on the side with more says it scrolls; the ‹ › sat on the chips' words) */
+}
+@keyframes gqIn{from{opacity:0;transform:translateY(-6px)}}
 /* random tile */
 .ic.rnd .art .dieic{position:absolute;inset:0;filter:drop-shadow(0 8px 6px rgba(60,30,0,.18));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .ic.rnd .art .dieic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:none;transition:none;transform:none}
@@ -2688,6 +2721,11 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .rtcurve text{font:800 11px var(--round);fill:var(--ink2)}
 .recp .rtcurve .pt{stroke:#fff;stroke-width:2;fill:#3b93ea}.recp .rtcurve .pt.w{fill:var(--mint)}.recp .rtcurve .pt.l{fill:var(--coral)}.recp .rtcurve .pt.d{fill:#b7b0a2}
 .recp .rtcurve .pt.last{stroke:#3b93ea;stroke-width:3}.recp .rtcurve .pt:hover{stroke:var(--ink)}
+/* レート戦: the reset (2026-12-09) — quiet, at the end of the page; shared/placement.js asks first */
+.recp .rtrs{display:flex;justify-content:flex-end;margin:16px 2px 4px}
+.recp .rtrsb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--ink2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.recp .rtrsb svg{width:13px;height:13px;flex:none}
+.recp .rtrsb:hover{color:var(--coral2);border-color:color-mix(in srgb,var(--coral) 60%,var(--line));background:color-mix(in srgb,var(--coral) 7%,#fff)}.recp .rtrsb:active{transform:translateY(1px)}
 .recp .rtcurve .bst{font-size:12px;fill:var(--ink)}
 /* あそびの記録 */
 .recp .rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -2916,3 +2954,19 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 @media (min-width:561px){.vsheet .lvs-l.vgrid.n3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.vsheet .lvs-in:has(.vgrid.n3){width:min(900px,94vw)!important}.vsheet .vgrid.n3 .vsvg{height:150px}}   /* (six 種目: 3 × 2, カーリングリバーシ 2026-12-09 ユーザー「種目は3x2表示にしたい」) */
 @media (min-width:561px){.vsheet .lvs-l.vgrid.n4{grid-template-columns:repeat(4,minmax(0,1fr))!important}.vsheet .lvs-in:has(.vgrid.n4){width:min(1080px,95vw)!important}.vsheet .vgrid.n4 .vsvg{height:128px}}   /* (eight 種目: 4 × 2 — カーリングリバーシ 陣取り, 2026-12-09) */
 .bvi .kindrow.kolr > label{color:var(--ink2)}.bvi .kindrow.kolr .kpick:disabled{background:#efe9dd;border-style:dashed;color:var(--ink2);opacity:1}.bvi .kindrow.kolr .kpick:disabled span:not(.vico){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92em}.bvi .kpick .kdice{width:30px!important;height:30px!important;filter:none!important}   /* (online レート戦: the 種目 is drawn per game, ad.olKind) */
+/* (2026-12-10 ユーザー：レート戦の予備選ボックスが暗い → 大百科の結果カード .endc と同じ配色) shared/placement.js の .pl-* は 2D ゲームの暗い盤面用。
+   大百科ではクリーム地・白縁・丸ゴシック・コーラル／ゴーストのボタンにする（placement.js が後から <style> を足すので html で詳細度を上げる） */
+html .pl-ov{background:rgba(43,30,10,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html .pl-box{max-width:460px;padding:26px 26px 22px;border-radius:28px;background:rgba(255,253,247,.98);border:3px solid #fff;color:var(--ink);box-shadow:0 30px 60px -20px rgba(0,0,0,.5);font-family:var(--font);animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+html .pl-box h3{font-family:var(--round);font-size:22px;font-weight:900;color:var(--ink)}
+html .pl-box p{color:var(--ink2);font-weight:700}
+html .pl-box p.pl-q{color:var(--ink);font-weight:900}
+html .pl-box small{color:var(--ink2);opacity:.8}
+html .pl-big{font-family:var(--round);font-size:56px;font-weight:700;color:var(--coral);text-shadow:0 3px 0 #fff,0 6px 0 rgba(217,60,60,.18);margin:4px 0 6px}
+html .pl-rank{color:var(--ink)}
+html .pl-btns{gap:12px;margin-top:16px}
+html .pl-btns button{border-radius:99px;padding:13px 20px;font-weight:900;font-size:16px;background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+html .pl-btns button.pri{border:0;background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}
+html .pl-btns button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}html .pl-btns button.pri:active{box-shadow:0 1px 0 var(--coral2)}
+html .pl-btns button.dng{border:0;background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}html .pl-btns button.dng:active{box-shadow:0 1px 0 var(--coral2)}
+@media (min-width:900px) and (pointer:fine){html .pl-box{max-width:520px;padding:34px 40px 28px;border-radius:34px}html .pl-box h3{font-size:28px}html .pl-big{font-size:68px}html .pl-box p{font-size:15.5px}html .pl-btns button{min-height:56px;font-size:19px}}

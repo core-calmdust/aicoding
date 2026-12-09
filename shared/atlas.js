@@ -432,7 +432,8 @@
     const parts = [];
     if (g.total.pz) parts.push(Math.min(1, (r.pz || 0) / g.total.pz));
     if (g.total.ls) parts.push(Math.min(1, (r.ls || 0) / g.total.ls));
-    const play = (r.dl ? r.dl.days : 0) + (r.rt ? r.rt.n : 0) + r.p3.n;
+    let rtn = r.rt ? r.rt.n : 0; if (r.rt) { const hm = J('atlas-ach-meta'), h = hm && hm.hw && hm.hw['rt:' + id]; if (h && h.n > rtn) rtn = h.n; }   // (rated games played before a rating reset still count)
+    const play = (r.dl ? r.dl.days : 0) + rtn + r.p3.n;
     parts.push(Math.min(1, play / 30));
     r.pct = Math.round(100 * parts.reduce((a, b) => a + b, 0) / parts.length);
     r.touched = !!((r.pz || 0) + (r.ls || 0) + (r.op || 0) + play || r.ru);
@@ -509,7 +510,10 @@
         lv.filter(([v], i) => v > 0 && !lv.slice(i + 1).some(([u]) => u === v)).forEach(([v, tier]) => add(id, 'pv', v, tier, r.p3.best >= v ? 1 : 0, 1));
       }
       if (g.tags.includes('rated')) {
-        const rt = r.rt || { n: 0, w: 0, r: 0, placed: false };
+        // high-water marks (2026-12-09): a rating reset (shared/placement.js) keeps the achievements — and so the coins — already earned
+        const rt0 = r.rt || { n: 0, w: 0, r: 0, placed: false }, hk = 'rt:' + id, hr = HW[hk] || (HW[hk] = { n: 0, w: 0, r: 0, pl: 0 });
+        [['n', rt0.n], ['w', rt0.w], ['r', rt0.r], ['pl', rt0.placed ? 1 : 0]].forEach(([k, v]) => { if ((v || 0) > (hr[k] || 0)) { hr[k] = v; hwCh = true; } });
+        const rt = { n: hr.n, w: hr.w, r: hr.r, placed: !!hr.pl };
         add(id, 'pl', null, 0, rt.placed ? 1 : 0, 1);
         steps(id, 'rn', rt.n, [[10, 0], [50, 1]]);
         steps(id, 'rw', rt.w, [[1, 0], [10, 1], [50, 2], [100, 3]]);

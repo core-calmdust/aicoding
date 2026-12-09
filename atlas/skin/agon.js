@@ -4,8 +4,8 @@
    lessons, openings, puzzles, review / analysis, the coach…). This file:
      • draws one of six 3D boards with one of six sets of pieces (atlas/models/agon.js; Table3D.BOARDS / PIECES.agon), picked
        in the new-game dialog's design tab (「3D盤」「3D駒」, 2026-12-10): the 1842 London parlour board, the American folk-art
-       panel, pietra dura, Tunbridge ware, malachite & ormolu, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
-       mosaic, ormolu & malachite, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
+       panel, pietra dura, Tunbridge ware, Boulle marquetry, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
+       mosaic, tortoiseshell & brass, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
        The camera is aligned to the DOM board, which stays on top (transparent) for taps, the targets,
        the red "to relocate" rings, arrows, hints and labels; the side plates sit above / below the slab
      • mirrors the page's pieces (syncPieces / animateMove) into turned discs and hexagonal queens:
@@ -21,9 +21,10 @@
   const boardDom = document.getElementById('board'), piecesDom = document.getElementById('pieces'), de = document.documentElement;
   const LK = 'atlas-agon-look';
   const LOOKS = A3.LOOKS || ['victorian', 'folk'];
-  let look = 'victorian'; try { const v = localStorage.getItem(LK); if (LOOKS.includes(v) || v === '2d') look = v; } catch (e) {}
+  const OLD = { malachite: 'boulle' };   // (2026-12-10: the malachite board became Boulle the same day)
+  let look = 'victorian'; try { const v = OLD[localStorage.getItem(LK)] || localStorage.getItem(LK); if (LOOKS.includes(v) || v === '2d') look = v; } catch (e) {}
   let last3 = look === '2d' ? 'victorian' : look;
-  try { const v = localStorage.getItem(LK + '3'); if (LOOKS.includes(v)) last3 = look === '2d' ? v : look; } catch (e) {}
+  try { const v = OLD[localStorage.getItem(LK + '3')] || localStorage.getItem(LK + '3'); if (LOOKS.includes(v)) last3 = look === '2d' ? v : look; } catch (e) {}
   let root = A3.board(last3), U = root.userData, Y = U.top;
 
   /* ---------- page: the DOM board's pictures become invisible (taps, rings and marks stay) ---------- */

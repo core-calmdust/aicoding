@@ -330,6 +330,7 @@ function renderNew() {
   $$('#segModeB button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.mode));
   $('#fLevel').classList.toggle('hidden', d.mode !== 'ai'); $('#lvRange').max = E.LV_MAX; $('#lvRange').value = d.lv; $('#lvName').textContent = lvName(d.lv);
   $('#fRated').classList.toggle('hidden', !rated); $('#rtNote').textContent = t('rt.d') + ' ' + t('rt.rate', { r: rtLoad().r });
+  $('#rtRs').innerHTML = rated && window.Placement ? Placement.resetBtn({ key: RT_STORE, start: 1000, after: renderNew, live: () => !!(G && G.rated && !G.over && !puzzle) }) : '';   // (レートのリセット 2026-12-09)
   $('#swColor').innerHTML = [3, 0, 1, 2].map(k => `<button data-v="${k}" class="${k === d.color ? 'sel' : ''}" title="${esc(t('c.' + k))}"><i style="background:${B.COL[k]}"></i><span>${esc(t('c.' + k))}</span></button>`).join('');
   $('#fColor').classList.toggle('hidden', rated);
   $('#fAlly').classList.toggle('hidden', d.mode !== 'ai' || !R.team);

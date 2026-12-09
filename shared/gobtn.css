@@ -71,22 +71,22 @@ html:not(.atlas-skin):not([data-ui=meadow]) .ck-rec .ck-rb.r-def:not(#_):not(#_)
 html:not(.atlas-skin):not([data-ui=meadow]) .ck-rec .ck-rb.r-mate:not(#_):not(#_):not(#_){background:color-mix(in srgb,rgb(230,100,85) 24%,transparent);border-color:color-mix(in srgb,rgb(255,140,125) 55%,transparent);color:var(--text,ivory)}
 /* ---- 主ボタンと対になる副ボタン（閉じる・キャンセル・いいえ・前へ …、2026-12-05）：同じ作りで控えめに
    角丸11px・面なし・同系色の薄い縁・字間 .08em。ホバーで縁と文字が少し明るく。
-   注意（.warn）・トグル（.tg）・正誤（.ok/.ng）は色を変えず、形だけ揃える。 */
+   注意（.warn）・トグル（.tg）・正誤（.ok/.ng）は色を変えず、形だけ揃える。取り消せない操作の決定（投了の .rsg-btns .yes・レートのリセットの .pl-btns .dng）は赤のまま。 */
 html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary),.lesson-actions button:not(.go),.dk-btn:not(.go),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
-  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_){
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri,.dng),.cb-t:not(.go)):not(#_):not(#_){
   border-radius:11px;letter-spacing:.08em;box-shadow:none;filter:none;text-shadow:none;background-image:none
 }
 html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
-  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_){
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri,.dng),.cb-t:not(.go)):not(#_):not(#_){
   background-color:transparent;color:var(--gob-sub);border:1px solid var(--gob-rim2)
 }
 @media (hover:hover){
   html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
-    .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_):hover:not(:disabled){
+    .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri,.dng),.cb-t:not(.go)):not(#_):not(#_):hover:not(:disabled){
     color:var(--gob-ink);border-color:var(--gob-rim2-h);background-color:color-mix(in srgb,var(--gob-rim2) 22%,transparent)
   }
 }
 html:not(.atlas-skin):not([data-ui=meadow]) :is(.mbtn:not(.go,.primary,.warn,.ok,.ng),.lesson-actions button:not(.go),.dk-btn:not(.go,.warn,.tg),.ol-offer button:not(.go),.pz-actions button:not(.go),.sbtn:not(.go),
-  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri),.cb-t:not(.go)):not(#_):not(#_):active:not(:disabled){
+  .rt-bar button:not(.go),.rt-nav button:not(.go),.rt-finish button:not(.go),.rsg-btns button:not(.yes),.pl-btns button:not(.pri,.dng),.cb-t:not(.go)):not(#_):not(#_):active:not(:disabled){
   background-color:color-mix(in srgb,var(--gob-rim2) 12%,transparent);transform:translateY(1px)
 }

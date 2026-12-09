@@ -238,6 +238,7 @@ function renderNew() {
   $('#fPlayers').classList.toggle('hidden', rated);
   $('#fLevel').classList.toggle('hidden', d.mode !== 'ai'); $('#lvRange').max = E.LV_MAX; $('#lvRange').value = d.lv; $('#lvName').textContent = lvName(d.lv);
   $('#fRated').classList.toggle('hidden', !rated); $('#rtNote').textContent = t('rt.d') + ' ' + t('rt.rate', { r: rtLoad().r });
+  $('#rtRs').innerHTML = rated && window.Placement ? Placement.resetBtn({ key: RT_STORE, start: 1000, noPl: true, after: renderNew, live: () => !!(G && G.rated && !G.over && !puzzle) }) : '';   // (レートのリセット 2026-12-09)
   const pts = E.SEATS[d.n]; if (pts.indexOf(d.color) < 0) d.color = pts[0];
   $('#swColor').innerHTML = pts.map(k => `<button data-v="${k}" class="${k === d.color ? 'sel' : ''}" title="${esc(t('c.' + k))}"><i style="background:${B.COL[k]}"></i></button>`).join('');
   $('#fColor').classList.toggle('hidden', d.mode !== 'ai');

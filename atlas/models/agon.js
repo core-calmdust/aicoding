@@ -16,15 +16,16 @@
                   fillets, hardstone flower sprays; an ebony frame with a gilt bead
      'tunbridge'  Tunbridge Wells, 1840s: rosewood, parquetry cells of English woods, holly / ebony stringing, a tessellated mosaic
                   border of roses (end-grain tesserae) and a mosaic rose on the throne
-     'malachite'  St Petersburg, 19th c.: Russian-mosaic malachite with rhodonite rings and a lapis throne, a gilt-bronze laurel
-                  band, palmettes and a beaded rim; gilt bun feet
+     'boulle'     Paris, Louis XIV: Boulle marquetry — red tortoiseshell and engraved brass cut together, brass fleurons in the
+                  shell cells and shell fleurons in the brass ones, pewter stringing, Bérain rinceaux and lambrequins on the
+                  margin, a brass sunburst on the throne; brass bun feet
      'guilloche'  a court jeweller's, c. 1900: translucent enamel over engine-turned gold (royal blue / oyster rings), a ruby throne
                   with rose-cut diamonds, seed pearls round the field, chased-gold wreaths; gold ball feet
    (agon/tools/gen_art_lux.py: img/3d-<look>-c|n|r.webp, the sides 3d-<look>-s|sn|sr.webp)
    Sets: 'bone' (bone / ebony, the Victorian board's), 'folk' (milk paint, the folk board's), and with faces from
    agon/tools/gen_art_lux_pc.py (img/3p-<set>-<1|2>-<g|q>-c|n|r.webp): 'onyx' (white / black onyx, a pietra dura flower, gold
-   crowns), 'mosaic' (holly / rosewood, a Tunbridge mosaic rose; mosaic crowns), 'ormolu' (gilt / patinated bronze, a malachite
-   cabochon, gilt crowns), 'enamel' (oyster / midnight-blue guilloché enamel in gold, seed pearls, gold crowns)
+   crowns), 'mosaic' (holly / rosewood, a Tunbridge mosaic rose; mosaic crowns), 'boulle' (White brass with a red-shell fleuron,
+   Black red shell with a brass fleuron: the two panels of one cut; brass crowns), 'enamel' (oyster / midnight-blue guilloché enamel in gold, seed pearls, gold crowns)
    Registers into Table3D:
      Table3D.MODELS.agon(live)   the Victorian board (+ a game in progress unless live)
      Table3D.agon = { board(look), piece(set, kind), LOOKS, SETS, B, R }
@@ -38,12 +39,12 @@
   const SZ = v => Math.round(v * (X.texScale ? X.texScale() : 1));
   const LO = () => !!(X.coarse || X.lite);
   const B = 12.8, R = .42, QR = .46, GH = .15, QH = .19;
-  const LOOKS = ['victorian', 'folk', 'pietra', 'tunbridge', 'malachite', 'guilloche'], SETS = ['bone', 'folk', 'onyx', 'mosaic', 'ormolu', 'enamel'];
+  const LOOKS = ['victorian', 'folk', 'pietra', 'tunbridge', 'boulle', 'guilloche'], SETS = ['bone', 'folk', 'onyx', 'mosaic', 'boulle', 'enamel'];
   const lookOk = k => LOOKS.includes(k) ? k : 'victorian', setOk = k => SETS.includes(k) ? k : 'bone';
   // the slab of each board: thickness, the bevel of its edge, the corner radius, the feet under it (0: none)
-  const SLAB = { victorian: [.5, .11, .18, 0], folk: [.6, .05, 0, 0], pietra: [.62, .1, .14, 0], tunbridge: [.5, .1, .2, 0], malachite: [.5, .07, .26, .2], guilloche: [.42, .06, .3, .18] };
+  const SLAB = { victorian: [.5, .11, .18, 0], folk: [.6, .05, 0, 0], pietra: [.62, .1, .14, 0], tunbridge: [.5, .1, .2, 0], boulle: [.5, .07, .26, .2], guilloche: [.42, .06, .3, .18] };
   // the set a board brings when no set was ever picked (the first two boards had their own pieces)
-  const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', tunbridge: 'mosaic', malachite: 'ormolu', guilloche: 'enamel' };
+  const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', tunbridge: 'mosaic', boulle: 'boulle', guilloche: 'enamel' };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.agon; if (P) return P.get(); } catch (e) {} return SET_OF[look] || 'bone'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../agon/img/', s).href; } catch (e) {} return '../agon/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
@@ -63,7 +64,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=5`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
@@ -171,13 +172,13 @@
   function sideMaps(look) {
     if (smaps[look]) return smaps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=2`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
     return (smaps[look] = { c: ld('s', true), n: ld('sn'), r: ld('sr') });
   }
-  // feet: gilt-bronze buns (malachite) / gold balls on a collar (guilloche)
+  // feet: brass buns (boulle) / gold balls on a collar (guilloche)
   function footGeo(look, h) {
     const key = gkey('foot-' + look); if (geos[key]) return geos[key];
-    const TT = T(), p = look === 'malachite'
+    const TT = T(), p = look === 'boulle'
       ? [[0, 0], [.2, 0], [.27, .03], [.3, .08], [.28, .13], [.22, .16], [.24, .175], [.3, .19], [.3, h]]
       : [[0, 0], [.08, .004], [.15, .03], [.18, .07], [.17, .11], [.12, .14], [.15, .155], [.22, .165], [.22, h]];
     const g = new TT.LatheGeometry(p.map(([a, b]) => new TT.Vector2(a, b)), LO() ? 16 : 28); if (X.share) X.share(g); return (geos[key] = g);
@@ -186,7 +187,7 @@
     look = lookOk(look);
     const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk', old = look === 'folk' || look === 'victorian';
     const { topG, sideG, TH } = slabGeos(look), FH = SLAB[look][3];
-    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], malachite: [1.0, .45, .08, 1.2], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
+    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], boulle: [.9, 1.0, .03, 1.35], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
     const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff },
       old ? { normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), envMapIntensity: folk ? .7 : 1.15 } : { normalScale: new TT.Vector2(TOP[look][0], TOP[look][0]), envMapIntensity: TOP[look][3], clearcoat: TOP[look][1], clearcoatRoughness: TOP[look][2] },
       folk || !old ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
@@ -198,7 +199,7 @@
     top.position.y = side.position.y = FH;
     g.add(top, side);
     if (FH) {
-      const fm = mat('foot-' + look, () => phys({ color: look === 'malachite' ? '#d9b260' : '#e8c878', roughness: .3, metalness: 1, envMapIntensity: 1.2 })), o = B / 2 - .55;
+      const fm = mat('foot-' + look, () => phys({ color: look === 'boulle' ? '#dcb760' : '#e8c878', roughness: .3, metalness: 1, envMapIntensity: 1.2 })), o = B / 2 - .55;
       for (const [x, z] of [[-o, -o], [o, -o], [-o, o], [o, o]]) { const f = new TT.Mesh(footGeo(look, FH + .02), fm); f.position.set(x, 0, z); f.castShadow = true; f.receiveShadow = true; g.add(f); }
     }
     g.userData = { look, B, top: FH + TH + .002, pt: (x, y) => [x, y], piece: kind => piece(curSet(look), kind) };
@@ -289,7 +290,7 @@
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
-    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=3', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
     return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
   // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
@@ -299,6 +300,18 @@
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const u = x / W, v = y / H, w = NZ(u * 4, v * 3, 3) * 2.2, t = Math.pow(.5 + .5 * Math.sin((v * 9 + w) * Math.PI), 3) * k + NZ(u * 20, v * 20, 2) * .15;
         const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = a[c] + (b[c] - a[c]) * Math.min(1, t); d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    });
+  }
+  // red tortoiseshell (the Boulle set's Black bodies): dark brown mottling over clear red-amber pools
+  function shellTex(key) {
+    return X.canvasTex(key, SZ(256), SZ(256), (g, W, H) => {
+      const img = g.createImageData(W, H), d = img.data, dk = [24, 7, 4], rd = [196, 74, 28];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const u = x / W, v = y / H, a = NZ(u * 5 + 7, v * 3 + 3, 4) + .35 * NZ(u * 16, v * 16, 2), f = NZ(u * 40 + 50, v * 40, 2);
+        let c = Math.min(1, Math.max(0, (a - .5) / .22)); c = c * c * (3 - 2 * c) * (f > .7 ? .3 : 1);
+        const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) d[i + k] = dk[k] + (rd[k] - dk[k]) * c; d[i + 3] = 255;
       }
       g.putImageData(img, 0, 0);
     });
@@ -316,12 +329,12 @@
           : { map: bandTex('agOnyx2', [10, 10, 12], [34, 32, 38], .8), color: 0xffffff, roughness: .1, metalness: 0, clearcoat: .9, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
         mosaic: () => phys(L1 ? { map: grainTex('agHolly', [242, 236, 222], [222, 212, 190], 1.6), color: 0xffffff, roughness: .32, metalness: 0, clearcoat: .45, clearcoatRoughness: .2, envMapIntensity: 1.0 }
           : { map: grainTex('agRosewood', [70, 28, 18], [28, 10, 6], 2.0), color: 0xffffff, roughness: .3, metalness: 0, clearcoat: .55, clearcoatRoughness: .18, envMapIntensity: 1.05 }),
-        ormolu: () => phys(L1 ? { color: '#dcb35a', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { color: '#3a2a1e', roughness: .42, metalness: .6, envMapIntensity: 1.1 }),
+        boulle: () => phys(L1 ? { color: '#dcb760', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { map: shellTex('agShell'), color: 0xffffff, roughness: .14, metalness: 0, clearcoat: .9, clearcoatRoughness: .06, envMapIntensity: 1.15 }),
         enamel: () => phys({ color: '#e4c072', roughness: .2, metalness: 1, envMapIntensity: 1.3 }),
       };
       const body = mat(set + 'B' + side, BODY[set]);
       const face = q => mat(set + 'F' + side + q, () => { const f = faceMaps(set, side, q); const m = phys({ map: f.c, normalMap: f.n, normalScale: new TT.Vector2(.8, .8), roughnessMap: f.r, metalnessMap: f.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.2, clearcoat: set === 'enamel' || set === 'onyx' ? .8 : .2, clearcoatRoughness: .05 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; });
-      const crown = set === 'mosaic' ? null : mat('crownG' + set, () => phys({ color: set === 'enamel' ? '#f0cf7a' : '#e2bb62', roughness: .22, metalness: 1, envMapIntensity: 1.35 }));
+      const crown = set === 'mosaic' ? null : mat('crownG' + set, () => phys({ color: set === 'enamel' ? '#f0cf7a' : set === 'boulle' ? '#dcb760' : '#e2bb62', roughness: .22, metalness: 1, envMapIntensity: 1.35 }));
       return { body, face, crown };
     }
     const bone = () => phys({ map: grainTex('agBone', [233, 222, 196], [204, 188, 156], 2.2), color: 0xffffff, roughness: .36, metalness: 0, clearcoat: .35, clearcoatRoughness: .3, envMapIntensity: 1.05 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=9">
+<link rel="stylesheet" href="../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#2a2348;--gob-face:#3f3d50;--gob-face-h:#48465b;--gob-face-a:#373546;--gob-face-d:#32313f;--gob-rim:#5b5871;--gob-rim-h:#75718f;--gob-rim-d:#565176;--gob-rim2:#5b5483;--gob-rim2-h:#8179b1;--gob-ink:#f0ebe2;--gob-sub:#d8cfd0;--gob-ink-d:#7b7798}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #2a2348 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
 <script src="../shared/latinfs.js?v=2l14"></script>
 <script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
@@ -595,8 +595,8 @@ body:is(.in-lesson,.in-puzzle) .side > :is(.lesson-card,.puzzle-card){order:-1}
 <script src="house.js?v=7"></script>
 <script src="app.js?v=27-olt-nl"></script>
 <script src="review.js?v=3-mt"></script>
-<script src="../shared/placement.js?v=1l14"></script>
-<script src="rated.js?v=3"></script>
+<script src="../shared/placement.js?v=2rs"></script>
+<script src="rated.js?v=3-rs1"></script>
 <script src="tour.js?v=2-nl"></script>
 <script src="../shared/luxintro.js?v=3"></script><script src="app-learn.js?v=5-lx1-nl"></script>
 <script src="firebase-config.js?v=1"></script>
@@ -607,9 +607,9 @@ body:is(.in-lesson,.in-puzzle) .side > :is(.lesson-card,.puzzle-card){order:-1}
 <script src="../shared/cardbar.js?v=16l14"></script>
 <script src="../shared/ngtabs.js?v=38"></script>
 <script src="../shared/nglux.js?v=24l16"></script><script src="../shared/ngdisp.js?v=1-nd1"></script>
-<script src="../shared/atlas.js?v=20261209ir1" defer></script>
+<script src="../shared/atlas.js?v=20261209rs1" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=4l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261209pr1" defer></script>
+<script src="../shared/atlas-account.js?v=20261209rs1" defer></script>
 <script src="../shared/langsel.js?v=2l14" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>
 <!-- World Board Game Atlas portal skin: ludo/?skin=atlas — the 3D board (atlas/models/ludo.js + atlas/skin/ludo.js), the SVG board stays on top for taps (all features kept) -->
@@ -621,7 +621,7 @@ body:is(.in-lesson,.in-puzzle) .side > :is(.lesson-card,.puzzle-card){order:-1}
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=148')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/ludo.js?v=11')).then(() => load('../atlas/skin/ludo.js?v=13'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=152')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/ludo.js?v=11')).then(() => load('../atlas/skin/ludo.js?v=13'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
