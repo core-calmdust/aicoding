@@ -1659,3 +1659,7 @@ body.hskon .card,body.hskon .lv,body.hskon .stt{background-color:color-mix(in sr
 .hsk-try .btn{flex:none;white-space:nowrap}
 @media (max-width:760px){.hsk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hsk-try{bottom:calc(var(--tbH) + 12px)}}
 #logo.bump>svg{animation:lgBump .6s cubic-bezier(.3,1.6,.5,1)}@keyframes lgBump{40%{transform:scale(1.25) rotate(-6deg)}}
+/* the subtitle beside the name (2026-12-09 「ブラックホール探索パズル」, as プリズマティカ): small and quiet; on a narrow phone it goes */
+.logo .lgsub{align-self:flex-end;margin-bottom:.32em;font-size:max(11px,.36em);font-weight:700;letter-spacing:.06em;color:var(--mute);white-space:nowrap}
+@media (max-width:420px){.logo .lgsub{display:none}}
+.logo.nosub .lgsub{display:none}

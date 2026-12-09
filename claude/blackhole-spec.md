@@ -6,6 +6,7 @@ URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA �
 - 2026-12-09 ユーザー指示で「ブラックホールさがし」から「ヴォイドスコープ」に改名。14言語：ja ヴォイドスコープ・en/es/fr/pt/de/tr/id Voidscope・zh 虚空镜・zh-TW 虛空鏡・ko 보이드스코프・ru Войдскоп・hi वॉइडस्कोप・ar فويدسكوب。フォルダ名・保存キー（blackhole/・aicoding-blackhole）はそのまま。
 - 箱の中の玉を光線で探る推理ゲーム（1970年代にイギリスで考案）の仕組みだけを借り、名前・絵柄はオリジナル。元のゲームの商品名は使わない。
 - ja ヴォイドスコープ／en Voidscope／zh 虚空镜／zh-TW 虛空鏡／ko 보이드스코프／es Voidscope／fr Voidscope／pt Voidscope／de Voidscope／hi वॉइडस्कोप／ar فويدسكوب／ru Войдскоп／id Voidscope／tr Voidscope。
+- サブタイトル（i18n `sub`、2026-12-09）：ja ブラックホール探索パズル／en Black hole hunting puzzle ほか14言語。プリズマティカと同じ形で、ページの `<title>` は「名前 — サブタイトル」、ロゴの右に小さく（幅420px以下では隠す）。トップの絵にも2行で入れる。
 
 ## ルール（engine.js、DOMなし・node と共用）
 - W×H の箱に n 個のブラックホール（穴）。縁の灯り（ポート）から光を送る。ポートの番号は時計回り：上（左→右）、右（上→下）、下（右→左）、左（下→上）。
