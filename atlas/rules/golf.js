@@ -90,6 +90,8 @@
     const GEO = { dot: new TH.SphereGeometry(1, 8, 6), ring: new TH.TorusGeometry(1, .07, 6, 40), bar: new TH.BoxGeometry(1, 1, 1), cone: new TH.ConeGeometry(1, 2, 12) };
     GEO.ring.rotateX(Math.PI / 2); GEO.cone.rotateX(Math.PI / 2);
     function clearGuides() { while (gd.children.length) gd.remove(gd.children[0]); kick(80); }
+    // the aim arrow: the glowing one, as in the game (atlas/games/aimglow.js; sizes as atlas/games/golf.js)
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const [a, c] = U.xz(x, y); return [a, U.wy(E.ground(h, bx, by) + .2), c]; }, u: () => E.BR * 1.12 / .4 * 2, kick, xray: true, dark: .55 });
     const club = () => P().kind === 'putt' ? 'p' : 's';   // (the tour keeps to the iron and the putter)
     function guides(aim) {
       clearGuides(); if (!aims() || played || busy) return;
@@ -99,10 +101,7 @@
         const stopAt = club() === 's' ? Math.min(n, Math.ceil(((sim.events.find(e => e.k !== 'item') || { t: 99 }).t) * 60) + 1) : Math.round(n * .6);
         let acc = 0, px = F[0], py = F[1];
         for (let i = 1; i < stopAt; i++) { const x = F[i * 3], y = F[i * 3 + 1], z = F[i * 3 + 2]; acc += Math.hypot(x - px, y - py); px = x; py = y; if (acc < 3.2) continue; acc = 0; const d = new TH.Mesh(GEO.dot, z > E.ground(h, x, y) + .3 ? MAT.air : MAT.dot), ww = W3(x, y, z); d.position.set(ww[0], ww[1] + E.BR * U.K, ww[2]); d.scale.setScalar(.4 * U.K); gd.add(d); }
-        const L0 = 3 + aim.pow * 12, [a0, c0] = U.xz(bx + Math.cos(aim.ang) * 1.6, by + Math.sin(aim.ang) * 1.6), [a1, c1] = U.xz(bx + Math.cos(aim.ang) * L0, by + Math.sin(aim.ang) * L0);
-        MAT.aim.color.setHSL(.33 - aim.pow * .33, .9, .55);
-        const bar = new TH.Mesh(GEO.bar, MAT.aim); bar.position.set((a0 + a1) / 2, w[1] + .2 * U.K, (c0 + c1) / 2); bar.scale.set(Math.hypot(a1 - a0, c1 - c0), .12 * U.K, .9 * U.K); bar.rotation.y = -aim.ang; gd.add(bar);
-        const cone = new TH.Mesh(GEO.cone, MAT.aim); cone.position.set(a1, w[1] + .2 * U.K, c1); cone.scale.setScalar(1.1 * U.K); cone.rotation.y = -aim.ang + Math.PI / 2; gd.add(cone);
+        const dx = Math.cos(aim.ang), dy = Math.sin(aim.ang); AIM.arrow({ x: bx + dx * 1.6, y: by + dy * 1.6, dx, dy, len: 1.4 + aim.pow * 12, p: aim.pow });
       }
       kick(120);
     }
@@ -258,7 +257,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); elG.removeEventListener('pointerdown', pd); document.removeEventListener('pointerdown', pdBall, true); removeEventListener('pointermove', pm, true); removeEventListener('pointerup', pu, true); removeEventListener('pointercancel', pu, true); elG.style.touchAction = prevTouch; document.removeEventListener('keydown', onKey, true); document.documentElement.classList.remove('hand-drag'); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); },
+      stop() { stopped = true; AIM.dispose(); clearInterval(typeT); timers.forEach(clearTimeout); elG.removeEventListener('pointerdown', pd); document.removeEventListener('pointerdown', pdBall, true); removeEventListener('pointermove', pm, true); removeEventListener('pointerup', pu, true); removeEventListener('pointercancel', pu, true); elG.style.touchAction = prevTouch; document.removeEventListener('keydown', onKey, true); document.documentElement.classList.remove('hand-drag'); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); },
       panel: el,
       _debug: { ballPx: () => { const w = W3(bx, by, E.ground(h, bx, by)); return T3.project(w[0], w[2], w[1]); }, step: () => step, played: () => played, go, ball: () => [bx, by], h: () => h, shoot: async (ang, pow, c) => { const sim = await shoot(assisted({ ang, pow, club: c || club() })); judge(sim); return sim.res; } },
     };

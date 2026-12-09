@@ -341,9 +341,9 @@
     const gd = new TH.Group(); board.add(gd);
     const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const basic = (c, o) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
-    const MAT = { arrow: basic(0xffffff, .95), path: basic(0xffffff, .85), ghost: basic(0xffffff, .9), hint: basic(0xff3d7f, .95), man: basic(0x3df59a, .95), base: basic(0x3df59a, .35), ring: basic(0xffd34d, .95) };
-    const GEO = { bar: new TH.BoxGeometry(1, .006, 1), ring: new TH.TorusGeometry(D.RS * K, .012, 6, 40), cone: new TH.ConeGeometry(.08, .2, 3) };
-    GEO.ring.rotateX(Math.PI / 2); GEO.cone.rotateX(Math.PI / 2);
+    const MAT = { path: basic(0xffffff, .85), ghost: basic(0xffffff, .9), hint: basic(0xff3d7f, .95), man: basic(0x3df59a, .95), base: basic(0x3df59a, .35), ring: basic(0xffd34d, .95) };
+    const GEO = { bar: new TH.BoxGeometry(1, .006, 1), ring: new TH.TorusGeometry(D.RS * K, .012, 6, 40) };
+    GEO.ring.rotateX(Math.PI / 2);
     function clearGuides() { while (gd.children.length) gd.remove(gd.children[0]); kick(100); }
     function bar(x0, y0, x1, y1, wid, mat, lift) {   // a flat strip from (x0, y0) to (x1, y1) in cm
       const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < .05) return null;
@@ -352,6 +352,9 @@
     }
     function dots(x0, y0, x1, y1, mat) { const len = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(len / 1.6); for (let i = 0; i < n; i++) { const a = (i + .15) / n, b = (i + .55) / n; bar(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, .32, mat); } }
     function ring(x, y, mat, s) { const m = new TH.Mesh(GEO.ring, mat), [a, b] = wx(x, y); m.position.set(a, Y + .035, b); m.scale.setScalar(s || 1); m.renderOrder = 4; gd.add(m); return m; }
+    // the aim arrow (2026-12-09 ユーザー: カーリングの矢印をはじく系のゲームにも): sized to the striker (a curling disc is 0.4 cells) and a little
+    // bolder (the whole board is in view), more on touch screens; drawn over the men, so its head shows where it meets them
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const [a, b] = wx(x, y); return [a, Y, b]; }, u: () => D.RS / .4 * (COARSE ? 1.35 : 1.2), kick, xray: true });
     function showGuides() {
       clearGuides();
       if (phase !== 'place' || !st || !human(st.turn)) return;
@@ -364,12 +367,8 @@
         dots(sx, by, tr.gx, tr.gy, mt);
         ring(tr.gx, tr.gy, mt);
         if (tr.man >= 0) { const m = st.pcs[tr.man]; bar(m.x, m.y, m.x + tr.ox * 9, m.y + tr.oy * 9, .5, MAT.man); }
-        if (drag && drag.kind === 'aim') {   // the power arrow out of the striker
-          const L0 = D.RS + 2 + aimPow * 18, ex = sx + Math.cos(ang) * L0, ey = by + Math.sin(ang) * L0;
-          const col = new TH.Color().setHSL(.33 - aimPow * .33, .9, .55); MAT.arrow.color.copy(col);
-          bar(sx + Math.cos(ang) * D.RS, by + Math.sin(ang) * D.RS, ex, ey, COARSE ? 1.5 : .9, MAT.arrow, .045);
-          const c = new TH.Mesh(GEO.cone, MAT.arrow), [a, b] = wx(ex, ey); c.position.set(a, Y + .05, b); c.rotation.y = -ang + Math.PI / 2; c.renderOrder = 5; gd.add(c);
-        }
+        if (drag && drag.kind === 'aim')   // the power arrow out of the striker: the glowing one (atlas/games/aimglow.js, as カーリングリバーシ)
+          AIM.arrow({ x: sx + Math.cos(ang) * D.RS * 1.02, y: by + Math.sin(ang) * D.RS * 1.02, dx: Math.cos(ang), dy: Math.sin(ang), len: 2 + aimPow * 18, p: aimPow });
       }
       if (!drag) { const r = ring(sx, by, MAT.ring, 1.18); r.userData.pulse = 1; }
       kick(120);
@@ -783,7 +782,7 @@
         document.removeEventListener('keydown', onKey); removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch;
         css.remove(); powEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(waveT); cancelAnimationFrame(flashRaf); flipBtn.remove(); viewBtn.remove(); document.removeEventListener('keydown', onFlipKey); if (T3.turn) T3.turn(null);
-        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
+        Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); AIM.dispose();
       },
       _debug: { st: () => st, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over, k: D.K || 1 } : null, shootRaw2: sh => { if (phase !== 'place') return false; stroke(sh); return true; }, shoot: (x, ang, pw) => { if (phase !== 'place') return false; sx = E.nearestFree(st, st.turn, x); stroke({ x: sx, ang, v: 40 + pw * (E.VMAX - 40) }); return true; }, setStriker: x => { moveStriker(x); showGuides(); }, at: (x, y) => { const [a, b] = wx(x, y); return T3.project(a, b, Y); }, striker: () => sx, pc: i => i === st.pcs.length ? striker : pcs[i] },
     };

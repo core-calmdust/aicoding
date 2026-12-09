@@ -238,10 +238,12 @@
     /* ---------- guides ---------- */
     const gd = new TH.Group(); board.add(gd);
     const basic = (c, o) => new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, depthWrite: false });
-    const MAT = { arrow: basic(0xffffff, .95), path: basic(0xffffff, .85), man: basic(0x3df59a, .95), base: basic(0x3df59a, .35), ring: basic(0xffd34d, .95), goal: basic(0xffd34d, .9) };
-    const GEO = { bar: new TH.BoxGeometry(1, .006, 1), ring: new TH.TorusGeometry(D.RD * K, .012, 6, 40), hole: new TH.TorusGeometry(D.RH * K * 1.9, .02, 6, 40), r15: new TH.TorusGeometry(D.R15 * K, .02, 6, 96), cone: new TH.ConeGeometry(.08, .2, 3) };
-    [GEO.ring, GEO.hole, GEO.r15].forEach(g => g.rotateX(Math.PI / 2)); GEO.cone.rotateX(Math.PI / 2);
+    const MAT = { path: basic(0xffffff, .85), man: basic(0x3df59a, .95), base: basic(0x3df59a, .35), ring: basic(0xffd34d, .95), goal: basic(0xffd34d, .9) };
+    const GEO = { bar: new TH.BoxGeometry(1, .006, 1), ring: new TH.TorusGeometry(D.RD * K, .012, 6, 40), hole: new TH.TorusGeometry(D.RH * K * 1.9, .02, 6, 40), r15: new TH.TorusGeometry(D.R15 * K, .02, 6, 96) };
+    [GEO.ring, GEO.hole, GEO.r15].forEach(g => g.rotateX(Math.PI / 2));
     function clearGuides() { while (gd.children.length) { const c = gd.children[0]; gd.remove(c); if (c.userData.own) c.geometry.dispose(); } kick(100); }
+    // the power arrow: the glowing one, as in the game (atlas/games/aimglow.js; atlas/games/crokinole.js has the same sizes)
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const [a, b] = wx(x, y); return [a, Y, b]; }, u: () => D.RD / .4 * (matchMedia('(pointer: coarse)').matches ? 1.35 : 1.2), kick, xray: true });
     function bar(x0, y0, x1, y1, wid, mat, lift) { const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < .05) return; const m = new TH.Mesh(GEO.bar, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2); m.position.set(a, Y + (lift || .03), b); m.scale.set(len * K, 1, wid * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = 4; gd.add(m); }
     function dots(x0, y0, x1, y1, mat) { const len = Math.hypot(x1 - x0, y1 - y0), n = Math.floor(len / 1.6); for (let i = 0; i < n; i++) { const a = (i + .15) / n, b = (i + .55) / n; bar(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, .32, mat); } }
     function ring(x, y, geo, mat, s, pul) { const m = new TH.Mesh(geo, mat), [a, b] = wx(x, y); m.position.set(a, Y + .035, b); m.scale.setScalar(s || 1); m.renderOrder = 4; m.userData.pulse = pul ? (s || 1) : 0; gd.add(m); return m; }
@@ -261,10 +263,7 @@
             const y0 = by(sx), tr = E.aimTrace(st, 0, sx, aimAng);
             dots(sx, y0, tr.gx, tr.gy, MAT.path); ring(tr.gx, tr.gy, GEO.ring, MAT.path);
             if (tr.man >= 0) { const m = st.pcs[tr.man]; bar(m.x, m.y, m.x + tr.ox * 9, m.y + tr.oy * 9, .5, MAT.man); }
-            const L0 = D.RD + 2 + aimPow * 18, ex = sx + Math.cos(aimAng) * L0, ey = y0 + Math.sin(aimAng) * L0;
-            MAT.arrow.color.setHSL(.33 - aimPow * .33, .9, .55);
-            bar(sx + Math.cos(aimAng) * D.RD, y0 + Math.sin(aimAng) * D.RD, ex, ey, .9, MAT.arrow, .045);
-            const c = new TH.Mesh(GEO.cone, MAT.arrow), [a, b] = wx(ex, ey); c.position.set(a, Y + .05, b); c.rotation.y = -aimAng + Math.PI / 2; c.renderOrder = 5; gd.add(c);
+            AIM.arrow({ x: sx + Math.cos(aimAng) * D.RD * 1.02, y: y0 + Math.sin(aimAng) * D.RD * 1.02, dx: Math.cos(aimAng), dy: Math.sin(aimAng), len: 2 + aimPow * 18, p: aimPow });
           } else ring(sx, by(sx), GEO.ring, MAT.ring, 1.25, true);
         }
       }
@@ -458,7 +457,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); if (hand) hand.stop(); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); },
+      stop() { stopped = true; AIM.dispose(); clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); if (hand) hand.stop(); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); },
       panel: el,
       _debug: { step: () => step, played: () => played, go, st: () => st, at: (x, y) => { const [a, b] = wx(x, y); return T3.project(a, b, Y); }, sx: () => sx, shoot: async (ang, pw) => shotDone(await shoot(assisted({ x: sx, ang, v: vOf(pw) }))), by },
     };
