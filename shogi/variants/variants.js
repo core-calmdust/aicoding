@@ -35,7 +35,7 @@ function randomStart(seed) {
 const startOf = (v, seed) => v === 'random' ? randomStart(seed !== undefined ? seed : (typeof settings !== 'undefined' ? settings.rseed : '')) : START[v];
 // the variant's engine ('' = the page's own: 本将棋 and ランダム将棋)
 const eng = v => (v && v !== 'random' && START[v]) ? v : '';
-const MODES = ['ai', 'pvp', 'watch', 'rated'];   // modes a variant can be played in (rated: each variant its own rating, 2026-11-12)
+const MODES = ['ai', 'pvp', 'watch', 'rated'];   // modes a variant can be played in (rated: since 2026-12-10 one rating for every variant)
 
 // ---------------------------------------------------------------- texts (10 languages)
 const TX = {

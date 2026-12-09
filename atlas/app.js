@@ -342,10 +342,12 @@
       <text x="${pts[bi][0].toFixed(1)}" y="${(pts[bi][1] - 11).toFixed(1)}" text-anchor="middle" class="bst">👑 ${hi0}</text></svg>`;
   }
   function rtHtml(g, S, vsw) {   // the レート戦 page: the rating, its curve and the rated games
-    const C = RTG[g.id], H = S.hist.slice(-40), ol = recRtVar ? [] : recLoad(g.id).filter(r => r && r.res && r.mode === 'online');
+    const C = RTG[g.id], H = S.hist.filter(h => !h.fo).slice(-40), ol = recRtVar ? [] : recLoad(g.id).filter(r => r && r.res && r.mode === 'online');
     if (!S.n && !ol.length) return vsw + `<div class="rempty card"><span>📈</span><p>${esc(t('rec.none'))}</p></div>`;
     const res = h => h.s === 1 ? 'w' : h.s === 0 ? 'l' : 'd';
-    const rows = S.hist.slice().reverse().map(h => ({ t: h.t, h: `<div class="rr">${recChip(res(h))}<span class="ro2"><b>AI Lv.${h.lv + C.off}</b><small>${esc(['R' + h.or, h.why || ''].filter(Boolean).join(' · '))}</small></span><span class="rm"><b class="rtd ${h.d >= 0 ? 'up' : 'dn'}">${h.d >= 0 ? '+' : '−'}${Math.abs(h.d)}</b><small>${h.via === '3d' ? '🎲 ' : ''}${recDt(h.t)}</small></span></div>` }))
+    // (one rating for every 種目, 2026-12-10: each game says which 種目 it was — a variant, カーリングリバーシ's 'k<n>', or a rule)
+    const AD = window.Atlas3D && Atlas3D[g.id], vnm = v => { if (!v || !AD) return ''; try { if (AD.variants && AD.variants.list.includes(v)) return AD.variants.name(v, lang); const k = /^k(\d+)$/.exec(v); if (k && AD.sizeName) return AD.sizeName(+k[1], lang); if (AD.rule && AD.rule.list && AD.rule.list.includes(v)) return AD.rule.name(v, lang); } catch (e) {} return ''; };
+    const rows = S.hist.slice().reverse().map(h => ({ t: h.t, h: `<div class="rr">${recChip(res(h))}<span class="ro2"><b>AI Lv.${h.lv + C.off}</b><small>${esc([vnm(h.v), 'R' + h.or, h.why || ''].filter(Boolean).join(' · '))}</small></span><span class="rm"><b class="rtd ${h.d >= 0 ? 'up' : 'dn'}">${h.d >= 0 ? '+' : '−'}${Math.abs(h.d)}</b><small>${h.via === '3d' ? '🎲 ' : ''}${recDt(h.t)}</small></span></div>` }))
       .concat(ol.slice().reverse().map(r => ({ t: r.t, h: `<div class="rr">${recChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc(t('bv.online'))}</small></span><span class="rm"><small>${recDt(r.t)}</small></span></div>` })))
       .sort((a, b) => (b.t || 0) - (a.t || 0)).map(x => x.h);
     return vsw + `${H.length > 1 ? `<section class="card rchart rtc"><h4>${esc(t('bv.m.rated'))}<em>${H.length > 1 ? esc(t('rec.games', { n: H.length })) : ''}</em></h4>${rtCurve(H, '#3b93ea')}</section>` : ''}
@@ -405,9 +407,9 @@
     // もうすぐ達成 (2026-12-01): the game's three nearest to done among those begun, one per series (3D盤で10勝 — not 10 · 50 · 100 together), above the full list
     const nk = new Set(), near = achs.filter(a => !a.done && a.have > 0).sort((a, b) => (b.have / b.need) - (a.have / a.need)).filter(a => !nk.has(a.key) && nk.add(a.key)).slice(0, 3);
     // the rating (its own page): the variants that have one
-    const RV = rtOn && window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].variants, rvks = RV ? RV.list.filter(v => { try { return !v || localStorage.getItem(rtKey(g.id, v)); } catch (e) { return !v; } }) : [''];
+    const RV = rtOn && window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].variants, rvks = [''];   // (one rating for every 種目, 2026-12-10: no 種目 switch)
     if (rtOn && !rvks.includes(recRtVar)) recRtVar = '';
-    const S = rtOn ? rtLoadG(g.id, recRtVar) : null, sBest = S && S.hist.length ? Math.max(S.r, ...S.hist.map(h => h.r)) : S ? S.r : 0;
+    const S = rtOn ? rtLoadG(g.id, recRtVar) : null, sBest = S && S.hist.length ? Math.max(S.r, ...S.hist.filter(h => !h.fo).map(h => h.r)) : S ? S.r : 0;   // (fo: an old 種目 rating folded in — not this rating's)
     // the pages, at the side (PC) / along the top (phones): each with its own colour and a line of what it holds
     const allN = cnt(all), allWr = allN.w + allN.l ? Math.round(allN.w / (allN.w + allN.l) * 100) : 0;
     const tabs = [['rec', '🏆', t('rec.title'), versus, all.length ? `${allN.w}${t('rec.w')} ${allN.l}${t('rec.l')}` : '—', all.length ? allWr : -1],
@@ -1555,7 +1557,7 @@
     bt.onclick = () => {
       try { SFX.tap && SFX.tap(); } catch (x) {}
       const cur = bt.dataset.v || '', sh = document.createElement('div'); sh.className = 'lvsheet vsheet';
-      const rtTab = $('bvMode') && $('bvMode').dataset.v === 'rated' && RTG[g.id];   // (レート戦: each variant's rating on its card)
+      const rtTab = false;   // (レート戦: each variant's rating on its card — gone 2026-12-10, one rating for every 種目)
       sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(V.label(lang))}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${(V.groups ? V.groups(lang) : [['', V.list]]).map(([gn, vs]) => `${gn ? `<div class="vgh">${esc(gn)}</div>` : ''}<div class="lvs-l vgrid">${vs.map(v => { const [W, H] = V.dims(v);
         return `<button type="button" role="option" data-v="${esc(v)}" class="vcard${v === cur ? ' on' : ''}">${vSvg(ad, v, 'vsvg')}<span class="vtx"><span class="vnm">${esc(V.name(v, lang))}</span><em>${W}×${H}</em></span>${rtTab ? `<span class="vrt">${esc(rtNowTxt(g.id, v))}</span>` : ''}<small>${esc(V.desc(v, lang))}</small></button>`; }).join('')}</div>`).join('')}</div></div>`;   // (grouped as in the full game: 本将棋系 · マイクロ系 · 異種遊戯)
       document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
@@ -1689,7 +1691,7 @@
           // (online レート戦 of an ad.olKind game — カーリングリバーシ 2026-12-09 ユーザー「オンラインは種目のところをグレーアウトして『ランダムです』」: the 種目 is drawn per game)
           const olk = !!(ad && ad.olKind && m === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online'), kp = kr.querySelector('.kpick');
           kr.classList.toggle('kolr', olk);
-          if (kp) { kp.disabled = olk; if (olk) kp.innerHTML = `<span class="vico kart kdice">${KDICE}</span><span>${esc(ad.olKind(lang))}</span><i>▾</i>`; else if (kp._paint) kp._paint(); } } }   // (ad.rtKinds — カーリングリバーシ 2026-12-09 user 「レート戦でも種目を選べるように」: the 種目 row in レート戦 against the AI too, each 種目 its own rating)   // (種目 first: not for puzzles / lessons, nor rated games — their rule set is fixed: tafl Copenhagen, ur Finkel …)   // (online games too: every variant, 2026-11-12)
+          if (kp) { kp.disabled = olk; if (olk) kp.innerHTML = `<span class="vico kart kdice">${KDICE}</span><span>${esc(ad.olKind(lang))}</span><i>▾</i>`; else if (kp._paint) kp._paint(); } } }   // (ad.rtKinds — カーリングリバーシ 2026-12-09 user 「レート戦でも種目を選べるように」: the 種目 row in レート戦 against the AI too; one rating for every 種目 since 2026-12-10)   // (種目 first: not for puzzles / lessons, nor rated games — their rule set is fixed: tafl Copenhagen, ur Finkel …)   // (online games too: every variant, 2026-11-12)
         if (rtNowHook) rtNowHook();   // (種目: AI games, two players, rated games against the AI)
         requestAnimationFrame(lblAlign);   // (the names' column, after the rows of this mode show)
         if (MX) { $('bvOpts').hidden = m !== 'ai'; $('bvMNote').hidden = true; if ($('bvTcRow')) $('bvTcRow').hidden = m !== 'ai'; mxLayout(m); return; }
@@ -1706,7 +1708,7 @@
         if (OL3 && m === 'rated' && $('bvMode').dataset.v === 'rated') ol3Probe(g);   // (only once the tab is open: it signs in to the game's database)
       };
       let bodyH = 0;
-      if (ad && ad.rtKinds) {   // (the 種目 row in レート戦 follows 相手 — AI: shown, online: the standard 種目 only — and the rating follows the 種目)
+      if (ad && ad.rtKinds) {   // (the 種目 row in レート戦 follows 相手 — AI: shown, online: the standard 種目 only — the rating is one for every 種目 since 2026-12-10)
         if ($('bvRtOpp')) $('bvRtOpp').addEventListener('change', () => layout($('bvMode').dataset.v));
         if ($('bvSize')) $('bvSize').addEventListener('change', () => { if (rtNowHook) rtNowHook(); });
       }
@@ -2232,13 +2234,16 @@
   const RT_NO_ONLINE = { hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
-  const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
+  // (2026-12-10 ユーザー「vsAIのレートは種目問わず共通にしてほしい」: one rating per game whatever the 種目 — v no longer picks the store;
+  // the old '<key>:<v>' records are folded into '<key>' once by shared/atlas.js mergeRated, and each game keeps its 種目 in hist v)
+  const rtKey = (id, v) => RTG[id].key;
+  const rtMergedG = new Set();
   // (adapter.mx with a rule — フチボウ: one rating per rule (the first rule: the plain key), as shogi's per 種目)
   const rtRuleV = id => { const a = window.Atlas3D && Atlas3D[id], el = $('bvRuleSel'); if (a && a.rtKinds) { const z = $('bvSize') ? +$('bvSize').value || 0 : 0; return z ? 'k' + z : ''; } return a && a.mx && a.rule && el && el.value !== a.rule.list[0] ? el.value : ''; };
   const RSL = { ja: 'レートをリセット', en: 'Reset rating', zh: '重置等级分', ko: '레이팅 초기화', es: 'Reiniciar puntuación', fr: 'Réinitialiser le classement', pt: 'Redefinir rating', de: 'Wertung zurücksetzen', hi: 'रेटिंग रीसेट करें', ar: 'إعادة ضبط التصنيف', ru: 'Сбросить рейтинг', 'zh-TW': '重設積分', id: 'Atur ulang peringkat', tr: 'Puanı sıfırla' };   // (the rated page's reset button; the dialog's words are shared/placement.js's)
   const UNPL = { ja: '未プレイ', en: 'Not played yet', zh: '尚未对局', ko: '아직 플레이 안 함', es: 'Sin partidas', fr: 'Pas encore joué', pt: 'Ainda não jogado', de: 'Noch nicht gespielt', hi: 'अभी तक नहीं खेला', ar: 'لم تُلعب بعد', ru: 'Ещё не играли', 'zh-TW': '尚未對局', id: 'Belum dimainkan', tr: 'Henüz oynanmadı' };
   const rtNowTxt = (id, v) => { if (!RTG[id]) return ''; let raw = null; try { raw = localStorage.getItem(rtKey(id, v)); } catch (e) {} const S = rtLoadG(id, v); return raw && S.n ? 'R ' + S.r : UNPL[lang] || UNPL.en; };
-  function rtLoadG(id, v) { const C = RTG[id]; let s = null; try { s = JSON.parse(localStorage.getItem(rtKey(id, v)) || 'null'); } catch (e) {} if (!s || typeof s.r !== 'number' || !isFinite(s.r)) s = { r: C.start, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(s.hist)) s.hist = []; if (!s.hist.length) s[C.flag] = C.flagV || 2; return s; }
+  function rtLoadG(id, v) { const C = RTG[id]; if (!rtMergedG.has(id)) { rtMergedG.add(id); try { A_.mergeRated && A_.mergeRated(C.key); } catch (e) {} } let s = null; try { s = JSON.parse(localStorage.getItem(rtKey(id, v)) || 'null'); } catch (e) {} if (!s || typeof s.r !== 'number' || !isFinite(s.r)) s = { r: C.start, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(s.hist)) s.hist = []; if (!s.hist.length) s[C.flag] = C.flagV || 2; return s; }
   function rtSaveG(id, s, v) { try { localStorage.setItem(rtKey(id, v), JSON.stringify(s)); } catch (e) {} }
   function rtPickG(id, S) {   // (the full games' rtPick: mostly within ±100, sometimes clearly stronger / weaker)
     const C = RTG[id], idx = C.lv.map((x, i) => [i, x]).slice(C.from);
@@ -2252,7 +2257,7 @@
     const S = rtLoadG(id, R.v), old = S.r, pl = window.Placement && Placement.on(S) ? Placement.record(S, R.or - adj, sc) : null;
     const K = S.n < 10 ? 48 : 24, Ex = 1 / (1 + Math.pow(10, (R.or - old - adj) / 400)), now = pl ? pl.r : Math.max(0, Math.round(old + K * (sc - Ex)));
     S.r = now; S.n++; if (sc === 1) S.w++; else if (sc === 0) S.l++; else S.d++;
-    S.hist.push({ id: R.id, t: Date.now(), lv: R.lv, or: R.or, s: sc, d: now - old, r: now, why, side: RTG[id].adj ? R.side : undefined, pl: pl ? pl.k : undefined, via: '3d' });
+    S.hist.push({ id: R.id, t: Date.now(), lv: R.lv, or: R.or, s: sc, d: now - old, r: now, why, side: RTG[id].adj ? R.side : undefined, pl: pl ? pl.k : undefined, via: '3d', v: R.v || undefined });
     if (S.hist.length > 100) S.hist = S.hist.slice(-100);
     rtSaveG(id, S, R.v); R.done = { old, now, d: now - old };
     if (pl && pl.final && window.Placement) try { Placement.reveal(S); } catch (e) {}
@@ -2517,7 +2522,7 @@
       if (!RTG[g.id]) pmode = 'ai';
       else {
         if (!window.Placement) { barWait(needPlacement(), g).then(() => startPlay(kind)); return; }
-        const rv = bvVarEl(g) && kind === 'table' ? bvVarEl(g).dataset.v || '' : rtRuleV(g.id), S = rtLoadG(g.id, rv);   // (the variant's own rating)
+        const rv = bvVarEl(g) && kind === 'table' ? bvVarEl(g).dataset.v || '' : rtRuleV(g.id), S = rtLoadG(g.id, rv);   // (rv: the 種目 played — kept in the game's history; one rating for all, 2026-12-10)
         if (Placement.gate(S, x => rtSaveG(g.id, x, rv), () => startPlay(kind))) return;   // (a player with games, before placement existed: asked once)
         const pk = rtPickG(g.id, S); rtR = { id: 'p3' + Date.now().toString(36), lv: pk.lv, or: pk.or, r: S.r, v: rv || undefined }; level = pk.lv + RTG[g.id].off;
       }
@@ -2557,7 +2562,7 @@
     clearTimeout(hudPopT); hudPopT = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); if (hudPopTxt === txt) hudPopTxt = ''; }, 300); }, Math.max(3500, txt.length * 120));
   }
 
-    const variant = bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too: each variant its own rating)
+    const variant = bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too — the variant is kept in the game; the rating is one for every 種目, 2026-12-10)
     const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
       onTurn: (s, info) => { if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
       onEnd: res => {
