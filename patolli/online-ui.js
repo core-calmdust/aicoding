@@ -22,6 +22,11 @@ const GLOGO = '<svg class="glogo" viewBox="0 0 24 24" aria-hidden="true"><path f
 const olClock = ms => { const s = Math.ceil(Math.max(0, ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const tcText = v => t('ol.tcFmtD', { s: ON.DELAY / 1000 });
 const varName = v => t('rule.' + (ON.VARIANTS.includes(v) ? v : ON.DEF_V));
+// a room's own settings (shared/olroom.js, 2026-12-09): Bell's rules may send the second player round the other way, as offline
+const OLR = window.OLRoom ? OLRoom.make({ key: 'patolli-room-opts', spec: () => [
+  { id: 'd', label: t('ng.dir'), items: [{ v: 'same', name: t('ng.dirSame'), tag: '' }, { v: 'opp', name: t('ng.dirOpp') }], def: 'same' }] }) : null;
+const roomTag = r => [varName(r && r.v), r && r.v === 'bell' && ON.dirOf(r)[1] < 0 ? t('ng.dirOpp') : ''].filter(Boolean).join(' · ');
+const gName = g => (g && !g.rated ? roomTag(g) : varName(g && g.v));
 const showOv = id => $(id).classList.add('show');
 const hideOv = id => $(id).classList.remove('show');
 const isShown = id => $(id).classList.contains('show');
@@ -127,7 +132,7 @@ const OL_ST = { idle: 'ol.st.idle', lobby: 'ol.st.lobby', play: 'ol.st.play', ro
 function olRoomRows(list) {
   const me = ON.uid;
   if (!list.length) return `<div class="ol-note small">${t('ol.noRooms')}</div>`;
-  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(varName(r.v))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
+  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(roomTag(r))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
 }
 async function olJoin(code, btn) {
   if (olLive()) { olGate(() => olJoin(code)); return; }
@@ -182,12 +187,13 @@ function olRender(v) {
       <div class="ol-sub">${t('ol.rooms')}</div><div class="ol-list ol-rooms" id="olRooms">${olRoomRows(olRoomsList)}</div>
       <div class="ol-join"><input id="olCode" maxlength="8" placeholder="${olEsc(t('ol.codePh'))}" autocomplete="off"><button class="mbtn" id="olJoinBtn">${t('ol.join')}</button></div>
       ${R ? `<div class="ol-myroom"><span>${t('ol.myRoom')}</span><span class="ol-mcode">${R.code}</span><small>${R.game ? t('ol.st.play') : t('ol.roomLeft', { t: olClock(R.left) })}</small><button class="dk-btn" id="olShowRoom">${t('ol.showRoom')}</button></div>` : ''}
-      <div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
+      ${OLR ? OLR.html() : ''}<div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
       <div class="ol-acts ol-bot"><button class="mbtn" id="olMake">${t('ol.makeRoom')}</button></div>
     </section></div>`;
     $('#olName').onchange = async e => { try { e.target.value = await ON.setName(e.target.value); syncNameTouched(); dockRender(); } catch (_) {} };
     $('#olFind').onclick = olStartSearch;
     $('#olMake').onclick = olMakeRoom;
+    if (OLR) OLR.bind(B);
     B.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { olSetRk(b.dataset.rk); B.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('sel', x === b)); });
     const sr = $('#olShowRoom'); if (sr) sr.onclick = () => { ON.extendRoom().catch(() => {}); olRender('room'); };
     $('#olJoinBtn').onclick = () => { const c = $('#olCode').value.trim(); if (c) olJoin(c, $('#olJoinBtn')); };
@@ -205,7 +211,7 @@ function olRender(v) {
   if (olView === 'room') {
     const R = ON.room; if (!R) { olRender('menu'); return; }
     const url = olRoomUrl(R.code);
-    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(varName(R.v))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
+    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(roomTag(R))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
       <div class="ol-acts ol-racts"><button class="mbtn go" id="olCopy">${t('ol.copyLink')}</button><button class="mbtn warn" id="olCloseRoom">${t('ol.closeRoom')}</button></div>`;
     $('#olCopy').onclick = async () => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: t('meta.title'), url }); return; } await navigator.clipboard.writeText(url); toast(t('ol.copied'), 1400); } catch (e) { if (e && e.name === 'AbortError') return; toast(url, 4000); } };
     $('#olCloseRoom').onclick = async () => { try { await ON.closeRoom(); } catch (e) { console.warn(e); } olRender('menu'); };
@@ -228,7 +234,7 @@ async function olStartSearch() {
   } catch (e) { console.warn(e); olErr = e; olRender('error'); }
 }
 async function olMakeRoom() {
-  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: olV() }); olRender('room'); dockRender(); }
+  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: olV(), o: OLR ? OLR.str() : '' }); olRender('room'); dockRender(); }
   catch (e) { console.warn(e); toast(t('ol.error'), 2000); }
 }
 function olRoomMatched(gid) {
@@ -259,7 +265,7 @@ const olLiveKey = () => OL_LIVE_P + (ON.uid || '');
 function olLive() { return !!(net && !net.spectate && !net.done && net.game && net.game.status === 'play'); }
 function olClearLive(gid) { try { const s = JSON.parse(localStorage.getItem(olLiveKey()) || 'null'); if (s && s.gid === gid) localStorage.removeItem(olLiveKey()); } catch (e) {} }
 const olStop = () => { busyToken++; thinking = 0; animating = false; hintMove = null; if (typeof stopPlay === 'function') stopPlay(); };
-const olR = () => (net && net.game ? ON.replay(net.game.v, net.game.moves) : null);
+const olR = () => (net && net.game ? ON.replay(net.game, net.game.moves) : null);
 const olSide = () => (net && net.me > 0 ? net.me - 1 : -1);
 // the local game (and its mode) while an online game is shown: kept in the save slot, restored when the online game is left
 function olSaveLocal() {
@@ -324,8 +330,8 @@ function olEnd(g) {
 }
 function olSetBoard(g, R) {
   busyToken++; animating = false; thinking = 0;
-  const me = olSide(), side = me >= 0 ? me : 0, ch = game.human !== side || game.rule !== g.v;
-  game = newGameObj(g.v, 0, side); game.id = 'ol-' + net.gid;
+  const me = olSide(), side = me >= 0 ? me : 0, ch = game.human !== side || game.rule !== g.v || game.dir.join() !== ON.dirOf(g).join();
+  game = newGameObj(g.v, 0, side, ON.dirOf(g)); game.id = 'ol-' + net.gid;
   game.plies = R.plies.map(p => Object.assign({}, p, { d: p.d.slice(), m: p.m ? Object.assign({}, p.m) : null }));
   game.end = g.status !== 'play' && net.done ? olEnd(g) : null;
   cur = game.plies.length; reviewing = false; gameOverShown = true; hintMove = null;
@@ -340,7 +346,7 @@ function onNetGame(gid, g) {
   net.game = g;
   if (!net.spectate) net.me = ON.sideNo(g, ON.uid) || -1;
   if (net.me < 0 && !net.spectate) { net.spectate = true; document.body.classList.add('in-watch'); }
-  const R = ON.replay(g.v, g.moves);
+  const R = ON.replay(g, g.moves);
   if (!R.ok && !net.warned) { net.warned = true; toast(t('ol.illegal'), 2500); console.warn('illegal online record at token', R.bad); }
   if (!net.spectate && !ON.keyOk(g, gid) && !net.kwarn) { net.kwarn = true; toast(t('ol.illegal'), 2500); console.warn('the record does not carry my dice commitment'); }
   if (first || game.rule !== g.v) olSetBoard(g, R);
@@ -440,7 +446,7 @@ function olStatusMsg(st) {
   return t('st.ai', { s: olShortName(a) });
 }
 // a game that ended off the board (resign / timeout / abandonment): the loser shown in game.end
-function olEndBoard(g) { const e = olEnd(g); if (e && game.plies.length === ON.replay(g.v, g.moves).plies.length) { game.end = e; renderInfo(); } }
+function olEndBoard(g) { const e = olEnd(g); if (e && game.plies.length === ON.replay(g, g.moves).plies.length) { game.end = e; renderInfo(); } }
 // the clock of the side that must write next (every action has ON.DELAY) + timeout / abandonment claims
 function olClockRender() {
   if (!net || !net.game) return;
@@ -474,8 +480,8 @@ function olWatchRender() {
   if (!net || !net.game) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   const g = net.game, w = net.watchers || 0;
   el.classList.remove('hidden'); el.classList.toggle('pl', !net.spectate);
-  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(varName(g.v))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
-  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(varName(g.v))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
+  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(gName(g))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
+  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(gName(g))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
   const b = $('#olWatchStop'); if (b) b.onclick = () => olDetach();
 }
 // ---------------------------------------------------------------- the end of an online game
@@ -509,7 +515,7 @@ async function finishOnline(g) {
     const score = winner === me ? 1 : 0;
     try { net.result.rating = await ON.applyResult(gid, g, score); olRecord(net && net.result.rating, gid, g, score); } catch (e) { console.warn(e); }
     // 勝敗記録 (shared/record.js)
-    try { if (window.GameRecord) { const os = 2 - me; GameRecord.add({ mode: g.rated ? 'rated' : 'online', res: score === 1 ? 'w' : 'l', side: me - 1, opp: olShortName(os), key: 'ol:' + olShortName(os), n: ON.replay(g.v, g.moves).plies.length, why: [varName(g.v), net && net.result && net.result.why].filter(Boolean).join(' · ') }); } } catch (e) {}
+    try { if (window.GameRecord) { const os = 2 - me; GameRecord.add({ mode: g.rated ? 'rated' : 'online', res: score === 1 ? 'w' : 'l', side: me - 1, opp: olShortName(os), key: 'ol:' + olShortName(os), n: ON.replay(g, g.moves).plies.length, why: [varName(g.v), net && net.result && net.result.why].filter(Boolean).join(' · ') }); } } catch (e) {}
     syncTouch();
   }
   if (!net || net.gid !== gid) return;
@@ -519,12 +525,12 @@ async function finishOnline(g) {
 // the result dialog waits until the last ply has been shown
 function olShowResult(gid) {
   if (!net || net.gid !== gid || !net.result) return;
-  const g = net.game, R = net.result, me = net.spectate ? -1 : net.me, rp = ON.replay(g.v, g.moves);
+  const g = net.game, R = net.result, me = net.spectate ? -1 : net.me, rp = ON.replay(g, g.moves);
   if (animating || net.busy || (!reviewing && game.plies.length < rp.plies.length)) { setTimeout(() => olShowResult(gid), 300); return; }
   const ws = R.winner ? R.winner - 1 : 0;
   $('#resultDisc').innerHTML = `<span class="pdisc p${ws}"></span>`;
   $('#resultTitle').textContent = me < 0 ? t('ol.pWin', { p: olShortName(ws) }) : R.winner === me ? t('ol.win') : t('ol.lose');
-  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(0)} vs ${olShortName(1)} · ${varName(g.v)}`) + '<br>' + olEsc(t('res.sub', { n: rp.plies.length, a: homeCount(rp.st, 1 - ws) }));
+  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(0)} vs ${olShortName(1)} · ${gName(g)}`) + '<br>' + olEsc(t('res.sub', { n: rp.plies.length, a: homeCount(rp.st, 1 - ws) }));
   if (R.rating && R.rating.rated) sub += `<div class="ol-rchg">${t('ol.rating')} ${R.rating.old} → <b>${R.rating.now}</b> <span class="${R.rating.now >= R.rating.old ? 'up' : 'dn'}">(${R.rating.now >= R.rating.old ? '+' : ''}${R.rating.now - R.rating.old})</span></div>`;
   else if (R.rating && R.rating.note && ON.secMsg) sub += `<div class="ol-rchg">${olEsc(ON.secMsg(R.rating.note))}</div>`;
   $('#resultSub').innerHTML = sub;

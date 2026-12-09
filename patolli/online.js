@@ -90,18 +90,24 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   // replay a record: { ok, bad, n (tokens), plies [{ s, d, n, m: {from, to} | null, ag }], st (PatolliEngine state), over, win (1 / 2), why,
   //   actor (side 0 / 1 that must write next; -1 over), need ('c' commit | 'r' reveal | 'm' roll + move), idx (roll number), revs [[b…], [w…]], commit [cb, cw] }
   const rcache = new Map();   // (the record is replayed on every update / clock tick: the last results are kept)
-  function replay(v, s) {
-    v = varOk(v) ? v : DEF_V; s = String(s || '');
-    const ck = v + '|' + s, c = rcache.get(ck);
+  // a game's directions: rated games = both players the same way; a room game's own settings o = "d=opp" (shared/olroom.js,
+  // the offline choice of Bell's rules: the second player goes round the other way)
+  function dirOf(g) {
+    const o = g && !g.rated && window.OLRoom ? OLRoom.parse(g.o) : null;
+    return o && o.d === 'opp' && (varOk(g.v) ? g.v : DEF_V) === 'bell' ? [1, -1] : [1, 1];
+  }
+  function replay(g, s) {
+    const v = varOk(g && g.v) ? g.v : DEF_V, dir = dirOf(g); s = String(s || '');
+    const ck = v + dir.join('') + '|' + s, c = rcache.get(ck);
     if (c) return c;
-    const out = replay0(v, s);
+    const out = replay0(v, s, dir);
     if (rcache.size > 24) rcache.delete(rcache.keys().next().value);
     rcache.set(ck, out); return out;
   }
-  function replay0(v, s) {
+  function replay0(v, s, dir) {
     const E = window.PatolliEngine;
     const toks = String(s || '') ? String(s).split('.') : [];
-    const out = { ok: true, bad: -1, n: 0, plies: [], st: E.newGame(v, 0), over: false, win: undefined, why: '', actor: 0, need: 'c', idx: 1, revs: [[], []], commit: [null, null] };
+    const out = { ok: true, bad: -1, n: 0, plies: [], st: E.newGame(v, { first: 0, dir: dir || [1, 1] }), over: false, win: undefined, why: '', actor: 0, need: 'c', idx: 1, revs: [[], []], commit: [null, null] };
     const prev = [null, null];
     const next = () => {
       if (!out.commit[0]) return ['c', 0];
@@ -133,6 +139,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     return out;
   }
   const turnOf = R => (R.over ? 0 : R.actor + 1);   // 1 / 2 = the side that must write next
+  const oOk = o => !!(o && window.OLRoom && OLRoom.ok(o));
   const sideNo = (g, u) => (g.b === u ? 1 : g.w === u ? 2 : 0);
 
   let db = null, uid = null, profile = null, ready = null;
@@ -539,16 +546,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- rooms (unrated; open = listed, priv = joined only with the code)
-  let roomCode = null, roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomCode = null, roomO = '', roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
-  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, o: roomO, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: open | closed | expired | gone | matched | reopen
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomV = d.v; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomV = d.v; roomO = d.o || ''; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -570,15 +577,15 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     roomTimer = setInterval(roomCheck, 5000);
     roomEmit('open');
   }
-  async function createRoom({ onMatched, onExpired, priv, v }) {
-    v = varOk(v) ? v : DEF_V;
+  async function createRoom({ onMatched, onExpired, priv, v, o }) {
+    v = varOk(v) ? v : DEF_V; o = oOk(o) ? o : '';   // o: the room's own settings (shared/olroom.js)
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, ...(o ? { o } : {}) } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { v, priv: !!priv, expires }, { onMatched, onExpired });
+      roomAttach(code, { v, o, priv: !!priv, expires }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -618,7 +625,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
         const ngid = db.push('games');
         const iFirst = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = iFirst ? me : op, W = iFirst ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
+        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...(oOk(g.o) ? { o: g.o } : {}), ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -655,7 +662,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const gid = db.push('games');
     const first = Math.random() < 0.5 ? uid : rm.host, second = first === uid ? rm.host : uid;
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...(oOk(rm.o) ? { o: rm.o } : {}), ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;
@@ -737,7 +744,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     for (let k = 0; k < 3 && R.ok && !R.over && R.actor === s && (R.need === 'c' || R.need === 'r'); k++) {
       const tk = R.need === 'c' ? 'c' + ch[0] : 'r' + ch[R.idx];
       if (R.idx > CHAIN_N) break;
-      toks.push(tk); moves = moves ? moves + '.' + tk : tk; R = replay(g.v, moves);
+      toks.push(tk); moves = moves ? moves + '.' + tk : tk; R = replay(g, moves);
     }
     return { toks, R };
   }
@@ -745,13 +752,13 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   function myDice(g, gid) {
     if (!g || !dkey) return null;
     const s = sideNo(g, uid) - 1; if (s < 0) return null;
-    const R = replay(g.v, g.moves);
+    const R = replay(g, g.moves);
     if (!R.ok || R.over || R.actor !== s || R.need !== 'm' || R.idx > CHAIN_N) return null;
     if (R.commit[s] !== chainFor(gid)[0]) return null;                      // not my chain (another key): can not roll
     const mine = chainFor(gid)[R.idx], oth = R.revs[1 - s][R.idx - 1];
     return s === 0 ? diceOf(mine, oth, R.idx, g.v) : diceOf(oth, mine, R.idx, g.v);
   }
-  const keyOk = (g, gid) => { const s = sideNo(g, uid) - 1, R = replay(g.v, g.moves); return s < 0 || !R.commit[s] || R.commit[s] === chainFor(gid)[0]; };
+  const keyOk = (g, gid) => { const s = sideNo(g, uid) - 1, R = replay(g, g.moves); return s < 0 || !R.commit[s] || R.commit[s] === chainFor(gid)[0]; };
 
   // ---------------------------------------------------------------- games
   function watchGame(gid, cb) { setPresence('play', { room: null }); if (SEC) SEC.join(gid); return db.on('games/' + gid, cb); }
@@ -770,11 +777,11 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
       if (g === null) return null;
       if (g.status !== 'play' || !varOk(g.v)) return;
       const s = sideNo(g, uid) - 1; if (s < 0) return;
-      let R = replay(g.v, g.moves);
+      let R = replay(g, g.moves);
       if (!R.ok || R.over || R.n !== n || R.actor !== s) return;
       if (!keyOk(g, gid)) return;
       let moves = String(g.moves || '');
-      const add = tk => { moves = moves ? moves + '.' + tk : tk; R = replay(g.v, moves); };
+      const add = tk => { moves = moves ? moves + '.' + tk : tk; R = replay(g, moves); };
       if (R.need === 'm') {
         if (from === undefined) return;                                       // a move needs the player's choice
         add('m' + chainFor(gid)[R.idx] + (from === null ? 'p' : Number(from).toString(36)));
@@ -795,7 +802,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   const claimTimeout = (gid, oppUid) => db.txn('games/' + gid, g => {
     if (g === null) return null;
     if (g.status !== 'play' || db.now() - g.t < mainOf(g, sideOf(g, oppUid)) + DELAY + GRACE) return;
-    const R = replay(g.v, g.moves); if (!R.ok || turnOf(R) !== sideNo(g, oppUid)) return;
+    const R = replay(g, g.moves); if (!R.ok || turnOf(R) !== sideNo(g, oppUid)) return;
     g.status = 'timeout'; g.loser = oppUid; return g;
   });
   // the opponent left (no presence) while it is their turn to write: after ABANDON_MS the player still here wins
@@ -804,22 +811,22 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     return db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || db.now() - g.t < ABANDON_MS) return;
-      const R = replay(g.v, g.moves); if (!R.ok || turnOf(R) !== sideNo(g, oppUid)) return;
+      const R = replay(g, g.moves); if (!R.ok || turnOf(R) !== sideNo(g, oppUid)) return;
       g.status = 'abandon'; g.loser = oppUid; return g;
     });
   }
   // board finished but the status was not set (old / interrupted write): either player may mark it
-  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const R = replay(g.v, g.moves); if (!R.ok || !R.over) return; g.status = 'over'; g.win = R.win; g.why = R.why; g.nt = null; return g; });
+  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const R = replay(g, g.moves); if (!R.ok || !R.over) return; g.status = 'over'; g.win = R.win; g.why = R.why; g.nt = null; return g; });
   // the winner of a finished game: 1 first player, 2 second
   function winnerOf(g) {
     if (!g || g.status === 'play') return null;
     if (g.status === 'resign' || g.status === 'timeout' || g.status === 'abandon') return g.loser === g.b ? 2 : 1;
     if (typeof g.win === 'number') return g.win;
-    const R = replay(g.v, g.moves); return R.over ? R.win : 0;
+    const R = replay(g, g.moves); return R.over ? R.win : 0;
   }
 
   // secure protocol: my own result of a game record that ended on the board (null: not finished by my replay → disputed)
-  function secOwn(g) { const R = replay(g.v, g.moves); if (!R.ok || !R.over) return null; return R.win === sideNo(g, uid) ? 1 : 0; }
+  function secOwn(g) { const R = replay(g, g.moves); if (!R.ok || !R.over) return null; return R.win === sideNo(g, uid) ? 1 : 0; }
   // the history entry of a settled rated game (same fields as below)
   function secDecorate(np, p, G, s, nr) {
     const hist = Array.isArray(p.hist) ? p.hist.slice() : (p.hist && typeof p.hist === 'object' ? Object.values(p.hist) : []);
@@ -890,7 +897,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   window.PatolliOnline = {
     CHAT_N, CHAT_LEN, CHAT_GAP, watchChat, sendChat,
-    available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, DELAY, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, HIST_N,
+    dirOf, available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, DELAY, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, HIST_N,
     tcOf, clockOf, replay, turnOf, sideNo, cleanName, defaultName, localName, myDice, keyOk: (g, gid) => (dkey ? keyOk(g, gid) : true),
     get room() { return db ? room() : null; },
     getGame: gid => db.get('games/' + gid),

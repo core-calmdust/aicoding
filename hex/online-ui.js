@@ -20,6 +20,13 @@ const GLOGO = '<svg class="glogo" viewBox="0 0 24 24" aria-hidden="true"><path f
 const olClock = ms => fmtClock(Math.max(0, ms));
 const tcText = v => { const c = ON.TC[v] || ON.TC[ON.DEF_V]; return t('ol.tcFmt', { m: c.main / 60000, s: c.inc / 1000 }); };
 const varName = v => t('rule.' + (ON.VARIANTS.includes(v) ? v : ON.DEF_V));
+// a room's own settings (shared/olroom.js, 2026-12-09): the board size and the swap rule of the offline game
+const sizeName = n => t('rule.s11').replace(/11/g, n);
+const OLR = window.OLRoom ? OLRoom.make({ key: 'hex-room-opts', spec: () => [
+  { id: 'n', label: t('ng.size'), items: ON.SIZES.map(n => ({ v: n, name: sizeName(n) })), def: 11 },
+  { id: 'sw', label: t('ng.swap'), items: [{ v: 1, name: t('ng.swapOn'), tag: '' }, { v: 0, name: t('ng.swapOff'), tag: t('ng.swap') + ' ' + t('ng.swapOff') }], def: 1 }] }) : null;
+const roomTag = r => (r && r.o && OLR ? OLR.tag(r.o) : varName(r && r.v));
+const gName = g => (g && !g.rated && g.o ? roomTag(g) : varName(g && g.v));
 const showOv = id => $(id).classList.add('show');
 const hideOv = id => $(id).classList.remove('show');
 const isShown = id => $(id).classList.contains('show');
@@ -117,7 +124,7 @@ const OL_ST = { idle: 'ol.st.idle', lobby: 'ol.st.lobby', play: 'ol.st.play', ro
 function olRoomRows(list) {
   const me = ON.uid;
   if (!list.length) return `<div class="ol-note small">${t('ol.noRooms')}</div>`;
-  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(varName(r.v))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
+  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(roomTag(r))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
 }
 async function olJoin(code, btn) {
   if (olLive() || (typeof rtLive === 'function' && rtLive())) { olGate(() => olJoin(code)); return; }
@@ -172,12 +179,13 @@ function olRender(v) {
       <div class="ol-sub">${t('ol.rooms')}</div><div class="ol-list ol-rooms" id="olRooms">${olRoomRows(olRoomsList)}</div>
       <div class="ol-join"><input id="olCode" maxlength="8" placeholder="${olEsc(t('ol.codePh'))}" autocomplete="off"><button class="mbtn" id="olJoinBtn">${t('ol.join')}</button></div>
       ${R ? `<div class="ol-myroom"><span>${t('ol.myRoom')}</span><span class="ol-mcode">${R.code}</span><small>${R.game ? t('ol.st.play') : t('ol.roomLeft', { t: olClock(R.left) })}</small><button class="dk-btn" id="olShowRoom">${t('ol.showRoom')}</button></div>` : ''}
-      <div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
+      ${OLR ? OLR.html() : ''}<div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
       <div class="ol-acts ol-bot"><button class="mbtn" id="olMake">${t('ol.makeRoom')}</button></div>
     </section></div>`;
     $('#olName').onchange = async e => { try { e.target.value = await ON.setName(e.target.value); syncNameTouched(); dockRender(); } catch (_) {} };
     $('#olFind').onclick = olStartSearch;
     $('#olMake').onclick = olMakeRoom;
+    if (OLR) OLR.bind(B);
     B.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { olSetRk(b.dataset.rk); B.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('sel', x === b)); });
     const sr = $('#olShowRoom'); if (sr) sr.onclick = () => { ON.extendRoom().catch(() => {}); olRender('room'); };
     $('#olJoinBtn').onclick = () => { const c = $('#olCode').value.trim(); if (c) olJoin(c, $('#olJoinBtn')); };
@@ -195,7 +203,7 @@ function olRender(v) {
   if (olView === 'room') {
     const R = ON.room; if (!R) { olRender('menu'); return; }
     const url = olRoomUrl(R.code);
-    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(varName(R.v))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
+    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(roomTag(R))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
       <div class="ol-acts ol-racts"><button class="mbtn go" id="olCopy">${t('ol.copyLink')}</button><button class="mbtn warn" id="olCloseRoom">${t('ol.closeRoom')}</button></div>`;
     $('#olCopy').onclick = async () => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: t('meta.title'), url }); return; } await navigator.clipboard.writeText(url); toast(t('ol.copied'), 1400); } catch (e) { if (e && e.name === 'AbortError') return; toast(url, 4000); } };
     $('#olCloseRoom').onclick = async () => { try { await ON.closeRoom(); } catch (e) { console.warn(e); } olRender('menu'); };
@@ -218,7 +226,7 @@ async function olStartSearch() {
   } catch (e) { console.warn(e); olErr = e; olRender('error'); }
 }
 async function olMakeRoom() {
-  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: olV() }); olRender('room'); dockRender(); }
+  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: OLR ? ON.tcForN(+OLR.get().n) : olV(), o: OLR ? OLR.str() : '' }); olRender('room'); dockRender(); }
   catch (e) { console.warn(e); toast(t('ol.error'), 2000); }
 }
 function olRoomMatched(gid) {
@@ -297,11 +305,11 @@ function onNetGame(gid, g) {
   net.game = g;
   if (!net.spectate) net.me = ON.sideNo(g, ON.uid) || -1;
   if (net.me < 0 && !net.spectate) { net.spectate = true; document.body.classList.add('in-watch'); }
-  const st = ON.replay(g.v, g.moves);
+  const st = ON.replay(g, g.moves), sp = ON.gspec(g);
   if (!st.ok && !net.warned) { net.warned = true; toast(t('ol.illegal'), 2500); console.warn('illegal online move at', st.bad); }
   const remote = st.moves;
-  if (first || gv !== g.v) {
-    setVariant(+String(g.v).slice(1)); gSwap = true; startSpec = null;
+  if (first || gN !== sp.n || gSwap !== sp.swap) {
+    setVariant(sp.n); gSwap = sp.swap; startSpec = null;
     moves = remote.slice(); cur = moves.length; reviewing = false; evals = []; humanColor = net.me > 0 ? net.me : P1;
     update(false);
   } else if (prefixOf(moves, remote)) {
@@ -371,7 +379,7 @@ function olAfterInfo() {
   if (settings.mode !== 'online' || !net) return;
   olClockTick();
   const g = net.game;
-  $('#infoLine').textContent = g ? `${varName(g.v)}  ·  ${t(g.rated ? 'ol.rated' : 'ol.friendly')}  ·  ${tcText(g.v)}  ·  ${t('info.moves', { n: moves.length })}` : '';
+  $('#infoLine').textContent = g ? `${gName(g)}  ·  ${t(g.rated ? 'ol.rated' : 'ol.friendly')}  ·  ${tcText(g.v)}  ·  ${t('info.moves', { n: moves.length })}` : '';
   $('#btnResign').disabled = !canResign();
 }
 // draw offers: shown in the game card above the players
@@ -391,8 +399,8 @@ function olWatchRender() {
   if (!net || !net.game) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   const g = net.game, w = net.watchers || 0;
   el.classList.remove('hidden'); el.classList.toggle('pl', !net.spectate);
-  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(varName(g.v))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
-  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(varName(g.v))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
+  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(gName(g))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
+  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(gName(g))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
   const b = $('#olWatchStop'); if (b) b.onclick = () => olDetach();
   olDrawRender();
 }
@@ -425,7 +433,7 @@ function olShowResult() {
   const g = net.game, R = net.result, me = net.spectate ? -1 : net.me;
   $('#resultDisc').innerHTML = R.winner ? `<div class="pdisc p${R.winner}"></div>` : '';
   $('#resultTitle').textContent = !R.winner ? t('res.draw') : me < 0 ? t('ol.pWin', { p: olShortName(R.winner) }) : R.winner === me ? t('ol.win') : t('ol.lose');
-  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(P1)} vs ${olShortName(P2)} · ${varName(g.v)}`) + '<br>' + olEsc(t('res.sub', { n: moves.length }));
+  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(P1)} vs ${olShortName(P2)} · ${gName(g)}`) + '<br>' + olEsc(t('res.sub', { n: moves.length }));
   if (R.rating && R.rating.rated) sub += `<div class="ol-rchg">${t('ol.rating')} ${R.rating.old} → <b>${R.rating.now}</b> <span class="${R.rating.now >= R.rating.old ? 'up' : 'dn'}">(${R.rating.now >= R.rating.old ? '+' : ''}${R.rating.now - R.rating.old})</span></div>`;
   else if (R.rating && R.rating.note && ON.secMsg) sub += `<div class="ol-rchg">${olEsc(ON.secMsg(R.rating.note))}</div>`;
   $('#resultSub').innerHTML = sub;
