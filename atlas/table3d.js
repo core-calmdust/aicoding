@@ -2543,12 +2543,18 @@
   }
   // build (and compile shaders for) a board ahead of time, e.g. on pointerdown, so the transition doesn't hitch
   const prepared = {};
+  let roomWarm = false;
   function prepare(id, extra) {
     if (!R || prepared[id] || !MODELS[id]) return;
     if (kept.some(e => e.id === id)) return;
     const g = MODELS[id](), tmp = new (T().Scene)(); tmp.add(g); if (extra) tmp.add(extra);
     g.userData.merged = true; try { mergeStatic(g); } catch (e) {}   // merged here (idle time), not at the swap
-    try { R.compile(tmp, cam); } catch (e) {}
+    // (2026-12-09 ユーザー「スマホだと盤が出るまでに時間がかかる」) compiled for the room's own lights (targetScene): with the bare
+    // scene's (none) these were other programs — never used, and the board's real ones were compiled again at its first frame.
+    // The room's own programs are asked for here too, the first time: the GPU process compiles them while the pictures are still
+    // being drawn (the first frame then only waits for what is left)
+    if (!roomWarm) { roomWarm = true; try { R.compile(scene, cam); } catch (e) {} }
+    try { R.compile(tmp, cam, scene); } catch (e) {}
     tmp.remove(g); if (extra) tmp.remove(extra);
     prepared[id] = { g, extra, st: stamp(), fn: MODELS[id] };
   }
@@ -2565,7 +2571,7 @@
     await idleDo(() => { if (still()) { g.userData.merged = true; mergeStatic(g); } });
     if (!still() || prepared[id] || MODELS[id] !== fn) return;
     const tmp = new (T().Scene)(); tmp.add(g);
-    try { if (R.compileAsync) await R.compileAsync(tmp, cam); else await idleDo(() => R.compile(tmp, cam)); } catch (e) {}
+    try { if (R.compileAsync) await R.compileAsync(tmp, cam, scene); else await idleDo(() => R.compile(tmp, cam, scene)); } catch (e) {}   // (for the room's lights: see prepare)
     tmp.remove(g);
     if (prepared[id] || MODELS[id] !== fn) return;
     prepared[id] = { g, st: stamp(), fn };
