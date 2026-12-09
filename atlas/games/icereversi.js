@@ -127,7 +127,7 @@
   };
   const znx = (l, k) => ((ZNX[l] || ZNX.en)[k] || ZNX.en[k]).split('{p}').join(String((window.ICE && window.ICE.ZONE_P) || 5));
   const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp', 'zone'];   // 種目 (size) → the engine's event
-  const SIZES = [0, 1, 2, 3, 4, 5, 6, 7];
+  const SIZES = [0, 1, 6, 3, 2, 7, 5, 4];   // (the 種目 sheet's order, 4×2 — 2026-12-09 ユーザー「標準、氷河、特別な石、ダブル／PRO、陣取り、吹雪、ひび割れ」; the numbers stay the saved ids)
   // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
   const sizeName = (z, l) => z === 7 ? znx(l, 'ev7') : z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
