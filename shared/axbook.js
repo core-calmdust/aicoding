@@ -47,6 +47,7 @@ const MOTIF = {
   sudoku: (() => { let s = '<rect x="40" y="4" width="104" height="104" rx="8" fill="none" stroke="#000" stroke-width="4.5"/><path d="M74.7 4v104M109.3 4v104M40 38.7h104M40 73.3h104" stroke="#000" stroke-width="2.2"/>';   // a 3×3 box: digits as pencil dots, one cell filled
     [[0, 0, 1], [2, 0, 3], [1, 1, 5], [0, 2, 2], [2, 2, 4]].forEach(([x, y, n]) => { for (let k = 0; k < n; k++) s += `<circle cx="${51 + x * 34.7 + (k % 3) * 6.5}" cy="${15 + y * 34.7 + ((k / 3) | 0) * 7}" r="2.3"/>`; });
     return s + '<rect x="79" y="77.5" width="26" height="26" rx="4"/>'; })(),
+  speed: '<g fill="#000"><rect x="6" y="22" width="40" height="6" rx="3"/><rect x="18" y="44" width="30" height="6" rx="3"/><rect x="2" y="66" width="44" height="6" rx="3"/><rect x="22" y="88" width="24" height="6" rx="3"/></g><g fill="none" stroke="#000"><rect x="62" y="8" width="96" height="96" rx="8" stroke-width="4.5"/><path d="M110 8v96M62 56h96" stroke-width="4"/><path d="M86 8v96M134 8v96M62 32h96M62 80h96" stroke-width="2"/></g><g><rect x="90" y="12" width="16" height="16" rx="3"/><rect x="138" y="60" width="16" height="16" rx="3"/><rect x="66" y="84" width="16" height="16" rx="3"/></g><path d="M126 14 112 40h11l-4 22 17-30h-11z" stroke="#000" stroke-width="2" stroke-linejoin="round"/>',   // a 4×4 grid racing by
   void: '<g fill="none" stroke="#000"><circle cx="98" cy="58" r="16" stroke-width="7"/><circle cx="98" cy="58" r="30" stroke-width="2.4"/><circle cx="98" cy="58" r="46" stroke-width="1.6" stroke-dasharray="3 6"/></g><circle cx="98" cy="58" r="7"/><g><path d="M24 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path d="M150 96l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="40" cy="92" r="2.4"/><circle cx="160" cy="20" r="2"/><circle cx="16" cy="60" r="1.8"/></g>',
   neon: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M6 30H56L56 88H118L118 22H170" stroke-width="4.5" stroke-linejoin="round"/><path d="M46 20 66 40M46 98 66 78M108 98 128 78M108 12 128 32" stroke-width="7"/></g><circle cx="6" cy="30" r="6"/><circle cx="170" cy="22" r="7" fill="none" stroke="#000" stroke-width="3"/>',
 };
@@ -66,7 +67,8 @@ const avH = o => (typeof o.av === 'function' ? o.av() : o.av) || '';   // (a fun
 
 /* o: open(html, cls), $, $$, esc, t, lang, game (its name), av (avatar html), motif, groups (ACH_GROUPS), tabIc(k) → svg inside,
    list(), owed(a), claimed(a), medal(a, big), name(a), COIN, fmtN, coinPill(), claim(ids, el), after(), tap(), tab (optional),
-   extra(tab) → html above the cards, cards(tab) → false to show only the extra (a kind whose medals sit in the extra's own rows) */
+   extra(tab) → html above the cards, cards(tab) → false to show only the extra (a kind whose medals sit in the extra's own rows),
+   col(k) → the kind's colour, tabProg(k) → [done, total] for a kind without achievements, noCoin (no coins to claim: side() in their place, bandSum(mine) in the band, rw(a) the card's reward) */
 function ach(o) {
   const { $, $$, esc, t } = o, key = o.motif || 'x', A0 = o.list();
   if (o.tab) st[key] = o.tab;
@@ -75,24 +77,25 @@ function ach(o) {
       <div class="axtabs" id="achTabs" role="tablist"></div><div class="axwt" id="achWait"></div></aside>
     <section class="axmain"><div class="axhero" id="achHero"></div><div class="axbody" id="achBody"></div></section></div>`, 'ach axb' + (o.cls ? ' ' + o.cls : ''));
   const draw = () => {
-    const A = o.list(), pend = A.filter(a => o.owed(a) > 0), tab = st[key], G = o.groups.find(g => g[0] === tab)[1], mine = A.filter(a => G.includes(a.g)), col = COL[tab] || 'var(--acc)';
+    const A = o.list(), pend = A.filter(a => o.owed(a) > 0), tab = st[key], G = o.groups.find(g => g[0] === tab)[1], mine = A.filter(a => G.includes(a.g)), cof = k => (o.col && o.col(k)) || COL[k] || 'var(--acc)', col = cof(tab);
     $('#achCnt').innerHTML = `${A.filter(a => a.done).length}<small>/${A.length}</small>`;
     $('#achTabs').style.setProperty('--cols', o.groups.length <= 4 ? o.groups.length : Math.ceil(o.groups.length / 2));
-    $('#achTabs').innerHTML = o.groups.map(([k, gs]) => { const n = A.filter(a => gs.includes(a.g)), d = n.filter(a => a.done).length, dot = n.some(a => o.owed(a) > 0);
-      return `<button type="button" role="tab" data-k="${k}" class="axtab${k === tab ? ' on' : ''}" style="--pc:${COL[k] || 'var(--acc)'}" aria-selected="${k === tab}" title="${esc(t('at.' + k))}">${tile(o.tabIc(k))}<span class="axtl"><b>${esc(t('at.' + k))}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n.length) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n.length}</small></span></span>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
+    $('#achTabs').innerHTML = o.groups.map(([k, gs]) => { const n0 = A.filter(a => gs.includes(a.g)), pg = o.tabProg && o.tabProg(k), n = pg ? { length: pg[1] } : n0, d = pg ? pg[0] : n0.filter(a => a.done).length, dot = n0.some(a => o.owed(a) > 0);
+      return `<button type="button" role="tab" data-k="${k}" class="axtab${k === tab ? ' on' : ''}" style="--pc:${cof(k)}" aria-selected="${k === tab}" title="${esc(t('at.' + k))}">${tile(o.tabIc(k))}<span class="axtl"><b>${esc(t('at.' + k))}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n.length) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n.length}</small></span></span>${dot ? '<i class="dot"></i>' : ''}</button>`; }).join('');
     const sum = pend.reduce((s, a) => s + o.owed(a), 0);
-    $('#achWait').innerHTML = `<button type="button" class="axwait${pend.length ? ' on' : ''}" id="achAll"${pend.length ? '' : ' disabled'}>${o.COIN}<span><small>${esc(wt('wait', o.lang()))}</small><b class="num">+${o.fmtN(sum)}</b></span>${pend.length ? `<em>${esc(t('a.claimAll'))}</em>` : ''}</button>`;
-    $('#achPill').innerHTML = o.coinPill();
-    const d = mine.filter(a => a.done).length, coins = mine.reduce((s, a) => s + a.coins, 0);
+    $('#achWait').innerHTML = o.noCoin ? (o.side ? o.side() : '') : `<button type="button" class="axwait${pend.length ? ' on' : ''}" id="achAll"${pend.length ? '' : ' disabled'}>${o.COIN}<span><small>${esc(wt('wait', o.lang()))}</small><b class="num">+${o.fmtN(sum)}</b></span>${pend.length ? `<em>${esc(t('a.claimAll'))}</em>` : ''}</button>`;
+    $('#achPill').innerHTML = o.coinPill ? o.coinPill() : '';
+    const pg = o.tabProg && o.tabProg(tab), d = pg ? pg[0] : mine.filter(a => a.done).length, nT = pg ? pg[1] : mine.length, coins = mine.reduce((s, a) => s + a.coins, 0);
     $('#achHero').innerHTML = `<div class="axband" style="--pc:${col};--mo:${motifUrl(o.motif)}">${tile(o.tabIc(tab), true)}<div class="axbt"><b>${esc(t('at.' + tab))}</b>
-        <span class="axdots">${mine.length > 40 ? '' : mine.map(a => `<i style="--tc:${TIER[Math.min(3, a.tier | 0)]}" class="${a.done ? 'on' : ''}"></i>`).join('')}</span><span class="axsum">${o.COIN}<b class="num">${o.fmtN(coins)}</b></span></div>
-        <span class="axring">${ring(d / Math.max(1, mine.length))}<b class="num">${d}<small>/${mine.length}</small></b></span></div>`;
+        <span class="axdots">${mine.length > 40 ? '' : mine.map(a => `<i style="--tc:${TIER[Math.min(3, a.tier | 0)]}" class="${a.done ? 'on' : ''}"></i>`).join('')}</span>${o.noCoin ? (o.bandSum ? o.bandSum(mine) : '') : `<span class="axsum">${o.COIN}<b class="num">${o.fmtN(coins)}</b></span>`}</div>
+        <span class="axring">${ring(d / Math.max(1, nT))}<b class="num">${d}<small>/${nT}</small></b></span></div>`;
     const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
     const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => o.owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
     const sc = $('#achBody').scrollTop;
     $('#achBody').innerHTML = `${o.extra ? o.extra(tab) || '' : ''}${o.cards && !o.cards(tab) ? '' : `<div class="axgrid">${order.map(a => card(o, a, a === soon)).join('')}</div>`}<p class="axnote">${esc(t('a.coinNote'))}</p>`;
     $('#achBody').scrollTop = sc;
     $$('#achTabs button').forEach(b => b.onclick = () => { if (st[key] === b.dataset.k) return; st[key] = b.dataset.k; if (o.tap) o.tap(); draw(); $('#achBody').scrollTop = 0; });
+    $$('#achWait [data-k], #achBody [data-k]').forEach(b => b.onclick = () => { if (!o.groups.some(g => g[0] === b.dataset.k)) return; st[key] = b.dataset.k; if (o.tap) o.tap(); draw(); $('#achBody').scrollTop = 0; });
     $$('#achBody [data-claim]').forEach(b => b.onclick = () => { o.claim([b.dataset.claim], b); draw(); o.after(); });
     const all = $('#achAll'); if (all && pend.length) all.onclick = () => { o.claim(o.list().filter(a => o.owed(a) > 0).map(a => a.id), all); draw(); o.after(); };
   };
@@ -104,7 +107,7 @@ function card(o, a, soon) {
   return `<div class="axc${a.done ? ' done' : ' lock'}${ready ? ' ready' : ''}${got ? ' got' : ''}${soon ? ' axsn' : ''}">${soon ? `<em class="axsoon">${esc(t('a.soon'))}</em>` : ''}${got ? `<i class="axgot" title="${esc(t('a.got'))}">${CHECK}</i>` : ''}
     <span class="axmd">${o.medal(a, true)}</span><b class="axn">${esc(o.name(a))}</b>
     <span class="axp">${a.done ? '' : `<span class="axbar"><i style="width:${Math.max(2, a.v / a.n * 100).toFixed(1)}%"></i></span><small class="num">${a.v}/${a.n}</small>`}</span>
-    ${ready ? `<button type="button" class="btn go sm axclaim" data-claim="${a.id}">${o.COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${o.fmtN(o.owed(a))}</b></button>` : `<span class="axrw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${o.COIN}<b class="num">${o.fmtN(a.coins)}</b>`}</span>`}</div>`;
+    ${ready ? `<button type="button" class="btn go sm axclaim" data-claim="${a.id}">${o.COIN}<span>${esc(t('a.claim'))}</span><b class="num">+${o.fmtN(o.owed(a))}</b></button>` : o.rw ? o.rw(a) : `<span class="axrw${got ? ' got' : ''}">${got ? esc(t('a.got')) : `${o.COIN}<b class="num">${o.fmtN(a.coins)}</b>`}</span>`}</div>`;
 }
 
 /* o: as for ach (open, $, $$, esc, t, lang, game, av, motif, COIN, fmtN, coinPill, claim, owed, claimed, medal, after) and

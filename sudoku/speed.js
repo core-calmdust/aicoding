@@ -1238,31 +1238,72 @@ document.addEventListener('click', e => {
 });
 
 /* ================= achievements modal ================= */
+// the portal missions' two panes (shared/axbook.js), like まいにち数独's: the kinds on the side (daily / the courses / challenges /
+// rewards), the band's pattern = a 4×4 grid racing by. No coins here: the 🎁 achievements give backgrounds and speed-only characters,
+// so each card shows its reward and the side shows the rewards collected (→ the rewards kind)
 let achTab = 'daily';
-function openAch() {
-  if (C.MODE === 'speed') C.achNew(false);
-  syncAch(false);
-  const tabs = [['daily', 'ach.t.daily'], ['col', 'sp.col'], ['chal', 'ach.t.chal'], ['rw', 'sp.rw'], ['stats', 'ach.t.stats']];
-  $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === achTab ? 'on' : ''}" data-k="${k}">${esc(t(l))}</button>`).join('');
-  $$('#achTabs .tab').forEach(x => x.onclick = () => { achTab = x.dataset.k; C.SFX.tap(); openAch(); });
-  const A = catalog(), by = g => A.filter(a => a.group === g);
-  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}">${C.badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small>${a.rw ? `<span class="rwb">${a.rw.bg ? bgThumb(a.rw.bg) : (rwI(a) >= 0 ? C.iconSvg(rwI(a), { still: true }) : SOON)}</span>` : ''}</div>`;
-  let h = `<div class="big sbig2">${BOLT}<div><b>${esc(t('sp.ach.title'))}</b><small>${esc(t('sp.ach.note'))}</small></div></div>`;
-  if (achTab === 'daily') { const sk = streakInfo(); h += `<div class="big">${C.badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}</small></div></div><div class="agrp"><div class="agrid">${by('daily').map(cell).join('')}</div></div>`; }
-  else if (achTab === 'col') h += `<div class="agrp"><div class="agrid">${by('col').map(cell).join('')}</div></div>`;
-  else if (achTab === 'chal') h += `<div class="agrp"><div class="agrid">${by('chal').map(cell).join('')}</div></div>`;
-  else if (achTab === 'rw') {
+const SPD_TABIC = {
+  daily: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.5v3l2 1.5"/>',
+  col: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17M7.8 3.5v17M16.2 3.5v17M3.5 7.8h17M3.5 16.2h17" stroke-width="1.2"/>',
+  chal: '<path d="M13.5 3 5.5 13.5H12l-1.5 7.5 8-10.5H12z"/>',
+  rw: '<rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19M12 9v11.5"/><path d="M12 9C9 9 6.5 7.5 7.5 5.5S11 5 12 9c1-4 3.5-5.5 4.5-3.5S15 9 12 9z"/>',
+};
+const SPD_COL = { daily: '#f08a3c', col: '#3b8beb', chal: '#e5484d', rw: '#9a6ff0' };
+const GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="2" fill="#ff8fa3" stroke="#d9466a" stroke-width="1.4"/><path d="M2.5 9h19M12 9v11.5" stroke="#d9466a" stroke-width="1.8"/><path d="M12 9C9 9 6.5 7.5 7.5 5.5S11 5 12 9c1-4 3.5-5.5 4.5-3.5S15 9 12 9z" fill="#ffd34d" stroke="#e09b12" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+function rwCounts() {
+  const rws = catalog().filter(a => a.rw), ics = rws.filter(a => a.rw.ic != null);
+  const bg = BGS.filter(bgOwned).length, ic = ics.filter(a => { const ri = rwI(a); return ri >= 0 && !!C.DB.ch[ri]; }).length;
+  return { bg, bgN: BGS.length, ic, icN: ics.length };
+}
+const rwSplit = (c, tag) => `<${tag} class="srwsp"><span>${esc(t('sp.rw.bgs'))}<b class="num">${c.bg}/${c.bgN}</b></span><span>${esc(t('sp.rw.ics'))}<b class="num">${c.ic}/${c.icN}</b></span></${tag}>`;
+function achItemsS() {
+  return catalog().map(a => ({ id: a.id, g: a.group, name: a.name, v: a.prog ? Math.min(a.prog[0], a.prog[1]) : a.got ? 1 : 0, n: a.prog ? a.prog[1] : 1,
+    done: a.got, coins: 0, tier: Math.max(0, Math.min(3, (a.tier | 0) - 1)), mt: a.tier, ic: a.icon, rw: a.rw, src: a }));
+}
+// a card's reward: the background or the character it gives (a silhouette until then)
+function rwChip(a) {
+  if (!a.rw) return '<span class="axrw"></span>';
+  let th, nm;
+  if (a.rw.bg) { th = bgThumb(a.rw.bg); nm = t('sbg.' + a.rw.bg); }
+  else { const ri = rwI(a.src), own = ri >= 0 && !!C.DB.ch[ri]; th = ri < 0 ? SOON : own || a.done ? C.iconSvg(ri, { still: true }) : C.IC ? C.IC.silhouette(ri) : SOON; nm = own || a.done ? (ri >= 0 ? C.iconName(ri) : '') : '？？？'; }
+  return `<span class="axrw srwc${a.done ? ' got' : ''}${a.rw.bg ? ' bg' : ' ic'}"><i class="srwt">${th}</i><span><small>${GIFT}${esc(a.done ? t('sp.rw.got') : t('sp.rw'))}</small><b>${esc(nm)}</b></span></span>`;
+}
+function achExtraS(tab) {
+  const s = S(), A = catalog();
+  let h = '';
+  if (tab === 'daily') {
+    const sk = streakInfo();
+    h += `<div class="big">${C.badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}</small></div></div>`;
+  } else if (tab === 'chal') {
+    const days = Object.keys(s.d), runs = days.reduce((a, ds) => a + DK.reduce((b, d) => b + ((s.d[ds][d] || {}).a || 0), 0), 0);
+    h += `<div class="stats"><div class="stat"><small>${esc(t('sp.st.solved'))}</small><b>${C.fmtN(s.st.solved)}</b></div><div class="stat"><small>${esc(t('sp.st.runs'))}</small><b>${runs}</b></div><div class="stat"><small>${esc(t('sp.col'))}</small><b>${totalClears()}</b><em>/${nAll()}</em></div><div class="stat"><small>★</small><b>${totalStars()}</b><em>/${nAll() * 3}</em></div><div class="stat"><small>${esc(t('sp.maxcombo'))}</small><b>${s.st.combo}</b></div><div class="stat"><small>${esc(t('prof.total'))}</small><b>${C.fmtN(s.sc.tot)}</b></div><div class="stat"><small>${esc(t('st.time'))}</small><b>${C.fmtTime(s.st.time)}</b></div></div>`;
+    h += `<table class="tbl"><tr><th></th><th>${esc(t('sp.st.days'))}</th><th>${esc(t('sp.st.bestc'))}</th><th>${esc(t('sp.st.avgc'))}</th><th>${esc(t('sp.st.medals'))}</th></tr>${DK.map(d => { const rs = days.map(ds => s.d[ds][d]).filter(r => r && r.c != null); const n = rs.length; return `<tr><td>${C.miniMedal(DT[d]).replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px"')}${esc(t('sp.dn', { s: dsec(d) }))}</td><td>${n}</td><td>${n ? Math.max(...rs.map(r => r.c)) : '—'}</td><td>${n ? (rs.reduce((a, r) => a + r.c, 0) / n).toFixed(1) : '—'}</td><td>${rs.filter(r => r.m).length}</td></tr>`; }).join('')}</table>`;
+  } else if (tab === 'rw') {
     const rws = A.filter(a => a.rw);
     h += `<div class="agrp"><h4>${esc(t('sp.rw.bgs'))}</h4><div class="srw">${BGS.map(k => { const a = rws.find(x => x.rw.bg === k), own = bgOwned(k); return `<div class="srwi ${own ? '' : 'lock'}"><div class="th">${bgThumb(k)}${own ? '' : `<i>${LOCK}</i>`}</div><b>${esc(t('sbg.' + k))}</b><small>${esc(own ? t('sp.rw.got') : a ? a.name : '')}</small></div>`; }).join('')}</div><p class="note">${esc(t('sp.rw.bgnote'))}</p></div>`;
     h += `<div class="agrp"><h4>${esc(t('sp.rw.ics'))}</h4><div class="srw ic">${rws.filter(a => a.rw.ic != null).map(a => { const ri = rwI(a), own = ri >= 0 && !!C.DB.ch[ri]; return `<div class="srwi ${own ? '' : 'lock'}"><div class="th">${own ? C.iconSvg(ri, { still: true }) : ri >= 0 && C.IC ? C.IC.silhouette(ri) : SOON}</div><b>${esc(own ? C.iconName(ri) : '？？？')}</b><small>${esc(a.name)}</small></div>`; }).join('')}</div></div>`;
-  } else {
-    const s = S(), days = Object.keys(s.d);
-    const runs = days.reduce((a, ds) => a + DK.reduce((b, d) => b + ((s.d[ds][d] || {}).a || 0), 0), 0);
-    h += `<div class="stats"><div class="stat"><small>${esc(t('sp.st.solved'))}</small><b>${C.fmtN(s.st.solved)}</b></div><div class="stat"><small>${esc(t('sp.st.runs'))}</small><b>${runs}</b></div><div class="stat"><small>${esc(t('sp.col'))}</small><b>${totalClears()}</b><em>/${nAll()}</em></div><div class="stat"><small>★</small><b>${totalStars()}</b><em>/${nAll() * 3}</em></div><div class="stat"><small>${esc(t('sp.maxcombo'))}</small><b>${s.st.combo}</b></div><div class="stat"><small>${esc(t('prof.total'))}</small><b>${C.fmtN(s.sc.tot)}</b></div><div class="stat"><small>${esc(t('st.time'))}</small><b>${C.fmtTime(s.st.time)}</b></div></div>`;
-    h += `<table class="tbl"><tr><th></th><th>${esc(t('sp.st.days'))}</th><th>${esc(t('sp.st.bestc'))}</th><th>${esc(t('sp.st.avgc'))}</th><th>${esc(t('sp.st.medals'))}</th></tr>${DK.map(d => { const rs = days.map(ds => s.d[ds][d]).filter(r => r && r.c != null); const n = rs.length; return `<tr><td>${C.miniMedal(DT[d]).replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px"')}${esc(t('sp.dn', { s: dsec(d) }))}</td><td>${n}</td><td>${n ? Math.max(...rs.map(r => r.c)) : '—'}</td><td>${n ? (rs.reduce((a, r) => a + r.c, 0) / n).toFixed(1) : '—'}</td><td>${rs.filter(r => r.m).length}</td></tr>`; }).join('')}</table>`;
   }
-  $('#achBody').innerHTML = h;
-  C.openModal('mAch');
+  return h ? `<div class="sdx">${h}</div>` : '';
+}
+function openAch() {
+  if (C.MODE === 'speed') C.achNew(false);
+  syncAch(false);
+  if (!window.AxBook || !C.axOpen) return;
+  const KL = { daily: 'ach.t.daily', col: 'sp.col', chal: 'ach.t.chal', rw: 'sp.rw' };
+  const T = { 'a.title': C.MODE === 'speed' ? 'ach.title' : 'sp.ach', 'a.got': 'sp.rw.got', 'a.coinNote': 'sp.ach.note' };
+  const groups = [['daily', ['daily']], ['col', ['col']], ['chal', ['chal']], ['rw', []]];
+  if (!groups.some(g => g[0] === achTab)) achTab = 'daily';
+  AxBook.ach({ open: C.axOpen, $: C.ax$, $$: C.ax$$, esc, lang: () => C.LANG, tab: achTab, cls: 'spdax',
+    t: k => T[k] ? t(T[k]) : k.startsWith('at.') ? t(KL[k.slice(3)]) : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), C.LANG) : t(k),
+    game: t('sp.title'), av: () => C.iconSvg(C.DB.prof.ch, { still: true }), motif: 'speed', groups,
+    tabIc: k => SPD_TABIC[k], col: k => SPD_COL[k], list: achItemsS, owed: () => 0, claimed: a => a.done,
+    tabProg: k => { if (k !== 'rw') return null; const c = rwCounts(); return [c.bg + c.ic, c.bgN + c.icN]; },
+    name: a => a.name, medal: a => C.badge(a.mt, a.ic, a.done ? '' : 'lock'), COIN: '', fmtN: C.fmtN,
+    noCoin: true, rw: rwChip,
+    side: () => { const c = rwCounts(); return `<button type="button" class="axwait srwside" data-k="rw">${GIFT}<span><small>${esc(t('sp.rw'))}</small><b class="num">${c.bg + c.ic}<small>/${c.bgN + c.icN}</small></b></span>${rwSplit(c, 'em')}</button>`; },
+    bandSum: mine => { if (!mine.length) return rwSplit(rwCounts(), 'span'); const r = mine.filter(a => a.rw); return r.length ? `<span class="axsum srws">${GIFT}<b class="num">${r.filter(a => a.done).length}/${r.length}</b></span>` : ''; },
+    claim: () => {}, after: () => {}, tap: () => C.SFX.tap(),
+    extra: k => { achTab = k; return achExtraS(k); }, cards: k => k !== 'rw' });
 }
 
 /* ================= ranking modal ================= */
