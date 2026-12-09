@@ -1561,19 +1561,19 @@ body[data-screen="play"] #app{padding-bottom:0}
   #home{grid-template-columns:320px minmax(0,1fr)}
 }
 /* 実績：ミッションの2ペイン（shared/axbook.css の .axcomic）をポップアートで。色・線・角はスキンの変数（--ink --card --c0…） */
-.modal.axb{--acc:var(--c1);--acc2:var(--c1);--soft:var(--mute);--mute:var(--sub);--axink:var(--ink);--axyel:var(--yel);--axred:var(--red);--axdisp:var(--f-head);--axr:0px;--axrad:0px}
-.modal.axb .axb,.modal.axb .axw{font-family:var(--f-body)}
-.modal.axb .coinpill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 4px;border:2.5px solid var(--ink);background:var(--yel);color:#000;font-weight:900}
-.modal.axb .coin{width:18px;height:18px}.modal.axb .axwait .coin{width:32px;height:32px}
-.modal.axb .axti svg{width:22px;height:22px}.modal.axb .axti.axbig svg{width:34px;height:34px}
-.modal.axb .axc{box-shadow:var(--shadow-s)}.modal.axb .axband{box-shadow:var(--shadow-s)}
+:is(.modal,.axbox).axb{--acc:var(--c1);--acc2:var(--c1);--soft:var(--mute);--mute:var(--sub);--axink:var(--ink);--axyel:var(--yel);--axred:var(--red);--axdisp:var(--f-head);--axr:0px;--axrad:0px}
+:is(.modal,.axbox).axb .axb,:is(.modal,.axbox).axb .axw{font-family:var(--f-body)}
+:is(.modal,.axbox).axb .coinpill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 4px;border:2.5px solid var(--ink);background:var(--yel);color:#000;font-weight:900}
+:is(.modal,.axbox).axb .coin{width:18px;height:18px}:is(.modal,.axbox).axb .axwait .coin{width:32px;height:32px}
+:is(.modal,.axbox).axb .axti svg{width:22px;height:22px}:is(.modal,.axbox).axb .axti.axbig svg{width:34px;height:34px}
+:is(.modal,.axbox).axb .axc{box-shadow:var(--shadow-s)}:is(.modal,.axbox).axb .axband{box-shadow:var(--shadow-s)}
 .sgmd{--mc:#e59a5a;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2.5px solid var(--ink);background:var(--mc);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 .sgmd.t1{--mc:#d7dde5}.sgmd.t2{--mc:var(--yel)}.sgmd.t3{--mc:var(--pink)}
 .sgmd.on{background-image:radial-gradient(rgba(0,0,0,.16) 1px,transparent 1.4px);background-size:5px 5px}
 .sgmd.off{background:var(--card);color:var(--sub);opacity:.6;box-shadow:none;border-style:dashed}
 .sgmd svg{width:22px;height:22px}.sgmd.big{width:52px;height:52px}.sgmd.big svg{width:28px;height:28px}
-body[data-skin="mid"] .modal.axb{--axr:16px;--axrad:20px}body[data-skin="mid"] .modal.axb .axc,body[data-skin="mid"] .modal.axb .axband,body[data-skin="mid"] .modal.axb .axtab.on{box-shadow:none}
-body[data-skin="swiss"] .modal.axb .axc,body[data-skin="swiss"] .modal.axb .axband,body[data-skin="swiss"] .modal.axb .axtab.on,body[data-skin="swiss"] .modal.axb .axti.axbig{box-shadow:none}
+body[data-skin="mid"] :is(.modal,.axbox).axb{--axr:16px;--axrad:20px}body[data-skin="mid"] :is(.modal,.axbox).axb .axc,body[data-skin="mid"] :is(.modal,.axbox).axb .axband,body[data-skin="mid"] :is(.modal,.axbox).axb .axtab.on{box-shadow:none}
+body[data-skin="swiss"] :is(.modal,.axbox).axb .axc,body[data-skin="swiss"] :is(.modal,.axbox).axb .axband,body[data-skin="swiss"] :is(.modal,.axbox).axb .axtab.on,body[data-skin="swiss"] :is(.modal,.axbox).axb .axti.axbig{box-shadow:none}
 @media (min-width:900px){
   .modal.axb .mbox{width:min(1060px,calc(100vw - 72px));height:min(740px,calc(100dvh - 72px));max-height:none}
   .modal.axb #modalBody{flex:1;min-height:0;display:flex;padding:0;overflow:visible}
@@ -1585,3 +1585,12 @@ body[data-skin="swiss"] .modal.axb .axc,body[data-skin="swiss"] .modal.axb .axba
 .modal.bkx .zkpic > .gbg { width: 100%; height: 100%; }
 .modal.bkx .bk-s .zkcell > svg { padding: 10px 10px 18px; }
 .modal.bkx .zkpic { background: var(--paper, #fff); }
+/* the gacha in the two panes (AxBook.gacha): POP-CHA! is its own stage */
+.axb.axcomic.sgga .axgst{padding:0;background:none;border:0;box-shadow:none;overflow:visible}
+.axb.sgga .axgst::before,.axb.sgga .axgst::after,.axb.sgga .axgsh{display:none}
+.axb.sgga .axgst>.gpanel{width:100%;max-width:none;height:170px}
+.axb.sgga .axgbx .gbtns .btn{width:100%}
+.axb.sgga .axgres .gres{margin-top:0}
+@media (min-width:900px){.axb.sgga .axgst{display:flex}.axb.sgga .axgst>.gpanel{height:auto;flex:1}}
+/* phones: the gacha tab holds the same panes (no modal round it) */
+#gachaPanel>.axbox.axb{background:none;border:0;box-shadow:none;padding:0}

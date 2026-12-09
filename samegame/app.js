@@ -1179,6 +1179,27 @@ function rollOne(guarantee) {
 function openGacha(into) {
   // phones: the gacha is a tab of its own (from the profile links too)
   if (!into && PHONE.matches && !$('#home').hidden) { if (!$('#modal').hidden) $('#modal').hidden = true; return setHomeTab('gacha'); }
+  if (window.AxBook && AxBook.gacha) {
+    // (2026-12-09) the achievements' two panes in this game's comic look: POP-CHA! and the pull buttons in the side, the lineup / rates /
+    // kinds in the main, the results (#gaRes) on top of the main. Phones: the same parts stacked, in the gacha tab
+    const cnt = k => GPOOL.flat().filter(x => x.t === k).length + (k === 'b' ? 1 : 0);
+    const own = () => ({ c: Object.keys(DB.own).length, s: Object.keys(DB.stamps || {}).length, b: DB.bgOwn.length });
+    const KIC = { c: '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10.5" r="1"/><circle cx="15" cy="10.5" r="1"/><path d="M8.8 14.5c1.8 1.6 4.6 1.6 6.4 0"/>', s: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', b: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' };
+    const open = into ? (h, cls) => { into.innerHTML = `<div class="axbox axb ${cls}">${h}</div>`; } : (h, cls) => modal(h, cls + ' mwide');
+    AxBook.gacha({ open, $, $$, esc, t, lang: () => lang, game: t('title') + ' POP!', av: () => picHTML(), motif: 'pop', cls: 'axcomic sgga', title: t('ga.title'),
+      coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
+      machine: `<div class="gpanel">${A.burst(16, 48, 36, 'var(--yel)')}<div class="gcaps">${[0, 1, 2, 3, 4].map(i => `<i style="--c:${A.BC[i]}"></i>`).join('')}</div><b class="gword">POP-CHA!</b></div>`,
+      btns: `<div class="gbtns"><button class="btn big red" id="g1" ${DB.coin < G_COST ? 'disabled' : ''}>${esc(t('ga.one'))}<small>${A.ICON.coin}${G_COST}</small></button><button class="btn big blue" id="g10" ${DB.coin < G_COST10 ? 'disabled' : ''}>${esc(t('ga.ten'))}<small>${A.ICON.coin}${fmt(G_COST10)}</small></button></div>`,
+      note10: esc(t('ga.rate')), rates: RATE.map(([k, p]) => [A.RNAME[k], p]),
+      prog: r => { const P = GPOOL[A.RNAME.indexOf(r)] || []; return [P.filter(hasItem).length, P.length]; },
+      total: () => { const o = own(); return [o.c + o.s + o.b, cnt('c') + cnt('s') + cnt('b')]; },
+      feat: () => [...GPOOL[4], ...GPOOL[3]].filter(x => x.t === 'c').slice(0, 6).map(it => ({ img: A.charSVG(it.id), r: A.RNAME[itemRar(it)], own: hasItem(it), sil: '<b class="axgq">?</b>' })),
+      kinds: () => { const o = own(); return [['c', 'ga.kc'], ['s', 'ga.ks'], ['b', 'ga.kb']].map(([k, l]) => ({ label: t(l), have: o[k], total: cnt(k), ic: KIC[k] })); },
+      notes: [`${A.ICON.coin}${esc(t('coin.own', { s: t('series') }))}`, esc(t('ga.dup', { a: REFUND[0], b: REFUND[1], c: REFUND[2], d: REFUND[3], e: REFUND[4] }))],
+      zk: { label: () => t('bk.title'), go: () => { if (!into) closeModal(); setTimeout(() => openBook(), 60); } } });
+    $('#g1').onclick = () => pull(1); $('#g10').onclick = () => pull(10);
+    return;
+  }
   const html = `<h2 class="mh">${esc(t('ga.title'))}</h2><div id="gaBody"></div>`;
   if (into) into.innerHTML = html; else modal(html, 'mgacha mwide');
   const gb = $('#gaBody');
@@ -1204,6 +1225,7 @@ function pull(n) {
     ${refund ? `<p class="note">${esc(t('ga.refund', { n: refund }))}</p>` : ''}</div>`;
   SND.fan(); if (best >= 3) setTimeout(() => confetti(1), 400);
   $('#g1').disabled = DB.coin < G_COST; $('#g10').disabled = DB.coin < G_COST10;
+  if (window.AxBook && AxBook.gachaUpdate) AxBook.gachaUpdate();
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // the collection (2026-12-09): the same two panes as the achievements (AxBook.book): characters / stamps / backgrounds on the side, the
