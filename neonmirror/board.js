@@ -154,6 +154,9 @@ function drawPiece(g, code, x, y, s, o) {
 // as dark anodised metal with a bevel catching the light and a neon trim; the cells as smoked glass tiles sunk in a tray (an inner
 // shadow, a sheen across the top, the light pooled at the bottom); the emitters as turned steel bezels round domed glass. No outlines
 // for their own sake and no flat fills: only the surface changes, the board reads exactly as before.
+// (2026-12-09 ユーザー「盤面、無駄に立体感が出てしまったので、ここまで立体的にはしなくて良いです（ベクター丸出しではなく、中間表現くらいの
+// 狙い目）」: the depth taken down to a middle way — the rings are smooth coloured metal lit from above, not chrome turned on a lathe;
+// the lenses and tiles keep a soft gradient and a faint highlight, no glossy spot, no diagonal reflection; shadows short and light.)
 const NOISE = new Map();
 function lattice(seed, L) { const R = prng(seed), a = new Float32Array(L * L); for (let i = 0; i < a.length; i++) a[i] = R(); return a; }
 function vnoise(a, L, x, y) {
@@ -190,24 +193,22 @@ function grain(g, x, y, w, h, a) {
 }
 // brushed steel tinted by the scene, round a centre (an emitter's bezel): a conic sheen, as a lathe leaves it
 function steelCone(g, C, x, y, r) {
-  const base = mix(C.ring, [150, 160, 190], .35), hi = mix(base, WHITE, .62), lo = mix(base, [4, 4, 12], .62), md = mix(base, [4, 4, 12], .25);
-  if (!g.createConicGradient) { const l = g.createLinearGradient(x - r, y - r, x + r, y + r); l.addColorStop(0, rgb(hi)); l.addColorStop(.5, rgb(md)); l.addColorStop(1, rgb(lo)); return l; }
-  const b = g.createConicGradient(-Math.PI * .8, x, y);
-  [[0, hi], [.1, base], [.22, md], [.33, lo], [.44, md], [.52, mix(base, WHITE, .35)], [.6, base], [.72, lo], [.84, md], [.93, base], [1, hi]].forEach(([s, c]) => b.addColorStop(s, rgb(c)));
-  return b;
+  const base = mix(C.ring, [120, 130, 160], .18), l = g.createLinearGradient(x, y - r, x, y + r);
+  l.addColorStop(0, rgb(mix(base, WHITE, .2))); l.addColorStop(.55, rgb(base)); l.addColorStop(1, rgb(mix(base, [4, 4, 12], .3)));
+  return l;
 }
 // a domed glass face: an inner shadow under the rim, light pooled at its bottom, a highlight on top, the rim catching light
 function glassShine(g, x, y, r, lit, tint) {
   g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
-  const sh = g.createLinearGradient(x, y - r, x, y + r * .2); sh.addColorStop(0, `rgba(0,0,0,${lit ? .16 : .5})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2);
-  const pool = g.createRadialGradient(x, y + r * .95, 0, x, y + r * .95, r * 1.05); pool.addColorStop(0, rgb(tint, lit ? .45 : .38)); pool.addColorStop(1, rgb(tint, 0));
+  const sh = g.createLinearGradient(x, y - r, x, y + r * .2); sh.addColorStop(0, `rgba(0,0,0,${lit ? .08 : .22})`); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(x - r, y - r, r * 2, r * 2);
+  const pool = g.createRadialGradient(x, y + r * .95, 0, x, y + r * .95, r * 1.05); pool.addColorStop(0, rgb(tint, lit ? .32 : .24)); pool.addColorStop(1, rgb(tint, 0));
   g.globalCompositeOperation = 'screen'; g.fillStyle = pool; g.fillRect(x - r, y - r, r * 2, r * 2);
   g.globalCompositeOperation = 'source-over';
-  g.translate(x - r * .26, y - r * .42); g.rotate(-.42); g.scale(1, .5);
-  const sp = g.createRadialGradient(0, 0, 0, 0, 0, r * .5); sp.addColorStop(0, `rgba(255,255,255,${lit ? .62 : .4})`); sp.addColorStop(.55, `rgba(255,255,255,${lit ? .18 : .1})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = sp; g.beginPath(); g.arc(0, 0, r * .5, 0, 7); g.fill();
+  g.translate(x, y - r * .5); g.scale(1, .42);
+  const sp = g.createRadialGradient(0, 0, 0, 0, 0, r * .62); sp.addColorStop(0, `rgba(255,255,255,${lit ? .16 : .09})`); sp.addColorStop(.55, `rgba(255,255,255,${lit ? .06 : .03})`); sp.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sp; g.beginPath(); g.arc(0, 0, r * .62, 0, 7); g.fill();
   g.restore();
-  g.save(); const rim = g.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.6, 'rgba(255,255,255,0)'); rim.addColorStop(1, `rgba(255,255,255,${lit ? .5 : .28})`);
+  g.save(); const rim = g.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(.6, 'rgba(255,255,255,0)'); rim.addColorStop(1, `rgba(255,255,255,${lit ? .2 : .1})`);
   g.strokeStyle = rim; g.lineWidth = Math.max(.8, r * .06); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke(); g.restore();
 }
 
@@ -222,12 +223,12 @@ function paintRoom(g, w, h, T, seed, opt) {
   // the haze
   const hz = haze(T, (seed | 0) % 997, mini);
   g.save(); g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
-  g.globalCompositeOperation = 'screen'; g.globalAlpha = mini ? .5 : .62; g.drawImage(hz, 0, 0, w, h); g.restore();
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = mini ? .36 : .42; g.drawImage(hz, 0, 0, w, h); g.restore();
   // the far lights: soft discs of neon (a lens's bokeh), the larger the dimmer
-  const n = mini ? 5 : 16, D = Math.max(w, h), pal = [C.accent, mix(C.accent, C.edge, .5), hex(PAIR[(seed | 0) % PAIR.length]), C.ring];
+  const n = mini ? 4 : 10, D = Math.max(w, h), pal = [C.accent, mix(C.accent, C.edge, .5), hex(PAIR[(seed | 0) % PAIR.length]), C.ring];
   g.save(); g.globalCompositeOperation = 'screen';
   for (let i = 0; i < n; i++) {
-    const x = R() * w, y = R() * h, r = D * (.018 + R() * R() * .07), c = pal[i % pal.length], a = .05 + R() * .1 * (1 - r / (D * .09));
+    const x = R() * w, y = R() * h, r = D * (.018 + R() * R() * .07), c = pal[i % pal.length], a = .04 + R() * .06 * (1 - r / (D * .09));
     const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgb(c, a * .7)); rg.addColorStop(.72, rgb(c, a)); rg.addColorStop(.86, rgb(mix(c, WHITE, .2), a * 1.15)); rg.addColorStop(1, rgb(c, 0));
     g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
@@ -248,7 +249,7 @@ function paintPlate(g, T, x0, y0, cw, W, H, opt) {
   if (!mini) {
     const fg = g.createRadialGradient(px + pw / 2, py + ph * .55, Math.min(pw, ph) * .3, px + pw / 2, py + ph * .55, Math.max(pw, ph) * .78);
     fg.addColorStop(0, rgb(C.accent, .14)); fg.addColorStop(1, rgb(C.accent, 0)); g.fillStyle = fg; g.fillRect(px - pw * .3, py - ph * .3, pw * 1.6, ph * 1.6);
-    g.save(); g.shadowColor = 'rgba(0,0,6,.75)'; g.shadowBlur = cw * .9; g.shadowOffsetY = cw * .22; rr(g, px, py, pw, ph, pr); g.fillStyle = rgb(C.p1); g.fill(); g.restore();
+    g.save(); g.shadowColor = 'rgba(0,0,6,.5)'; g.shadowBlur = cw * .6; g.shadowOffsetY = cw * .1; rr(g, px, py, pw, ph, pr); g.fillStyle = rgb(C.p1); g.fill(); g.restore();
   }
   // the metal: deep, a soft sheen from the upper left, brushed (grain)
   rr(g, px, py, pw, ph, pr);
@@ -257,14 +258,14 @@ function paintPlate(g, T, x0, y0, cw, W, H, opt) {
   if (!mini) {
     g.save(); rr(g, px, py, pw, ph, pr); g.clip();
     const gl = g.createRadialGradient(px + pw * .22, py + ph * .08, 0, px + pw * .22, py + ph * .08, Math.max(pw, ph) * .85);
-    gl.addColorStop(0, rgb(mix(C.edge, WHITE, .25), .16)); gl.addColorStop(1, rgb(C.edge, 0)); g.fillStyle = gl; g.fillRect(px, py, pw, ph);
+    gl.addColorStop(0, rgb(mix(C.edge, WHITE, .25), .09)); gl.addColorStop(1, rgb(C.edge, 0)); g.fillStyle = gl; g.fillRect(px, py, pw, ph);
     grain(g, px, py, pw, ph, .07);
     g.restore();
   }
   // the bevel: the outer edge lit at the upper left, dark at the lower right; a thin neon trim just inside, softly glowing
   const lit = (a, b) => { const q = g.createLinearGradient(px, py, px + pw, py + ph); q.addColorStop(0, a); q.addColorStop(.5, 'rgba(0,0,0,0)'); q.addColorStop(1, b); return q; };
   const bv = Math.max(1, cw * (mini ? .03 : .035));
-  g.lineWidth = bv; g.strokeStyle = lit(`rgba(255,255,255,${mini ? .22 : .3})`, 'rgba(0,0,0,.55)'); rr(g, px + bv / 2, py + bv / 2, pw - bv, ph - bv, pr); g.stroke();
+  g.lineWidth = bv; g.strokeStyle = lit(`rgba(255,255,255,${mini ? .14 : .16})`, 'rgba(0,0,0,.3)'); rr(g, px + bv / 2, py + bv / 2, pw - bv, ph - bv, pr); g.stroke();
   if (!mini) {
     const t = cw * .13, tw = Math.max(1, cw * .02);
     g.save(); g.shadowColor = rgb(C.accent, .8); g.shadowBlur = cw * .22 * (g.getTransform ? g.getTransform().a : 1);
@@ -272,30 +273,28 @@ function paintPlate(g, T, x0, y0, cw, W, H, opt) {
   } else { g.strokeStyle = rgb(C.edge, .8); g.lineWidth = Math.max(.6, cw * .025); rr(g, px + cw * .1, py + cw * .1, pw - cw * .2, ph - cw * .2, pr * .8); g.stroke(); }
   // the tray sunk into the plate: darker, its upper edge in shadow and its lower lip lit
   const pad = cw * .1, tx = x0 - pad, ty = y0 - pad, tw2 = cw * W + pad * 2, th = cw * H + pad * 2, trr = cw * .22;
-  rr(g, tx, ty, tw2, th, trr); g.fillStyle = rgb(mix(C.p1, [0, 0, 0], .45)); g.fill();
+  rr(g, tx, ty, tw2, th, trr); g.fillStyle = rgb(mix(C.p1, [0, 0, 0], .3)); g.fill();
   if (!mini) {
     g.save(); rr(g, tx, ty, tw2, th, trr); g.clip();
-    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = cw * .3 * (g.getTransform ? g.getTransform().a : 1); g.shadowOffsetY = cw * .06 * (g.getTransform ? g.getTransform().a : 1);
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = cw * .16 * (g.getTransform ? g.getTransform().a : 1); g.shadowOffsetY = cw * .03 * (g.getTransform ? g.getTransform().a : 1);
     g.strokeStyle = '#000'; g.lineWidth = cw; rr(g, tx - cw / 2, ty - cw / 2, tw2 + cw, th + cw, trr + cw / 2); g.stroke(); g.restore();
-    g.lineWidth = Math.max(1, cw * .02); g.strokeStyle = lit('rgba(0,0,0,.6)', rgb(mix(C.edge, WHITE, .3), .45)); rr(g, tx, ty, tw2, th, trr); g.stroke();
+    g.lineWidth = Math.max(1, cw * .02); g.strokeStyle = lit('rgba(0,0,0,.3)', rgb(mix(C.edge, WHITE, .2), .22)); rr(g, tx, ty, tw2, th, trr); g.stroke();
   }
   // the cells: smoked glass tiles
   const gap = Math.max(1, cw * (mini ? .07 : .075)), r = cw * .16;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const x = x0 + i * cw + gap, y = y0 + j * cw + gap, s = cw - gap * 2;
-    rr(g, x, y, s, s, r); const cg = g.createLinearGradient(x, y, x + s * .3, y + s); cg.addColorStop(0, rgb(mix(C.cell, C.edge, .12))); cg.addColorStop(1, rgb(C.cell2));
+    rr(g, x, y, s, s, r); const cg = g.createLinearGradient(x, y, x, y + s); cg.addColorStop(0, rgb(mix(C.cell, C.edge, .07))); cg.addColorStop(1, rgb(C.cell2));
     g.fillStyle = cg; g.fill();
     if (mini) continue;
     g.save(); rr(g, x, y, s, s, r); g.clip();
-    // a sheen across the top, the scene's light pooled at the bottom, a diagonal reflection
-    const sh = g.createLinearGradient(x, y, x, y + s * .5); sh.addColorStop(0, 'rgba(255,255,255,.075)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x, y, s, s);
+    // a faint sheen at the top, the scene's light pooled at the bottom (no glossy reflection: 2026-12-09 中間表現)
+    const sh = g.createLinearGradient(x, y, x, y + s * .5); sh.addColorStop(0, 'rgba(255,255,255,.03)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x, y, s, s);
     const pool = g.createRadialGradient(x + s / 2, y + s * 1.05, 0, x + s / 2, y + s * 1.05, s * .75); pool.addColorStop(0, rgb(C.accent, .07)); pool.addColorStop(1, rgb(C.accent, 0)); g.fillStyle = pool; g.fillRect(x, y, s, s);
-    const rf = g.createLinearGradient(x, y, x + s, y + s); rf.addColorStop(0, 'rgba(255,255,255,0)'); rf.addColorStop(.3, 'rgba(255,255,255,0)'); rf.addColorStop(.34, 'rgba(255,255,255,.035)'); rf.addColorStop(.5, 'rgba(255,255,255,.012)'); rf.addColorStop(.52, 'rgba(255,255,255,0)');
-    g.fillStyle = rf; g.fillRect(x, y, s, s);
     g.restore();
     // its rim: lit at the top, a dark edge at the bottom (the tile stands in the tray)
     g.lineWidth = Math.max(1, cw * .016);
-    const rim = g.createLinearGradient(x, y, x, y + s); rim.addColorStop(0, rgb(mix(C.edge, WHITE, .35), .5)); rim.addColorStop(.5, rgb(C.edge, .22)); rim.addColorStop(1, 'rgba(0,0,0,.4)');
+    const rim = g.createLinearGradient(x, y, x, y + s); rim.addColorStop(0, rgb(mix(C.edge, WHITE, .2), .3)); rim.addColorStop(.5, rgb(C.edge, .16)); rim.addColorStop(1, rgb(C.edge, .1));
     g.strokeStyle = rim; rr(g, x + .5, y + .5, s - 1, s - 1, r); g.stroke();
   }
   if (!mini) grain(g, tx, ty, tw2, th, .05);
@@ -311,16 +310,16 @@ function paintEmitter(g, T, x, y, r, side, opt) {
     g.fillStyle = gg; g.beginPath(); g.arc(x, y, r * .76, 0, 7); g.fill(); return;
   }
   const m = g.getTransform ? g.getTransform().a : 1;
-  g.save(); g.shadowColor = 'rgba(0,0,6,.6)'; g.shadowBlur = r * .5 * m; g.shadowOffsetY = r * .16 * m; g.fillStyle = rgb(mix(C.ring, [0, 0, 0], .5)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+  g.save(); g.shadowColor = 'rgba(0,0,6,.35)'; g.shadowBlur = r * .25 * m; g.shadowOffsetY = r * .05 * m; g.fillStyle = rgb(mix(C.ring, [0, 0, 0], .5)); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
   g.fillStyle = steelCone(g, C, x, y, r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   if (r > 7) {
-    const bv = g.createLinearGradient(x - r, y - r, x + r, y + r); bv.addColorStop(0, 'rgba(255,255,255,.6)'); bv.addColorStop(.45, 'rgba(255,255,255,0)'); bv.addColorStop(.55, 'rgba(0,0,0,0)'); bv.addColorStop(1, 'rgba(0,0,0,.5)');
+    const bv = g.createLinearGradient(x - r, y - r, x + r, y + r); bv.addColorStop(0, 'rgba(255,255,255,.22)'); bv.addColorStop(.45, 'rgba(255,255,255,0)'); bv.addColorStop(.55, 'rgba(0,0,0,0)'); bv.addColorStop(1, 'rgba(0,0,0,.2)');
     g.strokeStyle = bv; g.lineWidth = Math.max(1, r * .07); g.beginPath(); g.arc(x, y, r - g.lineWidth / 2, 0, 7); g.stroke();
-    const gv = g.createLinearGradient(x - r, y - r, x + r, y + r); gv.addColorStop(0, 'rgba(0,0,0,.75)'); gv.addColorStop(1, 'rgba(255,255,255,.45)');
+    const gv = g.createLinearGradient(x - r, y - r, x + r, y + r); gv.addColorStop(0, 'rgba(0,0,0,.35)'); gv.addColorStop(1, 'rgba(255,255,255,.14)');
     g.strokeStyle = gv; g.lineWidth = Math.max(1, r * .06); g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.stroke();
   }
   const gr = r * .74, gl = g.createRadialGradient(x, y + gr * .35, gr * .05, x, y, gr);
-  gl.addColorStop(0, rgb(mix(C.glass, C.accent, .16))); gl.addColorStop(.7, rgb(C.glass)); gl.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .5)));
+  gl.addColorStop(0, rgb(mix(C.glass, C.accent, .14))); gl.addColorStop(.75, rgb(C.glass)); gl.addColorStop(1, rgb(mix(C.glass, [0, 0, 0], .25)));
   g.fillStyle = gl; g.beginPath(); g.arc(x, y, gr, 0, 7); g.fill();
   if (r > 7) {
     glassShine(g, x, y, gr, false, C.accent);
