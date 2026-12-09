@@ -2734,7 +2734,10 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
   .reco .rc.hss .rp::before{display:none}
   .reco .rc.hss .rp::after{z-index:1;height:30%;background:linear-gradient(0deg,rgba(0,0,0,.25),transparent)}
   .reco .rc.hss .rp img.rss{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none;filter:none;transition:transform .35s ease}
-  .reco .rc.hss .rp img:not(.rss){opacity:0;pointer-events:none}   /* kept in place: the 3D icon still flies out of the panel (flyOpen) */
+  /* (ユーザー「ゲーム一覧のようにアイコンも・右下」) the 3D icon sits small in the bottom corner, as on the games list; it is the one that flies (flyOpen) */
+  .reco .rc.hss .rp img:not(.rss){z-index:2;left:auto;top:auto;inset-inline-end:4px;bottom:2px;width:62px;height:62px;object-fit:contain;transform:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45));pointer-events:none}
+  .reco .rc.hss:hover .rp img:not(.rss){transform:translateY(-4px) rotate(-4deg)}
+  .reco .rc.hss:active .rp img:not(.rss){transform:none}
   .reco .rc.hss:hover .rp img.rss{transform:scale(1.05)}
   .reco .rc.hss:active .rp img.rss{transform:scale(1.02)}
 }
