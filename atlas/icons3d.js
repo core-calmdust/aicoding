@@ -294,7 +294,17 @@
         m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); g.add(m); g.add(at(ball(.13, ink), a[0], y, a[1])); });
       g.scale.setScalar(1.2); return at(grp(g), 0, 0, 0, .35, 0, -.15);
     },
-    hitofude: () => fromIcon('hitofude'),
+    hitofude: () => {   // (2026-12-10) a whole five-pointed star drawn in one stroke as the icon's pink neon tube, stood up: a hot core in the tube,
+      // a soft halo, the points lit rings, the pen's white bead at the top (the icon's half-drawn star read as a scribble on its own)
+      const g = new T.Group(), LC = 0xff4aa6, N = (col, o) => new T.MeshBasicMaterial(Object.assign({ color: col, toneMapped: false }, o || {}));
+      const coreL = N(new T.Color(LC).lerp(new T.Color(0xffffff), .5)), tubeL = N(LC), haloL = N(LC, { transparent: true, opacity: .17, depthWrite: false, blending: T.AdditiveBlending });
+      const P = [0, 1, 2, 3, 4].map(k => { const a = Math.PI / 2 + k * Math.PI * 2 / 5; return new T.Vector3(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0); });
+      const tube = (A, B, r, m, z) => { const t = mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 16, 1), m); t.position.copy(A).add(B).multiplyScalar(.5); t.position.z += z; t.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); t.castShadow = false; return t; };
+      [0, 2, 4, 1, 3, 0].forEach((k, i, o) => { if (!i) return; const A = P[o[i - 1]], B = P[k]; g.add(tube(A, B, .045, coreL, .02), tube(A, B, .11, tubeL, 0), tube(A, B, .2, haloL, 0)); });
+      P.forEach(p => { const r = mesh(new T.TorusGeometry(.2, .06, 14, 40), tubeL); r.position.copy(p); r.castShadow = false; g.add(r); const d = mesh(new T.CircleGeometry(.15, 32), coreL); d.position.copy(p); d.position.z += .01; g.add(d); });
+      const bead = ball(.17, N(0xfff0f8)); bead.castShadow = false; bead.position.copy(P[0]); bead.position.z += .12; g.add(bead);
+      return at(g, 0, 0, 0, -.12, .5, 0);
+    },
     mines: () => fromIcon('mines'),
     nobiru: () => fromIcon('nobiru'),
     hashi: () => fromIcon('hashi', [1, 2]),
@@ -739,6 +749,81 @@
       for (let i = 0; i < 6; i++) { const t = (i + .5) / 6, d = ball(.085, dotM); d.position.set(p(0) + (p(2) - p(0)) * t, .7 + Math.sin(t * Math.PI) * 1.35, p(1)); g.add(d); }
       return g;
     },
+    fanorona() {   // (2026-12-10, was the old flat board) a corner of the acacia slab (the 3D default, atlas/models/fanorona.js): edge-glued
+      // strips of honey-to-chocolate acacia, the lattice burnt into it (lines and the diagonals through the strong points, running on off the
+      // fragment) with a scorched cup at every point; matte turned balls of pale rubberwood and ebony, the big
+      // rubberwood one coming down onto the empty middle point next to the ebony ones (a capture by approach).
+      const N = X.makeNoise(41), cl = v => v < 0 ? 0 : v > 1 ? 1 : v, ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+      const acacia = (x, z, strips) => {   // as the model's kernel (units: one step between points)
+        let k = 0; while (k < strips.length - 1 && z > strips[k + 1][0]) k++;
+        const [z0, tone, seed] = strips[k], zz = z - z0;
+        const wv = (N(x * .18 + seed, zz * .9 + seed, 3) - .5) * 1.6 + (N(x * .9 + seed * 2, zz * 2.2, 2) - .5) * .35, gg = zz * 7.5 + wv * 2.2;
+        const band = Math.sin(gg * 2.1) * .5 + .5, band2 = Math.sin(gg * 5.3 + N(x * .5, zz * 3, 2) * 4) * .5 + .5;
+        const streak = Math.pow(cl(N(x * .07 + seed * 3, zz * 2.6 + seed, 3) * 1.35 - .25), 2.2), fib = N(x * 3.2, zz * 120 + wv * 30, 2), fine = N(x * 26, zz * 340, 1);
+        let t = .32 + tone + streak * .5 + Math.pow(band, 3) * .2 + Math.pow(band2, 4) * .12 + (fib - .5) * .22 + (fine - .5) * .08;
+        if (N(x * 60, zz * 900, 1) > .8) t += .12;
+        const gold = Math.pow(cl(1 - Math.abs(N(x * .3 + 7, zz * 4 + seed, 2) - .55) * 5), 2) * .25; t = cl(t - gold * .6);
+        const A = [214, 150, 86], B = [160, 92, 44], Cc = [74, 36, 16];
+        const col = t < .5 ? A.map((a, i) => a + (B[i] - a) * t * 2) : B.map((b, i) => b + (Cc[i] - b) * (t - .5) * 2);
+        return [col[0] + gold * 30, col[1] + gold * 22, col[2] + gold * 8];
+      };
+      const strips = [[-9, .02, 5], [-.62, -.12, 18.7], [.55, .1, 32.4]];   // three glued strips across the fragment
+      const U = 3, SZ = 768, HW = .05, HALO = .09, CUPR = .2, hpx = new Float32Array(SZ * SZ);   // the face spans U = 3 steps (points at .5, 1.5, 2.5)
+      const top = X.canvasTex('icfa-top2', SZ, SZ, (g, W, H) => {
+        const im = g.createImageData(W, H), d = im.data;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const x = (xp + .5) / W * U, z = (y + .5) / H * U, c = x - .5, r = z - .5;   // c, r: point units, the points at 0 … 2
+          let dl = Math.min(Math.abs(c - Math.round(c)), Math.abs(r - Math.round(r)));
+          const a = c - r, b = c + r, da = Math.abs(a - 2 * Math.round(a / 2)), db = Math.abs(b - 2 * Math.round(b / 2));
+          dl = Math.min(dl, Math.min(da, db) / Math.SQRT2);   // the diagonals c ± r = even (through (0,0), (1,1), (2,2), (0,2), (2,0))
+          const pc = Math.max(0, Math.min(2, Math.round(c))), pr = Math.max(0, Math.min(2, Math.round(r))), dp = Math.hypot(c - pc, r - pr);
+          let h = 0;
+          if (dl < HW) { const q = dl / HW; h -= .035 * (1 - q * q * (3 - 2 * q) * .9); }
+          if (dp < CUPR) { const q = dp / CUPR; h = Math.min(h, -.03 * (1 - q * q)); }
+          hpx[y * W + xp] = h;
+          const burn = Math.max(1 - ss(HW * .55, HW + HALO, dl), (1 - ss(CUPR * .7, CUPR + .1, dp)) * .9);
+          let col = acacia(x * 1.6, z * 1.6, strips);
+          const ch = .55 + (N(x * 40, z * 40, 2) - .5) * .5, deep = Math.max(1 - ss(HW * .25, HW * .95, dl), (1 - ss(CUPR * .5, CUPR * .95, dp)) * .85), halo = burn * (1 - deep);
+          const BR = [58 * ch + 14, 26 * ch + 7, 10 * ch + 3];
+          col = col.map((v, i) => v * (1 - halo * .4) + BR[i] * 1.5 * halo * .4).map((v, i) => v * (1 - deep * .85) + BR[i] * deep * .85);
+          const i = (y * W + xp) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      const nrm = X.canvasTex('icfa-nrm2', SZ, SZ, (g, W, H) => {   // the carved grooves and cups, from the same heights
+        top.image;   // (drawn after the colour: the heights come from it)
+        const im = g.createImageData(W, H), d = im.data, s = W / U * 1.6;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const hL = hpx[y * W + Math.max(0, xp - 1)], hR = hpx[y * W + Math.min(W - 1, xp + 1)], hU = hpx[Math.max(0, y - 1) * W + xp], hD = hpx[Math.min(H - 1, y + 1) * W + xp];
+          const nx = -(hR - hL) * s / 2, nz = -(hD - hU) * s / 2, L = Math.hypot(nx, 1, nz), i = (y * W + xp) * 4;
+          d[i] = (nx / L * .5 + .5) * 255; d[i + 1] = (-nz / L * .5 + .5) * 255; d[i + 2] = (1 / L * .5 + .5) * 255; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      nrm.encoding = T.LinearEncoding;
+      const g = boardChunk(3, 3.6, M({ map: top, normalMap: nrm, normalScale: new T.Vector2(1.2, 1.2), roughness: .78 }), M({ map: softWood('icfa-sd', '#b8743c', '#5c2e12'), roughness: .7 }));   // (the plinth's edge: softWood, as every wooden icon)
+      const ballTex = dark => X.canvasTex('icfa-ball' + (dark ? 'd' : 'l'), 256, 128, (g, W, H) => {   // rubberwood / ebony (the model's ball kernel)
+        const Nb = X.makeNoise(dark ? 19 : 11), im = g.createImageData(W, H), d = im.data;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const u = xp / W, v = y / H, gg = Nb(u * 5, v * 3, 3), f = Nb(u * 60, v * 30, 2), pore = Nb(u * 120, v * 500, 1) > .82 ? 1 : 0;
+          let c;
+          if (dark) { const t = cl(.45 + (gg - .5) * .5 + (f - .5) * .2 + pore * .1); c = [60 - t * 34, 40 - t * 24, 29 - t * 17]; }
+          else { const t = cl(.4 + (gg - .5) * .45 + (f - .5) * .14 + pore * .05); c = [236 - t * 44, 200 - t * 48, 150 - t * 50]; }
+          const i = (y * W + xp) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      const LT = M({ map: ballTex(false), roughness: .62 }), DK = M({ map: ballTex(true), roughness: .5 });
+      const S = 3.1 / 3, p = i => (i - 1) * S, R0 = .34;
+      const wb = (dark, r) => { const m = ball(r, dark ? DK : LT); m.rotation.set(.4, (dark ? 1.3 : 2.1), .2); return m; };
+      // (col, row) → x = p(col), z = p(row): (0, 0) is the left-hand corner on screen, (2, 2) the right-hand one, (2, 0) the far one.
+      // Ebony on the left and behind, rubberwood in front; the middle point and the right-hand side empty
+      [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 2, 0], [0, 2, 0]].forEach(([c, r, dark]) => g.add(at(wb(dark, R0), p(c), .5 + R0 * .86, p(r))));
+      // the big rubberwood ball coming down onto the empty middle point, next to the ebony balls (a capture by approach)
+      const hx = p(1) + .15, hz = p(1) + .15, hy = 2.15;
+      g.add(at(wb(false, .66), hx, hy, hz));
+      return g;
+    },
     latrunculi() {   // (2026-11-19: the 3D default — the excavated stone slab and the stone helmets) a corner of the weathered slab, its grid
       // cut in; a white helmet enclosed between two black ones lies toppled, another white one stands by (the real 3D pieces,
       // atlas/models/latrunculi.js, scaled up)
@@ -924,28 +1009,63 @@
       g.add(at(numTile(3, .95, '#2f7f86', '#fbf7ee'), .55, 1.75, -.35, .35, .3, -.2));
       return g;
     },
-    hitofude() {   // ひとふでライン: on a white tile, a triangle being traced in one stroke — two sides in fat glossy green ink (deepening
-      // along the stroke), the third half filled with the ink still flowing under the pen's glowing ring, a grey groove ahead, round green dots
-      const g = new T.Group(), Y = .05, R = 1.5;
-      const P = [0, 1, 2].map(k => { const a = -Math.PI / 2 + k * Math.PI * 2 / 3 + Math.PI / 4; return [Math.cos(a) * R + .08, Math.sin(a) * R + .12]; });
-      const seg = (a, b, r, mat, y) => { const A = new T.Vector3(a[0], y, a[1]), B = new T.Vector3(b[0], y, b[1]), m = mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 18, 1), mat); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
-      const ball = (p, r, mat, y) => { const j = mesh(new T.SphereGeometry(r, 20, 14), mat); j.position.set(p[0], y, p[1]); return j; };
-      const ink = [C(0x3fd474, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 }), C(0x1faa55, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 }), C(0x0b8a40, { roughness: .14, clearcoat: 1, clearcoatRoughness: .06 })];
-      g.add(seg(P[0], P[1], .27, ink[0], Y + .22), ball(P[1], .27, ink[0], Y + .22));
-      g.add(seg(P[1], P[2], .27, ink[1], Y + .22), ball(P[2], .27, ink[1], Y + .22));
-      const mid = [(P[2][0] + P[0][0]) / 2, (P[2][1] + P[0][1]) / 2];
-      g.add(seg(P[2], mid, .27, ink[2], Y + .22), ball(mid, .27, ink[2], Y + .22));
-      const groove = seg(mid, P[0], .17, C(0xa9b3ad, { roughness: .5 }), Y + .02); groove.scale.z = .6; g.add(groove);
-      const dot = C(0x2fbf63, { roughness: .2, clearcoat: 1 });
-      P.forEach(p => { const d = mesh(new T.CylinderGeometry(.4, .4, .32, 32), dot); d.position.set(p[0], Y + .16, p[1]); g.add(d); });
-      const ring = mesh(new T.TorusGeometry(.62, .1, 12, 56), C(0x52e08a, { emissive: 0x22c25e, emissiveIntensity: .9, roughness: .2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(mid[0], Y + .26, mid[1]); g.add(ring);
-      // the pen: a chunky stylus leaning in, its white tip on the ink's end
-      const pen = new T.Group(), body = C(0x2fbf63, { roughness: .25, clearcoat: .9 }), white = C(0xf7f7f2, { roughness: .35, clearcoat: .5 });
-      const tip = mesh(new T.ConeGeometry(.26, .5, 24), white); tip.rotation.x = Math.PI; tip.position.y = .25; pen.add(tip);
-      const grip = mesh(new T.CylinderGeometry(.33, .27, .4, 24), white); grip.position.y = .7; pen.add(grip);
-      const barrel = mesh(new T.CylinderGeometry(.36, .33, 1.2, 24), body); barrel.position.y = 1.5; pen.add(barrel);
-      const cap = mesh(new T.SphereGeometry(.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), body); cap.position.y = 2.1; pen.add(cap);
-      pen.position.set(mid[0], Y + .3, mid[1]); pen.rotation.set(-.55, 0, -.75); g.add(HERO(pen));
+    hitofude() {   // ひとふでライン (2026-12-10, the game's neon look): a corner of the night board — a dark glass tile with a faint dot
+      // grid in a dark frame lined with a thin cyan tube; a five-pointed star traced in one stroke: three and a bit of its lines lit as
+      // a neon tube in one colour (the game's line is always one colour, here the pink of the ミント theme part way through), the rest
+      // dim glass tubes, the points rings (lit where the line has passed), and the pen's glowing bead at the line's end
+      const g = new T.Group(), E = 3.5, Y = .52, S2 = Math.SQRT1_2;
+      const q = new URLSearchParams(location.search), LC = q.get('hfc') ? parseInt(q.get('hfc'), 16) : 0xff4aa6;
+      const lc = new T.Color(LC), hot = lc.clone().lerp(new T.Color(0xffffff), .5), css = c => '#' + c.getHexString();
+      // the star in the picture's own frame (u right, v up: the icon's camera looks from (−x, +z), so up the picture is (+x, −z))
+      const R = 1.42, xz = (u, v) => [(u + v) * S2, (u - v) * S2];
+      const P = [0, 1, 2, 3, 4].map(k => { const a = Math.PI / 2 + k * Math.PI * 2 / 5; return xz(Math.cos(a) * R, Math.sin(a) * R - .08); });
+      // the stroke 0→2→4→1, then a little way on toward 3 (the pen stops short of the crossing, out in the open)
+      const half = [P[1][0] + (P[3][0] - P[1][0]) * .27, P[1][1] + (P[3][1] - P[1][1]) * .27];
+      const LIT = [[P[0], P[2]], [P[2], P[4]], [P[4], P[1]], [P[1], half]], DIM = [[half, P[3]], [P[3], P[0]]];
+      const top = M({ map: X.canvasTex('ichf-top2-' + LC, 1024, 1024, (c, W) => {
+        const k = W / E, cx = x => W / 2 + x * k, gr = c.createRadialGradient(W * .5, W * .46, W * .05, W / 2, W / 2, W * .72);
+        gr.addColorStop(0, '#174837'); gr.addColorStop(1, '#0a2119'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        c.fillStyle = 'rgba(150,255,225,.13)'; const st = .25 * k; for (let x = st / 2; x < W; x += st) for (let y = st / 2; y < W; y += st) { c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+        // the light the tubes throw on the glass: soft and wide under the lit line, faint under the dim ones
+        c.lineCap = c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter';
+        const glowLine = (segs, col, a, w, blur) => { c.save(); c.filter = `blur(${blur}px)`; c.strokeStyle = col; c.globalAlpha = a; c.lineWidth = w; segs.forEach(([A, B]) => { c.beginPath(); c.moveTo(cx(A[0]), cx(A[1])); c.lineTo(cx(B[0]), cx(B[1])); c.stroke(); }); c.restore(); };
+        glowLine(DIM, '#5fd6b4', .16, 26, 14);
+        glowLine(LIT, css(lc), .55, 70, 34); glowLine(LIT, css(lc), .45, 26, 10);
+        c.save(); c.filter = 'blur(26px)'; c.fillStyle = css(lc); c.globalAlpha = .7; c.beginPath(); c.arc(cx(half[0]), cx(half[1]), 70, 0, 7); c.fill(); c.restore();
+      }), roughness: .22, metalness: .1, bump: false });
+      const rimM = C(0x0d1f1c, { roughness: .3 });
+      g.add(at(mesh(new T.BoxGeometry(E, .2, E), [rimM, rimM, top, rimM, rimM, rimM]), 0, .1, 0));
+      // the frame: dark glossy rails, a thin cyan neon tube along the inner edge (the game's cards wear the same line)
+      const frame = C(0x16302c, { roughness: .2, clearcoat: .8 }), N = (col, o) => new T.MeshBasicMaterial(Object.assign({ color: col, toneMapped: false }, o || {})), cyan = N(0x2ad2cc);
+      [[0, -E / 2], [0, E / 2]].forEach(([x, z]) => g.add(at(rbox(E + .1, .16, .14, .06, frame, true), x, .2, z)));
+      [[-E / 2, 0], [E / 2, 0]].forEach(([x, z]) => g.add(at(rbox(.14, .16, E + .1, .06, frame, true), x, .2, z)));
+      const tube = (A, B, r, m, y) => { const a = new T.Vector3(A[0], y, A[1]), b = new T.Vector3(B[0], y, B[1]), t = mesh(new T.CylinderGeometry(r, r, a.distanceTo(b), 16, 1), m);
+        t.position.copy(a).add(b).multiplyScalar(.5); t.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); t.castShadow = false; return t; };
+      const e = E / 2 - .1; [[[-e, -e], [e, -e]], [[e, -e], [e, e]], [[e, e], [-e, e]], [[-e, e], [-e, -e]]].forEach(([A, B]) => g.add(tube(A, B, .026, cyan, .39)));
+      // the dim tubes: a pale glass sleeve round a dark core (a neon tube switched off)
+      const glassM = M({ color: 0x8fdcc4, emissive: 0x2a9c80, emissiveIntensity: .3, roughness: .08, transparent: true, opacity: .4, depthWrite: false }), coreM = C(0x1a4a40, { roughness: .3 });
+      DIM.forEach(([A, B]) => { g.add(tube(A, B, .075, glassM, Y)); g.add(tube(A, B, .035, coreM, Y)); });
+      // the lit line: a white-hot core in the line's colour, a soft halo round it
+      // (unlit and outside the tone mapping, as a neon tube: lit materials turned the pink pastel)
+      const coreL = N(css(hot)), tubeL = N(LC), haloL = N(LC, { transparent: true, opacity: .17, depthWrite: false, blending: T.AdditiveBlending });
+      const head = new T.Group();   // (the lit line, its points and the pen)
+      LIT.forEach(([A, B]) => { const o = head; o.add(tube(A, B, .032, coreL, Y)); o.add(tube(A, B, .09, tubeL, Y)); o.add(tube(A, B, .17, haloL, Y)); });
+      LIT.slice(0, -1).forEach(([, B]) => { const j = ball(.09, tubeL); j.castShadow = false; head.add(at(j, B[0], Y, B[1])); });
+      // the points: rings, dim (mint glass) or lit (the line's colour, a bright core)
+      const ringOff = M({ color: 0x7fd8bc, emissive: 0x2a9c80, emissiveIntensity: .45, roughness: .25 }), ringOn = N(LC);
+      const hole = C(0x0c1d1a, { roughness: .3 });
+      P.forEach((p, i) => { const on = i !== 3, o = new T.Group();
+        const r = mesh(new T.TorusGeometry(.19, .055, 14, 40), on ? ringOn : ringOff); r.rotation.x = -Math.PI / 2; r.castShadow = false; o.add(r);
+        const d = mesh(new T.CircleGeometry(.15, 32), on ? coreL : hole);
+        const post = mesh(new T.CylinderGeometry(.035, .05, Y - .2, 10), glassM); g.add(at(post, p[0], (Y + .2) / 2, p[1])); d.rotation.x = -Math.PI / 2; d.position.y = .005; o.add(d);
+        if (on) { const h = mesh(new T.CircleGeometry(.36, 32), haloL); h.rotation.x = -Math.PI / 2; h.position.y = -.02; o.add(h); }
+        (on ? head : g).add(at(o, p[0], Y, p[1])); });
+      // the pen: a glowing bead at the line's end in a ring of light
+      const bead = ball(.15, N(0xfff0f8)); bead.castShadow = false; head.add(at(bead, half[0], Y + .04, half[1]));
+      const aura = ball(.28, haloL); aura.castShadow = false; head.add(at(aura, half[0], Y + .04, half[1]));
+      const pr = mesh(new T.TorusGeometry(.36, .035, 12, 48), N(LC, { transparent: true, opacity: .85 })); pr.rotation.x = -Math.PI / 2; pr.castShadow = false; head.add(at(pr, half[0], Y, half[1], -Math.PI / 2));
+      const pg = mesh(new T.CircleGeometry(.5, 40), N(LC, { transparent: true, opacity: .25, depthWrite: false, blending: T.AdditiveBlending })); pg.castShadow = false; head.add(at(pg, half[0], Y - .02, half[1], -Math.PI / 2));
+      g.add(HERO(head));
       return g;
     },
     mines() {   // はちみつスイーパー (2026-12-05, was キノコスイーパー): a little honeycomb of seven wax cells on the board — four capped with
@@ -2607,7 +2727,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0xf7f9f8, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

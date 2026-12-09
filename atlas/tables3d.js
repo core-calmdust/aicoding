@@ -199,8 +199,9 @@
       get: () => { const v = ls.get('atlas-bg-look'); if (BOARDS.backgammon.list.includes(v)) return v; try { return (JSON.parse(ls.get('aicoding-backgammon-v2') || '{}').settings || {}).skin === 'scarlet' ? 'scarlet' : 'marq'; } catch (e) { return 'marq'; } },
       set: k => { ls.set('atlas-bg-look', k); try { const o = JSON.parse(ls.get('aicoding-backgammon-v2') || '{}') || {}; o.settings = o.settings || {}; o.settings.skin = BGSK[k] || 'marquetry'; ls.set('aicoding-backgammon-v2', JSON.stringify(o)); } catch (e) {} } },
     // atlas/skin/agon.js: 'atlas-agon-look' ('victorian' | 'folk' | '2d') + 'atlas-agon-look3' (the last 3D board)
-    agon: { list: ['victorian', 'folk'],
-      get: () => (ls.get('atlas-agon-look3') || ls.get('atlas-agon-look')) === 'folk' ? 'folk' : 'victorian',
+    // (2026-12-10: six boards — + pietra dura · Tunbridge ware · malachite & ormolu · guilloché enamel; the pieces apart: PIECES.agon)
+    agon: { list: ['victorian', 'folk', 'pietra', 'tunbridge', 'malachite', 'guilloche'],
+      get: () => { const v = ls.get('atlas-agon-look3') || ls.get('atlas-agon-look'); return BOARDS.agon.list.includes(v) ? v : 'victorian'; },
       set: k => { ls.set('atlas-agon-look', k); ls.set('atlas-agon-look3', k); } },
     // atlas/skin/konane.js: 'atlas-konane-look' ('papamu' the default | 'quilt')
     // senet: every design is a 3D box — the game's own settings.design ('aicoding-senet'), read by atlas/models/senet.js and the skin
@@ -483,6 +484,13 @@
     raden: { ja: '黒檀と螺鈿', en: 'Ebony & mother-of-pearl', zh: '乌木嵌螺钿', 'zh-TW': '烏木嵌螺鈿', ko: '흑단과 자개', es: 'Ébano y nácar', fr: 'Ébène et nacre', pt: 'Ébano e madrepérola', de: 'Ebenholz & Perlmutt', ru: 'Эбен и перламутр', tr: 'Abanoz ve sedef', id: 'Eboni & kerang mutiara', hi: 'आबनूस और सीप', ar: 'أبنوس وصدف' },
     lacquer: { ja: '朱漆と雷文', en: 'Vermilion lacquer', zh: '朱漆雷纹', 'zh-TW': '朱漆雷紋', ko: '주칠과 뇌문', es: 'Laca bermellón', fr: 'Laque vermillon', pt: 'Laca vermelhão', de: 'Zinnoberlack', ru: 'Киноварный лак', tr: 'Vermilyon lake', id: 'Pernis merah', hi: 'सिंदूरी लाख', ar: 'ورنيش قرمزي' },
     jade: { ja: '翡翠と金', en: 'Jade & gold', zh: '翡翠与金', 'zh-TW': '翡翠與金', ko: '비취와 금', es: 'Jade y oro', fr: 'Jade et or', pt: 'Jade e ouro', de: 'Jade & Gold', ru: 'Нефрит и золото', tr: 'Yeşim ve altın', id: 'Giok & emas', hi: 'जेड और सोना', ar: 'يشم وذهب' } },
+  agon: {
+    victorian: { ja: 'ヴィクトリア盤', en: 'Victorian board', zh: '维多利亚盘', 'zh-TW': '維多利亞棋盤', ko: '빅토리아 판', es: 'Tablero victoriano', fr: 'Plateau victorien', pt: 'Tabuleiro vitoriano', de: 'Viktorianisches Brett', ru: 'Викторианская доска', tr: 'Viktorya tahtası', id: 'Papan Victoria', hi: 'विक्टोरियन बोर्ड', ar: 'رقعة فيكتورية' },
+    folk: { ja: '民藝盤', en: 'Folk-art board', zh: '民间彩绘盘', 'zh-TW': '民藝棋盤', ko: '민예 판', es: 'Tablero folk', fr: 'Plateau folk', pt: 'Tabuleiro folk', de: 'Volkskunst-Brett', ru: 'Народная доска', tr: 'Halk sanatı tahtası', id: 'Papan seni rakyat', hi: 'लोक-कला बोर्ड', ar: 'رقعة شعبية' },
+    pietra: { ja: 'ピエトラ・ドゥーラ', en: 'Pietra dura', zh: '硬石镶嵌', 'zh-TW': '硬石鑲嵌', ko: '피에트라 두라', es: 'Pietra dura', fr: 'Pietra dura', pt: 'Pietra dura', de: 'Pietra dura', ru: 'Пьетра дура', tr: 'Pietra dura', id: 'Pietra dura', hi: 'पिएत्रा ड्यूरा', ar: 'بييترا دورا' },
+    tunbridge: { ja: 'トンブリッジ寄木', en: 'Tunbridge ware', zh: '通布里奇镶木', 'zh-TW': '通布里奇鑲木', ko: '턴브리지 쪽매', es: 'Marquetería de Tunbridge', fr: 'Marqueterie de Tunbridge', pt: 'Marchetaria de Tunbridge', de: 'Tunbridge-Holzmosaik', ru: 'Тонбриджская мозаика', tr: 'Tunbridge ahşap mozaik', id: 'Mozaik kayu Tunbridge', hi: 'टनब्रिज काष्ठ-पच्चीकारी', ar: 'فسيفساء تونبريدج الخشبية' },
+    malachite: { ja: 'マラカイトと金銅', en: 'Malachite & ormolu', zh: '孔雀石与鎏金铜', 'zh-TW': '孔雀石與鎏金銅', ko: '공작석과 금동', es: 'Malaquita y bronce dorado', fr: 'Malachite et bronze doré', pt: 'Malaquita e bronze dourado', de: 'Malachit & Feuervergoldung', ru: 'Малахит и золочёная бронза', tr: 'Malakit ve yaldızlı bronz', id: 'Malakit & perunggu sepuh', hi: 'मैलाकाइट और सुनहरा काँसा', ar: 'ملكيت وبرونز مذهّب' },
+    guilloche: { ja: 'ギョーシェ七宝', en: 'Guilloché enamel', zh: '机雕珐琅', 'zh-TW': '機雕琺瑯', ko: '기요셰 칠보', es: 'Esmalte guilloché', fr: 'Émail guilloché', pt: 'Esmalte guilloché', de: 'Guillochierte Emaille', ru: 'Эмаль по гильошé', tr: 'Giyoşe mine', id: 'Enamel guilloche', hi: 'गियोशे मीनाकारी', ar: 'مينا غيوشيه' } },
   checkers: {
     lacquer: { ja: '黒漆', en: 'Black lacquer', zh: '黑漆', 'zh-TW': '黑漆', ko: '흑칠', es: 'Laca negra', fr: 'Laque noire', pt: 'Laca preta', de: 'Schwarzlack', ru: 'Чёрный лак', tr: 'Siyah lake', id: 'Pernis hitam', hi: 'काली लाख', ar: 'ورنيش أسود' },
     marble: { ja: '赤と黒の大理石', en: 'Red & black marble', zh: '红黑大理石', 'zh-TW': '紅黑大理石', ko: '적흑 대리석', es: 'Mármol rojo y negro', fr: 'Marbre rouge et noir', pt: 'Mármore vermelho e preto', de: 'Rot-schwarzer Marmor', ru: 'Красно-чёрный мрамор', tr: 'Kırmızı siyah mermer', id: 'Marmer merah hitam', hi: 'लाल-काला संगमरमर', ar: 'رخام أحمر وأسود' },
@@ -786,6 +794,19 @@
       acrylic: { ja: "二層アクリル", en: "Two-layer acrylic", zh: "双层亚克力", 'zh-TW': "雙層壓克力", ko: "2층 아크릴", es: "Acrílico bicapa", fr: "Acrylique bicouche", pt: "Acrílico bicamada", de: "Zweischicht-Acryl", ru: "Двухслойный акрил", tr: "Çift katmanlı akrilik", id: "Akrilik dua lapis", hi: "दो परत वाला ऐक्रेलिक", ar: "أكريليك بطبقتين" },
       bakelite: { ja: "ベークライト", en: "Bakelite", zh: "电木", 'zh-TW': "電木", ko: "베이클라이트", es: "Baquelita", fr: "Bakélite", pt: "Baquelite", de: "Bakelit", ru: "Бакелит", tr: "Bakalit", id: "Bakelit", hi: "बैकेलाइट", ar: "باكليت" },
       marble: { ja: "大理石と金", en: "Marble & gold", zh: "大理石与金", 'zh-TW': "大理石與金", ko: "대리석과 금", es: "Mármol y oro", fr: "Marbre et or", pt: "Mármore e ouro", de: "Marmor & Gold", ru: "Мрамор и золото", tr: "Mermer ve altın", id: "Marmer & emas", hi: "संगमरमर और सोना", ar: "رخام وذهب" },
+    } };
+  // agon (atlas/models/agon.js SETS, 2026-12-10): 'atlas-agon-pc3'; never picked → the set the board came with (victorian: bone, folk: folk)
+  PIECES.agon = { list: ['bone', 'folk', 'onyx', 'mosaic', 'ormolu', 'enamel'],
+    get: () => { const v = ls.get('atlas-agon-pc3'); if (PIECES.agon.list.includes(v)) return v; const b = BOARDS.agon.get(); return { folk: 'folk', pietra: 'onyx', tunbridge: 'mosaic', malachite: 'ormolu', guilloche: 'enamel' }[b] || 'bone'; },
+    set: k => ls.set('atlas-agon-pc3', k),
+    thumb: k => new URL('img/pc3-agon-' + k + '.webp?v=1', ME).href,
+    names: {
+      bone: { ja: '骨と黒檀', en: 'Bone & ebony', zh: '骨与乌木', 'zh-TW': '骨與烏木', ko: '뼈와 흑단', es: 'Hueso y ébano', fr: 'Os et ébène', pt: 'Osso e ébano', de: 'Bein & Ebenholz', ru: 'Кость и эбен', tr: 'Kemik ve abanoz', id: 'Tulang & eboni', hi: 'हड्डी और आबनूस', ar: 'عظم وأبنوس' },
+      folk: { ja: 'ミルクペイント', en: 'Milk paint', zh: '乳漆木棋', 'zh-TW': '牛奶漆木棋', ko: '우유 페인트', es: 'Pintura de leche', fr: 'Peinture au lait', pt: 'Tinta de leite', de: 'Milchfarbe', ru: 'Молочная краска', tr: 'Süt boyası', id: 'Cat susu', hi: 'मिल्क पेंट', ar: 'طلاء الحليب' },
+      onyx: { ja: 'オニキスと花象嵌', en: 'Onyx & flower inlay', zh: '缟玛瑙与花卉镶嵌', 'zh-TW': '縞瑪瑙與花卉鑲嵌', ko: '오닉스와 꽃 상감', es: 'Ónice con flor incrustada', fr: 'Onyx et fleur incrustée', pt: 'Ônix com flor incrustada', de: 'Onyx mit Blumenintarsie', ru: 'Оникс с цветочной инкрустацией', tr: 'Oniks ve çiçek kakma', id: 'Oniks & tatahan bunga', hi: 'गोमेद और फूलों की जड़ाई', ar: 'جزع مع زهرة مطعّمة' },
+      mosaic: { ja: 'トンブリッジ・モザイク', en: 'Tunbridge mosaic', zh: '通布里奇马赛克', 'zh-TW': '通布里奇馬賽克', ko: '턴브리지 모자이크', es: 'Mosaico de Tunbridge', fr: 'Mosaïque de Tunbridge', pt: 'Mosaico de Tunbridge', de: 'Tunbridge-Mosaik', ru: 'Тонбриджская мозаика', tr: 'Tunbridge mozaiği', id: 'Mozaik Tunbridge', hi: 'टनब्रिज मोज़ेक', ar: 'فسيفساء تونبريدج' },
+      ormolu: { ja: '金銅とマラカイト', en: 'Ormolu & malachite', zh: '鎏金铜与孔雀石', 'zh-TW': '鎏金銅與孔雀石', ko: '금동과 공작석', es: 'Bronce dorado y malaquita', fr: 'Bronze doré et malachite', pt: 'Bronze dourado e malaquita', de: 'Feuervergoldung & Malachit', ru: 'Золочёная бронза и малахит', tr: 'Yaldızlı bronz ve malakit', id: 'Perunggu sepuh & malakit', hi: 'सुनहरा काँसा और मैलाकाइट', ar: 'برونز مذهّب وملكيت' },
+      enamel: { ja: '七宝と真珠', en: 'Enamel & pearls', zh: '珐琅与珍珠', 'zh-TW': '琺瑯與珍珠', ko: '칠보와 진주', es: 'Esmalte y perlas', fr: 'Émail et perles', pt: 'Esmalte e pérolas', de: 'Emaille & Perlen', ru: 'Эмаль и жемчуг', tr: 'Mine ve inci', id: 'Enamel & mutiara', hi: 'मीनाकारी और मोती', ar: 'مينا ولآلئ' },
     } };
   X.PIECES = PIECES;
   X.pieceName = (id, k, lang) => { const o = PIECES[id] && PIECES[id].names[k]; return o ? o[lang] || o.en : k; };
