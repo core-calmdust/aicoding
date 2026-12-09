@@ -372,21 +372,21 @@
       // discs across it, and one disc flicked in, in the air mid-flip, with chips of ice kicked up below it
       const top = M({ map: X.canvasTex('icir2', 512, 512, (g, W) => {
         const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f4fafd'); gr.addColorStop(1, '#dcecf5'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
-        const c = W * .5, R = W * .38, hb = g.createRadialGradient(c, c, 0, c, c, R); hb.addColorStop(0, 'rgba(70,140,220,0)'); hb.addColorStop(.4, 'rgba(70,140,220,0)'); hb.addColorStop(.41, 'rgba(52,118,210,.7)'); hb.addColorStop(.99, 'rgba(52,118,210,.6)'); hb.addColorStop(1, 'rgba(66,132,214,0)');
-        g.fillStyle = hb; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
-        g.fillStyle = 'rgba(226,58,58,.9)'; g.beginPath(); g.arc(c, c, R * .4, 0, 7); g.fill();
-        g.strokeStyle = 'rgba(40,96,170,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(c, c, R, 0, 7); g.stroke();
-        g.strokeStyle = 'rgba(200,40,40,.9)'; g.beginPath(); g.arc(c, c, R * .4, 0, 7); g.stroke();
+        // the house: the blue twelve-foot ring, white, the red four-foot, the white button (2026-12-09: clear colours, it is the icon's centre)
+        const c = W * .5, R = W * .4;
+        [[R, '#2f74d0'], [R * .66, '#f4fafd'], [R * .42, '#e2403a'], [R * .14, '#f4fafd']].forEach(([r, col]) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); });
+        g.strokeStyle = 'rgba(20,60,130,.55)'; g.lineWidth = 3; [R, R * .66, R * .42].forEach(r => { g.beginPath(); g.arc(c, c, r - 1.5, 0, 7); g.stroke(); });
         g.strokeStyle = '#7fb0d6'; g.lineWidth = 6; for (let i = 1; i < 4; i++) { const q = i * W / 4; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, W); g.stroke(); g.beginPath(); g.moveTo(0, q); g.lineTo(W, q); g.stroke(); }
         g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const x = (k * 97) % W, y = (k * 173) % W; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 60, y + 10, x + 130, y - 8); g.stroke(); }   // skate scratches
       }), roughness: .12 });
       const g = boardChunk(4, 3.6, top, C(0x6fc0e4, { roughness: .1 }));
       const S = 3.3 / 4, p = i => -1.65 + S * (i + .5);
-      // a reversi middle game: the four in the house and a line of each colour reaching out from it (a few cells left open)
-      [[1, 1, 'w'], [2, 1, 'b'], [1, 2, 'b'], [2, 2, 'w'], [0, 1, 'b'], [1, 0, 'b'], [2, 0, 'w'], [3, 1, 'b'], [3, 2, 'w'], [2, 3, 'b'], [1, 3, 'w'], [0, 2, 'w'], [3, 3, 'b']]
+      // a reversi middle game round the house: the discs in a ring on the outer cells, the four middle cells left open so that the
+      // red centre and the blue ring show (2026-12-09 ユーザー「中央部分はカーリングの青と赤のリングが見えるような感じに」)
+      [[0, 0, 'w'], [1, 0, 'b'], [2, 0, 'w'], [3, 0, 'b'], [0, 1, 'b'], [3, 1, 'b'], [0, 2, 'w'], [3, 2, 'w'], [0, 3, 'b'], [1, 3, 'w'], [2, 3, 'b'], [3, 3, 'b']]
         .forEach(([x, z, c]) => g.add(at(revDisc(.54, c), p(x), .5, p(z))));
       // the flicked disc: big, bounding in over the board (as every icon's star piece, in the air), chips of ice kicked up below it
-      g.add(at(revDisc(1.15, 'w'), .35, 2.05, -.35, .5, .2, .38));
+      g.add(at(revDisc(1.15, 'w'), .55, 2.3, -1.05, .5, .2, .38));
       const chip = C(0xe9f7ff, { roughness: .12 }); [[.85, .72, -.75, .12], [1.2, .8, -1.1, .09], [.3, .66, -1.2, .08], [1.4, .64, -.6, .07]].forEach(([x, y, z, r]) => { const m = mesh(new T.OctahedronGeometry(r, 0), chip); g.add(at(m, x, y, z, .5, .7, .2)); });
       return g;
     },
