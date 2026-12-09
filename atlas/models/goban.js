@@ -413,19 +413,21 @@
 
   /* ---------- the picture looks (2026-11-15): a surface without the grid (images/atlas/goban3d/surf-<look>, atlas/tools/goban-tex.py),
      the grid drawn on it here for any n, in the look's own way ---------- */
-  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue 青花 · bamboo 竹.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
+  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue 青花 · jade 翡翠.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
   const PLOOK = {
     cosmos: { line: 'glow', col: '#bfe6ff', star: 'star', leg: { color: 0x0a0a12, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }, bottom: 0x07070c, gloss: { clearcoat: 1, clearcoatRoughness: .06 }, emis: true },
-    zen: { line: 'groove', col: 'rgba(96,84,64,.82)', star: 'pit', leg: { color: 0x6f6d68, roughness: .9 }, bottom: 0x5a5852 },
-    blue: { line: 'brush', col: 'rgba(32,62,150,.92)', star: 'dot', leg: { color: 0xf3f2ec, roughness: .1, clearcoat: 1, clearcoatRoughness: .04 }, bottom: 0xe8e6de, gloss: { clearcoat: 1, clearcoatRoughness: .04 } },
-    bamboo: { line: 'burn', col: 'rgba(70,38,14,.9)', star: 'dot', leg: { color: 0x7a5a2c, roughness: .5, clearcoat: .4, clearcoatRoughness: .3 }, bottom: 0x8a6a38, gloss: { clearcoat: .35, clearcoatRoughness: .35 } },
+    // 枯山水 · 青花 · 翡翠 (2026-12-09, the user: 極めて美しい超高級盤に): each face its own picture (side-<look>-0…3, atlas/tools/goban-lux.py),
+    // the faces lacquered / glazed / polished (sgloss); 翡翠 replaces 竹 and has its gold grid inlaid (metal: the 'mr' layer)
+    zen: { line: 'groove', col: 'rgba(96,84,64,.82)', star: 'pit', faces: true, sgloss: { clearcoat: 1, clearcoatRoughness: .05 }, leg: { color: 0x0e0c0b, roughness: .16, clearcoat: 1, clearcoatRoughness: .04 }, bottom: 0x0c0a09 },
+    blue: { line: 'brush', col: 'rgba(32,62,150,.92)', star: 'dot', faces: true, leg: { color: 0x1a2c74, roughness: .08, clearcoat: 1, clearcoatRoughness: .03 }, bottom: 0xe8e6de, gloss: { clearcoat: 1, clearcoatRoughness: .04 } },
+    jade: { line: 'gold', col: '#c9a24e', star: 'gold', faces: true, metalGrid: true, leg: { color: 0xd0a650, metalness: 1, roughness: .26 }, bottom: 0x123a24, gloss: { clearcoat: 1, clearcoatRoughness: .03 } },
     tile: { line: 'grout', col: 'rgba(238,232,214,.97)', star: 'tile', leg: { color: 0xece6d6, roughness: .5 }, bottom: 0xd8d0be, gloss: { clearcoat: .9, clearcoatRoughness: .1 } },
     gingham: { line: 'stitch', col: 'rgba(24,20,20,.95)', star: 'button', leg: { color: 0xb88a50, roughness: .7 }, bottom: 0xa07a46 },
     slate: { line: 'chalk', col: 'rgba(236,238,230,.85)', star: 'chalkdot', leg: { color: 0xa87c48, roughness: .6 }, bottom: 0x8a643a },
     denim: { line: 'jeans', col: '#e8a040', star: 'rivet', leg: { color: 0x2a3550, roughness: .6, metalness: 0 }, bottom: 0x1c2438 },
   };
-  const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'bamboo'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
-  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=1';
+  const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'jade'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
+  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=2';
   const gbImg = {};
   function gb3(name, srgb = true) { if (gbImg[name]) return gbImg[name];
     const t = new (T().TextureLoader)().load(GB3 + name + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V, () => { if (X.kick) X.kick(300); });
@@ -462,6 +464,12 @@
         g.lineWidth = c * (L.line === 'burn' ? .06 : e ? .05 : .035) * (.85 + r() * .3); g.beginPath(); g.moveTo(a + j(), b + j()); g.lineTo((a + cc) / 2 + j(), (b + d) / 2 + j()); g.lineTo(cc + j(), d + j()); g.stroke(); } });
       if (L.line === 'burn') { g.globalAlpha = .35; g.strokeStyle = 'rgba(70,38,14,.5)'; each((a, b, cc, d) => line(a, b, cc, d, c * .12)); }
       g.globalAlpha = 1; g.fillStyle = col; st.forEach(([a, b]) => { g.beginPath(); g.arc(p(a), p(b), c * .09, 0, TAU); g.fill(); });
+    } else if (L.line === 'gold') {   // inlaid gold wire: a warm core, a bright edge on the light side, a hair of shadow on the other
+      const lw = e => c * (e ? .05 : .036);
+      g.strokeStyle = 'rgba(70,46,12,.55)'; each((a, b, cc, d, e) => line(a + c * .008, b + c * .008, cc + c * .008, d + c * .008, lw(e) * 1.15));
+      g.strokeStyle = col; each((a, b, cc, d, e) => line(a, b, cc, d, lw(e)));
+      g.strokeStyle = 'rgba(255,236,170,.75)'; each((a, b, cc, d, e) => line(a - c * .006, b - c * .006, cc - c * .006, d - c * .006, lw(e) * .3));
+      st.forEach(([a, b]) => { const x = p(a), y = p(b), gr = g.createRadialGradient(x - c * .03, y - c * .03, 0, x, y, c * .11); gr.addColorStop(0, '#fff0c0'); gr.addColorStop(.5, '#d8b058'); gr.addColorStop(1, '#8a6420'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, c * .1, 0, TAU); g.fill(); });
     } else if (L.line === 'grout') {
       g.strokeStyle = col; each((a, b, cc, d) => line(a, b, cc, d, c * .11)); g.lineCap = 'butt';
       g.fillStyle = '#e8b830'; st.forEach(([a, b]) => { g.fillRect(p(a) - c * .14, p(b) - c * .14, c * .28, c * .28); });   // a gold tile at each star point
@@ -481,9 +489,15 @@
   function pTop(n, margin, look, layer) {   // the surface picture + the grid, composed once the picture has loaded
     const key = 'gbP' + look + n + (layer || ''); if (ptex[key]) return ptex[key];
     const TT = T(), Wd = SZ(layer === 'bump' ? 1024 : 2048), c = document.createElement('canvas'); c.width = c.height = Wd;
-    const t = new TT.CanvasTexture(c); t.anisotropy = 8; if (layer !== 'bump') t.encoding = TT.sRGBEncoding;
+    const t = new TT.CanvasTexture(c); t.anisotropy = 8; if (layer !== 'bump' && layer !== 'mr') t.encoding = TT.sRGBEncoding;
     const g = c.getContext('2d'), L = PLOOK[look];
     if (layer === 'bump') { drawGrid(g, Wd, n, margin, L, 'bump'); t.needsUpdate = true; }
+    else if (layer === 'mr') {   // roughness (G) / metalness (B): the surface's own map, the gold grid on it
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { g.drawImage(im, 0, 0, Wd, Wd); drawGrid(g, Wd, n, margin, Object.assign({}, L, { line: 'mrgrid', col: 'rgb(128,70,255)' })); t.needsUpdate = true; if (X.kick) X.kick(300); };
+      im.src = GB3 + 'surf-' + look + '-m' + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V;
+      g.fillStyle = 'rgb(128,20,0)'; g.fillRect(0, 0, Wd, Wd);
+    }
     else if (layer === 'emis') { g.fillStyle = '#000'; g.fillRect(0, 0, Wd, Wd); drawGrid(g, Wd, n, margin, L); t.needsUpdate = true; }
     else {
       const im = new Image(); im.crossOrigin = 'anonymous';
@@ -517,14 +531,18 @@
     const key = n + look; if (mats[key]) return mats[key];
     const TT = T(), o = {};
     if (PLOOK[look]) {
-      const L = PLOOK[look], sm = gb3('surf-' + look + '-m', false), dm = gb3('side-' + look + '-m', false);
+      const L = PLOOK[look], sm = gb3('surf-' + look + '-m', false);
       const tp = Object.assign({ map: pTop(n, margin, look), roughnessMap: sm, roughness: 1, metalness: 0, bumpMap: pTop(n, margin, look, 'bump'), bumpScale: .003 }, L.gloss || {});
+      if (L.metalGrid) { const mr = pTop(n, margin, look, 'mr'); Object.assign(tp, { roughnessMap: mr, metalnessMap: mr, metalness: 1 }); }
       if (L.emis) Object.assign(tp, { emissiveMap: pTop(n, margin, look, 'emis'), emissive: new TT.Color(0xffffff), emissiveIntensity: .9 });
       o.top = new TT[tp.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](tp);
-      const sd = Object.assign({ map: gb3('side-' + look), roughnessMap: dm, metalnessMap: dm, metalness: 1, roughness: 1, bumpMap: dm, bumpScale: .002 }, L.gloss || {});
-      if (L.emis) Object.assign(sd, { emissiveMap: gb3('side-' + look), emissive: new TT.Color(0xffffff), emissiveIntensity: .4 });
-      const side = new TT[sd.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](sd);
-      o.sides = [side, side, side, side];
+      const sideMat = nm => {
+        const dm = gb3(nm + '-m', false), sd = Object.assign({ map: gb3(nm), roughnessMap: dm, metalnessMap: dm, metalness: 1, roughness: 1, bumpMap: dm, bumpScale: .002 }, L.sgloss || L.gloss || {});
+        if (L.emis) Object.assign(sd, { emissiveMap: gb3(nm), emissive: new TT.Color(0xffffff), emissiveIntensity: .4 });
+        return new TT[sd.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](sd);
+      };
+      if (L.faces) o.sides = [0, 1, 2, 3].map(f => sideMat('side-' + look + '-' + f));   // each face its own picture
+      else { const side = sideMat('side-' + look); o.sides = [side, side, side, side]; }
       o.leg = new TT.MeshPhysicalMaterial(Object.assign({}, L.leg, { color: new TT.Color(L.leg.color).convertSRGBToLinear() }));
       o.bottom = M({ color: L.bottom, roughness: .8 });
       return (mats[key] = o);
@@ -633,12 +651,14 @@
     return (stoneMats[color] = m);
   }
   /* ---------- stone sets (2026-11-15): six per game, each with a shape and finish of its own ----------
-     Go: classic 那智黒と蛤 · yunzi 雲子 (single convex) · pebble 川石 · gem 黒曜石と月長石 · porcelain 天目と白磁 · wood 黒檀とツゲ
+     Go: classic 那智黒と蛤 · yunzi 雲子 (single convex) · eclipse 日食と満月 · pebble 川石 · gem 黒曜石と月長石 · porcelain 天目と白磁
+     (eclipse, 2026-12-09, the user: 星空盤で見やすい石に — it replaced 黒檀とツゲ: the black stone's rim glows like the sun's corona, the white
+     one is a full moon with a soft glow of its own, so both stand out on the night-blue board and its glowing lines)
      Gomoku: classic · glass おはじき · cookie クッキー · magnet マグネット · button ボタン · pearl 真珠 */
-  const SETS_GO = ['classic', 'yunzi', 'pebble', 'gem', 'porcelain', 'wood'], SETS_GM = ['classic', 'glass', 'cookie', 'magnet', 'button', 'pearl'];
+  const SETS_GO = ['classic', 'yunzi', 'eclipse', 'pebble', 'gem', 'porcelain'], SETS_GM = ['classic', 'glass', 'cookie', 'magnet', 'button', 'pearl'];
   let curGame = 'go';
   const curSet = () => { const P = X.PIECES && X.PIECES[curGame]; const v = P ? P.get() : 'classic'; return v || 'classic'; };
-  const SHAPE = { classic: 'cv', yunzi: 'single', pebble: 'pebble', gem: 'cv', porcelain: 'cv', wood: 'disc', glass: 'lens', cookie: 'disc', magnet: 'flat', button: 'disc', pearl: 'sphere' };
+  const SHAPE = { classic: 'cv', yunzi: 'single', eclipse: 'cv', pebble: 'pebble', gem: 'cv', porcelain: 'cv', glass: 'lens', cookie: 'disc', magnet: 'flat', button: 'disc', pearl: 'sphere' };
   function shapeGeo(kind, r) {
     if (kind === 'cv') return stoneGeo(r);
     const key = kind + r.toFixed(4); if (geos[key]) return geos[key];
@@ -669,7 +689,15 @@
       case 'gem': m = w ? P({ color: lin(0xe9edf4), roughness: .08, clearcoat: 1, clearcoatRoughness: .02, iridescence: .9, iridescenceIOR: 1.4, sheen: 1, sheenColor: lin(0x86aaff) }) : P({ color: lin(0x08080a), roughness: .03, clearcoat: 1, clearcoatRoughness: .01, envMapIntensity: 1.6 }); break;
       case 'porcelain': m = w ? P({ map: ftex('gpPor', (g, W) => { g.fillStyle = '#f6f5ef'; g.fillRect(0, 0, W, W); g.strokeStyle = '#2a4aa0'; g.lineWidth = W * .03; g.beginPath(); g.arc(W / 2, W / 2, W * .36, 0, TAU); g.stroke(); g.lineWidth = W * .01; g.beginPath(); g.arc(W / 2, W / 2, W * .3, 0, TAU); g.stroke(); }), roughness: .08, clearcoat: 1, clearcoatRoughness: .03 })
         : P({ map: speck('gpTen', '#140d08', ['#b8b8c0', '#8e8a98', '#6a5a4a'], 900, 9), roughness: .08, clearcoat: 1, clearcoatRoughness: .03, iridescence: .5 }); break;
-      case 'wood': m = w ? P({ color: lin(0xe6cc94), roughness: .42, clearcoat: .5, clearcoatRoughness: .25 }) : P({ color: lin(0x261c16), roughness: .32, clearcoat: .6, clearcoatRoughness: .2 }); break;
+      case 'eclipse': {   // (planar UVs from the top: the stone's rim is at r = .5)
+        if (w) { const moon = ftex('gpMoon', (g, W) => { g.fillStyle = '#f5f2e8'; g.fillRect(0, 0, W, W); const r = rnd(41);   // the maria: soft, overlapping grey seas off to one side
+            for (let i = 0; i < 11; i++) { const x = (.3 + r() * .32) * W, y = (.28 + r() * .36) * W, rr = (.06 + r() * .1) * W, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(168,168,176,.26)'); gr.addColorStop(.6, 'rgba(168,168,176,.14)'); gr.addColorStop(1, 'rgba(168,168,176,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); }
+            for (let i = 0; i < 900; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.25)' : 'rgba(150,150,160,.12)'; g.fillRect(r() * W, r() * W, 1.5, 1.5); } });
+          m = P({ map: moon, color: lin(0xffffff), roughness: .55, sheen: .5, sheenColor: lin(0xfff6dc), emissive: lin(0xfff2d6), emissiveMap: moon, emissiveIntensity: .32 });
+        } else { const cor = ftex('gpCorona', (g, W) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, W); const gr = g.createRadialGradient(W / 2, W / 2, W * .4, W / 2, W / 2, W * .5);
+            gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(110,48,8,1)'); gr.addColorStop(.85, 'rgba(255,184,84,1)'); gr.addColorStop(1, 'rgba(255,242,206,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); });
+          m = P({ color: lin(0x09090e), roughness: .12, clearcoat: 1, clearcoatRoughness: .05, emissive: lin(0xffffff), emissiveMap: cor, emissiveIntensity: 1.1 });
+        } break; }
       case 'glass': m = w ? P({ color: lin(0xf2f6fa), roughness: .04, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .62 }) : P({ color: lin(0x22242c), roughness: .03, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .88 }); break;
       case 'cookie': { const b = ftex('gpCk', (g, W) => { g.fillStyle = '#808080'; g.fillRect(0, 0, W, W); g.fillStyle = '#a8a8a8'; g.beginPath(); g.arc(W / 2, W / 2, W * .4, 0, TAU); g.fill(); g.fillStyle = '#5a5a5a'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.arc(W / 2 + Math.cos(a) * W * .3, W / 2 + Math.sin(a) * W * .3, W * .02, 0, TAU); g.fill(); } g.strokeStyle = '#5a5a5a'; g.lineWidth = W * .015; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(W * (.5 + i * .08), W * .3); g.lineTo(W * (.5 + i * .08), W * .7); g.stroke(); } }, false);
         m = w ? P({ color: lin(0xe8cc8c), roughness: .85, bumpMap: b, bumpScale: .004 }) : P({ color: lin(0x4a2816), roughness: .8, bumpMap: b, bumpScale: .004 }); break; }

@@ -2365,7 +2365,11 @@
     // the phone framing came back small after stepping between games)
     const ry = root.rotation.y, cs = cur.scale.clone(), cr = cur.rotation.y, cp = cur.position.y;
     root.rotation.y = 0; cur.scale.setScalar(1); cur.rotation.y = 0; cur.position.y = 0; root.updateMatrixWorld(true);
-    let bx, bb; try { bx = new (T().Box3)().setFromObject(cur); bb = boardBox(); } finally { root.rotation.y = ry; cur.scale.copy(cs); cur.rotation.y = cr; cur.position.y = cp; root.updateMatrixWorld(true); }
+    // (userData.noFrame: a part that is not the board — the crater's aurora high in the sky — is taken off while the board is
+    // measured, so the view does not pull back to fit it in. Its geometry keeps its true box: the 3D view's redraw rectangles
+    // (viewPass) need it, or the moving curtains stop where they fall outside the board's rectangle)
+    const nf = []; cur.traverse(o => { if (o.userData.noFrame && o.parent) nf.push([o, o.parent]); }); nf.forEach(([o, p]) => p.remove(o));
+    let bx, bb; try { bx = new (T().Box3)().setFromObject(cur); bb = boardBox(); } finally { nf.forEach(([o, p]) => p.add(o)); root.rotation.y = ry; cur.scale.copy(cs); cur.rotation.y = cr; cur.position.y = cp; root.updateMatrixWorld(true); }
     try { const sz = bx.getSize(new (T().Vector3)()); if (!isFinite(sz.x) || sz.x <= 0) return 6.5;
       cur.userData._h = Math.max(.3, Math.min(6, sz.y));
       { const z2 = bx.getSize(new (T().Vector3)()); cur.userData._s = Math.max(z2.x, z2.z) / 2; cur.userData._rb = Math.max(2.5, Math.min(9, cur.userData._s * .7 + Math.hypot(z2.x, z2.z) / 2 * .3));

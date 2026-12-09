@@ -770,9 +770,6 @@ float irCaus( vec2 p, float t ) {
         for (let i = 0; i < SEG; i++) for (let k = 0; k < VS; k++) { const q = base + i * (VS + 1) + k, w = q + VS + 1; I.push(q, w, q + 1, q + 1, w, w + 1); }
       });
       const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('au', new TT.Float32BufferAttribute(A, 3)); q.setIndex(I);
-      // (the sky is not part of the board: a box of nothing, so the views that frame the board by its bounds — the showcase, the
-      // board picker's pictures — do not pull back to fit the curtains in and show the board small)
-      q.boundingBox = new TT.Box3(new TT.Vector3(0, WY, 0), new TT.Vector3(0, WY, 0)); q.boundingSphere = new TT.Sphere(new TT.Vector3(0, WY, 0), 0);
       return q;
     });
   }
@@ -1166,7 +1163,9 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       const CP = craterProps(), rk = new TT.Mesh(CP.rocks, BM.snow.rock); rk.castShadow = rk.receiveShadow = true; rk.userData.keep = true; g.add(rk);
       CP.vents.forEach((v, j) => { for (let k = 0; k < 4; k++) { const sp = new TT.Sprite(BM.snow.steam.clone()); sp.userData = { steam: v, ph: k / 4 + j * .37 }; sp.renderOrder = 4; g.add(sp); steam.push(sp); } });
       // (2026-12-09 ユーザー「上空部にオーロラを出してしまってもいいかも」) the aurora itself, in the sky over the crater's far side
-      const au = new TT.Mesh(auroraGeo(), auroraMat()); au.frustumCulled = false; au.renderOrder = 3; au.userData.keep = true; g.add(au);
+      // (noFrame: not measured as part of the board — table3d.js boardR — so the showcase and the picker's pictures frame the board
+      // itself, not the sky; the geometry keeps its true box, which the 3D view's redraw rectangles go by)
+      const au = new TT.Mesh(auroraGeo(), auroraMat()); au.frustumCulled = false; au.renderOrder = 3; au.userData.keep = au.userData.noFrame = true; g.add(au);
     } else {
       const rim = new TT.Mesh(ringGeo('irRim', O, I, .5, RIMH, RIMH, .12), BM.rim); rim.castShadow = rim.receiveShadow = true; g.add(rim);
       if (BM.cap) { const cap = new TT.Mesh(ringGeo('irCap', O + .02, O - .16, .52, .06, RIMH + .045), BM.cap); cap.castShadow = true; g.add(cap); }

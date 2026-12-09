@@ -283,7 +283,26 @@
      games, the game's other progress (puzzles, lessons…) and its achievements (2026-11-09). */
   const recLoad = id => { try { const a = JSON.parse(localStorage.getItem('atlas-rec-' + id) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   function recPush(id, r) { try { const a = recLoad(id); a.push(Object.assign({ t: Date.now() }, r)); localStorage.setItem('atlas-rec-' + id, JSON.stringify(a.slice(-500))); } catch (e) {} }
-  let recMode = 'all', recTab = 'rec', recVar = 'all';
+  let recMode = 'all', recTab = 'rec', recVar = 'all', recMore = 0;
+  // (2026-12-09 ユーザー「本日のミッションや実績でテコ入れしたデザインのレベルで戦績ボックスも」) the words the new layout adds
+  const RECX = {
+    ja: { more: 'もっと見る（あと{n}局）', coins: '実績でもらったコイン', best: '最高 R{n}', others: 'そのほかの相手', form: '最近の調子', byLv: 'AIのレベル別', tot: '通算' },
+    en: { more: 'Show more ({n} left)', coins: 'Coins from achievements', best: 'Best R{n}', others: 'Other opponents', form: 'Recent form', byLv: 'By AI level', tot: 'Total' },
+    zh: { more: '查看更多（还有{n}局）', coins: '成就获得的金币', best: '最高 R{n}', others: '其他对手', form: '最近状态', byLv: '按AI等级', tot: '通算' },
+    'zh-TW': { more: '查看更多（還有{n}局）', coins: '成就獲得的金幣', best: '最高 R{n}', others: '其他對手', form: '近期狀態', byLv: '依AI等級', tot: '通算' },
+    ko: { more: '더 보기 ({n}국 남음)', coins: '업적으로 받은 코인', best: '최고 R{n}', others: '그 밖의 상대', form: '최근 흐름', byLv: 'AI 레벨별', tot: '통산' },
+    es: { more: 'Ver más (quedan {n})', coins: 'Monedas de logros', best: 'Máx. R{n}', others: 'Otros rivales', form: 'Racha reciente', byLv: 'Por nivel de IA', tot: 'Total' },
+    fr: { more: 'Voir plus (encore {n})', coins: 'Pièces des succès', best: 'Max R{n}', others: 'Autres adversaires', form: 'Forme récente', byLv: 'Par niveau d’IA', tot: 'Total' },
+    pt: { more: 'Ver mais (faltam {n})', coins: 'Moedas das conquistas', best: 'Máx. R{n}', others: 'Outros adversários', form: 'Forma recente', byLv: 'Por nível da IA', tot: 'Total' },
+    de: { more: 'Mehr zeigen (noch {n})', coins: 'Münzen aus Erfolgen', best: 'Bestwert R{n}', others: 'Andere Gegner', form: 'Aktuelle Form', byLv: 'Nach KI-Stufe', tot: 'Gesamt' },
+    hi: { more: 'और देखें ({n} बाकी)', coins: 'उपलब्धियों से मिले सिक्के', best: 'सर्वश्रेष्ठ R{n}', others: 'अन्य प्रतिद्वंद्वी', form: 'हाल का प्रदर्शन', byLv: 'AI स्तर के अनुसार', tot: 'कुल' },
+    ar: { more: 'عرض المزيد (باقي {n})', coins: 'عملات من الإنجازات', best: 'الأعلى R{n}', others: 'خصوم آخرون', form: 'الأداء الأخير', byLv: 'حسب مستوى الذكاء الاصطناعي', tot: 'الإجمالي' },
+    ru: { more: 'Показать ещё (осталось {n})', coins: 'Монеты за достижения', best: 'Лучший R{n}', others: 'Другие соперники', form: 'Последние игры', byLv: 'По уровню ИИ', tot: 'Всего' },
+    id: { more: 'Lihat lagi ({n} lagi)', coins: 'Koin dari pencapaian', best: 'Tertinggi R{n}', others: 'Lawan lain', form: 'Performa terkini', byLv: 'Per level AI', tot: 'Total' },
+    tr: { more: 'Daha fazla ({n} kaldı)', coins: 'Başarılardan jetonlar', best: 'En iyi R{n}', others: 'Diğer rakipler', form: 'Son form', byLv: 'YZ seviyesine göre', tot: 'Toplam' },
+  };
+  const rx = (k, v) => { let s = (RECX[lang] || RECX.en)[k]; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] != null ? v[x] : ''); return s; };
+  const REC_PAGE = 8, REC_STEP = 20;   // the recent games: 8 at first, 「もっと見る」 adds 20 more (2026-12-09 ユーザー「直近の戦績の表示数制限」)
   // 種目 (2026-11-12): records of a game with variants (shogi) carry v (the full game's key: 'hon' · 'mini' · …) and vn (its name) —
   // the page can show one variant at a time. Older records without v: the name after " · " in the opponent, else the standard game
   const ALLV = {"ja":"全ルール","en":"All variants","zh":"全部规则","ko":"모든 규칙","es":"Todas las variantes","fr":"Toutes les variantes","pt":"Todas as variantes","de":"Alle Varianten","hi":"सभी नियम","ar":"كل الأنواع","ru":"Все варианты","zh-TW":"所有變體","id":"Semua varian","tr":"Tüm varyantlar"};
@@ -293,28 +312,73 @@
     if (!ov) { ov = document.createElement('div'); ov.id = 'recOv'; ov.className = 'recov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov);
       ov.addEventListener('click', e => { if (e.target === ov) closeRec(); });
       addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('on')) closeRec(); }); }
-    recMode = mode || 'all'; recTab = tab || 'rec'; recVar = 'all'; recRtVar = $('bvVar') && $('bvVar').dataset.v || ''; renderRec(g); requestAnimationFrame(() => ov.classList.add('on'));
+    recMode = mode || 'all'; recTab = tab || 'rec'; recVar = 'all'; recMore = 0; recRtVar = $('bvVar') && $('bvVar').dataset.v || ''; renderRec(g, true); requestAnimationFrame(() => ov.classList.add('on'));
   }
   let recRtVar = '';
-  function rtHtml(g, resChip, dt) {   // the レート戦 tab: the rating, its curve and the rated games
-    // 種目 (2026-11-12): a switch among the variants that have a rating (each its own); online games are the standard game's
-    const VA = window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].variants, vks = VA ? VA.list.filter(v => { try { return !v || localStorage.getItem(rtKey(g.id, v)); } catch (e) { return !v; } }) : [''];
-    if (!vks.includes(recRtVar)) recRtVar = '';
-    const vsw = vks.length > 1 ? `<div class="rdds"><div class="rdd rddrt"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(VA.name(recRtVar, lang))}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${vks.map(k => `<button type="button" role="option" data-rv="${esc(k)}" class="${k === recRtVar ? 'on' : ''}">${esc(VA.name(k, lang))}</button>`).join('')}</div></div></div>` : '';
-    const C = RTG[g.id], S = rtLoadG(g.id, recRtVar), H = S.hist.slice(-40), ol = recRtVar ? [] : recLoad(g.id).filter(r => r && r.res && r.mode === 'online');
+  const recDt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const recChip = r => `<span class="rres ${r}">${esc(t('rec.' + r))}</span>`;
+  // a list cut to the first REC_PAGE (+ REC_STEP per 「もっと見る」) rows, newest first
+  function recPaged(rows) {
+    const n = Math.min(rows.length, REC_PAGE + recMore * REC_STEP), left = rows.length - n;
+    return `<div class="rlist card">${rows.slice(0, n).join('')}</div>${left > 0 ? `<button type="button" class="rmore" data-more="1">${esc(rx('more', { n: left.toLocaleString() }))}<i>▾</i></button>` : ''}`;
+  }
+  // the ring at the right of a page's band (a % or n / all)
+  const recRing = (p, big, small) => `<span class="rring2" style="--p:${Math.max(0, Math.min(100, p))}"><b>${big}</b><small>${esc(small)}</small></span>`;
+  // the rating's curve: gridlines with their ratings, the line over a soft area, the best marked, the latest a dot; each game a point with its tooltip
+  function rtCurve(H, col) {
+    if (H.length < 2) return '';
+    const rs = H.map(h => h.r), lo0 = Math.min(...rs), hi0 = Math.max(...rs), st = hi0 - lo0 > 300 ? 100 : hi0 - lo0 > 120 ? 50 : 20,
+      lo = Math.floor((lo0 - 5) / st) * st, hi = Math.ceil((hi0 + 5) / st) * st, VW = 640, VH = 200, L = 46, Rr = 14, T = 14, B = 22,
+      X = i => L + i * (VW - L - Rr) / (H.length - 1), Y = r => T + (hi - r) / (hi - lo) * (VH - T - B);
+    const grid = []; for (let v = lo; v <= hi + .1; v += st) grid.push(v);
+    const step = Math.ceil(grid.length / 5), gl = grid.filter((_, i) => i % step === 0 || i === grid.length - 1);
+    const pts = H.map((h, i) => [X(i), Y(h.r)]), line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    const bi = rs.lastIndexOf(hi0), li = H.length - 1;
+    return `<svg class="rtcurve" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(t('bv.m.rated'))}"><defs><linearGradient id="rtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      ${gl.map(v => `<line x1="${L}" x2="${VW - Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')}
+      <polygon points="${L},${VH - B} ${line} ${X(li).toFixed(1)},${VH - B}" fill="url(#rtg)"/>
+      <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === li ? 6 : 3.5}" class="pt ${H[i].s === 1 ? 'w' : H[i].s === 0 ? 'l' : 'd'}${i === li ? ' last' : ''}"><title>R ${H[i].r} (${H[i].d >= 0 ? '+' : '−'}${Math.abs(H[i].d)}) · ${recDt(H[i].t)}</title></circle>`).join('')}
+      <text x="${pts[bi][0].toFixed(1)}" y="${(pts[bi][1] - 11).toFixed(1)}" text-anchor="middle" class="bst">👑 ${hi0}</text></svg>`;
+  }
+  function rtHtml(g, S, vsw) {   // the レート戦 page: the rating, its curve and the rated games
+    const C = RTG[g.id], H = S.hist.slice(-40), ol = recRtVar ? [] : recLoad(g.id).filter(r => r && r.res && r.mode === 'online');
     if (!S.n && !ol.length) return vsw + `<div class="rempty card"><span>📈</span><p>${esc(t('rec.none'))}</p></div>`;
-    let curve = '';
-    if (H.length > 1) { const rs = H.map(h => h.r), lo = Math.min(...rs) - 20, hi = Math.max(...rs) + 20, X = i => 8 + i * 304 / (H.length - 1), Y = r => 92 - (r - lo) / (hi - lo) * 84;
-      curve = `<svg class="rtcurve" viewBox="0 0 320 100" preserveAspectRatio="none"><polyline points="${H.map((h, i) => X(i).toFixed(1) + ',' + Y(h.r).toFixed(1)).join(' ')}" fill="none" stroke="${g.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; }
     const res = h => h.s === 1 ? 'w' : h.s === 0 ? 'l' : 'd';
-    return vsw + `<section class="rsum card rtsum"><div class="rtnow"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b></div>
-        <div class="rnums"><div class="w"><b>${S.w || 0}</b><span>${esc(t('rec.w'))}</span></div><div class="l"><b>${S.l || 0}</b><span>${esc(t('rec.l'))}</span></div><div class="d"><b>${S.d || 0}</b><span>${esc(t('rec.d'))}</span></div></div>${curve}</section>
-      <h4>${esc(t('rec.recent'))}</h4>
-      <div class="rlist card">${S.hist.slice(-20).reverse().map(h => `<div class="rr">${resChip(res(h))}<span class="ro2"><b>AI Lv.${h.lv + C.off}</b><small>${esc(['R' + h.or, h.why || ''].filter(Boolean).join(' · '))}</small></span><span class="rm"><b class="rtd ${h.d >= 0 ? 'up' : 'dn'}">${h.d >= 0 ? '+' : '−'}${Math.abs(h.d)}</b><small>${h.via === '3d' ? '🎲 ' : ''}${dt(h.t)}</small></span></div>`).join('')}
-        ${ol.slice(-10).reverse().map(r => `<div class="rr">${resChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc(t('bv.online'))}</small></span><span class="rm"><small>${dt(r.t)}</small></span></div>`).join('')}</div>`;
+    const rows = S.hist.slice().reverse().map(h => ({ t: h.t, h: `<div class="rr">${recChip(res(h))}<span class="ro2"><b>AI Lv.${h.lv + C.off}</b><small>${esc(['R' + h.or, h.why || ''].filter(Boolean).join(' · '))}</small></span><span class="rm"><b class="rtd ${h.d >= 0 ? 'up' : 'dn'}">${h.d >= 0 ? '+' : '−'}${Math.abs(h.d)}</b><small>${h.via === '3d' ? '🎲 ' : ''}${recDt(h.t)}</small></span></div>` }))
+      .concat(ol.slice().reverse().map(r => ({ t: r.t, h: `<div class="rr">${recChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc(t('bv.online'))}</small></span><span class="rm"><small>${recDt(r.t)}</small></span></div>` })))
+      .sort((a, b) => (b.t || 0) - (a.t || 0)).map(x => x.h);
+    return vsw + `${H.length > 1 ? `<section class="card rchart rtc"><h4>${esc(t('bv.m.rated'))}<em>${H.length > 1 ? esc(t('rec.games', { n: H.length })) : ''}</em></h4>${rtCurve(H, '#3b93ea')}</section>` : ''}
+      <h4>${esc(t('rec.recent'))}</h4>${recPaged(rows)}`;
+  }
+  // the AI opponents as a chart (2026-12-09 ユーザー「vs AIなどは相手の数も決まってるのでグラフに」): one column per level, the wins (and
+  // draws) above the line, the losses below it, on one scale; a crown over the strongest level beaten; a tooltip per column. The levels are
+  // read from the key (ai:5 · rt:5 · ai:5:<variant> are one column) — the old per-key rows split a level in two
+  function lvChart(L) {
+    const lvs = new Map(), oth = new Map();
+    L.forEach(r => { const m = /^(?:ai|rt):([^:]+)/.exec(r.key || '');
+      if (m) { const k = m[1], e = lvs.get(k) || { k, n: isFinite(+k) ? +k : NaN, lb: '', w: 0, l: 0, d: 0, i: lvs.size }; e[r.res]++;
+        const nm = String(r.opp || '').split(' · ')[0]; if (nm) e.lb = nm; lvs.set(k, e); }
+      else { const k = r.key || r.opp || '?', e = oth.get(k) || { opp: r.opp || k, w: 0, l: 0, d: 0, t: 0 }; e[r.res]++; e.opp = r.opp || e.opp; e.t = r.t || 0; oth.set(k, e); } });
+    const cols = [...lvs.values()].sort((a, b) => (isNaN(a.n) || isNaN(b.n)) ? a.i - b.i : a.n - b.n);
+    let h = '';
+    if (cols.length) {
+      const up = Math.max(1, ...cols.map(c => c.w + c.d)), dn = Math.max(1, ...cols.map(c => c.l)), crown = cols.reduce((b, c) => c.w ? c : b, null);
+      const short = c => { const s = c.lb.replace(/^(AI|CPU)\s*/i, '').replace(/^Lv\.?\s*/i, ''); return s || c.k; };
+      const pre = (cols[0] && /Lv\./.test(cols[0].lb)) ? 'Lv.' : '';
+      h += `<section class="card rchart"><h4>${esc(rx('byLv'))}<span class="rlg"><i class="w"></i>${esc(t('rec.w'))}<i class="d"></i>${esc(t('rec.d'))}<i class="l"></i>${esc(t('rec.l'))}</span></h4>
+        <div class="rcgr" style="--n:${cols.length};--up:${up};--dn:${dn}"><div class="rcxa">${pre ? `<b>${pre}</b>` : ''}</div>${cols.map((c, i) => { const tt = c.w + c.l + c.d, wr = Math.round(c.w / Math.max(1, c.w + c.l) * 100);
+          return `<button type="button" class="rcc${i < 2 ? ' s' : i >= cols.length - 2 ? ' e' : ''}${c === crown ? ' cr' : ''}" aria-label="${esc(`${c.lb}: ${c.w}${t('rec.w')} ${c.l}${t('rec.l')}${c.d ? ' ' + c.d + t('rec.d') : ''}`)}">
+            <span class="up">${c === crown ? '<s class="crn">👑</s>' : ''}${c.w + c.d ? `<em class="${c.w ? '' : 'dd'}">${c.w || c.d}</em>` : ''}${c.d ? `<i class="d" style="height:${c.d / up * 100}%"></i>` : ''}${c.w ? `<i class="w" style="height:${c.w / up * 100}%"></i>` : ''}</span>
+            <span class="dn">${c.l ? `<i class="l" style="height:${c.l / dn * 100}%"></i><em>${c.l}</em>` : ''}</span><b class="lb">${esc(short(c))}</b>
+            <span class="tip"><b>${esc(c.lb)}</b><span><i class="w"></i>${c.w}${esc(t('rec.w'))} <i class="l"></i>${c.l}${esc(t('rec.l'))}${c.d ? ` <i class="d"></i>${c.d}${esc(t('rec.d'))}` : ''}</span><small>${esc(t('rec.rate'))} ${wr}% · ${esc(t('rec.games', { n: tt }))}</small></span></button>`; }).join('')}</div></section>`;
+    }
+    const os = [...oth.values()].sort((a, b) => b.t - a.t).slice(0, 8);
+    if (os.length) h += `<h4>${esc(cols.length ? rx('others') : t('rec.byOpp'))}</h4><div class="ropps card">${os.map(e => `<div class="ro"><span class="rn">${esc(e.opp)}</span><span class="rbar"><i class="w" style="flex:${e.w}"></i><i class="d" style="flex:${e.d}"></i><i class="l" style="flex:${e.l}"></i></span><span class="rc"><b>${e.w}</b>-${e.l}${e.d ? '-' + e.d : ''}</span></div>`).join('')}</div>`;
+    return h;
   }
   function closeRec() { const ov = $('recOv'); if (ov) ov.classList.remove('on'); }
-  function renderRec(g) {
+  function renderRec(g, fresh) {
     // レート戦 has a tab of its own (2026-11-10): the rated games (the full game's record — shared with the 3D table) leave 戦績
     const rtOn = !!RTG[g.id], all = recLoad(g.id).filter(r => r && r.res && r.mode !== 'pvp' && !(rtOn && (r.mode === 'rated' || r.mode === 'online'))), ov = $('recOv');
     const versus = all.length || (g.tags || []).some(x => x === 'ai' || x === 'online' || x === 'rated') || !!(window.Atlas3D && Atlas3D[g.id]) || !!(window.AtlasLazy && AtlasLazy.hasPlay(g.id));   // a game with opponents (puzzles / solo games: no empty record box)
@@ -325,60 +389,79 @@
     if (recVar !== 'all' && !vnm.has(recVar)) recVar = 'all';
     const LM = recMode === 'all' ? all : recMode === 't3d' ? all.filter(r => r.via === '3d') : all.filter(r => r.mode === recMode);
     const L = recVar === 'all' ? LM : LM.filter(r => recVOf(r) === recVar);
-    const n = { w: 0, l: 0, d: 0 }; L.forEach(r => { n[r.res] = (n[r.res] || 0) + 1; });
-    const tot = n.w + n.l + n.d, wr = tot ? Math.round(n.w / Math.max(1, n.w + n.l) * 100) : 0;
-    let cur = 0, best = 0, run = 0; L.forEach(r => { if (r.res === 'w') { run++; best = Math.max(best, run); } else if (r.res === 'l') run = 0; }); cur = run;
-    // by opponent (AI levels in order, then rated, online)
-    const by = new Map(); L.forEach(r => { const k = r.key || r.opp || '?'; const e = by.get(k) || { k, opp: r.opp || k, w: 0, l: 0, d: 0, t: 0 }; e[r.res]++; e.opp = r.opp || e.opp; e.t = r.t; by.set(k, e); });
-    const ord = k => { const m = /^(ai|rt|ol):(\d+)/.exec(k); return (k.startsWith('ai') ? 0 : k.startsWith('rt') ? 1e4 : 2e4) + (m ? +m[2] : 999); };
-    const opps = [...by.values()].sort((a, b) => ord(a.k) - ord(b.k)).slice(0, 30);
-    const R = 34, C = 2 * Math.PI * R;
-    const chip = (k, on) => `<button type="button" class="chip" aria-pressed="${recMode === k}" data-m="${k}" ${on ? '' : 'hidden'}>${esc(t('rec.m.' + k))}</button>`;
-    const resChip = r => `<span class="rres ${r}">${esc(t('rec.' + r))}</span>`;
-    const dt = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-    const pr = P[g.id] || {}, tiles = [];
-    if (g.total.pz) tiles.push([pzLbl(g), (pr.pz || 0).toLocaleString(), '/ ' + g.total.pz.toLocaleString()]);
-    if (g.total.ls) tiles.push([t('pg.ls'), pr.ls || 0, '/ ' + g.total.ls]);
-    if (pr.rt && pr.rt.n) tiles.push([t('pg.rt'), pr.rt.r != null ? pr.rt.r : pr.rt.n, pr.rt.r != null ? t('rec.games', { n: pr.rt.n }) : '']);
-    if (pr.dl && pr.dl.days) tiles.push([t('pg.dl'), t('pg.days', { n: pr.dl.days }), pr.dl.best ? t('rec.bestRun', { n: pr.dl.best }) : '']);
-    if (pr.hd) tiles.push([t('rec.hands'), pr.hd.toLocaleString(), '']);
-    if (pr.sw) tiles.push([t('rec.solved'), pr.sw.toLocaleString(), '']);
-    if (pr.p3 && pr.p3.n) tiles.push([t('rec.m.t3d'), t('rec.wins', { n: pr.p3.w + (pr.p3.sw || 0) }), pr.p3.best ? t('rec.bestLv', { n: pr.p3.best }) : '']);
+    const cnt = A => { const n = { w: 0, l: 0, d: 0 }; A.forEach(r => { n[r.res] = (n[r.res] || 0) + 1; }); return n; };
+    const n = cnt(L), tot = n.w + n.l + n.d, wr = tot ? Math.round(n.w / Math.max(1, n.w + n.l) * 100) : 0;
+    let best = 0, run = 0; L.forEach(r => { if (r.res === 'w') { run++; best = Math.max(best, run); } else if (r.res === 'l') run = 0; }); const cur = run;
+    const pr = P[g.id] || {}, tiles = [];   // [icon, label, value, sub, done/all for a bar]
+    if (g.total.pz) tiles.push(['🧩', pzLbl(g), (pr.pz || 0).toLocaleString(), '/ ' + g.total.pz.toLocaleString(), [pr.pz || 0, g.total.pz]]);
+    if (g.total.ls) tiles.push(['🎓', t('pg.ls'), pr.ls || 0, '/ ' + g.total.ls, [pr.ls || 0, g.total.ls]]);
+    if (pr.rt && pr.rt.n) tiles.push(['📈', t('pg.rt'), pr.rt.r != null ? pr.rt.r : pr.rt.n, pr.rt.r != null ? t('rec.games', { n: pr.rt.n }) : '']);
+    if (pr.dl && pr.dl.days) tiles.push(['📅', t('pg.dl'), t('pg.days', { n: pr.dl.days }), pr.dl.best ? t('rec.bestRun', { n: pr.dl.best }) : '']);
+    if (pr.hd) tiles.push(['🃏', t('rec.hands'), pr.hd.toLocaleString(), '']);
+    if (pr.sw) tiles.push(['✅', t('rec.solved'), pr.sw.toLocaleString(), '']);
+    if (pr.p3 && pr.p3.n) tiles.push(['🎲', t('rec.m.t3d'), t('rec.wins', { n: pr.p3.w + (pr.p3.sw || 0) }), pr.p3.best ? t('rec.bestLv', { n: pr.p3.best }) : '']);
     const achs = ACH.filter(a => a.gid === g.id).sort((a, b) => (b.done - a.done) || (a.done ? b.tier - a.tier : (b.have / b.need) - (a.have / a.need)));
-    const ad = achs.filter(a => a.done).length;
+    const ad = achs.filter(a => a.done).length, coinOf = A => A.reduce((s, a) => s + A_.TIER_COINS[a.tier], 0), cGot = coinOf(achs.filter(a => a.done)), cAll = coinOf(achs);
     // もうすぐ達成 (2026-12-01): the game's three nearest to done among those begun, one per series (3D盤で10勝 — not 10 · 50 · 100 together), above the full list
     const nk = new Set(), near = achs.filter(a => !a.done && a.have > 0).sort((a, b) => (b.have / b.need) - (a.have / a.need)).filter(a => !nk.has(a.key) && nk.add(a.key)).slice(0, 3);
-    // three tabs along the bottom: 戦績 (the games) · あそびの記録 (progress) · 実績 (achievements) — only those with something to show
-    const tabs = [['rec', '🏆', t('rec.title'), versus], ['rt', '📈', t('bv.m.rated'), rtOn], ['play', '📊', t('rec.play'), tiles.length], ['ach', '🏅', t('tab.ach'), achs.length]].filter(x => x[3]);
+    // the rating (its own page): the variants that have one
+    const RV = rtOn && window.Atlas3D && Atlas3D[g.id] && Atlas3D[g.id].variants, rvks = RV ? RV.list.filter(v => { try { return !v || localStorage.getItem(rtKey(g.id, v)); } catch (e) { return !v; } }) : [''];
+    if (rtOn && !rvks.includes(recRtVar)) recRtVar = '';
+    const S = rtOn ? rtLoadG(g.id, recRtVar) : null, sBest = S && S.hist.length ? Math.max(S.r, ...S.hist.map(h => h.r)) : S ? S.r : 0;
+    // the pages, at the side (PC) / along the top (phones): each with its own colour and a line of what it holds
+    const allN = cnt(all), allWr = allN.w + allN.l ? Math.round(allN.w / (allN.w + allN.l) * 100) : 0;
+    const tabs = [['rec', '🏆', t('rec.title'), versus, all.length ? `${allN.w}${t('rec.w')} ${allN.l}${t('rec.l')}` : '—', all.length ? allWr : -1],
+      ['rt', '📈', t('bv.m.rated'), rtOn, S && S.n ? 'R ' + S.r : '—', -1],
+      ['play', '📊', t('rec.play'), tiles.length, tiles.length ? `${tiles[0][1]} ${tiles[0][2]}` : '', -1],
+      ['ach', '🏅', t('tab.ach'), achs.length, `${ad} / ${achs.length}`, achs.length ? Math.round(ad / achs.length * 100) : -1]].filter(x => x[3]);
     if (!tabs.some(x => x[0] === recTab)) recTab = tabs.length ? tabs[0][0] : 'rec';
     const modes = [['all', 1], ['ai', has.ai], ['rated', has.rated], ['online', has.online], ['t3d', has.t3d]].filter(x => x[1]).map(x => x[0]);
-    const vdd = vkeys.length > 1 ? `<div class="rdd rddv"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(recVar === 'all' ? ALLV[lang] || ALLV.en : vnm.get(recVar))}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${['all', ...vkeys].map(k => `<button type="button" role="option" data-vv="${esc(k)}" class="${k === recVar ? 'on' : ''}">${esc(k === 'all' ? ALLV[lang] || ALLV.en : vnm.get(k))}</button>`).join('')}</div></div>` : '';
-    const recHtml = all.length ? `${vdd || modes.length > 1 ? '<div class="rdds">' : ''}${vdd}${modes.length > 1 ? `<div class="rdd"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(t('rec.m.' + recMode))}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${modes.map(k => `<button type="button" role="option" data-m="${k}" class="${k === recMode ? 'on' : ''}">${esc(t('rec.m.' + k))}</button>`).join('')}</div></div>` : ''}${vdd || modes.length > 1 ? '</div>' : ''}
-        <section class="rsum card">
-          <span class="rring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${R}" fill="none" style="stroke:var(--ring0,#efe8d6)" stroke-width="9"/><circle cx="40" cy="40" r="${R}" fill="none" stroke="${g.color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C * wr / 100} ${C}" transform="rotate(-90 40 40)"/></svg><b>${wr}<i>%</i></b><em>${esc(t('rec.rate'))}</em></span>
-          <div class="rnums"><div class="w"><b>${n.w}</b><span>${esc(t('rec.w'))}</span></div><div class="l"><b>${n.l}</b><span>${esc(t('rec.l'))}</span></div><div class="d"><b>${n.d}</b><span>${esc(t('rec.d'))}</span></div></div>
-          <div class="rmeta"><span>${esc(t('rec.games', { n: tot }))}</span><span>🔥 ${esc(t('rec.streak', { n: cur }))}</span><span>👑 ${esc(t('rec.best', { n: best }))}</span></div>
-          <div class="rform">${L.slice(-15).map(r => `<i class="${r.res}"></i>`).join('')}</div>
-        </section>
-        <h4>${esc(t('rec.byOpp'))}</h4>
-        <div class="ropps card">${opps.map(e => `<div class="ro"><span class="rn">${esc(e.opp)}</span><span class="rbar"><i class="w" style="flex:${e.w}"></i><i class="d" style="flex:${e.d}"></i><i class="l" style="flex:${e.l}"></i></span><span class="rc"><b>${e.w}</b>-${e.l}${e.d ? '-' + e.d : ''}</span></div>`).join('')}</div>
-        <h4>${esc(t('rec.recent'))}</h4>
-        <div class="rlist card">${L.slice(-20).reverse().map(r => `<div class="rr">${resChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc([r.vn, r.why, r.n ? t('rec.moves', { n: r.n }) : ''].filter(Boolean).join(' · '))}</small></span><span class="rm">${r.via === '3d' ? '🎲 ' : ''}${esc(t('rec.m.' + (r.mode === 'rated' ? 'rated' : r.mode === 'online' ? 'online' : 'ai')))}<small>${dt(r.t)}</small></span></div>`).join('')}</div>`
-      : `<div class="rempty card"><span>🏆</span><p>${esc(t('rec.none'))}</p></div>`;
-    const body = recTab === 'rec' ? recHtml : recTab === 'rt' ? rtHtml(g, resChip, dt)
-      : recTab === 'play' ? `<div class="rtiles">${tiles.map(([k, v, s2]) => `<div class="card rt"><small>${esc(k)}</small><b>${esc(String(v))}</b><span>${esc(String(s2 || ''))}</span></div>`).join('')}</div>`
-      : `<div class="rachs"><b>${ad}</b> / ${achs.length}<span class="bar"><i style="width:${achs.length ? ad / achs.length * 100 : 0}%;--c:var(--mint)"></i></span></div>${near.length ? `<h4>${esc(t('ach.near'))}</h4><div class="rach rnear">${near.map(a => achHtml(a, 1)).join('')}</div><h4>${esc(t('ach.all'))}</h4>` : ''}<div class="rach">${achs.filter(a => !near.includes(a)).map(a => achHtml(a, 1)).join('')}</div>`;
-    ov.innerHTML = `<div class="recp" style="--c:${g.color}">
-      <div class="rhd">${g3(g)}<div class="rtt"><small>${esc(t('rec.title'))}</small><h3>${esc(gname(g))}</h3></div><button type="button" class="rx" aria-label="${esc(t('bv.close'))}">×</button></div>
-      <div class="rbd">${body}</div>
-      ${tabs.length > 1 ? `<nav class="rtabs" role="tablist">${tabs.map(([k, ic, lb]) => `<button type="button" role="tab" aria-selected="${k === recTab}" data-tab="${k}"><span>${ic}</span><b>${esc(lb)}</b></button>`).join('')}</nav>` : ''}
+    const dd = (cls, label, items, attr, cur) => `<div class="rdd ${cls}"><button type="button" class="rddb" aria-haspopup="listbox" aria-expanded="false"><span>${esc(label)}</span><i>▾</i></button><div class="rddl" role="listbox" hidden>${items.map(([k, lb]) => `<button type="button" role="option" ${attr}="${esc(k)}" class="${k === cur ? 'on' : ''}">${esc(lb)}</button>`).join('')}</div></div>`;
+    const vdd = vkeys.length > 1 ? dd('rddv', recVar === 'all' ? ALLV[lang] || ALLV.en : vnm.get(recVar), ['all', ...vkeys].map(k => [k, k === 'all' ? ALLV[lang] || ALLV.en : vnm.get(k)]), 'data-vv', recVar) : '';
+    const mdd = modes.length > 1 ? dd('', t('rec.m.' + recMode), modes.map(k => [k, t('rec.m.' + k)]), 'data-m', recMode) : '';
+    let hero = '', body = '';
+    if (recTab === 'rec') {
+      hero = `<span class="hic">🏆</span><span class="ht"><small>${esc(rx('tot'))}</small><b>${esc(t('rec.games', { n: tot }))}</b><span class="hk"><span>🔥 ${esc(t('rec.streak', { n: cur }))}</span><span>👑 ${esc(t('rec.best', { n: best }))}</span></span></span>${tot ? recRing(wr, wr + '<i>%</i>', t('rec.rate')) : ''}`;
+      body = all.length ? `${vdd || mdd ? `<div class="rdds">${vdd}${mdd}</div>` : ''}
+        <section class="card rsum"><div class="rnums"><div class="w"><b>${n.w}</b><span>${esc(t('rec.w'))}</span></div><div class="l"><b>${n.l}</b><span>${esc(t('rec.l'))}</span></div><div class="d"><b>${n.d}</b><span>${esc(t('rec.d'))}</span></div></div>
+          ${L.length ? `<div class="rform"><small>${esc(rx('form'))}</small><span>${L.slice(-20).map(r => `<i class="${r.res}" title="${esc(t('rec.' + r.res))}"></i>`).join('')}</span></div>` : ''}</section>
+        ${lvChart(L)}
+        <h4>${esc(t('rec.recent'))}</h4>${recPaged(L.slice().reverse().map(r => `<div class="rr">${recChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc([r.vn, r.why, r.n ? t('rec.moves', { n: r.n }) : ''].filter(Boolean).join(' · '))}</small></span><span class="rm">${r.via === '3d' ? '🎲 ' : ''}${esc(t('rec.m.' + (r.mode === 'rated' ? 'rated' : r.mode === 'online' ? 'online' : 'ai')))}<small>${recDt(r.t)}</small></span></div>`))}`
+        : `<div class="rempty card"><span>🏆</span><p>${esc(t('rec.none'))}</p></div>`;
+    } else if (recTab === 'rt') {
+      const vsw = rvks.length > 1 ? `<div class="rdds">${dd('rddrt', RV.name(recRtVar, lang), rvks.map(k => [k, RV.name(k, lang)]), 'data-rv', recRtVar)}</div>` : '';
+      const rn = (S.w || 0) + (S.l || 0) + (S.d || 0), rwr = (S.w || 0) + (S.l || 0) ? Math.round((S.w || 0) / ((S.w || 0) + (S.l || 0)) * 100) : 0;
+      hero = `<span class="hic">📈</span><span class="ht"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b>${S.n ? `<span class="hk"><span>👑 ${esc(rx('best', { n: sBest }))}</span><span><em class="w">${S.w || 0}${esc(t('rec.w'))}</em> <em class="l">${S.l || 0}${esc(t('rec.l'))}</em>${S.d ? ` <em>${S.d}${esc(t('rec.d'))}</em>` : ''}</span></span>` : ''}</span>${rn ? recRing(rwr, rwr + '<i>%</i>', t('rec.rate')) : ''}`;
+      body = rtHtml(g, S, vsw);
+    } else if (recTab === 'play') {
+      hero = `<span class="hic">📊</span><span class="ht"><b>${esc(t('rec.play'))}</b><span class="hk">${tiles.slice(0, 2).map(x => `<span>${x[0]} ${esc(x[1])} ${esc(String(x[2]))}</span>`).join('')}</span></span>`;
+      body = `<div class="rtiles">${tiles.map(([ic, k, v, s2, pg]) => `<div class="card rt"><span class="ic">${ic}</span><span class="md"><small>${esc(k)}</small><b>${esc(String(v))}<span>${esc(String(s2 || ''))}</span></b>${pg ? `<span class="bar"><i style="width:${pg[1] ? Math.min(100, pg[0] / pg[1] * 100) : 0}%"></i></span>` : ''}</span></div>`).join('')}</div>`;
+    } else {
+      const card = a => `<div class="rac t${a.tier}${a.done ? ' done' : ''}"><span class="ic">${medalSvg(a.tier)}</span><span class="md"><b>${esc(achText(a))}</b><span class="pg"><span class="bar"><i style="width:${Math.min(100, a.have / a.need * 100)}%"></i></span><small>${Math.min(a.have, a.need).toLocaleString()} / ${a.need.toLocaleString()}</small></span></span><span class="cn">${a.done ? '✓ ' : '<i>¢</i>'}${A_.TIER_COINS[a.tier]}</span></div>`;
+      hero = `<span class="hic">🏅</span><span class="ht"><b>${esc(t('tab.ach'))}</b><span class="hk"><span class="pot"><i>¢</i>${cGot.toLocaleString()} <small>/ ${cAll.toLocaleString()}</small></span></span></span>${recRing(achs.length ? ad / achs.length * 100 : 0, ad, '/ ' + achs.length)}`;
+      body = `${near.length ? `<h4>${esc(t('ach.near'))}</h4><div class="rach rnear">${near.map(card).join('')}</div><h4>${esc(t('ach.all'))}</h4>` : ''}<div class="rach">${achs.filter(a => !near.includes(a)).map(card).join('')}</div>`;
+    }
+    const TC = { rec: g.color, rt: '#3b93ea', play: '#20a98b', ach: '#f0a00c' };
+    const keep = !fresh && ov.querySelector('.rbd') && ov.dataset.tab === recTab ? ov.querySelector('.rbd').scrollTop : 0;
+    ov.dataset.tab = recTab;
+    ov.innerHTML = `<div class="recp${tabs.length > 1 ? ' tabbed' : ''}" data-tab="${recTab}" style="--c:${g.color};--tc:${TC[recTab]}">
+      <aside class="rside"><div class="rhd">${g3(g)}<div class="rtt"><small>${esc(t('rec.title'))}</small><h3>${esc(gname(g))}</h3></div></div>
+        ${tabs.length > 1 ? `<nav class="rtabs" role="tablist" style="--n:${tabs.length}">${tabs.map(([k, ic, lb, , sub, p]) => `<button type="button" role="tab" aria-selected="${k === recTab}" data-tab="${k}" style="--k:${TC[k]}"><span class="ti">${ic}</span><span class="tl"><b>${esc(lb)}</b><span class="tp">${p >= 0 ? `<span class="tb"><i style="width:${p}%"></i></span>` : ''}<small>${esc(sub)}</small></span></span></button>`).join('')}</nav>` : ''}
+        ${achs.length ? `<button type="button" class="rcoin" data-tab="ach"><span class="rc">¢</span><span><small>${esc(rx('coins'))}</small><b>${cGot.toLocaleString()}<em> / ${cAll.toLocaleString()}</em></b></span></button>` : ''}</aside>
+      <section class="rmain"><div class="rhero">${hero}</div><div class="rbd${fresh || ov.dataset.last !== recTab ? ' in' : ''}">${body}</div></section>
+      <button type="button" class="rx" aria-label="${esc(t('bv.close'))}">✕</button>
     </div>`;
+    ov.dataset.last = recTab;
+    const bd = ov.querySelector('.rbd'); if (keep) bd.scrollTop = keep;
     ov.querySelector('.rx').onclick = closeRec;
-    ov.querySelectorAll('.rtabs [data-tab]').forEach(b => b.onclick = () => { if (recTab === b.dataset.tab) return; recTab = b.dataset.tab; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
+    ov.querySelectorAll('.rtabs [data-tab], .rcoin[data-tab]').forEach(b => b.onclick = () => { if (recTab === b.dataset.tab) return; recTab = b.dataset.tab; recMore = 0; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
+    ov.querySelectorAll('.rmore').forEach(b => b.onclick = () => { recMore++; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
     ov.querySelectorAll('.rdd').forEach(dd => { const bt = dd.querySelector('.rddb'), ls = dd.querySelector('.rddl');
       bt.onclick = e => { e.stopPropagation(); const op = ls.hidden; ov.querySelectorAll('.rddl').forEach(x => { x.hidden = true; }); ls.hidden = !op; bt.setAttribute('aria-expanded', String(op)); };
-      ls.onclick = e => { const b = e.target.closest('[data-m]'), v = e.target.closest('[data-vv]'), rv = e.target.closest('[data-rv]'); if (b) { recMode = b.dataset.m; renderRec(g); } else if (v) { recVar = v.dataset.vv; renderRec(g); } else if (rv) { recRtVar = rv.dataset.rv; renderRec(g); } };
+      ls.onclick = e => { const b = e.target.closest('[data-m]'), v = e.target.closest('[data-vv]'), rv = e.target.closest('[data-rv]'); recMore = 0; if (b) { recMode = b.dataset.m; renderRec(g); } else if (v) { recVar = v.dataset.vv; renderRec(g); } else if (rv) { recRtVar = rv.dataset.rv; renderRec(g); } };
       ov.querySelector('.recp').addEventListener('click', e => { if (!dd.contains(e.target)) { ls.hidden = true; bt.setAttribute('aria-expanded', 'false'); } }); });
+    // a chart's column: a tap shows its tooltip (phones; a mouse shows it on hover)
+    ov.querySelectorAll('.rcc').forEach(c => c.onclick = () => { const on = c.classList.contains('on'); ov.querySelectorAll('.rcc.on').forEach(x => x.classList.remove('on')); if (!on) c.classList.add('on'); });
   }
   function itemCard(it, foot, extraCls = '') {
     return `<div class="card item r${it.rar} ${extraCls}" data-kind="${it.kind}" data-id="${it.id}"><span class="rar">${ART.RAR[it.rar]}</span>

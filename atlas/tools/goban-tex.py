@@ -2,7 +2,7 @@
 #   python3 atlas/tools/goban-tex.py [name …] [--nomobile]          (numpy, scipy, Pillow; helpers: xqtex_*.py)
 # Each look: surf-<look> (the board's top WITHOUT the grid, 2048²: the grid is drawn on it in atlas/models/goban.js for any n)
 # and side-<look> (one face of the board's body, 1536 × 480, used on all four), each with a "-m" map: R height, G roughness,
-# B metalness.  Go:  cosmos 星空 · zen 枯山水 · blue 青花 · bamboo 竹.   Gomoku:  tile モザイク · gingham ピクニック · slate 黒板 · denim デニム.
+# B metalness.  Go:  cosmos 星空 · zen 枯山水 (the top; its faces: goban-lux.py).   Gomoku:  tile モザイク · gingham ピクニック · slate 黒板 · denim デニム.
 import os, sys, math
 import numpy as np
 from scipy import ndimage
@@ -60,88 +60,7 @@ def zen_surf():
     col = C((226, 220, 204)) * (1 + (s[..., None] - .5) * .18 + (rip[..., None] - .5) * .05)
     hgt = (s - .5) * .5 + (rip - .5) * .35
     return col, mmap(np.full((TW, TW), .95, np.float32), Z(X), hgt)
-def zen_side():
-    X, Y = grid(SW, SH, 6, 2)
-    gr = f3(X, Y, Z(X), .15, .15, .15, 21, 4); sp = sand(X, Y, SW, SH, 23)
-    col = C((128, 126, 120)) * (1 + (gr[..., None] - .5) * .45 + (sp[..., None] - .5) * .25)   # granite
-    moss = smooth(.45, .7, f3(X, Y, Z(X), .25, .25, .25, 25, 4) + (Y / 2) * .5 - .25)        # moss creeping up from the foot
-    mc = C((74, 104, 46)) * (1 + (f3(X, Y, Z(X), .03, .03, .03, 27, 3) - .5)[..., None] * .7)
-    col = col * (1 - moss[..., None]) + mc * moss[..., None]
-    return col, mmap(np.full((SH, SW), .9, np.float32), Z(X), (gr - .5) * .8 + moss * .3)
-
-# ---------- 青花 (blue and white porcelain) ----------
-COB = (32, 62, 150)
-def scroll(d, P, x0, y0, x1, y1, n, lw, seed):
-    """a band of scrolling vine (唐草): a wave with curled tendrils and leaves, drawn with brush strokes"""
-    R = np.random.default_rng(seed); L = x1 - x0; Hh = y1 - y0; pts = []
-    for k in range(401):
-        t = k / 400; pts.append(P(x0 + L * t, y0 + Hh / 2 + math.sin(t * n * 2 * math.pi) * Hh * .28))
-    d.line(pts, fill=255, width=lw, joint='curve')
-    for k in range(n * 2):
-        t = (k + .25) / (n * 2); up = 1 if k % 2 == 0 else -1
-        cx = x0 + L * t; cy = y0 + Hh / 2 + math.sin(t * n * 2 * math.pi) * Hh * .28
-        cur = [P(cx + math.cos(a) * Hh * (.06 + a * .02), cy - up * (Hh * .12 + math.sin(a) * Hh * (.06 + a * .02))) for a in np.linspace(0, 5.5, 30)]
-        d.line(cur, fill=255, width=max(1, lw * 2 // 3), joint='curve')
-        lf = [P(cx + Hh * .05 * math.cos(a) + Hh * .1, cy + up * (Hh * .05 + Hh * .1 * abs(math.sin(a / 2)))) for a in np.linspace(0, 6.28, 20)]
-        d.polygon(lf, fill=255)
-def blue_surf():
-    X, Y = grid(TW, TW, 1, 1)
-    col = C((246, 245, 238)) * np.ones((TW, TW, 1), np.float32) * (1 + (f3(X, Y, Z(X), .5, .5, .5, 3, 4)[..., None] - .5) * .03)
-    # a painted border round the playing field (the field itself plain): double ring + a band of scrolling vine
-    im = Image.new('L', (TW * 2, TW * 2), 0); d = ImageDraw.Draw(im); P = lambda x, y: (x * TW * 2, y * TW * 2)
-    for a, lw in [(.008, 8), (.016, 3), (.05, 3), (.056, 6)]:   # (inside the margin: for 19 lines the grid starts at ~.06)
-        d.rectangle([P(a, a), P(1 - a, 1 - a)], outline=255, width=lw)
-    for side in range(4):
-        band = Image.new('L', (TW * 2, int(TW * 2 * .03)), 0); bd = ImageDraw.Draw(band); bw, bh = band.size
-        scroll(bd, lambda x, y: (x, y), 0, 0, bw, bh, 16, 5, 3 + side)
-        b = band.rotate(90 * side, expand=True)
-        if side == 0: im.paste(255, (0, int(TW * 2 * .018)), b)
-        elif side == 2: im.paste(255, (0, int(TW * 2 * (1 - .018)) - b.size[1]), b)
-        elif side == 1: im.paste(255, (int(TW * 2 * .018), 0), b)
-        else: im.paste(255, (int(TW * 2 * (1 - .018)) - b.size[0], 0), b)
-    m = np.asarray(im.resize((TW, TW), Image.LANCZOS), np.float32) / 255
-    # keep the vine only in the band between the rings
-    e = np.maximum(np.abs(X - .5), np.abs(Y - .5)); m = m * (e > .5 - .052)
-    ink = np.clip(m * (.75 + f3(X, Y, Z(X), .05, .05, .05, 7, 2) * .5), 0, 1)
-    halo = np.clip(blur(m, 1.2) - m, 0, 1) * .4   # cobalt bleeds a little in the glaze
-    k = np.clip(ink + halo, 0, 1)
-    col = col * (1 - k[..., None]) + C(COB) * k[..., None]
-    return col, mmap(np.full((TW, TW), .06, np.float32), Z(X))
-def blue_side():
-    X, Y = grid(SW, SH, 6, 2)
-    col = C((246, 245, 238)) * np.ones((SH, SW, 1), np.float32)
-    # 海水紋: stacked wave crests along the foot, a band of vine above, cobalt lines between
-    wy = (Y - 1.25) / .75; crest = np.zeros_like(X)
-    for k in range(5):
-        cy = 1.3 + k * .14; ph = (X * 7 + k * .5) % 1
-        cr = np.abs(Y - cy - .06 * np.sin(ph * math.pi)) < .012
-        crest = np.maximum(crest, cr * (Y > 1.25))
-    lines_ = (np.abs(Y - .2) < .02) | (np.abs(Y - .28) < .008) | (np.abs(Y - 1.2) < .008) | (np.abs(Y - 1.24) < .02)
-    vine = (np.abs(Y - .74 - .18 * np.sin(X * math.pi * 2)) < .02) | ((np.abs(Y - .74 - .18 * np.sin(X * math.pi * 2)) < .12) & (((X * 2) % 1) < .08))
-    k = np.clip(blur((crest + lines_ + vine).astype(np.float32), 1.0), 0, 1)
-    col = col * (1 - k[..., None]) + C(COB) * k[..., None]
-    return col, mmap(np.full((SH, SW), .06, np.float32), Z(X))
-
-# ---------- 竹 (bamboo) ----------
-def bamboo_strips(X, Y, w, h, nstrip, seed, horizontal=False):
-    """laminated bamboo: strips of pale culm, each its own tone, fine fibres along it, a node (dark band + ridge) now and then"""
-    A, B = (Y, X) if horizontal else (X, Y)
-    idx = np.floor(A * nstrip).astype(np.int64); tone = XF._hash(idx, Z(idx), Z(idx), seed)
-    fib = f3(A * 60, B * 2, Z(A), .4, .4, .4, seed + 3, 3)
-    col = C((214, 184, 120)) * (1 + (tone[..., None] - .5) * .16 + (fib[..., None] - .5) * .12)
-    nodepos = (B * 1.4 + tone * 3.1) % 1; node = np.exp(-((nodepos - .5) / .012) ** 2)
-    col = col * (1 - node[..., None] * .35) + C((150, 110, 58)) * (node * .2)[..., None]
-    seam = np.exp(-(((A * nstrip) % 1 - .0) / .03) ** 2) + np.exp(-(((A * nstrip) % 1 - 1) / .03) ** 2)
-    col *= (1 - seam[..., None] * .2)
-    return col, node, seam
-def bamboo_surf():
-    X, Y = grid(TW, TW, 1, 1)
-    col, node, seam = bamboo_strips(X, Y, TW, TW, 22, 5, True)
-    return col, mmap(np.full((TW, TW), .45, np.float32), Z(X), node * .6 - seam * .3)
-def bamboo_side():
-    X, Y = grid(SW, SH, 6, 2)
-    col, node, seam = bamboo_strips(X, Y, SW, SH, 9, 13, True)
-    return col, mmap(np.full((SH, SW), .45, np.float32), Z(X), node * .6 - seam * .3)
+# (2026-12-09) zen's sides, 青花 (surf + sides) and 翡翠 (which replaced 竹) are drawn by atlas/tools/goban-lux.py: one picture per face
 
 # ---------- モザイク (zellige tiles) ----------
 def tiles(X, Y, w, h, n, seed, pal):
@@ -235,7 +154,7 @@ def denim_side():
     col = col * (1 - stf[..., None]) + C((232, 156, 48)) * stf[..., None]
     return col, mmap(np.full((SH, SW), .55, np.float32), Z(X), stf * .5)
 
-LOOKS = {'cosmos': (cosmos_surf, cosmos_side), 'zen': (zen_surf, zen_side), 'blue': (blue_surf, blue_side), 'bamboo': (bamboo_surf, bamboo_side),
+LOOKS = {'cosmos': (cosmos_surf, cosmos_side), 'zen': (zen_surf, None),
          'tile': (tile_surf, tile_side), 'gingham': (gingham_surf, gingham_side), 'slate': (slate_surf, slate_side), 'denim': (denim_surf, denim_side)}
 
 if __name__ == '__main__':
@@ -244,7 +163,7 @@ if __name__ == '__main__':
     for n in names:
         a, b = LOOKS[n]
         c, m = a(); put('surf-' + n, c, m)
-        c, m = b(); put('side-' + n, c, m)
+        if b: c, m = b(); put('side-' + n, c, m)
         print(n, flush=True)
     if '--nomobile' not in sys.argv:
         import subprocess as _sp
