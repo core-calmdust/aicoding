@@ -1591,6 +1591,6 @@ body[data-skin="swiss"] :is(.modal,.axbox).axb .axc,body[data-skin="swiss"] :is(
 .axb.sgga .axgst>.gpanel{width:100%;max-width:none;height:170px}
 .axb.sgga .axgbx .gbtns .btn{width:100%}
 .axb.sgga .axgres .gres{margin-top:0}
-@media (min-width:900px){.axb.sgga .axgst{display:flex}.axb.sgga .axgst>.gpanel{height:auto;flex:1}}
+@media (min-width:900px){.axb.axcomic.sgga .axgst{display:flex;align-items:stretch}.axb.axcomic.sgga .axgst>.gpanel{height:auto;min-height:200px;flex:1}}
 /* phones: the gacha tab holds the same panes (no modal round it) */
 #gachaPanel>.axbox.axb{background:none;border:0;box-shadow:none;padding:0}
