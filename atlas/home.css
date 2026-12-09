@@ -2745,7 +2745,7 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
   .pf-mini .m2{background:#fff7df;border-color:#f3e2b8}
   /* open: the full card, grown from the same corner */
   #prof.fl:is(:hover,:focus-within,.fo){width:520px;flex-direction:row!important;cursor:default}
-  #prof.fl:is(:hover,:focus-within,.fo) > :is(.pf-l,.pf-r){animation:pfIn .2s ease-out}   /* (only the insides fade in: a card that scaled itself slid out from under the mouse, lost :hover and shrank again, over and over — 2026-12-09) */
+  #prof.fl:is(:hover,:focus-within,.fo) :is(.pf-r,.pf-det) > :not(.pf-det){animation:pfIn .18s ease-out}   /* (only the words and tiles fade in. A card that scaled itself slid out from under the mouse and flickered; fading the picture pane too showed the whole-card backdrop alone for a moment, 2026-12-09) */
   #prof.fl:is(:hover,:focus-within,.fo) .pf-l{width:150px;height:auto;border-radius:24px 0 0 24px}
   #prof.fl:is(:hover,:focus-within,.fo) .pf-l .av svg,#prof.fl:is(:hover,:focus-within,.fo) .pf-l .av img{width:104px;height:104px}
   #prof.fl:is(:hover,:focus-within,.fo) .pf-l .av .lv{font-size:13px;padding:2px 10px;bottom:-9px}
