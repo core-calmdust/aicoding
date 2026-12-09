@@ -442,10 +442,18 @@
       const n = T3.lite ? 110 : 220, pos = new Float32Array(n * 3), vel = new Float32Array(n * 2), SP = N * K * .62, H = K * 3.2, [cx, cz] = wx(N / 2, N / 2);
       for (let i = 0; i < n; i++) { pos[i * 3] = cx + (Math.random() * 2 - 1) * SP; pos[i * 3 + 1] = Y + Math.random() * H; pos[i * 3 + 2] = cz + (Math.random() * 2 - 1) * SP; vel[i * 2] = Math.random() * 6.3; vel[i * 2 + 1] = .6 + Math.random() * .8; }
       const geo = new TH.BufferGeometry(); geo.setAttribute('position', new TH.BufferAttribute(pos, 3));
+      // (2026-12-09 ユーザー「雪の粒：全部同じ明るさなのが違和感」: each flake its own brightness and size — most faint and small, a few bright and near)
+      const col = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) { const u = Math.random(), br = .38 + .62 * Math.pow(u, 1.3); col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = br; }
+      geo.setAttribute('color', new TH.BufferAttribute(col, 4));   // (RGBA: the alpha is the flake's brightness — on the white rink a dim flake is fainter, not grey)
       // (2026-12-09 ユーザー「雪の粒がベクター感強いのでぼんやりさせてブラーな感じに」: a soft gaussian flake — no hard core, no rim)
       const tex = texOf('irSnowSoft', 64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, `rgba(250,253,255,${(Math.exp(-u * u * 5) - Math.exp(-5)) / (1 - Math.exp(-5))})`); } x.fillStyle = g; x.fillRect(0, 0, w, w); });
-      const mat = new TH.PointsMaterial({ map: tex, size: K * .4, sizeAttenuation: true, transparent: true, opacity: .6, depthWrite: false, toneMapped: false, color: 0xf4fbff });
-      const pts = new TH.Points(geo, mat); pts.renderOrder = 7; pts.frustumCulled = false; board.add(pts);
+      const mat = new TH.PointsMaterial({ map: tex, size: K * .4, sizeAttenuation: true, transparent: true, opacity: .85, depthWrite: false, toneMapped: false, color: 0xf4fbff, vertexColors: true });
+      // three sizes of flake (three draws of the one buffer): many small, some middling, a few big near ones
+      const pts = new TH.Group(), cut = [0, Math.round(n * .55), Math.round(n * .87), n];
+      [.7, 1, 1.55].forEach((k, j) => { const m = j ? mat.clone() : mat; m.size = K * .4 * k; const p = new TH.Points(geo, m); p.geometry = geo; p.renderOrder = 7; p.frustumCulled = false; p.userData.r = [cut[j], cut[j + 1] - cut[j]]; pts.add(p); });
+      pts.children.forEach(p => { p.onBeforeRender = () => geo.setDrawRange(p.userData.r[0], p.userData.r[1]); });
+      board.add(pts);
       // the gust streaks: each a ribbon lying along the wind a little above the ice, sliding down it while it fades in and out
       const NG = T3.lite ? 10 : 18, gusts = [];
       const reset = (g, fresh) => { g.t = fresh ? Math.random() : 0; g.life = 1.1 + Math.random() * 1.2; g.len = K * (2 + Math.random() * 3); g.wd = K * (.14 + Math.random() * .22); g.h = Y + K * (.06 + Math.random() * .4);
@@ -459,7 +467,7 @@
         windDraw[0] += (w[0] - windDraw[0]) * Math.min(1, d * 1.5); windDraw[1] += (w[1] - windDraw[1]) * Math.min(1, d * 1.5);
         const [ux, uz] = (() => { const [a0, b0] = wx(0, 0), [a1, b1] = wx(windDraw[0], windDraw[1]); return [a1 - a0, b1 - b0]; })();
         const wl = Math.hypot(ux, uz), dx = wl ? ux / wl : 1, dz = wl ? uz / wl : 0, sw = Math.min(1, wl / (K * E.W_MAX)), drift = K * (1.4 + 4.6 * sw), gust = .75 + .45 * Math.sin(snow.clock * 1.3) + .2 * Math.sin(snow.clock * 3.7);
-        const vis = windNow ? 1 : 0; mat.opacity += (.6 * vis - mat.opacity) * Math.min(1, d * 2);
+        const vis = windNow ? 1 : 0; mat.opacity += (.85 * vis - mat.opacity) * Math.min(1, d * 2); for (const p of pts.children) p.material.opacity = mat.opacity;
         for (let i = 0; i < snow.n; i++) {
           const j = i * 3; vel[i * 2] += d * 1.7;
           pos[j] += (dx * drift * gust + Math.sin(vel[i * 2]) * K * .18) * d; pos[j + 2] += (dz * drift * gust + Math.cos(vel[i * 2] * .8) * K * .18) * d; pos[j + 1] -= K * vel[i * 2 + 1] * d;
@@ -473,7 +481,7 @@
           g.t += d / g.life; if (g.t >= 1) reset(g, false);
           const f = Math.sin(Math.PI * g.t), run = (g.t - .5) * (drift * 1.6 * g.sp * g.life + K * 1.5);
           g.m.position.set(snow.cx + g.ox + dx * run, g.h, snow.cz + g.oz + dz * run); g.m.rotation.y = yaw; g.m.scale.set(g.len * (.7 + .5 * f), 1, g.wd);
-          g.m.material.opacity = g.a * f * str * mat.opacity / .6;
+          g.m.material.opacity = g.a * f * str * mat.opacity / .85;
         }
         windAim(); if (T3.redraw) T3.redraw(); else kick(40);   // (a frame without re-rendering the shadows: the snow casts none)
         if (!windNow && mat.opacity < .02) { snowOff(); return; }
@@ -481,7 +489,7 @@
       };
       windRaf = requestAnimationFrame(step);
     }
-    function snowOff() { cancelAnimationFrame(windRaf); windRaf = 0; if (!snow) return; board.remove(snow.pts); snow.pts.geometry.dispose(); snow.pts.material.dispose(); for (const g of snow.gusts) { board.remove(g.m); g.m.material.dispose(); } snow = null; }
+    function snowOff() { cancelAnimationFrame(windRaf); windRaf = 0; if (!snow) return; board.remove(snow.pts); snow.pts.children[0].geometry.dispose(); snow.pts.children.forEach(p => p.material.dispose()); for (const g of snow.gusts) { board.remove(g.m); g.m.material.dispose(); } snow = null; }
     // the scoreboard (2026-12-08 ユーザー「上部の表示が小さい、点数・残り石数がわかりやすいUIに」): a card a side — the stone, the
     // name, the score big, the stones left as a number and a gauge; the side to flick lifted with a blue ring
     const STONE = p => p === 1 ? 'radial-gradient(circle at 34% 30%,#6a6d78 0,#2a2c33 38%,#0d0e12 72%)' : 'radial-gradient(circle at 34% 30%,#fff 0,#f1f1ec 45%,#c9cac4 100%)';
@@ -516,7 +524,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=17'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=18'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null };
       return new Promise(res => {

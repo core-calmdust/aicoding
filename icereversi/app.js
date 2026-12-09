@@ -130,7 +130,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=17'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=18'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -599,7 +599,7 @@ function throwPage(id, spec, judge, opt) {
 // the tour's knocks: the white discs (on the board before the flick) that went into the water
 const knocked = (r, c) => r.fell.filter(f => f.c === c && f.sq >= 0).length;
 const TOUR_PAGES = () => [
-  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=3', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
+  { id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icereversi.webp?v=4', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: E.KOMI ? t('intro.win.k', { k: E.KOMI }) : t('intro.win'), culture: t('intro.cult') }) },
   throwPage('throw', [['d5 e4', 1], ['d4 e5', 2]], (api, r) => { if (r.cell >= 0) api.ok(esc(t('tr.throw.ok'))); else api.ng(esc(t('tr.throw.ng'))); }),
   throwPage('flip', [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], (api, r) => {
     if (r.by[1]) api.ok(esc(t('tr.flip.ok', { n: r.by[1] })));
