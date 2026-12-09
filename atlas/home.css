@@ -2544,6 +2544,13 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
   .lvsheet.lvopp .lvs-in{width:min(1200px,94vw);max-height:min(92vh,1000px)}
   .lvsheet:is(.lvopp,.tcsheet) .lvs-h{font-size:22px;padding:20px 24px 10px}.lvsheet:is(.lvopp,.tcsheet) .lvs-x{width:40px;height:40px}
   .lvsheet.lvopp .lvs-note{margin:0 24px 10px;font-size:14px}
+  /* (2026-12-09 ユーザー「上の「相手」表示はいらないかも」) PC は見出しを消し、✕ だけ右上に浮かせる。最初の見出し（ともだちと対戦）は ✕ の高さに並べ、線を ✕ に掛けない */
+  .lvsheet.lvopp .lvs-in{position:relative}
+  .lvsheet.lvopp .lvs-h{position:absolute;top:16px;right:20px;z-index:2;padding:0;font-size:0}
+  .lvsheet.lvopp .lvs-note{margin:18px 76px 10px 24px}
+  .lvsheet.lvopp .lvs-in>.lvs-l{padding-top:22px}.lvsheet.lvopp .lvs-note+.lvs-l{padding-top:6px}
+  .lvsheet.lvopp .lvs-l:not(:has(>.lvs-sec.first)){padding-top:66px}.lvsheet.lvopp .lvs-note+.lvs-l:not(:has(>.lvs-sec.first)){padding-top:6px}
+  .lvsheet.lvopp .lvs-sec.first{margin:0 60px 4px;min-height:40px}
   .lvsheet.lvopp .lvs-l{padding:6px 24px 22px;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
   .lvsheet.lvopp .lvs-l.banded{grid-template-columns:minmax(0,1fr)}
   .lvsheet.lvopp .lvs-sec{font-size:17px;margin:10px 4px 4px}.lvsheet.lvopp .lvs-sec:not(.first){margin-top:16px}
