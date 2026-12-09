@@ -3,6 +3,7 @@
      (NUE_KB and NUE_H must match the net: the header of the file says them; build-kp.sh reads them)
 
    kptool evalpos <net> <data.psv> <n>     engine evaluation of the first n quiet positions (compare with trainkp --check)
+   kptool bucket <net> <data.psv> <n>      the output bucket of the first n positions (-1: a record that does not decode)
    kptool walk <net> <data.psv> <n> [seed] random move sequences (many king moves) from n positions: the incrementally
                                            updated evaluation must equal a full recomputation at every step
    kptool bench <net> [nodes] [positions]  fixed-node searches on ../match/openings.txt: nodes per second, checksum
@@ -32,6 +33,17 @@ static int cmd_eval(int argc, char **argv) {
   for (long k = 0, shown = 0; k < n && shown < want; k++) {
     Pos p; if (psv_decode(&d[k], &p) || psv_in_check(&p)) continue;
     setPos(&p); printf("%.6f\n", get_eval()); shown++;
+  }
+  return 0;
+}
+/* the output bucket of the first n positions that decode, one a line (progress.py --check compares them with its own) */
+static int cmd_bucket(int argc, char **argv) {
+  if (argc < 5 || !loadKP(argv[2])) return 1;
+  nue_enable(1);
+  long n; const PSV *d = mapPsv(argv[3], &n); long want = atol(argv[4]);
+  for (long k = 0, shown = 0; k < n && shown < want; k++) {
+    Pos p; if (psv_decode(&d[k], &p)) { printf("-1\n"); shown++; continue; }
+    setPos(&p); printf("%d\n", nueBucket()); shown++;
   }
   return 0;
 }
@@ -213,10 +225,11 @@ int main(int argc, char **argv) {
   { const char *ps = getenv("KPPARAMS"); int k, v, q; while (ps && sscanf(ps, "%d=%d%n", &k, &v, &q) == 2) { set_param(k, v); ps += q; if (*ps == ',') ps++; } }   /* KPPARAMS="91=1,43=300": search parameters of this engine (not PARAMS: that one is usimatch's side in a match between the two) */
   init();
   if (argc > 1 && !strcmp(argv[1], "evalpos")) return cmd_eval(argc, argv);
+  if (argc > 1 && !strcmp(argv[1], "bucket")) return cmd_bucket(argc, argv);
   if (argc > 1 && !strcmp(argv[1], "walk")) return cmd_walk(argc, argv);
   if (argc > 1 && !strcmp(argv[1], "bench")) return cmd_bench(argc, argv);
   if (argc > 1 && !strcmp(argv[1], "gen")) return cmd_gen(argc, argv);
   if (argc == 1) return cmd_usi();
-  fprintf(stderr, "usage: kptool evalpos|walk|bench|gen ... (see the top of tools/nnue/kptool.c), or KPNET=net kptool (USI)\n");
+  fprintf(stderr, "usage: kptool evalpos|bucket|walk|bench|gen ... (see the top of tools/nnue/kptool.c), or KPNET=net kptool (USI)\n");
   return 1;
 }

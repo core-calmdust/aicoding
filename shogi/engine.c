@@ -154,8 +154,26 @@ static int nueOn = 0, nueSum32 = 0;
 static int nueNB = 1;
 static i16 nueW1[NUE_IN * NUE_H], nueW2[NUE_NB * 2 * NUE_H];
 static i32 nueB1[NUE_H], nueB2[NUE_NB];
+#ifdef NUE_KB
+/* (2026-12-09, the test builds only: tools/nnue/progress.py) output bucket by the game's progress, as the strong programs do:
+   a sum of one weight per feature (the same 2534 features, both perspectives, so the side to move does not matter), fitted to
+   the game ply; the 7 thresholds cut the training positions into 8 equal parts. The weights come at the end of the net file
+   (loadKP). Computed from the board at every evaluation: this build is for matches at the same number of nodes. */
+static i16 nuePW[2534]; static i32 nuePT[7]; static int nuePOn = 0;
+static int nueProgBucket(void) {
+  i32 t = 0;
+  for (int s = 0; s < 81; s++) { const int p = board[s]; if (!p) continue; const int c = colorOf(p), k = (typeOf(p) - 1) * 81; t += nuePW[k + (c ? 80 - s : s)] + nuePW[14 * 81 + k + (c ? s : 80 - s)]; }
+  for (int hc = 0; hc < 2; hc++) for (int ty = 1; ty <= 7; ty++) for (int n = 1; n <= hand[hc * 8 + ty] && n <= 19; n++) t += nuePW[2268 + (ty - 1) * 19 + n - 1] + nuePW[2268 + (7 + ty - 1) * 19 + n - 1];
+  int b = 0; for (int k = 0; k < 7; k++) b += t >= nuePT[k];
+  return b;
+}
+#endif
 /* output bucket: number of pieces in hand (both sides) */
-static inline int nueBucket(void) { if (nueNB == 1) return 0; int t = 0; for (int i = 1; i < 8; i++) t += hand[i] + hand[8 + i]; return t < 1 ? 0 : t < 3 ? 1 : t < 5 ? 2 : t < 7 ? 3 : t < 9 ? 4 : t < 12 ? 5 : t < 16 ? 6 : 7; }
+static inline int nueBucket(void) { if (nueNB == 1) return 0;
+#ifdef NUE_KB
+  if (nuePOn) return nueProgBucket();
+#endif
+  int t = 0; for (int i = 1; i < 8; i++) t += hand[i] + hand[8 + i]; return t < 1 ? 0 : t < 3 ? 1 : t < 5 ? 2 : t < 7 ? 3 : t < 9 ? 4 : t < 12 ? 5 : t < 16 ? 6 : 7; }
 /* accumulators, one per search-stack level (nueAc[sp]), updated lazily: doMove only records which features change
    (nueD*), and evaluate() brings the nearest computed ancestor up to the current level, child = parent - removed + added
    in one pass. Undo costs nothing (sp--), and moves whose position is never evaluated cost no accumulator work. */

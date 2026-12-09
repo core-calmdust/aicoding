@@ -127,6 +127,9 @@ static int loadKP(const char *path) {
   } else { memset(nueMA, 0, sizeof nueMA); memset(nueMC, 0, sizeof nueMC); }
   nue_mlp_init();
 #endif
+  /* (2026-12-09) "PRG8" after the net: output buckets by progress (tools/nnue/progress.py; engine.c nueProgBucket) */
+  { int pm = 0; nuePOn = 0;
+    if (fread(&pm, 4, 1, f) == 1 && pm == 0x38475250) { if (nb != NUE_NB || fread(nuePW, 2, 2534, f) != 2534 || fread(nuePT, 4, 7, f) != 7) { fprintf(stderr, "short net (progress weights)\n"); return 0; } nuePOn = 1; } }
   (void)mlp; fclose(f); nue_set_nb(nb);
   if (!nue_kinit()) { fprintf(stderr, "bad bucket map\n"); return 0; }
   return 1;
