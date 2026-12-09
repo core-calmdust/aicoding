@@ -379,7 +379,7 @@
       + '.hud .irc .sk{column-gap:5px;row-gap:5px;padding-left:14px;border-left-width:2px}.hud .irc .sk svg{width:28px;height:28px}.hud .irc .sk b{font-size:27px}.hud .irc .gb{width:72px;height:8px;border-radius:4px}'
       + '.hud .irm{padding:0 12px;max-width:30vw}.hud .irm .fl b{font-size:27px}.hud .irm .fl small{font-size:19px}.hud .irm .ru{font-size:16px}.hud .irm .ln{font-size:18px;margin-top:4px}'
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
-      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}';
+      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}';
     document.head.appendChild(css);
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const HK = 'atlas-icereversi-howto';
@@ -1217,7 +1217,10 @@
     else if (howtoOn() && !pvp) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
-    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 70 } : null;
+    // phones: the game has no bottom bar (no resign button there), so the talk sits right at the bottom edge, above the home indicator
+    // (2026-12-09 ユーザー「スマホ版の喋り演出と上から見るスイッチボタンの位置を下げて良いかも（投了ボタンなどが無いので」)
+    const sabPx = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:var(--sab,env(safe-area-inset-bottom))'; document.body.appendChild(d); const h = d.offsetHeight || 0; d.remove(); return h; };
+    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 2 + sabPx() } : null;
     if (!pvp && !online) window.__npcPlace = npcPlace;
     const api = {
       human: 0, noBar: true, noUndo: true, noHint: true, noResign: true, inset: () => !pvp && !online ? (innerWidth >= 820 ? 76 : 96) : 0,
