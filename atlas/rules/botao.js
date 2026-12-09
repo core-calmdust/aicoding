@@ -278,6 +278,7 @@
     GEO.ring.rotateX(Math.PI / 2); GEO.cone.rotateX(Math.PI / 2); GEO.disc.rotateX(-Math.PI / 2);
     GEO.flat = new TH.RingGeometry(.86, 1, 48); GEO.flat.rotateX(-Math.PI / 2);
     function clearGuides() { while (gd.children.length) { const m = gd.children[0]; if (m.userData.own) m.userData.own.dispose(); gd.remove(m); } kick(100); }
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const [a, b] = wx(x, y); return [a, Y, b]; }, u: () => D.RB / .4 * .95, kick });   // (atlas/games/aimglow.js, sized as in the game)
     function bar(x0, y0, x1, y1, wid, mat, lift) { const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < .05) return; const m = new TH.Mesh(GEO.bar, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2); m.position.set(a, Y + (lift || .02), b); m.scale.set(len * K, 1, wid * K); m.rotation.y = -Math.atan2(dy, dx); m.renderOrder = 4; gd.add(m); }
     function dots(x0, y0, x1, y1, mat, w) { const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(len / 2.2)); for (let i = 0; i < n; i++) { const a = (i + .15) / n, b = (i + .6) / n; bar(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, w || .45, mat); } }
     // a ring on the cloth (h 0) or round a button at half its height (h BMID: it sits round the piece as you see it)
@@ -326,11 +327,8 @@
         if (!aim) { const m = new TH.Mesh(GEO.flat, MAT.sel), [x, z] = wx(b.x, b.y); m.position.set(x, Y + .012, z); m.scale.set((D.RB + 1.2) * K, 1, (D.RB + 1.2) * K); m.userData.pulse = D.RB + 1.2; m.renderOrder = 4; gd.add(m); }
         else {
           const mv = aimMove(aim); drawMove(mv);
-          // the pull: a band from the button back toward the finger, its colour the strength
-          // the aim: an arrow from the button the way it goes (length and colour: the strength)
-          const L0 = D.RB + 2 + aim.pow * 18;
-          MAT.arrow.color.setHSL(.33 - aim.pow * .33, .9, .55);
-          arrow(b.x + Math.cos(aim.ang) * D.RB, b.y + Math.sin(aim.ang) * D.RB, aim.ang, L0 - D.RB, MAT.arrow, 1);
+          // the aim: the glowing arrow from the button the way it goes, as in the game (length and colour: the strength)
+          AIM.arrow({ x: b.x + Math.cos(aim.ang) * D.RB * 1.02, y: b.y + Math.sin(aim.ang) * D.RB * 1.02, dx: Math.cos(aim.ang), dy: Math.sin(aim.ang), len: 2 + aim.pow * 18, p: aim.pow });
         }
       }
       kick(120);
@@ -575,7 +573,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); ctx.el.removeEventListener('wheel', onWheel); ctx.el.removeEventListener('pointerdown', pd); ctx.el.removeEventListener('pointermove', pm); ctx.el.removeEventListener('pointerup', pu); ctx.el.removeEventListener('pointercancel', pu); removeEventListener('pointermove', wm, true); removeEventListener('pointerup', wu, true); removeEventListener('pointercancel', wu, true); document.documentElement.classList.remove('hand-drag'); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); board.remove(beacon); beacon.geometry.dispose(); beacon.material.dispose(); },
+      stop() { stopped = true; AIM.dispose(); clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); ctx.el.removeEventListener('wheel', onWheel); ctx.el.removeEventListener('pointerdown', pd); ctx.el.removeEventListener('pointermove', pm); ctx.el.removeEventListener('pointerup', pu); ctx.el.removeEventListener('pointercancel', pu); removeEventListener('pointermove', wm, true); removeEventListener('pointerup', wu, true); removeEventListener('pointercancel', wu, true); document.documentElement.classList.remove('hand-drag'); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); board.remove(beacon); beacon.geometry.dispose(); beacon.material.dispose(); },
       panel: el,
       _debug: { step: () => step, played: () => played, go, st: () => st, at: (x, y) => scr(x, y), flick: async (i, ang, pw) => { sel = i; const a = { ang, pow: pw }; return flickDone(await flick(assisted(aimMove(a), a))); }, keepShot, demo, setKeeper: (x, y) => moveKeeper({ x, y }) },
     };

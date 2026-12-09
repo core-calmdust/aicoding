@@ -372,12 +372,12 @@
       if (full) { const i = n - 1; ringAt(F[i * 3], F[i * 3 + 1], F[i * 3 + 2], 2.2, MAT.cur); }
       return sim;
     }
+    // the aim arrow: the glowing one of カーリングリバーシ (atlas/games/aimglow.js; 2026-12-09 ユーザー「カーリングで作った矢印を引っ張る系
+    // ゲームの矢印全般に」), at the ball's height and drawn over the hills and trees in front; twice the ball as drawn (the course is seen from afar)
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const b = m.balls[m.turn], [a, c] = U.xz(x, y); return [a, U.wy(b.z + .2), c]; }, u: () => E.BR * BALLV / .4 * 2, kick, xray: true, dark: .55 });
     function aimArrow(ang, pow) {
-      const b = m.balls[m.turn], L0 = 3 + pow * 12, ex = b.x + Math.cos(ang) * L0, ey = b.y + Math.sin(ang) * L0, z = b.z + .2;
-      MAT.aim.color.setHSL(.33 - pow * .33, .9, .55);
-      const bar = new TH.Mesh(GEO.bar, MAT.aim), [a0, c0] = U.xz(b.x + Math.cos(ang) * 1.6, b.y + Math.sin(ang) * 1.6), [a1, c1] = U.xz(ex, ey);
-      bar.position.set((a0 + a1) / 2, U.wy(z), (c0 + c1) / 2); bar.scale.set(Math.hypot(a1 - a0, c1 - c0), .12 * K(), .9 * K()); bar.rotation.y = -ang; bar.renderOrder = 6; gd.add(bar);
-      const cone = new TH.Mesh(GEO.cone, MAT.aim); cone.position.set(a1, U.wy(z), c1); cone.scale.setScalar(1.1 * K()); cone.rotation.y = -ang + Math.PI / 2; cone.renderOrder = 6; gd.add(cone);
+      const b = m.balls[m.turn], dx = Math.cos(ang), dy = Math.sin(ang);
+      AIM.arrow({ x: b.x + dx * 1.6, y: b.y + dy * 1.6, dx, dy, len: 1.4 + pow * 12, p: pow });
     }
     let pulseRing = null;
     function showGuides(aim) {
@@ -1076,7 +1076,7 @@
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }
         if (T3.boSet) T3.boSet(true); if (T3.fx) T3.fx(false);
-        stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf);
+        stopped = true; tok++; timers.forEach(clearTimeout); cancelAnimationFrame(bobRaf); AIM.dispose();
         el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu);
         removeEventListener('pointerup', wu, true); removeEventListener('pointermove', wm, true); removeEventListener('resize', onResize); removeEventListener('keydown', keyRot);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); document.documentElement.classList.remove('hand-on', 'hand-drag');

@@ -167,6 +167,8 @@
     GEO.flat = new TH.RingGeometry(.86, 1, 48); GEO.flat.rotateX(-Math.PI / 2);
     GEO.px = new TH.PlaneGeometry(1.6, 1.6); GEO.px.rotateX(-Math.PI / 2);   // (8-bit: the ball's square crumbs)
     function clearGuides() { while (gd.children.length) { const m = gd.children[0]; if (m.userData.own) m.userData.own.dispose(); gd.remove(m); } kick(100); }
+    // the aim arrow, sized to the button (a curling disc is 0.4 cells; the buttons are big, so a little under their size)
+    const AIM = window.AtlasAimGlow(TH, { group: gd, at: (x, y) => { const [a, b] = wx(x, y); return [a, Y, b]; }, u: () => D.RB / .4 * .95, kick });
     function bar(x0, y0, x1, y1, wid, mat, lift) {
       const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < .05) return null;
       const m = new TH.Mesh(GEO.bar, mat), [a, b] = wx((x0 + x1) / 2, (y0 + y1) / 2);
@@ -268,11 +270,9 @@
       if (aim && sel >= 0) {
         const mv = aimMove(aim), b = st.b[sel];
         drawMove(mv, MAT.path, MAT.ball);
-        // the aim: an arrow from the button the way it goes, its length and colour the strength (green soft → red full)
-        const L0 = D.RB + 2 + aim.pow * 18, ex = b.x + Math.cos(aim.ang) * L0, ey = b.y + Math.sin(aim.ang) * L0;
-        MAT.arrow.color.setHSL(.33 - aim.pow * .33, .9, .55); MAT.arrow.opacity = .95;
-        bar(b.x + Math.cos(aim.ang) * D.RB, b.y + Math.sin(aim.ang) * D.RB, ex, ey, 1, MAT.arrow, .045);
-        const c = new TH.Mesh(GEO.cone, MAT.arrow), [ca, cb] = wx(ex, ey); c.position.set(ca, Y + .05, cb); c.rotation.y = -aim.ang + Math.PI / 2; c.renderOrder = 5; gd.add(c);
+        // the aim: the glowing arrow from the button the way it goes (atlas/games/aimglow.js, as カーリングリバーシ: 2026-12-09
+        // ユーザー「カーリングで作った矢印を引っ張る系ゲームの矢印全般に」), its length and colour the strength (cool soft → hot full)
+        AIM.arrow({ x: b.x + Math.cos(aim.ang) * D.RB * 1.02, y: b.y + Math.sin(aim.ang) * D.RB * 1.02, dx: Math.cos(aim.ang), dy: Math.sin(aim.ang), len: 2 + aim.pow * 18, p: aim.pow });
       } else if (hintMove && hintMove.i === sel) drawMove(hintMove, MAT.hint, MAT.hint);
       kick(120);
     }
@@ -1104,7 +1104,7 @@
         document.querySelectorAll('.bpk').forEach(e => e.remove());
         neonReset(); TRAIL.forEach(m => { board.remove(m); m.material.dispose(); }); TRAIL.length = 0;
         if (U && U.goalWidth) U.goalWidth(0);
-        stopped = true; sbDrop(); tok++; timers.forEach(clearTimeout); board.remove(beacon); beacon.material.dispose(); starTex.dispose(); clearInterval(pulseT); clearInterval(clkT); clearInterval(keeperT);
+        stopped = true; sbDrop(); tok++; timers.forEach(clearTimeout); AIM.dispose(); board.remove(beacon); beacon.material.dispose(); starTex.dispose(); clearInterval(pulseT); clearInterval(clkT); clearInterval(keeperT);
         ctx.el.removeEventListener('pointerdown', pd); ctx.el.removeEventListener('pointermove', pm); ctx.el.removeEventListener('pointerup', pu); ctx.el.removeEventListener('pointercancel', pu); ctx.el.style.cursor = '';
         removeEventListener('pointermove', wm, true); removeEventListener('pointerup', wu, true); removeEventListener('pointercancel', wu, true);
         NZ.forEach(([k, f]) => document.removeEventListener(k, f, { capture: true })); HTML.classList.remove('hand-on'); HTML.classList.remove('hand-drag');
