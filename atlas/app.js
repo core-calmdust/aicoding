@@ -3446,7 +3446,23 @@
   function renderGames() {
     $('hAll').textContent = t('games.h');
     renderFilter({ chips: 'catChips2', q: 'gSearch2', ic: 'gSearchIc2', sort: 'gSort2', sic: 'gSortIc2' }, renderGamesList);
+    gQBind();
     renderGamesList(); renderRecentIn($('recentG')); renderF10();
+  }
+  /* ゲーム一覧の上の整理 (2026-12-10 ユーザー「スマホ版のゲーム一覧トップがゴチャついてる」): the search and the sort sit in the heading's
+     row (#gHd); on a phone the search is a 🔍 button there that opens the field on its own line under the heading (open while it holds
+     text; an empty field closes again when it loses the focus, and the button closes it and clears it). A wide screen shows the field. */
+  function gQBind() {
+    const hd = $('gHd'), b = $('gQBtn'), q = $('gSearch2'); if (!hd || !b || !q) return;
+    b.innerHTML = SRCH; b.setAttribute('aria-label', t('search.ph')); b.title = t('search.ph');
+    const set = on => { hd.classList.toggle('qopen', on); b.setAttribute('aria-expanded', on); b.setAttribute('aria-pressed', on); };
+    set(!!gQ || hd.classList.contains('qopen'));
+    if (b._qb) return; b._qb = 1;
+    b.addEventListener('pointerdown', e => e.preventDefault());   // (keeps the focus in the field: its blur would close it before this click)
+    b.onclick = () => { const on = !hd.classList.contains('qopen'); SFX.tok();
+      if (on) { set(true); q.focus(); } else { set(false); if (q.value) { q.value = ''; gQ = ''; renderGamesList(); } q.blur(); } };
+    q.addEventListener('blur', () => { if (!q.value && isPhone()) set(false); });
+    q.addEventListener('keydown', e => { if (e.key === 'Escape' && isPhone()) { q.value = ''; gQ = ''; renderGamesList(); set(false); q.blur(); } });
   }
   // はじめての10ゲーム (atlas/first10.js, 2026-12-01): the beginners' course on top of the ゲーム tab, until it is finished
   function renderF10() { const el = $('f10'); if (!el) return; if (!window.AtlasFirst) { el.hidden = true; return; } AtlasFirst.card(el); }
