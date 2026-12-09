@@ -2722,7 +2722,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .rtcurve .pt{stroke:#fff;stroke-width:2;fill:#3b93ea}.recp .rtcurve .pt.w{fill:var(--mint)}.recp .rtcurve .pt.l{fill:var(--coral)}.recp .rtcurve .pt.d{fill:#b7b0a2}
 .recp .rtcurve .pt.last{stroke:#3b93ea;stroke-width:3}.recp .rtcurve .pt:hover{stroke:var(--ink)}
 /* レート戦: the reset (2026-12-09) — quiet, at the end of the page; shared/placement.js asks first */
-.recp .rtrs{display:flex;justify-content:flex-end;margin:16px 2px 4px}
+.recp .rtrs{display:flex;justify-content:flex-end;margin:16px 2px 4px}.recp .rtc .rtrs{margin:8px 0 0}
 .recp .rtrsb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--ink2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
 .recp .rtrsb svg{width:13px;height:13px;flex:none}
 .recp .rtrsb:hover{color:var(--coral2);border-color:color-mix(in srgb,var(--coral) 60%,var(--line));background:color-mix(in srgb,var(--coral) 7%,#fff)}.recp .rtrsb:active{transform:translateY(1px)}

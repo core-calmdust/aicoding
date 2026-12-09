@@ -150,7 +150,7 @@ const CSS = `.pl-ov{position:fixed;inset:0;z-index:10000;display:flex;align-item
 .pl-btns button.pri{border:0;background:linear-gradient(180deg,#e6c879,#b08f48);color:#1b150a}
 .pl-btns button.dng{border:0;background:linear-gradient(180deg,#ff7a6a,#d9483a);color:#fff}
 .pl-btns.pl-row{flex-direction:row-reverse}.pl-btns.pl-row button{flex:1}
-.pl-rs{display:flex;justify-content:flex-end;margin-top:10px}
+.pl-rs{display:flex;justify-content:flex-end;margin-top:10px}.rt-spark+.pl-rs{margin-top:3px;margin-bottom:2px}
 .pl-rs button{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:transparent;color:color-mix(in srgb,currentColor 72%,transparent);font:inherit;font-size:12px;font-weight:600;line-height:1.5;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
 .pl-rs button:hover{color:#e0584a;border-color:rgba(224,88,74,.55);background:rgba(224,88,74,.08)}
 .pl-rs button svg{width:12px;height:12px;flex:none}

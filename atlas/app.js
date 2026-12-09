@@ -341,7 +341,7 @@
       ${pts.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i === li ? 6 : 3.5}" class="pt ${H[i].s === 1 ? 'w' : H[i].s === 0 ? 'l' : 'd'}${i === li ? ' last' : ''}"><title>R ${H[i].r} (${H[i].d >= 0 ? '+' : '−'}${Math.abs(H[i].d)}) · ${recDt(H[i].t)}</title></circle>`).join('')}
       <text x="${pts[bi][0].toFixed(1)}" y="${(pts[bi][1] - 11).toFixed(1)}" text-anchor="middle" class="bst">👑 ${hi0}</text></svg>`;
   }
-  function rtHtml(g, S, vsw) {   // the レート戦 page: the rating, its curve and the rated games
+  function rtHtml(g, S, vsw, rs = '') {   // rs: the reset button — under the curve, at its right (2026-12-10 ユーザー「折れ線右下」), else at the page's end — the レート戦 page: the rating, its curve and the rated games
     const C = RTG[g.id], H = S.hist.filter(h => !h.fo).slice(-40), ol = recRtVar ? [] : recLoad(g.id).filter(r => r && r.res && r.mode === 'online');
     if (!S.n && !ol.length) return vsw + `<div class="rempty card"><span>📈</span><p>${esc(t('rec.none'))}</p></div>`;
     const res = h => h.s === 1 ? 'w' : h.s === 0 ? 'l' : 'd';
@@ -350,8 +350,8 @@
     const rows = S.hist.slice().reverse().map(h => ({ t: h.t, h: `<div class="rr">${recChip(res(h))}<span class="ro2"><b>AI Lv.${h.lv + C.off}</b><small>${esc([vnm(h.v), 'R' + h.or, h.why || ''].filter(Boolean).join(' · '))}</small></span><span class="rm"><b class="rtd ${h.d >= 0 ? 'up' : 'dn'}">${h.d >= 0 ? '+' : '−'}${Math.abs(h.d)}</b><small>${h.via === '3d' ? '🎲 ' : ''}${recDt(h.t)}</small></span></div>` }))
       .concat(ol.slice().reverse().map(r => ({ t: r.t, h: `<div class="rr">${recChip(r.res)}<span class="ro2"><b>${esc(r.opp || '')}</b><small>${esc(t('bv.online'))}</small></span><span class="rm"><small>${recDt(r.t)}</small></span></div>` })))
       .sort((a, b) => (b.t || 0) - (a.t || 0)).map(x => x.h);
-    return vsw + `${H.length > 1 ? `<section class="card rchart rtc"><h4>${esc(t('bv.m.rated'))}<em>${H.length > 1 ? esc(t('rec.games', { n: H.length })) : ''}</em></h4>${rtCurve(H, '#3b93ea')}</section>` : ''}
-      <h4>${esc(t('rec.recent'))}</h4>${recPaged(rows)}`;
+    return vsw + `${H.length > 1 ? `<section class="card rchart rtc"><h4>${esc(t('bv.m.rated'))}<em>${H.length > 1 ? esc(t('rec.games', { n: H.length })) : ''}</em></h4>${rtCurve(H, '#3b93ea')}${rs}</section>` : ''}
+      <h4>${esc(t('rec.recent'))}</h4>${recPaged(rows)}${H.length > 1 ? '' : rs}`;
   }
   // the AI opponents as a chart (2026-12-09 ユーザー「vs AIなどは相手の数も決まってるのでグラフに」): one column per level, the wins (and
   // draws) above the line, the losses below it, on one scale; a crown over the strongest level beaten; a tooltip per column. The levels are
@@ -434,7 +434,7 @@
       const vsw = rvks.length > 1 ? `<div class="rdds">${dd('rddrt', RV.name(recRtVar, lang), rvks.map(k => [k, RV.name(k, lang)]), 'data-rv', recRtVar)}</div>` : '';
       const rn = (S.w || 0) + (S.l || 0) + (S.d || 0), rwr = (S.w || 0) + (S.l || 0) ? Math.round((S.w || 0) / ((S.w || 0) + (S.l || 0)) * 100) : 0;
       hero = `<span class="hic">📈</span><span class="ht"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b>${S.n ? `<span class="hk"><span>👑 ${esc(rx('best', { n: sBest }))}</span><span><em class="w">${S.w || 0}${esc(t('rec.w'))}</em> <em class="l">${S.l || 0}${esc(t('rec.l'))}</em>${S.d ? ` <em>${S.d}${esc(t('rec.d'))}</em>` : ''}</span></span>` : ''}</span>${rn ? recRing(rwr, rwr + '<i>%</i>', t('rec.rate')) : ''}`;
-      body = rtHtml(g, S, vsw) + (S.n || S.hist.length ? `<div class="rtrs"><button type="button" class="rtrsb"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(RSL[lang] || RSL.en)}</button></div>` : '');   // (レートのリセット 2026-12-09: the AI's rating of this game / 種目 — the online games stay)
+      body = rtHtml(g, S, vsw, S.n || S.hist.length ? `<div class="rtrs"><button type="button" class="rtrsb"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(RSL[lang] || RSL.en)}</button></div>` : '');   // (レートのリセット 2026-12-09: the AI's rating of this game / 種目 — the online games stay)
     } else if (recTab === 'play') {
       hero = `<span class="hic">📊</span><span class="ht"><b>${esc(t('rec.play'))}</b><span class="hk">${tiles.slice(0, 2).map(x => `<span>${x[0]} ${esc(x[1])} ${esc(String(x[2]))}</span>`).join('')}</span></span>`;
       body = `<div class="rtiles">${tiles.map(([ic, k, v, s2, pg]) => `<div class="card rt"><span class="ic">${ic}</span><span class="md"><small>${esc(k)}</small><b>${esc(String(v))}<span>${esc(String(s2 || ''))}</span></b>${pg ? `<span class="bar"><i style="width:${pg[1] ? Math.min(100, pg[0] / pg[1] * 100) : 0}%"></i></span>` : ''}</span></div>`).join('')}</div>`;
@@ -2263,7 +2263,7 @@
     if (pl && pl.final && window.Placement) try { Placement.reveal(S); } catch (e) {}
     return R.done;
   }
-  const PLACE_JS = '../shared/placement.js?v=2rs';
+  const PLACE_JS = '../shared/placement.js?v=3rs';
   const needPlacement = () => window.Placement ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = PLACE_JS; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
   let rtCur = null;   // the rated game being played on the table: { gid, R } (leaving it before the end = a loss, as in the full games)
   const rtTc = (id, opp) => { const L = rtList(id, opp); if (!L) return null; return L.find(c => c.id === pref[id + ':rtTc:' + opp]) || L[0]; };
