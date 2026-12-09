@@ -37,6 +37,13 @@ const MOTIF = {
   bars: '<g fill="#000"><rect x="6" y="18" width="168" height="9" rx="3"/><rect x="6" y="86" width="168" height="9" rx="3"/>' + [0, 1, 2, 3, 4, 5].map(i => `<rect x="${12 + i * 24}" y="4" width="8" height="104" rx="4"/>`).join('') + '</g><g fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"><circle cx="160" cy="56" r="9"/><path d="M160 65v30M160 80h8M160 89h6"/></g>',
   pop: (() => { let s = ''; [[0, 0, 1], [1, 0, 1], [2, 0, 0], [3, 0, 1], [4, 0, 1], [5, 0, 0], [0, 1, 1], [1, 1, 0], [2, 1, 1], [3, 1, 1], [4, 1, 0], [5, 1, 1], [0, 2, 1], [1, 2, 1], [2, 2, 1], [3, 2, 0], [4, 2, 1], [5, 2, 1]]
     .forEach(([x, y, f]) => { if (f) s += `<rect x="${8 + x * 28}" y="${10 + y * 32}" width="24" height="26" rx="7"/>`; }); return s + '<g fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"><path d="M64 8l-5-6M80 8l5-6M72 5V0M148 8l-5-6M164 8l5-6M156 5V0"/></g>'; })(),
+  cross: (() => { const C = 20, P = 22, X = 26, Y = 2, g = ['N+N=N', '+ - +', 'N-N=N', '= = =', 'N+N=N']; let s = '';   // a little math cross: boxes, + − =
+    g.forEach((row, y) => [...row].forEach((ch, x) => { const cx = X + x * P, cy = Y + y * P, m = cx + C / 2, n = cy + C / 2;
+      if (ch === 'N') s += (x + y) % 3 === 1 ? `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="5"/>` : `<rect x="${cx + 1.5}" y="${cy + 1.5}" width="${C - 3}" height="${C - 3}" rx="4.5" fill="none" stroke="#000" stroke-width="3"/>`;
+      else if (ch === '+') s += `<path d="M${m - 6} ${n}h12M${m} ${n - 6}v12" stroke="#000" stroke-width="3.6" stroke-linecap="round"/>`;
+      else if (ch === '-') s += `<path d="M${m - 6} ${n}h12" stroke="#000" stroke-width="3.6" stroke-linecap="round"/>`;
+      else if (ch === '=') s += `<path d="M${m - 6} ${n - 3.5}h12M${m - 6} ${n + 3.5}h12" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>`; }));
+    return s; })(),
   void: '<g fill="none" stroke="#000"><circle cx="98" cy="58" r="16" stroke-width="7"/><circle cx="98" cy="58" r="30" stroke-width="2.4"/><circle cx="98" cy="58" r="46" stroke-width="1.6" stroke-dasharray="3 6"/></g><circle cx="98" cy="58" r="7"/><g><path d="M24 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path d="M150 96l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="40" cy="92" r="2.4"/><circle cx="160" cy="20" r="2"/><circle cx="16" cy="60" r="1.8"/></g>',
   neon: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M6 30H56L56 88H118L118 22H170" stroke-width="4.5" stroke-linejoin="round"/><path d="M46 20 66 40M46 98 66 78M108 98 128 78M108 12 128 32" stroke-width="7"/></g><circle cx="6" cy="30" r="6"/><circle cx="170" cy="22" r="7" fill="none" stroke="#000" stroke-width="3"/>',
 };
