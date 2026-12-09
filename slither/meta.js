@@ -113,7 +113,7 @@ function loginCheck() {
   D.login.last = td; D.login.n = (D.login.n || 0) + 1; save();
   const k = (D.login.n - 1) % 7, coins = GE.STAMP[k]; earn(coins);
   setTimeout(() => {
-    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div><div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko"><svg viewBox="0 0 40 40"><path d="M7 30C11 14 19 12 22 21s10 8 12-8" /><circle cx="7" cy="30" r="2.6"/><circle cx="34" cy="13" r="2.6"/></svg></i>` : ''}</div>`).join('')}</div>
+    openModal(`<div class="ahd"><h3>${esc(t('login.t'))}</h3>${coinPill(coins)}</div>${window.AxBook && AxBook.stamps ? AxBook.stamps({ theme: C.motif, days: GE.STAMP, k, label: i => esc(t('login.day', { n: i + 1 })), COIN, fmtN }) : ''}
       <p class="anote">${esc(t('login.d'))}</p><div class="mact"><button class="btn go" id="lgOk">${COIN}<span>${esc(t('a.claim'))} +${fmtN(coins)}</span></button></div>`, 'stampm');
     setTimeout(() => { if (SND.stamp) SND.stamp(); hap(18); }, 380);
     $('#lgOk').onclick = e => { coinFly(e.currentTarget, coins); setTimeout(() => { if ($('#lgOk')) closeModal(); C.renderProfile(); }, 900); }; // the close waits for the coins to fly: only if the stamp card is still shown

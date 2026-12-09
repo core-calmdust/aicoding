@@ -1092,3 +1092,4 @@ body.night .axbox.axb{--acc2:color-mix(in srgb,var(--acc) 70%,#fff)}
 }
 .axbox.axb .axwait>svg{width:30px;height:30px;flex:none}
 .axbox.axb .axsum svg,.axbox.axb .axrw svg,.axbox.axb .axclaim svg{width:16px;height:16px;flex:none}
+#mStamp .sbk{--sbcd:var(--surface);--sbtx:var(--ink)}

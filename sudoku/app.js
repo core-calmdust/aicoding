@@ -1682,7 +1682,7 @@ function loginCheck() {
   const k = DB.login.n % 7, coins = GE.STAMP[k];
   // record and pay at once (closing the card any way never loses the stamp); the button plays the coin flight
   DB.login = { last: td, n: DB.login.n + 1 }; DB.pts += coins; DB.ptsAll += coins; persist(true);
-  $('#stampBody').innerHTML = `<div class="stampcard">${GE.STAMP.map((c, i) => `<div class="sc${i < k ? ' done' : ''}${i === k ? ' now' : ''}${i === 6 ? ' big' : ''}"><small>${esc(t('ec.login.day', { n: i + 1 }))}</small><span class="sv">${COIN}${fmtN(c)}</span>${i <= k ? `<i class="hanko">${i === 6 ? '★' : '✓'}</i>` : ''}</div>`).join('')}</div>
+  $('#stampBody').innerHTML = `${window.AxBook && AxBook.stamps ? AxBook.stamps({ theme: 'sudoku', days: GE.STAMP, k, label: i => esc(t('ec.login.day', { n: i + 1 })), COIN, fmtN }) : ''}
     <p class="note" style="text-align:center">${esc(t('ec.login.d'))}</p>`;
   $('#stampPts').innerHTML = ptsPill(DB.pts - coins);
   const ok = $('#stampOk'); ok.innerHTML = `${COIN}<span>${esc(t('ec.claim'))} +${fmtN(coins)}</span>`;

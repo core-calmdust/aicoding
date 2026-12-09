@@ -312,3 +312,54 @@ body[data-theme=night] .axb .axgf.sil>:first-child{filter:brightness(0) invert(1
 .axb.axcomic .axgki{border-radius:var(--axr,10px);border:2.5px solid var(--axink);box-shadow:3px 3px 0 var(--axink);background:var(--card)}
 .axb .axgf .axgq{display:grid;place-items:center;font:900 26px/1 'Jost',sans-serif;color:color-mix(in srgb,var(--rc) 70%,var(--text));padding:0 0 8px}
 .axb .axgf.sil>.axgq{filter:none}
+/* the stamp book (AxBook.stamps): the game's paper with its board as a watermark, each day a stamp in its own ink */
+.sbk{--sbtx:var(--text,#222);--sbcd:var(--card,#fff);position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px;border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--acc,#888) 12%,var(--sbcd)),color-mix(in srgb,var(--acc,#888) 4%,var(--sbcd)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sbtx) 10%,transparent)}
+.sbk::before{content:'';position:absolute;z-index:-1;inset:8px;background:var(--acc,#888);opacity:.07;-webkit-mask:var(--mo) center/min(70%,420px) no-repeat;mask:var(--mo) center/min(70%,420px) no-repeat}
+.sbk .sbf{position:absolute;width:0;height:0}
+.sbc{position:relative;aspect-ratio:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;border-radius:16px;background:var(--sbcd);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sbtx) 10%,transparent),0 3px 0 color-mix(in srgb,var(--sbtx) 7%,transparent)}
+.sbc.sb7{grid-column:span 2;aspect-ratio:auto;background:linear-gradient(135deg,color-mix(in srgb,#f3c34a 22%,var(--sbcd)),color-mix(in srgb,#f3c34a 8%,var(--sbcd)));box-shadow:inset 0 0 0 2px color-mix(in srgb,#e3a21a 55%,transparent),0 3px 0 color-mix(in srgb,#e3a21a 30%,transparent)}
+.sbc small{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:color-mix(in srgb,var(--sbtx) 55%,transparent);line-height:1}
+.sbm{display:block;width:64%;max-width:84px;aspect-ratio:1;color:var(--sbi)}
+.sbc.sb7 .sbm{width:auto;height:62%;max-height:84px}
+.sbm svg{display:block;width:100%;height:100%;overflow:visible}
+.sbc.done .sbm svg{filter:url(#sbkInk) drop-shadow(0 1px 0 color-mix(in srgb,var(--sbi) 30%,transparent))}
+.sbc.done{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--sbi) 14%,var(--sbcd)),var(--sbcd) 72%)}
+.sbc.sb7.done{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,#f3c34a 34%,var(--sbcd)),color-mix(in srgb,#f3c34a 10%,var(--sbcd)) 80%)}
+.sbc.done .sbm{transform:rotate(var(--rt,-6deg))}
+.sbc:nth-child(3n) .sbm{--rt:5deg}.sbc:nth-child(4n) .sbm{--rt:-2deg}
+.sbc.later .sbm{color:color-mix(in srgb,var(--sbtx) 50%,transparent);opacity:.22}
+.sbc.now{box-shadow:inset 0 0 0 2.5px var(--sbi),0 0 0 4px color-mix(in srgb,var(--sbi) 18%,transparent),0 10px 22px -10px var(--sbi)}
+.sbc.now .sbm{animation:sbkPress .62s cubic-bezier(.3,1.5,.5,1) .35s both}
+@keyframes sbkPress{0%{transform:scale(2.3) rotate(-24deg);opacity:0}55%{opacity:1}100%{transform:rotate(var(--rt,-6deg))}}
+.sbc.now::after{content:'';position:absolute;inset:18%;border-radius:50%;border:3px solid var(--sbi);opacity:0;animation:sbkRing .7s ease-out .62s}
+@keyframes sbkRing{0%{opacity:.6;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.sbc.now .sbm,.sbc.now::after{animation:none}}
+.sbv{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:800;color:color-mix(in srgb,#b8790c 80%,var(--sbtx));line-height:1}
+.sbv svg,.sbv .coin,.sbv img{width:15px;height:15px;flex:none}
+.sbc.sb7 .sbv{font-size:16px}.sbc.sb7 .sbv svg,.sbc.sb7 .sbv .coin{width:19px;height:19px}
+.sbc.done:not(.now) .sbv{opacity:.55}
+/* the links between days */
+.sbl{position:absolute;z-index:1;top:50%;inset-inline-end:-15px;width:16px;height:4px;margin-top:-2px;pointer-events:none;border-radius:2px;background:color-mix(in srgb,var(--sbtx) 16%,transparent)}
+.sbl.on{background:var(--sbi)}
+.sbl-bridge{height:9px;margin-top:-4.5px;background:none;border-block:2.5px solid color-mix(in srgb,var(--sbtx) 16%,transparent);border-radius:0}.sbl-bridge.on{background:none;border-color:var(--sbi)}
+.sbl-dash,.sbl-dots,.sbl-stars{background:none;height:4px;background-image:radial-gradient(circle,color-mix(in srgb,var(--sbtx) 22%,transparent) 1.6px,transparent 2px);background-size:6px 4px}
+.sbl-dash.on,.sbl-dots.on,.sbl-stars.on{background-image:radial-gradient(circle,var(--sbi) 1.8px,transparent 2.2px)}
+.sbl-plus{background:none;height:16px;margin-top:-8px;text-align:center;font:900 15px/16px 'Jost',sans-serif;color:color-mix(in srgb,var(--sbtx) 22%,transparent)}.sbl-plus::before{content:'+'}.sbl-plus.on{background:none;color:var(--sbi)}
+.sbl-zig{height:10px;margin-top:-5px;background:none;-webkit-mask:linear-gradient(135deg,#000 25%,transparent 25%) -4px 0/8px 10px,linear-gradient(225deg,#000 25%,transparent 25%) -4px 0/8px 10px;background-color:color-mix(in srgb,var(--sbtx) 20%,transparent)}.sbl-zig.on{background-color:var(--sbi)}
+.sbl-none{display:none}
+[dir=rtl] .sbl{inset-inline-end:-15px}
+@media (max-width:560px){.sbk{gap:9px;padding:11px;border-radius:16px}.sbc{border-radius:12px;gap:2px}.sbc small{font-size:10px}.sbv{font-size:11.5px}.sbv svg,.sbv .coin{width:13px;height:13px}.sbl{inset-inline-end:-10px;width:11px}}
+/* themes: the paper of each game */
+.sbk-hive .sbc:not(.big){border-radius:14px}
+.sbk-void{background:radial-gradient(120% 90% at 30% 10%,color-mix(in srgb,var(--acc,#8a7bff) 22%,var(--sbcd)),var(--sbcd))}
+.sbk-void .sbc{background:color-mix(in srgb,#000 12%,var(--sbcd))}
+.sbk-sudoku{background:repeating-linear-gradient(0deg,transparent 0 23px,color-mix(in srgb,var(--acc,#f07aa0) 14%,transparent) 23px 24px),linear-gradient(160deg,color-mix(in srgb,var(--acc,#f07aa0) 10%,var(--sbcd)),var(--sbcd))}
+.sbk-pop,.sbk-bars{border-radius:var(--axr,6px)}
+.sbk-pop .sbc,.sbk-bars .sbc{border-radius:var(--axr,6px);box-shadow:none;border:2.5px solid var(--ink-line,#1b1b1b)}
+.sbk-pop .sbc.now,.sbk-bars .sbc.now{box-shadow:4px 4px 0 var(--ink-line,#1b1b1b);border-color:var(--ink-line,#1b1b1b)}
+.sbk-pop{background-color:var(--sbcd);background-image:radial-gradient(color-mix(in srgb,var(--sbtx) 12%,transparent) 1.4px,transparent 1.8px);background-size:9px 9px;box-shadow:inset 0 0 0 2.5px var(--ink-line,#1b1b1b)}
+.sbk-bars{background:repeating-linear-gradient(0deg,#cfc8bb 0 22px,#bdb5a6 22px 24px),#cfc8bb;box-shadow:inset 0 0 0 2.5px var(--ink-line,#1b1b1b)}
+.sbk-bars .sbc{background:#e7e1d5}.sbk-bars .sbc.done{background:#ddd5c6}.sbk-bars .sbc.sb7{background:linear-gradient(135deg,#f1e3b8,#e7d6a4)}
+.sbk-bars .sbc.done .sbm svg{filter:url(#sbkInk)}
+.stampm .modal,.modal.stampm{width:min(600px,100%)}
+.sbk-pop .sbc.done .sbm svg{filter:drop-shadow(1.5px 1.5px 0 color-mix(in srgb,var(--sbi) 35%,transparent))}

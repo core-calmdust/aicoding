@@ -1442,7 +1442,16 @@ function loginBonus() {
   const y = new Date(); y.setDate(y.getDate() - 1);
   DB.lbs = DB.login === ymd(y) ? (DB.lbs || 0) + 1 : 1; DB.login = d; DB.stats.days++;
   const n = DB.lbs % 7 === 0 ? 150 : 30; addCoin(n); save();
-  setTimeout(() => toast(t('lb.msg', { n, d: DB.lbs })), 900);
+  // (2026-12-09) the stamp book: the days scratched on the cell wall, the key on the 7th (AxBook.stamps). Paid above already; shown at
+  // home when nothing else is open (the first visit's tutorial keeps the toast)
+  setTimeout(() => {
+    if (!window.AxBook || !AxBook.stamps || !$('#modal').hidden || $('#home').hidden) { toast(t('lb.msg', { n, d: DB.lbs })); return; }
+    const k = (DB.lbs - 1) % 7, W = w => AxBook.word(w, lang);
+    modal(`<h2 class="mh">${esc(W('lbT'))}</h2>${AxBook.stamps({ theme: 'bars', days: [30, 30, 30, 30, 30, 30, 150], k, label: i => esc(W('lbDay').replace('{n}', i + 1)), COIN: A.ICON.coin, fmtN: fmt })}
+      <p class="note jblb">${esc(t('lb.msg', { n, d: DB.lbs }))}</p><div class="mbtns"><button class="btn big org" id="lbOk">${A.ICON.coin}${esc(W('claim'))} +${fmt(n)}</button></div>`, 'mlb axcomic');
+    setTimeout(() => SND.coin && SND.coin(), 420);
+    $('#lbOk').onclick = () => { SND.tick && SND.tick(); closeModal(); };
+  }, 700);
 }
 
 /* ---------------- Google sign-in + cloud sync (jb/sync/<uid>) ---------------- */

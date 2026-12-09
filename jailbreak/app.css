@@ -1009,3 +1009,4 @@ html[dir=rtl] .coach .tcn .tcm { transform-origin: right; }
 .axb.jbga .axgres .gres { margin-top: 0; }
 #gachaPanel > .axbox.axb { background: none; border: 0; box-shadow: none; padding: 0; }
 .axb .axgzk.ghost { position: static; left: auto; top: auto; z-index: auto; pointer-events: auto; border: 2.5px solid var(--ink); border-radius: 10px; background: #fff; box-shadow: 3px 3px 0 var(--ink); color: var(--ink); font-weight: 900; }
+.modal.mlb .mbox{width:min(600px,100%)}.modal.mlb .jblb{text-align:center;margin:12px 0 0}
