@@ -472,16 +472,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   // Otherwise post records why the guest left ('no' declined, 'timeout' no answer in REMATCH_MS, 'left' guest left, 'host' host declined)
   // and the host's client reopens the room (game/guest cleared, fresh expiry) for the next entrant.
   const REMATCH_MS = 10000;
-  let roomV = '', roomCode = null, roomTc = null, roomPriv = false, roomTitle = '', roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomV = '', roomO = '', roomCode = null, roomTc = null, roomPriv = false, roomTitle = '', roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: 'open' | 'extend' | 'closed' | 'expired' | 'gone' | 'matched' | 'reopen' (x = the finished game)
-  const room = () => (roomCode ? { code: roomCode, v: roomV, priv: roomPriv, title: roomTitle, tc: roomTc, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, v: roomV, o: roomO, priv: roomPriv, title: roomTitle, tc: roomTc, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomTc = d.tc; roomV = vOk(d.v); roomPriv = !!d.priv; roomTitle = d.title || ''; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomTc = d.tc; roomV = vOk(d.v); roomO = oOk(d.o) ? d.o : ''; roomPriv = !!d.priv; roomTitle = d.title || ''; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -514,20 +514,20 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const r = await db.txn('rooms/' + s.code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc: s.tc || g.tc || 'fast', created: db.stamp(), hb: db.stamp(), expires, game: s.gid, guest, gname, priv: !!s.priv, title: s.title || '', ...(vOk(g.v) ? { v: g.v } : {}) } : cur.host === uid ? cur : undefined);
     if (!r.committed || !r.value || r.value.host !== uid) return null;
     const v = r.value;
-    roomAttach(s.code, { tc: v.tc, v: v.v, priv: v.priv, title: v.title, expires: v.expires, game: v.game }, cbs);
+    roomAttach(s.code, { tc: v.tc, v: v.v, o: v.o, priv: v.priv, title: v.title, expires: v.expires, game: v.game }, cbs);
     return s.code;
   }
-  async function createRoom({ onMatched, onExpired, priv, tc, title, v }) {
-    v = vOk(v);
+  async function createRoom({ onMatched, onExpired, priv, tc, title, v, o }) {
+    v = vOk(v); o = oOk(o) ? o : '';   // o: the room's own settings (shared/olroom.js: 駒落ち, colours)
     title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 24);
     tc = tcOk(tc) ? tc : 'fast';
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, title, ...(v ? { v } : {}) } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, tc, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, title, ...(v ? { v } : {}), ...(o ? { o } : {}) } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { tc, v, priv: !!priv, title, expires }, { onMatched, onExpired });
+      roomAttach(code, { tc, v, o, priv: !!priv, title, expires }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -566,9 +566,11 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     try {
       if (g && g.post === 'again') {      // both agreed: next game in the same room, colours swapped
         const ngid = db.push('games');
-        const meB = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
+        // (a room with a fixed colour (o: c=b / c=w, e.g. a 駒落ち room's 上手) keeps the colours; otherwise they swap)
+        const keep = /(^|;)c=[bw](;|$)/.test(oOk(g.o) ? g.o : ''), nb = keep ? g.b : g.w, nw = keep ? g.w : g.b;
+        const meB = nb === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = meB ? me : op, W = meB ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.tc), ...vFields(g.v), created: db.stamp(), t: db.stamp() });
+        await db.set('games/' + ngid, { b: nb, w: nw, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.tc), ...vFields(g.v), ...(oOk(g.o) ? { o: g.o } : {}), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -610,9 +612,10 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     if (!roomLive(rm) || rm.host === uid) return null;
     await leave();
     const gid = db.push('games');
-    const black = Math.random() < 0.5 ? uid : rm.host, white = black === uid ? rm.host : uid;
+    const hc = (/(?:^|;)c=([bw])(?:;|$)/.exec(oOk(rm.o) ? rm.o : '') || [])[1];   // the host's colour from the room's settings (else drawn)
+    const black = hc === 'b' ? rm.host : hc === 'w' ? uid : Math.random() < 0.5 ? uid : rm.host, white = black === uid ? rm.host : uid;
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: black, w: white, bn: names[black], wn: names[white], br: rates[black], wr: rates[white], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.tc), ...vFields(rm.v), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: black, w: white, bn: names[black], wn: names[white], br: rates[black], wr: rates[white], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.tc), ...vFields(rm.v), ...(oOk(rm.o) ? { o: rm.o } : {}), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;
@@ -670,6 +673,10 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- games
+  // 駒落ち (room games, 2026-12-09): 上手 (gote, w) moves first, but the record's first mover is always b (the published rules check
+  // the order) — so 下手's page writes the placeholder PASS0 as the record's first token and the board's moves follow it
+  const PASS0 = 'pass';
+  const oOk = o => !!(o && window.OLRoom && OLRoom.ok(o));
   const USI_RE = /^([1-9][a-i][1-9][a-i]\+?|\+?[PLNSBRG]\*[1-9][a-i])$/;   // (+P*: マイクロ将棋 drops a piece on its back face)
   const moveCount = s => (s ? String(s).split(' ').filter(Boolean).length : 0);
   function watchGame(gid, cb) { setPresence('play', { room: null }); if (SEC) SEC.join(gid); return db.on('games/' + gid, cb); }
@@ -684,7 +691,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
   // append a move; n = number of moves already played (guards against double sends / races)
   async function sendMove(gid, n, usi) {
-    if (!USI_RE.test(usi)) return false;
+    if (!USI_RE.test(usi) && !(usi === PASS0 && n === 0)) return false;   // (PASS0: 駒落ち — 下手's placeholder that opens the record)
     const r = await db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || moveCount(g.moves) !== n) return;
@@ -753,7 +760,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   window.Online = {
-    available: !!CFG || MOCK, mock: MOCK, MOVE_LIMIT, INITIAL, TC, get TC_IDS() { return tcIds(); }, get fis() { return fisOn; }, tcOk, GRACE, CROSS_WAIT, tcOf, clockOf, ROOM_TTL, REMATCH_MS, CHAT_N, CHAT_LEN, CHAT_GAP, get roomTc() { return roomTc; }, get roomPriv() { return roomPriv; }, get room() { return db ? room() : null; },
+    PASS0, available: !!CFG || MOCK, mock: MOCK, MOVE_LIMIT, INITIAL, TC, get TC_IDS() { return tcIds(); }, get fis() { return fisOn; }, tcOk, GRACE, CROSS_WAIT, tcOf, clockOf, ROOM_TTL, REMATCH_MS, CHAT_N, CHAT_LEN, CHAT_GAP, get roomTc() { return roomTc; }, get roomPriv() { return roomPriv; }, get room() { return db ? room() : null; },
     getGame: gid => db.get('games/' + gid), resumeRoom,
     init, setName, setPresence, watchPresence, watchRooms, watchLobby, enterLobby, createRoom, joinRoom, leave, leaveLobby, closeRoom, extendRoom, onRoom,
     setPost, requestRematch, answerRematch, expireRematch, watchChat, sendChat, roomGameOf, spectate, watchCount,

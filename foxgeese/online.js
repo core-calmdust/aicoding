@@ -43,19 +43,35 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   // ---------------------------------------------------------------- rules (shared by both clients and spectators)
   // a move as three K64 characters in the position it is played from
   function enc(m, pos) {
+    if (m === DUMMY) return DUMMY_S;
     const E = window.FoxEngine, f = E.mFrom(m), t = E.mTo(m);
     const same = pos ? pos.moves().filter(x => E.mFrom(x) === f && E.mTo(x) === t) : [m];
     return K64[f] + K64[t] + K64[Math.max(0, same.indexOf(m))];
   }
-  // replay a move string (online: the fox first, the default quiet limit): { ok, moves[] (move numbers), turn (1 / 2 = player to move), over, win (1 / 2 / 0 draw), why, bad, pos }
-  function replay(v, s) {
-    const E = window.FoxEngine; E.setRule(VARIANTS.includes(v) ? v : DEF_V); E.setFirst(E.P1); E.setQuiet(E.DEFAULT_QUIET); const pos = E.Pos.from(null), hashes = [pos.h1 + ':' + pos.h2], moves = [];
+  // a game's settings: rated games = the fox first and the default quiet-move limit; a room game's own settings o = "f=2;q=30"
+  // (shared/olroom.js: who moves first, the quiet-move limit — the offline game's choices). The record's first mover is always b
+  // (the fox, P1; the published rules check the order), so when the geese move first, the record starts with the fox's
+  // placeholder DUMMY ('___', sent by the fox's page at the start) and the board's moves follow it (the page shifts by one: olOff).
+  const DUMMY = -1, DUMMY_S = '___';
+  function gspec(g) {
+    const E = window.FoxEngine, o = g && !g.rated && window.OLRoom ? OLRoom.parse(g.o) : null;
+    return { first: o && o.f === '2' ? E.P2 : E.P1, quiet: o && E.QUIET_OPTS.includes(+o.q) ? +o.q : E.DEFAULT_QUIET, room: !!o };
+  }
+  // replay a game's move string: { ok, moves[] (move numbers, without the placeholder), turn (1 / 2 = player to move), over, win (1 / 2 / 0 draw), why, bad, pos, off }
+  function replay(g, s) {
+    const v = g && g.v, sp = gspec(g);
+    const E = window.FoxEngine; E.setRule(VARIANTS.includes(v) ? v : DEF_V); E.setFirst(sp.first); E.setQuiet(sp.quiet); const pos = E.Pos.from(null), hashes = [pos.h1 + ':' + pos.h2], moves = [];
+    const off = sp.first === E.P2 ? 1 : 0;
     s = String(s || '');
     let res = null;
     const judge = () => { const j = E.judge(pos, hashes); return j.over ? { over: true, win: j.winner, why: j.why } : null; };
-    const bad = i => Object.assign({ ok: false, bad: i, moves, turn: pos.turn, over: false, pos }, res || {});
+    const bad = i => Object.assign({ ok: false, bad: i, moves, turn: pos.turn, over: false, pos, off }, res || {});
     if (s.length % 3) return bad(Math.floor(s.length / 3));
-    for (let i = 0; i < s.length; i += 3) {
+    if (off) {   // the geese first: the record opens with the fox's placeholder (the fox, b, is to "move" until it is there)
+      if (!s.length) return { ok: true, moves, turn: E.P1, over: false, win: undefined, why: '', pos, off, wait: true };
+      if (s.slice(0, 3) !== DUMMY_S) return bad(0);
+    }
+    for (let i = off * 3; i < s.length; i += 3) {
       const f = K64.indexOf(s[i]), t = K64.indexOf(s[i + 1]), k = K64.indexOf(s[i + 2]);
       if (f < 0 || f > 63 || t < 0 || t > 63 || k < 0 || res) return bad(i / 3);
       const same = pos.moves().filter(x => E.mFrom(x) === f && E.mTo(x) === t);
@@ -63,8 +79,9 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
       pos.play(same[k]); moves.push(same[k]); hashes.push(pos.h1 + ':' + pos.h2);
       res = judge();
     }
-    return Object.assign({ ok: true, moves, turn: pos.turn, over: false, win: undefined, why: '', pos }, res || {});
+    return Object.assign({ ok: true, moves, turn: pos.turn, over: false, win: undefined, why: '', pos, off }, res || {});
   }
+  const oOk = o => !!(o && window.OLRoom && OLRoom.ok(o));
   const sideNo = (g, u) => (g.b === u ? 1 : g.w === u ? 2 : 0);
 
   let db = null, uid = null, profile = null, ready = null;
@@ -470,16 +487,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- rooms (unrated; open = listed, priv = joined only with the code)
-  let roomCode = null, roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomCode = null, roomO = '', roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
-  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, o: roomO, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: open | closed | expired | gone | matched | reopen
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomV = d.v; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomV = d.v; roomO = d.o || ''; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -501,15 +518,15 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     roomTimer = setInterval(roomCheck, 5000);
     roomEmit('open');
   }
-  async function createRoom({ onMatched, onExpired, priv, v }) {
-    v = varOk(v) ? v : DEF_V;
+  async function createRoom({ onMatched, onExpired, priv, v, o }) {
+    v = varOk(v) ? v : DEF_V; o = oOk(o) ? o : '';   // o: the room's own settings (shared/olroom.js)
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, ...(o ? { o } : {}) } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { v, priv: !!priv, expires }, { onMatched, onExpired });
+      roomAttach(code, { v, o, priv: !!priv, expires }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -549,7 +566,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
         const ngid = db.push('games');
         const iFirst = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = iFirst ? me : op, W = iFirst ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
+        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...(oOk(g.o) ? { o: g.o } : {}), ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -586,7 +603,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const gid = db.push('games');
     const first = Math.random() < 0.5 ? uid : rm.host, second = first === uid ? rm.host : uid;
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...(oOk(rm.o) ? { o: rm.o } : {}), ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;
@@ -645,10 +662,10 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const r = await db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || String(g.moves || '').length !== len * 3 || !varOk(g.v)) return;
-      const st = replay(g.v, g.moves);
+      const st = replay(g, g.moves);
       if (!st.ok || st.over) return;
       if (sideNo(g, uid) !== st.turn) return;                                 // not my turn
-      const after = replay(g.v, String(g.moves || '') + enc(m, st.pos));
+      const after = replay(g, String(g.moves || '') + enc(m, st.pos));
       if (!after.ok) return;                                                   // illegal move
       const side = sideOf(g, uid);
       if (!chargeClock(g, side)) return;
@@ -668,7 +685,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     return db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || db.now() - g.t < ABANDON_MS) return;
-      const st = replay(g.v, g.moves); if (!st.ok || st.turn !== sideNo(g, oppUid)) return;
+      const st = replay(g, g.moves); if (!st.ok || st.turn !== sideNo(g, oppUid)) return;
       g.status = 'abandon'; g.loser = oppUid; g.offer = null; return g;
     });
   }
@@ -680,18 +697,18 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     if (yes) { g.status = 'draw'; g.win = 0; g.why = 'agree'; } g.offer = null; return g;
   });
   // board finished but the status was not set (old / interrupted write): either player may mark it
-  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const st = replay(g.v, g.moves); if (!st.ok || !st.over) return; g.status = 'over'; g.win = st.win; g.why = st.why; return g; });
+  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const st = replay(g, g.moves); if (!st.ok || !st.over) return; g.status = 'over'; g.win = st.win; g.why = st.why; return g; });
   // the winner of a finished game: 1 first player, 2 second, 0 draw
   function winnerOf(g) {
     if (!g || g.status === 'play') return null;
     if (g.status === 'resign' || g.status === 'timeout' || g.status === 'abandon') return g.loser === g.b ? 2 : 1;
     if (g.status === 'draw') return 0;
     if (typeof g.win === 'number') return g.win;
-    const st = replay(g.v, g.moves); return st.over ? st.win : 0;
+    const st = replay(g, g.moves); return st.over ? st.win : 0;
   }
 
   // secure protocol: my own result of a game record that ended on the board (null: not finished by my replay → disputed)
-  function secOwn(g) { const st = replay(g.v, g.moves); if (!st.ok || !st.over) return null; return !st.win ? 0.5 : st.win === sideNo(g, uid) ? 1 : 0; }
+  function secOwn(g) { const st = replay(g, g.moves); if (!st.ok || !st.over) return null; return !st.win ? 0.5 : st.win === sideNo(g, uid) ? 1 : 0; }
   // the history entry of a settled rated game (same fields as below)
   function secDecorate(np, p, G, s, nr) {
     const hist = Array.isArray(p.hist) ? p.hist.slice() : (p.hist && typeof p.hist === 'object' ? Object.values(p.hist) : []);
@@ -763,7 +780,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   window.CheckersOnline = {
     CHAT_N, CHAT_LEN, CHAT_GAP, watchChat, sendChat,
     available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, K64, HIST_N,
-    tcOf, clockOf, replay, enc, sideNo, cleanName, defaultName, localName,
+    tcOf, clockOf, replay, enc, gspec, DUMMY, sideNo, cleanName, defaultName, localName,
     get room() { return db ? room() : null; },
     getGame: gid => db.get('games/' + gid),
     init, setName, setPresence, watchPresence, watchRooms, watchLobby, enterLobby, createRoom, joinRoom, leave, leaveLobby, closeRoom, extendRoom, onRoom,
