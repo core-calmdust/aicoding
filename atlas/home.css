@@ -2726,6 +2726,18 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .reco .rc > b{display:block;max-width:100%;padding:9px 8px 0;font-size:15px;font-weight:900;line-height:1.25;white-space:nowrap}
 .reco .rc > small{padding:3px 8px 12px;min-height:calc(2 * 1.4em + 15px);font-size:11.5px;font-weight:700;color:var(--ink2);line-height:1.4;text-wrap:balance;word-break:auto-phrase;overflow-wrap:anywhere}
 .reco .rc > small .ph{display:inline-block;max-width:100%}
+/* (2026-12-09 ユーザー「PCのオススメはアイコンじゃなくてSSに」→ 試作A「パネルいっぱい」) a game with a play screenshot (atlas/shots,
+   gamelist.js shotSrc) shows it over the whole panel, cropped to the tall panel; phones keep the 3D icon */
+.reco .rp img.rss{display:none}
+@media (min-width:861px){
+  .reco .rc.hss .rp{background:#1d1d24}
+  .reco .rc.hss .rp::before{display:none}
+  .reco .rc.hss .rp::after{z-index:1;height:30%;background:linear-gradient(0deg,rgba(0,0,0,.25),transparent)}
+  .reco .rc.hss .rp img.rss{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none;filter:none;transition:transform .35s ease}
+  .reco .rc.hss .rp img:not(.rss){opacity:0;pointer-events:none}   /* kept in place: the 3D icon still flies out of the panel (flyOpen) */
+  .reco .rc.hss:hover .rp img.rss{transform:scale(1.05)}
+  .reco .rc.hss:active .rp img.rss{transform:scale(1.02)}
+}
 /* スマホ (2026-12-09 ユーザー「スマホ大百科トップ：おすすめを1列4ゲームで」): the same card under 本日のゲーム, four small panels
    in one row with the names only (the taglines don't fit a quarter of a phone; a long name
    takes two balanced lines), the tag lifted clear of the badges, on the left (ユーザー「スマホの方はオススメを左側に」) */
