@@ -57,11 +57,40 @@
   const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 
   /* ---------- pieces ---------- */
-  function shogiPiece(ch, s = 1, col = '#f0c878') {
+  /* (2026-12-09) the shogi icon's pieces wear the brush inscriptions of the real sets: the 一字書き sheet the 3D boards use
+     (images/atlas/shogi-glyphs-ichiji.webp, slots as atlas/models/shogi.js SHEET_KEYS: k1 歩 · k7 金 · k8o 王; alpha = the lacquer,
+     the grey = its height). Drawn when the sheet has come — atlas/tools/icons.html waits for Icons3D.ready() before it renders. */
+  const ME = (document.currentScript && document.currentScript.src) || location.href;
+  const SH_REAL = { '歩': 0, '金': 6, '王': 14 }, shWait = [];
+  let shSheet = null;
+  const shogiSheet = () => shSheet || (shSheet = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null);
+    try { im.src = new URL('../images/atlas/shogi-glyphs-ichiji.webp?v=28', ME).href; } catch (e) { res(null); } }));
+  function realFace(ch, col) {
+    const W = 512, c = document.createElement('canvas'); c.width = c.height = W;
+    const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, W, W);
+    const t = new T.CanvasTexture(c); t.anisotropy = 4; t.encoding = T.sRGBEncoding;
+    shWait.push(shogiSheet().then(im => {
+      if (!im) { g.fillStyle = '#1b120a'; g.font = '900 256px "Hiragino Mincho ProN","Yu Mincho",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, W / 2, W / 2 + 12); t.needsUpdate = true; return; }
+      const i = SH_REAL[ch], cw = 256, chh = 296, sx = (i % 5) * cw, sy = (i / 5 | 0) * chh;
+      const tc = document.createElement('canvas'); tc.width = cw; tc.height = chh; const tg = tc.getContext('2d', { willReadFrequently: true });
+      tg.drawImage(im, sx, sy, cw, chh, 0, 0, cw, chh);
+      const id = tg.getImageData(0, 0, cw, chh), d = id.data;
+      let x0 = cw, y0 = chh, x1 = 0, y1 = 0;
+      for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { const k = (y * cw + x) * 4, a = d[k + 3]; if (a > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (a) { const h = Math.pow(1 - d[k] / 255, 3) * 34; d[k] = 22 + h; d[k + 1] = 14 + h; d[k + 2] = 8 + h; } }   // black lacquer, a faint sheen on the high strokes
+      tg.putImageData(id, 0, 0);
+      // the face (UV: x -.6….6, y -.66….66 of the pentagon) — the glyph in its lower, wide part, as on a real piece
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(W * .62 / bw, W * .56 / bh), cx = W / 2, cy = W * .535;
+      g.drawImage(tc, x0, y0, bw, bh, cx - bw * k / 2, cy - bh * k / 2, bw * k, bh * k);
+      t.needsUpdate = true;
+    }));
+    return t;
+  }
+  function shogiPiece(ch, s = 1, col = '#f0c878', real = false) {
     const sh = new T.Shape(); sh.moveTo(0, .62); sh.lineTo(.42, .42); sh.lineTo(.52, -.58); sh.lineTo(-.52, -.58); sh.lineTo(-.42, .42); sh.closePath();
     const geo = new T.ExtrudeGeometry(sh, { depth: .26, bevelEnabled: true, bevelThickness: .08, bevelSize: .07, bevelSegments: 5, curveSegments: 4 });
     const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + .6) / 1.2, (uv.getY(i) + .66) / 1.32);
-    const face = M({ map: label('sh' + ch, ch, { bg: col, font: '900 128px "Hiragino Mincho ProN","Yu Mincho",serif', dy: 6 }), roughness: .45 });
+    const face = M({ map: real && SH_REAL[ch] != null ? realFace(ch, col) : label('sh' + ch, ch, { bg: col, font: '900 128px "Hiragino Mincho ProN","Yu Mincho",serif', dy: 6 }), roughness: .45 });
     const m = mesh(geo, [face, C(0xd9a656)]); m.scale.setScalar(s); return m;
   }
   function knight(mat, s = 1) {
@@ -268,9 +297,9 @@
     },
     shogi() {
       const g = boardChunk(3, 3.6, gridMat('sh', '#f1c97a', '#3a2410', 3, { lw: 8 }), M({ map: softWood('icw', '#e8b866', '#b07a32') }));
-      g.add(at(shogiPiece('歩', .62), -1.05, .62, 1.05, -Math.PI / 2, 0, 0));
-      g.add(at(shogiPiece('金', .62), 1.05, .62, 1.05, -Math.PI / 2, 0, .1));
-      g.add(at(shogiPiece('王', 1.55), 0, 1.6, -.3, -.42, 0, -.08));
+      g.add(at(shogiPiece('歩', .62, undefined, true), -1.05, .62, 1.05, -Math.PI / 2, 0, 0));
+      g.add(at(shogiPiece('金', .62, undefined, true), 1.05, .62, 1.05, -Math.PI / 2, 0, .1));
+      g.add(at(shogiPiece('王', 1.55, undefined, true), 0, 1.6, -.3, -.42, 0, -.08));
       return g;
     },
     chess() {
@@ -2439,5 +2468,5 @@
   });
   // building kit for other creature files (atlas/avatars3d.js and atlas/avatars/*.js)
   const KIT = { T, X, M, mesh, C, gloss, rbox, puck, ball, V3, soft, blob, sq, sqs, sph, ell, flat, hugDecal, stick, bead, arc, face, crown, alive, decal, sparkle, noShadow, inkM, INK, blushTex, shogiPiece };
-  window.Icons3D = { PIECES, ICONS: FIX, MONS, MON_INFO, KIT };
+  window.Icons3D = { PIECES, ICONS: FIX, MONS, MON_INFO, KIT, ready: () => Promise.all(shWait) };
 })();

@@ -83,8 +83,8 @@ Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : P
     else o.visible = false;
   });
   if (part === 'top') floor.visible = false;
-  R.render(scene, cam);
-  window.SHOT = R.domElement.toDataURL('image/png');
+  // (textures drawn from a picture that is still on its way — the shogi icon's brush inscriptions: Icons3D.ready)
+  (Icons3D.ready ? Icons3D.ready() : Promise.resolve()).then(() => { R.render(scene, cam); window.SHOT = R.domElement.toDataURL('image/png'); });
 });
 </script>
 </body></html>
