@@ -737,7 +737,18 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
   .ghd.qopen .gq{display:flex;margin-top:10px;animation:gqIn .22s ease}
   .gfc{margin:0 0 2px}
   .gfc .cats{margin:0 -16px;padding:2px 16px 4px}
-  .rcg .rcl{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}   /* (the 最近遊んだ row fades out at its end instead of being cut by the card) */
+  /* 最近遊んだゲーム on the phone's ゲーム tab (2026-12-10 ユーザー「ボックスがやや大きめ」→ B案): no box, no clock, the 3D icons alone in one
+     row; the name is the button's label (title / aria-label), 続きから a coral ring with a ▶ badge, a pinned one keeps its 📌 */
+  .recent.rcg{display:block;background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 10px}
+  .recent.rcg[hidden]{display:none}
+  .rcg .rch{display:none}
+  .rcg .rcl{gap:10px;margin:0 -16px;padding:4px 16px 6px;-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
+  .rcg .rci{position:relative;width:56px;height:56px;padding:0;justify-content:center;border-radius:18px;background:#fff;box-shadow:0 3px 0 var(--line)}
+  .rcg .rci .art{width:46px;height:46px}
+  .rcg .rci .n,.rcg .rci .tx{display:none}
+  .rcg .rci.rs{border-color:var(--coral)}
+  .rcg .rci.rs::after{content:'';position:absolute;inset-inline-end:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;
+    background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 2l5 3-5 3z' fill='%23fff'/%3E%3C/svg%3E") 55% 50%/10px no-repeat}
   .gfc .sgn{display:none}   /* (touch: the fade on the side with more says it scrolls; the ‹ › sat on the chips' words) */
 }
 @keyframes gqIn{from{opacity:0;transform:translateY(-6px)}}
