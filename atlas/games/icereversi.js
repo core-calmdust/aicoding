@@ -285,7 +285,26 @@
       later(() => { if (T3.fit) T3.fit(Object.assign({}, baseFit(), { ease: true, ek: .03 })); }, 450);
       return 2300;
     }
-    if (palOn) palace(true);
+    // the first build of the hall takes a moment (its geometry, then its shaders compiled and its pictures uploaded): the loading
+    // bar shows meanwhile (2026-12-10 ユーザー「背景ロードに時間もかかってるので読み込み中のバーを出すように」) and the picture on
+    // screen is held as it was (Table3D.hold) until all is ready, so nothing half-built shows. Built once, later switches are instant.
+    let palBusy = 0;
+    function palaceLoad(on) {
+      const P = T3.icereversi && T3.icereversi.palace; if (!P) return;
+      if (!on || pal || P.ready()) { palBusy++; palace(on); return; }
+      const my = ++palBusy, AP = window.AtlasProgress;
+      const h = AP ? AP.start({ icon: new URL('../images/atlas/icereversi.webp', location.href).href, delay: 120 }) : null, pb = h && h.part(.4), pw = h && h.part(.6);
+      if (T3.hold) T3.hold(true);
+      requestAnimationFrame(() => setTimeout(async () => {
+        try {
+          if (stopped || my !== palBusy) return;
+          palace(true); if (pb) pb.set(1);
+          if (T3.warm) await T3.warm(f => { if (pw) pw.set(f); });
+        } catch (e) { console.warn(e); }
+        finally { if (T3.hold) T3.hold(false); if (h) h.done(); kick(600); }
+      }, 30));
+    }
+    if (palOn) palaceLoad(true);
 
     /* ---------- the game ---------- */
     let dbgFree = false;
@@ -1404,7 +1423,7 @@
       P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
         pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=6', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
         opts: [{ id: 'ends', name: evx(lang, 'ends'), desc: evx(lang, 'endsD'), on: ends2 }, { id: 'pal', name: evx(lang, 'pal'), desc: evx(lang, 'palD'), on: palOn }],
-        onOpt: (id, on) => { if (id === 'pal') { palOn = on; try { localStorage.setItem(PALK, on ? '1' : '0'); } catch (e) {} palace(on); return; } if (id !== 'ends') return; ends2 = on; try { localStorage.setItem(ENDK, on ? '1' : '0'); } catch (e) {} rules = rulesFor(look); },
+        onOpt: (id, on) => { if (id === 'pal') { palOn = on; try { localStorage.setItem(PALK, on ? '1' : '0'); } catch (e) {} palaceLoad(on); return; } if (id !== 'ends') return; ends2 = on; try { localStorage.setItem(ENDK, on ? '1' : '0'); } catch (e) {} rules = rulesFor(look); },
         click: () => SND.place(), onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } });
     };
 
@@ -1459,7 +1478,7 @@
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); snowOff(); if (windEl) windEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
-        palace(false); cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); spBar.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
+        palBusy++; palace(false); cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); spBar.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); AIM.dispose(); Object.values(TEX).forEach(t => t.dispose());
       },
       _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
