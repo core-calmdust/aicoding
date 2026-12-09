@@ -419,7 +419,6 @@ html[dir=rtl] .hfr-num{margin-right:0;margin-left:8px}
 .ric.vr svg{width:17px;height:17px}.rcic.vr svg{width:34px;height:34px}
 button.rtag.vr{cursor:pointer;border:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--vc) 70%,transparent)}
 .rtag.vr svg{width:18px;height:18px}
-.vrcard .vrpic{display:block;width:100%;max-width:300px;margin:6px auto 4px;height:auto}
 .vrpic polygon{stroke:#c48a2a;stroke-width:1.1}
 .vrpic .cap{fill:#f4c050}.vrpic .cnt{fill:#fff3cf}.vrpic .mid{fill:#fff6d8;stroke-width:2}
 .vrpic.far .cnt{fill:#ffe39a}.vrpic.line .cnt{fill:#cfeaf8}.vrpic.prank .cnt{fill:#ffd9ea}
@@ -428,7 +427,6 @@ button.rtag.vr{cursor:pointer;border:0;box-shadow:inset 0 0 0 1.5px color-mix(in
 .vrpic .n{font:800 13px "Jost","Zen Maru Gothic",system-ui,sans-serif;text-anchor:middle;fill:#3a2a12;stroke:none}
 .vrpic.far .n{fill:#fff4d6}.vrpic.line .n{fill:#0d5f8c}.vrpic.prank .n{fill:#a3226a}
 .vrpic .ah{fill:#1a7fb2;stroke:none}.vrpic .tg{fill:#d6408e;stroke:#fff;stroke-width:1}
-.vrex{font-size:14px!important;color:var(--mute);text-align:center;margin:0 0 8px!important;text-wrap:balance}
 @media (max-width:760px){.setsw:has(button:nth-child(3)) button{padding:0 6px;gap:5px}.setsw:has(button:nth-child(3)) button svg{width:19px;height:19px}.setsw:has(button:nth-child(3)) button b{font-size:13.5px}}
 .vrpic.far .mid{fill:#fff6d8;stroke:#c48a2a}.vrpic .pt{fill:#f2b326;stroke:#b8740a;stroke-width:.5}.vrpic .dc{fill:#5a3414;stroke:none}
 /* (2026-12-08 2回目) わっか・つらぬき・ほし */
@@ -447,7 +445,6 @@ button.rtag.vr{cursor:pointer;border:0;box-shadow:inset 0 0 0 1.5px color-mix(in
 .vrpic.shape .mid.c{fill:#fdeae0;stroke:#b5471f}.vrpic.shape .mid.a{fill:#e6e9fa;stroke:#3d4e9c}
 .vrpic.shape .n{font-size:13.5px}.vrpic.shape .n.c{fill:#b5471f}.vrpic.shape .n.a{fill:#3d4e9c}
 .vrpic.shape .sb{stroke:#b5471f;stroke-width:1.9;stroke-linecap:round;fill:none}.vrpic.shape .sd{stroke:none}.vrpic.shape .sd.c{fill:#b5471f}.vrpic.shape .sd.a{fill:#3d4e9c}
-.vrcard .vrpic.shape{max-width:320px}
 
 /* (2026-12-08 ユーザー「ブラウザサイズを活かしてポータルの幅自体も最適化してほしい」) big PC screens: the two time-attack families
    sit side by side (one row each instead of two huge rows); the lessons go three abreast. */
@@ -458,4 +455,71 @@ button.rtag.vr{cursor:pointer;border:0;box-shadow:inset 0 0 0 1.5px color-mix(in
   .tapanel>:nth-child(2){grid-column:1;grid-row:2}.tapanel>:nth-child(3){grid-column:1;grid-row:3}
   .tapanel>:nth-child(4){grid-column:2;grid-row:2}.tapanel>:nth-child(5){grid-column:2;grid-row:3}
   .lesgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* (2026-12-09 ユーザー「ルール説明を大きめに（PC）、レイアウトも今日のノウハウを活かしていい感じに（スマホともども）」)
+   変わり種のルールのカード（ruleCard）: PC は2ペイン — 左に印・名前・要点（ルールの色の帯）・説明、右にハチの巣の模様の舞台に
+   大きな図・凡例（数えるマス／数えないハチ）・図の一文。× は枠の角に半分はみ出す（実績・ミッションと同じ案1）。大きいPC画面では
+   箱ごと --pcz 倍。スマホは1列（見出し・要点・図・説明・一文・OK）で、iPhone 13 mini（375×635）でもスクロールなしで収める。 */
+.modal.vrm{width:min(940px,100%);padding:0;border-radius:26px}
+.vrc{--vcd:color-mix(in srgb,var(--vc) 62%,#3a2a12);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:1fr auto;grid-template-areas:"side fig" "act fig";min-height:460px}
+body[data-theme=night] .vrc{--vcd:color-mix(in srgb,var(--vc) 72%,#fff)}
+.vrside{grid-area:side;display:flex;flex-direction:column;gap:14px;padding:32px 30px 4px 34px;min-width:0}
+.vrhd{display:flex;align-items:center;gap:16px}
+.vrhd .rcic.vr{width:72px;height:72px;border-radius:22px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--vc) 55%,transparent),0 4px 0 color-mix(in srgb,var(--vc) 45%,transparent)}
+.vrhd .rcic.vr svg{width:46px;height:46px}
+.vrht{min-width:0}.vrht .rcnew{font-size:13px;margin-bottom:4px}
+.vrht h3{margin:0;font-size:32px;font-weight:900;line-height:1.15;letter-spacing:.04em}
+.vrgist{margin:2px 0 0;padding:10px 16px;border-radius:14px;font-size:18px;font-weight:800;line-height:1.45;color:var(--vcd);background:color-mix(in srgb,var(--vc) 20%,var(--card));box-shadow:inset 4px 0 0 var(--vc)}
+[dir=rtl] .vrgist{box-shadow:inset -4px 0 0 var(--vc)}
+.vrl{margin:0;font-size:17.5px;line-height:1.85;text-wrap:pretty}
+.vrfig{grid-area:fig;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:44px 30px 30px;min-width:0;border-start-end-radius:26px;border-end-end-radius:26px;
+  background:color-mix(in srgb,var(--vc) 13%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14'%3E%3Cpath d='M24 0l24 13.86v27.71L24 55.43 0 41.57V13.86zM24 55.43v27.71M0 41.57V83.14M48 41.57V83.14' fill='none' stroke='%23000' stroke-opacity='.05' stroke-width='2'/%3E%3C/svg%3E") 0 0/48px auto;box-shadow:inset 1.5px 0 0 color-mix(in srgb,var(--vc) 30%,transparent)}
+[dir=rtl] .vrfig{border-radius:26px 0 0 26px;box-shadow:inset -1.5px 0 0 color-mix(in srgb,var(--vc) 30%,transparent)}
+.vrfig>.vrpic{display:block;width:100%;max-width:400px;height:auto;padding:16px 14px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--vc) 35%,transparent),0 5px 0 color-mix(in srgb,var(--vc) 30%,transparent)}
+.vrfig>.vrpic.shape{max-width:420px}
+.vrlg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
+.vrlg span{display:inline-flex;align-items:center;gap:7px;padding:5px 13px 5px 7px;border-radius:999px;font-size:14.5px;font-weight:700;background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--vc) 35%,transparent)}
+.vrlg .vrsw{width:24px;height:24px;flex:none}.vrsw polygon{stroke-width:1.4}.vrsw .bee.out,.vrsw .bst.out{opacity:.4}
+.vrex{margin:0;max-width:400px;font-size:15.5px;line-height:1.65;font-weight:600;color:color-mix(in srgb,var(--text) 78%,var(--mute));text-align:center;text-wrap:balance}
+.vrc>.mact{grid-area:act;margin:0;padding:18px 30px 30px 34px;justify-content:flex-start}
+.vrc>.mact .btn{min-width:180px;min-height:52px;font-size:17px}
+/* the × on the box's corner, as the achievements' and the missions' dialogs (PC) */
+@media (min-width:761px){
+  .modal.vrm,.modal.tcm{position:relative;overflow:visible}
+  .modal.vrm .mxbar,.modal.tcm .mxbar{position:absolute;top:-18px;inset-inline-end:-18px;height:auto;z-index:9}
+  .modal.vrm .mclose,.modal.tcm .mclose{width:50px;height:50px;margin:0;background:var(--card);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--text) 12%,transparent),0 4px 0 rgba(0,0,0,.12),0 10px 22px -8px rgba(0,0,0,.5)}
+  [dir=rtl] .modal.vrm .mclose,[dir=rtl] .modal.tcm .mclose{margin:0}
+}
+html.pcz .modal.vrm,html.pcz .modal.tcm{zoom:min(var(--pcz),1.45)}
+/* the technique's card (techCard): one column, larger on a PC */
+.modal.tcm{width:min(620px,100%);padding:30px 32px 26px;border-radius:26px}
+.tcc .rc1{gap:18px;margin-bottom:18px}
+.tcc .rcic{width:64px;height:64px;border-radius:20px}.tcc .rcic svg{width:36px;height:36px}
+.tcc b{display:block;font-size:26px;font-weight:900;line-height:1.2;letter-spacing:.03em}
+.tcc .tcgist{display:block;margin:10px 0 0;padding:8px 14px;border-radius:12px;font-style:normal;font-size:16.5px;font-weight:800;color:var(--acc2);background:var(--soft)}
+.tcc p{margin:12px 0 0;font-size:17px;line-height:1.8;text-wrap:pretty}
+.tcc .mact{margin-top:8px}.tcc .mact .btn{min-height:50px;font-size:16px}
+/* phones / narrow windows: one column — head, gist, picture, rule, line, OK across */
+@media (max-width:760px){
+  .modal.vrm{border-radius:22px;overflow:auto}
+  .vrc{display:flex;flex-direction:column;min-height:0;padding:16px 16px 14px;gap:9px}
+  .vrside{display:contents}
+  .vrhd{order:0;gap:12px;padding-inline-end:40px}
+  .modal.vrm .mclose,.modal.tcm .mclose{width:40px;height:40px;margin:10px 10px 0 0}[dir=rtl] .modal.vrm .mclose,[dir=rtl] .modal.tcm .mclose{margin:10px 0 0 10px}
+  .vrhd .rcic.vr{width:48px;height:48px;border-radius:15px}.vrhd .rcic.vr svg{width:32px;height:32px}
+  .vrht .rcnew{font-size:11.5px;margin-bottom:2px}.vrht h3{font-size:23px}
+  .vrgist{order:1;margin:0;padding:6px 12px;font-size:14.5px;border-radius:12px}
+  .vrfig{order:2;padding:8px 8px 7px;gap:6px;border-radius:18px}
+  [dir=rtl] .vrfig{border-radius:18px}
+  .vrfig>.vrpic{width:min(100%,calc(var(--ar,1.5) * 19.5svh + 12px));padding:6px;border-radius:14px}
+  .vrc.shape .vrex{display:none}
+  .vrlg{gap:6px}.vrlg span{font-size:12.5px;padding:3px 10px 3px 5px;gap:5px}.vrlg .vrsw{width:19px;height:19px}
+  .vrex{font-size:12.5px;line-height:1.45}
+  .vrl{order:3;font-size:14px;line-height:1.6}
+  .vrc>.mact{order:4;padding:4px 0 0}.vrc>.mact .btn{flex:1;min-height:46px}
+  .modal.tcm{padding:20px 18px 18px}
+  .tcc .rc1{gap:12px;margin-bottom:12px}.tcc .rcic{width:52px;height:52px;border-radius:16px}.tcc .rcic svg{width:30px;height:30px}
+  .tcc b{font-size:21px}.tcc .tcgist{font-size:14.5px;padding:6px 11px}.tcc p{font-size:15px;line-height:1.7}
+  .tcc .mact .btn{flex:1;min-width:0}
 }

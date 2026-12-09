@@ -945,8 +945,8 @@ function restoreCur(P) {
 }
 function techCard(ks) {
   ks = [].concat(ks); const k = ks[0];
-  openModal(`<div class="rcard">${ks.map(k => `<div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><p>${esc(t('tech.' + k + '.l'))}</p></div></div>`).join('')}
-    <div class="mact"><button class="btn ghost" id="rcRules">${esc(t('les.open'))}</button><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'sm');
+  openModal(`<div class="rcard tcc">${ks.map(k => `<div class="rc1"><div class="rcic t${k}">${TECH_IC[k]}</div><div><small class="rcnew">${esc(t('lx.new'))}</small><b>${esc(t('tech.' + k))}</b><em class="tcgist">${esc(t('tech.' + k + '.s'))}</em><p>${esc(t('tech.' + k + '.l'))}</p></div></div>`).join('')}
+    <div class="mact"><button class="btn ghost" id="rcRules">${esc(t('les.open'))}</button><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'tcm');
   $('#rcOk').onclick = closeModal; $('#rcRules').onclick = () => { closeModal(); if (window.MinesRules) MinesRules.lesson(MinesRules.firstOfTech(k)); };
 }
 // (変わり種) a rule's card: what its special cell counts, with a small picture of the cells it counts (the first board of the rule
@@ -965,7 +965,7 @@ function shapeSvg() {
     if (k === 'c') h += `<path d="M${f(px - bx)} ${f(by)}h${f(bx * 2)}" class="sb"/>`;
     h += [-1, 0, 1].map(q => `<circle cx="${f(px + q * bx)}" cy="${f(by)}" r="${f(R * .135)}" class="sd ${k}"/>`).join('');
   });
-  return `<svg class="vrpic shape" viewBox="0 0 ${Math.ceil(at(6, 1)[0] + R + 16)} ${Math.ceil(at(0, 2)[1] + R + 14)}" aria-hidden="true">${h}</svg>`;
+  return `<svg class="vrpic shape" viewBox="0 0 ${Math.ceil(at(6, 1)[0] + R + 16)} ${Math.ceil(at(0, 2)[1] + R + 14)}" style="--ar:${(Math.ceil(at(6, 1)[0] + R + 16) / Math.ceil(at(0, 2)[1] + R + 14)).toFixed(3)}" aria-hidden="true">${h}</svg>`;
 }
 function ruleSvg(r) {
   if (r === 'shape') return shapeSvg();
@@ -988,18 +988,27 @@ function ruleSvg(r) {
     if (bees.has(i)) h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${R * .42}" class="bee${cnt.has(i) ? '' : ' out'}"/><path d="M${(px - R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}M${(px + R * .14).toFixed(1)} ${(py - R * .38).toFixed(1)}v${R * .76}" class="bst${cnt.has(i) ? '' : ' out'}"/>`;
     if (mid && r === 'far') for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283 + .26; h += `<ellipse cx="${(px + Math.cos(a) * R * .58).toFixed(1)}" cy="${(py + Math.sin(a) * R * .58).toFixed(1)}" rx="${(R * .27).toFixed(1)}" ry="${(R * .12).toFixed(1)}" transform="rotate(${(a * 57.3).toFixed(0)} ${(px + Math.cos(a) * R * .58).toFixed(1)} ${(py + Math.sin(a) * R * .58).toFixed(1)})" class="pt"/>`; }
     if (mid && r === 'far') h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * .46).toFixed(1)}" class="dc"/>`;
-    if (mid) h += `<text x="${px.toFixed(1)}" y="${(py + R * .36).toFixed(1)}" class="n">${num}</text>`; }
+    if (mid) h += `<text x="${(px - (r === 'line' ? R * .2 : 0)).toFixed(1)}" y="${(py + R * .36).toFixed(1)}" class="n">${num}</text>`; }
   if (r === 'line') { const [px, py] = at(cx, cy); h += `<path d="M${(px + R * .55).toFixed(1)} ${(py - R * .3).toFixed(1)}l${R * .4} ${R * .3}l${-R * .4} ${R * .3}z" class="ah"/>`; }
   if (r === 'axis') { const [px, py] = at(cx, cy); h += `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(-60)"><path d="M${R * .5} ${-R * .28}L${R * .92} 0L${R * .5} ${R * .28}zM${-R * .5} ${-R * .28}L${-R * .92} 0L${-R * .5} ${R * .28}z" class="ah"/></g>`; }
   if (r === 'ring') { const [px, py] = at(cx, cy); h += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * .62).toFixed(1)}" class="rgc"/>`; }
   if (r === 'prank') { const [px, py] = at(cx, cy); h += `<circle cx="${(px + R * .5).toFixed(1)}" cy="${(py - R * .45).toFixed(1)}" r="${R * .26}" class="tg"/>`; }
   const [mx] = at(W - 1, 1);
-  return `<svg class="vrpic ${r}" viewBox="0 0 ${Math.ceil(mx + R + 14)} ${Math.ceil(at(0, H - 1)[1] + R + 12)}" aria-hidden="true">${h}</svg>`;
+  return `<svg class="vrpic ${r}" viewBox="0 0 ${Math.ceil(mx + R + 14)} ${Math.ceil(at(0, H - 1)[1] + R + 12)}" style="--ar:${(Math.ceil(mx + R + 14) / Math.ceil(at(0, H - 1)[1] + R + 12)).toFixed(3)}" aria-hidden="true">${h}</svg>`;
 }
+// (2026-12-09 ユーザー「ルール説明を大きめに（PC）、レイアウトもいい感じに（スマホともども）」) the rule's card in two panes on a PC —
+// the words on the side (the mark, its name, the one-line gist on the rule's colour, the full rule) and, on a stage with the hive's
+// pattern, the picture large with what is counted and what is not and the picture's own line; the × on the box's corner. On a phone
+// one column that fits without scrolling: the head, the gist, the picture, the rule, the line, OK across.
 function ruleCard(r, first) {
-  openModal(`<div class="rcard vrcard ${r}"><div class="rc1"><div class="rcic vr ${r}">${RULE_IC[r]}</div><div>${first ? `<small class="rcnew">${esc(t('lx.new'))}</small>` : ''}<b>${esc(t('vr.' + r))}</b><p>${esc(t('vr.' + r + '.l'))}</p></div></div>
-    ${ruleSvg(r)}<p class="vrex">${esc(t('vr.' + r + '.ex'))}</p>
-    <div class="mact"><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'sm');
+  // the key under the picture: a tinted cell = counted, a faint bee = not counted (ならび: its two kinds of mark)
+  const sw = (cls, bee) => `<svg class="vrpic ${r} vrsw" viewBox="0 0 22 22" aria-hidden="true"><polygon points="11,1.5 19.2,6.25 19.2,15.75 11,20.5 2.8,15.75 2.8,6.25" class="${cls}"/>${bee ? '<circle cx="11" cy="11" r="4.6" class="bee out"/><path d="M9.5 7v8M12.5 7v8" class="bst out"/>' : ''}</svg>`;
+  const lg = r === 'shape' ? `<div class="vrlg"><span>${sw('mid c')}${esc(t('vr.shape.c'))}</span><span>${sw('mid a')}${esc(t('vr.shape.a'))}</span></div>`
+    : `<div class="vrlg"><span>${sw('cnt')}${esc(t('vr.lg.cnt'))}</span>${r === 'prank' ? '' : `<span>${sw('cap', 1)}${esc(t('vr.lg.out'))}</span>`}</div>`;
+  openModal(`<div class="vrc vr ${r}"><div class="vrside"><div class="vrhd"><div class="rcic vr ${r}">${RULE_IC[r]}</div><div class="vrht">${first ? `<small class="rcnew">${esc(t('lx.new'))}</small>` : `<small class="rcnew">${esc(t('vr.this'))}</small>`}<h3>${esc(t('vr.' + r))}</h3></div></div>
+    <p class="vrgist">${esc(t('vr.' + r + '.s'))}</p><p class="vrl">${esc(t('vr.' + r + '.l'))}</p></div>
+    <div class="vrfig">${ruleSvg(r)}${lg}<p class="vrex">${esc(t('vr.' + r + '.ex'))}</p></div>
+    <div class="mact"><button class="btn go" id="rcOk">${esc(t('ok'))}</button></div></div>`, 'vrm');
   $('#rcOk').onclick = closeModal;
 }
 // a mushroom went off: one step back (★ up to 2 on a stage; +10 s on today's boards and time attack), see the answer, or start again
@@ -1474,6 +1483,6 @@ async function boot() {
 // or a card after a bee is up — they come once it closes
 window.atlasAchHold = () => { const up = id => { const e = document.getElementById(id); return !!(e && !e.hidden && e.getClientRects().length); };
   return up('mw') || up('rulesWrap') || up('clearOv') || up('pauseOv') || up('pFail') || [...document.querySelectorAll('.ssk-ov, [data-hmodal], .lpkw, #lvx')].some(x => !x.hidden && x.getClientRects().length); };
-window.MinesApp = { NECTA_FACE, playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
+window.MinesApp = { NECTA_FACE, playTA, closeClear, get LANG() { return LANG; }, t, get board() { return board; }, ensureBoard, get G() { return G; }, play, playDaily, openRules, ruleCard, techCard, show, E: HE, B: HB, SND, get theme() { return DB.theme; }, applyTheme, get DB() { return DB; }, get M() { return M; } };
 boot();
 })();
