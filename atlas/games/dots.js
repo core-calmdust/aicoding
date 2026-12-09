@@ -243,7 +243,9 @@
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose'), draw: t('res.draw') };
     const PZ = ctx.pz || null;   // PZ: a puzzle / lesson position (atlas/puzzles.js · lessons3d.js) — { n, edges (already drawn), owners }; no AI, ctx.pz.moved judges
     const n = PZ ? PZ.spec.n : [3, 4, 5].includes(+ctx.size) ? +ctx.size : 4, level = Math.max(1, Math.min(12, +ctx.level || 5));
-    const pvp = !PZ && ctx.mode === 'pvp', human = PZ ? 0 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ai = 1 - human;
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    const pvp = !PZ && ctx.mode === 'pvp', human = PZ ? 0 : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ai = 1 - human;
     const pname = s => X.n[s];
     const K = kit(T3, n), { root, nb, PY, E, B, HN, boxEdges, edgeBoxes, INK, tall, pens, anim, penHome, ribbon, ribbonG, preview, hintMk, markEdge, flash } = K;
     const redraw = () => K.redraw(by, owner, score), edgeAt = ev => K.edgeAt(ev, by);
@@ -266,6 +268,7 @@
     addEventListener('atlas-pieces', onPcs);
     function hideHint() { hintE = -1; markEdge(hintMk, -1); hintJ++; }
     async function play(e, pl, after) {   // player pl draws edge e (after: a puzzle / lesson move — told when it is done)
+      if (OL && !olIn && pl === human) OL.send(moves.length, e); olIn = false;
       if (pvp || pl === human || PZ) hist.push({ by: by.slice(), owner: owner.slice(), score: score.slice(), turn, moves: moves.slice() });
       hideHint(); markEdge(preview, -1); busy = true; ply++;
       msg = ''; hud();
@@ -286,7 +289,7 @@
     }
     function hud(m) {
       if (m !== undefined) msg = m;
-      const pill = c => `<span class="hs ${turn === c && !over ? 'on' : ''}"><i class="dk" style="background:${INK[c]};border-radius:4px;transform:rotate(45deg) scale(.8)"></i>${pvp ? pname(c) : c === human ? L.you : PZ ? X.n[c] : L.ai}<b>${score[c]}</b></span>`;
+      const pill = c => `<span class="hs ${turn === c && !over ? 'on' : ''}"><i class="dk" style="background:${INK[c]};border-radius:4px;transform:rotate(45deg) scale(.8)"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c]) : PZ ? X.n[c] : L.ai}<b>${score[c]}</b></span>`;
       ctx.hud(`${pill(0)}<span class="hm">${msg || ''}</span>${pill(1)}`);
     }
     function next(again) {
@@ -294,8 +297,27 @@
       if (!again) msg = pvp ? X.turn.replace('{p}', pname(turn)) : turn === human ? L.turn : L.think;
       else if (!pvp && turn === ai) msg = L.think;
       hud(); onTurn();
-      if (!pvp && turn === ai) aiMove();
+      if (!pvp && turn === ai) { if (OL) olWait(); else aiMove(); }
       else if (!pens[turn].away) { /* the pen waits on the table until a line is chosen */ }
+    }
+    /* ---------- online: the opponent's line from the record; a game picked up again: its lines at once ---------- */
+    function olWait() {
+      busy = true; hud(t('p.oppTurn')); const k = moves.length;
+      OL.next(k).then(e => {
+        if (stopped || over || moves.length !== k || e == null) return;
+        if (!(e >= 0 && e < E) || by[e] >= 0) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; play(e, ai);
+      });
+    }
+    function olLoad() {
+      for (const e of OL.moves()) {
+        if (!(e >= 0 && e < E) || by[e] >= 0) break;
+        by[e] = turn; moves.push(e);
+        const closed = edgeBoxes(e).filter(bx => cnt(bx) === 4 && owner[bx] < 0);
+        closed.forEach(bx => { owner[bx] = turn; score[turn]++; });
+        if (!closed.length) turn = 1 - turn;
+      }
+      redraw();
     }
     function aiMove() {
       busy = true;
@@ -380,11 +402,12 @@
     };
     hud('');
     if (PZ) { INK[2] = '#7a7f88'; pzLoad(PZ.spec, PZ.me, { lock: PZ.lock, marks: PZ.marks }); }
-    else setTimeout(() => next(), 600);
+    else { if (OL) olLoad(); setTimeout(() => next(), 600); }
     window.Atlas3D.dots._dbg = {
       at: e => { const st = K.strokeOf(e), [x, z] = K.qpt(st, .5), v = K.toRoot(x, z, PY); return T3.project(v.x, v.z, PY); },
       state: () => ({ n, turn, over, busy, human, pvp, score: score.slice(), moves: moves.slice(), drawn: moves.length, E, owner: Array.from(owner), hint: hintE, hist: hist.length }),
       safe: () => { const free = []; for (let e = 0; e < E; e++) if (by[e] < 0 && !edgeBoxes(e).some(bx => cnt(bx) >= 2)) free.push(e); return free; },
+      olLegal: () => { const o = []; for (let e = 0; e < E; e++) if (by[e] < 0) o.push(e); return o; }, olCommit: e => { if (OL && !busy && !over && turn === human) play(e, human); },   // (tests: a line of the player on the table, online)
       closing: () => { for (let e = 0; e < E; e++) if (by[e] < 0 && edgeBoxes(e).some(bx => cnt(bx) === 3)) return e; return -1; },
     };
 
@@ -426,6 +449,7 @@
       canResign: () => !over,
       resign() { if (!over) finish(pvp ? turn : human, 'resign'); },
       timeout(sd) { if (!over) finish(sd, 'time'); },
+      stopInput() { over = true; busy = false; tok++; ribbon.visible = false; hideHint(); markEdge(preview, -1); hud(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; tok++; removeEventListener('atlas-pieces', onPcs); K.stop();
         ctx.el.removeEventListener('click', onClick); ctx.el.removeEventListener('pointermove', onMove); ctx.el.style.cursor = '';
@@ -453,6 +477,6 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.dots = { kit, levels: 12, reward: 10, sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'bg', sizes: [3, 4, 5], size0: 4,
+  window.Atlas3D.dots = { online: { lazy: 'olboard', board: true }, kit, levels: 12, reward: 10, sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'bg', sizes: [3, 4, 5], size0: 4,
     sizeLabel: l => SIZE_L[l] || SIZE_L.en, levelInfo, start };   // table: start() plays on the chabudai itself
 })();

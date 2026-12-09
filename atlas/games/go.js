@@ -74,7 +74,9 @@
       T3.fit({ w: k + (tall ? 1.2 : .6), d: k + 2.2, y: Y - .6, cy: Y, pitch: 1.0, cx: (a[0] + b[0]) / 2, cz: (a[1] + b[1]) / 2 - c * 1.4, ease: true }); };   // (a little past the part's middle: the panel at the bottom covers the near side)
     if (PZ && PZ.view) fitView(PZ.view); else fitAll();
     const pvp = ctx.mode === 'pvp';
-    let human = PZ ? PZ.me || 1 : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human, startSpec = PZ ? PZ.spec : { n };
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? PZ.me || 1 : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human, startSpec = PZ ? PZ.spec : { n };
     const pname = col => col === 1 ? X.p1 : X.p2, fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] !== undefined ? o[k] : '');
     const pts = v => { v = Math.abs(Math.round(v * 2) / 2); return lang === 'ja' ? (v % 1 ? Math.floor(v) + '目半' : v + '目') : fmt(X.pts, { n: v % 1 ? v.toFixed(1) : String(v) }); };
     const xz = m => U.pt(m % n, Math.floor(m / n));
@@ -162,7 +164,7 @@
     let msgNow = '';
     function hud(msg) {
       if (msg !== undefined) msgNow = msg || '';
-      const side = col => `<span class="hs ${pos && pos.turn === col && !over ? 'on' : ''}"><i class="dk ${col === 1 ? 'b' : 'w'}"${U.dot ? ` style="${U.dot[col - 1]}"` : ''}></i>${pvp ? pname(col) : col === human ? L.you : L.ai}${pos ? `<b class="gocap" title="">${pos.caps[col]}</b>` : ''}</span>`;
+      const side = col => `<span class="hs ${pos && pos.turn === col && !over ? 'on' : ''}"><i class="dk ${col === 1 ? 'b' : 'w'}"${U.dot ? ` style="${U.dot[col - 1]}"` : ''}></i>${pvp ? pname(col) : col === human ? L.you : OL ? esc(OL.names[col - 1]) : L.ai}${pos ? `<b class="gocap" title="">${pos.caps[col]}</b>` : ''}</span>`;
       const canPass = myTurn();
       ctx.hud(`${side(1)}<span class="hm">${msgNow}</span><button type="button" class="btn gopass" data-gop="pass" ${canPass ? '' : 'disabled'}>${X.pass}</button>${side(2)}`);
     }
@@ -176,6 +178,7 @@
     const myTurn = () => !!pos && !over && !busy && (pvp || pos.turn === human);
     function play(m) {   // → ms to wait for the stone to land (0: pass)
       const col = pos.turn, r = pos.tryPlay(m); if (!r) return -1;
+      if (OL && !olIn && col === human) OL.send(moves.length, m); olIn = false;
       moves.push(m); pos = r.pos; ply++; onTurn();
       if (m === R.PASS) { showMarks(); toast(fmt(X.passed, { c: pname(col) })); return 0; }
       const w = place(m, col, true);
@@ -189,7 +192,7 @@
       showMarks(); onTurn();
       if (pvp) { busy = false; hud(fmt(X.turn, { c: pname(pos.turn) })); return; }
       if (pos.turn === human) { busy = false; hud(k && moves[k - 1] === R.PASS ? fmt(X.passed, { c: pname(ai) }) : L.turn); return; }
-      aiMove();
+      if (OL) { olWait(); return; } aiMove();
     }
     function aiMove() {
       busy = true; hud(L.think);
@@ -216,12 +219,22 @@
       later(() => ctx.onEnd({ win: true, draw: false, level: ctx.level, score: wt }), 500);
       return true;
     }
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      busy = true; hud(t('p.oppTurn')); const k = moves.length;
+      OL.next(k).then(m => {
+        if (stopped || over || moves.length !== k || m == null) return;
+        if (m !== R.PASS && !pos.legal(m)) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; const w = play(m); later(next, Math.max(0, w) + 60);
+      });
+    }
     // both passed: the engine marks the dead stones, then Japanese counting (territory + prisoners, komi for White)
     function count() {
       busy = true; hud(X.busy); if (ctx.onTurn) ctx.onTurn(-1);
       request({ type: 'territory', preempt: true, net: 'light' }).then(r => {
         if (stopped || over) return;
         const dead = r && Array.isArray(r.dead) ? r.dead : [], sc = R.score(pos, dead, 'jp', komi);
+        if (OL && OL.settle) OL.settle(sc.diff, dead);   // (online: my own count settles the record; the other player counts too)
         showCount(dead, sc.own);
         end(sc);
       });
@@ -269,8 +282,9 @@
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
       Object.keys(st).forEach(k => drop(+k)); while (terr.children.length) terr.remove(terr.children[0]);
-      komi = R.defaultKomi(n, 'jp');
+      komi = OL ? 6.5 : R.defaultKomi(n, 'jp');   // (online rated games: Japanese rules, komi 6.5 — go/online.js)
       moves = []; aiWr = []; pos = R.Pos.from({ n }); over = false; busy = true;
+      if (OL) { moves = OL.moves(); rebuild(); }
       hud(''); toast(`${n}×${n} · ${fmt(X.komiShort, { k: komi })}`);
       later(next, 650);
     }
@@ -316,6 +330,7 @@
     // test hooks (positions on screen, state)
     const dbg = {
       at: m => { const [x, z] = xz(m); return T3.project(x, z, Y); },
+      olLegal: () => { const L = []; if (pos) for (let i = 0; i < n * n; i++) if (!pos.b[i] && pos.legal(i)) L.push(i); return L; }, olCommit: m => { if (OL && pos && !busy && !over) { busy = true; const w = play(m); later(next, Math.max(0, w) + 60); } },   // (tests: a move of the player on the table, online)
       state: () => ({ n, komi, hint: hintM, moves: moves.slice(), turn: pos && pos.turn, human, over, busy, pvp, stones: Object.keys(st).length, board: pos ? Array.from(pos.b) : null, caps: pos ? pos.caps.slice() : null, terr: terr.children.length }),
     };
     window.Atlas3D.go._dbg = dbg;
@@ -357,6 +372,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.turn : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
+      stopInput() { over = true; busy = false; hud(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
@@ -395,5 +411,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.go = { levels: 37, reward: 32, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'byo', sizes: [9, 13, 19], sizeLabel: l => SIZE_L[l] || SIZE_L.en, levelInfo, start };   // table: start() plays on the chabudai itself
+  window.Atlas3D.go = { online: { lazy: 'olboard', board: true }, levels: 37, reward: 32, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'byo', sizes: [9, 13, 19], sizeLabel: l => SIZE_L[l] || SIZE_L.en, levelInfo, start };   // table: start() plays on the chabudai itself
 })();
