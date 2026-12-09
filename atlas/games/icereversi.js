@@ -1286,5 +1286,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, olKind: l => evx(l, 'olK'), sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })], ['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })]] : [['f1', '1+3'], ['f2', '2+5']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, olKind: l => evx(l, 'olK'), sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();
