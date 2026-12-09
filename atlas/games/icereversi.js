@@ -522,6 +522,7 @@
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
       + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}'
       // 特別な石: the stone picker (a row of chips at the bottom; the chosen one lit in its colour, the stones left on the right)
+      + '.hud .hm .irph{display:inline-block;white-space:normal}.hud .ln.hm:has(.irph){white-space:normal;text-wrap:balance}'
       + '.irsp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sab,env(safe-area-inset-bottom)));z-index:21;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:18px;background:rgba(255,255,255,.94);box-shadow:0 4px 16px rgba(0,0,0,.22);font-family:inherit;max-width:calc(100vw - 16px)}'
       + '.irsp[hidden]{display:none}.irsp button{border:0;background:#eef2f7;color:#1d2133;border-radius:12px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}'
       + '.irsp button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}.irsp button.on i{background:#fff!important}.irsp button.on{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 12px var(--c)}'
@@ -662,12 +663,15 @@
       const endTag = ends2 ? `<small class="en">${esc(evx(lang, 'endN', { n: eN + 1 }))}</small>` : '';
       const evTag = wall ? it('ru.wall') : pro ? it('ru.pro') : ev ? sizeName(kind, lang) : '';
       const sub = narrow ? `${endTag}<span class="fl"><b>${k}</b><small>/${PER}</small></span>` : `${endTag}<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${PER}</small></span>${evTag ? `<small class="ru">${esc(evTag)}</small>` : ''}`;
-      const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
+      const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${phr(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
       ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
       windUI(); spSync();
     }
     const say = m => { msg = m || ''; hud(); };
+    // (2026-12-09 ユーザー「石の説明：折り返しが自然になるように」): a line of words wraps only between its phrases — each clause up to
+    // 、。，：! etc. kept whole as an inline block (a clause longer than the line still wraps inside), the lines balanced
+    function phr(m) { return String(m).split(/(?<=[、。，．！？：；,!?:;])/).filter(c => c.trim()).map(c => (/^\s/.test(c) ? ' ' : '') + `<span class="irph">${esc(c.trim())}</span>`).join(''); }
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
