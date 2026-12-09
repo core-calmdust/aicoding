@@ -25,7 +25,7 @@
    (agon/tools/gen_art_lux.py: img/3d-<look>-c|n|r.webp, the sides 3d-<look>-s|sn|sr.webp)
    Sets: 'bone' (bone / ebony, the Victorian board's), 'folk' (milk paint, the folk board's), and with faces from
    agon/tools/gen_art_lux_pc.py (img/3p-<set>-<1|2>-<g|q>-c|n|r.webp): 'onyx' (white / black onyx, a pietra dura flower, gold
-   crowns), 'steel' (modern, the slate board's: White brushed brass, Black blackened steel, spun faces; the queens an inlaid hexagon of
+   crowns), 'steel' (modern, the slate board's: White stainless steel, Black blackened steel, spun faces; the queens an inlaid hexagon of
    the other metal; it replaced the Tunbridge mosaic set, 2026-12-10), 'boulle' (White brass with a red-shell fleuron,
    Black red shell with a brass fleuron: the two panels of one cut; brass crowns), 'enamel' (oyster / midnight-blue guilloché enamel in gold, seed pearls, gold crowns)
    Registers into Table3D:
@@ -292,7 +292,7 @@
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
-    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=7', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=9', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
     return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
   // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
@@ -329,7 +329,7 @@
       const BODY = {
         onyx: () => phys(L1 ? { map: bandTex('agOnyx1', [236, 231, 220], [250, 247, 240], .8), color: 0xffffff, roughness: .12, metalness: 0, clearcoat: .8, clearcoatRoughness: .06, envMapIntensity: 1.1 }
           : { map: bandTex('agOnyx2', [10, 10, 12], [34, 32, 38], .8), color: 0xffffff, roughness: .1, metalness: 0, clearcoat: .9, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
-        steel: () => phys(L1 ? { color: '#c9a456', roughness: .3, metalness: 1, envMapIntensity: 1.2 } : { color: '#3b3f44', roughness: .32, metalness: 1, envMapIntensity: 1.15 }),
+        steel: () => phys(L1 ? { color: '#d3d7db', roughness: .28, metalness: 1, envMapIntensity: 1.2 } : { color: '#2c2f33', roughness: .32, metalness: 1, envMapIntensity: 1.15 }),
         boulle: () => phys(L1 ? { color: '#dcb760', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { map: shellTex('agShell'), color: 0xffffff, roughness: .32, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .95 }),
         enamel: () => phys({ color: '#e4c072', roughness: .2, metalness: 1, envMapIntensity: 1.3 }),
       };

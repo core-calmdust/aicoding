@@ -4,8 +4,8 @@
   g: the guard's face disc (the tile's inscribed circle = the face's edge); q: the queen's hexagonal top (pointy-top, the tile's
   height = its corner-to-corner size). 1 = White (the light side), 2 = Black.
   onyx    white / black onyx, a gold ring and a pietra dura flower (carnelian petals, green jasper leaves, a Siena heart)
-  steel   modern, abstract, for the slate board: White brass, Black blackened steel, faces composed of planes in different finishes
-          with a piece of the other metal let in (guards: a diagonal split and an off-centre disc; queens: an isometric cube of
+  steel   modern, abstract, for the slate board: White stainless steel (silver), Black blackened steel, faces composed of planes in different finishes
+          (guards: a diagonal split into polished and brushed; queens: an isometric cube of
           three planes). (It replaced the Tunbridge mosaic set, 2026-12-10.)
   boulle  Boulle work: White brass with a red-shell fleuron, Black red shell with a brass fleuron (one cut, two panels)
   enamel  oyster-white / midnight-blue enamel over a guilloché sunburst, gold wires; seed pearls round the queens"""
@@ -113,15 +113,14 @@ def tess(lab_fn, t, ground):
 
 
 def set_steel(light, queen):
-    """modern, abstract (2026-12-10): faces composed of planes of one metal in different finishes, with a piece of the other
-    metal let in. Guards: the disc cut by an off-centre diagonal into a polished and a straight-brushed plane, an off-centre
-    inlaid disc of the other metal and an open engraved arc round it. Queens: the hexagon split from its centre to three
-    alternate corners into three planes — polished, brushed, matte — an isometric cube, with a small disc of the other metal
-    at the centre. Polished chamfer at the rim."""
+    """modern, abstract (2026-12-10): faces composed of planes of one metal in different finishes. Guards: the disc cut by
+    an off-centre diagonal into a polished and a straight-brushed plane. Queens: the hexagon split from its centre to three
+    alternate corners into three planes — polished, brushed, matte — an isometric cube. Polished chamfer at the rim.
+    (The inlaid discs of the other metal were taken off at the user's word.)"""
     GA.seed(940 + light * 2 + queen)
     u, v = X / (NP / 2), Y / (NP / 2)
     r = RR if not queen else (1 - HSD / .866)
-    brass = lambda t: mix(C('#9a7632'), C('#f0d48c'), np.clip(t, 0, 1))
+    brass = lambda t: mix(C('#7e848b'), C('#eef0f2'), np.clip(t, 0, 1))     # (2026-12-10: stainless silver, not brass)
     steel = lambda t: mix(C('#101214'), C('#565d64'), np.clip(t, 0, 1))
     base, other = (brass, steel) if light else (steel, brass)
     def brushed(ang, s0):
@@ -141,14 +140,6 @@ def set_steel(light, queen):
         alb = mix(base(.48 + .08 * n), base(.78 + .012 * nz(30)), pol)
         rough = (.34 + .05 * n) * (1 - pol) + .1 * pol
         seam = smooth(.009, .003, np.abs(side)); alb = mix(alb, base(.12), seam * .8); h -= seam * .8
-        # the inlaid disc of the other metal, off-centre on the polished side, and an open arc round it
-        dc = np.hypot(u + .3, v + .26)
-        ins = aa(.2 - dc, .008)
-        alb = mix(alb, other(.62 + .06 * nz(3)), ins); rough = rough * (1 - ins) + .22 * ins; h += ins * .3
-        ring = smooth(.008, .003, np.abs(dc - .2)); alb = mix(alb, C('#0a0a0b'), ring * .7); h -= ring * .6
-        aang = np.arctan2(v + .26, u + .3)
-        arc = smooth(.008, .003, np.abs(dc - .36)) * ((aang > .2) & (aang < 2.6))
-        alb = mix(alb, base(.12), arc * .8); h -= arc * .7
     else:
         # three planes from the centre to alternate corners (pointy-top hexagon: corners at -90°, 30°, 150°)
         a_ = (np.degrees(np.arctan2(v, u)) + 90) % 360
@@ -161,10 +152,6 @@ def set_steel(light, queen):
             dd = np.abs(((a_ - ed + 180) % 360) - 180)
             ln = smooth(.012, .004, np.radians(dd) * np.hypot(u, v)) * (np.radians(dd) < 1.0)
             alb = mix(alb, base(.1), ln * .8); h -= ln * .7
-        dc = np.hypot(u, v)
-        ins = aa(.16 - dc, .008)
-        alb = mix(alb, other(.7), ins); rough = rough * (1 - ins) + .15 * ins; h += ins * .4
-        ring = smooth(.008, .003, np.abs(dc - .16)); alb = mix(alb, C('#0a0a0b'), ring * .7); h -= ring * .6
     cham = smooth(.9, .95, r)
     alb = mix(alb, base(.95), cham); rough = rough * (1 - cham) + .08 * cham
     return alb, h, rough, metal
