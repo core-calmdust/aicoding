@@ -6,7 +6,7 @@
    app.js calls AtlasMap.render(section, ctx) whenever the tab is shown or the language changes. */
 (function () {
   'use strict';
-  const V = 24;
+  const V = 25;
   const UI = {
     ja: { more: 'もっと読む', less: '閉じる', hist: 'ヒストリア', title: '地図', sub: '世界のどこで生まれたゲーム？ ピンをタップすると、そのゲームの旅をたどれます。', all: 'すべて', asia: 'アジア', europe: 'ヨーロッパ', mea: '中東・アフリカ', americas: 'アメリカ', play: '遊ぶ', born: '発祥', era: '年代', route: 'ゲームの旅', hint: 'ドラッグで移動・ホイール／ピンチで拡大・矢印キーで選択', pick: 'ピンを選ぶと、ここにゲームの物語が出ます', reset: '全体を表示', n: '{n}タイトル', load: '地図をひらいています…' },
     en: { more: 'Read more', less: 'Show less', hist: 'Historia', title: 'Atlas', sub: 'Where in the world was each game born? Tap a pin to follow its journey.', all: 'All', asia: 'Asia', europe: 'Europe', mea: 'Middle East & Africa', americas: 'Americas', play: 'Play', born: 'Born in', era: 'Era', route: 'Its journey', hint: 'Drag to move · wheel / pinch to zoom · arrow keys to pick', pick: 'Pick a pin to read the story of that game', reset: 'Whole world', n: '{n} games', load: 'Unfolding the map…' },
@@ -233,8 +233,9 @@
       ${hasH(g.id) ? `<button type="button" class="amhist" style="--c:${g.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/></svg>${esc(u('hist'))}</button>` : ''}</div>`;
     el.info.querySelector('.amplay').onclick = () => { const im = [...el.info.querySelectorAll('.amart img')].find(i => i.offsetParent); ctx.open(g.id, im); };
     const hb = el.info.querySelector('.amhist'); if (hb) hb.onclick = () => window.Historia.open(g.id);   // (opens the board view first, then the history over it)
-    { const M = window.AtlasMuseum, sid = M && M.readOf && M.readOf(g.id), acts = el.info.querySelector('.amacts');   // (2026-11-24 ユーザー: 読み物とのつながり)
-      if (sid && acts && host.closest('#pg-museum')) { acts.insertAdjacentHTML('beforeend', `<button type="button" class="amhist amread" style="--c:${g.color}">${READ_SVG}${esc(M.rname('read'))}</button>`); acts.querySelector('.amread').onclick = () => M.openItem('read', sid); }
+    { const M = window.AtlasMuseum, rn = M && M.readList ? M.readList(g.id).length : 0, acts = el.info.querySelector('.amacts');   // (2026-11-24 ユーザー: 読み物とのつながり)
+      // (2026-12-09 ユーザー: 特定の記事ではなく、記事のゲームで絞った一覧に — 絵画と同じ) the stories room filtered to this game, with how many there are
+      if (rn && acts && host.closest('#pg-museum')) { acts.insertAdjacentHTML('beforeend', `<button type="button" class="amhist amread" aria-label="${esc(M.rname('read') + ' ' + rn)}" style="--c:${g.color}">${READ_SVG}<span>${esc(M.rname('read'))}</span><em>${rn}</em></button>`); acts.querySelector('.amread').onclick = () => M.openRead(g.id); }
       // (2026-11-27 ユーザー: このゲームが描かれた作品へ) the paintings room, filtered to this game — only when at least one work shows it
       if (M && M.paintOf && acts && host.closest('#pg-museum')) { const gid = g.id; M.paintOf(gid).then(n => { if (!n || sel !== gid || !acts.isConnected || acts.querySelector('.ampaint')) return;
         acts.insertAdjacentHTML('beforeend', `<button type="button" class="amhist ampaint" title="${esc(M.rname('paint'))}" aria-label="${esc(M.rname('paint') + ' ' + n)}" style="--c:${g.color}">${PAINT_SVG}<span>${esc(M.rname('paintP'))}</span><em>${n}</em></button>`); acts.querySelector('.ampaint').onclick = () => M.openPaint(gid); }); } }

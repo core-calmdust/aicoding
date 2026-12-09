@@ -1231,6 +1231,7 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 @media (max-width:819px){.mxx .mxabout{grid-template-columns:minmax(0,1fr)}.mxx .mxabout dl{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:8px;padding:10px 0 0;border:0;border-top:2px solid var(--line)}}
 /* (2026-11-27 ユーザー: 描かれたゲームのレイアウトが崩れている) the three pull-downs (地域・ゲーム・時代) on a phone: thirds of one line, no sideways scroll */
 @media (max-width:819px){.mupg-ex.ptreg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;-webkit-mask:none;mask:none}
+  .mupg-ex.ptreg.rdreg{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ptreg .ptdd{position:relative;max-width:none;min-width:0;flex-direction:column;justify-content:center;align-items:flex-start;gap:0;padding:4px 24px 5px 12px;border-radius:14px;min-height:44px;text-align:start}
   .ptreg .ptdd .ptddk{font-size:12px;line-height:1.2}.ptreg .ptdd b{font-size:13px;line-height:1.25;white-space:normal;overflow:visible;overflow-wrap:anywhere}
   .ptreg .ptdd svg{position:absolute;inset-inline-end:7px;top:50%;margin-top:-7px;width:14px;height:14px}}

@@ -2981,19 +2981,41 @@
   }
 
   /* ---------- the shelf: the stamp card and the stories ---------- */
+  // (2026-12-09 ユーザー: 地図→読み物は、記事のゲームで絞った一覧に — 絵画と同じ) a story's games: its cover's and its links' (the first is its own);
+  // the shelf filters by region and by game with the paintings' pull-downs (AtlasMuseum.dd), and the map and the tree open it on one game
+  const LS = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, SS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let gsel = LS('atlas-read-game', 'all');
+  const gamesOf = s => [...new Set([s.cover && s.cover.g, ...(s.links || []).map(L => L.g)].filter(Boolean))];
+  const gLabel = id => { const g = ((ctx && ctx.games) || []).find(q => q.id === id); if (g && ctx.gname) return ctx.gname(g); const s = STORIES.find(x => x.cover && x.cover.g === id); return (s && st(s.id).game) || id; };
+  const countOf = g => STORIES.filter(s => gamesOf(s).includes(g)).length;
+  function showGame(g) { gsel = countOf(g) ? g : 'all'; region = 'all'; SS('atlas-read-game', gsel); SS('atlas-read-region', 'all'); cur = null; if (host && host.isConnected && ctx) shelf(); }
+  const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function shelf() {
-    cur = null; const S = stamps(), n = STORIES.filter(s => S[s.id]).length;
-    // (2026-11-24 ユーザー: 地域別で) the map's regions as chips; a chosen region keeps only its stories (the numbers stay the stories' own)
+    cur = null; const S = stamps(), M = window.AtlasMuseum;
+    if (M && M.ddShut) M.ddShut();
+    // (2026-11-24 ユーザー: 地域別で) the map's regions; a chosen region or game keeps only its stories (the numbers stay the stories' own)
     const RG = ['all', ...((window.AtlasMap && AtlasMap.REG) || ['all', 'asia', 'europe', 'mea', 'americas']).filter(k => k !== 'all')], rl = k => window.AtlasMap && AtlasMap.label ? AtlasMap.label(k, lang) : k;
-    const cnt = k => STORIES.filter(s => k === 'all' || s.region === k).length;
+    const fit = (s, o) => (o.r === 'all' || s.region === o.r) && (o.g === 'all' || gamesOf(s).includes(o.g));
+    if (gsel !== 'all' && !countOf(gsel)) gsel = 'all';
+    const sel = { r: region, g: gsel }, n = o => STORIES.filter(s => fit(s, Object.assign({}, sel, o))).length;
+    if (region !== 'all' && !n({ r: region })) region = sel.r = 'all';
+    // the games, the most written-about first; with one game chosen, its own stories come first
+    const gc = {}; STORIES.forEach(s => gamesOf(s).forEach(g => gc[g] = (gc[g] || 0) + 1));
+    const GL = Object.keys(gc).sort((a, b) => gc[b] - gc[a] || gLabel(a).localeCompare(gLabel(b)));
+    let L = STORIES.filter(s => fit(s, sel)); if (gsel !== 'all') L = [...L.filter(s => gamesOf(s)[0] === gsel), ...L.filter(s => gamesOf(s)[0] !== gsel)];
+    const allL = rl('all'), ddb = (k, lb, v, vl) => `<button type="button" class="chip cat ptdd" data-dd="${k}" aria-haspopup="listbox" aria-expanded="false" aria-pressed="${v !== 'all'}"><span class="ptddk">${esc(lb)}</span><b>${esc(vl)}</b>${CHEV}</button>`;
     host.innerHTML = `<div class="rdx"><p class="chlead">${esc(fmt(u('lead'), { n: STORIES.length }))}</p>
-      <div class="chips cats rdreg" role="group">${RG.filter(k => cnt(k)).map(k => `<button type="button" class="chip cat" data-reg="${k}" aria-pressed="${k === region}">${esc(rl(k))}<em>${cnt(k)}</em></button>`).join('')}</div>
-      <div class="rdlist">${STORIES.filter(s => region === 'all' || s.region === region).map(s => { const i = STORIES.indexOf(s), x = st(s.id);
+      <div class="chips cats ptreg rdreg" role="group">${ddb('r', u('region'), region, region === 'all' ? allL : rl(region))}${ddb('g', u('game'), gsel, gsel === 'all' ? allL : gLabel(gsel))}</div>
+      <div class="rdlist">${L.map(s => { const i = STORIES.indexOf(s), x = st(s.id);
         return `<button type="button" class="rdc" data-s="${s.id}" style="--c:${s.color}"><span class="rdci${ga(s.cover)}"><img src="${src(s.cover)}" alt="" loading="lazy"></span>
           <span class="rdct2"><em>${esc(fmt(u('no'), { n: i + 1 }))} · ${esc(fmt(u('mins'), { n: mins(s) }))}${S[s.id] ? ` · <b class="rdok">✓ ${esc(u('stamped'))}</b>` : ''}</em><b>${esc(x.title)}</b><small>${esc(x.lead)}</small></span></button>`; }).join('')}</div></div>`;
     host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => story(b.dataset.s, true));
-    host.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { region = b.dataset.reg; try { localStorage.setItem('atlas-read-region', region); } catch (e) {} shelf(); const c = host.querySelector(`[data-reg="${region}"]`); if (c) c.focus(); });
-    if (window.AtlasMuseum && AtlasMuseum.pager) AtlasMuseum.pager(host.querySelector('.rdlist'), 'read' + (region === 'all' ? '' : '-' + region), { rows: { pc: 3, phone: 6 }, extra: host.querySelector('.rdreg') });
+    const chips = host.querySelector('.rdreg'), re = k => { shelf(); requestAnimationFrame(() => { const c = host.querySelector(`.rdreg [data-dd="${k}"]`); if (c) c.focus({ preventScroll: true }); }); };
+    if (M && M.dd) {
+      chips.querySelector('[data-dd="r"]').onclick = e => M.dd(e.currentTarget, RG.filter(k => k === 'all' || n({ r: k }) || k === region).map(k => [k, k === 'all' ? allL : rl(k), n({ r: k })]), region, k => { region = k; SS('atlas-read-region', k); re('r'); });
+      chips.querySelector('[data-dd="g"]').onclick = e => M.dd(e.currentTarget, [['all', allL, n({ g: 'all' })], ...GL.map(g => [g, gLabel(g), n({ g })])], gsel, k => { gsel = k; SS('atlas-read-game', k); re('g'); });
+    }
+    if (M && M.pager) M.pager(host.querySelector('.rdlist'), ['read', region, gsel].filter((x, i) => !i || x !== 'all').join('-'), { rows: { pc: 3, phone: 6 }, extra: chips });
   }
 
   /* ---------- a story ---------- */
@@ -3089,5 +3111,5 @@
     if (host !== box) { host = box; cur = null; }
     if (cur) story(cur.id, false); else shelf();
   }
-  window.AtlasRead = { render, STORIES, V, load: id => need(id), open: id => story(id, true), show: id => story(id, false).then(top), showShelf: () => { shelf(); top(); }, current: () => (host && host.querySelector('.rda') && cur ? cur.id : null), _stamps: stamps };
+  window.AtlasRead = { render, STORIES, V, load: id => need(id), open: id => story(id, true), show: id => story(id, false).then(top), showShelf: () => { shelf(); top(); }, countOf, showGame, current: () => (host && host.querySelector('.rda') && cur ? cur.id : null), _stamps: stamps };
 })();

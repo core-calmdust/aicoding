@@ -344,32 +344,8 @@
   const gName = g => g === '@chance' ? u('room_chance') : (() => { const q = (ctx.games || []).find(x => x.id === g); return q && ctx.gname ? ctx.gname(q) : g; })();
   const allL = () => window.AtlasMap && AtlasMap.label ? AtlasMap.label('all', lang) : 'All';
   const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  let ddl = null;
-  function shutDD(back) { if (!ddl) return; const b = ddl._b; ddl.remove(); ddl = null; removeEventListener('pointerdown', outDD, true); removeEventListener('resize', shutDD); removeEventListener('scroll', onScr, true);
-    if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); } }
-  const outDD = e => { if (ddl && !ddl.contains(e.target) && e.target !== ddl._b && !ddl._b.contains(e.target)) shutDD(); };
-  const onScr = e => { if (ddl && !ddl.contains(e.target)) shutDD(); };
-  // the portal's pull-down (no system <select>): a chip that shows the choice; its list floats under it (on a phone held upright, a sheet at the bottom)
-  function openDD(b, items, cur, pick) {
-    if (ddl && ddl._b === b) { shutDD(true); return; } shutDD();
-    const l = document.createElement('div'); l.className = 'ptddl'; l.setAttribute('role', 'listbox'); l._b = b; ddl = l;
-    l.innerHTML = items.map(([k, nm, n]) => `<button type="button" role="option" data-k="${esc(k)}" aria-selected="${k === cur}"${n ? '' : ' disabled'}><span>${esc(nm)}</span><em>${n}</em></button>`).join('');
-    document.body.appendChild(l); b.setAttribute('aria-expanded', 'true');
-    const sheet = matchMedia('(max-width:640px)').matches; l.classList.toggle('sheet', sheet); const r = b.getBoundingClientRect();
-    // the floor: the page's own bars along the bottom (the news line, the phone's tab bar) — the list stops above them
-    let fl = innerHeight; for (const e of document.elementsFromPoint(Math.min(innerWidth - 10, Math.max(10, r.left + 20)), innerHeight - 3)) { if (l.contains(e)) continue; const ps = getComputedStyle(e).position; if (ps === 'fixed' || ps === 'sticky') fl = Math.min(fl, e.getBoundingClientRect().top); }
-    if (fl < innerHeight / 2) fl = innerHeight;
-    if (sheet) { l.style.bottom = (innerHeight - fl + 8) + 'px'; l.style.maxHeight = Math.min(520, (fl - 16) * .75) + 'px'; }
-    else { const w = l.offsetWidth, rtl = getComputedStyle(b).direction === 'rtl';
-      let x = rtl ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8)); const below = fl - r.bottom - 12, above = r.top - 12;
-      if (below >= Math.min(l.scrollHeight, 220) || below >= above) { l.style.top = (r.bottom + 6) + 'px'; l.style.maxHeight = Math.max(160, below) + 'px'; } else { l.style.bottom = (innerHeight - r.top + 6) + 'px'; l.style.maxHeight = Math.max(160, above) + 'px'; }
-      l.style.left = x + 'px'; }
-    l.onclick = e => { const o = e.target.closest('button[data-k]'); if (!o || o.disabled) return; shutDD(true); pick(o.dataset.k); };
-    l.onkeydown = e => { const os = [...l.querySelectorAll('button:not([disabled])')], i = os.indexOf(document.activeElement);
-      if (e.key === 'Escape') { e.preventDefault(); shutDD(true); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); } };
-    setTimeout(() => { addEventListener('pointerdown', outDD, true); addEventListener('resize', shutDD); addEventListener('scroll', onScr, true); }, 0);
-    const on = l.querySelector('[aria-selected=true]') || l.querySelector('button:not([disabled])'); if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest' }); }
-  }
+  // (the pull-down itself is the museum's, shared with the stories room: AtlasMuseum.dd / ddShut)
+  const openDD = (b, items, cur, pick) => AtlasMuseum.dd(b, items, cur, pick), shutDD = back => AtlasMuseum.ddShut(back);
   function wall() {
     el.lead.textContent = u('lead'); shutDD();
     const RG = ((window.AtlasMap && AtlasMap.REG) || ['all', 'asia', 'europe', 'mea', 'americas']), rl = k => window.AtlasMap && AtlasMap.label ? AtlasMap.label(k, lang) : k;

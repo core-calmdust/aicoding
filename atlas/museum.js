@@ -35,7 +35,7 @@
   // the rooms, in order. src: scripts loaded the first time the room opens; ready(): the room's code is there
   const ROOMS = [
     { id: 'map', ready: () => !!window.AtlasMap, render: (el, c) => AtlasMap.render(el, c) },
-    { id: 'tree', src: ['museum/tree.js?v=14'], ready: () => !!window.AtlasTree, render: (el, c) => AtlasTree.render(el, c) },
+    { id: 'tree', src: ['museum/tree.js?v=15'], ready: () => !!window.AtlasTree, render: (el, c) => AtlasTree.render(el, c) },
     { id: 'gallery', src: ['museum/gallery.js?v=155'], ready: () => !!window.AtlasGallery, render: (el, c) => AtlasGallery.render(el, c) },
     { id: 'paint', src: () => ['museum/paint-i18n/en.js?v=' + PAINT_I18N_V, ...(rl() !== 'en' ? [`museum/paint-i18n/${rl()}.js?v=${PAINT_I18N_V}`] : []), PAINT_JS], ready: () => !!(window.AtlasPaint && window.MUSEUM_PAINT_T && MUSEUM_PAINT_T.en && MUSEUM_PAINT_T[rl()]), render: (el, c) => AtlasPaint.render(el, c) },   // (per language, like the stories)
     // (2026-11-24 audit pageKB) the stories' text in one file per language (museum/read-i18n/<lang>.js, made by tools/museum-read-split.js from
@@ -43,12 +43,12 @@
     // (2026-11-24 audit textKB) one file only: tools/museum-read-split.js fills each language's file with English for anything it lacks
     // (2026-11-24 audit textKB, per screen) that file is now the shelf's index only; each story's text is museum/read-i18n/<lang>/<id>.js, which
     // read.js loads when the story opens (with ?v=READ_I18N_V, read as AtlasMuseum.readV)
-    { id: 'read', src: () => [`museum/read-i18n/${rl()}.js?v=${READ_I18N_V}`, 'museum/read.js?v=121'], ready: () => !!(window.AtlasRead && window.MUSEUM_READ_T && MUSEUM_READ_T[rl()]), render: (el, c) => AtlasRead.render(el, c) },
+    { id: 'read', src: () => [`museum/read-i18n/${rl()}.js?v=${READ_I18N_V}`, 'museum/read.js?v=122'], ready: () => !!(window.AtlasRead && window.MUSEUM_READ_T && MUSEUM_READ_T[rl()]), render: (el, c) => AtlasRead.render(el, c) },
     // (2026-11-27 ユーザー: 名局・名勝負の部屋) the great games: one file per language like the paintings (museum/match-i18n/<lang>.js, English filled in)
     { id: 'match', src: () => [`museum/match-i18n/${rl()}.js?v=${MATCH_I18N_V}`, 'museum/match.js?v=212'], ready: () => !!(window.AtlasMatch && window.MUSEUM_MATCH_T && MUSEUM_MATCH_T[rl()]), render: (el, c) => AtlasMatch.render(el, c) },
     { id: 'chance', src: () => ['museum/chance-i18n/en.js?v=' + CHANCE_I18N_V, ...(rl() !== 'en' ? [`museum/chance-i18n/${rl()}.js?v=${CHANCE_I18N_V}`] : []), 'museum/chance.js?v=8'], ready: () => !!(window.AtlasChance && window.MUSEUM_CHANCE_T && MUSEUM_CHANCE_T.en && MUSEUM_CHANCE_T[rl()]), render: (el, c) => AtlasChance.render(el, c) },   // (per language)
   ];
-  const READ_I18N_V = 81, PAINT_I18N_V = 84, PAINT_JS = 'museum/paint.js?v=96', CHANCE_I18N_V = 1, MATCH_I18N_V = 201, READ_LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'], rl = () => { const l = (ctx && ctx.lang) || lang; return READ_LANGS.includes(l) ? l : 'en'; };
+  const READ_I18N_V = 82, PAINT_I18N_V = 84, PAINT_JS = 'museum/paint.js?v=97', CHANCE_I18N_V = 1, MATCH_I18N_V = 201, READ_LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'], rl = () => { const l = (ctx && ctx.lang) || lang; return READ_LANGS.includes(l) ? l : 'en'; };
   const KEY = 'atlas-museum-room';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const loaded = {};
@@ -146,11 +146,13 @@
     C[r] = items; try { localStorage.setItem(CK, JSON.stringify(C)); } catch (e) {}
     if (el.pass && el.pass.classList.contains('on')) passPanel();
   }
-  // (2026-11-24 ユーザー: 地図や系統樹とのつながり) the game a story is about → the story (keep in step with read.js STORIES' first link)
-  const READ_OF = { ur: 'ur', senet: 'senet', latrunculi: 'latrunculi', foxgeese: 'foxgeese', patolli: 'patolli', backgammon: 'backgammon', go: 'go', shogi: 'shogi',
-    chess: 'queen', tafl: 'tafl', ludo: 'pachisi', checkers: 'draughts', reversi: 'reversi', mancala: 'mancala', morris: 'morris', xiangqi: 'xiangqi', hex: 'hex',
-    amazons: 'amazons', konane: 'konane', peg: 'peg', fanorona: 'fanorona', janggi: 'janggi', gomoku: 'gomoku', carrom: 'carrom', crokinole: 'crokinole', ugolki: 'ugolki', agon: 'agon', connect4: 'dots', dots: 'dots', hitblow: 'hitblow', botao: 'botao', hockey: 'hockey', solitaire: 'solitaire', sudoku: 'sudoku', shanghai: 'shanghai', samegame: 'samegame' };
-  const readOf = g => READ_OF[g] || null;
+  // (2026-11-24 ユーザー: 地図や系統樹とのつながり) the game → its stories (cover and links, the game's own stories first), made from read.js
+  // STORIES by tools/museum-read-games.js (CI checks it) so the map and the tree can count them without loading read.js
+  const READ_G = {"agon":"agon","alquerque":"draughts fanorona hunt alfonso","amazons":"amazons nim","backgammon":"zeno sugoroku goose backgammon bans tales dice domino gifts travel rulebooks lacquer alfonso petteia baghdad homoludens","blackjack":"solitaire cards","botao":"botao hockey","carrom":"carrom touhu crokinole botao","checkers":"draughts loa konane fanorona ugolki machines solved rithmo mutorere","chess":"queen lewis machines pieces kriegsspiel chessfamily gifts clock clubs travel rulebooks rithmo blindfold alfonso women baghdad homoludens xiangqi amazons janggi tales notation ratings problems","connect4":"gomoku dots machines threerow solved","crokinole":"crokinole carrom hockey touhu","dots":"dots nim seabattle hitblow","fanorona":"fanorona","foxgeese":"foxgeese hunt peg","go":"go gocraft ratings lacquer sunjang gowest amazons loa gomoku machines tales clock notation clubs rulebooks blindfold women problems","gomoku":"gomoku hex dots threerow gocraft solved gowest","hex":"hex solved agon nim","hitblow":"hitblow sudoku seabattle","hockey":"hockey crokinole botao touhu","jailbreak":"samegame puzzles","janggi":"janggi xiangqi kriegsspiel koma sunjang","konane":"konane mutorere peg","latrunculi":"latrunculi seega petteia graffiti tombs reconstruct","loa":"loa","ludo":"pachisi moksha yut patolli carrom mehen hounds dice homoludens","mahjong":"mahjong","mancala":"mancala graffiti","morris":"morris graffiti threerow gifts travel alfonso","patolli":"patolli bowlgame bans","peg":"peg puzzles foxgeese konane ugolki","poker":"cards solitaire","reversi":"reversi gocraft","samegame":"samegame","senet":"senet mehen hounds tombs reconstruct moksha dice yut seega","shanghai":"shanghai domino mahjong samegame","shogi":"shogi koma notation bigshogi problems pieces chessfamily clock ratings clubs rulebooks lacquer blindfold women","solitaire":"solitaire shanghai cards bans","speedsudoku":"sudoku","sudoku":"sudoku hitblow shanghai puzzles","tafl":"tafl foxgeese latrunculi reconstruct","ugolki":"ugolki agon","ur":"ur tombs reconstruct mehen hounds dice yut","xiangqi":"xiangqi janggi mahjong kriegsspiel chessfamily koma clubs"};
+  const readList = g => (READ_G[g] ? READ_G[g].split(' ') : []), readOf = g => readList(g)[0] || null;
+  // (2026-12-09 ユーザー: 地図→読み物は特定記事ではなく、記事のゲームで絞った一覧に — 絵画と同じ) the stories room, filtered to this game
+  const openRead = g => { try { localStorage.setItem('atlas-read-game', g); localStorage.setItem('atlas-read-region', 'all'); } catch (e) {}
+    if (window.AtlasRead && AtlasRead.showGame) AtlasRead.showGame(g); open('read', true); };
   // (2026-11-27 ユーザー: ゲームから「描かれた作品」へ) how many works show a game (paint.js alone is enough to count) · the wall with only them
   const paintOf = g => load(PAINT_JS).then(() => (window.AtlasPaint && AtlasPaint.countOf ? AtlasPaint.countOf(g) : 0));
   const openPaint = g => { try { localStorage.setItem('atlas-paint-game', g); localStorage.setItem('atlas-paint-era', 'all'); localStorage.setItem('atlas-paint-region', 'all'); } catch (e) {}
@@ -336,5 +338,32 @@
     if (!f.length) return; const i = f.indexOf(document.activeElement);
     if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1)].focus(); }
   }, true);
-  window.AtlasMuseum = { restore, render, room: () => room, ROOMS, V, readV: READ_I18N_V, goEx, go: r => open(r, true), mark, prog, pager, catalog, tabKeys, rove, readOf, paintOf, openPaint, rname, openItem, pickIn };
+  // (2026-11-27, paint.js → here 2026-12-09) the rooms' pull-down: the paintings' and the stories' filters
+  let ddl = null;
+  function shutDD(back) { if (!ddl) return; const b = ddl._b; ddl.remove(); ddl = null; removeEventListener('pointerdown', outDD, true); removeEventListener('resize', shutDD); removeEventListener('scroll', onScr, true);
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); } }
+  const outDD = e => { if (ddl && !ddl.contains(e.target) && e.target !== ddl._b && !ddl._b.contains(e.target)) shutDD(); };
+  const onScr = e => { if (ddl && !ddl.contains(e.target)) shutDD(); };
+  // the portal's pull-down (no system <select>): a chip that shows the choice; its list floats under it (on a phone held upright, a sheet at the bottom)
+  function openDD(b, items, cur, pick) {
+    if (ddl && ddl._b === b) { shutDD(true); return; } shutDD();
+    const l = document.createElement('div'); l.className = 'ptddl'; l.setAttribute('role', 'listbox'); l._b = b; ddl = l;
+    l.innerHTML = items.map(([k, nm, n]) => `<button type="button" role="option" data-k="${esc(k)}" aria-selected="${k === cur}"${n ? '' : ' disabled'}><span>${esc(nm)}</span><em>${n}</em></button>`).join('');
+    document.body.appendChild(l); b.setAttribute('aria-expanded', 'true');
+    const sheet = matchMedia('(max-width:640px)').matches; l.classList.toggle('sheet', sheet); const r = b.getBoundingClientRect();
+    // the floor: the page's own bars along the bottom (the news line, the phone's tab bar) — the list stops above them
+    let fl = innerHeight; for (const e of document.elementsFromPoint(Math.min(innerWidth - 10, Math.max(10, r.left + 20)), innerHeight - 3)) { if (l.contains(e)) continue; const ps = getComputedStyle(e).position; if (ps === 'fixed' || ps === 'sticky') fl = Math.min(fl, e.getBoundingClientRect().top); }
+    if (fl < innerHeight / 2) fl = innerHeight;
+    if (sheet) { l.style.bottom = (innerHeight - fl + 8) + 'px'; l.style.maxHeight = Math.min(520, (fl - 16) * .75) + 'px'; }
+    else { const w = l.offsetWidth, rtl = getComputedStyle(b).direction === 'rtl';
+      let x = rtl ? r.right - w : r.left; x = Math.max(8, Math.min(x, innerWidth - w - 8)); const below = fl - r.bottom - 12, above = r.top - 12;
+      if (below >= Math.min(l.scrollHeight, 220) || below >= above) { l.style.top = (r.bottom + 6) + 'px'; l.style.maxHeight = Math.max(160, below) + 'px'; } else { l.style.bottom = (innerHeight - r.top + 6) + 'px'; l.style.maxHeight = Math.max(160, above) + 'px'; }
+      l.style.left = x + 'px'; }
+    l.onclick = e => { const o = e.target.closest('button[data-k]'); if (!o || o.disabled) return; shutDD(true); pick(o.dataset.k); };
+    l.onkeydown = e => { const os = [...l.querySelectorAll('button:not([disabled])')], i = os.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); shutDD(true); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); } };
+    setTimeout(() => { addEventListener('pointerdown', outDD, true); addEventListener('resize', shutDD); addEventListener('scroll', onScr, true); }, 0);
+    const on = l.querySelector('[aria-selected=true]') || l.querySelector('button:not([disabled])'); if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest' }); }
+  }
+  window.AtlasMuseum = { restore, render, room: () => room, ROOMS, V, readV: READ_I18N_V, goEx, go: r => open(r, true), mark, prog, pager, catalog, tabKeys, rove, readOf, readList, openRead, paintOf, openPaint, dd: openDD, ddShut: shutDD, rname, openItem, pickIn };
 })();

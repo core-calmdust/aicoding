@@ -10,7 +10,7 @@
    a mouse can also drag the canvas. */
 (function () {
   'use strict';
-  const V = 7;
+  const V = 8;
   /* ---------- the families (lanes), top to bottom ---------- */
   const FAM = [
     { k: 'race', c: '#c27a2c', i: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/>' },
@@ -324,8 +324,9 @@
     el.info.querySelectorAll('.trc').forEach(b => b.onclick = () => { select(b.dataset.id); });
     const pb = el.info.querySelector('.amplay'); if (pb) pb.onclick = () => { if (g.ex) { ctx.goEx && ctx.goEx(g.ex); return; } const im = el.info.querySelector('.trhd .tra img'); ctx.open(g.id, im, n.play || null); };
     const hb = el.info.querySelector('.amhist'); if (hb) hb.onclick = () => window.Historia.open(g.id);
-    { const M = window.AtlasMuseum, sid = g && M && M.readOf && M.readOf(g.id), acts = el.info.querySelector('.tracts');   // (2026-11-24 ユーザー: 読み物とのつながり)
-      if (sid && acts) { acts.insertAdjacentHTML('beforeend', `<button type="button" class="amhist amread" style="--c:${g.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 13h6M9 16h4"/></svg>${esc(M.rname('read'))}</button>`); acts.querySelector('.amread').onclick = () => M.openItem('read', sid); } }
+    { const M = window.AtlasMuseum, rn = g && M && M.readList ? M.readList(g.id).length : 0, acts = el.info.querySelector('.tracts');   // (2026-11-24 ユーザー: 読み物とのつながり)
+      // (2026-12-09 ユーザー: 記事のゲームで絞った一覧に) the stories room filtered to this game, with how many there are
+      if (rn && acts) { acts.insertAdjacentHTML('beforeend', `<button type="button" class="amhist amread" aria-label="${esc(M.rname('read') + ' ' + rn)}" style="--c:${g.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 13h6M9 16h4"/></svg><span>${esc(M.rname('read'))}</span><em>${rn}</em></button>`); acts.querySelector('.amread').onclick = () => M.openRead(g.id); } }
   }
   function select(id, scroll = true) {
     sel = id; mark(); info();
