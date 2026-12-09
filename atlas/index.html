@@ -180,7 +180,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 (function () {
   var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : [/[?&]three=full\b/.test(location.search) ? 'vendor/three-r187.min.js?v=1' : 'vendor/three-r187-slim.min.js?v=2', 'vendor/three-compat.js?v=15'])
       .concat(['table3d.js?v=257', 'models/cardtables.js?v=6', 'icons3d.js?v=91', 'gacha3d.js?v=8']),
-    PLACES = 'tables3d.js?v=198', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
+    PLACES = 'tables3d.js?v=199', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
   var nC = 0;   // core files run so far (the loading bar: Atlas3DCore.count() → [run, all])
   function add(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { if (CORE.indexOf(src) >= 0) nC++; res(); }; document.head.appendChild(s); }); }
@@ -208,7 +208,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=825"></script>
+<script src="lazy.js?v=826"></script>
 <script src="progress.js?v=1"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles-core.js?v=1"></script>

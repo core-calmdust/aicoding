@@ -64,7 +64,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=2`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=3`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
@@ -187,7 +187,7 @@
     look = lookOk(look);
     const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk', old = look === 'folk' || look === 'victorian';
     const { topG, sideG, TH } = slabGeos(look), FH = SLAB[look][3];
-    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], boulle: [.9, .6, .08, 1.15], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
+    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], boulle: [.9, 1.0, .03, 1.35], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
     const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff },
       old ? { normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), envMapIntensity: folk ? .7 : 1.15 } : { normalScale: new TT.Vector2(TOP[look][0], TOP[look][0]), envMapIntensity: TOP[look][3], clearcoat: TOP[look][1], clearcoatRoughness: TOP[look][2] },
       folk || !old ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
