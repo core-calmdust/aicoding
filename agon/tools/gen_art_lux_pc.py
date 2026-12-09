@@ -168,7 +168,7 @@ def set_boulle(light, queen):
     cut = np.clip(np.abs(gaussian_filter(bm, 1.0) - bm) * 5, 0, 1)
     alb = mix(alb, C('#140804'), cut * .45)
     metal = np.clip(bm + pew, 0, 1) * .95
-    rough = .1 * (1 - metal) + (.3 + .05 * nz(3)) * metal + eng * .15
+    rough = .3 * (1 - metal) + (.3 + .05 * nz(3)) * metal + eng * .15     # the shell under a glassy clearcoat (models/agon.js)
     h = -eng * .8 - cut * .3
     return alb, h, rough, metal
 
