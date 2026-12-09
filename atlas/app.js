@@ -2246,7 +2246,7 @@
     S.hist.push({ id: R.id, t: Date.now(), lv: R.lv, or: R.or, s: sc, d: now - old, r: now, why, side: RTG[id].adj ? R.side : undefined, pl: pl ? pl.k : undefined, via: '3d' });
     if (S.hist.length > 100) S.hist = S.hist.slice(-100);
     rtSaveG(id, S, R.v); R.done = { old, now, d: now - old };
-    if (pl && pl.final && window.Placement) try { Placement.reveal(S, 'R ' + now); } catch (e) {}
+    if (pl && pl.final && window.Placement) try { Placement.reveal(S); } catch (e) {}
     return R.done;
   }
   const PLACE_JS = '../shared/placement.js?v=1l14';
