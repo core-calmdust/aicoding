@@ -62,6 +62,11 @@ html.classic #acts .ab.call,html.classic .da-b .ab.call{background:var(--sky)!im
 html.classic #acts .ab.skip,html.classic .da-b .ab.skip{background:#fff!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;border:2px solid var(--line)!important;box-shadow:0 4px 0 var(--line)!important}
 html.classic .chiPick{background:var(--paper)!important;border:2px solid var(--line)!important;border-radius:18px!important}
 html.classic .callout{color:var(--ink)!important}
+/* (2026-12-09, ユーザー「ツモとかのカタカナの文字色が暗色でみづらい」「あなた、などの文字色も」) this skin turns the gold (--gold, --gl2)
+   into the ink of the paper boxes; the cut-in band (ツモ・リーチ・ロン under the big word), the points panels after a hand and the yaku
+   tooltip stay dark glass over the felt, so there the gold of the dark UI comes back */
+html.classic :is(.cutin,.mvst,.yk-tip){--gold:#e8ce8c;--gold2:#b8954a;--gl:#e8ce8c;--gl2:#f7e7bd}
+html.classic .cutin .ci-kana{text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(0,0,0,.4)}
 html.classic .toast{background:var(--ink)!important;color:#fff!important;border-radius:99px!important;border:0!important}
 html.classic .khelp{background:var(--paper)!important;color:var(--ink)!important;border:2px solid var(--line)!important;border-radius:18px!important}
 html.classic .khelp *{color:var(--ink)!important}
