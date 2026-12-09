@@ -2144,7 +2144,7 @@
     const set = (el, a, b) => { el.innerHTML = `<b>${a}</b>${b ? `<small>${b}</small>` : ''}`; };
     // every tab the same (2026-11-10): red あそぶ = here on the 3D table · brown フル機能で遊ぶ · white 2Dで遊ぶ
     const online = m === 'rated' && $('bvRtOpp') && ($('bvRtOpp').value === 'online' || !RTG[bvGame.id]);
-    set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online ? t('bv.lsSub') : goSubOf(m) || t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)
+    set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online && !(Atlas3D[g.id] && Atlas3D[g.id].online) ? t('bv.lsSub') : online ? t('bv.tableSub') : goSubOf(m) || t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)   // (online on this 3D table — Online3D games: このまま3Dで, not フル機能の3D盤 — 2026-12-09 user 「レート戦も3Dで行う形だと思うのですが」)
     f.classList.toggle('psonl', online);
     const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id) && !(Atlas3D[g.id] && Atlas3D[g.id].lessonHtml)) || (online && !RTG[g.id]);   // (only in the full game: one フル機能で遊ぶ)
     // (2026-12-05 ユーザー：下のボタンは 3D → 2D・フル の順で固定) a tab played only in the full game keeps あそぶ in its place, greyed out
