@@ -401,7 +401,7 @@
       { const nn = q; nn.computeVertexNormals(); const N0 = nn.attributes.normal; if (N0.getY(0) < 0) { const I = nn.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } nn.computeVertexNormals(); } } return q;
     });
     const soil = M('soil', { map: soilTex(), color: '#ffffff', vertexColors: true, roughness: 1 });
-    const b = mesh(bed, soil); b.castShadow = false; g.add(b);
+    const b = mesh(bed, soil); g.add(b);   // (casts: over 2D準拠's floor the board floats)
     // rubble: little rough stones
     const rub = G('ltRub', () => { const q = new TT.IcosahedronGeometry(1, 0), P = q.attributes.position; for (let i = 0; i < P.count; i++) { const k = .75 + hash(P.getX(i) * 3 + P.getZ(i), P.getY(i)) * .5; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * .7, P.getZ(i) * k); } q.computeVertexNormals(); return q; });
     const rm = [M('rub1', { color: '#b8a888', roughness: .95, flatShading: true }), M('rub2', { color: '#8a7a62', roughness: .95, flatShading: true }), M('rub3', { color: '#d2c4a8', roughness: .95, flatShading: true })];

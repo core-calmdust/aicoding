@@ -318,7 +318,7 @@
       const pad = .25, W = (n + 2 * pad) * s;
       const tex = boardTex(rule, design);
       const cloth = new TT.Mesh(new TT.PlaneGeometry(W, W), mat('cloth' + design, () => phys({ map: tex, color: 0xffffff, roughness: .92, transparent: true, alphaTest: .4, side: TT.DoubleSide })));
-      cloth.rotation.x = -Math.PI / 2; cloth.position.y = .012; cloth.receiveShadow = true; base.add(cloth);
+      cloth.rotation.x = -Math.PI / 2; cloth.position.y = .012; cloth.receiveShadow = true; cloth.castShadow = true; base.add(cloth);   // (casts: over 2D準拠's floor the cloth floats, and its cross-shaped shadow holds the pieces' shadows)
       // a faint shadow under the cloth so it sits on the table
       const sh = X.contact ? X.contact(W * .48, .25) : null; if (sh) { sh.position.y = .002; base.add(sh); }
       top = .02;

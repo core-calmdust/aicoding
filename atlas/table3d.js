@@ -2417,6 +2417,16 @@
     Object.keys(prepared).forEach(id => { if (keepIds.includes(id)) return; const p = prepared[id]; delete prepared[id]; const c = p.g; dispose(c); freeBoard(c, [scene, cur, ...kept.map(e => e.c), ...Object.values(prepared).map(q => q.g)]); });
   }
   function take(id) { const p = prepared[id]; delete prepared[id]; return p && p.st === stamp() && p.fn === MODELS[id] ? p : null; }
+  /* a board's surfaces cast their shadow from both faces (2026-12-09 ユーザー：影がちゃんと落ちてない). three.js draws a one-sided
+     material's back faces into the shadow map, so a board made of top faces only (a printed cloth, hex tiles open underneath, a
+     plane of ice) let the sunlight straight through: under 2D準拠's floating board only the pieces' and trees' shadows reached the
+     floor, apart from the board and its outline. Both faces → the board throws its whole shadow and the pieces shade the board.
+     (A material that chose its own shadowSide keeps it.) */
+  function solidShadow(g) {
+    if (!g || g.userData.solidShadow) return; g.userData.solidShadow = true;
+    const DS = T().DoubleSide;
+    g.traverse(o => { if (!o.isMesh || !o.castShadow) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && (m.shadowSide === null || m.shadowSide === undefined)) m.shadowSide = DS; });
+  }
   function show(id, model, opts = {}) {
     if (!R) return null;
     // (soft = back from a game: the play framing stays until the camera's glide has left it — clearing it here made the camera
@@ -2438,6 +2448,7 @@
     if (opts.introFromCache) opts.intro = (pre && pre.extra) || (window.Icons3D && Icons3D.ICONS[id] ? Icons3D.ICONS[id]() : null);
     cur = null; if (!g) return null;
     try { solo(!!(MODELS[id] && MODELS[id].solo), MODELS[id] && MODELS[id].soloBg); } catch (e) {}
+    solidShadow(g);
     if (!model && !g.userData.merged) { g.userData.merged = true; try { mergeStatic(g); } catch (e) {} }   // the showcase boards are static: fewer draw calls (stones, pieces, bowls…)
     const c = new (T().Group)(); c.add(g); cur = c; if (!model) c.userData.showId = id; c.userData.st = stamp(); c.userData.gameId = id;
     if (tblInfo && tblInfo.onShow) try { tblInfo.onShow(id); } catch (e) {}
