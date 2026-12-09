@@ -671,7 +671,7 @@
   // main-thread work (≈0.3–0.6 s on a phone): it waits till nobody has touched / scrolled the page for PRE_QUIET ms, so it never lands
   // in the middle of a scroll or a tap
   var preT = 0, preIn = 0, preCtx = false;
-  var PRE_QUIET = 2500, PRE_PG = { games: 1, home: 1 };
+  var PRE_QUIET = 2500, PRE_PG = { games: 1 };   // (2026-12-10 ユーザー「スマホ：トップページのロードが重くなりました」: the home is left out again)
   ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'scroll', 'keydown'].forEach(ev => addEventListener(ev, () => { preIn = performance.now(); }, { passive: true, capture: true }));
   function preRoom(ms = 3000) {
     if (HOME_GL || glOK || /[?&]noprerm\b/.test(location.search)) return;
