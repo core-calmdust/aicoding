@@ -225,6 +225,7 @@
   document.querySelectorAll('#gsSeg button').forEach(b => b.onclick = () => { gsSet(b.dataset.v); if (b.dataset.v === 'gacha' && !busy) renderGacha(); window.scrollTo({ top: 0 }); });
   let muRoom = null, muEx = null;   // (muEx: an exhibit to open in the collection room, #museum/<id>)   // (#map / #tree: open the museum on that room)
   function go(k, push = true) {
+    olClose();
     const was = page;
     const toShop = k === 'shop'; if (toShop) k = 'gacha';
     if (k === 'map' || k === 'tree' || k === 'gallery') { muRoom = k; k = 'museum'; }
@@ -1972,7 +1973,9 @@
   /* ---------- online play on the table (3D-only games: atlas/online3d.js, 2026-11-16). The card asks the game's database once
      whether its rules are published (Online3D.probe): until then the option reads オンライン（準備中） and cannot be chosen. ---------- */
   const QS0 = new URLSearchParams(location.search), OL3S = {};
-  let ol3Linked = false, olMatch = null;
+  let ol3Linked = false, olMatch = null, olPanel = null;
+  // (2026-12-09 ユーザー「ホームに戻っても画面が残ったまま」) the online lobby closes when the page or the board is left
+  const olClose = () => { const p = olPanel; olPanel = null; if (p) try { p.close(); } catch (e) {} };
   const ol3Soon = id => OL3S[id] === 'soon';
   function ol3Probe(g) {
     const id = g.id; if (OL3S[id]) return;
@@ -1997,8 +2000,10 @@
     const ad = Atlas3D[g.id]; if (!ad) return;
     if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) { const h = loadBar(g), pt = h && h.part(1); const pr = AtlasLazy.need(ad.online.lazy, pt ? f => pt.set(f) : undefined); if (h) pr.then(() => h.done(), () => h.cancel()); pr.then(() => { if (window.Online3D) openOnline3D(g, join); }); } return; }
     if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {}
-    Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), join,
-      onStart: m => { if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
+    olClose();
+    olPanel = Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), join,
+      onClose: () => { olPanel = null; },
+      onStart: m => { olPanel = null; if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
   }
   /* ---------- rated games against the AI on the 3D table (2026-11-10): the same record as the full game (its localStorage store,
      its ladder of level ratings, its placement — shared/placement.js — and Elo K), so a rated game here counts there too ---------- */
@@ -2931,7 +2936,7 @@
     $('sheet').querySelector('[data-f]').onclick = () => { closeSheet(); goFull('../' + g.href + '?skin=atlas'); };
   }
   landMQ.addEventListener('change', () => setTimeout(landNudge, 400));
-  function closeBoard() { if (flyDrop) flyDrop(); if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
+  function closeBoard() { olClose(); if (flyDrop) flyDrop(); if (renderPlace.close) renderPlace.close(); stopSession(); $('bv').classList.remove('on', 'playing'); document.body.style.overflow = ''; history.replaceState(history.state, '', '#' + page); render(page); }
   $('bvClose').onclick = closeBoard;
   // PC: the header's icons go into the 3D view while it is open (the same buttons, moved: their handlers come along) and back
   // when it closes; the × closes the view, or quits the game / rules tour being played (2026-11-10)

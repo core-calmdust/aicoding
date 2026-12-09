@@ -48,7 +48,7 @@
     // icereversi (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve per player (mb / mw) and an increment per
     // flick — clock: v → [reserve ms, increment ms]; free: the first ms of every turn are not charged (the opponent's flick plays
     // back on this screen first). Its database: backgammon-multi's icereversi/ node. wire: its own shot format (WIRE)
-    icereversi: { V: ['f2', 'f1'], def: 'f2', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir' } };
+    icereversi: { V: ['f1', 'f2'], def: 'f1', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir' } };
   const CLK = MOCK && +Q.get('clk') > 0 ? +Q.get('clk') : 0;   // (?mock=1&clk=<ms>: a shorter reserve for tests)
   const clockOf = (GI, v) => { const c = GI && GI.clock && GI.clock[v]; return c ? (CLK ? [CLK, c[1]] : c) : null; };   // (golf 2026-12-04: 3 / 9 holes; its database is konane-multiplay's golf/ node)   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
 
@@ -329,6 +329,7 @@
 
     // ---- lobby & matchmaking (rated; the same game length only)
     let lobbyUnsub = null, selfUnsub = null, matchTimer = 0, lobbyState = null;
+    const XV_WAIT = 8000;   // (another game length is taken after this wait, when nobody waits with one's own)
     const windowFor = waitMs => Math.min(400, 100 + 50 * Math.floor(waitMs / 10000));
     async function enterLobby({ onMatched, onStatus, v }) {
       await leave();
@@ -360,12 +361,22 @@
         if (st.blocked) return;
       }
       const now = db.now(), myWait = now - st.since;
-      const others = st.list.filter(x => !x.me && !x.game && !lobbyStale(x) && typeof x.rating === 'number' && x.v === st.v);
+      const live = st.list.filter(x => !x.me && !x.game && !lobbyStale(x) && typeof x.rating === 'number' && varOk(x.v));
+      const others = live.filter(x => x.v === st.v);
       let best = null;
       for (const o of others) {
         const w = windowFor(Math.max(myWait, now - (o.since || now))), d = Math.abs(o.rating - profile.rating);
         if (d <= w && (!best || d < best.d) && !(skip.get(o.id) > now)) best = { ...o, d };
       }
+      // (2026-12-09 ユーザー「対戦が繋がらない」: two players who had picked different game lengths waited side by side for ever) nobody
+      // with my length (clocked games: the length is only the time control): after XV_WAIT anyone waiting with another length (both sides decide alike: neither has a same-length partner),
+      // the game played at the length of whoever has waited longer
+      let gv = st.v;
+      if (GI.clock && !best && !others.length && myWait > XV_WAIT) for (const o of live) {
+        const d = Math.abs(o.rating - profile.rating); if (now - (o.since || now) <= XV_WAIT || st.list.some(y => !y.me && y.id !== o.id && !y.game && !lobbyStale(y) && y.v === o.v)) continue;
+        if (d <= windowFor(Math.max(myWait, now - (o.since || now))) && (!best || d < best.d) && !(skip.get(o.id) > now)) best = { ...o, d };
+      }
+      if (best && best.v !== st.v) gv = (best.since || now) < st.since ? best.v : st.v;
       st.onStatus && st.onStatus({ same: others.length, window: windowFor(myWait), wait: myWait, v: st.v });
       if (!best || uid > best.id) return;   // the smaller uid creates the game
       st.busy = true;
@@ -379,7 +390,7 @@
         const gid = db.push('games');
         const first = Math.random() < 0.5 ? uid : best.id, second = first === uid ? best.id : uid;
         const names = { [uid]: profile.name, [best.id]: best.name }, rates = { [uid]: profile.rating, [best.id]: best.rating };
-        const rec = { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: true, v: st.v, tc: st.v, mb: res0(st.v), mw: res0(st.v), k: kOf(myK(), best.k), created: db.stamp(), t: db.stamp() };
+        const rec = { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: true, v: gv, tc: gv, mb: res0(gv), mw: res0(gv), k: kOf(myK(), best.k), created: db.stamp(), t: db.stamp() };
         await (SEC ? SEC.createRated(gid, rec) : db.set('games/' + gid, rec));
         const r = await db.txn('lobby/' + best.id, cur => { if (cur === null) return null; if (cur.game) return; cur.game = gid; return cur; });
         if (r.committed && r.value && r.value.game === gid) await db.update('lobby/' + uid, { game: gid });
