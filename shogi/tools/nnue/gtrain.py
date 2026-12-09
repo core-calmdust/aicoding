@@ -11,6 +11,8 @@ small MLP beside the linear output, on the clipped (not squared) first-layer out
     --lambda 0.75 --oscale 0.805  as trainkp.c (target = L x sigmoid(score / 600) + (1 - L) x result; output = s x scale)
     --scale 600                   the 600 of that target (2026-11-28)
     --batch 16384 --threads 8 (the decoder's) --ft dense|gather (how the first layer is computed: --bench measures both)
+    --progress p.prg              the 8 output buckets by the game's progress (progress.py's file) instead of the pieces in hand;
+                                  the file is written after the net (kptool / usimatch read it there)
     --snap N    also writes out.bin.pNNN every N positions (default 500 million), to play the stages against each other
   out.bin is written at every report; out.bin.ckpt (weights, Adam's state, the position) every 10 minutes: the same
   command continues from it (delete it to start over).
@@ -110,15 +112,27 @@ class Net(torch.nn.Module):
                     f.write(rq(MA[k], QM, lim, dt)); f.write(np.rint(Ma[k] * QA * QM).astype('<i4').tobytes())
                     f.write(rq(MB[k], QM, lim, dt)); f.write(np.rint(Md[k] * QA * QM).astype('<i4').tobytes())
                     f.write(rq(MC[k], QM, 32767, '<i2'))
+            if PROG is not None: f.write(PROG[2])   # "PRG8", the weights, the thresholds: the engine picks the bucket with them
         os.replace(path + '.tmp', path)
 
 SCALE = 600.0   # --scale: the score that is a win probability of 73% in the target
+PROG = None     # --progress: (weights [2535] with 0 for the padding, thresholds [7], the file's bytes)
+def load_progress(path, dev):
+    b = open(path, 'rb').read()
+    if len(b) != 4 + 2534 * 2 + 7 * 4 or b[:4] != b'PRG8': sys.exit(f'{path}: not a progress file (progress.py writes it)')
+    w = np.concatenate([np.frombuffer(b, '<i2', 2534, 4).astype(np.float32), np.zeros(1, np.float32)]); th = np.frombuffer(b, '<i4', 7, 4 + 2534 * 2).astype(np.float32)
+    return torch.from_numpy(w).to(dev), torch.from_numpy(th).to(dev), b
+def progress_bucket(fu, ft):
+    """engine.c's nueProgBucket: the sum of the weights of both sides' features (whole numbers, exact in float32), then how many thresholds it reaches"""
+    w, th, _ = PROG; s = w[fu.long()].sum(1) + w[ft.long()].sum(1)
+    return (s.unsqueeze(1) >= th).sum(1)
 def tensors(c, dev, lam, lend, lply):
     fu, ft, sc, rs, ply, bk = c
     t = lambda a, dt: torch.from_numpy(a.astype(dt)).to(dev)
     e = torch.sigmoid(t(sc, np.float32) / SCALE); r = t(rs, np.float32); w = (r > -1.5).float(); res = (r.clamp(-1, 1) + 1) * 0.5
     L = lam if lply <= 0 else lend + (lam - lend) * (1 - t(ply, np.float32) / lply).clamp(min=0)
-    return t(fu, np.int32), t(ft, np.int32), t(bk, np.int64), L * e + (1 - L) * res, w
+    fu, ft = t(fu, np.int32), t(ft, np.int32)
+    return fu, ft, progress_bucket(fu, ft) if PROG is not None else t(bk, np.int64), L * e + (1 - L) * res, w
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -134,6 +148,7 @@ def main():
     ap.add_argument('--batch', type=int, default=16384); ap.add_argument('--threads', type=int, default=8)
     ap.add_argument('--ft', default='dense', choices=['dense', 'gather']); ap.add_argument('--val', default='')
     ap.add_argument('--snap', type=int, default=500_000_000); ap.add_argument('--device', default='')
+    ap.add_argument('--progress', default='')
     ap.add_argument('--report', type=int, default=20_000_000); ap.add_argument('--warmup', type=int, default=500)
     a = ap.parse_args()
     global SCALE; SCALE = a.scale
@@ -143,6 +158,9 @@ def main():
         if len(a.train) < 2: sys.exit('gtrain.py train.bin [more.bin ...] out.bin')
         paths, out = a.train[:-1], a.train[-1]
     MI = a.mi or a.hidden
+    if a.progress:
+        if a.ob != 8: sys.exit('--progress needs --ob 8')
+        global PROG; PROG = load_progress(a.progress, dev)
     net = Net(a.hidden, a.ob, a.l1, a.l2, MI).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     BS, CH = a.batch, a.batch * 16
     step, seen, t_run = 0, 0, 0.0
@@ -154,7 +172,7 @@ def main():
         net.load_state_dict(torch.load(a.init, map_location=dev)['net']); print('starting from the weights of', a.init, flush=True)
     data = Data(paths, CH, a.threads, start=seen, limit=a.max)
     total = int(data.total * a.passes)
-    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
+    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' + (' by progress' if a.progress else '') if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
 
     def loss_of(c, mode):
         fu, ft, bk, tg, w = tensors(c, dev, a.lam, a.lambda_end, a.lambda_ply)
