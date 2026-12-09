@@ -265,7 +265,7 @@
   const cntPos = o => o ? Object.entries(o).filter(([k, v]) => k !== '_v' && (v === true || v > 0)).length : 0;
   const starsOf = o => o ? Object.entries(o).reduce((s, [k, v]) => k === '_v' ? s : s + (v === true ? 3 : v > 0 && v <= 3 ? v : 0), 0) : 0;
   const cntClear = (o, f = 'clear') => o ? Object.values(o).filter(x => x && (x[f] || x.pass || x.clear)).length : 0;
-  const daily = k => { const d = J(k) || {}; const live = d.last && daysSince(d.last) <= 1; return { days: Object.keys(d.days || {}).length, streak: live ? d.streak || 0 : 0, best: d.best || d.streak || 0 }; };
+  const daily = k => { const d = J(k) || {}; const live = d.last && daysSince(d.last) <= 1; return { days: Object.keys(d.days || {}).length, streak: live ? d.streak || 0 : 0, best: d.best || d.streak || 0, ds: Object.keys(d.days || {}) }; };   // ds: the days themselves (あそびの記録's calendar)
   const rated = k => { const s = J(k); if (!s) return null; return { n: s.n || 0, w: s.w || 0, r: Math.round(s.r || 0), placed: !!(s.pl && s.pl.done) || (s.n || 0) >= 3 }; };
   const rules = id => { try { return localStorage.getItem('aicoding-' + id + '-rules-seen') === '1'; } catch (e) { return false; } };
   /* 博物館で遊べる所蔵品 (2026-12-02 ユーザー：ゲーム数は合算の「58 GAMES」、遊んだゲームにも数える). The same six as atlas/museum/mu-games.js
@@ -275,7 +275,7 @@
   const MUSEUM = ['senet', 'shosoin', 'sugoroku', 'ballinderry', 'liubo', 'goose'], MU_ALT = { goose: 'goose-ch' };
   const muTouched = (id, W) => { const pl = (W && W.plays) || {}; return !!((pl['mu-' + id] && pl['mu-' + id].n > 0) || [id, MU_ALT[id]].some(k => { try { return !!k && localStorage.getItem('aicoding-museum-' + k + '-rules-seen') === '1'; } catch (e) { return false; } })); };
   const muPlayed = W => MUSEUM.filter(id => muTouched(id, W)).length;
-  const mergeDaily = (a, b) => ({ days: a.days + b.days, streak: Math.max(a.streak, b.streak), best: Math.max(a.best, b.best) });
+  const mergeDaily = (a, b) => ({ days: a.days + b.days, streak: Math.max(a.streak, b.streak), best: Math.max(a.best, b.best), ds: [...new Set([...(a.ds || []), ...(b.ds || [])])] });
 
   const READ = {
     shogi: () => { const pz = J('shogi-kaya-tsume-v2') || J('shogi-kaya-tsume-v1'); return { pz: cntPos(pz), st: starsOf(pz), ls: cntClear(J('shogi-kaya-lessons-v1'), 'pass'), op: cntClear(J('shogi-kaya-open-v1'), 'pass'), dl: mergeDaily(daily('shogi-kaya-daily'), daily('shogi-kaya-daily-easy')), rt: rated('shogi-rated-v1'), ru: rules('shogi') || !!J('shogi-kaya-rules-v1') }; },
@@ -347,7 +347,7 @@
       let best = 0, run = 0, prev = null;
       for (const ds of days) { const p = prev && new Date(Date.parse(prev) + 864e5).toISOString().slice(0, 10); run = p === ds ? run + 1 : 1; best = Math.max(best, run); prev = ds; }
       const S = D.stats || {};
-      return { pz: Object.values(st).filter(v => v > 0).length, st: Object.values(st).reduce((a, v) => a + (v || 0), 0), dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best }, ru: rules('samegame') || !!(D.tut && D.tut.basic), sgp: S.perfect || 0, sgg: S.games || 0 };
+      return { pz: Object.values(st).filter(v => v > 0).length, st: Object.values(st).reduce((a, v) => a + (v || 0), 0), dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best, ds: days }, ru: rules('samegame') || !!(D.tut && D.tut.basic), sgp: S.perfect || 0, sgg: S.games || 0 };
     },
     jailbreak: () => {
       const D = J('jailbreak-slide-v1') || {}, st = D.st || {}, dl = D.dl || {};   // st: 'c<idx>' / '<mode>.<j>' → stars 1-3; dl: date → { e, m, h: { md > 0 once escaped }, sl: { a: plays } }
@@ -356,7 +356,7 @@
       let best = 0, run = 0, prev = null;
       for (const ds of days) { const p = prev && new Date(Date.parse(prev) + 864e5).toISOString().slice(0, 10); run = p === ds ? run + 1 : 1; best = Math.max(best, run); prev = ds; }
       const S = D.stats || {};
-      return { pz: Object.values(st).filter(v => v > 0).length, st: Object.values(st).reduce((a, v) => a + (v || 0), 0), dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best }, ru: rules('jailbreak') || !!(D.tut && D.tut.basic), jbe: S.esc || 0, jbp: S.perfect || 0 };
+      return { pz: Object.values(st).filter(v => v > 0).length, st: Object.values(st).reduce((a, v) => a + (v || 0), 0), dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best, ds: days }, ru: rules('jailbreak') || !!(D.tut && D.tut.basic), jbe: S.esc || 0, jbp: S.perfect || 0 };
     },
     blackjack: () => {   // rounds played (all variants), lessons passed
       const D = J('aicoding-blackjack') || {}, st = D.stats || {};
@@ -409,20 +409,20 @@
       const won = Object.values(st).reduce((a, v) => a + Object.values(v || {}).reduce((b, r) => b + ((r && r.w) || 0), 0), 0);
       const vw = Object.values(st).filter(v => Object.values(v || {}).some(r => r && r.w > 0)).length;   // game types won at least once
       const sb = Object.values(st).reduce((a, v) => Math.max(a, ...Object.values(v || {}).map(r => (r && r.best) || 0)), 0);   // best run of wins in a row
-      return { dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best }, sw: won, vw, sb, ru: rules('solitaire') };
+      return { dl: { days: days.length, streak: prev && daysSince(prev) <= 1 ? run : 0, best, ds: days }, sw: won, vw, sb, ru: rules('solitaire') };
     },
     speedsudoku: () => {
       const D = (J('mainichi-sudoku-v1') || {}).sp || {}, d = D.d || {}, c = Object.fromEntries(Object.entries(D.cc || {}).filter(([k]) => k[0] === 's'));   // course records v2 (sp.cc, keys start with the course id)
       const days = Object.keys(d).filter(ds => ['30', '60', '90'].some(k => d[ds][k] && d[ds][k].m)).sort();
       let best = 0, run = 0, prev = null;
       for (const ds of days) { const p = prev && new Date(new Date(prev).getTime() + 864e5).toISOString().slice(0, 10); run = p === ds ? run + 1 : 1; best = Math.max(best, run); prev = ds; }
-      return { pz: Object.keys(c).length, st: Object.values(c).reduce((a, v) => a + (v.s || 0), 0), dl: { days: days.length, streak: run, best } };
+      return { pz: Object.keys(c).length, st: Object.values(c).reduce((a, v) => a + (v.s || 0), 0), dl: { days: days.length, streak: run, best, ds: days } };
     },
     sudoku: () => {
       const D = J('mainichi-sudoku-v1') || {}, dly = D.daily || {};
       const medals = Object.keys(dly).filter(ds => ['e', 'm', 'h'].some(k => dly[ds][k] && !dly[ds][k].late)).length;
       const col = Object.keys(D.col || {}).length, vcol = Object.keys(D.vcol || {}).length;
-      return { pz: col + vcol, st: Object.values(D.col || {}).reduce((s, v) => s + (v.s || 0), 0), sdm: medals, sdc: col, sdv: vcol, sdi: Object.keys(D.icons || {}).length + Object.keys(D.ch || {}).length + ((D.mig2 && D.mig2.n) || 0),   /* (2026-12: the old characters were retired for coins — still counted, so the portal's achievements never go back) */ dl: { days: medals, streak: 0, best: 0 } };
+      return { pz: col + vcol, st: Object.values(D.col || {}).reduce((s, v) => s + (v.s || 0), 0), sdm: medals, sdc: col, sdv: vcol, sdi: Object.keys(D.icons || {}).length + Object.keys(D.ch || {}).length + ((D.mig2 && D.mig2.n) || 0),   /* (2026-12: the old characters were retired for coins — still counted, so the portal's achievements never go back) */ dl: { days: medals, streak: 0, best: 0, ds: Object.keys(dly).filter(ds => ['e', 'm', 'h'].some(k => dly[ds][k] && !dly[ds][k].late)) } };
     },
   };
 

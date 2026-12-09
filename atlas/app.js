@@ -379,6 +379,186 @@
     if (os.length) h += `<h4>${esc(cols.length ? rx('others') : t('rec.byOpp'))}</h4><div class="ropps card">${os.map(e => `<div class="ro"><span class="rn">${esc(e.opp)}</span><span class="rbar"><i class="w" style="flex:${e.w}"></i><i class="d" style="flex:${e.d}"></i><i class="l" style="flex:${e.l}"></i></span><span class="rc"><b>${e.w}</b>-${e.l}${e.d ? '-' + e.d : ''}</span></div>`).join('')}</div>`;
     return h;
   }
+  /* ---------- あそびの記録 (2026-12-10 ユーザー「どのゲームでもあそびの記録が全然内容ないので、グラフ・画像などを使ってみて楽しいものに」) ----------
+     Everything is read from what the browser already keeps: the finished games (atlas-rec-<id>, with their times), the AI rating's
+     history, the days of the daily puzzle (Atlas.progress … dl.ds), the game's own progress (puzzles, lessons, stars, hands …) and the
+     play time (shared/playtime.js 'atlas-time', counted from 2026-12-10 on). The page: やりこみ (rings), the play calendar (26 weeks,
+     phones 16), when you play (weekdays + a 24-hour clock with your type), how you play (a donut), highlights and milestones. */
+  const PLX = {
+    ja: { days: '遊んだ日', time: 'プレイ時間', hm: '{h}時間{m}分', m: '{m}分', first: 'はじめて遊んだ日', cal: 'あそびカレンダー', less: '少', more: '多', now: '{n}日連続中', month: '今月 {n}日', weeks: '{n}週間で {d}日', when: 'いつ遊んでる？', dow: '曜日', hour: '時間帯', favDow: 'よく遊ぶのは{d}', morning: '朝型', day: '昼型', eve: '夕方型', night: '夜型', mix: 'あそび方の内訳', total: '合計', yari: 'やりこみ', hl: 'ハイライト', firstWin: 'はじめての勝ち', fastWin: '最短の勝ち', longest: 'いちばん長い対局', topWin: '倒した最強の相手', rival: 'よく遊ぶ相手', busiest: 'いちばん遊んだ日', bestR: '最高レート', miles: 'あそびの足あと', mFirst: 'はじめての対局', mNth: '{n}局目', mDl: '今日の一問デビュー', empty: 'まだ記録がありません。遊ぶと、カレンダーやグラフがここに育っていきます。', none: '遊んでいない日', today: '今日', perfect: 'パーフェクト', plays: '遊んだ回数', escapes: '脱出', bj: 'ブラックジャック', nat: 'ナチュラル', tie: 'タイ的中', won: '勝ったハンド', good: 'いい判断', badges: 'バッジ', types: '勝った種類', medals: 'メダル', layouts: 'クリアした配置', peg1: '残り1本でクリア' },
+    en: { days: 'Days played', time: 'Play time', hm: '{h}h {m}m', m: '{m}m', first: 'First played', cal: 'Play calendar', less: 'Less', more: 'More', now: '{n}-day streak', month: 'This month: {n} days', weeks: '{d} days in {n} weeks', when: 'When do you play?', dow: 'Weekdays', hour: 'Time of day', favDow: 'Most often on {d}', morning: 'Early bird', day: 'Daytime player', eve: 'Evening player', night: 'Night owl', mix: 'How you play', total: 'Total', yari: 'Progress', hl: 'Highlights', firstWin: 'First win', fastWin: 'Quickest win', longest: 'Longest game', topWin: 'Strongest beaten', rival: 'Favourite opponent', busiest: 'Busiest day', bestR: 'Best rating', miles: 'Milestones', mFirst: 'First game', mNth: 'Game #{n}', mDl: 'First daily puzzle', empty: 'Nothing here yet. Play, and your calendar and charts will grow here.', none: 'No play', today: 'Today', perfect: 'Perfect games', plays: 'Games played', escapes: 'Escapes', bj: 'Blackjacks', nat: 'Naturals', tie: 'Tie bets won', won: 'Hands won', good: 'Good calls', badges: 'Badges', types: 'Game types won', medals: 'Medals', layouts: 'Layouts cleared', peg1: 'Down to one peg' },
+    zh: { days: '游玩天数', time: '游玩时间', hm: '{h}小时{m}分', m: '{m}分钟', first: '第一次玩', cal: '游玩日历', less: '少', more: '多', now: '连续 {n} 天', month: '本月 {n} 天', weeks: '{n} 周内玩了 {d} 天', when: '什么时候玩？', dow: '星期', hour: '时段', favDow: '最常在{d}玩', morning: '早起型', day: '白天型', eve: '傍晚型', night: '夜猫子型', mix: '玩法构成', total: '合计', yari: '进度', hl: '精彩记录', firstWin: '第一次获胜', fastWin: '最快的胜利', longest: '最长的对局', topWin: '击败的最强对手', rival: '最常对战的对手', busiest: '玩得最多的一天', bestR: '最高等级分', miles: '游玩足迹', mFirst: '第一局', mNth: '第 {n} 局', mDl: '第一次每日一题', empty: '还没有记录。开始游玩后，日历和图表会在这里慢慢长出来。', none: '没有游玩', today: '今天', perfect: '完美', plays: '游玩次数', escapes: '逃脱', bj: '黑杰克', nat: '例牌', tie: '押中和局', won: '赢下的手牌', good: '好判断', badges: '徽章', types: '赢过的玩法', medals: '奖牌', layouts: '通关的布局', peg1: '只剩一枚通关' },
+    'zh-TW': { days: '遊玩天數', time: '遊玩時間', hm: '{h}小時{m}分', m: '{m}分鐘', first: '第一次玩', cal: '遊玩日曆', less: '少', more: '多', now: '連續 {n} 天', month: '本月 {n} 天', weeks: '{n} 週內玩了 {d} 天', when: '什麼時候玩？', dow: '星期', hour: '時段', favDow: '最常在{d}玩', morning: '早起型', day: '白天型', eve: '傍晚型', night: '夜貓子型', mix: '玩法構成', total: '合計', yari: '進度', hl: '精彩紀錄', firstWin: '第一次獲勝', fastWin: '最快的勝利', longest: '最長的對局', topWin: '擊敗的最強對手', rival: '最常對戰的對手', busiest: '玩得最多的一天', bestR: '最高積分', miles: '遊玩足跡', mFirst: '第一局', mNth: '第 {n} 局', mDl: '第一次每日一題', empty: '還沒有紀錄。開始遊玩後，日曆和圖表會在這裡慢慢長出來。', none: '沒有遊玩', today: '今天', perfect: '完美', plays: '遊玩次數', escapes: '逃脫', bj: '21點', nat: '天生贏家', tie: '押中和局', won: '贏下的手牌', good: '好判斷', badges: '徽章', types: '贏過的玩法', medals: '獎牌', layouts: '過關的布局', peg1: '只剩一枚過關' },
+    ko: { days: '플레이한 날', time: '플레이 시간', hm: '{h}시간 {m}분', m: '{m}분', first: '처음 플레이한 날', cal: '플레이 캘린더', less: '적음', more: '많음', now: '{n}일 연속', month: '이번 달 {n}일', weeks: '{n}주 동안 {d}일', when: '언제 플레이하나요?', dow: '요일', hour: '시간대', favDow: '{d}에 가장 많이 플레이', morning: '아침형', day: '낮형', eve: '저녁형', night: '올빼미형', mix: '플레이 방식', total: '합계', yari: '진행도', hl: '하이라이트', firstWin: '첫 승리', fastWin: '최단 승리', longest: '가장 긴 대국', topWin: '이긴 가장 강한 상대', rival: '자주 만나는 상대', busiest: '가장 많이 한 날', bestR: '최고 레이팅', miles: '플레이 발자취', mFirst: '첫 대국', mNth: '{n}번째 대국', mDl: '오늘의 문제 데뷔', empty: '아직 기록이 없습니다. 플레이하면 캘린더와 그래프가 여기서 자라납니다.', none: '플레이하지 않은 날', today: '오늘', perfect: '퍼펙트', plays: '플레이 횟수', escapes: '탈출', bj: '블랙잭', nat: '내추럴', tie: '타이 적중', won: '이긴 핸드', good: '좋은 판단', badges: '배지', types: '이겨 본 종류', medals: '메달', layouts: '클리어한 배치', peg1: '1개 남기고 클리어' },
+    es: { days: 'Días jugados', time: 'Tiempo de juego', hm: '{h} h {m} min', m: '{m} min', first: 'Primera vez', cal: 'Calendario de juego', less: 'Menos', more: 'Más', now: 'Racha de {n} días', month: 'Este mes: {n} días', weeks: '{d} días en {n} semanas', when: '¿Cuándo juegas?', dow: 'Días de la semana', hour: 'Hora del día', favDow: 'Sobre todo los {d}', morning: 'Madrugador', day: 'De día', eve: 'De tarde', night: 'Búho nocturno', mix: 'Cómo juegas', total: 'Total', yari: 'Progreso', hl: 'Lo más destacado', firstWin: 'Primera victoria', fastWin: 'Victoria más rápida', longest: 'Partida más larga', topWin: 'Rival más fuerte vencido', rival: 'Rival favorito', busiest: 'Día más activo', bestR: 'Mejor rating', miles: 'Hitos', mFirst: 'Primera partida', mNth: 'Partida n.º {n}', mDl: 'Primer reto diario', empty: 'Aún no hay nada. Juega y aquí crecerán tu calendario y tus gráficos.', none: 'Sin jugar', today: 'Hoy', perfect: 'Partidas perfectas', plays: 'Partidas jugadas', escapes: 'Escapes', bj: 'Blackjacks', nat: 'Naturales', tie: 'Empates acertados', won: 'Manos ganadas', good: 'Buenas decisiones', badges: 'Insignias', types: 'Variantes ganadas', medals: 'Medallas', layouts: 'Tableros superados', peg1: 'Con una sola ficha' },
+    fr: { days: 'Jours joués', time: 'Temps de jeu', hm: '{h} h {m} min', m: '{m} min', first: 'Première partie', cal: 'Calendrier de jeu', less: 'Moins', more: 'Plus', now: 'Série de {n} jours', month: 'Ce mois-ci : {n} jours', weeks: '{d} jours en {n} semaines', when: 'Quand jouez-vous ?', dow: 'Jours de la semaine', hour: 'Heure de la journée', favDow: 'Surtout le {d}', morning: 'Lève-tôt', day: 'Joueur de jour', eve: 'Joueur du soir', night: 'Oiseau de nuit', mix: 'Votre façon de jouer', total: 'Total', yari: 'Progression', hl: 'Temps forts', firstWin: 'Première victoire', fastWin: 'Victoire la plus rapide', longest: 'Partie la plus longue', topWin: 'Plus fort adversaire battu', rival: 'Adversaire favori', busiest: 'Journée la plus active', bestR: 'Meilleur classement', miles: 'Étapes', mFirst: 'Première partie', mNth: 'Partie n° {n}', mDl: 'Premier défi du jour', empty: 'Rien pour l’instant. Jouez, et votre calendrier et vos graphiques pousseront ici.', none: 'Pas de jeu', today: 'Aujourd’hui', perfect: 'Parties parfaites', plays: 'Parties jouées', escapes: 'Évasions', bj: 'Blackjacks', nat: 'Naturels', tie: 'Égalités gagnées', won: 'Mains gagnées', good: 'Bons choix', badges: 'Badges', types: 'Variantes gagnées', medals: 'Médailles', layouts: 'Dispositions réussies', peg1: 'Fini avec un pion' },
+    pt: { days: 'Dias jogados', time: 'Tempo de jogo', hm: '{h} h {m} min', m: '{m} min', first: 'Primeira vez', cal: 'Calendário de jogo', less: 'Menos', more: 'Mais', now: 'Sequência de {n} dias', month: 'Este mês: {n} dias', weeks: '{d} dias em {n} semanas', when: 'Quando você joga?', dow: 'Dias da semana', hour: 'Hora do dia', favDow: 'Mais aos {d}', morning: 'Madrugador', day: 'Jogador diurno', eve: 'Jogador da tarde', night: 'Coruja noturna', mix: 'Como você joga', total: 'Total', yari: 'Progresso', hl: 'Destaques', firstWin: 'Primeira vitória', fastWin: 'Vitória mais rápida', longest: 'Partida mais longa', topWin: 'Rival mais forte vencido', rival: 'Rival favorito', busiest: 'Dia mais ativo', bestR: 'Melhor rating', miles: 'Marcos', mFirst: 'Primeira partida', mNth: 'Partida nº {n}', mDl: 'Primeiro desafio diário', empty: 'Nada aqui ainda. Jogue, e seu calendário e gráficos vão crescer aqui.', none: 'Sem jogar', today: 'Hoje', perfect: 'Partidas perfeitas', plays: 'Partidas jogadas', escapes: 'Fugas', bj: 'Blackjacks', nat: 'Naturais', tie: 'Empates acertados', won: 'Mãos ganhas', good: 'Boas decisões', badges: 'Insígnias', types: 'Variantes vencidas', medals: 'Medalhas', layouts: 'Layouts concluídos', peg1: 'Com um só pino' },
+    de: { days: 'Spieltage', time: 'Spielzeit', hm: '{h} Std. {m} Min.', m: '{m} Min.', first: 'Zuerst gespielt', cal: 'Spielkalender', less: 'Weniger', more: 'Mehr', now: '{n} Tage in Folge', month: 'Diesen Monat: {n} Tage', weeks: '{d} Tage in {n} Wochen', when: 'Wann spielst du?', dow: 'Wochentage', hour: 'Tageszeit', favDow: 'Am liebsten {d}', morning: 'Frühaufsteher', day: 'Tagspieler', eve: 'Abendspieler', night: 'Nachteule', mix: 'So spielst du', total: 'Gesamt', yari: 'Fortschritt', hl: 'Highlights', firstWin: 'Erster Sieg', fastWin: 'Schnellster Sieg', longest: 'Längste Partie', topWin: 'Stärkster besiegter Gegner', rival: 'Lieblingsgegner', busiest: 'Aktivster Tag', bestR: 'Beste Wertung', miles: 'Meilensteine', mFirst: 'Erste Partie', mNth: 'Partie Nr. {n}', mDl: 'Erstes Tagesrätsel', empty: 'Noch nichts da. Spiel los – hier wachsen dann dein Kalender und deine Diagramme.', none: 'Nicht gespielt', today: 'Heute', perfect: 'Perfekte Spiele', plays: 'Gespielte Partien', escapes: 'Ausbrüche', bj: 'Blackjacks', nat: 'Naturals', tie: 'Gewonnene Tie-Wetten', won: 'Gewonnene Hände', good: 'Gute Entscheidungen', badges: 'Abzeichen', types: 'Gewonnene Varianten', medals: 'Medaillen', layouts: 'Gelöste Layouts', peg1: 'Bis auf einen Stift' },
+    hi: { days: 'खेले गए दिन', time: 'खेलने का समय', hm: '{h} घं {m} मि', m: '{m} मि', first: 'पहली बार खेला', cal: 'खेल कैलेंडर', less: 'कम', more: 'ज़्यादा', now: 'लगातार {n} दिन', month: 'इस महीने {n} दिन', weeks: '{n} हफ़्तों में {d} दिन', when: 'आप कब खेलते हैं?', dow: 'हफ़्ते के दिन', hour: 'दिन का समय', favDow: 'सबसे ज़्यादा {d} को', morning: 'सुबह वाले', day: 'दिन वाले', eve: 'शाम वाले', night: 'रात के उल्लू', mix: 'आप कैसे खेलते हैं', total: 'कुल', yari: 'प्रगति', hl: 'ख़ास पल', firstWin: 'पहली जीत', fastWin: 'सबसे तेज़ जीत', longest: 'सबसे लंबा खेल', topWin: 'हराया गया सबसे मज़बूत', rival: 'पसंदीदा प्रतिद्वंद्वी', busiest: 'सबसे व्यस्त दिन', bestR: 'सर्वश्रेष्ठ रेटिंग', miles: 'पड़ाव', mFirst: 'पहला खेल', mNth: '{n}वाँ खेल', mDl: 'पहली दैनिक पहेली', empty: 'अभी कुछ नहीं। खेलिए, आपका कैलेंडर और चार्ट यहीं बढ़ेंगे।', none: 'नहीं खेला', today: 'आज', perfect: 'परफ़ेक्ट खेल', plays: 'खेले गए खेल', escapes: 'भागना', bj: 'ब्लैकजैक', nat: 'नैचुरल', tie: 'टाई दाँव जीते', won: 'जीते हाथ', good: 'अच्छे फ़ैसले', badges: 'बैज', types: 'जीते गए प्रकार', medals: 'पदक', layouts: 'पूरे किए लेआउट', peg1: 'एक खूँटी बची' },
+    ar: { days: 'أيام اللعب', time: 'وقت اللعب', hm: '{h} س {m} د', m: '{m} د', first: 'أول مرة', cal: 'تقويم اللعب', less: 'أقل', more: 'أكثر', now: '{n} أيام متتالية', month: 'هذا الشهر: {n} أيام', weeks: '{d} أيام في {n} أسبوعًا', when: 'متى تلعب؟', dow: 'أيام الأسبوع', hour: 'وقت اليوم', favDow: 'غالبًا يوم {d}', morning: 'من أهل الصباح', day: 'لاعب نهاري', eve: 'لاعب مسائي', night: 'بومة الليل', mix: 'كيف تلعب', total: 'المجموع', yari: 'التقدم', hl: 'أبرز اللحظات', firstWin: 'أول فوز', fastWin: 'أسرع فوز', longest: 'أطول مباراة', topWin: 'أقوى خصم هزمته', rival: 'الخصم المفضل', busiest: 'أنشط يوم', bestR: 'أفضل تصنيف', miles: 'محطات', mFirst: 'أول مباراة', mNth: 'المباراة رقم {n}', mDl: 'أول لغز يومي', empty: 'لا شيء بعد. العب، وسينمو تقويمك ورسومك البيانية هنا.', none: 'بلا لعب', today: 'اليوم', perfect: 'مباريات مثالية', plays: 'مرات اللعب', escapes: 'هروب', bj: 'بلاك جاك', nat: 'طبيعية', tie: 'رهانات تعادل رابحة', won: 'أيادٍ رابحة', good: 'قرارات جيدة', badges: 'شارات', types: 'أنواع فزت بها', medals: 'ميداليات', layouts: 'ترتيبات منجزة', peg1: 'بقي وتد واحد' },
+    ru: { days: 'Дней в игре', time: 'Время в игре', hm: '{h} ч {m} мин', m: '{m} мин', first: 'Впервые', cal: 'Календарь игр', less: 'Меньше', more: 'Больше', now: '{n} дн. подряд', month: 'В этом месяце: {n} дн.', weeks: '{d} дн. за {n} нед.', when: 'Когда вы играете?', dow: 'Дни недели', hour: 'Время суток', favDow: 'Чаще всего — {d}', morning: 'Жаворонок', day: 'Дневной игрок', eve: 'Вечерний игрок', night: 'Сова', mix: 'Как вы играете', total: 'Всего', yari: 'Прогресс', hl: 'Лучшие моменты', firstWin: 'Первая победа', fastWin: 'Самая быстрая победа', longest: 'Самая долгая партия', topWin: 'Сильнейший побеждённый', rival: 'Любимый соперник', busiest: 'Самый активный день', bestR: 'Лучший рейтинг', miles: 'Вехи', mFirst: 'Первая партия', mNth: 'Партия №{n}', mDl: 'Первая задача дня', empty: 'Пока пусто. Играйте — здесь вырастут ваш календарь и графики.', none: 'Без игр', today: 'Сегодня', perfect: 'Идеальные игры', plays: 'Сыграно игр', escapes: 'Побеги', bj: 'Блэкджеки', nat: 'Натуральные', tie: 'Угаданные ничьи', won: 'Выигранные раздачи', good: 'Верные решения', badges: 'Значки', types: 'Покорённые виды', medals: 'Медали', layouts: 'Пройденные раскладки', peg1: 'Остался один колышек' },
+    id: { days: 'Hari bermain', time: 'Waktu bermain', hm: '{h} j {m} m', m: '{m} m', first: 'Pertama main', cal: 'Kalender bermain', less: 'Sedikit', more: 'Banyak', now: '{n} hari beruntun', month: 'Bulan ini: {n} hari', weeks: '{d} hari dalam {n} minggu', when: 'Kapan kamu bermain?', dow: 'Hari', hour: 'Waktu', favDow: 'Paling sering hari {d}', morning: 'Si pagi', day: 'Si siang', eve: 'Si sore', night: 'Si burung hantu', mix: 'Cara kamu bermain', total: 'Total', yari: 'Kemajuan', hl: 'Sorotan', firstWin: 'Kemenangan pertama', fastWin: 'Kemenangan tercepat', longest: 'Permainan terpanjang', topWin: 'Lawan terkuat yang dikalahkan', rival: 'Lawan favorit', busiest: 'Hari tersibuk', bestR: 'Rating terbaik', miles: 'Jejak', mFirst: 'Permainan pertama', mNth: 'Permainan ke-{n}', mDl: 'Teka-teki harian pertama', empty: 'Belum ada apa-apa. Bermainlah, kalender dan grafikmu akan tumbuh di sini.', none: 'Tidak bermain', today: 'Hari ini', perfect: 'Permainan sempurna', plays: 'Kali bermain', escapes: 'Kabur', bj: 'Blackjack', nat: 'Natural', tie: 'Taruhan seri menang', won: 'Tangan menang', good: 'Keputusan tepat', badges: 'Lencana', types: 'Jenis yang dimenangkan', medals: 'Medali', layouts: 'Tata letak selesai', peg1: 'Sisa satu pasak' },
+    tr: { days: 'Oynanan gün', time: 'Oyun süresi', hm: '{h} sa {m} dk', m: '{m} dk', first: 'İlk oynanış', cal: 'Oyun takvimi', less: 'Az', more: 'Çok', now: '{n} gün üst üste', month: 'Bu ay: {n} gün', weeks: '{n} haftada {d} gün', when: 'Ne zaman oynuyorsun?', dow: 'Haftanın günleri', hour: 'Günün saati', favDow: 'En çok {d}', morning: 'Erkenci', day: 'Gündüzcü', eve: 'Akşamcı', night: 'Gece kuşu', mix: 'Nasıl oynuyorsun', total: 'Toplam', yari: 'İlerleme', hl: 'Öne çıkanlar', firstWin: 'İlk galibiyet', fastWin: 'En hızlı galibiyet', longest: 'En uzun oyun', topWin: 'Yenilen en güçlü rakip', rival: 'Favori rakip', busiest: 'En yoğun gün', bestR: 'En iyi puan', miles: 'Kilometre taşları', mFirst: 'İlk oyun', mNth: '{n}. oyun', mDl: 'İlk günlük bulmaca', empty: 'Henüz bir şey yok. Oynadıkça takvimin ve grafiklerin burada büyüyecek.', none: 'Oynanmadı', today: 'Bugün', perfect: 'Kusursuz oyunlar', plays: 'Oynanan oyun', escapes: 'Kaçışlar', bj: 'Blackjack', nat: 'Natürel', tie: 'Kazanılan beraberlik', won: 'Kazanılan eller', good: 'İyi kararlar', badges: 'Rozetler', types: 'Kazanılan türler', medals: 'Madalyalar', layouts: 'Bitirilen dizilimler', peg1: 'Tek çivi kaldı' },
+  };
+  const plx = (k, v) => { let s = (PLX[lang] || PLX.en)[k]; if (s == null) s = PLX.en[k] || k; if (v) s = s.replace(/\{(\w+)\}/g, (_, x) => v[x] != null ? v[x] : ''); return s; };
+  const pYmd = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const pDate = (k, o) => { try { return new Date(k.length === 10 ? k + 'T12:00:00' : k).toLocaleDateString(lang, o || { month: 'short', day: 'numeric' }); } catch (e) { return k; } };
+  const pDateY = k => pDate(k, { year: 'numeric', month: 'short', day: 'numeric' });
+  const pHM = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return h ? plx('hm', { h, m: m % 60 }) : plx('m', { m }); };
+  // the game's own extra counts (shared/atlas.js READ): [key of the progress, icon, label]
+  const PL_SPECIAL = [['shl', '🀄', 'layouts'], ['shn', '🔁', 'plays'], ['sgg', '🔁', 'plays'], ['sgp', '✨', 'perfect'], ['jbe', '🗝️', 'escapes'], ['jbp', '✨', 'perfect'], ['bj', '🂡', 'bj'], ['nat', '🌟', 'nat'], ['tie', '🤝', 'tie'],
+    ['won', '💰', 'won'], ['cg', '🧠', 'good'], ['pb', '🎖️', 'badges'], ['vw', '🃏', 'types'], ['sdm', '🥇', 'medals']];
+  // every number the page shows, gathered once
+  function playData(g) {
+    const pr = P[g.id] || {}, recs = recLoad(g.id).filter(r => r && r.res && r.t && r.mode !== 'pvp').sort((a, b) => a.t - b.t);
+    const S = RTG[g.id] ? rtLoadG(g.id, '') : null, H = S ? S.hist.filter(h => h && h.t) : [];
+    const DY = new Map(), day = k => { let e = DY.get(k); if (!e) DY.set(k, e = { g: 0, w: 0, dl: 0, s: 0 }); return e; };
+    const hours = new Array(24).fill(0), dows = new Array(7).fill(0), ev = [];
+    recs.forEach(r => ev.push({ t: r.t, w: r.res === 'w' }));
+    const rtT = recs.filter(r => r.mode === 'rated').map(r => r.t);
+    H.forEach(h => { if (!rtT.some(t => Math.abs(t - h.t) < 8000)) ev.push({ t: h.t, w: h.s === 1 }); });   // (a rated game the record list lacks — the AI rating keeps its own history)
+    ev.forEach(e => { const d = new Date(e.t), x = day(pYmd(d)); x.g++; if (e.w) x.w++; hours[d.getHours()]++; dows[d.getDay()]++; });
+    const ds = (pr.dl && pr.dl.ds) || [];
+    ds.forEach(k => { if (!/^\d{4}-\d\d-\d\d$/.test(k)) return; day(k).dl++; dows[new Date(k + 'T12:00:00').getDay()]++; });
+    const T = window.AtlasPlaytime ? AtlasPlaytime.read(g.id) : { d: {}, h: {} }; let secs = 0;
+    for (const k in T.d) { const s = +T.d[k] || 0; if (!s || !/^\d{4}-\d\d-\d\d$/.test(k)) continue; secs += s; day(k).s += s; dows[new Date(k + 'T12:00:00').getDay()] += s / 600; }
+    for (const h in T.h) if (hours[h] != null) hours[h] += (+T.h[h] || 0) / 600;
+    for (const [k, e] of DY) { e.sc = e.g + e.dl + e.s / 600; if (e.sc <= 0) DY.delete(k); }
+    const keys = [...DY.keys()].sort(), today = pYmd(Date.now());
+    let cur = 0; { let d = new Date(today + 'T12:00:00'); if (!DY.has(today)) d.setDate(d.getDate() - 1); while (DY.has(pYmd(d))) { cur++; d.setDate(d.getDate() - 1); } }
+    let best = 0, run = 0, prev = null; keys.forEach(k => { const p = prev && pYmd(new Date(prev + 'T12:00:00').getTime() + 864e5); run = p === k ? run + 1 : 1; best = Math.max(best, run); prev = k; });
+    return { pr, recs, S, DY, keys, today, cur, best, hours, dows, secs, ds };
+  }
+  // the play calendar: one column a week (Sunday on top), 26 weeks (phones: the last 16), the month over its first week; a tap / hover reads the day out
+  function playCal(D) {
+    const W = 26, end = new Date(D.today + 'T12:00:00'), start = new Date(end); start.setDate(start.getDate() - end.getDay() - (W - 1) * 7);
+    const mx = Math.max(1, ...[...D.DY.values()].map(e => e.sc)), lv = sc => !sc ? 0 : sc >= mx * .75 ? 4 : sc >= mx * .45 ? 3 : sc >= mx * .2 ? 2 : 1;
+    const wd = i => { try { return new Date(2026, 10, 1 + i).toLocaleDateString(lang, { weekday: 'narrow' }); } catch (e) { return ''; } };   // (2026-11-01 was a Sunday)
+    let h = '', n = 0, inW = 0; const d = new Date(start);
+    for (let w = 0; w < W; w++) {
+      let cells = '', mon = '';
+      for (let i = 0; i < 7; i++) {
+        const k = pYmd(d), e = D.DY.get(k), fut = d > end;
+        if (d.getDate() === 1 || (w === 0 && i === 0)) mon = pDate(k, { month: 'short' });
+        if (!fut && e) { inW++; }
+        const tip = fut ? '' : `${pDate(k, { month: 'short', day: 'numeric', weekday: 'short' })}${k === D.today ? ' · ' + plx('today') : ''}|${e ? [e.g ? t('rec.games', { n: e.g }) + (e.w ? ` (${e.w}${t('rec.w')})` : '') : '', e.dl ? '📅 ' + t('pg.dl') : '', e.s >= 60 ? '⏱ ' + pHM(e.s) : ''].filter(Boolean).join(' · ') : plx('none')}`;
+        cells += fut ? '<i class="fu"></i>' : `<i class="l${lv(e && e.sc)}${k === D.today ? ' td' : ''}" data-tip="${esc(tip)}"></i>`;
+        d.setDate(d.getDate() + 1); n++;
+      }
+      h += `<span class="wk${w < W - 16 ? ' o' : ''}"><b>${esc(mon)}</b>${cells}</span>`;
+    }
+    const mk = D.today.slice(0, 7), mN = D.keys.filter(k => k.startsWith(mk)).length;
+    const first = D.keys[0];
+    return `<section class="card pcal"><h4>🗓️ ${esc(plx('cal'))}<em class="prd" aria-live="polite"></em></h4>
+      <div class="pcg"><span class="wd">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i>${i % 2 ? esc(wd(i)) : ''}</i>`).join('')}</span><div class="pcw">${h}</div></div>
+      <div class="pcf"><span class="pst">${D.cur ? `<span>🔥 <b>${esc(plx('now', { n: D.cur }))}</b></span>` : ''}${D.best > 1 ? `<span>👑 ${esc(t('rec.bestRun', { n: D.best }))}</span>` : ''}<span>📆 ${esc(plx('month', { n: mN }))}</span>${first ? `<span>🌱 ${esc(plx('first'))} ${esc(pDateY(first))}</span>` : ''}</span>
+        <span class="plg">${esc(plx('less'))}<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>${esc(plx('more'))}</span></div></section>`;
+  }
+  // when: the weekdays as columns, and a 24-hour clock of radial bars with the player's type in the middle
+  function playWhen(D) {
+    const dv = D.dows, dm = Math.max(...dv), tot = dv.reduce((a, b) => a + b, 0); if (!tot) return '';
+    const wdS = i => { try { return new Date(2026, 10, 1 + i).toLocaleDateString(lang, { weekday: 'short' }); } catch (e) { return ''; } }, wdL = i => { try { return new Date(2026, 10, 1 + i).toLocaleDateString(lang, { weekday: 'long' }); } catch (e) { return ''; } };
+    const top = dv.indexOf(dm);
+    const bars = dv.map((v, i) => `<span class="pdb${i === top ? ' top' : ''}${i === 0 ? ' su' : i === 6 ? ' sa' : ''}"><em>${v ? Math.round(v / tot * 100) + '%' : ''}</em><i style="height:${Math.max(v ? 6 : 2, v / dm * 100)}%"></i><b>${esc(wdS(i))}</b></span>`).join('');
+    const hv = D.hours, hm = Math.max(...hv), ht = hv.reduce((a, b) => a + b, 0);
+    let clock = '';
+    if (ht) {
+      const band = [[5, 11, 'morning', '🌅'], [11, 17, 'day', '☀️'], [17, 21, 'eve', '🌇'], [21, 29, 'night', '🌙']], bs = band.map(([a, b]) => { let s = 0; for (let x = a; x < b; x++) s += hv[x % 24]; return s; }), bi = bs.indexOf(Math.max(...bs)), B = band[bi];
+      const col = hr => hr >= 5 && hr < 11 ? '#ffb347' : hr >= 11 && hr < 17 ? '#ffc928' : hr >= 17 && hr < 21 ? '#ff7f6b' : '#6c7cf0';
+      const C = 100, r0 = 40, r1 = 92;
+      let wedges = '';
+      for (let i = 0; i < 24; i++) {
+        const v = hv[i]; const r = r0 + 3 + (r1 - r0 - 3) * (v / (hm || 1)), a0 = (i / 24) * Math.PI * 2 - Math.PI / 2 + .035, a1 = ((i + 1) / 24) * Math.PI * 2 - Math.PI / 2 - .035;
+        const P_ = (rr, a) => `${(C + rr * Math.cos(a)).toFixed(1)},${(C + rr * Math.sin(a)).toFixed(1)}`;
+        wedges += `<path d="M${P_(r0, a0)} L${P_(v ? r : r0 + 3, a0)} A${v ? r : r0 + 3},${v ? r : r0 + 3} 0 0 1 ${P_(v ? r : r0 + 3, a1)} L${P_(r0, a1)} A${r0},${r0} 0 0 0 ${P_(r0, a0)}z" fill="${v ? col(i) : '#ece6d8'}"><title>${i}:00–${i + 1}:00 · ${Math.round(v / ht * 100)}%</title></path>`;
+      }
+      const lab = [0, 6, 12, 18].map(hh => { const a = hh / 24 * Math.PI * 2 - Math.PI / 2; return `<text x="${(C + (r1 + 9) * Math.cos(a)).toFixed(1)}" y="${(C + (r1 + 9) * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle">${hh}</text>`; }).join('');
+      clock = `<div class="pclk"><svg viewBox="-10 -10 220 220" role="img" aria-label="${esc(plx('hour'))}"><circle cx="${C}" cy="${C}" r="${(r0 + r1) / 2}" fill="none" stroke="#f6f1e6" stroke-width="${r1 - r0}"/>${[0, 6, 12, 18].map(hh => { const a = hh / 24 * Math.PI * 2 - Math.PI / 2; return `<line x1="${(C + r0 * Math.cos(a)).toFixed(1)}" y1="${(C + r0 * Math.sin(a)).toFixed(1)}" x2="${(C + r1 * Math.cos(a)).toFixed(1)}" y2="${(C + r1 * Math.sin(a)).toFixed(1)}" stroke="#e6dfcf" stroke-width="1" stroke-dasharray="2 3"/>`; }).join('')}${wedges}${lab}<circle cx="${C}" cy="${C}" r="${r0 - 4}" fill="#fff"/></svg><span class="pct"><i>${B[3]}</i><b>${esc(plx(B[2]))}</b></span></div>`;
+    }
+    return `<section class="card pwhen"><h4>⏰ ${esc(plx('when'))}</h4><div class="pwg">
+      <div class="pdw"><small>${esc(plx('dow'))}<em>${esc(plx('favDow', { d: wdL(top) }))}</em></small><div class="pdbs">${bars}</div></div>
+      ${clock ? `<div class="phr"><small>${esc(plx('hour'))}</small>${clock}</div>` : ''}</div></section>`;
+  }
+  // how: a donut of the ways the game was played (games, puzzles, lessons …) with its legend
+  function playMix(g, D) {
+    const R = D.recs, pr = D.pr, c = f => R.filter(f).length;
+    const segs = [['ai', '🤖', t('rec.m.ai'), c(r => r.mode === 'ai' && r.via !== '3d'), '#36b4ff'], ['t3d', '🎲', t('rec.m.t3d'), c(r => r.mode === 'ai' && r.via === '3d'), '#20a98b'],
+      ['rated', '📈', t('rec.m.rated'), Math.max(c(r => r.mode === 'rated'), (D.S && D.S.n) || 0, (pr.rt && pr.rt.n) || 0), '#3b93ea'], ['online', '🌐', t('rec.m.online'), c(r => r.mode === 'online'), '#8d6bff'],
+      ['pz', '🧩', pzLbl(g), pr.pz || 0, '#ff9f1a'], ['ls', '🎓', t('pg.ls'), pr.ls || 0, '#ff7fbe'], ['op', '📖', t('pg.op'), pr.op || 0, '#b07a4f'], ['dl', '📅', t('pg.dl'), (pr.dl && pr.dl.days) || 0, '#ff5d5d'],
+      ['hd', '🃏', t('rec.hands'), pr.hd || 0, '#3ccf91'], ['sw', '✅', t('rec.solved'), pr.sw || 0, '#e0b400']].filter(s => s[3] > 0);
+    if (segs.length < 2) return '';
+    const tot = segs.reduce((a, s) => a + s[3], 0), C = 2 * Math.PI * 42; let off = 0;
+    const arcs = segs.map(s => { const L = s[3] / tot * C, gap = segs.length > 1 ? Math.min(2.2, L * .3) : 0, a = `<circle r="42" cx="60" cy="60" fill="none" stroke="${s[4]}" stroke-width="16" stroke-dasharray="${(L - gap).toFixed(2)} ${(C - L + gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(s[2])} ${s[3].toLocaleString()}</title></circle>`; off += L; return a; }).join('');
+    return `<section class="card pmix"><h4>🍩 ${esc(plx('mix'))}</h4><div class="pmg"><div class="pdn"><svg viewBox="0 0 120 120" aria-hidden="true"><circle r="42" cx="60" cy="60" fill="none" stroke="#f1ede4" stroke-width="16"/><g transform="rotate(-90 60 60)">${arcs}</g></svg><span><b>${tot.toLocaleString()}</b><small>${esc(plx('total'))}</small></span></div>
+      <ul class="plgd">${segs.sort((a, b) => b[3] - a[3]).map(s => `<li><i style="background:${s[4]}"></i><span>${s[1]} ${esc(s[2])}</span><b>${s[3].toLocaleString()}</b><small>${s[3] / tot < .01 ? '<1' : Math.round(s[3] / tot * 100)}%</small></li>`).join('')}</ul></div></section>`;
+  }
+  // やりこみ: a ring for what has an end (puzzles, lessons), a big number for the rest
+  function playYari(g, D) {
+    const pr = D.pr, out = [];
+    const ring = p => `<span class="pring" style="--p:${Math.max(0, Math.min(100, p)).toFixed(1)}"><b>${Math.floor(p)}<i>%</i></b></span>`;
+    const card = (ic, k, v, sub, p, cls = '') => `<div class="card pyc${p != null ? ' hr' : ''} ${cls}">${p != null ? ring(p) : `<span class="ic">${ic}</span>`}<span class="md"><small>${p != null ? ic + ' ' : ''}${esc(k)}</small><b>${v}</b>${sub ? `<span class="sb">${sub}</span>` : ''}</span></div>`;
+    const tot = g.total || {};
+    if (tot.pz) out.push(card('🧩', pzLbl(g), `${(pr.pz || 0).toLocaleString()}<span>/ ${tot.pz.toLocaleString()}</span>`, pr.st ? `<span class="pstar">★ ${pr.st.toLocaleString()}<em>/ ${(tot.pz * 3).toLocaleString()}</em></span>` : '', (pr.pz || 0) / tot.pz * 100));
+    else if (pr.pz) out.push(card('🧩', pzLbl(g), pr.pz.toLocaleString(), pr.st ? `<span class="pstar">★ ${pr.st.toLocaleString()}</span>` : ''));
+    if (tot.ls) out.push(card('🎓', t('pg.ls'), `${pr.ls || 0}<span>/ ${tot.ls}</span>`, '', (pr.ls || 0) / tot.ls * 100));
+    else if (pr.ls) out.push(card('🎓', t('pg.ls'), pr.ls));
+    if (pr.op) out.push(card('📖', t('pg.op'), pr.op));
+    if (pr.dl && pr.dl.days) out.push(card('📅', t('pg.dl'), esc(t('pg.days', { n: pr.dl.days })), [pr.dl.streak ? `🔥 ${pr.dl.streak}` : '', pr.dl.best ? esc(t('rec.bestRun', { n: pr.dl.best })) : ''].filter(Boolean).join(' · ')));
+    if (pr.p3 && pr.p3.n) out.push(card('🎲', t('rec.m.t3d'), esc(t('rec.wins', { n: pr.p3.w + (pr.p3.sw || 0) })), [esc(t('rec.games', { n: pr.p3.n })), pr.p3.best ? esc(t('rec.bestLv', { n: pr.p3.best })) : ''].filter(Boolean).join(' · ')));
+    if (pr.rt && pr.rt.n && !(D.S && D.S.n)) out.push(card('📈', t('pg.rt'), pr.rt.r != null ? 'R ' + pr.rt.r : pr.rt.n, esc(t('rec.games', { n: pr.rt.n }))));
+    if (pr.hd) out.push(card('🃏', t('rec.hands'), pr.hd.toLocaleString()));
+    if (pr.sw) out.push(card('✅', t('rec.solved'), pr.sw.toLocaleString(), pr.sb ? esc(t('rec.best', { n: pr.sb })) : ''));
+    if (pr.pg && pr.pg.g1) out.push(card('📍', plx('peg1'), pr.pg.g1));
+    const seen = new Set(); PL_SPECIAL.forEach(([k, ic, lb]) => { const v = pr[k]; if (v > 0 && !seen.has(lb)) { seen.add(lb); out.push(card(ic, plx(lb), v.toLocaleString())); } });
+    return out.length ? `<h4>💪 ${esc(plx('yari'))}${pr.pct != null ? `<em>${esc(t('pg.pct'))} ${pr.pct}%</em>` : ''}</h4><div class="pyari">${out.join('')}</div>` : '';
+  }
+  // highlights: the best moments, each a card with its picture (emoji on a coloured disc) and its day
+  function playHl(g, D) {
+    const R = D.recs, wins = R.filter(r => r.res === 'w'), out = [];
+    const card = (ic, col, k, v, sub) => `<div class="card phl" style="--hc:${col}"><span class="hi">${ic}</span><span class="md"><small>${esc(k)}</small><b>${esc(v)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</span></div>`;
+    const oppOf = r => String(r.opp || '').split(' · ')[0] || '—';
+    if (wins.length) out.push(card('🥇', '#ffc928', plx('firstWin'), oppOf(wins[0]), pDateY(pYmd(wins[0].t))));
+    const lvOf = r => { const m = /^(?:ai|rt):(\d+)/.exec(r.key || ''); return m ? +m[1] : -1; };
+    const top = wins.filter(r => lvOf(r) >= 0).sort((a, b) => lvOf(b) - lvOf(a) || a.t - b.t)[0];
+    if (top) out.push(card('👑', '#8d6bff', plx('topWin'), oppOf(top), pDateY(pYmd(top.t))));
+    else if (D.pr.p3 && D.pr.p3.best) out.push(card('👑', '#8d6bff', plx('topWin'), 'AI Lv.' + D.pr.p3.best, ''));
+    const wn = wins.filter(r => r.n > 0).sort((a, b) => a.n - b.n || a.t - b.t)[0];
+    if (wn) out.push(card('⚡', '#36b4ff', plx('fastWin'), t('rec.moves', { n: wn.n }), `${oppOf(wn)} · ${pDate(pYmd(wn.t))}`));
+    const ln = R.filter(r => r.n > 0).sort((a, b) => b.n - a.n || a.t - b.t)[0];
+    if (ln && (!wn || ln !== wn)) out.push(card('🐢', '#20a98b', plx('longest'), t('rec.moves', { n: ln.n }), `${oppOf(ln)} · ${pDate(pYmd(ln.t))}`));
+    let bs = 0, run = 0; R.forEach(r => { if (r.res === 'w') { run++; bs = Math.max(bs, run); } else if (r.res === 'l') run = 0; });
+    if (bs >= 2) out.push(card('🔥', '#ff7f3f', t('rec.best', { n: '' }).replace(/[\s:：]+$/, '').trim(), t('rec.wins', { n: bs }), ''));
+    const opp = new Map(); R.forEach(r => { const k = oppOf(r); const e = opp.get(k) || { n: 0, w: 0, l: 0 }; e.n++; if (r.res === 'w') e.w++; else if (r.res === 'l') e.l++; opp.set(k, e); });
+    const rv = [...opp.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+    if (rv && rv[1].n >= 3) out.push(card('🤝', '#ff7fbe', plx('rival'), rv[0], `${t('rec.games', { n: rv[1].n })} · ${rv[1].w}${t('rec.w')} ${rv[1].l}${t('rec.l')}`));
+    const bd = [...D.DY.entries()].sort((a, b) => b[1].sc - a[1].sc || (a[0] < b[0] ? 1 : -1))[0];
+    if (bd && D.keys.length >= 2) out.push(card('🎉', '#ff5d5d', plx('busiest'), pDateY(bd[0]), [bd[1].g ? t('rec.games', { n: bd[1].g }) : '', bd[1].dl ? t('pg.dl') : '', bd[1].s >= 60 ? pHM(bd[1].s) : ''].filter(Boolean).join(' · ')));
+    if (D.S && D.S.n) { const b = Math.max(D.S.r, ...D.S.hist.filter(h => !h.fo).map(h => h.r)); out.push(card('📈', '#3b93ea', plx('bestR'), 'R ' + b, t('rec.games', { n: D.S.n }))); }
+    return out.length ? `<h4>✨ ${esc(plx('hl'))}</h4><div class="phls">${out.join('')}</div>` : '';
+  }
+  // milestones: the first game, the 10th, 50th …, the first win, the first daily puzzle — a line of dots, oldest first
+  function playMiles(D) {
+    const R = D.recs, M = [];
+    if (R.length) M.push([R[0].t, '🌱', plx('mFirst')]);
+    [10, 50, 100, 200, 300, 500].forEach(n => { if (R.length >= n) M.push([R[n - 1].t, '🏁', plx('mNth', { n })]); });
+    const w = R.find(r => r.res === 'w'); if (w) M.push([w.t, '🥇', plx('firstWin')]);
+    const d0 = D.ds.filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort()[0]; if (d0) M.push([new Date(d0 + 'T12:00:00').getTime(), '📅', plx('mDl')]);
+    if (M.length < 2) return '';
+    M.sort((a, b) => a[0] - b[0]);
+    return `<h4>👣 ${esc(plx('miles'))}</h4><div class="card pmil"><ol>${M.map(([tm, ic, lb]) => `<li><span class="mi">${ic}</span><b>${esc(lb)}</b><small>${esc(pDateY(pYmd(tm)))}</small></li>`).join('')}</ol></div>`;
+  }
+  function playHtml(g, D) {
+    if (!D.keys.length) return `<div class="pempty card">${g3(g)}<p>${esc(plx('empty'))}</p></div>${playYari(g, D)}`;   // (nothing played yet: the picture and a word, then what there is to do)
+    return `${playYari(g, D)}${playCal(D)}<div class="pduo">${playWhen(D)}${playMix(g, D)}</div>${playHl(g, D)}${playMiles(D)}`;
+  }
+  // the calendar's readout: the day under the pointer (or tapped); today at first
+  function playBind(ov) {
+    const c = ov.querySelector('.pcal'); if (!c) return;
+    const rd = c.querySelector('.prd'), show = el => { const [a, b] = (el.dataset.tip || '').split('|'); rd.innerHTML = `<b>${esc(a)}</b> ${esc(b || '')}`; c.querySelectorAll('.pcw i.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); };
+    const td = c.querySelector('.pcw i.td'); if (td) show(td);
+    c.querySelectorAll('.pcw i[data-tip]').forEach(el => { el.onpointerenter = () => show(el); el.onclick = () => show(el); });
+    const pw = c.querySelector('.pcw'); if (pw) pw.scrollLeft = pw.scrollWidth;
+  }
   function closeRec() { const ov = $('recOv'); if (ov) ov.classList.remove('on'); }
   function renderRec(g, fresh) {
     // レート戦 has a tab of its own (2026-11-10): the rated games (the full game's record — shared with the 3D table) leave 戦績
@@ -411,10 +591,11 @@
     if (rtOn && !rvks.includes(recRtVar)) recRtVar = '';
     const S = rtOn ? rtLoadG(g.id, recRtVar) : null, sBest = S && S.hist.length ? Math.max(S.r, ...S.hist.filter(h => !h.fo).map(h => h.r)) : S ? S.r : 0;   // (fo: an old 種目 rating folded in — not this rating's)
     // the pages, at the side (PC) / along the top (phones): each with its own colour and a line of what it holds
+    const PD = playData(g);   // (あそびの記録: the days, hours and highlights)
     const allN = cnt(all), allWr = allN.w + allN.l ? Math.round(allN.w / (allN.w + allN.l) * 100) : 0;
     const tabs = [['rec', '🏆', t('rec.title'), versus, all.length ? `${allN.w}${t('rec.w')} ${allN.l}${t('rec.l')}` : '—', all.length ? allWr : -1],
       ['rt', '📈', t('bv.m.rated'), rtOn, S && S.n ? 'R ' + S.r : '—', -1],
-      ['play', '📊', t('rec.play'), tiles.length, tiles.length ? `${tiles[0][1]} ${tiles[0][2]}` : '', -1],
+      ['play', '📊', t('rec.play'), tiles.length || PD.keys.length, PD.keys.length ? [t('pg.days', { n: PD.keys.length }), PD.secs >= 60 ? pHM(PD.secs) : ''].filter(Boolean).join(' · ') : tiles.length ? `${tiles[0][1]} ${tiles[0][2]}` : '', -1],
       ['ach', '🏅', t('tab.ach'), achs.length, `${ad} / ${achs.length}`, achs.length ? Math.round(ad / achs.length * 100) : -1]].filter(x => x[3]);
     if (!tabs.some(x => x[0] === recTab)) recTab = tabs.length ? tabs[0][0] : 'rec';
     const modes = [['all', 1], ['ai', has.ai], ['rated', has.rated], ['online', has.online], ['t3d', has.t3d]].filter(x => x[1]).map(x => x[0]);
@@ -436,8 +617,9 @@
       hero = `<span class="hic">📈</span><span class="ht"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b>${S.n ? `<span class="hk"><span>👑 ${esc(rx('best', { n: sBest }))}</span><span><em class="w">${S.w || 0}${esc(t('rec.w'))}</em> <em class="l">${S.l || 0}${esc(t('rec.l'))}</em>${S.d ? ` <em>${S.d}${esc(t('rec.d'))}</em>` : ''}</span></span>` : ''}</span>${rn ? recRing(rwr, rwr + '<i>%</i>', t('rec.rate')) : ''}`;
       body = rtHtml(g, S, vsw, S.n || S.hist.length ? `<div class="rtrs"><button type="button" class="rtrsb"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(RSL[lang] || RSL.en)}</button></div>` : '');   // (レートのリセット 2026-12-09: the AI's rating of this game / 種目 — the online games stay)
     } else if (recTab === 'play') {
-      hero = `<span class="hic">📊</span><span class="ht"><b>${esc(t('rec.play'))}</b><span class="hk">${tiles.slice(0, 2).map(x => `<span>${x[0]} ${esc(x[1])} ${esc(String(x[2]))}</span>`).join('')}</span></span>`;
-      body = `<div class="rtiles">${tiles.map(([ic, k, v, s2, pg]) => `<div class="card rt"><span class="ic">${ic}</span><span class="md"><small>${esc(k)}</small><b>${esc(String(v))}<span>${esc(String(s2 || ''))}</span></b>${pg ? `<span class="bar"><i style="width:${pg[1] ? Math.min(100, pg[0] / pg[1] * 100) : 0}%"></i></span>` : ''}</span></div>`).join('')}</div>`;
+      const pa = PROP_ART[g.id], pc = pa ? `<img class="hpc" src="../images/atlas/p-${pa[0]}.webp?v=4" alt="" decoding="async">` : '';
+      hero = `<span class="hic">📊</span><span class="ht"><small>${esc(plx('days'))}</small><b>${esc(t('pg.days', { n: PD.keys.length }))}</b><span class="hk">${PD.secs >= 60 ? `<span>⏱ ${esc(plx('time'))} ${esc(pHM(PD.secs))}</span>` : ''}${PD.cur ? `<span>🔥 ${esc(plx('now', { n: PD.cur }))}</span>` : ''}${PD.keys.length ? `<span>🌱 ${esc(pDateY(PD.keys[0]))}</span>` : ''}</span></span>${pc}${PD.pr.pct != null ? recRing(PD.pr.pct, PD.pr.pct + '<i>%</i>', t('pg.pct')) : ''}`;
+      body = playHtml(g, PD);
     } else {
       const card = a => `<div class="rac t${a.tier}${a.done ? ' done' : ''}"><span class="ic">${medalSvg(a.tier)}</span><span class="md"><b>${esc(achText(a))}</b><span class="pg"><span class="bar"><i style="width:${Math.min(100, a.have / a.need * 100)}%"></i></span><small>${Math.min(a.have, a.need).toLocaleString()} / ${a.need.toLocaleString()}</small></span></span><span class="cn">${a.done ? '✓ ' : '<i>¢</i>'}${A_.TIER_COINS[a.tier]}</span></div>`;
       hero = `<span class="hic">🏅</span><span class="ht"><b>${esc(t('tab.ach'))}</b><span class="hk"><span class="pot"><i>¢</i>${cGot.toLocaleString()} <small>/ ${cAll.toLocaleString()}</small></span></span></span>${recRing(achs.length ? ad / achs.length * 100 : 0, ad, '/ ' + achs.length)}`;
@@ -454,6 +636,7 @@
       <button type="button" class="rx" aria-label="${esc(t('bv.close'))}">✕</button>
     </div>`;
     ov.dataset.last = recTab;
+    if (recTab === 'play') playBind(ov);
     const bd = ov.querySelector('.rbd'); if (keep) bd.scrollTop = keep;
     ov.querySelector('.rx').onclick = closeRec;
     ov.querySelectorAll('.rtabs [data-tab], .rcoin[data-tab]').forEach(b => b.onclick = () => { if (recTab === b.dataset.tab) return; recTab = b.dataset.tab; recMore = 0; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
@@ -1205,6 +1388,7 @@
 
   /* ---------- 3D board viewer ---------- */
   let glOK = false, bvGame = null, session = null;
+  if (window.AtlasPlaytime) AtlasPlaytime.who(() => session && bvGame ? bvGame.id : '');   // (the play time: while a game, puzzle or lesson is open on the table — shared/playtime.js)
   // card games are 2D only, like the puzzle games (no 3D table): the board card says so and Play opens the game
   const CARD2D = { bridge: true, poker: true, blackjack: true, baccarat: true, guandan: true, solitaire: true, hanafuda: true, hearts: true };
   const pref = (() => { try { return JSON.parse(localStorage.getItem('atlas-play') || '{}'); } catch (e) { return {}; } })();
