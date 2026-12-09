@@ -2756,3 +2756,5 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
   html body .msbtn{right:max(18px,env(safe-area-inset-right),calc((100vw - var(--wrapW)) / 2 - 90px))}
   html:not([data-pg=home]) #prof.fl,html.bv-on #prof.fl,html.rec-on #prof.fl,html.cov-on #prof.fl,html.hs-open #prof.fl{display:none}
 }
+@media (min-width:561px){.vsheet .lvs-l.vgrid.n3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.vsheet .lvs-in:has(.vgrid.n3){width:min(900px,94vw)!important}.vsheet .vgrid.n3 .vsvg{height:150px}}   /* (six 種目: 3 × 2, カーリングリバーシ 2026-12-09 ユーザー「種目は3x2表示にしたい」) */
+.bvi .kindrow.kolr > label{color:var(--ink2)}.bvi .kindrow.kolr .kpick:disabled{background:#efe9dd;border-style:dashed;color:var(--ink2);opacity:1}.bvi .kindrow.kolr .kpick:disabled span:not(.vico){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92em}.bvi .kpick .kdice{width:30px!important;height:30px!important;filter:none!important}   /* (online レート戦: the 種目 is drawn per game, ad.olKind) */

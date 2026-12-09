@@ -72,20 +72,20 @@
   // the events of 2026-12-09 (ユーザー「ダブルテイクアウト・ひび割れ・吹雪…2エンドは盤面選択画面でオプション形式」): names, the cards' lines
   // ({a} {b} {c}: the double takeout's bonus for 2 / 3 / 4+ discs, engine DT_BONUS) and the table's own words
   const EVX = {
-    ja: { ev3: 'ダブルテイクアウト', ev4: 'ひび割れ', ev5: '吹雪', d3: '1投で相手の石を2個以上水に落とすとボーナス。2個+{a}・3個+{b}・4個以上+{c}点。的は標準と同じ', d4: 'はじいた石が止まったマスにひびが入り、3回目で穴があいて石が沈む。穴の上を滑る石も落ちる', d5: '1投ごとに強い横風が吹く。右上の風向きと強さを見て、狙いをずらそう', dt: 'ダブルテイクアウト！ {n}個落として +{p}点', broke: '氷が割れて、石が沈んだ', endDone: '第1エンド終了　黒 {b} − 白 {w}', end2: '第2エンド：白から', endN: '第{n}エンド', wind: '風', bonus: 'ボーナス', ends: '2エンド制', endsD: '15投ずつ2回。後半は先後を入れ替えて、合計点で勝負' },
-    en: { ev3: 'Double Takeout', ev4: 'Cracking Ice', ev5: 'Blizzard', d3: 'Knock two or more of the opponent’s discs into the water with one flick for a bonus: 2 +{a}, 3 +{b}, 4 or more +{c}. The house as in Standard', d4: 'Where a flicked disc stops, the ice cracks; the third time it breaks into a hole and the disc sinks. Discs sliding over a hole fall in', d5: 'A strong side wind blows, new each flick. Read its direction and strength (top right) and aim off', dt: 'Double takeout! {n} knocked off: +{p}', broke: 'The ice broke and the disc sank', endDone: 'End 1 over — Black {b}, White {w}', end2: 'End 2: White first', endN: 'End {n}', wind: 'Wind', bonus: 'Bonus', ends: 'Two ends', endsD: '15 flicks each, twice. The order swaps for the second end; the total decides' },
-    zh: { ev3: '双重击落', ev4: '冰裂', ev5: '暴风雪', d3: '一投把对方2枚以上的棋子撞落水中可得奖励：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶与标准相同', d4: '弹出的棋子停下的格子会出现裂纹，第3次裂成洞，棋子沉下去。滑过洞的棋子也会掉进去', d5: '每一投都会吹起强烈的侧风。看右上角的风向和风力，调整瞄准', dt: '双重击落！撞落{n}枚 +{p}分', broke: '冰面裂开，棋子沉下去了', endDone: '第1局结束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '风', bonus: '奖励', ends: '两局制', endsD: '每局各15投，共两局。后半交换先后手，以总分决胜' },
-    'zh-TW': { ev3: '雙重擊落', ev4: '冰裂', ev5: '暴風雪', d3: '一投把對方2枚以上的棋子撞落水中可得獎勵：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶與標準相同', d4: '彈出的棋子停下的格子會出現裂紋，第3次裂成洞，棋子沉下去。滑過洞的棋子也會掉進去', d5: '每一投都會吹起強烈的側風。看右上角的風向和風力，調整瞄準', dt: '雙重擊落！撞落{n}枚 +{p}分', broke: '冰面裂開，棋子沉下去了', endDone: '第1局結束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '風', bonus: '獎勵', ends: '兩局制', endsD: '每局各15投，共兩局。後半交換先後手，以總分決勝' },
-    ko: { ev3: '더블 테이크아웃', ev4: '갈라지는 얼음', ev5: '눈보라', d3: '한 번에 상대 돌을 2개 이상 물에 떨어뜨리면 보너스: 2개 +{a}, 3개 +{b}, 4개 이상 +{c}점. 과녁은 표준과 같다', d4: '튕긴 돌이 멈춘 칸에 금이 가고, 세 번째에는 구멍이 나서 돌이 가라앉는다. 구멍 위를 미끄러지는 돌도 빠진다', d5: '한 투마다 강한 옆바람이 분다. 오른쪽 위의 풍향과 세기를 보고 조준을 비틀자', dt: '더블 테이크아웃! {n}개 떨어뜨려 +{p}점', broke: '얼음이 깨져 돌이 가라앉았다', endDone: '제1엔드 종료　흑 {b} − 백 {w}', end2: '제2엔드: 백부터', endN: '제{n}엔드', wind: '바람', bonus: '보너스', ends: '2엔드제', endsD: '15투씩 두 번. 후반은 선후를 바꾸고 합계 점수로 승부' },
-    es: { ev3: 'Doble expulsión', ev4: 'Hielo quebradizo', ev5: 'Ventisca', d3: 'Echa al agua dos o más fichas rivales de un lanzamiento y ganas un bonus: 2 +{a}, 3 +{b}, 4 o más +{c}. La casa como en Estándar', d4: 'Donde se para la ficha lanzada, el hielo se agrieta; a la tercera se abre un agujero y la ficha se hunde. Las fichas que pasan por encima caen', d5: 'Sopla un fuerte viento lateral, distinto en cada lanzamiento. Mira su dirección y fuerza (arriba a la derecha) y corrige la puntería', dt: '¡Doble expulsión! {n} al agua: +{p}', broke: 'El hielo se rompió y la ficha se hundió', endDone: 'Fin de la 1.ª entrada — Negras {b}, Blancas {w}', end2: '2.ª entrada: empiezan blancas', endN: 'Entrada {n}', wind: 'Viento', bonus: 'Bonus', ends: 'Dos entradas', endsD: '15 lanzamientos cada una, dos veces. En la segunda se invierte el orden; decide el total' },
-    fr: { ev3: 'Double sortie', ev4: 'Glace fissurée', ev5: 'Blizzard', d3: 'Fais tomber à l’eau deux pions adverses ou plus d’un seul tir pour un bonus : 2 +{a}, 3 +{b}, 4 ou plus +{c}. La maison comme en Standard', d4: 'Là où s’arrête le pion lancé, la glace se fissure ; la troisième fois, elle cède et le pion coule. Un pion qui glisse sur un trou y tombe', d5: 'Un fort vent latéral souffle, différent à chaque tir. Regarde sa direction et sa force (en haut à droite) et vise à côté', dt: 'Double sortie ! {n} à l’eau : +{p}', broke: 'La glace a cédé, le pion a coulé', endDone: 'Fin de la 1re manche — Noirs {b}, Blancs {w}', end2: '2e manche : les Blancs commencent', endN: 'Manche {n}', wind: 'Vent', bonus: 'Bonus', ends: 'Deux manches', endsD: '15 tirs chacun, deux fois. L’ordre s’inverse pour la seconde ; le total décide' },
-    pt: { ev3: 'Dupla expulsão', ev4: 'Gelo rachado', ev5: 'Nevasca', d3: 'Derrube na água duas ou mais peças do rival num só lance e ganhe bônus: 2 +{a}, 3 +{b}, 4 ou mais +{c}. A casa como no Padrão', d4: 'Onde a peça lançada para, o gelo racha; na terceira vez abre um buraco e a peça afunda. Peças que deslizam sobre um buraco caem', d5: 'Sopra um forte vento lateral, novo a cada lance. Veja a direção e a força (canto superior direito) e corrija a mira', dt: 'Dupla expulsão! {n} na água: +{p}', broke: 'O gelo quebrou e a peça afundou', endDone: 'Fim do 1º end — Pretas {b}, Brancas {w}', end2: '2º end: Brancas começam', endN: 'End {n}', wind: 'Vento', bonus: 'Bônus', ends: 'Dois ends', endsD: '15 lances cada, duas vezes. A ordem se inverte no segundo; vale o total' },
-    de: { ev3: 'Doppel-Takeout', ev4: 'Brüchiges Eis', ev5: 'Schneesturm', d3: 'Stoß mit einem Schnipp zwei oder mehr gegnerische Steine ins Wasser für einen Bonus: 2 +{a}, 3 +{b}, 4 oder mehr +{c}. Das Haus wie bei Standard', d4: 'Wo der geschnippte Stein liegen bleibt, reißt das Eis; beim dritten Mal bricht ein Loch und der Stein versinkt. Steine, die über ein Loch gleiten, fallen hinein', d5: 'Ein starker Seitenwind weht, bei jedem Schnipp neu. Lies Richtung und Stärke (oben rechts) und halte vor', dt: 'Doppel-Takeout! {n} im Wasser: +{p}', broke: 'Das Eis brach, der Stein versank', endDone: '1. End vorbei — Schwarz {b}, Weiß {w}', end2: '2. End: Weiß beginnt', endN: '{n}. End', wind: 'Wind', bonus: 'Bonus', ends: 'Zwei Ends', endsD: 'Je 15 Schnipps, zweimal. Im zweiten wechselt die Reihenfolge; die Summe entscheidet' },
-    ru: { ev3: 'Двойной выбив', ev4: 'Треснувший лёд', ev5: 'Метель', d3: 'Сбей одним щелчком в воду две или больше фишки соперника — бонус: 2 +{a}, 3 +{b}, 4 и больше +{c}. Дом как в Стандарте', d4: 'Где остановилась брошенная фишка, лёд трескается; на третий раз проваливается лунка, и фишка тонет. Фишка, скользящая над лункой, падает в неё', d5: 'Дует сильный боковой ветер, новый на каждый щелчок. Смотри направление и силу (справа вверху) и бери поправку', dt: 'Двойной выбив! {n} в воде: +{p}', broke: 'Лёд провалился, фишка утонула', endDone: 'Конец 1-го энда — чёрные {b}, белые {w}', end2: '2-й энд: начинают белые', endN: 'Энд {n}', wind: 'Ветер', bonus: 'Бонус', ends: 'Два энда', endsD: 'По 15 щелчков, дважды. Во втором порядок меняется; решает сумма' },
-    tr: { ev3: 'Çift atış', ev4: 'Çatlayan buz', ev5: 'Tipi', d3: 'Tek atışta rakibin iki veya daha fazla taşını suya düşür, bonus kazan: 2 +{a}, 3 +{b}, 4 ve üstü +{c}. Ev Standart’taki gibi', d4: 'Atılan taşın durduğu yerde buz çatlar; üçüncüsünde delik açılır ve taş batar. Deliğin üstünden kayan taş da düşer', d5: 'Her atışta değişen güçlü bir yan rüzgâr eser. Yönüne ve gücüne (sağ üst) bakıp nişanı kaydır', dt: 'Çift atış! {n} taş suda: +{p}', broke: 'Buz kırıldı, taş battı', endDone: '1. end bitti — Siyah {b}, Beyaz {w}', end2: '2. end: Beyaz başlar', endN: '{n}. end', wind: 'Rüzgâr', bonus: 'Bonus', ends: 'İki end', endsD: 'Her biri 15 atış, iki kez. İkincide sıra değişir; toplam puan kazanır' },
-    id: { ev3: 'Double Takeout', ev4: 'Es retak', ev5: 'Badai salju', d3: 'Jatuhkan dua keping lawan atau lebih ke air dalam satu sentilan untuk bonus: 2 +{a}, 3 +{b}, 4 atau lebih +{c}. Rumah sama seperti Standar', d4: 'Di tempat keping yang disentil berhenti, es retak; ketiga kalinya jadi lubang dan keping tenggelam. Keping yang meluncur di atas lubang ikut jatuh', d5: 'Angin samping yang kencang bertiup, berganti tiap sentilan. Lihat arah dan kekuatannya (kanan atas) lalu geser bidikan', dt: 'Double takeout! {n} jatuh: +{p}', broke: 'Es pecah dan keping tenggelam', endDone: 'End 1 selesai — Hitam {b}, Putih {w}', end2: 'End 2: Putih duluan', endN: 'End {n}', wind: 'Angin', bonus: 'Bonus', ends: 'Dua end', endsD: 'Masing-masing 15 sentilan, dua kali. Urutan bertukar di end kedua; total menentukan' },
-    hi: { ev3: 'डबल टेकआउट', ev4: 'चटकती बर्फ़', ev5: 'बर्फ़ीला तूफ़ान', d3: 'एक चाल में विरोधी की दो या ज़्यादा गोटियाँ पानी में गिराओ तो बोनस: 2 पर +{a}, 3 पर +{b}, 4 या ज़्यादा पर +{c}। हाउस मानक जैसा', d4: 'जहाँ फेंकी गई गोटी रुकती है वहाँ बर्फ़ चटकती है; तीसरी बार छेद बन जाता है और गोटी डूब जाती है। छेद के ऊपर से फिसलती गोटी भी गिरती है', d5: 'हर चाल पर नई तेज़ बग़ली हवा चलती है। ऊपर दाईं ओर दिशा और ज़ोर देखकर निशाना बदलो', dt: 'डबल टेकआउट! {n} गिराईं: +{p}', broke: 'बर्फ़ टूटी और गोटी डूब गई', endDone: 'पहला एंड ख़त्म — काला {b}, सफ़ेद {w}', end2: 'दूसरा एंड: सफ़ेद पहले', endN: 'एंड {n}', wind: 'हवा', bonus: 'बोनस', ends: 'दो एंड', endsD: 'हर एंड में 15-15 चालें, दो बार। दूसरे में क्रम बदलता है; कुल अंक जीतते हैं' },
-    ar: { ev3: 'إخراج مزدوج', ev4: 'جليد متشقق', ev5: 'عاصفة ثلجية', d3: 'أسقط قرصين أو أكثر للخصم في الماء بنقرة واحدة لتحصل على مكافأة: 2 ‎+{a}، 3 ‎+{b}، 4 أو أكثر ‎+{c}. البيت كما في القياسي', d4: 'حيث يتوقف القرص المنقور يتشقق الجليد؛ وفي المرة الثالثة ينفتح ثقب ويغرق القرص. القرص الذي ينزلق فوق ثقب يسقط فيه', d5: 'تهب ريح جانبية قوية تتغير مع كل نقرة. انظر اتجاهها وقوتها (أعلى اليمين) وعدّل التصويب', dt: 'إخراج مزدوج! {n} في الماء: ‎+{p}', broke: 'انكسر الجليد وغرق القرص', endDone: 'انتهى الشوط 1 — الأسود {b}، الأبيض {w}', end2: 'الشوط 2: يبدأ الأبيض', endN: 'الشوط {n}', wind: 'الريح', bonus: 'مكافأة', ends: 'شوطان', endsD: '15 نقرة لكل منهما مرتين. ينقلب الترتيب في الشوط الثاني؛ والمجموع يحسم' },
+    ja: { ev3: 'ダブルテイクアウト', ev4: 'ひび割れ', ev5: '吹雪', d3: '1投で相手の石を2個以上水に落とすとボーナス。2個+{a}・3個+{b}・4個以上+{c}点。的は標準と同じ', d4: 'はじいた石が止まったマスにひびが入り、3回目で穴があいて石が沈む。穴の上を滑る石も落ちる', d5: '1投ごとに強い横風が吹く。右上の風向きと強さを見て、狙いをずらそう', dt: 'ダブルテイクアウト！ {n}個落として +{p}点', broke: '氷が割れて、石が沈んだ', endDone: '第1エンド終了　黒 {b} − 白 {w}', end2: '第2エンド：白から', endN: '第{n}エンド', wind: '風', bonus: 'ボーナス', ends: '2エンド制', endsD: '15投ずつ2回。後半は先後を入れ替えて、合計点で勝負', olK: 'オンラインは種目がランダムです', olNow: '今回の種目：{k}' },
+    en: { ev3: 'Double Takeout', ev4: 'Cracking Ice', ev5: 'Blizzard', d3: 'Knock two or more of the opponent’s discs into the water with one flick for a bonus: 2 +{a}, 3 +{b}, 4 or more +{c}. The house as in Standard', d4: 'Where a flicked disc stops, the ice cracks; the third time it breaks into a hole and the disc sinks. Discs sliding over a hole fall in', d5: 'A strong side wind blows, new each flick. Read its direction and strength (top right) and aim off', dt: 'Double takeout! {n} knocked off: +{p}', broke: 'The ice broke and the disc sank', endDone: 'End 1 over — Black {b}, White {w}', end2: 'End 2: White first', endN: 'End {n}', wind: 'Wind', bonus: 'Bonus', ends: 'Two ends', endsD: '15 flicks each, twice. The order swaps for the second end; the total decides', olK: 'Online, the event is chosen at random', olNow: 'This game’s event: {k}' },
+    zh: { ev3: '双重击落', ev4: '冰裂', ev5: '暴风雪', d3: '一投把对方2枚以上的棋子撞落水中可得奖励：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶与标准相同', d4: '弹出的棋子停下的格子会出现裂纹，第3次裂成洞，棋子沉下去。滑过洞的棋子也会掉进去', d5: '每一投都会吹起强烈的侧风。看右上角的风向和风力，调整瞄准', dt: '双重击落！撞落{n}枚 +{p}分', broke: '冰面裂开，棋子沉下去了', endDone: '第1局结束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '风', bonus: '奖励', ends: '两局制', endsD: '每局各15投，共两局。后半交换先后手，以总分决胜', olK: '在线对战的项目随机决定', olNow: '本局项目：{k}' },
+    'zh-TW': { ev3: '雙重擊落', ev4: '冰裂', ev5: '暴風雪', d3: '一投把對方2枚以上的棋子撞落水中可得獎勵：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶與標準相同', d4: '彈出的棋子停下的格子會出現裂紋，第3次裂成洞，棋子沉下去。滑過洞的棋子也會掉進去', d5: '每一投都會吹起強烈的側風。看右上角的風向和風力，調整瞄準', dt: '雙重擊落！撞落{n}枚 +{p}分', broke: '冰面裂開，棋子沉下去了', endDone: '第1局結束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '風', bonus: '獎勵', ends: '兩局制', endsD: '每局各15投，共兩局。後半交換先後手，以總分決勝', olK: '線上對戰的項目隨機決定', olNow: '本局項目：{k}' },
+    ko: { ev3: '더블 테이크아웃', ev4: '갈라지는 얼음', ev5: '눈보라', d3: '한 번에 상대 돌을 2개 이상 물에 떨어뜨리면 보너스: 2개 +{a}, 3개 +{b}, 4개 이상 +{c}점. 과녁은 표준과 같다', d4: '튕긴 돌이 멈춘 칸에 금이 가고, 세 번째에는 구멍이 나서 돌이 가라앉는다. 구멍 위를 미끄러지는 돌도 빠진다', d5: '한 투마다 강한 옆바람이 분다. 오른쪽 위의 풍향과 세기를 보고 조준을 비틀자', dt: '더블 테이크아웃! {n}개 떨어뜨려 +{p}점', broke: '얼음이 깨져 돌이 가라앉았다', endDone: '제1엔드 종료　흑 {b} − 백 {w}', end2: '제2엔드: 백부터', endN: '제{n}엔드', wind: '바람', bonus: '보너스', ends: '2엔드제', endsD: '15투씩 두 번. 후반은 선후를 바꾸고 합계 점수로 승부', olK: '온라인은 종목이 랜덤이에요', olNow: '이번 종목: {k}' },
+    es: { ev3: 'Doble expulsión', ev4: 'Hielo quebradizo', ev5: 'Ventisca', d3: 'Echa al agua dos o más fichas rivales de un lanzamiento y ganas un bonus: 2 +{a}, 3 +{b}, 4 o más +{c}. La casa como en Estándar', d4: 'Donde se para la ficha lanzada, el hielo se agrieta; a la tercera se abre un agujero y la ficha se hunde. Las fichas que pasan por encima caen', d5: 'Sopla un fuerte viento lateral, distinto en cada lanzamiento. Mira su dirección y fuerza (arriba a la derecha) y corrige la puntería', dt: '¡Doble expulsión! {n} al agua: +{p}', broke: 'El hielo se rompió y la ficha se hundió', endDone: 'Fin de la 1.ª entrada — Negras {b}, Blancas {w}', end2: '2.ª entrada: empiezan blancas', endN: 'Entrada {n}', wind: 'Viento', bonus: 'Bonus', ends: 'Dos entradas', endsD: '15 lanzamientos cada una, dos veces. En la segunda se invierte el orden; decide el total', olK: 'En línea, la modalidad es al azar', olNow: 'Modalidad de esta partida: {k}' },
+    fr: { ev3: 'Double sortie', ev4: 'Glace fissurée', ev5: 'Blizzard', d3: 'Fais tomber à l’eau deux pions adverses ou plus d’un seul tir pour un bonus : 2 +{a}, 3 +{b}, 4 ou plus +{c}. La maison comme en Standard', d4: 'Là où s’arrête le pion lancé, la glace se fissure ; la troisième fois, elle cède et le pion coule. Un pion qui glisse sur un trou y tombe', d5: 'Un fort vent latéral souffle, différent à chaque tir. Regarde sa direction et sa force (en haut à droite) et vise à côté', dt: 'Double sortie ! {n} à l’eau : +{p}', broke: 'La glace a cédé, le pion a coulé', endDone: 'Fin de la 1re manche — Noirs {b}, Blancs {w}', end2: '2e manche : les Blancs commencent', endN: 'Manche {n}', wind: 'Vent', bonus: 'Bonus', ends: 'Deux manches', endsD: '15 tirs chacun, deux fois. L’ordre s’inverse pour la seconde ; le total décide', olK: 'En ligne, l’épreuve est tirée au sort', olNow: 'Épreuve de cette partie : {k}' },
+    pt: { ev3: 'Dupla expulsão', ev4: 'Gelo rachado', ev5: 'Nevasca', d3: 'Derrube na água duas ou mais peças do rival num só lance e ganhe bônus: 2 +{a}, 3 +{b}, 4 ou mais +{c}. A casa como no Padrão', d4: 'Onde a peça lançada para, o gelo racha; na terceira vez abre um buraco e a peça afunda. Peças que deslizam sobre um buraco caem', d5: 'Sopra um forte vento lateral, novo a cada lance. Veja a direção e a força (canto superior direito) e corrija a mira', dt: 'Dupla expulsão! {n} na água: +{p}', broke: 'O gelo quebrou e a peça afundou', endDone: 'Fim do 1º end — Pretas {b}, Brancas {w}', end2: '2º end: Brancas começam', endN: 'End {n}', wind: 'Vento', bonus: 'Bônus', ends: 'Dois ends', endsD: '15 lances cada, duas vezes. A ordem se inverte no segundo; vale o total', olK: 'Online, a modalidade é sorteada', olNow: 'Modalidade desta partida: {k}' },
+    de: { ev3: 'Doppel-Takeout', ev4: 'Brüchiges Eis', ev5: 'Schneesturm', d3: 'Stoß mit einem Schnipp zwei oder mehr gegnerische Steine ins Wasser für einen Bonus: 2 +{a}, 3 +{b}, 4 oder mehr +{c}. Das Haus wie bei Standard', d4: 'Wo der geschnippte Stein liegen bleibt, reißt das Eis; beim dritten Mal bricht ein Loch und der Stein versinkt. Steine, die über ein Loch gleiten, fallen hinein', d5: 'Ein starker Seitenwind weht, bei jedem Schnipp neu. Lies Richtung und Stärke (oben rechts) und halte vor', dt: 'Doppel-Takeout! {n} im Wasser: +{p}', broke: 'Das Eis brach, der Stein versank', endDone: '1. End vorbei — Schwarz {b}, Weiß {w}', end2: '2. End: Weiß beginnt', endN: '{n}. End', wind: 'Wind', bonus: 'Bonus', ends: 'Zwei Ends', endsD: 'Je 15 Schnipps, zweimal. Im zweiten wechselt die Reihenfolge; die Summe entscheidet', olK: 'Online wird die Disziplin ausgelost', olNow: 'Disziplin dieser Partie: {k}' },
+    ru: { ev3: 'Двойной выбив', ev4: 'Треснувший лёд', ev5: 'Метель', d3: 'Сбей одним щелчком в воду две или больше фишки соперника — бонус: 2 +{a}, 3 +{b}, 4 и больше +{c}. Дом как в Стандарте', d4: 'Где остановилась брошенная фишка, лёд трескается; на третий раз проваливается лунка, и фишка тонет. Фишка, скользящая над лункой, падает в неё', d5: 'Дует сильный боковой ветер, новый на каждый щелчок. Смотри направление и силу (справа вверху) и бери поправку', dt: 'Двойной выбив! {n} в воде: +{p}', broke: 'Лёд провалился, фишка утонула', endDone: 'Конец 1-го энда — чёрные {b}, белые {w}', end2: '2-й энд: начинают белые', endN: 'Энд {n}', wind: 'Ветер', bonus: 'Бонус', ends: 'Два энда', endsD: 'По 15 щелчков, дважды. Во втором порядок меняется; решает сумма', olK: 'В сети режим выбирается случайно', olNow: 'Режим этой партии: {k}' },
+    tr: { ev3: 'Çift atış', ev4: 'Çatlayan buz', ev5: 'Tipi', d3: 'Tek atışta rakibin iki veya daha fazla taşını suya düşür, bonus kazan: 2 +{a}, 3 +{b}, 4 ve üstü +{c}. Ev Standart’taki gibi', d4: 'Atılan taşın durduğu yerde buz çatlar; üçüncüsünde delik açılır ve taş batar. Deliğin üstünden kayan taş da düşer', d5: 'Her atışta değişen güçlü bir yan rüzgâr eser. Yönüne ve gücüne (sağ üst) bakıp nişanı kaydır', dt: 'Çift atış! {n} taş suda: +{p}', broke: 'Buz kırıldı, taş battı', endDone: '1. end bitti — Siyah {b}, Beyaz {w}', end2: '2. end: Beyaz başlar', endN: '{n}. end', wind: 'Rüzgâr', bonus: 'Bonus', ends: 'İki end', endsD: 'Her biri 15 atış, iki kez. İkincide sıra değişir; toplam puan kazanır', olK: 'Çevrimiçide mod rastgele seçilir', olNow: 'Bu oyunun modu: {k}' },
+    id: { ev3: 'Double Takeout', ev4: 'Es retak', ev5: 'Badai salju', d3: 'Jatuhkan dua keping lawan atau lebih ke air dalam satu sentilan untuk bonus: 2 +{a}, 3 +{b}, 4 atau lebih +{c}. Rumah sama seperti Standar', d4: 'Di tempat keping yang disentil berhenti, es retak; ketiga kalinya jadi lubang dan keping tenggelam. Keping yang meluncur di atas lubang ikut jatuh', d5: 'Angin samping yang kencang bertiup, berganti tiap sentilan. Lihat arah dan kekuatannya (kanan atas) lalu geser bidikan', dt: 'Double takeout! {n} jatuh: +{p}', broke: 'Es pecah dan keping tenggelam', endDone: 'End 1 selesai — Hitam {b}, Putih {w}', end2: 'End 2: Putih duluan', endN: 'End {n}', wind: 'Angin', bonus: 'Bonus', ends: 'Dua end', endsD: 'Masing-masing 15 sentilan, dua kali. Urutan bertukar di end kedua; total menentukan', olK: 'Daring, mode dipilih acak', olNow: 'Mode permainan ini: {k}' },
+    hi: { ev3: 'डबल टेकआउट', ev4: 'चटकती बर्फ़', ev5: 'बर्फ़ीला तूफ़ान', d3: 'एक चाल में विरोधी की दो या ज़्यादा गोटियाँ पानी में गिराओ तो बोनस: 2 पर +{a}, 3 पर +{b}, 4 या ज़्यादा पर +{c}। हाउस मानक जैसा', d4: 'जहाँ फेंकी गई गोटी रुकती है वहाँ बर्फ़ चटकती है; तीसरी बार छेद बन जाता है और गोटी डूब जाती है। छेद के ऊपर से फिसलती गोटी भी गिरती है', d5: 'हर चाल पर नई तेज़ बग़ली हवा चलती है। ऊपर दाईं ओर दिशा और ज़ोर देखकर निशाना बदलो', dt: 'डबल टेकआउट! {n} गिराईं: +{p}', broke: 'बर्फ़ टूटी और गोटी डूब गई', endDone: 'पहला एंड ख़त्म — काला {b}, सफ़ेद {w}', end2: 'दूसरा एंड: सफ़ेद पहले', endN: 'एंड {n}', wind: 'हवा', bonus: 'बोनस', ends: 'दो एंड', endsD: 'हर एंड में 15-15 चालें, दो बार। दूसरे में क्रम बदलता है; कुल अंक जीतते हैं', olK: 'ऑनलाइन में मोड यादृच्छिक चुना जाता है', olNow: 'इस खेल का मोड: {k}' },
+    ar: { ev3: 'إخراج مزدوج', ev4: 'جليد متشقق', ev5: 'عاصفة ثلجية', d3: 'أسقط قرصين أو أكثر للخصم في الماء بنقرة واحدة لتحصل على مكافأة: 2 ‎+{a}، 3 ‎+{b}، 4 أو أكثر ‎+{c}. البيت كما في القياسي', d4: 'حيث يتوقف القرص المنقور يتشقق الجليد؛ وفي المرة الثالثة ينفتح ثقب ويغرق القرص. القرص الذي ينزلق فوق ثقب يسقط فيه', d5: 'تهب ريح جانبية قوية تتغير مع كل نقرة. انظر اتجاهها وقوتها (أعلى اليمين) وعدّل التصويب', dt: 'إخراج مزدوج! {n} في الماء: ‎+{p}', broke: 'انكسر الجليد وغرق القرص', endDone: 'انتهى الشوط 1 — الأسود {b}، الأبيض {w}', end2: 'الشوط 2: يبدأ الأبيض', endN: 'الشوط {n}', wind: 'الريح', bonus: 'مكافأة', ends: 'شوطان', endsD: '15 نقرة لكل منهما مرتين. ينقلب الترتيب في الشوط الثاني؛ والمجموع يحسم', olK: 'في اللعب عبر الإنترنت يُختار النمط عشوائيًا', olNow: 'نمط هذه المباراة: {k}' },
   };
   const evx = (l, k, o) => { let v = (EVX[l] || EVX.en)[k]; if (v == null) v = EVX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
   const dtArgs = () => { const B = (window.ICE && ICE.DT_BONUS) || [0, 0, 5, 10, 15]; return { a: B[2], b: B[3], c: B[Math.min(4, B.length - 1)] }; };
@@ -171,12 +171,16 @@
     const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
     if (online && T3.live) T3.live(true);   // (keeps playing while the window is behind; off at the end / on leaving)
     const pvp = !online && ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
-    const wall = !online && +ctx.size === 1, pro = !online && +ctx.size === 2;   // 種目: 0 標準 · 1 氷河の壁 · 2 PRO (the house 2-1-1, engine HOUSE_PRO)
-    const ev = online || ctx.tour ? '' : EV_OF[+ctx.size] || '';   // 3 ダブルテイクアウト · 4 ひび割れ · 5 吹雪 (engine rulesOf ev)
+    // online: the 種目 is drawn from the game's id (2026-12-09 ユーザー「オンラインは種目ランダム」) — both sides hash the same gid,
+    // so they agree with nothing more in the record; the blizzard's winds are seeded from it too
+    const gh = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+    const kind = online ? gh(M.gid) % 6 : +ctx.size || 0;
+    const wall = kind === 1, pro = kind === 2;   // 種目: 0 標準 · 1 氷河の壁 · 2 PRO (the house 2-1-1, engine HOUSE_PRO)
+    const ev = ctx.tour ? '' : EV_OF[kind] || '';   // 3 ダブルテイクアウト · 4 ひび割れ · 5 吹雪 (engine rulesOf ev)
     // two ends (the board picker's switch, saved): not online, not in the rules course, not in レート戦 (one rating, one format)
     const ENDK = 'atlas-icereversi-ends';
     let ends2 = false; try { ends2 = !online && !ctx.tour && ctx.mode !== 'rated' && localStorage.getItem(ENDK) === '1'; } catch (e) {}
-    const gseed = (Math.random() * 2 ** 31) | 0;   // the game's seed: the blizzard's winds (engine windOf)
+    const gseed = online ? gh('wind:' + M.gid) & 0x7fffffff : (Math.random() * 2 ** 31) | 0;   // the game's seed: the blizzard's winds (engine windOf)
     const youC = online ? me + 1 : (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
     let look = online ? 'rink' : T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
@@ -205,8 +209,13 @@
     const nameOf = p => online ? M.names[p - 1] : pvp ? cname(p) : p === youC ? t('p.you') : t('p.ai');
     // online: the game as the record has it — the board after n flicks (whose flick it is follows from n: the ABBA order)
     let applied = 0, needSync = false, olT = 0;   // flicks of the record played here · a write of mine was refused
-    const stateOf = (b, n) => { const turn = E.sweepOf(b, n) ? 0 : E.turnOf(n); return { board: b, turn, n, hist: [], over: !turn, left: [0, E.leftOf(n, 1), E.leftOf(n, 2)] }; };
+    // x: the extras the record carries with the board (online.md): the double takeout's points so far, the cracked ice
+    const xOf = (bonus, crack) => ({ bonus: [0, bonus[0], bonus[1]], bank: [0, 0, 0], crack: ev === 'crack' ? crack || new Uint8Array(64) : null });
+    const stateOf = (b, n, x) => { const turn = E.sweepOf(b, n, rules) ? 0 : E.turnOf(n, rules); return { board: b, turn, n, hist: [], over: !turn, left: [0, E.leftOf(n, 1, rules), E.leftOf(n, 2, rules)], x: x || xOf([0, 0]), wind: turn && ev === 'wind' ? E.windOf(gseed, n) : null }; };
+    const xPay = x => { const o = {}; if (ev === 'dt') o.x = [x.bonus[1], x.bonus[2]]; if (x.crack) o.c = Array.from(x.crack).join(''); return o; };
+    const xFrom = (pay, fb) => ev === 'dt' || ev === 'crack' ? xOf(ev === 'dt' && pay && Array.isArray(pay.x) ? pay.x : fb ? [fb.bonus[1], fb.bonus[2]] : [0, 0], ev === 'crack' && pay && typeof pay.c === 'string' ? Uint8Array.from(pay.c, ch => +ch) : fb && fb.crack) : xOf([0, 0]);
     const bStr = b => Array.from(b).join('');
+    const xNext = (x, r, p) => { const b = [x.bonus[1], x.bonus[2]]; if (r.bonus) b[p - 1] += r.bonus; return xOf(b, r.crack || x.crack); };
     const bOf = str => Int8Array.from(String(str), ch => +ch);
 
     /* ---------- the discs: one group per cell (pcs[cell]), the one in hand ---------- */
@@ -334,7 +343,9 @@
     /* ---------- HUD (the crokinole look: pills, a toast, the how-to card) ---------- */
     const css = document.createElement('style');
     css.textContent = '.hud .irc{display:inline-flex;align-items:center;gap:9px;padding:6px 12px 6px 8px;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:0 1px 4px rgba(0,0,0,.12);opacity:.8;white-space:nowrap;transition:transform .25s,box-shadow .25s,opacity .25s}'
-      + '.hud .irc.on{opacity:1;background:#fff;box-shadow:0 0 0 3px #2f86c8,0 6px 16px rgba(20,60,110,.3);transform:translateY(1px) scale(1.04)}'
+      + '.hud .irc.on{opacity:1;background:#fff;box-shadow:0 0 0 3px #2f86c8,0 6px 16px rgba(20,60,110,.3)}'
+      // (2026-12-09 ユーザー「ボックスからはみ出る」: the cards and the ring of the side to flick stay inside the bar — its corners follow the cards', no scaling up)
+      + '.hud:has(> .irc){border-radius:28px;padding:8px}.hud:has(> .irc.nr){border-radius:20px;padding:5px}'
       + '.hud .irc .st{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -2px 3px rgba(0,0,0,.25)}'
       + '.hud .irc .cv{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;min-width:0}.hud .irc .nm{font-size:12px;font-weight:800;color:#5b6272;max-width:7em;overflow:hidden;text-overflow:ellipsis}'
       + '.hud .irc .sc{display:flex;align-items:baseline;gap:2px;color:#1d2133}.hud .irc .sc b{font-size:28px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.hud .irc .sc small{font-size:13px;font-weight:800;color:#5b6272}'
@@ -421,38 +432,55 @@
       const p0 = T3.project(a0, b0, Y), p1 = T3.project(a1, b1, Y), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
       const svg = windEl.querySelector('svg'), k = 'rotate(' + ang.toFixed(1) + 'deg)'; if (svg.style.transform !== k) svg.style.transform = k;
     }
+    // (2026-12-09 ユーザー「吹雪：フレームレートが低いので60で」「風っぽいアニメーションも」「あまり風の効果を感じられない」): every
+    // frame; the snow driven hard down the wind in gusts, and gust streaks — long soft ribbons of blown snow skimming the ice along it
+    const gustTex = () => texOf('irGust', 256, 32, (x, w, h) => { for (let i = 0; i < w; i++) { const u = i / (w - 1), a = Math.pow(Math.sin(Math.PI * u), 1.6) * (.55 + .45 * u), g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(240,250,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
+    const GEO_GUST = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
     function snowOn() {
       if (snow || stopped) return;
-      const n = T3.lite ? 70 : 140, pos = new Float32Array(n * 3), vel = new Float32Array(n * 2), SP = N * K * .62, H = K * 3.2, [cx, cz] = wx(N / 2, N / 2);
+      const n = T3.lite ? 110 : 220, pos = new Float32Array(n * 3), vel = new Float32Array(n * 2), SP = N * K * .62, H = K * 3.2, [cx, cz] = wx(N / 2, N / 2);
       for (let i = 0; i < n; i++) { pos[i * 3] = cx + (Math.random() * 2 - 1) * SP; pos[i * 3 + 1] = Y + Math.random() * H; pos[i * 3 + 2] = cz + (Math.random() * 2 - 1) * SP; vel[i * 2] = Math.random() * 6.3; vel[i * 2 + 1] = .6 + Math.random() * .8; }
       const geo = new TH.BufferGeometry(); geo.setAttribute('position', new TH.BufferAttribute(pos, 3));
       const tex = texOf('irSnowDot2', 64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.38, 'rgba(250,252,255,.9)'); g.addColorStop(.62, 'rgba(110,145,180,.4)'); g.addColorStop(1, 'rgba(110,145,180,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
       const mat = new TH.PointsMaterial({ map: tex, size: K * .2, sizeAttenuation: true, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, color: 0xf4fbff });
       const pts = new TH.Points(geo, mat); pts.renderOrder = 7; pts.frustumCulled = false; board.add(pts);
-      snow = { pts, pos, vel, n, SP, H, cx, cz, last: performance.now(), acc: 0 };
+      // the gust streaks: each a ribbon lying along the wind a little above the ice, sliding down it while it fades in and out
+      const NG = T3.lite ? 10 : 18, gusts = [];
+      const reset = (g, fresh) => { g.t = fresh ? Math.random() : 0; g.life = 1.1 + Math.random() * 1.2; g.len = K * (2 + Math.random() * 3); g.wd = K * (.05 + Math.random() * .1); g.h = Y + K * (.06 + Math.random() * .4);
+        g.ox = (Math.random() * 2 - 1) * SP * .9; g.oz = (Math.random() * 2 - 1) * SP * .9; g.sp = .8 + Math.random() * .7; g.a = .45 + Math.random() * .4; };
+      for (let i = 0; i < NG; i++) { const m = new TH.Mesh(GEO_GUST, new TH.MeshBasicMaterial({ map: gustTex(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: TH.DoubleSide }));
+        m.renderOrder = 6; m.frustumCulled = false; board.add(m); const g = { m }; reset(g, true); gusts.push(g); }
+      snow = { pts, pos, vel, n, SP, H, cx, cz, gusts, last: performance.now(), clock: 0 };
       const step = now => {
         windRaf = 0; if (stopped || !snow) return;
-        const dt = Math.min(.05, (now - snow.last) / 1000); snow.last = now; snow.acc += dt;
-        if (snow.acc >= 1 / 30) {   // (30 frames a second is plenty for drifting snow)
-          const d = snow.acc, w = windNow || [0, 0]; snow.acc = 0;
-          windDraw[0] += (w[0] - windDraw[0]) * Math.min(1, d * 1.5); windDraw[1] += (w[1] - windDraw[1]) * Math.min(1, d * 1.5);
-          const [ux, uz] = (() => { const [a0, b0] = wx(0, 0), [a1, b1] = wx(windDraw[0], windDraw[1]); return [a1 - a0, b1 - b0]; })();
-          const vis = windNow ? 1 : 0; mat.opacity += (.8 * vis - mat.opacity) * Math.min(1, d * 2);
-          for (let i = 0; i < snow.n; i++) {
-            const j = i * 3; vel[i * 2] += d * 1.7;
-            pos[j] += (ux * .55 + Math.sin(vel[i * 2]) * K * .25) * d; pos[j + 2] += (uz * .55 + Math.cos(vel[i * 2] * .8) * K * .25) * d; pos[j + 1] -= K * vel[i * 2 + 1] * d;
-            if (pos[j + 1] < Y) pos[j + 1] += snow.H;
-            if (pos[j] < snow.cx - snow.SP) pos[j] += 2 * snow.SP; else if (pos[j] > snow.cx + snow.SP) pos[j] -= 2 * snow.SP;
-            if (pos[j + 2] < snow.cz - snow.SP) pos[j + 2] += 2 * snow.SP; else if (pos[j + 2] > snow.cz + snow.SP) pos[j + 2] -= 2 * snow.SP;
-          }
-          geo.attributes.position.needsUpdate = true; windAim(); kick(60);
-          if (!windNow && mat.opacity < .02) { snowOff(); return; }
+        const d = Math.min(.05, (now - snow.last) / 1000), w = windNow || [0, 0]; snow.last = now; snow.clock += d;
+        windDraw[0] += (w[0] - windDraw[0]) * Math.min(1, d * 1.5); windDraw[1] += (w[1] - windDraw[1]) * Math.min(1, d * 1.5);
+        const [ux, uz] = (() => { const [a0, b0] = wx(0, 0), [a1, b1] = wx(windDraw[0], windDraw[1]); return [a1 - a0, b1 - b0]; })();
+        const wl = Math.hypot(ux, uz), dx = wl ? ux / wl : 1, dz = wl ? uz / wl : 0, gust = .75 + .45 * Math.sin(snow.clock * 1.3) + .2 * Math.sin(snow.clock * 3.7);
+        const vis = windNow ? 1 : 0; mat.opacity += (.85 * vis - mat.opacity) * Math.min(1, d * 2);
+        for (let i = 0; i < snow.n; i++) {
+          const j = i * 3; vel[i * 2] += d * 1.7;
+          pos[j] += (ux * 1.6 * gust + Math.sin(vel[i * 2]) * K * .18) * d; pos[j + 2] += (uz * 1.6 * gust + Math.cos(vel[i * 2] * .8) * K * .18) * d; pos[j + 1] -= K * vel[i * 2 + 1] * d;
+          if (pos[j + 1] < Y) pos[j + 1] += snow.H;
+          if (pos[j] < snow.cx - snow.SP) pos[j] += 2 * snow.SP; else if (pos[j] > snow.cx + snow.SP) pos[j] -= 2 * snow.SP;
+          if (pos[j + 2] < snow.cz - snow.SP) pos[j + 2] += 2 * snow.SP; else if (pos[j + 2] > snow.cz + snow.SP) pos[j + 2] -= 2 * snow.SP;
         }
+        geo.attributes.position.needsUpdate = true;
+        const yaw = Math.atan2(-dz, dx), str = Math.min(1, wl / (K * E.W_MAX) * 1.4 + .25);
+        for (const g of snow.gusts) {
+          g.t += d / g.life; if (g.t >= 1) reset(g, false);
+          const f = Math.sin(Math.PI * g.t), run = (g.t - .5) * (wl * 2.2 * g.sp * g.life + K * 1.5);
+          g.m.position.set(snow.cx + g.ox + dx * run, g.h, snow.cz + g.oz + dz * run); g.m.rotation.y = yaw; g.m.scale.set(g.len * (.7 + .5 * f), 1, g.wd);
+          g.m.material.opacity = g.a * f * str * mat.opacity / .85;
+        }
+        windAim(); if (T3.redraw) T3.redraw(); else kick(40);   // (a frame without re-rendering the shadows: the snow casts none)
+        if (!windNow && mat.opacity < .02) { snowOff(); return; }
         windRaf = requestAnimationFrame(step);
       };
       windRaf = requestAnimationFrame(step);
     }
-    function snowOff() { cancelAnimationFrame(windRaf); windRaf = 0; if (!snow) return; board.remove(snow.pts); snow.pts.geometry.dispose(); snow.pts.material.dispose(); snow = null; }
+    function snowOff() { cancelAnimationFrame(windRaf); windRaf = 0; if (!snow) return; board.remove(snow.pts); snow.pts.geometry.dispose(); snow.pts.material.dispose(); for (const g of snow.gusts) { board.remove(g.m); g.m.material.dispose(); } snow = null; }
     // the scoreboard (2026-12-08 ユーザー「上部の表示が小さい、点数・残り石数がわかりやすいUIに」): a card a side — the stone, the
     // name, the score big, the stones left as a number and a gauge; the side to flick lifted with a blue ring
     const STONE = p => p === 1 ? 'radial-gradient(circle at 34% 30%,#6a6d78 0,#2a2c33 38%,#0d0e12 72%)' : 'radial-gradient(circle at 34% 30%,#fff 0,#f1f1ec 45%,#c9cac4 100%)';
@@ -476,7 +504,7 @@
       const pend = !over && G.turn && E.pendingOf(G.board, G.n, rules);
       const kA = Math.min(2 * E.STOCK, G.n + (over ? 0 : 1)), eN = ends2 ? Math.floor((Math.max(1, kA) - 1) / PER) : 0, k = kA - eN * PER;
       const endTag = ends2 ? `<small class="en">${esc(evx(lang, 'endN', { n: eN + 1 }))}</small>` : '';
-      const evTag = wall ? it('ru.wall') : pro ? it('ru.pro') : ev ? sizeName(+ctx.size, lang) : '';
+      const evTag = wall ? it('ru.wall') : pro ? it('ru.pro') : ev ? sizeName(kind, lang) : '';
       const sub = narrow ? `${endTag}<span class="fl"><b>${k}</b><small>/${PER}</small></span>` : `${endTag}<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${PER}</small></span>${evTag ? `<small class="ru">${esc(evTag)}</small>` : ''}`;
       const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
@@ -487,7 +515,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=15'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=16'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null };
       return new Promise(res => {
@@ -594,26 +622,46 @@
     // denser with a milky sheet; the CRACK-th breaks it into a hole of dark water with a broken rim (engine CRACK / HOLE_R).
     // Pictures drawn once per (level, variant); a cell keeps its variant. marks[q] = { m: mesh, lv }
     const marks = new Array(64).fill(null), CRK_V = 4;
-    const crackTex = (lv, v) => texOf('irCrk' + lv + '_' + v, 256, 256, (x, w) => {
+    // (2026-12-09 ユーザー「ひび割れ感はもっとベクター感を抑えて」: no outlined lines — a fracture as the lake's own: a pulverised
+    // white bruise, straight-ish cracks with sharp kinks whose width and brightness vary along them, a milky fracture plane beside
+    // each (drawn small and scaled up: soft), hairlines off them, and a grain over it all that breaks every edge into the ice's texture)
+    const crackTex = (lv, v) => texOf('irCrk' + lv + '_' + v, 512, 512, (x, w) => {
       let sd = 97 + v * 131 + lv * 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2;
       const paths = [];
-      const branch = (x0, y0, a, L, wd, d) => { const pts = [[x0, y0]]; let px = x0, py = y0, aa = a; const n = 6 + Math.floor(r() * 4);
-        for (let i = 0; i < n; i++) { aa += (r() - .5) * .7; px += Math.cos(aa) * L / n; py += Math.sin(aa) * L / n; pts.push([px, py]);
-          if (d < (lv > 1 ? 2 : 1) && r() < (lv > 1 ? .32 : .18)) branch(px, py, aa + (r() < .5 ? 1 : -1) * (.5 + r() * .7), L * (.35 + r() * .3), wd * .6, d + 1); }
-        paths.push({ pts, wd }); };
-      const nB = lv > 1 ? 6 + (v % 2) : 3 + (v % 2), L0 = c * (lv > 1 ? .92 : .62), ox = c + (r() - .5) * c * .2, oy = c + (r() - .5) * c * .2;
-      for (let i = 0; i < nB; i++) branch(ox, oy, (i + r() * .6) / nB * Math.PI * 2, L0 * (.6 + r() * .45), lv > 1 ? 5 : 3.6, 0);
-      if (lv > 1) {   // the milky fracture planes between some of the arms, and a ring of the cone's edge
-        x.fillStyle = 'rgba(235,248,255,.22)';
-        for (let i = 0; i < paths.length && i < nB; i += 2) { const p = paths[i].pts, q = paths[(i + 1) % nB].pts; x.beginPath(); x.moveTo(ox, oy); p.forEach(([a, b]) => x.lineTo(a, b)); for (let j = q.length - 1; j >= 0; j--) x.lineTo(q[j][0], q[j][1]); x.closePath(); x.fill(); }
-        x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.4; x.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, rr = c * (.3 + .05 * Math.sin(a * 5 + v)); i ? x.lineTo(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr) : x.moveTo(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr); } x.stroke();
-      }
-      x.lineCap = x.lineJoin = 'round';
-      const stroke = (wd, col) => paths.forEach(({ pts, wd: w0 }) => { x.strokeStyle = col; x.lineWidth = w0 * wd; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); });
-      stroke(3.4, 'rgba(120,190,230,.22)'); stroke(1.6, 'rgba(30,95,150,.62)'); x.save(); x.translate(-1.2, -1.2); stroke(.8, 'rgba(255,255,255,.98)'); x.restore(); stroke(.5, 'rgba(50,120,175,.7)');
-      // the impact: a bright bruise where the disc rested
-      const g = x.createRadialGradient(ox, oy, 0, ox, oy, c * .2); g.addColorStop(0, `rgba(255,255,255,${lv > 1 ? .75 : .5})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      const branch = (x0, y0, a, L, wd, d) => { const pts = [[x0, y0, wd]]; let px = x0, py = y0, aa = a; const n = 10 + Math.floor(r() * 8);
+        for (let i = 0; i < n; i++) { aa += (r() < .18 ? (r() - .5) * .9 : (r() - .5) * .16); const st = L / n * (.6 + r() * .8); px += Math.cos(aa) * st; py += Math.sin(aa) * st; pts.push([px, py, wd * (1 - .75 * (i + 1) / n) * (.6 + r() * .7)]);
+          if (d < 1 && i > 2 && r() < (lv > 1 ? .12 : .07)) branch(px, py, aa + (r() < .5 ? 1 : -1) * (.35 + r() * .5), L * (.35 + r() * .3), wd * .6, d + 1); }
+        paths.push({ pts, d, side: r() < .5 ? 1 : -1 }); };
+      const nB = lv > 1 ? 5 + (v % 2) : 3, L0 = c * (lv > 1 ? 1 : .85), ox = c + (r() - .5) * c * .16, oy = c + (r() - .5) * c * .16;
+      for (let i = 0; i < nB; i++) branch(ox, oy, (i + .2 + r() * .6) / nB * Math.PI * 2, L0 * (.65 + r() * .4), lv > 1 ? 9 : 7, 0);
+      if (lv > 1) for (let k = 0; k < 2; k++) {   // the cone's broken rings: short kinked arcs round the impact
+        const R = c * (.26 + k * .22 + r() * .05), a0 = r() * 6.28, span = 1.2 + r() * 1.6, pts = []; for (let i = 0; i <= 12; i++) { const a = a0 + span * i / 12, rr = R * (1 + (r() - .5) * .08); pts.push([ox + Math.cos(a) * rr, oy + Math.sin(a) * rr, 2.6 * (1 - Math.abs(i / 6 - 1) * .7)]); }
+        paths.push({ pts, d: 1, side: 1 }); }
+      // 1. the milky planes and the refraction's shade: drawn at a quarter size, scaled up soft
+      const s4 = document.createElement('canvas'); s4.width = s4.height = w / 4; const y = s4.getContext('2d'); y.scale(.25, .25); y.lineCap = y.lineJoin = 'round';
+      for (const { pts, d, side } of paths) { const sh = (d ? 7 : 12) * side;
+        y.strokeStyle = `rgba(240,250,255,${lv > 1 ? .5 : .36})`; y.lineWidth = d ? 16 : 30; y.beginPath(); pts.forEach(([a, b], i) => { const nx = a + sh * .6, ny = b - sh * .4; i ? y.lineTo(nx, ny) : y.moveTo(nx, ny); }); y.stroke();
+        y.strokeStyle = 'rgba(8,40,70,.18)'; y.lineWidth = d ? 6 : 10; y.beginPath(); pts.forEach(([a, b], i) => { const nx = a - sh * .3 + 3, ny = b + sh * .2 + 4; i ? y.lineTo(nx, ny) : y.moveTo(nx, ny); }); y.stroke(); }
+      { const g = y.createRadialGradient(ox, oy, 0, ox, oy, c * .3); g.addColorStop(0, `rgba(255,255,255,${lv > 1 ? .9 : .65})`); g.addColorStop(.5, 'rgba(235,248,255,.3)'); g.addColorStop(1, 'rgba(235,248,255,0)'); y.fillStyle = g; y.fillRect(0, 0, w, w); }
+      x.imageSmoothingEnabled = true; x.drawImage(s4, 0, 0, w, w);
+      // 2. the cracks: segment by segment, the width and the light changing; a bright face and a faint dark lip beside it
+      x.lineCap = 'round';
+      for (const { pts } of paths) for (let i = 1; i < pts.length; i++) { const [a0, b0] = pts[i - 1], [a, b, wd] = pts[i], al = .55 + r() * .45;
+        x.strokeStyle = `rgba(20,70,110,${.22 * al})`; x.lineWidth = wd * .7; x.beginPath(); x.moveTo(a0 + 1.6, b0 + 1.8); x.lineTo(a + 1.6, b + 1.8); x.stroke();
+        x.strokeStyle = `rgba(255,255,255,${al})`; x.lineWidth = Math.max(.7, wd * (.35 + r() * .4)); x.beginPath(); x.moveTo(a0, b0); x.lineTo(a, b); x.stroke(); }
+      // 3. hairlines: short, faint, straight, off the cracks and round the impact
+      for (let k = 0; k < (lv > 1 ? 40 : 22); k++) { const P = paths[Math.floor(r() * paths.length)].pts, q = P[Math.floor(r() * P.length)], a = Math.atan2(q[1] - oy, q[0] - ox) + (r() < .5 ? 1 : -1) * (1 + r() * .6), L = 8 + r() * 30;
+        x.strokeStyle = `rgba(255,255,255,${.12 + r() * .3})`; x.lineWidth = .6 + r() * .7; x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[0] + Math.cos(a) * L, q[1] + Math.sin(a) * L); x.stroke(); }
+      // 4. crushed ice at the impact: specks and tiny shards
+      for (let k = 0; k < (lv > 1 ? 120 : 60); k++) { const a = r() * 6.28, d = Math.pow(r(), 1.8) * c * .16, px = ox + Math.cos(a) * d, py = oy + Math.sin(a) * d, z = .6 + r() * 2.4; x.fillStyle = `rgba(255,255,255,${.25 + r() * .6})`; x.fillRect(px, py, z, z * (.5 + r())); }
+      // 5. the grain: every pixel's alpha shaken a little (no clean edge left), the far ends of the cracks fading into the ice
+      const id = x.getImageData(0, 0, w, w), D = id.data;
+      for (let py = 0; py < w; py++) for (let px = 0; px < w; px++) { const o = (py * w + px) * 4; if (!D[o + 3]) continue; const dd = Math.hypot(px - ox, py - oy) / (c * .98), f = Math.max(0, 1 - Math.pow(Math.max(0, dd - .55) / .45, 1.5)); D[o + 3] = Math.max(0, Math.min(255, D[o + 3] * f * (.72 + r() * .5))); }
+      x.putImageData(id, 0, 0);
     });
+    // a cracked cell's count: the flicks it can still take before it breaks, faint in the cell's corner (2026-12-09 ユーザー「半透明の数字を出した方がいいかも」)
+    const numTex = n => texOf('irCrkN' + n, 256, 256, (x, w) => { x.font = '700 200px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.shadowColor = 'rgba(0,25,50,.6)'; x.shadowBlur = 18; x.fillStyle = 'rgba(200,236,255,.95)'; x.fillText(String(n), w / 2, w / 2 + 10); x.shadowBlur = 0; x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.75)'; x.strokeText(String(n), w / 2, w / 2 + 10); });
     const holeTex = v => texOf('irHole' + v, 256, 256, (x, w) => {
       let sd = 311 + v * 57; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2, R0 = c * .84, n = 26, rim = [];
       for (let i = 0; i < n; i++) rim.push(R0 * (.82 + r() * .2));
@@ -621,14 +669,15 @@
       const poly = k => { x.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = P(i, k); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.closePath(); };
       // the broken ice around it: a frosted ring with shards, then the cut edge (pale, bluish down the ice's thickness), then the water
       const g0 = x.createRadialGradient(c, c, R0 * .7, c, c, c); g0.addColorStop(0, 'rgba(255,255,255,.75)'); g0.addColorStop(.55, 'rgba(230,246,255,.35)'); g0.addColorStop(1, 'rgba(230,246,255,0)'); x.fillStyle = g0; x.fillRect(0, 0, w, w);
-      x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.3; for (let i = 0; i < 30; i++) { const a = r() * Math.PI * 2, r0 = R0 * (.95 + r() * .05), L = c * (.06 + r() * .12); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .25) * (r0 + L), c + Math.sin(a + (r() - .5) * .25) * (r0 + L)); x.stroke(); }
+      x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; for (let i = 0; i < 30; i++) { const a = r() * Math.PI * 2, r0 = R0 * (.95 + r() * .05), L = c * (.06 + r() * .12); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .25) * (r0 + L), c + Math.sin(a + (r() - .5) * .25) * (r0 + L)); x.stroke(); }
       poly(1); x.fillStyle = '#cfeefc'; x.fill();
       poly(.88); const g1 = x.createRadialGradient(c + c * .06, c + c * .08, R0 * .5, c, c, R0); g1.addColorStop(0, '#0f3a57'); g1.addColorStop(.75, '#2a7aa8'); g1.addColorStop(1, '#8fd0ef'); x.fillStyle = g1; x.fill();
       poly(.74); const g2 = x.createRadialGradient(c, c, 0, c, c, R0 * .8); g2.addColorStop(0, '#04131f'); g2.addColorStop(.8, '#082436'); g2.addColorStop(1, '#14506f'); x.fillStyle = g2; x.fill();
       // a glint of the sky on the water, two floating chips of ice
       { const gg = x.createRadialGradient(c - R0 * .2, c - R0 * .25, 0, c - R0 * .2, c - R0 * .25, R0 * .4); gg.addColorStop(0, 'rgba(150,205,240,.2)'); gg.addColorStop(1, 'rgba(150,205,240,0)'); x.fillStyle = gg; x.fillRect(0, 0, w, w); }
       for (let i = 0; i < 2; i++) { const a = r() * 6.28, d = R0 * (.25 + r() * .3), s = c * (.06 + r() * .05), px = c + Math.cos(a) * d, py = c + Math.sin(a) * d; x.fillStyle = 'rgba(220,242,255,.85)'; x.beginPath(); x.moveTo(px - s, py); x.lineTo(px - s * .2, py - s * .8); x.lineTo(px + s, py - s * .1); x.lineTo(px + s * .1, py + s * .7); x.closePath(); x.fill(); }
-      x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; poly(1); x.stroke();
+      { const g3 = x.createRadialGradient(c, c, R0 * .78, c, c, R0 * 1.06); g3.addColorStop(0, 'rgba(255,255,255,0)'); g3.addColorStop(.6, 'rgba(255,255,255,.35)'); g3.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g3; x.fillRect(0, 0, w, w); }
+      const id = x.getImageData(0, 0, w, w), D = id.data; for (let o = 3; o < D.length; o += 4) if (D[o]) D[o] = Math.min(255, D[o] * (.8 + r() * .35)); x.putImageData(id, 0, 0);
     });
     const GEO_DEC = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
     function iceMarks(crack, animate) {
@@ -636,12 +685,16 @@
       for (let q = 0; q < 64; q++) {
         const lv = crack ? Math.min(C, crack[q] | 0) : 0, mk0 = marks[q];
         if (mk0 && mk0.lv === lv) continue;
-        if (mk0) { board.remove(mk0.m); mk0.m.material.dispose(); marks[q] = null; }
+        if (mk0) { board.remove(mk0.m); mk0.m.material.dispose(); if (mk0.n) { board.remove(mk0.n); mk0.n.material.dispose(); } marks[q] = null; }
         if (!lv) continue;
         const v = (q * 7 + 3) % CRK_V, hole = lv >= C;
         const mat = new TH.MeshBasicMaterial({ map: hole ? holeTex(v) : crackTex(lv, v), transparent: true, opacity: hole ? 1 : .92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
         const m = new TH.Mesh(GEO_DEC, mat), [a, b] = wx(E.cellX(q), E.cellY(q)), sz = (hole ? 2 * E.HOLE_R * 1.32 : .98) * K;
         m.position.set(a, Y + (hole ? .003 : .002), b); m.rotation.y = v * 1.57 + q; m.renderOrder = hole ? 2 : 1; board.add(m); marks[q] = { m, lv };
+        if (!hole) {   // (the count, big and faint over the crack: a disc resting there hides it — the cells that matter are the empty ones)
+          const nm = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: numTex(C - lv), transparent: true, opacity: .58, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+          nm.position.set(a, Y + .0025, b); nm.scale.set(.62 * K, 1, .62 * K); nm.renderOrder = 3; board.add(nm); marks[q].n = nm;
+        }
         if (!animate) { m.scale.set(sz, 1, sz); continue; }
         const t0 = performance.now(); m.scale.set(sz * .2, 1, sz * .2); mat.opacity = 0;
         fx.add(now => { const k = Math.min(1, (now - t0) * speedUp / (hole ? 380 : 260)), e = 1 - (1 - k) ** 3; m.scale.set(sz * (.2 + .8 * e), 1, sz * (.2 + .8 * e)); mat.opacity = (hole ? 1 : .92) * Math.min(1, k * 1.6); return k < 1; });
@@ -774,8 +827,8 @@
       SND.flick();
       const r = E.simulate(b0, p, th, { frames: true, rules, crack: G.x ? G.x.crack : null, wind: G.wind || null });
       if (online && !auth) {   // my flick: its board is the game's — written at once, while it plays back here and there
-        const g1 = stateOf(r.board, n0 + 1), sc = g1.turn ? null : E.score(r.board, rules, n0 + 1), i = applied; applied++;
-        M.send(i, th, { b: bStr(r.board), n: n0 + 1 }, g1.turn ? g1.turn - 1 : 0, sc ? { win: sc.winner, why: 'board' } : null)
+        const x1 = xNext(G.x, r, p), g1 = stateOf(r.board, n0 + 1, x1), sc = g1.turn ? null : E.score(r.board, rules, n0 + 1, x1), i = applied; applied++;
+        M.send(i, th, Object.assign({ b: bStr(r.board), n: n0 + 1 }, xPay(x1)), g1.turn ? g1.turn - 1 : 0, sc ? { win: sc.winner, why: 'board' } : null)
           .then(ok => { if (!ok && !stopped) { needSync = true; if (!busy) resync(); } });
       }
       speedUp = 1;
@@ -796,7 +849,7 @@
       await flips(r); if (stopped || my !== tok) return;
       if (dbgFree) { G = Object.assign({}, G, { board: r.board }); syncAll(); busy = false; phase = 'place'; return; }   // (_debug.free: a picture's set-up, no game)
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
-      if (online) G = stateOf(auth && auth !== 'local' ? bOf(auth.b) : r.board, n0 + 1);   // (theirs: the board as they wrote it)
+      if (online) { const x1 = xNext(G.x, r, p), ok = auth && auth !== 'local'; G = stateOf(ok ? bOf(auth.b) : r.board, n0 + 1, ok ? xFrom(auth, x1) : x1); }   // (theirs: the board as they wrote it)
       else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules, gseed); }
       syncAll(); busy = false;
       if (needSync) return resync();
@@ -850,7 +903,12 @@
     function stateOk(pay, n) {
       if (!pay || typeof pay.b !== 'string' || !/^[012]{64}$/.test(pay.b) || pay.n !== n) return false;
       const c0 = E.count(G.board), c1 = E.count(bOf(pay.b));
-      return c1[0] + c1[1] <= c0[0] + c0[1] + 1;
+      if (c1[0] + c1[1] > c0[0] + c0[1] + 1) return false;
+      if (ev === 'dt') { const x = pay.x, top = E.DT_BONUS[E.DT_BONUS.length - 1]; if (!Array.isArray(x) || x.length !== 2) return false;
+        for (let k = 0; k < 2; k++) { const d = x[k] - G.x.bonus[k + 1]; if (!Number.isInteger(x[k]) || d < 0 || d > top) return false; } }
+      if (ev === 'crack') { if (typeof pay.c !== 'string' || !/^[0-9]{64}$/.test(pay.c)) return false;
+        for (let q = 0; q < 64; q++) if (+pay.c[q] < G.x.crack[q] || +pay.c[q] > E.CRACK) return false; }
+      return true;
     }
     function bad() { toast(OT('illegal'), 'bad'); SND.end(false); busy = false; phase = 'wait'; M.dispute(); }
     async function remoteNext() {
@@ -865,7 +923,7 @@
     // the board as the record has it (a resumed game, a refused write of mine)
     function fromRecord() {
       const pay = M.payload(); applied = M.n;
-      G = pay && typeof pay.b === 'string' && /^[012]{64}$/.test(pay.b) && Number.isInteger(pay.n) ? stateOf(bOf(pay.b), pay.n) : stateOf(E.start(), 0);
+      G = pay && typeof pay.b === 'string' && /^[012]{64}$/.test(pay.b) && Number.isInteger(pay.n) ? stateOf(bOf(pay.b), pay.n, xFrom(pay, null)) : stateOf(E.start(), 0);
       drop(hand); hand = null; syncAll();
     }
     function resync() { needSync = false; tok++; busy = false; drag = null; aim = null; setGhost(null); clearGuides(); toast(OT('moveFail'), 'bad'); fromRecord(); hud(); later(next, 400); }
@@ -873,7 +931,7 @@
       const R = M.result(); if (over || !R) return;
       tok++; over = true; phase = 'over'; busy = false; aim = null; drag = null; clearGuides(); powEl.hidden = true; if (ctx.onTurn) ctx.onTurn(-1); flipBtn.hidden = viewBtn.hidden = true; clearInterval(olT);
       const why = R.why, reason = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
-      const sc = E.score(G.board, rules, G.n);
+      const sc = E.score(G.board, rules, G.n, G.x);
       const own = why === 'board' ? (!G.turn ? (sc.winner === 0 ? .5 : sc.winner === youC ? 1 : 0) : null) : undefined;   // (my own count of a game ended on the board: the settlement checks both)
       const rt = M.finish(own);
       hud(); SND.end(R.s === 1);
@@ -930,7 +988,7 @@
       tok++; over = true; phase = 'over'; busy = false; aim = null; clearGuides(); if (ctx.onTurn) ctx.onTurn(-1);
       flipBtn.hidden = viewBtn.hidden = true;
       if (why) { const r = t(why === 'time' ? 'act.timeout' : 'act.resigned'); say(t('res.lose')); return setTimeout(() => { if (!stopped) ctx.onEnd(pvp ? { win: false, draw: false, level, score: r, pvp: true, winnerText: r } : { win: false, draw: false, level, score: r }); }, 200); }
-      const sc = E.score(G.board, rules, G.n), w = sc.winner;
+      const sc = E.score(G.board, rules, G.n, G.x), w = sc.winner;
       const score = plain(it('res.score0', { b: sc.b, w: sc.w })) + (sc.sweep ? ' · ' + it('res.sweep', { c: cname(sc.sweep) }) : '');
       hud();
       SND.end(pvp || w === youC);
@@ -1103,6 +1161,7 @@
     // online: straight in (no how-to card, no board picker — the clock is running); a resumed game starts from the record
     function goOnline() {
       fromRecord(); told = true; hud();
+      later(() => toast(evx(lang, 'olNow', { k: sizeName(kind, lang) }), '', 2600), 300);   // (the drawn 種目)
       M.on(() => { pump(); if (!over) hud(); });
       olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'place' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
       later(next, 650);
@@ -1178,5 +1237,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, olKind: l => evx(l, 'olK'), sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();
