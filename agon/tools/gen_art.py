@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates, rotate
 from scipy.spatial import cKDTree
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'img')
+OUT = os.environ.get('AG_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'img')
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1842)
 L = np.array([-0.5, -0.62, 0.6]); L = L / np.linalg.norm(L)

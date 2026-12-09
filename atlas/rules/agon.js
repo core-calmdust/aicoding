@@ -204,7 +204,7 @@
     const blip = () => { const f = 560 + Math.random() * 260; tone(f, f * (Math.random() < .5 ? 1.25 : .82), .06, .06, 'triangle'); };
     return { clack, take, chime, blip, get on() { return on; }, toggle() { on = !on; try { localStorage.setItem('atlas-sfx', on ? '1' : '0'); } catch (e) {} if (on) ac(); return on; } };
   })();
-  const lookOf = () => { try { const v = localStorage.getItem('atlas-agon-look3') || localStorage.getItem('atlas-agon-look'); if (v === 'folk') return 'folk'; } catch (e) {} return 'victorian'; };
+  const lookOf = () => { try { const B = window.Table3D && Table3D.BOARDS && Table3D.BOARDS.agon; if (B) return B.get(); const v = localStorage.getItem('atlas-agon-look3') || localStorage.getItem('atlas-agon-look'); if (v === 'folk') return 'folk'; } catch (e) {} return 'victorian'; };   // (2026-12-10: six boards)
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, L = TXT[ctx.lang] || TXT.en, A3 = T3.agon;
