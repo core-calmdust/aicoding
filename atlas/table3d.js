@@ -847,12 +847,28 @@
         }
       });
       frameTop.repeat.set(1 / (2 * RF), 1 / (2 * RF)); frameTop.offset.set(.5, .5);
-      const frameSide = M({ map: wood('mnFrS', '#c48a4c', '#8a5726', 512, 256, 1.4), roughness: .5, clearcoat: .35, clearcoatRoughness: .4 });
+      // (2026-12-09 ユーザー「部分的にぐちゃっとなってる」: the sides took ExtrudeGeometry's own UVs, the grain smeared and swirled across
+      // the faces) the sides of the frame and the plinth: a straight, quiet grain (toned down as icons3d's softWood) laid along the
+      // hexagon — u is the distance round its edge (continuous at the corners), v the height, both in world units
+      const grain = (key, A, B, D) => canvasTex(key, 512, 128, (c, w, h) => { let sd = key.length * 7 + 3; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, A); gr.addColorStop(.5, B); gr.addColorStop(1, A); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 70; i++) { const y0 = rnd() * h, amp = .6 + rnd() * 1.8, k = 1 + (rnd() * 3 | 0), ph = rnd() * 6, dark = rnd() < .3;   // (whole waves across the width: it tiles)
+          c.strokeStyle = dark ? `rgba(${D},${.18 + rnd() * .2})` : `rgba(255,228,180,${.05 + rnd() * .08})`; c.lineWidth = dark ? .8 + rnd() : .6 + rnd() * 1.4;
+          c.beginPath(); for (let x = 0; x <= w; x += 8) { const y = y0 + Math.sin(x / w * Math.PI * 2 * k + ph) * amp; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } }, 1);
+      const sideUV = (geo) => {   // the side group (1) of a hexagonal extrusion: non-indexed, its faces sorted to their side by their middle
+        const P = geo.attributes.position, UV = geo.attributes.uv, gp = geo.groups.find(x => x.materialIndex === 1); if (!gp) return geo;
+        for (let i = gp.start; i < gp.start + gp.count; i += 3) {
+          let cx = 0, cy = 0; for (let j = 0; j < 3; j++) { cx += P.getX(i + j) / 3; cy += P.getY(i + j) / 3; }
+          const k = Math.floor((((Math.atan2(cy, cx) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / D60), m = (k + .5) * D60, L = (cx * Math.cos(m) + cy * Math.sin(m)) / (sq / 2);
+          for (let j = 0; j < 3; j++) UV.setXY(i + j, (k * L + L / 2 + P.getX(i + j) * -Math.sin(m) + P.getY(i + j) * Math.cos(m)) * .5, P.getZ(i + j) * .9 + .1);
+        }
+        UV.needsUpdate = true; return geo; };
+      const frameSide = M({ map: grain('mnGrF', '#b97f44', '#c88f52', '96,56,22'), roughness: .5, clearcoat: .35, clearcoatRoughness: .4, bumpScale: .004 });
       const frameM = M({ map: frameTop, roughness: .48, clearcoat: .4, clearcoatRoughness: .35, bumpScale: .006 });
       // the plinth (darker wood) and the frame
-      const plinthM = M({ map: wood('mnPl', '#8f5c2e', '#4c2c12', 512, 256, 1.2), roughness: .5, clearcoat: .3 });
-      g.add(flat(ext(hexPath(new TT.Shape(), RP - .05), Y_PL - .1, .05), plinthM, .05));
-      { const sh = hexPath(new TT.Shape(), RF - .05); sh.holes.push(hexPath(new TT.Path(), RC + .05)); g.add(flat(ext(sh, Y_TOP - Y_PL - .1, .05, 3), [frameM, frameSide], Y_PL + .05)); }
+      const plinthM = M({ map: grain('mnGrP', '#7a4a22', '#8a5629', '50,26,8'), roughness: .5, clearcoat: .3, bumpScale: .004 });
+      g.add(flat(sideUV(ext(hexPath(new TT.Shape(), RP - .05), Y_PL - .1, .05)), plinthM, .05));
+      { const sh = hexPath(new TT.Shape(), RF - .05); sh.holes.push(hexPath(new TT.Path(), RC + .05)); g.add(flat(sideUV(ext(sh, Y_TOP - Y_PL - .1, .05, 2)), [frameM, frameSide], Y_PL + .05)); }
       // the comb: a bed under it, then one wax lattice with a hole for each cell
       const waxT = canvasTex('mnWax', 256, 256, (c, w, h) => { c.fillStyle = '#eaae42'; c.fillRect(0, 0, w, h); let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
         for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, gr = c.createRadialGradient(x, y, 0, x, y, r); const l = rnd() < .55; gr.addColorStop(0, l ? 'rgba(255,214,120,.16)' : 'rgba(196,124,26,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }, 1);   // (soft wax: slow, faint mottling)
@@ -860,42 +876,49 @@
       const wallM = M({ map: waxT, roughness: .3, clearcoat: .6, clearcoatRoughness: .2, bump: false });
       g.add(flat(ext(hexPath(new TT.Shape(), RC + .02), .06, 0), M({ color: 0xa8660f, roughness: .6 }), .5));
       { const sh = hexPath(new TT.Shape(), RC + .04); cells.forEach(([q, r]) => { const [x, z] = at(q, r); sh.holes.push(hexPath(new TT.Path(), s * .86, Math.PI / 6, x, -z)); });
-        g.add(flat(ext(sh, Y_WALL - .58 - .02, .02, 2), wallM, .58)); }
+        g.add(flat(ext(sh, Y_WALL - .58 - .02, .02, 1), wallM, .58)); }
       // opened cells: pale honey sunk below the walls, a soft shade round the edge, the count in the game's ink (planar UVs: upright
       // from the front)
       const NUMC = ['', '#1f54a6', '#2a7530', '#b9381f', '#3a2c90', '#862a16', '#0d6f6d'], fr = s * .87;
-      const floorGeo = ext(hexPath(new TT.Shape(), fr, Math.PI / 6), .05, 0);
-      const numM = {}, num = n => numM[n] || (numM[n] = M({ map: (() => { const t = canvasTex('mnF' + n, 128, 128, (c, w, h) => {
-        const gr = c.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .52); gr.addColorStop(0, '#fdf0c6'); gr.addColorStop(.7, '#f8e3a8'); gr.addColorStop(1, '#e8c477'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-        if (n) { c.font = '800 84px Jost, Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = 'rgba(255,252,240,.9)'; c.strokeText(String(n), w / 2, h / 2 + 4); c.fillStyle = NUMC[n]; c.fillText(String(n), w / 2, h / 2 + 4); } });
-        t.repeat.set(1 / (2 * fr), 1 / (2 * fr)); t.offset.set(.5, .5); return t; })(), roughness: .62, bump: false }));
+      // (one picture holds every count, 4 × 2 tiles: the opened cells are one material, so one draw; each count its own flat hexagon —
+      // only its top is ever seen — with UVs into its tile, kept a little in from the tile's edge so the mipmaps don't bleed)
+      const floorT = canvasTex('mnFloors', 512, 256, (c) => { for (let n = 0; n < 7; n++) { c.save(); c.translate((n % 4) * 128 + 64, (n / 4 | 0) * 128 + 64);
+        const gr = c.createRadialGradient(0, 0, 15, 0, 0, 67); gr.addColorStop(0, '#fdf0c6'); gr.addColorStop(.7, '#f8e3a8'); gr.addColorStop(1, '#e8c477'); c.fillStyle = gr; c.fillRect(-64, -64, 128, 128);
+        if (n) { c.font = '800 76px Jost, Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = 'rgba(255,252,240,.9)'; c.strokeText(String(n), 0, 4); c.fillStyle = NUMC[n]; c.fillText(String(n), 0, 4); }
+        c.restore(); } });
+      const floorM = M({ map: floorT, roughness: .62, bump: false }), floorGeo = {};
+      const floorOf = n => floorGeo[n] || (floorGeo[n] = (() => { const ge = new TT.ShapeGeometry(hexPath(new TT.Shape(), fr, Math.PI / 6)), P = ge.attributes.position, UV = ge.attributes.uv;
+        for (let i = 0; i < P.count; i++) UV.setXY(i, ((n % 4) + .5 + P.getX(i) / (2 * fr) * .9) / 4, (1 - (n / 4 | 0) + .5 + P.getY(i) / (2 * fr) * .9) / 2);
+        return ge; })());
       // capped cells: a domed cap of glossy honey, deeper at its edge, a few bubbles and a sheen painted in
-      const cr0 = s * .86 - .09, capGeo = ext(hexPath(new TT.Shape(), cr0, Math.PI / 6), .05, .08, 4);
+      // (a six-sided lathe: the hexagon's points along ±z like the holes, its edge rounded over in four steps, no bottom — it sits in
+      // its hole — 48 triangles; UVs planar from above, the picture's top to the far side)
+      const capR = s * .86 - .01, capGeo = new TT.LatheGeometry([[1, .77], [1, .9], [.97, .945], [.88, .975], [.66, .993], [0, 1]].map(([a, b]) => new TT.Vector2(Math.max(.001, a * capR), b)), 6);
+      { const P = capGeo.attributes.position, UV = capGeo.attributes.uv; for (let i = 0; i < P.count; i++) UV.setXY(i, P.getX(i) / (2 * capR) + .5, -P.getZ(i) / (2 * capR) + .5); }
       const capT = canvasTex('mnCap', 128, 128, (c, w, h) => { const gr = c.createRadialGradient(w * .42, h * .38, w * .04, w / 2, h / 2, w * .55); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(.55, '#f7bc3c'); gr.addColorStop(1, '#d98d18'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
         [[.62, .64, 4], [.7, .56, 2.6], [.36, .66, 3], [.58, .3, 2]].forEach(([x, y, r]) => { c.fillStyle = 'rgba(255,250,228,.75)'; c.beginPath(); c.arc(x * w, y * h, r, 0, 7); c.fill(); c.fillStyle = 'rgba(160,90,10,.35)'; c.beginPath(); c.arc(x * w + r * .4, y * h + r * .4, r * .55, 0, 7); c.fill(); });
         c.strokeStyle = 'rgba(255,248,214,.55)'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h / 2, w * .3, Math.PI * 1.05, Math.PI * 1.45); c.stroke(); });
-      capT.repeat.set(1 / (2 * (cr0 + .08)), 1 / (2 * (cr0 + .08))); capT.offset.set(.5, .5);
       const capM = M({ map: capT, roughness: .16, clearcoat: 1, clearcoatRoughness: .06, bump: false });
       // the flower on a marked cap: the game's five blue-violet petals, a yellow heart, a leaf
-      const petalM = M({ color: 0x8e9cf6, roughness: .45, clearcoat: .3 }), petalTipM = M({ color: 0x6170dc, roughness: .5 }), heartM = M({ color: 0xffc62a, roughness: .35 }), leafM = M({ color: 0x5f9a3e, roughness: .5 });
-      const petalGeo = new TT.SphereGeometry(.15, 14, 8), heartGeo = new TT.SphereGeometry(.1, 14, 8), leafGeo = new TT.SphereGeometry(.15, 12, 6);
+      const petalM = M({ color: 0x8e9cf6, roughness: .45, clearcoat: .3 }), heartM = M({ color: 0xffc62a, roughness: .35 }), leafM = M({ color: 0x5f9a3e, roughness: .5 });
+      const petalGeo = new TT.SphereGeometry(.15, 8, 4), heartGeo = new TT.SphereGeometry(.1, 10, 5), leafGeo = new TT.SphereGeometry(.15, 8, 4);
       cells.forEach(([q, r]) => {
         const [x, z] = at(q, r), k = key(q, r);
         if (capped([q, r])) {
-          const cm = mesh(capGeo, capM, x, Y_FLOOR + .1, z); cm.rotation.x = -Math.PI / 2; g.add(cm);
+          g.add(mesh(capGeo, capM, x, 0, z));
           if (flags.has(k)) {
             const fl = new TT.Group(), lf = mesh(leafGeo, leafM, .2, -.02, .16); lf.scale.set(1.1, .22, .5); lf.rotation.y = -.7; fl.add(lf);
-            for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(petalGeo, i % 2 ? petalM : petalM, Math.cos(a) * .17, 0, Math.sin(a) * .17); p.scale.set(1, .32, .9); p.rotation.y = -a; fl.add(p); }
+            for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(petalGeo, petalM, Math.cos(a) * .17, 0, Math.sin(a) * .17); p.scale.set(1, .32, .9); p.rotation.y = -a; fl.add(p); }
             const ht = mesh(heartGeo, heartM, 0, .035, 0); ht.scale.y = .55; fl.add(ht);
             fl.position.set(x, Y_TOP + .05, z); fl.rotation.y = (q * 7 + r * 3) * .4; g.add(fl);
           }
         } else {
-          const n = NB.filter(([dq, dr]) => bees.has(key(q + dq, r + dr))).length, fm = mesh(floorGeo, num(n), x, Y_FLOOR - .05, z); fm.rotation.x = -Math.PI / 2; g.add(fm);
+          const n = NB.filter(([dq, dr]) => bees.has(key(q + dq, r + dr))).length, fm = mesh(floorOf(n), floorM, x, Y_FLOOR, z); fm.rotation.x = -Math.PI / 2; g.add(fm);
         }
       });
       // honey: running over the frame's edge, pooling on the plinth
       const honey = M({ color: 0xeca41e, roughness: .1, clearcoat: 1, clearcoatRoughness: .04 });
-      const sph = new TT.SphereGeometry(1, 20, 12), RFa = RF * sq / 2;
+      const sph = new TT.SphereGeometry(1, 12, 6), RFa = RF * sq / 2;
       [[1, .1, .5], [2, -.35, .3], [4, .25, .72], [5, -.15, .42]].forEach(([e, t, L]) => {
         const f = e * D60 + Math.PI / 6, nx = Math.cos(f), nz = -Math.sin(f), tx = -Math.sin(f), tz = -Math.cos(f), px = nx * RFa + tx * t * RF, pz = nz * RFa + tz * t * RF;
         // (a tongue of honey on the frame's top, curling over its edge, a run down the face — half sunk into it, so it hugs the wood —
@@ -933,7 +956,7 @@
       [-1, 1].forEach(sd => { const a = mesh(new TT.CylinderGeometry(.018, .018, .34, 6), blk, .36, .5, sd * .14); a.rotation.set(sd * .35, 0, -.55); bee.add(a); bee.add(mesh(new TT.SphereGeometry(.05, 10, 8), blk, .46, .65, sd * .2)); });
       const BX = 1.2, BY = 2.5, BZ = .9; bee.scale.setScalar(1.2); bee.position.set(BX, BY, BZ); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
       // its flight: a dotted loop behind it (as the game's page draws it)
-      { const dm = M({ color: 0xfff1c8, roughness: .5 }), dg = new TT.SphereGeometry(.045, 10, 6);
+      { const dm = M({ color: 0xfff1c8, roughness: .5 }), dg = new TT.IcosahedronGeometry(.045, 0);
         for (let i = 0; i < 16; i++) { const t = .1 + i * .062, a = t * Math.PI * 2.1, x = BX + .85 + t * 2.6 - Math.sin(a) * .55, z = BZ - .5 - t * 2.4 + (1 - Math.cos(a)) * .25, y = BY - .1 + Math.sin(t * Math.PI) * .45 - t * .5;
           const d = mesh(dg, dm, x, y, z); d.castShadow = false; g.add(d); } }
       g.userData.viewK = .8;   // (a hexagon: no corners swing out as it turns — framed a little closer than its box says, see boardR)
