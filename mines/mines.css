@@ -540,3 +540,5 @@ html.pcz .modal.vrm,html.pcz .modal.tcm{zoom:min(var(--pcz),1.45)}
   .vrmt b{font-size:14.5px}.vrmt small{font-size:12px}
   .vrc.mix .vrl{order:1}.vrc.mix .vrfig{order:3}
 }
+/* (2026-12-10) six courses in 変わり種: a chip keeps its whole name (the row scrolls, the chosen chip comes into view) rather than cutting it */
+@media (max-width:760px){.sgbar button{flex:1 0 auto;padding:0 10px}.sgbar button b{overflow:visible;text-overflow:clip}}
