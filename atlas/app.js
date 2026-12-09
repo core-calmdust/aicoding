@@ -664,6 +664,21 @@
     setTimeout(next, 400);
   });
   boot();
+  // (2026-12-10 ユーザー「スマホで盤をすぐ表示する」の続き) phones: the room is made while the list of games is on screen (3 s of it, the
+  // page idle) — the board tapped next then has no room to build (≈1.5–2 s on a phone). Only on the ゲーム page: the home stays as light
+  // as before (HOME_GL). Not while a board / popup is up or an icon flies; ?noprerm turns it off.
+  var preT = 0;
+  function preRoom(ms = 3000) {
+    if (HOME_GL || glOK || /[?&]noprerm\b/.test(location.search)) return;
+    clearTimeout(preT);
+    preT = setTimeout(() => idle(() => {
+      if (glOK || page !== 'games') return;
+      if (document.hidden || $('bv').classList.contains('on') || flying || fxBusy()) return preRoom(1500);   // (a popup / the welcome up: later)
+      const go = () => { if (glOK || page !== 'games') return; if ($('bv').classList.contains('on') || flying || fxBusy()) return preRoom(1500); try { initGL(); } catch (e) {} };
+      if (!window.THREE && window.Atlas3DCore) Atlas3DCore().then(() => idle(go), () => {}); else go();
+    }), ms);
+  }
+
   // ‹ › buttons page the recent-updates row (one card step; hidden at either end)
   function updNav() {
     const row = $('updRow'), pv = $('updPrev'), nx = $('updNext'); if (!row || !pv) return;
@@ -4108,6 +4123,7 @@
     sfxIcon(); npcIcon();
     if (window.AtlasMissions) AtlasMissions.page(k);   // (ミッション: the pages opened)
     renderUpdLine();
+    if (k === 'games') preRoom();
     if (k === 'home') renderHome(); else if (k === 'games') renderGames(); else if (k === 'museum') renderMuseum(); else if (k === 'ach') renderAch();
     else if (k === 'gacha') { renderGacha(); renderShop(); } else if (k === 'dress') renderDress();
   }
