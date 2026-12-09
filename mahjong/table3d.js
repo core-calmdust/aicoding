@@ -554,6 +554,8 @@ const PUSH = { roll: -1.5, yaw: -.37, x: .06, y: .19, z: -.45 };
 const MJ = k => k * k * k * (10 - 15 * k + 6 * k * k);   // the ease of a reaching arm (minimum jerk): gentle start, gentle stop
 const SPD = 1.6;   // every movement on the table runs this much faster than its written duration (ユーザー 2026-11-14: a little quicker overall)
 const PI = Math.PI;
+// (2026-12-09, ユーザー「麻雀の負荷軽減」) a frame redraws only the parts of the screen that changed — see _draw; ?nopart: the whole frame every time
+const PART = !/[?&]nopart\b/.test(location.search);
 
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -564,14 +566,27 @@ class Table3D {
   constructor(host, opt) {
     this.host = host;
     this.opt = Object.assign({ tiles: 136, red: true, ankanDown: 2 }, opt || {});
-    const r = this.renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: 'high-performance' });   // (2026-11-14, optimisation: a high-density screen is already sharp — no multisampling on top; and the faster GPU when there are two. 2026-11-15: a phone now draws at 2× (prMax) — sharp enough without it)
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: PART });   // (2026-11-14, optimisation: a high-density screen is already sharp — no multisampling on top; and the faster GPU when there are two. 2026-11-15: a phone now draws at 2× (prMax) — sharp enough without it)
     // the graphics context lost and given back (see lean): the let-go pictures are drawn again, the shadows redone, a frame drawn
     r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ctxLost = true; }, false);
     r.domElement.addEventListener('webglcontextrestored', () => { this.ctxLost = false; relean(); r.shadowMap.needsUpdate = true; this.dirty = true;
-      try { if (this._syncInst) this._syncInst(); r.render(this.scene, this.camera); } catch (e) {} }, false);
+      try { if (this._syncInst) this._syncInst(); this._draw(true); } catch (e) {} }, false);
     const mobile = matchMedia('(pointer: coarse)').matches;
     this.mobile = mobile;
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5)); this.prMax = mobile ? 1.25 : 1.5; this.dyn = 1;
+    // (2026-12-09) solid things are drawn nearest first, ordered by how far each reaches from the eye (its bounding sphere's far
+    // side): what lies behind is then mostly hidden before it is shaded — the cloth and the rails last, not first (as with the
+    // portal's tables, atlas/table3d.js); ?nof2b: three.js's own order
+    if (r.setOpaqueSort && !/[?&]nof2b\b/.test(location.search)) { const sf = new WeakMap(), c0 = new THREE.Vector3(), d0 = new THREE.Vector3();
+      const far = o => { const f = r.info.render.frame, e = sf.get(o); if (e && e[0] === f) return e[1]; const C = this.camera, g = o.geometry;
+        const bs = o.boundingSphere || (g && (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere))); let z = 0;
+        if (bs && C) { C.getWorldDirection(d0); z = c0.copy(bs.center).applyMatrix4(o.matrixWorld).sub(C.position).dot(d0) + bs.radius * o.matrixWorld.getMaxScaleOnAxis(); }
+        if (e) { e[0] = f; e[1] = z; } else sf.set(o, [f, z]); return z; };
+      const plain = m => m.depthWrite && m.depthTest && !m.stencilWrite && m.blending === 1 && m.depthFunc === 3;
+      r.setOpaqueSort((a, b) => { if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+        const pa = plain(a.material), pb = plain(b.material); if (pa !== pb) return pa ? -1 : 1;
+        if (pa) { const za = far(a.object), zb = far(b.object); return za !== zb ? za - zb : a.id - b.id; }
+        return a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id; }); }
     r.outputEncoding = THREE.sRGBEncoding;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
@@ -589,11 +604,11 @@ class Table3D {
     this.handFx = [];
     this.tiles = new Map();
     this.faceTex = new Map();
-    this.dirty = true;
+    this.dirty = true; this.partOn = true;
     this.build(mobile);
     this.scene.traverse(o => { if (o.isLight) o.layers.enable(1); });   // (the overlay pass draws layer 1 only: the lights must reach it)
     this.resize();
-    this._ro = new ResizeObserver(() => { this.resize(); try { this._syncInst(); this.renderer.render(this.scene, this.camera); } catch (e) {} });   // (drawn at once: a resized canvas is blank until drawn)
+    this._ro = new ResizeObserver(() => { this.resize(); try { this._syncInst(); this._draw(true); } catch (e) {} });   // (drawn at once: a resized canvas is blank until drawn)
     this._ro.observe(host);
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
@@ -882,6 +897,113 @@ class Table3D {
     }
     for (const m of [I.face, I.body, I.back]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     I.aCell.needsUpdate = true; I.aOff.needsUpdate = true; I.face.instanceColor.needsUpdate = true;
+  }
+  // ---------------------------------------------------------------- drawing only what changed (2026-12-09, ユーザー「麻雀の負荷軽減」)
+  // A frame usually changes a small part of the screen: a tile on its way, a hand, the dora's glint, the console. The canvas keeps
+  // its last picture (preserveDrawingBuffer), and a frame draws the scene again only inside the rectangles of what changed since the
+  // frame before — each thing where it was and where it is now, and, if it casts a shadow, the ground its shadow can fall on, along
+  // the key light down to the lowest surface that takes shadows. Inside them the picture is drawn just as the whole frame would be;
+  // outside, nothing that shows there changed. What changes is told by comparing every drawn thing's state with the last frame's:
+  // each tile's place (the tiles are drawn as instances — their frames, see _syncInst) and look; every other mesh's place, material
+  // (its settings, uniforms and pictures' versions), morphs and geometry. The camera, the lights, the size of the canvas or a
+  // change to the instanced tiles' materials: the whole frame. Too large a part (over half the screen): the whole frame too.
+  _draw(full) {
+    const R = this.renderer, S = this.scene, C = this.camera;
+    if (!PART || !this.partOn) { R.render(S, C); return; }
+    const P = this._pt || (this._pt = { ok: false, prev: null, gk: '', why: '' });
+    if (this.ctxLost) { P.ok = false; R.render(S, C); return; }
+    S.updateMatrixWorld(); if (C.parent === null) C.updateMatrixWorld();
+    const ms = new Map(), cur = this._ptState(ms), gk = cur ? this._ptKey(ms) : '';
+    // the shadow map is drawn again only on some frames (see _tick): a thing's shadow changes when the map is, against the things
+    // as they stood when it was last drawn (sh) — not against the last frame
+    const shUp = R.shadowMap.enabled && (R.shadowMap.autoUpdate || R.shadowMap.needsUpdate);
+    const rs = !full && cur && P.ok && gk === P.gk && (!shUp || (P.sh && P.shk === gk)) ? this._ptRects(P.prev, cur, shUp ? P.sh : null) : null;
+    P.prev = cur; P.gk = gk; P.ok = !!cur; P.rs = rs; if (shUp) { P.sh = cur; P.shk = gk; }   // (shk: the lights and the rest as they were then)
+    if (!rs) { P.why = full ? 'full' : !cur ? 'unbounded' : 'view'; R.render(S, C); return; }
+    const sz = R.getSize(new THREE.Vector2()), w = sz.x, h = sz.y;
+    let a = 0; for (const r of rs) a += (r[2] - r[0]) * (r[3] - r[1]);
+    P.area = a / (w * h);
+    if (!rs.length) { P.why = 'none'; R.render(S, C); return; }   // (marked to be drawn, yet nothing that shows changed: the whole frame, to be safe)
+    if (P.area > .5) { P.why = 'area'; R.render(S, C); return; }
+    P.why = '';
+    R.setScissorTest(true);
+    for (const r of rs) { R.setScissor(r[0], h - r[3], r[2] - r[0], r[3] - r[1]); R.render(S, C); }   // (the shadow map, when due, is drawn by the first)
+    R.setScissorTest(false);
+  }
+  // the whole frame's settings: when one changes, every pixel may
+  _ptKey(ms) {
+    const R = this.renderer, C = this.camera, S = this.scene, I = this.I, sz = R.getDrawingBufferSize(this._ptV2 || (this._ptV2 = new THREE.Vector2()));
+    let k = C.matrixWorld.elements.join() + '|' + C.projectionMatrix.elements.join() + '|' + C.layers.mask + '|' + sz.x + 'x' + sz.y + '|' + R.getPixelRatio() + '|' + R.toneMapping + '|' + R.toneMappingExposure
+      + '|' + (S.background && S.background.isColor ? S.background.getHexString() : S.background ? S.background.uuid : '') + '|' + R.shadowMap.enabled + '|' + (S.fog ? 'f' : '') + '|' + (S.environment ? S.environment.uuid : '');
+    S.traverse(o => { if (!o.isLight) return; k += '|' + o.uuid + o.visible + o.intensity + o.color.getHexString() + o.matrixWorld.elements.join() + o.castShadow + (o.groundColor ? o.groundColor.getHexString() : '') + (o.distance ?? '') + (o.angle ?? '') + (o.penumbra ?? '') + (o.decay ?? '');
+      if (o.target) k += o.target.matrixWorld.elements.join(); if (o.castShadow) { const c = o.shadow.camera; k += [c.left, c.right, c.top, c.bottom, c.near, c.far, o.shadow.bias, o.shadow.normalBias, o.shadow.radius, o.shadow.mapSize.x].join(); } });
+    if (I) for (const m of [I.face, I.body, I.back]) k += '|' + this._ptMat(m.material, ms) + m.castShadow + m.receiveShadow + m.visible;   // (the tiles' own looks: every tile at once)
+    return k;
+  }
+  // a material as it draws: its settings, colours, uniforms and the versions of its pictures
+  _ptMat(m, ms) {
+    if (Array.isArray(m)) return m.map(x => this._ptMat(x, ms)).join(';');
+    let s = ms.get(m); if (s !== undefined) return s;
+    const v = x => x == null ? '' : typeof x !== 'object' ? String(x) : x.isTexture ? x.uuid + '.' + x.version + '.' + x.offset.x + ',' + x.offset.y + ',' + x.repeat.x + ',' + x.repeat.y + ',' + x.rotation
+      : x.isColor ? x.r + ',' + x.g + ',' + x.b : x.isVector2 || x.isVector3 || x.isVector4 || x.isQuaternion ? x.toArray().join() : x.isMatrix3 || x.isMatrix4 ? x.elements.join()
+      : Array.isArray(x) || ArrayBuffer.isView(x) ? Array.prototype.map.call(x, v).join('/') : '?';
+    s = m.uuid + m.version;
+    for (const k in m) { if (k === 'uuid' || k === 'version' || k === 'userData' || k.charCodeAt(0) === 95 || k === 'uniforms') continue; const x = m[k]; if (typeof x === 'function') continue; s += k + '=' + v(x) + ';'; }
+    if (m.uniforms) for (const k in m.uniforms) s += 'u' + k + '=' + v(m.uniforms[k].value) + ';';
+    ms.set(m, s); return s;
+  }
+  // every drawn thing's state and room in the world; null: something that cannot be bounded is drawn (then the whole frame)
+  _ptState(ms) {
+    const C = this.camera, I = this.I, st = new Map();
+    if (I) { const tb = this._ptTB || (this._ptTB = (() => { for (const g of [this.geoFront, this.geoBack]) if (!g.boundingBox) g.computeBoundingBox(); return this.geoFront.boundingBox.clone().union(this.geoBack.boundingBox); })());
+      for (const g of this.tiles.values()) { if (!g.visible) continue; g.updateMatrix();   // (as _syncInst places the instances)
+        st.set(g, { s: g.matrix.elements.join() + g.userData.look + g.userData.id, lb: tb, m: g.matrix.clone(), c: I.face.castShadow, r: I.face.receiveShadow }); } }
+    let bad = false;
+    this.scene.traverseVisible(o => { if (bad || !(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
+      if (I && (o === I.face || o === I.body || o === I.back)) return;
+      if (!(o.layers.mask & C.layers.mask)) return;   // (not in this camera's layers: not drawn here)
+      if (o.isSprite || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh) { bad = true; return; }
+      const g = o.geometry; if (!g) { bad = true; return; }
+      const pv = g.attributes.position ? g.attributes.position.version : -1;
+      if (!g.boundingBox || g.userData.__ptv !== pv) { g.computeBoundingBox(); g.userData.__ptv = pv; }   // (morph targets included: three.js takes them into the box)
+      if (!g.boundingBox || g.boundingBox.isEmpty()) return;
+      let s = o.matrixWorld.elements.join() + '|' + this._ptMat(o.material, ms) + '|' + g.uuid + pv + (g.index ? g.index.version : '') + (g.drawRange ? g.drawRange.start + ',' + g.drawRange.count : '') + '|' + o.renderOrder + o.castShadow + o.receiveShadow;
+      if (o.morphTargetInfluences) s += '|' + o.morphTargetInfluences.join();
+      st.set(o, { s, lb: g.boundingBox.clone(), m: o.matrixWorld.clone(), c: o.castShadow, r: o.receiveShadow }); });
+    return bad ? null : st;
+  }
+  // the screen rectangles (CSS px: x0, y0, x1, y1 from the top left) of what changed; null: one cannot be placed on the screen
+  _ptRects(A, B, SH) {   // A: the last frame's things, B: this frame's, SH: as they stood when the shadow map was last drawn (null: it is not drawn now)
+    const C = this.camera, sz = this.renderer.getSize(new THREE.Vector2()), w = sz.x, h = sz.y, out = [];
+    // the ground the shadows fall on: the key light's direction, down to the lowest surface that takes shadows (found once per frame)
+    let L = null, y0 = 0;
+    this.scene.traverseVisible(o => { if (o.isDirectionalLight && o.castShadow && o.visible && o.intensity > 0) L = o; });
+    if (L) { const d = new THREE.Vector3().setFromMatrixPosition(L.target.matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(L.matrixWorld)).normalize();
+      if (d.y > -.05) return null;   // (a light along the ground: its shadows run without end)
+      y0 = Infinity; const wb = new THREE.Box3(); for (const e of B.values()) if (e.r) { wb.copy(e.lb).applyMatrix4(e.m); if (wb.min.y < y0) y0 = wb.min.y; } L = y0 < Infinity ? d : null; }
+    const v = new THREE.Vector3(), rect = (e, cast) => {
+      const b = e.lb, pts = [];   // (the corners of the thing's own box, turned with it: tighter than a box round it in the world)
+      for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(e.m));
+      if (cast && L) for (let i = 0; i < 8; i++) { const p = pts[i], t = (y0 - p.y) / L.y; if (t > 0) pts.push(p.clone().addScaledVector(L, t)); }
+      let x0 = Infinity, x1 = -Infinity, yA = Infinity, yB = -Infinity;
+      for (const p of pts) { v.copy(p).applyMatrix4(C.matrixWorldInverse); if (v.z > -C.near) return false; v.applyMatrix4(C.projectionMatrix);
+        const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < yA) yA = sy; if (sy > yB) yB = sy; }
+      const m = cast && L ? 10 : 4;   // (px round it: the soft edge of a shadow, the antialiasing of an edge)
+      x0 = Math.max(0, Math.floor(x0) - m); yA = Math.max(0, Math.floor(yA) - m); x1 = Math.min(w, Math.ceil(x1) + m); yB = Math.min(h, Math.ceil(yB) + m);
+      if (x1 > x0 && yB > yA) out.push([x0, yA, x1, yB]); return true; };
+    // what changed since the last frame: where it was and where it is; its shadow too when the map is drawn now
+    for (const [k, a] of A) { const b = B.get(k); if (b && b.s === a.s) continue; if (!rect(a, SH && a.c) || (b && !rect(b, SH && b.c))) return null; }
+    for (const [k, b] of B) if (!A.has(k) && !rect(b, SH && b.c)) return null;
+    // the shadows of what changed since the map was last drawn (it may have changed on a frame that did not draw the map)
+    if (SH) { for (const [k, a] of SH) { const b = B.get(k); if (b && b.s === a.s) continue; if ((a.c && !rect(a, true)) || (b && b.c && !rect(b, true))) return null; }
+      for (const [k, b] of B) if (!SH.has(k) && b.c && !rect(b, true)) return null; }
+    // overlapping rectangles become one; more than four: one round them all
+    let rs = out, merged = true;
+    while (merged) { merged = false;
+      for (let i = 0; i < rs.length && !merged; i++) for (let j = i + 1; j < rs.length; j++) { const p = rs[i], q = rs[j];
+        if (p[0] <= q[2] && q[0] <= p[2] && p[1] <= q[3] && q[1] <= p[3]) { rs[i] = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]; rs.splice(j, 1); merged = true; break; } } }
+    if (rs.length > 4) rs = [rs.reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])])];
+    return rs;
   }
   // the player's own discard is also drawn over the page (layer 1): for that moment the tile gets real meshes of its own, on layer 1 only
   _solo(g, on) {
@@ -1663,7 +1785,7 @@ class Table3D {
       this.camera.layers.set(1); R2.render(this.scene, this.camera); this.camera.layers.set(0);
       if (!O.rig.visible && !this.tweens.some(t => O.g && t.g === O.g) && !this.handFx.some(h => h.rig === O.rig)) { R2.clear(); if (O.g) this._solo(O.g, false); O.rig.traverse(o => o.layers.disable(1)); this._ov = null; }
     }
-    this.renderer.render(this.scene, this.camera);
+    this._draw();
     // frame pacing while things move (consecutive frames only): slow → a lower drawing ratio, quick again → back up
     { const P = this._pace || (this._pace = { last: 0, ema: 16, t: 0 }), dt = now - P.last; P.last = now;
       if (dt > 0 && dt < 120) { P.ema += (dt - P.ema) * .08;
@@ -1674,7 +1796,7 @@ class Table3D {
           if (P.ema > 28 && d0 > (NONRM ? .64 : .8)) { this.dyn = d0 * .9; P.t = now; P.up = now; }
           else if (!NONRM && P.ema < 18 && d0 < 1 && now - (P.up || 0) > 6000) { this.dyn = Math.min(1, d0 * 1.08); P.t = now; P.up = now; }
           else P.t = now;
-          if (this.dyn !== d0) { this.resize(); this._syncInst(); this.renderer.render(this.scene, this.camera); } } } }
+          if (this.dyn !== d0) { this.resize(); this._syncInst(); this._draw(true); } } } }
     if (this._dbg) this._dbgPaint(now);
   }
   // screen position of a seat's area (for placing HTML badges)
