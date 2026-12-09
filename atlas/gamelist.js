@@ -188,5 +188,6 @@
       lay(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!tags.classList.contains('open')) lay(); });
     }
   }
-  window.AtlasGameList = { render, fit, fitTitle, fitLabels, clampFit, sheetActions, SHOTS };
+  const shotSrc = id => SHOTS.has(id) ? `shots/${id}.webp?v=${SHOT_V}` : '';   // (the home's オススメ on PC)
+  window.AtlasGameList = { render, fit, fitTitle, fitLabels, clampFit, sheetActions, SHOTS, shotSrc };
 })();

@@ -1006,9 +1006,10 @@
     el.hidden = !L.length; if (!L.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<span class="kk"><span class="lbl">★ ${esc(t('reco.h'))}</span></span>
       <span class="rcw">${L.map(g => { const b = A_.badges(g)[0], tl = t('tl.' + g.id);
-        return `<span class="rc" role="button" tabindex="0" data-g="${g.id}" style="--c:${g.color}"><span class="rp">${artImg(g)}${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}</span><b>${esc(gname(g))}</b><small>${tl !== 'tl.' + g.id ? phraseHtml(tl) : ''}</small></span>`; }).join('')}</span>`;
+        const ss = window.AtlasGameList && AtlasGameList.shotSrc ? AtlasGameList.shotSrc(g.id) : '';   // PC: the play screenshot fills the panel (home.css), phone: the 3D icon
+        return `<span class="rc${ss ? ' hss' : ''}" role="button" tabindex="0" data-g="${g.id}" style="--c:${g.color}"><span class="rp">${ss ? `<img class="rss" src="${ss}" width="520" height="390" alt="" loading="lazy" decoding="async">` : ''}${artImg(g)}${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}</span><b>${esc(gname(g))}</b><small>${tl !== 'tl.' + g.id ? phraseHtml(tl) : ''}</small></span>`; }).join('')}</span>`;
     el.setAttribute('aria-label', t('reco.h'));
-    el.querySelectorAll('.rc[data-g]').forEach(b => { const f = e => { e.preventDefault(); e.stopPropagation(); flyOpen(b.dataset.g, b.querySelector('.rp img')); };
+    el.querySelectorAll('.rc[data-g]').forEach(b => { const f = e => { e.preventDefault(); e.stopPropagation(); flyOpen(b.dataset.g, b.querySelector('.rp img:not(.rss)')); };
       b.onclick = f; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') f(e); }; });
     if (window.AtlasGameList && AtlasGameList.fitLabels) inFrame('recoLabels', () => AtlasGameList.fitLabels(el.querySelectorAll('.rc > b')));
   }
