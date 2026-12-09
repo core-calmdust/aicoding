@@ -19,7 +19,11 @@ const SETS = [
   { k: 'shape', o: { rate: .25, place: 1 }, dens: [1.5, 1.75, 2], minSp: 2 },
   // (2026-12-10 ユーザー「ミックスのコースは作れますか」) ミックス: the five rules' cells on one board (each marked cell takes one at
   // random; the shape marks also go where they are the key, as in ならび)
-  { k: 'mix', o: { rate: .26, place: 1, mix: ['far', 'line', 'ring', 'axis', 'shape'] }, dens: 1.25 },
+  // (同日 ユーザー「2つだけとか3つとかで難易度幅を。5つは最難関扱い」) its chapters by the number of rules on a board: each board takes
+  // kr of the five (the combinations in turn, so a chapter meets them all), and every rule it takes shows on it
+  { k: 'mix', o: { rate: .26, place: 1, mix: ['far', 'line', 'ring', 'axis', 'shape'] }, dens: 1.25,
+    chs: [{ z: 1, kr: 2, w: 8, h: 11, n: 13 }, { z: 2, kr: 2, w: 9, h: 13, n: 20 }, { z: 3, kr: 3, w: 9, h: 13, n: 20 }, { z: 4, kr: 3, w: 10, h: 15, n: 28 },
+      { z: 5, kr: 4, w: 10, h: 15, n: 28 }, { z: 6, kr: 5, w: 10, h: 17, n: 40, hard: 1 }] },
 ];
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
 // (2026-12-10 ユーザー「問題数が少ないので拡充。中間の難しさでも厚みを出して良い。これ以上難しくならないなら打ち切り」) three more
@@ -34,15 +38,27 @@ const PER = 10, POOL = 5;
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
 function buildSet(S) {
   const list = [], dOf = {};
-  const gen = (Z, zi, pre, nn, hard) => {
-    const pool = [];
+  const gen = (Z, zi, pre, nn, hard, kr) => {
+    const pool = [], all = S.o.mix, combos = [];
+    if (kr) (function walk(a, from) { if (a.length === kr) { combos.push(a); return; } for (let q = from; q < all.length; q++) walk(a.concat(all[q]), q + 1); })([], 0);
     for (let k = 0; pool.length < PER * POOL && k < PER * POOL * 6; k++) {
-      const P = V.generate(Object.assign({ v: S.k, g: 'c', seed: E.hash(pre + S.k + ':' + zi + ':' + k), tries: 8, maxTech: 4, keys: !!S.o.place }, Z, S.o, { n: nn }));
+      const sub = kr ? combos[k % combos.length] : null;
+      const P = V.generate(Object.assign({ v: S.k, g: 'c', seed: E.hash(pre + S.k + ':' + zi + ':' + k), tries: 8, maxTech: 4, keys: !!S.o.place }, Z, S.o, { n: nn }, sub ? { mix: sub } : {}));
       if (!P) continue;
+      if (sub) { const has = new Set(); for (let i = 0; i < P.N; i++) if (P.mk[i]) has.add(P.mk[i] >= 10 ? 'shape' : { 3: 'far', 5: 'line', 7: 'axis', 8: 'ring' }[P.mk[i]]); if (sub.some(x => !has.has(x)) || has.size !== sub.length) continue; }
       const r = P.r, aha = r.steps.filter(s => (s.sp && s.tech >= 2) || s.key).length,   // (shape marks: the moments the mark is the key)
         hard = r.steps.filter(s => s.tech >= 2).length;
       if (r.sp < (S.minSp || 3)) continue;
-      pool.push({ P, r, aha, D: E.metrics(P, r).D, fun: aha * 3 + r.sp / Math.max(1, r.steps.length) * 10 + hard });
+      pool.push({ P, r, aha, D: E.metrics(P, r).D, fun: aha * 3 + r.sp / Math.max(1, r.steps.length) * 10 + hard, cb: sub ? sub.join('+') : '' });
+    }
+    // ミックス: the combinations in turn (the best of each, so no pair of rules takes the chapter over); its first chapter takes the
+    // gentler half of each combination's boards
+    if (kr && kr < all.length) {
+      const by = new Map(); pool.filter(x => zi === 1 || x.aha >= 1).forEach(x => { if (!by.has(x.cb)) by.set(x.cb, []); by.get(x.cb).push(x); });
+      const qs = [...by.values()].map(A => zi === 1 ? A.sort((a, b) => a.D - b.D).slice(0, Math.max(1, Math.ceil(A.length * .6))).sort((a, b) => b.fun - a.fun) : A.sort((a, b) => b.fun - a.fun));
+      const pick = []; for (let q = 0; pick.length < PER && qs.some(A => A.length); q = (q + 1) % qs.length) if (qs[q].length) pick.push(qs[q].shift());
+      if (pick.length < PER) throw new Error('not enough boards mix z' + zi);
+      return pick.sort((a, b) => a.D - b.D);
     }
     // the first size: boards spread evenly from the gentlest to the middle of the pool (a ramp into the rule, not ten of the easiest);
     // the hardest chapter: the hardest boards of its pool among those where the rule is the key twice or more (not just a big board)
@@ -56,6 +72,11 @@ function buildSet(S) {
     pick.forEach(x => { const P = x.P; P.d = x.D; P.tm = Math.round(E.parTime(P, x.r) / 100); P.id = 'v:' + S.k + ':' + (list.length + 1); const J = V.pack(P); delete J.c; J.c = x.r.clicks; list.push(J); });
     console.error(S.k, 'z' + z, 'D', pick.map(x => x.D).join(' '), 'aha', pick.map(x => x.aha).join(' '));
   };
+  if (S.chs) {   // ミックス: its own chapters, in order
+    S.chs.forEach(C => { const pick = gen({ w: C.w, h: C.h }, C.z, 'mines-var:3:', Math.round(C.n * S.dens), C.hard, C.kr); if (!pick) throw new Error('mix z' + C.z + ': too few boards'); put(pick, C.z); });
+    list.forEach(J => { const P = V.parse(J), r = V.solveFrom(P); if (!r.ok) throw new Error('unsolvable ' + J.id); });
+    return { k: S.k, s: list, ch: S.chs.map((C, q) => [C.z, q * PER]) };
+  }
   SIZES.forEach((Z, zi) => put(gen(Z, zi, 'mines-var:1:', Math.round(Z.n * (Array.isArray(S.dens) ? S.dens[zi] : S.dens))), zi + 1));
   const ch = [[1, 0], [2, 10], [3, 20]];
   for (const M of MORE) {
