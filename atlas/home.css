@@ -719,6 +719,28 @@ html.skdark .hub{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .gsort:focus-within{border-color:var(--sky)}
 @media (max-width:760px){.gfilter{flex-direction:column-reverse;align-items:stretch;gap:8px}.gsearch{width:auto;margin:0}.gfilter .cats{margin:0 -16px;padding:2px 16px 4px}
   .gfilter{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'q s' 'c c'}.gfilter > .sgw,.gfilter > .cats{grid-area:c}.gfilter > .gsearch:not(.gsort){grid-area:q}.gfilter > .gsort{grid-area:s}}
+/* ゲーム一覧の見出しの行 (2026-12-10 ユーザー「スマホ版のゲーム一覧トップがゴチャついてる」): 見出し · さがす · 並び替え in one row, the
+   category chips alone under the 最近遊んだ / はじめての10ゲーム cards. A phone: さがす is a round 🔍 that opens the field on the next line */
+.ghd{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+.ghd > h2.h{flex:1;min-width:0;margin:0}
+.ghd .gsearch{margin:0}
+.gqb{display:none}
+.gfc{display:block;margin:0 0 4px}
+@media (max-width:760px){
+  .ghd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:'h b s' 'q q q';gap:0 8px;margin-top:6px}
+  .ghd > h2.h{grid-area:h}.ghd .gqb{grid-area:b}.ghd .gsort{grid-area:s}.ghd .gq{grid-area:q}
+  .ghd .gsearch{height:40px}
+  .gqb{display:grid;place-items:center;width:40px;padding:0;border-radius:50%;color:var(--ink);cursor:pointer;font:inherit}
+  .gqb svg{width:19px;height:19px}
+  .gqb[aria-pressed=true]{background:var(--ink)!important;border-color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 70%,#000);color:#fff}
+  .ghd .gq{display:none;width:auto}
+  .ghd.qopen .gq{display:flex;margin-top:10px;animation:gqIn .22s ease}
+  .gfc{margin:0 0 2px}
+  .gfc .cats{margin:0 -16px;padding:2px 16px 4px}
+  .rcg .rcl{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}   /* (the 最近遊んだ row fades out at its end instead of being cut by the card) */
+  .gfc .sgn{display:none}   /* (touch: the fade on the side with more says it scrolls; the ‹ › sat on the chips' words) */
+}
+@keyframes gqIn{from{opacity:0;transform:translateY(-6px)}}
 /* random tile */
 .ic.rnd .art .dieic{position:absolute;inset:0;filter:drop-shadow(0 8px 6px rgba(60,30,0,.18));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .ic.rnd .art .dieic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:none;transition:none;transform:none}
