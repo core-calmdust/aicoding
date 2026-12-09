@@ -86,7 +86,9 @@
     const PZ = ctx.pz || null;   // PZ: a puzzle / lesson position driven by atlas/puzzles.js · atlas/lessons3d.js (no AI: ctx.pz.moved decides; 2026-12-05)
     let START = PZ && PZ.spec ? PZ.spec : null;
     const pvp = !PZ && ctx.mode === 'pvp';
-    let human = PZ ? (PZ.me === 2 ? 2 : 1) : pvp ? 1 : ctx.side === 2 ? 2 : 1;
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
+    let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1;
     const pname = c => X.n[c - 1];
     const SET = () => (T3.PIECES && T3.PIECES.uttt ? T3.PIECES.uttt.get() : 'chalk');
     const slate = () => U.look === 'slate';
@@ -164,7 +166,7 @@
     function refresh() { pos = E.replay(START, moves).pos; }
     function hud(msg) {
       const num = c => pos ? pos.count(c) : 0;
-      const side = c => `<span class="hs ${pos && pos.turn === c && !over ? 'on' : ''}"><i class="dk" style="${DKI(c)}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${num(c)}</b></span>`;
+      const side = c => `<span class="hs ${pos && pos.turn === c && !over ? 'on' : ''}"><i class="dk" style="${DKI(c)}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${num(c)}</b></span>`;
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
     function toast(msg) {
@@ -183,14 +185,14 @@
       showMarks();
       later(done, closed ? 760 : 320);
     }
-    function commit(m) { busy = true; if (PZ) { pzOn = false; play(m, () => { busy = false; pzAfter(); }); return; } play(m, () => { busy = false; next(); }); }
+    function commit(m) { busy = true; if (PZ) { pzOn = false; play(m, () => { busy = false; pzAfter(); }); return; } if (OL && !olIn) OL.send(moves.length, m); olIn = false; play(m, () => { busy = false; next(); }); }
     function next() {
       if (stopped) return;
       const st = E.judge(pos);
       if (st.over) return end(st);
       legal = pos.moves(); showMarks(); onTurn();
       if (pvp || pos.turn === human) { hud(prompt()); return; }
-      aiMove();
+      if (OL) { olWait(); return; } aiMove();
     }
     function end(st) {
       over = true; busy = false; clear(hl); if (ctx.onTurn) ctx.onTurn(-1);
@@ -200,6 +202,12 @@
       const win = st.winner === human; if (win) SND.win(); else SND.lose();
       hud(win ? L.win : L.lose);
       later(() => ctx.onEnd({ win, draw: false, level: ctx.level, score: why }), 1300);
+    }
+
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      thinking = true; hud(t('p.oppTurn')); const n = moves.length;
+      OL.next(n).then(m => { if (stopped || over || moves.length !== n) return; thinking = false; if (m == null) return; if (!legal.includes(m)) { if (OL.onResync) OL.onResync(); return; } olIn = true; commit(m); });
     }
 
     /* ---------- AI: the game's engine worker ---------- */
@@ -233,7 +241,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(hl);
-      moves = []; over = false; busy = true; thinking = false; jid++;
+      moves = OL ? OL.moves() : []; over = false; busy = true; thinking = false; jid++;
       refresh(); legal = pos.moves(); rebuild(); hud('');
       later(() => { busy = false; next(); }, 400);
     }
@@ -297,9 +305,10 @@
     };
 
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me, { lock: PZ.lock }); return; } if (!pvp && !OL) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
 
     const dbg = {
+      olLegal: () => pos ? pos.moves() : [], olCommit: m => { if (OL && pos && !busy && !thinking && !over) commit(m); },   // (tests: a move of the player on the table, online)
       at: m => { const [x, z] = xz(m); return T3.project(x, z, Y); },
       state: () => ({ moves: moves.length, turn: pos && pos.turn, human, pvp, over, pzOn, busy, thinking, boards: pos ? pos.boards() : [], own: pos ? Array.from(pos.own) : [], marks: Object.keys(pcs).length }),
       legal: () => legal.slice(),
@@ -341,6 +350,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.turn : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
+      stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
@@ -374,5 +384,5 @@
   const RATING = [0, 100, 246, 551, 709, 831, 953, 1075, 1172, 1294, 1428, 1562, 1684, 1781, 1879, 1976, 2074, 2171, 2305, 2403, 2500];   // uttt/app.js RT_LV
   function levelInfo(n, lang) { const D = LVD[lang] || LVD.en; return { name: '', desc: D[n <= 4 ? 0 : n <= 9 ? 1 : n <= 15 ? 2 : 3], rating: RATING[n] }; }
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.uttt = { mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', levelInfo, start, SND };
+  window.Atlas3D.uttt = { online: { lazy: 'olboard', board: true }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', levelInfo, start, SND };
 })();

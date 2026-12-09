@@ -1608,7 +1608,7 @@
     if (OL3 && ol3Soon(id)) ol3Paint();
     if (OL3 && $('bvOl3Rec')) $('bvOl3Rec').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openRec(g, 'all', 'rt'); };
     if (OL3 && $('bvRtOpp')) $('bvRtOpp').addEventListener('change', () => { pref[id + ':rtOpp'] = $('bvRtOpp').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} if (window.__bvModeRz) window.__bvModeRz(); });
-    if ((OL3 || (MX && ad && ad.online && (window.Online3D || ad.online.lazy))) && !ol3Linked && QS0.get('room')) { ol3Linked = true; const code = QS0.get('room'); setTimeout(() => { if (bvGame === g) openOnline3D(g, code); }, 400); }   // (a room link: ?room=CODE#games/<id>; MX too, 2026-11-18: carrom · crokinole on the shogi-style card)
+    if ((OL3 || (MX && ad && ad.online && (window.Online3D || ad.online.lazy))) && !ol3Linked && (QS0.get('room') || QS0.get('olgo') === id)) { ol3Linked = true; const code = QS0.get('room'); setTimeout(() => { if (bvGame === g) openOnline3D(g, code || undefined); }, 400); }   // (?olgo=<id>: the page reloaded into this game's lobby — atlas/olboard.js, another Firebase project's game was open)   // (a room link: ?room=CODE#games/<id>; MX too, 2026-11-18: carrom · crokinole on the shogi-style card)
     { const ar = $('bvAchR'); if (ar) ar.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openRec(g, null, 'ach'); }; }
     { const rb = $('bvRec'), L = ACH.filter(a => a.gid === g.id), lab = `${t('tab.ach')} ${L.filter(a => a.done).length}/${L.length}`; rb.classList.add('achc'); rb.innerHTML = `<span class="ring achr">${achRingIn(g)}</span>`; rb.setAttribute('aria-label', lab); rb.title = lab; rb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} openRec(g, null, 'ach'); }; }   // (the cup: phones right of the ヒストリア pill, PC beside the place chip)
     placeRec();
@@ -1989,9 +1989,12 @@
   // (2026-12-09 ユーザー「ホームに戻っても画面が残ったまま」) the online lobby closes when the page or the board is left
   const olClose = () => { const p = olPanel; olPanel = null; if (p) try { p.close(); } catch (e) {} };
   const ol3Soon = id => OL3S[id] === 'soon';
+  // the online files are on the page: Online3D (the lobby), and for a board game with a full version its bridge to the full game's
+  // own online (atlas/olboard.js, 2026-12-09 ユーザー「3D版がある場合は3Dで」)
+  const olOn = ad => !!(window.Online3D && (!(ad && ad.online && ad.online.board) || window.OLBoard));
   function ol3Probe(g) {
     const id = g.id; if (OL3S[id]) return;
-    if (!window.Online3D) { const ol = Atlas3D[id] && Atlas3D[id].online; if (ol && ol.lazy && window.AtlasLazy) { OL3S[id] = 'loading'; AtlasLazy.need(ol.lazy).then(() => { delete OL3S[id]; if (window.Online3D) ol3Probe(g); }); } return; }   // (domino 2026-12-01: the online files load with the レート戦 tab — Atlas3D.domino.online.lazy)
+    if (!olOn(Atlas3D[id])) { const ol = Atlas3D[id] && Atlas3D[id].online; if (ol && ol.lazy && window.AtlasLazy) { OL3S[id] = 'loading'; AtlasLazy.need(ol.lazy).then(() => { delete OL3S[id]; if (olOn(Atlas3D[id])) ol3Probe(g); }); } return; }   // (domino 2026-12-01: the online files load with the レート戦 tab — Atlas3D.domino.online.lazy)
     OL3S[id] = 'asking';
     Online3D.probe(id).then(r => {
       OL3S[id] = r; if (r !== 'soon' || bvGame !== g) return;
@@ -2007,13 +2010,21 @@
     const sel = $('bvRtOpp'), tg = sel && sel.nextElementSibling; if (!tg || !tg.classList.contains('sidetg')) return;
     tg.innerHTML = [...sel.options].map(x => `<button type="button" data-v="${x.value}" class="${x.value === sel.value ? 'on' : ''}"${x.disabled ? ' disabled' : ''}>${x.value === 'online' && x.disabled ? `${esc(t('bv.online'))}<small class="olsoon">${esc(Online3D.tr(lang, 'soon'))}</small>` : esc(x.textContent)}</button>`).join('');
   }
+  // a board game's variants online (atlas/olboard.js: the full game's record v): the 種目 as the card names it, with its clock
+  const olbSz = (id, v) => window.OLBoard ? OLBoard.size(id, v) : null;
+  function olbLens(g, ad) {
+    const V = OLBoard.V(g.id), one = V.length < 2;
+    return V.map(v => { const z = olbSz(g.id, v), c = OLBoard.tc(g.id, v) || {}, tc = tcName({ main: (c.main || 0) / 1000, inc: (c.inc || 0) / 1000, byo: (c.byo || 0) / 1000 });
+      const nm = one || z == null ? '' : ad.sizeName ? ad.sizeName(z, lang) : z + '×' + z; return nm ? [v, nm, tc] : [v, tc]; });
+  }
+  const olbLabel = (g, ad) => OLBoard.V(g.id).length < 2 || !ad.sizes ? t('tc.h') : (KF_IDS[g.id] || ad.kindFirst ? KIND[lang] || KIND.en : ad.sizeLabel ? ad.sizeLabel(lang) : KIND[lang] || KIND.en);
   // the lobby (atlas/online3d.js) over the card; a matched game starts on the table (startPlay with olMatch)
   function openOnline3D(g, join) {
     const ad = Atlas3D[g.id]; if (!ad) return;
-    if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) { const h = loadBar(g), pt = h && h.part(1); const pr = AtlasLazy.need(ad.online.lazy, pt ? f => pt.set(f) : undefined); if (h) pr.then(() => h.done(), () => h.cancel()); pr.then(() => { if (window.Online3D) openOnline3D(g, join); }); } return; }
+    if (!olOn(ad)) { if (ad.online && ad.online.lazy && window.AtlasLazy) { const h = loadBar(g), pt = h && h.part(1); const pr = AtlasLazy.need(ad.online.lazy, pt ? f => pt.set(f) : undefined); if (h) pr.then(() => h.done(), () => h.cancel()); pr.then(() => { if (olOn(ad)) openOnline3D(g, join); }); } return; }
     if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {}
     olClose();
-    olPanel = Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), room: ad.online.room ? ad.online.room(lang, window.Table3D) : null, join,
+    olPanel = Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.board ? olbLens(g, ad) : ad.online.lens(lang), vLabel: ad.online.board ? olbLabel(g, ad) : '', room: ad.online.room ? ad.online.room(lang, window.Table3D) : null, join,
       onClose: () => { olPanel = null; },
       onStart: m => { olPanel = null; if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
   }
@@ -2093,7 +2104,7 @@
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { janggi: 1, mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
@@ -2213,8 +2224,8 @@
   function mxLayout(m) {
     const g = bvGame; if (!g) return;
     ['bvRt', 'bvPz', 'bvLs'].forEach((k, i) => { if ($(k)) $(k).hidden = m !== ['rated', 'puzzle', 'lesson'][i]; });
-    if (m === 'rated' && !window.Online3D && Atlas3D[g.id] && Atlas3D[g.id].online && Atlas3D[g.id].online.lazy) setTimeout(() => { if (bvGame === g && $('bvMode') && $('bvMode').dataset.v === 'rated') ol3Probe(g); }, 0);   // (its online files: only once the レート戦 tab is really open — not while the card measures its modes)
-    if (m === 'rated' && window.Online3D && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
+    if (m === 'rated' && !olOn(Atlas3D[g.id]) && Atlas3D[g.id] && Atlas3D[g.id].online && Atlas3D[g.id].online.lazy) setTimeout(() => { if (bvGame === g && $('bvMode') && $('bvMode').dataset.v === 'rated') ol3Probe(g); }, 0);   // (its online files: only once the レート戦 tab is really open — not while the card measures its modes)
+    if (m === 'rated' && olOn(Atlas3D[g.id]) && Atlas3D[g.id] && Atlas3D[g.id].online) { ol3Probe(g); if (ol3Soon(g.id)) ol3Paint(); }   // (a 3D-only game laid out as shogi's with online play — フチボウ 2026-11-17: the rules' probe, as the other online games)
     mxProg(m);
     lblAlign();
     const f = $('bvFull'), tb = $('bvTable'), cl = $('bv2d') || $('bvi').querySelector('.R .act > a.btn'), act = $('bvi').querySelector('.R .act'); if (!f || !tb) return;
@@ -2223,7 +2234,7 @@
     const online = m === 'rated' && $('bvRtOpp') && ($('bvRtOpp').value === 'online' || !RTG[bvGame.id]);
     set(f, esc(f.classList.contains('ps3d') && !online ? placeT('play') : t('ps.go')) + ' ▶', esc(online && !(Atlas3D[g.id] && Atlas3D[g.id].online) ? t('bv.lsSub') : online ? t('bv.tableSub') : goSubOf(m) || t(m === 'puzzle' ? 'bv.pzContSub' : m === 'lesson' ? 'bv.lsSub3d' : 'bv.tableSub')));   // (the phone sheet: the place's name, 2026-11-18)   // (online on this 3D table — Online3D games: このまま3Dで, not フル機能の3D盤 — 2026-12-09 user 「レート戦も3Dで行う形だと思うのですが」)
     f.classList.toggle('psonl', online);
-    const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id) && !(Atlas3D[g.id] && Atlas3D[g.id].lessonHtml)) || (online && !RTG[g.id]);   // (only in the full game: one フル機能で遊ぶ)
+    const off = (m === 'puzzle' && !pz3dOf(g.id)) || (m === 'lesson' && !ls3dOf(g.id) && !(Atlas3D[g.id] && Atlas3D[g.id].lessonHtml)) || (online && !RTG[g.id] && !(Atlas3D[g.id] && Atlas3D[g.id].online));   // (only in the full game: one フル機能で遊ぶ — online on the table when the game has it)
     // (2026-12-05 ユーザー：下のボタンは 3D → 2D・フル の順で固定) a tab played only in the full game keeps あそぶ in its place, greyed out
     const only2d = off && !FULL_SKIN[g.id] && !!(cl || $('bv2d')), offF = off && (FULL_SKIN[g.id] || only2d), OL = only2d ? TWO_D_ONLY : FULL_ONLY;   // (no full version: a tab of the 2D page alone — チャトラジのパズル)
     f.classList.toggle('mxgone', offF); f.disabled = offF; if (offF) set(f, esc(f.classList.contains('ps3d') ? placeT('play') : t('ps.go')) + ' ▶', esc(OL[lang] || OL.en));
@@ -2239,7 +2250,7 @@
     const ownLs = !!(ad && ad.lessonHtml), lsGo = k => { ad.pending = { ls: k }; startPlay('table'); };   // (立体四目並べ's lessons, 2026-11-30: played by the adapter itself)
     if (ownLs && $('bvLs')) $('bvLs').addEventListener('click', e => { if (e.target.closest('[data-c4ls]')) { try { SFX.tap && SFX.tap(); } catch (x) {} ad.lessonSheet(lang, k => lsGo(k)); } });
     const extGo = (m, o) => ad.ext(m, Object.assign({ lv: $('bvLv') ? +$('bvLv').value : 0, size: $('bvSize') ? +$('bvSize').value : 0, opp: $('bvRtOpp') ? $('bvRtOpp').value : 'ai', lsk: $('bvLsK') ? $('bvLsK').value : 'list' }, o || {}));   // (麻雀 riichi: its own page, adapter.ext(tab, settings))
-    $('bvFull').onclick = () => { const m = M(); if (ad && ad.ext) { extGo(m); return; } if (m === 'puzzle' && ownPz) ownGo(); else if (m === 'puzzle') startPuzzle(); else if (m === 'lesson' && ownLs) lsGo(ad.lessonNext ? ad.lessonNext() : null); else if (m === 'lesson') startLesson3D($('bvLsK').value); else if (m === 'rated' && ($('bvRtOpp').value === 'online' || !RTG[id])) startPlay('full'); else startPlay('table'); };   // あそぶ (here)
+    $('bvFull').onclick = () => { const m = M(); if (ad && ad.ext) { extGo(m); return; } if (m === 'puzzle' && ownPz) ownGo(); else if (m === 'puzzle') startPuzzle(); else if (m === 'lesson' && ownLs) lsGo(ad.lessonNext ? ad.lessonNext() : null); else if (m === 'lesson') startLesson3D($('bvLsK').value); else if (m === 'rated' && $('bvRtOpp').value === 'online' && ad && ad.online) startPlay('table'); else if (m === 'rated' && ($('bvRtOpp').value === 'online' || !RTG[id])) startPlay('full'); else startPlay('table'); };   // あそぶ (here)   // (online on this 3D table: the game's own online, atlas/olboard.js)
     $('bvTable').onclick = () => { const m = M(); if (m === 'puzzle') startPlay('full', 'puzzle', 'cont'); else if (m === 'lesson') startPlay('full', 'lesson', $('bvLsK').value); else startPlay('full'); };   // フル機能で遊ぶ
     $('bvLsList').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} if (ad && ad.ext && !ad.lsList) { extGo('lesson'); return; } lessonSheet(g, $('bvLsK').value); };
     $('bvPz').onclick = e => { if (ownPz && ad.bookSheet && e.target.closest('[data-hbbook]')) { try { SFX.tap && SFX.tap(); } catch (x) {} ad.bookSheet(lang, k => ownGo(k)); return; } const d = e.target.closest('[data-daily]'); if (d) { try { SFX.tap && SFX.tap(); } catch (x) {} ownGo(d.dataset.daily); return; } const b = e.target.closest('[data-pz]'); if (b) { try { SFX.tap && SFX.tap(); } catch (x) {} const k = b.dataset.pz; if (k === 'list') puzzleSheet(g); else startPuzzle({ daily: k }); } };   // (on the 3D table, 2026-11-11)
@@ -2372,7 +2383,7 @@
     }
     if (pend3d) { pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
     const olM = olMatch; olMatch = null;   // (a matched online game: atlas/online3d.js)
-    if (!olM && ad.online && (window.Online3D || ad.online.lazy) && $('bvMode') && $('bvMode').dataset.v === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online') { openOnline3D(g); return; }   // (レート戦 · オンライン: the lobby first)
+    if (!olM && ad.online && (olOn(ad) || ad.online.lazy) && $('bvMode') && $('bvMode').dataset.v === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online') { openOnline3D(g); return; }   // (レート戦 · オンライン: the lobby first)
     let level = $('bvLv') ? +$('bvLv').value : 0, pmode = olM ? 'online' : $('bvMode') ? $('bvMode').dataset.v : 'ai';
     if (pmode === 'ai' && level === 0) { pmode = 'pvp'; level = pref[g.id + ':lv'] || 1; }   // (shogi / chess: 相手 二人で対戦)
     let rtR = null;
@@ -2385,7 +2396,8 @@
         const pk = rtPickG(g.id, S); rtR = { id: 'p3' + Date.now().toString(36), lv: pk.lv, or: pk.or, r: S.r, v: rv || undefined }; level = pk.lv + RTG[g.id].off;
       }
     }
-    const side = rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
+    const OLB = olM && olM.board ? olM : null;   // (a board game online: the full game's record — atlas/olboard.js)
+    const side = OLB ? OLB.side : rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = OLB ? (olbSz(g.id, OLB.v) != null ? olbSz(g.id, OLB.v) : ad.size0 || 0) : rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
     if (rtR) rtR.side = side;
     if (!olM) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     lastKind = kind;
@@ -2420,7 +2432,7 @@
   }
 
     const variant = bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too: each variant its own rating)
-    session = sess = ad.start({ el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
+    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
       onTurn: (s, info) => { if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
       onEnd: res => {
         if (session === sess) TB.end();
@@ -2453,13 +2465,41 @@
               sub: [opp, plain(res.score)].filter(Boolean).join(' · ').slice(0, 60), tag: res.online ? t('bv.online') : res.pvp ? t('bv.m.pvp') : res.solo ? '' : pmode === 'rated' ? t('bv.m.rated') : t('bv.m.vs'), path: '#games/' + g.id }); }; }
           welcome();
         }, 900);
-      } });
+      } };
+    if (OLB) { const end0 = CTX.onEnd; CTX.onEnd = res => { if (res && res._olb) end0(res); else olbBoardEnd(res); }; olbEnd = end0; }   // (online: the end comes from the record)
+    session = sess = ad.start(CTX);
+    if (OLB) olbWire(g, sess, OLB);
     TB.on(sess, clock, pmode === 'pvp' ? -1 : sess.human != null ? sess.human : side === 2 ? 1 : 0); tbOn = true;   // the human's HUD pill (left when playing first, unless the adapter says)
     LAND.sync();
     Table3D.play(true, ad.ortho ? { ortho: true } : undefined);   // after start(): the adapter puts its own board on the table (ad.ortho: straight down, no perspective — ヒット＆ブロー)
   }
   let npcT = null;
-  function stopSession() { if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
+  /* ---------- a board game online on the table (atlas/olboard.js): the record decides the end (a mate on the board, a resignation,
+     time, an abandonment), the bar's clocks are the record's, 投了 writes the resignation; 待った / ヒント are off. A move the record
+     refused (the clock fell, a race) starts the table again from the record. ---------- */
+  let olbCur = null, olbEnd = null, olbBoard = null;
+  function olbBoardEnd(res) { olbBoard = res || {}; if (olbCur) olbCheck(olbCur); }   // (the board says it is over: the record says so with the last move)
+  function olbWire(g, sess, m) {
+    olbCur = m; olbBoard = null;
+    sess.noUndo = true; sess.noHint = true; sess.canUndo = () => false; sess.canHint = () => false; sess.offerDraw = null;
+    sess.resign = () => m.resign(); sess.canResign = () => m.toMove() >= 0;
+    sess.timeout = () => {};
+    sess.olClock = () => ({ ms: m.clocks(), side: m.toMove() });
+    m.onResync = () => { if (olbCur !== m || session !== sess) return; toast(Online3D.tr(lang, 'moveFail')); stopSession(true); olMatch = m; setTimeout(() => startPlay('table'), 300); };
+    m.on(() => { if (olbCur === m) olbCheck(m); });
+    olbCheck(m);
+  }
+  function olbCheck(m) {
+    const g = m.g; if (!g || g.status === 'play' || !olbEnd) return;
+    const R = m.result(); if (!R) return;
+    const f = olbEnd; olbEnd = null;
+    const why = R.why, k = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+    const b = olbBoard || {}, rt = m.finish();
+    if (session && session.stopInput) try { session.stopInput(); } catch (e) {}
+    TB.end();
+    setTimeout(() => f({ _olb: true, online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: b.score || '', why: k ? Online3D.tr(lang, k) : '', rt, rated: m.rated, opp: m.names[1 - m.me], side: m.me }), olbBoard ? 300 : 600);
+  }
+  function stopSession(keepOl) { if (olbCur && !keepOl) { const m = olbCur; olbCur = null; olbEnd = null; m.stop(); } if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
 
   /* ---------- table play: time controls, clocks and the action bar (待った · 投了 · ヒント), one implementation for every game ----------
      Adapter session API (atlas/games/*.js): undo() canUndo() · hint() → Promise canHint() · resign() canResign() · timeout(side).
@@ -2519,7 +2559,13 @@
     function sync() {
       if (!S) return;
       // clocks
-      if (C.tc) for (const s of [0, 1]) {
+      if (C.ext) { const x = C.ext(); for (const s of [0, 1]) {   // (online: the record's clocks — atlas/olboard.js)
+        const el = ck[s], ms = x.ms[s], on = s === x.side && !ended, low = on && ms <= 10000; el.hidden = false;
+        const txt = fmt(ms); if (el._t !== txt) { el.innerHTML = txt; el._t = txt; }
+        el.classList.toggle('on', on); el.classList.toggle('low', low); el.classList.remove('byo');
+        if (on && s === C.me && window.CountTick) CountTick.feed(ms, 'tb' + s);
+      } }
+      else if (C.tc) for (const s of [0, 1]) {
         const el = ck[s]; el.hidden = !C.show[s]; if (!C.show[s]) continue;
         const r = remain(s), on = s === C.side && !ended, low = on && (r.byo ? r.ms <= 10000 : !C.tc.byo && r.ms <= 10000);
         const txt = r.byo ? `<small>${esc(t('tc.byoS'))}</small>${Math.ceil(r.ms / 1000 - 1e-6)}` : fmt(r.ms);
@@ -2589,18 +2635,18 @@
     return {
       // a table game starts: tc = the chosen time control (null: none), human = the player's side (-1: two players)
       on(sess, tc, human) {
-        S = sess; ended = false; hinting = false; drawing = false; C.tc = tc && (tc.main || tc.byo) ? tc : null; C.side = -1; C.key = ''; C.flagged = false; C.pvp = human < 0;
+        S = sess; ended = false; hinting = false; drawing = false; C.tc = tc && (tc.main || tc.byo) ? tc : null; C.ext = sess.olClock || null; C.me = human; C.side = -1; C.key = ''; C.flagged = false; C.pvp = human < 0;
         C.left = [0, 1].map(() => C.tc ? (C.tc.main || 0) * 1000 : 0); C.show = [0, 1].map(s => !!C.tc && (C.pvp || s === human));
         if (window.CountTick) { CountTick.reset(); CountTick.setMuted(() => !SFX.on); }
         paint(); ck.forEach(el => { el.hidden = true; el._t = ''; });
-        $('bv').classList.toggle('tbon', !sess.noBar || !!C.tc); sync(); place(); setTimeout(place, 60);   // (a game without the bar that has a clock — カーリングリバーシ 2026-12-09: the bar shows the clock alone)   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
+        $('bv').classList.toggle('tbon', !sess.noBar || !!C.tc || !!C.ext); sync(); place(); setTimeout(place, 60);   // (a game without the bar that has a clock — カーリングリバーシ 2026-12-09: the bar shows the clock alone)   // (session.noBar: a game with no 待った / 投了 / ヒント — the bar is not shown and the board takes its room; ヒット＆ブロー 2026-11-17)
         clearInterval(iv); iv = setInterval(() => { if (S) sync(); }, 200);
         if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { if (S) place(); }); ro.observe(bar); ro.observe($('hud')); }
       },
       turn, sync,
       end() { if (!S) return; turn(-1); ended = true; sync(); },   // the game is over: buttons off, the clock stops
       hide() { $('bv').classList.remove('tbon'); },                 // the end card is up
-      off() { clearInterval(iv); iv = 0; if (S) turn(-1); S = null; ended = true; C.tc = null; $('bv').classList.remove('tbon'); $('bv').style.setProperty('--tbh', '0px'); document.documentElement.style.removeProperty('--tbclear'); if (window.CountTick) CountTick.reset(); },
+      off() { clearInterval(iv); iv = 0; if (S) turn(-1); S = null; ended = true; C.tc = null; C.ext = null; $('bv').classList.remove('tbon'); $('bv').style.setProperty('--tbh', '0px'); document.documentElement.style.removeProperty('--tbclear'); if (window.CountTick) CountTick.reset(); },
       place,
       get band() { return $('bv').classList.contains('tbon') && !bar.classList.contains('col') && !$('bv').classList.contains('pland') ? parseFloat($('bv').style.getPropertyValue('--tbh')) || 0 : 0; },
       _dbg: () => ({ side: C.side, human: C.human, left: C.left.slice(), tc: C.tc, show: C.show.slice(), ended, r: C.tc ? [remain(0), remain(1)] : null, undo: !btn('undo').disabled, hint: !btn('hint').disabled, resign: !btn('resign').disabled }),
