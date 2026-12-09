@@ -3008,7 +3008,7 @@
       <div class="chips cats ptreg rdreg" role="group">${ddb('r', u('region'), region, region === 'all' ? allL : rl(region))}${ddb('g', u('game'), gsel, gsel === 'all' ? allL : gLabel(gsel))}</div>
       <div class="rdlist">${L.map(s => { const i = STORIES.indexOf(s), x = st(s.id);
         return `<button type="button" class="rdc" data-s="${s.id}" style="--c:${s.color}"><span class="rdci${ga(s.cover)}"><img src="${src(s.cover)}" alt="" loading="lazy"></span>
-          <span class="rdct2"><em>${esc(fmt(u('no'), { n: i + 1 }))} · ${esc(fmt(u('mins'), { n: mins(s) }))}${S[s.id] ? ` · <b class="rdok">✓ ${esc(u('stamped'))}</b>` : ''}</em><b>${esc(x.title)}</b><small>${esc(x.lead)}</small></span></button>`; }).join('')}</div></div>`;
+          <span class="rdct2"><em><span>${esc(fmt(u('no'), { n: i + 1 }))} · ${esc(fmt(u('mins'), { n: mins(s) }))}</span>${S[s.id] ? `<b class="rdok" title="${esc(u('stamped'))}"><span class="rdokt"> · ✓ ${esc(u('stamped'))}</span><i class="rdoks" aria-hidden="true">✓</i></b>` : ''}</em><b>${esc(x.title)}</b><small>${esc(x.lead)}</small></span></button>`; }).join('')}</div></div>`;
     host.querySelectorAll('[data-s]').forEach(b => b.onclick = () => story(b.dataset.s, true));
     const chips = host.querySelector('.rdreg'), re = k => { shelf(); requestAnimationFrame(() => { const c = host.querySelector(`.rdreg [data-dd="${k}"]`); if (c) c.focus({ preventScroll: true }); }); };
     if (M && M.dd) {
