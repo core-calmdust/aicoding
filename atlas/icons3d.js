@@ -926,21 +926,37 @@
       const glassOff = C(0x2a2650, { roughness: .2 }), glow = M({ color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 1.2, roughness: .3 });
       const lamp = (x, z, lit) => { const o = new T.Group(); o.add(puck(.23, .16, brass, .5)); const f = mesh(new T.CircleGeometry(.15, 32), lit ? glow : glassOff); f.rotation.x = -Math.PI / 2; f.position.y = .165; o.add(f); return at(o, x, .2, z); };
       const R = 1.47;   // the lamps' line, just inside the frame
-      [-1, 0, 1].forEach(v => { g.add(lamp(v, -R, v === 0)); g.add(lamp(v, R, false)); g.add(lamp(-R, v, v === 0)); g.add(lamp(R, v, false)); });
-      // the black hole in the front-right cell (x 1, z 1): a black ball inside a tilted glowing disc
+      // (2026-12-09 ユーザー「中央にデンとブラックホールを目立つように乗せて欲しい」) the ray runs along the front row from the left lamp; at
+      // the cell diagonally ahead of the hole it turns away and leaves by the front lamp — the two lamps it used glow warm
+      [-1, 0, 1].forEach(v => { g.add(lamp(v, -R, false)); g.add(lamp(v, R, v === -1)); g.add(lamp(-R, v, v === 1)); g.add(lamp(R, v, false)); });
+      // the black hole, big, floating over the middle cell: a black ball in a bright photon ring, inside a wide glowing disc
       const hole = new T.Group();
-      hole.add(ball(.42, M({ color: 0x050409, roughness: .15, metalness: .2 })));
-      const disk = M({ map: X.canvasTex('icbh-disk', 256, 256, (c, W) => {
-        const gr = c.createRadialGradient(W / 2, W / 2, W * .2, W / 2, W / 2, W / 2); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.35, '#ffb35c'); gr.addColorStop(.7, '#e0569a'); gr.addColorStop(1, 'rgba(120,60,200,0)');
-        c.fillStyle = gr; c.fillRect(0, 0, W, W); }), emissive: 0xff9a5c, emissiveIntensity: .55, transparent: true, side: T.DoubleSide, roughness: .4, bump: false });
-      const ring = mesh(new T.RingGeometry(.47, .92, 72), disk); ring.rotation.x = -Math.PI / 2 + .42; ring.rotation.y = .25; ring.castShadow = false; hole.add(ring);
-      g.add(at(hole, cell, .78, cell));
-      // the ray: from the left lamp along the middle row, then up the middle column (away from the hole) to the top lamp
+      hole.add(ball(.62, M({ color: 0x020105, roughness: .3, metalness: .1 })));
+      const disk = M({ map: X.canvasTex('icbh-disk2', 512, 512, (c, W) => {
+        const gr = c.createRadialGradient(W / 2, W / 2, W * .2, W / 2, W / 2, W / 2);
+        gr.addColorStop(0, '#ffe6b0'); gr.addColorStop(.14, '#ffbf62'); gr.addColorStop(.38, '#ff7a32'); gr.addColorStop(.62, '#d8306f'); gr.addColorStop(.84, 'rgba(120,48,200,.6)'); gr.addColorStop(1, 'rgba(90,40,190,0)');
+        c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        // swirling streaks in the disc
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        for (let k = 0; k < 26; k++) { const r0 = W * (.24 + (k % 7) * .032), a0 = k * 2.4; c.strokeStyle = `rgba(255,236,200,${.08 + (k % 3) * .05})`; c.lineWidth = W * .006 + (k % 2) * 2; c.beginPath(); c.arc(W / 2, W / 2, r0, a0, a0 + 1.1 + (k % 4) * .3); c.stroke(); }
+      }), emissive: 0xff6a2a, emissiveIntensity: .3, transparent: true, side: T.DoubleSide, roughness: .5, bump: false, depthWrite: false });
+      // the disc lies flat (the icon's camera, 35° down, sees it as a wide ellipse); the photon ring and the lensed far side of the disc
+      // (a bright arc over the top of the ball) face the camera — in the model's own frame the camera is toward (−x, +z), 35° up
+      const ring = mesh(new T.RingGeometry(.66, 1.5, 96), disk); ring.rotation.x = -Math.PI / 2; ring.rotation.z = .3; ring.castShadow = false; hole.add(ring);
+      const face = new T.Group(); hole.add(face); face.lookAt(-Math.SQRT1_2 * Math.cos(.615), Math.sin(.615), Math.SQRT1_2 * Math.cos(.615));
+      const photon = mesh(new T.TorusGeometry(.645, .03, 12, 96), M({ color: 0xfff6e0, emissive: 0xffe0a0, emissiveIntensity: 2.2, roughness: .3 })); photon.castShadow = false; face.add(photon);
+      const arc = mesh(new T.TorusGeometry(.84, .075, 14, 72, Math.PI), M({ color: 0xffb060, emissive: 0xff8a30, emissiveIntensity: .9, roughness: .4, transparent: true, opacity: .9 }));
+      arc.castShadow = false; arc.scale.set(1, .92, .4); face.add(arc);
+      g.add(at(hole, 0, 1.12, 0));
+      // its shadow-like glow on the field below
+      const pool = mesh(new T.CircleGeometry(1.15, 48), M({ map: X.canvasTex('icbh-pool', 128, 128, (c, W) => { const gr = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,170,110,.55)'); gr.addColorStop(.5, 'rgba(200,90,200,.25)'); gr.addColorStop(1, 'rgba(120,60,220,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); }), transparent: true, depthWrite: false, roughness: .8, bump: false }));
+      pool.rotation.x = -Math.PI / 2; pool.position.y = .205; pool.castShadow = false; g.add(pool);
+      // the ray: from the left lamp of the back row to the cell diagonally ahead of the hole, then away to the back lamp
       const beamM = M({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.4, roughness: .3, transparent: true, opacity: .92 });
       const haloM = M({ color: 0xffc46a, emissive: 0xffb04a, emissiveIntensity: .9, transparent: true, opacity: .28, roughness: .5, depthWrite: false });
       const beam = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), m = mesh(new T.CylinderGeometry(.075, .075, L, 16), beamM), hm = mesh(new T.CylinderGeometry(.16, .16, L, 16), haloM); m.castShadow = hm.castShadow = false; m.rotation.z = hm.rotation.z = Math.PI / 2; const o = new T.Group(); o.add(m, hm); o.rotation.y = -Math.atan2(z1 - z0, x1 - x0); return at(o, (x0 + x1) / 2, .32, (z0 + z1) / 2, 0, o.rotation.y, 0); };
-      g.add(beam(-R + .2, 0, 0, 0)); g.add(beam(0, 0, 0, -R + .2));
-      const knee = ball(.09, beamM); knee.castShadow = false; g.add(at(knee, 0, .32, 0));
+      g.add(beam(-R + .2, 1, -1, 1)); g.add(beam(-1, 1, -1, R - .2));
+      const knee = ball(.09, beamM); knee.castShadow = false; g.add(at(knee, -1, .32, 1));
       return g;
     },
     neonmirror() {   // プリズマティカ (2026-12-08): a corner of the neon box — 3 × 3 dark glass tiles in a glossy frame with emitters round
