@@ -30,7 +30,7 @@
   const TOP = .46, SLAB = .3, WY = TOP - .1, KH = .075, KW = .44 * K;   // the ice's top, its thickness, the water, the kerb
   const MW = 1.55, RIM = .5, RIMH = TOP + .1;   // the water round the slab (world), the basin's rim (width, top)
   const LOOKS = ['rink', 'lake', 'glacier', 'frost'];
-  const IV = { frost: 4, lake: 5, glacier: 5 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
+  const IV = { frost: 4, lake: 6, glacier: 6 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
   const lookNow = () => X.BOARDS && X.BOARDS.icereversi ? X.BOARDS.icereversi.get() : 'rink';
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -88,6 +88,46 @@
     const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-rb.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
     t.encoding = TT.LinearEncoding; t.anisotropy = 8;
     return (texs[key] = t);
+  }
+  // the lake's clear ice (2026-12-09 ユーザー「湖：盤面の透明度を高くした感じでより氷っぽく」): the picture is in layers
+  // (icereversi/tools/gen_3d.py lake) — the deep layer at the slab's bottom and the milky fracture sheets half way down (the
+  // -rb picture's B) are looked at through the ice with parallax, the surface (RGBA: only what lies on it) over them. The
+  // surface's own tangent frame comes from screen derivatives, so it holds however the board is turned.
+  function deepTex(look) {
+    const key = 'deep' + look; if (texs[key]) return texs[key];
+    const TT = T(), t = new TT.TextureLoader().load(new URL('../../icereversi/img/ice3d-' + look + '-deep.webp?v=' + (IV[look] || 1), HERE).href, () => { if (X.kick) X.kick(300); });
+    if (TT.SRGBColorSpace) t.colorSpace = TT.SRGBColorSpace; else t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
+    return (texs[key] = t);
+  }
+  function clearIce(m, look) {
+    const deep = deepTex(look);
+    m.onBeforeCompile = sh => {
+      sh.uniforms.irDeep = { value: deep };
+      // (three's own names: vMapUv and colour decoding by the texture from r151, vUv and mapTexelToLinear before)
+      const nu = +T().REVISION >= 151;
+      sh.fragmentShader = `uniform sampler2D irDeep;\n#define IR_UV ${nu ? 'vMapUv' : 'vUv'}\n#define IR_LIN( c ) ${nu ? '( c )' : 'mapTexelToLinear( c )'}\n` + sh.fragmentShader.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 irUv = IR_UV;
+  vec3 irV = normalize( vViewPosition ), irQ0 = dFdx( - vViewPosition ), irQ1 = dFdy( - vViewPosition );
+  vec2 irS0 = dFdx( irUv ), irS1 = dFdy( irUv );
+  vec3 irN = normalize( cross( irQ0, irQ1 ) ); if ( dot( irN, irV ) < 0. ) irN = - irN;
+  vec3 irP2 = cross( irQ1, irN ), irP1 = cross( irN, irQ0 );
+  float irDet = dot( irN, cross( irQ0, irQ1 ) ); irDet = abs( irDet ) < 1e-12 ? 1e-12 : irDet;
+  vec3 irGU = ( irP2 * irS0.x + irP1 * irS1.x ) / irDet, irGV = ( irP2 * irS0.y + irP1 * irS1.y ) / irDet;
+  float irVn = max( dot( irV, irN ), .12 ), irW = 1. / max( length( irGU ), 1e-6 );   // irW: the board's width, view units
+  vec3 irDisp = ( - irV + irVn * irN ) / irVn * irW;
+  vec2 irD = vec2( dot( irGU, irDisp ), dot( irGV, irDisp ) );
+  vec4 irDc = IR_LIN( texture2D( irDeep, irUv + irD * ${(SLAB * .8 / S).toFixed(4)} ) );
+  float irMid = texture2D( roughnessMap, irUv + irD * ${(SLAB * .35 / S).toFixed(4)} ).b;
+  vec3 irC = irDc.rgb * mix( .5, 1., irVn );
+  irC = mix( irC, vec3( .72, .85, .91 ), irMid * .8 );
+  vec4 texelColor = IR_LIN( texture2D( map, irUv ) );
+  diffuseColor.rgb *= mix( irC, texelColor.rgb, texelColor.a );
+#endif
+`);
+    };
+    m.customProgramCacheKey = () => 'irclear1';
+    return m;
   }
   // the water's colour: deep, lighter over the ice under the surface (round the slab, at the foot of the banks), a line of foam
   // where it laps the ice. (Its swell and the drifting crumbs of ice are other maps, moved by userData.tick: see lookMats.)
@@ -523,6 +563,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       const top = new TT.MeshPhysicalMaterial({ map: iceTex(look), roughnessMap: rb, roughness: 1, bumpMap: rb, bumpScale: look === 'frost' ? 1.2 : .8, metalness: 0,
         clearcoat: look === 'frost' ? .25 : .8, clearcoatRoughness: .07, envMapIntensity: .7, specularIntensity: .9 });
       if (X.lite) { top.clearcoat = 0; }
+      if (look === 'lake') clearIce(top, look);
       // (frost, 2026-12-09 ユーザー「周辺の白と木目がギャップあるので、全て木目に統一」: the felt board's sides and the wall's kerb are
       // walnut, as the box round it — no white rime, no pale ice edge)
       const walnut = look === 'frost' ? M({ map: X.wood('irWal', '#6a3a1e', '#2a1309', SZ(1024), SZ(1024), 1.1), roughness: .3, clearcoat: .9, clearcoatRoughness: .18, bumpScale: .004 }) : null;
@@ -668,7 +709,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     look = LOOKS.includes(look) ? look : lookNow(); o = o || {};
     const TT = T(), g = new TT.Group(), BM = lookMats(look), wall = !!o.wall;
     // the ice: its top textured, its sides clear ice
-    const top = o.pro ? mat('irMp' + look, () => { const m = BM.top.clone(); m.map = iceTex(look, true); return m; }) : BM.top;   // the PRO event's house
+    const top = o.pro ? mat('irMp' + look, () => { const m = BM.top.clone(); m.map = iceTex(look, true); if (look === 'lake') clearIce(m, look); return m; }) : BM.top;   // the PRO event's house
     const slab = new TT.Mesh(slabGeo(wall), [top, BM.side]); slab.receiveShadow = true; slab.castShadow = true; slab.renderOrder = 2; g.add(slab);
     // the water: a plane round (and under) the slab, the basin's floor below it
     const WW = S + 2 * MW;

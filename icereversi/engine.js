@@ -151,12 +151,12 @@
   /* ---------- the events' own rules ---------- */
   // double takeout: knocking k ≥ 2 of the opponent's discs into the water with one flick scores DT_BONUS[k] more (k ≥ 5: the last)
   const DTB = (typeof process !== 'undefined' && process.env && process.env.DTB) || '';
-  const DT_BONUS = DTB ? DTB.split(',').map(Number) : [0, 0, 2, 4, 6, 8];
+  const DT_BONUS = DTB ? DTB.split(',').map(Number) : [0, 0, 5, 10, 15];
   const dtBonus = k => k < 2 ? 0 : DT_BONUS[Math.min(k, DT_BONUS.length - 1)];
   const knocked = (fell, p) => fell.filter(f => f.c !== p && f.sq >= 0 && f.hole == null).length;
-  // cracking ice: CRACK rests break a cell; a disc whose centre comes within HOLE_R of a broken cell's centre falls in
+  // cracking ice: CRACK rests of a flicked disc break a cell; a disc whose centre comes within HOLE_R of a broken cell's centre falls in
   const CRACK = (typeof process !== 'undefined' && process.env && +process.env.CRACK) || 3, HOLE_R = 0.42;
-  const CRK_FLICK = (typeof process !== 'undefined' && process.env && process.env.CRKF != null) ? +process.env.CRKF : 0;   // only the flicked disc's rest cracks
+  const CRK_FLICK = (typeof process !== 'undefined' && process.env && process.env.CRKF != null) ? +process.env.CRKF : 1;   // only the flicked disc's rest cracks (measured 2026-12-09, Lv8: every disc's rest → 14 holes a game and the board emptied; the flicked disc's alone → about 4 holes a game)
   // blizzard: the wind of the n-th flick (cells / s², board x / y) — from the game's seed, so both sides and a replay agree.
   // Its strength goes from W_MIN to W_MAX (a gust that bends a long slide by up to about a cell and a half; Flick Links' wind
   // is gentler: 2026-12-09 ユーザー「フリック〜よりも大袈裟に風の影響があると良いかも」)
@@ -270,7 +270,7 @@
     // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule) — and only those that
     // ended in another cell (2026-12-08 ユーザー「当たっただけで移動もしてない駒まで連鎖してませんか」: a disc nudged that settles
     // back into its own cell is no source)
-    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]], o.blind ? 0 : CHAIN);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
     const kn = knocked(fell, p), bonus = ru.ev === 'dt' ? dtBonus(kn) : 0;
     return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus };
@@ -289,13 +289,14 @@
   // not flip any further (the player's choice, 2026-12-08). Lv5, 10 games: flips a flick at most 10 without the chain (0),
   // 28 with it (1), 35 with every flipped disc flipping on (∞); the final margin averages about ±30 (1) and ±35 (∞).
   const CHAIN = (typeof process !== 'undefined' && process.env && process.env.CHAIN != null && process.env.CHAIN !== '') ? +process.env.CHAIN : 1;
-  function chain(nb, cell, moved, at) {
+  function chain(nb, cell, moved, at, lim) {
+    if (lim == null) lim = CHAIN;
     const done = new Uint8Array(64), q = [], steps = [], flips = [], by = [0, 0, 0];
     if (cell >= 0) q.push([cell, 0]);
     const d2 = c => (cx(c) - at[0]) ** 2 + (cy(c) - at[1]) ** 2;
     for (const c of moved.slice().sort((a, b) => d2(a) - d2(b) || a - b)) if (c !== cell) q.push([c, 1]);
     for (let k = 0; k < q.length; k++) {
-      const [src, w] = q[k], c = nb[src]; if (!c || w > CHAIN) continue;
+      const [src, w] = q[k], c = nb[src]; if (!c || w > lim) continue;
       const f = flipsAt(nb, src, c).filter(x => !done[x]);
       if (!f.length) continue;
       for (const x of f) { nb[x] = c; done[x] = 1; flips.push(x); by[c]++; q.push([x, w < 2 ? 2 : w + 1]); }
@@ -356,28 +357,31 @@
   // further (the opponent’s best answer to the best few) was measured too and gained nothing (42 % against this Lv20,
   // 60 games): the flicks’ scatter outweighs it.
   const LEVELS = [null,
-    { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25 },
-    { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11 },
-    { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03 },
-    { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0 },
-    { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0 },
-    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 0, k2: 0 },
-    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2 },
-    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 3 },
-    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 4, k2: 4 },
-    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4 },
-    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5 },
-    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6 },
-    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6 },
-    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6 },
-    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6 },
-    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8 },
-    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8 },
-    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8 },
-    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9 },
-    { na: .006, nt: .02, np: .006, sub: 1, k: 2, top: 16, k2: 16 },
+    { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25, see: 0 },
+    { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11, see: 0 },
+    { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
+    { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
+    { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0, see: 0.15 },
+    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 0, k2: 0, see: 0.3 },
+    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, see: 0.4 },
+    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 3, see: 0.5 },
+    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 4, k2: 4, see: 0.6 },
+    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4, see: 0.7 },
+    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5, see: 0.8 },
+    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6, see: 0.9 },
+    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6, see: 1 },
+    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6, see: 1 },
+    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6, see: 1 },
+    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8, see: 1 },
+    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8, see: 1 },
+    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8, see: 1 },
+    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9, see: 1 },
+    { na: .006, nt: .02, np: .006, sub: 1, k: 2, top: 16, k2: 16, see: 1 },
   ];
   const LV_MAX = LEVELS.length - 1;
+  if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
+  // (measuring: SEE="4:1,7:0.4" sets L.see for those levels — e.g. a level as it was before, against the new ones)
+  const SEE = (typeof process !== 'undefined' && process.env && process.env.SEE) ? Object.fromEntries(process.env.SEE.split(',').map(x => x.split(':').map(Number))) : null;
   const noisy = (th, L, rnd) => ({ s: th.s, t: Math.max(R, Math.min(N - R, th.t + gauss(rnd) * L.nt)), a: th.a + gauss(rnd) * L.na, p: Math.max(0, Math.min(1, th.p + gauss(rnd) * L.np)) });
   function gauss(rnd) { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   // pick a flick for p on b at a level; left = flicks p has left in hand (this one included).
@@ -408,17 +412,21 @@
     const ru = rulesOf(rules), L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
     o = o || {}; const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, nA = o.n != null ? o.n + 1 : null;
     // (the bonus counts as points; a level's grasp of the wind: the weak levels read it only in part)
-    const val = th => { const r = simulate(b, p, th, { rules: ru, crack, wind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack) + (r.bonus || 0); };
+    // (2026-12-09 ユーザー「Lv7でもだいぶ強く感じるのは、どこを狙えばどう連鎖するかを計算できてるから。人間はそこまで正確に計算できない」):
+    // a level sees the chain — the knocked discs' own flips — only for a share of its candidates (L.see; up to Lv4 never, from
+    // Lv13 always); otherwise it plans as a person does, with where its disc lands and what that disc sandwiches
+    const val = (th, blind) => { const r = simulate(b, p, th, { rules: ru, crack, wind, blind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack) + (r.bonus || 0); };
+    const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
     const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
     let cands = candidates(b, p, rnd, L.sub, ru, crack);
     if (wRead) cands = cands.map(th => windAim(th, ru, wRead));
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
-    const scored = cands.map(th => { let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd)); return { th, v: v / L.k }; });
+    const scored = cands.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; });
     scored.sort((u, v) => v.v - u.v);
     let best = scored[0];
     if (L.top) {
       const pool = scored.slice(0, L.top);
-      for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + L.k2); }
+      for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd), e.bl); e.v = v / (L.k + L.k2); }
       pool.sort((u, v) => v.v - u.v); best = pool[0];
     }
     if (L.rand && rnd() < L.rand) {   // a flick with no plan: any side, any place, roughly straight in, a middling strength
