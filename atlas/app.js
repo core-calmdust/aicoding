@@ -2580,7 +2580,7 @@
     if (g.status === 'over' && !olbBoard && !m.bWait) { m.bWait = setTimeout(() => { if (olbCur !== m) return; olbBoard = olbBoard || {}; olbCheck(m); }, 3500); return; }   // (ended on the board: the table's own result text (go: the count) comes a moment later)
     if (g.status === 'over' && !olbBoard) return;
     const f = olbEnd; olbEnd = null;
-    const why = R.why, k = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+    const why = R.why, k = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'idle' ? (R.s === 0 ? 'youIdle' : 'oppIdle') : why === 'bad' ? 'illegal' : '';   // (idle: ludo's three penalties in a row)
     const b = olbBoard || {}, rt = m.finish();
     if (g.status !== 'over' && session && session.stopInput) try { session.stopInput(); } catch (e) {}   // (ended on the board: the table has shown it already)
     TB.end();

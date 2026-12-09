@@ -74,10 +74,22 @@
     return i18nP || (i18nP = new Promise(res => { const s = document.createElement('script'); s.src = '../ludo/i18n.js?v=4'; s.onload = () => res(window.I18N || {}); s.onerror = () => { i18nP = null; res({}); }; document.head.appendChild(s); }));
   }
 
+  let i18olP = null;
+  function loadOlTexts() {   // the online words (ludo/i18n-online.js: the 10-second rule's toasts), merged into the same I18N
+    if (window.I18N && window.I18N.ja && window.I18N.ja['ol.penalty']) return Promise.resolve();
+    return i18olP || (i18olP = new Promise(res => { window.I18N = window.I18N || {}; const s = document.createElement('script'); s.src = '../ludo/i18n-online.js?v=2'; s.onload = () => res(); s.onerror = () => { i18olP = null; res(); }; document.head.appendChild(s); }));
+  }
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = window.LudoEngine, B2 = window.LudoBoard2D;
     const sz = SIZES.includes(+ctx.size) ? +ctx.size : 4, rule = sz > 10 ? 'pachisi' : 'ludo', players = sz > 10 ? sz - 10 : sz;
     const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(20, +ctx.level || 6));
+    // online (atlas/olboard.js, the full game's record — two players, the engine's default rules): you play ctrl 0 whichever side of
+    // the record you are; as the record's second player (w) the seats turn round by `shift` (ludo 2: seats 0 ↔ 2, pachisi 1: the
+    // partners' pairs swap) and the opponent's seat moves first. The 10-second rule as on the full game: 10 s to throw (then thrown
+    // for you, 'a'), 10 s to move (then the penalty move, 'p' — three in a row lose)
+    const OL = !pvp && ctx.online && ctx.online.board ? ctx.online : null, olSide = OL ? OL.side - 1 : 0, shift = olSide ? (rule === 'pachisi' ? 1 : 2) : 0;
+    let olN = 0, olIn = false, olFlag = '', olWin = null, olSec = -1;   // (olN: the record's plies played on the table · olFlag: 'a' / 'p' for my next ply · olWin: my 10-second window)
+    const oppName = () => String(OL.names[olSide ? 0 : 1] || '?');
     const board = T3.MODELS.ludo(true, rule); T3.show('ludo', board);
     const U = board.userData, Y = U.top, u = U.u, n = U.n, geo = B2.geometry(rule);
     const tall = innerHeight > innerWidth * 1.15, W = n * u;
@@ -96,7 +108,7 @@
     const human = seat => st && (pvp || st.ctrl[seat] === 0);
     const myTeam = () => st ? st.team[0] : 0;
     const colName = seat => tx('c.' + rule + '.' + seat);
-    const seatName = seat => pvp ? colName(seat) : st.ctrl[seat] === 0 ? (rule === 'pachisi' && players === 2 && seat !== 0 ? L.you + '（' + colName(seat) + '）' : L.you) : colName(seat);
+    const seatName = seat => pvp ? colName(seat) : OL && st.ctrl[seat] !== 0 ? (rule === 'ludo' ? oppName() : colName(seat)) : st.ctrl[seat] === 0 ? (rule === 'pachisi' && players === 2 && seat !== 0 ? L.you + '（' + colName(seat) + '）' : L.you) : colName(seat);
     const anim = (dur, f, done) => { const t0 = performance.now(); dur *= PACE; (function s(nw) { if (stopped) return; const k = Math.min(1, Math.max(0, (nw - t0) / dur)); f(k); if (T3.kick) T3.kick(120); if (k < 1) requestAnimationFrame(s); else if (done) done(); })(t0); };
     const animP = (dur, f) => new Promise(r => anim(dur, f, r));
     const wx = (gx, gy) => U.xz(gx, gy);
@@ -414,6 +426,7 @@
       let mid = `<span class="ldm">${esc(msg)}</span>`;
       if (mine && phase === 'roll') mid = `<button type="button" class="btn go ldb" data-ldt="roll">${rule === 'pachisi' ? '🐚' : '🎲'} ${esc(tx(rule === 'pachisi' ? 'btn.throw' : 'btn.roll'))}</button>`;
       else if (mine && phase === 'move' && moves.some(m => m.pass)) mid = `<span class="ldm">${esc(msg)}</span><button type="button" class="btn ldb" data-ldt="pass">${esc(tx('btn.pass'))}</button>`;
+      if (OL && olWin && !over) mid += `<span class="ldm ldt${olSec <= 3 ? ' low' : ''}">⏱ ${olSec}</span>`;   // (online: my 10-second window)
       const half = Math.ceil(st.seats.length / 2);
       ctx.hud(st.seats.slice(0, half).map(pill).join('') + mid + st.seats.slice(half).map(pill).join(''));
     }
@@ -431,12 +444,47 @@
         if (!pvp) hist.push(E.clone(st));
         phase = 'roll'; say(pvp ? tx('st.turn', { p: colName(seat) }) : tx('st.yourRoll', { b: tx(rule === 'pachisi' ? 'st.throwv' : 'st.rollv') }));
         if (!tapHint && rule === 'ludo') { tapHint = true; showHint(); }   // (2026-11-09: the first throw — a bubble floats over the cup until the throw)
-      } else { phase = 'ai'; say(tx('st.think', { p: colName(seat) })); later(doRoll, 450); }
+      } else if (OL) { phase = 'ai'; say(''); later(olWait, 300); }
+      else { phase = 'ai'; say(tx('st.think', { p: colName(seat) })); later(doRoll, 450); }
     }
+    // online: the opponent's next ply from the record — its throw on the table, then its move (an automatic throw / a penalty said so)
+    async function olWait() {
+      if (over || stopped) return;
+      const p = await OL.next(olN); if (!p || stopped || over) return;
+      const bad = () => { if (OL.onResync) OL.onResync(); };
+      const seat = (p.seat + shift) % 4; if (seat !== st.turn || human(seat)) return bad();
+      busy = true; phase = 'anim'; await throwAnim(seat, p.thr); if (stopped || over) return;
+      thr = p.thr; busy = false;
+      moves = E.legalMoves(st, thr); const m = moves[p.mi];
+      if (!m || !!m.pass !== !!(p.m && p.m.pass) || (!m.pass && (m.k !== p.m.k || m.to !== p.m.to))) return bad();
+      if (p.pf === 'a') toast(tx('ol.oppAuto', { p: oppName() }));
+      if (p.pf === 'p') { SND.take(); toast(tx('ol.oppPenalty', { p: oppName(), n: p.pen[p.side] })); }
+      say((rule === 'pachisi' ? '🐚 ' : '🎲 ') + throwText(thr));
+      phase = 'auto'; olIn = true; later(() => commit(m), m.pass ? 560 : 380);
+    }
+    // online: my 10-second windows (to throw, then to move) — each also ends a few seconds before the record's 30 s per action
+    function olTick() {
+      if (!OL || stopped || over || !st) return;
+      const g = OL.g, mineNow = human(st.turn) && !busy && (phase === 'roll' || phase === 'move'), now = Date.now();
+      if (!g || g.status !== 'play' || !mineNow) { if (olWin) { olWin = null; olSec = -1; hud(); } return; }
+      const gt = now - Math.max(0, OL.net.now() - (g.t || OL.net.now())), key = olN + phase;
+      if (!olWin || olWin.key !== key) olWin = { key, end: Math.max(now + 2000, Math.min(now + 10000, gt + (phase === 'roll' ? 14000 : 26000))) };
+      const left = olWin.end - now, sec = Math.max(0, Math.ceil(left / 1000));
+      if (sec !== olSec) { olSec = sec; if (sec <= 3 && sec > 0) SND.tick && SND.tick(); hud(); }
+      if (left > 0) return;
+      if (phase === 'roll') { olWin = null; olFlag = 'a'; toast(tx('ol.autoRoll')); doRoll(); return; }
+      const pi = OL.penaltyPick(moves); if (pi < 0) return;
+      olWin = null; olFlag = 'p'; SND.take(); toast(tx('ol.penalty', { n: Math.min(3, (olPen() || 0) + 1) }) + ((olPen() || 0) + 1 === 2 ? ' ' + tx('ol.penWarn') : '')); commit(moves[pi]);
+    }
+    const olPen = () => { const L = OL.moves(), mine = L.filter(p => p.side === olSide); return mine.length ? mine[mine.length - 1].pen[olSide] : 0; };
+    const olIv = OL ? setInterval(olTick, 250) : 0;
     async function doRoll() {
       if (over || stopped || busy || (phase !== 'roll' && phase !== 'ai')) return;
       const ai = phase === 'ai'; busy = true; phase = 'anim'; if (!ai) say('');
-      const seat = st.turn, th = E.rollThrow(st);
+      const seat = st.turn;
+      let th;
+      if (OL) { th = await OL.dice(olN); if (stopped || over) return; if (!th) { busy = false; return; } }   // (online: the throw both players' dice chains give)
+      else th = E.rollThrow(st);
       await throwAnim(seat, th); if (stopped) return;
       thr = th; busy = false; afterThrow(seat, th);
     }
@@ -447,13 +495,14 @@
       const dz = rule === 'pachisi' ? '🐚 ' : '🎲 ';
       if (!real.length) { const m = moves[0] || { pass: true }; phase = 'auto'; const w = m.forfeit ? tx('st.three') : tx('st.nomove'); say(dz + sub); toast(w); later(() => commit(m), 560); return; }   // (the bar keeps a short status; the sentence goes up top)
       if (!human(seat)) { phase = 'auto'; const r = E.think(st, th, level); later(() => commit(r.move || real[0]), 380); return; }
-      if (real.length === 1 && !moves.some(m => m.pass)) { phase = 'auto'; say(dz + sub); later(() => commit(real[0]), 420); return; }
+      if (real.length === 1 && !moves.some(m => m.pass) && !(OL && olFlag === 'a')) { phase = 'auto'; say(dz + sub); later(() => commit(real[0]), 420); return; }
       phase = 'move'; say(dz + sub); showMarks(); focusMoves(seat, real);
     }
     async function commit(m) {
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; clearMarks();
       const s0 = st, seat = s0.turn, th = thr;
+      if (OL) { if (!olIn && human(seat)) { const mi = moves.indexOf(m); if (mi >= 0) OL.send(olN, mi, olFlag === 'a' || olFlag === 'p' ? olFlag : undefined); } olN++; olIn = false; olFlag = ''; olWin = null; }   // (online: my move (and my next reveal) goes into the record)
       if (m && !m.pass) { const g = pcs[seat + ',' + m.k], pts = [[g.userData.gx, g.userData.gy], cellPt(seat, m)]; focus(pts); }
       await walk(s0, m); if (stopped) return;
       if (m && m.cap && m.cap.length) { SND.take(); toast(tx('st.cap')); await flyHome(m.cap); if (stopped) return; }
@@ -518,17 +567,24 @@
 
     /* ---------- go ---------- */
     const LH = window.LudoHouse;   // the house rules (ludo/house.js — the same settings as the 2D game; pachisi keeps its traditional rules)
-    st = E.newGame(rule === 'ludo' && LH ? { rule, players, first: 0, house: LH.get() } : { rule, players, first: 0, blocks: false, threeSixes: true });
-    build(); restDie(0, 6);
+    st = OL ? E.newGame(rule === 'ludo' ? { rule, players: 2, house: Object.assign({}, E.HOUSE), first: shift } : { rule, players: 2, first: shift })   // (online: the record's own rules — online.js newSt)
+      : E.newGame(rule === 'ludo' && LH ? { rule, players, first: 0, house: LH.get() } : { rule, players, first: 0, blocks: false, threeSixes: true });
+    if (OL) for (const p of OL.moves()) {   // (online, a game resumed: the record's plies so far)
+      const ms = E.legalMoves(st, p.thr), m = ms[p.mi];
+      if ((p.seat + shift) % 4 !== st.turn || !m) { console.warn('[ludo online] the record does not replay'); break; }
+      st = E.apply(st, m, p.thr).state; olN++;
+    }
+    build(); restDie(st.turn, 6);
     // the house rules in play (changed from the usual) as tags at the top-left of the table (2026-11-09)
     let hrEl = null;
     try {
       const h = rule === 'ludo' && LH && LH.tagsHTML && st.opt && st.opt.h, x = h ? LH.tagsHTML(ctx.lang, Object.assign({}, LH.DEF, h)) : '';
       if (x) { hrEl = document.createElement('div'); hrEl.className = 'ldhr'; hrEl.innerHTML = x; (ctx.el.parentNode || document.body).appendChild(hrEl); }
     } catch (e) {}
-    loadTexts().then(I => {
+    loadTexts().then(I => OL ? loadOlTexts().then(() => window.I18N || I) : I).then(I => {
       if (stopped) return;
       S = Object.assign({}, I.en || {}, I[ctx.lang] || {});
+      if (st.over) { end(); return; }
       later(next, 600);
     });
 
@@ -557,20 +613,22 @@
       canResign: () => !stopped && !over && !!st,
       resign() { finish('resign'); },
       timeout() { finish('time'); },
+      olFlip: !!olSide,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)
+      stopInput() { tok++; over = true; phase = 'over'; busy = false; olWin = null; clearMarks(); focus(null); if (ctx.onTurn) ctx.onTurn(-1); hud(); },   // (online: the record ended the game — a resignation, time, three penalties)
       stop() {
-        stopped = true; tok++; timers.forEach(clearTimeout); clearInterval(pulse);
+        stopped = true; tok++; timers.forEach(clearTimeout); clearInterval(pulse); clearInterval(olIv);
         ctx.el.removeEventListener('click', onClick); document.removeEventListener('click', onHud, true); document.removeEventListener('keydown', onKey);
         css.remove(); hideHint(); if (toastEl) toastEl.remove(); if (zoomBtn) zoomBtn.remove(); if (hrEl) hrEl.remove(); removeEventListener('resize', onResize);
         Object.values(MAT).forEach(m => m.dispose()); if (cupG) cupG.userData.mats.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
       },
-      _debug: { st: () => st, phase: () => phase, moves: () => moves, thr: () => thr, roll: () => doRoll(), commit: m => commit(m), at: (gx, gy) => { const [x, z] = wx(gx, gy); return T3.project(x, z, Y); }, piece: key => { const g = pcs[key]; return g && T3.project(g.position.x, g.position.z, Y); }, geo },
+      _debug: { olN: () => olN, olWin: () => olWin && { left: olWin.end - Date.now() }, busy: () => busy, st: () => st, phase: () => phase, moves: () => moves, thr: () => thr, roll: () => doRoll(), commit: m => commit(m), at: (gx, gy) => { const [x, z] = wx(gx, gy); return T3.project(x, z, Y); }, piece: key => { const g = pcs[key]; return g && T3.project(g.position.x, g.position.z, Y); }, geo },
     };
     window.__ludoTable = api;
     return api;
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.ludo = { levels: 20, sides: false, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 4, kindFirst: true, rule, sizeLabel: l => PL[l] || PL.en, sizeName: (z, l) => (RN[l] || RN.en)[2].replace('{n}', z > 10 ? z - 10 : z), levelInfo, start, SND,
+  window.Atlas3D.ludo = { online: { lazy: 'olboard', board: true }, levels: 20, sides: false, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 4, kindFirst: true, rule, sizeLabel: l => PL[l] || PL.en, sizeName: (z, l) => (RN[l] || RN.en)[2].replace('{n}', z > 10 ? z - 10 : z), levelInfo, start, SND,
     house: window.LudoHouse && {   // the house rules (ludo/house.js — shared with the 2D game); ludo only, not pachisi
       show: z => !(z > 10), label: lang => (LudoHouse.T[lang] || LudoHouse.T.en).ui[0],
       summary: lang => { const H = LudoHouse.T[lang] || LudoHouse.T.en, n = LudoHouse.changed(); return n ? H.ui[9].replace('{n}', n) : ''; },
