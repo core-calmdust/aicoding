@@ -68,6 +68,7 @@ def zen_side(face):
     # stones: rough black relief (a lumpy dome, then fine crumbled texture) — in the sand and on the black below
     rockH = np.zeros((H, W), np.float32); rid = np.zeros((H, W), np.float32)
     for i, (rx_, ry_, r, ins) in enumerate(ZROCK[face]):
+        if ins: continue   # v3 (the user: 「白い砂地のところにある岩が不要」): the sand is left bare
         cx, cy = rx_ * W, ry_ * H
         if ins: cy = min(cy, float(yb[0, int(cx)]) - r - 40)   # well inside the sand
         dx, dy = (X - cx) / (r * 1.35), (Y - cy) / r
@@ -164,110 +165,199 @@ def leaf(d, x, y, ang, L, wd, s, lobes=3):
 def spiral(d, x, y, r0, turns, ang0, sg, s, w, fill=255):
     pts = [((x + math.cos(ang0 + sg * t * turns * 2 * math.pi) * r0 * (1 - t * .85)) * s, (y + math.sin(ang0 + sg * t * turns * 2 * math.pi) * r0 * (1 - t * .85)) * s) for t in np.linspace(0, 1, 40)]
     d.line(pts, fill=fill, width=int(w * s), joint='curve')
-def blue_side(face):
-    X, Y = grid(W, H)
-    col = C(GLAZE) * (1 + (f3(X, Y, X * 0, 300, 300, 1, 5 + face, 3)[..., None] - .5) * .025)
-    col = col + C((-6, -3, 2)) * smooth(.4, .8, f3(X, Y, X * 0, 500, 200, 1, 9 + face, 3))[..., None]   # the glaze pools a touch bluer
-    T0, T1 = 64, 470            # the main band (lotus scroll)
-    P0 = 492                    # the lotus-petal band below it
-    im = Image.new('L', (W * SS, H * SS), 0); d = ImageDraw.Draw(im); s = SS
-    # the main band (v2, the user: もっと積極的な絵柄で): a big lotus scroll left white on a deep cobalt ground (the reverse of
-    # the usual — 白抜き, as on the boldest Yuan pieces), blossoms nearly the band's height, broad leaves, the stems as white ribbons
-    im2 = Image.new('L', (W * SS, H * SS), 0); d2 = ImageDraw.Draw(im2)
-    R = np.random.default_rng(10 + face); per = 1024.0; ph0 = face * 256.0; mid = (T0 + T1) / 2; A = (T1 - T0) * .24
-    stem = lambda x: mid + A * math.sin((x + ph0) / per * 2 * math.pi)
-    def ribbon(pts, w_):   # a white stem with a dark outline
-        d2.line(pts, fill=LINE, width=int((w_ + 5) * s), joint='curve'); d2.line(pts, fill=WASH, width=int(w_ * s), joint='curve')
-    ribbon([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 600)], 9)
-    blos = []
-    for k in range(-1, 4):
-        for half, sg in ((0, -1), (.5, 1)):
-            x0 = k * per + per * .25 - ph0 + half * per
-            y0 = stem(x0); bx = x0 + per * .2; by = mid - sg * A * .1 + sg * 8
-            br = [(xx * s, (y0 + (by - y0) * math.sin((xx - x0) / (bx - x0) * math.pi / 2) - sg * 34 * math.sin((xx - x0) / (bx - x0) * math.pi)) * s) for xx in np.linspace(x0, bx, 30)]
-            ribbon(br, 6)
-            for t, la, Lk in ((.0, -160 + sg * 30, 1), (.3, 20 - sg * 55, .95), (.44, 200 + sg * 50, 1.1), (.72, -30 + sg * 70, .9), (.9, 160 - sg * 60, .85)):
-                lx = x0 - per * .1 + per * .5 * t; ly = stem(lx)
-                leaf(d2, lx, ly, la + R.uniform(-10, 10), R.uniform(130, 160) * Lk, R.uniform(34, 42) * Lk, s, R.integers(2, 4))
-            tx = x0 + per * .38; ty = stem(tx)
-            d2.line([(tx * s, ty * s), ((tx + 20) * s, (ty + sg * 30) * s)], fill=WASH, width=int(4 * s))
-            spiral(d2, tx + 36, ty + sg * 44, 24, 1.4, math.pi, sg, s, 4, fill=WASH)
-            blos.append((bx, by))
-    for bx, by in blos: lotus(d2, bx, by + 44, 150, s)
-    # clear outside the main band, then the borders
-    d.rectangle([0, 0, W * s, (T0 + 3) * s], fill=0); d.rectangle([0, (T1 - 3) * s, W * s, H * s], fill=0)
-    for y, w_ in [(14, 6), (24, 2.2), (T0 - 10, 2.2), (T0, 5), (T1, 5), (T1 + 10, 2.2), (H - 14, 6), (H - 24, 2.2)]:
-        d.line([(0, y * s), (W * s, y * s)], fill=LINE, width=int(w_ * s))
-    u = 36.0; y0, y1 = 29, T0 - 15   # 雷文 (key fret)
-    for i in range(int(W / u) + 1):
-        x = i * u
-        P = [(x + 3, y1), (x + 3, y0 + 3), (x + u - 6, y0 + 3), (x + u - 6, y1 - 4), (x + 11, y1 - 4), (x + 11, y0 + 10), (x + u - 14, y0 + 10), (x + u - 14, y1 - 10)]
-        d.line([(a * s, b * s) for a, b in P], fill=LINE, width=int(2.4 * s), joint='curve')
-    # 蓮弁: lotus-petal panels at the foot, washed in cobalt, a flame (如意頭) left white in each
-    pw = 2048 / 14; top = T1 + 22; bot = H - 30
-    for i in range(16):
-        cx = (i - .5) * pw + (face * 37) % pw
-        def arch(inset):
-            l, rgt = cx - pw * .45 + inset, cx + pw * .45 - inset; tt = top + inset * 1.1; hh = (bot - tt) * .62
-            return [(rgt * s, bot * s)] + [((cx + (rgt - cx) * math.cos(a)) * s, (tt + hh - hh * math.sin(a) ** .8) * s) for a in np.linspace(0, math.pi, 30)] + [(l * s, bot * s)]
-        A0 = arch(0); d.polygon(A0, fill=LINE); A1 = arch(5); d.polygon(A1, fill=0); A2 = arch(10); d.polygon(A2, fill=WASH); d.line(A2 + [A2[0]], fill=LINE, width=int(2 * s))
-        # the white flame: a ruyi head on a stalk
-        for sg in (-1, 1): spiral(d, cx + sg * 11, top + 42, 11, 1.0, math.pi / 2 - sg * math.pi / 2, sg, s, 5, fill=0)
-        d.polygon([((cx - 8) * s, (top + 50) * s), ((cx + 8) * s, (top + 50) * s), (cx * s, (top + 70) * s)], fill=0)
-        d.line([(cx * s, (top + 60) * s), (cx * s, (bot - 12) * s)], fill=0, width=int(4 * s))
-    pv = down(np.asarray(im, np.float32))
+# v3 (the user: 「天面の雷文など中華系のモチーフから離れて、とにかく西欧型の陶器っぽく」): European fine china — white porcelain,
+# bands of deep cobalt (bleu de roi) under raised gilding (a laurel garland, beading), and between them, painted in cobalt
+# under the glaze, a bouquet of roses in a gilt oval cartouche, flanked by festoons of flowers hung from ribbon bows.
+GILD = (232, 196, 118); ROI = (22, 38, 124)
+def oval(cx, cy, rx, ry, s, n=90): return [((cx + rx * math.cos(a)) * s, (cy + ry * math.sin(a)) * s) for a in np.linspace(0, 2 * math.pi, n)]
+def pleaf(d, x, y, ang, L, wd, s, vein=True):
+    """a pointed leaf painted in cobalt: a wash, a dark outline, a midrib"""
+    a = math.radians(ang); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux; P = []
+    for t in np.linspace(0, 1, 24): w_ = wd * math.sin(math.pi * t) ** .8 * (1 - .25 * t); P.append(((x + ux * L * t + nx * w_) * s, (y + uy * L * t + ny * w_) * s))
+    for t in np.linspace(1, 0, 24): w_ = wd * math.sin(math.pi * t) ** .8 * (1 - .25 * t); P.append(((x + ux * L * t - nx * w_) * s, (y + uy * L * t - ny * w_) * s))
+    d.polygon(P, fill=WASH); d.line(P + [P[0]], fill=LINE, width=max(2, int(2.2 * s)), joint='curve')
+    if vein: d.line([(x * s, y * s), ((x + ux * L * .85) * s, (y + uy * L * .85) * s)], fill=LINE, width=max(2, int(1.6 * s)))
+def rose(d, x, y, r, s, R):
+    """an open rose: five broad outer petals (each its own scalloped lobe, outlined), a cupped middle, a tight curled heart"""
+    rot = R.uniform(0, 2 * math.pi)
+    for k in range(5):
+        a = rot + k * 2 * math.pi / 5; P = []
+        for u in np.linspace(-1, 1, 30):
+            aa = a + u * .78; rr = r * (.35 + .65 * (1 - u * u) ** .35) * (1 + .05 * math.sin(u * 9))
+            P.append(((x + math.cos(aa) * rr) * s, (y + math.sin(aa) * rr * .92) * s))
+        P.append((x * s, y * s)); d.polygon(P, fill=WASH); d.line(P[:-1], fill=LINE, width=max(2, int(2.4 * s)), joint='curve')
+        for f in (.62, .8):   # the petal's fold lines
+            aa = a + .25 * (1 if k % 2 else -1); d.line([((x + math.cos(aa) * r * .4) * s, (y + math.sin(aa) * r * .4 * .92) * s), ((x + math.cos(aa) * r * f) * s, (y + math.sin(aa) * r * f * .92) * s)], fill=LINE, width=max(1, int(1.3 * s)))
+    q = r * .52; d.ellipse([(x - q) * s, (y - q * .88) * s, (x + q) * s, (y + q * .88) * s], fill=WASH, outline=LINE, width=int(2.4 * s))
+    for f, a0 in ((.44, 200), (.34, 20), (.26, 230)):
+        d.arc([(x - r * f) * s, (y - r * f * .8) * s, (x + r * f) * s, (y + r * f * .8) * s], a0, a0 + 130, fill=LINE, width=int(2.2 * s))
+    spiral(d, x, y, r * .2, 1.5, rot, 1, s, 2.6, fill=LINE)
+def tulip(d, x, y, ang, L, s):
+    a = math.radians(ang); ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux
+    for sg, k in ((-1, .9), (1, .9), (0, 1.05)):   # two side petals, then the front one
+        P = []
+        for t in np.linspace(0, 1, 20):
+            w_ = L * .34 * math.sin(math.pi * t ** .9) * (1 - .3 * t); off = sg * L * .18 * t
+            P.append(((x + ux * L * k * t + nx * (off + w_)) * s, (y + uy * L * k * t + ny * (off + w_)) * s))
+        for t in np.linspace(1, 0, 20):
+            w_ = L * .34 * math.sin(math.pi * t ** .9) * (1 - .3 * t); off = sg * L * .18 * t
+            P.append(((x + ux * L * k * t + nx * (off - w_)) * s, (y + uy * L * k * t + ny * (off - w_)) * s))
+        d.polygon(P, fill=WASH); d.line(P + [P[0]], fill=LINE, width=int(2.2 * s), joint='curve')
+def floret(d, x, y, r, s):   # a little five-petalled flower (forget-me-not)
+    for k in range(5):
+        a = k * 2 * math.pi / 5 - math.pi / 2; px, py = x + math.cos(a) * r * .55, y + math.sin(a) * r * .55; q = r * .45
+        d.ellipse([(px - q) * s, (py - q) * s, (px + q) * s, (py + q) * s], fill=WASH, outline=LINE, width=max(2, int(1.6 * s)))
+    q = r * .2; d.ellipse([(x - q) * s, (y - q) * s, (x + q) * s, (y + q) * s], fill=LINE)
+def bouquet(d, cx, cy, sc, s, R):
+    """roses, tulips, buds and florets in a full spray, the stems curving to a ribbon at the foot"""
+    fx, fy = cx, cy + 128 * sc
+    def stem(tx, ty, bend):
+        P = []
+        for t in np.linspace(0, 1, 24):
+            x = fx + (tx - fx) * t + bend * math.sin(math.pi * t); y = fy + (ty - fy) * t
+            P.append((x * s, y * s))
+        d.line(P, fill=LINE, width=int(2.6 * s), joint='curve')
+    for tx, ty, bend in ((-180, -60, -30), (-120, -120, -20), (-40, -150, -10), (50, -150, 10), (130, -110, 20), (190, -50, 30), (-210, 20, -30), (215, 25, 30)):
+        stem(cx + tx * sc, cy + ty * sc, bend * sc)
+    for x, y, ang, L in ((-205, -20, 190, 70), (-150, 70, 150, 72), (205, -30, -10, 72), (150, 66, 30, 70), (-90, -132, 240, 64), (100, -130, -60, 64),
+                         (-230, -70, 210, 56), (235, -80, -30, 56), (-40, 92, 115, 58), (44, 96, 65, 58), (-250, 40, 160, 50), (255, 40, 20, 50),
+                         (-170, -100, 220, 52), (170, -104, -40, 52), (0, -170, -90, 50)):
+        pleaf(d, cx + x * sc, cy + y * sc, ang + R.uniform(-8, 8), L * sc, L * sc * .32, s)
+    tulip(d, cx + 120 * sc, cy - 112 * sc, -62, 78 * sc, s); tulip(d, cx - 128 * sc, cy - 110 * sc, -118, 72 * sc, s); tulip(d, cx + 210 * sc, cy - 52 * sc, -20, 58 * sc, s); tulip(d, cx - 214 * sc, cy - 46 * sc, -160, 58 * sc, s)
+    for x, y, r in ((-176, 26, 16), (182, 22, 16), (-36, -150, 15), (36, -156, 14), (-230, -14, 12), (238, -20, 12), (-110, 86, 13), (112, 86, 13), (0, -112, 13)): floret(d, cx + x * sc, cy + y * sc, r * sc, s)
+    rose(d, cx - 92 * sc, cy + 18 * sc, 52 * sc, s, R); rose(d, cx + 90 * sc, cy + 22 * sc, 50 * sc, s, R); rose(d, cx + 4 * sc, cy - 42 * sc, 66 * sc, s, R)
+    rose(d, cx - 4 * sc, cy + 62 * sc, 36 * sc, s, R)
+    for x in (-34, 34):   # the ribbon
+        d.ellipse([(fx + x * sc - 28 * sc) * s, (fy - 6 * sc - 12 * sc) * s, (fx + x * sc + 28 * sc) * s, (fy - 6 * sc + 12 * sc) * s], fill=WASH, outline=LINE, width=int(2.2 * s))
+    for sg in (-1, 1): d.line([((fx + sg * 6 * sc) * s, fy * s), ((fx + sg * 34 * sc) * s, (fy + 42 * sc) * s), ((fx + sg * 26 * sc) * s, (fy + 54 * sc) * s)], fill=LINE, width=int(3 * s), joint='curve')
+def bow(d, x, y, sc, s):
+    """a ribbon bow with long trailing tails"""
+    for sg in (-1, 1):
+        P = [((x + sg * 6 * sc) * s, y * s)] + [((x + sg * (6 + 34 * sc * (1 - math.cos(a)) / 2 * 2)) * s, (y - 16 * sc * math.sin(a)) * s) for a in np.linspace(0, math.pi, 16)] \
+            + [((x + sg * (6 + 34 * sc * (1 - math.cos(a)))) * s, (y + 14 * sc * math.sin(a)) * s) for a in np.linspace(math.pi, 0, 16)]
+        d.polygon(P, fill=WASH); d.line(P + [P[0]], fill=LINE, width=int(2.4 * s), joint='curve')
+        T = [((x + sg * (4 + 10 * t + 8 * math.sin(t * 5))) * s, (y + 6 + 90 * sc * t) * s) for t in np.linspace(0, 1, 20)]
+        d.line(T, fill=LINE, width=int(7 * s), joint='curve'); d.line(T, fill=WASH, width=int(3.4 * s), joint='curve')
+    d.ellipse([(x - 9 * sc) * s, (y - 9 * sc) * s, (x + 9 * sc) * s, (y + 9 * sc) * s], fill=WASH, outline=LINE, width=int(2.4 * s))
+def festoon(d, x0, x1, y0, sag, s, R):
+    """a swag of leaves and flowers hung between two bows, thickest at the middle, and a short drop under each bow"""
+    def at(t): return x0 + (x1 - x0) * t, y0 + sag * math.sin(math.pi * t)
+    for i in range(64):   # the leaves first, overlapping all along, pointing out on both sides
+        t = (i + .5) / 64; x, y = at(t); k = .5 + .5 * math.sin(math.pi * t)
+        tang = math.degrees(math.atan2(sag * math.pi * math.cos(math.pi * t), x1 - x0)); sd = 1 if i % 2 else -1
+        d_ = tang + sd * (40 + R.uniform(-10, 14)) + (0 if t > .5 else 180) * (1 if R.random() < .7 else 0)
+        pleaf(d, x, y + sd * 4 * k, d_, (34 + 22 * k) * (.85 + .3 * R.random()), (10 + 7 * k), s, vein=k > .6)
+    for x_ in (x0, x1):   # the drops
+        for j in range(7): yy = y0 + 18 + j * 15; k = 1 - j / 8; pleaf(d, x_, yy, 90 + (32 if j % 2 else -32), 30 * k + 8, 9 * k + 3, s, vein=False)
+        floret(d, x_, y0 + 128, 11, s)
+    for t, r in ((.5, 36), (.27, 24), (.73, 24)): x, y = at(t); rose(d, x, y + 4, r, s, R)
+    for t in (.12, .19, .37, .43, .57, .63, .81, .88): x, y = at(t); floret(d, x + R.uniform(-6, 6), y + R.uniform(-12, 12), 11 + 3 * math.sin(math.pi * t), s)
+def laurel_path(d, P, s, sz=1.0, fill=255, stem=True, taper=False):
+    """a gilt laurel garland along a path P (list of points, any curve): slim pointed leaves in pairs leaning along it, berries between"""
+    P = np.array(P, np.float32); seg = np.hypot(*np.diff(P, axis=0).T); cum = np.concatenate([[0], np.cumsum(seg)]); tot = cum[-1]
+    if stem: d.line([(x * s, y * s) for x, y in P], fill=fill, width=max(2, int(2.2 * sz * s)), joint='curve')
+    step = 34 * sz; n = int(tot / step)
+    for i in range(n + 1):
+        l = i * step; x, y = np.interp(l, cum, P[:, 0]), np.interp(l, cum, P[:, 1])
+        j = min(np.searchsorted(cum, l), len(P) - 1); j0 = max(j - 1, 0); tx, ty = P[j] - P[j0]; ta = math.atan2(ty, tx)
+        k = (.55 + .45 * math.sin(math.pi * l / tot)) if taper else 1
+        for sg in (-1, 1):
+            a = ta - math.radians(34) * sg; L = 30 * sz * k; wd = 5.2 * sz * k; ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux; Q = []
+            for t in np.linspace(0, 1, 16): w_ = wd * math.sin(math.pi * t ** .8); Q.append(((x + ux * L * t + nx * w_) * s, (y + uy * L * t + ny * w_) * s))
+            for t in np.linspace(1, 0, 16): w_ = wd * math.sin(math.pi * t ** .8); Q.append(((x + ux * L * t - nx * w_) * s, (y + uy * L * t - ny * w_) * s))
+            d.polygon(Q, fill=fill)
+        if i % 2 and i < n:
+            r = 3.8 * sz * k; bx, by = x + math.cos(ta) * step * .5, y + math.sin(ta) * step * .5
+            d.ellipse([(bx - r) * s, (by - r) * s, (bx + r) * s, (by + r) * s], fill=fill)
+def laurel(d, x0, x1, y, s, sz=1.0, fill=255): laurel_path(d, [(x0, y), (x1, y)], s, sz, fill)
+def porcelain(pv, gm, bm, X, Y, seed, ground_col):
+    """compose: white glaze; cobalt ground (bm); the under-glaze painting (pv: WASH / LINE); raised gilding (gm)"""
+    h, w = X.shape
+    col = C((247, 247, 244)) * (1 + (f3(X, Y, X * 0, 300, 300, 1, seed, 3)[..., None] - .5) * .02) * np.ones((h, w, 1), np.float32)
+    col = col + C((-5, -3, 1)) * smooth(.45, .8, f3(X, Y, X * 0, 600, 300, 1, seed + 1, 3))[..., None]
     om = smooth(170, 250, pv); wm = np.clip(pv / WASH, 0, 1) * (1 - om)
-    mott = f3(X, Y, X * 0, 22, 22, 1, 20 + face, 4)
-    near = blur(om, 4)   # the painter's wash is deeper towards the outline
-    wk = np.clip(wm * (.42 + near * .5 + (mott - .5) * .45), 0, 1)
-    spk = (np.random.default_rng(30 + face).random((H, W)) > .9988).astype(np.float32); spk = np.clip(blur(spk, 1.0) * 8, 0, 1) * smooth(.4, .7, blur(om, 1.5) * 2)
-    ok = np.clip(om * (.82 + (mott - .5) * .35), 0, 1)
-    bleed = np.clip(blur(om, 1.8) - om, 0, 1) * .3   # the cobalt runs a little under the glaze
-    col = mix(col, C(COB_W), np.clip(wk + bleed * .6, 0, 1))
-    col = mix(col, C(COB_D), ok)
-    col = mix(col, C((10, 16, 60)), spk * .7)
-    # the main band: cobalt ground, the scroll white with a pale wash towards its outlines, the outlines a deep blue
-    pv2 = down(np.asarray(im2, np.float32)); o2 = smooth(170, 250, pv2); f2 = np.clip(pv2 / WASH, 0, 1) * (1 - o2)
-    band = smooth(T0 + 2, T0 + 5, Y) * (1 - smooth(T1 - 5, T1 - 2, Y))
-    m2 = f3(X, Y, X * 0, 40, 40, 1, 60 + face, 4); m3 = f3(X, Y, X * 0, 9, 9, 1, 65 + face, 3)
-    ground = mix(C((40, 66, 160)) * np.ones((H, W, 1), np.float32), C((16, 28, 98)), np.clip(.35 + (m2 - .5) * 1.4 + (m3 - .5) * .4, 0, 1))
-    gspk = (np.random.default_rng(70 + face).random((H, W)) > .9975).astype(np.float32); ground = mix(ground, C((8, 12, 52)), np.clip(blur(gspk, 1.2) * 7, 0, 1) * .7)   # heaped specks
-    near2 = blur(o2, 5)
-    white = mix(C(GLAZE) * np.ones((H, W, 1), np.float32), C((150, 172, 222)), np.clip(near2 * .8 + (m3 - .5) * .25, 0, .75))
-    bc = mix(ground, white, f2); bc = mix(bc, C((14, 24, 86)), o2)
-    bc = mix(bc, C((60, 86, 170)), np.clip(blur(o2, 1.4) - o2, 0, 1) * (1 - f2) * .5)
-    col = mix(col, bc, band); ok = np.maximum(ok * (1 - band), (o2 + (1 - f2) * .3) * band)
-    op = f3(X, Y, X * 0, 5, 5, 1, 40 + face, 2)   # the glaze: a soft orange-peel, very glossy
-    return np.clip(col, 0, 255), mmap(np.full((H, W), .05, np.float32), np.zeros((H, W), np.float32), (op - .5) * .25 - ok * .04)
+    mott = f3(X, Y, X * 0, 16, 16, 1, seed + 2, 4); near = blur(om, 3.5)
+    wk = np.clip(wm * (.5 + near * .5 + (mott - .5) * .4), 0, 1); bleed = np.clip(blur(om, 1.4) - om, 0, 1) * .25
+    col = mix(col, C((70, 100, 192)), np.clip(wk + bleed * .5, 0, 1)); col = mix(col, C((22, 38, 126)), np.clip(om * (.85 + (mott - .5) * .3), 0, 1))
+    m2 = f3(X, Y, X * 0, 60, 60, 1, seed + 3, 4)
+    gr = mix(C(ROI) * np.ones((h, w, 1), np.float32), C((40, 62, 160)), np.clip(.3 + (m2 - .5) * .9, 0, 1))   # bleu de roi, gently clouded
+    col = mix(col, gr, bm)
+    hh = blur(gm, 1.3) * 5 + blur(gm, .6) * 1.5; lam = np.clip(shade(hh, 1.0), 0, 1.3)
+    pw = powder(seed + 4, w, h, .5)
+    gc = C(GILD) * (.66 + .44 * lam)[..., None] * (1 + (pw[..., None] - .5) * .12)
+    col = mix(col, gc, gm)
+    op = f3(X, Y, X * 0, 5, 5, 1, seed + 5, 2)
+    rough = .05 * (1 - gm) + .22 * gm; metal = gm * .95; hgt = (op - .5) * .2 * (1 - gm) + gm * .45 - om * .03
+    return np.clip(col, 0, 255), mmap(rough, metal, hgt)
+def blue_side(face):
+    X, Y = grid(W, H); s = SS; R = np.random.default_rng(10 + face)
+    L_ = lambda: Image.new('L', (W * SS, H * SS), 0)
+    ip, ig, ib = L_(), L_(), L_(); dp, dg, db = ImageDraw.Draw(ip), ImageDraw.Draw(ig), ImageDraw.Draw(ib)
+    B0, B1 = 22, 96; C0, C1 = 524, 596           # the cobalt bands
+    db.rectangle([0, B0 * s, W * s, B1 * s], fill=255); db.rectangle([0, C0 * s, W * s, C1 * s], fill=255)
+    for y, w_ in ((6, 7), (B0 + 5, 2), (B1 - 5, 2), (C0 + 5, 2), (C1 - 5, 2), (H - 8, 7)): dg.line([(0, y * s), (W * s, y * s)], fill=255, width=int(w_ * s))
+    laurel(dg, -20, W + 20, (B0 + B1) / 2, s, 1.0)
+    # the lower band: gilt beading between two lines, a rosette now and then
+    yb = (C0 + C1) / 2
+    for i in range(int(W / 22) + 1):
+        x = i * 22 + 11
+        if i % 12 == 6:
+            for k in range(8): a = k * math.pi / 4; px, py = x + math.cos(a) * 14, yb + math.sin(a) * 14; dg.ellipse([(px - 7) * s, (py - 7) * s, (px + 7) * s, (py + 7) * s], fill=255)
+            dg.ellipse([(x - 7) * s, (yb - 7) * s, (x + 7) * s, (yb + 7) * s], fill=0); dg.ellipse([(x - 4) * s, (yb - 4) * s, (x + 4) * s, (yb + 4) * s], fill=255)
+        elif i % 12 not in (5, 7): dg.ellipse([(x - 6) * s, (yb - 6) * s, (x + 6) * s, (yb + 6) * s], fill=255)
+    # the cartouche: a gilt oval frame (beaded), the bouquet painted inside
+    cx, cy, rx, ry = W / 2, (B1 + C0) / 2, 300, 178
+    dg.line(oval(cx, cy, rx, ry, s), fill=255, width=int(7 * s), joint='curve'); dg.line(oval(cx, cy, rx - 20, ry - 20, s), fill=255, width=int(2.4 * s), joint='curve')
+    for a in np.linspace(0, 2 * math.pi, 72, endpoint=False):
+        px, py = cx + (rx - 10.5) * math.cos(a), cy + (ry - 10.5) * math.sin(a); dg.ellipse([(px - 3.6) * s, (py - 3.6) * s, (px + 3.6) * s, (py + 3.6) * s], fill=255)
+    for sg in (-1, 1):   # gilt laurel sprays rising round the frame from its foot, crossed under it
+        P = [(cx + sg * (rx + 16) * math.sin(u), cy + (ry + 16) * math.cos(u)) for u in np.linspace(-.12, 1.25, 40)]
+        laurel_path(dg, P, s, .78, taper=True)
+    for sg in (-1, 1):   # a gilt ribbon bow at the top of the frame, its tails along it
+        P = [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 - 20 * math.sin(a)) * s) for a in np.linspace(0, math.pi, 16)] + \
+            [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 + 14 * math.sin(a)) * s) for a in np.linspace(math.pi, 0, 16)]
+        dg.line(P + [P[0]], fill=255, width=int(5 * s), joint='curve')
+        T = [((cx + sg * (rx * math.sin(u) + 4)) * s, (cy - ry * math.cos(u) + 10 + 8 * math.sin(u * 9)) * s) for u in np.linspace(.04, .5, 24)]
+        dg.line(T, fill=255, width=int(4 * s), joint='curve')
+    dg.ellipse([(cx - 10) * s, (cy - ry - 14) * s, (cx + 10) * s, (cy - ry + 6) * s], fill=255)
+    bouquet(dp, cx, cy - 2, .86, s, R)
+    # festoons hung from bows on either side of the cartouche
+    for x0, x1 in ((80, cx - rx - 70), (cx + rx + 70, W - 80)):
+        festoon(dp, x0, x1, B1 + 34, 150, s, R)
+        for x in (x0, x1): bow(dp, x, B1 + 30, 1.0, s)
+        # a scattered sprig beneath each swag
+        mx = (x0 + x1) / 2 + 10; my = C0 - 78
+        dp.line([((mx - 70) * s, (my + 30) * s), ((mx + 10) * s, (my + 4) * s), ((mx + 60) * s, (my - 14) * s)], fill=LINE, width=int(2.6 * s), joint='curve')
+        pleaf(dp, mx - 30, my + 16, 205, 50, 15, s); pleaf(dp, mx + 10, my + 4, -40, 44, 13, s); pleaf(dp, mx - 4, my + 8, 140, 40, 12, s)
+        tulip(dp, mx - 70, my + 30, 200, 40, s); rose(dp, mx + 64, my - 16, 28, s, R); floret(dp, mx + 18, my - 30, 12, s); floret(dp, mx - 50, my - 4, 11, s)
+    pv = down(np.asarray(ip, np.float32)); gm = down(np.asarray(ig, np.float32) / 255); bm = down(np.asarray(ib, np.float32) / 255)
+    return porcelain(pv, gm, bm, X, Y, 50 + face, ROI)
 
 def blue_surf():
-    """the top: a soft blue-white glaze; round the playing field (left plain for the grid) a double ring, a band of 雷文, a double ring"""
-    N = 2048; X, Y = grid(N, N)
-    col = C(GLAZE) * (1 + (f3(X, Y, X * 0, 400, 400, 1, 3, 4)[..., None] - .5) * .025)
-    col = col + C((-5, -2, 2)) * smooth(.45, .8, f3(X, Y, X * 0, 700, 700, 1, 4, 3))[..., None]
-    im = Image.new('L', (N * SS, N * SS), 0); d = ImageDraw.Draw(im); s = SS
-    def ring(e, w_):
-        d.rectangle([e * N * s, e * N * s, (1 - e) * N * s, (1 - e) * N * s], outline=LINE, width=int(w_ * s))
-    for e, w_ in ((.007, 9), (.0135, 3), (.049, 3), (.0555, 8)): ring(e, w_)
-    # the key fret along each side between .018 and .045, one unit every ~33 px, the corners squared off
-    a0, a1 = .018 * N, .0445 * N; L0, L1 = a1 + 2, N - a1 - 2; n = int((L1 - L0) / 33); u = (L1 - L0) / n
-    for side in range(4):
-        for i in range(n):
-            x = L0 + i * u
-            P = [(x + 3, a1), (x + 3, a0 + 3), (x + u - 5, a0 + 3), (x + u - 5, a1 - 4), (x + 10, a1 - 4), (x + 10, a0 + 10), (x + u - 12, a0 + 10), (x + u - 12, a1 - 10)]
-            for k in range(side):   # rotate 90° about the centre
-                P = [(N - y, x_) for x_, y in P]
-            d.line([(px * s, py * s) for px, py in P], fill=LINE, width=int(2.6 * s), joint='curve')
-    for cx, cy in ((a0, a0), (N - a1, a0), (a0, N - a1), (N - a1, N - a1)):   # a square rosette in each corner
-        w_ = a1 - a0
-        d.rectangle([(cx + 3) * s, (cy + 3) * s, (cx + w_ - 3) * s, (cy + w_ - 3) * s], outline=LINE, width=int(2.6 * s))
-        d.rectangle([(cx + 11) * s, (cy + 11) * s, (cx + w_ - 11) * s, (cy + w_ - 11) * s], fill=WASH, outline=LINE, width=int(2 * s))
-    pv = down(np.asarray(im, np.float32)); om = smooth(170, 250, pv); wm = np.clip(pv / WASH, 0, 1) * (1 - om)
-    mott = f3(X, Y, X * 0, 22, 22, 1, 21, 4)
-    ok = np.clip(om * (.84 + (mott - .5) * .3), 0, 1); bleed = np.clip(blur(om, 1.8) - om, 0, 1) * .3
-    col = mix(col, C(COB_W), np.clip(wm * .7 + bleed * .6, 0, 1)); col = mix(col, C(COB_D), ok)
-    op = f3(X, Y, X * 0, 5, 5, 1, 41, 2)
-    return np.clip(col, 0, 255), mmap(np.full((N, N), .06, np.float32), np.zeros((N, N), np.float32), (op - .5) * .2)
+    """the top: white porcelain; round the playing field (left plain for the grid) a gilt rim, a cobalt band with a gilt laurel
+       garland and a rosette at each corner, a thin gilt line, a fine painted cobalt line"""
+    N = 2048; X, Y = grid(N, N); s = SS
+    L_ = lambda: Image.new('L', (N * SS, N * SS), 0)
+    ip, ig, ib = L_(), L_(), L_(); dp, dg, db = ImageDraw.Draw(ip), ImageDraw.Draw(ig), ImageDraw.Draw(ib)
+    def rect(e, w_, d, fill=255): d.rectangle([e * s, e * s, (N - e) * s, (N - e) * s], outline=fill, width=int(w_ * s))
+    e0, e1 = 26, 90                      # the band (px from the edge)
+    db.rectangle([e0 * s, e0 * s, (N - e0) * s, (N - e0) * s], fill=255); db.rectangle([e1 * s, e1 * s, (N - e1) * s, (N - e1) * s], fill=0)
+    rect(10, 9, dg); rect(e0 + 5, 2.2, dg); rect(e1 - 5, 2.2, dg); rect(e1 + 10, 4, dg); rect(e1 + 22, 2.2, dp, LINE)
+    m = (e0 + e1) / 2
+    for side in range(4):   # the garland along each side, drawn on a strip, then turned into place
+        st = Image.new('L', (N * s, int((e1 - e0) * s)), 0); sd = ImageDraw.Draw(st)
+        laurel(sd, e1 + 8, N - e1 - 8, (e1 - e0) / 2, s, 1.05)
+        st = st.rotate(0, expand=True)
+        if side == 0: ig.paste(255, (0, int(e0 * s)), st)
+        elif side == 1: ig.paste(255, (0, int((N - e1) * s)), st.transpose(Image.FLIP_TOP_BOTTOM))
+        elif side == 2: ig.paste(255, (int(e0 * s), 0), st.transpose(Image.ROTATE_90))
+        else: ig.paste(255, (int((N - e1) * s), 0), st.transpose(Image.ROTATE_270))
+    for cx, cy in ((m, m), (N - m, m), (m, N - m), (N - m, N - m)):   # corner rosettes
+        dg.rectangle([(cx - 30) * s, (cy - 30) * s, (cx + 30) * s, (cy + 30) * s], fill=0)
+        for k in range(8): a = k * math.pi / 4; px, py = cx + math.cos(a) * 16, cy + math.sin(a) * 16; dg.ellipse([(px - 9) * s, (py - 9) * s, (px + 9) * s, (py + 9) * s], fill=255)
+        dg.ellipse([(cx - 9) * s, (cy - 9) * s, (cx + 9) * s, (cy + 9) * s], fill=0); dg.ellipse([(cx - 5) * s, (cy - 5) * s, (cx + 5) * s, (cy + 5) * s], fill=255)
+    pv = down(np.asarray(ip, np.float32)); gm = down(np.asarray(ig, np.float32) / 255); bm = down(np.asarray(ib, np.float32) / 255)
+    return porcelain(pv, gm, bm, X, Y, 80, ROI)
 
 # =====================================================================================================
 # 唐草蒔絵 (karakusa) — 2026-12-09, in place of 翡翠 (the user: 「翡翠はイマイチ → 蒔絵碁盤を」, after an Edo court board):
@@ -305,7 +395,63 @@ def trefoil(d, x, y, ang, r, s, fill=255):
         cx = x + math.cos(a + da) * r * off; cy = y + math.sin(a + da) * r * off; R_ = r * rr
         d.ellipse([(cx - R_) * s, (cy - R_) * s, (cx + R_) * s, (cy + R_) * s], fill=fill)
     d.ellipse([(x - r * .3) * s, (y - r * .3) * s, (x + r * .3) * s, (y + r * .3) * s], fill=fill)
+def crest(d, cx, cy, r, kind, s):
+    """a family-crest roundel in gold (generic shapes, no one house's crest): a double ring, the motif inside"""
+    d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s], fill=255)
+    d.ellipse([(cx - r + 7) * s, (cy - r + 7) * s, (cx + r - 7) * s, (cy + r - 7) * s], fill=0)
+    d.ellipse([(cx - r + 11) * s, (cy - r + 11) * s, (cx + r - 11) * s, (cy + r - 11) * s], outline=255, width=int(2.4 * s))
+    q = r - 17
+    if kind == 'hanabishi':   # 花菱: four notched lozenge petals
+        for k in range(4):
+            a = k * math.pi / 2; ux, uy = math.cos(a), math.sin(a); nx, ny = -uy, ux
+            P = [(cx + ux * q * .12, cy + uy * q * .12), (cx + ux * q * .5 + nx * q * .36, cy + uy * q * .5 + ny * q * .36),
+                 (cx + ux * q * .95 + nx * q * .1, cy + uy * q * .95 + ny * q * .1), (cx + ux * q * .78, cy + uy * q * .78),
+                 (cx + ux * q * .95 - nx * q * .1, cy + uy * q * .95 - ny * q * .1), (cx + ux * q * .5 - nx * q * .36, cy + uy * q * .5 - ny * q * .36)]
+            d.polygon([(x * s, y * s) for x, y in P], fill=255)
+            d.line([((cx + ux * q * .2) * s, (cy + uy * q * .2) * s), ((cx + ux * q * .7) * s, (cy + uy * q * .7) * s)], fill=0, width=int(2 * s))
+    elif kind == 'umebachi':   # 梅鉢: five round petals round a ringed heart
+        for k in range(5):
+            a = k * 2 * math.pi / 5 - math.pi / 2; px, py = cx + math.cos(a) * q * .58, cy + math.sin(a) * q * .58; rr = q * .38
+            d.ellipse([(px - rr) * s, (py - rr) * s, (px + rr) * s, (py + rr) * s], fill=255)
+        rr = q * .3; d.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=0)
+        rr = q * .2; d.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=255)
+    elif kind == 'tomoe':   # 三つ巴: three commas chasing each other
+        for k in range(3):
+            a0 = k * 2 * math.pi / 3; P = []
+            for t in np.linspace(0, 1, 40):   # the tail: a spiral arc from the head outwards round the ring
+                a = a0 + t * 2.1; rr = q * (.3 + .62 * t); w_ = q * .34 * (1 - t) ** 1.2
+                P.append((cx + math.cos(a) * (rr + w_ * .5), cy + math.sin(a) * (rr + w_ * .5)))
+            for t in np.linspace(1, 0, 40):
+                a = a0 + t * 2.1; rr = q * (.3 + .62 * t); w_ = q * .34 * (1 - t) ** 1.2
+                P.append((cx + math.cos(a) * (rr - w_ * .5), cy + math.sin(a) * (rr - w_ * .5)))
+            d.polygon([(x * s, y * s) for x, y in P], fill=255)
+            hx, hy = cx + math.cos(a0) * q * .36, cy + math.sin(a0) * q * .36; rr = q * .26
+            d.ellipse([(hx - rr) * s, (hy - rr) * s, (hx + rr) * s, (hy + rr) * s], fill=255)
+    else:   # 唐花: four rounded petals with a notch, a round heart
+        for k in range(4):
+            a = k * math.pi / 2 + math.pi / 4; px, py = cx + math.cos(a) * q * .4, cy + math.sin(a) * q * .4; rr = q * .4
+            d.ellipse([(px - rr) * s, (py - rr) * s, (px + rr) * s, (py + rr) * s], fill=255)
+            nx, ny = cx + math.cos(a) * q * .78, cy + math.sin(a) * q * .78; rr = q * .12
+            d.ellipse([(nx - rr) * s, (ny - rr) * s, (nx + rr) * s, (ny + rr) * s], fill=0)
+        rr = q * .24; d.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=0)
+        rr = q * .14; d.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=255)
+def mum(dA, dB, cx, cy, r, s, R):
+    """a chrysanthemum seen from the front: a ring of long round-tipped petals in one metal, a shorter ring in another, a small heart"""
+    n = 28
+    for ring, d, rr, w_ in ((0, dA, r, 10.5), (1, dB, r * .64, 9)):
+        for k in range(n):
+            a = (k + ring * .5) / n * 2 * math.pi
+            x1, y1 = cx + math.cos(a) * r * .2, cy + math.sin(a) * r * .2; x2, y2 = cx + math.cos(a) * (rr - w_ / 2), cy + math.sin(a) * (rr - w_ / 2)
+            d.line([(x1 * s, y1 * s), (x2 * s, y2 * s)], fill=255, width=int(w_ * s))
+            d.ellipse([(x2 - w_ / 2) * s, (y2 - w_ / 2) * s, (x2 + w_ / 2) * s, (y2 + w_ / 2) * s], fill=255)
+            if ring == 0:   # a dark hairline down each outer petal so they read as petals, not a disc
+                d.line([((cx + math.cos(a) * r * .7) * s, (cy + math.sin(a) * r * .7) * s), (x2 * s, y2 * s)], fill=0, width=max(1, int(1.2 * s)))
+    rr = r * .2; dA.ellipse([(cx - rr) * s, (cy - rr) * s, (cx + rr) * s, (cy + rr) * s], fill=255)
+    for k in range(9): a = k / 9 * 2 * math.pi; px, py = cx + math.cos(a) * rr * .55, cy + math.sin(a) * rr * .55; dA.ellipse([(px - 2.4) * s, (py - 2.4) * s, (px + 2.4) * s, (py + 2.4) * s], fill=0)
 def karakusa_side(face):
+    """v3 (the user: 「家紋なども交えてオリジナルくらいの密度の高さを」): crests and chrysanthemums set all over the face (two
+       staggered rows), two vines weaving round them, and every gap filled with smaller scrolls curling off the vines, each with its
+       leaves (gold, pale gold, silver, copper), as densely as on the Edo boards"""
     X, Y = grid(W, H)
     t = smooth(.36, .74, f3(X, Y, X * 0, 420, 170, 1, 700 + face, 4))      # ぼかし: black ↔ vermilion-brown clouds
     base = mix(C((16, 9, 6)) * np.ones((H, W, 1), np.float32), C((124, 48, 18)), t)
@@ -314,67 +460,63 @@ def karakusa_side(face):
     metal = .1 + fl * .55; rough = .25 - fl * .05; hgt = fl * .05
     R = np.random.default_rng(730 + face)
     ims = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('g', 'p', 's', 'c')}; D = {k: ImageDraw.Draw(v) for k, v in ims.items()}; s = SS
-    # the vine: one wave across the face; in every hollow of it a branch springs off and curls into a big spiral
-    # (crest → the spiral sits under it, trough → over it), the spirals nearly the face's height
-    per = 900.0; A = H * .3; ph = face * 225.0; mid = H / 2; rs = 150.0
-    wave = lambda x: mid + A * math.sin((x + ph) / per * 2 * math.pi)
-    D['g'].line([(x * s, wave(x) * s) for x in np.linspace(-60, W + 60, 900)], fill=255, width=int(7 * s), joint='curve')
-    spots = []
-    def leafy(x, y, ang, size):
-        if 16 < y < H - 16: trefoil(D[R.choice(['g', 'g', 'g', 'p', 's', 'c'])], x, y, ang, size, s)
-    for k in range(-2, 5):
-        for half in (.25, .75):
-            x0 = k * per + half * per - ph; y0 = wave(x0); sg = -1 if half == .25 else 1   # .25: the wave's lowest point (image y down)
-            cx, cy = x0, mid + sg * 8; rs = abs(y0 - cy)   # the spiral leaves the stem along it (tangent), no kink
-            # from the stem at its turning point into the spiral (outer radius rs, about 1.3 turns, to a curl)
-            a0 = math.atan2(y0 - cy, x0 - cx); pts = []
-            for u in np.linspace(0, 1, 120):
-                ang = a0 + sg * u * 2 * math.pi * 1.3; rr = rs * (1 - u) ** 1.0 + 6
-                pts.append(((cx + math.cos(ang) * rr) * s, (cy + math.sin(ang) * rr) * s))
-            D['g'].line(pts, fill=255, width=int(5 * s), joint='curve')
-            spots.append((cx, cy, sg))
-            for j in range(13):   # leaves on both sides of the spiral's turns
-                u = .05 + .68 * j / 13; ang0 = a0 + sg * u * 2 * math.pi * 1.3; rr = rs * (1 - u) + 6; side = 1 if j % 2 else -1
-                leafy(cx + math.cos(ang0) * (rr + 26 * side), cy + math.sin(ang0) * (rr + 26 * side), math.degrees(ang0) + (0 if side > 0 else 180), R.uniform(22, 30))
-            # small scrolls off the stem where it crosses the middle, curling into the corners above and below
-            xm = x0 + per / 4; ym = wave(xm)
-            for vs in (-1, 1):
-                ex, ey = xm + 70 * -sg, ym + vs * 150; cx2, cy2 = ex, ey - vs * 46 * 0 
-                br = [((xm + (ex - xm) * t_) * s, (ym + (ey - ym) * (1 - (1 - t_) ** 2)) * s) for t_ in np.linspace(0, 1, 20)]
-                a1 = math.atan2(0, 0); pts2 = []
-                for u in np.linspace(0, 1, 60):
-                    ang = (math.pi if sg > 0 else 0) + vs * sg * u * 2 * math.pi * 1.15; rr = 50 * (1 - u) + 4
-                    pts2.append(((ex + (50 if sg > 0 else -50) + math.cos(ang) * rr) * s, (ey + math.sin(ang) * rr) * s))
-                D['g'].line(br + pts2, fill=255, width=int(3.6 * s), joint='curve')
-                for j in range(5): u = .1 + .15 * j; ang = (math.pi if sg > 0 else 0) + vs * sg * u * 2 * math.pi * 1.15; rr = 50 * (1 - u) + 30; leafy(ex + (50 if sg > 0 else -50) + math.cos(ang) * rr, ey + math.sin(ang) * rr, math.degrees(ang), R.uniform(16, 21))
-            for j in range(5):   # and along the stem, with a tendril now and then
-                xx = x0 + per * (.06 + .085 * j); yy = wave(xx); side = 1 if j % 2 else -1
-                leafy(xx, yy + side * 26, 90 * side, R.uniform(18, 24))
-                if j == 2:
-                    q = [((xx + 10 + math.cos(v * 6) * 18 * (1 - v)) * s, (yy - side * (14 + 34 * v) + math.sin(v * 6) * 18 * (1 - v)) * s) for v in np.linspace(0, 1, 30)]
-                    D['g'].line(q, fill=255, width=int(3 * s), joint='curve')
-    # roundels (a 唐花 in a ring) in some of the spiral hearts, chrysanthemum bursts in the others
-    for i, (cx, cy, sg) in enumerate(spots):
-        if not (-80 < cx < W + 80): continue
-        for dd in D.values(): dd.ellipse([(cx - 70) * s, (cy - 70) * s, (cx + 70) * s, (cy + 70) * s], fill=0)   # the medallion's ground kept clear
-        if i % 3 == 0:
-            r = 60; d = D['g']
-            d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s], outline=255, width=int(6 * s))
-            d.ellipse([(cx - r + 12) * s, (cy - r + 12) * s, (cx + r - 12) * s, (cy + r - 12) * s], fill=0)
-            for k in range(4):   # four rounded petals with a notch, a round heart
-                a = k * math.pi / 2 + math.pi / 4; px, py = cx + math.cos(a) * 20, cy + math.sin(a) * 20
-                d.ellipse([(px - 19) * s, (py - 19) * s, (px + 19) * s, (py + 19) * s], fill=255)
-                nx, ny = cx + math.cos(a) * 38, cy + math.sin(a) * 38; d.ellipse([(nx - 6) * s, (ny - 6) * s, (nx + 6) * s, (ny + 6) * s], fill=0)
-            d.ellipse([(cx - 12) * s, (cy - 12) * s, (cx + 12) * s, (cy + 12) * s], fill=0); d.ellipse([(cx - 7) * s, (cy - 7) * s, (cx + 7) * s, (cy + 7) * s], fill=255)
+    Q = 4; occ = Image.new('L', (W // Q, H // Q), 0); O = ImageDraw.Draw(occ)   # what is taken, at ¼ size, for placing the scrolls
+    def take_line(pts, w_): O.line([(x / s / Q, y / s / Q) for x, y in pts], fill=255, width=max(1, int(w_ / Q + 1)))
+    def take_disc(x, y, r): O.ellipse([(x - r) / Q, (y - r) / Q, (x + r) / Q, (y + r) / Q], fill=255)
+    # medallions: crests on the middle line (in the eyes of the two vines), chrysanthemums above and below where the vines cross
+    per = 820.0; ph = face * 205.0; mid = H / 2; A = H * .2
+    wav = [lambda x: mid + A * math.sin((x + ph) / per * 2 * math.pi), lambda x: mid - A * math.sin((x + ph) / per * 2 * math.pi)]
+    kinds = ['tomoe', 'hanabishi', 'umebachi', 'karahana']; meds = []
+    for k in range(-1, 5):
+        for half in (0, .5):
+            xe = k * per + per * (.25 + half) - ph + (per * .0)   # an eye of the lattice (the vines farthest apart)
+            xe = k * per + per * half - ph + per * .25
+            xc = xe + per * .25                                    # a crossing
+            meds.append(('crest', xe, mid, 74, kinds[(k * 2 + int(half * 2) + face) % 4]))
+            meds.append(('mum', xc, mid + (-1 if (k + int(half * 2)) % 2 else 1) * H * .3, 80, None))
+    for kind, x, y, r, kk in meds:
+        if -r * 1.2 < x < W + r * 1.2: take_disc(x, y, r + 10)
+    # the two vines, each broken where it passes a medallion
+    for wv in wav:
+        pts = [(x * s, wv(x) * s) for x in np.linspace(-60, W + 60, 900)]
+        D['g'].line(pts, fill=255, width=int(6 * s), joint='curve'); take_line(pts, 6)
+    def leafy(x, y, ang, size, tone=None):
+        if 14 < y < H - 14 and -20 < x < W + 20:
+            trefoil(D[tone or R.choice(['g', 'g', 'g', 'g', 'p', 'p', 's', 's', 'c'])], x, y, ang, size, s); take_disc(x, y, size * .8)
+    # scrolls: again and again, the emptiest point gets a spiral that springs from the nearest stroke (it passes through that point,
+    # so the branch leaves the stroke curling, never as a straight stalk)
+    stroke = Image.new('L', occ.size, 0); SD = ImageDraw.Draw(stroke)
+    for wv in wav: SD.line([(x / Q, wv(x) / Q) for x in np.linspace(-60, W + 60, 400)], fill=255, width=2)
+    for it in range(400):
+        a_ = np.asarray(occ) > 0; a_[:4, :] = True; a_[-4:, :] = True
+        dist = ndimage.distance_transform_edt(~a_)[:, 4:-4]
+        y0_, x0_ = np.unravel_index(np.argmax(dist), dist.shape); x0_ += 4; dm = dist.max() * Q
+        if dm < 24: break
+        _, (iy, ix) = ndimage.distance_transform_edt(~(np.asarray(stroke) > 0), return_indices=True)
+        cx, cy = x0_ * Q + Q / 2, y0_ * Q + Q / 2; px, py = ix[y0_, x0_] * Q + Q / 2, iy[y0_, x0_] * Q + Q / 2   # the nearest stroke
+        L = math.hypot(cx - px, cy - py); rs = min(L, dm * 1.1, 78)
+        if L > rs: cx, cy = px + (cx - px) * rs / L, py + (cy - py) * rs / L
+        a0 = math.atan2(py - cy, px - cx); sg = 1 if R.random() < .5 else -1
+        turns = 1.3 + R.random() * .3; pts = []
+        for u in np.linspace(0, 1, 110):
+            ang = a0 + sg * u * 2 * math.pi * turns; rr = rs * (1 - u) ** 1.15 + 3
+            pts.append(((cx + math.cos(ang) * rr) * s, (cy + math.sin(ang) * rr) * s))
+        w_ = 4.6 if rs > 40 else 3.4
+        D['g'].line(pts, fill=255, width=int(w_ * s), joint='curve'); take_line(pts, w_ + 8); take_disc(cx, cy, rs * .75)
+        SD.line([(x / s / Q, y / s / Q) for x, y in pts[:70]], fill=255, width=1)
+        n = 2 + int(rs / 24)
+        for j in range(n):   # leaves along the outside of the scroll's first turn, alternating sides
+            u = .12 + .42 * j / n; ang = a0 + sg * u * 2 * math.pi * turns; rr = rs * (1 - u) ** 1.15 + 3; side = 1 if j % 2 == 0 else -1
+            sz = R.uniform(15, 20) * (1.2 if rs > 40 else 1); off = (sz + 3) * side
+            leafy(cx + math.cos(ang) * (rr + off), cy + math.sin(ang) * (rr + off), math.degrees(ang) + (0 if side > 0 else 180), sz)
+    # the medallions over everything (their ground cleared)
+    for kind, x, y, r, kk in meds:
+        if not (-r * 1.2 < x < W + r * 1.2): continue
+        for dd in D.values(): dd.ellipse([(x - r - 6) * s, (y - r - 6) * s, (x + r + 6) * s, (y + r + 6) * s], fill=0)
+        if kind == 'crest': crest(D['g'], x, y, r, kk, s)
         else:
-            tone = 's' if i % 3 == 1 else 'p'; d = D[tone]; r = 66
-            d2_ = D['g']; d2_.ellipse([(cx - r - 4) * s, (cy - r - 4) * s, (cx + r + 4) * s, (cy + r + 4) * s], fill=0)
-            for k in range(64):   # fine petals radiating from a small heart, two rings
-                a = k / 64 * 2 * math.pi + (k % 2) * .03; r1 = r * (.92 if k % 2 else 1)
-                d.line([((cx + math.cos(a) * 14) * s, (cy + math.sin(a) * 14) * s), ((cx + math.cos(a) * r1) * s, (cy + math.sin(a) * r1) * s)], fill=255, width=int(2.2 * s))
-            d.ellipse([(cx - 13) * s, (cy - 13) * s, (cx + 13) * s, (cy + 13) * s], fill=255)
-    # gold fillets top and bottom
-    for y_ in (10, H - 10): D['g'].line([(0, y_ * s), (W * s, y_ * s)], fill=255, width=int(4 * s))
+            a_, b_ = ('s', 'g') if R.random() < .5 else ('g', 'p'); mum(D[a_], D[b_], x, y, r, s, R)
+    for y_ in (8, H - 8): D['g'].line([(0, y_ * s), (W * s, y_ * s)], fill=255, width=int(4 * s))   # gold fillets top and bottom
     M = {k: down(np.asarray(v, np.float32) / 255) for k, v in ims.items()}
     allm = np.clip(sum(M.values()), 0, 1)
     hh = blur(allm, 1.6) * 6 + blur(allm, .7) * 2
@@ -384,8 +526,7 @@ def karakusa_side(face):
         mk = M[k]
         mc = C(c_) * (.62 + .48 * lam)[..., None] * (1 + (pw[..., None] - .5) * .22)
         col = mix(col, mc, mk); metal = metal * (1 - mk) + .85 * mk; rough = rough * (1 - mk) + .3 * mk
-    # a hairline of dark lacquer round each raised shape (くくり)
-    kuk = np.clip(blur(allm, 1.2) - allm, 0, 1) * 1.2; col = col * (1 - np.clip(kuk, 0, .6)[..., None])
+    kuk = np.clip(blur(allm, 1.2) - allm, 0, 1) * 1.2; col = col * (1 - np.clip(kuk, 0, .6)[..., None])   # くくり: a dark hairline
     hgt = hgt + allm * .55
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
 
