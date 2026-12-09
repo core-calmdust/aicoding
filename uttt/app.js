@@ -2404,11 +2404,12 @@ window.AtlasDeep = function (mode, sub, tc) {
   const click = (sel, n = 0) => { const b = document.querySelector(sel); if (b) b.click(); else if (n < 30) setTimeout(() => click(sel, n + 1), 150); };
   if (mode === 'puzzle') { Promise.resolve(openPuzzles()).then(() => { if (sub === 'd1') click('#pzLevels [data-pbh-daily]'); else if (sub === 'cont') click('#pzLevels [data-pbh-cont]'); }); return true; }
   if (mode === 'lesson') { openLessons(); return true; }
+  if (mode === 'online') { if (typeof window.olStartSearch !== 'function' && typeof olStartSearch !== 'function') return null; (window.olStartSearch || olStartSearch)(); return true; }   // (レート戦・オンライン from the card: the match search, one clock)
   if (mode === 'rated') { openNewDialog(); draft.mode = 'rated'; segSync(); $('#btnStart').click(); return true; }
-  return false;   // (no online play from the card)
+  return false;
 };
 { const q = new URLSearchParams(location.search), m = q.get('mode');
-  if (m && /^(puzzle|lesson|rated)$/.test(m) && q.get('skin') !== 'atlas') {   // the plain 2D page opened at a part of it
+  if (m && /^(puzzle|lesson|rated|online)$/.test(m) && q.get('skin') !== 'atlas') {   // the plain 2D page opened at a part of it
     let n = 0; const go = () => { const r = window.AtlasDeep(m, q.get('sub'), q.get('tc')); if (r === null && ++n < 60) return setTimeout(go, 200);
       ['mode', 'sub', 'tc'].forEach(k => q.delete(k)); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); };
     if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', () => setTimeout(go, 1200));
