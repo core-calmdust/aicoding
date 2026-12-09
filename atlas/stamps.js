@@ -11,10 +11,10 @@
    Contract: AtlasStamps.init(ctx) (the same ctx as AtlasMissions) · sync() · open(region) · card(el) · has(id) · count() */
 (() => {
   const REG = {
-    asia: ['carrom', 'chess', 'go', 'gomoku', 'janggi', 'ludo', 'samegame', 'shanghai', 'shogi', 'speedsudoku', 'xiangqi'],
-    europe: ['agon', 'baccarat', 'blackjack', 'checkers', 'dots', 'foxgeese', 'hex', 'latrunculi', 'peg', 'reversi', 'solitaire', 'sudoku', 'tafl', 'ugolki'],
+    asia: ['carrom', 'chaturaji', 'chess', 'gbmj', 'go', 'golf', 'gomoku', 'guandan', 'hanafuda', 'hashi', 'icereversi', 'jailbreak', 'janggi', 'ludo', 'mines', 'neonmirror', 'nobiru', 'riichi', 'samegame', 'shanghai', 'shogi', 'slither', 'speedsudoku', 'vanished', 'xiangqi'],
+    europe: ['agon', 'baccarat', 'blackhole', 'blackjack', 'checkers', 'diamond', 'domino', 'dots', 'foxgeese', 'hex', 'hitofude', 'latrunculi', 'peg', 'reversi', 'solitaire', 'sudoku', 'tafl', 'ugolki'],
     mea: ['alquerque', 'backgammon', 'fanorona', 'hitblow', 'mancala', 'morris', 'senet', 'ur'],
-    americas: ['amazons', 'botao', 'connect4', 'crokinole', 'cube4', 'hockey', 'jailbreak', 'konane', 'patolli', 'poker'],
+    americas: ['amazons', 'botao', 'breakthrough', 'bridge', 'connect4', 'crokinole', 'cube4', 'hearts', 'hockey', 'konane', 'liarsdice', 'mathcross', 'patolli', 'poker', 'uttt'],
   };
   const ORDER = ['asia', 'europe', 'mea', 'americas'];
   const COL = { asia: '#e8584a', europe: '#4a6ad8', mea: '#d8823c', americas: '#26a8b0' };
