@@ -289,49 +289,80 @@ def porcelain(pv, gm, bm, X, Y, seed, ground_col):
     op = f3(X, Y, X * 0, 5, 5, 1, seed + 5, 2)
     rough = .05 * (1 - gm) + .22 * gm; metal = gm * .95; hgt = (op - .5) * .2 * (1 - gm) + gm * .45 - om * .03
     return np.clip(col, 0, 255), mmap(rough, metal, hgt)
+# the faces (v2 again — the user preferred it to the European faces: 「前の花のやつ」): a big white lotus scroll on cobalt
 def blue_side(face):
-    X, Y = grid(W, H); s = SS; R = np.random.default_rng(10 + face)
-    L_ = lambda: Image.new('L', (W * SS, H * SS), 0)
-    ip, ig, ib = L_(), L_(), L_(); dp, dg, db = ImageDraw.Draw(ip), ImageDraw.Draw(ig), ImageDraw.Draw(ib)
-    B0, B1 = 22, 96; C0, C1 = 524, 596           # the cobalt bands
-    db.rectangle([0, B0 * s, W * s, B1 * s], fill=255); db.rectangle([0, C0 * s, W * s, C1 * s], fill=255)
-    for y, w_ in ((6, 7), (B0 + 5, 2), (B1 - 5, 2), (C0 + 5, 2), (C1 - 5, 2), (H - 8, 7)): dg.line([(0, y * s), (W * s, y * s)], fill=255, width=int(w_ * s))
-    laurel(dg, -20, W + 20, (B0 + B1) / 2, s, 1.0)
-    # the lower band: gilt beading between two lines, a rosette now and then
-    yb = (C0 + C1) / 2
-    for i in range(int(W / 22) + 1):
-        x = i * 22 + 11
-        if i % 12 == 6:
-            for k in range(8): a = k * math.pi / 4; px, py = x + math.cos(a) * 14, yb + math.sin(a) * 14; dg.ellipse([(px - 7) * s, (py - 7) * s, (px + 7) * s, (py + 7) * s], fill=255)
-            dg.ellipse([(x - 7) * s, (yb - 7) * s, (x + 7) * s, (yb + 7) * s], fill=0); dg.ellipse([(x - 4) * s, (yb - 4) * s, (x + 4) * s, (yb + 4) * s], fill=255)
-        elif i % 12 not in (5, 7): dg.ellipse([(x - 6) * s, (yb - 6) * s, (x + 6) * s, (yb + 6) * s], fill=255)
-    # the cartouche: a gilt oval frame (beaded), the bouquet painted inside
-    cx, cy, rx, ry = W / 2, (B1 + C0) / 2, 300, 178
-    dg.line(oval(cx, cy, rx, ry, s), fill=255, width=int(7 * s), joint='curve'); dg.line(oval(cx, cy, rx - 20, ry - 20, s), fill=255, width=int(2.4 * s), joint='curve')
-    for a in np.linspace(0, 2 * math.pi, 72, endpoint=False):
-        px, py = cx + (rx - 10.5) * math.cos(a), cy + (ry - 10.5) * math.sin(a); dg.ellipse([(px - 3.6) * s, (py - 3.6) * s, (px + 3.6) * s, (py + 3.6) * s], fill=255)
-    for sg in (-1, 1):   # gilt laurel sprays rising round the frame from its foot, crossed under it
-        P = [(cx + sg * (rx + 16) * math.sin(u), cy + (ry + 16) * math.cos(u)) for u in np.linspace(-.12, 1.25, 40)]
-        laurel_path(dg, P, s, .78, taper=True)
-    for sg in (-1, 1):   # a gilt ribbon bow at the top of the frame, its tails along it
-        P = [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 - 20 * math.sin(a)) * s) for a in np.linspace(0, math.pi, 16)] + \
-            [((cx + sg * (6 + 40 * (1 - math.cos(a)))) * s, (cy - ry - 4 + 14 * math.sin(a)) * s) for a in np.linspace(math.pi, 0, 16)]
-        dg.line(P + [P[0]], fill=255, width=int(5 * s), joint='curve')
-        T = [((cx + sg * (rx * math.sin(u) + 4)) * s, (cy - ry * math.cos(u) + 10 + 8 * math.sin(u * 9)) * s) for u in np.linspace(.04, .5, 24)]
-        dg.line(T, fill=255, width=int(4 * s), joint='curve')
-    dg.ellipse([(cx - 10) * s, (cy - ry - 14) * s, (cx + 10) * s, (cy - ry + 6) * s], fill=255)
-    bouquet(dp, cx, cy - 2, .86, s, R)
-    # festoons hung from bows on either side of the cartouche
-    for x0, x1 in ((80, cx - rx - 70), (cx + rx + 70, W - 80)):
-        festoon(dp, x0, x1, B1 + 34, 150, s, R)
-        for x in (x0, x1): bow(dp, x, B1 + 30, 1.0, s)
-        # a scattered sprig beneath each swag
-        mx = (x0 + x1) / 2 + 10; my = C0 - 78
-        dp.line([((mx - 70) * s, (my + 30) * s), ((mx + 10) * s, (my + 4) * s), ((mx + 60) * s, (my - 14) * s)], fill=LINE, width=int(2.6 * s), joint='curve')
-        pleaf(dp, mx - 30, my + 16, 205, 50, 15, s); pleaf(dp, mx + 10, my + 4, -40, 44, 13, s); pleaf(dp, mx - 4, my + 8, 140, 40, 12, s)
-        tulip(dp, mx - 70, my + 30, 200, 40, s); rose(dp, mx + 64, my - 16, 28, s, R); floret(dp, mx + 18, my - 30, 12, s); floret(dp, mx - 50, my - 4, 11, s)
-    pv = down(np.asarray(ip, np.float32)); gm = down(np.asarray(ig, np.float32) / 255); bm = down(np.asarray(ib, np.float32) / 255)
-    return porcelain(pv, gm, bm, X, Y, 50 + face, ROI)
+    X, Y = grid(W, H)
+    col = C(GLAZE) * (1 + (f3(X, Y, X * 0, 300, 300, 1, 5 + face, 3)[..., None] - .5) * .025)
+    col = col + C((-6, -3, 2)) * smooth(.4, .8, f3(X, Y, X * 0, 500, 200, 1, 9 + face, 3))[..., None]   # the glaze pools a touch bluer
+    T0, T1 = 64, 470            # the main band (lotus scroll)
+    P0 = 492                    # the lotus-petal band below it
+    im = Image.new('L', (W * SS, H * SS), 0); d = ImageDraw.Draw(im); s = SS
+    # the main band (v2, the user: もっと積極的な絵柄で): a big lotus scroll left white on a deep cobalt ground (the reverse of
+    # the usual — 白抜き, as on the boldest Yuan pieces), blossoms nearly the band's height, broad leaves, the stems as white ribbons
+    im2 = Image.new('L', (W * SS, H * SS), 0); d2 = ImageDraw.Draw(im2)
+    R = np.random.default_rng(10 + face); per = 1024.0; ph0 = face * 256.0; mid = (T0 + T1) / 2; A = (T1 - T0) * .24
+    stem = lambda x: mid + A * math.sin((x + ph0) / per * 2 * math.pi)
+    def ribbon(pts, w_):   # a white stem with a dark outline
+        d2.line(pts, fill=LINE, width=int((w_ + 5) * s), joint='curve'); d2.line(pts, fill=WASH, width=int(w_ * s), joint='curve')
+    ribbon([(x * s, stem(x) * s) for x in np.linspace(-40, W + 40, 600)], 9)
+    blos = []
+    for k in range(-1, 4):
+        for half, sg in ((0, -1), (.5, 1)):
+            x0 = k * per + per * .25 - ph0 + half * per
+            y0 = stem(x0); bx = x0 + per * .2; by = mid - sg * A * .1 + sg * 8
+            br = [(xx * s, (y0 + (by - y0) * math.sin((xx - x0) / (bx - x0) * math.pi / 2) - sg * 34 * math.sin((xx - x0) / (bx - x0) * math.pi)) * s) for xx in np.linspace(x0, bx, 30)]
+            ribbon(br, 6)
+            for t, la, Lk in ((.0, -160 + sg * 30, 1), (.3, 20 - sg * 55, .95), (.44, 200 + sg * 50, 1.1), (.72, -30 + sg * 70, .9), (.9, 160 - sg * 60, .85)):
+                lx = x0 - per * .1 + per * .5 * t; ly = stem(lx)
+                leaf(d2, lx, ly, la + R.uniform(-10, 10), R.uniform(130, 160) * Lk, R.uniform(34, 42) * Lk, s, R.integers(2, 4))
+            tx = x0 + per * .38; ty = stem(tx)
+            d2.line([(tx * s, ty * s), ((tx + 20) * s, (ty + sg * 30) * s)], fill=WASH, width=int(4 * s))
+            spiral(d2, tx + 36, ty + sg * 44, 24, 1.4, math.pi, sg, s, 4, fill=WASH)
+            blos.append((bx, by))
+    for bx, by in blos: lotus(d2, bx, by + 44, 150, s)
+    # clear outside the main band, then the borders
+    d.rectangle([0, 0, W * s, (T0 + 3) * s], fill=0); d.rectangle([0, (T1 - 3) * s, W * s, H * s], fill=0)
+    for y, w_ in [(14, 6), (24, 2.2), (T0 - 10, 2.2), (T0, 5), (T1, 5), (T1 + 10, 2.2), (H - 14, 6), (H - 24, 2.2)]:
+        d.line([(0, y * s), (W * s, y * s)], fill=LINE, width=int(w_ * s))
+    for i in range(int(W / 24) + 1):   # a row of beads (v3: no key fret — the user: 中華系のモチーフは避ける)
+        x = i * 24 + 12; yb = (29 + T0 - 15) / 2; r = 6 if i % 2 else 3.6
+        d.ellipse([(x - r) * s, (yb - r) * s, (x + r) * s, (yb + r) * s], fill=LINE)
+    # 蓮弁: lotus-petal panels at the foot, washed in cobalt, a flame (如意頭) left white in each
+    pw = 2048 / 14; top = T1 + 22; bot = H - 30
+    for i in range(16):
+        cx = (i - .5) * pw + (face * 37) % pw
+        def arch(inset):
+            l, rgt = cx - pw * .45 + inset, cx + pw * .45 - inset; tt = top + inset * 1.1; hh = (bot - tt) * .62
+            return [(rgt * s, bot * s)] + [((cx + (rgt - cx) * math.cos(a)) * s, (tt + hh - hh * math.sin(a) ** .8) * s) for a in np.linspace(0, math.pi, 30)] + [(l * s, bot * s)]
+        A0 = arch(0); d.polygon(A0, fill=LINE); A1 = arch(5); d.polygon(A1, fill=0); A2 = arch(10); d.polygon(A2, fill=WASH); d.line(A2 + [A2[0]], fill=LINE, width=int(2 * s))
+        # the white flame: a ruyi head on a stalk
+        for sg in (-1, 1): spiral(d, cx + sg * 11, top + 42, 11, 1.0, math.pi / 2 - sg * math.pi / 2, sg, s, 5, fill=0)
+        d.polygon([((cx - 8) * s, (top + 50) * s), ((cx + 8) * s, (top + 50) * s), (cx * s, (top + 70) * s)], fill=0)
+        d.line([(cx * s, (top + 60) * s), (cx * s, (bot - 12) * s)], fill=0, width=int(4 * s))
+    pv = down(np.asarray(im, np.float32))
+    om = smooth(170, 250, pv); wm = np.clip(pv / WASH, 0, 1) * (1 - om)
+    mott = f3(X, Y, X * 0, 22, 22, 1, 20 + face, 4)
+    near = blur(om, 4)   # the painter's wash is deeper towards the outline
+    wk = np.clip(wm * (.42 + near * .5 + (mott - .5) * .45), 0, 1)
+    spk = (np.random.default_rng(30 + face).random((H, W)) > .9988).astype(np.float32); spk = np.clip(blur(spk, 1.0) * 8, 0, 1) * smooth(.4, .7, blur(om, 1.5) * 2)
+    ok = np.clip(om * (.82 + (mott - .5) * .35), 0, 1)
+    bleed = np.clip(blur(om, 1.8) - om, 0, 1) * .3   # the cobalt runs a little under the glaze
+    col = mix(col, C(COB_W), np.clip(wk + bleed * .6, 0, 1))
+    col = mix(col, C(COB_D), ok)
+    col = mix(col, C((10, 16, 60)), spk * .7)
+    # the main band: cobalt ground, the scroll white with a pale wash towards its outlines, the outlines a deep blue
+    pv2 = down(np.asarray(im2, np.float32)); o2 = smooth(170, 250, pv2); f2 = np.clip(pv2 / WASH, 0, 1) * (1 - o2)
+    band = smooth(T0 + 2, T0 + 5, Y) * (1 - smooth(T1 - 5, T1 - 2, Y))
+    m2 = f3(X, Y, X * 0, 40, 40, 1, 60 + face, 4); m3 = f3(X, Y, X * 0, 9, 9, 1, 65 + face, 3)
+    ground = mix(C((40, 66, 160)) * np.ones((H, W, 1), np.float32), C((16, 28, 98)), np.clip(.35 + (m2 - .5) * 1.4 + (m3 - .5) * .4, 0, 1))
+    gspk = (np.random.default_rng(70 + face).random((H, W)) > .9975).astype(np.float32); ground = mix(ground, C((8, 12, 52)), np.clip(blur(gspk, 1.2) * 7, 0, 1) * .7)   # heaped specks
+    near2 = blur(o2, 5)
+    white = mix(C(GLAZE) * np.ones((H, W, 1), np.float32), C((150, 172, 222)), np.clip(near2 * .8 + (m3 - .5) * .25, 0, .75))
+    bc = mix(ground, white, f2); bc = mix(bc, C((14, 24, 86)), o2)
+    bc = mix(bc, C((60, 86, 170)), np.clip(blur(o2, 1.4) - o2, 0, 1) * (1 - f2) * .5)
+    col = mix(col, bc, band); ok = np.maximum(ok * (1 - band), (o2 + (1 - f2) * .3) * band)
+    op = f3(X, Y, X * 0, 5, 5, 1, 40 + face, 2)   # the glaze: a soft orange-peel, very glossy
+    return np.clip(col, 0, 255), mmap(np.full((H, W), .05, np.float32), np.zeros((H, W), np.float32), (op - .5) * .25 - ok * .04)
 
 def blue_surf():
     """the top: white porcelain; round the playing field (left plain for the grid) a gilt rim, a cobalt band with a gilt laurel
