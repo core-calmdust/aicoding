@@ -1448,6 +1448,16 @@ async function submitOnline(rec) {
     if (g.kind === 'd' && !rec.late) { const r = await ON.myDaily(g.date, g.d); lastSubmit = r && r.rank; const el = $('#resRank'); if (el && r) el.innerHTML = t('res.rank', { n: `<b>${fmtN(r.rank)}</b>` }); }
   } catch (e) { if (DEBUG) console.warn(e); }
 }
+// the result never scrolls (2026-12-10 ユーザー「スクロールが必要になることがあるのでスクロールしないでいいように」): measured in the sheet's
+// height, the medal / stars and the gaps get smaller step by step (fit1 → fit3) until the whole result fits; again on resize.
+const RFIT = ['fit1', 'fit2', 'fit3'];
+let rfitOn = false;
+function fitResult() {
+  const run = () => { const b = $('#resBody'), m = $('#mRes'); if (!b || !m || !m.classList.contains('on')) return; b.classList.remove(...RFIT); b.scrollTop = 0;
+    for (const k of RFIT) { if (b.scrollHeight <= b.clientHeight + 1) break; b.classList.add(k); } };
+  run(); requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 350); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  if (!rfitOn) { rfitOn = true; const again = () => setTimeout(run, 60); addEventListener('resize', again); if (window.visualViewport) visualViewport.addEventListener('resize', again); }
+}
 function showResult(rec, o) {
   const kind = G.kind;
   let h = '';
@@ -1457,7 +1467,9 @@ function showResult(rec, o) {
   h += `<div class="rscore"><small>${esc(t('res.score'))}</small><span class="sc">+${fmtN(o.earned)}</span><span class="pt">${COIN}+${fmtN(o.earned)}</span>${kind === 'd' && o.earned && rec.bn ? `<small class="rbonus">${FLAME}${esc(t('ec.streakBonus', { n: streakInfo().cur, p: rec.bn }))}</small>` : ''}</div>`;
   if (!rec.m && !rec.h) h += `<div class="rs" style="color:#e8603c;font-weight:700">✨ ${esc(t('res.perfect'))}</div>`;
   if (kind === 'd' && !rec.late && ON && ON.available && DB.prof.name) h += `<div class="rrank" id="resRank">${lastSubmit ? t('res.rank', { n: `<b>${fmtN(lastSubmit)}</b>` }) : esc(t('res.ranking'))}</div>`;
-  if (o.fresh.length) h += `<div class="rnew">${o.fresh.slice(0, 5).map((a, k) => `<div class="na" style="animation-delay:${.3 + k * .12}s">${badge(a.tier, a.icon)}<span><b>${esc(t('res.newach'))} ${esc(a.name)}</b><small>${esc(a.desc)}</small></span></div>`).join('')}</div>`;
+  // new achievements: small chips (the badge and the name; the description on hover / long press) so the buttons stay on screen
+  // (2026-12-10 ユーザー「スクロールしないでいいように」: two or more full rows pushed the buttons below the sheet's bottom)
+  if (o.fresh.length) h += `<div class="rnew">${o.fresh.slice(0, 5).map((a, k) => `<div class="na" style="animation-delay:${.3 + k * .12}s" title="${esc(a.desc)}">${badge(a.tier, a.icon)}<b>${esc(t('res.newach'))} ${esc(a.name)}</b></div>`).join('')}</div>`;
   let next = '';
   if (kind === 'd') {
     const nd = DIFFS.find(d => !(DB.daily[G.date] || {})[d]);
@@ -1481,7 +1493,7 @@ function showResult(rec, o) {
     else if (a === 'gacha') { closeModals(); setTimeout(openGacha, 50); }
     else if (a === 'view') closeModals();
   });
-  openModal('mRes');
+  openModal('mRes'); fitResult();
   if (o.fresh.length) { SFX.ach(); achNew(true); }
 }
 /* share (2026-12-07 ユーザー「共有ボタンが欲しい」、すうじループと同じ形): the line stays the one this game always shared, and now goes

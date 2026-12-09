@@ -3079,3 +3079,12 @@ html body .zkx .hsk-pick .hsk-nm{font-family:'DotGothic16','Jost',sans-serif}
   html body .modal.axm .mclose{width:48px!important;height:48px!important;margin:0!important;border-style:solid!important;border-width:0!important;border-image:var(--bx-solid) 4 fill / 12px / 0 stretch!important;filter:drop-shadow(0 4px 6px rgba(0,30,60,.25))}
 }
 @media (min-width:900px){html body .modal.axm .axbody{margin-bottom:14px}}
+
+/* the clear card never scrolls (app.js fitClear, 2026-12-10): compact steps, added one by one only while the card still does not fit */
+.clearov .cbox.fit1 .cscene{width:192px!important;height:96px!important;margin-bottom:var(--sp-1)}
+.clearov .cbox.fit1 .cswash{display:none}
+.clearov .cbox.fit1 .cstars{margin:4px 0}
+.clearov .cbox.fit2 .cscene{display:none}
+.clearov .cbox.fit3{padding-top:8px}
+.clearov .cbox.fit3 .cstars{font-size:26px;margin:0 0 2px}
+.clearov .cbox.fit3 .ccoin{margin-top:4px;padding-block:4px}.clearov .cbox.fit3 .cact{margin-top:6px}

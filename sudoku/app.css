@@ -569,11 +569,17 @@ body.night .rscore .pt{background:linear-gradient(135deg,#4a3b2a,#4a2a46);color:
 .rscore .pt svg{width:18px;height:18px}
 .rscore small{display:block;width:100%;font-size:11.5px;color:var(--ink2);font-weight:700}
 .ract{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
-.rnew{margin-top:14px;display:flex;flex-direction:column;gap:6px}
-.rnew .na{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,color-mix(in srgb,#ffd36b 25%,var(--sheet)),var(--sheet));border-radius:14px;padding:8px 12px;text-align:start;animation:pop .4s both}
-.rnew .na svg{width:38px;height:38px;flex:none}
-.rnew .na b{font-size:13px;display:block}
-.rnew .na small{display:block;font-size:11px;color:var(--ink2)}
+.rnew{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.rnew .na{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:color-mix(in srgb,#ffd36b 25%,var(--sheet));border-radius:999px;padding:3px 12px 3px 4px;animation:pop .4s both}
+.rnew .na svg{width:28px;height:28px;flex:none}
+.rnew .na b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* the result fits without a scroll (app.js fitResult): steps added only while it still does not fit */
+.result.fit1 .rm{width:96px;height:96px}.result.fit1 h3{font-size:21px;margin-top:4px}.result.fit1 .rstars{margin:4px 0}.result.fit1 .rstars svg{width:38px;height:38px}
+.result.fit1 .rgrid{margin:10px 0}.result.fit1 .rgrid div{padding:6px 4px}.result.fit1 .rnew{margin-top:8px}
+.result.fit2 .rm{width:72px;height:72px}.result.fit2 .rstars svg{width:32px;height:32px}.result.fit2 .rscore{margin:0 0 6px}.result.fit2 .rscore .sc{font-size:23px}
+.result.fit2 .rgrid{margin:8px 0}.result.fit2 .rgrid b{font-size:18px}.result.fit2 .rrank{margin-top:4px}.result.fit2 .ract{margin-top:4px}.result.fit2 .ract[style]{margin-top:8px!important}
+.result.fit3{padding-top:12px!important;padding-bottom:12px}.result.fit3 .rm{width:56px;height:56px}.result.fit3 h3{font-size:19px;margin-top:2px}.result.fit3 .rstars svg{width:28px;height:28px}
+.result.fit3 .rgrid{gap:6px;margin:6px 0}.result.fit3 .rnew .na svg{width:24px;height:24px}
 .rrank{margin-top:10px;font-size:13px;color:var(--ink2);font-weight:700}
 .rrank b{font-family:var(--num);color:var(--acc);font-size:18px}
 /* help & rules */

@@ -749,7 +749,6 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .ppal i{width:34px;height:12px;border-radius:999px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .ppal .ppar{margin-inline-start:3px;padding-inline-start:8px;border-inline-start:1px solid color-mix(in srgb,var(--mute) 35%,transparent);color:#c98a00;font-family:'Jost',sans-serif;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s,opacity .3s}
 .ppal .ppar.over{color:var(--mute);opacity:.6;text-decoration:line-through}
-.cpar.late b{color:var(--mute);text-decoration:line-through}
 .ppal.in{animation:palIn .6s cubic-bezier(.2,1.4,.4,1) .15s both}
 @keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.9)}to{opacity:1;transform:none}}
 /* header = まいにち数独 (2026-12-02 ユーザー「上のヘッダもまいにち数独とかと同じサイズ感に」; replaces the two-row header of #4476):
@@ -790,7 +789,46 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
   .ccoin{margin-top:6px;padding:6px 10px}.ccoin .coinpill{display:none}
   .cact{margin-top:10px}.cnote,.cgain{margin-top:4px}
 }
-@media (max-height:600px){.cswash{display:none}.cline.sub{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
+@media (max-height:600px){.cswash{display:none}.ctitle{font-size:26px}.cstars{font-size:28px}}
+/* the time and the best on one row, the ★ goals as two chips (the one won lit, the others dim; 2026-12-10 ユーザーのスクショ:
+   the old 「★★★ ≤ 6 · ★★ ≤ 8」 was struck through and broke mid-label beside its label). Each part keeps to one line; a part that
+   does not fit moves to the next line whole. */
+.csub{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px;margin-top:4px;color:var(--mute);font-size:14px}
+.csub>span{display:inline-flex;align-items:baseline;gap:7px;white-space:nowrap}
+.csub b{font-family:'Jost',sans-serif;font-size:17px;font-variant-numeric:tabular-nums}
+.cpar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;margin-top:8px;color:var(--mute);font-size:13px}
+.cpar>small{font-size:inherit;white-space:nowrap}
+.cgos{display:inline-flex;gap:6px;white-space:nowrap}
+.cgo{font-family:'Jost',sans-serif;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--mute) 12%,transparent);opacity:.65}
+.cgo.on{opacity:1;color:#a8700a;background:color-mix(in srgb,#f6c443 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#f3ad1b 45%,transparent)}
+body[data-theme=night] .cgo.on{color:#ffd36b}
+/* the card never scrolls (app.js fitClear): compact steps, added one by one only while the card still does not fit */
+.cbox.fit1{padding-top:12px;padding-bottom:12px}
+.cbox.fit1 .ctitle{font-size:30px}.cbox.fit1 .ctitle.long{font-size:clamp(18px,5.6vw,22px)}
+.cbox.fit1 .cswash{height:12px;margin-top:0}
+.cbox.fit1 .cstars{font-size:32px;margin:4px 0 6px}
+.cbox.fit1 .cline b{font-size:22px}
+.cbox.fit1 .csub{margin-top:2px}
+.cbox.fit1 .ccoin{margin-top:6px;padding:5px 10px}.cbox.fit1 .ccoin .coinpill{display:none}
+.cbox.fit1 .cgain,.cbox.fit1 .cnote{margin-top:3px}
+.cbox.fit1 .cpar{margin-top:5px}
+.cbox.fit1 .cshr{margin-top:8px}
+.cbox.fit1 .cact{margin-top:8px}
+.cbox.fit2 .cswash{display:none}
+.cbox.fit2 .ctitle{font-size:26px}
+.cbox.fit2 .cstars{font-size:28px;margin:2px 0 4px}
+.cbox.fit2 .csub{font-size:13px}.cbox.fit2 .csub b{font-size:15px}
+.cbox.fit2 .cshr{margin-top:6px}.cbox.fit2 .cact{margin-top:6px;gap:6px}
+.cbox.fit2 .clv{margin:2px auto}
+.cbox.fit3{padding-top:8px;padding-bottom:10px}
+.cbox.fit3 .ctitle{font-size:22px}
+.cbox.fit3 .cstars{font-size:24px;margin:0 0 2px}
+.cbox.fit3 .cline b{font-size:19px}
+.cbox.fit3 .ccoin>b{font-size:16px}
+.cbox.fit3 .cact .btn,.cbox.fit3 .cshr .btn{min-height:44px;padding-block:6px}
+.cbox.fit4{padding-top:6px;padding-bottom:8px}.cbox.fit4 .ctitle{font-size:20px;line-height:1}.cbox.fit4 .cstars{font-size:20px}
+.cbox.fit4 .cline{line-height:1.15}.cbox.fit4 .cline b{font-size:17px}.cbox.fit4 .ccoin{margin-top:3px;padding:3px 10px}.cbox.fit4 .cgain{margin-top:0;line-height:1.25}
+.cbox.fit4 .cpar{margin-top:3px;gap:2px 6px}.cbox.fit4 .cgo{padding-block:1px}.cbox.fit4 .cshr,.cbox.fit4 .cact{margin-top:5px}
 /* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
 @media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
 /* one gacha for characters and skins (2026-12-02): a skin's card */
