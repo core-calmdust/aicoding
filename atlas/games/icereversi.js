@@ -1058,6 +1058,15 @@
       if (!hand) newHand(G.turn); setColour(hand, G.turn); const [sx, sy] = E.startOf(g, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
     }
     function showPow(e, A) { if (!A) { powEl.hidden = true; return; } powEl.hidden = false; powEl.textContent = it('pr.power') + ' ' + Math.round(A.p * 100) + '%'; powEl.style.left = e.clientX + 'px'; powEl.style.top = e.clientY + 'px'; }
+    // where a press takes the disc in hand: on the water round the board (BAND) and — for a finger — its outer cells (EDGE_IN)
+    function rimOf(x, y, touch) {
+      let rim = rimAt(x, y);
+      if (!rim && touch) { const o = [-y, x - N, y - N, -x], s = o.indexOf(Math.max(...o)); if (o[s] > -EDGE_IN) rim = { s, t: s === 0 || s === 2 ? x : y, out: 0 }; }
+      return rim && rim.out <= BAND ? rim : null;
+    }
+    // (2026-12-09 ユーザー「スマホ：引っ張らない部分をスライドで上下左右にも移動できるように」) a finger that slides anywhere the flick
+    // would not start moves the view (Table3D's pan): off the rim, or while it is not your turn to flick
+    T3.panGate = e => { if (stopped || e.pointerType === 'mouse') return false; if (!canAim() || phase !== 'place') return true; const c = toCell(e); return !c || !rimOf(c[0], c[1], true); };
     function down(e) {
       if (e.pointerType !== 'mouse' && (fingers > 1 || drag)) { if (drag) cancel({ pointerId: drag.id }); return; }   // (a pinch)
       if (phase === 'anim' && !stopped) { speedUp = 3; return; }
@@ -1068,10 +1077,8 @@
       // (2026-12-09 ユーザー「スマホ：盤の周辺部以外にも反応があるようで、ピンチインしたりする時に石が出てきたりしてバグっぽい…外周部近くで
       // 引っ張った時以外は打つアクションが出ないように」): a touch flicks only from near the rim — on the water round the board or on
       // its outer cells (EDGE_IN) — and a second finger (a pinch) drops the flick; elsewhere the touch is the camera's
-      const touch = e.pointerType !== 'mouse';
-      let rim = rimAt(x, y);
-      if (!rim && touch) { const o = [-y, x - N, y - N, -x], s = o.indexOf(Math.max(...o)); if (o[s] > -EDGE_IN) rim = { s, t: s === 0 || s === 2 ? x : y, out: 0 }; }
-      if (rim && rim.out <= BAND) { setGhost({ s: rim.s, t: clampT(rim.t) }); mode = 'slide'; }
+      const touch = e.pointerType !== 'mouse', rim = rimOf(x, y, touch);
+      if (rim) { setGhost({ s: rim.s, t: clampT(rim.t) }); mode = 'slide'; }
       else if (touch) return;
       else { mode = 'free'; anchor = [x, y]; setGhost(null); }
       e.preventDefault(); e.stopPropagation();
@@ -1241,7 +1248,7 @@
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); snowOff(); if (windEl) windEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
-        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
+        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
       _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
