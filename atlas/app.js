@@ -2014,8 +2014,10 @@
   const olbSz = (id, v) => window.OLBoard ? OLBoard.size(id, v) : null;
   function olbLens(g, ad) {
     const V = OLBoard.V(g.id), one = V.length < 2;
-    return V.map(v => { const z = olbSz(g.id, v), c = OLBoard.tc(g.id, v) || {}, tc = tcName({ main: (c.main || 0) / 1000, inc: (c.inc || 0) / 1000, byo: (c.byo || 0) / 1000 });
-      const nm = one || z == null ? '' : ad.sizeName ? ad.sizeName(z, lang) : z + '×' + z; return nm ? [v, nm, tc] : [v, tc]; });
+    const dly = (OLBoard.games[g.id] || {}).dly, R = ad.rule && ad.rule.name && ad.rule.sizes ? ad.rule : null;   // (dly: free seconds per move — mancala; rule: the size code says the rule too)
+    return V.map(v => { const z = olbSz(g.id, v), c = OLBoard.tc(g.id, v) || {}, tc = tcName(dly ? { main: (c.main || 0) / 1000, dly: dly / 1000 } : { main: (c.main || 0) / 1000, inc: (c.inc || 0) / 1000, byo: (c.byo || 0) / 1000 });
+      const rl = R && z != null ? R.list.find(r => R.sizes(r).includes(z)) : null;
+      const nm = one || z == null ? '' : (rl ? R.name(rl, lang) + ' · ' : '') + (ad.sizeName ? ad.sizeName(z, lang) : z + '×' + z); return nm ? [v, nm, tc] : [v, tc]; });
   }
   const olbLabel = (g, ad) => OLBoard.V(g.id).length < 2 || !ad.sizes ? t('tc.h') : (KF_IDS[g.id] || ad.kindFirst ? KIND[lang] || KIND.en : ad.sizeLabel ? ad.sizeLabel(lang) : KIND[lang] || KIND.en);
   // the lobby (atlas/online3d.js) over the card; a matched game starts on the table (startPlay with olMatch)
@@ -2104,7 +2106,7 @@
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { mancala: 1, dots: 1, hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
@@ -2492,6 +2494,8 @@
   function olbCheck(m) {
     const g = m.g; if (!g || g.status === 'play' || !olbEnd) return;
     const R = m.result(); if (!R) return;
+    if (g.status === 'over' && !olbBoard && !m.bWait) { m.bWait = setTimeout(() => { if (olbCur !== m) return; olbBoard = olbBoard || {}; olbCheck(m); }, 3500); return; }   // (ended on the board: the table's own result text (go: the count) comes a moment later)
+    if (g.status === 'over' && !olbBoard) return;
     const f = olbEnd; olbEnd = null;
     const why = R.why, k = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
     const b = olbBoard || {}, rt = m.finish();

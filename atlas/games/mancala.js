@@ -263,6 +263,8 @@
     const TOP = G.TOP, level = Math.max(1, Math.min(11, +ctx.level || 5)), SEEDS = seedsOf(+ctx.size || 4);
     let RULES = PZ && PZ.spec ? PZ.spec.rules || 'kalah' : ruleOfSize(+ctx.size || 4);
     const pvp = !PZ && ctx.mode === 'pvp', human = PZ ? 0 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ai = 1 - human;
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false, olN = 0;
     const pname = s => s ? t('bv.second') : t('bv.first');
 
     /* ---------- the portal's phone-landscape layout (#bv.pland, app.js LAND 'bar'): the full game's landscape page —
@@ -318,18 +320,19 @@
     /* ---------- the game ---------- */
     function hud(m) {
       if (m !== undefined) msg = m;
-      const pill = c => `<span class="hs ${side === c && !over ? 'on' : ''}"><i class="dk ${c ? 'w' : 'b'}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${b[c ? 13 : 6]}</b></span>`;
+      const pill = c => `<span class="hs ${side === c && !over ? 'on' : ''}"><i class="dk ${c ? 'w' : 'b'}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${b[c ? 13 : 6]}</b></span>`;
       ctx.hud(`${pill(0)}<span class="hm">${msg || ''}</span>${pill(1)}`);
       // the landscape layout's names and message (the full game's store labels: "AI 中級+ · 後手", "あなた · 先手")
       ov.querySelectorAll('.mcl-n').forEach(e => {
         const c = +e.dataset.s, me = pvp ? side === c && !over : c === human;
-        e.textContent = pvp ? pname(c) : (c === human ? L.you : `${L.ai} ${(LV[lang] || LV.en)[lvOld(level)]}`) + ' · ' + pname(c);
+        e.textContent = pvp ? pname(c) : (c === human ? L.you : OL ? OL.names[c] : `${L.ai} ${(LV[lang] || LV.en)[lvOld(level)]}`) + ' · ' + pname(c);
         e.classList.toggle('me', me);
       });
       ov.querySelector('.mcl-m').textContent = msg || '';
     }
     function turnMsg() { return pvp ? X.turn.replace('{p}', pname(side)) : side === human ? L.turn : L.think; }
     async function play(k, mover, after) {   // mover sows pit k (0..5 from its first pit); after: instead of the next turn (puzzles / lessons)
+      if (OL && !olIn && mover === human) OL.send(olN, k); olIn = false; olN++;
       if (!PZ && (pvp || mover === human)) hist.push({ b: Int8Array.from(b), side });   // 待った: back to before this move
       hideHint(); busy = true; hover = -1; showGlows(); ply++;
       const tr = MancalaEngine.trace(b, mover, k, RULES);
@@ -346,7 +349,20 @@
     function next() {
       if (stopped || over) return;
       msg = turnMsg(); hud(); showGlows(); onTurn();
-      if (!pvp && side === ai) aiMove();
+      if (!pvp && side === ai) { if (OL) olWait(); else aiMove(); }
+    }
+    /* ---------- online: the opponent's sowing from the record; a game picked up again: its moves at once ---------- */
+    function olWait() {
+      busy = true; showGlows(); hud(t('p.oppTurn')); const n = olN;
+      OL.next(n).then(k => {
+        if (stopped || over || olN !== n || k == null) return;
+        if (!legalNow().includes(k)) { if (OL.onResync) OL.onResync(); return; }
+        olIn = true; play(k, ai);
+      });
+    }
+    function olLoad() {
+      for (const k of OL.moves()) { const tr = MancalaEngine.trace(b, side, k, RULES); b = Int8Array.from(tr.board); olN++; if (tr.over) break; side = tr.next; }
+      rebuild(); for (let i = 0; i < 14; i++) setCount(i, b[i]);
     }
     function aiMove() {
       busy = true; showGlows();
@@ -386,9 +402,9 @@
     const onPcs = e => { if (!stopped && e.detail && e.detail.id === 'mancala' && !busy) { rebuild(); showGlows(); } };   // (the board view's 駒 row during a game: the seeds change set)
     addEventListener('atlas-pieces', onPcs);
     rebuild(); hud(''); frame();
-    loadEngine().then(() => { if (stopped) return; if (PZ) return pzLoad(PZ.spec, 1, { lock: PZ.lock }); setTimeout(next, 500); }).catch(() => hud('—'));
+    loadEngine().then(() => { if (stopped) return; if (PZ) return pzLoad(PZ.spec, 1, { lock: PZ.lock }); if (OL) olLoad(); setTimeout(next, 500); }).catch(() => hud('—'));
     // test hooks (Playwright): a hollow's screen position, the state
-    window.Atlas3D.mancala._dbg = { at: i => { const [x, z] = hollow(i); return T3.project(x, z, TOP); }, state: () => ({ b: Array.from(b), side, over, busy, human, pvp, hint: hintPit, hist: hist.length, gems: slots.map(l => l.length), labels: labels.map(l => l.n) }) };
+    window.Atlas3D.mancala._dbg = { olLegal: () => legalNow(), olCommit: k => { if (OL && !busy && !over && side === human) play(k, human); }, at: i => { const [x, z] = hollow(i); return T3.project(x, z, TOP); }, state: () => ({ moves: olN, b: Array.from(b), side, over, busy, human, pvp, hint: hintPit, hist: hist.length, gems: slots.map(l => l.length), labels: labels.map(l => l.n) }) };
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-16): a position from the puzzles / lessons; the caller judges each move
        (ctx.pz.moved(k, info)) and plays the replies (api.pz.play). Marks: rings round pits ({ at: slot, cls: ok · ng · hl · cap · target })
@@ -473,6 +489,7 @@
       canResign: () => !over,
       resign() { if (!over) finish(pvp ? side : human, 'resign'); },
       timeout(s) { if (!over) finish(s, 'time'); },
+      stopInput() { over = true; busy = false; tok++; hideHint(); showGlows(); hud(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; tok++; K.stop(); ov.remove(); clearInterval(plIv); removeEventListener('atlasland', onPL); removeEventListener('resize', onPL);
         ctx.el.removeEventListener('click', onClick); ctx.el.removeEventListener('pointermove', onMove); ctx.el.style.cursor = ''; removeEventListener('atlas-pieces', onPcs);
@@ -500,6 +517,6 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.mancala = { kindFirst: true, kit, levels: 11, reward: 10, land: 'bar', sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'bg', sizes: [].concat(...RIDS.map(r => RSZ[r])), size0: codeOf('kalah', 4), rule, optInfo,
+  window.Atlas3D.mancala = { online: { lazy: 'olboard', board: true }, kindFirst: true, kit, levels: 11, reward: 10, land: 'bar', sides: true, modes: ['ai', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'bg', sizes: [].concat(...RIDS.map(r => RSZ[r])), size0: codeOf('kalah', 4), rule, optInfo,
     sizeLabel: l => SEEDS_L[l] || SEEDS_L.en, sizeName: (z, l) => (SEEDS_N[l] || SEEDS_N.en).replace('{n}', seedsOf(z)), levelInfo, start };   // table: start() plays on the chabudai itself
 })();

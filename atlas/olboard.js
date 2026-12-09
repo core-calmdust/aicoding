@@ -35,6 +35,10 @@
     janggi: { mod: 'JanggiOnline', pre: ['../janggi/engine.js?v=7', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=2ro', repG: true, V: ['standard'], tc: { standard: T(600000, 5000) } },
     tafl: { mod: 'TaflOnline', pre: ['../tafl/engine.js?v=nn2sr-lv25-zf1'], cfg: 'firebase-config.js?v=3', js: 'online.js?v=stale2twpfas1tqsh1', V: ['copenhagen', 'fetlar', 'tawlbwrdd', 'tablut', 'brandubh', 'ardri'], tc: { copenhagen: T(600000, 5000), fetlar: T(600000, 5000), tawlbwrdd: T(600000, 5000), tablut: T(420000, 4000), brandubh: T(300000, 3000), ardri: T(300000, 3000) }, size: { copenhagen: 11, fetlar: 111, tawlbwrdd: 112, tablut: 9, brandubh: 7, ardri: 71 } },
     hex: { mod: 'HexOnline', pre: ['../hex/engine.js?v=4-pro1-mt1', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', repG: true, V: ['s11', 's9', 's13'], tc: { s9: T(180000, 3000), s11: T(300000, 5000), s13: T(420000, 5000) }, size: { s11: 11, s9: 9, s13: 13 } },
+    connect4: { mod: 'C4Online', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', V: ['std'], tc: { std: T(120000, 3000) } },
+    go: { mod: 'GoOnline', pre: ['../go/rules.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', rp: true, V: ['9', '13', '19'], tc: { 9: T(300000, 5000), 13: T(600000, 10000), 19: T(1200000, 15000) }, size: { 9: 9, 13: 13, 19: 19 } },
+    dots: { mod: 'DotsOnline', pre: ['../dots/engine.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', shim: 'n', V: ['4', '3', '5'], tc: { 3: T(60000, 3000), 4: T(120000, 3000), 5: T(180000, 3000) }, size: { 3: 3, 4: 4, 5: 5 } },
+    mancala: { mod: 'MancalaOnline', pre: ['../mancala/engine.js?v=20261114p1'], cfg: 'firebase-config.js?v=ac2sh1', js: 'online.js?v=stale2pfas1tqsh1', dly: 5000, V: ['kalah4', 'kalah6', 'basic4', 'basic6', 'easy4', 'easy6', 'sunka4', 'sunka6'], tc: { kalah4: T(180000, 0), kalah6: T(300000, 0), basic4: T(180000, 0), basic6: T(300000, 0), easy4: T(180000, 0), easy6: T(300000, 0), sunka4: T(180000, 0), sunka6: T(300000, 0) }, size: { kalah4: 304, kalah6: 306, basic4: 204, basic6: 206, easy4: 104, easy6: 106, sunka4: 404, sunka6: 406 } },
     morris: { mod: 'MorrisOnline', pre: ['../morris/engine.js?v=20261114eg-zf1'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['nine', 'twelve', 'six'], tc: { nine: T(300000, 5000), twelve: T(360000, 5000), six: T(180000, 3000) }, size: { nine: 9, twelve: 12, six: 6 } },
   };
   Object.keys(G).forEach(id => { const g = G[id]; g.def = g.def || g.V[0]; });
@@ -65,8 +69,30 @@
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);
-    return MODS[id] = M;
+    return MODS[id] = S.shim ? SHIM[S.shim](M) : M;
   }
+  // an older online.js (dots): the board size n instead of the variant v, replay(n, s) → { edges, turn 0 / 1, scores } — seen here
+  // through the same calls as the others (v = String(n), moves = the edges, turn 1 / 2)
+  const SHIM = {
+    n(M) {
+      const V = x => (x && x.n != null && x.v == null ? Object.assign({}, x, { v: String(x.n) }) : x);
+      const W = Object.create(M);
+      Object.assign(W, {
+        replay(v, s) { const r = M.replay(+v, s); return { ok: r.ok, moves: r.edges, turn: r.turn + 1, over: r.over, win: r.over && M.winOf ? M.winOf(r.scores) : undefined, scores: r.scores }; },
+        tcOf: g => M.tcOf(g),
+        sideNo: (g, u) => (g.b === u ? 1 : g.w === u ? 2 : 0),
+        winnerOf: g => (!g || g.status === 'play' ? null : g.status === 'resign' || g.status === 'timeout' || g.status === 'abandon' ? (g.loser === g.b ? 2 : 1) : typeof g.win === 'number' ? g.win : 0),
+        enterLobby: o => M.enterLobby(Object.assign({}, o, { n: +o.v })),
+        createRoom: o => M.createRoom(Object.assign({}, o, { n: +o.v })),
+        watchRooms: cb => M.watchRooms(L => cb((L || []).map(V))),
+        onRoom: f => M.onRoom((ev, r, x) => f(ev, V(r), x)),
+        watchGame: (gid, cb) => M.watchGame(gid, g => cb(V(g))),
+        getGame: gid => M.getGame(gid).then(V),
+      });
+      Object.defineProperty(W, 'room', { get: () => V(M.room) });
+      return W;
+    },
+  };
   // the default Firebase app is another project's (a game opened before in this page): open this game's lobby after a reload
   function needReload(c) {
     if (MOCK || !window.firebase || !firebase.apps) return false;
@@ -132,10 +158,10 @@
   // ---------------------------------------------------------------- one game on the table
   function match(N, gid, g0) {
     const M = N.mod, uid = M.uid, S = G[N.game];
-    let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '';
+    let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '', own;
     const me = g0.b === uid ? 0 : 1, opp = me === 0 ? g0.w : g0.b;
     const fns = new Set(), waits = new Set();
-    const rep = () => { try { return S.repG ? M.replay(g, g.moves || '') : M.replay(g.v, g.moves || ''); } catch (e) { console.warn(e); return { ok: false, moves: [], turn: 0, over: false }; } };
+    const rep = () => { try { return S.rp ? M.rp(g) : S.repG ? M.replay(g, g.moves || '') : M.replay(g.v, g.moves || ''); } catch (e) { console.warn(e); return { ok: false, moves: [], turn: 0, over: false }; } };
     const tcOf = () => M.tcOf ? M.tcOf(g) : S.tc[g.v] || S.tc[S.def];
     const sideKey = n => n === 1 ? 'b' : 'w';
     const mainOf = k => { const v = g['m' + k]; return typeof v === 'number' ? Math.max(0, v) : tcOf().main; };
@@ -149,7 +175,7 @@
       clocks() {
         if (!g) return [0, 0];
         const r = ['b', 'w'].map(mainOf), tm = m.toMove();
-        if (tm >= 0) r[tm] = Math.max(0, r[tm] - Math.max(0, M.now() - (g.t || 0)));
+        if (tm >= 0) r[tm] = Math.max(0, r[tm] - Math.max(0, M.now() - (g.t || 0) - (S.dly || 0)));   // (dly: the free seconds of every move, mancala)
         if (g.status === 'timeout') r[g.loser === g.b ? 0 : 1] = 0;
         return r;
       },
@@ -170,6 +196,8 @@
         catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
       },
       resign: () => M.resign(gid).catch(e => console.warn(e)),
+      // go: both passed — my own count settles the record (status 'over', why 'score'); the rating uses my count (secure: both must agree)
+      settle(diff, dead) { if (!M.settleScore || !g || g.status !== 'play') return; own = diff === 0 ? .5 : (diff > 0) === (me === 0) ? 1 : 0; M.settleScore(gid, m.moves().length, diff, M.encList ? M.encList(dead) : '').catch(e => console.warn(e)); },
       on(f) { fns.add(f); return () => fns.delete(f); },
       onResync: null,
       winner: () => M.winnerOf(g),
@@ -178,7 +206,7 @@
       async finish() {
         N.live.set(null);
         const r = m.result();
-        try { const x = await M.applyResult(gid, g, r ? r.s : 0); N.cacheRt(); return x; }
+        try { const x = await M.applyResult(gid, g, own !== undefined && g.status === 'over' ? own : r ? r.s : 0); N.cacheRt(); return x; }
         catch (e) { console.warn(e); return { rated: false, note: 'pending' }; }
         finally { if (M.setPresence) M.setPresence('idle').catch(() => {}); }
       },
@@ -201,7 +229,7 @@
       if (r.turn !== 2 - me) return;
       const now = Date.now(); if (now - lastClaim < 2500) return;
       const el = M.now() - (g.t || 0), tc = tcOf();
-      if (el >= mainOf(sideKey(r.turn)) + (tc.byo || 0) + (M.GRACE || 3000)) { lastClaim = now; M.claimTimeout(gid, opp).catch(() => {}); }
+      if (el >= mainOf(sideKey(r.turn)) + (tc.byo || 0) + (S.dly || 0) + (M.GRACE || 3000)) { lastClaim = now; M.claimTimeout(gid, opp).catch(() => {}); }
       else if (M.claimAbandon && el >= (M.ABANDON_MS || 45000)) { lastClaim = now; M.claimAbandon(gid, opp).catch(() => {}); }
     }, 1000);
     return m;

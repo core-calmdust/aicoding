@@ -526,6 +526,9 @@ GAMES に追加（store 含む）→ i18n.js に hist.<id>（歴史・雑学、1
 - `atlas/olboard.js`（lazy グループ `olboard`）が、各ゲームのフル機能版のオンライン（`<game>/firebase-config.js`・`shared/onlinesec.js`・`<game>/online.js`）をそのまま読み込む。DB・自動マッチ・レート・部屋は2Dと共通で、3Dの人と2Dの人が対戦できる。
 - Online3D のロビーをそのまま使う（`net()` が OLBoard に任せる）。種目×持ち時間は `[v, 種目名, 持ち時間]` の3つ組でグリッド表示。
 - アダプタは `online: { lazy: 'olboard', board: true }` を出し、`ctx.online`（side・names・moves()・send(n, m)・next(n)・resign・on）で指す。相手の手番は `p.oppTurn`。投了・持ち時間（TB の外部時計 `sess.olClock`）・切断の判定と結果カードは app.js（olbWire・olbCheck）。
-- 対応済み（15作）：アマゾンズ・コナネ・ウゴルキ・アゴン・ラトルンクリ・キツネとガチョウ・チェッカー・ブレイクスルー・UTTT・ファノロナ・シャンチー・チャンギ・タフル・ヘックス・ナインメンズモリス。新しく足すときは olboard.js の G 表（モジュール名・エンジンの事前読込・online.js の ?v=・種目→盤サイズ）とアダプタの OL 対応。
+- 対応済み（19作）：アマゾンズ・コナネ・ウゴルキ・アゴン・ラトルンクリ・キツネとガチョウ・チェッカー・ブレイクスルー・UTTT・ファノロナ・シャンチー・チャンギ・タフル・ヘックス・ナインメンズモリス・四目並べ・囲碁・ドット・マンカラ。
+  - 囲碁：レート戦（日本ルール・コミ6.5・置石なし）。2回パスで3D側も地を数え `m.settle(diff, dead)`（online.js settleScore）。部屋の設定 `o` がある部屋は一覧に出さない（フル機能で遊ぶ）。
+  - ドット：古い online.js（v でなく盤の n、replay(n, s)）は olboard.js の SHIM.n で同じ呼び方にそろえる。
+  - マンカラ：1手ごとの無料時間 `dly`（5秒）を時計と時間切れの判定に入れる。種目は「ルール・粒数」。新しく足すときは olboard.js の G 表（モジュール名・エンジンの事前読込・online.js の ?v=・種目→盤サイズ）とアダプタの OL 対応。
 - フル機能のカードで「オンライン」を選んで「フル機能で遊ぶ」と、2D版の skin の start('online') が `olStartSearch()` を呼び、相手さがしから始まる。
 - 試験：`?mock=1` で localStorage のDBを2つのタブで共有し、3Dのロビーと2Dのページを対戦させる。
