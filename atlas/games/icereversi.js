@@ -89,11 +89,30 @@
   };
   const evx = (l, k, o) => { let v = (EVX[l] || EVX.en)[k]; if (v == null) v = EVX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
   const dtArgs = () => { const B = (window.ICE && ICE.DT_BONUS) || [0, 0, 5, 10, 15]; return { a: B[2], b: B[3], c: B[Math.min(4, B.length - 1)] }; };
-  const EV_OF = ['', '', '', 'dt', 'crack', 'wind'];   // 種目 (size) → the engine's event
-  const SIZES = [0, 1, 2, 3, 4, 5];
+  // 特別な石 (種目 6, engine ev 'sp'; 2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): the names, the lines
+  const SPX = {
+    ja: { ev6: '特別な石', d6: '1人2回まで、はじく前に特別な石を選べる。重い石・氷の石・爆ぜる石・磁石の石・影の石。的は標準と同じ', sel: '特別な石', no: 'ふつう', left: 'のこり{n}', heavy: '重い石', ice: '氷の石', burst: '爆ぜる石', mag: '磁石の石', ghost: '影の石', dheavy: '3倍重い。並んだ石もまとめて押しのけ、自分はあまり曲がらない', dice: 'とてもよく滑る。軽く引くだけで遠くまで届く', dburst: '止まったとき爆ぜて、まわりの石をはね飛ばす', dmag: '止まったとき、まわりの石を引き寄せてくっつける', dghost: '滑っている間は石をすり抜ける。止まった所で石になる', used: '{c}の{k}！' },
+    en: { ev6: 'Special Stones', d6: 'Twice a game each, pick a special stone before you flick: Heavy, Ice, Burst, Magnet or Shadow. The house as in Standard', sel: 'Special stone', no: 'Normal', left: '{n} left', heavy: 'Heavy', ice: 'Ice', burst: 'Burst', mag: 'Magnet', ghost: 'Shadow', dheavy: 'Three times as heavy: shoves a whole row aside and hardly turns', dice: 'Slides and slides: a light pull goes a long way', dburst: 'Bursts when it stops, flinging the discs around it outward', dmag: 'When it stops, pulls the discs around it in against it', dghost: 'Passes through every disc while it slides; becomes a disc where it stops', used: '{c}: {k}!' },
+    zh: { ev6: '特殊石', d6: '每人2次，弹出前可选特殊石：重石、冰石、爆石、磁石、影石。靶与标准相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：连成一排的子也能一起推开，自己几乎不偏', dice: '非常滑：轻轻一拉就能滑很远', dburst: '停下时爆开，把周围的子弹飞', dmag: '停下时把周围的子吸过来贴住', dghost: '滑行时穿过所有棋子，停下的地方变成棋子', used: '{c}的{k}！' },
+    'zh-TW': { ev6: '特殊石', d6: '每人2次，彈出前可選特殊石：重石、冰石、爆石、磁石、影石。靶與標準相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：連成一排的子也能一起推開，自己幾乎不偏', dice: '非常滑：輕輕一拉就能滑很遠', dburst: '停下時爆開，把周圍的子彈飛', dmag: '停下時把周圍的子吸過來貼住', dghost: '滑行時穿過所有棋子，停下的地方變成棋子', used: '{c}的{k}！' },
+    ko: { ev6: '특별한 돌', d6: '한 사람당 2번, 튕기기 전에 특별한 돌을 고를 수 있어요: 무거운 돌·얼음 돌·터지는 돌·자석 돌·그림자 돌. 하우스는 표준과 같음', sel: '특별한 돌', no: '보통', left: '남은 {n}', heavy: '무거운 돌', ice: '얼음 돌', burst: '터지는 돌', mag: '자석 돌', ghost: '그림자 돌', dheavy: '3배 무거움. 줄지은 돌도 한꺼번에 밀어내고 잘 휘지 않음', dice: '아주 잘 미끄러짐. 살짝 당겨도 멀리 감', dburst: '멈추면 터져서 주변 돌을 튕겨 냄', dmag: '멈추면 주변 돌을 끌어당겨 붙임', dghost: '미끄러지는 동안 돌을 통과하고, 멈춘 곳에서 돌이 됨', used: '{c}의 {k}!' },
+    es: { ev6: 'Piedras especiales', d6: 'Dos veces por partida, elige una piedra especial antes de lanzar: Pesada, Hielo, Explosiva, Imán o Sombra. La casa como en Estándar', sel: 'Piedra especial', no: 'Normal', left: 'quedan {n}', heavy: 'Pesada', ice: 'Hielo', burst: 'Explosiva', mag: 'Imán', ghost: 'Sombra', dheavy: 'Tres veces más pesada: aparta una fila entera y apenas se desvía', dice: 'Resbala muchísimo: un tirón suave llega lejos', dburst: 'Al detenerse estalla y lanza hacia fuera las fichas de alrededor', dmag: 'Al detenerse atrae las fichas de alrededor hasta pegarlas', dghost: 'Atraviesa las fichas mientras se desliza; donde se para, vuelve a ser ficha', used: '¡{c}: {k}!' },
+    fr: { ev6: 'Pierres spéciales', d6: 'Deux fois par partie, choisis une pierre spéciale avant de lancer : Lourde, Glace, Explosive, Aimant ou Ombre. La maison comme en Standard', sel: 'Pierre spéciale', no: 'Normale', left: 'reste {n}', heavy: 'Lourde', ice: 'Glace', burst: 'Explosive', mag: 'Aimant', ghost: 'Ombre', dheavy: 'Trois fois plus lourde : pousse toute une rangée et dévie à peine', dice: 'Glisse sans fin : une petite traction va loin', dburst: 'À l’arrêt, elle éclate et projette les pions autour', dmag: 'À l’arrêt, elle attire les pions autour contre elle', dghost: 'Traverse les pions en glissant ; redevient pion là où elle s’arrête', used: '{c} : {k} !' },
+    pt: { ev6: 'Pedras especiais', d6: 'Duas vezes por partida, escolha uma pedra especial antes de lançar: Pesada, Gelo, Explosiva, Ímã ou Sombra. A casa como no Padrão', sel: 'Pedra especial', no: 'Normal', left: 'restam {n}', heavy: 'Pesada', ice: 'Gelo', burst: 'Explosiva', mag: 'Ímã', ghost: 'Sombra', dheavy: 'Três vezes mais pesada: empurra uma fileira inteira e quase não desvia', dice: 'Desliza muito: um puxão leve vai longe', dburst: 'Ao parar, explode e arremessa as peças em volta', dmag: 'Ao parar, puxa as peças em volta até encostarem nela', dghost: 'Atravessa as peças enquanto desliza; vira peça onde parar', used: '{c}: {k}!' },
+    de: { ev6: 'Spezialsteine', d6: 'Zweimal pro Partie vor dem Schnippen einen Spezialstein wählen: Schwer, Eis, Explosiv, Magnet oder Schatten. Das Haus wie bei Standard', sel: 'Spezialstein', no: 'Normal', left: 'noch {n}', heavy: 'Schwer', ice: 'Eis', burst: 'Explosiv', mag: 'Magnet', ghost: 'Schatten', dheavy: 'Dreimal so schwer: schiebt eine ganze Reihe weg und weicht kaum ab', dice: 'Gleitet und gleitet: ein leichter Zug reicht weit', dburst: 'Platzt beim Anhalten und schleudert die Steine ringsum weg', dmag: 'Zieht beim Anhalten die Steine ringsum an sich heran', dghost: 'Gleitet durch alle Steine hindurch; wo er hält, wird er zum Stein', used: '{c}: {k}!' },
+    ru: { ev6: 'Особые камни', d6: 'Дважды за партию перед броском можно выбрать особый камень: тяжёлый, ледяной, взрывной, магнит или тень. Дом как в стандарте', sel: 'Особый камень', no: 'Обычный', left: 'осталось {n}', heavy: 'Тяжёлый', ice: 'Ледяной', burst: 'Взрывной', mag: 'Магнит', ghost: 'Тень', dheavy: 'Втрое тяжелее: сдвигает целый ряд и почти не отклоняется', dice: 'Скользит и скользит: лёгкий рывок уводит далеко', dburst: 'Остановившись, взрывается и разбрасывает фишки вокруг', dmag: 'Остановившись, притягивает фишки вокруг к себе', dghost: 'Проходит сквозь фишки, пока скользит; где остановится — там станет фишкой', used: '{c}: {k}!' },
+    tr: { ev6: 'Özel taşlar', d6: 'Oyun başına iki kez, atmadan önce özel bir taş seç: Ağır, Buz, Patlayan, Mıknatıs veya Gölge. Ev Standart’taki gibi', sel: 'Özel taş', no: 'Normal', left: '{n} kaldı', heavy: 'Ağır', ice: 'Buz', burst: 'Patlayan', mag: 'Mıknatıs', ghost: 'Gölge', dheavy: 'Üç kat ağır: bütün bir sırayı iter, neredeyse sapmaz', dice: 'Durmadan kayar: hafif bir çekiş bile uzağa gider', dburst: 'Durunca patlar, çevresindeki taşları dışarı savurur', dmag: 'Durunca çevresindeki taşları kendine çeker', dghost: 'Kayarken taşların içinden geçer; durduğu yerde taşa dönüşür', used: '{c}: {k}!' },
+    id: { ev6: 'Batu spesial', d6: 'Dua kali per permainan, pilih batu spesial sebelum menyentil: Berat, Es, Meledak, Magnet, atau Bayangan. Rumah sama seperti Standar', sel: 'Batu spesial', no: 'Biasa', left: 'sisa {n}', heavy: 'Berat', ice: 'Es', burst: 'Meledak', mag: 'Magnet', ghost: 'Bayangan', dheavy: 'Tiga kali lebih berat: mendorong satu deretan sekaligus dan hampir tak berbelok', dice: 'Licin sekali: tarikan ringan pun meluncur jauh', dburst: 'Saat berhenti, meledak dan melempar keping di sekitarnya', dmag: 'Saat berhenti, menarik keping di sekitarnya hingga menempel', dghost: 'Menembus semua keping selama meluncur; menjadi keping di tempat berhenti', used: '{c}: {k}!' },
+    hi: { ev6: 'ख़ास पत्थर', d6: 'हर खिलाड़ी खेल में दो बार, फ़्लिक से पहले ख़ास पत्थर चुन सकता है: भारी, बर्फ़, फटने वाला, चुंबक या छाया। हाउस स्टैंडर्ड जैसा', sel: 'ख़ास पत्थर', no: 'साधारण', left: '{n} बचे', heavy: 'भारी', ice: 'बर्फ़', burst: 'फटने वाला', mag: 'चुंबक', ghost: 'छाया', dheavy: 'तीन गुना भारी: पूरी कतार को धकेल देता है और मुश्किल से मुड़ता है', dice: 'बहुत फिसलता है: हल्का खींचना भी दूर तक जाता है', dburst: 'रुकते ही फटता है और आसपास की गोटियाँ उछाल देता है', dmag: 'रुकते ही आसपास की गोटियों को अपनी ओर खींच लेता है', dghost: 'फिसलते समय गोटियों के आर-पार जाता है; जहाँ रुके वहाँ गोटी बन जाता है', used: '{c}: {k}!' },
+    ar: { ev6: 'أحجار خاصة', d6: 'مرتين في المباراة لكل لاعب، اختر حجرًا خاصًا قبل النقر: ثقيل، جليد، متفجر، مغناطيس أو ظل. البيت كما في القياسي', sel: 'حجر خاص', no: 'عادي', left: 'تبقّى {n}', heavy: 'ثقيل', ice: 'جليد', burst: 'متفجر', mag: 'مغناطيس', ghost: 'ظل', dheavy: 'أثقل بثلاث مرات: يزيح صفًا كاملًا ولا يكاد ينحرف', dice: 'ينزلق كثيرًا: سحبة خفيفة تبلغ بعيدًا', dburst: 'ينفجر حين يتوقف ويقذف الأقراص حوله', dmag: 'حين يتوقف يجذب الأقراص حوله حتى تلتصق به', dghost: 'يعبر الأقراص وهو ينزلق، ويصير قرصًا حيث يتوقف', used: '{c}: {k}!' },
+  };
+  const spx = (l, k, o) => { let v = (SPX[l] || SPX.en)[k]; if (v == null) v = SPX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
+  const SP_COL = { heavy: '#5d6678', ice: '#5fc3f2', burst: '#ff7a2f', mag: '#e0453f', ghost: '#9a7cf0' };
+  const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp'];   // 種目 (size) → the engine's event
+  const SIZES = [0, 1, 2, 3, 4, 5, 6];
   // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
-  const sizeName = (z, l) => z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
+  const sizeName = (z, l) => z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
   // the 種目 cards (2026-12-09 ユーザー「種目に説明も入れる（画像も）」): a picture of each event's board (atlas/img/kind/icereversi-<z>.webp,
   // the 3D board seen from the default camera) and a line on what it changes
@@ -113,8 +132,8 @@
     hi: ['बुनियादी नियम। हाउस: लाल घेरा 3, नीला 2, बाक़ी 1। बर्फ़ से बाहर गई गोटी पानी में गिरती है', 'बोर्ड के चारों ओर बर्फ़ की दीवार: गोटियाँ टकराकर लौटती हैं और सिर्फ़ चार कोनों के छेदों में गिरती हैं। हाउस मानक जैसा', 'सिर्फ़ लाल घेरा ज़्यादा: 2, बाक़ी 1। आख़िरी चाल कम पलटती है, पहला और दूसरा खिलाड़ी लगभग बराबर: प्रतियोगिता के नियम'],
     ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
   };
-  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
-  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(5, +v || 0))}.webp?v=3" alt="" class="kimg">` : '';
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v === 6 ? spx(l, 'd6') : +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(6, +v || 0))}.webp?v=4" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -153,6 +172,8 @@
       // the ice cracking under a disc: a sharp tick and a dry, falling snap (broke: a deeper crunch and the gulp of the water)
       crack(broke) { burst(4200, 4, .16, .05); tone(2400, .05, .07, 'square', 900); setTimeout(() => burst(1800, 2, .12, .12), 35); if (broke) { setTimeout(() => { burst(500, 1.2, .3, .25, 'lowpass'); tone(110, .16, .22, 'sine', 55); }, 60); } },
       // a double takeout's bonus: a bright run up the scale
+      pop() { burst(700, 1.5, .42, .2); tone(110, .26, .28, 'sine', 48); setTimeout(() => burst(2600, 3, .2, .1), 30); },   // (特別な石: the burst)
+      pull() { tone(170, .12, .38, 'sine', 520); setTimeout(() => tone(250, .08, .32, 'triangle', 760), 70); },   // (the magnet)
       bonus() { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => chime(f, .07, .6), i * 70)); },
       good() { [659.25, 987.77].forEach((f, i) => setTimeout(() => tone(f, .07, .4, 'triangle'), i * 90)); },
       bad() { tone(220, .09, .3, 'triangle', 160); },
@@ -236,6 +257,43 @@
       iceMarks(G.x && G.x.crack, false); kick(200);
     }
     function newHand(p) { drop(hand); hand = mk(p); hand.visible = false; return hand; }
+    /* ---------- 特別な石 (種目 6): the stone chosen for the next flick (spSel), its look on the disc in hand ---------- */
+    // each kind wears a rim of its own colour round the disc (lit, with a soft glow under it): heavy a thick dark-steel band, ice a
+    // clear blue rim with the disc itself glassy, burst a glowing orange, the magnet half red half blue, the shadow a violet rim
+    // with the disc see-through. After its flick the stone is an ordinary disc (undeco).
+    const SPON = ev === 'sp';
+    let spSel = '';
+    const spLeft = p => (SPON && G.x && G.x.sp ? G.x.sp[p] | 0 : 0);
+    function deco(g, k) {
+      if (!g) return; undeco(g); if (!k || !E.SPK || !E.SPK[k]) return;
+      const R0 = E.R * K, H = g.userData.H || R0 * .3, grp = new TH.Group(), mats = [];
+      const ringMat = (c, e, o) => { const m = new TH.MeshStandardMaterial({ color: c, emissive: e || 0, emissiveIntensity: e ? .35 : 0, metalness: k === 'heavy' ? .85 : .2, roughness: k === 'heavy' ? .32 : .25, transparent: o < 1, opacity: o }); mats.push(m); return m; };
+      const tube = k === 'heavy' ? .19 : .13, geo = new TH.TorusGeometry(R0 * (1.0 + tube * .5), R0 * tube, 12, 48);
+      if (k === 'mag') { for (const [c, a0] of [[0xe0453f, 0], [0x3a6ee0, Math.PI]]) { const q = new TH.TorusGeometry(R0 * 1.07, R0 * .13, 12, 24, Math.PI); const m = new TH.Mesh(q, ringMat(c, c, 1)); m.rotation.x = Math.PI / 2; m.rotation.z = a0; m.position.y = H * .5; m.userData.geo = q; grp.add(m); } geo.dispose(); }
+      else { const col = { heavy: [0x2e3340, 0], ice: [0x2aa8f0, 0x1478d0], burst: [0xff6214, 0xe03800], ghost: [0x7c52f0, 0x5a30d0] }[k]; const m = new TH.Mesh(geo, ringMat(col[0], col[1], k === 'ice' || k === 'ghost' ? .85 : 1)); m.rotation.x = Math.PI / 2; m.position.y = H * .5; m.userData.geo = geo; grp.add(m); }
+      if (k !== 'heavy') { const gm = new TH.SpriteMaterial({ map: glintT(), color: new TH.Color(SP_COL[k]), transparent: true, opacity: .6, depthWrite: false }); mats.push(gm); const sp = new TH.Sprite(gm); sp.scale.setScalar(R0 * 3.2); sp.position.y = H * .05; grp.add(sp); }   // (a soft halo of its colour, under the disc: on the white ice an additive glow would vanish)
+      // ice / shadow: the disc itself see-through (its materials cloned for this disc alone)
+      const swap = [];
+      if (k === 'ice' || k === 'ghost') g.userData.disc.traverse(o => { if (o.isMesh) { const m = o.material.clone(); m.transparent = true; m.opacity = k === 'ghost' ? .42 : .72; if (k === 'ice') { m.color = (m.color || new TH.Color()).clone().lerp(new TH.Color(0xbfe8ff), .45); } m.depthWrite = k !== 'ghost'; swap.push([o, o.material]); o.material = m; mats.push(m); } });
+      g.add(grp); g.userData.sp = { grp, mats, swap, k }; kick(200);
+    }
+    function undeco(g) {
+      const d = g && g.userData.sp; if (!d) return;
+      g.remove(d.grp); d.grp.traverse(o => { if (o.userData && o.userData.geo) o.userData.geo.dispose(); }); d.swap.forEach(([o, m]) => { o.material = m; }); d.mats.forEach(m => m.dispose()); g.userData.sp = null; kick(150);
+    }
+    // the picker: Normal + the five, the stones left; shown on a human's turn in the 特別な石 event
+    const spBar = document.createElement('div'); spBar.className = 'irsp'; spBar.hidden = true;
+    ['pointerdown', 'pointermove', 'pointerup', 'click', 'wheel'].forEach(k => spBar.addEventListener(k, e => e.stopPropagation()));
+    if (SPON && !tour) (document.getElementById('bv') || document.body).appendChild(spBar);
+    function spSync() {
+      if (!SPON || tour) return;
+      const p = G.turn, show = !stopped && !over && p && human(p) && (phase === 'place' || phase === 'wait') && !busy;
+      spBar.hidden = !show; if (!show) return;
+      const n = spLeft(p); if (!n) spSel = '';
+      const btn = (k, lab, dis) => `<button type="button" data-k="${k}" class="${spSel === k ? 'on' : ''}${k ? '' : ' no'}" style="--c:${k ? SP_COL[k] : '#4a5468'}"${dis ? ' disabled' : ''} title="${esc(k ? spx(lang, 'd' + k) : lab)}"><i style="background:${k ? SP_COL[k] : STONE(p)}"></i><span class="nm">${esc(lab)}</span></button>`;
+      spBar.innerHTML = btn('', spx(lang, 'no'), false) + E.SP_KINDS.map(k => btn(k, spx(lang, k), !n)).join('') + `<span class="lf">${esc(spx(lang, 'left', { n }))}</span>`;
+      spBar.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.disabled) return; spSel = b.dataset.k || ''; spSync(); if (hand && hand.visible) deco(hand, spSel); if (spSel) say(spx(lang, 'd' + spSel)); else say(t('p.turn')); });
+    }
     // the height of a disc at (x, y) in cells: on the kerb (the wall rule) while its centre is outside the ice
     const hAt = (x, y) => { if (!wall) return 0; const out = Math.max(-x, x - N, -y, y - N); if (out <= 0) return 0; const k = Math.min(1, out / E.R); return U.KH * k * k * (3 - 2 * k); };
 
@@ -379,7 +437,13 @@
       + '.hud .irc .sk{column-gap:5px;row-gap:5px;padding-left:14px;border-left-width:2px}.hud .irc .sk svg{width:28px;height:28px}.hud .irc .sk b{font-size:27px}.hud .irc .gb{width:72px;height:8px;border-radius:4px}'
       + '.hud .irm{padding:0 12px;max-width:30vw}.hud .irm .fl b{font-size:27px}.hud .irm .fl small{font-size:19px}.hud .irm .ru{font-size:16px}.hud .irm .ln{font-size:18px;margin-top:4px}'
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
-      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}';
+      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}'
+      // 特別な石: the stone picker (a row of chips at the bottom; the chosen one lit in its colour, the stones left on the right)
+      + '.irsp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sab,env(safe-area-inset-bottom)));z-index:21;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:18px;background:rgba(255,255,255,.94);box-shadow:0 4px 16px rgba(0,0,0,.22);font-family:inherit;max-width:calc(100vw - 16px)}'
+      + '.irsp[hidden]{display:none}.irsp button{border:0;background:#eef2f7;color:#1d2133;border-radius:12px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}'
+      + '.irsp button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}.irsp button.on i{background:#fff!important}.irsp button.on{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 12px var(--c)}'
+      + '.irsp button:disabled{opacity:.38;cursor:default}.irsp .lf{font-weight:900;font-size:12px;color:#5b6478;padding:0 4px 0 2px;white-space:nowrap}'
+      + '@media (max-width:600px){.irsp{bottom:calc(10px + var(--sab,env(safe-area-inset-bottom)));gap:4px;padding:5px 6px}.irsp button{padding:6px 7px;font-size:11.5px;gap:4px}.irsp button i{width:13px;height:13px}.irsp .nm{display:none}.irsp button.on .nm,.irsp button.no .nm{display:inline}}';
     document.head.appendChild(css);
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const HK = 'atlas-icereversi-howto';
@@ -518,15 +582,15 @@
       const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
       ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
-      windUI();
+      windUI(); spSync();
     }
     const say = m => { msg = m || ''; hud(); };
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=19'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=20'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
-      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null };
+      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p) };
       return new Promise(res => {
         const local = () => setTimeout(() => res(E.think(b, p, lv, seed, left, rules, Object.assign({}, o, { crack: o.crack ? Uint8Array.from(o.crack) : null }))), 30);
         if (!worker) return local();
@@ -595,6 +659,23 @@
       const g = x.createRadialGradient(c, c, c * .55, c, c, c); g.addColorStop(0, 'rgba(220,245,255,0)'); g.addColorStop(.6, 'rgba(225,246,255,.55)'); g.addColorStop(.82, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(200,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
       x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.6; for (let i = 0; i < 70; i++) { const a = r() * 6.283, r0 = c * (.62 + r() * .2), L = c * (.06 + r() * .14); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .2) * (r0 + L), c + Math.sin(a + (r() - .5) * .2) * (r0 + L)); x.stroke(); } }, 5);
 
+    // 特別な石: the burst (a flash of warm light and the ice's shards thrown out) and the magnet (red and blue rings drawn in)
+    function spFx(k, px, pz) {
+      const R0 = E.R * K, WYt = Y + .012, t0 = performance.now(), parts = [], mats = [];
+      if (k === 'burst') { SND.pop(); frostBurst(px, pz, 4, true); }
+      else SND.pull();
+      const flash = new TH.SpriteMaterial({ map: glintT(), color: new TH.Color(SP_COL[k]), transparent: true, opacity: .55, depthWrite: false, blending: TH.AdditiveBlending }); mats.push(flash);
+      const fl = new TH.Sprite(flash); fl.position.set(px, WYt + R0 * .6, pz); fl.renderOrder = 7; board.add(fl); parts.push(fl);
+      const rings = (k === 'mag' ? [0xe0453f, 0x3a6ee0, 0xe0453f] : []).map((c, i) => { const m = new TH.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, blending: TH.AdditiveBlending }); mats.push(m); const o = new TH.Mesh(GEO.ring, m); o.position.set(px, WYt + i * .002, pz); o.renderOrder = 6; board.add(o); parts.push(o); return { o, d: i * .14 }; });
+      fx.add(now => {
+        const s = (now - t0) / 1000 * speedUp;
+        { const q = Math.min(1, s / .45); fl.scale.setScalar(R0 * (k === 'burst' ? 2 + 4.5 * Math.sin(Math.PI * Math.min(1, q * 1.2)) : 4.5 * (1 - q) + 1.5)); flash.opacity = .55 * (1 - q); }
+        rings.forEach(({ o, d }) => { const q = Math.max(0, Math.min(1, (s - d) / .6)), e = 1 - (1 - q) ** 2; o.scale.setScalar(R0 * (k === 'burst' ? .8 + 4.8 * e : 5.2 - 4 * e)); o.material.opacity = q > 0 ? .4 * Math.sin(Math.PI * q) : 0; });
+        if (s > 1) { parts.forEach(o => board.remove(o)); mats.forEach(m => m.dispose()); return false; }
+        return true;
+      });
+      fxRun();
+    }
     function frostBurst(px, pz, lvl, big) {
       const t0 = performance.now(), parts = [], WYt = Y + .01, P = Math.min(1.8, .75 + .25 * lvl) * (big ? 1.25 : 1), R0 = E.R * K;
       const add = o => { o.renderOrder = 6; board.add(o); parts.push(o); return o; };
@@ -786,7 +867,7 @@
             put(g, x, y, hAt(x, y));
             if (m === n - 1) vS = Math.hypot(vx, vy);
           }
-          while (evs.length && evs[0].f <= f) { const e = evs.shift(); if (e.k === 'hit') SND.disc(e.v); else if (e.k === 'wall') SND.wall(e.v); }
+          while (evs.length && evs[0].f <= f) { const e = evs.shift(); if (e.k === 'hit') SND.disc(e.v); else if (e.k === 'wall') SND.wall(e.v); else if (e.k === 'burst' || e.k === 'mag') { const F = fr[Math.min(fr.length - 1, e.f)], [px, pz] = wx(F[e.a * 3], F[e.a * 3 + 1]); spFx(e.k, px, pz); } }
           SND.slide(vS);
           kick(120);
           if (f < fr.length - 1) requestAnimationFrame(step); else { SND.slide(0); done(); }
@@ -849,9 +930,12 @@
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; aim = null; hover = null; clearGuides(); powEl.hidden = true; if (!tour) say(mousey() ? '' : tx('skip'));
       const my = tok, p = G.turn, b0 = G.board, n0 = G.n;
+      if (th.k && !(SPON && spLeft(p) > 0)) th = { s: th.s, t: th.t, a: th.a, p: th.p };   // (a special stone only while one is left)
+      spSel = ''; spBar.hidden = true;
       if (online && !auth) th = M.quant(th);   // (the flick as it goes on the wire: both sides simulate exactly this one)
       if (!hand) newHand(p);
-      setColour(hand, p);
+      setColour(hand, p); deco(hand, th.k || ''); const hg = hand;
+      if (th.k) toast(spx(lang, 'used', { c: nameOf(p), k: spx(lang, th.k) }), '', 1500);
       SND.flick();
       const r = E.simulate(b0, p, th, { frames: true, rules, crack: G.x ? G.x.crack : null, wind: G.wind || null });
       if (online && !auth) {   // my flick: its board is the game's — written at once, while it plays back here and there
@@ -862,6 +946,7 @@
       speedUp = 1;
       await throwAnim(r, p, b0); if (stopped || my !== tok) return;
       await settle(r); if (stopped || my !== tok) return;
+      undeco(hg);
       // the board as settled: the cells of the moved discs, the flicked disc in its cell
       const gs = r.ids.map(q => q < 0 ? hand : pcs[q]), npcs = new Array(64).fill(null);
       const live = g => g && g.parent && !g.userData.gone;   // (a disc in the water: its sink() takes it away)
@@ -878,7 +963,7 @@
       if (dbgFree) { G = Object.assign({}, G, { board: r.board }); syncAll(); busy = false; phase = 'place'; return; }   // (_debug.free: a picture's set-up, no game)
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
       if (online) { const x1 = xNext(G.x, r, p), ok = auth && auth !== 'local'; G = stateOf(ok ? bOf(auth.b) : r.board, n0 + 1, ok ? xFrom(auth, x1) : x1); }   // (theirs: the board as they wrote it)
-      else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules, gseed); }
+      else { const a1 = { s: th.s, t: th.t, a: th.a, p: th.p }; if (th.k) a1.k = th.k; acts.push(a1); G = E.replay(acts, rules, gseed); }
       syncAll(); busy = false;
       if (needSync) return resync();
       // what happened (the 2D page's words): discs knocked into the water, the flicked disc lost, flips; the sweep on a line of its own
@@ -1000,7 +1085,7 @@
     // the AI shows its flick: its disc on the rim, the arrow growing to its strength
     function showAim(th, p, ms, hint) {
       return new Promise(done => {
-        newHand(p); setColour(hand, p); const [sx, sy] = E.startOf(th, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
+        newHand(p); setColour(hand, p); deco(hand, th.k || ''); const [sx, sy] = E.startOf(th, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
         const t0 = performance.now();
         (function step() {
           if (stopped) return done();
@@ -1055,7 +1140,7 @@
     function setGhost(g) {
       ghost = g;
       if (!g) { if (hand) hand.visible = false; return; }
-      if (!hand) newHand(G.turn); setColour(hand, G.turn); const [sx, sy] = E.startOf(g, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
+      if (!hand) newHand(G.turn); setColour(hand, G.turn); if (!hand.userData.sp !== !spSel || (hand.userData.sp && hand.userData.sp.k !== spSel)) deco(hand, spSel); const [sx, sy] = E.startOf(g, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
     }
     function showPow(e, A) { if (!A) { powEl.hidden = true; return; } powEl.hidden = false; powEl.textContent = it('pr.power') + ' ' + Math.round(A.p * 100) + '%'; powEl.style.left = e.clientX + 'px'; powEl.style.top = e.clientY + 'px'; }
     // where a press takes the disc in hand: on the water round the board (BAND) and — for a finger — its outer cells (EDGE_IN)
@@ -1113,7 +1198,7 @@
     function up(e) {
       if (!drag || e.pointerId !== drag.id) return;
       const A = aim; drag = null; powEl.hidden = true;
-      if (A && A.p >= 0 && canAim()) { aim = null; const th = { s: A.s, t: A.t, a: A.a, p: A.p }; play(tour && tour.assist ? tour.assist(th, G.board) || th : th); return; }
+      if (A && A.p >= 0 && canAim()) { aim = null; const th = { s: A.s, t: A.t, a: A.a, p: A.p }; if (spSel && spLeft(G.turn) > 0) th.k = spSel; play(tour && tour.assist ? tour.assist(th, G.board) || th : th); return; }
       aim = null; setGhost(null); if (!tour) say(pvp ? it('turn', { c: cname(G.turn) }) : t('p.turn')); showGuides();
     }
     function cancel(e) { if (drag && e.pointerId === drag.id) { drag = null; aim = null; powEl.hidden = true; setGhost(null); showGuides(); } }
@@ -1220,7 +1305,8 @@
     // phones: the game has no bottom bar (no resign button there), so the talk sits right at the bottom edge, above the home indicator
     // (2026-12-09 ユーザー「スマホ版の喋り演出と上から見るスイッチボタンの位置を下げて良いかも（投了ボタンなどが無いので」)
     const sabPx = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:var(--sab,env(safe-area-inset-bottom))'; document.body.appendChild(d); const h = d.offsetHeight || 0; d.remove(); return h; };
-    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 2 + sabPx() } : null;
+    const spUp = () => spBar.isConnected && !spBar.hidden ? spBar.offsetHeight + 12 : 0;
+    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 2 + sabPx() + spUp() } : spUp() ? { cx: innerWidth / 2, w: Math.min(600, innerWidth - 24), bot: 18 + spUp() } : null;
     if (!pvp && !online) window.__npcPlace = npcPlace;
     const api = {
       human: 0, noBar: true, noUndo: true, noHint: true, noResign: true, inset: () => !pvp && !online ? (innerWidth >= 820 ? 76 : 96) : 0,
@@ -1236,7 +1322,7 @@
         const my = tok; say('💡…');
         return think(G.board, G.turn, E.LV_MAX).then(res => {
           if (stopped || my !== tok || phase !== 'place' || !res) return false;
-          const th = res.th; showAim(th, G.turn, 500, true).then(() => { toast(tx('hint', { p: Math.round(th.p * 100) })); say(t('p.turn')); });
+          const th = res.th; if (SPON) { spSel = th.k && spLeft(G.turn) > 0 ? th.k : ''; spSync(); } showAim(th, G.turn, 500, true).then(() => { toast(tx('hint', { p: Math.round(th.p * 100) }) + (th.k ? '　' + spx(lang, th.k) : '')); say(t('p.turn')); });
           return true;
         });
       },
@@ -1251,7 +1337,7 @@
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); snowOff(); if (windEl) windEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
-        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
+        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); spBar.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
       _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
