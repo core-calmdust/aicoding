@@ -2715,8 +2715,8 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
      white lines; the ★ オススメ tag sits on the top edge, half outside (like the missions sheet's ×) */
   .reco:not([hidden]){display:flex;flex-direction:column;position:relative;padding:0;border:0;border-radius:28px;background:#fff;overflow:visible;box-shadow:0 6px 0 #dccaa6,0 18px 30px -16px rgba(80,40,0,.45)}
   html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
-  .reco .kk{position:absolute;z-index:4;top:-16px;inset-inline-start:-12px;display:flex;pointer-events:none}
-  .reco .lbl{font:900 14px var(--font);letter-spacing:.08em;color:#fff;background:linear-gradient(180deg,#25b796,#179a7d);border:3px solid #fff;border-radius:99px;padding:4px 14px 5px;box-shadow:0 3px 0 #12795f,0 8px 16px -6px rgba(10,60,40,.55);white-space:nowrap;transform:rotate(-3deg)}
+  .reco .kk{position:absolute;z-index:4;top:-16px;inset-inline-end:-12px;display:flex;pointer-events:none}
+  .reco .lbl{font:900 14px var(--font);letter-spacing:.08em;color:#fff;text-shadow:0 1px 0 #b86a00;background:linear-gradient(180deg,#ffc93a,#f59a0c);border:3px solid #fff;border-radius:99px;padding:4px 14px 5px;box-shadow:0 3px 0 #c27400,0 8px 16px -6px rgba(90,50,0,.55);white-space:nowrap;transform:rotate(3deg)}
   .reco .rcw{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;min-height:0;border-radius:28px;overflow:hidden}
   .reco .rc{display:flex;flex-direction:column;min-width:0;text-align:center;cursor:pointer;outline:none;background:#fff}
   .reco .rc:focus-visible .rp{box-shadow:inset 0 0 0 4px var(--sky)}
@@ -2726,7 +2726,7 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
   .reco .rp img{position:absolute;z-index:1;left:50%;top:52%;width:min(132px,94%);transform:translate(-50%,-50%);filter:drop-shadow(0 10px 8px rgba(0,0,0,.3));transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
   .reco .rc:hover .rp img{transform:translate(-50%,-57%) scale(1.07) rotate(-3deg)}
   .reco .rc:active .rp img{transform:translate(-50%,-48%) scale(.97)}
-  .reco .rp .bdg{position:absolute;z-index:2;bottom:8px;inset-inline-end:8px;display:flex}
+  .reco .rp .bdg{position:absolute;z-index:2;top:10px;inset-inline-start:8px;display:flex}
   .reco .rp .bdg .badge{height:18px;font-size:9.5px;padding:0 6px}
   .reco .rc > b{display:block;max-width:100%;padding:9px 8px 0;font-size:15px;font-weight:900;line-height:1.25;white-space:nowrap}
   .reco .rc > small{padding:3px 8px 12px;min-height:calc(2 * 1.4em + 15px);font-size:11.5px;font-weight:700;color:var(--ink2);line-height:1.4;text-wrap:balance;word-break:auto-phrase;overflow-wrap:anywhere}
