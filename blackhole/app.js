@@ -759,7 +759,8 @@ function showPal(k, quiet) {
   k = palKey();
   const c = HB.stops(DB.theme, k, true), sw = [0, 1, 2, 3].map(i => `rgb(${c[i].map(v => Math.round(v)).join(',')})`);
   const gl = G && G.par ? HE.goals(G.par) : null, u = usedRays();
-  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(palName(k))}</span><em class="prow"><b class="pray" id="pRays" title="${esc(t('c.rays'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.6"/><path d="M9 12h12"/></svg>${esc(rays(u))}</b>${gl && G.mode === 'stage' ? `<b class="ppar${u > gl.s3 ? ' over' : ''}" id="pPar" title="${esc(t('c.par'))}">★★★ ≤&nbsp;${gl.s3}</b>` : ''}</em>`;
+  el.innerHTML = `<i style="background:linear-gradient(90deg,${sw[0]} 0 25%,${sw[1]} 25% 50%,${sw[2]} 50% 75%,${sw[3]} 75%)"></i><span>${esc(palName(k))}</span><em class="prow"><b class="pray" id="pRays" title="${esc(t('c.rays'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.6"/><path d="M9 12h12"/></svg>${esc(rays(u))}</b>${gl ? (() => { const two = u > gl.s3, over = G.hintUsed || u > gl.s2; return `<b class="ppar${over ? ' over' : ''}" id="pPar" title="${esc(t('c.par'))}">${two ? '★★' : '★★★'} ≤&nbsp;${two ? gl.s2 : gl.s3}</b>`; })() : ''}</em>`;
+  // the goal: ★★★ ≤ N, and once that is gone ★★ ≤ M (2026-12-10 ユーザー「スマホ、レーザーの目標数が表示されるように」: today's puzzles too)
   // a long scene name on a narrow phone: the name on its own line, the rays and the goal under it (never cut)
   // a phone on its side: the chip sits in the sky left of the board, never over its lamps
   el.style.maxWidth = '';
@@ -888,7 +889,6 @@ function clearedCard() {
   // a hint: ★ at most. Stars already won stay (best kept).
   const gl = HE.goals(G.par || 1);
   let stars = G.hintUsed ? 1 : HE.stars(ry, G.par);
-  const late = stars < 3 && !G.hintUsed;
   lastClear = { mode: G.mode, date: G.date, tier: G.tier, l: G.l, s: G.s, ms, r: ry, stars };   // (the clear card's share button)
   let best = false, first = false, gain = 0, title = 'CLEAR!', coins = 0, cBonus = 0, cLv = 0;
   if (G.mode === 'stage') {
@@ -917,18 +917,17 @@ function clearedCard() {
     <svg class="cswash" viewBox="0 0 220 18" aria-hidden="true"><path d="M8 11C52 3 92 16 134 8S190 5 212 10"/><circle cx="8" cy="11" r="3.2"/><circle cx="212" cy="10" r="3.2"/></svg>
     <div class="cstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 170 + 380}ms"><b>★</b>${i < stars ? `<span class="sp">${spark}</span>` : ''}</span>`).join('')}</div>
     <div class="cline"><span>${esc(t('c.rays'))}</span><b class="cnt" data-n="${ry}">${esc(rays(0))}</b>${best ? `<em class="nb">${esc(t('c.newBest'))}</em>` : ''}</div>
-    ${G.rpen ? `<div class="cline sub"><span>${esc(t('c.pen'))}</span><b>+${G.rpen}</b></div>` : ''}
-    <div class="cline sub"><span>${esc(t('c.time'))}</span><b>${fmt(ms)}</b></div>
-    <div class="cline sub"><span>${esc(t('c.best'))}</span><b>${esc(rays(bestR.r || ry))} · ${fmt(bestR.t)}</b></div>
+    <div class="csub">${G.rpen ? `<span><small>${esc(t('c.pen'))}</small><b>+${G.rpen}</b></span>` : ''}<span><small>${esc(t('c.time'))}</small><b>${fmt(ms)}</b></span><span><small>${esc(t('c.best'))}</small><b>${esc(rays(bestR.r || ry))} · ${fmt(bestR.t)}</b></span></div>
     ${G.lvDone ? lvDoneHtml(G.l) : ''}
     ${coins ? `<div class="ccoin" id="cCoin">${COIN}<b class="num">${esc(t('c.coins', { n: fmtN(coins) }))}</b>${cBonus ? `<small>${esc(t('c.bonus', { n: DD.streak || 1, p: cBonus }))}</small>` : ''}${cLv ? `<small>${esc(t('c.lvBonus', { n: fmtN(cLv) }))}</small>` : ''}${coinPill(coins)}</div>` : ''}
     ${gain ? `<div class="cgain">${esc(t('c.hintGain'))}</div>` : ''}
-    ${G.par ? `<div class="cline sub cpar${late ? ' late' : ''}"><span>${esc(t('c.par'))}</span><b>★★★ ≤ ${gl.s3} · ★★ ≤ ${gl.s2}</b></div>` : ''}
+    ${G.par ? `<div class="cpar"><small>${esc(t('c.par'))}</small><span class="cgos"><b class="cgo${stars === 3 ? ' on' : ''}">★★★ ≤&nbsp;${gl.s3}</b><b class="cgo${stars === 2 ? ' on' : ''}">★★ ≤&nbsp;${gl.s2}</b></span></div>` : ''}
     ${G.mode !== 'daily' && stars < 3 ? `<div class="cnote">${esc(t(G.hintUsed ? 'c.n1' : 'c.n3', { n: gl.s3 }))}</div>` : ''}
     ${window.ShareCard ? `<div class="cshr">${ShareCard.btn(null, 'btn ghost scbtn', LANG)}</div>` : ''}
     <div class="cact">${nxt ? `<button class="btn ghost" id="cHomeL">${esc(t('home'))}</button>` : `<button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>`}${G.mode === 'daily' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; document.body.classList.add('clr'); requestAnimationFrame(() => ov.classList.add('on')); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
+  fitClear(ov);
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the rays count up to the result
@@ -1012,6 +1011,17 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__bhLevelIntro = levelIntro;
+// the clear card never scrolls (2026-12-10 ユーザー「スクロールが必要になることがあるのでスクロールしないでいいように」, iPhone Safari with
+// its bars: the card scrolled and 「CLEAR!」 was cut at the top): measured in the height ClearCenter gives it, the card is made
+// more compact step by step (fit1 smaller title and stars, tighter gaps; fit2 no swash, smaller rows; fit3 the smallest) until it fits.
+// Measured again after ClearCenter's later passes and on resize / rotation while it is up.
+const FIT_STEPS = ['fit1', 'fit2', 'fit3'];
+function fitClear(ov) {
+  const run = () => { const c = ov.querySelector('.cbox'); if (!c || ov.hidden) return; c.classList.remove(...FIT_STEPS); c.scrollTop = 0;
+    for (const k of FIT_STEPS) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); } };
+  run(); requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 340); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  if (!ov.__fit) { ov.__fit = 1; const again = () => setTimeout(() => { if (!ov.hidden) run(); }, 60); addEventListener('resize', again); addEventListener('orientationchange', () => setTimeout(again, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', again); }
+}
 function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; document.body.classList.remove('clr'); }
 
 // ---------------------------------------------------------------- controls
