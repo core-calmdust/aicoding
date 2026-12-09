@@ -68,15 +68,27 @@
   const texReady = (ms) => new Promise(res => { if (!texWaitN) return res(); texWaiters.push(res); setTimeout(res, ms); });
   const kickSoon = () => { try { if (window.Table3D && Table3D.kick) Table3D.kick(300); } catch (e) {} };
   // value noise / fbm for natural-looking textures
+  // (2026-12-09 ユーザー「スマホだと盤が出るまでに時間がかかる」) twice as fast, the very same numbers bit for bit (the baked pictures
+  // stay valid): the lattice values P[P[i] + j] / 255 are looked up in one flat table made once, the octaves run inline (no calls)
+  // and the scale of each octave count is worked out once. Self-contained: it is also sent to the texgen workers as source.
   function makeNoise(seed) {
     const P = new Uint8Array(512); let x = seed * 9301 + 49297 | 0;
     for (let i = 0; i < 256; i++) P[i] = i;
-    for (let i = 255; i > 0; i--) { x = (x * 1103515245 + 12345) & 0x7fffffff; const j = x % (i + 1); [P[i], P[j]] = [P[j], P[i]]; }
+    for (let i = 255; i > 0; i--) { x = (x * 1103515245 + 12345) & 0x7fffffff; const j = x % (i + 1); const t = P[i]; P[i] = P[j]; P[j] = t; }
     for (let i = 0; i < 256; i++) P[i + 256] = P[i];
-    const f = t => t * t * (3 - 2 * t), h = (i, j) => P[P[i & 255] + (j & 255)] / 255;
-    const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = f(xf), v = f(yf);
-      return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
-    return (x, y, oct = 4) => { let s = 0, a = .5, fr = 1; for (let o = 0; o < oct; o++) { s += a * n(x * fr, y * fr); a *= .5; fr *= 2.03; } return s / (1 - Math.pow(.5, oct)); };
+    const H = new Float64Array(65536);
+    for (let i = 0; i < 256; i++) for (let j = 0; j < 256; j++) H[i << 8 | j] = P[P[i] + j] / 255;
+    const NORM = []; for (let o = 0; o <= 8; o++) NORM[o] = 1 - Math.pow(.5, o);
+    return (x0, y0, oct = 4) => {
+      let s = 0, a = .5, fr = 1;
+      for (let o = 0; o < oct; o++) {
+        const x = x0 * fr, y = y0 * fr, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), i0 = (xi & 255) << 8, i1 = ((xi + 1) & 255) << 8, j0 = yi & 255, j1 = (yi + 1) & 255;
+        s += a * ((H[i0 + j0] * (1 - u) + H[i1 + j0] * u) * (1 - v) + (H[i0 + j1] * (1 - u) + H[i1 + j1] * u) * v);
+        a *= .5; fr *= 2.03;
+      }
+      return s / (oct <= 8 && oct >= 0 && oct === (oct | 0) ? NORM[oct] : 1 - Math.pow(.5, oct));
+    };
   }
   const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   /* the pixel loops of the room's textures, self-contained: on the portal they run in a worker (atlas/texgen.js) */
