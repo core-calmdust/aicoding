@@ -226,11 +226,12 @@
     // what a flick would do — directions only, the crokinole way (2026-11-15 ユーザー：ボールは大体どっちへ進むかわかればよい、
     // クロキノールそのままの方がいい): the button goes where you aim (the arrow, drawn in showGuides); dots to what it meets
     // first and a ring there; from the ball, a gold arrow the way it leaves. Red: it meets an opponent's piece first (a foul).
-    // the ball's way: round dots (2026-11-16 ユーザー：ボールの軌道を点線に) and a head
-    function dotPath(x0, y0, x1, y1, mat, r) { const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.floor(len / 1.7)); for (let i = 0; i <= n; i++) { const m = disc(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, r || .42, mat); m.position.y += .02; m.renderOrder = 4; } }
-    function arrow(x, y, a, len, mat, w, dotted) {
-      const x1 = x + Math.cos(a) * len, y1 = y + Math.sin(a) * len; if (dotted) dotPath(x + Math.cos(a) * (D.RBALL + .8), y + Math.sin(a) * (D.RBALL + .8), x1, y1, mat); else bar(x, y, x1, y1, w, mat, .03);
-      for (const s2 of [-1, 1]) { const b2 = a + Math.PI + s2 * .5; bar(x1, y1, x1 + Math.cos(b2) * 2.2, y1 + Math.sin(b2) * 2.2, w, mat, .03); }
+    // the ball's way (2026-12-10 ユーザー「当たった駒の向きを表現するバーも…デザイン性を合わせて」「フチボウのフリーキックやスローなども」):
+    // the glowing arrow of the aim (atlas/games/aimglow.js) in the ball's colour, from the ball's edge — in place of the dots
+    // and the bar head (2026-11-16 の点線); its running chevrons show the way
+    function arrow(x, y, a, len, mat) {
+      const c = Math.cos(a), s2 = Math.sin(a), r0 = D.RBALL + .8;
+      AIM.arrow({ kind: mat === MAT.ball ? 'ball' : 'ball2', x: x + c * r0, y: y + s2 * r0, dx: c, dy: s2, len: Math.max(2, len - r0), p: .5, col: mat.color, w: .17, hs: .4, speed: 1.6, shadow: false });
     }
     // no ring where it lands (2026-11-15 ユーザー：飛ばした先の丸い表示は不要): the dots run as far as the button slides on its
     // own (shorter for a soft flick) or to what it meets first; the gold arrow from the ball when the ball is what it meets
@@ -238,7 +239,7 @@
       const b = st.b[mv.i], tr = E.aimTrace(st, mv.i, mv.ang), slide = mv.v * mv.v / (2 * D.DEC_B) + D.RB, k = Math.min(tr.k, slide);
       dots(b.x, b.y, b.x + Math.cos(mv.ang) * k, b.y + Math.sin(mv.ang) * k, matBtn, .42);
       if (tr.k <= slide) {
-        if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 14, matBall, .6, true);
+        if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 14, matBall);
         else if (tr.what != null) { const o = st.b[tr.what]; if (o && E.team(tr.what) !== E.team(mv.i)) flat(o.x, o.y, D.RB + .9, MAT.no); }
       }
       // where your button comes to rest (2026-11-15 ユーザー：コマの飛び先は表示したほうがいい — worked out with the real knocks;
@@ -264,8 +265,7 @@
         const g = new TH.RingGeometry((ORBIT - .3) * K, (ORBIT + .3) * K, 48, 1, -(a0 + len), len); g.rotateX(-Math.PI / 2);
         const zm = new TH.Mesh(g, MAT.boxL), [zx, zz] = wx(bx, by); zm.position.set(zx, Y + .008, zz); zm.renderOrder = 3; zm.userData.own = g; gd.add(zm);
         if (!aim) { const b = st.b[st.taker], a = Math.atan2(by - b.y, bx - b.x), L = 30;
-          dotPath(bx + Math.cos(a) * (D.RBALL + 1), by + Math.sin(a) * (D.RBALL + 1), bx + Math.cos(a) * L, by + Math.sin(a) * L, MAT.ball);
-          arrow(bx + Math.cos(a) * L, by + Math.sin(a) * L, a, .01, MAT.ball, .6); }
+          arrow(bx, by, a, L, MAT.ball); }
       }
       if (aim && sel >= 0) {
         const mv = aimMove(aim), b = st.b[sel];
