@@ -461,7 +461,7 @@ function openAch(tab) {
   // (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して」) the portal missions' two panes,
   // shared with the other puzzles (shared/axbook.js): the kinds on the side, the chosen kind's band (its pattern = this board) over cards
   if (!window.AxBook) return;
-  AxBook.ach({ open: openModal, $, $$, esc, t, lang: () => LANG, game: t('title'), av: M ? M.avatarHtml() : LINE_AV, motif: 'loop', groups: ACH_GROUPS,
+  AxBook.ach({ open: openModal, $, $$, esc, t, lang: () => LANG, game: t('title'), av: () => M ? M.avatarHtml() : LINE_AV, motif: 'loop', groups: ACH_GROUPS,
     tabIc: k => ACH_IC[ACH_TABIC[k] || k], list: achList, owed, claimed: a => DB.claim[a.id], medal, name: achName, COIN, fmtN, coinPill,
     claim: claimAch, after: renderProfile, tap: () => { if (SND.tap) SND.tap(); }, tab });
 }

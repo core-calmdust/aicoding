@@ -1147,7 +1147,7 @@ function openAch() {
   const T = { 'a.title': () => t('ach.title'), 'a.got': () => t('ach.got'), 'a.coinNote': () => t('ach.d') };
   AxBook.ach({ open: (h, cls) => modal(h, cls.replace(/\bach\b/, '').trim() + ' mwide'), $, $$, esc, lang: () => lang,
     t: k => T[k] ? T[k]() : k.startsWith('at.') ? KL[k.slice(3)]() : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), lang) : t(k),
-    game: t('title') + ' POP!', av: picHTML(), motif: 'pop', cls: 'axcomic', groups: ACH_KIND.map(([k]) => [k, [k]]), tabIc: achKIc,
+    game: t('title') + ' POP!', av: () => picHTML(), motif: 'pop', cls: 'axcomic', groups: ACH_KIND.map(([k]) => [k, [k]]), tabIc: achKIc,
     list: achItems, owed: a => a.done && !DB.ach[a.id] ? a.coins : 0, claimed: a => !!DB.ach[a.id], name: a => a.name,
     medal: (a, big) => `<span class="sgmd t${a.tier}${a.done ? ' on' : ' off'}${big ? ' big' : ''}">${achKIc(a.g)}</span>`,
     COIN: A.ICON.coin, fmtN: fmt, coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
@@ -1213,7 +1213,7 @@ function openBook(tab) {
   if (!window.AxBook) return;
   const R = AxBook.RCOL, no = i => 'No.' + String(i + 1).padStart(3, '0'), st = () => DB.stEq || (DB.stEq = []);
   AxBook.book({ open: (h, cls) => modal(h, cls + ' mwide'), $, $$, esc, t, lang: () => lang, tab,
-    game: t('title') + ' POP!', av: picHTML(), motif: 'pop', cls: 'axcomic', title: t('bk.title'),
+    game: t('title') + ' POP!', av: () => picHTML(), motif: 'pop', cls: 'axcomic', title: t('bk.title'),
     coinPill: () => `<span class="coinpill">${A.ICON.coin}<b class="num coinv">${fmt(DB.coin)}</b></span>`,
     gacha: { label: t('ga.title'), go: () => openGacha() },
     rars: A.RNAME.map(r => [r, R[r]]),

@@ -1779,7 +1779,7 @@ function openAch() {
   if (!groups.some(g => g[0] === achTab)) achTab = 'daily';
   AxBook.ach({ open: axOpen, $: ax$, $$: ax$$, esc, lang: () => LANG, tab: achTab,
     t: k => T[k] ? t(T[k]) : k.startsWith('at.') ? t(KL[k.slice(3)]).replace(/\s*[（(].*$/, '') : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), LANG) : t(k),
-    game: t('title'), av: iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku', groups,
+    game: t('title'), av: () => iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku', groups,
     tabIc: k => ACH_TABIC[k], list: achItems, owed: a => { const x = catalog().find(c => c.id === a.id); return x && isReady(x) ? x.coins - (DB.claim[x.id] || 0) : 0; }, claimed: a => a.done && (DB.claim[a.id] || 0) >= a.coins,
     name: a => a.name, medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), COIN, fmtN, coinPill: () => ptsPill(),
     claim: (ids, el) => { claimAch(ids, el); }, after: () => { refreshDots(); renderProfile(); }, tap: () => SFX.tap(),
@@ -2032,7 +2032,7 @@ function openZukan() {
   const T = { 'zk.title': 'zk.title', 'ga.btn': 'ga.btn' };
   const ownedMap = () => { const o = {}; for (const k in DB.ch) if (SC.ok(+k) && DB.ch[k] > 0) o[+k] = DB.ch[k]; return o; };
   const sT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG) : k;
-  AxBook.zk({ open: axOpen, $: ax$, $$: ax$$, esc, t: k => t(T[k] || k), lang: () => LANG, game: t('title'), av: iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku',
+  AxBook.zk({ open: axOpen, $: ax$, $$: ax$$, esc, t: k => t(T[k] || k), lang: () => LANG, game: t('title'), av: () => iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku',
     COIN, fmtN, coinPill: () => ptsPill(), claim: (ids, el) => { claimAch(ids, el); }, owed: a => { const x = catalog().find(c => c.id === a.id); return x && isReady(x) ? x.coins - (DB.claim[x.id] || 0) : 0; },
     claimed: a => a.done && (DB.claim[a.id] || 0) >= a.coins, medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), name: a => a.name, after: () => { refreshDots(); renderProfile(); },
     // the collection rewards under the book: this game's "N characters" and "an UR" achievements
