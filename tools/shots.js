@@ -39,7 +39,7 @@ const GAMES = {
   reversi: { img: 'reversi_v4.webp', zoom: .84 }, go: {}, gomoku: {}, dots: { zoom: .84 }, connect4: { img: 'connect4_v2.webp', zoom: .84 }, morris: { zoom: .84 },
   amazons: {}, peg: {}, shanghai: {}, hex: {}, latrunculi: {}, foxgeese: {}, patolli: {}, mancala: { zoom: .8 }, backgammon: { img: 'backgammon_v2.webp' },
   mathcross: { fy: .5 }, sudoku: { path: 'sudoku/' }, speedsudoku: { img: 'speed-sudoku.webp', path: 'speed-sudoku/' }, samegame: { fx: .62 }, jailbreak: {},
-  vanished: { fx: .46, fy: .5, zoom: .78 }, poker: {}, baccarat: {}, blackjack: {}, guandan: { fx: .36, fy: .5 }, hearts: {}, uttt: {}, liarsdice: {}, bridge: { fx: .335, fy: .43, zoom: .78 }, solitaire: {}, carrom: {}, crokinole: {}, hockey: {}, botao: {},
+  vanished: { fx: .46, fy: .5, zoom: .78 }, poker: {}, baccarat: {}, blackjack: {}, guandan: { fx: .36, fy: .5 }, hearts: {}, uttt: {}, liarsdice: {}, bridge: { fx: .335, fy: .43, zoom: .78 }, solitaire: {}, carrom: {}, crokinole: {}, icereversi: {}, hockey: {}, botao: {},
   // hitofude, hashi, mines, nobiru (2026-12-08): no recipe — their images/ pictures are now title cards (tools/pzthumb.js: the title on the
   // left, the board on the right), not play screens; the thumbnails in atlas/shots stay the crops of the earlier play screens
   // slither (2026-12-04): no recipe — atlas/shots/slither.webp is a 4:3 crop of the board canvas (1400×900 PC play, a 9×9 stage two-thirds
