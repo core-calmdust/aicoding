@@ -413,13 +413,13 @@
 
   /* ---------- the picture looks (2026-11-15): a surface without the grid (images/atlas/goban3d/surf-<look>, atlas/tools/goban-tex.py),
      the grid drawn on it here for any n, in the look's own way ---------- */
-  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue 青花 · karakusa 唐草蒔絵.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
+  // Go: kaya · lacquer · cosmos 星空 · zen 枯山水 · blue ロイヤルブルー (European china, was 青花) · karakusa 唐草蒔絵.  Gomoku: lacquer · kaya · tile モザイク · gingham ピクニック · slate 黒板 · denim デニム
   const PLOOK = {
     cosmos: { line: 'glow', col: '#bfe6ff', star: 'star', leg: { color: 0x0a0a12, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }, bottom: 0x07070c, gloss: { clearcoat: 1, clearcoatRoughness: .06 }, emis: true },
     // 枯山水 · 青花 · 唐草蒔絵 (2026-12-09, the user: 極めて美しい超高級盤に): each face its own picture (side-<look>-0…3, atlas/tools/goban-lux.py),
     // the faces lacquered / glazed (sgloss). (metalGrid: a gold grid inlaid — metal only on the lines, the 'mr' layer; unused since 翡翠 went)
     zen: { line: 'groove', col: 'rgba(96,84,64,.82)', star: 'pit', faces: true, sgloss: { clearcoat: 1, clearcoatRoughness: .05 }, leg: { color: 0x0e0c0b, roughness: .16, clearcoat: 1, clearcoatRoughness: .04 }, bottom: 0x0c0a09 },
-    blue: { line: 'brush', col: 'rgba(32,62,150,.92)', star: 'dot', faces: true, leg: { color: 0x1a2c74, roughness: .08, clearcoat: 1, clearcoatRoughness: .03 }, bottom: 0xe8e6de, gloss: { clearcoat: 1, clearcoatRoughness: .04 } },
+    blue: { line: 'ink', col: 'rgba(24,40,124,.9)', star: 'dot', faces: true, topMetal: true, leg: { color: 0x1a2c74, roughness: .08, clearcoat: 1, clearcoatRoughness: .03 }, bottom: 0xe8e6de, gloss: { clearcoat: 1, clearcoatRoughness: .04 } },
     // 唐草蒔絵 (2026-12-09, replacing 翡翠 — the user: 蒔絵碁盤を): a gold 梨子地 top with black lacquer lines; the faces 赤黒ぼかし with a gold
     // scroll, leaves in four metals, roundels and chrysanthemums; the legs the same ground (leg-karakusa)
     karakusa: { line: 'ink', col: 'rgba(36,16,6,.9)', star: 'dot', faces: true, legTex: true, sgloss: { clearcoat: 1, clearcoatRoughness: .06 }, leg: { color: 0xffffff, roughness: .3, clearcoat: 1, clearcoatRoughness: .06 }, bottom: 0x2a140a, gloss: { clearcoat: .9, clearcoatRoughness: .08 } },
@@ -429,7 +429,7 @@
     denim: { line: 'jeans', col: '#e8a040', star: 'rivet', leg: { color: 0x2a3550, roughness: .6, metalness: 0 }, bottom: 0x1c2438 },
   };
   const LOOKS_GO = ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'karakusa'], LOOKS_GM = ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'];
-  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=3';
+  const GB3 = (() => { try { return new URL('../../images/atlas/goban3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/goban3d/'; } })(), GB3V = '?v=4';
   const gbImg = {};
   function gb3(name, srgb = true) { if (gbImg[name]) return gbImg[name];
     const t = new (T().TextureLoader)().load(GB3 + name + (X.coarse || X.lite ? '-h' : '') + '.webp' + GB3V, () => { if (X.kick) X.kick(300); });
@@ -536,7 +536,7 @@
       const L = PLOOK[look], sm = gb3('surf-' + look + '-m', false);
       const tp = Object.assign({ map: pTop(n, margin, look), roughnessMap: sm, roughness: 1, metalness: 0, bumpMap: pTop(n, margin, look, 'bump'), bumpScale: .003 }, L.gloss || {});
       if (L.metalGrid) { const mr = pTop(n, margin, look, 'mr'); Object.assign(tp, { roughnessMap: mr, metalnessMap: mr, metalness: 1 }); }
-      else if (L.legTex) Object.assign(tp, { metalnessMap: sm, metalness: 1 });   // (the 梨子地's gold flakes: metal in the map's B)
+      else if (L.legTex || L.topMetal) Object.assign(tp, { metalnessMap: sm, metalness: 1 });   // (the 梨子地's gold flakes, the gilt border: metal in the map's B)
       if (L.emis) Object.assign(tp, { emissiveMap: pTop(n, margin, look, 'emis'), emissive: new TT.Color(0xffffff), emissiveIntensity: .9 });
       o.top = new TT[tp.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](tp);
       const sideMat = nm => {
