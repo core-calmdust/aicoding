@@ -9,7 +9,7 @@
      side a broad stair climbs to an open portal onto a winter dusk (mountains in haze); a ribbed dome with a bright oculus
    · an ice chandelier hangs high in the middle; drifts of snow and crystal clusters round the columns' feet, glints on them
    · light powder snow falling round the board (snow(): it rides with the board, so it moves while the hall is kept as a picture)
-   Table3D.icereversi.palace = { build() → Group (floor at its y 0, the dais top at DAIS), snow() → Points, env(renderer), BG, DAIS }
+   Table3D.icereversi.palace = { build() → Group (floor at its y 0, the table's top at DAIS), snow() → Points, env(renderer), BG, DAIS }
    ===================================================================== */
 (function () {
   'use strict';
@@ -17,9 +17,10 @@
   const T = () => window.THREE;
   const IR = X.icereversi, F = IR.fx, FLOW_T = F.FLOW_T;
   const LO = () => !!(X.coarse || X.lite);
-  const HR = 34, HW = 30, PR = 21, NP = 12, PH = 26.5, DAIS = .55;   // the hall's radius, its wall's height, the columns' ring, count, height; the dais
-  const ST = { z0: -12.5, z1: -23, n: 10, hw: 4.6, top: 6.2 };   // the stair: its foot, its head, steps, half width, the landing's height
-  const PA = k => -1.308997 + k * .5235988;   // the columns' angles (atan(z, x)): the back pair flanks the stair
+  const HR = 34, HW = 30, PR = 14, NP = 8, PH = 26.5, DAIS = 4.4;   // the hall's radius, its wall's height, the columns' ring, count, height; the table's top (the board stands on it)
+  const PA0 = -1.963495, PS = .785398, PLAT = 11.2, TB = 7.6;   // the first column's angle and the step (the back pair flanks the stair); the round platform; the table top's half side
+  const ST = { z0: -17.5, z1: -26.5, n: 9, hw: 4.6, top: 6.2 };   // the stair: its foot, its head, steps, half width, the landing's height
+  const PA = k => PA0 + k * PS;   // the columns' angles (atan(z, x))
   let built = null, snowG = null, envT = null;
 
   /* ---------- GLSL shared by the walls and the floor's mirror ---------- */
@@ -85,7 +86,7 @@
       float yh = p.y + Rf.y * tw / dl, win; vec2 hp = p.xz + d * tw; float th = atan( hp.y, hp.x );
       vec3 rc = yh < HW ? hall( th, yh, win ) : dome( normalize( vec3( hp.x, yh - HW, hp.y ) ), th );
       for ( int i = 0; i < ${NP}; i++ ) {
-        float ca = -1.308997 + float( i ) * .5235988; vec2 oc = p.xz - vec2( cos( ca ), sin( ca ) ) * ${PR.toFixed(1)};
+        float ca = ${PA0} + float( i ) * ${PS}; vec2 oc = p.xz - vec2( cos( ca ), sin( ca ) ) * ${PR.toFixed(1)};
         float bb = dot( oc, d ), c2 = dot( oc, oc ) - 1.35, D = bb * bb - c2;
         if ( D > 0. ) { float t = -bb - sqrt( D ); float yy = p.y + Rf.y * t / dl;
           if ( t > 0. && t < tw && yy < ${PH.toFixed(1)} ) { tw = t; rc = mix( vec3( .3, .55, .82 ), vec3( .86, .95, 1. ), yy / ${PH.toFixed(1)} ) * ( .75 + .35 * fbm3( vec2( float( i ) * 7. + dot( oc, vec2( -d.y, d.x ) ) * 3., yy * .6 ) ) ); } } }
@@ -133,14 +134,15 @@
           base *= .9 + .16 * fc.z; base = mix( base, base * .8, ( 1. - smoothstep( .0, .05, fc.y - fc.x ) ) * .3 * vn( p.xz * .4 ) );
           base += vec3( .7, .85, 1. ) * smoothstep( .78, .95, vn( p.xz * 3.1 ) ) * smoothstep( .6, .8, vn( p.xz * .7 + 9. ) ) * .12;   // bubbles
           // frost feathers between the rings and the columns, along the twelve rays to the columns
-          float pu = ( a + 1.308997 ) / .5235988, ad = abs( pu - floor( pu + .5 ) ) * .5235988 * r;
-          float ray = exp( -pow( ad / ( .45 + .05 * r ), 2. ) ) * smoothstep( 11.8, 13.2, r ) * smoothstep( 20.2, 16., r );
+          float pu = ( a - ${PA0} ) / ${PS / 2}, ad = abs( pu - floor( pu + .5 ) ) * ${PS / 2} * r;
+          float pc = ( a - ${PA0} ) / ${PS}, adc = abs( pc - floor( pc + .5 ) ) * ${PS} * r;
+          float ray = exp( -pow( ad / ( .45 + .05 * r ), 2. ) ) * smoothstep( ${PLAT + .9}, ${PLAT + 2.4}, r ) * smoothstep( 25., 19., r ) * ( 1. - smoothstep( 3.5, 1.5, length( vec2( r - ${PR.toFixed(1)}, adc ) ) ) );
           float fea = pow( 1. - abs( fract( r * 1.3 - ad * 1.1 + fbm3( p.xz * .8 ) * .6 ) * 2. - 1. ), 3. );
-          float frost = ray * ( .3 + .7 * fea ) * ( .55 + .45 * fbm( p.xz * 1.7 ) );
+          float frost = ray * ( .45 + .55 * fea ) * smoothstep( .25, .75, fbm( p.xz * .9 + 4. ) ) * .75;
           // a rosette of soft frost round the dais, and powder snow drifted along the walls
-          float sd = sdBox( p.xz, 9.05, 1.65 );
+          float sd = r - ${PLAT};
           frost += smoothstep( 3.2, .2, sd ) * smoothstep( .55, .8, fbm( p.xz * .9 + 3. ) ) * .8;
-          float cd = length( vec2( r - ${PR.toFixed(1)}, ad ) );
+          float cd = length( vec2( r - ${PR.toFixed(1)}, adc ) );
           frost += smoothstep( 6.5, 1.6, cd ) * smoothstep( .25, .65, fbm( p.xz * .8 + 1.7 ) );   // hoarfrost round the columns' feet
           float dust = smoothstep( 26., 33., r ) * smoothstep( .35, .7, fbm( p.xz * .25 + vec2( a * 2., 0. ) ) );
           frost = clamp( frost + dust, 0., 1. );
@@ -148,10 +150,10 @@
           c = mix( c, vec3( .82, .9, 1. ) * ( .85 + .15 * fbm3( p.xz * 6. ) ), frost * .75 );
           // two rings of light set in the ice round the dais, a softer one further out
           float rg = sd + 1.65;
-          float ring = exp( -pow( ( rg - 2.2 ) / .07, 2. ) ) * smoothstep( .25, .7, fbm3( p.xz * .9 ) );
+          float ring = exp( -pow( ( rg - 2.2 ) / .07, 2. ) ) * .8 + exp( -pow( ( rg - 2.75 ) / .05, 2. ) ) * .5 * smoothstep( .25, .7, fbm3( p.xz * .9 ) );
           c += vec3( .5, .8, 1. ) * ring * .32 + vec3( .35, .6, .95 ) * exp( -pow( ( rg - 2.2 ) / 1.1, 2. ) ) * .12;   // (a thread of light under the ice, broken by frost)
           // the dais and the columns stand on it: a soft shade at their feet
-          float ao = smoothstep( 0., 1.1, sd ) * smoothstep( .9, 2.6, cd );
+          float ao = smoothstep( 0., 1.1, sd ) * smoothstep( .9, 2.6, cd ) * ( 1. - .35 * exp( -r * r / 60. ) );   // (the table's shade below it)
           c *= .55 + .45 * ao;
           gl_FragColor = vec4( c, 1. ); }` }));
   }
@@ -195,13 +197,13 @@
             float cosv = clamp( -V.y, 0., 1. ), fr = .2 + .6 * pow( 1. - cosv, 2.5 );
             vec3 base = mix( vec3( .14, .32, .55 ), vec3( .26, .5, .74 ), fbm( p.xz * .35 ) );
             float e = stair ? min( ${ST.hw.toFixed(1)} - abs( p.x ), fract( ( p.z - ${ST.z0.toFixed(1)} ) / ${((ST.z1 - ST.z0) / ST.n).toFixed(3)} ) * ${(-(ST.z1 - ST.z0) / ST.n).toFixed(3)} + .5 )
-              : -sdBox( p.xz, p.y < .4 ? 9.05 : 7.55, p.y < .4 ? 1.65 : 1.2 );
+              : p.y < .5 ? ${PLAT} - length( p.xz ) : -sdBox( p.xz, ${TB + .3}, 1.6 );
             float frost = smoothstep( 1.1, .05, e ) * ( .5 + .5 * smoothstep( .3, .7, fbm( p.xz * 1.4 ) ) ) + smoothstep( .62, .9, fbm( p.xz * .45 + 5. ) ) * .35;
             frost += pow( 1. - abs( fbm( p.xz * .9 + 11. ) * 2. - 1. ), 24. ) * .3 * smoothstep( .45, .7, vn( p.xz * .3 ) );   // a few fine cracks
             frost = clamp( frost, 0., 1. );
             c = base + rc * fr * ( 1. - frost * .8 );
             c = mix( c, vec3( .84, .92, 1. ) * ( .9 + .1 * vn( p.xz * 9. ) ), frost * .72 );
-            if ( !stair ) { float bs = sdBox( p.xz, 6.45, .9 ); c *= .45 + .55 * smoothstep( -.15, 1.4, bs ); }   // the board's shade
+            if ( !stair && p.y > ${DAIS - .3} ) { float bs = sdBox( p.xz, 6.45, .9 ); c *= .45 + .55 * smoothstep( -.15, 1.4, bs ); }   // the board's shade on the table
           } else {
             vec2 q = vec2( dot( p.xz, vec2( -N.z, N.x ) ), p.y );
             float fr = pow( 1. - abs( dot( N, -V ) ), 2. );
@@ -214,7 +216,7 @@
   // snow lying in drifts: lit softly (light wraps round it), cold blue in its hollows and underside, a paler rim where it turns
   // from you, and the glitter of its crystals — specks that light up only where they face the light
   function snowMat() {
-    return mat('palSnow', () => new (T().ShaderMaterial)({ uniforms: { uO: OR },
+    return mat('palSnow', () => new (T().ShaderMaterial)({ uniforms: { uO: OR }, transparent: true,
       vertexShader: 'varying vec3 vW, vN; varying float vC; attribute vec3 color; void main() { vC = color.r; vN = normalize( mat3( modelMatrix ) * normal ); vec4 w = modelMatrix * vec4( position, 1. ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `uniform vec3 uO; varying vec3 vW, vN; varying float vC; ${NOISE}
         void main() {
@@ -222,13 +224,14 @@
           N = normalize( N + vec3( vn( p.xz * 4. ) - .5, 0., vn( p.zx * 4. + 3. ) - .5 ) * .25 );
           vec3 L = normalize( vec3( -.35, .9, .3 ) );
           float w = clamp( ( dot( N, L ) + .45 ) / 1.45, 0., 1. ), fr = pow( 1. - max( dot( N, V ), 0. ), 3. );
-          vec3 c = mix( vec3( .42, .56, .8 ), vec3( .9, .94, 1. ), w ) * ( .78 + .22 * vC );
-          c = mix( c, vec3( .62, .74, .92 ), ( 1. - vC ) * .35 );
+          vec3 c = mix( vec3( .42, .56, .8 ), vec3( .9, .94, 1. ), w ) * ( .86 + .14 * smoothstep( .95, .6, vC ) );   // (a little shade where it meets the column)
+          c = mix( c, vec3( .7, .8, .95 ), smoothstep( .35, 0., vC ) * .5 );   // the thin edge: the ice shows through
           c += vec3( .55, .75, 1. ) * fr * .35;
           c *= .92 + .1 * fbm3( p.xz * 2.5 + p.y );
           vec3 gc = floor( vW * 26. ); float gl = step( .988, h1( gc.xz + gc.y * vec2( 7.13, 3.71 ) ) ) * pow( max( dot( reflect( -V, N ), L ), 0. ), 4. );
           c += vec3( 1. ) * gl * 1.4;
-          gl_FragColor = vec4( c, 1. ); }` }));
+          float a = smoothstep( 0., .38, vC + ( vn( p.xz * 3. ) - .5 ) * .18 );   // a feathered, uneven edge melting into the frost
+          gl_FragColor = vec4( c, a ); }` }));
   }
 
 
@@ -247,14 +250,14 @@
     OR.value = g.position;
     // the shell: the wall and the dome (one shader), the floor
     const shell = new TT.Mesh(new TT.CylinderGeometry(HR, HR, HW, lo ? 72 : 128, 1, true), shellMat()); shell.position.y = HW / 2;
-    const dome = new TT.Mesh(new TT.SphereGeometry(HR, lo ? 72 : 128, lo ? 14 : 24, 0, Math.PI * 2, 0, Math.PI / 2), shellMat()); dome.position.y = HW;
+    const dome = new TT.Mesh(new TT.SphereGeometry(HR, lo ? 48 : 72, lo ? 8 : 12, 0, Math.PI * 2, 0, Math.PI / 2), shellMat()); dome.position.y = HW;
     const floor = new TT.Mesh(new TT.CircleGeometry(HR, lo ? 72 : 128), floorMat()); floor.rotation.x = -Math.PI / 2;
     [shell, dome, floor].forEach(m => { m.frustumCulled = false; m.renderOrder = -2; g.add(m); });
-    // the dais: two steps of ice (rounded squares), the board on the upper one
-    const step = (h, r, y0, y1) => { const ge = new TT.ExtrudeGeometry(rr(h, r), { depth: y1 - y0, bevelEnabled: true, bevelThickness: .04, bevelSize: .05, bevelSegments: 2, curveSegments: 10 }); ge.rotateX(-Math.PI / 2); ge.translate(0, y0, 0); return ge; };
-    const dg = [[step(9.05, 1.65, 0, .27 - .04), mtx(0, 0, 0, 1, 1, 1)], [step(7.55, 1.2, .27, DAIS - .04), mtx(0, 0, 0, 1, 1, 1)]];
+    // a round platform of polished ice under the table
+    const plat = new TT.CylinderGeometry(PLAT, PLAT + .06, .3, lo ? 48 : 80, 1, true);   // (its top: platTop)
+    const platTop = new TT.CircleGeometry(PLAT, lo ? 48 : 80); platTop.rotateX(-Math.PI / 2); platTop.translate(0, .3, 0); plat.translate(0, .15, 0);
     // the stair to the portal, and its landing
-    const box = new TT.BoxGeometry(1, 1, 1), ice = [], snow = [];
+    const box = new TT.BoxGeometry(1, 1, 1), ice = [], snow = [], drifts = [];
     const dz = (ST.z1 - ST.z0) / ST.n, rise = ST.top / ST.n, cT = F.hx('#d8edfb'), cR = F.hx('#7aaedc');
     for (let i = 0; i < ST.n; i++) {
       const z = ST.z0 + dz * (i + .5), top = rise * (i + 1);
@@ -263,9 +266,42 @@
     }
     ice.push([box, mtx(0, ST.top / 2, (ST.z1 - HR - 1) / 2, ST.hw * 2 + 2.4, ST.top, HR + 1 + ST.z1), (x, y, z2, ny) => ny > .5 ? cT : F.mix3(cR, cT, y / ST.top * .6)]);
     const stair = new TT.Mesh(F.bake(ice), stepMat()); stair.receiveShadow = true; g.add(stair);
-    const daisM = new TT.Mesh(F.bake(dg.map(([ge, m]) => [ge, m, (x, y, z, ny) => ny > .5 ? F.hx('#d6ecfb') : F.hx('#8fbfe6')])), stepMat()); daisM.receiveShadow = true; g.add(daisM);
+    // the table (2026-12-10 ユーザー「テーブルがもっと高級感がある方が良い」): a thick top of polished blue ice with a rounded edge,
+    // a silver moulding under it and another round the apron's foot, the apron of frosted ice set with cut jewels, four turned legs
+    // of cut crystal with silver collars, on the platform
+    const topH = .26, topB = .14;
+    const topG = new TT.ExtrudeGeometry(rr(TB, 1.3), { depth: topH, bevelEnabled: true, bevelThickness: topB, bevelSize: .3, bevelSegments: lo ? 2 : 4, curveSegments: lo ? 8 : 12 });
+    topG.rotateX(-Math.PI / 2); topG.translate(0, DAIS - topH - topB, 0);
+    const apS = rr(TB - .25, 1.1); apS.holes.push(rr(TB - .58, .85));
+    const apG = new TT.ExtrudeGeometry(apS, { depth: .78, bevelEnabled: false, curveSegments: lo ? 6 : 10 }); apG.rotateX(-Math.PI / 2); apG.translate(0, DAIS - topH - 2 * topB - .78, 0);
+    const icy = (x, y, z, ny) => ny > .5 ? F.hx('#d6ecfb') : F.hx('#8fbfe6');
+    const tableM = new TT.Mesh(F.bake([[plat, new TT.Matrix4(), icy], [platTop, new TT.Matrix4(), icy], [topG, new TT.Matrix4(), icy], [apG, new TT.Matrix4(), icy]]), stepMat()); g.add(tableM);
+    const silver = new TT.MeshStandardMaterial({ color: 0xe9eff7, metalness: 1, roughness: .18, envMapIntensity: 1.5 });
+    const ringPath = (h, r, y) => new TT.CatmullRomCurve3(rr(h, r).getPoints(lo ? 12 : 24).map(v => V3(v.x, y, -v.y)), true, 'centripetal');
+    const aY0 = DAIS - topH - 2 * topB - .78, LH = aY0 - .3;
+    const silverG = [
+      new TT.TubeGeometry(ringPath(TB + .02, 1.35, DAIS - topH - 2 * topB - .02), lo ? 80 : 120, .14, 5, true),
+      new TT.TubeGeometry(ringPath(TB - .25, 1.1, aY0 + .02), lo ? 80 : 120, .1, 4, true),
+      new TT.TubeGeometry(ringPath(PLAT - .12, PLAT - .12, .31), lo ? 60 : 96, .06, 4, true)];
+    // the legs: turned balusters of cut crystal (faceted: gemBake's flat facets), silver collars and feet
+    const prof = [[0, 0], [.66, 0], [.66, .1], [.5, .2], [.34, .4], [.48, .78], [.56, 1.02], [.44, 1.3], [.26, 1.72], [.24, 1.98], [.4, 2.16], [.48, 2.36], [.52, 1]].map(([r, y], i, A) => new TT.Vector2(r, i === A.length - 1 ? LH : y * LH / 2.5));
+    prof.push(new TT.Vector2(0, LH));
+    const leg = new TT.LatheGeometry(prof, lo ? 8 : 10);
+    const legX = TB - 1.15, jewels = [];
+    for (let sd2 = 0; sd2 < 4; sd2++) for (let i = -3; i <= 3; i++) {
+      const big = i === 0, u = i * 1.75, ang = sd2 * Math.PI / 2, ox = TB - .23, x = Math.cos(ang) * ox - Math.sin(ang) * u, z = Math.sin(ang) * ox + Math.cos(ang) * u;
+      jewels.push([x, DAIS - topH - 2 * topB - .4, z, ang, big]);
+    }
+    // (gems: filled below, with the columns)
+    const legParts = [];
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      legParts.push([leg, mtx(sx * legX, .3, sz * legX, 1, 1, 1, 0, sx * sz, 0)]);
+      [[.3 + .16 * LH / 2.5, .5], [.3 + 2.0 * LH / 2.5, .34], [.3 + .02, .7]].forEach(([y, r]) => { const t = new TT.TorusGeometry(r, .055, 4, lo ? 12 : 16); t.rotateX(Math.PI / 2); t.translate(sx * legX, y, sz * legX); silverG.push(t); });
+    });
+    const sv = new TT.Mesh(F.bake(silverG.map(ge => [ge, new TT.Matrix4(), () => [1, 1, 1]])), silver); g.add(sv);
 
     // crystals: the columns (a hexagonal shaft crowned and footed with clusters), the arches, the clusters round the hall
+    const bead = new TT.OctahedronGeometry(1, 0);
     const prism = new TT.CylinderGeometry(.82, 1, 1, 6, 1, true), tipG = new TT.ConeGeometry(.82, 1, 6, 1, true), gems = [], tips = [];
     const W = F.hx('#f2fbff'), C1 = F.hx('#9fd4f6'), C2 = F.hx('#b9c4ff'), C3 = F.hx('#7fd8ee');
     const crystal = (c0, up, h, r, tint, ph) => {   // one crystal: a shaft and its six-faced point, along up from c0
@@ -287,22 +323,24 @@
     for (let k = 0; k < NP; k++) {
       const a = PA(k), cx = Math.cos(a) * PR, cz = Math.sin(a) * PR, tint = k % 3 === 1 ? C2 : k % 3 === 2 ? C3 : C1;
       gems.push([prism, mtx(cx, PH / 2, cz, 1.12, PH, 1.12, 0, a + k, 0), F.mix3(W, tint, .55), 0, .92, rnd()]);
+      if (k === 0) {
+        legParts.forEach(([lg, m], j) => gems.push([lg, m, F.mix3(W, C1, .35), .5, .5, j * .27]));   // (the table's legs: cut crystal)
+        jewels.forEach(([x, y, z, ang, big], j) => { const r0 = big ? .3 : .15; gems.push([bead, mtx(x, y, z, r0 * .55, r0 * 1.3, r0, 0, -ang, Math.PI / 2), big ? F.hx('#b7c6ff') : F.mix3(W, C3, .5), .85, 1, j * .13]); });
+      }
       // the capital: crystals fanning out under the arches' springing; the foot: a cluster growing up its sides
       cluster(cx, PH - 2.2, cz, [-Math.cos(a) * .3, -Math.sin(a) * .3], 7.5, lo ? 6 : 9, tint);
-      cluster(cx, 0, cz, [Math.cos(a) * .2, Math.sin(a) * .2], 7, lo ? 5 : 8, tint);
+      cluster(cx, .25, cz, [Math.cos(a) * .2, Math.sin(a) * .2], 6, lo ? 4 : 6, tint);
       for (let j = 0; j < (lo ? 1 : 2); j++) { const aa = a + (rnd() - .5) * .5, rr0 = PR + 2.5 + rnd() * 3; cluster(Math.cos(aa) * rr0, 0, Math.sin(aa) * rr0, [Math.cos(aa) * .3, Math.sin(aa) * .3], 3 + 3 * rnd(), 5, tint); }
-      // the drifts of snow at the foot
-      for (let j = 0; j < 4; j++) { const aa = a + (rnd() - .5) * .22, rr0 = PR + (rnd() - .4) * 2.6; snow.push([1, mtx(Math.cos(aa) * rr0, -.06, Math.sin(aa) * rr0, 1.2 + rnd() * 1.3, .38 + rnd() * .35, 1 + rnd() * 1, 0, rnd() * 3, 0)]); }
-      // along the wall between the columns: bigger clusters and drifts (not before the stair)
-      const am = a + .2618; if (Math.abs(am + Math.PI / 2) > .2) {
-        const rr0 = HR - 2.2 - rnd(); cluster(Math.cos(am) * rr0, 0, Math.sin(am) * rr0, [-Math.cos(am) * .35, -Math.sin(am) * .35], 6 + 4 * rnd(), lo ? 6 : 9, tint);
-        for (let j = 0; j < 3; j++) { const ab = am + (rnd() - .5) * .4, r2 = HR - 1 - rnd() * 1.5; snow.push([1, mtx(Math.cos(ab) * r2, -.06, Math.sin(ab) * r2, 2 + rnd() * 2.2, .55 + rnd() * .5, 1.4 + rnd(), 0, ab, 0)]); }
-      }
+      drifts.push([cx, cz, k]);   // (the snow drifted round its foot: below)
+    }
+    for (let k = 0; k < 12; k++) {   // along the wall, between the windows: big clusters (not before the stair)
+      const am = -1.308997 + k * .5235988, tint = k % 3 === 1 ? C2 : k % 3 === 2 ? C3 : C1; if (Math.abs(am + Math.PI / 2) < .3) continue;
+      const rr0 = HR - 2.4 - rnd(); cluster(Math.cos(am) * rr0, 0, Math.sin(am) * rr0, [-Math.cos(am) * .35, -Math.sin(am) * .35], 6 + 4 * rnd(), lo ? 6 : 9, tint);
     }
     // the pointed arches from column to column, and a taller one framing the portal
     const arch = (A, B, y0, rise, r, n) => {
       const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, f = Math.pow(1 - Math.abs(2 * t - 1), .62); pts.push(V3(A.x + (B.x - A.x) * t, y0 + rise * f, A.z + (B.z - A.z) * t)); }
-      const tube = new TT.TubeGeometry(new TT.CatmullRomCurve3(pts), n * 2, r, 6, false);
+      const tube = new TT.TubeGeometry(new TT.CatmullRomCurve3(pts), Math.round(n * 1.5), r, 6, false);
       gems.push([tube, new TT.Matrix4(), F.mix3(W, C1, .45), .7, .7, rnd()]);   // (gemBake's height runs along the geometry's own y: the arch's is the world's — one value)
       for (let i = 1; i < n; i += 2) { const p = pts[i]; if (rnd() < .7) crystal(p.clone().add(V3(0, -r * .6, 0)), V3((rnd() - .5) * .2, -1, (rnd() - .5) * .2).normalize(), .4 + rnd() * 1.1, .09 + rnd() * .06, W, rnd()); }   // icicles under them
     };
@@ -320,25 +358,50 @@
     });
     crystal(V3(0, CY + .5, 0), V3(0, -1, 0), 3.4, .32, W, .3);
     cluster(0, CY + .3, 0, [0, 0], 6, lo ? 8 : 12, C1, false);
-    const bead = new TT.OctahedronGeometry(1, 0);
-    for (let i = 0; i < (lo ? 8 : 16); i++) { const t = i / (lo ? 8 : 16) * 6.283, rr0 = 3.4 + (i % 2) * .6;
-      for (let y = CY + .6; y < HW + 18; y += .9) { const k = (y - CY) / 18, rx = Math.cos(t) * rr0 * (1 - k * .55), rz = Math.sin(t) * rr0 * (1 - k * .55);
+    for (let i = 0; i < (lo ? 5 : 8); i++) { const t = i / (lo ? 5 : 8) * 6.283, rr0 = 3.4 + (i % 2) * .6;
+      for (let y = CY + .6; y < HW + 18; y += 1.3) { const k = (y - CY) / 18, rx = Math.cos(t) * rr0 * (1 - k * .55), rz = Math.sin(t) * rr0 * (1 - k * .55);
         gems.push([bead, mtx(rx, y, rz, .1, .17, .1, 0, y, 0), W, .8, 1, rnd()]); } }
-    const gg = F.gemBake(gems), gb = new TT.Mesh(gg, gemMat(true)), gf = new TT.Mesh(gg, gemMat(false));
-    gb.renderOrder = 2; gf.renderOrder = 3; gb.frustumCulled = gf.frustumCulled = false; g.add(gb, gf);
+    // the big pieces (shafts, legs, arches) seen through to their far side (a back pass); the many small crystals front only
+    const isBig = q => q[0] === prism && q[1].elements[5] > 6 || q[0] === leg || q[0].type === 'TubeGeometry';
+    const gBig = F.gemBake(gems.filter(isBig)), gSm = F.gemBake(gems.filter(q => !isBig(q)));
+    const gb = new TT.Mesh(gBig, gemMat(true)), gf = new TT.Mesh(gBig, gemMat(false)), gs = new TT.Mesh(gSm, gemMat(false));
+    gb.renderOrder = 2; gf.renderOrder = 3; gs.renderOrder = 3; [gb, gf, gs].forEach(m => { m.frustumCulled = false; g.add(m); });
     // the chandelier's light: a soft glow round it
     const glowTex = X.canvasTex('palGlow', 128, 128, (c, Wd) => { const m = Wd / 2, gr = c.createRadialGradient(m, m, 0, m, m, m); gr.addColorStop(0, 'rgba(235,248,255,.9)'); gr.addColorStop(.25, 'rgba(160,215,255,.35)'); gr.addColorStop(1, 'rgba(120,180,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, Wd, Wd); });
     const glowM = new TT.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: TT.CustomBlending, blendSrc: TT.OneFactor, blendDst: TT.OneFactor, blendSrcAlpha: TT.ZeroFactor, blendDstAlpha: TT.OneFactor });
     const glow = new TT.Sprite(glowM); glow.position.set(0, CY - .4, 0); glow.scale.setScalar(13); glow.renderOrder = 4; g.add(glow);
-    // drifts of snow: lumps of a noisy half-sphere, white with cold blue in their hollows
-    const lump = (() => { const s = new TT.SphereGeometry(1, lo ? 20 : 36, lo ? 8 : 14, 0, Math.PI * 2, 0, Math.PI / 2), p = s.attributes.position;
-      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + .09 * Math.sin(x * 2.6 + z * 1.4) * Math.cos(z * 2.1 - x * 1.1) + .03 * Math.sin(x * 6 + z * 5); p.setXYZ(i, x * n, y * (.55 + .45 * y) * (1 + .12 * Math.sin(x * 3 + z * 2)), z * n); }
-      s.computeVertexNormals(); return s; })();
-    const rim = new TT.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    const sg = new TT.Mesh(F.bake(snow.map(([kind, m]) => [kind ? lump : rim, m, (x, y, z, ny) => { const k = Math.min(1, .25 + Math.max(0, y) * 1.6); return [k, k, k]; }])), snowMat());
-    sg.receiveShadow = true; g.add(sg);
-    // glints: on the crystals and over the drifts
-    snow.forEach(([kind, m]) => { if (!kind) return; const p = V3().setFromMatrixPosition(m), s = V3().setFromMatrixScale(m); for (let j = 0; j < 3; j++) tips.push([p.x + (rnd() - .5) * s.x * 1.4, p.y + s.y * (.4 + .5 * rnd()), p.z + (rnd() - .5) * s.z * 1.4, rnd()]); });
+    // the snow (2026-12-10 ユーザー「柱の麓の雪の積もり方をもっとリアルな感じで」「ポリゴン数多すぎ」): each drift is one smooth
+    // sheet laid round what it leans on — a polar strip whose height falls from a rounded crest against the column (or the wall)
+    // to nothing at a ragged edge on the floor. The air comes in through the portal behind the stair, so the snow lies longest on
+    // the columns' lee (toward the front) and a little scoured away on their windward side. ~10k triangles in all.
+    const SP = [], SC = [], SI = [];
+    const field = (cx, cz, rIn, dir, a0, a1, NA, NR, lenF, hF, scour) => {
+      const base = SP.length / 3;
+      for (let i = 0; i <= NA; i++) { const a = a0 + (a1 - a0) * i / NA, L = lenF(a), H = hF(a), sc = scour ? scour(a) : 0;
+        for (let j = 0; j <= NR; j++) { const t = j / NR, r = rIn + dir * L * t, sm = t * t * (3 - 2 * t);
+          const wx = cx + Math.cos(a) * r, wz = cz + Math.sin(a) * r;
+          let h = H * Math.pow(1 - t, 1.6) * (1 + .7 * t) * (1 - sc * Math.pow(1 - t, 5)) * (1 + .22 * Math.sin(wx * 1.9 + wz * .7) * Math.cos(wz * 1.4 - wx * .5)) + .03 * Math.sin(wx * 4.3 + wz * 3.1) * Math.sin(Math.PI * t);
+          h = j === NR ? -.03 : Math.max(.005, h);
+          SP.push(cx + Math.cos(a) * r, h, cz + Math.sin(a) * r); SC.push(1 - t);
+          if (j > 0 && j < NR - 1 && rnd() < .05) tips.push([cx + Math.cos(a) * r, h + .03, cz + Math.sin(a) * r, rnd()]); } }
+      for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const o = base + i * (NR + 1) + j, o2 = o + NR + 1;
+        if (dir > 0) SI.push(o, o2, o + 1, o + 1, o2, o2 + 1); else SI.push(o, o + 1, o2, o + 1, o2 + 1, o2); }   // (faces up)
+    };
+    const wv = (a, sd0, k) => Math.sin(a * 3 + sd0) * .5 + Math.sin(a * 7 + sd0 * 2.3) * .3 * k + Math.sin(a * 13 + sd0 * 5.1) * .2 * k;   // (a ragged edge)
+    const LEE = Math.PI / 2;   // (the lee: toward +z, away from the portal)
+    drifts.forEach(([cx, cz, k]) => {
+      const sd0 = k * 1.7 + .4, lee = a => Math.max(0, Math.cos(a - LEE)), wnd = a => Math.max(0, -Math.cos(a - LEE));
+      field(cx, cz, .98, 1, 0, Math.PI * 2, lo ? 24 : 36, lo ? 4 : 6,
+        a => 1.3 + 3.4 * lee(a) ** 1.4 + .55 * wv(a, sd0, 1), a => .38 + .42 * lee(a) ** 1.2 + .1 * wv(a, sd0 + 2, .6), a => .6 * wnd(a));
+    });
+    // banked along the foot of the wall (not before the stair and its landing)
+    field(0, 0, HR - .02, -1, -Math.PI / 2 + .3, Math.PI * 1.5 - .3, lo ? 90 : 140, lo ? 4 : 5,
+      a => 1.8 + 2.4 * (.5 + .5 * wv(a * 4, 3, 1)), a => Math.max(0, .1 + .75 * wv(a * 3, 1.3, .8) + .25 * wv(a * 9, 4, .5)));   // (in drifts and hollows: bare in places)
+    const sgG = new TT.BufferGeometry(); sgG.setAttribute('position', new TT.Float32BufferAttribute(SP, 3)); sgG.setAttribute('color', new TT.Float32BufferAttribute(SC.flatMap(c => [c, c, c]), 3)); sgG.setIndex(SI); sgG.computeVertexNormals();
+    const sg = new TT.Mesh(sgG, snowMat()); sg.renderOrder = 1; g.add(sg);
+    // a little snow on the stair's ends
+    const rim = new TT.SphereGeometry(1, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.add(new TT.Mesh(F.bake(snow.map(([kind, m]) => [rim, m, () => [1, 1, 1]])), snowMat()));
     const sp = new TT.BufferGeometry(); sp.setAttribute('position', new TT.Float32BufferAttribute(tips.flatMap(t => t.slice(0, 3)), 3)); sp.setAttribute('ph', new TT.Float32BufferAttribute(tips.map(t => t[3]), 1));
     const spm = F.sparkMat().clone(); spm.uniforms = { irT: FLOW_T, map: F.sparkMat().uniforms.map, sz: { value: 320 } };
     const sk = new TT.Points(sp, spm); sk.frustumCulled = false; sk.renderOrder = 5; g.add(sk);
@@ -354,7 +417,7 @@
     const TT = T(), n = LO() ? 220 : 480, P = [], A = [];
     let sd = 777; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) {
-      let x, z; do { const a = rnd() * 6.283, r = 8 + 12 * Math.sqrt(rnd()); x = Math.cos(a) * r; z = Math.sin(a) * r; } while (Math.abs(x) < 7.8 && Math.abs(z) < 7.8);
+      let x, z; do { const a = rnd() * 6.283, r = 9 + 13 * Math.sqrt(rnd()); x = Math.cos(a) * r; z = Math.sin(a) * r; } while (Math.abs(x) < 8.8 && Math.abs(z) < 8.8);
       P.push(x, rnd() * 18, z); A.push(.35 + .7 * rnd(), rnd(), .4 + 1.2 * rnd() ** 2, .45 + .55 * rnd());   // speed, phase, size, brightness
     }
     const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); ge.setAttribute('fl', new TT.Float32BufferAttribute(A, 4));
@@ -388,5 +451,5 @@
     return envT;
   }
 
-  IR.palace = { build, snow, env, BG: '#0a1830', DAIS };
+  IR.palace = { build, snow, env, ready: () => !!built, BG: '#0a1830', DAIS };
 })();
