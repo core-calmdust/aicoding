@@ -2,7 +2,7 @@
    カーリングリバーシ Curling Reversi — rules tour on the 3D table, told by ハウザラシ / Housel (the seal on the house,
    av/hauzarashi-1, atlas/avatars/boss/icereversi.js). The words: atlas/rules/icereversi-i18n.js (IR_RULES_I18N).
    Pages: hello · flick a disc onto the board · stop on a gold dot to flip · knock a white disc into the water · push your own
-   disc to sandwich · two mistakes (watch: too hard, your own disc knocked off) · the house scores (tap a 3) · the wall rule
+   disc to sandwich · two mistakes (watch: too hard, your own disc knocked off) · the house scores (tap a 2) · the wall rule
    (watch, on the walled board) · the end and the sweep → play.
    The board, the flick, the guides and the playback are the game's own (Atlas3D.icereversi.start with ctx.tour: the course
    sets the positions and judges each flick). The flicks that page asks for are helped a little: a flick near one that does
@@ -187,7 +187,7 @@
       if (pg.kind !== 'tap') return;
       if (x < 0 || y < 0 || x >= E.N || y >= E.N) return;
       const q = Math.floor(y) * 8 + Math.floor(x), b = B0(pg); if (!b[q]) return;
-      if (E.HOUSE[q] === 3) ok('house.ok'); else ng(T('house.ng', { n: E.HOUSE[q] }));
+      if (E.HOUSE[q] === 2) ok('house.ok'); else ng(T('house.ng', { n: E.HOUSE[q] }));
     }
     async function demo() {
       const pg = P(); if (demoOn || played || pg.kind !== 'demo') return;

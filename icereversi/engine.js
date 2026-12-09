@@ -68,8 +68,8 @@
   }
   function count(b) { let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x++; else if (b[i] === 2) o++; } return [x, o]; }
   /* ---------- the rules (2026-12-08, the player): the house is the rule, the wall the one option ----------
-     house — the curling house (always on): a disc scores by how near the middle it lies: the middle 4 cells 3 points, the 12
-             cells round them 2, every other cell 1 (HOUSE). Sandwiching and flipping are unchanged.
+     house — the curling house (always on): a disc in the red circle (the middle 4 cells) scores 2 points, every other cell 1
+             (HOUSE; until 2026-12-09 the middle 4 scored 3 and the 12 cells round them 2). Sandwiching and flipping are unchanged.
      wall  — (optional, off by default) a wall round the board: discs bounce off it (E_W) and nothing falls over the edge; the
              four corner cells are holes in the ice, and a disc whose centre comes over one falls in. No disc can lie on a corner.
      chain — dropped (it flipped with the opponent's knocked discs too: too much chance). Only the flicker's own knocked discs
@@ -88,7 +88,16 @@
   let RU = RU0;
   const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice); };
   const setRules = r => { RU = rulesOf(r || RU0); return RU; };
-  const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 3 : d < 2.2 ? 2 : 1; });
+  // the points (2026-12-09 ユーザー「物理などで検証を重ねて」, the first/second edge): the red circle (the 4 middle cells) 2, every
+  // other cell 1. The house was 3 / 2 / 1 (the 12 cells round the middle 2): a late flick into the full rings then swung about
+  // 27 points, and whoever flicked last won more — black, flicking last, 56 % at Lv8 (320 games), 58 % at Lv12. Measured, CPU
+  // vs CPU, same level, black's wins (Lv8, 320 games each): 3/2/1 56 %, 2/2/1 53 %, 2/1/1 52 %, 3/1/1 48 %, 1/1/1 47 %; the
+  // physics left it where it was (the flicked disc's mass 2 / 2.5 / lighter as the board fills: 58 / 53 / 53 %; the discs on
+  // the board heavier as it fills: 54–59 % at Lv12), and so did the order of the last flicks (whoever flicks last gains ~6 %).
+  // On the rink 3/1/1 held too (Lv4 51 %, Lv12 52 %, Lv16 50 %), but not on the other ice (lake 56 %, glacier 56 %, frost 54 %,
+  // Lv8, 320 games each; easing the lake's ice did not help: 57 %). 2/1/1 holds on every board: rink Lv4 50 %, Lv8 52 %, Lv12
+  // 51 %, Lv16 53 %; lake 52 %, glacier 51 %, frost 48 % (Lv8) — the late swing down from ~27 to ~16 points.
+  const HOUSE = Array.from({ length: 64 }, (_, i) => { const d = Math.hypot((i & 7) - 3.5, (i >> 3) - 3.5); return d < 1 ? 2 : 1; });
   const HOLE = Array.from({ length: 64 }, (_, i) => i === 0 || i === 7 || i === 56 || i === 63);
   const E_W = 0.6;
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
