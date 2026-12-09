@@ -1049,7 +1049,8 @@
     setTimeout(stepR, 280);
   }
   // today's game: one per day (the same for everybody), with a short history; tap → its chabudai view
-  function todayGame() { const d = Math.floor(Date.parse(A_.ymd(Date.now())) / 864e5), n = A_.GAMES.length; return A_.GAMES[((d * 3) % n + n) % n]; }
+  // (2026-12-09 こあ「ほんじつのゲームにはアルファ版のタイトルを載せないように」: ALPHA / PRE titles are left out of the rotation)
+  function todayGame() { const L = A_.GAMES.filter(g => !g.alpha), d = Math.floor(Date.parse(A_.ymd(Date.now())) / 864e5), n = L.length; return L[((d * 3) % n + n) % n]; }
   function renderToday() {
     const g = todayGame(), el = $('today');
     const hk = 'hist.' + g.id, hs = t(hk) !== hk ? t(hk) : ((window.ATLAS_I18N && ATLAS_I18N.en[hk]) || '');   // a short history or trivia — never the rules (falls back to English, else empty)
