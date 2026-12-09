@@ -1,5 +1,5 @@
 /* カーリングリバーシ — the AI's thinking off the page's thread */
-importScripts('engine.js?v=16');
+importScripts('engine.js?v=17');
 onmessage = e => {
   const m = e.data, b = Int8Array.from(m.b), o = m.o ? Object.assign({}, m.o, { crack: m.o.crack ? Uint8Array.from(m.o.crack) : null }) : undefined;
   const r = ICE.think(b, m.p, m.lv, m.seed, m.left, m.rules, o);

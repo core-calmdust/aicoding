@@ -160,7 +160,7 @@
   // blizzard: the wind of the n-th flick (cells / s², board x / y) — from the game's seed, so both sides and a replay agree.
   // Its strength goes from W_MIN to W_MAX (a gust that bends a long slide by up to about a cell and a half; Flick Links' wind
   // is gentler: 2026-12-09 ユーザー「フリック〜よりも大袈裟に風の影響があると良いかも」)
-  const W_MIN = (typeof process !== 'undefined' && process.env && +process.env.WMIN) || 1.3, W_MAX = (typeof process !== 'undefined' && process.env && +process.env.WMAX) || 5;
+  const W_MIN = (typeof process !== 'undefined' && process.env && +process.env.WMIN) || 3, W_MAX = (typeof process !== 'undefined' && process.env && +process.env.WMAX) || 11;
   function windOf(seed, n) { const r = rng(((seed | 0) ^ Math.imul(n + 1, 2654435761)) >>> 0 || 7); r(); r(); const a = r() * Math.PI * 2, v = W_MIN + (W_MAX - W_MIN) * r(); return [Math.cos(a) * v, Math.sin(a) * v]; }
   const windLv = w => { const v = w ? Math.hypot(w[0], w[1]) : 0; return v < .05 ? 0 : Math.max(1, Math.min(5, Math.ceil((v - W_MIN) / ((W_MAX - W_MIN) / 5) + 1e-9))); };
   const cx = sq => (sq & 7) + 0.5, cy = sq => (sq >> 3) + 0.5;
