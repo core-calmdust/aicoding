@@ -951,11 +951,13 @@ def boulle_arabesque(g):
 
 def boulle():
     seed(1680); g = grid(); yy, xx, dsq = g.yy, g.xx, g.dsq
-    shell = tortoiseshell(SH, 1681)
-    shell_c = shift_by_cell(tortoiseshell(SH, 1682), g, 31) * .82
+    # light and dark kept apart for play (2026-12-10): the shell deep and dark (a glint of red where it is thin), the even
+    # rings bright polished pewter, the throne brass
+    shell = np.clip(tortoiseshell(SH, 1681) * .72, 0, 255)
+    shell_c = shift_by_cell(tortoiseshell(SH, 1682), g, 31) * .6
     seed(1683)
     brass_c = mix(C('#b48a36'), C('#f2d27c'), np.clip(.55 + .15 * noise(SH, 30, 1) + .1 * noise(SH, 2, 1), 0, 1))
-    pewter_c = mix(C('#8e8f8c'), C('#c9cac4'), np.clip(.55 + .15 * noise(SH, 20, 1), 0, 1))
+    pewter_c = mix(C('#b9bcb8'), C('#eceeea'), np.clip(.6 + .15 * noise(SH, 20, 1), 0, 1))
     ebony = mix(C('#0c0908'), C('#1f1712'), np.clip(.4 + .2 * noise(SH, 0, 1, aniso=(1, 40)), 0, 1))
     odd = g.inside & (g.ring % 2 == 1); even = g.inside & (g.ring % 2 == 0) & (g.ring > 0); th = g.inside & (g.ring == 0)
     # première-partie (brass in shell) on the odd rings, contre-partie (shell in brass) on the even rings: one cut, two panels
@@ -1022,8 +1024,8 @@ def boulle():
     # the eye of the corner bosses: shell (already); a hair of black mastic round every cut
     cut = np.clip(np.abs(gaussian_filter(metal_m, .6) - metal_m) * 6, 0, 1)
     alb = mix(alb, C('#140804'), cut * .4)
-    rough = .12 + .04 * noise(SH, 20, 1)
-    rough = rough * (1 - metal_m) + (.3 + .08 * noise(SH, 3, 1)) * metal_m + eng * .2
+    rough = .05 + .02 * noise(SH, 20, 1)                       # the shell polished to a glass-like gloss
+    rough = rough * (1 - metal_m) + (.24 + .06 * noise(SH, 3, 1)) * metal_m + eng * .2
     metal = metal_m * .95
     h = -eng * .5 - cut * .2 + noise(SH, 1, .02)
     alb = alb * (1 - .25 * np.clip(1 - dsq / 4, 0, 1))[..., None]
