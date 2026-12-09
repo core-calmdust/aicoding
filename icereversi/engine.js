@@ -95,7 +95,23 @@
   //   'wind' blizzard (windOf: a side wind, new each flick, that pushes the sliding discs).
   // ends — 2: two ends (2026-12-09 ユーザー「2エンドは盤面選択画面でオプション形式（ON/OFF）」): 15 flicks each an end, the board
   //   cleared between them, the second end in the other order (white first, black last); the points of both ends add up.
-  const EVS = { dt: 1, crack: 1, wind: 1 };
+  //   'sp' special stones (2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): each player may flick a
+  //   special stone SP_N times a game (any of the five, chosen before the flick: th.k), see SPK.
+  const EVS = { dt: 1, crack: 1, wind: 1, sp: 1 };
+  /* ---------- special stones (ev 'sp') ----------
+     heavy  — SP_HEAVY times the flicked disc's mass: it ploughs through a row and is hardly turned aside.
+     ice    — its friction SP_ICE times the usual: a light pull slides it far (the aim and the strength as usual otherwise).
+     burst  — when everything has stopped, it bursts: the discs within SP_RANGE cells are thrown outward (the nearer the
+              harder; a neighbour about SP_PUSH·(range − d) cells), and the knocks go on as usual. It stays where it lay.
+     mag    — the magnet: when everything has stopped, the discs within SP_RANGE + .5 cells slide in to lie against it
+              (a neighbour stays put); the magnet itself does not move.
+     ghost  — the shadow: it passes through every disc while it slides (no knocks); where it stops it becomes a disc.
+     A stone that falls off the board does nothing. After its flick it is an ordinary disc of its colour. */
+  const SPK = { heavy: 1, ice: 1, burst: 1, mag: 1, ghost: 1 }, SP_KINDS = Object.keys(SPK);
+  const SP_N = (typeof process !== 'undefined' && process.env && +process.env.SPN) || 2;
+  const SP_HEAVY = 3, SP_ICE = .45, SP_RANGE = 2.4, SP_PUSH = 1.25;
+  const SP_THR = (typeof process !== 'undefined' && process.env && process.env.SPT != null) ? +process.env.SPT : 5, SP_SUB = .5;   // (the AI: see think)
+  const spOf = (ru, th) => ru.ev === 'sp' && th && SPK[th.k] ? th.k : '';
   const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, g: ICES[ice].g || 0, ev, ends })); };
   const RU0 = ruleOf(false, 'std'), RUW = ruleOf(true, 'std');
   let RU = RU0;
@@ -203,13 +219,30 @@
     IM[S] = 1 / MASS;
     const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p);
     X[S] = x0; Y[S] = y0; VX[S] = dx * v0; VY[S] = dy * v0; ON[S] = 1; C[S] = p; MV[S] = 1; K[S] = DECEL * ru.k;
+    const sk = spOf(ru, th);
+    if (sk === 'heavy') IM[S] = 1 / (MASS * SP_HEAVY); else if (sk === 'ice') K[S] *= SP_ICE;
+    // the burst / the magnet, once everything has stopped: the discs round the stone set moving (→ true when any)
+    let fired = !(sk === 'burst' || sk === 'mag');
+    const fire = () => {
+      fired = true; if (!ON[S] || !onBoard(X[S], Y[S])) return false;
+      let on = false; const lim = sk === 'mag' ? SP_RANGE + .5 : SP_RANGE;
+      for (let k = 0; k < S; k++) {
+        if (!ON[k]) continue; const ex = X[k] - X[S], ey = Y[k] - Y[S], d = Math.hypot(ex, ey); if (d >= lim || d < 1e-6) continue;
+        const g = sk === 'burst' ? SP_PUSH * (SP_RANGE - d) : d - 2 * R - .02; if (g <= .05) continue;
+        const v = Math.sqrt(2 * K[k] * g) * (sk === 'burst' ? 1 : -1);
+        VX[k] = ex / d * v; VY[k] = ey / d * v; moving[k] = 1; MV[k] = 1; on = true;
+      }
+      if (sk === 'mag') IM[S] = 0;   // (the magnet holds its place: the discs pulled in stop against it)
+      if (ev) ev.push({ f: frames.length, k: sk, a: S });
+      return on;
+    };
     ids.push(-1);
     const frames = o.frames ? [] : null, ev = o.frames ? [] : null, fell = [];
     const snap = () => { const f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i * 3] = X[i]; f[i * 3 + 1] = Y[i]; f[i * 3 + 2] = ON[i]; } frames.push(f); };
     if (frames) snap();
     let t = 0, nextF = FRAME, entered = false, any = true;
     const moving = new Uint8Array(n); moving[S] = 1;
-    while (any && t < TMAX) {
+    while ((any || (!fired && fire())) && t < TMAX) {
       t += DT; any = false;
       for (let i = 0; i < n; i++) {
         if (!ON[i] || !moving[i]) continue;
@@ -236,6 +269,7 @@
         if (!ON[i] || !moving[i]) continue;
         for (let j = 0; j < n; j++) {
           if (j === i || !ON[j] || (moving[j] && j < i)) continue;
+          if (sk === 'ghost' && (i === S || j === S) && moving[S]) continue;   // (the shadow passes through)
           const ex = X[j] - X[i], ey = Y[j] - Y[i], d2 = ex * ex + ey * ey, rr = 2 * R;
           if (d2 >= rr * rr || d2 === 0) continue;
           const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, ov = rr - d;
@@ -278,7 +312,7 @@
     const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]], o.blind ? 0 : CHAIN);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
     const kn = knocked(fell, p), bonus = ru.ev === 'dt' ? dtBonus(kn) : 0;
-    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus };
+    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus, sp: sk };
   }
 
   /* ---------- the chain (2026-12-08, the player: "a disc that is knocked into a sandwich flips it too, in a chain") ----------
@@ -329,8 +363,8 @@
   }
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
-  function candidates(b, p, rnd, sub, ru, crack) {
-    const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k;
+  function candidates(b, p, rnd, sub, ru, crack, km) {
+    const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k * (km || 1);
     for (let q = 0; q < 64; q++) {
       if (b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK)) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
@@ -387,14 +421,14 @@
   if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
   // (measuring: SEE="4:1,7:0.4" sets L.see for those levels — e.g. a level as it was before, against the new ones)
   const SEE = (typeof process !== 'undefined' && process.env && process.env.SEE) ? Object.fromEntries(process.env.SEE.split(',').map(x => x.split(':').map(Number))) : null;
-  const noisy = (th, L, rnd) => ({ s: th.s, t: Math.max(R, Math.min(N - R, th.t + gauss(rnd) * L.nt)), a: th.a + gauss(rnd) * L.na, p: Math.max(0, Math.min(1, th.p + gauss(rnd) * L.np)) });
+  const noisy = (th, L, rnd) => { const o = { s: th.s, t: Math.max(R, Math.min(N - R, th.t + gauss(rnd) * L.nt)), a: th.a + gauss(rnd) * L.na, p: Math.max(0, Math.min(1, th.p + gauss(rnd) * L.np)) }; if (th.k) o.k = th.k; return o; };
   function gauss(rnd) { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   // pick a flick for p on b at a level; left = flicks p has left in hand (this one included).
   // returns { th (what it aims at), shot (what it actually flicks, with its noise), v }
   // the wind's pull on a lone disc: where a flick comes to rest (or how far it gets in TMAX), the ice's friction and the wind
   // (g: the crater's bowl as the thrower reads it; 0 = flat ice)
   function lone(th, ru, wind, g) {
-    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120, M = N / 2;
+    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k * (spOf(ru, th) === 'ice' ? SP_ICE : 1), h = 1 / 120, M = N / 2;
     let x = x0, y = y0, vx = dx * v0, vy = dy * v0, t = 0;
     while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } if (g && onBoard(x, y)) { vx -= g * (x - M) * h; vy -= g * (y - M) * h; } x += vx * h; y += vy * h; }
     return [x, y];
@@ -404,7 +438,7 @@
   function windAim(th, ru, wind, g) {
     const goal = lone(th, ru, null, 0), m = ru.wall ? 1 + R : R; let a = th.a, pw = Math.max(.02, th.p);
     for (let it = 0; it < 3; it++) {
-      const f = (aa, pp) => lone({ s: th.s, t: th.t, a: aa, p: pp }, ru, wind, g), e = f(a, pw), ex = goal[0] - e[0], ey = goal[1] - e[1];
+      const f = (aa, pp) => lone({ s: th.s, t: th.t, a: aa, p: pp, k: th.k }, ru, wind, g), e = f(a, pw), ex = goal[0] - e[0], ey = goal[1] - e[1];
       if (ex * ex + ey * ey < .0025) break;
       const da = .01, dp = .01, ea = f(a + da, pw), ep = f(a, Math.min(1, pw + dp));
       const j11 = (ea[0] - e[0]) / da, j21 = (ea[1] - e[1]) / da, j12 = (ep[0] - e[0]) / dp, j22 = (ep[1] - e[1]) / dp, det = j11 * j22 - j12 * j21;
@@ -412,7 +446,7 @@
       a += Math.max(-.4, Math.min(.4, (j22 * ex - j12 * ey) / det)); pw = Math.max(0, Math.min(1, pw + Math.max(-.3, Math.min(.3, (-j21 * ex + j11 * ey) / det))));
       a = Math.max(-ANG_MAX, Math.min(ANG_MAX, a));
     }
-    return { s: th.s, t: Math.max(m, Math.min(N - m, th.t)), a, p: pw };
+    const out = { s: th.s, t: Math.max(m, Math.min(N - m, th.t)), a, p: pw }; if (th.k) out.k = th.k; return out;
   }
   // o (optional, the game's state for this flick): { n: the flicks made, crack, wind, bonus } — the events' needs
   function think(b, p, lv, seed, left, rules, o) {
@@ -444,6 +478,23 @@
       th.a = Math.max(-ANG_MAX, Math.min(ANG_MAX, th.a)); return { th, shot: noisy(th, L, rnd), v: 0 };
     }
     if (L.pick) best = scored[Math.min(scored.length - 1, (rnd() * Math.max(1, Math.round(L.pick * scored.length))) | 0)];
+    // special stones (o.sp: p's left): each kind tried on its own share of flicks; one is flicked when it beats the plain flick
+    // by more than a margin that shrinks as the flicks run out (the last ones are never kept back: left ≤ o.sp spends them)
+    const spL = ru.ev === 'sp' ? o.sp | 0 : 0;
+    if (spL > 0) {
+      const lf = left || STOCK, thr = lf <= spL ? -1e9 : SP_THR * (lf - spL) / (STOCK / ends(ru));
+      let sb = null;
+      for (const k of SP_KINDS) {
+        let cs = candidates(b, p, rnd, L.sub * SP_SUB, ru, crack, k === 'ice' ? SP_ICE : 1); cs.forEach(th => { th.k = k; });
+        if (gRead) cs = cs.map(th => windAim(th, ru, null, gRead));
+        const sc = cs.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let j = 0; j < L.k; j++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; }).sort((u, v) => v.v - u.v);
+        // (its best few weighed again, as the plain flick's: one lucky try is no plan)
+        const pool = sc.slice(0, 3), kk = Math.max(2, L.k2 || 0);
+        for (const e of pool) { let v = e.v * L.k; for (let j = 0; j < kk; j++) v += val(noisy(e.th, L, rnd), e.bl); e.v = v / (L.k + kk); }
+        pool.sort((u, v) => v.v - u.v); if (pool[0] && (!sb || pool[0].v > sb.v)) sb = pool[0];
+      }
+      if (sb && sb.v - best.v > thr) best = sb;
+    }
     return { th: best.th, shot: noisy(best.th, L, rnd), v: best.v };
   }
 
@@ -467,11 +518,13 @@
   // replay a list of flicks from the start (seed: the game's, for the blizzard's winds). Returns { board, turn (0 = over), n,
   // hist: [{ th, p, cell, flips, fell, moves, bonus, end (the points of an end just played: [_, black, white]) }], over, left,
   // x: { bonus, bank (the ends played), crack }, wind (the next flick's), end (0 / 1) }
-  function fresh(rules, seed) { const ru = rulesOf(rules); return { ru, seed, b: start(), hist: [], x: { bonus: [0, 0, 0], bank: [0, 0, 0], crack: ru.ev === 'crack' ? new Uint8Array(64) : null } }; }
+  function fresh(rules, seed) { const ru = rulesOf(rules); return { ru, seed, b: start(), hist: [], x: { bonus: [0, 0, 0], bank: [0, 0, 0], crack: ru.ev === 'crack' ? new Uint8Array(64) : null, sp: ru.ev === 'sp' ? [0, SP_N, SP_N] : null } }; }
   // one flick on from a fresh() state (changed in place); false when the game is already over
   function advance(st, th, o) {
     const ru = st.ru, P = perEnd(ru), x = st.x, n = st.hist.length, p = turnOf(n, ru); if (!p || sweepOf(st.b, n, ru)) return false;
     const wind = ru.ev === 'wind' ? windOf(st.seed, n) : null;
+    // (a special stone: only while the player has one left; otherwise the flick is an ordinary one)
+    if (th && th.k) { if (x.sp && SPK[th.k] && x.sp[p] > 0) x.sp[p]--; else th = { s: th.s, t: th.t, a: th.a, p: th.p }; }
     const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind }, o || {}));
     const h = { th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves, bonus: r.bonus, knocked: r.knocked, broke: r.broke, wind };
     st.hist.push(h); st.b = r.board; if (r.bonus) x.bonus[p] += r.bonus; if (x.crack) x.crack = r.crack;
@@ -485,6 +538,6 @@
     return { board: st.b, turn, n, hist: st.hist, over: !turn, left: [0, leftOf(n, 1, ru), leftOf(n, 2, ru)], x: st.x, wind: turn && ru.ev === 'wind' ? windOf(st.seed, n) : null, end: endOf(Math.min(n, 2 * STOCK - 1), ru) }; };
   function replay(list, rules, seed) { const st = fresh(rules, seed); for (const th of list) if (!advance(st, th)) break; return view(st); }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);

@@ -13,8 +13,8 @@ function run(g0, g1) {
     let seed = seed0 * 1000003 + g * 104729;
     for (;;) {
       const v = E.view(st); if (!v.turn) break; const p = v.turn;
-      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { n: v.n, crack: v.x.crack, wind: v.wind });
-      E.advance(st, r.shot); const h = st.hist[st.hist.length - 1];
+      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { n: v.n, crack: v.x.crack, wind: v.wind, sp: v.x.sp ? v.x.sp[p] : 0 });
+      E.advance(st, r.shot); const h = st.hist[st.hist.length - 1]; if (h.th.k) { o.spN = (o.spN || 0) + 1; o['sp_' + h.th.k] = (o['sp_' + h.th.k] || 0) + 1; }
       o.fell += h.fell.length; o.flips += h.flips.length; o.T++; if (h.bonus) { o.bonusN++; o.bonusPts += h.bonus; } if (h.broke && h.broke.length) { o.holes += h.broke.length; } o.holeSink += h.fell.filter(f => f.hole != null).length;
     }
     const v = E.view(st), sc = E.score(v.board, RULES, v.n, v.x); o.G++;
@@ -30,7 +30,7 @@ function run(g0, g1) {
 const t0 = Date.now();
 function report(o) {
   const pc = x => (100 * x / o.G).toFixed(1) + '%', T = o.T;
-  console.log(`${RULES.ev || 'std'}${RULES.ends === 2 ? '+2ends' : ''}${RULES.wall ? '+wall' : ''}${RULES.pro ? '+pro' : ''} ${RULES.ice} Lv${A}/${B}  games ${o.G}  black ${pc(o.bw)} white ${pc(o.ww)} draw ${pc(o.dr)}  avg diff ${(o.sum / o.G).toFixed(2)}  A ${pc(o.aw)}  left ${(o.left / o.G).toFixed(1)}  fell/flick ${(o.fell / T).toFixed(2)}  flips/flick ${(o.flips / T).toFixed(2)}  sweeps ${o.sweeps}  bonus ${(o.bonusN / o.G).toFixed(2)}/game ${(o.bonusPts / o.G).toFixed(1)}pts decided ${o.bonusDecided}  holes ${(o.holes / o.G).toFixed(2)}/game sunk ${(o.holeSink / o.G).toFixed(2)}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log(`${RULES.ev || 'std'}${RULES.ends === 2 ? '+2ends' : ''}${RULES.wall ? '+wall' : ''}${RULES.pro ? '+pro' : ''} ${RULES.ice} Lv${A}/${B}  games ${o.G}  black ${pc(o.bw)} white ${pc(o.ww)} draw ${pc(o.dr)}  avg diff ${(o.sum / o.G).toFixed(2)}  A ${pc(o.aw)}  left ${(o.left / o.G).toFixed(1)}  fell/flick ${(o.fell / T).toFixed(2)}  flips/flick ${(o.flips / T).toFixed(2)}  sweeps ${o.sweeps}  bonus ${(o.bonusN / o.G).toFixed(2)}/game ${(o.bonusPts / o.G).toFixed(1)}pts decided ${o.bonusDecided}  holes ${(o.holes / o.G).toFixed(2)}/game sunk ${(o.holeSink / o.G).toFixed(2)}  ${((Date.now() - t0) / 1000).toFixed(0)}s` + (o.spN ? `  sp ${(o.spN / o.G).toFixed(2)}/game ` + ['heavy', 'ice', 'burst', 'mag', 'ghost'].map(k => k + ' ' + (o['sp_' + k] || 0)).join(' ') : ''));
   if (process.env.D) console.log(o.diffs.join(','));
 }
 if (J <= 1) report(run(0, G));
