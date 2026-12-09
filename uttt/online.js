@@ -1,14 +1,15 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Kōnane (adapted from ugolki/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
-// rooms with codes, spectating, rematch, resign / timeout / abandon, draw offers, presence — plus Google sign-in and cloud sync of
-// local progress (sync/<uid>).
-// Moves: three characters per move in K64 (from, to, and the index among the legal moves with that from / to — a multiple jump is one
-// move), appended to games/<gid>/moves. The turn always alternates: even count = Black (b, first player) to move.
-// Game record: b = Black's uid (P1), w = White (P2); v = 's8' / 's6'; bn/wn names, br/wr ratings, mb/mw clock (ms left),
-// t = time of the last move, tc = time control id; status play | over | resign | timeout | abandon | draw; win 1 / 2 / 0 (draw);
-// why = reason (stuck: the player to move has no capture; Kōnane has no draws); loser = uid (resign / timeout / abandon); offer = { by, n } draw offer.
+// Online play for Ultimate Tic-Tac-Toe (adapted from amazons/online.js, the same design as Kōnane / Checkers / Nine Men's Morris): lobby, Elo rating
+// with history, rating-based matchmaking, rooms with codes, spectating, rematch, resign / timeout / abandon, presence — plus Google sign-in
+// and cloud sync of local progress (sync/<uid>). The game shares the Kōnane project (konane-multiplay) under its own node uttt/ (firebase-config.js).
+// Moves: two K64 characters per move (the cell 0–80 = b * 9 + c as K64[m >> 6] + K64[m & 63]) appended to games/<gid>/moves
+// (at most 81 moves). The turn always alternates: even count = X (b, first player) to move.
+// Game record: b = X's uid (P1, moves first), w = O (P2); v = tc = 'std' (the clock); o = the room's rule ("fc=0;tie=1;cnt=0": the offline rule
+// switches, UtttEngine.ruleOf; rated games always the main rule); bn/wn names, br/wr ratings, mb/mw clock (ms left), t = time of the last move;
+// status play | over | resign | timeout | abandon; win 1 / 2 / 0 (a drawn game: the big board is full without a line);
+// why = line | count | full; loser = uid (resign / timeout / abandon).
 // Every move is a transaction on the game record, so the game survives a reload / server hiccup and is resumed from the database.
-// Both clients (and spectators) replay the moves with KonaneEngine and reject any illegal move.
+// Both clients (and spectators) replay the moves with UtttEngine (in the game's rule) and reject any illegal move.
 // Backend: Firebase (anonymous / Google auth + Realtime Database) when window.FIREBASE_CONFIG is set,
 // or an in-browser mock (localStorage, shared between tabs) with ?mock=1 for testing.
 (function () {
@@ -18,10 +19,11 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   const MOCK = Q.has('mock');
   const FB_VER = '10.12.2';
   const INITIAL = 1500;
-  const VARIANTS = ['s8', 's6'];          // 10×10 is offline only (K64 encodes squares 0–63)
-  // Fischer clock per variant: base time per player + increment per move
-  const TC = { s8: { main: 300000, inc: 5000 }, s6: { main: 180000, inc: 3000 } };
-  const DEF_V = 's8';
+  const VARIANTS = ['std'];               // one clock; the rule of a room game travels in o
+  // Fischer clock per variant: base time per player + increment per move (shared/tools/secrules.py tcs: 5 min + 3 s, as rated games vs the AI)
+  const TC = { std: { main: 300000, inc: 3000 } };
+  const DEF_V = 'std';
+  const ML = 2;                          // characters per move
   const GRACE = 3000;                    // latency allowance before the opponent may claim a timeout
   const ABANDON_MS = MOCK && +Q.get('abandon') > 0 ? +Q.get('abandon') : 45000;   // opponent offline this long on their turn → win by abandonment
   const ROOM_TTL = 10 * 60000;           // a room nobody joins expires after 10 min
@@ -41,29 +43,35 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- rules (shared by both clients and spectators)
-  // a move as three K64 characters in the position it is played from
-  function enc(m, pos) {
-    const E = window.KonaneEngine, f = E.mFrom(m), t = E.mTo(m);
-    const same = pos ? pos.moves().filter(x => E.mFrom(x) === f && E.mTo(x) === t) : [m];
-    return K64[f] + K64[t] + K64[Math.max(0, same.indexOf(m))];
+  // a move (cell 0–80) as two K64 characters; the position is not needed (kept for the common call)
+  const encSq = i => K64[i >> 6] + K64[i & 63];
+  function enc(m) { return encSq(m); }
+  const decSq = (s, i) => { const a = K64.indexOf(s[i]), b = K64.indexOf(s[i + 1]); return a < 0 || b < 0 ? -1 : a * 64 + b; };
+  // the rule of a game: room games carry o = "fc=0;tie=1;cnt=0" (the three switches of the offline rules, UtttEngine.ruleOf),
+  // everything else is the main rule. oOfRule writes a rule key back as that string.
+  function ruleOfO(o) {
+    const g = k => { const m = new RegExp('(?:^|;)' + k + '=([01])(?:;|$)').exec(String(o || '')); return m ? +m[1] : 0; };
+    const k = 'r' + g('fc') + g('tie') + g('cnt'); return k === 'r000' ? 'std' : k;
   }
-  // replay a move string: { ok, moves[] (move numbers), turn (1 / 2 = player to move), over, win (1 / 2 / 0 draw), why, bad, pos }
-  function replay(v, s) {
-    const E = window.KonaneEngine; E.setRule(VARIANTS.includes(v) ? v : DEF_V); const pos = E.Pos.from(null), hashes = [pos.h1 + ':' + pos.h2], moves = [];
+  const oOfRule = k => { const x = /^r([01])([01])([01])$/.exec(k) || [0, 0, 0, 0]; return 'fc=' + x[1] + ';tie=' + x[2] + ';cnt=' + x[3]; };
+  const ruleOfG = g => (g && !g.rated ? ruleOfO(g.o) : 'std');
+  // replay a game's move string: { ok, moves[] (move numbers), turn (1 / 2 = player to move), over, win (1 / 2 / 0 draw), why, bad, pos }
+  // (the engine's rule is set to the game's — the page shows that game, so it uses the same rule)
+  function replay(g, s) {
+    const E = window.UtttEngine; E.setRule(ruleOfG(g)); const pos = E.Pos.from(null), moves = [];
+    const v = g && g.v;
     s = String(s || '');
     let res = null;
-    const judge = () => { const j = E.judge(pos, hashes); return j.over ? { over: true, win: j.winner, why: j.why } : null; };
-    const bad = i => Object.assign({ ok: false, bad: i, moves, turn: pos.turn, over: false, pos }, res || {});
-    if (s.length % 3) return bad(Math.floor(s.length / 3));
-    for (let i = 0; i < s.length; i += 3) {
-      const f = K64.indexOf(s[i]), t = K64.indexOf(s[i + 1]), k = K64.indexOf(s[i + 2]);
-      if (f < 0 || f > 63 || t < 0 || t > 63 || k < 0 || res) return bad(i / 3);
-      const same = pos.moves().filter(x => E.mFrom(x) === f && E.mTo(x) === t);
-      if (!same[k]) return bad(i / 3);
-      pos.play(same[k]); moves.push(same[k]); hashes.push(pos.h1 + ':' + pos.h2);
+    const judge = () => { const j = E.judge(pos); return j.over ? { over: true, win: j.draw ? 0 : j.winner, why: j.why } : null; };
+    const bad = i => Object.assign({ ok: false, bad: i, moves, turn: pos.side ? 2 : 1, over: false, pos }, res || {});
+    if (!VARIANTS.includes(v || DEF_V) || s.length % ML) return bad(Math.floor(s.length / ML));
+    for (let i = 0; i < s.length; i += ML) {
+      const m = decSq(s, i);
+      if (m < 0 || m > 80 || res || !pos.moves().includes(m)) return bad(i / ML);
+      pos.play(m); moves.push(m);
       res = judge();
     }
-    return Object.assign({ ok: true, moves, turn: pos.turn, over: false, win: undefined, why: '', pos }, res || {});
+    return Object.assign({ ok: true, moves, turn: pos.side ? 2 : 1, over: false, win: undefined, why: '', pos }, res || {});
   }
   const sideNo = (g, u) => (g.b === u ? 1 : g.w === u ? 2 : 0);
 
@@ -112,7 +120,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   // in-browser mock with the same surface (tree in localStorage, sharded by the first two path segments, change events across tabs)
   function mockDB() {
-    const PFX = 'konane-mockdb:';
+    const PFX = 'uttt-mockdb:';
     const parts = p => p.split('/').filter(Boolean);
     const shardOf = ks => PFX + ks.slice(0, 2).join('/');
     const readKey = k => { try { const v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } };
@@ -161,7 +169,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   // ---------------------------------------------------------------- auth
   // mock Google: one fake Google account per browser profile (localStorage); a tab is "signed in" through sessionStorage
-  const MOCK_G = 'konane-mock-gacct', MOCK_UID = 'konane-mock-uid', MOCK_SIGNED = 'konane-mock-gsigned';
+  const MOCK_G = 'uttt-mock-gacct', MOCK_UID = 'uttt-mock-uid', MOCK_SIGNED = 'uttt-mock-gsigned';
   const mockAcc = () => { try { return JSON.parse(localStorage.getItem(MOCK_G) || 'null'); } catch (e) { return null; } };
   let authUser = null;     // real Firebase user
 
@@ -470,16 +478,16 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   }
 
   // ---------------------------------------------------------------- rooms (unrated; open = listed, priv = joined only with the code)
-  let roomCode = null, roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
+  let roomCode = null, roomO = '', roomV = DEF_V, roomPriv = false, roomExpires = 0, roomUnsub = null, roomTimer = 0, roomCbs = null;
   let roomGame = null, roomG = null, roomGameUnsub = null, roomBusy = false;
   const roomListeners = new Set();
-  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
+  const room = () => (roomCode ? { code: roomCode, priv: roomPriv, v: roomV, o: roomO, expires: roomExpires, left: Math.max(0, roomExpires - db.now()), game: roomGame } : null);
   const roomEmit = (ev, x) => roomListeners.forEach(f => { try { f(ev, room(), x); } catch (e) { console.warn(e); } });
   function onRoom(f) { roomListeners.add(f); return () => roomListeners.delete(f); }   // ev: open | closed | expired | gone | matched | reopen
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function roomAttach(code, d, cbs) {
     roomBeatAt = 0; roomIdle = null;
-    roomCode = code; roomV = d.v; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
+    roomCode = code; roomV = d.v; roomO = d.o || ''; roomPriv = !!d.priv; roomExpires = d.expires; roomCbs = cbs;
     if (!d.game) setPresence('room', { room: d.priv ? null : code });
     db.onDisconnectRemove('rooms/' + code);
     let seen = false;
@@ -501,15 +509,15 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     roomTimer = setInterval(roomCheck, 5000);
     roomEmit('open');
   }
-  async function createRoom({ onMatched, onExpired, priv, v }) {
-    v = varOk(v) ? v : DEF_V;
+  async function createRoom({ onMatched, onExpired, priv, v, o }) {
+    v = varOk(v) ? v : DEF_V; o = oOfRule(ruleOfO(o));
     await leave();
     for (let tries = 0; tries < 6; tries++) {
       const code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
       const expires = db.now() + ROOM_TTL;
-      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv } : undefined);
+      const r = await db.txn('rooms/' + code, cur => cur === null ? { host: uid, name: profile.name, rating: profile.rating, v, created: db.stamp(), hb: db.stamp(), expires, game: null, guest: null, priv: !!priv, o } : undefined);
       if (!r.committed || !r.value || r.value.host !== uid || r.value.expires !== expires) continue;
-      roomAttach(code, { v, priv: !!priv, expires }, { onMatched, onExpired });
+      roomAttach(code, { v, o, priv: !!priv, expires }, { onMatched, onExpired });
       return code;
     }
     throw new Error('room');
@@ -549,7 +557,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
         const ngid = db.push('games');
         const iFirst = g.w === uid, me = { n: profile.name, r: profile.rating }, op = g.b === uid ? { n: g.wn, r: g.wr } : { n: g.bn, r: g.br };
         const B = iFirst ? me : op, W = iFirst ? op : me;
-        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
+        await db.set('games/' + ngid, { b: g.w, w: g.b, bn: B.n, wn: W.n, br: B.r, wr: W.r, moves: '', status: 'play', rated: false, room: code, host: uid, o: oOfRule(ruleOfG(g)), ...tcFields(g.v), created: db.stamp(), t: db.stamp() });
         const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (cur.host !== uid || cur.game !== gid) return; cur.game = ngid; return cur; });
         if (r.committed && r.value && r.value.game === ngid) await db.update('games/' + gid, { next: ngid });
         else await db.remove('games/' + ngid);
@@ -586,7 +594,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const gid = db.push('games');
     const first = Math.random() < 0.5 ? uid : rm.host, second = first === uid ? rm.host : uid;
     const names = { [uid]: profile.name, [rm.host]: rm.name }, rates = { [uid]: profile.rating, [rm.host]: rm.rating };
-    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
+    await db.set('games/' + gid, { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: false, room: code, host: rm.host, o: oOfRule(ruleOfO(rm.o)), ...tcFields(rm.v), created: db.stamp(), t: db.stamp() });
     const r = await db.txn('rooms/' + code, cur => { if (cur === null) return null; if (!roomLive(cur) || cur.host !== rm.host) return; cur.game = gid; cur.guest = uid; cur.gname = profile.name; return cur; });
     if (!(r.committed && r.value && r.value.game === gid)) { await db.remove('games/' + gid); return null; }
     return gid;
@@ -644,11 +652,11 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
   async function sendMove(gid, len, m) {
     const r = await db.txn('games/' + gid, g => {
       if (g === null) return null;
-      if (g.status !== 'play' || String(g.moves || '').length !== len * 3 || !varOk(g.v)) return;
-      const st = replay(g.v, g.moves);
+      if (g.status !== 'play' || String(g.moves || '').length !== len * ML || !varOk(g.v)) return;
+      const st = replay(g, g.moves);
       if (!st.ok || st.over) return;
       if (sideNo(g, uid) !== st.turn) return;                                 // not my turn
-      const after = replay(g.v, String(g.moves || '') + enc(m, st.pos));
+      const after = replay(g, String(g.moves || '') + enc(m, st.pos));
       if (!after.ok) return;                                                   // illegal move
       const side = sideOf(g, uid);
       if (!chargeClock(g, side)) return;
@@ -668,30 +676,30 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     return db.txn('games/' + gid, g => {
       if (g === null) return null;
       if (g.status !== 'play' || db.now() - g.t < ABANDON_MS) return;
-      const st = replay(g.v, g.moves); if (!st.ok || st.turn !== sideNo(g, oppUid)) return;
+      const st = replay(g, g.moves); if (!st.ok || st.turn !== sideNo(g, oppUid)) return;
       g.status = 'abandon'; g.loser = oppUid; g.offer = null; return g;
     });
   }
   // draw offer: valid until the next move; the opponent accepts (status draw) or declines (offer removed)
-  const offerDraw = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play' || !sideNo(g, uid) || (g.offer && g.offer.by)) return; g.offer = { by: uid, n: String(g.moves || '').length / 3 }; return g; });
+  const offerDraw = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play' || !sideNo(g, uid) || (g.offer && g.offer.by)) return; g.offer = { by: uid, n: String(g.moves || '').length / ML }; return g; });
   const answerDraw = (gid, yes) => db.txn('games/' + gid, g => {
     if (g === null) return null;
     if (g.status !== 'play' || !sideNo(g, uid) || !g.offer || g.offer.by === uid) return;
     if (yes) { g.status = 'draw'; g.win = 0; g.why = 'agree'; } g.offer = null; return g;
   });
   // board finished but the status was not set (old / interrupted write): either player may mark it
-  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const st = replay(g.v, g.moves); if (!st.ok || !st.over) return; g.status = 'over'; g.win = st.win; g.why = st.why; return g; });
+  const markOver = gid => db.txn('games/' + gid, g => { if (g === null) return null; if (g.status !== 'play') return; const st = replay(g, g.moves); if (!st.ok || !st.over) return; g.status = 'over'; g.win = st.win; g.why = st.why; return g; });
   // the winner of a finished game: 1 first player, 2 second, 0 draw
   function winnerOf(g) {
     if (!g || g.status === 'play') return null;
     if (g.status === 'resign' || g.status === 'timeout' || g.status === 'abandon') return g.loser === g.b ? 2 : 1;
     if (g.status === 'draw') return 0;
     if (typeof g.win === 'number') return g.win;
-    const st = replay(g.v, g.moves); return st.over ? st.win : 0;
+    const st = replay(g, g.moves); return st.over ? st.win : 0;
   }
 
   // secure protocol: my own result of a game record that ended on the board (null: not finished by my replay → disputed)
-  function secOwn(g) { const st = replay(g.v, g.moves); if (!st.ok || !st.over) return null; return !st.win ? 0.5 : st.win === sideNo(g, uid) ? 1 : 0; }
+  function secOwn(g) { const st = replay(g, g.moves); if (!st.ok || !st.over) return null; return !st.win ? 0.5 : st.win === sideNo(g, uid) ? 1 : 0; }
   // the history entry of a settled rated game (same fields as below)
   function secDecorate(np, p, G, s, nr) {
     const hist = Array.isArray(p.hist) ? p.hist.slice() : (p.hist && typeof p.hist === 'object' ? Object.values(p.hist) : []);
@@ -762,7 +770,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
 
   window.CheckersOnline = {
     CHAT_N, CHAT_LEN, CHAT_GAP, watchChat, sendChat,
-    available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, K64, HIST_N,
+    ruleOfG, ruleOfO, available: !!CFG || MOCK, configured: !!CFG, mock: MOCK, INITIAL, VARIANTS, DEF_V, TC, ML, GRACE, ABANDON_MS, ROOM_TTL, REMATCH_MS, K64, HIST_N,
     tcOf, clockOf, replay, enc, sideNo, cleanName, defaultName, localName,
     get room() { return db ? room() : null; },
     getGame: gid => db.get('games/' + gid),

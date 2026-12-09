@@ -1,6 +1,6 @@
 # アルティメット三目並べ（uttt/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインは「準備中」（firebase-config.js は null）。大百科の3D卓は下の「大百科の3D卓」。
+URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインはコナネのプロジェクト konane-multiplay の節 uttt/（2026-12-09、下の「オンライン」）。大百科の3D卓は下の「大百科の3D卓」。
 
 ## ルール（既定＝いま主流のルール）
 - 3×3 の小盤を 3×3 に並べた大盤（81マス）。× が先手。最初の1手だけ81マスのどこでもよい。
@@ -64,7 +64,7 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - 色覚：×白と○ピンクは黒板上で明度が違う（コントラスト比 1.72、P型 1.86・D型 1.63・T型 1.71 のシミュレーション）。色相に頼らず明度と形（×／○）で見分けられる。
 
 ## 残り
-- オンライン対戦（準備中）。3D 版（atlas）。
+- オンライン対戦（2026-12-09、下の「オンライン」）。3D 版（atlas）。
 
 ## 大百科の3D卓（2026-12-05）
 - 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat line・also paper、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `uttt/tools/atlas-texts.json`、登録は `python3 uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
@@ -122,3 +122,10 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - 仮の自己採点（五巡目、10点満点、完成判断は独立レビュー）：体がゲームの要素 7／別要素 8／Lvの段階 7（数値は基準を満たすが、模様と素材の置き換えは全ボス共通の仕組みで、体ごとの形の発展はない。SSR は同じゲームの中で似た螺鈿になる）／口調 8／史実モチーフ 7／絵の完成度 6（模様が顔の板にもかかって顔が見にくいボスがいる）。
 - 六巡目（2026-12-05）：顔には模様・螺鈿をかけない（目のまわりを象牙色のカルトゥーシュで白抜きにし、縁は R 色・SR 金属・SSR 宝石。顔の板や鼻づらも無地のまま）。体ごとの違い：R の駒は体ごとに数（1〜3）・左右・並べ方（横並び・積み・1つ倒す）を変える。SR はこのゲームの模様の小さな飾りを体の表面に貼る位置（裾の帯・上の縁・左右の柱）を体ごとに組み合わせる。SSR は螺鈿の色合い・宝石の色・模様の細かさを体ごとに変える。案内役は段を付けない（m.guide）。レビューと同じ計測（48px）：N→R  68.5/min 50.2 | R→SR  39.3/min 21.3 | SR→UR  82.4/min 69.8 | UR gold mean 0.00 max 0.00。
 - 仮の自己採点（六巡目、10点満点、完成判断は独立レビュー）：体がゲームの要素 7／別要素 8／Lvの段階 7（体ごとの違いは仕組みの組み合わせで出していて、体ごとに手で形を作ったのはレディニャン1体だけ。SR の飾りは縮小表示ではほぼ見えない）／口調 8／史実モチーフ 7／絵の完成度 7（顔は読めるようになったが、カルトゥーシュの楕円が全員同じ形）。
+
+## オンライン（2026-12-09）
+- それまでの online.js / online-ui.js はコナネのファイルの複製で、動かない状態だった（firebase-config.js は null で「準備中」表示）。アマゾンズの online.js / online-ui.js をもとに作り直した。
+- Firebase：コナネのプロジェクト konane-multiplay の節 `uttt/`（FIREBASE_ROOT、ユーザー指定の Konane-Group）。ルールは konane/database.rules.json（secrules.py に uttt を追加。konane-multiplay は5本目のため `MAX_OF` で上限 5・サイズ 95% の例外、整形後 約242KB／詰めると約231KB）。ルールの公開まではページは「準備中」（amazons と同じ olNotReady）。
+- 手：K64 2文字（マス 0〜80）。b＝×（先手）。持ち時間 5分＋1手3秒（v＝tc＝'std'）。盤上の引き分け（大盤が埋まり3つ並ばない）は 'over'・win 0（0.5＋0.5）。引き分けの申し出はなし。
+- レート戦は主流ルール固定。部屋で対戦は部屋を作る人がオフラインと同じ3つのルール（決着した小盤に送られたら・引き分けた小盤は・大盤に3つ並ばずに終わったら）を選べる（shared/olroom.js、localStorage uttt-room-opts）。部屋・ゲームに `o`＝"fc=0;tie=1;cnt=0"（online.js ruleOfO/ruleOfG → UtttEngine のルールキー）。ゲームの o は変更不可（secrules imm）。
+- 名前のキーは konane-online-name のまま（shared/atlas.js NAME_KEY_OF）。
