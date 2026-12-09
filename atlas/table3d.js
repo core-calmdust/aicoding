@@ -866,7 +866,7 @@
       const NUMC = ['', '#1f54a6', '#2a7530', '#b9381f', '#3a2c90', '#862a16', '#0d6f6d'], fr = s * .87;
       const floorGeo = ext(hexPath(new TT.Shape(), fr, Math.PI / 6), .05, 0);
       const numM = {}, num = n => numM[n] || (numM[n] = M({ map: (() => { const t = canvasTex('mnF' + n, 128, 128, (c, w, h) => {
-        const gr = c.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .52); gr.addColorStop(0, '#fff8e0'); gr.addColorStop(.7, '#fcefc8'); gr.addColorStop(1, '#ecd08a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        const gr = c.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .52); gr.addColorStop(0, '#fdf0c6'); gr.addColorStop(.7, '#f8e3a8'); gr.addColorStop(1, '#e8c477'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
         if (n) { c.font = '800 84px Jost, Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = 'rgba(255,252,240,.9)'; c.strokeText(String(n), w / 2, h / 2 + 4); c.fillStyle = NUMC[n]; c.fillText(String(n), w / 2, h / 2 + 4); } });
         t.repeat.set(1 / (2 * fr), 1 / (2 * fr)); t.offset.set(.5, .5); return t; })(), roughness: .62, bump: false }));
       // capped cells: a domed cap of glossy honey, deeper at its edge, a few bubbles and a sheen painted in
