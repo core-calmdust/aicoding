@@ -207,11 +207,16 @@
     const T3 = ctx.Table3D, t = ctx.t, X = Object.assign({}, TX.en, TX[ctx.lang] || {});
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') };
     const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(20, +ctx.level || 6));
-    const human = pvp ? 0 : ctx.side === 2 ? 1 : 0;   // ctx.side: 1 = you start (Light), 2 = the AI starts. You always play Light (the near row)
+    // online (atlas/olboard.js, the full game's record): you are Light whichever side of the record you play — the sides are
+    // mirrored (flip: you are the record's second player, w); the opponent's rolls and moves come from the record
+    const OL = !pvp && ctx.online && ctx.online.board ? ctx.online : null, flip = OL && OL.side === 2 ? 1 : 0;
+    let olN = 0, olIn = false;   // (olN: the record's plies played on the table)
+    const human = pvp ? 0 : OL ? flip : ctx.side === 2 ? 1 : 0;   // ctx.side: 1 = you start (Light), 2 = the AI starts. You always play Light (the near row)
     let design = 'orig'; try { design = ((JSON.parse(localStorage.getItem('aicoding-ur') || '{}') || {}).settings || {}).pieces || 'orig'; } catch (e) {}
     const rule = RIDS[(+ctx.size || 1) - 1] || 'finkel';
     const kit = window.UrKit.make(T3, { design, rule, sfx: k => SND[k] && SND[k]() });
-    const pname = s => pvp ? X.n[s] : s === 0 ? L.you : L.ai;
+    const oppName = () => String(OL.names[flip ? 0 : 1] || '?');
+    const pname = s => pvp ? X.n[s] : s === 0 ? L.you : OL ? oppName() : L.ai;
     let E = null, st = null, roll = null, phase = 'wait', over = false, stopped = false, busy = false, sel = -1, ply = 0, worker = null, jid = 0, hist = [], hintMv = null, hintJ = 0, msg = '';
     const jobs = new Map(), timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -239,7 +244,7 @@
       if (isPL()) {   // phone held sideways: the full game's landscape cards in a column — the rival above, you below; the roll button
         // (or the message) in the box of the side to move
         const act = phase === 'roll' && mine() ? `<button type="button" class="urb" data-urt="roll">${X.roll}</button>` : phase === 'pass' && mine() ? `<button type="button" class="urb" data-urt="pass">${X.pass}</button>` : esc(msg);
-        const card = s => `<div class="urc ${st && st.turn === s && !over ? 'on' : ''}"><div class="urc-h"><i class="dk" style="${DK[s]};width:18px;height:18px;border-radius:50%;display:inline-block;flex:none"></i><span>${esc(pvp ? X.n[s] : s === 0 ? L.you : `${L.ai} Lv.${level}`)}</span><b>${home(s)}</b><small>/7 ${esc(X.inHome)}</small></div><div class="urc-b">${(st ? st.turn === s : s === first) || over ? act : ''}</div></div>`;
+        const card = s => `<div class="urc ${st && st.turn === s && !over ? 'on' : ''}"><div class="urc-h"><i class="dk" style="${DK[s]};width:18px;height:18px;border-radius:50%;display:inline-block;flex:none"></i><span>${esc(pvp ? X.n[s] : s === 0 ? L.you : OL ? oppName() : `${L.ai} Lv.${level}`)}</span><b>${home(s)}</b><small>/7 ${esc(X.inHome)}</small></div><div class="urc-b">${(st ? st.turn === s : s === first) || over ? act : ''}</div></div>`;
         ctx.hud(`${card(1)}${card(0)}`);
       } else ctx.hud(`${side(0)}${btn}${side(1)}`);
       if (phase === 'roll' || phase === 'pass') { if (msg) toast(msg); }
@@ -310,7 +315,9 @@
     async function doRoll() {
       if (phase !== 'roll' || busy || over) return;
       busy = true; phase = 'anim'; say('');
-      const r0 = E.rollDice(Math.random, rule), r = { d: r0.dice, n: r0.n };
+      let r;
+      if (OL) { const d = await OL.dice(olN); if (stopped || over) return; if (!d) { busy = false; return; } r = { d: d.d.slice(), n: d.n }; }   // (online: the roll both players' dice chains give)
+      else { const r0 = E.rollDice(Math.random, rule); r = { d: r0.dice, n: r0.n }; }
       await kit.roll(st.turn, r.d); if (stopped) return;
       roll = r; busy = false;
       kit.marks.clear();
@@ -332,6 +339,7 @@
       if (over || stopped || (phase !== 'move' && phase !== 'pass' && phase !== 'ai')) return;
       busy = true; phase = 'anim'; hintMv = null; hintJ++;
       const s = st.turn;
+      if (OL) { if (s === 0 && !olIn) OL.send(olN, m ? m.from : null); olN++; olIn = false; }   // (online: my move (and my next reveal) goes into the record)
       if (m) {
         if (sel >= 0) { const k = kOf(s, sel); if (k >= 0) kit.lift(s, k, false); }
         sel = -1; kit.marks.clear();
@@ -352,7 +360,7 @@
       if (over || stopped) return;
       onTurn(st.turn);
       kit.restDice(st.turn, null, E.RULES[rule].dice);
-      if (!pvp && st.turn === 1) { phase = 'ai'; say(L.think); later(doAIRoll, 520); return; }
+      if (!pvp && st.turn === 1) { phase = 'ai'; say(OL ? '' : L.think); later(OL ? olWait : doAIRoll, 520); return; }
       phase = 'roll'; say(pvp ? X.turnP.replace('{p}', X.n[st.turn]) : '');
     }
     async function doAIRoll() {
@@ -363,6 +371,19 @@
       const ms = legal();
       if (!ms.length) { phase = 'ai'; say(roll.n ? X.aiNoMove : X.aiZero); toast(roll.n ? X.aiNoMove : X.aiZero); later(() => commit(null), 1200); return; }
       aiMove(ms);
+    }
+    // online: the opponent's next ply from the record — its dice rolled on the table, then its move (or its pass)
+    async function olWait() {
+      if (over || stopped) return;
+      const p = await OL.next(olN); if (!p || stopped || over) return;
+      const bad = () => { if (OL.onResync) OL.onResync(); };
+      if ((p.s ^ flip) !== 1 || st.turn !== 1) return bad();
+      busy = true; await kit.roll(1, p.d.slice()); if (stopped || over) return;
+      roll = { d: p.d.slice(), n: p.n }; busy = false; kit.marks.clear();
+      const ms = legal();
+      if (!p.m) { if (ms.length) return bad(); phase = 'ai'; say(roll.n ? X.noMove : X.zero); toast(roll.n ? X.noMove : X.zero); later(() => { olIn = true; commit(null); }, 1100); return; }
+      const m = ms.find(x => x.from === p.m.from); if (!m) return bad();
+      phase = 'ai'; olIn = true; commit(m);
     }
     function ask(state, n) {
       if (!worker) { try { worker = new Worker(BASE + 'worker.js' + EV); worker.onmessage = e => { const j = jobs.get(e.data.id); if (j) { jobs.delete(e.data.id); j(e.data); } }; worker.onerror = () => { jobs.forEach(j => j({})); jobs.clear(); worker = false; }; } catch (e) { worker = false; } }
@@ -383,7 +404,7 @@
       if (pvp) { say(wt); return later(() => ctx.onEnd({ win: false, draw: false, level, score: wt, pvp: true, winnerText: wt }), 700); }
       const lostHome = st.pos[1 - w].filter(p => p >= goalOf()).length;
       say(w === 0 ? L.win : L.lose);
-      later(() => ctx.onEnd({ win: w === 0, draw: false, level, score: `7 : ${lostHome}` }), 700);
+      later(() => ctx.onEnd({ win: w === 0, draw: false, level, score: `${st.pos[w].length} : ${lostHome}` }), 700);
     }
 
     /* ---------- taps ---------- */
@@ -422,9 +443,16 @@
     frame();
     loadEngine().then(e => {
       if (stopped) return; E = e;
-      st = E.newGame(rule, first); kit.sync(st); kit.restDice(st.turn, null, E.RULES[rule].dice);
-      if (!pvp) ask(st, 2);   // warms the worker up while the board lands
-      toast(X.first.replace('{p}', pname(first)));
+      st = E.newGame(rule, first);
+      if (OL) for (const p of OL.moves()) {   // (online, a game resumed: the record's plies so far)
+        const ms = p.n ? E.legalMoves(st, p.n) : [], m = p.m ? ms.find(x => x.from === p.m.from) : null;
+        if ((p.s ^ flip) !== st.turn || (p.m && !m)) { console.warn('[ur online] the record does not replay'); break; }
+        st = E.apply(st, m).state; olN++;
+      }
+      kit.sync(st); kit.restDice(st.turn, null, E.RULES[rule].dice);
+      if (!pvp && !OL) ask(st, 2);   // warms the worker up while the board lands
+      if (!olN) toast(X.first.replace('{p}', pname(first)));
+      if (st.winner >= 0) { end(st.winner); return; }
       later(() => nextTurn(), 700);
     }).catch(e => { console.error('[ur table]', e); say('⚠'); });
 
@@ -456,12 +484,15 @@
       canResign: () => !stopped && !over && !!st,
       resign() { if (!over && st) finish(pvp ? st.turn : 0, 'resign'); },
       timeout(side) { finish(side, 'time'); },
+      olFlip: !!flip,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)
+      stopInput() { over = true; phase = 'over'; busy = false; sel = -1; kit.marks.clear(); onTurn(-1); hud(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; if (chipEl) chipEl.remove(); clearInterval(chipT); kit.stop(); timers.forEach(clearTimeout); removeEventListener('atlasland', onPL); removeEventListener('resize', onPL);
         ctx.el.removeEventListener('click', onClick); document.removeEventListener('click', onHud, true); document.removeEventListener('keydown', onKey);
         if (worker) worker.terminate(); worker = null; jobs.clear(); css.remove(); if (toastEl) toastEl.remove();
       },
       _debug: { st: () => st && { pos: st.pos.map(a => a.slice()), turn: st.turn, winner: st.winner }, phase: () => phase, roll: () => roll, busy: () => busy, legal: () => E && st ? legal() : [], sel: () => sel, kit,
+        olRoll: () => doRoll(), olCommit: from => { const m = legal().find(x => x.from === from); if (m && phase === 'move' && !busy) commit(m); return !!m; }, olN: () => olN,
         cell: (r, c) => kit.projCell(r, c), piece: (s, k) => kit.projPiece(s, k), slot: (s, kind, k) => kit.projSlot(s, kind, k), hint: () => hintMv },
     };
     window.__urTable = api;   // (tests)
@@ -470,6 +501,6 @@
 
   window.Atlas3D = window.Atlas3D || {};
   // table: true — ちゃぶ台で遊ぶ (AI / two players, start() above); フル機能 opens ur/?skin=atlas (rated games there)
-  window.Atlas3D.ur = { levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, land: 'side', tableModes: ['ai', 'pvp'], clock: 'bg', kindFirst: true, sizes: [1, 2, 3], size0: 1, sizeLabel: l => rn(l).L,
+  window.Atlas3D.ur = { online: { lazy: 'olboard', board: true }, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, land: 'side', tableModes: ['ai', 'pvp'], clock: 'bg', kindFirst: true, sizes: [1, 2, 3], size0: 1, sizeLabel: l => rn(l).L,
     sizeName: (z, l) => rn(l).n[(+z || 1) - 1], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rn(l).d[(+v || 1) - 1] } : null, levelInfo, start, SND };   // SND: shared with the rules tour (atlas/rules/ur.js)
 })();
