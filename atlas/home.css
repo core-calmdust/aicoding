@@ -2728,16 +2728,17 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 .reco .rc > small .ph{display:inline-block;max-width:100%}
 /* スマホ (2026-12-09 ユーザー「スマホ大百科トップ：おすすめを1列4ゲームで」): the same card under 本日のゲーム, four small panels
    in one row with the names only (the taglines don't fit a quarter of a phone; a long name
-   takes two balanced lines), the tag lifted clear of the badges */
+   takes two balanced lines), the tag lifted clear of the badges, on the left (ユーザー「スマホの方はオススメを左側に」) */
 @media (max-width:860px){
   .reco:not([hidden]){border-radius:22px;margin-top:10px}
   .reco .rcw{border-radius:22px;gap:2px}
-  .reco .kk{top:-21px;inset-inline-end:-4px}
+  .reco .kk{top:-21px;inset-inline-start:-4px;inset-inline-end:auto}
+  .reco .lbl{transform:rotate(-3deg)}
   .reco .lbl{font-size:12px;padding:3px 11px 4px;border-width:2.5px}
   .reco .rp{flex:none;aspect-ratio:1/.92}
   .reco .rp::before{background-size:11px 11px}
   .reco .rp img{width:min(84px,88%);top:54%}
-  .reco .rp .bdg{top:6px;inset-inline-start:5px}
+  .reco .rp .bdg{top:6px;inset-inline-start:auto;inset-inline-end:5px}
   .reco .rp .bdg .badge{height:15px;font-size:8px;padding:0 4px}
   .reco .rc > b{display:grid;place-items:center;min-height:calc(2 * 1.22em);padding:6px 4px 8px;font-size:12px;line-height:1.22;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
   .reco .rc > small{display:none}
