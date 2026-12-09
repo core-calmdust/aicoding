@@ -2448,7 +2448,7 @@ function olTcSel(cls) {
 document.addEventListener('click', e => { const b = e.target.closest('.ol-tc button'); if (b) olSetTc(b.dataset.tc); });
 function olTcToast(g, extra) {
   const nm = tcName(g.tc);
-  toast((extra ? extra + ' · ' : '') + (g.rated && Online.TC[g.tc] && g.tc !== olTc() ? t('ol.tcCross', { tc: nm }) : t('ol.tcStart', { tc: nm })), 3200);
+  toast((extra ? extra + ' · ' : '') + ruTag(g.ru) + (g.rated && Online.TC[g.tc] && g.tc !== olTc() ? t('ol.tcCross', { tc: nm }) : t('ol.tcStart', { tc: nm })), 3200);
 }
 function olSearchTc(s) {
   return `<small class="ol-tcinfo">${t('ol.tcStart', { tc: tcName(s.tc || olTc()) })}</small><small>${s.crossIn > 0 || s.crossIn == null ? t('ol.crossIn', { s: Math.ceil((s.crossIn == null ? Online.CROSS_WAIT : s.crossIn) / 1000) }) : t('ol.crossOn')}</small>`;
@@ -2458,6 +2458,19 @@ const OL_RK_KEY = 'gomoku-room-type', OL_TITLE_KEY = 'gomoku-room-title';
 function olTitleSaved() { try { return localStorage.getItem(OL_TITLE_KEY) || ''; } catch (e) { return ''; } }
 function olTitle() { const el = document.getElementById('olRoomTitle'); const v = (el ? el.value : olTitleSaved()).replace(/\s+/g, ' ').trim().slice(0, 24); try { localStorage.setItem(OL_TITLE_KEY, v); } catch (e) {} return v; }
 function olRk() { try { const v = localStorage.getItem(OL_RK_KEY); if (v === 'open' || v === 'key') return v; } catch (e) {} return 'open'; }
+// a room's rule (2026-12-09 ユーザー「部屋で対戦するときは種目や盤を選べるように」): renju (as the rated games), standard or free
+const OL_RU_KEY = 'gomoku-room-rule';
+function olRu() { try { const v = localStorage.getItem(OL_RU_KEY); if (RULE_ORDER.includes(v)) return v; } catch (e) {} return 'renju'; }
+function olRuSel() {
+  const cur = olRu();
+  return `<div class="ol-sub">${t('ng.rule')}</div><div class="ol-ru" role="radiogroup" aria-label="${olEsc(t('ng.rule'))}">` + RULE_ORDER.map(r => `<button type="button" role="radio" data-ru="${r}" class="${r === cur ? 'sel' : ''}" aria-checked="${r === cur}"><b>${t('rule.' + r)}</b></button>`).join('') + '</div>';
+}
+const ruTag = r => (r && r !== 'renju' && RULE_ORDER.includes(r) ? t('rule.' + r) + ' · ' : '');
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ol-ru button'); if (!b) return;
+  try { localStorage.setItem(OL_RU_KEY, b.dataset.ru); } catch (_) {}
+  document.querySelectorAll('.ol-ru button').forEach(x => { x.classList.toggle('sel', x === b); x.setAttribute('aria-checked', String(x === b)); });
+});
 function olRkSel() {
   const cur = olRk();
   return `<div class="ol-rk" role="radiogroup" aria-label="${olEsc(t('ol.newRoom'))}">` + ['open', 'key'].map(id => `<button type="button" role="radio" data-rk="${id}" class="${id === cur ? 'sel' : ''}" aria-checked="${id === cur}"><b>${id === 'open' ? '🔓' : '🔒'} ${t('ol.rk.' + id)}</b><small>${t('ol.rkd.' + id)}</small></button>`).join('') + '</div>';
@@ -2474,9 +2487,9 @@ function olRoomRows(list) {
   const me = Online.uid;
   return list.length ? list.map(r => {
     const tl = r.title ? `<b class="ol-rtitle">${olEsc(r.title)}</b> ` : '';
-    if (!r.game) return `<div class="ol-r2${r.host === me ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}</span><small class="ol-r2b">R ${r.rating} · ${olEsc(tcTag(r.tc))}</small></span>${r.host === me ? `<small>${t('ol.yourRoom')}</small>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`;
+    if (!r.game) return `<div class="ol-r2${r.host === me ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}</span><small class="ol-r2b">R ${r.rating} · ${olEsc(ruTag(r.ru) + tcTag(r.tc))}</small></span>${r.host === me ? `<small>${t('ol.yourRoom')}</small>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`;
     const mine = r.host === me || r.guest === me, watching = !!(net && net.spectate && net.game && net.game.room === r.id && net.gid === r.game);
-    return `<div class="ol-r2 ingame${mine ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}${r.gname ? ' <small>vs</small> ' + olEsc(r.gname) : ''}</span><small class="ol-ing ol-r2b">${t('ol.st.play')} · ${olEsc(tcTag(r.tc))}</small></span>${mine ? `<small>${t(r.host === me ? 'ol.yourRoom' : 'ol.st.play')}</small>` : `<button class="dk-watch" data-code="${olEsc(r.id)}"${watching ? ' disabled' : ''}>${t(watching ? 'ol.st.watch' : 'ol.watch')}</button>`}</div>`;
+    return `<div class="ol-r2 ingame${mine ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}${r.gname ? ' <small>vs</small> ' + olEsc(r.gname) : ''}</span><small class="ol-ing ol-r2b">${t('ol.st.play')} · ${olEsc(ruTag(r.ru) + tcTag(r.tc))}</small></span>${mine ? `<small>${t(r.host === me ? 'ol.yourRoom' : 'ol.st.play')}</small>` : `<button class="dk-watch" data-code="${olEsc(r.id)}"${watching ? ' disabled' : ''}>${t(watching ? 'ol.st.watch' : 'ol.watch')}</button>`}</div>`;
   }).join('') : `<div class="ol-note small">${t('ol.noRooms')}</div>`;
 }
 function olRoomsRender() { const el = $('#olRooms'); if (el) el.innerHTML = olRoomRows(olRooms); }
@@ -2569,7 +2582,7 @@ async function olStartSearch() {
 async function olCreateRoom() {
   const title = olTitle();
   olRender('loading');
-  try { olRoom = await Online.createRoom({ onMatched: olRoomMatched, priv: olRk() === 'key', tc: olTc(), title }); olRender('room'); }
+  try { olRoom = await Online.createRoom({ onMatched: olRoomMatched, priv: olRk() === 'key', tc: olTc(), title, ru: olRu() }); olRender('room'); }
   catch (e) { console.warn(e); toast(t('ol.error'), 2000); olRender('menu'); }
 }
 // closing the dialog cancels a rated-game search, but the own room stays open (closed with "close room", by a join, or after Online.ROOM_TTL)
@@ -2579,8 +2592,8 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#onlineOv
 function olLeftText() { const r = olOn() && Online.room; return r ? (r.game ? t('ol.st.play') : t('ol.roomLeft', { t: fmtClock(r.left) })) : ''; }
 function olMyRoomHtml() {
   const r = Online.room;
-  if (!r) return `<div class="ol-sub">${t('ol.newRoom')}</div>${olRkSel()}<label class="ol-title"><small>${t('ol.roomTitle')}</small><input id="olRoomTitle" maxlength="24" placeholder="${olEsc(t('ol.roomTitlePh'))}" value="${olEsc(olTitleSaved())}"></label><div class="ol-acts"><button class="mbtn" id="olCreate">${t(olRk() === 'key' ? 'ol.createKey' : 'ol.createOpen')}</button></div>`;
-  return `<div class="ol-sub">${t('ol.myRoom')}</div><div class="ol-myroom ${r.priv ? 'ol-closed' : 'ol-open'}"><span class="ol-lock">${t(r.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span>${r.title ? `<b class="ol-rtitle">${olEsc(r.title)}</b>` : ''}<b class="ol-mcode">${r.code}</b><small>${olEsc(tcTag(r.tc))} · <span class="ol-left">${olLeftText()}</span></small></div>
+  if (!r) return `<div class="ol-sub">${t('ol.newRoom')}</div>${olRkSel()}${olRuSel()}<label class="ol-title"><small>${t('ol.roomTitle')}</small><input id="olRoomTitle" maxlength="24" placeholder="${olEsc(t('ol.roomTitlePh'))}" value="${olEsc(olTitleSaved())}"></label><div class="ol-acts"><button class="mbtn" id="olCreate">${t(olRk() === 'key' ? 'ol.createKey' : 'ol.createOpen')}</button></div>`;
+  return `<div class="ol-sub">${t('ol.myRoom')}</div><div class="ol-myroom ${r.priv ? 'ol-closed' : 'ol-open'}"><span class="ol-lock">${t(r.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span>${r.title ? `<b class="ol-rtitle">${olEsc(r.title)}</b>` : ''}<b class="ol-mcode">${r.code}</b><small>${olEsc(ruTag(r.ru) + tcTag(r.tc))} · <span class="ol-left">${olLeftText()}</span></small></div>
     <p class="ol-note small">${t('ol.roomKeep')}</p><div class="ol-acts"><button class="mbtn go" id="olShowRoom">${t('ol.showRoom')}</button><button class="mbtn warn" id="olCloseRoom">${t('ol.closeRoom')}</button></div>`;
 }
 async function olShowRoom() { if (!Online.room) return; Online.extendRoom().catch(() => {}); olRender('room'); }
@@ -2690,6 +2703,7 @@ function onNetGame(g) {
   const spec = net.spectate, me = spec ? 0 : g.w === Online.uid ? P1 : P2, first = net.first;
   net.first = false;
   net.me = me; net.opp = spec ? null : me === P1 ? g.b : g.w;
+  if (first && g.ru && RULE_ORDER.includes(g.ru) && g.ru !== rule) { setRule(g.ru); shownKey = ''; }   // (a room's game: its rule — renju otherwise)
   if (first) {
     if (!spec) { humanColor = me; shownKey = ''; syncStones(cur); }
     olTcToast(g, spec ? net.intro || t('ol.watchStart') : (net.intro ? net.intro + ' · ' : '') + t('ol.youAre', { c: pname(me) }));

@@ -804,13 +804,13 @@ body.in-online:not(.ol-over) #evalCard .navbar{margin-top:0}
 .ol-title{display:flex;flex-direction:column;gap:3px;margin-top:8px}.ol-title small{color:var(--dim);font-size:11px}
 .ol-title input{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text);font:inherit;font-size:14px}
 .ol-rtitle{color:var(--accent);font-weight:700;overflow-wrap:anywhere}
-.ol-rk,.ol-tc{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
-.ol-rk button,.ol-tc button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:7px;color:var(--muted);font:inherit;font-size:13px;line-height:1.25;background:none;border:0;cursor:pointer}
+.ol-rk,.ol-ru,.ol-tc{display:flex;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.ol-rk button,.ol-ru button,.ol-tc button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border-radius:7px;color:var(--muted);font:inherit;font-size:13px;line-height:1.25;background:none;border:0;cursor:pointer}
 .ol-tc button{gap:1px;padding:6px 4px;white-space:nowrap}
-.ol-rk button small,.ol-tc button small{font-size:10.5px;color:var(--dim);text-align:center}
-.ol-rk button:hover,.ol-tc button:hover{color:var(--text)}
-.ol-rk button.sel,.ol-tc button.sel{background:rgba(201,169,97,.2);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(201,169,97,.55);font-weight:700}
-.ol-rk button.sel small,.ol-tc button.sel small{color:var(--text);font-weight:400}
+.ol-rk button small,.ol-ru button small,.ol-tc button small{font-size:10.5px;color:var(--dim);text-align:center}
+.ol-rk button:hover,.ol-ru button:hover,.ol-tc button:hover{color:var(--text)}
+.ol-rk button.sel,.ol-ru button.sel,.ol-tc button.sel{background:rgba(201,169,97,.2);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(201,169,97,.55);font-weight:700}
+.ol-rk button.sel small,.ol-ru button.sel small,.ol-tc button.sel small{color:var(--text);font-weight:400}
 .ol-rooms{max-height:150px}
 .ol-rooms > div{align-items:center}
 .ol-rooms .dk-join,.ol-rooms .dk-watch{flex:none;padding:5px 14px;font-size:12.5px}
@@ -1458,7 +1458,7 @@ body.skin-ink .st.b{background:radial-gradient(circle at 34% 28%,#8a8f98 0%,#3c4
 <script src="engine.js?v=20261115nn"></script>
 <script src="firebase-config.js?v=ac1sh1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
-<script src="online.js?v=stale2pfas1tqsh1"></script>
+<script src="online.js?v=stale2pfas1tqsh1ru1"></script>
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
@@ -1478,13 +1478,13 @@ body.skin-ink .st.b{background:radial-gradient(circle at 34% 28%,#8a8f98 0%,#3c4
 <script src="coach.js?v=8sq-ls-rv"></script>
 <script src="coach-i18n.js?v=4-l14-nd1"></script>
 <script src="../shared/export.js?v=9l14"></script>
-<script src="../shared/mtengine.js?v=15"></script><script>MTEngine.init({ sw: "sw.js?v=1", light: true });</script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script src="../shared/luxintro.js?v=3"></script><script src="app.js?v=20261127a-nn-pk1-pd1-op9"></script>
+<script src="../shared/mtengine.js?v=15"></script><script>MTEngine.init({ sw: "sw.js?v=1", light: true });</script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script src="../shared/luxintro.js?v=3"></script><script src="app.js?v=20261127a-nn-pk1-pd1-op9-ru1"></script>
 <!-- World Board Game Atlas portal skin: gomoku/?skin=atlas — 3D legged go board (lacquer & gold 沈金 or kaya), guide speech bubbles, portal look (all features kept) -->
 <script>
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=103sk'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
