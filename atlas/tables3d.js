@@ -191,7 +191,7 @@
     connect4: { list: ['leather', 'steam', 'ice', 'tansu', 'pueblo', 'diner'], get: () => { const v = ls.get('atlas-connect4-look'); return BOARDS.connect4.list.includes(v) ? v : 'leather'; }, set: k => ls.set('atlas-connect4-look', k) },
     // hex (atlas/models/hex.js, 2026-11-15): six boards; 'atlas-hex-board' (the full game's 3D / 2D choice: 'atlas-hex-mode')
     hex: { list: ['marquetry', 'basalt', 'honey', 'circuit', 'glass', 'teak'], get: () => { const v = ls.get('atlas-hex-board'); return BOARDS.hex.list.includes(v) ? v : 'marquetry'; }, set: k => ls.set('atlas-hex-board', k) },
-    go: { list: ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'bamboo'], get: () => { const v = ls.get('atlas-go-look'); return BOARDS.go.list.includes(v) ? v : 'kaya'; }, set: k => ls.set('atlas-go-look', k) },
+    go: { list: ['kaya', 'lacquer', 'cosmos', 'zen', 'blue', 'jade'], get: () => { let v = ls.get('atlas-go-look'); if (v === 'bamboo') v = 'jade'; return BOARDS.go.list.includes(v) ? v : 'kaya'; }, set: k => ls.set('atlas-go-look', k) },
     gomoku: { list: ['lacquer', 'kaya', 'tile', 'gingham', 'slate', 'denim'], get: () => { const v = ls.get('atlas-gomoku-look'); return BOARDS.gomoku.list.includes(v) ? v : 'lacquer'; }, set: k => ls.set('atlas-gomoku-look', k) },
     // atlas/skin/backgammon.js: 'atlas-bg-look' + the game's own settings.skin (marquetry / scarlet); 2026-11-11: six boards —
     // 寄木細工 · レザー · スモークオーク · バタフライ · 大理石と真鍮 · クロコダイル (2026-11-12) (the 2D page under a new look keeps a related 2D skin)
@@ -410,7 +410,7 @@
     cosmos: { ja: '星空', en: 'Starry sky', zh: '星空', 'zh-TW': '星空', ko: '별하늘', es: 'Cielo estrellado', fr: 'Ciel étoilé', pt: 'Céu estrelado', de: 'Sternenhimmel', ru: 'Звёздное небо', tr: 'Yıldızlı gök', id: 'Langit berbintang', hi: 'तारों भरा आसमान', ar: 'سماء مرصّعة بالنجوم' },
     zen: { ja: '枯山水', en: 'Zen garden', zh: '枯山水', 'zh-TW': '枯山水', ko: '가레산스이', es: 'Jardín zen', fr: 'Jardin zen', pt: 'Jardim zen', de: 'Zengarten', ru: 'Сад камней', tr: 'Zen bahçesi', id: 'Taman zen', hi: 'ज़ेन बाग़', ar: 'حديقة زِن' },
     blue: { ja: '青花', en: 'Blue & white', zh: '青花', 'zh-TW': '青花', ko: '청화', es: 'Azul y blanco', fr: 'Bleu et blanc', pt: 'Azul e branco', de: 'Blau-weiß', ru: 'Сине-белый фарфор', tr: 'Mavi beyaz', id: 'Biru putih', hi: 'नीला-सफ़ेद', ar: 'أزرق وأبيض' },
-    bamboo: { ja: '竹', en: 'Bamboo', zh: '竹', 'zh-TW': '竹', ko: '대나무', es: 'Bambú', fr: 'Bambou', pt: 'Bambu', de: 'Bambus', ru: 'Бамбук', tr: 'Bambu', id: 'Bambu', hi: 'बाँस', ar: 'خيزران' },
+    jade: { ja: '翡翠', en: 'Jade', zh: '翡翠', 'zh-TW': '翡翠', ko: '비취', es: 'Jade', fr: 'Jade', pt: 'Jade', de: 'Jade', ru: 'Нефрит', tr: 'Yeşim', id: 'Giok', hi: 'जेड', ar: 'يشم' },
   },
   gomoku: {
     lacquer: { ja: '漆と蒔絵', en: 'Lacquer & maki-e', zh: '漆与莳绘', 'zh-TW': '漆與蒔繪', ko: '옻칠과 마키에', es: 'Laca y maki-e', fr: 'Laque et maki-e', pt: 'Laca e maki-e', de: 'Lack & Maki-e', ru: 'Лак и макиэ', tr: 'Lake ve maki-e', id: 'Pernis & maki-e', hi: 'लाह और माकी-ए', ar: 'ورنيش وماكي-إي' },
@@ -522,8 +522,8 @@
   } };
   X.boardName = (k, lang, id) => { const g = id && NG[id] && NG[id][k]; if (g) return g[lang] || g.en; const o = N3[k]; if (!o) return k; const n = o[lang] || o.en, c = n.replace(/\s*(?:3D|ثلاثي(?: الأبعاد)?)$/, '').trim(); return c || n; };   // (2026-11-10: the boards' names without '3D')
   // the full games' 「3D盤」 tiles: the board alone, from straight above, no room (atlas/tools/boardicon.html, 2026-11-09)
-  X.boardIcon = (id, k) => new URL('img/boardic-' + id + '-' + k + '.webp?v=' + (id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'go' || id === 'gomoku' ? 9 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'chess' ? 7 : 1), ME).href;
-  X.boardThumb = (id, k) => new URL('img/board-' + id + '-' + k + '.webp?v=' + (id === 'golf' ? 5 : id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'hitblow' ? 9 : id === 'go' || id === 'gomoku' ? 9 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'senet' ? 3 : id === 'carrom' ? 5 : id === 'crokinole' ? 5 : id === 'konane' ? 2 : id === 'ludo' ? 2 : id === 'hockey' ? 2 : id === 'peg' ? 10 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'botao' ? 6 : id === 'chess' ? 7 : id === 'icereversi' ? 2 : 1), ME).href;
+  X.boardIcon = (id, k) => new URL('img/boardic-' + id + '-' + k + '.webp?v=' + (id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'go' || id === 'gomoku' ? 10 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'chess' ? 7 : 1), ME).href;
+  X.boardThumb = (id, k) => new URL('img/board-' + id + '-' + k + '.webp?v=' + (id === 'golf' ? 5 : id === 'chaturaji' ? 3 : id === 'diamond' ? 2 : id === 'foxgeese' ? 5 : id === 'latrunculi' ? 6 : id === 'hitblow' ? 9 : id === 'go' || id === 'gomoku' ? 10 : id === 'hex' ? 3 : id === 'connect4' ? 2 : id === 'mancala' ? 2 : id === 'morris' ? 2 : id === 'senet' ? 3 : id === 'carrom' ? 5 : id === 'crokinole' ? 5 : id === 'konane' ? 2 : id === 'ludo' ? 2 : id === 'hockey' ? 2 : id === 'peg' ? 10 : id === 'backgammon' ? 2 : id === 'checkers' ? 5 : id === 'xiangqi' ? 3 : id === 'botao' ? 6 : id === 'chess' ? 7 : id === 'icereversi' ? 2 : 1), ME).href;
   // choose a board for a game: the shared key is written and the showcase board (if it is that game's) is rebuilt at once
   X.setBoard = (id, k) => { const B = BOARDS[id]; if (!B || !B.list.includes(k)) return; B.set(k); try { dispatchEvent(new CustomEvent('atlas-board', { detail: { id, look: k } })); } catch (e) {} };
   // 駒: the games whose 3D figures come in sets (the board view's panel shows them as a row under 盤; the full game's 「3D駒」 too)
@@ -563,15 +563,15 @@
       } },
   };
   // go / gomoku stones (atlas/models/goban.js, 2026-11-15): 'atlas-<game>-pc3'
-  PIECES.go = { list: ['classic', 'yunzi', 'pebble', 'gem', 'porcelain', 'wood'], get: () => { const v = ls.get('atlas-go-pc3'); return PIECES.go.list.includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-go-pc3', k),
-    thumb: k => new URL('img/pc3-go-' + k + '.webp?v=1', ME).href,
+  PIECES.go = { list: ['classic', 'yunzi', 'eclipse', 'pebble', 'gem', 'porcelain'], get: () => { let v = ls.get('atlas-go-pc3'); if (v === 'wood') v = 'eclipse'; return PIECES.go.list.includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-go-pc3', k),
+    thumb: k => new URL('img/pc3-go-' + k + '.webp?v=2', ME).href,
     names: {
       classic: { ja: '那智黒と蛤', en: 'Slate & shell', zh: '那智黑与蛤石', 'zh-TW': '那智黑與蛤石', ko: '나치구로와 대합', es: 'Pizarra y concha', fr: 'Ardoise et coquillage', pt: 'Ardósia e concha', de: 'Schiefer & Muschel', ru: 'Сланец и раковина', tr: 'Arduvaz ve deniz kabuğu', id: 'Batu tulis & kerang', hi: 'स्लेट और सीप', ar: 'أردواز وصدف' },
       yunzi: { ja: '雲子', en: 'Yunzi', zh: '云子', 'zh-TW': '雲子', ko: '운자', es: 'Yunzi', fr: 'Yunzi', pt: 'Yunzi', de: 'Yunzi', ru: 'Юньцзы', tr: 'Yunzi', id: 'Yunzi', hi: 'युन्ज़ी', ar: 'يونزي' },
       pebble: { ja: '川石', en: 'River pebbles', zh: '河石', 'zh-TW': '河石', ko: '강돌', es: 'Cantos rodados', fr: 'Galets', pt: 'Seixos', de: 'Flusskiesel', ru: 'Речная галька', tr: 'Dere taşı', id: 'Batu kali', hi: 'नदी के कंकड़', ar: 'حصى النهر' },
       gem: { ja: '黒曜石と月長石', en: 'Obsidian & moonstone', zh: '黑曜石与月光石', 'zh-TW': '黑曜石與月光石', ko: '흑요석과 월장석', es: 'Obsidiana y piedra luna', fr: 'Obsidienne et pierre de lune', pt: 'Obsidiana e pedra da lua', de: 'Obsidian & Mondstein', ru: 'Обсидиан и лунный камень', tr: 'Obsidyen ve ay taşı', id: 'Obsidian & batu bulan', hi: 'ऑब्सीडियन और चंद्रकांत', ar: 'سبج وحجر القمر' },
       porcelain: { ja: '天目と白磁', en: 'Tenmoku & porcelain', zh: '天目与白瓷', 'zh-TW': '天目與白瓷', ko: '천목과 백자', es: 'Tenmoku y porcelana', fr: 'Tenmoku et porcelaine', pt: 'Tenmoku e porcelana', de: 'Tenmoku & Porzellan', ru: 'Тэммоку и фарфор', tr: 'Tenmoku ve porselen', id: 'Tenmoku & porselen', hi: 'तेनमोकू और पोर्सिलेन', ar: 'تينموكو وخزف' },
-      wood: { ja: '黒檀とツゲ', en: 'Ebony & boxwood', zh: '乌木与黄杨', 'zh-TW': '烏木與黃楊', ko: '흑단과 회양목', es: 'Ébano y boj', fr: 'Ébène et buis', pt: 'Ébano e buxo', de: 'Ebenholz & Buchs', ru: 'Эбен и самшит', tr: 'Abanoz ve şimşir', id: 'Eboni & boxwood', hi: 'आबनूस और बॉक्सवुड', ar: 'الأبنوس والبقس' },
+      eclipse: { ja: '日食と満月', en: 'Eclipse & full moon', zh: '日食与满月', 'zh-TW': '日食與滿月', ko: '일식과 보름달', es: 'Eclipse y luna llena', fr: 'Éclipse et pleine lune', pt: 'Eclipse e lua cheia', de: 'Finsternis & Vollmond', ru: 'Затмение и полная луна', tr: 'Tutulma ve dolunay', id: 'Gerhana & bulan purnama', hi: 'ग्रहण और पूर्णिमा', ar: 'الكسوف والبدر' },
     } };
   PIECES.gomoku = { list: ['classic', 'glass', 'cookie', 'magnet', 'button', 'pearl'], get: () => { const v = ls.get('atlas-gomoku-pc3'); return PIECES.gomoku.list.includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-gomoku-pc3', k),
     thumb: k => new URL('img/pc3-gomoku-' + k + '.webp?v=1', ME).href,
