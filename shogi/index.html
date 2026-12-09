@@ -1941,7 +1941,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="../shared/placement.js?v=1l14"></script>
 <script src="../shared/export.js?v=9l14"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
-<script src="engine.js?v=20261208v14"></script>
+<script src="engine.js?v=20261209v15"></script>
 <script src="strategy.js?v=20261107l14"></script>
 <script src="cpu-style.js?v=20261113pc"></script>
 <script src="lists-ui.js?v=20261113pc"></script>
@@ -2131,7 +2131,7 @@ const weightsReady = (async () => {
   return weights;
 })();
 function makeWorker(onmsg) {
-  const w = new Worker('engine.js?v=20261208v14');
+  const w = new Worker('engine.js?v=20261209v15');
   w.onmessage = onmsg;
   w.onerror = e => {
     console.warn('engine worker error', e.message);
@@ -2159,7 +2159,7 @@ aiWorker = makeWorker(aiMsg); anaWorker = makeWorker(anaMsg);
 // device) and stay on the one-thread workers; the timed top steps 七段〜九段 (rated games too: the user's decision 2026-11-08,
 // device differences accepted) and PRO time limits use the pool.
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt_s1280.wasm?v=5', lead: 'engine.js?v=20261208v14&mt=1', helper: 'mt-helper.js?v=3', slot: 12 << 20, initial: 1536, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt_s1280.wasm?v=6', lead: 'engine.js?v=20261209v15&mt=1', helper: 'mt-helper.js?v=3', slot: 12 << 20, initial: 1536, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now(), progress: () => {}, aprogress: () => {} } }),
   after: async (X, mem, ws) => { const wt = await weightsReady; if (wt) ws[0].postMessage({ type: 'weights', buffer: wt.slice(0) }); },
   help: m => { const p = new E.Position(); p.setSfen(m.sfen); const board = Array.from(p.board), hand = Array.from(p.hand), side = p.side, moves = [];
@@ -2190,7 +2190,7 @@ const PONDER = window.Ponder && MTP ? Ponder.attach({ mtp: MTP,
   key: pdKey,
   job: cap => {
     const pc = proCfg(levelOf(pdAI())); if (!pc || pc.opts.noise) return null;   // (not for the root-scoring weak steps)
-    const opts = Object.assign({}, pc.opts, { time: cap }); delete opts.depth; delete opts.nodes; delete opts.greedy;
+    const opts = Object.assign({}, pc.opts, { time: cap }); delete opts.depth; delete opts.nodes; delete opts.greedy; delete opts.clock;
     let mv = game.moves.slice(0, cur), target = null;
     if (aiReply && aiReply.key === pdKey() && aiReply.reply) {
       try { const q = posAt(cur), m = q.fromUsi(aiReply.reply); if (m && q.legalMoves(false).includes(m)) { q.doMove(m); q.sp = 0; if (q.legalMoves(false).length) { mv = mv.concat([aiReply.reply]); target = pdKey() + (cur ? ',' : '') + aiReply.reply; } } } catch (e) {}
@@ -3041,9 +3041,11 @@ async function schedule() {
       return;
     }
     if (!pc && lv.mt && MTP) { await Promise.race([MTP.ready(), sleep(4000)]); if (token !== busyToken) return; }   // the timed top steps: wait for the threads once (just after the page opened)
-    const res = await aiCall({ type: 'think', sfen: game.start, moves: game.moves.slice(0, idx), opts: Variants.eng(game.variant) ? Variants.levelOpts(game.rated ? Math.round(game.rated.lv * 18 / (LV_N - 1)) : levelOf(side), game.variant) : lv, ...(pc && (pc.threads > 1 || pc.ponder) ? { mtThreads: pc.threads, ...(pc.ponder ? { mtPonder: 1 } : {}) } : !pc && lv.mt ? { mtAll: 1 } : {}) }, m => {
+    const ckT = pc && pc.clock && !Variants.eng(game.variant) ? pc.clock : 0, tClk = performance.now();   // PRO's 持ち時間: this move is paid from the AI's own clock (book moves cost nothing)
+    const res = await aiCall({ type: 'think', sfen: game.start, moves: game.moves.slice(0, idx), opts: Variants.eng(game.variant) ? Variants.levelOpts(game.rated ? Math.round(game.rated.lv * 18 / (LV_N - 1)) : levelOf(side), game.variant) : ckT ? Object.assign({}, lv, { clock: { left: aiClockLeft(side, idx, ckT), inc: 0, byo: Math.round(ckT / 400) } }) : lv, ...(pc && (pc.threads > 1 || pc.ponder) ? { mtThreads: pc.threads, ...(pc.ponder ? { mtPonder: 1 } : {}) } : !pc && lv.mt ? { mtAll: 1 } : {}) }, m => {
       if (token === busyToken) setStatus(side, rtLive() ? t('thinking.d', { d: m.depth }) : `${t('thinking.d', { d: m.depth })}  ${fmtScore(m.score)}`, true);
     });
+    if (ckT && res && aiClk['t' + side] === ckT) aiClk[side] = Math.max(0, aiClk[side] - (performance.now() - tClk));
     if (!res || token !== busyToken) return;
     if (res.error) { const lm = P.legalMoves(false); res.move = lm.length ? P.toUsi(lm[Math.floor(Math.random() * lm.length)]) : null; res.score = 0; res.depth = 0; }
     const wait = settings.mode === 'watch' ? 500 - (performance.now() - t0) : mvEndAt - performance.now();   // AIの着手は即時：前の駒のアニメが終わるのを待つだけ（観戦だけ間を取る）
@@ -3584,14 +3586,34 @@ const PRO_DEF = lv => { const L = LEVELS[oldIx(lv)] || LEVELS[LV_DEFAULT];
   return { limit: L.noise ? { k: 'depth', v: L.depth } : L.nodes ? { k: 'nodes', v: L.nodes } : { k: 'time', v: (L.time || 1000) / 1000 }, threads: L.mt ? ProSet.defThreads() : 1, ponder: false,
     book: lv >= 2, var: !L.noise ? 0 : L.noise >= 60 ? 2 : 1, eval: L.noise || L.linear ? 'hand' : 'nnue', resign: !L.noise }; };
 const proVariantEng = () => { const c = document.querySelector('#newOverlay .ngt-gcard.sel[data-v]'); return !!(c && c.dataset.v && window.Variants && Variants.eng(c.dataset.v)); };
+// (2026-12-09) 持ち時間: a clock for the AI's whole game instead of a limit per move (as reversi's) — engine.js think's opts.clock,
+// shared out move by move by engine.c's clock_begin (claude/shogi-search-comparison.md 0.79-0.84). The AI's own clock (aiClk below),
+// apart from the game clock of 対局条件, which is the person's.
+const PRO_CLOCK_L = { clock: { ja: '持ち時間', en: 'Clock', zh: '对局用时', 'zh-TW': '對局用時', ko: '대국 시간', es: 'Reloj', fr: 'Pendule', pt: 'Relógio', de: 'Bedenkzeit', ru: 'Часы', tr: 'Oyun süresi', id: 'Jam', hi: 'घड़ी', ar: 'الساعة' } };
+const PRO_CLOCK_H = { ja: '「持ち時間」は1局ぶんの時間をAIが手ごとに配分します（形勢が悪くなった時や最善手が変わる時は長く、迷わない時は短く考えます）。',
+  en: '"Clock" gives the AI one amount of time for the whole game, shared out move by move (longer when its position gets worse or the best move keeps changing, shorter when the move is clear).',
+  zh: '“对局用时”是给AI整局的时间，由AI分配到每一手（形势变差或最佳着法变化时想得久，着法明确时想得短）。',
+  'zh-TW': '「對局用時」是給AI整局的時間，由AI分配到每一手（形勢變差或最佳著法變化時想得久，著法明確時想得短）。',
+  ko: '‘대국 시간’은 한 판 전체의 시간을 AI가 수마다 나누어 씁니다(형세가 나빠지거나 최선의 수가 바뀔 때는 길게, 수가 분명할 때는 짧게 생각합니다).',
+  es: '«Reloj» da a la IA un tiempo para toda la partida, que reparte jugada a jugada (más cuando su posición empeora o la mejor jugada cambia, menos cuando la jugada está clara).',
+  fr: '« Pendule » donne à l’IA un temps pour toute la partie, qu’elle répartit coup par coup (plus quand sa position se dégrade ou que le meilleur coup change, moins quand le coup est évident).',
+  pt: '«Relógio» dá à IA um tempo para a partida inteira, que ela distribui lance a lance (mais quando a posição piora ou o melhor lance muda, menos quando o lance é claro).',
+  de: '„Bedenkzeit“ gibt der KI eine Zeit für die ganze Partie, die sie Zug für Zug verteilt (länger, wenn ihre Stellung schlechter wird oder der beste Zug wechselt, kürzer, wenn der Zug klar ist).',
+  hi: '"घड़ी" में AI को पूरे खेल का एक समय मिलता है, जिसे वह हर चाल में बाँटता है (स्थिति बिगड़ने या सबसे अच्छी चाल बदलने पर ज़्यादा, चाल साफ़ होने पर कम)।',
+  ar: '«الساعة» تعطي الذكاء الاصطناعي وقتًا واحدًا للمباراة كلها يوزّعه نقلةً نقلة (أطول حين يسوء وضعه أو تتغيّر أفضل نقلة، وأقصر حين تكون النقلة واضحة).',
+  ru: '«Часы» дают ИИ одно время на всю партию, которое он распределяет по ходам (дольше, когда позиция ухудшается или лучший ход меняется, короче, когда ход очевиден).',
+  id: '"Jam" memberi AI satu jatah waktu untuk seluruh permainan, yang dibagi langkah demi langkah (lebih lama saat posisinya memburuk atau langkah terbaik berubah, lebih singkat saat langkahnya jelas).',
+  tr: '"Oyun süresi" yapay zekâya tüm oyun için tek bir süre verir; bunu hamle hamle paylaştırır (konumu kötüleşince veya en iyi hamle değişince daha uzun, hamle açıkken daha kısa).' };
+const PRO_LIMIT = window.ProSet ? { key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [100, 1e8], clock: [10, 3600] }, klabel: PRO_CLOCK_L, kunit: { clock: ProSet.T['u.s'] }, kdef: { clock: 300 },
+  help: (() => { const o = {}; for (const l in ProSet.T['limit.h']) o[l] = ProSet.T['limit.h'][l] + ' ' + (PRO_CLOCK_H[l] || PRO_CLOCK_H.en); return o; })() } : null;
 var PRO = window.ProSet ? ProSet.init({ game: 'shogi', lang: () => LANG, level: () => +$('#rngLevel').value, show: () => (dlg.mode === 'ai' || dlg.mode === 'watch') && !proVariantEng(),
   store: { get: () => settings.pro, set: v => { settings.pro = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [100, 1e8] } }, { key: 'threads' }, { key: 'ponder' },
+  params: [PRO_LIMIT, { key: 'threads' }, { key: 'ponder' },
     { key: 'book' }, { key: 'var' }, { key: 'eval' }, { key: 'resign' }] }) : null;
 // AI同士: 後手AI's own PRO (2026-11-13) — its button beside 後手AIの強さ, its panel under 手合い (the right panel)
 var PRO2 = window.ProSet ? ProSet.init({ game: 'shogi-w2', field: '#fLevel2', lang: () => LANG, level: () => +$('#rngLevel2').value, show: () => dlg.mode === 'watch' && !proVariantEng(),
   store: { get: () => settings.pro2, set: v => { settings.pro2 = v; } }, defaults: PRO_DEF,
-  params: [{ key: 'limit', kinds: { time: [0.1, 60], depth: [1, 30], nodes: [100, 1e8] } }, { key: 'threads' },
+  params: [PRO_LIMIT, { key: 'threads' },
     { key: 'book' }, { key: 'var' }, { key: 'eval' }, { key: 'resign' }] }) : null;
 { const pn = document.querySelector('#fLevel2 > .pro-panel'), h = $('#fHandi'); if (pn && h) { pn.classList.add('pro-under'); pn.dataset.ng = 'rules'; h.after(pn); } }   // (data-ng: kept after the settings when the panels are rebalanced)
 // the PRO settings of an AI side: { opts (for engine.js 'think'), book, resign, threads } or null (the level as it is; rated / online / variants with their own engine)
@@ -3600,10 +3622,23 @@ function proCfg(lv, side) {
   if (!PRO || !game || game.rated || !(settings.mode === 'ai' || settings.mode === 'watch') || (game.variant && window.Variants && Variants.eng(game.variant))) return null;
   const e = PRO.get(lv); if (!e) return null;
   const L = LEVELS[oldIx(lv)] || LEVELS[LV_DEFAULT], o = {};
-  if (e.limit.k === 'depth') o.depth = e.limit.v; else if (e.limit.k === 'nodes') o.nodes = e.limit.v; else o.time = Math.round(e.limit.v * 1000);
+  const clock = e.limit.k === 'clock' ? Math.round(e.limit.v * 1000) : 0;   // (持ち時間: the AI's clock for the game, ms — opts.clock is filled in move by move)
+  if (e.limit.k === 'depth') o.depth = e.limit.v; else if (e.limit.k === 'nodes') o.nodes = e.limit.v; else if (!clock) o.time = Math.round(e.limit.v * 1000);
   if (e.var) { o.noise = !e.changed.includes('var') && L.noise ? L.noise : e.var === 1 ? 30 : 80; if (L.greedy && !e.changed.includes('var')) o.greedy = 1; if (e.eval === 'nnue') o.nnue = 1; }
   else if (e.eval === 'hand') o.linear = 1;
-  return { opts: o, book: !!e.book, resign: !!e.resign, threads: e.threads || 1, ponder: !!e.ponder };
+  return { opts: o, book: !!e.book, resign: !!e.resign, threads: e.threads || 1, ponder: !!e.ponder, clock };
+}
+// PRO's 持ち時間: [side] = ms left on that AI's clock, ['t' + side] = the clock it started with, ['h' + side][ply] = the clock before
+// its move at that ply (a move taken back gives the time back; what was noted past it belongs to a line that is gone). As reversi's.
+// A game of shogi has no fixed length, so a clock that has run out still leaves each move 1/400 of the whole (the byoyomi passed to
+// the engine: 5 minutes → 0.75 s): a long endgame is not played at the engine's 10 ms floor.
+const aiClk = {};
+function aiClockLeft(side, idx, total) {
+  if (idx <= 1 || aiClk[side] == null || aiClk['t' + side] !== total) { aiClk[side] = total; aiClk['t' + side] = total; aiClk['h' + side] = []; }
+  const h = aiClk['h' + side] || (aiClk['h' + side] = []);
+  if (h[idx] != null) aiClk[side] = h[idx]; else h[idx] = aiClk[side];
+  h.length = idx + 1;
+  return aiClk[side];
 }
 // 表示 options in the options (gear), in the game's own box (2026-11-13, as reversi): they work at once; the dialog keeps its
 // checkboxes (hidden), which the game still reads when a game starts

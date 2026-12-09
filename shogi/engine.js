@@ -1302,10 +1302,16 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
     if (d.type === 'think') {
       setup(d);
       const o = d.opts || {};
+      // (2026-12-09) o.clock = { left, inc, byo } (ms): the AI's own clock instead of a limit per move (PRO's 持ち時間). engine.c's
+      // clock_begin shares it out — about 1/100 of what is left early on, more as the game goes on, longer when the value falls or
+      // the best move changes, shorter when it is settled (claude/shogi-search-comparison.md 0.79-0.84) — and returns the most this
+      // move may take. ckPlain: the same idea in one line, for the root-scoring weak steps and the engine without wasm.
+      const ck = o.clock && !o.depth && !o.nodes ? o.clock : null;
+      const ckPlain = ck ? Math.max(50, Math.min(ck.left * 0.3, ck.left / 40 + (ck.inc || 0) + (ck.byo || 0) * 0.6)) : 0;
       if (o.noise) {
         // weak levels: score every root move with a shallow full-window search, then pick softly among near-best moves
         // (PRO mode, shared/proset.js: a time / node limit instead of a depth, the NNUE with o.nnue)
-        const ao = { depth: o.depth || (o.time || o.nodes ? 0 : 1), time: o.time || 0, nodes: o.nodes || 0 };
+        const ao = { depth: o.depth || (o.time || o.nodes || ck ? 0 : 1), time: ck ? ckPlain : o.time || 0, nodes: o.nodes || 0 };
         const list = useWasm() ? (nueUse(!!o.nnue), wsetup(d), wasmAnalyze(ao)) : se.analyze(ao);
         if (!list.length) { self.postMessage({ type: 'result', id: d.id, move: null, score: -MATE, depth: 0, pv: [] }); return; }
         // beginner personality: likes captures and checks a little more than they are worth
@@ -1333,14 +1339,15 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         nueUse(!o.linear, (!netS && o.nodes0) || o.nodes || 0); wsetup(d);
         wProgress = (depth, score, nodes, pp, pl) => self.postMessage({ type: 'progress', id: d.id, depth, score, pv: Array.from(new Int32Array(MEM.buffer, pp, pl), m => pos.toUsi(m)), nodes });
         const t0 = Date.now();
-        const mv = X.root_search(o.time || 0, o.depth || 0, (!netS && o.nodes0) || o.nodes || 0);
+        if (ck && X.clock_begin && (d.moves || []).length < 2) X.reset_search();   // (a new game: nothing carried over from the last one's values)
+        const mv = X.root_search(ck ? (X.clock_begin ? X.clock_begin(ck.left, ck.inc || 0, ck.byo || 0, (d.moves || []).length, 30) : ckPlain) : o.time || 0, o.depth || 0, (!netS && o.nodes0) || o.nodes || 0);
         wProgress = null;
         const r = new Int32Array(MEM.buffer, X.res_ptr(), 4 + 64);
         self.postMessage({ type: 'result', id: d.id, move: mv ? pos.toUsi(mv) : null, score: X.res_score(), depth: r[1], pv: Array.from(r.subarray(4, 4 + r[3]), m => pos.toUsi(m)), nodes: r[2], time: Date.now() - t0, wasm: true, nnue: nueCur });
         return;
       }
       const res = se.rootSearch({
-        time: o.time, depth: o.depth, nodes: o.nodes,
+        time: ck ? ckPlain : o.time, depth: o.depth, nodes: o.nodes,
         onDepth: r => self.postMessage({ type: 'progress', id: d.id, depth: r.depth, score: r.score, pv: r.pv.map(m => pos.toUsi(m)), nodes: r.nodes }),
       });
       self.postMessage({ type: 'result', id: d.id, move: res.move ? pos.toUsi(res.move) : null, score: res.score, depth: res.depth, pv: (res.pv || []).map(m => pos.toUsi(m)), nodes: res.nodes, time: res.time });
