@@ -776,38 +776,151 @@
       g.add(mesh(RB(W, H, D, .45, 3), [side, side, M({ map: face, roughness: .25, clearcoat: .8, bump: false }), side, side, side], 0, H / 2, 0));
       return g;
     },
-    mines() {   // はちみつスイーパー (2026-12-07, the 3D table's simple showcase as the other puzzles): a honey-wood hexagonal tray holding a
-      // comb of 37 pointy-top cells — most opened (cream wax, the bee counts in blue / green / red), a few still capped in glossy honey,
-      // two caps marked with little white flowers, and a round striped bee hovering over the comb
-      const TT = T(), g = new TT.Group(), s = .62, R = 3, sq = Math.sqrt(3);
+    mines() {   // はちみつスイーパー (2026-12-07 the simple showcase; 2026-12-09 ユーザー「他の盤と比べて小さい＆盤のディティールが弱いので
+      // もっと凝ったものに。蜂のキャラはそのまま」): a beehive frame of honey wood — six mitred boards with their grain running along
+      // each side, two thin honey-gold inlay lines, engraved bees and flowers at the sides' middles and little inlaid combs at the
+      // corners — on a darker plinth; inside it a real comb of 61 cells (one wax lattice with rounded walls): opened cells sunk below
+      // the walls on pale honey with the bee counts in the game's inks, the rest still capped with glossy domed honey (bubbles and a
+      // sheen painted in), the game's blue-violet flowers on the marked caps. Honey runs over the frame's edge in a few places and
+      // pools on the plinth, a grooved wooden honey dipper rests on the frame in its own little pool, two lumps of beeswax sit at
+      // the back corners, and the round striped bee (the same as before) hovers over the comb with its dotted flight behind it
+      const TT = T(), g = new TT.Group(), s = .66, R = 4, sq = Math.sqrt(3), D60 = Math.PI / 3;
       const at = (q, r) => [s * sq * (q + r / 2), s * 1.5 * r];
       const cells = []; for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (Math.abs(q + r) <= R) cells.push([q, r]);
-      const key = (q, r) => q + ',' + r, bees = new Set(['-2,0', '-2,1', '1,-2', '2,-1', '2,1', '-1,3']), capped = new Set([...bees, '3,-1', '3,0', '-3,3', '0,3', '-3,2']);
-      const flowers = new Set(['-2,0', '1,-2']);
-      const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
-      const tray = M({ color: 0xc2802c, roughness: .42, clearcoat: .5 }), trayTop = M({ color: 0x8e5418, roughness: .6 });
-      const tr = mesh(new TT.CylinderGeometry(4.25, 4.45, .4, 6), [tray, trayTop, tray], 0, .2, 0); tr.rotation.y = Math.PI / 6; g.add(tr);
-      const wax = M({ color: 0xfbf1d6, roughness: .55 }), rim = M({ color: 0xe8a33a, roughness: .35, clearcoat: .6 }), cap = M({ color: 0xf0b23c, roughness: .22, clearcoat: .9, clearcoatRoughness: .12 }), capTop = M({ color: 0xf7c95e, roughness: .2, clearcoat: 1, clearcoatRoughness: .1 });
-      const NC = ['', '#2a5fb0', '#2d7a3a', '#c0392b', '#6a2b9a'];
-      // (the digits are drawn turned a quarter: a cylinder's cap maps the picture's up along +x)
-      const numM = {}, num = n => numM[n] || (numM[n] = M({ map: canvasTex('mnN' + n, 128, 128, (c, w, h) => { c.fillStyle = '#fbf1d6'; c.fillRect(0, 0, w, h); c.fillStyle = NC[n]; c.font = '700 92px Jost, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.translate(w / 2, h / 2); c.rotate(-Math.PI / 2); c.fillText(String(n), 0, 5); }), roughness: .55, bump: false }));
-      const cellGeoO = new TT.CylinderGeometry(s * .9, s * .9, .12, 6), rimGeo = new TT.CylinderGeometry(s * .99, s * .99, .3, 6, 1, true), capGeo = new TT.CylinderGeometry(s * .86, s * .92, .3, 6);
-      cells.forEach(([q, r]) => {
-        const [x, z] = at(q, r), k = key(q, r);
-        g.add(mesh(rimGeo, rim, x, .55, z));   // the honey wall round every cell
-        if (capped.has(k)) {
-          g.add(mesh(capGeo, [cap, capTop, cap], x, .62, z));
-          if (flowers.has(k)) {   // a little white flower lying on the cap (the "bee here" mark)
-            const fl = new TT.Group(), pm = M({ color: 0xffffff, roughness: .45 }), cm = M({ color: 0xffc21a, roughness: .35 });
-            for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(new TT.SphereGeometry(.13, 12, 8), pm, Math.cos(a) * .15, 0, Math.sin(a) * .15); p.scale.set(1, .35, 1); fl.add(p); }
-            const c = mesh(new TT.SphereGeometry(.09, 12, 8), cm, 0, .03, 0); c.scale.y = .6; fl.add(c);
-            fl.position.set(x, .8, z); fl.rotation.y = q * .7; g.add(fl);
+      const key = (q, r) => q + ',' + r, NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+      const bees = new Set(['-3,0', '-2,2', '-1,-1', '0,-3', '1,1', '2,-2', '3,0', '-1,3', '2,1', '-4,4', '0,2', '-2,-1']);
+      const flags = new Set(['-1,-1', '0,-3', '1,1', '2,-2', '2,1', '0,2']);
+      const capped = q => (q[0] * 2 + q[1] < -2) || bees.has(key(q[0], q[1]));
+      // sizes: the comb's hexagon (its apothem clears the outer cells' points), the frame round it, the plinth under both
+      const RCa = 1.5 * s * R + s + .14, RC = RCa / (sq / 2), FW = .74, RF = (RCa + FW) / (sq / 2), RP = RF + .3 / (sq / 2);
+      const Y_PL = .3, Y_TOP = 1.0, Y_WALL = .9, Y_FLOOR = .75;
+      const hexPath = (P, rad, rot = 0, cx = 0, cy = 0) => { for (let k = 0; k <= 6; k++) { const a = rot + k * D60, x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad; k ? P.lineTo(x, y) : P.moveTo(x, y); } return P; };
+      const flat = (geo, m, y) => { const me = mesh(geo, m, 0, y, 0); me.rotation.x = -Math.PI / 2; return me; };   // (shape x–y → world x, −z; the extrusion goes up)
+      const ext = (sh, depth, bv, seg = 2) => new TT.ExtrudeGeometry(sh, { depth, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: seg, curveSegments: 6 });
+      // ---- the frame's top: honey wood, its grain along each side, mitred at the corners, inlay and carving (planar UVs, world units)
+      const frameTop = canvasTex('mnFrame', 1024, 1024, (c, w, h) => {
+        const k = w / (2 * RF), P = (rad, a) => [w / 2 + Math.cos(a) * rad * k, h / 2 - Math.sin(a) * rad * k];
+        let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        c.fillStyle = '#c99257'; c.fillRect(0, 0, w, h);
+        for (let e = 0; e < 6; e++) {
+          const a0 = e * D60, a1 = a0 + D60, o0 = P(RF + .1, a0), o1 = P(RF + .1, a1), i1 = P(RC - .1, a1), i0 = P(RC - .1, a0);
+          c.save(); c.beginPath(); c.moveTo(...o0); c.lineTo(...o1); c.lineTo(...i1); c.lineTo(...i0); c.closePath(); c.clip();
+          const m = P((RC + RF) / 2 * Math.cos(Math.PI / 6), a0 + Math.PI / 6), dir = Math.atan2(o1[1] - o0[1], o1[0] - o0[0]);
+          c.translate(...m); c.rotate(dir); const L = RF * k * 1.1, bw = FW * k * .75;
+          const sh = 205 + rnd() * 14, gr = c.createLinearGradient(0, -bw, 0, bw);   // (each board a hair different)
+          gr.addColorStop(0, `rgb(${sh - 18},${sh * .7 - 18 | 0},${sh * .41 - 10 | 0})`); gr.addColorStop(.5, `rgb(${sh},${sh * .7 | 0},${sh * .41 | 0})`); gr.addColorStop(1, `rgb(${sh - 24},${sh * .7 - 24 | 0},${sh * .41 - 14 | 0})`);
+          c.fillStyle = gr; c.fillRect(-L, -bw, 2 * L, 2 * bw);
+          for (let i = 0; i < 110; i++) {   // the grain: long wavy fibres, a few darker latewood lines
+            const y0 = (rnd() * 2 - 1) * bw, amp = 1 + rnd() * 3, f = .004 + rnd() * .01, ph = rnd() * 6, dark = rnd() < .22;
+            c.strokeStyle = dark ? `rgba(107,67,32,${.25 + rnd() * .25})` : `rgba(${rnd() < .5 ? '120,74,34' : '236,190,120'},${.08 + rnd() * .14})`; c.lineWidth = dark ? 1 + rnd() * 1.4 : .6 + rnd() * 1.6;
+            c.beginPath(); for (let x = -L; x <= L; x += 12) { const y = y0 + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph * 2) * amp * .3; x === -L ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
           }
-        } else {
-          const n = NB.filter(([dq, dr]) => bees.has(key(q + dq, r + dr))).length;
-          g.add(mesh(cellGeoO, [wax, n ? num(n) : wax, wax], x, .46, z));
+          if (e % 2) { const kx = (rnd() - .5) * L * .5, ky = (rnd() - .5) * bw * .5; for (let r = 3; r < 16; r += 3) { c.strokeStyle = `rgba(107,67,32,${.35 - r * .015})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(kx, ky, r * 2.4, r * .8, 0, 0, 7); c.stroke(); } }   // a small knot
+          c.restore();
+        }
+        // the mitres: a dark joint and a light edge beside it
+        for (let e = 0; e < 6; e++) { const a = e * D60, A = P(RC - .05, a), B = P(RF + .05, a); c.strokeStyle = 'rgba(70,38,12,.7)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(...A); c.lineTo(...B); c.stroke(); c.strokeStyle = 'rgba(255,236,196,.35)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(A[0] + 2, A[1] + 1); c.lineTo(B[0] + 2, B[1] + 1); c.stroke(); }
+        // two inlay lines of honey-gold wood, a little in from each edge
+        [RC + .15 / (sq / 2), RF - .15 / (sq / 2)].forEach(rad => { c.beginPath(); for (let e = 0; e <= 6; e++) { const p = P(rad, e * D60); e ? c.lineTo(...p) : c.moveTo(...p); } c.closePath();
+          c.strokeStyle = 'rgba(90,50,16,.55)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#efbb4e'; c.lineWidth = 4; c.stroke(); c.strokeStyle = 'rgba(255,240,190,.55)'; c.lineWidth = 1.2; c.stroke(); });
+        const u = FW * k * .17;
+        const engrave = (draw) => { c.save(); c.translate(1.4, 1.6); c.fillStyle = 'rgba(255,232,180,.38)'; c.strokeStyle = 'rgba(255,232,180,.38)'; draw(); c.restore(); c.fillStyle = 'rgba(78,42,14,.62)'; c.strokeStyle = 'rgba(78,42,14,.62)'; draw(); };
+        const beeMark = () => { c.lineWidth = .32 * u; c.beginPath(); c.ellipse(0, .25 * u, 1.05 * u, .7 * u, 0, 0, 7); c.fill();
+          [-1, 1].forEach(sx => { c.beginPath(); c.ellipse(sx * .62 * u, -.78 * u, .55 * u, .36 * u, sx * -.5, 0, 7); c.stroke(); });
+          c.beginPath(); c.arc(-1.45 * u, .1 * u, .42 * u, 0, 7); c.fill(); c.beginPath(); c.moveTo(1.05 * u, .25 * u); c.lineTo(1.6 * u, .25 * u); c.stroke(); };
+        const beeBands = () => { c.lineWidth = .26 * u; [-.15, .4].forEach(x => { c.beginPath(); c.moveTo(x * u, -.38 * u); c.lineTo(x * u, .88 * u); c.stroke(); }); };
+        const flowerMark = () => { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; c.beginPath(); c.arc(Math.cos(a) * .75 * u, Math.sin(a) * .75 * u, .52 * u, 0, 7); c.fill(); } };
+        for (let e = 0; e < 6; e++) {   // the sides' middles: an engraved bee and flower in turn, upright to someone at that side
+          const a = e * D60 + Math.PI / 6, p = P((RC + RF) / 2 * Math.cos(Math.PI / 6), a);
+          c.save(); c.translate(...p); c.rotate(-a + Math.PI / 2);
+          if (e % 2) { engrave(beeMark); c.strokeStyle = '#d9a95e'; beeBands(); }
+          else { engrave(flowerMark); c.fillStyle = '#efbb4e'; c.beginPath(); c.arc(0, 0, .42 * u, 0, 7); c.fill(); c.strokeStyle = 'rgba(78,42,14,.7)'; c.lineWidth = 1.4; c.stroke(); }
+          [-1, 1].forEach(sx => { c.save(); c.translate(sx * 3.4 * u, 0); for (let j = 0; j < 3; j++) { c.fillStyle = 'rgba(78,42,14,.5)'; c.beginPath(); c.arc(sx * j * .7 * u, 0, .14 * u, 0, 7); c.fill(); } c.restore(); });   // (a dotted flight either side)
+          c.restore();
+        }
+        for (let e = 0; e < 6; e++) {   // the corners: a little inlaid comb of seven gold cells
+          const p = P((RC + RF) / 2, e * D60), cr = .5 * u;
+          c.save(); c.translate(...p); c.rotate(-e * D60);
+          [[0, 0], ...[0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * D60 + Math.PI / 6) * cr * sq, Math.sin(i * D60 + Math.PI / 6) * cr * sq])].forEach(([x, y], i) => {
+            c.beginPath(); hexPath(c, cr * .92, Math.PI / 6, x, y); c.fillStyle = i ? '#e7ad45' : '#f4c862'; c.fill(); c.strokeStyle = 'rgba(78,42,14,.7)'; c.lineWidth = 1.6; c.stroke(); });
+          c.restore();
         }
       });
+      frameTop.repeat.set(1 / (2 * RF), 1 / (2 * RF)); frameTop.offset.set(.5, .5);
+      const frameSide = M({ map: wood('mnFrS', '#c48a4c', '#8a5726', 512, 256, 1.4), roughness: .5, clearcoat: .35, clearcoatRoughness: .4 });
+      const frameM = M({ map: frameTop, roughness: .48, clearcoat: .4, clearcoatRoughness: .35, bumpScale: .006 });
+      // the plinth (darker wood) and the frame
+      const plinthM = M({ map: wood('mnPl', '#8f5c2e', '#4c2c12', 512, 256, 1.2), roughness: .5, clearcoat: .3 });
+      g.add(flat(ext(hexPath(new TT.Shape(), RP - .05), Y_PL - .1, .05), plinthM, .05));
+      { const sh = hexPath(new TT.Shape(), RF - .05); sh.holes.push(hexPath(new TT.Path(), RC + .05)); g.add(flat(ext(sh, Y_TOP - Y_PL - .1, .05, 3), [frameM, frameSide], Y_PL + .05)); }
+      // the comb: a bed under it, then one wax lattice with a hole for each cell
+      const waxT = canvasTex('mnWax', 256, 256, (c, w, h) => { c.fillStyle = '#eaae42'; c.fillRect(0, 0, w, h); let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, r = 20 + rnd() * 50, gr = c.createRadialGradient(x, y, 0, x, y, r); const l = rnd() < .55; gr.addColorStop(0, l ? 'rgba(255,214,120,.16)' : 'rgba(196,124,26,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }, 1);   // (soft wax: slow, faint mottling)
+      waxT.repeat.set(.35, .35);
+      const wallM = M({ map: waxT, roughness: .3, clearcoat: .6, clearcoatRoughness: .2, bump: false });
+      g.add(flat(ext(hexPath(new TT.Shape(), RC + .02), .06, 0), M({ color: 0xa8660f, roughness: .6 }), .5));
+      { const sh = hexPath(new TT.Shape(), RC + .04); cells.forEach(([q, r]) => { const [x, z] = at(q, r); sh.holes.push(hexPath(new TT.Path(), s * .86, Math.PI / 6, x, -z)); });
+        g.add(flat(ext(sh, Y_WALL - .58 - .02, .02, 2), wallM, .58)); }
+      // opened cells: pale honey sunk below the walls, a soft shade round the edge, the count in the game's ink (planar UVs: upright
+      // from the front)
+      const NUMC = ['', '#1f54a6', '#2a7530', '#b9381f', '#3a2c90', '#862a16', '#0d6f6d'], fr = s * .87;
+      const floorGeo = ext(hexPath(new TT.Shape(), fr, Math.PI / 6), .05, 0);
+      const numM = {}, num = n => numM[n] || (numM[n] = M({ map: (() => { const t = canvasTex('mnF' + n, 128, 128, (c, w, h) => {
+        const gr = c.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .52); gr.addColorStop(0, '#fff8e0'); gr.addColorStop(.7, '#fcefc8'); gr.addColorStop(1, '#ecd08a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        if (n) { c.font = '800 84px Jost, Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = 'rgba(255,252,240,.9)'; c.strokeText(String(n), w / 2, h / 2 + 4); c.fillStyle = NUMC[n]; c.fillText(String(n), w / 2, h / 2 + 4); } });
+        t.repeat.set(1 / (2 * fr), 1 / (2 * fr)); t.offset.set(.5, .5); return t; })(), roughness: .62, bump: false }));
+      // capped cells: a domed cap of glossy honey, deeper at its edge, a few bubbles and a sheen painted in
+      const cr0 = s * .86 - .09, capGeo = ext(hexPath(new TT.Shape(), cr0, Math.PI / 6), .05, .08, 4);
+      const capT = canvasTex('mnCap', 128, 128, (c, w, h) => { const gr = c.createRadialGradient(w * .42, h * .38, w * .04, w / 2, h / 2, w * .55); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(.55, '#f7bc3c'); gr.addColorStop(1, '#d98d18'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        [[.62, .64, 4], [.7, .56, 2.6], [.36, .66, 3], [.58, .3, 2]].forEach(([x, y, r]) => { c.fillStyle = 'rgba(255,250,228,.75)'; c.beginPath(); c.arc(x * w, y * h, r, 0, 7); c.fill(); c.fillStyle = 'rgba(160,90,10,.35)'; c.beginPath(); c.arc(x * w + r * .4, y * h + r * .4, r * .55, 0, 7); c.fill(); });
+        c.strokeStyle = 'rgba(255,248,214,.55)'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, h / 2, w * .3, Math.PI * 1.05, Math.PI * 1.45); c.stroke(); });
+      capT.repeat.set(1 / (2 * (cr0 + .08)), 1 / (2 * (cr0 + .08))); capT.offset.set(.5, .5);
+      const capM = M({ map: capT, roughness: .16, clearcoat: 1, clearcoatRoughness: .06, bump: false });
+      // the flower on a marked cap: the game's five blue-violet petals, a yellow heart, a leaf
+      const petalM = M({ color: 0x8e9cf6, roughness: .45, clearcoat: .3 }), petalTipM = M({ color: 0x6170dc, roughness: .5 }), heartM = M({ color: 0xffc62a, roughness: .35 }), leafM = M({ color: 0x5f9a3e, roughness: .5 });
+      const petalGeo = new TT.SphereGeometry(.15, 14, 8), heartGeo = new TT.SphereGeometry(.1, 14, 8), leafGeo = new TT.SphereGeometry(.15, 12, 6);
+      cells.forEach(([q, r]) => {
+        const [x, z] = at(q, r), k = key(q, r);
+        if (capped([q, r])) {
+          const cm = mesh(capGeo, capM, x, Y_FLOOR + .1, z); cm.rotation.x = -Math.PI / 2; g.add(cm);
+          if (flags.has(k)) {
+            const fl = new TT.Group(), lf = mesh(leafGeo, leafM, .2, -.02, .16); lf.scale.set(1.1, .22, .5); lf.rotation.y = -.7; fl.add(lf);
+            for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(petalGeo, i % 2 ? petalM : petalM, Math.cos(a) * .17, 0, Math.sin(a) * .17); p.scale.set(1, .32, .9); p.rotation.y = -a; fl.add(p); }
+            const ht = mesh(heartGeo, heartM, 0, .035, 0); ht.scale.y = .55; fl.add(ht);
+            fl.position.set(x, Y_TOP + .05, z); fl.rotation.y = (q * 7 + r * 3) * .4; g.add(fl);
+          }
+        } else {
+          const n = NB.filter(([dq, dr]) => bees.has(key(q + dq, r + dr))).length, fm = mesh(floorGeo, num(n), x, Y_FLOOR - .05, z); fm.rotation.x = -Math.PI / 2; g.add(fm);
+        }
+      });
+      // honey: running over the frame's edge, pooling on the plinth
+      const honey = M({ color: 0xeca41e, roughness: .1, clearcoat: 1, clearcoatRoughness: .04 });
+      const sph = new TT.SphereGeometry(1, 20, 12), RFa = RF * sq / 2;
+      [[1, .1, .5], [2, -.35, .3], [4, .25, .72], [5, -.15, .42]].forEach(([e, t, L]) => {
+        const f = e * D60 + Math.PI / 6, nx = Math.cos(f), nz = -Math.sin(f), tx = -Math.sin(f), tz = -Math.cos(f), px = nx * RFa + tx * t * RF, pz = nz * RFa + tz * t * RF;
+        // (a tongue of honey on the frame's top, curling over its edge, a run down the face — half sunk into it, so it hugs the wood —
+        // and a bead at its end; the longest reaches the plinth and spreads in a small pool on its ledge)
+        const top = mesh(sph, honey, px - nx * .16, Y_TOP + .005, pz - nz * .16); top.scale.set(.15, .018, .12); top.rotation.y = f; g.add(top);
+        const lip = mesh(sph, honey, px - nx * .01, Y_TOP - .03, pz - nz * .01); lip.scale.set(.07, .05, .08); lip.rotation.y = f; g.add(lip);
+        const run = mesh(new TT.CapsuleGeometry(.05, L, 4, 10), honey, px + nx * .005, Y_TOP - .05 - L / 2, pz + nz * .005); run.scale.z = .8; run.rotation.y = f; g.add(run);
+        const bulb = mesh(sph, honey, px + nx * .02, Y_TOP - .08 - L, pz + nz * .02); bulb.scale.set(.075, .09, .075); g.add(bulb);
+        if (Y_TOP - .1 - L < Y_PL + .12) [[.1, 0, .14, .1], [.16, .09, .08, .07]].forEach(([dn, dt, a, b]) => { const pool = mesh(sph, honey, px + nx * dn + tx * dt, Y_PL + .003, pz + nz * dn + tz * dt); pool.scale.set(b, .025, a); pool.rotation.y = f; g.add(pool); });
+      });
+      // the honey dipper, lying on the front-right side of the frame in a little pool of its own
+      { const dw = M({ map: wood('mnDip', '#e2b273', '#a8743c', 256, 256, 2), roughness: .45, clearcoat: .3 }), dp = new TT.Group();
+        const prof = [[0, -.26], [.06, -.26], [.12, -.23], [.14, -.18], [.1, -.15], [.15, -.11], [.15, -.06], [.1, -.03], [.15, .01], [.15, .06], [.1, .09], [.14, .13], [.14, .17], [.09, .21], [.06, .26], [.05, .3]];
+        const head = mesh(new TT.LatheGeometry(prof.map(([a, b]) => new TT.Vector2(Math.max(.001, a), b)), 20), dw); head.rotation.z = -Math.PI / 2; dp.add(head);
+        const hd = mesh(new TT.CylinderGeometry(.045, .05, 1.5, 12), dw, 1.05, 0, 0); hd.rotation.z = -Math.PI / 2; dp.add(hd);
+        dp.add(mesh(new TT.SphereGeometry(.075, 14, 10), dw, 1.82, 0, 0));
+        const glob = mesh(sph, honey, -.17, -.03, 0); glob.scale.set(.13, .15, .16); dp.add(glob);
+        const f = -Math.PI / 6, dm = (RCa + RF * sq / 2) / 2, nx = Math.cos(f), nz = -Math.sin(f), tx = -Math.sin(f), tz = -Math.cos(f);
+        dp.position.set(nx * dm - tx * .75, Y_TOP + .15, nz * dm - tz * .75); dp.rotation.set(0, Math.atan2(-tz, tx) + .08, -Math.asin(.075 / 1.82)); g.add(dp);
+        const pool = mesh(sph, honey, nx * dm - tx * .9, Y_TOP + .005, nz * dm - tz * .9); pool.scale.set(.3, .03, .22); pool.rotation.y = Math.atan2(-tz, tx); g.add(pool);
+      }
+      // two lumps of beeswax at the back corners
+      { const wm = M({ color: 0xf6dc8c, roughness: .55, clearcoat: .2 }), wg = new TT.IcosahedronGeometry(.24, 1);
+        [[2, .9, .3], [4, 1.1, -.4]].forEach(([e, sc, ry]) => { const a = e * D60, d = (RC + RF) / 2 * .97, w = mesh(wg, wm, Math.cos(a) * d, Y_TOP + .09 * sc, -Math.sin(a) * d); w.scale.set(sc, .55 * sc, .8 * sc); w.rotation.y = ry; g.add(w);
+          const w2 = mesh(wg, wm, Math.cos(a) * d + .28, Y_TOP + .05, -Math.sin(a) * d + .18); w2.scale.setScalar(.45 * sc); w2.scale.y *= .6; g.add(w2); }); }
       // the bee: a round yellow body with two black bands, bead eyes, pink cheeks, a smile, two glassy wings and feelers
       const bee = new TT.Group(), yel = M({ color: 0xffd23f, roughness: .3, clearcoat: .7 }), blk = M({ color: 0x2a2118, roughness: .4 });
       const body = mesh(new TT.SphereGeometry(.5, 24, 16), yel); body.scale.set(1.15, 1, 1); bee.add(body);
@@ -818,7 +931,12 @@
       const wing = M({ color: 0xeaf6ff, roughness: .15, transparent: true, opacity: .72, clearcoat: 1 });
       [-1, 1].forEach(sd => { const w = mesh(new TT.SphereGeometry(.34, 16, 10), wing, -.08, .45, sd * .22); w.scale.set(1, .25, .62); w.rotation.x = sd * .45; w.castShadow = false; bee.add(w); });
       [-1, 1].forEach(sd => { const a = mesh(new TT.CylinderGeometry(.018, .018, .34, 6), blk, .36, .5, sd * .14); a.rotation.set(sd * .35, 0, -.55); bee.add(a); bee.add(mesh(new TT.SphereGeometry(.05, 10, 8), blk, .46, .65, sd * .2)); });
-      bee.position.set(.9, 2.0, .7); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
+      const BX = 1.2, BY = 2.5, BZ = .9; bee.scale.setScalar(1.2); bee.position.set(BX, BY, BZ); bee.rotation.y = -2.3; bee.rotation.z = .12; g.add(bee);
+      // its flight: a dotted loop behind it (as the game's page draws it)
+      { const dm = M({ color: 0xfff1c8, roughness: .5 }), dg = new TT.SphereGeometry(.045, 10, 6);
+        for (let i = 0; i < 16; i++) { const t = .1 + i * .062, a = t * Math.PI * 2.1, x = BX + .85 + t * 2.6 - Math.sin(a) * .55, z = BZ - .5 - t * 2.4 + (1 - Math.cos(a)) * .25, y = BY - .1 + Math.sin(t * Math.PI) * .45 - t * .5;
+          const d = mesh(dg, dm, x, y, z); d.castShadow = false; g.add(d); } }
+      g.userData.viewK = .8;   // (a hexagon: no corners swing out as it turns — framed a little closer than its box says, see boardR)
       return g;
     },
     blackhole() {   // ヴォイドスコープ (2026-12-08, the simple showcase as the other puzzles; 2026-12-08 ユーザー「もう少しゴージャスに、盤の中の
@@ -2224,7 +2342,9 @@
     let bx, bb; try { bx = new (T().Box3)().setFromObject(cur); bb = boardBox(); } finally { root.rotation.y = ry; cur.scale.copy(cs); cur.rotation.y = cr; cur.position.y = cp; root.updateMatrixWorld(true); }
     try { const sz = bx.getSize(new (T().Vector3)()); if (!isFinite(sz.x) || sz.x <= 0) return 6.5;
       cur.userData._h = Math.max(.3, Math.min(6, sz.y));
-      { const z2 = bx.getSize(new (T().Vector3)()); cur.userData._s = Math.max(z2.x, z2.z) / 2; cur.userData._rb = Math.max(2.5, Math.min(9, cur.userData._s * .7 + Math.hypot(z2.x, z2.z) / 2 * .3)); }
+      { const z2 = bx.getSize(new (T().Vector3)()); cur.userData._s = Math.max(z2.x, z2.z) / 2; cur.userData._rb = Math.max(2.5, Math.min(9, cur.userData._s * .7 + Math.hypot(z2.x, z2.z) / 2 * .3));
+        // (2026-12-09) a round-ish board (はちみつスイーパー's hexagon) sweeps no corners as it turns: its model asks to be framed closer (userData.viewK)
+        { const vk = (cur.children[0] && cur.children[0].userData.viewK) || 1; cur.userData._s *= vk; cur.userData._rb *= vk; } }
       return cur.userData._r = Math.max(2.5, Math.min(9, Math.max(sz.x, sz.z) / 2 * .7 + Math.hypot(sz.x, sz.z) / 2 * .3)); } catch (e) { return 6.5; }   // (between half its side and half its diagonal: the slow turntable only swings it a little)
   }
   // the board alone (no komadai, go bowls or pieces set aside) — the phone framing sized by this (2026-11-09); since 2026-11-17 it
