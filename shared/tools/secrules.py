@@ -41,8 +41,11 @@ PRES_GONE = 300000      # presence: t older than this = owner gone
 # The host game keeps its data at the root. At most MAX_SHARED games per database (the published rules must stay under 256 KiB;
 # one game is about 45 KB). Groups: shogi ← chess, xiangqi, janggi · reversi ← go, gomoku, hex · checkers ← ugolki, fanorona,
 # alquerque · tafl ← agon, latrunculi, foxgeese (full: 4) · backgammon ← ur, senet, icereversi (full: 4) ·
-# morris ← mancala, connect4, dots · konane ← amazons, ludo (one free place for new titles).
+# morris ← mancala, connect4, dots · konane ← amazons, ludo, golf, uttt (full: 5, MAX_OF).
 MAX_SHARED = 4
+# (2026-12-09) konane-multiplay holds a 5th game, Ultimate Tic-Tac-Toe (ユーザーが Konane-Group の DB を指定): its rules stay under
+# 95 % of the limit (minified about 231 KB). Exceptions to MAX_SHARED / the 90 % margin go here: host → (games, share of RULES_MAX).
+MAX_OF = {'konane': (5, 0.95)}
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
@@ -119,6 +122,12 @@ GAMES = {
     'amazons': dict(host=('konane', 'amazons'), first='b', alt=True, tckey='tc', tcs={'std': (600000, 0, 5000)},
                     legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,
                     variant=('v', ['std'])),
+    # Ultimate Tic-Tac-Toe (2026-12-09): under the node uttt/ of the Kōnane project (the 5th game there, see MAX_OF); v = tc = 'std'
+    # (5 min + 3 s); b = X (moves first); moves are 2 K64 chars each (the cell 0–80); o = a room game's rule ("fc=0;tie=1;cnt=0",
+    # fixed for the game). A game drawn on the board is 'over' with 0.5 + 0.5 (no draw offers).
+    'uttt': dict(host=('konane', 'uttt'), first='b', alt=True, tckey='tc', tcs={'std': (300000, 0, 3000)},
+                 legacy_byo=None, free=0, imm=['tc', 'v', 'o'], draw=False, abandon=True, hist=True, moves_max=200, bg=False,
+                 variant=('v', ['std'])),
     # Agon: v = tc = 'std' / 'place'; b = the first player (White); moves are 3 K64 chars each (pass //4)
     'agon': dict(host=('tafl', 'agon'), first='b', alt=True, tckey='tc', tcs={'std': (420000, 0, 5000), 'place': (480000, 0, 5000)},
                  legacy_byo=None, free=0, imm=['tc', 'v'], draw=True, abandon=True, hist=True, moves_max=6000, bg=False,
@@ -640,7 +649,8 @@ def main():
                 R['rules'][GP['host'][1]] = nested(gn, GP, GP['host'][1])
         txt = json.dumps(R, indent=2, ensure_ascii=False) + '\n'
         shared = [gn for gn, GP in GAMES.items() if GP.get('host', (None,))[0] == name]
-        assert len(shared) + (1 if P is not None else 0) <= MAX_SHARED and len(txt.encode('utf-8')) < RULES_MAX * 0.9, (name, shared, len(txt))
+        mx, share = MAX_OF.get(name, (MAX_SHARED, 0.9))
+        assert len(shared) + (1 if P is not None else 0) <= mx and len(txt.encode('utf-8')) < RULES_MAX * share, (name, shared, len(txt))
         cur = open(path, encoding='utf-8').read() if os.path.exists(path) else ''
         if check:
             print(('same  ' if cur == txt else 'DIFF  ') + path)

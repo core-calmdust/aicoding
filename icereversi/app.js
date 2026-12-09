@@ -130,7 +130,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=20'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=21'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
