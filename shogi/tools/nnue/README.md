@@ -76,6 +76,7 @@ ROUND=2 EXTRA="--init $HOME/shogi-nnue-work/prev.bin --lr 0.0003" bash shogi/too
 | `pilot-dl.sh` | DL水匠15b の評価値を教師にした小さな試験（`fetch`：44 GB をダウンロード、`run`：学習と対局） |
 | `progress.py` | 局面から対局の進み具合（進行度）を出す重みを作る（`gtrain.py --progress` で、出力の8区分を持ち駒の枚数ではなく進行度で選ぶ。`--check` で学習側とエンジン側の区分が一致するか確認） |
 | `pilot-prog.sh` | 進行度で出力を分ける小さな試験（micro を教師にした d と区分だけが違う学習と対局） |
+| `prod-prog.sh` | サイトのネット（2048 幅で2周 → 1280 に絞り込み）を、進行度の区分で作り直して対局まで行う |
 | `psv.h` | PackedSfenValue の読み取りと、エンジンと同じ入力特徴の計算 |
 
 学習器の出力はエンジンの評価と一致することを確認済みです（同じ局面で `engine_simd.wasm` の評価値と小数点以下まで一致）。

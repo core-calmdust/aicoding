@@ -251,6 +251,10 @@ python3 relabel.py in.bin out.bin --engine ~/shogi-yo-ours/yo-SFNN_ka2_2048_8_64
 
 つようら王11micro を教師にする案は、見本で確かめて見送った（2万局面読ませて今のデータと同じ精度。`claude/shogi-search-comparison.md` 0.33）。
 
+### 出力の切り替えを進行度で選ぶ（progress.py、2026-12-09）
+
+`python3 progress.py train.bin progress.prg` で進行度の重みとしきい値を作り、`gtrain.py … --progress progress.prg` で学習する（ネットのファイルの末尾に "PRG8"＋重み＋しきい値が付く。`prune.py` も引き継ぐ）。小さな試験は `pilot-prog.sh`、サイトのネットの作り直しは `prod-prog.sh`（`claude/shogi-search-comparison.md` 0.87〜0.89）。
+
 ### 働いていないユニットを取り除く（prune.py）と、続きから学習（--init）（2026-11-26）
 
 ```

@@ -5,6 +5,7 @@
 
 A unit's use = how often its clipped output is above zero over the sample positions (both sides). The --keep most used
 units stay (a multiple of 16); the dropped ones' mean contribution to the linear output is folded into the output biases.
+A net trained with gtrain.py --progress keeps its progress weights (the file's end).
 In g2048s (2048 wide) 720 units fire in under 0.1% of the positions. Check the result with match-kp.sh against the original.
 """
 import argparse, struct, sys, os, numpy as np
@@ -18,10 +19,15 @@ def rd(n, dt):
     global p; x = np.frombuffer(d, dt, n, p).copy(); p += n * np.dtype(dt).itemsize; return x
 W1 = rd(IN * H, '<i2').reshape(IN, H); B1 = rd(H, '<i4'); W2 = rd(OB * 2 * H, '<i2').reshape(OB, 2, H); B2 = rd(OB, '<i4')
 M = [(rd(N1 * 2 * MI, '<i2').reshape(N1, 2, MI), rd(N1, '<i4'), rd(N2 * N1, '<i2'), rd(N2, '<i4'), rd(N2, '<i2')) for _ in range(OB)]
-assert p == len(d)
+# (2026-12-09) a net trained with gtrain.py --progress: "PRG8" + the progress weights + the thresholds after the net; the
+# buckets of the sample positions are then the progress ones, and the trailer is written after the pruned net too
+PRG = d[p:] if len(d) - p == 4 + 2534 * 2 + 7 * 4 and d[p:p + 4] == b'PRG8' else b''
+assert PRG or p == len(d)
+if PRG: PW = np.concatenate([np.frombuffer(PRG, '<i2', 2534, 4).astype(np.int64), np.zeros(1, np.int64)]); PT = np.frombuffer(PRG, '<i4', 7, 4 + 2534 * 2).astype(np.int64)
 W1p = np.vstack([W1, np.zeros((1, H), np.int16)]); dd = G.Data([a.data], 2000, 2); cnt = np.zeros(H); lin = np.zeros((OB, H)); nb = np.zeros(OB); n = 0
 while n < a.positions:
     fu, ft, sc, rs, ply, bk = dd.get()
+    if PRG: bk = ((PW[fu.astype(np.int64)].sum(1) + PW[ft.astype(np.int64)].sum(1))[:, None] >= PT[None, :]).sum(1)
     for s, f in enumerate((fu, ft)):
         x = np.clip(W1p[f.astype(np.int64)].sum(1, dtype=np.int32) + B1, 0, 127).astype(np.float64); cnt += (x > 0).sum(0)
         for k in range(OB): lin[k] += (x[bk == k] ** 2).sum(0) * W2[k, s] / 127
@@ -36,6 +42,7 @@ with open(a.out, 'wb') as f:
     f.write(np.ascontiguousarray(W2[:, :, keep]).astype('<i2').tobytes()); f.write(np.rint(B2n).astype('<i4').tobytes())
     for MA, Ma, MB, Md, MC in M:
         f.write(np.ascontiguousarray(MA[:, :, keep]).astype('<i2').tobytes()); f.write(Ma.astype('<i4').tobytes()); f.write(MB.tobytes()); f.write(Md.tobytes()); f.write(MC.tobytes())
+    f.write(PRG)
 print('wrote', a.out, os.path.getsize(a.out), 'bytes')
 if a.ckpt and a.ckpt_out:
     import torch
