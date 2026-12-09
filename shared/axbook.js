@@ -44,6 +44,9 @@ const MOTIF = {
       else if (ch === '-') s += `<path d="M${m - 6} ${n}h12" stroke="#000" stroke-width="3.6" stroke-linecap="round"/>`;
       else if (ch === '=') s += `<path d="M${m - 6} ${n - 3.5}h12M${m - 6} ${n + 3.5}h12" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>`; }));
     return s; })(),
+  sudoku: (() => { let s = '<rect x="40" y="4" width="104" height="104" rx="8" fill="none" stroke="#000" stroke-width="4.5"/><path d="M74.7 4v104M109.3 4v104M40 38.7h104M40 73.3h104" stroke="#000" stroke-width="2.2"/>';   // a 3×3 box: digits as pencil dots, one cell filled
+    [[0, 0, 1], [2, 0, 3], [1, 1, 5], [0, 2, 2], [2, 2, 4]].forEach(([x, y, n]) => { for (let k = 0; k < n; k++) s += `<circle cx="${51 + x * 34.7 + (k % 3) * 6.5}" cy="${15 + y * 34.7 + ((k / 3) | 0) * 7}" r="2.3"/>`; });
+    return s + '<rect x="79" y="77.5" width="26" height="26" rx="4"/>'; })(),
   void: '<g fill="none" stroke="#000"><circle cx="98" cy="58" r="16" stroke-width="7"/><circle cx="98" cy="58" r="30" stroke-width="2.4"/><circle cx="98" cy="58" r="46" stroke-width="1.6" stroke-dasharray="3 6"/></g><circle cx="98" cy="58" r="7"/><g><path d="M24 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path d="M150 96l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><circle cx="40" cy="92" r="2.4"/><circle cx="160" cy="20" r="2"/><circle cx="16" cy="60" r="1.8"/></g>',
   neon: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M6 30H56L56 88H118L118 22H170" stroke-width="4.5" stroke-linejoin="round"/><path d="M46 20 66 40M46 98 66 78M108 98 128 78M108 12 128 32" stroke-width="7"/></g><circle cx="6" cy="30" r="6"/><circle cx="170" cy="22" r="7" fill="none" stroke="#000" stroke-width="3"/>',
 };
@@ -61,7 +64,8 @@ const tile = (ic, big) => `<i class="axti${big ? ' axbig' : ''}">${/^\s*<svg/.te
 const st = {};   // the chosen tab, by game
 
 /* o: open(html, cls), $, $$, esc, t, lang, game (its name), av (avatar html), motif, groups (ACH_GROUPS), tabIc(k) → svg inside,
-   list(), owed(a), claimed(a), medal(a, big), name(a), COIN, fmtN, coinPill(), claim(ids, el), after(), tap(), tab (optional) */
+   list(), owed(a), claimed(a), medal(a, big), name(a), COIN, fmtN, coinPill(), claim(ids, el), after(), tap(), tab (optional),
+   extra(tab) → html above the cards, cards(tab) → false to show only the extra (a kind whose medals sit in the extra's own rows) */
 function ach(o) {
   const { $, $$, esc, t } = o, key = o.motif || 'x', A0 = o.list();
   if (o.tab) st[key] = o.tab;
@@ -80,12 +84,12 @@ function ach(o) {
     $('#achPill').innerHTML = o.coinPill();
     const d = mine.filter(a => a.done).length, coins = mine.reduce((s, a) => s + a.coins, 0);
     $('#achHero').innerHTML = `<div class="axband" style="--pc:${col};--mo:${motifUrl(o.motif)}">${tile(o.tabIc(tab), true)}<div class="axbt"><b>${esc(t('at.' + tab))}</b>
-        <span class="axdots">${mine.map(a => `<i style="--tc:${TIER[Math.min(3, a.tier | 0)]}" class="${a.done ? 'on' : ''}"></i>`).join('')}</span><span class="axsum">${o.COIN}<b class="num">${o.fmtN(coins)}</b></span></div>
+        <span class="axdots">${mine.length > 40 ? '' : mine.map(a => `<i style="--tc:${TIER[Math.min(3, a.tier | 0)]}" class="${a.done ? 'on' : ''}"></i>`).join('')}</span><span class="axsum">${o.COIN}<b class="num">${o.fmtN(coins)}</b></span></div>
         <span class="axring">${ring(d / Math.max(1, mine.length))}<b class="num">${d}<small>/${mine.length}</small></b></span></div>`;
     const soon = mine.filter(a => !a.done).sort((x, y) => y.v / y.n - x.v / x.n)[0];
     const order = mine.slice().sort((x, y) => (r => r(y) - r(x))(a => o.owed(a) > 0 ? 3 : a === soon ? 2 : !a.done ? 1 : 0));
     const sc = $('#achBody').scrollTop;
-    $('#achBody').innerHTML = `${o.extra ? o.extra(tab) || '' : ''}<div class="axgrid">${order.map(a => card(o, a, a === soon)).join('')}</div><p class="axnote">${esc(t('a.coinNote'))}</p>`;
+    $('#achBody').innerHTML = `${o.extra ? o.extra(tab) || '' : ''}${o.cards && !o.cards(tab) ? '' : `<div class="axgrid">${order.map(a => card(o, a, a === soon)).join('')}</div>`}<p class="axnote">${esc(t('a.coinNote'))}</p>`;
     $('#achBody').scrollTop = sc;
     $$('#achTabs button').forEach(b => b.onclick = () => { if (st[key] === b.dataset.k) return; st[key] = b.dataset.k; if (o.tap) o.tap(); draw(); $('#achBody').scrollTop = 0; });
     $$('#achBody [data-claim]').forEach(b => b.onclick = () => { o.claim([b.dataset.claim], b); draw(); o.after(); });

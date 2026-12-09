@@ -1063,3 +1063,31 @@ body.night .stampcard .sv{color:#ffd28a}
   .themes{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important}
   .htabs button{font-size:17px}
 }
+/* 実績・キャラ図鑑の2ペイン（2026-12-09、shared/axbook.css）：ミッションの形を、このゲームのピンクのノートで。メダルはこのゲームの花形のメダル、
+   帯の模様は 3×3 のブロックと鉛筆のメモ（motif sudoku）。× はPCで枠の角（案1）。連続日数と月のメダルは「今日の問題」、テーマの帯は「テーマ」、
+   記録の表は「チャレンジ」の中に */
+.axbox.axb{--acc2:color-mix(in srgb,var(--acc) 72%,#3a1830);--card:var(--sheet);--text:var(--ink);--mute:var(--ink2);color:var(--ink)}
+body.night .axbox.axb{--acc2:color-mix(in srgb,var(--acc) 70%,#fff)}
+.axbox.axb .num{font-family:var(--num)}
+.axbox.axb .axmd svg{width:52px;height:52px}
+.axbox.axb .axmd .lock{filter:grayscale(1) opacity(.3)}
+.axbox.axb .axhc .pts{margin:0;padding:3px 10px 3px 5px;font-size:14px}.axbox.axb .axhc .pts svg{width:18px;height:18px}
+.axbox.axb .axav{background:var(--surface2)}
+.axbox.axb .axav>svg,.axbox.axb .axav>img{width:100%;height:100%;object-fit:contain}
+.axbox.axb .sdx{margin-top:16px}
+.axbox.axb .sdx .big{margin-bottom:10px}
+.axbox.axb .sdx .agrp:last-child{margin-bottom:0}
+.axbox.axb .axx{position:absolute;top:12px;inset-inline-end:12px;z-index:9;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface2)}
+.axbox.axb .axx svg{width:22px;height:22px}
+@media (min-width:900px){
+  .modal.axm>.sheet.axb{width:min(1060px,calc(100vw - 72px));height:min(740px,calc(100dvh - 72px));max-height:none;overflow:visible;border-radius:26px}
+  .sheet.axb>.axw{flex:1;min-height:0}
+  .axbox.axb .axx{top:-18px;inset-inline-end:-18px;width:50px;height:50px;background:var(--sheet);box-shadow:0 0 0 1.5px var(--line),0 4px 0 rgba(0,0,0,.12),0 10px 22px -8px rgba(0,0,0,.5)}
+}
+@media (max-width:899.98px){
+  .modal.axm>.sheet.axb{width:min(640px,100%);height:calc(100dvh - 32px)}
+  .sheet.axb>.axw{flex:1;min-height:0;overflow:auto;padding:18px 14px 20px}
+  .axbox.axb .axhd{padding-inline-end:48px}
+}
+.axbox.axb .axwait>svg{width:30px;height:30px;flex:none}
+.axbox.axb .axsum svg,.axbox.axb .axrw svg,.axbox.axb .axclaim svg{width:16px;height:16px;flex:none}
