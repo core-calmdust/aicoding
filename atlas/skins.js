@@ -321,6 +321,14 @@
   const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
   const mixW = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');
   const shade = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+  /* the logo stage's white (2026-12-10, こあ「スキンによって白味を調整」): the classic #f3f3f1 rim read yellowed on the cool
+     skins, so the rim takes the hue of the skin's header colour, its tint capped (still a white, never a colour), and the stage's
+     drop shadow takes the page colour's hue in place of the warm brown */
+  const ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const hex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const heroRim = h => { const c = ch(h), m = (c[0] + c[1] + c[2]) / 3, sp = Math.max(...c) - Math.min(...c), k = sp ? Math.min(1, 9 / sp) : 0; return hex(c.map(v => 244 + (v - m) * k)); };
+  const heroMid = h => { const c = ch(h), m = (c[0] + c[1] + c[2]) / 3, sp = Math.max(...c) - Math.min(...c), k = sp ? Math.min(1, 3 / sp) : 0; return hex(c.map(v => 253 + (v - m) * k)); };
+  const heroSh = h => { const c = ch(h), m = (c[0] + c[1] + c[2]) / 3, sp = Math.max(...c) - Math.min(...c), k = sp ? Math.min(1, 50 / sp) : 0; return `rgba(${c.map(v => Math.round(Math.max(0, 45 + (v - m) * k))).join(',')},.45)`; };
   // the CSS variables of a skin (read by the rules in index.html under html[data-skin])
   function vars(s) {
     return {
@@ -336,6 +344,7 @@
       '--sk-nav': s.nav, '--sk-nav2': s.dark ? shade(s.nav, .3) : shade(s.nav, .35),
       '--sk-navt': s.dark ? '#1b2238' : '#fff',
       '--sk-navm': s.dark ? s.nav : s.nav,
+      '--sk-hero': heroRim(s.hd), '--sk-hero0': heroMid(s.hd), '--sk-herosh': heroSh(s.bg),
     };
   }
 
