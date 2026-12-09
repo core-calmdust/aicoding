@@ -1,6 +1,6 @@
 # ヴォイドスコープ（blackhole/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA 公開。大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。橋をかけろと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#4a3f8c`（夜空の藍）。
+URL: https://core-calmdust.github.io/aicoding/blackhole/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。橋をかけろと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#4a3f8c`（夜空の藍）。
 
 ## 名前
 - 2026-12-09 ユーザー指示で「ブラックホールさがし」から「ヴォイドスコープ」に改名。14言語：ja ヴォイドスコープ・en/es/fr/pt/de/tr/id Voidscope・zh 虚空镜・zh-TW 虛空鏡・ko 보이드스코프・ru Войдскоп・hi वॉइडस्कोप・ar فويدسكوب。フォルダ名・保存キー（blackhole/・aicoding-blackhole）はそのまま。

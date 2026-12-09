@@ -972,7 +972,7 @@
       const domeM = M({ color: 0xffffff, roughness: .02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .16, depthWrite: false, bump: false });
       RES.forEach((r, p) => { const [x, z] = portXY(p);
         g.add(mesh(cupG, brass, x, TOP, z));
-        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); g.add(f);
+        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); f.rotation.y = Math.PI / 2; g.add(f);   // (a cylinder's cap texture runs sideways: turned so the faces read upright from the front, as the 2D chart)
         const d = mesh(domeG, domeM, x, TOP + .215, z); d.scale.y = .42; d.castShadow = false; d.renderOrder = 4; g.add(d);
         const lr = mesh(portRing, led, x, TOP + .245, z); lr.rotation.x = -Math.PI / 2; lr.castShadow = false; g.add(lr); });
       // the black holes in the space of the well: a black ball, its tilted disc of hot light (brighter on one side), and round it, facing
@@ -1349,7 +1349,7 @@
     const loader = new TT.TextureLoader(), pic = (wg, id, x, y, w, h) => {
       wg.add(mesh(RB(w + .9, h + .9, .3), gold, x, y, .2));
       wg.add(mesh(new TT.PlaneGeometry(w, h), M({ color: 0xf3e9d2, roughness: .9, emissive: 0x7a6040 }), x, y, .37));
-      const t = loader.load('../images/atlas/' + id + '.webp?v=19'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
+      const t = loader.load('../images/atlas/' + id + '.webp?v=20'); t.encoding = TT.sRGBEncoding;   // (?v: as app.js artSrc)
       wg.add(mesh(new TT.PlaneGeometry(w * .86, h * .86), new TT.MeshStandardMaterial({ map: t, transparent: true, roughness: .8, emissive: 0xffe2b8, emissiveMap: t, emissiveIntensity: PAINT_GLOW }), x, y, .39));   // (the glow stands in for the picture lamps)
     };
     pic(back, 'chess', -13, 8.6, 5.5, 5.5); pic(back, 'go', 13, 8.6, 5.5, 5.5);

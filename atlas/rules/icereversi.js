@@ -52,6 +52,7 @@
       gWall = !!wall;
       game = IRG.start({ Table3D: T3, t: () => '', lang, mode: 'pvp', level: 1, side: 1, size: wall ? 1 : 0, el: ctx.el, hud: null, onEnd() {}, onTurn: null,
         tour: { onShot: r => shotDone(r), tap: (x, y) => tapAt(x, y), assist: (th, b) => assist(th, b) } });
+      if (T3.play) T3.play(true);   // (Table3D.show puts the table back in the showcase's turning view: the wall page's board spun round — 2026-12-09)
       fitNow();
     }
     const onResize = () => { fitNow(); lockH(); };

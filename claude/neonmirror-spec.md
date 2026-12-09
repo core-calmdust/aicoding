@@ -1,6 +1,6 @@
 # プリズマティカ（neonmirror/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
+URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
 
 ## 名前
 - ja プリズマティカ／en Prismatica／zh 棱镜光境／zh-TW 稜鏡光境／ko 프리즈마티카／es Prismatica／fr Prismatica／pt Prismatica／de Prismatica／ru Призматика／tr Prismatica／id Prismatica／hi प्रिज़्मैटिका／ar بريزماتيكا。
