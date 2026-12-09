@@ -72,9 +72,10 @@ html.atlas-janggi .side{align-self:start!important}
     bubbles: [['lsPrompt', 'lsFb'], ['pzGoal', 'pzStatus']],
     skip: '\\.pc|\\.ch|\\.ic|lines|fnum|reserve|\\.rv|sqfx|dest|\\.hov|\\.mark|fxsvg|hintlbl|frame',
     start(lv, side, mode) {
+      if (mode === 'online') { if (typeof window.olStartSearch !== 'function') return null; window.olStartSearch(); return true; }   // (the portal card's レート戦 → オンライン: the page's own online search, online-ui.js — 2026-12-09)
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
       openNewDialog();
-      draft.mode = mode === 'pvp' ? 'pvp' : 'ai';
+      draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';
       if (side === 1 || side === 2) draft.color = side;
       if (lv >= 1 && lv <= 20) draft.level = lv;
       { const z = +new URLSearchParams(location.search).get('size'); if (z >= 1 && z <= 4) draft.setup = z - 1; }   // (the portal card's 상차림: set-up + 1)
