@@ -40,7 +40,7 @@ PRES_GONE = 300000      # presence: t older than this = owner gone
 # into <host game>/database.rules.json under <node>/ (the page sets window.FIREBASE_ROOT = '<node>/'; Alquerque: OL_DB_PREFIX).
 # The host game keeps its data at the root. At most MAX_SHARED games per database (the published rules must stay under 256 KiB;
 # one game is about 45 KB). Groups: shogi ← chess, xiangqi, janggi · reversi ← go, gomoku, hex · checkers ← ugolki, fanorona,
-# alquerque · tafl ← agon, latrunculi, foxgeese (full: 4) · backgammon ← ur, senet (+ patolli) ·
+# alquerque · tafl ← agon, latrunculi, foxgeese (full: 4) · backgammon ← ur, senet, icereversi (full: 4) ·
 # morris ← mancala, connect4, dots · konane ← amazons, ludo (one free place for new titles).
 MAX_SHARED = 4
 RULES_MAX = 256 * 1024
@@ -145,6 +145,14 @@ GAMES = {
     'senet': dict(host=('backgammon', 'senet'), first='b', alt=False, nt=True, dkey=True, tckey='tc', tcs={'std': (0, 0, 0), 'long': (0, 0, 0)},
                   legacy_byo=None, free=30000, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=30000, bg=False,
                   variant=('v', ['std', 'long'])),
+    # カーリングリバーシ (2026-12-09, atlas/games/icereversi.js + atlas/online3d.js): under the node icereversi/ of the Backgammon project
+    # (the place kept for Patolli, whose online play is not made). As the flick games: the flicker's client is authoritative — every
+    # flick is a token with the resulting state (s, state=True); nt = the next flicker (the order is ABBA: black, white, white, black…).
+    # Time (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve with an increment per flick — f2 = 2 min + 5 s,
+    # f1 = 1 min + 3 s; the first 8 s of every turn are free (the opponent's flick plays back on the screen). v = tc. Ties: 'over' 0.5 + 0.5.
+    'icereversi': dict(host=('backgammon', 'icereversi'), first='b', alt=False, nt=True, tckey='tc', tcs={'f2': (120000, 0, 5000), 'f1': (60000, 0, 3000)},
+                       legacy_byo=None, free=8000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=4000, bg=False,
+                       variant=('v', ['f2', 'f1']), state=True),
     # Ludo & Pachisi (two players only): under the node ludo/ of the Kōnane project. v = tc = 'ludo' / 'pachisi'; b = seat 0
     # (moves first). As ur: extra throws (Ludo: a 6, a capture, a piece home; Pachisi: graces, captures) and the dice / cowrie
     # commit–reveal tokens: nt names the next writer; every action has 30 s (free), no reserve; dkey. A Pachisi game takes up to

@@ -139,13 +139,19 @@
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = window.ICE, lang = ctx.lang, L = TXT[lang] || TXT.en;
     const tx = (k, o) => { let s = L[k] != null ? L[k] : (TXT.en[k] != null ? TXT.en[k] : k); if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const it = (k, o) => irt(lang, k, o), plain = s => String(s).replace(/<[^>]*>/g, '');
-    const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
-    const wall = +ctx.size === 1, pro = +ctx.size === 2;   // 種目: 0 標準 · 1 氷河の壁 · 2 PRO (the house 2-1-1, engine HOUSE_PRO)
-    const youC = (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
+    // online (2026-12-09 ユーザー「オンラインレート戦もつけて」, atlas/online3d.js — as crokinole): M = the game, me = this device's side
+    // (0 = the record's b = black, who flicks first). The flicker's client is authoritative: each flick is written with the board it
+    // left ({ b: 64 digits, n: flicks made }); the other side plays the same (quantised) flick back and then takes that board.
+    // The standard event (3-2-1) on the rink's standard ice for both; the clock is the record's (a reserve + an increment per flick).
+    const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
+    if (online && T3.live) T3.live(true);   // (keeps playing while the window is behind; off at the end / on leaving)
+    const pvp = !online && ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
+    const wall = !online && +ctx.size === 1, pro = !online && +ctx.size === 2;   // 種目: 0 標準 · 1 氷河の壁 · 2 PRO (the house 2-1-1, engine HOUSE_PRO)
+    const youC = online ? me + 1 : (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
-    let look = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
+    let look = online ? 'rink' : T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
     // each board's ice slides its own way (engine ICES · ICE_OF, 2026-12-09); the rules course keeps to the standard ice
-    const rulesFor = v => E.rulesOf({ wall, pro, ice: tour ? 'std' : E.ICE_OF[v] || 'std' });
+    const rulesFor = v => E.rulesOf({ wall, pro, ice: tour || online ? 'std' : E.ICE_OF[v] || 'std' });
     let rules = rulesFor(look);
     const board = T3.MODELS.icereversi(true, look, { wall, pro }); T3.show('icereversi', board);
     let U = board.userData, modelKids = new Set(board.children);
@@ -165,7 +171,12 @@
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const human = p => pvp || p === youC;
     const cname = c => it(c === 1 ? 'black' : 'white');
-    const nameOf = p => pvp ? cname(p) : p === youC ? t('p.you') : t('p.ai');
+    const nameOf = p => online ? M.names[p - 1] : pvp ? cname(p) : p === youC ? t('p.you') : t('p.ai');
+    // online: the game as the record has it — the board after n flicks (whose flick it is follows from n: the ABBA order)
+    let applied = 0, needSync = false, olT = 0;   // flicks of the record played here · a write of mine was refused
+    const stateOf = (b, n) => { const turn = E.sweepOf(b, n) ? 0 : E.turnOf(n); return { board: b, turn, n, hist: [], over: !turn, left: [0, E.leftOf(n, 1), E.leftOf(n, 2)] }; };
+    const bStr = b => Array.from(b).join('');
+    const bOf = str => Int8Array.from(String(str), ch => +ch);
 
     /* ---------- the discs: one group per cell (pcs[cell]), the one in hand ---------- */
     let pcs = new Array(64).fill(null), hand = null;
@@ -294,6 +305,7 @@
       + '.hud .irc .gb{grid-column:1/-1;width:44px;height:5px;border-radius:3px;background:#dfe5ee;overflow:hidden}.hud .irc .gb span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5fb0e8,#2f86c8)}'
       + '.hud .irm{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.2;max-width:40vw;text-align:center;padding:0 6px}.hud .irm .fl b{font-size:17px;font-weight:900;color:#1d2133}.hud .irm .fl small{font-size:13px;font-weight:800;color:#6b7080}.hud .irm .ru{font-size:11.5px;font-weight:800;color:#2f86c8}'
       + '.hud .irm .ln{margin-top:2px;font-size:13px;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hud .irm .pend{color:#c8891a}'
+      + '.hud .irc .olck{font-style:normal;font-size:12.5px;font-weight:900;color:#5b6272;font-variant-numeric:tabular-nums;margin-top:1px}.hud .irc .olck.run{color:#1f6fb0}.hud .irc .olck.low{color:#d23a3a}.hud .irc.nr .olck{font-size:11.5px}'
       + '.hud .irc.nr{gap:6px;padding:4px 8px 4px 6px;border-radius:14px}.hud .irc.nr .st{width:22px;height:22px}.hud .irc.nr .sc b{font-size:22px}.hud .irc.nr .sc small{font-size:11px}.hud .irc.nr .sk{display:flex;gap:2px;padding:0;border:0;margin-top:1px}.hud .irc.nr .sk svg{width:13px;height:13px}.hud .irc.nr .sk b{font-size:12.5px;color:#4a5060}.hud .irc.nr .sc b{line-height:.95}.hud .irc.nr .gb{width:30px;height:4px}.hud .irm .fl b{white-space:nowrap}'
       + '.irtoast{position:fixed;left:50%;top:calc(76px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;width:max-content;max-width:min(92vw,560px);padding:11px 22px;border-radius:22px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 3px #2f86c8,0 10px 26px rgba(0,0,0,.4);pointer-events:none;text-align:center;line-height:1.45;white-space:pre-line}.irtoast.good{color:#12684a;box-shadow:0 0 0 3px #1f7a55,0 10px 26px rgba(0,0,0,.4)}.irtoast.bad{color:#a8323a;box-shadow:0 0 0 3px #a8323a,0 10px 26px rgba(0,0,0,.4)}'
       + '.irpow{position:fixed;z-index:6;pointer-events:none;padding:4px 10px;border-radius:99px;background:rgba(20,22,34,.82);color:#fff;font-weight:900;font-size:14px;transform:translate(-50%,-160%);white-space:nowrap}'
@@ -310,7 +322,7 @@
       + '.irhow button{margin-top:2.2cqi;padding:1.9cqi;font-size:clamp(19px,3cqi,30px);box-shadow:0 .5cqi 0 #c23b3b}}'
       // the scoreboard on a computer (2026-12-09 ユーザー「こちらはもっと大きくみやすくして良いです」): about 1.6 times as big
       + '@media (min-width:1000px) and (min-height:620px){.hud .irc{gap:14px;padding:10px 20px 10px 12px;border-radius:26px}.hud .irc .st{width:48px;height:48px}'
-      + '.hud .irc .nm{font-size:17px;max-width:8em}.hud .irc .sc b{font-size:44px}.hud .irc .sc small{font-size:19px}'
+      + '.hud .irc .olck{font-size:18px}.hud .irc .nm{font-size:17px;max-width:8em}.hud .irc .sc b{font-size:44px}.hud .irc .sc small{font-size:19px}'
       + '.hud .irc .sk{column-gap:5px;row-gap:5px;padding-left:14px;border-left-width:2px}.hud .irc .sk svg{width:28px;height:28px}.hud .irc .sk b{font-size:27px}.hud .irc .gb{width:72px;height:8px;border-radius:4px}'
       + '.hud .irm{padding:0 12px;max-width:30vw}.hud .irm .fl b{font-size:27px}.hud .irm .fl small{font-size:19px}.hud .irm .ru{font-size:16px}.hud .irm .ln{font-size:18px;margin-top:4px}'
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
@@ -356,24 +368,27 @@
       const pt = E.points(G.board, rules), turn = over ? 0 : G.turn;
       const narrow = innerWidth <= 560;
       const unit = tx('pts', { n: '\u0001' }).split('\u0001');
+      // online: each side's time beside its points (the side to flick: its reserve once the free seconds are gone)
+      const cks = online && M.clocked ? M.clocks() : null, tm = online && !over ? M.toMove() : -1;
+      const ckOf = p => { if (!cks) return ''; const ms = cks[p - 1], run = tm === p - 1 && M.free() <= 0, sec = Math.ceil(ms / 1000); return `<em class="olck${run ? ' run' : ''}${run && ms <= 15000 ? ' low' : ''}">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</em>`; };
       const card = p => {
         const n = G.left[p], lab = it('stock', { n });
         return `<span class="irc${turn === p ? ' on' : ''}${narrow ? ' nr' : ''}"><i class="st" style="background:${STONE(p)}"></i>`
-          + `<span class="cv">${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}<span class="sc">${unit[0] ? `<small>${esc(unit[0])}</small>` : ''}<b>${pt[p - 1]}</b>${unit[1] ? `<small>${esc(unit[1])}</small>` : ''}</span>`
+          + `<span class="cv">${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}<span class="sc">${unit[0] ? `<small>${esc(unit[0])}</small>` : ''}<b>${pt[p - 1]}</b>${unit[1] ? `<small>${esc(unit[1])}</small>` : ''}</span>${ckOf(p)}`
           + (narrow ? `<span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b></span></span></span>` : `</span><span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b><span class="gb"><span style="width:${Math.round(100 * n / E.STOCK)}%"></span></span></span></span>`);
       };
       const pend = !over && G.turn && E.pendingOf(G.board, G.n);
       const k = Math.min(2 * E.STOCK, G.n + (over ? 0 : 1));
       const sub = narrow ? `<span class="fl"><b>${k}</b><small>/${2 * E.STOCK}</small></span>` : `<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${2 * E.STOCK}</small></span>${wall ? `<small class="ru">${esc(it('ru.wall'))}</small>` : pro ? `<small class="ru">${esc(it('ru.pro'))}</small>` : ''}`;
       const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
-      const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI: the AI left, you right — as crokinole)
+      const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
       ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
     }
     const say = m => { msg = m || ''; hud(); };
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour) try { worker = new Worker('../icereversi/worker.js?v=13'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=13'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -523,14 +538,22 @@
     }
 
     /* ---------- the flow ---------- */
-    async function play(th) {
+    // auth (online): the opponent's flick — its written board ({ b, n }) or 'local' (a flick followed by more of theirs: only the
+    // last one's board is in the record, so this one is resolved here)
+    async function play(th, auth) {
       if (over || stopped || busy) return;
       busy = true; phase = 'anim'; aim = null; hover = null; clearGuides(); powEl.hidden = true; if (!tour) say(mousey() ? '' : tx('skip'));
-      const my = tok, p = G.turn, b0 = G.board;
+      const my = tok, p = G.turn, b0 = G.board, n0 = G.n;
+      if (online && !auth) th = M.quant(th);   // (the flick as it goes on the wire: both sides simulate exactly this one)
       if (!hand) newHand(p);
       setColour(hand, p);
       SND.flick();
       const r = E.simulate(b0, p, th, { frames: true, rules });
+      if (online && !auth) {   // my flick: its board is the game's — written at once, while it plays back here and there
+        const g1 = stateOf(r.board, n0 + 1), sc = g1.turn ? null : E.score(r.board, rules, n0 + 1), i = applied; applied++;
+        M.send(i, th, { b: bStr(r.board), n: n0 + 1 }, g1.turn ? g1.turn - 1 : 0, sc ? { win: sc.winner, why: 'board' } : null)
+          .then(ok => { if (!ok && !stopped) { needSync = true; if (!busy) resync(); } });
+      }
       speedUp = 1;
       await throwAnim(r, p, b0); if (stopped || my !== tok) return;
       await settle(r); if (stopped || my !== tok) return;
@@ -543,9 +566,10 @@
       if (r.cell >= 0) SND.place();
       await flips(r); if (stopped || my !== tok) return;
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
-      acts.push({ s: th.s, t: th.t, a: th.a, p: th.p });
-      G = E.replay(acts, rules);
+      if (online) G = stateOf(auth && auth !== 'local' ? bOf(auth.b) : r.board, n0 + 1);   // (theirs: the board as they wrote it)
+      else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules); }
       syncAll(); busy = false;
+      if (needSync) return resync();
       // what happened (the 2D page's words): discs knocked into the water, the flicked disc lost, flips; the sweep on a line of its own
       const theirs = r.fell.filter(f => f.c !== p && f.sq >= 0).length, mine = r.fell.filter(f => f.c === p && f.sq >= 0).length, parts = [];
       if (r.cell < 0) parts.push(it('msg.lost'));
@@ -558,12 +582,61 @@
       const head = sw ? it('msg.sweep', { c: cname(sw) }) : pd ? it('msg.sweepP', { c: cname(pd), o: cname(3 - pd) }) : '';
       if (head || parts.length) toast([head, parts.join('　')].filter(Boolean).join('\n'), (theirs || got > lost) ? (pvp || p === youC ? 'good' : 'bad') : (r.cell < 0 || mine || lost) ? (pvp || p === youC ? 'bad' : 'good') : '', head ? 2800 : 1900);
       if (theirs && (pvp || p === youC)) SND.good();
-      if (!G.turn) return later(finish, 700);
+      if (!G.turn) return later(online ? next : finish, 700);   // (online: the end is the record's, written with the last flick)
       later(next, 650);
+    }
+    /* ---------- online: the record's flicks played back, a refused write, the end ---------- */
+    const OT = k => Online3D.tr(lang, k);
+    function pump() {
+      if (!online || stopped || over || busy) return;
+      if (applied < M.n) { if (phase === 'remote' || phase === 'wait') remoteNext(); return; }
+      if (M.g.status !== 'play') finishOnline();
+    }
+    const shotOk = h => !!h && Number.isInteger(h.s) && h.s >= 0 && h.s <= 3 && isFinite(h.t) && h.t >= 0 && h.t <= N && isFinite(h.a) && Math.abs(h.a) <= E.DIM.ANG_MAX + 1e-3 && isFinite(h.p) && h.p >= 0 && h.p <= 1 + 1e-6;
+    // the written board is well-formed and follows on from the one before: the next flick's number, at most one disc more
+    function stateOk(pay, n) {
+      if (!pay || typeof pay.b !== 'string' || !/^[012]{64}$/.test(pay.b) || pay.n !== n) return false;
+      const c0 = E.count(G.board), c1 = E.count(bOf(pay.b));
+      return c1[0] + c1[1] <= c0[0] + c0[1] + 1;
+    }
+    function bad() { toast(OT('illegal'), 'bad'); SND.end(false); busy = false; phase = 'wait'; M.dispute(); }
+    async function remoteNext() {
+      const i = applied, last = i === M.n - 1, th = M.shot(i), pay = last ? M.payload() : null, p = G.turn;
+      applied++;
+      if (!shotOk(th) || G.n !== i || !p || p === youC || (pay && !stateOk(pay, i + 1))) return bad();
+      busy = true; phase = 'anim'; const my = tok;
+      await showAim(th, p, 650); if (stopped || my !== tok) return;
+      await new Promise(r => later(r, 160)); if (stopped || my !== tok) return;
+      busy = false; play(th, pay || 'local');
+    }
+    // the board as the record has it (a resumed game, a refused write of mine)
+    function fromRecord() {
+      const pay = M.payload(); applied = M.n;
+      G = pay && typeof pay.b === 'string' && /^[012]{64}$/.test(pay.b) && Number.isInteger(pay.n) ? stateOf(bOf(pay.b), pay.n) : stateOf(E.start(), 0);
+      drop(hand); hand = null; syncAll();
+    }
+    function resync() { needSync = false; tok++; busy = false; drag = null; aim = null; setGhost(null); clearGuides(); toast(OT('moveFail'), 'bad'); fromRecord(); hud(); later(next, 400); }
+    function finishOnline() {
+      const R = M.result(); if (over || !R) return;
+      tok++; over = true; phase = 'over'; busy = false; aim = null; drag = null; clearGuides(); powEl.hidden = true; if (ctx.onTurn) ctx.onTurn(-1); flipBtn.hidden = viewBtn.hidden = true; clearInterval(olT);
+      const why = R.why, reason = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'timeout' ? (R.mine ? 'youTimeout' : 'oppTimeout') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+      const sc = E.score(G.board, rules, G.n);
+      const own = why === 'board' ? (!G.turn ? (sc.winner === 0 ? .5 : sc.winner === youC ? 1 : 0) : null) : undefined;   // (my own count of a game ended on the board: the settlement checks both)
+      const rt = M.finish(own);
+      hud(); SND.end(R.s === 1);
+      say(t(R.s === 1 ? 'res.win' : R.s === 0 ? 'res.lose' : 'res.draw'));
+      const score = plain(it('res.score0', { b: sc.b, w: sc.w })) + (sc.sweep && why === 'board' ? ' · ' + it('res.sweep', { c: cname(sc.sweep) }) : '');
+      if (why === 'board') toast((sc.sweep ? it('res.sweep', { c: cname(sc.sweep) }) + '\n' : '') + score, R.s === 1 ? 'good' : R.s === 0 ? 'bad' : '', 2400);
+      if (T3.live) T3.live(false);
+      later(() => ctx.onEnd({ online: true, win: R.s === 1, draw: R.s === .5, level: 0, score, why: reason ? OT(reason) : '', rt, rated: M.rated, opp: M.names[1 - me], side: me }), why === 'board' ? 1500 : 350);
     }
     function onTurn() { if (ctx.onTurn) ctx.onTurn(pvp ? (G.turn === 1 ? 0 : 1) : G.turn === youC ? 0 : 1, { human: human(G.turn), ply: G.n }); }
     async function next() {
       if (over || stopped) return;
+      if (online) {
+        if (applied >= M.n && M.g.status !== 'play') return finishOnline();
+        if (!G.turn) { phase = 'wait'; return pump(); }   // (the last flick: the record's end comes with it)
+      }
       onTurn();
       const p = G.turn;
       if (human(p)) {
@@ -571,6 +644,10 @@
         phase = 'place'; say(pvp ? it('turn', { c: cname(p) }) : t('p.turn'));
         if (!told && howtoOn()) { told = true; howtoCard(() => {}); } told = true;
         showGuides(); return;
+      }
+      if (online) {   // the opponent's flick: played back when it comes
+        phase = 'remote'; say(it('turn', { c: nameOf(p) }));
+        return pump();
       }
       phase = 'ai'; say(t('p.think') || it('think'));
       const my = tok;
@@ -635,7 +712,7 @@
       return best;
     }
     let drag = null, hover = null, ghost = null;
-    const canAim = () => !cardEl && !stopped && !over && !busy && phase === 'place' && G.turn && human(G.turn);
+    const canAim = () => !cardEl && !stopped && !over && !busy && phase === 'place' && G.turn && human(G.turn) && !(online && M.left() <= 0);
     function setGhost(g) {
       ghost = g;
       if (!g) { if (hand) hand.visible = false; return; }
@@ -766,21 +843,29 @@
     /* ---------- go ---------- */
     const goNow = () => { G = E.replay(acts, rules); syncAll(); hud(); later(next, 650); };
     let tourDone = null;
+    // online: straight in (no how-to card, no board picker — the clock is running); a resumed game starts from the record
+    function goOnline() {
+      fromRecord(); told = true; hud();
+      M.on(() => { pump(); if (!over) hud(); });
+      olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'place' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
+      later(next, 650);
+    }
     if (tour) { told = true; syncAll(); }
+    else if (online) goOnline();
     else if (howtoOn() && !pvp) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
     const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 70 } : null;
-    if (!pvp) window.__npcPlace = npcPlace;
+    if (!pvp && !online) window.__npcPlace = npcPlace;
     const api = {
-      human: 0, noBar: true, noUndo: true, noHint: true, noResign: true, inset: () => !pvp ? (innerWidth >= 820 ? 76 : 96) : 0,
-      canUndo: () => !pvp && myTurn() && hist.length > 1,
+      human: 0, noBar: true, noUndo: true, noHint: true, noResign: true, inset: () => !pvp && !online ? (innerWidth >= 820 ? 76 : 96) : 0,
+      canUndo: () => !pvp && !online && myTurn() && hist.length > 1,
       undo() {
         if (!api.canUndo()) return;
         tok++; hist.pop(); const n = hist.pop(); acts = acts.slice(0, n); G = E.replay(acts, rules); busy = false; drag = null; aim = null;
         setGhost(null); syncAll(); next();
       },
-      canHint: () => myTurn(),
+      canHint: () => !online && myTurn(),
       hint() {
         if (!api.canHint()) return Promise.resolve(false);
         const my = tok; say('💡…');
@@ -791,9 +876,10 @@
         });
       },
       canResign: () => !stopped && !over,
-      resign() { finish('resign'); },
-      timeout() { finish('time'); },
+      resign() { if (online) { M.resign(); return; } finish('resign'); },   // (online: the record's resignation ends it, on both sides)
+      timeout() { if (online) return; finish('time'); },
       stop() {
+        if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop();
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true);
@@ -803,7 +889,7 @@
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { G: () => G, phase: () => phase, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big) },
+      _debug: { G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big) },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {
@@ -835,5 +921,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, aiOnly: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();
