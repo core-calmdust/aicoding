@@ -257,10 +257,10 @@
     // フリックリンクス (3D only, atlas/models/golf.js, 2026-12-04): 'atlas-golf-look' — the course: グリーンヒルズ (the default) · シーサイドリンクス · レッドキャニオン · ダウンタウン · ギアワークス工場 · ルナベース
     // (2026-12-05 ユーザー：ちゃぶ台メニューでは1番目の盤だけ、コースはゲームの中で選ぶ — the game checks the id against its courses)
     golf: { list: ['hills'], get: () => { const v = ls.get('atlas-golf-look'); return /^[a-z]{2,12}$/.test(v || '') ? v : 'hills'; }, set: k => ls.set('atlas-golf-look', k) },
-    // カーリングリバーシ (3D only on the portal, atlas/models/icereversi.js, 2026-12-08): 'atlas-icereversi-look' — リンク (the default) · 夜の湖 · 氷河 · 霜のフェルト
+    // カーリングリバーシ (3D only on the portal, atlas/models/icereversi.js, 2026-12-08): 'atlas-icereversi-look' — リンク (the default) · 夜の湖 · 氷河 · 霜のフェルト · 氷の洞窟 · オーロラの火口湖 (the last two 2026-12-09)
     // (2026-12-09 ユーザー「盤面選択はフチボウみたいにプレイ時に選択する形に（3Dビューからは現在の盤だけ）」: inGame — no 盤 row in the
     //  board view's panel; the game opens with the picker, and the view shows the board last played)
-    icereversi: { inGame: true, list: ['rink', 'lake', 'glacier', 'frost'], get: () => { const v = ls.get('atlas-icereversi-look'); return BOARDS.icereversi.list.includes(v) ? v : 'rink'; }, set: k => ls.set('atlas-icereversi-look', k) },
+    icereversi: { inGame: true, list: ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater'], get: () => { const v = ls.get('atlas-icereversi-look'); return BOARDS.icereversi.list.includes(v) ? v : 'rink'; }, set: k => ls.set('atlas-icereversi-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
@@ -320,6 +320,8 @@
     lake: { ja: '夜の湖', en: 'Night lake', zh: '夜之湖', 'zh-TW': '夜之湖', ko: '밤의 호수', es: 'Lago nocturno', fr: 'Lac de nuit', pt: 'Lago noturno', de: 'Nachtsee', ru: 'Ночное озеро', tr: 'Gece gölü', id: 'Danau malam', hi: 'रात की झील', ar: 'بحيرة ليلية' },
     glacier: { ja: '氷河', en: 'Glacier', zh: '冰川', 'zh-TW': '冰川', ko: '빙하', es: 'Glaciar', fr: 'Glacier', pt: 'Geleira', de: 'Gletscher', ru: 'Ледник', tr: 'Buzul', id: 'Gletser', hi: 'हिमनद', ar: 'نهر جليدي' },
     frost: { ja: '霜のフェルト', en: 'Frosted felt', zh: '霜色毛毡', 'zh-TW': '霜色毛氈', ko: '서리 펠트', es: 'Fieltro escarchado', fr: 'Feutre givré', pt: 'Feltro gelado', de: 'Raureif-Filz', ru: 'Заиндевелое сукно', tr: 'Kırağı keçe', id: 'Laken beku', hi: 'पाले वाला फ़ेल्ट', ar: 'لبّاد مُصقَّع' },
+    cave: { ja: '氷の洞窟', en: 'Ice cave', zh: '冰洞', 'zh-TW': '冰洞', ko: '얼음 동굴', es: 'Cueva de hielo', fr: 'Grotte de glace', pt: 'Caverna de gelo', de: 'Eishöhle', ru: 'Ледяная пещера', tr: 'Buz mağarası', id: 'Gua es', hi: 'बर्फ़ की गुफा', ar: 'كهف جليدي' },
+    crater: { ja: 'オーロラの火口湖', en: 'Aurora crater lake', zh: '极光火山湖', 'zh-TW': '極光火山湖', ko: '오로라 화구호', es: 'Lago de cráter con aurora', fr: 'Lac de cratère sous l’aurore', pt: 'Lago de cratera com aurora', de: 'Kratersee im Polarlicht', ru: 'Кратерное озеро под сиянием', tr: 'Auroralı krater gölü', id: 'Danau kawah aurora', hi: 'ध्रुवीय ज्योति वाली क्रेटर झील', ar: 'بحيرة فوهة تحت الشفق' },
   }, cube4: {
     plywood: { ja: '合板と木の玉', en: 'Plywood & wooden beads', zh: '胶合板与木珠', 'zh-TW': '合板與木珠', ko: '합판과 나무 구슬', es: 'Contrachapado y cuentas de madera', fr: 'Contreplaqué et perles de bois', pt: 'Compensado e contas de madeira', de: 'Sperrholz & Holzperlen', ru: 'Фанера и деревянные бусины', tr: 'Kontrplak ve ahşap boncuklar', id: 'Tripleks & manik kayu', hi: 'प्लाईवुड और लकड़ी के मोती', ar: 'خشب رقائقي وخرز خشبي' },
     walnut: { ja: '胡桃と真鍮', en: 'Walnut & brass', zh: '胡桃木与黄铜', 'zh-TW': '胡桃木與黃銅', ko: '호두나무와 황동', es: 'Nogal y latón', fr: 'Noyer et laiton', pt: 'Nogueira e latão', de: 'Nussbaum & Messing', ru: 'Орех и латунь', tr: 'Ceviz ve pirinç', id: 'Kayu walnut & kuningan', hi: 'अखरोट और पीतल', ar: 'جوز ونحاس أصفر' },

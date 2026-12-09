@@ -81,8 +81,13 @@
   //   rink std · lake slick (everything slides: a light pull goes far, the strength tells more) · glacier lively (hard ice:
   //   a struck disc flies — more off the board) · frost felt (the felt grips: pull harder, and the discs on it hold on —
   //   a fuller board). The AI aims with the same ice.
-  const ICES = { std: { k: 1, h: 1 }, slick: { k: .7, h: .7 }, lively: { k: 1, h: .75 }, felt: { k: 1.3, h: 1.8 } };
-  const ICE_OF = { rink: 'std', lake: 'slick', glacier: 'lively', frost: 'felt' };
+  // (2026-12-09 ユーザー「カーリングの盤を追加で2種」) cave firm (the ice cave: the flicked disc glides far, the discs on the board
+  //   dig in — pushing matches, fewer drops) · crater bowl (the frozen crater lake: the ice dips a little to the middle — g: a
+  //   pull of g·(distance from the middle) cells / s² on a sliding disc on the board, so a slowing disc curls in towards the
+  //   house; the struck discs, slowed HEAVY times faster, hardly feel it. A disc at rest stays put.)
+  const BOWL_G = (typeof process !== 'undefined' && process.env && +process.env.BOWLG) || 1.8;
+  const ICES = { std: { k: 1, h: 1 }, slick: { k: .7, h: .7 }, lively: { k: 1, h: .75 }, felt: { k: 1.3, h: 1.8 }, firm: { k: .8, h: 1.45 }, bowl: { k: 1, h: 1, g: BOWL_G } };
+  const ICE_OF = { rink: 'std', lake: 'slick', glacier: 'lively', frost: 'felt', cave: 'firm', crater: 'bowl' };
   const RUC = {};
   // ev — the events of 2026-12-09 (ユーザー「ダブルテイクアウト・ひび割れ・吹雪…勝率なども検討してください」), each on the standard
   //   house: 'dt' double takeout (DT_BONUS for knocking two or more of the opponent's discs into the water with one flick),
@@ -91,7 +96,7 @@
   // ends — 2: two ends (2026-12-09 ユーザー「2エンドは盤面選択画面でオプション形式（ON/OFF）」): 15 flicks each an end, the board
   //   cleared between them, the second end in the other order (white first, black last); the points of both ends add up.
   const EVS = { dt: 1, crack: 1, wind: 1 };
-  const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, ev, ends })); };
+  const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, g: ICES[ice].g || 0, ev, ends })); };
   const RU0 = ruleOf(false, 'std'), RUW = ruleOf(true, 'std');
   let RU = RU0;
   const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice, r.pro, r.ev, r.ends); };
@@ -189,7 +194,7 @@
   function simulate(b, p, th, o) {
     o = o || {};
     const ru = rulesOf(o.rules), wall = ru.wall;
-    const WX = o.wind ? o.wind[0] : 0, WY = o.wind ? o.wind[1] : 0, windy = !!(WX || WY);
+    const WX = o.wind ? o.wind[0] : 0, WY = o.wind ? o.wind[1] : 0, windy = !!(WX || WY), BG = ru.g || 0, MID = N / 2;
     const crk = o.crack || null, hole = q => !!crk && crk[q] >= CRACK;
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
@@ -210,7 +215,7 @@
         if (!ON[i] || !moving[i]) continue;
         const sp = Math.hypot(VX[i], VY[i]), ns = sp - K[i] * DT;
         if (ns <= 0.01) { VX[i] = VY[i] = 0; moving[i] = 0; continue; }
-        VX[i] *= ns / sp; VY[i] *= ns / sp; if (windy) { VX[i] += WX * DT; VY[i] += WY * DT; } X[i] += VX[i] * DT; Y[i] += VY[i] * DT; any = true;
+        VX[i] *= ns / sp; VY[i] *= ns / sp; if (windy) { VX[i] += WX * DT; VY[i] += WY * DT; } if (BG && onBoard(X[i], Y[i])) { VX[i] -= BG * (X[i] - MID) * DT; VY[i] -= BG * (Y[i] - MID) * DT; } X[i] += VX[i] * DT; Y[i] += VY[i] * DT; any = true;
         const inside = onBoard(X[i], Y[i]);
         if (i === S && !entered) { if (inside) entered = true; continue; }
         if (crk && inside) { const q = Math.min(N - 1, Math.floor(Y[i])) * N + Math.min(N - 1, Math.floor(X[i])); if (hole(q) && (X[i] - cx(q)) ** 2 + (Y[i] - cy(q)) ** 2 < HOLE_R * HOLE_R) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i], hole: q, pre: true }); if (ev) ev.push({ f: frames.length, k: 'hole', a: i, q }); continue; } }
@@ -387,17 +392,19 @@
   // pick a flick for p on b at a level; left = flicks p has left in hand (this one included).
   // returns { th (what it aims at), shot (what it actually flicks, with its noise), v }
   // the wind's pull on a lone disc: where a flick comes to rest (or how far it gets in TMAX), the ice's friction and the wind
-  function lone(th, ru, wind) {
-    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120;
+  // (g: the crater's bowl as the thrower reads it; 0 = flat ice)
+  function lone(th, ru, wind, g) {
+    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120, M = N / 2;
     let x = x0, y = y0, vx = dx * v0, vy = dy * v0, t = 0;
-    while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } x += vx * h; y += vy * h; }
+    while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } if (g && onBoard(x, y)) { vx -= g * (x - M) * h; vy -= g * (y - M) * h; } x += vx * h; y += vy * h; }
     return [x, y];
   }
-  // a flick aimed for still air, turned and weighted so that in this wind it comes to rest where it would have (three secant steps)
-  function windAim(th, ru, wind) {
-    const goal = lone(th, ru, null), m = ru.wall ? 1 + R : R; let a = th.a, pw = Math.max(.02, th.p);
+  // a flick aimed for still air (and flat ice), turned and weighted so that in this wind (on this bowl) it comes to rest where it
+  // would have (three secant steps)
+  function windAim(th, ru, wind, g) {
+    const goal = lone(th, ru, null, 0), m = ru.wall ? 1 + R : R; let a = th.a, pw = Math.max(.02, th.p);
     for (let it = 0; it < 3; it++) {
-      const f = (aa, pp) => lone({ s: th.s, t: th.t, a: aa, p: pp }, ru, wind), e = f(a, pw), ex = goal[0] - e[0], ey = goal[1] - e[1];
+      const f = (aa, pp) => lone({ s: th.s, t: th.t, a: aa, p: pp }, ru, wind, g), e = f(a, pw), ex = goal[0] - e[0], ey = goal[1] - e[1];
       if (ex * ex + ey * ey < .0025) break;
       const da = .01, dp = .01, ea = f(a + da, pw), ep = f(a, Math.min(1, pw + dp));
       const j11 = (ea[0] - e[0]) / da, j21 = (ea[1] - e[1]) / da, j12 = (ep[0] - e[0]) / dp, j22 = (ep[1] - e[1]) / dp, det = j11 * j22 - j12 * j21;
@@ -419,7 +426,8 @@
     const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
     const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
     let cands = candidates(b, p, rnd, L.sub, ru, crack);
-    if (wRead) cands = cands.map(th => windAim(th, ru, wRead));
+    const gRead = ru.g ? ru.g * wr : 0;   // (the bowl: read like the wind, the weak levels only in part)
+    if (wRead || gRead) cands = cands.map(th => windAim(th, ru, wRead, gRead));
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
     const scored = cands.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; });
     scored.sort((u, v) => v.v - u.v);
