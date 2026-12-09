@@ -1098,9 +1098,9 @@
     }
     function up(e) {
       if (!drag || e.pointerId !== drag.id) return;
-      const A = aim, free = drag.mode === 'free'; drag = null; powEl.hidden = true;
+      const A = aim; drag = null; powEl.hidden = true;
       if (A && A.p >= 0 && canAim()) { aim = null; const th = { s: A.s, t: A.t, a: A.a, p: A.p }; play(tour && tour.assist ? tour.assist(th, G.board) || th : th); return; }
-      aim = null; if (free) setGhost(null); if (!tour) say(pvp ? it('turn', { c: cname(G.turn) }) : t('p.turn')); showGuides();
+      aim = null; setGhost(null); if (!tour) say(pvp ? it('turn', { c: cname(G.turn) }) : t('p.turn')); showGuides();
     }
     function cancel(e) { if (drag && e.pointerId === drag.id) { drag = null; aim = null; powEl.hidden = true; setGhost(null); showGuides(); } }
     const onDown = e => { const tg = e.target; if (tg && tg.closest && tg.closest('button,a,input,select,textarea,label,.irhow')) return; down(e); };
