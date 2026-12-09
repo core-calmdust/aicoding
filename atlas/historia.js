@@ -1021,13 +1021,13 @@
       const PC = { a: ['#b3312a', '#6a1410'], b: ['#221d1a', '#000'], s: ['#b3312a', '#ffd34d'] };
       pcs(s.pcs).forEach(([x, y, c], i) => { const [f, st2] = PC[c] || PC.a, R = 1.5875 * k; body += `<g class="pc" style="--d:${dd + 500 + i * 90}ms"><circle cx="${X(x)}" cy="${X(y)}" r="${R}" fill="${f}" stroke="${st2}" stroke-width="${c === 's' ? 2 : 1.2}"/><circle cx="${X(x)}" cy="${X(y)}" r="${R * .55}" fill="none" stroke="${st2}" stroke-width=".7" opacity=".6"/></g>`; });
       (s.arrows || []).forEach(([a, b, c2, d2], i) => { body += `<path class="ar" pathLength="1" style="--d:${dd + (s.pcs || []).length * 90 + 700 + i * 300}ms" d="M${X(a)} ${X(b)}L${X(c2)} ${X(d2)}" marker-end="url(#hsArr2)"/>`; });
-    } else if (T === 'icereversi') {   // カーリングリバーシ (2026-12-09): the 8 × 8 slab of ice floating in its water — the house (the 2-point red
-      // circle with a white ring inside; until 2026-12-09 3 points, and a 2-point blue ring round it), discs at cells "x,y,c" (cell centres x + .5; c: b black | w white | f a falling disc, faded),
+    } else if (T === 'icereversi') {   // カーリングリバーシ (2026-12-09): the 8 × 8 slab of ice floating in its water — the house (the 3-point red
+      // ring, the 2-point blue one), discs at cells "x,y,c" (cell centres x + .5; c: b black | w white | f a falling disc, faded),
       // arrows [[x0, y0, x1, y1]] in cells (a flick from outside the edge: −0.4 / 8.4)
       const S = 28, M = 1.4, B = (8 + 2 * M) * S; W = H = B + PD * 2 - 20; const o = PD - 10 + M * S, X = v => o + v * S;
       body += `<rect x="${PD - 10}" y="${PD - 10}" width="${B}" height="${B}" rx="22" fill="#0e3a57"/><rect x="${PD - 10 + 6}" y="${PD - 10 + 6}" width="${B - 12}" height="${B - 12}" rx="18" fill="none" stroke="#5fc3e8" stroke-opacity=".28" stroke-width="2"/>`;
       body += `<rect x="${X(-.12)}" y="${X(-.12)}" width="${8.24 * S}" height="${8.24 * S}" rx="4" fill="#7fd1ef" opacity=".35"/><rect x="${X(0)}" y="${X(0)}" width="${8 * S}" height="${8 * S}" rx="2" fill="#f2f8fc"/>`;
-      body += `<circle class="dl" pathLength="1" style="--d:${dd}ms" cx="${X(4)}" cy="${X(4)}" r="${1.1 * S}" fill="rgba(230,90,90,.2)" stroke="#d95454" stroke-width="1.4"/><circle cx="${X(4)}" cy="${X(4)}" r="${.53 * S}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${.18 * S}"/><circle cx="${X(4)}" cy="${X(4)}" r="${.07 * S}" fill="#d95454"/>`;
+      body += `<circle class="dl" pathLength="1" style="--d:${dd}ms" cx="${X(4)}" cy="${X(4)}" r="${2.2 * S}" fill="rgba(90,150,230,.16)" stroke="#4f86d6" stroke-width="1.4"/><circle class="dl" pathLength="1" style="--d:${dd + 150}ms" cx="${X(4)}" cy="${X(4)}" r="${S}" fill="rgba(230,90,90,.18)" stroke="#d95454" stroke-width="1.4"/>`;
       for (let i = 1; i < 8; i++) body += ln(X(i), X(0), X(i), X(8), 'gl', dd + 200 + i * 20) + ln(X(0), X(i), X(8), X(i), 'gl', dd + 200 + i * 20);
       const R = .4 * S;
       pcs(s.pcs).forEach(([x, y, c], i) => { const f = c === 'f', fill = c === 'b' ? '#1d1f24' : '#f4f2ec', st2 = c === 'b' ? '#000' : '#a9adb4';
