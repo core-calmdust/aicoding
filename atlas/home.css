@@ -2755,6 +2755,12 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
   .reco .rc > b{display:grid;place-items:center;min-height:calc(2 * 1.22em);padding:6px 4px 8px;font-size:12px;line-height:1.22;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
   .reco .rc > small{display:none}
 }
+/* (2026-12-09 ユーザー「スマホはBで」) phones: the screenshot framed in white on the colour panel) */
+@media (max-width:860px){
+  .reco .rc.hss .rp img.rss{display:block;position:absolute;z-index:1;left:6px;right:6px;top:50%;width:calc(100% - 12px);height:auto;aspect-ratio:4/3;object-fit:cover;transform:translateY(-44%);border-radius:8px;border:2px solid #fff;filter:none;box-shadow:0 6px 10px -4px rgba(0,0,0,.45)}
+  .reco .rc.hss .rp img:not(.rss){opacity:0;pointer-events:none}
+  .reco .rc.hss .rp .bdg{z-index:2}
+}
 @media (min-width:861px){
   .toprow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .toprow > *{min-height:280px}
