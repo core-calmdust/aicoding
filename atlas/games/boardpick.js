@@ -47,9 +47,12 @@
       <div class="bpk-f"><button type="button" class="bk">${esc(pkT(PKTX.back, o.lang))}</button><button type="button" class="go">${esc(pkT(PKTX.go, o.lang))} ▶</button></div></div>`;
     ['pointerdown', 'pointermove', 'pointerup'].forEach(k => el.addEventListener(k, e => e.stopPropagation()));
     el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (b.dataset.k === cur) return; cur = b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === cur)); try { o.click && o.click(); } catch (e) {} o.onPick(cur); }; b.ondblclick = () => { close(); o.onStart(cur); }; });
-    const close = () => el.remove();
+    // Esc = もどる (2026-12-09 user: Esc went back to the card while the picker stayed on screen — the portal's own Esc ran under it)
+    const onKey = e => { if (e.key !== 'Escape' || !el.isConnected) return; e.preventDefault(); e.stopImmediatePropagation(); close(); o.onBack(); };
+    const close = () => { el.remove(); removeEventListener('keydown', onKey, true); };
     el.querySelector('.go').onclick = () => { close(); o.onStart(cur); };
     el.querySelector('.bk').onclick = () => { close(); o.onBack(); };
+    addEventListener('keydown', onKey, true);
     document.body.appendChild(el);
     return { close };
   }

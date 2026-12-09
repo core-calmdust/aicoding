@@ -47,9 +47,14 @@
     x.strokeStyle = gold ? '#b8862a' : '#8fb8d8'; x.lineWidth = 3; for (let i = 0; i <= 8; i++) { const q = i * W / 8; x.beginPath(); x.moveTo(q, 0); x.lineTo(q, W); x.stroke(); x.beginPath(); x.moveTo(0, q); x.lineTo(W, q); x.stroke(); }
     [[2, 6, 1], [5, 6, 0], [6, 5, 1], [1, 5, 0], [6, 6, 1]].forEach(([i, j, b]) => { const u = (i + .5) * W / 8, v = (j + .5) * W / 8; x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.arc(u + 2, v + 3, W / 19, 0, 7); x.fill(); x.fillStyle = b ? '#17181c' : '#fbfaf6'; x.beginPath(); x.arc(u, v, W / 19, 0, 7); x.fill(); }); });
   // the glacier wall's strata: bands of blue ice with bubbles
-  const strataTex = (gold, silver) => K.decal('irstrata' + (gold ? 'g' : silver ? 's' : ''), 256, 256, (x, W) => {
-    const cols = gold ? ['#f6d27a', '#e8b440', '#fff0c0', '#d8a030'] : silver ? ['#eef4fa', '#cfdcea', '#ffffff', '#b8c8da'] : ['#d8f0fb', '#9fd2ee', '#c4e6f7', '#7ab8e0'];
-    let y = 0, i = 0; while (y < W) { const h = 18 + ((i * 37) % 28); x.fillStyle = cols[i % 4]; x.fillRect(0, y, W, h); y += h; i++; }
+  const strataTex = (gold, silver) => K.decal('irstrata2' + (gold ? 'g' : silver ? 's' : ''), 256, 256, (x, W) => {
+    // (2026-12-09 glacier: wavy, uneven bands of old blue ice, darker crevasses running down, bubbles — not ruled stripes)
+    const cols = gold ? ['#f6d27a', '#e8b440', '#fff0c0', '#d8a030'] : silver ? ['#eef4fa', '#cfdcea', '#ffffff', '#b8c8da'] : ['#d8f0fb', '#86c4e8', '#bfe4f6', '#5fa8d8'];
+    let q = 777; const rn = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    x.fillStyle = cols[0]; x.fillRect(0, 0, W, W);
+    let y = -10, i = 0; while (y < W + 20) { const h = 14 + rn() * 30, a = 3 + rn() * 7, f = .02 + rn() * .03, ph = rn() * 9; x.fillStyle = cols[i % 4]; x.beginPath(); x.moveTo(0, W + 40);
+      for (let u = 0; u <= W; u += 8) x.lineTo(u, y + Math.sin(u * f + ph) * a + Math.sin(u * f * 2.7 + ph) * a * .4); x.lineTo(W, W + 40); x.closePath(); x.fill(); y += h; i++; }
+    if (!gold && !silver) { x.strokeStyle = 'rgba(30,90,150,.35)'; for (let k = 0; k < 6; k++) { let u = rn() * W, v = rn() * W * .4; x.lineWidth = 1 + rn() * 2.5; x.beginPath(); x.moveTo(u, v); for (let j = 0; j < 6; j++) { u += (rn() - .5) * 14; v += 12 + rn() * 18; x.lineTo(u, v); } x.stroke(); } }
     x.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 40; k++) { x.beginPath(); x.arc((k * 71) % W, (k * 131) % W, 1.5 + (k % 3), 0, 7); x.fill(); } });
   // SSR / UR: the halo's ornaments are gold discs, each half black (a reversi stone mid-flip)
   const MOTIF = (g, gm, p, a, i) => { const d = new T.Group(); put(d, cyl(.16, .16, .05, gm, 24), [0, 0, 0]); put(d, cyl(.165, .165, .02, fixed(i % 2 ? BLACK : WHITE, { rough: .3 }), 24), [0, .035, 0]); d.position.set(p[0], p[1], p[2] + .04); d.rotation.set(Math.PI / 2, 0, a); d.traverse(q => { if (q.isMesh) q.castShadow = false; }); g.add(d); };
@@ -57,6 +62,14 @@
   // SSR / UR: a mother-of-pearl band set with gems round a round face (radius r at p, facing +z)
   const gemBand = (g, p, r, n = 14) => { put(g, tor(r, .07, nacreM()), p); put(g, tor(r + .075, .015, GOLDM()), p); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; blob(g, gemM([0x2f86c8, 0xe0463c, 0x46c8a0][i % 3]), [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, p[2] + .06], .045); } };
   const feet = (g, col, x = .3, y = .07, z = .16) => [-1, 1].forEach(s => blob(g, pl(col), [s * x, y, z], [.17, .08, .2]));
+  // glacier pieces (2026-12-09 user 「アトラモ：もうちょっと氷河とかそういう要素を取り入れたい」 for ティーホー・マスクマ・カベイウチ):
+  // a faceted floe of glacier ice with a snow crust to stand on, a row of icicles, a cluster of ice crystals, a snow cap
+  const SNOW = () => pl(0xfbfdff, { rough: .95 });
+  const floe = (g, r, y = .02, gold) => { const o = mesh(new T.DodecahedronGeometry(1, 0), gold ? goldM() : ICE(0x9fd6f2, { rough: .12 })); o.scale.set(r, .16, r * .8); o.position.set(0, y - .06, .05); o.rotation.y = .4; g.add(o);
+    const cr = mesh(new T.DodecahedronGeometry(1, 1), SNOW()); cr.scale.set(r * .88, .05, r * .7); cr.position.set(0, y + .06, .05); cr.rotation.y = 1.1; noShadow(cr); g.add(cr); return o; };
+  const icicles = (g, x0, x1, y, z, n, m) => { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : .5, h = .09 + ((i * 7) % 5) * .035; put(g, cone(.026 + ((i * 3) % 2) * .01, h, m || ICE(0xd8f2ff, { rough: .1 }), 6), [x0 + (x1 - x0) * t, y - h / 2, z], [Math.PI, 0, 0]); } };
+  const crystals = (g, p, s, m) => { [[0, 1, 0, 0], [-.42, .7, .1, .5], [.4, .62, -.08, -.55], [.12, .5, .3, -.2]].forEach(([x, h, z, a], i) => { const o = mesh(new T.OctahedronGeometry(1, 0), m || ICE(i % 2 ? 0xbfeafc : 0x8fd0f0, { rough: .08 })); o.scale.set(.1 * s, .32 * h * s, .1 * s); o.position.set(p[0] + x * .22 * s, p[1] + .3 * h * s, p[2] + z * .22 * s); o.rotation.z = a; o.rotation.y = i; g.add(o); }); };
+  const snowCap = (g, p, sc) => { const o = blob(g, SNOW(), p, sc); noShadow(o); return o; };
   function body(sp, tier) {
     const m = sp.m, k = m.body;
     if (k !== 'seal') return bossBody(sp, tier);
@@ -147,12 +160,16 @@
       // the red circle, the tee) to its tummy in both wings like a big round badge. 2026-12-09 user 「もっと可愛い方面で」: a plump
       // egg of soft feathers with a big pale face instead of the stiff target-shield. R: a brass rim and a little brush,
       // SR: a lacquered rim and the judge's mortarboard, SSR / UR: gold feathers and a gem-set badge
-      const fw = L ? goldM() : pl(R2 ? 0xa8805a : 0xc89a6e, { rough: .95 }), cr = pl(0xfaf0de, { rough: .95 });
+      // glacier (2026-12-09): a snowy owl (white with soft blue-grey bars) standing on a floe, ice crystals at its side, frost on the tufts
+      const fw = L ? goldM() : pl(R2 ? 0xc6dcee : 0xe4ecf4, { rough: .95 }), cr = pl(0xffffff, { rough: .95 });
       blob(g, fw, [0, 1.0, 0], [.8, .9, .74]);
       blob(g, cr, [0, .78, .28], [.58, .58, .48]);
+      if (!L) [[-.62, 1.1, .36], [.64, 1.04, .34], [-.74, .78, .24], [.76, .72, .22], [-.5, 1.56, .36], [.52, 1.58, .34], [-.8, 1.3, -.02], [.8, 1.26, 0], [-.3, 1.78, .2], [.32, 1.8, .2], [-.66, .5, .34], [.68, .46, .32]].forEach(([x, y, z], i) => { const d = V3(x / .8, (y - 1) / .9, z / .74).normalize(), p = V3(d.x * .8, 1 + d.y * .9, d.z * .74), n = V3(d.x / .8, d.y / .9, d.z / .74).normalize(); const o = blob(g, pl(R2 ? 0x56769a : 0x8aa2bc, { rough: .95 }), [p.x, p.y, p.z], [.085, .03, .012]); o.position.addScaledVector(n, -.004); o.lookAt(o.position.clone().add(n)); o.rotateZ(i % 2 ? .25 : -.25); noShadow(o); });
+      floe(g, .9, .02, L);
+      crystals(g, [.84, .06, .2], 1.5);
       const fc = V3(0, 1.34, .36), FR = [.54, .38, .36];
       blob(g, cr, [fc.x, fc.y, fc.z], FR);
-      [-1, 1].forEach(s => { const tf = blob(g, fw, [s * .44, 1.8, .02], [.13, .22, .1]); tf.rotation.z = -s * .5; });
+      [-1, 1].forEach(s => { const tf = blob(g, fw, [s * .44, 1.8, .02], [.13, .22, .1]); tf.rotation.z = -s * .5; const ic = mesh(new T.OctahedronGeometry(1, 0), ICE(0xbfeafc, { rough: .08 })); ic.scale.set(.05, .11, .05); ic.position.set(s * .53, 2.0, .02); ic.rotation.z = -s * .5; g.add(ic); });
       put(g, cone(.075, .18, fixed(0xf0a830, { rough: .4 }), 12), [0, 1.2, .74], [Math.PI / 2 + .5, 0, 0]);
       const rm = L ? goldM() : R2 ? LAC(0x1f3f7a) : R1 ? BRASS() : fixed(0xdfe8f2, { rough: .4 });
       const hb = new T.Group(); put(hb, cyl(.46, .46, .08, rm, 48), [0, 0, 0], [Math.PI / 2, 0, 0]);
@@ -160,10 +177,10 @@
       if (L) gemBand(hb, [0, 0, .045], .46, 12);
       hb.position.set(0, .7, .74); hb.rotation.x = -.14; g.add(hb);
       [-1, 1].forEach(s => { const w = blob(g, fw, [s * .62, .8, .46], [.17, .34, .2]); w.rotation.set(.2, 0, s * .55); });
-      feet(g, 0xf0a830, .26, .06, .24);
+      feet(g, 0x6a6e76, .26, .1, .24);
       const fs = ell(fc, FR);
       eyes = face(g, fs, { er: .12, gap: .2, v: .03, mouth: 'none', by: .07, bx: .09 });
-      if (R2) hatOn(g, 'mortar', [L ? 0xe2a62a : 0x1d2133, 0xe0463c], L, [0, 1.86, 0], .74);
+      if (R2) hatOn(g, 'mortar', [L ? 0xe2a62a : 0x1d2133, 0xe0463c], L, [0, 1.9, 0], .74);
       if (R1) { held = new T.Group(); put(held, cyl(.025, .025, .8, fixed(0x6a4a30), 8), [0, .4, 0]); K.sq(held, pl(R2 ? 0x1f3f7a : 0xd8333a, { rough: .95 }), [0, .02, 0], [.3, .1, .12], .4); held.position.set(-1.0, .3, .3); held.rotation.z = .3; }
       head = [1.2, .8, .1]; top = [0, 2.1, 0, 0];
     } else if (k === 'board') {
@@ -181,10 +198,15 @@
       blob(g, fur, [hc.x, hc.y, hc.z], HR);
       [-1, 1].forEach(s => { blob(g, fur, [s * .42, 2.14, 0], [.16, .15, .11]); blob(g, pink, [s * .42, 2.14, .07], [.08, .08, .04]); });
       blob(g, pl(0xf2ece2, { rough: .95 }), [0, 1.6, .5], [.22, .15, .12]); blob(g, fixed(0x26262e, { rough: .35 }), [0, 1.67, .6], [.08, .055, .045]);
-      [-1, 1].forEach(s => { blob(g, fur, [s * .76, .98, .26], [.17, .22, .18]); blob(g, fur, [s * .42, .1, .3], [.2, .1, .22]); blob(g, pink, [s * .42, .1, .5], [.08, .05, .03]); });
+      [-1, 1].forEach(s => { blob(g, fur, [s * .76, .98, .26], [.17, .22, .18]); blob(g, fur, [s * .42, .14, .3], [.2, .1, .22]); blob(g, pink, [s * .42, .14, .5], [.08, .05, .03]); });
       const fs = ell(hc, HR);
       eyes = face(g, fs, { er: .1, gap: .2, v: .1, mouth: 'none', by: .1, bx: .1 });
       if (R1) hatOn(g, 'ushanka', [L ? 0xe2a62a : R2 ? 0x2f6fa8 : 0x8a6a4a, 0xf6f4ee], L, [0, 2.18, 0], .72);
+      // glacier (2026-12-09): snow drifted on the slab's shoulders, icicles under its top edge, a floe underfoot, crystals beside
+      [-1, 1].forEach(s => { snowCap(g, [s * .5, 1.4, .02], [.3, .07, .4]); icicles(g, s * .44, s * .7, 1.36, .39, 3); });
+      snowCap(g, [.06, 2.2, .06], [.26, .06, .22]);
+      floe(g, 1.0, .02, L);
+      crystals(g, [-.92, .06, .12], 1.15);
       head = [1.3, .8, .1]; top = [0, 2.4, 0, 0];
     } else if (k === 'moat') {
       // (ホリッカク) the moat's water round the board, made a narwhal: a glossy deep-blue body with the moat's ripples, drift ice
@@ -216,8 +238,15 @@
       K.sq(g, L ? goldM() : R2 ? SILVER() : ICE(0xa8dcf4), [0, .66, 0], [1.6, 1.2, .8], .14);
       const st = noShadow(mesh(new T.PlaneGeometry(1.46, 1.08), strataTex(L, R2 && !L))); st.position.set(0, .66, .402); g.add(st);
       K.sq(g, pl(0xfbfdff, { rough: .95 }), [0, 1.28, 0], [1.68, .12, .86], .3);
+      // glacier (2026-12-09): a lumpy snow cornice with icicles over the front, ice spires behind, faceted blocks calved at the foot,
+      // the dark water with drift ice
+      [[-.62, .12], [-.3, .1], [.3, .1], [.64, .13]].forEach(([x, h]) => snowCap(g, [x, 1.34, .3], [.2, h, .16]));
+      icicles(g, -.74, -.3, 1.24, .44, 4); icicles(g, .3, .74, 1.24, .44, 4);
+      if (!R2) [[-.62, .34, -.2, .2], [.66, .28, -.25, -.2], [-.3, .22, -.32, .1]].forEach(([x, h, z, a]) => { const o = mesh(new T.OctahedronGeometry(1, 0), ICE(0x8fd0f0, { rough: .1 })); o.scale.set(.14, h, .12); o.position.set(x, 1.34 + h * .7, z); o.rotation.z = a; g.add(o); });
       if (R2) [-1, 1].forEach(s => K.sq(g, L ? goldM() : SILVER(), [s * .66, 1.42, 0], [.26, .2, .78], .2));
-      put(g, cyl(.3, .3, .04, fixed(0x0c2440, { sheen: 0x6ab4e0, sheenK: .5, rough: .1 }), 32), [.62, .03, .66]);
+      [[-.86, .14, .3, .2], [-.72, .1, .5, .14], [.86, .16, .1, .18]].forEach(([x, y, z, r], i) => { const o = mesh(new T.DodecahedronGeometry(r, 0), ICE(i % 2 ? 0xbfeafc : 0x9fd6f2, { rough: .1 })); o.position.set(x, y, z); o.rotation.set(i, i * 2, 0); g.add(o); });
+      { const wg = new T.CircleGeometry(1, 20); const pa = wg.attributes.position; for (let i = 1; i < pa.count; i++) { const f = 1 + .07 * Math.sin(i * 1.3) + .04 * Math.cos(i * 2.9); pa.setXY(i, pa.getX(i) * f, pa.getY(i) * f); } wg.rotateX(-Math.PI / 2); const w = mesh(wg, fixed(0x14537e, { sheen: 0x9fe3ff, sheenK: .6, rough: .05 })); w.scale.set(.4, 1, .3); w.position.set(.56, .02, .72); noShadow(w); g.add(w); }
+      [[.46, .74, .08], [.7, .64, .06]].forEach(([x, z, r]) => { const o = mesh(new T.DodecahedronGeometry(r, 0), ICE(0xe6f7ff, { rough: .2 })); o.scale.y = .45; o.position.set(x, .05, z); o.rotation.y = x * 5; g.add(o); });
       const sk = pl(0xbf8a68, { rough: .9 }), lt = pl(0xe2b896, { rough: .9 });
       const hc = V3(0, 1.72, .08), HR = [.6, .5, .5];
       blob(g, sk, [hc.x, hc.y, hc.z], HR);
