@@ -67,8 +67,25 @@ const T = {
   id: { badge: 'Penempatan {k}/{n}', note: 'Penempatan: {m} permainan lagi menentukan peringkatmu (mulai melawan AI yang lebih lemah; jika menang, berikutnya lebih kuat).', askT: 'Cara menentukan peringkat', askB: 'Permainan berperingkat kini punya permainan penempatan: 3 permainan pertama dimulai melawan AI yang lebih lemah dan lawan disesuaikan dengan hasilmu untuk menghitung peringkat.', askQ: 'Pertahankan peringkat saat ini (R {r}), atau hitung ulang dengan permainan penempatan?', keep: 'Pertahankan peringkat saat ini', redo: 'Hitung ulang (3 permainan penempatan)', askN: 'Pertanyaan ini hanya muncul sekali.', res: 'Penempatan {k}/{n} selesai · R sementara {r}', up: 'Berikutnya: lawan sedikit lebih kuat', down: 'Berikutnya: lawan sedikit lebih lemah', same: 'Berikutnya: lawan setara', revT: 'Peringkatmu sudah ditetapkan!', revS: 'Penempatan: {w}M {l}K {d}S', prev: 'Peringkat sebelumnya R {o}', ok: 'OK', revN: 'Mulai sekarang menang dan kalah mengubah peringkatmu (lebih besar di awal).' },
   tr: { badge: 'Yerleştirme {k}/{n}', note: 'Yerleştirme: {m} oyun daha puanını belirleyecek (daha zayıf bir yapay zekâyla başlarsın; kazanırsan sonraki daha güçlü olur).', askT: 'Puanın nasıl belirlenir', askB: 'Puanlı oyunlarda artık yerleştirme oyunları var: ilk 3 oyun daha zayıf bir yapay zekâyla başlar ve puanını hesaplamak için rakip sonuçlarına göre ayarlanır.', askQ: 'Mevcut puanını (R {r}) korumak mı, yoksa yerleştirme oyunlarıyla yeniden hesaplamak mı istersin?', keep: 'Mevcut puanımı koru', redo: 'Yeniden hesapla (3 yerleştirme oyunu)', askN: 'Bu soru yalnızca bir kez sorulur.', res: 'Yerleştirme {k}/{n} tamam · geçici R {r}', up: 'Sıradaki: biraz daha güçlü bir rakip', down: 'Sıradaki: biraz daha zayıf bir rakip', same: 'Sıradaki: benzer bir rakip', revT: 'Puanın belirlendi!', revS: 'Yerleştirme: {w}G {l}M {d}B', prev: 'Önceki puan R {o}', ok: 'Tamam', revN: 'Bundan sonra galibiyet ve yenilgiler puanını değiştirir (başta daha fazla).' },
 };
+// reset (2026-12-09 ユーザー「レート戦：全てのゲームでリセットがあるといいかも（vs AI戦で）」)
+const TR = {
+  "ja": { rsBtn: "レートをリセット", rsT: "レートをリセットしますか？", rsB: "今のレート R {r}（{n}局）とレート戦の履歴を消して、最初からやり直します。最初の3戦は予備選で、レートを改めて算出します。", rsB2: "今のレート R {r}（{n}局）とレート戦の履歴を消して、最初からやり直します。", rsN: "元に戻せません。獲得済みの実績はそのまま残ります。", rsYes: "リセットする", rsNo: "やめる", rsLive: "レート戦の対局中はリセットできません。対局が終わってからもう一度お試しください。", rsOk: "OK", rsDone: "レートをリセットしました" },
+  "en": { rsBtn: "Reset rating", rsT: "Reset your rating?", rsB: "Your current rating R {r} ({n} games) and your rated history will be cleared and you start over. The first 3 games are placement games that calculate your rating again.", rsB2: "Your current rating R {r} ({n} games) and your rated history will be cleared and you start over.", rsN: "This cannot be undone. Achievements you have earned are kept.", rsYes: "Reset", rsNo: "Cancel", rsLive: "You can't reset during a rated game. Try again once the game is over.", rsOk: "OK", rsDone: "Your rating has been reset" },
+  "zh": { rsBtn: "重置等级分", rsT: "要重置等级分吗？", rsB: "将清除当前等级分 R {r}（{n}局）和等级分对局记录，从头开始。前3局为定级赛，会重新计算你的等级分。", rsB2: "将清除当前等级分 R {r}（{n}局）和等级分对局记录，从头开始。", rsN: "此操作无法撤销。已获得的成就会保留。", rsYes: "重置", rsNo: "取消", rsLive: "等级分对局进行中无法重置。请在对局结束后再试。", rsOk: "好的", rsDone: "等级分已重置" },
+  "ko": { rsBtn: "레이팅 초기화", rsT: "레이팅을 초기화할까요?", rsB: "현재 레이팅 R {r}({n}국)와 레이팅전 기록을 지우고 처음부터 다시 시작합니다. 처음 3국은 배치전으로 레이팅을 다시 산출합니다.", rsB2: "현재 레이팅 R {r}({n}국)와 레이팅전 기록을 지우고 처음부터 다시 시작합니다.", rsN: "되돌릴 수 없습니다. 이미 획득한 업적은 그대로 남습니다.", rsYes: "초기화", rsNo: "취소", rsLive: "레이팅전 대국 중에는 초기화할 수 없습니다. 대국이 끝난 뒤 다시 시도해 주세요.", rsOk: "확인", rsDone: "레이팅을 초기화했습니다" },
+  "es": { rsBtn: "Reiniciar puntuación", rsT: "¿Reiniciar tu puntuación?", rsB: "Se borrarán tu puntuación actual R {r} ({n} partidas) y tu historial puntuado, y empezarás de cero. Las 3 primeras partidas son de clasificación y vuelven a calcular tu puntuación.", rsB2: "Se borrarán tu puntuación actual R {r} ({n} partidas) y tu historial puntuado, y empezarás de cero.", rsN: "No se puede deshacer. Los logros conseguidos se conservan.", rsYes: "Reiniciar", rsNo: "Cancelar", rsLive: "No puedes reiniciar durante una partida puntuada. Inténtalo cuando termine.", rsOk: "OK", rsDone: "Puntuación reiniciada" },
+  "fr": { rsBtn: "Réinitialiser le classement", rsT: "Réinitialiser votre classement ?", rsB: "Votre classement actuel R {r} ({n} parties) et votre historique classé seront effacés, et vous repartirez de zéro. Les 3 premières parties sont des parties de placement qui recalculent votre classement.", rsB2: "Votre classement actuel R {r} ({n} parties) et votre historique classé seront effacés, et vous repartirez de zéro.", rsN: "C’est définitif. Les succès déjà obtenus sont conservés.", rsYes: "Réinitialiser", rsNo: "Annuler", rsLive: "Impossible de réinitialiser pendant une partie classée. Réessayez une fois la partie terminée.", rsOk: "OK", rsDone: "Classement réinitialisé" },
+  "pt": { rsBtn: "Redefinir rating", rsT: "Redefinir seu rating?", rsB: "Seu rating atual R {r} ({n} partidas) e o histórico ranqueado serão apagados e você recomeçará do zero. As 3 primeiras partidas são de classificação e calculam seu rating de novo.", rsB2: "Seu rating atual R {r} ({n} partidas) e o histórico ranqueado serão apagados e você recomeçará do zero.", rsN: "Não dá para desfazer. As conquistas obtidas são mantidas.", rsYes: "Redefinir", rsNo: "Cancelar", rsLive: "Não é possível redefinir durante uma partida ranqueada. Tente de novo quando ela terminar.", rsOk: "OK", rsDone: "Rating redefinido" },
+  "de": { rsBtn: "Wertung zurücksetzen", rsT: "Wertung zurücksetzen?", rsB: "Deine aktuelle Wertung R {r} ({n} Partien) und dein gewerteter Verlauf werden gelöscht, und du fängst von vorn an. Die ersten 3 Partien sind Einstufungspartien, die deine Wertung neu berechnen.", rsB2: "Deine aktuelle Wertung R {r} ({n} Partien) und dein gewerteter Verlauf werden gelöscht, und du fängst von vorn an.", rsN: "Das lässt sich nicht rückgängig machen. Erreichte Erfolge bleiben erhalten.", rsYes: "Zurücksetzen", rsNo: "Abbrechen", rsLive: "Während einer gewerteten Partie ist das Zurücksetzen nicht möglich. Versuche es nach der Partie erneut.", rsOk: "OK", rsDone: "Wertung zurückgesetzt" },
+  "hi": { rsBtn: "रेटिंग रीसेट करें", rsT: "अपनी रेटिंग रीसेट करें?", rsB: "आपकी मौजूदा रेटिंग R {r} ({n} खेल) और रेटेड इतिहास मिट जाएगा, और आप शुरू से शुरू करेंगे। पहले 3 खेल प्लेसमेंट होंगे, जो आपकी रेटिंग फिर से तय करेंगे।", rsB2: "आपकी मौजूदा रेटिंग R {r} ({n} खेल) और रेटेड इतिहास मिट जाएगा, और आप शुरू से शुरू करेंगे।", rsN: "इसे वापस नहीं लाया जा सकता। हासिल की गई उपलब्धियाँ बनी रहेंगी।", rsYes: "रीसेट करें", rsNo: "रद्द करें", rsLive: "रेटेड खेल के दौरान रीसेट नहीं किया जा सकता। खेल खत्म होने के बाद फिर कोशिश करें।", rsOk: "ठीक है", rsDone: "रेटिंग रीसेट हो गई" },
+  "ar": { rsBtn: "إعادة ضبط التصنيف", rsT: "إعادة ضبط تصنيفك؟", rsB: "سيُمسح تصنيفك الحالي R {r} ({n} مباراة) وسجل المباريات المصنّفة، وتبدأ من جديد. أول 3 مباريات لتحديد المستوى وتعيد حساب تصنيفك.", rsB2: "سيُمسح تصنيفك الحالي R {r} ({n} مباراة) وسجل المباريات المصنّفة، وتبدأ من جديد.", rsN: "لا يمكن التراجع. تبقى الإنجازات التي حصلت عليها.", rsYes: "إعادة الضبط", rsNo: "إلغاء", rsLive: "لا يمكن إعادة الضبط أثناء مباراة مصنّفة. حاول مجددًا بعد انتهائها.", rsOk: "حسنًا", rsDone: "تمت إعادة ضبط التصنيف" },
+  "ru": { rsBtn: "Сбросить рейтинг", rsT: "Сбросить рейтинг?", rsB: "Текущий рейтинг R {r} (партий: {n}) и история рейтинговых партий будут удалены, и вы начнёте заново. Первые 3 партии — квалификация, она заново определит ваш рейтинг.", rsB2: "Текущий рейтинг R {r} (партий: {n}) и история рейтинговых партий будут удалены, и вы начнёте заново.", rsN: "Это нельзя отменить. Полученные достижения сохранятся.", rsYes: "Сбросить", rsNo: "Отмена", rsLive: "Во время рейтинговой партии сбросить нельзя. Попробуйте после её окончания.", rsOk: "OK", rsDone: "Рейтинг сброшен" },
+  "zh-TW": { rsBtn: "重設積分", rsT: "要重設積分嗎？", rsB: "將清除目前的積分 R {r}（{n} 局）與積分戰紀錄，從頭開始。前 3 局為定級賽，會重新計算你的積分。", rsB2: "將清除目前的積分 R {r}（{n} 局）與積分戰紀錄，從頭開始。", rsN: "此操作無法復原。已獲得的成就會保留。", rsYes: "重設", rsNo: "取消", rsLive: "積分戰對局進行中無法重設。請在對局結束後再試。", rsOk: "好", rsDone: "積分已重設" },
+  "id": { rsBtn: "Atur ulang peringkat", rsT: "Atur ulang peringkatmu?", rsB: "Peringkatmu saat ini R {r} ({n} permainan) dan riwayat berperingkat akan dihapus, lalu kamu mulai dari awal. 3 permainan pertama adalah penempatan yang menghitung ulang peringkatmu.", rsB2: "Peringkatmu saat ini R {r} ({n} permainan) dan riwayat berperingkat akan dihapus, lalu kamu mulai dari awal.", rsN: "Ini tidak bisa dibatalkan. Pencapaian yang sudah didapat tetap ada.", rsYes: "Atur ulang", rsNo: "Batal", rsLive: "Tidak bisa mengatur ulang saat permainan berperingkat berlangsung. Coba lagi setelah selesai.", rsOk: "OK", rsDone: "Peringkat sudah diatur ulang" },
+  "tr": { rsBtn: "Puanı sıfırla", rsT: "Puanın sıfırlansın mı?", rsB: "Mevcut puanın R {r} ({n} oyun) ve puanlı oyun geçmişin silinecek, baştan başlayacaksın. İlk 3 oyun yerleştirme oyunudur ve puanını yeniden hesaplar.", rsB2: "Mevcut puanın R {r} ({n} oyun) ve puanlı oyun geçmişin silinecek, baştan başlayacaksın.", rsN: "Bu geri alınamaz. Kazandığın başarımlar korunur.", rsYes: "Sıfırla", rsNo: "İptal", rsLive: "Puanlı bir oyun sürerken sıfırlanamaz. Oyun bitince tekrar dene.", rsOk: "Tamam", rsDone: "Puan sıfırlandı" },
+};
 let langFn = () => (s => /^zh-(tw|hk|mo|hant)/i.test(s) ? 'zh-TW' : s.slice(0, 2).toLowerCase())(document.documentElement.lang || 'ja');
-function t(k, v) { const L = T[langFn()] || T.en; let s = L[k] != null ? L[k] : T.en[k]; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
+function t(k, v) { const lg = langFn(), L = Object.assign({}, TR[lg] || TR.en, T[lg] || T.en); let s = L[k] != null ? L[k] : (T.en[k] != null ? T.en[k] : TR.en[k]); if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---- state
@@ -131,6 +148,13 @@ const CSS = `.pl-ov{position:fixed;inset:0;z-index:10000;display:flex;align-item
 .pl-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .pl-btns button{padding:11px 14px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.18));background:rgba(255,255,255,.05);color:var(--text,#eee);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
 .pl-btns button.pri{border:0;background:linear-gradient(180deg,#e6c879,#b08f48);color:#1b150a}
+.pl-btns button.dng{border:0;background:linear-gradient(180deg,#ff7a6a,#d9483a);color:#fff}
+.pl-btns.pl-row{flex-direction:row-reverse}.pl-btns.pl-row button{flex:1}
+.pl-rs{display:flex;justify-content:flex-end;margin-top:10px}
+.pl-rs button{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:transparent;color:color-mix(in srgb,currentColor 72%,transparent);font:inherit;font-size:12px;font-weight:600;line-height:1.5;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.pl-rs button:hover{color:#e0584a;border-color:rgba(224,88,74,.55);background:rgba(224,88,74,.08)}
+.pl-rs button svg{width:12px;height:12px;flex:none}
+.pl-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10001;padding:9px 16px;border-radius:999px;background:rgba(20,20,26,.92);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:plFade .2s ease;pointer-events:none}
 .pl-rev{text-align:center}
 .pl-big{font-family:'JetBrains Mono',monospace;font-size:46px;font-weight:700;color:var(--accent,#e6c879);margin:6px 0 2px;animation:plPop .5s cubic-bezier(.2,1.6,.4,1)}
 .pl-rank{font-size:15px;font-weight:600;margin-bottom:8px}
@@ -139,7 +163,7 @@ const CSS = `.pl-ov{position:fixed;inset:0;z-index:10000;display:flex;align-item
 .pl-dots{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
 .pl-dots i{width:9px;height:9px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.3))}
 .pl-dots i.w{background:#6fd3a0;border-color:#6fd3a0}.pl-dots i.l{background:#ff8b7d;border-color:#ff8b7d}.pl-dots i.d{background:#f2c060;border-color:#f2c060}
-html[lang=ar] :is(.pl-box,.pl-note){direction:rtl;text-align:right}html[lang=ar] .pl-rev{text-align:center}`;
+html[lang=ar] :is(.pl-box,.pl-note){direction:rtl;text-align:right}html[lang=ar] .pl-rs{justify-content:flex-start}html[lang=ar] .pl-rev{text-align:center}`;
 let cssDone = false;
 function css() { if (cssDone) return; cssDone = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 function modal(html, bind) {
@@ -184,5 +208,57 @@ function reveal(S, rank, delay) {
   (ov, close) => { ov.querySelector('button').onclick = close; ov.onclick = e => { if (e.target === ov) close(); }; }), delay == null ? 1600 : delay);
 }
 
-window.Placement = { N, on, needAsk, begin, ensure, estimate, pick, record, gate, badge, note, resHtml, reveal, t, setLang(f) { if (typeof f === 'function') langFn = f; } };
+
+// ---- reset (2026-12-09): a button for the rated card of every game against the AI. o = { key, start } (a record in localStorage under
+// key, rating start) or { get(), set(S) } (a record kept inside the game's own save — gbmj), and optionally html() (the card again: the
+// .rt-card in it replaces the old one), after() (the game re-renders itself instead), live() (a rated game in progress → refused).
+// The fresh record carries rs (the time of the reset), so the account sync (shared/atlas-account.js) does not bring the old games back;
+// placement then starts again (n = 0). The achievements keep their high-water marks (shared/atlas.js).
+const REG = {};
+let rsSeq = 0;
+function readRec(o) { if (o.get) return o.get(); try { return JSON.parse(localStorage.getItem(o.key) || 'null'); } catch (e) { return null; } }
+function resettable(S) { return !!S && ((S.n || 0) > 0 || (Array.isArray(S.hist) && S.hist.length > 0) || played(S) > 0); }
+function fresh(start) { return { r: start, n: 0, w: 0, l: 0, d: 0, hist: [], rs: Date.now() }; }
+const RS_ICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function resetBtn(o) {
+  css(); const S = readRec(o); if (!resettable(S) || (o.live && o.live())) return '';   // (not while a rated game is being played: the side cards of domino / liar's dice)
+  const id = 'r' + (++rsSeq); REG[id] = o;
+  return `<div class="pl-rs"><button type="button" data-pl-rs="${id}">${RS_ICO}${esc(t('rsBtn'))}</button></div>`;
+}
+function toast(msg) { css(); const el = document.createElement('div'); el.className = 'pl-toast'; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
+// ask, then reset; done(S) after the reset (the fresh record)
+function ask(o, done) {
+  if (o.live && o.live()) {
+    modal(`<h3>${esc(t('rsT'))}</h3><p>${esc(t('rsLive'))}</p><div class="pl-btns"><button type="button" class="pri">${esc(t('rsOk'))}</button></div>`,
+      (ov, close) => { ov.querySelector('button').onclick = close; ov.onclick = e => { if (e.target === ov) close(); }; });
+    return;
+  }
+  const S = readRec(o) || {};
+  modal(`<h3>${esc(t('rsT'))}</h3><p>${esc(t(o.noPl ? 'rsB2' : 'rsB', { r: S.r != null ? S.r : '—', n: S.n || 0 }))}</p><p class="pl-q">${esc(t('rsN'))}</p>
+    <div class="pl-btns pl-row"><button type="button" class="dng" data-a="y">${esc(t('rsYes'))}</button><button type="button" data-a="n">${esc(t('rsNo'))}</button></div>`,
+  (ov, close) => {
+    ov.onclick = e => { if (e.target === ov) close(); };
+    ov.querySelectorAll('button').forEach(b => b.onclick = () => {
+      close(); if (b.dataset.a !== 'y') return;
+      if (o.live && o.live()) return;
+      const N0 = fresh(o.start != null ? o.start : 1000);
+      if (o.set) o.set(N0); else try { localStorage.setItem(o.key, JSON.stringify(N0)); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('placement-reset', { detail: { key: o.key || '' } })); } catch (e) {}
+      toast(t('rsDone')); if (done) done(N0);
+    });
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-pl-rs]'); if (!b) return;
+  const o = REG[b.dataset.plRs]; if (!o) return;
+  e.preventDefault(); e.stopPropagation();
+  ask(o, () => {
+    if (o.after) { o.after(); return; }
+    const card = b.closest('.rt-card, .ng-card');
+    if (card && o.html) { const tmp = document.createElement('div'); tmp.innerHTML = o.html(); const nc = tmp.querySelector('.rt-card, .ng-card'); if (nc) { card.replaceWith(nc); return; } }
+    const w = b.closest('.pl-rs'); if (w) w.remove();
+  });
+});
+
+window.Placement = { N, on, needAsk, begin, ensure, estimate, pick, record, gate, badge, note, resHtml, reveal, t, resetBtn, ask, resettable, fresh, setLang(f) { if (typeof f === 'function') langFn = f; } };
 })();

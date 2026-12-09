@@ -179,8 +179,8 @@ function newGameDialog(rated) {
     box.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
     const G1 = box.querySelector('[data-pane=game]');
     if (rated) {
-      const pl = window.Placement && Placement.on(R);
-      G1.innerHTML = `<div class="ng-card"><b class="big">R ${R.r}</b>${pl ? Placement.badge(R) + Placement.note(R) : ''}<p>${esc(t('ratedNote'))}</p></div>
+      const R = DB.rate, pl = window.Placement && Placement.on(R);   // (read again: the reset below replaces DB.rate)
+      G1.innerHTML = `<div class="ng-card"><b class="big">R ${R.r}</b>${pl ? Placement.badge(R) + Placement.note(R) : ''}<p>${esc(t('ratedNote'))}</p>${window.Placement ? Placement.resetBtn({ get: () => DB.rate, set: S => { DB.rate = S; save(); }, start: 1000, after: () => { paint(); renderHome(); }, live: () => { try { const x = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); return !!(x && x.mode === 'rated'); } catch (e) { return false; } } }) : ''}</div>
         <div class="ng-card"><span class="lab">${esc(t('length'))}</span><div class="seg"><button class="on">${esc(t('hands', { n: 8 }))}</button></div><p class="dim">${esc(t('ratedFixed'))}</p></div>`;
     } else {
       G1.innerHTML = `<div class="ng-card"><span class="lab">${esc(t('opp'))}</span>
@@ -205,7 +205,7 @@ function newGameDialog(rated) {
   box.querySelector('[data-go]').onclick = () => {
     if (!rated) { DB.set.lv = lv; DB.set.len = len; DB.set.tianjin = tj; save(); }
     closeModal();
-    if (rated && window.Placement && Placement.needAsk(R)) Placement.gate(R, save, () => startMatch({ rated: true }));
+    if (rated && window.Placement && Placement.needAsk(DB.rate)) Placement.gate(DB.rate, save, () => startMatch({ rated: true }));
     else startMatch({ rated });
   };
   paint();

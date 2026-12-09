@@ -44,7 +44,7 @@ function statsHtml() {
   html += `<div class="rt-n">${S.n ? e(t('rt.rec', { n: S.n, w: S.w, l: S.l })) : e(t('rt.none'))}</div>`;
   if (window.Placement) html += Placement.note(S);
   if (h.length) html += `<div class="rt-h">` + h.map(x => `<span class="${x.s ? 'w' : 'l'}">${sgn(x.d)}</span>`).join('') + `</div>`;
-  return html + `<p class="rt-desc">${e(t('rt.desc'))}</p></div>`;
+  return html + `<p class="rt-desc">${e(t('rt.desc'))}</p>` + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: statsHtml, live }) : '') + '</div>';   // (レートのリセット 2026-12-09)
 }
 function live() { return !!(G && G.rated && !G.state.over && !SP); }
 // leaving a rated game in progress asks first (the game is then lost)

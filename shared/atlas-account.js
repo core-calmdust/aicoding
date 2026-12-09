@@ -127,7 +127,12 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
     const a = J(localS), b = J(remoteS);
     if (a === undefined || b === undefined || typeof a !== 'object' || typeof b !== 'object') return newerIsRemote ? remoteS : localS;
     const [older, newer] = newerIsRemote ? [a, b] : [b, a];
-    if (/rated/.test(key) && newer && typeof newer.r === 'number') { const m = Object.assign({}, newer); m.hist = merge(older.hist || [], newer.hist || [], 'hist'); return JSON.stringify(m); }
+    if (/rated/.test(key) && newer && typeof newer.r === 'number') {
+      // a reset rating (rs: its time, shared/placement.js 2026-12-09) wins over a record from before it, and keeps its own history only —
+      // joining the histories would bring the cleared games back
+      const ra = (older && older.rs) || 0, rb = newer.rs || 0, w = ra > rb && typeof older.r === 'number' ? older : newer;
+      const m = Object.assign({}, w); m.hist = w.rs ? (w.hist || []) : merge(older.hist || [], newer.hist || [], 'hist'); return JSON.stringify(m);
+    }
     if (key === 'atlas-v1') {   // wallet: spending is additive per device → keep the max counters
       const m = merge(older, newer);
       m.av = newer.av || older.av; m.name = newer.name || older.name; m.login = (newer.login && older.login && newer.login.total >= older.login.total) ? newer.login : (older.login || newer.login);
