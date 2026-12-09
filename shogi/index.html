@@ -1958,7 +1958,8 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="../shared/ruletour.js?v=40tw"></script>
 <script src="firebase-config.js?v=ac1"></script>
 <script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
-<script src="online.js?v=stale2fisoas1rtftqsh1"></script>
+<script src="../shared/olroom.js?v=1"></script>
+<script src="online.js?v=stale2fisoas1rtftqsh1ro1"></script>
 <script src="../shared/mtengine.js?v=15"></script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"></script><script src="../shared/ponder.js?v=1"></script><script>MTEngine.init({ sw: 'sw.js?v=2', light: true });</script>
 <script src="variants/search.js?v=20261030sv"></script>
 <script src="variants/vshogi.js?v=20261030sv"></script>
@@ -5911,6 +5912,15 @@ function olV() { try { const u = new URLSearchParams(location.search).get('varia
 function olSetV(v) { try { localStorage.setItem(OL_V_KEY, OL_VS.includes(v) ? v : ''); } catch (e) {} document.querySelectorAll('.ol-vpick > span').forEach(el => { el.textContent = olVName(olV()); }); }
 const olVName = v => window.Variants ? Variants.vName(v || '') : (v || '');
 const olVTag = v => v ? ' · ' + olEsc(olVName(v)) : '';
+// a room's own settings (shared/olroom.js, 2026-12-09 ユーザー「部屋で対戦するときは種目や盤を選べるように」): 駒落ち (the standard game
+// only; 上手 = gote moves first — 下手's page writes Online.PASS0 at the head of the record) and the host's colour
+const OLR = window.OLRoom ? OLRoom.make({ key: 'shogi-room-opts', spec: () => [
+  { id: 'h', label: t('ng.handicap'), items: t('handi').map((nm, i) => ({ v: i, name: nm, tag: i ? nm : '' })), def: 0, select: true },
+  { id: 'c', label: t('ng.color'), items: [{ v: 'r', name: t('ng.random'), tag: '' }, { v: 'b', name: t('ng.black') }, { v: 'w', name: t('ng.white') }], def: 'r' }] }) : null;
+const olOTag = r => { const s = r && !r.v && r.o && OLR ? OLR.tag(r.o) : ''; return s ? ' · ' + olEsc(s) : ''; };
+// a game's 駒落ち (0 = even; variants and rated games: even)
+function olHandi(g) { const o = g && !g.rated && !g.v && window.OLRoom ? OLRoom.parse(g.o) : null, h = o ? +o.h : 0; return h > 0 && h < HANDI.length ? h : 0; }
+const olOff = () => (net && net.handi ? 1 : 0);   // (a 駒落ち game: the placeholder opens the record, not on the board)
 // 種目: a button that opens the grouped list in the dialog's own look (not the browser's select menu, 2026-11-12)
 function olVSel(cls, id) {
   if (!window.Variants) return '';
@@ -5969,10 +5979,10 @@ function olRoomRows(list) {
   const me = Online.uid;
   return list.length ? list.map(r => {
     const tl = r.title ? `<b class="ol-rtitle">${olEsc(r.title)}</b> ` : '';
-    if (!r.game) return `<div class="ol-r2${r.host === me ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}</span><small class="ol-r2b">R ${r.rating} · ${olEsc(tcTag(r.tc))}${olVTag(r.v)}</small></span>${r.host === me ? `<small>${t('ol.yourRoom')}</small>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`;
+    if (!r.game) return `<div class="ol-r2${r.host === me ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}</span><small class="ol-r2b">R ${r.rating} · ${olEsc(tcTag(r.tc))}${olVTag(r.v)}${olOTag(r)}</small></span>${r.host === me ? `<small>${t('ol.yourRoom')}</small>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`;
     // a game is being played in this open room: players' names + 「観戦」 (the own room / own game: no button)
     const mine = r.host === me || r.guest === me, watching = !!(net && net.spectate && net.game && net.game.room === r.id && net.gid === r.game);
-    return `<div class="ol-r2 ingame${mine ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}${r.gname ? ' <small>vs</small> ' + olEsc(r.gname) : ''}</span><small class="ol-ing ol-r2b">${t('ol.st.play')} · ${olEsc(tcTag(r.tc))}${olVTag(r.v)}</small></span>${mine ? `<small>${t(r.host === me ? 'ol.yourRoom' : 'ol.st.play')}</small>` : `<button class="dk-watch" data-code="${olEsc(r.id)}"${watching ? ' disabled' : ''}>${t(watching ? 'ol.st.watch' : 'ol.watch')}</button>`}</div>`;
+    return `<div class="ol-r2 ingame${mine ? ' me' : ''}"><span><span class="ol-r2a">${tl}${olEsc(r.name)}${r.gname ? ' <small>vs</small> ' + olEsc(r.gname) : ''}</span><small class="ol-ing ol-r2b">${t('ol.st.play')} · ${olEsc(tcTag(r.tc))}${olVTag(r.v)}${olOTag(r)}</small></span>${mine ? `<small>${t(r.host === me ? 'ol.yourRoom' : 'ol.st.play')}</small>` : `<button class="dk-watch" data-code="${olEsc(r.id)}"${watching ? ' disabled' : ''}>${t(watching ? 'ol.st.watch' : 'ol.watch')}</button>`}</div>`;
   }).join('') : `<div class="ol-note small">${t('ol.noRooms')}</div>`;
 }
 function olRoomsRender() { const el = $('#olRooms'); if (el) el.innerHTML = olRoomRows(olRooms); }
@@ -6022,6 +6032,7 @@ function olRender(view) {
     $('#olAuto').onclick = olStartSearch;
     olWatchRooms();
     const cr = $('#olCreate'); if (cr) cr.onclick = olCreateRoom;
+    if (OLR) OLR.bind(B);
     $('#olJoin').onclick = async () => {
       const c = $('#olCode').value; olRender('loading');
       let gid = null; try { gid = await Online.joinRoom(c); } catch (e) { console.warn(e); }
@@ -6073,7 +6084,7 @@ async function olStartSearch() {
 async function olCreateRoom() {
   const title = olTitle();
   olRender('loading');
-  try { olRoom = await Online.createRoom({ onMatched: olRoomMatched, priv: olRk() === 'key', tc: olTc(), title, v: olV() }); olRender('room'); }
+  try { olRoom = await Online.createRoom({ onMatched: olRoomMatched, priv: olRk() === 'key', tc: olTc(), title, v: olV(), o: OLR ? OLR.str() : '' }); olRender('room'); }
   catch (e) { console.warn(e); toast(t('ol.error'), 2000); olRender('menu'); }
 }
 // closing the dialog cancels a rated-game search, but the own room stays open (closed with 「部屋を閉じる」, by a join, or after Online.ROOM_TTL)
@@ -6083,7 +6094,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#online
 function olLeftText() { const r = window.Online && Online.room; return r ? (r.game ? t('ol.st.play') : t('ol.roomLeft', { t: fmtClockMs(r.left) })) : ''; }
 function olMyRoomHtml() {
   const r = Online.room;
-  if (!r) return `<div class="ol-sub">${t('ol.newRoom')}</div>${olRkSel()}<label class="ol-title"><small>${t('ol.roomTitle')}</small><input id="olRoomTitle" maxlength="24" placeholder="${olEsc(t('ol.roomTitlePh'))}" value="${olEsc(olTitleSaved())}"></label><div class="ol-acts"><button class="mbtn" id="olCreate">${t(olRk() === 'key' ? 'ol.createKey' : 'ol.createOpen')}</button></div>`;
+  if (!r) return `<div class="ol-sub">${t('ol.newRoom')}</div>${OLR ? OLR.html() : ''}${olRkSel()}<label class="ol-title"><small>${t('ol.roomTitle')}</small><input id="olRoomTitle" maxlength="24" placeholder="${olEsc(t('ol.roomTitlePh'))}" value="${olEsc(olTitleSaved())}"></label><div class="ol-acts"><button class="mbtn" id="olCreate">${t(olRk() === 'key' ? 'ol.createKey' : 'ol.createOpen')}</button></div>`;
   return `<div class="ol-sub">${t('ol.myRoom')}</div><div class="ol-myroom ${r.priv ? 'ol-closed' : 'ol-open'}"><span class="ol-lock">${t(r.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span>${r.title ? `<b class="ol-rtitle">${olEsc(r.title)}</b>` : ''}<b class="ol-mcode">${r.code}</b><small>${olEsc(tcTag(r.tc))} · <span class="ol-left">${olLeftText()}</span></small></div>
     <p class="ol-note small">${t('ol.roomKeep')}</p><div class="ol-acts"><button class="mbtn go" id="olShowRoom">${t('ol.showRoom')}</button><button class="mbtn warn" id="olCloseRoom">${t('ol.closeRoom')}</button></div>`;
 }
@@ -6181,10 +6192,16 @@ function onNetGame(g) {
     const v = window.Variants && OL_VS.includes(g.v) ? g.v || '' : '';
     if (v) { game = newRecord(Variants.startOf(v, v === 'random' ? String(g.sd || '0') : undefined), 0); game.clock = null; game.variant = v; if (v === 'random') game.seed = String(g.sd || '0'); cur = 0; }
     if (v) net.intro = (net.intro ? net.intro + ' · ' : '') + olVName(v);
+    const h = v ? 0 : olHandi(g); net.handi = h;
+    if (h) { game = newRecord(HANDI[h], 0); game.clock = null; game.handicap = h; cur = 0; net.intro = (net.intro ? net.intro + ' · ' : '') + t('handi')[h]; }
   }
   net.me = me; net.opp = spec ? null : me === 0 ? g.w : g.b; game.human = spec ? 0 : me;
   if (first) { if (!spec) flip = flipA(me === 1); olTcToast(g, spec ? net.intro || t('ol.watchStart') : (net.intro ? net.intro + ' · ' : '') + t('ol.youAre', { c: cname(me) })); }
   const ms = String(g.moves || '').split(' ').filter(Boolean);
+  if (net.handi) {   // 駒落ち: drop the placeholder; 下手 (sente, b) writes it at once
+    if (ms[0] === Online.PASS0) ms.shift();
+    else if (!ms.length && !spec && me === 0 && g.status === 'play' && !net.pSent) { net.pSent = true; Online.sendMove(net.gid, 0, Online.PASS0).catch(e => console.warn(e)); }
+  }
   let reset = false;
   for (let i = 0; i < Math.min(ms.length, game.moves.length); i++) if (ms[i] !== game.moves[i]) { reset = true; break; }
   if (reset || (game.moves.length > ms.length && !net.pending)) {
@@ -6220,7 +6237,7 @@ function onNetGame(g) {
 function netMarkOver() {
   if (!net || net.spectate || net.marking || !game.over) return;
   net.marking = true;
-  Online.markOver(net.gid, game.over.winner, game.over.reason, game.moves.length).catch(e => console.warn(e)).finally(() => { if (net) net.marking = false; });
+  Online.markOver(net.gid, game.over.winner, game.over.reason, game.moves.length + olOff()).catch(e => console.warn(e)).finally(() => { if (net) net.marking = false; });
 }
 function netTick() {
   olWatchRender();
@@ -6241,7 +6258,7 @@ function netTick() {
 }
 function netMove(m) {
   if (!net || !canInteract()) return;
-  const n = game.moves.length, usi = P.toUsi(m);
+  const n = game.moves.length + olOff(), usi = P.toUsi(m);
   commitMove(m, true);
   net.pending = true;
   Online.sendMove(net.gid, n, usi).then(ok => {
@@ -6889,7 +6906,7 @@ if (window.Online && Online.available) setInterval(() => { if (dock.on) chatStar
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261209nm1" defer></script>
+<script src="../shared/atlas.js?v=20261209ir1" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261209pr1" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>

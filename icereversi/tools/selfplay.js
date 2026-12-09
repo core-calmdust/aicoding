@@ -13,7 +13,7 @@ function run(g0, g1) {
     let seed = seed0 * 1000003 + g * 104729;
     for (;;) {
       const v = E.view(st); if (!v.turn) break; const p = v.turn;
-      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { n: v.n, crack: v.x.crack, wind: v.wind, sp: v.x.sp ? v.x.sp[p] : 0 });
+      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { n: v.n, crack: v.x.crack, wind: v.wind, sp: v.x.sp ? v.x.sp[p] : 0, frz: v.x.frz });
       E.advance(st, r.shot); const h = st.hist[st.hist.length - 1]; if (h.th.k) { o.spN = (o.spN || 0) + 1; o['sp_' + h.th.k] = (o['sp_' + h.th.k] || 0) + 1; }
       o.fell += h.fell.length; o.flips += h.flips.length; o.T++; if (h.bonus) { o.bonusN++; o.bonusPts += h.bonus; } if (h.broke && h.broke.length) { o.holes += h.broke.length; } o.holeSink += h.fell.filter(f => f.hole != null).length;
     }

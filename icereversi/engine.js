@@ -57,12 +57,13 @@
   /* ---------- the board ---------- */
   function start() { const b = new Int8Array(64); b[27] = 2; b[36] = 2; b[28] = 1; b[35] = 1; return b; }
   const DIRS8 = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
-  function flipsAt(b, sq, p) {
+  // (fz: the frozen cells — a line with a frozen opponent's disc in it flips nothing)
+  function flipsAt(b, sq, p, fz) {
     const o = 3 - p, r0 = sq >> 3, c0 = sq & 7, out = [];
     for (const [dr, dc] of DIRS8) {
-      const t = []; let r = r0 + dr, c = c0 + dc;
-      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === o) { t.push(r * N + c); r += dr; c += dc; }
-      if (t.length && r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === p) out.push(...t);
+      const t = []; let r = r0 + dr, c = c0 + dc, ice = false;
+      while (r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === o) { if (fz && fz[r * N + c]) ice = true; t.push(r * N + c); r += dr; c += dc; }
+      if (t.length && !ice && r >= 0 && r < N && c >= 0 && c < N && b[r * N + c] === p) out.push(...t);
     }
     return out;
   }
@@ -97,19 +98,26 @@
   //   cleared between them, the second end in the other order (white first, black last); the points of both ends add up.
   //   'sp' special stones (2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): each player may flick a
   //   special stone SP_N times a game (any of the five, chosen before the flick: th.k), see SPK.
-  const EVS = { dt: 1, crack: 1, wind: 1, sp: 1 };
+  //   'zone' 陣取り (2026-12-09 ユーザー「陣取りがいわゆる撃ち合いだけで終わらないルールになりそうで良いかも」): the board in four
+  //   quarters (4×4 each, ZONES); at the end each quarter's majority (more discs in it) scores ZONE_P more. A tie: no one.
+  const EVS = { dt: 1, crack: 1, wind: 1, sp: 1, zone: 1 };
   /* ---------- special stones (ev 'sp') ----------
      heavy  — SP_HEAVY times the flicked disc's mass: it ploughs through a row and is hardly turned aside.
-     ice    — its friction SP_ICE times the usual: a light pull slides it far (the aim and the strength as usual otherwise).
-     burst  — when everything has stopped, it bursts: the discs within SP_RANGE cells are thrown outward (the nearer the
-              harder; a neighbour about SP_PUSH·(range − d) cells), and the knocks go on as usual. It stays where it lay.
-     mag    — the magnet: when everything has stopped, the discs within SP_RANGE + .5 cells slide in to lie against it
-              (a neighbour stays put); the magnet itself does not move.
-     ghost  — the shadow: it passes through every disc while it slides (no knocks); where it stops it becomes a disc.
+     ice    — it freezes where it stops (2026-12-09, the proposal こあ chose: 「止まったマスで凍りつき、以後3投のあいだ動かず裏返りも
+              しない」): for the next SP_FRZ flicks (both players' counted) it cannot be moved — a disc that hits it stops as against
+              a wall — and it cannot be flipped: a line with a frozen disc in it flips nothing (x.frz: the flicks left frozen).
+     burst  — when everything has stopped, it bursts: the discs round it (the 8 cells about it: within SP_BURST) are thrown
+              straight out, each about one cell further on along its own line, and the knocks go on as usual. It stays put.
+     mag    — the magnet: when everything has stopped, its own colour's discs within SP_MAG (two cells, the diagonal too) are
+              pulled one cell nearer (a neighbour stays put; the opponent's are not pulled); the magnet itself does not move.
+     A frozen disc is moved by neither.
+     ghost  — the shadow: it passes through every disc while it slides (no knocks); where it stops it becomes a disc — on a
+              disc, it takes that place and shoves the disc it lies over out of the way (2026-12-09: with only the empty cells to
+              stop in it was a plain flick that cannot knock, and the AI found a use for it once in 30 games).
      A stone that falls off the board does nothing. After its flick it is an ordinary disc of its colour. */
   const SPK = { heavy: 1, ice: 1, burst: 1, mag: 1, ghost: 1 }, SP_KINDS = Object.keys(SPK);
   const SP_N = (typeof process !== 'undefined' && process.env && +process.env.SPN) || 2;
-  const SP_HEAVY = 3, SP_ICE = .45, SP_RANGE = 2.4, SP_PUSH = 1.25;
+  const SP_HEAVY = 3, SP_FRZ = 3, SP_BURST = 1.6, SP_MAG = 2.95, SP_SHOVE = .35, SP_FRZ_V = (typeof process !== 'undefined' && process.env && process.env.FRZV != null) ? +process.env.FRZV : .35;
   const SP_THR = (typeof process !== 'undefined' && process.env && process.env.SPT != null) ? +process.env.SPT : 5, SP_SUB = .5;   // (the AI: see think)
   const spOf = (ru, th) => ru.ev === 'sp' && th && SPK[th.k] ? th.k : '';
   const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, g: ICES[ice].g || 0, ev, ends })); };
@@ -135,7 +143,15 @@
   const E_W = 0.6;
   const inHole = (x, y) => (x < 1 || x > N - 1) && (y < 1 || y > N - 1);
   // the points on the board [black, white] (the disc count unless the house is on)
-  function points(b, r) { if (!rulesOf(r).house) return count(b); const H = houseOf(r); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += H[i]; else if (b[i] === 2) o += H[i]; } return [x, o]; }
+  function points(b, r) { const ru = rulesOf(r); if (!ru.house) return count(b); const H = houseOf(ru); let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x += H[i]; else if (b[i] === 2) o += H[i]; }
+    if (ru.ev === 'zone') for (const z of zones(b)) if (z[0] === 1) x += ZONE_P; else if (z[0] === 2) o += ZONE_P;
+    return [x, o]; }
+  // 陣取り: the quarter of a cell (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) and each quarter's [holder (0 a tie),
+  // black's discs, white's]
+  const ZONE_SOFT = (typeof process !== 'undefined' && process.env && process.env.ZS != null) ? +process.env.ZS : 2;
+  const ZONE_P = (typeof process !== 'undefined' && process.env && process.env.ZP != null) ? +process.env.ZP : 5;
+  const zoneOf = q => ((q >> 5) << 1) | ((q & 7) >> 2);
+  function zones(b) { const z = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let q = 0; q < 64; q++) if (b[q]) z[zoneOf(q)][b[q]]++; for (const v of z) v[0] = v[1] > v[2] ? 1 : v[2] > v[1] ? 2 : 0; return z; }
   // KOMI (2026-12-08): none. The first/second edge came from when the sweep was judged (see sweepOf), not from the play; with
   // it judged at equal flick counts, CPU vs CPU, same level both sides, colours swapped, black's wins / white's wins:
   //   house        Lv5 50/50 (240 games), Lv9 56/44 (160) → 0
@@ -215,25 +231,29 @@
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
     const X = new Float64Array(n), Y = new Float64Array(n), VX = new Float64Array(n), VY = new Float64Array(n), ON = new Uint8Array(n), C = new Int8Array(n), MV = new Uint8Array(n), K = new Float64Array(n), IM = new Float64Array(n);
-    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY * ru.h; IM[k] = 1; }
+    const fz0 = o.frz || null, FZ = new Uint8Array(n);   // (frozen: the ice stone's, for SP_FRZ flicks — fixed in place)
+    for (let k = 0; k < S; k++) { X[k] = cx(ids[k]); Y[k] = cy(ids[k]); ON[k] = 1; C[k] = b[ids[k]]; K[k] = DECEL * HEAVY * ru.h; IM[k] = 1; if (fz0 && fz0[ids[k]]) { FZ[k] = 1; IM[k] = 0; } }
     IM[S] = 1 / MASS;
     const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p);
     X[S] = x0; Y[S] = y0; VX[S] = dx * v0; VY[S] = dy * v0; ON[S] = 1; C[S] = p; MV[S] = 1; K[S] = DECEL * ru.k;
     const sk = spOf(ru, th);
-    if (sk === 'heavy') IM[S] = 1 / (MASS * SP_HEAVY); else if (sk === 'ice') K[S] *= SP_ICE;
+    if (sk === 'heavy') IM[S] = 1 / (MASS * SP_HEAVY);
     // the burst / the magnet, once everything has stopped: the discs round the stone set moving (→ true when any)
-    let fired = !(sk === 'burst' || sk === 'mag');
+    let fired = !(sk === 'burst' || sk === 'mag' || sk === 'ghost');
     const fire = () => {
       fired = true; if (!ON[S] || !onBoard(X[S], Y[S])) return false;
-      let on = false; const lim = sk === 'mag' ? SP_RANGE + .5 : SP_RANGE;
+      let on = false; const mag = sk === 'mag', gh = sk === 'ghost', lim = mag ? SP_MAG : gh ? 2 * R : SP_BURST;
       for (let k = 0; k < S; k++) {
-        if (!ON[k]) continue; const ex = X[k] - X[S], ey = Y[k] - Y[S], d = Math.hypot(ex, ey); if (d >= lim || d < 1e-6) continue;
-        const g = sk === 'burst' ? SP_PUSH * (SP_RANGE - d) : d - 2 * R - .02; if (g <= .05) continue;
-        const v = Math.sqrt(2 * K[k] * g) * (sk === 'burst' ? 1 : -1);
+        if (!ON[k] || FZ[k] || (mag && C[k] !== C[S])) continue; let ex = X[k] - X[S], ey = Y[k] - Y[S], d = Math.hypot(ex, ey); if (d >= lim) continue;
+        if (d < 1e-6) { if (!gh) continue; ex = dx; ey = dy; d = 1; }   // (right under the shadow: on along its way)
+        // (the burst: out to twice its distance — one cell on along its line; the magnet: half way in, one cell nearer;
+        // the shadow: the disc under it out of its way, clear of it and a little on)
+        const g = mag ? Math.min(d - 2 * R - .02, d / 2) : gh ? 2 * R - Math.min(d, 2 * R) + SP_SHOVE : d; if (g <= .05) continue;
+        const v = Math.sqrt(2 * K[k] * g) * (mag ? -1 : 1);
         VX[k] = ex / d * v; VY[k] = ey / d * v; moving[k] = 1; MV[k] = 1; on = true;
       }
-      if (sk === 'mag') IM[S] = 0;   // (the magnet holds its place: the discs pulled in stop against it)
-      if (ev) ev.push({ f: frames.length, k: sk, a: S });
+      if (mag || gh) IM[S] = 0;   // (the magnet / the shadow holds its place: the discs pulled in stop against it)
+      if (ev && (on || !gh)) ev.push({ f: frames.length, k: sk, a: S });
       return on;
     };
     ids.push(-1);
@@ -273,12 +293,12 @@
           const ex = X[j] - X[i], ey = Y[j] - Y[i], d2 = ex * ex + ey * ey, rr = 2 * R;
           if (d2 >= rr * rr || d2 === 0) continue;
           const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, ov = rr - d;
-          X[i] -= nx * ov / 2; Y[i] -= ny * ov / 2; X[j] += nx * ov / 2; Y[j] += ny * ov / 2;
+          if (FZ[j]) { X[i] -= nx * ov; Y[i] -= ny * ov; } else { X[i] -= nx * ov / 2; Y[i] -= ny * ov / 2; X[j] += nx * ov / 2; Y[j] += ny * ov / 2; }
           const rv = (VX[i] - VX[j]) * nx + (VY[i] - VY[j]) * ny;
           if (rv <= 0) continue;
           const jm = (1 + E_DD) * rv / (IM[i] + IM[j]);
           VX[i] -= jm * IM[i] * nx; VY[i] -= jm * IM[i] * ny; VX[j] += jm * IM[j] * nx; VY[j] += jm * IM[j] * ny;
-          moving[j] = 1; MV[j] = 1; any = true;
+          if (!FZ[j]) { moving[j] = 1; MV[j] = 1; } any = true;
           if (ev) ev.push({ f: frames.length, k: 'hit', v: rv, a: i, b: j });
         }
       }
@@ -309,10 +329,14 @@
     // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule) — and only those that
     // ended in another cell (2026-12-08 ユーザー「当たっただけで移動もしてない駒まで連鎖してませんか」: a disc nudged that settles
     // back into its own cell is no source)
-    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]], o.blind ? 0 : CHAIN);
+    // the frozen cells this flick (the ice stone freezes once its own flips are done)
+    let frz = null;
+    if (fz0 || sk === 'ice') { frz = new Uint8Array(64); if (fz0) for (let q = 0; q < 64; q++) if (fz0[q] && nb[q]) frz[q] = fz0[q]; }
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]], o.blind ? 0 : CHAIN, frz);
+    if (frz) { for (let q = 0; q < 64; q++) if (frz[q]) frz[q]--; if (sk === 'ice' && cell >= 0) frz[cell] = SP_FRZ; }
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
     const kn = knocked(fell, p), bonus = ru.ev === 'dt' ? dtBonus(kn) : 0;
-    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus, sp: sk };
+    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus, sp: sk, frz };
   }
 
   /* ---------- the chain (2026-12-08, the player: "a disc that is knocked into a sandwich flips it too, in a chain") ----------
@@ -328,7 +352,7 @@
   // not flip any further (the player's choice, 2026-12-08). Lv5, 10 games: flips a flick at most 10 without the chain (0),
   // 28 with it (1), 35 with every flipped disc flipping on (∞); the final margin averages about ±30 (1) and ±35 (∞).
   const CHAIN = (typeof process !== 'undefined' && process.env && process.env.CHAIN != null && process.env.CHAIN !== '') ? +process.env.CHAIN : 1;
-  function chain(nb, cell, moved, at, lim) {
+  function chain(nb, cell, moved, at, lim, fz) {
     if (lim == null) lim = CHAIN;
     const done = new Uint8Array(64), q = [], steps = [], flips = [], by = [0, 0, 0];
     if (cell >= 0) q.push([cell, 0]);
@@ -336,7 +360,7 @@
     for (const c of moved.slice().sort((a, b) => d2(a) - d2(b) || a - b)) if (c !== cell) q.push([c, 1]);
     for (let k = 0; k < q.length; k++) {
       const [src, w] = q[k], c = nb[src]; if (!c || w > lim) continue;
-      const f = flipsAt(nb, src, c).filter(x => !done[x]);
+      const f = flipsAt(nb, src, c, fz).filter(x => !done[x]);
       if (!f.length) continue;
       for (const x of f) { nb[x] = c; done[x] = 1; flips.push(x); by[c]++; q.push([x, w < 2 ? 2 : w + 1]); }
       steps.push({ src, c, flips: f, wave: w });
@@ -350,7 +374,7 @@
   const SAFE = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, e = Math.min(r, c, 7 - r, 7 - c); return e === 0 ? -0.35 : e === 1 ? 0 : 0.12; });
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
-  function evaluate(b, p, left, ru, nAfter, crack) {
+  function evaluate(b, p, left, ru, nAfter, crack, frz) {
     // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
     ru = rulesOf(ru);
     { const sw = sweepOf(b, nAfter != null ? nAfter : left == null ? null : madeAfter(p, left, ru), ru); if (sw) return sw === p ? 1000 : -1000; }
@@ -359,14 +383,19 @@
     // (cracking ice: a disc on a cell one rest from breaking is a little weaker — a knock and a disc settling there sinks it)
     if (crack) for (let i = 0; i < 64; i++) if (b[i] && crack[i] === CRACK - 1) v -= (b[i] === p ? 1 : -1) * .25 * w;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? H[i] : 1) + sf[i] * w);
+    // (陣取り: a quarter's lead counts its points in part while flicks remain — a lead of one is easily undone — and in full at the end)
+    if (ru.ev === 'zone') for (const z of zones(b)) { const d = (z[p] - z[3 - p]) / (1 + ZONE_SOFT * w); v += ZONE_P * Math.max(-1, Math.min(1, d)); }
+    // (the ice stone: a frozen disc can be neither knocked away nor flipped for a few flicks — a little firmer)
+    if (frz) for (let i = 0; i < 64; i++) if (b[i] && frz[i]) v += (b[i] === p ? 1 : -1) * SP_FRZ_V * (ru.house ? H[i] : 1) * frz[i] / SP_FRZ;
     return v;
   }
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
-  function candidates(b, p, rnd, sub, ru, crack, km) {
-    const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k * (km || 1);
+  // (gh: the shadow — it passes through, so on an opponent's disc it is aimed to stop right on it)
+  function candidates(b, p, rnd, sub, ru, crack, frz, gh) {
+    const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k;
     for (let q = 0; q < 64; q++) {
-      if (b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK)) continue;
+      if (b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK) || (frz && frz[q] && b[q])) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
       for (let s = 0; s < 4; s++) {
         const along = s === 0 || s === 2 ? X : Y;
@@ -377,7 +406,8 @@
           const [x0, y0] = startOf(th, ru), ex = X - x0, ey = Y - y0, d = Math.hypot(ex, ey);
           const [ix, iy] = dirOf({ s, a: 0 }), a = Math.atan2(ix * ey - iy * ex, ix * ex + iy * ey);
           if (Math.abs(a) > ANG_MAX) continue;
-          if (!opp) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DK * d)) });
+          if (!opp || gh) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DK * d)) });
+          if (gh) continue;
           else for (const extra of [1.2, 6, 25]) out.push({ s, t, a, p: powerOf(Math.sqrt(2 * DK * (d + extra))) });
         }
       }
@@ -428,7 +458,7 @@
   // the wind's pull on a lone disc: where a flick comes to rest (or how far it gets in TMAX), the ice's friction and the wind
   // (g: the crater's bowl as the thrower reads it; 0 = flat ice)
   function lone(th, ru, wind, g) {
-    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k * (spOf(ru, th) === 'ice' ? SP_ICE : 1), h = 1 / 120, M = N / 2;
+    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120, M = N / 2;
     let x = x0, y = y0, vx = dx * v0, vy = dy * v0, t = 0;
     while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } if (g && onBoard(x, y)) { vx -= g * (x - M) * h; vy -= g * (y - M) * h; } x += vx * h; y += vy * h; }
     return [x, y];
@@ -448,18 +478,18 @@
     }
     const out = { s: th.s, t: Math.max(m, Math.min(N - m, th.t)), a, p: pw }; if (th.k) out.k = th.k; return out;
   }
-  // o (optional, the game's state for this flick): { n: the flicks made, crack, wind, bonus } — the events' needs
+  // o (optional, the game's state for this flick): { n: the flicks made, crack, wind, bonus, sp: p's special stones left, frz } — the events' needs
   function think(b, p, lv, seed, left, rules, o) {
     const ru = rulesOf(rules), L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
-    o = o || {}; const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, nA = o.n != null ? o.n + 1 : null;
+    o = o || {}; const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, frz = ru.ev === 'sp' ? o.frz || null : null, nA = o.n != null ? o.n + 1 : null;
     // (the bonus counts as points; a level's grasp of the wind: the weak levels read it only in part)
     // (2026-12-09 ユーザー「Lv7でもだいぶ強く感じるのは、どこを狙えばどう連鎖するかを計算できてるから。人間はそこまで正確に計算できない」):
     // a level sees the chain — the knocked discs' own flips — only for a share of its candidates (L.see; up to Lv4 never, from
     // Lv13 always); otherwise it plans as a person does, with where its disc lands and what that disc sandwiches
-    const val = (th, blind) => { const r = simulate(b, p, th, { rules: ru, crack, wind, blind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack) + (r.bonus || 0); };
+    const val = (th, blind) => { const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack, r.frz) + (r.bonus || 0); };
     const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
     const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
-    let cands = candidates(b, p, rnd, L.sub, ru, crack);
+    let cands = candidates(b, p, rnd, L.sub, ru, crack, frz);
     const gRead = ru.g ? ru.g * wr : 0;   // (the bowl: read like the wind, the weak levels only in part)
     if (wRead || gRead) cands = cands.map(th => windAim(th, ru, wRead, gRead));
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
@@ -485,7 +515,7 @@
       const lf = left || STOCK, thr = lf <= spL ? -1e9 : SP_THR * (lf - spL) / (STOCK / ends(ru));
       let sb = null;
       for (const k of SP_KINDS) {
-        let cs = candidates(b, p, rnd, L.sub * SP_SUB, ru, crack, k === 'ice' ? SP_ICE : 1); cs.forEach(th => { th.k = k; });
+        let cs = candidates(b, p, rnd, L.sub * (k === 'ghost' ? 1 : SP_SUB), ru, crack, frz, k === 'ghost'); cs.forEach(th => { th.k = k; });
         if (gRead) cs = cs.map(th => windAim(th, ru, null, gRead));
         const sc = cs.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let j = 0; j < L.k; j++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; }).sort((u, v) => v.v - u.v);
         // (its best few weighed again, as the plain flick's: one lucky try is no plan)
@@ -518,19 +548,19 @@
   // replay a list of flicks from the start (seed: the game's, for the blizzard's winds). Returns { board, turn (0 = over), n,
   // hist: [{ th, p, cell, flips, fell, moves, bonus, end (the points of an end just played: [_, black, white]) }], over, left,
   // x: { bonus, bank (the ends played), crack }, wind (the next flick's), end (0 / 1) }
-  function fresh(rules, seed) { const ru = rulesOf(rules); return { ru, seed, b: start(), hist: [], x: { bonus: [0, 0, 0], bank: [0, 0, 0], crack: ru.ev === 'crack' ? new Uint8Array(64) : null, sp: ru.ev === 'sp' ? [0, SP_N, SP_N] : null } }; }
+  function fresh(rules, seed) { const ru = rulesOf(rules); return { ru, seed, b: start(), hist: [], x: { bonus: [0, 0, 0], bank: [0, 0, 0], crack: ru.ev === 'crack' ? new Uint8Array(64) : null, sp: ru.ev === 'sp' ? [0, SP_N, SP_N] : null, frz: ru.ev === 'sp' ? new Uint8Array(64) : null } }; }
   // one flick on from a fresh() state (changed in place); false when the game is already over
   function advance(st, th, o) {
     const ru = st.ru, P = perEnd(ru), x = st.x, n = st.hist.length, p = turnOf(n, ru); if (!p || sweepOf(st.b, n, ru)) return false;
     const wind = ru.ev === 'wind' ? windOf(st.seed, n) : null;
     // (a special stone: only while the player has one left; otherwise the flick is an ordinary one)
     if (th && th.k) { if (x.sp && SPK[th.k] && x.sp[p] > 0) x.sp[p]--; else th = { s: th.s, t: th.t, a: th.a, p: th.p }; }
-    const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind }, o || {}));
+    const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind, frz: x.frz }, o || {}));
     const h = { th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves, bonus: r.bonus, knocked: r.knocked, broke: r.broke, wind };
-    st.hist.push(h); st.b = r.board; if (r.bonus) x.bonus[p] += r.bonus; if (x.crack) x.crack = r.crack;
+    st.hist.push(h); st.b = r.board; if (r.bonus) x.bonus[p] += r.bonus; if (x.crack) x.crack = r.crack; if (x.frz && r.frz) x.frz = r.frz;
     const m = st.hist.length;
     if (ends(ru) === 2 && m % P === 0 && m < 2 * STOCK && !sweepOf(st.b, m, ru)) {   // the end is over: its points banked, a fresh sheet
-      const [bp, wp] = points(st.b, ru); x.bank[1] += bp; x.bank[2] += wp; h.end = [0, bp, wp]; h.endBoard = st.b; st.b = start(); if (x.crack) x.crack = new Uint8Array(64);
+      const [bp, wp] = points(st.b, ru); x.bank[1] += bp; x.bank[2] += wp; h.end = [0, bp, wp]; h.endBoard = st.b; st.b = start(); if (x.crack) x.crack = new Uint8Array(64); if (x.frz) x.frz = new Uint8Array(64);
     }
     st.last = r; return true;
   }
@@ -538,6 +568,6 @@
     return { board: st.b, turn, n, hist: st.hist, over: !turn, left: [0, leftOf(n, 1, ru), leftOf(n, 2, ru)], x: st.x, wind: turn && ru.ev === 'wind' ? windOf(st.seed, n) : null, end: endOf(Math.min(n, 2 * STOCK - 1), ru) }; };
   function replay(list, rules, seed) { const st = fresh(rules, seed); for (const th of list) if (!advance(st, th)) break; return view(st); }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, SP_FRZ, ZONE_P, zoneOf, zones, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);

@@ -81,8 +81,10 @@
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: A3.B * .98, d: A3.B * .98, y: Y + .2, pitch: 1.0 } : { w: A3.B * .92, d: A3.B * .92, y: Y + .2, pitch: 1.0 });
     const pvp = ctx.mode === 'pvp';
+    const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    let olIn = false;
     const PZ = ctx.pz || null;   // PZ: a puzzle position driven by atlas/puzzles.js (no AI: ctx.pz.moved decides; 2026-11-27 担当F)
-    let human = pvp ? 1 : PZ ? (PZ.me === 2 ? 2 : 1) : ctx.side === 2 ? 2 : 1;
+    let human = OL ? OL.side : pvp ? 1 : PZ ? (PZ.me === 2 ? 2 : 1) : ctx.side === 2 ? 2 : 1;
     let flip = human === 2, START = PZ && PZ.spec || null;
     const pname = c => X.n[c - 1];
     let E = null;
@@ -133,7 +135,7 @@
     /* ---------- position ---------- */
     function refresh() { const r = E.replay(START, moves); pos = r.pos; hashes = r.hashes; }
     function hud(msg) {
-      const side = c => `<span class="hs ${pos && pos.side + 1 === c && !over ? 'on' : ''}"><i class="dk" style="${DK[c - 1]}"></i>${pvp ? pname(c) : c === human ? L.you : L.ai}<b>${pos ? (pos.onThrone(c) ? '♛' : '') + pos.ringCount(c) : 0}/6</b></span>`;
+      const side = c => `<span class="hs ${pos && pos.side + 1 === c && !over ? 'on' : ''}"><i class="dk" style="${DK[c - 1]}"></i>${pvp ? pname(c) : c === human ? L.you : OL ? esc(OL.names[c - 1]) : L.ai}<b>${pos ? (pos.onThrone(c) ? '♛' : '') + pos.ringCount(c) : 0}/6</b></span>`;
       ctx.hud(`${side(1)}<span class="hm">${msg || ''}</span>${side(2)}`);
     }
     function toast(msg) {
@@ -197,7 +199,7 @@
           done();
         });
     }
-    function commit(m) { if (PZ) { pzOn = false; busy = true; play(m, () => { busy = false; pzAfter(); }); return; } busy = true; play(m, () => { busy = false; next(); }); }
+    function commit(m) { if (PZ) { pzOn = false; busy = true; play(m, () => { busy = false; pzAfter(); }); return; } if (OL && !olIn) OL.send(moves.length, m); olIn = false; busy = true; play(m, () => { busy = false; next(); }); }
     function next() {
       if (stopped) return;
       const st = E.judge(pos, hashes);
@@ -209,7 +211,7 @@
         const ph = pos.phase(), msg = ph === 'queen' ? X.relocQ : ph === 'guard' ? X.reloc : '';
         hud(msg || (pvp ? X.turn.replace('{p}', pname(pos.side + 1)) : L.turn)); offerReloc(); return;
       }
-      aiMove();
+      if (OL) { olWait(); return; } aiMove();
     }
     function end(st) {
       over = true; busy = false; clear(mv); if (ctx.onTurn) ctx.onTurn(-1);
@@ -218,6 +220,12 @@
       if (!draw && st.why === 'throne') { const r = mark(hl, GEO.ring, MAT.throne, E.CENTER, .03); pulse(r, 3); SND.crown(); }
       hud(draw ? L.draw : pvp ? wt : win ? L.win : L.lose);
       later(() => ctx.onEnd(pvp ? { win: false, draw, level: ctx.level, score: why, pvp: true, winnerText: wt } : { win, draw, level: ctx.level, score: why }), 900);
+    }
+
+    /* ---------- online: the opponent's move from the record ---------- */
+    function olWait() {
+      thinking = true; hud(t('p.oppTurn')); const n = moves.length;
+      OL.next(n).then(m => { if (stopped || over || moves.length !== n) return; thinking = false; if (m == null) return; if (!legal.includes(m)) { if (OL.onResync) OL.onResync(); return; } olIn = true; commit(m); });
     }
 
     /* ---------- AI: the game's engine worker ---------- */
@@ -263,8 +271,8 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(mv); clear(hl); clear(cm);
-      moves = []; over = false; busy = true; sel = null; thinking = false; jid++;
-      refresh(); legal = pos.moves(); const wait = setup(); hud('');
+      moves = OL ? OL.moves() : []; over = false; busy = true; sel = null; thinking = false; jid++;
+      refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
     /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当F): a position from agon/puzzles.json, no AI; atlas/puzzles.js judges each move
@@ -334,9 +342,10 @@
     };
 
     hud('');
-    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me); return; } if (!pvp) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
+    loadEngine().then(e => { if (stopped) return; E = e; E.setRule(rule); if (PZ) { worker = newWorker(); pzLoad(PZ.spec, PZ.me); return; } if (!pvp && !OL) worker = newWorker(); begin(); }).catch(() => hud('⚠'));
 
     const dbg = {
+      olLegal: () => pos ? pos.moves() : [], olCommit: m => { if (OL && pos && !busy && !thinking && !over) commit(m); },   // (tests: a move of the player on the table, online)
       at: i => { const [x, z] = xz(i); return T3.project(x, z, Y); },
       pz: () => PZ ? pzApi : null,
       state: () => ({ pzOn, moves: moves.length, side: pos && pos.side, human, pvp, over, busy, thinking, sel: sel ? sel.from : null, pieces: Object.keys(pcs).length, phase: pos && pos.phase(), w: pos && pos.ringCount(1), b: pos && pos.ringCount(2) }),
@@ -401,6 +410,7 @@
       canResign: () => !!pos && !over,
       resign() { if (pos && !over) finish(pvp ? pos.side + 1 : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
+      stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
@@ -468,6 +478,6 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.agon = { levels: 28, reward: 23, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizes: [1, 2], size0: 1, sizeLabel: l => rn(l).L,
+  window.Atlas3D.agon = { online: { lazy: 'olboard', board: true }, levels: 28, reward: 23, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], clock: 'fis', kindFirst: true, sizes: [1, 2], size0: 1, sizeLabel: l => rn(l).L,
     sizeName: (z, l) => rn(l).n[(+z || 1) - 1], optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: rn(l).d[(+v || 1) - 1] } : null, levelInfo, start };
 })();

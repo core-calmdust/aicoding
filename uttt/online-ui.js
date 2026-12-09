@@ -1,6 +1,8 @@
-/* Checkers — online play UI (lobby dialog, PC dock / phone tab, online games, result & rematch, draw offers, spectating),
-   first-visit profile dialog, Google link and cloud sync of local progress. Same as Nine Men's Morris (ported from Dots & Boxes).
-   Loaded after the main script; uses its globals (settings, moves, cur, gv, playMove, update, renderInfo, toast, t, …). Backend: online.js (CheckersOnline). */
+/* Ultimate Tic-Tac-Toe — online play UI (lobby dialog, PC dock / phone tab, online games, result & rematch, spectating),
+   first-visit profile dialog, Google link and cloud sync of local progress. The same as Amazons (amazons/online-ui.js); a room's maker picks the rule (OLRoom: fc / tie / cnt).
+   Loaded after the main script; uses its globals (settings, moves, cur, gv, playMove, update, renderInfo, toast, t, …). Backend: online.js (CheckersOnline).
+   The game shares the Kōnane project under its own node (firebase-config.js): until those rules are published, ON.init() fails
+   with 'not-configured' and the page shows 準備中 (olNC below; remembered in localStorage so the next visit starts that way). */
 'use strict';
 const ON = window.CheckersOnline;
 
@@ -14,12 +16,38 @@ const OLX = {
   toLobby: { ja: 'ロビーに戻る', en: 'Back to lobby', zh: '返回大厅', ko: '로비로 돌아가기', es: 'Volver al vestíbulo', fr: 'Retour au salon', pt: 'Voltar ao saguão', de: 'Zurück zur Lobby', hi: 'लॉबी पर लौटें', ar: 'العودة إلى الردهة', ru: 'В лобби', 'zh-TW': '返回大廳', id: 'Kembali ke lobi', tr: 'Lobiye dön' },
 };
 const olx = k => { const L = typeof LANG === 'string' ? LANG : (document.documentElement.lang || 'en'); return (OLX[k] && (OLX[k][L] || OLX[k].en)) || k; };
-const olOn = () => !!(ON && ON.available);
+// 準備中 (coming soon): the shared database does not know this game yet (its rules are not published) — no live online until it does
+const OL_NC = 'uttt-online-nc';
+let olNC = (() => { try { return !ON.mock && !!localStorage.getItem(OL_NC); } catch (e) { return false; } })();
+let olNcCode = null;   // a room link opened while 準備中: joined if the check below finds the rules live
+const olOn = () => !!(ON && ON.available) && !olNC;
+function olNotReady(e) {
+  if (!e || !/not-configured/.test(String(e.code || e.message || e))) return false;
+  try { localStorage.setItem(OL_NC, String(Date.now())); } catch (_) {}
+  if (!olNC) { olNC = true; document.body.classList.add('ol-soon'); document.documentElement.classList.add('ol-soon'); if (isShown('#onlineOverlay')) olRender('setup'); dockRender(); }
+  return true;
+}
+// the rules went live since the last visit (準備中 remembered): online works from now on
+function olNcCheck() {
+  if (!olNC || !ON || !ON.available) return;
+  ON.init().then(() => {
+    try { localStorage.removeItem(OL_NC); } catch (_) {}
+    olNC = false; document.body.classList.remove('ol-soon'); document.documentElement.classList.remove('ol-soon');
+    accRender(); dockStart().then(() => { if (signedIn()) syncNow(true); }); dockRender();
+    if (olNcCode) { const c = olNcCode; olNcCode = null; openOnline(c); }
+  }).catch(e => { if (!olNotReady(e)) console.warn(e); });
+}
 const olEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GLOGO = '<svg class="glogo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 const olClock = ms => fmtClock(Math.max(0, ms));
 const tcText = v => { const c = ON.TC[v] || ON.TC[ON.DEF_V]; return t('ol.tcFmt', { m: c.main / 60000, s: c.inc / 1000 }); };
-const varName = v => t('rule.' + (ON.VARIANTS.includes(v) ? v : ON.DEF_V));
+// the rule of a game / room as words: the main rule, or the switches that differ from it (the offline dialog's own labels)
+const ruleName = rk => { if (!rk || rk === 'std') return t('ol.rStd'); const R = E.ruleOf(rk); return ['fc', 'tie', 'cnt'].filter(k => R[k]).map(k => t('var.' + k + '1')).join(' · '); };
+const varName = () => t('ol.rStd');
+const gName = g => ruleName(g ? ON.ruleOfG(g) : 'std');
+// the room's own settings (shared/olroom.js): the three rule switches of the new-game dialog
+const OLR = window.OLRoom ? OLRoom.make({ key: 'uttt-room-opts', spec: () => ['fc', 'tie', 'cnt'].map(k => ({ id: k, label: t('var.' + k), items: [0, 1].map(v => ({ v, name: t('var.' + k + v), tag: v ? t('var.' + k + v) : '' })), def: 0 })) }) : null;
+const roomTag = r => (r && r.o ? ruleName(ON.ruleOfO(r.o)) : t('ol.rStd'));
 const showOv = id => $(id).classList.add('show');
 const hideOv = id => $(id).classList.remove('show');
 const isShown = id => $(id).classList.contains('show');
@@ -60,7 +88,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <nav class="mtabs" id="mtabs"><button data-t="game" class="sel" data-i18n="ol.tabGame"></button><button data-t="online"><span data-i18n="ol.title"></span> <em id="mtCount"></em> <em class="mt-chat" id="mtChat"></em></button></nav>
 <div class="mt-strip" id="mtStrip" role="button"></div>`);
 $('.side-in').insertAdjacentHTML('afterbegin', '<div class="card ol-watch hidden" id="olWatch" aria-live="polite"></div>');
-// (Kōnane has no draws: no draw-offer button)
+// (no draw offers: a game is drawn only when the big board fills up without a line)
 $('#segMode').insertAdjacentHTML('beforeend', '<button data-v="online" data-i18n="ol.title"></button>');
 $('#resultOverlay .modal-actions').insertAdjacentHTML('beforebegin', '<div class="ol-res hidden" id="olRes"></div>');
 // the new-game dialog: "online" shows a short description and opens the online dialog
@@ -106,7 +134,7 @@ const authCancelled = e => e && /popup-closed-by-user|cancelled-popup-request|us
 
 // ====================================================================== online dialog
 let olView = 'menu', olRoomsList = [], olRoomsUnsub = null, olStatus = null;
-const OL_V_KEY = 'konane-online-v';
+const OL_V_KEY = 'uttt-online-v';
 function olV() { try { const v = localStorage.getItem(OL_V_KEY); if (ON.VARIANTS.includes(v)) return v; } catch (e) {} return ON.DEF_V; }
 function olSetV(v) { try { localStorage.setItem(OL_V_KEY, String(v)); } catch (e) {} }
 function olVarSeg(cls) {
@@ -118,7 +146,7 @@ const OL_ST = { idle: 'ol.st.idle', lobby: 'ol.st.lobby', play: 'ol.st.play', ro
 function olRoomRows(list) {
   const me = ON.uid;
   if (!list.length) return `<div class="ol-note small">${t('ol.noRooms')}</div>`;
-  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(varName(r.v))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
+  return list.map(r => `<div class="ol-r2${r.host === me ? ' me' : ''}${r.game ? ' ingame' : ''}"><span><span class="ol-r2a">${olEsc(r.name)}</span><small class="ol-r2b">R${r.rating ?? ''} · ${olEsc(roomTag(r))}</small>${r.game ? ` <small class="ol-ing">${t('ol.st.play')}</small>` : ''}</span>${r.host === me || r.guest === me ? '' : r.game ? `<button class="dk-watch" data-code="${olEsc(r.id)}">${t('ol.watch')}</button>` : `<button class="dk-join" data-code="${olEsc(r.id)}">${t('ol.join')}</button>`}</div>`).join('');
 }
 async function olJoin(code, btn) {
   if (olLive() || (typeof rtLive === 'function' && rtLive())) { olGate(() => olJoin(code)); return; }
@@ -135,7 +163,7 @@ async function openOnline(joinCode) {
   showOv('#onlineOverlay');
   if (!olOn()) { olRender('setup'); return; }
   if (!ON.ready) olRender('loading');
-  try { await ON.init(); } catch (e) { console.warn(e); olErr = e; olRender('error'); return; }
+  try { await ON.init(); } catch (e) { if (olNotReady(e)) { olRender('setup'); return; } console.warn(e); olErr = e; olRender('error'); return; }
   if (!olRoomsUnsub) olRoomsUnsub = ON.watchRooms(l => { olRoomsList = l; if (isShown('#onlineOverlay') && olView === 'menu') { const el = $('#olRooms'); if (el) el.innerHTML = olRoomRows(l); } });
   dockStart();
   if (joinCode) { olRender('menu'); olJoin(joinCode); return; }
@@ -173,12 +201,13 @@ function olRender(v) {
       <div class="ol-sub">${t('ol.rooms')}</div><div class="ol-list ol-rooms" id="olRooms">${olRoomRows(olRoomsList)}</div>
       <div class="ol-join"><input id="olCode" maxlength="8" placeholder="${olEsc(t('ol.codePh'))}" autocomplete="off"><button class="mbtn" id="olJoinBtn">${t('ol.join')}</button></div>
       ${R ? `<div class="ol-myroom"><span>${t('ol.myRoom')}</span><span class="ol-mcode">${R.code}</span><small>${R.game ? t('ol.st.play') : t('ol.roomLeft', { t: olClock(R.left) })}</small><button class="dk-btn" id="olShowRoom">${t('ol.showRoom')}</button></div>` : ''}
-      <div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
+      ${OLR ? `<div class="ol-sub">${t('ng.rules')}</div>` + OLR.html() : ''}<div class="ol-sub">${t('ol.privTitle')}</div><div class="ol-rk" role="radiogroup"><button type="button" data-rk="open" class="${olRk() === 'open' ? 'sel' : ''}"><b>${t('ol.openRoom')}</b><small>${t('ol.openDesc')}</small></button><button type="button" data-rk="key" class="${olRk() === 'key' ? 'sel' : ''}"><b>${t('ol.keyRoom')}</b><small>${t('ol.keyDesc')}</small></button></div>
       <div class="ol-acts ol-bot"><button class="mbtn" id="olMake">${t('ol.makeRoom')}</button></div>
     </section></div>`;
     $('#olName').onchange = async e => { try { e.target.value = await ON.setName(e.target.value); syncNameTouched(); dockRender(); } catch (_) {} };
     $('#olFind').onclick = olStartSearch;
     $('#olMake').onclick = olMakeRoom;
+    if (OLR) OLR.bind(B);
     B.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { olSetRk(b.dataset.rk); B.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('sel', x === b)); });
     const sr = $('#olShowRoom'); if (sr) sr.onclick = () => { ON.extendRoom().catch(() => {}); olRender('room'); };
     $('#olJoinBtn').onclick = () => { const c = $('#olCode').value.trim(); if (c) olJoin(c, $('#olJoinBtn')); };
@@ -196,14 +225,14 @@ function olRender(v) {
   if (olView === 'room') {
     const R = ON.room; if (!R) { olRender('menu'); return; }
     const url = olRoomUrl(R.code);
-    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(varName(R.v))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
+    B.innerHTML = `<div class="ol-wait"><span class="ol-lock">${t(R.priv ? 'ol.keyRoom' : 'ol.openRoom')}</span><small>${t('ol.roomCode')}</small><div class="ol-code" id="olRoomCode">${R.code}</div><small class="ol-tcinfo">${olEsc(roomTag(R))} · ${olEsc(tcText(R.v))}</small><small>${t(R.priv ? 'ol.roomInfoKey' : 'ol.roomInfoOpen')}</small><small>${t('ol.roomKeep')} <b class="ol-left">${olLeftText()}</b></small></div>
       <div class="ol-acts ol-racts"><button class="mbtn go" id="olCopy">${t('ol.copyLink')}</button><button class="mbtn warn" id="olCloseRoom">${t('ol.closeRoom')}</button></div>`;
     $('#olCopy').onclick = async () => { try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: t('meta.title'), url }); return; } await navigator.clipboard.writeText(url); toast(t('ol.copied'), 1400); } catch (e) { if (e && e.name === 'AbortError') return; toast(url, 4000); } };
     $('#olCloseRoom').onclick = async () => { try { await ON.closeRoom(); } catch (e) { console.warn(e); } olRender('menu'); };
   }
 }
 const olRoomUrl = code => location.origin + location.pathname + '?room=' + code + (ON.mock ? '&mock=1' : '');
-const OL_RK = 'konane-online-rk';
+const OL_RK = 'uttt-online-rk';
 function olRk() { try { return localStorage.getItem(OL_RK) === 'key' ? 'key' : 'open'; } catch (e) { return 'open'; } }
 function olSetRk(v) { try { localStorage.setItem(OL_RK, v); } catch (e) {} }
 const rankRows = list => list.length ? list.map((p, i) => `<div class="${p.me ? 'me' : ''}"><span>${i + 1}. ${olEsc(p.name)}</span><b>${p.rating}</b></div>`).join('') : `<div class="ol-note small">${t('ol.noRank')}</div>`;
@@ -212,14 +241,14 @@ async function olStartSearch() {
   if (olLive() || (typeof rtLive === 'function' && rtLive())) { olGate(olStartSearch); return; }
   showOv('#onlineOverlay');
   if (!olOn()) { olRender('setup'); return; }
-  try { await ON.init(); } catch (e) { olErr = e; olRender('error'); return; }
+  try { await ON.init(); } catch (e) { if (olNotReady(e)) { olRender('setup'); return; } olErr = e; olRender('error'); return; }
   olStatus = { v: olV() }; olRender('search'); dockRender();
   try {
     await ON.enterLobby({ v: olV(), onMatched: gid => { hideOv('#onlineOverlay'); olView = 'menu'; startOnlineGame(gid); }, onStatus: s => { olStatus = s; if (olView === 'search' && isShown('#onlineOverlay')) olRender(); } });
   } catch (e) { console.warn(e); olErr = e; olRender('error'); }
 }
 async function olMakeRoom() {
-  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: olV() }); olRender('room'); dockRender(); }
+  try { await ON.createRoom({ onMatched: olRoomMatched, onExpired: () => toast(t('ol.roomExpired'), 2600), priv: olRk() === 'key', v: olV(), o: OLR ? OLR.str() : '' }); olRender('room'); dockRender(); }
   catch (e) { console.warn(e); toast(t('ol.error'), 2000); }
 }
 function olRoomMatched(gid) {
@@ -236,7 +265,7 @@ setInterval(() => {
   chip.classList.toggle('hidden', !r); if (r) chip.textContent = t('ol.myRoom') + ' ' + r.code + ' · ' + (r.game ? t('ol.st.play') : olClock(r.left));
   $('#dkRoom').textContent = r ? t('ol.closeRoom') : t('ol.makeRoom'); $('#dkRoom').classList.toggle('warn', !!r);
 }, 1000);
-if (olOn()) ON.onRoom((ev, r) => {
+if (ON && ON.available) ON.onRoom((ev, r) => {
   if ((ev === 'closed' || ev === 'expired' || ev === 'gone') && isShown('#onlineOverlay') && olView === 'room') olRender('menu');
   if (ev === 'reopen') toast(t('ol.pReopen'), 2600);
   dockRender();
@@ -245,7 +274,7 @@ if (olOn()) ON.onRoom((ev, r) => {
 // ====================================================================== online game on the board
 // net = { gid, game, me (1 / 2; -1 spectator), spectate, unsub, wUnsub, done, pending, saved, result, watchers }
 let net = null;
-const OL_LIVE_P = 'konane-online-live:';           // + uid (one live game per player, also with several tabs)
+const OL_LIVE_P = 'uttt-online-live:';           // + uid (one live game per player, also with several tabs)
 const olLiveKey = () => OL_LIVE_P + (ON.uid || '');
 function olLive() { return !!(net && !net.spectate && !net.done && net.game && net.game.status === 'play'); }
 function olClearLive(gid) { try { const s = JSON.parse(localStorage.getItem(olLiveKey()) || 'null'); if (s && s.gid === gid) localStorage.removeItem(olLiveKey()); } catch (e) {} }
@@ -298,11 +327,11 @@ function onNetGame(gid, g) {
   net.game = g;
   if (!net.spectate) net.me = ON.sideNo(g, ON.uid) || -1;
   if (net.me < 0 && !net.spectate) { net.spectate = true; document.body.classList.add('in-watch'); }
-  const st = ON.replay(g.v, g.moves);
+  const st = ON.replay(g, g.moves), grk = ON.ruleOfG(g);
   if (!st.ok && !net.warned) { net.warned = true; toast(t('ol.illegal'), 2500); console.warn('illegal online move at', st.bad); }
   const remote = st.moves;
-  if (first || gv !== g.v) {
-    setVariant(g.v); startSpec = null; drawLines();
+  if (first || gv !== grk) {
+    setVariant(grk); startSpec = null; drawLines();
     moves = remote.slice(); cur = moves.length; reviewing = false; evals = []; humanColor = net.me > 0 ? net.me : P1;
     update(false);
   } else if (prefixOf(moves, remote)) {
@@ -320,7 +349,7 @@ function onNetGame(gid, g) {
 }
 // hooks used by the main script
 function olOver() {
-  const g = net && net.game; if (!g || g.status === 'play' || String(g.moves || '').length !== moves.length * 3) return null;
+  const g = net && net.game; if (!g || g.status === 'play' || String(g.moves || '').length !== moves.length * ON.ML) return null;
   const w = ON.winnerOf(g);
   return { over: true, winner: w || 0, draw: !w, why: g.status === 'over' ? (g.why || 'block') : g.status === 'draw' ? 'agree' : g.status === 'timeout' ? 'time' : g.status };
 }
@@ -328,7 +357,7 @@ function olOver() {
 function olMyColor() { return net && !net.spectate && net.me > 0 ? net.me : 0; }
 function olCanMove() {
   const g = net && net.game;
-  return !!(g && !net.spectate && !net.done && !net.pending && g.status === 'play' && cur === moves.length && moves.length * 3 === String(g.moves || '').length && toMoveAt(cur) === net.me);
+  return !!(g && !net.spectate && !net.done && !net.pending && g.status === 'play' && cur === moves.length && moves.length * ON.ML === String(g.moves || '').length && toMoveAt(cur) === net.me);
 }
 function olHumanMove(m) {
   if (!olCanMove()) return;
@@ -372,7 +401,7 @@ function olAfterInfo() {
   if (settings.mode !== 'online' || !net) return;
   olClockTick();
   const g = net.game;
-  $('#infoLine').textContent = g ? `${varName(g.v)}  ·  ${t(g.rated ? 'ol.rated' : 'ol.friendly')}  ·  ${tcText(g.v)}  ·  ${t('info.moves', { n: moves.length })}` : '';
+  $('#infoLine').textContent = g ? `${gName(g)}  ·  ${t(g.rated ? 'ol.rated' : 'ol.friendly')}  ·  ${tcText(g.v)}  ·  ${t('info.moves', { n: moves.length })}` : '';
   $('#btnResign').disabled = !canResign();
   { const b = document.getElementById('btnDraw'); if (b) b.disabled = true; }
   olDrawRender();
@@ -394,8 +423,8 @@ function olWatchRender() {
   if (!net || !net.game) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   const g = net.game, w = net.watchers || 0;
   el.classList.remove('hidden'); el.classList.toggle('pl', !net.spectate);
-  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(varName(g.v))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
-  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(varName(g.v))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
+  if (net.spectate) el.innerHTML = `<span class="wl">${t('ol.watching')}</span><span class="wi">${olEsc(g.bn)} vs ${olEsc(g.wn)} · ${olEsc(gName(g))} · ${t('ol.watchers', { n: w })}</span><button id="olWatchStop">${t('ol.watchStop')}</button>`;
+  else el.innerHTML = `<span class="wi">${t(g.rated ? 'ol.rated' : 'ol.friendly')} · ${olEsc(gName(g))} · ${olEsc(tcText(g.v))}${w ? ' · ' + t('ol.watchers', { n: w }) : ''}</span>${net.done ? `<button id="olWatchStop">${t('ol.leaveGame')}</button>` : ''}`;
   const b = $('#olWatchStop'); if (b) b.onclick = () => olDetach();
   olDrawRender();
 }
@@ -428,7 +457,7 @@ function olShowResult() {
   const g = net.game, R = net.result, me = net.spectate ? -1 : net.me;
   $('#resultDisc').innerHTML = R.winner ? `<div class="pdisc p${R.winner}"></div>` : '';
   $('#resultTitle').textContent = !R.winner ? t('res.draw') : me < 0 ? t('ol.pWin', { p: olShortName(R.winner) }) : R.winner === me ? t('ol.win') : t('ol.lose');
-  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(P1)} vs ${olShortName(P2)} · ${varName(g.v)}`) + '<br>' + olEsc(t('res.sub', { n: moves.length }));
+  let sub = olEsc((R.why ? R.why + ' · ' : '') + `${olShortName(P1)} vs ${olShortName(P2)} · ${gName(g)}`) + '<br>' + olEsc(t('res.sub', { n: moves.length }));
   if (R.rating && R.rating.rated) sub += `<div class="ol-rchg">${t('ol.rating')} ${R.rating.old} → <b>${R.rating.now}</b> <span class="${R.rating.now >= R.rating.old ? 'up' : 'dn'}">(${R.rating.now >= R.rating.old ? '+' : ''}${R.rating.now - R.rating.old})</span></div>`;
   else if (R.rating && R.rating.note && ON.secMsg) sub += `<div class="ol-rchg">${olEsc(ON.secMsg(R.rating.note))}</div>`;
   $('#resultSub').innerHTML = sub;
@@ -517,7 +546,7 @@ function dockRender() {
 }
 async function dockStart() {
   if (dock.on || !olOn()) return;
-  try { await ON.init(); } catch (e) { console.warn(e); olErr = e; $('#dkStat').textContent = t('ol.error') + ' — ' + authErrText(e); return; }
+  try { await ON.init(); } catch (e) { if (olNotReady(e)) return; console.warn(e); olErr = e; $('#dkStat').textContent = t('ol.error') + ' — ' + authErrText(e); return; }
   if (dock.on) return;
   dock.on = true;
   ON.setPresence(net && net.spectate ? 'watch' : olLive() ? 'play' : 'idle').catch(() => {});
@@ -670,9 +699,9 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('.overlay.show') || !chatShown() || lesson || puzzle) return;
   e.preventDefault(); chatOpen(true);
 });
-if (olOn()) { setInterval(() => { if (dock.on) chatStart(); }, 1000); chatRender(); }
+if (ON && ON.available) { setInterval(() => { if (dock.on) chatStart(); }, 1000); chatRender(); }
 // a different account (Google switch / sign-out) is a different "me"
-if (olOn()) ON.onAuth(() => { if (chat.unsub) { chat.unsub(); chat.unsub = null; } chatStart(); });
+if (ON && ON.available) ON.onAuth(() => { if (chat.unsub) { chat.unsub(); chat.unsub = null; } chatStart(); });
 
 // ====================================================================== cloud sync of local progress (sync/<uid> = {d, t})
 // d = JSON of a snapshot: ls lessons {key: {best, clear}}, pz puzzles {key: stars}, op openings {id: {best, pass}}, dy daily {last, streak, best, days},
@@ -680,7 +709,7 @@ if (olOn()) ON.onAuth(() => { if (chat.unsub) { chat.unsub(); chat.unsub = null;
 // Merge: progress keys are united (best / stars max, clear / pass or), daily days united and the streak recomputed,
 // rated: the record with the newest game, its history united by game id; settings / name: newest wins.
 const CheckersSync = (() => {
-  const META = 'konane-sync-meta';
+  const META = 'uttt-sync-meta';
   const SET_KEYS = ['sound', 'eval', 'anim', 'last', 'threat', 'num', 'hint', 'level', 'level2', 'color', 'lang'];
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -797,10 +826,10 @@ function syncTouch() { clearTimeout(syncT); syncT = setTimeout(() => { if (signe
 function syncNameTouched() { syncTouch(); }
 setInterval(syncTouch, 20000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) syncPush(); else if (signedIn()) syncNow(true); });
-if (olOn()) ON.onAuth(() => { dockRender(); });
+if (ON && ON.available) ON.onAuth(() => { dockRender(); });
 
 // ====================================================================== first visit: profile name + optional Google link
-const PF_KEY = 'konane-profile-asked';
+const PF_KEY = 'uttt-profile-asked';
 const pfAsked = () => { try { return !!(localStorage.getItem(PF_KEY) || localStorage.getItem('atlas-profile-asked')); } catch (e) { return true; } };   // (asked once for all the games of the site)
 const pfDone = () => { try { localStorage.setItem(PF_KEY, String(Date.now())); localStorage.setItem('atlas-profile-asked', String(Date.now())); } catch (e) {} };
 function pfOpen() {
@@ -814,12 +843,12 @@ async function pfSaveName() {
   syncNameTouched(); dockRender();
 }
 $('#pfLater').onclick = () => { pfDone(); pfSaveName(); hideOv('#profOverlay'); };
-$('#pfGoogle').onclick = async () => { pfDone(); await pfSaveName(); hideOv('#profOverlay'); await ON.init().catch(e => { olConfirm(authErrText(e), 'OK', null); }); if (ON.ready) googleLink(); };
+$('#pfGoogle').onclick = async () => { pfDone(); await pfSaveName(); hideOv('#profOverlay'); await ON.init().catch(e => { if (!olNotReady(e)) olConfirm(authErrText(e), 'OK', null); }); if (ON.ready) googleLink(); };
 $('#pfName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pfLater').click(); });
 // shown once, only while nothing else is on screen (no dialog, no lesson / puzzle)
 const pfTimer = setInterval(() => {
-  if (!olOn() || pfAsked()) { clearInterval(pfTimer); return; }
-  if (document.hidden || document.querySelector('.overlay.show') || lesson || puzzle || olLive()) return;
+  if (!olOn() || pfAsked()) { if (!olNC) clearInterval(pfTimer); return; }
+  if (document.hidden || document.querySelector('.overlay.show') || lesson || puzzle || olLive() || (!ON.mock && !ON.ready)) return;   // (after the connection: not while online is 準備中)
   clearInterval(pfTimer); pfOpen();
 }, 1200);
 
@@ -849,12 +878,15 @@ function olLangChanged(full) {
 }
 $('#langSel').addEventListener('change', () => olLangChanged());
 // boot: ?room=CODE joins (or watches) a room; a live game is resumed; the dock connects after a moment
-if (olOn()) {
+if (olNC) { document.body.classList.add('ol-soon'); document.documentElement.classList.add('ol-soon'); setTimeout(olNcCheck, 800); }
+if (olOn() || olNC) {
   const q = new URLSearchParams(location.search), code = q.get('room');
   if (code) {
     try { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
-    hideOv('#newOverlay'); openOnline(code);
-  } else olResume();
+    if (olNC) olNcCode = code; else { hideOv('#newOverlay'); openOnline(code); }
+  } else if (!olNC) olResume();
+}
+if (olOn()) {
   accRender();
   setTimeout(() => { dockStart().then(() => { if (signedIn()) syncNow(true); }); }, 800);
 } else dockRender();

@@ -91,28 +91,46 @@
   const dtArgs = () => { const B = (window.ICE && ICE.DT_BONUS) || [0, 0, 5, 10, 15]; return { a: B[2], b: B[3], c: B[Math.min(4, B.length - 1)] }; };
   // 特別な石 (種目 6, engine ev 'sp'; 2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): the names, the lines
   const SPX = {
-    ja: { ev6: '特別な石', d6: '1人2回まで、はじく前に特別な石を選べる。重い石・氷の石・爆ぜる石・磁石の石・影の石。的は標準と同じ', sel: '特別な石', no: 'ふつう', left: 'のこり{n}', heavy: '重い石', ice: '氷の石', burst: '爆ぜる石', mag: '磁石の石', ghost: '影の石', dheavy: '3倍重い。並んだ石もまとめて押しのけ、自分はあまり曲がらない', dice: 'とてもよく滑る。軽く引くだけで遠くまで届く', dburst: '止まったとき爆ぜて、まわりの石をはね飛ばす', dmag: '止まったとき、まわりの石を引き寄せてくっつける', dghost: '滑っている間は石をすり抜ける。止まった所で石になる', used: '{c}の{k}！' },
-    en: { ev6: 'Special Stones', d6: 'Twice a game each, pick a special stone before you flick: Heavy, Ice, Burst, Magnet or Shadow. The house as in Standard', sel: 'Special stone', no: 'Normal', left: '{n} left', heavy: 'Heavy', ice: 'Ice', burst: 'Burst', mag: 'Magnet', ghost: 'Shadow', dheavy: 'Three times as heavy: shoves a whole row aside and hardly turns', dice: 'Slides and slides: a light pull goes a long way', dburst: 'Bursts when it stops, flinging the discs around it outward', dmag: 'When it stops, pulls the discs around it in against it', dghost: 'Passes through every disc while it slides; becomes a disc where it stops', used: '{c}: {k}!' },
-    zh: { ev6: '特殊石', d6: '每人2次，弹出前可选特殊石：重石、冰石、爆石、磁石、影石。靶与标准相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：连成一排的子也能一起推开，自己几乎不偏', dice: '非常滑：轻轻一拉就能滑很远', dburst: '停下时爆开，把周围的子弹飞', dmag: '停下时把周围的子吸过来贴住', dghost: '滑行时穿过所有棋子，停下的地方变成棋子', used: '{c}的{k}！' },
-    'zh-TW': { ev6: '特殊石', d6: '每人2次，彈出前可選特殊石：重石、冰石、爆石、磁石、影石。靶與標準相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：連成一排的子也能一起推開，自己幾乎不偏', dice: '非常滑：輕輕一拉就能滑很遠', dburst: '停下時爆開，把周圍的子彈飛', dmag: '停下時把周圍的子吸過來貼住', dghost: '滑行時穿過所有棋子，停下的地方變成棋子', used: '{c}的{k}！' },
-    ko: { ev6: '특별한 돌', d6: '한 사람당 2번, 튕기기 전에 특별한 돌을 고를 수 있어요: 무거운 돌·얼음 돌·터지는 돌·자석 돌·그림자 돌. 하우스는 표준과 같음', sel: '특별한 돌', no: '보통', left: '남은 {n}', heavy: '무거운 돌', ice: '얼음 돌', burst: '터지는 돌', mag: '자석 돌', ghost: '그림자 돌', dheavy: '3배 무거움. 줄지은 돌도 한꺼번에 밀어내고 잘 휘지 않음', dice: '아주 잘 미끄러짐. 살짝 당겨도 멀리 감', dburst: '멈추면 터져서 주변 돌을 튕겨 냄', dmag: '멈추면 주변 돌을 끌어당겨 붙임', dghost: '미끄러지는 동안 돌을 통과하고, 멈춘 곳에서 돌이 됨', used: '{c}의 {k}!' },
-    es: { ev6: 'Piedras especiales', d6: 'Dos veces por partida, elige una piedra especial antes de lanzar: Pesada, Hielo, Explosiva, Imán o Sombra. La casa como en Estándar', sel: 'Piedra especial', no: 'Normal', left: 'quedan {n}', heavy: 'Pesada', ice: 'Hielo', burst: 'Explosiva', mag: 'Imán', ghost: 'Sombra', dheavy: 'Tres veces más pesada: aparta una fila entera y apenas se desvía', dice: 'Resbala muchísimo: un tirón suave llega lejos', dburst: 'Al detenerse estalla y lanza hacia fuera las fichas de alrededor', dmag: 'Al detenerse atrae las fichas de alrededor hasta pegarlas', dghost: 'Atraviesa las fichas mientras se desliza; donde se para, vuelve a ser ficha', used: '¡{c}: {k}!' },
-    fr: { ev6: 'Pierres spéciales', d6: 'Deux fois par partie, choisis une pierre spéciale avant de lancer : Lourde, Glace, Explosive, Aimant ou Ombre. La maison comme en Standard', sel: 'Pierre spéciale', no: 'Normale', left: 'reste {n}', heavy: 'Lourde', ice: 'Glace', burst: 'Explosive', mag: 'Aimant', ghost: 'Ombre', dheavy: 'Trois fois plus lourde : pousse toute une rangée et dévie à peine', dice: 'Glisse sans fin : une petite traction va loin', dburst: 'À l’arrêt, elle éclate et projette les pions autour', dmag: 'À l’arrêt, elle attire les pions autour contre elle', dghost: 'Traverse les pions en glissant ; redevient pion là où elle s’arrête', used: '{c} : {k} !' },
-    pt: { ev6: 'Pedras especiais', d6: 'Duas vezes por partida, escolha uma pedra especial antes de lançar: Pesada, Gelo, Explosiva, Ímã ou Sombra. A casa como no Padrão', sel: 'Pedra especial', no: 'Normal', left: 'restam {n}', heavy: 'Pesada', ice: 'Gelo', burst: 'Explosiva', mag: 'Ímã', ghost: 'Sombra', dheavy: 'Três vezes mais pesada: empurra uma fileira inteira e quase não desvia', dice: 'Desliza muito: um puxão leve vai longe', dburst: 'Ao parar, explode e arremessa as peças em volta', dmag: 'Ao parar, puxa as peças em volta até encostarem nela', dghost: 'Atravessa as peças enquanto desliza; vira peça onde parar', used: '{c}: {k}!' },
-    de: { ev6: 'Spezialsteine', d6: 'Zweimal pro Partie vor dem Schnippen einen Spezialstein wählen: Schwer, Eis, Explosiv, Magnet oder Schatten. Das Haus wie bei Standard', sel: 'Spezialstein', no: 'Normal', left: 'noch {n}', heavy: 'Schwer', ice: 'Eis', burst: 'Explosiv', mag: 'Magnet', ghost: 'Schatten', dheavy: 'Dreimal so schwer: schiebt eine ganze Reihe weg und weicht kaum ab', dice: 'Gleitet und gleitet: ein leichter Zug reicht weit', dburst: 'Platzt beim Anhalten und schleudert die Steine ringsum weg', dmag: 'Zieht beim Anhalten die Steine ringsum an sich heran', dghost: 'Gleitet durch alle Steine hindurch; wo er hält, wird er zum Stein', used: '{c}: {k}!' },
-    ru: { ev6: 'Особые камни', d6: 'Дважды за партию перед броском можно выбрать особый камень: тяжёлый, ледяной, взрывной, магнит или тень. Дом как в стандарте', sel: 'Особый камень', no: 'Обычный', left: 'осталось {n}', heavy: 'Тяжёлый', ice: 'Ледяной', burst: 'Взрывной', mag: 'Магнит', ghost: 'Тень', dheavy: 'Втрое тяжелее: сдвигает целый ряд и почти не отклоняется', dice: 'Скользит и скользит: лёгкий рывок уводит далеко', dburst: 'Остановившись, взрывается и разбрасывает фишки вокруг', dmag: 'Остановившись, притягивает фишки вокруг к себе', dghost: 'Проходит сквозь фишки, пока скользит; где остановится — там станет фишкой', used: '{c}: {k}!' },
-    tr: { ev6: 'Özel taşlar', d6: 'Oyun başına iki kez, atmadan önce özel bir taş seç: Ağır, Buz, Patlayan, Mıknatıs veya Gölge. Ev Standart’taki gibi', sel: 'Özel taş', no: 'Normal', left: '{n} kaldı', heavy: 'Ağır', ice: 'Buz', burst: 'Patlayan', mag: 'Mıknatıs', ghost: 'Gölge', dheavy: 'Üç kat ağır: bütün bir sırayı iter, neredeyse sapmaz', dice: 'Durmadan kayar: hafif bir çekiş bile uzağa gider', dburst: 'Durunca patlar, çevresindeki taşları dışarı savurur', dmag: 'Durunca çevresindeki taşları kendine çeker', dghost: 'Kayarken taşların içinden geçer; durduğu yerde taşa dönüşür', used: '{c}: {k}!' },
-    id: { ev6: 'Batu spesial', d6: 'Dua kali per permainan, pilih batu spesial sebelum menyentil: Berat, Es, Meledak, Magnet, atau Bayangan. Rumah sama seperti Standar', sel: 'Batu spesial', no: 'Biasa', left: 'sisa {n}', heavy: 'Berat', ice: 'Es', burst: 'Meledak', mag: 'Magnet', ghost: 'Bayangan', dheavy: 'Tiga kali lebih berat: mendorong satu deretan sekaligus dan hampir tak berbelok', dice: 'Licin sekali: tarikan ringan pun meluncur jauh', dburst: 'Saat berhenti, meledak dan melempar keping di sekitarnya', dmag: 'Saat berhenti, menarik keping di sekitarnya hingga menempel', dghost: 'Menembus semua keping selama meluncur; menjadi keping di tempat berhenti', used: '{c}: {k}!' },
-    hi: { ev6: 'ख़ास पत्थर', d6: 'हर खिलाड़ी खेल में दो बार, फ़्लिक से पहले ख़ास पत्थर चुन सकता है: भारी, बर्फ़, फटने वाला, चुंबक या छाया। हाउस स्टैंडर्ड जैसा', sel: 'ख़ास पत्थर', no: 'साधारण', left: '{n} बचे', heavy: 'भारी', ice: 'बर्फ़', burst: 'फटने वाला', mag: 'चुंबक', ghost: 'छाया', dheavy: 'तीन गुना भारी: पूरी कतार को धकेल देता है और मुश्किल से मुड़ता है', dice: 'बहुत फिसलता है: हल्का खींचना भी दूर तक जाता है', dburst: 'रुकते ही फटता है और आसपास की गोटियाँ उछाल देता है', dmag: 'रुकते ही आसपास की गोटियों को अपनी ओर खींच लेता है', dghost: 'फिसलते समय गोटियों के आर-पार जाता है; जहाँ रुके वहाँ गोटी बन जाता है', used: '{c}: {k}!' },
-    ar: { ev6: 'أحجار خاصة', d6: 'مرتين في المباراة لكل لاعب، اختر حجرًا خاصًا قبل النقر: ثقيل، جليد، متفجر، مغناطيس أو ظل. البيت كما في القياسي', sel: 'حجر خاص', no: 'عادي', left: 'تبقّى {n}', heavy: 'ثقيل', ice: 'جليد', burst: 'متفجر', mag: 'مغناطيس', ghost: 'ظل', dheavy: 'أثقل بثلاث مرات: يزيح صفًا كاملًا ولا يكاد ينحرف', dice: 'ينزلق كثيرًا: سحبة خفيفة تبلغ بعيدًا', dburst: 'ينفجر حين يتوقف ويقذف الأقراص حوله', dmag: 'حين يتوقف يجذب الأقراص حوله حتى تلتصق به', dghost: 'يعبر الأقراص وهو ينزلق، ويصير قرصًا حيث يتوقف', used: '{c}: {k}!' },
+    ja: { ev6: '特別な石', d6: '1人2回まで、はじく前に特別な石を選べる。重い石・氷の石・爆ぜる石・磁石の石・影の石。的は標準と同じ', sel: '特別な石', no: 'ふつう', left: 'のこり{n}', heavy: '重い石', ice: '氷の石', burst: '爆ぜる石', mag: '磁石の石', ghost: '影の石', dheavy: '3倍重い。並んだ石もまとめて押しのけ、自分はあまり曲がらない', dice: '止まったマスで凍りつく。以後3投のあいだ動かず、裏返りもしない', dburst: '止まったとき爆ぜて、まわりの8マスの石を外へ1マスずつ押し出す', dmag: '止まったとき、まわりの自分の色の石を1マス引き寄せる', dghost: '滑っている間は石をすり抜ける。止まった所で石になり、下にある石は押しのける', used: '{c}の{k}！' },
+    en: { ev6: 'Special Stones', d6: 'Twice a game each, pick a special stone before you flick: Heavy, Ice, Burst, Magnet or Shadow. The house as in Standard', sel: 'Special stone', no: 'Normal', left: '{n} left', heavy: 'Heavy', ice: 'Ice', burst: 'Burst', mag: 'Magnet', ghost: 'Shadow', dheavy: 'Three times as heavy: shoves a whole row aside and hardly turns', dice: 'Freezes where it stops: for the next 3 flicks it cannot be moved or flipped', dburst: 'Bursts when it stops, pushing the discs in the 8 cells around it one cell outward', dmag: 'When it stops, pulls your own discs around it one cell closer', dghost: 'Passes through every disc while it slides; becomes a disc where it stops, shoving aside any disc beneath it', used: '{c}: {k}!' },
+    zh: { ev6: '特殊石', d6: '每人2次，弹出前可选特殊石：重石、冰石、爆石、磁石、影石。靶与标准相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：连成一排的子也能一起推开，自己几乎不偏', dice: '停下的格子里冻住：之后3投内不会移动，也不会被翻', dburst: '停下时爆开，把周围8格的子各向外推1格', dmag: '停下时把周围自己颜色的子拉近1格', dghost: '滑行时穿过所有棋子；停下的地方变成棋子，下面的子会被挤开', used: '{c}的{k}！' },
+    'zh-TW': { ev6: '特殊石', d6: '每人2次，彈出前可選特殊石：重石、冰石、爆石、磁石、影石。靶與標準相同', sel: '特殊石', no: '普通', left: '剩{n}', heavy: '重石', ice: '冰石', burst: '爆石', mag: '磁石', ghost: '影石', dheavy: '重3倍：連成一排的子也能一起推開，自己幾乎不偏', dice: '停下的格子裡凍住：之後3投內不會移動，也不會被翻', dburst: '停下時爆開，把周圍8格的子各向外推1格', dmag: '停下時把周圍自己顏色的子拉近1格', dghost: '滑行時穿過所有棋子；停下的地方變成棋子，下面的子會被擠開', used: '{c}的{k}！' },
+    ko: { ev6: '특별한 돌', d6: '한 사람당 2번, 튕기기 전에 특별한 돌을 고를 수 있어요: 무거운 돌·얼음 돌·터지는 돌·자석 돌·그림자 돌. 하우스는 표준과 같음', sel: '특별한 돌', no: '보통', left: '남은 {n}', heavy: '무거운 돌', ice: '얼음 돌', burst: '터지는 돌', mag: '자석 돌', ghost: '그림자 돌', dheavy: '3배 무거움. 줄지은 돌도 한꺼번에 밀어내고 잘 휘지 않음', dice: '멈춘 칸에서 얼어붙음. 이후 3번 튕기는 동안 움직이지도, 뒤집히지도 않음', dburst: '멈추면 터져서 주변 8칸의 돌을 바깥으로 1칸씩 밀어냄', dmag: '멈추면 주변의 내 색 돌을 1칸 끌어당김', dghost: '미끄러지는 동안 돌을 통과하고, 멈춘 곳에서 돌이 됨. 아래에 있던 돌은 밀어냄', used: '{c}의 {k}!' },
+    es: { ev6: 'Piedras especiales', d6: 'Dos veces por partida, elige una piedra especial antes de lanzar: Pesada, Hielo, Explosiva, Imán o Sombra. La casa como en Estándar', sel: 'Piedra especial', no: 'Normal', left: 'quedan {n}', heavy: 'Pesada', ice: 'Hielo', burst: 'Explosiva', mag: 'Imán', ghost: 'Sombra', dheavy: 'Tres veces más pesada: aparta una fila entera y apenas se desvía', dice: 'Se congela donde se para: durante los 3 lanzamientos siguientes no se mueve ni se voltea', dburst: 'Al detenerse estalla y empuja hacia fuera una casilla las fichas de las 8 casillas de alrededor', dmag: 'Al detenerse atrae una casilla tus propias fichas de alrededor', dghost: 'Atraviesa las fichas mientras se desliza; donde se para se vuelve ficha y aparta la que hubiera debajo', used: '¡{c}: {k}!' },
+    fr: { ev6: 'Pierres spéciales', d6: 'Deux fois par partie, choisis une pierre spéciale avant de lancer : Lourde, Glace, Explosive, Aimant ou Ombre. La maison comme en Standard', sel: 'Pierre spéciale', no: 'Normale', left: 'reste {n}', heavy: 'Lourde', ice: 'Glace', burst: 'Explosive', mag: 'Aimant', ghost: 'Ombre', dheavy: 'Trois fois plus lourde : pousse toute une rangée et dévie à peine', dice: 'Gèle là où elle s’arrête : pendant les 3 lancers suivants, elle ne bouge plus et ne se retourne pas', dburst: 'À l’arrêt, elle éclate et repousse d’une case vers l’extérieur les pions des 8 cases autour', dmag: 'À l’arrêt, elle attire d’une case tes propres pions autour', dghost: 'Traverse les pions en glissant ; redevient pion là où elle s’arrête et écarte celui qui serait dessous', used: '{c} : {k} !' },
+    pt: { ev6: 'Pedras especiais', d6: 'Duas vezes por partida, escolha uma pedra especial antes de lançar: Pesada, Gelo, Explosiva, Ímã ou Sombra. A casa como no Padrão', sel: 'Pedra especial', no: 'Normal', left: 'restam {n}', heavy: 'Pesada', ice: 'Gelo', burst: 'Explosiva', mag: 'Ímã', ghost: 'Sombra', dheavy: 'Três vezes mais pesada: empurra uma fileira inteira e quase não desvia', dice: 'Congela onde parar: nos 3 lançamentos seguintes não se move nem vira', dburst: 'Ao parar, explode e empurra uma casa para fora as peças das 8 casas em volta', dmag: 'Ao parar, puxa uma casa para perto as suas próprias peças em volta', dghost: 'Atravessa as peças enquanto desliza; vira peça onde parar e afasta a que estiver embaixo', used: '{c}: {k}!' },
+    de: { ev6: 'Spezialsteine', d6: 'Zweimal pro Partie vor dem Schnippen einen Spezialstein wählen: Schwer, Eis, Explosiv, Magnet oder Schatten. Das Haus wie bei Standard', sel: 'Spezialstein', no: 'Normal', left: 'noch {n}', heavy: 'Schwer', ice: 'Eis', burst: 'Explosiv', mag: 'Magnet', ghost: 'Schatten', dheavy: 'Dreimal so schwer: schiebt eine ganze Reihe weg und weicht kaum ab', dice: 'Friert dort fest, wo er hält: die nächsten 3 Schnipser lang bewegt er sich nicht und wird nicht umgedreht', dburst: 'Platzt beim Anhalten und schiebt die Steine der 8 Felder ringsum je ein Feld nach außen', dmag: 'Zieht beim Anhalten deine eigenen Steine ringsum ein Feld näher heran', dghost: 'Gleitet durch alle Steine hindurch; wo er hält, wird er zum Stein und schiebt einen Stein darunter beiseite', used: '{c}: {k}!' },
+    ru: { ev6: 'Особые камни', d6: 'Дважды за партию перед броском можно выбрать особый камень: тяжёлый, ледяной, взрывной, магнит или тень. Дом как в стандарте', sel: 'Особый камень', no: 'Обычный', left: 'осталось {n}', heavy: 'Тяжёлый', ice: 'Ледяной', burst: 'Взрывной', mag: 'Магнит', ghost: 'Тень', dheavy: 'Втрое тяжелее: сдвигает целый ряд и почти не отклоняется', dice: 'Вмерзает там, где остановился: следующие 3 броска его не сдвинуть и не перевернуть', dburst: 'Остановившись, взрывается и отталкивает фишки с 8 клеток вокруг на клетку наружу', dmag: 'Остановившись, притягивает ваши фишки вокруг на клетку ближе', dghost: 'Проходит сквозь фишки, пока скользит; где остановится — там станет фишкой и отодвинет фишку под собой', used: '{c}: {k}!' },
+    tr: { ev6: 'Özel taşlar', d6: 'Oyun başına iki kez, atmadan önce özel bir taş seç: Ağır, Buz, Patlayan, Mıknatıs veya Gölge. Ev Standart’taki gibi', sel: 'Özel taş', no: 'Normal', left: '{n} kaldı', heavy: 'Ağır', ice: 'Buz', burst: 'Patlayan', mag: 'Mıknatıs', ghost: 'Gölge', dheavy: 'Üç kat ağır: bütün bir sırayı iter, neredeyse sapmaz', dice: 'Durduğu karede donar: sonraki 3 atış boyunca ne kayar ne de çevrilir', dburst: 'Durunca patlar, çevresindeki 8 karedeki taşları birer kare dışarı iter', dmag: 'Durunca çevresindeki kendi taşlarını bir kare yaklaştırır', dghost: 'Kayarken taşların içinden geçer; durduğu yerde taşa dönüşür, altındaki taşı kenara iter', used: '{c}: {k}!' },
+    id: { ev6: 'Batu spesial', d6: 'Dua kali per permainan, pilih batu spesial sebelum menyentil: Berat, Es, Meledak, Magnet, atau Bayangan. Rumah sama seperti Standar', sel: 'Batu spesial', no: 'Biasa', left: 'sisa {n}', heavy: 'Berat', ice: 'Es', burst: 'Meledak', mag: 'Magnet', ghost: 'Bayangan', dheavy: 'Tiga kali lebih berat: mendorong satu deretan sekaligus dan hampir tak berbelok', dice: 'Membeku di kotak tempat berhenti: selama 3 sentilan berikutnya tak bisa bergeser maupun dibalik', dburst: 'Saat berhenti, meledak dan mendorong keping di 8 kotak sekitarnya satu kotak ke luar', dmag: 'Saat berhenti, menarik keping warnamu sendiri di sekitarnya satu kotak lebih dekat', dghost: 'Menembus semua keping selama meluncur; menjadi keping di tempat berhenti dan menyingkirkan keping di bawahnya', used: '{c}: {k}!' },
+    hi: { ev6: 'ख़ास पत्थर', d6: 'हर खिलाड़ी खेल में दो बार, फ़्लिक से पहले ख़ास पत्थर चुन सकता है: भारी, बर्फ़, फटने वाला, चुंबक या छाया। हाउस स्टैंडर्ड जैसा', sel: 'ख़ास पत्थर', no: 'साधारण', left: '{n} बचे', heavy: 'भारी', ice: 'बर्फ़', burst: 'फटने वाला', mag: 'चुंबक', ghost: 'छाया', dheavy: 'तीन गुना भारी: पूरी कतार को धकेल देता है और मुश्किल से मुड़ता है', dice: 'जहाँ रुके वहीं जम जाता है: अगले 3 फ़्लिक तक न हिलता है, न पलटता है', dburst: 'रुकते ही फटता है और आसपास के 8 खानों की गोटियों को एक-एक खाना बाहर धकेलता है', dmag: 'रुकते ही आसपास की आपकी अपनी गोटियों को एक खाना पास खींच लेता है', dghost: 'फिसलते समय गोटियों के आर-पार जाता है; जहाँ रुके वहाँ गोटी बन जाता है और नीचे की गोटी को हटा देता है', used: '{c}: {k}!' },
+    ar: { ev6: 'أحجار خاصة', d6: 'مرتين في المباراة لكل لاعب، اختر حجرًا خاصًا قبل النقر: ثقيل، جليد، متفجر، مغناطيس أو ظل. البيت كما في القياسي', sel: 'حجر خاص', no: 'عادي', left: 'تبقّى {n}', heavy: 'ثقيل', ice: 'جليد', burst: 'متفجر', mag: 'مغناطيس', ghost: 'ظل', dheavy: 'أثقل بثلاث مرات: يزيح صفًا كاملًا ولا يكاد ينحرف', dice: 'يتجمّد حيث يتوقف: لا يتحرك ولا يُقلب طوال النقرات الثلاث التالية', dburst: 'حين يتوقف ينفجر ويدفع أقراص الخانات الثماني حوله خانةً إلى الخارج', dmag: 'حين يتوقف يجذب أقراصك أنت من حوله خانةً أقرب', dghost: 'يعبر الأقراص وهو ينزلق، ويصير قرصًا حيث يتوقف ويزيح أي قرص تحته', used: '{c}: {k}!' },
   };
   const spx = (l, k, o) => { let v = (SPX[l] || SPX.en)[k]; if (v == null) v = SPX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
   const SP_COL = { heavy: '#5d6678', ice: '#5fc3f2', burst: '#ff7a2f', mag: '#e0453f', ghost: '#9a7cf0' };
-  const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp'];   // 種目 (size) → the engine's event
-  const SIZES = [0, 1, 2, 3, 4, 5, 6];
+  // 陣取り (種目 7, 2026-12-09): its name and card line ({p}: a quarter's points, engine ZONE_P)
+  const ZNX = {
+    ja: { ev7: '陣取り', d7: '盤を4つの区画に分け、終局時に各区画で石の多いほうに+{p}点（同数はなし）。的は標準と同じ' },
+    en: { ev7: 'Territories', d7: 'The board is split into four quarters; at the end, whoever has more discs in a quarter scores +{p} (a tie: no one). The house as in Standard' },
+    zh: { ev7: '占地', d7: '棋盘分为4个区域，终局时各区域棋子多的一方+{p}分（同数无人得分）。靶与标准相同' },
+    'zh-TW': { ev7: '佔地', d7: '棋盤分為4個區域，終局時各區域棋子多的一方+{p}分（同數無人得分）。靶與標準相同' },
+    ko: { ev7: '땅따먹기', d7: '판을 4구역으로 나누고, 끝날 때 각 구역에서 돌이 더 많은 쪽이 +{p}점(같으면 없음). 하우스는 표준과 같음' },
+    es: { ev7: 'Territorios', d7: 'El tablero se divide en cuatro cuadrantes; al final, quien tenga más fichas en cada uno suma +{p} (empate: nadie). La casa como en Estándar' },
+    fr: { ev7: 'Territoires', d7: 'Le plateau est divisé en quatre quarts ; à la fin, celui qui a le plus de pions dans un quart marque +{p} (égalité : personne). La maison comme en Standard' },
+    pt: { ev7: 'Territórios', d7: 'O tabuleiro é dividido em quatro quadrantes; no fim, quem tiver mais peças em cada um ganha +{p} (empate: ninguém). A casa como no Padrão' },
+    de: { ev7: 'Reviere', d7: 'Das Brett ist in vier Viertel geteilt; am Ende bekommt, wer in einem Viertel mehr Steine hat, +{p} (Gleichstand: niemand). Das Haus wie bei Standard' },
+    ru: { ev7: 'Территории', d7: 'Поле поделено на четыре четверти; в конце тот, у кого в четверти больше фишек, получает +{p} (поровну — никто). Дом как в стандарте' },
+    tr: { ev7: 'Bölge kapmaca', d7: 'Tahta dört çeyreğe bölünür; sonunda bir çeyrekte daha çok taşı olan +{p} alır (eşitlikte kimse). Ev Standart’taki gibi' },
+    id: { ev7: 'Wilayah', d7: 'Papan dibagi empat kuadran; di akhir, yang kepingnya lebih banyak di tiap kuadran mendapat +{p} (seri: tidak ada). Rumah sama seperti Standar' },
+    hi: { ev7: 'इलाक़ा', d7: 'बोर्ड चार हिस्सों में बँटा है; अंत में हर हिस्से में जिसकी गोटियाँ ज़्यादा हों उसे +{p} (बराबरी पर किसी को नहीं)। हाउस मानक जैसा' },
+    ar: { ev7: 'الأقاليم', d7: 'تُقسَم الرقعة إلى أربعة أرباع؛ وفي النهاية يحصل صاحب الأقراص الأكثر في كل ربع على ‎+{p} (التعادل: لا أحد). البيت كما في القياسي' },
+  };
+  const znx = (l, k) => ((ZNX[l] || ZNX.en)[k] || ZNX.en[k]).split('{p}').join(String((window.ICE && window.ICE.ZONE_P) || 5));
+  const EV_OF = ['', '', '', 'dt', 'crack', 'wind', 'sp', 'zone'];   // 種目 (size) → the engine's event
+  const SIZES = [0, 1, 6, 3, 2, 7, 5, 4];   // (the 種目 sheet's order, 4×2 — 2026-12-09 ユーザー「標準、氷河、特別な石、ダブル／PRO、陣取り、吹雪、ひび割れ」; the numbers stay the saved ids)
   // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
-  const sizeName = (z, l) => z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
+  const sizeName = (z, l) => z === 7 ? znx(l, 'ev7') : z === 6 ? spx(l, 'ev6') : z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
   // the 種目 cards (2026-12-09 ユーザー「種目に説明も入れる（画像も）」): a picture of each event's board (atlas/img/kind/icereversi-<z>.webp,
   // the 3D board seen from the default camera) and a line on what it changes
@@ -132,8 +150,8 @@
     hi: ['बुनियादी नियम। हाउस: लाल घेरा 3, नीला 2, बाक़ी 1। बर्फ़ से बाहर गई गोटी पानी में गिरती है', 'बोर्ड के चारों ओर बर्फ़ की दीवार: गोटियाँ टकराकर लौटती हैं और सिर्फ़ चार कोनों के छेदों में गिरती हैं। हाउस मानक जैसा', 'सिर्फ़ लाल घेरा ज़्यादा: 2, बाक़ी 1। आख़िरी चाल कम पलटती है, पहला और दूसरा खिलाड़ी लगभग बराबर: प्रतियोगिता के नियम'],
     ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
   };
-  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v === 6 ? spx(l, 'd6') : +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
-  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(6, +v || 0))}.webp?v=4" alt="" class="kimg">` : '';
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v === 7 ? znx(l, 'd7') : +v === 6 ? spx(l, 'd6') : +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(7, +v || 0))}.webp?v=4" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -173,6 +191,9 @@
       crack(broke) { burst(4200, 4, .16, .05); tone(2400, .05, .07, 'square', 900); setTimeout(() => burst(1800, 2, .12, .12), 35); if (broke) { setTimeout(() => { burst(500, 1.2, .3, .25, 'lowpass'); tone(110, .16, .22, 'sine', 55); }, 60); } },
       // a double takeout's bonus: a bright run up the scale
       pop() { burst(700, 1.5, .42, .2); tone(110, .26, .28, 'sine', 48); setTimeout(() => burst(2600, 3, .2, .1), 30); },   // (特別な石: the burst)
+      freeze() { burst(5600, 5, .16, .09); tone(1760, .05, .35, 'sine', 2640); setTimeout(() => { burst(3800, 3, .1, .14); chime(1318.5, .05, .7); }, 60); },   // (the ice stone freezing: a crisp crackle, a glassy ring)
+      shade() { tone(300, .1, .32, 'sine', 150); burst(1800, 1.4, .1, .22, 'lowpass'); },   // (the shadow taking its place on a disc)
+      thaw() { burst(1500, 1.2, .06, .25, 'lowpass'); tone(880, .03, .25, 'sine', 440); },
       pull() { tone(170, .12, .38, 'sine', 520); setTimeout(() => tone(250, .08, .32, 'triangle', 760), 70); },   // (the magnet)
       bonus() { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => chime(f, .07, .6), i * 70)); },
       good() { [659.25, 987.77].forEach((f, i) => setTimeout(() => tone(f, .07, .4, 'triangle'), i * 90)); },
@@ -270,7 +291,7 @@
         if (!g) g = pcs[q] = mk(b[q]);
         setColour(g, b[q]); g.rotation.set(0, 0, 0); g.userData.shadow.visible = true; put(g, E.cellX(q), E.cellY(q));
       }
-      iceMarks(G.x && G.x.crack, false); kick(200);
+      iceMarks(G.x && G.x.crack, false); if (SPON) frzSync(false); if (ZON) zoneSync(!busy ? false : true); kick(200);
     }
     function newHand(p) { drop(hand); hand = mk(p); hand.visible = false; return hand; }
     /* ---------- 特別な石 (種目 6): the stone chosen for the next flick (spSel), its look on the disc in hand ---------- */
@@ -297,6 +318,52 @@
       const d = g && g.userData.sp; if (!d) return;
       g.remove(d.grp); d.grp.traverse(o => { if (o.userData && o.userData.geo) o.userData.geo.dispose(); }); d.swap.forEach(([o, m]) => { o.material = m; }); d.mats.forEach(m => m.dispose()); g.userData.sp = null; kick(150);
     }
+    // the ice stone frozen in its cell (2026-12-09 こあ 「止まったマスで凍りつき、以後3投のあいだ動かず裏返りもしない」): a clear cap of
+    // ice over the disc, a little wider than it and rounded at the top, white rime feathering in from its edge, a frosted patch on
+    // the ice round its foot; over it, the flicks it stays frozen (the cracked ice's figure). Attached to the disc's own group.
+    const rimeT = () => blurTex('irRime', 256, (x, w) => { const c = w / 2; let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const g = x.createRadialGradient(c, c, c * .1, c, c, c); g.addColorStop(0, 'rgba(235,248,255,.18)'); g.addColorStop(.62, 'rgba(240,250,255,.35)'); g.addColorStop(.9, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      // feathers of rime growing in from the edge: a stem and side-shoots, faint and of every length
+      x.lineCap = 'round';
+      for (let i = 0; i < 46; i++) { const a = r() * 6.283, L = c * (.18 + r() * .42), r0 = c * .94; let px = c + Math.cos(a) * r0, py = c + Math.sin(a) * r0, d = a + Math.PI + (r() - .5) * .5;
+        x.strokeStyle = `rgba(255,255,255,${.25 + r() * .45})`;
+        for (let s = 0; s < 6; s++) { const l = L / 6, nx = px + Math.cos(d) * l, ny = py + Math.sin(d) * l; x.lineWidth = 2.6 * (1 - s / 7); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+          for (const sg of [-1, 1]) { const b = d + sg * (.75 + r() * .3), bl = l * (.6 + r() * .7) * (1 - s / 8); x.lineWidth = 1.4; x.beginPath(); x.moveTo(nx, ny); x.lineTo(nx + Math.cos(b) * bl, ny + Math.sin(b) * bl); x.stroke(); }
+          px = nx; py = ny; d += (r() - .5) * .35; } }
+      // frozen bubbles and grains
+      for (let i = 0; i < 160; i++) { const a = r() * 6.283, rr = c * Math.sqrt(r()) * .92, z = .8 + r() * 2.6; x.fillStyle = `rgba(255,255,255,${.15 + r() * .5})`; x.beginPath(); x.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, z, 0, 7); x.fill(); } }, 1.4);
+    const frostPatchT = () => blurTex('irFrzPatch', 256, (x, w) => { const c = w / 2; let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 90; i++) { const a = r() * 6.283, rr = c * (.45 + r() * .5), z = c * (.05 + r() * .12); const g = x.createRadialGradient(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 0, c + Math.cos(a) * rr, c + Math.sin(a) * rr, z); g.addColorStop(0, `rgba(235,250,255,${.25 + r() * .35})`); g.addColorStop(1, 'rgba(235,250,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }
+      x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineCap = 'round'; for (let i = 0; i < 60; i++) { const a = r() * 6.283, r0 = c * (.5 + r() * .25), L = c * (.08 + r() * .28); x.lineWidth = 1 + r() * 1.6; x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); const b = a + (r() - .5) * .3; x.lineTo(c + Math.cos(b) * (r0 + L), c + Math.sin(b) * (r0 + L)); x.stroke(); } }, 2.2);
+    const capGeo = (() => { let q = null; return () => { if (q) return q; const R0 = E.R * K, H = (pcs.find(Boolean) || hand || { userData: {} }).userData.H || R0 * .3, P = [];
+      // (the profile: out from the axis on the ice, up the side, rounded over the top)
+      P.push(new TH.Vector2(0, 0), new TH.Vector2(R0 * 1.2, 0), new TH.Vector2(R0 * 1.17, H * .6));
+      for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; P.push(new TH.Vector2(R0 * (1.17 - .2 * (1 - Math.cos(a))) * Math.cos(a * .9) + 0, H * .6 + H * .9 * Math.sin(a))); }
+      P.push(new TH.Vector2(0, H * 1.5)); q = new TH.LatheGeometry(P, 48); return q; }; })();
+    function frozen(g, n, animate) {
+      if (!g) return; const d0 = g.userData.fz;
+      if (d0 && d0.n === n) return;
+      if (d0 && n > 0) { d0.n = n; d0.num.material.map = numTex(n); d0.num.material.needsUpdate = true; kick(150); return; }
+      if (d0) { g.remove(d0.grp); d0.mats.forEach(m => m.dispose()); g.userData.fz = null; kick(150); if (animate) { SND.thaw(); const [a, b] = [g.position.x, g.position.z]; frostBurst(a, b, 1); } return; }
+      if (!(n > 0)) return;
+      const R0 = E.R * K, H = g.userData.H || R0 * .3, grp = new TH.Group(), mats = [];
+      const ice = new TH.MeshStandardMaterial({ color: 0xc4e8ff, emissive: 0x3a90c8, emissiveIntensity: .22, roughness: .1, metalness: .05, transparent: true, opacity: .42, depthWrite: false }); mats.push(ice);
+      const cap = new TH.Mesh(capGeo(), ice); cap.renderOrder = 8; grp.add(cap);
+      const rime = new TH.MeshBasicMaterial({ map: rimeT(), transparent: true, opacity: .9, depthWrite: false, toneMapped: false }); mats.push(rime);
+      const top = new TH.Mesh(GEO_DEC, rime); top.scale.set(R0 * 2.1, 1, R0 * 2.1); top.position.y = H * 1.42; top.rotation.y = Math.random() * 6; top.renderOrder = 9; grp.add(top);
+      const pm = new TH.MeshBasicMaterial({ map: frostPatchT(), transparent: true, opacity: .85, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }); mats.push(pm);
+      const patch = new TH.Mesh(GEO_DEC, pm); patch.scale.set(R0 * 3.4, 1, R0 * 3.4); patch.position.y = .004; patch.rotation.y = Math.random() * 6; patch.renderOrder = 2; grp.add(patch);
+      const nm = new TH.MeshBasicMaterial({ map: numTex(n), transparent: true, opacity: .82, depthWrite: false, depthTest: false, toneMapped: false }); mats.push(nm);
+      const num = new TH.Mesh(GEO_DEC, nm); num.position.y = H * 1.6 + .02 * K; num.scale.set(.5 * K, 1, .5 * K); num.renderOrder = 30; grp.add(num);
+      g.add(grp); g.userData.fz = { grp, mats, num, n };
+      if (animate) {
+        SND.freeze(); frostBurst(g.position.x, g.position.z, 2, true);
+        const t0 = performance.now(); grp.scale.set(.6, .05, .6); fx.add(now => { const k = Math.min(1, (now - t0) * speedUp / 420), e = 1 - (1 - k) ** 3; grp.scale.set(.6 + .4 * e, .05 + .95 * e, .6 + .4 * e); kick(60); return k < 1; }); fxRun();
+      }
+      kick(200);
+    }
+    // every disc as the game has it: frozen (the count) or not
+    function frzSync(animate) { const f = SPON && G.x && G.x.frz; for (let q = 0; q < 64; q++) if (pcs[q]) frozen(pcs[q], f ? f[q] | 0 : 0, animate); }
     // the picker: Normal + the five, the stones left; shown on a human's turn in the 特別な石 event
     const spBar = document.createElement('div'); spBar.className = 'irsp'; spBar.hidden = true;
     ['pointerdown', 'pointermove', 'pointerup', 'click', 'wheel'].forEach(k => spBar.addEventListener(k, e => e.stopPropagation()));
@@ -455,6 +522,7 @@
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
       + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}'
       // 特別な石: the stone picker (a row of chips at the bottom; the chosen one lit in its colour, the stones left on the right)
+      + '.hud .hm .irph{display:inline-block;white-space:normal}.hud .ln.hm:has(.irph){white-space:normal;text-wrap:balance}'
       + '.irsp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sab,env(safe-area-inset-bottom)));z-index:21;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:18px;background:rgba(255,255,255,.94);box-shadow:0 4px 16px rgba(0,0,0,.22);font-family:inherit;max-width:calc(100vw - 16px)}'
       + '.irsp[hidden]{display:none}.irsp button{border:0;background:#eef2f7;color:#1d2133;border-radius:12px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}'
       + '.irsp button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}.irsp button.on i{background:#fff!important}.irsp button.on{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 12px var(--c)}'
@@ -595,20 +663,23 @@
       const endTag = ends2 ? `<small class="en">${esc(evx(lang, 'endN', { n: eN + 1 }))}</small>` : '';
       const evTag = wall ? it('ru.wall') : pro ? it('ru.pro') : ev ? sizeName(kind, lang) : '';
       const sub = narrow ? `${endTag}<span class="fl"><b>${k}</b><small>/${PER}</small></span>` : `${endTag}<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${PER}</small></span>${evTag ? `<small class="ru">${esc(evTag)}</small>` : ''}`;
-      const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
+      const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${phr(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
       ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
       windUI(); spSync();
     }
     const say = m => { msg = m || ''; hud(); };
+    // (2026-12-09 ユーザー「石の説明：折り返しが自然になるように」): a line of words wraps only between its phrases — each clause up to
+    // 、。，：! etc. kept whole as an inline block (a clause longer than the line still wraps inside), the lines balanced
+    function phr(m) { return String(m).split(/(?<=[、。，．！？：；,!?:;])/).filter(c => c.trim()).map(c => (/^\s/.test(c) ? ' ' : '') + `<span class="irph">${esc(c.trim())}</span>`).join(''); }
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=20'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=22'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
-      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p) };
+      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p), frz: G.x && G.x.frz ? Array.from(G.x.frz) : null };
       return new Promise(res => {
-        const local = () => setTimeout(() => res(E.think(b, p, lv, seed, left, rules, Object.assign({}, o, { crack: o.crack ? Uint8Array.from(o.crack) : null }))), 30);
+        const local = () => setTimeout(() => res(E.think(b, p, lv, seed, left, rules, Object.assign({}, o, { crack: o.crack ? Uint8Array.from(o.crack) : null, frz: o.frz ? Uint8Array.from(o.frz) : null }))), 30);
         if (!worker) return local();
         const id = ++wid; pend[id] = r => r ? res(r) : local();
         worker.postMessage({ id, b: Array.from(b), p, lv, seed, left, rules, o });
@@ -679,6 +750,7 @@
     function spFx(k, px, pz) {
       const R0 = E.R * K, WYt = Y + .012, t0 = performance.now(), parts = [], mats = [];
       if (k === 'burst') { SND.pop(); frostBurst(px, pz, 4, true); }
+      else if (k === 'ghost') SND.shade();
       else SND.pull();
       const flash = new TH.SpriteMaterial({ map: glintT(), color: new TH.Color(SP_COL[k]), transparent: true, opacity: .55, depthWrite: false, blending: TH.AdditiveBlending }); mats.push(flash);
       const fl = new TH.Sprite(flash); fl.position.set(px, WYt + R0 * .6, pz); fl.renderOrder = 7; board.add(fl); parts.push(fl);
@@ -805,6 +877,44 @@
       x.putImageData(id, 0, 0);
     });
     const GEO_DEC = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
+    /* ---------- 陣取り (種目 7): the four quarters ---------- */
+    // the line between the quarters: a soft band of frost across the ice (blurred, grained — no drawn line), under the discs;
+    // each quarter's holder: a medallion just off the board's corner beside it, of the holder's colour with its +5 (a tie: a pale
+    // frosted one). It swells and chimes when a quarter changes hands.
+    const ZON = ev === 'zone';
+    const frostBandT = () => blurTex('irZoneBand', 256, (x, w) => { let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2;
+      const g = x.createLinearGradient(0, 0, 0, w); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.35, 'rgba(225,245,255,.55)'); g.addColorStop(.5, 'rgba(255,255,255,.95)'); g.addColorStop(.65, 'rgba(225,245,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      for (let i = 0; i < 420; i++) { const px = r() * w, py = c + (r() + r() + r() - 1.5) * w * .22, z = .6 + r() * 2.2; x.fillStyle = `rgba(255,255,255,${.2 + r() * .6})`; x.beginPath(); x.arc(px, py, z, 0, 7); x.fill(); }
+      x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineCap = 'round'; for (let i = 0; i < 40; i++) { const px = r() * w, py = c + (r() - .5) * w * .3, L = w * (.03 + r() * .06), a = (r() - .5) * 1.4; x.lineWidth = .8 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); } }, 1.6);
+    const medalT = h => texOf('irZoneM' + h, 256, 256, (x, w) => { const c = w / 2, R1 = w * .4;
+      // a soft shadow under it, the token (the holder's stone: a glossy black or white, a tie: frosted glass), a light rim, its +5
+      const sh = x.createRadialGradient(c, c + w * .04, R1 * .7, c, c + w * .04, R1 * 1.22); sh.addColorStop(0, 'rgba(0,25,50,.35)'); sh.addColorStop(1, 'rgba(0,25,50,0)'); x.fillStyle = sh; x.fillRect(0, 0, w, w);
+      const g = x.createRadialGradient(c - R1 * .35, c - R1 * .45, R1 * .05, c, c, R1);
+      if (h === 1) { g.addColorStop(0, '#5a6170'); g.addColorStop(.45, '#262a33'); g.addColorStop(1, '#0b0d12'); }
+      else if (h === 2) { g.addColorStop(0, '#ffffff'); g.addColorStop(.6, '#eef1f5'); g.addColorStop(1, '#c9d1db'); }
+      else { g.addColorStop(0, 'rgba(240,250,255,.75)'); g.addColorStop(1, 'rgba(170,215,240,.45)'); }
+      x.fillStyle = g; x.beginPath(); x.arc(c, c, R1, 0, 7); x.fill();
+      const rim = x.createRadialGradient(c, c, R1 * .82, c, c, R1); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(1, h === 1 ? 'rgba(160,190,230,.55)' : 'rgba(255,255,255,.9)'); x.fillStyle = rim; x.beginPath(); x.arc(c, c, R1, 0, 7); x.fill();
+      x.font = '800 104px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = h === 1 ? '#f4f7ff' : h === 2 ? '#1d3a5c' : 'rgba(40,90,130,.55)'; x.fillText('+' + E.ZONE_P, c, c + 6); });
+    let zoneG = null, zoneH = [-1, -1, -1, -1];
+    function zoneSync(animate) {
+      if (!ZON || tour) return;
+      if (!zoneG) {
+        zoneG = new TH.Group(); board.add(zoneG);
+        const bm = new TH.MeshBasicMaterial({ map: frostBandT(), color: 0x4f9fd8, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 });
+        for (const vert of [0, 1]) { const m = new TH.Mesh(GEO_DEC, bm), [a, b] = wx(N / 2, N / 2), [a1, b1] = wx(vert ? N / 2 : 0, vert ? 0 : N / 2), [a2, b2] = wx(vert ? N / 2 : N, vert ? N : N / 2);
+          m.position.set(a, Y + .0015, b); m.scale.set(Math.hypot(a2 - a1, b2 - b1), 1, .3 * K); m.rotation.y = -Math.atan2(b2 - b1, a2 - a1); m.renderOrder = 1; zoneG.add(m); }
+        zoneG.userData.med = [0, 1, 2, 3].map(z => { const m = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: medalT(0), transparent: true, depthWrite: false, toneMapped: false })), cx0 = z & 1 ? N + .62 : -.62, cy0 = z & 2 ? N + .62 : -.62, [a, b] = wx(cx0, cy0);
+          m.position.set(a, Y + .06 * K, b); m.scale.set(1.05 * K, 1, 1.05 * K); m.renderOrder = 9; zoneG.add(m); return m; });
+      }
+      const zs = E.zones(G.board); let changed = false;
+      zs.forEach((v, z) => { const h = v[0]; if (zoneH[z] === h) return; const m = zoneG.userData.med[z]; m.material.map = medalT(h); m.material.needsUpdate = true;
+        if (animate && zoneH[z] >= 0 && h) { changed = true; const t0 = performance.now(); fx.add(now => { const k = Math.min(1, (now - t0) * speedUp / 520), e = 1 + .35 * Math.sin(Math.PI * k) * (1 - k * .3); m.scale.set(1.05 * K * e, 1, 1.05 * K * e); kick(60); return k < 1; }); fxRun(); const [a, b] = [m.position.x, m.position.z]; frostBurst(a, b, 1); }
+        zoneH[z] = h; });
+      if (changed) SND.bonus();
+      kick(150);
+    }
     function iceMarks(crack, animate) {
       const C = E.CRACK;
       for (let q = 0; q < 64; q++) {
@@ -883,7 +993,7 @@
             put(g, x, y, hAt(x, y));
             if (m === n - 1) vS = Math.hypot(vx, vy);
           }
-          while (evs.length && evs[0].f <= f) { const e = evs.shift(); if (e.k === 'hit') SND.disc(e.v); else if (e.k === 'wall') SND.wall(e.v); else if (e.k === 'burst' || e.k === 'mag') { const F = fr[Math.min(fr.length - 1, e.f)], [px, pz] = wx(F[e.a * 3], F[e.a * 3 + 1]); spFx(e.k, px, pz); } }
+          while (evs.length && evs[0].f <= f) { const e = evs.shift(); if (e.k === 'hit') SND.disc(e.v); else if (e.k === 'wall') SND.wall(e.v); else if (e.k === 'burst' || e.k === 'mag' || e.k === 'ghost') { const F = fr[Math.min(fr.length - 1, e.f)], [px, pz] = wx(F[e.a * 3], F[e.a * 3 + 1]); spFx(e.k, px, pz); } }
           SND.slide(vS);
           kick(120);
           if (f < fr.length - 1) requestAnimationFrame(step); else { SND.slide(0); done(); }
@@ -953,7 +1063,7 @@
       setColour(hand, p); deco(hand, th.k || ''); const hg = hand;
       if (th.k) toast(spx(lang, 'used', { c: nameOf(p), k: spx(lang, th.k) }), '', 1500);
       SND.flick();
-      const r = E.simulate(b0, p, th, { frames: true, rules, crack: G.x ? G.x.crack : null, wind: G.wind || null });
+      const r = E.simulate(b0, p, th, { frames: true, rules, crack: G.x ? G.x.crack : null, wind: G.wind || null, frz: G.x ? G.x.frz : null });
       if (online && !auth) {   // my flick: its board is the game's — written at once, while it plays back here and there
         const g1 = stateAfter(r.board, n0 + 1, xNext(G.x, r, p)), sc = g1.turn ? null : E.score(g1.board, rules, n0 + 1, g1.x), i = applied; applied++;
         M.send(i, th, Object.assign({ b: bStr(g1.board), n: n0 + 1 }, xPay(g1.x)), g1.turn ? g1.turn - 1 : 0, sc ? { win: sc.winner, why: 'board' } : null)
@@ -980,6 +1090,7 @@
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
       if (online) { const g1 = stateAfter(r.board, n0 + 1, xNext(G.x, r, p)), ok = auth && auth !== 'local'; if (ok) { g1.board = bOf(auth.b); g1.x = xFrom(auth, g1.x); } G = g1; }   // (theirs: the board as they wrote it)
       else { const a1 = { s: th.s, t: th.t, a: th.a, p: th.p }; if (th.k) a1.k = th.k; acts.push(a1); G = E.replay(acts, rules, gseed); }
+      if (SPON && !tour) frzSync(true);   // (the ice stone frozen in place, the others' counts down, a thawed one free)
       syncAll(); busy = false;
       if (needSync) return resync();
       // what happened (the 2D page's words): discs knocked into the water, the flicked disc lost, flips; the sweep on a line of its own
@@ -1297,7 +1408,7 @@
       if (!window.AtlasBoardPick) { goNow(); return; }
       const P = window.AtlasBoardPick, il = PICK[lang] ? lang : 'en';
       P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
-        pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=4', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
+        pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=6', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
         opts: [{ id: 'ends', name: evx(lang, 'ends'), desc: evx(lang, 'endsD'), on: ends2 }],
         onOpt: (id, on) => { if (id !== 'ends') return; ends2 = on; try { localStorage.setItem(ENDK, on ? '1' : '0'); } catch (e) {} rules = rulesFor(look); },
         click: () => SND.place(), onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } });
