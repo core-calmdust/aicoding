@@ -523,3 +523,20 @@ html.pcz .modal.vrm,html.pcz .modal.tcm{zoom:min(var(--pcz),1.45)}
   .tcc b{font-size:21px}.tcc .tcgist{font-size:14.5px;padding:6px 11px}.tcc p{font-size:15px;line-height:1.7}
   .tcc .mact .btn{flex:1;min-width:0}
 }
+
+/* (2026-12-10) ミックス: the five rules on one board — its mark (five dots in the rules' colours) and its card's list of the rules */
+.vr.mix{--vc:#e9a3c6}
+.vric.mix .m1{fill:#f0a184}.vric.mix .m2{fill:#4fb0e0}.vric.mix .m3{fill:#3aa874}.vric.mix .m4{fill:#f2b326}.vric.mix .m5{fill:#7b5cc4}
+.vrmix{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px}
+.vrmr{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;border:0;border-radius:18px;font:inherit;color:inherit;text-align:start;cursor:pointer;background:var(--card);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--vc) 45%,transparent),0 4px 0 color-mix(in srgb,var(--vc) 35%,transparent);transition:transform .12s}
+.vrmr:hover{transform:translateY(-1px)}.vrmr:active{transform:translateY(2px)}
+.vrmr .rcic.vr{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px}.vrmr .rcic.vr svg{width:32px;height:32px}
+.vrmt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.vrmt b{font-size:17px;font-weight:900}.vrmt small{font-size:14px;color:color-mix(in srgb,var(--text) 72%,var(--mute));line-height:1.4}
+.vrmr i{font-style:normal;font-size:22px;font-weight:800;color:color-mix(in srgb,var(--vc) 70%,var(--text))}
+[dir=rtl] .vrmr i{transform:scaleX(-1)}
+@media (max-width:760px){
+  .vrmix{gap:6px}.vrmr{gap:10px;padding:6px 10px 6px 6px;border-radius:14px}
+  .vrmr .rcic.vr{width:38px;height:38px;border-radius:11px}.vrmr .rcic.vr svg{width:26px;height:26px}
+  .vrmt b{font-size:14.5px}.vrmt small{font-size:12px}
+  .vrc.mix .vrl{order:1}.vrc.mix .vrfig{order:3}
+}

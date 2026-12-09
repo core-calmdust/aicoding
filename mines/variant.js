@@ -343,10 +343,11 @@ function generate(o) {
       const ys = [...Array(h).keys()]; for (let k = ys.length - 1; k > 0; k--) { const j = R.int(k + 1), t = ys[k]; ys[k] = ys[j]; ys[j] = t; }
       rows = ys.slice(0, Math.max(1, Math.round(h * o.rate))).sort((a, b) => a - b);
     } else {   // bud · far · prank · line · star · axis · ring · fan: on safe cells away from the start
-      const t = MK[o.v], cand = free.filter(i => !mines[i]); cand.slice(0, Math.round(cand.length * o.rate)).forEach(i => {
-        const Q = { w, h, on };
+      // (mix: each marked cell takes one of the rules in o.mix, at random)
+      const t0 = MK[o.v], cand = free.filter(i => !mines[i]); cand.slice(0, Math.round(cand.length * o.rate)).forEach(i => {
+        const Q = { w, h, on }, nm = o.mix ? o.mix[R.int(o.mix.length)] : o.v, t = o.mix ? MK[nm] || 0 : t0;
         let tt = t;
-        if (t === 10 || t === 11 || o.v === 'shape') { const a = ringOf(Q, i).map(j => j >= 0 && mines[j] ? 1 : 0), nn = a.reduce((x, y) => x + y, 0); if (nn < 2) return; if (o.v === 'shape') tt = isChain(a) ? 10 : isApart(a) ? 11 : 0; if (!tt || !(tt === 10 ? isChain(a) : isApart(a))) return; }
+        if (t === 10 || t === 11 || nm === 'shape') { const a = ringOf(Q, i).map(j => j >= 0 && mines[j] ? 1 : 0), nn = a.reduce((x, y) => x + y, 0); if (nn < 2) return; if (nm === 'shape') tt = isChain(a) ? 10 : isApart(a) ? 11 : 0; if (!tt || !(tt === 10 ? isChain(a) : isApart(a))) return; }
         if (t === 7) { const ways = [0, 2, 3].filter(d => lineOf(Q, i, d).length + lineOf(Q, i, OPP[d]).length >= 4); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }
         if (t === 9) { const ways = [0, 1, 2, 3, 4, 5].filter(d => fanOf(Q, i, d).length === 3); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }
         if (t === 5) { const Q = { w, h, on }, ways = [0, 1, 2, 3, 4, 5].filter(d => lineOf(Q, i, d).length >= 3); if (!ways.length) return; dir[i] = ways[R.int(ways.length)]; }

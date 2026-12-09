@@ -17,6 +17,9 @@ const SETS = [
   // The marks are put where they are the key (variant.js o.place), plus a few more; denser boards for the later sizes.
   // (star ほし 79 was taken out: a number that counts 26 cells on average is too much to trace)
   { k: 'shape', o: { rate: .25, place: 1 }, dens: [1.5, 1.75, 2], minSp: 2 },
+  // (2026-12-10 ユーザー「ミックスのコースは作れますか」) ミックス: the five rules' cells on one board (each marked cell takes one at
+  // random; the shape marks also go where they are the key, as in ならび)
+  { k: 'mix', o: { rate: .26, place: 1, mix: ['far', 'line', 'ring', 'axis', 'shape'] }, dens: 1.25 },
 ];
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
 // (2026-12-10 ユーザー「問題数が少ないので拡充。中間の難しさでも厚みを出して良い。これ以上難しくならないなら打ち切り」) three more
@@ -24,7 +27,7 @@ const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n
 // z 4 between the small and the middle nest, z 5 between the middle and the large, z 6 the hardest (10×17) — kept only where its
 // boards are clearly harder than the large nest's (median D ≥ 1.1×), otherwise the rule has reached its limit and gets no z 6.
 // n: the bees before the rule's density; for z 6 the density that still builds (line · axis fail to build above ~50 on 10×17)
-const MORE = [{ z: 4, w: 9, h: 12, n: 17 }, { z: 5, w: 10, h: 14, n: 24 }, { z: 6, w: 10, h: 17, n: { far: 40, line: 50, ring: 52, axis: 50, shape: 56 }, hard: 1 }];
+const MORE = [{ z: 4, w: 9, h: 12, n: 17 }, { z: 5, w: 10, h: 14, n: 24 }, { z: 6, w: 10, h: 17, n: { far: 40, line: 50, ring: 52, axis: 50, shape: 56, mix: 50 }, hard: 1 }];
 const MORE_WH = { far: { w: 10, h: 15 } };   // ひまわり: 10×17 builds slowly and no harder than 10×15 with more bees
 const ORDER = [1, 4, 2, 5, 3, 6];   // the chapters as they show: by difficulty
 const PER = 10, POOL = 5;
@@ -44,6 +47,7 @@ function buildSet(S) {
     // the first size: boards spread evenly from the gentlest to the middle of the pool (a ramp into the rule, not ten of the easiest);
     // the hardest chapter: the hardest boards of its pool among those where the rule is the key twice or more (not just a big board)
     const pick = (hard ? pool.filter(x => x.aha >= 2).sort((a, b) => b.D - a.D).slice(0, PER) : zi === 0 ? (A => Array.from({ length: PER }, (_, q) => A[Math.round(q * (A.length * .6 - 1) / (PER - 1))]))(pool.sort((a, b) => a.D - b.D)) : pool.sort((a, b) => b.fun - a.fun).slice(0, PER)).sort((a, b) => a.D - b.D);
+    if (hard && pick.length < PER) return null;   // the hardest chapter: too few boards where the rule is the key — the limit
     if (pick.length < PER) throw new Error('not enough boards ' + S.k + ' ' + zi + ': ' + pick.length);
     return pick;
   };
@@ -57,6 +61,7 @@ function buildSet(S) {
   for (const M of MORE) {
     const Z = Object.assign({ w: M.w, h: M.h }, M.hard && MORE_WH[S.k] || {}), nn = typeof M.n === 'object' ? M.n[S.k] : Math.round(M.n * (Array.isArray(S.dens) ? S.dens[1] : S.dens));
     const pick = gen(Z, M.z, 'mines-var:2:', nn, M.hard);
+    if (M.hard && !pick) { console.error(S.k, 'z6: too few boards where the rule is the key — the limit'); continue; }
     if (M.hard && med(pick.map(x => x.D)) < med(dOf[3]) * 1.1) { console.error(S.k, 'z6 not harder: median', med(pick.map(x => x.D)), 'vs', med(dOf[3]), '— the limit'); continue; }
     ch.push([M.z, list.length]); put(pick, M.z);
   }
