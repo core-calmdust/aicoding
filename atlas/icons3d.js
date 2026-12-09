@@ -370,24 +370,26 @@
     icereversi() {   // カーリングリバーシ (2026-12-09, more discs 2026-12-09 ユーザー「もっと石が並んでないとリバーシ感薄い」): a block of rink
       // ice with a 4×4 grid over the house (red centre, blue ring — painted under the ice), a reversi position of black and white
       // discs across it, and one disc flicked in, in the air mid-flip
-      const top = M({ map: X.canvasTex('icir2', 512, 512, (g, W) => {
+      const top = M({ map: X.canvasTex('icir3', 512, 512, (g, W) => {
         const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f4fafd'); gr.addColorStop(1, '#dcecf5'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
         // the house: the blue twelve-foot ring, white, the red four-foot, the white button (2026-12-09: clear colours, it is the icon's centre)
         const c = W * .5, R = W * .4;
         [[R, '#2f74d0'], [R * .66, '#f4fafd'], [R * .42, '#e2403a'], [R * .14, '#f4fafd']].forEach(([r, col]) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); });
         g.strokeStyle = 'rgba(20,60,130,.55)'; g.lineWidth = 3; [R, R * .66, R * .42].forEach(r => { g.beginPath(); g.arc(c, c, r - 1.5, 0, 7); g.stroke(); });
-        g.strokeStyle = '#7fb0d6'; g.lineWidth = 6; for (let i = 1; i < 4; i++) { const q = i * W / 4; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, W); g.stroke(); g.beginPath(); g.moveTo(0, q); g.lineTo(W, q); g.stroke(); }
+        g.strokeStyle = '#5b93c4'; g.lineWidth = 9; for (let i = 1; i < 3; i++) { const q = i * W / 3; g.beginPath(); g.moveTo(q, 0); g.lineTo(q, W); g.stroke(); g.beginPath(); g.moveTo(0, q); g.lineTo(W, q); g.stroke(); }
         g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; for (let k = 0; k < 14; k++) { const x = (k * 97) % W, y = (k * 173) % W; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 60, y + 10, x + 130, y - 8); g.stroke(); }   // skate scratches
       }), roughness: .12 });
-      const g = boardChunk(4, 3.6, top, C(0x6fc0e4, { roughness: .1 }));
-      const S = 3.3 / 4, p = i => -1.65 + S * (i + .5);
+      const g = boardChunk(3, 3.6, top, C(0x6fc0e4, { roughness: .1 }));
+      const S = 3.3 / 3, p = i => -1.65 + S * (i + .5);
       // a reversi middle game round the house: the discs in a ring on the outer cells, the four middle cells left open so that the
       // red centre and the blue ring show (2026-12-09 ユーザー「中央部分はカーリングの青と赤のリングが見えるような感じに」)
-      [[0, 0, 'w'], [1, 0, 'b'], [2, 0, 'w'], [3, 0, 'b'], [0, 1, 'b'], [3, 1, 'b'], [0, 2, 'w'], [3, 2, 'w'], [0, 3, 'b'], [1, 3, 'w'], [2, 3, 'b'], [3, 3, 'b']]
-        .forEach(([x, z, c]) => g.add(at(revDisc(.54, c), p(x), .5, p(z))));
+      // (2026-12-09 ユーザー「石の大きさや数はリバーシのアイコンと似た感じに」: as the reversi icon — a 3×3 block, six big discs,
+      // the middle cell left to the house)
+      [[0, 0, 'b'], [0, 1, 'w'], [2, 1, 'b'], [0, 2, 'b'], [1, 2, 'w'], [2, 2, 'w']]
+        .forEach(([x, z, c]) => g.add(at(revDisc(.75, c), p(x), .5, p(z))));
       // the flicked disc: big, bounding in over the board (as every icon's star piece, in the air). (The chips of ice kicked up
       // below it are gone, 2026-12-09 ユーザー「上の方の石に被っている白い点々は不要」)
-      g.add(at(revDisc(1.15, 'w'), .55, 2.3, -1.05, .5, .2, .38));
+      g.add(at(revDisc(1.25, 'w'), .55, 2.0, -.35, 1.05, .2, .35));
       return g;
     },
     shogi() {
