@@ -30,7 +30,7 @@
   const TOP = .46, SLAB = .3, WY = TOP - .1, KH = .075, KW = .44 * K;   // the ice's top, its thickness, the water, the kerb
   const MW = 1.55, RIM = .5, RIMH = TOP + .1;   // the water round the slab (world), the basin's rim (width, top)
   const LOOKS = ['rink', 'lake', 'glacier', 'frost'];
-  const IV = { frost: 3, lake: 4, glacier: 4 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
+  const IV = { frost: 4, lake: 5, glacier: 5 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
   const lookNow = () => X.BOARDS && X.BOARDS.icereversi ? X.BOARDS.icereversi.get() : 'rink';
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -694,9 +694,14 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       glow.position.set(LP.lamp[0], LP.lamp[1] - .26, LP.lamp[2]); glow.renderOrder = 3; g.add(glow);
     } else if (look === 'glacier') {   // a fjord: rock walls with snow, a glacier's tongue, icebergs, a cruise ship
       const fj = new TT.Mesh(fjordGeo(), BM.rim); fj.castShadow = fj.receiveShadow = true; fj.userData.keep = true; g.add(fj); O = GO;
-      const ch = MW / 2 + S / 2;   // the channel's middle (half-size)
+      const ch = MW / 2 + S / 2, LANE = ch - .1;   // the channel's middle (half-size) · the ship's lane (U.tick)
       [[-.95, -.55, .55, 0], [.6, -.96, .7, 1], [.97, .3, .4, 2], [-.4, .97, .32, 3], [-.97, .6, .26, 4], [.25, -.93, .22, 5], [.93, -.72, .3, 6]].forEach(([fx, fz, k, j]) => {
         const m = new TT.Mesh(bergGeo(j), BM.snow.berg); m.scale.set(k * 1.3, k, k * (1 + .3 * (j % 2))); m.position.set(fx * (ch + .45), WY - .02, fz * (ch + .45)); m.rotation.y = j * 1.9; m.castShadow = m.receiveShadow = true;
+        // (2026-12-09 user 「氷河に船が貫通してるので、迂回するか当たらないように」): the berg is moved off the ship's lane, to the outer
+        // side of the channel, its nearest point at least a ship's half-beam and a margin from the lane
+        { const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), rad = Math.hypot(Math.max(-gb.min.x, gb.max.x) * m.scale.x, Math.max(-gb.min.z, gb.max.z) * m.scale.z);
+          let best = null; for (let i = 0; i < 400; i++) { const q = rrAt(LANE, .7, i / 400), d = Math.hypot(q[0] - m.position.x, q[1] - m.position.z); if (!best || d < best.d) best = { d, q }; }
+          const need = rad + .28; if (best.d < need) { const [qx, qz, nx, nz] = best.q; m.position.x = qx + nx * need; m.position.z = qz + nz * need; } }
         m.userData.ph = j * 1.3; m.userData.k = k; m.userData.keep = true; g.add(m); floes.push(m);
       });
       // ice pinnacles (seracs) standing on the walls in clusters, and small brash ice along their feet (2026-12-09: the ice world)

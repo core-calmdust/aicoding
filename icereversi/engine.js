@@ -84,10 +84,17 @@
   const ICES = { std: { k: 1, h: 1 }, slick: { k: .7, h: .7 }, lively: { k: 1, h: .75 }, felt: { k: 1.3, h: 1.8 } };
   const ICE_OF = { rink: 'std', lake: 'slick', glacier: 'lively', frost: 'felt' };
   const RUC = {};
-  const ruleOf = (wall, ice, pro) => { ice = ICES[ice] ? ice : 'std'; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice; return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h })); };
+  // ev — the events of 2026-12-09 (ユーザー「ダブルテイクアウト・ひび割れ・吹雪…勝率なども検討してください」), each on the standard
+  //   house: 'dt' double takeout (DT_BONUS for knocking two or more of the opponent's discs into the water with one flick),
+  //   'crack' cracking ice (CRACK: a cell cracks each time a disc comes to rest on it; the third time it breaks into a hole),
+  //   'wind' blizzard (windOf: a side wind, new each flick, that pushes the sliding discs).
+  // ends — 2: two ends (2026-12-09 ユーザー「2エンドは盤面選択画面でオプション形式（ON/OFF）」): 15 flicks each an end, the board
+  //   cleared between them, the second end in the other order (white first, black last); the points of both ends add up.
+  const EVS = { dt: 1, crack: 1, wind: 1 };
+  const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, ev, ends })); };
   const RU0 = ruleOf(false, 'std'), RUW = ruleOf(true, 'std');
   let RU = RU0;
-  const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice, r.pro); };
+  const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice, r.pro, r.ev, r.ends); };
   const setRules = r => { RU = rulesOf(r || RU0); return RU; };
   // the points. Standard (2026-12-08): the red circle (the 4 middle cells) 3, the blue ring round it (12 cells) 2, every other
   // cell 1 (HOUSE). The PRO event (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): the red
@@ -131,12 +138,31 @@
   // and judged then, one-colour boards came 2.4 times as often after Black's flicks as after White's (no sweep rule, Lv9,
   // 500 / 207) — the sweep was Black's edge, not the play. So a sweep by Black stands only if White's answer leaves no white
   // disc on the board (pendingOf: swept, the answer still to come)
-  const sweepOf = (b, n) => (n == null || (n >= SWEEP && n % 2 === 0)) ? sole(b) : 0;
-  const pendingOf = (b, n) => (n != null && n >= SWEEP && n % 2 === 1) ? sole(b) : 0;
-  function score(b, r, n) {
-    const [x, o] = points(b, r), k = komiOf(r), d = x + k - o, sw = sweepOf(b, n);
-    return { b: x, w: o, komi: k, diff: sw ? (sw === 1 ? 1 : -1) * Math.max(Math.abs(d), 1) : d, winner: sw || (d > 0 ? 1 : d < 0 ? 2 : 0), sweep: sw };
+  // (two ends: counted within the end — the flicks of this end, from 1)
+  const inEnd = (n, r) => { const P = perEnd(r); return n > 0 ? ((n - 1) % P) + 1 : 0; };
+  const sweepOf = (b, n, r) => (n == null || (inEnd(n, r) >= SWEEP && n % 2 === 0)) ? sole(b) : 0;
+  const pendingOf = (b, n, r) => (n != null && inEnd(n, r) >= SWEEP && n % 2 === 1) ? sole(b) : 0;
+  // x: the game's extras (replay's x) — the double takeout's bonus points and the points of the ends already played
+  function score(b, r, n, x) {
+    let [bp, wp] = points(b, r); if (x) { bp += x.bonus[1] + x.bank[1]; wp += x.bonus[2] + x.bank[2]; }
+    const k = komiOf(r), d = bp + k - wp, sw = sweepOf(b, n, r);
+    return { b: bp, w: wp, komi: k, diff: sw ? (sw === 1 ? 1 : -1) * Math.max(Math.abs(d), 1) : d, winner: sw || (d > 0 ? 1 : d < 0 ? 2 : 0), sweep: sw, bonus: x ? [x.bonus[1], x.bonus[2]] : [0, 0], bank: x ? [x.bank[1], x.bank[2]] : [0, 0] };
   }
+  /* ---------- the events' own rules ---------- */
+  // double takeout: knocking k ≥ 2 of the opponent's discs into the water with one flick scores DT_BONUS[k] more (k ≥ 5: the last)
+  const DTB = (typeof process !== 'undefined' && process.env && process.env.DTB) || '';
+  const DT_BONUS = DTB ? DTB.split(',').map(Number) : [0, 0, 2, 4, 6, 8];
+  const dtBonus = k => k < 2 ? 0 : DT_BONUS[Math.min(k, DT_BONUS.length - 1)];
+  const knocked = (fell, p) => fell.filter(f => f.c !== p && f.sq >= 0 && f.hole == null).length;
+  // cracking ice: CRACK rests break a cell; a disc whose centre comes within HOLE_R of a broken cell's centre falls in
+  const CRACK = (typeof process !== 'undefined' && process.env && +process.env.CRACK) || 3, HOLE_R = 0.42;
+  const CRK_FLICK = (typeof process !== 'undefined' && process.env && process.env.CRKF != null) ? +process.env.CRKF : 0;   // only the flicked disc's rest cracks
+  // blizzard: the wind of the n-th flick (cells / s², board x / y) — from the game's seed, so both sides and a replay agree.
+  // Its strength goes from W_MIN to W_MAX (a gust that bends a long slide by up to about a cell and a half; Flick Links' wind
+  // is gentler: 2026-12-09 ユーザー「フリック〜よりも大袈裟に風の影響があると良いかも」)
+  const W_MIN = 0.8, W_MAX = (typeof process !== 'undefined' && process.env && +process.env.WMAX) || 3.4;
+  function windOf(seed, n) { const r = rng(((seed | 0) ^ Math.imul(n + 1, 2654435761)) >>> 0 || 7); r(); r(); const a = r() * Math.PI * 2, v = W_MIN + (W_MAX - W_MIN) * r(); return [Math.cos(a) * v, Math.sin(a) * v]; }
+  const windLv = w => { const v = w ? Math.hypot(w[0], w[1]) : 0; return v < .05 ? 0 : Math.max(1, Math.min(5, Math.ceil((v - W_MIN) / ((W_MAX - W_MIN) / 5) + 1e-9))); };
   const cx = sq => (sq & 7) + 0.5, cy = sq => (sq >> 3) + 0.5;
 
   /* ---------- a flick: { s: side 0 T / 1 R / 2 B / 3 L, t: position along the side 0..8 (from the left / top),
@@ -163,6 +189,8 @@
   function simulate(b, p, th, o) {
     o = o || {};
     const ru = rulesOf(o.rules), wall = ru.wall;
+    const WX = o.wind ? o.wind[0] : 0, WY = o.wind ? o.wind[1] : 0, windy = !!(WX || WY);
+    const crk = o.crack || null, hole = q => !!crk && crk[q] >= CRACK;
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
     const X = new Float64Array(n), Y = new Float64Array(n), VX = new Float64Array(n), VY = new Float64Array(n), ON = new Uint8Array(n), C = new Int8Array(n), MV = new Uint8Array(n), K = new Float64Array(n), IM = new Float64Array(n);
@@ -182,9 +210,10 @@
         if (!ON[i] || !moving[i]) continue;
         const sp = Math.hypot(VX[i], VY[i]), ns = sp - K[i] * DT;
         if (ns <= 0.01) { VX[i] = VY[i] = 0; moving[i] = 0; continue; }
-        VX[i] *= ns / sp; VY[i] *= ns / sp; X[i] += VX[i] * DT; Y[i] += VY[i] * DT; any = true;
+        VX[i] *= ns / sp; VY[i] *= ns / sp; if (windy) { VX[i] += WX * DT; VY[i] += WY * DT; } X[i] += VX[i] * DT; Y[i] += VY[i] * DT; any = true;
         const inside = onBoard(X[i], Y[i]);
         if (i === S && !entered) { if (inside) entered = true; continue; }
+        if (crk && inside) { const q = Math.min(N - 1, Math.floor(Y[i])) * N + Math.min(N - 1, Math.floor(X[i])); if (hole(q) && (X[i] - cx(q)) ** 2 + (Y[i] - cy(q)) ** 2 < HOLE_R * HOLE_R) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i], hole: q, pre: true }); if (ev) ev.push({ f: frames.length, k: 'hole', a: i, q }); continue; } }
         if (wall) {
           if (inHole(X[i], Y[i])) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i] }); if (ev) ev.push({ f: frames.length, k: 'fall', a: i }); continue; }
           let hit = 0;
@@ -226,17 +255,25 @@
     const where = new Map();
     while (pend.length) {
       let bk = -1, bq = -1, bd = Infinity;
-      for (const k of pend) for (let q = 0; q < 64; q++) if (!nb[q] && !(wall && HOLE[q])) { const d = (X[k] - cx(q)) ** 2 + (Y[k] - cy(q)) ** 2; if (d < bd) { bd = d; bk = k; bq = q; } }
+      for (const k of pend) for (let q = 0; q < 64; q++) if (!nb[q] && !(wall && HOLE[q]) && !hole(q)) { const d = (X[k] - cx(q)) ** 2 + (Y[k] - cy(q)) ** 2; if (d < bd) { bd = d; bk = k; bq = q; } }
       if (bq < 0) { for (const k of pend) fell.push({ c: C[k], sq: ids[k], full: true, slot: k }); break; }   // no cell left (the wall: 60 cells for 64 discs): they are taken off
       nb[bq] = C[bk]; where.set(bk, bq); moves.push({ from: ids[bk], to: bq, c: C[bk], slot: bk }); pend.splice(pend.indexOf(bk), 1);
     }
-    const cell = where.has(S) ? where.get(S) : -1;
+    let cell = where.has(S) ? where.get(S) : -1;
+    // cracking ice: each disc that came to rest in a new cell cracks it; the CRACK-th rest breaks it and the disc sinks
+    let crack = crk, broke = [];
+    if (crk) {
+      crack = Uint8Array.from(crk);
+      for (const m of moves) if (m.slot === S || (!CRK_FLICK && m.from !== m.to)) { crack[m.to]++; if (crack[m.to] >= CRACK) { broke.push(m.to); fell.push({ c: m.c, sq: m.from, hole: m.to }); nb[m.to] = 0; if (m.slot === S) cell = -1; } }
+    }
+    const sunk = new Set(broke);
     // the knocked discs that may flip: only the flicker's own (the default), or every one (the chain rule) — and only those that
     // ended in another cell (2026-12-08 ユーザー「当たっただけで移動もしてない駒まで連鎖してませんか」: a disc nudged that settles
     // back into its own cell is no source)
-    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
+    const ch = chain(nb, cell, moves.filter(m => m.slot !== S && m.from !== m.to && !sunk.has(m.to) && (ru.chain || m.c === p)).map(m => m.to), cell >= 0 ? [cx(cell), cy(cell)] : [X[S], Y[S]]);
     const rest = []; for (let i = 0; i < n; i++) rest.push([X[i], Y[i], ON[i]]);
-    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev };
+    const kn = knocked(fell, p), bonus = ru.ev === 'dt' ? dtBonus(kn) : 0;
+    return { board: nb, cell, flips: ch.flips, steps: ch.steps, by: ch.by, fell, moves, frames, ids, rest, events: ev, crack, broke, knocked: kn, bonus };
   }
 
   /* ---------- the chain (2026-12-08, the player: "a disc that is knocked into a sandwich flips it too, in a chain") ----------
@@ -273,20 +310,23 @@
   const SAFE = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, e = Math.min(r, c, 7 - r, 7 - c); return e === 0 ? -0.35 : e === 1 ? 0 : 0.12; });
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
-  function evaluate(b, p, left, ru) {
-    // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter)
-    { const sw = sweepOf(b, left == null ? null : madeAfter(p, left)); if (sw) return sw === p ? 1000 : -1000; }
+  function evaluate(b, p, left, ru, nAfter, crack) {
+    // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
     ru = rulesOf(ru);
-    let v = 0; const w = Math.min(1, (left == null ? 30 : left) / 30), sf = ru.wall ? SAFE_W : SAFE, H = houseOf(ru);
+    { const sw = sweepOf(b, nAfter != null ? nAfter : left == null ? null : madeAfter(p, left, ru), ru); if (sw) return sw === p ? 1000 : -1000; }
+    const SE = STOCK / ends(ru);
+    let v = 0; const w = Math.min(1, (left == null ? SE : left) / SE), sf = ru.wall ? SAFE_W : SAFE, H = houseOf(ru);
+    // (cracking ice: a disc on a cell one rest from breaking is a little weaker — a knock and a disc settling there sinks it)
+    if (crack) for (let i = 0; i < 64; i++) if (b[i] && crack[i] === CRACK - 1) v -= (b[i] === p ? 1 : -1) * .25 * w;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? H[i] : 1) + sf[i] * w);
     return v;
   }
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
-  function candidates(b, p, rnd, sub, ru) {
+  function candidates(b, p, rnd, sub, ru, crack) {
     const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k;
     for (let q = 0; q < 64; q++) {
-      if (b[q] === p || (ru.wall && HOLE[q])) continue;
+      if (b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK)) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
       for (let s = 0; s < 4; s++) {
         const along = s === 0 || s === 2 ? X : Y;
@@ -342,10 +382,36 @@
   function gauss(rnd) { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   // pick a flick for p on b at a level; left = flicks p has left in hand (this one included).
   // returns { th (what it aims at), shot (what it actually flicks, with its noise), v }
-  function think(b, p, lv, seed, left, rules) {
+  // the wind's pull on a lone disc: where a flick comes to rest (or how far it gets in TMAX), the ice's friction and the wind
+  function lone(th, ru, wind) {
+    const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120;
+    let x = x0, y = y0, vx = dx * v0, vy = dy * v0, t = 0;
+    while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } x += vx * h; y += vy * h; }
+    return [x, y];
+  }
+  // a flick aimed for still air, turned and weighted so that in this wind it comes to rest where it would have (three secant steps)
+  function windAim(th, ru, wind) {
+    const goal = lone(th, ru, null), m = ru.wall ? 1 + R : R; let a = th.a, pw = Math.max(.02, th.p);
+    for (let it = 0; it < 3; it++) {
+      const f = (aa, pp) => lone({ s: th.s, t: th.t, a: aa, p: pp }, ru, wind), e = f(a, pw), ex = goal[0] - e[0], ey = goal[1] - e[1];
+      if (ex * ex + ey * ey < .0025) break;
+      const da = .01, dp = .01, ea = f(a + da, pw), ep = f(a, Math.min(1, pw + dp));
+      const j11 = (ea[0] - e[0]) / da, j21 = (ea[1] - e[1]) / da, j12 = (ep[0] - e[0]) / dp, j22 = (ep[1] - e[1]) / dp, det = j11 * j22 - j12 * j21;
+      if (Math.abs(det) < 1e-9) break;
+      a += Math.max(-.4, Math.min(.4, (j22 * ex - j12 * ey) / det)); pw = Math.max(0, Math.min(1, pw + Math.max(-.3, Math.min(.3, (-j21 * ex + j11 * ey) / det))));
+      a = Math.max(-ANG_MAX, Math.min(ANG_MAX, a));
+    }
+    return { s: th.s, t: Math.max(m, Math.min(N - m, th.t)), a, p: pw };
+  }
+  // o (optional, the game's state for this flick): { n: the flicks made, crack, wind, bonus } — the events' needs
+  function think(b, p, lv, seed, left, rules, o) {
     const ru = rulesOf(rules), L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
-    const val = th => evaluate(simulate(b, p, th, { rules: ru }).board, p, (left || STOCK) - 1, ru);
-    let cands = candidates(b, p, rnd, L.sub, ru);
+    o = o || {}; const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, nA = o.n != null ? o.n + 1 : null;
+    // (the bonus counts as points; a level's grasp of the wind: the weak levels read it only in part)
+    const val = th => { const r = simulate(b, p, th, { rules: ru, crack, wind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack) + (r.bonus || 0); };
+    const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
+    let cands = candidates(b, p, rnd, L.sub, ru, crack);
+    if (wRead) cands = cands.map(th => windAim(th, ru, wRead));
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
     const scored = cands.map(th => { let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd)); return { th, v: v / L.k }; });
     scored.sort((u, v) => v.v - u.v);
@@ -370,21 +436,37 @@
   // moves about 17 points (23 near the end) to the one who flicks: black won 38 % (Lv15, 370 games); this order evens it.
   // After an even number of flicks both have flicked as often (the sweep is judged then, sweepOf).
   const who = n => 1 + (((n + 1) >> 1) & 1);
-  const turnOf = n => n < 2 * STOCK ? who(n) : 0;
-  const leftOf = (n, p) => { let k = 0; for (let i = n; i < 2 * STOCK; i++) if (who(i) === p) k++; return k; };
-  // the number of flicks made once p has made its flick that leaves it `left` in hand
-  const madeAfter = (p, left) => { let k = 0; for (let i = 0; i < 2 * STOCK; i++) if (who(i) === p && ++k === STOCK - left) return i + 1; return 2 * STOCK; };
-  // replay a list of flicks from the start. Returns { board, turn (0 = over), n, hist: [{ th, p, cell, flips, fell, moves }], over }
-  function replay(list, rules) {
-    const ru = rulesOf(rules); let b = start(); const hist = [];
-    for (const th of list) {
-      const p = turnOf(hist.length); if (!p || sweepOf(b, hist.length)) break;
-      const r = simulate(b, p, th, { rules: ru }); hist.push({ th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves }); b = r.board;
+  // two ends (rules.ends 2): 30 flicks an end, the second in the other order (white first and black last)
+  function ends(r) { return rulesOf(r).ends === 2 ? 2 : 1; }
+  function perEnd(r) { return 2 * STOCK / ends(r); }
+  const endOf = (n, r) => Math.min(ends(r) - 1, Math.floor(n / perEnd(r)));
+  const whoR = (n, r) => { const P = perEnd(r), e = Math.floor(n / P), c = who(n - e * P); return e % 2 ? 3 - c : c; };
+  const turnOf = (n, r) => n < 2 * STOCK ? whoR(n, r) : 0;
+  // p's discs left in hand for this end
+  const leftOf = (n, p, r) => { const P = perEnd(r), e1 = (Math.floor(Math.min(n, 2 * STOCK - 1) / P) + 1) * P; let k = 0; for (let i = n; i < e1; i++) if (whoR(i, r) === p) k++; return k; };
+  // the number of flicks made once p has made its flick that leaves it `left` in hand (in this game's first end)
+  const madeAfter = (p, left, r) => { const P = perEnd(r), SE = P / 2; let k = 0; for (let i = 0; i < P; i++) if (whoR(i, r) === p && ++k === SE - left) return i + 1; return P; };
+  // replay a list of flicks from the start (seed: the game's, for the blizzard's winds). Returns { board, turn (0 = over), n,
+  // hist: [{ th, p, cell, flips, fell, moves, bonus, end (the points of an end just played: [_, black, white]) }], over, left,
+  // x: { bonus, bank (the ends played), crack }, wind (the next flick's), end (0 / 1) }
+  function fresh(rules, seed) { const ru = rulesOf(rules); return { ru, seed, b: start(), hist: [], x: { bonus: [0, 0, 0], bank: [0, 0, 0], crack: ru.ev === 'crack' ? new Uint8Array(64) : null } }; }
+  // one flick on from a fresh() state (changed in place); false when the game is already over
+  function advance(st, th, o) {
+    const ru = st.ru, P = perEnd(ru), x = st.x, n = st.hist.length, p = turnOf(n, ru); if (!p || sweepOf(st.b, n, ru)) return false;
+    const wind = ru.ev === 'wind' ? windOf(st.seed, n) : null;
+    const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind }, o || {}));
+    const h = { th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves, bonus: r.bonus, knocked: r.knocked, broke: r.broke, wind };
+    st.hist.push(h); st.b = r.board; if (r.bonus) x.bonus[p] += r.bonus; if (x.crack) x.crack = r.crack;
+    const m = st.hist.length;
+    if (ends(ru) === 2 && m % P === 0 && m < 2 * STOCK && !sweepOf(st.b, m, ru)) {   // the end is over: its points banked, a fresh sheet
+      const [bp, wp] = points(st.b, ru); x.bank[1] += bp; x.bank[2] += wp; h.end = [0, bp, wp]; h.endBoard = st.b; st.b = start(); if (x.crack) x.crack = new Uint8Array(64);
     }
-    const turn = sweepOf(b, hist.length) ? 0 : turnOf(hist.length);
-    return { board: b, turn, n: hist.length, hist, over: !turn, left: [0, leftOf(hist.length, 1), leftOf(hist.length, 2)] };
+    st.last = r; return true;
   }
+  const view = st => { const ru = st.ru, n = st.hist.length, turn = sweepOf(st.b, n, ru) ? 0 : turnOf(n, ru);
+    return { board: st.b, turn, n, hist: st.hist, over: !turn, left: [0, leftOf(n, 1, ru), leftOf(n, 2, ru)], x: st.x, wind: turn && ru.ev === 'wind' ? windOf(st.seed, n) : null, end: endOf(Math.min(n, 2 * STOCK - 1), ru) }; };
+  function replay(list, rules, seed) { const st = fresh(rules, seed); for (const th of list) if (!advance(st, th)) break; return view(st); }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { ICES, ICE_OF, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);

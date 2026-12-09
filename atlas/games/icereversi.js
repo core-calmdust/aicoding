@@ -219,6 +219,12 @@
     // coloured glow, a bright core that fades in from the tail, chevrons running along it, a rounded head with its own halo;
     // the pull is a tapering elastic band with a glowing knob. Textures made once (white: the material's colour tints them).
     const TEX = {};
+    // a soft, blurred picture (2026-12-09 user 「連鎖のエフェクトは半透明な感じでブラーがかかってるようなのがいい」): drawn sharp, shrunk
+    // by f and grown back — the smoothing blurs it the same on every browser (no canvas filter)
+    function blurTex(k, w, draw, f) { if (TEX[k]) return TEX[k]; const a = document.createElement('canvas'); a.width = a.height = w; draw(a.getContext('2d'), w, w);
+      let src = a; for (const d of [2, f]) { const m = document.createElement('canvas'); m.width = m.height = Math.max(4, Math.round(w / d)); const x = m.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, m.width, m.height); src = m; }
+      const c = document.createElement('canvas'); c.width = c.height = w; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, w);
+      const t = new TH.CanvasTexture(c); if (TH.SRGBColorSpace) t.colorSpace = TH.SRGBColorSpace; return (TEX[k] = t); }
     function texOf(k, w, h, draw, rep) { if (TEX[k]) return TEX[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new TH.CanvasTexture(c); if (TH.SRGBColorSpace) t.colorSpace = TH.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = TH.RepeatWrapping; return (TEX[k] = t); }
     const ribbonTex = (k, core) => texOf(k, 256, 64, (x, w, h) => { for (let i = 0; i < w; i++) { const u = i / (w - 1), a = core ? Math.min(1, .15 + 1.2 * Math.pow(u, .8)) : .35 + .65 * u, g = x.createLinearGradient(0, 0, 0, h);
       if (core) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, `rgba(255,255,255,${a * .85})`); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(.7, `rgba(255,255,255,${a * .85})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
@@ -388,7 +394,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=13'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=14'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
       return new Promise(res => {
@@ -448,44 +454,45 @@
     // sets off flips, and on each disc the chain turns, a burst of ice and snow — a flash of light, a ring of frost racing out
     // over the ice, ice shards thrown up and tumbling, snowflakes swirling up and drifting down. lvl: the chain's wave (1, 2 …),
     // bigger the further the chain has run; big: the disc that sets it off.
-    const flakeT = () => texOf('irFlake', 128, 128, (x, w) => { const c = w / 2; x.translate(c, c); x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.shadowColor = 'rgba(20,110,190,.95)'; x.shadowBlur = 10;
+    const flakeT = () => blurTex('irFlakeB', 128, (x, w) => { const c = w / 2; x.translate(c, c); x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.shadowColor = 'rgba(20,110,190,.95)'; x.shadowBlur = 10;
       for (let k = 0; k < 6; k++) { x.save(); x.rotate(k * Math.PI / 3); x.lineWidth = 7; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -c * .84); x.stroke(); x.lineWidth = 5; [.38, .6].forEach(f => { x.beginPath(); x.moveTo(0, -c * f); x.lineTo(-c * .18, -c * (f + .16)); x.moveTo(0, -c * f); x.lineTo(c * .18, -c * (f + .16)); x.stroke(); }); x.restore(); }
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); });
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); }, 6);
+    // a shard of ice as a soft glint: a long thin diamond, pale, blurred
+    const shardT = () => blurTex('irShardB', 128, (x, w) => { const c = w / 2; const g = x.createLinearGradient(c, c * .2, c, c * 1.8); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.5, 'rgba(190,235,255,.85)'); g.addColorStop(1, 'rgba(120,200,250,.7)'); x.fillStyle = g; x.beginPath(); x.moveTo(c, c * .15); x.lineTo(c + c * .26, c * .9); x.lineTo(c, c * 1.85); x.lineTo(c - c * .26, c * .9); x.closePath(); x.fill(); }, 5);
     const glintT = () => texOf('irGlint', 128, 128, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(210,240,255,.9)'); g.addColorStop(.5, 'rgba(120,200,255,.25)'); g.addColorStop(1, 'rgba(120,200,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
       x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,255,255,.85)'; [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4].forEach((a, i) => { x.save(); x.translate(c, c); x.rotate(a); x.beginPath(); const L = i < 2 ? c * .98 : c * .6, W = i < 2 ? 3.2 : 2; x.moveTo(-L, 0); x.lineTo(0, -W); x.lineTo(L, 0); x.lineTo(0, W); x.closePath(); x.fill(); x.restore(); }); });
-    const frostT = () => texOf('irFrostRing', 256, 256, (x, w) => { const c = w / 2; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const frostT = () => blurTex('irFrostRingB', 256, (x, w) => { const c = w / 2; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const g = x.createRadialGradient(c, c, c * .55, c, c, c); g.addColorStop(0, 'rgba(220,245,255,0)'); g.addColorStop(.6, 'rgba(225,246,255,.55)'); g.addColorStop(.82, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(200,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
-      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.6; for (let i = 0; i < 70; i++) { const a = r() * 6.283, r0 = c * (.62 + r() * .2), L = c * (.06 + r() * .14); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .2) * (r0 + L), c + Math.sin(a + (r() - .5) * .2) * (r0 + L)); x.stroke(); } });
-    let shardG = null;
+      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.6; for (let i = 0; i < 70; i++) { const a = r() * 6.283, r0 = c * (.62 + r() * .2), L = c * (.06 + r() * .14); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .2) * (r0 + L), c + Math.sin(a + (r() - .5) * .2) * (r0 + L)); x.stroke(); } }, 5);
+
     function frostBurst(px, pz, lvl, big) {
       const t0 = performance.now(), parts = [], WYt = Y + .01, P = Math.min(1.8, .75 + .25 * lvl) * (big ? 1.25 : 1), R0 = E.R * K;
-      shardG = shardG || (() => { const q = new TH.OctahedronGeometry(1, 0); q.scale(.45, 1, .45); return q; })();
       const add = o => { o.renderOrder = 6; board.add(o); parts.push(o); return o; };
       const sprite = (map, col, op, add2) => { const m = new TH.SpriteMaterial({ map, color: col, transparent: true, opacity: op, depthWrite: false, blending: add2 ? TH.AdditiveBlending : TH.NormalBlending }); own.add(m); return add(new TH.Sprite(m)); };
-      const glint = sprite(glintT(), 0xffffff, 1, true), halo = sprite(glintT(), 0x3fa8ea, .85); glint.position.set(px, WYt + R0 * .6, pz); halo.position.set(px, WYt + R0 * .5, pz);
-      const rm = MAT.splash.clone(); rm.map = frostT(); rm.color.setHex(0x8fd8ff); rm.opacity = .95; rm.depthWrite = false; own.add(rm); const ring = add(new TH.Mesh(GEO.dot, rm)); ring.position.set(px, WYt, pz);
+      const glint = sprite(glintT(), 0xffffff, .75, true), halo = sprite(glintT(), 0x3fa8ea, .55); glint.position.set(px, WYt + R0 * .6, pz); halo.position.set(px, WYt + R0 * .5, pz);
+      const rm = MAT.splash.clone(); rm.map = frostT(); rm.color.setHex(0x8fd8ff); rm.opacity = .6; rm.depthWrite = false; own.add(rm); const ring = add(new TH.Mesh(GEO.dot, rm)); ring.position.set(px, WYt, pz);
       const ring2 = add(new TH.Mesh(GEO.dot, rm.clone())); own.add(ring2.material); ring2.position.set(px, WYt + .002, pz);
-      const shM = new TH.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .05, metalness: 0, clearcoat: 1, transparent: true, opacity: .95, emissive: 0x3aa0d8, emissiveIntensity: .45 }); own.add(shM);
+      const SHOP = .62;   // (the shards: translucent, blurred sprites)
       const sh = [], fl = [], nS = Math.round(9 * P), nF = Math.round(16 * P);
-      for (let i = 0; i < nS; i++) { const an = (i + Math.random() * .7) / nS * Math.PI * 2, sp = (.7 + Math.random() * 1.1) * K * 3.2 * P, o = add(new TH.Mesh(shardG, shM));
-        o.position.set(px, WYt + .02, pz); o.scale.setScalar(K * (.09 + Math.random() * .1)); o.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-        o.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: K * (3 + Math.random() * 3.5) * P, sx: (Math.random() - .5) * 14, sz: (Math.random() - .5) * 14 }; sh.push(o); }
+      for (let i = 0; i < nS; i++) { const an = (i + Math.random() * .7) / nS * Math.PI * 2, sp = (.7 + Math.random() * 1.1) * K * 3.2 * P, o = sprite(shardT(), i % 2 ? 0xffffff : 0xbfeaff, SHOP);
+        o.position.set(px, WYt + .02, pz); const z = K * (.2 + Math.random() * .18); o.scale.set(z * .7, z, 1); o.material.rotation = Math.random() * 6;
+        o.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: K * (3 + Math.random() * 3.5) * P, sx: (Math.random() - .5) * 9 }; sh.push(o); }
       for (let i = 0; i < nF; i++) { const an = Math.random() * Math.PI * 2, sp = (.25 + Math.random() * .9) * K * 2.2 * P, o = sprite(flakeT(), i % 3 ? 0xffffff : 0xa8e2ff, 0);
         o.position.set(px + Math.cos(an) * R0 * .5, WYt + .05, pz + Math.sin(an) * R0 * .5); const sz = K * (.22 + Math.random() * .22) * (big ? 1.2 : 1); o.scale.set(sz, sz, 1);
         o.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: K * (1.8 + Math.random() * 2.6) * P, sz, spin: (Math.random() - .5) * 5, t: Math.random() * .25, ph: Math.random() * 6 }; fl.push(o); }
       let last = t0;
       fx.add(now => {
         const s = (now - t0) / 1000 * speedUp, dt = Math.min(.05, (now - last) / 1000) * speedUp; last = now;
-        { const k = Math.min(1, s / .32); glint.scale.setScalar(R0 * (1.2 + 5 * P * Math.sin(Math.PI * Math.min(1, k * 1.15)))); glint.material.opacity = 1 - k; glint.material.rotation = s * 2; const k2 = Math.min(1, s / .55); halo.scale.setScalar(R0 * (2 + 7 * P * (1 - (1 - k2) ** 2))); halo.material.opacity = .85 * (1 - k2); }
-        { const k = Math.min(1, s / .75), e = 1 - (1 - k) ** 3; ring.scale.setScalar(R0 * (.6 + 4.4 * e * P)); ring.material.opacity = .95 * (1 - k); ring.rotation.y = s; }
-        { const k = Math.max(0, Math.min(1, (s - .12) / .9)), e = 1 - (1 - k) ** 2; ring2.scale.setScalar(R0 * (.4 + 2.6 * e * P)); ring2.material.opacity = k > 0 ? .7 * (1 - k) : 0; ring2.rotation.y = -s * 1.4; }
-        sh.forEach(o => { const u = o.userData; if (!o.visible) return; u.vy -= 9.5 * K * 3 * dt; o.position.x += u.vx * dt; o.position.z += u.vz * dt; o.position.y += u.vy * dt; o.rotation.x += u.sx * dt; o.rotation.z += u.sz * dt;
+        { const k = Math.min(1, s / .32); glint.scale.setScalar(R0 * (1.2 + 5 * P * Math.sin(Math.PI * Math.min(1, k * 1.15)))); glint.material.opacity = .75 * (1 - k); glint.material.rotation = s * 2; const k2 = Math.min(1, s / .55); halo.scale.setScalar(R0 * (2 + 7 * P * (1 - (1 - k2) ** 2))); halo.material.opacity = .55 * (1 - k2); }
+        { const k = Math.min(1, s / .75), e = 1 - (1 - k) ** 3; ring.scale.setScalar(R0 * (.6 + 4.4 * e * P)); ring.material.opacity = .6 * (1 - k); ring.rotation.y = s; }
+        { const k = Math.max(0, Math.min(1, (s - .12) / .9)), e = 1 - (1 - k) ** 2; ring2.scale.setScalar(R0 * (.4 + 2.6 * e * P)); ring2.material.opacity = k > 0 ? .45 * (1 - k) : 0; ring2.rotation.y = -s * 1.4; }
+        sh.forEach(o => { const u = o.userData; if (!o.visible) return; u.vy -= 9.5 * K * 3 * dt; o.position.x += u.vx * dt; o.position.z += u.vz * dt; o.position.y += u.vy * dt; o.material.rotation += u.sx * dt;
           if (o.position.y < WYt) { o.position.y = WYt; u.vy = -u.vy * .3; u.vx *= .6; u.vz *= .6; } });
-        shM.opacity = .95 * Math.max(0, 1 - Math.max(0, s - .7) / .6);
+        { const op = SHOP * Math.max(0, 1 - Math.max(0, s - .7) / .6); sh.forEach(o => { o.material.opacity = op; }); }
         fl.forEach(o => { const u = o.userData, q = s - u.t; if (q < 0) return; u.vy = Math.max(-K * .55, u.vy - K * 6 * dt); u.vx *= 1 - 1.6 * dt; u.vz *= 1 - 1.6 * dt;
           o.position.x += (u.vx + Math.sin(q * 3 + u.ph) * K * .25) * dt; o.position.z += (u.vz + Math.cos(q * 2.6 + u.ph) * K * .25) * dt; o.position.y += u.vy * dt;
-          o.material.rotation += u.spin * dt; o.material.opacity = Math.min(1, q / .12) * Math.max(0, 1 - Math.max(0, q - .9) / .8); });
-        if (s > 2.2) { parts.forEach(o => { board.remove(o); }); [shM, rm, ring2.material, glint.material, halo.material, ...fl.map(o => o.material)].forEach(m => { m.dispose(); own.delete(m); }); return false; }
+          o.material.rotation += u.spin * dt; o.material.opacity = .7 * Math.min(1, q / .12) * Math.max(0, 1 - Math.max(0, q - .9) / .8); });
+        if (s > 2.2) { parts.forEach(o => { board.remove(o); }); [rm, ring2.material, glint.material, halo.material, ...fl.map(o => o.material), ...sh.map(o => o.material)].forEach(m => { m.dispose(); own.delete(m); }); return false; }
         return true;
       });
       fxRun();
@@ -952,7 +959,7 @@
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
+      _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {
