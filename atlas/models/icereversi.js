@@ -9,10 +9,10 @@
    · 'glacier' the turquoise glacier ice, banks of blue-white ice round teal water; glossy glass-like discs
    · 'frost'   the green felt frosted at its edges (an othello board left out in the cold), a walnut box round dark green
                water; frosted satin discs
-   The house (the red circle 2 points, the rest 1) is painted on the ice. The wall (an option): a low kerb of packed ice round
+   The house (the curling rings: 3 / 2 / 1 points) is painted on the ice. The wall (an option): a low kerb of packed ice round
    the slab (the flicked disc starts on top of it) and the four corner cells cut out of the slab, open water below.
    Registers into Table3D:
-     Table3D.MODELS.icereversi(live, look, o)   o.wall: the kerb and the corner holes
+     Table3D.MODELS.icereversi(live, look, o)   o.wall: the kerb and the corner holes · o.pro: the PRO event's house (one circle)
      Table3D.icereversi = { board(look, o), LOOKS, K }
      userData: { top, K, look, wall, S (slab side, world), WY (the water's surface), KH (the kerb's height above the ice),
                  xz(x, y) (cells → world), piece(c 1 black | 2 white) → Group (inner .userData.disc: flip it round x),
@@ -43,32 +43,41 @@
 
   /* ---------- the ice's top: the 2D slab's field (loaded) with the house painted on ---------- */
   const FIELD0 = 88 / 1024, FIELD1 = 936 / 1024;   // where the 8 × 8 field lies in the 2D slab picture
-  function house(g, W) {   // the curling house, as the 2D page paints it (render.js paintRules), in a W-pixel square of 8 cells
-    // (2026-12-09) one scoring circle: the red circle over the 4 middle cells scores 2, the rest of the ice 1 — drawn as a
-    // curling house in small (a white ring and the button inside the red), so no second ring reads as a score
-    const C = W / N, mid = W / 2, r1 = 1.1 * C;
+  function house(g, W, pro) {   // the curling house, as the 2D page paints it (render.js paintRules), in a W-pixel square of 8 cells
+    const C = W / N, mid = W / 2, r2 = 2.14 * C, r1 = 1.1 * C;
     g.save();
+    if (pro) {   // the PRO event (2026-12-09): one scoring circle — the red 2, the rest 1 — drawn as a small curling house
+      g.beginPath(); g.arc(mid, mid, r1, 0, 7); g.fillStyle = 'rgba(225,60,55,.32)'; g.fill();
+      g.beginPath(); g.arc(mid, mid, .62 * C, 0, 7); g.moveTo(mid + .44 * C, mid); g.arc(mid, mid, .44 * C, 0, 7); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill('evenodd');
+      g.lineWidth = Math.max(2, C * .035); g.strokeStyle = 'rgba(200,45,45,.85)'; g.beginPath(); g.arc(mid, mid, r1, 0, 7); g.stroke();
+      g.beginPath(); g.arc(mid, mid, C * .07, 0, 7); g.fillStyle = 'rgba(200,45,45,.9)'; g.fill();
+      g.font = `800 ${Math.round(C * .22)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const lab = (x, y, s, col) => { g.lineWidth = C * .06; g.strokeStyle = 'rgba(255,255,255,.88)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+      lab(mid, mid - C * .84, '2', 'rgba(170,30,30,.95)'); lab(mid, mid - C * 1.62, '1', 'rgba(40,60,80,.85)');
+      g.restore(); return;
+    }
+    g.beginPath(); g.arc(mid, mid, r2, 0, Math.PI * 2); g.moveTo(mid + r1, mid); g.arc(mid, mid, r1, 0, Math.PI * 2); g.fillStyle = 'rgba(40,110,215,.24)'; g.fill('evenodd');
     g.beginPath(); g.arc(mid, mid, r1, 0, 7); g.fillStyle = 'rgba(225,60,55,.32)'; g.fill();
-    g.beginPath(); g.arc(mid, mid, .62 * C, 0, 7); g.moveTo(mid + .44 * C, mid); g.arc(mid, mid, .44 * C, 0, 7); g.fillStyle = 'rgba(255,255,255,.4)'; g.fill('evenodd');
     g.lineWidth = Math.max(2, C * .035);
+    g.strokeStyle = 'rgba(30,90,190,.8)'; g.beginPath(); g.arc(mid, mid, r2, 0, 7); g.stroke();
     g.strokeStyle = 'rgba(200,45,45,.85)'; g.beginPath(); g.arc(mid, mid, r1, 0, 7); g.stroke();
     g.beginPath(); g.arc(mid, mid, C * .07, 0, 7); g.fillStyle = 'rgba(200,45,45,.9)'; g.fill();
     g.font = `800 ${Math.round(C * .22)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const lab = (x, y, s, col) => { g.lineWidth = C * .06; g.strokeStyle = 'rgba(255,255,255,.88)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
-    lab(mid, mid - C * .84, '2', 'rgba(170,30,30,.95)'); lab(mid, mid - C * 1.62, '1', 'rgba(40,60,80,.85)');
+    lab(mid, mid - C * .5, '3', 'rgba(170,30,30,.95)'); lab(mid, mid - C * 1.62, '2', 'rgba(20,70,165,.95)'); lab(mid, mid - C * 2.6, '1', 'rgba(40,60,80,.85)');
     g.restore();
   }
   const texs = {};
   // the field: its own art for the 3D board (icereversi/tools/gen_3d.py, 2048 px — the 2D slab's field was only 848 px),
   // the house painted on at full size
-  function iceTex(look) {
-    const key = look + SZ(2048); if (texs[key]) return texs[key];
+  function iceTex(look, pro) {
+    const key = look + (pro ? 'p' : '') + SZ(2048); if (texs[key]) return texs[key];
     const TT = T(), W = SZ(2048), c = document.createElement('canvas'); c.width = c.height = W;
     const g = c.getContext('2d'), L = LK[look];
-    g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W);   // (until the picture comes)
+    g.fillStyle = L.side; g.fillRect(0, 0, W, W); house(g, W, pro);   // (until the picture comes)
     const t = new TT.CanvasTexture(c); t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     const img = new Image(); img.decoding = 'async';
-    img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W); t.needsUpdate = true; if (X.kick) X.kick(300); };
+    img.onload = () => { g.clearRect(0, 0, W, W); g.drawImage(img, 0, 0, W, W); house(g, W, pro); t.needsUpdate = true; if (X.kick) X.kick(300); };
     img.src = new URL('../../icereversi/img/ice3d-' + look + '.webp?v=1', HERE).href;
     return (texs[key] = t);
   }
@@ -438,7 +447,8 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     look = LOOKS.includes(look) ? look : lookNow(); o = o || {};
     const TT = T(), g = new TT.Group(), BM = lookMats(look), wall = !!o.wall;
     // the ice: its top textured, its sides clear ice
-    const slab = new TT.Mesh(slabGeo(wall), [BM.top, BM.side]); slab.receiveShadow = true; slab.castShadow = true; slab.renderOrder = 2; g.add(slab);
+    const top = o.pro ? mat('irMp' + look, () => { const m = BM.top.clone(); m.map = iceTex(look, true); return m; }) : BM.top;   // the PRO event's house
+    const slab = new TT.Mesh(slabGeo(wall), [top, BM.side]); slab.receiveShadow = true; slab.castShadow = true; slab.renderOrder = 2; g.add(slab);
     // the water: a plane round (and under) the slab, the basin's floor below it
     const WW = S + 2 * MW;
     const water = new TT.Mesh(geo('irWaterP', () => { const q = new TT.PlaneGeometry(WW + .1, WW + .1); q.rotateX(-Math.PI / 2); return q; }), BM.water); water.position.y = WY; water.receiveShadow = true; g.add(water);

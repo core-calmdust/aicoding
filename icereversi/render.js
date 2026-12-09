@@ -231,17 +231,18 @@ class IceView {
     const c = this.cx, C = this.C, ru = this.rules, N = E.N, X = v => this.X(v), mid = X(N / 2);
     c.save();
     if (ru.house) {
-      // (2026-12-09) the red circle scores 2, the rest 1: a curling house in small, a white ring inside the red
-      const r1 = 1.1 * C;
+      const r2 = 2.14 * C, r1 = 1.1 * C;
+      const TAU = Math.PI * 2;
+      c.beginPath(); c.arc(mid, mid, r2, 0, TAU); c.moveTo(mid + r1, mid); c.arc(mid, mid, r1, 0, TAU); c.fillStyle = 'rgba(40,110,215,.22)'; c.fill('evenodd');
       c.beginPath(); c.arc(mid, mid, r1, 0, 7); c.fillStyle = 'rgba(225,60,55,.30)'; c.fill();
-      c.beginPath(); c.arc(mid, mid, .62 * C, 0, 7); c.moveTo(mid + .44 * C, mid); c.arc(mid, mid, .44 * C, 0, 7); c.fillStyle = 'rgba(255,255,255,.4)'; c.fill('evenodd');
       c.lineWidth = Math.max(1.5, C * .035);
+      c.strokeStyle = 'rgba(30,90,190,.75)'; c.beginPath(); c.arc(mid, mid, r2, 0, 7); c.stroke();
       c.strokeStyle = 'rgba(200,45,45,.8)'; c.beginPath(); c.arc(mid, mid, r1, 0, 7); c.stroke();
       c.beginPath(); c.arc(mid, mid, C * .07, 0, 7); c.fillStyle = 'rgba(200,45,45,.85)'; c.fill();
       // the points of each ring, small, on the diagonal gaps between the cells
       c.font = `700 ${Math.round(C * .2)}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const lab = (x, y, s, col) => { c.lineWidth = C * .05; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
-      lab(mid, X(N / 2 - .84), '2', 'rgba(170,30,30,.95)'); lab(mid, X(N / 2 - 1.62), '1', 'rgba(40,60,80,.8)');
+      lab(mid, X(N / 2 - .5), '3', 'rgba(170,30,30,.95)'); lab(mid, X(N / 2 - 1.62), '2', 'rgba(20,70,165,.95)'); lab(mid, X(N / 2 - 2.6), '1', 'rgba(40,60,80,.8)');
     }
     if (ru.wall) {
       // the corner holes: open water, a dark edge under the ice

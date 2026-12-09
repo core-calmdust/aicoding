@@ -130,7 +130,7 @@ let worker = null, wid = 0;
 const waiting = new Map();
 function ask(msg) {
   if (!worker) {
-    try { worker = new Worker('worker.js?v=12'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
+    try { worker = new Worker('worker.js?v=13'); worker.onmessage = e => { const f = waiting.get(e.data.id); if (f) { waiting.delete(e.data.id); f(e.data.res); } }; }
     catch (e) { worker = null; }
   }
   const id = ++wid;
@@ -657,10 +657,11 @@ const TOUR_PAGES = () => [
 function boardSVG(b) {
   const M = IceView.M, U = IceView.U, S = 1000, r = E.R * U * S / (2 * .44);   // half the stone picture (the stone fills .44 of it each way)
   let h = `<svg viewBox="0 0 ${S} ${S}" role="img"><image href="img/bd-${settings.bd}.webp?v=2" width="${S}" height="${S}"/>`;
-  // the house, as render.js paints it: the red circle 2 points (a white ring inside it), the rest 1 (2026-12-09)
-  { const C = U * S, m = S / 2, r1 = 1.1 * C, lw = Math.max(1.5, C * .035), ty = k => (M + U * (E.N / 2 - k)) * S;
-    h += `<circle cx="${m}" cy="${m}" r="${r1}" fill="rgba(225,60,55,.30)"/><circle cx="${m}" cy="${m}" r="${.53 * C}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="${.18 * C}"/><circle cx="${m}" cy="${m}" r="${r1}" fill="none" stroke="rgba(200,45,45,.8)" stroke-width="${lw}"/><circle cx="${m}" cy="${m}" r="${C * .07}" fill="rgba(200,45,45,.85)"/>`
-      + [[.84, '2', 'rgba(170,30,30,.95)'], [1.62, '1', 'rgba(40,60,80,.8)']].map(([k, s, col]) => `<text x="${m}" y="${ty(k)}" font-size="${Math.round(C * .2)}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${col}" stroke="rgba(255,255,255,.85)" stroke-width="${C * .05}" paint-order="stroke">${s}</text>`).join(''); }
+  // the house (the rule since 2026-12-08), as render.js paints it: blue ring 2 points, red circle 3
+  { const C = U * S, m = S / 2, r2 = 2.14 * C, r1 = 1.1 * C, lw = Math.max(1.5, C * .035), ty = k => (M + U * (E.N / 2 - k)) * S;
+    h += `<path d="M${m - r2} ${m}a${r2} ${r2} 0 1 0 ${2 * r2} 0a${r2} ${r2} 0 1 0 ${-2 * r2} 0M${m - r1} ${m}a${r1} ${r1} 0 1 0 ${2 * r1} 0a${r1} ${r1} 0 1 0 ${-2 * r1} 0" fill="rgba(40,110,215,.22)" fill-rule="evenodd"/>`
+      + `<circle cx="${m}" cy="${m}" r="${r1}" fill="rgba(225,60,55,.30)"/><circle cx="${m}" cy="${m}" r="${r2}" fill="none" stroke="rgba(30,90,190,.75)" stroke-width="${lw}"/><circle cx="${m}" cy="${m}" r="${r1}" fill="none" stroke="rgba(200,45,45,.8)" stroke-width="${lw}"/><circle cx="${m}" cy="${m}" r="${C * .07}" fill="rgba(200,45,45,.85)"/>`
+      + [[.5, '3', 'rgba(170,30,30,.95)'], [1.62, '2', 'rgba(20,70,165,.95)'], [2.6, '1', 'rgba(40,60,80,.8)']].map(([k, s, col]) => `<text x="${m}" y="${ty(k)}" font-size="${Math.round(C * .2)}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${col}" stroke="rgba(255,255,255,.85)" stroke-width="${C * .05}" paint-order="stroke">${s}</text>`).join(''); }
   for (let i = 0; i < 64; i++) if (b[i]) { const x = (M + U * E.cellX(i)) * S, y = (M + U * E.cellY(i)) * S; h += `<image href="img/st-${settings.st}-${b[i] === 1 ? 'b' : 'w'}.webp?v=1" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}"/>`; }
   return h + '</svg>';
 }
