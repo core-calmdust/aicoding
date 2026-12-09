@@ -221,8 +221,8 @@ html[lang=ar] .badge,html[lang=hi] .badge{letter-spacing:0}
 
 /* ---------- home hero: white stage, black & white title, floating toy pieces ---------- */
 .hero{position:relative;margin-top:6px;border-radius:32px;overflow:hidden;height:clamp(420px,calc((min(100vw,var(--wrapW)) - 32px) * .3),500px);background:#fff;
-  box-shadow:0 2px 0 rgba(0,0,0,.06),0 24px 40px -26px rgba(60,40,10,.45);display:grid;place-items:center}
-.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,#fff 40%,#f3f3f1 100%)}
+  box-shadow:0 2px 0 rgba(0,0,0,.06),0 24px 40px -26px var(--sk-herosh,rgba(60,40,10,.45));display:grid;place-items:center}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,var(--sk-hero0,#fff) 40%,var(--sk-hero,#f3f3f1) 100%)}   /* (the stage's white follows the skin: skins.js heroRim, 2026-12-10) */
 .props{position:absolute;inset:0}
 /* the moving layer is the span; the image (with its shadow) is painted into it once, so the GPU doesn't redo a drop-shadow blur per piece every frame */
 .props .pp{position:absolute;width:var(--w);left:var(--x);top:var(--y);transform:translate(var(--pt,0px,0px)) translate(-50%,-50%) rotate(var(--r));cursor:pointer;padding:0;line-height:0}
