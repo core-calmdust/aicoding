@@ -19,29 +19,57 @@ const SETS = [
   { k: 'shape', o: { rate: .25, place: 1 }, dens: [1.5, 1.75, 2], minSp: 2 },
 ];
 const SIZES = [{ w: 8, h: 11, n: 13 }, { w: 9, h: 13, n: 20 }, { w: 10, h: 15, n: 28 }];
+// (2026-12-10 ユーザー「問題数が少ないので拡充。中間の難しさでも厚みを出して良い。これ以上難しくならないなら打ち切り」) three more
+// chapters a course, generated with their own seeds after the first three (those stay byte for byte: their records are kept):
+// z 4 between the small and the middle nest, z 5 between the middle and the large, z 6 the hardest (10×17) — kept only where its
+// boards are clearly harder than the large nest's (median D ≥ 1.1×), otherwise the rule has reached its limit and gets no z 6.
+// n: the bees before the rule's density; for z 6 the density that still builds (line · axis fail to build above ~50 on 10×17)
+const MORE = [{ z: 4, w: 9, h: 12, n: 17 }, { z: 5, w: 10, h: 14, n: 24 }, { z: 6, w: 10, h: 17, n: { far: 40, line: 50, ring: 52, axis: 50, shape: 56 }, hard: 1 }];
+const MORE_WH = { far: { w: 10, h: 15 } };   // ひまわり: 10×17 builds slowly and no harder than 10×15 with more bees
+const ORDER = [1, 4, 2, 5, 3, 6];   // the chapters as they show: by difficulty
 const PER = 10, POOL = 5;
-const out = { v: 1, sets: [] };
-for (const S of SETS) {
-  const list = [];
-  SIZES.forEach((Z, zi) => {
+const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+function buildSet(S) {
+  const list = [], dOf = {};
+  const gen = (Z, zi, pre, nn, hard) => {
     const pool = [];
     for (let k = 0; pool.length < PER * POOL && k < PER * POOL * 6; k++) {
-      const P = V.generate(Object.assign({ v: S.k, g: 'c', seed: E.hash('mines-var:1:' + S.k + ':' + zi + ':' + k), tries: 8, maxTech: 4, keys: !!S.o.place }, Z, S.o, { n: Math.round(Z.n * (Array.isArray(S.dens) ? S.dens[zi] : S.dens)) }));
+      const P = V.generate(Object.assign({ v: S.k, g: 'c', seed: E.hash(pre + S.k + ':' + zi + ':' + k), tries: 8, maxTech: 4, keys: !!S.o.place }, Z, S.o, { n: nn }));
       if (!P) continue;
       const r = P.r, aha = r.steps.filter(s => (s.sp && s.tech >= 2) || s.key).length,   // (shape marks: the moments the mark is the key)
         hard = r.steps.filter(s => s.tech >= 2).length;
       if (r.sp < (S.minSp || 3)) continue;
       pool.push({ P, r, aha, D: E.metrics(P, r).D, fun: aha * 3 + r.sp / Math.max(1, r.steps.length) * 10 + hard });
     }
-    // the first size: boards spread evenly from the gentlest to the middle of the pool (a ramp into the rule, not ten of the easiest)
-    const pick = (zi === 0 ? (A => Array.from({ length: PER }, (_, q) => A[Math.round(q * (A.length * .6 - 1) / (PER - 1))]))(pool.sort((a, b) => a.D - b.D)) : pool.sort((a, b) => b.fun - a.fun).slice(0, PER)).sort((a, b) => a.D - b.D);
+    // the first size: boards spread evenly from the gentlest to the middle of the pool (a ramp into the rule, not ten of the easiest);
+    // the hardest chapter: the hardest boards of its pool among those where the rule is the key twice or more (not just a big board)
+    const pick = (hard ? pool.filter(x => x.aha >= 2).sort((a, b) => b.D - a.D).slice(0, PER) : zi === 0 ? (A => Array.from({ length: PER }, (_, q) => A[Math.round(q * (A.length * .6 - 1) / (PER - 1))]))(pool.sort((a, b) => a.D - b.D)) : pool.sort((a, b) => b.fun - a.fun).slice(0, PER)).sort((a, b) => a.D - b.D);
     if (pick.length < PER) throw new Error('not enough boards ' + S.k + ' ' + zi + ': ' + pick.length);
+    return pick;
+  };
+  const put = (pick, z) => {
+    dOf[z] = pick.map(x => x.D);
     pick.forEach(x => { const P = x.P; P.d = x.D; P.tm = Math.round(E.parTime(P, x.r) / 100); P.id = 'v:' + S.k + ':' + (list.length + 1); const J = V.pack(P); delete J.c; J.c = x.r.clicks; list.push(J); });
-    console.log(S.k, Z.w + 'x' + Z.h, 'pool', pool.length, 'D', pick.map(x => x.D).join(' '), 'aha', pick.map(x => x.aha).join(' '));
-  });
+    console.error(S.k, 'z' + z, 'D', pick.map(x => x.D).join(' '), 'aha', pick.map(x => x.aha).join(' '));
+  };
+  SIZES.forEach((Z, zi) => put(gen(Z, zi, 'mines-var:1:', Math.round(Z.n * (Array.isArray(S.dens) ? S.dens[zi] : S.dens))), zi + 1));
+  const ch = [[1, 0], [2, 10], [3, 20]];
+  for (const M of MORE) {
+    const Z = Object.assign({ w: M.w, h: M.h }, M.hard && MORE_WH[S.k] || {}), nn = typeof M.n === 'object' ? M.n[S.k] : Math.round(M.n * (Array.isArray(S.dens) ? S.dens[1] : S.dens));
+    const pick = gen(Z, M.z, 'mines-var:2:', nn, M.hard);
+    if (M.hard && med(pick.map(x => x.D)) < med(dOf[3]) * 1.1) { console.error(S.k, 'z6 not harder: median', med(pick.map(x => x.D)), 'vs', med(dOf[3]), '— the limit'); continue; }
+    ch.push([M.z, list.length]); put(pick, M.z);
+  }
   // every board again from its packed form: solvable without a guess, the same rule steps
   list.forEach(J => { const P = V.parse(J), r = V.solveFrom(P); if (!r.ok) throw new Error('unsolvable ' + J.id); });
-  out.sets.push({ k: S.k, s: list });
+  // ch: the chapters in the order they show, [z, the index of their first board in s]
+  return { k: S.k, s: list, ch: ORDER.map(z => ch.find(c => c[0] === z)).filter(Boolean) };
 }
+// one process a rule (the big boards take minutes): node gen-variants.js --one <rule> prints the set as JSON
+if (process.argv[2] === '--one') { process.stdout.write(JSON.stringify(buildSet(SETS.find(S => S.k === process.argv[3])))); return; }
+const kids = SETS.map(S => new Promise((ok, no) => { const c = require('child_process').spawn(process.execPath, [__filename, '--one', S.k], { stdio: ['ignore', 'pipe', 'inherit'] }); let b = ''; c.stdout.on('data', d => { b += d; }); c.on('close', code => code ? no(new Error(S.k + ' failed')) : ok(JSON.parse(b))); }));
+Promise.all(kids).then(sets => {
+const out = { v: 1, sets };
 fs.writeFileSync(path.join(__dirname, '..', 'variants.json'), JSON.stringify(out) + '\n');
 console.log('variants.json', out.sets.map(S => S.k + ' ' + S.s.length).join(', '), fs.statSync(path.join(__dirname, '..', 'variants.json')).size, 'bytes');
+});
