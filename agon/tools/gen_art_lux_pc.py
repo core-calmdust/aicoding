@@ -4,7 +4,9 @@
   g: the guard's face disc (the tile's inscribed circle = the face's edge); q: the queen's hexagonal top (pointy-top, the tile's
   height = its corner-to-corner size). 1 = White (the light side), 2 = Black.
   onyx    white / black onyx, a gold ring and a pietra dura flower (carnelian petals, green jasper leaves, a Siena heart)
-  mosaic  holly / rosewood, a ring of Tunbridge tesserae round a mosaic rose; the queens a mosaic crown on ebony tesserae
+  steel   modern, for the slate board (after the 2D page's brass & steel set): White brushed brass, Black blackened steel, the faces
+          spun on the lathe (fine concentric tool marks), a polished chamfer, a cut groove and a polished centre; the queens an inlaid
+          hexagon of the other metal (as the slate board's brass throne). (It replaced the Tunbridge mosaic set, 2026-12-10.)
   boulle  Boulle work: White brass with a red-shell fleuron, Black red shell with a brass fleuron (one cut, two panels)
   enamel  oyster-white / midnight-blue enamel over a guilloché sunburst, gold wires; seed pearls round the queens"""
 import os, math
@@ -110,51 +112,33 @@ def tess(lab_fn, t, ground):
     return LX.tess_render(lab, t, 0, 0, shape=SH, seedv=int(t * 13))
 
 
-def set_mosaic(light, queen):
-    GA.seed(910 + light * 2 + queen)
-    big = (NP, NP)
-    if light: wd, hw = GA.wood(big, 6, C('#f2ede0'), C('#e2d8c2'), C('#c9bc9c'), warp=8, pore=.1)
-    else: wd, hw = GA.wood(big, 5, C('#4a1c12'), C('#2e100a'), C('#120604'), warp=10, pore=.45)
-    alb = wd.copy(); h = hw * .5; rough = np.full(SH, .3); metal = np.zeros(SH)
-    if not queen:
-        tt = 6 / 256                       # a tessera in half-size units
-        def lab(u, v):
-            r = math.hypot(u, v); a = math.atan2(v, u)
-            if r < .5:
-                c = LX.tess_rose(r / .5, a)
-                if c: return c
-            if r < .82:   # a wreath of leaves on ebony, yellow buds between
-                for k in range(8):
-                    la = k * math.pi / 4 + math.pi / 8
-                    pu = u * math.cos(la) + v * math.sin(la); pv = -u * math.sin(la) + v * math.cos(la)
-                    lc = LX.tess_leaf(pu - .47, pv, .32, .085, tt)
-                    if lc: return lc
-                    if math.hypot(pu - .72, pv + .17) < .045: return 'y'
-                return 'k'
-            if r < .88: return 'y'
-            return ''
-        a_, h_, m_ = tess(lab, 6, 'k')
-    else:
-        def lab(u, v):
-            r = math.hypot(u, v)
-            # a hexagonal panel of ebony tesserae with a yellow border; a crown of yellow (gold) with red jewels inside
-            hs = .866 - max(abs(u), abs(u) * .5 + abs(v) * .866)
-            if hs < .1: return ''
-            if hs < .16: return 'y'
-            cx, cy = u / .8, (v - .1) / .8
-            # the crown: a band and five points
-            if -.05 < cy < .2 and abs(cx) < .6: return 'r1' if abs(cy - .075) < .05 and abs((cx * 5) % 1 - .5) < .2 else 'y'
-            if -.62 < cy <= -.05 and abs(cx) < .62:
-                pts = [-.58, -.29, 0, .29, .58]; hts = [-.45, -.35, -.62, -.35, -.45]
-                for px, ht in zip(pts, hts):
-                    if abs(cx - px) < .1 * (cy - ht) / (-.05 - ht) + .02 and cy > ht: return 'y'
-                    if math.hypot(cx - px, cy - ht + .06) < .07: return 'w'
-            return 'k'
-        a_, h_, m_ = tess(lab, 8, 'k')
-    alb = mix(alb, a_, m_); h = h * (1 - m_) + h_ * m_
-    # a holly / ebony stringing round the mosaic
-    ring = smooth(.012, .004, np.abs((RR if not queen else 1 - HSD / .866) - (.88 if not queen else .78)))
-    alb = mix(alb, C('#151110') if light else C('#efe8d6'), ring)
+def set_steel(light, queen):
+    GA.seed(940 + light * 2 + queen)
+    r = RR if not queen else (1 - HSD / .866)
+    rp = np.hypot(X, Y) if not queen else r * NP / 2     # pixels from the centre (the queens: along the hexagon)
+    brass = lambda t: mix(C('#9c7a34'), C('#e9cd85'), np.clip(t, 0, 1))
+    steel = lambda t: mix(C('#202326'), C('#5c6268'), np.clip(t, 0, 1))
+    base, other = (brass, steel) if light else (steel, brass)
+    # spun finish: fine concentric tool marks, a little wander
+    spin = .5 + .5 * np.sin(rp * 1.9 + nz(40, .6) * .6)
+    tone = .52 + .1 * (spin - .5) + .03 * nz(4) - .05 * (RR if not queen else r) ** 2
+    alb = base(tone); h = (spin - .5) * .25
+    rough = .34 - .08 * spin + .03 * nz(6); metal = np.ones(SH)
+    # a polished chamfer at the rim, a cut groove inside it
+    cham = smooth(.9, .95, r)
+    alb = mix(alb, base(.95), cham); rough = rough * (1 - cham) + .1 * cham
+    groove = smooth(.012, .004, np.abs(r - .8))
+    alb = mix(alb, base(.12), groove); h -= groove * 1.2; rough = rough * (1 - groove) + .5 * groove
+    if not queen:   # a polished, slightly domed centre with a hairline round it
+        dot = smooth(.13, .115, r)
+        alb = mix(alb, base(.85 + .1 * (1 - r / .13)), dot); rough = rough * (1 - dot) + .08 * dot; h += dot * 1.0
+        hl = smooth(.008, .003, np.abs(r - .17)); alb = mix(alb, base(.15), hl); h -= hl * .6
+    else:           # an inlaid hexagon of the other metal, brushed straight across, with a dark seam
+        ins = smooth(.37, .35, r)
+        br = .5 + .12 * nz(0, 1, (2, 80)) + .05 * np.sin(Y / 1.3)
+        alb = mix(alb, other(br + .08), ins); rough = rough * (1 - ins) + (.3 + .04 * nz(7)) * ins
+        seam = smooth(.01, .004, np.abs(r - .36)); alb = mix(alb, C('#0c0c0d'), seam * .8); h -= seam * .8
+        hl = smooth(.008, .003, np.abs(r - .5)); alb = mix(alb, base(.15), hl); h -= hl * .6
     return alb, h, rough, metal
 
 
@@ -223,7 +207,7 @@ def set_enamel(light, queen):
     return alb, h, rough, metal
 
 
-SETS = {'onyx': set_onyx, 'mosaic': set_mosaic, 'boulle': set_boulle, 'enamel': set_enamel}
+SETS = {'onyx': set_onyx, 'steel': set_steel, 'boulle': set_boulle, 'enamel': set_enamel}
 
 
 def main(only=None):

@@ -4,8 +4,8 @@
    lessons, openings, puzzles, review / analysis, the coach…). This file:
      • draws one of six 3D boards with one of six sets of pieces (atlas/models/agon.js; Table3D.BOARDS / PIECES.agon), picked
        in the new-game dialog's design tab (「3D盤」「3D駒」, 2026-12-10): the 1842 London parlour board, the American folk-art
-       panel, pietra dura, slate & brass (modern), Boulle marquetry, guilloché enamel — bone & ebony, milk paint, onyx, Tunbridge
-       mosaic, tortoiseshell & brass, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
+       panel, pietra dura, slate & brass (modern), Boulle marquetry, guilloché enamel — bone & ebony, milk paint, onyx, brass &
+       steel, tortoiseshell & brass, enamel & pearls; or the page's own 2D boards (any 2D board tile = the plain 2D page).
        The camera is aligned to the DOM board, which stays on top (transparent) for taps, the targets,
        the red "to relocate" rings, arrows, hints and labels; the side plates sit above / below the slab
      • mirrors the page's pieces (syncPieces / animateMove) into turned discs and hexagonal queens:

@@ -736,21 +736,26 @@ def chased(m, R=3.2, k=2.4):
 
 # =========================================================================================== boulle
 def tortoiseshell(shape, seedv, scale=1.0):
-    """red tortoiseshell as Boulle laid it: thin shell over vermilion — deep brown-black where the shell is mottled, clear
-    red-amber pools where it is thin, the pools broken by smaller dark flecks and streaks, soft edges (the shell is
-    translucent)."""
+    """red tortoiseshell as Boulle laid it, seen through its polish: a near-black body of soft brown clouds lying at two
+    depths (a blurred deep layer under a sharper one), and clear amber-red pools where the shell is thin, glowing from
+    within (brighter in their middle, darkening into the shell at their soft edges), crossed by a few sharp dark flecks
+    at the surface. Dark and translucent (2026-12-10: the first version read as flat orange)."""
     seed(seedv)
     yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(float)
     wy = noise(shape, 30 * scale, 1) * 14 * scale; wx = noise(shape, 30 * scale, 1) * 14 * scale
     def warped(f):
         return map_coordinates(f, [np.clip(yy + wy, 0, shape[0] - 1), np.clip(xx + wx, 0, shape[1] - 1)], order=1)
     a = warped(noise(shape, 16 * scale, 1) + .5 * noise(shape, 6 * scale, 1) + .3 * noise(shape, 2.2 * scale, 1))
-    clear = smooth(.25, 1.05, a)                      # 0 dark … 1 clear
+    clear = smooth(.6, 1.5, a)                        # 0 dark … 1 clear: fewer, smaller pools
+    deep = gaussian_filter(clear, 5 * scale)          # the same pools seen deeper in the shell: a soft glow round them
     fl = warped(noise(shape, 3 * scale, 1) + .5 * noise(shape, 1.2 * scale, 1))
-    clear = clear * (1 - smooth(.9, 1.6, fl) * .85)
-    red = mix(C('#8e240c'), C('#d4581f'), np.clip(.4 + .25 * noise(shape, 8 * scale, 1) + .35 * clear, 0, 1))
-    dark = mix(C('#160503'), C('#38110a'), np.clip(.5 + .4 * noise(shape, 5 * scale, 1), 0, 1))
-    col = mix(dark, red, clear)
+    fleck = smooth(.95, 1.5, fl)
+    body = mix(C('#070201'), C('#1c0804'), np.clip(.45 + .35 * noise(shape, 5 * scale, 1), 0, 1))
+    glow = mix(C('#240803'), C('#561c07'), np.clip(deep * 1.3, 0, 1))
+    pool = mix(C('#4e1505'), C('#a8461a'), np.clip(clear ** 1.5 + .15 * noise(shape, 8 * scale, 1), 0, 1))
+    col = mix(body, glow, np.clip(deep * 1.6, 0, 1) * .8)
+    col = mix(col, pool, clear ** 1.4 * .8)
+    col = mix(col, C('#060100'), fleck * .75)
     return col * (1 + .03 * noise(shape, 1, 1))[..., None]
 
 
@@ -898,8 +903,8 @@ def boulle():
     seed(1680); g = grid(); yy, xx, dsq = g.yy, g.xx, g.dsq
     # light and dark kept apart for play (2026-12-10): the shell deep and dark (a glint of red where it is thin), the even
     # rings bright polished pewter, the throne brass
-    shell = np.clip(tortoiseshell(SH, 1681) * .72, 0, 255)
-    shell_c = shift_by_cell(tortoiseshell(SH, 1682), g, 31) * .6
+    shell = np.clip(tortoiseshell(SH, 1681) * .9, 0, 255)
+    shell_c = shift_by_cell(tortoiseshell(SH, 1682), g, 31) * .85
     seed(1683)
     brass_c = mix(C('#b48a36'), C('#f2d27c'), np.clip(.55 + .15 * noise(SH, 30, 1) + .1 * noise(SH, 2, 1), 0, 1))
     pewter_c = mix(C('#b9bcb8'), C('#eceeea'), np.clip(.6 + .15 * noise(SH, 20, 1), 0, 1))
@@ -1020,10 +1025,10 @@ def guilloche():
     def sun_f(a_, r_):
         ray = (.5 + .5 * np.cos(a_ * 40)) ** 1.6
         plain = .82
-        ring = np.clip(1 - np.abs(r_ - 11.5) / .9, 0, 1)
-        dotc = np.clip(1 - np.maximum(r_ - 1.6, 0) / .8, 0, 1)
+        ring = np.clip(1 - np.abs(r_ - 3.6) / .7, 0, 1)
+        dotc = np.clip(1 - np.maximum(r_ - 1.1, 0) / .6, 0, 1)
         inner = plain * (1 - ring) * (1 - dotc)
-        return np.where(r_ > 12.6, ray, inner)
+        return np.where(r_ > 4.4, ray, inner)
     def barley_f(a_, r_):
         return .5 + .5 * np.sin(r_ / 1.5 + .7 * np.sin(a_ * 24) * smooth(6, 22, r_))
     sun = ssa(sun_f)
@@ -1236,27 +1241,67 @@ def sides():
     brass = lin('#b48a36', '#f2d27c', .55 + .15 * gn(1))
     col = mix(col, brass, gm)
     out['boulle'] = (col, hgt, gm)
-    # guilloche: engine-turned gold (a wave pattern), a band of blue enamel with a row of pearls
+    # guilloche (2026-12-10: richer, all gold work): from the top — a row of gold beads, a polished fillet, a chased laurel
+    # garland on engine-turned gold, the blue enamel band with seed pearls between gold wires, an interlaced ribbon of two
+    # strands on engine-turned gold, a polished fillet and a reeded foot. Every period divides the strip's width (no seam where it
+    # wraps); the model repeats it 3× as often as the other sides (models/agon.js sideMaps), so the beads and pearls stay round
     seed(7004)
-    wave = .5 + .5 * np.sin(xx / 2.2 + 3 * np.sin(v * 9))
-    gold = lin('#b48b3a', '#f6dc8e', .55 + .3 * (wave - .5))
-    en = (v > .42) & (v < .7)
-    blue = mix(C('#4b74d6'), C('#0e1f6e'), 1 - (.5 + .5 * np.cos(xx / 1.6)) * .8)
-    col = np.where(en[..., None], blue, gold)
-    pd = np.hypot((xx % 12) - 6, (v - .56) * H)
+    wave = .5 + .5 * np.sin(xx / W * 2 * math.pi * 74 + 3 * np.sin(v * 9))
+    gold = lambda t: lin('#9c7428', '#f8e09a', np.clip(t, 0, 1))
+    col = gold(.34 + .2 * (wave - .5)); hgt = wave * .25; pol = np.zeros((H, W))      # pol: polished (raised) gold
+    def put(m, t, hh):
+        nonlocal col, hgt, pol
+        col = mix(col, gold(t), m); hgt = hgt * (1 - m) + hh * m; pol = np.maximum(pol, m)
+    # beads along the top
+    bd = np.hypot((xx % 8) - 4, (v - .935) * H); bm = smooth(3.4, 2.6, bd); bh = np.sqrt(np.clip(1 - (bd / 3.4) ** 2, 0, 1))
+    put(bm, .45 + .55 * bh, bh * 2.4)
+    put(smooth(.016, .008, np.abs(v - .875)), .85, 1.2)
+    # laurel: a stem with pairs of leaves (one period 24 px), berries between
+    PL = W / 56; vc = .79; u = (xx % PL) / PL
+    stem = smooth(.012, .006, np.abs(v - vc)); put(stem, .8, .8)
+    for sg in (1, -1):
+        lu = (u - .1) * PL; lv = (v - vc) * H * sg
+        # a leaf leaning forward from the stem: an ellipse rotated 35°
+        ca, sa = math.cos(.5), math.sin(.5)
+        p_ = lu * ca + lv * sa; q_ = -lu * sa + lv * ca
+        lf = (p_ - 6.5) ** 2 / 6.5 ** 2 + q_ ** 2 / (2.6 * np.clip(1 - ((p_ - 6.5) / 6.5) ** 2, .05, 1) ** .5) ** 2
+        lm = smooth(1.0, .7, lf) * (lv > 0)
+        vein = smooth(.5, .2, np.abs(q_)) * lm
+        put(lm, .62 + .3 * (1 - lf), 1.4 * (1 - lf) + .4)
+        col = mix(col, gold(.35), vein * .6); hgt -= vein * .5
+    bry = np.hypot((u - .02) * PL, (v - vc) * H); put(smooth(2.0, 1.4, bry), .95, 1.6)
+    # the enamel band with pearls, gold wires either side
+    en = (v > .44) & (v < .68)
+    blue = mix(C('#4b74d6'), C('#0e1f6e'), 1 - (.5 + .5 * np.cos(xx / W * 2 * math.pi * 100)) * .8)
+    col = np.where(en[..., None], blue, col); hgt = np.where(en, 0, hgt); pol = np.where(en, 0, pol)
+    for vw in (.44, .68): put(smooth(.022, .012, np.abs(v - vw)), .9, 1.5)
+    PP = W / 80; pd = np.hypot((xx % PP) - PP / 2, (v - .56) * H)
     pr = smooth(5.2, 4.2, pd) * en
     pearl = mix(C('#efe6da'), C('#fffaf2'), np.sqrt(np.clip(1 - (pd / 5) ** 2, 0, 1)))
-    col = mix(col, pearl, pr)
-    gm = (~en).astype(float)
-    hgt = wave * .3 * gm + np.sqrt(np.clip(1 - (pd / 5) ** 2, 0, 1)) * 2.2 * en
-    out['guilloche'] = (col, hgt, gm * (1 - pr))
+    col = mix(col, pearl, pr); hgt += np.sqrt(np.clip(1 - (pd / 5) ** 2, 0, 1)) * 2.2 * en
+    # an interlaced ribbon: two strands crossing every 16 px, the one on top polished
+    vr = .27; A = .07; ph = xx / (W / 26) * 2 * math.pi
+    s1 = vr + A * np.sin(ph); s2 = vr - A * np.sin(ph)
+    d1 = np.abs(v - s1) * H; d2 = np.abs(v - s2) * H
+    m1 = smooth(3.4, 2.4, d1); m2 = smooth(3.4, 2.4, d2)
+    top1 = np.cos(ph) > 0
+    mt = np.where(top1, m1, m2); mb = np.where(top1, m2, m1) * (1 - mt)
+    put(mb, .6, .9); put(mt, .95, 1.8)
+    col = mix(col, gold(.12), np.clip(smooth(4.4, 3.4, np.minimum(d1, d2)) - np.maximum(m1, m2), 0, 1) * .7)   # a dark edge round the strands
+    put(smooth(.016, .008, np.abs(v - .13)), .85, 1.2)
+    # reeded foot
+    reed = .5 + .5 * np.cos((xx % 4) / 4 * 2 * math.pi); rm = (v < .1).astype(float)
+    put(rm, .5 + .35 * reed, reed * 1.0)
+    gm = (~en).astype(float) * (1 - pr)
+    out['guilloche'] = (col, hgt, gm); gpol = pol
     for k, (col, hgt, gm) in out.items():
         save(col, f'3d-{k}-s.webp', 90)
         gy, gx = np.gradient(gaussian_filter(hgt, .7))
         n = np.dstack([-gx, gy, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
         save((n * .5 + .5) * 255, f'3d-{k}-sn.webp', 92)
         rgh = {'pietra': .22, 'slate': .6, 'boulle': .14, 'guilloche': .08}[k]
-        save(np.dstack([np.full_like(hgt, 255.), (rgh * (1 - gm) + .28 * gm) * 255, gm * 255]), f'3d-{k}-sr.webp', 90)
+        gr = .32 - .2 * gpol if k == 'guilloche' else .28      # the guilloche's raised gold polished, its ground engine-turned
+        save(np.dstack([np.full_like(hgt, 255.), (rgh * (1 - gm) + gr * gm) * 255, gm * 255]), f'3d-{k}-sr.webp', 90)
 
 
 BOARDS = {'pietra': pietra, 'slate': slate, 'boulle': boulle, 'guilloche': guilloche}
