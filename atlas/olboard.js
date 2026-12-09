@@ -52,6 +52,9 @@
     // without the cube (g1) — the matches with the cube are played in the full game. 12 s free per action (dly), then the reserve
     backgammon: { mod: 'BgOnline', fam: 'E', repG: true, pre: ['../backgammon/bg.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1ri1', dly: 12000, V: ['g1'], tc: { g1: T(180000, 0) } },
     ur: { mod: 'UrOnline', fam: 'D', pre: ['../ur/engine.js?v=6'], cfg: 'firebase-config.js?v=1sh1', js: 'online.js?v=1pfas1tqsh1', V: ['finkel', 'blitz', 'masters'], tc: { finkel: { main: 0, byo: 30000 }, blitz: { main: 0, byo: 30000 }, masters: { main: 0, byo: 30000 } }, size: { finkel: 1, blitz: 2, masters: 3 } },
+    // ludo / pachisi (two players): the same commit–reveal record; a move is its index in LudoEngine.legalMoves, + 'a' (thrown for an
+    // idle player after 10 s) / 'p' (the penalty move after 10 s more — penaltyPick); three penalties in a row lose (why 'idle')
+    ludo: { mod: 'LudoOnline', fam: 'D', pre: ['../ludo/engine.js?v=4'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=2', V: ['ludo', 'pachisi'], tc: { ludo: { main: 0, byo: 30000 }, pachisi: { main: 0, byo: 30000 } }, size: { ludo: 2, pachisi: 12 } },
     senet: { mod: 'SenetOnline', fam: 'D', pre: ['../senet/engine.js?v=7'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=1pfas1tqsh1', V: ['std', 'long'], tc: { std: { main: 0, byo: 30000 }, long: { main: 0, byo: 30000 } }, size: { std: 1, long: 2 } },
     patolli: { mod: 'PatolliOnline', fam: 'D', repG: true, pre: ['../patolli/engine.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=3ro', V: ['bell', 'popular'], tc: { bell: { main: 0, byo: 30000 }, popular: { main: 0, byo: 30000 } }, size: { bell: 1, popular: 2 } },
     morris: { mod: 'MorrisOnline', pre: ['../morris/engine.js?v=20261114eg-zf1'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['nine', 'twelve', 'six'], tc: { nine: T(300000, 5000), twelve: T(360000, 5000), six: T(180000, 3000) }, size: { nine: 9, twelve: 12, six: 6 } },
@@ -208,6 +211,9 @@
       get configured() { return true; }, get uid() { return M && M.uid; }, get profile() { return M && M.profile; }, get ready() { return !!(M && M.ready); },
       get room() { return M && M.ready ? M.room : null; }, get secure() { return !!(M && M.secure); }, get mod() { return M; },
       now: () => (M ? M.now() : Date.now()), init, live,
+      // the card's probe (Online3D.probe): never the reload — another game's database already open in this page is not a reason to
+      // leave the card (2026-12-09 ユーザー「スマホ→左右に盤を切り替えると読み込みが入ってオンライン待ち画面になる」); the lobby reloads
+      probe: async () => { const c = await config(id); if (!MOCK && !c.FIREBASE_CONFIG) throw new Error('not-configured'); if (needReload(c)) return true; return init(); },
       setName: async n => { const r = await M.setName(n); cacheRt(); return r; },
       cleanName: n => M.cleanName(n),
       enterLobby: o => M.enterLobby(o), leaveLobby: () => M.leaveLobby(), leave: k => M.leave(k),
@@ -283,14 +289,15 @@
           M.reveal(gid).then(r => { if (!r || !r.committed) setTimeout(go, 1500); }).catch(e => { console.warn(e); setTimeout(go, 1500); }); };
         go();
       },
-      async send(n, mv) {
+      penaltyPick: ms => (M.penaltyPick ? M.penaltyPick(g, gid, ms) : -1),   // (ludo: the move played for an idle player, from its own reveal)
+      async send(n, mv, flag) {
         if (FE) {   // (mv: the action's token, "<dice><moves>")
           try { const ok = await M.act(gid, n, mv); if (!ok) setTimeout(resync, 400); return ok; }
           catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
         }
         if (FD) {   // (mv: the moved piece's from, null = no move)
           const R = rep().R; if (!R || !R.ok || R.over || R.need !== 'm' || R.actor !== me || R.plies.length !== n) return false;
-          try { const ok = await M.act(gid, R.n, mv); if (!ok) setTimeout(resync, 400); return ok; }
+          try { const ok = await M.act(gid, R.n, mv, flag); if (!ok) setTimeout(resync, 400); return ok; }
           catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
         }
         try { const ok = await M.sendMove(gid, n, mv); if (!ok) setTimeout(resync, 400); return ok; }
