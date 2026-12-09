@@ -1231,6 +1231,8 @@
   // the museum's family tree opens pachisi straight on it); null = the game's usual board
   function ruleModel(id) {
     try { if (id === 'ludo' && pref['ludo:rule'] === 'pachisi' && Table3D.MODELS.ludo) return Table3D.MODELS.ludo(false, 'pachisi'); } catch (e) {}
+    // カーリングリバーシ (2026-12-09 ユーザー「種目を選ぶと3Dビューの盤面も変わるようにしたい」): 氷河の壁 = the kerb and the corner holes, PRO = the one-circle house
+    try { const z = +pref['icereversi:size'] || 0; if (id === 'icereversi' && z && Table3D.MODELS.icereversi) return Table3D.MODELS.icereversi(false, null, { wall: z === 1, pro: z === 2 }); } catch (e) {}
     return null;
   }
   /* ---------- the loading bar (atlas/progress.js, 2026-12-08 ユーザー「ロード中のバーと進捗がわかるようにしたい」) ----------
@@ -1632,6 +1634,9 @@
       sz.innerHTML = L.map(q => `<option value="${q}">${esc(ad.sizeName ? ad.sizeName(q, lang) : String(q))}</option>`).join(''); sz.value = String(z && L.includes(z) ? z : L[0]);
       const nx = sz.nextElementSibling; if (nx && nx.classList.contains('sidetg')) nx.innerHTML = [...sz.options].map(o => `<button type="button" data-v="${o.value}" class="${o.value === sz.value ? 'on' : ''}">${esc(o.textContent)}</button>`).join(''); else sz.dispatchEvent(new Event('change'));
       if (rtNowHook) rtNowHook(); });
+    // the board follows the 種目 (カーリングリバーシ: 標準 · 氷河の壁 · PRO, 2026-12-09) — the choice is kept at once, so the view and the card agree
+    if ($('bvSize') && id === 'icereversi') $('bvSize').addEventListener('change', () => { pref[id + ':size'] = +$('bvSize').value || 0; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+      if (!session && glOK && $('bv').classList.contains('on') && !$('bv').classList.contains('playing')) try { Table3D.show(id, ruleModel(id), { soft: true }); Table3D.play(false); } catch (e) {} });
     ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvLsK', 'bvShM', 'bvShD'].forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
       { const lb = $(sid).closest('label'), lt = lb ? ((lb.querySelector('.lbt') || {}).textContent || [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')).trim() : '';
         if (((lt && lt === KL && !(MXR && sid === 'bvRuleSel')) || (KF && sid === 'bvSize')) && $(sid).options.length > 1) { kindPick(g, ad, sid, lt); return; } }   // (種目, 2026-11-16: every game as shogi — big cards with a picture and the rule's description)
@@ -2973,7 +2978,7 @@
     const m = $('bvPlMenu'); if (m && !m.hidden) placeInto(m);
     if (!glOK || !$('bv').classList.contains('on') || $('bv').classList.contains('playing')) return;
     const gl = $('gl'); clearTimeout(plFade); gl.style.transition = 'opacity .12s ease-out'; gl.style.opacity = '0';
-    plFade = setTimeout(() => buildWithBar(g, key, () => { Table3D.show(g.id, null, { still: true }); Table3D.play(false); },
+    plFade = setTimeout(() => buildWithBar(g, key, () => { Table3D.show(g.id, ruleModel(g.id), { still: true }); Table3D.play(false); },
       () => requestAnimationFrame(() => requestAnimationFrame(() => { gl.style.transition = 'opacity .24s ease-in'; gl.style.opacity = ''; }))), 130);
   }
   // switching: a quick fade of the 3D room while it is rebuilt (no reload; the board on the table stays)
