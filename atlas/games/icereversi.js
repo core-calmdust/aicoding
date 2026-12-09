@@ -444,8 +444,69 @@
       });
       fxRun(); SND.fall();
     }
+    // the chain (2026-12-09 user 「連鎖して消える時は派手目な、そして氷とか雪っぽい感じで派手なエフェクトを」): where a knocked disc
+    // sets off flips, and on each disc the chain turns, a burst of ice and snow — a flash of light, a ring of frost racing out
+    // over the ice, ice shards thrown up and tumbling, snowflakes swirling up and drifting down. lvl: the chain's wave (1, 2 …),
+    // bigger the further the chain has run; big: the disc that sets it off.
+    const flakeT = () => texOf('irFlake', 128, 128, (x, w) => { const c = w / 2; x.translate(c, c); x.strokeStyle = '#ffffff'; x.lineCap = 'round'; x.shadowColor = 'rgba(20,110,190,.95)'; x.shadowBlur = 10;
+      for (let k = 0; k < 6; k++) { x.save(); x.rotate(k * Math.PI / 3); x.lineWidth = 7; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -c * .84); x.stroke(); x.lineWidth = 5; [.38, .6].forEach(f => { x.beginPath(); x.moveTo(0, -c * f); x.lineTo(-c * .18, -c * (f + .16)); x.moveTo(0, -c * f); x.lineTo(c * .18, -c * (f + .16)); x.stroke(); }); x.restore(); }
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); });
+    const glintT = () => texOf('irGlint', 128, 128, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(210,240,255,.9)'); g.addColorStop(.5, 'rgba(120,200,255,.25)'); g.addColorStop(1, 'rgba(120,200,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,255,255,.85)'; [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4].forEach((a, i) => { x.save(); x.translate(c, c); x.rotate(a); x.beginPath(); const L = i < 2 ? c * .98 : c * .6, W = i < 2 ? 3.2 : 2; x.moveTo(-L, 0); x.lineTo(0, -W); x.lineTo(L, 0); x.lineTo(0, W); x.closePath(); x.fill(); x.restore(); }); });
+    const frostT = () => texOf('irFrostRing', 256, 256, (x, w) => { const c = w / 2; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const g = x.createRadialGradient(c, c, c * .55, c, c, c); g.addColorStop(0, 'rgba(220,245,255,0)'); g.addColorStop(.6, 'rgba(225,246,255,.55)'); g.addColorStop(.82, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(200,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.6; for (let i = 0; i < 70; i++) { const a = r() * 6.283, r0 = c * (.62 + r() * .2), L = c * (.06 + r() * .14); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .2) * (r0 + L), c + Math.sin(a + (r() - .5) * .2) * (r0 + L)); x.stroke(); } });
+    let shardG = null;
+    function frostBurst(px, pz, lvl, big) {
+      const t0 = performance.now(), parts = [], WYt = Y + .01, P = Math.min(1.8, .75 + .25 * lvl) * (big ? 1.25 : 1), R0 = E.R * K;
+      shardG = shardG || (() => { const q = new TH.OctahedronGeometry(1, 0); q.scale(.45, 1, .45); return q; })();
+      const add = o => { o.renderOrder = 6; board.add(o); parts.push(o); return o; };
+      const sprite = (map, col, op, add2) => { const m = new TH.SpriteMaterial({ map, color: col, transparent: true, opacity: op, depthWrite: false, blending: add2 ? TH.AdditiveBlending : TH.NormalBlending }); own.add(m); return add(new TH.Sprite(m)); };
+      const glint = sprite(glintT(), 0xffffff, 1, true), halo = sprite(glintT(), 0x3fa8ea, .85); glint.position.set(px, WYt + R0 * .6, pz); halo.position.set(px, WYt + R0 * .5, pz);
+      const rm = MAT.splash.clone(); rm.map = frostT(); rm.color.setHex(0x8fd8ff); rm.opacity = .95; rm.depthWrite = false; own.add(rm); const ring = add(new TH.Mesh(GEO.dot, rm)); ring.position.set(px, WYt, pz);
+      const ring2 = add(new TH.Mesh(GEO.dot, rm.clone())); own.add(ring2.material); ring2.position.set(px, WYt + .002, pz);
+      const shM = new TH.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .05, metalness: 0, clearcoat: 1, transparent: true, opacity: .95, emissive: 0x3aa0d8, emissiveIntensity: .45 }); own.add(shM);
+      const sh = [], fl = [], nS = Math.round(9 * P), nF = Math.round(16 * P);
+      for (let i = 0; i < nS; i++) { const an = (i + Math.random() * .7) / nS * Math.PI * 2, sp = (.7 + Math.random() * 1.1) * K * 3.2 * P, o = add(new TH.Mesh(shardG, shM));
+        o.position.set(px, WYt + .02, pz); o.scale.setScalar(K * (.09 + Math.random() * .1)); o.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        o.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: K * (3 + Math.random() * 3.5) * P, sx: (Math.random() - .5) * 14, sz: (Math.random() - .5) * 14 }; sh.push(o); }
+      for (let i = 0; i < nF; i++) { const an = Math.random() * Math.PI * 2, sp = (.25 + Math.random() * .9) * K * 2.2 * P, o = sprite(flakeT(), i % 3 ? 0xffffff : 0xa8e2ff, 0);
+        o.position.set(px + Math.cos(an) * R0 * .5, WYt + .05, pz + Math.sin(an) * R0 * .5); const sz = K * (.22 + Math.random() * .22) * (big ? 1.2 : 1); o.scale.set(sz, sz, 1);
+        o.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: K * (1.8 + Math.random() * 2.6) * P, sz, spin: (Math.random() - .5) * 5, t: Math.random() * .25, ph: Math.random() * 6 }; fl.push(o); }
+      let last = t0;
+      fx.add(now => {
+        const s = (now - t0) / 1000 * speedUp, dt = Math.min(.05, (now - last) / 1000) * speedUp; last = now;
+        { const k = Math.min(1, s / .32); glint.scale.setScalar(R0 * (1.2 + 5 * P * Math.sin(Math.PI * Math.min(1, k * 1.15)))); glint.material.opacity = 1 - k; glint.material.rotation = s * 2; const k2 = Math.min(1, s / .55); halo.scale.setScalar(R0 * (2 + 7 * P * (1 - (1 - k2) ** 2))); halo.material.opacity = .85 * (1 - k2); }
+        { const k = Math.min(1, s / .75), e = 1 - (1 - k) ** 3; ring.scale.setScalar(R0 * (.6 + 4.4 * e * P)); ring.material.opacity = .95 * (1 - k); ring.rotation.y = s; }
+        { const k = Math.max(0, Math.min(1, (s - .12) / .9)), e = 1 - (1 - k) ** 2; ring2.scale.setScalar(R0 * (.4 + 2.6 * e * P)); ring2.material.opacity = k > 0 ? .7 * (1 - k) : 0; ring2.rotation.y = -s * 1.4; }
+        sh.forEach(o => { const u = o.userData; if (!o.visible) return; u.vy -= 9.5 * K * 3 * dt; o.position.x += u.vx * dt; o.position.z += u.vz * dt; o.position.y += u.vy * dt; o.rotation.x += u.sx * dt; o.rotation.z += u.sz * dt;
+          if (o.position.y < WYt) { o.position.y = WYt; u.vy = -u.vy * .3; u.vx *= .6; u.vz *= .6; } });
+        shM.opacity = .95 * Math.max(0, 1 - Math.max(0, s - .7) / .6);
+        fl.forEach(o => { const u = o.userData, q = s - u.t; if (q < 0) return; u.vy = Math.max(-K * .55, u.vy - K * 6 * dt); u.vx *= 1 - 1.6 * dt; u.vz *= 1 - 1.6 * dt;
+          o.position.x += (u.vx + Math.sin(q * 3 + u.ph) * K * .25) * dt; o.position.z += (u.vz + Math.cos(q * 2.6 + u.ph) * K * .25) * dt; o.position.y += u.vy * dt;
+          o.material.rotation += u.spin * dt; o.material.opacity = Math.min(1, q / .12) * Math.max(0, 1 - Math.max(0, q - .9) / .8); });
+        if (s > 2.2) { parts.forEach(o => { board.remove(o); }); [shM, rm, ring2.material, glint.material, halo.material, ...fl.map(o => o.material)].forEach(m => { m.dispose(); own.delete(m); }); return false; }
+        return true;
+      });
+      fxRun();
+    }
     function sink(g, x, y, vx, vy, hole) {
       g.userData.shadow.visible = false; g.userData.gone = true;
+      // (the wall, 2026-12-09 user 「外枠を出すと沈んでいる石が中途半端に描写されてしまう」: a disc going under sank where it
+      // stood — half inside the kerb. With the wall, the water is only in the four corner holes: it sinks in the nearest one)
+      // A disc far from it (one with no cell left, taken off) first slides over the ice to that hole.
+      if (U.wall) {
+        const cx = x < N / 2 ? .5 : N - .5, cy = y < N / 2 ? .5 : N - .5, hx = cx + Math.max(-.08, Math.min(.08, x - cx)), hy = cy + Math.max(-.08, Math.min(.08, y - cy));
+        if (Math.hypot(hx - x, hy - y) > .15) {
+          const t1 = performance.now(), D = Math.min(700, 220 + 90 * Math.hypot(hx - x, hy - y)), x0 = x, y0 = y, h1 = g.position.y - Y;
+          fx.add(now => { const k = Math.min(1, (now - t1) * speedUp / D), e = k * k * (3 - 2 * k); put(g, x0 + (hx - x0) * e, y0 + (hy - y0) * e, h1 * (1 - e)); if (k < 1) return true; sinkAt(g, hx, hy, 0, 0, true); return false; });
+          fxRun(); return;
+        }
+        x = hx; y = hy; hole = true;
+      }
+      sinkAt(g, x, y, vx, vy, hole);
+    }
+    function sinkAt(g, x, y, vx, vy, hole) {
       const t0 = performance.now(), sp = Math.min(4, Math.hypot(vx, vy)), ux = sp ? vx / Math.hypot(vx, vy) : 0, uy = sp ? vy / Math.hypot(vx, vy) : 0;
       const ax = new TH.Vector3(uy, 0, -ux);   // tip forward over the edge (axis across the motion)
       const h0 = g.position.y - Y; let wet = false;
@@ -513,7 +574,7 @@
         for (const st of r.steps) if (st.wave === 0) for (const q of st.flips) w0 = Math.max(w0, 120 / speedUp + (ringD(st.src, q) - 1) * GAP + FL);
         for (const st of r.steps) {
           const s0 = st.wave === 0 ? 120 / speedUp : Math.max(w0, r.cell >= 0 ? 260 / speedUp : 0) + 140 / speedUp;
-          if (st.wave >= 1 && pcs[st.src]) list.push({ pulse: pcs[st.src], at: s0 - 120 / speedUp });
+          if (st.wave >= 1 && pcs[st.src]) list.push({ pulse: pcs[st.src], at: s0 - 120 / speedUp, w: st.wave });
           for (const q of st.flips) { const d = ringD(st.src, q), at = s0 + (d - 1) * GAP; if (pcs[q]) list.push({ g: pcs[q], at, to: st.c, d, w: st.wave }); end = Math.max(end, at + FL); }
         }
         if (!list.length) return done();
@@ -523,8 +584,8 @@
           const el = performance.now() - t0;
           list.forEach(o => {
             const k = Math.max(0, Math.min(1, (el - o.at) / FL));
-            if (o.pulse) { const q = Math.max(0, Math.min(1, (el - o.at) / 520)); o.pulse.scale.setScalar(1 + .12 * Math.sin(q * Math.PI)); return; }
-            if (k > 0 && !o.snd) { o.snd = true; SND.flip(o.d, o.w); }
+            if (o.pulse) { const q = Math.max(0, Math.min(1, (el - o.at) / 520)); if (el >= o.at && !o.fx) { o.fx = true; frostBurst(o.pulse.position.x, o.pulse.position.z, o.w || 1, true); } o.pulse.scale.setScalar(1 + .12 * Math.sin(q * Math.PI)); return; }
+            if (k > 0 && !o.snd) { o.snd = true; SND.flip(o.d, o.w); if (o.w >= 1) frostBurst(o.g.position.x, o.g.position.z, o.w); }
             const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
             o.g.userData.disc.rotation.x = o.r0 + (o.r1 - o.r0) * e;
             o.g.position.y = Y + Math.sin(k * Math.PI) * .42 * K;
@@ -818,9 +879,9 @@
     // the board view shows the board last played; the game opens with the picker (atlas/games/boardpick.js): each board's
     // picture, its name and how its ice slides. Picking one swaps the board's own parts in place (the discs are remade in its
     // look) and the ice with it; the first time a board is built the loading bar shows (AtlasLookBar, atlas/app.js).
-    function setLook(v) {
+    function setLook(v, once) {   // once: this game only (レート戦's random board: the player's own choice stays saved)
       if (v === look || stopped) return; look = v; rules = rulesFor(v);
-      try { if (T3.setBoard) T3.setBoard('icereversi', v); } catch (e) {}
+      if (!once) try { if (T3.setBoard) T3.setBoard('icereversi', v); } catch (e) {}
       const build = () => {
         if (stopped) return;
         const nb = T3.MODELS.icereversi(true, v, { wall, pro });
@@ -833,6 +894,8 @@
     const BDL = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.list : ['rink', 'lake', 'glacier', 'frost'];
     const pick = () => {
       if (stopped) return;
+      // レート戦: the board is drawn at random — no picker (2026-12-09 user 「レート戦の盤選択はランダムに」)
+      if (ctx.mode === 'rated') { setLook(BDL[Math.floor(Math.random() * BDL.length)], true); goNow(); return; }
       if (!window.AtlasBoardPick) { goNow(); return; }
       const P = window.AtlasBoardPick, il = PICK[lang] ? lang : 'en';
       P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
@@ -889,7 +952,7 @@
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big) },
+      _debug: { G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {
@@ -921,5 +984,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();

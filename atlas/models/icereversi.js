@@ -30,7 +30,7 @@
   const TOP = .46, SLAB = .3, WY = TOP - .1, KH = .075, KW = .44 * K;   // the ice's top, its thickness, the water, the kerb
   const MW = 1.55, RIM = .5, RIMH = TOP + .1;   // the water round the slab (world), the basin's rim (width, top)
   const LOOKS = ['rink', 'lake', 'glacier', 'frost'];
-  const IV = { frost: 3, lake: 3, glacier: 3 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
+  const IV = { frost: 3, lake: 4, glacier: 4 };   // the ice pictures' versions (icereversi/tools/gen_3d.py)
   const lookNow = () => X.BOARDS && X.BOARDS.icereversi ? X.BOARDS.icereversi.get() : 'rink';
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -407,12 +407,15 @@
   function fjordGeo() {
     return geo('irFjord', () => {
       const TT = T(), ring = fjordRing(), P = [], I = [], Cl = [];
-      const RK = hx('#1e2226'), RK2 = hx('#30353b'), RK3 = hx('#454a4f'), SN = hx('#e6eef4'), SH = hx('#a9bfd0'), GI1 = hx('#1f6f96'), GI2 = hx('#8fcfe6');
+      // (2026-12-09 user 「氷河の外側周辺部分のディティール感が甘く、もっと氷と薄い水色が織りなす氷の世界観を」: the walls are
+      // ice now, not dark rock — deep blue at the water, pale aqua and white above, faceted)
+      const RK = hx('#1d6f9a'), RK2 = hx('#5fb6da'), RK3 = hx('#b4e3f3'), SN = hx('#f2fafe'), SH = hx('#bfe2f0'), GI1 = hx('#1f6f96'), GI2 = hx('#8fcfe6');
       const PER = 9;
       for (let i = 0; i <= GM; i++) {
         const p = ring[i % GM], at = (o, y) => [p.x + p.nx * o, y, p.z + p.nz * o], bw = Math.hypot(p.ox - p.x, p.oz - p.z), top = p.top;
         const jt = k => { const h = Math.sin((i % GM) * 12.9898 + k * 78.233) * 43758.5453; return (h - Math.floor(h)) - .5; };
-        const g = p.gl, rock = (y, k) => mix3(mix3(RK, RK2, (y - WY) / (top - WY) + .3 * jt(k)), mix3(GI1, GI2, (y - WY) / (top - WY)), g * 1.4);
+        const band = y => .5 + .5 * Math.sin((y - WY) / (top - WY) * 16 + jt(20) * 1.2 + p.w * 2), streak = (i % 5 === 0 || i % 7 === 3) ? .35 : 0;   // layers of the ice, and vertical crevasse streaks
+        const g = p.gl, rock = (y, k) => mix3(mix3(mix3(mix3(RK, RK2, (y - WY) / (top - WY) * 1.2 + .3 * jt(k)), RK3, band(y) * .35), hx('#0f4f78'), streak), mix3(GI1, GI2, (y - WY) / (top - WY)), g * 1.4);
         const yL = WY + (top - WY) * (.45 + .15 * jt(3)), yH = WY + (top - WY) * (.82 + .1 * jt(4));
         const V = [
           [at(-.08, WY - .15), rock(WY, 0)], [at(0, WY), rock(WY, 1)],
@@ -424,7 +427,7 @@
       }
       for (let i = 0; i < GM; i++) for (let k = 0; k < PER - 1; k++) { const a = i * PER + k, b = a + PER; I.push(a, b, a + 1, a + 1, b, b + 1); }
       const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I);
-      q.computeVertexNormals(); return q;   // (smooth: the rock's breaks are in its shape, the snow lies soft)
+      const f = q.toNonIndexed(); f.computeVertexNormals(); return f;   // (faceted: ice breaks in planes)
     });
   }
   // icebergs: faceted, white above, blue towards the water and under it (a squashed icosahedron, half sunk)
@@ -550,7 +553,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
           glass: new TT.MeshStandardMaterial({ vertexColors: true, emissive: lin('#ffb24a'), emissiveIntensity: 2.2, roughness: .3 }) };
       }
       else if (look === 'glacier') {   // the fjord: faceted rock and snow (vertex colours), icebergs, the ship
-        rim = new TT.MeshStandardMaterial({ vertexColors: true, roughness: .8, envMapIntensity: .35 });
+        rim = new TT.MeshPhysicalMaterial({ vertexColors: true, roughness: .22, metalness: 0, clearcoat: X.lite ? 0 : .8, clearcoatRoughness: .14, flatShading: true, emissive: lin('#0e5a7a'), emissiveIntensity: .18, envMapIntensity: 1 });
         snow = { berg: new TT.MeshPhysicalMaterial({ vertexColors: true, roughness: .2, clearcoat: X.lite ? 0 : .8, clearcoatRoughness: .15, flatShading: true, emissive: lin('#0e5a7a'), emissiveIntensity: .25, envMapIntensity: 1 }),
           ship: new TT.MeshStandardMaterial({ vertexColors: true, roughness: .35, envMapIntensity: .9, emissive: lin('#3a2a10'), emissiveIntensity: .0 }) };
       }
@@ -631,6 +634,36 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       return q;
     });
   }
+  // the 氷河の壁 event's wall as a glacier wall (2026-12-09 user 「氷河の壁の壁（フェルトを除く）はもっと氷河の壁っぽい感じに」):
+  // a band of faceted glacier ice round the slab — the inside face straight up from the water to the kerb's lip (the height the
+  // discs ride up, KH), then the ice breaks up outwards into blocks of uneven height (pressure ridges), a crest of snow, a blue
+  // outer face going down to the water; deep blue at the foot, pale in the body, crevasses darker. Vertex colours, faceted.
+  function iceWallGeo() {
+    return geo('irIceWall', () => {
+      const TT = T(), n = 144, P = [], Cl = [], I = [], hi = S / 2, ho = S / 2 + KW + .26, lip = TOP + KH;
+      const D = hx('#0f5584'), Bm = hx('#3ea4d2'), Pa = hx('#a6def2'), Wt = hx('#f3fbff'), Cr = hx('#0d4a72');
+      const rnd = k => { const h = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return h - Math.floor(h); };
+      for (let i = 0; i <= n; i++) {
+        const s = i / n, [xi, zi, nxi, nzi] = rrAt(hi, .03, s), [xo, zo, nxo, nzo] = rrAt(ho, .16, s), blk = Math.floor((i % n) / 3), b = rnd(blk), c = rnd(blk + 97);
+        const L = (t, y, o) => [xi + (xo - xi) * t + nxo * (o || 0), y, zi + (zo - zi) * t + nzo * (o || 0)];
+        const crest = lip + .07 + .3 * b * b + .05 * wob(s, 6.1), crev = c < .22, cc = col => crev ? mix3(col, Cr, .45) : col;
+        const V = [
+          [[xi, WY - .06, zi], D],
+          [[xi, WY + (lip - WY) * .5, zi], cc(Bm)],
+          [[xi, lip, zi], cc(Pa)],
+          [L(.2, lip + .015 + .02 * c), Pa],
+          [L(.5, crest), b > .55 ? mix3(Pa, Wt, .6 + .4 * c) : mix3(Bm, Pa, .3 + .5 * c)],
+          [L(.78, crest - .03 - .07 * c), b > .55 ? mix3(Pa, Wt, .3) : cc(mix3(D, Bm, .6 + .3 * c))],
+          [L(1, lip - .01), cc(Bm)],
+          [L(1, WY - .06, .04), D],
+        ];
+        V.forEach(([v, col]) => { P.push(v[0], v[1], v[2]); Cl.push(...col); });
+      }
+      const per = 8; for (let i = 0; i < n; i++) for (let k = 0; k < per - 1; k++) { const a = i * per + k, b2 = a + per; I.push(a, a + 1, b2, a + 1, b2 + 1, b2); }
+      let q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I);
+      q = q.toNonIndexed(); q.computeVertexNormals(); return q;
+    });
+  }
   function board(look, o) {
     look = LOOKS.includes(look) ? look : lookNow(); o = o || {};
     const TT = T(), g = new TT.Group(), BM = lookMats(look), wall = !!o.wall;
@@ -666,6 +699,17 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
         const m = new TT.Mesh(bergGeo(j), BM.snow.berg); m.scale.set(k * 1.3, k, k * (1 + .3 * (j % 2))); m.position.set(fx * (ch + .45), WY - .02, fz * (ch + .45)); m.rotation.y = j * 1.9; m.castShadow = m.receiveShadow = true;
         m.userData.ph = j * 1.3; m.userData.k = k; m.userData.keep = true; g.add(m); floes.push(m);
       });
+      // ice pinnacles (seracs) standing on the walls in clusters, and small brash ice along their feet (2026-12-09: the ice world)
+      const FR = fjordRing();
+      [[.04, .5, 1], [.07, .3, .6], [.21, .55, .8], [.33, .4, .7], [.36, .62, .45], [.58, .5, .9], [.61, .3, .5], [.79, .45, .85], [.82, .66, .5], [.95, .4, .6]].forEach(([f, a, k], j) => {
+        const p = FR[Math.round(f * GM) % GM]; if (p.gl > .3) return;
+        const m = new TT.Mesh(bergGeo(j + 7), BM.snow.berg), w = .22 + .2 * k;
+        m.scale.set(w, w * (1.6 + .8 * (j % 3) / 2), w * .85); m.position.set(p.x + (p.ox - p.x) * a, p.top - .02, p.z + (p.oz - p.z) * a); m.rotation.y = j * 2.3;
+        m.castShadow = m.receiveShadow = true; m.userData.keep = true; g.add(m);
+      });
+      for (let j = 0; j < 18; j++) { const p = FR[(j * 37 + 5) % GM], k = .07 + .05 * ((j * 7) % 5) / 4, m = new TT.Mesh(bergGeo(20 + (j % 5)), BM.snow.berg);
+        m.scale.set(k * 1.4, k * .6, k); m.position.set(p.x - p.nx * (.12 + .1 * ((j * 3) % 4) / 3), WY - .01, p.z - p.nz * (.12 + .1 * ((j * 3) % 4) / 3)); m.rotation.y = j;
+        m.userData.ph = j * .7; m.userData.k = k; m.userData.keep = true; g.add(m); floes.push(m); }
       const ship = new TT.Mesh(shipGeo(), BM.snow.ship); ship.castShadow = ship.receiveShadow = true; ship.position.set(-ch, WY + .02, -.2); g.add(ship);
       ship.userData.ship = ship.userData.keep = true; floes.push(ship);
     } else {
@@ -674,7 +718,9 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     }
     // the wall: a low kerb of packed ice round the slab (inside face on the board's edge), the corner cells are holes
     if (wall) {
-      const kerb = new TT.Mesh(ringGeo('irKerb', S / 2 + KW, S / 2, .14, KH + .16, TOP + KH, .01), BM.kerb); kerb.castShadow = kerb.receiveShadow = true; g.add(kerb);
+      const kerb = look === 'frost' ? new TT.Mesh(ringGeo('irKerb', S / 2 + KW, S / 2, .14, KH + .16, TOP + KH, .01), BM.kerb)
+        : new TT.Mesh(iceWallGeo(), mat('irIceWallM', () => new TT.MeshPhysicalMaterial({ vertexColors: true, roughness: .18, metalness: 0, clearcoat: X.lite ? 0 : .9, clearcoatRoughness: .12, flatShading: true, side: TT.DoubleSide, emissive: lin('#0e5a80'), emissiveIntensity: .1, envMapIntensity: 1.05 })));
+      kerb.castShadow = kerb.receiveShadow = true; kerb.userData.keep = true; g.add(kerb);
       // a dark lip inside each hole (the ice's broken edge going down into the water)
       const lipG = geo('irLip', () => { const q = new TT.BoxGeometry(K * .98, .012, K * .98); return q; });
       for (const [cx, cz] of [[0, 0], [7, 0], [0, 7], [7, 7]]) {
