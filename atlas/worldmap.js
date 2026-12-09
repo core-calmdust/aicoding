@@ -72,11 +72,30 @@
   const sx = (v, x) => (x - v.x) * v.z + box().w / 2, sy = (v, y) => (y - v.y) * v.z + box().h / 2;
   const near = (x, to) => x + W0 * Math.round((to - x) / W0);   // the copy of a longitude nearest another (the world repeats east–west)
   // the view that frames a set of points with a margin (pins near the edge still fit with their icon)
-  function fit(pts, pad = 1.6) {
+  // (pts: [lon, lat]; or, with inU, points already in map units — a journey laid out east–west by routeU, which may run past 0…W0)
+  function fit(pts, pad = 1.6, inU = false) {
     const b = box(); if (!pts.length) return clamp({ x: W0 / 2, y: H0 / 2 - 8, z: 0 });
-    const U = pts.map(toU), x0 = Math.min(...U.map(p => p[0])), x1 = Math.max(...U.map(p => p[0])), y0 = Math.min(...U.map(p => p[1])), y1 = Math.max(...U.map(p => p[1]));
+    const U = inU ? pts : pts.map(toU), x0 = Math.min(...U.map(p => p[0])), x1 = Math.max(...U.map(p => p[0])), y0 = Math.min(...U.map(p => p[1])), y1 = Math.max(...U.map(p => p[1]));
     const w = Math.max(26, (x1 - x0) * pad + 14), h = Math.max(16, (y1 - y0) * pad + 12);
     return clamp({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min(b.w / w, b.h / h) });
+  }
+  // (2026-12-09 ユーザー: プリズマティカ・フリックリンクスなどで地図の位置が合わない) a game's journey in map units, each stop
+  // the short way (east or west, across the date line too) from the stop the route reaches it from, starting at the home
+  // stop — so the view that frames it (select → fit) and the arcs drawn (routeSvg) follow the same way round the world.
+  // Before, the view framed the raw longitudes: a journey that crosses the Pacific (America → Japan) was framed as the
+  // whole world with its home at the edge, and an arc joining two stops that were not next to each other in the list
+  // could run the long way round. Stops no route reaches sit by the home stop's copy of the world.
+  function routeU(d) {
+    const U = d.p.map(toU), h = d.h || 0, E = d.r && d.r.length ? d.r : U.slice(1).map((_, i) => [i, i + 1]), done = new Set([h]), q = [h];
+    while (q.length) { const a = q.shift(); E.forEach(([x, y]) => { const n = x === a ? y : y === a ? x : -1; if (n < 0 || done.has(n) || !U[n]) return; U[n] = [near(U[n][0], U[a][0]), U[n][1]]; done.add(n); q.push(n); }); }
+    const R = U.map((p, i) => done.has(i) ? p : [near(p[0], U[h][0]), p[1]]), xs = R.map(p => p[0]);
+    if (Math.max(...xs) - Math.min(...xs) <= W0 * .8) return R;
+    // a journey all the way round the world (数独: Switzerland → America → Japan → Britain) can't be shown whole that way:
+    // cut the world at the widest stretch of it no stop is in instead, so every stop is on screen at once
+    const o = R.map(p => (((p[0] - R[h][0]) % W0) + W0) % W0).sort((a, b) => a - b);
+    let cut = o[0] + W0, gap = W0 - o[o.length - 1];   // (the gap that wraps from the last stop round to the first)
+    o.forEach((a, i) => { if (i && a - o[i - 1] > gap) { gap = a - o[i - 1]; cut = a; } });   // cut: the first stop east of the widest gap
+    return R.map(([x, y]) => { let k = (((x - R[h][0]) % W0) + W0) % W0; if (k >= cut) k -= W0; return [R[h][0] + k, y]; });
   }
   function fly(to, ms = 650) {
     cancelAnimationFrame(anim); const from = { ...view }, t0 = performance.now(); to = { ...to, x: near(to.x, from.x) };
@@ -182,9 +201,8 @@
   const textW = s => { if (!mctx) { mctx = document.createElement('canvas').getContext('2d'); } mctx.font = '900 ' + fs() + 'px ' + (getComputedStyle(el.map).getPropertyValue('--font') || 'sans-serif'); return mctx.measureText(s).width; };
   function routeSvg(rects, b) {
     const d = sel && D(sel); if (!d) return { under: '', over: '' };
-    const g = ctx.games.find(x => x.id === sel), v = view, P = (() => { const U = d.p.map(toU), h = d.h || 0; U[h] = [near(U[h][0], v.x), U[h][1]];   // (the home stop where its pin is; the others the short way from their neighbour)
-      for (let i = h + 1; i < U.length; i++) U[i] = [near(U[i][0], U[i - 1][0]), U[i][1]]; for (let i = h - 1; i >= 0; i--) U[i] = [near(U[i][0], U[i + 1][0]), U[i][1]];
-      return U.map(([x, y]) => [sx(v, x), sy(v, y)]); })();
+    const g = ctx.games.find(x => x.id === sel), v = view, P = (() => { const U = routeU(d), h = d.h || 0, o = near(U[h][0], v.x) - U[h][0];   // (the home stop where its pin is; the others the short way along the route)
+      return U.map(([x, y]) => [sx(v, x + o), sy(v, y)]); })();
     const pins = pick(d.pn, lang) || [];
     const arcs = (d.r && d.r.length ? d.r : P.slice(1).map((_, i) => [i, i + 1])).map(([a, b]) => {
       const A = P[a], B = P[b]; if (!A || !B) return '';
@@ -271,7 +289,7 @@
   function openClu(pts) { const f = fit(pts, 2.2), z = Math.max(f.z, view.z * 2.4, zMax() * .5); fly(clamp({ x: f.x, y: f.y, z })); }
   function select(id, flyTo = true) {
     sel = id; info(); renderList();
-    if (id && flyTo) { const d = D(id); fly(fit(d.p, 1.35)); } else redraw();
+    if (id && flyTo) { const d = D(id); fly(fit(routeU(d), 1.35, true)); } else redraw();
     if (id && innerWidth < 820) {   // phones: keep the picked game's chip in view in the strip, and the card on screen
       const c = el.list.querySelector('.amrow.on'); if (c) el.list.scrollTo({ left: c.offsetLeft - 16, behavior: 'smooth' });
       const r = el.info.getBoundingClientRect(); if (r.bottom > innerHeight - 70) el.info.scrollIntoView({ behavior: 'smooth', block: 'end' }); }
