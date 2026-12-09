@@ -64,7 +64,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=4`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=5`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
@@ -290,7 +290,7 @@
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
-    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=2', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=3', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
     return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
   // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
