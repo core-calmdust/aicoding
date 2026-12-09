@@ -26,7 +26,9 @@ if (!DB.ta) DB.ta = {}; if (!DB.les) DB.les = {}; if (!DB.seenTech) DB.seenTech 
 // (2026-12-08) the prank course (変わり種 chapters 7〜9) was taken out: its records go
 if (!DB.vmig) { Object.keys(DB.st).forEach(k => { if (/^v[789]-/.test(k)) delete DB.st[k]; }); DB.lastV = null; if (DB.vseen) delete DB.vseen.prank; if (DB.cur && /^v1:[678]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig = 1; }
 // (2026-12-08 3回目) once: ほし（章13〜15）は外した — its records go, so nothing counts toward a course that is no longer there
-if (!DB.vmig2) { Object.keys(DB.st).forEach(k => { if (/^v1[345]-/.test(k)) delete DB.st[k]; }); if (DB.vseen) delete DB.vseen.star; DB.lastV = null; if (DB.cur && /^v1:1[234]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig2 = 1; }   // once: chapters 7〜9 are new courses now
+if (!DB.vmig2) { Object.keys(DB.st).forEach(k => { if (/^v1[345]-/.test(k)) delete DB.st[k]; }); if (DB.vseen) delete DB.vseen.star; DB.lastV = null; if (DB.cur && /^v1:1[234]-/.test(DB.cur.k || '')) DB.cur = null; DB.vmig2 = 1; }
+// (2026-12-10) once: the courses got more chapters between the old ones, so the remembered position in the list no longer points at the same chapter
+if (!DB.vmig3) { DB.lastV = null; DB.vmig3 = 1; }   // once: chapters 7〜9 are new courses now
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const DKEY = 'aicoding-mines-daily';
 let DD = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) { return {}; } })();   // { days: { date: { e: {t, h}, … } }, streak, best, last }
@@ -121,7 +123,7 @@ const HIVE_V = 4;
 const CLASSIC_V = 4;
 // the variant boards (variants.json): 1 = 2026-12-08, the first three rules (ひまわり・ビーム・いたずら)
 const VAR_V = 1;
-const VARJ_V = 3;   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
+const VARJ_V = 4;   // 4: three more chapters a course (z 4〜6; the first 30 boards unchanged)   // the file's version (2: わっか・つらぬき・ほし added; the boards already there are the same, so VAR_V stays)
 // ---------------------------------------------------------------- errors (2026-12-06 ユーザー「ステージ一覧を開いた後、戻る・下タブが一切反応しない
 // （効果音だけ出る）」): a tap that throws half-way leaves the screen as it was. Every error is kept (the last 12, with where and when) and
 // shown at the foot of 設定 (「エラーの記録」) for the next report; the tabs, ‹ and the back are guarded so a throw still brings ホーム.
@@ -1464,7 +1466,8 @@ async function boot() {
     SETS = { classic: C, hive: Hv, var: null };
   } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages …</p>'); return; }
   // (変わり種) a chapter a size of each rule's 30 boards (10 small, 10 middle, 10 large), each rule its own course
-  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VARJ_V).then(r => r.json()); const lv = []; VORDER.forEach(r => { const S = V.sets.find(x => x.k === r), ri = VRULES.indexOf(r); if (!S || ri < 0) return; for (let z = 0; z < 3; z++) lv.push({ g: VGRP[r], r, z: z + 1, kn: ri * 3 + z + 1, s: S.s.slice(z * 10, z * 10 + 10) }); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
+  // (2026-12-10) a course's chapters in S.ch's order (by difficulty); the added ones (z 4〜6) keep their records under v101〜
+  try { if (window.MinesVariant) { const V = await fetch('variants.json?v=' + VARJ_V).then(r => r.json()); const lv = []; VORDER.forEach(r => { const S = V.sets.find(x => x.k === r), ri = VRULES.indexOf(r); if (!S || ri < 0) return; (S.ch || [[1, 0], [2, 10], [3, 20]]).forEach(([z, a]) => lv.push({ g: VGRP[r], r, z, kn: z <= 3 ? ri * 3 + z : 100 + ri * 3 + z - 3, s: S.s.slice(a, a + 10) })); }); if (lv.length) SETS.var = { levels: lv }; } } catch (e) { logErr('variants', e); }
   useSet(SETS[DB.set] ? DB.set : 'hive');
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.MinesMetaInit) M = MinesMetaInit({ t, esc, motif: 'hive', achIc: ACH_IC, claimAch, owed, achName, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: (I, bp) => { applyTheme(I); if (board) board.setSkin(bp); if (demoB) demoB.setSkin(bp); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
