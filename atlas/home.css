@@ -2729,16 +2729,16 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
   .reco .rc > small{font-size:11.5px;font-weight:700;color:var(--ink2);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
   /* the profile, floating bottom left (in <body>: app.js profDock) */
-  #prof.fl{display:flex;position:fixed;z-index:44;left:max(18px,env(safe-area-inset-left));bottom:84px;margin:0;width:104px;padding:0!important;gap:0!important;flex-direction:column!important;align-items:stretch;border-radius:24px;overflow:hidden;background:#fffdf7;
+  #prof.fl{display:flex;position:fixed;z-index:44;left:max(18px,env(safe-area-inset-left));bottom:84px;margin:0;width:140px;padding:0!important;gap:0!important;flex-direction:column!important;align-items:stretch;border-radius:24px;overflow:hidden;background:#fffdf7;
     box-shadow:0 5px 0 var(--pf-lip,#e9dcc0),0 16px 30px -10px rgba(80,50,10,.45)!important;cursor:pointer}
-  #prof.fl .pf-l{width:auto;height:84px;border-radius:24px 24px 0 0}
-  #prof.fl .pf-l .av svg,#prof.fl .pf-l .av img{width:64px;height:64px}
-  #prof.fl .pf-l .av .lv{font-size:10.5px;padding:0 7px;bottom:-7px}
-  #prof.fl .pf-r{padding:10px 7px 10px}
+  #prof.fl .pf-l{width:auto;height:118px;border-radius:24px 24px 0 0}
+  #prof.fl .pf-l .av svg,#prof.fl .pf-l .av img{width:92px;height:92px}
+  #prof.fl .pf-l .av .lv{font-size:12.5px;padding:1px 9px;bottom:-8px}
+  #prof.fl .pf-r{padding:14px 10px 12px}
   #prof.fl:not(:hover,:focus-within,.fo) :is(#nameIn,.pf-sum,.pf-det,.pf-talk){display:none}
-  #prof.fl:not(:hover,:focus-within,.fo) .pf-mini{display:flex;flex-direction:column;gap:4px}
-  .pf-mini > span{display:flex;align-items:center;justify-content:center;gap:3px;height:24px;padding:0 6px;border-radius:99px;background:rgba(255,255,255,.9);border:2px solid var(--line);font:700 12px var(--round);white-space:nowrap;overflow:hidden}
-  .pf-mini .m1 i{flex:none;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00);font:700 9px var(--round);font-style:normal;color:#a66a00}
+  #prof.fl:not(:hover,:focus-within,.fo) .pf-mini{display:flex;flex-direction:column;gap:6px}
+  .pf-mini > span{display:flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 8px;border-radius:99px;background:rgba(255,255,255,.9);border:2px solid var(--line);font:700 15px var(--round);white-space:nowrap;overflow:hidden}
+  .pf-mini .m1 i{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc928 45%,#e09a00);font:700 11px var(--round);font-style:normal;color:#a66a00}
   .pf-mini .m2{background:#fff7df;border-color:#f3e2b8}
   /* open: the full card, grown from the same corner */
   #prof.fl:is(:hover,:focus-within,.fo){width:520px;flex-direction:row!important;cursor:default;animation:pfPop .22s cubic-bezier(.3,1.4,.5,1);transform-origin:0 100%}
