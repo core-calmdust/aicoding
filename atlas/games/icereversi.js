@@ -74,6 +74,26 @@
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
   const sizeName = (z, l) => (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
+  // the 種目 cards (2026-12-09 ユーザー「種目に説明も入れる（画像も）」): a picture of each event's board (atlas/img/kind/icereversi-<z>.webp,
+  // the 3D board seen from the default camera) and a line on what it changes
+  const EVD = {
+    ja: ['基本のルール。的は赤い円3点・青い円2点・ほか1点。盤の外へ出た石は水に落ちる', '盤のまわりに氷の壁。石は壁で跳ね返り、四隅の穴にだけ落ちる。的は標準と同じ', '的は中心の赤い円だけ2点、ほか1点。最後の一投の逆転が起きにくく、先手と後手がほぼ五分の競技向けルール'],
+    en: ['The basic rules. The house: red circle 3, blue circle 2, the rest 1. A disc that leaves the ice falls into the water', 'A wall of ice round the board: discs bounce off it and fall only into the four corner holes. The house as in Standard', 'Only the red circle scores more: 2, the rest 1. The last flick swings less, so first and second are nearly even — the rules for serious play'],
+    zh: ['基本规则。靶：红圈3分、蓝圈2分、其余1分。离开冰面的棋子落入水中', '棋盘四周有冰墙。棋子会被墙弹回，只会掉进四角的洞里。靶与标准相同', '只有中心红圈2分，其余1分。最后一投难以逆转，先后手几乎五五开的竞技规则'],
+    'zh-TW': ['基本規則。靶：紅圈3分、藍圈2分、其餘1分。離開冰面的棋子落入水中', '棋盤四周有冰牆。棋子會被牆彈回，只會掉進四角的洞裡。靶與標準相同', '只有中心紅圈2分，其餘1分。最後一投難以逆轉，先後手幾乎五五開的競技規則'],
+    ko: ['기본 규칙. 과녁은 빨간 원 3점·파란 원 2점·나머지 1점. 얼음 밖으로 나간 돌은 물에 빠진다', '판 둘레에 얼음 벽. 돌은 벽에 튕기고 네 귀퉁이 구멍에만 빠진다. 과녁은 표준과 같다', '과녁은 가운데 빨간 원만 2점, 나머지 1점. 마지막 한 투의 역전이 적어 선수와 후수가 거의 반반인 경기용 규칙'],
+    es: ['Las reglas básicas. La casa: círculo rojo 3, azul 2, el resto 1. La ficha que sale del hielo cae al agua', 'Un muro de hielo rodea el tablero: las fichas rebotan y solo caen en los cuatro agujeros de las esquinas. La casa como en Estándar', 'Solo el círculo rojo vale más: 2, el resto 1. El último lanzamiento cambia menos y salir primero o segundo queda casi parejo: reglas de competición'],
+    fr: ['Les règles de base. La maison : cercle rouge 3, bleu 2, le reste 1. Un pion qui quitte la glace tombe à l’eau', 'Un mur de glace autour du plateau : les pions rebondissent et ne tombent que dans les quatre trous des coins. La maison comme en Standard', 'Seul le cercle rouge rapporte plus : 2, le reste 1. Le dernier lancer bascule moins la partie, premier et second sont presque à égalité : les règles de compétition'],
+    pt: ['As regras básicas. A casa: círculo vermelho 3, azul 2, o resto 1. A peça que sai do gelo cai na água', 'Um muro de gelo em volta do tabuleiro: as peças ricocheteiam e só caem nos quatro buracos dos cantos. A casa como no Padrão', 'Só o círculo vermelho vale mais: 2, o resto 1. O último lance vira menos o jogo e quem começa ou responde fica quase empatado: regras de competição'],
+    de: ['Die Grundregeln. Das Haus: roter Kreis 3, blauer 2, sonst 1. Ein Stein, der das Eis verlässt, fällt ins Wasser', 'Eine Eiswand ums Brett: Steine prallen ab und fallen nur in die vier Ecklöcher. Das Haus wie bei Standard', 'Nur der rote Kreis zählt mehr: 2, sonst 1. Der letzte Schnipp kippt weniger, Anzug und Nachzug sind fast gleich – die Regeln für ernsthaftes Spiel'],
+    ru: ['Основные правила. Дом: красный круг 3, синий 2, остальное 1. Фишка, покинувшая лёд, падает в воду', 'Вокруг доски ледяная стенка: фишки отскакивают и падают только в четыре угловые лунки. Дом как в Стандарте', 'Дороже только красный круг: 2, остальное 1. Последний щелчок меньше решает исход, первый и второй почти равны — правила для серьёзной игры'],
+    tr: ['Temel kurallar. Ev: kırmızı daire 3, mavi 2, gerisi 1. Buzdan çıkan taş suya düşer', 'Tahtanın çevresinde buz duvar: taşlar seker ve yalnızca dört köşe deliğine düşer. Ev Standart’taki gibi', 'Yalnızca kırmızı daire fazla: 2, gerisi 1. Son atış oyunu daha az çevirir, ilk ve ikinci oyuncu neredeyse eşit: ciddi oyun kuralları'],
+    id: ['Aturan dasar. Rumah: lingkaran merah 3, biru 2, sisanya 1. Keping yang keluar dari es jatuh ke air', 'Dinding es mengelilingi papan: keping memantul dan hanya jatuh ke empat lubang sudut. Rumah sama seperti Standar', 'Hanya lingkaran merah yang lebih: 2, sisanya 1. Sentilan terakhir lebih jarang membalikkan, giliran pertama dan kedua hampir seimbang: aturan kompetisi'],
+    hi: ['बुनियादी नियम। हाउस: लाल घेरा 3, नीला 2, बाक़ी 1। बर्फ़ से बाहर गई गोटी पानी में गिरती है', 'बोर्ड के चारों ओर बर्फ़ की दीवार: गोटियाँ टकराकर लौटती हैं और सिर्फ़ चार कोनों के छेदों में गिरती हैं। हाउस मानक जैसा', 'सिर्फ़ लाल घेरा ज़्यादा: 2, बाक़ी 1। आख़िरी चाल कम पलटती है, पहला और दूसरा खिलाड़ी लगभग बराबर: प्रतियोगिता के नियम'],
+    ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
+  };
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${+v === 1 ? 1 : +v === 2 ? 2 : 0}.webp?v=1" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -815,5 +835,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, aiOnly: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, aiOnly: true, sizes: SIZES, size0: 0, sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();

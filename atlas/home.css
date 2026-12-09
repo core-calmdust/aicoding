@@ -2665,3 +2665,4 @@ html.bv-on:not(#_) .pg *,html.bv-on:not(#_) .pg *::before,html.bv-on:not(#_) .pg
    then without the level's boss figure (cmp2) — app.js lblAlign, before the row is given two lines (wrap2) */
 #bv .bvi .opts.cmp1{column-gap:10px}#bv .bvi .opts.cmp1 > label{gap:6px}#bv .bvi .opts.cmp1 .lvpick{padding:0 10px;font-size:15px;gap:4px}
 #bv .bvi .opts.cmp2 .lvpick .lvb{display:none}
+.vcard .kart:has(> img.kimg),.vsheet .vcard .vsvg.kart:has(> img.kimg){padding:0!important;background:#13202b!important;overflow:hidden}.kart > img.kimg{display:block;width:100%;height:100%;object-fit:cover}
