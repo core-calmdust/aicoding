@@ -8,9 +8,9 @@
    with ripples, soft drifting lights, light trails along the highway, fireworks, searchlights, a scanline on the grid, rings racing
    down the tunnel) as CSS (transform / opacity only).
    72 skins: 4 starters + 68 from the gacha (R 26 · SR 23 · SSR 13 · UR 6).
-   The pictures are SVG shapes drawn by skinvec.js (NMArt) in the manner of a careful flat illustration (layers in the haze, lit and
-   shaded faces, neon tubes with a white core and a real blurred glow that falls on the walls and shines again in wet streets or water;
-   never a bare line), crisp at any size.
+   The pictures are drawn by skinvec.js (NMArt) as neon line drawings on a calm dark page, in the idiom of ひとふでライン's skins
+   (2026-12-09 ユーザー「全部目がチカチカするので作り直して」「背景の感じはひとふでラインのバリエーション違い、くらいの感じが良い」):
+   thin lines with a soft glow, kept to the bottom and the corners; the moving things are slow, few and faint.
    API (meta.js / app.js): NMSkins.list / starters / info(id) / scene(id) / name(id, lang) / rarity(id) / thumb(id) / thumbTag(id) /
      fillThumbs() / pool(r) / layer(el, id) / tryOn(ctx, id) / close() / openPicker(ctx) / bookHtml(ctx) / wireBook(host, ctx, redraw) / t(key, lang)
    ctx = { lang, game, owned() → {id:1}, worn() → id, wear(id), preview(id), openModal(html, cls), closeModal() } */
@@ -180,21 +180,21 @@ function thumbSvg(id) {
   const defs = [];
   const radial = (col, a) => { const g = gid(); defs.push(`<radialGradient id="${g}"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".35" stop-color="${col}" stop-opacity="${f1(a * 450) / 1000}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`); return `url(#${g})`; };
   const gl = (x, y, R, col, a, sy) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(R)}" ry="${f1(R * (sy || 1))}" fill="${radial(col, a)}"/>`;
-  const scene0 = (id === 'tour' ? plainSvg('l') : ART().svg(spec(id), 'l', 'a')).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const scene0 = (id === 'tour' ? plainSvg('l') : ART().svg(spec(id), 'l', 't')).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   let b = `<g transform="scale(.2)">${scene0}</g>`;
   // the moving skins: a still of what moves
   { const r = rng(id + 'th'), h = s.hue; let f = '';
     if (s.fx === 'rain') { let d = ''; for (let i = 0; i < 46; i++) { const x = r() * 330, y = r() * 200, l = 8 + r() * 10; d += `M${f1(x)} ${f1(y)}l${f1(-l * .2)} ${f1(l)}`; } f += `<path d="${d}" stroke="#dfe8ff" stroke-opacity=".38" stroke-width=".8" stroke-linecap="round"/>`; }
-    if (s.fx === 'bokeh') for (let i = 0; i < 9; i++) f += gl(r() * 320, 20 + r() * 150, 6 + r() * 12, O(.85, .15, h + [0, 150, -75][i % 3]), .45);
+    if (s.fx === 'bokeh') for (let i = 0; i < 9; i++) { const x = r() * 320, y = 20 + r() * 150, c = O(.85, .15, h + [0, 150, -75][i % 3]); f += gl(x, y, 6, c, .35) + `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.3" fill="${c}"/>`; }
     if (s.fx === 'trails') { const A = ART().anchors(s.p, 'l'), q = A.road(1000 * .028).map(([x, y]) => [x * .2, y * .2]), g = gid();
       defs.push(`<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="220" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>`);
       f += `<path d="M${q[0].join(' ')}C${q[1].join(' ')} ${q[2].join(' ')} ${q[3].join(' ')}" fill="none" stroke="url(#${g})" stroke-width="1.6"/>`; }
     if (s.fx === 'fireworks') [[230, 48, 26, h + 150], [120, 36, 18, h]].forEach(([x, y, R, hh]) => { const c = O(.86, .17, hh); let d = ''; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; d += `M${f1(x + Math.cos(a) * R * .35)} ${f1(y + Math.sin(a) * R * .35)}L${f1(x + Math.cos(a) * R)} ${f1(y + Math.sin(a) * R)}`; }
-      f += gl(x, y, R * 1.4, c, .35) + `<path d="${d}" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`; });
-    if (s.fx === 'search') [[100, -18], [210, 14]].forEach(([x, a]) => { const g = gid(); defs.push(`<linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
+      f += gl(x, y, R * 1.2, c, .15) + `<path d="${d}" stroke="${c}" stroke-width=".9" stroke-linecap="round" opacity=".6"/>`; });
+    if (s.fx === 'search') [[100, -18], [210, 14]].forEach(([x, a]) => { const g = gid(); defs.push(`<linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
       f += `<path d="M${x - 3} 200L${x - 22} 0H${x + 22}L${x + 3} 200Z" fill="url(#${g})" transform="rotate(${a} ${x} 200)"/>`; });
     if (s.fx === 'scan') { const y = 160, c = O(.9, .12, h); f += gl(160, y, 170, c, .5, .03) + `<rect x="0" y="${y - .8}" width="320" height="1.6" fill="${c}"/>`; }
-    if (s.fx === 'pulse') { const c = O(.88, .14, h); f += `<rect x="70" y="40" width="180" height="120" rx="26" fill="none" stroke="${c}" stroke-width="2.2" opacity=".7"/>` + gl(160, 100, 60, c, .3); }
+    if (s.fx === 'pulse') { const c = O(.88, .14, h); f += `<rect x="70" y="40" width="180" height="120" rx="26" fill="none" stroke="${c}" stroke-width="1.4" opacity=".4"/>` + gl(160, 100, 60, c, .12); }
     b += f; }
   // the board's corner, bottom-left: a glass plate in a dark frame, an emitter on the left edge, a laser to a mirror that turns it up
   const cw = 20, n = 4, x0 = 64, y0 = 200 - 10 - cw * (n + 1), g1 = gid(), g2 = gid(), fl = gid(), lc = S.accent;
@@ -248,28 +248,28 @@ function fxHtml(id, o) {
   const neon = i => O(.86, .16, h + [0, 150, -75, 75][i % 4]);
   if (s.fx === 'rain') {
     // long thin drops falling slant, in three depths; rings spreading on the wet ground
-    const drops = Array.from({ length: s.r === 'UR' ? 90 : 70 }, () => { const z = r(); return `<i class="nfx rn" style="left:${pc(r() * 1.1 - .05)};--d:${sec(.55 + (1 - z) * .5 + r() * .15)};--w:${sec(-r() * 2)};--h:${px(50 + z * 90)};--o:${(.18 + z * .32).toFixed(2)}"></i>`; }).join('');
-    const rip = Array.from({ length: 16 }, () => `<i class="nfx rp" style="left:${pc(r())};top:${pc(.8 + r() * .19)};--d:${sec(1.4 + r() * 1.2)};--w:${sec(-r() * 3)};--s:${(.6 + r() * .9).toFixed(2)}"></i>`).join('');
+    const drops = Array.from({ length: s.r === 'UR' ? 44 : 34 }, () => { const z = r(); return `<i class="nfx rn" style="left:${pc(r() * 1.1 - .05)};--d:${sec(.9 + (1 - z) * .6 + r() * .2)};--w:${sec(-r() * 2)};--h:${px(40 + z * 60)};--o:${(.1 + z * .18).toFixed(2)}"></i>`; }).join('');
+    const rip = Array.from({ length: 8 }, () => `<i class="nfx rp" style="left:${pc(r())};top:${pc(.8 + r() * .19)};--d:${sec(1.4 + r() * 1.2)};--w:${sec(-r() * 3)};--s:${(.6 + r() * .9).toFixed(2)}"></i>`).join('');
     return drops + rip;
   }
-  if (s.fx === 'bokeh') return Array.from({ length: 22 }, (_, i) => { const z = 24 + r() * 80; return `<i class="nfx bk" style="left:${pc(r())};top:${pc(.15 + r() * .8)};width:${px(z)};height:${px(z)};--c:${neon(i)};--d:${sec(14 + r() * 14)};--w:${sec(-r() * 28)};--x:${Math.round((r() - .5) * 120)}px;--y:${Math.round(-60 - r() * 140)}px;--o:${(.25 + r() * .35).toFixed(2)}"></i>`; }).join('');
+  if (s.fx === 'bokeh') return Array.from({ length: 16 }, (_, i) => { const z = 4 + r() * 4; return `<i class="nfx bk" style="left:${pc(r())};top:${pc(.15 + r() * .8)};width:${px(z)};height:${px(z)};--c:${neon(i)};--d:${sec(14 + r() * 14)};--w:${sec(-r() * 28)};--x:${Math.round((r() - .5) * 90)}px;--y:${Math.round(-40 - r() * 90)}px;--o:${(.45 + r() * .35).toFixed(2)}"></i>`; }).join('');
   if (s.fx === 'fireworks') {
-    const n = s.r === 'UR' ? 5 : 3;
-    return Array.from({ length: n }, (_, i) => { const z = 170 + r() * 170, c = neon(i * 3 + 1), rays = Array.from({ length: 22 }, (_, k) => `<b style="--a:${(k * 360 / 22 + r() * 6).toFixed(0)}deg"></b>`).join('');
-      return `<i class="nfx fw" style="left:${pc(.12 + r() * .76)};top:${pc(.08 + r() * .3)};width:${px(z)};height:${px(z)};--c:${c};--d:${sec(3.6 + r() * 1.6)};--w:${sec(-i * 1.3 - r())}">${rays}<em></em></i>`; }).join('');
+    const n = s.r === 'UR' ? 3 : 2;
+    return Array.from({ length: n }, (_, i) => { const z = 150 + r() * 120, c = neon(i * 3 + 1), rays = Array.from({ length: 18 }, (_, k) => `<b style="--a:${(k * 360 / 22 + r() * 6).toFixed(0)}deg"></b>`).join('');
+      return `<i class="nfx fw" style="left:${pc(.12 + r() * .76)};top:${pc(.08 + r() * .3)};width:${px(z)};height:${px(z)};--c:${c};--d:${sec(7 + r() * 3)};--w:${sec(-i * 3.4 - r())}">${rays}<em></em></i>`; }).join('');
   }
   if (s.fx === 'search') return Array.from({ length: 3 }, (_, i) => `<i class="nfx sl" style="left:${pc(.2 + i * .3 + (r() - .5) * .1)};--c:${neon(i)};--d:${sec(9 + r() * 6)};--w:${sec(-r() * 12)};--a0:${Math.round(-30 + r() * 12)}deg;--a1:${Math.round(18 + r() * 14)}deg"></i>`).join('');
   const A = ART().anchors(s.p, o), [W] = ART().DIM[o];
   if (s.fx === 'trails') {
     // cars as short streaks of light that run along the road's curve: red tail lights going one way, white head lights the other
     const path = dy => { const q = A.road(dy).map(([x, y]) => toScr(o, x, y)); return `path('M${q[0][0].toFixed(0)} ${q[0][1].toFixed(0)}C${q[1][0].toFixed(0)} ${q[1][1].toFixed(0)} ${q[2][0].toFixed(0)} ${q[2][1].toFixed(0)} ${q[3][0].toFixed(0)} ${q[3][1].toFixed(0)}')`; };
-    const [, , k] = toScr(o, 0, 0), H = ART().DIM[o][1], n = s.r === 'UR' ? 9 : 6;
-    const lane = (dy, col, rev, cnt) => Array.from({ length: cnt }, (_, i) => `<i class="nfx tr${rev ? ' rev' : ''}" style="offset-path:${path(H * dy)};--c:${col};--d:${sec(3.2 + r() * 1.6)};--w:${sec(-i * 4.2 / cnt - r() * .6)};width:${px(150 * k + 70)}"></i>`).join('');
+    const [, , k] = toScr(o, 0, 0), H = ART().DIM[o][1], n = s.r === 'UR' ? 5 : 4;
+    const lane = (dy, col, rev, cnt) => Array.from({ length: cnt }, (_, i) => `<i class="nfx tr${rev ? ' rev' : ''}" style="offset-path:${path(H * dy)};--c:${col};--d:${sec(6 + r() * 2.5)};--w:${sec(-i * 7.5 / cnt - r() * .8)};width:${px(110 * k + 50)}"></i>`).join('');
     return lane(.014, '#ff5a4a', true, n) + lane(.036, '#f4f6ff', false, n);
   }
-  if (s.fx === 'scan') { const [, y] = toScr(o, 0, A.hy), vh = innerHeight; return `<i class="nfx sc" style="top:${px(y)};--c:${O(.9, .13, h)};--dy:${px(vh - y)}"></i><i class="nfx sc" style="top:${px(y)};--c:${O(.9, .13, h)};--dy:${px(vh - y)};--w:-1.6s"></i>`; }
+  if (s.fx === 'scan') { const [, y] = toScr(o, 0, A.hy), vh = innerHeight; return `<i class="nfx sc" style="top:${px(y)};--c:${O(.9, .13, h)};--dy:${px(vh - y)}"></i><i class="nfx sc" style="top:${px(y)};--c:${O(.9, .13, h)};--dy:${px(vh - y)};--w:-4s"></i>`; }
   if (s.fx === 'pulse') { const [x, y, k] = toScr(o, A.c[0], A.c[1]), w = A.w * k, hh = A.h * k, n = s.r === 'UR' ? 4 : 3;
-    return Array.from({ length: n }, (_, i) => `<i class="nfx pu" style="left:${px(x - w / 2)};top:${px(y - hh / 2 + 0)};width:${px(w)};height:${px(hh)};--c:${neon(i)};--d:${sec(s.r === 'UR' ? 2.2 : 3)};--w:${sec(-i * (s.r === 'UR' ? 2.2 : 3) / n)}"></i>`).join(''); }
+    return Array.from({ length: n }, (_, i) => `<i class="nfx pu" style="left:${px(x - w / 2)};top:${px(y - hh / 2 + 0)};width:${px(w)};height:${px(hh)};--c:${neon(i)};--d:${sec(s.r === 'UR' ? 6 : 7)};--w:${sec(-i * (s.r === 'UR' ? 6 : 7) / n)}"></i>`).join(''); }
   return '';
 }
 let styled = false;
@@ -282,24 +282,24 @@ function style() {
 .bgscene .nfx{position:absolute;display:block;pointer-events:none;will-change:transform,opacity;animation:var(--a) var(--d) linear var(--w,0s) infinite}
 .nfx.rn{--a:nskRain;top:-25vh;width:1.5px;height:var(--h);border-radius:2px;background:linear-gradient(180deg,rgba(220,232,255,0),rgba(220,232,255,.95));opacity:var(--o);transform:rotate(11deg)}
 @keyframes nskRain{from{transform:translate(0,0) rotate(11deg)}to{transform:translate(-26vh,135vh) rotate(11deg)}}
-.nfx.rp{--a:nskRip;width:46px;height:12px;margin:-6px -23px;border-radius:50%;box-shadow:inset 0 0 0 1.4px rgba(220,232,255,.55);opacity:0;animation-timing-function:ease-out}
-@keyframes nskRip{0%{opacity:.8;transform:scale(.1)}70%{opacity:.25}100%{opacity:0;transform:scale(var(--s))}}
-.nfx.bk{--a:nskBk;border-radius:50%;margin:-40px;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 55%,transparent),color-mix(in srgb,var(--c) 30%,transparent) 62%,color-mix(in srgb,var(--c) 50%,transparent) 88%,transparent);mix-blend-mode:screen;opacity:0;animation-timing-function:ease-in-out}
-@keyframes nskBk{0%{opacity:0;transform:translate(0,0) scale(.85)}25%{opacity:var(--o)}75%{opacity:var(--o)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1)}}
+.nfx.rp{--a:nskRip;width:46px;height:12px;margin:-6px -23px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(220,232,255,.32);opacity:0;animation-timing-function:ease-out}
+@keyframes nskRip{0%{opacity:.6;transform:scale(.1)}70%{opacity:.2}100%{opacity:0;transform:scale(var(--s))}}
+.nfx.bk{--a:nskBk;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px color-mix(in srgb,var(--c) 55%,transparent);opacity:0;animation-timing-function:ease-in-out}
+@keyframes nskBk{0%{opacity:0;transform:translate(0,0) scale(.8)}25%{opacity:var(--o)}75%{opacity:var(--o)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1)}}
 .nfx.fw{--a:nskFw;margin:-60px;opacity:0;animation-timing-function:cubic-bezier(.15,.7,.3,1)}
-.nfx.fw b{position:absolute;left:50%;top:50%;width:46%;height:3px;margin-top:-1.5px;border-radius:3px;transform-origin:0 50%;transform:rotate(var(--a)) translateX(12%);background:linear-gradient(90deg,transparent,var(--c) 55%,#fff);box-shadow:0 0 8px 1px color-mix(in srgb,var(--c) 70%,transparent)}
-.nfx.fw em{position:absolute;inset:18%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 45%,transparent),transparent);mix-blend-mode:screen}
-@keyframes nskFw{0%{opacity:0;transform:scale(.05)}3%{opacity:1}30%{opacity:.95;transform:scale(1)}55%{opacity:0;transform:scale(1.12) translateY(12px)}100%{opacity:0;transform:scale(1.12) translateY(12px)}}
-.nfx.sl{--a:nskSl;bottom:0;width:14vmax;height:150vmax;margin-left:-7vmax;transform-origin:50% 100%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 22%,transparent) 42%,rgba(255,255,255,.28) 50%,color-mix(in srgb,var(--c) 22%,transparent) 58%,transparent);-webkit-mask-image:linear-gradient(0deg,#000 0,rgba(0,0,0,.5) 45%,transparent 90%);mask-image:linear-gradient(0deg,#000 0,rgba(0,0,0,.5) 45%,transparent 90%);clip-path:polygon(47% 100%,0 0,100% 0,53% 100%);mix-blend-mode:screen;animation-timing-function:ease-in-out;animation-direction:alternate}
+.nfx.fw b{position:absolute;left:50%;top:50%;width:44%;height:1.6px;margin-top:-.8px;border-radius:2px;transform-origin:0 50%;transform:rotate(var(--a)) translateX(14%);background:linear-gradient(90deg,transparent,var(--c) 70%,color-mix(in srgb,var(--c) 60%,#fff));box-shadow:0 0 5px color-mix(in srgb,var(--c) 45%,transparent)}
+.nfx.fw em{position:absolute;inset:22%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 18%,transparent),transparent)}
+@keyframes nskFw{0%{opacity:0;transform:scale(.1)}6%{opacity:.55}32%{opacity:.45;transform:scale(1)}58%{opacity:0;transform:scale(1.1) translateY(12px)}100%{opacity:0;transform:scale(1.1) translateY(12px)}}
+.nfx.sl{--a:nskSl;bottom:0;width:14vmax;height:150vmax;margin-left:-7vmax;transform-origin:50% 100%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 10%,transparent) 42%,rgba(255,255,255,.1) 50%,color-mix(in srgb,var(--c) 10%,transparent) 58%,transparent);-webkit-mask-image:linear-gradient(0deg,#000 0,rgba(0,0,0,.5) 45%,transparent 90%);mask-image:linear-gradient(0deg,#000 0,rgba(0,0,0,.5) 45%,transparent 90%);clip-path:polygon(47% 100%,0 0,100% 0,53% 100%);mix-blend-mode:screen;animation-timing-function:ease-in-out;animation-direction:alternate}
 @keyframes nskSl{from{transform:rotate(var(--a0))}to{transform:rotate(var(--a1))}}
-.nfx.tr{--a:nskTr;left:0;top:0;height:4px;border-radius:4px;offset-rotate:auto;offset-distance:0%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 70%,transparent) 60%,#fff);box-shadow:0 0 10px 2px color-mix(in srgb,var(--c) 55%,transparent);mix-blend-mode:screen}
+.nfx.tr{--a:nskTr;left:0;top:0;height:2px;border-radius:2px;offset-rotate:auto;offset-distance:0%;opacity:.6;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 70%,transparent) 60%,var(--c));box-shadow:0 0 6px color-mix(in srgb,var(--c) 40%,transparent)}
 .nfx.tr.rev{--a:nskTrR;background:linear-gradient(270deg,transparent,color-mix(in srgb,var(--c) 75%,transparent) 55%,var(--c))}
 @keyframes nskTr{from{offset-distance:0%}to{offset-distance:100%}}
 @keyframes nskTrR{from{offset-distance:100%}to{offset-distance:0%}}
-.nfx.sc{--a:nskSc;--d:3.2s;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--c) 15%,#fff 50%,var(--c) 85%,transparent);box-shadow:0 0 14px 3px color-mix(in srgb,var(--c) 60%,transparent);mix-blend-mode:screen;animation-timing-function:cubic-bezier(.55,0,.9,.6);opacity:0}
-@keyframes nskSc{0%{opacity:0;transform:translateY(0) scaleY(.6)}8%{opacity:.9}100%{opacity:.5;transform:translateY(var(--dy)) scaleY(2.4)}}
-.nfx.pu{--a:nskPu;border-radius:22%;box-shadow:inset 0 0 0 3px var(--c),0 0 18px 4px color-mix(in srgb,var(--c) 60%,transparent),inset 0 0 22px 2px color-mix(in srgb,var(--c) 45%,transparent);opacity:0;animation-timing-function:cubic-bezier(.6,0,1,.7)}
-@keyframes nskPu{0%{opacity:0;transform:scale(.03)}15%{opacity:.8}100%{opacity:.9;transform:scale(1.15)}}
+.nfx.sc{--a:nskSc;--d:8s;left:0;width:100%;height:1.5px;background:linear-gradient(90deg,transparent,var(--c) 20%,var(--c) 80%,transparent);box-shadow:0 0 8px 1px color-mix(in srgb,var(--c) 35%,transparent);animation-timing-function:cubic-bezier(.55,0,.9,.6);opacity:0}
+@keyframes nskSc{0%{opacity:0;transform:translateY(0)}10%{opacity:.4}100%{opacity:.15;transform:translateY(var(--dy))}}
+.nfx.pu{--a:nskPu;border-radius:22%;box-shadow:inset 0 0 0 1.5px var(--c),0 0 8px 1px color-mix(in srgb,var(--c) 30%,transparent);opacity:0;animation-timing-function:cubic-bezier(.5,0,.9,.6)}
+@keyframes nskPu{0%{opacity:0;transform:scale(.05)}20%{opacity:.35}80%{opacity:.35}100%{opacity:0;transform:scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.bgscene .nfx,.bgscene .nfx *{animation-play-state:paused}}`;
   document.head.appendChild(st);
 }
@@ -311,8 +311,8 @@ function layer(el, id) {
   const s = SK[id], o = innerWidth >= innerHeight ? 'l' : 'p', placed = PLACED[s.fx], key = id + '|' + o + (placed ? '|' + innerWidth + 'x' + innerHeight : '');
   if (el.dataset.nsk === key) return;
   el.dataset.nsk = key;
-  const S = scene(id) || TOUR;
-  el.innerHTML = `<i class="nsk-ph" style="background:linear-gradient(180deg,${S.bg} 0,${S.p0} 62%,${S.bg} 100%)"></i><i class="nsk-art"></i>${fxHtml(id, o)}`;
+  const B = id === 'tour' ? { top: '#0a0818', bot: '#0d0a1e' } : ART().bg(spec(id));
+  el.innerHTML = `<i class="nsk-ph" style="background:linear-gradient(180deg,${B.top},${B.bot})"></i><i class="nsk-art"></i>${fxHtml(id, o)}`;
   const art = el.querySelector('.nsk-art');
   let sync = true;
   artFor(id, o, url => { if (el.dataset.nsk !== key) return; art.style.backgroundImage = `url("${url}")`; if (sync) art.classList.add('now'); art.classList.add('on'); });
