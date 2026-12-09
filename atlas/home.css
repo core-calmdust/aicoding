@@ -2730,7 +2730,7 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
    in one row with the names only (the taglines don't fit a quarter of a phone; a long name
    takes two balanced lines), the tag lifted clear of the badges, on the left (ユーザー「スマホの方はオススメを左側に」) */
 @media (max-width:860px){
-  .reco:not([hidden]){border-radius:22px;margin-top:10px}
+  .reco:not([hidden]){border-radius:22px;margin-top:0}
   .reco .rcw{border-radius:22px;gap:2px}
   .reco .kk{top:-21px;inset-inline-start:-4px;inset-inline-end:auto}
   .reco .lbl{transform:rotate(-3deg)}
