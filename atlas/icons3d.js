@@ -35,7 +35,36 @@
     const bv = Math.min(r * .8, h / 2.2);
     const g = new T.ExtrudeGeometry(s, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .9, bevelSegments: 5, curveSegments: 10 });
     g.rotateX(-Math.PI / 2); g.translate(0, bv, 0); g.computeVertexNormals();
-    return mesh(g, mat);
+    if (full) fullUV(g, w, h, d, r);
+    const m = mesh(g, mat); if (full) m.userData.base = 1; return m;
+  }
+  // (2026-12-10, ユーザー「側面がグチャっとなっている」) the bases' UVs inside 0…1: ExtrudeGeometry's world UVs run from -w/2 to w/2,
+  // and the textures clamp at the edge, so the sides and the rounded corners showed the texture's edge pixels stretched into streaks.
+  // The top / bottom faces map x, z across the square; the walls and the bevels run round the outline (the seam at the hidden back
+  // corner) so the wood grain wraps the corners without a break.
+  function fullUV(g, w, h, d, r) {
+    const P = g.attributes.position, UV = g.attributes.uv, a = w / 2 - r, b = d / 2 - r, q = Math.PI * r / 2;
+    const L = 4 * a + 4 * b + 4 * q, S = Math.max(w, d);
+    const along = (x, z) => {   // distance round the outline, starting at the back-left corner (-x, -z: hidden from the icon camera)
+      const cx = Math.max(-a, Math.min(a, x)), cz = Math.max(-b, Math.min(b, z));
+      if (z <= -b && Math.abs(x) <= a) return q + (x + a);                                   // back edge, left → right
+      if (x >= a && Math.abs(z) <= b) return 2 * q + 2 * a + (z + b);                        // right edge
+      if (z >= b && Math.abs(x) <= a) return 3 * q + 2 * a + 2 * b + (a - x);                // front edge, right → left
+      if (x <= -a && Math.abs(z) <= b) return 4 * q + 4 * a + 2 * b + (b - z);               // left edge
+      const t = Math.atan2(z - cz, x - cx);                                                  // a rounded corner
+      if (cx < 0 && cz < 0) return (t + Math.PI) / (Math.PI / 2) * q;                        // back-left (-π … -π/2)
+      if (cx > 0 && cz < 0) return q + 2 * a + (t + Math.PI / 2) / (Math.PI / 2) * q;        // back-right (-π/2 … 0)
+      if (cx > 0 && cz > 0) return 2 * q + 2 * a + 2 * b + t / (Math.PI / 2) * q;            // front-right (0 … π/2)
+      return 3 * q + 4 * a + 2 * b + (t - Math.PI / 2) / (Math.PI / 2) * q;                  // front-left (π/2 … π)
+    };
+    const wall = new Uint8Array(P.count);   // ExtrudeGeometry's groups: 0 the two caps, 1 the walls with the bevels (by triangle, so no
+    g.groups.forEach(gr => { if (gr.materialIndex === 1) wall.fill(1, gr.start, gr.start + gr.count); });   //  triangle mixes the two mappings)
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (!wall[i]) UV.setXY(i, (x + w / 2) / w, (z + d / 2) / d);
+      else UV.setXY(i, .5 + (y - h / 2) / h * .4, .2 + along(x, z) / L * .1);   // (the texture turned and drawn out: its fibres, which run along v, go level round the sides as strata)
+    }
+    UV.needsUpdate = true;
   }
   function puck(r, h, mat, round = .45) {   // fat rounded disc
     const pts = [], s = 14, rr = h * round;
