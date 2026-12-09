@@ -993,13 +993,31 @@ def boulle():
     pewter_m = np.maximum(pewter_m, np.clip(fil, 0, 1)); brass_m = brass_m * (1 - np.clip(fil, 0, 1))
     gl = smooth(1.2, .4, np.abs(g.fout - 4.0)) * out * (sdi > 3)
     brass_m = np.maximum(brass_m, gl)
-    # interlaced circles engraved along the band: distance to the band's middle line and along it
-    mid_sd = (sdo + sdi) / 2
-    # position along the band (perimeter parameter, roughly): the angle round the centre
-    rho = np.hypot(xx - CX, yy - CX); phi = np.arctan2(yy - CX, xx - CX)
-    s_al = phi * rho
-    ring_e = np.abs(np.hypot((((s_al / 16) % 1) - .5) * 16, (sdo - (Ro - Ri) / 2) * 1.0) - 7.5)
-    band_eng = smooth(.9, .2, ring_e) * band
+    # the band engraved with a guilloche of two interlaced strands, eyes dotted, a border line either side; laid out side by side
+    # (each side of the hexagon its own straight run with a whole number of repeats, mitred at the corners under a rosette)
+    W_ = (Ro - Ri) * math.sqrt(3) / 2                 # the band's width across (apothems)
+    c_ = sdo - W_ / 2                                 # across: 0 on the band's middle line
+    phi = np.arctan2(yy - CX, xx - CX)
+    k_ = np.floor(((phi % (2 * math.pi)) / (math.pi / 3))).astype(int) % 6      # the side (between vertices k and k+1)
+    mid_a = k_ * math.pi / 3 + math.pi / 6
+    t_ = -(xx - CX) * np.sin(mid_a) + (yy - CX) * np.cos(mid_a)                 # along the side, 0 at its middle
+    Rm = (Ro + Ri) / 2; Ls = Rm                        # a side's length on the middle line
+    nrep = round(Ls / 26); per_ = Ls / nrep
+    u_ = (t_ + Ls / 2) / per_
+    A_ = W_ * .26
+    s1 = A_ * np.sin(2 * math.pi * u_)
+    strands = np.minimum(np.abs(c_ - s1), np.abs(c_ + s1))
+    line_s = smooth(.85, .35, strands)
+    eye = np.hypot(((u_ % .5) - .25) * per_, c_)
+    dots = smooth(2.0, 1.4, eye)
+    border = smooth(.8, .3, np.abs(np.abs(c_) - (W_ / 2 - 2.6)))
+    # the corners: a rosette (a ring of eight petals round a boss) on each vertex of the middle line
+    vx = CX + Rm * np.cos(np.round(phi / (math.pi / 3)) * math.pi / 3); vy = CX + Rm * np.sin(np.round(phi / (math.pi / 3)) * math.pi / 3)
+    rv = np.hypot(xx - vx, yy - vy); av = np.arctan2(yy - vy, xx - vx)
+    ros = rv < W_ * .62
+    pet = smooth(.8, .3, np.abs(rv - (W_ * .36 + 1.6 * np.cos(av * 8))))
+    ros_eng = np.maximum(smooth(.8, .3, np.abs(rv - W_ * .6)), np.maximum(pet, smooth(2.2, 1.6, rv)))
+    band_eng = np.where(ros, ros_eng, np.maximum(np.maximum(line_s, dots), border)) * band
     # --- the arabesques on the shell margin
     am, ap, ae = boulle_arabesque(g)
     brass_m = np.maximum(brass_m, am); pewter_m = np.maximum(pewter_m, ap)
