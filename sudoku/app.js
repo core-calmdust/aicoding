@@ -2330,6 +2330,7 @@ const CORE = {
   medal, miniMedal, badge, STAR, COIN, CROWN, FLAME, avatar, rkAvatar, myNum, SC, iconSvg, iconName, iconInfo, rarChip,
   setScene, show, go, goHome, homeJump, openModal, closeModals, openName, openGacha, openZukan, curTod,
   mergeDB, migNotice,   // (tests: tools/shared-chars-test.js)
+  axOpen, ax$, ax$$,    // (the two-pane achievements, shared/axbook.js)
   tutorial: k => { if (TUT) TUT.open(k, CORE); },
   refreshHome: () => { if (screen === 'home') renderHome(); },
 };

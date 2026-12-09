@@ -712,3 +712,27 @@ body.scompact .skey .kd{top:4px;inset-inline-start:5px;font-size:11px;padding:2p
 }
 #mTut .tpad button,#mTut .tbd{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #mTut .tbd .tc.b{touch-action:none}
+/* すぴーど数独の実績（shared/axbook.js の2ペイン）：コインの代わりに、カードはごほうび（背景・キャラ）、左はごほうびの集まり */
+.axb.spdax .axrw.srwc{display:flex;align-items:center;gap:8px;width:100%;min-height:0;padding:5px 8px 5px 5px;border-radius:12px;background:var(--surface2);text-align:start;font-weight:700}
+.axb.spdax .srwc .srwt{width:48px;height:30px;border-radius:8px;overflow:hidden;position:relative;flex:none;background:var(--surface)}
+.axb.spdax .srwc.ic .srwt{width:34px;height:34px;border-radius:10px}
+.axb.spdax .srwc .srwt>svg,.axb.spdax .srwc .srwt>img{position:absolute;inset:0;width:100%;height:100%}
+.axb.spdax .srwc .srwt svg *{animation:none!important}
+.axb.spdax .srwc:not(.got).bg .srwt>svg{filter:grayscale(1) opacity(.5)}
+.axb.spdax .srwc>span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.axb.spdax .srwc small{display:flex;align-items:center;gap:3px;font-size:10.5px;color:var(--ink2)}
+.axb.spdax .srwc small svg{width:13px;height:13px;flex:none}
+.axb.spdax .srwc b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.axb.spdax .srwc.got{background:color-mix(in srgb,#9a6ff0 14%,var(--surface2));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#9a6ff0 35%,transparent)}
+.axb.spdax .srwside{cursor:pointer;color:var(--ink);background:linear-gradient(135deg,#fff0f4,#f1e9ff);box-shadow:inset 0 0 0 1.5px #e3cff5}
+body.night .axb.spdax .srwside{background:linear-gradient(135deg,#4a2a3e,#33285a);box-shadow:inset 0 0 0 1.5px #5a4080}
+.axb.spdax .srwside>svg{width:34px;height:34px;flex:none}
+.axb.spdax .srwside b small{font-size:13px;font-weight:700;color:var(--ink2)}
+.axb.spdax .srwside em{background:none;box-shadow:none;color:var(--ink2);font-size:11.5px;font-weight:700;padding:0;white-space:normal;text-align:end;max-width:46%}
+.axb.spdax .axsum.srws svg{width:18px;height:18px}
+.axb.spdax .srwsp{display:flex;flex-direction:column;gap:2px;font-style:normal}
+.axb.spdax .srwsp>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.axb.spdax .srwsp b{font-size:13px;color:var(--ink)}
+.axb.spdax .srwside{flex-wrap:wrap;row-gap:8px}.axb.spdax .srwside em.srwsp{max-width:none;flex:1 1 100%;padding-top:8px;border-top:1.5px dashed color-mix(in srgb,#9a6ff0 30%,transparent)}
+.axb.spdax .axbt>span.srwsp{flex-direction:row;flex-wrap:wrap;gap:6px}
+.axb.spdax .axbt>span.srwsp>span{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,#9a6ff0 16%,var(--card));gap:6px}
