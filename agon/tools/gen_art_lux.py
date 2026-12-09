@@ -603,10 +603,9 @@ def greek_key(g, bo, bi, period):
 
 # =========================================================================================== slate (modern)
 def slate():
-    """the 2D page's modern slate board made a 3D slab, composed as an abstract: honed Welsh slate in two greys for the rings
-    (the even rings a paler slate), every cell edge a V-groove cut through to the pale stone, a groove round the field, a
-    brushed-brass hexagon let into the throne; across the whole slab planes of other finishes (a pale honed disc, a riven band,
-    a polished black quarter-disc) and brass lines (an open arc, a rule, a small sun); a pale chamfer at the edge. Drawn at 2048 px (the grooves stay
+    """the 2D page's modern slate board made a 3D slab: honed Welsh slate in two greys (the even rings a paler, finer-grained
+    slate), every cell edge a V-groove cut through to the pale stone, a double groove round the field, a brushed-brass hexagon
+    let into the throne, a brass hairline round the field and a pale chamfer at the edge. Drawn at 2048 px (the grooves stay
     sharp); returns maps at 2048."""
     S = 2; NS = N * S; sh = (NS, NS)
     seed(404)
@@ -633,39 +632,15 @@ def slate():
     dark = mix(C('#1e2125'), C('#363b40'), np.clip(.45 + .14 * mott + .05 * lam + .06 * grain, 0, 1))
     pale = mix(C('#3d444b'), C('#59626b'), np.clip(.45 + .12 * mott + .04 * lam + .05 * grain, 0, 1))
     lightr = inside & (ring % 2 == 0) & (ring > 0)
-    # an abstract composition over the whole slab (2026-12-10: "more abstract"): planes of slate in other finishes — a great
-    # pale honed disc, a riven band crossing the slab, a polished black quarter-disc in a corner — and brass: an open arc round
-    # the disc, a straight rule and a small solid sun. In the field the planes only shade the cells (the rings stay readable)
-    def sm(d, w=1.0): return np.clip(.5 + d / w, 0, 1)          # 1 inside (d > 0), antialiased
-    disc_c, disc_r = (N * .30, N * .32), N * .33
-    rd = np.hypot(xx - disc_c[0], yy - disc_c[1])
-    disc = sm(disc_r - rd)
-    ang = math.radians(-28); nx_, ny_ = math.sin(ang), math.cos(ang)
-    band_d = (xx - N * .5) * nx_ + (yy - N * .74) * ny_                # signed distance across the band
-    band = sm(N * .085 - np.abs(band_d))
-    qd = np.hypot(xx - N, yy - N); quart = sm(N * .2 - qd)
-    riven = noise(sh, 0, 1, aniso=(1.2, 40)) * .7 + noise(sh, 3, 1) * .3
-    pale_plane = mix(C('#4a525a'), C('#67707a'), np.clip(.5 + .12 * mott + .05 * grain, 0, 1))
-    riven_plane = mix(C('#15181b'), C('#3a4046'), np.clip(.5 + .3 * riven, 0, 1))
-    black_plane = mix(C('#0b0c0e'), C('#1b1d21'), np.clip(.5 + .2 * mott, 0, 1))
-    ground = dark.copy()
-    ground = mix(ground, pale_plane, disc)
-    ground = mix(ground, riven_plane, band * (1 - disc * .0))
-    ground = mix(ground, black_plane, quart)
-    out_f = (~inside).astype(float)
-    alb = mix(np.where(lightr[..., None], pale, dark), ground, out_f)
-    # in the field: the planes shade the cells (pale disc lifts, riven band darkens and roughens, black corner deepens)
-    shade = 1 + (.16 * disc - .14 * band - .12 * quart) * (1 - out_f)
-    alb = alb * shade[..., None]
-    alb = alb + riven[..., None] * 10 * band[..., None] * (1 - out_f)[..., None]
+    alb = np.where(lightr[..., None], pale, dark)
     spark = smooth(3.2, 3.6, noise(sh, .8, 1))
     alb = alb + spark[..., None] * 26
     # V-grooves: a pale floor, darker shoulders
     def vgroove(d, w):
         return np.clip(1 - np.abs(d) / w, 0, 1)
     gv = vgroove(edge, 1.35) * inside
-    out1 = vgroove(fout - 8, 1.2) * (~inside)
-    gall = np.clip(gv + out1, 0, 1)
+    out1 = vgroove(fout - 8, 1.2) * (~inside); out2 = vgroove(fout - 14, 1.2) * (~inside)
+    gall = np.clip(gv + out1 + out2, 0, 1)
     floor = gall ** 1.6
     alb = mix(alb, C('#11141a'), np.clip(gall - floor, 0, 1) * .45)
     alb = mix(alb, mix(C('#9aa1a7'), C('#c3c8cc'), np.clip(.5 + .3 * grain, 0, 1)), floor * .9)
@@ -677,23 +652,17 @@ def slate():
     alb = mix(alb, brass, b_in)
     bgr = vgroove(edge - 15.0, 1.0) * th
     alb = mix(alb, C('#9aa1a7'), bgr * .8)
-    # brass: an open arc round the disc (a gap where it meets the band), a rule from the top edge down to the band, a small sun
-    arc_a = np.arctan2(yy - disc_c[1], xx - disc_c[0])
-    arc = np.clip(1 - np.abs(rd - N * .375) / 1.1, 0, 1) * ((arc_a < .35) | (arc_a > 1.75))
-    rule_x = N * .78
-    rule = np.clip(1 - np.abs(xx - rule_x) / .9, 0, 1) * (band_d < -N * .085) * (yy > 14)
-    sun = sm(N * .042 - np.hypot(xx - N * .87, yy - N * .16))
-    hl = np.clip((arc + rule) * out_f, 0, 1)
-    hl = np.maximum(hl, sun * out_f)
+    # a brass hairline round the board, inside the chamfer
+    hl = np.clip(1 - np.abs(dsq - 24) / 1.0, 0, 1)
     alb = mix(alb, brass, hl)
     # the chamfer: cut slate reads paler
     ch = smooth(11, 3, dsq)
     alb = mix(alb, C('#5d646a') * (1 + .06 * grain)[..., None], ch * .65)
     metal = np.clip(b_in + hl, 0, 1)
-    rough = .55 + .08 * mott - .12 * spark - .2 * quart - .1 * disc + .1 * band
+    rough = .55 + .08 * mott - .12 * spark
     rough = rough * (1 - metal) + (.28 + .06 * brush) * metal
     rough = rough * (1 - floor) + .7 * floor
-    h = -gall * 1.2 + grain * .04 + mott * .04 + b_in * .1 - bgr * .6 - hl * .2 + riven * .5 * band - .3 * (disc - quart)
+    h = -gall * 1.2 + grain * .04 + mott * .04 + b_in * .1 - bgr * .6 - hl * .2
     alb = alb * (1 - .2 * np.clip(1 - dsq / 3, 0, 1))[..., None]
     return alb, h, np.clip(rough, .1, .95), metal
 
