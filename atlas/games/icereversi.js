@@ -13,20 +13,20 @@
   'use strict';
   // the board picker's lines (2026-12-09): how each board's ice slides (engine ICES: std · slick · lively · felt)
   const PICK = {
-    ja: { sub: '盤ごとに、氷の滑り方がちがうよ', std: '標準の氷。いちばん素直な滑り', slick: 'よく滑る。軽く引くだけで遠くまで、力加減がシビア', lively: '硬い氷。当てた石がよく飛び、水に落ちやすい', felt: '止まりやすい。強めに引き、盤の石は押し出しにくい' },
-    en: { sub: 'Each board’s ice slides its own way', std: 'Standard ice: the most even glide', slick: 'Slippery: a light pull goes far, so judge it finely', lively: 'Hard ice: a struck disc flies and drops into the water', felt: 'Grippy: pull harder; discs on the board hold their ground' },
-    zh: { sub: '每个棋盘的冰面滑法都不一样', std: '标准冰面，滑行最平稳', slick: '很滑：轻轻一拉就滑很远，力度要拿捏', lively: '硬冰：被撞的子飞得远，容易落水', felt: '容易停：要用力拉，盘上的子不易被推走' },
-    'zh-TW': { sub: '每個棋盤的冰面滑法都不一樣', std: '標準冰面，滑行最平穩', slick: '很滑：輕輕一拉就滑很遠，力道要拿捏', lively: '硬冰：被撞的子飛得遠，容易落水', felt: '容易停：要用力拉，盤上的子不易被推走' },
-    ko: { sub: '보드마다 얼음이 미끄러지는 방식이 달라요', std: '표준 얼음. 가장 고르게 미끄러짐', slick: '잘 미끄러짐. 살짝 당겨도 멀리 가니 힘 조절이 섬세', lively: '단단한 얼음. 맞은 돌이 멀리 날아가 물에 빠지기 쉬움', felt: '잘 멈춤. 세게 당겨야 하고, 판 위의 돌은 잘 안 밀림' },
-    es: { sub: 'El hielo de cada tablero desliza a su manera', std: 'Hielo estándar: el deslizamiento más parejo', slick: 'Resbaladizo: un tirón suave llega lejos, hay que medir bien', lively: 'Hielo duro: la ficha golpeada vuela y cae al agua', felt: 'Agarra: tira más fuerte; las fichas del tablero resisten' },
-    fr: { sub: 'La glace de chaque plateau glisse à sa façon', std: 'Glace standard : la glisse la plus régulière', slick: 'Glissante : une petite traction va loin, à doser finement', lively: 'Glace dure : le pion frappé vole et tombe à l’eau', felt: 'Accrocheuse : tire plus fort ; les pions en place résistent' },
-    pt: { sub: 'O gelo de cada tabuleiro desliza de um jeito', std: 'Gelo padrão: o deslize mais uniforme', slick: 'Escorregadio: um puxão leve vai longe, dose com cuidado', lively: 'Gelo duro: a peça atingida voa e cai na água', felt: 'Aderente: puxe mais forte; as peças no tabuleiro resistem' },
-    de: { sub: 'Auf jedem Brett gleitet das Eis anders', std: 'Normales Eis: das gleichmäßigste Gleiten', slick: 'Glatt: schon leichtes Ziehen trägt weit, fein dosieren', lively: 'Hartes Eis: getroffene Steine fliegen und fallen ins Wasser', felt: 'Griffig: kräftiger ziehen; Steine auf dem Brett halten stand' },
-    ru: { sub: 'На каждом поле лёд скользит по-своему', std: 'Обычный лёд: самое ровное скольжение', slick: 'Скользкий: даже лёгкий рывок уносит далеко, точнее с силой', lively: 'Твёрдый лёд: сбитая шашка летит и падает в воду', felt: 'Цепкий: тяните сильнее; шашки на поле держатся' },
-    tr: { sub: 'Her tahtanın buzu farklı kayar', std: 'Standart buz: en dengeli kayış', slick: 'Kaygan: hafif çekiş bile uzağa gider, gücü iyi ayarla', lively: 'Sert buz: vurulan taş uçar ve suya düşer', felt: 'Tutucu: daha sert çek; tahtadaki taşlar zor itilir' },
-    id: { sub: 'Es di tiap papan meluncur dengan caranya sendiri', std: 'Es standar: luncuran paling rata', slick: 'Licin: tarikan ringan pun jauh, atur tenaga dengan cermat', lively: 'Es keras: keping yang ditabrak terlempar dan jatuh ke air', felt: 'Mencengkeram: tarik lebih kuat; keping di papan sulit terdorong' },
-    hi: { sub: 'हर बोर्ड की बर्फ़ अलग तरह से फिसलती है', std: 'सामान्य बर्फ़: सबसे एकसार फिसलन', slick: 'फिसलन भरी: हल्का खींचना भी दूर तक, ज़ोर ध्यान से', lively: 'सख़्त बर्फ़: टकराई गोटी उड़कर पानी में गिरती है', felt: 'पकड़ वाली: ज़्यादा ज़ोर से खींचो; बोर्ड की गोटियाँ टिकी रहती हैं' },
-    ar: { sub: 'جليد كل لوحة ينزلق بطريقته', std: 'جليد عادي: أكثر انزلاق انتظامًا', slick: 'زلق: سحبة خفيفة تذهب بعيدًا، فقدّر القوة بدقة', lively: 'جليد صلب: القطعة المضروبة تطير وتسقط في الماء', felt: 'متماسك: اسحب أقوى؛ القطع على اللوحة تصمد' },
+    ja: { sub: '盤ごとに、氷の滑り方がちがうよ', std: '標準の氷。いちばん素直な滑り', slick: 'よく滑る。軽く引くだけで遠くまで、力加減がシビア', lively: '硬い氷。当てた石がよく飛び、水に落ちやすい', felt: '止まりやすい。強めに引き、盤の石は押し出しにくい', firm: '踏ん張る氷。よく滑るが、盤の石は押し出しにくい', bowl: 'すり鉢状。遅くなった石が中央へ寄っていく' },
+    en: { sub: 'Each board’s ice slides its own way', std: 'Standard ice: the most even glide', slick: 'Slippery: a light pull goes far, so judge it finely', lively: 'Hard ice: a struck disc flies and drops into the water', felt: 'Grippy: pull harder; discs on the board hold their ground', firm: 'Firm ice: discs glide far, but the ones on the board dig in', bowl: 'A bowl: slowing discs curl in towards the middle' },
+    zh: { sub: '每个棋盘的冰面滑法都不一样', std: '标准冰面，滑行最平稳', slick: '很滑：轻轻一拉就滑很远，力度要拿捏', lively: '硬冰：被撞的子飞得远，容易落水', felt: '容易停：要用力拉，盘上的子不易被推走', firm: '稳固的冰：弹出的子滑得远，盘上的子不易被推走', bowl: '碗状：减速的子会向中央滑去' },
+    'zh-TW': { sub: '每個棋盤的冰面滑法都不一樣', std: '標準冰面，滑行最平穩', slick: '很滑：輕輕一拉就滑很遠，力道要拿捏', lively: '硬冰：被撞的子飛得遠，容易落水', felt: '容易停：要用力拉，盤上的子不易被推走', firm: '穩固的冰：彈出的子滑得遠，盤上的子不易被推走', bowl: '碗狀：減速的子會向中央滑去' },
+    ko: { sub: '보드마다 얼음이 미끄러지는 방식이 달라요', std: '표준 얼음. 가장 고르게 미끄러짐', slick: '잘 미끄러짐. 살짝 당겨도 멀리 가니 힘 조절이 섬세', lively: '단단한 얼음. 맞은 돌이 멀리 날아가 물에 빠지기 쉬움', felt: '잘 멈춤. 세게 당겨야 하고, 판 위의 돌은 잘 안 밀림', firm: '버티는 얼음. 잘 미끄러지지만 판 위의 돌은 잘 안 밀림', bowl: '절구 모양. 느려진 돌이 가운데로 휘어 들어감' },
+    es: { sub: 'El hielo de cada tablero desliza a su manera', std: 'Hielo estándar: el deslizamiento más parejo', slick: 'Resbaladizo: un tirón suave llega lejos, hay que medir bien', lively: 'Hielo duro: la ficha golpeada vuela y cae al agua', felt: 'Agarra: tira más fuerte; las fichas del tablero resisten', firm: 'Hielo firme: la ficha llega lejos, pero las del tablero resisten', bowl: 'Un cuenco: las fichas lentas se curvan hacia el centro' },
+    fr: { sub: 'La glace de chaque plateau glisse à sa façon', std: 'Glace standard : la glisse la plus régulière', slick: 'Glissante : une petite traction va loin, à doser finement', lively: 'Glace dure : le pion frappé vole et tombe à l’eau', felt: 'Accrocheuse : tire plus fort ; les pions en place résistent', firm: 'Glace ferme : le pion file loin, mais ceux en place résistent', bowl: 'Une cuvette : les pions qui ralentissent filent vers le centre' },
+    pt: { sub: 'O gelo de cada tabuleiro desliza de um jeito', std: 'Gelo padrão: o deslize mais uniforme', slick: 'Escorregadio: um puxão leve vai longe, dose com cuidado', lively: 'Gelo duro: a peça atingida voa e cai na água', felt: 'Aderente: puxe mais forte; as peças no tabuleiro resistem', firm: 'Gelo firme: a peça vai longe, mas as do tabuleiro resistem', bowl: 'Uma tigela: peças lentas se curvam para o centro' },
+    de: { sub: 'Auf jedem Brett gleitet das Eis anders', std: 'Normales Eis: das gleichmäßigste Gleiten', slick: 'Glatt: schon leichtes Ziehen trägt weit, fein dosieren', lively: 'Hartes Eis: getroffene Steine fliegen und fallen ins Wasser', felt: 'Griffig: kräftiger ziehen; Steine auf dem Brett halten stand', firm: 'Festes Eis: weit gleiten, doch Steine auf dem Brett halten stand', bowl: 'Eine Mulde: langsame Steine biegen zur Mitte ab' },
+    ru: { sub: 'На каждом поле лёд скользит по-своему', std: 'Обычный лёд: самое ровное скольжение', slick: 'Скользкий: даже лёгкий рывок уносит далеко, точнее с силой', lively: 'Твёрдый лёд: сбитая шашка летит и падает в воду', felt: 'Цепкий: тяните сильнее; шашки на поле держатся', firm: 'Плотный лёд: шашка катится далеко, но стоящие держатся', bowl: 'Чаша: замедляясь, шашки скатываются к центру' },
+    tr: { sub: 'Her tahtanın buzu farklı kayar', std: 'Standart buz: en dengeli kayış', slick: 'Kaygan: hafif çekiş bile uzağa gider, gücü iyi ayarla', lively: 'Sert buz: vurulan taş uçar ve suya düşer', felt: 'Tutucu: daha sert çek; tahtadaki taşlar zor itilir', firm: 'Sağlam buz: taş uzağa kayar, tahtadakiler zor itilir', bowl: 'Çanak: yavaşlayan taşlar ortaya kıvrılır' },
+    id: { sub: 'Es di tiap papan meluncur dengan caranya sendiri', std: 'Es standar: luncuran paling rata', slick: 'Licin: tarikan ringan pun jauh, atur tenaga dengan cermat', lively: 'Es keras: keping yang ditabrak terlempar dan jatuh ke air', felt: 'Mencengkeram: tarik lebih kuat; keping di papan sulit terdorong', firm: 'Es kokoh: keping meluncur jauh, tapi yang di papan bertahan', bowl: 'Cekung: keping yang melambat berbelok ke tengah' },
+    hi: { sub: 'हर बोर्ड की बर्फ़ अलग तरह से फिसलती है', std: 'सामान्य बर्फ़: सबसे एकसार फिसलन', slick: 'फिसलन भरी: हल्का खींचना भी दूर तक, ज़ोर ध्यान से', lively: 'सख़्त बर्फ़: टकराई गोटी उड़कर पानी में गिरती है', felt: 'पकड़ वाली: ज़्यादा ज़ोर से खींचो; बोर्ड की गोटियाँ टिकी रहती हैं', firm: 'मज़बूत बर्फ़: गोटी दूर तक फिसलती है, पर बोर्ड वाली गोटियाँ टिकी रहती हैं', bowl: 'कटोरी जैसी: धीमी होती गोटियाँ बीच की ओर मुड़ती हैं' },
+    ar: { sub: 'جليد كل لوحة ينزلق بطريقته', std: 'جليد عادي: أكثر انزلاق انتظامًا', slick: 'زلق: سحبة خفيفة تذهب بعيدًا، فقدّر القوة بدقة', lively: 'جليد صلب: القطعة المضروبة تطير وتسقط في الماء', felt: 'متماسك: اسحب أقوى؛ القطع على اللوحة تصمد', firm: 'جليد متماسك: القطعة تنزلق بعيدًا، لكن قطع اللوحة تصمد', bowl: 'وعاء: القطع البطيئة تنعطف نحو الوسط' },
   };
   const TXT = {
     ja: { ev0: '標準', ev1: '氷河の壁', ev2: 'PRO', t1: '押して、逆へ引く', t2: '離すと滑り出す', t3: '止まって挟めば裏返る', none: 'なし', how: 'はじき方', s1: '盤のふちの近くを押して、飛ばしたい向きと逆へ引っぱる', s2: '離すと、うしろのふちから石が滑り出す（長く引くほど強い）', s3: '止まったマスで相手の石を挟めば裏返る。水に落ちた石は消える', ok: 'はじめる', never: '次から表示しない', note: 'くわしいルールは「{r}」で', skip: 'タップで早送り', hint: 'おすすめ：この向きで、強さ {p}% くらい', pts: '{n}点', flick: '{n}手目' },
@@ -379,7 +379,7 @@
       + '.hud .irc .sk{column-gap:5px;row-gap:5px;padding-left:14px;border-left-width:2px}.hud .irc .sk svg{width:28px;height:28px}.hud .irc .sk b{font-size:27px}.hud .irc .gb{width:72px;height:8px;border-radius:4px}'
       + '.hud .irm{padding:0 12px;max-width:30vw}.hud .irm .fl b{font-size:27px}.hud .irm .fl small{font-size:19px}.hud .irm .ru{font-size:16px}.hud .irm .ln{font-size:18px;margin-top:4px}'
       + '.irtoast{top:calc(112px + var(--sat,env(safe-area-inset-top)));font-size:20px;padding:14px 28px;max-width:min(80vw,720px)}}'
-      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}';
+      + '.irflip{position:fixed;right:calc(12px + var(--sar,env(safe-area-inset-right)));bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)));z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1d2133;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.irflip svg{width:24px;height:24px}.irflip.irview{bottom:calc(150px + var(--sab,env(safe-area-inset-bottom)))}@media (max-width:600px){.irflip,.irflip.irview{bottom:calc(92px + var(--sab,env(safe-area-inset-bottom)))}}';
     document.head.appendChild(css);
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const HK = 'atlas-icereversi-howto';
@@ -524,7 +524,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=18'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=19'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null };
       return new Promise(res => {
@@ -1058,6 +1058,15 @@
       if (!hand) newHand(G.turn); setColour(hand, G.turn); const [sx, sy] = E.startOf(g, rules); put(hand, sx, sy, hAt(sx, sy)); hand.visible = true;
     }
     function showPow(e, A) { if (!A) { powEl.hidden = true; return; } powEl.hidden = false; powEl.textContent = it('pr.power') + ' ' + Math.round(A.p * 100) + '%'; powEl.style.left = e.clientX + 'px'; powEl.style.top = e.clientY + 'px'; }
+    // where a press takes the disc in hand: on the water round the board (BAND) and — for a finger — its outer cells (EDGE_IN)
+    function rimOf(x, y, touch) {
+      let rim = rimAt(x, y);
+      if (!rim && touch) { const o = [-y, x - N, y - N, -x], s = o.indexOf(Math.max(...o)); if (o[s] > -EDGE_IN) rim = { s, t: s === 0 || s === 2 ? x : y, out: 0 }; }
+      return rim && rim.out <= BAND ? rim : null;
+    }
+    // (2026-12-09 ユーザー「スマホ：引っ張らない部分をスライドで上下左右にも移動できるように」) a finger that slides anywhere the flick
+    // would not start moves the view (Table3D's pan): off the rim, or while it is not your turn to flick
+    T3.panGate = e => { if (stopped || e.pointerType === 'mouse') return false; if (!canAim() || phase !== 'place') return true; const c = toCell(e); return !c || !rimOf(c[0], c[1], true); };
     function down(e) {
       if (e.pointerType !== 'mouse' && (fingers > 1 || drag)) { if (drag) cancel({ pointerId: drag.id }); return; }   // (a pinch)
       if (phase === 'anim' && !stopped) { speedUp = 3; return; }
@@ -1068,10 +1077,8 @@
       // (2026-12-09 ユーザー「スマホ：盤の周辺部以外にも反応があるようで、ピンチインしたりする時に石が出てきたりしてバグっぽい…外周部近くで
       // 引っ張った時以外は打つアクションが出ないように」): a touch flicks only from near the rim — on the water round the board or on
       // its outer cells (EDGE_IN) — and a second finger (a pinch) drops the flick; elsewhere the touch is the camera's
-      const touch = e.pointerType !== 'mouse';
-      let rim = rimAt(x, y);
-      if (!rim && touch) { const o = [-y, x - N, y - N, -x], s = o.indexOf(Math.max(...o)); if (o[s] > -EDGE_IN) rim = { s, t: s === 0 || s === 2 ? x : y, out: 0 }; }
-      if (rim && rim.out <= BAND) { setGhost({ s: rim.s, t: clampT(rim.t) }); mode = 'slide'; }
+      const touch = e.pointerType !== 'mouse', rim = rimOf(x, y, touch);
+      if (rim) { setGhost({ s: rim.s, t: clampT(rim.t) }); mode = 'slide'; }
       else if (touch) return;
       else { mode = 'free'; anchor = [x, y]; setGhost(null); }
       e.preventDefault(); e.stopPropagation();
@@ -1180,7 +1187,7 @@
       };
       if (window.AtlasLookBar) window.AtlasLookBar('icereversi|bd|' + v, build); else build();
     }
-    const BDL = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.list : ['rink', 'lake', 'glacier', 'frost'];
+    const BDL = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.list : ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater'];
     const pick = () => {
       if (stopped) return;
       // レート戦: the board is drawn at random — no picker (2026-12-09 user 「レート戦の盤選択はランダムに」)
@@ -1210,7 +1217,10 @@
     else if (howtoOn() && !pvp) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
-    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 70 } : null;
+    // phones: the game has no bottom bar (no resign button there), so the talk sits right at the bottom edge, above the home indicator
+    // (2026-12-09 ユーザー「スマホ版の喋り演出と上から見るスイッチボタンの位置を下げて良いかも（投了ボタンなどが無いので」)
+    const sabPx = () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:var(--sab,env(safe-area-inset-bottom))'; document.body.appendChild(d); const h = d.offsetHeight || 0; d.remove(); return h; };
+    const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 2 + sabPx() } : null;
     if (!pvp && !online) window.__npcPlace = npcPlace;
     const api = {
       human: 0, noBar: true, noUndo: true, noHint: true, noResign: true, inset: () => !pvp && !online ? (innerWidth >= 820 ? 76 : 96) : 0,
@@ -1241,7 +1251,7 @@
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
         css.remove(); powEl.remove(); snowOff(); if (windEl) windEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
-        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
+        cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null); T3.panGate = null;
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
       _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
@@ -1276,5 +1286,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })], ['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })]] : [['f2', '2+5'], ['f1', '1+3']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, olKind: l => evx(l, 'olK'), sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
+  window.Atlas3D.icereversi = { online: { lens: l => (window.Online3D ? [['f1', Online3D.tr(l, 'fis', { m: 1, i: 3 })], ['f2', Online3D.tr(l, 'fis', { m: 2, i: 5 })]] : [['f1', '1+3'], ['f2', '2+5']]) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], clock: 'ir', kindFirst: true, sizes: SIZES, size0: 0, rtKinds: true, olKind: l => evx(l, 'olK'), sizeLabel, sizeName, optInfo, kindArt, levelInfo, start, TXT };
 })();
