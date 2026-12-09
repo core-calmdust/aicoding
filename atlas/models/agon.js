@@ -64,7 +64,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=3`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=4`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
