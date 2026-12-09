@@ -160,7 +160,7 @@ addEventListener('resize', moveTabs);
 // (only a press on the spot where ‹ was: a quick, deliberate tap elsewhere on the list still opens its stage — back.js taps right away)
 let leftPlayT = 0, leftPlayR = null;
 const fromPlayJust = ev => { if (performance.now() - leftPlayT >= 400 || !leftPlayR || !ev) return false; const r = leftPlayR, m = 6; return ev.clientX >= r.left - m && ev.clientX <= r.right + m && ev.clientY >= r.top - m && ev.clientY <= r.bottom + m; };
-function show(id) { if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); requestAnimationFrame(() => { const t = document.querySelector('#home .top'); if (t && t.offsetHeight) document.body.style.setProperty('--topH', t.offsetHeight + 'px'); }); if (STAGES) renderSG(); if (id === 'home' && homeStale && STAGES) { homeStale = false; renderHome(); } window.scrollTo(0, 0); }
+function show(id) { if (window.ShareCard && ShareCard.isOpen) ShareCard.close(); if (document.body.dataset.screen === 'play' && id !== 'play') { leftPlayT = performance.now(); const b = document.getElementById('pBack'); leftPlayR = b ? b.getBoundingClientRect() : null; } showN++; cancelAuto(); if (id !== 'play') { const ov = document.getElementById('clearOv'), lx = document.getElementById('lvx'); if (ov && !ov.hidden) closeClear(); if (lx && !lx.hidden) { lvxT.forEach(clearTimeout); lvxT = []; lx.classList.remove('on', 'out', 'ff'); lx.hidden = true; lx.innerHTML = ''; } } moveTabs(); navNote(id); $$('.screen').forEach(e => { const on = e.id === id; if (on && e.hidden) { e.classList.remove('enter'); void e.offsetWidth; e.classList.add('enter'); } e.hidden = !on; }); document.body.dataset.screen = id; if (id !== 'play') stopTimer(); requestAnimationFrame(() => { const t = document.querySelector('#home .top'); if (t && t.offsetHeight) document.body.style.setProperty('--topH', t.offsetHeight + 'px'); }); if (STAGES) renderSG(); if (id === 'home' && homeStale && STAGES) { homeStale = false; renderHome(); } if (id === 'home') fitSub(); window.scrollTo(0, 0); }
 // the page's colours follow the skin worn (2026-12-02 ユーザー「ボタンカラーなどはスキンで変わるように（デフォは今のリーフでもいいけど）」):
 // the bars, the buttons and the soft fills take the hue of the skin's page colour (light skins: the leaf page; dark skins: the night
 // page); no skin, or a skin with almost no colour, keeps the leaf colours. The theme is no longer chosen in the settings.
@@ -212,8 +212,18 @@ function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-title]').forEach(e => { e.title = t(e.dataset.i18nTitle); e.setAttribute('aria-label', t(e.dataset.i18nTitle)); });
-  document.title = t('title');
+  document.title = t('title') + ' — ' + t('sub');
+  fitSub();
 }
+// the subtitle beside the name: shown only while it clears the icons (long words in es/fr/pt/ru would run under them)
+function fitSub() {
+  const lg = $('#logo'), s = lg && lg.querySelector('.lgsub'), ic = $('#home .icons'); if (!s || !ic) return;
+  if (!lg.getClientRects().length || !ic.getBoundingClientRect().width) return;   // home not on screen: measured when it is
+  lg.classList.remove('nosub'); const a = s.getBoundingClientRect(), b = ic.getBoundingClientRect(); if (!a.width) return;
+  if (LANG === 'ar' ? a.left < b.right + 10 : a.right > b.left - 10) lg.classList.add('nosub');
+}
+addEventListener('resize', () => { clearTimeout(fitSub.t); fitSub.t = setTimeout(fitSub, 60); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSub);
 
 // ---------------------------------------------------------------- home
 let curTab = null;
