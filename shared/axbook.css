@@ -143,6 +143,8 @@ body[data-theme=night] .axb .zkcell.sil .chimg{filter:brightness(0) invert(1) op
 }
 /* phones: the same parts stacked; the kinds as a row of tiles */
 @media (max-width:899.98px){
+  :is(.modal,.axbox).axb .axside{display:flex;flex-direction:column;gap:12px}
+  :is(.modal,.axbox).axb .axhd+.axtabs{margin-top:2px}
   .mw>:is(.modal,.axbox).axb{width:min(640px,100%);padding:16px 14px 18px}
   :is(.modal,.axbox).axb .axhd{padding-inline-end:40px}
   :is(.modal,.axbox).axb .axav{width:52px;height:52px;border-radius:16px}
