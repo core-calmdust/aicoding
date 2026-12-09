@@ -5,7 +5,7 @@
                              (polished ice glossy, scratches and snow matte), B unused
 Same looks as the 2D slabs (tools/gen_art.py, whose helpers it uses), drawn at 2.4 × the detail: the 2D slab's field was
 only 848 px, stretched over the 3D board it looked soft.
-python3 tools/gen_3d.py [rink] [lake] [glacier] [frost]"""
+python3 tools/gen_3d.py [rink] [lake] [glacier] [frost] [cave] [crater]"""
 import os, sys, math, numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
@@ -416,6 +416,144 @@ def frost():
     save(col, 'ice3d-frost.webp'); save_rb(relief, rough, 'ice3d-frost-rb.webp')
 
 
+def scallops(rng, size, warp):
+    """the scalloped face of cave ice (meltwater eddies scoop the ice into shallow dishes with sharp rims): a Voronoi of dishes
+    ~size px, its edges bent a little. → (dish depth 0 (rim) .. 1 (the dish's middle), rim mask)"""
+    from scipy.ndimage import distance_transform_edt
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    k = int((N / size) ** 2); seeds = np.zeros((N, N), bool)
+    seeds[rng.integers(0, N, k), rng.integers(0, N, k)] = True
+    wx = (x + noise(rng, (N, N), 26 * SC) * warp).clip(0, N - 1).astype(int); wy = (y + noise(rng, (N, N), 26 * SC) * warp).clip(0, N - 1).astype(int)
+    _, (iy, ix) = distance_transform_edt(~seeds, return_indices=True)
+    lab = (iy * N + ix)[wy, wx]
+    edge = (lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1)) | (lab != np.roll(lab, -1, 0)) | (lab != np.roll(lab, -1, 1))
+    de = distance_transform_edt(~edge)
+    depth = np.clip(de / (size * 0.45), 0, 1)
+    depth = 1 - (1 - depth) ** 2.2          # steep at the rim, flat in the middle: a dish
+    return depth, gaussian_filter(edge.astype(float), 0.6)
+
+
+def cave():
+    """(2026-12-09 ユーザー「カーリングの盤を追加で2種」) 氷の洞窟: the floor of a blue ice cave — dense sapphire ice that the light
+    comes through, its face scalloped by old meltwater into shallow dishes with sharp pale rims (the scallops of a glacier cave's
+    walls); deep in it pale veins of trapped light and a few big clear bubbles. Crisp at the scale of a few pixels (no blur):
+    the dishes' rims catch the light, their hollows go deep blue. The water under it shows through the darkest ice
+    (models/icereversi.js clearIce, UW.cave)."""
+    rng = np.random.default_rng(171)
+    d1, e1 = scallops(rng, 118 * SC / 2.4, 9 * SC)
+    d2, e2 = scallops(rng, 44 * SC / 2.4, 4 * SC)
+    tone = fbm(rng, N, [260 * SC, 70 * SC], [0.7, 0.3])
+    dish = 0.75 * d1 + 0.25 * d2
+    t = np.clip(0.42 + 0.38 * dish + 0.12 * tone, 0, 1)[..., None]
+    col = C('#7fc4ee') * (1 - t) + C('#0b3f86') * t
+    col = col * (1 + 0.06 * noise(rng, (N, N), 1.2 * SC)[..., None])
+    # the rims: thin bright edges where the ice is thinnest (only here and there sharp: a scallop's rim is a soft crest)
+    rim = gaussian_filter(np.clip(1 - d1, 0, 1) ** 5, 1.2 * SC) * 0.6 + gaussian_filter(np.clip(1 - d2, 0, 1) ** 6, 0.8 * SC) * 0.2
+    col = col + (C('#cfeaff') - col) * np.clip(rim * (0.35 + 0.65 * np.clip(noise(rng, (N, N), 30 * SC) * .6 + .4, 0, 1)), 0, .45)[..., None]
+    # veins of light deep in the ice: long soft bands, brighter cores
+    vein = np.zeros((N, N))
+    polys = []
+    for _ in range(9):
+        x0, y0, a = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(0, math.pi); pts = []
+        for k in range(60):
+            a += rng.normal(0, 0.06); x0 += math.cos(a) * 14 * SC; y0 += math.sin(a) * 14 * SC; pts.append((x0, y0))
+        polys.append((pts, rng.uniform(2, 5) * SC))
+    vm = poly_mask(N, polys, 2, 0.8)
+    vein = gaussian_filter(vm, 9 * SC) * 1.6 + gaussian_filter(vm, 1.5 * SC) * 0.5
+    col = col + (C('#bfe9ff') - col) * np.clip(vein * 0.55, 0, .5)[..., None]
+    bf, bg = bubbles(rng, 260, 0.5, 2.2)
+    col = col + (C('#e6f7ff') - col) * np.clip(0.4 * bf + 0.9 * bg, 0, 1)[..., None]
+    g = grid(1.8, 0.55); gs = grid(4.6, 1.8)
+    col = col * (1 - 0.18 * gs[..., None])
+    col = col + (C('#e8f7ff') - col) * (0.72 * g)[..., None]
+    st = stars(0.06); col = col + (C('#e8f7ff') - col) * (0.85 * st)[..., None]
+    dust = frost_dust(rng, 0.3)
+    col = col + (255 - col) * np.clip(0.45 * dust, 0, .7)[..., None]
+    relief = -dish * 0.9 - 0.3 * d2 - g * 0.8 + dust * 0.3
+    col = depth_shade(gaussian_filter(relief, 1.5 * SC), col, 9.0)
+    col = col + 0.55 * (col - gaussian_filter(col, (1.5, 1.5, 0)))
+    rough = 0.05 + 0.08 * (1 - d1) + 0.3 * g + 0.55 * dust
+    save(col, 'ice3d-cave.webp'); save_rb(relief, rough, 'ice3d-cave-rb.webp')
+
+
+def frost_flowers(rng, n):
+    """frost flowers: rosettes of feathery ice crystals that grow on new black ice on a still, cold night — each a cluster of
+    fine spikes from a middle, a few side-feathers on every spike. → mask"""
+    polys = []
+    dens = np.clip(fbm(rng, N, [300 * SC, 90 * SC], [0.7, 0.3]) * 0.8 + 0.25, 0, 1)
+    for _ in range(n):
+        while True:
+            cx, cy = rng.uniform(0, N), rng.uniform(0, N)
+            if rng.uniform() < dens[int(cy), int(cx)] ** 2: break
+        size = rng.uniform(3, 11) * SC * (1.6 if rng.uniform() < .12 else 1)
+        for k in range(rng.integers(5, 12)):
+            a = rng.uniform(0, 2 * math.pi); L_ = size * rng.uniform(.5, 1.1)
+            ex, ey = cx + math.cos(a) * L_, cy + math.sin(a) * L_
+            polys.append(([(cx, cy), (ex, ey)], 0.55 * SC))
+            for j in range(1, 4):
+                t = j / 4; bx, by = cx + (ex - cx) * t, cy + (ey - cy) * t; bl = L_ * .3 * (1 - t)
+                for sg in (-1, 1):
+                    aa = a + sg * 0.75
+                    polys.append(([(bx, by), (bx + math.cos(aa) * bl, by + math.sin(aa) * bl)], 0.4 * SC))
+    return gaussian_filter(poly_mask(N, polys, 2, 0.5), 0.45)
+
+
+def crater():
+    """(2026-12-09 ユーザー「カーリングの盤を追加で2種」) オーロラの火口湖: black ice on a crater lake, in layers like the lake (the 3D
+    board looks into it: ice3d-crater-deep.webp at the bottom with parallax, the surface RGBA over it). The ice is new and
+    clear, almost black over the deep water: strings of gas bubbles rising from the crater's floor frozen in it (short chains
+    of beads, deep and soft), and on the surface frost flowers in drifts, a faint powder blown round in rings (the ice dips to
+    the middle: the snow settles in rings round it), the printed grid. The aurora is not painted: models/icereversi.js
+    reflects it in the ice, moving."""
+    rng = np.random.default_rng(181)
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    depth = fbm(rng, N, [240 * SC, 60 * SC], [0.7, 0.3])
+    r = np.hypot(x - N / 2, y - N / 2) / (N / 2)
+    base = C('#03070d') * (1 + 0.15 * depth[..., None]) + C('#0f2a3a') * np.clip(0.35 + 0.25 * depth - 0.25 * (1 - r), 0, 1)[..., None] * 0.7
+    # the bubble strings: chains of small beads, the beads shrinking up the chain, soft (deep)
+    bm = np.zeros((N, N))
+    for _ in range(160):
+        bx, by = rng.uniform(0, N), rng.uniform(0, N); a = rng.uniform(0, 2 * math.pi); rr0 = rng.uniform(1.5, 4.5) * SC; dep = rng.uniform(.3, 1)
+        for k in range(rng.integers(4, 14)):
+            rr = rr0 * (1 - k * .05); bx += math.cos(a) * rr * 2.4; by += math.sin(a) * rr * 2.4; a += rng.normal(0, .15)
+            x0, x1, y0, y1 = int(max(0, bx - rr - 3)), int(min(N, bx + rr + 4)), int(max(0, by - rr - 3)), int(min(N, by + rr + 4))
+            if x1 <= x0 or y1 <= y0 or rr <= 0: continue
+            d = np.hypot(x[y0:y1, x0:x1] - bx, y[y0:y1, x0:x1] - by) / rr
+            body = np.clip((1 - d) * 2.5, 0, 1) * (0.4 + 0.4 * np.clip(d, 0, 1)) * dep
+            bm[y0:y1, x0:x1] = np.maximum(bm[y0:y1, x0:x1], body)
+    deep = base + (C('#a8c8dc') - base) * np.clip(gaussian_filter(bm, 1.6) * 0.75, 0, .7)[..., None]
+    # the mid layer: a few bigger flat bubbles half way down, sharper
+    mid = np.clip(gaussian_filter(flecks(rng, 110), 0.7) * 0.55, 0, 1)
+    # the surface
+    g = grid(1.7, 0.5); gs = grid(4.0, 1.6); st = stars(0.06)
+    ff = frost_flowers(rng, 90)
+    ang = np.arctan2(y - N / 2, x - N / 2)
+    rings = np.zeros((N, N))
+    for rr, w in ((0.34, .05), (0.55, .06), (0.78, .07), (0.97, .05)):
+        wav = rr + 0.025 * np.sin(ang * 5 + rr * 9) + 0.015 * np.sin(ang * 11 + rr * 3) + 0.02 * noise(rng, (N, N), 40 * SC)
+        rings = np.maximum(rings, np.exp(-((r - wav) / w) ** 2))
+    powder = np.clip(rings * np.clip(fbm(rng, N, [10 * SC, 2.5 * SC], [0.6, 0.4]) * 0.7 + 0.2, 0, 1), 0, 1) * 0.16
+    dust = frost_dust(rng, 0.3)
+    a_ = np.zeros((N, N)); c_ = np.zeros((N, N, 3))
+    def lay(col, k):
+        nonlocal a_, c_
+        k = np.clip(k, 0, 1); c_ = c_ * (a_ * (1 - k))[..., None] + C(col) * k[..., None]; a_ = a_ * (1 - k) + k
+        c_ = np.where(a_[..., None] > 1e-6, c_ / np.maximum(a_, 1e-6)[..., None], 0)
+    lay('#9fb9cc', 0.25 * gs)
+    lay('#d8e8f2', powder)
+    lay('#e2eef6', 0.5 * gaussian_filter(ff, 0.8 * SC))
+    lay('#dcebf4', 0.8 * g)
+    lay('#dcebf4', 0.85 * st)
+    lay('#d6e8f0', 0.45 * dust)
+    surf = np.dstack([np.clip(c_, 0, 255), np.clip(a_ * 255, 0, 255)])
+    Image.fromarray(surf.astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'ice3d-crater.webp'), quality=92, method=6)
+    print('ice3d-crater.webp', os.path.getsize(os.path.join(OUT, 'ice3d-crater.webp')))
+    save(deep, 'ice3d-crater-deep.webp', 88)
+    relief = depth * 0.02 - g * 0.8 + ff * 0.5 + powder * 0.4 + dust * 0.3
+    rough = 0.03 + 0.35 * g + 0.6 * ff + 0.5 * powder + 0.6 * dust
+    save_rb(relief, rough, 'ice3d-crater-rb.webp', mid)
+
+
 if __name__ == '__main__':
-    todo = sys.argv[1:] or ['rink', 'lake', 'glacier', 'frost']
+    todo = sys.argv[1:] or ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater']
     for k in todo: globals()[k]()
