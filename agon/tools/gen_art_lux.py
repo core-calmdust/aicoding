@@ -9,8 +9,8 @@
                throne; round the field flat inlaid flowers as on the Florentine brooches (banded agate and white chalcedony
                petals, malachite and olive-jasper leaves, coral and turquoise), a dove on each long margin, the black ground laid
                in slabs, a running key of black marble in a giallo antico border
-    tunbridge  Tunbridge Wells, 1840s (Agon's own time and country) — rosewood with parquetry cells of English woods, holly and
-               ebony stringing, a tessellated mosaic border of roses and leaves (end-grain tesserae, every one 6 px square), a mosaic rose on the throne
+    slate      modern — the 2D page's slate board as a slab: honed slate in two greys, V-grooves cut to the pale stone, a double
+               groove round the field, a brushed-brass hexagon on the throne, a brass hairline, a pale chamfer (2048 px colour)
     boulle     Paris, Louis XIV — Boulle marquetry: red tortoiseshell and engraved brass cut together (brass fleurons in the shell
                cells, shell fleurons in the brass ones), pewter stringing, Bérain rinceaux and lambrequins, a brass sunburst throne
     guilloche  a court jeweller's work, c. 1900 — translucent enamel over engine-turned gold: royal blue and oyster-white rings,
@@ -20,7 +20,7 @@
     mosaic  holly and rosewood, a Tunbridge mosaic rose on the face, a mosaic crown on the queens
     boulle  White brass with a red-shell fleuron, Black red shell with a brass fleuron
     enamel  oyster-white and midnight-blue enamel over guilloché, gold bezel, seed pearls round the queens
-python3 agon/tools/gen_art_lux.py [pietra] [tunbridge] [boulle] [guilloche] [pieces] [sides] [preview <out.png>]"""
+python3 agon/tools/gen_art_lux.py [pietra] [slate] [boulle] [guilloche] [pieces] [sides] [preview <out.png>]"""
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -601,72 +601,73 @@ def greek_key(g, bo, bi, period):
     return cv.mask(fret, .3)
 
 
-# =========================================================================================== tunbridge
-def tunbridge():
-    seed(1840); g = grid(); yy, xx, dsq = g.yy, g.xx, g.dsq
-    rose, h_r = wood(SH, 7, C('#5a2618'), C('#3a160d'), C('#140704'), warp=20, fig=.6, pore=.5)
-    rose = rose * (1 + .1 * noise(SH, 0, 1, aniso=(2, 60)))[..., None]
-    rose = mix(rose, C('#0d0604'), np.clip(noise(SH, 0, 1, aniso=(1.2, 70)) - 1.2, 0, 1) * .6)   # black streaks
-    # parquetry: each ring its English wood, the grain of each cell at 0°, 60° or 120° (the light catches them differently)
-    species = {5: ('#e9dcc0', '#d6c5a0', '#b9a37a', 7, .2), 4: ('#7c8656', '#5f6a3e', '#454d2a', 6, .3), 3: ('#e0b25a', '#c8963c', '#a47428', 9, .2),
-               2: ('#6c3a3e', '#4e262c', '#2f1418', 5, .45), 1: ('#f2ede0', '#e4dcc8', '#cfc3a6', 8, .1)}
-    alb = rose.copy(); hh = h_r * .5
-    pick = g.per_cell(lambda q, r: [(q * 2 + r * 5 + 7) % 3], 1).astype(int)
-    for k, (a, b, c_, per, pore) in species.items():
-        cell = g.inside & (g.ring == k)
-        for j, ang in enumerate((0, 60, 120)):
-            m = cell & (pick == j)
-            if not m.any(): continue
-            seed(1840 + k * 10 + j)
-            big = (int(N * 1.5), int(N * 1.5))
-            w, hw = wood(big, per, C(a), C(b), C(c_), warp=10, fig=.0, pore=pore)
-            if k == 3:   # satinwood: ribbon figure
-                w = w * (1 + .12 * np.sin(np.mgrid[0:big[0], 0:big[1]][0] / 9 + noise(big, 0, 1, aniso=(10, 80)) * 2))[..., None]
-            w = rotate(w, ang, reshape=False, order=1)
-            hw = rotate(hw, ang, reshape=False, order=1)
-            o = (big[0] - N) // 2
-            alb = np.where(m[..., None], w[o:o + N, o:o + N], alb)
-            hh = np.where(m, hw[o:o + N, o:o + N] * .5, hh)
-    metal = np.zeros(SH)
-    # stringing: an ebony hair between the cells, holly-ebony-holly between the rings and round the field
-    ebony = C('#141010'); holly = C('#efe8d6')
-    j1 = smooth(1.0, .4, g.edge) * g.inside
-    alb = mix(alb, ebony, j1 * .9)
-    rb = g.rb; inner = g.inside & (g.fb > 4)
-    s_e = smooth(1.0, .45, rb) * inner
-    s_h = smooth(.7, .2, np.abs(rb - 1.6)) * inner
-    alb = mix(alb, holly, s_h); alb = mix(alb, ebony, s_e)
-    fo = g.fout
-    ring_l = (smooth(.8, .2, np.abs(fo - 2.0)) * 1.0, smooth(.8, .2, np.abs(fo - 3.6)), smooth(.8, .2, np.abs(fo - 5.2)))
-    out = ~g.inside
-    alb = mix(alb, holly, ring_l[0] * out); alb = mix(alb, ebony, ring_l[1] * out); alb = mix(alb, holly, ring_l[2] * out)
-    j_all = np.clip(j1 + s_e + s_h, 0, 1)
-    # the throne: a tessellated mosaic rose (end-grain tesserae, 4 px)
-    th = (g.ring == 0) & g.inside
-    m_alb, m_h, m_g = mosaic_rose_field(CX, CX, 36, 3, ground='#efe8d6')
-    alb = np.where((th & (g.edge > 1.2))[..., None], m_alb, alb)
-    hh = np.where(th, m_h, hh)
-    # the outer border: a band of tessellated mosaic, a rose garland on ebony, between holly and ebony stringing
-    bo, bi = 12, 78
-    b_alb, b_h, b_m = mosaic_border(g, bo, bi)
-    alb = mix(alb, b_alb, b_m); hh = hh * (1 - b_m) + b_h * b_m
-    for dd, col in ((bo - 2.4, holly), (bo - 1.0, ebony), (bi + 1.0, ebony), (bi + 2.4, holly), (bi + 9, holly), (bi + 10.6, ebony)):
-        l = smooth(.8, .2, np.abs(dsq - dd))
-        alb = mix(alb, col, l)
-    # a mosaic rose medallion in each corner triangle, ringed with stringing
-    for (cxm, cym) in ((158, 158), (N - 158, 158), (158, N - 158), (N - 158, N - 158)):
-        ma, mh, mm = mosaic_rose_field(cxm, cym, 46, 3, ground='#141010', rad=True)
-        alb = mix(alb, ma, mm); hh = hh * (1 - mm) + mh * mm
-        r_ = np.hypot(xx - cxm, yy - cym)
-        alb = mix(alb, holly, smooth(.8, .2, np.abs(r_ - 47.6))); alb = mix(alb, ebony, smooth(.8, .2, np.abs(r_ - 49.2)))
-    # french polish (shellac): warm, a gentle sheen, finest scratches
-    alb = alb * np.array([1.0, .97, .9])
-    rough = .3 + .06 * noise(SH, 40, 1) + .12 * j_all
-    h = hh + noise(SH, 1, .02) - j_all * .3
-    alb = alb * (1 - .25 * np.clip(1 - dsq / 4, 0, 1))[..., None]
-    return alb, h, np.clip(rough, .15, .9), metal
+# =========================================================================================== slate (modern)
+def slate():
+    """the 2D page's modern slate board made a 3D slab: honed Welsh slate in two greys (the even rings a paler, finer-grained
+    slate), every cell edge a V-groove cut through to the pale stone, a double groove round the field, a brushed-brass hexagon
+    let into the throne, a brass hairline round the field and a pale chamfer at the edge. Drawn at 2048 px (the grooves stay
+    sharp); returns maps at 2048."""
+    S = 2; NS = N * S; sh = (NS, NS)
+    seed(404)
+    yy, xx = (np.mgrid[0:NS, 0:NS].astype(float) + .5) / S          # board px
+    # the hex grid, analytically (pointy-top cells, as gen_art.cell_xy)
+    rr_ = (yy - CX) / (S3 / 2 * U); qq_ = (xx - CX) / U - rr_ / 2
+    x3, z3 = qq_, rr_; y3 = -x3 - z3
+    rx, ry, rz = np.round(x3), np.round(y3), np.round(z3)
+    dxr, dyr, dzr = np.abs(rx - x3), np.abs(ry - y3), np.abs(rz - z3)
+    fix_x = (dxr > dyr) & (dxr > dzr); fix_z = ~fix_x & (dzr > dyr)
+    rx = np.where(fix_x, -ry - rz, rx); rz = np.where(fix_z, -rx - ry, rz)
+    Q, R = rx.astype(int), rz.astype(int)
+    ring = np.maximum(np.maximum(np.abs(Q), np.abs(R)), np.abs(Q + R))
+    inside = ring <= 5
+    cx_, cy_ = CX + (Q + R / 2) * U, CX + R * S3 / 2 * U
+    ddx, ddy = np.abs(xx - cx_), np.abs(yy - cy_)
+    edge = U / 2 - np.maximum(ddx, ddx / 2 + ddy * S3 / 2)            # px (board) to the cell's edge
+    fout = distance_transform_edt(~inside) / S
+    dsq = np.minimum(np.minimum(xx, N - xx), np.minimum(yy, N - yy))
+    # the stone: honed, faint lamination, mottling, a little mica
+    lam = noise(sh, 0, 1, aniso=(8, 60)) * .6 + noise(sh, 0, 1, aniso=(1.6, 12)) * .4
+    mott = fbm(sh, [(180, .5), (50, .4), (12, .3), (3, .25)])
+    grain = noise(sh, 1.2, 1)
+    dark = mix(C('#1e2125'), C('#363b40'), np.clip(.45 + .14 * mott + .05 * lam + .06 * grain, 0, 1))
+    pale = mix(C('#3d444b'), C('#59626b'), np.clip(.45 + .12 * mott + .04 * lam + .05 * grain, 0, 1))
+    lightr = inside & (ring % 2 == 0) & (ring > 0)
+    alb = np.where(lightr[..., None], pale, dark)
+    spark = smooth(3.2, 3.6, noise(sh, .8, 1))
+    alb = alb + spark[..., None] * 26
+    # V-grooves: a pale floor, darker shoulders
+    def vgroove(d, w):
+        return np.clip(1 - np.abs(d) / w, 0, 1)
+    gv = vgroove(edge, 1.35) * inside
+    out1 = vgroove(fout - 8, 1.2) * (~inside); out2 = vgroove(fout - 14, 1.2) * (~inside)
+    gall = np.clip(gv + out1 + out2, 0, 1)
+    floor = gall ** 1.6
+    alb = mix(alb, C('#11141a'), np.clip(gall - floor, 0, 1) * .45)
+    alb = mix(alb, mix(C('#9aa1a7'), C('#c3c8cc'), np.clip(.5 + .3 * grain, 0, 1)), floor * .9)
+    # the throne: a brushed-brass hexagon (the 2D board's), a fine groove round it
+    th = inside & (ring == 0)
+    b_in = smooth(17.0, 18.0, edge) * th
+    brush = noise(sh, 0, 1, aniso=(.5, 24))
+    brass = mix(C('#9c7d44'), C('#d4b574'), np.clip(.55 + .25 * brush + .08 * noise(sh, 30, 1), 0, 1))
+    alb = mix(alb, brass, b_in)
+    bgr = vgroove(edge - 15.0, 1.0) * th
+    alb = mix(alb, C('#9aa1a7'), bgr * .8)
+    # a brass hairline round the board, inside the chamfer
+    hl = np.clip(1 - np.abs(dsq - 24) / 1.0, 0, 1)
+    alb = mix(alb, brass, hl)
+    # the chamfer: cut slate reads paler
+    ch = smooth(11, 3, dsq)
+    alb = mix(alb, C('#5d646a') * (1 + .06 * grain)[..., None], ch * .65)
+    metal = np.clip(b_in + hl, 0, 1)
+    rough = .55 + .08 * mott - .12 * spark
+    rough = rough * (1 - metal) + (.28 + .06 * brush) * metal
+    rough = rough * (1 - floor) + .7 * floor
+    h = -gall * 1.2 + grain * .04 + mott * .04 + b_in * .1 - bgr * .6 - hl * .2
+    alb = alb * (1 - .2 * np.clip(1 - dsq / 3, 0, 1))[..., None]
+    return alb, h, np.clip(rough, .1, .95), metal
 
 
+# =========================================================================================== tesserae (the mosaic piece faces)
 TESS_PAL = {'k': '#151110', 'w': '#efe8d6', 'y': '#d9b25a', 'r0': '#4c0c0c', 'r1': '#7e1a1a', 'r2': '#b0302a', 'r3': '#d8604c',
             'p': '#e8a090', 'p2': '#f6cfc0', 'g1': '#2c4a22', 'g2': '#4f7436', 'g3': '#86a258', 'b': '#5b3a28'}
 
@@ -725,98 +726,6 @@ def tess_render(lab, t, x0, y0, shape=SH, seedv=7):
     h = -grout * .35
     m = (inside & (li >= 0)).astype(float)
     return col, h, m
-
-
-def mosaic_rose_field(cx, cy, R, t, ground='#efe8d6', rad=False, S=1):
-    """a mosaic rose (tess_rose) in a ring of leaves inside radius R, tesserae t px on the board's grid; drawn S times finer."""
-    n = int(math.ceil(2 * R / t)) + 2
-    x0, y0 = round((cx - n * t / 2) / t) * t, round((cy - n * t / 2) / t) * t
-    gk = 'w' if ground == '#efe8d6' else 'k'
-    lab = np.full((n, n), '', dtype=object)
-    Rr = R * .64
-    for i in range(n):
-        for j in range(n):
-            px, py = x0 + (j + .5) * t - cx, y0 + (i + .5) * t - cy
-            r = math.hypot(px, py); a = math.atan2(py, px)
-            if r > R - .2 * t: continue
-            c = tess_rose(r / Rr, a)
-            if c is None:
-                c = gk
-                for k in range(6):       # six leaves between the rose and the edge
-                    la = k * math.pi / 3 + math.pi / 6
-                    u = px * math.cos(la) + py * math.sin(la) - Rr * .78; v = -px * math.sin(la) + py * math.cos(la)
-                    lc = tess_leaf(u, v, R * .4, R * .13, t)
-                    if lc: c = lc; break
-                if rad and c == gk and r > R * .9 and math.cos(a * 18) > .3: c = 'y'
-            lab[i, j] = c
-    return tess_render(lab, t * S, x0 * S, y0 * S, shape=(N * S, N * S), seedv=int(cx * 7 + cy))
-
-
-def mosaic_border(g, bo, bi, t=3, S=1):
-    """the outer band of tesserae, every one exactly t × t px on one grid: on each side a garland on ebony — a rose every
-    period, a gently waving stem between with leaves and a bud; a yellow edge two tesserae wide; a rose block at each corner.
-    (bo, bi are whole numbers of tesserae.) Drawn S times finer than the board."""
-    n = int(N / t)
-    lab = np.full((n, n), '', dtype=object)
-    Wd = bi - bo
-    nt = int(Wd // t)
-    L0 = bi
-    per = (N - 2 * bi) / 6.0
-    Rr = Wd * .36
-    for i in range(n):
-        for j in range(n):
-            x, y = (j + .5) * t, (i + .5) * t
-            d = min(x, y, N - x, N - y)
-            if d < bo or d > bi: continue
-            k = int(np.argmin([y, N - x, N - y, x]))
-            along = [x, y, N - x, N - y][k]
-            ac = (d - bo)
-            ci = int(ac // t)
-            if ci <= 1 or ci >= nt - 2: lab[i, j] = 'y' if (ci == 0 or ci == nt - 1) else 'k'; continue
-            in_corner = min(x, N - x) < bi and min(y, N - y) < bi
-            if in_corner:
-                cxr = bo + Wd / 2
-                ux = (x if x < N / 2 else N - x) - cxr; uy = (y if y < N / 2 else N - y) - cxr
-                if max(abs(ux), abs(uy)) // t >= nt // 2 - 1: lab[i, j] = 'y'; continue
-                r = math.hypot(ux, uy); a = math.atan2(uy, ux)
-                c = tess_rose(r / Rr, a)
-                if c is None:
-                    c = 'k'
-                    for la in (math.pi / 4, 3 * math.pi / 4, -math.pi / 4, -3 * math.pi / 4):
-                        u = ux * math.cos(la) + uy * math.sin(la) - Rr * .8; v = -ux * math.sin(la) + uy * math.cos(la)
-                        lc = tess_leaf(u, v, Wd * .32, Wd * .1, t)
-                        if lc: c = lc; break
-                lab[i, j] = c
-                continue
-            lab[i, j] = 'k'
-            u = (along - L0) % per
-            mid = Wd / 2
-            uu = u - per / 2                  # the rose in the middle of each period
-            r = math.hypot(uu, ac - mid); a = math.atan2(ac - mid, uu)
-            c = tess_rose(r / Rr, a)
-            if c: lab[i, j] = c; continue
-            # the stem: from the right of one rose to the left of the next, waving once (to alternate sides)
-            us = (u + per / 2) % per         # 0 at a rose, per/2 half-way to the next
-            pk = int((along - L0 + per / 2) // per)
-            sg = 1 if pk % 2 == 0 else -1
-            amp = Wd * .2 * sg
-            sy = mid + amp * math.sin(math.pi * us / per) ** 1.0
-            if abs(ac - sy) < t * .55 and Rr * .9 < min(us, per - us): lab[i, j] = 'g1'
-            # leaves off the stem: two pairs, pointing forward and out
-            for q, side in ((.3, 1), (.55, -1), (.72, 1)):
-                lx = q * per; ly = mid + amp * math.sin(math.pi * q)
-                slope = amp * math.pi / per * math.cos(math.pi * q)
-                ang = math.atan(slope) - side * sg * .75
-                du, dv = us - lx, ac - ly
-                lu = du * math.cos(ang) + dv * math.sin(ang); lv = -du * math.sin(ang) + dv * math.cos(ang)
-                lc = tess_leaf(lu, lv, Wd * .26, Wd * .085, t)
-                if lc: lab[i, j] = lc
-            # a bud at the top of the wave
-            bx, by = per * .44, mid + amp * 1.0 + sg * t * 2.2
-            rb = math.hypot((us - bx) * .8, ac - by)
-            if rb < t * 2.2: lab[i, j] = 'r2' if rb < t * 1.2 else 'r3'
-            elif rb < t * 3.0 and (ac - by) * sg < 0: lab[i, j] = 'g2'
-    return tess_render(lab, t * S, 0, 0, shape=(N * S, N * S), seedv=99)
 
 
 def chased(m, R=3.2, k=2.4):
@@ -1098,9 +1007,9 @@ def guilloche():
         gr_ground += (.5 + .5 * np.sin(np.hypot(X_, Y_) / 2.2 + .9 * np.sin(np.arctan2(Y_, X_) * 16))) / 4
     dx, dy = g.dx, g.dy
     ca = np.arctan2(dy, dx); cr = np.hypot(dx, dy)
-    # the engine's cuts are averaged over 4×4 points in each pixel. The blue "sunburst" is cut as on a rose engine: no rays at
-    # all, but 48 circles of one radius whose centres run round a small circle, so that every one passes through the middle —
-    # the overlapping arcs read as curved rays, crowd into a single point at the centre and weave into waves at the rim
+    # the engine's cuts are averaged over 4×4 points in each pixel. The rays stop at a plain disc in the middle of each cell,
+    # ringed by one engraved circle round a small point (where the rays would crowd closer than the pixels can show), as on
+    # the real dials
     offs = [(-.375 + i * .25, -.375 + j * .25) for i in range(4) for j in range(4)]
     def ssa(fn):
         acc = np.zeros(SH)
@@ -1108,33 +1017,25 @@ def guilloche():
             x_, y_ = dx + ox, dy + oy
             acc += fn(np.arctan2(y_, x_), np.hypot(x_, y_))
         return acc / len(offs)
-    def circles(nc, e, w, offs2):
-        acc = np.zeros(SH)
-        near = cr < 56
-        for ox, oy in offs2:
-            x_, y_ = dx[near] + ox, dy[near] + oy
-            cov = np.zeros(x_.shape)
-            for k in range(nc):
-                a0 = 2 * math.pi * k / nc
-                d = np.abs(np.hypot(x_ - e * math.cos(a0), y_ - e * math.sin(a0)) - e)
-                cov = np.maximum(cov, np.clip(1 - d / w, 0, 1))
-            acc[near] += cov
-        return acc / len(offs2)
-    offs3 = [(-.33, -.33), (0, -.33), (.33, -.33), (-.33, 0), (0, 0), (.33, 0), (-.33, .33), (0, .33), (.33, .33)]
-    cut_sun = circles(26, 23.0, 1.05, offs3)
-    sun = 1 - cut_sun
-    def barley_f(a_, r_):     # concentric rings round a plain point, a wave let in further out
+    def sun_f(a_, r_):
+        ray = (.5 + .5 * np.cos(a_ * 40)) ** 1.6
+        plain = .82
+        ring = np.clip(1 - np.abs(r_ - 11.5) / .9, 0, 1)
+        dotc = np.clip(1 - np.maximum(r_ - 1.6, 0) / .8, 0, 1)
+        inner = plain * (1 - ring) * (1 - dotc)
+        return np.where(r_ > 12.6, ray, inner)
+    def barley_f(a_, r_):
         return .5 + .5 * np.sin(r_ / 1.5 + .7 * np.sin(a_ * 24) * smooth(6, 22, r_))
-    barley = ssa(barley_f)
+    sun = ssa(sun_f)
     rings = .5 + .5 * np.sin(cr / 1.9)
     barley = ssa(barley_f)
     # enamel colours: translucent — thicker (darker, richer) over the cuts, thinner (paler, golden) over the crests
     def enamel(light, dark, cut, gold_tint=.12):
         c = mix(C(light), C(dark), cut)
         return mix(c, C('#f1d58a'), (1 - cut) ** 4 * gold_tint)
-    blue = enamel('#4b74d6', '#0e1f6e', .2 + .6 * cut_sun)
+    blue = enamel('#4b74d6', '#0e1f6e', 1 - sun * .85)
     oyster = mix(enamel('#f9f5ee', '#dcd8e2', 1 - barley * .6, .05), C('#f3e5e2'), .15 * (.5 + .5 * np.sin(cx_ := (xx + yy) / 90)))
-    ruby = enamel('#d8283f', '#5c0613', .15 + .8 * cut_sun)
+    ruby = enamel('#d8283f', '#5c0613', 1 - ssa(lambda a_, r_: np.where(r_ > 12.6, (.5 + .5 * np.cos(a_ * 24)) ** 1.4, .8)))
     ground = mix(enamel('#fbf8f2', '#e6ddd6', 1 - gr_ground * .55, .05), C('#f2e6e4'), .14 + .1 * np.sin((xx - yy) / 140))
     odd = g.inside & (g.ring % 2 == 1); even = g.inside & (g.ring % 2 == 0) & (g.ring > 0); th = g.inside & (g.ring == 0)
     alb = np.where(odd[..., None], blue, ground); alb = np.where(even[..., None], oyster, alb); alb = np.where(th[..., None], ruby, alb)
@@ -1305,25 +1206,14 @@ def sides():
     gl = smooth(.012, .004, np.abs(v - .2)); gm = np.maximum(gm, gl)
     gold = lin('#9a7330', '#e9c873', .55 + .2 * gn(1))
     out['pietra'] = (mix(eb, gold, gm), hgt, gm)
-    # tunbridge: rosewood, a holly line and a band of mosaic "cube" stickware along the middle
+    # slate: the riven edge of the slab — cleft layers along it, a honed pale chamfer at the top
     seed(7002)
-    rw = lin('#3a160d', '#5a2618', .4 + .15 * gn(0, (.8, 60)) + .1 * gn(0, (3, 200)))
-    rw = mix(rw, C('#0d0604'), np.clip(gn(0, (1, 80)) - 1.2, 0, 1) * .6)
-    col = rw.copy(); hgt = np.zeros((H, W))
-    t = 6.0
-    band = (v > .38) & (v < .62)
-    ti = np.floor((v - .38) / .24 * 4).astype(int); tj = np.floor(xx / t).astype(int)
-    pal = [C('#efe8d6'), C('#151110'), C('#b0302a'), C('#4f7436'), C('#d9b25a')]
-    k = ((tj + ti * 2) % 5)
-    tess = np.array(pal)[np.clip(k, 0, 4)]
-    fy = ((v - .38) / .24 * 4) % 1; fx = (xx / t) % 1
-    grout = smooth(.12, .03, np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)))
-    tess = mix(tess, C('#2a1f18'), grout * .6)
-    col = np.where(band[..., None], tess, col)
-    for vv, c_ in ((.66, '#efe8d6'), (.34, '#efe8d6'), (.92, '#efe8d6')):
-        l = smooth(.012, .004, np.abs(v - vv)); col = mix(col, C(c_), l)
-    hgt -= grout * band * .3
-    out['tunbridge'] = (col, hgt, np.zeros((H, W)))
+    lay = gn(0, (.7, 90)) * .6 + gn(0, (2.5, 240)) * .4
+    col = lin('#22262a', '#3a4046', np.clip(.45 + .18 * lay + .06 * gn(1.2), 0, 1))
+    top = smooth(.84, .92, v)
+    col = mix(col, lin('#565d63', '#666d73', .5 + .2 * gn(1)), top * .8)
+    hgt = lay * .5 + gn(.8) * .15
+    out['slate'] = (col, hgt, np.zeros((H, W)))
     # boulle: an ebony moulding at the top, a band of red shell between brass lines with a running brass scroll cut into it
     seed(7003)
     sh_ = tortoiseshell((H, W), 7013, .5)
@@ -1365,16 +1255,23 @@ def sides():
         gy, gx = np.gradient(gaussian_filter(hgt, .7))
         n = np.dstack([-gx, gy, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
         save((n * .5 + .5) * 255, f'3d-{k}-sn.webp', 92)
-        rgh = {'pietra': .22, 'tunbridge': .32, 'boulle': .14, 'guilloche': .08}[k]
+        rgh = {'pietra': .22, 'slate': .6, 'boulle': .14, 'guilloche': .08}[k]
         save(np.dstack([np.full_like(hgt, 255.), (rgh * (1 - gm) + .28 * gm) * 255, gm * 255]), f'3d-{k}-sr.webp', 90)
 
 
-BOARDS = {'pietra': pietra, 'tunbridge': tunbridge, 'boulle': boulle, 'guilloche': guilloche}
+BOARDS = {'pietra': pietra, 'slate': slate, 'boulle': boulle, 'guilloche': guilloche}
 
 
 def board(k, preview=None):
     alb, h, rough, metal = BOARDS[k]()
-    exp_maps(f'3d-{k}', alb, h, rough, metal, k=1.3)
+    if alb.shape[0] > N:      # drawn at 2048: the colour map at that size, the normal / roughness maps at 1024
+        big = alb
+        dn = lambda a: gaussian_filter(a, .8)[::2, ::2]
+        alb = np.dstack([dn(alb[..., c]) for c in range(3)]); h = dn(h) ; rough = dn(rough); metal = dn(metal)
+        exp_maps(f'3d-{k}', alb, h, rough, metal, k=1.3)
+        save(big, f'3d-{k}-c.webp', 90)
+    else:
+        exp_maps(f'3d-{k}', alb, h, rough, metal, k=1.3)
     if k == 'pietra':
         # the colour map at 2048 px: the board upscaled, the inlaid flowers drawn again at that size (sharp edges, fine joints)
         from scipy.ndimage import zoom
@@ -1382,21 +1279,6 @@ def board(k, preview=None):
         a2, m2, _ = pietra_sprays(grid(), 2)
         up = mix(up, a2, m2)
         save(up, '3d-pietra-c.webp', 90)
-        alb = up[::2, ::2]
-    if k == 'tunbridge':
-        # the colour map at 2048 px: the mosaics drawn again at that size (each tessera 6 px with a 1 px joint)
-        from scipy.ndimage import zoom
-        up = np.clip(np.dstack([zoom(alb[..., c], 2, order=3) for c in range(3)]), 0, 255)
-        g = grid()
-        ba, _, bm = mosaic_border(g, 12, 78, S=2)
-        up = mix(up, ba * np.array([1.0, .97, .9]), bm)
-        for (cxm, cym) in ((158, 158), (N - 158, 158), (158, N - 158), (N - 158, N - 158)):
-            ma, _, mm = mosaic_rose_field(cxm, cym, 46, 3, ground='#141010', rad=True, S=2)
-            up = mix(up, ma * np.array([1.0, .97, .9]), mm)
-        ta, _, _ = mosaic_rose_field(CX, CX, 36, 3, ground='#efe8d6', S=2)
-        th2 = np.kron(((g.ring == 0) & g.inside & (g.edge > 1.2)).astype(float), np.ones((2, 2)))
-        up = mix(up, ta * np.array([1.0, .97, .9]), th2)
-        save(up, '3d-tunbridge-c.webp', 90)
         alb = up[::2, ::2]
     if preview:
         col = preview_shade(alb, h, metal)

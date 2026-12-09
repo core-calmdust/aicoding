@@ -14,8 +14,9 @@
                   ebony discs with lathe rings, hexagonal queens with a carved crown (bone inlay on ebony).
      'pietra'     Florence, 17th c.: a pietra dura table top — Belgian black marble, every cell a slice of hardstone, gilt-bronze
                   fillets, hardstone flower sprays; an ebony frame with a gilt bead
-     'tunbridge'  Tunbridge Wells, 1840s: rosewood, parquetry cells of English woods, holly / ebony stringing, a tessellated mosaic
-                  border of roses (end-grain tesserae) and a mosaic rose on the throne
+     'slate'      modern, after the page's 2D slate board: honed slate cells (pale on the even rings) cut apart by V-grooves,
+                  a double groove round the field, a brushed-brass throne and a brass hairline; riven-slate sides (2026-12-10,
+                  in place of the Tunbridge ware board)
      'boulle'     Paris, Louis XIV: Boulle marquetry — red tortoiseshell and engraved brass cut together, brass fleurons in the
                   shell cells and shell fleurons in the brass ones, pewter stringing, Bérain rinceaux and lambrequins on the
                   margin, a brass sunburst on the throne; brass bun feet
@@ -39,12 +40,12 @@
   const SZ = v => Math.round(v * (X.texScale ? X.texScale() : 1));
   const LO = () => !!(X.coarse || X.lite);
   const B = 12.8, R = .42, QR = .46, GH = .15, QH = .19;
-  const LOOKS = ['victorian', 'folk', 'pietra', 'tunbridge', 'boulle', 'guilloche'], SETS = ['bone', 'folk', 'onyx', 'mosaic', 'boulle', 'enamel'];
+  const LOOKS = ['victorian', 'folk', 'pietra', 'slate', 'boulle', 'guilloche'], SETS = ['bone', 'folk', 'onyx', 'mosaic', 'boulle', 'enamel'];
   const lookOk = k => LOOKS.includes(k) ? k : 'victorian', setOk = k => SETS.includes(k) ? k : 'bone';
   // the slab of each board: thickness, the bevel of its edge, the corner radius, the feet under it (0: none)
-  const SLAB = { victorian: [.5, .11, .18, 0], folk: [.6, .05, 0, 0], pietra: [.62, .1, .14, 0], tunbridge: [.5, .1, .2, 0], boulle: [.5, .07, .26, .2], guilloche: [.42, .06, .3, .18] };
+  const SLAB = { victorian: [.5, .11, .18, 0], folk: [.6, .05, 0, 0], pietra: [.62, .1, .14, 0], slate: [.55, .05, .04, 0], boulle: [.5, .07, .26, .2], guilloche: [.42, .06, .3, .18] };
   // the set a board brings when no set was ever picked (the first two boards had their own pieces)
-  const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', tunbridge: 'mosaic', boulle: 'boulle', guilloche: 'enamel' };
+  const SET_OF = { victorian: 'bone', folk: 'folk', pietra: 'onyx', slate: 'onyx', boulle: 'boulle', guilloche: 'enamel' };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.agon; if (P) return P.get(); } catch (e) {} return SET_OF[look] || 'bone'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../agon/img/', s).href; } catch (e) {} return '../agon/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
@@ -64,7 +65,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=5`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=6`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
@@ -172,7 +173,7 @@
   function sideMaps(look) {
     if (smaps[look]) return smaps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=2`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=3`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
     return (smaps[look] = { c: ld('s', true), n: ld('sn'), r: ld('sr') });
   }
   // feet: brass buns (boulle) / gold balls on a collar (guilloche)
@@ -187,13 +188,13 @@
     look = lookOk(look);
     const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk', old = look === 'folk' || look === 'victorian';
     const { topG, sideG, TH } = slabGeos(look), FH = SLAB[look][3];
-    const TOP = { pietra: [.7, .3, .1, 1.1], tunbridge: [.8, .35, .2, 1.0], boulle: [.9, 1.0, .03, 1.35], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
+    const TOP = { pietra: [.7, .3, .1, 1.1], slate: [1.0, 0, .5, .8], boulle: [.9, 1.0, .03, 1.35], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
     const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff },
       old ? { normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), envMapIntensity: folk ? .7 : 1.15 } : { normalScale: new TT.Vector2(TOP[look][0], TOP[look][0]), envMapIntensity: TOP[look][3], clearcoat: TOP[look][1], clearcoatRoughness: TOP[look][2] },
       folk || !old ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
     let sideM;
     if (old) sideM = mat('side-' + look, () => phys(folk ? { map: sideTex(look), roughness: .86, metalness: 0, color: 0xffffff, envMapIntensity: .6 } : { map: sideTex(look), roughness: .3, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, color: 0xffffff, envMapIntensity: 1.1 }));
-    else sideM = mat('side-' + look, () => { const sm = sideMaps(look); return phys({ map: sm.c, normalMap: sm.n, roughnessMap: sm.r, metalnessMap: sm.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.15, clearcoat: look === 'tunbridge' ? .4 : .2, clearcoatRoughness: .2 }); });
+    else sideM = mat('side-' + look, () => { const sm = sideMaps(look); return phys({ map: sm.c, normalMap: sm.n, roughnessMap: sm.r, metalnessMap: sm.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.15, clearcoat: look === 'slate' ? 0 : .2, clearcoatRoughness: .2 }); });
     const top = new TT.Mesh(topG, topM), side = new TT.Mesh(sideG, sideM);
     top.castShadow = top.receiveShadow = side.castShadow = side.receiveShadow = true;
     top.position.y = side.position.y = FH;
