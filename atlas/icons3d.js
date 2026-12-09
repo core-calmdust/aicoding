@@ -749,6 +749,81 @@
       for (let i = 0; i < 6; i++) { const t = (i + .5) / 6, d = ball(.085, dotM); d.position.set(p(0) + (p(2) - p(0)) * t, .7 + Math.sin(t * Math.PI) * 1.35, p(1)); g.add(d); }
       return g;
     },
+    fanorona() {   // (2026-12-10, was the old flat board) a corner of the acacia slab (the 3D default, atlas/models/fanorona.js): edge-glued
+      // strips of honey-to-chocolate acacia, the lattice burnt into it (lines and the diagonals through the strong points, running on off the
+      // fragment) with a scorched cup at every point; matte turned balls of pale rubberwood and ebony, the big
+      // rubberwood one coming down onto the empty middle point next to the ebony ones (a capture by approach).
+      const N = X.makeNoise(41), cl = v => v < 0 ? 0 : v > 1 ? 1 : v, ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+      const acacia = (x, z, strips) => {   // as the model's kernel (units: one step between points)
+        let k = 0; while (k < strips.length - 1 && z > strips[k + 1][0]) k++;
+        const [z0, tone, seed] = strips[k], zz = z - z0;
+        const wv = (N(x * .18 + seed, zz * .9 + seed, 3) - .5) * 1.6 + (N(x * .9 + seed * 2, zz * 2.2, 2) - .5) * .35, gg = zz * 7.5 + wv * 2.2;
+        const band = Math.sin(gg * 2.1) * .5 + .5, band2 = Math.sin(gg * 5.3 + N(x * .5, zz * 3, 2) * 4) * .5 + .5;
+        const streak = Math.pow(cl(N(x * .07 + seed * 3, zz * 2.6 + seed, 3) * 1.35 - .25), 2.2), fib = N(x * 3.2, zz * 120 + wv * 30, 2), fine = N(x * 26, zz * 340, 1);
+        let t = .32 + tone + streak * .5 + Math.pow(band, 3) * .2 + Math.pow(band2, 4) * .12 + (fib - .5) * .22 + (fine - .5) * .08;
+        if (N(x * 60, zz * 900, 1) > .8) t += .12;
+        const gold = Math.pow(cl(1 - Math.abs(N(x * .3 + 7, zz * 4 + seed, 2) - .55) * 5), 2) * .25; t = cl(t - gold * .6);
+        const A = [214, 150, 86], B = [160, 92, 44], Cc = [74, 36, 16];
+        const col = t < .5 ? A.map((a, i) => a + (B[i] - a) * t * 2) : B.map((b, i) => b + (Cc[i] - b) * (t - .5) * 2);
+        return [col[0] + gold * 30, col[1] + gold * 22, col[2] + gold * 8];
+      };
+      const strips = [[-9, .02, 5], [-.62, -.12, 18.7], [.55, .1, 32.4]];   // three glued strips across the fragment
+      const U = 3, SZ = 768, HW = .05, HALO = .09, CUPR = .2, hpx = new Float32Array(SZ * SZ);   // the face spans U = 3 steps (points at .5, 1.5, 2.5)
+      const top = X.canvasTex('icfa-top2', SZ, SZ, (g, W, H) => {
+        const im = g.createImageData(W, H), d = im.data;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const x = (xp + .5) / W * U, z = (y + .5) / H * U, c = x - .5, r = z - .5;   // c, r: point units, the points at 0 … 2
+          let dl = Math.min(Math.abs(c - Math.round(c)), Math.abs(r - Math.round(r)));
+          const a = c - r, b = c + r, da = Math.abs(a - 2 * Math.round(a / 2)), db = Math.abs(b - 2 * Math.round(b / 2));
+          dl = Math.min(dl, Math.min(da, db) / Math.SQRT2);   // the diagonals c ± r = even (through (0,0), (1,1), (2,2), (0,2), (2,0))
+          const pc = Math.max(0, Math.min(2, Math.round(c))), pr = Math.max(0, Math.min(2, Math.round(r))), dp = Math.hypot(c - pc, r - pr);
+          let h = 0;
+          if (dl < HW) { const q = dl / HW; h -= .035 * (1 - q * q * (3 - 2 * q) * .9); }
+          if (dp < CUPR) { const q = dp / CUPR; h = Math.min(h, -.03 * (1 - q * q)); }
+          hpx[y * W + xp] = h;
+          const burn = Math.max(1 - ss(HW * .55, HW + HALO, dl), (1 - ss(CUPR * .7, CUPR + .1, dp)) * .9);
+          let col = acacia(x * 1.6, z * 1.6, strips);
+          const ch = .55 + (N(x * 40, z * 40, 2) - .5) * .5, deep = Math.max(1 - ss(HW * .25, HW * .95, dl), (1 - ss(CUPR * .5, CUPR * .95, dp)) * .85), halo = burn * (1 - deep);
+          const BR = [58 * ch + 14, 26 * ch + 7, 10 * ch + 3];
+          col = col.map((v, i) => v * (1 - halo * .4) + BR[i] * 1.5 * halo * .4).map((v, i) => v * (1 - deep * .85) + BR[i] * deep * .85);
+          const i = (y * W + xp) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      const nrm = X.canvasTex('icfa-nrm2', SZ, SZ, (g, W, H) => {   // the carved grooves and cups, from the same heights
+        top.image;   // (drawn after the colour: the heights come from it)
+        const im = g.createImageData(W, H), d = im.data, s = W / U * 1.6;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const hL = hpx[y * W + Math.max(0, xp - 1)], hR = hpx[y * W + Math.min(W - 1, xp + 1)], hU = hpx[Math.max(0, y - 1) * W + xp], hD = hpx[Math.min(H - 1, y + 1) * W + xp];
+          const nx = -(hR - hL) * s / 2, nz = -(hD - hU) * s / 2, L = Math.hypot(nx, 1, nz), i = (y * W + xp) * 4;
+          d[i] = (nx / L * .5 + .5) * 255; d[i + 1] = (-nz / L * .5 + .5) * 255; d[i + 2] = (1 / L * .5 + .5) * 255; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      nrm.encoding = T.LinearEncoding;
+      const g = boardChunk(3, 3.6, M({ map: top, normalMap: nrm, normalScale: new T.Vector2(1.2, 1.2), roughness: .78 }), M({ map: softWood('icfa-sd', '#b8743c', '#5c2e12'), roughness: .7 }));   // (the plinth's edge: softWood, as every wooden icon)
+      const ballTex = dark => X.canvasTex('icfa-ball' + (dark ? 'd' : 'l'), 256, 128, (g, W, H) => {   // rubberwood / ebony (the model's ball kernel)
+        const Nb = X.makeNoise(dark ? 19 : 11), im = g.createImageData(W, H), d = im.data;
+        for (let y = 0; y < H; y++) for (let xp = 0; xp < W; xp++) {
+          const u = xp / W, v = y / H, gg = Nb(u * 5, v * 3, 3), f = Nb(u * 60, v * 30, 2), pore = Nb(u * 120, v * 500, 1) > .82 ? 1 : 0;
+          let c;
+          if (dark) { const t = cl(.45 + (gg - .5) * .5 + (f - .5) * .2 + pore * .1); c = [60 - t * 34, 40 - t * 24, 29 - t * 17]; }
+          else { const t = cl(.4 + (gg - .5) * .45 + (f - .5) * .14 + pore * .05); c = [236 - t * 44, 200 - t * 48, 150 - t * 50]; }
+          const i = (y * W + xp) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+      });
+      const LT = M({ map: ballTex(false), roughness: .62 }), DK = M({ map: ballTex(true), roughness: .5 });
+      const S = 3.1 / 3, p = i => (i - 1) * S, R0 = .34;
+      const wb = (dark, r) => { const m = ball(r, dark ? DK : LT); m.rotation.set(.4, (dark ? 1.3 : 2.1), .2); return m; };
+      // (col, row) → x = p(col), z = p(row): (0, 0) is the left-hand corner on screen, (2, 2) the right-hand one, (2, 0) the far one.
+      // Ebony on the left and behind, rubberwood in front; the middle point and the right-hand side empty
+      [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 2, 0], [0, 2, 0]].forEach(([c, r, dark]) => g.add(at(wb(dark, R0), p(c), .5 + R0 * .86, p(r))));
+      // the big rubberwood ball coming down onto the empty middle point, next to the ebony balls (a capture by approach)
+      const hx = p(1) + .15, hz = p(1) + .15, hy = 2.15;
+      g.add(at(wb(false, .66), hx, hy, hz));
+      return g;
+    },
     latrunculi() {   // (2026-11-19: the 3D default — the excavated stone slab and the stone helmets) a corner of the weathered slab, its grid
       // cut in; a white helmet enclosed between two black ones lies toppled, another white one stands by (the real 3D pieces,
       // atlas/models/latrunculi.js, scaled up)
