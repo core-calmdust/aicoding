@@ -179,9 +179,10 @@
   const toWire = s => ({ x: Math.max(0, CLW.indexOf(s.club)) * 10 + (s.sk ? (window.GolfEngine.SKILLS.indexOf(s.sk) + 1) : 0), ang: s.ang, v: Math.round(s.pow * 10000) / 100 });
   function fromWire(w) { if (!w) return null; const x = Math.round(w.x), k = x % 10, o = { ang: w.ang, pow: Math.max(0, Math.min(1, w.v / 100)), club: CLW[Math.floor(x / 10)] || 's' }; const sk = k ? window.GolfEngine.SKILLS[k - 1] : ''; if (sk) o.sk = sk; return o; }
   // the course and the holes from the game id (both clients): h9 = a whole course, h3 = three holes in a row
-  function onlineHoles(gid, v) {
+  // (c: a room's course, picked by its maker — atlas/online3d.js M.opts.c; else drawn from the game's id)
+  function onlineHoles(gid, v, cid) {
     let sd = 0; for (const ch of String(gid || 'x')) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0;
-    const G = H(), c = G.courses[sd % G.courses.length], all = c.holes;
+    const G = H(), c = G.courses.find(x => x.id === cid) || G.courses[sd % G.courses.length], all = c.holes;
     if (v === 'h9') return { course: c.id, holes: all.slice() };
     const s0 = (sd >>> 4) % (all.length - 2); return { course: c.id, holes: all.slice(s0, s0 + 3) };
   }
@@ -212,13 +213,13 @@
     if (!G.courses.some(c => c.id === course)) course = 'hills';
     if (rated) course = COURSES[(Math.random() * COURSES.length) | 0];
     let holeIds;
-    if (online) { const o = onlineHoles(M.gid, M.v); holeIds = o.holes; course = o.course; }
+    if (online) { const o = onlineHoles(M.gid, M.v, M.opts && M.opts.c); holeIds = o.holes; course = o.course; }
     else if (stage) { const pid = (window.Atlas3D.golf.pending) || dailyNext(); window.Atlas3D.golf.pending = null; holeIds = [G.holes[pid] ? pid : G.courses[0].holes[0]]; course = G.holes[holeIds[0]].th; }
     else { const all = (G.courses.find(c => c.id === course) || G.courses[0]).holes; if (nHoles >= all.length) holeIds = all.slice(); else { const s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); } }
     const nP = stage ? 1 : 2;
     const human = p => online ? p === me : stage || pvp || p === 0;
     const names = online ? M.names.slice() : stage ? [L('you')] : pvp ? [L('p1'), L('p2')] : [t('p.you'), t('p.ai')];
-    let m = E.newMatch({ holes: holeIds, n: nP, first: online || youFirst || stage ? 0 : 1, items: online || itemsOn });
+    let m = E.newMatch({ holes: holeIds, n: nP, first: online || youFirst || stage ? 0 : 1, items: online ? !(M.opts && M.opts.i === 'pure') : itemsOn });   // (online: items on — a room's game: as its maker set it)
     let applied = 0, olT = 0;   // online: flicks of the record played here · the HUD's clock
     let h = null, stopped = false, over = false, busy = false, phase = 'wait', tok = 0, msg = '', club = 's', armed = '', speedUp = 1, hintShot = null;
     const timers = [];
@@ -1093,7 +1094,10 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.golf = { ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
+  window.Atlas3D.golf = { ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]],
+    // the room's own settings (atlas/online3d.js): the course (ランダム too) and the rule (items or none)
+    room: (l, T3) => [{ id: 'c', label: tx(l, 'stages'), rnd: true, def: '*', items: COURSES.map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'golf') : k, img: T3 && T3.boardThumb ? T3.boardThumb('golf', k) : '' })) },
+      { id: 'i', label: tx(l, 'rule'), def: 'items', items: RULES.map(v => ({ v, name: tx(l, v) })) }] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
     sizes: [1, 3, 9, 101, 103, 109], size0: 3, shortSize: z => z % 100 === 1,   /* (2026-12-07 ユーザー：1ホール制ではアトラモがもらえない) */ sizeLabel, sizeName, levelInfo, dailyHtml, dailyDone, dailyNext, bookSheet, pending: null, start, TX, L14, SND, COLOR,
     tabName: (m, l) => m === 'puzzle' ? tx(l, 'stages') : null };
 })();

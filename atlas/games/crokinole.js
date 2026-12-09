@@ -80,12 +80,13 @@
     const youFirst = (+ctx.side || 1) === 1;
     const BDL = (T3.BOARDS && T3.BOARDS.crokinole) ? T3.BOARDS.crokinole.list : ['marq', 'classic', 'modern', 'mcm', 'winter', 'neon'];
     let look = T3.BOARDS && T3.BOARDS.crokinole ? T3.BOARDS.crokinole.get() : 'marq';
+    const roLook = M && M.opts && BDL.includes(M.opts.b) ? M.opts.b : ''; if (roLook) look = roLook;   // (a room's game: the board its maker picked — look and hand both, this game only; atlas/online3d.js M.opts.b)
     const board = T3.MODELS.crokinole(true, look); T3.show('crokinole', board);
     let modelKids = new Set(board.children);   // (the parts the board model came with: swapped when another board is picked)
     let U = board.userData; const Y = U.top, K = U.K, W = 2 * U.RO;
     // (2026-11-10) each board's hand: the wobble's character (Atlas3D.carrom FEEL); the classic board keeps the standard feel
     const CFEEL = { classic: 'std', marq: 'aim', modern: 'precise', mcm: 'hard', winter: 'power', neon: 'finest' };
-    let feel = AC().feelOf(online ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the board)
+    let feel = AC().feelOf(online && !roLook ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the board — a room's: its board's)
     function setLook(v) {   // (before the game: the pieces are swapped inside the group on the table — T3.show() would move the camera)
       if (v === look) return; look = v; feel = AC().feelOf(CFEEL[v]);
       try { if (T3.setBoard) T3.setBoard('crokinole', v); } catch (e) {}
@@ -566,5 +567,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.crokinole = { online: { lens: l => [['r4', sizeName(4, l)], ['p100', sizeName(100, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 4, sizeLabel, sizeName, levelInfo, start, TXT, howFor, howtoFor };
+  window.Atlas3D.crokinole = { online: { lens: l => [['r4', sizeName(4, l)], ['p100', sizeName(100, l)]], room: (l, T3) => [{ id: 'b', label: Online3D.tr(l, 'board'), rnd: true, def: 'classic', items: (T3 && T3.BOARDS && T3.BOARDS.crokinole ? T3.BOARDS.crokinole.list : []).map(k => ({ v: k, name: T3.boardName ? T3.boardName(k, l, 'crokinole') : k, img: T3.boardThumb ? T3.boardThumb('crokinole', k) : '' })) }] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 4, sizeLabel, sizeName, levelInfo, start, TXT, howFor, howtoFor };
 })();

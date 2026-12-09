@@ -293,12 +293,13 @@
     const youFirst = (+ctx.side || 1) === 1;
     const BDL = (T3.BOARDS && T3.BOARDS.carrom) ? T3.BOARDS.carrom.list : ['neon', 'modern', 'classic', 'rajasthan', 'bauhaus', 'tycoon'];
     let look = T3.BOARDS && T3.BOARDS.carrom ? T3.BOARDS.carrom.get() : 'neon';
+    const roLook = M && M.opts && BDL.includes(M.opts.b) ? M.opts.b : ''; if (roLook) look = roLook;   // (a room's game: the board its maker picked — look and hand both, this game only; atlas/online3d.js M.opts.b)
     const board = T3.MODELS.carrom(true, look); T3.show('carrom', board);
     let modelKids = new Set(board.children);   // (the parts the board model came with: swapped when another board is picked)
     let U = board.userData; const Y = U.top, K = U.K, W = 2 * (U.S + 7 * K);
     // (2026-11-10) each board's hand: the wobble's character (see FEEL); the classic board keeps the standard feel
     const CFEEL = { classic: 'std', neon: 'power', modern: 'precise', rajasthan: 'aim', bauhaus: 'hard', tycoon: 'finest' };
-    let feel = feelOf(online ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the board)
+    let feel = feelOf(online && !roLook ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the board — a room's: its board's)
     function setLook(v) {   // (before the game: the board's pieces are swapped inside the group on the table — T3.show() would move the camera)
       if (v === look) return; look = v; feel = feelOf(CFEEL[v]);
       try { if (T3.setBoard) T3.setBoard('carrom', v); } catch (e) {}
@@ -791,5 +792,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.carrom = { howPics, online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, shortSize: z => +z === 1,   /* (2026-12-07 ユーザー：短すぎるモード（1ボード）ではアトラモがもらえない) */ size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
+  window.Atlas3D.carrom = { howPics, online: { lens: l => [['b1', sizeName(1, l)], ['m25', sizeName(25, l)]], room: (l, T3) => [{ id: 'b', label: Online3D.tr(l, 'board'), rnd: true, def: 'classic', items: (T3 && T3.BOARDS && T3.BOARDS.carrom ? T3.BOARDS.carrom.list : []).map(k => ({ v: k, name: T3.boardName ? T3.boardName(k, l, 'carrom') : k, img: T3.boardThumb ? T3.boardThumb('carrom', k) : '' })) }] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, shortSize: z => +z === 1,   /* (2026-12-07 ユーザー：短すぎるモード（1ボード）ではアトラモがもらえない) */ size0: 1, sizeLabel, sizeName, levelInfo, start, SND, TXT, Hand, HOW, HOWTO, how, BoardPick, feelOf };
 })();
