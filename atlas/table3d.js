@@ -2243,16 +2243,23 @@
     if (pa) { const za = sortFar(a.object), zb = sortFar(b.object); return za !== zb ? za - zb : a.id - b.id; }
     return a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id;   // (three.js's own order)
   }
+  // the WebGL context (2026-12-10 ユーザー「ホームでも作って良い（ガタつかない限り）」): its creation is the largest single piece of
+  // mount (≈⅓). The portal can make it ahead in a quiet moment of its own (Table3D.preContext → app.js preRoom), so that the room's
+  // building later holds the page for a shorter time; mount then takes it (made again if the settings it was made for changed)
+  let preR = null;
+  const aaWant = p => { let aaPref = null; try { aaPref = localStorage.getItem('atlas-aa'); } catch (e) {} return aaPref === '1' ? true : aaPref === '0' ? false : !LITE && p < 1.5; };
+  const newR = p => new (T().WebGLRenderer)({ antialias: aaWant(p), alpha: true, powerPreference: 'high-performance' });
+  const prOf = () => Math.min(LITE ? 1.25 : COARSE ? 1.5 : 2, window.devicePixelRatio || 1);
+  function preContext() { if (R || preR || !T()) return; try { const p = prOf(); preR = { R: newR(p), pr: p, aa: aaWant(p) }; } catch (e) { preR = null; } }
   function mount(container, opts = {}) {
     el = container;
     const coarse = COARSE, skinPage = !!opts.local;
-    pr = prMax = Math.min(LITE ? 1.25 : coarse ? 1.5 : 2, window.devicePixelRatio || 1);   // (lite: 1.25×, not 1× — 1× looked blurry on phones)   // phones: 1.5x is sharp enough and ~45% fewer pixels than 2x; lite: 1x
+    pr = prMax = prOf();   // (lite: 1.25×, not 1× — 1× looked blurry on phones)   // phones: 1.5x is sharp enough and ~45% fewer pixels than 2x; lite: 1x
     // skin pages drawn at 2x: no MSAA on top (the 2x pixels already smooth the edges; MSAA would multiply the fill and memory again)
     // (no MSAA from 1.5× up: the extra pixels already smooth the edges — 4 samples on a 2× full-window canvas cost the GPU a lot, 2026-11-10)
     // アンチエイリアス (2026-11-13): the options' switch (localStorage atlas-aa: '1' on / '0' off); unset = auto (on below 1.5×, off on
     // sharp screens and in the lite mode — the extra pixels already smooth the edges there). Read when the table is made.
-    let aaPref = null; try { aaPref = localStorage.getItem('atlas-aa'); } catch (e) {}
-    R = new (T().WebGLRenderer)({ antialias: aaPref === '1' ? true : aaPref === '0' ? false : !LITE && pr < 1.5, alpha: true, powerPreference: 'high-performance' });
+    R = (preR && preR.pr === pr && preR.aa === aaWant(pr)) ? preR.R : newR(pr); if (preR && preR.R !== R) try { preR.R.dispose(); preR.R.forceContextLoss(); } catch (e) {} preR = null;
     R.setPixelRatio(pr);
     // (2026-12-09 ユーザー：見えない所まで描いている) opaque things nearest first: three.js sorts them by material before depth, so
     // the floor / the table / the room were shaded in full and then covered by what stands in front (the board, the pieces) — the
@@ -2298,7 +2305,9 @@
     };
     localFloor = !!opts.local; mountOpts = opts; envBuild = envMake;
     { const before = new Set(scene.children); buildRoom(scene, opts.plain || false); roomObjs = scene.children.filter(o => !before.has(o)); }
-    envMake();
+    // (opts.lateEnv: made ahead in a quiet moment, app.js preRoom — the reflections a task later, so the page is held for less at once;
+    // nothing is drawn meanwhile: the view is not on screen)
+    if (opts.lateEnv) setTimeout(() => { if (!envOK) { envMake(); kick(300); } }, 0); else envMake();
     root = new (T().Group)(); scene.add(root);
     // touch / mouse: drag to spin the board (any mode). A drag longer than a few px is not a click.
     // zoom (view mode): mouse wheel, or pinch with two fingers
@@ -3725,5 +3734,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { preContext, opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

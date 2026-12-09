@@ -667,17 +667,28 @@
   // (2026-12-10 ユーザー「スマホで盤をすぐ表示する」の続き) phones: the room is made while the list of games is on screen (3 s of it, the
   // page idle) — the board tapped next then has no room to build (≈1.5–2 s on a phone). Only on the ゲーム page: the home stays as light
   // as before (HOME_GL). Not while a board / popup is up or an icon flies; ?noprerm turns it off.
-  var preT = 0;
+  // (2026-12-10 ユーザー「ホームがガタついたりしない限りはホームでも作って良い」) the home too. Building the room is one long piece of
+  // main-thread work (≈0.3–0.6 s on a phone): it waits till nobody has touched / scrolled the page for PRE_QUIET ms, so it never lands
+  // in the middle of a scroll or a tap
+  var preT = 0, preIn = 0, preCtx = false;
+  var PRE_QUIET = 2500, PRE_PG = { games: 1, home: 1 };
+  ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'scroll', 'keydown'].forEach(ev => addEventListener(ev, () => { preIn = performance.now(); }, { passive: true, capture: true }));
   function preRoom(ms = 3000) {
     if (HOME_GL || glOK || /[?&]noprerm\b/.test(location.search)) return;
     clearTimeout(preT);
+    const ok = () => !glOK && PRE_PG[page];
+    const busyNow = () => document.hidden || $('bv').classList.contains('on') || flying || fxBusy() || performance.now() - preIn < PRE_QUIET;
     preT = setTimeout(() => idle(() => {
-      if (glOK || page !== 'games') return;
-      if (document.hidden || $('bv').classList.contains('on') || flying || fxBusy()) return preRoom(1500);   // (a popup / the welcome up: later)
-      const go = () => { if (glOK || page !== 'games') return; if ($('bv').classList.contains('on') || flying || fxBusy()) return preRoom(1500); try { initGL(); } catch (e) {} };
+      if (!ok()) return;
+      if (busyNow()) return preRoom(1200);   // (a popup / the welcome up, a finger on the page: later)
+      // in two quiet moments: the WebGL context first, then the room (each holds the page about half as long as the whole did)
+      const go = () => { if (!ok()) return; if (busyNow()) return preRoom(1200);
+        if (Table3D.preContext && !preCtx) { preCtx = true; try { Table3D.preContext(); } catch (e) {} return preRoom(600); }
+        try { initGL(true); } catch (e) {} };
       if (!window.THREE && window.Atlas3DCore) Atlas3DCore().then(() => idle(go), () => {}); else go();
     }), ms);
   }
+
 
   // ‹ › buttons page the recent-updates row (one card step; hidden at either end)
   function updNav() {
@@ -1237,9 +1248,9 @@
   const texBusy = id => !!TG && TG.busy([id, 'room']);
   const texReady = id => { if (!TG) return Promise.resolve(); TG.prioritize([id, 'room']); return TG.idle([id, 'room']); };
   let glFirst = false;
-  function initGL() {
+  function initGL(late) {
     if (glOK || !window.THREE) return glOK;
-    try { tagged('room', () => Table3D.mount($('gl'))); glOK = true; } catch (e) { glOK = false; }
+    try { tagged('room', () => Table3D.mount($('gl'), late ? { lateEnv: true } : undefined)); glOK = true; } catch (e) { glOK = false; }
     // (phones: the room is built here, at the first board — glFirst keeps the view hidden till its pictures are done, as a board's own
     // are waited for: else the half-drawn room — black walls, a bare table — showed for a moment)
     if (glOK && !HOME_GL && TG) { glFirst = true; TG.idle(['room']).then(() => { glFirst = false; }); }
@@ -4123,7 +4134,7 @@
     sfxIcon(); npcIcon();
     if (window.AtlasMissions) AtlasMissions.page(k);   // (ミッション: the pages opened)
     renderUpdLine();
-    if (k === 'games') preRoom();
+    if (PRE_PG && PRE_PG[k]) preRoom();
     if (k === 'home') renderHome(); else if (k === 'games') renderGames(); else if (k === 'museum') renderMuseum(); else if (k === 'ach') renderAch();
     else if (k === 'gacha') { renderGacha(); renderShop(); } else if (k === 'dress') renderDress();
   }
