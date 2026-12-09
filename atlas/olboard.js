@@ -48,6 +48,9 @@
     // dice games with commit–reveal dice (ur, senet, patolli): the record is tokens (c commit · r reveal · m reveal + move); each roll
     // comes from both players' hash chains (m.dice), the commits / reveals the record waits for from me are written here at once.
     // One clock: every action has 30 s (online.js DELAY), shown as byoyomi
+    // backgammon (its own record: BG.encodeGame actions, the dice chains in ch / kb / kw, the format in f): the single rated game
+    // without the cube (g1) — the matches with the cube are played in the full game. 12 s free per action (dly), then the reserve
+    backgammon: { mod: 'BgOnline', fam: 'E', repG: true, pre: ['../backgammon/bg.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1ri1', dly: 12000, V: ['g1'], tc: { g1: T(180000, 0) } },
     ur: { mod: 'UrOnline', fam: 'D', pre: ['../ur/engine.js?v=6'], cfg: 'firebase-config.js?v=1sh1', js: 'online.js?v=1pfas1tqsh1', V: ['finkel', 'blitz', 'masters'], tc: { finkel: { main: 0, byo: 30000 }, blitz: { main: 0, byo: 30000 }, masters: { main: 0, byo: 30000 } }, size: { finkel: 1, blitz: 2, masters: 3 } },
     senet: { mod: 'SenetOnline', fam: 'D', pre: ['../senet/engine.js?v=7'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=1pfas1tqsh1', V: ['std', 'long'], tc: { std: { main: 0, byo: 30000 }, long: { main: 0, byo: 30000 } }, size: { std: 1, long: 2 } },
     patolli: { mod: 'PatolliOnline', fam: 'D', repG: true, pre: ['../patolli/engine.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=3ro', V: ['bell', 'popular'], tc: { bell: { main: 0, byo: 30000 }, popular: { main: 0, byo: 30000 } }, size: { bell: 1, popular: 2 } },
@@ -81,7 +84,7 @@
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);
-    return MODS[id] = S.fam === 'B' ? SHIM.tc(M, S) : S.fam === 'D' ? SHIM.d(M) : S.shim ? SHIM[S.shim](M) : M;
+    return MODS[id] = S.fam === 'B' ? SHIM.tc(M, S) : S.fam === 'D' ? SHIM.d(M) : S.fam === 'E' ? SHIM.bg(M, S) : S.shim ? SHIM[S.shim](M) : M;
   }
   // an older online.js (dots): the board size n instead of the variant v, replay(n, s) → { edges, turn 0 / 1, scores } — seen here
   // through the same calls as the others (v = String(n), moves = the edges, turn 1 / 2)
@@ -117,6 +120,27 @@
     d(M) {
       const W = Object.create(M);
       W.replay = (x, s) => { const R = M.replay(x, s); return { ok: R.ok, moves: R.plies || [], turn: R.over || R.actor < 0 ? 0 : R.actor + 1, over: R.over, win: R.win, R }; };
+      return W;
+    },
+    // backgammon: the record's format f plays the part of v, sides 0 / 1 → 1 / 2; the actions are the moves; the side whose clock
+    // runs is the turn. A room with the cube (or another format) is played in the full game
+    bg(M, S) {
+      const V = x => (x && x.f != null && x.v == null ? Object.assign({}, x, { v: x.f }) : x);
+      const W = Object.create(M);
+      Object.assign(W, {
+        replay(g, s) { const R = M.replay(Object.assign({}, g, { moves: s })); return { ok: R.ok, moves: R.actions || [], turn: R.phase === 'over' || R.actor < 0 ? 0 : R.actor + 1, over: R.phase === 'over', R }; },
+        tcOf: g => S.tc[g && S.tc[g.f] ? g.f : S.def],
+        sideNo: (g, u) => M.sideNo(g, u) + 1,
+        winnerOf: g => { const w = M.winnerOf(g); return w === null || w === undefined ? w : w + 1; },
+        createRoom: o => M.createRoom(Object.assign({}, o, { cube: false })),
+        // a room with the cube or a match (its code typed here): played in the full game — said so instead of a game this table can not play
+        joinRoom: async code => { const i = M.roomInfo ? await M.roomInfo(code) : null; if (i && (!S.V.includes(i.v) || i.cube)) { const e = new Error('full-game room'); e.fullRoom = true; throw e; } return M.joinRoom(code); },
+        watchRooms: cb => M.watchRooms(L => cb((L || []).map(V).filter(r => S.V.includes(r.v) && !r.cube))),
+        onRoom: f => M.onRoom((ev, r, x) => f(ev, V(r), x)),
+        watchGame: (gid, cb) => M.watchGame(gid, g => cb(V(g))),
+        getGame: gid => M.getGame(gid).then(V),
+      });
+      Object.defineProperty(W, 'room', { get: () => V(M.room) });
       return W;
     },
     n(M) {
@@ -204,7 +228,7 @@
   function match(N, gid, g0) {
     const M = N.mod, uid = M.uid, S = G[N.game];
     let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '', own, bw;   // bw: the board's own winner (fam B: reported by the table)
-    const F = S.first || 'b', X = F === 'b' ? 'w' : 'b', FB = S.fam === 'B', FD = S.fam === 'D';
+    const F = S.first || 'b', X = F === 'b' ? 'w' : 'b', FB = S.fam === 'B', FD = S.fam === 'D', FE = S.fam === 'E';
     let autoBusy = false, autoAt = 0;   // F: the record's side that moves first (chess: w)
     const me = g0[F] === uid ? 0 : 1, opp = me === 0 ? g0[X] : g0[F];
     const fns = new Set(), waits = new Set();
@@ -246,13 +270,24 @@
           const chk = () => {
             if (stopped || !g || g.status !== 'play') { res(null); return true; }
             const R = rep().R;
+            if (FE) { if (R && R.ok && R.phase === 'move' && R.actions.length === k) { res({ d: R.dice.slice(), mover: R.mover, first: R.st.nRolls === 0 }); return true; } return false; }   // (backgammon: either side's roll, once both reveals are in)
             if (R && R.ok && !R.over && R.need === 'm' && R.actor === me && R.plies.length === k) { const d = M.myDice(g, gid); if (d) { res(d); return true; } }
             return false;
           };
           if (!chk()) waits.add(chk);
         });
       },
+      // fam E (backgammon): my roll — my reveal is written (the record waits for it from me); the dice come with m.dice(k)
+      roll(k) {
+        const go = () => { if (stopped || !g || g.status !== 'play') return; const R = rep().R; if (!R || !R.ok || R.phase !== 'roll' || R.mover !== me || R.actions.length !== k) return;
+          M.reveal(gid).then(r => { if (!r || !r.committed) setTimeout(go, 1500); }).catch(e => { console.warn(e); setTimeout(go, 1500); }); };
+        go();
+      },
       async send(n, mv) {
+        if (FE) {   // (mv: the action's token, "<dice><moves>")
+          try { const ok = await M.act(gid, n, mv); if (!ok) setTimeout(resync, 400); return ok; }
+          catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
+        }
         if (FD) {   // (mv: the moved piece's from, null = no move)
           const R = rep().R; if (!R || !R.ok || R.over || R.need !== 'm' || R.actor !== me || R.plies.length !== n) return false;
           try { const ok = await M.act(gid, R.n, mv); if (!ok) setTimeout(resync, 400); return ok; }
@@ -288,10 +323,19 @@
     };
     // fam D: the commit / reveal the record waits for from me goes out at once (it needs no decision)
     function auto() {
+      if (FE) return autoE();
       if (!FD || stopped || autoBusy || !g || g.status !== 'play' || Date.now() < autoAt) return;
       const R = rep().R; if (!R || !R.ok || R.over || R.actor !== me || (R.need !== 'c' && R.need !== 'r')) return;
       autoBusy = true;
       M.act(gid, R.n).then(ok => { if (!ok) autoAt = Date.now() + 1500; }).catch(e => { console.warn(e); autoAt = Date.now() + 1500; }).finally(() => { autoBusy = false; setTimeout(auto, 0); });
+    }
+    function autoE() {   // backgammon: my chain's commitment, my part of the opening roll, my part after the opponent's roll
+      if (stopped || autoBusy || !g || g.status !== 'play' || Date.now() < autoAt) return;
+      const R = rep().R; if (!R || !R.ok) return;
+      const f = R.phase === 'commit' && R.need.includes(me) ? M.commit : (R.phase === 'open' && R.need.includes(me)) || (R.phase === 'reveal' && R.actor === me) ? M.reveal : null;
+      if (!f) return;
+      autoBusy = true;
+      f(gid).then(r => { if (!r || !r.committed) autoAt = Date.now() + 1500; }).catch(e => { console.warn(e); autoAt = Date.now() + 1500; }).finally(() => { autoBusy = false; setTimeout(auto, 0); });
     }
     function win() { const w = M.winnerOf(g); return w === undefined && g && g.status === 'over' ? (bw === undefined ? null : bw) : w; }
     // the move written here was refused (the clock, a race): the table starts again from the record
