@@ -728,6 +728,9 @@ float irCaus( vec2 p, float t ) {
         for (let i = 0; i < SEG; i++) for (let k = 0; k < VS; k++) { const q = base + i * (VS + 1) + k, w = q + VS + 1; I.push(q, w, q + 1, q + 1, w, w + 1); }
       });
       const q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('au', new TT.Float32BufferAttribute(A, 3)); q.setIndex(I);
+      // (the sky is not part of the board: a box of nothing, so the views that frame the board by its bounds — the showcase, the
+      // board picker's pictures — do not pull back to fit the curtains in and show the board small)
+      q.boundingBox = new TT.Box3(new TT.Vector3(0, WY, 0), new TT.Vector3(0, WY, 0)); q.boundingSphere = new TT.Sphere(new TT.Vector3(0, WY, 0), 0);
       return q;
     });
   }
