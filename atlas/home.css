@@ -2721,6 +2721,11 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .rtcurve text{font:800 11px var(--round);fill:var(--ink2)}
 .recp .rtcurve .pt{stroke:#fff;stroke-width:2;fill:#3b93ea}.recp .rtcurve .pt.w{fill:var(--mint)}.recp .rtcurve .pt.l{fill:var(--coral)}.recp .rtcurve .pt.d{fill:#b7b0a2}
 .recp .rtcurve .pt.last{stroke:#3b93ea;stroke-width:3}.recp .rtcurve .pt:hover{stroke:var(--ink)}
+/* レート戦: the reset (2026-12-09) — quiet, at the end of the page; shared/placement.js asks first */
+.recp .rtrs{display:flex;justify-content:flex-end;margin:16px 2px 4px}
+.recp .rtrsb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--ink2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.recp .rtrsb svg{width:13px;height:13px;flex:none}
+.recp .rtrsb:hover{color:var(--coral2);border-color:color-mix(in srgb,var(--coral) 60%,var(--line));background:color-mix(in srgb,var(--coral) 7%,#fff)}.recp .rtrsb:active{transform:translateY(1px)}
 .recp .rtcurve .bst{font-size:12px;fill:var(--ink)}
 /* あそびの記録 */
 .recp .rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -2963,4 +2968,5 @@ html .pl-btns{gap:12px;margin-top:16px}
 html .pl-btns button{border-radius:99px;padding:13px 20px;font-weight:900;font-size:16px;background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
 html .pl-btns button.pri{border:0;background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}
 html .pl-btns button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}html .pl-btns button.pri:active{box-shadow:0 1px 0 var(--coral2)}
+html .pl-btns button.dng{border:0;background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}html .pl-btns button.dng:active{box-shadow:0 1px 0 var(--coral2)}
 @media (min-width:900px) and (pointer:fine){html .pl-box{max-width:520px;padding:34px 40px 28px;border-radius:34px}html .pl-box h3{font-size:28px}html .pl-big{font-size:68px}html .pl-box p{font-size:15.5px}html .pl-btns button{min-height:56px;font-size:19px}}

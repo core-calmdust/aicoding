@@ -432,7 +432,7 @@
       const vsw = rvks.length > 1 ? `<div class="rdds">${dd('rddrt', RV.name(recRtVar, lang), rvks.map(k => [k, RV.name(k, lang)]), 'data-rv', recRtVar)}</div>` : '';
       const rn = (S.w || 0) + (S.l || 0) + (S.d || 0), rwr = (S.w || 0) + (S.l || 0) ? Math.round((S.w || 0) / ((S.w || 0) + (S.l || 0)) * 100) : 0;
       hero = `<span class="hic">📈</span><span class="ht"><small>${esc(t('rec.rtNow'))}</small><b>R ${S.r}</b>${S.n ? `<span class="hk"><span>👑 ${esc(rx('best', { n: sBest }))}</span><span><em class="w">${S.w || 0}${esc(t('rec.w'))}</em> <em class="l">${S.l || 0}${esc(t('rec.l'))}</em>${S.d ? ` <em>${S.d}${esc(t('rec.d'))}</em>` : ''}</span></span>` : ''}</span>${rn ? recRing(rwr, rwr + '<i>%</i>', t('rec.rate')) : ''}`;
-      body = rtHtml(g, S, vsw);
+      body = rtHtml(g, S, vsw) + (S.n || S.hist.length ? `<div class="rtrs"><button type="button" class="rtrsb"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5 5 0 1 1 3 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.6v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(RSL[lang] || RSL.en)}</button></div>` : '');   // (レートのリセット 2026-12-09: the AI's rating of this game / 種目 — the online games stay)
     } else if (recTab === 'play') {
       hero = `<span class="hic">📊</span><span class="ht"><b>${esc(t('rec.play'))}</b><span class="hk">${tiles.slice(0, 2).map(x => `<span>${x[0]} ${esc(x[1])} ${esc(String(x[2]))}</span>`).join('')}</span></span>`;
       body = `<div class="rtiles">${tiles.map(([ic, k, v, s2, pg]) => `<div class="card rt"><span class="ic">${ic}</span><span class="md"><small>${esc(k)}</small><b>${esc(String(v))}<span>${esc(String(s2 || ''))}</span></b>${pg ? `<span class="bar"><i style="width:${pg[1] ? Math.min(100, pg[0] / pg[1] * 100) : 0}%"></i></span>` : ''}</span></div>`).join('')}</div>`;
@@ -455,6 +455,8 @@
     const bd = ov.querySelector('.rbd'); if (keep) bd.scrollTop = keep;
     ov.querySelector('.rx').onclick = closeRec;
     ov.querySelectorAll('.rtabs [data-tab], .rcoin[data-tab]').forEach(b => b.onclick = () => { if (recTab === b.dataset.tab) return; recTab = b.dataset.tab; recMore = 0; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
+    { const rb = ov.querySelector('.rtrsb'); if (rb) rb.onclick = () => { const v = recRtVar, k = rtKey(g.id, v);   // (shared/placement.js asks — the same dialog as the full games — and writes the fresh record)
+      needPlacement().then(() => { if (window.Placement && Placement.ask) Placement.ask({ key: k, start: RTG[g.id].start, live: () => !!(rtCur && rtCur.gid === g.id && !rtCur.R.done && (rtCur.R.v || '') === v) }, () => { refresh(); renderRec(g); if (rtNowHook) try { rtNowHook(); } catch (e) {} }); }); }; }
     ov.querySelectorAll('.rmore').forEach(b => b.onclick = () => { recMore++; try { SFX.tap && SFX.tap(); } catch (e) {} renderRec(g); });
     ov.querySelectorAll('.rdd').forEach(dd => { const bt = dd.querySelector('.rddb'), ls = dd.querySelector('.rddl');
       bt.onclick = e => { e.stopPropagation(); const op = ls.hidden; ov.querySelectorAll('.rddl').forEach(x => { x.hidden = true; }); ls.hidden = !op; bt.setAttribute('aria-expanded', String(op)); };
@@ -2227,6 +2229,7 @@
   const rtKey = (id, v) => RTG[id].key + (v ? ':' + v : '');
   // (adapter.mx with a rule — フチボウ: one rating per rule (the first rule: the plain key), as shogi's per 種目)
   const rtRuleV = id => { const a = window.Atlas3D && Atlas3D[id], el = $('bvRuleSel'); if (a && a.rtKinds) { const z = $('bvSize') ? +$('bvSize').value || 0 : 0; return z ? 'k' + z : ''; } return a && a.mx && a.rule && el && el.value !== a.rule.list[0] ? el.value : ''; };
+  const RSL = { ja: 'レートをリセット', en: 'Reset rating', zh: '重置等级分', ko: '레이팅 초기화', es: 'Reiniciar puntuación', fr: 'Réinitialiser le classement', pt: 'Redefinir rating', de: 'Wertung zurücksetzen', hi: 'रेटिंग रीसेट करें', ar: 'إعادة ضبط التصنيف', ru: 'Сбросить рейтинг', 'zh-TW': '重設積分', id: 'Atur ulang peringkat', tr: 'Puanı sıfırla' };   // (the rated page's reset button; the dialog's words are shared/placement.js's)
   const UNPL = { ja: '未プレイ', en: 'Not played yet', zh: '尚未对局', ko: '아직 플레이 안 함', es: 'Sin partidas', fr: 'Pas encore joué', pt: 'Ainda não jogado', de: 'Noch nicht gespielt', hi: 'अभी तक नहीं खेला', ar: 'لم تُلعب بعد', ru: 'Ещё не играли', 'zh-TW': '尚未對局', id: 'Belum dimainkan', tr: 'Henüz oynanmadı' };
   const rtNowTxt = (id, v) => { if (!RTG[id]) return ''; let raw = null; try { raw = localStorage.getItem(rtKey(id, v)); } catch (e) {} const S = rtLoadG(id, v); return raw && S.n ? 'R ' + S.r : UNPL[lang] || UNPL.en; };
   function rtLoadG(id, v) { const C = RTG[id]; let s = null; try { s = JSON.parse(localStorage.getItem(rtKey(id, v)) || 'null'); } catch (e) {} if (!s || typeof s.r !== 'number' || !isFinite(s.r)) s = { r: C.start, n: 0, w: 0, l: 0, d: 0, hist: [] }; if (!Array.isArray(s.hist)) s.hist = []; if (!s.hist.length) s[C.flag] = C.flagV || 2; return s; }
@@ -2249,7 +2252,7 @@
     if (pl && pl.final && window.Placement) try { Placement.reveal(S); } catch (e) {}
     return R.done;
   }
-  const PLACE_JS = '../shared/placement.js?v=1l14';
+  const PLACE_JS = '../shared/placement.js?v=2rs';
   const needPlacement = () => window.Placement ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = PLACE_JS; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); });
   let rtCur = null;   // the rated game being played on the table: { gid, R } (leaving it before the end = a loss, as in the full games)
   const rtTc = (id, opp) => { const L = rtList(id, opp); if (!L) return null; return L.find(c => c.id === pref[id + ':rtTc:' + opp]) || L[0]; };

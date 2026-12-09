@@ -65,7 +65,7 @@ function nearestLv(x) { let k = 1; for (let i = 1; i < RT_LV.length; i++) if (Ma
 function card() {
   const S = load();
   const badge = window.Placement && Placement.on(S) ? Placement.badge(S) : S.n < 10 ? `<span class="rt-prov">${E(r('prov'))}</span>` : '';
-  return `<div class="rt-card"><div class="rt-head"><span>${E(r('title'))}</span><b>R ${S.r}</b>${badge}</div><div class="rt-rec">${E(S.n ? r('rec', S) : r('none'))}</div>${window.Placement ? Placement.note(S) : ''}<p class="muted">${E(r('note'))}</p></div>`;
+  return `<div class="rt-card"><div class="rt-head"><span>${E(r('title'))}</span><b>R ${S.r}</b>${badge}</div><div class="rt-rec">${E(S.n ? r('rec', S) : r('none'))}</div>${window.Placement ? Placement.note(S) : ''}<p class="muted">${E(r('note'))}</p>${window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: card, live: () => { const m = A.state(); return !!(m && m.rated && !m.over && !m.tut); } }) : ''}</div>`;   // (レートのリセット 2026-12-09)
 }
 window.HFRated = { load, store, pick, settle, card, r, RT_LV, sign,
   gate(go) { return window.Placement ? Placement.gate(load(), store, go) : false; },
