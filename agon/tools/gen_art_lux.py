@@ -603,9 +603,10 @@ def greek_key(g, bo, bi, period):
 
 # =========================================================================================== slate (modern)
 def slate():
-    """the 2D page's modern slate board made a 3D slab: honed Welsh slate in two greys (the even rings a paler, finer-grained
-    slate), every cell edge a V-groove cut through to the pale stone, a double groove round the field, a brushed-brass hexagon
-    let into the throne, a brass hairline round the field and a pale chamfer at the edge. Drawn at 2048 px (the grooves stay
+    """the 2D page's modern slate board made a 3D slab, composed as an abstract: honed Welsh slate in two greys for the rings
+    (the even rings a paler slate), every cell edge a V-groove cut through to the pale stone, a groove round the field, a
+    brushed-brass hexagon let into the throne; across the whole slab planes of other finishes (a pale honed disc, a riven band,
+    a polished black quarter-disc) and brass lines (an open arc, a rule, a small sun); a pale chamfer at the edge. Drawn at 2048 px (the grooves stay
     sharp); returns maps at 2048."""
     S = 2; NS = N * S; sh = (NS, NS)
     seed(404)
@@ -632,15 +633,39 @@ def slate():
     dark = mix(C('#1e2125'), C('#363b40'), np.clip(.45 + .14 * mott + .05 * lam + .06 * grain, 0, 1))
     pale = mix(C('#3d444b'), C('#59626b'), np.clip(.45 + .12 * mott + .04 * lam + .05 * grain, 0, 1))
     lightr = inside & (ring % 2 == 0) & (ring > 0)
-    alb = np.where(lightr[..., None], pale, dark)
+    # an abstract composition over the whole slab (2026-12-10: "more abstract"): planes of slate in other finishes — a great
+    # pale honed disc, a riven band crossing the slab, a polished black quarter-disc in a corner — and brass: an open arc round
+    # the disc, a straight rule and a small solid sun. In the field the planes only shade the cells (the rings stay readable)
+    def sm(d, w=1.0): return np.clip(.5 + d / w, 0, 1)          # 1 inside (d > 0), antialiased
+    disc_c, disc_r = (N * .30, N * .32), N * .33
+    rd = np.hypot(xx - disc_c[0], yy - disc_c[1])
+    disc = sm(disc_r - rd)
+    ang = math.radians(-28); nx_, ny_ = math.sin(ang), math.cos(ang)
+    band_d = (xx - N * .5) * nx_ + (yy - N * .74) * ny_                # signed distance across the band
+    band = sm(N * .085 - np.abs(band_d))
+    qd = np.hypot(xx - N, yy - N); quart = sm(N * .2 - qd)
+    riven = noise(sh, 0, 1, aniso=(1.2, 40)) * .7 + noise(sh, 3, 1) * .3
+    pale_plane = mix(C('#4a525a'), C('#67707a'), np.clip(.5 + .12 * mott + .05 * grain, 0, 1))
+    riven_plane = mix(C('#15181b'), C('#3a4046'), np.clip(.5 + .3 * riven, 0, 1))
+    black_plane = mix(C('#0b0c0e'), C('#1b1d21'), np.clip(.5 + .2 * mott, 0, 1))
+    ground = dark.copy()
+    ground = mix(ground, pale_plane, disc)
+    ground = mix(ground, riven_plane, band * (1 - disc * .0))
+    ground = mix(ground, black_plane, quart)
+    out_f = (~inside).astype(float)
+    alb = mix(np.where(lightr[..., None], pale, dark), ground, out_f)
+    # in the field: the planes shade the cells (pale disc lifts, riven band darkens and roughens, black corner deepens)
+    shade = 1 + (.16 * disc - .14 * band - .12 * quart) * (1 - out_f)
+    alb = alb * shade[..., None]
+    alb = alb + riven[..., None] * 10 * band[..., None] * (1 - out_f)[..., None]
     spark = smooth(3.2, 3.6, noise(sh, .8, 1))
     alb = alb + spark[..., None] * 26
     # V-grooves: a pale floor, darker shoulders
     def vgroove(d, w):
         return np.clip(1 - np.abs(d) / w, 0, 1)
     gv = vgroove(edge, 1.35) * inside
-    out1 = vgroove(fout - 8, 1.2) * (~inside); out2 = vgroove(fout - 14, 1.2) * (~inside)
-    gall = np.clip(gv + out1 + out2, 0, 1)
+    out1 = vgroove(fout - 8, 1.2) * (~inside)
+    gall = np.clip(gv + out1, 0, 1)
     floor = gall ** 1.6
     alb = mix(alb, C('#11141a'), np.clip(gall - floor, 0, 1) * .45)
     alb = mix(alb, mix(C('#9aa1a7'), C('#c3c8cc'), np.clip(.5 + .3 * grain, 0, 1)), floor * .9)
@@ -652,17 +677,23 @@ def slate():
     alb = mix(alb, brass, b_in)
     bgr = vgroove(edge - 15.0, 1.0) * th
     alb = mix(alb, C('#9aa1a7'), bgr * .8)
-    # a brass hairline round the board, inside the chamfer
-    hl = np.clip(1 - np.abs(dsq - 24) / 1.0, 0, 1)
+    # brass: an open arc round the disc (a gap where it meets the band), a rule from the top edge down to the band, a small sun
+    arc_a = np.arctan2(yy - disc_c[1], xx - disc_c[0])
+    arc = np.clip(1 - np.abs(rd - N * .375) / 1.1, 0, 1) * ((arc_a < .35) | (arc_a > 1.75))
+    rule_x = N * .78
+    rule = np.clip(1 - np.abs(xx - rule_x) / .9, 0, 1) * (band_d < -N * .085) * (yy > 14)
+    sun = sm(N * .042 - np.hypot(xx - N * .87, yy - N * .16))
+    hl = np.clip((arc + rule) * out_f, 0, 1)
+    hl = np.maximum(hl, sun * out_f)
     alb = mix(alb, brass, hl)
     # the chamfer: cut slate reads paler
     ch = smooth(11, 3, dsq)
     alb = mix(alb, C('#5d646a') * (1 + .06 * grain)[..., None], ch * .65)
     metal = np.clip(b_in + hl, 0, 1)
-    rough = .55 + .08 * mott - .12 * spark
+    rough = .55 + .08 * mott - .12 * spark - .2 * quart - .1 * disc + .1 * band
     rough = rough * (1 - metal) + (.28 + .06 * brush) * metal
     rough = rough * (1 - floor) + .7 * floor
-    h = -gall * 1.2 + grain * .04 + mott * .04 + b_in * .1 - bgr * .6 - hl * .2
+    h = -gall * 1.2 + grain * .04 + mott * .04 + b_in * .1 - bgr * .6 - hl * .2 + riven * .5 * band - .3 * (disc - quart)
     alb = alb * (1 - .2 * np.clip(1 - dsq / 3, 0, 1))[..., None]
     return alb, h, np.clip(rough, .1, .95), metal
 
@@ -736,27 +767,34 @@ def chased(m, R=3.2, k=2.4):
 
 # =========================================================================================== boulle
 def tortoiseshell(shape, seedv, scale=1.0):
-    """red tortoiseshell as Boulle laid it, seen through its polish: a near-black body of soft brown clouds lying at two
-    depths (a blurred deep layer under a sharper one), and clear amber-red pools where the shell is thin, glowing from
-    within (brighter in their middle, darkening into the shell at their soft edges), crossed by a few sharp dark flecks
-    at the surface. Dark and translucent (2026-12-10: the first version read as flat orange)."""
+    """red tortoiseshell as Boulle laid it, read as layers seen through a clear polish (2026-12-10: "metal in front, then the
+    clear part, then the pattern again and again"): a vermilion ground glowing from below; over it three layers of mottling,
+    each nearer one sharper, darker and less transparent — a deep layer of broad soft clouds, a middle layer of brown
+    patches, and at the surface fine dark flecks and streaks — so the pools of clear shell show depth behind depth."""
     seed(seedv)
     yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(float)
-    wy = noise(shape, 30 * scale, 1) * 14 * scale; wx = noise(shape, 30 * scale, 1) * 14 * scale
-    def warped(f):
-        return map_coordinates(f, [np.clip(yy + wy, 0, shape[0] - 1), np.clip(xx + wx, 0, shape[1] - 1)], order=1)
-    a = warped(noise(shape, 16 * scale, 1) + .5 * noise(shape, 6 * scale, 1) + .3 * noise(shape, 2.2 * scale, 1))
-    clear = smooth(.6, 1.5, a)                        # 0 dark … 1 clear: fewer, smaller pools
-    deep = gaussian_filter(clear, 5 * scale)          # the same pools seen deeper in the shell: a soft glow round them
-    fl = warped(noise(shape, 3 * scale, 1) + .5 * noise(shape, 1.2 * scale, 1))
-    fleck = smooth(.95, 1.5, fl)
-    body = mix(C('#070201'), C('#1c0804'), np.clip(.45 + .35 * noise(shape, 5 * scale, 1), 0, 1))
-    glow = mix(C('#240803'), C('#561c07'), np.clip(deep * 1.3, 0, 1))
-    pool = mix(C('#4e1505'), C('#a8461a'), np.clip(clear ** 1.5 + .15 * noise(shape, 8 * scale, 1), 0, 1))
-    col = mix(body, glow, np.clip(deep * 1.6, 0, 1) * .8)
-    col = mix(col, pool, clear ** 1.4 * .8)
-    col = mix(col, C('#060100'), fleck * .75)
-    return col * (1 + .03 * noise(shape, 1, 1))[..., None]
+    def layer(sc, warp, seedk, blur):
+        seed(seedv * 7 + seedk)
+        wy = noise(shape, 30 * scale * sc, 1) * warp * scale; wx = noise(shape, 30 * scale * sc, 1) * warp * scale
+        f = noise(shape, 16 * scale * sc, 1) + .5 * noise(shape, 6 * scale * sc, 1) + .3 * noise(shape, 2.2 * scale * sc, 1)
+        f = map_coordinates(f, [np.clip(yy + wy, 0, shape[0] - 1), np.clip(xx + wx, 0, shape[1] - 1)], order=1)
+        return gaussian_filter(f, blur * scale) if blur else f
+    ground = mix(C('#5a1606'), C('#b84a14'), np.clip(.5 + .3 * noise(shape, 40 * scale, 1), 0, 1))     # the foil under the shell
+    col = ground
+    # deep: broad soft clouds, translucent
+    d = layer(1.6, 18, 1, 6)
+    col = mix(col, C('#2a0904'), smooth(-.3, .6, d) * .7)
+    # middle: brown patches, half-transparent, a softer edge
+    m = layer(1.0, 14, 2, 1.8)
+    col = mix(col, C('#1a0603'), smooth(0, .7, m) * .82)
+    # surface: fine sharp flecks and streaks, nearly opaque
+    sf = layer(.35, 6, 3, 0)
+    streak = noise(shape, 0, 1, aniso=(1.2 * scale, 14 * scale))
+    col = mix(col, C('#070100'), np.clip(smooth(.55, 1.0, sf) + smooth(1.4, 2.0, streak) * .6, 0, 1) * .9)
+    # where all the layers leave it clear: a glow from the foil (brighter in the middle of a pool)
+    clear = (1 - smooth(-.3, .6, d) * .7) * (1 - smooth(0, .7, m) * .82)
+    col = col * (1 + .25 * gaussian_filter(clear, 4 * scale) ** 2)[..., None]
+    return np.clip(col * .8, 0, 255)
 
 
 def engraved(m, w=1.4):
@@ -987,15 +1025,19 @@ def boulle():
     # engraving on every brass and pewter shape: a line just inside its edge, and the veins of the leaves
     eng = np.clip(engraved(brass_m) * (1 - band) + band_eng + engraved(pewter_m) * .8, 0, 1)
     metal_m = np.clip(brass_m + pewter_m, 0, 1)
+    # the metal lies on top of the shell: a soft shadow under it, offset, darkens the clear shell beside it
+    from scipy.ndimage import shift as nd_shift
+    shad = gaussian_filter(nd_shift(metal_m, (1.6, 1.2), order=1), 1.6) * (1 - metal_m)
+    alb = alb * (1 - .55 * np.clip(shad, 0, 1))[..., None]
     alb = mix(alb, brass_c, brass_m); alb = mix(alb, pewter_c, pewter_m)
     alb = mix(alb, C('#2a1a0a'), eng * metal_m * .75)
     # the eye of the corner bosses: shell (already); a hair of black mastic round every cut
     cut = np.clip(np.abs(gaussian_filter(metal_m, .6) - metal_m) * 6, 0, 1)
     alb = mix(alb, C('#140804'), cut * .4)
-    rough = .05 + .02 * noise(SH, 20, 1)                       # the shell polished to a glass-like gloss
+    rough = .3 + .04 * noise(SH, 20, 1)        # the shell under the glass-like polish (models/agon.js: a flat clearcoat over it)
     rough = rough * (1 - metal_m) + (.24 + .06 * noise(SH, 3, 1)) * metal_m + eng * .2
     metal = metal_m * .95
-    h = -eng * .5 - cut * .2 + noise(SH, 1, .02)
+    h = -eng * .5 - cut * .2 + noise(SH, 1, .02) + gaussian_filter(metal_m, .8) * .6     # the metal stands proud of the shell
     alb = alb * (1 - .25 * np.clip(1 - dsq / 4, 0, 1))[..., None]
     return alb, h, np.clip(rough, .06, .9), np.clip(metal, 0, 1)
 
@@ -1025,10 +1067,10 @@ def guilloche():
     def sun_f(a_, r_):
         ray = (.5 + .5 * np.cos(a_ * 40)) ** 1.6
         plain = .82
-        ring = np.clip(1 - np.abs(r_ - 3.6) / .7, 0, 1)
-        dotc = np.clip(1 - np.maximum(r_ - 1.1, 0) / .6, 0, 1)
+        ring = np.clip(1 - np.abs(r_ - 11.5) / .9, 0, 1)
+        dotc = np.clip(1 - np.maximum(r_ - 1.6, 0) / .8, 0, 1)
         inner = plain * (1 - ring) * (1 - dotc)
-        return np.where(r_ > 4.4, ray, inner)
+        return np.where(r_ > 12.6, ray, inner)
     def barley_f(a_, r_):
         return .5 + .5 * np.sin(r_ / 1.5 + .7 * np.sin(a_ * 24) * smooth(6, 22, r_))
     sun = ssa(sun_f)
@@ -1299,7 +1341,7 @@ def sides():
         gy, gx = np.gradient(gaussian_filter(hgt, .7))
         n = np.dstack([-gx, gy, np.ones_like(hgt)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
         save((n * .5 + .5) * 255, f'3d-{k}-sn.webp', 92)
-        rgh = {'pietra': .22, 'slate': .6, 'boulle': .14, 'guilloche': .08}[k]
+        rgh = {'pietra': .22, 'slate': .6, 'boulle': .3, 'guilloche': .08}[k]
         gr = .32 - .2 * gpol if k == 'guilloche' else .28      # the guilloche's raised gold polished, its ground engine-turned
         save(np.dstack([np.full_like(hgt, 255.), (rgh * (1 - gm) + gr * gm) * 255, gm * 255]), f'3d-{k}-sr.webp', 90)
 

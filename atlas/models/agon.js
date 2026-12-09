@@ -66,7 +66,7 @@
   function topMaps(look) {
     if (maps[look]) return maps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=7`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=8`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
     return (maps[look] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
 
@@ -174,7 +174,7 @@
   function sideMaps(look) {
     if (smaps[look]) return smaps[look];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); };
-    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=4`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; if (look === 'guilloche') t.repeat.x = 3; t.anisotropy = 4; return t; };   // (the guilloche's beads and pearls: round)
+    const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=5`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; if (look === 'guilloche') t.repeat.x = 3; t.anisotropy = 4; return t; };   // (the guilloche's beads and pearls: round)
     return (smaps[look] = { c: ld('s', true), n: ld('sn'), r: ld('sr') });
   }
   // feet: brass buns (boulle) / gold balls on a collar (guilloche)
@@ -189,13 +189,13 @@
     look = lookOk(look);
     const TT = T(), g = new TT.Group(), m = topMaps(look), folk = look === 'folk', old = look === 'folk' || look === 'victorian';
     const { topG, sideG, TH } = slabGeos(look), FH = SLAB[look][3];
-    const TOP = { pietra: [.7, .3, .1, 1.1], slate: [1.0, 0, .5, .8], boulle: [.9, 1.0, .03, 1.35], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
+    const TOP = { pietra: [.7, .3, .1, 1.1], slate: [1.0, 0, .5, .8], boulle: [.9, 1.0, .015, .95], guilloche: [1.0, .7, .05, 1.25] };   // normal scale, clearcoat, its roughness, env
     const topM = mat('top-' + look, () => phys(Object.assign({ map: m.c, normalMap: m.n, roughnessMap: m.r, metalnessMap: m.r, roughness: 1, metalness: 1, color: 0xffffff },
       old ? { normalScale: new TT.Vector2(folk ? 1.1 : .9, folk ? 1.1 : .9), envMapIntensity: folk ? .7 : 1.15 } : { normalScale: new TT.Vector2(TOP[look][0], TOP[look][0]), envMapIntensity: TOP[look][3], clearcoat: TOP[look][1], clearcoatRoughness: TOP[look][2] },
       folk || !old ? {} : { clearcoat: .55, clearcoatRoughness: .22 })));
     let sideM;
     if (old) sideM = mat('side-' + look, () => phys(folk ? { map: sideTex(look), roughness: .86, metalness: 0, color: 0xffffff, envMapIntensity: .6 } : { map: sideTex(look), roughness: .3, metalness: 0, clearcoat: .7, clearcoatRoughness: .12, color: 0xffffff, envMapIntensity: 1.1 }));
-    else sideM = mat('side-' + look, () => { const sm = sideMaps(look); return phys({ map: sm.c, normalMap: sm.n, roughnessMap: sm.r, metalnessMap: sm.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.15, clearcoat: look === 'slate' ? 0 : .2, clearcoatRoughness: .2 }); });
+    else sideM = mat('side-' + look, () => { const sm = sideMaps(look); return phys({ map: sm.c, normalMap: sm.n, roughnessMap: sm.r, metalnessMap: sm.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.15, clearcoat: look === 'slate' ? 0 : look === 'boulle' ? 1 : .2, clearcoatRoughness: look === 'boulle' ? .02 : .2 }); });
     const top = new TT.Mesh(topG, topM), side = new TT.Mesh(sideG, sideM);
     top.castShadow = top.receiveShadow = side.castShadow = side.receiveShadow = true;
     top.position.y = side.position.y = FH;
@@ -292,7 +292,7 @@
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
-    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=5', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=6', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
     return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
   // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
@@ -330,11 +330,11 @@
         onyx: () => phys(L1 ? { map: bandTex('agOnyx1', [236, 231, 220], [250, 247, 240], .8), color: 0xffffff, roughness: .12, metalness: 0, clearcoat: .8, clearcoatRoughness: .06, envMapIntensity: 1.1 }
           : { map: bandTex('agOnyx2', [10, 10, 12], [34, 32, 38], .8), color: 0xffffff, roughness: .1, metalness: 0, clearcoat: .9, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
         steel: () => phys(L1 ? { color: '#c9a456', roughness: .3, metalness: 1, envMapIntensity: 1.2 } : { color: '#3b3f44', roughness: .32, metalness: 1, envMapIntensity: 1.15 }),
-        boulle: () => phys(L1 ? { color: '#dcb760', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { map: shellTex('agShell'), color: 0xffffff, roughness: .14, metalness: 0, clearcoat: .9, clearcoatRoughness: .06, envMapIntensity: 1.15 }),
+        boulle: () => phys(L1 ? { color: '#dcb760', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { map: shellTex('agShell'), color: 0xffffff, roughness: .32, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .95 }),
         enamel: () => phys({ color: '#e4c072', roughness: .2, metalness: 1, envMapIntensity: 1.3 }),
       };
       const body = mat(set + 'B' + side, BODY[set]);
-      const face = q => mat(set + 'F' + side + q, () => { const f = faceMaps(set, side, q); const m = phys({ map: f.c, normalMap: f.n, normalScale: new TT.Vector2(.8, .8), roughnessMap: f.r, metalnessMap: f.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.2, clearcoat: set === 'enamel' || set === 'onyx' ? .8 : .2, clearcoatRoughness: .05 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; });
+      const face = q => mat(set + 'F' + side + q, () => { const f = faceMaps(set, side, q); const m = phys({ map: f.c, normalMap: f.n, normalScale: new TT.Vector2(.8, .8), roughnessMap: f.r, metalnessMap: f.r, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: 1.2, clearcoat: set === 'enamel' || set === 'onyx' ? .8 : set === 'boulle' ? 1 : .2, clearcoatRoughness: set === 'boulle' ? .02 : .05 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; });
       const crown = set === 'steel' ? null : mat('crownG' + set, () => phys({ color: set === 'enamel' ? '#f0cf7a' : set === 'boulle' ? '#dcb760' : '#e2bb62', roughness: .22, metalness: 1, envMapIntensity: 1.35 }));
       return { body, face, crown };
     }
