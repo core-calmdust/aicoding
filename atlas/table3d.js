@@ -2370,7 +2370,8 @@
       cur.userData._h = Math.max(.3, Math.min(6, sz.y));
       { const z2 = bx.getSize(new (T().Vector3)()); cur.userData._s = Math.max(z2.x, z2.z) / 2; cur.userData._rb = Math.max(2.5, Math.min(9, cur.userData._s * .7 + Math.hypot(z2.x, z2.z) / 2 * .3));
         // (2026-12-09) a round-ish board (はちみつスイーパー's hexagon) sweeps no corners as it turns: its model asks to be framed closer (userData.viewK)
-        { const vk = (cur.children[0] && cur.children[0].userData.viewK) || 1; cur.userData._s *= vk; cur.userData._rb *= vk; } }
+        // (2026-12-09: also フリックリンクス' loose course and ヒット&ブロー's long tray) — phones (no wide margin: wk is 1 there) take half the step, so a turned board stays clear of the edges
+        { let vk = (cur.children[0] && cur.children[0].userData.viewK) || 1; if (COARSE) vk = 1 - (1 - vk) / 2; cur.userData._s *= vk; cur.userData._rb *= vk; } }
       return cur.userData._r = Math.max(2.5, Math.min(9, Math.max(sz.x, sz.z) / 2 * .7 + Math.hypot(sz.x, sz.z) / 2 * .3)); } catch (e) { return 6.5; }   // (between half its side and half its diagonal: the slow turntable only swings it a little)
   }
   // the board alone (no komadai, go bowls or pieces set aside) — the phone framing sized by this (2026-11-09); since 2026-11-17 it

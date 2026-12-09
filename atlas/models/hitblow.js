@@ -768,6 +768,7 @@
       for (let i = 0; i < f.b; i++, k++) { const p = pin(false), [x, z] = U.pinPos(r, k); p.position.set(x, U.top - .02, z); g.add(p); }
       U.rowMark(r, r % 2);
     });
+    U.viewK = .86;   // (2026-12-09: the long tray stands lengthwise to the camera, foreshortened — the showcase frames it a little closer: table3d.js boardR)
     return g;   // (no lit row on the showcase: only while playing, 2026-11-16 user)
   };
   X.hitblow = { board, tray, LOOKS, SKINS, gem, pin, layout, ICONS, STROKE, COLORS, DIGIT, HIT, BLOW, R, TOP, mix };
