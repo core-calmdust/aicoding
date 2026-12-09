@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { uttt: 20, breakthrough: 20, chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, icereversi: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -366,6 +366,18 @@
       b('botao6', { body: 'flag', c: [0xe83a3a, 0x2a6ad8, 0xffe060] }, 'マカウリン|Macawlin|金刚鹦鹦|金剛鸚鸚|마카우린|Макаулин|मकॉलिन|ماكاولين'),
       b('botao7', { body: 'pitch', c: [0xe8b048, 0x2a9a4a, 0x1d8a3c], cape: 0x1d8a3c }, 'ジャガルティスタ|Jaguartist|画豹豹|畫豹豹|자가루티스타|Джагуартист|जगुआर्टिस्ट|جاغوارتيست'),
     ],
+    // カーリングリバーシ (2026-12-09 ユーザー「相手のアトラモを用意して」): every boss IS a thing of the game — a reversi disc on its edge,
+    // a chunk of the moat's drift ice, the house, the 8 × 8 ice board, the moat's water, the glacier wall, and (UR) a curling stone of
+    // Ailsa Craig granite (the island whose granite makes the stones, and a puffin colony). Bodies: atlas/avatars/boss/icereversi.js
+    icereversi: [
+      b('icereversi1', { body: 'disc', c: [0xf6f4ee, 0x17181c, 0x8a6248] }, 'イシラッコ|Stonotter|石獭獭|石獺獺|이시랏코|Стоноттер|स्टोनऑटर|ستونوتر'),
+      b('icereversi2', { body: 'floe', c: [0xbfe6fb, 0x1d2430, 0xf4a020] }, 'フロペン|Floeguin|浮冰企企|浮冰企企|후로펜|Флоэгвин|फ़्लोग्विन|فلوغوين'),
+      b('icereversi3', { body: 'house', c: [0x2f6fc8, 0xf6fafd, 0xe0463c] }, 'ティーホー|Teehoot|靶心咕咕|靶心咕咕|티호|Тихут|टीहूट|تيهوت'),
+      b('icereversi4', { body: 'board', c: [0xcfeefc, 0xf6f4ee, 0x2f6fa8] }, 'マスクマ|Squarebear|格子熊熊|格子熊熊|마스쿠마|Сквербер|स्क्वेयरबेयर|سكويربير'),
+      b('icereversi5', { body: 'moat', c: [0x14507e, 0xd8e4ee, 0xf4ecd8] }, 'ホリッカク|Moatwhal|护城角鲸|護城角鯨|호릿카쿠|Моутвал|मोटवाल|موتوال'),
+      b('icereversi6', { body: 'wall', c: [0xa8dcf4, 0x9a6a50, 0xf4ecd8] }, 'カベイウチ|Wallrus|冰墙海象|冰牆海象|카베이우치|Уоллрус|वॉलरस|والروس'),
+      b('icereversi7', { body: 'ailsa', c: [0x8a8e94, 0xf6f4ee, 0xf07020] }, 'エイルサフィン|Ailsaffin|艾莎海鹦|艾莎海鸚|에일사핀|Эйлсаффин|एल्साफ़िन|إيلسافين'),
+    ],
     crokinole: [   // クロキノール (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a stack of discs, a rubber-sleeved peg, the ditch, the scoring rings, a quarter of the board with its pegs, a black disc, and the octagonal board of 1876 (UR). Bodies: atlas/avatars/boss/crokinole.js
       b('crokinole1', { body: 'stack', c: [0xf0d8a8, 0xf0dcc0, 0xc8282e] }, 'ログビバー|Cabeaver|木屋狸狸|木屋狸狸|로구비바|Кабивер|कैबीवर|كابيفر'),
       b('crokinole2', { body: 'peg', c: [0xd8b080, 0xffffff, 0x2a6ad8] }, 'カンジキピョン|Snowshoebun|雪鞋兔兔|雪鞋兔兔|간지키퐁|Сноушубан|स्नोशूबन|سنوشوبن'),
@@ -527,7 +539,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g5', v: 1 }, chaturaji: { av: 'c7', v: 1 }, cube4: { av: 'c5', v: 4 }, liarsdice: { av: 'l5', v: 4 }, domino: { av: 'd7', v: 1 }, diamond: { av: 'd7', v: 1 }, uttt: { av: 'u6', v: 2 }, breakthrough: { av: 'b6', v: 2 }, hitblow: { av: 'h6', v: 2 } , hockey: { av: 'h7', v: 1 }, botao: { av: 'b7', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't5', v: 4 }, patolli: { av: 'p5', v: 4 }, sugoroku: { av: 's5', v: 4 }, foxgeese: { av: 'f6', v: 2 }, carrom: { av: 'c7', v: 1 }, crokinole: { av: 'k7', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g7', v: 1 }, liubo: { av: 'l6', v: 2 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u6', v: 2 }, ludo: { av: 'l7', v: 1 }, ur: { av: 'u7', v: 1 }, agon: { av: 'a6', v: 2 }, senet: { av: 'n5', v: 4 }, fanorona: { av: 'f5', v: 4 }, alquerque: { av: 'q5', v: 4 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g5', v: 1 }, chaturaji: { av: 'c7', v: 1 }, cube4: { av: 'c5', v: 4 }, liarsdice: { av: 'l5', v: 4 }, domino: { av: 'd7', v: 1 }, diamond: { av: 'd7', v: 1 }, uttt: { av: 'u6', v: 2 }, breakthrough: { av: 'b6', v: 2 }, hitblow: { av: 'h6', v: 2 } , hockey: { av: 'h7', v: 1 }, botao: { av: 'b7', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't5', v: 4 }, patolli: { av: 'p5', v: 4 }, sugoroku: { av: 's5', v: 4 }, foxgeese: { av: 'f6', v: 2 }, carrom: { av: 'c7', v: 1 }, crokinole: { av: 'k7', v: 1 }, icereversi: { av: 'i1', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g7', v: 1 }, liubo: { av: 'l6', v: 2 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u6', v: 2 }, ludo: { av: 'l7', v: 1 }, ur: { av: 'u7', v: 1 }, agon: { av: 'a6', v: 2 }, senet: { av: 'n5', v: 4 }, fanorona: { av: 'f5', v: 4 }, alquerque: { av: 'q5', v: 4 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play
