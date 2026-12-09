@@ -1966,7 +1966,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="variants/vtext.js?v=20261107l14"></script>
 <script src="variants/mini.js?v=20261021vb"></script>
 <script src="variants/hasami.js?v=20261021vb"></script>
-<script src="variants/variants.js?v=20261112bw"></script>
+<script src="variants/variants.js?v=20261210rc"></script>
 <script src="rvbox.js?v=20261113hd3"></script>
 <script src="rvtip.js?v=20261107l14"></script>
 <script src="../shared/coachkit.js?v=17l14"></script>
@@ -3322,11 +3322,13 @@ document.addEventListener('click', e => { if (sel && !e.target.closest('.board')
 // around the player's rating (mostly close, sometimes clearly stronger or weaker) and the result moves the rating (Elo).
 const RT_STORE = 'shogi-rated-v1', RT_START = 900, RT_CLOCK = 2;      // RT_CLOCK: 10 min + 30 s byoyomi (CLOCKS[2])
 const RT_LV = [100, 180, 255, 330, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1630, 1735, 1835, 1910, 1990, 2090, 2195, 2295, 2400, 2500, 2700, 2800, 2900, 3000];   // per step (入門 … 六段・七段・八段・九段; 七段〜九段 added 2026-11-08 from the time-doubling matches, MODEL_CARD.md)
-// 種目 (2026-11-12): each variant has a rating of its own — the standard game under RT_STORE, a variant under RT_STORE + ':' + its
-// key ('mini', 'heian8', 'random' …; the same store as the portal's 3D table). v omitted: the variant of the game being set up / played
-const rtV = v => v !== undefined ? v || '' : (game && game.rated && !game.over ? game.variant || '' : (window.Variants ? Variants.forGame() : '')) || '';
-const rtKeyOf = v => RT_STORE + (rtV(v) ? ':' + rtV(v) : '');
+// 種目: one rating for every variant (2026-12-10 ユーザー「vsAIのレートは種目問わず共通にしてほしい」; from 2026-11-12 each variant had its own,
+// under RT_STORE + ':' + its key — shared/atlas.js mergeRated folds those into RT_STORE once). Each game remembers its variant (hist v).
+// v is still passed around (the variant being set up / played) but no longer picks the store.
+const rtKeyOf = () => RT_STORE;
+let rtMerged = false;
 function rtLoad(v) {
+  if (!rtMerged) { rtMerged = true; try { if (window.Atlas && Atlas.mergeRated) Atlas.mergeRated(RT_STORE); } catch (e) {} }
   let s = null; try { s = JSON.parse(localStorage.getItem(rtKeyOf(v)) || 'null'); } catch (e) {}
   if (!s || typeof s.r !== 'number' || !isFinite(s.r)) s = { r: RT_START, n: 0, w: 0, l: 0, d: 0, hist: [] };
   if (!Array.isArray(s.hist)) s.hist = [];
@@ -3363,7 +3365,7 @@ function rtSettle(g) {
   const K = st.n < 10 ? 48 : 24, E = 1 / (1 + Math.pow(10, (R.or - old) / 400));
   const now = pl ? pl.r : Math.max(0, Math.round(old + K * (s - E)));
   st.r = now; st.n++; if (s === 1) st.w++; else if (s === 0) st.l++; else st.d++;
-  st.hist.push({ id: R.id, t: Date.now(), lv: R.lv, or: R.or, s, d: now - old, r: now, why: g.over.reason, pl: pl ? pl.k : undefined });
+  st.hist.push({ id: R.id, t: Date.now(), lv: R.lv, or: R.or, s, d: now - old, r: now, why: g.over.reason, pl: pl ? pl.k : undefined, v: gv || undefined });
   if (st.hist.length > 100) st.hist = st.hist.slice(-100);
   rtStore(st, gv);
   R.done = { old, now, d: now - old, pl }; if (pl && pl.final) Placement.reveal(st, rtRank(now));
@@ -3389,17 +3391,17 @@ function rtStart() {
   toast(t('rt.vs', { lv: rtLvName(pk.lv), r: pk.or, tag: t('rt.' + pk.tag) }), 4000);
 }
 function rtStatsHtml(v) {
-  const st = rtLoad(v), h = st.hist.slice(-10).reverse(), vn = v && window.Variants ? Variants.vName(v) : '';
-  let html = `<div class="rt-card"><div class="rt-head"><span class="rt-lbl">${olX(t('rt.title'))}${vn ? ' · ' + olX(vn) : ''}</span><b class="rt-r">R ${st.r}</b><span class="rt-rank">${olX(rtRank(st.r))}</span>${Placement.on(st) ? Placement.badge(st) : st.n < 10 ? `<span class="rt-prov">${olX(t('rt.prov'))}</span>` : ''}</div>`;
+  const st = rtLoad(v), h = st.hist.slice(-10).reverse();
+  let html = `<div class="rt-card"><div class="rt-head"><span class="rt-lbl">${olX(t('rt.title'))}</span><b class="rt-r">R ${st.r}</b><span class="rt-rank">${olX(rtRank(st.r))}</span>${Placement.on(st) ? Placement.badge(st) : st.n < 10 ? `<span class="rt-prov">${olX(t('rt.prov'))}</span>` : ''}</div>`;
   html += `<div class="rt-rec">${olX(st.n ? t('rt.rec', { n: st.n, w: st.w, l: st.l, d: st.d }) : t('rt.none'))}</div>`;
   html += Placement.note(st);
-  const sp = st.hist.slice(-30);
+  const sp = st.hist.filter(x => !x.fo).slice(-30);   // (fo: a game folded in from another 種目's old rating — not on this line)
   if (sp.length >= 2) {
     const pts = [sp[0].r - sp[0].d].concat(sp.map(x => x.r)), lo = Math.min(...pts) - 10, hi = Math.max(...pts) + 10, W = 300, H = 34;
     const y = v => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
     html += `<svg class="rt-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(pts[0])}" y2="${y(pts[0])}" vector-effect="non-scaling-stroke"/><polyline vector-effect="non-scaling-stroke" points="${pts.map((v, i) => (i / (pts.length - 1) * W).toFixed(1) + ',' + y(v)).join(' ')}"/></svg>`;
   }
-  if (h.length) html += `<div class="rt-lbl2">${olX(t('rt.recent'))}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'd'; return `<span class="rt-chip ${c}" title="${olX(rtLvName(x.lv) + ' · R' + x.or)}"><i>${olX(t('rt.' + c.toUpperCase()))}</i><u>${olX(rtLvName(x.lv))}</u><b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
+  if (h.length) html += `<div class="rt-lbl2">${olX(t('rt.recent'))}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'd'; return `<span class="rt-chip ${c}" title="${olX((x.v && window.Variants ? Variants.vName(x.v) + ' · ' : '') + rtLvName(x.lv) + ' · R' + x.or)}"><i>${olX(t('rt.' + c.toUpperCase()))}</i><u>${olX(rtLvName(x.lv))}</u><b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
   return html + (window.Placement ? Placement.resetBtn({ key: rtKeyOf(v), start: RT_START, html: () => rtStatsHtml(v), live: rtLive }) : '') + '</div>';   // (レートのリセット 2026-12-09)
 }
 // buttons that leave a rated game in progress ask first (and the game is then lost)
@@ -6906,7 +6908,7 @@ if (window.Online && Online.available) setInterval(() => { if (dock.on) chatStar
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261209rs1" defer></script>
+<script src="../shared/atlas.js?v=20261210rc1" defer></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
 <script src="../shared/atlas-account.js?v=20261209rs1" defer></script>
 <script src="../shared/infotabs.js?v=24" defer></script>
