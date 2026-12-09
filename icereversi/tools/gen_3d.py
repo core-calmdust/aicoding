@@ -434,46 +434,53 @@ def scallops(rng, size, warp):
 
 
 def cave():
-    """(2026-12-09 ユーザー「カーリングの盤を追加で2種」) 氷の洞窟: the floor of a blue ice cave — dense sapphire ice that the light
-    comes through, its face scalloped by old meltwater into shallow dishes with sharp pale rims (the scallops of a glacier cave's
-    walls); deep in it pale veins of trapped light and a few big clear bubbles. Crisp at the scale of a few pixels (no blur):
-    the dishes' rims catch the light, their hollows go deep blue. The water under it shows through the darkest ice
-    (models/icereversi.js clearIce, UW.cave)."""
-    rng = np.random.default_rng(171)
-    d1, e1 = scallops(rng, 118 * SC / 2.4, 9 * SC)
-    d2, e2 = scallops(rng, 44 * SC / 2.4, 4 * SC)
-    tone = fbm(rng, N, [260 * SC, 70 * SC], [0.7, 0.3])
-    dish = 0.75 * d1 + 0.25 * d2
-    t = np.clip(0.42 + 0.38 * dish + 0.12 * tone, 0, 1)[..., None]
-    col = C('#7fc4ee') * (1 - t) + C('#0b3f86') * t
-    col = col * (1 + 0.06 * noise(rng, (N, N), 1.2 * SC)[..., None])
-    # the rims: thin bright edges where the ice is thinnest (only here and there sharp: a scallop's rim is a soft crest)
-    rim = gaussian_filter(np.clip(1 - d1, 0, 1) ** 5, 1.2 * SC) * 0.6 + gaussian_filter(np.clip(1 - d2, 0, 1) ** 6, 0.8 * SC) * 0.2
-    col = col + (C('#cfeaff') - col) * np.clip(rim * (0.35 + 0.65 * np.clip(noise(rng, (N, N), 30 * SC) * .6 + .4, 0, 1)), 0, .45)[..., None]
-    # veins of light deep in the ice: long soft bands, brighter cores
-    vein = np.zeros((N, N))
+    """(2026-12-09 ユーザー「カーリングの盤を追加で2種」) 氷の洞窟 — redone (2026-12-09 ユーザー「盤面のテクスチャは模様のせいで盤が
+    見づらくてダメ。これも透明度が高い氷系にしたい（水が透けるやつ）」「カラーは2枚目の感じ」: an ice cave lit in pastel blue,
+    aqua, pink and violet): clear ice in layers like the lake — no pattern on it. models/icereversi.js looks INTO it: the deep
+    layer (ice3d-cave-deep.webp) at the bottom with parallax — clear aqua water over a pale floor, pools of coloured light from
+    the cave's lamps (cyan, pink, violet) drifting soft over it, a few frozen bubbles; the mid layer (the -rb picture's B) a few
+    faint veils of light; the surface (ice3d-cave.webp, RGBA) only the grid, the house's star points and a breath of frost."""
+    rng = np.random.default_rng(173)
+    y, x = np.mgrid[0:N, 0:N].astype(float) / N
+    tone = fbm(rng, N, [300 * SC, 90 * SC], [0.75, 0.25])
+    # the deep layer: an even clear aqua, a little lighter toward the middle (the floor rising), the lamps' light in wide soft pools
+    base = C('#2b8fc4') * (1 - 0.25 * np.hypot(x - .5, y - .5)[..., None]) + C('#0f4f86') * np.clip(0.3 - 0.25 * tone, 0, .3)[..., None]
+    deep = base.copy()
+    for (cx, cy, r, col, k) in [(.18, .22, .34, '#7fe8ff', .5), (.82, .3, .3, '#ff9ad8', .38), (.72, .84, .36, '#b79cff', .42), (.2, .78, .28, '#8ff2d6', .32), (.5, .5, .22, '#d6f6ff', .25)]:
+        m = np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r)) * (0.75 + 0.25 * np.clip(tone + .5, 0, 1))
+        deep = deep + (C(col) - deep) * np.clip(m * k, 0, .6)[..., None]
+    bf, bg = bubbles(rng, 140, 0.5, 2.0)
+    deep = deep + (C('#eefaff') - deep) * np.clip(gaussian_filter(0.35 * bf + 0.7 * bg, 1.0), 0, .7)[..., None]
+    # the mid layer: a few long faint veils of light in the body of the ice (slide over the deep layer as the view turns)
     polys = []
-    for _ in range(9):
+    for _ in range(6):
         x0, y0, a = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(0, math.pi); pts = []
-        for k in range(60):
-            a += rng.normal(0, 0.06); x0 += math.cos(a) * 14 * SC; y0 += math.sin(a) * 14 * SC; pts.append((x0, y0))
-        polys.append((pts, rng.uniform(2, 5) * SC))
+        for k in range(50):
+            a += rng.normal(0, 0.05); x0 += math.cos(a) * 16 * SC; y0 += math.sin(a) * 16 * SC; pts.append((x0, y0))
+        polys.append((pts, rng.uniform(2, 4) * SC))
     vm = poly_mask(N, polys, 2, 0.8)
-    vein = gaussian_filter(vm, 9 * SC) * 1.6 + gaussian_filter(vm, 1.5 * SC) * 0.5
-    col = col + (C('#bfe9ff') - col) * np.clip(vein * 0.55, 0, .5)[..., None]
-    bf, bg = bubbles(rng, 260, 0.5, 2.2)
-    col = col + (C('#e6f7ff') - col) * np.clip(0.4 * bf + 0.9 * bg, 0, 1)[..., None]
-    g = grid(1.8, 0.55); gs = grid(4.6, 1.8)
-    col = col * (1 - 0.18 * gs[..., None])
-    col = col + (C('#e8f7ff') - col) * (0.72 * g)[..., None]
-    st = stars(0.06); col = col + (C('#e8f7ff') - col) * (0.85 * st)[..., None]
-    dust = frost_dust(rng, 0.3)
-    col = col + (255 - col) * np.clip(0.45 * dust, 0, .7)[..., None]
-    relief = -dish * 0.9 - 0.3 * d2 - g * 0.8 + dust * 0.3
-    col = depth_shade(gaussian_filter(relief, 1.5 * SC), col, 9.0)
-    col = col + 0.55 * (col - gaussian_filter(col, (1.5, 1.5, 0)))
-    rough = 0.05 + 0.08 * (1 - d1) + 0.3 * g + 0.55 * dust
-    save(col, 'ice3d-cave.webp'); save_rb(relief, rough, 'ice3d-cave-rb.webp')
+    mid = np.clip(gaussian_filter(vm, 10 * SC) * 1.1 + gaussian_filter(vm, 2 * SC) * 0.25, 0, 1) * 0.55
+    # the surface: the grid, the stars, a breath of frost — nothing else
+    g = grid(1.7, 0.5); gs = grid(4.0, 1.6); st = stars(0.06)
+    dust = frost_dust(rng, 0.18)
+    fs = np.clip(flecks(rng, 60) * 1.2, 0, 1)
+    a_ = np.zeros((N, N)); c_ = np.zeros((N, N, 3))
+    def lay(col, k):
+        nonlocal a_, c_
+        k = np.clip(k, 0, 1); c_ = c_ * (a_ * (1 - k))[..., None] + C(col) * k[..., None]; a_ = a_ * (1 - k) + k
+        c_ = np.where(a_[..., None] > 1e-6, c_ / np.maximum(a_, 1e-6)[..., None], 0)
+    lay('#8fd0ee', 0.22 * gs)
+    lay('#eefaff', 0.85 * g)
+    lay('#eefaff', 0.85 * st)
+    lay('#e2f4fb', 0.35 * dust)
+    lay('#f4fcff', 0.7 * fs)
+    surf = np.dstack([np.clip(c_, 0, 255), np.clip(a_ * 255, 0, 255)])
+    Image.fromarray(surf.astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'ice3d-cave.webp'), quality=90, method=6)
+    print('ice3d-cave.webp', os.path.getsize(os.path.join(OUT, 'ice3d-cave.webp')))
+    save(deep, 'ice3d-cave-deep.webp', 86)
+    relief = tone * 0.02 - g * 0.8 + dust * 0.3
+    rough = 0.03 + 0.35 * g + 0.6 * dust
+    save_rb(relief, rough, 'ice3d-cave-rb.webp', mid)
 
 
 def frost_flowers(rng, n):
