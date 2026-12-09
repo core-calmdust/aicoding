@@ -45,6 +45,12 @@
     chess: { mod: 'Online', fam: 'B', tok: ' ', first: 'w', win: 'p12', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale1od1pfas1tqsh1', V: ['blitz', 'rapid', 'classical'], tc: { blitz: T(180000, 2000), rapid: T(600000, 5000), classical: T(900000, 10000) } },
     reversi: { mod: 'Online', fam: 'B', tok: 2, first: 'b', win: 'none', pre: [], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2fisas1tqsh1', V: ['fast', 'long', 'blitz'], tc: { fast: { main: 300000, byo: 30000 }, long: { main: 600000, byo: 30000 }, blitz: { main: 0, byo: 30000 } } },
     gomoku: { mod: 'Online', fam: 'B', tok: ' ', first: 'w', win: 'p12', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1ru1', V: ['blitz', 'rapid', 'classical'], tc: { blitz: T(180000, 2000), rapid: T(600000, 5000), classical: T(900000, 10000) } },
+    // dice games with commit–reveal dice (ur, senet, patolli): the record is tokens (c commit · r reveal · m reveal + move); each roll
+    // comes from both players' hash chains (m.dice), the commits / reveals the record waits for from me are written here at once.
+    // One clock: every action has 30 s (online.js DELAY), shown as byoyomi
+    ur: { mod: 'UrOnline', fam: 'D', pre: ['../ur/engine.js?v=6'], cfg: 'firebase-config.js?v=1sh1', js: 'online.js?v=1pfas1tqsh1', V: ['finkel', 'blitz', 'masters'], tc: { finkel: { main: 0, byo: 30000 }, blitz: { main: 0, byo: 30000 }, masters: { main: 0, byo: 30000 } }, size: { finkel: 1, blitz: 2, masters: 3 } },
+    senet: { mod: 'SenetOnline', fam: 'D', pre: ['../senet/engine.js?v=7'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=1pfas1tqsh1', V: ['std', 'long'], tc: { std: { main: 0, byo: 30000 }, long: { main: 0, byo: 30000 } }, size: { std: 1, long: 2 } },
+    patolli: { mod: 'PatolliOnline', fam: 'D', repG: true, pre: ['../patolli/engine.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=1', js: 'online.js?v=3ro', V: ['bell', 'popular'], tc: { bell: { main: 0, byo: 30000 }, popular: { main: 0, byo: 30000 } }, size: { bell: 1, popular: 2 } },
     morris: { mod: 'MorrisOnline', pre: ['../morris/engine.js?v=20261114eg-zf1'], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2pfas1tqsh1', V: ['nine', 'twelve', 'six'], tc: { nine: T(300000, 5000), twelve: T(360000, 5000), six: T(180000, 3000) }, size: { nine: 9, twelve: 12, six: 6 } },
   };
   Object.keys(G).forEach(id => { const g = G[id]; g.def = g.def || g.V[0]; });
@@ -75,7 +81,7 @@
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);
-    return MODS[id] = S.fam === 'B' ? SHIM.tc(M, S) : S.shim ? SHIM[S.shim](M) : M;
+    return MODS[id] = S.fam === 'B' ? SHIM.tc(M, S) : S.fam === 'D' ? SHIM.d(M) : S.shim ? SHIM[S.shim](M) : M;
   }
   // an older online.js (dots): the board size n instead of the variant v, replay(n, s) → { edges, turn 0 / 1, scores } — seen here
   // through the same calls as the others (v = String(n), moves = the edges, turn 1 / 2)
@@ -104,6 +110,13 @@
         replay(v, s) { const L = S.tok === 2 ? String(s || '').match(/../g) || [] : String(s || '').split(' ').filter(Boolean); return { ok: true, moves: L, turn: (L.length & 1) + 1, over: false }; },
       });
       Object.defineProperty(W, 'room', { get: () => V(M.room) });
+      return W;
+    },
+    // fam D (dice, commit–reveal): the record's plies are the moves ({ s 0 / 1, d dice, n, m {from, to} | null }), the side to
+    // write next is the turn (also for a commit / reveal); R: the module's own replay
+    d(M) {
+      const W = Object.create(M);
+      W.replay = (x, s) => { const R = M.replay(x, s); return { ok: R.ok, moves: R.plies || [], turn: R.over || R.actor < 0 ? 0 : R.actor + 1, over: R.over, win: R.win, R }; };
       return W;
     },
     n(M) {
@@ -191,11 +204,12 @@
   function match(N, gid, g0) {
     const M = N.mod, uid = M.uid, S = G[N.game];
     let g = g0, stopped = false, claimT = 0, lastClaim = 0, marked = '', own, bw;   // bw: the board's own winner (fam B: reported by the table)
-    const F = S.first || 'b', X = F === 'b' ? 'w' : 'b', FB = S.fam === 'B';   // F: the record's side that moves first (chess: w)
+    const F = S.first || 'b', X = F === 'b' ? 'w' : 'b', FB = S.fam === 'B', FD = S.fam === 'D';
+    let autoBusy = false, autoAt = 0;   // F: the record's side that moves first (chess: w)
     const me = g0[F] === uid ? 0 : 1, opp = me === 0 ? g0[X] : g0[F];
     const fns = new Set(), waits = new Set();
     const rep = () => { if (FB) { const r = M.replay(g.v, g.moves); if (m.tm) r.turn = m.tm; return r; } try { return S.rp ? M.rp(g) : S.repG ? M.replay(g, g.moves || '') : M.replay(g.v, g.moves || ''); } catch (e) { console.warn(e); return { ok: false, moves: [], turn: 0, over: false }; } };
-    const tcOf = () => M.tcOf ? M.tcOf(g) : S.tc[g.v] || S.tc[S.def];
+    const tcOf = () => !FD && M.tcOf ? M.tcOf(g) : S.tc[g.v] || S.tc[S.def];   // (fam D: online.js's TC has no main time — its per-action DELAY is shown as byoyomi)
     const sideKey = n => n === 1 ? F : X;
     const mainOf = k => { const v = g['m' + k]; return typeof v === 'number' ? Math.max(0, v) : tcOf().main; };
     const m = {
@@ -226,7 +240,24 @@
           if (!chk()) waits.add(chk);
         });
       },
+      // fam D: the dice of my roll k (the k-th ply of the record) once both chains give them: { d, n }; null when the game ended first
+      dice(k) {
+        return new Promise(res => {
+          const chk = () => {
+            if (stopped || !g || g.status !== 'play') { res(null); return true; }
+            const R = rep().R;
+            if (R && R.ok && !R.over && R.need === 'm' && R.actor === me && R.plies.length === k) { const d = M.myDice(g, gid); if (d) { res(d); return true; } }
+            return false;
+          };
+          if (!chk()) waits.add(chk);
+        });
+      },
       async send(n, mv) {
+        if (FD) {   // (mv: the moved piece's from, null = no move)
+          const R = rep().R; if (!R || !R.ok || R.over || R.need !== 'm' || R.actor !== me || R.plies.length !== n) return false;
+          try { const ok = await M.act(gid, R.n, mv); if (!ok) setTimeout(resync, 400); return ok; }
+          catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
+        }
         try { const ok = await M.sendMove(gid, n, mv); if (!ok) setTimeout(resync, 400); return ok; }
         catch (e) { console.warn(e); setTimeout(resync, 1500); return false; }
       },
@@ -255,6 +286,13 @@
       },
       stop() { stopped = true; clearInterval(claimT); off(); waits.forEach(f => f()); waits.clear(); },
     };
+    // fam D: the commit / reveal the record waits for from me goes out at once (it needs no decision)
+    function auto() {
+      if (!FD || stopped || autoBusy || !g || g.status !== 'play' || Date.now() < autoAt) return;
+      const R = rep().R; if (!R || !R.ok || R.over || R.actor !== me || (R.need !== 'c' && R.need !== 'r')) return;
+      autoBusy = true;
+      M.act(gid, R.n).then(ok => { if (!ok) autoAt = Date.now() + 1500; }).catch(e => { console.warn(e); autoAt = Date.now() + 1500; }).finally(() => { autoBusy = false; setTimeout(auto, 0); });
+    }
     function win() { const w = M.winnerOf(g); return w === undefined && g && g.status === 'over' ? (bw === undefined ? null : bw) : w; }
     // the move written here was refused (the clock, a race): the table starts again from the record
     function resync() { if (stopped || !g || g.status !== 'play') return; if (m.onResync) m.onResync(); }
@@ -262,12 +300,14 @@
     const off = M.watchGame(gid, x => {
       if (stopped || !x) return; g = x;
       [...waits].forEach(f => { if (f()) waits.delete(f); });
+      auto();
       fns.forEach(f => { try { f(g); } catch (e) { console.warn(e); } });
     });
     // the opponent's time: claim a timeout once it has run out (+ GRACE); gone from presence on its turn → abandonment.
     // A finished board the record does not say yet: marked over (either player may)
     claimT = setInterval(() => {
       if (stopped || !g || g.status !== 'play') return;
+      auto();
       const r = rep();
       if (r.over) { if (marked !== g.moves && M.markOver) { marked = g.moves; M.markOver(gid).catch(() => {}); } return; }
       if (r.turn !== 2 - me) return;
