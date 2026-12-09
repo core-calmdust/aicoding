@@ -164,7 +164,7 @@ const ACH = [
   ['colAll', () => [Object.keys(DB.own).length + DB.skinOwn.length + DB.frameOwn.length, A.INMATES.length + SK.FLOORS.length + SK.FRAMES.length], 5000],
 ];
 const achReady = () => ACH.filter(([id, f]) => { const [v, g] = f(DB.stats); return v >= g && !DB.ach[id]; }).length;
-function updateBadges() { const on = achReady() ? 'block' : 'none'; $$('[data-go="ach"] .dot, #bnav .dot').forEach(d => { d.style.display = on; }); }
+function updateBadges() { const on = achReady() ? 'block' : 'none'; $$('[data-go="ach"] .dot, #bnav .dot, #btnAch .dot').forEach(d => { d.style.display = on; }); }
 
 /* ---------------- online ---------------- */
 const ON = window.JBOnline;
@@ -1507,9 +1507,10 @@ function bind() {
   $('#bnav').innerHTML = BNAV.map(([p, k, ic]) => `<button type="button" role="tab" data-p="${p}"><span class="bni">${ic === 'user' ? UICON : A.ICON[ic]}${p === 'me' ? '<i class="dot"></i>' : ''}</span><span class="bnl" data-i18n="${k}">${esc(t(k))}</span></button>`).join('');
   $$('#bnav button').forEach(b => { b.onclick = () => setHomeTab(b.dataset.p); });
   // header: only settings / language / home (sound and how-to-play → settings; locker, collection, achievements, rankings, rules → profile card / tabs)
-  const IC = { btnHelp: 'help', btnSet: 'gear', homeLink: 'home', gBack: 'back', gUndo: 'undo', gHint: 'hint', gRestart: 'retry' };
+  const IC = { btnAch: 'trophy', btnHelp: 'help', btnSet: 'gear', homeLink: 'home', gBack: 'back', gUndo: 'undo', gHint: 'hint', gRestart: 'retry' };
   for (const [id, k] of Object.entries(IC)) { const e = $('#' + id); if (e) e.insertAdjacentHTML('afterbegin', A.ICON[k]); }
   $('#btnSet').onclick = openSettings;
+  $('#btnAch').onclick = openAch;
   $('#btnHelp').onclick = () => tutorial();
   const ls = $('#langSel'); ls.value = lang; ls.onchange = () => { lang = ls.value; DB.set.lang = lang; save(); applyI18n(); if (G) { hud(); renderInfo(); } else renderHome(); };
   $('#logo').onclick = () => { if (!$('#play').hidden) quitGame(); else setHomeTab('daily'); };

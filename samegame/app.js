@@ -182,7 +182,7 @@ const ACH = [
   ['col30', () => [colOwned(), 50], 300], ['col100', () => [colOwned(), 200], 3000], ['colall', () => [colOwned(), COL_TOTAL], 10000],
 ];
 const achDone = () => ACH.filter(([id, f]) => { const [v, g] = f(DB.stats); return v >= g && !DB.ach[id]; }).length;
-function updateBadges() { const n = achDone(); $$('#bnav .dot, .plinks .dot').forEach(d => d.hidden = !n); }
+function updateBadges() { const n = achDone(); $$('#bnav .dot, .plinks .dot').forEach(d => d.hidden = !n); $$('#btnAch .dot').forEach(d => { d.style.display = n ? 'block' : 'none'; }); }
 
 /* ---------------- online rankings ---------------- */
 const ON = window.SameOnline;
@@ -1506,9 +1506,10 @@ function bind() {
   $('#bnav').innerHTML = BNAV.map(([p, k, ic]) => `<button type="button" role="tab" data-p="${p}"><span class="bni">${A.ICON[ic]}${p === 'me' ? '<i class="dot" hidden></i>' : ''}</span><span class="bnl" data-i18n="${k}">${esc(t(k))}</span></button>`).join('');
   $$('#bnav button').forEach(b => b.onclick = () => setHomeTab(b.dataset.p));
   // header: only settings / language / home (sound, how-to-play → settings; gacha, collection, achievements, rankings → profile card / tabs)
-  const IC = { btnHelp: 'help', btnSet: 'gear', homeLink: 'home', gBack: 'back', gUndo: 'undo', gHint: 'hint', gRestart: 'retry' };
+  const IC = { btnAch: 'trophy', btnHelp: 'help', btnSet: 'gear', homeLink: 'home', gBack: 'back', gUndo: 'undo', gHint: 'hint', gRestart: 'retry' };
   for (const [id, ic] of Object.entries(IC)) { const e = $('#' + id); if (e) e.insertAdjacentHTML('afterbegin', A.ICON[ic]); }
   $('#btnSet').onclick = openSettings;
+  $('#btnAch').onclick = openAch;
   $('#btnHelp').onclick = () => tutorial('basic');
   $('#logo').onclick = () => { if (!$('#play').hidden) quitGame(); else setHomeTab('daily'); };
   $('#modalX').onclick = closeModal; $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });

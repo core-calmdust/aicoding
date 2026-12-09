@@ -897,6 +897,7 @@ html:is([lang=zh-TW]) body{--font:'PingFang TC','Microsoft JhengHei','Noto Sans 
 .achdot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--err);box-shadow:0 0 0 2px var(--surface,#fff);display:none}
 body.achnew .achdot{display:block}
 .megrid button{position:relative}.megrid .achdot{top:8px;right:8px}
+.ib .achdot{top:4px;right:4px;width:10px;height:10px}
 #home .htabs > button{position:relative}#home .htabs .achdot{top:4px;right:calc(50% - 20px)}
 @media (max-width:760px){.pact .pcx{display:none}}
 /* phones: group chips fixed right above the bottom tab bar (コレクション difficulties / すぴーど tiers); PC never shows them */

@@ -2300,6 +2300,7 @@ $('#logo').onclick = () => { if (MODE === 'speed') DB.homeTabS = 'daily'; else D
 if ($('#calPrev')) { $('#calPrev').onclick = () => { calMonth = addMonths(calMonth, -1); renderCal(); }; $('#calNext').onclick = () => { calMonth = addMonths(calMonth, 1); renderCal(); }; }
 $('#btnSet').onclick = () => { SFX.tap(); openSettings(); };
 $('#btnHelp').onclick = () => { SFX.tap(); openHelp(); };
+$('#btnAch').onclick = () => { SFX.tap(); if (MODE === 'speed' && SPD) SPD.openAch(); else openAch(); };
 document.addEventListener('pointerdown', e => {
   if (screen !== 'game' || !G) return;
   if (e.target.closest('.board,.side,.hintcard,.gbar,.modal,.top')) return;
