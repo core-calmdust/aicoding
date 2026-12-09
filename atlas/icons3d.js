@@ -287,6 +287,78 @@
     if (opt.check) { const s = W / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if ((x + y) % 2) { g.fillStyle = opt.check; g.fillRect(x * s, y * s, s, s); } }
   }), roughness: .5 });
 
+  /* ---------- playing cards of the card-game icons (2026-12-09, ユーザー「カードゲームのアイコンに立体感が少ないので、カードを立てるなどして」):
+     the cards stand up on the felt (leaning back toward the corner-on camera, or held up as a fanned hand) instead of lying flat.
+     Faces are drawn with paths (no font glyphs for the suits): corner indices at both ends, pip layouts, a crown on the court cards. */
+  const PC_W = 1.4, PC_L = 1.96, PC_RED = '#c4202f', PC_BLK = '#1d1e26';
+  function pcPip(c, su, x, y, s, flip) {   // a suit symbol about s px tall, centred on (x, y): 0 ♠ 1 ♥ 2 ♦ 3 ♣
+    c.save(); c.translate(x, y); if (flip) c.rotate(Math.PI); c.scale(s / 100, s / 100); c.fillStyle = su === 1 || su === 2 ? PC_RED : PC_BLK; c.beginPath();
+    if (su === 1) { c.moveTo(0, 44); c.bezierCurveTo(-64, 2, -54, -56, 0, -24); c.bezierCurveTo(54, -56, 64, 2, 0, 44); }
+    else if (su === 2) { c.moveTo(0, -50); c.quadraticCurveTo(14, -18, 38, 0); c.quadraticCurveTo(14, 18, 0, 50); c.quadraticCurveTo(-14, 18, -38, 0); c.quadraticCurveTo(-14, -18, 0, -50); }
+    else if (su === 0) { c.moveTo(0, -48); c.bezierCurveTo(40, -12, 62, 4, 38, 24); c.bezierCurveTo(22, 36, 8, 30, 4, 20); c.quadraticCurveTo(8, 40, 20, 50); c.lineTo(-20, 50); c.quadraticCurveTo(-8, 40, -4, 20); c.bezierCurveTo(-8, 30, -22, 36, -38, 24); c.bezierCurveTo(-62, 4, -40, -12, 0, -48); }
+    else { [[0, -22], [-24, 10], [24, 10]].forEach(([px, py]) => { c.moveTo(px + 22, py); c.arc(px, py, 22, 0, 7); }); c.fill(); c.beginPath(); c.moveTo(-4, 8); c.quadraticCurveTo(-6, 40, -20, 50); c.lineTo(20, 50); c.quadraticCurveTo(6, 40, 4, 8); }
+    c.fill(); c.restore();
+  }
+  // a card face: rank ('A' 'K' '9' …) of suit su; key names the texture
+  function pcFace(key, rank, su, opt = {}) {
+    return X.canvasTex('ic-pc' + key, 256, 358, (c, W, H) => {
+      c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H);
+      const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(150,130,90,.12)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      if (opt.rim) { c.strokeStyle = opt.rim; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, H - 16); }
+      const col = su === 1 || su === 2 ? PC_RED : PC_BLK;
+      const idx = (flip) => { c.save(); if (flip) { c.translate(W, H); c.rotate(Math.PI); } c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'top';
+        c.font = (rank.length > 1 ? 'bold 58px ' : 'bold 70px ') + 'Georgia, "Liberation Serif", "DejaVu Serif", serif'; c.fillText(rank, 38, 12); pcPip(c, su, 38, 106, 44); c.restore(); };
+      idx(false); idx(true);
+      const cx = W / 2 + 6;
+      if (rank === 'A') pcPip(c, su, cx, H / 2, 150);
+      else if ('JQK'.includes(rank)) {
+        c.strokeStyle = col; c.globalAlpha = .55; c.lineWidth = 4; c.strokeRect(72, 64, W - 132, H - 128); c.globalAlpha = 1;
+        // a gold crown over the big suit symbol
+        c.fillStyle = '#d9a63a'; c.beginPath(); c.moveTo(cx - 52, 150); c.lineTo(cx - 58, 96); c.lineTo(cx - 26, 122); c.lineTo(cx, 80); c.lineTo(cx + 26, 122); c.lineTo(cx + 58, 96); c.lineTo(cx + 52, 150); c.closePath(); c.fill();
+        c.fillStyle = '#b8862a'; c.fillRect(cx - 52, 140, 104, 12);
+        c.fillStyle = PC_RED; [[-58, 94], [0, 78], [58, 94]].forEach(([dx, y]) => { c.beginPath(); c.arc(cx + dx, y, 8, 0, 7); c.fill(); });
+        pcPip(c, su, cx, 232, 104);
+      } else {
+        const L = { 2: [[.5, .2], [.5, .8]], 3: [[.5, .2], [.5, .5], [.5, .8]], 4: [[.32, .2], [.68, .2], [.32, .8], [.68, .8]], 5: [[.32, .2], [.68, .2], [.5, .5], [.32, .8], [.68, .8]],
+          9: [[.32, .18], [.68, .18], [.32, .39], [.68, .39], [.5, .5], [.32, .61], [.68, .61], [.32, .82], [.68, .82]] }[rank] || [[.5, .5]];
+        L.forEach(([u, v]) => pcPip(c, su, 26 + u * (W - 40), v * H, rank === '9' ? 54 : 64, v > .55));
+      }
+    });
+  }
+  // a chunky card lying face up (+y), the top of its picture toward -z
+  function pcCard(map, h = .12, edgeHex = 0xf3ead6) {
+    const b = rbox(PC_W, h, PC_L, .12, C(edgeHex, { roughness: .4 })), f = mesh(new T.PlaneGeometry(PC_W - .14, PC_L - .14), M({ map, roughness: .35 }));
+    f.rotation.x = -Math.PI / 2; f.position.y = h + .004; return grp(b, f);
+  }
+  // cards held up as a hand: each turned about the face normal round a pivot `pivot` above the bottom edges, each a little above the last
+  function pcFan(cards, spread, step = .13, pivot = .42) {
+    const f = new T.Group(), n = cards.length;
+    cards.forEach((cd, i) => { const p = new T.Group(); cd.position.set(0, 0, -(PC_L / 2 - pivot)); p.add(cd); p.rotation.y = -(i - (n - 1) / 2) * spread; p.position.y = i * step; f.add(p); });
+    return f;
+  }
+  // stand a lying card (or a pcFan) up on its bottom edge, leaning back by `lean`, turned to the corner-on camera (ry turns it a little more);
+  // the result's origin is under it on the felt — place it with .position.set(x, 0, z)
+  function pcStand(flat, lean, ry = 0, s = 1) {
+    flat.updateMatrixWorld(true); const b = new T.Box3().setFromObject(flat);
+    flat.position.z -= b.max.z; flat.position.y -= b.min.y;
+    const tilt = new T.Group(); tilt.add(flat); tilt.rotation.x = Math.PI / 2 - lean;
+    const out = new T.Group(); out.add(tilt); out.rotation.y = -Math.PI / 4 + ry; out.scale.setScalar(s);
+    out.updateMatrixWorld(true); const b2 = new T.Box3().setFromObject(out); tilt.position.y = -b2.min.y / s + .012;
+    return out;
+  }
+  // a poker chip: fat rounded disc, edge inserts and an inlay on top
+  function pcChip(key, body, ins, inl, hex, metal) {
+    const tex = X.canvasTex('ic-pch' + key, 256, 256, (c, W, H) => {
+      c.fillStyle = body; c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, 7); c.fill();
+      c.fillStyle = ins; for (let i = 0; i < 8; i++) { c.save(); c.translate(W / 2, H / 2); c.rotate(i * Math.PI / 4); c.fillRect(-14, -W / 2, 28, 34); c.restore(); }
+      c.fillStyle = inl; c.beginPath(); c.arc(W / 2, H / 2, W * .3, 0, 7); c.fill();
+      c.strokeStyle = body; c.lineWidth = 6; c.setLineDash([12, 8]); c.beginPath(); c.arc(W / 2, H / 2, W * .25, 0, 7); c.stroke();
+    });
+    const p = puck(.62, .2, C(hex, { roughness: .25, metalness: metal ? .45 : 0 }), .35), t = mesh(new T.CircleGeometry(.56, 40), M({ map: tex, roughness: .3, metalness: metal ? .35 : 0 }));
+    t.rotation.x = -Math.PI / 2; t.position.y = .203; return grp(p, t);
+  }
+  function pcStack(g0, n, x, z, ...chip) { for (let i = 0; i < n; i++) g0.add(at(pcChip(...chip), x + (i % 2 ? .03 : -.02), i * .2, z + (i % 3 === 1 ? .03 : 0), 0, i * .7, 0)); }
+
   const ICONS = {
     reversi() {
       const g = boardChunk(3, 3.6, gridMat('rv', '#2fbf6e', '#167a43', 3), C(0x1e9d57));
@@ -1475,25 +1547,18 @@
       const b2 = blk(2); b2.scale.setScalar(.75); g0.add(at(b2, .95, 2.35, -.5, -.5, .6, .4));
       return g0;
     },
-    solitaire() {   // chunky toy playing cards fanned on green baize; the Ace of spades pops up
+    solitaire() {   // chunky toy playing cards on green baize (2026-12-09: stood up): the Ace of spades standing — the first card home —,
+      // the stock of red-backed cards at the left and a tableau column (K♥ Q♣) cascading toward the front
       const g0 = new T.Group();
-      const faceTex = (k, r, s) => X.canvasTex('ic-sol' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = s === 1 || s === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 96px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(r, 20, 14);
-        c.font = '230px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[s], W / 2 + 10, H * .6);
-      });
       const backTex = X.canvasTex('ic-solb', 256, 352, (c, W, H) => { c.fillStyle = '#a51e2f'; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 5; for (let i = -H; i < W + H; i += 22) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.stroke(); c.beginPath(); c.moveTo(i + H, 0); c.lineTo(i, H); c.stroke(); } c.strokeStyle = '#fbf3e2'; c.lineWidth = 14; c.strokeRect(14, 14, W - 28, H - 28); });
-      const edge = C(0xf3ead6, { roughness: .4 }), bk = M({ map: backTex, roughness: .45 });
-      const card = (top) => { const b = rbox(1.5, .16, 2.1, .12, edge); const f = mesh(new T.PlaneGeometry(1.36, 1.96), top); f.rotation.x = -Math.PI / 2; f.position.y = .165; return grp(b, f); };
-      g0.add(at(card(bk), -.55, 0, .2, 0, .35, 0));
-      g0.add(at(card(M({ map: faceTex('h', 'K', 1), roughness: .4 })), .1, .17, .1, 0, -.05, 0));
-      g0.add(at(card(M({ map: faceTex('d', 'Q', 2), roughness: .4 })), .65, .34, .25, 0, -.42, 0));
-      g0.add(at(card(M({ map: faceTex('s', 'A', 0), roughness: .35 })), -.1, 1.75, -.35, 1.05, .35, -.18));
+      for (let i = 0; i < 4; i++) g0.add(at(pcCard(backTex, .13), -1.35 + (i % 2 ? .04 : -.03), i * .13, -.45 + (i === 2 ? .04 : 0), 0, .35 + .05 * (i - 1.5), 0));
+      [['kh', 'K', 1], ['qc', 'Q', 3]].forEach(([k, r, su], i) => g0.add(at(pcCard(pcFace(k, r, su), .13), .95 - i * 1.0, i * .13, .05 + i * 1.0, 0, -Math.PI / 4, 0)));
+      const ace = pcStand(pcCard(pcFace('as', 'A', 0), .14), .3, -.04, 1.12); ace.position.set(.1, 0, -1.25); g0.add(ace);
       return g0;
     },
-    baccarat() {   // a wine-red baccarat felt with ivory printed arcs: a natural 9 (9 + K) leaning on gold / red / black chip stacks
+    baccarat() {   // a wine-red baccarat felt with ivory printed arcs: a natural 9 — the 9 of hearts standing up (2026-12-09), the king of spades
+      // lying in front of it — and gold / red / black chip stacks
       const g0 = new T.Group();
-      // felt print on top of the plinth: wine-red baize, ivory arcs (Tie / Banker / Player) and a fine ivory border
       const feltTex = X.canvasTex('ic-bcf', 512, 512, (c, W) => {
         const r = 40; c.beginPath(); c.moveTo(r, 0); c.arcTo(W, 0, W, W, r); c.arcTo(W, W, 0, W, r); c.arcTo(0, W, 0, 0, r); c.arcTo(0, 0, W, 0, r); c.closePath();
         const gr = c.createRadialGradient(W * .5, W * .4, 20, W * .5, W * .5, W * .75); gr.addColorStop(0, '#8a2a3c'); gr.addColorStop(1, '#3d0f1a'); c.fillStyle = gr; c.fill();
@@ -1501,29 +1566,11 @@
         c.strokeStyle = '#f3e8d6'; c.lineWidth = 10; [360, 410, 460].forEach(rr => { c.beginPath(); c.arc(0, W, rr, -.5 * Math.PI, 0); c.stroke(); });
       });
       const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
-      const faceTex = (k, r, su) => X.canvasTex('ic-bc' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 104px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(r, 18, 12);
-        c.font = '220px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 12, H * .62);
-        c.strokeStyle = '#c9a44c'; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, H - 16);
-      });
-      const edge = C(0xf3ead6, { roughness: .4 });
-      const card = (mt) => { const b = rbox(1.4, .14, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = .145; return grp(b, f); };
-      const chipTex = (k, body, ins, inl) => X.canvasTex('ic-bcc' + k, 256, 256, (c, W, H) => {
-        c.fillStyle = body; c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, 7); c.fill();
-        c.fillStyle = ins; for (let i = 0; i < 8; i++) { c.save(); c.translate(W / 2, H / 2); c.rotate(i * Math.PI / 4); c.fillRect(-14, -W / 2, 28, 34); c.restore(); }
-        c.fillStyle = inl; c.beginPath(); c.arc(W / 2, H / 2, W * .3, 0, 7); c.fill();
-        c.strokeStyle = body; c.lineWidth = 6; c.setLineDash([12, 8]); c.beginPath(); c.arc(W / 2, H / 2, W * .25, 0, 7); c.stroke();
-      });
-      const chipM = (hex) => C(hex, { roughness: .25, metalness: hex === 0xd4ad55 ? .45 : 0 });
-      const chip = (k, body, ins, inl, hex) => { const p = puck(.62, .2, chipM(hex), .35); const t = mesh(new T.CircleGeometry(.56, 40), M({ map: chipTex(k, body, ins, inl), roughness: .3, metalness: hex === 0xd4ad55 ? .35 : 0 })); t.rotation.x = -Math.PI / 2; t.position.y = .203; return grp(p, t); };
-      const stack = (k, body, ins, inl, hex, n, x, z) => { for (let i = 0; i < n; i++) g0.add(at(chip(k, body, ins, inl, hex), x + (i % 2 ? .03 : -.02), i * .2, z + (i % 3 === 1 ? .03 : 0), 0, i * .7, 0)); };
-      stack('g', '#d4ad55', '#fff4d6', '#f7efd9', 0xd4ad55, 5, .55, -.6);
-      stack('r', '#a3182c', '#f3e3b8', '#f6f1e4', 0xa3182c, 3, 1.15, .45);
-      stack('k', '#1c1d22', '#d4ad55', '#f6f1e4', 0x1c1d22, 2, .55, 1.05);
-      // a natural 9: the 9 of hearts and the king of spades, leaning on the gold stack
-      g0.add(at(card(M({ map: faceTex('ks', 'K', 0), roughness: .35 })), -.85, 0, .35, 0, .55, 0));
-      g0.add(at(card(M({ map: faceTex('9h', '9', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
+      pcStack(g0, 5, 1.3, .45, 'bcg', '#d4ad55', '#fff4d6', '#f7efd9', 0xd4ad55, true);
+      pcStack(g0, 3, .55, 1.3, 'bcr', '#a3182c', '#f3e3b8', '#f6f1e4', 0xa3182c);
+      pcStack(g0, 2, -1.1, -1.1, 'bck', '#1c1d22', '#d4ad55', '#f6f1e4', 0x1c1d22);
+      const nine = pcStand(pcCard(pcFace('9h', '9', 1, { rim: '#c9a44c' }), .14), .3, .02, 1.14); nine.position.set(.3, 0, -.4); g0.add(nine);
+      g0.add(at(pcCard(pcFace('ks', 'K', 0, { rim: '#c9a44c' }), .14), -.85, 0, .7, 0, .55, 0));
       return g0;
     },
     bridge() {   // コントラクトブリッジ (bridge/, 2026-12-04): a plum-purple felt (the game's table colour) with a gold border and the four
@@ -1538,20 +1585,13 @@
         [['N', W / 2, 46], ['S', W / 2, W - 46], ['W', 46, W / 2], ['E', W - 46, W / 2]].forEach(([s, x, y]) => c.fillText(s, x, y));
       });
       const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
-      const faceTex = (k, su) => X.canvasTex('ic-br' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 104px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'center'; c.fillText('A', 50, 10);
-        c.font = '78px serif'; c.fillText('♠♥♦♣'[su], 50, 116);   // the corner index stays visible in the fan
-        c.font = '200px serif'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 30, H * .64);
-      });
-      const edge = C(0xf3ead6, { roughness: .4 });
-      const card = (mt) => { const b = rbox(1.4, .12, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = .125; return grp(b, f); };
-      // the four aces fanned out, each a little higher: clubs, diamonds, hearts, spades (the order of the suits in the auction)
-      [[3, 'c'], [2, 'd'], [1, 'h'], [0, 's']].forEach(([su, k], i) => g0.add(at(card(M({ map: faceTex(k, su), roughness: .35 })), -1.0 + i * .5, i * .125, .35 - i * .12, 0, .3 - i * .2, 0)));
+      // the four aces held up as a fanned hand: clubs, diamonds, hearts, spades (the order of the suits in the auction) (2026-12-09: stood up)
+      const hand = pcStand(pcFan([[3, 'c'], [2, 'd'], [1, 'h'], [0, 's']].map(([su, k]) => pcCard(pcFace('a' + k, 'A', su), .12)), .36, .125, .42), .3, .02, 1.14);
+      hand.position.set(.35, 0, -.35); g0.add(hand);
       // the contract token: a gold puck printed 4♠
-      const coin = puck(.66, .2, C(0xd9a441, { roughness: .28, metalness: .55 }), .3); g0.add(at(coin, 1.25, 0, 1.3));
+      const coin = puck(.66, .2, C(0xd9a441, { roughness: .28, metalness: .55 }), .3); g0.add(at(coin, -.55, 0, 1.25));
       const ctTex = X.canvasTex('ic-brct', 256, 256, (c, W) => { c.fillStyle = '#3a2008'; c.font = 'bold 120px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('4♠', W / 2, W / 2 + 6); });
-      const cf = mesh(new T.CircleGeometry(.6, 40), M({ map: ctTex, transparent: true, roughness: .35 })); g0.add(at(cf, 1.25, .205, 1.3, -Math.PI / 2, 0, -Math.PI / 4));
+      const cf = mesh(new T.CircleGeometry(.6, 40), M({ map: ctTex, transparent: true, roughness: .35 })); g0.add(at(cf, -.55, .205, 1.25, -Math.PI / 2, 0, -Math.PI / 4));
       return g0;
     },
     guandan() {   // a cinnabar (China red) felt with a gold border: a bomb (four 5s fanned out), the big joker on top and a gold ★ token (the wild card)
@@ -1563,12 +1603,6 @@
         c.strokeStyle = 'rgba(227,191,106,.45)'; c.lineWidth = 3; c.save(); c.translate(30, 30); c.scale((W - 60) / W, (W - 60) / W); c.stroke(); c.restore();
       });
       const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
-      const faceTex = (k, r, su) => X.canvasTex('ic-gd' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 104px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'center'; c.fillText(r, 50, 10);
-        c.font = '78px serif'; c.fillText('♠♥♦♣'[su], 50, 116);   // the corner index (rank + suit) stays visible in the fan
-        c.font = '200px serif'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 30, H * .64);
-      });
       const jokerTex = X.canvasTex('ic-gdj', 256, 352, (c, W, H) => {   // the site's own joker: a red jester's star, JOKER down the side
         c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H);
         c.fillStyle = '#c8243a'; c.font = 'bold 46px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'top';
@@ -1576,16 +1610,14 @@
         const st = (x, y, R, rr, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? rr : R; c.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } c.closePath(); c.fill(); };
         st(W * .6, H * .52, 88, 38, '#c8243a'); st(W * .6, H * .52, 50, 22, '#e3bf6a');
       });
-      const edge = C(0xf3ead6, { roughness: .4 });
-      const card = (mt) => { const b = rbox(1.4, .12, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = .125; return grp(b, f); };
-      // the bomb: four 5s fanned out, each a little higher
-      [[0, 's'], [1, 'h'], [2, 'c'], [3, 'd']].forEach(([i, k]) => g0.add(at(card(M({ map: faceTex('5' + k, '5', i), roughness: .35 })), -1.05 + i * .5, i * .125, .55 - i * .12, 0, .3 - i * .2, 0)));
-      // the big joker laid over the back of the fan
-      g0.add(at(card(M({ map: jokerTex, roughness: .35 })), .75, .5, -.55, 0, -.62, 0));
+      // the bomb: four 5s held up as a fanned hand, the big joker standing behind it (2026-12-09: stood up)
+      const jk = pcStand(pcCard(jokerTex, .12), .28, -.2, 1.08); jk.position.set(-.55, 0, -.85); g0.add(jk);
+      const bomb = pcStand(pcFan([0, 1, 3, 2].map(su => pcCard(pcFace('5' + 'shcd'[su], '5', su), .12)), .3, .125, .42), .32, .08, 1.08);
+      bomb.position.set(.2, 0, .4); g0.add(bomb);
       // the wild card's ★ token (black lacquer with a gold star)
-      const coin = puck(.62, .18, C(0x1c1d22, { roughness: .3 }), .3); g0.add(at(coin, 1.4, 0, 1.4));   // black lacquer on the red felt
+      const coin = puck(.62, .18, C(0x1c1d22, { roughness: .3 }), .3); g0.add(at(coin, -1.0, 0, .95));   // black lacquer on the red felt
       const starTex = X.canvasTex('ic-gds', 256, 256, (c, W) => { c.fillStyle = '#f2d283'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 46 : 104; c.lineTo(W / 2 + q * Math.cos(a), W / 2 + q * Math.sin(a)); } c.closePath(); c.fill(); });
-      const sf = mesh(new T.CircleGeometry(.6, 40), M({ map: starTex, transparent: true, roughness: .3, metalness: .5 })); g0.add(at(sf, 1.4, .185, 1.4, -Math.PI / 2, 0, .3));
+      const sf = mesh(new T.CircleGeometry(.6, 40), M({ map: starTex, transparent: true, roughness: .3, metalness: .5 })); g0.add(at(sf, -1.0, .185, .95, -Math.PI / 2, 0, .3));
       return g0;
     },
     hanafuda() {   // 花札 (hanafuda/, 2026-11-28): on an indigo-dyed cloth (the game's table colour) two chunky cards stand leaning back toward
@@ -1661,7 +1693,8 @@
       const mo = stand(M({ map: moonTex, roughness: .45 }), .24, .38, 1.1, -.05); mo.position.set(.45, mo.userData.up + .02, .15); g0.add(mo);
       return g0;
     },
-    blackjack() {   // a deep-teal blackjack felt: ivory printed arcs and a gold betting circle, a blackjack (A♠ + K♥) and black / gold chip stacks
+    blackjack() {   // a deep-teal blackjack felt: ivory printed arcs and a gold betting circle; a blackjack (A♠ + K♥) standing up (2026-12-09),
+      // the bet (a black stack) in the gold circle and a gold / green stack at the side
       const g0 = new T.Group();
       const feltTex = X.canvasTex('ic-bjf', 512, 512, (c, W) => {
         const r = 40; c.beginPath(); c.moveTo(r, 0); c.arcTo(W, 0, W, W, r); c.arcTo(W, W, 0, W, r); c.arcTo(0, W, 0, 0, r); c.arcTo(0, 0, W, 0, r); c.closePath();
@@ -1674,28 +1707,12 @@
         c.strokeStyle = '#e0aa48'; c.lineWidth = 8; c.beginPath(); c.arc(W * .72, W * .76, 74, 0, 7); c.stroke();
       });
       const top = mesh(new T.PlaneGeometry(3.86, 3.86), M({ map: feltTex, transparent: true, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = .006; top.receiveShadow = true; g0.add(top);
-      const faceTex = (k, r, su) => X.canvasTex('ic-bj' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 104px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(r, 18, 12);
-        c.font = '220px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 12, H * .62);
-      });
-      const edge = C(0xf3ead6, { roughness: .4 });
-      const card = (mt) => { const b = rbox(1.4, .14, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), mt); f.rotation.x = -Math.PI / 2; f.position.y = .145; return grp(b, f); };
-      const chipTex = (k, body, ins, inl) => X.canvasTex('ic-bjc' + k, 256, 256, (c, W, H) => {
-        c.fillStyle = body; c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, 7); c.fill();
-        c.fillStyle = ins; for (let i = 0; i < 8; i++) { c.save(); c.translate(W / 2, H / 2); c.rotate(i * Math.PI / 4); c.fillRect(-14, -W / 2, 28, 34); c.restore(); }
-        c.fillStyle = inl; c.beginPath(); c.arc(W / 2, H / 2, W * .3, 0, 7); c.fill();
-        c.strokeStyle = body; c.lineWidth = 6; c.setLineDash([12, 8]); c.beginPath(); c.arc(W / 2, H / 2, W * .25, 0, 7); c.stroke();
-      });
-      const chipM = (hex) => C(hex, { roughness: .25, metalness: hex === 0xd9a93a ? .45 : 0 });
-      const chip = (k, body, ins, inl, hex) => { const p = puck(.62, .2, chipM(hex), .35); const t = mesh(new T.CircleGeometry(.56, 40), M({ map: chipTex(k, body, ins, inl), roughness: .3, metalness: hex === 0xd9a93a ? .35 : 0 })); t.rotation.x = -Math.PI / 2; t.position.y = .203; return grp(p, t); };
-      const stack = (k, body, ins, inl, hex, n, x, z) => { for (let i = 0; i < n; i++) g0.add(at(chip(k, body, ins, inl, hex), x + (i % 2 ? .03 : -.02), i * .2, z + (i % 3 === 1 ? .03 : 0), 0, i * .7, 0)); };
-      stack('k', '#23262e', '#e8c66e', '#f1ede2', 0x23262e, 5, .55, -.6);
-      stack('y', '#d9a93a', '#2a1f08', '#fbf3dc', 0xd9a93a, 3, 1.15, .45);
-      stack('g', '#1d8b52', '#f7f1e3', '#eef3e6', 0x1d8b52, 2, .55, 1.05);
-      // a blackjack: the ace of spades and the king of hearts, leaning on the black stack
-      g0.add(at(card(M({ map: faceTex('as', 'A', 0), roughness: .35 })), -.85, 0, .35, 0, .55, 0));
-      g0.add(at(card(M({ map: faceTex('kh', 'K', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
+      pcStack(g0, 4, .85, 1.0, 'bjk', '#23262e', '#e8c66e', '#f1ede2', 0x23262e);   // the bet, in the gold circle
+      pcStack(g0, 3, -1.5, .0, 'bjy', '#d9a93a', '#2a1f08', '#fbf3dc', 0xd9a93a, true);
+      pcStack(g0, 2, -.75, 1.25, 'bjg', '#1d8b52', '#f7f1e3', '#eef3e6', 0x1d8b52);
+      // a blackjack: the king of hearts standing at the back, the ace of spades standing in front of it, to its right (the king's index stays in sight)
+      const k = pcStand(pcCard(pcFace('kh', 'K', 1), .14), .3, -.12, 1.06); k.position.set(-.45, 0, -.75); g0.add(k);
+      const a = pcStand(pcCard(pcFace('as', 'A', 0), .14), .34, .12, 1.06); a.position.set(.25, 0, .2); g0.add(a);
       return g0;
     },
     hearts() {   // ハーツ (hearts/, 2026-12-05): the game's royal-blue felt (#2a5cbc → #0b1f58) with an ivory border; the black lady — the
@@ -1846,34 +1863,17 @@
         const d = boneDie(f); d.scale.setScalar(S); d.position.set(x, S, z); d.rotation.y = ry; g0.add(d); });
       return g0;
     },
-    poker() {   // a luxury black felt square: toy chip stacks (red / black / white), pocket aces leaning on the chips, a dealer button
+    poker() {   // a luxury black felt square: pocket aces held up as a hand (2026-12-09: stood up), toy chip stacks (red / black / white), a dealer button
       const g0 = new T.Group();
-      const faceTex = (k, r, su) => X.canvasTex('ic-pk' + k, 256, 352, (c, W, H) => {
-        c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, W, H); const red = su === 1 || su === 2; c.fillStyle = red ? '#c0232e' : '#1f1f26';
-        c.font = 'bold 96px Georgia, serif'; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(r, 20, 14);
-        c.font = '230px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♠♥♦♣'[su], W / 2 + 10, H * .6);
-      });
-      const edge = C(0xf3ead6, { roughness: .4 });
-      const card = (top) => { const b = rbox(1.4, .14, 1.96, .12, edge); const f = mesh(new T.PlaneGeometry(1.26, 1.82), top); f.rotation.x = -Math.PI / 2; f.position.y = .145; return grp(b, f); };
-      // chip: fat rounded disc + white edge inserts + inlay disc on top
-      const chipTex = (k, body, ins) => X.canvasTex('ic-pkc' + k, 256, 256, (c, W, H) => {
-        c.fillStyle = body; c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, 7); c.fill();
-        c.fillStyle = ins; for (let i = 0; i < 8; i++) { c.save(); c.translate(W / 2, H / 2); c.rotate(i * Math.PI / 4); c.fillRect(-14, -W / 2, 28, 34); c.restore(); }
-        c.fillStyle = '#f6f1e4'; c.beginPath(); c.arc(W / 2, H / 2, W * .3, 0, 7); c.fill();
-        c.strokeStyle = body; c.lineWidth = 6; c.setLineDash([12, 8]); c.beginPath(); c.arc(W / 2, H / 2, W * .25, 0, 7); c.stroke();
-      });
-      const chip = (k, body, ins, hex) => { const p = puck(.62, .2, gloss(hex), .35); const top = mesh(new T.CircleGeometry(.56, 40), M({ map: chipTex(k, body, ins), roughness: .3 })); top.rotation.x = -Math.PI / 2; top.position.y = .203; return grp(p, top); };
-      const stack = (k, body, ins, hex, n, x, z) => { for (let i = 0; i < n; i++) g0.add(at(chip(k, body, ins, hex), x + (i % 2 ? .03 : -.02), i * .2, z + (i % 3 === 1 ? .03 : 0), 0, i * .7, 0)); };
-      stack('r', '#c8203a', '#f7f1e3', 0xc8203a, 5, .55, -.6);
-      stack('k', '#23262e', '#e8c66e', 0x23262e, 3, 1.15, .45);
-      stack('w', '#efe9db', '#2f5fb8', 0xefe9db, 2, .55, 1.05);
-      // pocket aces leaning on the red stack
-      g0.add(at(card(M({ map: faceTex('as', 'A', 0), roughness: .35 })), -.85, 0, .35, 0, .55, 0));
-      g0.add(at(card(M({ map: faceTex('ah', 'A', 1), roughness: .35 })), -.3, .15, .55, 0, .12, 0));
+      pcStack(g0, 5, 1.15, .3, 'pkr', '#c8203a', '#f7f1e3', '#f6f1e4', 0xc8203a);
+      pcStack(g0, 3, .2, 1.2, 'pkk', '#23262e', '#e8c66e', '#f6f1e4', 0x23262e);
+      pcStack(g0, 2, -1.25, -.3, 'pkw', '#efe9db', '#2f5fb8', '#f6f1e4', 0xefe9db);
+      // pocket aces: A♠ A♥ held up, a little fanned, leaning back at the far side
+      const hand = pcStand(pcFan([pcCard(pcFace('as', 'A', 0)), pcCard(pcFace('ah', 'A', 1))], .4, .13, .45), .3, .04, 1.1); hand.position.set(.25, 0, -.4); g0.add(hand);
       // dealer button
-      const dTex = X.canvasTex('ic-pkd', 256, 256, (c, W) => { c.fillStyle = '#f7f4ec'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); c.fillStyle = '#1f1f26'; c.font = 'bold 150px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('D', W / 2, W / 2 + 8); });
-      const db = grp(puck(.42, .16, C(0xf7f4ec, { roughness: .3 }), .4), at(mesh(new T.CircleGeometry(.4, 36), M({ map: dTex, roughness: .3 })), 0, .081, 0, -Math.PI / 2, 0, 0));
-      g0.add(at(db, 1.2, .08, -.8, 0, .3, 0));
+      const dTex = X.canvasTex('ic-pkd', 256, 256, (c, W) => { c.fillStyle = '#f7f4ec'; c.beginPath(); c.arc(W / 2, W / 2, W / 2, 0, 7); c.fill(); c.fillStyle = '#1f1f26'; c.font = 'bold 150px Georgia, "Liberation Serif", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('D', W / 2, W / 2 + 8); });
+      const db = grp(puck(.42, .16, C(0xf7f4ec, { roughness: .3 }), .4), at(mesh(new T.CircleGeometry(.4, 36), M({ map: dTex, roughness: .3 })), 0, .163, 0, -Math.PI / 2, 0, 0));
+      g0.add(at(db, -.95, 0, .85, 0, .3, 0));
       return g0;
     },
     ludo() {   // the middle of a ludo board: the four coloured home triangles and the track round them, a red start square with
