@@ -32,6 +32,7 @@
     bubbles: [['lsPrompt', 'lsFb'], ['pzGoal', 'pzStatus']],
     skip: 'seed|slot|badge|pitno|hand|splash|ring|slabel|turn|frame|pdisc|banner',
     start(lv, side, mode) {
+      if (mode === 'online') { if (typeof window.olStartSearch !== 'function') return null; window.olStartSearch(); return true; }   // (the portal card's レート戦 → オンライン: the page's own online search, online-ui.js — 2026-12-09)
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
       openNewDialog();
       draft.mode = mode === 'pvp' ? 'pvp' : 'ai';

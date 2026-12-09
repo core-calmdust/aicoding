@@ -132,9 +132,10 @@ html.atlas-tafl #newOverlay .modal-actions .mbtn{padding-top:10px!important;padd
     bubbles: [['lsPrompt', 'lsFb'], ['pzGoal', 'pzStatus']],
     skip: '\\.pc|\\.em|lines|reserve|\\.rv|sqfx|dest|\\.hov|\\.mark|fxsvg|hintlbl|frame|\\.num',
     start(lv, side, mode) {
+      if (mode === 'online') { if (typeof window.olStartSearch !== 'function') return null; window.olStartSearch(); return true; }   // (the portal card's レート戦 → オンライン: the page's own online search, online-ui.js — 2026-12-09)
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
       openNewDialog();
-      draft.mode = mode === 'pvp' ? 'pvp' : 'ai';
+      draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';
       if (side === 1 || side === 2) draft.color = side;
       if (lv >= 1 && lv <= 20) draft.level = lv;
       const sz = +new URLSearchParams(location.search).get('size'); if (RULE_OF[sz]) draft.rule = RULE_OF[sz];
