@@ -69,10 +69,31 @@
   const irt = (l, k, o) => { let s = IR(l)[k]; if (s == null) s = (window.IR_I18N && IR_I18N.en[k]) || k; if (Array.isArray(s)) return s; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3;   // (2026-12-09: Lv4 = the former Lv11, see engine.js LEVELS)
   return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
-  const SIZES = [0, 1, 2];
+  // the events of 2026-12-09 (ユーザー「ダブルテイクアウト・ひび割れ・吹雪…2エンドは盤面選択画面でオプション形式」): names, the cards' lines
+  // ({a} {b} {c}: the double takeout's bonus for 2 / 3 / 4+ discs, engine DT_BONUS) and the table's own words
+  const EVX = {
+    ja: { ev3: 'ダブルテイクアウト', ev4: 'ひび割れ', ev5: '吹雪', d3: '1投で相手の石を2個以上水に落とすとボーナス。2個+{a}・3個+{b}・4個以上+{c}点。的は標準と同じ', d4: 'はじいた石が止まったマスにひびが入り、3回目で穴があいて石が沈む。穴の上を滑る石も落ちる', d5: '1投ごとに強い横風が吹く。右上の風向きと強さを見て、狙いをずらそう', dt: 'ダブルテイクアウト！ {n}個落として +{p}点', broke: '氷が割れて、石が沈んだ', endDone: '第1エンド終了　黒 {b} − 白 {w}', end2: '第2エンド：白から', endN: '第{n}エンド', wind: '風', bonus: 'ボーナス', ends: '2エンド制', endsD: '15投ずつ2回。後半は先後を入れ替えて、合計点で勝負' },
+    en: { ev3: 'Double Takeout', ev4: 'Cracking Ice', ev5: 'Blizzard', d3: 'Knock two or more of the opponent’s discs into the water with one flick for a bonus: 2 +{a}, 3 +{b}, 4 or more +{c}. The house as in Standard', d4: 'Where a flicked disc stops, the ice cracks; the third time it breaks into a hole and the disc sinks. Discs sliding over a hole fall in', d5: 'A strong side wind blows, new each flick. Read its direction and strength (top right) and aim off', dt: 'Double takeout! {n} knocked off: +{p}', broke: 'The ice broke and the disc sank', endDone: 'End 1 over — Black {b}, White {w}', end2: 'End 2: White first', endN: 'End {n}', wind: 'Wind', bonus: 'Bonus', ends: 'Two ends', endsD: '15 flicks each, twice. The order swaps for the second end; the total decides' },
+    zh: { ev3: '双重击落', ev4: '冰裂', ev5: '暴风雪', d3: '一投把对方2枚以上的棋子撞落水中可得奖励：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶与标准相同', d4: '弹出的棋子停下的格子会出现裂纹，第3次裂成洞，棋子沉下去。滑过洞的棋子也会掉进去', d5: '每一投都会吹起强烈的侧风。看右上角的风向和风力，调整瞄准', dt: '双重击落！撞落{n}枚 +{p}分', broke: '冰面裂开，棋子沉下去了', endDone: '第1局结束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '风', bonus: '奖励', ends: '两局制', endsD: '每局各15投，共两局。后半交换先后手，以总分决胜' },
+    'zh-TW': { ev3: '雙重擊落', ev4: '冰裂', ev5: '暴風雪', d3: '一投把對方2枚以上的棋子撞落水中可得獎勵：2枚+{a}、3枚+{b}、4枚以上+{c}分。靶與標準相同', d4: '彈出的棋子停下的格子會出現裂紋，第3次裂成洞，棋子沉下去。滑過洞的棋子也會掉進去', d5: '每一投都會吹起強烈的側風。看右上角的風向和風力，調整瞄準', dt: '雙重擊落！撞落{n}枚 +{p}分', broke: '冰面裂開，棋子沉下去了', endDone: '第1局結束　黑 {b} − 白 {w}', end2: '第2局：白方先投', endN: '第{n}局', wind: '風', bonus: '獎勵', ends: '兩局制', endsD: '每局各15投，共兩局。後半交換先後手，以總分決勝' },
+    ko: { ev3: '더블 테이크아웃', ev4: '갈라지는 얼음', ev5: '눈보라', d3: '한 번에 상대 돌을 2개 이상 물에 떨어뜨리면 보너스: 2개 +{a}, 3개 +{b}, 4개 이상 +{c}점. 과녁은 표준과 같다', d4: '튕긴 돌이 멈춘 칸에 금이 가고, 세 번째에는 구멍이 나서 돌이 가라앉는다. 구멍 위를 미끄러지는 돌도 빠진다', d5: '한 투마다 강한 옆바람이 분다. 오른쪽 위의 풍향과 세기를 보고 조준을 비틀자', dt: '더블 테이크아웃! {n}개 떨어뜨려 +{p}점', broke: '얼음이 깨져 돌이 가라앉았다', endDone: '제1엔드 종료　흑 {b} − 백 {w}', end2: '제2엔드: 백부터', endN: '제{n}엔드', wind: '바람', bonus: '보너스', ends: '2엔드제', endsD: '15투씩 두 번. 후반은 선후를 바꾸고 합계 점수로 승부' },
+    es: { ev3: 'Doble expulsión', ev4: 'Hielo quebradizo', ev5: 'Ventisca', d3: 'Echa al agua dos o más fichas rivales de un lanzamiento y ganas un bonus: 2 +{a}, 3 +{b}, 4 o más +{c}. La casa como en Estándar', d4: 'Donde se para la ficha lanzada, el hielo se agrieta; a la tercera se abre un agujero y la ficha se hunde. Las fichas que pasan por encima caen', d5: 'Sopla un fuerte viento lateral, distinto en cada lanzamiento. Mira su dirección y fuerza (arriba a la derecha) y corrige la puntería', dt: '¡Doble expulsión! {n} al agua: +{p}', broke: 'El hielo se rompió y la ficha se hundió', endDone: 'Fin de la 1.ª entrada — Negras {b}, Blancas {w}', end2: '2.ª entrada: empiezan blancas', endN: 'Entrada {n}', wind: 'Viento', bonus: 'Bonus', ends: 'Dos entradas', endsD: '15 lanzamientos cada una, dos veces. En la segunda se invierte el orden; decide el total' },
+    fr: { ev3: 'Double sortie', ev4: 'Glace fissurée', ev5: 'Blizzard', d3: 'Fais tomber à l’eau deux pions adverses ou plus d’un seul tir pour un bonus : 2 +{a}, 3 +{b}, 4 ou plus +{c}. La maison comme en Standard', d4: 'Là où s’arrête le pion lancé, la glace se fissure ; la troisième fois, elle cède et le pion coule. Un pion qui glisse sur un trou y tombe', d5: 'Un fort vent latéral souffle, différent à chaque tir. Regarde sa direction et sa force (en haut à droite) et vise à côté', dt: 'Double sortie ! {n} à l’eau : +{p}', broke: 'La glace a cédé, le pion a coulé', endDone: 'Fin de la 1re manche — Noirs {b}, Blancs {w}', end2: '2e manche : les Blancs commencent', endN: 'Manche {n}', wind: 'Vent', bonus: 'Bonus', ends: 'Deux manches', endsD: '15 tirs chacun, deux fois. L’ordre s’inverse pour la seconde ; le total décide' },
+    pt: { ev3: 'Dupla expulsão', ev4: 'Gelo rachado', ev5: 'Nevasca', d3: 'Derrube na água duas ou mais peças do rival num só lance e ganhe bônus: 2 +{a}, 3 +{b}, 4 ou mais +{c}. A casa como no Padrão', d4: 'Onde a peça lançada para, o gelo racha; na terceira vez abre um buraco e a peça afunda. Peças que deslizam sobre um buraco caem', d5: 'Sopra um forte vento lateral, novo a cada lance. Veja a direção e a força (canto superior direito) e corrija a mira', dt: 'Dupla expulsão! {n} na água: +{p}', broke: 'O gelo quebrou e a peça afundou', endDone: 'Fim do 1º end — Pretas {b}, Brancas {w}', end2: '2º end: Brancas começam', endN: 'End {n}', wind: 'Vento', bonus: 'Bônus', ends: 'Dois ends', endsD: '15 lances cada, duas vezes. A ordem se inverte no segundo; vale o total' },
+    de: { ev3: 'Doppel-Takeout', ev4: 'Brüchiges Eis', ev5: 'Schneesturm', d3: 'Stoß mit einem Schnipp zwei oder mehr gegnerische Steine ins Wasser für einen Bonus: 2 +{a}, 3 +{b}, 4 oder mehr +{c}. Das Haus wie bei Standard', d4: 'Wo der geschnippte Stein liegen bleibt, reißt das Eis; beim dritten Mal bricht ein Loch und der Stein versinkt. Steine, die über ein Loch gleiten, fallen hinein', d5: 'Ein starker Seitenwind weht, bei jedem Schnipp neu. Lies Richtung und Stärke (oben rechts) und halte vor', dt: 'Doppel-Takeout! {n} im Wasser: +{p}', broke: 'Das Eis brach, der Stein versank', endDone: '1. End vorbei — Schwarz {b}, Weiß {w}', end2: '2. End: Weiß beginnt', endN: '{n}. End', wind: 'Wind', bonus: 'Bonus', ends: 'Zwei Ends', endsD: 'Je 15 Schnipps, zweimal. Im zweiten wechselt die Reihenfolge; die Summe entscheidet' },
+    ru: { ev3: 'Двойной выбив', ev4: 'Треснувший лёд', ev5: 'Метель', d3: 'Сбей одним щелчком в воду две или больше фишки соперника — бонус: 2 +{a}, 3 +{b}, 4 и больше +{c}. Дом как в Стандарте', d4: 'Где остановилась брошенная фишка, лёд трескается; на третий раз проваливается лунка, и фишка тонет. Фишка, скользящая над лункой, падает в неё', d5: 'Дует сильный боковой ветер, новый на каждый щелчок. Смотри направление и силу (справа вверху) и бери поправку', dt: 'Двойной выбив! {n} в воде: +{p}', broke: 'Лёд провалился, фишка утонула', endDone: 'Конец 1-го энда — чёрные {b}, белые {w}', end2: '2-й энд: начинают белые', endN: 'Энд {n}', wind: 'Ветер', bonus: 'Бонус', ends: 'Два энда', endsD: 'По 15 щелчков, дважды. Во втором порядок меняется; решает сумма' },
+    tr: { ev3: 'Çift atış', ev4: 'Çatlayan buz', ev5: 'Tipi', d3: 'Tek atışta rakibin iki veya daha fazla taşını suya düşür, bonus kazan: 2 +{a}, 3 +{b}, 4 ve üstü +{c}. Ev Standart’taki gibi', d4: 'Atılan taşın durduğu yerde buz çatlar; üçüncüsünde delik açılır ve taş batar. Deliğin üstünden kayan taş da düşer', d5: 'Her atışta değişen güçlü bir yan rüzgâr eser. Yönüne ve gücüne (sağ üst) bakıp nişanı kaydır', dt: 'Çift atış! {n} taş suda: +{p}', broke: 'Buz kırıldı, taş battı', endDone: '1. end bitti — Siyah {b}, Beyaz {w}', end2: '2. end: Beyaz başlar', endN: '{n}. end', wind: 'Rüzgâr', bonus: 'Bonus', ends: 'İki end', endsD: 'Her biri 15 atış, iki kez. İkincide sıra değişir; toplam puan kazanır' },
+    id: { ev3: 'Double Takeout', ev4: 'Es retak', ev5: 'Badai salju', d3: 'Jatuhkan dua keping lawan atau lebih ke air dalam satu sentilan untuk bonus: 2 +{a}, 3 +{b}, 4 atau lebih +{c}. Rumah sama seperti Standar', d4: 'Di tempat keping yang disentil berhenti, es retak; ketiga kalinya jadi lubang dan keping tenggelam. Keping yang meluncur di atas lubang ikut jatuh', d5: 'Angin samping yang kencang bertiup, berganti tiap sentilan. Lihat arah dan kekuatannya (kanan atas) lalu geser bidikan', dt: 'Double takeout! {n} jatuh: +{p}', broke: 'Es pecah dan keping tenggelam', endDone: 'End 1 selesai — Hitam {b}, Putih {w}', end2: 'End 2: Putih duluan', endN: 'End {n}', wind: 'Angin', bonus: 'Bonus', ends: 'Dua end', endsD: 'Masing-masing 15 sentilan, dua kali. Urutan bertukar di end kedua; total menentukan' },
+    hi: { ev3: 'डबल टेकआउट', ev4: 'चटकती बर्फ़', ev5: 'बर्फ़ीला तूफ़ान', d3: 'एक चाल में विरोधी की दो या ज़्यादा गोटियाँ पानी में गिराओ तो बोनस: 2 पर +{a}, 3 पर +{b}, 4 या ज़्यादा पर +{c}। हाउस मानक जैसा', d4: 'जहाँ फेंकी गई गोटी रुकती है वहाँ बर्फ़ चटकती है; तीसरी बार छेद बन जाता है और गोटी डूब जाती है। छेद के ऊपर से फिसलती गोटी भी गिरती है', d5: 'हर चाल पर नई तेज़ बग़ली हवा चलती है। ऊपर दाईं ओर दिशा और ज़ोर देखकर निशाना बदलो', dt: 'डबल टेकआउट! {n} गिराईं: +{p}', broke: 'बर्फ़ टूटी और गोटी डूब गई', endDone: 'पहला एंड ख़त्म — काला {b}, सफ़ेद {w}', end2: 'दूसरा एंड: सफ़ेद पहले', endN: 'एंड {n}', wind: 'हवा', bonus: 'बोनस', ends: 'दो एंड', endsD: 'हर एंड में 15-15 चालें, दो बार। दूसरे में क्रम बदलता है; कुल अंक जीतते हैं' },
+    ar: { ev3: 'إخراج مزدوج', ev4: 'جليد متشقق', ev5: 'عاصفة ثلجية', d3: 'أسقط قرصين أو أكثر للخصم في الماء بنقرة واحدة لتحصل على مكافأة: 2 ‎+{a}، 3 ‎+{b}، 4 أو أكثر ‎+{c}. البيت كما في القياسي', d4: 'حيث يتوقف القرص المنقور يتشقق الجليد؛ وفي المرة الثالثة ينفتح ثقب ويغرق القرص. القرص الذي ينزلق فوق ثقب يسقط فيه', d5: 'تهب ريح جانبية قوية تتغير مع كل نقرة. انظر اتجاهها وقوتها (أعلى اليمين) وعدّل التصويب', dt: 'إخراج مزدوج! {n} في الماء: ‎+{p}', broke: 'انكسر الجليد وغرق القرص', endDone: 'انتهى الشوط 1 — الأسود {b}، الأبيض {w}', end2: 'الشوط 2: يبدأ الأبيض', endN: 'الشوط {n}', wind: 'الريح', bonus: 'مكافأة', ends: 'شوطان', endsD: '15 نقرة لكل منهما مرتين. ينقلب الترتيب في الشوط الثاني؛ والمجموع يحسم' },
+  };
+  const evx = (l, k, o) => { let v = (EVX[l] || EVX.en)[k]; if (v == null) v = EVX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
+  const dtArgs = () => { const B = (window.ICE && ICE.DT_BONUS) || [0, 0, 5, 10, 15]; return { a: B[2], b: B[3], c: B[Math.min(4, B.length - 1)] }; };
+  const EV_OF = ['', '', '', 'dt', 'crack', 'wind'];   // 種目 (size) → the engine's event
+  const SIZES = [0, 1, 2, 3, 4, 5];
   // 種目 (2026-12-09 ユーザー「追加ルール→種目、なし→標準、壁あり→氷河の壁」): the size value 0 / 1 is the event
   // (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): 2 → PRO, the house 2-1-1
-  const sizeName = (z, l) => (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
+  const sizeName = (z, l) => z >= 3 && z <= 5 ? evx(l, 'ev' + z) : (TXT[l] || TXT.en)[z === 1 ? 'ev1' : z === 2 ? 'ev2' : 'ev0'];
   const sizeLabel = l => irt(l, 'ng.rules');
   // the 種目 cards (2026-12-09 ユーザー「種目に説明も入れる（画像も）」): a picture of each event's board (atlas/img/kind/icereversi-<z>.webp,
   // the 3D board seen from the default camera) and a line on what it changes
@@ -92,8 +113,8 @@
     hi: ['बुनियादी नियम। हाउस: लाल घेरा 3, नीला 2, बाक़ी 1। बर्फ़ से बाहर गई गोटी पानी में गिरती है', 'बोर्ड के चारों ओर बर्फ़ की दीवार: गोटियाँ टकराकर लौटती हैं और सिर्फ़ चार कोनों के छेदों में गिरती हैं। हाउस मानक जैसा', 'सिर्फ़ लाल घेरा ज़्यादा: 2, बाक़ी 1। आख़िरी चाल कम पलटती है, पहला और दूसरा खिलाड़ी लगभग बराबर: प्रतियोगिता के नियम'],
     ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
   };
-  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
-  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${+v === 1 ? 1 : +v === 2 ? 2 : 0}.webp?v=1" alt="" class="kimg">` : '';
+  const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(5, +v || 0))}.webp?v=3" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -129,6 +150,10 @@
       // a flip (2026-12-08 ユーザー「返す時の効果音を綺麗な感じに」): a glassy chime — sine partials of a small bell, a soft echo —
       // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
       flip(d, w) { const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02); },
+      // the ice cracking under a disc: a sharp tick and a dry, falling snap (broke: a deeper crunch and the gulp of the water)
+      crack(broke) { burst(4200, 4, .16, .05); tone(2400, .05, .07, 'square', 900); setTimeout(() => burst(1800, 2, .12, .12), 35); if (broke) { setTimeout(() => { burst(500, 1.2, .3, .25, 'lowpass'); tone(110, .16, .22, 'sine', 55); }, 60); } },
+      // a double takeout's bonus: a bright run up the scale
+      bonus() { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => chime(f, .07, .6), i * 70)); },
       good() { [659.25, 987.77].forEach((f, i) => setTimeout(() => tone(f, .07, .4, 'triangle'), i * 90)); },
       bad() { tone(220, .09, .3, 'triangle', 160); },
       end(win) { const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
@@ -147,11 +172,16 @@
     if (online && T3.live) T3.live(true);   // (keeps playing while the window is behind; off at the end / on leaving)
     const pvp = !online && ctx.mode === 'pvp', level = Math.max(1, Math.min(E.LV_MAX, +ctx.level || 5));
     const wall = !online && +ctx.size === 1, pro = !online && +ctx.size === 2;   // 種目: 0 標準 · 1 氷河の壁 · 2 PRO (the house 2-1-1, engine HOUSE_PRO)
+    const ev = online || ctx.tour ? '' : EV_OF[+ctx.size] || '';   // 3 ダブルテイクアウト · 4 ひび割れ · 5 吹雪 (engine rulesOf ev)
+    // two ends (the board picker's switch, saved): not online, not in the rules course, not in レート戦 (one rating, one format)
+    const ENDK = 'atlas-icereversi-ends';
+    let ends2 = false; try { ends2 = !online && !ctx.tour && ctx.mode !== 'rated' && localStorage.getItem(ENDK) === '1'; } catch (e) {}
+    const gseed = (Math.random() * 2 ** 31) | 0;   // the game's seed: the blizzard's winds (engine windOf)
     const youC = online ? me + 1 : (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
     let look = online ? 'rink' : T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.get() : 'rink';
     // each board's ice slides its own way (engine ICES · ICE_OF, 2026-12-09); the rules course keeps to the standard ice
-    const rulesFor = v => E.rulesOf({ wall, pro, ice: tour || online ? 'std' : E.ICE_OF[v] || 'std' });
+    const rulesFor = v => E.rulesOf({ wall, pro, ev, ends: ends2 ? 2 : 1, ice: tour || online ? 'std' : E.ICE_OF[v] || 'std' });
     let rules = rulesFor(look);
     const board = T3.MODELS.icereversi(true, look, { wall, pro }); T3.show('icereversi', board);
     let U = board.userData, modelKids = new Set(board.children);
@@ -166,7 +196,8 @@
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
 
     /* ---------- the game ---------- */
-    let acts = [], G = E.replay(acts, rules), over = false, stopped = false, busy = false, tok = 0, msg = '', speedUp = 1, phase = 'wait', told = false;
+    let dbgFree = false;
+    let acts = [], G = E.replay(acts, rules, gseed), over = false, stopped = false, busy = false, tok = 0, msg = '', speedUp = 1, phase = 'wait', told = false;
     const hist = [], timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const human = p => pvp || p === youC;
@@ -193,7 +224,7 @@
         if (!g) g = pcs[q] = mk(b[q]);
         setColour(g, b[q]); g.rotation.set(0, 0, 0); g.userData.shadow.visible = true; put(g, E.cellX(q), E.cellY(q));
       }
-      kick(200);
+      iceMarks(G.x && G.x.crack, false); kick(200);
     }
     function newHand(p) { drop(hand); hand = mk(p); hand.visible = false; return hand; }
     // the height of a disc at (x, y) in cells: on the kerb (the wall rule) while its centre is outside the ice
@@ -310,6 +341,11 @@
       + '.hud .irc .sk{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:3px;row-gap:3px;padding-left:9px;border-left:1.5px solid rgba(0,0,0,.1)}.hud .irc .sk svg{width:18px;height:18px}.hud .irc .sk b{font-size:17px;font-weight:900;color:#1d2133;font-variant-numeric:tabular-nums}'
       + '.hud .irc .gb{grid-column:1/-1;width:44px;height:5px;border-radius:3px;background:#dfe5ee;overflow:hidden}.hud .irc .gb span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#5fb0e8,#2f86c8)}'
       + '.hud .irm{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.2;max-width:40vw;text-align:center;padding:0 6px}.hud .irm .fl b{font-size:17px;font-weight:900;color:#1d2133}.hud .irm .fl small{font-size:13px;font-weight:800;color:#6b7080}.hud .irm .ru{font-size:11.5px;font-weight:800;color:#2f86c8}'
+      + '.hud .irc .sc .bn{font-style:normal;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ffb23a,#e8801a);border-radius:99px;padding:1px 6px;margin-left:4px;align-self:center}.hud .irm .en{font-size:12px;font-weight:900;color:#fff;background:#2f86c8;border-radius:99px;padding:1px 9px;margin-bottom:2px}'
+      + '.irwind{position:fixed;right:calc(14px + var(--sar,env(safe-area-inset-right)));top:calc(74px + var(--sat,env(safe-area-inset-top)));z-index:80;width:86px;height:86px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 0 0 3px rgba(47,134,200,.3),0 4px 14px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;pointer-events:none;color:#1d2133;font-weight:900}'
+      + '.irwind[hidden]{display:none}.irwind svg{width:46px;height:46px;transition:transform .5s}.irwind span{font-size:13px;line-height:1.1}.irwind span b{font-size:17px;margin-left:2px}'
+      + '@media (max-width:560px){.irwind{width:60px;height:60px;top:calc(64px + var(--sat,env(safe-area-inset-top)));right:calc(8px + var(--sar,env(safe-area-inset-right)))}.irwind svg{width:30px;height:30px}.irwind span{font-size:10.5px}.irwind span b{font-size:13px}}'
+      + '@media (min-width:1000px) and (min-height:620px){.irwind{width:112px;height:112px;top:calc(120px + var(--sat,env(safe-area-inset-top)))}.irwind svg{width:60px;height:60px}.irwind span{font-size:16px}.irwind span b{font-size:22px}.hud .irc .sc .bn{font-size:19px;padding:2px 9px}.hud .irm .en{font-size:16px}}'
       + '.hud .irm .ln{margin-top:2px;font-size:13px;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hud .irm .pend{color:#c8891a}'
       + '.hud .irc .olck{font-style:normal;font-size:12.5px;font-weight:900;color:#5b6272;font-variant-numeric:tabular-nums;margin-top:1px}.hud .irc .olck.run{color:#1f6fb0}.hud .irc .olck.low{color:#d23a3a}.hud .irc.nr .olck{font-size:11.5px}'
       + '.hud .irc.nr{gap:6px;padding:4px 8px 4px 6px;border-radius:14px}.hud .irc.nr .st{width:22px;height:22px}.hud .irc.nr .sc b{font-size:22px}.hud .irc.nr .sc small{font-size:11px}.hud .irc.nr .sk{display:flex;gap:2px;padding:0;border:0;margin-top:1px}.hud .irc.nr .sk svg{width:13px;height:13px}.hud .irc.nr .sk b{font-size:12.5px;color:#4a5060}.hud .irc.nr .sc b{line-height:.95}.hud .irc.nr .gb{width:30px;height:4px}.hud .irm .fl b{white-space:nowrap}'
@@ -365,13 +401,67 @@
     let toastEl = null, toastT = 0;
     function toast(m, kind, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'irtoast' + (kind ? ' ' + kind : ''); toastEl.dir = lang === 'ar' ? 'rtl' : 'ltr'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || Math.max(1700, m.length * 70)); }
     const powEl = document.createElement('div'); powEl.className = 'irpow'; powEl.hidden = true; document.body.appendChild(powEl);
+    // the blizzard (種目 吹雪): a dial at the top right — an arrow along the wind as the board is seen now, its strength 1–5 — and a
+    // light, steady snow over the board drifting with it (2026-12-09 user 「見た目は派手にしなくても」: soft round flakes, few)
+    let windEl = null, windRaf = 0, snow = null, windNow = null, windDraw = [0, 0];
+    const WIND_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="irwg" x1="0" x2="1"><stop offset="0" stop-color="#7cc4f0" stop-opacity=".35"/><stop offset="1" stop-color="#1f7fc4"/></linearGradient></defs>'
+      + '<path d="M6 20h22v-8l15 12-15 12v-8H6z" fill="url(#irwg)" stroke="#1d5f93" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 14h9M2 34h11" stroke="#7cc4f0" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    function windUI() {
+      const w = ev === 'wind' && !over && !stopped ? G.wind : null; windNow = w;
+      if (!w) { if (windEl) windEl.hidden = true; return; }
+      if (!windEl) { windEl = document.createElement('div'); windEl.className = 'irwind'; windEl.innerHTML = WIND_SVG + '<span></span>'; document.body.appendChild(windEl); }
+      windEl.hidden = false; windEl.querySelector('span').innerHTML = `${esc(evx(lang, 'wind'))}<b>${E.windLv(w)}</b>`;
+      windEl.title = evx(lang, 'wind') + ' ' + E.windLv(w);
+      windAim(); snowOn();
+    }
+    // the arrow's angle on the screen (the board can be turned): the board's centre and a point down the wind, projected
+    function windAim() {
+      if (!windEl || !windNow || windEl.hidden) return;
+      const v = Math.hypot(windNow[0], windNow[1]) || 1, [a0, b0] = wx(N / 2, N / 2), [a1, b1] = wx(N / 2 + windNow[0] / v, N / 2 + windNow[1] / v);
+      const p0 = T3.project(a0, b0, Y), p1 = T3.project(a1, b1, Y), ang = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
+      const svg = windEl.querySelector('svg'), k = 'rotate(' + ang.toFixed(1) + 'deg)'; if (svg.style.transform !== k) svg.style.transform = k;
+    }
+    function snowOn() {
+      if (snow || stopped) return;
+      const n = T3.lite ? 70 : 140, pos = new Float32Array(n * 3), vel = new Float32Array(n * 2), SP = N * K * .62, H = K * 3.2, [cx, cz] = wx(N / 2, N / 2);
+      for (let i = 0; i < n; i++) { pos[i * 3] = cx + (Math.random() * 2 - 1) * SP; pos[i * 3 + 1] = Y + Math.random() * H; pos[i * 3 + 2] = cz + (Math.random() * 2 - 1) * SP; vel[i * 2] = Math.random() * 6.3; vel[i * 2 + 1] = .6 + Math.random() * .8; }
+      const geo = new TH.BufferGeometry(); geo.setAttribute('position', new TH.BufferAttribute(pos, 3));
+      const tex = texOf('irSnowDot2', 64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.38, 'rgba(250,252,255,.9)'); g.addColorStop(.62, 'rgba(110,145,180,.4)'); g.addColorStop(1, 'rgba(110,145,180,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+      const mat = new TH.PointsMaterial({ map: tex, size: K * .2, sizeAttenuation: true, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, color: 0xf4fbff });
+      const pts = new TH.Points(geo, mat); pts.renderOrder = 7; pts.frustumCulled = false; board.add(pts);
+      snow = { pts, pos, vel, n, SP, H, cx, cz, last: performance.now(), acc: 0 };
+      const step = now => {
+        windRaf = 0; if (stopped || !snow) return;
+        const dt = Math.min(.05, (now - snow.last) / 1000); snow.last = now; snow.acc += dt;
+        if (snow.acc >= 1 / 30) {   // (30 frames a second is plenty for drifting snow)
+          const d = snow.acc, w = windNow || [0, 0]; snow.acc = 0;
+          windDraw[0] += (w[0] - windDraw[0]) * Math.min(1, d * 1.5); windDraw[1] += (w[1] - windDraw[1]) * Math.min(1, d * 1.5);
+          const [ux, uz] = (() => { const [a0, b0] = wx(0, 0), [a1, b1] = wx(windDraw[0], windDraw[1]); return [a1 - a0, b1 - b0]; })();
+          const vis = windNow ? 1 : 0; mat.opacity += (.8 * vis - mat.opacity) * Math.min(1, d * 2);
+          for (let i = 0; i < snow.n; i++) {
+            const j = i * 3; vel[i * 2] += d * 1.7;
+            pos[j] += (ux * .55 + Math.sin(vel[i * 2]) * K * .25) * d; pos[j + 2] += (uz * .55 + Math.cos(vel[i * 2] * .8) * K * .25) * d; pos[j + 1] -= K * vel[i * 2 + 1] * d;
+            if (pos[j + 1] < Y) pos[j + 1] += snow.H;
+            if (pos[j] < snow.cx - snow.SP) pos[j] += 2 * snow.SP; else if (pos[j] > snow.cx + snow.SP) pos[j] -= 2 * snow.SP;
+            if (pos[j + 2] < snow.cz - snow.SP) pos[j + 2] += 2 * snow.SP; else if (pos[j + 2] > snow.cz + snow.SP) pos[j + 2] -= 2 * snow.SP;
+          }
+          geo.attributes.position.needsUpdate = true; windAim(); kick(60);
+          if (!windNow && mat.opacity < .02) { snowOff(); return; }
+        }
+        windRaf = requestAnimationFrame(step);
+      };
+      windRaf = requestAnimationFrame(step);
+    }
+    function snowOff() { cancelAnimationFrame(windRaf); windRaf = 0; if (!snow) return; board.remove(snow.pts); snow.pts.geometry.dispose(); snow.pts.material.dispose(); snow = null; }
     // the scoreboard (2026-12-08 ユーザー「上部の表示が小さい、点数・残り石数がわかりやすいUIに」): a card a side — the stone, the
     // name, the score big, the stones left as a number and a gauge; the side to flick lifted with a blue ring
     const STONE = p => p === 1 ? 'radial-gradient(circle at 34% 30%,#6a6d78 0,#2a2c33 38%,#0d0e12 72%)' : 'radial-gradient(circle at 34% 30%,#fff 0,#f1f1ec 45%,#c9cac4 100%)';
     const STACK = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="15" rx="7" ry="2.6" fill="#9aa6b8"/><ellipse cx="10" cy="12.6" rx="7" ry="2.6" fill="#c7d0dc"/><ellipse cx="10" cy="10.2" rx="7" ry="2.6" fill="#9aa6b8"/><ellipse cx="10" cy="7.8" rx="7" ry="2.6" fill="#e9eef4" stroke="#9aa6b8" stroke-width=".8"/></svg>';
     function hud() {
       if (stopped || !ctx.hud) return;
-      const pt = E.points(G.board, rules), turn = over ? 0 : G.turn;
+      // (the points: the board's, the double takeout's bonus and the ends already played)
+      const X = G.x, p0 = E.points(G.board, rules), pt = [p0[0] + (X ? X.bonus[1] + X.bank[1] : 0), p0[1] + (X ? X.bonus[2] + X.bank[2] : 0)], turn = over ? 0 : G.turn;
+      const SE = E.STOCK / (ends2 ? 2 : 1), PER = 2 * SE;
       const narrow = innerWidth <= 560;
       const unit = tx('pts', { n: '\u0001' }).split('\u0001');
       // online: each side's time beside its points (the side to flick: its reserve once the free seconds are gone)
@@ -380,28 +470,31 @@
       const card = p => {
         const n = G.left[p], lab = it('stock', { n });
         return `<span class="irc${turn === p ? ' on' : ''}${narrow ? ' nr' : ''}"><i class="st" style="background:${STONE(p)}"></i>`
-          + `<span class="cv">${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}<span class="sc">${unit[0] ? `<small>${esc(unit[0])}</small>` : ''}<b>${pt[p - 1]}</b>${unit[1] ? `<small>${esc(unit[1])}</small>` : ''}</span>${ckOf(p)}`
-          + (narrow ? `<span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b></span></span></span>` : `</span><span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b><span class="gb"><span style="width:${Math.round(100 * n / E.STOCK)}%"></span></span></span></span>`);
+          + `<span class="cv">${narrow ? '' : `<span class="nm">${esc(nameOf(p))}</span>`}<span class="sc">${unit[0] ? `<small>${esc(unit[0])}</small>` : ''}<b>${pt[p - 1]}</b>${unit[1] ? `<small>${esc(unit[1])}</small>` : ''}${X && X.bonus[p] ? `<em class="bn" title="${esc(evx(lang, 'bonus'))}">+${X.bonus[p]}</em>` : ''}</span>${ckOf(p)}`
+          + (narrow ? `<span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b></span></span></span>` : `</span><span class="sk" title="${esc(lab)}" aria-label="${esc(lab)}">${STACK}<b>${n}</b><span class="gb"><span style="width:${Math.round(100 * n / SE)}%"></span></span></span></span>`);
       };
-      const pend = !over && G.turn && E.pendingOf(G.board, G.n);
-      const k = Math.min(2 * E.STOCK, G.n + (over ? 0 : 1));
-      const sub = narrow ? `<span class="fl"><b>${k}</b><small>/${2 * E.STOCK}</small></span>` : `<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${2 * E.STOCK}</small></span>${wall ? `<small class="ru">${esc(it('ru.wall'))}</small>` : pro ? `<small class="ru">${esc(it('ru.pro'))}</small>` : ''}`;
+      const pend = !over && G.turn && E.pendingOf(G.board, G.n, rules);
+      const kA = Math.min(2 * E.STOCK, G.n + (over ? 0 : 1)), eN = ends2 ? Math.floor((Math.max(1, kA) - 1) / PER) : 0, k = kA - eN * PER;
+      const endTag = ends2 ? `<small class="en">${esc(evx(lang, 'endN', { n: eN + 1 }))}</small>` : '';
+      const evTag = wall ? it('ru.wall') : pro ? it('ru.pro') : ev ? sizeName(+ctx.size, lang) : '';
+      const sub = narrow ? `${endTag}<span class="fl"><b>${k}</b><small>/${PER}</small></span>` : `${endTag}<span class="fl"><b>${esc(tx('flick', { n: k }))}</b><small> / ${PER}</small></span>${evTag ? `<small class="ru">${esc(evTag)}</small>` : ''}`;
       const line = pend ? `<span class="ln hm pend">${esc(plain(it('pr.pend', { c: cname(pend), o: cname(3 - pend) })))}</span>` : msg ? `<span class="ln hm">${esc(msg)}</span>` : '';
       const Lp = pvp ? 1 : 3 - youC, Rp = 3 - Lp;   // (vs the AI / online: the opponent left, you right — as crokinole)
       ctx.hud(card(Lp) + `<span class="irm">${sub}${line}</span>` + card(Rp));
+      windUI();
     }
     const say = m => { msg = m || ''; hud(); };
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=14'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=15'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
-      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p];
+      const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null };
       return new Promise(res => {
-        const local = () => setTimeout(() => res(E.think(b, p, lv, seed, left, rules)), 30);
+        const local = () => setTimeout(() => res(E.think(b, p, lv, seed, left, rules, Object.assign({}, o, { crack: o.crack ? Uint8Array.from(o.crack) : null }))), 30);
         if (!worker) return local();
         const id = ++wid; pend[id] = r => r ? res(r) : local();
-        worker.postMessage({ id, b: Array.from(b), p, lv, seed, left, rules });
+        worker.postMessage({ id, b: Array.from(b), p, lv, seed, left, rules, o });
         setTimeout(() => { if (pend[id]) { delete pend[id]; local(); } }, 12000);
       });
     }
@@ -497,6 +590,66 @@
       });
       fxRun();
     }
+    // cracking ice (種目 ひび割れ): each rest of a flicked disc cracks its cell — 1, 2: white fractures in the clear ice, the second
+    // denser with a milky sheet; the CRACK-th breaks it into a hole of dark water with a broken rim (engine CRACK / HOLE_R).
+    // Pictures drawn once per (level, variant); a cell keeps its variant. marks[q] = { m: mesh, lv }
+    const marks = new Array(64).fill(null), CRK_V = 4;
+    const crackTex = (lv, v) => texOf('irCrk' + lv + '_' + v, 256, 256, (x, w) => {
+      let sd = 97 + v * 131 + lv * 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2;
+      const paths = [];
+      const branch = (x0, y0, a, L, wd, d) => { const pts = [[x0, y0]]; let px = x0, py = y0, aa = a; const n = 6 + Math.floor(r() * 4);
+        for (let i = 0; i < n; i++) { aa += (r() - .5) * .7; px += Math.cos(aa) * L / n; py += Math.sin(aa) * L / n; pts.push([px, py]);
+          if (d < (lv > 1 ? 2 : 1) && r() < (lv > 1 ? .32 : .18)) branch(px, py, aa + (r() < .5 ? 1 : -1) * (.5 + r() * .7), L * (.35 + r() * .3), wd * .6, d + 1); }
+        paths.push({ pts, wd }); };
+      const nB = lv > 1 ? 6 + (v % 2) : 3 + (v % 2), L0 = c * (lv > 1 ? .92 : .62), ox = c + (r() - .5) * c * .2, oy = c + (r() - .5) * c * .2;
+      for (let i = 0; i < nB; i++) branch(ox, oy, (i + r() * .6) / nB * Math.PI * 2, L0 * (.6 + r() * .45), lv > 1 ? 5 : 3.6, 0);
+      if (lv > 1) {   // the milky fracture planes between some of the arms, and a ring of the cone's edge
+        x.fillStyle = 'rgba(235,248,255,.22)';
+        for (let i = 0; i < paths.length && i < nB; i += 2) { const p = paths[i].pts, q = paths[(i + 1) % nB].pts; x.beginPath(); x.moveTo(ox, oy); p.forEach(([a, b]) => x.lineTo(a, b)); for (let j = q.length - 1; j >= 0; j--) x.lineTo(q[j][0], q[j][1]); x.closePath(); x.fill(); }
+        x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.4; x.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, rr = c * (.3 + .05 * Math.sin(a * 5 + v)); i ? x.lineTo(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr) : x.moveTo(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr); } x.stroke();
+      }
+      x.lineCap = x.lineJoin = 'round';
+      const stroke = (wd, col) => paths.forEach(({ pts, wd: w0 }) => { x.strokeStyle = col; x.lineWidth = w0 * wd; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); });
+      stroke(3.4, 'rgba(120,190,230,.22)'); stroke(1.6, 'rgba(30,95,150,.62)'); x.save(); x.translate(-1.2, -1.2); stroke(.8, 'rgba(255,255,255,.98)'); x.restore(); stroke(.5, 'rgba(50,120,175,.7)');
+      // the impact: a bright bruise where the disc rested
+      const g = x.createRadialGradient(ox, oy, 0, ox, oy, c * .2); g.addColorStop(0, `rgba(255,255,255,${lv > 1 ? .75 : .5})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+    });
+    const holeTex = v => texOf('irHole' + v, 256, 256, (x, w) => {
+      let sd = 311 + v * 57; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2, R0 = c * .84, n = 26, rim = [];
+      for (let i = 0; i < n; i++) rim.push(R0 * (.82 + r() * .2));
+      const P = (i, k) => { const a = i / n * Math.PI * 2; return [c + Math.cos(a) * rim[i % n] * k, c + Math.sin(a) * rim[i % n] * k]; };
+      const poly = k => { x.beginPath(); for (let i = 0; i <= n; i++) { const [a, b] = P(i, k); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.closePath(); };
+      // the broken ice around it: a frosted ring with shards, then the cut edge (pale, bluish down the ice's thickness), then the water
+      const g0 = x.createRadialGradient(c, c, R0 * .7, c, c, c); g0.addColorStop(0, 'rgba(255,255,255,.75)'); g0.addColorStop(.55, 'rgba(230,246,255,.35)'); g0.addColorStop(1, 'rgba(230,246,255,0)'); x.fillStyle = g0; x.fillRect(0, 0, w, w);
+      x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.3; for (let i = 0; i < 30; i++) { const a = r() * Math.PI * 2, r0 = R0 * (.95 + r() * .05), L = c * (.06 + r() * .12); x.beginPath(); x.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); x.lineTo(c + Math.cos(a + (r() - .5) * .25) * (r0 + L), c + Math.sin(a + (r() - .5) * .25) * (r0 + L)); x.stroke(); }
+      poly(1); x.fillStyle = '#cfeefc'; x.fill();
+      poly(.88); const g1 = x.createRadialGradient(c + c * .06, c + c * .08, R0 * .5, c, c, R0); g1.addColorStop(0, '#0f3a57'); g1.addColorStop(.75, '#2a7aa8'); g1.addColorStop(1, '#8fd0ef'); x.fillStyle = g1; x.fill();
+      poly(.74); const g2 = x.createRadialGradient(c, c, 0, c, c, R0 * .8); g2.addColorStop(0, '#04131f'); g2.addColorStop(.8, '#082436'); g2.addColorStop(1, '#14506f'); x.fillStyle = g2; x.fill();
+      // a glint of the sky on the water, two floating chips of ice
+      { const gg = x.createRadialGradient(c - R0 * .2, c - R0 * .25, 0, c - R0 * .2, c - R0 * .25, R0 * .4); gg.addColorStop(0, 'rgba(150,205,240,.2)'); gg.addColorStop(1, 'rgba(150,205,240,0)'); x.fillStyle = gg; x.fillRect(0, 0, w, w); }
+      for (let i = 0; i < 2; i++) { const a = r() * 6.28, d = R0 * (.25 + r() * .3), s = c * (.06 + r() * .05), px = c + Math.cos(a) * d, py = c + Math.sin(a) * d; x.fillStyle = 'rgba(220,242,255,.85)'; x.beginPath(); x.moveTo(px - s, py); x.lineTo(px - s * .2, py - s * .8); x.lineTo(px + s, py - s * .1); x.lineTo(px + s * .1, py + s * .7); x.closePath(); x.fill(); }
+      x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; poly(1); x.stroke();
+    });
+    const GEO_DEC = (() => { const q = new TH.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; })();
+    function iceMarks(crack, animate) {
+      const C = E.CRACK;
+      for (let q = 0; q < 64; q++) {
+        const lv = crack ? Math.min(C, crack[q] | 0) : 0, mk0 = marks[q];
+        if (mk0 && mk0.lv === lv) continue;
+        if (mk0) { board.remove(mk0.m); mk0.m.material.dispose(); marks[q] = null; }
+        if (!lv) continue;
+        const v = (q * 7 + 3) % CRK_V, hole = lv >= C;
+        const mat = new TH.MeshBasicMaterial({ map: hole ? holeTex(v) : crackTex(lv, v), transparent: true, opacity: hole ? 1 : .92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        const m = new TH.Mesh(GEO_DEC, mat), [a, b] = wx(E.cellX(q), E.cellY(q)), sz = (hole ? 2 * E.HOLE_R * 1.32 : .98) * K;
+        m.position.set(a, Y + (hole ? .003 : .002), b); m.rotation.y = v * 1.57 + q; m.renderOrder = hole ? 2 : 1; board.add(m); marks[q] = { m, lv };
+        if (!animate) { m.scale.set(sz, 1, sz); continue; }
+        const t0 = performance.now(); m.scale.set(sz * .2, 1, sz * .2); mat.opacity = 0;
+        fx.add(now => { const k = Math.min(1, (now - t0) * speedUp / (hole ? 380 : 260)), e = 1 - (1 - k) ** 3; m.scale.set(sz * (.2 + .8 * e), 1, sz * (.2 + .8 * e)); mat.opacity = (hole ? 1 : .92) * Math.min(1, k * 1.6); return k < 1; });
+        if (hole) frostBurst(a, b, 1);
+        fxRun();
+      }
+      kick(200);
+    }
     function sink(g, x, y, vx, vy, hole) {
       g.userData.shadow.visible = false; g.userData.gone = true;
       // (the wall, 2026-12-09 user 「外枠を出すと沈んでいる石が中途半端に描写されてしまう」: a disc going under sank where it
@@ -533,6 +686,7 @@
     function throwAnim(r, p, b0) {
       return new Promise(done => {
         const fr = r.frames, n = r.ids.length, evs = (r.events || []).slice(), was = new Uint8Array(n).fill(1);
+        const holeEv = new Map(); (r.events || []).forEach(e => { if (e.k === 'hole') holeEv.set(e.a, e.q); });   // (cracking ice: a disc that slid into a hole)
         const gs = r.ids.map(q => q < 0 ? hand : pcs[q]);
         hand.visible = true;
         const t0 = performance.now(); let el = 0, last = t0;
@@ -545,7 +699,9 @@
             const g = gs[m]; if (!g || !was[m]) continue;
             const on = A[m * 3 + 2] && B[m * 3 + 2], x = A[m * 3] + (B[m * 3] - A[m * 3]) * a, y = A[m * 3 + 1] + (B[m * 3 + 1] - A[m * 3 + 1]) * a;
             const vx = (B[m * 3] - A[m * 3]) * 60, vy = (B[m * 3 + 1] - A[m * 3 + 1]) * 60;
-            if (!on) { was[m] = 0; const pr = fr[Math.max(0, i - 1)], qx = A[m * 3] - pr[m * 3], qy = A[m * 3 + 1] - pr[m * 3 + 1]; sink(g, A[m * 3], A[m * 3 + 1], qx * 60, qy * 60, wall); if (g === hand) hand = null; else pcs[r.ids[m]] = null; continue; }
+            if (!on) { was[m] = 0; const pr = fr[Math.max(0, i - 1)], qx = A[m * 3] - pr[m * 3], qy = A[m * 3 + 1] - pr[m * 3 + 1], ho = holeEv.get(m);
+              if (ho != null) { sinkAt(g, E.cellX(ho), E.cellY(ho), qx * 30, qy * 30, true); SND.fall(); } else sink(g, A[m * 3], A[m * 3 + 1], qx * 60, qy * 60, wall);
+              if (g === hand) hand = null; else pcs[r.ids[m]] = null; continue; }
             put(g, x, y, hAt(x, y));
             if (m === n - 1) vS = Math.hypot(vx, vy);
           }
@@ -616,7 +772,7 @@
       if (!hand) newHand(p);
       setColour(hand, p);
       SND.flick();
-      const r = E.simulate(b0, p, th, { frames: true, rules });
+      const r = E.simulate(b0, p, th, { frames: true, rules, crack: G.x ? G.x.crack : null, wind: G.wind || null });
       if (online && !auth) {   // my flick: its board is the game's — written at once, while it plays back here and there
         const g1 = stateOf(r.board, n0 + 1), sc = g1.turn ? null : E.score(r.board, rules, n0 + 1), i = applied; applied++;
         M.send(i, th, { b: bStr(r.board), n: n0 + 1 }, g1.turn ? g1.turn - 1 : 0, sc ? { win: sc.winner, why: 'board' } : null)
@@ -632,10 +788,16 @@
       for (const m of r.moves) { const g = gs[m.slot]; if (live(g)) npcs[m.to] = g; }
       pcs = npcs; hand = null;
       if (r.cell >= 0) SND.place();
+      // cracking ice: the cells this flick cracked (a crunch, the crack drawn); a cell broken through: the disc on it sinks
+      if (r.crack) { const c0 = G.x && G.x.crack; let more = false; for (let q = 0; q < 64; q++) if (r.crack[q] !== (c0 ? c0[q] : 0)) more = true;
+        if (more) { SND.crack((r.broke || []).length > 0); iceMarks(r.crack, true); }
+        for (const q of r.broke || []) { const g = pcs[q]; if (g) { pcs[q] = null; g.userData.shadow.visible = false; g.userData.gone = true; sinkAt(g, E.cellX(q), E.cellY(q), 0, 0, true); later(() => SND.fall(), 120); } }
+        if ((r.broke || []).length) await new Promise(res => later(res, 650)); if (stopped || my !== tok) return; }
       await flips(r); if (stopped || my !== tok) return;
+      if (dbgFree) { G = Object.assign({}, G, { board: r.board }); syncAll(); busy = false; phase = 'place'; return; }   // (_debug.free: a picture's set-up, no game)
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
       if (online) G = stateOf(auth && auth !== 'local' ? bOf(auth.b) : r.board, n0 + 1);   // (theirs: the board as they wrote it)
-      else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules); }
+      else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules, gseed); }
       syncAll(); busy = false;
       if (needSync) return resync();
       // what happened (the 2D page's words): discs knocked into the water, the flicked disc lost, flips; the sweep on a line of its own
@@ -646,12 +808,35 @@
       const got = r.by[p], lost = r.by[3 - p];
       if (got) parts.push(it('msg.ok', { n: got }));
       if (lost) parts.push(it('msg.back', { n: lost }));
-      const sw = !G.turn && E.sweepOf(G.board, G.n), pd = G.turn && E.pendingOf(G.board, G.n);
-      const head = sw ? it('msg.sweep', { c: cname(sw) }) : pd ? it('msg.sweepP', { c: cname(pd), o: cname(3 - pd) }) : '';
+      if ((r.broke || []).length) parts.push(evx(lang, 'broke'));
+      const hEnd = G.hist && G.hist.length && G.hist[G.hist.length - 1].end;   // (two ends: this flick closed the first)
+      const sw = !G.turn && E.sweepOf(hEnd ? G.hist[G.hist.length - 1].endBoard || G.board : G.board, G.n, rules), pd = G.turn && !hEnd && E.pendingOf(G.board, G.n, rules);
+      const dtH = r.bonus ? evx(lang, 'dt', { n: r.knocked, p: r.bonus }) : '';
+      if (r.bonus) { SND.bonus(); const [a, b] = wx(r.cell >= 0 ? E.cellX(r.cell) : N / 2, r.cell >= 0 ? E.cellY(r.cell) : N / 2); frostBurst(a, b, 3, true); }
+      const head = sw ? it('msg.sweep', { c: cname(sw) }) : pd ? it('msg.sweepP', { c: cname(pd), o: cname(3 - pd) }) : dtH;
       if (head || parts.length) toast([head, parts.join('　')].filter(Boolean).join('\n'), (theirs || got > lost) ? (pvp || p === youC ? 'good' : 'bad') : (r.cell < 0 || mine || lost) ? (pvp || p === youC ? 'bad' : 'good') : '', head ? 2800 : 1900);
       if (theirs && (pvp || p === youC)) SND.good();
       if (!G.turn) return later(online ? next : finish, 700);   // (online: the end is the record's, written with the last flick)
+      if (hEnd) return later(() => endBreak(hEnd), head || parts.length ? 1500 : 500);
       later(next, 650);
+    }
+    // two ends: the first end's points on a card, its discs lift off the ice, the start position drops in for the second
+    function endBreak(pe) {
+      if (stopped) return; const my = tok; busy = true;
+      toast(evx(lang, 'endDone', { b: pe[1], w: pe[2] }) + '\n' + evx(lang, 'end2'), '', 2600); SND.good();
+      const gs = pcs.filter(Boolean), t0 = performance.now();
+      gs.forEach(g => { g.userData.y0 = g.position.y; });
+      (function step() {
+        if (stopped || my !== tok) return;
+        const k = Math.min(1, (performance.now() - t0) / 700), e = k * k;
+        gs.forEach((g, i) => { g.position.y = g.userData.y0 + e * (1.2 + (i % 5) * .15) * K; g.scale.setScalar(Math.max(.01, 1 - e)); g.userData.shadow.visible = k < .4; });
+        kick(100);
+        if (k < 1) return requestAnimationFrame(step);
+        gs.forEach(g => { g.scale.setScalar(1); drop(g); }); pcs = new Array(64).fill(null);
+        iceMarks(G.x && G.x.crack, false); syncAll(); hud();
+        const fresh = pcs.map((g, q) => g ? q : -1).filter(q => q >= 0), t1 = performance.now();
+        (function drop2() { if (stopped || my !== tok) return; const k2 = Math.min(1, (performance.now() - t1) / 420), e2 = 1 - Math.pow(1 - k2, 3); fresh.forEach(q => { if (pcs[q]) put(pcs[q], E.cellX(q), E.cellY(q), (1 - e2) * 1.4); }); kick(120); if (k2 < 1) requestAnimationFrame(drop2); else { SND.place(); busy = false; later(next, 700); } })();
+      })();
     }
     /* ---------- online: the record's flicks played back, a refused write, the end ---------- */
     const OT = k => Online3D.tr(lang, k);
@@ -907,11 +1092,13 @@
       const P = window.AtlasBoardPick, il = PICK[lang] ? lang : 'en';
       P({ lang, list: BDL, cur: look, name: k => T3.boardName ? T3.boardName(k, lang, 'icereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('icereversi', k) : '',
         pick: k => new URL('img/pick/icereversi-' + k + '.webp?v=4', location.href).href, color: '#1f86c8', sub: PICK[il].sub, desc: k => PICK[il][E.ICE_OF[k] || 'std'],
+        opts: [{ id: 'ends', name: evx(lang, 'ends'), desc: evx(lang, 'endsD'), on: ends2 }],
+        onOpt: (id, on) => { if (id !== 'ends') return; ends2 = on; try { localStorage.setItem(ENDK, on ? '1' : '0'); } catch (e) {} rules = rulesFor(look); },
         click: () => SND.place(), onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } });
     };
 
     /* ---------- go ---------- */
-    const goNow = () => { G = E.replay(acts, rules); syncAll(); hud(); later(next, 650); };
+    const goNow = () => { G = E.replay(acts, rules, gseed); syncAll(); hud(); later(next, 650); };
     let tourDone = null;
     // online: straight in (no how-to card, no board picker — the clock is running); a resumed game starts from the record
     function goOnline() {
@@ -932,7 +1119,7 @@
       canUndo: () => !pvp && !online && myTurn() && hist.length > 1,
       undo() {
         if (!api.canUndo()) return;
-        tok++; hist.pop(); const n = hist.pop(); acts = acts.slice(0, n); G = E.replay(acts, rules); busy = false; drag = null; aim = null;
+        tok++; hist.pop(); const n = hist.pop(); acts = acts.slice(0, n); G = E.replay(acts, rules, gseed); busy = false; drag = null; aim = null;
         setGhost(null); syncAll(); next();
       },
       canHint: () => !online && myTurn(),
@@ -955,11 +1142,11 @@
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true);
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);
-        css.remove(); powEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
+        css.remove(); powEl.remove(); snowOff(); if (windEl) windEl.remove(); if (toastEl) toastEl.remove(); if (cardEl) cardEl.remove(); if (worker) worker.terminate();
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
+      _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {

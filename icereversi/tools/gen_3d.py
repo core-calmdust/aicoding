@@ -102,9 +102,10 @@ def save(arr, name, q=90):
     Image.fromarray(a, 'RGB').save(os.path.join(OUT, name), quality=q, method=6); print(name, os.path.getsize(os.path.join(OUT, name)))
 
 
-def save_rb(relief, rough, name):
+def save_rb(relief, rough, name, b=None):
+    """b (optional): a third map in B (the lake: its mid layer, the fracture sheets)"""
     r = np.clip(0.5 + relief * 0.5, 0, 1); g = np.clip(rough, 0, 1)
-    im = np.dstack([r, g, np.zeros_like(r)]) * 255
+    im = np.dstack([r, g, np.zeros_like(r) if b is None else np.clip(b, 0, 1)]) * 255
     Image.fromarray(im.astype(np.uint8), 'RGB').resize((N // 2, N // 2), Image.LANCZOS).save(os.path.join(OUT, name), quality=92, method=6)
     print(name, os.path.getsize(os.path.join(OUT, name)))
 
@@ -248,74 +249,119 @@ def flecks(rng, n):
 
 
 def lake():
-    """clear lake ice (2026-12-09 ユーザー「湖のひびはこんな感じで」, a photo of a frozen lake: deep teal-blue clear ice, a couple of
-    long white fracture planes — a crisp white edge with a milky sheet beside it — fine pale hairlines, and white frozen
-    bubbles scattered through the ice in drifts)"""
+    """clear lake ice, in layers (2026-12-09 ユーザー「湖：盤面の透明度を高くした感じでより氷っぽく」): the 3D board looks INTO
+    the ice — models/icereversi.js draws the deep layer (ice3d-lake-deep.webp) seen with parallax at the bottom of the slab,
+    the milky fracture sheets (the -rb picture's B) half way down, and over them the surface (ice3d-lake.webp, RGBA: only what
+    lies on the surface is opaque — the cracks' bright edges, hairlines, the printed grid, powder frost). Turning the camera,
+    the bubbles and sheets slide under the grid: the ice reads as clear and thick.
+    (the look: 2026-12-09 「湖のひびはこんな感じで」, a frozen lake — deep blue clear ice, long white fracture planes, fine
+    hairlines, white frozen bubbles in drifts)"""
     rng = np.random.default_rng(151)
     depth = fbm(rng, N, [220 * SC, 70 * SC, 16 * SC], [0.55, 0.3, 0.15])
-    sheen = np.clip(noise(rng, (N, N), 0, aniso=(30 * SC, 260 * SC)) * 0.5 + 0.5, 0, 1)   # long pale-blue streaks in the clear ice
-    base = C('#0e2e44') * (1 + 0.2 * depth[..., None]) + C('#1f6585') * np.clip(depth * 0.4 + 0.25, 0, 1)[..., None] * 0.6
-    base = base + (C('#4d8fae') - base) * np.clip(sheen * 0.32 - 0.06, 0, .25)[..., None]
+    sheen = np.clip(noise(rng, (N, N), 0, aniso=(30 * SC, 260 * SC)) * 0.5 + 0.5, 0, 1)
+    # the deep layer: dark clear water-blue, lighter where the ice is thinner over the lake bed; bubble stacks and flecks frozen
+    # at the bottom (soft: seen through the ice), the old thermal crack network
+    # (clear ice: an even, deep colour — a slow fade only, no cloudy blotches; the light comes up from the lake bed in a few places)
+    base = C('#041526') * (1 + 0.12 * depth[..., None]) + C('#165a80') * np.clip(depth * 0.22 + 0.42, 0, 1)[..., None] * 0.75
+    base = base + (C('#2f7aa3') - base) * np.clip(sheen * 0.16 - 0.04, 0, .1)[..., None]
     P, E, H, net = fractures(rng, 2, 0, 2.6)
-    sf = flecks(rng, 1100)
-    col = base + (C('#3d7591') - base) * np.clip(0.35 * net, 0, .25)[..., None]
-    col = col + (C('#cfe6f1') - col) * np.clip(0.4 * H, 0, .35)[..., None]
-    feath = np.clip(0.5 + 0.7 * noise(rng, (N, N), 0, aniso=(1.2 * SC, 10 * SC)) + 0.35 * noise(rng, (N, N), 0, aniso=(10 * SC, 1.2 * SC)), 0.15, 1)   # feathered, streaky
-    Pw = (gaussian_filter(np.clip(P * 2.2, 0, 1), 2 * SC) * 0.55 + np.clip(P * 1.8, 0, 1) * 0.5 * feath) * (0.55 + 0.45 * np.clip(fbm(rng, N, [60 * SC], [1]) + 0.5, 0, 1))   # the milky fracture sheet
-    col = col + (C('#dceef6') - col) * np.clip(Pw, 0, .8)[..., None]
-    col = col * (1 - 0.16 * np.roll(E, (3, 3), (0, 1))[..., None])
-    col = col + (C('#f7fcff') - col) * np.clip(1.1 * E, 0, .92)[..., None]   # its bright edge
-    col = col + (C('#eef7fb') - col) * np.clip(sf, 0, .95)[..., None]
-    g = grid(1.7, 0.5); gs = grid(4.0, 1.6)
-    col = col * (1 - 0.15 * gs[..., None])
-    col = col + (C('#e4f2f8') - col) * (0.7 * g)[..., None]
-    st = stars(0.06); col = col + (C('#e4f2f8') - col) * (0.8 * st)[..., None]
+    bs, br = bubble_stacks(rng, 70)
+    fd = gaussian_filter(flecks(rng, 650), 1.2)   # (at the bottom: soft, seen through the ice)
+    deep = base + (C('#2d6f93') - base) * np.clip(0.4 * net, 0, .3)[..., None]
+    deep = deep + (C('#b9dcee') - deep) * np.clip(0.7 * fd + 0.6 * bs, 0, .8)[..., None]
+    deep = deep + (C('#ffffff') - deep) * np.clip(0.8 * br, 0, .8)[..., None]
+    # the mid layer: the fracture sheets going down from each crack (feathered), and a few drifts of flecks higher up
+    feath = np.clip(0.5 + 0.7 * noise(rng, (N, N), 0, aniso=(1.2 * SC, 10 * SC)) + 0.35 * noise(rng, (N, N), 0, aniso=(10 * SC, 1.2 * SC)), 0.15, 1)
+    Pw = (gaussian_filter(np.clip(P * 2.2, 0, 1), 2 * SC) * 0.55 + np.clip(P * 1.8, 0, 1) * 0.5 * feath) * (0.55 + 0.45 * np.clip(fbm(rng, N, [60 * SC], [1]) + 0.5, 0, 1))
+    fm = gaussian_filter(flecks(rng, 420), 0.6)
+    mid = np.clip(Pw * 0.95 + fm * 0.7, 0, 1)
+    # the surface: opaque only where something is on it
+    g = grid(1.7, 0.5); gs = grid(4.0, 1.6); st = stars(0.06)
     dust = frost_dust(rng, 0.35)
-    col = col + (C('#d6e8f0') - col) * np.clip(0.45 * dust, 0, .5)[..., None]
-    relief = depth * 0.06 - g * 0.8 + dust * 0.3 - E * 0.35 - H * 0.1 + sf * 0.05
-    col = depth_shade(relief, col, 1.2)
-    rough = 0.04 + 0.35 * g + 0.6 * dust + 0.4 * E + 0.15 * H + 0.2 * Pw
-    save(col, 'ice3d-lake.webp'); save_rb(relief, rough, 'ice3d-lake-rb.webp')
+    fs = np.clip(flecks(rng, 160) * 1.3, 0, 1)   # a few bubbles right under the surface, sharp
+    a_ = np.zeros((N, N)); c_ = np.zeros((N, N, 3))
+    def lay(col, k):
+        nonlocal a_, c_
+        k = np.clip(k, 0, 1); c_ = c_ * (a_ * (1 - k))[..., None] + C(col) * k[..., None]; a_ = a_ * (1 - k) + k
+        c_ = np.where(a_[..., None] > 1e-6, c_ / np.maximum(a_, 1e-6)[..., None], 0)
+    lay('#9ec7dc', 0.28 * gs)            # the grid's soft shadow under the line
+    lay('#cfe6f1', 0.45 * H)             # hairlines
+    lay('#eef8fc', 1.0 * E)              # the cracks' bright edges
+    lay('#e4f2f8', 0.82 * g)             # the printed grid
+    lay('#e4f2f8', 0.85 * st)
+    lay('#d6e8f0', 0.5 * dust)
+    lay('#eef7fb', 0.85 * fs)
+    surf = np.dstack([np.clip(c_, 0, 255), np.clip(a_ * 255, 0, 255)])
+    Image.fromarray(surf.astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'ice3d-lake.webp'), quality=92, method=6)
+    print('ice3d-lake.webp', os.path.getsize(os.path.join(OUT, 'ice3d-lake.webp')))
+    save(deep, 'ice3d-lake-deep.webp', 88)
+    relief = depth * 0.03 - g * 0.8 + dust * 0.3 - E * 0.35 - H * 0.1
+    rough = 0.04 + 0.35 * g + 0.6 * dust + 0.4 * E + 0.15 * H
+    save_rb(relief, rough, 'ice3d-lake-rb.webp', mid)
+
+
+def grains(rng, size, warp):
+    """glacier ice is made of big interlocking crystals: a Voronoi mosaic (cells ~size px), its edges bent a little (warp px).
+    → (label per pixel 0..1, boundary mask)"""
+    from scipy.ndimage import distance_transform_edt
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    k = int((N / size) ** 2); seeds = np.zeros((N, N), bool)
+    seeds[rng.integers(0, N, k), rng.integers(0, N, k)] = True
+    wx = (x + noise(rng, (N, N), 30 * SC) * warp).clip(0, N - 1).astype(int); wy = (y + noise(rng, (N, N), 30 * SC) * warp).clip(0, N - 1).astype(int)
+    _, (iy, ix) = distance_transform_edt(~seeds, return_indices=True)
+    lab = (iy * N + ix)[wy, wx]
+    val = np.random.default_rng(int(rng.integers(1 << 30))).random(N * N)   # a value per crystal
+    edge = ((lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1))).astype(float)
+    return val[lab], edge
 
 
 def glacier():
     """(2026-12-09 ユーザー「氷河：これも盤面の作り込み」) old glacier ice cut flat: blue and white foliation bands bent by the
-    flow, bands of tiny bubbles along them, a faint streak of moraine dust, a few healed crevasses (deep blue seams with a
-    pale halo), the clear blue showing through where the ice is densest"""
+    flow, bands of tiny bubbles along them, a faint streak of moraine dust, the clear blue showing through where the ice is
+    densest. (2026-12-09 「もう少し解像度感高い感じで」: the soft clouds made it look blurry — now most of the look is fine,
+    crisp detail: the ice's big crystals (a mosaic of slightly different blues with sharp edges), sharp small bubbles thick in
+    the white bands; the large-scale tone is quieter. Sharpened at the end.)"""
     rng = np.random.default_rng(153)
     y, x = np.mgrid[0:N, 0:N].astype(float)
     # (2026-12-09 user 「パターン化された模様っぽすぎる」: no evenly spaced waves — the bands come from warped noise, of
-    # uneven widths, bent at a large scale, fading in and out; most of the look is the ice's own blotchy tone)
+    # uneven widths, bent at a large scale, fading in and out)
     warp = noise(rng, (N, N), 0, aniso=(380 * SC, 220 * SC)) * 160 * SC + noise(rng, (N, N), 0, aniso=(90 * SC, 50 * SC)) * 30 * SC
     ph = (y * 0.9 + x * 0.35 + warp)
     yy = np.clip(ph / (N * 1.6) * (N - 1), 0, N - 1).astype(int) % N
-    strata = gaussian_filter(rng.normal(size=N), 14 * SC)[yy] * 1.0 + gaussian_filter(rng.normal(size=N), 5 * SC)[yy] * 0.25
+    strata = gaussian_filter(rng.normal(size=N), 14 * SC)[yy] * 1.0 + gaussian_filter(rng.normal(size=N), 5 * SC)[yy] * 0.35 + gaussian_filter(rng.normal(size=N), 1.2 * SC)[yy] * 0.12
     strata = strata / (np.abs(strata).max() + 1e-6)
     fade = np.clip(fbm(rng, N, [260 * SC, 80 * SC], [0.7, 0.3]) * 0.9 + 0.55, 0, 1)
     lay = strata * fade
-    tone = fbm(rng, N, [220 * SC, 60 * SC, 6 * SC], [0.6, 0.3, 0.1])
-    t = np.clip(0.5 + 0.16 * lay + 0.42 * tone, 0, 1)[..., None]
-    col = C('#c9ebf2') * (1 - t) + C('#2a8db0') * t
-    # bubble bands: the white layers are white because of bubbles — fine specks thick in them
-    band = np.clip(-lay * 1.2 - 0.3, 0, 1) * 0.7
-    speck = np.clip(noise(rng, (N, N), 0.6) - 1.6, 0, None) * band
-    col = col + (C('#f2fbfd') - col) * np.clip(0.9 * gaussian_filter(speck, 0.6) + 0.25 * band, 0, .8)[..., None]
-    bf, bg = bubbles(rng, 300, 0.5, 2.0)
-    col = col + (C('#eaf8fb') - col) * np.clip(0.5 * bf + 0.8 * bg, 0, 1)[..., None]
-    # a streak of moraine dust along one band
+    tone = fbm(rng, N, [220 * SC, 40 * SC], [0.7, 0.3])
+    gv, gedge = grains(rng, 105 * SC / 2.4, 5 * SC)
+    gv2, gedge2 = grains(rng, 46 * SC / 2.4, 3 * SC)
+    t = np.clip(0.55 + 0.17 * lay + 0.18 * tone + 0.12 * (gv - .5) + 0.05 * (gv2 - .5), 0, 1)[..., None]
+    col = C('#c4e8f1') * (1 - t) + C('#2287ad') * t
+    # the crystals' boundaries: a thin lighter seam where light catches it, only here and there (never a drawn net)
+    seen = np.clip(noise(rng, (N, N), 22 * SC) * 0.9 - 0.2, 0, 1) * np.clip(noise(rng, (N, N), 3 * SC) + 0.3, 0, 1)
+    col = col + (C('#e4f6fa') - col) * np.clip(0.16 * gaussian_filter(gedge, 0.7) * seen, 0, .2)[..., None]
+    # bubble bands: the white layers are white because of bubbles — crisp specks thick in them, a few bigger bubbles
+    band = np.clip(-lay * 1.3 - 0.2, 0, 1)
+    speck = np.clip(noise(rng, (N, N), 0.55) - 1.5, 0, None) * (band * 0.85 + 0.08)
+    col = col + (C('#f4fcfe') - col) * np.clip(0.9 * gaussian_filter(speck, 0.4) + 0.22 * band, 0, .85)[..., None]
+    bf, bg = bubbles(rng, 900, 0.35, 1.3)
+    col = col + (C('#eaf8fb') - col) * np.clip(0.55 * bf + 0.9 * bg, 0, 1)[..., None]
+    # a streak of moraine dust along one band, grains of grit in it
     dust_b = np.exp(-((np.sin(ph / (97 * SC) + 1.1)) ** 2) / 0.004) * fade * np.clip(fbm(rng, N, [50 * SC, 8 * SC], [0.6, 0.4]) * 0.6 + 0.5, 0, 1)
-    col = col * (1 - 0.18 * dust_b[..., None]) + C('#8a8f8c') * (0.18 * dust_b)[..., None]
+    grit = np.clip(noise(rng, (N, N), 0.6) - 1.8, 0, None) * dust_b
+    col = col * (1 - (0.14 * dust_b + 0.5 * np.clip(grit, 0, 1))[..., None]) + C('#7d8481') * (0.14 * dust_b + 0.5 * np.clip(grit, 0, 1))[..., None]
     # (2026-12-09 user 「氷河のひびはまたベクター感が強いので減らして」: no drawn crevasse seams — only the ice's own tones)
-    seam = np.zeros((N, N))
     g = grid(1.9, 0.6); gs = grid(5.0, 2.0)
     col = col * (1 - 0.12 * gs[..., None])
     col = col + (C('#f1fbfd') - col) * (0.65 * g)[..., None]
     st = stars(0.06); col = col + (C('#f1fbfd') - col) * (0.8 * st)[..., None]
     dust = frost_dust(rng, 0.45)
     col = col + (255 - col) * np.clip(0.5 * dust, 0, .8)[..., None]
-    relief = lay * 0.05 - g * 0.8 + dust * 0.3 - seam * 0.4
+    relief = lay * 0.04 - g * 0.8 + dust * 0.3 + gedge * seen * 0.06
     col = depth_shade(relief, col, 1.2)
-    rough = 0.06 + 0.3 * g + 0.55 * dust + 0.2 * seam
+    # sharpen (unsharp mask): crisp at the scale of a few pixels
+    col = col + 0.6 * (col - gaussian_filter(col, (1.6, 1.6, 0)))
+    rough = 0.06 + 0.3 * g + 0.55 * dust
     save(col, 'ice3d-glacier.webp'); save_rb(relief, rough, 'ice3d-glacier-rb.webp')
 
 
