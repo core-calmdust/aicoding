@@ -1790,7 +1790,7 @@ html:not(.atlas-skin) #lsListDesc{font-size:14px!important}
 
 <script src="i18n.js?v=20261208a"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/placement.js?v=2rs"></script>
+<script src="../shared/placement.js?v=3rs"></script>
 <script src="../shared/rulesoffer.js?v=24l14j"></script>
 <script src="../shared/headerbar.js?v=75"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
@@ -3015,14 +3015,16 @@ function rtStatsHtml() {
   let html = `<div class="rt-card"><div class="rt-head"><span class="rt-lbl">${esc(t('rt.title'))}</span><b class="rt-r">R ${st.r}</b>${Placement.on(st) ? Placement.badge(st) : st.n < 10 ? `<span class="rt-prov">${esc(t('rt.prov'))}</span>` : ''}</div>`;
   html += `<div class="rt-rec">${esc(st.n ? t('rt.rec', { n: st.n, w: st.w, l: st.l, d: st.d }) : t('rt.none'))}</div>`;
   html += Placement.note(st);
+  let rsH = (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: rtStatsHtml, live: rtLive }) : '');
   const sp = st.hist.slice(-30);
   if (sp.length >= 2) {
     const pts = [sp[0].r - sp[0].d].concat(sp.map(x => x.r)), lo = Math.min(...pts) - 10, hi = Math.max(...pts) + 10, W = 300, H = 34;
     const y = v => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
     html += `<svg class="rt-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(pts[0])}" y2="${y(pts[0])}" vector-effect="non-scaling-stroke"/><polyline vector-effect="non-scaling-stroke" points="${pts.map((v, i) => (i / (pts.length - 1) * W).toFixed(1) + ',' + y(v)).join(' ')}"/></svg>`;
+    html += rsH; rsH = '';   // (リセットは折れ線の右下 2026-12-10)
   }
   if (h.length) html += `<div class="rt-lbl2">${esc(t('rt.recent'))}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'd'; return `<span class="rt-chip ${c}" title="${esc(rtLvName(x.lv) + ' · R' + x.or)}"><i>${esc(t('rt.' + c.toUpperCase()))}</i>Lv${x.lv}<b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
-  return html + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: rtStatsHtml, live: rtLive }) : '') + '</div>';   // (レートのリセット 2026-12-09)
+  return html + rsH + '</div>';   // (レートのリセット 2026-12-09)
 }
 function rtConfirm(text, yes, fn) {
   $('#rtConfirmText').textContent = text; $('#rtConfirmYes').textContent = yes;

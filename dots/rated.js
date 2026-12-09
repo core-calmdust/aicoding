@@ -90,16 +90,18 @@ function rtStatsHtml(n) {
   let html = `<div class="rt-card"><div class="rt-head"><b class="rt-r">R ${st.r}</b>${Placement.on(st) ? Placement.badge(st) : st.n < 10 ? `<span class="rt-prov">${esc(t('rt.prov'))}</span>` : ''}</div>`;
   html += `<div class="rt-rec">${esc(st.n ? t('rt.rec', { n: st.n, w: st.w, l: st.l, d: st.d }) : t('rt.none'))}</div>`;
   html += Placement.note(st);
+  let rsH = (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: () => { pick = null; return rtStatsHtml(n); }, live: rtLive }) : '');
   const sp = st.hist.slice(-30);
   if (sp.length >= 2) {
     const pts = [sp[0].r - sp[0].d].concat(sp.map(x => x.r)), lo = Math.min(...pts) - 10, hi = Math.max(...pts) + 10, W = 300, H = 40;
     const y = v => (H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
     html += `<svg class="rt-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(pts[0])}" y2="${y(pts[0])}" vector-effect="non-scaling-stroke"/><polyline vector-effect="non-scaling-stroke" points="${pts.map((v, i) => (i / (pts.length - 1) * W).toFixed(1) + ',' + y(v)).join(' ')}"/></svg>`;
+    html += rsH; rsH = '';   // (リセットは折れ線の右下 2026-12-10)
   }
   if (h.length) html += `<div class="rt-lbl2">${esc(t('rt.recent'))}</div><div class="rt-hist">` + h.map(x => { const c = x.s === 1 ? 'w' : x.s === 0 ? 'l' : 'd'; return `<span class="rt-chip ${c}" title="${esc((x.sz ? x.sz + '×' + x.sz + ' · ' : '') + lvName(x.lv) + ' · R' + x.or)}"><i>${esc(t('rt.' + c.toUpperCase()))}</i>${x.sz ? x.sz + '×' + x.sz + ' ' : ''}Lv${x.lv}<b>${rtD(x.d)}</b></span>`; }).join('') + '</div>';
   if (!pick || pick.n !== n) pick = Object.assign({ n }, rtPick(st.r, n));
   html += `<div class="rt-opp">${esc(t('rt.next', { n: n + '×' + n }))} <b>${AIW()} ${esc(lvName(pick.lv))}</b> <span class="rt-tag ${pick.tag}">R ${pick.or} · ${esc(t('rt.' + pick.tag))}</span></div>`;
-  return html + (window.Placement ? Placement.resetBtn({ key: RT_STORE, start: RT_START, html: () => { pick = null; return rtStatsHtml(n); }, live: rtLive }) : '') + `</div><p class="rt-desc">${esc(t('rt.desc'))}</p>`;
+  return html + rsH + `</div><p class="rt-desc">${esc(t('rt.desc'))}</p>`;
 }
 
 // ---- wrap the main script
