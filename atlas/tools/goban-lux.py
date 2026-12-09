@@ -492,13 +492,16 @@ def karakusa_loop():
     """v3 (the user: 「家紋なども交えてオリジナルくらいの密度の高さを」): crests and chrysanthemums set all over the face (two
        staggered rows), two vines weaving round them, and every gap filled with smaller scrolls curling off the vines, each with its
        leaves (gold, pale gold, silver, copper), as densely as on the Edo boards"""
-    W = WL; X, Y = grid(W, H)
+    Wl = WL; X, Y = grid(Wl, H)   # the ground (ぼかし, 梨子地) runs on round the loop
     t = smooth(.36, .74, wf3(X, Y, 420, 170, 700, 4))      # ぼかし: black ↔ vermilion-brown clouds
-    base = mix(C((16, 9, 6)) * np.ones((H, W, 1), np.float32), C((124, 48, 18)), t)
-    fl, sp = nashiji(X, Y, 710, base, .025 + .1 * t, W, H)
-    col = mix(base, C(KG) * (1 + (np.random.default_rng(720).random((H, W)).astype(np.float32)[..., None] - .5) * .3), fl * .6) + sp[..., None] * 36
+    base = mix(C((16, 9, 6)) * np.ones((H, Wl, 1), np.float32), C((124, 48, 18)), t)
+    fl, sp = nashiji(X, Y, 710, base, .025 + .1 * t, Wl, H)
+    col = mix(base, C(KG) * (1 + (np.random.default_rng(720).random((H, Wl)).astype(np.float32)[..., None] - .5) * .3), fl * .6) + sp[..., None] * 36
     metal = .1 + fl * .55; rough = .25 - fl * .05; hgt = fl * .05
     R = np.random.default_rng(730)
+    # the ornament: one face's worth, drawn wrapping on itself and set on all four faces alike (2026-12-10, the user: 「どの方向から
+    # 見てもガラのパターンが同様に」), laid out symmetrically: the vines cross at each corner, 4 crests and 3 chrysanthemums between
+    W = WL // 4
     ims = {k: Image.new('L', (W * SS, H * SS), 0) for k in ('g', 'p', 's', 'c')}; D = {k: ImageDraw.Draw(v) for k, v in ims.items()}; s = SS
     Q = 4; occ = Image.new('L', (W // Q, H // Q), 0); O = ImageDraw.Draw(occ)   # what is taken, at ¼ size, for placing the scrolls
     def wline(d, pts, **kw):   # a line in drawn (×s) coordinates, with its copies over the seam
@@ -508,17 +511,13 @@ def karakusa_loop():
     def take_line(pts, w_):
         for o in (0, -W, W): O.line([((x / s + o) / Q, y / s / Q) for x, y in pts], fill=255, width=max(1, int(w_ / Q + 1)))
     def take_disc(x, y, r):
-        for o in wrapx(x, r): O.ellipse([(x + o - r) / Q, (y - r) / Q, (x + o + r) / Q, (y + r) / Q], fill=255)
+        for o in wrapx(x, r, W): O.ellipse([(x + o - r) / Q, (y - r) / Q, (x + o + r) / Q, (y + r) / Q], fill=255)
     # medallions: crests on the middle line (in the eyes of the two vines), chrysanthemums above and below where the vines cross
-    per = W / 10; ph = per * .125; mid = H / 2; A = H * .2   # (ph: each corner halfway between a crest and a chrysanthemum)
+    per = W / 2; ph = 0.0; mid = H / 2; A = H * .2   # (two periods a face: the vines cross at the corners and at the middle)
     wav = [lambda x: mid + A * math.sin((x + ph) / per * 2 * math.pi), lambda x: mid - A * math.sin((x + ph) / per * 2 * math.pi)]
-    kinds = ['tomoe', 'hanabishi', 'umebachi', 'karahana']; meds = []
-    for k in range(-1, 11):   # 10 periods round the loop; k -1 and 10 are the copies over the seam
-        for half in (0, .5):
-            xe = k * per + per * half - ph + per * .25   # an eye of the lattice (the vines farthest apart)
-            xc = xe + per * .25                                    # a crossing
-            meds.append(('crest', xe, mid, 74, kinds[(k * 2 + int(half * 2)) % 4]))
-            meds.append(('mum', xc, mid + (-1 if (k + int(half * 2)) % 2 else 1) * H * .3, 80, (k % 10) * 2 + int(half * 2)))
+    meds = []   # mirrored about the middle of the face: 花菱 三つ巴 | 三つ巴 花菱 in the eyes, the chrysanthemums low, high, low
+    for i, kd in enumerate(['hanabishi', 'tomoe', 'tomoe', 'hanabishi']): meds.append(('crest', per / 4 + i * per / 2, mid, 74, kd))
+    for i, (sg, kk) in enumerate(((1, 0), (-1, 1), (1, 0))): meds.append(('mum', per / 2 * (i + 1), mid + sg * H * .3, 80, kk))
     for kind, x, y, r, kk in meds:
         if -r * 1.2 < x < W + r * 1.2: take_disc(x, y, r + 10)
     # the two vines, each broken where it passes a medallion
@@ -528,14 +527,14 @@ def karakusa_loop():
     def leafy(x, y, ang, size, tone=None):
         if 14 < y < H - 14:
             dd = D[tone or R.choice(['g', 'g', 'g', 'g', 'p', 'p', 's', 's', 'c'])]
-            for o in wrapx(x, size * 1.5): trefoil(dd, x + o, y, ang, size, s)
+            for o in wrapx(x, size * 1.5, W): trefoil(dd, x + o, y, ang, size, s)
             take_disc(x, y, size * .8)
     # scrolls: again and again, the emptiest point gets a spiral that springs from the nearest stroke (it passes through that point,
     # so the branch leaves the stroke curling, never as a straight stalk)
     stroke = Image.new('L', occ.size, 0); SD = ImageDraw.Draw(stroke)
     for wv in wav: SD.line([(x / Q, wv(x) / Q) for x in np.linspace(-60, W + 60, 1600)], fill=255, width=2)
     PQ = 48; wrapq = lambda a: np.concatenate([a[:, -PQ:], a, a[:, :PQ]], 1)   # (the distances are measured across the seam)
-    for it in range(1600):
+    for it in range(400):
         a_ = np.asarray(occ) > 0; a_[:4, :] = True; a_[-4:, :] = True
         dist = ndimage.distance_transform_edt(~wrapq(a_))[:, PQ:-PQ]
         y0_, x0_ = np.unravel_index(np.argmax(dist), dist.shape); dm = dist.max() * Q
@@ -563,13 +562,13 @@ def karakusa_loop():
         for dd in D.values(): dd.ellipse([(x - r - 6) * s, (y - r - 6) * s, (x + r + 6) * s, (y + r + 6) * s], fill=0)
         if kind == 'crest': crest(D['g'], x, y, r, kk, s)
         else:
-            Rm = np.random.default_rng(750 + kk); a_, b_ = ('s', 'g') if Rm.random() < .5 else ('g', 'p'); mum(D[a_], D[b_], x, y, r, s, Rm)
+            a_, b_ = (('s', 'g'), ('g', 'p'))[kk]; mum(D[a_], D[b_], x, y, r, s, np.random.default_rng(750 + kk))   # (silver at the sides, gold in the middle)
     for y_ in (8, H - 8): D['g'].line([(0, y_ * s), (W * s, y_ * s)], fill=255, width=int(4 * s))   # gold fillets top and bottom
-    M = {k: down(np.asarray(v, np.float32) / 255) for k, v in ims.items()}
+    M = {k: np.tile(down(np.asarray(v, np.float32) / 255), (1, 4)) for k, v in ims.items()}   # the same on every face
     allm = np.clip(sum(M.values()), 0, 1)
     hh = blur(allm, 1.6) * 6 + blur(allm, .7) * 2
     lam = np.clip(shade(hh, 1.0), 0, 1.3)
-    pw = powder(740, W, H)
+    pw = powder(740, Wl, H)
     for k, c_ in (('g', KG), ('p', KP), ('s', KS), ('c', KC)):
         mk = M[k]
         mc = C(c_) * (.62 + .48 * lam)[..., None] * (1 + (pw[..., None] - .5) * .22)
