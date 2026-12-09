@@ -146,6 +146,7 @@
 
 ## 大百科への登録（2026-11-29、ユーザー「麻雀と国標麻将をBETAとして出して」）
 - BETA で公開：shared/atlas.js の GAMES（beta、進捗はレート戦の数とチュートリアル）、atlas/gamelist.js（一覧のスクショ atlas/shots/gbmj.webp）とひとこと、atlas/lazy.js、atlas/app.js（R3・FULL_AI_RT・NO_OPEN3D・外のページで遊ぶ扱い）、3Dアイコン（icons3d.js の gbmj：臙脂の羅紗・翡翠の背の一二三索と發 → images/atlas/gbmj.webp）、about.gbmj・hist.gbmj（14言語）、トップページの一覧（gb.*、14言語）と JSON-LD、NEWS。
+- 2026-12-09 ユーザー「大百科の麻雀2種も正式公開で」：BETA を外して正式版に（shared/atlas.js に `official: '2026-12-09'`、トップページの beta を削除、NEWS）。リーチ麻雀も同時。
 - まだないもの：ヒストリア（3Dビューのヒストリアのボタンは出ない）、ボスのアトラモ、博物館の系統樹からの入口。
 
 ## スマホの軽さ・解像度・レジューム（2026-11-29、ユーザー「中国麻雀も併せてこれらの改良を」＝大百科の麻雀と同じ改良）
