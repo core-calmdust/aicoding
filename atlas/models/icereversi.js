@@ -99,13 +99,25 @@
     if (TT.SRGBColorSpace) t.colorSpace = TT.SRGBColorSpace; else t.encoding = TT.sRGBEncoding; t.anisotropy = 8;
     return (texs[key] = t);
   }
+  // (2026-12-09 ユーザー「氷河と夜の湖の盤の下に実際に水を入れることはできないか」): under the slab, water — seen through the ice at
+  // the slab's depth (the same parallax): its colour deepening with the angle, ripples that bend what lies under it, and the light
+  // the waves focus on it (caustics) moving all the time on FLOW_T. The lake's deep picture lies at the bottom of that water.
+  const UW = { lake: { deep: [.015, .05, .09], hi: [.35, .62, .85], k: .4, see: .9 }, glacier: { deep: [.01, .13, .18], hi: [.6, .98, 1], k: 1.2, see: .72 } };
   function clearIce(m, look) {
-    const deep = deepTex(look);
+    const deep = look === 'lake' ? deepTex(look) : null, W = UW[look] || UW.lake, v3 = a => `vec3( ${a.map(x => x.toFixed(3)).join(', ')} )`;
     m.onBeforeCompile = sh => {
-      sh.uniforms.irDeep = { value: deep };
+      if (deep) sh.uniforms.irDeep = { value: deep };
+      sh.uniforms.irT = FLOW_T;
       // (three's own names: vMapUv and colour decoding by the texture from r151, vUv and mapTexelToLinear before)
       const nu = +T().REVISION >= 151;
-      sh.fragmentShader = `uniform sampler2D irDeep;\n#define IR_UV ${nu ? 'vMapUv' : 'vUv'}\n#define IR_LIN( c ) ${nu ? '( c )' : 'mapTexelToLinear( c )'}\n` + sh.fragmentShader.replace('#include <map_fragment>', `
+      sh.fragmentShader = `${deep ? 'uniform sampler2D irDeep;\n#define IR_DEEP\n' : ''}uniform float irT;\n#define IR_UV ${nu ? 'vMapUv' : 'vUv'}\n#define IR_LIN( c ) ${nu ? '( c )' : 'mapTexelToLinear( c )'}
+float irCaus( vec2 p, float t ) {
+  p = mod( p, 6.2831853 ) - 250.; vec2 i = p; float c = 1.;
+  for ( int n = 0; n < 4; n ++ ) { float tt = t * ( 1. - 3.5 / float( n + 1 ) ); i = p + vec2( cos( tt - i.x ) + sin( tt + i.y ), sin( tt - i.y ) + cos( tt + i.x ) );
+    c += 1. / length( vec2( p.x / ( sin( i.x + tt ) / .006 ), p.y / ( cos( i.y + tt ) / .006 ) ) ); }
+  c /= 4.; c = 1.17 - pow( c, 1.4 ); return clamp( pow( abs( c ), 8. ) * .6, 0., 1. );
+}
+` + sh.fragmentShader.replace('#include <map_fragment>', `
 #ifdef USE_MAP
   vec2 irUv = IR_UV;
   vec3 irV = normalize( vViewPosition ), irQ0 = dFdx( - vViewPosition ), irQ1 = dFdy( - vViewPosition );
@@ -117,16 +129,31 @@
   float irVn = max( dot( irV, irN ), .12 ), irW = 1. / max( length( irGU ), 1e-6 );   // irW: the board's width, view units
   vec3 irDisp = ( - irV + irVn * irN ) / irVn * irW;
   vec2 irD = vec2( dot( irGU, irDisp ), dot( irGV, irDisp ) );
-  vec4 irDc = IR_LIN( texture2D( irDeep, irUv + irD * ${(SLAB * .8 / S).toFixed(4)} ) );
+  // the water under the ice: its surface just under the slab, rippling (the ripples bend the view down into it)
+  float irTt = irT * .55;
+  vec2 irWu = irUv + irD * ${(SLAB * .55 / S).toFixed(4)};
+  vec2 irRp = vec2( sin( irWu.y * 23. + irTt * 1.7 ) + sin( ( irWu.x + irWu.y ) * 17. - irTt * 1.3 ), cos( irWu.x * 21. - irTt * 1.5 ) + sin( ( irWu.x - irWu.y ) * 15. + irTt * 1.1 ) ) * .0045;
+  float irCa = irCaus( ( irWu + irRp ) * 9. + 4.7, irTt * .9 ), irCb = irCaus( ( irWu - irRp * 1.3 ) * 5.3 + 1.3, irTt * .6 + 2. );
+  vec3 irWater = mix( ${v3(W.deep)} * 2.2, ${v3(W.deep)}, 1. - irVn );
+#ifdef IR_DEEP
+  vec4 irDc = IR_LIN( texture2D( irDeep, irUv + irD * ${(SLAB * .8 / S).toFixed(4)} + irRp * 1.6 ) );
+  irWater = mix( irWater, irDc.rgb * mix( .45, .9, irVn ), .6 );
+#endif
+  irWater += ${v3(W.hi)} * ( irCa * .55 + irCb * .3 ) * ${W.k.toFixed(2)} * mix( .5, 1., irVn );
   float irMid = texture2D( roughnessMap, irUv + irD * ${(SLAB * .35 / S).toFixed(4)} ).b;
-  vec3 irC = irDc.rgb * mix( .5, 1., irVn );
-  irC = mix( irC, vec3( .72, .85, .91 ), irMid * .8 );
+  vec3 irC = mix( irWater, vec3( .72, .85, .91 ), irMid * .8 );
   vec4 texelColor = IR_LIN( texture2D( map, irUv ) );
+#ifdef IR_DEEP
   diffuseColor.rgb *= mix( irC, texelColor.rgb, texelColor.a );
+#else
+  // (the glacier's picture is the ice itself, opaque: the water shows through it, strongest where the ice is darkest / clearest)
+  float irL = dot( texelColor.rgb, vec3( .3, .55, .15 ) );
+  diffuseColor.rgb *= mix( texelColor.rgb, texelColor.rgb * .35 + irC * 1.2, ${W.see.toFixed(2)} * ( .55 + .45 * smoothstep( .95, .45, irL ) ) );
+#endif
 #endif
 `);
     };
-    m.customProgramCacheKey = () => 'irclear1';
+    m.customProgramCacheKey = () => 'irclear2' + look;
     return m;
   }
   // the water's colour: deep, lighter over the ice under the surface (round the slab, at the foot of the banks), a line of foam
@@ -563,7 +590,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       const top = new TT.MeshPhysicalMaterial({ map: iceTex(look), roughnessMap: rb, roughness: 1, bumpMap: rb, bumpScale: look === 'frost' ? 1.2 : .8, metalness: 0,
         clearcoat: look === 'frost' ? .25 : .8, clearcoatRoughness: .07, envMapIntensity: .7, specularIntensity: .9 });
       if (X.lite) { top.clearcoat = 0; }
-      if (look === 'lake') clearIce(top, look);
+      if (look === 'lake' || look === 'glacier') clearIce(top, look);
       // (frost, 2026-12-09 ユーザー「周辺の白と木目がギャップあるので、全て木目に統一」: the felt board's sides and the wall's kerb are
       // walnut, as the box round it — no white rime, no pale ice edge)
       const walnut = look === 'frost' ? M({ map: X.wood('irWal', '#6a3a1e', '#2a1309', SZ(1024), SZ(1024), 1.1), roughness: .3, clearcoat: .9, clearcoatRoughness: .18, bumpScale: .004 }) : null;
@@ -709,7 +736,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     look = LOOKS.includes(look) ? look : lookNow(); o = o || {};
     const TT = T(), g = new TT.Group(), BM = lookMats(look), wall = !!o.wall;
     // the ice: its top textured, its sides clear ice
-    const top = o.pro ? mat('irMp' + look, () => { const m = BM.top.clone(); m.map = iceTex(look, true); if (look === 'lake') clearIce(m, look); return m; }) : BM.top;   // the PRO event's house
+    const top = o.pro ? mat('irMp' + look, () => { const m = BM.top.clone(); m.map = iceTex(look, true); if (look === 'lake' || look === 'glacier') clearIce(m, look); return m; }) : BM.top;   // the PRO event's house
     const slab = new TT.Mesh(slabGeo(wall), [top, BM.side]); slab.receiveShadow = true; slab.castShadow = true; slab.renderOrder = 2; g.add(slab);
     // the water: a plane round (and under) the slab, the basin's floor below it
     const WW = S + 2 * MW;

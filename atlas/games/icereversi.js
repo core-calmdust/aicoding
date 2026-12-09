@@ -660,8 +660,10 @@
       x.putImageData(id, 0, 0);
     });
     // a cracked cell's count: the flicks it can still take before it breaks, faint in the cell's corner (2026-12-09 ユーザー「半透明の数字を出した方がいいかも」)
-    const numTex = n => texOf('irCrkN' + n, 256, 256, (x, w) => { x.font = '700 200px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.shadowColor = 'rgba(0,25,50,.6)'; x.shadowBlur = 18; x.fillStyle = 'rgba(200,236,255,.95)'; x.fillText(String(n), w / 2, w / 2 + 10); x.shadowBlur = 0; x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.75)'; x.strokeText(String(n), w / 2, w / 2 + 10); });
+    // (2026-12-09 ユーザー「もうちょっと濃いめでみやすく」: a navy figure in a white rim — it reads on the white rink, the dark lake and the discs alike)
+    const numTex = n => texOf('irCrkN2' + n, 256, 256, (x, w) => { x.font = '800 190px "Fredoka","Zen Maru Gothic",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+      const y = w / 2 + 10; x.shadowColor = 'rgba(0,20,40,.45)'; x.shadowBlur = 14; x.lineWidth = 22; x.strokeStyle = 'rgba(255,255,255,.95)'; x.strokeText(String(n), w / 2, y); x.shadowBlur = 0;
+      x.fillStyle = '#123a63'; x.fillText(String(n), w / 2, y); });
     const holeTex = v => texOf('irHole' + v, 256, 256, (x, w) => {
       let sd = 311 + v * 57; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, c = w / 2, R0 = c * .84, n = 26, rim = [];
       for (let i = 0; i < n; i++) rim.push(R0 * (.82 + r() * .2));
@@ -691,9 +693,9 @@
         const mat = new TH.MeshBasicMaterial({ map: hole ? holeTex(v) : crackTex(lv, v), transparent: true, opacity: hole ? 1 : .92, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
         const m = new TH.Mesh(GEO_DEC, mat), [a, b] = wx(E.cellX(q), E.cellY(q)), sz = (hole ? 2 * E.HOLE_R * 1.32 : .98) * K;
         m.position.set(a, Y + (hole ? .003 : .002), b); m.rotation.y = v * 1.57 + q; m.renderOrder = hole ? 2 : 1; board.add(m); marks[q] = { m, lv };
-        if (!hole) {   // (the count, big and faint over the crack: a disc resting there hides it — the cells that matter are the empty ones)
-          const nm = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: numTex(C - lv), transparent: true, opacity: .58, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-          nm.position.set(a, Y + .0025, b); nm.scale.set(.62 * K, 1, .62 * K); nm.renderOrder = 3; board.add(nm); marks[q].n = nm;
+        if (!hole) {   // (the count, big and faint, over the disc on the cell too: drawn last, no depth test — 2026-12-09 ユーザー「半透明の数字は石の上に表示」)
+          const nm = new TH.Mesh(GEO_DEC, new TH.MeshBasicMaterial({ map: numTex(C - lv), transparent: true, opacity: .82, depthWrite: false, depthTest: false, toneMapped: false }));
+          nm.position.set(a, Y + .1 * K, b); nm.scale.set(.6 * K, 1, .6 * K); nm.renderOrder = 30; board.add(nm); marks[q].n = nm;
         }
         if (!animate) { m.scale.set(sz, 1, sz); continue; }
         const t0 = performance.now(); m.scale.set(sz * .2, 1, sz * .2); mat.opacity = 0;
