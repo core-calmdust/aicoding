@@ -2002,7 +2002,7 @@
     if (!window.Online3D) { if (ad.online && ad.online.lazy && window.AtlasLazy) { const h = loadBar(g), pt = h && h.part(1); const pr = AtlasLazy.need(ad.online.lazy, pt ? f => pt.set(f) : undefined); if (h) pr.then(() => h.done(), () => h.cancel()); pr.then(() => { if (window.Online3D) openOnline3D(g, join); }); } return; }
     if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {}
     olClose();
-    olPanel = Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), join,
+    olPanel = Online3D.open({ game: g.id, lang, title: gname(g), color: g.color, lenLabel: ad.sizeLabel ? ad.sizeLabel(lang) : '', lens: ad.online.lens(lang), room: ad.online.room ? ad.online.room(lang, window.Table3D) : null, join,
       onClose: () => { olPanel = null; },
       onStart: m => { olPanel = null; if (bvGame !== g) openBoard(g.id); olMatch = m; setTimeout(() => startPlay('table'), bvGame === g ? 0 : 500); } });
   }

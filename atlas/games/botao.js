@@ -26,6 +26,7 @@
   //   PK戦 — a penalty shoot-out of 3 / 5 kicks each, then sudden death (203, 205). The size value says both.
   const RULE = { moves: [30, 50, 80], goals: [101, 102, 103], pk: [203, 205] }, RULE0 = { moves: 50, goals: 103, pk: 205 };
   const SIZES = [].concat(RULE.moves, RULE.goals, RULE.pk);
+  const OL_Z = [].concat(RULE.moves, RULE.goals);   // (a room's lengths: no PK shoot-out online)
   const tl = (l, k) => ((window.BOTAO_TXT || {})[l] || (window.BOTAO_TXT || {}).en || {})[k] || k;
   const sizeName = (z, l) => z > 200 ? tl(l, 'pk' + (z - 200)) : z > 100 ? tl(l, 'g' + (z - 100)) : tl(l, 'n' + z);
   const rule = { label: l => tl(l, 'rule'), list: ['moves', 'goals', 'pk'], name: (v, l) => tl(l, 'r_' + v), sizes: v => RULE[v] || RULE.moves, size0: v => RULE0[v] || 50,
@@ -68,11 +69,12 @@
     const OT = k => window.Online3D ? Online3D.tr(lang, k) : k;
     const BDL = (T3.BOARDS && T3.BOARDS.botao) ? T3.BOARDS.botao.list : ['classic', 'retro', 'night', 'praia', 'madeira', 'neon'];
     let look = T3.BOARDS && T3.BOARDS.botao ? T3.BOARDS.botao.get() : 'classic';
+    const roLook = M && M.opts && BDL.includes(M.opts.b) ? M.opts.b : ''; if (roLook) look = roLook;   // (a room's game: the board its maker picked — look and hand both, this game only; atlas/online3d.js M.opts.b)
     const board = T3.MODELS.botao(true, look); T3.show('botao', board);
     let modelKids = new Set(board.children);
     let U = board.userData; const Y = U.top, K = U.K;
     const CFEEL = { classic: 'std', retro: 'hard', night: 'precise', praia: 'power', madeira: 'aim', neon: 'finest' };
-    let feel = AC().feelOf(online ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the table)
+    let feel = AC().feelOf(online && !roLook ? 'std' : CFEEL[look]);   // (online: one hand for both players, whatever the table — a room's: its table's)
     let st = null, phase = 'wait', over = false, stopped = false, busy = false, tok = 0, msg = '', ply = 0;
     let sel = -1, hov = -1, aim = null, hintMove = null, speedUp = 1, told = false;
     const hist = [], timers = [];
@@ -103,7 +105,7 @@
       kick(200);
     }
     function setLook(v) {
-      if (v === look) return; neonReset(); look = v; feel = AC().feelOf(online ? 'std' : CFEEL[v]);
+      if (v === look) return; neonReset(); look = v; feel = AC().feelOf(online && !roLook ? 'std' : CFEEL[v]);
       try { if (T3.setBoard) T3.setBoard('botao', v); } catch (e) {}
       const nb = T3.MODELS.botao(true, v); modelKids.forEach(c => board.remove(c)); modelKids = new Set(nb.children); [...nb.children].forEach(c => board.add(c)); board.userData = nb.userData; U = board.userData; goalW();
       build(); syncAll(); neonTick(); scoreBoards(); if (T3.kick) T3.kick(500);
@@ -1056,7 +1058,9 @@
     // online: straight in (no how-to card, no table picker — the clock is running). A resumed game starts from the record.
     function goOnline() {
       const ph = loadPay();
-      if (!st) st = E.newMatch({ first: 0, goals: M.v === 'g3' ? 3 : 0, half: M.v === 'g3' ? 999 : 50 });
+      // (a room's game: the length its maker picked, M.opts.z — halves of 30 / 50 / 80 flicks or first to 1 / 2 / 3 goals)
+      const rz = M.opts && OL_Z.includes(+M.opts.z) ? +M.opts.z : M.v === 'g3' ? 103 : 50;
+      if (!st) st = E.newMatch({ first: 0, goals: rz > 100 ? rz - 100 : 0, half: rz > 100 ? 999 : rz });
       told = true; syncAll(); hud(); follow(st.ball.x, st.ball.y, false); pulse(); viewTo(undefined, true);
       M.on(() => { pump(); if (!over) hud(); });
       olT = setInterval(() => { if (stopped || over) return; hud(); const l = M.left(); if (M.toMove() === me && (phase === 'aim' || phase === 'keeper') && window.CountTick) CountTick.feed(l, 'ol'); }, 250);
@@ -1116,5 +1120,5 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.botao = { online: { lens: l => [['m50', sizeName(50, l)], ['g3', sizeName(103, l)]] }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 50, rule, optInfo, sizeLabel, sizeName, levelInfo, start, TXT, SX, L14 };
+  window.Atlas3D.botao = { online: { lens: l => [['m50', sizeName(50, l)], ['g3', sizeName(103, l)]], room: (l, T3) => Object.assign([{ id: 'z', label: sizeLabel(l), def: '50', items: OL_Z.map(z => ({ v: String(z), name: sizeName(z, l) })) }, { id: 'b', label: Online3D.tr(l, 'board'), rnd: true, def: 'classic', items: (T3 && T3.BOARDS && T3.BOARDS.botao ? T3.BOARDS.botao.list : []).map(k => ({ v: k, name: T3.boardName ? T3.boardName(k, l, 'botao') : k, img: T3.boardThumb ? T3.boardThumb('botao', k) : '' })) }], { noLen: true }) }, levels: 20, sides: true, modes: ['ai', 'pvp'], table: true, mx: true, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 50, rule, optInfo, sizeLabel, sizeName, levelInfo, start, TXT, SX, L14 };
 })();
