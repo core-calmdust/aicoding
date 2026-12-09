@@ -153,9 +153,20 @@ const ART = () => window.NMArt;
 const f1 = n => Math.round(n * 10) / 10;
 const blobUrl = svg => { try { return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); } catch (e) { return 'data:image/svg+xml,' + encodeURIComponent(svg); } };
 const arts = {};
+// (2026-12-09 ユーザー「背景がごちゃごちゃしていてみづらいので、もっとシンプルな背景に」) the first starter, ネオンめぐり — the page
+// everyone sees first — is no city any more: a quiet night of deep violet, one soft magenta glow rising from below and a faint cyan
+// one in a top corner, nothing drawn on it, so the cards and the board stand out. The gacha's skins keep their pictures.
+function plainSvg(o) {
+  const [W, H] = ART().DIM[o], L = o === 'l';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs>`
+    + `<linearGradient id="pl_s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0818"/><stop offset=".6" stop-color="#120c26"/><stop offset="1" stop-color="#0d0a1e"/></linearGradient>`
+    + `<radialGradient id="pl_m" cx=".5" cy="1" r="${L ? .62 : .75}" gradientTransform="translate(.5 1) scale(1 ${L ? .62 : .5}) translate(-.5 -1)"><stop offset="0" stop-color="#b8329f" stop-opacity=".3"/><stop offset=".45" stop-color="#7a2380" stop-opacity=".12"/><stop offset="1" stop-color="#3a1450" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="pl_c" cx="${L ? .12 : .1}" cy="0" r="${L ? .45 : .6}"><stop offset="0" stop-color="#2aa6c8" stop-opacity=".1"/><stop offset="1" stop-color="#2aa6c8" stop-opacity="0"/></radialGradient>`
+    + `</defs><rect width="${W}" height="${H}" fill="url(#pl_s)"/><rect width="${W}" height="${H}" fill="url(#pl_m)"/><rect width="${W}" height="${H}" fill="url(#pl_c)"/></svg>`;
+}
 function artFor(id, o, cb) {
   const key = id + '|' + o;
-  if (!arts[key]) arts[key] = blobUrl(ART().svg(spec(id), o, 'a'));
+  if (!arts[key]) arts[key] = blobUrl(id === 'tour' ? plainSvg(o) : ART().svg(spec(id), o, 'a'));
   cb(arts[key]);
 }
 
@@ -169,7 +180,7 @@ function thumbSvg(id) {
   const defs = [];
   const radial = (col, a) => { const g = gid(); defs.push(`<radialGradient id="${g}"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".35" stop-color="${col}" stop-opacity="${f1(a * 450) / 1000}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`); return `url(#${g})`; };
   const gl = (x, y, R, col, a, sy) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(R)}" ry="${f1(R * (sy || 1))}" fill="${radial(col, a)}"/>`;
-  const scene0 = ART().svg(spec(id), 'l', 'a').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const scene0 = (id === 'tour' ? plainSvg('l') : ART().svg(spec(id), 'l', 'a')).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   let b = `<g transform="scale(.2)">${scene0}</g>`;
   // the moving skins: a still of what moves
   { const r = rng(id + 'th'), h = s.hue; let f = '';

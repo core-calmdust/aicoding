@@ -1008,7 +1008,8 @@
       // in and came out, the way-out ones lit in the beam's colour, the unused ones dark with an arrow), the four pieces shown
       // (a mirror ＼ and ／, a half mirror, a pink mirror) and every shot's beam lit, the one that met the pink mirror turning pink.
       // (the outcomes are the game's own: neonmirror/engine.js on the rules course's last box, 11 ＼ · 25 half ／ · 31 ／ · 32 pink ＼,
-      // shots 18 13 15 11 0 3 5)
+      // shots 18 13 15 11 0 3 5; 2026-12-09 the one-way mirror joins: 17 ＼ silvered on its upper face, and shot 21 runs through its
+      // clear back straight across)
       const TT = T(), g = new TT.Group(), N = 6, u = 1.1, F = N * u, LR = F / 2 + .62, W = F + 2.5;
       const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
       const top = canvasTex('nmTop', 1024, 1024, (c, w, h) => {
@@ -1032,7 +1033,7 @@
       // stops at the button's side that faces the box, so the beam comes out of the button (low, at the height of its lit body)
       const PE = .4, P2 = ([x, y]) => { const [a, b] = C(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y))); return [x < 0 ? -LR + PE : x >= N ? LR - PE : a, y < 0 ? -LR + PE : y >= N ? LR - PE : b]; };
       // the emitters: port → [shot number, 'in' | colour out (0 white, 1 pink)]
-      const RES = { 18: [1, 'in'], 1: [1, 0], 10: [1, 0], 13: [2, 'in'], 4: [2, 0], 15: [3, 'in'], 16: [3, 1], 11: [4, 'in'], 2: [4, 1], 0: [5, 'in'], 17: [5, 0], 3: [6, 'in'], 14: [6, 0], 5: [7, 'in'], 7: [7, 0] };
+      const RES = { 18: [1, 'in'], 1: [1, 0], 10: [1, 0], 13: [2, 'in'], 4: [2, 0], 15: [3, 'in'], 16: [3, 1], 11: [4, 'in'], 2: [4, 1], 0: [5, 'in'], 17: [5, 0], 3: [6, 'in'], 14: [6, 0], 5: [7, 'in'], 7: [7, 0], 21: [8, 'in'], 8: [8, 0] };
       const COL = ['#f2f7ff', '#ff4fc8'];
       const face = (key, draw) => M({ map: canvasTex('nmL' + key, 128, 128, draw), roughness: .3, bump: false });
       const num = (n, out) => face((out == null ? 'i' : 'o' + out) + n, (c, w) => {
@@ -1046,15 +1047,22 @@
         const f = mesh(new TT.CylinderGeometry(.33, .33, .04, 32), [ringM, r ? num(r[0], r[1] === 'in' ? null : r[1]) : idle, ringM], x, .63, z);
         f.rotation.y = r ? Math.PI / 2 : [Math.PI / 2, 0, -Math.PI / 2, Math.PI][Math.floor(p / N)]; g.add(f); }   // (a cap's picture: its top along +x; turned so the numbers stand upright for the player and the arrows point in)
       // the pieces: glass slabs standing on the diagonal of their cells, the top edge a neon tube of the piece's colour
-      const piece = (cell, code) => { const [x, z] = C(cell % N, Math.floor(cell / N)), ty = code & 7, half = ty === 4 || ty === 5, slash = ty === 1 || ty === 4, pink = code >> 3 === 1;
+      const piece = (cell, code) => { const [x, z] = C(cell % N, Math.floor(cell / N)), ty = code & 7, half = ty === 4 || ty === 5, slash = ty === 1 || ty === 4 || ty === 6, pink = ty < 6 && code >> 3 === 1;
+        if (ty >= 6) {   // a one-way mirror: a clear glass pane with a lavender silvered sheet on one face (the face's side: the 2D normal → the pane's z)
+          const L = u * 1.02, Hm = .62, o = new TT.Group(), th = slash ? Math.PI / 4 : -Math.PI / 4, up = !(code >> 3), nm = up ? (slash ? [-1, -1] : [1, -1]) : (slash ? [1, 1] : [-1, 1]);
+          const sg = Math.sign(nm[0] * Math.sin(th) + nm[1] * Math.cos(th));
+          o.add(mesh(new TT.BoxGeometry(L, Hm, .07), M({ color: 0xe6dcff, emissive: 0x7a5ad0, emissiveIntensity: .18, roughness: .04, metalness: .1, transparent: true, opacity: .26 }), 0, Hm / 2, 0));
+          o.add(mesh(new TT.BoxGeometry(L * .98, Hm * .96, .02), M({ color: 0x9c6cf5, emissive: 0x7440e8, emissiveIntensity: .9, roughness: .1, metalness: .45, clearcoat: .8 }), 0, Hm / 2, sg * .045));
+          const ed = glowM(0xd2b8ff, 0xa77cff, 2), t = mesh(new TT.CylinderGeometry(.045, .045, L, 14), ed, 0, Hm, sg * .045); t.rotation.z = Math.PI / 2; t.castShadow = false; o.add(t);
+          o.position.set(x, .42, z); o.rotation.y = th; g.add(o); return; }
         const col = pink ? 0xff4fc8 : half ? 0x9ff4ff : 0xeef2ff, emi = pink ? 0xff1fb0 : half ? 0x36d0ff : 0xb8c8ff, L = u * 1.02, Hm = .62, o = new TT.Group();
         o.add(mesh(new TT.BoxGeometry(L, Hm, half ? .05 : .08), M({ color: col, emissive: emi, emissiveIntensity: half ? .35 : .5, roughness: .06, metalness: .25, transparent: true, opacity: half ? .38 : .62 }), 0, Hm / 2, 0));
         const ed = glowM(col, emi, 1.7);
         [Hm, .03].forEach(y => { const t = mesh(new TT.CylinderGeometry(.045, .045, L, 14), ed, 0, y, 0); t.rotation.z = Math.PI / 2; t.castShadow = false; if (!half || y > .1) o.add(t); });
         o.position.set(x, .42, z); o.rotation.y = slash ? Math.PI / 4 : -Math.PI / 4; g.add(o); };
-      [[11, 2], [25, 4], [31, 1], [32, 10]].forEach(([c, v]) => piece(c, v));
+      [[11, 2], [25, 4], [31, 1], [32, 10], [17, 7]].forEach(([c, v]) => piece(c, v));
       // the beams (the game's own traces, in cell units): white, and pink after the pink mirror
-      const RAYS = [[0, [[-1, 5], [1, 5], [1, -1]]], [0, [[1, 4], [6, 4]]], [0, [[4, 6], [4, -1]]], [0, [[2, 6], [2, 5]]], [1, [[2, 5], [1, 5], [1, 6]]], [0, [[6, 5], [2, 5]]], [1, [[2, 5], [2, -1]]], [0, [[0, -1], [0, 6]]], [0, [[3, -1], [3, 6]]], [0, [[5, -1], [5, 1], [6, 1]]]];
+      const RAYS = [[0, [[-1, 5], [1, 5], [1, -1]]], [0, [[1, 4], [6, 4]]], [0, [[4, 6], [4, -1]]], [0, [[2, 6], [2, 5]]], [1, [[2, 5], [1, 5], [1, 6]]], [0, [[6, 5], [2, 5]]], [1, [[2, 5], [2, -1]]], [0, [[0, -1], [0, 6]]], [0, [[3, -1], [3, 6]]], [0, [[5, -1], [5, 1], [6, 1]]], [0, [[-1, 2], [6, 2]]]];
       const beamM = [glowM(0xf2f7ff, 0xcfe0ff, 1.3), glowM(0xff8ad8, 0xff1fb0, 1.6)], haloM = [0x9fc8ff, 0xff1fb0].map(c => M({ color: c, emissive: c, emissiveIntensity: .9, transparent: true, opacity: .22, roughness: .5, depthWrite: false })), Y = .52;
       RAYS.forEach(([k, pts]) => { const q = pts.map(P2);
         for (let i = 0; i < q.length - 1; i++) { const [x0, z0] = q[i], [x1, z1] = q[i + 1]; tube(x0, z0, x1, z1, Y, .05, beamM[k]); tube(x0, z0, x1, z1, Y, .1, haloM[k]); }

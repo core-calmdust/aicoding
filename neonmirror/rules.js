@@ -14,7 +14,7 @@ const W = {
     tk: 'レーザーで調べて、駒を置こう', ok: '正解です！',
     mkt: '置き方と答え合わせ', mkb: '下の<b>駒をえらんで</b>マスを<b>タップ</b>すると置けます。もう一度で向きが変わり（／→＼）、次は「なし」の×、もう一度で消えます。駒がそろったら<b>答え合わせ</b>。まちがえるとレーザー5本分が足されます。', mkk: '×も使って、鏡2枚を置こう',
     oH: 'ブロックに当たって消えました', oR: 'はね返って、撃った発射口に戻りました', oS: 'まっすぐ通りぬけました。この列に駒はありません', oB: '鏡で曲がって、同じ番号の発射口から出ました',
-    oSp: 'ハーフミラーで2本に分かれました', oC: '色の鏡で染まって出てきました',
+    oSp: 'ハーフミラーで2本に分かれました', oC: '色の鏡で染まって出てきました', oT: '片面ミラーの裏から当たって、まっすぐ通りぬけました',
     wr: 'ちがうところがあります。もう少しレーザーで調べてみよう', finB: 'ルールはここまで。ステージ1から、レーザーを撃ってみましょう。' },
   en: { intro: 'What is Prismatica?', origin: 'From a 1970s British deduction game', players: '1 player', time: '2–10 min a puzzle',
     hist: 'The deduction game of sending rays into a box and working out what is inside from where they come out was devised in Britain in the 1970s. Prismatica is a spin-off: what hides here is mirrors and blocks. There is always exactly one answer.',
@@ -24,7 +24,7 @@ const W = {
     tk: 'Probe with lasers, then place the pieces', ok: 'Correct!',
     mkt: 'Placing and checking', mkb: '<b>Pick a piece</b> below and <b>tap</b> a cell to place it. Tap again to turn it (／→＼), then for an × (“empty”), and once more to clear. When all pieces are placed, press <b>Check</b>. A wrong answer adds 5 lasers.', mkk: 'Use × marks too, and place the two mirrors',
     oH: 'It hit a block and was stopped', oR: 'It bounced back to the emitter it came from', oS: 'Straight through — no piece on this line', oB: 'A mirror bent it out of the emitter with the same number',
-    oSp: 'A half mirror split it in two', oC: 'A coloured mirror dyed it on the way',
+    oSp: 'A half mirror split it in two', oC: 'A coloured mirror dyed it on the way', oT: 'It met a one-way mirror from the back and went straight through',
     wr: 'Something is off. Probe a little more with lasers', finB: 'That’s all the rules. Start with stage 1 and fire your first laser.' },
   zh: { intro: '什么是棱镜光境', origin: '源自1970年代英国的推理游戏', players: '1人', time: '每题2〜10分钟',
     hist: '向箱子里射入光线、根据出口推断箱内物体的推理游戏，于1970年代在英国诞生。棱镜光境是它的衍生玩法，藏着的是镜子和方块。答案总是唯一的。',
@@ -34,7 +34,7 @@ const W = {
     tk: '用激光探查，再摆好棋子', ok: '正确！',
     mkt: '摆放与核对', mkb: '在下方<b>选择棋子</b>，<b>点格子</b>即可摆放。再点一次改变方向（／→＼），接着是×（没有），再点一次清除。全部摆好后按<b>核对答案</b>。答错会加5道激光。', mkk: '也用上×，摆好2面镜子',
     oH: '撞到方块后消失了', oR: '弹回到了射出的发射口', oS: '笔直穿过。这一行没有棋子', oB: '被镜子折射，从同编号的发射口射出',
-    oSp: '半透镜把它分成了两道', oC: '经过彩色镜子被染了色',
+    oSp: '半透镜把它分成了两道', oC: '经过彩色镜子被染了色', oT: '从背面碰到单面镜，笔直穿过了',
     wr: '有不对的地方。再用激光探查一下吧', finB: '规则就这些。从第1关开始射出激光吧。' },
   'zh-TW': { intro: '什麼是稜鏡光境', origin: '源自1970年代英國的推理遊戲', players: '1人', time: '每題2〜10分鐘',
     hist: '向箱子裡射入光線、根據出口推斷箱內物體的推理遊戲，於1970年代在英國誕生。稜鏡光境是它的衍生玩法，藏著的是鏡子和方塊。答案總是唯一的。',
@@ -44,7 +44,7 @@ const W = {
     tk: '用雷射探查，再擺好棋子', ok: '正確！',
     mkt: '擺放與核對', mkb: '在下方<b>選擇棋子</b>，<b>點格子</b>即可擺放。再點一次改變方向（／→＼），接著是×（沒有），再點一次清除。全部擺好後按<b>核對答案</b>。答錯會加5道雷射。', mkk: '也用上×，擺好2面鏡子',
     oH: '撞到方塊後消失了', oR: '彈回到了射出的發射口', oS: '筆直穿過。這一行沒有棋子', oB: '被鏡子折射，從同編號的發射口射出',
-    oSp: '半透鏡把它分成了兩道', oC: '經過彩色鏡子被染了色',
+    oSp: '半透鏡把它分成了兩道', oC: '經過彩色鏡子被染了色', oT: '從背面碰到單面鏡，筆直穿過了',
     wr: '有不對的地方。再用雷射探查一下吧', finB: '規則就這些。從第1關開始射出雷射吧。' },
   ko: { intro: '프리즈마티카란', origin: '1970년대 영국의 추리 게임에서', players: '1명', time: '한 문제 2〜10분',
     hist: '상자에 광선을 보내고 나오는 곳으로 속을 맞히는 추리 게임은 1970년대 영국에서 고안되었습니다. 프리즈마티카는 그 파생으로, 숨어 있는 것은 거울과 블록. 답은 언제나 하나로 정해집니다.',
@@ -54,7 +54,7 @@ const W = {
     tk: '레이저로 조사하고 말을 놓자', ok: '정답!',
     mkt: '놓는 법과 답 맞추기', mkb: '아래에서 <b>말을 고르고</b> 칸을 <b>탭</b>하면 놓입니다. 한 번 더 하면 방향이 바뀌고(／→＼), 다음은 「없음」의 ×, 또 한 번 하면 지워집니다. 말을 다 놓았으면 <b>답 맞추기</b>. 틀리면 레이저 5개가 더해집니다.', mkk: '×도 쓰면서 거울 2개를 놓자',
     oH: '블록에 맞아 사라졌어요', oR: '튕겨서 쏜 발사구로 돌아왔어요', oS: '곧게 통과했어요. 이 줄에는 말이 없어요', oB: '거울에서 꺾여 같은 번호의 발사구로 나왔어요',
-    oSp: '하프 미러에서 두 갈래로 나뉘었어요', oC: '색 거울에 물들어 나왔어요',
+    oSp: '하프 미러에서 두 갈래로 나뉘었어요', oC: '색 거울에 물들어 나왔어요', oT: '단면 거울의 뒤에 맞아 그대로 통과했어요',
     wr: '틀린 곳이 있어요. 레이저로 조금 더 조사해 보세요', finB: '규칙은 여기까지예요. 스테이지 1부터 레이저를 쏴 봅시다.' },
   es: { intro: '¿Qué es Prismatica?', origin: 'De un juego de deducción británico de los 70', players: '1 jugador', time: '2–10 min por reto',
     hist: 'El juego de deducción de enviar rayos a una caja y averiguar qué hay dentro según por dónde salen se ideó en el Reino Unido en los años 70. Prismatica es una variante: aquí se esconden espejos y bloques. Siempre hay una sola solución.',
@@ -64,7 +64,7 @@ const W = {
     tk: 'Explora con láseres y coloca las piezas', ok: '¡Correcto!',
     mkt: 'Colocar y comprobar', mkb: '<b>Elige una pieza</b> abajo y <b>toca</b> una casilla para colocarla. Toca otra vez para girarla (／→＼), luego para una × («vacía») y otra más para borrarla. Con todas colocadas, pulsa <b>Comprobar</b>. Un error suma 5 láseres.', mkk: 'Usa también las ×, y coloca los dos espejos',
     oH: 'Chocó con un bloque y se detuvo', oR: 'Rebotó de vuelta a su emisor', oS: 'Pasó recto: no hay piezas en esta línea', oB: 'Un espejo lo desvió hacia el emisor del mismo número',
-    oSp: 'Un espejo semitransparente lo dividió en dos', oC: 'Un espejo de color lo tiñó por el camino',
+    oSp: 'Un espejo semitransparente lo dividió en dos', oC: 'Un espejo de color lo tiñó por el camino', oT: 'Tocó un espejo de una cara por detrás y pasó recto',
     wr: 'Algo no encaja. Explora un poco más con láseres', finB: 'Esas son todas las reglas. Empieza por la fase 1 y dispara tu primer láser.' },
   fr: { intro: 'Prismatica, c’est quoi ?', origin: 'D’un jeu de déduction britannique des années 1970', players: '1 joueur', time: '2 à 10 min par défi',
     hist: 'Le jeu de déduction qui consiste à envoyer des rayons dans une boîte et à deviner son contenu d’après leur sortie est né au Royaume-Uni dans les années 1970. Prismatica en est une variante : ici se cachent des miroirs et des blocs. Il y a toujours une seule solution.',
@@ -74,7 +74,7 @@ const W = {
     tk: 'Sondez au laser, puis placez les pièces', ok: 'Correct !',
     mkt: 'Placer et vérifier', mkb: '<b>Choisissez une pièce</b> en bas et <b>touchez</b> une case pour la poser. Touchez encore pour la tourner (／→＼), puis pour un × (« vide »), et encore pour effacer. Toutes posées, appuyez sur <b>Vérifier</b>. Une erreur ajoute 5 lasers.', mkk: 'Utilisez aussi les ×, et placez les deux miroirs',
     oH: 'Il a heurté un bloc et s’est arrêté', oR: 'Il est revenu à son émetteur', oS: 'Tout droit : aucune pièce sur cette ligne', oB: 'Un miroir l’a dévié vers l’émetteur au même numéro',
-    oSp: 'Un miroir semi-transparent l’a coupé en deux', oC: 'Un miroir coloré l’a teinté en route',
+    oSp: 'Un miroir semi-transparent l’a coupé en deux', oC: 'Un miroir coloré l’a teinté en route', oT: 'Il a touché un miroir sans tain par l’arrière et est passé tout droit',
     wr: 'Quelque chose cloche. Sondez encore un peu au laser', finB: 'Voilà toutes les règles. Commencez par le niveau 1 et tirez votre premier laser.' },
   pt: { intro: 'O que é Prismatica?', origin: 'De um jogo de dedução britânico dos anos 70', players: '1 jogador', time: '2–10 min por desafio',
     hist: 'O jogo de dedução de enviar raios a uma caixa e descobrir o que há dentro pelo ponto de saída foi criado no Reino Unido nos anos 70. Prismatica é uma variante: aqui se escondem espelhos e blocos. Sempre há uma única resposta.',
@@ -84,7 +84,7 @@ const W = {
     tk: 'Investigue com lasers e coloque as peças', ok: 'Correto!',
     mkt: 'Colocar e conferir', mkb: '<b>Escolha uma peça</b> abaixo e <b>toque</b> numa casa para colocá-la. Toque de novo para girar (／→＼), depois para um × («vazia») e mais uma vez para apagar. Com todas colocadas, toque em <b>Conferir</b>. Um erro soma 5 lasers.', mkk: 'Use também o ×, e coloque os dois espelhos',
     oH: 'Bateu num bloco e parou', oR: 'Voltou ao emissor de onde saiu', oS: 'Passou reto: nenhuma peça nesta linha', oB: 'Um espelho o desviou para o emissor de mesmo número',
-    oSp: 'Um espelho semitransparente o dividiu em dois', oC: 'Um espelho colorido o tingiu no caminho',
+    oSp: 'Um espelho semitransparente o dividiu em dois', oC: 'Um espelho colorido o tingiu no caminho', oT: 'Bateu num espelho de uma face por trás e passou direto',
     wr: 'Algo não bate. Investigue mais um pouco com lasers', finB: 'Essas são todas as regras. Comece pela fase 1 e dispare seu primeiro laser.' },
   de: { intro: 'Was ist Prismatica?', origin: 'Nach einem britischen Deduktionsspiel der 1970er', players: '1 Person', time: '2–10 Min. pro Rätsel',
     hist: 'Das Deduktionsspiel, Strahlen in eine Kiste zu schicken und aus ihren Austrittsstellen den Inhalt zu erschließen, entstand in den 1970ern in Großbritannien. Prismatica ist ein Ableger: Hier verstecken sich Spiegel und Blöcke. Es gibt immer genau eine Lösung.',
@@ -94,7 +94,7 @@ const W = {
     tk: 'Mit Lasern prüfen, dann die Teile setzen', ok: 'Richtig!',
     mkt: 'Setzen und prüfen', mkb: '<b>Wähle unten ein Teil</b> und <b>tippe</b> auf ein Feld, um es zu setzen. Nochmal tippen dreht es (／→＼), dann kommt ein × („leer“), noch einmal löscht. Sind alle gesetzt, drücke <b>Prüfen</b>. Ein Fehler zählt 5 Laser dazu.', mkk: 'Nutze auch ×, und setze die zwei Spiegel',
     oH: 'Er traf einen Block und wurde gestoppt', oR: 'Er kam zum eigenen Sender zurück', oS: 'Geradeaus durch – auf dieser Linie liegt nichts', oB: 'Ein Spiegel lenkte ihn zum Sender mit derselben Nummer',
-    oSp: 'Ein halbdurchlässiger Spiegel teilte ihn in zwei', oC: 'Ein Farbspiegel hat ihn unterwegs gefärbt',
+    oSp: 'Ein halbdurchlässiger Spiegel teilte ihn in zwei', oC: 'Ein Farbspiegel hat ihn unterwegs gefärbt', oT: 'Er traf einen Einwegspiegel von hinten und ging geradeaus durch',
     wr: 'Etwas stimmt nicht. Prüfe noch etwas mit Lasern', finB: 'Das sind alle Regeln. Fang mit Stufe 1 an und schieße deinen ersten Laser.' },
   ru: { intro: 'Что такое «Призматика»', origin: 'По британской игре на дедукцию 1970-х', players: '1 игрок', time: '2–10 мин на задачу',
     hist: 'Игра на дедукцию, где в ящик посылают лучи и по месту их выхода угадывают содержимое, появилась в Великобритании в 1970-х. «Призматика» — её вариант: здесь прячутся зеркала и блоки. Ответ всегда один.',
@@ -104,7 +104,7 @@ const W = {
     tk: 'Проверьте лазерами и расставьте детали', ok: 'Верно!',
     mkt: 'Расстановка и проверка', mkb: '<b>Выберите деталь</b> внизу и <b>коснитесь</b> клетки, чтобы поставить её. Ещё касание поворачивает (／→＼), затем × («пусто»), ещё раз — стереть. Когда всё расставлено, нажмите <b>Проверить</b>. Ошибка добавляет 5 лазеров.', mkk: 'Используйте и ×, расставьте два зеркала',
     oH: 'Он упёрся в блок и погас', oR: 'Он вернулся в свой излучатель', oS: 'Прошёл насквозь: на этой линии деталей нет', oB: 'Зеркало отвело его к излучателю с тем же номером',
-    oSp: 'Полупрозрачное зеркало разделило его на два', oC: 'Цветное зеркало окрасило его по пути',
+    oSp: 'Полупрозрачное зеркало разделило его на два', oC: 'Цветное зеркало окрасило его по пути', oT: 'Попал на одностороннее зеркало сзади и прошёл насквозь',
     wr: 'Что-то не так. Проверьте ещё лазерами', finB: 'Вот и все правила. Начните с уровня 1 и сделайте первый выстрел.' },
   tr: { intro: 'Prismatica nedir?', origin: '1970’lerin bir İngiliz çıkarım oyunundan', players: '1 kişi', time: 'Bulmaca başına 2–10 dk',
     hist: 'Bir kutuya ışın gönderip çıktıkları yerden içindekini bulma oyunu 1970’lerde Britanya’da tasarlandı. Prismatica onun bir türevi: burada saklanan aynalar ve bloklar. Cevap her zaman tektir.',
@@ -114,7 +114,7 @@ const W = {
     tk: 'Lazerle araştır, sonra parçaları yerleştir', ok: 'Doğru!',
     mkt: 'Yerleştirme ve kontrol', mkb: 'Aşağıdan <b>bir parça seç</b> ve yerleştirmek için bir kareye <b>dokun</b>. Tekrar dokunmak çevirir (／→＼), sonra × («boş»), bir kez daha siler. Hepsi yerleşince <b>Kontrol et</b>. Hata 5 lazer ekler.', mkk: '× işaretini de kullanıp iki aynayı yerleştir',
     oH: 'Bir bloğa çarpıp durdu', oR: 'Geldiği yayıcıya geri döndü', oS: 'Dümdüz geçti: bu hatta parça yok', oB: 'Bir ayna onu aynı numaralı yayıcıya saptırdı',
-    oSp: 'Yarı saydam ayna onu ikiye böldü', oC: 'Renkli bir ayna onu yolda boyadı',
+    oSp: 'Yarı saydam ayna onu ikiye böldü', oC: 'Renkli bir ayna onu yolda boyadı', oT: 'Tek yönlü aynaya arkadan çarptı ve dümdüz geçti',
     wr: 'Bir şeyler tutmuyor. Lazerle biraz daha araştır', finB: 'Kurallar bu kadar. 1. aşamadan başla ve ilk lazerini at.' },
   id: { intro: 'Apa itu Prismatica?', origin: 'Dari permainan deduksi Inggris tahun 1970-an', players: '1 orang', time: '2–10 menit per soal',
     hist: 'Permainan deduksi mengirim sinar ke dalam kotak dan menebak isinya dari tempat sinar keluar dirancang di Inggris pada 1970-an. Prismatica adalah turunannya: yang bersembunyi di sini adalah cermin dan balok. Jawabannya selalu satu.',
@@ -124,7 +124,7 @@ const W = {
     tk: 'Selidiki dengan laser, lalu pasang kepingan', ok: 'Benar!',
     mkt: 'Memasang dan memeriksa', mkb: '<b>Pilih kepingan</b> di bawah lalu <b>ketuk</b> petak untuk memasangnya. Ketuk lagi untuk memutar (／→＼), lalu untuk × («kosong»), dan sekali lagi untuk menghapus. Setelah semua terpasang, tekan <b>Periksa</b>. Salah menambah 5 laser.', mkk: 'Pakai juga ×, lalu pasang dua cermin',
     oH: 'Menabrak balok dan berhenti', oR: 'Memantul kembali ke pemancarnya', oS: 'Lurus tembus: tak ada kepingan di garis ini', oB: 'Cermin membelokkannya ke pemancar bernomor sama',
-    oSp: 'Cermin setengah membaginya jadi dua', oC: 'Cermin berwarna mewarnainya di jalan',
+    oSp: 'Cermin setengah membaginya jadi dua', oC: 'Cermin berwarna mewarnainya di jalan', oT: 'Mengenai cermin satu arah dari belakang dan tembus lurus',
     wr: 'Ada yang tidak cocok. Selidiki lagi dengan laser', finB: 'Itu semua aturannya. Mulai dari tahap 1 dan tembakkan laser pertamamu.' },
   hi: { intro: 'प्रिज़्मैटिका क्या है', origin: '1970 के दशक के एक ब्रिटिश तर्क खेल से', players: '1 खिलाड़ी', time: 'हर पहेली 2–10 मिनट',
     hist: 'डिब्बे में किरणें भेजकर, वे कहाँ से निकलती हैं इससे अंदर की चीज़ें पहचानने वाला तर्क खेल 1970 के दशक में ब्रिटेन में बना। प्रिज़्मैटिका उसी से निकला खेल है: यहाँ दर्पण और ब्लॉक छिपे हैं। उत्तर हमेशा एक ही होता है।',
@@ -134,7 +134,7 @@ const W = {
     tk: 'लेज़र से जाँचें, फिर टुकड़े रखें', ok: 'सही!',
     mkt: 'रखना और जाँचना', mkb: 'नीचे से <b>टुकड़ा चुनें</b> और खाने पर <b>टैप</b> करके रखें। फिर टैप करने से घूमता है (／→＼), फिर × («खाली»), और एक बार और से मिटता है। सब रख दें तो <b>जाँचें</b> दबाएँ। गलती पर 5 लेज़र जुड़ती हैं।', mkk: '× भी लगाएँ और दो दर्पण रखें',
     oH: 'ब्लॉक से टकराकर रुक गई', oR: 'अपने ही उत्सर्जक पर लौट आई', oS: 'सीधी पार हो गई: इस लाइन में कोई टुकड़ा नहीं', oB: 'दर्पण ने उसे उसी नंबर वाले उत्सर्जक की ओर मोड़ा',
-    oSp: 'आधे दर्पण ने उसे दो में बाँट दिया', oC: 'रंगीन दर्पण ने रास्ते में उसे रंग दिया',
+    oSp: 'आधे दर्पण ने उसे दो में बाँट दिया', oC: 'रंगीन दर्पण ने रास्ते में उसे रंग दिया', oT: 'एकतरफ़ा दर्पण से पीछे से टकराकर सीधे आर-पार निकल गई',
     wr: 'कुछ ठीक नहीं है। लेज़र से थोड़ा और जाँचें', finB: 'नियम इतने ही हैं। स्टेज 1 से शुरू करें और पहली लेज़र चलाएँ।' },
   ar: { intro: 'ما «بريزماتيكا»؟', origin: 'من لعبة استنتاج بريطانية من السبعينيات', players: 'لاعب واحد', time: '2–10 دقائق لكل لغز',
     hist: 'لعبة الاستنتاج التي تُرسل فيها أشعة إلى صندوق وتُعرف محتوياته من أماكن خروجها ابتُكرت في بريطانيا في السبعينيات. «بريزماتيكا» مشتقة منها: المختبئ هنا مرايا وكتل. الجواب دائمًا واحد.',
@@ -144,7 +144,7 @@ const W = {
     tk: 'افحص بالليزر ثم ضع القطع', ok: 'صحيح!',
     mkt: 'الوضع والتحقق', mkb: '<b>اختر قطعة</b> في الأسفل ثم <b>المس</b> خانة لوضعها. المس مرة أخرى لتدويرها (／→＼)، ثم لعلامة × («فارغة»)، ومرة أخرى للمسح. بعد وضع الكل اضغط <b>تحقّق</b>. الخطأ يضيف 5 ليزرات.', mkk: 'استخدم × أيضًا، وضع المرآتين',
     oH: 'اصطدم بكتلة وتوقف', oR: 'ارتد إلى الباعث الذي خرج منه', oS: 'مرّ مستقيمًا: لا قطع على هذا الخط', oB: 'حرفته مرآة نحو الباعث ذي الرقم نفسه',
-    oSp: 'قسمته مرآة نصف شفافة إلى اثنين', oC: 'صبغته مرآة ملونة في الطريق',
+    oSp: 'قسمته مرآة نصف شفافة إلى اثنين', oC: 'صبغته مرآة ملونة في الطريق', oT: 'أصاب مرآة أحادية الاتجاه من الخلف ومرّ مستقيمًا',
     wr: 'هناك خطأ. افحص قليلًا بعد بالليزر', finB: 'هذه كل القواعد. ابدأ من المرحلة 1 وأطلق أول ليزر.' },
 };
 const U = {
@@ -171,7 +171,7 @@ const T = (k, o) => A.t(k, o);
 /* the boxes of the pages: d = the example (o: the lasers it fires, the first one shows the page's piece at work), u = the player's
    box. Every box is pinned down by its full probe (tools/test.js), and the example's lasers alone already settle it. 5×5: ports 0–4 top
    (left→right), 5–9 right, 10–14 bottom (right→left), 15–19 left (bottom→top). a: [cell, code] (engine codes: 1 ／ 2 ＼ 3 block,
-   4/5 half mirror ／＼, +8 pink +16 cyan +24 yellow). */
+   4/5 half mirror ／＼, +8 pink +16 cyan +24 yellow; one-way mirror 6/7 ／＼ silvered on the upper face, 14/15 on the lower). */
 const PZ = {
   fire: { d: { w: 5, h: 5, a: [[12, 1]], o: [1, 2, 7] }, u: { w: 5, h: 5, a: [[18, 2]] } },
   m: { d: { w: 5, h: 5, a: [[11, 2]], o: [1, 2, 4] }, u: { w: 5, h: 5, a: [[6, 1]] } },
@@ -179,6 +179,9 @@ const PZ = {
   b: { d: { w: 5, h: 5, a: [[12, 3], [14, 1]], o: [4, 7, 12] }, u: { w: 5, h: 5, a: [[7, 1], [17, 3]] } },
   s: { d: { w: 5, h: 5, a: [[18, 4]], o: [3, 2, 14] }, u: { w: 5, h: 5, a: [[13, 1], [15, 4]] } },
   c: { d: { w: 5, h: 5, a: [[4, 9], [10, 18]], o: [19, 0, 3] }, u: { w: 5, h: 5, a: [[2, 18], [15, 9]] } },
+  // the one-way mirror (2026-12-09): fired from below it passes the back and comes out on top; fired back from the top it meets the face
+  // and turns left — not the way it came; from the right it passes the back again
+  o: { d: { w: 5, h: 5, a: [[12, 6]], o: [12, 2, 7] }, u: { w: 5, h: 5, a: [[13, 7], [11, 2]] } },
   hero: { w: 6, h: 6, a: [[11, 2], [25, 4], [31, 1], [32, 10]], o: [18, 13, 15, 11, 0, 3, 5] },
 };
 // pages: t/b/k/ok = word keys (W) or, for the pieces, the game's own words (rule.x / rule.x.l)
@@ -188,6 +191,7 @@ const PAGES = [
   { id: 'm', r: 'm', sc: 'magenta' },
   { id: 'mark', t: 'mkt', b: 'mkb', k: 'mkk', ok: 'ok', sc: 'lime' },
   { id: 'b', r: 'b', sc: 'amber' }, { id: 's', r: 's', sc: 'violet' }, { id: 'c', r: 'c', sc: 'ice' },
+  { id: 'o', r: 'o', sc: 'magenta' },
   { id: '_finish' },
 ];
 const pt = P => P.r ? T('rule.' + P.r) : w(P.t), pb = P => P.r ? T('rule.' + P.r + '.l') : w(P.b), pk = (P, o) => P.r ? w('tk') : w(P.k, o), pok = P => P.r ? w('ok') : w(P.ok);
@@ -198,7 +202,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // what a laser did, in words (the course tells what the stages leave to the player to read)
 function outcome(P, shot) {
   const r = HE.fire(P, shot.p);
-  return !r.outs.length ? w('oH') : r.outs.length > 1 ? w('oSp') : r.outs[0][1] ? w('oC') : r.outs[0][0] === shot.p ? w('oR') : r.bends ? w('oB') : w('oS');
+  return !r.outs.length ? w('oH') : r.outs.length > 1 ? w('oSp') : r.outs[0][1] ? w('oC') : r.outs[0][0] === shot.p ? w('oR') : r.thru && !r.bends ? w('oT') : r.bends ? w('oB') : w('oS');
 }
 
 /* the view: a stage with the real board on one side (on PC the left half of the dialog, on phones between the text and the task),
@@ -324,7 +328,7 @@ function startBoard(P, my, cleared) {
 function turn(P, my) {
   if (gen !== my || !live) return;
   demoOn = false; R.board.querySelector('.hfr-shield').hidden = true; finger(null);
-  live.P = HE.parse(PZ[P.id].u); R.tool = live.P.kit[0]; kitBuild(); live.b.load(live.P); setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
+  live.P = HE.parse(PZ[P.id].u); R.tool = live.P.kit[0]; kitBuild(); live.b.load(live.P); kitDraw(); /* the counts again once the new box is in (kitBuild read the example's marks) */ setMode('turn'); say(''); R.tk.querySelector('.hfr-again').hidden = true;
   if (P.id === 'fire') countLine(P);
   ckState();
 }
@@ -352,7 +356,7 @@ async function runDemo(P, my) {
   if (gen !== my || !live) return;
   const alive = () => gen === my && demoOn && live;
   demoOn = true; setMode('demo'); say(''); R.board.querySelector('.hfr-shield').hidden = false; R.tk.querySelector('.hfr-again').hidden = true;
-  const D = PZ[P.id].d; live.P = HE.parse(D); R.tool = live.P.kit[0]; kitBuild(); live.b.load(live.P); finger(null); ckState();
+  const D = PZ[P.id].d; live.P = HE.parse(D); R.tool = live.P.kit[0]; kitBuild(); live.b.load(live.P); kitDraw(); finger(null); ckState();
   if (P.id === 'fire') countLine(P);
   const b = live.b, Pz = live.P;
   await sleep(600); if (!alive()) return;
@@ -402,7 +406,12 @@ function kitBuild() {
   el.innerHTML = kit.map(k => `<button type="button" data-k="${k}" aria-label="${esc(T('k.' + k))}">${A.KIT_IC[k]}<span class="kn">${esc(T('k.' + k))}</span><b class="num"></b></button>`).join('');
   el.classList.toggle('one', kit.length === 1); el.classList.toggle('many', kit.length >= 4); el.hidden = live.page.id === 'fire';   // the first page only fires
   el.querySelectorAll('[data-k]').forEach(bt => { bt.onclick = () => { if (demoOn) return; R.tool = bt.dataset.k; live.b.picked(); kitDraw(); }; });
-  kitDraw(); requestAnimationFrame(() => live && live.b.resize());
+  kitDraw(); requestAnimationFrame(() => { if (!live) return; live.b.resize();
+    // a long name (片面ミラー, Einwegspiegel …) shrinks to fit its button, as in the game's own kit
+    // (in the side column a name that still does not fit at the smallest size goes back to wrapping, between words)
+    el.querySelectorAll('.kn').forEach(n => { n.style.fontSize = ''; n.style.whiteSpace = 'nowrap'; let f = parseFloat(getComputedStyle(n).fontSize); const f0 = f;
+      while (n.scrollWidth > n.clientWidth + 1 && f > 10.5) { f -= .5; n.style.fontSize = f + 'px'; }
+      if (n.scrollWidth > n.clientWidth + 1 && el.classList.contains('side')) { n.style.whiteSpace = ''; n.style.fontSize = f0 + 'px'; } }); });
 }
 function kitDraw() {
   const el = R.board && R.board.querySelector('.hfr-kit'); if (!el || !live || !live.b.state) return;

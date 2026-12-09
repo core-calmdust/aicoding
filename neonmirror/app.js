@@ -42,6 +42,8 @@ const RULE_IC = {
   b: '<svg viewBox="0 0 24 24"><path d="M2 12h8"/><rect x="11" y="6.5" width="11" height="11" rx="2.4"/><circle cx="16.5" cy="12" r="2" fill="currentColor"/></svg>',
   s: '<svg viewBox="0 0 24 24"><path d="M2 13h20"/><path d="M12 13V2.5"/><path d="M5.5 19.5 18.5 6.5" stroke-dasharray="2.4 1.8"/><path d="M12 10.4l2.6 2.6-2.6 2.6-2.6-2.6z" fill="currentColor" stroke="none"/></svg>',
   c: '<svg viewBox="0 0 24 24"><path d="M2.5 15h7.2" stroke="#f2f7ff"/><path d="M12 13V2.5" stroke="#ff4fc8"/><path d="M5.5 20.5 18.5 7.5" stroke="#ff4fc8" stroke-width="2.6"/><circle cx="19" cy="18" r="2.6" fill="#36e3ff" stroke="none"/><circle cx="19" cy="18" r="2.6" fill="#36e3ff" stroke="none"/><circle cx="14.2" cy="20" r="2" fill="#ffe23a" stroke="none"/></svg>',
+  // one-way: a laser from below passes the back (dotted) straight up; the silvered face (thick) would turn one from the left
+  o: '<svg viewBox="0 0 24 24"><path d="M12 22V2"/><path d="M5 19 19 5" stroke-width="2.6"/><path d="M8.6 21.4 21.4 8.6" stroke-dasharray="1.6 1.9"/><path d="M6.6 9.6l2.2-2.2M2.5 12.5l2.2-2.2" stroke-width="1.4"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M2 8h7l6 6h7"/><rect x="15.5" y="2.5" width="6" height="6" rx="1.5"/><path d="M6 20 13 13" stroke-dasharray="2 1.6"/><path d="M9.5 16.5V22"/></svg>',
 };
 const TOP = L => L.k || 'm';   // a course's sign
@@ -49,7 +51,9 @@ const TOP = L => L.k || 'm';   // a course's sign
 const KIT_IC = (() => { const bar = c => `<svg class="kic" viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5" stroke="${c}" stroke-width="3.2" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px ${c})"/></svg>`;
   return { m: bar('#f2f7ff'), p: bar('#ff4fc8'), c: bar('#36e3ff'), y: bar('#ffe23a'),
     b: '<svg class="kic" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="3" fill="#181626" stroke="#ff6a5c" stroke-width="2" style="filter:drop-shadow(0 0 2.5px #ff6a5c)"/><circle cx="12" cy="12" r="2.4" fill="#05060c" stroke="#ff6a5c" stroke-width="1"/></svg>',
-    s: '<svg class="kic" viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5" stroke="#9ff4ff" stroke-width="2.6" stroke-dasharray="2.6 2" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px #9ff4ff)"/><path d="M12 9.6l2.4 2.4-2.4 2.4-2.4-2.4z" fill="#e8feff"/></svg>' }; })();
+    s: '<svg class="kic" viewBox="0 0 24 24"><path d="M6.5 17.5 17.5 6.5" stroke="#9ff4ff" stroke-width="2.6" stroke-dasharray="2.6 2" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px #9ff4ff)"/><path d="M12 9.6l2.4 2.4-2.4 2.4-2.4-2.4z" fill="#e8feff"/></svg>',
+    // one-way mirror: the silvered face (lavender, glowing) with chevrons on its side, the clear back dotted
+    o: '<svg class="kic" viewBox="0 0 24 24"><path d="M9.2 20.2 20.2 9.2" stroke="#c79bff" stroke-width="1.3" stroke-dasharray="1.4 1.8" stroke-linecap="round" opacity=".8"/><path d="M5 16.6 16.6 5" stroke="#c79bff" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 2.5px #c79bff)"/><path d="M5.9 11.1l2.7-.1.1-2.7M9.7 7.3l2.7-.1.1-2.7" stroke="#eadcff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }; })();
 const stKey = (l, s) => (l + 1) + '-' + (s + 1);
 const rec = (l, s) => DB.st[stKey(l, s)];
 const clearedIn = l => STAGES.levels[l].s.filter((_, s) => rec(l, s)).length;
@@ -300,10 +304,10 @@ function setTab(k, quiet) {
   if (k === 'daily') renderDailyTab(); else if (k === 'rec') renderRecords(); else if (k === 'me') renderMe();
   if (STAGES) renderSG();
 }
-// ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the five groups (by rule) with their
+// ---- the stage list (2026-12-02, まいにち数独's コレクション): one panel with the overall bar, the six groups (by rule) with their
 // progress, and a card per LEVEL with its own bar. Phones: two columns, and a row of group chips fixed above the tab bar shows one group.
-// the five groups (stages.json L.g): 入門 · 初級 · 中級 · 上級 · 達人, each its own sea colour
-const GROUPS = [['a', '#5cc6b4'], ['b', '#5aa9d6'], ['c', '#8f8fe0'], ['d', '#e48f78'], ['e', '#d9a94a']];
+// the six courses (stages.json L.g): 鏡 · ブロック · ハーフミラー · 色の鏡 · ミックス · 片面ミラー, each its own colour
+const GROUPS = [['a', '#5cc6b4'], ['b', '#5aa9d6'], ['c', '#8f8fe0'], ['d', '#e48f78'], ['e', '#d9a94a'], ['f', '#b98ee6']];
 const grpOf = L => L.g || 'a';
 const grpName = g => t('g.' + g);
 function grpList() {
@@ -683,9 +687,9 @@ function sideInfo() {
   if (G.mode === 'stage') {
     const L = STAGES.levels[G.l], n = L.s.length; let cl = 0; for (let i = 0; i < n; i++) if (rec(G.l, i)) cl++;
     h += `<div class="psbox ps-lv"><small>LEVEL ${G.l + 1} · ${esc(grpName(grpOf(L)))}</small><b>${esc(t('lv.' + (G.l + 1)))}</b></div>`;
-    // all five techniques in their fixed order, the ones this level does not use dimmed — the card is the same on every stage
+    // all the techniques in their fixed order, the ones this level does not use dimmed — the card is the same on every stage
     const rs = RULES_OF(G.l);
-    h += `<div class="psbox ps-tech"><small>${esc(t('p.tech'))}</small><div class="pstech">${['m', 'b', 's', 'c'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
+    h += `<div class="psbox ps-tech"><small>${esc(t('p.tech'))}</small><div class="pstech">${['m', 'b', 's', 'c', 'o'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}" title="${esc(t('rule.' + x))}" aria-label="${esc(t('rule.' + x))}">${RULE_IC[x]}<span>${esc(t('rule.' + x))}</span></button>`).join('')}</div></div>`;
     h += `<div class="psbox ps-cl"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
   } else if (G.mode === 'daily') h += `<div class="psbox ps-day"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>`;
   el.innerHTML = h;
@@ -998,7 +1002,7 @@ function clearedCard() {
 // brings one. A tap anywhere fast-forwards; the whole stays within ~2.5 s (3.3 s with a new rule).
 const RULES_OF = l => (STAGES.levels[l].r || 'm').split('').filter(Boolean);
 // the rules tour's page of each technique
-const RULE_PAGE = { m: 2, b: 4, s: 5, c: 6, x: 3 };
+const RULE_PAGE = { m: 2, b: 4, s: 5, c: 6, o: 7, x: 3 };
 // (2026-12-07: a course's first chapter is open from the start, so a player can skip ahead) the rules met up to this chapter that are
 // not known yet — known: explained before, or used in a chapter already played
 const knownRule = x => DB.seenRule[x] || STAGES.levels.some((L, i) => clearedIn(i) > 0 && RULES_OF(i).includes(x));
@@ -1314,7 +1318,7 @@ function wire() {
 async function boot() {
   applyLang(); applyTheme(); wire();
   SND.on = DB.snd && (isPhone() || (() => { try { return localStorage.getItem('atlas-sfx') !== '0'; } catch (e) { return true; } })());
-  try { STAGES = await (await fetch('stages.json?v=' + (window.NM_STAGES_V || 1))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
+  try { STAGES = await (await fetch('stages.json?v=' + (window.NM_STAGES_V || 2))).json(); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="padding:20px">stages.json …</p>'); return; }
   { let a = 0; G0 = STAGES.levels.map(L => { const x = a; a += L.s.length; return x; }); }
   try { history.replaceState({ scr: 'home' }, ''); } catch (e) {}
   if (window.NeonMirrorMetaInit) M = NeonMirrorMetaInit({ t, esc, motif: 'neon', achIc: ACH_IC, claimAch, owed, achName, save, SND, openModal, closeModal, toast: toastHome, COIN, fmtN, coinPill, coinFly, bumpCoins, earn, wallet, achList, medal, renderProfile, lineAvatar: () => LINE_AV, onSkin: I => { applyTheme(I); refreshSky(); }, get DB() { return DB; }, get DD() { return DD; }, get LANG() { return LANG; } });
