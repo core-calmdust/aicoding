@@ -972,7 +972,7 @@
       const domeM = M({ color: 0xffffff, roughness: .02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .16, depthWrite: false, bump: false });
       RES.forEach((r, p) => { const [x, z] = portXY(p);
         g.add(mesh(cupG, brass, x, TOP, z));
-        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); g.add(f);
+        const f = mesh(new TT.CylinderGeometry(.34, .34, .02, 36), [brassD, r === 'H' ? fH : r === 'R' ? fR : fN(num[p]), brassD], x, TOP + .21, z); f.rotation.y = Math.PI / 2; g.add(f);   // (a cylinder's cap texture runs sideways: turned so the faces read upright from the front, as the 2D chart)
         const d = mesh(domeG, domeM, x, TOP + .215, z); d.scale.y = .42; d.castShadow = false; d.renderOrder = 4; g.add(d);
         const lr = mesh(portRing, led, x, TOP + .245, z); lr.rotation.x = -Math.PI / 2; lr.castShadow = false; g.add(lr); });
       // the black holes in the space of the well: a black ball, its tilted disc of hot light (brighter on one side), and round it, facing
