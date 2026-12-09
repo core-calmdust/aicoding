@@ -1129,6 +1129,7 @@ function cleared() {
     <div class="cact">${nxt ? `<button class="btn ghost" id="cHomeL">${esc(t('home'))}</button>` : `<button class="btn ghost" id="cAgain">${esc(t('c.again'))}</button>`}${G.mode !== 'stage' ? `<button class="btn ghost" id="cRank">${esc(t('rk.title'))}</button>` : `<button class="btn ghost" id="cList">${esc(t('c.list'))}</button>`}
     ${nxt ? `<button class="btn go" id="cNext"><i class="meter"></i><span>${esc(G.mode === 'daily' ? t('d.' + nxt) : G.mode === 'ta' ? t('ta.next') : t('c.next'))} ▶</span></button>` : `<button class="btn go" id="cHome">${esc(t('home'))}</button>`}</div></div>`;
   ov.hidden = false; void ov.offsetWidth; ov.classList.add('on'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar, #play .pleft', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area; PC 上下: the bar and its card beside it, .pleft, are one row over the board)
+  fitClear(ov);
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -1207,6 +1208,15 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__minesLevelIntro = levelIntro;
+// the clear card never scrolls (2026-12-10 ユーザー「スクロールが必要になることがあるのでスクロールしないでいいように」): measured in the
+// height ClearCenter gives it, the card is made more compact step by step (fit1 → fit3) until it fits; again on resize / rotation.
+const FIT_STEPS = ['fit1', 'fit2', 'fit3'];
+function fitClear(ov) {
+  const run = () => { const c = ov.querySelector('.cbox'); if (!c || ov.hidden) return; c.classList.remove(...FIT_STEPS); c.scrollTop = 0;
+    for (const k of FIT_STEPS) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); } };
+  run(); requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 340); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  if (!ov.__fit) { ov.__fit = 1; const again = () => setTimeout(() => { if (!ov.hidden) run(); }, 60); addEventListener('resize', again); addEventListener('orientationchange', () => setTimeout(again, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', again); }
+}
 function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
 
 // ---------------------------------------------------------------- controls

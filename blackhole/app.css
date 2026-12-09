@@ -824,6 +824,9 @@ body[data-theme=night] .cgo.on{color:#ffd36b}
 .cbox.fit3 .cline b{font-size:19px}
 .cbox.fit3 .ccoin>b{font-size:16px}
 .cbox.fit3 .cact .btn,.cbox.fit3 .cshr .btn{min-height:44px;padding-block:6px}
+.cbox.fit4{padding-top:6px;padding-bottom:8px}.cbox.fit4 .ctitle{font-size:20px;line-height:1}.cbox.fit4 .cstars{font-size:20px}
+.cbox.fit4 .cline{line-height:1.15}.cbox.fit4 .cline b{font-size:17px}.cbox.fit4 .ccoin{margin-top:3px;padding:3px 10px}.cbox.fit4 .cgain{margin-top:0;line-height:1.25}
+.cbox.fit4 .cpar{margin-top:3px;gap:2px 6px}.cbox.fit4 .cgo{padding-block:1px}.cbox.fit4 .cshr,.cbox.fit4 .cact{margin-top:5px}
 /* phones: the tabs live in the bottom bar, so the profile card needs its own gap above the first card (2026-12-02) */
 @media (max-width:760px){.hwrap>.prof{margin-bottom:14px}}
 /* one gacha for characters and skins (2026-12-02): a skin's card */

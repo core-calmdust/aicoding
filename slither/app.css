@@ -1414,3 +1414,13 @@ html.pcz .hfr-board{width:min(100cqw - 64px,100cqh - 112px * var(--pcz),620px * 
   .stpanel .lvnm{font-size:18px}
   .htext h2{font-size:40px}
 }
+
+/* the clear card never scrolls (app.js fitClear, 2026-12-10): compact steps, added one by one only while the card still does not fit */
+.cbox.fit1{padding-top:12px;padding-bottom:12px}.cbox.fit1 .ctitle{font-size:28px}.cbox.fit1 .cswash{display:none}.cbox.fit1 .cstars{font-size:30px;margin:4px 0 6px}
+.cbox.fit1 .cline b{font-size:21px}.cbox.fit1 .ccoin{margin-top:5px;padding:5px 10px}.cbox.fit1 .ccoin .coinpill{display:none}.cbox.fit1 .cgain,.cbox.fit1 .cnote{margin-top:3px}
+.cbox.fit1 .cshr{margin-top:8px}.cbox.fit1 .cact{margin-top:8px}
+.cbox.fit2 .ctitle{font-size:24px}.cbox.fit2 .cstars{font-size:24px;margin:2px 0 4px}.cbox.fit2 .cline.sub{font-size:13px}.cbox.fit2 .cline.sub b{font-size:15px}
+.cbox.fit2 .cshr{margin-top:6px}.cbox.fit2 .cact{margin-top:6px;gap:6px}.cbox.fit2 .clv{margin:2px auto}
+.cbox.fit3{padding-top:6px;padding-bottom:8px}.cbox.fit3 .ctitle{font-size:20px;line-height:1}.cbox.fit3 .cstars{font-size:20px;margin:0 0 2px}.cbox.fit3 .cline{line-height:1.15}.cbox.fit3 .cline b{font-size:17px}
+.cbox.fit3 .ccoin{margin-top:3px;padding:3px 10px}.cbox.fit3 .cgain{margin-top:0;line-height:1.25}.cbox.fit3 .cshr,.cbox.fit3 .cact{margin-top:5px}
+.cbox.fit3 .cact .btn,.cbox.fit3 .cshr .btn{min-height:44px;padding-block:6px}

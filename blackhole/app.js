@@ -1015,7 +1015,7 @@ window.__bhLevelIntro = levelIntro;
 // its bars: the card scrolled and 「CLEAR!」 was cut at the top): measured in the height ClearCenter gives it, the card is made
 // more compact step by step (fit1 smaller title and stars, tighter gaps; fit2 no swash, smaller rows; fit3 the smallest) until it fits.
 // Measured again after ClearCenter's later passes and on resize / rotation while it is up.
-const FIT_STEPS = ['fit1', 'fit2', 'fit3'];
+const FIT_STEPS = ['fit1', 'fit2', 'fit3', 'fit4'];
 function fitClear(ov) {
   const run = () => { const c = ov.querySelector('.cbox'); if (!c || ov.hidden) return; c.classList.remove(...FIT_STEPS); c.scrollTop = 0;
     for (const k of FIT_STEPS) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); } };

@@ -1157,6 +1157,7 @@ function cleared() {
   ov.hidden = false; requestAnimationFrame(() => { ov.classList.add('on'); }); document.body.classList.add('cleared'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' }); /* (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area) */   // (2026-12-06 ユーザー「クリアで盤を上に表示する必要はない」: no lifted board; the card holds the result)
   { const sc = ov.querySelector('.cscene'); if (sc) aqScene(sc, 'clear'); }
   { const tt = ov.querySelector('.ctitle.pxl'); if (tt) { const bw = (ov.querySelector('.cbox') || ov).clientWidth - 32; tt.appendChild(pxLogo(title, Math.min(bw, 420), G.lvDone ? 4 : 5)); } }
+  fitClear(ov);
   if (coins) { earn(coins); setTimeout(() => { const c = $('#cCoin'); if (c && !ov.hidden) coinFly(c.querySelector('b'), coins); }, 900); }
   if (G.lvDone) lvDoneRun(ov, G.l);
   // the time counts up to the result
@@ -1233,6 +1234,16 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__nobiLevelIntro = levelIntro;
+// the clear card never scrolls (2026-12-10 ユーザー「スクロールが必要になることがあるのでスクロールしないでいいように」): measured in the
+// height ClearCenter gives it, the card is made more compact step by step until it fits (fit1 the scene at ×2, fit2 no scene,
+// fit3 tighter rows); again on resize / rotation.
+const FIT_STEPS = ['fit1', 'fit2', 'fit3'];
+function fitClear(ov) {
+  const run = () => { const c = ov.querySelector('.cbox'); if (!c || ov.hidden) return; c.classList.remove(...FIT_STEPS); c.scrollTop = 0;
+    for (const k of FIT_STEPS) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); } };
+  run(); requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 340); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  if (!ov.__fit) { ov.__fit = 1; const again = () => setTimeout(() => { if (!ov.hidden) run(); }, 60); addEventListener('resize', again); addEventListener('orientationchange', () => setTimeout(again, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', again); }
+}
 function closeClear() { document.body.classList.remove('cleared'); cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; liftRoom(true); }
 // (2026-12-04 review) on a phone held upright the clear card sits over the lower half: the room's canvas (the light, Nyaroron's face) slides up and,
 // if it must, shrinks a little into the space above the card, so the finished room stays in view

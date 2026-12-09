@@ -894,6 +894,7 @@ function clearFallback() {
   ov.style.top = ov.style.insetInlineStart = '';
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
   ov.hidden = false; ov.classList.add('on'); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
+  fitClear(ov);
   $('#cHome').onclick = () => { closeClear(); goHome(); };
   $('#cAgain').onclick = () => { closeClear(); if (g.mode === 'var') playVar(g.vk, g.s); else if (g.mode === 'stage') play(g.l, g.s); else playDaily(g.tier); };
   if ($('#cList')) $('#cList').onclick = () => { closeClear(); if (g.mode === 'var') openVSet(g.vk); else openLevel(g.l); };
@@ -962,6 +963,7 @@ function cleared0() {
   { const pb = $('#play .pbar'), r = pb && pb.getBoundingClientRect(); ov.style.top = ov.style.insetInlineStart = '';
     if (r && r.height) { if (r.width >= r.height) ov.style.top = Math.round(r.bottom) + 'px'; else ov.style.insetInlineStart = Math.round(r.right) + 'px'; } }
   ov.hidden = false; requestAnimationFrame(() => ov.classList.add('on')); if (window.ClearCenter) ClearCenter(ov, { card: '.cbox', top: 'header.top, #play .pbar', band: '#play .pctl' });   // (2026-12-07 ユーザー「CLEARのボックスを中央に」: the middle of the free area)
+  fitClear(ov);
   setTimeout(() => { if (!ov.hidden) ov.classList.add('on'); }, 120);   // (the fade-in never waits on a frame that does not come)
   // into a new LEVEL: the intermission first (levelIntro), then the stage
   const G0 = G, P0 = G && G.bp;
@@ -1044,6 +1046,15 @@ function levelIntro(l, done) {
   addEventListener('keydown', kd, true);
 }
 window.__slitLevelIntro = levelIntro;
+// the clear card never scrolls (2026-12-10 ユーザー「スクロールが必要になることがあるのでスクロールしないでいいように」): measured in the
+// height ClearCenter gives it, the card is made more compact step by step (fit1 → fit3) until it fits; again on resize / rotation.
+const FIT_STEPS = ['fit1', 'fit2', 'fit3'];
+function fitClear(ov) {
+  const run = () => { const c = ov.querySelector('.cbox'); if (!c || ov.hidden) return; c.classList.remove(...FIT_STEPS); c.scrollTop = 0;
+    for (const k of FIT_STEPS) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); } };
+  run(); requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 340); if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  if (!ov.__fit) { ov.__fit = 1; const again = () => setTimeout(() => { if (!ov.hidden) run(); }, 60); addEventListener('resize', again); addEventListener('orientationchange', () => setTimeout(again, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', again); }
+}
 function closeClear() { cancelAuto(); const ov = $('#clearOv'); ov.classList.remove('on'); ov.hidden = true; }
 
 // ---------------------------------------------------------------- controls
