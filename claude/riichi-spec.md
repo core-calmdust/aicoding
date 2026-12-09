@@ -12,6 +12,8 @@
   - アダプタの `ext(tab, {lv, size, opp})` が `riichi/?go=free|ranked|online|lessons|rules|stats&len=&lv=` を開く（app.js の ext / extLabel / rtNow フック）。閉じる・対局をやめると、いつも大百科の麻雀の3Dビュー（atlas/#home/riichi）に戻る。ページを開いた瞬間から html.classic を付け、旧タイトル画面は一度も映さない。
 - ゲーム内の右上：全画面・キー・戦績（#gRec）・歯車（設定）・終了。
 - 席の絵（2026-11-28）：あなた＝大百科で選んでいるアバター（atlas-v1 の av.icon）、CPU＝毎局ランダムなアトラモ（riichi/atlamo.js、`python3 riichi/tools/atlamo-list.py` で作り直す）、ボスの席＝そのLvのボス。
+- 自分の席の名前（2026-12-09、ユーザー）：大百科で登録した名前（atlas-v1 の name、ポータルのプロフィール）。未登録なら「あなた」。点数移動パネルでは名前のあとに小さく（あなた）、名前が「あなた」のときは重ねて出さない。ホーム左上のプロフィールとアイコン下の名札も同じ名前。
+- 大百科スキン（atlas-skin.css）は金（--gold・--gl2）を紺に置き換えるが、暗いガラスの上の文字（カットインの帯のカナ「ツモ・リーチ・ロン」、点数移動パネル、役の説明ツールチップ）は元の金に戻す。
 - 対局中のBGM（2026-11-28）：和笛の曲 images/mahjong/snd/bgm-flute.mp3 だけ（リーチ中もそのまま）。雀華の曲とは別。
 - ヒストリア：atlas/historia/s/riichi.json と 14言語の riichi.json（案内役クジャクパイ）。
 - 博物館の系統樹の「麻雀」から riichi を開ける（atlas/museum/tree.js の PLAY.mahjong）。

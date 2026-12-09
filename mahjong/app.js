@@ -106,7 +106,10 @@ function clCpuSeat(i, used) {
   const [sp, ja, en] = L[k], t = Math.floor(Math.random() * 3);
   return Object.assign(classicSeat(i), { id: 'cla' + i, img: AV_DIR + sp + '-' + t + '.webp', name: { ja, en } });
 }
-function mySeat() { if (CLASSIC) { const s = classicSeat(0), im = clMyAv(); if (im) s.img = im; return s; } const id = DB.sel; return seatChar(MJChars.get(id), useKey(id), partnerOf(id), partnerKey(id)); }
+// (2026-12-09, ユーザー「白い方のあなたはポータルの登録名がいいかも（キャラアイコン下も）」) the player's seat is named with the name
+// registered in the Atlas (shared/atlas.js .name, set on the portal's profile); あなた when none is set
+function clMyName() { try { const d = window.Atlas && Atlas.load ? Atlas.load() : JSON.parse(localStorage.getItem('atlas-v1') || 'null'), n = d && typeof d.name === 'string' ? d.name.trim().slice(0, 16) : ''; return n; } catch (e) { return ''; } }
+function mySeat() { if (CLASSIC) { const nm = clMyName(), s = classicSeat(0, nm || undefined), im = clMyAv(); if (im) s.img = im; return s; } const id = DB.sel; return seatChar(MJChars.get(id), useKey(id), partnerOf(id), partnerKey(id)); }
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 function rollSkillKey() {
   const r = Math.random() * 100; let acc = 0, tier = 0;
@@ -732,7 +735,7 @@ function renderHomeClassic(mi, en2) {
   const P = DB.pstats, all = MJStats.derive(MJStats.sum(P.std, P.old));
   { const lk = document.querySelector('#home .lg-k'); if (lk) lk.dataset.text = t('title'); }
   $('#btnRated').innerHTML = mi(IC.rank, t('rated'), en2('RANKED'));
-  $('#aaProf').innerHTML = `<img src="${charImg(mySeat(), 'face')}" alt=""><span><b>${esc(t('you'))}</b><small>${esc(t('psGames'))} ${all.games} ・ ${esc(t('psAvgRank'))} ${all.avgRank == null ? '—' : all.avgRank.toFixed(2)}</small></span>${rankBadge(MJRank.at(DB.rank.pt), 'sm')}`;
+  $('#aaProf').innerHTML = `<img src="${charImg(mySeat(), 'face')}" alt=""><span><b>${esc(L(mySeat().name))}</b><small>${esc(t('psGames'))} ${all.games} ・ ${esc(t('psAvgRank'))} ${all.avgRank == null ? '—' : all.avgRank.toFixed(2)}</small></span>${rankBadge(MJRank.at(DB.rank.pt), 'sm')}`;
   const hero = $('#pArt');
   if (hero.dataset.id !== 'classic' && MJTiles.sheets && MJTiles.sheets()) {
     hero.dataset.id = 'classic';
@@ -2331,7 +2334,7 @@ function scoreRows(d, winners) {
   const g = G;
   return `<div class="srows">${[0, 1, 2, 3].map(s => {
     const c = UIS.chars[s], dl = d.delta[s];
-    return `<div class="sr ${winners && winners.includes(s) ? 'win' : ''}"><img src="${charImg(c, 'face')}" alt=""><b>${esc(L(c.name))}${s === ME ? ` <small>(${t('you')})</small>` : ''}</b>
+    return `<div class="sr ${winners && winners.includes(s) ? 'win' : ''}"><img src="${charImg(c, 'face')}" alt=""><b>${esc(L(c.name))}${s === ME && L(c.name) !== t('you') ? ` <small>(${t('you')})</small>` : ''}</b>
       <span class="sv">${d.scores[s].toLocaleString()}</span><span class="sd ${dl > 0 ? 'p' : dl < 0 ? 'm' : ''}">${dl > 0 ? '+' : ''}${dl ? dl.toLocaleString() : ''}</span></div>`;
   }).join('')}</div>`;
   void g;
@@ -2393,7 +2396,7 @@ async function showMoves(d, o = {}) {
       <svg class="mv-ar"></svg>
       ${[0, 1, 2, 3].map(s => { const c = UIS.chars[s], dl = d.delta[s], rel = (s - ME + 4) % 4;
         return `<div class="mv-p p${rel} ${dl > 0 ? 'up' : dl < 0 ? 'dn' : ''} ${o.win && o.win.includes(s) ? 'win' : ''}" data-s="${s}" style="--c:${c.color}">
-          <div class="mv-n"><b>${esc(L(c.name))}${s === ME ? ` <small>(${t('you')})</small>` : ''}</b>${o.tags && o.tags[s] ? `<i class="${o.tags[s][1] ? 'tp' : ''}">${esc(o.tags[s][0])}</i>` : ''}</div>
+          <div class="mv-n"><b>${esc(L(c.name))}${s === ME && L(c.name) !== t('you') ? ` <small>(${t('you')})</small>` : ''}</b>${o.tags && o.tags[s] ? `<i class="${o.tags[s][1] ? 'tp' : ''}">${esc(o.tags[s][0])}</i>` : ''}</div>
           <img class="mv-f" src="${charImg(c, 'face')}" alt="">
           <em class="mv-r r${rank[s]}">${t('rank')[rank[s]]}</em>
           <span class="mv-v">${before[s].toLocaleString()}</span>
@@ -2516,7 +2519,7 @@ async function showFinal(d) {
       <div class="agst-who"><b>${esc(L(w.name))}</b><span>${t('rank')[0]}</span></div>
       <div class="agst-main">
         <h2 class="fn-t">${t('final')}</h2>
-        <div class="fn-rows">${rank.map((s, i) => { const c = UIS.chars[s]; return `<div class="fn-r r${i} ${s === ME ? 'mine' : ''}" data-ps="${s}" style="--c:${c.color};--i:${i}"><em class="mv-r r${i}">${t('rank')[i]}</em><img src="${charImg(c, 'face')}" alt=""><b>${esc(L(c.name))}${s === ME ? (CLASSIC ? '' : ` <small>(${t('you')})</small>`) : UIS.online && UIS.online.names && UIS.online.names[s] ? ` <small>(${esc(UIS.online.names[s])})</small>` : ''}</b><span>${d.scores[s].toLocaleString()}</span></div>`; }).join('')}</div>
+        <div class="fn-rows">${rank.map((s, i) => { const c = UIS.chars[s]; return `<div class="fn-r r${i} ${s === ME ? 'mine' : ''}" data-ps="${s}" style="--c:${c.color};--i:${i}"><em class="mv-r r${i}">${t('rank')[i]}</em><img src="${charImg(c, 'face')}" alt=""><b>${esc(L(c.name))}${s === ME ? (L(c.name) === t('you') ? '' : ` <small>(${t('you')})</small>`) : UIS.online && UIS.online.names && UIS.online.names[s] ? ` <small>(${esc(UIS.online.names[s])})</small>` : ''}</b><span>${d.scores[s].toLocaleString()}</span></div>`; }).join('')}</div>
         <div class="fn-foot">${gift ? `<span class="cl-gift"><img src="${BOSS_IMG}boss-riichi-${gift.B.i + 1}-${gift.t}.webp" alt=""><b>${esc(t('clGift', { name: L(gift.B.name), r: ['N', 'R', 'SR'][gift.t] }))}</b></span>` : rk ? rankStrip(rk) : olx || '<span></span>'}<div class="earn">${icon('coin')} ${t('earned', { n: coins })}${bonus ? `<small class="rbonus">${esc(t('rarBonus', { r: myR, p: Math.round(bonusP * 100), n: bonus }))}</small>` : ''}${sbonus ? `<small class="rbonus">${esc(t('scoreBonus', { n: sbonus, k: (over * 1000).toLocaleString() }))}</small>` : ''}</div>
           <div class="cbtns"><button class="btn" data-a="home">${t('toHome')}</button><button class="btn gold" data-a="again">${t('again')}</button></div></div>
       </div>
