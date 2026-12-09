@@ -980,14 +980,31 @@
 
   /* オススメ (2026-12-09 ユーザー指定): four games chosen by hand, in one box beside 本日のゲーム (PC only — ≤860px it is hidden and the
      phone home stays as it was). The user swaps them from time to time: edit RECO (ids of A_.GAMES, four, in order). */
-  const RECO = ['icereversi', 'riichi', 'golf', 'hitofude'];
+  const RECO = ['icereversi', 'riichi', 'nobiru', 'golf'];
+  /* a one-liner wrapped at natural places (2026-12-09 ユーザー「改行を自然に」): Japanese/Chinese have no spaces, so the words
+     (Intl.Segmenter) are grouped into phrases — a new phrase starts after a particle or a mark, and after a word ending in kana
+     unless a kanji word follows (打ち|麻雀 stay together) — each one an unbreakable span. Other languages wrap at their spaces. */
+  function phraseHtml(s) {
+    if (!/^(ja|zh|zh-TW)$/.test(lang) || !window.Intl || !Intl.Segmenter) return esc(s);
+    const part = /^(の|を|に|が|は|で|と|へ|も|や|て|から|まで|より|って)$/, cont = /^[\u4e00-\u9fff\u30a0-\u30ff]/, mark = /^[、。，！？!?・\s]+$/;
+    const segs = [...new Intl.Segmenter(lang, { granularity: 'word' }).segment(s)].map(x => x.segment), out = [];
+    let cur = '', cut = false;
+    segs.forEach((w, i) => {
+      if (cur && cut && !mark.test(w)) { out.push(cur); cur = ''; }
+      cur += w;
+      const nx = segs[i + 1] || '';
+      cut = mark.test(w) || (lang === 'ja' && !part.test(nx) && !mark.test(nx) && (part.test(w) || (/[のをにがはでとへもて]$/.test(w) && (w.length > 2 || /[^\u3040-\u309f]/.test(w))) || (w.length > 1 && /[うくぐすつぬぶむるい]$/.test(w) && !cont.test(nx))));
+    });
+    if (cur) out.push(cur);
+    return out.map(x => `<span class="ph">${esc(x)}</span>`).join('');
+  }
   function renderReco() {
     const el = $('reco'); if (!el) return;
     const L = RECO.map(id => A_.GAMES.find(g => g.id === id)).filter(Boolean).slice(0, 4);
     el.hidden = !L.length; if (!L.length) { el.innerHTML = ''; return; }
     el.innerHTML = `<span class="kk"><span class="lbl">★ ${esc(t('reco.h'))}</span></span>
       <span class="rcw">${L.map(g => { const b = A_.badges(g)[0], tl = t('tl.' + g.id);
-        return `<span class="rc" role="button" tabindex="0" data-g="${g.id}" style="--c:${g.color}"><span class="rp">${artImg(g)}${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}</span><b>${esc(gname(g))}</b><small>${esc(tl !== 'tl.' + g.id ? tl : '')}</small></span>`; }).join('')}</span>`;
+        return `<span class="rc" role="button" tabindex="0" data-g="${g.id}" style="--c:${g.color}"><span class="rp">${artImg(g)}${b ? `<span class="bdg">${badgeHtml(b)}</span>` : ''}</span><b>${esc(gname(g))}</b><small>${tl !== 'tl.' + g.id ? phraseHtml(tl) : ''}</small></span>`; }).join('')}</span>`;
     el.setAttribute('aria-label', t('reco.h'));
     el.querySelectorAll('.rc[data-g]').forEach(b => { const f = e => { e.preventDefault(); e.stopPropagation(); flyOpen(b.dataset.g, b.querySelector('.rp img')); };
       b.onclick = f; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') f(e); }; });

@@ -24,6 +24,8 @@ jobs:
         run: node tools/three-slim.js --check
       - name: ポータルの軽い代役（ヒストリアの IDS）が本体と同じか
         run: node tools/check-lite.js
+      - name: 博物館の地図・系統樹の「読み物」の一覧（museum.js READ_G）が read.js の物語と同じか
+        run: node tools/museum-read-games.js --check
   smoke:
     runs-on: ubuntu-latest
     steps:

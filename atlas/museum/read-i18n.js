@@ -2,7 +2,7 @@
    ja is the source; facts and sources: claude/museum-spec.md (読み物). */
 window.MUSEUM_READ_T = {
   ja: {
-    ui: { lead: 'ゲームはどうやって見つかり、忘れられ、読み解かれ、変わってきたのか。{n}篇の物語を読んで、最後のクイズに全問正解するとスタンプがもらえます。', card: 'スタンプカード', cardN: '{n} / {of} 個あつめました', cardAll: 'ぜんぶ集まりました！', no: '物語 {n}', mins: '約{n}分', stamped: 'スタンプ済み',
+    ui: { region: '地域', lead: 'ゲームはどうやって見つかり、忘れられ、読み解かれ、変わってきたのか。{n}篇の物語を読んで、最後のクイズに全問正解するとスタンプがもらえます。', card: 'スタンプカード', cardN: '{n} / {of} 個あつめました', cardAll: 'ぜんぶ集まりました！', no: '物語 {n}', mins: '約{n}分', stamped: 'スタンプ済み',
       back: '物語の一覧', quiz: 'たしかめクイズ', links: 'この物語の展示を見る・遊ぶ', game: 'ゲーム', exhibit: '所蔵品', art: '絵画', room: '展示室', room_chance: '偶然の道具',
       qn: '{n} / {of} 問', right: '正解！', wrong: '残念…正しい答えに印をつけました。', got: 'スタンプを押しました！', again: '全問正解！', gotSub: 'スタンプカードに記録されています。', missed: '{n} 問まちがえました', retrySub: '全問正解でスタンプがもらえます。物語を読み返して、もう一度。', retry: 'もう一度挑戦' },
     ex: { ur: 'ウルの王族のゲーム盤', liubo: '六博の盤と駒', pyrgus: 'ローマのダイスタワー', sugoroku: '木画紫檀双六局', nishapur: 'ニーシャープールのチェスセット', lewis: 'ルイス島のチェス駒' },
@@ -54,7 +54,7 @@ window.MUSEUM_READ_T = {
         ['今の女王の動きを記した最古の記録とされる詩が書かれたのは？', '15世紀のバレンシア', '6世紀のインド', '12世紀のルイス島', '19世紀のロンドン']] },
   },
   en: {
-    ui: { lead: 'How were games found, forgotten, decoded and changed? Read {n} stories; answer every question of the quiz at the end to earn a stamp.', card: 'Stamp card', cardN: '{n} of {of} collected', cardAll: 'All collected!', no: 'Story {n}', mins: '{n} min', stamped: 'Stamped',
+    ui: { region: 'Region', lead: 'How were games found, forgotten, decoded and changed? Read {n} stories; answer every question of the quiz at the end to earn a stamp.', card: 'Stamp card', cardN: '{n} of {of} collected', cardAll: 'All collected!', no: 'Story {n}', mins: '{n} min', stamped: 'Stamped',
       back: 'All stories', quiz: 'Quick quiz', links: 'See and play', game: 'Game', exhibit: 'Collection', art: 'Painting', room: 'Room', room_chance: 'Chance',
       qn: 'Question {n} of {of}', right: 'Correct!', wrong: 'Not quite — the right answer is marked.', got: 'Stamped!', again: 'All correct!', gotSub: 'It is on your stamp card.', missed: '{n} wrong', retrySub: 'Get every question right to earn the stamp. Read the story again and retry.', retry: 'Try again' },
     ex: { ur: 'Royal Game of Ur board', liubo: 'Liubo board and pieces', pyrgus: 'Roman dice tower', sugoroku: 'Shōsōin sugoroku board', nishapur: 'Nishapur chess set', lewis: 'Lewis chessmen' },
@@ -106,7 +106,7 @@ window.MUSEUM_READ_T = {
         ['Where was the poem with the earliest record of the modern queen written?', 'Valencia, 15th century', 'India, 6th century', 'Lewis, 12th century', 'London, 19th century']] },
   },
   zh: {
-    ui: { lead: '游戏是怎样被发现、被遗忘、被解读、又被改变的？读完{n}篇故事，答对结尾小测验的全部题目，就能得到一枚印章。', card: '印章卡', cardN: '已收集 {n} / {of}', cardAll: '全部集齐！', no: '故事 {n}', mins: '约{n}分钟', stamped: '已盖章',
+    ui: { region: '地区', lead: '游戏是怎样被发现、被遗忘、被解读、又被改变的？读完{n}篇故事，答对结尾小测验的全部题目，就能得到一枚印章。', card: '印章卡', cardN: '已收集 {n} / {of}', cardAll: '全部集齐！', no: '故事 {n}', mins: '约{n}分钟', stamped: '已盖章',
       back: '全部故事', quiz: '小测验', links: '看展品・玩游戏', game: '游戏', exhibit: '馆藏', art: '绘画', room: '展厅', room_chance: '掷具',
       qn: '第 {n} / {of} 题', right: '答对了！', wrong: '可惜……正确答案已标出。', got: '盖章成功！', again: '全部答对！', gotSub: '已记录在印章卡上。', missed: '答错 {n} 题', retrySub: '全部答对才能得到印章。再读一遍故事，重新挑战吧。', retry: '再挑战' },
     ex: { ur: '乌尔王族游戏盘', liubo: '六博棋盘与棋子', pyrgus: '罗马掷骰塔', sugoroku: '木画紫檀双六局', nishapur: '内沙布尔国际象棋', lewis: '刘易斯岛棋子' },
@@ -158,7 +158,7 @@ window.MUSEUM_READ_T = {
         ['最早记载现代王后走法的诗写于哪里？', '15世纪的巴伦西亚', '6世纪的印度', '12世纪的刘易斯岛', '19世纪的伦敦']] },
   },
   'zh-TW': {
-    ui: { lead: '遊戲是怎樣被發現、被遺忘、被解讀、又被改變的？讀完{n}篇故事，答對結尾小測驗的全部題目，就能得到一枚印章。', card: '印章卡', cardN: '已收集 {n} / {of}', cardAll: '全部集齊！', no: '故事 {n}', mins: '約{n}分鐘', stamped: '已蓋章',
+    ui: { region: '地區', lead: '遊戲是怎樣被發現、被遺忘、被解讀、又被改變的？讀完{n}篇故事，答對結尾小測驗的全部題目，就能得到一枚印章。', card: '印章卡', cardN: '已收集 {n} / {of}', cardAll: '全部集齊！', no: '故事 {n}', mins: '約{n}分鐘', stamped: '已蓋章',
       back: '全部故事', quiz: '小測驗', links: '看展品・玩遊戲', game: '遊戲', exhibit: '館藏', art: '繪畫', room: '展廳', room_chance: '擲具',
       qn: '第 {n} / {of} 題', right: '答對了！', wrong: '可惜……正確答案已標出。', got: '蓋章成功！', again: '全部答對！', gotSub: '已記錄在印章卡上。', missed: '答錯 {n} 題', retrySub: '全部答對才能得到印章。再讀一遍故事，重新挑戰吧。', retry: '再挑戰' },
     ex: { ur: '烏爾王族遊戲盤', liubo: '六博棋盤與棋子', pyrgus: '羅馬擲骰塔', sugoroku: '木畫紫檀雙六局', nishapur: '內沙布爾西洋棋', lewis: '路易斯島棋子' },
@@ -210,7 +210,7 @@ window.MUSEUM_READ_T = {
         ['最早記載現代皇后走法的詩寫於哪裡？', '15世紀的瓦倫西亞', '6世紀的印度', '12世紀的路易斯島', '19世紀的倫敦']] },
   },
   ko: {
-    ui: { lead: '게임은 어떻게 발견되고, 잊히고, 해독되고, 바뀌어 왔을까요? {n}편의 이야기를 읽고 마지막 퀴즈를 모두 맞히면 스탬프를 받을 수 있어요.', card: '스탬프 카드', cardN: '{n} / {of}개 모음', cardAll: '모두 모았어요!', no: '이야기 {n}', mins: '약 {n}분', stamped: '스탬프 완료',
+    ui: { region: '지역', lead: '게임은 어떻게 발견되고, 잊히고, 해독되고, 바뀌어 왔을까요? {n}편의 이야기를 읽고 마지막 퀴즈를 모두 맞히면 스탬프를 받을 수 있어요.', card: '스탬프 카드', cardN: '{n} / {of}개 모음', cardAll: '모두 모았어요!', no: '이야기 {n}', mins: '약 {n}분', stamped: '스탬프 완료',
       back: '이야기 목록', quiz: '확인 퀴즈', links: '전시 보기・게임 하기', game: '게임', exhibit: '소장품', art: '그림', room: '전시실', room_chance: '우연의 도구',
       qn: '{n} / {of} 문제', right: '정답!', wrong: '아쉬워요… 정답에 표시했어요.', got: '스탬프를 찍었어요!', again: '모두 정답!', gotSub: '스탬프 카드에 기록되었어요.', missed: '{n}문제 틀렸어요', retrySub: '모두 맞혀야 스탬프를 받을 수 있어요. 이야기를 다시 읽고 도전해 보세요.', retry: '다시 도전' },
     ex: { ur: '우르 왕실의 게임판', liubo: '육박 판과 말', pyrgus: '로마의 주사위 탑', sugoroku: '목화자단 쌍륙판', nishapur: '니샤푸르의 체스 세트', lewis: '루이스섬 체스 말' },
@@ -262,7 +262,7 @@ window.MUSEUM_READ_T = {
         ['지금의 퀸 움직임을 적은 가장 오래된 기록으로 여겨지는 시가 쓰인 곳은?', '15세기 발렌시아', '6세기 인도', '12세기 루이스섬', '19세기 런던']] },
   },
   es: {
-    ui: { lead: '¿Cómo se encontraron, olvidaron, descifraron y transformaron los juegos? Lee {n} historias y acierta todas las preguntas del cuestionario final para ganar un sello.', card: 'Tarjeta de sellos', cardN: '{n} de {of} conseguidos', cardAll: '¡Todos conseguidos!', no: 'Historia {n}', mins: '{n} min', stamped: 'Sellado',
+    ui: { region: 'Región', lead: '¿Cómo se encontraron, olvidaron, descifraron y transformaron los juegos? Lee {n} historias y acierta todas las preguntas del cuestionario final para ganar un sello.', card: 'Tarjeta de sellos', cardN: '{n} de {of} conseguidos', cardAll: '¡Todos conseguidos!', no: 'Historia {n}', mins: '{n} min', stamped: 'Sellado',
       back: 'Todas las historias', quiz: 'Cuestionario', links: 'Ver y jugar', game: 'Juego', exhibit: 'Colección', art: 'Pintura', room: 'Sala', room_chance: 'Azar',
       qn: 'Pregunta {n} de {of}', right: '¡Correcto!', wrong: 'Casi… la respuesta correcta está marcada.', got: '¡Sellado!', again: '¡Todo correcto!', gotSub: 'Ya está en tu tarjeta de sellos.', missed: '{n} fallos', retrySub: 'Acierta todas las preguntas para ganar el sello. Vuelve a leer la historia e inténtalo de nuevo.', retry: 'Reintentar' },
     ex: { ur: 'Tablero del Juego Real de Ur', liubo: 'Tablero y piezas de liubo', pyrgus: 'Torre de dados romana', sugoroku: 'Tablero de sugoroku del Shōsōin', nishapur: 'Ajedrez de Nishapur', lewis: 'Piezas de ajedrez de Lewis' },
@@ -314,7 +314,7 @@ window.MUSEUM_READ_T = {
         ['¿Dónde se escribió el poema con el primer testimonio de la dama moderna?', 'En Valencia, siglo XV', 'En la India, siglo VI', 'En Lewis, siglo XII', 'En Londres, siglo XIX']] },
   },
   fr: {
-    ui: { lead: 'Comment les jeux ont-ils été retrouvés, oubliés, déchiffrés et transformés ? Lisez {n} histoires et répondez juste à toutes les questions du quiz final pour gagner un tampon.', card: 'Carte de tampons', cardN: '{n} sur {of} obtenus', cardAll: 'Tous obtenus !', no: 'Histoire {n}', mins: '{n} min', stamped: 'Tamponné',
+    ui: { region: 'Région', lead: 'Comment les jeux ont-ils été retrouvés, oubliés, déchiffrés et transformés ? Lisez {n} histoires et répondez juste à toutes les questions du quiz final pour gagner un tampon.', card: 'Carte de tampons', cardN: '{n} sur {of} obtenus', cardAll: 'Tous obtenus !', no: 'Histoire {n}', mins: '{n} min', stamped: 'Tamponné',
       back: 'Toutes les histoires', quiz: 'Petit quiz', links: 'Voir et jouer', game: 'Jeu', exhibit: 'Collection', art: 'Œuvre', room: 'Salle', room_chance: 'Hasard',
       qn: 'Question {n} sur {of}', right: 'Bravo !', wrong: 'Raté… la bonne réponse est indiquée.', got: 'Tamponné !', again: 'Tout juste !', gotSub: 'Il figure sur votre carte de tampons.', missed: '{n} erreur(s)', retrySub: 'Il faut tout réussir pour obtenir le tampon. Relisez l’histoire et réessayez.', retry: 'Réessayer' },
     ex: { ur: 'Plateau du jeu royal d’Ur', liubo: 'Plateau et pions de liubo', pyrgus: 'Tour à dés romaine', sugoroku: 'Plateau de sugoroku du Shōsōin', nishapur: 'Échecs de Nichapur', lewis: 'Échecs de Lewis' },
@@ -366,7 +366,7 @@ window.MUSEUM_READ_T = {
         ['Où fut écrit le poème contenant le plus ancien témoignage de la dame moderne ?', 'À Valence, au XVe siècle', 'En Inde, au VIe siècle', 'À Lewis, au XIIe siècle', 'À Londres, au XIXe siècle']] },
   },
   pt: {
-    ui: { lead: 'Como os jogos foram encontrados, esquecidos, decifrados e transformados? Leia {n} histórias e acerte todas as perguntas do quiz final para ganhar um carimbo.', card: 'Cartão de carimbos', cardN: '{n} de {of} conquistados', cardAll: 'Todos conquistados!', no: 'História {n}', mins: '{n} min', stamped: 'Carimbado',
+    ui: { region: 'Região', lead: 'Como os jogos foram encontrados, esquecidos, decifrados e transformados? Leia {n} histórias e acerte todas as perguntas do quiz final para ganhar um carimbo.', card: 'Cartão de carimbos', cardN: '{n} de {of} conquistados', cardAll: 'Todos conquistados!', no: 'História {n}', mins: '{n} min', stamped: 'Carimbado',
       back: 'Todas as histórias', quiz: 'Quiz rápido', links: 'Ver e jogar', game: 'Jogo', exhibit: 'Acervo', art: 'Obra', room: 'Sala', room_chance: 'Acaso',
       qn: 'Pergunta {n} de {of}', right: 'Certo!', wrong: 'Quase… a resposta certa está marcada.', got: 'Carimbado!', again: 'Tudo certo!', gotSub: 'Já está no seu cartão de carimbos.', missed: '{n} erro(s)', retrySub: 'Acerte todas as perguntas para ganhar o carimbo. Releia a história e tente de novo.', retry: 'Tentar de novo' },
     ex: { ur: 'Tabuleiro do Jogo Real de Ur', liubo: 'Tabuleiro e peças de liubo', pyrgus: 'Torre de dados romana', sugoroku: 'Tabuleiro de sugoroku do Shōsōin', nishapur: 'Xadrez de Nishapur', lewis: 'Peças de xadrez de Lewis' },
@@ -418,7 +418,7 @@ window.MUSEUM_READ_T = {
         ['Onde foi escrito o poema com o registro mais antigo da dama moderna?', 'Em Valência, século XV', 'Na Índia, século VI', 'Em Lewis, século XII', 'Em Londres, século XIX']] },
   },
   de: {
-    ui: { lead: 'Wie wurden Spiele gefunden, vergessen, entschlüsselt und verändert? Lies {n} Geschichten und beantworte alle Fragen des Quiz am Ende richtig, um einen Stempel zu bekommen.', card: 'Stempelkarte', cardN: '{n} von {of} gesammelt', cardAll: 'Alle gesammelt!', no: 'Geschichte {n}', mins: '{n} Min.', stamped: 'Gestempelt',
+    ui: { region: 'Region', lead: 'Wie wurden Spiele gefunden, vergessen, entschlüsselt und verändert? Lies {n} Geschichten und beantworte alle Fragen des Quiz am Ende richtig, um einen Stempel zu bekommen.', card: 'Stempelkarte', cardN: '{n} von {of} gesammelt', cardAll: 'Alle gesammelt!', no: 'Geschichte {n}', mins: '{n} Min.', stamped: 'Gestempelt',
       back: 'Alle Geschichten', quiz: 'Kurzes Quiz', links: 'Ansehen und spielen', game: 'Spiel', exhibit: 'Sammlung', art: 'Kunstwerk', room: 'Saal', room_chance: 'Zufall',
       qn: 'Frage {n} von {of}', right: 'Richtig!', wrong: 'Leider nicht – die richtige Antwort ist markiert.', got: 'Gestempelt!', again: 'Alles richtig!', gotSub: 'Er steht auf deiner Stempelkarte.', missed: '{n} falsch', retrySub: 'Nur wer alle Fragen richtig beantwortet, bekommt den Stempel. Lies die Geschichte noch einmal und versuch es erneut.', retry: 'Noch einmal' },
     ex: { ur: 'Spielbrett des Königlichen Spiels von Ur', liubo: 'Liubo-Brett und Figuren', pyrgus: 'Römischer Würfelturm', sugoroku: 'Sugoroku-Brett des Shōsōin', nishapur: 'Schachspiel aus Nischapur', lewis: 'Lewis-Schachfiguren' },
@@ -470,7 +470,7 @@ window.MUSEUM_READ_T = {
         ['Wo entstand das Gedicht mit dem ältesten Zeugnis der modernen Dame?', 'In Valencia, 15. Jh.', 'In Indien, 6. Jh.', 'Auf Lewis, 12. Jh.', 'In London, 19. Jh.']] },
   },
   ru: {
-    ui: { lead: 'Как игры находили, забывали, расшифровывали и меняли? Прочитайте {n} историй и ответьте на все вопросы викторины в конце без ошибок — получите штамп.', card: 'Карточка штампов', cardN: 'Собрано {n} из {of}', cardAll: 'Все собраны!', no: 'История {n}', mins: '{n} мин', stamped: 'Есть штамп',
+    ui: { region: 'Регион', lead: 'Как игры находили, забывали, расшифровывали и меняли? Прочитайте {n} историй и ответьте на все вопросы викторины в конце без ошибок — получите штамп.', card: 'Карточка штампов', cardN: 'Собрано {n} из {of}', cardAll: 'Все собраны!', no: 'История {n}', mins: '{n} мин', stamped: 'Есть штамп',
       back: 'Все истории', quiz: 'Викторина', links: 'Смотреть и играть', game: 'Игра', exhibit: 'Коллекция', art: 'Картина', room: 'Зал', room_chance: 'Случай',
       qn: 'Вопрос {n} из {of}', right: 'Верно!', wrong: 'Не совсем — правильный ответ отмечен.', got: 'Штамп поставлен!', again: 'Всё верно!', gotSub: 'Он уже на вашей карточке.', missed: 'Ошибок: {n}', retrySub: 'Штамп дают только за ответы без ошибок. Перечитайте историю и попробуйте снова.', retry: 'Ещё раз' },
     ex: { ur: 'Доска Царской игры Ура', liubo: 'Доска и фишки любо', pyrgus: 'Римская башня для костей', sugoroku: 'Доска сугороку из Сёсоина', nishapur: 'Шахматы из Нишапура', lewis: 'Шахматы с острова Льюис' },
@@ -522,7 +522,7 @@ window.MUSEUM_READ_T = {
         ['Где написана поэма с древнейшим свидетельством современного ферзя?', 'В Валенсии, XV век', 'В Индии, VI век', 'На острове Льюис, XII век', 'В Лондоне, XIX век']] },
   },
   tr: {
-    ui: { lead: 'Oyunlar nasıl bulundu, unutuldu, çözüldü ve değişti? {n} hikâyeyi okuyun; sondaki testte tüm soruları doğru yanıtlayan bir damga kazanır.', card: 'Damga kartı', cardN: '{of} damgadan {n} toplandı', cardAll: 'Hepsi toplandı!', no: 'Hikâye {n}', mins: '{n} dk', stamped: 'Damgalandı',
+    ui: { region: 'Bölge', lead: 'Oyunlar nasıl bulundu, unutuldu, çözüldü ve değişti? {n} hikâyeyi okuyun; sondaki testte tüm soruları doğru yanıtlayan bir damga kazanır.', card: 'Damga kartı', cardN: '{of} damgadan {n} toplandı', cardAll: 'Hepsi toplandı!', no: 'Hikâye {n}', mins: '{n} dk', stamped: 'Damgalandı',
       back: 'Tüm hikâyeler', quiz: 'Kısa test', links: 'Gör ve oyna', game: 'Oyun', exhibit: 'Koleksiyon', art: 'Resim', room: 'Salon', room_chance: 'Şans',
       qn: 'Soru {n} / {of}', right: 'Doğru!', wrong: 'Olmadı — doğru cevap işaretlendi.', got: 'Damgalandı!', again: 'Hepsi doğru!', gotSub: 'Damga kartınıza işlendi.', missed: '{n} yanlış', retrySub: 'Damga için tüm soruları doğru yanıtlayın. Hikâyeyi yeniden okuyup tekrar deneyin.', retry: 'Tekrar dene' },
     ex: { ur: 'Ur Kraliyet Oyunu tahtası', liubo: 'Liubo tahtası ve taşları', pyrgus: 'Roma zar kulesi', sugoroku: 'Shōsōin sugoroku tahtası', nishapur: 'Nişabur satranç takımı', lewis: 'Lewis satranç taşları' },
@@ -574,7 +574,7 @@ window.MUSEUM_READ_T = {
         ['Modern vezirin en eski kaydını içeren şiir nerede yazıldı?', 'Valensiya’da, 15. yüzyıl', 'Hindistan’da, 6. yüzyıl', 'Lewis’te, 12. yüzyıl', 'Londra’da, 19. yüzyıl']] },
   },
   id: {
-    ui: { lead: 'Bagaimana permainan ditemukan, dilupakan, dipecahkan, dan berubah? Baca {n} kisah dan jawab benar semua soal kuis di akhir untuk mendapat stempel.', card: 'Kartu stempel', cardN: '{n} dari {of} terkumpul', cardAll: 'Semua terkumpul!', no: 'Kisah {n}', mins: '{n} mnt', stamped: 'Sudah distempel',
+    ui: { region: 'Wilayah', lead: 'Bagaimana permainan ditemukan, dilupakan, dipecahkan, dan berubah? Baca {n} kisah dan jawab benar semua soal kuis di akhir untuk mendapat stempel.', card: 'Kartu stempel', cardN: '{n} dari {of} terkumpul', cardAll: 'Semua terkumpul!', no: 'Kisah {n}', mins: '{n} mnt', stamped: 'Sudah distempel',
       back: 'Semua kisah', quiz: 'Kuis singkat', links: 'Lihat dan mainkan', game: 'Permainan', exhibit: 'Koleksi', art: 'Lukisan', room: 'Ruang', room_chance: 'Peluang',
       qn: 'Soal {n} dari {of}', right: 'Benar!', wrong: 'Belum tepat — jawaban yang benar sudah ditandai.', got: 'Stempel didapat!', again: 'Semua benar!', gotSub: 'Sudah tercatat di kartu stempel.', missed: '{n} salah', retrySub: 'Jawab semua soal dengan benar untuk mendapat stempel. Baca lagi kisahnya lalu coba lagi.', retry: 'Coba lagi' },
     ex: { ur: 'Papan Permainan Kerajaan Ur', liubo: 'Papan dan bidak liubo', pyrgus: 'Menara dadu Romawi', sugoroku: 'Papan sugoroku Shōsōin', nishapur: 'Set catur Nishapur', lewis: 'Bidak catur Lewis' },
@@ -626,7 +626,7 @@ window.MUSEUM_READ_T = {
         ['Di mana puisi dengan catatan tertua tentang menteri modern ditulis?', 'Valencia, abad ke-15', 'India, abad ke-6', 'Lewis, abad ke-12', 'London, abad ke-19']] },
   },
   hi: {
-    ui: { lead: 'खेल कैसे मिले, भुलाए गए, पढ़े गए और बदले? {n} कहानियाँ पढ़ें और अंत की प्रश्नोत्तरी के सभी सवाल सही करें — एक मुहर मिलेगी।', card: 'मुहर कार्ड', cardN: '{of} में से {n} मिलीं', cardAll: 'सब मिल गईं!', no: 'कहानी {n}', mins: '{n} मिनट', stamped: 'मुहर लगी',
+    ui: { region: 'क्षेत्र', lead: 'खेल कैसे मिले, भुलाए गए, पढ़े गए और बदले? {n} कहानियाँ पढ़ें और अंत की प्रश्नोत्तरी के सभी सवाल सही करें — एक मुहर मिलेगी।', card: 'मुहर कार्ड', cardN: '{of} में से {n} मिलीं', cardAll: 'सब मिल गईं!', no: 'कहानी {n}', mins: '{n} मिनट', stamped: 'मुहर लगी',
       back: 'सभी कहानियाँ', quiz: 'छोटी प्रश्नोत्तरी', links: 'देखें और खेलें', game: 'खेल', exhibit: 'संग्रह', art: 'चित्र', room: 'कक्ष', room_chance: 'संयोग',
       qn: 'प्रश्न {n} / {of}', right: 'सही!', wrong: 'नहीं — सही उत्तर पर निशान लगा दिया है।', got: 'मुहर लग गई!', again: 'सब सही!', gotSub: 'यह आपके मुहर कार्ड पर दर्ज है।', missed: '{n} गलत', retrySub: 'मुहर के लिए सभी सवाल सही करें। कहानी फिर से पढ़ें और दोबारा कोशिश करें।', retry: 'फिर कोशिश करें' },
     ex: { ur: 'उर का शाही खेल‑बोर्ड', liubo: 'लिउबो बोर्ड और गोटियाँ', pyrgus: 'रोमन पासा‑मीनार', sugoroku: 'शोसोइन का सुगोरोकु बोर्ड', nishapur: 'निशापुर का शतरंज', lewis: 'लुईस के शतरंज मोहरे' },
@@ -678,7 +678,7 @@ window.MUSEUM_READ_T = {
         ['आधुनिक वज़ीर के सबसे पुराने अभिलेख वाली कविता कहाँ लिखी गई?', 'वालेंसिया, 15वीं सदी', 'भारत, छठी सदी', 'लुईस, 12वीं सदी', 'लंदन, 19वीं सदी']] },
   },
   ar: {
-    ui: { lead: 'كيف عُثر على الألعاب، ونُسيت، وفُكّت رموزها، وتغيّرت؟ اقرأ {n} حكايات، وأجب عن أسئلة الاختبار في النهاية كلها إجابة صحيحة لتحصل على ختم.', card: 'بطاقة الأختام', cardN: 'جُمع {n} من {of}', cardAll: 'جُمعت كلها!', no: 'الحكاية {n}', mins: '{n} د', stamped: 'مختومة',
+    ui: { region: 'المنطقة', lead: 'كيف عُثر على الألعاب، ونُسيت، وفُكّت رموزها، وتغيّرت؟ اقرأ {n} حكايات، وأجب عن أسئلة الاختبار في النهاية كلها إجابة صحيحة لتحصل على ختم.', card: 'بطاقة الأختام', cardN: 'جُمع {n} من {of}', cardAll: 'جُمعت كلها!', no: 'الحكاية {n}', mins: '{n} د', stamped: 'مختومة',
       back: 'كل الحكايات', quiz: 'اختبار قصير', links: 'شاهد والعب', game: 'لعبة', exhibit: 'المقتنيات', art: 'لوحة', room: 'قاعة', room_chance: 'الحظ',
       qn: 'السؤال {n} من {of}', right: 'صحيح!', wrong: 'ليس تمامًا — عُلّمت الإجابة الصحيحة.', got: 'تم الختم!', again: 'كلها صحيحة!', gotSub: 'سُجّل على بطاقة الأختام.', missed: 'أخطاء: {n}', retrySub: 'أجب عن كل الأسئلة إجابة صحيحة لتحصل على الختم. أعد قراءة الحكاية وحاول مجددًا.', retry: 'حاول مجددًا' },
     ex: { ur: 'لوحة لعبة أور الملكية', liubo: 'لوحة الليوبو وقطعها', pyrgus: 'برج النرد الروماني', sugoroku: 'لوحة سوغوروكو من شوسوئين', nishapur: 'شطرنج نيسابور', lewis: 'قطع شطرنج لويس' },
