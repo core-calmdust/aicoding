@@ -734,7 +734,6 @@ a.rdimg{text-decoration:none;color:inherit}
 .rdnav .btn{max-width:48%;white-space:normal;text-align:start;line-height:1.4}
 @media (max-width:640px){
   .rda{padding:12px 12px 14px;border-radius:20px}
-  .rdlist{grid-template-columns:minmax(0,1fr)}
   .rdcard{padding:10px 12px}
   .rdst{margin-inline-start:0;gap:8px}
   .rdstamp{width:42px;height:42px}
@@ -1451,3 +1450,26 @@ html.mu-ov:not(._) .flycoin{z-index:2147482975}
 }
 /* (2026-12-04 名局選：バックギャモン) a long move (3-3 bar/22* 13/10 8/5* 8/5) on a narrow phone: the move's label goes under the guide's name instead of out of the card */
 .mxx .mxnh{flex-wrap:wrap;row-gap:4px}.mxx .mxmv{max-width:100%}
+/* (2026-12-09 ユーザー: スマホでも名局・読み物・所蔵品の一覧を2列に — 絵画と同じ) phones: two cards a row; the cards' text a size smaller,
+   long lines cut with an ellipsis so the two cards of a row stay even */
+@media (max-width:640px){
+  .rdlist,.gxgrid,.mxx .mxgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .mxx .mxgrid{margin-top:12px}
+  .rdc,.mxx .mxc{border-radius:16px}
+  .rdci{border-bottom-width:3px}
+  .rdct2{gap:3px;padding:9px 11px 12px}
+  .rdct2 em{font-size:11px}
+  .rdct2 b{font-size:14.5px;line-height:1.35}
+  .rdct2 small{font-size:12px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+  .gxtx{gap:2px;padding:9px 11px 11px}
+  .gxtx b{font-size:14.5px}
+  .gxtx small,.gxtx i{font-size:11.5px}
+  .gxplay{inset-inline-end:6px;bottom:6px}
+  .gxsp{left:6px;top:6px;padding:2px 8px;font-size:11px}
+  .mxx .mxth{padding:8px}
+  .mxx .mxth svg{inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+  .mxx .mxcl{gap:3px;padding:9px 11px 12px}
+  .mxx .mxcl i{font-size:11px;padding:1px 8px}
+  .mxx .mxcl b{font-size:14.5px;line-height:1.35}
+  .mxx .mxcl small{font-size:11.5px;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+}
