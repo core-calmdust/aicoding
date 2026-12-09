@@ -130,7 +130,7 @@ window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.in
       let mv = null;
       if (X === 'p') { if (ms.length) { fail(); break; } }
       else { const from = parseInt(X, 36); mv = ms.find(q => q.from === from) || null; if (!mv) { fail(); break; } }
-      const res = E.apply(out.st, mv);
+      const res = E.apply(out.st, mv, r.n);   // (n: a pass pays by its throw — 0 the offering, stuck the penalty — as on the board)
       out.plies.push({ s: side, d: r.d, n: r.n, m: mv ? { from: mv.from, to: mv.to } : null, ag: !!res.again });
       out.st = res.state; out.idx++; out.n++;
     }

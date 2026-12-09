@@ -2486,7 +2486,7 @@
     sess.noUndo = true; sess.noHint = true; sess.canUndo = () => false; sess.canHint = () => false; sess.offerDraw = null;
     sess.resign = () => m.resign(); sess.canResign = () => m.toMove() >= 0;
     sess.timeout = () => {};
-    sess.olClock = () => ({ ms: m.clocks(), side: m.toMove() });
+    sess.olClock = () => { const ms = m.clocks(), s = m.toMove(); return sess.olFlip ? { ms: [ms[1], ms[0]], side: s < 0 ? s : 1 - s } : { ms, side: s }; };   // (olFlip: the table puts the player left whichever side of the record — ur, senet, patolli)
     m.onResync = () => { if (olbCur !== m || session !== sess) return; toast(Online3D.tr(lang, 'moveFail')); stopSession(true); olMatch = m; setTimeout(() => startPlay('table'), 300); };
     m.on(() => { if (olbCur === m) olbCheck(m); });
     olbCheck(m);
