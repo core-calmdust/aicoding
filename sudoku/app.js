@@ -1696,15 +1696,25 @@ function loginCheck() {
 /* ---- first ten-pull free, once per game (shared rule GE.free10). Recorded as DB.f10 and merged by the cloud sync, so it
    can't be used again on another device after syncing; before using it a signed-in player syncs first. ---- */
 const freeTenOk = () => !!IC && GE.free10.available(DB);
-function openAch() {
-  const tabs = [['daily', 'ach.t.daily'], ['col', 'ach.t.col'], ['chal', 'ach.t.chal'], ['stats', 'ach.t.stats']];
-  const C = catalog(), by = g => C.filter(a => a.group === g), pend = C.filter(isReady);
-  $('#achTabs').innerHTML = tabs.map(([k, l]) => `<button class="tab ${k === achTab ? 'on' : ''}" data-k="${k}">${esc(t(l))}${pend.some(a => achTabOf(a) === k) ? '<i class="tdot"></i>' : ''}</button>`).join('');
-  $$('#achTabs .tab').forEach(b => b.onclick = () => { achTab = b.dataset.k; openAch(); });
-  // each cell shows its reward; a reached one that is not claimed yet glows and has its own 受け取る button
-  const rw = a => a.got && !isReady(a) ? `<span class="arw got">${esc(t('ec.got'))}</span>` : `<span class="arw">${COIN}${fmtN(a.coins)}</span>`;
-  const cell = a => `<div class="ach ${a.got ? '' : 'lock'}${isReady(a) ? ' ready' : ''}">${badge(a.tier, a.icon)}<b>${esc(a.name)}</b><small>${esc(a.prog && !a.got ? `${Math.min(a.prog[0], a.prog[1])}/${a.prog[1]}` : a.desc)}</small>${rw(a)}${isReady(a) ? `<button class="btn sm aclaim" data-claim="${esc(a.id)}">${esc(t('ec.claim'))}</button>` : ''}</div>`;
-  let h = pend.length ? `<button class="claimbar" id="achAll">${COIN}<span>${esc(t('ec.claimN', { n: pend.length }))}<small>+${fmtN(pend.reduce((x, a) => x + a.coins - (DB.claim[a.id] || 0), 0))}</small></span><b>${esc(t('ec.claimAll'))}</b></button>` : '';
+// (2026-12-09 ユーザー「他のパズルゲームなども同様のレイアウトで実績や図鑑を作り直して。テーマはそのゲームの特色を引き継いで」)
+// the portal missions' two panes (shared/axbook.js) in this game's notebook look: the kinds on the side (daily / the collection /
+// the themes / challenges), the chosen kind's band (its pattern = a 3×3 box of the grid with pencil marks) over cards with this
+// game's medals; the streak and month medals sit with daily, the theme strips with themes, the records with challenges
+const ACH_TABIC = {
+  daily: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h2.5M13.5 14.5H16"/>',
+  col: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
+  theme: '<path d="M4 18.5 9.5 11l3.5 4.5 2.5-3 4.5 6z"/><circle cx="16" cy="7.5" r="2"/><rect x="2.5" y="3.5" width="19" height="17" rx="3"/>',
+  var: '<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/><path d="M12 8v8M8 12h8"/>',
+  chal: '<path d="M13.5 3 5.5 13.5H12l-1.5 7.5 8-10.5H12z"/>',
+};
+const achKindOf = a => a.group === 'month' ? 'daily' : a.group.startsWith('theme') ? 'theme' : a.group;
+function achItems() {
+  return catalog().filter(a => a.group !== 'rank').map(a => ({ id: a.id, g: achKindOf(a), name: a.name, v: a.prog ? Math.min(a.prog[0], a.prog[1]) : a.got ? 1 : 0, n: a.prog ? a.prog[1] : 1,
+    done: a.got, coins: a.coins, tier: Math.max(0, Math.min(3, (a.tier | 0) - 1)), mt: a.tier, ic: a.icon }));
+}
+function achExtra(achTab) {
+  const C = catalog(), by = g => C.filter(a => a.group === g);
+  let h = '';
   if (achTab === 'daily') {
     const sk = streakInfo();
     h += `<div class="big">${badge(sk.cur >= 7 ? 3 : sk.cur >= 3 ? 2 : 1, 'flame', sk.cur ? '' : 'lock')}<div><b>${esc(t('streak', { n: sk.cur }))}</b><small>${esc(t('ach.streak.best', { n: sk.best }))}<br>${esc(t('ach.month.note'))}</small></div></div>`;
@@ -1718,21 +1728,17 @@ function openAch() {
       h += `<div class="mrow"><div class="mn">${esc(fmtMonth(m))}<small>${esc(t('ach.month.days', { n: cleared, m: nd }))} · ${esc(t('ach.month.score', { n: fmtN(monthScore(m)) }))}</small></div><div class="mb">${[['3', 'm.3'], ['7', 'm.7'], ['all', 'm.all']].map(([k, l]) => `<span class="mbadge ${mb[k] ? '' : 'lock'}${C.some(a => a.id === 'mo' + m + ':' + k && isReady(a)) ? ' ready' : ''}" title="${esc(t('a.m' + k + '.d'))}">${badge(mb[k] || 1, k === 'all' ? nd : k)}<span>${esc(t(l))}</span></span>`).join('')}</div></div>`;
     }
     h += `<p class="note">${esc(t('ach.month.tier'))}</p></div>`;
-    h += `<div class="agrp"><h4>${esc(t('ach.lifetime'))}</h4><div class="agrid">${by('daily').map(cell).join('')}</div></div>`;
   } else if (achTab === 'col') {
     const tot = totalCleared(), m = C.find(a => a.id === 'tot' + NCOL);
     h += `<div class="big ${m.got ? '' : 'lock'}">${badge(4, 'crown')}<div><b>${esc(t('a.master'))}</b><small>${esc(t('a.master.d'))}</small><div class="col-total" style="margin:8px 0 0"><div class="bar"><i style="width:${tot / NCOL * 100}%"></i></div><b class="num">${tot}/${NCOL}</b></div></div></div>`;
-    h += `<div class="agrp"><h4>${esc(t('ach.total'))}</h4><div class="agrid">${by('col').map(cell).join('')}</div></div>`;
-    h += `<div class="agrp"><h4>${esc(t('ach.themes'))}</h4>`;
+  } else if (achTab === 'theme') {
+    h += `<div class="agrp">`;
     for (const i of CORDER) {
       const a = by('theme' + i);
       h += `<div class="trow"><div class="tp">${BG.svg(cKey(i), 160, 100)}</div><div class="tn"><b>${esc(cName(i))}</b><small>${cCleared(i)}/${CSZ} · ★${cStars(i)}/${CSZ * 3}</small></div><div class="mb">${a.map(x => `<span title="${esc(x.name + ' — ' + x.desc + ' · ' + fmtN(x.coins))}" class="${x.got ? '' : 'lock'}${isReady(x) ? ' ready' : ''}">${badge(x.tier, x.icon)}</span>`).join('')}</div></div>`;
     }
     h += '</div>';
-    if (PV) h += `<div class="agrp"><h4>${esc(t('var.title'))}</h4><div class="agrid">${by('var').map(cell).join('')}</div></div>`;
   } else if (achTab === 'chal') {
-    h += `<div class="agrp"><div class="agrid">${by('chal').map(cell).join('')}</div></div>`;
-  } else {
     const recs = allRecords(), sk = streakInfo();
     h += `<div class="stats">
       <div class="stat"><small>${esc(t('st.solved'))}</small><b>${recs.length}</b></div>
@@ -1751,11 +1757,33 @@ function openAch() {
     for (let lv = 1; lv <= 4; lv++) h += row(lvChip(lv), recs.filter(r => r.kind !== 'd' && r.lv === lv));
     h += '</table>';
   }
-  $('#achBody').innerHTML = h;
-  $('#achPts').innerHTML = ptsPill();
-  $$('#achBody [data-claim]').forEach(b => b.onclick = () => { claimAch([b.dataset.claim], b); openAch(); });
-  const all = $('#achAll'); if (all) all.onclick = () => { claimAch(catalog().filter(isReady).map(a => a.id), all); openAch(); };
-  openModal('mAch');
+  return h ? `<div class="sdx">${h}</div>` : '';
+}
+// the two panes live in one sheet of their own (#mAx), shared by the achievements and the character book
+function axOpen(h, cls) {
+  let m = $('#mAx');
+  if (!m) { document.body.insertAdjacentHTML('beforeend', '<div class="modal axm" id="mAx"><div class="sheet"></div></div>'); m = $('#mAx'); m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeTop(); }); }
+  const sh = m.querySelector('.sheet');
+  sh.className = 'sheet axbox ' + cls.replace(/\bach\b/, '').trim();
+  sh.innerHTML = h + `<button class="ib x axx" data-close title="${esc(t('close'))}" aria-label="${esc(t('close'))}">${X_SVG}</button>`;
+  openModal('mAx');
+  return sh;
+}
+// (the old sheets #mAch / #mZukan stay for すぴーど数独's own achievements: the same ids, so look inside #mAx first)
+const ax$ = q => { const r = $('#mAx'); return (r && r.querySelector(q)) || $(q); }, ax$$ = q => { const r = $('#mAx'); return r ? [...r.querySelectorAll(q)] : []; };
+function openAch() {
+  if (!window.AxBook) return;
+  const KL = { daily: 'ach.t.daily', col: 'ach.total', theme: 'ach.themes', var: 'var.title', chal: 'ach.t.chal' };
+  const T = { 'a.title': 'ach.title', 'a.got': 'ec.got', 'a.coinNote': 'pts.title' };
+  const groups = [['daily', ['daily']], ['col', ['col']], ['theme', ['theme']], ...(PV ? [['var', ['var']]] : []), ['chal', ['chal']]];
+  if (!groups.some(g => g[0] === achTab)) achTab = 'daily';
+  AxBook.ach({ open: axOpen, $: ax$, $$: ax$$, esc, lang: () => LANG, tab: achTab,
+    t: k => T[k] ? t(T[k]) : k.startsWith('at.') ? t(KL[k.slice(3)]).replace(/\s*[（(].*$/, '') : /^a\.(claim|claimAll|soon)$/.test(k) ? AxBook.word(k.slice(2), LANG) : t(k),
+    game: t('title'), av: iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku', groups,
+    tabIc: k => ACH_TABIC[k], list: achItems, owed: a => { const x = catalog().find(c => c.id === a.id); return x && isReady(x) ? x.coins - (DB.claim[x.id] || 0) : 0; }, claimed: a => a.done && (DB.claim[a.id] || 0) >= a.coins,
+    name: a => a.name, medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), COIN, fmtN, coinPill: () => ptsPill(),
+    claim: (ids, el) => { claimAch(ids, el); }, after: () => { refreshDots(); renderProfile(); }, tap: () => SFX.tap(),
+    extra: k => { achTab = k; return achExtra(k); }, cards: k => k !== 'theme' });
   refreshDots();
 }
 
@@ -1997,26 +2025,23 @@ function migNotice(m) {
 let zkMode = 'mine', zkRar = 'all', zkSel = -1;
 const RORD = ['SP', 'UR', 'SSR', 'SR', 'R', 'N'];
 function openZukan() {
-  if (!IC) return;
-  $('#zkTabs').innerHTML = [['mine', SharedCharsI18n.t('zk.mine', LANG)], ['book', SharedCharsI18n.t('zk.book', LANG)], ...(SSK ? [['skin', SharedCharsI18n.t('sk.tab.sk', LANG)]] : [])].map(([k, l]) => `<button class="tab ${k === zkMode ? 'on' : ''}" data-k="${k}">${esc(l)}</button>`).join('');
-  $$('#zkTabs .tab').forEach(b => b.onclick = () => { zkMode = b.dataset.k; SFX.tap(); openZukan(); });
-  if (zkMode === 'skin' && SSK) { const ctx = skinCtx(); $('#zkBody').innerHTML = SSK.bookHtml(ctx); SSK.wireBook($('#zkBody'), ctx, openZukan); openModal('mZukan'); return; }
-  let ids = zkRar === 'all' ? (SC ? SC.bookOrder() : [...Array(IC.COUNT_ALL || IC.COUNT).keys()]).filter(id => iconInfo(id).rarity !== 'SP' || DB.ch[id]) : IC.byRarity(zkRar).sort((x, y) => (SC ? SC.bookNo(x) - SC.bookNo(y) : x - y));
-  const total = ids.length, own = ids.filter(id => DB.ch[id]).length;
-  if (zkMode === 'mine') ids = ids.filter(id => DB.ch[id]).sort((x, y) => RORD.indexOf(iconInfo(x).rarity) - RORD.indexOf(iconInfo(y).rarity) || (SC ? SC.bookNo(x) - SC.bookNo(y) : x - y));
-  if (zkSel < 0 || !DB.ch[zkSel]) zkSel = DB.prof.ch;
-  const det = zkSel >= 0 && DB.ch[zkSel] ? `<div class="zdet"><div class="ic">${iconSvg(zkSel)}</div><div style="min-width:0">${rarChip(iconInfo(zkSel).rarity)} <small>No.${String(SC ? SC.bookNo(zkSel) : zkSel + 1).padStart(3, '0')} · ×${DB.ch[zkSel]}</small><b>${esc(iconName(zkSel))}</b>${SC && SC.title(zkSel, LANG) ? `<em class="zttl">${esc(SC.title(zkSel, LANG))}</em><p class="zdesc">${esc(SC.desc(zkSel, LANG))}</p>` : ''}${zkSel === DB.prof.ch ? `<span class="note">${esc(t('zk.current'))}</span>` : `<button class="btn sm" id="zkSet">${esc(t('zk.set'))}</button>`}</div></div>` : '';
-  const chips = `<div class="chips">${['all', ...RORD.filter(r => r !== 'SP' || IC.byRarity('SP').length)].map(r => `<button data-r="${r}" class="${r === zkRar ? 'on' : ''}">${r === 'all' ? esc(t('zk.all')) : r}</button>`).join('')}</div>`;
-  const top = `<div class="zk-top"><div class="bar"><i style="width:${own / total * 100}%"></i></div><b>${zkMode === 'mine' ? esc(t('zk.owned', { n: own, m: total })) : own + '/' + total}</b></div>`;
-  const grid = ids.length ? `<div class="zk">${ids.map(id => DB.ch[id] ? `<button data-id="${id}" class="${id === DB.prof.ch ? 'eq' : ''}" title="${esc(iconName(id))}">${iconSvg(id, { still: true })}${DB.ch[id] > 1 ? `<span class="cnt">×${DB.ch[id]}</span>` : ''}</button>` : `<button disabled title="No.${SC ? SC.bookNo(id) : id + 1}">${IC.silhouette(id)}</button>`).join('')}</div>`
-    : `<div class="rkmsg">${esc(t('zk.none'))}<br><button class="btn sm" id="zkGa" style="margin-top:10px">${esc(t('ga.btn'))}</button></div>`;
-  $('#zkBody').innerHTML = det + (zkMode === 'book' ? `<p class="note" style="margin:0 0 8px">${esc(t('zk.booknote'))}${IC.byRarity('SP').length ? ' ' + esc(t('zk.spnote')) : ''}</p>` : '') + chips + top + grid;
-  { const zi = $('#zkBody .zdet .ic'); if (zi) { zi.style.cursor = 'pointer'; zi.onclick = () => talk(zkSel, zi); } }
-  $$('#zkBody .chips [data-r]').forEach(b => b.onclick = () => { zkRar = b.dataset.r; SFX.tap(); openZukan(); });
-  $$('#zkBody .zk button[data-id]').forEach(b => b.onclick = () => { zkSel = +b.dataset.id; SFX.tap(); openZukan(); $('#zkBody').scrollTop = 0; });
-  const set = $('#zkSet'); if (set) set.onclick = () => { DB.prof.ch = zkSel; persist(); SFX.pop(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); toast(esc(t('zk.set.done')), 'msg'); openZukan(); if (screen === 'home') renderProfile(); };
-  const ga = $('#zkGa'); if (ga) ga.onclick = () => { closeModals(); setTimeout(openGacha, 60); };
-  openModal('mZukan');
+  if (!IC || !SC || !window.AxBook) return;
+  // (2026-12-09) the achievements' two panes (shared/axbook.js): the characters / skins on the side, the chosen one in the band.
+  // まいにち数独 owns the characters: "use as icon" writes its own profile (DB.prof.ch), not the ledger
+  const SCX = Object.assign(Object.create(SC), { setIcon: i => { DB.prof.ch = i; persist(); SFX.pop(); if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {}); } });
+  const T = { 'zk.title': 'zk.title', 'ga.btn': 'ga.btn' };
+  const ownedMap = () => { const o = {}; for (const k in DB.ch) if (SC.ok(+k) && DB.ch[k] > 0) o[+k] = DB.ch[k]; return o; };
+  const sT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG) : k;
+  AxBook.zk({ open: axOpen, $: ax$, $$: ax$$, esc, t: k => t(T[k] || k), lang: () => LANG, game: t('title'), av: iconSvg(DB.prof.ch, { still: true }), motif: 'sudoku',
+    COIN, fmtN, coinPill: () => ptsPill(), claim: (ids, el) => { claimAch(ids, el); }, owed: a => { const x = catalog().find(c => c.id === a.id); return x && isReady(x) ? x.coins - (DB.claim[x.id] || 0) : 0; },
+    claimed: a => a.done && (DB.claim[a.id] || 0) >= a.coins, medal: a => badge(a.mt, a.ic, a.done ? '' : 'lock'), name: a => a.name, after: () => { refreshDots(); renderProfile(); },
+    // the collection rewards under the book: this game's "N characters" and "an UR" achievements
+    list: () => achItems().filter(a => /^ic(\d+|UR)$/.test(a.id)).map(a => Object.assign({}, a, { g: 'coll' })),
+    SC: SCX, RORD: ['UR', 'SSR', 'SR', 'R', 'N'], rarityOf: i => SC.rarity(i), ownedMap, myIcon: () => DB.prof.ch >= 0 && DB.ch[DB.prof.ch] ? DB.prof.ch : -1,
+    chImg: (i, cls) => SC.img(i, { cls: 'chimg ' + (cls || ''), lang: LANG }), rar: r => rarChip(r), talk, gacha: () => { closeModals(); setTimeout(openGacha, 60); },
+    icons: { chars: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c1.8 1.9 5 1.9 6.8 0"/><circle cx="9" cy="10" r=".9"/><circle cx="15" cy="10" r=".9"/>', skin: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15.5l4.5-4 4 3.5 3-2.5 4.5 3.5"/><circle cx="15.5" cy="9.5" r="1.6"/>' },
+    skin: SSK ? { thumb: id => id ? `<img src="${SSK.thumb(id)}" alt="">` : NOICON, name: id => id ? SSK.name(id, LANG) : sT('sk.none'), worn: () => DB.set.skin && DB.sk[DB.set.skin] ? DB.set.skin : '', owned: () => DB.sk, count: SSK.list.length, title: sT('sk.tab.sk'), note: sT('sk.note'),
+      book: (el, redraw) => { const c = skinCtx(); el.innerHTML = SSK.bookHtml(c).replace(/^<p class="ssk-note">[\s\S]*?<\/p>/, ''); SSK.wireBook(el, c, redraw); } } : null });
 }
 
 
