@@ -114,7 +114,7 @@
     ar: ['القواعد الأساسية. البيت: الدائرة الحمراء 3، الزرقاء 2، والباقي 1. القرص الذي يغادر الجليد يسقط في الماء', 'جدار من الجليد حول اللوح: ترتد الأقراص ولا تسقط إلا في الثقوب الأربعة في الزوايا. البيت كما في القياسي', 'الدائرة الحمراء وحدها أعلى: 2، والباقي 1. النقرة الأخيرة تقلب اللعب أقل، فيتقارب الأول والثاني: قواعد المنافسة'],
   };
   const optInfo = (sid, v, l) => sid === 'bvSize' ? { sub: +v >= 3 && +v <= 5 ? evx(l, 'd' + v, +v === 3 ? dtArgs() : null) : (EVD[l] || EVD.en)[+v === 1 ? 1 : +v === 2 ? 2 : 0] } : null;
-  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(5, +v || 0))}.webp?v=2" alt="" class="kimg">` : '';
+  const kindArt = (sid, v) => sid === 'bvSize' ? `<img src="img/kind/icereversi-${Math.max(0, Math.min(5, +v || 0))}.webp?v=3" alt="" class="kimg">` : '';
   const mousey = () => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } };
 
   /* ---------- the sounds (the 2D page's, on the portal's audio context; off with the portal's 効果音 switch) ---------- */
@@ -196,6 +196,7 @@
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
 
     /* ---------- the game ---------- */
+    let dbgFree = false;
     let acts = [], G = E.replay(acts, rules, gseed), over = false, stopped = false, busy = false, tok = 0, msg = '', speedUp = 1, phase = 'wait', told = false;
     const hist = [], timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
@@ -425,8 +426,8 @@
       const n = T3.lite ? 70 : 140, pos = new Float32Array(n * 3), vel = new Float32Array(n * 2), SP = N * K * .62, H = K * 3.2, [cx, cz] = wx(N / 2, N / 2);
       for (let i = 0; i < n; i++) { pos[i * 3] = cx + (Math.random() * 2 - 1) * SP; pos[i * 3 + 1] = Y + Math.random() * H; pos[i * 3 + 2] = cz + (Math.random() * 2 - 1) * SP; vel[i * 2] = Math.random() * 6.3; vel[i * 2 + 1] = .6 + Math.random() * .8; }
       const geo = new TH.BufferGeometry(); geo.setAttribute('position', new TH.BufferAttribute(pos, 3));
-      const tex = texOf('irSnowDot', 64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
-      const mat = new TH.PointsMaterial({ map: tex, size: K * .16, sizeAttenuation: true, transparent: true, opacity: .7, depthWrite: false, toneMapped: false, color: 0xf4fbff });
+      const tex = texOf('irSnowDot2', 64, 64, (x, w) => { const c = w / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.38, 'rgba(250,252,255,.9)'); g.addColorStop(.62, 'rgba(110,145,180,.4)'); g.addColorStop(1, 'rgba(110,145,180,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+      const mat = new TH.PointsMaterial({ map: tex, size: K * .2, sizeAttenuation: true, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, color: 0xf4fbff });
       const pts = new TH.Points(geo, mat); pts.renderOrder = 7; pts.frustumCulled = false; board.add(pts);
       snow = { pts, pos, vel, n, SP, H, cx, cz, last: performance.now(), acc: 0 };
       const step = now => {
@@ -436,7 +437,7 @@
           const d = snow.acc, w = windNow || [0, 0]; snow.acc = 0;
           windDraw[0] += (w[0] - windDraw[0]) * Math.min(1, d * 1.5); windDraw[1] += (w[1] - windDraw[1]) * Math.min(1, d * 1.5);
           const [ux, uz] = (() => { const [a0, b0] = wx(0, 0), [a1, b1] = wx(windDraw[0], windDraw[1]); return [a1 - a0, b1 - b0]; })();
-          const vis = windNow ? 1 : 0; mat.opacity += (.7 * vis - mat.opacity) * Math.min(1, d * 2);
+          const vis = windNow ? 1 : 0; mat.opacity += (.8 * vis - mat.opacity) * Math.min(1, d * 2);
           for (let i = 0; i < snow.n; i++) {
             const j = i * 3; vel[i * 2] += d * 1.7;
             pos[j] += (ux * .55 + Math.sin(vel[i * 2]) * K * .25) * d; pos[j + 2] += (uz * .55 + Math.cos(vel[i * 2] * .8) * K * .25) * d; pos[j + 1] -= K * vel[i * 2 + 1] * d;
@@ -793,6 +794,7 @@
         for (const q of r.broke || []) { const g = pcs[q]; if (g) { pcs[q] = null; g.userData.shadow.visible = false; g.userData.gone = true; sinkAt(g, E.cellX(q), E.cellY(q), 0, 0, true); later(() => SND.fall(), 120); } }
         if ((r.broke || []).length) await new Promise(res => later(res, 650)); if (stopped || my !== tok) return; }
       await flips(r); if (stopped || my !== tok) return;
+      if (dbgFree) { G = Object.assign({}, G, { board: r.board }); syncAll(); busy = false; phase = 'place'; return; }   // (_debug.free: a picture's set-up, no game)
       if (tour) { G = { board: r.board, turn: p, n: G.n, left: G.left, hist: [] }; tourHl = []; targets = false; syncAll(); busy = false; phase = 'wait'; const f = tourDone; tourDone = null; if (f) f(r); else if (tour.onShot) tour.onShot(r); return; }
       if (online) G = stateOf(auth && auth !== 'local' ? bOf(auth.b) : r.board, n0 + 1);   // (theirs: the board as they wrote it)
       else { acts.push({ s: th.s, t: th.t, a: th.a, p: th.p }); G = E.replay(acts, rules, gseed); }
@@ -1144,7 +1146,7 @@
         cancelAnimationFrame(viewRaf); cancelAnimationFrame(fxRaf); flipBtn.remove(); viewBtn.remove(); if (T3.turn) T3.turn(null);
         Object.values(MAT).forEach(m => m.dispose()); own.forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); Object.values(AM).forEach(m => m.dispose()); Object.values(AG).forEach(g => g.dispose()); Object.values(TEX).forEach(t => t.dispose()); cancelAnimationFrame(arrRaf);
       },
-      _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
+      _debug: { board: () => board, G: () => G, phase: () => phase, online: () => online ? { me, applied, n: M.n, status: M.g && M.g.status, over } : null, acts: () => acts, play: th => { if (phase !== 'place') return false; play(th); return true; }, cell: (x, y) => { const [a, b] = wx(x, y); return T3.project ? T3.project(a, b, Y) : null; }, speed: k => { speedUp = k; }, rules: () => rules, ends2: () => ends2, free: on => { dbgFree = !!on; }, setBoard: a => { G.board = Int8Array.from(a); syncAll(); hud(); }, crack: a => { if (G.x) { G.x.crack = Uint8Array.from(a); iceMarks(G.x.crack, true); } }, splash: (x, y, big) => splash(x, y, big), burst: (x, y, l) => { const [a, b] = wx(x, y); frostBurst(a, b, l || 1, true); } },
     };
     // the rules course's hold on the board: set a position (new discs drop in), let the player flick, play a flick itself
     if (tour) api.tour = {

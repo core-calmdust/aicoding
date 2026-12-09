@@ -369,7 +369,7 @@
     },
     icereversi() {   // カーリングリバーシ (2026-12-09, more discs 2026-12-09 ユーザー「もっと石が並んでないとリバーシ感薄い」): a block of rink
       // ice with a 4×4 grid over the house (red centre, blue ring — painted under the ice), a reversi position of black and white
-      // discs across it, and one disc flicked in, in the air mid-flip, with chips of ice kicked up below it
+      // discs across it, and one disc flicked in, in the air mid-flip
       const top = M({ map: X.canvasTex('icir2', 512, 512, (g, W) => {
         const gr = g.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f4fafd'); gr.addColorStop(1, '#dcecf5'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
         // the house: the blue twelve-foot ring, white, the red four-foot, the white button (2026-12-09: clear colours, it is the icon's centre)
@@ -385,9 +385,9 @@
       // red centre and the blue ring show (2026-12-09 ユーザー「中央部分はカーリングの青と赤のリングが見えるような感じに」)
       [[0, 0, 'w'], [1, 0, 'b'], [2, 0, 'w'], [3, 0, 'b'], [0, 1, 'b'], [3, 1, 'b'], [0, 2, 'w'], [3, 2, 'w'], [0, 3, 'b'], [1, 3, 'w'], [2, 3, 'b'], [3, 3, 'b']]
         .forEach(([x, z, c]) => g.add(at(revDisc(.54, c), p(x), .5, p(z))));
-      // the flicked disc: big, bounding in over the board (as every icon's star piece, in the air), chips of ice kicked up below it
+      // the flicked disc: big, bounding in over the board (as every icon's star piece, in the air). (The chips of ice kicked up
+      // below it are gone, 2026-12-09 ユーザー「上の方の石に被っている白い点々は不要」)
       g.add(at(revDisc(1.15, 'w'), .55, 2.3, -1.05, .5, .2, .38));
-      const chip = C(0xe9f7ff, { roughness: .12 }); [[.85, .72, -.75, .12], [1.2, .8, -1.1, .09], [.3, .66, -1.2, .08], [1.4, .64, -.6, .07]].forEach(([x, y, z, r]) => { const m = mesh(new T.OctahedronGeometry(r, 0), chip); g.add(at(m, x, y, z, .5, .7, .2)); });
       return g;
     },
     shogi() {

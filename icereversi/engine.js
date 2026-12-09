@@ -362,8 +362,8 @@
     { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
     { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
     { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0, see: 0.15 },
-    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 0, k2: 0, see: 0.3 },
-    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, see: 0.4 },
+    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 2, k2: 1, topP: .25, see: 0.3 },
+    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, topP: .7, see: 0.4 },
     { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 3, see: 0.5 },
     { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 4, k2: 4, see: 0.6 },
     { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4, see: 0.7 },
@@ -424,7 +424,9 @@
     const scored = cands.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; });
     scored.sort((u, v) => v.v - u.v);
     let best = scored[0];
-    if (L.top) {
+    // (topP: the share of flicks on which the level checks its best few again — a person double-checks only sometimes; 2026-12-09
+    // the re-check made a cliff between Lv6 and Lv7, 54 → 83 % against Lv4: it now comes in by degrees from Lv6)
+    if (L.top && (L.topP == null || rnd() < L.topP)) {
       const pool = scored.slice(0, L.top);
       for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd), e.bl); e.v = v / (L.k + L.k2); }
       pool.sort((u, v) => v.v - u.v); best = pool[0];
