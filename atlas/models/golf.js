@@ -1448,6 +1448,7 @@
     if (!live) {
       const U = g.userData, b = ball(0), [tx, ty] = Eg.prep(h)._tee; const x = tx * .5 + h.cup[0] * .5, y = ty * .55 + h.cup[1] * .45, z = Eg.ground(h, x, y);
       const w = U.xz(x, y); b.position.set(w[0], U.wy(z > -1e8 ? z : 0), w[1]); b.scale.setScalar(U.K); g.add(b);
+      U.viewK = .78;   // (2026-12-09 ユーザー「3Dビューも盤が少し小さめ」: a loose cluster of tiles, longer than wide — its box is mostly air, so the showcase frames it closer: table3d.js boardR)
     }
     return g;
   };
