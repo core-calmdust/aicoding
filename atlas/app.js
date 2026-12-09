@@ -721,9 +721,7 @@
     art: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="40" ry="4.5" fill="#000" opacity=".16"/><rect x="18" y="16" width="84" height="70" rx="14" fill="#fff" stroke="#dccaa6" stroke-width="3"/><rect x="27" y="27" width="31" height="23" rx="6" fill="#2f86c8"/><rect x="62" y="27" width="31" height="23" rx="6" fill="#2f7a5a"/><rect x="27" y="54" width="31" height="23" rx="6" fill="#1f9d2f"/><rect x="62" y="54" width="31" height="23" rx="6" fill="#45b83f"/><circle cx="96" cy="18" r="14" fill="#1ea58a" stroke="#fff" stroke-width="3"/><path d="M96 9.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#fff"/></svg>') };
   const featName = k => FEAT[k] && FEAT[k].nm ? FEAT[k].nm() : t('tab.' + k);
   const featGo = k => { if (FEAT[k] && FEAT[k].open) FEAT[k].open(); else go(k); };
-  function renderHome() {
-    renderHero();
-    $('hUpd').textContent = t('upd.h'); $('hIcons').textContent = t('upd.games');
+  function renderUpdRow() {
     const ups = A_.news ? A_.news() : A_.UPDATES;
     $('updRow').innerHTML = ups.map(u => { const g = A_.GAMES.find(x => x.id === u[1]);
       if (!g) { const k = /^tab:(\w+)$/.exec(u[1]); if (!k || !FEAT[k[1]]) return '';   // a portal feature (tab:<page>): the card opens that tab
@@ -735,6 +733,14 @@
     updNav();
     document.querySelectorAll('#updRow [data-g]').forEach(b => { b.onclick = () => flyOpen(b.dataset.g, b.querySelector('img')); });
     document.querySelectorAll('#updRow [data-tab]').forEach(b => { b.onclick = () => featGo(b.dataset.tab); });
+  }
+  function renderHome() {
+    renderHero();
+    $('hUpd').textContent = t('upd.h'); $('hIcons').textContent = t('upd.games');
+    // (2026-12-10 perf) the recent-updates row is hidden on the home by home.css (#pg-home .updwrap — the news are in the ticker and the
+    // NEW sheet): it was built every time anyway (~40 cards, ~350 elements) and its ‹ › check laid the whole page out 0.3 s later.
+    // Built in the next frame, and only while its box is shown
+    inFrame('updRow', () => { const w = $('updRow').parentNode; if (w && getComputedStyle(w).display !== 'none') renderUpdRow(); else if ($('updRow').firstChild) $('updRow').textContent = ''; });
     renderFilter(); renderGrid(); renderRecent();
     renderProfile(); renderToday(); renderReco(); renderDQ(); renderWK(); renderSB();
   }
@@ -3241,7 +3247,7 @@
   function placeInto(root, big) {
     const rows = [...root.querySelectorAll('.plrow')].map(r => r.scrollLeft), top = root.scrollTop;
     root.innerHTML = placeHtml(big); bindPlace(root);
-    root.querySelectorAll('.plrow').forEach((r, i) => { if (rows[i]) r.scrollLeft = rows[i]; }); if (top) root.scrollTop = top;
+    root.querySelectorAll('.plrow').forEach((r, i) => { if (rows[i]) { r.scrollLeft = rows[i]; r._x0 = rows[i]; } }); if (top) root.scrollTop = top;   // (_x0: scrollGuide keeps it without reading it back)
     if (!rows.length) revealSel(root);
   }
   // opening a panel brings the chosen place (and board) into view: the rows used to open at their start (2026-11-09)
@@ -3476,9 +3482,11 @@
       hasRules: g => !isMu(g), shot: g => isMu(g) ? `../images/atlas/ex/${g.mu}.webp?v=3` : '', hasHist: g => !isMu(g),
       // the 3D rules tour on the table where the game has one; otherwise the 2D game opens straight on its own rules (shared/rulelink.js)
       onRules: id => rulesGo(id, true), onHistoria: id => Historia.open(id), art: g => isMu(g) ? muArt(g) : artImg(g), badge: g => isMu(g) ? MU_BADGE : A_.badges(g).slice(0, 1).map(badgeHtml).join(''),
-      pct: g => isMu(g) ? 0 : achPct(g), tags: A_.TAGS, cats: A_.CATS });
+      pct: g => isMu(g) ? 0 : achPct(g), tags: A_.TAGS, cats: A_.CATS,
+      // each part of the list as it goes in (gamelist.js puts the first screens in at once, the rest group by group after the first frame)
+      onChunk: el => el.querySelectorAll('[data-open]').forEach(a => { a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); };
+        const c = a.closest('.glc'); if (c) c.classList.toggle('fav', favOn(a.dataset.open)); }) });
     $('gNone2').hidden = !!list.length; $('gNone2').textContent = t('search.none');
-    $('allGames').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); });
     favMark();
   }
 
@@ -3503,8 +3511,10 @@
   const SG_SEL = '.plrow, .chips';
   function scrollGuide(row) {
     if (row._sg || row.closest('.hsc') || !row.parentNode) return; row._sg = 1;
-    // (moving a node resets its scroll: keep where the row was — a picker rebuilt on each choice restores its rows' scroll just before this runs)
-    const x0 = row.scrollLeft, w = document.createElement('div'); w.className = 'sgw'; row.parentNode.insertBefore(w, row); w.appendChild(row);
+    // (moving a node resets its scroll: keep where the row was — a picker rebuilt on each choice restores its rows' scroll just before this runs,
+    // and marks it in _x0. 2026-12-10 perf: not read back from the row — scrollLeft on a row just put in the page laid the whole page out
+    // mid-render, for every new row of chips; a new row is at 0)
+    const x0 = row._x0 || 0, w = document.createElement('div'); w.className = 'sgw'; row.parentNode.insertBefore(w, row); w.appendChild(row);
     if (x0) { row.scrollLeft = x0; requestAnimationFrame(() => { if (Math.abs(row.scrollLeft - x0) > 1) row.scrollLeft = x0; }); }
     const mk = (side, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sgn ' + side; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
       b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${side === 'l' ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
@@ -3768,7 +3778,7 @@
       return `<span class="mw${k === dKind ? ' on' : ''}"><i>${t('kind.' + k)}</i>${it ? `<span class="rar r${it.rar}">${ART.RAR[it.rar]}</span>` : ''}<b>${it ? esc(iname(it)) : '—'}</b></span>`; }).join('');
     el.innerHTML = `<span class="mav"><span class="bgfill" style="background:${ART.bgDataUri(W.av.bg)}"></span>${ART.avatar(W.av, 54, { clear: true })}</span>
       <span class="mtx"><b class="mnm">${esc(W.name || t('pf.player'))}</b>${worn}</span>`;
-    miniPos();
+    inFrame('miniPos', miniPos);   // (2026-12-10 perf: in the next frame — read here, mid-render, it laid the page out before the rest of きせかえ was in)
   }
   function miniPos() {
     const el = $('dmini'); if (!el) return;

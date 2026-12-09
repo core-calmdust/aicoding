@@ -12,7 +12,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
   document.write('<link rel="stylesheet" href="skin/loading.css?v=3"><script src="skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <style>html.bvboot body > :not(.bv):not(script):not(style){visibility:hidden!important}</style>
 <script src="../shared/safetop.js?v=3"></script>
-<script src="../shared/latinfs.js?v=1"></script>
+<script src="../shared/latinfs.js?v=2"></script>
 <script src="../shared/focusgate.js?v=6"></script>
 <script src="../shared/phonesnd.js?v=4"></script>
 <title>世界のボドゲ大百科 — World Board Game Atlas</title>
@@ -270,7 +270,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
 .mdg-row{color:#6a7088!important}.mdg-row b{color:#2b3044!important}.mdg-bar{background:#efe3c8!important}.mdg-bar i{background:#ff6b5b!important}</style>
 <script src="../shared/resign.js?v=3"></script><script src="../shared/modelgate.js?v=1"></script><script src="../shared/drawoffer.js?v=1"></script>
 <script src="../shared/tick.js?v=2"></script>
-<script src="gamelist.js?v=86"></script>
+<script src="gamelist.js?v=87"></script>
 <script>/* 博物館 (2026-12-01): museum.css / museum.js and the map (worldmap.css / .js), about 250 KB the home doesn't use — load in idle time
    after the page, or at once when the museum (or the stamp book's map) is wanted first: AtlasMuseumLoad() → Promise, AtlasMuseumLoad.ready
    once they have run ('atlas-museum'). A page opened straight on the museum (#museum, #map, #tree, #gallery …) loads them up front. */
@@ -301,7 +301,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=666"></script>
+<script src="app.js?v=667"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ
