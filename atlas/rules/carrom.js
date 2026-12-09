@@ -467,7 +467,7 @@
           if (drag && drag.kind === 'aim') {
             const tr = E.aimTrace(st, 0, sx, aimAng);
             dots(sx, BY, tr.gx, tr.gy, MAT.path); ring(tr.gx, tr.gy, GEO.ring, MAT.path);
-            if (tr.man >= 0) { const m = st.pcs[tr.man]; bar(m.x, m.y, m.x + tr.ox * 9, m.y + tr.oy * 9, .5, MAT.man); }
+            if (tr.man >= 0) { const m = st.pcs[tr.man]; AIM.arrow({ kind: 'hit', x: m.x + tr.ox * D.RM * 1.05, y: m.y + tr.oy * D.RM * 1.05, dx: tr.ox, dy: tr.oy, len: 9 - D.RM, p: .5, col: 0x3df59a, w: .17, hs: .4, speed: 1.6, shadow: false }); }   // (the struck man's way: the glowing arrow too, 2026-12-10 ユーザー)
             AIM.arrow({ x: sx + Math.cos(aimAng) * D.RS * 1.02, y: BY + Math.sin(aimAng) * D.RS * 1.02, dx: Math.cos(aimAng), dy: Math.sin(aimAng), len: 2 + aimPow * 18, p: aimPow });
           } else ring(sx, BY, GEO.ring, MAT.ring, 1.18, true);
         }

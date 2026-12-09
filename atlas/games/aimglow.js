@@ -8,7 +8,7 @@
    along it (faster with the strength), a faint shadow under it, and an open chevron of light for the head with a halo.
    Also the pull's elastic band with a glowing knob, and the soft ring where the path meets something (icereversi).
 
-   AtlasAimGlow(TH, o) → { arrow(a), band(b), ring(x, y, r, col), dispose() }
+   AtlasAimGlow(TH, o) → { arrow(a), head(h), band(b), ring(x, y, r, col), dispose() }
      o.group  the THREE.Group the meshes go into (the game's guides group: the game clears it as it always did)
      o.at(x, y) → [wx, wy, wz]  a point of the game's plane (its own units) in o.group's space, at the arrow's height
      o.u      (a number or a function) the game's units per curling cell (sizes below are in cells: a curling disc is 0.4 cells in radius) — the
@@ -17,7 +17,10 @@
      o.xray   drawn over everything (no depth test); o.dark: the opacity of a soft dark bed under the arrow (a bright, busy ground)
    arrow(a): a = { x, y (the tail, where the arrow leaves the piece), dx, dy (unit direction), len (tail → tip, game units),
      p (strength 0…1: the colour cool → hot, the width), col (a THREE.Color / hex: in place of the heat colour, e.g. a hint),
-     w, hs (optional widths in cells: the body, the head) }
+     w, hs (optional widths in cells: the body, the head), kind ('aim' / 'hit' / …: its own materials, so several show at
+     once — 2026-12-10 ユーザー「キャロムなどの当たった駒の向きを表現するバーも今回導入したものとデザイン性を合わせて」), speed,
+     shadow, chev (false: without) }
+   head(h): h = { x, y (the point), dx, dy, r (cells), col, kind } only the chevron head with its halo
    band(b): b = { x0, y0, x1, y1, p, col } the pull from where it started to the pointer, thinner as it stretches
    ===================================================================== */
 (function () {
@@ -45,14 +48,23 @@
   window.AtlasAimGlow = function (TH, o) {
     const U = () => (typeof o.u === 'function' ? o.u() : o.u) || 1;
     const T = texSet(TH), LZ = o.lift || 1, kick = o.kick || (() => {});
-    // the chevrons run on their own copy of the texture (its offset and repeat are this game's)
-    const chev = T.chev.clone(); chev.needsUpdate = true;
     const rib = (map, op) => new TH.MeshBasicMaterial({ map, color: 0xffffff, transparent: true, opacity: op, toneMapped: false, depthWrite: false });
-    const M = { glow: rib(T.rg, .8), core: rib(T.rc, 1), line: rib(T.rl, .9), chev: rib(chev, .75), halo: rib(T.glow, .7), band: rib(T.rb, .95),
-      shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }),
-      dark: new TH.MeshBasicMaterial({ map: T.rg, color: 0x001428, transparent: true, opacity: o.dark || 0, depthWrite: false }), darkH: new TH.MeshBasicMaterial({ map: T.chg, color: 0x001428, transparent: true, opacity: (o.dark || 0) * 1.2, depthWrite: false }),
-      hGlow: rib(T.chg, .95), hCore: rib(T.chc, 1), orbHalo: rib(T.orb, .55), knob: rib(T.orb, 1), ring: rib(T.sring, .9) };
-    if (o.xray) Object.values(M).forEach(m => { m.depthTest = false; });   // (drawn over what stands in front: golf's hills and trees)
+    const xr = m => { if (o.xray) m.depthTest = false; return m; };   // (drawn over what stands in front: golf's hills and trees)
+    // the arrow's materials, one set per kind of arrow (each its colour and its own copy of the running chevrons): 'aim' the
+    // flick, 'hit' where a piece that is struck goes (carrom's men, …), 'ball' (botao's ball) — so both show at once
+    const SETS = {};
+    function setOf(k) {
+      if (SETS[k]) return SETS[k];
+      const chev = T.chev.clone(); chev.needsUpdate = true;
+      const S = { chev, glow: rib(T.rg, .8), core: rib(T.rc, 1), line: rib(T.rl, .9), chevM: rib(chev, .75), halo: rib(T.glow, .7),
+        shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }),
+        dark: new TH.MeshBasicMaterial({ map: T.rg, color: 0x001428, transparent: true, opacity: o.dark || 0, depthWrite: false }), darkH: new TH.MeshBasicMaterial({ map: T.chg, color: 0x001428, transparent: true, opacity: (o.dark || 0) * 1.2, depthWrite: false }),
+        hGlow: rib(T.chg, .95), hCore: rib(T.chc, 1), speed: 1.2, mesh: null };
+      Object.values(S).forEach(m => { if (m && m.isMaterial) xr(m); });
+      return (SETS[k] = S);
+    }
+    const M = { band: rib(T.rb, .95), orbHalo: rib(T.orb, .55), knob: rib(T.orb, 1), ring: rib(T.sring, .9) };
+    Object.values(M).forEach(xr);
     const plane = new TH.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
     const WHITE = new TH.Color(0xffffff);
     const heat = p => new TH.Color().setHSL(.55 - .55 * Math.max(0, Math.min(1, p)), .95, .56);
@@ -70,27 +82,39 @@
       if (dx != null) { const b = o.at(x + dx, y + dy); m.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]); }
       m.renderOrder = ro || 7; o.group.add(m); return m;
     }
-    let raf = 0, chevM = null, speed = 1.2;
-    function tick() { raf = 0; if (!chevM || !chevM.parent) { chevM = null; return; } chev.offset.x = -((performance.now() / 1000) * speed) % 1; kick(60); raf = requestAnimationFrame(tick); }
+    let raf = 0;
+    function tick() { raf = 0; const t = performance.now() / 1000; let any = false;
+      Object.values(SETS).forEach(S => { if (!S.mesh || !S.mesh.parent) { S.mesh = null; return; } S.chev.offset.x = -(t * S.speed) % 1; any = true; });
+      if (!any) return; kick(60); raf = requestAnimationFrame(tick); }
     const colOf = (c, p) => c == null ? heat(p) : c.isColor ? c.clone() : new TH.Color(c);
+    // a.kind: the set ('aim' by default); a.shadow false: no shadow under it; a.chev false: no running chevrons
     function arrow(a) {
-      const u = U(), p = Math.max(0, Math.min(1, a.p || 0)), dx = a.dx, dy = a.dy, col = colOf(a.col, p);
+      const S = setOf(a.kind || 'aim'), u = U(), p = Math.max(0, Math.min(1, a.p || 0)), dx = a.dx, dy = a.dy, col = colOf(a.col, p);
       const hs = (a.hs != null ? a.hs : .42 + .14 * p) * u, w = (a.w != null ? a.w : .2 + .1 * p) * u;
       const sx0 = a.x, sy0 = a.y, hx = a.x + dx * a.len, hy = a.y + dy * a.len, ex = hx - dx * hs * .35, ey = hy - dy * hs * .35;
-      M.glow.color.copy(col); M.core.color.copy(col.clone().lerp(WHITE, .15)); M.chev.color.copy(col.clone().lerp(WHITE, .8)); M.halo.color.copy(col);
-      const sh = .055 * u; strip(sx0 + sh, sy0 + sh * 1.1, ex + sh, ey + sh * 1.1, w * .5, M.shadow, .03);
-      if (o.dark) strip(sx0, sy0, ex, ey, w * 2.6, M.dark, .034, 6);   // (a bright, busy ground: a soft dark bed under the light)
-      strip(sx0, sy0, ex, ey, w * 2.1, M.glow, .036);
-      strip(sx0, sy0, ex, ey, w * .62, M.core, .04); strip(sx0, sy0, ex, ey, w * .16, M.line, .041);
-      const cl = Math.hypot(ex - sx0, ey - sy0); chevM = null;
-      if (cl > .3 * u) { chev.repeat.set(Math.max(1, Math.round(cl / (.34 * u))), 1); chevM = strip(sx0, sy0, ex, ey, w * .62, M.chev, .043); }
-      M.hGlow.color.copy(col); M.hCore.color.copy(col.clone().lerp(WHITE, .55));
+      S.glow.color.copy(col); S.core.color.copy(col.clone().lerp(WHITE, .15)); S.chevM.color.copy(col.clone().lerp(WHITE, .8)); S.halo.color.copy(col);
+      const sh = .055 * u; if (a.shadow !== false) strip(sx0 + sh, sy0 + sh * 1.1, ex + sh, ey + sh * 1.1, w * .5, S.shadow, .03);
+      if (o.dark) strip(sx0, sy0, ex, ey, w * 2.6, S.dark, .034, 6);   // (a bright, busy ground: a soft dark bed under the light)
+      strip(sx0, sy0, ex, ey, w * 2.1, S.glow, .036);
+      strip(sx0, sy0, ex, ey, w * .62, S.core, .04); strip(sx0, sy0, ex, ey, w * .16, S.line, .041);
+      const cl = Math.hypot(ex - sx0, ey - sy0); S.mesh = null;
+      if (a.chev !== false && cl > .3 * u) { S.chev.repeat.set(Math.max(1, Math.round(cl / (.34 * u))), 1); S.mesh = strip(sx0, sy0, ex, ey, w * .62, S.chevM, .043); }
+      S.hGlow.color.copy(col); S.hCore.color.copy(col.clone().lerp(WHITE, .55));
       const hr = hs * 1.2, hcx = hx - dx * hr * .6, hcy = hy - dy * hr * .6;
-      spr(M.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
-      if (o.dark) spr(M.darkH, hcx, hcy, hr * 1.12, .037, 6, dx, dy);
-      spr(M.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(M.hCore, hcx, hcy, hr, .046, 9, dx, dy);
-      speed = 1.2 + 2.4 * p;
-      if (chevM && !raf) raf = requestAnimationFrame(tick);
+      spr(S.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
+      if (o.dark) spr(S.darkH, hcx, hcy, hr * 1.12, .037, 6, dx, dy);
+      spr(S.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(S.hCore, hcx, hcy, hr, .046, 9, dx, dy);
+      S.speed = a.speed != null ? a.speed : 1.2 + 2.4 * p;
+      if (S.mesh && !raf) raf = requestAnimationFrame(tick);
+      kick(120);
+    }
+    // only the head: an open chevron of light with its halo, its point at (x, y), r its size in cells (botao's ball when you
+    // are not aiming: where to send it)
+    function head(h) {
+      const S = setOf(h.kind || 'head'), u = U(), col = colOf(h.col, 0), hs = (h.r || .5) * u, hr = hs * 1.2, dx = h.dx, dy = h.dy;
+      S.halo.color.copy(col); S.hGlow.color.copy(col); S.hCore.color.copy(col.clone().lerp(WHITE, .55));
+      spr(S.halo, h.x - dx * hs * .45, h.y - dy * hs * .45, hs * .9, .038, 7);
+      spr(S.hGlow, h.x - dx * hr * .6, h.y - dy * hr * .6, hr, .044, 8, dx, dy); spr(S.hCore, h.x - dx * hr * .6, h.y - dy * hr * .6, hr, .046, 9, dx, dy);
       kick(120);
     }
     function band(b) {
@@ -101,7 +125,7 @@
       spr(M.orbHalo, b.x1, b.y1, .5 * u, .028); spr(M.knob, b.x1, b.y1, .26 * u, .034, 8); spr(M.knob, b.x0, b.y0, .13 * u, .033, 8);
     }
     function ring(x, y, r, col) { M.ring.color.set(col == null ? 0xffffff : col); return spr(M.ring, x, y, r, .016, 6); }
-    function dispose() { cancelAnimationFrame(raf); raf = 0; chevM = null; Object.values(M).forEach(m => m.dispose()); plane.dispose(); chev.dispose(); }
-    return { arrow, band, ring, heat, dispose };
+    function dispose() { cancelAnimationFrame(raf); raf = 0; Object.values(M).forEach(m => m.dispose()); Object.values(SETS).forEach(S => Object.values(S).forEach(m => { if (m && (m.isMaterial || m.isTexture)) m.dispose(); })); plane.dispose(); }
+    return { arrow, head, band, ring, heat, dispose };
   };
 })();
