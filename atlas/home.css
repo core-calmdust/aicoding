@@ -2619,7 +2619,7 @@ html.bv-on:not(#_) .msbtn,html.rec-on:not(#_) .msbtn,html[data-pg=museum]:not(#_
 .recp .card>h4{margin:0 0 8px}
 /* the filters */
 .recp .rdd{position:relative;display:inline-block;z-index:2}
-.recp .rdds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.recp .rdds .rdd:focus-within,.recp .rdds .rdd:has([aria-expanded="true"]){z-index:3}
+.recp .rdds{position:relative;z-index:5;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}   /* (above the cards after it: each slides in with a transform, its own stacking context — 2026-12-09 ユーザー「プルダウンが下に入ってる」) */.recp .rdds .rdd:focus-within,.recp .rdds .rdd:has([aria-expanded="true"]){z-index:3}
 .recp .rddb{display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 14px 0 16px;border-radius:99px;border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line);font-weight:900;font-size:14px;color:var(--ink);cursor:pointer}
 .recp .rddb i{font-style:normal;font-size:11px;color:var(--ink2)}
 .recp .rddl{position:absolute;top:calc(100% + 6px);inset-inline-start:0;min-width:180px;padding:6px;background:#fff;border:2px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line),0 16px 30px -12px rgba(80,40,0,.35);display:flex;flex-direction:column;gap:2px}
