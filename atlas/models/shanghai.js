@@ -347,8 +347,8 @@
   function mat(w, d) {
     const TT = T(), gr = new TT.Group();
     const leather = matMats.l || (matMats.l = X.M({ color: '#2c5a48', roughness: .92 })), gilt = matMats.g || (matMats.g = X.M({ color: '#c9a35a', metalness: .9, roughness: .35 }));
-    const e = new TT.Mesh(X.RB(w + .36, .1, d + .36, .05, 2), gilt); e.position.y = .05; e.receiveShadow = true; gr.add(e);
-    const s = new TT.Mesh(X.RB(w + .22, .12, d + .22, .05, 2), leather); s.position.y = .06; s.receiveShadow = true; gr.add(s);
+    const e = new TT.Mesh(X.RB(w + .36, .1, d + .36, .05, 2), gilt); e.position.y = .05; e.receiveShadow = e.castShadow = true; gr.add(e);
+    const s = new TT.Mesh(X.RB(w + .22, .12, d + .22, .05, 2), leather); s.position.y = .06; s.receiveShadow = s.castShadow = true; gr.add(s);   // (the mat casts: over 2D準拠's floor it floats, and its shadow holds the tiles')
     gr.userData.top = .12;
     return gr;
   }
