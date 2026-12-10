@@ -21,7 +21,7 @@ S: {
   roundName: '{w} {n}', wind0: 'Est', wind1: 'Sud', wind2: 'Ouest', wind3: 'Nord', handNo: 'Main {n} / {of}', windS0: 'E', windS1: 'S', windS2: 'O', windS3: 'N',
   flowersN: 'Fleurs {n}', dead: 'Ne peut gagner', ptsN: '{n} pts', lowShort: 'Moins de 8 ({n})', ankan: 'Kong caché', kakan: 'Compléter en kong', pass: 'Passer',
   coach: 'Coach', tenpai: 'Prêt : attentes et points (sur défausse)', lowWaitWarn: 'Les attentes en rouge n\'atteignent pas 8 points (vous ne pouvez pas gagner dessus).', shantenN: 'À {n} de prêt', recDiscard: 'Défausse conseillée', targets: 'Fan les plus proches', ptsUnit: ' pts', ready: 'Prêt', awayN: 'encore {n}',
-  total: 'Total', byTsumo: 'Pioche propre', byRob: 'En volant le kong de {from}', byRon: 'Sur la défausse de {from}', winTitle: '{who} gagne', payTsumo: 'Les trois autres paient {n} + 8 chacun.', payRon: 'Celui qui a défaussé paie {n} + 8 ; les deux autres paient 8 chacun.',
+  total: 'Total', byTsumo: 'Pioche propre', byRob: 'En volant le kong de {from}', fanSum: 'Fan {n}', dealIn: 'A défaussé', byRon: 'Sur la défausse de {from}', winTitle: '{who} gagne', payTsumo: 'Les trois autres paient {n} + 8 chacun.', payRon: 'Celui qui a défaussé paie {n} + 8 ; les deux autres paient 8 chacun.',
   exhaustNote: 'Le mur est épuisé. Aucun point ne change de main.', seeFinal: 'Résultat final', nextHand: 'Main suivante', rankN: '{n}e', finalTitle: 'Résultat final', tableP: 'Points de table {n}', toHome: 'Accueil', again: 'Rejouer',
   dexNote: 'Du plus haut au plus bas. Chaque main d\'exemple est calculée par le jeu pour vérifier qu\'elle a ce fan et atteint 8 points.',
   next: 'Suivant', tu_play: 'Jouer une partie',

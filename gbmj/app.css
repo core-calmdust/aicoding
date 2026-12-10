@@ -91,21 +91,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .seg{display:flex;gap:8px}.seg button{flex:1;white-space:nowrap;padding:10px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;font-weight:700}.seg button.on{background:var(--jade);border-color:var(--jade);color:#fff}
 .pl-btns button.pri{background:var(--lac)!important;color:#fff!important}
 /* 結果 */
-.modal.resm .mbox{width:min(760px,96vw);max-width:none}
-.res .how{margin:0 0 10px;font-size:17px;color:var(--ink2)}
-.rhand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:6px 0 12px}
-.rhand .gt{height:52px;border-radius:6px;box-shadow:0 3px 0 #1c5846}.rhand .gt.win{outline:3px solid var(--lac);outline-offset:1px}
-.rhand .gap{width:10px}.rhand .ml{display:inline-flex;gap:1px;margin-left:10px}.rhand .fl .gt{height:44px}
-.fans{width:100%;border-collapse:collapse;font-size:17px}
-.fans td{padding:7px 6px;border-bottom:1px dashed var(--line)}
-.fans .fn small{display:block;color:var(--ink2);font-size:13px}.fans .fx{color:var(--ink2);text-align:right;width:50px}.fans .fp{text-align:right;font-family:var(--ar);font-size:19px;width:70px}
-.fans tfoot td{font-weight:900;border:0;padding-top:10px}.fans tfoot .fp{font-size:24px;color:var(--lac2)}
-.pays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.pay{border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center}.pay span{display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pay b{font-family:var(--ar);font-size:22px}.pay small{display:block;color:var(--ink2)}
-.pay.up b{color:var(--jade)}.pay.dn b{color:var(--lac)}
 .final{display:flex;flex-direction:column;gap:8px}
-.fr{display:grid;grid-template-columns:44px 1fr auto auto;gap:12px;align-items:center;padding:10px 14px;border:2px solid var(--line);border-radius:16px;font-size:18px}
-.fr.me{border-color:var(--lac);background:#fff3f1}.fr .rk{font-family:var(--ar);font-size:26px;color:var(--lac2)}.fr em{font-style:normal;font-family:var(--ar);font-size:20px}.fr small{color:var(--ink2)}
 .rate{font-size:18px;text-align:center}
 /* 図鑑 */
 .modal.dexm .mbox{width:min(1040px,96vw);max-width:none;height:min(820px,calc(100vh - 32px));display:flex;flex-direction:column}
@@ -132,7 +118,6 @@ html.lp .hm-note{font-size:13px;margin-top:12px}
 html.lp .mbox{padding:14px 16px;max-height:calc(var(--H) - 16px)}html.lp .mbox h3{font-size:19px}
 html.lp .modal.ngm .mbox,html.lp .modal.dexm .mbox{height:calc(var(--H) - 16px)}
 html.lp .btn{min-width:110px;padding:8px 14px;font-size:15px}
-html.lp .fans{font-size:14px}html.lp .fans td{padding:4px 6px}html.lp .rhand .gt{height:38px}
 html.lp .tu-bub{font-size:14px;padding:10px 12px;width:min(380px,calc(var(--W) - 24px))}
 html.lp .shout{font-size:36px}
 /* ---------- チュートリアル（光の枠＋吹き出し） ---------- */
@@ -500,3 +485,157 @@ html.classic:not(.lp) .modal.gxm .gx-med b{font-size:23px}
 html:not(.lp) .gx-med .ic svg{width:23px;height:23px}
 #game .gb-coach.cmp.nt:not(.open) h4 .ckt{display:none}   /* （たたんだ1行に入らないときは見出しの語を外す — app.js layoutHud） */
 #game.gb-pre .hud{visibility:hidden}
+
+/* ================= 和了・流局の結果（2026-12-10 ユーザー「スコア表示などをリッチでスマートに」） =================
+   漆の帯の見出し → 臙脂の羅紗の上の和了形 → 番の札（点の高さで色分け）と合計のメダル → 4人の点の移動。
+   スマホ（横向き）は和了形の下を左右2列（番｜点の移動）、メダルは見出しの帯の右に。収まらなければ fitRes が fit1〜3 で詰める */
+#modal.resm .mbox{width:min(880px,96vw);max-width:none;padding:0;overflow:auto;container-type:inline-size;border-color:#e8d6ae}
+html.lp #modal.resm .mbox{width:min(880px,calc(var(--W) - 20px))}
+#modal .res{--th:54px;--md:168px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-areas:"rh rh" "hand hand" "fans medal" "rp rp" "btns btns";column-gap:20px;padding:0 26px 20px}
+#modal .res.draw{grid-template-columns:minmax(0,1fr);grid-template-areas:"rh" "rp" "btns"}
+#modal .res .gr-b{display:contents}
+/* 見出しの帯 */
+#modal .res .gr-h{grid-area:rh;position:relative;display:flex;align-items:center;gap:16px;margin:0 -26px 16px;padding:16px 26px;border-radius:23px 23px 0 0;color:#fff;overflow:hidden;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 12px),linear-gradient(100deg,#9a2536 0%,#741726 55%,#561019 100%);border-bottom:3px solid #e8ce8c;box-shadow:inset 0 -1px 0 #7a1726}
+#modal .res .gr-h::after{content:'';position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,140,.22),transparent 65%);pointer-events:none}
+#modal .res.draw .gr-h{background:repeating-linear-gradient(135deg,rgba(255,255,255,.03) 0 2px,transparent 2px 12px),linear-gradient(100deg,#4a5170,#363c58 60%,#2b3044);border-bottom-color:#c9cfe0;box-shadow:none}
+#modal .res .gr-t{min-width:0}
+#modal .res .gr-h h3{margin:0;color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:'Shippori Mincho B1',var(--af)!important;font-weight:800;font-size:28px;letter-spacing:.04em;line-height:1.2;text-shadow:0 2px 0 rgba(0,0,0,.25)!important}
+#modal .res .gr-h .how{display:inline-block;margin:6px 0 0;padding:2px 14px;border-radius:99px;font-size:15px;font-weight:700;color:#fbecc4;background:rgba(255,236,200,.12);border:1.5px solid rgba(232,206,140,.6)}
+#modal .res.draw .gr-h .how{color:#e7eaf5;border-color:rgba(220,226,245,.5);background:rgba(255,255,255,.08)}
+/* 顔（席の風つき・親は珊瑚色） */
+#modal .gr-f{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--c),0 3px 6px rgba(0,0,0,.25)}
+#modal .gr-f img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+#modal .gr-f em{position:absolute;right:-5px;bottom:-4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:900;color:#fff;background:#2b3044;box-shadow:0 0 0 2px #fff}
+#modal .gr-f.dealer em{background:var(--coral,#ff5d5d)}
+#modal .gr-h .gr-f{width:64px;height:64px;box-shadow:0 0 0 3px #f2d58a,0 0 0 6px rgba(242,213,138,.25),0 6px 14px rgba(0,0,0,.35);animation:rfIn .45s .05s cubic-bezier(.2,1.3,.4,1) both}
+#modal .gr-h .gr-f em{width:24px;height:24px;font-size:13px}
+@keyframes rfIn{from{transform:scale(.6);opacity:0}}
+/* 和了形（臙脂の羅紗の上。和了牌は浮かせて金の縁） */
+#modal .res .rhand{grid-area:hand;display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:0;margin:0 0 16px;padding:calc(var(--th)*.3) 16px calc(var(--th)*.42);border-radius:18px;overflow:hidden;
+  background:radial-gradient(130% 160% at 50% 0%,#8a2532 0%,#621522 55%,#4a0e18 100%);box-shadow:inset 0 2px 12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.06),0 2px 0 #fff}
+#modal .res .rhand .gr-hs,#modal .res .rhand .ml{display:inline-flex;gap:2px;flex:none}
+#modal .res .rhand .ml{margin-left:calc(var(--th)*.24)}
+#modal .res .rhand .gt{height:var(--th);width:auto;border-radius:calc(var(--th)*.11);box-shadow:0 calc(var(--th)*.07) 0 #2c7a58,0 calc(var(--th)*.07 + 1.5px) 0 #1a5440,0 calc(var(--th)*.16) calc(var(--th)*.2) rgba(0,0,0,.4);outline:0}
+#modal .res .rhand .gtb{aspect-ratio:3/4;height:var(--th)}
+#modal .res .rhand .fl{margin-left:calc(var(--th)*.4)}#modal .res .rhand .fl .gt{height:calc(var(--th)*.76)}
+#modal .res .rhand .gr-wn{position:relative;flex:none;display:inline-flex;margin-left:calc(var(--th)*.24)}
+#modal .res .rhand .gr-wn .gt{transform:translateY(calc(var(--th)*-.14));box-shadow:0 calc(var(--th)*.07) 0 #2c7a58,0 calc(var(--th)*.07 + 1.5px) 0 #1a5440,0 0 0 3px #f2cf73,0 0 calc(var(--th)*.35) calc(var(--th)*.06) rgba(255,205,90,.7);animation:wnIn .5s .2s cubic-bezier(.2,1.4,.4,1) both}
+#modal .res .rhand .gr-wn em{position:absolute;left:50%;bottom:calc(var(--th)*-.4);transform:translateX(-50%);font-style:normal;white-space:nowrap;font-size:max(11px,calc(var(--th)*.23));font-weight:900;line-height:1.35;padding:0 .6em;border-radius:99px;color:#5a1520;background:linear-gradient(180deg,#ffe7a6,#f0c45e);box-shadow:0 2px 0 #b98a2a}
+@keyframes wnIn{from{transform:translateY(calc(var(--th)*-.6)) scale(1.15);opacity:0}}
+/* 番の札 */
+#modal .res .fans{grid-area:fans;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-content:center;min-width:0}
+#modal .res .fans.many{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+#modal .res .gr-fan{--tc:#8d93a8;display:flex;align-items:center;gap:11px;min-width:0;padding:4px 14px 4px 4px;border-radius:99px;background:linear-gradient(90deg,#fff 40%,var(--cream));border:2px solid var(--line);box-shadow:0 2px 0 #eadbb8;animation:fanIn .36s calc(.25s + var(--i)*.07s) cubic-bezier(.2,.8,.2,1) both}
+#modal .res .gr-fan .fp{flex:none;min-width:2.5em;height:1.85em;padding:0 .45em;border-radius:99px;display:grid;place-items:center;font-family:var(--ar)!important;font-weight:700;font-size:17px;color:#fff;background:var(--tc);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+#modal .res .gr-fan .fn{flex:1;min-width:0;font-weight:800;font-size:17px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal .res .gr-fan .fn small{margin-left:.5em;font-weight:700;font-size:.74em;color:var(--ink2)}
+#modal .res .gr-fan .fx{flex:none;font-style:normal;font-family:var(--ar)!important;font-weight:600;font-size:14px;color:var(--ink2)}
+#modal .res .gr-fan.t1{--tc:#3c8fcf}#modal .res .gr-fan.t2{--tc:var(--jade)}#modal .res .gr-fan.t3{--tc:var(--lac)}#modal .res .gr-fan.tf{--tc:#c2577e}
+#modal .res .gr-fan.t4{--tc:linear-gradient(180deg,#f7d77a,#d39a2a);border-color:#ecd08a;background:linear-gradient(90deg,#fffaf0 40%,#fff0c8)}#modal .res .gr-fan.t4 .fp{color:#5a1520}
+@keyframes fanIn{from{opacity:0;transform:translateX(-16px)}}
+/* 合計のメダル */
+#modal .res .gr-medal{grid-area:medal;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#modal .res .gr-md{position:relative;width:var(--md);height:var(--md);flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
+  background:radial-gradient(circle at 34% 28%,#b13846 0%,#7c1828 62%,#5e1220 100%);box-shadow:inset 0 0 0 calc(var(--md)*.03) #ecd28e,inset 0 0 0 calc(var(--md)*.05) #6a1322,inset 0 calc(var(--md)*.06) calc(var(--md)*.12) rgba(255,255,255,.12),0 calc(var(--md)*.035) 0 #4a0d16,0 calc(var(--md)*.09) calc(var(--md)*.15) calc(var(--md)*-.04) rgba(0,0,0,.45);animation:mdIn .55s .12s cubic-bezier(.2,1.35,.4,1) both}
+#modal .res .gr-md small{position:relative;font-size:calc(var(--md)*.085);font-weight:900;letter-spacing:.12em;color:#ffe7b0!important}
+#modal .res .gr-md b{position:relative;font-family:var(--ar)!important;font-weight:700;font-size:calc(var(--md)*.38);line-height:1;letter-spacing:-.01em;text-shadow:0 3px 0 rgba(0,0,0,.25)!important;font-variant-numeric:tabular-nums}
+#modal .res .gr-md>span:not(.gr-spk){position:relative;font-size:calc(var(--md)*.09);font-weight:800;color:#f7e1a8}
+#modal .res .gr-md.done b{animation:mdPop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes mdIn{from{transform:scale(.4) rotate(-20deg);opacity:0}}
+@keyframes mdPop{40%{transform:scale(1.16)}}
+#modal .res.lv1 .gr-md{box-shadow:inset 0 0 0 calc(var(--md)*.03) #ecd28e,inset 0 0 0 calc(var(--md)*.05) #6a1322,0 calc(var(--md)*.035) 0 #4a0d16,0 0 calc(var(--md)*.16) rgba(255,196,90,.45)}
+#modal .res:is(.lv2,.lv3,.lv4) .gr-md{color:#5a1520;background:radial-gradient(circle at 34% 28%,#fff4c8 0%,#f3cd68 45%,#d49a2b 80%,#b77d18 100%);box-shadow:inset 0 0 0 calc(var(--md)*.03) #fff1c0,inset 0 0 0 calc(var(--md)*.05) #b7801c,0 calc(var(--md)*.035) 0 #8f5f10,0 0 calc(var(--md)*.22) rgba(255,190,60,.6)}
+#modal .res:is(.lv2,.lv3,.lv4) .gr-md :is(small,span){color:#7a1726!important}
+#modal .res:is(.lv2,.lv3,.lv4) .gr-md b{text-shadow:0 2px 0 rgba(255,255,255,.55)!important}
+#modal .res:is(.lv3,.lv4) .gr-md::before{content:'';position:absolute;inset:-22%;border-radius:50%;z-index:-1;background:repeating-conic-gradient(rgba(255,212,110,.55) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%);mask:radial-gradient(circle,#000 40%,transparent 70%);animation:mdRays 14s linear infinite}
+#modal .res.lv4 .gr-md{animation:mdIn .55s .12s cubic-bezier(.2,1.35,.4,1) both,mdGlow 1.8s 1s ease-in-out infinite}
+@keyframes mdRays{to{transform:rotate(360deg)}}
+@keyframes mdGlow{50%{filter:brightness(1.12) drop-shadow(0 0 10px rgba(255,200,80,.8))}}
+#modal .res .gr-spk{position:absolute;inset:0;pointer-events:none}
+#modal .res .gr-spk i{position:absolute;left:50%;top:50%;width:calc(var(--md)*.07);height:calc(var(--md)*.07);margin:calc(var(--md)*-.035);transform:rotate(var(--a)) translateX(calc(var(--md)*var(--r)/100*1)) rotate(45deg);background:radial-gradient(circle,#fff 0 20%,#ffd76a 45%,transparent 70%);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk 1.6s var(--d) ease-in-out infinite;opacity:0}
+@keyframes spk{30%{opacity:1}60%{opacity:0}}
+#modal .res .gr-brk{margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#modal .res .gr-brk span{font-size:13.5px;font-weight:700;color:var(--ink2);padding:2px 10px;border-radius:99px;background:var(--cream);border:1.5px solid var(--line);white-space:nowrap}
+/* 点の移動 */
+#modal .res .gr-p{grid-area:rp;margin-top:18px;padding-top:16px;border-top:2px dashed var(--line);min-width:0}
+#modal .res.draw .gr-p{margin-top:0;border-top:0;padding-top:4px}
+#modal .res .pays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#modal .res .pay{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"f n" "f b" "f s";column-gap:10px;align-items:center;min-width:0;padding:8px 12px 8px 9px;border:2px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 3px 0 #eadbb8;text-align:left;animation:payIn .4s calc(.55s + var(--i)*.06s) cubic-bezier(.2,.8,.2,1) both}
+#modal .res .pay #modal .gr-f{grid-area:f}
+#modal .res .pay .gr-pn{grid-area:n;font-size:13.5px;line-height:1.25;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .res .pay.mine .gr-pn{color:var(--ink);font-weight:800}
+#modal .res .pay b{grid-area:b;justify-self:start;font-family:var(--ar)!important;font-weight:700;font-size:25px;line-height:1.1;color:var(--ink2)}
+#modal .res .pay small{grid-area:s;justify-self:start;display:flex;align-items:center;gap:4px;font-family:var(--ar)!important;font-size:13px;line-height:1.2;color:var(--ink2)}
+#modal .res .pay small s{text-decoration:none;opacity:.65}#modal .res .pay small s::after{content:'→';margin-left:4px;opacity:.8}
+#modal .res .pay small span{font-weight:700;color:var(--ink)}
+#modal .res .pay.up b{color:var(--jade)}#modal .res .pay.dn b{color:var(--lac)}
+#modal .res .pay.wnr{border-color:#e6bd5c;background:linear-gradient(180deg,#fffbf0,#fff1cf);box-shadow:0 3px 0 #d8ae52,0 0 16px rgba(255,200,90,.35)}
+#modal .res .pay .gr-tg{position:absolute;top:-11px;right:10px;font-style:normal;font-size:12px;font-weight:900;line-height:1.5;padding:0 9px;border-radius:99px;color:#fff;background:#6a7088;box-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
+#modal .res .pay .gr-tg.win{background:linear-gradient(180deg,#f0c45e,#d39a2a);color:#5a1520}
+@keyframes payIn{from{opacity:0;transform:translateY(10px)}}
+#modal .res .gr-p .dim{margin:12px 0 0;text-align:center;font-size:13.5px;line-height:1.5}
+#modal .res .btns{grid-area:btns;justify-content:center;margin-top:16px}
+#modal .res .btns .btn{min-width:200px}
+@media (prefers-reduced-motion:reduce){#modal .res :is(.gr-fan,.pay,.gr-md,#modal .gr-f,.gr-wn .gt){animation:none!important}#modal .res .gr-spk{display:none}}
+/* 箱が細いとき（チュートリアルで左に寄せた・狭い画面）：1列に */
+@container (max-width:620px){
+  #modal .res{--md:120px;grid-template-columns:minmax(0,1fr);grid-template-areas:"rh" "hand" "medal" "fans" "rp" "btns";padding:0 16px 16px}
+  #modal .res .gr-h{margin:0 -16px 12px;padding:12px 16px;gap:12px}#modal .res .gr-h h3{font-size:22px}#modal .res .gr-h .gr-f{width:50px;height:50px}
+  #modal .res .gr-medal{flex-direction:row;margin-bottom:12px}
+  #modal .res .fans.many{grid-template-columns:minmax(0,1fr)}
+  #modal .res .pays{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* スマホ（横向きの配置）：メダルは見出しの帯の右、和了形の下は 番｜点の移動 の2列 */
+@container (min-width:621px){
+  html.lp #modal .res{--th:44px;--md:76px;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"rh rh" "hand hand" "fans rp" "btns rp";column-gap:16px;padding:0 18px 12px}
+  html.lp #modal .res.draw{grid-template-columns:minmax(0,1fr);grid-template-areas:"rh" "rp" "btns"}
+  html.lp #modal .res .gr-h{margin:0 -18px 10px;padding:9px 18px;gap:12px;padding-right:calc(var(--md) + 160px)}
+  html.lp #modal .res .gr-h h3{font-size:20px}html.lp #modal .res .gr-h .how{font-size:12.5px;margin-top:3px;padding:1px 10px}html.lp #modal .res .gr-h .gr-f{width:44px;height:44px}html.lp #modal .res .gr-h .gr-f em{width:19px;height:19px;font-size:11px}
+  html.lp #modal .res .gr-medal{position:absolute;top:6px;right:18px;flex-direction:row-reverse;gap:8px;z-index:1}
+  html.lp #modal .res .gr-md b{font-size:calc(var(--md)*.4)}html.lp #modal .res .gr-md small{font-size:10px;letter-spacing:.04em!important}html.lp #modal .res .gr-md>span:not(.gr-spk){font-size:10px}
+  html.lp #modal .res .gr-brk{flex-direction:column;align-items:flex-end;gap:3px}html.lp #modal .res .gr-brk span{font-size:11px;padding:0 8px;color:#fbecc4;background:rgba(255,236,200,.12);border-color:rgba(232,206,140,.5)}
+  html.lp #modal .res .rhand{margin-bottom:10px;border-radius:14px}
+  html.lp #modal .res .fans{gap:5px;align-content:start}
+  html.lp #modal .res .gr-fan{padding:2px 10px 2px 3px;gap:8px}html.lp #modal .res .gr-fan .fp{font-size:13.5px}html.lp #modal .res .gr-fan .fn{font-size:13.5px}html.lp #modal .res .gr-fan .fx{font-size:12px}
+  html.lp #modal .res .gr-p{margin:0;padding:0;border:0}
+  html.lp #modal .res .pays{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;padding-top:6px}
+  html.lp #modal .res .pay{padding:5px 8px 5px 6px;column-gap:7px;border-radius:14px}html.lp #modal .res .pay #modal .gr-f{width:32px;height:32px}html.lp #modal .res .pay #modal .gr-f em{width:15px;height:15px;font-size:9px;right:-4px;bottom:-3px}
+  html.lp #modal .res .pay .gr-pn{font-size:11px}html.lp #modal .res .pay b{font-size:18px}html.lp #modal .res .pay small{font-size:10.5px}html.lp #modal .res .pay .gr-tg{font-size:10px;top:-9px;padding:0 7px}
+  html.lp #modal .res .gr-p .dim{font-size:11px;margin-top:6px}
+  html.lp #modal .res .btns{margin-top:8px;align-self:end}html.lp #modal .res .btns .btn{min-width:220px}html.lp #modal .res.draw .btns{margin-top:12px}
+  html.lp #modal .res.draw .pays{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* 詰め（fitRes）：段階的に小さく */
+#modal .res.fit1{--th:44px}#modal .res.fit1 .gr-p .dim{display:none}#modal .res.fit1 .gr-fan{padding-top:2px;padding-bottom:2px}
+#modal .res.fit2{--th:38px}#modal .res.fit2 .fans:not(.many){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}#modal .res.fit2 .rhand{margin-bottom:8px}
+#modal .res.fit3{--th:32px}#modal .res.fit3 .fans{gap:3px}#modal .res.fit3 .gr-fan .fp{height:1.6em}#modal .res.fit3 .gr-h{padding-top:6px;padding-bottom:6px}
+html.lp #modal .res.fit2 .gr-h .how{display:none}
+[dir=rtl] #modal .res .rhand{justify-content:center}
+#modal .res .gr-md b,#modal .res .pay small{direction:ltr;unicode-bidi:isolate}
+html:not(.lp) #modal.resm.tu-side .mbox{max-width:calc(100vw - 460px)}
+html.lp #modal.resm.tu-side .mbox{max-width:calc(var(--W) - 370px)}
+/* 最終結果（和了の結果と同じ帯・顔。順位の札は金・銀・銅、点の棒は最下位〜1位の幅で） */
+#modal .res.fin{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
+#modal .res.fin>*{grid-area:auto}
+#modal .res.fin .gr-h{background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 12px),linear-gradient(100deg,#9a2536 0%,#741726 55%,#561019 100%)}
+#modal .res .final{display:flex;flex-direction:column;gap:9px}
+#modal .res .gr-fr{display:grid;grid-template-columns:44px auto minmax(0,1fr) minmax(60px,1.1fr) auto auto;gap:12px;align-items:center;padding:8px 16px 8px 10px;border:2px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 3px 0 #eadbb8;font-size:18px;animation:payIn .4s calc(.1s + var(--i)*.09s) cubic-bezier(.2,.8,.2,1) both}
+#modal .res .gr-fr.mine{border-color:#e6bd5c;background:linear-gradient(180deg,#fffbf0,#fff1cf);box-shadow:0 3px 0 #d8ae52}
+#modal .res .gr-rk{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--ar)!important;font-weight:700;font-size:22px;color:#fff;background:#9aa0b0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+#modal .res .r1 .gr-rk{background:linear-gradient(180deg,#f7d77a,#d39a2a);color:#5a1520}#modal .res .r2 .gr-rk{background:linear-gradient(180deg,#e9edf5,#aab3c5);color:#2b3044}#modal .res .r3 .gr-rk{background:linear-gradient(180deg,#f0c39a,#b9763f)}
+#modal .res .gr-fr .gr-f{width:42px;height:42px}
+#modal .res .gr-nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .res .gr-bar{height:10px;border-radius:99px;background:#f3ead6;overflow:hidden}#modal .res .gr-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c94a5a,var(--lac));animation:barIn .7s calc(.35s + var(--i)*.09s) cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+#modal .res .r1 .gr-bar i{background:linear-gradient(90deg,#f3cd68,#d39a2a)}
+@keyframes barIn{from{transform:scaleX(0)}}
+#modal .res .gr-fr em{font-style:normal;font-family:var(--ar)!important;font-weight:700;font-size:24px;min-width:3ch;text-align:right;direction:ltr;unicode-bidi:isolate}
+#modal .res .gr-fr small{font-size:13.5px;white-space:nowrap}
+#modal .res.fin .rate{margin:14px 0 0}
+#modal .res.fin .btns{gap:12px}
+html.lp #modal .res.fin{padding:0 18px 12px;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:none}
+html.lp #modal .res.fin .gr-h{margin:0 -18px 10px;padding:9px 18px}
+html.lp #modal .res .final{gap:6px}html.lp #modal .res .gr-fr{padding:4px 12px 4px 8px;gap:10px;font-size:15px;grid-template-columns:34px auto minmax(0,1fr) minmax(60px,1.2fr) auto auto}
+html.lp #modal .res .gr-rk{width:32px;height:32px;font-size:17px}html.lp #modal .res .gr-fr .gr-f{width:32px;height:32px}html.lp #modal .res .gr-fr em{font-size:19px}html.lp #modal .res .gr-fr small{font-size:11.5px}
+html.lp #modal .res.fin .btns{margin-top:10px}
+@container (max-width:520px){#modal .res .gr-fr{grid-template-columns:34px auto minmax(0,1fr) auto;row-gap:2px}#modal .res .gr-bar{display:none}}
