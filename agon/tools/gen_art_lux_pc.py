@@ -154,6 +154,9 @@ def set_steel(light, queen):
             alb = mix(alb, base(.1), ln * .8); h -= ln * .7
     cham = smooth(.9, .95, r)
     alb = mix(alb, base(.95), cham); rough = rough * (1 - cham) + .08 * cham
+    if light:   # (2026-12-10) a mirror of a dark room read as dark: the light side satin, half metal, so it stays pale in any light
+        alb = mix(alb, C('#f4f6f8'), .25)
+        metal = np.full(SH, .45); rough = .3 + rough * .4
     return alb, h, rough, metal
 
 
