@@ -1,0 +1,124 @@
+/* BITBOX core (format v2) — what every BITBOX game shares, so the whole cabinet line reads as one series.
+   claude/bitbox-spec.md §2 is the format: screens 320×240 (YOKO, 4:3) or 240×320 (TATE, 3:4); colours only from PAL
+   (one character per colour, used directly in sprite strings); the 8×8 arcade font below for everything drawn on the
+   screen; sprites outlined in '0'/'1'. Games draw into a low-res canvas; app.js scales it to the cabinet screen.
+   Input is latched: a press made between two 60 Hz steps is never lost, and the step that reads it runs within one frame. */
+(function () {
+'use strict';
+
+/* ---------------- palette ---------------- */
+const PAL = {
+  '0': '#000000', '1': '#1a1028', '2': '#2b2350', '3': '#3d3a7a', '4': '#5b5fb5', '5': '#8a91e0', '6': '#c3c8ff', '7': '#ffffff',
+  '8': '#9aa0b5', '9': '#5d6278',
+  a: '#ffe8d0', b: '#f5c6a0', c: '#e08a5a', d: '#a8532e', e: '#6b2e1b', f: '#3a1a12',
+  g: '#c8f070', h: '#6cc644', i: '#2f8a3a', j: '#164a2a', k: '#0b2418',
+  l: '#fff27a', m: '#ffd23f', n: '#f29b1d', o: '#d9561c', p: '#ff4d6d', q: '#c81e3a', r: '#7a0f2a',
+  s: '#ffb3c7', t: '#ff7aa8', u: '#b63a8c', v: '#6b2a7a', w: '#b07ae0',
+  x: '#7ee8ff', y: '#2ec4e6', z: '#1a7fa8', A: '#0e4a73', B: '#a6ffd8', C: '#45d6a0',
+  D: '#f9f6e8', E: '#d8d2b8', F: '#8f7a52', G: '#ffcf9e', H: '#4a2a6e', I: '#241640',
+};
+const RGB = {}; for (const k in PAL) { const h = PAL[k]; RGB[k] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+
+/* ---------------- 8×8 font (7×7 glyphs in an 8×8 cell) ---------------- */
+const G7 = {"A": "..###...##.##.##...####...###########...####...##", "B": "######.##...####...########.##...####...########.", "C": "..####..##..####.....##.....##......##..##..####.", "D": "#####..##..##.##...####...####...####..##.#####..", "E": "#########.....##.....######.##.....##.....#######", "F": "#########.....##.....######.##.....##.....##.....", "G": "..#####.##....##.....##..#####...##.##..##..#####", "H": "##...####...####...###########...####...####...##", "I": ".######...##.....##.....##.....##.....##...######", "J": "....###.....##.....##.....####...####...##.#####.", "K": "##...####..##.##.##..####...#####..##.###.##..###", "L": ".##.....##.....##.....##.....##.....##.....######", "M": "##...#####.###################.#.####...####...##", "N": "##...#####..######.###########.######..#####...##", "O": ".#####.##...####...####...####...####...##.#####.", "P": "######.##...####...####...########.##.....##.....", "Q": ".#####.##...####...####...####.######..##..####.#", "R": "######.##...####...####..########..##.###.##..###", "S": ".####..##..##.##......#####......####...##.#####.", "T": ".######...##.....##.....##.....##.....##.....##..", "U": "##...####...####...####...####...####...##.#####.", "V": "##...####...####...#####.###.#####...###.....#...", "W": "##...####...####.#.###################.#####...##", "X": "##...#####.###.#####...###...#####.###.#####...##", "Y": ".##..##.##..##.##..##..####....##.....##.....##..", "Z": "#######....###...###...###...###...###....#######", "0": "..###...#..##.##..#####.#.#####..##.##..#...###..", "1": "...##....###.....##.....##.....##.....##...######", "2": ".#####.##...##....###..####..####..###....#######", "3": ".######....##....##....####......####...##.#####.", "4": "...###...####..##.##.##..##.#######....##.....##.", "5": "######.##.....######......##.....####...##.#####.", "6": "..####..##....##.....######.##...####...##.#####.", "7": "#########...##....##....##....##.....##.....##...", "8": ".####..##...#.###..#..####..#..#####....##.#####.", "9": ".#####.##...####...##.######.....##....##..####..", "-": "......................#####......................", ".": "....................................##.....##....", ",": ".............................##.....##....##.....", "!": "...##.....##.....##.....##.....##............##..", "?": ".#####.##...##....###...###....##............##..", ":": ".........##.....##............##.....##..........", "'": "...##.....##....##...............................", "/": ".....##....##....##....##....##....##............", "x": ".......##...##.##.##...###...##.##.##...##.......", "♥": ".##.##.#####################.#####...###.....#...", "=": "..............#######.......#######..............", "+": ".........##.....##...######...##.....##..........", ">": ".##......##......##......##....##....##....##....", "<": "....##....##....##....##......##......##......##.", "_": "..........................................#######", "★": "...#.....###..#######.#####...###...##.##..#...#.", "(": "...##....##....##.....##.....##......##......##..", ")": ".##......##......##.....##.....##....##....##....", "#": ".##.##.#######.##.##..##.##.#######.##.##........", "©": ".#####.#.###.###.#..###.#..###.###.#.....#.#####.", "*": "........#.#.#...###..#######..###...#.#.#........", "↑": "...#.....###...#####....#......#......#..........", "↓": "...#......#......#....#####...###.....#..........", "→": "..........#.......##.#######....##....#..........", "←": "..........#....##....#######.##.......#.........."};
+const FONT = G7;
+
+/* ---------------- sprites ---------------- */
+// A sprite is rows of palette characters, '.' transparent. Canvases are cached per (sprite, flip, tint).
+const SPR = {}, SCACHE = new Map();
+function defSprites(map) { for (const k in map) { const rows = Array.isArray(map[k]) ? map[k] : map[k].trim().split(/\s+/); SPR[k] = { rows, w: rows[0].length, h: rows.length }; } }
+function sprCanvas(name, flip, tint) {
+  const key = name + '|' + (flip ? 1 : 0) + '|' + (tint || '');
+  let c = SCACHE.get(key); if (c) return c;
+  const s = SPR[name]; if (!s) throw new Error('no sprite ' + name);
+  c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+  const g = c.getContext('2d'), im = g.createImageData(s.w, s.h);
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    let ch = s.rows[y][flip ? s.w - 1 - x : x]; if (ch === '.' || ch == null) continue;
+    if (tint) ch = typeof tint === 'string' ? (ch === '0' || ch === '1' ? ch : tint) : (tint[ch] || ch);
+    const rgb = RGB[ch]; if (!rgb) continue; const o = (y * s.w + x) * 4;
+    im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); SCACHE.set(key, c); return c;
+}
+
+/* ---------------- drawing (into whichever 2D context is current) ---------------- */
+let g = null;
+const D = {
+  get g() { return g; },
+  use(ctx) { const o = g; g = ctx; if (g) g.imageSmoothingEnabled = false; return o; },
+  clear(c) { g.fillStyle = PAL[c || '0']; g.fillRect(0, 0, g.canvas.width, g.canvas.height); },
+  rect(x, y, w, h, c) { g.fillStyle = PAL[c] || c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+  frame(x, y, w, h, c) { D.rect(x, y, w, 1, c); D.rect(x, y + h - 1, w, 1, c); D.rect(x, y, 1, h, c); D.rect(x + w - 1, y, 1, h, c); },
+  px(x, y, c) { g.fillStyle = PAL[c] || c; g.fillRect(Math.round(x), Math.round(y), 1, 1); },
+  spr(name, x, y, o) {
+    o = o || {}; const c = sprCanvas(name, o.flip, o.tint);
+    if (o.a != null && o.a < 1) { g.globalAlpha = o.a; }
+    if (o.rot) { g.save(); g.translate(Math.round(x) + c.width / 2, Math.round(y) + c.height / 2); g.rotate(o.rot); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); }
+    else if (o.s && o.s !== 1) g.drawImage(c, Math.round(x), Math.round(y), c.width * o.s, c.height * o.s);
+    else g.drawImage(c, Math.round(x), Math.round(y));
+    g.globalAlpha = 1;
+  },
+  // text in the arcade font; o: { a: 'l'|'c'|'r', s: scale, sh: shadow colour or false }
+  text(str, x, y, c, o) {
+    o = o || {}; str = String(str).toUpperCase(); const s = o.s || 1, w = D.tw(str, s);
+    let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    if (o.sh !== false) D._t(str, x0 + s, Math.round(y) + s, o.sh || '0', s);
+    D._t(str, x0, Math.round(y), c || '7', s);
+    return w;
+  },
+  _t(str, x, y, c, s) {
+    g.fillStyle = PAL[c] || c;
+    for (const ch of str) {
+      const f = FONT[ch];
+      if (f) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (f[r * 7 + q] === '#') g.fillRect(x + q * s, y + r * s, s, s);
+      x += 8 * s;
+    }
+  },
+  tw(str, s) { return String(str).length * 8 * (s || 1) - (s || 1); },
+  num(n, d) { return String(Math.max(0, Math.floor(n))).padStart(d || 6, '0'); },
+};
+
+/* ---------------- input ---------------- */
+// actions: l r u d a (jump/confirm) b (fan/back) st (start/pause)
+const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
+  KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyJ: 'b', KeyC: 'b', ShiftLeft: 'b', Enter: 'st', Escape: 'st', KeyP: 'st' };
+const IN = {
+  held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
+  press: {}, rel: {}, last: 'key',
+  down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
+  up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
+  h(act) { return !!this.held[act]; },
+  p(act) { return !!this.press[act]; },
+  r(act) { return !!this.rel[act]; },
+  endStep() { this.press = {}; this.rel = {}; },
+  clear() { for (const k in this.held) this.held[k] = 0; this.press = {}; this.rel = {}; },
+};
+addEventListener('keydown', e => {
+  const a = KEYMAP[e.code]; if (!a) return;
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.down(a, 1);
+});
+addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) { e.preventDefault(); IN.up(a, 1); } });
+addEventListener('blur', () => IN.clear());
+let padPrev = {};
+function pollPad() {
+  const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
+  for (const q of ps) if (q && q.connected) { p = q; break; }
+  if (!p) return;
+  const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
+  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(3), b: b(1) || b(2) || b(5) || b(7), st: b(9) || b(8) };
+  for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
+  padPrev = now;
+}
+
+/* ---------------- randomness (seeded, so a saved game resumes exactly) ---------------- */
+function rng(S) { S.seed = (Math.imul(S.seed ^ (S.seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0; let t = S.seed; t = Math.imul(t ^ (t >>> 12), 0x297a2d39); t ^= t >>> 15; return (t >>> 0) / 4294967296; }
+
+/* ---------------- records ---------------- */
+const STORE = 'bitbox-v2';
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function save(o) { try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
+
+window.BB = { PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, sprCanvas, pollPad, rng, load, save, GAMES: [], add(g) { this.GAMES.push(g); } };
+})();
