@@ -234,7 +234,24 @@ function Board(el, P, o) {
 /* ---------- puzzle sources ---------- */
 let DAILY = null, STAGES = null;
 const getJSON = (u, k) => fetch(u + '?v=6').then(r => r.json());
+/* 今日の問題の変わり種 (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」):
+   shared/dailyvar.js picks the days ふつう / むずかしい take a 変わり種 and which (each rule once per turn, some days stay ordinary;
+   かんたん never); the puzzle is the j-th of that rule's pool in daily-var.json (tools/mathcross-daily-var.js: the 変わり種 makers on
+   that tier's daily boards, kept to its difficulty band). 時間制限 is a play mode and stays out; 同じ答え only in ふつう. New rules join
+   with a new plan entry from a later day, so past days keep theirs. */
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['muldiv', 'palette', 'sameans', 'opblank', 'prime', 'big3', 'holes'], h: ['muldiv', 'palette', 'opblank', 'prime', 'big3', 'holes'] }];
+let DVAR = null;
+const dvRule = (ds, lv) => { if (lv === 'e' || !window.DailyVar) return null; const v = DailyVar.pick('mathcross', ds, lv, DVAR_PLAN); return v && V.BY[v.r] ? v : null; };
+// the level button's second line: the rule's name in its colour on a 変わり種 day, else the level's usual line
+const lvSub = (ds, lv) => { const v = dvRule(ds, lv); return v ? `<small class="dvs" style="--cc:${V.BY[v.r].color}">${esc(t('vn.' + v.r))}</small>` : `<small>${esc(t('lvs.' + lv))}</small>`; };
+async function dailyVar(ds, lv) {
+  const v = dvRule(ds, lv); if (!v) return null;
+  try { DVAR = DVAR || await fetch('daily-var.json?v=' + (window.MX_DVAR_V || 1)).then(r => r.json()); } catch (e) { return null; }
+  const a = DVAR[lv] && DVAR[lv][v.r]; if (!a || !a.length) return null;
+  const P = V.decode(a[v.j % a.length], v.r); P.dvar = v.r; return P;
+}
 async function dailyPuzzle(ds, lv) {
+  const dv = await dailyVar(ds, lv); if (dv) return dv;
   try { DAILY = DAILY || await getJSON('daily.json'); const k = Math.round((Date.parse(ds + 'T00:00:00Z') - Date.parse(DAILY.from + 'T00:00:00Z')) / 864e5); if (k >= 0 && k < DAILY.days.length) return E.decode(DAILY.days[k][['e', 'm', 'h'].indexOf(lv)]); } catch (e) {}
   // beyond the file: the same recipe as tools/mathcross-build.js
   const [diff, shapes] = PL.DAILY[lv];
@@ -402,7 +419,7 @@ function renderHome() {
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
     <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('todayRank'))}" title="${esc(t('todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('ranking'))}</span></button></div>
     <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
-    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<div class="lvw">${r && window.ShareCard ? `<button type="button" class="dshr" data-d="${ds}" data-lv="${lv}" aria-label="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}"><i>${SHARE_SVG}</i></button>` : ''}<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button></div>`; }).join('')}</div>
+    <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<div class="lvw">${r && window.ShareCard ? `<button type="button" class="dshr" data-d="${ds}" data-lv="${lv}" aria-label="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}"><i>${SHARE_SVG}</i></button>` : ''}<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b>${r ? `<small>${esc(fmtT(r.t))}</small>` : lvSub(ds, lv)}${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button></div>`; }).join('')}</div>
     <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
     <p class="note dnote">${esc(t('dailyNote'))}</p>`;
   loadBoards(ds);
@@ -495,7 +512,8 @@ function boardRow(ds, lv) {
   const P = dayBoard[ds + lv], r = (S.dl[ds] || {})[lv];
   if (!P) return `<div class="brow ${lv}"><span class="bth"></span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>…</small></span></div>`;
   const ops = [...new Set(P.ops.flat())].sort().map(o => OPS[o] || o).join(' ');
-  return `<button type="button" class="brow ${lv}${r ? ' done' : ''}" data-lv="${lv}"><span class="bth">${shapeSvg(P.shape, 40)}</span><span class="bt"><b>${esc(t('lv.' + lv))}</b><small>${esc(t('blanksN', { n: P.meta.blanks }))} · ${esc(ops)}${P.meta.pairs ? ' · ' + esc(t('pairTag')) : ''}</small></span>${r ? `<em>✓ ${esc(fmtT(r.t))}</em>` : ''}</button>`;
+  const dv = P.dvar && V.BY[P.dvar];
+  return `<button type="button" class="brow ${lv}${r ? ' done' : ''}${dv ? ' dvar' : ''}" data-lv="${lv}"${dv ? ` style="--cc:${dv.color}"` : ''}><span class="bth">${shapeSvg(P.shape, 40)}${dv ? `<i class="vbg">${esc(VBADGE[P.dvar])}</i>` : ''}</span><span class="bt"><b>${esc(t('lv.' + lv))}${dv ? `<span class="dvn">${esc(t('vn.' + P.dvar))}</span>` : ''}</b><small>${esc(t('blanksN', { n: P.meta.blanks }))} · ${esc(ops)}${P.meta.pairs ? ' · ' + esc(t('pairTag')) : ''}</small></span>${r ? `<em>✓ ${esc(fmtT(r.t))}</em>` : ''}</button>`;
 }
 async function loadBoards(ds) {
   for (const lv of ['e', 'm', 'h']) if (!dayBoard[ds + lv]) { try { dayBoard[ds + lv] = await dailyPuzzle(ds, lv); } catch (e) { return; } }
@@ -536,7 +554,7 @@ function renderCal() {
 }
 function pickDay(ds) {
   const r = S.dl[ds] || {};
-  dialog(`<div class="dh"><h3>${esc(dateLabel(ds))}</h3></div><div class="db"><div class="lvrow">${['e', 'm', 'h'].map(lv => `<button class="lv ${lv}${r[lv] ? ' done' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r[lv])}<b>${esc(t('lv.' + lv))}</b><small>${r[lv] ? esc(fmtT(r[lv].t)) : esc(t('lvs.' + lv))}</small></button>`).join('')}</div>${ds !== today() ? `<p class="note">${esc(t('pastNote'))}</p>` : ''}</div><div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`);
+  dialog(`<div class="dh"><h3>${esc(dateLabel(ds))}</h3></div><div class="db"><div class="lvrow">${['e', 'm', 'h'].map(lv => `<button class="lv ${lv}${r[lv] ? ' done' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r[lv])}<b>${esc(t('lv.' + lv))}</b>${r[lv] ? `<small>${esc(fmtT(r[lv].t))}</small>` : lvSub(ds, lv)}</button>`).join('')}</div>${ds !== today() ? `<p class="note">${esc(t('pastNote'))}</p>` : ''}</div><div class="df"><button class="btn" type="button" data-x>${esc(t('close'))}</button></div>`);
   document.querySelectorAll('#dlg .lv').forEach(b => b.onclick = () => { closeDlg(); startDaily(ds, b.dataset.lv); });
 }
 
@@ -836,7 +854,11 @@ addEventListener('popstate', e => {   // after the dialogs' own (which stop the 
   if (!$('#play').hidden) { showView('home', true); return; }
   if (!s.mcTab && homeTab !== 'daily') goTab('daily');
 });
-async function startDaily(ds, lv) { const P = await dailyPuzzle(ds, lv); play({ key: `d:${ds}:${lv}`, mode: 'daily', ds, lv, P, title: t('daily') + ' · ' + t('lv.' + lv), sub: dateLabel(ds) }); }
+async function startDaily(ds, lv) {
+  const P = await dailyPuzzle(ds, lv), go = () => play({ key: `d:${ds}:${lv}`, mode: 'daily', ds, lv, P, title: t('daily') + ' · ' + t('lv.' + lv), sub: dateLabel(ds) + (P.dvar ? ' · ' + t('vn.' + P.dvar) : '') });
+  if (P.dvar && !(S.vseen || {})[P.dvar]) return varRule(P.dvar, go);   // a 変わり種 seen for the first time: its rule first
+  go();
+}
 async function startStage(c, i) { if (!stOpen(c, i)) return; let P = await stagePuzzle(c, i);
   // stages v2 (2026-12-02): a stage left half-solved before its puzzle was replaced is finished on the old puzzle (kept in the save)
   { const sv = S.cur[`s:${c}:${i}`]; if (sv && sv.P && sv.P !== E.encode(P)) { try { const O = E.decode(sv.P); if (O.ans.length === sv.cur.length) P = O; } catch (e) {} } } const ch = PL.CHAPTERS[c]; play({ key: `s:${c}:${i}`, mode: 'stage', c, i, P, title: t('stageN', { c: c + 1, n: i + 1 }), sub: t('ch.' + ch.id) + ' · ' + t('target', { t: fmtT(parTime(P)) }) }); }

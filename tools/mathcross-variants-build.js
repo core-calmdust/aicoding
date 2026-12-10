@@ -52,12 +52,12 @@ function carve(P, R, can, unique) {
 const uniqRule = P => { const c = V.count(P); return c.finite && c.n === 1; };
 
 const GEN = {
-  muldiv: (s, R) => { const p = E.generate({ diff: 'muldiv', shape: pick(R, MID), seed: s }); return p && p.meta.ok ? p : null; },
-  big3: (s, R) => { const p = E.generate({ diff: 'big3', shape: pick(R, MID), seed: s }); if (!p || !p.meta.ok) return null; return p.ans.filter(x => x >= 100).length / p.ans.length >= .5 ? p : null; },
-  holes: (s, R) => { const sh = SH.holey(R, 7, 9 + Math.floor(R() * 3), 2); if (!sh) return null; const p = E.generate({ diff: 'normal', shape: sh, seed: s, rounds: 10 }); return p && p.meta.ok ? p : null; },
-  timed: (s, R) => { const p = E.generate({ diff: 'normal', shape: pick(R, BIG), seed: s }); if (!p || !p.meta.ok) return null; p.limit = parTimeS(p) * 1000; return p; },
-  palette: (s, R) => {
-    const p = E.generate({ diff: 'normal', shape: pick(R, MID), seed: s }); if (!p || !p.meta.ok) return null;
+  muldiv: (s, R, SS) => { const p = E.generate({ diff: 'muldiv', shape: pick(R, SS || MID), seed: s }); return p && p.meta.ok ? p : null; },
+  big3: (s, R, SS) => { const p = E.generate({ diff: 'big3', shape: pick(R, SS || MID), seed: s }); if (!p || !p.meta.ok) return null; return p.ans.filter(x => x >= 100).length / p.ans.length >= .5 ? p : null; },
+  holes: (s, R, SS, dif) => { const sh = SS ? SS(R) : SH.holey(R, 7, 9 + Math.floor(R() * 3), 2); if (!sh) return null; const p = E.generate({ diff: dif || 'normal', shape: sh, seed: s, rounds: 10 }); return p && p.meta.ok ? p : null; },
+  timed: (s, R, SS) => { const p = E.generate({ diff: 'normal', shape: pick(R, SS || BIG), seed: s }); if (!p || !p.meta.ok) return null; p.limit = parTimeS(p) * 1000; return p; },
+  palette: (s, R, SS, dif) => {
+    const p = E.generate({ diff: dif || 'normal', shape: pick(R, SS || MID), seed: s }); if (!p || !p.meta.ok) return null;
     p.rule = 'palette'; refresh(p); const b0 = p.meta.blanks;
     // carve while unique with the tiles, but keep a way in: the sums alone still fill at least a third of the blanks (no pure search)
     const way = P => { const ch = E.chain(E.model(P), P.ops, P.given, {}); return ch.steps.length >= Math.max(2, Math.ceil(P.meta.blanks / 3)); };
@@ -65,8 +65,8 @@ const GEN = {
     const ch = E.chain(E.model(p), p.ops, p.given, {});
     return p.meta.blanks >= b0 + 2 && !ch.solved ? p : null;   // the tiles must matter
   },
-  prime: (s, R) => {
-    const shape = pick(R, MID), B = E.build(shape), ops = B.eqs.map(() => [pick(R, ['+', '+', '-', '-', '*'])]);
+  prime: (s, R, SS) => {
+    const shape = pick(R, SS || MID), B = E.build(shape), ops = B.eqs.map(() => [pick(R, ['+', '+', '-', '-', '*'])]);
     const S = new Set(B.nodes.map((_, v) => v).filter(() => R() < .65));
     const fac = new Set(); B.eqs.forEach((e, k) => { if (ops[k][0] === '*') { fac.add(e.nodes[0]); fac.add(e.nodes[1]); } });
     const ans = makeAns(B, ops, R, v => S.has(v) ? PRIMES.filter(x => !fac.has(v) || x <= 13) : fac.has(v) ? [2, 3, 4, 5, 6, 7, 8, 9] : Array.from({ length: 58 }, (_, i) => i + 2), null, 99);
@@ -81,8 +81,8 @@ const GEN = {
     const ch = E.chain(E.model(p), p.ops, p.given, {}); if (ch.solved) return null;   // the rule must be needed
     return p.meta.blanks >= 3 ? p : null;
   },
-  sameans: (s, R) => {
-    const shape = pick(R, SAME), B = E.build(shape), N = pick(R, [12, 18, 20, 24, 30, 36, 40, 16, 28, 42, 48]);
+  sameans: (s, R, SS) => {
+    const shape = pick(R, SS || SAME), B = E.build(shape), N = pick(R, [12, 18, 20, 24, 30, 36, 40, 16, 28, 42, 48]);
     const ops = B.eqs.map(() => [pick(R, ['+', '+', '-', '-', '*', '/'])]);
     const res = new Set(B.eqs.map(e => e.nodes[2]));
     const role = v => B.eqOf[v].map(k => [ops[k][0], B.eqs[k].nodes.indexOf(v)]);
@@ -96,8 +96,8 @@ const GEN = {
     const ch = E.chain(E.model(p), p.ops, p.given, {}); if (ch.solved) return null;
     return p;
   },
-  opblank: (s, R) => {
-    const p = E.generate({ diff: 'normal', shape: pick(R, MID), seed: s }); if (!p || !p.meta.ok) return null;
+  opblank: (s, R, SS, dif) => {
+    const p = E.generate({ diff: dif || 'normal', shape: pick(R, SS || MID), seed: s }); if (!p || !p.meta.ok) return null;
     p.rule = 'opblank'; refresh(p);
     const all = []; p.ops.forEach((o, k) => o.forEach((_, t) => all.push([k, t])));
     const want = 2 + Math.floor(R() * 2), pos = E.shuffle(R, all).slice(0, want); p.opb = pos;
@@ -140,6 +140,8 @@ function order(ms) {
   return out;
 }
 
+// tools/mathcross-daily-var.js (今日の問題の変わり種) makes its puzzles with the same makers: GEN[id](seed, rng, shapes?)
+if (require.main !== module) { module.exports = { GEN, item, score, refresh, MID, BIG, SAME, SAMEOK, SH }; return; }
 fs.mkdirSync(OUT, { recursive: true });
 const index = (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8')); } catch (e) { return {}; } })();
 const t0 = Date.now();
