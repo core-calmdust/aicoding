@@ -330,7 +330,7 @@
     }, 1);
   }
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
-  const glassM = (k, c, ei) => mat(k, () => { const m = new (T().MeshStandardMaterial)({ color: lin(c), emissive: lin(c), emissiveIntensity: ei == null ? .3 : ei, roughness: .12, flatShading: true, transparent: true, opacity: .5, depthWrite: false }); m.userData.glass = 1; return m; });   // a crystal you see through (fuse() keeps it glass)
+  const glassM = (k, c, ei) => mat(k, () => { const m = new (T().MeshStandardMaterial)({ color: lin(c), emissive: lin(c), emissiveIntensity: ei == null ? .18 : ei, roughness: .12, flatShading: true, transparent: true, opacity: .26, depthWrite: false }); m.userData.glass = 1; return m; });   // a crystal you see through (fuse() keeps it glass)
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L' || code === 'U' || code === 'j', metal = th === 'factory' && 'MKPCH'.includes(code);
     const grass = isGrass(th, code);
@@ -364,7 +364,7 @@
   /* (2026-12-10 ユーザー：クリスタルケイブのクリスタルを半透明に) glass: a see-through surface whose faces grow solid and bright towards their
      edges (where the eye meets them at a slant), as cut crystal does — the floor shows through the middle of each face, the facets still
      read. A material made from one marked userData.glass carries it; batchProps() draws such a kind twice, the far faces first. */
-  const GLASS = '{ float gF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); diffuseColor.a = mix(diffuseColor.a, 1.0, gF * .7); outgoingLight += vColor.rgb * gF * .55; }\n';
+  const GLASS = '{ float gF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); diffuseColor.a = mix(diffuseColor.a, 1.0, gF * .5); outgoingLight += vColor.rgb * gF * .5; }\n';
   const glassy = f => f.replace('#include <opaque_fragment>', GLASS + '#include <opaque_fragment>').replace('#include <output_fragment>', GLASS + '#include <output_fragment>');
   function fuseMat(m0, em, tr) {   // one material per kind of surface: the colour comes per vertex; a glow (em > 0) is the vertex colour again, times em
     const TT = T(), gl = !!(tr && m0.userData.glass), key = [m0.roughness < .45 ? 's' : 'm', m0.metalness.toFixed(1), m0.flatShading ? 1 : 0, m0.side, em.toFixed(1), tr ? m0.opacity.toFixed(2) + (m0.depthWrite ? 'w' : '') + (gl ? 'g' : '') : ''].join('|'); if (FUSEM[key]) return FUSEM[key];
@@ -404,7 +404,7 @@
     const TT = T(); if (!root || !root.isObject3D || root.isMesh || root.userData.nofuse) return root;
     root.updateMatrixWorld(true); const inv = new TT.Matrix4().copy(root.matrixWorld).invert(), B = {}, m4 = new TT.Matrix4(), n4 = new TT.Matrix4(), v = new TT.Vector3(), lum = c => c.r * .3 + c.g * .59 + c.b * .11;
     const emOf = m => m.emissive && m.emissiveIntensity > 0 && lum(m.emissive) > .001 ? Math.min(3, m.emissiveIntensity * lum(m.emissive) / Math.max(.05, lum(m.color))) : 0;
-    const plain = o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return false; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return false; if (m.map || m.alphaMap || m.bumpMap || m.normalMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.envMap || m.alphaTest || m.onBeforeCompile !== TT.Material.prototype.onBeforeCompile || m.wireframe) return false; if (m.transparent && m.opacity < .5) return false; if (o.children.length || o.renderOrder) return false; for (let p = o; p && p !== root; p = p.parent) { if (p.name) return false; for (const k in p.userData) return false; } const ge = o.geometry; return !!(ge && ge.attributes.position && ge.attributes.normal && !ge.morphAttributes.position); };
+    const plain = o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return false; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return false; if (m.map || m.alphaMap || m.bumpMap || m.normalMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.envMap || m.alphaTest || m.onBeforeCompile !== TT.Material.prototype.onBeforeCompile || m.wireframe) return false; if (m.transparent && m.opacity < .5 && !m.userData.glass) return false; if (o.children.length || o.renderOrder) return false; for (let p = o; p && p !== root; p = p.parent) { if (p.name) return false; for (const k in p.userData) return false; } const ge = o.geometry; return !!(ge && ge.attributes.position && ge.attributes.normal && !ge.morphAttributes.position); };
     const L = []; root.traverse(o => { if (plain(o)) L.push(o); }); if (!L.length) return root;
     const tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     for (const o of L) { const m = o.material, em = emOf(m), key = [m.roughness < .45 ? 's' : 'm', m.metalness.toFixed(1), m.flatShading ? 1 : 0, m.side, em.toFixed(1), m.transparent ? m.opacity.toFixed(2) + (m.depthWrite ? 'w' : '') + (m.userData.glass ? 'g' : '') : '', o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join('|'); (B[key] || (B[key] = { em, tr: m.transparent, L: [] })).L.push(o); }
@@ -550,7 +550,7 @@
         b.rotation.y = -Math.atan2(d[1], d[0]); put(b, t.x, t.y, z0 + .05);
       }
       if (t.s.boost) {   // a boost crystal: a few low shards standing at its rim, glowing (the middle is left clear for the ball)
-        const b = new TT.Group(), cm = glassM('gcrboostg', '#a482ff', .8); for (let k = 0; k < 6; k++) { const a = k * 1.0472 + .5236, sp = new TT.Mesh(G1('crshard', () => new TT.ConeGeometry(.5, 1.6, 5).translate(0, .8, 0)), cm); sp.position.set(Math.cos(a) * Eg.FLAT * .46, 0, Math.sin(a) * Eg.FLAT * .46); sp.rotation.set(Math.sin(a) * .35, k, -Math.cos(a) * .35); sp.scale.setScalar(.7 + (k % 3) * .25); b.add(sp); } put(b, t.x, t.y, z0);
+        const b = new TT.Group(), cm = glassM('gcrboostg', '#a482ff', .55); for (let k = 0; k < 6; k++) { const a = k * 1.0472 + .5236, sp = new TT.Mesh(G1('crshard', () => new TT.ConeGeometry(.5, 1.6, 5).translate(0, .8, 0)), cm); sp.position.set(Math.cos(a) * Eg.FLAT * .46, 0, Math.sin(a) * Eg.FLAT * .46); sp.rotation.set(Math.sin(a) * .35, k, -Math.cos(a) * .35); sp.scale.setScalar(.7 + (k % 3) * .25); b.add(sp); } put(b, t.x, t.y, z0);
       }
       if (t.s.gear) {   // a gear let into the floor, turning: teeth, a rim, six spokes, a hub (it turns the way it carries the ball)
         const m = new TT.Mesh(G1('gwdisc', () => new TT.CircleGeometry(1, 40).rotateX(-Math.PI / 2)), mat('gcgear', () => new TT.MeshStandardMaterial({ transparent: true, roughness: .35, metalness: .5, map: X.canvasTex('gcgearT', 256, 256, c => { c.clearRect(0, 0, 256, 256); c.translate(128, 128); c.fillStyle = '#b8862a'; c.beginPath(); const N = 18; for (let k = 0; k < N; k++) { const a = k / N * 6.2832, w = 3.1416 / N; c.lineTo(Math.cos(a - w * .9) * 106, Math.sin(a - w * .9) * 106); c.lineTo(Math.cos(a - w * .5) * 124, Math.sin(a - w * .5) * 124); c.lineTo(Math.cos(a + w * .5) * 124, Math.sin(a + w * .5) * 124); c.lineTo(Math.cos(a + w * .9) * 106, Math.sin(a + w * .9) * 106); } c.fill();
@@ -808,7 +808,7 @@
   }
   // (2026-12-05) the crystal cave's blocks: stalagmites — a tall one and its lesser neighbours, wet rock, a vein of light up the side
   function stalagmite(R) {   // (2026-12-07) a geode split open: a pale shell of rock in two halves, amber crystal bursting from the gap, a ring of its light on the floor — the dark cones this replaces were lost against the dark floor
-    const TT = T(), g = new TT.Group(), rock = STD('gcrrock2', { color: lin('#9aa2c8'), roughness: .8, flatShading: true }), inner = STD('gcrin', { color: lin('#3a2c50'), roughness: .6, flatShading: true }), gem = glassM('gcrgem2g', '#ffb02a', .75), gem2 = glassM('gcrgem2b', '#ffe08a', .85);   // (2026-12-10) amber glass, lit from within
+    const TT = T(), g = new TT.Group(), rock = STD('gcrrock2', { color: lin('#9aa2c8'), roughness: .8, flatShading: true }), inner = STD('gcrin', { color: lin('#3a2c50'), roughness: .6, flatShading: true }), gem = glassM('gcrgem2g', '#ffb02a', 1.0), gem2 = glassM('gcrgem2b', '#ffe08a', 1.1);   // (2026-12-10) amber glass, lit from within
     const ico = G1('crbase', () => new TT.IcosahedronGeometry(1, 0)), pr = G1('crgem', () => new TT.CylinderGeometry(.62, 1, 1, 6).translate(0, .5, 0));
     for (const sg of [-1, 1]) { const m = new TT.Mesh(ico, rock); m.scale.set(1.7, 2.9 + R() * .6, 2.5); m.position.set(sg * 1.75, 2.2, 0); m.rotation.set(R() * .4, R() * 6, sg * -.32); m.castShadow = true; g.add(m); }
     const fl = new TT.Mesh(ico, inner); fl.scale.set(2.6, 1.0, 2.2); fl.position.y = .5; g.add(fl);
