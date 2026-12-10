@@ -374,6 +374,7 @@
   const SAFE = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, e = Math.min(r, c, 7 - r, 7 - c); return e === 0 ? -0.35 : e === 1 ? 0 : 0.12; });
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
+  const SWR = [0, 6, 3, 1.4, .5];   // the sweep's threat: one disc left, two, three, four
   function evaluate(b, p, left, ru, nAfter, crack, frz) {
     // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
     ru = rulesOf(ru);
@@ -383,6 +384,9 @@
     // (cracking ice: a disc on a cell one rest from breaking is a little weaker — a knock and a disc settling there sinks it)
     if (crack) for (let i = 0; i < 64; i++) if (b[i] && crack[i] === CRACK - 1) v -= (b[i] === p ? 1 : -1) * .25 * w;
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? H[i] : 1) + sf[i] * w);
+    // (2026-12-10 ユーザー「序盤が弱く、無理打ちしがちで盤に石がなくなりかけ…勝つならそこが狙い目」): a side down to its last few
+    // discs is one good knock from being swept, so few discs weigh more than their count (SWR by discs left, either side)
+    { const [cb, cw] = count(b), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; v += (SWR[Math.min(4, theirs)] - SWR[Math.min(4, mine)]); }
     // (陣取り: a quarter's lead counts its points in part while flicks remain — a lead of one is easily undone — and in full at the end)
     if (ru.ev === 'zone') for (const z of zones(b)) { const d = (z[p] - z[3 - p]) / (1 + ZONE_SOFT * w); v += ZONE_P * Math.max(-1, Math.min(1, d)); }
     // (the ice stone: a frozen disc can be neither knocked away nor flipped for a few flicks — a little firmer)
@@ -425,27 +429,32 @@
   // former Lv20, and Lv20 is the former Lv20 weighing each flick twice over its aim's spread (k 2, top 16). Looking one flick
   // further (the opponent’s best answer to the best few) was measured too and gained nothing (42 % against this Lv20,
   // 60 games): the flicks’ scatter outweighs it.
+  // 2026-12-10 ユーザー「60%くらいまでさらに緩める」「Lv12の連鎖読みの精度はLv20クラスに感じる…連鎖読みは抑えて、タクティクスがそこそこ
+  // 強いくらい」「ただただ弱く感じるのは困る」: re-drawn so a level beats the one below about 62 % of the time (two levels 65–76 %,
+  // 60–80 games each) — Lv1–4 as they were, Lv5–20 the aim and search of the PR 5707 levels noted at the end of each line (eased
+  // between them), Lv20 that of the former Lv15·16; see (each spot of a chain noticed) much lower: Lv12 .27, Lv20 .65 — no level
+  // reads every chain. The strength is in the aim and the search, and in SWR (evaluate): a side down to its last discs is in danger.
   const LEVELS = [null,
     { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25, see: 0 },
     { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11, see: 0 },
     { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
     { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
-    { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0, see: 0.15 },
-    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 2, k2: 1, topP: .25, see: 0.22 },
-    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, topP: .7, see: 0.28 },
-    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 2, topP: .85, see: 0.34 },
-    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 3, k2: 3, see: 0.4 },
-    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4, see: 0.45 },
-    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5, see: 0.5 },
-    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6, see: 0.55 },
-    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6, see: 0.6 },
-    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6, see: 0.65 },
-    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6, see: 0.7 },
-    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8, see: 0.75 },
-    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8, see: 0.8 },
-    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8, see: 0.86 },
-    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9, see: 0.92 },
-    { na: .006, nt: .02, np: .006, sub: 1, k: 2, top: 16, k2: 16, see: 1 },
+    { na: 0.055, nt: 0.183, np: 0.055, sub: 0.17, k: 1, top: 0, k2: 0, see: 0.06 },   // ≈ 5707 Lv4.7
+    { na: 0.0511, nt: 0.17, np: 0.0511, sub: 0.19, k: 1, top: 1, k2: 0, topP: 0.07, see: 0.09 },   // ≈ 5707 Lv5.3
+    { na: 0.047, nt: 0.156, np: 0.047, sub: 0.21, k: 1, top: 2, k2: 1, topP: 0.25, see: 0.12 },   // ≈ 5707 Lv6.0
+    { na: 0.0421, nt: 0.142, np: 0.0421, sub: 0.26, k: 1, top: 2, k2: 2, topP: 0.61, see: 0.15 },   // ≈ 5707 Lv6.8
+    { na: 0.0394, nt: 0.134, np: 0.0394, sub: 0.29, k: 1, top: 2, k2: 2, topP: 0.74, see: 0.18 },   // ≈ 5707 Lv7.3
+    { na: 0.0365, nt: 0.124, np: 0.0365, sub: 0.32, k: 1, top: 3, k2: 2, topP: 0.83, see: 0.21 },   // ≈ 5707 Lv7.9
+    { na: 0.0349, nt: 0.118, np: 0.0349, sub: 0.34, k: 1, top: 3, k2: 2, topP: 0.88, see: 0.24 },   // ≈ 5707 Lv8.2
+    { na: 0.0329, nt: 0.111, np: 0.0329, sub: 0.36, k: 1, top: 3, k2: 3, topP: 0.94, see: 0.27 },   // ≈ 5707 Lv8.6
+    { na: 0.0298, nt: 0.1, np: 0.0298, sub: 0.41, k: 1, top: 3, k2: 3, see: 0.3 },   // ≈ 5707 Lv9.4
+    { na: 0.0271, nt: 0.09, np: 0.0271, sub: 0.48, k: 1, top: 4, k2: 4, see: 0.34 },   // ≈ 5707 Lv10.2
+    { na: 0.024, nt: 0.081, np: 0.024, sub: 0.54, k: 1, top: 5, k2: 5, see: 0.38 },   // ≈ 5707 Lv11.0
+    { na: 0.0216, nt: 0.074, np: 0.0216, sub: 0.61, k: 1, top: 6, k2: 6, see: 0.42 },   // ≈ 5707 Lv11.8
+    { na: 0.0196, nt: 0.066, np: 0.0196, sub: 0.69, k: 1, top: 6, k2: 6, see: 0.47 },   // ≈ 5707 Lv12.7
+    { na: 0.0171, nt: 0.058, np: 0.0171, sub: 0.76, k: 1, top: 7, k2: 6, see: 0.52 },   // ≈ 5707 Lv13.6
+    { na: 0.0148, nt: 0.051, np: 0.0148, sub: 0.84, k: 1, top: 8, k2: 6, see: 0.57 },   // ≈ 5707 Lv14.6
+    { na: 0.0135, nt: 0.045, np: 0.0135, sub: 0.92, k: 1, top: 8, k2: 7, see: 0.65 },   // ≈ 5707 Lv15.5
   ];
   const LV_MAX = LEVELS.length - 1;
   if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
