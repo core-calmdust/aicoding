@@ -17,7 +17,7 @@
   const T = () => window.THREE;
   const IR = X.icereversi, F = IR.fx, FLOW_T = F.FLOW_T;
   const LO = () => !!(X.coarse || X.lite);
-  const HR = 34, HW = 30, PR = 14, NP = 8, PH = 26.5, DAIS = 4.4;   // the hall's radius, its wall's height, the columns' ring, count, height; the table's top (the board stands on it)
+  const CHY = 25, HR = 34, HW = 30, PR = 14, NP = 8, PH = 26.5, DAIS = 4.4;   // the hall's radius, its wall's height, the columns' ring, count, height; the table's top (the board stands on it)
   const PA0 = -1.963495, PS = .785398, PLAT = 11.2, TB = 7.6;   // the first column's angle and the step (the back pair flanks the stair); the round platform; the table top's half side
   const ST = { z0: -17.5, z1: -26.5, n: 9, hw: 4.6, top: 6.2 };   // the stair: its foot, its head, steps, half width, the landing's height
   const PA = k => PA0 + k * PS;   // the columns' angles (atan(z, x))
@@ -158,11 +158,16 @@
           gl_FragColor = vec4( c, 1. ); }` }));
   }
   // the crystals (columns, arches, clusters, the chandelier): the cave's clear faceted look (gemMat), in the hall's cold light
-  function gemMat(back) {
-    return mat('palGem' + (back ? 'B' : 'F'), () => new (T().ShaderMaterial)({ uniforms: { irT: FLOW_T }, transparent: true, depthWrite: !back, side: back ? T().BackSide : T().FrontSide, vertexColors: true,
-      vertexShader: `attribute vec2 gh; varying vec3 vN, vW, vC; varying vec2 vH;
-        void main() { vC = color; vH = gh; vN = normalize( mat3( modelMatrix ) * normal ); vec4 w = modelMatrix * vec4( position, 1. ); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float irT; varying vec3 vN, vW, vC; varying vec2 vH; ${NOISE}
+  // ch: the chandelier, which fades away as the camera comes up near it (the top view looks down from inside it: 2026-12-10
+  // ユーザー「上から見ると光って見える」)
+  const CHN = 5, CHF = 9;
+  function gemMat(back, ch) {
+    return mat('palGem' + (back ? 'B' : 'F') + (ch ? 'C' : ''), () => new (T().ShaderMaterial)({ uniforms: { irT: FLOW_T }, transparent: true, depthWrite: !back && !ch, side: back ? T().BackSide : T().FrontSide, vertexColors: true,
+      vertexShader: `attribute vec2 gh; varying vec3 vN, vW, vC; varying vec2 vH; varying float vF;
+        void main() { vC = color; vH = gh; vN = normalize( mat3( modelMatrix ) * normal ); vec4 w = modelMatrix * vec4( position, 1. ); vW = w.xyz;
+          vF = ${ch ? `smoothstep( ${CHN}., ${CHF}., distance( cameraPosition, ( modelMatrix * vec4( 0., ${CHY}., 0., 1. ) ).xyz ) )` : '1.'};
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float irT; varying vec3 vN, vW, vC; varying vec2 vH; varying float vF; ${NOISE}
         vec3 sky( vec3 d ) { float a = atan( d.z, d.x ), y = d.y;
           vec3 c = mix( vec3( .32, .58, .9 ), vec3( .7, .86, 1. ), .5 + .5 * sin( a * 6. + 1. ) );
           c = mix( c, vec3( .78, .74, 1. ), ( .5 + .5 * sin( a * 2. - 2. + y * 3. ) ) * .25 );
@@ -179,8 +184,9 @@
           vec3 L = normalize( vec3( cos( t ), .9 + .3 * sin( t * .7 ), sin( t ) ) );
           float g = pow( max( dot( rl, L ), 0. ), 60. ) * 1.4 + pow( max( dot( rl, normalize( vec3( -.4, 1., .5 ) ) ), 0. ), 24. ) * .3;
           c += vec3( 1. ) * g;
-          ${back ? 'gl_FragColor = vec4( c * .55, .4 ); return;' : ''}
-          gl_FragColor = vec4( c, clamp( .38 + fr * .55 + h * .1 + g + fz * .25, 0., 1. ) ); }` }));
+          if ( vF < .01 ) discard;
+          ${back ? 'gl_FragColor = vec4( c * .55, .4 * vF ); return;' : ''}
+          gl_FragColor = vec4( c, clamp( .38 + fr * .55 + h * .1 + g + fz * .25, 0., 1. ) * vF ); }` }));
   }
   // ice you stand on (the dais, the stair, the landing): its treads polished like the floor (they mirror the hall), frost toward
   // their edges, the board's shade where it stands; its faces clear ice seen into, deeper below, veiled with frost
@@ -352,7 +358,7 @@
     // the balustrades up the stair: small crystals on the steps' ends
     for (let i = 0; i < ST.n; i++) { const z = ST.z0 + dz * (i + .5), top = rise * (i + 1); [-1, 1].forEach(sx => crystal(V3(sx * (ST.hw - .25), top, z), V3(sx * .08, 1, 0).normalize(), .5 + .25 * rnd(), .12, F.mix3(W, C1, .4), rnd())); }
     // the chandelier: three rings of crystals hanging point-down, a long one in the middle, strands of beads up to the dome
-    const CY = 25;
+    const CY = CHY, ch0 = gems.length;
     [[1.1, CY, 10, 1.8], [2.2, CY - .6, 16, 1.4], [3.2, CY - .2, 20, 1.0]].forEach(([rr0, y, n, L]) => {
       for (let i = 0; i < n; i++) { const t = i / n * 6.283 + rr0, x = Math.cos(t) * rr0, z = Math.sin(t) * rr0; crystal(V3(x, y, z), V3(x * .06, -1, z * .06).normalize(), L * (.6 + .6 * rnd()), .1 + .06 * rnd(), F.mix3(W, i % 2 ? C2 : C1, .3), rnd()); }
     });
@@ -361,15 +367,19 @@
     for (let i = 0; i < (lo ? 5 : 8); i++) { const t = i / (lo ? 5 : 8) * 6.283, rr0 = 3.4 + (i % 2) * .6;
       for (let y = CY + .6; y < HW + 18; y += 1.3) { const k = (y - CY) / 18, rx = Math.cos(t) * rr0 * (1 - k * .55), rz = Math.sin(t) * rr0 * (1 - k * .55);
         gems.push([bead, mtx(rx, y, rz, .1, .17, .1, 0, y, 0), W, .8, 1, rnd()]); } }
+    const chand = gems.splice(ch0);
     // the big pieces (shafts, legs, arches) seen through to their far side (a back pass); the many small crystals front only
     const isBig = q => q[0] === prism && q[1].elements[5] > 6 || q[0] === leg || q[0].type === 'TubeGeometry';
     const gBig = F.gemBake(gems.filter(isBig)), gSm = F.gemBake(gems.filter(q => !isBig(q)));
     const gb = new TT.Mesh(gBig, gemMat(true)), gf = new TT.Mesh(gBig, gemMat(false)), gs = new TT.Mesh(gSm, gemMat(false));
-    gb.renderOrder = 2; gf.renderOrder = 3; gs.renderOrder = 3; [gb, gf, gs].forEach(m => { m.frustumCulled = false; g.add(m); });
+    const gc = new TT.Mesh(F.gemBake(chand), gemMat(false, true));
+    gb.renderOrder = 2; gf.renderOrder = 3; gs.renderOrder = 3; gc.renderOrder = 3; [gb, gf, gs, gc].forEach(m => { m.frustumCulled = false; g.add(m); });
     // the chandelier's light: a soft glow round it
     const glowTex = X.canvasTex('palGlow', 128, 128, (c, Wd) => { const m = Wd / 2, gr = c.createRadialGradient(m, m, 0, m, m, m); gr.addColorStop(0, 'rgba(235,248,255,.9)'); gr.addColorStop(.25, 'rgba(160,215,255,.35)'); gr.addColorStop(1, 'rgba(120,180,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, Wd, Wd); });
     const glowM = new TT.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: TT.CustomBlending, blendSrc: TT.OneFactor, blendDst: TT.OneFactor, blendSrcAlpha: TT.ZeroFactor, blendDstAlpha: TT.OneFactor });
     const glow = new TT.Sprite(glowM); glow.position.set(0, CY - .4, 0); glow.scale.setScalar(13); glow.renderOrder = 4; g.add(glow);
+    const gw = new TT.Vector3();   // (its blend adds rgb without alpha: dim it by its colour)
+    glow.onBeforeRender = (r, sc, cam) => { glow.getWorldPosition(gw); const d = cam.position.distanceTo(gw), t = Math.min(1, Math.max(0, (d - CHN) / (CHF - CHN))); glowM.color.setScalar(t * t * (3 - 2 * t)); };
     // the snow (2026-12-10 ユーザー「柱の麓の雪の積もり方をもっとリアルな感じで」「ポリゴン数多すぎ」): each drift is one smooth
     // sheet laid round what it leans on — a polar strip whose height falls from a rounded crest against the column (or the wall)
     // to nothing at a ragged edge on the floor. The air comes in through the portal behind the stair, so the snow lies longest on

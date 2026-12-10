@@ -24,7 +24,8 @@
     // (phones only — 2026-12-09 ユーザー「スマホに関する情報はPCだと不要、スマホだときちんと分割して」: moving the view with a finger and
     //  pinching were a second paragraph on the flick's page; on a phone they are a page of their own, tried on the board, and a
     //  computer never shows them)
-    TOUCH && { id: 'view', kind: 'view', board: [['d5 e4', 1], ['d4 e5', 2]] },
+    // (the mouse's own page, 2026-12-10 ユーザー「PCでも関係ないところをドラッグで盤の位置を移動できるように（ルールにも追記）」)
+    { id: TOUCH ? 'view' : 'viewm', kind: 'view', board: [['d5 e4', 1], ['d4 e5', 2]] },
     { id: 'flip', kind: 'shot', board: [['c3 d4 e5 f6 d6', 1], ['d5 e4 c5 e6 f4 c4', 2]], targets: true, ok: r => r.by[1] > 0, n: r => r.by[1], ng: r => r.cell < 0 ? 'flip.ng0' : 'flip.ng', help: true },
     { id: 'knock', kind: 'shot', board: [['d5 e4 b2', 1], ['d4 e5 g3 g6', 2]], hl: ['g3', 'g6'], ok: r => knocked(r, 2) > 0, n: r => knocked(r, 2), ng: () => 'knock.ng', help: true },
     // a knocked disc sandwiches: black f4 knocked on to e4 closes d4 c4 against b4 (a4 behind keeps the row from sliding away)
@@ -64,11 +65,12 @@
     // the view page: done once a finger has moved the view (a slide that the game lets the view take — Table3D.panGate) or two
     // fingers have pinched
     const vw = { pts: new Map() };
-    const vDown = e => { if (e.pointerType === 'mouse') return; const g = window.Table3D && Table3D.panGate; vw.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !g || !!g(e) }); };
+    const vDown = e => { const g = window.Table3D && Table3D.panGate; vw.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: !g || !!g(e) }); };
     const vMove = e => { const q = vw.pts.get(e.pointerId); if (!q || P().kind !== 'view' || played) return;
-      if (vw.pts.size >= 2 ? Math.hypot(e.clientX - q.x, e.clientY - q.y) > 24 : q.pan && Math.hypot(e.clientX - q.x, e.clientY - q.y) > 48) { vw.pts.clear(); ok('view.ok'); } };
+      if (vw.pts.size >= 2 ? Math.hypot(e.clientX - q.x, e.clientY - q.y) > 24 : q.pan && Math.hypot(e.clientX - q.x, e.clientY - q.y) > 48) { vw.pts.clear(); ok(P().id + '.ok'); } };
     const vUp = e => vw.pts.delete(e.pointerId);
-    ctx.el.addEventListener('pointerdown', vDown, true); ctx.el.addEventListener('pointermove', vMove, true); ctx.el.addEventListener('pointerup', vUp, true); ctx.el.addEventListener('pointercancel', vUp, true);
+    const vWheel = () => { if (P().kind === 'view' && !played) ok(P().id + '.ok'); };
+    ctx.el.addEventListener('pointerdown', vDown, true); ctx.el.addEventListener('pointermove', vMove, true); ctx.el.addEventListener('pointerup', vUp, true); ctx.el.addEventListener('pointercancel', vUp, true); ctx.el.addEventListener('wheel', vWheel, { passive: true });
     addEventListener('resize', onResize);
 
     // the help: the nearest flick round the player's that does the page's job (rim, angle and power steps), or the player's own
@@ -229,7 +231,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); ctx.el.removeEventListener('pointerdown', vDown, true); ctx.el.removeEventListener('pointermove', vMove, true); ctx.el.removeEventListener('pointerup', vUp, true); ctx.el.removeEventListener('pointercancel', vUp, true); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
+      stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); ctx.el.removeEventListener('pointerdown', vDown, true); ctx.el.removeEventListener('pointermove', vMove, true); ctx.el.removeEventListener('pointerup', vUp, true); ctx.el.removeEventListener('pointercancel', vUp, true); ctx.el.removeEventListener('wheel', vWheel); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
       panel: el,
       _debug: { dbg, step: () => step, played: () => played, go, game: () => game, demo, assist: th => assist(th, game.tour.G().board) },
     };
