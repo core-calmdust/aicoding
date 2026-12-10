@@ -50,10 +50,7 @@ html.atlas-konane .pieces .hov.p2{background:radial-gradient(circle at 40% 35%,#
 html.atlas-konane .reserve .rsv-plate{background:rgba(24,18,14,.82)!important;box-shadow:0 0 0 1px rgba(120,236,214,.4),0 2px 6px rgba(0,0,0,.35)!important;color:#f0d9bd!important}
 html.atlas-konane .reserve .rsv-plate .rsv-l b,html.atlas-konane .reserve .rsv-plate .rsv-w:not(.hot) b{color:#fff2dc!important}
 html.atlas-konane .reserve .rsv-plate .rsv-w:not(.hot){color:#f0d9bd!important;background:transparent!important}
-html.atlas-konane #fPieces{display:none!important}
-html.atlas-skin #f3D{margin:12px 0 0;padding:10px 12px 12px;border-radius:14px;background:#eef8f5;border:2px solid #bfe3da}
-html.atlas-skin #f3D > label{display:block;font-weight:700;font-size:13px;color:#0f6f66;margin:0 0 8px}
-html.atlas-skin #f3D .bdrow button img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px}
+html.atlas-konane #fPieces{display:none!important}   /* (the 2D 駒 field: shown again by common.js as the 駒 box with its 3D | 2D switch — .a32-pcown) */
 /* a game with clocks (rated / online): the two players one above the other — side by side the clock chip left no room for the names (as foxgeese, 2026-11-16) */
 html.atlas-skin.atlas-konane:not(.atlas-2d):not(.atlas-hex):not(.atlas-backgammon) body:not(#_) .card.players:not(:has(> .pl-info)):has(.clk:not(:empty)){grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
 html.atlas-skin.atlas-konane:not(.atlas-2d):not(.atlas-hex):not(.atlas-backgammon) body:not(#_) .card.players:has(.clk:not(:empty)) > .player :is(.name, .nm){display:block!important;-webkit-line-clamp:1!important;white-space:nowrap!important;text-overflow:ellipsis;font-size:13.5px!important}
@@ -110,44 +107,19 @@ html.atlas-skin.atlas-konane:not(.atlas-2d):not(.atlas-hex):not(.atlas-backgammo
     const chk = () => { const r = boardDom.getBoundingClientRect(), k = Math.round(r.left) + ',' + Math.round(r.top + scrollY) + ',' + Math.round(r.width); if (k !== last) { last = k; dispatchEvent(new Event('resize')); } };
     if (app && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(chk)).observe(app); setTimeout(chk, 3000); setTimeout(chk, 6000); }
 
-  /* ---------- the new-game dialog: the 3D set replaces the 2D board / stone designs ---------- */
-  // the new-game dialog's design tab: a 「3D盤」 box inside the 盤面 box, under the 2D boards (the standard for every game with 3D boards, 2026-11-06).
-  // A 3D board picked: the 3D view with that board; a 2D board picked: the 2D page. Exactly one tile of the two rows is selected.
-  const T3L = { ja: '3D盤', en: '3D boards', zh: '3D棋盘', ko: '3D 판', es: 'Tableros 3D', fr: 'Plateaux 3D', pt: 'Tabuleiros 3D', de: '3D-Bretter', hi: '3D बोर्ड', ar: 'رقع ثلاثية الأبعاد', ru: '3D-доски', 'zh-TW': '3D棋盤', id: 'Papan 3D', tr: '3D tahtalar' };
-  const lng = () => (l => /^zh-(tw|hk|mo|hant)/i.test(l) ? 'zh-TW' : String(l).slice(0, 2))((document.getElementById('langSel') || {}).value || (typeof LANG !== 'undefined' ? LANG : 'ja'));
+  /* ---------- the new-game dialog's design tab: 「3D盤」「3D駒」 rows (six boards, six sets of stones — 2026-12-11; the shared
+     AtlasSkin.rows3d, as foxgeese). A 3D board or set picked: the 3D view; a 2D board or 2D stones picked: the 2D page ---------- */
   const is3 = () => !V || V.is3d();
-  function setLook(k) {
-    if (!T3.BOARDS || !T3.BOARDS.konane) return;
-    if (T3.setBoard) T3.setBoard('konane', k); else T3.BOARDS.konane.set(k);
-    if (V && !V.is3d()) V.set(true);
-    try { mirror(); } catch (e) {}
-    paint3();
+  let R3 = null;
+  const restone = () => { for (const [, o] of P3) drop(o.g); P3.clear(); };   // (another set: every stone made again)
+  { const row = document.getElementById('bdRow'), h = row && (row.closest('.field') || row.parentNode);
+    const go3 = kind => () => { if (V && !V.is3d()) V.set(true); if (kind === 'pc') restone(); try { mirror(); } catch (e) {} };
+    R3 = AtlasSkin.rows3d && h ? AtlasSkin.rows3d({ id: 'konane', host: h, is3, clear: row, board: go3('bd'), piece: go3('pc'), p3: { ja: '3D石', en: '3D stones', zh: '3D棋子', 'zh-TW': '3D棋子', ko: '3D 돌', es: 'Piedras 3D', fr: 'Pierres 3D', pt: 'Pedras 3D', de: '3D-Steine', ru: '3D-камни', tr: '3D taşlar', id: 'Batu 3D', hi: '3D पत्थर', ar: 'أحجار ثلاثية الأبعاد' } }) : null;
+    if (row && R3) row.addEventListener('click', e => { if (e.target.closest('button') && V) { V.set(false); setTimeout(() => R3.paint(), 0); } }, true);   // a 2D board: the 2D page
+    { const pr = document.getElementById('pcRow'); if (pr && R3) pr.addEventListener('click', e => { if (e.target.closest('button') && V) { V.set(false); setTimeout(() => R3.paint(), 0); } }, true); }   // 2D stones too: the 2D page
+    if (R3 && typeof window.designPickers === 'function') { const od = window.designPickers; window.designPickers = function () { const r = od.apply(this, arguments); try { R3.paint(); } catch (e) {} return r; }; }
   }
-  let f3 = null;
-  function paint3() {
-    const B = T3.BOARDS && T3.BOARDS.konane; if (!f3 || !B) return;
-    const l = lng(), cur = B.get(), on = is3();
-    f3.querySelector('label').textContent = T3L[l] || T3L.en;
-    const row = f3.querySelector('.bdrow');
-    if (!row.children.length) B.list.forEach(k => {
-      const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.look = k;
-      const im = document.createElement('img'); im.src = T3.boardIcon ? T3.boardIcon('konane', k) : T3.boardThumb ? T3.boardThumb('konane', k) : ''; im.alt = ''; im.draggable = false;
-      bt.append(im, document.createElement('span')); bt.onclick = () => setLook(k); row.appendChild(bt);
-    });
-    row.querySelectorAll('button').forEach(bt => { const k = bt.dataset.look, sel = on && cur === k; bt.querySelector('span').textContent = T3.boardName ? T3.boardName(k, l) : k; bt.classList.toggle('sel', sel); bt.setAttribute('aria-pressed', String(sel)); });
-    const r2 = document.getElementById('bdRow');   // 3D chosen: no 2D board shows as selected
-    if (r2 && on) r2.querySelectorAll('button').forEach(b => { if (b.classList.contains('sel')) b.classList.remove('sel'); if (b.getAttribute('aria-pressed') === 'true') b.setAttribute('aria-pressed', 'false'); });
-  }
-  const fd = document.getElementById('fDesign');
-  if (fd) {
-    f3 = document.createElement('div'); f3.id = 'f3D';   // inside the 盤面 box, under the 2D boards
-    f3.innerHTML = '<label></label><div class="bdrow"></div>'; fd.appendChild(f3);
-    paint3(); const ls = document.getElementById('langSel'); if (ls) ls.addEventListener('change', () => setTimeout(paint3, 30));
-    const r2 = document.getElementById('bdRow');
-    if (r2) r2.addEventListener('click', e => { if (e.target.closest('button') && V) { V.set(false); setTimeout(paint3, 0); } }, true);   // a 2D board: the 2D page
-    if (typeof window.designPickers === 'function') { const od = window.designPickers; window.designPickers = function () { const r = od.apply(this, arguments); try { paint3(); } catch (e) {} return r; }; }
-  }
-  addEventListener('storage', e => { if (e.key === 'atlas-konane-look') { try { mirror(); } catch (x) {} paint3(); } });
+  addEventListener('storage', e => { if (e.key === 'atlas-konane-look' || e.key === 'atlas-konane-pc3') { if (e.key === 'atlas-konane-pc3') restone(); try { mirror(); } catch (x) {} if (R3) R3.paint(); } });
 
   /* ---------- 3D stones mirrored from the page's stones ---------- */
   const io = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
