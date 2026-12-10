@@ -183,39 +183,32 @@
       hallN = { c, n: cv }; return cv;
     }
     const bNote = k => 466.16 * 2 ** (Math.floor(k / 5) + [0, 3, 5, 7, 10][k % 5] / 12);
-    function fmBell(c, t, f, g, dur, pan, send) {
+    // (tau: the bell's decay, as the PV's: e^(-t/tau) — .55 s there; the modulation and the partials stretch with it)
+    function fmBell(c, t, f, g, tau, pan, send) {
+      const k = tau / .55, end = t + tau * 8;
       const bg = c.createGain(); bg.gain.value = g; const H = hall(c), sg = c.createGain(); sg.gain.value = send;
       const P = c.createStereoPanner ? c.createStereoPanner() : null;
       if (P) { P.pan.value = pan || 0; bg.connect(P); P.connect(c.destination); P.connect(sg); } else { bg.connect(c.destination); bg.connect(sg); }
       sg.connect(H);
       const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), ce = c.createGain();
       car.frequency.value = f; mod.frequency.value = f * 3.51;
-      mg.gain.setValueAtTime(2.2 * f * 3.51, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2);
+      mg.gain.setValueAtTime(2.2 * f * 3.51, t); mg.gain.setTargetAtTime(0, t, .25 * k);
       mod.connect(mg); mg.connect(car.frequency);
-      ce.gain.setValueAtTime(.0001, t); ce.gain.exponentialRampToValueAtTime(1, t + .003); ce.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      ce.gain.setValueAtTime(0, t); ce.gain.linearRampToValueAtTime(1, t + .002); ce.gain.setTargetAtTime(0, t + .002, tau);
       car.connect(ce); ce.connect(bg);
-      [[2.76, .35, .18], [5.4, .2, .07]].forEach(([m, am, dk]) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(am, t); og.gain.exponentialRampToValueAtTime(.0001, t + dk * 5); o.connect(og); og.connect(bg); o.start(t); o.stop(t + dk * 5 + .05); });
-      car.start(t); mod.start(t); car.stop(t + dur + .05); mod.stop(t + dur + .05);
-      setTimeout(() => { try { bg.disconnect(); sg.disconnect(); } catch (e) {} }, (dur + 1) * 1000);
+      [[2.76, .35, .18], [5.4, .2, .07]].forEach(([m, am, dk]) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(am, t + .001); og.gain.setTargetAtTime(0, t + .001, dk * k); o.connect(og); og.connect(bg); o.start(t); o.stop(t + dk * k * 8); });
+      car.start(t); mod.start(t); car.stop(end); mod.stop(end);
+      setTimeout(() => { try { bg.disconnect(); sg.disconnect(); } catch (e) {} }, (end - c.currentTime + 4) * 1000);
     }
     function tone(f, g, dur, type, f2) { const c = ac(); if (!c) return; const o = c.createOscillator(); o.type = type || 'sine'; const t0 = c.currentTime; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); const gn = c.createGain(); gn.gain.setValueAtTime(.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02); }
     const FLIPK = 'atlas-icereversi-flipsnd', flipPat = () => { try { return localStorage.getItem(FLIPK) === '2' ? 2 : 1; } catch (e) { return 1; } };
-    // パターン2 (2026-12-10 ユーザー「裏返す音：もっと鐘の音っぽく残響感があって良い」): a small bell — the partials of a cast bell
-    // under the note (hum ¼, prime ½, minor-third tierce, quint, the nominal = the note, and three upper ones), each with a twin a few
-    // cents off so it beats, long decays (hum 3 s … top .5 s), the struck FM bell on top for the clang; sent deep into the hall
+    // パターン2: the PV's flip — its FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's flips a fifth higher);
+    // (2026-12-10 ユーザー「もっと鐘の音っぽく残響感があって良い」→ a cast bell's partials 「鐘の音っぽくなくなった」→ back to the PV's
+    // bell, only with a longer ring (tau .55 → 1.0 s) and sent deeper into the hall)
     function flip2(d, w) {
-      const c = ac(); if (!c) return; const t = c.currentTime + .005, f = bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), H = hall(c);
-      const out = c.createGain(); out.gain.value = .035; const P = c.createStereoPanner ? c.createStereoPanner() : null, sg = c.createGain(); sg.gain.value = 1.1;
-      if (P) { P.pan.value = (Math.random() - .5) * .5; out.connect(P); P.connect(c.destination); P.connect(sg); } else { out.connect(c.destination); out.connect(sg); }
-      sg.connect(H);
-      [[.25, .22, 3.0], [.5, .4, 2.4], [.6, .32, 2.0], [.75, .14, 1.4], [1, 1, 1.9], [1.25, .2, .9], [1.5, .16, .7], [2, .1, .5]].forEach(([r, a, dk]) => {
-        [0, 1].forEach(j => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * r * (j ? 1.0021 : 1); const A = a * (j ? .45 : 1);
-          g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(A, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dk);
-          o.connect(g); g.connect(out); o.start(t); o.stop(t + dk + .05); });
-      });
-      fmBell(c, t, f, .03, .9, 0, .8);
-      burst(3000, .9, .015, .03, 'highpass');
-      setTimeout(() => { try { out.disconnect(); sg.disconnect(); } catch (e) {} }, 4000);
+      const c = ac(); if (!c) return; const t = c.currentTime + .005;
+      fmBell(c, t, bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), .06, 1.0, (Math.random() - .5) * .5, 1.1);
+      burst(3000, .9, .02, .03, 'highpass');
     }
     return {
       slide(v) {   // the hiss of the disc on the ice, with its speed (cells / s)
@@ -261,9 +254,10 @@
       // made — the hall's air (a soft swell of low noise) and a shower of small FM bells, high in B♭ minor pentatonic, scattered over
       // 1.8 s, in the icy hall
       // (2026-12-10 ユーザー「最初になる音：もっと長くて良い。あのBGMも同時に鳴らしてフェードする方がPVぽくなる」): the PV's opening
-      // itself — its music from 1:16.5 under the shower of bells, 7.5 s with a long fade — baked to icereversi/snd/start.mp3 (loaded
+      // itself — its music from 1:16.5 under the shower of bells, 13.6 s: at 9.6 s it joins the song's close into the hush before its last rise
+      // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」: 2:14.2 → 2:18.1, 104 beats on) — baked to icereversi/snd/start.mp3 (loaded
       // when the game opens: preload()); until it is in, the bells alone (synth below)
-      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=1', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
+      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
       start() {
         const c = ac(); if (!c) return;
         if (startBuf && startBuf !== 'loading') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = startBuf; g.gain.value = .5; s.connect(g); g.connect(c.destination); s.start(c.currentTime + .02); startSrc = s; return; }
@@ -276,7 +270,7 @@
         const a = c.createBufferSource(); a.buffer = noise; a.loop = true; const al = c.createBiquadFilter(); al.type = 'lowpass'; al.frequency.value = 900; const ag = c.createGain();
         ag.gain.setValueAtTime(.0001, t0); ag.gain.linearRampToValueAtTime(.09, t0 + 1.3); ag.gain.linearRampToValueAtTime(.0001, t0 + 2.6);
         a.connect(al); al.connect(ag); ag.connect(out); const as = c.createGain(); as.gain.value = .5 * .75; ag.connect(as); as.connect(H); a.start(t0); a.stop(t0 + 2.7);
-        for (let i = 0; i < 25; i++) fmBell(c, t0 + Math.random() * 1.8, bNote(8 + Math.floor(Math.random() * 8)), .0375 * (.3 + .7 * Math.random()), 1.2, Math.random() * 1.2 - .6, 1);
+        for (let i = 0; i < 25; i++) fmBell(c, t0 + Math.random() * 1.8, bNote(8 + Math.floor(Math.random() * 8)), .0375 * (.3 + .7 * Math.random()), .55, Math.random() * 1.2 - .6, 1);
         setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 6000);
       },
     };
