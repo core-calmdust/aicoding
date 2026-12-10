@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script src="../shared/focusgate.js?v=5"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
+<title>BITBOX ARCADE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="BITBOX ARCADE — 8bit風のアーケード筐体で、1画面のドット絵アクションゲームを10本。シューティング、ブロック崩し、迎撃、スネーク、配達、ランタン、宇宙岩、落ちものパズル、ワンボタン、リズム。スマホでも遊べる操作系。">
+<meta name="theme-color" content="#0b0716">
+<link rel="icon" href="../images/icons/bitbox.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="font-dotgothic16.css?v=1">
+<link rel="stylesheet" href="font-pixelify.css?v=1">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body data-mode="menu">
+<header id="top">
+  <a class="home" href="../" data-tl="ui.home" aria-label="ホーム"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 9.8V20h5v-5.5h3V20h5V9.8"/></svg></a>
+  <div class="brand"><b class="en">BITBOX</b><span class="en">ARCADE</span><i class="alpha en">ALPHA</i></div>
+  <div class="hsp"></div>
+  <button id="btnPause" class="hb" data-tl="c.pause" aria-label="ポーズ"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="btnOpt" class="hb" data-tl="ui.options" aria-label="オプション"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/></svg></button>
+  <div id="optPop" class="pop" hidden>
+    <label class="row"><span data-t="ui.lang">言語</span><select id="langSel"></select></label>
+    <button class="row tg snd" id="optSnd" aria-pressed="true"><span data-t="ui.sound">サウンド</span><i></i></button>
+    <button class="row tg" id="optCrt" aria-pressed="true"><span data-t="ui.crt">ブラウン管の光</span><i></i></button>
+    <button class="row tg vib" id="optVib" aria-pressed="true"><span data-t="ui.vib">振動</span><i></i></button>
+  </div>
+</header>
+<main id="cab">
+  <aside id="sideL" class="side"><div id="info" class="info"></div></aside>
+  <div class="cabinet">
+    <div class="marquee"><canvas id="mq"></canvas></div>
+    <div class="bezel">
+      <div id="screen">
+        <canvas id="cv" width="224" height="256"></canvas>
+        <div class="glass" aria-hidden="true"></div>
+        <div id="ov" hidden></div>
+      </div>
+    </div>
+    <div id="deck"></div>
+  </div>
+  <aside id="sideR" class="side"></aside>
+</main>
+<script src="../shared/gamesave.js?v=7"></script>
+<script src="core.js?v=1"></script>
+<script src="i18n.js?v=1"></script>
+<script src="games/nova.js?v=1"></script>
+<script src="games/brick.js?v=1"></script>
+<script src="games/guard.js?v=1"></script>
+<script src="games/coil.js?v=1"></script>
+<script src="games/parcel.js?v=1"></script>
+<script src="games/lantern.js?v=1"></script>
+<script src="games/shard.js?v=1"></script>
+<script src="games/gem.js?v=1"></script>
+<script src="games/hop.js?v=1"></script>
+<script src="games/beat.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="../shared/langsel.js?v=2" defer></script>
+<script src="../shared/homeback.js?v=2"></script>
+</body>
+</html>
