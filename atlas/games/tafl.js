@@ -72,8 +72,11 @@
     const n = NOF[v];
     const board = MB || T3.MODELS.tafl(true, { n, edge: !!EDGE[v], home: homeOf(v), key: HOME[v] || EDGE[v] ? v : undefined }); T3.show('tafl', board);
     const U = board.userData, Y = U.top, S = U.S, cs = U.cs;
-    if (T3.fit) T3.fit({ w: S + 1.3, d: S + 1.8, y: Y + .3, pitch: 1.0 });   // the whole board, large, from the player's side
+    const FW = U.FW || S + 1.1;   // (the board's own width: six boards, 2026-12-10)
+    if (T3.fit) T3.fit({ w: FW + .2, d: FW + .7, y: Y + .3, pitch: 1.0 });   // the whole board, large, from the player's side
     const pvp = ctx.mode === 'pvp';
+    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === 'tafl') rebuild(); };   // another 3D set picked (Table3D.PIECES.tafl)
+    addEventListener('atlas-pieces', onPcs);
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
     const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let olIn = false;
@@ -420,7 +423,7 @@
       timeout(side) { finish(side, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
-        stopped = true; jid++;
+        stopped = true; jid++; removeEventListener('atlas-pieces', onPcs);
         timers.forEach(clearTimeout);
         ctx.el.removeEventListener('click', onClick);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null; if (pzW) pzW.terminate(); pzW = null;

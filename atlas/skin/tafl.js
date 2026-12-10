@@ -39,24 +39,32 @@
     let home; if (v === 'tawlbwrdd' || v === 'ardri') { home = []; for (let i = 0; i < E.START[v].length; i++) if (E.START[v][i] === 'a') home.push(i); }   // (the others: the model's own shading for n)
     return { edge: !!R.escEdge, home, key: v };
   };
-  let root = null, U = null, n = 0, nv = '';
+  const BS = () => T3.BOARDS && T3.BOARDS.tafl, PS = () => T3.PIECES && T3.PIECES.tafl;
+  const curLook = () => { const B = BS(); return B ? B.get() : 'oak'; };
+  let root = null, U = null, n = 0, nv = '', nl = '';
   const group = new THREE.Group();
   const map = new Map();   // DOM piece element → { g, code, i, n }
   function build(size) {
     const v = curV();
-    if (root && size === n && v === nv) return false;
-    n = size; nv = v;
+    const lk = curLook();
+    if (root && size === n && v === nv && lk === nl) return false;
+    n = size; nv = v; nl = lk;
     for (const [, o] of map) drop(o); map.clear();
-    root = T3.MODELS.tafl(true, Object.assign({ n }, boardOpt(v))); U = root.userData;
+    if (root) root.remove(group);
+    root = T3.MODELS.tafl(true, Object.assign({ n, look: lk }, boardOpt(v))); U = root.userData; Y = U.top;
     root.add(group);
+    if (css) sizeCss();
     return true;
   }
+  let Y = 0, OUT = 1, css = null;
   build(curN());
-  const S = U.S, Y = U.top, OUT = (S + 1.1) / S;   // the field = the DOM board (n × n cells, the same size for every n); the whole board is OUT times its width
+  const S = U.S;   // the field = the DOM board (n × n cells, the same size for every n); the whole board is OUT times its width (each 3D board its own frame)
 
-  // skin styles (after AtlasSkin's light-theme conversion, so they stay as written)
-  const BAND = (.55 / S).toFixed(4);   // the frame band, in board widths
-  const css = document.createElement('style');
+  // skin styles (after AtlasSkin's light-theme conversion, so they stay as written); the sizes from the board's frame: rewritten when the board changes
+  css = document.createElement('style');
+  const sizeCss = () => {
+  OUT = (U.FW || S + 1.1) / S;
+  const BAND = ((OUT - 1) / 2).toFixed(4);   // the frame band, in board widths
   css.textContent = `
 html.atlas-tafl .frame{--cell:min(calc(var(--fh) / (var(--S) * ${OUT.toFixed(4)} + 1.36)), calc(var(--fw) / (var(--S) * ${OUT.toFixed(4)} + .14)))!important;padding:calc((var(--fh) - var(--cell) * var(--S)) / 2) calc((var(--fw) - var(--cell) * var(--S)) / 2)!important;background:transparent!important;box-shadow:none!important;border:0!important}
 html.atlas-tafl .frame::before,html.atlas-tafl .frame::after{display:none!important}
@@ -77,8 +85,6 @@ html.atlas-tf3dp .pc.sel{box-shadow:0 0 0 3px rgba(255,214,110,.95),0 0 18px rgb
 html.atlas-tf3dp .pc.dim{filter:none!important}
 html.atlas-tf3dp .hov{opacity:.5}
 html.atlas-tf3dp .sqfx.last{background:transparent!important;box-shadow:inset 0 0 0 3px rgba(255,214,110,.85)!important}
-html.atlas-tafl .bdrow{grid-template-columns:repeat(6,minmax(0,1fr))!important}
-html.atlas-tafl .bdrow.pcrow{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 html.atlas-tafl .bdrow button:disabled{opacity:.4;cursor:default}
 html.atlas-tafl .side{align-self:start!important}
 /* PC: the portal bar is the header (html.hb-atlas): the page is sized below it, like the 2D page under its own header bar */
@@ -117,7 +123,16 @@ html.atlas-tafl #newOverlay :is(#fRatedInfo,#fInfo) p{font-size:11.5px!important
 html.atlas-tafl #newOverlay #rtStats > *{padding-top:8px!important;padding-bottom:8px!important;margin-top:6px!important}
 html.atlas-tafl #newOverlay .modal-actions{margin-top:10px!important}
 html.atlas-tafl #newOverlay .modal-actions .mbtn{padding-top:10px!important;padding-bottom:10px!important}
-}`;
+}
+html.atlas-skin #f3D{margin:12px 0 0;padding:10px 12px 12px;border-radius:14px;background:#f6f1e4;border:2px solid #e2cf9e}
+html.atlas-skin #f3D > label{display:block;font-weight:700;font-size:13px;color:#7a5a1c;margin:0 0 8px}
+html.atlas-skin #f3D > label.pc3l{margin-top:12px}
+html.atlas-skin #f3D .bdrow{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html.atlas-skin #f3D .bdrow button img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:8px}
+html.atlas-skin #f3D .bdrow.pc3 button img{aspect-ratio:3/2;background:radial-gradient(80% 80% at 50% 40%,#6a5e52,#2a231d);padding:4%;box-sizing:border-box}
+@media (max-width: 520px){html.atlas-skin #f3D{padding:7px 8px 8px;margin-bottom:8px}html.atlas-skin #f3D > label{margin-bottom:5px;font-size:12px}html.atlas-skin #f3D > label.pc3l{margin-top:7px}}`;
+  };
+  sizeCss();
   document.head.appendChild(css);
 
   { const d = document.getElementById('fDisplay'), col = document.querySelector('#newOverlay .ng-play'); if (d && col) col.appendChild(d); }   // (PC: the right column has room, the left one is long)
@@ -148,7 +163,7 @@ html.atlas-tafl #newOverlay .modal-actions .mbtn{padding-top:10px!important;padd
   skin.alignTo(S, Y);
   const holder = boardDom.parentElement, host = document.getElementById('atlasGL');
   const realign = () => T3.align(() => { let x = 0, y = 0, e = boardDom; while (e && e !== holder) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x - host.offsetLeft, y: y - host.offsetTop, w: boardDom.offsetWidth, h: boardDom.offsetHeight, tilt: 0, persp: boardDom.offsetHeight * 2.6 }; }, S, Y);
-  const reshow = () => { T3.show('tafl', root, { still: true }); realign(); look(true); };   // (show() puts the camera back to the showcase view)
+  const reshow = () => { T3.show('tafl', root, { still: true }); skin.alignTo(S, Y); realign(); look(true); };   // (show() puts the camera back to the showcase view)
   T3.kick(800);
   [700, 1600].forEach(ms => setTimeout(() => dispatchEvent(new Event('resize')), ms));
   { let last = ''; const app = document.querySelector('.app');   // the online dock / header bar can move the board without resizing it
@@ -234,41 +249,43 @@ html.atlas-tafl #newOverlay .modal-actions .mbtn{padding-top:10px!important;padd
   window.drawLines = function () { const r = oLines.apply(this, arguments); try { if (build(curN())) { reshow(); mirror(); } T3.kick(600); setTimeout(() => dispatchEvent(new Event('resize')), 30); } catch (e) { console.warn(e); } return r; };
   try { mirror(); } catch (e) {}
 
-  /* ---------- the design rows: "3D" for the board and for the pieces + the game's own 2D designs ---------- */
-  const LBL = {
-    bd: { ja: 'ヴァイキング3D', en: 'Viking 3D', zh: '维京3D', ko: '바이킹 3D', es: 'Vikingo 3D', fr: 'Viking 3D', pt: 'Viking 3D', de: 'Wikinger 3D', hi: 'वाइकिंग 3D', ar: 'فايكنغ ثلاثي', ru: 'Викинги 3D', 'zh-TW': '維京3D', id: '3D Viking', tr: 'Viking 3D' },
-    pc: { ja: '木彫り3D', en: 'Carved 3D', zh: '木雕3D', ko: '목각 3D', es: 'Tallado 3D', fr: 'Sculpté 3D', pt: 'Entalhado 3D', de: 'Geschnitzt 3D', hi: 'नक्काशी 3D', ar: 'منحوت ثلاثي', ru: 'Резьба 3D', 'zh-TW': '木雕3D', id: '3D ukir', tr: 'Oyma 3D' },
-  };
-  const lang = () => (document.getElementById('langSel') || {}).value || 'ja';
-  const vbOf = row => { const s = row && row.querySelector('button svg'); return (s && s.getAttribute('viewBox')) || '0 0 100 100'; };
-  function thumb(kind, vb) {
-    const [x, y, w, h] = vb.split(/[ ,]+/).map(Number), s = Math.min(w, h), cx = x + w / 2, cy = y + h / 2;
-    const fr = s * .075, k = 7, cs = (s - 2 * fr) / k, x0 = cx - cs * k / 2, y0 = cy - cs * k / 2;
-    let ln = '';
-    for (let i = 0; i <= k; i++) ln += `<path d="M${x0 + i * cs} ${y0}V${y0 + k * cs}M${x0} ${y0 + i * cs}H${x0 + k * cs}"/>`;
-    const sq = (c, r) => `<rect x="${x0 + c * cs + cs * .1}" y="${y0 + r * cs + cs * .1}" width="${cs * .8}" height="${cs * .8}" fill="rgba(60,30,10,.45)"/><circle cx="${x0 + (c + .5) * cs}" cy="${y0 + (r + .5) * cs}" r="${cs * .27}" fill="none" stroke="rgba(236,206,150,.85)" stroke-width="${cs * .06}"/>`;
-    const special = sq(0, 0) + sq(k - 1, 0) + sq(0, k - 1) + sq(k - 1, k - 1) + sq(3, 3);
-    // a turned pawn seen from above and a little in front: a base disc, a waist and a round head
-    const pawn = (c, r, dark, king) => {
-      const px = x0 + (c + .5) * cs, py = y0 + (r + .5) * cs, R = cs * .4, top = dark ? '#5a3826' : '#f6ecd6', body = dark ? '#2c180c' : '#cdb488', hi = dark ? 'rgba(255,220,180,.35)' : 'rgba(255,255,255,.85)';
-      return `<ellipse cx="${px}" cy="${py + R * .25}" rx="${R}" ry="${R * .8}" fill="rgba(0,0,0,.28)"/><circle cx="${px}" cy="${py}" r="${R}" fill="${body}"/><circle cx="${px}" cy="${py - R * .12}" r="${R * .62}" fill="${top}"/><ellipse cx="${px - R * .2}" cy="${py - R * .35}" rx="${R * .22}" ry="${R * .14}" fill="${hi}"/>`
-        + (king ? `<circle cx="${px}" cy="${py - R * .12}" r="${R * .4}" fill="none" stroke="#e8b840" stroke-width="${R * .2}"/>` : '');
-    };
-    const pcs = pawn(3, 3, false, true) + pawn(3, 2, false) + pawn(2, 3, false) + pawn(3, 0, true) + pawn(0, 3, true) + pawn(5, 3, true) + pawn(3, 5, true) + pawn(4, 1, true);
-    if (kind === 'pc') return `<svg viewBox="${vb}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#6b4a2c"/><g stroke="rgba(30,14,4,.55)" stroke-width="${cs * .05}">${ln}</g>${pcs}</svg>`;
-    return `<svg viewBox="${vb}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#3a2414"/><rect x="${x + fr * .3}" y="${y + fr * .3}" width="${w - fr * .6}" height="${h - fr * .6}" fill="none" stroke="rgba(232,196,128,.6)" stroke-width="${fr * .12}"/><rect x="${x0}" y="${y0}" width="${cs * k}" height="${cs * k}" fill="#c39762"/>${special}<g stroke="rgba(42,22,8,.85)" stroke-width="${cs * .05}">${ln}</g>${pcs}</svg>`;
-  }
+  /* ---------- the new-game dialog: 「3D盤」 (six boards) and 「3D駒」 (six sets) beside the page's own 2D designs (as agon; 2026-12-10)
+     — a 2D board shows the plain 2D page; a 2D piece design on a 3D board: the page's own pieces over it ('3d2') ---------- */
+  const T3L = { ja: '3D盤', en: '3D boards', zh: '3D棋盘', ko: '3D 판', es: 'Tableros 3D', fr: 'Plateaux 3D', pt: 'Tabuleiros 3D', de: '3D-Bretter', hi: '3D बोर्ड', ar: 'رقع ثلاثية الأبعاد', ru: '3D-доски', 'zh-TW': '3D棋盤', id: 'Papan 3D', tr: '3D tahtalar' };
+  const P3L = { ja: '3D駒', en: '3D pieces', zh: '3D棋子', ko: '3D 말', es: 'Piezas 3D', fr: 'Pièces 3D', pt: 'Peças 3D', de: '3D-Figuren', hi: '3D मोहरे', ar: 'قطع ثلاثية الأبعاد', ru: '3D-фигуры', 'zh-TW': '3D棋子', id: 'Bidak 3D', tr: '3D taşlar' };
+  const lang = () => (l => /^zh-(tw|hk|mo|hant)/i.test(l) ? 'zh-TW' : String(l).slice(0, 2))((document.getElementById('langSel') || {}).value || document.documentElement.lang || 'ja');
+  let f3 = null;
   function paintRows() {
-    [[document.getElementById('bdRow'), 'bd'], [document.getElementById('pcRow'), 'pc']].forEach(([row, k]) => {
-      if (!row) return;
-      let b = row.querySelector('button[data-a3]');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.a3 = k; row.prepend(b); }
-      const on = k === 'bd' ? bd3 : bd3 && pc3, L = LBL[k];
-      b.innerHTML = thumb(k, vbOf(row)) + '<span></span>'; b.querySelector('span').textContent = L[lang()] || L.en;
-      b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on);
-      if (k === 'pc') b.disabled = !bd3;   // 3D pieces only on the 3D board (the DOM board would cover them)
-      if (on) row.querySelectorAll('button:not([data-a3])').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
+    const B = BS(), P = PS(); if (!f3 || !B) return;
+    const l = lang(), lk = curLook(), cs = P ? P.get() : '';
+    const [lb, lp] = f3.querySelectorAll('label'); lb.textContent = T3L[l] || T3L.en; lp.textContent = P3L[l] || P3L.en;
+    const [row, prow] = f3.querySelectorAll('.bdrow');
+    if (!row.children.length) B.list.forEach(k => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.look = k;
+      const im = document.createElement('img'); im.src = T3.boardIcon ? T3.boardIcon('tafl', k) : ''; im.alt = ''; im.draggable = false;
+      bt.append(im, document.createElement('span')); bt.onclick = () => setLook(k); row.appendChild(bt);
     });
+    if (P && !prow.children.length) P.list.forEach(k => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.set = k;
+      const im = document.createElement('img'); im.src = P.thumb(k); im.alt = ''; im.draggable = false;
+      bt.append(im, document.createElement('span')); bt.onclick = () => setSet(k); prow.appendChild(bt);
+    });
+    row.querySelectorAll('button').forEach(bt => { const k = bt.dataset.look, sel = bd3 && lk === k; bt.querySelector('span').textContent = T3.boardName ? T3.boardName(k, l, 'tafl') : k; bt.classList.toggle('sel', sel); bt.setAttribute('aria-pressed', String(sel)); });
+    prow.querySelectorAll('button').forEach(bt => { const k = bt.dataset.set, sel = bd3 && pc3 && cs === k; bt.querySelector('span').textContent = T3.pieceName ? T3.pieceName('tafl', k, l) : k; bt.classList.toggle('sel', sel); bt.setAttribute('aria-pressed', String(sel)); });
+    [[document.getElementById('bdRow'), bd3], [document.getElementById('pcRow'), bd3 && pc3]].forEach(([r, on]) => { if (r && on) r.querySelectorAll('button').forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', 'false'); }); });
+  }
+  function setLook(k) {
+    const B = BS(); if (B) B.set(k);
+    if (!bd3) pc3 = true; bd3 = true;
+    if (build(curN())) { reshow(); try { mirror(); } catch (e) {} }
+    look(); [0, 150, 600].forEach(ms => setTimeout(() => dispatchEvent(new Event('resize')), ms));
+  }
+  function setSet(k) {
+    if (T3.setPieces) T3.setPieces('tafl', k); else if (PS()) PS().set(k);
+    for (const [, o] of map) drop(o); map.clear();
+    if (!bd3) { setLook(curLook()); return; }
+    pc3 = true; try { mirror(); } catch (e) {}
+    look();
   }
   let V = null;   // AtlasSkin.view: a 2D board = the plain 2D page (no 3D table), the 3D board = the 3D table
   function look(quiet) {
@@ -282,15 +299,18 @@ html.atlas-tafl #newOverlay .modal-actions .mbtn{padding-top:10px!important;padd
   }
   const onRow = k => e => {
     const t = e.target.closest('button'); if (!t || t.disabled) return;
-    if (t.dataset.a3) { e.stopImmediatePropagation(); if (k === 'bd') { if (!bd3) pc3 = true; bd3 = true; } else pc3 = true; look(); return; }   // the game's own 2D setting stays as it is
-    if (k === 'bd') { bd3 = false; pc3 = false; } else pc3 = false;   // a 2D board brings its 2D pieces
+    if (k === 'bd') { bd3 = false; pc3 = false; } else pc3 = false;   // a 2D board brings its 2D pieces; 2D pieces on the 3D board
     setTimeout(look, 0);
   };
   const r1 = document.getElementById('bdRow'), r2 = document.getElementById('pcRow');
   if (r1) r1.addEventListener('click', onRow('bd'), true);
   if (r2) r2.addEventListener('click', onRow('pc'), true);
+  { const fd = document.getElementById('fDesign');
+    if (fd) { f3 = document.createElement('div'); f3.id = 'f3D'; f3.innerHTML = '<label></label><div class="bdrow"></div><label class="pc3l"></label><div class="bdrow pc3"></div>'; fd.appendChild(f3); } }   // (skin/common.js splitDesign: a 3D | 2D switch in the 盤 field, the 3D pieces moved into the 駒 field)
   if (typeof window.designPickers === 'function') { const od = window.designPickers; window.designPickers = function () { const r = od.apply(this, arguments); try { paintRows(); } catch (e) {} return r; }; }
   const ls = document.getElementById('langSel'); if (ls) ls.addEventListener('change', () => setTimeout(paintRows, 30));
+  addEventListener('storage', e => { if (e.key === 'atlas-tafl-pc3') { for (const [, o] of map) drop(o); map.clear(); try { mirror(); } catch (x) {} paintRows(); }
+    if (e.key === 'atlas-tafl-board3' && build(curN())) { reshow(); try { mirror(); } catch (x) {} paintRows(); } });
   if (skin.view) V = skin.view({ key: 'atlas-tafl-view', init: bd3, cls: ['atlas-tafl'], on() { setTimeout(() => { try { drawLines(); } catch (e) {} dispatchEvent(new Event('resize')); }, 0); } });
   look();
 
