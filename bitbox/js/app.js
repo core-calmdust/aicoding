@@ -1,0 +1,294 @@
+/* BITBOX ARCADE — the hall: the 3D cabinet, the screen, input, menus and saving around one game.
+   Fixed 60 Hz game steps (input latched in core.js, read by the very next step); the screen is drawn every display frame.
+   In play the 3D cabinet stands still (drawn once) and the game canvas sits exactly over its screen. */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const { D, IN } = BB;
+const game = BB.GAMES[0];
+const SAVE = 'bitbox-save-' + game.id;
+
+/* ---------------- language ---------------- */
+const LANGS = BB_LANGS.map(l => l[0]);
+let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'); } catch (e) {} if (!l) { const n = (navigator.language || 'ja').toLowerCase(); l = n.startsWith('zh') ? (/tw|hk|hant/.test(n) ? 'zh-TW' : 'zh') : n.slice(0, 2); } return LANGS.includes(l) ? l : 'en'; })();
+const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+  $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
+  hint();
+}
+const ls = $('langSel'); BB_LANGS.forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; ls.appendChild(o); }); ls.value = lang;
+ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} applyLang(); });
+
+/* ---------------- settings ---------------- */
+const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true }, rec.set || {});
+function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
+function applySet() {
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optCrt').setAttribute('aria-pressed', SET.crt);
+  document.body.classList.toggle('nocrt', !SET.crt); Chip.setVol(SET.snd ? 0.9 : 0, SET.snd ? 0.9 : 0);
+}
+$('btnOpt').onclick = e => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
+document.addEventListener('pointerdown', e => { if (!$('optPop').hidden && !e.target.closest('#optPop,#btnOpt,.lsel-pop')) $('optPop').hidden = true; });
+$('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); applySet(); unlock(); };
+$('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
+
+/* ---------------- sound ---------------- */
+Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
+let audioOn = false;
+function unlock() {
+  if (audioOn) { away = false; Chip.resume(); return; }
+  audioOn = true;
+  Chip.init().then(ok => { if (!ok) return; applySet(); if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); } else Chip.resume(); if (!game.playing()) Chip.play('title'); });
+}
+addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
+// no sound while the window is not in front (another window, another tab, the phone's home screen): the game loop is
+// already frozen by shared/focusgate.js, and the chip runs on the audio thread, so it is silenced here
+let away = false;
+function checkAway() {
+  const out = document.hidden || (document.hasFocus && !document.hasFocus());
+  if (out === away) return; away = out;
+  if (!Chip.ctx) return;
+  if (out) Chip.ctx.suspend(); else Chip.ctx.resume();
+}
+addEventListener('blur', () => setTimeout(checkAway, 0)); addEventListener('focus', checkAway);
+document.addEventListener('visibilitychange', checkAway); addEventListener('pagehide', () => { if (Chip.ctx) Chip.ctx.suspend(); }); addEventListener('pageshow', checkAway);
+setInterval(checkAway, 500);
+
+/* ---------------- screens ---------------- */
+const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; const lg = low.getContext('2d');
+const disp = $('disp'), dg = disp.getContext('2d');
+const mid = document.createElement('canvas'), mg = mid.getContext('2d');
+const isTouch = () => matchMedia('(pointer:coarse)').matches || IN.last === 'touch';
+const HDR = 46;
+// where the screen goes: { cx, cy, h } in CSS px
+function layout(w, h) {
+  const portrait = h > w;
+  if (portrait) {
+    const sw = Math.min(w - 10, (h - HDR) * 0.56 * 4 / 3), sh = sw * 3 / 4;
+    return { cx: w / 2, cy: HDR + 8 + sh / 2, h: sh };
+  }
+  const touch = isTouch(), avail = h - HDR - (touch ? 4 : 10);
+  let sh;
+  if (touch) { const P = padSize(w, h), side = Math.max(P.dp + 26, 2 * P.pbs + 46); sh = Math.min(avail * 0.98, (w - 2 * side) * 3 / 4); }
+  else sh = Math.min(avail * 0.92, (w * 0.64) * 3 / 4);   // leave the bezel art visible beside the screen
+  return { cx: w / 2, cy: HDR + avail / 2 + (touch ? 2 : 0), h: sh };
+}
+let rect = null;
+function placeScreen() {
+  const w = innerWidth, h = innerHeight;
+  if (Cab.ok) rect = Cab.screenRect();
+  if (!rect || !Cab.ok) { const L = layout(w, h); rect = { x: L.cx - L.h * 2 / 3, y: L.cy - L.h / 2, w: L.h * 4 / 3, h: L.h }; }
+  const s = $('scr'); s.style.left = rect.x + 'px'; s.style.top = rect.y + 'px'; s.style.width = rect.w + 'px'; s.style.height = rect.h + 'px';
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  disp.width = Math.round(rect.w * dpr); disp.height = Math.round(rect.h * dpr);
+  const n = Math.max(1, Math.floor(Math.min(disp.width / game.w, disp.height / game.h)));
+  mid.width = game.w * n; mid.height = game.h * n; mg.imageSmoothingEnabled = false;
+  buildScan();
+  placePad();
+}
+function padSize(w, h) { const dp = Math.max(104, Math.min(170, h * 0.38)); return { dp, pbs: Math.min(88, dp * 0.55) }; }
+function placePad() {
+  const pad = $('pad'); const show = isTouch() && (view === 'play' || game.playing());
+  pad.hidden = !show; if (!show) return;
+  const w = innerWidth, h = innerHeight, portrait = h > w;
+  if (portrait) {
+    const top = (rect ? rect.y + rect.h : h * 0.5) + 10, room = h - top - 10;
+    const dp = Math.max(120, Math.min(190, room * 0.8, w * 0.44));
+    pad.style.top = top + 'px'; pad.style.height = room + 'px'; pad.style.bottom = '';
+    pad.style.setProperty('--dp', dp + 'px'); pad.style.setProperty('--pbs', Math.min(96, dp * 0.56) + 'px');
+  } else {
+    const P = padSize(w, h);
+    pad.style.top = ''; pad.style.bottom = Math.max(10, h * 0.06) + 'px'; pad.style.height = 'auto';
+    pad.style.setProperty('--dp', P.dp + 'px'); pad.style.setProperty('--pbs', P.pbs + 'px');
+  }
+}
+// scanlines are painted into the screen canvas (a CSS repeating gradient over it misrendered on some GPUs)
+const scan = document.createElement('canvas');
+function buildScan() {
+  scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h;
+  if (k < 2.2) return;                       // too small to show lines: leave it clear
+  g.fillStyle = 'rgba(0,0,0,.26)';
+  for (let y = 0; y < game.h; y++) { const a = Math.round((y + 0.62) * k), b = Math.round((y + 1) * k); if (b > a) g.fillRect(0, a, scan.width, b - a); }
+}
+function present() {
+  game.draw(lg);
+  if (view !== 'play') return;
+  mg.drawImage(low, 0, 0, mid.width, mid.height);
+  dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high';
+  dg.drawImage(mid, 0, 0, disp.width, disp.height);
+  if (SET.crt) dg.drawImage(scan, 0, 0);
+}
+
+/* ---------------- the cabinet ---------------- */
+let view = 'show';
+const art = {
+  aspect: 'yoko', screenCanvas: low,
+  marquee(g, w, h) {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + (i % 3) * 0.15})`; g.fillRect((i * 97) % w, (i * 41) % h, 2, 2); }
+    const c = document.createElement('canvas'); c.width = 280; c.height = 34; const cg = c.getContext('2d'); const prev = D.use(cg);
+    game.logo(140, 6); D.use(prev);
+    const k = Math.min(4.4, (w - 80) / 280, (h - 10) / 34);
+    g.imageSmoothingEnabled = false; g.drawImage(c, (w - 280 * k) / 2, (h - 34 * k) / 2, 280 * k, 34 * k);
+    g.fillStyle = '#ffd23f'; g.font = 'bold 18px monospace'; g.textAlign = 'right'; g.fillText('BITBOX', w - 18, h - 12);
+  },
+  bezel: (g, w, h, side) => game.bezel(g, w, h, side),
+  panel(g, w, h) {
+    g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff4d6d'; g.fillRect(0, 0, w, 10); g.fillStyle = '#ffd23f'; g.fillRect(0, 10, w, 6);
+    g.fillStyle = '#efeaff'; g.font = 'bold 22px monospace'; g.textAlign = 'center';
+    g.fillText('A  JUMP', w * 0.65, h - 40); g.fillText('B  FAN', w * 0.745, h - 12); g.fillText('START', w * 0.5, h - 20);
+  },
+  side(g, w, h) { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const prev = D.use(c.getContext('2d')); D.spr('moon', 8, 8, { s: 3 }); D.use(prev); g.imageSmoothingEnabled = false; g.globalAlpha = 0.9; g.drawImage(c, w * 0.25, h * 0.08, 256, 256); g.globalAlpha = 1; },
+};
+const has3d = !!window.THREE && Cab.init($('gl'), art);
+if (!has3d) { $('gl').style.background = 'radial-gradient(circle at 50% 40%,#2b2350,#07050f 70%)'; }
+function setView(v) {
+  view = v === 'play' || !has3d ? 'play' : 'show';
+  document.body.classList.toggle('attract', v !== 'play');
+  if (has3d) { Cab.view(v, layout); $('scr').hidden = true; }
+  else { $('scr').hidden = false; placeScreen(); }
+  placePad(); hint();
+}
+function hint() {
+  const el = $('startHint');
+  const show = !game.playing() && !ovKind;
+  el.hidden = !show; if (!show) return;
+  el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart');
+  el.style.bottom = (isTouch() && innerHeight > innerWidth ? Math.max(12, innerHeight * 0.03) + 200 : 24) + 'px';
+}
+addEventListener('resize', () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
+
+/* ---------------- overlays ---------------- */
+let ovKind = null, ovItems = [], ovSel = 0, ovDone = null;
+function overlay(kind, title, items, body, onPick) {
+  ovKind = kind; ovItems = items; ovSel = 0; ovDone = onPick;
+  const ov = $('ov'); ov.hidden = false;
+  ov.innerHTML = `<div class="card">${title ? `<h2>${title}</h2>` : ''}${body || ''}${items.map((it, i) => `<button class="mi" data-i="${i}">${it.label}</button>`).join('')}</div>`;
+  ov.querySelectorAll('.mi').forEach(b => b.onclick = () => pickOv(+b.dataset.i));
+  ov.onclick = e => { if (e.target === ov && kind !== 'cont') closeOv('back'); };
+  markOv(); hint();
+}
+function markOv() { $('ov').querySelectorAll('.mi').forEach((b, i) => b.classList.toggle('sel', i === ovSel && IN.last !== 'touch')); }
+function pickOv(i) { const it = ovItems[i]; if (!it) return; Chip.sfx('select'); closeOv(it.k); }
+function closeOv(k) { const f = ovDone; $('ov').hidden = true; $('ov').innerHTML = ''; ovKind = null; ovItems = []; ovDone = null; hint(); if (f) f(k); }
+function stepOv() {
+  if (IN.p('u')) { ovSel = (ovSel + ovItems.length - 1) % ovItems.length; Chip.sfx('move'); markOv(); }
+  if (IN.p('d')) { ovSel = (ovSel + 1) % ovItems.length; Chip.sfx('move'); markOv(); }
+  if (IN.p('a')) pickOv(ovSel);
+  else if (IN.p('b') || IN.p('st')) closeOv('back');
+}
+function howBody() {
+  const keys = isTouch()
+    ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
+    : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')]];
+  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
+}
+function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
+$('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };
+let paused = false;
+function pausedForOv() { if (game.playing()) { paused = true; Chip.pause(true); } }
+function pauseMenu() {
+  if (!game.playing() || ['gameover', 'entry', 'ending'].includes(game.S.mode)) return;
+  paused = true; Chip.pause(true); Chip.sfx('pause');
+  const items = [{ k: 'resume', label: T('resume') }, { k: 'restart', label: T('restart') }, { k: 'how', label: T('howto') }];
+  if (!GameSave.phone() && game.canSave()) items.push({ k: 'save', label: T('save') });
+  items.push({ k: 'quit', label: T('quit') });
+  overlay('pause', 'PAUSE', items, '', k => {
+    if (k === 'resume' || k === 'back') return resume();
+    if (k === 'restart') { resume(); startNew(); return; }
+    if (k === 'how') return showHow(pauseMenu);
+    if (k === 'save') { doSave(); GameSave.toast(null, lang); return pauseMenu(); }
+    if (k === 'quit') return askQuit(() => toAttract(), pauseMenu);
+  });
+}
+function resume() { paused = false; Chip.pause(false); IN.clear(); }
+$('btnPause').onclick = () => { if (!ovKind) pauseMenu(); };
+function doSave() { if (!game.canSave()) return false; GameSave.put(SAVE, { sid: game.S.sid, S: game.snapshot() }); return true; }
+function askQuit(yes, no) {
+  if (!game.canSave()) { yes(); return; }
+  const old = GameSave.get(SAVE);
+  GameSave.ask({ lang, over: old && old.sid !== game.S.sid }).then(k => { if (k === 'save') { doSave(); yes(); } else if (k === 'quit') yes(); else if (no) no(); });
+}
+$('home').addEventListener('click', e => {
+  if (!game.playing() || !game.canSave()) return;
+  e.preventDefault(); paused = true; Chip.pause(true);
+  askQuit(() => { location.href = $('home').href; }, () => resume());
+});
+
+/* ---------------- game flow ---------------- */
+function startNew() { Chip.sfx('coin'); game.newGame(); runSid = game.S.sid; setView('play'); }
+let runSid = null;
+function startFromAttract() {
+  const sv = GameSave.get(SAVE);
+  if (sv && sv.S) {
+    overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '') }, { k: 'new', label: T('newg') }], `<p style="text-align:center;color:#a49bd0">${GameSave.when(sv.at, lang)}</p>`, k => {
+      if (k === 'cont') { Chip.sfx('coin'); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(MochiStages[game.S.stage].music); setView('play'); }
+      else if (k === 'new') startNew();
+    });
+    return;
+  }
+  startNew();
+}
+function toAttract() { resume(); game.S = game.attractState(); Chip.play('title'); setView('show'); }
+game.onEnd = () => { const sv = GameSave.get(SAVE); if (sv && sv.sid === runSid) GameSave.clear(SAVE); runSid = null; setView('show'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && game.playing() && !paused && !ovKind) pauseMenu(); });
+
+/* ---------------- touch input ---------------- */
+const dpad = $('dpad');
+let dpId = null;
+function dpSet(x, y) {
+  const r = dpad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  const want = { l: 0, r: 0, u: 0, d: 0 };
+  if (d > r.width * 0.12) { const a = Math.atan2(dy, dx), s8 = Math.round(a / (Math.PI / 4)); const m = ((s8 % 8) + 8) % 8;
+    if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
+  for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); dpad.querySelector('i.' + k).classList.toggle('on', !!want[k]); }
+  const b = dpad.querySelector('b'); b.style.transform = `translate(calc(-50% + ${Math.max(-1, Math.min(1, dx / (r.width / 2))) * 14}px), calc(-50% + ${Math.max(-1, Math.min(1, dy / (r.height / 2))) * 14}px))`;
+}
+function dpClear() { for (const k of ['l', 'r', 'u', 'd']) { IN.up(k, 4); dpad.querySelector('i.' + k).classList.remove('on'); } dpad.querySelector('b').style.transform = ''; }
+dpad.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; dpId = e.pointerId; dpad.setPointerCapture(e.pointerId); dpSet(e.clientX, e.clientY); });
+dpad.addEventListener('pointermove', e => { if (e.pointerId === dpId) dpSet(e.clientX, e.clientY); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dpad.addEventListener(ev, e => { if (e.pointerId === dpId) { dpId = null; dpClear(); } });
+document.querySelectorAll('.pb').forEach(b => {
+  const k = b.dataset.b;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); IN.last = 'touch'; b.setPointerCapture(e.pointerId); IN.down(k, 4); b.classList.add('on'); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { IN.up(k, 4); b.classList.remove('on'); });
+});
+// tap the cabinet / screen to start (attract)
+$('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN.last = 'touch'; if (!game.playing() && !ovKind && view === 'show') { if (has3d && Cab.busy()) return; startFromAttract(); } });
+$('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) startFromAttract(); });
+addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
+
+/* ---------------- the loop ---------------- */
+let acc = 0, last = performance.now(), wasBusy = false;
+function loop(now) {
+  requestAnimationFrame(loop);
+  BB.pollPad();
+  let dt = now - last; last = now; if (dt > 100) dt = 100;
+  if (ovKind) { stepOv(); IN.endStep(); }
+  else if (!paused) {
+    acc += dt;
+    let n = 0;
+    while (acc >= 1000 / 60 && n < 4) {
+      acc -= 1000 / 60; n++;
+      if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) startFromAttract(); } }
+      else if (IN.p('st') && game.S.mode !== 'entry') { pauseMenu(); IN.endStep(); break; }
+      game.step();
+      IN.endStep();
+    }
+    if (n === 4) acc = 0;
+  } else IN.endStep();
+  present();
+  if (has3d) {
+    Cab.frame(now);
+    const busy = Cab.busy();
+    if (wasBusy && !busy && view === 'play') { placeScreen(); $('scr').hidden = false; }
+    if (!wasBusy && busy) $('scr').hidden = true;
+    wasBusy = busy;
+  }
+}
+game.boot(); applyLang(); applySet(); setView('show'); placeScreen();
+requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
+window.BBX = { game, setView, get view() { return view; }, startNew, pauseMenu, get ov() { return ovKind; }, Cab };
+})();
