@@ -50,6 +50,23 @@
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
   const SIZES = [1, 25];
   const sizeName = (z, l) => (TXT[l] || TXT.en)[z === 25 ? 'b25' : 'b1'];
+  // each length's line in the board picker's オプション tab (1 board · to 25)
+  const LEND = {
+    ja: ['1回のボードで勝負。先に自分の駒を全部入れたほうの勝ち', 'ボードに勝つと、相手の残った駒の数が点に。先に25点で勝ち（最大8ボード）'],
+    en: ['One board decides it: the first to pocket all their own men wins', 'Win a board to score the opponent’s men left on it. First to 25 wins (8 boards at most)'],
+    zh: ['只打一局：先把自己的棋子全部打进袋的一方获胜', '赢一局就得到对方剩下棋子数的分数。先到25分获胜（最多8局）'],
+    'zh-TW': ['只打一局：先把自己的棋子全部打進袋的一方獲勝', '贏一局就得到對方剩下棋子數的分數。先到25分獲勝（最多8局）'],
+    ko: ['한 보드로 승부. 자기 말을 먼저 모두 넣은 쪽이 이긴다', '보드를 이기면 상대가 남긴 말 수가 점수. 먼저 25점이면 승리(최대 8보드)'],
+    es: ['Un solo tablero: gana quien embolsa antes todas sus fichas', 'Ganar un tablero suma las fichas rivales que quedan. Gana quien llega a 25 (máx. 8 tableros)'],
+    fr: ['Une seule manche : le premier à empocher tous ses pions gagne', 'Gagner une manche rapporte les pions adverses restants. Premier à 25 (8 manches au plus)'],
+    pt: ['Um só tabuleiro: vence quem encaçapar primeiro todas as suas peças', 'Vencer um tabuleiro rende as peças rivais que sobraram. Vence quem chega a 25 (até 8 tabuleiros)'],
+    de: ['Ein Brett entscheidet: Wer zuerst alle eigenen Steine einlocht, gewinnt', 'Ein gewonnenes Brett zählt die übrigen Steine des Gegners. Wer zuerst 25 hat, gewinnt (höchstens 8 Bretter)'],
+    ru: ['Одна партия: побеждает тот, кто первым забьёт все свои шашки', 'За выигранную партию — очки по числу оставшихся шашек соперника. До 25 очков (не больше 8 партий)'],
+    tr: ['Tek tahta: kendi taşlarının hepsini önce cebe sokan kazanır', 'Kazanılan tahta, rakibin kalan taşları kadar puan getirir. 25’e ilk ulaşan kazanır (en çok 8 tahta)'],
+    id: ['Satu papan: yang lebih dulu memasukkan semua bidaknya menang', 'Menang satu papan = poin sebanyak bidak lawan yang tersisa. Pertama ke 25 menang (maks. 8 papan)'],
+    hi: ['एक बोर्ड में फ़ैसला: जो पहले अपनी सारी गोटियाँ पॉकेट करे, वह जीते', 'बोर्ड जीतने पर विरोधी की बची गोटियों जितने अंक। पहले 25 अंक वाला जीते (अधिकतम 8 बोर्ड)'],
+    ar: ['لوحة واحدة: يفوز من يُدخل كل قطعه أولًا', 'الفوز بلوحة يمنحك عدد قطع الخصم المتبقية نقاطًا. أول من يبلغ 25 يفوز (8 لوحات كحد أقصى)']
+  };
   const sizeLabel = l => (TXT[l] || TXT.en).len;
 
   /* ---------- sounds: the click of wood on wood, the thud of the cushion, the drop into the net ---------- */
@@ -299,7 +316,7 @@
     // shot back from the same start and then takes the written state. Both use the record's men scale (k) for the whole game.
     const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
     if (online && T3.live) T3.live(true);   // (online: keeps playing while the window is behind; off at the end / on leaving)
-    const target = online ? (M.v === 'm25' ? 25 : 0) : +ctx.size === 25 ? 25 : 0;
+    let target = online ? (M.v === 'm25' ? 25 : 0) : +ctx.size === 25 ? 25 : 0;   // (let: the picker's オプション tab may change it before the break)
     const K0 = D.K0 = D.K0 || D.K;   // (the device's own scale: the lobby offers it, the game may play a larger one)
     if (online && Math.abs(M.k - D.K) > 1e-6) E.setScale(M.k);
     const MS = online ? D.K / K0 : 1;   // (the 3D men were made at the device's scale: scaled to the game's)
@@ -752,7 +769,10 @@
       olT = setInterval(() => { if (stopped || over) return; hud(); const l = M.left(); if (M.toMove() === me && phase === 'place' && window.CountTick) CountTick.feed(l, 'ol'); }, 250);
       later(next, 650);
     }
-    const pick = () => { if (stopped) return; BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'carrom') : k, thumb: k => T3.boardThumb ? T3.boardThumb('carrom', k) : '', pick: k => new URL('img/pick/carrom-' + k + '.webp?v=1', location.href).href, color: '#c23a7a', onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
+    // the picker's オプション tab: the match's length, as on the card (2026-12-11 ユーザー「マップを選べる3Dおはじき系ゲームで同様の仕様を」 — as
+    // フリックリンクス's items and holes). レート戦 keeps its own length (no row); the card follows the choice (ctx.setSize, atlas/app.js)
+    const lenOpts = () => ctx.mode === 'rated' || !ctx.setSize ? [] : [{ id: 'len', name: sizeLabel(lang), choices: SIZES.map((z, i) => ({ v: z, name: sizeName(z, lang), d: (LEND[lang] || LEND.en)[i] })), val: target ? 25 : 1 }];
+    const pick = () => { if (stopped) return; BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'carrom') : k, thumb: k => T3.boardThumb ? T3.boardThumb('carrom', k) : '', pick: k => new URL('img/pick/carrom-' + k + '.webp?v=1', location.href).href, color: '#c23a7a', opts: lenOpts(), onOpt: (id, v) => { if (id !== 'len') return; target = +v === 25 ? 25 : 0; if (ctx.setSize) ctx.setSize(+v); hud(); }, onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
     if (online) goOnline();
     else if (RS) { told = true; goNow(); }   // (続きから: straight back to the board)
     else if (howtoOn()) { told = true; howtoCard(pick); } else { told = true; pick(); }

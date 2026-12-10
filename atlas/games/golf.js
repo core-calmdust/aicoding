@@ -53,6 +53,25 @@
       you: 'You', p1: 'Player 1', p2: 'Player 2' },
   };
   if (window.GOLF_TX) Object.keys(window.GOLF_TX).forEach(l => { TX[l] = Object.assign({}, TX.en, window.GOLF_TX[l]); });
+  // the course sheet's two tabs on a phone: コース | オプション (2026-12-11), and the rule's line there (アイテムあり · なし)
+  const RULED = {
+    ja: ['コースのカプセルを拾うと、スキルが使える（2つまで持てる）', 'アイテムなし。ショットの腕だけで勝負'],
+    en: ['Pick up capsules on the course to get skills (hold up to two)', 'No items: your shots alone decide it'],
+    zh: ['捡起球场上的胶囊就能获得技能（最多持有2个）', '没有道具，只凭击球技术决胜'],
+    'zh-TW': ['撿起球場上的膠囊就能獲得技能（最多持有2個）', '沒有道具，只憑擊球技術決勝'],
+    ko: ['코스의 캡슐을 주우면 스킬을 얻는다(2개까지)', '아이템 없이 샷 실력만으로 승부'],
+    es: ['Recoge cápsulas en el campo para ganar habilidades (hasta dos)', 'Sin objetos: solo cuentan tus golpes'],
+    fr: ['Ramasse les capsules du parcours pour gagner des pouvoirs (deux au plus)', 'Sans objets : seuls tes coups comptent'],
+    pt: ['Pegue cápsulas no campo para ganhar habilidades (até duas)', 'Sem itens: só suas tacadas decidem'],
+    de: ['Sammle Kapseln auf dem Platz für Fähigkeiten (höchstens zwei)', 'Ohne Items: Nur deine Schläge zählen'],
+    ru: ['Собирай капсулы на поле, чтобы получать умения (не больше двух)', 'Без предметов: решают только удары'],
+    tr: ['Parkurdaki kapsülleri toplayarak yetenek kazan (en fazla iki)', 'Eşyasız: yalnızca vuruşların belirler'],
+    id: ['Ambil kapsul di lapangan untuk mendapat skill (maks. dua)', 'Tanpa item: hanya pukulanmu yang menentukan'],
+    hi: ['कोर्स पर कैप्सूल उठाकर स्किल पाओ (अधिकतम दो)', 'बिना आइटम: सिर्फ़ तुम्हारे शॉट तय करेंगे'],
+    ar: ['التقط الكبسولات في الملعب لتحصل على مهارات (اثنتان كحد أقصى)', 'بلا أدوات: ضرباتك وحدها تحسم']
+  };
+  const GTAB_T = { ja: ['コース', 'オプション'], en: ['Course', 'Options'], zh: ['球场', '选项'], 'zh-TW': ['球場', '選項'], ko: ['코스', '옵션'], es: ['Campo', 'Opciones'], fr: ['Parcours', 'Options'], pt: ['Campo', 'Opções'], de: ['Platz', 'Optionen'], ru: ['Поле', 'Опции'], tr: ['Parkur', 'Seçenekler'], id: ['Lapangan', 'Opsi'], hi: ['कोर्स', 'विकल्प'], ar: ['الملعب', 'الخيارات'] };
+  const GTAB = (l, i) => (GTAB_T[l] || GTAB_T.en)[i];
   const tx = (lang, k, o) => { const D = TX[lang] || TX.en; let s = D[k] != null ? D[k] : TX.en[k] != null ? TX.en[k] : k; if (o && typeof s === 'string') for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const COLOR = '#1f9d2f';
@@ -113,6 +132,11 @@
 .gfsel .gfsh0 .gfhs button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;width:46px;min-height:44px;padding:4px 0 3px;border:0;border-radius:12px;background:#f1f4ea;color:#24304a;box-shadow:inset 0 0 0 2px #e1e6d6;font:inherit;cursor:pointer}.gfsel .gfsh0 .gfhs button b{font-size:17px;font-weight:900;line-height:1.15}.gfsel .gfsh0 .gfhs button small{font-size:9.5px;font-weight:800;opacity:.75;white-space:nowrap}.gfsel .gfsh0 .gfhs button.rnd{width:auto;padding:4px 9px 3px}.gfsel .gfsh0 .gfhs button.on{background:${COLOR};color:#fff;box-shadow:0 2px 0 #1f7a35}.gfsel .gfsh0 .gfhs button.on small{opacity:.95}
 @media (min-width:621px){.gfsel .gfcard-c{font-size:clamp(13px,min(1.3vw,2.05vh),23px);width:min(62em,96vw)!important;padding:1em 1em .9em}.gfsel .gfcard-c h2{font-size:1.45em;margin:0 0 .5em}.gfsel .gfcups{gap:.45em;margin:0 0 .75em}.gfsel .gfcups .gfcup{padding:.5em .2em;border-radius:.9em;font-size:1em}.gfsel .gfcup i{font-size:1.7em}.gfsel .gfcup span{font-size:.74em}.gfsel .gfcs{gap:.65em}.gfsel .gfcs .gfc{padding:.4em .4em .6em;border-radius:1em;gap:.2em}.gfsel .gfcs .gfc img{border-radius:.7em}.gfsel .gfcs .gfc b{font-size:1.08em}.gfsel .gfcs .gfc small,.gfsel .gfcs .gfc i{font-size:.8em}
 .gfsel .gfselft{flex-direction:row;align-items:flex-end;gap:1em;margin:.8em -1em -.9em;padding:.8em 1em calc(.8em + env(safe-area-inset-bottom));bottom:-.9em}.gfsel .gfsh0{flex:none;max-width:60%}.gfsel .gfsh0>span{font-size:.74em}.gfhs{gap:.3em}.gfsel .gfsh0 .gfhs button{width:2.75em;min-height:2.9em;border-radius:.75em;padding:.2em 0}.gfsel .gfsh0 .gfhs button b{font-size:1.1em}.gfsel .gfsh0 .gfhs button small{font-size:.58em}.gfsel .gfsh0 .gfhs button.rnd{padding:.2em .6em}.gfsel .gfselft .gfgo{flex:1;width:auto;min-width:0;font-size:1.15em;min-height:2.6em}}
+.gftb{display:none}.gfsel .gfsh0[hidden]{display:none!important}.gfopt{display:flex;gap:10px;margin:12px 0 0}.gfq{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:9px 11px 10px;border-radius:16px;background:#f1f4ea;box-shadow:inset 0 0 0 2px #e1e6d6}.gfq>b{font-size:14px;font-weight:900;color:#3a4256}.gfq>small{font-size:12px;font-weight:700;color:#5d6475;line-height:1.4}
+.gfseg{display:flex;gap:3px;padding:3px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px #e1e6d6}.gfsel .gfseg button{flex:1 1 0;min-width:0;margin:0;padding:8px 4px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;font-weight:900;color:#3a4256;cursor:pointer;line-height:1.2;box-shadow:none;transform:none}.gfsel .gfseg button.on{background:${COLOR};color:#fff;box-shadow:0 2px 0 #1f7a35}
+@media (max-width:620px){.gfsel .gftb{display:flex;gap:4px;margin:0 0 10px;padding:4px;border-radius:99px;background:#e9ede0}.gfsel .gftb button{flex:1;margin:0;padding:8px 6px;border:0;border-radius:99px;background:transparent;font:inherit;font-size:15px;font-weight:900;color:#5d6475;cursor:pointer;box-shadow:none;transform:none}.gfsel .gftb button.on{background:#fff;color:${COLOR};box-shadow:0 2px 6px rgba(20,40,20,.16)}
+.gfsel.gfo .gfcups,.gfsel.gfo .gfcs{display:none!important}.gfsel:not(.gfo) .gfopt{display:none}.gfopt{flex-direction:column;gap:10px;margin:0;align-content:flex-start}.gfq{flex:none;padding:12px 13px;gap:8px}.gfq>b{font-size:15.5px}.gfq>small{font-size:12.5px}.gfsel .gfseg button{padding:10px 4px;font-size:15px}}
+@media (min-width:621px){.gfopt{gap:.65em;margin:.7em 0 0}.gfq{flex-direction:row;align-items:center;gap:.8em;padding:.45em .55em .45em .9em;border-radius:1em}.gfq>b{font-size:.9em;white-space:nowrap}.gfq>small{display:none}.gfseg{flex:1;border-radius:.75em;padding:.2em}.gfsel .gfseg button{font-size:.88em;padding:.45em .2em;border-radius:.6em}}
 .gfcard{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,14,12,.55);padding:14px}.gfcard-c{position:relative;background:#fffdf4;color:#1d2133;border-radius:22px;box-shadow:0 0 0 4px ${COLOR},0 22px 60px rgba(0,0,0,.5);padding:0 0 16px;width:min(680px,100%);max-height:100%;overflow:auto;animation:gfcIn .35s cubic-bezier(.2,1.3,.4,1)}@keyframes gfcIn{from{transform:translateY(18px) scale(.94);opacity:0}}
 .gfcard .hd{flex:none;height:auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px 84px 14px 20px;background:linear-gradient(135deg,${COLOR},#1f7a35);color:#fff;border-radius:18px 18px 0 0;overflow:hidden}.gfcard .hd:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(255,255,255,0) 26px 52px)}.gfcard .hd:after{content:'⛳';position:absolute;right:16px;top:50%;transform:translateY(-50%) rotate(-8deg);font-size:46px;opacity:.9;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}[dir=rtl] .gfcard .hd:after{right:auto;left:16px}[dir=rtl] .gfcard .hd{padding:16px 20px 14px 84px}@media (max-width:620px){.gfcard h2{font-size:21px}.gfcard .hd:after{font-size:36px}.gfcard .rs{gap:6px}.gfcard .rc{font-size:13px}}
 .gfcard .hd small{flex:none;position:relative;display:block;font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.85;text-transform:uppercase}.gfcard h2{flex:none;position:relative;margin:2px 0 0;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
@@ -206,7 +230,7 @@
     const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
     if (online && T3.live) T3.live(true);
     const level = Math.max(1, Math.min(20, +ctx.level || 6));
-    const size = +ctx.size || 3, itemsOn = stage ? true : (size < 100), nHoles = stage ? 1 : Math.max(1, size % 100 || 3);
+    let size = +ctx.size || 3, itemsOn = stage ? true : (size < 100), nHoles = stage ? 1 : Math.max(1, size % 100 || 3);   // (let: the course sheet's オプション tab may change them)
     const youFirst = (+ctx.side || 1) === 1;
     // the course: the 盤 row's (rated: a random one); the holes: all nine, or a run of 1 / 3 from a random start
     let course = T3.BOARDS && T3.BOARDS.golf ? T3.BOARDS.golf.get() : 'hills';
@@ -1018,15 +1042,30 @@
       // cup or a course only shows / marks what is already there (the pictures are loaded up front, nothing flashes or reflows)
       // (2026-12-05 ユーザー：スタートホールをUI化、横一面は勿体ないのでコンパクトに) the start hole: a strip of small keys — a die for
       // 「おまかせ」, then each hole's number over its par — beside the play button (above it on a phone)
+      // (2026-12-11 ユーザー「フリックリンクスではオプションでアイテムの有無やホール数を選べるように…マップを選べる3Dおはじき系ゲームで同様の仕様を」)
+      // the オプション: アイテムあり / なし and the number of holes, as on the card (which follows: ctx.setSize, atlas/app.js). Phones: a
+      // tab beside the courses (the sheet stays without a scroll); wider screens: a row over the start hole. From the side button
+      // mid-match too (a choice there starts the match afresh, as a course does); no sheet in レート戦 / online / a stage
+      const optOK = !!ctx.setSize;
+      const optHtml = () => !optOK ? '' : `<div class="gfopt">` + [['rule', L('rule'), [['items', L('items')], ['pure', L('pure')]], itemsOn ? 'items' : 'pure'], ['holes', L('holesL'), HOLES.map(n => [n, L('holesN', { n })]), nHoles]]
+        .map(([k, nm, ch, v]) => `<div class="gfq" data-q="${k}"><b>${esc(nm)}</b><div class="gfseg">${ch.map(([cv, cn]) => `<button type="button" data-qv="${cv}" class="${String(cv) === String(v) ? 'on' : ''}">${esc(cn)}</button>`).join('')}</div>${k === 'rule' ? `<small class="gfqd">${esc(ruleD())}</small>` : ''}</div>`).join('') + `</div>`;
+      const ruleD = () => (RULED[lang] || RULED.en)[itemsOn ? 0 : 1];
+      const optSet = (k, v) => {
+        if (k === 'rule') itemsOn = v === 'items'; else if (k === 'holes') { nHoles = +v; s0 = -1; } else return;
+        size = (itemsOn ? 0 : 100) + nHoles; ctx.setSize(size, itemsOn ? 'items' : 'pure');
+        d.querySelectorAll(`[data-q="${k}"] [data-qv]`).forEach(b => b.classList.toggle('on', b.dataset.qv === String(v))); const qd = d.querySelector('.gfqd'); if (qd) qd.textContent = ruleD();
+        const sh = d.querySelector('.gfsh0'); if (sh) sh.hidden = nHoles >= (G.courses.find(c => c.id === cid) || G.courses[0]).holes.length;
+        rs = (Math.random() * nSt(cid)) | 0; foot(); setupCourse(cid, rs, { at: cardAt, fit: true });
+      };
       const foot = () => { const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes, nS = all.length - nHoles + 1, bx = d.querySelector('.gfhs'); if (!bx) return;
         bx.innerHTML = `<button type="button" data-s="-1" class="rnd${s0 < 0 ? ' on' : ''}"><b>🎲</b><small>${esc(L('rnd'))}</small></button>` + Array.from({ length: nS }, (_, i) => `<button type="button" data-s="${i}"${s0 === i ? ' class="on"' : ''}><b>${i + 1}</b><small>PAR ${parOf(all[i])}</small></button>`).join(''); };
       const paint = () => {
         if (!d.firstChild) {
-          d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2><div class="gfcups">`
+          d.innerHTML = `<div class="gfcard-c" role="dialog" aria-modal="true"><h2>${esc(L('selT'))}</h2>${optOK ? `<div class="gftb" role="tablist"><button type="button" role="tab" data-tb="c" class="on">${esc(GTAB(lang, 0))}</button><button type="button" role="tab" data-tb="o">${esc(GTAB(lang, 1))}</button></div>` : ''}<div class="gfcups">`
             + CUPS.map(c => `<button type="button" class="gfcup" data-cup="${c.id}"><i>${c.ic}</i><span>${esc(L('cup_' + c.id))}</span></button>`).join('') + '</div>'
             + CUPS.map(CP => `<div class="gfcs" data-g="${CP.id}">` + CP.cs.map(id => G.courses.find(o => o.id === id)).map(c => `<button type="button" class="gfc" data-c="${c.id}"><img src="img/board-golf-${c.id}.webp?v=6" alt="" decoding="async"><div><b>${esc(L('c_' + c.id))}</b><small>${esc(L('d_' + c.id))}</small><i>PAR ${c.holes.reduce((a, id) => a + parOf(id), 0)} · ${c.holes.length}H</i></div></button>`).join('') + '</div>').join('')
             // (2026-12-04 ユーザー：スマホで赤ボタンは位置固定、ホールはプルダウンで一列に) the start hole in one pull-down, the play button kept in view
-            + `<div class="gfselft">` + (nHoles < G.courses[0].holes.length ? `<div class="gfsh0"><span>${esc(L('startH'))}</span><div class="gfhs"></div></div>` : '')
+            + optHtml() + `<div class="gfselft"><div class="gfsh0"${nHoles < G.courses[0].holes.length ? '' : ' hidden'}><span>${esc(L('startH'))}</span><div class="gfhs"></div></div>`
             + `<button type="button" class="gfgo">${esc(L('play'))} ▶</button></div></div>`;
         }
         d.querySelectorAll('[data-cup]').forEach(b => b.classList.toggle('on', b.dataset.cup === cup));
@@ -1041,6 +1080,11 @@
       d.addEventListener('click', e => {
         const c = e.target.closest('[data-c]'), sb = e.target.closest('[data-s]'), g = e.target.closest('.gfgo');
         const cp = e.target.closest('[data-cup]'); if (cp) { SND.click(); cup = cp.dataset.cup; paint(); return; }
+        const tb = e.target.closest('[data-tb]'); if (tb) { if (tb.classList.contains('on')) return; SND.click(); const o = tb.dataset.tb === 'o', op = d.querySelector('.gfopt');
+          // (the options pane as tall as the courses it stands in for: the sheet keeps its size)
+          if (o && op) { const a = d.querySelector('.gfcups'), g = d.querySelector(`.gfcs[data-g="${cup}"]`); op.style.minHeight = a && g ? (g.getBoundingClientRect().bottom - a.getBoundingClientRect().top) + 'px' : ''; }
+          d.classList.toggle('gfo', o); d.querySelectorAll('[data-tb]').forEach(x => x.classList.toggle('on', x === tb)); return; }
+        const qv = e.target.closest('[data-qv]'); if (qv) { if (going || qv.classList.contains('on')) return; SND.click(); optSet(qv.closest('[data-q]').dataset.q, qv.dataset.qv); return; }
         if (going) return;   // (the course chosen is being got ready: the sheet waits for it)
         if (c) { SND.click(); if (c.dataset.c !== cid) { cid = c.dataset.c; s0 = -1; rs = (Math.random() * nSt(cid)) | 0; paint(); setupCourse(cid, rs, { at: cardAt, fit: true }); } else paint(); }
         else if (sb) { SND.click(); s0 = +sb.dataset.s; if (s0 < 0) rs = (Math.random() * nSt(cid)) | 0; paint(); setupCourse(cid, s0 < 0 ? rs : s0, { at: cardAt, fit: true }); }
