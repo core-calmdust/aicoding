@@ -21,7 +21,7 @@ S: {
   roundName: '{w} {n}', wind0: 'Doğu', wind1: 'Güney', wind2: 'Batı', wind3: 'Kuzey', handNo: 'El {n} / {of}', windS0: 'D', windS1: 'G', windS2: 'B', windS3: 'K',
   flowersN: 'Çiçek {n}', dead: 'Kazanamaz', ptsN: '{n} puan', lowShort: '8\'in altı ({n})', ankan: 'Kapalı kong', kakan: 'Kong\'a tamamla', pass: 'Pas',
   coach: 'Koç', tenpai: 'Hazır: bekleyişler ve puanlar (atılan taşla)', lowWaitWarn: 'Kırmızı bekleyişler 8 puana ulaşmaz (onlarla kazanamazsın).', shantenN: 'Hazır olmaya {n} taş', recDiscard: 'Önerilen atış', targets: 'En yakın fanlar', ptsUnit: ' puan', ready: 'Hazır', awayN: '{n} kaldı',
-  total: 'Toplam', byTsumo: 'Kendi çekişi', byRob: '{from} oyuncusunun kongunu kaparak', byRon: '{from} oyuncusunun attığı taşla', winTitle: '{who} kazandı', payTsumo: 'Diğer üç oyuncu {n} + 8\'er öder.', payRon: 'Taşı atan {n} + 8, diğer ikisi 8\'er öder.',
+  total: 'Toplam', byTsumo: 'Kendi çekişi', byRob: '{from} oyuncusunun kongunu kaparak', fanSum: 'Fan {n}', dealIn: 'Taşı attı', byRon: '{from} oyuncusunun attığı taşla', winTitle: '{who} kazandı', payTsumo: 'Diğer üç oyuncu {n} + 8\'er öder.', payRon: 'Taşı atan {n} + 8, diğer ikisi 8\'er öder.',
   exhaustNote: 'Duvar bitti. Puan el değiştirmez.', seeFinal: 'Sonuç', nextHand: 'Sonraki el', rankN: '{n}.', finalTitle: 'Sonuç', tableP: 'Masa puanı {n}', toHome: 'Ana sayfa', again: 'Tekrar oyna',
   dexNote: 'Yüksekten düşüğe. Her örnek el, o fanı içerdiği ve 8 puana ulaştığı oyun tarafından hesaplanarak doğrulandı.',
   next: 'İleri', tu_play: 'Bir oyun oyna',

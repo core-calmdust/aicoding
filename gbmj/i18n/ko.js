@@ -21,7 +21,7 @@ S: {
   roundName: '{w}{n}국', wind0: '동', wind1: '남', wind2: '서', wind3: '북', handNo: '{n} / {of}국', windS0: '동', windS1: '남', windS2: '서', windS3: '북',
   flowersN: '화패 {n}', dead: '화료 불가', ptsN: '{n}점', lowShort: '8점 미만({n}점)', ankan: '안깡', kakan: '가깡', pass: '패스',
   coach: '코치', tenpai: '텐파이: 대기와 점수(론)', lowWaitWarn: '빨간 대기는 8점이 안 됩니다(화료할 수 없습니다).', shantenN: '텐파이까지 {n}장', recDiscard: '추천 버림패', targets: '가까운 목표 역', ptsUnit: '점', ready: '텐파이', awayN: '{n}장 남음',
-  total: '합계', byTsumo: '쯔모 화료', byRob: '{from}의 가깡을 창공', byRon: '{from}에게서 론', winTitle: '{who}의 화료', payTsumo: '다른 세 사람이 {n}+8점씩 냅니다.', payRon: '방총자가 {n}+8점, 나머지 두 사람이 8점씩 냅니다.',
+  total: '합계', byTsumo: '쯔모 화료', byRob: '{from}의 가깡을 창공', fanSum: '번 {n}', dealIn: '방총', byRon: '{from}에게서 론', winTitle: '{who}의 화료', payTsumo: '다른 세 사람이 {n}+8점씩 냅니다.', payRon: '방총자가 {n}+8점, 나머지 두 사람이 8점씩 냅니다.',
   exhaustNote: '패산이 다 떨어졌습니다. 점수 이동은 없습니다.', seeFinal: '최종 결과로', nextHand: '다음 국으로', rankN: '{n}위', finalTitle: '최종 결과', tableP: '순위점 {n}', toHome: '홈으로', again: '한 번 더',
   dexNote: '점수가 높은 순. 예시 패는 모두 실제로 계산해서 그 번이 붙고 8점 이상으로 화료할 수 있음을 확인했습니다.',
   next: '다음', tu_play: '대국해 보기',
