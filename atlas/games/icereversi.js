@@ -199,6 +199,37 @@
       good() { [659.25, 987.77].forEach((f, i) => setTimeout(() => tone(f, .07, .4, 'triangle'), i * 90)); },
       bad() { tone(220, .09, .3, 'triangle', 160); },
       end(win) { const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
+      // the game's start (2026-12-10 ユーザー「PV冒頭のキラキラした効果音をゲーム開始時に鳴らしたい」): the PV's opening, as it was
+      // made — the hall's air (a soft swell of low noise) and a shower of small FM bells, high in B♭ minor pentatonic, scattered over
+      // 1.8 s, in a large icy hall (a convolution reverb of 2.4 s)
+      start() {
+        const c = ac(); if (!c) return; const t0 = c.currentTime + .03, sr = c.sampleRate;
+        const out = c.createGain(); out.gain.value = .75; out.connect(c.destination);
+        const hall = c.createConvolver(), n = Math.floor(sr * 2.4), ir = c.createBuffer(2, n, sr);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = Math.floor(sr * .02); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / .55); }
+        hall.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; const hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 6500;
+        const wet = c.createGain(); wet.gain.value = .45; hall.connect(hp); hp.connect(hl); hl.connect(wet); wet.connect(out);
+        // the air
+        const a = c.createBufferSource(); a.buffer = noise; a.loop = true; const al = c.createBiquadFilter(); al.type = 'lowpass'; al.frequency.value = 900; const ag = c.createGain();
+        ag.gain.setValueAtTime(.0001, t0); ag.gain.linearRampToValueAtTime(.09, t0 + 1.3); ag.gain.linearRampToValueAtTime(.0001, t0 + 2.6);
+        a.connect(al); al.connect(ag); ag.connect(out); const as = c.createGain(); as.gain.value = .5; ag.connect(as); as.connect(hall); a.start(t0); a.stop(t0 + 2.7);
+        // the bells: a carrier and a modulator at 3.51× (index 2.2, falling away in .25 s), with partials at 2.76× and 5.4×
+        const PEN = [0, 3, 5, 7, 10], note = k => 466.16 * 2 ** (Math.floor(k / 5) + PEN[k % 5] / 12);
+        for (let i = 0; i < 25; i++) {
+          const f = note(8 + Math.floor(Math.random() * 8)), g = .05 * (.3 + .7 * Math.random()), t = t0 + Math.random() * 1.8;
+          const bg = c.createGain(); bg.gain.value = g; const pan = c.createStereoPanner ? c.createStereoPanner() : null;
+          if (pan) { pan.pan.value = Math.random() * 1.2 - .6; bg.connect(pan); pan.connect(out); pan.connect(hall); } else { bg.connect(out); bg.connect(hall); }
+          const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), ce = c.createGain();
+          car.frequency.value = f; mod.frequency.value = f * 3.51;
+          mg.gain.setValueAtTime(2.2 * f * 3.51, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2);
+          mod.connect(mg); mg.connect(car.frequency);
+          ce.gain.setValueAtTime(.0001, t); ce.gain.exponentialRampToValueAtTime(1, t + .003); ce.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
+          car.connect(ce); ce.connect(bg);
+          [[2.76, .35, .18], [5.4, .2, .07]].forEach(([m, am, dk]) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(am, t); og.gain.exponentialRampToValueAtTime(.0001, t + dk * 5); o.connect(og); og.connect(bg); o.start(t); o.stop(t + dk * 5 + .05); });
+          car.start(t); mod.start(t); car.stop(t + 1.25); mod.stop(t + 1.25);
+        }
+        setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 6000);
+      },
     };
   })();
 
@@ -1436,11 +1467,11 @@
     };
 
     /* ---------- go ---------- */
-    const goNow = () => { G = E.replay(acts, rules, gseed); syncAll(); hud(); later(next, 650 + palIntro()); };
+    const goNow = () => { G = E.replay(acts, rules, gseed); syncAll(); hud(); SND.start(); later(next, 650 + palIntro()); };
     let tourDone = null;
     // online: straight in (no how-to card, no board picker — the clock is running); a resumed game starts from the record
     function goOnline() {
-      fromRecord(); told = true; hud();
+      fromRecord(); told = true; hud(); SND.start();
       later(() => toast(evx(lang, 'olNow', { k: sizeName(kind, lang) }), '', 2600), 300);   // (the drawn 種目)
       M.on(() => { pump(); if (!over) hud(); });
       olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'place' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
