@@ -676,7 +676,7 @@ function renderDailyTab() {
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop">${phd(seaIc('fish'), t('d.title'), { col: '#ec7a4a', end: `<button type="button" class="drkb" id="dRkB" aria-label="${esc(t('d.todayRank'))}" title="${esc(t('d.todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button>` })}</div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}${(v => v ? `<span class="dvr" title="${esc(t('rule.' + v.r))}"><i class="ric r${v.r}">${RULE_IC[v.r]}</i><b>${esc(t('rule.' + v.r))}</b></span>` : '')(dvRule(d, k))}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
@@ -1047,9 +1047,17 @@ function play(l, s) {
 // today's puzzles: three a day from daily.json (made and checked beforehand: one answer, and the right difficulty for its tier),
 // picked by the date — the same on every device
 let DAILY = null, dailyLoading = null;
-function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = fetch('daily.json?v=' + (window.NOBI_DAILY_V || 4)).then(r => r.json()).then(j => (DAILY = j)).catch(() => null); return dailyLoading; }
+/* 新しいしかけの日 (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」):
+   shared/dailyvar.js picks the days ふつう / むずかしい take a しかけ their list does not have, and which (each once per turn, some days
+   stay ordinary; かんたん never): ふつう じゅうたん・おやつ・ヒトデ・トンネル・スイッチ, むずかしい ヒトデ・トンネル・スイッチ. The room is the
+   j-th of that しかけ's pool in daily-var.json (tools/daily-var.js, the tier's band). New しかけ join with a new plan entry from a later day. */
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['z', 'f', 'g', 't', 'k'], h: ['g', 't', 'k'] }];
+let DVJ = null;
+const dvRule = (d, k) => { if (k === 'e' || !window.DailyVar) return null; const v = DailyVar.pick('nobiru', d, k, DVAR_PLAN); return v && RULE_IC[v.r] ? v : null; };
+function loadDaily() { if (DAILY) return Promise.resolve(DAILY); if (!dailyLoading) dailyLoading = Promise.all([fetch('daily.json?v=' + (window.NOBI_DAILY_V || 4)).then(r => r.json()), fetch('daily-var.json?v=' + (window.NOBI_DVAR_V || 1)).then(r => r.json()).catch(() => null)]).then(([j, v]) => { DVJ = v; return (DAILY = j); }).catch(() => null); return dailyLoading; }
 function dailyJ(d, k) {
   if (!DAILY) return null; const pin = DAILY.pin && DAILY.pin[d]; if (pin && pin[k]) return pin[k];   // (a day before a list was made again keeps its puzzle)
+  const v = dvRule(d, k), a = v && DVJ && DVJ[k] && DVJ[k][v.r]; if (a && a.length) return a[v.j % a.length];
   const L = DAILY[k]; if (!L || !L.length) return null;
   const [y, m, dd] = d.split('-').map(Number), day = Math.round(Date.UTC(y, m - 1, dd) / 864e5);
   // a step that shares no factor with the list's length walks through every puzzle before one comes again (2026-12-04 review:
