@@ -1838,3 +1838,9 @@ html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:min(var(--pcz),1.25)
 .drkb.cmp{gap:3px;padding:0 9px 0 6px;font-size:12.5px}.drkb.ic{width:38px;padding:0;justify-content:center}.drkb.ic span{display:none}
 .dhead.tight h2{font-size:18px;gap:7px}
 #rkMini{min-height:205px}   /* 今日のランキング（3位まで＋自分の順位）は最初からその高さ（2026-12-10、読み込み中・記録なしで箱が縮まないように） */
+/* 今日の問題の変わり種 (daily-var.json): the rule's badge on the thumbnail and its name beside the level */
+.brow.dvar{background:color-mix(in srgb,var(--cc) 10%,var(--card2));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cc) 45%,transparent)}
+.brow.dvar .bth{position:relative}
+.brow.dvar .bth .vbg{position:absolute;bottom:-4px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:6px;background:var(--cc);color:#fff;font:700 10.5px var(--num);font-style:normal;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.brow .bt .dvn{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-size:11.5px;font-weight:800;vertical-align:2px;white-space:nowrap}
+.lv small.dvs,.lvrow.big .lv small.dvs{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-weight:800;line-height:1.4;max-width:100%}
