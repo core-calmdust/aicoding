@@ -264,7 +264,7 @@ async function startMatch(o) {
     await showResult(r);
     if (UI.stop) return;
   }
-  if (!UI.stop) { gbResumeClear(); await showFinal(); }
+  if (!UI.stop) { gbResumeClear(); svEnd(); await showFinal(); }
 }
 // ---- レジューム（2026-11-29 ユーザー「スマホ向けにレジューム機能」「中国麻雀も併せて」。riichi/ と同じ）：スマホは裏に回したページを閉じたり
 // 読み直したりするので、各局の頭で対局を端末に保存（点数・局・親・記録・席・相手の強さ・その局の山の種）。同じモードを開くと続きからを聞く。
@@ -282,6 +282,24 @@ function gbResumeAsk(mode) {
   const r = t('roundName', { w: t('wind' + (Math.floor(R.no / 4) % 4)), n: R.no % 4 + 1 });
   $('#game').classList.add('gb-pre');   // （聞いているあいだは、まだ中身のない左上の箱・右上のボタンを出さない — 2026-12-05）
   return confirmBox(t('resumeTitle'), esc(t('resumeBody', { r })), t('resumeYes'), t('resumeNo')).then(ok => { $('#game').classList.remove('gb-pre'); if (!ok) gbResumeClear(); return ok ? R : null; });
+}
+// ---- 途中セーブ（2026-12-10 ユーザー「全てのゲーム（レート戦以外）…セーブ」、shared/gamesave.js）：フリー対局だけ（レート戦・チュートリアル・
+// レッスンは対象外）。対局は各局の頭を自分で gbmj-resume-v1 に書いている（スマホの命綱）ので、右上の［セーブ］はそれを大百科のセーブ
+// （atlas-save-gbmj）に写す。退出は［セーブせずにやめる］［セーブしてやめる］。カードの続きからは書き戻して ?go=free&resume=1 を開き、
+// 聞かずにその局の頭から続ける。セーブした対局を最後まで打つとセーブは消える（同じ sid）。
+const SV_K = 'atlas-save-gbmj';
+function svOn() { return !!(window.GameSave && $('#gSave') && UI && G && !AUTO && !UI.rated && !UI.tut && !UI.lesson && !UI.stop); }
+function svRes() { try { const R = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); return R && R.v === 1 && R.mode === 'free' && R.no < R.hands && Array.isArray(R.chars) ? R : null; } catch (e) { return null; } }
+function svSid() { if (!UI.svSid) UI.svSid = GameSave.sid(); return UI.svSid; }
+function svWrite() { const R = svRes(); if (!R) return false;
+  return GameSave.put(SV_K, { v: 1, full: 1, sid: svSid(), mode: 'ai', level: R.lv || 0, keys: { [RES_KEY]: JSON.stringify(R) }, parts: {}, snap: { ply: 0 }, url: '?go=free&resume=1' }); }
+const svOther = () => { const d = GameSave.get(SV_K); return !!(d && d.sid !== svSid()); };
+function svEnd() { if (window.GameSave && UI && UI.svSid) { const d = GameSave.get(SV_K); if (d && d.sid === UI.svSid) GameSave.clear(SV_K); } }   // （セーブした対局が終局まで行った）
+function svSaveNow() {
+  const l = L();
+  if (!svOn() || !svRes()) { GameSave.toast(GameSave.tx('none', l), l); return; }
+  const go = () => { if (svOn() && svWrite()) GameSave.toast(GameSave.tx('saved', l), l); };
+  if (svOther()) GameSave.confirmOver({ lang: l }).then(ok => { if (ok) go(); }); else go();
 }
 // 確認用（tools の検査スクリプトが GBApp.evHook を置いたときだけ）：出来事の前後で止めて撮る
 async function evHook(e, when) { const h = window.GBApp && GBApp.evHook; if (h) await h(e, when); }
@@ -771,7 +789,14 @@ window.GBDBG = () => R0 ? `${R0.phase} cur=${R0.cur} left=${R0.left()} ev=${R0.e
 window.GBApp = { SND, uiRect, startTutorial, startLesson, exitGame, get R() { return R0; }, get UI() { return UI; }, renderAll, openDex, modal, closeModal, toast, tileImg, typeImg, parseTiles, t: (...a) => t(...a), esc, save, DB, ensureTable, get TB() { return TB; }, renderHome };
 
 // ---------------------------------------------------------------- ボタン・起動
-$('#gExit').onclick = async () => { if (await confirmBox(t('exitTitle'), esc(t('exitBody')), t('exitYes'), t('cancel'))) exitGame(); };
+$('#gExit').onclick = async () => {
+  if (svOn() && svRes()) { const k = await GameSave.ask({ lang: L(), over: svOther() }); if (!k) return; if (k === 'save') svWrite(); exitGame(); return; }   // （途中セーブ：フリー対局は、どのゲームとも同じ聞き方）
+  if (await confirmBox(t('exitTitle'), esc(t('exitBody')), t('exitYes'), t('cancel'))) exitGame(); };
+if ($('#gSave') && window.GameSave) {
+  const b = $('#gSave'); b.innerHTML = GameSave.icon; b.onclick = svSaveNow;
+  const lab = () => { const x = GameSave.tx('btn', L()); b.title = x; b.setAttribute('aria-label', x); };
+  lab(); setInterval(() => { const h = !svOn(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
+}
 $('#gFan').onclick = () => openDex();
 $('#gStats').onclick = () => GameRecord.open();
 $('#gSet').onclick = () => settingsDialog();
@@ -796,7 +821,12 @@ if (GO) {
   const idle = () => { $('#home').hidden = true; $('#game').hidden = false; ensureTable(); TB.hideAll(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); };
   clReady();
   // （対局は焼き込み画像がそろってから始める：途中で卓の絵が差し替わる描き直しがない。途中の対局があれば先に続きからを聞く）
-  const play = mode => (Table3D.baked || Promise.resolve()).then(async () => { const R = await (idle(), gbResumeAsk(mode)); if (R) return startMatch({ resume: R });
+  // （?resume：大百科のカードの続きから。書き戻した局の頭から聞かずに始め、セーブの sid を引き継ぐ。URL からは外すので、読み直せばいつもどおり聞く）
+  const svGo = () => { if (!q.has('resume')) return null; q.delete('resume'); history.replaceState(null, '', location.pathname + '?' + q.toString());
+    let sid = null; try { sid = sessionStorage.getItem('gsv-run:gbmj'); sessionStorage.removeItem('gsv-run:gbmj'); } catch (e) {} const R = svRes(); return R ? { R, sid } : null; };
+  const play = mode => (Table3D.baked || Promise.resolve()).then(async () => {
+    const S = mode === 'free' ? svGo() : null; if (S) { idle(); const p = startMatch({ resume: S.R }); if (UI && S.sid) UI.svSid = S.sid; return p; }
+    const R = await (idle(), gbResumeAsk(mode)); if (R) return startMatch({ resume: R });
     if (mode === 'rated' && window.Placement && Placement.needAsk(DB.rate)) { Placement.gate(DB.rate, save, () => startMatch({ rated: true })); return; }
     startMatch({ rated: mode === 'rated' }); });
   if (GO === 'free') play('free');
