@@ -9,7 +9,7 @@
      Input as on the page: in the opening tap the stone to lift off; then tap a stone and the
      square it lands on (any stop of its jump line).
      ctx.mode 'pvp': two players take turns on one device (Black first, at the bottom).
-     Board and stones: atlas/models/konane.js (the quilt board or the stone papamū — the look chosen in the portal — with coral and basalt pebbles).
+     Board and stones: atlas/models/konane.js (six boards and six sets of stones, chosen in the portal's 盤 / 駒 rows; 2026-12-11).
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
@@ -126,6 +126,8 @@
       return 60 + n * 14 + 300;
     }
     function rebuild() { Object.values(pcs).forEach(p => drop(p.g)); pcs = {}; for (let i = 0; i < N * N; i++) { const c = pos.owner(i); if (c) pcs[i] = { g: mk(c, i), c }; } kick(300); }
+    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === 'konane') rebuild(); };   // another set of 3D stones picked (Table3D.PIECES.konane, 2026-12-11)
+    addEventListener('atlas-pieces', onPcs);
     const HOP = 260;
     function travel(g, path, done) {
       const pts = path.map(xz), h0 = hOf(g), legs = path.length - 1, dur = legs * HOP, hopped = [];
@@ -358,7 +360,7 @@
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
       stop() {
-        stopped = true; jid++;
+        stopped = true; jid++; removeEventListener('atlas-pieces', onPcs);
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
         ctx.el.removeEventListener('click', onClick);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null;
