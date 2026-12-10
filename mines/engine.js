@@ -411,7 +411,12 @@ const TA = { s: { w: 8, h: 10, n: 12 }, m: { w: 9, h: 14, n: 25 }, l: { w: 10, h
   hs: { g: 'x', w: 9, h: 9, n: 9 }, hm: { g: 'c', w: 9, h: 13, n: 19 }, hl: { g: 'c', w: 10, h: 17, n: 32 },
   hf: { g: 'f', w: 11, h: 11, n: 9 }, hh: { g: 'h', w: 11, h: 10, n: 10 }, hd: { g: 'd', w: 11, h: 11, n: 14 } };
 
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい（入って無い普通のステージ
+// だけの日があってもよい）」) 変わり種の日: shared/dailyvar.js picks the days and the rule (ふつう 3 days a week, むずかしい 4, two days a week
+// ordinary for both); the boards come from daily-var.json (tools/gen-daily-var.js: pools per tier and rule, the tier's own difficulty).
+// A rule added later: a new entry from a future date (the days before keep theirs) and its pools.
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['shape', 'line', 'axis', 'far', 'ring'], h: ['shape', 'line', 'axis', 'far', 'ring', 'mix'] }];
 const DSUB = 2;   // (2026-12-05) the daily cache's sub-version: 2 = ふつう without the count from 2026-12-06 (a board kept from before is made again)
-const API = { DSUB, rng, hash, nbrs, geom, shapeMask, toAx, hexDist, blankK, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V };
+const API = { DSUB, rng, hash, nbrs, geom, shapeMask, toAx, hexDist, blankK, pack, parse, finish, newState, reveal, chord, solved, frontierCons, step, forced, enumGroup, groupsOf, applyStep, knowFrom, solveFrom, hint, generate, metrics, parTime, daily, DAILY, timeAttack, TA, GEN_V, DVAR_PLAN };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinesEngine = API;
 })(typeof window !== 'undefined' ? window : globalThis);
