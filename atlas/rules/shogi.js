@@ -385,7 +385,8 @@
      pos: [type, c, r, gote]   hand: sente's pieces in hand   glow: pulsing tiles   blue: static blue tiles
      zone: tint the enemy camp   bad: red tiles (a tap there = foul)   xs: crosses   ghost: [type, c, r, gote]
      sel: the piece that moves ([c, r] or 'hand')   act: { to: [[c, r]…] | 'empty', kind: slide|hop|drop, promote, mate }
-     stand: the step is about your piece stand (a capture goes there) — a step with pieces in hand shows it too */
+     stand: 'after' = the board alone, your piece stand joins once the capture is made (2026-12-10 ユーザー：問題解決後に駒台の話に
+       なった時に駒台を見せる); a drop (sel 'hand') shows it from the start; any other step, pieces in hand or not, the board alone */
   const NIFU_OWN = [[FU, 0, 6, 0], [FU, 1, 5, 0]];
   const nifuBad = []; for (const f of [0, 1]) for (let r = 0; r < 9; r++) if (!NIFU_OWN.some(p => p[1] === f && p[2] === r)) nifuBad.push([f, r]);
   const STEPS = [
@@ -398,7 +399,7 @@
       act: { to: [...ray(2, 5, 0, -1, [[2, 2]]), ...ray(2, 5, 0, 1, []), ...ray(2, 5, -1, 0, []), ...ray(2, 5, 1, 0, [])], kind: 'slide' } },
     { pos: [[KE, 4, 7, 0], [FU, 3, 6, 0], [FU, 4, 6, 0], [FU, 5, 6, 0], [KY, 0, 8, 0], [FU, 8, 6, 0], [FU, 0, 1, 1], [KI, 4, 1, 1]], sel: [4, 7],
       glow: [...ray(0, 8, 0, -1, [[0, 1]]), [8, 5]], act: { to: [[3, 5], [5, 5]], kind: 'hop' } },
-    { pos: [[GI, 4, 6, 0], [UM, 3, 5, 1], [KI, 5, 2, 1], [FU, 6, 6, 0], [FU, 2, 6, 0], [OU, 4, 8, 0]], sel: [4, 6], act: { to: [[3, 5]], kind: 'slide' }, stand: true },
+    { pos: [[GI, 4, 6, 0], [UM, 3, 5, 1], [KI, 5, 2, 1], [FU, 6, 6, 0], [FU, 2, 6, 0], [OU, 4, 8, 0]], sel: [4, 6], act: { to: [[3, 5]], kind: 'slide' }, stand: 'after' },
     { pos: [[FU, 1, 2, 1], [GI, 3, 1, 1], [OU, 4, 0, 1], [FU, 0, 6, 0], [KY, 8, 8, 0], [OU, 4, 8, 0], [KA, 2, 5, 1]], hand: [KI], sel: 'hand', act: { to: 'empty', kind: 'drop' } },
     { pos: [[GI, 4, 3, 0], [KI, 2, 0, 1], [FU, 7, 2, 1], [OU, 6, 0, 1], [FU, 1, 3, 0]], sel: [4, 3], zone: true, act: { to: [[3, 2], [4, 2], [5, 2]], kind: 'slide', promote: NG } },
     { pos: [...NIFU_OWN, [OU, 8, 0, 1], [KE, 7, 0, 1], [GI, 7, 1, 1], [KY, 8, 3, 0], [FU, 4, 2, 1], [OU, 4, 8, 0]], hand: [FU],
@@ -439,8 +440,9 @@
     const FIT = { w: 16.6 * SC, d: 12.6 * SC, y: board.userData.top * SC, pitch: 1.53 };
     if (T3.fit) T3.fit(FIT);   // the board and both piece stands in view
     const Y = board.userData.top, CW = SG.CW, CH = SG.CH, FW = SG.FW, FH = SG.FH;
-    // phones (portrait): the board alone fills the width; your stand joins it only in the steps about pieces in hand (2026-12-10)
-    const view = st => { if (!T3.focus) return; const bw = FW / 2 + .5, bd = FH / 2 + .5, sx = st.stand || (st.hand && st.hand.length) ? STAND[0].x + 1.45 : bw;
+    // phones (portrait): the board alone fills the width; your stand joins it only for a drop, and in the capture step once the piece
+    // goes there (2026-12-10)
+    const view = (st, stand) => { if (!T3.focus) return; const bw = FW / 2 + .5, bd = FH / 2 + .5, sx = stand || st.sel === 'hand' ? STAND[0].x + 1.45 : bw;
       T3.focus(FIT, { x0: -bw * SC, x1: sx * SC, z0: -bd * SC, z1: bd * SC }, { margin: .3 * SC, min: .55 }); };
     const marks = new TH.Group(); board.add(marks);
     let pcs = {}, hand = [], step = 0, stopped = false, busy = false, played = false, timers = [];
@@ -598,7 +600,7 @@
       delete pcs[from]; pcs[key(c, r)] = g;
       moveTo(g, c, r, st.act.kind, () => {
         if (step !== stepNow) return;
-        if (victim) { toHand(victim, () => later(() => finish(), 200)); return; }
+        if (victim) { if (st.stand === 'after') view(st, true); toHand(victim, () => later(() => finish(), 200)); return; }
         if (st.act.promote) { later(() => flipTo(g, st.act.promote, () => later(() => finish(), 250)), 120); return; }
         if (st.act.mate) {
           const king = Object.values(pcs).find(p => p.userData.type === OU && p.userData.gote);
