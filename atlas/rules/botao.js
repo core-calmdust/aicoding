@@ -295,9 +295,9 @@
       if (c.lo + c.hi > .01) { const g = new TH.CircleGeometry(R0 * K, 28, -a2, c.lo + c.hi); g.rotateX(-Math.PI / 2); const m = new TH.Mesh(g, MAT.fan), [x, z] = wx(st.ball.x, st.ball.y); m.position.set(x, Y + .008, z); m.renderOrder = 3; m.userData.own = g; gd.add(m); }
       for (const a of [a1, a2]) bar(st.ball.x + Math.cos(a) * 1.5, st.ball.y + Math.sin(a) * 1.5, st.ball.x + Math.cos(a) * R0, st.ball.y + Math.sin(a) * R0, .25, limited ? MAT.no : MAT.fanL, .02);
     }
-    function arrow(x, y, a, len, mat) {   // the ball's way: the glowing arrow, as the game (atlas/games/botao.js)
+    function arrow(x, y, a, len, mat) {   // the ball's way: the glowing band without a head, as the game (atlas/games/botao.js)
       const c = Math.cos(a), s2 = Math.sin(a), r0 = D.RBALL + .8;
-      AIM.arrow({ kind: 'ball', x: x + c * r0, y: y + s2 * r0, dx: c, dy: s2, len: Math.max(2, len - r0), p: .5, col: mat.color, w: .17, hs: .4, speed: 1.6, shadow: false });
+      AIM.arrow({ kind: 'ball', x: x + c * r0, y: y + s2 * r0, dx: c, dy: s2, len: Math.max(2, len - r0), p: .5, col: mat.color, w: .17, speed: 1.6, shadow: false, head: false });
     }
     // directions only, as in the game: dots to what the button meets first, a ring there, the ball's way (gold arrow)
     function drawMove(mv) {

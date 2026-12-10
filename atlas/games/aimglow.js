@@ -19,7 +19,7 @@
      p (strength 0…1: the colour cool → hot, the width), col (a THREE.Color / hex: in place of the heat colour, e.g. a hint),
      w, hs (optional widths in cells: the body, the head), kind ('aim' / 'hit' / …: its own materials, so several show at
      once — 2026-12-10 ユーザー「キャロムなどの当たった駒の向きを表現するバーも今回導入したものとデザイン性を合わせて」), speed,
-     shadow, chev (false: without) }
+     shadow, chev, head (false: without — head false: the band of light alone, for where a struck piece goes) }
    head(h): h = { x, y (the point), dx, dy, r (cells), col, kind } only the chevron head with its halo
    band(b): b = { x0, y0, x1, y1, p, col } the pull from where it started to the pointer, thinner as it stretches
    ===================================================================== */
@@ -29,11 +29,12 @@
   function texSet(TH) {
     let T = TEXC.get(TH); if (T) return T; T = {}; TEXC.set(TH, T);
     function texOf(k, w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new TH.CanvasTexture(c); if (TH.SRGBColorSpace) t.colorSpace = TH.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = TH.RepeatWrapping; return (T[k] = t); }
-    const ribbon = (k, core) => texOf(k, 256, 64, (x, w, h) => { for (let i = 0; i < w; i++) { const u = i / (w - 1), a = core ? Math.min(1, .15 + 1.2 * Math.pow(u, .8)) : .35 + .65 * u, g = x.createLinearGradient(0, 0, 0, h);
+    const ribbon = (k, core, fade) => texOf(k, 256, 64, (x, w, h) => { for (let i = 0; i < w; i++) { const u = i / (w - 1), a = (core ? Math.min(1, .15 + 1.2 * Math.pow(u, .8)) : .35 + .65 * u) * (fade ? Math.min(1, u / .12, (1 - u) / .35) : 1), g = x.createLinearGradient(0, 0, 0, h);
       if (core) { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.3, `rgba(255,255,255,${a * .85})`); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(.7, `rgba(255,255,255,${a * .85})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
       else { g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
       x.fillStyle = g; x.fillRect(i, 0, 1, h); } });
     ribbon('rg', false); ribbon('rc', true); ribbon('rb', true); ribbon('rl', true);
+    ribbon('rgf', false, true); ribbon('rcf', true, true); ribbon('rlf', true, true);   // (no head: the band fades out at its end)
     texOf('chev', 64, 64, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 6; x.beginPath(); x.moveTo(22, 14); x.lineTo(42, 32); x.lineTo(22, 50); x.stroke(); }, true);
     texOf('glow', 64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); });
     // the head: an open chevron of light (a blurred wide stroke under a bright thin one); its point sits at 0.8 of the width
@@ -56,7 +57,7 @@
     function setOf(k) {
       if (SETS[k]) return SETS[k];
       const chev = T.chev.clone(); chev.needsUpdate = true;
-      const S = { chev, glow: rib(T.rg, .8), core: rib(T.rc, 1), line: rib(T.rl, .9), chevM: rib(chev, .75), halo: rib(T.glow, .7),
+      const S = { chev, glow: rib(T.rg, .8), core: rib(T.rc, 1), line: rib(T.rl, .9), glowF: rib(T.rgf, .8), coreF: rib(T.rcf, 1), lineF: rib(T.rlf, .9), chevM: rib(chev, .75), halo: rib(T.glow, .7),
         shadow: new TH.MeshBasicMaterial({ color: 0x001428, transparent: true, opacity: .12, depthWrite: false }),
         dark: new TH.MeshBasicMaterial({ map: T.rg, color: 0x001428, transparent: true, opacity: o.dark || 0, depthWrite: false }), darkH: new TH.MeshBasicMaterial({ map: T.chg, color: 0x001428, transparent: true, opacity: (o.dark || 0) * 1.2, depthWrite: false }),
         hGlow: rib(T.chg, .95), hCore: rib(T.chc, 1), speed: 1.2, mesh: null };
@@ -91,19 +92,21 @@
     function arrow(a) {
       const S = setOf(a.kind || 'aim'), u = U(), p = Math.max(0, Math.min(1, a.p || 0)), dx = a.dx, dy = a.dy, col = colOf(a.col, p);
       const hs = (a.hs != null ? a.hs : .42 + .14 * p) * u, w = (a.w != null ? a.w : .2 + .1 * p) * u;
-      const sx0 = a.x, sy0 = a.y, hx = a.x + dx * a.len, hy = a.y + dy * a.len, ex = hx - dx * hs * .35, ey = hy - dy * hs * .35;
-      S.glow.color.copy(col); S.core.color.copy(col.clone().lerp(WHITE, .15)); S.chevM.color.copy(col.clone().lerp(WHITE, .8)); S.halo.color.copy(col);
+      const nh = a.head === false, sx0 = a.x, sy0 = a.y, hx = a.x + dx * a.len, hy = a.y + dy * a.len, ex = nh ? hx : hx - dx * hs * .35, ey = nh ? hy : hy - dy * hs * .35;
+      S.glow.color.copy(col); S.core.color.copy(col.clone().lerp(WHITE, .15)); S.glowF.color.copy(col); S.coreF.color.copy(nh ? col : S.core.color); S.glowF.opacity = nh ? 1 : .8; S.chevM.color.copy(col.clone().lerp(WHITE, .8)); S.halo.color.copy(col);   // (no head: its full colour, so it reads over the pieces)
       const sh = .055 * u; if (a.shadow !== false) strip(sx0 + sh, sy0 + sh * 1.1, ex + sh, ey + sh * 1.1, w * .5, S.shadow, .03);
       if (o.dark) strip(sx0, sy0, ex, ey, w * 2.6, S.dark, .034, 6);   // (a bright, busy ground: a soft dark bed under the light)
-      strip(sx0, sy0, ex, ey, w * 2.1, S.glow, .036);
-      strip(sx0, sy0, ex, ey, w * .62, S.core, .04); strip(sx0, sy0, ex, ey, w * .16, S.line, .041);
+      strip(sx0, sy0, ex, ey, w * 2.1, nh ? S.glowF : S.glow, .036);
+      strip(sx0, sy0, ex, ey, w * .62, nh ? S.coreF : S.core, .04); strip(sx0, sy0, ex, ey, w * .16, nh ? S.lineF : S.line, .041);
       const cl = Math.hypot(ex - sx0, ey - sy0); S.mesh = null;
-      if (a.chev !== false && cl > .3 * u) { S.chev.repeat.set(Math.max(1, Math.round(cl / (.34 * u))), 1); S.mesh = strip(sx0, sy0, ex, ey, w * .62, S.chevM, .043); }
-      S.hGlow.color.copy(col); S.hCore.color.copy(col.clone().lerp(WHITE, .55));
-      const hr = hs * 1.2, hcx = hx - dx * hr * .6, hcy = hy - dy * hr * .6;
-      spr(S.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
-      if (o.dark) spr(S.darkH, hcx, hcy, hr * 1.12, .037, 6, dx, dy);
-      spr(S.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(S.hCore, hcx, hcy, hr, .046, 9, dx, dy);
+      if (a.chev !== false && cl > .3 * u) { S.chev.repeat.set(Math.max(1, Math.round(cl * (nh ? .8 : 1) / (.34 * u))), 1); const k = nh ? .8 : 1; S.mesh = strip(sx0, sy0, sx0 + (ex - sx0) * k, sy0 + (ey - sy0) * k, w * .62, S.chevM, .043); }
+      if (!nh) {
+        S.hGlow.color.copy(col); S.hCore.color.copy(col.clone().lerp(WHITE, .55));
+        const hr = hs * 1.2, hcx = hx - dx * hr * .6, hcy = hy - dy * hr * .6;
+        spr(S.halo, hx - dx * hs * .45, hy - dy * hs * .45, hs * .9, .038, 7);
+        if (o.dark) spr(S.darkH, hcx, hcy, hr * 1.12, .037, 6, dx, dy);
+        spr(S.hGlow, hcx, hcy, hr, .044, 8, dx, dy); spr(S.hCore, hcx, hcy, hr, .046, 9, dx, dy);
+      }
       S.speed = a.speed != null ? a.speed : 1.2 + 2.4 * p;
       if (S.mesh && !raf) raf = requestAnimationFrame(tick);
       kick(120);

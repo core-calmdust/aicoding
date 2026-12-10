@@ -226,12 +226,11 @@
     // what a flick would do — directions only, the crokinole way (2026-11-15 ユーザー：ボールは大体どっちへ進むかわかればよい、
     // クロキノールそのままの方がいい): the button goes where you aim (the arrow, drawn in showGuides); dots to what it meets
     // first and a ring there; from the ball, a gold arrow the way it leaves. Red: it meets an opponent's piece first (a foul).
-    // the ball's way (2026-12-10 ユーザー「当たった駒の向きを表現するバーも…デザイン性を合わせて」「フチボウのフリーキックやスローなども」):
-    // the glowing arrow of the aim (atlas/games/aimglow.js) in the ball's colour, from the ball's edge — in place of the dots
-    // and the bar head (2026-11-16 の点線); its running chevrons show the way
+    // the ball's way (2026-12-10 ユーザー「当たった駒の向きを表現するバーも…デザイン性を合わせて」「フチボウのフリーキックやスローなども」
+    // →「今のやつの大きい矢印がない版」): the aim's glowing band without its head, in the ball's colour (atlas/games/aimglow.js), from the ball's edge
     function arrow(x, y, a, len, mat) {
       const c = Math.cos(a), s2 = Math.sin(a), r0 = D.RBALL + .8;
-      AIM.arrow({ kind: mat === MAT.ball ? 'ball' : 'ball2', x: x + c * r0, y: y + s2 * r0, dx: c, dy: s2, len: Math.max(2, len - r0), p: .5, col: mat.color, w: .17, hs: .4, speed: 1.6, shadow: false });
+      AIM.arrow({ kind: mat === MAT.ball ? 'ball' : 'ball2', x: x + c * r0, y: y + s2 * r0, dx: c, dy: s2, len: Math.max(2, len - r0), p: .5, col: mat.color, w: .17, speed: 1.6, shadow: false, head: false });
     }
     // no ring where it lands (2026-11-15 ユーザー：飛ばした先の丸い表示は不要): the dots run as far as the button slides on its
     // own (shorter for a soft flick) or to what it meets first; the gold arrow from the ball when the ball is what it meets
