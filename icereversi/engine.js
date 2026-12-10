@@ -431,20 +431,20 @@
     { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
     { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
     { na: .053, nt: .176, np: .053, sub: .18, k: 1, top: 0, k2: 0, see: 0.15 },
-    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 2, k2: 1, topP: .25, see: 0.3 },
-    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, topP: .7, see: 0.4 },
-    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 2, topP: .85, see: 0.5 },
-    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 3, k2: 3, see: 0.6 },
-    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4, see: 0.7 },
-    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5, see: 0.8 },
-    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6, see: 0.9 },
-    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6, see: 1 },
-    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6, see: 1 },
-    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6, see: 1 },
-    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8, see: 1 },
-    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8, see: 1 },
-    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8, see: 1 },
-    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9, see: 1 },
+    { na: .047, nt: .156, np: .047, sub: .21, k: 1, top: 2, k2: 1, topP: .25, see: 0.22 },
+    { na: .041, nt: .139, np: .041, sub: .27, k: 1, top: 2, k2: 2, topP: .7, see: 0.28 },
+    { na: .036, nt: .122, np: .036, sub: .33, k: 1, top: 3, k2: 2, topP: .85, see: 0.34 },
+    { na: .031, nt: .105, np: .031, sub: .38, k: 1, top: 3, k2: 3, see: 0.4 },
+    { na: .028, nt: .092, np: .028, sub: .46, k: 1, top: 4, k2: 4, see: 0.45 },
+    { na: .024, nt: .081, np: .024, sub: .54, k: 1, top: 5, k2: 5, see: 0.5 },
+    { na: .021, nt: .072, np: .021, sub: .63, k: 1, top: 6, k2: 6, see: 0.55 },
+    { na: .019, nt: .064, np: .019, sub: .71, k: 1, top: 6, k2: 6, see: 0.6 },
+    { na: .016, nt: .055, np: .016, sub: .79, k: 1, top: 7, k2: 6, see: 0.65 },
+    { na: .014, nt: .048, np: .014, sub: .88, k: 1, top: 8, k2: 6, see: 0.7 },
+    { na: .013, nt: .042, np: .013, sub: .96, k: 1, top: 8, k2: 8, see: 0.75 },
+    { na: .011, nt: .037, np: .011, sub: 1, k: 1, top: 9, k2: 8, see: 0.8 },
+    { na: .009, nt: .031, np: .009, sub: 1, k: 1, top: 10, k2: 8, see: 0.86 },
+    { na: .008, nt: .025, np: .008, sub: 1, k: 1, top: 11, k2: 9, see: 0.92 },
     { na: .006, nt: .02, np: .006, sub: 1, k: 2, top: 16, k2: 16, see: 1 },
   ];
   const LV_MAX = LEVELS.length - 1;
@@ -486,21 +486,30 @@
     // (2026-12-09 ユーザー「Lv7でもだいぶ強く感じるのは、どこを狙えばどう連鎖するかを計算できてるから。人間はそこまで正確に計算できない」):
     // a level sees the chain — the knocked discs' own flips — only for a share of its candidates (L.see; up to Lv4 never, from
     // Lv13 always); otherwise it plans as a person does, with where its disc lands and what that disc sandwiches
-    const val = (th, blind) => { const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind }); return evaluate(r.board, p, (left || STOCK) - 1, ru, nA, r.crack, r.frz) + (r.bonus || 0); };
+    // (2026-12-10 ユーザー「Lv9から急激に強く…連鎖をしっかり読んでくる。物理挙動なので人間はそこまで正確に読みきれない」): the share of
+    // candidates read in full still found every good chain (many candidates, each read exactly by the physics). Now each spot of
+    // the chain — a knocked disc that sandwiches something — is noticed on its own with the level's chance (L.see), every time a
+    // flick is weighed: a chain of three spots is seen whole only see³ of the time, as a person half-sees where the knocked discs
+    // will stop. Only Lv20 reads every chain in full.
     const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
+    const val = th => {
+      const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind: see <= 0 });
+      let bd = r.board;
+      if (see > 0 && see < 1) for (const st of r.steps) if (st.wave >= 1 && rnd() >= see) { if (bd === r.board) bd = r.board.slice(); for (const x of st.flips) bd[x] = 3 - st.c; }
+      return evaluate(bd, p, (left || STOCK) - 1, ru, nA, r.crack, r.frz) + (r.bonus || 0); };
     const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
     let cands = candidates(b, p, rnd, L.sub, ru, crack, frz);
     const gRead = ru.g ? ru.g * wr : 0;   // (the bowl: read like the wind, the weak levels only in part)
     if (wRead || gRead) cands = cands.map(th => windAim(th, ru, wRead, gRead));
     if (!cands.length) cands = [{ s: 2, t: 4, a: 0, p: .2 }];
-    const scored = cands.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; });
+    const scored = cands.map(th => { let v = 0; for (let k = 0; k < L.k; k++) v += val(noisy(th, L, rnd)); return { th, v: v / L.k }; });
     scored.sort((u, v) => v.v - u.v);
     let best = scored[0];
     // (topP: the share of flicks on which the level checks its best few again — a person double-checks only sometimes; 2026-12-09
     // the re-check made a cliff between Lv6 and Lv7, 54 → 83 % against Lv4: it now comes in by degrees from Lv6)
     if (L.top && (L.topP == null || rnd() < L.topP)) {
       const pool = scored.slice(0, L.top);
-      for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd), e.bl); e.v = v / (L.k + L.k2); }
+      for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + L.k2); }
       pool.sort((u, v) => v.v - u.v); best = pool[0];
     }
     if (L.rand && rnd() < L.rand) {   // a flick with no plan: any side, any place, roughly straight in, a middling strength
@@ -517,10 +526,10 @@
       for (const k of SP_KINDS) {
         let cs = candidates(b, p, rnd, L.sub * (k === 'ghost' ? 1 : SP_SUB), ru, crack, frz, k === 'ghost'); cs.forEach(th => { th.k = k; });
         if (gRead) cs = cs.map(th => windAim(th, ru, null, gRead));
-        const sc = cs.map(th => { const bl = see < 1 && rnd() >= see; let v = 0; for (let j = 0; j < L.k; j++) v += val(noisy(th, L, rnd), bl); return { th, v: v / L.k, bl }; }).sort((u, v) => v.v - u.v);
+        const sc = cs.map(th => { let v = 0; for (let j = 0; j < L.k; j++) v += val(noisy(th, L, rnd)); return { th, v: v / L.k }; }).sort((u, v) => v.v - u.v);
         // (its best few weighed again, as the plain flick's: one lucky try is no plan)
         const pool = sc.slice(0, 3), kk = Math.max(2, L.k2 || 0);
-        for (const e of pool) { let v = e.v * L.k; for (let j = 0; j < kk; j++) v += val(noisy(e.th, L, rnd), e.bl); e.v = v / (L.k + kk); }
+        for (const e of pool) { let v = e.v * L.k; for (let j = 0; j < kk; j++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + kk); }
         pool.sort((u, v) => v.v - u.v); if (pool[0] && (!sb || pool[0].v > sb.v)) sb = pool[0];
       }
       if (sb && sb.v - best.v > thr) best = sb;
