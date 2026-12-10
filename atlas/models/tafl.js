@@ -134,7 +134,8 @@
   // compressed (ETC1S, 2048, the same on phones) — no layout on the page, a quarter to an eighth
   // of the GPU memory. KTX[look]: the rule keys baked (n + 'e' for an edge escape + the rule's own key). Anything else, or a file
   // that will not load, is laid out on canvases as before.
-  const RK = ['11', '11etawlbwrdd', '9e', '7', '7ardri'], KTX = { royal: RK, mono: RK, sami: RK, oseberg: RK, amber: RK }, KV = 1;
+  const KH = { c: '-h', n: '-h', r: '-h' };   // (phones: the 1024 copies, -h — the same download as the WebP they had; 2026-12-11 ユーザー「通信量を下げつつ」)
+  const RK = ['11', '11etawlbwrdd', '9e', '7', '7ardri'], KTX = { royal: RK, mono: RK, sami: RK, oseberg: RK, amber: RK }, KV = 2;
   function canvasMaps(look, o, W, RW) {   // the canvases (W: the colour's and normal's size; RW the roughness's, 1024 on the page)
     const P = SPEC[look];
     const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = i === 2 ? (RW || Math.min(W, 1024)) : W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, c.width, c.height); return c; });
@@ -158,7 +159,7 @@
     const M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: m.env },
       m.cc ? { clearcoat: m.cc, clearcoatRoughness: m.ccr } : {}, P.glow ? { emissive: 0xffffff, emissiveMap: tx[0], emissiveIntensity: P.glow } : {}));
     const use = t => { M0.map = t[0]; M0.normalMap = t[1]; M0.roughnessMap = M0.metalnessMap = t[2]; if (P.glow) M0.emissiveMap = t[0]; if (X.kick) X.kick(400); };
-    if (baked) Promise.all(['c', 'n', 'r'].map(k => X.ktx2(IMG + `k/${look}-${rk}-${k}.ktx2?v=${KV}`))).then(kt => {
+    if (baked) Promise.all(['c', 'n', 'r'].map(k => X.ktx2(IMG + `k/${look}-${rk}-${k}${LO() ? KH[k] : ''}.ktx2?v=${KV}`))).then(kt => {
       if (kt.every(Boolean)) { kt.forEach(t => { t.anisotropy = 8; }); use(kt); return; }
       kt.forEach(t => t && t.dispose());
       const { cv, done } = canvasMaps(look, o, LO() ? 1024 : 2048), t2 = cv.map(mk);   // (no files: laid out here, as before)
