@@ -210,6 +210,7 @@
     let kit = null;
     const oppName = () => String(OL.names[flip ? 0 : 1] || '?');
     const pname = s => pvp ? X.n[s] : s === 0 ? L.you : OL ? oppName() : L.ai;
+    let svN = 0;   // (途中セーブ: plies played)
     let E = null, st = null, roll = null, phase = 'wait', over = false, stopped = false, busy = false, sel = -1, ply = 0, worker = null, jid = 0, hist = [], hintMv = null, hintJ = 0, msg = '', lastMv = null;
     const jobs = new Map(), timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -348,7 +349,7 @@
       }
       if (s === 0 || pvp) hist.push({ st: E.clone(st) });
       const res = E.apply(st, m, n);
-      st = res.state; roll = null; busy = false;
+      st = res.state; svN++; roll = null; busy = false;
       lastMv = m ? { from: m.from, to: m.finish ? null : (m.water ? m.dest : m.to) } : null;
       kit.sync(st);
       if (m && m.capture) toast(X.cap); else if (m && m.water) toast(X.water); else if (m && m.finish) toast(X.home);
@@ -439,6 +440,8 @@
       kit = window.SenetKit.make(T3, { design: dsg, pieces: look, sfx: k => SND[k] && SND[k](), board: ctx.board || null });   // (ctx.board: 所蔵品で遊ぶ — Tutankhamun's own box, atlas/museum/play.js)
       frame();
       st = E.newGame(RIDS[(+ctx.size || 1) - 1] || 'std', first);
+      const RS = !OL && ctx.resume && ctx.resume.st && Array.isArray(ctx.resume.st.pos) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — the turn in play as it began, its throw once made
+      if (RS) { svN = +RS.k || 1; st = E.clone(RS.st); hist = (RS.hist || []).filter(h => h && h.st).map(h => ({ st: E.clone(h.st) })); }
       if (OL) for (const p of OL.moves()) {   // (online, a game resumed: the record's plies so far)
         const ms = p.n ? E.legalMoves(st, p.n) : [], m = p.m ? ms.find(x => x.from === p.m.from && x.to === p.m.to) || ms.find(x => x.from === p.m.from) : null;
         if ((p.s ^ flip) !== st.turn || (p.m && !m)) { console.warn('[senet online] the record does not replay'); break; }
@@ -446,8 +449,16 @@
       }
       kit.sync(st); kit.restSticks(st.turn, null);
       if (!pvp && !OL) ask(st, 2);
-      if (!olN) toast(X.first.replace('{p}', pname(first)));
+      if (!olN && !RS) toast(X.first.replace('{p}', pname(first)));
       if (st.winner >= 0) { end(st.winner); return; }
+      if (RS && RS.roll && Array.isArray(RS.roll.d)) {   // (saved after the throw: the same sticks again — no second throw)
+        later(async () => {
+          onTurn(st.turn); busy = true; phase = 'anim'; await kit.roll(st.turn, RS.roll.d.slice()); if (stopped || over) return;
+          roll = { d: RS.roll.d.slice(), n: +RS.roll.n || 0 }; busy = false;
+          if (!pvp && st.turn === 1) { const ms = legal(); if (!ms.length) { phase = 'ai'; say(X.aiNoMove); toast(X.aiNoMove); later(() => commit(null), 1100); } else aiMove(ms); } else afterRoll();
+        }, 700);
+        return;
+      }
       later(() => nextTurn(), 700);
     }).catch(e => { console.error('[senet table]', e); say('⚠'); });
 
@@ -476,6 +487,8 @@
         return Promise.resolve(true);
       },
       canResign: () => !stopped && !over && !!st,
+      canSave: () => !stopped && !over && !!st && !!E && (svN > 0 || !!roll),   // 途中セーブ: once something has happened
+      snap: () => stopped || over || !st || !E || OL || !(svN > 0 || roll) || ctx.board ? null : { k: svN, st: E.clone(st), roll: roll ? { d: roll.d.slice(), n: roll.n } : null, hist: hist.map(h => ({ st: E.clone(h.st) })) },
       resign() { if (!over && st) finish(pvp ? st.turn : 0, 'resign'); },
       timeout(side) { finish(side, 'time'); },
       olFlip: !!flip,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)

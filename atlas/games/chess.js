@@ -98,6 +98,7 @@
     // after each of the player's moves ctx.pz.moved(uci, info) decides; replies come through api.pz.play (2026-11-10)
     const PZ = ctx.pz || null;
     const OL = !PZ && !MB && ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let olIn = false;
     let human = PZ ? (PZ.me === 0 || PZ.me === 1 ? PZ.me : PZ.fen.split(' ')[1] === 'b' ? 1 : 0) : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0, flip = human === 1;   // (a tactic: the opponent's move comes first — the player is the other side: PZ.me, 2026-11-13)   // engine colours: 0 = White, 1 = Black; the player's side is at the bottom
     const mover = () => pvp && pos ? pos.side : human, mcol = () => mover() ? 'b' : 'w';   // the side whose taps count now
@@ -397,7 +398,9 @@
     function begin(fen) {
       timers.forEach(clearTimeout); timers.length = 0; closePromo(); clear(mv); clear(hl);
       startFen = fen || null; moves = []; over = false;
-      if (OL && !fen) for (const u of OL.moves()) { refresh(); const m = pos.fromUci(u); if (!m) break; moves.push(m); } busy = true; sel = -1; thinking = false; jid++;
+      if (OL && !fen) for (const u of OL.moves()) { refresh(); const m = pos.fromUci(u); if (!m) break; moves.push(m); }
+      if (RS && !fen) { moves = RS.moves.slice(); ply = moves.length; }   // 途中セーブ: the saved moves
+      busy = true; sel = -1; thinking = false; jid++;
       refresh(); const wait = setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
@@ -592,6 +595,8 @@
       },
       draw() { if (pos && !over) finish(-1, 'draw'); },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && !DR && moves.length > 0,   // 途中セーブ: the moves
+      snap: () => !pos || over || PZ || OL || DR || startFen || !moves.length ? null : { moves: moves.slice(), ply: moves.length },
       stopInput() { over = true; busy = false; thinking = false; jid++; closePromo(); deselect(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side, 'time'); },

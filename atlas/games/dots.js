@@ -243,6 +243,7 @@
     const L = { you: t('p.you'), ai: t('p.ai'), turn: t('p.turn'), think: t('p.think'), win: t('res.win'), lose: t('res.lose'), draw: t('res.draw') };
     const PZ = ctx.pz || null;   // PZ: a puzzle / lesson position (atlas/puzzles.js · lessons3d.js) — { n, edges (already drawn), owners }; no AI, ctx.pz.moved judges
     const n = PZ ? PZ.spec.n : [3, 4, 5].includes(+ctx.size) ? +ctx.size : 4, level = Math.max(1, Math.min(12, +ctx.level || 5));
+    const RS = !PZ && !(ctx.online && ctx.online.board) && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its lines
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
     let olIn = false;
     const pvp = !PZ && ctx.mode === 'pvp', human = PZ ? 0 : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ai = 1 - human;
@@ -309,9 +310,10 @@
         olIn = true; play(e, ai);
       });
     }
-    function olLoad() {
-      for (const e of OL.moves()) {
+    function olLoad(L, keep) {   // (keep: 途中セーブ's moves — the 待った steps of the player are made again too)
+      for (const e of L || OL.moves()) {
         if (!(e >= 0 && e < E) || by[e] >= 0) break;
+        if (keep && (pvp || turn === human)) hist.push({ by: by.slice(), owner: owner.slice(), score: score.slice(), turn, moves: moves.slice() });
         by[e] = turn; moves.push(e);
         const closed = edgeBoxes(e).filter(bx => cnt(bx) === 4 && owner[bx] < 0);
         closed.forEach(bx => { owner[bx] = turn; score[turn]++; });
@@ -402,7 +404,7 @@
     };
     hud('');
     if (PZ) { INK[2] = '#7a7f88'; pzLoad(PZ.spec, PZ.me, { lock: PZ.lock, marks: PZ.marks }); }
-    else { if (OL) olLoad(); setTimeout(() => next(), 600); }
+    else { if (OL) olLoad(); else if (RS) { olLoad(RS.moves.map(Number), true); ply = moves.length; } setTimeout(() => next(), 600); }
     window.Atlas3D.dots._dbg = {
       at: e => { const st = K.strokeOf(e), [x, z] = K.qpt(st, .5), v = K.toRoot(x, z, PY); return T3.project(v.x, v.z, PY); },
       state: () => ({ n, turn, over, busy, human, pvp, score: score.slice(), moves: moves.slice(), drawn: moves.length, E, owner: Array.from(owner), hint: hintE, hist: hist.length }),
@@ -447,6 +449,8 @@
         });
       },
       canResign: () => !over,
+      canSave: () => !over && moves.length > 0,   // 途中セーブ: the lines drawn, in order (the size is the saved size)
+      snap: () => over || PZ || OL || !moves.length ? null : { moves: moves.slice(), ply: moves.length },
       resign() { if (!over) finish(pvp ? turn : human, 'resign'); },
       timeout(sd) { if (!over) finish(sd, 'time'); },
       stopInput() { over = true; busy = false; tok++; ribbon.visible = false; hideHint(); markEdge(preview, -1); hud(); },   // (online: the record ended the game — a resignation, time)

@@ -99,6 +99,7 @@
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
     let olIn = false;
     const PZ = GG.id === 'fanorona' && ctx.pz || null;   // PZ: a puzzle position driven by atlas/puzzles.js (no AI: ctx.pz.moved decides; 2026-11-25 担当D)
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let human = OL ? OL.side : pvp ? 1 : PZ ? (PZ.me === 2 ? 2 : 1) : ctx.side === 2 ? 2 : 1, ai = 3 - human;   // 1 White (moves first, pale balls), 2 Black (ebony)
     let flip = human === 2, START = PZ && PZ.spec || null;                                           // the player's colour at the bottom (pvp: White)
     const pname = c => X.n[c - 1];
@@ -456,7 +457,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(mv); clear(hl);
-      moves = OL ? OL.moves() : []; over = false; busy = true; sel = null; thinking = false; jid++;
+      moves = OL ? OL.moves() : RS ? RS.moves.slice() : []; if (RS) ply = moves.length; over = false; busy = true; sel = null; thinking = false; jid++;
       refresh(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
@@ -532,6 +533,8 @@
       },
       draw() { if (pos && !over) finish(-1, 'draw'); },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (種目 / size are the saved settings)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: JSON.parse(JSON.stringify(moves)), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.turn : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)

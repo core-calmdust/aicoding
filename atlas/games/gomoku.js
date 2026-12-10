@@ -69,6 +69,7 @@
     const pname = col => X.n[col - 1], fmt = (s, p) => s.replace('{p}', p);
     const xz = m => U.pt(m % 15, 14 - Math.floor(m / 15));
 
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game
     let E = null, pos = null, moves = [], stopped = false, busy = true, over = false, worker = null, jid = 0, toastEl = null, toastT = 0;
     let ply = 0, hintW = null, hintJ = 0, hintM = -1;
     const onTurn = () => { if (ctx.onTurn && pos) ctx.onTurn(pos.side - 1, { human: pvp || pos.side === human, ply }); };   // HUD pills: black (left) 0, white 1
@@ -279,6 +280,7 @@
       Object.values(st).forEach(g => stones.remove(g)); for (const k in st) delete st[k];
       moves = []; pos = E.replay(rule, []); over = false; busy = true;
       if (OL) for (const u of OL.moves()) { const m = E.sqOf(u); if (m < 0 || !pos.isLegal(m)) break; place(m, pos.side, false); moves.push(m); pos.make(m); }
+      if (RS) { for (const m of RS.moves) { if (!(m >= 0) || !pos.isLegal(m)) break; place(m, pos.side, false); moves.push(m); pos.make(m); } ply = moves.length; }   // 途中セーブ: the saved moves
       hud(''); later(next, 650);
     }
     hud('');
@@ -332,6 +334,8 @@
         });
       },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (the rule is the saved size)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: moves.slice(), ply: moves.length },
       stopInput() { over = true; busy = false; jid++; showMarks(); hud(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },

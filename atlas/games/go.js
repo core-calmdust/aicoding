@@ -81,6 +81,7 @@
     const pts = v => { v = Math.abs(Math.round(v * 2) / 2); return lang === 'ja' ? (v % 1 ? Math.floor(v) + '目半' : v + '目') : fmt(X.pts, { n: v % 1 ? v.toFixed(1) : String(v) }); };
     const xz = m => U.pt(m % n, Math.floor(m / n));
 
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game
     let R = null, pos = null, komi = 6.5, moves = [], stopped = false, busy = true, over = false, worker = null, jobs = new Map(), jid = 0, toastEl = null, toastT = 0;
     let ply = 0, hintJ = 0, hintM = -1, aiWr = [];
     const onTurn = () => { if (ctx.onTurn && pos) ctx.onTurn(pos.turn - 1, { human: pvp || pos.turn === human, ply }); };   // HUD pills: black (left) 0, white 1
@@ -285,6 +286,7 @@
       komi = OL ? 6.5 : R.defaultKomi(n, 'jp');   // (online rated games: Japanese rules, komi 6.5 — go/online.js)
       moves = []; aiWr = []; pos = R.Pos.from({ n }); over = false; busy = true;
       if (OL) { moves = OL.moves(); rebuild(); }
+      if (RS) { moves = RS.moves.map(Number); aiWr = Array.isArray(RS.aiWr) ? RS.aiWr : []; rebuild(); ply = moves.length; }   // 途中セーブ: the saved moves (passes too)
       hud(''); toast(`${n}×${n} · ${fmt(X.komiShort, { k: komi })}`);
       later(next, 650);
     }
@@ -370,6 +372,8 @@
         });
       },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (the board size is the saved size)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: moves.slice(), aiWr: aiWr.slice(0, moves.length).map(x => typeof x === 'number' ? +x.toFixed(4) : null), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.turn : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; busy = false; hud(); },   // (online: the record ended the game — a resignation, time)

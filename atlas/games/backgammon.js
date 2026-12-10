@@ -88,7 +88,11 @@
     const marks = new TH.Group(); board.add(marks);
     let stopped = false, timers = [], cks = [], dice = [], phase = 'wait', over = false, toMove = -1, msg = '';
     let pos = null, T = null, sel = null, dests = null, worker = null, jid = 0, seed = '', stream = null, nRoll = 0, busy = false;
-    let ply = 0, hist = [], hintPlay = null, hintJ = 0, lastAI = '';   // 待った: the position + dice at the start of each human turn · ヒント: the best play's remaining steps · lastAI: the AI's last play in its own numbering ("AI Lv6: 24/23 13/8", the full game's status line)
+    let ply = 0, hist = [], hintPlay = null, hintJ = 0, lastAI = '';
+    // 途中セーブ (atlas/app.js): the game as it stood when the turn in play began — the checkers, whose turn, its dice once thrown (the
+    // dice stream is seeded: a turn picked up again before its roll throws the very same dice), the 待った steps before it
+    const RS = !ctx.pz && !OL && ctx.resume && Array.isArray(ctx.resume.pos) && ctx.resume.pos.length === 52 && ctx.resume.seed ? ctx.resume : null;
+    let ts = null;   // 待った: the position + dice at the start of each human turn · ヒント: the best play's remaining steps · lastAI: the AI's last play in its own numbering ("AI Lv6: 24/23 13/8", the full game's status line)
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const turnOn = side => { ply++; if (ctx.onTurn) ctx.onTurn(side, { human: PVP || side === 0, ply }); };   // the clock: a player's time runs from the roll to the last step
     const jobs = new Map();
@@ -314,6 +318,7 @@
       if (stopped || over) return;
       toMove = side; T = { side, dice: d, left: d[0] === d[1] ? [d[0], d[0], d[0], d[0]] : d.slice(), steps: [], pos: pos.slice(), start: pos.slice(), plays: BG.genPlays(pos, side, d[0], d[1]) };
       if (T.plays.length === 1 && !T.plays[0].moves.length) { T = null; if (OL) olSend([]); say(PVP ? L.noMoveC.replace('{c}', cname(side)) : L.noMove); later(() => { if (!over) { dimDice([]); nextTurn(1 - side); } }, 1700); return; }
+      ts = { pos: pos.slice(), side, d: d.slice(), n: nRoll, h: hist.length, k: ply - 1 };
       hist.push({ pos: pos.slice(), dice: d.slice(), side });
       phase = 'move'; afterStep();
     }
@@ -341,6 +346,7 @@
       if (stopped || over) return;
       toMove = 1; phase = 'ai'; say(''); turnOn(1);
       const k = nRoll, d = d0 || nextRoll();
+      ts = { pos: pos.slice(), side: 1, d: d.slice(), n: nRoll, h: hist.length, k: ply - 1 };
       if (!d0) { await sleep(350); await rollFor(1, d); if (stopped || over) return; }
       const plays = BG.genPlays(pos, 1, d[0], d[1]);
       if (plays.length === 1 && !plays[0].moves.length) { say(L.aiNoMove); await sleep(1500); if (stopped || over) return; dimDice([]); return yourTurn(); }
@@ -417,7 +423,7 @@
       if (stopped) return;
       if (s === 0) { olD = r.d.slice(); say(''); turnOn(0); beginMove(d, 0); } else olOpp(d);
     }
-    function yourTurn(side = 0) { if (stopped || over) return; toMove = side; phase = 'roll'; turnOn(side); say(PVP ? L.turnC.replace('{c}', cname(side)) : ''); }
+    function yourTurn(side = 0) { if (stopped || over) return; ts = { pos: pos.slice(), side, d: null, n: nRoll, h: hist.length, k: ply }; toMove = side; phase = 'roll'; turnOn(side); say(PVP ? L.turnC.replace('{c}', cname(side)) : ''); }
     function nextTurn(side) { if (PVP) yourTurn(side); else if (side === 1) (OL ? olOpp() : aiTurn()); else yourTurn(0); }
 
     /* ---------- the end ---------- */
@@ -574,6 +580,15 @@
       if (!PVP && !OL) ask({ type: 'eval', pos: Array.from(BG.initial()), side: 0 });   // starts the worker now: nets + bear-off database load while you roll
       pos = BG.initial(); seed = BG.randomSeed(); stream = new BG.DiceStream(seed, 0); hud();
       if (OL) { olStart(); return; }
+      if (RS) {   // 途中セーブ: back to where the saved turn began
+        pos = Int8Array.from(RS.pos); seed = String(RS.seed); stream = new BG.DiceStream(seed, 0); nRoll = +RS.n || 0; ply = +RS.k || 0;
+        hist = (RS.hist || []).filter(h => h && Array.isArray(h.pos) && h.pos.length === 52).map(h => ({ pos: Int8Array.from(h.pos), dice: h.dice.slice(), side: h.side }));
+        rebuildCks(); hud(); await sleep(700); if (stopped) return;
+        const s = RS.side === 1 ? 1 : 0;
+        if (Array.isArray(RS.d) && RS.d.length === 2) { toMove = s; phase = 'anim'; turnOn(s); await rollFor(s, RS.d); if (stopped || over) return; if (s === 0 || PVP) beginMove(RS.d.slice(), s); else aiTurn(RS.d.slice()); }
+        else nextTurn(s);
+        return;
+      }
       await sleep(900 + 30 * 14);
       // the opening roll: one die each; the higher one starts and plays both
       let d = nextRoll(); if (!PVP && (ctx.side === 1 || ctx.side === 2) && (d[0] > d[1] ? 0 : 1) !== (ctx.side === 2 ? 1 : 0)) d = [d[1], d[0]];   // 手番: the chosen starter's die is the higher
@@ -722,6 +737,8 @@
         });
       },
       canResign: () => !stopped && !over && !!pos,
+      canSave: () => !stopped && !over && !!ts && (ts.h > 0 || ts.n > 1),   // 途中セーブ: the turn in play as it began
+      snap: () => stopped || over || ctx.pz || OL || !ts ? null : { pos: Array.from(ts.pos), side: ts.side, d: ts.d, n: ts.n, seed, k: ts.k, ply: hist.slice(0, ts.h).length, hist: hist.slice(0, ts.h).map(h => ({ pos: Array.from(h.pos), dice: h.dice.slice(), side: h.side })) },
       resign() { if (!over && pos) finish(PVP ? (toMove >= 0 ? toMove : 0) : 0, 'resign'); },
       timeout(side) { finish(side, 'time'); },
       olFlip: !!flip,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)

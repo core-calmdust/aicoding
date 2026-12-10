@@ -149,7 +149,8 @@
     // ctx.pz: a puzzle (詰将棋) driven by atlas/puzzles.js — the position is ctx.pz.sfen, the side to move plays, no AI: after
     // each of the player's moves ctx.pz.moved(usi, info) decides, and the replies come through api.pzPlay (2026-11-10)
     const PZ = ctx.pz || null;
-    let SF = PZ ? PZ.sfen : VR ? VA.sfen(VR) + ' b - 1' : VAR === 'random' ? randomStart() : START;
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its start (a random start too) and moves
+    let SF = PZ ? PZ.sfen : RS && typeof RS.sf === 'string' && RS.sf ? RS.sf : VR ? VA.sfen(VR) + ' b - 1' : VAR === 'random' ? randomStart() : START;
     let zoomOn = true, region = null, zbtn = null, pzSol = PZ ? PZ.sol || [] : [], pan = [0, 0], zEase = false;   // zEase: zoom in / out glides (≈0.4 s) instead of cutting (2026-11-10)   // (詰将棋 zoom: declared before layout() first runs)
     let hc = PZ ? (SF.split(' ')[1] === 'w' ? 1 : 0) : OL ? OL.side - 1 : pvp ? 0 : ctx.side === 2 ? 1 : 0, ac = hc ^ 1;         // engine colours: 0 = sente (black), 1 = gote
     const lvIdx = Math.max(0, Math.min(LEVELS.length - 1, (window.Atlas3D && Atlas3D.shogi && Atlas3D.shogi.engLv ? Atlas3D.shogi.engLv(ctx.level || 8) : ctx.level || 8) - 1)), LV = LEVELS[lvIdx];
@@ -541,7 +542,7 @@
       E = r.E; book = r.book; weights = r.weights;
       P = newPos(); P.setSfen(SF);
       if (!pvp && !OL) worker = newWorker();
-      if (OL && OL.moves().length) { moves = OL.moves(); replay(moves.length); } else buildBoard(true);
+      if (OL && OL.moves().length) { moves = OL.moves(); replay(moves.length); } else if (RS && RS.moves.length) { moves = RS.moves.map(String); replay(moves.length); ply = moves.length; } else buildBoard(true);
       buildHands();
       if (PZ) { later(pzReady, 80 + 40 * 14 + 300); return; }
       hud(plyTag());
@@ -671,6 +672,8 @@
         });
       },
       canResign: () => !!P && !over,
+      canSave: () => !!P && !over && moves.length > 0,   // 途中セーブ: the start position and the moves (USI)
+      snap: () => !P || over || PZ || OL || !moves.length ? null : { sf: SF, moves: moves.slice(), ply: moves.length },
       stopInput() { over = over || { winner: -1, reason: 'online' }; busy = true; sel = null; jobId++; closePopup(); drawMarks(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (!P || over) return; const by = pvp ? P.side : hc; end({ winner: by ^ 1, reason: 'resign', ply: moves.length, by }); },
       timeout(side) { if (!P || over) return; end({ winner: side ^ 1, reason: 'time', ply: moves.length, by: side }); },

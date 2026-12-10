@@ -101,6 +101,8 @@
     let cells = Array(64).fill(0); cells[27] = cells[36] = 2; cells[28] = cells[35] = 1;
     if (PZ) cells = String(PZ.cells).split('').map(Number);
     let turn = PZ ? human : 1, over = false, stopped = false, busy = false, worker = null, ply = 0, hist = [], last = -1, hintW = null, hintJ = 0, aiJ = 0, hintSq = -1;
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.cells) && ctx.resume.cells.length === 64 ? ctx.resume : null;   // 途中セーブ: the saved game (session.snap)
+    if (RS) { cells = RS.cells.map(Number); turn = RS.turn === 2 ? 2 : 1; ply = +RS.k || +RS.ply || 1; last = RS.last == null ? -1 : +RS.last; hist = Array.isArray(RS.hist) ? RS.hist.filter(h => h && Array.isArray(h.cells) && h.cells.length === 64) : []; }
     const hintRing = new THREE.Mesh(new THREE.TorusGeometry(.36, .06, 10, 40), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .95, toneMapped: false }));
     hintRing.rotation.x = Math.PI / 2; hintRing.visible = false; board.add(hintRing);
     const hintGlow = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .015, 32), new THREE.MeshBasicMaterial({ color: 0xffb03a, transparent: true, opacity: .5, toneMapped: false, depthWrite: false }));
@@ -293,7 +295,7 @@
       },
     };
     if (PZ) { hud(''); setTimeout(() => { if (!stopped && PZ.ready) PZ.ready(); }, 650); }
-    else { if (OL && OL.moves().length) olLoad(); setTimeout(next, 600); hud(''); }
+    else { if (OL && OL.moves().length) olLoad(); if (RS) rebuild(); setTimeout(next, 600); hud(''); }
     // test hooks (Playwright): a square's screen position, the state
     window.Atlas3D.reversi._dbg = { olLegal: () => legal(cells, turn).map(sq => 'abcdefgh'[sq & 7] + ((sq >> 3) + 1)), olCommit: u => { if (!OL || over || busy || turn !== human) return; const sq = olSq(u); if (!flipsOf(cells, sq, human).length) return; busy = true; const wait = apply(sq, human); turn = ai; onTurn(); setTimeout(() => { busy = false; next(); }, wait); }, at: sq => { const [x, z] = pos(sq); return T3.project(x, z, Y); }, state: () => ({ moves: olN, turn, over, busy, pvp, legal: legal(cells, turn), b: count(cells, 1), w: count(cells, 2), hint: hintSq, hist: hist.length, discs: Object.keys(discs).length }) };
     /* ---------- 待った · 投了 · ヒント · time-out (the portal's action bar) ---------- */
@@ -340,6 +342,9 @@
         }));
       },
       canResign: () => !over,
+      // 途中セーブ (atlas/app.js · shared/gamesave.js): where the game stands — the discs, whose turn, the 待った steps
+      canSave: () => !over && ply > 0,
+      snap: () => over || PZ || OL || !ply ? null : { cells: cells.slice(), turn, k: ply, ply: cells.filter(x => x).length - 4, last, hist: hist.map(h => ({ cells: h.cells.slice(), turn: h.turn, last: h.last })) },
       stopInput() { over = true; busy = false; aiJ++; hideHint(); while (hints.children.length) hints.remove(hints.children[0]); hud(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (!over) finish(pvp ? turn : human, 'resign'); },
       timeout(side) { if (!over) finish(side + 1, 'time'); },
