@@ -10,7 +10,7 @@
    a mouse can also drag the canvas. */
 (function () {
   'use strict';
-  const V = 8;
+  const V = 9;
   /* ---------- the families (lanes), top to bottom ---------- */
   const FAM = [
     { k: 'race', c: '#c27a2c', i: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="15" r="1.4" fill="currentColor"/>' },
@@ -44,6 +44,7 @@
     ['gomoku', 'line', 1700, { k: 'edo' }, 'g'],
     ['annexation', 'line', 1875, { d: 1870 }],
     ['reversi', 'line', 1885, { d: 1880 }, 'g'],
+    ['molereversi', 'line', 2026, { y: 2026 }, 'go'],   // (モグラたたきリバーシ 2026-12-10: 大百科のオリジナル、日本発)
     ['dots', 'line', 1889, { y: 1889 }, 'g'],
     ['hex', 'line', 1942, { y: 1942 }, 'g'],
     ['cube4', 'line', 1968, { y: 1968, ca: 1 }, 'g'],
@@ -156,7 +157,7 @@
     ['paipai', 'domino', 0], ['cards', 'whist', 1], ['whist', 'bridge', 1], ['cards', 'reversis', 1], ['reversis', 'hearts', 1],
     ['cards', 'hanafuda', 1], ['cards', 'guandan', 1], ['mahjong', 'riichi', 1],
     ['hitofude', 'hashi', 0], ['icosian', 'nobiru', 0], ['crossword', 'mathcross', 0], ['blackhole', 'neonmirror', 1], ['minesweeper', 'mines', 1], ['mystery', 'vanished', 1],
-    ['curling', 'icereversi', 1], ['reversi', 'icereversi', 1], ['crokinole', 'icereversi', 0], ['crokinole', 'golf', 0], ['carrom', 'golf', 0],
+    ['curling', 'icereversi', 1], ['reversi', 'icereversi', 1], ['reversi', 'molereversi', 1], ['crokinole', 'icereversi', 0], ['crokinole', 'golf', 0], ['carrom', 'golf', 0],
   ];
   /* ---------- the time scale: [from year, to year, px at zoom 1] ---------- */
   const SEG = [[-3300, -1000, 250], [-1000, 500, 420], [500, 1500, 760], [1500, 1850, 760], [1850, 1950, 600], [1950, 2040, 360]];
