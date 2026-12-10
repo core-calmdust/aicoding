@@ -76,8 +76,9 @@
   // the field laid out for a rule set, on three canvases (colour, normal, roughness / metalness), from the top and the atlas pictures
   const pics = {}, comp = {};
   function loadImg(src) { return new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
-  function picsOf(look) {
-    return pics[look] || (pics[look] = Promise.all(['c', 'n', 'r', 'a-c', 'a-n', 'a-r'].map(k => loadImg(IMG + `3d-${look}-${k}.webp?v=${V}`))));
+  function picsOf(look) {   // (phones: the top at 1024, -h, as their canvases are 1024)
+    const h = LO() ? '-h' : '';
+    return pics[look + h] || (pics[look + h] = Promise.all(['c' + h, 'n' + h, 'r' + h, 'a-c', 'a-n', 'a-r'].map(k => loadImg(IMG + `3d-${look}-${k}.webp?v=${V}`))));
   }
   const rnd = s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   function layout(look, o, cv) {
@@ -85,7 +86,7 @@
     return picsOf(look).then(im => {
       if (im.some(x => !x)) return false;
       const [tc, tn, tr, ac, an, ar] = im, W = cv[0].width, k = W / P.FW, f0 = (P.FW - S) / 2 * k, n = o.n, s = S * k / n, A2 = 2048 / W;   // (A2: atlas px per canvas px — the atlas is drawn at the top's density)
-      const ctx = cv.map(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return g; });
+      const ctx = cv.map(c => { const g = c.getContext('2d'), z = c.width / W; g.setTransform(z, 0, 0, z, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return g; });   // (a smaller canvas — the roughness — drawn in the colour's coordinates)
       const src = [[tc, ac], [tn, an], [tr, ar]];
       ctx.forEach((g, i) => g.drawImage(src[i][0], 0, 0, W, W));
       const mid = n >> 1, home = new Set(o.home || []);
@@ -133,7 +134,8 @@
     const n = o.n, key = look + n + (o.edge ? 'e' : '') + (o.key || '');
     if (comp[key]) return comp[key];
     const TT = T(), P = SPEC[look], W = LO() ? 1024 : 2048;
-    const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, W, W); return c; });
+    // (the roughness / metalness canvas: 1024 on desktop too — its GPU memory 22MB → 6MB)
+    const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = i === 2 ? 1024 : W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, W, W); return c; });
     const tx = cv.map((c, i) => { const t = new TT.CanvasTexture(c); if (i === 0) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; });
     layout(look, o, cv).then(ok => { if (ok) { tx.forEach(t => { t.needsUpdate = true; }); if (X.kick) X.kick(400); } });
     const m = P.top, M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: m.env },
@@ -216,7 +218,7 @@
   const pgeo = {};
   function lathe(key, pts, seg) {
     const k = gkey(key); if (pgeo[k]) return pgeo[k];
-    const TT = T(), g = new TT.LatheGeometry((X.lp || (a => a))(pts, .002).map(([a, b]) => new TT.Vector2(Math.max(.0005, a), b)), seg || (LO() ? 18 : 32));
+    const TT = T(), g = new TT.LatheGeometry((X.lp || (a => a))(pts, .002).map(([a, b]) => new TT.Vector2(Math.max(.0005, a), b)), seg || (LO() ? 14 : 24));
     if (X.share) X.share(g); return (pgeo[k] = g);
   }
   function carvedSet(k, r0) {   // the oak board's own pieces (atlas/table3d.js MODELS.tafl: dark walnut attackers, bone defenders, a crowned king)
@@ -249,7 +251,7 @@
   const arc = (cy, R, a0, a1, n = 9, cx = 0) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); } return o; };
   const sc = (pts, r0) => pts.map(([a, b]) => [a * r0, b * r0]);
   function part(geo, m, y = 0) { const TT = T(), o = new TT.Mesh(geo, m); o.position.y = y; return o; }
-  function ringGeo(key, R, tube) { const k = gkey(key); if (pgeo[k]) return pgeo[k]; const g = new (T().TorusGeometry)(R, tube, LO() ? 6 : 10, LO() ? 24 : 40); g.rotateX(Math.PI / 2); if (X.share) X.share(g); return (pgeo[k] = g); }
+  function ringGeo(key, R, tube) { const k = gkey(key); if (pgeo[k]) return pgeo[k]; const g = new (T().TorusGeometry)(R, tube, LO() ? 4 : 6, LO() ? 16 : 28); g.rotateX(Math.PI / 2); if (X.share) X.share(g); return (pgeo[k] = g); }
   function grainTex(key, base, streak, kk) {   // a fine grain along the piece (u round, v up the lathe)
     const NZ = X.makeNoise ? X.makeNoise(733) : ((x, y) => .5 + .25 * Math.sin(x * 3.1 + y * 1.7));
     return X.canvasTex(key, 256, 256, (g, W, H) => {
@@ -277,7 +279,7 @@
       p.add(part(ringGeo('ryKR' + r0.toFixed(3), r0 * .62, r0 * .04), gold, r0 * 1.71));
       // the coronet: an open band with six points, a pearl on each, and a ball finial on a short stem
       const cr = new TT.Group(), h0 = r0 * 2.2;
-      const band = part(lathe('ryCB' + r0.toFixed(3), sc([[.56, 0], [.6, .04], [.6, .2], [.56, .22]], r0), LO() ? 20 : 36), gold, h0); cr.add(band);
+      const band = part(lathe('ryCB' + r0.toFixed(3), sc([[.56, 0], [.6, .04], [.6, .2], [.56, .22]], r0), LO() ? 14 : 24), gold, h0); cr.add(band);
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2, c = new TT.Mesh(pgeo[gkey('ryCS')] || (pgeo[gkey('ryCS')] = new TT.ConeGeometry(.12, .34, 8)), gold);
         c.scale.setScalar(r0); c.position.set(Math.cos(a) * r0 * .58, h0 + r0 * .36, Math.sin(a) * r0 * .58); cr.add(c);
@@ -339,16 +341,16 @@
       g.lineWidth = 2; [H * .06, H * .94].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); });
       g.fillStyle = '#2a1a0e'; for (let i = 0; i < 24; i++) { const x = (i + .5) / 24 * W, up = i % 2; g.beginPath(); g.moveTo(x - 6, up ? H * .94 : H * .06); g.lineTo(x + 6, up ? H * .94 : H * .06); g.lineTo(x, up ? H * .7 : H * .3); g.fill(); }
     }); return phys({ map: t, color: 0xffffff, roughness: .5, metalness: 0 }); });
-    const capDisc = (y, rr) => { const g = pgeo[gkey('anCap' + rr.toFixed(3))] || (pgeo[gkey('anCap' + rr.toFixed(3))] = new TT.CircleGeometry(rr, LO() ? 18 : 32).rotateX(-Math.PI / 2)); return part(g, core, y); };
+    const capDisc = (y, rr) => { const g = pgeo[gkey('anCap' + rr.toFixed(3))] || (pgeo[gkey('anCap' + rr.toFixed(3))] = new TT.CircleGeometry(rr, LO() ? 14 : 24).rotateX(-Math.PI / 2)); return part(g, core, y); };
     if (k === 1) {
       p.add(part(lathe('anP' + R, sc([[0, 0], [.98, 0], [1, .06], [.96, .14], [.78, .22], [.62, .4], [.56, .62], [.6, .8], [.66, .84], ...arc(1.02, .62, -10, 90, 10)], r0)), birch));
-      p.add(part(lathe('anPc' + R, sc([[.6, 0], [.665, .01], [.67, .1], [.6, .11]], r0), LO() ? 18 : 32), antler, r0 * .76));
+      p.add(part(lathe('anPc' + R, sc([[.6, 0], [.665, .01], [.67, .1], [.6, .11]], r0), LO() ? 14 : 24), antler, r0 * .76));
     } else if (k === 2) {
       p.add(part(lathe('anD' + R, sc([[0, 0], [.9, 0], [.93, .05], [.86, .12], [.66, .22], [.5, .4], [.44, .62], [.48, .8], [.6, .9], [.64, .96], [.6, 1.0], [.54, 1.04], [.6, 1.14], [.62, 1.26], [.58, 1.32], [0, 1.32]], r0)), antler));
       p.add(capDisc(r0 * 1.321, r0 * .58));
     } else {
       p.add(part(lathe('anK' + R, sc([[0, 0], [1.04, 0], [1.07, .06], [.98, .14], [.74, .26], [.56, .5], [.5, .9], [.54, 1.3], [.64, 1.46], [.7, 1.54], [.66, 1.58], [.71, 1.6], [.72, 1.9], [.66, 1.96], [0, 1.96]], r0)), antler));
-      const bd = new TT.Mesh(pgeo[gkey('anKB' + R)] || (pgeo[gkey('anKB' + R)] = new TT.CylinderGeometry(r0 * .705, r0 * .7, r0 * .3, LO() ? 20 : 40, 1, true)), band); bd.position.y = r0 * 1.74; p.add(bd);
+      const bd = new TT.Mesh(pgeo[gkey('anKB' + R)] || (pgeo[gkey('anKB' + R)] = new TT.CylinderGeometry(r0 * .705, r0 * .7, r0 * .3, LO() ? 16 : 28, 1, true)), band); bd.position.y = r0 * 1.74; p.add(bd);
       p.add(capDisc(r0 * 1.961, r0 * .66));
       for (let i = 0; i < 5; i++) {   // the tines, leaning out a little, worn round at the tips
         const a = i / 5 * Math.PI * 2 + .3, t = new TT.Mesh(lathe('anT' + R, sc([[0, 0], [.13, 0], [.1, .3], [.06, .46], [0, .5]], r0), 8), antler);
@@ -370,12 +372,12 @@
     }), color: 0xffffff, roughness: .05, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.35, emissive: lin('#1a2224'), emissiveIntensity: .5 }));
     const silver = mat('glS', () => phys({ color: '#d9dbdc', roughness: .22, metalness: 1, envMapIntensity: 1.3 }));
     const dome = (h, w) => [[0, 0], [w, 0], [w * 1.01, h * .04], [w * .97, h * .12], [w * .9, h * .3], [w * .76, h * .52], [w * .56, h * .72], [w * .34, h * .88], [w * .14, h * .97], [0, h]];
-    if (k === 1) p.add(part(lathe('glA' + R, sc(dome(1.1, 1), r0), LO() ? 20 : 40), cob));
-    else if (k === 2) p.add(part(lathe('glD' + R, sc(dome(1.25, .96), r0), LO() ? 20 : 40), milk));
+    if (k === 1) p.add(part(lathe('glA' + R, sc(dome(1.1, 1), r0), LO() ? 16 : 28), cob));
+    else if (k === 2) p.add(part(lathe('glD' + R, sc(dome(1.25, .96), r0), LO() ? 16 : 28), milk));
     else {
-      p.add(part(lathe('glK' + R, sc([[0, 0], [1.06, 0], [1.08, .05], [1.03, .14], [.94, .4], [.78, .8], [.6, 1.16], [.46, 1.4], [0, 1.42]], r0), LO() ? 20 : 40), milk));
+      p.add(part(lathe('glK' + R, sc([[0, 0], [1.06, 0], [1.08, .05], [1.03, .14], [.94, .4], [.78, .8], [.6, 1.16], [.46, 1.4], [0, 1.42]], r0), LO() ? 16 : 28), milk));
       p.add(part(ringGeo('glKR' + R, r0 * .46, r0 * .05), silver, r0 * 1.4));
-      p.add(part(lathe('glKk' + R, sc(arc(1.68, .3, -90, 90, 12), r0), LO() ? 18 : 32), cob));
+      p.add(part(lathe('glKk' + R, sc(arc(1.68, .3, -90, 90, 12), r0), LO() ? 14 : 24), cob));
     }
     return p;
   };
@@ -397,11 +399,11 @@
       p.add(part(lathe('amP' + R, sc([[0, 0], [.98, 0], [1, .1], [.92, .3], [.72, .62], [.5, .86], [.36, .98], [0, 1.0]], r0), 8), jet));
       p.add(part(lathe('amPb' + R, sc(arc(.08, .14, -90, 90, 8), r0), 12), silver, r0 * .98));
     } else if (k === 2) {
-      p.add(part(lathe('amD' + R, sc([[0, 0], [.94, 0], [.97, .05], [.95, .16], ...arc(.2, .92, 0, 90, 14).slice(1).map(([a, b]) => [a, .2 + (b - .2) * 1.05])], r0), LO() ? 20 : 40), amb));
+      p.add(part(lathe('amD' + R, sc([[0, 0], [.94, 0], [.97, .05], [.95, .16], ...arc(.2, .92, 0, 90, 14).slice(1).map(([a, b]) => [a, .2 + (b - .2) * 1.05])], r0), LO() ? 16 : 28), amb));
     } else {
-      p.add(part(lathe('amK' + R, sc([[0, 0], [1.06, 0], [1.08, .06], [1.03, .16], [.86, .3], [.72, .52], [.7, .8], [.74, 1.04], [.7, 1.3], [.58, 1.52], [.42, 1.68], [.36, 1.74], [0, 1.76]], r0), LO() ? 20 : 40), amb));
+      p.add(part(lathe('amK' + R, sc([[0, 0], [1.06, 0], [1.08, .06], [1.03, .16], [.86, .3], [.72, .52], [.7, .8], [.74, 1.04], [.7, 1.3], [.58, 1.52], [.42, 1.68], [.36, 1.74], [0, 1.76]], r0), LO() ? 16 : 28), amb));
       const h0 = r0 * 1.72, cr = new TT.Group();
-      cr.add(part(lathe('amCB' + R, sc([[.3, 0], [.36, .02], [.38, .14], [.34, .16]], r0), LO() ? 20 : 36), silver, h0));
+      cr.add(part(lathe('amCB' + R, sc([[.3, 0], [.36, .02], [.38, .14], [.34, .16]], r0), LO() ? 14 : 24), silver, h0));
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2, c = new TT.Mesh(pgeo[gkey('amCS')] || (pgeo[gkey('amCS')] = new TT.ConeGeometry(.08, .28, 8)), silver);
         c.scale.setScalar(r0); c.position.set(Math.cos(a) * r0 * .36, h0 + r0 * .28, Math.sin(a) * r0 * .36); cr.add(c);
