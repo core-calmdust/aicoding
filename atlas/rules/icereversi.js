@@ -43,7 +43,7 @@
     const irt = (k, o) => { let s = IRT[k] != null ? IRT[k] : IRE[k] != null ? IRE[k] : ''; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const T = (k, o) => { let s = VO[k] == null ? '' : VO[k]; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
     const dbg = {};
-    let stopped = false, step = 0, played = false, busy = false, timers = [], game = null, gWall = null, demoOn = false;
+    let stopped = false, step = 0, sub = 0, played = false, busy = false, timers = [], game = null, gWall = null, demoOn = false;
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const sleep = ms => new Promise(r => later(r, ms));
     const P = () => PAGES[step];
@@ -61,7 +61,7 @@
       if (T3.play) T3.play(true);   // (Table3D.show puts the table back in the showcase's turning view: the wall page's board spun round — 2026-12-09)
       fitNow();
     }
-    const onResize = () => { fitNow(); lockH(); };
+    const onResize = () => { fitNow(); const w = lockW; lockH(); if (lockW !== w) part(); };
     // the view page: done once a finger has moved the view (a slide that the game lets the view take — Table3D.panGate) or two
     // fingers have pinched
     const vw = { pts: new Map() };
@@ -116,6 +116,7 @@
       + '.rgd .urm span{background:#fff0ee;color:#c23a2a;border:2px solid #f3c4bc;border-radius:14px;padding:6px 14px;font:800 14px/1.4 var(--round,inherit);box-shadow:0 6px 16px -8px rgba(120,30,0,.5);text-align:center}'
       + '.rgd .urh{display:grid;gap:6px;font-size:14px;line-height:1.6;color:#4a4f66}.rgd .urh .tg{display:flex;gap:6px;flex-wrap:wrap}.rgd .urh .tg span{padding:2px 10px;border-radius:99px;background:#e8f3fb;border:1.5px solid #b9d9ef;font-size:12.5px;font-weight:700}'
       + '.rgd .urt{background:#fff3c4;color:#7a4a00;border:2px solid #f0c24a;font-weight:900;box-shadow:0 3px 0 #e6b43a;animation:irP 1.6s ease-in-out infinite}@keyframes irP{50%{box-shadow:0 3px 0 #e6b43a,0 0 0 5px rgba(240,194,74,.28)}}'
+      + '.rgd .tx .urh{margin-top:4px;cursor:default}.rgd .cnt .tag{text-wrap:balance}@media (max-width:600px){.rgd .cnt .tag{font-size:13px;letter-spacing:.02em;padding:4px 12px}}'
       + '@media (max-width:600px) and (max-height:720px){.rgd .tx{font-size:13.5px;line-height:1.55;min-height:0}.rgd .cnt{margin-top:4px}}';
     document.head.appendChild(css);
     // the guide's voice: a soft blip as the words type out (every guided course has it — common rule)
@@ -142,27 +143,85 @@
     const SNDbad = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return; const C = ACx = ACx || window.__atlasAC || new (window.AudioContext || window.webkitAudioContext)(), t = C.currentTime, o = C.createOscillator(), g = C.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(220, t + .22); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .26); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + .28); } catch (e) {} };
     const SNDgood = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return; const C = ACx = ACx || window.__atlasAC || new (window.AudioContext || window.webkitAudioContext)(), t0 = C.currentTime; [660, 880, 1320].forEach((f, i) => { const t = t0 + i * .07, o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + .27); }); } catch (e) {} };
     function ng(text) { msg(`<span>${text}</span>`); SNDbad(); const b = $('.bub'); if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 }); }
-    const waiting = () => P().id !== 'intro' && !P().last && !played;
+    const waiting = () => P().id !== 'intro' && !P().last && !played && lastSub();
     function buttons() {
       const pg = P(), wait = waiting();
-      $('[data-a=back]').style.visibility = step ? '' : 'hidden';
+      $('[data-a=back]').style.visibility = step || sub ? '' : 'hidden';
       const nx = $('[data-a=next]');
-      nx.textContent = (window.TapWord ? TapWord.fix : x => x)(pg.last ? L.start + ' ▶' : wait ? (pg.kind === 'demo' ? L.watch : L.tapIt) : L.next + ' ▶');
+      nx.textContent = (window.TapWord ? TapWord.fix : x => x)(pg.last && lastSub() ? L.start + ' ▶' : wait ? (pg.kind === 'demo' ? L.watch : L.tapIt) : L.next + ' ▶');
       const hold = wait && (pg.kind !== 'demo' || demoOn); nx.disabled = hold; nx.classList.toggle('wait', hold);
       $('.dots').querySelectorAll('i').forEach((d, i) => d.className = i === step ? 'on' : i < step ? 'done' : '');
       $('.pg').textContent = `${step + 1} / ${PAGES.length}`;
       let ag = el.querySelector('[data-a=again]');
-      if (pg.last && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
-      if (!pg.last && ag) ag.remove();
+      if (pg.last && lastSub() && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
+      if (!(pg.last && lastSub()) && ag) ag.remove();
     }
     const bodyOf = pg => pg.id === 'intro' ? (I.HELLO[lang] || I.HELLO.en) : `<b>${T(pg.id + '.t')}</b>　${T(pg.id + '.b', { n: E.STOCK, s: E.SWEEP })}`;
+    // phones: a page's words come in a few short parts (つぎへ goes through them), so the bubble stays small and the board big —
+    // 2026-12-10 ユーザー「スマホルールコース、文字数多すぎて盤が小さく表示されてしまう。程よく分割してください」. Cut between
+    // sentences (a sentence too long for a part, at its commas), never inside a <b>; packed into the fewest parts of at most
+    // SPLIT_LINES lines, as even as they go. SPLIT_LINES = the text box's height there: app.js fitStage frames the board on phones
+    // with the text counted as 3 lines, so a part never covers the board and the board stays put from part to part.
+    // The task line stays under every part (the board can be tried at once); a computer shows each page whole.
+    const SPLIT_LINES = 3;
+    const splitOn = () => innerWidth <= 600 || innerHeight <= 520;
+    // a sentence ends at 。！？ (and the Latin/Hindi/Arabic . ! ? । ؟ … when a space and no small letter follow — "Steine… perfekt"
+    // goes on), with any closing quotes/brackets; a clause at 、，,;: or a dash
+    const SENT = /([。！？]+|[.!?।؟…]+(?=[」』）)"'’”]*(?:\s+(?!\p{Ll})|$)))[」』）)"'’”]*\s*/gu, CLAUSE = /([、，；：]|[,;:](?=\s)|\s[—–](?=\s))\s*/gu;
+    function cutAt(html, re) {   // the pieces keep their own spaces: joined with '' they give the words back as written
+      const out = []; let cur = '', depth = 0;
+      for (const tk of html.match(/<[^>]*>|[^<]+/g) || []) {
+        if (tk[0] === '<') { depth += tk[1] === '/' ? -1 : /\/>$|^<br/i.test(tk) ? 0 : 1; cur += tk; continue; }
+        if (depth > 0) { cur += tk; continue; }
+        re.lastIndex = 0; let last = 0;
+        while (re.exec(tk)) { cur += tk.slice(last, re.lastIndex); last = re.lastIndex; if (cur.trim()) out.push(cur); cur = ''; }
+        cur += tk.slice(last);
+      }
+      if (cur.trim()) out.push(cur);
+      return out.length ? out : [html];
+    }
+    const txLH = tx => parseFloat(getComputedStyle(tx).lineHeight) || 24;
+    let partsW = 0, partsC = new Map();
+    function partsOf(pg) {
+      if (!splitOn()) return [bodyOf(pg)];
+      const tx = $('.tx'), w = tx.clientWidth; if (!w) return [bodyOf(pg)];
+      if (w !== partsW) { partsW = w; partsC = new Map(); }
+      if (partsC.has(pg.id)) return partsC.get(pg.id);
+      const head = pg.id === 'intro' ? '' : `<b>${T(pg.id + '.t')}</b>　`;
+      const mz = tx.cloneNode(false); mz.removeAttribute('style'); mz.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;min-height:0`;
+      tx.parentNode.appendChild(mz);
+      const maxH = txLH(mz) * SPLIT_LINES + 2, fx = window.TapWord ? TapWord.fix : x => x;
+      const hOf = html => { mz.innerHTML = fx(html.trim()); return mz.offsetHeight; };
+      // the units: sentences; one too tall alone, its clauses packed greedily
+      const S = [];
+      cutAt(pg.id === 'intro' ? bodyOf(pg) : T(pg.id + '.b', { n: E.STOCK, s: E.SWEEP }), SENT).forEach(st => {
+        if (hOf((S.length ? '' : head) + st) <= maxH) return S.push(st);
+        let cur = ''; cutAt(st, CLAUSE).forEach(c => { if (cur && hOf((S.length ? '' : head) + cur + c) > maxH) { S.push(cur); cur = ''; } cur += c; }); if (cur) S.push(cur);
+      });
+      if (pg.id === 'intro') S.push(chips());   // (the hello's chips — where from, players, time — go in the text box here: under the box they made it a row taller than every other page's)
+      const n = S.length, H = {}, h = (i, j) => { const k = i + ',' + j; if (H[k] == null) H[k] = hOf((i ? '' : head) + S.slice(i, j).join('')); return H[k]; };
+      // fewest parts that fit (a unit too long for one part stands alone), then the most even (the smallest tallest part)
+      const best = [{ k: 0, mx: 0, cut: [] }];
+      for (let j = 1; j <= n; j++) {
+        let b = null;
+        for (let i = 0; i < j; i++) { const hh = h(i, j); if (hh > maxH && j - i > 1) continue; const p = best[i], c = { k: p.k + 1, mx: Math.max(p.mx, hh), cut: p.cut.concat(i) }; if (!b || c.k < b.k || (c.k === b.k && c.mx < b.mx)) b = c; }
+        best[j] = b;
+      }
+      mz.remove();
+      const cut = best[n].cut.concat(n), parts = [];
+      for (let q = 0; q + 1 < cut.length; q++) parts.push(((q ? '' : head) + S.slice(cut[q], cut[q + 1]).join('')).trim());
+      partsC.set(pg.id, parts); return parts;
+    }
+    const lastSub = () => sub >= partsOf(P()).length - 1;
+    // what the bubble's foot shows under a page's part: the task under every part; the chips (hello: on phones they are in its words) and the end's score under the last
+    const footOf = (pg, last) => pg.id === 'intro' ? (last && !splitOn() ? chips() : '') : pg.last ? (last ? tag('🏁 ' + esc(endCap()), '#e8f3fb', '#1f5a8a') : '') : task(`👆 ${T(pg.id + '.k')}`);
     let lockW = 0;
     function lockH() {
       const bub = $('.bub'), tx = $('.tx'), cn = $('.cnt'), w = bub.clientWidth; if (!w || w === lockW) return; lockW = w;
+      tx.style.minHeight = splitOn() ? Math.ceil(txLH(tx) * SPLIT_LINES) + 'px' : '';   // (phones: the text box keeps the height the board is framed for)
       const keep = [tx.innerHTML, cn.innerHTML]; bub.style.minHeight = ''; let mx = 0;
       const meas = (t, c) => { tx.innerHTML = t; cn.innerHTML = c; mx = Math.max(mx, bub.offsetHeight); };
-      meas(bodyOf(PAGES[0]), chips());
-      PAGES.forEach(pg => { if (pg.id === 'intro') return; if (pg.last) return meas(bodyOf(pg), tag('🏁 ' + esc(endCap()))); [task(`👆 ${T(pg.id + '.k')}`), tag(`✓ ${T(pg.id + '.ok', { n: 3 })}`)].forEach(c => meas(bodyOf(pg), c)); });
+      PAGES.forEach(pg => { const ps = partsOf(pg); ps.forEach((t, i) => { const last = i === ps.length - 1; meas(t, footOf(pg, last)); if (!pg.last && pg.id !== 'intro') meas(t, tag(`✓ ${T(pg.id + '.ok', { n: 3 })}`)); }); });
       tx.innerHTML = keep[0]; cn.innerHTML = keep[1]; bub.style.minHeight = mx + 'px';
     }
 
@@ -172,19 +231,22 @@
       game.tour.set(B0(pg), { targets: !!pg.targets, hl: (pg.hl || []).map(cellOf), play: pg.kind === 'shot' && !played, n: 2 });
     }
     function go(nn) {
-      step = Math.max(0, Math.min(PAGES.length - 1, nn)); played = false; busy = false; demoOn = false;
+      step = Math.max(0, Math.min(PAGES.length - 1, nn)); sub = 0; played = false; busy = false; demoOn = false;
       timers.forEach(clearTimeout); timers = [];
       const pg = P(); lockH(); cnt('');
       ensureGame(pg.wall); setPage();
-      say(bodyOf(pg));
-      if (pg.id === 'intro') cnt(chips());
-      else if (pg.last) cnt(tag('🏁 ' + esc(endCap()), '#e8f3fb', '#1f5a8a'));
-      else cnt(task(`👆 ${T(pg.id + '.k')}`));
+      part();
+    }
+    // a page's part on show (phones: つぎへ / もどる step through the parts before the page changes)
+    function part(n) {
+      const pg = P(), ps = partsOf(pg); if (n != null) sub = Math.max(0, Math.min(ps.length - 1, n)); else sub = Math.min(sub, ps.length - 1);
+      say(ps[sub]); if (!played) cnt(footOf(pg, lastSub()));
       buttons();
     }
     function ok(key, o) {
-      played = true; busy = false; demoOn = false; cnt(tag(`✓ ${T(key, o)}`, '#e8f8ee', '#16784a')); SNDgood(); buttons();
-      if (!P().last) {
+      played = true; busy = false; demoOn = false;
+      cnt(tag(`✓ ${T(key, o)}`, '#e8f8ee', '#16784a')); SNDgood(); buttons();
+      if (!P().last && lastSub()) {   // (solved before the last part: no moving on by itself — つぎへ reads the rest first)
         const s0 = step, ms = 1800 + Math.min(3200, T(key, o).replace(/<[^>]+>/g, '').length * 45);
         if (window.AtlasRgdTimer) AtlasRgdTimer($('[data-a=next]'), ms, () => step === s0);
         later(() => { if (step === s0 && played) go(step + 1); }, ms);
@@ -218,12 +280,13 @@
       if (stopped || step !== s0) return;
       ok(pg.id + '.ok');
     }
-    $('[data-a=next]').onclick = () => { if (P().last) ctx.onStart(); else if (P().kind === 'demo' && !played) demo(); else go(step + 1); };
-    $('[data-a=back]').onclick = () => { if ((!step || P().last) && ctx.onExit) ctx.onExit(); else if (step) go(step - 1); };   // (the last page's もどる: back to the 3D view — the common rule, 2026-11-17)
+    $('[data-a=next]').onclick = () => { if (!lastSub()) part(sub + 1); else if (P().last) ctx.onStart(); else if (P().kind === 'demo' && !played) demo(); else go(step + 1); };
+    const back = () => { if (sub) part(sub - 1); else if (step) go(step - 1); };
+    $('[data-a=back]').onclick = () => { if (sub && !(P().last && lastSub())) part(sub - 1); else if ((!step || P().last) && ctx.onExit) ctx.onExit(); else back(); };   // (the last page's もどる: back to the 3D view — the common rule, 2026-11-17)
     const onKey = e => {
       if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
-      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.stopPropagation(); e.preventDefault(); const nx = $('[data-a=next]'); if (!nx.disabled && !(e.key === 'ArrowRight' && P().last)) nx.click(); }
-      else if (e.key === 'ArrowLeft') { e.stopPropagation(); e.preventDefault(); if (step) go(step - 1); }
+      if (e.key === 'Enter' || e.key === 'ArrowRight') { e.stopPropagation(); e.preventDefault(); const nx = $('[data-a=next]'); if (!nx.disabled && !(e.key === 'ArrowRight' && P().last && lastSub())) nx.click(); }
+      else if (e.key === 'ArrowLeft') { e.stopPropagation(); e.preventDefault(); back(); }
     };
     document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(() => el.classList.add('on'));
@@ -233,7 +296,7 @@
     const sess = {
       stop() { stopped = true; clearInterval(typeT); timers.forEach(clearTimeout); if (game) { try { game.stop(); } catch (e) {} game = null; } removeEventListener('resize', onResize); ctx.el.removeEventListener('pointerdown', vDown, true); ctx.el.removeEventListener('pointermove', vMove, true); ctx.el.removeEventListener('pointerup', vUp, true); ctx.el.removeEventListener('pointercancel', vUp, true); ctx.el.removeEventListener('wheel', vWheel); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); },
       panel: el,
-      _debug: { dbg, step: () => step, played: () => played, go, game: () => game, demo, assist: th => assist(th, game.tour.G().board) },
+      _debug: { dbg, step: () => step, sub: () => sub, parts: () => PAGES.map(partsOf), played: () => played, go, game: () => game, demo, assist: th => assist(th, game.tour.G().board) },
     };
     window.__rulesSess = sess;
     return sess;
