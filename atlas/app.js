@@ -1786,6 +1786,19 @@
   let kindsP = null;
   const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=2'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
   const KDICE = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="#fff" stroke="#b9ab92" stroke-width="2"/><g fill="#9a8c74"><circle cx="11" cy="11" r="2.3"/><circle cx="21" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="11" cy="21" r="2.3"/><circle cx="21" cy="21" r="2.3"/></g></svg>';   // (a 種目 drawn at random: online レート戦, ad.olKind)
+  // the card follows a length / rule the game's own picker chose (CTX.setSize): the selects take the value (a new rule: its own 長さ
+  // choices first) and their dressing repaints — the toggle row by hand, the pickers by their change listener
+  let cardQuiet = false;
+  function cardSize(id, z, rv) {
+    const ad = (window.Atlas3D || {})[id], rs = $('bvRuleSel'), sz = $('bvSize'), tgl = sel => { const nx = sel.nextElementSibling; if (nx && nx.classList.contains('sidetg')) { nx.innerHTML = [...sel.options].map(o => `<button type="button" data-v="${o.value}" class="${o.value === sel.value ? 'on' : ''}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join(''); return true; } return false; };
+    try {
+      if (rv && rs && ad && ad.rule && rs.value !== rv && [...rs.options].some(o => o.value === rv)) {
+        rs.value = rv; cardQuiet = true; try { rs.dispatchEvent(new Event('change')); } finally { cardQuiet = false; } tgl(rs);
+        if (sz) { const L = ad.rule.sizes(rv); sz.innerHTML = L.map(q => `<option value="${q}">${esc(ad.sizeName ? ad.sizeName(q, lang) : String(q))}</option>`).join(''); }
+      }
+      if (sz && [...sz.options].some(o => +o.value === z)) { sz.value = String(z); if (!tgl(sz)) sz.dispatchEvent(new Event('change')); }
+    } catch (e) {}
+  }
   function kindPick(g, ad, sid, head) {
     const sel = $(sid), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'lvpick vpick kpick'; sel.hidden = true; sel.after(bt);
     const K = () => window.AtlasKinds && AtlasKinds[g.id], KT = v => { const k = K(); if (!k) return null; const L = k.tx[lang] || k.tx.en || k.tx.ja; return L && L[kKey(g.id, v)]; };
@@ -2013,6 +2026,7 @@
     // the level as a button that opens a list sheet with each level's name, meter and who it suits
     // the rule pulldown: a new rule rebuilds the card with its own 長さ choices
     if ($('bvRuleSel') && RU) $('bvRuleSel').addEventListener('change', () => { pref[id + ':rule'] = $('bvRuleSel').value; const z = RU.size0($('bvRuleSel').value); if (z) pref[id + ':size'] = z; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+      if (cardQuiet) return;   // (cardSize: the game's picker changed the rule — the card follows without being rebuilt)
       if (id === 'ludo' && !session) try { Table3D.show(id, ruleModel(id), { soft: true }); Table3D.play(false); } catch (e) {}   // (the board follows the 種目)
       if (!MXR) { bvCard(g, id, false, false); return; }
       // (MXR, 2026-11-16: only the length row changes — its choices and its picker; the card is not rebuilt)
@@ -2832,7 +2846,7 @@
       }
     }
     const OLB = olM && olM.board ? olM : null;   // (a board game online: the full game's record — atlas/olboard.js)
-    const side = RS ? RS.side || 1 : OLB ? OLB.side : rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = RS ? RS.size || 0 : OLB ? (olbSz(g.id, OLB.v) != null ? olbSz(g.id, OLB.v) : ad.size0 || 0) : rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
+    let side = RS ? RS.side || 1 : OLB ? OLB.side : rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = RS ? RS.size || 0 : OLB ? (olbSz(g.id, OLB.v) != null ? olbSz(g.id, OLB.v) : ad.size0 || 0) : rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
     if (rtR) rtR.side = side;
     if (!olM && !RS) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     lastKind = kind;
@@ -2875,7 +2889,12 @@
       const hs = $('hud').querySelectorAll('.hs'); if (hs.length !== 2) return;
       hs.forEach((e, i) => { let m = e.querySelector('.hrt'); if (!m) { m = document.createElement('small'); m.className = 'hrt'; const b = e.querySelector(':scope > b'); b ? e.insertBefore(m, b) : e.appendChild(m); } m.textContent = 'R' + (i === hSide ? (rtR.done ? rtR.done.now : rtR.r) : rtR.or); });
     };
-    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, resume: RS ? RS.snap : null, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); if (svCur && svCur.sess === sess) svAutoSoon(); },   // (the bar's buttons follow every state change at once)
+    // the game's own picker may change the length / rule before the first move (2026-12-11 ユーザー「フリックリンクスではオプションでアイテムの有無や
+    // ホール数を選べるように…マップを選べる3Dおはじき系ゲームで同様の仕様を」: the board picker's オプション tab, atlas/games/boardpick.js):
+    // the game says what it now plays; the record, the save, the remembered choice and the card (もう一度 reads it) follow
+    const setSize = (z, rv) => { z = +z; if (!z || session !== sess || olM || rtR || RS) return; size = z; if (svCur && svCur.sess === sess) svCur.opts.size = z;
+      cardSize(g.id, z, rv); if (rv && ad.rule) pref[g.id + ':rule'] = rv; pref[g.id + ':size'] = z; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} };   // (the card first: a new rule's own handler saves its default length)
+    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, resume: RS ? RS.snap : null, bar: true, setSize, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); if (svCur && svCur.sess === sess) svAutoSoon(); },   // (the bar's buttons follow every state change at once)
       onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); if (svCur && svCur.sess === sess) svAutoSoon(); },
       onEnd: res => {
         if (session === sess) TB.end();
