@@ -3023,8 +3023,9 @@
       btn('hint').disabled = hinting || !can('canHint'); btn('hint').classList.toggle('busy', hinting);
       btn('resign').disabled = ended || (S.canResign ? !S.canResign() : false); btn('resign').hidden = !!S.noResign;
       btn('draw').hidden = !S.offerDraw; btn('draw').disabled = drawing || !can('canDraw');   // 引き分け: games with draws (adapter offerDraw / draw)
-      btn('save').hidden = !svOn(S); btn('save').disabled = ended || (S.canSave ? !S.canSave() : false);   // 途中セーブ (shared/gamesave.js): a game that can be saved
-      { const top = svOn(S) && !$('bv').classList.contains('tbon'), sb = $('bvSave'); $('bv').classList.toggle('svtop', top); if (sb) { if (sb.hidden === top) sb.hidden = !top; sb.disabled = btn('save').disabled; } }   // (a game with no bar — ヒット＆ブロー, キャロム…: the save button sits beside やめる)
+      btn('save').hidden = !svOn(S) || GameSave.phone();   // (phones: やめる only — it asks)
+      btn('save').disabled = ended || (S.canSave ? !S.canSave() : false);   // 途中セーブ (shared/gamesave.js): a game that can be saved
+      { const top = svOn(S) && !$('bv').classList.contains('tbon') && !GameSave.phone(), sb = $('bvSave'); $('bv').classList.toggle('svtop', top); if (sb) { if (sb.hidden === top) sb.hidden = !top; sb.disabled = btn('save').disabled; } }   // (a game with no bar — ヒット＆ブロー, キャロム…: the save button sits beside やめる)
     }
     function paint() {
       btn('undo').innerHTML = `${IC.undo}<span>${esc(t('act.undo'))}</span>`;

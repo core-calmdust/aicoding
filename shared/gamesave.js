@@ -109,6 +109,9 @@ function confirmOver(o) {
   o = o || {}; const l = o.lang;
   return dialog({ q: tx('overQ', l), sub: tx('overSub', l) }, [{ k: '', label: tx('cancel', l) }, { k: 'yes', label: tx('overYes', l), cls: 'gsv-save' }]).then(v => v === 'yes');
 }
+// (phones, 2026-12-10 ユーザー「スマホ:オートセーブマークはスペース取るのでいらない」「セーブする時＝やめるの時なので、やめるに一本化でよい」)
+// no セーブ button while playing on a phone: やめる asks ［セーブしてやめる］ as everywhere
+const phone = () => !!(window.matchMedia && matchMedia('(max-width: 560px), (max-height: 500px) and (pointer: coarse)').matches);
 let toastT = 0;
 function toast(msg, lang) {
   css();
@@ -177,7 +180,7 @@ function page(o) {
   // (a game cleared, or one far shorter than a moment ago — a new game whose AI has already moved — is another game: an undo of a move or two is not)
   let was = false, lastN = 0;
   function tick() {
-    if (btn) { const h = !can(); if (btn.hidden !== h) { btn.hidden = h; fitCols(); } }
+    if (btn) { const h = !can() || phone(); if (btn.hidden !== h) { btn.hidden = h; fitCols(); } }
     const n = f(o.ply, 0) | 0, on = live();
     if (lastN > 0 && (n === 0 || n < lastN - 2)) cur = sid();
     else if (was && !on && can() && n > 0) { const d = get(K); if (d && d.sid === cur) clear(K); }
@@ -206,5 +209,5 @@ function page(o) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   return (window.GameSave.cur = { save: saveNow, live, snap, sid: () => cur });   // (GameSave.cur: the page's, for checks)
 }
-window.GameSave = { get, put, clear, sid, ask, confirmDel, confirmOver, toast, tx, when, icon, T, page };
+window.GameSave = { get, put, clear, sid, ask, phone, confirmDel, confirmOver, toast, tx, when, icon, T, page };
 })();
