@@ -642,7 +642,13 @@ function dailyIndex(date, tier, poolLen) {
   return (k * step + hash('slither:' + DAILY_V + ':' + tier) % poolLen) % poolLen;
 }
 
-const API = { rng, hash, geom, parse, pack, solEncode, solDecode, newState, cloneState, solve, grade, run, stepTier, count, isSolution, isDone, badClues, metClues, badPoints, strayLoop, solution, hint,
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい（入って無い普通のステージ
+// だけの日があってもよい）」) 変わり種の日: shared/dailyvar.js picks the days and the rule (ふつう 3 days a week, むずかしい 4, two days a week
+// ordinary for both); the puzzles come from daily-var.json (tools/gen-daily-var.js: the variant sets' rules, the tier's difficulty).
+// A rule added later: a new entry from a future date (the days before keep theirs) and its pools.
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['shape', 'few'], h: ['shape', 'few'] }];
+
+const API = { DVAR_PLAN, rng, hash, geom, parse, pack, solEncode, solDecode, newState, cloneState, solve, grade, run, stepTier, count, isSolution, isDone, badClues, metClues, badPoints, strayLoop, solution, hint,
   genRegion, loopOf, fullClues, reduce, generate, metrics, dailyIndex, DAILY_V, colours, chains, hookInfo, localFix, addTips };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 root.SlitherEngine = API;
