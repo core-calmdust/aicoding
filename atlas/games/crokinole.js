@@ -441,7 +441,7 @@
     function moveDisc(x) { const nx = E.nearestFree(st, st.turn, x); if (Math.abs(nx - sx) > .001) { sx = nx; placeMesh(hand1, sx, by(st.turn, sx)); kick(100); } }
     const canAim = () => !cardEl && !stopped && !over && !busy && phase === 'place' && !!st && human(st.turn) && !(online && M.left() <= 0);
     const hand = AC().Hand({
-      el: ctx.el, toCm, canAim,
+      el: ctx.el, toCm, canAim, field: q => Math.hypot(q.x, q.y) <= D.RB + 2 * D.IN + 4.5,
       sign: () => st && st.turn === 1 ? -1 : 1,
       striker: () => sx, home: () => ({ x: sx, y: by(st.turn, sx) }),
       place: x => { hintShot = null; moveDisc(x); showGuides(); },

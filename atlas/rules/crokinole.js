@@ -185,11 +185,29 @@
     },
   };
   // the pages: discs staged on the board (cm; c, x, y), the disc's start, the task
+  // the view page (2026-12-10 ユーザー「同じ移動操作を入れます」, as カーリングリバーシ): b / k for a finger, bm / km for a mouse
+  const VIEWV = {
+    ja: { 'view.t': '見る位置を動かす', 'view.b': '盤の外の<b>何もない所を指でなぞる</b>と、見る位置が動くよ。2本指でつまめば、寄ったり引いたりもできる。自分の番じゃない時は、どこをなぞっても動くんだ。', 'view.bm': '盤の外の<b>何もない所をドラッグ</b>すると、見る位置が動くよ。ホイールを回せば、寄ったり引いたりもできる。自分の番じゃない時は、どこをドラッグしても動くんだ。', 'view.k': '盤の外を指でなぞって、見る位置を動かそう', 'view.km': '盤の外をドラッグして、見る位置を動かそう', 'view.ok': 'いいね！ 見たい所はいつでもじっくり見られるよ' },
+    en: { 'view.t': 'Moving the view', 'view.b': '<b>Slide a finger over an empty spot off the board</b> and the view moves. Pinch with two fingers to come closer or pull back. When it isn’t your turn, a slide anywhere moves it.', 'view.bm': '<b>Drag an empty spot off the board</b> and the view moves. Roll the mouse wheel to come closer or pull back. When it isn’t your turn, a drag anywhere moves it.', 'view.k': 'Slide a finger off the board to move the view', 'view.km': 'Drag off the board to move the view', 'view.ok': 'Nice! Now you can look wherever you like' },
+    zh: { 'view.t': '移动视角', 'view.b': '在棋盘外的<b>空白处用手指滑动</b>，视角就会移动。两根手指一捏，还能拉近或拉远。不是你的回合时，在哪里滑动都可以。', 'view.bm': '在棋盘外的<b>空白处拖动</b>，视角就会移动。滚动鼠标滚轮，还能拉近或拉远。不是你的回合时，在哪里拖动都可以。', 'view.k': '在棋盘外用手指滑动，移动视角', 'view.km': '在棋盘外拖动，移动视角', 'view.ok': '很好！想看哪里随时都能看' },
+    'zh-TW': { 'view.t': '移動視角', 'view.b': '在棋盤外的<b>空白處用手指滑動</b>，視角就會移動。兩根手指一捏，還能拉近或拉遠。不是你的回合時，在哪裡滑動都可以。', 'view.bm': '在棋盤外的<b>空白處拖曳</b>，視角就會移動。滾動滑鼠滾輪，還能拉近或拉遠。不是你的回合時，在哪裡拖曳都可以。', 'view.k': '在棋盤外用手指滑動，移動視角', 'view.km': '在棋盤外拖曳，移動視角', 'view.ok': '很好！想看哪裡隨時都能看' },
+    ko: { 'view.t': '보는 위치 옮기기', 'view.b': '판 바깥의 <b>빈 곳을 손가락으로 밀면</b> 보는 위치가 움직여. 두 손가락으로 오므리면 다가가거나 멀어질 수도 있어. 내 차례가 아닐 때는 어디를 밀어도 움직여.', 'view.bm': '판 바깥의 <b>빈 곳을 드래그하면</b> 보는 위치가 움직여. 마우스 휠을 굴리면 다가가거나 멀어질 수도 있어. 내 차례가 아닐 때는 어디를 드래그해도 움직여.', 'view.k': '판 바깥을 손가락으로 밀어 보는 위치를 옮겨 봐', 'view.km': '판 바깥을 드래그해서 보는 위치를 옮겨 봐', 'view.ok': '좋아! 보고 싶은 곳은 언제든 볼 수 있어' },
+    es: { 'view.t': 'Mover la vista', 'view.b': '<b>Desliza un dedo por un hueco fuera del tablero</b> y la vista se mueve. Pellizca con dos dedos para acercarte o alejarte. Si no es tu turno, puedes deslizar en cualquier sitio.', 'view.bm': '<b>Arrastra en un hueco fuera del tablero</b> y la vista se mueve. Gira la rueda del ratón para acercarte o alejarte. Si no es tu turno, puedes arrastrar en cualquier sitio.', 'view.k': 'Desliza un dedo fuera del tablero para mover la vista', 'view.km': 'Arrastra fuera del tablero para mover la vista', 'view.ok': '¡Bien! Ya puedes mirar donde quieras' },
+    fr: { 'view.t': 'Déplacer la vue', 'view.b': '<b>Fais glisser un doigt sur un coin vide hors du plateau</b> et la vue se déplace. Pince avec deux doigts pour zoomer ou reculer. Quand ce n’est pas ton tour, tu peux glisser n’importe où.', 'view.bm': '<b>Fais glisser un coin vide hors du plateau</b> et la vue se déplace. Tourne la molette de la souris pour zoomer ou reculer. Quand ce n’est pas ton tour, tu peux glisser n’importe où.', 'view.k': 'Fais glisser un doigt hors du plateau pour déplacer la vue', 'view.km': 'Fais glisser hors du plateau pour déplacer la vue', 'view.ok': 'Bien ! Tu peux regarder où tu veux' },
+    pt: { 'view.t': 'Mover a visão', 'view.b': '<b>Deslize um dedo num espaço vazio fora do tabuleiro</b> e a visão se move. Faça pinça com dois dedos para chegar perto ou se afastar. Fora da sua vez, deslize onde quiser.', 'view.bm': '<b>Arraste um espaço vazio fora do tabuleiro</b> e a visão se move. Gire a roda do mouse para chegar perto ou se afastar. Fora da sua vez, arraste onde quiser.', 'view.k': 'Deslize um dedo fora do tabuleiro para mover a visão', 'view.km': 'Arraste fora do tabuleiro para mover a visão', 'view.ok': 'Isso! Agora dá pra olhar onde quiser' },
+    de: { 'view.t': 'Die Ansicht bewegen', 'view.b': '<b>Wisch mit einem Finger über eine freie Stelle neben dem Brett</b>, und die Ansicht bewegt sich. Mit zwei Fingern kneifen zoomt hinein oder heraus. Bist du nicht dran, geht es überall.', 'view.bm': '<b>Zieh an einer freien Stelle neben dem Brett</b>, und die Ansicht bewegt sich. Mit dem Mausrad zoomst du hinein oder heraus. Bist du nicht dran, geht es überall.', 'view.k': 'Wisch neben dem Brett, um die Ansicht zu bewegen', 'view.km': 'Zieh neben dem Brett, um die Ansicht zu bewegen', 'view.ok': 'Gut! Jetzt kannst du hinschauen, wo du willst' },
+    ru: { 'view.t': 'Двигаем вид', 'view.b': '<b>Проведи пальцем по пустому месту за доской</b> — и вид сдвинется. Сведи два пальца, чтобы приблизить или отдалить. Когда ход не твой, можно водить где угодно.', 'view.bm': '<b>Потяни мышью пустое место за доской</b> — и вид сдвинется. Колёсиком мыши можно приблизить или отдалить. Когда ход не твой, можно тянуть где угодно.', 'view.k': 'Проведи пальцем за доской, чтобы сдвинуть вид', 'view.km': 'Потяни за доской, чтобы сдвинуть вид', 'view.ok': 'Отлично! Теперь можно смотреть куда хочешь' },
+    tr: { 'view.t': 'Görüşü kaydır', 'view.b': '<b>Tahtanın dışında boş bir yerde parmağını kaydır</b>, görüş kayar. İki parmakla sıkıştırıp yaklaşabilir ya da uzaklaşabilirsin. Sıra sende değilken her yerden kaydırabilirsin.', 'view.bm': '<b>Tahtanın dışındaki boş bir yeri sürükle</b>, görüş kayar. Fare tekerleğiyle yaklaşabilir ya da uzaklaşabilirsin. Sıra sende değilken her yerden sürükleyebilirsin.', 'view.k': 'Görüşü kaydırmak için tahtanın dışında parmağını kaydır', 'view.km': 'Görüşü kaydırmak için tahtanın dışını sürükle', 'view.ok': 'Güzel! Artık istediğin yere bakabilirsin' },
+    id: { 'view.t': 'Geser pandangan', 'view.b': '<b>Usap jarimu di tempat kosong di luar papan</b> dan pandangan bergeser. Cubit dengan dua jari untuk mendekat atau menjauh. Saat bukan giliranmu, usap di mana saja bisa.', 'view.bm': '<b>Seret tempat kosong di luar papan</b> dan pandangan bergeser. Putar roda tetikus untuk mendekat atau menjauh. Saat bukan giliranmu, seret di mana saja bisa.', 'view.k': 'Usap di luar papan untuk menggeser pandangan', 'view.km': 'Seret di luar papan untuk menggeser pandangan', 'view.ok': 'Bagus! Sekarang kamu bisa melihat ke mana saja' },
+    hi: { 'view.t': 'नज़र खिसकाओ', 'view.b': 'बोर्ड के बाहर <b>किसी खाली जगह पर उँगली सरकाओ</b> तो नज़र खिसकती है। दो उँगलियों से चुटकी लो तो पास जाओ या दूर हटो। जब तुम्हारी बारी न हो, कहीं भी सरका सकते हो।', 'view.bm': 'बोर्ड के बाहर <b>किसी खाली जगह को खींचो</b> तो नज़र खिसकती है। माउस का पहिया घुमाओ तो पास जाओ या दूर हटो। जब तुम्हारी बारी न हो, कहीं भी खींच सकते हो।', 'view.k': 'नज़र खिसकाने के लिए बोर्ड के बाहर उँगली सरकाओ', 'view.km': 'नज़र खिसकाने के लिए बोर्ड के बाहर खींचो', 'view.ok': 'बढ़िया! अब जहाँ चाहो देख सकते हो' },
+    ar: { 'view.t': 'حرّك المنظر', 'view.b': '<b>مرّر إصبعك على مكان فارغ خارج اللوحة</b> فيتحرك المنظر. قرّب إصبعين أو باعدهما لتقترب أو تبتعد. وحين لا يكون الدور دورك، مرّر في أي مكان.', 'view.bm': '<b>اسحب مكانًا فارغًا خارج اللوحة</b> فيتحرك المنظر. أدِر عجلة الفأرة لتقترب أو تبتعد. وحين لا يكون الدور دورك، اسحب في أي مكان.', 'view.k': 'مرّر إصبعك خارج اللوحة لتحريك المنظر', 'view.km': 'اسحب خارج اللوحة لتحريك المنظر', 'view.ok': 'رائع! الآن يمكنك النظر حيث تشاء' },
+  };
   const PAGES = [
     { id: 'intro' },
     { id: 'board', kind: 'tap' },
     { id: 'slide', kind: 'slide', sx: -10, goal: 9 },
     { id: 'open', kind: 'open', sx: 0 },
+    { id: 'view', kind: 'view', sx: 0 },
     { id: 'hit', kind: 'hit', sx: 0, discs: [[1, .6, -6.5], [0, -13, 5]] },
     { id: 'twenty', kind: 'twenty', sx: 0 },
     { id: 'foul', kind: 'demo', sx: -8, discs: [[1, 15, -6]] },
@@ -199,7 +217,8 @@
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, E = window.CrokinoleEngine, D = E.DIM;
-    const L = Object.assign({}, UI.en, UI[ctx.lang] || {}), VO = Object.assign({}, VOICE.en, VOICE[ctx.lang] || {});
+    const L = Object.assign({}, UI.en, UI[ctx.lang] || {}), VO = Object.assign({}, VOICE.en, VOICE[ctx.lang] || {}, VIEWV.en, VIEWV[ctx.lang] || {});
+    if (matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) { VO['view.b'] = VO['view.bm']; VO['view.k'] = VO['view.km']; }   // (a mouse: its own words)
     const AC = window.Atlas3D && Atlas3D.carrom, CK = window.Atlas3D && Atlas3D.crokinole;
     const HW = CK && CK.howFor ? CK.howFor(ctx.lang) : { place: '', pull: '', lr: '', rel: '' };
     const T = k => { if (VO[k] == null) return ''; let s = VO[k].replace(/\{(place|pull|lr|rel)\}/g, (m, w) => HW[w] || ''); if (k === 'open.b' && HW.pad) s += '<br><small>💻 ' + HW.pad + '</small>'; return s; };   // (a mouse: the laptop touchpad's click mode)
@@ -425,8 +444,9 @@
       const pg = P();
       if (pg.kind === 'slide' && Math.abs(sx - pg.goal) < 1.3) { sx = pg.goal; put(hand1, sx, by(sx)); drag = null; if (hand) hand.cancel(); ok('slide.ok'); }
     }
+    const FIELD = q => Math.hypot(q.x, q.y) <= D.RB + 2 * D.IN + 4.5;   // the board and its frame (the hand's; off it a drag moves the view)
     const hand = AC && AC.Hand ? AC.Hand({
-      el: ctx.el, toCm, sign: () => 1, striker: () => sx, home: () => ({ x: sx, y: by(sx) }),
+      el: ctx.el, toCm, field: FIELD, sign: () => 1, striker: () => sx, home: () => ({ x: sx, y: by(sx) }),
       canAim: () => !stopped && !busy && !played && aims() && !!hand1,
       place: x => { slideTo(x); if (!played) guides(); },
       aim: a => { if (!a || P().kind === 'slide') { drag = null; guides(); return; } drag = { kind: 'aim' }; aimAng = a.ang; aimPow = a.pow; guides(); },
@@ -444,6 +464,17 @@
         }
       },
     }) : null;
+    // the view page: done once the view has been moved by a slide that starts off the board (a mouse drag or a finger), or zoomed
+    const vw = { pts: new Map() };
+    const offField = e => { const q = toCm(e); return !q || !FIELD(q); };
+    if (hand && hand.gate) { const g0 = hand.gate; T3.panGate = e => P().kind === 'view' ? (e.pointerType !== 'mouse' || e.button === 0) && offField(e) : g0(e); }
+    const vDown = e => { vw.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: offField(e) }); };
+    const vMove = e => { const q = vw.pts.get(e.pointerId); if (!q || P().kind !== 'view' || played) return;
+      if (vw.pts.size >= 2 ? Math.hypot(e.clientX - q.x, e.clientY - q.y) > 24 : q.pan && Math.hypot(e.clientX - q.x, e.clientY - q.y) > 48) { vw.pts.clear(); ok('view.ok'); } };
+    const vUp = e => vw.pts.delete(e.pointerId);
+    const vWheel = () => { if (P().kind === 'view' && !played) ok('view.ok'); };
+    ctx.el.addEventListener('pointerdown', vDown, true); ctx.el.addEventListener('pointermove', vMove, true); ctx.el.addEventListener('pointerup', vUp, true); ctx.el.addEventListener('pointercancel', vUp, true); ctx.el.addEventListener('wheel', vWheel, { passive: true });
+    const vOff = () => { ctx.el.removeEventListener('pointerdown', vDown, true); ctx.el.removeEventListener('pointermove', vMove, true); ctx.el.removeEventListener('pointerup', vUp, true); ctx.el.removeEventListener('pointercancel', vUp, true); ctx.el.removeEventListener('wheel', vWheel); if (T3.panGate && hand && T3.panGate !== hand.gate) T3.panGate = null; };
     const prevTouch = ctx.el.style.touchAction; ctx.el.style.touchAction = 'none';
     $('[data-a=next]').onclick = () => { if (P().last) ctx.onStart(); else if (P().kind === 'demo' && !played) demo(); else go(step + 1); };
     $('[data-a=back]').onclick = () => { if ((!step || P().last) && ctx.onExit) ctx.onExit(); else if (step) go(step - 1); };   // (the last page's もどる: back to the 3D view — the common rule, 2026-11-17)
@@ -457,7 +488,7 @@
     say('…'); buttons();
     later(() => go(0), 300);
     const sess = {
-      stop() { stopped = true; AIM.dispose(); clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); if (hand) hand.stop(); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); },
+      stop() { stopped = true; vOff(); AIM.dispose(); clearInterval(typeT); clearInterval(pulseT); timers.forEach(clearTimeout); if (hand) hand.stop(); ctx.el.style.touchAction = prevTouch; removeEventListener('resize', lockH); removeEventListener('resize', onResizeF); document.removeEventListener('keydown', onKey, true); el.remove(); css.remove(); Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose()); },
       panel: el,
       _debug: { step: () => step, played: () => played, go, st: () => st, at: (x, y) => { const [a, b] = wx(x, y); return T3.project(a, b, Y); }, sx: () => sx, shoot: async (ang, pw) => shotDone(await shoot(assisted({ x: sx, ang, v: vOf(pw) }))), by },
     };
