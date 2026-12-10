@@ -213,13 +213,17 @@
     if (!G.courses.some(c => c.id === course)) course = 'hills';
     if (rated) course = COURSES[(Math.random() * COURSES.length) | 0];
     let holeIds;
-    if (online) { const o = onlineHoles(M.gid, M.v, M.opts && M.opts.c); holeIds = o.holes; course = o.course; }
+    const RS = !online && !stage && !rated && ctx.resume && ctx.resume.m && Array.isArray(ctx.resume.m.holes) && ctx.resume.m.holes.every(id => G.holes[id]) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the match at rest before a flick
+    if (RS) { holeIds = RS.m.holes.slice(); course = G.courses.some(c => c.id === RS.course) ? RS.course : course; }
+    else if (online) { const o = onlineHoles(M.gid, M.v, M.opts && M.opts.c); holeIds = o.holes; course = o.course; }
     else if (stage) { const pid = (window.Atlas3D.golf.pending) || dailyNext(); window.Atlas3D.golf.pending = null; holeIds = [G.holes[pid] ? pid : G.courses[0].holes[0]]; course = G.holes[holeIds[0]].th; }
     else { const all = (G.courses.find(c => c.id === course) || G.courses[0]).holes; if (nHoles >= all.length) holeIds = all.slice(); else { const s0 = (Math.random() * (all.length - nHoles + 1)) | 0; holeIds = all.slice(s0, s0 + nHoles); } }
     const nP = stage ? 1 : 2;
     const human = p => online ? p === me : stage || pvp || p === 0;
     const names = online ? M.names.slice() : stage ? [L('you')] : pvp ? [L('p1'), L('p2')] : [t('p.you'), t('p.ai')];
-    let m = E.newMatch({ holes: holeIds, n: nP, first: online || youFirst || stage ? 0 : 1, items: online ? !(M.opts && M.opts.i === 'pure') : itemsOn });   // (online: items on — a room's game: as its maker set it)
+    let m = RS ? JSON.parse(JSON.stringify(RS.m)) : E.newMatch({ holes: holeIds, n: nP, first: online || youFirst || stage ? 0 : 1, items: online ? !(M.opts && M.opts.i === 'pure') : itemsOn });
+    let svM = null;   // what a save keeps
+    const svPlayed = () => !!svM && (svM.m.hi > 0 || (svM.m.balls || []).some(b => !b.tee));   // (a flick played: something to keep)   // (online: items on — a room's game: as its maker set it)
     let applied = 0, olT = 0;   // online: flicks of the record played here · the HUD's clock
     let h = null, stopped = false, over = false, busy = false, phase = 'wait', tok = 0, msg = '', club = 's', armed = '', speedUp = 1, hintShot = null;
     const timers = [];
@@ -239,7 +243,7 @@
       if (ov.parent !== board) board.add(ov);
       kick(400);
     }
-    setHole(holeIds[0]);
+    setHole(RS ? m.holes[m.hi] : holeIds[0]);
     T3.show('golf', board);
     const K = () => U.K;
     const W3 = (x, y, z) => { const [a, b] = U.xz(x, y); return [a, U.wy(z), b]; };
@@ -855,6 +859,7 @@
       if (over || stopped) return;
       hintShot = null; clearGuides();
       const p = m.turn; if (p < 0) return;
+      if (!online && !stage && !rated) svM = { m: JSON.parse(JSON.stringify(m)), course };   // (途中セーブ: at rest, before this flick)
       onTurn(); whole = false; panOff = [0, 0]; side.innerHTML = sideHtml(); setTimeout(occlude, 900);
       const b = m.balls[p], here = E.tileAt(h, b.x, b.y);
       club = clubFor(b); void here;
@@ -982,14 +987,14 @@
 
     /* ---------- go ---------- */
     // (2026-12-07 ユーザー：フォーカスが外れている時は描画を止める — the 12-05 `__focusGate.keep` (keep moving behind another window) is withdrawn; an online round still runs on, as on every game)
-    E.startHole(m, h);
+    if (!RS) E.startHole(m, h);   // (続きから: the balls as saved)
     makeBalls(); makeItems(); syncBalls(); windShow(); hud();
     frame('all');
     // (2026-12-08) the land and the warm-up in steps with the loading bar (the hole is on the table already): the course sheet / the first shot wait for them
     const first = staged(() => {}, () => { scenery(); windShow(); hud(); frame('all'); }, stageAt);
     const go = () => first.then(() => { if (stopped) return; if (choose) courseSheet(beginHoleFirst); else beginHoleFirst(); });
     // (2026-12-04 ユーザー：対戦時のステージはプレイ時に一覧から選ぶ) the courses as cards; tapping one shows it on the table; then the start
-    const choose = !stage && !rated && !online;
+    const choose = !stage && !rated && !online && !RS;
     crsOn = choose; side.innerHTML = sideHtml();
     function setupCourse(cid, s0, at) {
       const all = (G.courses.find(c => c.id === cid) || G.courses[0]).holes;
@@ -1054,7 +1059,8 @@
       M.on(() => { pump(); if (!over) hud(); });
       olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'aim' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
       later(() => { whole = false; next(); }, 900);
-    } else if (ls.get(HK) !== 'off') howtoCard(go); else later(go, 300);
+    } else if (RS) later(go, 300);   // (続きから: no how-to card, no course sheet)
+    else if (ls.get(HK) !== 'off') howtoCard(go); else later(go, 300);
 
     const myTurn = () => !stopped && !over && !busy && phase === 'aim' && human(m.turn);
     const npcPlace = () => innerWidth <= 600 ? { cx: innerWidth / 2, w: innerWidth - 24, bot: 92 } : null;
@@ -1070,6 +1076,8 @@
         return think(b, 20, []).then(shot => { if (stopped || my !== tok || phase !== 'aim') return false; if (shot) { hintShot = shot; club = shot.club; bb.innerHTML = btnsHtml(); toast('💡 ' + L(shot.club === 'p' ? 'putt' : 'shot') + ' · ' + Math.round(shot.pow * 100) + '%'); } say(L('aim')); showGuides(null); return true; });
       },
       canResign: () => !stopped && !over,
+      canSave: () => !stopped && !over && !busy && !!svM && svPlayed(),   // 途中セーブ: the match at rest before the flick in turn
+      snap: () => stopped || over || online || stage || rated || !svM || !svPlayed() ? null : JSON.parse(JSON.stringify(svM)),
       resign() { if (online) { M.resign(); return; } if (over) return; over = true; tok++; phase = 'over'; bb.hidden = true; if (ctx.onTurn) ctx.onTurn(-1); const r = t('act.resigned'); setTimeout(() => { if (!stopped) ctx.onEnd(stage ? { solo: true, win: false, title: r, score: '' } : pvp ? { win: false, draw: false, level, score: r, pvp: true, winnerText: r } : { win: false, draw: false, level, score: r }); }, 200); },
       timeout() {},
       stop() {

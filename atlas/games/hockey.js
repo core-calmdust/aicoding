@@ -190,6 +190,7 @@
     fitNow();
     const onResize = () => fitNow(); addEventListener('resize', onResize);
     const kick = ms => { if (T3.kick) T3.kick(ms); };
+    const RS = ctx.mode !== 'rated' && ctx.resume && Array.isArray(ctx.resume.score) && ctx.resume.score.length === 2 ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the score and the board — the match goes on from a face-off
     let s = null, mode = null, stopped = false, over = false, phase = 'menu', raf = 0, last = 0, cdT = 0, paused = false;
     const timers = []; const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const names = pvp ? [tr('p1', lang), tr('p2', lang)] : [tr('you', lang), tr('ai', lang)];
@@ -587,7 +588,8 @@ html.hk-on #bv > .npc-float .npc-pic{width:46px!important;height:46px!important}
       const nv = menuEl.querySelector('#hkNever'); if (nv && nv.checked) { howOff = true; try { localStorage.setItem(HOWK_KEY, 'off'); } catch (e) {} }
       menuEl.remove(); menuEl = null; mode = look;
       // (the pace grows with the AI level; 2 players: a little brisker)
-      s = E.newMatch({ board: look, target, first: 0, speed: pvp ? (mouseCtl ? 1.2 : 1.05) : (1 + .4 * (aiLv - 1) / 19) * (mouseCtl ? 1 : .92) }); setupMode(); hud(); sync(performance.now()); kick(300); barFit();
+      s = E.newMatch({ board: look, target, first: RS ? (RS.serveTo === 1 ? 1 : 0) : 0, speed: pvp ? (mouseCtl ? 1.2 : 1.05) : (1 + .4 * (aiLv - 1) / 19) * (mouseCtl ? 1 : .92) }); if (RS) s.score = RS.score.map(v => Math.max(0, Math.min(target - 1, v | 0)));   // (続きから: the score as saved)
+      setupMode(); hud(); sync(performance.now()); kick(300); barFit();
       phase = 'count'; let n = 3;
       const tick = () => { if (stopped) return; if (n > 0) { big(String(n)); SND.beep(false); n--; later(tick, 600); } else { big('GO!', 'g', 600); SND.beep(true); phase = 'play'; document.documentElement.classList.add('hk-play'); last = performance.now(); loop(last); } };
       tick();
@@ -686,7 +688,8 @@ html.hk-on #bv > .npc-float .npc-pic{width:46px!important;height:46px!important}
       document.body.appendChild(el); paint();
       const padT = setInterval(() => { if (stopped || !el.isConnected) return clearInterval(padT); paint(); }, 400);   // (a pad shows once a button is pressed)
     }
-    if (pvp) devPick(howFirst); else howFirst();   // (the device screen: two players only)
+    const go0 = RS ? () => { if (BL.includes(RS.look)) setLook(RS.look); showMenu(); } : howFirst;   // (続きから: straight to the board menu, the saved board picked — 試合開始 goes on from the saved score)
+    if (pvp) devPick(go0); else go0();   // (the device screen: two players only)
 
     /* ---------- AI ---------- */
     const mem = {};
@@ -740,6 +743,8 @@ html.hk-on #bv > .npc-float .npc-pic{width:46px!important;height:46px!important}
         toggle() { topOn = !topOn; try { localStorage.setItem('atlas-hockey-top', topOn ? '1' : '0'); } catch (e) {} fitNow(true); kick(900); setTimeout(barFit, 450); } },
       canHint: () => false, hint() { return Promise.resolve(false); },
       canResign: () => !stopped && !over,
+      canSave: () => !stopped && !over && !!s && (s.score[0] + s.score[1] > 0),   // 途中セーブ: the score (and the board)
+      snap: () => stopped || over || !s || ctx.mode === 'rated' || !(s.score[0] + s.score[1]) ? null : { score: s.score.slice(), look: mode || look, serveTo: s.serveTo === 1 ? 1 : 0 },
       resign() { if (over) return; over = true; cancelAnimationFrame(raf); if (menuEl) { menuEl.remove(); menuEl = null; } const sc = s ? `${s.score[0]} − ${s.score[1]}` : '0 − 0'; ctx.onEnd(pvp ? { win: false, draw: false, level, score: sc, pvp: true, winnerText: tr('win', lang).replace('{p}', names[1]) } : { win: false, draw: false, level, score: sc }); },
       timeout() {},
       stop() {
@@ -758,5 +763,6 @@ html.hk-on #bv > .npc-float .npc-pic{width:46px!important;height:46px!important}
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.hockey = { levels: 20, sides: false, modes: ['ai', 'pvp'], table: true, mx: true, aiOnly: true, rule, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 5, sizeLabel, sizeName, levelInfo, start, MODE_TXT: M, ICON, modeName, SND };
+  window.Atlas3D.hockey = { saveInfo: (d, lang) => { const x = d.snap && d.snap.score; return (d.mode === 'pvp' ? '' : 'AI Lv.' + (d.level || 1) + ' · ') + (x ? x[0] + ' − ' + x[1] : ''); },   // (続きから: the score)
+  levels: 20, sides: false, modes: ['ai', 'pvp'], table: true, mx: true, aiOnly: true, rule, tableModes: ['ai', 'pvp'], sizes: SIZES, size0: 5, sizeLabel, sizeName, levelInfo, start, MODE_TXT: M, ICON, modeName, SND };
 })();

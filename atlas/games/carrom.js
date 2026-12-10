@@ -329,6 +329,8 @@
     let st = null, phase = 'wait', over = false, stopped = false, busy = false, boardNo = 1, tok = 0, msg = '', hintShot = null, ply = 0;
     let sx = 0, aimAng = -Math.PI / 2, aimPow = 0, drag = null, speedUp = 1, told = false;
     const hist = [], timers = [];
+    const RS = !online && ctx.mode !== 'rated' && ctx.resume && ctx.resume.st ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the board at rest before a shot
+    let svS = null;   // what a save keeps: the board as the shot in turn began
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const human = p => pvp || p === me;
     const nameOf = p => online ? M.names[p] : pvp ? tx(E.colOf(st, p)) : p === 0 ? t('p.you') : t('p.ai');
@@ -617,6 +619,7 @@
       if (over || stopped) return;
       hintShot = null; clearGuides(); onTurn();
       const p = st.turn;
+      if (!online && ctx.mode !== 'rated') svS = { st: E.clone(st), boardNo, ply };   // (途中セーブ: at rest, before this shot)
       if (pvp) viewTo();
       if (online && applied >= M.n && M.g.status !== 'play') return finishOnline();
       if (human(p)) {
@@ -738,7 +741,7 @@
 
     /* ---------- go ---------- */
     // (2026-11-10) first the controls (unless turned off), then the board picker, then the game
-    const goNow = () => { st = E.newBoard({ first: youFirst ? 0 : 1 }); build(); striker.visible = true; placeMesh(striker, 0, E.baseY(st.turn)); later(next, 650); };
+    const goNow = () => { st = RS ? E.clone(RS.st) : E.newBoard({ first: youFirst ? 0 : 1 }); if (RS) { boardNo = +RS.boardNo || 1; ply = +RS.ply || 0; } build(); striker.visible = true; placeMesh(striker, 0, E.baseY(st.turn)); later(next, 650); };
     // online: straight in (no how-to card, no board picker — the shot's clock is running). A resumed game starts from the record.
     function goOnline() {
       const pay = M.payload(); applied = M.n;
@@ -751,6 +754,7 @@
     }
     const pick = () => { if (stopped) return; BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'carrom') : k, thumb: k => T3.boardThumb ? T3.boardThumb('carrom', k) : '', pick: k => new URL('img/pick/carrom-' + k + '.webp?v=1', location.href).href, color: '#c23a7a', onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
     if (online) goOnline();
+    else if (RS) { told = true; goNow(); }   // (続きから: straight back to the board)
     else if (howtoOn()) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && st && human(st.turn) && phase === 'place';
@@ -786,7 +790,9 @@
         });
       },
       canResign: () => !stopped && !over && !!st,
-      resign() { if (online) { M.resign(); return; } finish('resign'); },   // (online: the record's resignation ends it, on both sides)
+      resign() { if (online) { M.resign(); return; } finish('resign'); },
+      canSave: () => !stopped && !over && !!svS && !busy && ply > 0,   // 途中セーブ: the board at rest before the shot in turn
+      snap: () => stopped || over || online || !svS || ctx.mode === 'rated' ? null : JSON.parse(JSON.stringify(svS)),   // (online: the record's resignation ends it, on both sides)
       timeout() { if (online) return; finish('time'); },
       stop() { if (window.__npcPlace === npcPlace) window.__npcPlace = null; document.querySelectorAll(".bpk").forEach(e => e.remove());
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); if (Math.abs(D.K - K0) > 1e-6) E.setScale(K0); }   // (leaving a game in progress = resigning it, as the rated games)

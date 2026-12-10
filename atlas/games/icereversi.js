@@ -226,7 +226,8 @@
     // two ends (the board picker's switch, saved): not online, not in the rules course, not in レート戦 (one rating, one format)
     const ENDK = 'atlas-icereversi-ends';
     let ends2 = false; try { ends2 = online ? !!RO && RO.e === '1' : !ctx.tour && ctx.mode !== 'rated' && localStorage.getItem(ENDK) === '1'; } catch (e) {}
-    const gseed = online ? gh('wind:' + M.gid) & 0x7fffffff : (Math.random() * 2 ** 31) | 0;   // the game's seed: the blizzard's winds (engine windOf)
+    const RS = !online && !ctx.tour && ctx.mode !== 'rated' && ctx.resume && Array.isArray(ctx.resume.acts) && isFinite(ctx.resume.seed) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the flicks so far and the game's seed
+    const gseed = online ? gh('wind:' + M.gid) & 0x7fffffff : RS ? RS.seed | 0 : (Math.random() * 2 ** 31) | 0;   // the game's seed: the blizzard's winds (engine windOf)
     const youC = online ? me + 1 : (+ctx.side || 1) === 2 ? 2 : 1;   // your colour (1 black flicks first)
     const tour = ctx.tour || null;   // the rules course (atlas/rules/icereversi.js) drives the board: see api.tour
     const BDL = T3.BOARDS && T3.BOARDS.icereversi ? T3.BOARDS.icereversi.list : ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater'];
@@ -308,7 +309,7 @@
 
     /* ---------- the game ---------- */
     let dbgFree = false;
-    let acts = [], G = E.replay(acts, rules, gseed), over = false, stopped = false, busy = false, tok = 0, msg = '', speedUp = 1, phase = 'wait', told = false;
+    let acts = RS ? RS.acts.map(a => Object.assign({}, a)) : [], G = E.replay(acts, rules, gseed), over = false, stopped = false, busy = false, tok = 0, msg = '', speedUp = 1, phase = 'wait', told = false;
     const hist = [], timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const human = p => pvp || p === youC;
@@ -1447,6 +1448,7 @@
     }
     if (tour) { told = true; syncAll(); }
     else if (online) goOnline();
+    else if (RS) { told = true; goNow(); }   // (続きから: straight back to the board)
     else if (howtoOn() && !pvp) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && G.turn && human(G.turn) && phase === 'place';
@@ -1475,7 +1477,9 @@
         });
       },
       canResign: () => !stopped && !over,
-      resign() { if (online) { M.resign(); return; } finish('resign'); },   // (online: the record's resignation ends it, on both sides)
+      resign() { if (online) { M.resign(); return; } finish('resign'); },
+      canSave: () => !stopped && !over && !busy && !!acts.length,   // 途中セーブ: the flicks so far (the game replays from its seed)
+      snap: () => stopped || over || online || tour || rated || !acts.length ? null : { acts: acts.map(a => Object.assign({}, a)), seed: gseed, ply: acts.length },   // (online: the record's resignation ends it, on both sides)
       timeout() { if (online) return; finish('time'); },
       stop() {
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
