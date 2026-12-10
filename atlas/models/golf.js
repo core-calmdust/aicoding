@@ -330,6 +330,7 @@
     }, 1);
   }
   const STD = (k, o) => mat(k, () => { const m = new (T().MeshStandardMaterial)(o); return m; });
+  const glassM = (k, c, ei) => mat(k, () => { const m = new (T().MeshStandardMaterial)({ color: lin(c), emissive: lin(c), emissiveIntensity: ei == null ? .3 : ei, roughness: .12, flatShading: true, transparent: true, opacity: .5, depthWrite: false }); m.userData.glass = 1; return m; });   // a crystal you see through (fuse() keeps it glass)
   function topMat(th, code) {
     const shiny = code === 'W' || code === 'L' || code === 'U' || code === 'j', metal = th === 'factory' && 'MKPCH'.includes(code);
     const grass = isGrass(th, code);
@@ -360,11 +361,16 @@
      kind of surface. What is not plain is left as it is: anything with a picture on it, anything see-through, lit from within or two-sided
      that the fused surface could not show the same, anything that moves (userData set on it or a group above it), instanced things. */
   const FUSEM = {};
+  /* (2026-12-10 ユーザー：クリスタルケイブのクリスタルを半透明に) glass: a see-through surface whose faces grow solid and bright towards their
+     edges (where the eye meets them at a slant), as cut crystal does — the floor shows through the middle of each face, the facets still
+     read. A material made from one marked userData.glass carries it; batchProps() draws such a kind twice, the far faces first. */
+  const GLASS = '{ float gF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0); diffuseColor.a = mix(diffuseColor.a, 1.0, gF * .7); outgoingLight += vColor.rgb * gF * .55; }\n';
+  const glassy = f => f.replace('#include <opaque_fragment>', GLASS + '#include <opaque_fragment>').replace('#include <output_fragment>', GLASS + '#include <output_fragment>');
   function fuseMat(m0, em, tr) {   // one material per kind of surface: the colour comes per vertex; a glow (em > 0) is the vertex colour again, times em
-    const TT = T(), key = [m0.roughness < .45 ? 's' : 'm', m0.metalness.toFixed(1), m0.flatShading ? 1 : 0, m0.side, em.toFixed(1), tr ? m0.opacity.toFixed(2) + (m0.depthWrite ? 'w' : '') : ''].join('|'); if (FUSEM[key]) return FUSEM[key];
+    const TT = T(), gl = !!(tr && m0.userData.glass), key = [m0.roughness < .45 ? 's' : 'm', m0.metalness.toFixed(1), m0.flatShading ? 1 : 0, m0.side, em.toFixed(1), tr ? m0.opacity.toFixed(2) + (m0.depthWrite ? 'w' : '') + (gl ? 'g' : '') : ''].join('|'); if (FUSEM[key]) return FUSEM[key];
     const fm = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: m0.roughness, metalness: m0.metalness, flatShading: m0.flatShading, side: m0.side, transparent: !!tr, opacity: tr ? m0.opacity : 1, depthWrite: tr ? m0.depthWrite : true });
-    if (em > 0) { fm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); }; fm.customProgramCacheKey = () => 'gffuse' + em.toFixed(3); }
-    fm.userData.fk = key; fm.userData.em = em; return FUSEM[key] = fm;
+    if (em > 0 || gl) { fm.onBeforeCompile = sh => { let f = sh.fragmentShader; if (em > 0) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); sh.fragmentShader = gl ? glassy(f) : f; }; fm.customProgramCacheKey = () => 'gffuse' + em.toFixed(3) + (gl ? 'g' : ''); }
+    fm.userData.fk = key; fm.userData.em = em; fm.userData.glass = gl; return FUSEM[key] = fm;
   }
   /* (2026-12-07 最適化の見直し) one draw for all the props of a kind. After fuse() a hole of 160 trees was still 160 draws (and 160 more
      into the shadow map). batchProps() writes every prop's fused mesh into one geometry per kind of surface, each prop a range of its
@@ -373,11 +379,11 @@
      and is hidden while nothing is faded. The props' own meshes stay in the tree, unseen, as boxes for the game's test of what hides the
      ball (their geometry is replaced by an empty one that keeps the bounding box). */
   const BATM = {};
-  function batMat(fm, faded) {
-    const TT = T(), key = fm.userData.fk + (faded ? '|f' : '|s'); if (BATM[key]) return BATM[key]; const em = fm.userData.em || 0;
-    const m = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: fm.roughness, metalness: fm.metalness, flatShading: fm.flatShading, side: fm.side, transparent: !!faded, depthWrite: !faded, alphaTest: faded ? 0 : .5 });
-    m.onBeforeCompile = sh => { let f = sh.fragmentShader; if (faded) f = f.replace('void main() {', 'void main() {\n        if (vColor.a > .9) discard;'); if (em > 0) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); sh.fragmentShader = f; };
-    m.customProgramCacheKey = () => 'gfbat' + (faded ? 'f' : 's') + em.toFixed(3);
+  function batMat(fm, faded, side) {   // side (glass only): the far faces (BackSide) or the near ones
+    const TT = T(), gl = !!fm.userData.glass, key = fm.userData.fk + (faded ? '|f' : '|s') + (gl ? '|' + side : ''); if (BATM[key]) return BATM[key]; const em = fm.userData.em || 0;
+    const m = new TT.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: fm.roughness, metalness: fm.metalness, flatShading: fm.flatShading, side: gl ? side : fm.side, transparent: !!faded || gl, opacity: gl ? fm.opacity * (side === TT.BackSide ? .6 : 1) : 1, depthWrite: !faded && !gl, alphaTest: faded || gl ? 0 : .5 });
+    m.onBeforeCompile = sh => { let f = sh.fragmentShader; if (faded) f = f.replace('void main() {', 'void main() {\n        if (vColor.a > .9) discard;'); else if (gl) f = f.replace('void main() {', 'void main() {\n        if (vColor.a < .5) discard;'); if (em > 0) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * ' + em.toFixed(3) + ';'); sh.fragmentShader = gl ? glassy(f) : f; };
+    m.customProgramCacheKey = () => 'gfbat' + (faded ? 'f' : 's') + em.toFixed(3) + (gl ? 'g' + side : '');
     return BATM[key] = m;
   }
   function batchProps(g) {
@@ -389,7 +395,9 @@
         (root.userData.bat || (root.userData.bat = [])).push([bat, o - P.count, P.count]); cast = cast || c.castShadow;
         c.geometry.computeBoundingBox(); const px = new TT.BufferGeometry(); px.boundingBox = c.geometry.boundingBox.clone(); px.userData.own = 1; c.geometry.dispose(); c.geometry = px; c.visible = false; c.castShadow = false; c.userData.bproxy = 1; }
       ge.setAttribute('position', new TT.BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.BufferAttribute(nor, 3)); ge.setAttribute('color', new TT.BufferAttribute(col, 4)); ge.computeBoundingSphere(); ge.userData.own = 1;
-      const solid = new TT.Mesh(ge, batMat(fm, false)), soft = new TT.Mesh(ge, batMat(fm, true)); solid.castShadow = cast; solid.receiveShadow = L[0][1].receiveShadow; soft.visible = false; soft.renderOrder = 2; solid.userData.batch = soft.userData.batch = 1; bat.solid = solid; bat.soft = soft; g.add(solid); g.add(soft); });
+      const gl = fm.userData.glass, solid = new TT.Mesh(ge, batMat(fm, false, TT.FrontSide)), soft = new TT.Mesh(ge, batMat(fm, true, TT.FrontSide)); solid.castShadow = cast; solid.receiveShadow = L[0][1].receiveShadow; soft.visible = false; soft.renderOrder = 2; solid.userData.batch = soft.userData.batch = 1; bat.solid = solid; bat.soft = soft;
+      if (gl) { const back = new TT.Mesh(ge, batMat(fm, false, TT.BackSide)); back.renderOrder = 1; solid.renderOrder = 1.5; back.userData.batch = 1; g.add(back); }   // glass: the far faces, then the near
+      g.add(solid); g.add(soft); });
   }
   function fadeProp(root, on) { const L = root && root.userData && root.userData.bat; if (!L) return; for (const [bat, st, n] of L) { const a = bat.ge.attributes.color, arr = a.array, al = on ? .28 : 1; if (arr[st * 4 + 3] === al) continue; for (let i = st; i < st + n; i++) arr[i * 4 + 3] = al; if (a.addUpdateRange) a.addUpdateRange(st * 4, n * 4); a.needsUpdate = true; bat.faded += on ? 1 : -1; bat.soft.visible = bat.faded > 0; } }
   function fuse(root) {
@@ -399,7 +407,7 @@
     const plain = o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible) return false; const m = o.material; if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return false; if (m.map || m.alphaMap || m.bumpMap || m.normalMap || m.emissiveMap || m.roughnessMap || m.metalnessMap || m.envMap || m.alphaTest || m.onBeforeCompile !== TT.Material.prototype.onBeforeCompile || m.wireframe) return false; if (m.transparent && m.opacity < .5) return false; if (o.children.length || o.renderOrder) return false; for (let p = o; p && p !== root; p = p.parent) { if (p.name) return false; for (const k in p.userData) return false; } const ge = o.geometry; return !!(ge && ge.attributes.position && ge.attributes.normal && !ge.morphAttributes.position); };
     const L = []; root.traverse(o => { if (plain(o)) L.push(o); }); if (!L.length) return root;
     const tris = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
-    for (const o of L) { const m = o.material, em = emOf(m), key = [m.roughness < .45 ? 's' : 'm', m.metalness.toFixed(1), m.flatShading ? 1 : 0, m.side, em.toFixed(1), m.transparent ? m.opacity.toFixed(2) + (m.depthWrite ? 'w' : '') : '', o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join('|'); (B[key] || (B[key] = { em, tr: m.transparent, L: [] })).L.push(o); }
+    for (const o of L) { const m = o.material, em = emOf(m), key = [m.roughness < .45 ? 's' : 'm', m.metalness.toFixed(1), m.flatShading ? 1 : 0, m.side, em.toFixed(1), m.transparent ? m.opacity.toFixed(2) + (m.depthWrite ? 'w' : '') + (m.userData.glass ? 'g' : '') : '', o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join('|'); (B[key] || (B[key] = { em, tr: m.transparent, L: [] })).L.push(o); }
     // a small part alone in its kind (a trunk under a crown) goes with the largest plain kind: one draw, not two
     { let big = null; for (const k in B) { const g2 = B[k]; if (!g2.em && !g2.tr && (!big || g2.L.length > big.L.length)) big = g2; } if (big && big.L.length > 1) for (const k in B) { const g2 = B[k]; if (g2 !== big && !g2.em && !g2.tr && g2.L.length === 1 && tris(g2.L[0]) <= 60 && g2.L[0].material.side === big.L[0].material.side) { big.L.push(g2.L[0]); delete B[k]; } } }
     for (const key in B) { const G = B[key].L, pos = [], nor = [], col = [];   // (a part alone in its kind is written out too: batchProps() draws it with its like on the other props)
@@ -542,7 +550,7 @@
         b.rotation.y = -Math.atan2(d[1], d[0]); put(b, t.x, t.y, z0 + .05);
       }
       if (t.s.boost) {   // a boost crystal: a few low shards standing at its rim, glowing (the middle is left clear for the ball)
-        const b = new TT.Group(), cm = M('gcrboost', { color: lin('#b49aff'), emissive: lin('#8a66ff'), emissiveIntensity: 1.1, roughness: .15, flatShading: true }); for (let k = 0; k < 6; k++) { const a = k * 1.0472 + .5236, sp = new TT.Mesh(G1('crshard', () => new TT.ConeGeometry(.5, 1.6, 5).translate(0, .8, 0)), cm); sp.position.set(Math.cos(a) * Eg.FLAT * .46, 0, Math.sin(a) * Eg.FLAT * .46); sp.rotation.set(Math.sin(a) * .35, k, -Math.cos(a) * .35); sp.scale.setScalar(.7 + (k % 3) * .25); b.add(sp); } put(b, t.x, t.y, z0);
+        const b = new TT.Group(), cm = glassM('gcrboostg', '#a482ff', .8); for (let k = 0; k < 6; k++) { const a = k * 1.0472 + .5236, sp = new TT.Mesh(G1('crshard', () => new TT.ConeGeometry(.5, 1.6, 5).translate(0, .8, 0)), cm); sp.position.set(Math.cos(a) * Eg.FLAT * .46, 0, Math.sin(a) * Eg.FLAT * .46); sp.rotation.set(Math.sin(a) * .35, k, -Math.cos(a) * .35); sp.scale.setScalar(.7 + (k % 3) * .25); b.add(sp); } put(b, t.x, t.y, z0);
       }
       if (t.s.gear) {   // a gear let into the floor, turning: teeth, a rim, six spokes, a hub (it turns the way it carries the ball)
         const m = new TT.Mesh(G1('gwdisc', () => new TT.CircleGeometry(1, 40).rotateX(-Math.PI / 2)), mat('gcgear', () => new TT.MeshStandardMaterial({ transparent: true, roughness: .35, metalness: .5, map: X.canvasTex('gcgearT', 256, 256, c => { c.clearRect(0, 0, 256, 256); c.translate(128, 128); c.fillStyle = '#b8862a'; c.beginPath(); const N = 18; for (let k = 0; k < N; k++) { const a = k / N * 6.2832, w = 3.1416 / N; c.lineTo(Math.cos(a - w * .9) * 106, Math.sin(a - w * .9) * 106); c.lineTo(Math.cos(a - w * .5) * 124, Math.sin(a - w * .5) * 124); c.lineTo(Math.cos(a + w * .5) * 124, Math.sin(a + w * .5) * 124); c.lineTo(Math.cos(a + w * .9) * 106, Math.sin(a + w * .9) * 106); } c.fill();
@@ -652,8 +660,8 @@
     }
     if (th === 'crystal') {   // (2026-12-05) a cluster of crystals: six-sided spires, each its own lean and colour, lit from within
       const C = ['#a07aff', '#6ad8ff', '#ff8ae0', '#8affc8'], n = 3 + (R() * 3 | 0), base = new TT.Mesh(G1('crbase', () => new TT.IcosahedronGeometry(1, 0)), STD('gcrbase', { color: lin('#343850'), roughness: .9, flatShading: true })); base.scale.set(2.6, 1, 2.6); base.position.y = .3; g.add(base);
-      for (let i = 0; i < n; i++) { const c = C[(R() * C.length) | 0], hh = (i ? 2.6 : 5) + R() * 3.4, r = .55 + R() * .5, sp = new TT.Mesh(G1('crspire', () => { const a = new TT.CylinderGeometry(1, 1, 1, 6).translate(0, .5, 0), b = new TT.ConeGeometry(1, .34, 6).translate(0, 1.17, 0), pos = [], nor = []; for (const q of [a, b]) { const nq = q.toNonIndexed(); pos.push(...nq.attributes.position.array); nor.push(...nq.attributes.normal.array); } const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); return ge; }), STD('gcrsp' + c, { color: lin(c), emissive: lin(c), emissiveIntensity: .55, roughness: .15, flatShading: true, transparent: true, opacity: .9 }));
-        sp.scale.set(r, hh, r); const a = R() * 6.283, d = i ? .8 + R() * 1.1 : 0; sp.position.set(Math.cos(a) * d, .2, Math.sin(a) * d); sp.rotation.set((R() - .5) * (i ? .8 : .2), R() * 6, (R() - .5) * (i ? .8 : .2)); sp.castShadow = true; g.add(sp); }
+      for (let i = 0; i < n; i++) { const c = C[(R() * C.length) | 0], hh = (i ? 2.6 : 5) + R() * 3.4, r = .55 + R() * .5, sp = new TT.Mesh(G1('crspire', () => { const a = new TT.CylinderGeometry(1, 1, 1, 6).translate(0, .5, 0), b = new TT.ConeGeometry(1, .34, 6).translate(0, 1.17, 0), pos = [], nor = []; for (const q of [a, b]) { const nq = q.toNonIndexed(); pos.push(...nq.attributes.position.array); nor.push(...nq.attributes.normal.array); } const ge = new TT.BufferGeometry(); ge.setAttribute('position', new TT.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.Float32BufferAttribute(nor, 3)); return ge; }), glassM('gcrsp' + c, c));
+        sp.scale.set(r, hh, r); const a = R() * 6.283, d = i ? .8 + R() * 1.1 : 0; sp.position.set(Math.cos(a) * d, .2, Math.sin(a) * d); sp.rotation.set((R() - .5) * (i ? .8 : .2), R() * 6, (R() - .5) * (i ? .8 : .2)); g.add(sp); }   // (glass throws no shadow)
       return g;
     }
     if (th === 'candy') {   // (2026-12-05) a lollipop — a spiral disc or a ball on a white stick — or a candy cane
@@ -800,11 +808,11 @@
   }
   // (2026-12-05) the crystal cave's blocks: stalagmites — a tall one and its lesser neighbours, wet rock, a vein of light up the side
   function stalagmite(R) {   // (2026-12-07) a geode split open: a pale shell of rock in two halves, amber crystal bursting from the gap, a ring of its light on the floor — the dark cones this replaces were lost against the dark floor
-    const TT = T(), g = new TT.Group(), rock = STD('gcrrock2', { color: lin('#9aa2c8'), roughness: .8, flatShading: true }), inner = STD('gcrin', { color: lin('#3a2c50'), roughness: .6, flatShading: true }), gem = STD('gcrgem', { color: lin('#ffc04a'), emissive: lin('#ff8a1a'), emissiveIntensity: 1.15, roughness: .25, flatShading: true }), gem2 = STD('gcrgem2', { color: lin('#fff0b0'), emissive: lin('#ffb43a'), emissiveIntensity: 1.3, roughness: .2, flatShading: true });
+    const TT = T(), g = new TT.Group(), rock = STD('gcrrock2', { color: lin('#9aa2c8'), roughness: .8, flatShading: true }), inner = STD('gcrin', { color: lin('#3a2c50'), roughness: .6, flatShading: true }), gem = glassM('gcrgem2g', '#ffb02a', .75), gem2 = glassM('gcrgem2b', '#ffe08a', .85);   // (2026-12-10) amber glass, lit from within
     const ico = G1('crbase', () => new TT.IcosahedronGeometry(1, 0)), pr = G1('crgem', () => new TT.CylinderGeometry(.62, 1, 1, 6).translate(0, .5, 0));
     for (const sg of [-1, 1]) { const m = new TT.Mesh(ico, rock); m.scale.set(1.7, 2.9 + R() * .6, 2.5); m.position.set(sg * 1.75, 2.2, 0); m.rotation.set(R() * .4, R() * 6, sg * -.32); m.castShadow = true; g.add(m); }
     const fl = new TT.Mesh(ico, inner); fl.scale.set(2.6, 1.0, 2.2); fl.position.y = .5; g.add(fl);
-    const n = 5 + (R() * 3 | 0); for (let i = 0; i < n; i++) { const hh = (i ? 3.2 : 6.6) + R() * 2.4, r = (i ? .5 : .85) + R() * .3, a = R() * 6.283, d = i ? .5 + R() * .7 : 0, m = new TT.Mesh(pr, i % 3 === 1 ? gem2 : gem); m.scale.set(r, hh, r); m.position.set(Math.cos(a) * d * .7, .8, Math.sin(a) * d * 1.5); m.rotation.set((R() - .5) * (i ? .7 : .15), R() * 6, (R() - .5) * (i ? .5 : .15)); m.castShadow = true; g.add(m); }
+    const n = 5 + (R() * 3 | 0); for (let i = 0; i < n; i++) { const hh = (i ? 3.2 : 6.6) + R() * 2.4, r = (i ? .5 : .85) + R() * .3, a = R() * 6.283, d = i ? .5 + R() * .7 : 0, m = new TT.Mesh(pr, i % 3 === 1 ? gem2 : gem); m.scale.set(r, hh, r); m.position.set(Math.cos(a) * d * .7, .8, Math.sin(a) * d * 1.5); m.rotation.set((R() - .5) * (i ? .7 : .15), R() * 6, (R() - .5) * (i ? .5 : .15)); g.add(m); }
     const ring = new TT.Mesh(G1('crring', () => new TT.RingGeometry(.86, 1, 24).rotateX(-Math.PI / 2)), STD('gcrring', { color: lin('#ffb43a'), emissive: lin('#ffb43a'), emissiveIntensity: 1.2, transparent: true, opacity: .75, depthWrite: false })); ring.scale.setScalar(3.9); ring.position.y = .08; g.add(ring);
     g.rotation.y = R() * 6; return g;
   }
