@@ -414,9 +414,11 @@
     const kind = cfg.kind, level = Math.max(1, Math.min(20, ctx.level || 1));
     const pvp = mode === 'pvp', vsAI = mode === 'ai' || mode === 'rated';
     // seats: 0 = the left pill (you / player 1), 1 = the right pill (the AI / player 2); who guesses first
+    // 途中セーブ (atlas/app.js): the hidden code and the rows so far (AI / two players)
+    const RS = !P && (mode === 'ai' || pvp) && ctx.resume && Array.isArray(ctx.resume.secret) && ctx.resume.secret.length === cfg.n && Array.isArray(ctx.resume.rows) ? ctx.resume : null;
     let turn = P ? 0 : pvp ? 0 : (ctx.side === 2 ? 1 : 0);
-    const first = turn;
-    const secret = P ? P.secret.slice() : E.randomCode(cfg, Math.random);
+    const first = RS ? (RS.first === 1 ? 1 : 0) : turn;
+    const secret = P ? P.secret.slice() : RS ? RS.secret.slice() : E.randomCode(cfg, Math.random);
     const board = H.board(cfg), U = board.userData, TOP = U.top, R = H.R;
     const TR = H.tray(cfg), TU = TR.userData; board.add(TR);   // (2026-11-16 user: the input on the same 3D as the board)
     const hist = [];          // { g, h, b, by } — by: 0 / 1 (the seats), 2 = a clue of the daily puzzle
@@ -713,6 +715,11 @@
         let i = 0;
         const clue = () => { if (stopped) return; if (i >= P.clues.length) { next(); return; } const c = P.clues[i++]; placeRow(c.g, 120, () => commit(c.g, 2, () => clue(), true)); };
         clue();
+      } else if (RS) {   // (続きから: the saved rows go down again, quickly)
+        hinted = !!RS.hinted; let i = 0;
+        const rows = RS.rows.filter(r => r && Array.isArray(r.g) && r.g.length === cfg.n).slice(0, cfg.rows - 1);
+        const put = () => { if (stopped) return; if (i >= rows.length) { turn = RS.turn === 1 ? 1 : 0; next(); return; } const r = rows[i++]; placeRow(r.g, 60, () => commit(r.g, r.by === 1 ? 1 : 0, () => put(), true)); };
+        put();
       } else next();
     }), 450);
 
@@ -732,6 +739,8 @@
       hint, canHint: () => myTurn() && mode !== 'rated',
       canResign: () => !over,
       resign() { if (!over) finish(pvp ? turn ^ 1 : mode === 'daily' ? -1 : 1, 'resign'); },
+      canSave: () => !over && !busy && !!hist.length,   // 途中セーブ: the code and the rows so far
+      snap: () => over || P || mode === 'rated' || !hist.length ? null : { secret: secret.slice(), rows: hist.map(x => ({ g: x.g.slice(), by: x.by })), turn: hist[hist.length - 1].by ^ 1, first, hinted, ply: hist.length },
       timeout(s) { if (!over) finish(s ^ 1, 'time'); },
       stop() {
         stopped = true; timers.forEach(clearTimeout); clearTimeout(toastTm); if (toastEl) toastEl.remove();

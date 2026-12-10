@@ -59,6 +59,7 @@
     let E = null, B = null, board = null, U = null, TOP = .5;
     let a = null, a0 = null, goal = -1, hist = [], pcs = {}, taken = [], sel = -1, over = false, busy = true, stopped = false, ply = 0;
     let worker = null, jid = 0, toastEl = null, toastT = 0, hinted = false;
+    const RS = !PZ && ctx.resume && Array.isArray(ctx.resume.hist) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the jumps so far
     const Y = i => (U && U.y ? U.y(i) : 0);   // a hole's height (the pyramid's layers; 0 on the flat boards)
     const timers = [], later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
@@ -297,6 +298,7 @@
       frame();
       if (PZ) { pzSet(PZ.cells, true); return; }
       const s = E.startHole(bid); a0 = E.startPos(B, s); a = a0.slice(); goal = E.goalHole(bid);
+      if (RS) { try { RS.hist.forEach(j => { if (!E.moves(B, a).some(m => m[0] === j[0] && m[1] === j[1] && m[2] === j[2])) throw 0; a = E.apply(a, j); hist.push(j.slice()); }); ply = hist.length; hinted = !!RS.hinted; } catch (x) { a = a0.slice(); hist = []; } }   // (続きから: the saved jumps)
       hud(); const ms = rebuild(true);
       later(() => { busy = false; marks(); turn(); }, ms);
     }
@@ -346,6 +348,8 @@
         });
       },
       canDraw: () => false,
+      canSave: () => !busy && !over && !PZ && !!hist.length,   // 途中セーブ: the jumps so far
+      snap: () => over || PZ || !E || !hist.length ? null : { hist: hist.map(j => j.slice()), ply: hist.length, hinted },
       canResign: () => false,
       resign() {},
       timeout() {},
@@ -369,6 +373,7 @@
     levels: 0, solo: true, table: false, sizes: [1, 2, 3, 4, 5, 6], size0: 1,
     sizeLabel: () => '',   // (no 「盤」 caption before the board tabs, 2026-11-13)
     sizeName: (z, lang) => PT('bd.' + IDS[z - 1], lang) || IDS[z - 1],
+    saveInfo: (d, lang) => PT('bd.' + IDS[(d.size || 1) - 1], lang) || '',   // (続きから: the board)
     start,
   };
 })();

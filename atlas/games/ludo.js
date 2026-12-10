@@ -100,6 +100,8 @@
     const L = { you: t('p.you'), ai: t('p.ai'), think: t('p.think'), win: t('res.win'), lose: t('res.lose') };
     let st = null, thr = null, moves = [], phase = 'wait', over = false, stopped = false, busy = false, selK = -1, hintMv = null, ply = 0, tok = 0, msg = '';
     const hist = [], timers = []; let tapHint = false;
+    const RS = !OL && ctx.resume && ctx.resume.st && Array.isArray(ctx.resume.st.pos) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the turn as it began, and its throw if it was thrown
+    let ts = null, forceThr = null;   // ts: the turn in play as it began { st, thr, h, k } · forceThr: 続きから's saved throw, thrown again
     // (2026-11-09) the table keeps the 2D game's ふつう tempo: the piece steps and the cup's shake / turn-over take the 2D ふつう
     // durations (ludo/app.js × SPD 1.6 / √1.6, written as N / PACE below); everything else × PACE
     const PACE = .85, D2 = { step: 160, stepLong: 104, shake: 531, flip: 329 };
@@ -439,6 +441,7 @@
       if (over || stopped) return;
       thr = null; moves = []; selK = -1; hintMv = null; clearMarks(); onTurn();
       const seat = st.turn;
+      ts = { st: E.clone(st), thr: null, h: hist.length, k: ply };
       focusSeat(seat); cupTo(seat, true);
       if (human(seat)) {
         if (!pvp) hist.push(E.clone(st));
@@ -484,7 +487,9 @@
       const seat = st.turn;
       let th;
       if (OL) { th = await OL.dice(olN); if (stopped || over) return; if (!th) { busy = false; return; } }   // (online: the throw both players' dice chains give)
+      else if (forceThr) { th = forceThr; forceThr = null; }
       else th = E.rollThrow(st);
+      if (ts && !OL) ts.thr = th;   // (saved with the turn: a reload cannot throw again)
       await throwAnim(seat, th); if (stopped) return;
       thr = th; busy = false; afterThrow(seat, th);
     }
@@ -574,6 +579,7 @@
       if ((p.seat + shift) % 4 !== st.turn || !m) { console.warn('[ludo online] the record does not replay'); break; }
       st = E.apply(st, m, p.thr).state; olN++;
     }
+    if (RS) { st = E.clone(RS.st); (RS.hist || []).forEach(h => hist.push(E.clone(h))); ply = Math.max(0, (+RS.k || 1) - 1); }
     build(); restDie(st.turn, 6);
     // the house rules in play (changed from the usual) as tags at the top-left of the table (2026-11-09)
     let hrEl = null;
@@ -585,6 +591,7 @@
       if (stopped) return;
       S = Object.assign({}, I.en || {}, I[ctx.lang] || {});
       if (st.over) { end(); return; }
+      if (RS && RS.thr) { forceThr = RS.thr; later(() => { next(); if (phase === 'roll') doRoll(); }, 600); return; }   // (続きから: the saved throw is thrown again)
       later(next, 600);
     });
 
@@ -612,6 +619,8 @@
       },
       canResign: () => !stopped && !over && !!st,
       resign() { finish('resign'); },
+      canSave: () => !stopped && !over && !!ts && (ts.k > 1 || !!ts.thr),   // 途中セーブ: the turn in play as it began (and its throw)
+      snap: () => stopped || over || OL || !ts ? null : JSON.parse(JSON.stringify({ st: ts.st, thr: ts.thr, k: ts.k, hist: hist.slice(0, ts.h) })),
       timeout() { finish('time'); },
       olFlip: !!olSide,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)
       stopInput() { tok++; over = true; phase = 'over'; busy = false; olWin = null; clearMarks(); focus(null); if (ctx.onTurn) ctx.onTurn(-1); hud(); },   // (online: the record ended the game — a resignation, time, three penalties)

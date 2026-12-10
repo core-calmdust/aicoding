@@ -1655,7 +1655,7 @@
     [60, 600, 1000].forEach(ms => setTimeout(fitStage, ms));   // (the camera glides back by itself: no snapping)
     if (window.ResizeObserver && !window.__bvRO) { window.__bvRO = new ResizeObserver(() => fitStage()); window.__bvRO.observe($('bvi')); }
     // table play: やめる and the action bar's buttons take the HUD pill's height (--hudh), so the three read as one set (2026-11-09)
-    if (window.ResizeObserver && !window.__hudRO) { window.__hudRO = new ResizeObserver(() => { const h = $('hud').offsetHeight; if (h >= 36) $('bv').style.setProperty('--hudh', h + 'px'); const q = $('bvQuit') && $('bvQuit').offsetWidth; if (q) $('bv').style.setProperty('--qw', q + 'px'); }); window.__hudRO.observe($('hud')); if ($('bvQuit')) window.__hudRO.observe($('bvQuit')); }   // (--qw: やめる's width — the centred HUD keeps clear of it, 2026-12-05)
+    if (window.ResizeObserver && !window.__hudRO) { window.__hudRO = new ResizeObserver(() => { const h = $('hud').offsetHeight; if (h >= 36) $('bv').style.setProperty('--hudh', h + 'px'); const q = $('bvQuit') && $('bvQuit').offsetWidth, sv = $('bvSave') && $('bvSave').offsetWidth; if (q) { $('bv').style.setProperty('--qw', q + (sv ? sv + 8 : 0) + 'px'); $('bv').style.setProperty('--qw0', q + 'px'); $('bv').style.setProperty('--qh', $('bvQuit').offsetHeight + 'px'); } }); window.__hudRO.observe($('hud')); if ($('bvQuit')) window.__hudRO.observe($('bvQuit')); if ($('bvSave')) window.__hudRO.observe($('bvSave')); }   // (--qw: やめる's width — the centred HUD keeps clear of it, 2026-12-05)
     document.body.style.overflow = 'hidden';
     if (push) history.replaceState(history.state, '', '#' + page + '/' + id);
     if (initGL()) {
@@ -2977,6 +2977,7 @@
       btn('resign').disabled = ended || (S.canResign ? !S.canResign() : false); btn('resign').hidden = !!S.noResign;
       btn('draw').hidden = !S.offerDraw; btn('draw').disabled = drawing || !can('canDraw');   // 引き分け: games with draws (adapter offerDraw / draw)
       btn('save').hidden = !svOn(S); btn('save').disabled = ended || (S.canSave ? !S.canSave() : false);   // 途中セーブ (shared/gamesave.js): a game that can be saved
+      { const top = svOn(S) && !$('bv').classList.contains('tbon'), sb = $('bvSave'); $('bv').classList.toggle('svtop', top); if (sb) { if (sb.hidden === top) sb.hidden = !top; sb.disabled = btn('save').disabled; } }   // (a game with no bar — ヒット＆ブロー, キャロム…: the save button sits beside やめる)
     }
     function paint() {
       btn('undo').innerHTML = `${IC.undo}<span>${esc(t('act.undo'))}</span>`;
@@ -2984,6 +2985,7 @@
       btn('hint').innerHTML = `${IC.hint}<span>${esc(t('act.hint'))}</span>`;
       btn('draw').innerHTML = `${window.DrawOffer ? DrawOffer.icon : ''}<span>${esc(window.DrawOffer ? DrawOffer.tx('btn', lang) : t('res.draw'))}</span>`;
       btn('save').innerHTML = window.GameSave ? `${GameSave.icon}<span>${esc(GameSave.tx('btn', lang))}</span>` : '';
+      if ($('bvSave') && window.GameSave) { const sb = $('bvSave'); sb.innerHTML = GameSave.icon; sb.setAttribute('aria-label', GameSave.tx('btn', lang)); sb.title = GameSave.tx('btn', lang); }
       ['undo', 'resign', 'hint', 'draw', 'save'].forEach(k => { const b = btn(k); b.setAttribute('aria-label', b.textContent); b.title = b.textContent; });
     }
     // where the bar sits: the bottom centre (the board is framed above it); the backgammon landscape views: a slim column
@@ -3046,7 +3048,7 @@
       setClk(L) { if (!C.tc || !Array.isArray(L) || L.length !== 2) return; C.left = L.map(v => Math.max(0, +v || 0)); sync(); },
       end() { if (!S) return; turn(-1); ended = true; sync(); },   // the game is over: buttons off, the clock stops
       hide() { $('bv').classList.remove('tbon'); },                 // the end card is up
-      off() { clearInterval(iv); iv = 0; if (S) turn(-1); S = null; ended = true; C.tc = null; C.ext = null; $('bv').classList.remove('tbon'); $('bv').style.setProperty('--tbh', '0px'); document.documentElement.style.removeProperty('--tbclear'); if (window.CountTick) CountTick.reset(); },
+      off() { clearInterval(iv); iv = 0; if (S) turn(-1); S = null; ended = true; C.tc = null; C.ext = null; $('bv').classList.remove('tbon', 'svtop'); if ($('bvSave')) $('bvSave').hidden = true; $('bv').style.setProperty('--tbh', '0px'); document.documentElement.style.removeProperty('--tbclear'); if (window.CountTick) CountTick.reset(); },
       place,
       get band() { return $('bv').classList.contains('tbon') && !bar.classList.contains('col') && !$('bv').classList.contains('pland') ? parseFloat($('bv').style.getPropertyValue('--tbh')) || 0 : 0; },
       _dbg: () => ({ side: C.side, human: C.human, left: C.left.slice(), tc: C.tc, show: C.show.slice(), ended, r: C.tc ? [remain(0), remain(1)] : null, undo: !btn('undo').disabled, hint: !btn('hint').disabled, resign: !btn('resign').disabled }),
@@ -3407,6 +3409,7 @@
       bv.classList.toggle('bvt', on);
       if (on) { if (!home) home = $('homeBtn'); ids.forEach(id => { const e = $(id); if (e) top.insertBefore(e, X); }); }
       else if (home) ids.forEach(id => { const e = $(id); if (e) home.before(e); });
+      const sv = $('bvSave'); if (sv) { if (on) top.insertBefore(sv, top.firstChild); else $('bvQuit').after(sv); }   // (途中セーブ, a game with no bar: セーブ at the left of the icon row)
     };
     X.onclick = () => { if (bv.classList.contains('playing')) $('bvQuit').click(); else closeBoard(); };
     new MutationObserver(sync).observe(bv, { attributes: true, attributeFilter: ['class'] });
@@ -3580,6 +3583,7 @@
     }
   }
   renderPlace();
+  if ($('bvSave')) $('bvSave').onclick = e => { e.stopPropagation(); if (!$('bvSave').disabled) svSaveNow(); };   // (a game with no bar: セーブ beside やめる)
   $('bvQuit').onclick = () => rtLeaveAsk(() => svLeaveAsk(() => { if (rulesFromList && $('bv').classList.contains('rules')) { rulesFromList = false; closeBoard(); } else openBoard(bvGame.id); }));   // rules opened from the game list: back to the list
   // (2026-11-14) Esc with a picker / panel open over the board (the card's level, size, mode … list sheets, 上海's 星座マップ, the
   // records overlay): close just that one and stay on the game's 3D view — before the board's own Esc (back to the page you came

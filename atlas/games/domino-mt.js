@@ -58,6 +58,9 @@
     const colOf = k => k === n ? MEXC : COL[k % COL.length];
 
     let M = null, G = null, stopped = false, busy = false, over = false, tok = 0, sel = -1, ghosts = [], hintId = -1, lastSnap = null, lay = null;
+    const RS = !PZ && !H.GUIDE && ctx.mode !== 'rated' && ctx.resume && ctx.resume.M && ctx.resume.M.G ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the match at your turn
+    let svM = null;
+    function restore(snap) { tok++; M = MT.cloneMatch(snap); G = M.G; clearTiles(); buildDeco(); myOrder = handOrder(); settleAll(1).then(() => { for (let s = 1; s < n; s++) G.hands[s].forEach(id => { const g = meshes[id]; if (g) { board.remove(g); board.remove(g.userData.sh); delete meshes[id]; } }); markers(false); busy = false; next(); }); }   // (待った / 続きから: the match as it was, on the table)
     const timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const sleep = ms => new Promise(r => later(r, ms));
@@ -283,6 +286,7 @@
         if (L[0].t === 'pass') { busy = true; SND.knock(); bubble(0, t('mt.passMark')); later(() => commit(L[0]), 760); return; }
         if (L[0].t === 'draw') { toast(G.open >= 0 ? t('mt.coverDraw', { v: G.trains[G.open].end }) : t('st.draw')); showMarks(); hud(); return; }
         if (G.again) toast(t('mt.coverYours', { v: G.trains[G.open].end }));
+        if (!PZ) svM = MT.cloneMatch(M);   // (途中セーブ: your turn)
         SND.turn(); showMarks(); hud(); return;
       }
       busy = true; clearMarks(); showMarks(); hud();
@@ -332,6 +336,7 @@
     }
     function showSum(res) {
       hideSum();
+      if (!PZ && !M.over) svM = MT.cloneMatch(M);   // (途中セーブ: between rounds)
       const order = [...Array(n).keys()].sort((a, b) => M.score[a] - M.score[b]);
       const rows = order.map(s => `<tr class="${s === 0 ? 'me' : ''}${res.out === s ? ' win' : ''}"><td><i class="mtdot" style="background:${colOf(s)}"></i>${esc(nameOf(s))}</td><td>${res.pips[s]}</td><td><b>${M.score[s]}</b></td></tr>`);
       sumEl = document.createElement('div'); sumEl.className = 'dmsum';
@@ -438,13 +443,13 @@
     if (!H.GUIDE) {
       M = MT.newMatch({ players: n, length: PZ ? 'full' : H.length || 'full' });
       if (PZ) M.ri = (PZ.round || 1) - 2;
-      deal();
+      if (RS) restore(RS.M); else deal();
     }
 
     const api = {
       human: 0,
       canUndo: () => !PZ && !busy && !over && !!lastSnap && G && G.turn === 0,
-      undo() { if (!api.canUndo()) return; tok++; M = MT.cloneMatch(lastSnap); G = M.G; lastSnap = null; clearTiles(); buildDeco(); myOrder = handOrder(); settleAll(1).then(() => { for (let s = 1; s < n; s++) G.hands[s].forEach(id => { const g = meshes[id]; if (g) { board.remove(g); board.remove(g.userData.sh); delete meshes[id]; } }); markers(false); busy = false; next(); }); },
+      undo() { if (!api.canUndo()) return; const sn = lastSnap; lastSnap = null; restore(sn); },
       canHint: () => !busy && !over && G && G.turn === 0 && myPlays().length > 1,
       hint() {
         if (!api.canHint()) return Promise.resolve(false);
@@ -452,6 +457,8 @@
         return (PZ ? Promise.resolve(PZ.hint(MT, AI, G)) : DA && DA.rankAsync ? DA.rankAsync(G, { n: 40, budget: 900 }) : Promise.resolve(AI.rank(G, { n: 40, budget: 900 }))).then(R => { if (G !== g0 || G.log.length !== h0) return false; const b = R[0] && R[0].m; if (b && b.t === 'play') { hintId = b.id; sel = b.id; showMarks(); toast(t('hint.best')); } return true; });
       },
       canResign: () => !stopped && !over && !!G && !PZ,
+      canSave: () => !stopped && !over && !!svM,   // 途中セーブ: the match at your last turn
+      snap: () => stopped || over || !svM || PZ ? null : JSON.parse(JSON.stringify({ M: svM })),
       resign() { finish(true); }, timeout() { finish(true); },
       stop() {
         stopped = true; tok++; timers.forEach(clearTimeout);
