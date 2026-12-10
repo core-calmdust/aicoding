@@ -37,11 +37,23 @@ $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 Chip.defineBank(MochiMusic.insts); Chip.addSongs(MochiMusic.songs); Chip.addSfx(MochiMusic.sfx);
 let audioOn = false;
 function unlock() {
-  if (audioOn) { Chip.resume(); return; }
+  if (audioOn) { away = false; Chip.resume(); return; }
   audioOn = true;
-  Chip.init().then(ok => { if (!ok) return; applySet(); Chip.resume(); if (!game.playing()) Chip.play('title'); });
+  Chip.init().then(ok => { if (!ok) return; applySet(); if (document.hidden || !document.hasFocus()) { away = true; Chip.ctx.suspend(); } else Chip.resume(); if (!game.playing()) Chip.play('title'); });
 }
 addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
+// no sound while the window is not in front (another window, another tab, the phone's home screen): the game loop is
+// already frozen by shared/focusgate.js, and the chip runs on the audio thread, so it is silenced here
+let away = false;
+function checkAway() {
+  const out = document.hidden || (document.hasFocus && !document.hasFocus());
+  if (out === away) return; away = out;
+  if (!Chip.ctx) return;
+  if (out) Chip.ctx.suspend(); else Chip.ctx.resume();
+}
+addEventListener('blur', () => setTimeout(checkAway, 0)); addEventListener('focus', checkAway);
+document.addEventListener('visibilitychange', checkAway); addEventListener('pagehide', () => { if (Chip.ctx) Chip.ctx.suspend(); }); addEventListener('pageshow', checkAway);
+setInterval(checkAway, 500);
 
 /* ---------------- screens ---------------- */
 const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; const lg = low.getContext('2d');
