@@ -528,7 +528,13 @@ function daily(date, tier) {
   return generate(seed, cfg, 600);
 }
 
-const api = { rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other, canLift, lift, strokesLeft, feasibleX, tanAt, straightOn,
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい（入って無い普通のステージ
+// だけの日があってもよい）」) 変わり種の日: shared/dailyvar.js picks the days and the rule (ふつう 3 days a week, むずかしい 4, two days a week
+// ordinary for both); the figures come from daily-var.json (tools/gen-daily-var.js: the variant sets' makers, the tier's difficulty).
+// A rule added later: a new entry from a future date (the days before keep theirs) and its pools.
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['ord', 'mir', 'warp', 'gate', 'str', 'hid'], h: ['ord', 'two', 'warp', 'gate', 'str', 'hid'] }];
+
+const api = { DVAR_PLAN, rng, hash, parse, pack, finish, newState, startAt, canTake, moves, take, undo, remaining, done, clone, other, canLift, lift, strokesLeft, feasibleX, tanAt, straightOn,
   knightClear, feasible, solveFrom, solve, startCandidates, solvableStarts, hint, crossings, segCross, metrics, playouts, generate, genWalk, decorate, daily, DAILY, GEN_V, tooClose };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.HitofudeEngine = api;
