@@ -1,0 +1,4 @@
+/* Pixelify Sans (SIL Open Font License) — a pixel face with Cyrillic, for Russian (DotGothic16 sets Cyrillic at full width). Only its Cyrillic range is loaded: Latin letters and figures stay DotGothic16 (review 6: 59 read as S9).
+   Kept here so the page does not wait on fonts.googleapis.com; the files stay on fonts.gstatic.com. Source:
+   https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap */
+@font-face{font-family:'Pixelify Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url(https://fonts.gstatic.com/s/pixelifysans/v3/CHylV-3HFUT7aC4iv1TxGDR9JnkEi1lR.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
