@@ -2507,7 +2507,15 @@
      the game being played is also kept, apart from the player's own save, in atlas-auto-<id> — after every turn and when the page goes
      to the background or away (a phone that drops the tab, a crash, the battery). やめる (either choice) and the game's end take it
      away, so it is there only when a game was cut off: the card then offers 中断したところから ▶ (自動保存) before the player's save. */
-  const SVA = id => 'atlas-auto-' + id;
+  const SVA = id => 'atlas-auto-' + id, svPh = () => matchMedia('(max-width: 560px)').matches;
+  // (2026-12-10 ユーザー「スマホ:オートセーブマークはスペース取るのでいらない」) a phone's card has no 中断したところから pill: a game
+  // against the AI / two players started with an autosave left asks ［新しく始める］［続きから］ instead — new takes the autosave away
+  function svAutoAsk(g, ad, go) {
+    const au = window.GameSave && svPh() ? GameSave.get(SVA(g.id)) : null;
+    if (!au || au.v !== 1 || !au.snap || !ad || typeof ad.start !== 'function' || ad.ext) return false;
+    GameSave.resumeAsk({ lang }).then(k => { if (k === 'yes') { resumeNext = Object.assign({ id: g.id }, au); startPlay('table'); } else if (k === 'new') { GameSave.clear(SVA(g.id)); svMark(document); go(); } });
+    return true;
+  }
   let svAT = 0, svAL = '';   // svAL: the last snap written (the HUD's updates come often: a position that did not change is not written again)
   function svAutoNow(force) { clearTimeout(svAT); svAT = 0; const c = svCur; if (!c || c.ended || session !== c.sess) return; const snap = svSnap(); if (!snap || snap.ply === 0) return;
     const j = JSON.stringify(snap); if (!force && j === svAL && GameSave.get(SVA(c.id))) return; svAL = j;
@@ -2527,7 +2535,7 @@
     const old = $('bvSv'); if (old) old.remove();
     if (!window.GameSave) return;
     const ok = d => !!(d && d.v === 1 && d.snap && (d.full || (ad && typeof ad.start === 'function' && !ad.ext)));   // (a save of the game's own page — a card game with no 3D table too — needs no adapter)
-    const au = GameSave.get(SVA(g.id)), AU = ok(au), key = AU ? SVA(g.id) : SVK(g.id), d = AU ? au : GameSave.get(SVK(g.id));
+    const au = GameSave.get(SVA(g.id)), AU = ok(au) && !svPh(), key = AU ? SVA(g.id) : SVK(g.id), d = AU ? au : GameSave.get(SVK(g.id));
     if (!ok(d)) return;   // (a save of the game's own page — a card game with no 3D table too — needs no adapter)
     const A = ad || {};
     const lvT = n => { const x = A.levelInfo ? lvInfo(A, g.id, n, lang) : null, nm = lvNm(x, n, lang, A.levels) || lvNm({ name: 'Lv.' + n }, n, lang, A.levels); return 'AI Lv.' + n + (nm ? ' ' + nm : ''); };   // (a level with no name of its own: its tier 入門…最上級)
@@ -2814,6 +2822,7 @@
     let level = $('bvLv') ? +$('bvLv').value : 0, pmode = olM ? 'online' : $('bvMode') ? $('bvMode').dataset.v : 'ai';
     if (pmode === 'ai' && level === 0) { pmode = 'pvp'; level = pref[g.id + ':lv'] || 1; }   // (shogi / chess: 相手 二人で対戦)
     if (RS) { pmode = RS.mode || 'ai'; level = RS.level || 1; }
+    else if (!olM && (pmode === 'ai' || pmode === 'pvp') && svAutoAsk(g, ad, () => startPlay(kind, over, sub))) return;
     let rtR = null;
     if (pmode === 'rated') {   // レート戦 on the table: the opponent from the player's rating (the full game's ladder and record)
       if (!RTG[g.id]) pmode = 'ai';
