@@ -3441,6 +3441,10 @@
   // cool shadows and warm lights), a hair of lens colour and darker corners, a fine grain. Only on the path without the board pass (a game that fills the screen with its own scenery: フリックリンクス).
   // Cost: the scene once (4× MSAA), eight small blurs at half / quarter / eighth size, the shafts at an eighth, one full-screen pass. Any failure turns it off.
   let fxOn = false, fxS = null, fxM = null, fxBad = false, fxErr = '';
+  // (2026-12-10 カーリングリバーシ: the same finish indoors, in a hall of white ice) a game's own measure of each part — Table3D.fx(on, P):
+  // bl the glow, th where the glow starts (the light the tone curve can show ×), ao the corners' shade, dof the far land's softness,
+  // sh the crisping (with raw: on the brightness alone — per channel it rang green round the bright blue glass), gr the grade (curve, colour, warmth), vg the corners' darkening; all 1 = フリックリンクス's
+  const FXP0 = { bl: 1, th: 1, ao: 1, dof: 1, sh: 1, gr: 1, vg: 1 }; let fxP = FXP0;
   function fxInit(w, h) {
     const TT = T();
     if (fxS && fxS.w === w && fxS.h === h) return fxS;
@@ -3455,7 +3459,7 @@
       const blur = mk({ t: { value: null }, d: { value: new TT.Vector2() } }, 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec4 c = texture2D(t, vUv) * .2270; '
         + 'c += (texture2D(t, vUv + d * 1.3846) + texture2D(t, vUv - d * 1.3846)) * .3162; c += (texture2D(t, vUv + d * 3.2308) + texture2D(t, vUv - d * 3.2308)) * .0703; gl_FragColor = c; }');
       // what glows: the light above what the tone curve can show (× the exposure — a snowfield in daylight is not a lamp)
-      const bright = mk({ t: { value: null }, ex: { value: 1 } }, 'uniform sampler2D t; uniform float ex; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.8, 2., l) / ex, 1.); }');
+      const bright = mk({ t: { value: null }, ex: { value: 1 }, th: { value: 1 } }, 'uniform sampler2D t; uniform float ex, th; varying vec2 vUv; void main(){ vec3 c = min(texture2D(t, vUv).rgb, vec3(12.)) * ex; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.8 * th, 2. * th, l) / ex, 1.); }');
       // shafts of light: what glows, smeared toward the sun
       const rays = mk({ t: { value: null }, s2: { value: null }, dep: { value: null }, sun: { value: new TT.Vector2() } }, 'uniform sampler2D t, s2, dep; uniform vec2 sun; varying vec2 vUv; void main(){ vec2 v = sun - vUv; float n = length(v); vec2 d = v / max(n, 1e-4) * min(n, .55) / 16.; '
         + 'vec2 u = vUv; vec3 acc = vec3(0.); float w = 1., ws = 0.; for (int i = 0; i < 16; i++) { u += d; vec2 q = clamp(u, 0., 1.); acc += (texture2D(t, q).rgb + texture2D(s2, q).rgb * step(.99999, texture2D(dep, q).x) * .22) * w; ws += w; w *= .93; } gl_FragColor = vec4(acc / ws, 1.); }');
@@ -3470,23 +3474,23 @@
         + 'occ += max(0., dot(N, Q) / max(d, 1e-4) - .15) * smoothstep(wr * 2.2, wr * .4, d); }\n'
         + 'gl_FragColor = vec4(vec3(clamp(1. - occ / 10. * 2.4, 0., 1.)), 1.); }');
       ao.extensions = { derivatives: true };
-      const comp = mk({ ao: { value: null }, sun: { value: new TT.Vector2() }, sc: { value: new TT.Vector3() }, asp: { value: 1 }, t: { value: null }, dep: { value: null }, s1: { value: null }, s2: { value: null }, bl: { value: null }, ry: { value: null }, nf: { value: new TT.Vector2(1, 100) }, zf: { value: 10 }, rk: { value: 0 }, tm: { value: 0 } },
-        'uniform sampler2D t, dep, s1, s2, bl, ry, ao; uniform vec2 nf, sun; uniform vec3 sc; uniform float zf, rk, tm, asp; varying vec2 vUv;\n'
+      const comp = mk({ ao: { value: null }, sun: { value: new TT.Vector2() }, sc: { value: new TT.Vector3() }, asp: { value: 1 }, t: { value: null }, dep: { value: null }, s1: { value: null }, s2: { value: null }, bl: { value: null }, ry: { value: null }, nf: { value: new TT.Vector2(1, 100) }, zf: { value: 10 }, rk: { value: 0 }, tm: { value: 0 }, kb: { value: 1 }, ka: { value: 1 }, kd: { value: 1 }, ks: { value: 1 }, kg: { value: 1 }, kv: { value: 1 }, kl: { value: 0 } },
+        'uniform sampler2D t, dep, s1, s2, bl, ry, ao; uniform vec2 nf, sun; uniform vec3 sc; uniform float zf, rk, tm, asp, kb, ka, kd, ks, kg, kv, kl; varying vec2 vUv;\n'
         + 'void main(){ vec2 p = vUv * 2. - 1.;\n'
         + 'vec3 c = texture2D(t, vUv).rgb;\n'       // a lens: colours part a hair at the edges
         + 'vec3 a1 = texture2D(s1, vUv).rgb, a2 = texture2D(s2, vUv).rgb;\n'
         + 'float zn = texture2D(dep, vUv).x * 2. - 1., z = 2. * nf.x * nf.y / (nf.y + nf.x - zn * (nf.y - nf.x));\n'                          // how far this pixel is
-        + 'float coc = smoothstep(zf * 2.4, zf * 8., z) * .6;\n'   // (第4版 ユーザー：ボカシすぎ) only the land far beyond the course, and only a little                                     // out of focus: far beyond the course, right under the lens
-        + 'c = max(c + (c - a1) * .22 * (1. - smoothstep(0., .3, coc)), 0.);\n'
-        + 'float o = texture2D(ao, vUv).r; c *= mix(vec3(.62, .66, .78), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
+        + 'float coc = smoothstep(zf * 2.4, zf * 8., z) * .6 * kd;\n'   // (第4版 ユーザー：ボカシすぎ) only the land far beyond the course, and only a little                                     // out of focus: far beyond the course, right under the lens
+        + 'float shk = .22 * ks * (1. - smoothstep(0., .3, coc)); if (kl > .5) { float lc = dot(c, vec3(.2126, .7152, .0722)), la = dot(a1, vec3(.2126, .7152, .0722)); c *= 1. + clamp(shk * (lc - la) / max(lc, 1e-3), -.4, .4); } else c = max(c + (c - a1) * shk, 0.);\n'
+        + 'float o = mix(1., texture2D(ao, vUv).r, ka); c *= mix(vec3(.62, .66, .78), vec3(1.), o);\n'                                                     // corners the sky does not light: darker, a little blue                                                                // in focus: crisper
         + 'c = mix(c, a1, coc);\n'
-        + 'c += texture2D(bl, vUv).rgb * .7 + texture2D(ry, vUv).rgb * rk;\n'
+        + 'c += texture2D(bl, vUv).rgb * .7 * kb + texture2D(ry, vUv).rgb * rk;\n'
         + 'c += sc * pow(clamp(1. - length((vUv - sun) * vec2(asp, 1.)) / 1.7, 0., 1.), 3.);\n'                                             // the sun's side of the picture: flooded with its light                                                               // the glow, the shafts
         + 'gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n'
-        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .16);\n'                                                    // the grade: a firmer curve,
-        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.1);\n'                                                         // fuller colour,
-        + 'c *= mix(vec3(.96, 1., 1.06), vec3(1.05, 1.01, .95), smoothstep(.08, .75, l));\n'                                                    // cool shadows, warm lights
-        + 'c *= 1. - .14 * smoothstep(.75, 1.5, length(p));\n'                                                                                // darker corners
+        + 'c = clamp(gl_FragColor.rgb, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .16 * kg);\n'                                                    // the grade: a firmer curve,
+        + 'float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1. + .1 * kg);\n'                                                         // fuller colour,
+        + 'c *= mix(vec3(1.), mix(vec3(.96, 1., 1.06), vec3(1.05, 1.01, .95), smoothstep(.08, .75, l)), kg);\n'                                                    // cool shadows, warm lights
+        + 'c *= 1. - .14 * kv * smoothstep(.75, 1.5, length(p));\n'                                                                                // darker corners
         + 'gl_FragColor.rgb = max(c, 0.);\n#include <colorspace_fragment>\n'
         + 'gl_FragColor.rgb += (fract(sin(dot(vUv + fract(tm), vec2(12.9898, 78.233))) * 43758.5453) - .5) * .014; }');                       // a grain so fine it only kills the banding
       const qs = new TT.Scene(), qm = new TT.Mesh(new TT.PlaneGeometry(2, 2), blur); qm.frustumCulled = false; qs.add(qm);
@@ -3494,6 +3498,31 @@
     }
     return fxS = { w, h, rt, a, b, c, d, e, f, g, g2, all: [rt, rt.depthTexture, a, b, c, d, e, f, g, g2] };
   }
+  // P.raw (カーリングリバーシ): what is drawn with no tone curve — shaders that write their colour straight to the screen (the ice
+  // hall's walls, dome and floor, the gems) and materials with toneMapped: false (the rime, the decals, the aim's ribbon) — would come
+  // out of the float target paler and washed (the finish tone-maps and encodes them a second time). Each such material is given, once,
+  // the curve's inverse at its end, on only while the frame is drawn for the finish (fxL = the exposure; 0 = as before, untouched):
+  // its colour lands on the screen as it does without the effects
+  const FXU = { value: 0 }, FXRAW = new WeakSet(), FXG = '\nuniform float fxL;\n'
+    + 'vec3 fxInvA(vec3 y){ y = clamp(mat3(vec3(0.643038, 0.059269, 0.005962), vec3(0.311187, 0.931436, 0.063929), vec3(0.045775, 0.009295, 0.930118)) * clamp(y, 0., 1.), 0., .985);\n'
+    + ' vec3 A = .983729 * y - 1., B = .432951 * y - .0245786, C = .238081 * y + .000090537; vec3 x = (-B - sqrt(max(B * B - 4. * A * C, 0.))) / (2. * A);\n'
+    + ' return max(mat3(vec3(1.764741, -0.147028, -0.036337), vec3(-0.675778, 1.160252, -0.162436), vec3(-0.088963, -0.013224, 1.198773)) * x, 0.) * .6 / fxL; }\n'
+    + 'vec3 fxLin(vec3 d){ d = clamp(d, 0., 1.); return mix(d / 12.92, pow((d + .055) / 1.055, vec3(2.4)), step(.04045, d)); }\n';
+  const fxMain = (src, lin) => { const m = /void\s+main\s*\(\s*\)/; if (!m.test(src)) return null;
+    return src.replace(m, 'void fxMain0()') + '\nvoid main(){ fxMain0(); if (fxL > 0.) gl_FragColor.rgb = fxInvA(' + (lin ? 'gl_FragColor.rgb' : 'fxLin(gl_FragColor.rgb)') + '); }\n'; };
+  function fxRawMat(m) {
+    if (!m || FXRAW.has(m)) return; FXRAW.add(m);
+    if (m.isShaderMaterial && !m.isRawShaderMaterial) {
+      if (/colorspace_fragment|tonemapping_fragment|linearToOutputTexel/.test(m.fragmentShader)) return;
+      const f = fxMain(m.fragmentShader, false); if (!f) return;
+      m.fragmentShader = FXG + f; m.uniforms.fxL = FXU; m.needsUpdate = true; return;
+    }
+    if (m.toneMapped !== false || m.isShaderMaterial) return;
+    const ob = m.onBeforeCompile, ck = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) { if (ob) ob.call(this, sh, r); const f = fxMain(sh.fragmentShader, true); if (!f) return; sh.uniforms.fxL = FXU; sh.fragmentShader = FXG + f; };
+    m.customProgramCacheKey = function () { return (ck ? ck.call(this) : '') + '|fxraw'; }; m.needsUpdate = true;
+  }
+  function fxRawAll() { scene.traverse(o => { if (!o.visible || !o.material) return; if (Array.isArray(o.material)) o.material.forEach(fxRawMat); else fxRawMat(o.material); }); }
   function fxOff() { if (fxS) { fxS.all.forEach(x => x.dispose()); fxS = null; } }
   function fxPass(now) {   // → true when the frame was drawn
     if (fxBad || !R || !R.capabilities || R.capabilities.isWebGL2 === false) return false;
@@ -3501,11 +3530,12 @@
       const TT = T(), sz = R.getDrawingBufferSize(fxM ? fxM.v : new TT.Vector2()), S = fxInit(sz.x, sz.y), M = fxM;
       const draw = (mat, to) => { M.qm.material = mat; R.setRenderTarget(to); R.render(M.qs, M.qc); };
       const bl = (from, to, dx, dy) => { M.blur.uniforms.t.value = from.texture; M.blur.uniforms.d.value.set(dx, dy); draw(M.blur, to); };
-      R.setRenderTarget(S.rt); R.render(scene, cam);
+      if (fxP.raw) { fxRawAll(); FXU.value = R.toneMappingExposure || 1; }
+      try { R.setRenderTarget(S.rt); R.render(scene, cam); } finally { FXU.value = 0; }
       const sm = R.shadowMap.autoUpdate, sn = R.shadowMap.needsUpdate; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = false;
       bl(S.rt, S.a, 1.4 / S.a.width, 0); bl(S.a, S.b, 0, 1.4 / S.a.height);          // half: soft
       bl(S.b, S.d, 1.8 / S.c.width, 0); bl(S.d, S.c, 0, 1.8 / S.c.height);           // quarter: softer
-      M.bright.uniforms.t.value = S.c.texture; M.bright.uniforms.ex.value = R.toneMappingExposure || 1; draw(M.bright, S.f);
+      M.bright.uniforms.t.value = S.c.texture; M.bright.uniforms.ex.value = R.toneMappingExposure || 1; M.bright.uniforms.th.value = fxP.th; draw(M.bright, S.f);
       bl(S.f, S.e, 2 / S.e.width, 0); bl(S.e, S.f, 0, 2 / S.e.height); bl(S.f, S.e, 2.6 / S.e.width, 0); bl(S.e, S.f, 0, 2.6 / S.e.height);   // an eighth: the glow, wide
       // the sun on the screen (the light that casts the shadows); behind the lens: no shafts
       let rk = 0; scene.traverse(o => { if (rk || !o.isDirectionalLight || !o.castShadow || !o.visible || !(o.intensity > 0)) return;
@@ -3516,7 +3546,7 @@
       { const A = M.ao.uniforms; A.dep.value = S.rt.depthTexture; A.nf.value.set(cam.near, cam.far); A.pr.value.set(1 / pe[0], 1 / pe[5]); A.wr.value = Math.min(zfo, 200) * .03; draw(M.ao, S.g); bl(S.g, S.g2, 1.2 / S.g.width, 0); bl(S.g2, S.g, 0, 1.2 / S.g.height); }
       U.ao.value = S.g.texture; U.asp.value = S.w / S.h; U.sun.value.copy(M.rays.uniforms.sun.value); if (!rk) U.sc.value.set(0, 0, 0);
       U.t.value = S.rt.texture; U.dep.value = S.rt.depthTexture; U.s1.value = S.b.texture; U.s2.value = S.c.texture; U.bl.value = S.f.texture; U.ry.value = S.e.texture; U.rk.value = rk;
-      U.nf.value.set(cam.near, cam.far); U.zf.value = zfo; U.tm.value = (now || 0) * .001 % 7;
+      U.nf.value.set(cam.near, cam.far); U.zf.value = zfo; U.kb.value = fxP.bl; U.ka.value = fxP.ao; U.kd.value = fxP.dof; U.ks.value = fxP.sh; U.kg.value = fxP.gr; U.kv.value = fxP.vg; U.kl.value = fxP.raw ? 1 : 0; U.tm.value = (now || 0) * .001 % 7;
       draw(M.comp, null);
       R.shadowMap.autoUpdate = sm; R.shadowMap.needsUpdate = sn;
       return true;
@@ -3734,5 +3764,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { preContext, opaqueSort, hold, warm, fx: on => { fxOn = !!on; if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

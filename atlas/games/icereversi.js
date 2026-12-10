@@ -173,7 +173,8 @@
     }
     // the PV's sounds (2026-12-10): a large icy hall (a convolution reverb of 2.4 s, made once per audio context) and a small FM bell —
     // a carrier with a modulator at 3.51× (index 2.2, falling away), partials at 2.76× and 5.4×; notes in B♭ minor pentatonic from B♭4
-    let hallN = null, startBuf = null, startSrc = null;
+    let hallN = null, startBuf = null, startSrc = null, startG = null, bgm = null, bgmH = null;
+    const away = () => document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus());
     function hall(c) {
       if (hallN && hallN.c === c) return hallN.n;
       const sr = c.sampleRate, n = Math.floor(sr * 3.2), ir = c.createBuffer(2, n, sr);
@@ -269,12 +270,31 @@
       // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」) — baked to icereversi/snd/start.mp3 (loaded
       // when the game opens: preload()); until it is in, the bells alone (synth below)
       preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=3', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
+      // (2026-12-10 ユーザー「フォーカスを外した時はBGMも止めてください（再開は戻ってから）」): the music holds its place — when the
+      // window loses focus (another tab, another app) it fades out and stops, and when it comes back it starts again from there
       start() {
         const c = ac(); if (!c) return;
-        if (startBuf && startBuf !== 'loading') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = startBuf; g.gain.value = .5; s.connect(g); g.connect(c.destination); s.start(c.currentTime + .02); startSrc = s; return; }
+        if (startBuf && startBuf !== 'loading') { bgm = { at: 0, t0: 0 }; if (away()) return; this.bgmPlay(); return; }
         this.startSynth();
       },
-      stopStart() { if (startSrc) { try { startSrc.stop(); } catch (e) {} startSrc = null; } },
+      bgmPlay() {
+        const c = ac(); if (!c || !bgm || !startBuf || startBuf === 'loading' || startSrc) return;
+        if (bgm.at >= startBuf.duration - .3) { bgm = null; return; }
+        const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .02; s.buffer = startBuf; s.connect(g); g.connect(c.destination);
+        if (bgm.at > 0) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .35); } else g.gain.value = .5;
+        s.start(t, bgm.at); bgm.t0 = t - bgm.at; startSrc = s; startG = g; s.onended = () => { if (startSrc === s) { startSrc = null; bgm = null; } };
+      },
+      bgmPause() {
+        const c = window.__atlasAC; if (!startSrc || !bgm || !c) return;
+        const s = startSrc, g = startG, t = c.currentTime; bgm.at = Math.max(0, t - bgm.t0); startSrc = null;
+        try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(.0001, t + .15); s.stop(t + .16); } catch (e) { try { s.stop(); } catch (e2) {} }
+      },
+      bgmBind(on) {
+        if (!bgmH) bgmH = () => { if (away()) this.bgmPause(); else this.bgmPlay(); };
+        const f = on ? addEventListener : removeEventListener; f('blur', bgmH); f('focus', bgmH); (on ? document.addEventListener : document.removeEventListener).call(document, 'visibilitychange', bgmH);
+        if (!on) bgm = null;
+      },
+      stopStart() { bgm = null; if (startSrc) { try { startSrc.stop(); } catch (e) {} startSrc = null; } },
       startSynth() {
         const c = ac(); if (!c) return; const t0 = c.currentTime + .03, H = hall(c);
         const out = c.createGain(); out.gain.value = .75; out.connect(c.destination);
@@ -346,8 +366,21 @@
     // the gear box: the flip sound, パターン1 / 2 (2026-12-10 ユーザー「オプション：効果音でパターン1、2の切り替えスイッチ」); a press plays it
     const fsIco = '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><path d="M9 9a5 5 0 0 1 0 10"/><path d="M17 4v8"/><path d="M17 4l3 1.2"/><circle cx="15.6" cy="12.2" r="1.6"/></svg>';
     const flipOpt = { icon: fsIco, label: l => (FSND[l] || FSND.en)[0], val: l => (FSND[l] || FSND.en)[1] + SND.flipPat, on: () => SND.flipPat === 2, set: v => { SND.flipPat = v ? 2 : 1; SND.flipPreview(); } };
-    window.AtlasGameOpt = [flipOpt];
-    if (!tour) SND.preload();   // (the start's music)
+    // 画面効果 (2026-12-10 ユーザー「フリックリンクスに導入したようなON/OFFできる画面効果を導入してください」): Table3D.fx — the
+    // frame finished by one shader (a glow off what is brighter than the tone curve shows, depth of field, the corners' shade, a film
+    // grade, a fine grain), as フリックリンクス; saved, on by default on a PC and off on a phone (as there). It needs every frame drawn
+    // whole: the board pass (the room kept as a still picture) is off while it is on
+    const FXK = 'atlas-icereversi-fx', fxPC = (() => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches && Math.min(innerWidth, innerHeight) >= 600; } catch (e) { return false; } })();
+    let fxOn = fxPC; try { const v = localStorage.getItem(FXK); if (v != null) fxOn = v === '1'; } catch (e) {}
+    // (indoors, a hall of white ice and snow: the glow only from what is well past white — the lamps, the glints — not the snow)
+    const FXP = { raw: true, th: 3, bl: .8 };
+    const fxApply = () => { if (T3.boSet) T3.boSet(!fxOn); if (T3.fx) T3.fx(fxOn, FXP); };
+    const fxIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 .3.3 2 .7-2 .7-.3.3-.7 2-.7-2-.3-.3-2-.7 2-.7.3-.3z"/></svg>';
+    const FXL = { ja: '画面効果', en: 'Screen effects', zh: '画面特效', 'zh-TW': '畫面特效', ko: '화면 효과', es: 'Efectos de pantalla', fr: 'Effets d’écran', pt: 'Efeitos de tela', de: 'Bildeffekte', ru: 'Экранные эффекты', tr: 'Ekran efektleri', id: 'Efek layar', hi: 'स्क्रीन इफ़ेक्ट', ar: 'مؤثرات الشاشة' };
+    const fxOpt = { icon: fxIco, label: l => FXL[l] || FXL.en, on: () => fxOn, set: v => { fxOn = !!v; try { localStorage.setItem(FXK, fxOn ? '1' : '0'); } catch (e) {} fxApply(); } };
+    fxApply();
+    window.AtlasGameOpt = [flipOpt, fxOpt];
+    if (!tour) { SND.preload(); SND.bgmBind(true); }   // (the start's music)
     const lit0 = new Map(), env0 = { on: false, v: null };
     const under = (o, p) => { for (let x = o; x; x = x.parent) if (x === p) return true; return false; };
     const palAt = () => { if (!pal) return; const P = T3.icereversi.palace; pal.position.set(board.position.x, board.position.y - P.DAIS, board.position.z); };
@@ -779,7 +812,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=24'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    if (!tour && !online) try { worker = new Worker('../icereversi/worker.js?v=25'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.res || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(b, p, lv) {
       const seed = (Math.random() * 2 ** 31) | 0, left = G.left[p], o = { n: G.n, crack: G.x && G.x.crack ? Array.from(G.x.crack) : null, wind: G.wind || null, sp: spLeft(p), frz: G.x && G.x.frz ? Array.from(G.x.frz) : null };
       return new Promise(res => {
@@ -1574,7 +1607,8 @@
       stop() {
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
-        stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop(); SND.stopStart();
+        stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop(); SND.stopStart(); SND.bgmBind(false);
+        if (T3.boSet) T3.boSet(true); if (T3.fx) T3.fx(false);
         if (window.AtlasGameOpt && window.AtlasGameOpt[0] === flipOpt) window.AtlasGameOpt = null;
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointerdown', fDown, true); removeEventListener('pointerup', fUp, true); removeEventListener('pointercancel', fUp, true);
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
