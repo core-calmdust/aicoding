@@ -166,7 +166,7 @@
         const tr = E.aimTrace(st, p, sx, ang);
         dots(sx, y0, tr.gx, tr.gy, mt);
         ring(tr.gx, tr.gy, mt);
-        if (tr.man >= 0) { const m = st.pcs[tr.man]; AIM.arrow({ kind: 'hit', x: m.x + tr.ox * D.RD * 1.05, y: m.y + tr.oy * D.RD * 1.05, dx: tr.ox, dy: tr.oy, len: 9 - D.RD, p: .5, col: 0x3df59a, w: .26, speed: 1.6, shadow: false, head: false }); }   // (the struck man's way: the glowing band without its head, 2026-12-10 ユーザー「今のやつの大きい矢印がない版」)
+        if (tr.man >= 0) { const m = st.pcs[tr.man]; AIM.arrow({ kind: 'hit', x: m.x + tr.ox * D.RD * 1.05, y: m.y + tr.oy * D.RD * 1.05, dx: tr.ox, dy: tr.oy, len: 14 - D.RD, p: .5, col: 0x3df59a, w: .26, speed: 1.6, shadow: false, head: false }); }   // (the struck man's way: the glowing band without its head, 2026-12-10 ユーザー「今のやつの大きい矢印がない版」)
         if (drag && drag.kind === 'aim')   // the power arrow out of the disc: the glowing one (atlas/games/aimglow.js, as カーリングリバーシ)
           AIM.arrow({ x: sx + Math.cos(ang) * D.RD * 1.02, y: y0 + Math.sin(ang) * D.RD * 1.02, dx: Math.cos(ang), dy: Math.sin(ang), len: 2 + aimPow * 18, p: aimPow });
       }

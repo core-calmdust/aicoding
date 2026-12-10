@@ -238,7 +238,7 @@
       const b = st.b[mv.i], tr = E.aimTrace(st, mv.i, mv.ang), slide = mv.v * mv.v / (2 * D.DEC_B) + D.RB, k = Math.min(tr.k, slide);
       dots(b.x, b.y, b.x + Math.cos(mv.ang) * k, b.y + Math.sin(mv.ang) * k, matBtn, .42);
       if (tr.k <= slide) {
-        if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 14, matBall);
+        if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 21, matBall);
         else if (tr.what != null) { const o = st.b[tr.what]; if (o && E.team(tr.what) !== E.team(mv.i)) flat(o.x, o.y, D.RB + .9, MAT.no); }
       }
       // where your button comes to rest (2026-11-15 ユーザー：コマの飛び先は表示したほうがいい — worked out with the real knocks;

@@ -304,7 +304,7 @@
       const b = st.b[mv.i], tr = E.aimTrace(st, mv.i, mv.ang), slide = mv.v * mv.v / (2 * D.DEC_B) + D.RB, k = Math.min(tr.k, slide);
       dots(b.x, b.y, b.x + Math.cos(mv.ang) * k, b.y + Math.sin(mv.ang) * k, MAT.path, .42);
       if (tr.k > slide) return;
-      if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 14, MAT.ball, .6);
+      if (tr.what === 'ball') arrow(st.ball.x, st.ball.y, Math.atan2(st.ball.y - tr.gy, st.ball.x - tr.gx), 21, MAT.ball, .6);
       else if (tr.what != null && st.b[tr.what] && E.team(tr.what) !== E.team(mv.i)) { const o = st.b[tr.what]; ring(o.x, o.y, D.RB + .6, MAT.no, false, BMID); }
     }
     const beacon = new TH.Mesh(new TH.ConeGeometry(1.15 * K, 2.2 * K, 18), new TH.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: .95, toneMapped: false, depthTest: false, depthWrite: false }));
