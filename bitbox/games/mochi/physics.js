@@ -9,9 +9,10 @@ const T = { E: 0, SOLID: 1, PLAT: 2, LTOP: 3, LAD: 4, POLE: 5, CONVL: 6, CONVR: 
 const W = 40, H = 28;
 const K = {
   // ground: Pyon builds up speed and slides to a stop (inertia, こあ 2026-12-11); turning round skids harder
-  WALK: 1.45, WALK_STICKY: 0.6, ACC: 0.11, DEC: 0.085, SKID: 0.2, AIR_ACC: 0.11, AIR_DRAG: 0.025, AIR_RUN: 1.75, JUMP_KICK: 0.45,   // in the air Pyon carries more speed than she walks: a flatter, longer arc
-  JUMP: 3.7, JUMP_STICKY: 2.7, G_UP: 0.22, G_CUT: 0.62, G_DOWN: 0.38, MAXFALL: 4.2,
-  SPRING: 6.2, CLIMB: 1.0, POLE_HOP: 2.4,
+  WALK: 1.45, WALK_STICKY: 0.6, ACC: 0.11, DEC: 0.085, SKID: 0.2, AIR_ACC: 0.11, AIR_DRAG: 0.025, AIR_RUN: 1.5, JUMP_KICK: 0.3,   // a running jump carries a little more than walking speed
+  // a quick, tight arc (こあ 2026-12-11「もっとシビアなジャンプ」): same 31px height, ~26 frames in the air, ~5 tiles running
+  JUMP: 4.3, JUMP_STICKY: 3.15, G_UP: 0.3, G_CUT: 0.75, G_DOWN: 0.46, MAXFALL: 4.6,
+  SPRING: 7.2, CLIMB: 1.0, POLE_HOP: 2.8,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
 };
 
