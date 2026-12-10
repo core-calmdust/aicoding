@@ -226,7 +226,9 @@
     // reversi (atlas/models/reversi.js, 2026-11-15): 'atlas-reversi-look' — クラシック (the default) · 昭和のおもちゃ · 墨と和紙 · 月と夜空 · チョコレート · ピクセル
     reversi: { list: ['classic', 'toy', 'ink', 'moon', 'chocolate', 'pixel'], get: () => { const v = ls.get('atlas-reversi-look'); return BOARDS.reversi.list.includes(v) ? v : 'classic'; }, set: k => { ls.set('atlas-reversi-look', k); ls.set('atlas-reversi-view', '3d'); } },
     checkers: { list: ['marble', 'lacquer', 'deco', 'lapis', 'leather', 'boulle'], get: () => { const v = ls.get('atlas-checkers-look'); return BOARDS.checkers.list.includes(v) ? v : 'marble'; }, set: k => ls.set('atlas-checkers-look', k) },
-    konane: { list: ['papamu', 'quilt'], get: () => ls.get('atlas-konane-look') === 'quilt' ? 'quilt' : 'papamu', set: k => ls.set('atlas-konane-look', k) },
+    // konane (atlas/models/konane.js, 2026-12-11): six boards — the stone papamū (the default) and the quilt + the feather cloak and kou,
+    // the horizon (abstract), the wooden surfboard, the Hawaiian heirloom (gold and black enamel)
+    konane: { list: ['papamu', 'quilt', 'alii', 'horizon', 'surf', 'heirloom'], get: () => { const v = ls.get('atlas-konane-look'); return BOARDS.konane.list.includes(v) ? v : 'papamu'; }, set: k => ls.set('atlas-konane-look', k) },
     // fox and geese (atlas/models/foxgeese.js, remade 2026-11-19 from the 2D designs): 'atlas-foxgeese-look' — ひだまり牧場 (the default) · オーク材 ·
     // アブストラクト · 黒大理石と金 · 北欧の石盤 · デルフト焼き (the first 3D boards' keys are read as the nearest new one)
     // ダイヤモンドゲーム (atlas/models/diamond.js, 2026-11-30): 'atlas-diamond-look' — ウォールナットと真鍮 (the default) · 黒檀と白蝶貝 · 大理石と真鍮 · 黒曜石と金 · 漆と金蒔絵 · 革と金箔押し
@@ -488,6 +490,11 @@
     raden: { ja: '黒檀と螺鈿', en: 'Ebony & mother-of-pearl', zh: '乌木嵌螺钿', 'zh-TW': '烏木嵌螺鈿', ko: '흑단과 자개', es: 'Ébano y nácar', fr: 'Ébène et nacre', pt: 'Ébano e madrepérola', de: 'Ebenholz & Perlmutt', ru: 'Эбен и перламутр', tr: 'Abanoz ve sedef', id: 'Eboni & kerang mutiara', hi: 'आबनूस और सीप', ar: 'أبنوس وصدف' },
     lacquer: { ja: '朱漆と雷文', en: 'Vermilion lacquer', zh: '朱漆雷纹', 'zh-TW': '朱漆雷紋', ko: '주칠과 뇌문', es: 'Laca bermellón', fr: 'Laque vermillon', pt: 'Laca vermelhão', de: 'Zinnoberlack', ru: 'Киноварный лак', tr: 'Vermilyon lake', id: 'Pernis merah', hi: 'सिंदूरी लाख', ar: 'ورنيش قرمزي' },
     jade: { ja: '翡翠と金', en: 'Jade & gold', zh: '翡翠与金', 'zh-TW': '翡翠與金', ko: '비취와 금', es: 'Jade y oro', fr: 'Jade et or', pt: 'Jade e ouro', de: 'Jade & Gold', ru: 'Нефрит и золото', tr: 'Yeşim ve altın', id: 'Giok & emas', hi: 'जेड और सोना', ar: 'يشم وذهب' } },
+  konane: {   // (atlas/models/konane.js, 2026-12-11: the stone papamū and the quilt keep their first names)
+    alii: { ja: '王の羽毛とコウ材', en: 'Royal feathers & kou', zh: '王室羽饰与柯乌木', 'zh-TW': '王室羽飾與柯烏木', ko: '왕의 깃털과 코우 나무', es: 'Plumas reales y kou', fr: 'Plumes royales et kou', pt: 'Plumas reais e kou', de: 'Königsfedern & Kou-Holz', ru: 'Королевские перья и коу', tr: 'Kraliyet tüyleri ve kou', id: 'Bulu kerajaan & kayu kou', hi: 'शाही पंख और कोउ लकड़ी', ar: 'ريش ملكي وخشب الكو' },
+    horizon: { ja: '水平線', en: 'Horizon', zh: '海平线', 'zh-TW': '海平線', ko: '수평선', es: 'Horizonte', fr: 'Horizon', pt: 'Horizonte', de: 'Horizont', ru: 'Горизонт', tr: 'Ufuk', id: 'Cakrawala', hi: 'क्षितिज', ar: 'الأفق' },
+    surf: { ja: 'ウッドサーフボード', en: 'Wooden surfboard', zh: '木制冲浪板', 'zh-TW': '木製衝浪板', ko: '나무 서프보드', es: 'Tabla de surf de madera', fr: 'Planche de surf en bois', pt: 'Prancha de surfe de madeira', de: 'Holz-Surfbrett', ru: 'Деревянная доска для сёрфинга', tr: 'Ahşap sörf tahtası', id: 'Papan selancar kayu', hi: 'लकड़ी का सर्फ़बोर्ड', ar: 'لوح ركوب أمواج خشبي' },
+    heirloom: { ja: 'ハワイアン・ヘアルーム', en: 'Hawaiian heirloom', zh: '夏威夷传家首饰', 'zh-TW': '夏威夷傳家首飾', ko: '하와이안 에어룸', es: 'Joya heredada hawaiana', fr: 'Bijou de famille hawaïen', pt: 'Joia de família havaiana', de: 'Hawaiianisches Erbstück', ru: 'Гавайская фамильная драгоценность', tr: 'Hawaii aile mücevheri', id: 'Perhiasan pusaka Hawaii', hi: 'हवाई पुश्तैनी गहना', ar: 'مجوهرات هاواي الموروثة' } },
   tafl: {   // (atlas/models/tafl.js, 2026-12-10: the first oak board keeps its full game's name)
     oak: { ja: 'ヴァイキング', en: 'Viking', zh: '维京', 'zh-TW': '維京', ko: '바이킹', es: 'Vikingo', fr: 'Viking', pt: 'Viking', de: 'Wikinger', ru: 'Викинги', tr: 'Viking', id: 'Viking', hi: 'वाइकिंग', ar: 'فايكنغ' },
     royal: { ja: 'マカッサル黒檀と金', en: 'Macassar ebony & gold', zh: '望加锡乌木与金', 'zh-TW': '望加錫烏木與金', ko: '마카사르 흑단과 금', es: 'Ébano de Macasar y oro', fr: 'Ébène de Macassar et or', pt: 'Ébano de Macassar e ouro', de: 'Makassar-Ebenholz & Gold', ru: 'Макассарский эбен и золото', tr: 'Makassar abanozu ve altın', id: 'Eboni Makassar & emas', hi: 'मकस्सर आबनूस और सोना', ar: 'أبنوس مكاسر وذهب' },
@@ -831,6 +838,19 @@
       antler: { ja: 'トナカイの角と樺', en: 'Antler & birch', zh: '鹿角与桦木', 'zh-TW': '鹿角與樺木', ko: '순록뿔과 자작나무', es: 'Asta y abedul', fr: 'Bois de renne et bouleau', pt: 'Chifre e bétula', de: 'Geweih & Birke', ru: 'Рог и берёза', tr: 'Boynuz ve huş', id: 'Tanduk & birch', hi: 'सींग और भोजवृक्ष', ar: 'قرن وبتولا' },
       glass: { ja: 'ヴァイキングのガラス', en: 'Viking glass', zh: '维京玻璃', 'zh-TW': '維京玻璃', ko: '바이킹 유리', es: 'Vidrio vikingo', fr: 'Verre viking', pt: 'Vidro viking', de: 'Wikingerglas', ru: 'Стекло викингов', tr: 'Viking camı', id: 'Kaca Viking', hi: 'वाइकिंग काँच', ar: 'زجاج الفايكنغ' },
       amber: { ja: '琥珀と黒玉', en: 'Amber & jet', zh: '琥珀与煤玉', 'zh-TW': '琥珀與煤玉', ko: '호박과 흑옥', es: 'Ámbar y azabache', fr: 'Ambre et jais', pt: 'Âmbar e azeviche', de: 'Bernstein & Gagat', ru: 'Янтарь и гагат', tr: 'Kehribar ve siyah kehribar', id: 'Amber & jet', hi: 'अंबर और जेट', ar: 'كهرمان وكهرمان أسود' },
+    } };
+  // konane (atlas/models/konane.js SETS, 2026-12-11): 'atlas-konane-pc3'; never picked → the stones the board came with
+  PIECES.konane = { list: ['pebble', 'beach', 'kukui', 'ceramic', 'cowrie', 'pearl'],
+    get: () => { const v = ls.get('atlas-konane-pc3'); if (PIECES.konane.list.includes(v)) return v; return { papamu: 'beach', quilt: 'pebble', alii: 'kukui', horizon: 'ceramic', surf: 'cowrie', heirloom: 'pearl' }[BOARDS.konane.get()] || 'beach'; },
+    set: k => ls.set('atlas-konane-pc3', k),
+    thumb: k => new URL('img/pc3-konane-' + k + '.webp?v=1', ME).href,
+    names: {
+      pebble: { ja: '珊瑚と玄武岩の小石', en: 'Coral & basalt pebbles', zh: '珊瑚与玄武岩卵石', 'zh-TW': '珊瑚與玄武岩卵石', ko: '산호와 현무암 조약돌', es: 'Guijarros de coral y basalto', fr: 'Galets de corail et basalte', pt: 'Seixos de coral e basalto', de: 'Korallen- & Basaltkiesel', ru: 'Галька из коралла и базальта', tr: 'Mercan ve bazalt çakıl', id: 'Kerikil karang & basal', hi: 'मूँगा और बेसाल्ट कंकड़', ar: 'حصى المرجان والبازلت' },
+      beach: { ja: '浜の石', en: 'Beach stones', zh: '海滩石', 'zh-TW': '海灘石', ko: '바닷가 돌', es: 'Piedras de playa', fr: 'Pierres de plage', pt: 'Pedras de praia', de: 'Strandsteine', ru: 'Пляжные камни', tr: 'Sahil taşları', id: 'Batu pantai', hi: 'समुद्र-तट के पत्थर', ar: 'حجارة الشاطئ' },
+      kukui: { ja: 'ククイの実', en: 'Kukui nuts', zh: '石栗果', 'zh-TW': '石栗果', ko: '쿠쿠이 열매', es: 'Nueces de kukui', fr: 'Noix de kukui', pt: 'Nozes de kukui', de: 'Kukui-Nüsse', ru: 'Орехи кукуи', tr: 'Kukui cevizleri', id: 'Kemiri kukui', hi: 'कुकुई के बीज', ar: 'جوز الكوكوي' },
+      ceramic: { ja: '陶器と真鍮', en: 'Porcelain & brass', zh: '瓷与黄铜', 'zh-TW': '瓷與黃銅', ko: '자기와 황동', es: 'Porcelana y latón', fr: 'Porcelaine et laiton', pt: 'Porcelana e latão', de: 'Porzellan & Messing', ru: 'Фарфор и латунь', tr: 'Porselen ve pirinç', id: 'Porselen & kuningan', hi: 'चीनी मिट्टी और पीतल', ar: 'خزف ونحاس' },
+      cowrie: { ja: 'タカラガイ', en: 'Cowrie shells', zh: '宝贝贝壳', 'zh-TW': '寶螺貝殼', ko: '개오지 조개', es: 'Cauris', fr: 'Cauris', pt: 'Búzios', de: 'Kaurischnecken', ru: 'Ракушки каури', tr: 'Kauri kabukları', id: 'Kerang cowrie', hi: 'कौड़ियाँ', ar: 'أصداف الودع' },
+      pearl: { ja: '黒蝶真珠と白蝶真珠', en: 'Black & white pearls', zh: '黑珍珠与白珍珠', 'zh-TW': '黑珍珠與白珍珠', ko: '흑진주와 백진주', es: 'Perlas negras y blancas', fr: 'Perles noires et blanches', pt: 'Pérolas negras e brancas', de: 'Schwarze & weiße Perlen', ru: 'Чёрный и белый жемчуг', tr: 'Siyah ve beyaz inciler', id: 'Mutiara hitam & putih', hi: 'काले और सफ़ेद मोती', ar: 'لآلئ سوداء وبيضاء' },
     } };
   X.PIECES = PIECES;
   X.pieceName = (id, k, lang) => { const o = PIECES[id] && PIECES[id].names[k]; return o ? o[lang] || o.en : k; };
