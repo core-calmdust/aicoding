@@ -111,6 +111,8 @@
     const U = table.userData, Y = U.top;
     const tall = innerHeight > innerWidth * 1.15;
     if (T3.fit) T3.fit(tall ? { w: U.W - 1.8, d: U.H + 3.2, y: Y + .3, pitch: 1.0 } : { w: U.W + .2, d: U.H + 2.2, y: Y + .3, pitch: 1.0 });
+    const RS = ctx.mode !== 'rated' && ctx.resume && ctx.resume.G && Array.isArray(ctx.resume.G.dice) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the game at your turn (the dice as rolled) or between rounds
+    let svG = null;   // what a save keeps: { G, between }
     let stopped = false, G = null, busy = true, over = false, toastEl = null, toastT = 0, bar = null, nextBtn = null, cnt = null, raf = 0;
     const W = k => { const I = I18 || {}; const x = (I[ctx.lang] && I[ctx.lang][k]) || (I.en && I.en[k]) || ''; return x; };
     const names = () => [W('you') || t('p.you'), ...[1, 2, 3, 4, 5].map(i => W('bot.' + i) || 'AI ' + i)];
@@ -233,6 +235,13 @@
       if (G.round.pal >= 0) toast(fill(W('pal.round') || '', { n: names()[G.round.pal] }));
       busy = false; turn();
     }
+    async function resumeRound() {   // 続きから: the round as saved — the dice in their cups, yours shown, your turn
+      busy = true; showBar(false); clearBubbles();
+      for (let i = 0; i < NP; i++) placeDice(i, G.hands[i], false);
+      plates(); hud('');
+      await sleep(400); if (stopped) return; await lift(0, true, 420); placeDice(0, G.hands[0], true);
+      busy = false; turn();
+    }
     function turn() {
       if (stopped || over) return;
       plates(); const p = G.round.turn;
@@ -241,6 +250,7 @@
         if (prev) { selF = prev.f; selQ = LD.minQ(cx, selF); if (selQ > LD.total(G)) { selF = 0; } } else { selF = G.hands[0].find(f => f !== 1) || 2; selQ = Math.max(1, Math.min(LD.supportOf(G.hands[0], selF, LD.wildOn(G)), LD.total(G))); }
         if (!selF) selF = 2;
         paintBar(); showBar(true);
+        if (ctx.mode !== 'rated') svG = { G: JSON.parse(JSON.stringify(G)), between: false };   // (途中セーブ: your turn — the dice as rolled)
         hud(prev ? fill(W('ab.raise') || '{b}', { b: bidTxt(prev.q, prev.f) }) : (W('ab.open') || ''));
         if (ctx.onTurn) ctx.onTurn(0, { human: true });
         return;
@@ -285,6 +295,7 @@
       if (res.gainer >= 0) { const s = seats[res.gainer], d = L3.die(1 + Math.floor(Math.random() * 6)); d.position.set(s.x, Y + 2, s.z + .2); table.add(d); s.dice.push(d); SND.gain(); await anim(420, q => { d.position.y = Y + L3.D / 2 + (1 - q) * (1 - q) * 1.6; }); }
       plates();
       if (G.over) return end();
+      if (ctx.mode !== 'rated') svG = { G: JSON.parse(JSON.stringify(G)), between: true };   // (途中セーブ: between rounds)
       await sleep(600);
       nextBtn = document.createElement('button'); nextBtn.type = 'button'; nextBtn.className = 'ldnext'; nextBtn.textContent = X.next + ' ▶'; document.body.appendChild(nextBtn);
       const go = () => { if (cnt) { cnt.remove(); cnt = null; } round(); };
@@ -308,7 +319,7 @@
     const onPcs = e => { if (!stopped && G && e.detail && e.detail.id === 'liarsdice') { seats.forEach((s, i) => { const h = G.phase === 'bid' ? G.hands[i] : s.dice.map(d => d.userData.face); placeDice(i, h, i === 0 && s.lifted); }); paintBar(); } };
     addEventListener('atlas-pieces', onPcs);
     hud('');
-    loadEngine().then(() => { if (stopped) return; G = LD.newGame({ players: NP, rules: LD.PRESETS.perudo, starter: Math.floor(Math.random() * NP) }); buildBar(); plates(); round(); }).catch(() => hud('⚠'));
+    loadEngine().then(() => { if (stopped) return; if (RS) { G = JSON.parse(JSON.stringify(RS.G)); buildBar(); plates(); if (RS.between) { round(); return; } resumeRound(); return; } G = LD.newGame({ players: NP, rules: LD.PRESETS.perudo, starter: Math.floor(Math.random() * NP) }); buildBar(); plates(); round(); }).catch(() => hud('⚠'));
 
     const dbg = {
       state: () => G && { phase: G.phase, turn: G.round && G.round.turn, dice: G.dice.slice(), over, busy, my: myTurn(), last: LD.last(G), total: LD.total(G) },
@@ -324,6 +335,8 @@
       hint() { if (!myTurn()) return Promise.resolve(false); try { const c = LDAI.coach(G, 0), a = c.opts[0].a; if (a.t === 'bid') { selQ = a.q; selF = a.f; paintBar(); toast((W('hint.say') || '') + ' ' + bidTxt(a.q, a.f)); } else toast((W('hint.say') || '') + ' ' + (a.t === 'dudo' ? W('act.dudo') : W('act.calza'))); } catch (e) { return Promise.resolve(false); } return Promise.resolve(true); },
       canDraw: () => false,
       canResign: () => !!G && !over,
+      canSave: () => !!G && !over && !!svG,
+      snap: () => !G || over || !svG || ctx.mode === 'rated' ? null : JSON.parse(JSON.stringify(svG)),
       resign() { if (!G || over) return; over = true; busy = false; showBar(false); if (ctx.onTurn) ctx.onTurn(-1); hud(t('act.resigned')); later(() => ctx.onEnd({ win: false, draw: false, level: ctx.level, score: t('act.resigned') }), 300); },
       timeout() { api.resign(); },
       stop() {

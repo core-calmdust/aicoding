@@ -80,7 +80,7 @@
   // a part whose files load on demand (atlas/lazy.js group): the table's api is a stand-in until they have run
   function deferred(group, run) {
     let inner = null, gone = false;
-    const base = { human: 0, noUndo: true, noHint: true, canUndo: () => false, canHint: () => false, canResign: () => false, hint: () => Promise.resolve(false), undo() {}, resign() {}, timeout() {}, stop() { gone = true; if (inner && inner.stop) inner.stop(); } };
+    const base = { human: 0, noUndo: true, noHint: true, canUndo: () => false, canHint: () => false, canResign: () => false, snap: () => inner && inner.snap ? inner.snap() : null, canSave: () => !!(inner && inner.canSave && inner.canSave()), hint: () => Promise.resolve(false), undo() {}, resign() {}, timeout() {}, stop() { gone = true; if (inner && inner.stop) inner.stop(); } };
     (window.AtlasLazy ? AtlasLazy.need(group) : Promise.resolve()).then(() => { if (!gone) inner = run(); });
     return new Proxy(base, { get: (t, k) => (k === 'stop' ? t.stop : inner && k in inner ? inner[k] : t[k]) });
   }
@@ -116,6 +116,8 @@
     const teamName = k => paired ? (k === 0 ? t('teamYou') : t('teamOpp')) : nameOf(k);
 
     let M = null, G = null, stopped = false, busy = false, over = false, tok = 0, sel = -1, ghosts = [], hintId = -1, lastSnap = null, msg = '';
+    const RS = mode === 'ai' && !PZ && !OL && ctx.resume && ctx.resume.M && ctx.resume.M.G ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the match at your turn
+    let svM = null;   // the match as it stood when your turn came (what a save keeps)
     const timers = [];
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const sleep = ms => new Promise(r => later(r, ms));
@@ -310,6 +312,7 @@
       if (G.turn === 0) {
         if (L[0].t === 'pass') { busy = true; SND.knock(); bubble(0, t('st.pass')); later(() => commit(L[0]), 700); return; }
         if (L[0].t === 'draw') { say(t('st.draw')); showMarks(); hud(); return; }
+        if (mode === 'ai' && !PZ) svM = D.cloneMatch(M);   // (途中セーブ: your turn — the match as it stands)
         SND.turn(); showMarks(); if (!msg || G.log.length) say(''); hud(); return;
       }
       // a computer player
@@ -388,6 +391,7 @@
     }
     function showSum(res) {
       hideSum();
+      if (mode === 'ai' && !PZ && !M.over) svM = D.cloneMatch(M);   // (途中セーブ: between hands — 続きから shows this summary again)
       const k = M.score.length, rows = [];
       for (let i = 0; i < k; i++) rows.push(`<tr class="${i === 0 ? 'me' : ''}${res.win === i ? ' win' : ''}"><td>${esc(teamName(i))}</td><td>${res.teamPips ? res.teamPips[i] : '-'}</td><td class="gain">${G.pts[i] ? '+' + G.pts[i] : '0'}</td><td><b>${M.score[i]}</b></td></tr>`);
       const why = res.win >= 0 ? t('st.handWin', { p: teamName(res.win), n: res.pts }) : t('st.handTie');
@@ -479,7 +483,8 @@
 
     /* ---------- start ---------- */
     newMatch();
-    if (OL) olBoot(); else deal();
+    if (RS) { M = D.cloneMatch(RS.M); G = M.G; myOrder = handOrder(0); placeAll(false); later(next, 500); }   // (続きから: the saved match, your turn)
+    else if (OL) olBoot(); else deal();
 
     const api = {
       human: 0,
@@ -492,6 +497,8 @@
         const g0 = G, h0 = G.log.length; return (PZ ? Promise.resolve(PZ.hint(D, AI, G)) : AI.rankAsync ? AI.rankAsync(G, { n: 60, budget: 900 }) : Promise.resolve(AI.rank(G, { n: 60, budget: 900 }))).then(R => { if (G !== g0 || G.log.length !== h0) return false; const b = R[0] && R[0].m; if (b) { hintId = b.id; sel = b.id; showMarks(); toast(t('hint.best')); } return true; });
       },
       canResign: () => !stopped && !over && !PZ && (!!G || !!OL),
+      canSave: () => !stopped && !over && !!svM,   // 途中セーブ: the match at your last turn
+      snap: () => stopped || over || !svM || mode !== 'ai' || PZ ? null : JSON.parse(JSON.stringify({ M: svM })),
       resign() { finishMatch(true); },
       timeout() { if (!OL) finishMatch(true); },
       stop() {

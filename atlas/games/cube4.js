@@ -470,7 +470,9 @@
     const human = pvp ? 0 : ctx.side === 2 ? 2 : 1;   // the human's colour (1 = first)
     const board = H.board({ n: R.n, grav: R.grav }), U = () => board.userData;
     T3.show('cube4', board);
-    const pos = new E.Pos(z), W = worker();
+    const RS = mode !== 'rated' && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the moves so far
+    let pos = new E.Pos(z); if (RS) { try { pos = E.Pos.from(z, RS.moves); } catch (e) { pos = new E.Pos(z); } }
+    const W = worker();
     let over = false, busy = false, stopped = false, hintC = -1;
     const timers = [], later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const showTh = () => mode !== 'rated' && ls.get('atlas-cube4-th') !== '0';
@@ -539,6 +541,7 @@
     hud('');
     const onKey = e => { if (stopped) return; if (e.key === 'v' || e.key === 'V') kit.setView(kit.view() === 'tower' ? 'flat' : 'tower'); };
     addEventListener('keydown', onKey);
+    if (RS && pos.ply) { pos.mv.forEach(c => U().put(c, pos.b[c])); kit.addMark(pos.mv[pos.mv.length - 1], 'last', '#ffffff', .44, false); paintThreats(kit, pos, showTh()); prevTh[1] = pos.threats(1, false).length; prevTh[2] = pos.threats(2, false).length; }   // (続きから: the saved pieces)
     later(next, 450);
     const dbg = { pos: () => pos, kit, over: () => over, busy: () => busy, human, play: c => humanMove(c), scr: c => kit.scr(c) };
     AD._dbg = dbg;
@@ -553,6 +556,8 @@
       hint, canHint: () => myTurn() && mode !== 'rated',
       canResign: () => !over,
       resign() { if (!over) end('resign', pvp ? pos.side() : human); },
+      canSave: () => !over && !busy && pos.ply > 0,   // 途中セーブ: the moves so far
+      snap: () => over || mode === 'rated' || !pos.ply ? null : { moves: pos.mv.slice(), ply: pos.ply },
       timeout(s) { if (!over) end('time', pvp ? s + 1 : s === 0 ? human : 3 - human); },
       inset: () => innerWidth <= 600 ? 12 : 18,
       stop() { stopped = true; timers.forEach(clearTimeout); W.kill(); kit.stop(); removeEventListener('keydown', onKey); if (AD._dbg === dbg) delete AD._dbg; },

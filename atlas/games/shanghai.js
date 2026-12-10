@@ -396,10 +396,13 @@ html.sh-land .shask>div{transform:rotate(90deg);width:min(64vh,420px)}
       for (let k = 0; k < tries; k++) { const d2 = K.deal(P, 0), a = K.moves(d2.G, new Array(n).fill(1), d2.face).length, b = K.moves(dl.G, new Array(n).fill(1), dl.face).length; if (easy ? a > b : a < b) dl = d2; }
     }
     const G = dl.G;
-    let face = dl.face.slice(), alive = new Array(n).fill(1), plan = dl.order.map(p => p.slice());
-    const gold = new Set(MS && MS.type === 'gold' ? K.goldTiles(dl, MS.gold) : []);
+    // 途中セーブ (atlas/app.js): free play only (not a stage / 本日の上海) — the faces, the tiles left, the record, the clock
+    const RS = !ST && !DY && ctx.resume && Array.isArray(ctx.resume.face) && ctx.resume.face.length === n && Array.isArray(ctx.resume.alive) && ctx.resume.alive.length === n ? ctx.resume : null;
+    let face = RS ? RS.face.slice() : dl.face.slice(), alive = RS ? RS.alive.map(v => v ? 1 : 0) : new Array(n).fill(1), plan = RS ? null : dl.order.map(p => p.slice());
+    const gold = new Set(RS ? (RS.gold || []) : MS && MS.type === 'gold' ? K.goldTiles(dl, MS.gold) : []);
     let sel = -1, busy = true, over = false, stopped = false, ply = 0, hist = [], hints = 0, shufs = 0, got = 0, goldGot = 0, hintPair = null;
     let t0 = 0, tEnd = 0, pen = 0, clockT = 0, toastEl = null, toastT = 0, askEl = null;
+    if (RS) { hist = Array.isArray(RS.hist) ? RS.hist : []; hints = +RS.hints || 0; shufs = +RS.shufs || 0; got = +RS.got || 0; goldGot = +RS.goldGot || 0; pen = +RS.pen || 0; ply = hist.length; }
     const timers = [], later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
     const anim = (dur, f, done) => { const a0 = performance.now(); (function s(now) { if (stopped) return; const k = Math.min(1, Math.max(0, (now - a0) / dur)); f(k); kick(120); if (k < 1) requestAnimationFrame(s); else if (done) done(); })(a0); };
@@ -577,13 +580,13 @@ html.sh-land .shask>div{transform:rotate(90deg);width:min(64vh,420px)}
       paintAll();
       (function step(now) {
         if (stopped) return; const tt = now - T0;
-        order.forEach(i => { const q = Math.min(1, Math.max(0, (tt - st8[i].k0) / dur)); const e = 1 - Math.pow(1 - q, 3); st8[i].dy = (1 - e) * 2.4; st8[i].s = q > 0 ? 1 : .001; place(i); });
+        order.forEach(i => { const q = Math.min(1, Math.max(0, (tt - st8[i].k0) / dur)); const e = 1 - Math.pow(1 - q, 3); st8[i].dy = (1 - e) * 2.4; st8[i].s = q > 0 && alive[i] ? 1 : .001; place(i); });
         im.instanceMatrix.needsUpdate = true; kick(120);
-        if (tt < total) requestAnimationFrame(step); else { order.forEach(i => { st8[i].dy = 0; st8[i].s = 1; }); paintAll(); begin(); }
+        if (tt < total) requestAnimationFrame(step); else { order.forEach(i => { st8[i].dy = 0; st8[i].s = alive[i] ? 1 : .001; }); paintAll(); begin(); }
       })(T0);
       let tick = 0; const iv = setInterval(() => { if (stopped || ++tick > 10) { clearInterval(iv); return; } SFX.tap(); }, 70);
     }
-    function begin() { busy = false; t0 = performance.now(); hud(); clock(); turn(); checkStuck(); }
+    function begin() { busy = false; t0 = performance.now() - (RS ? Math.max(0, +RS.el || 0) * 1000 : 0); hud(); clock(); turn(); checkStuck(); }   // (続きから: the clock goes on from the saved time)
 
     /* ---------- input ---------- */
     function tileAt(e) {
@@ -741,6 +744,8 @@ html.sh-land .shask>div{transform:rotate(90deg);width:min(64vh,420px)}
         return Promise.resolve(true);
       },
       canDraw: () => false, canResign: () => false, resign() {}, timeout() {},
+      canSave: () => !busy && !over && !ST && !DY && !!hist.length,   // 途中セーブ (free play): the tiles as they are and the clock
+      snap: () => over || ST || DY || !t0 || !hist.length ? null : JSON.parse(JSON.stringify({ face, alive, gold: [...gold], hist, hints, shufs, got, goldGot, pen, el: Math.max(0, elapsed() - pen) })),
       view: { icon: '<svg viewBox="0 0 24 24"><rect x="5" y="13.5" width="14" height="7.5" rx="1.6"/><path d="M12 3v7"/><path d="M8.6 6.8 12 10.2l3.4-3.4"/></svg>', label: () => tx('b.top'), on: () => topOn,
         toggle() { topOn = !topOn; try { localStorage.setItem('atlas-shanghai-top', topOn ? '1' : '0'); } catch (e) {} frame(); } },
       stop() {
@@ -1099,6 +1104,7 @@ html.sh-land .shask>div{transform:rotate(90deg);width:min(64vh,420px)}
       return null;
     },
     sizeName: (z, lang) => { const k = C() && C().FREE[z - 1], lv = Math.min(5, Math.ceil(z / 2)); return k ? TX('lay.' + k, lang) + ' · ' + '★'.repeat(lv) + '☆'.repeat(5 - lv) + ' · ' + TX('tiles', lang, { n: C().LAYOUTS[k].length }) : String(z); },   // (the board's name · how hard (FREE is in order of difficulty, two a step) · its tiles)
+    saveInfo: (d, lang) => { const k = C() && C().FREE[(d.size || 1) - 1], left = d.snap && Array.isArray(d.snap.alive) ? d.snap.alive.filter(Boolean).length : 0; return (k ? TX('lay.' + k, lang) : '') + (left ? ' · ' + TX('tiles', lang, { n: left }) : ''); },   // (続きから: the board · the tiles left)
     stages: true, modeName: (m, lang) => TX(m === 'stage' ? 'm.stage' : 'm.free', lang),
     stagePanel, stageBind, freeBind, stageMap, pending: null, last: null, nextStage: () => { const c = lastCourse(); return { c, s: nextStage(cprog(c), cN(c)) }; },
     pickSheet: (sid, sel, lang) => sid === 'bvSize' ? boardList(sel, lang) : false,
