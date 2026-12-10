@@ -631,6 +631,11 @@
   - 作り方：`node tools/three-slim.js`（three@0.187.0 と esbuild を一時フォルダに入れ、リポジトリの .js/.html に出てくる three の書き出し名だけを入れてビルド。comet-plus・wyrm は自前の CDN 版なので数えない）。
   - **新しいゲームで three の新しいクラス・定数を使ったら**、`node tools/three-slim.js` でビルドを作り直し、読み込み側の `three-r187-slim.min.js?v=N` をすべて上げる（PR の自動チェック `node tools/three-slim.js --check` が、ビルドにない名前・全部入りを読むページを見つけて落ちる）。`THREE[name]` のような名前の組み立てはしない（数えられない）。
   - 新しいページは `../atlas/vendor/three-r187-slim.min.js?v=1` ＋ `three-compat.js?v=15` を読む。ポータルは `?three=full` で全部入りを読む（足りない名前を疑うときの比較用）。
+- GPU圧縮テクスチャ（KTX2 / Basis Universal、2026-12-11 ユーザー「GPU圧縮」。試験導入：タフル盤と部屋）：`Table3D.ktx2(url)` → Promise<CompressedTexture|null>（最初の1回だけ `atlas/vendor/ktx2.js`（tools/ktx2-bundle.js で three@0.187 の KTX2Loader を IIFE に）と変換器 `atlas/vendor/basis/` を読む。`?noktx` で無効）。GPUメモリは RGBA の約1/4〜1/8、ページ上での絵の展開・ミップマップ作りがなくなる。
+  - 形式は ETC1S（色・法線・粗さとも。q255・ミップマップ込み・上下反転で保存）。UASTC は法線で約4倍重く見た目の差がなかった。
+  - 焼いた絵（img/tex/b）を圧縮するのは `node atlas/tools/tex-ktx2.js <key>…` → `atlas/img/tex/x/<key>.ktx2`、table3d.js の `KTX_TEX` に key → 版。他の絵の材料に描き込まれる鍵（tbl2-sbw など）には使わない。
+  - タフル盤はルールごとに組み上げてから焼く（`tafl/tools/bake_tafl_ktx2.js`、models/tafl.js の `KTX`）。
+  - ユーザー方針：圧縮で軽くなるなら、解像度は下げすぎない（全ゲーム）。スマホも同じ 2048 の KTX2 を読む。
 - 局面編集の駒メニュー：ボタンを大きめに、メニューは常に駒の上に（盤の最上段だけ下）。
 - スマホの不具合修正（2026-11-13）：新しい対局の箱の高さ固定・前面化・クレジット位置は PC（.ngt-pc）だけに（スマホで箱が巨大になりボタンに重なっていた）。上部ツール行のボタンは角丸の四角（円にならない）。3D卓でのプラリネのアイコンはスマホも右下。ポータルでゲーム中は全体を文字選択不可（Chrome のダブルタップで拡大鏡が出ないように）。
 - 3D卓の将棋（スマホ縦）：持ち駒の列は盤のモデルの実際の奥行き（縁を含む）の外に置く（盤の下に隠れて見えなかった）。
