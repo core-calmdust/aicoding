@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execFile
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(ROOT, 'tafl/img/k');
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
 if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }
-const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['royal', 'mono', 'sami', 'oseberg', 'amber'];
+const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['royal', 'mono', 'sami', 'oseberg', 'teak'];
 const G = fs.readFileSync(path.join(ROOT, 'atlas/games/tafl.js'), 'utf8'), HOME = JSON.parse(/const HOME = (\{[^}]*\})/.exec(G)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
 const homeOf = v => [...HOME[v]].map((c, i) => c === 'a' ? i : -1).filter(i => i >= 0);
 const ALL = { '11': { n: 11 }, '11etawlbwrdd': { n: 11, edge: true, home: homeOf('tawlbwrdd'), key: 'tawlbwrdd' }, '9e': { n: 9, edge: true, key: 'tablut' }, '7': { n: 7 }, '7ardri': { n: 7, home: homeOf('ardri'), key: 'ardri' } };

@@ -202,11 +202,12 @@
     // (2026-12-10: six boards — + pietra dura · slate & brass · Boulle marquetry · guilloché enamel; the pieces apart: PIECES.agon;
     //  the first 'malachite' board was replaced by 'boulle' the same day: a saved 'malachite' reads as 'boulle'; Tunbridge ware → slate the same day)
     // tafl (atlas/models/tafl.js, 2026-12-10): six boards — the first oak board (the default) + a collector's ebony and gold, abstract,
-    // the Sámi reindeer hide, the Oseberg carving, Baltic amber; 'atlas-tafl-board3' (the full game's 3D / 2D choice: 'atlas-tafl-look')
+    // the Sámi reindeer hide, the Oseberg carving, Danish teak and sterling (2026-12-11, in place of Baltic amber: a saved 'amber' reads
+    // as 'teak'); 'atlas-tafl-board3' (the full game's 3D / 2D choice: 'atlas-tafl-look')
     // fanorona (atlas/models/fanorona.js, 2026-12-11): six boards — the carved acacia (the default) + the royal hill's granite, a
     // composition of triangles, Malagasy lamba silk, rosewood and gold, labradorite and silver; 'atlas-fanorona-board3'
     fanorona: { list: ['acacia', 'stone', 'compo', 'lamba', 'palis', 'labra'], get: () => { const v = ls.get('atlas-fanorona-board3'); return BOARDS.fanorona.list.includes(v) ? v : 'acacia'; }, set: k => ls.set('atlas-fanorona-board3', k) },
-    tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'amber'], get: () => { const v = ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
+    tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'teak'], get: () => { const v = ls.get('atlas-tafl-board3') === 'amber' ? 'teak' : ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
     // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, an ultramarine monochrome in gold leaf (shagreen, then a rhythm disc, until 2026-12-11); 'atlas-alquerque-board3'
     alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm') v = 'ultra'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
@@ -521,7 +522,7 @@
     mono: { ja: '四つの石', en: 'Four stones', zh: '四色石', 'zh-TW': '四色石', ko: '네 가지 돌', es: 'Cuatro piedras', fr: 'Quatre pierres', pt: 'Quatro pedras', de: 'Vier Steine', ru: 'Четыре камня', tr: 'Dört taş', id: 'Empat batu', hi: 'चार पत्थर', ar: 'أربعة أحجار' },
     sami: { ja: 'トナカイ革と錫糸', en: 'Reindeer hide & pewter', zh: '驯鹿皮与锡线', 'zh-TW': '馴鹿皮與錫線', ko: '순록 가죽과 주석실', es: 'Piel de reno y peltre', fr: 'Peau de renne et étain', pt: 'Pele de rena e estanho', de: 'Rentierleder & Zinndraht', ru: 'Оленья кожа и олово', tr: 'Ren geyiği derisi ve kalay', id: 'Kulit rusa kutub & timah', hi: 'रेनडियर चमड़ा और टिन', ar: 'جلد الرنة والقصدير' },
     oseberg: { ja: 'オーセベリの彫刻', en: 'Oseberg carving', zh: '奥塞贝格木雕', 'zh-TW': '奧塞貝格木雕', ko: '오세베르그 조각', es: 'Talla de Oseberg', fr: 'Sculpture d’Oseberg', pt: 'Entalhe de Oseberg', de: 'Oseberg-Schnitzerei', ru: 'Резьба Осеберга', tr: 'Oseberg oyması', id: 'Ukiran Oseberg', hi: 'ओसेबर्ग नक्काशी', ar: 'نحت أوسبرغ' },
-    amber: { ja: '琥珀と銀', en: 'Amber & silver', zh: '琥珀与银', 'zh-TW': '琥珀與銀', ko: '호박과 은', es: 'Ámbar y plata', fr: 'Ambre et argent', pt: 'Âmbar e prata', de: 'Bernstein & Silber', ru: 'Янтарь и серебро', tr: 'Kehribar ve gümüş', id: 'Amber & perak', hi: 'अंबर और चाँदी', ar: 'كهرمان وفضة' } },
+    teak: { ja: 'チークと純銀', en: 'Teak & sterling', zh: '柚木与纯银', 'zh-TW': '柚木與純銀', ko: '티크와 순은', es: 'Teca y plata de ley', fr: 'Teck et argent massif', pt: 'Teca e prata de lei', de: 'Teak & Sterlingsilber', ru: 'Тик и стерлинговое серебро', tr: 'Tik ve gümüş', id: 'Jati & perak murni', hi: 'सागौन और स्टर्लिंग चाँदी', ar: 'خشب الساج والفضة الإسترلينية' } },
   agon: {
     victorian: { ja: 'ヴィクトリア盤', en: 'Victorian board', zh: '维多利亚盘', 'zh-TW': '維多利亞棋盤', ko: '빅토리아 판', es: 'Tablero victoriano', fr: 'Plateau victorien', pt: 'Tabuleiro vitoriano', de: 'Viktorianisches Brett', ru: 'Викторианская доска', tr: 'Viktorya tahtası', id: 'Papan Victoria', hi: 'विक्टोरियन बोर्ड', ar: 'رقعة فيكتورية' },
     folk: { ja: '民藝盤', en: 'Folk-art board', zh: '民间彩绘盘', 'zh-TW': '民藝棋盤', ko: '민예 판', es: 'Tablero folk', fr: 'Plateau folk', pt: 'Tabuleiro folk', de: 'Volkskunst-Brett', ru: 'Народная доска', tr: 'Halk sanatı tahtası', id: 'Papan seni rakyat', hi: 'लोक-कला बोर्ड', ar: 'رقعة شعبية' },
@@ -847,8 +848,8 @@
       enamel: { ja: '七宝と真珠', en: 'Enamel & pearls', zh: '珐琅与珍珠', 'zh-TW': '琺瑯與珍珠', ko: '칠보와 진주', es: 'Esmalte y perlas', fr: 'Émail et perles', pt: 'Esmalte e pérolas', de: 'Emaille & Perlen', ru: 'Эмаль и жемчуг', tr: 'Mine ve inci', id: 'Enamel & mutiara', hi: 'मीनाकारी और मोती', ar: 'مينا ولآلئ' },
     } };
   // tafl (atlas/models/tafl.js SETS, 2026-12-10): 'atlas-tafl-pc3'; never picked → the set the board came with
-  PIECES.tafl = { list: ['carved', 'royal', 'mono', 'antler', 'glass', 'amber'],
-    get: () => { const v = ls.get('atlas-tafl-pc3'); if (PIECES.tafl.list.includes(v)) return v; return { royal: 'royal', mono: 'mono', sami: 'antler', oseberg: 'glass', amber: 'amber' }[BOARDS.tafl.get()] || 'carved'; },
+  PIECES.tafl = { list: ['carved', 'royal', 'mono', 'antler', 'glass', 'silver'],   // (2026-12-11: 'silver' in place of 'amber'; a saved 'amber' reads as 'silver')
+    get: () => { const v = ls.get('atlas-tafl-pc3') === 'amber' ? 'silver' : ls.get('atlas-tafl-pc3'); if (PIECES.tafl.list.includes(v)) return v; return { royal: 'royal', mono: 'mono', sami: 'antler', oseberg: 'glass', teak: 'silver' }[BOARDS.tafl.get()] || 'carved'; },
     set: k => ls.set('atlas-tafl-pc3', k),
     thumb: k => new URL('img/pc3-tafl-' + k + '.webp?v=1', ME).href,
     names: {
@@ -857,7 +858,7 @@
       mono: { ja: '白と黒', en: 'Black & white', zh: '黑与白', 'zh-TW': '黑與白', ko: '흑과 백', es: 'Blanco y negro', fr: 'Noir et blanc', pt: 'Preto e branco', de: 'Schwarz & Weiß', ru: 'Чёрное и белое', tr: 'Siyah ve beyaz', id: 'Hitam & putih', hi: 'काला और सफ़ेद', ar: 'أبيض وأسود' },
       antler: { ja: 'トナカイの角と樺', en: 'Antler & birch', zh: '鹿角与桦木', 'zh-TW': '鹿角與樺木', ko: '순록뿔과 자작나무', es: 'Asta y abedul', fr: 'Bois de renne et bouleau', pt: 'Chifre e bétula', de: 'Geweih & Birke', ru: 'Рог и берёза', tr: 'Boynuz ve huş', id: 'Tanduk & birch', hi: 'सींग और भोजवृक्ष', ar: 'قرن وبتولا' },
       glass: { ja: 'ヴァイキングのガラス', en: 'Viking glass', zh: '维京玻璃', 'zh-TW': '維京玻璃', ko: '바이킹 유리', es: 'Vidrio vikingo', fr: 'Verre viking', pt: 'Vidro viking', de: 'Wikingerglas', ru: 'Стекло викингов', tr: 'Viking camı', id: 'Kaca Viking', hi: 'वाइकिंग काँच', ar: 'زجاج الفايكنغ' },
-      amber: { ja: '琥珀と黒玉', en: 'Amber & jet', zh: '琥珀与煤玉', 'zh-TW': '琥珀與煤玉', ko: '호박과 흑옥', es: 'Ámbar y azabache', fr: 'Ambre et jais', pt: 'Âmbar e azeviche', de: 'Bernstein & Gagat', ru: 'Янтарь и гагат', tr: 'Kehribar ve siyah kehribar', id: 'Amber & jet', hi: 'अंबर और जेट', ar: 'كهرمان وكهرمان أسود' },
+      silver: { ja: '燻しオークと銀', en: 'Fumed oak & silver', zh: '烟熏橡木与银', 'zh-TW': '燻橡木與銀', ko: '훈증 오크와 은', es: 'Roble ahumado y plata', fr: 'Chêne fumé et argent', pt: 'Carvalho fumado e prata', de: 'Räuchereiche & Silber', ru: 'Морёный дуб и серебро', tr: 'Füme meşe ve gümüş', id: 'Ek asap & perak', hi: 'धूमित ओक और चाँदी', ar: 'بلوط مدخّن وفضة' },
     } };
   // konane (atlas/models/konane.js SETS, 2026-12-11): 'atlas-konane-pc3'; never picked → the stones the board came with
   PIECES.konane = { list: ['pebble', 'beach', 'kukui', 'ceramic', 'cowrie', 'pearl'],

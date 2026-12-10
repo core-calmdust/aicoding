@@ -36,6 +36,8 @@ const TIER = ['#c98d4f', '#9fa9b8', '#e2b235', '#9a6ff0'];
 const MOTIF = {
   hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
   hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
+  // ほしぬいキルト: stitched patches, a seam and stars
+  quilt: '<g fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round"><path d="M12 4V108"/><path d="M38 4V108"/><path d="M64 4V108"/><path d="M90 4V108"/><path d="M116 4V108"/><path d="M142 4V108"/><path d="M168 4V108"/><path d="M12 4H168"/><path d="M12 30H168"/><path d="M12 56H168"/><path d="M12 82H168"/><path d="M12 108H168"/></g><g fill="none" stroke="#000" stroke-width="5"><path d="M12 30H64V82H116V56H168"/></g><g fill="#000"><path d="M25.0 8.0 27.4 13.7 33.6 14.2 28.9 18.3 30.3 24.3 25.0 21.1 19.7 24.3 21.1 18.3 16.4 14.2 22.6 13.7Z"/><path d="M77.0 34.0 79.4 39.7 85.6 40.2 80.9 44.3 82.3 50.3 77.0 47.0 71.7 50.3 73.1 44.3 68.4 40.2 74.6 39.7Z"/><path d="M155.0 8.0 157.4 13.7 163.6 14.2 158.9 18.3 160.3 24.3 155.0 21.1 149.7 24.3 151.1 18.3 146.4 14.2 152.6 13.7Z"/><path d="M51.0 86.0 53.4 91.7 59.6 92.2 54.9 96.3 56.3 102.3 51.0 99.0 45.7 102.3 47.1 96.3 42.4 92.2 48.6 91.7Z"/><path d="M129.0 60.0 131.4 65.7 137.6 66.2 132.9 70.3 134.3 76.3 129.0 73.0 123.7 76.3 125.1 70.3 120.4 66.2 126.6 65.7Z"/><path d="M103.0 86.0 105.4 91.7 111.6 92.2 106.9 96.3 108.3 102.3 103.0 99.0 97.7 102.3 99.1 96.3 94.4 92.2 100.6 91.7Z"/></g>',
   loop: '<g>' + [0, 1, 2, 3, 4, 5, 6].map(x => [0, 1, 2, 3, 4].map(y => `<circle cx="${12 + x * 26}" cy="${8 + y * 26}" r="3.2"/>`).join('')).join('') + '</g><path d="M38 8H90V34H142V86H64V60H38Z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>',
   hive: (() => { let s = ''; const h = (x, y, f) => { const r = 15, p = [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' '); s += `<polygon points="${p}" ${f ? 'fill="#000"' : 'fill="none" stroke="#000" stroke-width="3.6"'}/>`; };
     [[28, 20, 0], [54, 20, 0], [80, 20, 1], [106, 20, 0], [41, 43, 0], [67, 43, 1], [93, 43, 0], [119, 43, 0], [28, 66, 0], [54, 66, 0], [80, 66, 0], [106, 66, 1], [132, 66, 0], [67, 89, 0], [93, 89, 0], [119, 89, 0]].forEach(([x, y, f]) => h(x, y, f)); return s; })(),
@@ -261,6 +263,9 @@ const S7 = {
   // 橋をかけろ: an island with the day's number, bridges to the next day; the seventh a lighthouse island
   hashi: [1, 2, 3, 4, 5, 6].map(n => `<circle cx="20" cy="20" r="14" ${SW} stroke-width="3"/><text x="20" y="26.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="18" fill="currentColor">${n}</text>`)
     .concat(['<circle cx="20" cy="26" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 26V12l4-5 4 5v14M14.5 12h11M17 17h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 9l6 3M32 9l-6 3M20 3v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>']),
+  // ほしぬいキルト: a stitched patch with a star each day; the seventh a little quilt of two stars
+  quilt: [0, 1, 2, 3, 4, 5].map(() => '<rect x="5" y="5" width="30" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M20.0 11.0 22.6 17.4 29.5 17.9 24.3 22.4 25.9 29.1 20.0 25.5 14.1 29.1 15.7 22.4 10.5 17.9 17.4 17.4Z" fill="currentColor"/>')
+    .concat(['<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"><rect x="4" y="4" width="32" height="32" rx="5"/><path d="M20 4V36M4 20H36"/></g><path d="M12.0 6.5 13.6 10.3 17.7 10.6 14.6 13.3 15.5 17.4 12.0 15.2 8.5 17.4 9.4 13.3 6.3 10.6 10.4 10.3Z" fill="currentColor"/><path d="M28.0 22.5 29.6 26.3 33.7 26.6 30.6 29.3 31.5 33.4 28.0 31.2 24.5 33.4 25.4 29.3 22.3 26.6 26.4 26.3Z" fill="currentColor"/>']),
   // すうじループ: a 4×4 field of dots and a loop that grows day by day
   loop: ['M7 7H16V16H7Z', 'M7 7H25V16H7Z', 'M7 7H25V25H7Z', 'M7 7H25V25H16V16H7Z', 'M7 7H34V16H25V25H16V16H7Z', 'M7 7H34V34H25V16H16V34H7Z', 'M7 34V7L13 16 20.5 7 28 16 34 7V34Z']
     .map(d => `<g fill="currentColor" opacity=".35">${[7, 16, 25, 34].map(x => [7, 16, 25, 34].map(y => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('')).join('')}</g><path d="${d}" ${SW} stroke-width="3"/>`),
@@ -295,16 +300,17 @@ const INK = {
   loop: ['#5b8def', '#2fb5a8', '#9a6ff0', '#f0698a', '#ef8a3a', '#3fae5c', '#e0a41c'], hive: ['#e9a91c', '#ef7d3a', '#d9a514', '#5aa84a', '#f2b51e', '#c9792a', '#e0a41c'],
   void: ['#8a7bff', '#58c4ff', '#c9b6ff', '#ffd76a', '#ff7fc8', '#6ef0d2', '#e0a41c'], cross: ['#ef7d6a', '#f0a43a', '#e9c43a', '#5cc28a', '#4aa8e8', '#8f7ee8', '#e0a41c'],
   sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
+  quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 window.AxBook = { ach, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();
