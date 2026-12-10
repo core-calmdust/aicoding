@@ -3088,3 +3088,14 @@ html body .zkx .hsk-pick .hsk-nm{font-family:'DotGothic16','Jost',sans-serif}
 .clearov .cbox.fit3{padding-top:8px}
 .clearov .cbox.fit3 .cstars{font-size:26px;margin:0 0 2px}
 .clearov .cbox.fit3 .ccoin{margin-top:4px;padding-block:4px}.clearov .cbox.fit3 .cact{margin-top:6px}
+
+/* 今日の問題の見出しのランキングボタン（2026-12-10、スマホだけ。PC は下に今日のランキングが出ている） */
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px}.dtop h3{min-width:0}
+.drkb{display:none;align-items:center;gap:6px;flex:none;height:38px;padding:0 14px 0 10px;border-radius:999px;background:var(--soft);color:var(--text);font:inherit;font-weight:900;font-size:14px;line-height:1;white-space:nowrap;border:0;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--line) 90%,transparent)}
+.drkb:active{transform:translateY(2px);box-shadow:none}.dtop .drkb svg{width:22px;height:22px;stroke:none;flex:none}
+@media (max-width:760px){.drkb{display:inline-flex}}
+/* (the pixel look: square corners, the 3px frame and the hard shadow of the share button; DotGothic like the header) */
+html body .dtop .phd .drkb{margin-inline-start:auto;height:36px;padding:0 12px 0 9px;border-radius:4px;background:var(--card);color:#7a4a2a;font:400 15px/1 'DotGothic16','Jost',sans-serif;box-shadow:inset 0 0 0 3px #c9824e,3px 3px 0 rgba(80,40,10,.35)}
+html body .dtop .phd .drkb:active{transform:translate(2px,2px);box-shadow:inset 0 0 0 3px #c9824e,1px 1px 0 rgba(80,40,10,.35)}
+body[data-aq=night] .dtop .phd .drkb{color:color-mix(in srgb,#ec7a4a 45%,#fff)}
+html body .dtop .phd .drkb.cmp{gap:3px;padding:0 9px 0 6px;font-size:12.5px}html body .dtop .phd .drkb.ic{width:38px;padding:0;justify-content:center}html body .dtop .phd .drkb.ic span{display:none}
