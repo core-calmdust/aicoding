@@ -1084,6 +1084,12 @@ document.addEventListener('keydown', e => {
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'blackjack', lang: () => LANG, menu: '.controls', variant: () => { const v = T ? T.v : set.v; return { k: v, n: vName(v) }; }, variants: () => B.ORDER, variantName: k => vName(k), defVariant: 'classic' });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnTools', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10 ユーザー「入れてください」): the table (the shoe, the bank, the session) is
+// what is saved — D.cur, as the page keeps it itself. ［セーブせずにやめる］ leaves the table: a bet already on it is lost
+// (the bank goes to the wallet as it stands), as at a real table — not handed back.
+if (window.GameSave) GameSave.page({ id: 'blackjack', keys: [{ k: STORE, p: 'cur' }], flush: () => { if (T && !T.tut) { D.cur = T; save(); } }, lang: () => LANG, showPly: false,
+  can: () => !!T && !T.tut && !!T.session, live: () => !!T && !T.tut && !!T.session && (T.session.hands > 0 || T.phase !== 'bet'), ply: () => T && T.session ? T.session.hands * 10 + (T.phase === 'bet' ? 0 : 1) : 0,
+  info: () => ({ mode: 'ai', level: 0 }), drop: () => { clearTimeout(G.timer); if (T && !T.tut) D.chips = T.bank; D.cur = null; save(); T = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { if (T) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'blackjack', lang: () => LANG, open: () => window.BJRules && BJRules.open(NG ? NG.v : T && T.v), watch: '#rulesOverlay' });
 // resume the saved table (a round in progress goes on from where it was)
