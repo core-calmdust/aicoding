@@ -131,7 +131,10 @@
     css.textContent = `.hud .mrm{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800;font-size:12.5px;line-height:1.2;white-space:nowrap;min-width:0}
 .hud .mrm .bar{width:96px;height:5px;border-radius:9px;background:rgba(0,0,0,.14);overflow:hidden}.hud .mrm .bar i{display:block;height:100%;background:#2f86c8;border-radius:9px}
 .hud .mrm.lk{color:#2f6fa8}.hud .mrm.ch{color:#d1451f}.hud .mrm.st{color:#b0700a}
-@media (max-width:560px){.hud .mrm>span:first-child{display:none}.hud .mrm .bar{width:40px}}   /* phones: the bar only (the message is in the toast) */
+/* a fixed width: the HUD must not change size as the message changes (a resize re-lays the whole play view out and re-frames the board: 2026-12-10 スマホで重い) */
+.hud .mrm{width:228px;height:34px;justify-content:center}.hud .mrm>span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}.hud .mrm .bar:empty,.hud .mrm .bar.no{visibility:hidden}
+.hud .hs b{display:inline-block;min-width:1.3em;text-align:center}
+@media (max-width:560px){.hud .mrm{width:44px}.hud .mrm>span:first-child{display:none}.hud .mrm .bar{width:40px}}   /* phones: the bar only (the message is in the toast) */
 .mrtoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;padding:9px 20px;border-radius:99px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 2.5px #8a5a3c,0 8px 20px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}
 .mrbig{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:90;font-weight:900;font-size:min(16vw,96px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 24px rgba(255,255,255,.6);pointer-events:none;animation:mrPop .6s cubic-bezier(.2,1.6,.4,1);-webkit-user-select:none;user-select:none;white-space:nowrap}
 .mrbig.g{color:#ffd23a;-webkit-text-stroke:2px #8a5a3c}@keyframes mrPop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
@@ -145,16 +148,44 @@
 .mrhw label{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 12px;font-size:15px;font-weight:800;cursor:pointer}.mrhw label input{width:20px;height:20px;accent-color:#8a5a3c}
 .mrhw button{display:block;width:100%;padding:13px;border:0;border-radius:99px;background:#e0563a;color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #a83a22}
 @media (min-width:900px) and (min-height:640px) and (hover:hover){.mrhw-c{width:min(760px,80vw);padding:30px 34px 24px}.mrhw h2{font-size:32px}.mrhw li{font-size:20px;gap:16px}.mrhw li svg{width:68px;height:68px}.mrhw button{font-size:22px;padding:15px}}
-@media (max-width:420px){.mrhw li{font-size:14.5px}.mrhw li svg{width:44px;height:44px}}`;
+@media (max-width:420px){.mrhw li{font-size:14.5px}.mrhw li svg{width:44px;height:44px}}
+.mrlkv{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 0 7px rgba(47,134,200,.9),inset 0 0 110px 36px rgba(47,134,200,.6);background:rgba(30,90,150,.1)}
+.mrlkv.on{opacity:1;animation:mrLkPulse 1.1s ease-in-out infinite}@keyframes mrLkPulse{50%{box-shadow:inset 0 0 0 7px rgba(47,134,200,.65),inset 0 0 150px 50px rgba(47,134,200,.42)}}
+.mrlkp{position:fixed;left:50%;top:42%;z-index:91;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);animation:mrLkIn .9s cubic-bezier(.2,1.5,.4,1) forwards;-webkit-user-select:none;user-select:none}
+.mrlkp svg{width:min(34vw,150px);height:min(34vw,150px);filter:drop-shadow(0 6px 0 rgba(0,0,0,.18)) drop-shadow(0 0 22px rgba(120,190,255,.9))}
+.mrlkp b{font-weight:900;font-size:min(5.4vw,24px);color:#fff;background:#2f86c8;border-radius:99px;padding:6px 18px;box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.3);white-space:nowrap}
+.mrlkp .sh{transform-origin:30px 22px;animation:mrShut .32s .1s cubic-bezier(.5,0,.6,1.6) backwards}@keyframes mrShut{from{transform:translateY(-9px)}}
+.mrlkp.off{animation:mrLkOut .55s ease-out forwards}.mrlkp.off svg{width:min(22vw,96px);height:min(22vw,96px)}
+.mrlkp.nudge{animation:mrNudge .38s ease-out forwards}
+@keyframes mrLkIn{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{opacity:1}30%{transform:translate(-50%,-50%) scale(1.06)}40%,78%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.9);opacity:0}}
+@keyframes mrLkOut{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+@keyframes mrNudge{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(-56%,-50%) rotate(-8deg)}40%{transform:translate(-44%,-50%) rotate(8deg)}60%{transform:translate(-53%,-50%) rotate(-4deg)}80%{transform:translate(-48%,-50%)}}
+@media (prefers-reduced-motion:reduce){.mrlkv.on{animation:none}}`;
     document.head.appendChild(css);
     let toastEl = null, toastT = 0;
     function toast(m, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'mrtoast'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || 1800); }
+    /* ---------- the lock, big on screen (2026-12-10 ユーザー「叩いたあとのロックがわかりにくい」): a padlock snaps shut in the middle,
+       a blue glow round the screen while it lasts, an open padlock when it lets go ---------- */
+    const lkSvg = open => `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="sh" d="M19 27v-8a11 11 0 0 1 22 0v${open ? '-3' : '8'}" fill="none" stroke="#2f86c8" stroke-width="6" stroke-linecap="round"${open ? ' transform="translate(9 -5) rotate(18 41 19)"' : ''}/><rect x="11" y="26" width="38" height="28" rx="7" fill="#2f86c8"/><rect x="11" y="26" width="38" height="9" rx="4" fill="#5aa8e0"/><circle cx="30" cy="40" r="4.4" fill="#fff"/><rect x="28.2" y="41" width="3.6" height="7" rx="1.6" fill="#fff"/></svg>`;
+    const lkV = document.createElement('div'); lkV.className = 'mrlkv'; document.body.appendChild(lkV);
+    let lkOn = false, lkPop = null;
+    function lockPop(kind) {
+      if (lkPop) lkPop.remove();
+      const el = lkPop = document.createElement('div'); el.className = 'mrlkp' + (kind === 'off' ? ' off' : kind === 'nudge' ? ' nudge' : '');
+      el.innerHTML = lkSvg(kind === 'off') + (kind === 'off' ? '' : `<b>${esc(tr('wait', lang))}</b>`);
+      document.body.appendChild(el); setTimeout(() => { el.remove(); if (lkPop === el) lkPop = null; }, kind === 'nudge' ? 700 : 950);
+    }
+    function lockFx() {
+      const on = !stopped && phase === 'play' && !over && E.locked(G, HUM);
+      if (on === lkOn) return; lkOn = on; lkV.classList.toggle('on', on);
+      if (on) lockPop('on'); else if (phase === 'play' && !over) lockPop('off');
+    }
     function big(m, cls, ms) { const el = document.createElement('div'); el.className = 'mrbig' + (cls ? ' ' + cls : ''); el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), ms || 800); }
     function fxAt(sq, m, color) { if (!T3.project) return; const [x, z] = cell(sq), p = T3.project(x, z, FY + .9); const el = document.createElement('div'); el.className = 'mrfx'; el.textContent = m; if (color) el.style.color = color; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 850); }
 
     /* ---------- HUD ---------- */
     const names = [null, tr('you', lang), tr('ai', lang)];
-    let hudKey = '';
+    let hudKey = '', barEl = null;
     function hud() {
       if (stopped || !ctx.hud) return;
       const b = E.count(G.board, 1), w = E.count(G.board, 2);
@@ -165,9 +196,11 @@
       else if (E.locked(G, AIC)) { cls = 'ch'; msg = tr('chance', lang); }
       else if (!E.legal(G.board, HUM).length && E.legal(G.board, AIC).length) { cls = 'lk'; msg = tr('nomove', lang); }
       else msg = tr('free', lang);
-      const key = [b, w, cls, msg, bar < 0 ? -1 : Math.round(bar * 24)].join('|'); if (key === hudKey) return; hudKey = key;
+      const key = [b, w, cls, msg, bar < 0].join('|');
+      if (key === hudKey) { if (bar >= 0) { if (!barEl || !barEl.isConnected) barEl = document.querySelector('.hud .mrm .bar i'); const wd = Math.round(Math.max(0, Math.min(1, bar)) * 100) + '%'; if (barEl && barEl.style.width !== wd) barEl.style.width = wd; } return; }
+      hudKey = key; barEl = null;
       const side = c => `<span class="hs ${phase === 'play' && ((c === HUM && cls === 'ch') || (c === AIC && cls === 'lk' && msg === tr('wait', lang))) ? 'on' : ''}"><i class="dk ${c === 1 ? 'b' : 'w'}"></i>${esc(names[c])}<b>${c === 1 ? b : w}</b></span>`;
-      ctx.hud(`${side(1)}<span class="mrm ${cls}"><span>${esc(msg)}</span>${bar >= 0 ? `<span class="bar"><i style="width:${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%"></i></span>` : ''}</span>${side(2)}`);
+      ctx.hud(`${side(1)}<span class="mrm ${cls}"><span>${esc(msg)}</span><span class="bar${bar >= 0 ? '' : ' no'}"><i style="width:${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%"></i></span></span>${side(2)}`);
     }
 
     /* ---------- discs ---------- */
@@ -177,7 +210,32 @@
       const inner = new TH.Group(); inner.add(T3.rvDisc(RM));
       const outer = new TH.Group(); outer.add(inner); const ao = T3.contact(.42); ao.position.y = -DH + .002; outer.add(ao);
       const [x, z] = pos(sq); outer.position.set(x, FY + DH, z); inner.rotation.x = color === 1 ? Math.PI : 0;
-      board.add(outer); discs[sq] = { outer, inner, color }; return discs[sq];
+      board.add(outer); discs[sq] = { outer, inner, color }; instFor(inner.children[0], ao); return discs[sq];
+    }
+    /* the discs as instances (2026-12-10 スマホで重い: 64 discs were ~190 draw calls — two halves and a contact shadow each). The
+       disc objects stay as they were (the tweens move them); their meshes are hidden and three InstancedMeshes draw them. */
+    const INST = []; let instRdy = false;
+    function instFor(dg, ao) {
+      const parts = [dg.children[0], dg.children[1], ao];
+      if (!instRdy) {
+        instRdy = true;
+        parts.forEach(m => { const im = new TH.InstancedMesh(m.geometry, m.material, 64); im.frustumCulled = false; im.count = 0; im.castShadow = m.castShadow; im.receiveShadow = m.receiveShadow; im.renderOrder = m.renderOrder; im.userData.noInst = true; im.instanceMatrix.setUsage(TH.DynamicDrawUsage); board.add(im); INST.push(im); });
+      }
+      parts.forEach(m => { m.visible = false; });
+    }
+    const _m = new TH.Matrix4(), _m2 = new TH.Matrix4();
+    function instFrame() {
+      if (!instRdy) return;
+      const n = [0, 0, 0];
+      for (const k in discs) {
+        const d = discs[k]; if (!d.outer.visible || !d.outer.parent) continue;
+        d.outer.updateMatrix(); d.inner.updateMatrix();
+        const dg = d.inner.children[0]; dg.updateMatrix();
+        _m.multiplyMatrices(d.outer.matrix, d.inner.matrix).multiply(dg.matrix);
+        for (let j = 0; j < 2; j++) { const h = dg.children[j]; h.updateMatrix(); _m2.multiplyMatrices(_m, h.matrix); INST[j].setMatrixAt(n[j]++, _m2); }
+        const ao = d.outer.children[1]; ao.updateMatrix(); _m2.multiplyMatrices(d.outer.matrix, ao.matrix); INST[2].setMatrixAt(n[2]++, _m2);
+      }
+      INST.forEach((im, j) => { im.count = n[j]; im.instanceMatrix.needsUpdate = true; });
     }
     const anims = [];   // running tweens: { t0, dur, f(k), done }
     function anim(dur, f, done, delay) { anims.push({ t0: performance.now() + (delay || 0), dur, f, done }); }
@@ -260,7 +318,7 @@
       } else if (r.r === 'stun') {
         swing(sq, c === AIC, () => { SND.piko(c === AIC); later(() => SND.dizzy(), 60); });
         if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
-      } else if (r.r === 'locked' && c === HUM) { SND.lock(); toast(tr('locked', lang)); fxAt(sq, '🔒'); }
+      } else if (r.r === 'locked' && c === HUM) { SND.lock(); lockPop('nudge'); }
       else if (r.r === 'miss' && c === HUM) { swing(sq, false, () => SND.whiff()); }
       hudKey = ''; hud();
       if (TOUR && TOUR.onHit) TOUR.onHit(c, sq, r);
@@ -302,9 +360,10 @@
         if (G.over) finishGame();
         if (ctx.hud) hud();
       }
+      lockFx();
       // tweens
       for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (now < a.t0) continue; const k = Math.min(1, (now - a.t0) / a.dur); a.f(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
-      moleFrame(now); swingFrame(now);
+      moleFrame(now); swingFrame(now); instFrame();
       kick(120);
     }
 
@@ -327,6 +386,8 @@
     let howOff = false; try { howOff = localStorage.getItem(HOWKEY) === '1'; } catch (e) {}
     if (ctx.hud) hud();
     if (ctx.onTurn) ctx.onTurn(-1);
+    // phones: the shadow map every other frame (the moles move all the time: a full shadow pass each frame was half the GPU time)
+    if (T3.coarse && T3.shadowEvery) T3.shadowEvery(2);
     raf = requestAnimationFrame(frame);
     if (TOUR) {} else if (howOff || RS) later(countdown, 500); else later(showHow, 350);
 
@@ -358,9 +419,10 @@
       stop() {
         stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
-        css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove();
+        css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove(); lkV.remove(); if (lkPop) lkPop.remove();
+        if (T3.shadowEvery) T3.shadowEvery(0);
         document.querySelectorAll('.mrbig,.mrfx').forEach(el => el.remove());
-        swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g));
+        swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g)); INST.forEach(im => { board.remove(im); im.dispose(); });
       },
       _debug: { G: () => G, phase: () => phase, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
     };

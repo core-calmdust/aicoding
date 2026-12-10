@@ -76,13 +76,28 @@
     const tg = new TT.CylinderGeometry(HR, HR * .94, TUBE, 22, 3, true), tp = tg.attributes.position, col = new Float32Array(tp.count * 3);
     for (let i = 0; i < tp.count; i++) { const k = (tp.getY(i) + TUBE / 2) / TUBE, v = .025 + .26 * Math.pow(k, 2.6); col[i * 3] = v * 1.0; col[i * 3 + 1] = v * .66; col[i * 3 + 2] = v * .42; }
     tg.setAttribute('color', new TT.BufferAttribute(col, 3));
-    const tm = own.tube || (own.tube = (() => { const m = new TT.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: TT.BackSide }); m.userData.noMerge = true; return m; })());
+    const tm = own.tube || (own.tube = new TT.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: TT.BackSide }));
     const bm = own.bot || (own.bot = new TT.MeshBasicMaterial({ color: 0x0a0604 }));
     const botG = new TT.CircleGeometry(HR, 18); botG.rotateX(-Math.PI / 2);
-    for (let sq = 0; sq < 64; sq++) {
-      const [x, z] = cell(sq), t = new TT.Mesh(tg, tm); t.position.set(x, FY - .1 - TUBE / 2 + .001, z); t.receiveShadow = true; t.userData.keep = true; g.add(t);
-      const b = new TT.Mesh(botG, bm); b.position.set(x, FY - .1 - TUBE + .01, z); g.add(b);
-    }
+    // all 64 tubes as one mesh and all 64 bottoms as another (2026-12-10 スマホで重い: they were 128 draw calls; mergeStatic
+    // would drop the tubes' vertex colours, so they are joined here and kept as they are)
+    const join = (src, y, cols) => {
+      const s1 = src.index ? src.toNonIndexed() : src, P = s1.attributes.position, Nn = s1.attributes.normal, n = P.count;
+      const pa = new Float32Array(n * 64 * 3), na = new Float32Array(n * 64 * 3), ca = cols ? new Float32Array(n * 64 * 3) : null, cs = cols ? s1.attributes.color : null;
+      for (let sq = 0; sq < 64; sq++) {
+        const [x, z] = cell(sq), o = sq * n * 3;
+        for (let i = 0; i < n; i++) {
+          pa[o + i * 3] = P.getX(i) + x; pa[o + i * 3 + 1] = P.getY(i) + y; pa[o + i * 3 + 2] = P.getZ(i) + z;
+          na[o + i * 3] = Nn.getX(i); na[o + i * 3 + 1] = Nn.getY(i); na[o + i * 3 + 2] = Nn.getZ(i);
+          if (ca) { ca[o + i * 3] = cs.getX(i); ca[o + i * 3 + 1] = cs.getY(i); ca[o + i * 3 + 2] = cs.getZ(i); }
+        }
+      }
+      const out = new TT.BufferGeometry(); out.setAttribute('position', new TT.BufferAttribute(pa, 3)); out.setAttribute('normal', new TT.BufferAttribute(na, 3));
+      if (ca) out.setAttribute('color', new TT.BufferAttribute(ca, 3));
+      out.computeBoundingSphere(); return out;
+    };
+    const tubes = new TT.Mesh(join(tg, FY - .1 - TUBE / 2 + .001, true), tm); tubes.receiveShadow = true; tubes.userData.keep = true; g.add(tubes);
+    const bots = new TT.Mesh(join(botG, FY - .1 - TUBE + .01, false), bm); bots.userData.keep = true; g.add(bots);
     // a brass name plate on the front with a mole and a hammer (no words: every language)
     const plq = X.canvasTex('mrPlaque', 512, 128, (c, W, Hh) => {
       const gr = c.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#f3d58a'); gr.addColorStop(.5, '#c9973e'); gr.addColorStop(1, '#8e6420'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh);
@@ -164,6 +179,9 @@
     };
     g.userData.face = f => { eyes.visible = f !== 'bonk'; xx.visible = f === 'bonk'; stars.visible = f === 'dizzy'; };
     g.userData.spinStars = t => { stars.children.forEach(s => { const a = s.userData.a + t * 4; s.position.set(Math.cos(a) * .22, Math.sin(t * 6 + s.userData.a) * .03, Math.sin(a) * .22); s.lookAt(s.position.x * 3, 3, s.position.z * 3 + 4); }); };
+    // fewer draw calls (2026-12-10 スマホで重い): the pairs that never change join into one mesh each (the eyes among themselves;
+    // the eyes, the ×_× eyes and the helmet stay apart: they are shown, hidden or recoloured)
+    if (X.mergeStatic) { try { X.mergeStatic(eyes); eyes.userData.keep = xx.userData.keep = helm.userData.keep = true; X.mergeStatic(body); } catch (e) {} }
     g.userData.body = body;
     g.userData.helmet(3);
     return g;
