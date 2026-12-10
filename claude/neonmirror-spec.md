@@ -41,6 +41,7 @@ URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA �
 ## 今日の問題（daily.js、tools/gen-daily.js）
 - かんたん 6×6 鏡3、ふつう 6×6 鏡3+ブロック1、むずかしい 6×6 鏡3+ブロック1+ハーフミラー1（par 10 以上の盤だけ：`DAILY.h.min`。駒だけではふつうと同じ手数になったため。種を順に試して最初に当たった盤）。
 - 2026-12-01 から1200日分を前もって作る（子プロセスで並列）。行は `cell.code,…:par`。表の外の日は `dailyGen`。各段で同じ配置は二度出ない。`--tiers h` でその段だけ作り直せる（他の段は今の daily.js の行を残す）。
+- **新しい駒の日**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を、その段の箱に無い駒の箱に（ふつう：ハーフミラー・色の鏡・片面ミラー、むずかしい：色の鏡・片面ミラー）。日割りは共通の shared/dailyvar.js、表は app.js `DVAR_PLAN`。箱は `neonmirror/daily-var.js`（`node neonmirror/tools/gen-daily-var.js`：6×6、コースと同じ「駒が働く」タグ必須、答え1つ、par ふつう 8〜11・むずかしい 10〜13、表と同じ箱なし、各30）。今日の札に駒の札（狭い札はアイコンを省く）、今日の盤の行も駒のアイコン、初めての駒は説明カード。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
 - `neonmirror/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（q ＝ 本数×10⁸＋タイム）、`neonmirror/s/<uid>` ＝ `{ n, i, s }`。ルールは `sudoku/database.rules.json` の `"neonmirror"` 節。**公開はユーザーがコンソールで行う**。`?mock=1` で端末内の模擬データ。

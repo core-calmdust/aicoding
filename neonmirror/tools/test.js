@@ -143,6 +143,14 @@ for (const m of rsrc.matchAll(/\bT\('([a-z][\w.]*[a-zA-Z0-9])'/g)) ok(keys.has(m
 { const RW = eval('(' + rsrc.match(/const W = (\{[\s\S]*?\n\});/)[1] + ')'), RU = eval('(' + rsrc.match(/const U = (\{[\s\S]*?\n\});/)[1] + ')');
   LANGS.forEach(l => { Object.keys(RW.ja).forEach(k => ok(RW[l] && RW[l][k], `rules words ${l}: ${k}`)); Object.keys(RU.ja).forEach(k => ok(RU[l] && RU[l][k], `rules ui ${l}: ${k}`));
     ok(/\{m\}/.test(RW[l].f1k), `rules words ${l}: f1k counts {m}`); }); }
+// ---- 新しい駒の日 (2026-12-11): every box of daily-var.js has one answer, its piece and the tier's par; the next year's piece days all find a box
+{ const V = require(path.join(__dirname, '..', 'daily-var.js')), DV = require('../../shared/dailyvar.js'), PLAN = [{ from: '2026-12-12', m: ['s', 'c', 'o'], h: ['c', 'o'] }];
+  const has = { s: P => P.split, c: P => P.colour, o: P => P.oneway }, band = { m: [8, 11], h: [10, 13] }; let n = 0;
+  ok(/m: \['s', 'c', 'o'\], h: \['c', 'o'\]/.test(fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8')), 'daily-var: the plan is app.js DVAR_PLAN');
+  ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach((row, i) => { const [a, par] = row.split(':'), P = E.parse({ w: V.n, h: V.n, a: a.split(',').map(x => x.split('.').map(Number)), par: +par });
+    ok(E.unique(P) && has[r](P) && +par >= band[k][0] && +par <= band[k][1], `daily-var ${k} ${r} #${i + 1}: one answer, its piece, par ${par}`); n++; })));
+  let days = 0; ['m', 'h'].forEach(k => DV.days('neonmirror', '2026-12-12', '2027-12-31', k, PLAN).forEach(x => { days++; ok(V[k][x.r] && V[k][x.r].length >= 20, `daily-var pool ${k} ${x.r}`); }));
+  console.log(`daily variants: ${n} boxes, ${days} piece days`); }
 console.log(`plain enumerations: ${plain}`);
 console.log(fails ? `${fails} FAILED of ${checks}` : `all ${checks} checks passed`);
 process.exit(fails ? 1 : 0);
