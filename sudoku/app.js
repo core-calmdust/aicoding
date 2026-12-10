@@ -216,7 +216,28 @@ const rkAvatar = (i, size) => avatar(SC ? SC.fromNum(i) : -1, size);   // a rank
 /* ================= puzzles ================= */
 let PZ = null, PV = null;
 const unpack = s => ({ puzzle: E.parse(s.slice(0, 81).replace(/0/g, '.')), lv: +s[81] });
+/* 今日の問題の変わり種 (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」):
+   shared/dailyvar.js picks the days 中級 / 上級 take a 変わり種 and which (each type once per turn, some days stay ordinary; 初級 never);
+   the puzzle is the j-th of that type's pool in daily-var.json (tools/gen-daily-var.js, level 2 / level 3 like the ordinary daily). New
+   types join with a new plan entry from a later day, so past days keep theirs. */
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['x', 'hyper', 'jigsaw', 'oddeven', 'killer', 'ineq', 'antiknight', 'kropki', 'thermo', 'arrow'], h: ['x', 'hyper', 'jigsaw', 'oddeven', 'killer', 'ineq', 'antiknight', 'kropki', 'thermo', 'arrow'] }];
+let PDV = null;
+function dailyVar(date, d) {
+  if (d === 'e' || !PDV || !window.DailyVar || !E.setVariant) return null;
+  const v = DailyVar.pick('sudoku', date, d, DVAR_PLAN), a = v && PDV[d] && PDV[d][v.r];
+  if (!a || !a.length) return null;
+  const p = a[v.j % a.length], spec = { type: v.r };
+  if (p.r) spec.regions = Array.from(p.r, Number);
+  if (p.e) spec.parity = Array.from(p.e, Number);
+  if (p.c) spec.cages = p.c;
+  if (p.g) spec.ineq = p.g;
+  if (p.w) spec.dots = p.w;
+  if (p.t) spec.thermos = p.t;
+  if (p.a) spec.arrows = p.a;
+  return { puzzle: Array.from(p.p, Number), lv: p.lv, spec };
+}
 function dailyPuzzle(date, d) {
+  const dv = dailyVar(date, d); if (dv) return dv;
   const pool = PZ.daily[{ e: 'easy', m: 'medium', h: 'hard' }[d]];
   const idx = ((dayNum(date) * 37 + { e: 0, m: 51, h: 97 }[d]) % pool.length + pool.length) % pool.length;
   const kd = { e: 'easy', m: 'medium', h: 'hard' }[d], od = PZ.old && PZ.old['d.' + kd + '.' + idx];
@@ -533,7 +554,8 @@ function diffButtons(date, host) {
   host.innerHTML = DIFFS.map(d => {
     const { r, sv } = dailyStatus(date, d);
     const st = r ? '✓ ' + fmtTime(r.t) : sv ? fmtTime(sv.t) : t('d.' + d + '.sub');
-    return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-date="${date}" data-dd="${d}" aria-label="${esc(shareLabel())}" title="${esc(shareLabel())}"><i>${SHARE_SVG}</i></button>` : ''}<button class="dbtn ${r ? 'done' : ''}" data-d="${d}">${!r && sv ? `<span class="resume">${esc(t('resume'))}</span>` : ''}${medal(DTIER[d], 'md')}<span class="lb">${esc(t('d.' + d))}</span><span class="st">${esc(st)}</span></button></div>`;
+    const dv = dailyVar(date, d), vt = dv ? `<span class="dvt" style="--vc1:${VCOL[dv.spec.type][0]};--vc2:${VCOL[dv.spec.type][1]}" title="${esc(t('vt.' + dv.spec.type + '.short'))}">${esc(t('vt.' + dv.spec.type))}</span>` : '';
+    return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-date="${date}" data-dd="${d}" aria-label="${esc(shareLabel())}" title="${esc(shareLabel())}"><i>${SHARE_SVG}</i></button>` : ''}<button class="dbtn ${r ? 'done' : ''}" data-d="${d}">${!r && sv ? `<span class="resume">${esc(t('resume'))}</span>` : ''}${medal(DTIER[d], 'md')}<span class="lb">${esc(t('d.' + d))}</span>${vt}<span class="st">${esc(st)}</span></button></div>`;
   }).join('');
   host.querySelectorAll('.dbtn').forEach(b => b.onclick = () => { SFX.tap(); go('d/' + date + '/' + b.dataset.d); });
 }
@@ -1047,8 +1069,9 @@ function openGame(o) {
   show('game');
   let P, spec = null;
   if (o.kind === 'x') { spec = varSpec(o.si, o.pi); P = varPuzzle(o.si, o.pi); }
+  if (o.kind === 'd') { P = dailyPuzzle(o.date, o.d); spec = P.spec || null; }
   if (E.setVariant) E.setVariant(spec);
-  if (o.kind === 'd') P = dailyPuzzle(o.date, o.d); else if (o.kind === 'c') P = colPuzzle(o.ti, o.pi);
+  if (o.kind === 'c') P = colPuzzle(o.ti, o.pi);
   const sol = E.solve(P.puzzle, 1).solution;
   const key = gameKey(o);
   G = Object.assign({}, o, { key, spec, lv: P.lv, puz: P.puzzle, sol, grid: P.puzzle.slice(), notes: new Array(81).fill(0), hist: [], redo: [], time: 0, mist: 0, hints: 0, done: false });
@@ -1062,10 +1085,10 @@ function openGame(o) {
   if (o.kind === 'd') setScene('daily', o.d, 'd' + o.d);
   else if (o.kind === 'c') setScene(cKey(cOf(o.ti, o.pi)), '', THEMES[o.ti]);
   else setScene('wonder', '', 'wonder');
-  if (o.kind === 'd') $('#gTitle').innerHTML = miniMedal(DTIER[o.d]) + `<span>${esc(fmtDate(o.date, { month: 'short', day: 'numeric' }))} ${esc(t('d.' + o.d))}</span>`;
+  if (o.kind === 'd') $('#gTitle').innerHTML = miniMedal(DTIER[o.d]) + `<span>${esc(fmtDate(o.date, { month: 'short', day: 'numeric' }))} ${esc(t('d.' + o.d))}</span>` + (spec ? `<span class="dvt" style="--vc1:${VCOL[spec.type][0]};--vc2:${VCOL[spec.type][1]}">${esc(t('vt.' + spec.type))}</span>` : '');
   else if (o.kind === 'c') $('#gTitle').innerHTML = lvChip(G.lv) + `<span>${esc(cName(cOf(o.ti, o.pi)))} #${(o.pi >> 1) + 1}</span>`;
   else $('#gTitle').innerHTML = lvChip(G.lv) + `<span>${esc(t('vt.' + spec.type))} #${o.pi + 1}</span>`;
-  $('#gRule').hidden = o.kind !== 'x';
+  $('#gRule').hidden = !spec;
   $('#gRule').onclick = () => spec && openRule(spec.type);
   sel = -1; lockD = 0; memo = false; memoFocus = 0; paused = false; closeHint();
   $('#board').classList.remove('paused', 'done');
@@ -2385,9 +2408,10 @@ applyI18n(); applySettings(); buildBoard(); layout(); lastTod = curTod();
 Promise.all([
   fetch(BASE + 'puzzles.json?v=3').then(r => r.json()),
   fetch(BASE + 'puzzles_variants.json?v=2').then(r => (r.ok ? r.json() : null)).catch(() => null),
+  fetch(BASE + 'daily-var.json?v=' + (window.SUDOKU_DVAR_V || 1)).then(r => (r.ok ? r.json() : null)).catch(() => null),
   SPDX ? SPDX.init(CORE) : Promise.resolve(false),
-]).then(([j, v, sp]) => {
-  PZ = j; PV = v && v.sets && E.setVariant ? v : null;
+]).then(([j, v, dv, sp]) => {
+  PZ = j; PV = v && v.sets && E.setVariant ? v : null; PDV = dv && dv.m ? dv : null;
   SPD = sp ? SPDX : null;
   syncAch(false); persist(); refreshDots();
   if (ON && ON.available && DB.prof.name) ON.profile({ n: DB.prof.name, i: myNum() }).catch(() => {});
