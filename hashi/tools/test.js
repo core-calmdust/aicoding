@@ -147,5 +147,12 @@ LANGS.forEach(l => keys.forEach(k => ok(W[l][k] != null && (W[l][k] !== '' || k 
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 for (const m of app.matchAll(/\bt\('([a-z][\w.]*[a-zA-Z0-9])'/g)) ok(keys.has(m[1]), `i18n: app.js uses ${m[1]}`);
 console.log(`plain-search proofs: ${plainDone}${plainSkip ? ` (skipped as too long: ${plainSkip})` : ''}`);
+// 今日の問題の変わり種 (2026-12-11): every puzzle of daily-var.json has one solution and is solved by the logic, every rule of the plan
+// has its pool, and the next year's rule days all find a puzzle
+{ const DV = require('../../shared/dailyvar.js'), V = require('../daily-var.json'); let n = 0;
+  ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach(J => { const P = E.parse(J), c = E.countSolutions(P, 2, 200000), L = E.solveLogic(P, { maxT: E.DAILY[k].maxT });
+    ok(c.n === 1 && !c.aborted && L.ok, 'daily-var ' + k + ' ' + r + ' #' + n); ok(r === 'nl' ? !!J.nl : r === 'q' ? J.i.some(p => p[2] === 0) : J.mb === 3, 'daily-var rule ' + k + ' ' + r); n++; })));
+  let days = 0; ['m', 'h'].forEach(k => DV.days('hashi', '2026-12-12', '2027-12-31', k, E.DVAR_PLAN).forEach(x => { days++; ok(V[k][x.r] && V[k][x.r].length, 'daily-var pool ' + k + ' ' + x.r); }));
+  console.log(`daily variants: ${n} puzzles, ${days} rule days`); }
 console.log(fails ? `${fails} FAILED of ${checks}` : `all ${checks} checks passed`);
 process.exit(fails ? 1 : 0);

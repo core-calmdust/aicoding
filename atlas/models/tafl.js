@@ -130,18 +130,43 @@
       return true;
     });
   }
+  // baked fields (KTX2, tafl/tools/bake_tafl_ktx2.js, 2026-12-11): the three canvases of a look and rule, laid out ahead and GPU-
+  // compressed (ETC1S, 2048, the same on phones) — no layout on the page, a quarter to an eighth
+  // of the GPU memory. KTX[look]: the rule keys baked (n + 'e' for an edge escape + the rule's own key). Anything else, or a file
+  // that will not load, is laid out on canvases as before.
+  const RK = ['11', '11etawlbwrdd', '9e', '7', '7ardri'], KTX = { royal: RK, mono: RK, sami: RK, oseberg: RK, amber: RK }, KV = 1;
+  function canvasMaps(look, o, W, RW) {   // the canvases (W: the colour's and normal's size; RW the roughness's, 1024 on the page)
+    const P = SPEC[look];
+    const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = i === 2 ? (RW || Math.min(W, 1024)) : W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, c.width, c.height); return c; });
+    return { cv, done: layout(look, o, cv) };
+  }
   function topMats(look, o) {
-    const n = o.n, key = look + n + (o.edge ? 'e' : '') + (o.key || '');
+    const n = o.n, rk = n + (o.edge ? 'e' : '') + (o.home && o.key || ''), key = look + rk;   // (rk: what the layout depends on — n, the edge, a start of its own)
     if (comp[key]) return comp[key];
-    const TT = T(), P = SPEC[look], W = LO() ? 1024 : 2048;
-    // (the roughness / metalness canvas: 1024 on desktop too — its GPU memory 22MB → 6MB)
-    const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = i === 2 ? 1024 : W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, W, W); return c; });
-    const tx = cv.map((c, i) => { const t = new TT.CanvasTexture(c); if (i === 0) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; });
-    layout(look, o, cv).then(ok => { if (ok) { tx.forEach(t => { t.needsUpdate = true; }); if (X.kick) X.kick(400); } });
-    const m = P.top, M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: m.env },
+    const TT = T(), P = SPEC[look];
+    const mk = (c, i) => { const t = new TT.CanvasTexture(c); if (i === 0) t.encoding = TT.sRGBEncoding; t.anisotropy = 8; return t; };
+    const m = P.top;
+    const baked = (KTX[look] || []).includes(rk) && X.ktx2;
+    let tx;
+    if (baked) {   // stand-ins (the ground, a flat normal, the roughness) until the files come
+      tx = [P.ground, '#8080ff', '#ff9900'].map((f, i) => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = f; g.fillRect(0, 0, 4, 4); return mk(c, i); });
+    } else {
+      const { cv, done } = canvasMaps(look, o, LO() ? 1024 : 2048);
+      tx = cv.map(mk);
+      done.then(ok => { if (ok) { tx.forEach(t => { t.needsUpdate = true; }); if (X.kick) X.kick(400); } });
+    }
+    const M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: m.env },
       m.cc ? { clearcoat: m.cc, clearcoatRoughness: m.ccr } : {}, P.glow ? { emissive: 0xffffff, emissiveMap: tx[0], emissiveIntensity: P.glow } : {}));
+    const use = t => { M0.map = t[0]; M0.normalMap = t[1]; M0.roughnessMap = M0.metalnessMap = t[2]; if (P.glow) M0.emissiveMap = t[0]; if (X.kick) X.kick(400); };
+    if (baked) Promise.all(['c', 'n', 'r'].map(k => X.ktx2(IMG + `k/${look}-${rk}-${k}.ktx2?v=${KV}`))).then(kt => {
+      if (kt.every(Boolean)) { kt.forEach(t => { t.anisotropy = 8; }); use(kt); return; }
+      kt.forEach(t => t && t.dispose());
+      const { cv, done } = canvasMaps(look, o, LO() ? 1024 : 2048), t2 = cv.map(mk);   // (no files: laid out here, as before)
+      done.then(ok => { if (ok) use(t2); });
+    });
     return (comp[key] = M0);
   }
+  if (X.MODELS) X.__taflCompose = (look, o, W) => { const { cv, done } = canvasMaps(look, o, W, W); return done.then(ok => ok ? cv : null); };   // (the baking tool)
   const smaps = {};
   function sideMat(look) {
     return mat('side-' + look, () => {

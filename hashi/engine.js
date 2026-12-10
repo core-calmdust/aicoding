@@ -448,7 +448,13 @@ function daily(date, tier) {
   return generate(hash('hashi:' + GEN_V + ':' + date + ':' + tier + ':easy'), Object.assign({}, DAILY[tier], { needT: 0 }), 2000);
 }
 
-const api = { MASKS, rng, hash, parse, pack, newState, clone, other, blocker, sumAt, canSet, set, nextCount, undo, comps, hasLoop, done, islandState,
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい（入って無い普通のステージ
+// だけの日があってもよい）」) 変わり種の日: shared/dailyvar.js picks the days and the rule (ふつう 3 days a week, むずかしい 4, two days a week
+// ordinary for both); the puzzles come from daily-var.json (tools/gen-daily-var.js: the tier's own sea with the rule on, the tier's difficulty).
+// A rule added later: a new entry from a future date (the days before keep theirs) and its pools.
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['mb3', 'nl', 'q'], h: ['mb3', 'nl', 'q', 'mix'] }];
+
+const api = { DVAR_PLAN, MASKS, rng, hash, parse, pack, newState, clone, other, blocker, sumAt, canSet, set, nextCount, undo, comps, hasLoop, done, islandState,
   TNAME, initDom, broken, propagate, solveLogic, countSolutions, solve, fullCheck, hint, metrics, build, generate, hideSome, daily, DAILY, GEN_V };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.HashiEngine = api;

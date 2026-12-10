@@ -7,6 +7,7 @@ const [G, A, B] = [+process.argv[2] || 10, +process.argv[3] || 5, +process.argv[
 const RU = process.env.RULES || '', RULES = E.rulesOf({ wall: /w/.test(RU), pro: /p/.test(RU), ev: process.env.EV || '', ends: +process.env.ENDS || 1, ice: process.env.ICE || 'std', guard: !!process.env.GUARD });
 // BASH=lv: B plays as a basher (knocks the other's discs off, nothing else) at that level's aim
 const BASH = !!process.env.BASH, BASH_LV = B;
+// AX='{"k":2}': A's level settings changed. NOCHK=1: B without the chain shot's extra shake (as before 2026-12-10, PR 5737). NOSWT=1: B plays without the sweep's threat (think o.noswt) — A vs B at one level measures it
 const J = +process.env.J || 1, seed0 = +process.argv[5] || 1;
 function run(g0, g1) {
   const o = { G: 0, bw: 0, ww: 0, dr: 0, aw: 0, sum: 0, left: 0, fell: 0, flips: 0, T: 0, sweeps: 0, bonusN: 0, bonusPts: 0, bonusDecided: 0, holes: 0, holeSink: 0, endSwing: 0, diffs: [] };
@@ -15,7 +16,7 @@ function run(g0, g1) {
     let seed = seed0 * 1000003 + g * 104729;
     for (;;) {
       const v = E.view(st); if (!v.turn) break; const p = v.turn;
-      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { bash: BASH && lv[p] === BASH_LV && (g % 2 ? p === 1 : p === 2), n: v.n, crack: v.x.crack, wind: v.wind, sp: v.x.sp ? v.x.sp[p] : 0, frz: v.x.frz });
+      const r = E.think(v.board, p, lv[p], seed++, v.left[p], RULES, { bash: BASH && lv[p] === BASH_LV && (g % 2 ? p === 1 : p === 2), noswt: !!process.env.NOSWT && (g % 2 ? p === 1 : p === 2), nochk: !!process.env.NOCHK && (g % 2 ? p === 1 : p === 2), lvx: process.env.AX && (g % 2 ? p === 2 : p === 1) ? JSON.parse(process.env.AX) : null, n: v.n, crack: v.x.crack, wind: v.wind, sp: v.x.sp ? v.x.sp[p] : 0, frz: v.x.frz });
       E.advance(st, r.shot); const h = st.hist[st.hist.length - 1]; if (h.th.k) { o.spN = (o.spN || 0) + 1; o['sp_' + h.th.k] = (o['sp_' + h.th.k] || 0) + 1; }
       o.fell += h.fell.length; o.flips += h.flips.length; o.T++; if (h.bonus) { o.bonusN++; o.bonusPts += h.bonus; } if (h.broke && h.broke.length) { o.holes += h.broke.length; } o.holeSink += h.fell.filter(f => f.hole != null).length;
     }

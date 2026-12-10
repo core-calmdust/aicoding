@@ -39,7 +39,7 @@
   }
   function canvasTex(key, w, h, draw, rep) {
     const hit = texCache[key];
-    if (hit) { if (texNest && hit.__baked && !(hit.image && hit.image.complete !== false && hit.image.width > 8)) return canvasTex('#d' + key, w, h, draw, rep); return hit; }   // (a part inside another drawing must be there at once)
+    if (hit) { if (texNest && hit.__baked && (hit.__ktx || !(hit.image && hit.image.complete !== false && hit.image.width > 8))) return canvasTex('#d' + key, w, h, draw, rep); return hit; }   // (a part inside another drawing must be there at once)
     const B = window.ATLAS_TEX, v = B && !window.TEX_DRAW && !texNest && B[key];
     let t;
     if (v) {
@@ -56,12 +56,38 @@
       img.onerror = () => { texDone(); t.image = fill(drawTex(key, w, h, draw)); t.__baked = false; t.needsUpdate = true; c0.__bakeDone = true; doneP(); kickSoon(); };
       // (2026-11-15) phones asking for the smaller size of a key without its size in it: the half-size copy (window.ATLAS_TEXH, atlas/tools/mobile-tex.py)
       const H = window.ATLAS_TEXH, half = texScale() < 1 && H && H[key] === v;
-      img.src = new URL(texFile(key, half) + '?v=' + v, TEX_HERE).href;
+      const go = () => { img.src = new URL(texFile(key, half) + '?v=' + v, TEX_HERE).href; };
+      // (2026-12-11) GPU-compressed copy (KTX_TEX, img/tex/x/<key>.ktx2, atlas/tools/tex-ktx2.js): its data put in this texture's place
+      // (a new source: uploaded afresh); the same file on phones (compressed, the full size costs less than the half one did)
+      if (KTX_TEX[key] && !window.TEX_DRAW) ktx2(new URL('img/tex/x/' + key + '.ktx2?v=' + KTX_TEX[key], TEX_HERE).href).then(k => {
+        if (!k) return go();
+        t.source = k.source; t.mipmaps = k.mipmaps; t.format = k.format; t.type = k.type; t.isCompressedTexture = true; t.generateMipmaps = false; t.flipY = false;
+        t.minFilter = k.mipmaps.length > 1 ? T().LinearMipmapLinearFilter : T().LinearFilter; t.__ktx = true; t.needsUpdate = true;
+        texDone(); c0.__bakeDone = true; doneP(); kickSoon();
+      }); else go();
     } else t = new (T().CanvasTexture)(drawTex(key, w, h, draw));
     t.anisotropy = 4; t.encoding = T().sRGBEncoding;
     if (rep) { t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(rep, rep); }
     return (texCache[key] = t);
   }
+  // GPU-compressed pictures (KTX2 / Basis Universal, 2026-12-11 ユーザー「GPU圧縮」): ktx2(url) → Promise<CompressedTexture | null>.
+  // The loader (vendor/ktx2.js, tools/ktx2-bundle.js) and its transcoder (vendor/basis/, a worker + 527 KB wasm) are read the first
+  // time only. The file is decoded to the GPU's own format (ASTC / BC7 / ETC2 …), 1/4–1/8 of the memory of plain RGBA, uploaded
+  // without decoding a picture on the page. Files are made with isYFlip (rows from the bottom), as an image uploaded with flipY.
+  // null (no WebGL yet for 8 s, no loader, a bad file, ?noktx) → the caller falls back to its own pictures.
+  const KTX_TEX = { 'tbl2-oak': 1, 'tbl2-floor': 1, 'tbl2-rug': 1, 'tbl2-leg': 1, 'tbl2-chair': 1 };   // (the room's: key → version)
+  let ktxL = null;
+  function ktxLoader() {
+    if (ktxL) return ktxL;
+    return (ktxL = new Promise(res => {
+      if (/[?&]noktx\b/.test(location.search)) return res(null);
+      let n = 0;
+      const go = () => { try { const L = new (T().KTX2Loader)(); L.setTranscoderPath(new URL('vendor/basis/', TEX_HERE).href); L.setWorkerLimit(2); L.detectSupport(R); res(L); } catch (e) { res(null); } };
+      const ready = () => { if (R) { if (T().KTX2Loader) return go(); const s = document.createElement('script'); s.src = new URL('vendor/ktx2.js?v=1', TEX_HERE).href; s.onload = go; s.onerror = () => res(null); document.head.appendChild(s); } else if (++n < 80) setTimeout(ready, 100); else res(null); };
+      ready();
+    }));
+  }
+  function ktx2(url) { return ktxLoader().then(L => L ? L.loadAsync(url).then(t => t, () => null) : null); }
   // the baked pictures still on their way (swap() waits for them before it shows the new board / room)
   let texWaitN = 0, texWaiters = [];
   function texDone() { texWaitN = Math.max(0, texWaitN - 1); if (!texWaitN) { const w = texWaiters; texWaiters = []; w.forEach(f => f()); } }
@@ -3790,5 +3816,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, focus, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, ktx2, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, focus, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

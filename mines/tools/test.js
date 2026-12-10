@@ -172,5 +172,11 @@ const t0 = Date.now();
     { const sh = J => (J.g || '') + J.w + 'x' + J.h; let run = 0; for (let k = 2; k < C.s.length; k++) if (sh(C.s[k]) === sh(C.s[k - 1]) && sh(C.s[k]) === sh(C.s[k - 2])) run++; ok(!run, `hive ${ci + 1}: no shape three times in a row (${run})`); }
   }); }
 
+// 今日の問題の変わり種 (2026-12-11): every board of daily-var.json solves from its start without a guess, every rule of the plan has its pool,
+// and the next year's rule days all find a board
+{ const V = require('../variant.js'), DV = require('../../shared/dailyvar.js'), J = require('../daily-var.json'); let n = 0;
+  ['m', 'h'].forEach(k => Object.keys(J[k]).forEach(r => J[k][r].forEach(b => { const P = V.parse(b), q = V.solveFrom(P, { maxTech: k === 'm' ? 3 : 4 }); ok(q.ok && P.v === r, 'daily-var ' + b.id); n++; })));
+  let days = 0; ['m', 'h'].forEach(k => DV.days('mines', '2026-12-12', '2027-12-31', k, E.DVAR_PLAN).forEach(x => { days++; ok(J[k][x.r] && J[k][x.r].length, 'daily-var pool ' + k + ' ' + x.r); }));
+  console.log(`daily variants: ${n} boards, ${days} rule days`); }
 console.log(`\n${pass} passed, ${fail} failed  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (fail) { console.log(bad.join('\n')); process.exit(1); }
