@@ -2466,8 +2466,8 @@
     if (!ctrV.length) for (let i = 0; i < 4; i++) ctrV.push(new (T().Vector3)());
     cam.updateMatrixWorld();
     const yy = fitTo && fitTo.cy != null ? fitTo.cy : F.y;
-    let lo = 9, hi = -9;
-    for (let i = 0; i < 4; i++) { const v = ctrV[i].set(i & 1 ? F.w / 2 : -F.w / 2, yy, i & 2 ? F.d / 2 : -F.d / 2).project(cam); if (v.y < lo) lo = v.y; if (v.y > hi) hi = v.y; }
+    let lo = 9, hi = -9; const ox = fitTo && fitTo.ctr ? F.cx || 0 : 0, oz = fitTo && fitTo.ctr ? F.cz || 0 : 0;   // (fit.ctr: a focus point framed like a board — the rules courses' zoom on phones)
+    for (let i = 0; i < 4; i++) { const v = ctrV[i].set(ox + (i & 1 ? F.w / 2 : -F.w / 2), yy, oz + (i & 2 ? F.d / 2 : -F.d / 2)).project(cam); if (v.y < lo) lo = v.y; if (v.y > hi) hi = v.y; }
     const free = Math.max(120, ch - inset - insetT), m = (lo + hi) / 2, band = insetT + free / 2;   // (NDC spans the canvas, ch)
     if (!(hi - lo > .05)) return;
     const want = Math.max(-.3 * free, Math.min(.3 * free, vsh + ch / 2 * (1 - m) - band)) * Math.min(1, k * 1.2);
@@ -2526,6 +2526,32 @@
     let mv = false;
     FIT_K.forEach(k => { const t = tv(k), d = t - fitCur[k]; if (Math.abs(d) > 1e-4) { fitCur[k] += d * ez(fitTo.ek || .06); mv = true; } else fitCur[k] = t; });
     return mv;
+  }
+  // focus(base, box, o): the rules courses on a portrait phone (2026-12-10) — a step about one part of the board frames that part
+  //   (box: { x0, x1, z0, z1 } or a list of points [x, z], world units on the board's top), easing there; a wide screen, or no box: the course's own framing (base).
+  //   o.pad: the room round each point; o.margin: round the box; o.y: the height of the box when it is not base.y
+  //   The frame never goes past base (no empty table round the board) and never closer than o.min (default .5) of base's width.
+  const focusPort = () => innerHeight > innerWidth * 1.1 && innerWidth < 760;
+  let focusArgs = null, focusSet = null;
+  addEventListener('resize', () => { if (focusArgs && fitTo === focusSet) setTimeout(() => { if (focusArgs && fitTo === focusSet) focus(...focusArgs); }, 120); });   // turned sideways (or back): framed again
+  function focus(base, box, o) {
+    focusArgs = [base, box, o];
+    const r = focus0(base, box, o); focusSet = fitTo; return r;
+  }
+  function focus0(base, box, o) {
+    o = o || {}; if (!base) return fit(null);
+    if (Array.isArray(box)) box = box.length ? box.reduce((b, p) => { const r = o.pad || 0; b.x0 = Math.min(b.x0, p[0] - r); b.x1 = Math.max(b.x1, p[0] + r); b.z0 = Math.min(b.z0, p[1] - r); b.z1 = Math.max(b.z1, p[1] + r); return b; }, { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }) : null;   // points [x, z] (each with o.pad round it)
+    if (!box || !focusPort()) return fit(Object.assign({}, base, { ease: true }));
+    const bx = base.cx || 0, bz = base.cz || 0, mg = o.margin == null ? .35 : o.margin, mn = o.min || .5, pitch = base.pitch || 1.34;
+    let w = Math.max(base.w * mn, box.x1 - box.x0 + mg * 2), d = Math.max(base.d * mn, box.z1 - box.z0 + mg * 2);
+    // the free view's shape: a frame held by the width shows more depth than d (and the other way): the part shown must stay on the board
+    const fw = Math.max(1, cw), fh = Math.max(120, ch - insetTo - insetTTo), sp = Math.max(.3, Math.sin(pitch));
+    w = Math.max(w, d * sp * fw / fh); d = Math.max(d, w * fh / fw / sp);
+    if (w >= base.w * .94 || d >= base.d * .97 && w >= base.w * .8) return fit(Object.assign({}, base, { ease: true }));   // nearly all of it anyway
+    w = Math.min(w, base.w); d = Math.min(d, base.d);
+    const cl = (v, c, r) => Math.max(c - r, Math.min(c + r, v));
+    const cx = cl((box.x0 + box.x1) / 2, bx, (base.w - w) / 2), cz = cl((box.z0 + box.z1) / 2, bz, (base.d - d) / 2);
+    fit(Object.assign({}, base, { w, d, cx, cz, ease: true, ek: o.ek || .08, ctr: true }, o.y != null ? { y: o.y, cy: null } : {}));   // o.y: the surface's own height (a board framed round a point below its top: up close, frame its top)
   }
   function fit(o) { fitRelease = false; const v = o || null; if (v === fitTo || (v && fitTo && JSON.stringify(v) === JSON.stringify(fitTo))) return; fitTo = v; kick(300); }
   // show a board. opts.intro = a small "icon" model: it spins up first, then bursts into the board,
@@ -3011,7 +3037,7 @@
       cam.position.x += fcx - ux * sh + pxk; cam.position.z += fcz - uz * sh + pzk; cam.lookAt(fcx - ux * sh + pxk, ly, fcz - uz * sh + pzk); camLook = ly;
       // play view: centre the board itself (its bounding box as drawn) between the top and the bottom of the free view — with the
       // camera tilted, framing the look point left boards sitting low (2026-11-09). Not with a focus point (cx/cz), fit.up or a roll.
-      if (fitRelease || panX || panZ) {} else if (F && k > .01 && !rl && !sh && !fcx && !fcz && !orthoWant) centreBoard(F, k); else if (vsh) { vsh = 0; frame(); } }   // (fitRelease: the glide back eases vsh to 0 itself)   // fit.roll: the view is turned 90° (a landscape view on a portrait screen held sideways)   // the canvas itself is kept clear of the info card (app.js fitStage)
+      if (fitRelease || panX || panZ) {} else if (F && k > .01 && !rl && !sh && (!fcx && !fcz || fitTo && fitTo.ctr) && !orthoWant) centreBoard(F, k); else if (vsh) { vsh = 0; frame(); } }   // (fitRelease: the glide back eases vsh to 0 itself)   // fit.roll: the view is turned 90° (a landscape view on a portrait screen held sideways)   // the canvas itself is kept clear of the info card (app.js fitStage)
     // the near plane follows the camera's distance (a far camera — the gallery's showcase — with near .1 had too little depth
     // precision left at the board: inlays and piece faces a few thousandths above a surface flickered as it turned)
     { const nn = Math.min(2, Math.max(.1, d * .05)); if (Math.abs(cam.near - nn) > .01) { cam.near = nn; cam.updateProjectionMatrix(); dirty = true; } }
@@ -3764,5 +3790,5 @@
     try { document.querySelectorAll('canvas').forEach(c => { try { c.width = c.height = 0; } catch (e) {} }); } catch (e) {}
   }
 
-  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
+  window.Table3D = { preContext, opaqueSort, hold, warm, fx: (on, P) => { fxOn = !!on; fxP = Object.assign({}, FXP0, P || {}); if (!fxOn) { fxOff(); fxBad = false; } kick(200); }, placesIn, solo, release, live: setLive, isLive: () => live, refit: () => { cw = ch = 0; resize(); }, prefetch, preUpload, unprepare, swap, swapCancel, drawNow, redraw, placeOff: PLACE_OFF, fitRect, modelRect, _texT: texT, _texCache: texCache, _texFile: texFile, decoOn, boSet: on => { BO_OK = !!on; bo.key = ''; kick(400); }, vpSet: on => { VP_OK = !!on; vp.key = vp.pend = ''; kick(400); }, shadowEvery: n => { n = n | 0; if (n === shEvery) return; shEvery = n; shN = 0; if (!(n > 1) && R) { R.shadowMap.autoUpdate = !R.__skinPage; R.shadowMap.needsUpdate = true; } }, debug: dbgToggle, TABLES, placeMon, setTable, table: () => tableStyle, setBright, bright: () => bright, turn, museum, setShift, quiet, setTimeOfDay, timeOfDayPick: todPick, share, lp, mergeStatic, _scene, lite: LITE, coarse: COARSE, texScale, _dbg, snap, fit, focus, kick, align, reveal, planks, felt, setInset, cloth, wasDrag, prepare, canvasTex, wood, woodTop, makeNoise, RB, grid, tatami: () => tatamiTex(), stone, project, mount, show, play, pick, MODELS, M, mesh, bevelDisc, rvDisc, rvMats, disc, cellPos, contact, ok: () => !!R, renderer: () => R, floorImage };
 })();

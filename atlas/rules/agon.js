@@ -210,7 +210,8 @@
     const T3 = ctx.Table3D, TH = window.THREE, L = TXT[ctx.lang] || TXT.en, A3 = T3.agon;
     const board = A3.board(lookOf()); T3.show('agon', board); T3.play(true);
     const U = board.userData, Y = U.top;
-    if (T3.fit) T3.fit({ w: A3.B * .9, d: A3.B * 1.08, y: Y + .3, pitch: 1.0 });
+    const FIT = { w: A3.B * .9, d: A3.B * 1.08, y: Y + .3, pitch: 1.0 };
+    if (T3.fit) T3.fit(FIT);
     const marks = new TH.Group(); board.add(marks);
     let E = null, pos = null, pcs = {}, step = 0, stopped = false, busy = false, played = false, sel = null, timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -324,12 +325,20 @@
     }
     // solved: on to the next step by itself once the reaction has been read (every rules tour)
     function autoNext() { const s0 = step, n = ((L.s[step] && L.s[step].done) || '').replace(/<[^>]+>/g, '').length; const ms = Math.min(3200, 1100 + n * 30); if (window.AtlasRgdTimer) AtlasRgdTimer(el.querySelector('[data-a="next"]'), ms, () => step === s0); later(() => { if (step === s0 && !STEPS[step].last) go(step + 1); }, ms); }
+    // phones (portrait): a step whose pieces keep to one part of the board frames that part, larger (2026-12-10); a captured piece set
+    // back anywhere on the outer ring (reloc) shows the whole board
+    function view(st) {
+      if (!T3.focus) return; const p = st.p || {}, sq = [];
+      if (!st.start && st.act !== 'reloc') { ['W', 'B'].forEach(k => { if (p[k]) sq.push(p[k]); }); ['w', 'b', 'x'].forEach(k => sq.push(...(p[k] || []))); sq.push(...(st.glow || []), ...(st.ng || []), ...(st.from ? [st.from] : []), ...(st.show ? [st.show] : [])); }
+      const pts = []; sq.forEach(q => { try { const i = idx(q); if (i >= 0) pts.push(xz(i)); } catch (e) {} });
+      T3.focus(FIT, pts, { pad: A3.B / 11 * .9, min: .6, y: Y });
+    }
     function go(n) {
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; sel = null;
       timers.forEach(clearTimeout); timers = [];
       const st = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
       pos = st.start ? E.Pos.from(null) : E.Pos.from(specOf(st.p));
-      const cnt = setBoard();
+      const cnt = setBoard(); view(st);
       later(showTask, 380 + cnt * 22);
       say(L.s[step].say); buttons();
     }
