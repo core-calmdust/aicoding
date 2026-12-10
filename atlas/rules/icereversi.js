@@ -151,7 +151,7 @@
       nx.textContent = (window.TapWord ? TapWord.fix : x => x)(pg.last && lastSub() ? L.start + ' ▶' : wait ? (pg.kind === 'demo' ? L.watch : L.tapIt) : L.next + ' ▶');
       const hold = wait && (pg.kind !== 'demo' || demoOn); nx.disabled = hold; nx.classList.toggle('wait', hold);
       $('.dots').querySelectorAll('i').forEach((d, i) => d.className = i === step ? 'on' : i < step ? 'done' : '');
-      $('.pg').textContent = `${step + 1} / ${PAGES.length}`;
+      const [pn, pa] = partCount(); $('.pg').textContent = `${pn} / ${pa}`;
       let ag = el.querySelector('[data-a=again]');
       if (pg.last && lastSub() && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
       if (!(pg.last && lastSub()) && ag) ag.remove();
@@ -159,14 +159,14 @@
     const bodyOf = pg => pg.id === 'intro' ? (I.HELLO[lang] || I.HELLO.en) : `<b>${T(pg.id + '.t')}</b>　${T(pg.id + '.b', { n: E.STOCK, s: E.SWEEP })}`;
     // phones: a page's words come in a few short parts (つぎへ goes through them), so the bubble stays small and the board big —
     // 2026-12-10 ユーザー「スマホルールコース、文字数多すぎて盤が小さく表示されてしまう。程よく分割してください」. Cut between
-    // sentences (a sentence too long for a part, at its commas), never inside a <b>; packed into the fewest parts of at most
-    // SPLIT_LINES lines, as even as they go. SPLIT_LINES = the text box's height there: app.js fitStage frames the board on phones
-    // with the text counted as 3 lines, so a part never covers the board and the board stays put from part to part.
+    // sentences (a sentence too long for a part, at its commas), never inside a <b>; packed into the fewest parts that fit, as even
+    // as they go. What fits: the bubble one height on every part (BUDGET: 3 lines of words + the tallest task line), and the board
+    // framed above the whole panel (data-fit-whole, app.js fitStage), so it stays put from part to part. A part with no task line
+    // under it (the hello, the end) fills that room with words — 2026-12-10 ユーザー「これは統合できそう＆1/10が続いてるので
+    // ページ数を適正値にしてください」: the hello's chips share its last part, and the page count counts the parts.
     // The task line stays under every part (the board can be tried at once); a computer shows each page whole.
-    const SPLIT_LINES = 3;
+    const BUDGET_LINES = 3;
     const splitOn = () => innerWidth <= 600 || innerHeight <= 520;
-    // a sentence ends at 。！？ (and the Latin/Hindi/Arabic . ! ? । ؟ … when a space and no small letter follow — "Steine… perfekt"
-    // goes on), with any closing quotes/brackets; a clause at 、，,;: or a dash
     const SENT = /([。！？]+|[.!?।؟…]+(?=[」』）)"'’”]*(?:\s+(?!\p{Ll})|$)))[」』）)"'’”]*\s*/gu, CLAUSE = /([、，；：]|[,;:](?=\s)|\s[—–](?=\s))\s*/gu;
     function cutAt(html, re) {   // the pieces keep their own spaces: joined with '' they give the words back as written
       const out = []; let cur = '', depth = 0;
@@ -181,44 +181,51 @@
       return out.length ? out : [html];
     }
     const txLH = tx => parseFloat(getComputedStyle(tx).lineHeight) || 24;
-    let partsW = 0, partsC = new Map();
+    let partsW = 0, partsC = new Map(), budget = 0;
     function partsOf(pg) {
       if (!splitOn()) return [bodyOf(pg)];
-      const tx = $('.tx'), w = tx.clientWidth; if (!w) return [bodyOf(pg)];
-      if (w !== partsW) { partsW = w; partsC = new Map(); }
+      const bub = $('.bub'), tx = $('.tx'), cn = $('.cnt'), w = bub.clientWidth; if (!w) return [bodyOf(pg)];
+      if (w !== partsW) { partsW = w; partsC = new Map(); budget = 0; }
       if (partsC.has(pg.id)) return partsC.get(pg.id);
+      // measured on the bubble itself (its words and its foot), unlocked for the while
+      const keep = [tx.innerHTML, cn.innerHTML, bub.style.minHeight, tx.style.minHeight], fx = window.TapWord ? TapWord.fix : x => x;
+      bub.style.minHeight = ''; tx.style.minHeight = '0';
+      const bubOf = (t, c) => { tx.innerHTML = fx(t.trim()); cn.innerHTML = c; return bub.offsetHeight; };
+      if (!budget) {   // 3 lines of words over the tallest task line of the course
+        tx.style.minHeight = Math.ceil(txLH(tx) * BUDGET_LINES) + 'px';
+        PAGES.forEach(q => { if (q.id !== 'intro' && !q.last) budget = Math.max(budget, bubOf('', task(`👆 ${T(q.id + '.k')}`))); });
+        tx.style.minHeight = '0'; budget += 1;
+      }
       const head = pg.id === 'intro' ? '' : `<b>${T(pg.id + '.t')}</b>　`;
-      const mz = tx.cloneNode(false); mz.removeAttribute('style'); mz.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px;min-height:0`;
-      tx.parentNode.appendChild(mz);
-      const maxH = txLH(mz) * SPLIT_LINES + 2, fx = window.TapWord ? TapWord.fix : x => x;
-      const hOf = html => { mz.innerHTML = fx(html.trim()); return mz.offsetHeight; };
       // the units: sentences; one too tall alone, its clauses packed greedily
       const S = [];
       cutAt(pg.id === 'intro' ? bodyOf(pg) : T(pg.id + '.b', { n: E.STOCK, s: E.SWEEP }), SENT).forEach(st => {
-        if (hOf((S.length ? '' : head) + st) <= maxH) return S.push(st);
-        let cur = ''; cutAt(st, CLAUSE).forEach(c => { if (cur && hOf((S.length ? '' : head) + cur + c) > maxH) { S.push(cur); cur = ''; } cur += c; }); if (cur) S.push(cur);
+        const f = footOf(pg, false);
+        if (bubOf((S.length ? '' : head) + st, f) <= budget) return S.push(st);
+        let cur = ''; cutAt(st, CLAUSE).forEach(c => { if (cur && bubOf((S.length ? '' : head) + cur + c, f) > budget) { S.push(cur); cur = ''; } cur += c; }); if (cur) S.push(cur);
       });
-      if (pg.id === 'intro') S.push(chips());   // (the hello's chips — where from, players, time — go in the text box here: under the box they made it a row taller than every other page's)
-      const n = S.length, H = {}, h = (i, j) => { const k = i + ',' + j; if (H[k] == null) H[k] = hOf((i ? '' : head) + S.slice(i, j).join('')); return H[k]; };
+      const n = S.length, H = {}, h = (i, j) => { const k = i + ',' + j; if (H[k] == null) H[k] = bubOf((i ? '' : head) + S.slice(i, j).join(''), footOf(pg, j === n)); return H[k]; };
       // fewest parts that fit (a unit too long for one part stands alone), then the most even (the smallest tallest part)
       const best = [{ k: 0, mx: 0, cut: [] }];
       for (let j = 1; j <= n; j++) {
         let b = null;
-        for (let i = 0; i < j; i++) { const hh = h(i, j); if (hh > maxH && j - i > 1) continue; const p = best[i], c = { k: p.k + 1, mx: Math.max(p.mx, hh), cut: p.cut.concat(i) }; if (!b || c.k < b.k || (c.k === b.k && c.mx < b.mx)) b = c; }
+        for (let i = 0; i < j; i++) { const hh = h(i, j); if (hh > budget && j - i > 1) continue; const p = best[i], c = { k: p.k + 1, mx: Math.max(p.mx, hh), cut: p.cut.concat(i) }; if (!b || c.k < b.k || (c.k === b.k && c.mx < b.mx)) b = c; }
         best[j] = b;
       }
-      mz.remove();
+      tx.innerHTML = keep[0]; cn.innerHTML = keep[1]; bub.style.minHeight = keep[2]; tx.style.minHeight = keep[3];
       const cut = best[n].cut.concat(n), parts = [];
       for (let q = 0; q + 1 < cut.length; q++) parts.push(((q ? '' : head) + S.slice(cut[q], cut[q + 1]).join('')).trim());
       partsC.set(pg.id, parts); return parts;
     }
+    // the page count: every part of every page (phones), the place of the part on show
+    const partCount = () => { let all = 0, at = 0; PAGES.forEach((q, i) => { const k = partsOf(q).length; if (i < step) at += k; all += k; }); return [at + sub + 1, all]; };
     const lastSub = () => sub >= partsOf(P()).length - 1;
-    // what the bubble's foot shows under a page's part: the task under every part; the chips (hello: on phones they are in its words) and the end's score under the last
-    const footOf = (pg, last) => pg.id === 'intro' ? (last && !splitOn() ? chips() : '') : pg.last ? (last ? tag('🏁 ' + esc(endCap()), '#e8f3fb', '#1f5a8a') : '') : task(`👆 ${T(pg.id + '.k')}`);
+    // what the bubble's foot shows under a page's part: the task under every part; the chips (hello) and the end's score under the last
+    const footOf = (pg, last) => pg.id === 'intro' ? (last ? chips() : '') : pg.last ? (last ? tag('🏁 ' + esc(endCap()), '#e8f3fb', '#1f5a8a') : '') : task(`👆 ${T(pg.id + '.k')}`);
     let lockW = 0;
     function lockH() {
       const bub = $('.bub'), tx = $('.tx'), cn = $('.cnt'), w = bub.clientWidth; if (!w || w === lockW) return; lockW = w;
-      tx.style.minHeight = splitOn() ? Math.ceil(txLH(tx) * SPLIT_LINES) + 'px' : '';   // (phones: the text box keeps the height the board is framed for)
+      tx.style.minHeight = splitOn() ? '0' : ''; el.dataset.fitWhole = splitOn() ? '1' : '';   // (phones: the bubble keeps one height and the board is framed above all of it)
       const keep = [tx.innerHTML, cn.innerHTML]; bub.style.minHeight = ''; let mx = 0;
       const meas = (t, c) => { tx.innerHTML = t; cn.innerHTML = c; mx = Math.max(mx, bub.offsetHeight); };
       PAGES.forEach(pg => { const ps = partsOf(pg); ps.forEach((t, i) => { const last = i === ps.length - 1; meas(t, footOf(pg, last)); if (!pg.last && pg.id !== 'intro') meas(t, tag(`✓ ${T(pg.id + '.ok', { n: 3 })}`)); }); });
