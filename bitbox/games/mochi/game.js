@@ -1,8 +1,10 @@
 /* MOCHI MOON — a single-screen action game for the BITBOX cabinet (YOKO 320×240).
    Pyon the moon rabbit climbs five stages to win back the Moon Mochi that Kurobane the crow tengu stole.
    Collect every dango on the screen: Kurobane drops the Moon Mochi and flees; touch it to clear the stage.
-   A (jump) — variable height, coyote time and a jump buffer. B (uchiwa fan) — a gust that stuns what it hits; touch a
-   stunned enemy to kick it off the screen (the kick chain doubles). Jumping over enemies scores too.
+   A (jump) — variable height, coyote time and a jump buffer; Pyon has inertia. The playfield wraps left/right.
+   The uchiwa fan is an item with a time limit: pick it up and B blows gusts that stun what they hit; touch a stunned
+   small enemy to kick it off the screen (the kick chain doubles). Small enemies are fast but can be jumped over; the ONI
+   is slow and too tall to jump — they chase Pyon along the floors and ladders, so you plan a route or get cornered.
    Game state S is plain JSON (seeded RNG in S.seed), so a game can be saved at any point and resumed exactly. */
 (function () {
 'use strict';
@@ -20,6 +22,7 @@ const THEMES = {
   castle: { sky: ['I', '2'], plat: ['6', '5', '4', '4', '3', '3', '2', '1'], node: '2', ground: ['8', '9', '8', '9', '9', '2', '9', '2'], lad: ['e', 'd'], pole: ['E', 'D', 'F'], accent: 'm' },
   moon: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
 };
+const POW_T = 540;   // how long the fan lasts once picked up (9 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
 /* ---------------- backdrops ---------------- */
@@ -118,7 +121,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S, def = STAGES[S.stage];
     this.L = Ph.makeLevel(def);
-    if (fresh) { S.got = this.L.dango.map(() => 0); S.bonus = def.bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon = null; S.hurry = 0; }
+    if (fresh) { S.got = this.L.dango.map(() => 0); S.bonus = def.bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon = null; S.hurry = 0; S.fanGot = this.L.fans.map(() => 0); }
     this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; });
     S.mode = 'intro'; S.t = 0;
     this.resetActors();
@@ -128,8 +131,8 @@ const G = {
   resetActors() {
     const S = this.S, L = this.L;
     S.P = Ph.newPlayer(L); S.P.inv = 0;
-    S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : 0 }));
-    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.fan = 3; S.fanT = 0; S.gust = null;
+    S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? 150 + i * 90 : 0 }));
+    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
   spd() { return Math.min(1.6, 1 + (this.S.round - 1) * 0.18); },
@@ -165,16 +168,22 @@ const G = {
     }
     if (ev.includes('climb') && S.frame % 10 === 0) Chip.sfx('climb');
     if (P.inv > 0) P.inv--;
-    // fan
-    if (S.fan < 3) { S.fanT++; if (S.fanT >= 210) { S.fan++; S.fanT = 0; } }
-    if (IN.p('b') && S.fan > 0 && !S.gust && P.st !== 'lad' && P.st !== 'pole') { S.fan--; S.gust = { x: P.x, y: P.y, dir: P.face, t: 0 }; Chip.sfx('fan'); P.fanT = 16; }
+    if (P.skid === 5 && P.st === 'ground') this.dust(P.x - P.face * 4, P.y, 3);
+    // the fan: an item on the board, good for POW_T frames
+    L.fans.forEach((f, i) => {
+      if (S.fanGot[i]) return;
+      if (Ph.canTake(L, P, f.x, f.y, 9, 18)) { S.fanGot[i] = 1; S.pow = POW_T; S.gcd = 0; Chip.sfx('oneup'); this.sparkle(f.x, f.y - 8, 10); S.pops.push({ x: f.x, y: f.y - 20, t: 60, n: 'FAN!', c: 'x' }); }
+    });
+    if (S.pow > 0) { S.pow--; if (S.pow < 120 && S.pow % 30 === 0) Chip.sfx('tick'); if (S.pow === 0) Chip.sfx('bonk'); }
+    if (S.gcd > 0) S.gcd--;
+    if (IN.p('b') && S.pow > 0 && !S.gust && !S.gcd && P.st !== 'lad' && P.st !== 'pole') { S.gust = { x: P.x, y: P.y, dir: P.face, t: 0 }; S.gcd = 22; Chip.sfx('fan'); P.fanT = 16; }
     if (P.fanT > 0) P.fanT--;
     if (S.gust) { S.gust.t++; if (S.gust.t > 16) S.gust = null; }
     // dango
     let gotAny = false;
     L.dango.forEach((d, i) => {
       if (d.got) return;
-      if (P.x + 4 > d.x - 3 && P.x - 4 < d.x + 3 && P.y - 13 < d.y && P.y > d.y - 14) {
+      if (Ph.canTake(L, P, d.x, d.y, 7, 14)) {
         d.got = true; S.got[i] = 1; gotAny = true;
         S.chain = S.chainT > 0 ? Math.min(12, S.chain + 1) : 1; S.chainT = 70;
         Chip.sfx('dango' + Math.min(11, S.chain - 1));
@@ -189,7 +198,7 @@ const G = {
     if (S.itemsShown < 2 && taken >= Math.floor(total * (S.itemsShown + 1) / 3) && L.items.length) { S.itemsShown++; const it = L.items[0]; S.item = { x: it.x, y: it.y, t: 600, kind: Math.min(4, S.stage) }; Chip.sfx('door'); }
     if (S.item) {
       S.item.t--; if (S.item.t <= 0) S.item = null;
-      else if (P.x + 4 > S.item.x - 8 && P.x - 4 < S.item.x + 8 && P.y - 13 < S.item.y && P.y > S.item.y - 16) { this.addScore(ITEM_PTS[S.item.kind], S.item.x, S.item.y - 20, 'm'); Chip.sfx('item'); this.sparkle(S.item.x, S.item.y - 8, 10); S.item = null; }
+      else if (Ph.canTake(L, P, S.item.x, S.item.y, 12, 16)) { this.addScore(ITEM_PTS[S.item.kind], S.item.x, S.item.y - 20, 'm'); Chip.sfx('item'); this.sparkle(S.item.x, S.item.y - 8, 10); S.item = null; }
     }
     // the tengu
     this.stepTengu(left);
@@ -242,8 +251,10 @@ const G = {
       const gx0 = S.gust.dir > 0 ? S.gust.x + 2 : S.gust.x - 46, gx1 = gx0 + 44, gy0 = S.gust.y - 18, gy1 = S.gust.y + 2;
       for (const e of all) {
         if (e.st === 'kicked' || e.st === 'stun' || e.st === 'wait' || e.st === 'spawn') continue;
-        if (e.x + 6 > gx0 && e.x - 6 < gx1 && e.y > gy0 && e.y - 12 < gy1) {
+        const ex = S.gust.x + Ph.wdx(e.x, S.gust.x), top = e.type === 'oni' ? 30 : 12;
+        if (ex + 6 > gx0 && ex - 6 < gx1 && e.y > gy0 && e.y - top < gy1) {
           if (e.type === 'crow') { this.kickOff(e); continue; }
+          if (e.type === 'oni') { e.st = 'stun'; e.t = 0; e.stunT = 170; Chip.sfx('stun'); this.sparkle(e.x, e.y - 28, 4); continue; }
           if (S.dar.includes(e)) { e.vx = -e.vx; e.spd *= 1.6; e.back = 1; e.hot = 1; this.sparkle(e.x, e.y - 8, 3); continue; }
           e.st = 'stun'; e.t = 0; e.stunT = 200; Chip.sfx('stun'); this.sparkle(e.x, e.y - 12, 4);
         }
@@ -254,13 +265,13 @@ const G = {
     S.dar = S.dar.filter(d => !d.dead);
     if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, P.x - o.x); const sp = 0.42 * spd; o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; if (o.stun > 0) { o.stun--; o.x -= Math.cos(ang) * sp; o.y -= Math.sin(ang) * sp; } }
     // a hot daruma (blown back by the fan) knocks out what it hits
-    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && Math.abs(e.x - d.x) < 12 && Math.abs(e.y - d.y) < 12) { this.kickOff(e); }
+    for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(Ph.wdx(e.x, d.x)) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun') { e.st = 'stun'; e.t = 0; e.stunT = 170; Chip.sfx('stun'); } d.vx = -d.vx; } else this.kickOff(e); }
     // jump-over scoring
     if (P.st === 'air') {
       let n = 0;
       for (const e of all) {
-        if (e.st === 'kicked' || e.st === 'wait' || e.jumped === S.frame) continue;
-        const crossed = (ox - e.x) * (P.x - e.x) <= 0 && ox !== P.x;
+        if (e.st === 'kicked' || e.st === 'wait' || e.type === 'oni' || e.jumped === S.frame) continue;
+        const a = Ph.wdx(ox, e.x), b = Ph.wdx(P.x, e.x), crossed = a * b <= 0 && ox !== P.x && Math.abs(a) < 40;
         if (crossed && P.y < e.y - 12 && P.y > e.y - 48 && !e.over) { e.over = 30; n++; }
       }
       if (n) { const pts = n === 1 ? 100 : n === 2 ? 300 : 600; this.addScore(pts, P.x, P.y - 24, 'x'); Chip.sfx('item'); }
@@ -268,14 +279,18 @@ const G = {
     for (const e of all) if (e.over > 0) e.over--;
     // contact
     if (P.inv) return;
-    const hit = (e, r) => Math.abs(e.x - P.x) < r && Math.abs((e.y - 6) - (P.y - 6)) < r + 1;
+    const hit = (e, r) => Math.abs(Ph.wdx(e.x, P.x)) < r && Math.abs((e.y - 6) - (P.y - 6)) < r + 1;
     for (const e of all) {
       if (e.st === 'kicked' || e.st === 'wait' || e.st === 'spawn') continue;
+      if (e.type === 'oni') {   // tall: its body reaches higher than Pyon can jump
+        if (Math.abs(Ph.wdx(e.x, P.x)) < 10 && P.y > e.y - 33 && P.y - 12 < e.y && e.st !== 'stun') return this.die();
+        continue;
+      }
       if (!hit(e, 8)) continue;
       if (e.st === 'stun') { this.kickOff(e); continue; }
       return this.die();
     }
-    if (S.onibi && Math.abs(S.onibi.x - P.x) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
+    if (S.onibi && Math.abs(Ph.wdx(S.onibi.x, P.x)) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
     if (S.onibi && S.gust && S.gust.t > 2 && S.gust.t < 12 && Math.abs(S.onibi.x - (S.gust.x + S.gust.dir * 22)) < 24 && Math.abs(S.onibi.y - (S.gust.y - 8)) < 14) S.onibi.stun = 120;
   },
   kickOff(e) {
@@ -283,16 +298,32 @@ const G = {
     S.kick = S.kickT > 0 ? Math.min(5, S.kick + 1) : 1; S.kickT = 180;
     const pts = 200 * Math.pow(2, S.kick - 1);
     this.addScore(pts, e.x, e.y - 20, S.kick >= 3 ? 'm' : 'x');
-    e.st = 'kicked'; e.t = 0; e.vy = -3.2; e.vx = (e.x < S.P.x ? -1.4 : 1.4); Chip.sfx('kick'); this.sparkle(e.x, e.y - 8, 6);
+    e.st = 'kicked'; e.t = 0; e.vy = -3.2; e.vx = (Ph.wdx(e.x, S.P.x) < 0 ? -1.4 : 1.4); Chip.sfx('kick'); this.sparkle(e.x, e.y - 8, 6);
     if (S.dar.includes(e)) { e.dead = false; }
+  },
+  // where a chaser wants to go: Pyon herself when on the same floor, else the nearest ladder (reachable along this floor,
+  // either way round the wrap) that leads toward her floor. {x, lad} or null.
+  route(e) {
+    const S = this.S, L = this.L, P = S.P, py = P.st === 'ground' || P.st === 'lad' || P.st === 'pole' ? P.y : P.y + 8;
+    if (Math.abs(py - e.y) < 6) return { x: P.x };
+    const up = py < e.y, cands = L.ladders.filter(l => up ? l.bot === e.y : l.top === e.y);
+    let best = null, bd = 1e9;
+    for (const l of cands) for (const dir of [-1, 1]) {
+      let d = Ph.wdx(l.cx, e.x) * dir; if (d < 0) d += 320; if (d > 300) continue;
+      let ok = true; for (let k = 4; k < d; k += 4) if (!Ph.support(L, Ph.wrapX(e.x + dir * k), e.y)) { ok = false; break; }
+      // prefer the ladder whose far end is nearer to Pyon
+      const cost = d + Math.abs(Ph.wdx(l.cx, P.x)) * 0.35;
+      if (ok && cost < bd) { bd = cost; best = { x: l.cx, lad: l, dir }; }
+    }
+    return best;
   },
   stepEnemy(e, spd) {
     const S = this.S, L = this.L, P = S.P;
     e.t++;
     if (S.kickT > 0) S.kickT--;
     if (e.st === 'kicked') { e.vy += 0.18; e.x += e.vx; e.y += e.vy; if (e.y > 270) { e.st = 'wait'; e.wait = 300; } return; }
-    if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
-    if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; } return; }
+    if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else if (e.type === 'oni') { e.st = 'spawn'; e.t = 0; e.x = e.home.x; e.y = e.home.y; Chip.sfx('door'); } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
+    if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; e.dir = Ph.wdx(P.x, e.x) < 0 ? -1 : 1; } return; }
     if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = 'walk'; } return; }
     if (e.type === 'crow') {
       if (e.st !== 'fly') { e.st = 'wait'; e.wait = 200; return; }
@@ -302,43 +333,46 @@ const G = {
       if (e.x < -20 || e.x > 340) { e.st = 'wait'; e.wait = 200 + (rng(S) * 160 | 0); e.swoop = 0; }
       return;
     }
-    const sp = (e.type === 'wisp' ? 0.6 : 0.7) * spd * (S.hurry ? 1.2 : 1);
+    // small ones are quick; the oni is slow but never gives up
+    const sp = (e.type === 'oni' ? 0.5 : e.type === 'wisp' ? 0.92 : 0.95) * spd * (S.hurry ? 1.2 : 1);
     if (e.st === 'climb') {
       const span = Ph.ladderSpan(L, e.lad.c, e.y + (e.cdir > 0 ? 1 : 0));
-      e.y += e.cdir * sp * 0.8;
-      if (e.cdir < 0 && e.y <= span.top) { e.y = span.top; e.st = 'walk'; e.cool = 40; }
-      else if (e.cdir > 0 && e.y >= span.bot) { e.y = span.bot; e.st = 'walk'; e.cool = 40; }
+      e.y += e.cdir * sp * (e.type === 'oni' ? 0.9 : 0.8);
+      if (e.cdir < 0 && e.y <= span.top) { e.y = span.top; e.st = 'walk'; e.cool = 24; e.tgtT = 0; }
+      else if (e.cdir > 0 && e.y >= span.bot) { e.y = span.bot; e.st = 'walk'; e.cool = 24; e.tgtT = 0; }
       return;
     }
-    if (e.st === 'fall') { e.vy = Math.min(4, e.vy + 0.3); const ny = e.y + e.vy; const r = Math.floor(ny / 8); if (ny >= r * 8 && Math.floor(e.y / 8) < r && Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = e.roll > 0 ? 'roll' : 'walk'; e.vy = 0; } else e.y = ny; if (e.y > 230) { e.y = 216; e.st = 'walk'; } e.x += e.vx; return; }
+    if (e.st === 'fall') { e.vy = Math.min(4, e.vy + 0.3); const ny = e.y + e.vy; const r = Math.floor(ny / 8); if (ny >= r * 8 && Math.floor(e.y / 8) < r && Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = e.roll > 0 ? 'roll' : 'walk'; e.vy = 0; } else e.y = ny; if (e.y > 230) { e.y = 216; e.st = 'walk'; } e.x = Ph.wrapX(e.x + e.vx); return; }
     if (e.type === 'tanuki') {
-      if (e.st === 'crouch') { if (e.t > 26) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
+      if (e.st === 'crouch') { if (e.t > 22) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
       if (e.st === 'roll') {
-        e.roll--; e.x += e.dir * 2.1 * spd;
-        if (e.x < 6 || e.x > 314) { e.dir = -e.dir; e.x = Math.max(6, Math.min(314, e.x)); }
+        e.roll--; e.x = Ph.wrapX(e.x + e.dir * 2.4 * spd);
+        if (Ph.isSolid(Ph.tile(L, Math.floor((e.x + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) e.dir = -e.dir;
         if (!Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = e.dir * 1.2; return; }
         if (e.roll <= 0) { e.st = 'walk'; e.t = 0; }
         return;
       }
-      if (e.t > 60 && Math.abs(P.y - e.y) < 2 && Math.abs(P.x - e.x) < 96 && Math.sign(P.x - e.x) === e.dir && P.st === 'ground') { e.st = 'crouch'; e.t = 0; return; }
+      if (e.t > 50 && Math.abs(P.y - e.y) < 2 && Math.abs(Ph.wdx(P.x, e.x)) < 110 && Math.sign(Ph.wdx(P.x, e.x)) === e.dir && P.st === 'ground') { e.st = 'crouch'; e.t = 0; return; }
     }
-    // walk along the floor; turn at walls and edges; wisps take ladders toward Pyon
     if (e.cool > 0) e.cool--;
-    if (e.type === 'wisp' && !e.cool) {
-      const want = P.y < e.y - 4 ? -1 : P.y > e.y + 4 ? 1 : 0;
-      if (want) {
-        const la = want < 0 ? Ph.ladderAt(L, e.x, e.y) : Ph.ladderBelow(L, e.x, e.y);
-        if (la && Math.abs(e.x - la.cx) < 1 && (want > 0 || Ph.ladderSpan(L, la.c, e.y).top < e.y)) {
-          if (rng(S) < 0.7) { e.st = 'climb'; e.lad = la; e.x = la.cx; e.cdir = want; if (want > 0) e.y += 1; return; }
-          e.cool = 30;
-        }
+    // chasers (wisp, oni) follow a route to Pyon, re-planned every so often; a wisp sometimes wanders instead
+    if (e.type === 'wisp' || e.type === 'oni') {
+      if (!(e.tgtT > 0)) {
+        e.tgtT = e.type === 'oni' ? 24 : 36;
+        // the first seconds of a life they only wander (a moment to get going); a wisp wanders now and then
+        e.tgt = (S.mode === 'play' && S.t < 240) || (e.type === 'wisp' && rng(S) < 0.4) ? null : this.route(e);
+        if (e.tgt) e.dir = e.tgt.dir || (Ph.wdx(e.tgt.x, e.x) < 0 ? -1 : 1);
+      } else e.tgtT--;
+      const g = e.tgt;
+      if (g && g.lad && !e.cool && Math.abs(Ph.wdx(g.lad.cx, e.x)) <= sp + 0.5) {
+        e.st = 'climb'; e.lad = { c: g.lad.c, cx: g.lad.cx }; e.x = g.lad.cx; e.cdir = g.lad.bot === e.y ? -1 : 1; if (e.cdir > 0) e.y += 1; e.tgt = null; e.tgtT = 0; return;
       }
+      if (g && !g.lad && Math.abs(Ph.wdx(g.x, e.x)) < 2) { e.tgtT = 0; }
     }
-    const nx = e.x + e.dir * sp;
-    const ahead = Ph.support(L, nx + e.dir * 4, e.y);
-    if (nx < 6 || nx > 314 || !ahead || Ph.isSolid(Ph.tile(L, Math.floor((nx + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) { e.dir = -e.dir; }
+    const nx = Ph.wrapX(e.x + e.dir * sp);
+    const ahead = Ph.support(L, Ph.wrapX(nx + e.dir * 4), e.y);
+    if (!ahead || Ph.isSolid(Ph.tile(L, Math.floor((nx + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) { e.dir = -e.dir; e.tgtT = Math.min(e.tgtT || 0, 20); }
     else e.x = nx;
-    if (e.type === 'wisp' && e.t % 240 === 0 && rng(S) < 0.3) e.dir = -e.dir;
   },
   stepDaruma(d) {
     const S = this.S, L = this.L;
@@ -351,14 +385,15 @@ const G = {
       return;
     }
     if (d.st === 'air') {
-      d.vy = Math.min(4, d.vy + 0.25); const y0 = d.y; d.x += d.vx * d.spd * 0.7; d.y += d.vy;
+      d.vy = Math.min(4, d.vy + 0.25); const y0 = d.y; d.x = Ph.wrapX(d.x + d.vx * d.spd * 0.7); d.y += d.vy;
       if (d.vy > 0) for (let r = Math.floor(y0 / 8) + 1; r * 8 <= d.y; r++) { if (Ph.support(L, d.x, r * 8)) { d.y = r * 8; if (d.vy > 2.2) { d.vy = -1.4; Chip.sfx('bonk'); } else { d.vy = 0; d.st = 'roll'; } break; } }
       if (d.y > 236) d.dead = true;
       d.rot += d.vx * 0.2; return;
     }
     // rolling
     d.x += d.vx * d.spd; d.rot += d.vx * d.spd * 0.18;
-    if (d.x < 6 || d.x > 314) { if (d.y >= 216) { d.dead = true; this.puff(d.x, d.y - 8); return; } d.vx = -d.vx; d.x = Math.max(6, Math.min(314, d.x)); }
+    if (d.x < 6 || d.x > 314) { if (d.y >= 216) { d.dead = true; this.puff(Math.max(6, Math.min(314, d.x)), d.y - 8); return; } }
+    d.x = Ph.wrapX(d.x);
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     const la = Ph.ladderBelow(L, d.x, Math.round(d.y));
     if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.33) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
@@ -447,19 +482,23 @@ const G = {
     // dango
     L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
     if (S.item) { if (S.item.t > 120 || (S.item.t >> 3) % 2) D.spr(ITEMS[S.item.kind], S.item.x - 8, S.item.y - 16); }
+    // fan pickups: a glowing uchiwa that bobs over its floor
+    L.fans.forEach((f, i) => { if (S.fanGot && S.fanGot[i]) return; const b = Math.round(Math.sin((S.frame + i * 40) / 12) * 2); D.spr('glow', f.x - 8, f.y - 20 + b, { a: 0.35 + 0.25 * Math.sin(S.frame / 7) }); D.spr('fan_ico', f.x - 8, f.y - 18 + b, { s: 2 }); });
     // tengu + moon
     this.drawTengu();
     if (S.moon) { const k = S.moon.t; D.spr('glow', S.moon.x, S.moon.y, { a: 0.5 + 0.5 * Math.sin(k / 6) }); D.spr('moon', S.moon.x, S.moon.y + (k < 30 ? -30 + k : Math.round(Math.sin(k / 10) * 2))); }
     // clouds
     for (const c of L.clouds) this.drawCloud(c);
-    // enemies
-    for (const e of S.en) this.drawEnemy(e);
-    for (const d of S.dar) this.drawDaruma(d);
+    // actors — drawn again one screen to each side so that they slide through the wrap at the edges
+    for (const wx of [0, -320, 320]) {
+      if (wx) ctx.translate(wx, 0);
+      for (const e of S.en) this.drawEnemy(e);
+      for (const d of S.dar) this.drawDaruma(d);
+      if (S.gust) { const gx = S.gust.dir > 0 ? S.gust.x + 4 : S.gust.x - 20; D.spr('gust' + ((S.gust.t >> 2) & 1), gx + S.gust.dir * S.gust.t, S.gust.y - 14, { flip: S.gust.dir < 0, a: 1 - S.gust.t / 18 }); }
+      this.drawPlayer();
+      if (wx) ctx.translate(-wx, 0);
+    }
     if (S.onibi) D.spr('onibi' + ((S.frame >> 3) & 1), S.onibi.x - 8, S.onibi.y - 8, { a: S.onibi.stun > 0 ? 0.5 : 1 });
-    // gust
-    if (S.gust) { const gx = S.gust.dir > 0 ? S.gust.x + 4 : S.gust.x - 20; D.spr('gust' + ((S.gust.t >> 2) & 1), gx + S.gust.dir * S.gust.t, S.gust.y - 14, { flip: S.gust.dir < 0, a: 1 - S.gust.t / 18 }); }
-    // player
-    this.drawPlayer();
     // particles & pops
     for (const f of S.fx) D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
     for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
@@ -520,6 +559,12 @@ const G = {
   drawEnemy(e) {
     const S = this.S; if (e.st === 'wait') return;
     let name, flip = e.dir < 0, x = e.x - 8, y = e.y - 16, a = 1;
+    if (e.type === 'oni') {
+      const ox = e.x - 12, oy = e.y - 32, nm = 'oni' + (e.st === 'walk' || e.st === 'climb' ? (e.t >> 4) & 1 : 0);
+      if (e.st === 'spawn') { if ((e.t >> 2) & 1) D.spr(nm, ox, oy, { a: 0.5 }); return; }
+      if (e.st === 'stun') { D.spr(nm, ox, oy, { a: e.stunT < 50 && (e.stunT >> 2) & 1 ? 0.5 : 1 }); D.spr('stars', ox + 4, oy - 6 - ((e.t >> 3) & 1)); return; }
+      D.spr(nm, ox, oy + (e.st === 'walk' && (e.t >> 4) & 1 ? 0 : 0), { flip: e.dir < 0 }); return;
+    }
     if (e.type === 'wisp') { name = 'wisp' + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
     else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
     else if (e.type === 'crow') { name = 'crow' + ((e.t >> 3) & 1); flip = e.dir < 0; }
@@ -546,6 +591,8 @@ const G = {
     else if (Math.abs(P.vx) > 0.2) name = 'py_run' + ((S.frame >> 3) & 3);
     else if ((S.frame % 200) > 192) name = 'py_blink';
     D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
+    // holding the fan: it rides on her back and flickers as time runs out
+    if (S.pow > 0 && P.fanT <= 0 && P.st !== 'lad' && P.st !== 'pole' && (S.pow > 120 || (S.frame >> 2) & 1)) D.spr('fan_ico', P.x - (P.face > 0 ? 11 : -3), P.y - 15);
   },
   drawHud() {
     const S = this.S;
@@ -554,7 +601,7 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' });
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
-    for (let i = 0; i < 3; i++) D.spr('fan_ico', 64 + i * 9, 8, { a: i < S.fan ? 1 : 0.25 });
+    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow > 120 ? 'x' : 'p'); }
     D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
   },
   drawIntro() {
@@ -585,9 +632,9 @@ const G = {
       D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
-      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'CROW TENGU, MOCHI THIEF', 'p'], ['wisp0', 'HITODAMA', 'CLIMBS LADDERS', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q'], ['crow0', 'KARASU', 'SWOOPS FROM THE SKY', '5']];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0][1] === 'g' ? 6 : 0)); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
-      if (t > 220) { D.text('FAN = STUN   TOUCH = KICK', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
+      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'CROW TENGU, MOCHI THIEF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0] === 'oni0' ? 36 : r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0] === 'oni0' ? 8 : r[0][1] === 'g' ? 6 : 0)); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
+      if (t > 220) { D.text('GET THE FAN - B = GUST', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
     } else {
       D.text('BEST 10', 160, 14, 'm', { a: 'c', s: 2 });
       this.scores().forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
@@ -624,7 +671,7 @@ const G = {
       D.rect(bx, y0, bw, 112, '0'); D.frame(bx, y0, bw, 112, 'm');
       D.text('COLLECT ALL', w / 2, y0 + 10, 'm', { a: 'c' }); D.text('DANGO!', w / 2, y0 + 22, 'm', { a: 'c' });
       D.spr('dango_p', bx + 12, y0 + 40); D.text('50 x CHAIN', bx + 30, y0 + 46, '7');
-      D.spr('fan_ico', bx + 10, y0 + 64, { s: 2 }); D.text('FAN = STUN', bx + 34, y0 + 66, '7');
+      D.spr('fan_ico', bx + 10, y0 + 64, { s: 2 }); D.text('FAN 9 SEC', bx + 34, y0 + 66, '7');
       D.spr('life', bx + 12, y0 + 86, { s: 2 }); D.text('20000 UP', bx + 34, y0 + 88, '7');
       D.spr('moon', w / 2 - 32, Math.round(h * 0.72), { s: 4 });
     } else {
@@ -633,7 +680,7 @@ const G = {
       D.text('BONUS ITEMS', w / 2, y0 + 8, 'p', { a: 'c' });
       ITEMS.forEach((it, i) => { D.spr(it, bx + 10, y0 + 20 + i * 20); D.text(String(ITEM_PTS[i]), w - 20, y0 + 26 + i * 20, '7', { a: 'r' }); });
       const yb = Math.round(h * 0.74);
-      D.spr('daruma0', w / 2 - 72, yb, { s: 2 }); D.spr('tanuki0', w / 2 - 16, yb, { s: 2 }); D.spr('wisp0', w / 2 + 40, yb, { s: 2 });
+      D.spr('oni0', w / 2 - 72, yb - 24, { s: 2 }); D.spr('tanuki0', w / 2 - 16, yb, { s: 2 }); D.spr('wisp0', w / 2 + 40, yb, { s: 2 });
     }
     D.use(prev);
   },

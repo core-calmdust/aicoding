@@ -8,7 +8,8 @@
 const T = { E: 0, SOLID: 1, PLAT: 2, LTOP: 3, LAD: 4, POLE: 5, CONVL: 6, CONVR: 7, STICKY: 8, BLINK: 9, SPIKE: 10 };
 const W = 40, H = 28;
 const K = {
-  WALK: 1.3, WALK_STICKY: 0.6, ACC: 0.32, DEC: 0.4, AIR_ACC: 0.22, AIR_RUN: 1.75,   // in the air Pyon carries more speed than she walks: a flatter, longer arc
+  // ground: Pyon builds up speed and slides to a stop (inertia, こあ 2026-12-11); turning round skids harder
+  WALK: 1.45, WALK_STICKY: 0.6, ACC: 0.11, DEC: 0.085, SKID: 0.2, AIR_ACC: 0.11, AIR_DRAG: 0.025, AIR_RUN: 1.75, JUMP_KICK: 0.45,   // in the air Pyon carries more speed than she walks: a flatter, longer arc
   JUMP: 3.7, JUMP_STICKY: 2.7, G_UP: 0.22, G_CUT: 0.62, G_DOWN: 0.38, MAXFALL: 4.2,
   SPRING: 6.2, CLIMB: 1.0, POLE_HOP: 2.4,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
@@ -33,12 +34,17 @@ function makeLevel(def) {
     else if (k === 'mallet') { const [, c, r, phase] = op; L.mallets.push({ x: c * 8, y: r * 8, phase: phase || 0 }); }
   }
   // poles keep their own list (the pole tile can share a cell with a platform it passes)
+  L.ladders = def.build.filter(o => o[0] === 'ladder').map(o => ({ c: o[1], cx: o[1] * 8 + 4, top: o[2] * 8, bot: o[3] * 8 }));
+  L.fans = def.build.filter(o => o[0] === 'fan').map(o => ({ x: o[1] * 8 + 4, y: o[2] * 8 }));
   L.poles = (def.build.filter(o => o[0] === 'pole')).map(o => ({ c: o[1], r0: o[2], r1: o[3] }));
   L.start = { x: def.start[0] * 8 + 4, y: def.start[1] * 8 };
   L.perch = { x: def.perch[0] * 8, y: def.perch[1] * 8 };
   return L;
 }
-const tile = (L, c, r) => (c < 0 || c >= W || r < 0 || r >= H) ? (r >= H ? T.SOLID : T.E) : L.g[r * W + c];
+// the playfield wraps left/right (walk off one side, come in on the other): columns are taken modulo W
+const tile = (L, c, r) => (r < 0 ? T.E : r >= H ? T.SOLID : L.g[r * W + (((c % W) + W) % W)]);
+const wrapX = x => ((x % 320) + 320) % 320;
+const wdx = (a, b) => { let d = a - b; d -= Math.round(d / 320) * 320; return d; };   // shortest signed distance a−b across the wrap
 const isSolid = v => v === T.SOLID;
 const isTop = (v, L) => v === T.SOLID || v === T.PLAT || v === T.LTOP || v === T.CONVL || v === T.CONVR || v === T.STICKY || (v === T.BLINK && L.blinkOn);
 const isLadder = v => v === T.LAD || v === T.LTOP;
@@ -53,16 +59,19 @@ function support(L, x, y) {
   return null;
 }
 function ladderAt(L, x, y) { // ladder whose column Pyon's body overlaps (x within 6px of its centre)
-  const c = Math.floor(x / 8), cx = c * 8 + 4; if (Math.abs(x - cx) > 6) return null;
+  const c = Math.floor(wrapX(x) / 8), cx = c * 8 + 4; if (Math.abs(x - cx) > 6) return null;
   for (const yy of [y - 2, y - 10]) { const v = tile(L, c, Math.floor(yy / 8)); if (isLadder(v)) return { c, cx }; }
   return null;
 }
 function ladderBelow(L, x, y) {
-  if (y % 8) return null; const c = Math.floor(x / 8), cx = c * 8 + 4; if (Math.abs(x - cx) > 6) return null;
+  if (y % 8) return null; const c = Math.floor(wrapX(x) / 8), cx = c * 8 + 4; if (Math.abs(x - cx) > 6) return null;
   return tile(L, c, y / 8) === T.LTOP ? { c, cx } : null;
 }
 function ladderSpan(L, c, y) { // top floor y and bottom floor y of the ladder in column c around y
-  let r = Math.floor((y - 2) / 8); while (r > 0 && tile(L, c, r) !== T.LTOP && isLadder(tile(L, c, r))) r--;
+  // the row Pyon's body is in; just below the top floor (stepping down onto the ladder) that is the LTOP row itself
+  let r = Math.floor((y - 1) / 8);
+  if (!isLadder(tile(L, c, r)) && isLadder(tile(L, c, r + 1))) r++;
+  while (r > 0 && tile(L, c, r) === T.LAD) r--;
   const top = r * 8; let rb = r + 1; while (rb < H && tile(L, c, rb) === T.LAD) rb++;
   return { top, bot: rb * 8 };
 }
@@ -71,6 +80,15 @@ function poleAt(L, x, y) {
   return null;
 }
 
+// can Pyon pick up a thing sitting at (x, y)? Things standing on a floor are only taken from that floor (feet at or above
+// its top): jumping up through the one-way floor from below does not grab them (こあ 2026-12-11). Things in mid-air are
+// taken by touching them. rx: half width, h: height of the thing.
+function canTake(L, P, x, y, rx, h) {
+  if (!(Math.abs(wdx(P.x, x)) < rx && P.y - 13 < y && P.y > y - h)) return false;
+  const v = y % 8 === 0 ? tile(L, Math.floor(wrapX(x) / 8), y / 8) : T.E;
+  const onFloor = v !== T.E && v !== T.LAD && v !== T.POLE && v !== T.SPIKE;
+  return !onFloor || P.y <= y + 1;
+}
 function newPlayer(L) { return { x: L.start.x, y: L.start.y, vx: 0, vy: 0, st: 'ground', face: 1, coy: 0, buf: 0, dropY: -1, pole: null, lad: null, held: false, t: 0, airT: 0 }; }
 
 // one 60 Hz step. inp: {l, r, u, d, jp (jump pressed this step), jh (jump held)}. Returns a list of event names.
@@ -117,15 +135,16 @@ function step(P, inp, L) {
   }
   // horizontal
   const maxV = sticky ? K.WALK_STICKY : P.st === 'air' && !P.hop ? K.AIR_RUN : K.WALK;
-  const acc = P.st === 'ground' ? (dx ? K.ACC : K.DEC) : K.AIR_ACC;
+  const acc = P.st === 'ground' ? (dx ? (dx * P.vx < 0 ? K.SKID : K.ACC) : K.DEC) : (dx ? K.AIR_ACC : K.AIR_DRAG);
   const want = dx * maxV;
+  if (P.st === 'ground' && dx && dx * P.vx < -0.6) P.skid = 6; else if (P.skid > 0) P.skid--;
   if (P.vx < want) P.vx = Math.min(want, P.vx + acc); else if (P.vx > want) P.vx = Math.max(want, P.vx - acc);
   // jump / drop through
   if (P.st === 'ground') P.coy = K.COYOTE; else if (P.coy > 0) P.coy--;
   if (P.buf > 0 && P.coy > 0) {
     const s = P.st === 'ground' ? sup0 : null;
     if (inp.d && s && s.kind !== T.SOLID && !s.cloud && !ladderBelow(L, P.x, P.y)) { P.dropY = P.y; P.st = 'air'; P.hop = true; P.vy = 0.6; P.y += 1; P.buf = 0; P.coy = 0; ev.push('drop'); }
-    else { P.vy = -(sticky ? K.JUMP_STICKY : K.JUMP); P.st = 'air'; P.buf = 0; P.coy = 0; P.airT = 0; P.hop = sticky; if (dx && !sticky) P.vx = dx * K.AIR_RUN; ev.push('jump'); }
+    else { P.vy = -(sticky ? K.JUMP_STICKY : K.JUMP); P.st = 'air'; P.buf = 0; P.coy = 0; P.airT = 0; P.hop = sticky; if (dx && !sticky) P.vx = dx * Math.min(K.AIR_RUN, Math.max(0, dx * P.vx) + K.JUMP_KICK); ev.push('jump'); }
   }
   // carry (conveyors, clouds)
   let carry = 0, carryY = 0;
@@ -145,7 +164,7 @@ function step(P, inp, L) {
   const hitsSolid = x => { for (let yy = top; yy <= bot; yy += 4) { if (isSolid(tile(L, Math.floor(x / 8), Math.floor(yy / 8)))) return true; } return isSolid(tile(L, Math.floor(x / 8), Math.floor(bot / 8))); };
   if (P.vx + carry > 0 && hitsSolid(nx + K.HALFW)) { nx = Math.floor((nx + K.HALFW) / 8) * 8 - K.HALFW - 0.01; P.vx = 0; }
   else if (P.vx + carry < 0 && hitsSolid(nx - K.HALFW)) { nx = Math.floor((nx - K.HALFW) / 8) * 8 + 8 + K.HALFW; P.vx = 0; }
-  nx = Math.max(K.HALFW, Math.min(320 - K.HALFW, nx));
+  nx = wrapX(nx);
   P.x = nx;
   if (P.st === 'ground') {
     P.y += carryY;
@@ -189,5 +208,5 @@ function stepClouds(L, t) {
     c.dx = nx - c.x; c.dy = ny - c.y; c.x = nx; c.y = ny;
   }
 }
-window.MochiPhys = { T, K, W, H, makeLevel, tile, isTop, isSolid, isLadder, support, ladderAt, ladderBelow, ladderSpan, poleAt, newPlayer, step, stepClouds };
+window.MochiPhys = { T, K, W, H, wrapX, wdx, canTake, makeLevel, tile, isTop, isSolid, isLadder, support, ladderAt, ladderBelow, ladderSpan, poleAt, newPlayer, step, stepClouds };
 })();
