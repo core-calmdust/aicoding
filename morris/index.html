@@ -1361,7 +1361,7 @@ body.in-online:not(.ol-over) #coachCard{display:none!important}
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=16l14"></script>
 <script src="../shared/watchpause.js?v=2l14"></script>
-<script src="../shared/resign.js?v=3l14"></script><script src="../shared/drawoffer.js?v=1l14"></script>
+<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=3"></script><script src="../shared/drawoffer.js?v=1l14"></script>
 <script src="../shared/tick.js?v=2l14"></script>
 <script src="../shared/ruletour.js?v=40tw"></script>
 <script src="engine.js?v=20261114eg-zf1"></script>
@@ -3885,6 +3885,11 @@ if (window.GameRecord) GameRecord.init({ game: 'morris', lang: () => LANG, menu:
 if (window.MorrisCoach) MorrisCoach.init();   // coach (coach.js): the switch goes into the icon set before the header bar takes it
 // PC header bar: title left, menu (new > undo > hint > rules > lessons > puzzles) + icons right, game info in between
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'morris', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !rgame && !pfGame && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = []; cur = 0; save(); } });
 if (HB) HB.onChange(() => { renderInfo(); renderFx(); });
 // time signal: the last 5 seconds of my own clock beep once per second (rated games vs the AI, online games)
 if (window.CountTick) CountTick.setMuted(() => !settings.sound);
@@ -3993,7 +3998,7 @@ window.addEventListener('resize', () => renderFx());
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/morris.js?v=9l14')).then(() => load('../atlas/games/morris-pieces.js?v=4l14')).then(() => load('../atlas/skin/morris.js?v=7l15-ol1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/morris.js?v=9l14')).then(() => load('../atlas/games/morris-pieces.js?v=4l14')).then(() => load('../atlas/skin/morris.js?v=7l15-ol1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>

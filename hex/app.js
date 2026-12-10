@@ -2265,6 +2265,11 @@ if (window.GameRecord) GameRecord.init({ game: 'hex', lang: () => LANG, menu: '.
 if (window.FlipBtn) FlipBtn.init({ game: 'hex', lang: () => LANG, onChange: () => { setHover(-1); renderBoard(false); } });   // 盤面反転 (shared/flipbtn.js)
 if (window.HexCoach) HexCoach.init();   // coach (coach.js): the switch goes into the icon set before the header bar takes it
 HB = window.HeaderBar ? HeaderBar.init({ media: '(hover: hover) and (pointer: fine) and (min-width: 900px)', order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'hex', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !rgame && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = []; cur = 0; save(); } });
 if (HB) HB.onChange(() => { renderInfo(); renderFx(); });
 if (window.CountTick) CountTick.setMuted(() => !settings.sound);
 $('#langSel').onchange = e => {

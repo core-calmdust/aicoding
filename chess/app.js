@@ -3669,6 +3669,11 @@ orient(); drawSquares();
 if (window.GameRecord) GameRecord.init({ game: 'chess', lang: () => LANG, menu: '.controls', sides: () => [pname(P1), pname(P2)] });   // 勝敗記録: menu button before the header bar takes the menu
 if (window.ChessCoach) ChessCoach.init();   // coach (coach.js): the switch goes into the icon set before the header bar takes it
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'chess', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !rgame && !inStudy() && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = []; cur = 0; save(); } });
 if (HB) HB.onChange(() => renderInfo());
 openReady.then(() => { if (HB && HB.on) renderInfo(); });
 // time-signal beeps (last 5 seconds) follow the sound setting

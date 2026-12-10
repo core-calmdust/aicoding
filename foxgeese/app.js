@@ -2575,6 +2575,11 @@ flip = flipFor(); drawLines();
 if (window.GameRecord) GameRecord.init({ game: 'foxgeese', lang: () => LANG, menu: '.controls', sides: () => [pname(P1), pname(P2)] });
 if (window.FoxCoach) FoxCoach.init();
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson'], lang: () => LANG }) : null;   // (2026-11-19 user: the online draw offer took the place — パズル leaves the top menu; the puzzles stay, from the 授業 / ルール tabs and the new-game dialog)
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'foxgeese', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !rgame && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = []; cur = 0; save(); } });
 
 if (HB) HB.onChange(() => { renderInfo(); renderFx(); });
 if (window.CountTick) CountTick.setMuted(() => !settings.sound);

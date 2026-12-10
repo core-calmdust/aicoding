@@ -2882,6 +2882,11 @@ if (window.MancalaCoach) MancalaCoach.init();
 if (window.FlipBtn) FlipBtn.init({ game: 'mancala', lang: () => LANG, onChange: () => { layout(); update(); } });
 // PC header bar: title left, menu (new > undo > hint > rules > lessons > puzzles) + icons right, game info in between
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'mancala', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !inStudy() && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => game.moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { game.moves = []; game.resigned = null; save(); } });
 if (HB) HB.onChange(() => { setTimeout(layout, 30); renderInfo(); });
 applyBg();
 startRotTip();

@@ -565,7 +565,8 @@
      The page keeps its game itself (each game's own save); here only the fact that one is going on goes to the portal, in
      localStorage 'atlas-resume' = { <folder>: ms } (this device only — the game's own save isn't synced either). "Going on": the
      page's 投了 button (shared/resign.js, every one of these games) is shown and usable — off before the first move, after the
-     end, and in the puzzles / lessons. Written when the page is left or hidden; the portal opens <folder>/?skin=atlas with no
+     end, and in the puzzles / lessons — and the player did not leave by ［セーブせずにやめる］ (shared/gamesave.js page(), 2026-12-10).
+     Written when the page is left or hidden; the portal opens <folder>/?skin=atlas with no
      level, so the page shows its saved game. */
   (function resumeMark() {
     const k = (location.pathname.match(/([^/]+)\/(?:index\.html)?$/) || [])[1]; if (!k) return;
@@ -577,7 +578,7 @@
     if (area) area.addEventListener('pointerdown', () => { touched = true; }, { capture: true, passive: true });
     const mark = () => {
       try {
-        const b = document.getElementById('btnResign'), on = touched && !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
+        const b = document.getElementById('btnResign'), on = !window.__gsvQuit && touched && !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
         const m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {};
         if (on) m[k] = Date.now(); else delete m[k];
         localStorage.setItem('atlas-resume', JSON.stringify(m));

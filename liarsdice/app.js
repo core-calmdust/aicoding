@@ -768,6 +768,11 @@ document.addEventListener('keydown', e => {
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'liarsdice', lang: () => LANG, menu: '.controls', sides: () => [t('you'), 'AI'] });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnCalc', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'liarsdice', keys: [{ k: STORE, p: 'cur' }], flush: persist, lang: () => LANG,
+  can: () => !!M && !M.tut && M.mode === 'ai',
+  live: () => !!M && !M.over, ply: () => M ? M.dec.length : 0, info: () => ({ mode: 'ai', level: M ? M.lvl : 0 }),
+  drop: () => { unsched(); D.cur = null; save(); M = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { if (G()) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'liarsdice', lang: () => LANG, open: () => window.LdRules && LdRules.open(), watch: '#rulesOverlay' });
 // resume the saved game (a round in progress continues where it was; a round being revealed is shown again)

@@ -2401,6 +2401,11 @@ flip = flipFor(); drawLines();
 if (window.GameRecord) GameRecord.init({ game: 'breakthrough', lang: () => LANG, menu: '.controls', sides: () => [pname(P1), pname(P2)] });
 if (window.BtCoach) BtCoach.init();
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'breakthrough', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !rgame && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = []; cur = 0; save(); } });
 
 if (HB) HB.onChange(() => { renderInfo(); renderFx(); });
 if (window.CountTick) CountTick.setMuted(() => !settings.sound);

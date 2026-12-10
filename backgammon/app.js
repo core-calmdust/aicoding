@@ -3492,6 +3492,11 @@ const recFmtName = k => k === 'g1' ? t('ng.single') : ['m3', 'm5', 'm7'].include
 if (window.GameRecord) GameRecord.init({ game: 'backgammon', lang: () => LANG, menu: '.controls', sides: () => [pname(0), pname(1)], variant: () => { const k = recFmt(); return { k, n: recFmtName(k) }; }, variants: () => ['g1', 'm3', 'm5', 'm7'], variantName: k => recFmtName(k), defVariant: 'g1' });   // 戦績 by format (single game / n-point match; same keys as online)
 if (window.BGCoach) BGCoach.init();
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'backgammon', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !inStudy() && !!match && !match.rt && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => match ? match.games.reduce((n, gm) => n + gm.actions.length, 0) : 0, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { try { const d = JSON.parse(localStorage.getItem(STORE) || '{}'); delete d.match; localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {} match = null; } });
 if (HB) HB.onChange(() => { try { updateGeom(); if (match) renderInfo(); } catch (e) {} });
 updateGeom();
 if (window.RulesOffer) RulesOffer.init({ game: 'backgammon', lang: () => LANG, open: () => openRules(0), watch: '#rulesOverlay' });

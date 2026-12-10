@@ -3088,3 +3088,12 @@ html .pl-btns button.pri{border:0;background:var(--coral);color:#fff;box-shadow:
 html .pl-btns button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}html .pl-btns button.pri:active{box-shadow:0 1px 0 var(--coral2)}
 html .pl-btns button.dng{border:0;background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral2)}html .pl-btns button.dng:active{box-shadow:0 1px 0 var(--coral2)}
 @media (min-width:900px) and (pointer:fine){html .pl-box{max-width:520px;padding:34px 40px 28px;border-radius:34px}html .pl-box h3{font-size:28px}html .pl-big{font-size:68px}html .pl-box p{font-size:15.5px}html .pl-btns button{min-height:56px;font-size:19px}}
+/* 途中セーブ: a game with a saved game in progress — a blue floppy on its icon (home icons, the recent strip, the game list; app.js svMark) */
+.svb{position:absolute;z-index:3;display:grid;place-items:center;border-radius:50%;background:#3b82e8;color:#fff;box-shadow:0 0 0 2px #fff,0 2px 5px rgba(0,0,0,.28)}
+.svb[hidden]{display:none}
+.svb svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic .art .svb{bottom:8%;inset-inline-end:6%;width:24px;height:24px}
+.rci .art{position:relative}
+.rci .art .svb{top:-3px;inset-inline-end:-3px;width:18px;height:18px}
+.glc .svb{top:11px;inset-inline-end:11px;width:26px;height:26px}
+.glc.fav .svb{inset-inline-end:42px}

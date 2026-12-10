@@ -1947,7 +1947,7 @@ html.atlas-skin #newOverlay #lvNote{display:none!important}   /* (the long note 
 <script src="lists-ui.js?v=20261113pc"></script>
 <script src="openings-ui.js?v=20261204b11"></script>
 <script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/headerbar.js?v=75"></script>
+<script src="../shared/headerbar.js?v=75"></script><script src="../shared/gamesave.js?v=3"></script>
 <script src="../shared/lessonkeys.js?v=3"></script>
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=16l14"></script>
@@ -5054,6 +5054,11 @@ if (window.FlipBtn) FlipBtn.init({ game: 'shogi', lang: () => LANG, onChange: ()
 if (window.GameRecord) GameRecord.init({ game: 'shogi', lang: () => LANG, menu: '.controls', sides: () => [cname(0), cname(1)], variant: () => { const k = (game && game.variant) || 'hon'; return { k, n: window.Variants ? Variants.vName(k === 'hon' ? '' : k) : k }; }, variants: () => ['hon', 'heian8', 'heian98', 'heian9', 'nigyoku', 'random', 'mini', 'judkins', 'goro', 'micro', 'hasami'], variantName: k => window.Variants ? Variants.vName(k === 'hon' ? '' : k) : k, defVariant: 'hon' });   // 勝敗記録 (shared/record.js): menu button before the header bar takes the menu
 if (window.ShogiCoach) ShogiCoach.init();   // coach (coach.js): the switch goes into the icon set before the header bar takes it
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnTsume'], rules: () => { lsTab = 'rules'; openLessons(); }, lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'shogi', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !edit && !inStudy() && !!game && !game.rated && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => !!game && !game.over && game.moves.length > 0, ply: () => game ? game.moves.length : 0, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { game.moves = []; game.info = (game.info || []).slice(0, 1); game.over = null; save(); } });
 if (HB) HB.onChange(() => { if (game) renderInfo(); });
 if (window.CountTick) CountTick.setMuted(() => !settings.sound);
 // finished screen: 「レッスンに戻る」/「定跡に戻る」 ends the lesson and reopens the list it came from, on its tab, scrolled to the item
@@ -6906,7 +6911,7 @@ if (window.Online && Online.available) setInterval(() => { if (dock.on) chatStar
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/shogi.js?v=102')).then(() => load('../atlas/skin/shogi.js?v=76'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/shogi.js?v=102')).then(() => load('../atlas/skin/shogi.js?v=76'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>

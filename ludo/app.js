@@ -600,6 +600,11 @@ if (window.HeaderBar && HeaderBar.addOption) {
   window.__ldSpeedOpt = spH;
 }
 const HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'ludo', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !!G && !SP && !G.rated && (G.mode === 'ai' || G.mode === 'pvp'),
+  live: () => !!G && !G.state.over, ply: () => G ? (G.plies || []).length : 0, info: () => ({ mode: G ? G.mode : 'ai', level: G ? G.level : 0 }),
+  drop: () => { G = null; save(); } });
 applyI18n(); paintSnd();
 if (saved.game && saved.game.state && saved.game.state.pos) {
   const sg = saved.game;
