@@ -292,7 +292,7 @@
   function faceMaps(set, side, q) {
     const key = set + side + q; if (fmaps[key]) return fmaps[key];
     const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, nm = `3p-${set}-${side}-${q ? 'q' : 'g'}-`;
-    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=9', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
+    const ld = (k, srgb) => { const t = L.load(IMG + nm + k + '.webp?v=10', done); if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = 4; return t; };
     return (fmaps[key] = { c: ld('c', true), n: ld('n'), r: ld('r') });
   }
   // the turned bodies: onyx (banded stone), holly / rosewood, gilt / patinated bronze, gold (the enamels' bezels)
@@ -329,7 +329,7 @@
       const BODY = {
         onyx: () => phys(L1 ? { map: bandTex('agOnyx1', [236, 231, 220], [250, 247, 240], .8), color: 0xffffff, roughness: .12, metalness: 0, clearcoat: .8, clearcoatRoughness: .06, envMapIntensity: 1.1 }
           : { map: bandTex('agOnyx2', [10, 10, 12], [34, 32, 38], .8), color: 0xffffff, roughness: .1, metalness: 0, clearcoat: .9, clearcoatRoughness: .05, envMapIntensity: 1.2 }),
-        steel: () => phys(L1 ? { color: '#d3d7db', roughness: .28, metalness: 1, envMapIntensity: 1.2 } : { color: '#2c2f33', roughness: .32, metalness: 1, envMapIntensity: 1.15 }),
+        steel: () => phys(L1 ? { color: '#e6e9ec', roughness: .4, metalness: .45, envMapIntensity: 1.0 } : { color: '#2c2f33', roughness: .32, metalness: 1, envMapIntensity: 1.15 }),
         boulle: () => phys(L1 ? { color: '#dcb760', roughness: .3, metalness: 1, envMapIntensity: 1.25 } : { map: shellTex('agShell'), color: 0xffffff, roughness: .32, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .95 }),
         enamel: () => phys({ color: '#e4c072', roughness: .2, metalness: 1, envMapIntensity: 1.3 }),
       };

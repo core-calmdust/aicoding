@@ -203,6 +203,7 @@
     function pd(e) {
       if (!o.canAim()) { clickAim = false; if (o.tap) o.tap(e); return; }
       const q = o.toCm(e); if (!q) return;
+      if (o.field && !clickAim && !o.field(q)) return;   // (off the board: the drag is the view's — the gate below)
       if (e.pointerType === 'mouse') {
         if (e.button !== 0) { if (clickAim) { clickAim = false; o.aim(null); } return; }
         down0 = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -221,6 +222,7 @@
         if (e.pointerType !== 'mouse' || e.buttons || !o.canAim()) { if (!o.canAim()) clickAim = false; return; }
         // click mode (laptop touchpads): after a click the aim follows the pointer with no button held; back to the striker = placing again
         if (clickAim) { if (!setAim(q, e)) { clickAim = false; o.aim(null); o.place(q.x); } return; }
+        if (o.field) { const cu = o.field(q) ? '' : 'grab'; if (o.el.style.cursor !== cu) o.el.style.cursor = cu; }
         o.place(q.x); return;
       }
       if (e.pointerId !== id) return;
@@ -256,6 +258,17 @@
     const wu = e => { if (id !== null && e.pointerId === id) pu(e); };
     o.el.addEventListener('pointerdown', pd); o.el.addEventListener('pointermove', pm);
     o.el.addEventListener('pointerup', pu); o.el.addEventListener('pointercancel', pu);
+    // the view's slide (2026-12-10 ユーザー「同じ移動操作を入れます」, as カーリングリバーシ): o.field(q) → the board's own area (the board
+    // and its frame). A drag that starts outside it — mouse (left button) or finger — moves the view (Table3D's play pan,
+    // Table3D.panGate), and so does any drag while it is not your stroke (a tap still speeds the roll up). On the board the hand
+    // works as before, from anywhere.
+    const T3g = window.Table3D, gate = o.field && T3g ? e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return false;
+      if (id !== null || clickAim) return false;
+      if (!o.canAim()) return true;
+      const q = o.toCm(e); return !q || !o.field(q);
+    } : null;
+    if (gate) T3g.panGate = gate;
     addEventListener('pointermove', wm, true); addEventListener('pointerup', wu, true); addEventListener('pointercancel', wu, true);
     // (2026-11-10) no magnifier / zoom / text selection while playing: a double click or double tap (and a long press) would
     // bring up the loupe or zoom the page on phones and select text on PCs. Buttons and inputs keep working; a two-finger pinch still zooms.
@@ -272,7 +285,7 @@
     const NZ = [['dblclick', nz], ['selectstart', ss], ['contextmenu', nz], ['touchend', te], ['touchstart', ts]];   // (pinch zoom stays allowed)
     NZ.forEach(([t, f]) => document.addEventListener(t, f, { capture: true, passive: false }));
     const unNZ = () => { NZ.forEach(([t, f]) => document.removeEventListener(t, f, { capture: true })); H.classList.remove('hand-on'); try { getSelection().removeAllRanges(); } catch (er) {} };
-    return { stop() { unNZ(); o.el.removeEventListener('pointerdown', pd); o.el.removeEventListener('pointermove', pm); o.el.removeEventListener('pointerup', pu); o.el.removeEventListener('pointercancel', pu);
+    return { gate, stop() { unNZ(); if (gate && T3g.panGate === gate) T3g.panGate = null; o.el.style.cursor = ''; o.el.removeEventListener('pointerdown', pd); o.el.removeEventListener('pointermove', pm); o.el.removeEventListener('pointerup', pu); o.el.removeEventListener('pointercancel', pu);
       removeEventListener('pointermove', wm, true); removeEventListener('pointerup', wu, true); removeEventListener('pointercancel', wu, true); document.documentElement.classList.remove('hand-drag'); }, cancel, active: () => (id !== null && /^aim/.test(mode)) || clickAim };
   }
 
@@ -662,7 +675,7 @@
     function moveStriker(x) { const nx = E.nearestFree(st, st.turn, x); if (Math.abs(nx - sx) > .001) { sx = nx; placeMesh(striker, sx, E.baseY(st.turn)); kick(100); } }
     const canAim = () => !cardEl && !stopped && !over && !busy && phase === 'place' && !!st && human(st.turn) && !(online && M.left() <= 0);
     const hand = Hand({
-      el: ctx.el, toCm, canAim,
+      el: ctx.el, toCm, canAim, field: q => Math.max(Math.abs(q.x), Math.abs(q.y)) <= D.H + 9,
       sign: () => st && st.turn === 1 ? -1 : 1,
       striker: () => sx, home: () => ({ x: sx, y: E.baseY(st.turn) }),
       place: x => { hintShot = null; moveStriker(x); showGuides(); },
