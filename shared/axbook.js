@@ -36,6 +36,7 @@ const TIER = ['#c98d4f', '#9fa9b8', '#e2b235', '#9a6ff0'];
 const MOTIF = {
   hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
   hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
+  zeroone: (() => { const D = ['010110', '101001', '011010', '100101']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 26, Y = 6 + y * 26; s += d === '1' ? `<rect x="${X}" y="${Y}" width="20" height="20" rx="5"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="16.4" height="16.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
   loop: '<g>' + [0, 1, 2, 3, 4, 5, 6].map(x => [0, 1, 2, 3, 4].map(y => `<circle cx="${12 + x * 26}" cy="${8 + y * 26}" r="3.2"/>`).join('')).join('') + '</g><path d="M38 8H90V34H142V86H64V60H38Z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>',
   hive: (() => { let s = ''; const h = (x, y, f) => { const r = 15, p = [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' '); s += `<polygon points="${p}" ${f ? 'fill="#000"' : 'fill="none" stroke="#000" stroke-width="3.6"'}/>`; };
     [[28, 20, 0], [54, 20, 0], [80, 20, 1], [106, 20, 0], [41, 43, 0], [67, 43, 1], [93, 43, 0], [119, 43, 0], [28, 66, 0], [54, 66, 0], [80, 66, 0], [106, 66, 1], [132, 66, 0], [67, 89, 0], [93, 89, 0], [119, 89, 0]].forEach(([x, y, f]) => h(x, y, f)); return s; })(),
@@ -261,6 +262,11 @@ const S7 = {
   // 橋をかけろ: an island with the day's number, bridges to the next day; the seventh a lighthouse island
   hashi: [1, 2, 3, 4, 5, 6].map(n => `<circle cx="20" cy="20" r="14" ${SW} stroke-width="3"/><text x="20" y="26.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="18" fill="currentColor">${n}</text>`)
     .concat(['<circle cx="20" cy="26" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 26V12l4-5 4 5v14M14.5 12h11M17 17h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 9l6 3M32 9l-6 3M20 3v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>']),
+  // ゼロイチならべ: the day counted in 0 and 1 on three tiles (001 … 110); the seventh 111 under a crown
+  zeroone: [1, 2, 3, 4, 5, 6, 7].map(n => [...n.toString(2).padStart(3, '0')].map((d, i) => { const x = 3 + i * 11.6, y = n === 7 ? 15 : 12;
+    return d === '1' ? `<rect x="${x}" y="${y}" width="10.4" height="15" rx="3" fill="currentColor"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="#fff">1</text>`
+      : `<rect x="${x + .9}" y="${y + .9}" width="8.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="currentColor">0</text>`; }).join('')
+    + (n === 7 ? '<path d="M12 11 13.5 4l4 4 2.5-5 2.5 5 4-4 1.5 7Z" fill="currentColor"/>' : '')),
   // すうじループ: a 4×4 field of dots and a loop that grows day by day
   loop: ['M7 7H16V16H7Z', 'M7 7H25V16H7Z', 'M7 7H25V25H7Z', 'M7 7H25V25H16V16H7Z', 'M7 7H34V16H25V25H16V16H7Z', 'M7 7H34V34H25V16H16V34H7Z', 'M7 34V7L13 16 20.5 7 28 16 34 7V34Z']
     .map(d => `<g fill="currentColor" opacity=".35">${[7, 16, 25, 34].map(x => [7, 16, 25, 34].map(y => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('')).join('')}</g><path d="${d}" ${SW} stroke-width="3"/>`),
@@ -292,19 +298,20 @@ const S7 = {
 // each day's ink (the game's colours); the 7th is gold in every book
 const INK = {
   hito: ['#2fb5a8', '#f0698a', '#4f8ff0', '#9a6ff0', '#ef8a3a', '#3fae5c', '#e0a41c'], hashi: ['#3a8fe0', '#17a9b8', '#3fae5c', '#ef8a3a', '#e5533f', '#9a6ff0', '#e0a41c'],
+  zeroone: ['#2f9c8a', '#e0825f', '#3d86c6', '#8a73d6', '#3fae5c', '#e5533f', '#e0a41c'],
   loop: ['#5b8def', '#2fb5a8', '#9a6ff0', '#f0698a', '#ef8a3a', '#3fae5c', '#e0a41c'], hive: ['#e9a91c', '#ef7d3a', '#d9a514', '#5aa84a', '#f2b51e', '#c9792a', '#e0a41c'],
   void: ['#8a7bff', '#58c4ff', '#c9b6ff', '#ffd76a', '#ff7fc8', '#6ef0d2', '#e0a41c'], cross: ['#ef7d6a', '#f0a43a', '#e9c43a', '#5cc28a', '#4aa8e8', '#8f7ee8', '#e0a41c'],
   sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', zeroone: 'dots', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', zeroone: 'zeroone', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 window.AxBook = { ach, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();
