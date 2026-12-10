@@ -18,6 +18,7 @@
 ## 3D盤（2026-11-05）
 - 盤モデル atlas/models/fanorona.js：アカシアの一枚板（板目の帯を接ぎ合わせた木目）に線と点を彫って焦がした色（法線マップ＋色）、両側の長辺に取った玉を置く丸い溝（実ジオメトリ）。玉はマットな木（白＝白木、黒＝黒檀）。盤の外寸＝(点の列数+2)×(行数+3)、9×5/5×5/3×3 すべて対応。溝の玉は2/3サイズ（22個入る）。
 - フル機能版 atlas/skin/fanorona.js（fanorona/?skin=atlas）：2D本編と同じレイアウト（PC横長・ワイド時は右列）。DOMの枠＝板の外形。玉は線に沿って転がり、取られた玉は取った側の溝へ跳ねて並ぶ。テロは置く前の玉が溝で待つ。デザインタブに「3D盤」タイル（2D盤も選べる）。
+- 3D盤6種・駒6組（2026-12-11）：盤 acacia（既定・上記）stone「王の丘の石盤」compo「三角のコンポジション」lamba「ランバの絹」palis「紫檀と金」labra「ラブラドライトと銀」（保存 atlas-fanorona-board3）、駒 wood pebble ceramic silver horn gem（atlas-fanorona-pc3、未選択なら盤ごとの既定）。外形は全盤共通（(列+2)×(行+3)）。盤面の絵は fanorona/tools/gen_fano3d.py → bake_fano_ktx2.js（KTX2：PC 2048・スマホ 1024、読めなければ WebP 1024）。フル機能版のデザインタブは「3D盤」「3D駒」の行（AtlasSkin.rows3d、アルケルケは BOARDS が無ければ従来どおり1種）。対局中に駒を変えると玉が新しい組で置き直される。
 - ちゃぶ台対局 atlas/games/fanorona.js（9×5、AI／二人対戦、接近・離脱の選択、連続取りは次の点 or 玉をタップで終了）。
 - 横向き固定（rotwrap）の外側ページではスキンを読まない（iframe 内で読む）。
 - ポータルのカードゲーム（poker / blackjack / baccarat / solitaire）は2D専用：ボードカードに「カードゲームは2Dで遊ぶよ」の案内（atlas/app.js CARD2D、i18n bv.card2d）。

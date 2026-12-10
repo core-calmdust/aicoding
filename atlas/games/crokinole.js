@@ -51,6 +51,23 @@
   function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
   const SIZES = [4, 100];
   const sizeName = (z, l) => (TXT[l] || TXT.en)[z === 100 ? 'h100' : 'r4'];
+  // each length's line in the board picker's オプション tab (4 rounds · to 100)
+  const LEND = {
+    ja: ['4ラウンドで勝負。ラウンドの勝ちは2点・引き分け1点（同点なら延長）', 'ラウンドごとの点差を積み重ね、先に100点に届いたほうの勝ち'],
+    en: ['Four rounds: 2 points for a round won, 1 for a tie (level: extra rounds)', 'Each round’s margin is added up: the first to reach 100 wins'],
+    zh: ['共4回合：赢一回合得2分、平局1分（同分则加赛）', '累计每回合的分差，先到100分者获胜'],
+    'zh-TW': ['共4回合：贏一回合得2分、平手1分（同分則加賽）', '累計每回合的分差，先到100分者獲勝'],
+    ko: ['4라운드 승부. 라운드 승리 2점·무승부 1점(동점이면 연장)', '라운드마다 점수 차를 쌓아 먼저 100점에 닿으면 승리'],
+    es: ['Cuatro rondas: 2 puntos por ronda ganada, 1 por empate (si hay igualdad, rondas extra)', 'Se suma la diferencia de cada ronda: gana quien llega antes a 100'],
+    fr: ['Quatre manches : 2 points par manche gagnée, 1 pour une égalité (égalité finale : manches en plus)', 'L’écart de chaque manche s’additionne : le premier à 100 gagne'],
+    pt: ['Quatro rodadas: 2 pontos por rodada vencida, 1 por empate (empate no fim: rodadas extras)', 'A diferença de cada rodada se soma: vence quem chega antes a 100'],
+    de: ['Vier Runden: 2 Punkte je gewonnene Runde, 1 für ein Unentschieden (Gleichstand: Zusatzrunden)', 'Der Vorsprung jeder Runde wird addiert: Wer zuerst 100 erreicht, gewinnt'],
+    ru: ['Четыре раунда: 2 очка за победу в раунде, 1 за ничью (при равенстве — доп. раунды)', 'Разница очков каждого раунда суммируется: побеждает первый, набравший 100'],
+    tr: ['Dört tur: kazanılan tur 2, berabere 1 puan (eşitlikte ek tur)', 'Her turun puan farkı toplanır: 100’e ilk ulaşan kazanır'],
+    id: ['Empat ronde: menang ronde 2 poin, seri 1 poin (jika imbang, ronde tambahan)', 'Selisih tiap ronde dijumlahkan: yang pertama mencapai 100 menang'],
+    hi: ['चार राउंड: राउंड जीतने पर 2 अंक, बराबरी पर 1 (बराबर रहे तो अतिरिक्त राउंड)', 'हर राउंड का अंतर जुड़ता है: जो पहले 100 तक पहुँचे, वह जीते'],
+    ar: ['أربع جولات: نقطتان للفوز بالجولة ونقطة للتعادل (عند التساوي جولات إضافية)', 'يُجمع فارق كل جولة: يفوز أول من يبلغ 100']
+  };
   const sizeLabel = l => (TXT[l] || TXT.en).len;
 
   /* ---------- the carrom hand and its words, with the disc in place of the striker ---------- */
@@ -76,7 +93,7 @@
     // the shooter's write carries the shot and the result, the other side plays the shot back and then takes the written state
     const M = ctx.mode === 'online' && ctx.online ? ctx.online : null, online = !!M, me = M ? M.me : 0;
     if (online && T3.live) T3.live(true);   // (online: keeps playing while the window is behind; off at the end / on leaving)
-    const mode = online ? (M.v === 'p100' ? '100' : 'r4') : +ctx.size === 100 ? '100' : 'r4';
+    let mode = online ? (M.v === 'p100' ? '100' : 'r4') : +ctx.size === 100 ? '100' : 'r4';   // (let: the picker's オプション tab may change it before the first round)
     const youFirst = (+ctx.side || 1) === 1;
     const BDL = (T3.BOARDS && T3.BOARDS.crokinole) ? T3.BOARDS.crokinole.list : ['marq', 'classic', 'modern', 'mcm', 'winter', 'neon'];
     let look = T3.BOARDS && T3.BOARDS.crokinole ? T3.BOARDS.crokinole.get() : 'marq';
@@ -515,7 +532,10 @@
       olT = setInterval(() => { if (stopped || over) return; hud(); if (M.toMove() === me && phase === 'place' && window.CountTick) CountTick.feed(M.left(), 'ol'); }, 250);
       later(next, 650);
     }
-    const pick = () => { if (stopped) return; AC().BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'crokinole') : k, thumb: k => T3.boardThumb ? T3.boardThumb('crokinole', k) : '', pick: k => new URL('img/pick/crokinole-' + k + '.webp?v=1', location.href).href, color: '#b8742a', onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
+    // the picker's オプション tab: the match's length, as on the card (2026-12-11 ユーザー「マップを選べる3Dおはじき系ゲームで同様の仕様を」).
+    // レート戦 keeps its own length (no row); the card follows the choice (ctx.setSize, atlas/app.js)
+    const lenOpts = () => ctx.mode === 'rated' || !ctx.setSize ? [] : [{ id: 'len', name: sizeLabel(lang), choices: SIZES.map((z, i) => ({ v: z, name: sizeName(z, lang), d: (LEND[lang] || LEND.en)[i] })), val: mode === '100' ? 100 : 4 }];
+    const pick = () => { if (stopped) return; AC().BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'crokinole') : k, thumb: k => T3.boardThumb ? T3.boardThumb('crokinole', k) : '', pick: k => new URL('img/pick/crokinole-' + k + '.webp?v=1', location.href).href, color: '#b8742a', opts: lenOpts(), onOpt: (id, v) => { if (id !== 'len') return; mode = +v === 100 ? '100' : 'r4'; if (ctx.setSize) ctx.setSize(+v); hud(); }, onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
     if (online) goOnline();
     else if (RS) { told = true; goNow(); }   // (続きから: straight back to the board)
     else if (howtoOn()) { told = true; howtoCard(pick); } else { told = true; pick(); }
