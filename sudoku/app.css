@@ -1099,3 +1099,9 @@ body.night .axbox.axb{--acc2:color-mix(in srgb,var(--acc) 70%,#fff)}
 .axbox.axb .axwait>svg{width:30px;height:30px;flex:none}
 .axbox.axb .axsum svg,.axbox.axb .axrw svg,.axbox.axb .axclaim svg{width:16px;height:16px;flex:none}
 #mStamp .sbk{--sbcd:var(--surface);--sbtx:var(--ink)}
+
+/* 今日の数独・今日のすぴーど数独の見出しのランキングボタン（2026-12-10、スマホだけ。PC は下に今日のランキングが出ている） */
+.card.today h2 .drkb{display:none;align-items:center;gap:6px;flex:none;margin-inline-start:auto;height:36px;padding:0 13px 0 9px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-weight:800;font-size:13.5px;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.card.today h2 .drkb:active{transform:translateY(2px);box-shadow:none}.card.today h2 .drkb svg{width:21px;height:21px;stroke:none;flex:none}
+@media (max-width:760px){.card.today h2 .drkb{display:inline-flex}}
+.card.today h2 .drkb.cmp{gap:3px;padding:0 9px 0 6px;font-size:12.5px}.card.today h2 .drkb.ic{width:36px;padding:0;justify-content:center}.card.today h2 .drkb.ic span{display:none}

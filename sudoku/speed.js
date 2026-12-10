@@ -216,13 +216,16 @@ function todayCard(compact) {
     const st = r && r.c != null ? t('sp.best', { n: r.c }) : t('sp.goal', { n: SE.dgoal(td, d) });
     return `<div class="dcw">${r && (r.c > 0 || r.m) && window.ShareCard ? `<button type="button" class="dshr" data-sk="${d}" aria-label="${esc(C.shareLabel())}" title="${esc(C.shareLabel())}"><i>${C.SHARE_SVG}</i></button>` : ''}<button class="dbtn sdbtn ${r && r.m ? 'done' : ''}" data-sd="${d}" style="--wc:${['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1]}">${WATCH(dsec(d), ['#e0905a', '#7d93b8', '#e0a91c'][DT[d] - 1])}<span class="lb">${esc(t('sp.dn', { s: dsec(d) }))}</span><span class="st">${esc(st)}</span><span class="tries">${[0, 1, 2].map(k => `<i class="${k < a ? 'used' : ''}"></i>`).join('')}</span>${r && r.m ? `<span class="smed">${C.miniMedal(DT[d])}</span>` : ''}${!left ? `<span class="resume">${esc(t('sp.practice'))}</span>` : ''}</button></div>`;
   };
-  return `<h2>${BOLT.replace('<svg', '<svg class="ttl-ico"')}<span>${esc(t('sp.today'))}</span>${compact ? `<a class="sub sopen" href="${C.speedUrl}">${esc(t('sp.openapp'))} ›</a>` : ''}</h2>
+  return `<h2>${BOLT.replace('<svg', '<svg class="ttl-ico"')}<span>${esc(t('sp.today'))}</span>${compact ? `<a class="sub sopen" href="${C.speedUrl}">${esc(t('sp.openapp'))} ›</a>` : `<button type="button" class="drkb" aria-label="${esc(t('dx.rank'))}" title="${esc(t('dx.rank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('sp.rank'))}</span></button>`}</h2>
     <div class="date"><span>${esc(C.fmtDate(td, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }))}</span><span class="streak ${sk.cur ? '' : 'zero'}">${C.FLAME}${esc(sk.cur ? t('streak', { n: sk.cur }) : t('streak0'))}</span></div>
     <div class="diffs">${DK.map(btn).join('')}</div>
     <div class="sgh">${esc(t('sp.todayg'))}</div>${dGimmickRow(td)}
     <p class="note">${esc(t('sp.daily.note', { n: LIMIT_TRIES }))}</p>`;
 }
 function wireToday(host) {
+  // (2026-12-10 ユーザー「スマホ→ホームから今日のランキングを見られるように」) phones: the title row's ランキング button opens today's
+  // ranking on the longest slot played today (else 60s). PC shows the ranking below and hides the button (app.css .drkb).
+  const rb = host.querySelector('.drkb'); if (rb) rb.onclick = () => { C.SFX.tap(); const td = C.today(); rkTab = 'daily'; rkDate = td; rkDiff = DK.slice().reverse().find(d => dayRec(td, d)) || 60; openRank(); };
   host.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { C.SFX.tap(); C.go('s/d/' + b.dataset.sd); });
 }
 async function extraCard(host) {
@@ -319,6 +322,7 @@ function renderHome() {
   const fill = (id, html, wire) => { const el = document.getElementById(id); if (el) { el.innerHTML = html; if (wire) wire(el); } return el; };
   fill('spdToday', todayCard(C.MODE !== 'speed'), wireToday);
   fill('spdToday2', todayCard(false), wireToday);
+  requestAnimationFrame(() => C.fitRkB && C.fitRkB());
   fill('spdCal', calCard(), wireCal);
   fill('spdCol', colCard('col'), wireCol);
   fill('spdMix', colCard('mix'), wireCol);

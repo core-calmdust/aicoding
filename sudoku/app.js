@@ -573,6 +573,7 @@ async function loadMyRanks() {
    i.e. the daily panel without the puzzle cards) and マイページ (profile + gacha / book / rankings / achievements) */
 const PHONE = matchMedia('(max-width:760px)');
 function setHomeTab(p) {
+  if (p === 'daily') requestAnimationFrame(() => fitRkB());
   const gm = gmode();
   if (!['daily', 'col', 'var', 'rec', 'me'].includes(p)) p = 'daily';
   if (gm === 'su' && p === 'var' && (!PV || !E.setVariant)) p = 'daily';
@@ -671,6 +672,12 @@ function renderHome() {
   const s = $('#streak'); s.classList.toggle('zero', !sk.cur);
   s.innerHTML = FLAME + esc(sk.cur ? t('streak', { n: sk.cur }) : t('streak0'));
   diffButtons(td, $('#todayDiffs'));
+  // (2026-12-10 ユーザー「スマホ→ホームから今日のランキングを見られるように」) phones: a ランキング button on the 今日の数独 title row
+  // (today's ranking itself sits in マイページ there); opens on the hardest level solved today, else 初級. PC hides it (the ranking is below).
+  const th2 = $('.hpanel.daily[data-m=su] .card.today h2'); if (th2) { const o = th2.querySelector('.drkb'); if (o) o.remove();
+    th2.insertAdjacentHTML('beforeend', `<button type="button" class="drkb" aria-label="${esc(t('dx.rank'))}" title="${esc(t('dx.rank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button>`);
+    th2.querySelector('.drkb').onclick = () => { SFX.tap(); rkTab = 'daily'; rkDate = td; rkDiff = ['h', 'm', 'e'].find(d => dailyStatus(td, d).r) || 'e'; openRank(); }; }
+  requestAnimationFrame(() => fitRkB());
   if (!calMonth) calMonth = td.slice(0, 7);
   renderCal();
   const tot = totalCleared();
@@ -1848,6 +1855,13 @@ function openName(first) {
 
 /* ================= ranking ================= */
 let rkTab = 'daily', rkDate = null, rkDiff = 'e', rkMonth = null, rkSet = 'c0';
+// the today cards' ランキング button (2026-12-10): keep the title on one line — tighten the button (.cmp), then show the podium alone (.ic)
+function fitRkB() {
+  document.querySelectorAll('.card.today h2 .drkb').forEach(b => { if (!b.offsetWidth) return; const h = b.parentNode.querySelector('span');
+    const over = () => h && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > parseFloat(getComputedStyle(h).fontSize) * 1.9);
+    b.classList.remove('cmp', 'ic'); if (over()) { b.classList.add('cmp'); if (over()) { b.classList.remove('cmp'); b.classList.add('ic'); } } });
+}
+addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank() {
   if (!DB.prof.name) { openName(true); return; }
   rkDate = rkDate || today(); rkMonth = rkMonth || thisMonth();
@@ -2352,6 +2366,7 @@ if (DEBUG) window.__sudoku = { get G() { return G; }, DB: () => DB, catalog, set
 const CORE = {
   achNew, get DB() { return DB; }, get LANG() { return LANG; }, get screen() { return screen; },
   MODE, BASE, ON, IC, BG, E, GACHA_COST, FIRST_SPEED,
+  fitRkB,
   speedUrl: MODE === 'speed' ? './' : '../speed-sudoku/', speedUrlAbs: URL_SPEED, selfUrl: MODE === 'speed' ? '../sudoku/' : './',
   t, esc, fmtN, fmtTime, fmtDate, fmtMonth, locale, today, thisMonth, addDays, addMonths, persist, toast, confetti, SFX, vib,
   shareCard, shareText, SHARE_SVG, shareLabel,

@@ -314,7 +314,7 @@ addEventListener('resize', () => { if (curTab === 'me' && !narrowHome() && docum
 function setTab(k, quiet) {
   if (k === 'me' && !narrowHome()) k = 'daily';
   curTab = k; if (DB.tab !== k) { DB.tab = k; save(); }
-  const hw = $('.hwrap'); if (hw) hw.dataset.tab = k; meDot();
+  const hw = $('.hwrap'); if (hw) hw.dataset.tab = k; if (k === 'daily') requestAnimationFrame(() => fitRkB()); meDot();
   $$('#tabs button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.tabp').forEach(p => { p.hidden = p.dataset.p !== k; if (!p.hidden && !quiet) { p.classList.remove('in'); void p.offsetWidth; p.classList.add('in'); } });
   const b = $(`#tabs button[data-t="${k}"]`), pill = $('#tabs .tabpill');
@@ -522,7 +522,7 @@ function renderDailyTab() {
   const live = DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
   const dateL = new Intl.DateTimeFormat(LANG === 'zh-TW' ? 'zh-TW' : LANG, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
-      <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3></div>
+      <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('d.todayRank'))}" title="${esc(t('d.todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
       <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc(ShareCard.TX[LANG] ? ShareCard.TX[LANG].btn : ShareCard.TX.en.btn)}" title="${esc(ShareCard.TX[LANG] ? ShareCard.TX[LANG].btn : ShareCard.TX.en.btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
@@ -531,6 +531,11 @@ function renderDailyTab() {
     <div class="card dlow"><div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M10 13h4v3h-4zM8 20h8"/></svg>${esc(t('d.todayRank'))}</h4><span class="segs" id="dRkT">${tiers.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${esc(t('d.' + k))}</button>`).join('')}</span></div><div id="dRk" class="drk"></div></div>
       <div class="dsec"><div class="dsech"><h4><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>${esc(t('a.soon'))}</h4></div>${soonHtml(3)}</div>
     </div>`;
+  // (2026-12-10 ユーザー「スマホ→ホームから今日のランキングを見られるように」) phones: the 今日の問題 title row carries a ランキング button
+  // (today's ranking itself sits in マイページ there); it opens on the hardest tier solved today, else かんたん. PC shows the ranking below and hides it.
+  const rkB = $('#dRkB'); if (rkB) rkB.onclick = () => openRank(['h', 'm', 'e'].find(x => r0[x]) || 'e');
+  // the title keeps one line: when the button crowds it (long titles, other languages) the button tightens, then shows the podium alone
+  fitRkB();
   $$('#dailyP .dcard').forEach(b => { b.onclick = () => playDaily(b.dataset.k); });
   $$('#dailyP .dshr').forEach(b => { b.onclick = e => { e.stopPropagation(); const r = (DD.days[today()] || {})[b.dataset.k]; if (r) shareResult({ mode: 'daily', date: today(), tier: b.dataset.k, ms: r.t, stars: r.h ? 1 : 3 }); }; });
   $$('#dRkT button').forEach(b => { b.onclick = () => { $$('#dRkT button').forEach(x => x.classList.toggle('on', x === b)); miniRank(b.dataset.k); }; });
@@ -1175,6 +1180,13 @@ addEventListener('atlas-synced', syncedReload);
 const ON = window.SlitherOnline;
 function pushDaily(k, ms) { if (!ON || !ON.available || !DB.name) return; const d = today(); ON.putDaily(d, k, Object.assign({ n: DB.name, i: M ? M.iconNum() : 0, t: ms }, newDaily(d) ? { v: 3 } : {})).catch(() => {}); }
 function pushStars() { if (!ON || !ON.available || !DB.name) return; ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); }
+// 今日の問題の見出しのランキングボタン: keep the title on one line — tighten the button (.cmp), then show the podium alone (.ic)
+function fitRkB() {
+  const b = document.getElementById('dRkB'); if (!b || !b.offsetWidth) return;
+  const h = b.parentNode.querySelector('h3'), over = () => h && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > parseFloat(getComputedStyle(h).fontSize) * 1.9);
+  b.classList.remove('cmp', 'ic'); if (over()) { b.classList.add('cmp'); if (over()) { b.classList.remove('cmp'); b.classList.add('ic'); } }
+}
+addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank(tab) {
   const tabs = ['e', 'm', 'h', 's'];
   openModal(`<h3>${esc(t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(k === 's' ? t('rk.stars') : t('d.' + k))}</button>`).join('')}</div>

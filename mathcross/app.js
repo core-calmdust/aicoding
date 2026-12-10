@@ -400,7 +400,7 @@ function renderHome() {
   // ---- デイリー: today's card
   const nextLv = ['e', 'm', 'h'].find(l => !D[l]), all = !nextLv;
   $('#dailyCard').innerHTML = `${RS ? '' : `<div class="offer"><span>${esc(t('firstTime'))}</span><button class="btn" id="hRules" type="button">${esc(t('seeRules'))}</button></div>`}
-    <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2></div>
+    <div class="dhead"><h2>${SVG.cal}${esc(t('dailyH'))}</h2><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('todayRank'))}" title="${esc(t('todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('ranking'))}</span></button></div>
     <div class="dsub"><b>${esc(dateLabel(ds))}</b><span class="chip fire">🔥 ${st ? esc(t('streak', { n: st })) : esc(t('startToday'))}</span></div>
     <div class="lvrow big">${['e', 'm', 'h'].map(lv => { const r = D[lv]; return `<div class="lvw">${r && window.ShareCard ? `<button type="button" class="dshr" data-d="${ds}" data-lv="${lv}" aria-label="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[lang] || ShareCard.TX.en).btn)}"><i>${SHARE_SVG}</i></button>` : ''}<button class="lv ${lv}${r ? ' done' : ''}${lv === nextLv ? ' next' : ''}" type="button" data-lv="${lv}">${medal(MED[lv], !!r)}<b>${esc(t('lv.' + lv))}</b><small>${r ? esc(fmtT(r.t)) : esc(t('lvs.' + lv))}</small>${r && r.sc ? `<em class="lsc">+${M.fmtN(r.sc)}</em>` : ''}${r ? '<span class="tick">✓</span>' : ''}${lv === nextLv ? `<span class="go">${SVG.play}${esc(t('start'))}</span>` : ''}</button></div>`; }).join('')}</div>
     <div class="lbl">${esc(t('boards'))}</div><div class="boards" id="boards">${['e', 'm', 'h'].map(lv => boardRow(ds, lv)).join('')}</div>
@@ -456,6 +456,11 @@ function renderHome() {
   document.querySelectorAll('#htabs button').forEach(b => b.onclick = () => { SFX.tap(); goTab(b.dataset.p); tabNav(); });
   $('#home').dataset.mt = homeTab; placeHome();
   document.querySelectorAll('#dailyCard .lv').forEach(b => b.onclick = () => startDaily(ds, b.dataset.lv));
+  // (2026-12-10 ユーザー「スマホ→ホームから今日のランキングを見られるように」) phones: a ランキング button on the title row (today's ranking
+  // itself sits in マイページ there); opens on the hardest level solved today, else 初級. PC shows the ranking beside it and hides the button.
+  $('#dRkB').onclick = () => { SFX.tap(); openRank(ds, ['h', 'm', 'e'].find(l => D[l]) || 'e'); };
+  // the title keeps one line: when the button crowds it (long titles, other languages) the button tightens, then shows the podium alone
+  fitRkB();
   const hr = $('#hRules'); if (hr) hr.onclick = openRules;
   document.querySelectorAll('#rkSeg button').forEach(b => b.onclick = () => { rkLv = b.dataset.l; SFX.tap(); document.querySelectorAll('#rkSeg button').forEach(x => x.classList.toggle('on', x === b)); loadRkMini(ds); });
   $('#dmRank').onclick = () => openRank(ds, rkLv); $('#dmRules').onclick = openRules;
@@ -611,7 +616,7 @@ function openName() {
   const go = () => { const v = $('#nmIn2').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; S.name = v; save(); closeDlg(); toast(t('saved')); M.welcomeGift(v); };
   $('#nmOk2').onclick = go; $('#nmIn2').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#nmIn2') && $('#nmIn2').focus(), 60);
 }
-function goTab(k) { homeTab = k; $('#home').dataset.mt = homeTab; document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x.dataset.p === k)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); }
+function goTab(k) { homeTab = k; if (k === 'daily') requestAnimationFrame(() => fitRkB()); $('#home').dataset.mt = homeTab; document.querySelectorAll('#htabs button').forEach(x => x.classList.toggle('on', x.dataset.p === k)); document.querySelectorAll('.hpanel').forEach(p => p.classList.toggle('on', p.dataset.p === homeTab)); if (isPhone()) scrollTo({ top: 0 }); }
 const renderHomeIf = () => { if (!$('#home').hidden) renderHome(); };
 /* ---------- rankings ---------- */
 const avColor = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 45% 55%)`; };
@@ -623,6 +628,15 @@ const addDay = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.ge
 const addMon = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
 const monLabel = ym => { try { return new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(new Date(ym + '-01T00:00:00')); } catch (e) { return ym; } };
 const NAV_L = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', NAV_R = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+// 今日の問題の見出しのランキングボタン: keep the title on one line — tighten the button (.cmp), then show the podium alone (.ic)
+function fitRkB() {
+  const b = document.getElementById('dRkB'); if (!b || !b.offsetWidth) return;
+  const h = b.parentNode.querySelector('h2'), over = () => h && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > parseFloat(getComputedStyle(h).fontSize) * 1.9);
+  // (here the long 今日のさんすうクロス also gets the title 1px smaller and a tighter icon gap before the podium goes alone)
+  const d = b.parentNode; d.classList.remove('tight'); b.classList.remove('cmp', 'ic');
+  if (over()) { b.classList.add('cmp'); if (over()) { d.classList.add('tight'); if (over()) { b.classList.remove('cmp'); b.classList.add('ic'); } } }
+}
+addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank(ds, lv0) {
   let kind = lv0 === 'mo' ? 'mo' : lv0 === 's' ? 's' : 'd', lv = ['e', 'm', 'h'].includes(lv0) ? lv0 : rkLv || 'e', day = ds || today(), mon = (ds || today()).slice(0, 7), seq = 0;
   if (day < RK_FIRST) day = RK_FIRST;
