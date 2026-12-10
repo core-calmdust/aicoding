@@ -374,11 +374,16 @@
   const SAFE = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, e = Math.min(r, c, 7 - r, 7 - c); return e === 0 ? -0.35 : e === 1 ? 0 : 0.12; });
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
-  const SWR = [0, 6, 3, 1.4, .5];   // the sweep's threat: one disc left, two, three, four
+  const SWR = [10, 6, 3, 1.4, .5];   // the sweep's threat: no disc left, one, two, three, four (none was 0 until 2026-12-10: the AI emptied its own side)
   function evaluate(b, p, left, ru, nAfter, crack, frz) {
     // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
     ru = rulesOf(ru);
-    { const sw = sweepOf(b, nAfter != null ? nAfter : left == null ? null : madeAfter(p, left, ru), ru); if (sw) return sw === p ? 1000 : -1000; }
+    const nA = nAfter != null ? nAfter : left == null ? null : madeAfter(p, left, ru);
+    { const sw = sweepOf(b, nA, ru); if (sw) return sw === p ? 1000 : -1000; }
+    // (2026-12-10 ユーザー「11手目に差し掛かるときに自死しながらプレイヤーの石を落とそうとする（Lv20でも）」): with none of p's discs
+    // left and the other side's flick next, judged right after it (nA odd, the sweep's flicks reached), the other side needs only one
+    // disc to stay on the ice — all but lost. (It was read as nothing at all: emptying the board, own discs too, looked fine.)
+    if (nA != null && nA % 2 === 1 && inEnd(nA + 1, ru) >= SWEEP) { const [cb, cw] = count(b); if (!(p === 1 ? cb : cw)) return -900 + (p === 1 ? cw : cb) * -5; }
     const SE = STOCK / ends(ru);
     let v = 0; const w = Math.min(1, (left == null ? SE : left) / SE), sf = ru.wall ? SAFE_W : SAFE, H = houseOf(ru);
     // (cracking ice: a disc on a cell one rest from breaking is a little weaker — a knock and a disc settling there sinks it)
@@ -505,6 +510,7 @@
       const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind: see <= 0 });
       let bd = r.board;
       if (see > 0 && see < 1) for (const st of r.steps) if (st.wave >= 1 && rnd() >= see) { if (bd === r.board) bd = r.board.slice(); for (const x of st.flips) bd[x] = 3 - st.c; }
+      if (o.bash) { const sw = sweepOf(bd, nA, ru); if (sw) return sw === p ? 1000 : -1000; const [cb, cw] = count(bd), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; return -2 * theirs + .5 * mine + (r.bonus || 0); }   // (measuring: a player who only knocks the other's discs off — tools/selfplay.js BASH)
       return evaluate(bd, p, (left || STOCK) - 1, ru, nA, r.crack, r.frz) + (r.bonus || 0); };
     const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
     let cands = candidates(b, p, rnd, L.sub, ru, crack, frz);
