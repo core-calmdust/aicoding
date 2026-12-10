@@ -31,12 +31,16 @@ THEMES = {
 }
 
 
-def render(rule, NC, NR, seed, theme='lamba'):
+def render(rule, NC, NR, seed, theme='lamba', geo=None):
+    """geo (the 3D board, tools/gen_fano3d.py): {S, W, H, P, cr, rr, bands: [(y0, h)], out: False} → (colour, weave) arrays"""
     TH = THEMES[theme]; PAL = TH['pal']
     rng = np.random.default_rng(seed)
+    S = 150
     Wc, Hc = NC + 1.5, NR + 2
     W, H = int(Wc * S), int(Hc * S)
     P = lambda c, r: ((1.25 + c) * S, (1.5 + (NR - 1 - r)) * S)
+    CR, RR = range(-1, NC), range(-1, NR)
+    if geo: S, W, H, P, CR, RR = geo['S'], geo['W'], geo['H'], geo['P'], geo['cr'], geo['rr']
     img = Image.new('RGB', (W, H), PAL['g1']); d = ImageDraw.Draw(img)
     leaf = Image.new('L', (W, H), 0); ld = ImageDraw.Draw(leaf)
     leafD = Image.new('L', (W, H), 0); ldd = ImageDraw.Draw(leafD)
@@ -72,8 +76,8 @@ def render(rule, NC, NR, seed, theme='lamba'):
         for _ in range({9: 2, 5: 1}.get(NC, 1)):
             addY(int(rng.integers(0, NC - 1)), int(rng.integers(0, NR - 1)), int(rng.integers(0, 2)))
     tris = []
-    for c in range(-1, NC):
-        for r in range(-1, NR):
+    for c in CR:
+        for r in RR:
             a, b, cc, dd = P(c, r), P(c + 1, r), P(c + 1, r + 1), P(c, r + 1)
             if (c + r) % 2 == 0: T = [(a, b, cc), (a, cc, dd)]   # the diagonal from the strong corner (c, r)
             else: T = [(a, b, dd), (b, cc, dd)]
@@ -145,7 +149,7 @@ def render(rule, NC, NR, seed, theme='lamba'):
     base = base * (1 - 0.3 * wm[..., None]) + np.array(TH['weave']) * 0.3 * wm[..., None]
     # woven bands at the top and bottom (under the grooves): stripes and a row of small lozenges
     band = int(0.62 * S)
-    for y0 in (0, H - band):
+    for y0, band in (geo['bands'] if geo else ((0, band), (H - band, band))):
         b = Image.new('RGB', (W, band)); bdr = ImageDraw.Draw(b)
         B1, B2, B3 = TH['bands']; stripes = [(0, .3, B1), (.3, .38, B2), (.38, .62, B3), (.62, .7, B2), (.7, 1, B1)]
         for a0, a1, col in stripes: bdr.rectangle([0, a0 * band, W, a1 * band], fill=col)
@@ -156,7 +160,8 @@ def render(rule, NC, NR, seed, theme='lamba'):
         bb = np.asarray(b).astype(np.float64)
         base[y0:y0 + band] = bb * (1 + 0.04 * streak[y0:y0 + band, :, None])
         edge = 3
-        base[y0 + (band - edge if y0 == 0 else 0): y0 + (band if y0 == 0 else edge)] *= 0.75
+        if geo: base[y0:y0 + edge] *= 0.75; base[y0 + band - edge:y0 + band] *= 0.75
+        else: base[y0 + (band - edge if y0 == 0 else 0): y0 + (band if y0 == 0 else edge)] *= 0.75
     # fine cotton weave: warp and weft threads with irregular thickness, slubs and fibre noise
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
     pitch = 3.2
@@ -170,11 +175,13 @@ def render(rule, NC, NR, seed, theme='lamba'):
     # cloth light: a soft sheen and gentle folds
     fold = rnd(160, 220)
     base *= (1 + 0.05 * fold[..., None])
+    if geo: return np.clip(base, 0, 255), tex
     Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).save(os.path.join(OUT, f'{theme}-{rule}.webp'), quality=88, method=6)
     print(rule, W, H)
 
 
-os.makedirs(OUT, exist_ok=True)
-for theme, off in (('lamba', 0), ('lambared', 100)):
+if __name__ == '__main__':
+  os.makedirs(OUT, exist_ok=True)
+  for theme, off in (('lamba', 0), ('lambared', 100)):
     for rule, nc, nr, seed in (('sivy', 9, 5, 11), ('dimy', 5, 5, 23), ('telo', 3, 3, 5)):
         render(rule, nc, nr, seed + off, theme)
