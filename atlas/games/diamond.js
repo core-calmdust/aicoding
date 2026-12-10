@@ -87,6 +87,7 @@
     const U = board.userData, Y = U.top;
     const tall = innerHeight > innerWidth * 1.1;
     if (T3.fit) T3.fit(tall ? { w: 15, d: 16.6, y: Y + .3, pitch: 1.05 } : { w: 14.6, d: 16.2, y: Y + .3, pitch: 1.0 });
+    const RS = !PZ && !rated && ctx.resume && ctx.resume.s0 && Array.isArray(ctx.resume.hist) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game
     let st = null, s0 = null, hist = [], stopped = false, busy = false, over = false, sel = -1, msg = '', ply = 0, toastEl = null, toastT = 0, tok = 0;
     const human = si => PZ ? si === 0 : pvp || si === 0;
     const timers = [], later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -246,6 +247,7 @@
     function begin() {
       if (PZ) { pzLoad(PZ.cells || PZ.spec, PZ.lock); return; }
       st = E.newGame(rule, np, null); s0 = E.toJSON(st); hist = [];
+      if (RS) { try { const s = E.fromJSON(RS.s0); const H = JSON.parse(JSON.stringify(RS.hist)); H.forEach(m => E.apply(s, m)); s0 = RS.s0; st = s; hist = H; ply = H.length; } catch (e) { console.warn('resume', e); } }   // 途中セーブ: the start and the moves
       const d = setupAnim(); say(''); later(() => next(), d);
     }
     function undo() {
@@ -261,6 +263,8 @@
       canHint: () => !!st && !busy && !over && human(st.turn) && !PZ && !rated, noResign: !!PZ,
       resign: () => { if (over || !st) return; tok++; st.done = { win: -1, why: 'resign' }; finish(true); },
       canResign: () => !!st && !over && !PZ,
+      canSave: () => !!st && !over && hist.length > 0,   // 途中セーブ: the start (E.toJSON) and the moves (the players / rule are the saved size)
+      snap: () => !st || over || PZ || rated || !hist.length ? null : { s0, hist: JSON.parse(JSON.stringify(hist)), ply: hist.length },
       timeout: side => { if (over || !st) return; tok++; st.done = { win: -1, why: 'resign' }; finish(true); },
       // the puzzle hooks (atlas/puzzles.js)
       pz: PZ && {

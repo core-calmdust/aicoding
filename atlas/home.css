@@ -555,6 +555,21 @@ html.bv-on main.wrap{visibility:hidden}
 .tbar button[data-a=resign]{background:#ffe3de;color:#a5321f;box-shadow:0 3px 0 #f5c2b8}
 .tbar button[data-a=hint]{background:#fff6c2;color:#7a5a00;box-shadow:0 3px 0 #efdc7c}
 .tbar button[data-a=draw]{background:#e6f1ff;color:#2d5a8c;box-shadow:0 3px 0 #bcd4ef}
+.tbar button[data-a=save]{background:#ece8ff;color:#4b3aa8;box-shadow:0 3px 0 #d0c8f5}
+/* 途中セーブ (2026-12-10): the card's 続きから — a pill over the card's top edge, right */
+.bvi .bvsv{position:absolute;z-index:3;inset-inline-end:22px;bottom:calc(100% + 10px);display:flex;align-items:center;gap:6px;padding:5px;border-radius:99px;background:rgba(255,253,247,.96);border:2px solid #fff;box-shadow:0 10px 24px -12px rgba(80,40,0,.55);animation:bvsvIn .35s cubic-bezier(.3,1.3,.5,1)}
+.bvi .bvsv-go{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 18px 7px 8px;border:0;border-radius:99px;background:#6a55d8;color:#fff;font:inherit;cursor:pointer;box-shadow:0 3px 0 #4b3aa8;text-align:start}
+.bvi .bvsv-go:active{transform:translateY(2px);box-shadow:0 1px 0 #4b3aa8}
+.bvi .bvsv-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.bvi .bvsv-ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bvi .bvsv-t{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.bvi .bvsv-t b{font-size:15.5px;font-weight:900;white-space:nowrap}
+.bvi .bvsv-t small{font-size:11.5px;font-weight:700;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(52vw,380px)}
+.bvi .bvsv-x{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid #ead9b6;background:#fff;color:#8a8170;cursor:pointer;padding:0}
+.bvi .bvsv-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+@keyframes bvsvIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.bv.playing .bvi .bvsv{display:none}
+@media (max-width:560px){.bvi .bvsv{position:relative;inset:auto;margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}.bvi .bvsv-go{flex:1;padding-block:6px}.bvi .bvsv-t small{max-width:none}}   /* (phones: the card scrolls — the pill is its first row, not over its edge)
 .tbar button[data-a=view]{background:#e9f3ee;color:#1f5a44;box-shadow:0 3px 0 #bcd9cb}.tbar button[data-a=view].on{background:#2f7d5f;color:#fff;box-shadow:0 3px 0 #1f5a44}
 .tbar button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.1)}
 .tbar button:disabled{opacity:.38;cursor:default}

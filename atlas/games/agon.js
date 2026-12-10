@@ -84,6 +84,7 @@
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
     let olIn = false;
     const PZ = ctx.pz || null;   // PZ: a puzzle position driven by atlas/puzzles.js (no AI: ctx.pz.moved decides; 2026-11-27 担当F)
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let human = OL ? OL.side : pvp ? 1 : PZ ? (PZ.me === 2 ? 2 : 1) : ctx.side === 2 ? 2 : 1;
     let flip = human === 2, START = PZ && PZ.spec || null;
     const pname = c => X.n[c - 1];
@@ -271,7 +272,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(mv); clear(hl); clear(cm);
-      moves = OL ? OL.moves() : []; over = false; busy = true; sel = null; thinking = false; jid++;
+      moves = OL ? OL.moves() : RS ? RS.moves.slice() : []; if (RS) ply = moves.length; over = false; busy = true; sel = null; thinking = false; jid++;
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; showMarks(); next(); }, wait + 200);
     }
@@ -408,6 +409,8 @@
       },
       draw() { if (pos && !over) finish(-1, 'draw'); },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (種目 / size are the saved settings)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: JSON.parse(JSON.stringify(moves)), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.side + 1 : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)

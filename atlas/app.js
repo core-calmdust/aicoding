@@ -1848,6 +1848,7 @@
         : ad.table && FULL_SKIN[g.id] ? `<button class="btn big pk" id="bvFull"><b>${t('bv.full')} ▶</b><small>${t('bv.fullSub')}</small></button><a class="btn ghost big2 pk" href="../${g.href}"><b>${t('bv.classic')}</b><small>${t('bv.classicSub')}</small></a><button class="btn big2 pk" id="bvTable"><b>${esc(placeT('play'))}</b><small>${t('bv.tableSub')}</small></button>`   /* (2026-11-21 the user: 2Dで遊ぶ on the left, フル機能 on the right) */
         : `<button class="btn big pk" id="bvStart"><b>${t('bv.start')} ▶</b><small>${esc(START_SUB[lang] || START_SUB.en)}</small></button>${g.only3d ? '' : `<a class="btn ghost big2 pk" href="../${g.href}"><b>${t('bv.classic')}</b><small>${t('bv.classicSub')}</small></a>`}`}</div></div></div>`;   // (only3d: a game made for the 3D table alone — carrom — has no 2D page)
     try {
+    svCard(g, ad);   // 続きから (途中セーブ)
     if (window.AtlasGameList && AtlasGameList.fitTitle) AtlasGameList.fitTitle($('bvi').querySelector('.row h3'));   // the whole name, never "…"
     // three ways to play: on the chabudai (the portal's own 3D play), the full game in the 3D skin, or the 2D game
     if ($('bvStart')) $('bvStart').onclick = () => { if (PZX && $('bvMode') && $('bvMode').dataset.v === 'puzzle') startPuzzle(); else { if (STX && $('bvMode') && $('bvMode').dataset.v === 'stage' && ad.nextStage) ad.pending = ad.nextStage(); startPlay(); } };
@@ -2476,6 +2477,42 @@
       const fw = /^(ja|zh)/.test(lang); note += `\nR ${S.r} → ${now}${fw ? '（' : ' ('}−${S.r - now}${fw ? '）' : ')'}`; }   // (the same sum as rtSettleG with a loss)
     Resign.confirm({ lang, question: L[0], note }).then(ok => { if (ok) go(); });
   }
+  /* ---------- 途中セーブ (2026-12-10 ユーザー「途中でやめる時にこのまま止めるか、セーブするか出るようにして、プレー中でもセーブできるようにしたい」)
+     A game on the table against the AI or two players on one device — not rated, online, puzzles or lessons — whose adapter says where
+     it stands (session.snap() → a plain object; session.canSave() optional) can be saved: the bar's セーブ, and やめる asks
+     ［セーブせずにやめる］［セーブしてやめる］［キャンセル］. One save per game (localStorage atlas-save-<id>); the card offers 続きから,
+     which starts the game with ctx.resume = the snap and the saved settings. A game resumed from the save that comes to its end takes
+     the save away (same sid). shared/gamesave.js: the dialog, the words. ---------- */
+  const SVK = id => 'atlas-save-' + id, SV_NO = { rated: 1, online: 1, puzzle: 1, daily: 1, lesson: 1 };
+  document.documentElement.classList.add('gsv-light');   // (the dialog in the portal's light look)
+  let svCur = null, resumeNext = null;   // svCur: the table game that can be saved { id, sid, opts, sess, ended } · resumeNext: 続きから's save, read by startPlay
+  const svOn = S => !!(window.GameSave && svCur && S && svCur.sess === S && typeof S.snap === 'function');
+  function svSnap() { if (!svOn(session) || svCur.ended) return null; let x = null; try { x = svCur.sess.snap(); } catch (e) { console.warn('save', e); } return x && typeof x === 'object' ? x : null; }
+  function svWrite(snap) { const c = svCur; return GameSave.put(SVK(c.id), Object.assign({ v: 1, sid: c.sid, snap, clk: TB.clk() }, c.opts)); }
+  function svOther() { const o = svCur && GameSave.get(SVK(svCur.id)); return !!(o && o.sid !== svCur.sid); }   // (a save of another game is there: it would be replaced)
+  function svSaveNow() {
+    const snap = svSnap(); if (!snap) { toast(GameSave.tx('none', lang)); return; }
+    const c = svCur, go = () => { if (svCur !== c || c.ended) return; if (svWrite(snap)) { try { SFX.chime ? SFX.chime() : SFX.tok(); } catch (e) {} toast(GameSave.tx('saved', lang)); } };
+    if (svOther()) GameSave.confirmOver({ lang }).then(ok => { if (ok) go(); }); else go();
+  }
+  // the card's 続きから: a pill over the card's top edge — the saved game (AI Lv. / 二人で対戦 · how far · when) and × to delete it
+  function svCard(g, ad) {
+    const old = $('bvSv'); if (old) old.remove();
+    if (!window.GameSave || !ad || typeof ad.start !== 'function' || ad.ext) return;
+    const d = GameSave.get(SVK(g.id)); if (!d || d.v !== 1 || !d.snap) return;
+    const lvT = n => { const x = ad.levelInfo ? lvInfo(ad, g.id, n, lang) : null, nm = lvNm(x, n, lang, ad.levels) || lvNm({ name: 'Lv.' + n }, n, lang, ad.levels); return 'AI Lv.' + n + ' ' + nm; };   // (a level with no name of its own: its tier 入門…最上級)
+    const own = ad.saveInfo ? ad.saveInfo(d, lang) : null;   // (an adapter's own words for its save: 上海 · ペグ … have no AI level)
+    const info = [own != null ? own : d.mode === 'pvp' ? t('bv.m.pvp') : ad.levels ? lvT(d.level || 1) : '', d.snap.ply > 0 ? GameSave.tx('ply', lang, { n: d.snap.ply }) : '', GameSave.when(d.at, lang)].filter(Boolean).join(' · ');
+    const el = document.createElement('div'); el.className = 'bvsv'; el.id = 'bvSv';
+    el.innerHTML = `<button type="button" class="bvsv-go"><span class="bvsv-ic">${GameSave.icon}</span><span class="bvsv-t"><b>${esc(GameSave.tx('resume', lang))} ▶</b><small>${esc(info)}</small></span></button><button type="button" class="bvsv-x" aria-label="${esc(GameSave.tx('del', lang))}" title="${esc(GameSave.tx('del', lang))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    $('bvi').prepend(el);
+    el.querySelector('.bvsv-go').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} const x = GameSave.get(SVK(g.id)); if (!x || !x.snap) { el.remove(); return; } resumeNext = Object.assign({ id: g.id }, x); startPlay('table'); };
+    el.querySelector('.bvsv-x').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} GameSave.confirmDel({ lang }).then(ok => { if (!ok) return; GameSave.clear(SVK(g.id)); el.remove(); }); };
+  }
+  function svLeaveAsk(go) {   // やめる: a game with something to keep asks first
+    const snap = svSnap(); if (!snap) { go(); return; }
+    GameSave.ask({ lang, over: svOther() }).then(k => { if (k === 'save') { if (svWrite(snap)) toast(GameSave.tx('saved', lang)); go(); } else if (k === 'quit') go(); });
+  }
   const rtTc = (id, opp) => { const L = rtList(id, opp); if (!L) return null; return L.find(c => c.id === pref[id + ':rtTc:' + opp]) || L[0]; };
   // (2026-12-05 ユーザー「スタートボタンが小さい」) スタート ▶ carries a second line as あそぶ ▶ does, so the big buttons are one size in every title
   const START_SUB = { ja: 'このまま3Dで遊ぶ', en: 'right here in 3D', zh: '直接在3D中游玩', 'zh-TW': '直接在3D中遊玩', ko: '바로 3D로 플레이', es: 'aquí mismo en 3D', fr: 'ici même en 3D', pt: 'aqui mesmo em 3D', de: 'direkt hier in 3D', hi: 'यहीं 3D में खेलें', ar: 'هنا مباشرة بتقنية 3D', ru: 'прямо здесь в 3D', id: 'langsung di sini dalam 3D', tr: 'doğrudan burada 3D olarak' };
@@ -2711,6 +2748,8 @@
     if (renderPlace.close) renderPlace.close();
     if ($('bvPS')) $('bvPS').classList.remove('on');
     const g = bvGame, ad = Atlas3D[g.id];
+    const RS = resumeNext && resumeNext.id === g.id ? resumeNext : null; resumeNext = null;   // 続きから: the saved game, its own settings
+    if (RS) kind = 'table';
     if (FULL_SKIN[g.id] && !(kind === 'table' && ad.table)) {
       let lv = $('bvLv') ? +$('bvLv').value : 0, mode = over || ($('bvMode') ? $('bvMode').dataset.v : 'ai'), tc = '';
       const side = $('bvSide') ? +$('bvSide').value : 1, size = $('bvSize') ? +$('bvSize').value : 0;
@@ -2722,11 +2761,12 @@
       setTimeout(() => { goFull('../' + g.href + '?skin=atlas' + vq + (mode !== 'ai' ? '&mode=' + mode + (sub ? '&sub=' + sub : '') + (tc ? '&tc=' + tc : '') + (mode === 'pvp' && ad.sideOpts ? '&side=' + side : '') : (lv ? '&lv=' + lv : '') + '&side=' + side + (size ? '&size=' + size : ''))); }, 420);
       return;
     }
-    if (pend3d) { pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
+    if (pend3d) { if (RS) resumeNext = RS; pend3d.then(() => startPlay(kind)); return; }   // the board isn't on the table yet
     const olM = olMatch; olMatch = null;   // (a matched online game: atlas/online3d.js)
     if (!olM && ad.online && (olOn(ad) || ad.online.lazy) && $('bvMode') && $('bvMode').dataset.v === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online') { openOnline3D(g); return; }   // (レート戦 · オンライン: the lobby first)
     let level = $('bvLv') ? +$('bvLv').value : 0, pmode = olM ? 'online' : $('bvMode') ? $('bvMode').dataset.v : 'ai';
     if (pmode === 'ai' && level === 0) { pmode = 'pvp'; level = pref[g.id + ':lv'] || 1; }   // (shogi / chess: 相手 二人で対戦)
+    if (RS) { pmode = RS.mode || 'ai'; level = RS.level || 1; }
     let rtR = null;
     if (pmode === 'rated') {   // レート戦 on the table: the opponent from the player's rating (the full game's ladder and record)
       if (!RTG[g.id]) pmode = 'ai';
@@ -2738,13 +2778,13 @@
       }
     }
     const OLB = olM && olM.board ? olM : null;   // (a board game online: the full game's record — atlas/olboard.js)
-    const side = OLB ? OLB.side : rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = OLB ? (olbSz(g.id, OLB.v) != null ? olbSz(g.id, OLB.v) : ad.size0 || 0) : rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
+    const side = RS ? RS.side || 1 : OLB ? OLB.side : rtR && RTG[g.id].randSide ? (Math.random() < .5 ? 1 : 2) : $('bvSide') ? +$('bvSide').value : 1, size = RS ? RS.size || 0 : OLB ? (olbSz(g.id, OLB.v) != null ? olbSz(g.id, OLB.v) : ad.size0 || 0) : rtR && ad.rtKinds && $('bvSize') ? +$('bvSize').value || 0 : rtR && (RTG[g.id].size || RTG[g.id].own && !ad.rule && ad.size0 != null) ? RTG[g.id].size || ad.size0 : $('bvSize') ? +$('bvSize').value : 0;   // (the rated games added 2026-11-16: the standard 種目, ad.size0)   // (go's rated games: 9×9, as the full game; tafl: the side at random)
     if (rtR) rtR.side = side;
-    if (!olM) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
+    if (!olM && !RS) { if (!rtR) pref[g.id + ':lv'] = level; if (!(rtR && RTG[g.id].randSide)) pref[g.id + ':side'] = side; pref[g.id + ':mode'] = pmode; if (size) pref[g.id + ':size'] = size; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     lastKind = kind;
-    const tc = tcOf(ad, $('bvTc') ? $('bvTc').dataset.v : pref[g.id + ':tc']), tcT = new URLSearchParams(location.search).get('tcTest');
+    const tc = tcOf(ad, RS ? RS.tc : $('bvTc') ? $('bvTc').dataset.v : pref[g.id + ':tc']), tcT = new URLSearchParams(location.search).get('tcTest');
     const clock = olM ? null : tcT ? { id: 'test', byo: +tcT } : rtR ? RTG[g.id].tc : tc;   // (online: the shot's clock is the record's, in the adapter's HUD)   // (tests: ?tcTest=5 → 5 s per move; rated: the full game's rated clock)
-    if ($('bvTc')) { pref[g.id + ':tc'] = $('bvTc').dataset.v; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
+    if ($('bvTc') && !RS) { pref[g.id + ':tc'] = $('bvTc').dataset.v; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {} }
     $('bv').classList.add('playing'); $('endc').classList.remove('on');
     LAND.game(ad.land || ''); fitStage();
     let sess = null, tbOn = false;
@@ -2772,7 +2812,7 @@
     clearTimeout(hudPopT); hudPopT = setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); if (hudPopTxt === txt) hudPopTxt = ''; }, 300); }, Math.max(3500, txt.length * 120));
   }
 
-    const variant = bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too — the variant is kept in the game; the rating is one for every 種目, 2026-12-10)
+    const variant = RS ? RS.variant || '' : bvVarEl(g) ? bvVarEl(g).dataset.v || '' : '';   // (rated games too — the variant is kept in the game; the rating is one for every 種目, 2026-12-10)
     // (2026-12-10 ユーザー「レート戦中はプロフのところにRいくつ、みたいな表示を（小さめで良い）」) the rated game's ratings, small, in the
     // HUD's two player chips: the player's own and the AI's (hSide: which chip is the player's — learned from the first ctx.onTurn; the R goes right after the name, before the chip's <b>)
     let hSide = null;
@@ -2781,10 +2821,11 @@
       const hs = $('hud').querySelectorAll('.hs'); if (hs.length !== 2) return;
       hs.forEach((e, i) => { let m = e.querySelector('.hrt'); if (!m) { m = document.createElement('small'); m.className = 'hrt'; const b = e.querySelector(':scope > b'); b ? e.insertBefore(m, b) : e.appendChild(m); } m.textContent = 'R' + (i === hSide ? (rtR.done ? rtR.done.now : rtR.r) : rtR.or); });
     };
-    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
+    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, resume: RS ? RS.snap : null, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
       onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
       onEnd: res => {
         if (session === sess) TB.end();
+        if (svCur && svCur.sess === sess && !svCur.ended) { svCur.ended = true; const o = GameSave.get(SVK(g.id)); if (o && o.sid === svCur.sid) GameSave.clear(SVK(g.id)); }   // (the saved game came to its end: its save goes)
         const rtX = rtR && rtCur && rtCur.R === rtR ? rtSettleG(g.id, rtR, res.draw ? .5 : res.win ? 1 : 0, String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 40)) : null;
         if (res.online) { A_.recordPlay(W, g.id, Object.assign({}, res, { solo: true }));   /* (a win over a person is not a win over the AI: kept with the solo wins — shared/atlas.js recordPlay) */ recPush(g.id, { mode: 'online', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: res.side ? 1 : 0, opp: res.opp || '?', key: 'ol', why: String(res.why || res.score || '').slice(0, 60), via: '3d' }); }   // (online, atlas/online3d.js)
         else if (!res.pvp) { A_.recordPlay(W, g.id, res); recPush(g.id, { mode: pmode === 'rated' ? 'rated' : 'ai', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: side % 2 === 0 ? 1 : 0, opp: res.solo ? res.opp : 'AI Lv.' + (res.level || level) + (variant && ad.variants ? ' · ' + ad.variants.name(variant, lang) : ''), key: res.solo ? res.key : (pmode === 'rated' ? 'rt:' : 'ai:') + (res.level || level) + (variant ? ':' + variant : ''), ...(ad.variants ? { v: variant || 'hon', vn: ad.variants.name(variant, lang) } : {}), why: res.solo ? res.why : String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 60), via: '3d' }); }
@@ -2816,9 +2857,12 @@
         }, 900);
       } };
     if (OLB) { const end0 = CTX.onEnd; CTX.onEnd = res => { if (res && res._olb) end0(res); else olbBoardEnd(res); }; olbEnd = end0; }   // (online: the end comes from the record)
+    svCur = null;
     session = sess = ad.start(CTX);
     if (OLB) olbWire(g, sess, OLB);
+    if (window.GameSave && sess && typeof sess.snap === 'function' && !olM && !rtR && !SV_NO[pmode] && !ad.noSave) svCur = { id: g.id, sid: RS ? RS.sid : GameSave.sid(), sess, ended: false, opts: { mode: pmode, level, side, size, variant, tc: tc ? tc.id : '' } };
     TB.on(sess, clock, pmode === 'pvp' ? -1 : sess.human != null ? sess.human : side === 2 ? 1 : 0); tbOn = true;   // the human's HUD pill (left when playing first, unless the adapter says)
+    if (RS && RS.clk) TB.setClk(RS.clk);   // (続きから: the clocks as they were saved)
     LAND.sync();
     Table3D.play(true, ad.ortho ? { ortho: true } : undefined);   // after start(): the adapter puts its own board on the table (ad.ortho: straight down, no perspective — ヒット＆ブロー)
   }
@@ -2850,7 +2894,7 @@
     TB.end();
     setTimeout(() => f({ _olb: true, online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: b.score || '', why: k ? Online3D.tr(lang, k) : '', rt, rated: m.rated, opp: m.names[1 - m.me], side: m.me }), olbBoard ? 300 : 600);
   }
-  function stopSession(keepOl) { if (olbCur && !keepOl) { const m = olbCur; olbCur = null; olbEnd = null; m.stop(); } if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
+  function stopSession(keepOl) { svCur = null; if (olbCur && !keepOl) { const m = olbCur; olbCur = null; olbEnd = null; m.stop(); } if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
 
   /* ---------- table play: time controls, clocks and the action bar (待った · 投了 · ヒント), one implementation for every game ----------
      Adapter session API (atlas/games/*.js): undo() canUndo() · hint() → Promise canHint() · resign() canResign() · timeout(side).
@@ -2877,7 +2921,7 @@
       hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
     };
     const bar = document.createElement('div'); bar.className = 'tbar'; bar.id = 'tbar';
-    bar.innerHTML = '<span class="tclk" data-s="0" hidden></span><span class="tbtns"><button type="button" data-a="undo"></button><button type="button" data-a="view" hidden></button><button type="button" data-a="resign"></button><button type="button" data-a="hint"></button><button type="button" data-a="draw" hidden></button></span><span class="tclk" data-s="1" hidden></span>';
+    bar.innerHTML = '<span class="tclk" data-s="0" hidden></span><span class="tbtns"><button type="button" data-a="undo"></button><button type="button" data-a="view" hidden></button><button type="button" data-a="resign"></button><button type="button" data-a="hint"></button><button type="button" data-a="draw" hidden></button><button type="button" data-a="save" hidden></button></span><span class="tclk" data-s="1" hidden></span>';
     $('bv').appendChild(bar);
     const ck = [...bar.querySelectorAll('.tclk')], btn = k => bar.querySelector(`[data-a="${k}"]`);
     let S = null, ended = false, hinting = false, drawing = false, iv = 0, ro = null;
@@ -2932,13 +2976,15 @@
       btn('hint').disabled = hinting || !can('canHint'); btn('hint').classList.toggle('busy', hinting);
       btn('resign').disabled = ended || (S.canResign ? !S.canResign() : false); btn('resign').hidden = !!S.noResign;
       btn('draw').hidden = !S.offerDraw; btn('draw').disabled = drawing || !can('canDraw');   // 引き分け: games with draws (adapter offerDraw / draw)
+      btn('save').hidden = !svOn(S); btn('save').disabled = ended || (S.canSave ? !S.canSave() : false);   // 途中セーブ (shared/gamesave.js): a game that can be saved
     }
     function paint() {
       btn('undo').innerHTML = `${IC.undo}<span>${esc(t('act.undo'))}</span>`;
       btn('resign').innerHTML = `${window.Resign ? Resign.icon : ''}<span>${esc(window.Resign ? Resign.label(lang) : t('act.resigned'))}</span>`;
       btn('hint').innerHTML = `${IC.hint}<span>${esc(t('act.hint'))}</span>`;
       btn('draw').innerHTML = `${window.DrawOffer ? DrawOffer.icon : ''}<span>${esc(window.DrawOffer ? DrawOffer.tx('btn', lang) : t('res.draw'))}</span>`;
-      ['undo', 'resign', 'hint', 'draw'].forEach(k => { const b = btn(k); b.setAttribute('aria-label', b.textContent); b.title = b.textContent; });
+      btn('save').innerHTML = window.GameSave ? `${GameSave.icon}<span>${esc(GameSave.tx('btn', lang))}</span>` : '';
+      ['undo', 'resign', 'hint', 'draw', 'save'].forEach(k => { const b = btn(k); b.setAttribute('aria-label', b.textContent); b.title = b.textContent; });
     }
     // where the bar sits: the bottom centre (the board is framed above it); the backgammon landscape views: a slim column
     // at the landscape left, mirroring the HUD column on the right
@@ -2977,6 +3023,7 @@
           }).catch(() => { drawing = false; if (S === s) sync(); });
         }
       }
+      else if (a === 'save') { svSaveNow(); }
       else if (a === 'resign') {
         const go = () => { if (S === s && !ended && (!s.canResign || s.canResign())) { turn(-1); s.resign(); } };
         if (window.Resign) Resign.confirm({ lang }).then(ok => { if (ok) go(); }); else go();
@@ -2995,6 +3042,8 @@
         if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { if (S) place(); }); ro.observe(bar); ro.observe($('hud')); }
       },
       turn, sync,
+      clk() { return C.tc ? [0, 1].map(s => Math.max(0, Math.round(C.left[s] - (s === C.side && C.human ? used() : 0)))) : null; },   // (途中セーブ: each side's main time left, ms)
+      setClk(L) { if (!C.tc || !Array.isArray(L) || L.length !== 2) return; C.left = L.map(v => Math.max(0, +v || 0)); sync(); },
       end() { if (!S) return; turn(-1); ended = true; sync(); },   // the game is over: buttons off, the clock stops
       hide() { $('bv').classList.remove('tbon'); },                 // the end card is up
       off() { clearInterval(iv); iv = 0; if (S) turn(-1); S = null; ended = true; C.tc = null; C.ext = null; $('bv').classList.remove('tbon'); $('bv').style.setProperty('--tbh', '0px'); document.documentElement.style.removeProperty('--tbclear'); if (window.CountTick) CountTick.reset(); },
@@ -3531,7 +3580,7 @@
     }
   }
   renderPlace();
-  $('bvQuit').onclick = () => rtLeaveAsk(() => { if (rulesFromList && $('bv').classList.contains('rules')) { rulesFromList = false; closeBoard(); } else openBoard(bvGame.id); });   // rules opened from the game list: back to the list
+  $('bvQuit').onclick = () => rtLeaveAsk(() => svLeaveAsk(() => { if (rulesFromList && $('bv').classList.contains('rules')) { rulesFromList = false; closeBoard(); } else openBoard(bvGame.id); }));   // rules opened from the game list: back to the list
   // (2026-11-14) Esc with a picker / panel open over the board (the card's level, size, mode … list sheets, 上海's 星座マップ, the
   // records overlay): close just that one and stay on the game's 3D view — before the board's own Esc (back to the page you came
   // from) or anything else runs. Capture phase on window: the first listener of all. One rule for every game.

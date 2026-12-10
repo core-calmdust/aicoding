@@ -81,6 +81,7 @@
     if (T3.fit) T3.fit(tall ? { w: U.W + 1.2, d: U.D + 3.0, y: Y - .3, pitch: 1.05 } : { w: U.W + .6, d: U.D + 2.4, y: Y - .4, pitch: 1.05 });   // the whole board from the player's side
     const pvp = ctx.mode === 'pvp', PZ = ctx.pz || null;   // PZ: a puzzle / lesson position driven by atlas/puzzles.js · lessons3d.js (no AI: ctx.pz.moved decides)
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let olIn = false;
     let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
     const pname = col => X.n[col - 1], fmt = (s, p) => s.replace('{p}', p);
@@ -282,7 +283,7 @@
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
       Object.keys(st).forEach(k => drop(+k));
-      moves = OL ? OL.moves() : []; pos = moves.length ? E.replay(START, moves).pos : new E.Pos(n, true); over = false; busy = true;
+      moves = OL ? OL.moves() : RS ? RS.moves.slice() : []; if (RS) ply = moves.length; pos = moves.length ? E.replay(START, moves).pos : new E.Pos(n, true); over = false; busy = true;
       if (moves.length) redraw();   // (online: a resumed game from the record)
       hud(''); toast(`${n}×${n}`);
       later(next, 650);
@@ -338,6 +339,8 @@
         });
       },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (種目 / size are the saved settings)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: JSON.parse(JSON.stringify(moves)), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)

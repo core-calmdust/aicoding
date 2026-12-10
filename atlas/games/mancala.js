@@ -301,6 +301,9 @@
     let b = new Int8Array(14); for (let i = 0; i < 6; i++) { b[i] = SEEDS; b[i + 7] = SEEDS; }
     if (PZ && PZ.spec && PZ.spec.b) b = Int8Array.from(PZ.spec.b);
     let side = 0, over = false, stopped = false, busy = false, worker = null, hintW = null, ply = 0, hist = [], aiJ = 0, hintJ = 0, tok = 0, hintPit = -1, msg = '';
+    // 途中セーブ (atlas/app.js): the saved game — the pits, whose turn, the 待った steps (the rule and seeds are the saved size)
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.b) && ctx.resume.b.length === 14 ? ctx.resume : null;
+    if (RS) { b = Int8Array.from(RS.b); side = RS.side ? 1 : 0; ply = +RS.k || 1; hist = (RS.hist || []).filter(h => h && Array.isArray(h.b) && h.b.length === 14).map(h => ({ b: Int8Array.from(h.b), side: h.side ? 1 : 0 })); }
     const ix = s => s;   // HUD pill / clock: first player left (0), second right (1)
     const onTurn = () => { if (ctx.onTurn) ctx.onTurn(ix(side), { human: pvp || side === human, ply }); };
 
@@ -402,7 +405,7 @@
     const onPcs = e => { if (!stopped && e.detail && e.detail.id === 'mancala' && !busy) { rebuild(); showGlows(); } };   // (the board view's 駒 row during a game: the seeds change set)
     addEventListener('atlas-pieces', onPcs);
     rebuild(); hud(''); frame();
-    loadEngine().then(() => { if (stopped) return; if (PZ) return pzLoad(PZ.spec, 1, { lock: PZ.lock }); if (OL) olLoad(); setTimeout(next, 500); }).catch(() => hud('—'));
+    loadEngine().then(() => { if (stopped) return; if (PZ) return pzLoad(PZ.spec, 1, { lock: PZ.lock }); if (OL) olLoad(); else if (RS) { rebuild(); for (let i = 0; i < 14; i++) setCount(i, b[i]); } setTimeout(next, 500); }).catch(() => hud('—'));
     // test hooks (Playwright): a hollow's screen position, the state
     window.Atlas3D.mancala._dbg = { olLegal: () => legalNow(), olCommit: k => { if (OL && !busy && !over && side === human) play(k, human); }, at: i => { const [x, z] = hollow(i); return T3.project(x, z, TOP); }, state: () => ({ moves: olN, b: Array.from(b), side, over, busy, human, pvp, hint: hintPit, hist: hist.length, gems: slots.map(l => l.length), labels: labels.map(l => l.n) }) };
 
@@ -487,6 +490,8 @@
         });
       },
       canResign: () => !over,
+      canSave: () => !over && ply > 0,   // 途中セーブ: the pits, whose turn, the 待った steps
+      snap: () => over || PZ || OL || !ply ? null : { b: Array.from(b), side, k: ply, hist: hist.map(h => ({ b: Array.from(h.b), side: h.side })) },
       resign() { if (!over) finish(pvp ? side : human, 'resign'); },
       timeout(s) { if (!over) finish(s, 'time'); },
       stopInput() { over = true; busy = false; tok++; hideHint(); showGlows(); hud(); },   // (online: the record ended the game — a resignation, time)

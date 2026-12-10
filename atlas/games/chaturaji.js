@@ -118,6 +118,7 @@
     const tall = innerHeight > innerWidth * 1.1;
     // (2026-12-05: puzzles and lessons look down more steeply — the marked squares and the pieces on them stay apart)
     if (T3.fit) T3.fit(PZ ? (tall ? { w: 10.4, d: 11, y: Y + .2, pitch: 1.22 } : { w: 10.2, d: 10.6, y: Y + .2, pitch: 1.18 }) : tall ? { w: 11.4, d: 12.6, y: Y + .3, pitch: 1.05 } : { w: 11.2, d: 12.2, y: Y + .3, pitch: .98 });
+    const RS = !PZ && !rated && ctx.resume && ctx.resume.s0 && Array.isArray(ctx.resume.hist) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game
     let st = null, s0 = null, hist = [], stopped = false, busy = false, over = false, sel = -1, msg = '', ply = 0, toastEl = null, toastT = 0, tok = 0;
     const humanSeat = k => PZ ? k === ME : pvp || k === ME || (duo && k === MATE);
     const human = k => st && humanSeat(st.ctrl[k] >= 0 ? st.ctrl[k] : k);
@@ -379,7 +380,10 @@
     function begin() {
       if (PZ) { pzLoad(PZ.cells || PZ.spec, PZ.lock); return; }
       st = E.newGame(rule, null); s0 = E.toJSON(st); hist = [];
-      const d = setupAnim(); say(''); later(() => next(), d);
+      if (RS) { try { s0 = RS.s0; hist = JSON.parse(JSON.stringify(RS.hist)); st = replay(); ply = hist.filter(h => h.m).length; } catch (e) { console.warn('resume', e); st = E.newGame(rule, null); s0 = E.toJSON(st); hist = []; } }   // 途中セーブ: the start and every throw / move / pass
+      const d = setupAnim(); say('');
+      if (RS && st.dice && st.ph === 'move') placeDice(st.turn, st.dice, st.used);
+      later(() => next(), d);
     }
     function replay() { const s = E.fromJSON(s0); for (const h of hist) { if (h.r) E.roll(s, h.r); else if (h.m) { const m = E.moves(s).find(x => x.f === h.m.f && x.t === h.m.t && (x.pr | 0) === (h.m.pr | 0)); if (m) E.apply(s, m); } else if (h.p) E.pass(s); } return s; }
     function undo() {   // back to just after the throw of your last turn (the dice stay as thrown)
@@ -397,6 +401,8 @@
       canHint: () => canAct() && !PZ && !rated, noResign: !!PZ,
       resign: () => { if (over || !st) return; tok++; st.done = st.team ? { win: 1 - E.team(ME), why: 'resign' } : { win: -1, why: 'resign', rank: E.ranking(st).filter(x => x !== ME).concat([ME]) }; finish(true); },
       canResign: () => !!st && !over && !PZ,
+      canSave: () => !!st && !over && !busy && hist.length > 0,   // 途中セーブ: the start (E.toJSON) and the record (the rule is the saved size)
+      snap: () => !st || over || PZ || rated || !hist.length ? null : { s0, hist: JSON.parse(JSON.stringify(hist)), ply: hist.filter(h => h.m).length },
       timeout: () => { if (over || !st) return; tok++; st.done = st.team ? { win: 1 - E.team(ME), why: 'resign' } : { win: -1, why: 'resign' }; finish(true); },
       // the puzzle / lesson hooks (atlas/puzzles.js 'ch', atlas/lessons3d.js)
       pz: PZ && {

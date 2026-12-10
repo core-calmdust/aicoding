@@ -57,6 +57,7 @@
     if (T3.fit) T3.fit(tall ? { w: 10.6, d: 9.6, y: Y - .4, pitch: 1.18 } : { w: 10.2, d: 9.4, y: Y - .6, pitch: 1.14 });   // the whole board with both channels, from the player's side
     const pvp = !PZ && ctx.mode === 'pvp';
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let olIn = false;
     let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
     const pname = c => X.n[c - 1], fmt = (s, p) => s.replace('{p}', p);
@@ -218,7 +219,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
-      G = E.geom(RULE); moves = OL ? OL.moves() : []; replay(); over = false; busy = true; sel = null;
+      G = E.geom(RULE); moves = OL ? OL.moves() : RS ? RS.moves.slice() : []; if (RS) ply = moves.length; replay(); over = false; busy = true; sel = null;
       set.sync(stateOf(pos), false); showMarks();
       hud(''); later(next, 650);
     }
@@ -343,6 +344,8 @@
       },
       draw() { if (pos && !over) finish(-1, 'draw'); },
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (種目 / size are the saved settings)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: JSON.parse(JSON.stringify(moves)), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)

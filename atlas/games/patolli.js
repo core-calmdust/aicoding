@@ -209,6 +209,7 @@
     const sideN = s => (X.pn[setOf()] || X.pn.pebble)[s];
     const oppName = () => String(OL.names[flip ? 0 : 1] || '?');
     const pname = s => pvp ? sideN(s) : s === 0 ? L.you : OL ? oppName() : L.ai;
+    let svN = 0;   // (途中セーブ: plies played)
     let E = null, st = null, roll = null, phase = 'wait', over = false, stopped = false, busy = false, ply = 0, worker = null, jid = 0, hist = [], hintMv = null, hintJ = 0, msg = '', shown = null, lastMv = null, forced = [], passTok = 0;
     const jobs = new Map(), timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -354,7 +355,7 @@
       }
       const rnd = res.ev.find(e => e.t === 'round');
       if (rnd) { toast(fmt(X.round, { n: rnd.round }) + '　' + fmt(X.roundSub, { s: pname(rnd.winner) }), 3200); SND.home(); await sleep(1700); if (stopped || over) return; }
-      st = res.state; roll = null; shown = null; busy = false;
+      st = res.state; svN++; roll = null; shown = null; busy = false;
       lastMv = m && !rnd ? { from: m.from > 0 ? (q => q && { r: q[0], c: q[1] })(E.coords(rule, s, m.from, before.dir[s])) : null, to: m.finish ? null : (q => q && { r: q[0], c: q[1] })(E.coords(rule, s, m.to, before.dir[s])) } : null;
       kit.sync(st); showMarks(); labels();
       if (st.winner >= 0) { const endEv = res.ev.find(e => e.t === 'end'); return end(st.winner, endEv ? endEv.why : 'home'); }
@@ -441,6 +442,8 @@
     loadEngine().then(e => {
       if (stopped || over) return; E = e;
       st = E.newGame(rule, { first });
+      const RS = !OL && ctx.resume && ctx.resume.st && Array.isArray(ctx.resume.st.pos) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — the turn in play as it began, its throw once made
+      if (RS) { svN = +RS.k || 1; st = E.clone(RS.st); hist = (RS.hist || []).filter(h => h && h.st && h.roll).map(h => ({ st: E.clone(h.st), roll: { d: h.roll.d.slice(), n: h.roll.n } })); }
       if (OL) for (const p of OL.moves()) {   // (online, a game resumed: the record's plies so far)
         const ms = p.n ? E.legalMoves(st, p.n) : [], m = p.m ? ms.find(x => x.from === p.m.from && x.to === p.m.to) || ms.find(x => x.from === p.m.from) : null;
         if ((p.s ^ flip) !== st.turn || (p.m && !m)) { console.warn('[patolli online] the record does not replay'); break; }
@@ -449,6 +452,10 @@
       kit.sync(st); kit.restBeans(null); labels();
       if (!pvp && !OL) ask(st, 2);   // warms the worker up while the board lands
       if (st.winner >= 0) { end(st.winner, 'home'); return; }
+      if (RS && RS.roll && Array.isArray(RS.roll.d)) {   // (saved after the throw: the same beans again — no second throw)
+        later(async () => { onTurn(st.turn); busy = true; phase = 'anim'; await kit.roll(st.turn, RS.roll.d.slice()); if (stopped || over) return; roll = { d: RS.roll.d.slice(), n: +RS.roll.n || 0 }; busy = false; afterRoll(); }, 700);
+        return;
+      }
       later(() => nextTurn(), 700);
     }).catch(e => { console.error('[patolli table]', e); say('⚠'); });
 
@@ -486,6 +493,8 @@
         return Promise.resolve(true);
       },
       canResign: () => !stopped && !over && !!st,
+      canSave: () => !stopped && !over && !!st && !!E && (svN > 0 || !!roll),   // 途中セーブ: the pieces, beads, pool, whose turn, the throw in play, the 待った steps
+      snap: () => stopped || over || !st || !E || OL || !(svN > 0 || roll) ? null : { k: svN, st: E.clone(st), roll: roll ? { d: roll.d.slice(), n: roll.n } : null, hist: hist.map(h => ({ st: E.clone(h.st), roll: h.roll })) },
       resign() { if (!over && st) finish(pvp ? st.turn : 0, 'resign'); },
       timeout(side) { finish(side, 'time'); },
       olFlip: !!flip,   // (online, the record's second player: the bar's clocks are mirrored as the sides are)

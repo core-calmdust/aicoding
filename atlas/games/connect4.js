@@ -70,6 +70,7 @@
     let olIn = false;
     let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1, ai = 3 - human;
     const pname = c => X.n[c - 1], fmt = (s, p) => s.replace('{p}', p);
+    const RS = !PZ && !OL && ctx.resume && typeof ctx.resume.moves === 'string' && /^[1-7]*$/.test(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game
     let moves = '', stopped = false, busy = true, over = false, worker = null, jid = 0, toastEl = null, toastT = 0;
     let ply = 0, hintW = null, hintJ = 0, hintC = -1, hover = -1;
     const side = () => moves.length & 1 ? 2 : 1;
@@ -209,7 +210,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; jid++;
-      moves = OL ? String(OL.moves() || '') : ''; over = false; busy = true; set.sync(gridOf(moves), null, false); set.win(null); showMarks();
+      moves = OL ? String(OL.moves() || '') : RS ? RS.moves : ''; if (RS) ply = moves.length; over = false; busy = true; set.sync(gridOf(moves), null, false); set.win(null); showMarks();
       hud(''); later(next, 600);
     }
     hud('');
@@ -260,6 +261,8 @@
         });
       },
       canResign: () => !over,
+      canSave: () => !over && moves.length > 0,   // 途中セーブ: the columns played
+      snap: () => over || PZ || OL || !moves.length ? null : { moves, ply: moves.length },
       resign() { if (!over) finish(pvp ? side() : human, 'resign'); },
       timeout(s) { finish(s + 1, 'time'); },
       stopInput() { over = true; busy = false; hover = -1; showMarks(); },   // (online: the record ended the game — a resignation, time)

@@ -87,6 +87,7 @@
     let START = PZ && PZ.spec ? PZ.spec : null;
     const pvp = !PZ && ctx.mode === 'pvp';
     const OL = ctx.online && ctx.online.board ? ctx.online : null, esc = x => String(x == null ? '' : x).replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');   // online: the full game's record (atlas/olboard.js) — the opponent's moves come from it
+    const RS = !PZ && !OL && ctx.resume && Array.isArray(ctx.resume.moves) ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the saved game — its moves
     let olIn = false;
     let human = PZ ? (PZ.me === 2 ? 2 : 1) : OL ? OL.side : pvp ? 1 : ctx.side === 2 ? 2 : 1;
     const pname = c => X.n[c - 1];
@@ -241,7 +242,7 @@
 
     function begin() {
       timers.forEach(clearTimeout); timers.length = 0; clear(hl);
-      moves = OL ? OL.moves() : []; over = false; busy = true; thinking = false; jid++;
+      moves = OL ? OL.moves() : RS ? RS.moves.slice() : []; if (RS) ply = moves.length; over = false; busy = true; thinking = false; jid++;
       refresh(); legal = pos.moves(); rebuild(); hud('');
       later(() => { busy = false; next(); }, 400);
     }
@@ -348,6 +349,8 @@
       },
       canDraw: () => false,
       canResign: () => !!pos && !over,
+      canSave: () => !!pos && !over && moves.length > 0,   // 途中セーブ: the moves (種目 / size are the saved settings)
+      snap: () => !pos || over || PZ || OL || !moves.length ? null : { moves: JSON.parse(JSON.stringify(moves)), ply: moves.length },
       resign() { if (pos && !over) finish(pvp ? pos.turn : human, 'resign'); },
       timeout(side) { finish(side + 1, 'time'); },
       stopInput() { over = true; thinking = false; if (typeof deselect === 'function') deselect(); },   // (online: the record ended the game — a resignation, time)
