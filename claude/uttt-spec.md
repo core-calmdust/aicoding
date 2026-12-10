@@ -1,6 +1,6 @@
 # アルティメット三目並べ（uttt/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: paper、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインはコナネのプロジェクト konane-multiplay の節 uttt/（2026-12-09、下の「オンライン」）。大百科の3D卓は下の「大百科の3D卓」。
+URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネクトフォー」の次（cat: paper・also line、ALPHA、key `ut`、サムネ images/uttt.webp・アイコン images/icons/uttt.svg）。テーマ色 #ff9a76（アクセント）／#121519（グラファイト）。オンラインはコナネのプロジェクト konane-multiplay の節 uttt/（2026-12-09、下の「オンライン」）。大百科の3D卓は下の「大百科の3D卓」。
 
 ## ルール（既定＝いま主流のルール）
 - 3×3 の小盤を 3×3 に並べた大盤（81マス）。× が先手。最初の1手だけ81マスのどこでもよい。
@@ -67,7 +67,7 @@ URL: https://core-calmdust.github.io/aicoding/uttt/ ／ トップは「コネク
 - オンライン対戦（2026-12-09、下の「オンライン」）。3D 版（atlas）。
 
 ## 大百科の3D卓（2026-12-05）
-- 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat paper（2026-12-10 ユーザー指示で line から紙ペンへ移した）、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `uttt/tools/atlas-texts.json`、登録は `python3 uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
+- 一覧に ALPHA で登録（shared/atlas.js GAMES：コネクトフォーの次、cat paper・also line（2026-12-10 ユーザー指示：本カテゴリは紙ペン、絞り込みでは並べにも出す）、total pz 150・ls 8、記録の読み取り READ.uttt）。説明・歴史・ニュース・一言（14言語）は `uttt/tools/atlas-texts.json`、登録は `python3 uttt/tools/register-atlas.py`（何度実行しても同じ）。共有ページ atlas/s/uttt.html・リンク画像 images/atlas/og/uttt.jpg（og-cards.html）・一覧のサムネ atlas/shots/uttt.webp（tools/shots.js）。
 - 3Dアイコン images/atlas/uttt.webp（atlas/icons3d.js uttt()、tools/icons.html → icon-post.py）：オーク枠の学校の石板の一角を寄りで、大きなチョークの格子の交点と4つの小盤（それぞれに小さな格子）、小さな×と淡いピンクの○、右上の小盤を取った大きな×。手前に白とピンクのチョーク（ろくろの丸い端、粉っぽい表面）と粉。チョークの線は粒を並べて描く（かすれ・切れ）。前の平らな画像は使わない。
 - ファイル：盤と印 `atlas/models/uttt.js`（`Table3D.uttt`・`MODELS.uttt`）、卓で遊ぶ `atlas/games/uttt.js`（`Atlas3D.uttt`、`mx: true`）、ルールコース `atlas/rules/uttt.js`。読み込みは `atlas/lazy.js`（G・F）。`atlas/tables3d.js` に盤6種・印4種と名前（2D版の14言語の名前）・背景色、`atlas/app.js` の `MXG`・`RTG.uttt`・`R3`。
 - 盤6種（`atlas-uttt-look`、既定は学校の石板）：2D版の `uttt/img/bd-<look>.webp`（格子ごと描いた絵）を厚い板の上面に貼り、まわりに留め継ぎの木の枠をその場で描く（木目は各辺に沿う。石板＝オーク、くるみ＝ウォルナット、和紙＝檜、古紙＝濃い木、大理石＝緑がかった黒の大理石、桜＝黒檀）。マスの位置は gen_art.py と同じ（余白 M .05・小盤の間 G .035）。
