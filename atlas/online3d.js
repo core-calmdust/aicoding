@@ -48,7 +48,9 @@
     // icereversi (2026-12-09 ユーザー「持ち時間は短め＋フィッシャータイプで良い」): a reserve per player (mb / mw) and an increment per
     // flick — clock: v → [reserve ms, increment ms]; free: the first ms of every turn are not charged (the opponent's flick plays
     // back on this screen first). Its database: backgammon-multi's icereversi/ node. wire: its own shot format (WIRE)
-    icereversi: { V: ['f1', 'f2'], def: 'f1', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir' } };
+    // lob: the rated game's own choices, made on the card before the lobby (id → its values, the first the default) — icereversi g:
+    // the guard rail (2026-12-10 ユーザー「種目はランダムで、種目のところをガードレールあり、なしの二択（デフォはあり）」)
+    icereversi: { V: ['f1', 'f2'], def: 'f1', clock: { f2: [120000, 5000], f1: [60000, 3000] }, free: 8000, wire: 'ir', lob: { g: ['1', '0'] } } };
   const CLK = MOCK && +Q.get('clk') > 0 ? +Q.get('clk') : 0;   // (?mock=1&clk=<ms>: a shorter reserve for tests)
   const clockOf = (GI, v) => { const c = GI && GI.clock && GI.clock[v]; return c ? (CLK ? [CLK, c[1]] : c) : null; };   // (golf 2026-12-04: 3 / 9 holes; its database is konane-multiplay's golf/ node)   // (domino 2026-12-01: Draw / Block to 100, All Fives to 150 — a move, not a shot)   // (botao 2026-11-17: halves of 50 flicks / first to 3)
 
@@ -118,6 +120,8 @@
     if (NETS[game]) return NETS[game];
     const GI = GAMES[game] || { V: ['std'], def: 'std' };
     const varOk = v => GI.V.includes(v);
+    // a lobby entry's choices (GI.lob) as one string in a fixed order: anything unknown or missing (an older page) → the default
+    const lobNorm = o => { if (!GI.lob) return ''; const m = optsOf(o) || {}; return Object.keys(GI.lob).map(k => k + '=' + (GI.lob[k].includes(m[k]) ? m[k] : GI.lob[k][0])).join(';'); };
     const res0 = v => { const c = clockOf(GI, v); return c ? c[0] : 0; };   // a player's reserve at the start (0: the shot clock only)
     const FREE = GI.free || 0;
     // how long the side to move may still take from the record's t: the free time, then its reserve (clocked games); DELAY otherwise
@@ -332,14 +336,14 @@
     let lobbyUnsub = null, selfUnsub = null, matchTimer = 0, lobbyState = null;
     const XV_WAIT = 8000;   // (another game length is taken after this wait, when nobody waits with one's own)
     const windowFor = waitMs => Math.min(400, 100 + 50 * Math.floor(waitMs / 10000));
-    async function enterLobby({ onMatched, onStatus, v }) {
+    async function enterLobby({ onMatched, onStatus, v, o }) {
       await leave();
       setPresence('lobby').catch(() => {});
-      v = varOk(v) ? v : GI.def;
+      v = varOk(v) ? v : GI.def; o = lobNorm(o);
       const since = db.now();
-      lobbyState = { since, onMatched, onStatus, v };
+      lobbyState = { since, onMatched, onStatus, v, o };
       await secPrepare(lobbyState);
-      await db.set('lobby/' + uid, { name: profile.name, rating: profile.rating, v, k: myK(), since: db.stamp(), hb: db.stamp(), game: null });
+      await db.set('lobby/' + uid, Object.assign({ name: profile.name, rating: profile.rating, v, k: myK(), since: db.stamp(), hb: db.stamp(), game: null }, o ? { o } : {}));
       db.onDisconnectRemove('lobby/' + uid);
       lobbyUnsub = db.on('lobby', x => { const list = listOf(sweep('lobby', x, lobbyDead)).filter(y => y.me || !lobbyStale(y)).sort((a, b) => b.rating - a.rating); if (lobbyState) lobbyState.list = list; });
       selfUnsub = db.on('lobby/' + uid + '/game', gid => { if (gid && lobbyState) { const cb = lobbyState.onMatched; leave(true); cb(gid); } });
@@ -363,7 +367,8 @@
       }
       const now = db.now(), myWait = now - st.since;
       const live = st.list.filter(x => !x.me && !x.game && !lobbyStale(x) && typeof x.rating === 'number' && varOk(x.v));
-      const others = live.filter(x => x.v === st.v);
+      const kOf_ = x => x.v + '|' + lobNorm(x.o), myKey = st.v + '|' + st.o;   // (the length and the card's choices, GI.lob: alike first)
+      const others = live.filter(x => kOf_(x) === myKey);
       let best = null;
       for (const o of others) {
         const w = windowFor(Math.max(myWait, now - (o.since || now))), d = Math.abs(o.rating - profile.rating);
@@ -372,12 +377,13 @@
       // (2026-12-09 ユーザー「対戦が繋がらない」: two players who had picked different game lengths waited side by side for ever) nobody
       // with my length (clocked games: the length is only the time control): after XV_WAIT anyone waiting with another length (both sides decide alike: neither has a same-length partner),
       // the game played at the length of whoever has waited longer
-      let gv = st.v;
-      if (GI.clock && !best && !others.length && myWait > XV_WAIT) for (const o of live) {
-        const d = Math.abs(o.rating - profile.rating); if (now - (o.since || now) <= XV_WAIT || st.list.some(y => !y.me && y.id !== o.id && !y.game && !lobbyStale(y) && y.v === o.v)) continue;
+      // (the card's choices, GI.lob, the same way: nobody alike after XV_WAIT → anyone; the game takes the longer waiter's choices)
+      let gv = st.v, go = st.o;
+      if ((GI.clock || GI.lob) && !best && !others.length && myWait > XV_WAIT) for (const o of live) {
+        const d = Math.abs(o.rating - profile.rating); if (now - (o.since || now) <= XV_WAIT || st.list.some(y => !y.me && y.id !== o.id && !y.game && !lobbyStale(y) && kOf_(y) === kOf_(o))) continue;
         if (d <= windowFor(Math.max(myWait, now - (o.since || now))) && (!best || d < best.d) && !(skip.get(o.id) > now)) best = { ...o, d };
       }
-      if (best && best.v !== st.v) gv = (best.since || now) < st.since ? best.v : st.v;
+      if (best && kOf_(best) !== myKey && (best.since || now) < st.since) { gv = best.v; go = lobNorm(best.o); }
       st.onStatus && st.onStatus({ same: others.length, window: windowFor(myWait), wait: myWait, v: st.v });
       if (!best || uid > best.id) return;   // the smaller uid creates the game
       st.busy = true;
@@ -391,7 +397,7 @@
         const gid = db.push('games');
         const first = Math.random() < 0.5 ? uid : best.id, second = first === uid ? best.id : uid;
         const names = { [uid]: profile.name, [best.id]: best.name }, rates = { [uid]: profile.rating, [best.id]: best.rating };
-        const rec = { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: true, v: gv, tc: gv, mb: res0(gv), mw: res0(gv), k: kOf(myK(), best.k), created: db.stamp(), t: db.stamp() };
+        const rec = { b: first, w: second, bn: names[first], wn: names[second], br: rates[first], wr: rates[second], moves: '', status: 'play', rated: true, ...(go ? { o: go } : {}), v: gv, tc: gv, mb: res0(gv), mw: res0(gv), k: kOf(myK(), best.k), created: db.stamp(), t: db.stamp() };
         await (SEC ? SEC.createRated(gid, rec) : db.set('games/' + gid, rec));
         const r = await db.txn('lobby/' + best.id, cur => { if (cur === null) return null; if (cur.game) return; cur.game = gid; return cur; });
         if (r.committed && r.value && r.value.game === gid) await db.update('lobby/' + uid, { game: gid });
@@ -564,7 +570,8 @@
     const m = {
       gid, me, net: N, get g() { return g; },
       names: [g0.bn || '?', g0.wn || '?'], ratings: [g0.br, g0.wr], k: +g0.k || 1, v: g0.v, rated: !!g0.rated,
-      opts: !g0.rated ? optsOf(g0.o) : null,   // (a room's game: its settings { id: value }, null when it has none — the adapter's room)
+      opts: !g0.rated ? optsOf(g0.o) : null,
+      lob: g0.rated ? optsOf(g0.o) : null,   // (a rated game: the card's choices it was made with, GI.lob — null from an older page)   // (a room's game: its settings { id: value }, null when it has none — the adapter's room)
       // the two players' avatars (as names: 0 = b, 1 = w): avs[i] = { icon, bg, frame } | null (the defaults), av(i, size) = the SVG
       avs: [N.avKnown(g0.b) || null, N.avKnown(g0.w) || null], av: (i, size) => avHtml(m.avs[i], size),
       get n() { return toks(g && g.moves).length; },
@@ -611,7 +618,7 @@
   // ---------------------------------------------------------------- the lobby (the online screen of 2026-11-12 on the portal)
   // A card over the 3D view: the name and rating band, then two boxes — 「レート戦」 (the game length, how matching works, the rating
   // history, the ranking, 探す at the foot) and 「部屋で対戦」 (open rooms, a room code, the room's kind, 作る at the foot).
-  // o: { game, lang, title (the game's name), color, lens: [[v, name]], onStart(m) (a matched / resumed game), onClose(), join (a room code) }
+  // o: { game, lang, title (the game's name), color, lens: [[v, name]], onStart(m) (a matched / resumed game), onClose(), join (a room code), lob() (the card's choices for a rated game, GI.lob: 'g=1') }
   const tr = (lang, k, o) => { let s = (OLT[lang] && OLT[lang][k]) || OLT.en[k] || k; if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -794,7 +801,7 @@
     }
     async function search() {
       st = { v: getV() }; render('search');
-      try { await N.enterLobby({ v: getV(), onMatched: startGame, onStatus: s => { st = s; if (view === 'search' && !closed) { const i = B.querySelector('.o3-w > small'); if (i) i.textContent = T('searchInfo', { w: s.same || 0, r: s.window || 100 }); } } }); }
+      try { await N.enterLobby({ v: getV(), o: o.lob ? o.lob() : '', onMatched: startGame, onStatus: s => { st = s; if (view === 'search' && !closed) { const i = B.querySelector('.o3-w > small'); if (i) i.textContent = T('searchInfo', { w: s.same || 0, r: s.window || 100 }); } } }); }
       catch (e) { console.warn(e); render('error'); }
     }
     async function join(code, btn) {

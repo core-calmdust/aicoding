@@ -477,6 +477,10 @@
     { na: 0.0135, nt: 0.045, np: 0.0135, sub: 0.92, k: 1, top: 8, k2: 7, see: 0.65 },   // ≈ 5707 Lv15.5
   ];
   const LV_MAX = LEVELS.length - 1;
+  // the chain shot's extra shake (think): × the level's aim noise, Lv5 up
+  const CHAIN_K = [1, 1, 1, 1, 1, 1.8, 1.9, 2, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3, 3.2, 3.4, 3.6];
+  const CHK_ENV = (typeof process !== 'undefined' && process.env && process.env.CHK) ? +process.env.CHK : 0;
+  const chainK = lv => CHK_ENV || CHAIN_K[lv] || 1;
   if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
   // (measuring: SEE="4:1,7:0.4" sets L.see for those levels — e.g. a level as it was before, against the new ones)
   const SEE = (typeof process !== 'undefined' && process.env && process.env.SEE) ? Object.fromEntries(process.env.SEE.split(',').map(x => x.split(':').map(Number))) : null;
@@ -564,6 +568,12 @@
       }
       if (sb && sb.v - best.v > thr) best = sb;
     }
+    // (2026-12-10 ユーザー「上級以上の連鎖検出がまだ強く感じる」→ 案1「連鎖を当てにする手のときだけ狙いのぶれを大きく（レベルによって調整）」):
+    // a flick whose plan turns discs through the chain (its knocked discs settling to sandwich) is a fine shot to make — the
+    // hand shakes more on it (CHAIN_K by level), as a person's does on a shot that must land just so
+    const ck = chainK(lvN);
+    if (ck > 1) { const pr = simulate(b, p, best.th, { rules: ru, crack, wind, frz, guard: nA != null && guardOn(ru, nA - 1) });
+      if (pr.steps.some(st => st.wave >= 1 && st.flips.length)) return { th: best.th, shot: noisy(best.th, { na: L.na * ck, nt: L.nt * ck, np: L.np * ck }, rnd), v: best.v, chain: true }; }
     return { th: best.th, shot: noisy(best.th, L, rnd), v: best.v };
   }
 
