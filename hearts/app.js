@@ -865,6 +865,10 @@ function showTab(pt) { set.mTab = pt; mTabs(); }
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'hearts', lang: () => LANG, menu: '.controls', variant: () => { const k = G ? G.R.v : set.v; return { k, n: t('var.' + k) }; }, variants: () => VARS, variantName: k => t('var.' + k), defVariant: 'std' });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnStudy', '#btnReview', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'hearts', keys: [{ k: STORE, p: 'cur' }], flush: persist, lang: () => LANG, showPly: false,
+  can: () => !!G && !TUT(), live: () => !!G && !G.over, ply: () => G ? G.hist.length * 1000 + (S ? S.log.length : 0) : 0,
+  info: () => ({ mode: 'ai', level: G ? G.lvl : 0 }), drop: () => { unsched(); D.cur = null; save(); G = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { if (S) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'hearts', lang: () => LANG, open: () => window.HtRules && HtRules.open(), watch: '#rulesOverlay' });
 $('#btnSound').classList.toggle('on', !!set.sound);

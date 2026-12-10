@@ -1634,6 +1634,11 @@ function showKeys(on) { $('#khelp').classList.toggle('open', on); $('#gKeys').cl
 $('#gKeys').addEventListener('click', e => { e.stopPropagation(); SND.pick(); showKeys(!$('#khelp').classList.contains('open')); });
 document.addEventListener('pointerdown', e => { if ($('#khelp').classList.contains('open') && !e.target.closest('#khelp, #gKeys')) showKeys(false); }, true);
 $('#gExit').addEventListener('click', async () => {
+  if (svOn() && svRes()) {   // 途中セーブ: a フリー対局 under way — keep it or not (the same question as every game)
+    const k = await GameSave.ask({ lang: I18N.lang, over: svOther() }); if (!k) return;
+    if (k === 'save') svWrite();
+    quitGame(); return;
+  }
   if (!(await confirmBox(t('exitQ')))) return;
   if (UIS && UIS.online && window.JankaOnline) JankaOnline.leave(UIS.online);
   quitGame();
@@ -1689,7 +1694,11 @@ function classicBoot() {
   if (len === 'east' || len === 'south') DB.set.len = len;
   if (lv >= 1 && lv <= 10) DB.set.clv = lv;
   clReady();   // (every branch below puts the table on screen at once)
-  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); (Table3D.baked || Promise.resolve()).then(async () => { const opt = go === 'ranked' ? { ranked: true, len: DB.set.len } : {}; const R = await clResumeAsk(go); if (R) opt.resume = R; startGame(opt); }); return; }   // (the baked pictures first: the curtain is still up — 2026-11-29)
+  if (go === 'ranked' || go === 'free') { DB.set.mode = go; save(); SND.unlock(); (Table3D.baked || Promise.resolve()).then(async () => { const opt = go === 'ranked' ? { ranked: true, len: DB.set.len } : {};
+    // (?resume: the Atlas card's 続きから — the saved hand at once, no question; the URL loses it, so a reload asks as usual)
+    let R = null; if (q.has('resume')) { R = clResumeLoad(go); try { svRun = sessionStorage.getItem('gsv-run:riichi'); sessionStorage.removeItem('gsv-run:riichi'); } catch (e) {} q.delete('resume'); history.replaceState(null, '', location.pathname + '?' + q.toString()); if (R) clTable(); }
+    else R = await clResumeAsk(go);
+    if (R) opt.resume = R; startGame(opt); }); return; }   // (the baked pictures first: the curtain is still up — 2026-11-29)
   save();
   if (go === 'rules' || go === 'lessons') { clTable(); openLessons(go === 'rules' ? 'r' : 'l'); return; }
   if (go === 'lesson') { const ls = LS_ALL().find(x => x.id === q.get('id')); if (ls) { SND.unlock(); startGame({ lesson: ls }); return; } clTable(); openLessons('r'); return; }   // (2026-11-28: one step of the rules course, picked in the Atlas's 3D view)
@@ -1713,11 +1722,36 @@ function quitGame() { if (window.MJSkillFx) MJSkillFx.stop();
   if (CLASSIC) { $('#home').hidden = true; clBackSoon(); }   // (大百科の麻雀: no title screen — back to the Atlas' card, unless a list opens next)
 }
 
+// ---- 途中セーブ (2026-12-10 ユーザー「大百科の麻雀にもセーブ機能が欲しい」, shared/gamesave.js): フリー対局 on the Atlas' page (riichi/) —
+// not 段位戦 (rated), online or a lesson. The game keeps the start of each hand itself (clResumeSave, riichi-resume-v1: the
+// phone's own safety net when the page is closed); ［セーブ］ at the top right copies it into the Atlas' save of the game
+// (atlas-save-riichi), and 退出 asks ［セーブせずにやめる］［セーブしてやめる］. The card's 続きから writes it back and opens
+// ?go=free&resume=1: the game goes on from the start of the hand that was being played (the same deal).
+const SV_K = 'atlas-save-riichi';
+let svRun = null;   // (opened from 続きから: the save's sid, taken by the game it resumes)
+function svOn() { return !!(CLASSIC && window.GameSave && $('#gSave') && UIS && G && !UIS.online && !UIS.lesson && !UIS.ranked && !UIS.abort); }
+function svRes() { try { const R = JSON.parse(localStorage.getItem(RES_KEY) || 'null'); return R && R.v === 1 && R.mode === 'free' && Array.isArray(R.wall) ? R : null; } catch (e) { return null; } }
+function svSid() { if (!UIS.svSid) { UIS.svSid = svRun || GameSave.sid(); svRun = null; } return UIS.svSid; }
+function svWrite() { const R = svRes(); if (!R) return false;
+  return GameSave.put(SV_K, { v: 1, full: 1, sid: svSid(), mode: 'ai', level: DB.set.clv || 0, keys: { [RES_KEY]: JSON.stringify(R) }, parts: {}, snap: { ply: 0 }, url: '?go=free&resume=1' }); }
+const svOther = () => { const d = GameSave.get(SV_K); return !!(d && d.sid !== svSid()); };
+function svSaveNow() {
+  const l = I18N.lang; SND.pick();
+  if (!svOn() || !svRes()) { GameSave.toast(GameSave.tx('none', l), l); return; }
+  const go = () => { if (svOn() && svWrite()) GameSave.toast(GameSave.tx('saved', l), l); };
+  if (svOther()) GameSave.confirmOver({ lang: l }).then(ok => { if (ok) go(); }); else go();
+}
+if ($('#gSave') && window.GameSave) {
+  const b = $('#gSave'); b.innerHTML = GameSave.icon; b.addEventListener('click', svSaveNow);
+  const lab = () => { const x = GameSave.tx('btn', I18N.lang); b.title = x; b.setAttribute('aria-label', x); };
+  lab(); setInterval(() => { const h = !svOn(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
+}
+
 // ---------------------------------------------------------------- events from the game
 async function onEvent(ev, d) {
   if (!UIS || UIS.abort || UIS.game !== G) throw 'abort';
   const g = G;
-  if (ev === 'hand-start') clResumeSave(g); else if (ev === 'game-end') clResumeClear();
+  if (ev === 'hand-start') clResumeSave(g); else if (ev === 'game-end') { clResumeClear(); if (window.GameSave && UIS.svSid) { const d = GameSave.get(SV_K); if (d && d.sid === UIS.svSid) GameSave.clear(SV_K); } }   // (a saved game played to its end: its save goes)
   try { UIS.track.on(ev, d, g); } catch (e) { if (!UIS.online) throw e; }   // (online, a guest: the table is a mirror of the host's — the counters may miss a field)
   if (ev === 'agari' || ev === 'ryuukyoku' || ev === 'game-end') closeStats();
   switch (ev) {

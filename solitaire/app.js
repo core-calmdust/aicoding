@@ -752,6 +752,11 @@ window.addEventListener('resize', fitTop);
 applyI18n();
 initTable();
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnHint', '#btnRules', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10 ユーザー「ソリティアは入れてください」): the menu's セーブ (after 待った), the question on leaving
+// in the middle of a deal, the portal's 続きから. 今日の問題 (the daily deal) is not saved.
+if (window.GameSave) GameSave.page({ id: 'solitaire', keys: [{ k: STORE, p: 'cur' }], flush: saveGame, lang: () => LANG, after: '#btnUndo',
+  can: () => !!st && !!G && !G.daily, live: () => !!G && !G.over, ply: () => st ? st.mv : 0,
+  info: () => ({ mode: 'ai', level: 0 }), drop: () => { stopTimer(); D.cur = null; save(); st = null; G = null; } });
 if (HB) HB.onChange(() => { setTimeout(() => { fitTop(); TB.relayout(); renderNums(); }, 0); });
 fitTop();
 if (window.RulesOffer) RulesOffer.init({ game: 'solitaire', lang: () => LANG, open: () => window.SolRules && SolRules.open(NG ? NG.v : st && st.v), watch: '#rulesOverlay' });

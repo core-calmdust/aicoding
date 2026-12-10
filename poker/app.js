@@ -1139,6 +1139,10 @@ window.addEventListener('resize', () => { if (T) render(); });
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'poker', lang: () => LANG, menu: '.controls', variant: () => { const v = T ? T.v : set.v; return { k: v, n: vName(v) }; }, variants: () => P.ORDER, variantName: k => vName(k), defVariant: 'holdem' });   // 戦績 by game (Hold'em, Omaha, …)   // 勝敗記録: menu button before the header bar takes the menu
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnTools', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'poker', keys: [{ k: STORE, p: 'cur' }], flush: () => { if (T && !T.tut) { D.cur = T; save(); } }, lang: () => LANG, showPly: false,
+  can: () => !!T && !T.tut, live: () => !!T && !(T.tour && T.tour.place), ply: () => T ? ((T.session ? T.session.hands : 0) + (T.tour ? T.tour.hands : 0)) * 1000 + (T.log ? T.log.length : 0) : 0,
+  info: () => ({ mode: 'ai', level: 0 }), drop: () => { clearTimeout(G.timer); D.cur = null; save(); T = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { if (T) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'poker', lang: () => LANG, open: () => window.PokerRules && PokerRules.open(NG ? NG.v : T && T.v), watch: '#rulesOverlay' });
 $('#btnSound').classList.toggle('on', !!set.sound);

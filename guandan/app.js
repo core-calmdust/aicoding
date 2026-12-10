@@ -795,6 +795,10 @@ document.addEventListener('keydown', e => {
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'guandan', lang: () => LANG, menu: '.controls', variant: () => { const k = M && M.opts.single ? 'single' : 'match'; return { k, n: t('mode.' + k) }; }, variants: () => ['match', 'single'], variantName: k => t('mode.' + k), defVariant: 'match' });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnStats'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'guandan', keys: [{ k: STORE, p: 'cur' }], flush: persist, lang: () => LANG, showPly: false,
+  can: () => !!M && !(D.cur && D.cur.tut), live: () => !!M && !M.over, ply: () => M ? M.hist.length * 1000 + (S ? S.log.length : 0) : 0,
+  info: () => ({ mode: 'ai', level: M ? M.lvl : 0 }), drop: () => { unsched(); D.cur = null; save(); M = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { if (S) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'guandan', lang: () => LANG, open: () => window.GdRules && GdRules.open(), watch: '#rulesOverlay' });
 $('#btnSound').classList.toggle('on', !!set.sound);
