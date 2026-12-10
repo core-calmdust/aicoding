@@ -4,7 +4,7 @@
 // engine's (for measuring). D=1: a sweep is printed as ±999. Several processes: J=4 (forks, games split between them).
 const E = require('../engine.js');
 const [G, A, B] = [+process.argv[2] || 10, +process.argv[3] || 5, +process.argv[4] || 5];
-const RU = process.env.RULES || '', RULES = E.rulesOf({ wall: /w/.test(RU), pro: /p/.test(RU), ev: process.env.EV || '', ends: +process.env.ENDS || 1, ice: process.env.ICE || 'std' });
+const RU = process.env.RULES || '', RULES = E.rulesOf({ wall: /w/.test(RU), pro: /p/.test(RU), ev: process.env.EV || '', ends: +process.env.ENDS || 1, ice: process.env.ICE || 'std', guard: !!process.env.GUARD });
 // BASH=lv: B plays as a basher (knocks the other's discs off, nothing else) at that level's aim
 const BASH = !!process.env.BASH, BASH_LV = B;
 const J = +process.env.J || 1, seed0 = +process.argv[5] || 1;

@@ -101,6 +101,11 @@
   //   'zone' 陣取り (2026-12-09 ユーザー「陣取りがいわゆる撃ち合いだけで終わらないルールになりそうで良いかも」): the board in four
   //   quarters (4×4 each, ZONES); at the end each quarter's majority (more discs in it) scores ZONE_P more. A tie: no one.
   const EVS = { dt: 1, crack: 1, wind: 1, sp: 1, zone: 1 };
+  // guard — the guard rail (2026-12-10 ユーザー「最初の数手は外に出せないガードレール付き、というのもいいかも」→ 盤選びのON/OFF):
+  //   for the first GUARD_N flicks of an end (up to the sweep's first judging), a rail of ice round the board: every disc bounces off
+  //   the edge as off the glacier's wall (E_W), and nothing falls; from the next flick on the board is open as ever. With the wall
+  //   (that has its own) it is off. The flick's own number decides: guardOn(rules, n) — n flicks made before it.
+  const GUARD_N = 10;
   /* ---------- special stones (ev 'sp') ----------
      heavy  — SP_HEAVY times the flicked disc's mass: it ploughs through a row and is hardly turned aside.
      ice    — it freezes where it stops (2026-12-09, the proposal こあ chose: 「止まったマスで凍りつき、以後3投のあいだ動かず裏返りも
@@ -120,10 +125,10 @@
   const SP_HEAVY = 3, SP_FRZ = 3, SP_BURST = 1.6, SP_MAG = 2.95, SP_SHOVE = .35, SP_FRZ_V = (typeof process !== 'undefined' && process.env && process.env.FRZV != null) ? +process.env.FRZV : .35;
   const SP_THR = (typeof process !== 'undefined' && process.env && process.env.SPT != null) ? +process.env.SPT : 5, SP_SUB = .5;   // (the AI: see think)
   const spOf = (ru, th) => ru.ev === 'sp' && th && SPK[th.k] ? th.k : '';
-  const ruleOf = (wall, ice, pro, ev, ends) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, g: ICES[ice].g || 0, ev, ends })); };
+  const ruleOf = (wall, ice, pro, ev, ends, guard) => { ice = ICES[ice] ? ice : 'std'; ev = EVS[ev] ? ev : ''; ends = ends === 2 ? 2 : 1; guard = !!guard && !wall; const key = (wall ? 'w' : '') + (pro ? 'p' : '') + ice + ev + (ends === 2 ? '2' : '') + (guard ? 'g' : ''); return RUC[key] || (RUC[key] = Object.freeze({ house: true, wall: !!wall, chain: false, pro: !!pro, ice, k: ICES[ice].k, h: ICES[ice].h, g: ICES[ice].g || 0, ev, ends, guard })); };
   const RU0 = ruleOf(false, 'std'), RUW = ruleOf(true, 'std');
   let RU = RU0;
-  const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice, r.pro, r.ev, r.ends); };
+  const rulesOf = r => { r = r || RU; return r === RU0 || r === RUW ? r : ruleOf(r.wall, r.ice, r.pro, r.ev, r.ends, r.guard); };
   const setRules = r => { RU = rulesOf(r || RU0); return RU; };
   // the points. Standard (2026-12-08): the red circle (the 4 middle cells) 3, the blue ring round it (12 cells) 2, every other
   // cell 1 (HOUSE). The PRO event (2026-12-09 ユーザー「青い円がないとカーリングっぽくないので、標準：3-2-1、PRO：2-1-1」): the red
@@ -177,6 +182,7 @@
   // disc on the board (pendingOf: swept, the answer still to come)
   // (two ends: counted within the end — the flicks of this end, from 1)
   const inEnd = (n, r) => { const P = perEnd(r); return n > 0 ? ((n - 1) % P) + 1 : 0; };
+  const guardOn = (r, n) => { r = rulesOf(r); return !!r.guard && n != null && inEnd(n + 1, r) <= GUARD_N; };
   const sweepOf = (b, n, r) => (n == null || (inEnd(n, r) >= SWEEP && n % 2 === 0)) ? sole(b) : 0;
   const pendingOf = (b, n, r) => (n != null && inEnd(n, r) >= SWEEP && n % 2 === 1) ? sole(b) : 0;
   // x: the game's extras (replay's x) — the double takeout's bonus points and the points of the ends already played
@@ -225,7 +231,7 @@
   //   events: [{ f, k: 'hit' | 'fall', v, a, b }] }
   function simulate(b, p, th, o) {
     o = o || {};
-    const ru = rulesOf(o.rules), wall = ru.wall;
+    const ru = rulesOf(o.rules), wall = ru.wall, rail = !wall && !!o.guard;
     const WX = o.wind ? o.wind[0] : 0, WY = o.wind ? o.wind[1] : 0, windy = !!(WX || WY), BG = ru.g || 0, MID = N / 2;
     const crk = o.crack || null, hole = q => !!crk && crk[q] >= CRACK;
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
@@ -280,6 +286,15 @@
           if (Y[i] < R && VY[i] < 0) { Y[i] = 2 * R - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
           else if (Y[i] > N - R && VY[i] > 0) { Y[i] = 2 * (N - R) - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
           if (hit && ev) ev.push({ f: frames.length, k: 'wall', v: hit, a: i });
+          continue;
+        }
+        if (rail) {   // the guard rail: the same bounce, no corner holes
+          let hit = 0;
+          if (X[i] < R && VX[i] < 0) { X[i] = 2 * R - X[i]; VX[i] = -VX[i] * E_W; hit = Math.abs(VX[i]); }
+          else if (X[i] > N - R && VX[i] > 0) { X[i] = 2 * (N - R) - X[i]; VX[i] = -VX[i] * E_W; hit = Math.abs(VX[i]); }
+          if (Y[i] < R && VY[i] < 0) { Y[i] = 2 * R - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
+          else if (Y[i] > N - R && VY[i] > 0) { Y[i] = 2 * (N - R) - Y[i]; VY[i] = -VY[i] * E_W; hit = Math.max(hit, Math.abs(VY[i])); }
+          if (hit && ev) ev.push({ f: frames.length, k: 'rail', v: hit, a: i });
           continue;
         }
         if (!inside) { ON[i] = 0; moving[i] = 0; fell.push({ c: C[i], sq: ids[i] }); if (ev) ev.push({ f: frames.length, k: 'fall', a: i }); }
@@ -507,7 +522,7 @@
     // will stop. Only Lv20 reads every chain in full.
     const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
     const val = th => {
-      const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind: see <= 0 });
+      const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind: see <= 0, guard: nA != null && guardOn(ru, nA - 1) });
       let bd = r.board;
       if (see > 0 && see < 1) for (const st of r.steps) if (st.wave >= 1 && rnd() >= see) { if (bd === r.board) bd = r.board.slice(); for (const x of st.flips) bd[x] = 3 - st.c; }
       if (o.bash) { const sw = sweepOf(bd, nA, ru); if (sw) return sw === p ? 1000 : -1000; const [cb, cw] = count(bd), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; return -2 * theirs + .5 * mine + (r.bonus || 0); }   // (measuring: a player who only knocks the other's discs off — tools/selfplay.js BASH)
@@ -579,7 +594,7 @@
     const wind = ru.ev === 'wind' ? windOf(st.seed, n) : null;
     // (a special stone: only while the player has one left; otherwise the flick is an ordinary one)
     if (th && th.k) { if (x.sp && SPK[th.k] && x.sp[p] > 0) x.sp[p]--; else th = { s: th.s, t: th.t, a: th.a, p: th.p }; }
-    const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind, frz: x.frz }, o || {}));
+    const r = simulate(st.b, p, th, Object.assign({ rules: ru, crack: x.crack, wind, frz: x.frz, guard: guardOn(ru, n) }, o || {}));
     const h = { th, p, cell: r.cell, flips: r.flips, steps: r.steps, by: r.by, fell: r.fell, moves: r.moves, bonus: r.bonus, knocked: r.knocked, broke: r.broke, wind };
     st.hist.push(h); st.b = r.board; if (r.bonus) x.bonus[p] += r.bonus; if (x.crack) x.crack = r.crack; if (x.frz && r.frz) x.frz = r.frz;
     const m = st.hist.length;
@@ -592,6 +607,6 @@
     return { board: st.b, turn, n, hist: st.hist, over: !turn, left: [0, leftOf(n, 1, ru), leftOf(n, 2, ru)], x: st.x, wind: turn && ru.ev === 'wind' ? windOf(st.seed, n) : null, end: endOf(Math.min(n, 2 * STOCK - 1), ru) }; };
   function replay(list, rules, seed) { const st = fresh(rules, seed); for (const th of list) if (!advance(st, th)) break; return view(st); }
   const sqName = sq => sq < 0 ? '—' : 'abcdefgh'[sq & 7] + ((sq >> 3) + 1);
-  const ICE = { fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, SP_FRZ, ZONE_P, zoneOf, zones, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
+  const ICE = { guardOn, GUARD_N, fresh, advance, view, ICES, ICE_OF, EVS, SPK, SP_KINDS, SP_N, SP_FRZ, ZONE_P, zoneOf, zones, rulesOf, sole, sweepOf, pendingOf, SWEEP, STOCK, ends, perEnd, endOf, windOf, windLv, W_MAX, CRACK, HOLE_R, DT_BONUS, dtBonus, KOMI, HEAVY, MASS, setRules, rules: () => RU, komiOf, points, HOUSE, HOUSE_PRO, houseOf, HOLE, score, DIM, N, R, start, flipsAt, count, startOf, dirOf, speedOf, powerOf, glideOf, simulate, evaluate, think, LEVELS, LV_MAX, replay, turnOf, leftOf, sqName, cellX: cx, cellY: cy, rng, onBoard };
   if (typeof module !== 'undefined') module.exports = ICE; else root.ICE = ICE;
 })(typeof self !== 'undefined' ? self : this);

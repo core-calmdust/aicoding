@@ -1072,15 +1072,17 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
   // a band of faceted glacier ice round the slab — the inside face straight up from the water to the kerb's lip (the height the
   // discs ride up, KH), then the ice breaks up outwards into blocks of uneven height (pressure ridges), a crest of snow, a blue
   // outer face going down to the water; deep blue at the foot, pale in the body, crevasses darker. Vertex colours, faceted.
-  function iceWallGeo() {
-    return geo('irIceWall', () => {
-      const TT = T(), n = 144, P = [], Cl = [], I = [], hi = S / 2, ho = S / 2 + KW + .26, lip = TOP + KH;
+  // (rail: カーリングリバーシの序盤のガードレール, 2026-12-10 — the same ice, a slim fence on the slab's edge: narrower, lower, no
+  // outer face into the water; a little rough-cut so it does not read as a drawn line)
+  function iceWallGeo(rail) {
+    return geo(rail ? 'irIceRail' : 'irIceWall', () => {
+      const TT = T(), n = 144, P = [], Cl = [], I = [], hi = S / 2, ho = S / 2 + (rail ? .26 : KW + .26), lip = TOP + KH;
       const D = hx('#0f5584'), Bm = hx('#3ea4d2'), Pa = hx('#a6def2'), Wt = hx('#f3fbff'), Cr = hx('#0d4a72');
       const rnd = k => { const h = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return h - Math.floor(h); };
       for (let i = 0; i <= n; i++) {
         const s = i / n, [xi, zi, nxi, nzi] = rrAt(hi, .03, s), [xo, zo, nxo, nzo] = rrAt(ho, .16, s), blk = Math.floor((i % n) / 3), b = rnd(blk), c = rnd(blk + 97);
         const L = (t, y, o) => [xi + (xo - xi) * t + nxo * (o || 0), y, zi + (zo - zi) * t + nzo * (o || 0)];
-        const crest = lip + .07 + .3 * b * b + .05 * wob(s, 6.1), crev = c < .22, cc = col => crev ? mix3(col, Cr, .45) : col;
+        const crest = rail ? lip + .13 + .17 * b * b + .05 * wob(s, 6.1) : lip + .07 + .3 * b * b + .05 * wob(s, 6.1), crev = c < .22, cc = col => crev ? mix3(col, Cr, .45) : col;
         const V = [
           [[xi, WY - .06, zi], D],
           [[xi, WY + (lip - WY) * .5, zi], cc(Bm)],
@@ -1089,7 +1091,7 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
           [L(.5, crest), b > .55 ? mix3(Pa, Wt, .6 + .4 * c) : mix3(Bm, Pa, .3 + .5 * c)],
           [L(.78, crest - .03 - .07 * c), b > .55 ? mix3(Pa, Wt, .3) : cc(mix3(D, Bm, .6 + .3 * c))],
           [L(1, lip - .01), cc(Bm)],
-          [L(1, WY - .06, .04), D],
+          [rail ? L(1, TOP - .02) : L(1, WY - .06, .04), D],
         ];
         V.forEach(([v, col]) => { P.push(v[0], v[1], v[2]); Cl.push(...col); });
       }
@@ -1097,6 +1099,11 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
       let q = new TT.BufferGeometry(); q.setAttribute('position', new TT.Float32BufferAttribute(P, 3)); q.setAttribute('color', new TT.Float32BufferAttribute(Cl, 3)); q.setIndex(I);
       q = q.toNonIndexed(); q.computeVertexNormals(); return q;
     });
+  }
+  // the guard rail (the game adds it to the board while the rail stands, and sinks it): clear ice, see-through
+  function rail() {
+    const TT = T(), m = new TT.Mesh(iceWallGeo(true), mat('irIceRailM', () => new TT.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, metalness: 0, clearcoat: X.lite ? 0 : 1, clearcoatRoughness: .08, flatShading: true, side: TT.DoubleSide, transparent: true, opacity: .78, depthWrite: false, emissive: lin('#0e5a80'), emissiveIntensity: .14, envMapIntensity: 1.2 })));
+    m.renderOrder = 3; m.userData.keep = true; return m;
   }
   function board(look, o) {
     look = LOOKS.includes(look) ? look : lookNow(); o = o || {};
@@ -1220,5 +1227,5 @@ vec4 irEmis( sampler2D tx, vec2 uv, mat3 tr ) {
     return g;
   };
   X.MODELS.icereversi.LOOKS = LOOKS;
-  X.icereversi = { board, LOOKS, K, N, TOP, fx: { FLOW_T, gemBake, bake, sparkMat, mat, geo, hx, mix3, lin } };   // (fx: the palace's parts, models/icereversi-palace.js)
+  X.icereversi = { board, rail, LOOKS, K, N, TOP, fx: { FLOW_T, gemBake, bake, sparkMat, mat, geo, hx, mix3, lin } };   // (fx: the palace's parts, models/icereversi-palace.js)
 })();
