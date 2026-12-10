@@ -1293,13 +1293,19 @@
     }
     // (2026-12-09 ユーザー「スマホ：引っ張らない部分をスライドで上下左右にも移動できるように」) a finger that slides anywhere the flick
     // would not start moves the view (Table3D's pan): off the rim, or while it is not your turn to flick
-    T3.panGate = e => { if (stopped || e.pointerType === 'mouse') return false; if (!canAim() || phase !== 'place') return true; const c = toCell(e); return !c || !rimOf(c[0], c[1], true); };
+    // … and with a mouse too (2026-12-10 ユーザー「PCでも関係ないところをドラッグで盤の位置を移動できるようにしてほしい」): a left drag that
+    // starts off the board and off the water round it (where a press would take the disc in hand), or any drag while it is not your
+    // turn to flick. On the board a mouse still aims freely (the 'free' pull), as before
+    const offField = c => !c || (!rimOf(c[0], c[1], false) && (c[0] < 0 || c[0] > N || c[1] < 0 || c[1] > N));
+    T3.panGate = e => { if (stopped) return false; if (e.pointerType === 'mouse' && e.button !== 0) return false;
+      if (!canAim() || phase !== 'place') return true;
+      const c = toCell(e); return e.pointerType === 'mouse' ? offField(c) : !c || !rimOf(c[0], c[1], true); };
     function down(e) {
       if (e.pointerType !== 'mouse' && (fingers > 1 || drag)) { if (drag) cancel({ pointerId: drag.id }); return; }   // (a pinch)
       if (phase === 'anim' && !stopped) { speedUp = 3; return; }
       if (tour && tour.tap && phase !== 'place' && !stopped && !busy) { const c = toCell(e); if (c) tour.tap(c[0], c[1]); return; }
       if (!canAim() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      const c = toCell(e); if (!c) return;
+      const c = toCell(e); if (!c || e.pointerType === 'mouse' && offField(c)) return;   // (there the drag is the view's)
       const [x, y] = c; let mode, anchor = null;
       // (2026-12-09 ユーザー「スマホ：盤の周辺部以外にも反応があるようで、ピンチインしたりする時に石が出てきたりしてバグっぽい…外周部近くで
       // 引っ張った時以外は打つアクションが出ないように」): a touch flicks only from near the rim — on the water round the board or on
@@ -1314,6 +1320,7 @@
     }
     function move(e) {
       if (!drag) {
+        if (e.pointerType === 'mouse') { const c = toCell(e), off = !canAim() || phase !== 'place' || offField(c), cu = off && !stopped ? 'grab' : ''; if (ctx.el.style.cursor !== cu) ctx.el.style.cursor = cu; }
         if (e.pointerType === 'mouse' && canAim()) { const c = toCell(e), rim = c && rimAt(c[0], c[1]); const h = rim && rim.out <= BAND ? { s: rim.s, t: clampT(rim.t) } : null; if (JSON.stringify(h) !== JSON.stringify(hover)) { hover = h; showGuides(); } }
         return;
       }
