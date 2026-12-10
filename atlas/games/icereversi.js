@@ -87,6 +87,10 @@
     hi: { ev3: 'डबल टेकआउट', ev4: 'चटकती बर्फ़', ev5: 'बर्फ़ीला तूफ़ान', d3: 'एक चाल में विरोधी की दो या ज़्यादा गोटियाँ पानी में गिराओ तो बोनस: 2 पर +{a}, 3 पर +{b}, 4 या ज़्यादा पर +{c}। हाउस मानक जैसा', d4: 'जहाँ फेंकी गई गोटी रुकती है वहाँ बर्फ़ चटकती है; तीसरी बार छेद बन जाता है और गोटी डूब जाती है। छेद के ऊपर से फिसलती गोटी भी गिरती है', d5: 'हर चाल पर नई तेज़ बग़ली हवा चलती है। ऊपर दाईं ओर दिशा और ज़ोर देखकर निशाना बदलो', dt: 'डबल टेकआउट! {n} गिराईं: +{p}', broke: 'बर्फ़ टूटी और गोटी डूब गई', endDone: 'पहला एंड ख़त्म — काला {b}, सफ़ेद {w}', end2: 'दूसरा एंड: सफ़ेद पहले', endN: 'एंड {n}', wind: 'हवा', bonus: 'बोनस', ends: 'दो एंड', endsD: 'हर एंड में 15-15 चालें, दो बार। दूसरे में क्रम बदलता है; कुल अंक जीतते हैं', pal: 'खास पृष्ठभूमि: बर्फ़ का महल', palD: 'बर्फ़ और हिम के महल के बड़े हॉल में खेलें। बंद: आपका सामान्य कमरा', olK: 'ऑनलाइन रेटेड खेल में मोड यादृच्छिक चुना जाता है (रूम में आप चुन सकते हैं)', olNow: 'इस खेल का मोड: {k}' },
     ar: { ev3: 'إخراج مزدوج', ev4: 'جليد متشقق', ev5: 'عاصفة ثلجية', d3: 'أسقط قرصين أو أكثر للخصم في الماء بنقرة واحدة لتحصل على مكافأة: 2 ‎+{a}، 3 ‎+{b}، 4 أو أكثر ‎+{c}. البيت كما في القياسي', d4: 'حيث يتوقف القرص المنقور يتشقق الجليد؛ وفي المرة الثالثة ينفتح ثقب ويغرق القرص. القرص الذي ينزلق فوق ثقب يسقط فيه', d5: 'تهب ريح جانبية قوية تتغير مع كل نقرة. انظر اتجاهها وقوتها (أعلى اليمين) وعدّل التصويب', dt: 'إخراج مزدوج! {n} في الماء: ‎+{p}', broke: 'انكسر الجليد وغرق القرص', endDone: 'انتهى الشوط 1 — الأسود {b}، الأبيض {w}', end2: 'الشوط 2: يبدأ الأبيض', endN: 'الشوط {n}', wind: 'الريح', bonus: 'مكافأة', ends: 'شوطان', endsD: '15 نقرة لكل منهما مرتين. ينقلب الترتيب في الشوط الثاني؛ والمجموع يحسم', pal: 'خلفية خاصة: قصر الجليد', palD: 'العب في قاعة كبيرة من الجليد والثلج. عند الإيقاف: غرفتك المعتادة', olK: 'في المباريات المصنّفة عبر الإنترنت يُختار النمط عشوائيًا (ويمكنك اختياره في الغرف)', olNow: 'نمط هذه المباراة: {k}' },
   };
+  // the gear box's row for the flip sound (パターン1 = the chime, パターン2 = the PV's bell)
+  const FSND = { ja: ['裏返す音', 'パターン'], en: ['Flip sound', 'Pattern '], zh: ['翻面音效', '模式'], 'zh-TW': ['翻面音效', '模式'], ko: ['뒤집기 소리', '패턴 '],
+    es: ['Sonido al voltear', 'Patrón '], fr: ['Son du retournement', 'Motif '], pt: ['Som ao virar', 'Padrão '], de: ['Umdreh-Klang', 'Muster '], ru: ['Звук переворота', 'Вариант '],
+    tr: ['Çevirme sesi', 'Desen '], id: ['Suara membalik', 'Pola '], hi: ['पलटने की ध्वनि', 'पैटर्न '], ar: ['صوت القلب', 'النمط '] };
   const evx = (l, k, o) => { let v = (EVX[l] || EVX.en)[k]; if (v == null) v = EVX.en[k]; if (o) for (const q in o) v = v.split('{' + q + '}').join(o[q]); return v; };
   const dtArgs = () => { const B = (window.ICE && ICE.DT_BONUS) || [0, 0, 5, 10, 15]; return { a: B[2], b: B[3], c: B[Math.min(4, B.length - 1)] }; };
   // 特別な石 (種目 6, engine ev 'sp'; 2026-12-09 ユーザー「重い石・氷の石・爆ぜる石・磁石の石・影の石が良いです」): the names, the lines
@@ -167,7 +171,40 @@
       out.connect(c.destination); out.connect(echo.dl);
       [[1, 1, 1], [2.005, .32, .55], [3.01, .12, .35], [4.17, .05, .25]].forEach(([m, a, dk]) => { const o = c.createOscillator(), gg = c.createGain(); o.type = 'sine'; o.frequency.value = f * m; gg.gain.setValueAtTime(a, t0); gg.gain.exponentialRampToValueAtTime(.0001, t0 + dur * dk); o.connect(gg); gg.connect(out); o.start(t0); o.stop(t0 + dur + .05); });
     }
+    // the PV's sounds (2026-12-10): a large icy hall (a convolution reverb of 2.4 s, made once per audio context) and a small FM bell —
+    // a carrier with a modulator at 3.51× (index 2.2, falling away), partials at 2.76× and 5.4×; notes in B♭ minor pentatonic from B♭4
+    let hallN = null;
+    function hall(c) {
+      if (hallN && hallN.c === c) return hallN.n;
+      const sr = c.sampleRate, n = Math.floor(sr * 2.4), ir = c.createBuffer(2, n, sr);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = Math.floor(sr * .02); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / .55); }
+      const cv = c.createConvolver(); cv.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
+      const wet = c.createGain(); wet.gain.value = .45; cv.connect(hp); hp.connect(lp); lp.connect(wet); wet.connect(c.destination);
+      hallN = { c, n: cv }; return cv;
+    }
+    const bNote = k => 466.16 * 2 ** (Math.floor(k / 5) + [0, 3, 5, 7, 10][k % 5] / 12);
+    function fmBell(c, t, f, g, dur, pan, send) {
+      const bg = c.createGain(); bg.gain.value = g; const H = hall(c), sg = c.createGain(); sg.gain.value = send;
+      const P = c.createStereoPanner ? c.createStereoPanner() : null;
+      if (P) { P.pan.value = pan || 0; bg.connect(P); P.connect(c.destination); P.connect(sg); } else { bg.connect(c.destination); bg.connect(sg); }
+      sg.connect(H);
+      const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), ce = c.createGain();
+      car.frequency.value = f; mod.frequency.value = f * 3.51;
+      mg.gain.setValueAtTime(2.2 * f * 3.51, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2);
+      mod.connect(mg); mg.connect(car.frequency);
+      ce.gain.setValueAtTime(.0001, t); ce.gain.exponentialRampToValueAtTime(1, t + .003); ce.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      car.connect(ce); ce.connect(bg);
+      [[2.76, .35, .18], [5.4, .2, .07]].forEach(([m, am, dk]) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(am, t); og.gain.exponentialRampToValueAtTime(.0001, t + dk * 5); o.connect(og); og.connect(bg); o.start(t); o.stop(t + dk * 5 + .05); });
+      car.start(t); mod.start(t); car.stop(t + dur + .05); mod.stop(t + dur + .05);
+      setTimeout(() => { try { bg.disconnect(); sg.disconnect(); } catch (e) {} }, (dur + 1) * 1000);
+    }
     function tone(f, g, dur, type, f2) { const c = ac(); if (!c) return; const o = c.createOscillator(); o.type = type || 'sine'; const t0 = c.currentTime; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); const gn = c.createGain(); gn.gain.setValueAtTime(.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02); }
+    const FLIPK = 'atlas-icereversi-flipsnd', flipPat = () => { try { return localStorage.getItem(FLIPK) === '2' ? 2 : 1; } catch (e) { return 1; } };
+    function flip2(d, w) {
+      const c = ac(); if (!c) return; const t = c.currentTime + .005;
+      fmBell(c, t, bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), .07, 1.6, (Math.random() - .5) * .5, .6);
+      burst(3000, .9, .02, .03, 'highpass');
+    }
     return {
       slide(v) {   // the hiss of the disc on the ice, with its speed (cells / s)
         const c = v > .05 ? ac() : (sl ? window.__atlasAC : null); if (!c) return;
@@ -186,7 +223,16 @@
       place() { burst(1900, 2.5, .22, .06); tone(520, .1, .09, 'sine', 380); },
       // a flip (2026-12-08 ユーザー「返す時の効果音を綺麗な感じに」): a glassy chime — sine partials of a small bell, a soft echo —
       // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
-      flip(d, w) { const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02); },
+      flip(d, w) {
+        if (flipPat() === 2) return flip2(d, w);
+        const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02);
+      },
+      // パターン2 (2026-12-10 ユーザー「石を裏返した時のサウンドも既存のものとPVのものとを切り替えられるように（オプション：効果音で
+      // パターン1、2の切り替えスイッチ）」): the PV's flip — an FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's
+      // flips a fifth higher, as パターン1), a glassy tick, in the icy hall
+      get flipPat() { return flipPat(); },
+      set flipPat(v) { try { localStorage.setItem(FLIPK, v === 2 ? '2' : '1'); } catch (e) {} },
+      flipPreview() { [1, 2, 3].forEach((d, i) => setTimeout(() => SND.flip(d, 0), i * 110)); },
       // the ice cracking under a disc: a sharp tick and a dry, falling snap (broke: a deeper crunch and the gulp of the water)
       crack(broke) { burst(4200, 4, .16, .05); tone(2400, .05, .07, 'square', 900); setTimeout(() => burst(1800, 2, .12, .12), 35); if (broke) { setTimeout(() => { burst(500, 1.2, .3, .25, 'lowpass'); tone(110, .16, .22, 'sine', 55); }, 60); } },
       // a double takeout's bonus: a bright run up the scale
@@ -201,33 +247,14 @@
       end(win) { const n = win ? [523, 659, 784, 1046] : [392, 330, 262]; n.forEach((f, i) => setTimeout(() => tone(f, .09, .35, 'triangle'), i * 120)); },
       // the game's start (2026-12-10 ユーザー「PV冒頭のキラキラした効果音をゲーム開始時に鳴らしたい」): the PV's opening, as it was
       // made — the hall's air (a soft swell of low noise) and a shower of small FM bells, high in B♭ minor pentatonic, scattered over
-      // 1.8 s, in a large icy hall (a convolution reverb of 2.4 s)
+      // 1.8 s, in the icy hall
       start() {
-        const c = ac(); if (!c) return; const t0 = c.currentTime + .03, sr = c.sampleRate;
+        const c = ac(); if (!c) return; const t0 = c.currentTime + .03, H = hall(c);
         const out = c.createGain(); out.gain.value = .75; out.connect(c.destination);
-        const hall = c.createConvolver(), n = Math.floor(sr * 2.4), ir = c.createBuffer(2, n, sr);
-        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = Math.floor(sr * .02); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / .55); }
-        hall.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; const hl = c.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 6500;
-        const wet = c.createGain(); wet.gain.value = .45; hall.connect(hp); hp.connect(hl); hl.connect(wet); wet.connect(out);
-        // the air
         const a = c.createBufferSource(); a.buffer = noise; a.loop = true; const al = c.createBiquadFilter(); al.type = 'lowpass'; al.frequency.value = 900; const ag = c.createGain();
         ag.gain.setValueAtTime(.0001, t0); ag.gain.linearRampToValueAtTime(.09, t0 + 1.3); ag.gain.linearRampToValueAtTime(.0001, t0 + 2.6);
-        a.connect(al); al.connect(ag); ag.connect(out); const as = c.createGain(); as.gain.value = .5; ag.connect(as); as.connect(hall); a.start(t0); a.stop(t0 + 2.7);
-        // the bells: a carrier and a modulator at 3.51× (index 2.2, falling away in .25 s), with partials at 2.76× and 5.4×
-        const PEN = [0, 3, 5, 7, 10], note = k => 466.16 * 2 ** (Math.floor(k / 5) + PEN[k % 5] / 12);
-        for (let i = 0; i < 25; i++) {
-          const f = note(8 + Math.floor(Math.random() * 8)), g = .05 * (.3 + .7 * Math.random()), t = t0 + Math.random() * 1.8;
-          const bg = c.createGain(); bg.gain.value = g; const pan = c.createStereoPanner ? c.createStereoPanner() : null;
-          if (pan) { pan.pan.value = Math.random() * 1.2 - .6; bg.connect(pan); pan.connect(out); pan.connect(hall); } else { bg.connect(out); bg.connect(hall); }
-          const car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), ce = c.createGain();
-          car.frequency.value = f; mod.frequency.value = f * 3.51;
-          mg.gain.setValueAtTime(2.2 * f * 3.51, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2);
-          mod.connect(mg); mg.connect(car.frequency);
-          ce.gain.setValueAtTime(.0001, t); ce.gain.exponentialRampToValueAtTime(1, t + .003); ce.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
-          car.connect(ce); ce.connect(bg);
-          [[2.76, .35, .18], [5.4, .2, .07]].forEach(([m, am, dk]) => { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = f * m; og.gain.setValueAtTime(am, t); og.gain.exponentialRampToValueAtTime(.0001, t + dk * 5); o.connect(og); og.connect(bg); o.start(t); o.stop(t + dk * 5 + .05); });
-          car.start(t); mod.start(t); car.stop(t + 1.25); mod.stop(t + 1.25);
-        }
+        a.connect(al); al.connect(ag); ag.connect(out); const as = c.createGain(); as.gain.value = .5 * .75; ag.connect(as); as.connect(H); a.start(t0); a.stop(t0 + 2.7);
+        for (let i = 0; i < 25; i++) fmBell(c, t0 + Math.random() * 1.8, bNote(8 + Math.floor(Math.random() * 8)), .0375 * (.3 + .7 * Math.random()), 1.2, Math.random() * 1.2 - .6, 1);
         setTimeout(() => { try { out.disconnect(); } catch (e) {} }, 6000);
       },
     };
@@ -289,6 +316,10 @@
     const PALK = 'atlas-icereversi-palace', rated = ctx.mode === 'rated' || (online && !!M.rated);
     let palOn = false; try { palOn = !tour && (rated || localStorage.getItem(PALK) !== '0'); } catch (e) {}
     let pal = null, palSnow = null, palIntroDone = false;
+    // the gear box: the flip sound, パターン1 / 2 (2026-12-10 ユーザー「オプション：効果音でパターン1、2の切り替えスイッチ」); a press plays it
+    const fsIco = '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><path d="M9 9a5 5 0 0 1 0 10"/><path d="M17 4v8"/><path d="M17 4l3 1.2"/><circle cx="15.6" cy="12.2" r="1.6"/></svg>';
+    const flipOpt = { icon: fsIco, label: l => (FSND[l] || FSND.en)[0], val: l => (FSND[l] || FSND.en)[1] + SND.flipPat, on: () => SND.flipPat === 2, set: v => { SND.flipPat = v ? 2 : 1; SND.flipPreview(); } };
+    window.AtlasGameOpt = [flipOpt];
     const lit0 = new Map(), env0 = { on: false, v: null };
     const under = (o, p) => { for (let x = o; x; x = x.parent) if (x === p) return true; return false; };
     const palAt = () => { if (!pal) return; const P = T3.icereversi.palace; pal.position.set(board.position.x, board.position.y - P.DAIS, board.position.z); };
@@ -1516,6 +1547,7 @@
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
         stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop();
+        if (window.AtlasGameOpt && window.AtlasGameOpt[0] === flipOpt) window.AtlasGameOpt = null;
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointerdown', fDown, true); removeEventListener('pointerup', fUp, true); removeEventListener('pointercancel', fUp, true);
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
         removeEventListener('resize', onResize); ctx.el.style.touchAction = prevTouch; document.removeEventListener('keydown', onFlipKey);

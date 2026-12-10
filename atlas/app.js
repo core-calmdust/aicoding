@@ -147,7 +147,7 @@
     pop.innerHTML = `<h4><i>${$('optBtn').innerHTML}</i>${esc(ot('t'))}</h4>`
       + row('snd', $('sfxBtn').innerHTML, ot('snd'), '', '<span class="osw"></span>', SFX.on)
       + (npcOk ? row('npc', $('npcBtn').innerHTML, N.LABEL[lang] || N.LABEL.en, '', '<span class="osw"></span>', N.on()) : '')
-      + (window.AtlasGameOpt || []).map((o, i) => row('g' + i, o.icon, o.label(lang), '', '<span class="osw"></span>', !!o.on())).join('')   // (a game's own switch while it is open — golf's table / scenery, 2026-12-04)
+      + (window.AtlasGameOpt || []).map((o, i) => o.val ? row('g' + i, o.icon, o.label(lang), '', `<span class="oval">${esc(o.val(lang))} ›</span>`) : row('g' + i, o.icon, o.label(lang), '', '<span class="osw"></span>', !!o.on())).join('')   // (val: a row that shows its value and turns to the other on a press — カーリングリバーシ's flip sound, パターン1 / 2)   // (a game's own switch while it is open — golf's table / scenery, 2026-12-04)
       + row('lang', OI.lang, ot('lang'), '', `<span class="oval">${esc(lname)} ›</span>`)
       + (fsOk() ? row('fs', fsEl() ? OI.fsOff : OI.fs, ot('fs'), matchMedia('(any-pointer: fine)').matches ? `<kbd>F</kbd>${esc(ot('key'))}` : '', '<span class="osw"></span>', !!fsEl()) : '');
     pop.setAttribute('aria-label', ot('t'));
