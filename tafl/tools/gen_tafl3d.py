@@ -15,9 +15,11 @@
              laid in a masur-birch frame engraved with the knife-handle patterns of Sámi duodji
     oseberg  Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs at the corners
              and mid-sides, the grid cut and inlaid with silver wire as on the Mammen axe, gilt-bronze bosses on the refuges
-    amber    Baltic amber and silver: every cell a polished slice of amber (honey, cognac, lemon), silver fillets, corner squares of
-             white amber with silver filigree, an ebonised frame with a silver knot border
-python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [oseberg] [amber] [preview]"""
+    amber    (retired 2026-12-11: ユーザー「琥珀の盤駒がちょっといまいち」→ teak) Baltic amber and silver
+    teak     Danish modern: oiled teak and sterling silver — the cells teak with the grain turned in turn (a quiet parquet), the start
+             squares fumed oak, sterling stringing, a beaded silver band on a fumed-oak strip round the frame (the silversmith's bead),
+             repoussé blossom bosses at the corners, the refuges sterling plaques
+python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [oseberg] [teak] [preview]"""
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -29,7 +31,7 @@ os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1732)
 TOP, AT = 2048, 1024
 S = 8.6   # the field (world units), as atlas/table3d.js MODELS.tafl
-FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4}
+FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4, 'teak': 10.4}
 
 
 def seed(s):
@@ -682,6 +684,159 @@ def amber_board():
     _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-amber-sr.webp', 90)
 
 
+# =========================================================================================== teak (Danish modern)
+def teak(shape, axis=0, tone=1.0):
+    """oiled teak: golden brown, straight close grain, the fine dark mineral lines teak is known by, an oily depth"""
+    if axis == 1:
+        a, h = teak(shape[::-1], 0, tone); return a.transpose(1, 0, 2), h.T
+    a, h = wood(shape, 9, C('#c38d56') * tone, C('#a46c3a') * tone, C('#7a4a22') * tone, warpk=3, pore=.22)
+    rib = np.sin((grid_xy(shape)[0] + noise(shape, 0, 6, aniso=(4, 120))) / 46 * 2 * np.pi)   # quarter-sawn: a soft ribbon of light and dark bands
+    a = a * (1 + .045 * rib)[..., None]
+    y, x = grid_xy(shape)
+    ml = np.clip(noise(shape, 0, 1, aniso=(.55, 90)) - 1.9, 0, 1)   # the mineral streaks: thin, long, dark
+    a = mix(a, C('#3e2410') * tone, ml * .75)
+    a = a * (.96 + .05 * noise(shape, 0, 1, aniso=(25, 140)))[..., None]   # the oil: a soft depth that changes along the board
+    return np.clip(a, 0, 255), h * .35 - ml * .03
+
+
+def fumed_oak(shape, axis=0):
+    """fumed (ammonia-darkened) white oak, quarter-sawn: smoky brown, the silver-grey ray flecks across the grain"""
+    if axis == 1:
+        a, h = fumed_oak(shape[::-1]); return a.transpose(1, 0, 2), h.T
+    a, h = wood(shape, 24, C('#5e4330'), C('#463121'), C('#2a1b10'), warpk=9, pore=.55)
+    fl = np.clip(noise(shape, 0, 1, aniso=(1.4, 7)) - 1.25, 0, 1)   # the rays: short flakes along the grain
+    a = mix(a, C('#8a7562'), fl * .55)
+    return np.clip(a, 0, 255), h + fl * .03
+
+
+def sterling(shape, along=0, tarnish=0.0):
+    """satin sterling: cool white, brushed along the work (axis 0: x), a breath of tarnish in the low places"""
+    a = np.tile(C('#d9dadb'), shape + (1,)).astype(float)
+    br = noise(shape, 0, 1, aniso=(.5, 30) if along == 0 else (30, .5))
+    a = a * (.95 + .035 * br + .02 * noise(shape, 3, 1))[..., None]
+    return a, br * .004
+
+
+def blossom(shape, cx, cy, R, n=5, rot=0.0):
+    """a repoussé blossom (the silversmith's flower): n domed petals round a bud ringed with granules → height 0..1"""
+    y, x = grid_xy(shape); dx, dy = x - cx, y - cy; r = np.hypot(dx, dy) / R; th = np.arctan2(dy, dx) - rot
+    h = np.zeros(shape)
+    for i in range(n):
+        c = i / n * 2 * math.pi; d = np.angle(np.exp(1j * (th - c)))
+        u = np.clip((r - .26) / .7, 0, 1); wid = .62 * np.sin(np.pi * np.clip(u, 0, 1) ** .8) + .02
+        lat = np.abs(d) / (wid * math.pi / n * 1.9 + 1e-6)
+        pet = np.sqrt(np.clip(1 - lat ** 2, 0, 1)) * np.sin(np.pi * u) ** .6 * (r > .24) * (r < .97)
+        vein = np.exp(-(d / .03) ** 2) * (u > .15) * (u < .8) * .25
+        h = np.maximum(h, pet * .8 - vein * pet)
+    bud = np.sqrt(np.clip(1 - (r / .2) ** 2, 0, 1))
+    h = np.maximum(h, bud)
+    for i in range(10):
+        a = i / 10 * 2 * math.pi + .3; gx, gy = cx + math.cos(a + rot) * R * .24, cy + math.sin(a + rot) * R * .24
+        g = np.hypot(x - gx, y - gy) / (R * .045); h = np.maximum(h, np.sqrt(np.clip(1 - g ** 2, 0, 1)) * .55)
+    return h
+
+
+def hammered(shape, cell=9.0, s_=0):
+    """the planished surface: shallow overlapping dents → height (≤ 0)"""
+    m = np.zeros(shape); n = int(shape[0] * shape[1] / cell ** 2 * .9)
+    yy = rng.integers(0, shape[0], n); xx = rng.integers(0, shape[1], n); m[yy, xx] = rng.uniform(.6, 1.2, n)
+    return -gaussian_filter(m, cell * .45) * cell * cell * .9
+
+
+def teak_board():
+    seed(707)
+    T = Top('teak'); N = T.N; sh = T.shape; k = T.k
+    dist, side = sides_of(T); y, x = grid_xy(sh)
+    U = lambda u: u * k
+    # the frame: fumed oak, mitred (dark against the teak field and the table)
+    a1, h1 = fumed_oak(sh, 0); a2, h2 = fumed_oak(sh, 1)
+    hz = (side % 2 == 0); alb = np.where(hz[..., None], a1, a2); h = np.where(hz, h1, h2)
+    rough = np.full(sh, .5); metal = np.zeros(sh)
+    mit = np.minimum(np.abs(y - x), np.abs(y - (N - 1 - x)))
+    alb = mix(alb, alb * .6, (1 - sm(0, 1.4, mit)) * (dist < T.f0) * .7)
+    sv1, _ = sterling(sh, 0); sv2, _ = sterling(sh, 1); sv = np.where(hz[..., None], sv1, sv2)
+    def fillet(e0, e1):
+        global_ = np.clip(np.minimum(dist - e0, e1 - dist) + .5, 0, 1)
+        return global_
+    # the bead row runs between sterling fillets; one more near the edge, one at the field
+    fil = np.zeros(sh)
+    for e0, e1 in [(U(.11), U(.13)), (U(.28), U(.30)), (U(.52), U(.54)), (U(.865), U(.885))]: fil = np.maximum(fil, fillet(e0, e1))
+    # the beads: sterling half-spheres along the strip, a whole number per side
+    L = N - 2 * U(.41); n_b = int(round(L / U(.205))); P = L / n_b
+    along = np.where(side == 0, x, np.where(side == 1, y, np.where(side == 2, N - 1 - x, N - 1 - y))) - U(.41)
+    v = dist - U(.41); ph = (along / P) % 1 - .5
+    rb = U(.055); bd = np.hypot(ph * P, v) / rb
+    bead = np.clip((1 - bd) * rb + .5, 0, 1) * (along > -rb) * (along < L + rb) * (dist < U(.6))
+    dome = np.sqrt(np.clip(1 - bd ** 2, 0, 1))
+    # the corner bosses: a sterling disc with a repoussé blossom (clears the beads round it)
+    boss = np.zeros(sh); bh = np.zeros(sh)
+    for cx_, cy_, rot in [(U(.41), U(.41), 0), (N - U(.41), U(.41), .6), (U(.41), N - U(.41), 1.2), (N - U(.41), N - U(.41), 1.8)]:
+        R = U(.19); d = np.hypot(x - cx_, y - cy_)
+        clr_ = np.clip(U(.24) - d + .5, 0, 1); bead = bead * (1 - clr_); fil = fil * (1 - np.clip(U(.215) - d + .5, 0, 1))
+        disc = np.clip(R - d + .5, 0, 1); boss = np.maximum(boss, disc)
+        bh = np.maximum(bh, disc * (blossom(sh, cx_, cy_, R * .86, 5, rot) * .9 + .15 * np.sqrt(np.clip(1 - (d / R) ** 2, 0, 1))))
+        rim = np.clip(1 - np.abs(d - R + 2) / 2.2, 0, 1) * (d < R + 1); bh = np.maximum(bh, rim * .45)
+    met = np.maximum(np.maximum(fil, bead), boss)
+    alb = mix(alb, sv, met); metal = np.maximum(metal, met); rough = rough * (1 - met) + .3 * met
+    occ = np.clip(gaussian_filter(bh, 3) - bh, 0, 1)   # the recesses of the blossom: a little darker
+    alb = mix(alb, alb * .55, occ * boss * 1.2)
+    sh_ = np.clip(gaussian_filter(bead + boss, 3) - (bead + boss), 0, 1)   # each bead's / boss's soft shadow on the wood
+    alb = mix(alb, alb * .55, sh_ * (1 - met) * 1.4)
+    h = h * (1 - met) + fil * .015 + bead * dome * .5 + bh * .55 * boss
+    fld = dist >= U(.885)
+    fa, fh = teak(sh, 0)
+    alb = np.where(fld[..., None], fa, alb); h = np.where(fld, fh, h); rough = np.where(fld, .44, rough); metal = np.where(fld, 0, metal)
+    exp_maps('3d-teak', alb, h * 3, rough, metal, k=1.0, qn=76)
+    if 'preview' in sys.argv: preview(alb, h * 3, rough, metal, name='teak-top.png')   # (the preview's light exaggerates the grain)
+
+    # ---- atlas: A teak along, B teak across (the parquet), the start squares fumed oak, the refuges sterling plaques
+    at = Atlas(); s512 = (512, 512)
+    a, hh = teak(s512, 0); at.put(0, 512, a, hh * 6, np.full(s512, .44), np.zeros(s512), np.ones(s512))
+    a, hh = teak(s512, 1); at.put(512, 512, a, hh * 6, np.full(s512, .44), np.zeros(s512), np.ones(s512))
+    s = (256, 256); a, hh = fumed_oak(s, 0); at.put(512, 0, a, hh * 6, np.full(s, .5), np.zeros(s), np.ones(s))
+    yy, xx = grid_xy(s)
+    for slot, throne in ((0, False), (256, True)):
+        a, hh = fumed_oak(s, 0); hh = hh * 6; r = np.full(s, .5); m = np.zeros(s)
+        sv_, br = sterling(s, 0)
+        d = np.hypot(xx - 127.5, yy - 127.5); sq = np.maximum(np.abs(xx - 127.5), np.abs(yy - 127.5))
+        if throne:   # a planished sterling plaque, a fillet round it, the blossom raised in the middle
+            pl = np.clip(104 - sq + .5, 0, 1); fr = np.clip(1 - np.abs(sq - 114) / 2.5, 0, 1)
+            hm = hammered(s, 12) * .012
+            bl = blossom(s, 127.5, 127.5, 70, 6, .25)
+            mt = np.maximum(pl, fr)
+            a = mix(a, np.tile(C('#dcdddf'), s + (1,)) * (.99 + .6 * hm)[..., None], mt); m = mt; r = r * (1 - mt) + .28 * mt
+            occ = np.clip(gaussian_filter(bl, 2.5) - bl, 0, 1); a = mix(a, a * .45, occ * pl * 2.2)
+            hh = hh * (1 - mt) + (hm * .5 + bl * 1.0) * pl + fr * .15
+        else:   # a sterling disc with a five-petal blossom on the fumed oak, a fine square fillet inset
+            dc = np.clip(70 - d + .5, 0, 1); fr = np.clip(1 - np.abs(sq - 112) / 2.2, 0, 1)
+            bl = blossom(s, 127.5, 127.5, 60, 5, 0)
+            mt = np.maximum(dc, fr)
+            a = mix(a, np.tile(C('#dcdddf'), s + (1,)), mt); m = mt; r = r * (1 - mt) + .28 * mt
+            occ = np.clip(gaussian_filter(bl, 2.5) - bl, 0, 1); a = mix(a, a * .45, occ * dc * 2.2)
+            shd = np.clip(gaussian_filter(dc, 4) - dc, 0, 1); a = mix(a, a * .5, shd * 1.5)
+            hh = hh * (1 - mt) + (bl * 1.0 + .2 * np.sqrt(np.clip(1 - (d / 70) ** 2, 0, 1))) * dc + fr * .12
+        at.put(slot, 0, a, hh, r, m, np.ones(s))
+    def prof(t):   # sterling stringing: a satin strip with a fine dark joint either side
+        t = np.asarray(t, float); n = t.size
+        w = .5; g = (np.abs(t) < w).astype(float)
+        c = np.tile(C('#d9dadb'), (n, 1)) * (.86 + .14 * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)))[:, None]
+        jt = np.clip(1 - np.abs(np.abs(t) - w - .06) / .08, 0, 1)
+        c = c * (1 - .75 * jt)[:, None]
+        a = np.clip((w + .16 - np.abs(t)) / .1, 0, 1)
+        return c, g * .12, np.full(n, .3), g, a
+    put_lines(at, prof)
+    at.save('teak')
+    # ---- sides: fumed oak along the edge, a sterling fillet under the top
+    s = (128, 1024); a, hh = fumed_oak(s, 0); r = np.full(s, .5); m = np.zeros(s)
+    yy = np.arange(128)[:, None] / 127.0 * np.ones(s)
+    bead = np.abs(yy - .12) < .022
+    sv_, _ = sterling(s, 0)
+    a = np.where(bead[..., None], sv_, a); m = np.where(bead, 1, m); r = np.where(bead, .3, r)
+    hh = hh + np.where(bead, np.sqrt(np.clip(1 - ((yy - .12) / .022) ** 2, 0, 1)) * .5, 0)
+    _save(a, '3d-teak-s.webp', 90); n_ = normals(hh * 4); _save((n_ * .5 + .5) * 255, '3d-teak-sn.webp', 94)
+    _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-teak-sr.webp', 90)
+
+
 # =========================================================================================== sami
 def masur(shape, axis=0):
     """masur (curly) birch: honey-gold with the dark flame flecks of its figure"""
@@ -1060,5 +1215,5 @@ def oseberg():
 
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'oseberg', 'amber']
-    for k in todo: globals()[{'amber': 'amber_board'}.get(k, k)]()
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'oseberg', 'teak']
+    for k in todo: globals()[{'amber': 'amber_board', 'teak': 'teak_board'}.get(k, k)]()
