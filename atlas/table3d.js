@@ -58,8 +58,8 @@
       const H = window.ATLAS_TEXH, half = texScale() < 1 && H && H[key] === v;
       const go = () => { img.src = new URL(texFile(key, half) + '?v=' + v, TEX_HERE).href; };
       // (2026-12-11) GPU-compressed copy (KTX_TEX, img/tex/x/<key>.ktx2, atlas/tools/tex-ktx2.js): its data put in this texture's place
-      // (a new source: uploaded afresh); the same file on phones (compressed, the full size costs less than the half one did)
-      if (KTX_TEX[key] && !window.TEX_DRAW) ktx2(new URL('img/tex/x/' + key + '.ktx2?v=' + KTX_TEX[key], TEX_HERE).href).then(k => {
+      // (a new source: uploaded afresh); phones asking for the half size read the half copy (-h), as with the WebP
+      if (KTX_TEX[key] && !window.TEX_DRAW) ktx2(new URL('img/tex/x/' + key + (half ? '-h' : '') + '.ktx2?v=' + KTX_TEX[key], TEX_HERE).href).then(k => {
         if (!k) return go();
         t.source = k.source; t.mipmaps = k.mipmaps; t.format = k.format; t.type = k.type; t.isCompressedTexture = true; t.generateMipmaps = false; t.flipY = false;
         t.minFilter = k.mipmaps.length > 1 ? T().LinearMipmapLinearFilter : T().LinearFilter; t.__ktx = true; t.needsUpdate = true;
@@ -75,7 +75,7 @@
   // time only. The file is decoded to the GPU's own format (ASTC / BC7 / ETC2 …), 1/4–1/8 of the memory of plain RGBA, uploaded
   // without decoding a picture on the page. Files are made with isYFlip (rows from the bottom), as an image uploaded with flipY.
   // null (no WebGL yet for 8 s, no loader, a bad file, ?noktx) → the caller falls back to its own pictures.
-  const KTX_TEX = { 'tbl2-oak': 1, 'tbl2-floor': 1, 'tbl2-rug': 1, 'tbl2-leg': 1, 'tbl2-chair': 1 };   // (the room's: key → version)
+  const KTX_TEX = { 'tbl2-oak': 2, 'tbl2-floor': 2, 'tbl2-rug': 2, 'tbl2-leg': 2, 'tbl2-chair': 2 };   // (the room's: key → version)
   let ktxL = null;
   function ktxLoader() {
     if (ktxL) return ktxL;
