@@ -33,6 +33,21 @@ const fmt = ms => { if (ms == null) return '—'; const s = Math.floor(ms / 1000
 let STAGES = null;
 let M = null;   // rewards, gacha and the character book (meta.js)
 const dailyCache = {};
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」) 変わり種の日: on the days
+// shared/dailyvar.js names (engine.js DVAR_PLAN), ふつう / むずかしい come from daily-var.json (tools/gen-daily-var.js; the rule in P.vr, the
+// figure as packed in P.vj); the other days (and かんたん) are made on the device as before. dailyP(d, k): the figure, or null while the file
+// is on its way. dPlay(P): a fresh copy to play or draw
+const DVAR_V = 1;
+let DVAR = null, dvLoading = null;
+const dvPick = (d, k) => window.DailyVar && HE.DVAR_PLAN ? DailyVar.pick('hitofude', d, k, HE.DVAR_PLAN) : null;
+function dvLoad() { if (DVAR) return Promise.resolve(DVAR); return dvLoading || (dvLoading = fetch('daily-var.json?v=' + DVAR_V).then(r => r.json()).then(j => (DVAR = j)).catch(() => (DVAR = { m: {}, h: {} }))); }
+function dailyP(d, k) {
+  const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
+  const x = dvPick(d, k);
+  if (x) { if (!DVAR) return null; const L = DVAR[k] && DVAR[k][x.r]; if (L && L.length) { const J = L[x.j % L.length], P = HE.parse(J); P.vj = J; return (dailyCache[key] = P); } }   // (a pool that cannot be read: the ordinary figure)
+  return (dailyCache[key] = HE.daily(d, k));
+}
+const dPlay = P => HE.parse(P.vj || HE.pack(P));
 const RULE_IC = {
   o: '<svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>',
   d: '<svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></svg>',
@@ -212,7 +227,8 @@ function renderHome() {
   renderLevels();
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
-  ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
+  if (dvPick(d, 'm') || dvPick(d, 'h')) dvLoad().then(() => { if (curTab === 'daily' && document.body.dataset.screen === 'home') renderDailyTab(); });
+  ['e', 'm', 'h'].forEach((k, i) => idle(() => dailyP(d, k), { timeout: 3000 + i * 1000 }));
   if (!curTab) curTab = DB.tab || 'daily';   // ホーム holds つづきから too, so a first visit starts there
   setTab(curTab, true);
 }
@@ -447,13 +463,13 @@ function monthCal() {
   return h + `</div>${med}<p class="mnote">${esc(t('cal.note'))}</p>`;
 }
 function renderDailyTab() {
-  const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'];
+  const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'], dvx = { m: dvPick(d, 'm'), h: dvPick(d, 'h') };   // (変わり種の日: a badge on the card)
   const live = DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
   const dateL = new Intl.DateTimeFormat(LANG === 'zh-TW' ? 'zh-TW' : LANG, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('d.todayRank'))}" title="${esc(t('d.todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''}${dvx[k] ? ' dv' : ''} t${i}" data-k="${k}" style="--i:${i}${dvx[k] ? `;--v1:${VCOL[dvx[k].r][0]};--v2:${VCOL[dvx[k].r][1]}` : ''}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}${dvx[k] ? `<span class="dvr" title="${esc(t('v.title') + ' · ' + t('v.' + dvx[k].r))}"><i class="ric rv">${VIC[dvx[k].r]}</i><b>${esc(t('v.' + dvx[k].r + '.s'))}</b></span>` : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
@@ -470,10 +486,12 @@ function renderDailyTab() {
   const wireCal = () => { const p = $('#calPrev'), n = $('#calNext'); if (p) p.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; if (n) n.onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); $('#dCal').innerHTML = monthCal(); wireCal(); }; };
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const P = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, HE.parse(HE.pack(P)), DB.theme, { ink: r0[k] ? 1 : 0, lw: .04 });
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {}, vrs = {};
+  tiers.forEach((k, i) => idle(() => { const P = dailyP(d, k), cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, dPlay(P), DB.theme, { ink: r0[k] ? 1 : 0, lw: .04 });
     ['o', 'd', 'c'].forEach(x => { if ((x === 'o' && P.rules.oneway) || (x === 'd' && P.rules.dbl) || (x === 'c' && P.rules.col)) (rules[x] = rules[x] || []).push(t('d.' + k)); });
-    if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = Object.keys(rules).length ? `<h4>${esc(t('d.rules'))}</h4>` + Object.keys(rules).map(x => `<div class="drule"><i class="ric r${x}">${RULE_IC[x]}</i><div><b>${esc(t('rule.' + x))}</b><span>${esc(t('rule.' + x + '.s'))}</span></div><em>${rules[x].map(esc).join(' · ')}</em></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
+    if (P.vr) (vrs[P.vr] = vrs[P.vr] || []).push(t('d.' + k));
+    // the day's rules: a variant rule first (tap: its card with the small figure to try), then the line rules
+    if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = Object.keys(rules).length || Object.keys(vrs).length ? `<h4>${esc(t('d.rules'))}</h4>` + Object.keys(vrs).map(x => `<button type="button" class="drule dvar" data-vk="${x}" style="--v1:${VCOL[x][0]};--v2:${VCOL[x][1]}"><i class="ric rv">${VIC[x]}</i><div><b>${esc(t('v.title'))} · ${esc(t('v.' + x))}</b><span>${esc(t('v.' + x + '.d'))}</span></div><em>${vrs[x].map(esc).join(' · ')}</em></button>`).join('') + Object.keys(rules).map(x => `<div class="drule"><i class="ric r${x}">${RULE_IC[x]}</i><div><b>${esc(t('rule.' + x))}</b><span>${esc(t('rule.' + x + '.s'))}</span></div><em>${rules[x].map(esc).join(' · ')}</em></div>`).join('') : ''; if (el) el.querySelectorAll('[data-vk]').forEach(b => { b.onclick = () => vTutor(b.dataset.vk); }); } }, { timeout: 500 + i * 250 }));
 }
 async function miniRank(k) {
   const el = $('#dRk'); if (!el) return;
@@ -635,7 +653,7 @@ function playVar(k, s) {
 }
 // the variant's live line under the bar: ふたふで's stroke count
 function vChip() {
-  const c = $('#vChip'); if (!c || !G || G.mode !== 'var' || !board || !board.state) return;
+  const c = $('#vChip'); if (!c || !G || (G.mode !== 'var' && !G.dv) || !board || !board.state) return;
   const P = G.P; if (P.sk > 1) { const st = board.state, n = st.head < 0 ? 0 : (st.lifts ? st.lifts.length : 0) + 1; c.hidden = false; c.textContent = t('v.stroke', { n: Math.max(1, n), m: P.sk }); } else c.hidden = true;
 }
 // time attack: the countdown ran out — the figure is wiped and the clock starts again at the next touch
@@ -741,15 +759,18 @@ function setupPlay(P, head) {
   $('#pLvL').textContent = head[2] || 'LEVEL'; $('#pStL').textContent = head[3] || 'STAGE';
   // the rule line under the bar
   const r = []; if (P.rules.oneway) r.push('o'); if (P.rules.dbl) r.push('d'); if (P.rules.col) r.push('c');
-  $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (G.mode === 'var' ? `<span class="rtag rv">${VIC[G.vk]}${esc(t('v.' + G.vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
-  $('#pRule').hidden = !r.length && G.mode !== 'var';
+  // (a rule day of 今日の問題 shows its rule the same way, and its card the first time)
+  const vk = G.mode === 'var' ? G.vk : G.dv;
+  $('#pRule').innerHTML = r.map(x => `<span class="rtag r${x}">${RULE_IC[x]}${esc(t('rule.' + x + '.s'))}</span>`).join('') + (vk ? `<span class="rtag rv">${VIC[vk]}${esc(t('v.' + vk + '.s'))}</span><span class="rtag rv" id="vChip" hidden></span>` : '');
+  $('#pRule').hidden = !r.length && !vk;
   const sc = HB.SCENES[G.scene] ? G.scene : 'leaf'; board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
   G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
   // a rule seen for the first time: a card that explains it
   const fresh = G.mode === 'var' ? [] : r.filter(x => !DB.seenRule[x]);
-  if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
+  if (G.mode === 'daily' && vk && !DB.vseen[vk]) { fresh.forEach(x => { DB.seenRule[x] = 1; }); DB.vseen[vk] = 1; save(); setTimeout(() => vTutor(vk), 380); }
+  else if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t('g.first'), 4200), 500);
 }
 function play(l, s) {
@@ -761,14 +782,14 @@ function play(l, s) {
 }
 function playDaily(k) {
   const d = today(), key = d + ':' + k;
-  const P = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
-  if (!P) { toastHome('…'); return; }
-  G = { mode: 'daily', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
-  setupPlay(HE.parse(HE.pack(P)), [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
+  const P = dailyP(d, k);
+  if (!P) { toastHome('…'); dvLoad().then(() => { if (document.body.dataset.screen === 'home') playDaily(k); }); return; }
+  G = { mode: 'daily', dv: P.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  setupPlay(dPlay(P), [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
 // lines and the time back (one at a time; cleared when the puzzle is solved)
-const curKey = () => G ? (G.mode === 'daily' ? 'd:' + G.date + ':' + G.tier : G.mode === 'var' ? 'v:' + G.vk + '-' + G.s : 's:' + G.l + '-' + G.s) : '';
+const curKey = () => G ? (G.mode === 'daily' ? 'd:' + G.date + ':' + G.tier + (G.dv ? ':' + G.dv : '') : G.mode === 'var' ? 'v:' + G.vk + '-' + G.s : 's:' + G.l + '-' + G.s) : '';
 function saveCur() {
   if (!G || G.done || !board || board.puzzle !== G.bp) return;
   const st = board.state; if (!st || st.head < 0 || !st.path.length) { if (DB.cur && DB.cur.k === curKey()) { DB.cur = null; save(); } return; }
