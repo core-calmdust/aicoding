@@ -64,9 +64,9 @@ const HDR = 46;
 // where the screen goes: { cx, cy, h } in CSS px
 function layout(w, h) {
   const portrait = h > w;
-  if (portrait) {
-    const sw = Math.min(w - 10, (h - HDR) * 0.56 * 4 / 3), sh = sw * 3 / 4;
-    return { cx: w / 2, cy: HDR + 8 + sh / 2, h: sh };
+  if (portrait) {   // the screen edge to edge across the width, in the middle of the window; header above, pad below
+    const sh = Math.min(w * 3 / 4, (h - HDR) * 0.62);
+    return { cx: w / 2, cy: Math.max(HDR + sh / 2 + 4, h / 2), h: sh };
   }
   const touch = isTouch(), avail = h - HDR - (touch ? 4 : 10);
   let sh;

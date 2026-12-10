@@ -1,7 +1,9 @@
 /* MOCHI MOON — the five stages. Floors sit on rows 27 (ground), 22, 17, 12 and 7; Kurobane perches on row 7.
    build ops: floor(row, c0, c1, kind) · block(c0, r0, c1, r1) · ladder(col, upperFloorRow, lowerFloorRow) · pole(col, r0, r1)
    spike(row, c0, c1) · spring(col, floorRow) · cloud(x0, y0, x1, y1, width, periodFrames) · dango(row, [cols])
-   item(col, row) · enemy(type, col, row, dir) · mallet(col, floorRow, phase)
+   item(col, row) · fan(col, floorRow) — the uchiwa pickup · enemy(type, col, row, dir) · mallet(col, floorRow, phase)
+   The playfield wraps left/right: a floor that reaches both edges on a row runs on round the side.
+   Enemies: wisp / tanuki (small, quick, can be jumped), oni (big and slow, cannot be jumped, chases), crow, daruma.
    Every stage is checked by tools/bitbox-reach.js: every dango, every item spot and the perch must be reachable. */
 (function () {
 'use strict';
@@ -30,7 +32,8 @@ const STAGES = [
       Dg(7, [1, 4, 14, 24, 35, 38]),
       Dg(19, [17]),
       ['item', 20, 17],
-      En('wisp', 34, 12, -1),
+      ['fan', 31, 22], ['fan', 11, 12],
+      En('wisp', 34, 12, -1), En('oni', 24, 7, -1),
     ],
   },
   { // 2 — SHRINE STEPS: taiko springs launch you two floors; tanuki roll at you
@@ -52,7 +55,8 @@ const STAGES = [
       Dg(7, [1, 5, 15, 24, 34, 38]),
       Dg(14, [12, 28]),
       ['item', 20, 12],
-      En('tanuki', 20, 22, 1), En('tanuki', 25, 12, -1), En('wisp', 36, 17, -1),
+      ['fan', 19, 27], ['fan', 35, 17],
+      En('tanuki', 20, 22, 1), En('tanuki', 25, 12, -1), En('wisp', 36, 17, -1), En('oni', 32, 12, -1),
     ],
   },
   { // 3 — MOCHI WORKSHOP: conveyor belts, sticky mochi floors, kine mallets on the beat
@@ -74,7 +78,8 @@ const STAGES = [
       Dg(7, [13, 16, 23, 26]),
       Dg(10, [1, 38]),
       ['item', 20, 17],
-      En('wisp', 30, 12, -1), En('tanuki', 12, 17, 1), En('wisp', 10, 22, 1),
+      ['fan', 11, 22], ['fan', 28, 12],
+      En('wisp', 30, 12, -1), En('tanuki', 12, 17, 1), En('wisp', 10, 22, 1), En('oni', 20, 12, 1), En('oni', 34, 22, -1),
     ],
   },
   { // 4 — CASTLE ROOFS: drifting clouds bridge the gaps; crows sweep across
@@ -98,7 +103,8 @@ const STAGES = [
       Dg(5, [3, 6, 33, 36]),
       Dg(7, [14, 25]),
       ['item', 20, 17],
-      En('wisp', 20, 17, 1), En('tanuki', 4, 12, 1), En('crow', 0, 9, 1),
+      ['fan', 20, 27], ['fan', 33, 12],
+      En('wisp', 20, 17, 1), En('tanuki', 4, 12, 1), En('crow', 0, 9, 1), En('oni', 8, 12, 1), En('oni', 30, 17, -1),
     ],
   },
   { // 5 — MOON PALACE: moon-glass floors that fade in and out, everything at once
@@ -121,7 +127,8 @@ const STAGES = [
       Dg(7, [13, 16, 23, 26]),
       Dg(5, [4, 35]),
       ['item', 19, 17],
-      En('wisp', 6, 17, 1), En('tanuki', 30, 12, -1), En('wisp', 33, 22, -1), En('crow', 0, 9, 1),
+      ['fan', 17, 22], ['fan', 27, 12],
+      En('wisp', 6, 17, 1), En('tanuki', 30, 12, -1), En('wisp', 33, 22, -1), En('crow', 0, 9, 1), En('oni', 6, 12, 1), En('oni', 33, 17, -1),
     ],
   },
 ];

@@ -1,5 +1,5 @@
 // BITBOX MOCHI MOON: prove every dango, item spot and the perch of every stage can be reached with the game's own
-// physics (bitbox/games/mochi/physics.js). Breadth-first search over standing / climbing positions; each action is
+// physics (bitbox/games/mochi/physics.js), including the fan spots. Breadth-first search over standing / climbing positions; each action is
 // simulated frame by frame (walk, standing and running jumps short and full, left/right/none, holding up to catch
 // poles, ladders, drop-through). Moving clouds are tried frozen at several points of their path.
 //   node tools/bitbox-reach.js [stageNumber]
@@ -14,13 +14,14 @@ ST.forEach((def, si) => {
   const base = Ph.makeLevel(def);
   const variants = base.clouds.length ? [0, 0.25, 0.5, 0.75, 1] : [0];
   const Ls = variants.map(k => { const L = Ph.makeLevel(def); L.blinkOn = true; for (const c of L.clouds) { c.x = c.x0 + (c.x1 - c.x0) * k; c.y = Math.round(c.y0 + (c.y1 - c.y0) * k); c.dx = 0; c.dy = 0; } return L; });
-  const got = new Set(), items = new Set(); let perch = false;
+  const got = new Set(), items = new Set(), fans = new Set(); let perch = false;
   const seen = new Set(), Q = [];
   const key = (v, P) => `${P.st === 'ground' && !Ph.support(Ls[v], P.x, P.y)?.cloud ? '*' : v}|${P.st}|${Math.round(P.x / 2)}|${Math.round(P.y / 2)}`;
   const push = (v, P) => { const k = key(v, P); if (seen.has(k)) return; seen.add(k); Q.push([v, P]); };
   const mark = P => {
-    base.dango.forEach((d, i) => { if (P.x + 4 > d.x - 3 && P.x - 4 < d.x + 3 && P.y - 13 < d.y && P.y > d.y - 14) got.add(i); });
-    base.items.forEach((d, i) => { if (P.x + 4 > d.x - 8 && P.x - 4 < d.x + 8 && P.y - 13 < d.y && P.y > d.y - 16) items.add(i); });
+    base.dango.forEach((d, i) => { if (Ph.canTake(base, P, d.x, d.y, 7, 14)) got.add(i); });
+    base.items.forEach((d, i) => { if (Ph.canTake(base, P, d.x, d.y, 12, 16)) items.add(i); });
+    base.fans.forEach((d, i) => { if (Ph.canTake(base, P, d.x, d.y, 9, 18)) fans.add(i); });
     const pr = base.perch; if (P.x + 4 > pr.x && P.x - 4 < pr.x + 24 && P.y - 13 < pr.y && P.y > pr.y - 24) perch = true;
   };
   const clone = P => JSON.parse(JSON.stringify(P));
@@ -73,8 +74,9 @@ ST.forEach((def, si) => {
   }
   const miss = base.dango.map((d, i) => got.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
   const missI = base.items.map((d, i) => items.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
-  const ok = !miss.length && !missI.length && perch;
+  const missF = base.fans.map((d, i) => fans.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
+  const ok = !miss.length && !missI.length && !missF.length && perch;
   if (!ok) bad++;
-  console.log(`stage ${si + 1} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${perch ? '' : '  PERCH UNREACHABLE'}`);
+  console.log(`stage ${si + 1} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${missF.length ? '  fans missing ' + missF.join(' ') : ''}  fans ${fans.size}/${base.fans.length}${perch ? '' : '  PERCH UNREACHABLE'}`);
 });
 process.exit(bad ? 1 : 0);

@@ -223,7 +223,9 @@ class Chip extends AudioWorkletProcessor {
         if (this.macc >= this.spt) { this.macc -= this.spt; this.stepMusic(); }
       }
       let m = 0;
-      if (this.playing || this.musOn) m = this.mix(mv) * this.mVol * this.fade * this.duck;
+      // pause: the sequencer stops and the held notes fade out in ~10 ms (they must not ring on under the pause menu)
+      this.pg = (this.pg == null ? 1 : this.pg) + ((this.paused ? 0 : 1) - (this.pg == null ? 1 : this.pg)) * 0.004;
+      if ((this.playing || this.musOn) && this.pg > 0.0005) m = this.mix(mv) * this.mVol * this.fade * this.duck * this.pg;
       // SFX voices: a small private mixer
       const s1 = this.pulse(sv[0], DUTY_2A03[sv[0].duty & 3]), s2 = this.pulse(sv[1], DUTY_2A03[sv[1].duty & 3]), sn = this.noise(sv[2]);
       const sp = s1 + s2; let s = (sp > 0 ? 95.88 / (8128 / sp + 100) : 0) + (sn > 0 ? 159.79 / (1 / (sn / 12241) + 100) : 0);
