@@ -182,7 +182,7 @@ function stepOv() {
 function howBody() {
   const keys = isTouch()
     ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
-    : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')]];
+    : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
   return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
 }
 function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
@@ -259,6 +259,18 @@ document.querySelectorAll('.pb').forEach(b => {
 $('gl').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') IN.last = 'touch'; if (!game.playing() && !ovKind && view === 'show') { if (has3d && Cab.busy()) return; startFromAttract(); } });
 $('scr').addEventListener('pointerdown', e => { if (!game.playing() && !ovKind) startFromAttract(); });
 addEventListener('touchstart', () => { if (IN.last !== 'touch') { IN.last = 'touch'; placeScreen(); hint(); } }, { passive: true });
+
+/* ---------------- full screen (F key) ---------------- */
+function toggleFull() {
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { const f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } }
+}
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea')) return;
+  e.preventDefault(); toggleFull();
+});
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
 
 /* ---------------- the loop ---------------- */
 let acc = 0, last = performance.now(), wasBusy = false;
