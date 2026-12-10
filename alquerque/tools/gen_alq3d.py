@@ -16,9 +16,9 @@
                the joints between them; a chalk-white frame on a black shadow plinth, brass dots at the points
     astrolabe  a brass plate engraved like the astrolabes of Toledo (al-Zarqālī, 11th c.): the field over the projection's arcs,
                the lines inlaid in silver, degree scales along the margins, pierced star pointers in the corners
-    shagreen   Art Deco: a celadon shagreen panel (its pearly granules, the 'eye' at the centre) in Macassar ebony, gold and bone
-               fillets, gold inlaid lines and studs, gold sunbursts in the corners
-python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [shagreen] [preview]
+    rhythm     modern art (replaced the shagreen board, 2026-12-11): one great 'rhythm' disc in the manner of 1930s Orphism, its
+               rings cut into quarters in flat lacquer colours on a dove-grey ground; the lines black lacquer edged in ivory
+python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [rhythm] [preview]
 (uses the material helpers of tafl/tools/gen_tafl3d.py)"""
 import os, sys, math
 import numpy as np
@@ -554,93 +554,73 @@ def astrolabe():
     export_side('3d-astrolabe-b', wa, wh, np.full(s, .4), np.zeros(s))
 
 
-# =========================================================================================== shagreen
-def granules(sp, rmin, rmax, region=None, seed_=0):
-    """shagreen: domed granules on a jittered grid (sp px apart) → (dome 0..1, granule size 0..1, inside 0/1)"""
-    from scipy.spatial import cKDTree
-    r_ = np.random.default_rng(seed_)
-    gy, gx = np.mgrid[0:NH + sp:sp, 0:NW + sp:sp].astype(np.float64)
-    gx = gx + r_.uniform(-.38, .38, gx.shape) * sp + (np.arange(gx.shape[0])[:, None] % 2) * sp * .5
-    gy = gy + r_.uniform(-.38, .38, gy.shape) * sp
-    pts = np.stack([gy.ravel(), gx.ravel()], 1)
-    rad = r_.uniform(rmin, rmax, len(pts)) * sp
-    tree = cKDTree(pts)
-    q = np.stack([YY.ravel(), XX.ravel()], 1)
-    d, i = tree.query(q, k=1, workers=-1)
-    d = d.reshape(SH); i = i.reshape(SH)
-    R = rad[i]
-    inside = np.clip(R - d + .5, 0, 1)
-    dome = np.sqrt(np.clip(1 - (d / R) ** 2, 0, 1))
-    return dome, (R - rmin * sp) / max(1e-6, (rmax - rmin) * sp), inside, R
+# =========================================================================================== rhythm
+def lacquer(shape, base, sc=1.0):
+    """a hand-rubbed lacquer ground: almost flat colour, the faintest cloud, a very fine orange-peel in the height"""
+    a = np.tile(base, shape + (1,)).astype(np.float32) * (1 + .012 * fbm(shape, [(200 * sc, 1), (60 * sc, .5)]))[..., None]
+    h = noise(shape, 1.4, .02) + noise(shape, 9, .025)
+    return a, h
 
 
-def shagreen():
-    seed(1925)
-    # the frame: Macassar ebony, mitred (the grain along each side), under piano lacquer
-    a1, h1 = macassar(SH, 0); a2, h2 = macassar(SH, 1)
-    horiz = (np.abs(ZW) - HB / 2) > (np.abs(XW) - WB / 2)
-    L = Layers(np.where(horiz[..., None], a1, a2), np.where(horiz, h1, h2) * 2, r=.16)
-    mit = np.abs(np.abs(XW) - WB / 2 - (np.abs(ZW) - HB / 2)) < .005
-    L.put(mit * (EDGE < .44), a=C('#0a0605'), hadd=-1)
-    GOLD, BONE = C('#e6c070'), C('#efe5cf')
-    E0 = .42
-    # corner sunbursts: rays from the frame's inner corner, gold and bone in turn
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            cx, cz = sx * (WB / 2 - E0), sz * (HB / 2 - E0)
-            dx, dz = (XW - cx) * sx, (ZW - cz) * sz
-            inq = (dx > 0) & (dz > 0) & (EDGE > .05)
-            d = np.hypot(dx, dz); t_ = np.arctan2(dz, dx)
-            ray = (np.floor(t_ / (math.pi / 2) * 9) % 2 == 0)
-            fan = inq & (d < E0 - .06) & (d > .05)
-            L.put(fan * ray, a=GOLD, r=.22, m=1, hadd=.4)
-            L.put(fan * ~ray, a=BONE * (1 + .04 * noise(SH, 3, 1))[..., None], r=.2, m=0, hadd=.4)
-            L.put(inq * band(d, E0 - .06, E0 - .04) * 1.0, a=GOLD, r=.22, m=1, hadd=.4)
-            L.put(inq * (d <= .05), a=GOLD, r=.22, m=1, hadd=.6)
-    # fillets: gold, bone, gold
-    for e0, e1, col, met in ((E0, E0 + .022, GOLD, 1), (E0 + .022, E0 + .05, BONE, 0), (E0 + .05, E0 + .062, GOLD, 1)):
-        f = band(EDGE, e0, e1)
-        L.put(f, a=col, r=.22 if met else .2, m=met, hadd=.3)
-    # the shagreen panel: celadon granules, small and close, with the ray's 'eye' (larger, whiter beads) in the middle
-    pan = cov(-(EDGE - (E0 + .062)))
-    dm, sz, ins, Rg = granules(10, .42, .52, seed_=7)
-    rr_ = np.hypot(XW, ZW * 1.1)
-    eye = sm(.62, .38, rr_)
-    dm2, sz2, ins2, Rg2 = granules(22, .38, .48, seed_=8)
-    dm = dm * (1 - eye) + dm2 * eye; ins = ins * (1 - eye) + ins2 * eye; Rg = Rg * (1 - eye) + Rg2 * eye
-    TOPC, MIDC, GAP = C('#d9ebe0'), C('#a8cbb8'), C('#6f9c88')
-    ga = mix(np.tile(GAP, SH + (1,)), MIDC, ins * .9)
-    ga = mix(ga, TOPC, (dm ** 2.2) * ins * (.6 + .4 * eye))
-    ga = ga * (1 + .05 * fbm(SH, [(160, 1), (40, .5)]))[..., None]                # the dye taken up unevenly
-    gh = dm * ins * Rg * .55
-    L.put(pan, a=ga, h=gh, r=.24, m=0)
-    # a gold fillet round each tray, black suede inside
-    tsd = tray_sd()
-    L.put(np.clip(1 - (np.abs(tsd - .025) - .013) / AA, 0, 1), a=GOLD, r=.22, m=1, hadd=.6)
-    sa = np.tile(C('#161413'), SH + (1,)) * (1 + .1 * noise(SH, .8, 1) + .06 * noise(SH, 8, 1))[..., None]
-    L.put(cov(tsd + .004), a=sa, h=noise(SH, .8, .3), r=.96, m=0)
-    # the lines: gold strips; gold studs at the points, a gold star in the middle
+def rhythm():
+    """modern art: 'rhythm' discs in the manner of 1930s Orphism — one great disc on the field, its rings cut into quarters, the
+    colours stepping round from ring to ring; flat lacquer colour on a dove-grey ground, the lines black lacquer edged in ivory"""
+    seed(1930)
+    GROUND = C('#a9a39a')
+    a, h = lacquer(SH, GROUND)
+    L = Layers(a, h, r=.3)
+    IVORY, INK = C('#f1e8d6'), C('#1b1a19')
+    PAL = [C('#d4563b'), C('#e7b04a'), C('#3f69ad'), C('#efe4cc'), C('#4e9b93'), C('#e2a593'), C('#9ab6d3'), C('#8f9a5e')]
+    rr = np.hypot(XW, ZW); th = np.arctan2(ZW, XW)
+    RD = 2.62                                 # the great disc (the corner points sit just inside its last ring)
+    RING = [0, .34, .78, 1.22, 1.66, 2.1, RD + .26]
+    q = (np.floor((th + math.pi) / (math.pi / 2)).astype(int)) % 4
+    ring = np.zeros(SH, int)
+    for i, r0 in enumerate(RING[1:]): ring += (rr >= r0)
+    # each ring's quarters step through the palette, the step reversed every other ring (the disc seems to turn)
+    idx = np.where(ring % 2 == 0, ring * 3 + q, ring * 3 + (3 - q) + 2) % len(PAL)
+    col = np.zeros(SH + (3,), np.float32)
+    for k, c in enumerate(PAL): col = np.where((idx == k)[..., None], c, col)
+    # the centre: a black disc with an ivory dot (the eye of the rhythm)
+    col = np.where((rr < RING[1])[..., None], INK, col)
+    col = np.where((rr < .12)[..., None], IVORY, col)
+    disc = cov(rr - RING[-1])
+    la, lh = lacquer(SH, C('#ffffff'), 1.3)
+    L.put(disc, a=col * (la / 255.0), h=lh + 1.2, r=.26)
+    # thin ivory joints between the rings and the quarters (painted, not cut)
+    edge = np.full(SH, 9.0)
+    for r0 in RING[1:]: edge = np.minimum(edge, np.abs(rr - r0))
+    for k in range(4):
+        ang = -math.pi + k * math.pi / 2
+        ux, uz = math.cos(ang), math.sin(ang)
+        d = np.abs(-XW * uz + ZW * ux); d = np.where(XW * ux + ZW * uz > RING[1], d, 9)
+        edge = np.minimum(edge, d)
+    L.put(np.clip(1 - (edge - .004) / AA, 0, 1) * disc * (rr > RING[1] - .01), a=IVORY * .96, r=.3)
+    # the lines: black lacquer with a hairline of ivory each side, so they read on every colour
     dl = seg_dist(XW, ZW, SEGS)
-    L.put(np.clip(1 - (dl - .032) / AA, 0, 1) * pan, a=C('#2f4d40'), r=.4, m=0, h=gh * .3)    # a clean channel cut for the strip
-    L.put(cov(dl - .026), a=GOLD * (1 + .03 * noise(SH, 4, 1))[..., None], r=.2, m=1, h=1.0 + .8 * np.sqrt(np.clip(1 - dl / .026, 0, 1)))
-    dp = pt_dist(XW, ZW); rr0 = np.hypot(XW, ZW)
-    dome = np.sqrt(np.clip(1 - (dp / .075) ** 2, 0, 1))
-    L.put(cov(dp - .075) * (rr0 > .2), a=GOLD * (.92 + .1 * dome)[..., None], r=.18, m=1, h=2 + dome * 5)
-    th = np.arctan2(ZW, XW)
-    st = rr0 - .17 * (.55 + .45 * np.abs(np.cos(th * 4)) ** 3)
-    L.put(cov(st), a=GOLD, r=.18, m=1, h=3 + np.clip(1 - rr0 / .17, 0, 1) * 4)
-    L.put(cov(rr0 - .035), a=BONE, r=.15, m=0, hadd=1)
-    export('shagreen', L, nk=1.0)
-    # ---- sides: Macassar ebony along the edge, a gold line under the top
+    L.put(cov(dl - .04), a=IVORY, r=.28, hadd=.6)
+    L.put(cov(dl - .026), a=INK, r=.22, hadd=.4)
+    # the points: black dots ringed in ivory, the middle one in the centre's eye already
+    dp = pt_dist(XW, ZW)
+    side = rr > .2
+    L.put(cov(dp - .1) * side, a=IVORY, r=.26, hadd=.8)
+    L.put(cov(dp - .072) * side, a=INK, r=.2, hadd=.8)
+    # the trays: a black lacquer rim, black felt inside
+    tsd = tray_sd()
+    L.put(np.clip(1 - (np.abs(tsd - .03) - .02) / AA, 0, 1), a=INK, r=.2, hadd=.4)
+    fa = np.tile(C('#1d1c1c'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
+    L.put(cov(tsd + .004), a=fa, h=noise(SH, .8, .4), r=.95)
+    export('rhythm', L, nk=1.0)
+    # ---- sides: the dove-grey lacquer, a black line under the top
     s = (192, 1536)
-    G.seed(9)
-    a, hh = macassar(s, 0)
+    G.seed(11)
+    a, hh = lacquer(s, GROUND)
     yy = np.arange(192)[:, None] / 191.0 * np.ones(s)
-    gl = np.abs(yy - .2) < .02
-    a = np.where(gl[..., None], GOLD, a)
-    export_side('3d-shagreen-s', a, hh * 2, np.where(gl, .22, .16), gl.astype(np.float32))
+    gl = np.abs(yy - .2) < .018
+    a = np.where(gl[..., None], INK, a)
+    export_side('3d-rhythm-s', a, hh, np.full(s, .3), np.zeros(s))
 
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'shagreen']
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm']
     for k in todo: globals()[k]()
