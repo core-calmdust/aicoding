@@ -78,6 +78,8 @@
     let st = null, phase = 'wait', over = false, stopped = false, busy = false, tok = 0, msg = '', ply = 0;
     let sel = -1, hov = -1, aim = null, hintMove = null, speedUp = 1, told = false;
     const hist = [], timers = [];
+    const RS = !online && ctx.mode !== 'rated' && ctx.resume && ctx.resume.st && ctx.resume.st.ball ? ctx.resume : null;   // 途中セーブ (atlas/app.js): the match at rest before a flick
+    let svS = null;
     const later = (f, ms) => { const my = tok; timers.push(setTimeout(() => { if (!stopped && my === tok) f(); }, ms)); };
     const human = p => online ? p === me : pvp || p === 0;
     const ME = online ? me : 0, solo = !pvp;   // (the side whose good news is good: you — online too)
@@ -588,6 +590,7 @@
       if (st.pk && !st.pkReady) return pkSetup();
       hintMove = null; aim = null; clearGuides(); onTurn(); hud(); beaconAt(true);
       const p = st.pos;
+      if (!online && ctx.mode !== 'rated' && !st.pk) svS = { st: E.clone(st), ply };   // (途中セーブ: at rest, before this flick — not in a penalty shoot-out)
       if (pvp) viewTo();
       follow(st.ball.x, st.ball.y, true);
       tkC = -1; tkBase = null; rwait = '';
@@ -1045,6 +1048,7 @@
     /* ---------- go ---------- */
     build();
     const goNow = () => {
+      if (RS) { st = E.clone(RS.st); ply = +RS.ply || 0; syncAll(); hud(); follow(st.ball.x, st.ball.y, false); clockTick(); pulse(); later(next, 900); return; }   // (続きから: the match as saved)
       const goalsN = size > 100 && size < 200 ? size - 100 : 0, pkN = size > 200 ? size - 200 : 0;
       st = E.newMatch({ first: youFirst ? 0 : 1, goals: goalsN, half: goalsN || pkN ? 999 : size });
       if (pkN) { st.pk = { n: pkN, k: [[], []], next: youFirst ? 0 : 1 }; st.pkReady = false; }
@@ -1067,6 +1071,7 @@
       later(() => route(ph), 900);
     }
     if (online) goOnline();
+    else if (RS) { told = true; goNow(); }   // (続きから: straight back to the pitch)
     else if (howtoOn()) { told = true; howtoCard(pick); } else { told = true; pick(); }
 
     const myTurn = () => !stopped && !over && !busy && st && human(st.pos) && phase === 'aim';
@@ -1096,6 +1101,8 @@
         });
       },
       canResign: () => !stopped && !over && !!st,
+      canSave: () => !stopped && !over && !busy && !!svS && ply > 0,   // 途中セーブ: the match at rest before the flick in turn
+      snap: () => stopped || over || online || !svS || ctx.mode === 'rated' ? null : JSON.parse(JSON.stringify(svS)),
       resign() { if (online) { M.resign(); return; } finish('resign'); },   // (online: the record's resignation ends it, on both sides)
       timeout() { if (online) return; finish('time'); },
       stop() {
