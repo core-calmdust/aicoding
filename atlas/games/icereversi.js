@@ -211,11 +211,13 @@
     // scale (「連続のときは音階は上がった方がいい」) — the run starts on a note drawn from the scale's lower half and walks up; a pause of .6 s starts a new run; past the top it steps back
     // down and climbs again (so a long cascade keeps ringing new notes)
     let run = { at: -1, k: 0, n: 0 };
+    function runNote(t) {   // (both patterns, 2026-12-10 ユーザー「パターン2も1と同じような音階で」)
+      if (t - run.at > .6) { let k0; do k0 = 1 + Math.floor(Math.random() * 6); while (k0 === run.k0); run = { at: t, k: k0, k0, n: 0 }; } else run.n++;   // (a new run: any note of the scale, not the last run's — 「同じようなパターンを続けなくても良い」)
+      run.at = t; const top = 13, span = top - run.k, i = run.n % (2 * span || 1); return run.k + (i <= span ? i : 2 * span - i);
+    }
     function flip2(d, w) {
       const c = ac(); if (!c) return; const t = c.currentTime + .005;
-      if (t - run.at > .6) { let k0; do k0 = 1 + Math.floor(Math.random() * 6); while (k0 === run.k0); run = { at: t, k: k0, k0, n: 0 }; } else run.n++;   // (a new run: any note of the scale, not the last run's — 「同じようなパターンを続けなくても良い」)
-      run.at = t; const top = 13, span = top - run.k, i = run.n % (2 * span || 1), k = run.k + (i <= span ? i : 2 * span - i);
-      fmBell(c, t, bNote(k) * (w ? 1.5 : 1), .038, 1.0, (Math.random() - .5) * .5, 1.1);   // (level matched to パターン2 over 0.4 s: 「1と2を揃えて」)
+      fmBell(c, t, bNote(runNote(t)) * (w ? 1.5 : 1), .038, 1.0, (Math.random() - .5) * .5, 1.1);   // (level matched to パターン2 over 0.4 s: 「1と2を揃えて」)
       burst(3000, .9, .02, .03, 'highpass');
     }
     return {
@@ -238,7 +240,7 @@
       // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
       flip(d, w) {
         if (flipPat() === 1) return flip2(d, w);
-        const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02);
+        const c = ac(); if (!c) return; chime(bNote(runNote(c.currentTime + .005)) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02);   // (the glass chime on the same walk up B♭ minor pentatonic as パターン1)
       },
       // パターン2 (2026-12-10 ユーザー「石を裏返した時のサウンドも既存のものとPVのものとを切り替えられるように（オプション：効果音で
       // パターン1、2の切り替えスイッチ）」): the PV's flip — an FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's
