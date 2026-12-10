@@ -201,7 +201,9 @@
       setTimeout(() => { try { bg.disconnect(); sg.disconnect(); } catch (e) {} }, (end - c.currentTime + 4) * 1000);
     }
     function tone(f, g, dur, type, f2) { const c = ac(); if (!c) return; const o = c.createOscillator(); o.type = type || 'sine'; const t0 = c.currentTime; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); const gn = c.createGain(); gn.gain.setValueAtTime(.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02); }
-    const FLIPK = 'atlas-icereversi-flipsnd', flipPat = () => { try { return localStorage.getItem(FLIPK) === '2' ? 2 : 1; } catch (e) { return 1; } };
+    // パターン1 = the PV's bell (the default), パターン2 = the glassy chime (2026-12-10 ユーザー「デフォをパターン2にします（今の2を1にする）」;
+    // a new key, so everyone starts on the bell)
+    const FLIPK = 'atlas-icereversi-flip', flipPat = () => { try { return localStorage.getItem(FLIPK) === 'chime' ? 2 : 1; } catch (e) { return 1; } };
     // パターン2: the PV's flip — its FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's flips a fifth higher);
     // (2026-12-10 ユーザー「もっと鐘の音っぽく残響感があって良い」→ a cast bell's partials 「鐘の音っぽくなくなった」→ back to the PV's
     // bell, only with a longer ring (tau .55 → 1.0 s) and sent deeper into the hall)
@@ -213,7 +215,7 @@
       const c = ac(); if (!c) return; const t = c.currentTime + .005;
       if (t - run.at > .6) { let k0; do k0 = 1 + Math.floor(Math.random() * 6); while (k0 === run.k0); run = { at: t, k: k0, k0, n: 0 }; } else run.n++;   // (a new run: any note of the scale, not the last run's — 「同じようなパターンを続けなくても良い」)
       run.at = t; const top = 13, span = top - run.k, i = run.n % (2 * span || 1), k = run.k + (i <= span ? i : 2 * span - i);
-      fmBell(c, t, bNote(k) * (w ? 1.5 : 1), .06, 1.0, (Math.random() - .5) * .5, 1.1);
+      fmBell(c, t, bNote(k) * (w ? 1.5 : 1), .038, 1.0, (Math.random() - .5) * .5, 1.1);   // (level matched to パターン2 over 0.4 s: 「1と2を揃えて」)
       burst(3000, .9, .02, .03, 'highpass');
     }
     return {
@@ -235,14 +237,14 @@
       // a flip (2026-12-08 ユーザー「返す時の効果音を綺麗な感じに」): a glassy chime — sine partials of a small bell, a soft echo —
       // climbing a pentatonic scale ring by ring out from the disc that flips them (a pushed disc's flips a fifth higher)
       flip(d, w) {
-        if (flipPat() === 2) return flip2(d, w);
+        if (flipPat() === 1) return flip2(d, w);
         const PEN = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], k = PEN[Math.max(0, Math.min(PEN.length - 1, (d || 1) - 1))]; chime(659.25 * 2 ** (k / 12) * (w ? 1.5 : 1), .075, .75); burst(5200, 2, .025, .02);
       },
       // パターン2 (2026-12-10 ユーザー「石を裏返した時のサウンドも既存のものとPVのものとを切り替えられるように（オプション：効果音で
       // パターン1、2の切り替えスイッチ）」): the PV's flip — an FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's
       // flips a fifth higher, as パターン1), a glassy tick, in the icy hall
       get flipPat() { return flipPat(); },
-      set flipPat(v) { try { localStorage.setItem(FLIPK, v === 2 ? '2' : '1'); } catch (e) {} },
+      set flipPat(v) { try { localStorage.setItem(FLIPK, v === 2 ? 'chime' : 'bell'); } catch (e) {} },
       flipPreview() { [1, 2, 3].forEach((d, i) => setTimeout(() => SND.flip(d, 0), i * 110)); },
       // the ice cracking under a disc: a sharp tick and a dry, falling snap (broke: a deeper crunch and the gulp of the water)
       crack(broke) { burst(4200, 4, .16, .05); tone(2400, .05, .07, 'square', 900); setTimeout(() => burst(1800, 2, .12, .12), 35); if (broke) { setTimeout(() => { burst(500, 1.2, .3, .25, 'lowpass'); tone(110, .16, .22, 'sine', 55); }, 60); } },
