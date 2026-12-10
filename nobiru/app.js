@@ -1412,18 +1412,22 @@ function openRank(tab) {
   $$('.rtabs button').forEach(b => { b.onclick = () => { $$('.rtabs button').forEach(x => x.classList.toggle('on', x === b)); loadRank(b.dataset.k); }; });
   loadRank(tab);
 }
+const meHold = () => `<div class="rmine pend"><span>${esc(t('rk.me'))}</span><b>—</b><span>—</span></div>`;
 async function loadRank(k) {
   const L = $('#rList'), me = $('#rMe'); if (!L) return;
   if (!ON || !ON.available) { L.innerHTML = `<p class="rmsg">${esc(t('rk.prep'))}</p>`; me.innerHTML = ''; return; }
-  L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`; me.innerHTML = '';
+  L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`;
+  // (2026-12-10 ユーザー「順位表示でボックスサイズが変わるので、順位ありきのボックスサイズに最初からしておいて」) the row under the list is
+  // there from the start, the same height whatever comes: your rank (— while loading or without a record), or the join row
+  if (!DB.name) { if (!$('#rJoin')) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t); }); setTimeout(() => loadRank((($('.rtabs button.on') || {}).dataset || {}).k || k), 600); }; } } else me.innerHTML = meHold();
   const isS = k === 's', path = isS ? 'nobi/s' : `nobi/d/${today()}/${k}`;
   try {
     if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t }).catch(() => {}); } }
     const rows = await ON.top(path, 50, isS ? 's' : 't', !isS);
     if ($('#rList') !== L) return;
     L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
-    if (!DB.name) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t); }); setTimeout(() => loadRank(k), 600); }; }
-    else { const m = await ON.mine(path, isS ? 's' : 't', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : ''; }
+    // (the join row was put up at the start: re-drawing it here would wipe a name being typed)
+    if (DB.name) { const m = await ON.mine(path, isS ? 's' : 't', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : fmt(m.me.t)}</span></div>` : meHold(); }
   } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
 }
 
