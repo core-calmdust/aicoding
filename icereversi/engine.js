@@ -416,14 +416,15 @@
   // flicks to try for p: at every empty cell (to stop there, from every side, square and at angles) and at every opponent's
   // disc (to stop against it, and to knock it away hard)
   // (gh: the shadow — it passes through, so on an opponent's disc it is aimed to stop right on it)
-  function candidates(b, p, rnd, sub, ru, crack, frz, gh) {
+  // (only: a set of the cells to aim at — the sweep's threat, think; offs: the places along the side)
+  function candidates(b, p, rnd, sub, ru, crack, frz, gh, only, offs) {
     const out = [], m = ru.wall ? 1 + R : R, DK = DECEL * ru.k;
     for (let q = 0; q < 64; q++) {
-      if (b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK) || (frz && frz[q] && b[q])) continue;
+      if ((only && !only.has(q)) || b[q] === p || (ru.wall && HOLE[q]) || (crack && crack[q] >= CRACK) || (frz && frz[q] && b[q])) continue;
       const X = cx(q), Y = cy(q), opp = !!b[q];
       for (let s = 0; s < 4; s++) {
         const along = s === 0 || s === 2 ? X : Y;
-        for (const off of [0, -1.5, 1.5, -3, 3]) {
+        for (const off of offs || [0, -1.5, 1.5, -3, 3]) {
           const t = along + off; if (t < m || t > N - m) continue;
           if (sub < 1 && rnd() > sub) continue;
           const th = { s, t, a: 0, p: 0 };
@@ -459,28 +460,32 @@
     { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11, see: 0 },
     { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
     { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
-    { na: 0.055, nt: 0.183, np: 0.055, sub: 0.17, k: 1, top: 0, k2: 0, see: 0.06 },   // ≈ 5707 Lv4.7
-    { na: 0.0511, nt: 0.17, np: 0.0511, sub: 0.19, k: 1, top: 1, k2: 0, topP: 0.07, see: 0.09 },   // ≈ 5707 Lv5.3
-    { na: 0.047, nt: 0.156, np: 0.047, sub: 0.21, k: 1, top: 2, k2: 1, topP: 0.25, see: 0.12 },   // ≈ 5707 Lv6.0
-    { na: 0.0421, nt: 0.142, np: 0.0421, sub: 0.26, k: 1, top: 2, k2: 2, topP: 0.61, see: 0.15 },   // ≈ 5707 Lv6.8
-    { na: 0.0394, nt: 0.134, np: 0.0394, sub: 0.29, k: 1, top: 2, k2: 2, topP: 0.74, see: 0.18 },   // ≈ 5707 Lv7.3
-    { na: 0.0365, nt: 0.124, np: 0.0365, sub: 0.32, k: 1, top: 3, k2: 2, topP: 0.83, see: 0.21 },   // ≈ 5707 Lv7.9
-    { na: 0.0349, nt: 0.118, np: 0.0349, sub: 0.34, k: 1, top: 3, k2: 2, topP: 0.88, see: 0.24 },   // ≈ 5707 Lv8.2
-    { na: 0.0329, nt: 0.111, np: 0.0329, sub: 0.36, k: 1, top: 3, k2: 3, topP: 0.94, see: 0.27 },   // ≈ 5707 Lv8.6
-    { na: 0.0298, nt: 0.1, np: 0.0298, sub: 0.41, k: 1, top: 3, k2: 3, see: 0.3 },   // ≈ 5707 Lv9.4
-    { na: 0.0271, nt: 0.09, np: 0.0271, sub: 0.48, k: 1, top: 4, k2: 4, see: 0.34 },   // ≈ 5707 Lv10.2
-    { na: 0.024, nt: 0.081, np: 0.024, sub: 0.54, k: 1, top: 5, k2: 5, see: 0.38 },   // ≈ 5707 Lv11.0
-    { na: 0.0216, nt: 0.074, np: 0.0216, sub: 0.61, k: 1, top: 6, k2: 6, see: 0.42 },   // ≈ 5707 Lv11.8
-    { na: 0.0196, nt: 0.066, np: 0.0196, sub: 0.69, k: 1, top: 6, k2: 6, see: 0.47 },   // ≈ 5707 Lv12.7
-    { na: 0.0171, nt: 0.058, np: 0.0171, sub: 0.76, k: 1, top: 7, k2: 6, see: 0.52 },   // ≈ 5707 Lv13.6
-    { na: 0.0148, nt: 0.051, np: 0.0148, sub: 0.84, k: 1, top: 8, k2: 6, see: 0.57 },   // ≈ 5707 Lv14.6
-    { na: 0.0135, nt: 0.045, np: 0.0135, sub: 0.92, k: 1, top: 8, k2: 7, see: 0.65 },   // ≈ 5707 Lv15.5
+    { na: 0.055, nt: 0.183, np: 0.055, sub: 0.19, k: 1, top: 0, k2: 0, see: 0.06 },   // ≈ 5707 Lv4.7
+    { na: 0.0511, nt: 0.17, np: 0.0511, sub: 0.22, k: 1, top: 1, k2: 1, topP: 0.15, see: 0.09 },   // ≈ 5707 Lv5.3
+    { na: 0.047, nt: 0.156, np: 0.047, sub: 0.25, k: 1, top: 2, k2: 2, topP: 0.35, see: 0.12 },   // ≈ 5707 Lv6.0
+    { na: 0.0421, nt: 0.142, np: 0.0421, sub: 0.31, k: 1, top: 3, k2: 2, topP: 0.7, see: 0.15 },   // ≈ 5707 Lv6.8
+    { na: 0.0394, nt: 0.134, np: 0.0394, sub: 0.35, k: 1, top: 3, k2: 3, topP: 0.85, see: 0.18 },   // ≈ 5707 Lv7.3
+    { na: 0.0365, nt: 0.124, np: 0.0365, sub: 0.43, k: 1, top: 5, k2: 5, see: 0.21 },   // ≈ 5707 Lv7.9
+    { na: 0.0349, nt: 0.118, np: 0.0349, sub: 0.48, k: 1, top: 5, k2: 5, see: 0.24 },   // ≈ 5707 Lv8.2
+    { na: 0.0329, nt: 0.111, np: 0.0329, sub: 0.54, k: 1, top: 6, k2: 6, see: 0.27 },   // ≈ 5707 Lv8.6
+    { na: 0.0298, nt: 0.1, np: 0.0298, sub: 0.62, k: 1, top: 7, k2: 6, see: 0.3 },   // ≈ 5707 Lv9.4
+    { na: 0.0271, nt: 0.09, np: 0.0271, sub: 0.72, k: 1, top: 8, k2: 7, see: 0.34 },   // ≈ 5707 Lv10.2
+    { na: 0.024, nt: 0.081, np: 0.024, sub: 0.86, k: 1, top: 10, k2: 7, see: 0.38 },   // ≈ 5707 Lv11.0
+    { na: 0.0216, nt: 0.074, np: 0.0216, sub: 1, k: 1, top: 12, k2: 8, see: 0.42 },   // ≈ 5707 Lv11.8
+    { na: 0.0186, nt: 0.0627, np: 0.0186, sub: 1, k: 1, top: 12, k2: 8, see: 0.47 },   // ≈ 5707 Lv12.7
+    { na: 0.0154, nt: 0.0522, np: 0.0154, sub: 1, k: 1, top: 12, k2: 9, see: 0.52 },   // ≈ 5707 Lv13.6
+    { na: 0.0126, nt: 0.0433, np: 0.0126, sub: 1, k: 1, top: 12, k2: 9, see: 0.57 },   // ≈ 5707 Lv14.6
+    { na: 0.0108, nt: 0.036, np: 0.0108, sub: 1, k: 1, top: 12, k2: 9, see: 0.65 },   // ≈ 5707 Lv15.5
   ];
   const LV_MAX = LEVELS.length - 1;
   // the chain shot's extra shake (think): × the level's aim noise, Lv5 up
-  const CHAIN_K = [1, 1, 1, 1, 1, 1.8, 1.9, 2, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3, 3.2, 3.4, 3.6];
+  const CHAIN_K = [1, 1, 1, 1, 1, 1.8, 1.9, 2, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.16, 3.56, 4, 4.5];   // (Lv17–20: their plain aim sharpened ×.95–.8 on 2026-12-10 — the chain shot shakes as much as before)
   const CHK_ENV = (typeof process !== 'undefined' && process.env && process.env.CHK) ? +process.env.CHK : 0;
   const chainK = lv => CHK_ENV || CHAIN_K[lv] || 1;
+  // the sweep's threat (think): how many of the best flicks are weighed again with it, the shaken tries of each sweeping answer,
+  // and its weight (a sweep is the game: near the −900 of an empty side). env SWT: every level's count (0 = off, measuring)
+  const SWT_ENV = (typeof process !== 'undefined' && process.env && process.env.SWT != null && process.env.SWT !== '') ? +process.env.SWT : null;
+  const SWT_K = 3, SWT_V = 700, SWT_LV = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10];
   if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
   // (measuring: SEE="4:1,7:0.4" sets L.see for those levels — e.g. a level as it was before, against the new ones)
   const SEE = (typeof process !== 'undefined' && process.env && process.env.SEE) ? Object.fromEntries(process.env.SEE.split(',').map(x => x.split(':').map(Number))) : null;
@@ -513,8 +518,10 @@
   }
   // o (optional, the game's state for this flick): { n: the flicks made, crack, wind, bonus, sp: p's special stones left, frz } — the events' needs
   function think(b, p, lv, seed, left, rules, o) {
-    const ru = rulesOf(rules), L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))], rnd = rng(seed || (Date.now() & 0xffffffff));
-    o = o || {}; const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, frz = ru.ev === 'sp' ? o.frz || null : null, nA = o.n != null ? o.n + 1 : null;
+    const ru = rulesOf(rules), rnd = rng(seed || (Date.now() & 0xffffffff));
+    let L = LEVELS[Math.max(1, Math.min(LV_MAX, lv | 0))];
+    o = o || {}; if (o.lvx) L = Object.assign({}, L, o.lvx);   // (measuring: one side's level settings changed — tools/selfplay.js AX)
+    const crack = ru.ev === 'crack' ? o.crack || null : null, wind = ru.ev === 'wind' ? o.wind || null : null, frz = ru.ev === 'sp' ? o.frz || null : null, nA = o.n != null ? o.n + 1 : null;
     // (the bonus counts as points; a level's grasp of the wind: the weak levels read it only in part)
     // (2026-12-09 ユーザー「Lv7でもだいぶ強く感じるのは、どこを狙えばどう連鎖するかを計算できてるから。人間はそこまで正確に計算できない」):
     // a level sees the chain — the knocked discs' own flips — only for a share of its candidates (L.see; up to Lv4 never, from
@@ -541,10 +548,45 @@
     let best = scored[0];
     // (topP: the share of flicks on which the level checks its best few again — a person double-checks only sometimes; 2026-12-09
     // the re-check made a cliff between Lv6 and Lv7, 54 → 83 % against Lv4: it now comes in by degrees from Lv6)
-    if (L.top && (L.topP == null || rnd() < L.topP)) {
-      const pool = scored.slice(0, L.top);
-      for (const e of pool) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + L.k2); }
+    // (2026-12-10 ユーザー「真っ当に遊んでもLv16とかに勝てる」「単に戻すのではなく、戦略性を厚くする方向で」): the hand shakes more on a chain
+    // shot (CHAIN_K, below) — the level knows it of itself: its best few that hang on a chain are weighed again with that shake
+    // (their first, steadier weighing dropped), so a sure flick beats a chain it would likely miss
+    const ckL = o.nochk ? 1 : chainK(lvN), Lc = ckL > 1 ? { na: L.na * ckL, nt: L.nt * ckL, np: L.np * ckL } : L;
+    const isChain = th => simulate(b, p, th, { rules: ru, crack, wind, frz, guard: nA != null && guardOn(ru, nA - 1) }).steps.some(st => st.wave >= 1 && st.flips.length);
+    const recheck = !!L.top && (L.topP == null || rnd() < L.topP);
+    if (recheck || ckL > 1) {
+      const pool = scored.slice(0, Math.max(recheck ? L.top : 0, ckL > 1 ? 3 : 0));
+      for (const e of pool) {
+        if (ckL > 1 && (e.ch = isChain(e.th))) { const kk = Math.max(2, L.k2 || 0); let v = 0; for (let k = 0; k < kk; k++) v += val(noisy(e.th, Lc, rnd)); e.v = v / kk; }
+        else if (recheck) { let v = e.v * L.k; for (let k = 0; k < L.k2; k++) v += val(noisy(e.th, L, rnd)); e.v = v / (L.k + L.k2); } }
       pool.sort((u, v) => v.v - u.v); best = pool[0];
+    }
+    // the sweep's threat (2026-12-10 ユーザー「レベル14、序盤リードを保った上で連鎖以外のタクティクスが強くないので石が少ない状況下に弱い」):
+    // when the other side's next flick is judged for the sweep and p is down to a few discs, a board it can be swept from in one
+    // flick is nearly lost. The level's best few (L.swt) are weighed again with that threat: the other side's flicks at p's discs
+    // and at the cells beside them (to knock them off, to sandwich them), each that sweeps tried with a hand's shake (this level's)
+    const SWT = SWT_ENV != null ? SWT_ENV : SWT_LV[lvN] || 0;
+    if (SWT && nA != null && nA % 2 === 1 && inEnd(nA + 1, ru) >= SWEEP && !o.bash && !o.noswt) {
+      const q = 3 - p, gq = guardOn(ru, nA);
+      const threat = th => {
+        const r = simulate(b, p, th, { rules: ru, crack, wind, frz, guard: nA != null && guardOn(ru, nA - 1) }), bd = r.board;
+        let mine = 0; for (let i = 0; i < 64; i++) if (bd[i] === p) mine++;
+        if (!mine || mine > 4) return 0;
+        const tg = new Set(); for (let i = 0; i < 64; i++) if (bd[i] === p) { tg.add(i); const x = i & 7, y = i >> 3; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && X < 8 && Y >= 0 && Y < 8 && !bd[Y * 8 + X]) tg.add(Y * 8 + X); } }
+        const so = { rules: ru, crack: r.crack, frz: r.frz, guard: gq };
+        let worst = 0;
+        for (const t of candidates(bd, q, rnd, 1, ru, r.crack, r.frz, false, tg, [0, -1.5, 1.5])) {
+          if (sole(simulate(bd, q, t, so).board) !== q) continue;
+          let hit = 1; for (let k = 0; k < SWT_K; k++) if (sole(simulate(bd, q, noisy(t, L, rnd), so).board) === q) hit++;
+          worst = Math.max(worst, hit / (SWT_K + 1)); if (worst > .95) break;
+        }
+        return worst; };
+      // (down to a few discs already: the safe flicks may lie lower in the list — three times as many weighed again)
+      let m0 = 0; for (let i = 0; i < 64; i++) if (b[i] === p) m0++;
+      const pool = scored.slice(0, Math.min(16, SWT * (m0 <= 5 ? 3 : 1)));   // (at most 16: the time a phone takes)
+      if (pool.indexOf(best) < 0) pool.unshift(best);
+      for (const e of pool) { let w = 0; for (let k = 0; k < 2; k++) w += threat(noisy(e.th, L, rnd)); e.sv = e.v - SWT_V * w / 2; }
+      pool.sort((u, v) => v.sv - u.sv); best = pool[0];
     }
     if (L.rand && rnd() < L.rand) {   // a flick with no plan: any side, any place, roughly straight in, a middling strength
       const m = ru.wall ? 1 + R : R, th = { s: (rnd() * 4) | 0, t: m + rnd() * (N - 2 * m), a: gauss(rnd) * .25, p: .15 + rnd() * .55 };
@@ -571,7 +613,7 @@
     // (2026-12-10 ユーザー「上級以上の連鎖検出がまだ強く感じる」→ 案1「連鎖を当てにする手のときだけ狙いのぶれを大きく（レベルによって調整）」):
     // a flick whose plan turns discs through the chain (its knocked discs settling to sandwich) is a fine shot to make — the
     // hand shakes more on it (CHAIN_K by level), as a person's does on a shot that must land just so
-    const ck = chainK(lvN);
+    const ck = ckL;
     if (ck > 1) { const pr = simulate(b, p, best.th, { rules: ru, crack, wind, frz, guard: nA != null && guardOn(ru, nA - 1) });
       if (pr.steps.some(st => st.wave >= 1 && st.flips.length)) return { th: best.th, shot: noisy(best.th, { na: L.na * ck, nt: L.nt * ck, np: L.np * ck }, rnd), v: best.v, chain: true }; }
     return { th: best.th, shot: noisy(best.th, L, rnd), v: best.v };

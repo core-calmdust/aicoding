@@ -1530,3 +1530,7 @@ html.pcz .hfr-top,html.pcz .hfr-copy,html.pcz .hfr-nav,html.pcz .hfr-mode,html.p
 .drkb:active{transform:translateY(2px);box-shadow:none}.dtop .drkb svg{width:22px;height:22px;stroke:none;flex:none}
 @media (max-width:760px){.drkb{display:inline-flex}}
 .drkb.cmp{gap:3px;padding:0 9px 0 6px;font-size:12.5px}.drkb.ic{width:38px;padding:0;justify-content:center}.drkb.ic span{display:none}
+
+/* ランキングの「あなた」の行：最初から同じ高さ（2026-12-10、順位が出たときに箱の大きさが変わらないように） */
+.rme{min-height:48px}.rmine{height:48px;box-sizing:border-box;padding-block:0;line-height:48px}.rmine.pend{opacity:.55}
+.drk{min-height:185px}   /* 今日のランキング（5位まで）は最初から5行ぶんの高さ（2026-12-10、読み込み中・記録なしで箱が縮まないように） */
