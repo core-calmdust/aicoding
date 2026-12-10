@@ -204,6 +204,9 @@
     // tafl (atlas/models/tafl.js, 2026-12-10): six boards — the first oak board (the default) + a collector's ebony and gold, abstract,
     // the Sámi reindeer hide, the Oseberg carving, Baltic amber; 'atlas-tafl-board3' (the full game's 3D / 2D choice: 'atlas-tafl-look')
     tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'amber'], get: () => { const v = ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
+    // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
+    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, shagreen and ebony; 'atlas-alquerque-board3'
+    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'shagreen'], get: () => { const v = ls.get('atlas-alquerque-board3'); return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
     agon: { list: ['victorian', 'folk', 'pietra', 'slate', 'boulle', 'guilloche'],
       get: () => { let v = ls.get('atlas-agon-look3') || ls.get('atlas-agon-look'); if (v === 'malachite') v = 'boulle'; if (v === 'tunbridge') v = 'slate'; return BOARDS.agon.list.includes(v) ? v : 'victorian'; },
       set: k => { ls.set('atlas-agon-look', k); ls.set('atlas-agon-look3', k); } },
@@ -488,6 +491,13 @@
     raden: { ja: '黒檀と螺鈿', en: 'Ebony & mother-of-pearl', zh: '乌木嵌螺钿', 'zh-TW': '烏木嵌螺鈿', ko: '흑단과 자개', es: 'Ébano y nácar', fr: 'Ébène et nacre', pt: 'Ébano e madrepérola', de: 'Ebenholz & Perlmutt', ru: 'Эбен и перламутр', tr: 'Abanoz ve sedef', id: 'Eboni & kerang mutiara', hi: 'आबनूस और सीप', ar: 'أبنوس وصدف' },
     lacquer: { ja: '朱漆と雷文', en: 'Vermilion lacquer', zh: '朱漆雷纹', 'zh-TW': '朱漆雷紋', ko: '주칠과 뇌문', es: 'Laca bermellón', fr: 'Laque vermillon', pt: 'Laca vermelhão', de: 'Zinnoberlack', ru: 'Киноварный лак', tr: 'Vermilyon lake', id: 'Pernis merah', hi: 'सिंदूरी लाख', ar: 'ورنيش قرمزي' },
     jade: { ja: '翡翠と金', en: 'Jade & gold', zh: '翡翠与金', 'zh-TW': '翡翠與金', ko: '비취와 금', es: 'Jade y oro', fr: 'Jade et or', pt: 'Jade e ouro', de: 'Jade & Gold', ru: 'Нефрит и золото', tr: 'Yeşim ve altın', id: 'Giok & emas', hi: 'जेड और सोना', ar: 'يشم وذهب' } },
+  alquerque: {   // (atlas/models/alquerque.js, 2026-12-11)
+    damascus: { ja: 'ダマスカス象嵌', en: 'Damascene inlay', zh: '大马士革镶嵌', 'zh-TW': '大馬士革鑲嵌', ko: '다마스쿠스 상감', es: 'Taracea de Damasco', fr: 'Marqueterie de Damas', pt: 'Marchetaria de Damasco', de: 'Damaszener Intarsie', ru: 'Дамасская инкрустация', tr: 'Şam kakması', id: 'Tatahan Damaskus', hi: 'दमिश्क़ी जड़ाई', ar: 'تطعيم دمشقي' },
+    cloister: { ja: '回廊の石', en: 'Cloister stone', zh: '回廊石板', 'zh-TW': '迴廊石板', ko: '회랑의 돌', es: 'Piedra del claustro', fr: 'Pierre du cloître', pt: 'Pedra do claustro', de: 'Kreuzgang-Stein', ru: 'Камень галереи', tr: 'Revak taşı', id: 'Batu serambi biara', hi: 'मठ-गलियारे का पत्थर', ar: 'حجر الرواق' },
+    alhambra: { ja: 'アルハンブラのタイル', en: 'Alhambra tiles', zh: '阿尔罕布拉瓷砖', 'zh-TW': '阿爾罕布拉磁磚', ko: '알함브라 타일', es: 'Alicatado de la Alhambra', fr: 'Zelliges de l’Alhambra', pt: 'Azulejos da Alhambra', de: 'Alhambra-Fliesen', ru: 'Плитка Альгамбры', tr: 'Elhamra çinileri', id: 'Ubin Alhambra', hi: 'अलहम्ब्रा की टाइलें', ar: 'زليج الحمراء' },
+    triangles: { ja: '風車のコンポジション', en: 'Pinwheel composition', zh: '风车构成', 'zh-TW': '風車構成', ko: '바람개비 컴포지션', es: 'Composición en molinete', fr: 'Composition en moulinet', pt: 'Composição em cata-vento', de: 'Windrad-Komposition', ru: 'Композиция-вертушка', tr: 'Fırıldak kompozisyonu', id: 'Komposisi kincir', hi: 'फिरकी की रचना', ar: 'تكوين الدوّامة' },
+    astrolabe: { ja: 'アストロラーベ', en: 'Astrolabe', zh: '星盘', 'zh-TW': '星盤', ko: '아스트롤라베', es: 'Astrolabio', fr: 'Astrolabe', pt: 'Astrolábio', de: 'Astrolabium', ru: 'Астролябия', tr: 'Usturlap', id: 'Astrolab', hi: 'एस्ट्रोलेब', ar: 'الأسطرلاب' },
+    shagreen: { ja: 'シャグリーンと黒檀', en: 'Shagreen & ebony', zh: '鲨鱼皮与乌木', 'zh-TW': '鯊魚皮與烏木', ko: '샤그린과 흑단', es: 'Zapa y ébano', fr: 'Galuchat et ébène', pt: 'Shagreen e ébano', de: 'Galuchat & Ebenholz', ru: 'Шагрень и эбен', tr: 'Şagren ve abanoz', id: 'Shagreen & eboni', hi: 'शग्रीन और आबनूस', ar: 'جلد الشاغرين والأبنوس' } },
   tafl: {   // (atlas/models/tafl.js, 2026-12-10: the first oak board keeps its full game's name)
     oak: { ja: 'ヴァイキング', en: 'Viking', zh: '维京', 'zh-TW': '維京', ko: '바이킹', es: 'Vikingo', fr: 'Viking', pt: 'Viking', de: 'Wikinger', ru: 'Викинги', tr: 'Viking', id: 'Viking', hi: 'वाइकिंग', ar: 'فايكنغ' },
     royal: { ja: 'マカッサル黒檀と金', en: 'Macassar ebony & gold', zh: '望加锡乌木与金', 'zh-TW': '望加錫烏木與金', ko: '마카사르 흑단과 금', es: 'Ébano de Macasar y oro', fr: 'Ébène de Macassar et or', pt: 'Ébano de Macassar e ouro', de: 'Makassar-Ebenholz & Gold', ru: 'Макассарский эбен и золото', tr: 'Makassar abanozu ve altın', id: 'Eboni Makassar & emas', hi: 'मकस्सर आबनूस और सोना', ar: 'أبنوس مكاسر وذهب' },
@@ -831,6 +841,19 @@
       antler: { ja: 'トナカイの角と樺', en: 'Antler & birch', zh: '鹿角与桦木', 'zh-TW': '鹿角與樺木', ko: '순록뿔과 자작나무', es: 'Asta y abedul', fr: 'Bois de renne et bouleau', pt: 'Chifre e bétula', de: 'Geweih & Birke', ru: 'Рог и берёза', tr: 'Boynuz ve huş', id: 'Tanduk & birch', hi: 'सींग और भोजवृक्ष', ar: 'قرن وبتولا' },
       glass: { ja: 'ヴァイキングのガラス', en: 'Viking glass', zh: '维京玻璃', 'zh-TW': '維京玻璃', ko: '바이킹 유리', es: 'Vidrio vikingo', fr: 'Verre viking', pt: 'Vidro viking', de: 'Wikingerglas', ru: 'Стекло викингов', tr: 'Viking camı', id: 'Kaca Viking', hi: 'वाइकिंग काँच', ar: 'زجاج الفايكنغ' },
       amber: { ja: '琥珀と黒玉', en: 'Amber & jet', zh: '琥珀与煤玉', 'zh-TW': '琥珀與煤玉', ko: '호박과 흑옥', es: 'Ámbar y azabache', fr: 'Ambre et jais', pt: 'Âmbar e azeviche', de: 'Bernstein & Gagat', ru: 'Янтарь и гагат', tr: 'Kehribar ve siyah kehribar', id: 'Amber & jet', hi: 'अंबर और जेट', ar: 'كهرمان وكهرمان أسود' },
+    } };
+  // alquerque (atlas/models/alquerque.js SETS, 2026-12-11): 'atlas-alquerque-pc3'; never picked → the set the board came with
+  PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'],
+    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', shagreen: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
+    set: k => ls.set('atlas-alquerque-pc3', k),
+    thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=1', ME).href,
+    names: {
+      brass: { ja: '真鍮と七宝', en: 'Brass & enamel', zh: '黄铜与珐琅', 'zh-TW': '黃銅與琺瑯', ko: '황동과 칠보', es: 'Latón y esmalte', fr: 'Laiton et émail', pt: 'Latão e esmalte', de: 'Messing & Emaille', ru: 'Латунь и эмаль', tr: 'Pirinç ve mine', id: 'Kuningan & enamel', hi: 'पीतल और मीनाकारी', ar: 'نحاس أصفر ومينا' },
+      bone: { ja: '骨と鹿角', en: 'Bone & antler', zh: '骨与鹿角', 'zh-TW': '骨與鹿角', ko: '뼈와 사슴뿔', es: 'Hueso y asta', fr: 'Os et bois de cerf', pt: 'Osso e chifre', de: 'Bein & Geweih', ru: 'Кость и рог', tr: 'Kemik ve boynuz', id: 'Tulang & tanduk', hi: 'हड्डी और सींग', ar: 'عظم وقرن' },
+      lustre: { ja: 'ラスター彩', en: 'Lustreware', zh: '虹彩釉陶', 'zh-TW': '虹彩釉陶', ko: '러스터 도기', es: 'Loza dorada', fr: 'Faïence lustrée', pt: 'Louça de reflexo', de: 'Lüsterkeramik', ru: 'Люстровая керамика', tr: 'Lüster seramik', id: 'Keramik luster', hi: 'चमकीली चीनी मिट्टी', ar: 'خزف ذو بريق معدني' },
+      mono: { ja: '磁器と玄武岩', en: 'Porcelain & basalt', zh: '瓷与玄武岩', 'zh-TW': '瓷與玄武岩', ko: '자기와 현무암', es: 'Porcelana y basalto', fr: 'Porcelaine et basalte', pt: 'Porcelana e basalto', de: 'Porzellan & Basalt', ru: 'Фарфор и базальт', tr: 'Porselen ve bazalt', id: 'Porselen & basal', hi: 'पोर्सिलेन और बेसाल्ट', ar: 'خزف وبازلت' },
+      astro: { ja: '銀と青鋼', en: 'Silver & blued steel', zh: '银与烧蓝钢', 'zh-TW': '銀與燒藍鋼', ko: '은과 청강', es: 'Plata y acero pavonado', fr: 'Argent et acier bleui', pt: 'Prata e aço azulado', de: 'Silber & gebläuter Stahl', ru: 'Серебро и воронёная сталь', tr: 'Gümüş ve mavi çelik', id: 'Perak & baja biru', hi: 'चाँदी और नीला इस्पात', ar: 'فضة وفولاذ مزرق' },
+      deco: { ja: '白蝶貝とオニキス', en: 'Pearl & onyx', zh: '珍珠贝与缟玛瑙', 'zh-TW': '珍珠貝與縞瑪瑙', ko: '자개와 오닉스', es: 'Nácar y ónice', fr: 'Nacre et onyx', pt: 'Madrepérola e ônix', de: 'Perlmutt & Onyx', ru: 'Перламутр и оникс', tr: 'Sedef ve oniks', id: 'Mutiara & oniks', hi: 'सीप और गोमेद', ar: 'صدف وجزع' },
     } };
   X.PIECES = PIECES;
   X.pieceName = (id, k, lang) => { const o = PIECES[id] && PIECES[id].names[k]; return o ? o[lang] || o.en : k; };
