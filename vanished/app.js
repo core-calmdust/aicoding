@@ -687,6 +687,10 @@ function fitBoard() { const w = $('#boardWrap'), b = $('#board'); const s = Math
 applyI18n();
 if (window.GameRecord) GameRecord.init({ game: 'vanished', lang: () => LANG, menu: '.controls', sides: () => [t('you'), 'AI'] });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'vanished', keys: [{ k: STORE, p: 'cur' }], flush: persist, lang: () => LANG, showPly: false,
+  can: () => !!M && !M.tut, live: () => !!M && !M.over, ply: () => M && M.G ? M.G.log.length : 0,
+  info: () => ({ mode: 'ai', level: M ? M.lvl : 0 }), drop: () => { unsched(); D.cur = null; save(); M = null; } });
 if (HB) HB.onChange(() => setTimeout(() => { fitBoard(); if (G()) render(); }, 0));
 if (window.RulesOffer) RulesOffer.init({ game: 'vanished', lang: () => LANG, open: () => window.VnRules && VnRules.open(), watch: '#rulesOverlay' });
 function resume() {

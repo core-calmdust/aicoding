@@ -608,6 +608,10 @@ if (window.GameRecord) GameRecord.init({ game: 'hanafuda', lang: () => LANG, men
   variant: () => { const k = isVarGame(set.game) ? set.game : 'koikoi'; return { k, n: t(VNAME[k]) }; }, variants: () => ['koikoi', 'hachi', 'hana', 'oicho'],
   variantName: k => t(VNAME[k] || 'g.koikoi'), defVariant: 'koikoi' });
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnResign', '#btnHint', '#btnRules', '#btnLesson'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'hanafuda', keys: [{ k: STORE, p: 'm' }], flush: save, lang: () => LANG, showPly: false,
+  can: () => !!D.m && !D.m.tut && !D.m.rated && !VAR(), live: () => !!D.m && !D.m.over, ply: () => D.m ? D.m.hist.length * 1000 + (D.m.s && D.m.s.log ? D.m.s.log.length : 0) : 0,
+  info: () => ({ mode: 'ai', level: D.m ? D.m.lv : 0 }), drop: () => { D.m = null; save(); } });
 if (window.RulesOffer) RulesOffer.init({ game: 'hanafuda', lang: () => LANG, open: () => window.HFRules && HFRules.open(), watch: '#rulesOverlay' });
 
 applyI18n();

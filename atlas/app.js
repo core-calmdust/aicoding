@@ -1198,8 +1198,8 @@
   }
   function resumeGo(g) {
     try { SFX.tap && SFX.tap(); } catch (e) {}
-    if (window.AtlasLoading) AtlasLoading.show(lang);
-    setTimeout(() => { goFull('../' + g.href + '?skin=atlas'); }, 60);
+    if (window.AtlasLoading && FULL_SKIN[g.id]) AtlasLoading.show(lang);
+    setTimeout(() => { if (FULL_SKIN[g.id]) goFull('../' + g.href + '?skin=atlas'); else location.href = '../' + g.href; }, 60);   // (a game with no full 3D skin: its own page as it is)
   }
   /* お気に入り (2026-12-01): a long press (a phone) or a right click (PC) on a game — the home's tiles, the 最近遊んだゲーム strip,
      the ゲーム tab's cards — pins it; the pinned games lead the strip and carry a 📌. Again: unpinned.
@@ -1216,7 +1216,7 @@
   /* (2026-12-10 ユーザー「セーブしたゲームはセーブアイコンみたいなのをゲーム一覧とかゲームアイコン群につけるといいかも」) a game with a
      saved game in progress (途中セーブ, localStorage atlas-save-<id>) carries a small blue floppy on its icon — the home's icons, the
      最近遊んだゲーム strip, the ゲーム tab's list */
-  function svHas(id) { try { const d = window.GameSave && GameSave.get('atlas-save-' + id); return !!(d && d.v === 1 && d.snap); } catch (e) { return false; } }
+  function svHas(id) { try { return !!window.GameSave && ['atlas-save-', 'atlas-auto-'].some(k => { const d = GameSave.get(k + id); return !!(d && d.v === 1 && d.snap); }); } catch (e) { return false; } }   // (an autosave left by a game that was cut off counts too)
   function svMark(scope) {
     if (!window.GameSave) return;
     const tip = GameSave.tx('data', lang);
@@ -2502,6 +2502,19 @@
   const svOn = S => !!(window.GameSave && svCur && S && svCur.sess === S && typeof S.snap === 'function');
   function svSnap() { if (!svOn(session) || svCur.ended) return null; let x = null; try { x = svCur.sess.snap(); } catch (e) { console.warn('save', e); } return x && typeof x === 'object' ? x : null; }
   function svWrite(snap) { const c = svCur, ok = GameSave.put(SVK(c.id), Object.assign({ v: 1, sid: c.sid, snap, clk: TB.clk() }, c.opts)); svMark(document); return ok; }
+  /* オートセーブ (2026-12-10 ユーザー「スマホで万が一があった時のためにオートセーブもしておいて、何かあったときに復旧できるようにしてほしい」):
+     the game being played is also kept, apart from the player's own save, in atlas-auto-<id> — after every turn and when the page goes
+     to the background or away (a phone that drops the tab, a crash, the battery). やめる (either choice) and the game's end take it
+     away, so it is there only when a game was cut off: the card then offers 中断したところから ▶ (自動保存) before the player's save. */
+  const SVA = id => 'atlas-auto-' + id;
+  let svAT = 0, svAL = '';   // svAL: the last snap written (the HUD's updates come often: a position that did not change is not written again)
+  function svAutoNow(force) { clearTimeout(svAT); svAT = 0; const c = svCur; if (!c || c.ended || session !== c.sess) return; const snap = svSnap(); if (!snap || snap.ply === 0) return;
+    const j = JSON.stringify(snap); if (!force && j === svAL && GameSave.get(SVA(c.id))) return; svAL = j;
+    const had = !!GameSave.get(SVA(c.id)); GameSave.put(SVA(c.id), Object.assign({ v: 1, sid: c.sid, snap, clk: TB.clk(), auto: 1 }, c.opts)); if (!had) svMark(document); }
+  const svAutoSoon = () => { if (!svCur || svCur.ended || svAT) return; svAT = setTimeout(() => svAutoNow(), 400); };   // (at most one write in 0.4 s, after every turn and every change of the HUD)
+  function svAutoClear(id) { clearTimeout(svAT); svAT = 0; svAL = ''; if (window.GameSave && GameSave.get(SVA(id))) { GameSave.clear(SVA(id)); svMark(document); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') svAutoNow(true); });   // (the clocks as they are when the page goes away)
+  addEventListener('pagehide', () => svAutoNow(true));
   function svOther() { const o = svCur && GameSave.get(SVK(svCur.id)); return !!(o && o.sid !== svCur.sid); }   // (a save of another game is there: it would be replaced)
   function svSaveNow() {
     const snap = svSnap(); if (!snap) { toast(GameSave.tx('none', lang)); return; }
@@ -2511,18 +2524,21 @@
   // the card's 続きから: a pill over the card's top edge — the saved game (AI Lv. / 二人で対戦 · how far · when) and × to delete it
   function svCard(g, ad) {
     const old = $('bvSv'); if (old) old.remove();
-    if (!window.GameSave || !ad || typeof ad.start !== 'function' || ad.ext) return;
-    const d = GameSave.get(SVK(g.id)); if (!d || d.v !== 1 || !d.snap) return;
-    const lvT = n => { const x = ad.levelInfo ? lvInfo(ad, g.id, n, lang) : null, nm = lvNm(x, n, lang, ad.levels) || lvNm({ name: 'Lv.' + n }, n, lang, ad.levels); return 'AI Lv.' + n + ' ' + nm; };   // (a level with no name of its own: its tier 入門…最上級)
-    const own = ad.saveInfo && !d.full ? ad.saveInfo(d, lang) : null;   // (an adapter's own words for its save: 上海 · ペグ … have no AI level)
-    const info = [own != null ? own : d.mode === 'pvp' ? t('bv.m.pvp') : ad.levels ? lvT(d.level || 1) : '', d.snap.ply > 0 ? GameSave.tx('ply', lang, { n: d.snap.ply }) : '', GameSave.when(d.at, lang)].filter(Boolean).join(' · ');
+    if (!window.GameSave) return;
+    const ok = d => !!(d && d.v === 1 && d.snap && (d.full || (ad && typeof ad.start === 'function' && !ad.ext)));   // (a save of the game's own page — a card game with no 3D table too — needs no adapter)
+    const au = GameSave.get(SVA(g.id)), AU = ok(au), key = AU ? SVA(g.id) : SVK(g.id), d = AU ? au : GameSave.get(SVK(g.id));
+    if (!ok(d)) return;   // (a save of the game's own page — a card game with no 3D table too — needs no adapter)
+    const A = ad || {};
+    const lvT = n => { const x = A.levelInfo ? lvInfo(A, g.id, n, lang) : null, nm = lvNm(x, n, lang, A.levels) || lvNm({ name: 'Lv.' + n }, n, lang, A.levels); return 'AI Lv.' + n + (nm ? ' ' + nm : ''); };   // (a level with no name of its own: its tier 入門…最上級)
+    const own = A.saveInfo && !d.full ? A.saveInfo(d, lang) : null;   // (an adapter's own words for its save: 上海 · ペグ … have no AI level)
+    const info = [AU ? GameSave.tx('auto', lang) : '', own != null ? own : d.mode === 'pvp' ? t('bv.m.pvp') : A.levels || (d.full && d.level > 0) ? lvT(d.level || 1) : '', d.snap.ply > 0 ? GameSave.tx('ply', lang, { n: d.snap.ply }) : '', GameSave.when(d.at, lang)].filter(Boolean).join(' · ');
     const el = document.createElement('div'); el.className = 'bvsv'; el.id = 'bvSv';
-    el.innerHTML = `<button type="button" class="bvsv-go"><span class="bvsv-ic">${GameSave.icon}</span><span class="bvsv-t"><b>${esc(GameSave.tx('resume', lang))} ▶</b><small>${esc(info)}</small></span></button><button type="button" class="bvsv-x" aria-label="${esc(GameSave.tx('del', lang))}" title="${esc(GameSave.tx('del', lang))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    el.innerHTML = `<button type="button" class="bvsv-go"><span class="bvsv-ic">${GameSave.icon}</span><span class="bvsv-t"><b>${esc(GameSave.tx(AU ? 'autoGo' : 'resume', lang))} ▶</b><small>${esc(info)}</small></span></button><button type="button" class="bvsv-x" aria-label="${esc(GameSave.tx('del', lang))}" title="${esc(GameSave.tx('del', lang))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
     $('bvi').prepend(el);
-    el.querySelector('.bvsv-go').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} const x = GameSave.get(SVK(g.id)); if (!x || !x.snap) { el.remove(); return; }
+    el.querySelector('.bvsv-go').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} const x = GameSave.get(key); if (!x || !x.snap) { el.remove(); return; }
       if (x.full) { svFull(g, x); return; }
       resumeNext = Object.assign({ id: g.id }, x); startPlay('table'); };
-    el.querySelector('.bvsv-x').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} GameSave.confirmDel({ lang }).then(ok => { if (!ok) return; GameSave.clear(SVK(g.id)); el.remove(); svMark(document); }); };
+    el.querySelector('.bvsv-x').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} GameSave.confirmDel({ lang }).then(y => { if (!y) return; GameSave.clear(key); el.remove(); svMark(document); if (AU) svCard(g, ad); }); };   // (the autosave gone: the player's own save, if any, comes next)
   }
   // a save made on the game's full page (GameSave.page): its own keys go back as they were saved, and the page opens with no level —
   // it shows the game it finds there. The look the player has chosen since (sound, board design …) stays: only the game is the save's.
@@ -2536,8 +2552,8 @@
     }
     for (const k in x.parts || {}) { try { const d = JSON.parse(localStorage.getItem(k) || '{}') || {}; d[x.parts[k].p] = JSON.parse(x.parts[k].v); localStorage.setItem(k, JSON.stringify(d)); } catch (e) {} }
     try { sessionStorage.setItem('gsv-run:' + g.id, x.sid || ''); } catch (e) {}
-    if (window.AtlasLoading) AtlasLoading.show(lang);
-    setTimeout(() => { goFull('../' + g.href + '?skin=atlas'); }, 60);
+    if (window.AtlasLoading && (FULL_SKIN[g.id] || x.url)) AtlasLoading.show(lang);
+    setTimeout(() => { if (FULL_SKIN[g.id]) goFull('../' + g.href + '?skin=atlas'); else location.href = '../' + g.href + (x.url || ''); }, 60);   // (a game with no full 3D skin: its own page as it is · x.url: the page's own way back in — 麻雀 ?go=free&resume=1)
   }
   function svLeaveAsk(go) {   // やめる: a game with something to keep asks first
     const snap = svSnap(); if (!snap) { go(); return; }
@@ -2851,11 +2867,11 @@
       const hs = $('hud').querySelectorAll('.hs'); if (hs.length !== 2) return;
       hs.forEach((e, i) => { let m = e.querySelector('.hrt'); if (!m) { m = document.createElement('small'); m.className = 'hrt'; const b = e.querySelector(':scope > b'); b ? e.insertBefore(m, b) : e.appendChild(m); } m.textContent = 'R' + (i === hSide ? (rtR.done ? rtR.done.now : rtR.r) : rtR.or); });
     };
-    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, resume: RS ? RS.snap : null, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); },   // (the bar's buttons follow every state change at once)
-      onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
+    const CTX = { el: $('gl'), Table3D, lang, t, level, side, size, variant, mode: pmode, online: olM, resume: RS ? RS.snap : null, bar: true, hud: h => { $('hud').innerHTML = h; hudRt(); hudFit(); if (tbOn && session === sess) TB.sync(); if (svCur && svCur.sess === sess) svAutoSoon(); },   // (the bar's buttons follow every state change at once)
+      onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); if (svCur && svCur.sess === sess) svAutoSoon(); },
       onEnd: res => {
         if (session === sess) TB.end();
-        if (svCur && svCur.sess === sess && !svCur.ended) { svCur.ended = true; const o = GameSave.get(SVK(g.id)); if (o && o.sid === svCur.sid) { GameSave.clear(SVK(g.id)); svMark(document); } }   // (the saved game came to its end: its save goes)
+        if (svCur && svCur.sess === sess && !svCur.ended) { svCur.ended = true; svAutoClear(g.id); const o = GameSave.get(SVK(g.id)); if (o && o.sid === svCur.sid) { GameSave.clear(SVK(g.id)); svMark(document); } }   // (the saved game came to its end: its save goes)
         const rtX = rtR && rtCur && rtCur.R === rtR ? rtSettleG(g.id, rtR, res.draw ? .5 : res.win ? 1 : 0, String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 40)) : null;
         if (res.online) { A_.recordPlay(W, g.id, Object.assign({}, res, { solo: true }));   /* (a win over a person is not a win over the AI: kept with the solo wins — shared/atlas.js recordPlay) */ recPush(g.id, { mode: 'online', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: res.side ? 1 : 0, opp: res.opp || '?', key: 'ol', why: String(res.why || res.score || '').slice(0, 60), via: '3d' }); }   // (online, atlas/online3d.js)
         else if (!res.pvp) { A_.recordPlay(W, g.id, res); recPush(g.id, { mode: pmode === 'rated' ? 'rated' : 'ai', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: side % 2 === 0 ? 1 : 0, opp: res.solo ? res.opp : 'AI Lv.' + (res.level || level) + (variant && ad.variants ? ' · ' + ad.variants.name(variant, lang) : ''), key: res.solo ? res.key : (pmode === 'rated' ? 'rt:' : 'ai:') + (res.level || level) + (variant ? ':' + variant : ''), ...(ad.variants ? { v: variant || 'hon', vn: ad.variants.name(variant, lang) } : {}), why: res.solo ? res.why : String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 60), via: '3d' }); }
@@ -2924,7 +2940,7 @@
     TB.end();
     setTimeout(() => f({ _olb: true, online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: b.score || '', why: k ? Online3D.tr(lang, k) : '', rt, rated: m.rated, opp: m.names[1 - m.me], side: m.me }), olbBoard ? 300 : 600);
   }
-  function stopSession(keepOl) { svCur = null; if (olbCur && !keepOl) { const m = olbCur; olbCur = null; olbEnd = null; m.stop(); } if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
+  function stopSession(keepOl) { if (svCur) svAutoClear(svCur.id); svCur = null; if (olbCur && !keepOl) { const m = olbCur; olbCur = null; olbEnd = null; m.stop(); } if (rtCur && !rtCur.R.done) { const c = rtCur; rtCur = null; rtSettleG(c.gid, c.R, 0, 'abandon'); } rtCur = null; if (npcT) { npcT.kill(); npcT = null; } TB.off(); if (session) { session.stop(); session = null; } LAND.game(''); $('hud').innerHTML = ''; $('bv').classList.remove('rules'); }
 
   /* ---------- table play: time controls, clocks and the action bar (待った · 投了 · ヒント), one implementation for every game ----------
      Adapter session API (atlas/games/*.js): undo() canUndo() · hint() → Promise canHint() · resign() canResign() · timeout(side).
