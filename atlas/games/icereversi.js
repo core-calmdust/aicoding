@@ -205,9 +205,15 @@
     // パターン2: the PV's flip — its FM bell in B♭ minor pentatonic, climbing ring by ring (a pushed disc's flips a fifth higher);
     // (2026-12-10 ユーザー「もっと鐘の音っぽく残響感があって良い」→ a cast bell's partials 「鐘の音っぽくなくなった」→ back to the PV's
     // bell, only with a longer ring (tau .55 → 1.0 s) and sent deeper into the hall)
+    // (2026-12-10 ユーザー「同じ鐘の音が続くので、…音階に沿った別の音が流れるように」): each flip of a run takes the next note up the
+    // scale (「連続のときは音階は上がった方がいい」) — the run starts on a note drawn from the scale's lower half and walks up; a pause of .6 s starts a new run; past the top it steps back
+    // down and climbs again (so a long cascade keeps ringing new notes)
+    let run = { at: -1, k: 0, n: 0 };
     function flip2(d, w) {
       const c = ac(); if (!c) return; const t = c.currentTime + .005;
-      fmBell(c, t, bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), .06, 1.0, (Math.random() - .5) * .5, 1.1);
+      if (t - run.at > .6) { let k0; do k0 = 1 + Math.floor(Math.random() * 6); while (k0 === run.k0); run = { at: t, k: k0, k0, n: 0 }; } else run.n++;   // (a new run: any note of the scale, not the last run's — 「同じようなパターンを続けなくても良い」)
+      run.at = t; const top = 13, span = top - run.k, i = run.n % (2 * span || 1), k = run.k + (i <= span ? i : 2 * span - i);
+      fmBell(c, t, bNote(k) * (w ? 1.5 : 1), .06, 1.0, (Math.random() - .5) * .5, 1.1);
       burst(3000, .9, .02, .03, 'highpass');
     }
     return {
@@ -254,10 +260,10 @@
       // made — the hall's air (a soft swell of low noise) and a shower of small FM bells, high in B♭ minor pentatonic, scattered over
       // 1.8 s, in the icy hall
       // (2026-12-10 ユーザー「最初になる音：もっと長くて良い。あのBGMも同時に鳴らしてフェードする方がPVぽくなる」): the PV's opening
-      // itself — its music from 1:16.5 under the shower of bells, 13.6 s: at 9.6 s it joins the song's close into the hush before its last rise
-      // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」: 2:14.2 → 2:18.1, 104 beats on) — baked to icereversi/snd/start.mp3 (loaded
+      // itself — the song's last phrase before its hush (2:00.95 → 2:18.1, 17 s, no splice — 「切れ目がわかりやすすぎ」) under the shower of bells
+      // (2026-12-10 ユーザー「曲はPVの〜わからないの切れ目のあたりが終わりになる感じで、10数秒くらいに」) — baked to icereversi/snd/start.mp3 (loaded
       // when the game opens: preload()); until it is in, the bells alone (synth below)
-      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=2', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
+      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=3', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
       start() {
         const c = ac(); if (!c) return;
         if (startBuf && startBuf !== 'loading') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = startBuf; g.gain.value = .5; s.connect(g); g.connect(c.destination); s.start(c.currentTime + .02); startSrc = s; return; }
