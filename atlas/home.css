@@ -569,7 +569,7 @@ html.bv-on main.wrap{visibility:hidden}
 .bvi .bvsv-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 @keyframes bvsvIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 .bv.playing .bvi .bvsv{display:none}
-@media (max-width:560px){.bvi .bvsv{position:relative;inset:auto;margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}.bvi .bvsv-go{flex:1;padding-block:6px}.bvi .bvsv-t small{max-width:none}}   /* (phones: the card scrolls — the pill is its first row, not over its edge)
+@media (max-width:560px){.bvi .bvsv{position:relative;inset:auto;margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}.bvi .bvsv-go{flex:1;padding-block:6px}.bvi .bvsv-t small{max-width:none}}   /* (phones: the card scrolls — the pill is its first row, not over its edge) */
 .tbar button[data-a=view]{background:#e9f3ee;color:#1f5a44;box-shadow:0 3px 0 #bcd9cb}.tbar button[data-a=view].on{background:#2f7d5f;color:#fff;box-shadow:0 3px 0 #1f5a44}
 .tbar button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.1)}
 .tbar button:disabled{opacity:.38;cursor:default}
