@@ -716,12 +716,12 @@
       const foamT = texOf('foam', 256, 256, (x, w) => { let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // churned foam: clots, thinner towards its edge
           for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * w * .45, rr = w * (.012 + .045 * r() * (1 - d / w * 1.6)); x.globalAlpha = .18 + .4 * r() * (1 - d / (w * .5)); x.fillStyle = '#f4fbff'; x.beginPath(); x.arc(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, Math.max(1, rr), 0, 7); x.fill(); } });
       const mk = (geo, col, op, map) => { const m = MAT.splash.clone(); m.color.setHex(col); m.opacity = op; if (map) { m.map = map; m.depthWrite = false; } own.add(m); const o = new TH.Mesh(geo, m); o.renderOrder = 5; board.add(o); parts.push(o); return o; };
-      const foam = mk(GEO.dot, 0xffffff, .9, foamT); foam.position.set(a, WY + .004, b);
+      const foam = mk(GEO.dot, 0xffffff, .9, foamT); foam.position.set(a, WY + .004, b); foam.scale.setScalar(R0 * 1.1);
       const rings = [0, .17, .38].map(d => { const r = mk(GEO.dot, 0xffffff, 0, ripT); r.position.set(a, WY + .008, b); r.userData.d = d; return r; });
       const n = big ? 22 : 16, drops = [];
       for (let i = 0; i < n; i++) {   // the crown: thrown out and up, the bigger ones slower
         const an = (i + Math.random() * .6) / n * Math.PI * 2, sz = .016 + Math.random() * .03, sp = (.45 + Math.random() * 1.1) * (1.2 - sz * 10);
-        const d = mk(GEO.drop, 0xf2fbff, .92); d.position.set(a + Math.cos(an) * R0 * .8, WY + .02, b + Math.sin(an) * R0 * .8);
+        const d = mk(GEO.drop, 0xf2fbff, .92); d.position.set(a + Math.cos(an) * R0 * .8, WY + .02, b + Math.sin(an) * R0 * .8); d.scale.setScalar(sz);   // (from the first frame: a new mesh is scale 1, a big blob, until its first step)
         d.userData = { vx: Math.cos(an) * sp, vz: Math.sin(an) * sp, vy: 1.3 + Math.random() * 1.3, s: sz, wet: false, t: Math.random() * .04 }; drops.push(d);
       }
       const jet = mk(GEO.drop, 0xe6f5ff, .9); jet.position.set(a, WY, b); jet.scale.set(.001, .001, .001);
