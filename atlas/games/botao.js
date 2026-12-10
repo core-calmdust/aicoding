@@ -57,7 +57,8 @@
     const T3 = ctx.Table3D, TH = window.THREE, t = ctx.t, E = window.BotaoEngine, D = E.DIM, SND = AC().SND;
     const lang = ctx.lang, L = TXT[lang] || TXT.en;
     const tx = (k, o) => { let s = L[k] != null ? L[k] : (TXT.en[k] != null ? TXT.en[k] : k); if (o) for (const q in o) s = s.split('{' + q + '}').join(o[q]); return s; };
-    const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(20, +ctx.level || 6)), size = SIZES.includes(+ctx.size) ? +ctx.size : 50;
+    const pvp = ctx.mode === 'pvp', level = Math.max(1, Math.min(20, +ctx.level || 6)), size0 = SIZES.includes(+ctx.size) ? +ctx.size : 50;
+    let size = size0;   // (let: the picker's オプション tab may change the rule and its length before the kick-off)
     const youFirst = (+ctx.side || 1) === 1;
     // online (2026-11-17, atlas/online3d.js, as carrom): M = the game, me = this device's side (0 = the record's b, who kicks off).
     // The mover's client is authoritative: every action is one token — a flick (x = the button 0–19; 20 + button + the taker's
@@ -1057,7 +1058,12 @@
       later(next, 900);
     };
     camFit(false); neonTick();
-    const pick = () => { if (stopped) return; AC().BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'botao') : k, thumb: k => T3.boardThumb ? T3.boardThumb('botao', k) : '', pick: k => new URL('img/pick/botao-' + k + '.webp?v=4', location.href).href, color: THEME, onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
+    // the picker's オプション tab: the rule and its length, as on the card (2026-12-11 ユーザー「マップを選べる3Dおはじき系ゲームで同様の仕様を」 —
+    // as フリックリンクス's items and holes). A new rule brings its own lengths (its default picked). レート戦: no rows; the card follows (ctx.setSize)
+    const lenCh = v => rule.sizes(v).map(z => ({ v: z, name: sizeName(z, lang) }));
+    const ruleOpts = () => ctx.mode === 'rated' || !ctx.setSize ? [] : [{ id: 'rule', name: rule.label(lang), choices: rule.list.map(v => ({ v, name: rule.name(v, lang), d: tl(lang, 's_' + v) })), val: rule.of(size) || 'moves' }, { id: 'len', name: sizeLabel(lang), choices: lenCh(rule.of(size) || 'moves'), val: size }];
+    let pkr = null;
+    const pick = () => { if (stopped) return; pkr = AC().BoardPick({ lang, list: BDL, cur: look, feel: CFEEL, name: k => T3.boardName ? T3.boardName(k, lang, 'botao') : k, thumb: k => T3.boardThumb ? T3.boardThumb('botao', k) : '', pick: k => new URL('img/pick/botao-' + k + '.webp?v=4', location.href).href, color: THEME, opts: ruleOpts(), onOpt: (id, v) => { if (id === 'rule') { size = rule.size0(v); if (pkr) pkr.opt('len', { choices: lenCh(v), val: size }); } else if (id === 'len') size = +v; else return; if (ctx.setSize) ctx.setSize(size, rule.of(size)); hud(); }, onPick: setLook, onStart: v => { setLook(v); goNow(); }, onBack: () => { const q = document.getElementById('bvQuit'); if (q) q.click(); } }); };
     // online: straight in (no how-to card, no table picker — the clock is running). A resumed game starts from the record.
     function goOnline() {
       const ph = loadPay();
