@@ -208,8 +208,8 @@
     fanorona: { list: ['acacia', 'stone', 'compo', 'lamba', 'palis', 'labra'], get: () => { const v = ls.get('atlas-fanorona-board3'); return BOARDS.fanorona.list.includes(v) ? v : 'acacia'; }, set: k => ls.set('atlas-fanorona-board3', k) },
     tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'amber'], get: () => { const v = ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
-    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, a modern-art rhythm disc (shagreen until 2026-12-11); 'atlas-alquerque-board3'
-    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen') v = 'rhythm'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
+    // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, an ultramarine monochrome in gold leaf (shagreen, then a rhythm disc, until 2026-12-11); 'atlas-alquerque-board3'
+    alquerque: { list: ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra'], get: () => { let v = ls.get('atlas-alquerque-board3'); if (v === 'shagreen' || v === 'rhythm') v = 'ultra'; return BOARDS.alquerque.list.includes(v) ? v : 'damascus'; }, set: k => ls.set('atlas-alquerque-board3', k) },
     agon: { list: ['victorian', 'folk', 'pietra', 'slate', 'boulle', 'guilloche'],
       get: () => { let v = ls.get('atlas-agon-look3') || ls.get('atlas-agon-look'); if (v === 'malachite') v = 'boulle'; if (v === 'tunbridge') v = 'slate'; return BOARDS.agon.list.includes(v) ? v : 'victorian'; },
       set: k => { ls.set('atlas-agon-look', k); ls.set('atlas-agon-look3', k); } },
@@ -514,7 +514,7 @@
     alhambra: { ja: 'アルハンブラのタイル', en: 'Alhambra tiles', zh: '阿尔罕布拉瓷砖', 'zh-TW': '阿爾罕布拉磁磚', ko: '알함브라 타일', es: 'Alicatado de la Alhambra', fr: 'Zelliges de l’Alhambra', pt: 'Azulejos da Alhambra', de: 'Alhambra-Fliesen', ru: 'Плитка Альгамбры', tr: 'Elhamra çinileri', id: 'Ubin Alhambra', hi: 'अलहम्ब्रा की टाइलें', ar: 'زليج الحمراء' },
     triangles: { ja: '風車のコンポジション', en: 'Pinwheel composition', zh: '风车构成', 'zh-TW': '風車構成', ko: '바람개비 컴포지션', es: 'Composición en molinete', fr: 'Composition en moulinet', pt: 'Composição em cata-vento', de: 'Windrad-Komposition', ru: 'Композиция-вертушка', tr: 'Fırıldak kompozisyonu', id: 'Komposisi kincir', hi: 'फिरकी की रचना', ar: 'تكوين الدوّامة' },
     astrolabe: { ja: 'アストロラーベ', en: 'Astrolabe', zh: '星盘', 'zh-TW': '星盤', ko: '아스트롤라베', es: 'Astrolabio', fr: 'Astrolabe', pt: 'Astrolábio', de: 'Astrolabium', ru: 'Астролябия', tr: 'Usturlap', id: 'Astrolab', hi: 'एस्ट्रोलेब', ar: 'الأسطرلاب' },
-    rhythm: { ja: 'リズムの円', en: 'Rhythm in circles', zh: '圆的节奏', 'zh-TW': '圓的節奏', ko: '원의 리듬', es: 'Ritmo de círculos', fr: 'Rythme de cercles', pt: 'Ritmo de círculos', de: 'Rhythmus der Kreise', ru: 'Ритм кругов', tr: 'Dairelerin ritmi', id: 'Irama lingkaran', hi: 'वृत्तों की लय', ar: 'إيقاع الدوائر' } },
+    ultra: { ja: '群青と金箔', en: 'Ultramarine & gold leaf', zh: '群青与金箔', 'zh-TW': '群青與金箔', ko: '군청과 금박', es: 'Ultramar y pan de oro', fr: 'Outremer et feuille d’or', pt: 'Ultramarino e folha de ouro', de: 'Ultramarin und Blattgold', ru: 'Ультрамарин и сусальное золото', tr: 'Lacivert ve varak altın', id: 'Ultramarin dan daun emas', hi: 'अल्ट्रामरीन और सोने का वर्क', ar: 'اللازورد وورق الذهب' } },
   tafl: {   // (atlas/models/tafl.js, 2026-12-10: the first oak board keeps its full game's name)
     oak: { ja: 'ヴァイキング', en: 'Viking', zh: '维京', 'zh-TW': '維京', ko: '바이킹', es: 'Vikingo', fr: 'Viking', pt: 'Viking', de: 'Wikinger', ru: 'Викинги', tr: 'Viking', id: 'Viking', hi: 'वाइकिंग', ar: 'فايكنغ' },
     royal: { ja: 'マカッサル黒檀と金', en: 'Macassar ebony & gold', zh: '望加锡乌木与金', 'zh-TW': '望加錫烏木與金', ko: '마카사르 흑단과 금', es: 'Ébano de Macasar y oro', fr: 'Ébène de Macassar et or', pt: 'Ébano de Macassar e ouro', de: 'Makassar-Ebenholz & Gold', ru: 'Макассарский эбен и золото', tr: 'Makassar abanozu ve altın', id: 'Eboni Makassar & emas', hi: 'मकस्सर आबनूस और सोना', ar: 'أبنوس مكاسر وذهب' },
@@ -887,7 +887,7 @@
     } };
   // alquerque (atlas/models/alquerque.js SETS, 2026-12-11): 'atlas-alquerque-pc3'; never picked → the set the board came with
   PIECES.alquerque = { list: ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'],
-    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', rhythm: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
+    get: () => { const v = ls.get('atlas-alquerque-pc3'); if (PIECES.alquerque.list.includes(v)) return v; return { cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', ultra: 'deco' }[BOARDS.alquerque.get()] || 'brass'; },
     set: k => ls.set('atlas-alquerque-pc3', k),
     thumb: k => new URL('img/pc3-alquerque-' + k + '.webp?v=1', ME).href,
     names: {
