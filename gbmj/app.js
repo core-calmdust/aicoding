@@ -677,31 +677,71 @@ addEventListener('resize', () => requestAnimationFrame(() => { layoutHud(); if (
 if (window.ResizeObserver) new ResizeObserver(() => { const r = $('#rbox'); if (r.offsetHeight) $('#game').style.setProperty('--rbh', r.offsetHeight + 'px'); }).observe($('#rbox'));
 
 // ---------------------------------------------------------------- 和了・流局の結果
+// （2026-12-10 ユーザー「スコア表示などをリッチでスマートに」）：漆の帯の見出し（顔・席の風・和了の仕方）→ 臙脂の羅紗の上に和了形（和了牌は浮かせて金の縁）
+// → 番の一覧（点の札は高さで色分け、順に入る）と合計のメダル（数え上げ、番と花の内訳、大きい手ほど光る）→ 4人の点の移動（顔・前→後、和了者と放銃者に印）。
+// スマホ（横向きの配置）は左に和了形と番、右にメダルと点の移動の2列で、スクロールなしに収める（fitRes）。
+// チュートリアル・レッスンが光の枠で指す .fans・.rhand・.pays と、ボタンの .btns はそのまま
+const FAN_TIER = p => p >= 64 ? 't4' : p >= 24 ? 't3' : p >= 8 ? 't2' : p >= 4 ? 't1' : 't0';
 function fanTable(fr) {
-  const rows = fr.fans.filter(f => f.id !== 81).map(f => `<tr><td class="fn">${esc(fanName(f.id))}${L() !== 'zh' && L() !== 'zh-TW' && L() !== 'ja' ? `<small>${esc(fanZh(f.id))}</small>` : ''}</td><td class="fx">${f.n > 1 ? '×' + f.n : ''}</td><td class="fp">${f.p * f.n}</td></tr>`).join('');
-  const fl = fr.flowers ? `<tr class="flw"><td class="fn">${esc(fanName(81))}</td><td class="fx">×${fr.flowers}</td><td class="fp">${fr.flowers}</td></tr>` : '';
-  return `<table class="fans"><tbody>${rows}${fl}</tbody><tfoot><tr><td>${esc(t('total'))}</td><td></td><td class="fp">${fr.total}</td></tr></tfoot></table>`;
+  const sub = L() !== 'zh' && L() !== 'zh-TW' && L() !== 'ja';
+  const rows = fr.fans.filter(f => f.id !== 81).map(f => [fanName(f.id), sub ? fanZh(f.id) : '', f.n, f.p * f.n, FAN_TIER(f.p)]);
+  if (fr.flowers) rows.push([fanName(81), sub ? fanZh(81) : '', fr.flowers, fr.flowers, 'tf']);
+  return `<div class="fans${rows.length > 6 ? ' many' : ''}" style="--n:${rows.length}">${rows.map(([nm, zh, n, pt, tr], i) =>
+    `<div class="gr-fan ${tr}" style="--i:${i}"><b class="fp">${pt}</b><span class="fn">${esc(nm)}${zh ? `<small>${esc(zh)}</small>` : ''}</span>${n > 1 ? `<i class="fx">×${n}</i>` : ''}</div>`).join('')}</div>`;
 }
-function handRowHtml(r, p, winId) {
+function handRowHtml(r, p, winId, how) {
   const P = r.P[p];
   const hand = P.hand.filter(id => id !== winId).sort((a, b) => a - b);
   const melds = P.melds.map(m => `<span class="ml">${m.ids.map(id => m.k === 'ankan' ? backImg() : tileImg(id)).join('')}</span>`).join('');
-  return `<div class="rhand">${hand.map(id => tileImg(id)).join('')}<span class="gap"></span>${tileImg(winId, 'win')}${melds}${P.flowers.length ? `<span class="ml fl">${P.flowers.map(id => tileImg(id)).join('')}</span>` : ''}</div>`;
+  return `<div class="rhand"><span class="gr-hs">${hand.map(id => tileImg(id)).join('')}</span><span class="gr-wn"><em>${esc(how === 'tsumo' ? t('tsumo') : t('ron'))}</em>${tileImg(winId, 'win')}</span>${melds}${P.flowers.length ? `<span class="ml fl">${P.flowers.map(id => tileImg(id)).join('')}</span>` : ''}</div>`;
+}
+// 名札の小さな顔（席の風つき、親は珊瑚色）
+function resFace(r, s) { const w = r.seatWind(s), c = UI.chars && UI.chars[s]; return `<span class="gr-f${w === 0 ? ' dealer' : ''}" style="--c:${SEAT_C[s]}"><img src="${c ? c.img : ''}" alt="" draggable="false"><em>${esc(t('windS' + w))}</em></span>`; }
+function payChips(r, x) {
+  return `<div class="pays">${[0, 1, 2, 3].map(s => { const d = x.pay[s], aft = M.scores[s], bef = aft - d;
+    const tag = x.type === 'win' && s === x.p ? `<i class="gr-tg win">${esc(x.how === 'tsumo' ? t('tsumo') : t('ron'))}</i>` : x.type === 'win' && x.how !== 'tsumo' && s === x.from ? `<i class="gr-tg din">${esc(t('dealIn'))}</i>` : '';
+    return `<div class="pay${d > 0 ? ' up' : d < 0 ? ' dn' : ''}${s === ME ? ' mine' : ''}${x.type === 'win' && s === x.p ? ' wnr' : ''}" style="--i:${s}">${resFace(r, s)}<span class="gr-pn">${esc(name(s))}</span>${tag}<b>${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</b><small><s>${bef}</s><span>${aft}</span></small></div>`; }).join('')}</div>`;
+}
+// スマホ・低い画面：スクロールが出るなら段を詰める（fit1→fit2→fit3）。チュートリアルで左に寄せた細い箱はスクロールのまま
+function fitRes(box) {
+  const res = box.querySelector('.res'); if (!res) return;
+  res.classList.remove('fit1', 'fit2', 'fit3');
+  const fitHand = () => { const h = res.querySelector('.rhand'); if (!h) return; h.style.removeProperty('--th'); const th0 = parseFloat(getComputedStyle(h).getPropertyValue('--th')) || 52;
+    let th = th0; for (let k = 0; k < 24 && h.scrollWidth > h.clientWidth + 1; k++) { th -= 2; h.style.setProperty('--th', th + 'px'); } };
+  fitHand();
+  if ($('#modal').classList.contains('tu-side')) return;
+  for (const c of ['fit1', 'fit2', 'fit3']) { if (box.scrollHeight <= box.clientHeight + 1) break; res.classList.add(c); fitHand(); }
 }
 function showResult(r) {
   if (!UI.tut) SND.score();
   return new Promise(res => {
     const x = r.result;
-    const pay = `<div class="pays">${[0, 1, 2, 3].map(s => `<div class="pay${x.pay[s] > 0 ? ' up' : x.pay[s] < 0 ? ' dn' : ''}"><span>${esc(name(s))}</span><b>${x.pay[s] > 0 ? '+' : ''}${x.pay[s]}</b><small>${M.scores[s]}</small></div>`).join('')}</div>`;
     let h;
     if (x.type === 'win') {
       const how = x.how === 'tsumo' ? t('byTsumo') : x.how === 'rob' ? t('byRob', { from: name(x.from) }) : t('byRon', { from: name(x.from) });
-      h = `<div class="res"><h3>${esc(t('winTitle', { who: name(x.p) }))}</h3><p class="how">${esc(how)}</p>${handRowHtml(r, x.p, x.winId)}${fanTable(x.fan)}<p class="dim">${esc(x.how === 'tsumo' ? t('payTsumo', { n: x.fan.total }) : t('payRon', { n: x.fan.total }))}</p>${pay}`;
-    } else h = `<div class="res"><h3>${esc(t('exhaust'))}</h3><p class="how">${esc(t('exhaustNote'))}</p>${pay}`;
+      const tot = x.fan.total, fl = x.fan.flowers || 0, lv = tot >= 88 ? 4 : tot >= 48 ? 3 : tot >= 24 ? 2 : tot >= 12 ? 1 : 0;
+      const nRow = x.fan.fans.filter(f => f.id !== 81).length + (fl ? 1 : 0);
+      const spark = lv >= 2 ? `<span class="gr-spk">${Array.from({ length: lv * 5 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${(56 + (i * 37) % 14)};--d:${((i * .23) % 1.6).toFixed(2)}s"></i>`).join('')}</span>` : '';
+      h = `<div class="res win lv${lv}${x.p === ME ? ' mine' : ''}" style="--rows:${nRow}">
+        <div class="gr-h">${resFace(r, x.p)}<div class="gr-t"><h3>${esc(t('winTitle', { who: name(x.p) }))}</h3><p class="how">${esc(how)}</p></div></div>
+        ${handRowHtml(r, x.p, x.winId, x.how)}
+        <div class="gr-b">${fanTable(x.fan)}
+          <div class="gr-medal"><div class="gr-md">${spark}<small>${esc(t('total'))}</small><b data-to="${tot}">${tot}</b><span>${esc(t('ptsUnit').trim())}</span></div>
+            <p class="gr-brk"><span>${esc(t('fanSum', { n: tot - fl }))}</span>${fl ? `<span>${esc(t('flowersN', { n: fl }))}</span>` : ''}</p></div></div>
+        <div class="gr-p">${payChips(r, x)}<p class="dim">${esc(x.how === 'tsumo' ? t('payTsumo', { n: tot }) : t('payRon', { n: tot }))}</p></div>`;
+    } else h = `<div class="res draw"><div class="gr-h"><div class="gr-t"><h3>${esc(t('exhaust'))}</h3><p class="how">${esc(t('exhaustNote'))}</p></div></div><div class="gr-p">${payChips(r, x)}</div>`;
     h += UI.tut ? `<div class="btns"><button class="btn pri gold" data-ok>${esc(t('next'))}</button></div></div>` : `<div class="btns"><button class="btn pri gold" data-ok>${esc(M.over ? t('seeFinal') : t('nextHand'))}</button></div></div>`;
-    modal(h, 'resm', box => { box.querySelector('[data-ok]').onclick = () => { if (UI.tut) { UI.tut.next(); return; } closeModal(); res(); }; if (AUTO && !/[?&]hold/.test(location.search)) setTimeout(() => { if (!$('#modal').hidden) { closeModal(); res(); } }, 400); });
+    modal(h, 'resm', box => {
+      box.querySelector('[data-ok]').onclick = () => { if (UI.tut) { UI.tut.next(); return; } closeModal(); res(); };
+      fitRes(box); requestAnimationFrame(() => fitRes(box));
+      // 合計の数え上げ（番が並び終わるころに 0 → 合計）
+      const b = box.querySelector('.gr-medal b[data-to]');
+      if (b && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const to = +b.dataset.to, t0 = performance.now() + 260 + Math.min(10, +getComputedStyle(box.querySelector('.res')).getPropertyValue('--rows') || 0) * 70, dur = 520;
+        b.textContent = '0'; const step = now => { if (!b.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / dur)); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else b.parentNode.classList.add('done'); }; requestAnimationFrame(step); }
+      if (AUTO && !/[?&]hold/.test(location.search)) setTimeout(() => { if (!$('#modal').hidden) { closeModal(); res(); } }, 400); });
   });
 }
+addEventListener('resize', () => { const m = $('#modal'); if (m && !m.hidden && m.classList.contains('resm')) requestAnimationFrame(() => fitRes(m.firstChild)); });
 function showFinal() {
   SND.ok();
   return new Promise(res => {
@@ -721,7 +761,8 @@ function showFinal() {
     try { GameRecord.add({ mode: UI.rated ? 'rated' : 'ai', res: resCode, side: 0, opp: 'AI Lv.' + UI.lv, key: 'ai:' + UI.lv, n: M.hands, why: t('rankN', { n: myRank }) }); } catch (e) {}
     let gift = '';   // (the boss's Atlamo for a 1st place — riichi/ と同じ)
     { const c = UI.chars && UI.chars[2], B = c && c.boss; if (B && !AUTO && myRank === 1 && B.tier >= 0 && atlasGift(`av-boss-gbmj-${B.i + 1}-${B.tier}`)) gift = `<p class="gb-gift"><img src="${BOSS_IMG}boss-gbmj-${B.i + 1}-${B.tier}.webp" alt=""><b>${esc(t('bossGift', { name: B.name[L()] || B.name.en, r: ['N', 'R', 'SR'][B.tier] }))}</b></p>`; }
-    const h = `<div class="res"><h3>${esc(t('finalTitle'))}</h3><div class="final">${order.map(s => `<div class="fr${s === ME ? ' me' : ''}"><b class="rk">${ranks[s]}</b><span>${esc(name(s))}</span><em>${M.scores[s]}</em><small>${esc(t('tableP', { n: tp[s] }))}</small></div>`).join('')}</div>${rateHtml ? `<p class="rate">${rateHtml}</p>` : ''}${gift}
+    const hi = Math.max(...M.scores), lo = Math.min(...M.scores);
+    const h = `<div class="res fin"><div class="gr-h"><div class="gr-t"><h3>${esc(t('finalTitle'))}</h3><p class="how">${esc(name(ME))} ・ ${esc(t('rankN', { n: myRank }))}</p></div></div><div class="final">${order.map((s, i) => `<div class="gr-fr r${ranks[s]}${s === ME ? ' mine' : ''}" style="--i:${i}"><b class="gr-rk">${ranks[s]}</b><span class="gr-f" style="--c:${SEAT_C[s]}"><img src="${UI.chars && UI.chars[s] ? UI.chars[s].img : ''}" alt="" draggable="false"></span><span class="gr-nm">${esc(name(s))}</span><span class="gr-bar"><i style="width:${hi > lo ? 6 + (M.scores[s] - lo) / (hi - lo) * 94 : 100}%"></i></span><em>${M.scores[s]}</em><small>${esc(t('tableP', { n: tp[s] }))}</small></div>`).join('')}</div>${rateHtml ? `<p class="rate">${rateHtml}</p>` : ''}${gift}
       <div class="btns"><button class="btn" data-home>${esc(t('toHome'))}</button><button class="btn pri gold" data-again>${esc(t('again'))}</button></div></div>`;
     modal(h, 'resm', box => {
       box.querySelector('[data-home]').onclick = () => { closeModal(); exitGame(); res(); };

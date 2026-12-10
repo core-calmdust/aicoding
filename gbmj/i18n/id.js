@@ -21,7 +21,7 @@ S: {
   roundName: '{w} {n}', wind0: 'Timur', wind1: 'Selatan', wind2: 'Barat', wind3: 'Utara', handNo: 'Ronde {n} / {of}', windS0: 'T', windS1: 'S', windS2: 'B', windS3: 'U',
   flowersN: 'Bunga {n}', dead: 'Tak bisa menang', ptsN: '{n} poin', lowShort: 'Di bawah 8 ({n})', ankan: 'Kong tertutup', kakan: 'Jadikan kong', pass: 'Lewat',
   coach: 'Pelatih', tenpai: 'Siap: tunggu dan poin (dari buangan)', lowWaitWarn: 'Tunggu berwarna merah tidak mencapai 8 poin (tidak bisa menang dengannya).', shantenN: '{n} lagi menuju siap', recDiscard: 'Saran buangan', targets: 'Fan terdekat', ptsUnit: ' poin', ready: 'Siap', awayN: 'kurang {n}',
-  total: 'Total', byTsumo: 'Ambil sendiri', byRob: 'Merebut kong {from}', byRon: 'Dari buangan {from}', winTitle: '{who} menang', payTsumo: 'Tiga pemain lain masing-masing membayar {n} + 8.', payRon: 'Pembuang membayar {n} + 8; dua pemain lain masing-masing 8.',
+  total: 'Total', byTsumo: 'Ambil sendiri', byRob: 'Merebut kong {from}', fanSum: 'Fan {n}', dealIn: 'Membuang', byRon: 'Dari buangan {from}', winTitle: '{who} menang', payTsumo: 'Tiga pemain lain masing-masing membayar {n} + 8.', payRon: 'Pembuang membayar {n} + 8; dua pemain lain masing-masing 8.',
   exhaustNote: 'Dinding habis. Tidak ada perpindahan poin.', seeFinal: 'Hasil akhir', nextHand: 'Ronde berikutnya', rankN: 'Ke-{n}', finalTitle: 'Hasil akhir', tableP: 'Poin meja {n}', toHome: 'Beranda', again: 'Main lagi',
   dexNote: 'Dari tertinggi. Setiap contoh tangan dihitung oleh permainan untuk memastikan ada fan tersebut dan mencapai 8 poin.',
   next: 'Lanjut', tu_play: 'Mainkan permainan',

@@ -21,7 +21,7 @@ S: {
   roundName: '{w}{n}局', wind0: '東', wind1: '南', wind2: '西', wind3: '北', handNo: '{n} / {of}局', windS0: '東', windS1: '南', windS2: '西', windS3: '北',
   flowersN: '花 {n}', dead: '不能和', ptsN: '{n}番', lowShort: '不足8番（{n}）', ankan: '暗槓', kakan: '加槓', pass: '過',
   coach: '教練', tenpai: '聽牌：所聽的牌和番數（點和）', lowWaitWarn: '紅色的聽張不夠8番（不能和）。', shantenN: '還差{n}張聽牌', recDiscard: '建議打出', targets: '接近的番種', ptsUnit: '番', ready: '聽牌', awayN: '差{n}',
-  total: '合計', byTsumo: '自摸和', byRob: '搶{from}的槓', byRon: '和{from}打出的牌', winTitle: '{who}和牌', payTsumo: '其他三家各付 {n}＋8。', payRon: '放炮者付 {n}＋8，另外兩家各付 8。',
+  total: '合計', byTsumo: '自摸和', byRob: '搶{from}的槓', fanSum: '番種 {n}', dealIn: '放槍', byRon: '和{from}打出的牌', winTitle: '{who}和牌', payTsumo: '其他三家各付 {n}＋8。', payRon: '放炮者付 {n}＋8，另外兩家各付 8。',
   exhaustNote: '牌牆摸完了。沒有分數變動。', seeFinal: '檢視最終結果', nextHand: '下一局', rankN: '第{n}名', finalTitle: '最終結果', tableP: '名次分 {n}', toHome: '返回主頁', again: '再來一場',
   dexNote: '按番數從高到低。所有例牌都經過實際計算，確認有該番種並夠8番起和。',
   next: '下一步', tu_play: '開始對局',

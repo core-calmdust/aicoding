@@ -24,7 +24,7 @@ const S = {
     roundName: '{w}{n}局', wind0: '東', wind1: '南', wind2: '西', wind3: '北', handNo: '{n} / {of}局', windS0: '東', windS1: '南', windS2: '西', windS3: '北',
     flowersN: '花 {n}', dead: '和了不可', ptsN: '{n}点', lowShort: '8点未満（{n}点）', ankan: '暗槓', kakan: '加槓', pass: 'パス',
     coach: 'コーチ', tenpai: '聴牌：待ちと点（ロン）', lowWaitWarn: '赤い待ちは8点に届きません（上がれません）。', shantenN: 'あと{n}枚で聴牌', recDiscard: 'おすすめの捨て牌', targets: '近い目標の番', ptsUnit: '点', ready: '聴牌', awayN: 'あと{n}',
-    total: '合計', byTsumo: 'ツモ和了', byRob: '{from}の加槓で搶槓', byRon: '{from}からロン', winTitle: '{who}の和了', payTsumo: 'ほかの3人が {n}＋8 点ずつ払います。', payRon: '放銃者が {n}＋8 点、ほかの2人が 8 点ずつ払います。',
+    total: '合計', byTsumo: 'ツモ和了', byRob: '{from}の加槓で搶槓', fanSum: '番 {n}', dealIn: '放銃', byRon: '{from}からロン', winTitle: '{who}の和了', payTsumo: 'ほかの3人が {n}＋8 点ずつ払います。', payRon: '放銃者が {n}＋8 点、ほかの2人が 8 点ずつ払います。',
     exhaustNote: '山がなくなりました。点の移動はありません。', seeFinal: '最終結果へ', nextHand: '次の局へ', rankN: '{n}位', finalTitle: '最終結果', tableP: '順位点 {n}', toHome: 'ホームへ', again: 'もう一度',
     dexNote: '点の高い順。例の手はすべて実際に計算して、その番が付き8点以上で上がれることを確かめています。',
     next: '次へ', tu_play: '対局してみる',
@@ -72,7 +72,7 @@ const S = {
     roundName: '{w} {n}', wind0: 'East', wind1: 'South', wind2: 'West', wind3: 'North', handNo: 'Hand {n} / {of}', windS0: 'E', windS1: 'S', windS2: 'W', windS3: 'N',
     flowersN: 'Flowers {n}', dead: 'Cannot win', ptsN: '{n} pts', lowShort: 'Under 8 ({n})', ankan: 'Concealed kong', kakan: 'Add to kong', pass: 'Pass',
     coach: 'Coach', tenpai: 'Ready: waits and points (on a discard)', lowWaitWarn: 'Red waits are below 8 points (you cannot win on them).', shantenN: '{n} away from ready', recDiscard: 'Suggested discard', targets: 'Closest fan', ptsUnit: ' pts', ready: 'Ready', awayN: '{n} away',
-    total: 'Total', byTsumo: 'Self-drawn', byRob: 'Robbing {from}\'s kong', byRon: 'On {from}\'s discard', winTitle: '{who} won', payTsumo: 'The other three pay {n} + 8 each.', payRon: 'The discarder pays {n} + 8; the other two pay 8 each.',
+    total: 'Total', byTsumo: 'Self-drawn', byRob: 'Robbing {from}\'s kong', fanSum: 'Fan {n}', dealIn: 'Dealt in', byRon: 'On {from}\'s discard', winTitle: '{who} won', payTsumo: 'The other three pay {n} + 8 each.', payRon: 'The discarder pays {n} + 8; the other two pay 8 each.',
     exhaustNote: 'The wall ran out. No points change hands.', seeFinal: 'Final result', nextHand: 'Next hand', rankN: '#{n}', finalTitle: 'Final result', tableP: 'Table points {n}', toHome: 'Home', again: 'Play again',
     dexNote: 'Highest first. Every example hand is scored by the game to check it has that fan and reaches 8 points.',
     next: 'Next', tu_play: 'Play a game',
@@ -147,7 +147,7 @@ const DESC = {};
   };
 let lang = 'ja';
 const CODES = ALL.map(x => x[0]);
-const V = 12;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
+const V = 13;   // 言語ファイル（i18n/<lang>.js）の版。文言を変えたら上げる
 function detect() {
   const ls = (navigator.languages || [navigator.language || 'en']).map(x => String(x));
   for (const x of ls) {

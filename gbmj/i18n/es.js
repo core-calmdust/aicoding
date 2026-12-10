@@ -21,7 +21,7 @@ S: {
   roundName: '{w} {n}', wind0: 'Este', wind1: 'Sur', wind2: 'Oeste', wind3: 'Norte', handNo: 'Mano {n} / {of}', windS0: 'E', windS1: 'S', windS2: 'O', windS3: 'N',
   flowersN: 'Flores {n}', dead: 'No puede ganar', ptsN: '{n} pts', lowShort: 'Menos de 8 ({n})', ankan: 'Kong oculto', kakan: 'Ampliar a kong', pass: 'Pasar',
   coach: 'Entrenador', tenpai: 'Lista: esperas y puntos (con descarte)', lowWaitWarn: 'Las esperas en rojo no llegan a 8 puntos (no puedes ganar con ellas).', shantenN: 'A {n} de tener la mano lista', recDiscard: 'Descarte sugerido', targets: 'Fan más cercanos', ptsUnit: ' pts', ready: 'Lista', awayN: 'faltan {n}',
-  total: 'Total', byTsumo: 'Autorrobo', byRob: 'Robando el kong de {from}', byRon: 'Con el descarte de {from}', winTitle: 'Gana {who}', payTsumo: 'Los otros tres pagan {n} + 8 cada uno.', payRon: 'Quien descartó paga {n} + 8; los otros dos pagan 8 cada uno.',
+  total: 'Total', byTsumo: 'Autorrobo', byRob: 'Robando el kong de {from}', fanSum: 'Fan {n}', dealIn: 'Descartó', byRon: 'Con el descarte de {from}', winTitle: 'Gana {who}', payTsumo: 'Los otros tres pagan {n} + 8 cada uno.', payRon: 'Quien descartó paga {n} + 8; los otros dos pagan 8 cada uno.',
   exhaustNote: 'Se acabó la muralla. No hay cambio de puntos.', seeFinal: 'Resultado final', nextHand: 'Siguiente mano', rankN: '{n}.º', finalTitle: 'Resultado final', tableP: 'Puntos de mesa {n}', toHome: 'Inicio', again: 'Jugar otra vez',
   dexNote: 'De mayor a menor. Cada mano de ejemplo la puntúa el propio juego para comprobar que tiene ese fan y llega a 8 puntos.',
   next: 'Siguiente', tu_play: 'Jugar una partida',

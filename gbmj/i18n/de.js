@@ -21,7 +21,7 @@ S: {
   roundName: '{w} {n}', wind0: 'Ost', wind1: 'Süd', wind2: 'West', wind3: 'Nord', handNo: 'Hand {n} / {of}', windS0: 'O', windS1: 'S', windS2: 'W', windS3: 'N',
   flowersN: 'Blumen {n}', dead: 'Kein Sieg möglich', ptsN: '{n} Pkt.', lowShort: 'Unter 8 ({n})', ankan: 'Verdecktes Kong', kakan: 'Zum Kong ergänzen', pass: 'Passen',
   coach: 'Coach', tenpai: 'Bereit: Wartestellungen und Punkte (auf Abwurf)', lowWaitWarn: 'Rote Wartestellungen bringen keine 8 Punkte (damit kannst du nicht gewinnen).', shantenN: 'Noch {n} bis bereit', recDiscard: 'Empfohlener Abwurf', targets: 'Nächste Fan', ptsUnit: ' Pkt.', ready: 'Bereit', awayN: 'noch {n}',
-  total: 'Summe', byTsumo: 'Selbst gezogen', byRob: 'Kong von {from} geraubt', byRon: 'Auf den Abwurf von {from}', winTitle: '{who} gewinnt', payTsumo: 'Die anderen drei zahlen je {n} + 8.', payRon: 'Der Abwerfer zahlt {n} + 8, die beiden anderen je 8.',
+  total: 'Summe', byTsumo: 'Selbst gezogen', byRob: 'Kong von {from} geraubt', fanSum: 'Fan {n}', dealIn: 'Abgeworfen', byRon: 'Auf den Abwurf von {from}', winTitle: '{who} gewinnt', payTsumo: 'Die anderen drei zahlen je {n} + 8.', payRon: 'Der Abwerfer zahlt {n} + 8, die beiden anderen je 8.',
   exhaustNote: 'Die Mauer ist leer. Es werden keine Punkte gezahlt.', seeFinal: 'Endergebnis', nextHand: 'Nächste Hand', rankN: '{n}.', finalTitle: 'Endergebnis', tableP: 'Tischpunkte {n}', toHome: 'Start', again: 'Noch einmal',
   dexNote: 'Vom höchsten zum niedrigsten. Jede Beispielhand wird vom Spiel gewertet, um zu prüfen, dass sie dieses Fan hat und 8 Punkte erreicht.',
   next: 'Weiter', tu_play: 'Eine Partie spielen',
