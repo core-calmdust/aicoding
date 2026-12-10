@@ -542,3 +542,8 @@ html.pcz .modal.vrm,html.pcz .modal.tcm{zoom:min(var(--pcz),1.45)}
 }
 /* (2026-12-10) six courses in 変わり種: a chip keeps its whole name (the row scrolls, the chosen chip comes into view) rather than cutting it */
 @media (max-width:760px){.sgbar button{flex:1 0 auto;padding:0 10px}.sgbar button b{overflow:visible;text-overflow:clip}}
+/* (2026-12-11) 今日の問題の変わり種：カードの盤の左下に、その日のルールの札（ルールの色の縁）。盤の説明の行はタップでルールのカード */
+.dvr{position:absolute;inset-inline-start:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 12px);padding:2px 9px 2px 2px;border-radius:999px;background:color-mix(in srgb,var(--card) 90%,transparent);box-shadow:0 1px 3px rgba(60,30,0,.22),inset 0 0 0 1.5px color-mix(in srgb,var(--vc) 80%,transparent);pointer-events:none}
+.dvr .ric{width:21px;height:21px;border-radius:50%;flex:none}.dvr .ric svg{width:16px;height:16px}
+.dvr b{font-size:12px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.drule.dvar{width:100%;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--vc) 60%,transparent)}

@@ -47,20 +47,34 @@ const dailyCache = {};
 const BKEY = 'aicoding-mines-dboards';   // today's boards (not the daily records, which are DKEY)
 let dWorker = null, dWait = {};
 function dailyStore(d, k, J) { try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'); const t0 = today(); Object.keys(o).forEach(x => { if (x < t0) delete o[x]; }); (o[d] = o[d] || {})[k] = J; localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) {} }
+// (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」) 変わり種の日: on the days
+// shared/dailyvar.js names (engine.js DVAR_PLAN), ふつう / むずかしい come from daily-var.json (tools/gen-daily-var.js), the same board on every
+// device; the other days (and かんたん) are made as before
+const DVAR_V = 1;
+let DVAR = null, dvLoading = null;
+const dvPick = (d, k) => window.DailyVar && window.MinesVariant && HE.DVAR_PLAN ? DailyVar.pick('mines', d, k, HE.DVAR_PLAN) : null;
+function dvLoad() { if (DVAR) return Promise.resolve(DVAR); return dvLoading || (dvLoading = fetch('daily-var.json?v=' + DVAR_V).then(r => r.json()).then(j => (DVAR = j)).catch(e => { dvLoading = null; logErr('daily-var', e); return null; })); }
+function dvBoard(d, k, x) { const L = DVAR && DVAR[k] && DVAR[k][x.r]; if (!L || !L.length) return null; const J = L[x.j % L.length], P = MinesVariant.parse(J); P.id = 'd:' + d + ':' + k; P.n = P.n || J.m.length / 2; return P; }
 function dailyKnown(d, k) {
   const key = d + ':' + k; if (dailyCache[key]) return dailyCache[key];
+  const x = dvPick(d, k); if (x) { const P = DVAR && dvBoard(d, k, x); return P ? (dailyCache[key] = P) : null; }
   try { const o = JSON.parse(localStorage.getItem(BKEY) || '{}'), J = o[d] && o[d][k]; if (J && J.v === HE.GEN_V && (J.s2 || 1) === (HE.DSUB || 1)) { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[key] = P); } } catch (e) {}
   return null;
 }
-function dailyNow(d, k) { const P = dailyKnown(d, k); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V, s2: HE.DSUB })); } return Q; }
+function dailyNow(d, k) { const P = dailyCache[d + ':' + k] || (dvPick(d, k) ? null : dailyKnown(d, k)); if (P) return P; const Q = HE.daily(d, k); if (Q) { dailyCache[d + ':' + k] = Q; dailyStore(d, k, Object.assign(HE.pack(Q), { v: HE.GEN_V, s2: HE.DSUB })); } return Q; }
 function dailyGet(d, k, cb) {
   const P = dailyKnown(d, k); if (P) { cb(P); return; }
+  // a rule day: the pool file (only if it cannot be read, the ordinary board of the day, so the day can still be played)
+  if (dvPick(d, k) && !DVAR) { dvLoad().then(() => { const Q = dailyKnown(d, k); if (Q) cb(Q); else dailyGen(d, k, cb); }); return; }
+  dailyGen(d, k, cb);
+}
+function dailyGen(d, k, cb) {
   const key = d + ':' + k; if (dWait[key]) { dWait[key].push(cb); return; } dWait[key] = [cb];
   const done = Q => { const l = dWait[key] || []; delete dWait[key]; l.forEach(f => f(Q)); };
   try {
     if (!dWorker) { const se = document.querySelector('script[src^="engine.js"]'), src = se ? se.src : new URL('engine.js', location.href).href;
       dWorker = new Worker(URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(src)});onmessage=e=>{const[d,k]=e.data,E=self.MinesEngine,P=E.daily(d,k);postMessage([d,k,P?Object.assign(E.pack(P),{v:E.GEN_V,s2:E.DSUB}):null]);};`], { type: 'text/javascript' })));
-      dWorker.onmessage = e => { const [d2, k2, J] = e.data; if (!J) { done2(d2, k2, dailyNow(d2, k2)); return; } dailyStore(d2, k2, J); done2(d2, k2, dailyKnown(d2, k2)); };
+      dWorker.onmessage = e => { const [d2, k2, J] = e.data; if (!J) { done2(d2, k2, dailyNow(d2, k2)); return; } dailyStore(d2, k2, J); done2(d2, k2, dailyKnown(d2, k2) || (() => { const P = HE.parse(J); P.n = P.n || J.m.length / 2; return (dailyCache[d2 + ':' + k2] = P); })()); };
       dWorker.onerror = () => { const ks = Object.keys(dWait); dWorker = null; ks.forEach(x => { const [a, b] = x.split(':'); done2(a, b, dailyNow(a, b)); }); }; }
     dWorker.postMessage([d, k]);
   } catch (e) { done(dailyNow(d, k)); }
@@ -608,13 +622,13 @@ function monthCal() {
   return h + `</div>${med}<p class="mnote">${esc(t('cal.note'))}</p>`;
 }
 function renderDailyTab() {
-  const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'];
+  const d = today(), r0 = DD.days[d] || {}, tiers = ['e', 'm', 'h'], dvx = { m: dvPick(d, 'm'), h: dvPick(d, 'h') };   // (変わり種の日: a badge on the card)
   const live = DD.last && (DD.last === d || DD.last === ymd(new Date(Date.now() - 864e5))), stk = live ? DD.streak || 0 : 0;
   const dateL = new Intl.DateTimeFormat(LANG === 'zh-TW' ? 'zh-TW' : LANG, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('d.todayRank'))}" title="${esc(t('d.todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart${dailyKnown(d, k) ? '' : ' wait'}"><canvas></canvas><i class="dwait" aria-hidden="true"><b></b><b></b><b></b></i>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''}${dvx[k] ? ' dv' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart${dailyKnown(d, k) ? '' : ' wait'}"><canvas></canvas><i class="dwait" aria-hidden="true"><b></b><b></b><b></b></i>${r ? '<span class="dchk">✓</span>' : ''}${dvx[k] ? `<span class="dvr vr ${dvx[k].r}" title="${esc(t('set.var') + ' · ' + t('vr.' + dvx[k].r))}"><i class="ric vr ${dvx[k].r}">${RULE_IC[dvx[k].r]}</i><b>${esc(t('vr.' + dvx[k].r))}</b></span>` : ''}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
@@ -634,7 +648,7 @@ function renderDailyTab() {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
   tiers.forEach((k, i) => idle(() => dailyGet(d, k, P => { const cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!P || !cv) return; HB.thumb(cv, P, pal(), { open: r0[k] ? 1 : 0 }); cv.parentNode.classList.remove('wait');
     rules[k] = P;
-    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.hex ? (Q.N - Q.voids) + ' ⬡' : Q.w + '×' + Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); } }), { timeout: 500 + i * 250 }));
+    if (Object.keys(rules).length === 3) { const el = $('#dRules'); if (el) el.innerHTML = `<h4>${esc(t('d.rules'))}</h4>` + tiers.map(x => { const Q = rules[x]; return Q.v ? `<button type="button" class="drule dvar vr ${Q.v}" data-vr="${Q.v}"><i class="ric vr ${Q.v}">${RULE_IC[Q.v]}</i><div><b>${esc(t('d.' + x))} · ${Q.hex ? (Q.N - Q.voids) + ' ⬡' : Q.w + '×' + Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('set.var'))} · ${esc(t('vr.' + Q.v))}</span></div></button>` : `<div class="drule"><i class="ric t${Q.k}">${TECH_IC[Q.k]}</i><div><b>${esc(t('d.' + x))} · ${Q.hex ? (Q.N - Q.voids) + ' ⬡' : Q.w + '×' + Q.h}</b><span>${MUSH_IC}${Q.n} · ${esc(t('tech.' + Q.k))}</span></div></div>`; }).join(''); el.querySelectorAll('[data-vr]').forEach(b => { b.onclick = () => ruleCard(b.dataset.vr); }); } }), { timeout: 500 + i * 250 }));
 }
 async function miniRank(k) {
   const el = $('#dRk'); if (!el) return;
@@ -847,7 +861,7 @@ function setupPlay(P, head) {
   // a technique met for the first time (stages): a card that explains it, with its lesson
   const k = P.k || 1;
   // (2026-12-07: a course's first chapter is open from the start) the techniques up to this one that were skipped are explained with it
-  const vr = G.mode === 'stage' && G.P.v;
+  const vr = (G.mode === 'stage' || G.mode === 'daily') && G.P.v;   // (a rule first met on today's board: its card too)
   if (vr && !DB.vseen[vr]) { DB.vseen[vr] = 1; save(); setTimeout(() => ruleCard(vr, true), 380); return; }
   const ks = []; if (G.mode === 'stage' && !vr) for (let j = 2; j <= k; j++) if (!DB.seenTech[j] && !STAGES.levels.some((L, i) => L.s.some((J, s) => rec(i, s) && (J.k || 1) >= j))) ks.push(j);
   if (ks.length) { ks.forEach(j => { DB.seenTech[j] = 1; }); save(); setTimeout(() => techCard(ks), 380); }
@@ -918,7 +932,7 @@ function sideInfo() {
     if (lvRule(L)) h += `<div class="psbox"><small>${esc(t('vr.this'))}</small><button type="button" class="pstech" data-vr="${L.r}"><span class="rcic vr ${L.r}">${RULE_IC[L.r]}</span><span>${esc(t('vr.' + L.r))}</span></button></div>`;
     h += `<div class="psbox"><small>${esc(t('lx.tech'))}</small><button type="button" class="pstech" data-tk="${k}"><span class="rcic t${k}">${TECH_IC[k]}</span><span>${esc(t('tech.' + k))}</span></button></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
+  } else if (G.mode === 'daily') h += `<div class="psbox pshead"><small>${esc(t('d.short'))} · ${esc(G.date.slice(5).replace('-', '/'))}</small><b>${esc(t('d.' + G.tier))}</b></div>${G.P.v ? `<div class="psbox"><small>${esc(t('set.var'))}</small><button type="button" class="pstech" data-vr="${G.P.v}"><span class="rcic vr ${G.P.v}">${RULE_IC[G.P.v]}</span><span>${esc(t('vr.' + G.P.v))}</span></button></div>` : ''}<div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
   else if (G.mode === 'ta') h += `<div class="psbox pshead"><small>${esc(t('ta.short'))}</small><b>${esc(t('ta.' + G.tier))}</b></div><div class="psbox"><small>${esc(t('ta.size'))}</small><b>${esc(G.P.hex ? t('h.hsize', { c: G.P.N - G.P.voids, n: G.P.n }) : t('h.size', { w: G.P.w, h: G.P.h, n: G.P.n }))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-vr]').forEach(b => { b.onclick = () => ruleCard(b.dataset.vr); });
@@ -941,7 +955,7 @@ function playDaily(k) {
 // a board left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same board puts the opened
 // cells, the flags and the time back (one at a time; cleared when the board is solved). Time attack boards are not kept.
 // the key names the board's data too (stages.json v3 2026-12-04, the daily generator GEN_V): a game in progress on an old board is not put on a new one
-const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : G.set === 'var' ? 'v' + VAR_V + ':' : 'h1:') + (kOf(G.l) - 1) + '-' + G.s) : '';
+const curKey = () => G ? (G.mode === 'daily' ? 'd' + HE.GEN_V + ':' + G.date + ':' + G.tier + (G.P.v ? ':' + G.P.v : '') : G.mode === 'ta' ? '' : (G.set === 'classic' ? 's3:' : G.set === 'var' ? 'v' + VAR_V + ':' : 'h1:') + (kOf(G.l) - 1) + '-' + G.s) : '';
 const bits = a => { let s = ''; for (let i = 0; i < a.length; i += 5) { let v = 0; for (let k = 0; k < 5; k++) v |= (a[i + k] ? 1 : 0) << k; s += v.toString(32); } return s; };
 const unbits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const v = parseInt(s[i], 32); for (let k = 0; k < 5; k++) if (i * 5 + k < n) a[i * 5 + k] = (v >> k) & 1; } return a; };
 function saveCur() {
