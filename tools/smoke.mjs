@@ -5,7 +5,7 @@
    外のサイト（Google Fonts の残り・Firebase など）への通信は止めて見る（CI では届かない・遅いことがあるため）。 */
 import puppeteer from 'puppeteer-core';
 const ROOT = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/');
-const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'shogi/', 'chess/', 'reversi/', 'go/', 'sudoku/', 'riichi/'];
+const PAGES = ['', 'atlas/', 'atlas/#games', 'atlas/#museum', 'shogi/', 'chess/', 'reversi/', 'go/', 'sudoku/', 'riichi/', 'zeroone/'];
 const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const host = new URL(ROOT).host;
 let fail = 0;
@@ -53,6 +53,36 @@ for (const pg of PAGES) {
     if (r.blank.length) errs.push('画面の絵が空のまま: ' + r.blank.slice(0, 5).join(', '));
   } catch (e) { errs.push('確認できない: ' + e.message); }
   if (errs.length) { fail++; console.log(`::error::atlas/（フォーカスなしで描き直し）: ${errs.join(' | ')}`); } else console.log('ok  atlas/（フォーカスなしで描き直し）');
+  await p.close();
+}
+// (2026-12-11) ゼロイチならべ: ステージ・今日の問題・変わり種を開き、答えを置くとクリアのカードが出ること（PC とスマホの大きさ）。
+for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844, isMobile: true, hasTouch: true }]) {
+  const p = await b.newPage(); await p.setViewport(vp);
+  await p.setRequestInterception(true);
+  p.on('request', r => { const u = new URL(r.url()); if (u.host === host || /^(data|blob):/.test(r.url())) r.continue(); else r.abort(); });
+  const errs = []; p.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 300)));
+  const tag = vp.isMobile ? 'スマホ' : 'PC';
+  try {
+    await p.goto(ROOT + 'zeroone/', { waitUntil: 'load', timeout: 90000 });
+    await p.waitForFunction(() => document.body.classList.contains('ready') && window.ZeroApp, { timeout: 30000 });
+    const solve = async what => {
+      await p.waitForFunction(() => { const A = ZeroApp; return A.G && A.board && A.board.puzzle && A.board.puzzle === A.G.bp && !A.G.done; }, { timeout: 20000 }).catch(() => {});
+      await new Promise(r => setTimeout(r, 800));
+      const r = await p.evaluate(() => { const A = ZeroApp, B = A.board, P = B && B.puzzle; if (!P) return 'no board';
+        const c = A.E.countSolutions(P, 1, 2000000); if (!c.sol) return 'no answer';
+        for (let i = 0; i < P.N; i++) if (B.state.v[i] < 0) B.set(i, c.sol[i]); return ''; });
+      if (r) { errs.push(what + ': ' + r); return; }
+      await new Promise(r => setTimeout(r, 3500));
+      const ok = await p.evaluate(() => { const o = document.getElementById('clearOv'); return !!(ZeroApp.G && ZeroApp.G.done && o && o.offsetHeight); });
+      if (!ok) errs.push(what + ': クリアのカードが出ない');
+      await p.evaluate(() => { ZeroApp.closeClear(); ZeroApp.show('home'); });
+    };
+    await p.evaluate(() => ZeroApp.play(0, 0)); await solve('LEVEL 1-1');
+    await p.evaluate(() => ZeroApp.play(20, 7)); await solve('LEVEL 21-8');
+    await p.evaluate(() => ZeroApp.playDaily('m')); await solve('今日の問題 ふつう');
+    for (const k of ['eq', 'bx', 'rg', 'mix']) { await p.evaluate(k => ZeroApp.playVar(k, 0), k); await solve('変わり種 ' + k); }
+  } catch (e) { errs.push('確認できない: ' + e.message); }
+  if (errs.length) { fail++; console.log(`::error::zeroone/（${tag}）: ${errs.join(' | ')}`); } else console.log(`ok  zeroone/（${tag}：クリアまで）`);
   await p.close();
 }
 await b.close();
