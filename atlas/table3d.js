@@ -3428,7 +3428,7 @@
     R.autoClear = false; R.setRenderTarget(null);
     R.render(bo.qs, bo.qc); R.clearDepth();
     scene.background = null; cam.layers.set(BL);
-    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = shadowDirty || now <= kickUntil; shadowDirty = false;   // (the shadow map: all casters, as the shadow cameras see every layer 0 object)
+    R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (shadowDirty || now <= kickUntil) && (!(shEvery > 1) || (shN = (shN + 1) % shEvery) === 0); shadowDirty = false;   // (shadowEvery(n): every n-th frame — モグラたたきリバーシ on phones, 2026-12-10)   // (the shadow map: all casters, as the shadow cameras see every layer 0 object)
     R.render(scene, cam);
     cam.layers.set(0); scene.background = bg; R.autoClear = at; R.shadowMap.autoUpdate = au;
   }
