@@ -8,7 +8,7 @@
 const T = { E: 0, SOLID: 1, PLAT: 2, LTOP: 3, LAD: 4, POLE: 5, CONVL: 6, CONVR: 7, STICKY: 8, BLINK: 9, SPIKE: 10 };
 const W = 40, H = 28;
 const K = {
-  WALK: 1.3, WALK_STICKY: 0.6, ACC: 0.32, DEC: 0.4, AIR_ACC: 0.18,
+  WALK: 1.3, WALK_STICKY: 0.6, ACC: 0.32, DEC: 0.4, AIR_ACC: 0.22, AIR_RUN: 1.75,   // in the air Pyon carries more speed than she walks: a flatter, longer arc
   JUMP: 3.7, JUMP_STICKY: 2.7, G_UP: 0.22, G_CUT: 0.62, G_DOWN: 0.38, MAXFALL: 4.2,
   SPRING: 6.2, CLIMB: 1.0, POLE_HOP: 2.4,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
@@ -87,7 +87,7 @@ function step(P, inp, L) {
     if (dy) ev.push('climb');
     if (P.y <= sp.top) { P.y = sp.top; P.st = 'ground'; P.buf = 0; }
     else if (P.y >= sp.bot) { P.y = sp.bot; P.st = 'ground'; }
-    else if (P.buf > 0 && dx) { P.buf = 0; P.st = 'air'; P.vy = -K.POLE_HOP; P.vx = dx * K.WALK; ev.push('jump'); }
+    else if (P.buf > 0 && dx) { P.buf = 0; P.st = 'air'; P.hop = true; P.vy = -K.POLE_HOP; P.vx = dx * K.WALK; ev.push('jump'); }
     return ev;
   }
   if (P.st === 'pole') {
@@ -98,7 +98,7 @@ function step(P, inp, L) {
     if (dy && P.y > top && P.y < bot) ev.push('climb');
     const sup = support(L, P.x, P.y);
     if (P.buf > 0 || (dx && !inp.u && !inp.d)) {
-      P.buf = 0; P.st = 'air'; P.vy = dx ? -K.POLE_HOP : 0.5; P.vx = dx * K.WALK; P.grabCool = 14; if (dx) ev.push('jump');
+      P.buf = 0; P.st = 'air'; P.hop = true; P.vy = dx ? -K.POLE_HOP : 0.5; P.vx = dx * K.WALK; P.grabCool = 14; if (dx) ev.push('jump');
     } else if (dy > 0 && P.y >= bot && sup) { P.st = 'ground'; P.y = sup.y; }
     return ev;
   }
@@ -116,7 +116,7 @@ function step(P, inp, L) {
     if (p) { P.st = 'pole'; P.pole = p; P.x = p.c * 8 + 4; P.vx = 0; P.vy = 0; ev.push('grab'); return ev; }
   }
   // horizontal
-  const maxV = sticky ? K.WALK_STICKY : K.WALK;
+  const maxV = sticky ? K.WALK_STICKY : P.st === 'air' && !P.hop ? K.AIR_RUN : K.WALK;
   const acc = P.st === 'ground' ? (dx ? K.ACC : K.DEC) : K.AIR_ACC;
   const want = dx * maxV;
   if (P.vx < want) P.vx = Math.min(want, P.vx + acc); else if (P.vx > want) P.vx = Math.max(want, P.vx - acc);
@@ -124,8 +124,8 @@ function step(P, inp, L) {
   if (P.st === 'ground') P.coy = K.COYOTE; else if (P.coy > 0) P.coy--;
   if (P.buf > 0 && P.coy > 0) {
     const s = P.st === 'ground' ? sup0 : null;
-    if (inp.d && s && s.kind !== T.SOLID && !s.cloud && !ladderBelow(L, P.x, P.y)) { P.dropY = P.y; P.st = 'air'; P.vy = 0.6; P.y += 1; P.buf = 0; P.coy = 0; ev.push('drop'); }
-    else { P.vy = -(sticky ? K.JUMP_STICKY : K.JUMP); P.st = 'air'; P.buf = 0; P.coy = 0; P.airT = 0; ev.push('jump'); }
+    if (inp.d && s && s.kind !== T.SOLID && !s.cloud && !ladderBelow(L, P.x, P.y)) { P.dropY = P.y; P.st = 'air'; P.hop = true; P.vy = 0.6; P.y += 1; P.buf = 0; P.coy = 0; ev.push('drop'); }
+    else { P.vy = -(sticky ? K.JUMP_STICKY : K.JUMP); P.st = 'air'; P.buf = 0; P.coy = 0; P.airT = 0; P.hop = sticky; if (dx && !sticky) P.vx = dx * K.AIR_RUN; ev.push('jump'); }
   }
   // carry (conveyors, clouds)
   let carry = 0, carryY = 0;
@@ -150,7 +150,7 @@ function step(P, inp, L) {
   if (P.st === 'ground') {
     P.y += carryY;
     const s = support(L, P.x, Math.round(P.y * 100) / 100);
-    if (!s) { P.st = 'air'; P.vy = Math.max(0, carryY); P.airT = 0; }
+    if (!s) { P.st = 'air'; P.hop = true; P.vy = Math.max(0, carryY); P.airT = 0; }
     else P.y = s.y;
     return ev;
   }
@@ -164,7 +164,7 @@ function step(P, inp, L) {
     // springs
     for (const s of L.springs) {
       const sy = s.y - 6;
-      if (y0 <= sy && ny >= sy && P.x + K.FOOT > s.x + 2 && P.x - K.FOOT < s.x + s.w - 2) { ny = sy; P.vy = -K.SPRING; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = ny; return ev; }
+      if (y0 <= sy && ny >= sy && P.x + K.FOOT > s.x + 2 && P.x - K.FOOT < s.x + s.w - 2) { ny = sy; P.vy = -K.SPRING; P.hop = true; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = ny; return ev; }
     }
     // tiles: every row top crossed
     for (let r = Math.floor(y0 / 8) + (y0 % 8 === 0 ? 1 : 1); r * 8 <= ny; r++) {

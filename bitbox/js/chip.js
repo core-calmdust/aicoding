@@ -205,6 +205,7 @@ const Chip = {
     if (this.ready) return this.ready;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return (this.ready = Promise.resolve(false));
     this.ctx = new AC({ latencyHint: 'interactive' });
+    if (!this.ctx.audioWorklet) { console.warn('chip: no AudioWorklet (needs https)'); return (this.ready = Promise.resolve(false)); }
     const url = (document.currentScript && document.currentScript.src) || '';
     this.ready = this.ctx.audioWorklet.addModule(window.BB_CHIP_WORKLET || 'js/chip-worklet.js').then(() => {
       this.node = new AudioWorkletNode(this.ctx, 'bitbox-chip', { outputChannelCount: [2] });
