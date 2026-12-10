@@ -11,6 +11,14 @@
 - ルールコース（atlas/rules/alquerque.js、案内役マンカラビ g-gem）：9ステップ（2Dチュートリアル TOUR_ALQ の局面）、連続取りは必ず続ける、正解で自動で次へ。`window.__aqRules`。
 - ポータル：FULL_SKIN に alquerque、Atlas3D.alquerque（levels 20、kyu/dan 表記はファノロナと同じ）。
 
+## 3D盤6種・駒6組（2026-12-11）
+- ユーザー指示「コナネ・アルケルケ・ファノロナも6種の盤駒に。最高峰の工芸品・歴史的遺産レベル。歴史／モダン・アブストラクト／提案／おしゃれ・Luxury」。既存のダマスカス象嵌は既定のまま。
+- 盤（`Table3D.BOARDS.alquerque`、保存キー `atlas-alquerque-board3`）：damascus「ダマスカス象嵌」（既定、実行時にキャンバスで描く）、cloister「回廊の石」（中世の回廊のベンチに刻まれた盤：石灰岩・V溝・点のくぼみ・メレルスの落書き・正の字・石工の印・鉛のちぎり）、alhambra「アルハンブラのタイル」（杉の額縁・星と十字のゼリージュ帯・白地・黒釉の線・青い星の点）、triangles「風車のコンポジション」（漆喰の板に4つの風車＝光線の三角を交互に、真鍮の点。ファノロナの「三角のコンポジション」と名前を分けた）、astrolabe「アストロラーベ」（真鍮の板にトレドの投影線・銀の象嵌線・目盛り・紺のベルベット・黒檀の台）、shagreen「シャグリーンと黒檀」（アール・デコ：マカッサル黒檀の額・ガルーシャの粒・金とボーンの日輪）。
+- 駒（`Table3D.PIECES.alquerque`、`atlas-alquerque-pc3`、未選択なら盤の組＝ models/alquerque.js SET_OF）：brass「真鍮と七宝」 bone「骨と鹿角」 lustre「ラスター彩」 mono「磁器と玄武岩」 astro「銀と青鋼」 deco「白蝶貝とオニキス」。
+- 盤・駒の選び方と作り直しは atlas/skin/fanorona.js・atlas/games/fanorona.js（GID 汎用、ファノロナと共通）。`board(rule, look)`、`userData.piece(col, scale)` は呼ぶたびに今の組で作る。
+- 絵：`alquerque/tools/gen_alq3d.py <look>`（上面 2048＋-h 1024、側面 -s/-b。色は 0–255）→ `NODE_PATH=$(npm root -g) node alquerque/tools/bake_alq_ktx2.js <look>`（alquerque/img/k、ETC1S）。KTX2 が読めなければ WebP、`?noktx` で無効。スマホは -h。絵を変えたら models/alquerque.js の V・KV を上げる。
+- 見本：atlas/tools/boardicon.html?game=alquerque&look=（480→240）、boards.html（160×107）、alqpiece.html?set=（640×428→320×214 RGBA）。画像を変えたら tables3d.js の v を上げる。
+
 ## 対局設定の Pro モード（2026-11-08）
 対局設定の「AIの強さ」の PRO ボタン（`shared/proset.js` の `ProSet.ladder()`、addendum「対局設定の Pro モード」）。項目：思考の制限（時間／深さ／局面数）、定跡（ファノロナ本来のルールのみ。既定は Lv.15 以上。アルケルケには出さない）、手のばらつき（深さで読むときだけ）。変えた値は fanorona/engine.js `think` の `cfg`（LEVELS と同じキー）で渡す。レート戦では使わない。戦績のキーは `ai:pro<レベル>`、相手名に「PRO」。
 
