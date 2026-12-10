@@ -386,6 +386,9 @@
       if (opts.length === 1) doStep(opts[0]); else { sel.choose = opts; drawSel(); toast(X.choose); }
     }
     ctx.el.addEventListener('click', onClick);
+    // the board view's 駒 row (Table3D.PIECES, fanorona's 6 sets 2026-12-10): the balls on the board and in the grooves come back in the new set
+    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === GG.id) { try { rebuild(); if (sel && typeof drawSel === 'function') drawSel(); } catch (x) {} } };
+    addEventListener('atlas-pieces', onPcs);
 
     /* ---------- puzzle mode (ctx.pz, 2026-11-25 担当D): a position from fanorona/puzzles.json, no AI; atlas/puzzles.js judges each
        move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's own exhaustive puzzle search
@@ -541,7 +544,7 @@
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout); clearTimeout(toastT); if (toastEl) toastEl.remove();
-        ctx.el.removeEventListener('click', onClick);
+        ctx.el.removeEventListener('click', onClick); removeEventListener('atlas-pieces', onPcs);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null;
         Object.values(MAT).forEach(m => m.dispose()); Object.values(pzMat).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
         if (window.Atlas3D[GG.id]._dbg === dbg) delete window.Atlas3D[GG.id]._dbg;
