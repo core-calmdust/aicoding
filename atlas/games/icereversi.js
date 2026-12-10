@@ -173,11 +173,11 @@
     }
     // the PV's sounds (2026-12-10): a large icy hall (a convolution reverb of 2.4 s, made once per audio context) and a small FM bell —
     // a carrier with a modulator at 3.51× (index 2.2, falling away), partials at 2.76× and 5.4×; notes in B♭ minor pentatonic from B♭4
-    let hallN = null;
+    let hallN = null, startBuf = null, startSrc = null;
     function hall(c) {
       if (hallN && hallN.c === c) return hallN.n;
-      const sr = c.sampleRate, n = Math.floor(sr * 2.4), ir = c.createBuffer(2, n, sr);
-      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = Math.floor(sr * .02); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / .55); }
+      const sr = c.sampleRate, n = Math.floor(sr * 3.2), ir = c.createBuffer(2, n, sr);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = Math.floor(sr * .02); i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr / .75); }
       const cv = c.createConvolver(); cv.buffer = ir; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
       const wet = c.createGain(); wet.gain.value = .45; cv.connect(hp); hp.connect(lp); lp.connect(wet); wet.connect(c.destination);
       hallN = { c, n: cv }; return cv;
@@ -200,10 +200,22 @@
     }
     function tone(f, g, dur, type, f2) { const c = ac(); if (!c) return; const o = c.createOscillator(); o.type = type || 'sine'; const t0 = c.currentTime; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); const gn = c.createGain(); gn.gain.setValueAtTime(.0001, t0); gn.gain.exponentialRampToValueAtTime(g, t0 + .008); gn.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + .02); }
     const FLIPK = 'atlas-icereversi-flipsnd', flipPat = () => { try { return localStorage.getItem(FLIPK) === '2' ? 2 : 1; } catch (e) { return 1; } };
+    // パターン2 (2026-12-10 ユーザー「裏返す音：もっと鐘の音っぽく残響感があって良い」): a small bell — the partials of a cast bell
+    // under the note (hum ¼, prime ½, minor-third tierce, quint, the nominal = the note, and three upper ones), each with a twin a few
+    // cents off so it beats, long decays (hum 3 s … top .5 s), the struck FM bell on top for the clang; sent deep into the hall
     function flip2(d, w) {
-      const c = ac(); if (!c) return; const t = c.currentTime + .005;
-      fmBell(c, t, bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), .07, 1.6, (Math.random() - .5) * .5, .6);
-      burst(3000, .9, .02, .03, 'highpass');
+      const c = ac(); if (!c) return; const t = c.currentTime + .005, f = bNote(Math.min(9, 2 + (d || 1))) * (w ? 1.5 : 1), H = hall(c);
+      const out = c.createGain(); out.gain.value = .035; const P = c.createStereoPanner ? c.createStereoPanner() : null, sg = c.createGain(); sg.gain.value = 1.1;
+      if (P) { P.pan.value = (Math.random() - .5) * .5; out.connect(P); P.connect(c.destination); P.connect(sg); } else { out.connect(c.destination); out.connect(sg); }
+      sg.connect(H);
+      [[.25, .22, 3.0], [.5, .4, 2.4], [.6, .32, 2.0], [.75, .14, 1.4], [1, 1, 1.9], [1.25, .2, .9], [1.5, .16, .7], [2, .1, .5]].forEach(([r, a, dk]) => {
+        [0, 1].forEach(j => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * r * (j ? 1.0021 : 1); const A = a * (j ? .45 : 1);
+          g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(A, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dk);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t + dk + .05); });
+      });
+      fmBell(c, t, f, .03, .9, 0, .8);
+      burst(3000, .9, .015, .03, 'highpass');
+      setTimeout(() => { try { out.disconnect(); sg.disconnect(); } catch (e) {} }, 4000);
     }
     return {
       slide(v) {   // the hiss of the disc on the ice, with its speed (cells / s)
@@ -248,7 +260,17 @@
       // the game's start (2026-12-10 ユーザー「PV冒頭のキラキラした効果音をゲーム開始時に鳴らしたい」): the PV's opening, as it was
       // made — the hall's air (a soft swell of low noise) and a shower of small FM bells, high in B♭ minor pentatonic, scattered over
       // 1.8 s, in the icy hall
+      // (2026-12-10 ユーザー「最初になる音：もっと長くて良い。あのBGMも同時に鳴らしてフェードする方がPVぽくなる」): the PV's opening
+      // itself — its music from 1:16.5 under the shower of bells, 7.5 s with a long fade — baked to icereversi/snd/start.mp3 (loaded
+      // when the game opens: preload()); until it is in, the bells alone (synth below)
+      preload() { const c = ac(); if (!c || startBuf) return; startBuf = 'loading'; fetch(new URL('../icereversi/snd/start.mp3?v=1', location.href)).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => c.decodeAudioData(b, ok, ng))).then(b => { startBuf = b; }).catch(() => { startBuf = null; }); },
       start() {
+        const c = ac(); if (!c) return;
+        if (startBuf && startBuf !== 'loading') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = startBuf; g.gain.value = .5; s.connect(g); g.connect(c.destination); s.start(c.currentTime + .02); startSrc = s; return; }
+        this.startSynth();
+      },
+      stopStart() { if (startSrc) { try { startSrc.stop(); } catch (e) {} startSrc = null; } },
+      startSynth() {
         const c = ac(); if (!c) return; const t0 = c.currentTime + .03, H = hall(c);
         const out = c.createGain(); out.gain.value = .75; out.connect(c.destination);
         const a = c.createBufferSource(); a.buffer = noise; a.loop = true; const al = c.createBiquadFilter(); al.type = 'lowpass'; al.frequency.value = 900; const ag = c.createGain();
@@ -320,6 +342,7 @@
     const fsIco = '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5"/><path d="M9 9a5 5 0 0 1 0 10"/><path d="M17 4v8"/><path d="M17 4l3 1.2"/><circle cx="15.6" cy="12.2" r="1.6"/></svg>';
     const flipOpt = { icon: fsIco, label: l => (FSND[l] || FSND.en)[0], val: l => (FSND[l] || FSND.en)[1] + SND.flipPat, on: () => SND.flipPat === 2, set: v => { SND.flipPat = v ? 2 : 1; SND.flipPreview(); } };
     window.AtlasGameOpt = [flipOpt];
+    if (!tour) SND.preload();   // (the start's music)
     const lit0 = new Map(), env0 = { on: false, v: null };
     const under = (o, p) => { for (let x = o; x; x = x.parent) if (x === p) return true; return false; };
     const palAt = () => { if (!pal) return; const P = T3.icereversi.palace; pal.position.set(board.position.x, board.position.y - P.DAIS, board.position.z); };
@@ -1546,7 +1569,7 @@
       stop() {
         if (online) { if (!over && M.g && M.g.status === 'play') M.resign(); M.stop(); clearInterval(olT); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         if (window.__npcPlace === npcPlace) window.__npcPlace = null;
-        stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop();
+        stopped = true; tok++; timers.forEach(clearTimeout); SND.slide(0); SND.stop(); SND.stopStart();
         if (window.AtlasGameOpt && window.AtlasGameOpt[0] === flipOpt) window.AtlasGameOpt = null;
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointerdown', fDown, true); removeEventListener('pointerup', fUp, true); removeEventListener('pointercancel', fUp, true);
         removeEventListener('pointerdown', waterWake, true); removeEventListener('pointermove', waterWake, true); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(wRaf);
