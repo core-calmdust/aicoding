@@ -39,6 +39,8 @@
     id: { check: 'Skak!', mate: 'Skakmat', stale: 'Remis pat', fifty: 'Aturan 50 langkah', rep: 'Pengulangan tiga kali', material: 'Materi tidak cukup', promo: 'Promosi jadi' },
     tr: { check: 'Şah!', mate: 'Şah mat', stale: 'Pat', fifty: '50 hamle kuralı', rep: 'Üç kez tekrar', material: 'Yetersiz materyal', promo: 'Terfi:' },
   };
+  // the view button's name (on = straight down, the same words as 上海's 真上 button)
+  const VW = { ja: '上から', en: 'Top view', zh: '俯视', 'zh-TW': '俯視', ko: '위에서', es: 'Cenital', fr: 'Dessus', pt: 'De cima', de: 'Von oben', ru: 'Сверху', tr: 'Üstten', id: 'Dari atas', hi: 'ऊपर से', ar: 'من الأعلى' };
   // two players on one device (ctx.mode 'pvp'): the colours' names, whose turn, who won
   const PV = {
     ja: { n: ['白', '黒'], turn: '{p}の番', win: '{p}の勝ち' }, en: { n: ['White', 'Black'], turn: '{p} to move', win: '{p} wins' },
@@ -92,7 +94,13 @@
     if (!MB && board.userData.setTone) board.userData.setTone('classic');
     const newPiece = (tp, col) => MB && MB.userData.piece ? MB.userData.piece(tp, col) : CS.piece(tp, col, { reflect: !MB, set });   // (the museum's board: no mirror image under the pieces; its own pieces if it has any)
     const Y = board.userData.top;
-    if (T3.fit && !MB) T3.fit({ w: CS.OW + .2, d: CS.OW + .7, y: Y + .35, pitch: 1.0 });   // the whole board, large, from the player's side
+    // 視点の切り替え (ユーザー 2026-12-10「上から見た＆パース付きの切り替えボタン」, the bar's button right of 待った and the puzzles' row):
+    // パース付き = the whole board, large, from the player's side (as it was) · 上から = steep (pitch 1.22) with a long lens (fov 14): the
+    // 64 squares nearly square on like the 2D board, the far ranks no smaller, yet each piece still shows its shape (straight down,
+    // king · queen · bishop · pawn were all round gold tops). Remembered (atlas-chess-top). Not on a museum board.
+    let topOn = false; try { topOn = localStorage.getItem('atlas-chess-top') === '1'; } catch (e) {}
+    const frameView = ease => { if (!T3.fit || MB) return; T3.fit(Object.assign(topOn ? { w: CS.OW + .3, d: CS.OW + .45, y: Y + .2, pitch: 1.22, fov: 14 } : { w: CS.OW + .2, d: CS.OW + .7, y: Y + .35, pitch: 1.0 }, ease ? { ease: true, ek: .12 } : {})); };
+    frameView(false);
     const pvp = ctx.mode === 'pvp', PX = PV[ctx.lang] || PV.en;   // pvp: both colours are tapped in turn, White at the bottom, no AI
     // ctx.pz: a puzzle driven by atlas/puzzles.js — the position is ctx.pz.fen, the side to move plays (at the bottom), no AI:
     // after each of the player's moves ctx.pz.moved(uci, info) decides; replies come through api.pz.play (2026-11-10)
@@ -596,6 +604,8 @@
       draw() { if (pos && !over) finish(-1, 'draw'); },
       canResign: () => !!pos && !over,
       canSave: () => !!pos && !over && !DR && moves.length > 0,   // 途中セーブ: the moves
+      view: MB ? null : { icon: '<svg viewBox="0 0 24 24"><rect x="5" y="13.5" width="14" height="7.5" rx="1.6"/><path d="M12 3v7"/><path d="M8.6 6.8 12 10.2l3.4-3.4"/></svg>', label: () => VW[ctx.lang] || VW.en, on: () => topOn,
+        toggle() { topOn = !topOn; try { localStorage.setItem('atlas-chess-top', topOn ? '1' : '0'); } catch (e) {} frameView(true); if (T3.kick) T3.kick(1200); } },   // 視点の切り替え (see frameView)
       snap: () => !pos || over || PZ || OL || DR || startFen || !moves.length ? null : { moves: moves.slice(), ply: moves.length },
       stopInput() { over = true; busy = false; thinking = false; jid++; closePromo(); deselect(); },   // (online: the record ended the game — a resignation, time)
       resign() { if (pos && !over) finish(pvp ? pos.side : human, 'resign'); },
