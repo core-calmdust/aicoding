@@ -806,7 +806,8 @@
     const T3 = ctx.Table3D, TH = window.THREE, GB = T3.goban, L = TXT[ctx.lang] || TXT.en;
     const board = T3.MODELS.go(true, { n: N }); T3.show('go', board); T3.play(true);
     const U = board.userData, Y = U.top, c = U.cell;
-    if (T3.fit) T3.fit({ w: U.W + .3, d: U.W + 1.6, y: Y - 1.5, pitch: 1.12 });   // the whole board, seen a little from the player's side
+    const FIT = { w: U.W + .3, d: U.W + 1.6, y: Y - 1.5, pitch: 1.12 };
+    if (T3.fit) T3.fit(FIT);   // the whole board, seen a little from the player's side
     const marks = new TH.Group(), stones = new TH.Group(); board.add(marks, stones);
     let st = {}, step = 0, stopped = false, busy = false, played = false, timers = [], targets = [], hand = null, idleT = 0;
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -943,11 +944,18 @@
       list.forEach(q => { if (!(S.act && S.act.forbid)) glow(q); });
       armIdle();
     }
+    // phones (portrait): a step about a few stones frames them and the points around them, larger (2026-12-10); the board, the first
+    // stone and the counting show the whole board
+    function view(S) {
+      if (!T3.focus) return; const a = S.act || {};
+      const pts = step < 2 || S.show || S.count ? [] : [...(S.b || []), ...(S.w || []), ...(S.libs || []), ...(a.to || []), ...(a.eyes || []), ...(S.cross || [])];
+      T3.focus(FIT, pts.map(xz), { pad: U.cell * 1.1, min: .68, y: Y });
+    }
     function go(n) {
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; targets = [];
       timers.forEach(clearTimeout); timers = []; clearTimeout(idleT); hideHand();
       const S = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
-      const cnt = setBoard(S), wait = 200 + cnt * 55;
+      const cnt = setBoard(S), wait = 200 + cnt * 55; view(S);
       if (S.act) { busy = true; later(() => { busy = false; arm(S.act.to); tapLine(); }, wait + 150); }
       if (S.count) {   // the finished game: its territory appears point by point, then the score
         const own = territory(S); let k = 0;

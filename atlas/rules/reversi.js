@@ -255,6 +255,12 @@
     const S = board.userData.S, Y = board.userData.top, cs = S / 8;
     const RM = T3.rvMats(), DH = T3.rvDisc.H / 2;
     const P = q => [T3.cellPos(8, S, q & 7), T3.cellPos(8, S, q >> 3)];
+    // phones (portrait): the board across the width as in the game (2026-12-10; the default framing left it ~60% wide), and a step
+    // about a few discs frames them, larger
+    const FIT = { w: S + 1.5, d: S + 1.5, y: Y + .2, pitch: 1.25 }, port = () => innerHeight > innerWidth * 1.15;
+    if (T3.fit && port()) T3.fit(FIT);
+    const view = st => { if (!T3.focus || !port()) return; const zoom = st.play && st.play !== 'any' || st.xs;
+      T3.focus(FIT, zoom ? [...st.cells.map((v, q) => v ? q : -1).filter(q => q >= 0), ...(st.play || []).map(sq), ...(st.xs || []).map(sq)].map(P) : null, { pad: cs * .6, min: .6, y: Y }); };
     const marks = new TH.Group(); board.add(marks);
     let discs = {}, cells = [], step = 0, stopped = false, busy = false, played = false, timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -324,7 +330,7 @@
     function go(n) {
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; if (T3.kick) T3.kick(400);   // (the table draws on demand)
       const st = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
-      setBoard(st.cells);
+      setBoard(st.cells); view(st);
       const intro = 220 + cells.filter(Boolean).length * 14;
       later(() => {
         if (st.glow) st.glow.forEach(n => { const m = tile(sq(n), 0xffe27a, .5); m.userData.pulse = true; });

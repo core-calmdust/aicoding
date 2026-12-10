@@ -384,7 +384,8 @@
   /* board, marks and interactivity of each step.
      pos: [type, c, r, gote]   hand: sente's pieces in hand   glow: pulsing tiles   blue: static blue tiles
      zone: tint the enemy camp   bad: red tiles (a tap there = foul)   xs: crosses   ghost: [type, c, r, gote]
-     sel: the piece that moves ([c, r] or 'hand')   act: { to: [[c, r]…] | 'empty', kind: slide|hop|drop, promote, mate } */
+     sel: the piece that moves ([c, r] or 'hand')   act: { to: [[c, r]…] | 'empty', kind: slide|hop|drop, promote, mate }
+     stand: the step is about your piece stand (a capture goes there) — a step with pieces in hand shows it too */
   const NIFU_OWN = [[FU, 0, 6, 0], [FU, 1, 5, 0]];
   const nifuBad = []; for (const f of [0, 1]) for (let r = 0; r < 9; r++) if (!NIFU_OWN.some(p => p[1] === f && p[2] === r)) nifuBad.push([f, r]);
   const STEPS = [
@@ -397,7 +398,7 @@
       act: { to: [...ray(2, 5, 0, -1, [[2, 2]]), ...ray(2, 5, 0, 1, []), ...ray(2, 5, -1, 0, []), ...ray(2, 5, 1, 0, [])], kind: 'slide' } },
     { pos: [[KE, 4, 7, 0], [FU, 3, 6, 0], [FU, 4, 6, 0], [FU, 5, 6, 0], [KY, 0, 8, 0], [FU, 8, 6, 0], [FU, 0, 1, 1], [KI, 4, 1, 1]], sel: [4, 7],
       glow: [...ray(0, 8, 0, -1, [[0, 1]]), [8, 5]], act: { to: [[3, 5], [5, 5]], kind: 'hop' } },
-    { pos: [[GI, 4, 6, 0], [UM, 3, 5, 1], [KI, 5, 2, 1], [FU, 6, 6, 0], [FU, 2, 6, 0], [OU, 4, 8, 0]], sel: [4, 6], act: { to: [[3, 5]], kind: 'slide' } },
+    { pos: [[GI, 4, 6, 0], [UM, 3, 5, 1], [KI, 5, 2, 1], [FU, 6, 6, 0], [FU, 2, 6, 0], [OU, 4, 8, 0]], sel: [4, 6], act: { to: [[3, 5]], kind: 'slide' }, stand: true },
     { pos: [[FU, 1, 2, 1], [GI, 3, 1, 1], [OU, 4, 0, 1], [FU, 0, 6, 0], [KY, 8, 8, 0], [OU, 4, 8, 0], [KA, 2, 5, 1]], hand: [KI], sel: 'hand', act: { to: 'empty', kind: 'drop' } },
     { pos: [[GI, 4, 3, 0], [KI, 2, 0, 1], [FU, 7, 2, 1], [OU, 6, 0, 1], [FU, 1, 3, 0]], sel: [4, 3], zone: true, act: { to: [[3, 2], [4, 2], [5, 2]], kind: 'slide', promote: NG } },
     { pos: [...NIFU_OWN, [OU, 8, 0, 1], [KE, 7, 0, 1], [GI, 7, 1, 1], [KY, 8, 3, 0], [FU, 4, 2, 1], [OU, 4, 8, 0]], hand: [FU],
@@ -435,8 +436,12 @@
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, SG = T3.shogi, L = TXT[ctx.lang] || TXT.en;
     const board = T3.MODELS.shogi(true); board.scale.setScalar(SC); T3.show('shogi', board); T3.play(true);
-    if (T3.fit) T3.fit({ w: 16.6 * SC, d: 12.6 * SC, y: board.userData.top * SC, pitch: 1.53 });   // the board and both piece stands in view
+    const FIT = { w: 16.6 * SC, d: 12.6 * SC, y: board.userData.top * SC, pitch: 1.53 };
+    if (T3.fit) T3.fit(FIT);   // the board and both piece stands in view
     const Y = board.userData.top, CW = SG.CW, CH = SG.CH, FW = SG.FW, FH = SG.FH;
+    // phones (portrait): the board alone fills the width; your stand joins it only in the steps about pieces in hand (2026-12-10)
+    const view = st => { if (!T3.focus) return; const bw = FW / 2 + .5, bd = FH / 2 + .5, sx = st.stand || (st.hand && st.hand.length) ? STAND[0].x + 1.45 : bw;
+      T3.focus(FIT, { x0: -bw * SC, x1: sx * SC, z0: -bd * SC, z1: bd * SC }, { margin: .3 * SC, min: .55 }); };
     const marks = new TH.Group(); board.add(marks);
     let pcs = {}, hand = [], step = 0, stopped = false, busy = false, played = false, timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -550,7 +555,7 @@
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; if (T3.kick) T3.kick(400);   // (the table draws on demand)
       timers.forEach(clearTimeout); timers = [];
       const st = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
-      const cnt = setBoard(st);
+      const cnt = setBoard(st); view(st);
       later(() => {
         if (st.zone) for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) tile(c, r, 0xff4a3a, .3);
         (st.blue || []).forEach(([c, r]) => tile(c, r, 0x1f6fe8, .5));

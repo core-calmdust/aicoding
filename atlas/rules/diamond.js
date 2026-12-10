@@ -220,8 +220,13 @@
     const T3 = ctx.Table3D, TH = window.THREE, E = window.DiamondEngine, D = T3.diamond, L = TXT[ctx.lang] || TXT.en, SND = window.Atlas3D && Atlas3D.diamond ? Atlas3D.diamond.SND : null;
     const board = D.board(); T3.show('diamond', board); T3.play(true);
     const U = board.userData, Y = U.top;
-    if (T3.fit) T3.fit({ w: 14.6, d: 16.4, y: Y + .3, pitch: 1.0 });
+    const FIT = { w: 14.6, d: 16.4, y: Y + .3, pitch: 1.0 };
+    if (T3.fit) T3.fit(FIT);
     const at = (x, z) => E.CELLS.findIndex(c => c.x === x && c.z === z);
+    // phones (portrait): a step about a few marbles frames them and where they go, larger (2026-12-10); the camps show the whole star
+    const view = s => { if (!T3.focus) return; const a = D.pos(at(0, 0)), b = D.pos(at(0, 1)), step1 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const pts = !Array.isArray(s.red) && !s.king ? [] : [...(Array.isArray(s.red) ? s.red : []), ...(Array.isArray(s.blue) ? s.blue : []), ...(s.king ? [s.king] : []), ...(s.star ? [s.star] : [])].map(([x, z]) => D.pos(at(x, z)));
+      T3.focus(FIT, pts, { pad: step1 * 1.6, min: .55, y: Y }); };
     const R3 = E.CAMP10[3], R0 = E.CAMP10[0];
     const holeOf = () => R3.slice().sort((a, b) => E.ROWS[3][b] - E.ROWS[3][a])[0];
     const nbOut = h => E.RAY[h].map(r => r[0]).filter(c => c >= 0 && !R3.includes(c))[0];
@@ -326,7 +331,7 @@
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; sel = -1;
       timers.forEach(clearTimeout); timers = []; clearMarks(); tip('');
       st = stateOf(STEPS[step]); st.turn = 0;
-      const cnt = setBoard(); later(showTask, 300 + cnt * 22);
+      const cnt = setBoard(); view(STEPS[step]); later(showTask, 300 + cnt * 22);
       say(L.s[step].say); buttons();
     }
     async function onClick(ev) {

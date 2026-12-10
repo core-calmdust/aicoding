@@ -407,7 +407,8 @@
     const T3 = ctx.Table3D, TH = window.THREE, GB = T3.goban, L = TXT[ctx.lang] || TXT.en;
     const board = T3.MODELS.gomoku(true); T3.show('gomoku', board); T3.play(true);
     const U = board.userData, Y = U.top, c = U.cell;
-    if (T3.fit) T3.fit({ w: U.W + .3, d: U.W + 1.6, y: Y - 1.5, pitch: 1.12 });   // the whole board, seen a little from the player's side
+    const FIT = { w: U.W + .3, d: U.W + 1.6, y: Y - 1.5, pitch: 1.12 };
+    if (T3.fit) T3.fit(FIT);   // the whole board, seen a little from the player's side
     const marks = new TH.Group(), stones = new TH.Group(); board.add(marks, stones);
     let st = {}, step = 0, stopped = false, busy = false, played = false, timers = [], phase = 0, targets = [], hand = null, idleT = 0;
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -514,11 +515,18 @@
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false; phase = 0; targets = [];
       timers.forEach(clearTimeout); timers = []; clearTimeout(idleT); hideHand();
       const S = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
-      const cnt = setBoard(S);
+      const cnt = setBoard(S); view(S);
       let wait = 200 + cnt * 70;
       if (S.auto) { S.auto.forEach((m, i) => put(m, 2, wait + 300 + i * 300)); wait += 300 + S.auto.length * 300; }
       if (S.act) { busy = true; later(() => { busy = false; arm(S.act.to); tapLine(); }, wait + 150); }
       say(L.s[step].say); buttons();
+    }
+    // phones (portrait): a step about a few stones frames them and the points to play, larger (2026-12-10); the board itself, the
+    // first stone and the last page show the whole board
+    function view(S) {
+      if (!T3.focus) return; const a = S.act || {};
+      const pts = step < 2 || S.show ? [] : [...S.b, ...S.w, ...(S.auto || []), ...(a.to || []), ...(a.then ? [a.then] : []), ...Object.values(a.reply || {}).flat(), ...(S.cross || [])];
+      T3.focus(FIT, pts.map(xz), { pad: c * .75, min: .55, y: Y });
     }
     function pickCell(e) {
       const p = T3.pick(e, Y); if (!p) return null;

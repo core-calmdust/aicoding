@@ -95,7 +95,8 @@
     const T3 = ctx.Table3D, TH = window.THREE, L = TXT[ctx.lang] || TXT.en;
     const board = T3.MODELS.tafl(true, { n: N }); T3.show('tafl', board); T3.play(true);
     const U = board.userData, Y = U.top, S = U.S, cs = U.cs;
-    if (T3.fit) T3.fit({ w: S + 1.3, d: S + 1.8, y: Y + .3, pitch: 1.0 });
+    const FIT = { w: S + 1.3, d: S + 1.8, y: Y + .3, pitch: 1.0 };
+    if (T3.fit) T3.fit(FIT);
     const marks = new TH.Group(); board.add(marks);
     let pcs = {}, step = 0, stopped = false, busy = false, played = false, timers = [];
     const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
@@ -173,11 +174,17 @@
       if (st.last && !ag) { ag = document.createElement('button'); ag.type = 'button'; ag.className = 'btn ghost sm'; ag.dataset.a = 'again'; ag.textContent = '↻ ' + L.again; $('.rgd-act').insertBefore(ag, nx); ag.onclick = () => go(0); }
       if (!st.last && ag) ag.remove();
     }
+    // phones (portrait): a step about one corner or side of the board frames it, larger (2026-12-10); the set-up shows it all
+    function view(st) {
+      if (!T3.focus) return; const a = st.act || {};
+      const pts = st.pos === INIT ? [] : [...st.pos.map(p => p[1]), ...(a.to || []), ...(a.capture || []), ...(a.fort || []), ...(a.lines || []).flat(), ...(st.blue || []), ...(st.gold || []), ...(st.glow || [])];
+      T3.focus(FIT, pts.map(xz), { pad: cs * .65, min: .6, y: Y });
+    }
     function go(n) {
       step = Math.max(0, Math.min(STEPS.length - 1, n)); played = false; busy = false;
       timers.forEach(clearTimeout); timers = [];
       const st = STEPS[step]; clearMarks(); $('.cnt').innerHTML = '';
-      const cnt = setBoard(st);
+      const cnt = setBoard(st); view(st);
       later(() => {
         (st.blue || []).forEach(q => tile(q, 0x1f6fe8, .45));
         (st.gold || []).forEach(q => tile(q, 0xffb020, .55, true));
