@@ -1744,7 +1744,7 @@ function svSaveNow() {
 if ($('#gSave') && window.GameSave) {
   const b = $('#gSave'); b.innerHTML = GameSave.icon; b.addEventListener('click', svSaveNow);
   const lab = () => { const x = GameSave.tx('btn', I18N.lang); b.title = x; b.setAttribute('aria-label', x); };
-  lab(); setInterval(() => { const h = !svOn(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
+  lab(); setInterval(() => { const h = !svOn() || GameSave.phone(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
 }
 
 // ---------------------------------------------------------------- events from the game

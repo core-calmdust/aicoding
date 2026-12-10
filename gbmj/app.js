@@ -795,7 +795,7 @@ $('#gExit').onclick = async () => {
 if ($('#gSave') && window.GameSave) {
   const b = $('#gSave'); b.innerHTML = GameSave.icon; b.onclick = svSaveNow;
   const lab = () => { const x = GameSave.tx('btn', L()); b.title = x; b.setAttribute('aria-label', x); };
-  lab(); setInterval(() => { const h = !svOn(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
+  lab(); setInterval(() => { const h = !svOn() || GameSave.phone(); if (b.hidden !== h) { b.hidden = h; lab(); } }, 700);
 }
 $('#gFan').onclick = () => openDex();
 $('#gStats').onclick = () => GameRecord.open();
