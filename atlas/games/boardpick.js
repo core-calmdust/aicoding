@@ -13,6 +13,8 @@
     title: ['盤を選ぶ', 'Choose a board', '选择棋盘', '選擇棋盤', '보드 선택', 'Elige un tablero', 'Choisis un plateau', 'Escolha um tabuleiro', 'Brett wählen', 'Выбери поле', 'Tahta seç', 'Pilih papan', 'बोर्ड चुनें', 'اختر اللوحة'],
     sub: ['盤ごとに、打つときの揺らぎ（手のぶれ）が少しずつちがうよ', 'Each board gives the flick’s wobble a character of its own', '每个棋盘出手时的晃动都略有不同', '每個棋盤出手時的晃動都略有不同', '보드마다 칠 때의 흔들림이 조금씩 달라', 'Cada tablero da su carácter al temblor del golpe', 'Chaque plateau donne son caractère au tremblé du tir', 'Cada tabuleiro dá seu jeito à oscilação do toque', 'Jedes Brett gibt dem Zittern beim Schnippen seinen Charakter', 'У каждого поля своя дрожь при щелчке', 'Her tahtanın vuruştaki titremesi biraz farklı', 'Tiap papan punya getaran pukulan sendiri', 'हर बोर्ड पर शॉट का कंपन थोड़ा अलग है', 'لكل لوحة طابع مختلف لاهتزاز الضربة'],
     go: ['はじめる', 'Start', '开始', '開始', '시작', 'Empezar', 'Commencer', 'Começar', 'Starten', 'Начать', 'Başla', 'Mulai', 'शुरू करें', 'ابدأ'],
+    tBoard: ['盤', 'Board', '棋盘', '棋盤', '보드', 'Tablero', 'Plateau', 'Tabuleiro', 'Brett', 'Поле', 'Tahta', 'Papan', 'बोर्ड', 'اللوحة'],
+    tOpt: ['オプション', 'Options', '选项', '選項', '옵션', 'Opciones', 'Options', 'Opções', 'Optionen', 'Опции', 'Seçenekler', 'Opsi', 'विकल्प', 'الخيارات'],
     back: ['もどる', 'Back', '返回', '返回', '돌아가기', 'Volver', 'Retour', 'Voltar', 'Zurück', 'Назад', 'Geri', 'Kembali', 'वापस', 'رجوع'],
   };
   const PKL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
@@ -36,6 +38,19 @@
 .bpk-o button[aria-checked=true]{border-color:var(--bpk,#2f6fd0)}.bpk-o button[aria-checked=true] .sw{background:var(--bpk,#2f6fd0)}.bpk-o button[aria-checked=true] .sw::after{transform:translateX(18px)}[dir=rtl] .bpk-o button[aria-checked=true] .sw::after{transform:translateX(-18px)}
 .bpk-o b{display:block;font-size:14.5px;font-weight:900}.bpk-o small{display:block;font-size:11.5px;font-weight:700;color:#5b6074;line-height:1.35}
 @media (max-width:560px){.bpk-g small{display:none}.bpk-g .th{width:52px;height:38px}.bpk-g button{padding:6px 7px;gap:7px}}
+.bpk-t{display:none}.bpk-cap{display:none}
+@media (max-width:560px){.bpk-g{gap:8px}.bpk-g button{flex-direction:column;align-items:stretch;gap:5px;padding:6px 6px 8px;border-radius:15px}.bpk-g .th{width:100%;height:auto;aspect-ratio:2/1;border-radius:10px}.bpk-g .th img{transform:scale(1.3)}.bpk-g b{font-size:14px;line-height:1.25;text-align:center;padding:0 2px}
+.bpk-cap{display:block;margin:9px 2px 0;padding:8px 11px;border-radius:12px;background:#f2f6fc;font-size:12.5px;font-weight:700;line-height:1.45;color:#3a4160;min-height:3.4em;box-sizing:border-box}.bpk-cap b{color:var(--bpk,#2f6fd0);margin-inline-end:6px}}
+@media (max-width:560px) and (max-height:640px){.bpk-g .th{aspect-ratio:5/2}.bpk-g{gap:6px}.bpk .sub{margin-bottom:9px}}
+@media (max-width:560px),(max-height:500px){.bpk.tb .bpk-t{display:flex;gap:4px;margin:0 0 11px;padding:4px;border-radius:99px;background:#ece9e2}
+.bpk-t button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border:0;border-radius:99px;background:transparent;font:inherit;font-size:15px;font-weight:900;color:#5b6074;cursor:pointer;transition:background .15s,color .15s}
+.bpk-t button[aria-selected=true]{background:#fff;color:var(--bpk,#2f6fd0);box-shadow:0 2px 6px rgba(20,30,60,.16)}
+.bpk-t i{font-style:normal;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:var(--bpk,#2f6fd0);color:#fff;font-size:12px;line-height:20px;text-align:center}.bpk-t i:empty{display:none}
+.bpk.tb .bpk-p{display:grid}.bpk.tb .bpk-p>*{grid-area:1/1}.bpk.tb .bpk-p>[hidden]{visibility:hidden;pointer-events:none}.bpk.tb .bpk-pb[hidden]{display:block!important}.bpk.tb .bpk-o[hidden]{display:flex!important}
+.bpk.tb .bpk-o{margin-top:0;flex-direction:column;gap:9px}.bpk.tb .bpk-o button{flex:none;padding:12px 13px}.bpk.tb .bpk-o b{font-size:15.5px}.bpk.tb .bpk-o small{font-size:12.5px;margin-top:2px}}
+@media (max-height:500px) and (min-width:561px){.bpk{padding:8px}.bpk-c{width:min(780px,100%);padding:10px 16px 10px;border-radius:22px}.bpk h2{font-size:19px}.bpk .sub{margin:1px 0 7px;font-size:12px}.bpk.tb .bpk-t{margin-bottom:8px;padding:3px}.bpk-t button{padding:5px 6px;font-size:14px}
+.bpk-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.bpk-g .th{width:58px;height:40px}.bpk-g button{padding:5px 7px}.bpk-g b{font-size:13.5px}.bpk-g small{font-size:11px}
+.bpk.tb .bpk-o{flex-direction:row;gap:7px;align-items:flex-start}.bpk.tb .bpk-o button{flex:1 1 0;align-items:flex-start;padding:9px 10px}.bpk.tb .bpk-o .sw{margin-top:1px}.bpk.tb .bpk-o b{font-size:14px}.bpk.tb .bpk-o small{font-size:11.5px}.bpk-f{margin-top:9px}.bpk-f button{padding:8px;font-size:16px}}
 @media (min-width:900px) and (min-height:600px) and (hover:hover){.bpk-c{width:min(1120px,82vw);padding:24px 30px 22px;border-radius:30px}.bpk h2{font-size:28px}.bpk .sub{font-size:15px;margin-bottom:16px}
 .bpk-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.bpk-g button{flex-direction:column;align-items:stretch;gap:10px;padding:10px 10px 14px;border-radius:20px}
 .bpk-g .th{width:100%;height:auto;aspect-ratio:16/9;border-radius:14px}.bpk-g .th img{transform:scale(1.3)}.bpk-g b{font-size:20px;padding:0 6px}.bpk-g small{font-size:14px;padding:0 6px}
@@ -45,17 +60,34 @@
       document.head.appendChild(c);
     }
     let cur = o.cur;
+    // phones (and short landscape screens): the boards and the switches under them are two tabs, 盤 | オプション
+    // (2026-12-10 ユーザー「スマホは盤とオプションの2タブ構成にして見やすく」). Both panes share one grid cell so the card keeps
+    // its height when the tab changes; the オプション tab carries the number of switches that are on. Wider screens show both, as before.
+    const tabs = (o.opts || []).length > 0;
     const el = document.createElement('div'); el.className = 'bpk'; el.dir = o.lang === 'ar' ? 'rtl' : 'ltr'; if (o.color) el.style.setProperty('--bpk', o.color);
     el.innerHTML = `<div class="bpk-c" role="dialog" aria-label="${esc(pkT(PKTX.title, o.lang))}"><h2>${esc(pkT(PKTX.title, o.lang))}</h2><p class="sub">${esc(o.sub || pkT(PKTX.sub, o.lang))}</p>
-      <div class="bpk-g${o.list.length === 4 ? ' n4' : ''}">${o.list.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === cur}"><span class="th"><img src="${o.pick ? o.pick(k) : o.thumb(k)}" alt="" loading="lazy"></span><span><b>${esc(o.name(k))}</b><small>${esc(o.desc ? o.desc(k) : '')}</small></span></button>`).join('')}</div>
-      ${(o.opts || []).length ? `<div class="bpk-o">${o.opts.map(q => `<button type="button" role="switch" data-o="${esc(q.id)}" aria-checked="${!!q.on}"><span class="sw"></span><span><b>${esc(q.name)}</b>${q.desc ? `<small>${esc(q.desc)}</small>` : ''}</span></button>`).join('')}</div>` : ''}
+      ${tabs ? `<div class="bpk-t" role="tablist"><button type="button" role="tab" data-t="b" aria-selected="true">${esc(pkT(PKTX.tBoard, o.lang))}</button><button type="button" role="tab" data-t="o" aria-selected="false">${esc(pkT(PKTX.tOpt, o.lang))}<i></i></button></div>` : ''}
+      <div class="bpk-p"><div class="bpk-pb"><div class="bpk-g${o.list.length === 4 ? ' n4' : ''}">${o.list.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === cur}"><span class="th"><img src="${o.pick ? o.pick(k) : o.thumb(k)}" alt="" loading="lazy"></span><span><b>${esc(o.name(k))}</b><small>${esc(o.desc ? o.desc(k) : '')}</small></span></button>`).join('')}</div>${o.desc ? '<p class="bpk-cap"></p>' : ''}</div>
+      ${tabs ? `<div class="bpk-o">${o.opts.map(q => `<button type="button" role="switch" data-o="${esc(q.id)}" aria-checked="${!!q.on}"><span class="sw"></span><span><b>${esc(q.name)}</b>${q.desc ? `<small>${esc(q.desc)}</small>` : ''}</span></button>`).join('')}</div>` : ''}</div>
       <div class="bpk-f"><button type="button" class="bk">${esc(pkT(PKTX.back, o.lang))}</button><button type="button" class="go">${esc(pkT(PKTX.go, o.lang))} ▶</button></div></div>`;
     ['pointerdown', 'pointermove', 'pointerup'].forEach(k => el.addEventListener(k, e => e.stopPropagation()));
-    el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (b.dataset.k === cur) return; cur = b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === cur)); try { o.click && o.click(); } catch (e) {} o.onPick(cur); }; b.ondblclick = () => { close(); o.onStart(cur); }; });
-    el.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); try { o.click && o.click(); } catch (e) {} if (o.onOpt) o.onOpt(b.dataset.o, on); }; });
+    if (tabs) el.classList.add('tb');
+    // the picked board's line (phones hide it on the cards: it shows once, under the grid)
+    const cap = () => { const c = el.querySelector('.bpk-cap'); if (c) c.innerHTML = `<b>${esc(o.name(cur))}</b>${esc(o.desc(cur))}`; };
+    const count = () => { const i = el.querySelector('.bpk-t i'); if (i) { const n = el.querySelectorAll('[data-o][aria-checked=true]').length; i.textContent = n ? n : ''; } };
+    let curTab = 'b';
+    const mq = tabs ? matchMedia('(max-width:560px),(max-height:500px)') : null;
+    // wide screens show both panes: [hidden] only applies while the tabs are on screen
+    const panes = () => { const pb = el.querySelector('.bpk-pb'), po = el.querySelector('.bpk-o'), on = mq && mq.matches; if (pb) pb.hidden = on && curTab !== 'b'; if (po) po.hidden = on && curTab !== 'o'; };
+    const tab = t => { curTab = t; el.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t)); panes(); };
+    el.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { if (b.dataset.t === curTab) return; try { o.click && o.click(); } catch (e) {} tab(b.dataset.t); }; });
+    if (mq) { panes(); mq.addEventListener ? mq.addEventListener('change', panes) : mq.addListener(panes); }
+    cap(); count();
+    el.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { if (b.dataset.k === cur) return; cur = b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === cur)); cap(); try { o.click && o.click(); } catch (e) {} o.onPick(cur); }; b.ondblclick = () => { close(); o.onStart(cur); }; });
+    el.querySelectorAll('[data-o]').forEach(b => { b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); count(); try { o.click && o.click(); } catch (e) {} if (o.onOpt) o.onOpt(b.dataset.o, on); }; });
     // Esc = もどる (2026-12-09 user: Esc went back to the card while the picker stayed on screen — the portal's own Esc ran under it)
     const onKey = e => { if (e.key !== 'Escape' || !el.isConnected) return; e.preventDefault(); e.stopImmediatePropagation(); close(); o.onBack(); };
-    const close = () => { el.remove(); removeEventListener('keydown', onKey, true); };
+    const close = () => { el.remove(); removeEventListener('keydown', onKey, true); if (mq) mq.removeEventListener ? mq.removeEventListener('change', panes) : mq.removeListener(panes); };
     el.querySelector('.go').onclick = () => { close(); o.onStart(cur); };
     el.querySelector('.bk').onclick = () => { close(); o.onBack(); };
     addEventListener('keydown', onKey, true);
