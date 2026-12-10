@@ -229,6 +229,9 @@
     r.position.set(-c.x, -b.min.y, -c.z); return w;
   }
   const PIECES = {
+    molereversi: () => { const g = new T.Group(), ring = mesh(new T.CylinderGeometry(.62, .66, .14, 32), C(0x4aab36, { roughness: .7 })); ring.position.y = .07; g.add(ring);
+      const hole = mesh(new T.CircleGeometry(.4, 32), C(0x2a190e, { roughness: 1 })); hole.rotation.x = -Math.PI / 2; hole.position.y = .142; g.add(hole);
+      g.add(at(mrMole(3, 1.25), 0, -.28, 0)); return g; },
     die: () => die(1.2),
     shogi: () => at(shogiPiece('王', 1.4, undefined, true), 0, 0, 0, -.25, 0, 0),   // (2026-12-09: the real sets' brush 王, as the shogi icon)
     shogi2: () => at(shogiPiece('飛', 1.3, '#f3d08a'), 0, 0, 0, -.25, 0, .12),
@@ -510,12 +513,37 @@
   }
   function pcStack(g0, n, x, z, ...chip) { for (let i = 0; i < n; i++) g0.add(at(pcChip(...chip), x + (i % 2 ? .03 : -.02), i * .2, z + (i % 3 === 1 ? .03 : 0), 0, i * .7, 0)); }
 
+
+  // モグラたたきリバーシ (2026-12-10): the field of the game's cabinet — a striped lawn, a 3 × 3 grid, a hole in every square
+  // (soil ring, dark mouth). The mole and the squeaky hammer are the game's own (atlas/models/molereversi.js, loaded by icons.html)
+  const mrLawn = (n, key) => M({ map: X.canvasTex('mrlawn-' + key, 512, 512, (g, W) => {
+    const s = W / n; for (let i = 0; i < n * 2; i++) { g.fillStyle = i % 2 ? '#3f9a2e' : '#4aab36'; g.fillRect(0, i * s / 2, W, s / 2 + 1); }
+    g.strokeStyle = 'rgba(20,70,20,.6)'; g.lineWidth = 6; for (let i = 1; i < n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, W); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(W, i * s); g.stroke(); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const cx = (x + .5) * s, cy = (y + .5) * s, R = s * .36;
+      const ring = g.createRadialGradient(cx, cy, R * .7, cx, cy, R * 1.18); ring.addColorStop(0, '#8a5a34'); ring.addColorStop(.6, '#a87446'); ring.addColorStop(1, 'rgba(168,116,70,0)');
+      g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, R * 1.18, 0, 7); g.fill();
+      const mouth = g.createRadialGradient(cx, cy - R * .15, 0, cx, cy, R * .82); mouth.addColorStop(0, '#1a0f08'); mouth.addColorStop(.75, '#2e1c10'); mouth.addColorStop(1, '#5a3a22');
+      g.fillStyle = mouth; g.beginPath(); g.arc(cx, cy, R * .82, 0, 7); g.fill(); }
+  }), roughness: .75 });
+  const mrMole = (k, s) => { const MD = X.MODELS && X.MODELS.molereversi; if (!MD || !MD.mole) return new T.Group(); const m = MD.mole(); m.userData.helmet(k); m.scale.setScalar(s); return m; };
+  // the hammer with its grip at `grip` and its head at `head` (the model's head lies along −z from the grip)
+  const mrAim = (h, grip, head) => { h.position.set(...grip); h.lookAt(2 * grip[0] - head[0], 2 * grip[1] - head[1], 2 * grip[2] - head[2]); return h; };
+  const mrHammer = (s) => { const MD = X.MODELS && X.MODELS.molereversi; if (!MD || !MD.hammer) return new T.Group(); const h = MD.hammer('red'); h.scale.setScalar(s); return h; };
   const ICONS = {
     reversi() {
       const g = boardChunk(3, 3.6, gridMat('rv', '#2fbf6e', '#167a43', 3), C(0x1e9d57));
       const S = 3.3 / 3, p = i => -1.65 + S * (i + .5);
       [[0, 0, 'w'], [1, 1, 'w'], [2, 1, 'b'], [0, 2, 'b'], [2, 2, 'w']].forEach(([x, z, c]) => g.add(at(revDisc(.75, c === 'b' ? 'w' : 'b'), p(x), .5, p(z))));
       g.add(at(revDisc(1.25, 'b'), .55, 2.0, -.35, 1.05, .2, .35));   // the big disc mid-flip
+      return g;
+    },
+    molereversi() {   // モグラたたきリバーシ (2026-12-10): a 3 × 3 piece of the lawn field, reversi discs in the holes round it, a mole in a
+      // black helmet popping up from the middle hole and the squeaky red hammer coming down on it
+      const g = boardChunk(3, 3.6, mrLawn(3, 'icon'), M({ map: softWood('icmr', '#c98a50', '#9a6233'), roughness: .5 }));
+      const S = 3.1 / 3, p = i => -1.55 + S * (i + .5);
+      [[0, 0, 'b'], [2, 0, 'w'], [0, 2, 'w'], [2, 2, 'b'], [2, 1, 'w']].forEach(([x, z, c]) => g.add(at(revDisc(.72, c), p(x), .5, p(z))));
+      g.add(at(mrMole(1, 2.0), 0, .5 - .42, 0, 0, -.62, 0));
+      g.add(mrAim(mrHammer(1.35), [1.55, 3.0, .7], [.15, 2.32, .05]));
       return g;
     },
     icereversi() {   // カーリングリバーシ (2026-12-09, more discs 2026-12-09 ユーザー「もっと石が並んでないとリバーシ感薄い」): a block of rink
@@ -2506,6 +2534,20 @@
   }
 
   const MONS = {
+    // ピコモグ / Pikomole (2026-12-10): モグラたたきリバーシ's rules guide — the game's own mole in the half black, half white helmet,
+    // popping out of a hole in a little round of lawn, the squeaky red hammer over its shoulder
+    pikomogu() {
+      const g = new T.Group();
+      const turf = mesh(new T.CylinderGeometry(1.05, 1.12, .3, 40), M({ map: X.canvasTex('mrturf', 256, 256, (c, W) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#3f9a2e' : '#4aab36'; c.fillRect(0, i * W / 8, W, W / 8 + 1); } }), roughness: .75 }));
+      turf.position.y = .15; g.add(turf);
+      const soil = mesh(new T.CylinderGeometry(1.12, 1.16, .12, 40), C(0xa87446, { roughness: .8 })); soil.position.y = -.0; g.add(soil);
+      const rim = mesh(new T.TorusGeometry(.5, .07, 12, 36), C(0x9a6a40, { roughness: .8 })); rim.rotation.x = Math.PI / 2; rim.position.y = .3; g.add(rim);
+      const hole = mesh(new T.CircleGeometry(.5, 36), C(0x24150b, { roughness: 1 })); hole.rotation.x = -Math.PI / 2; hole.position.y = .302; g.add(hole);
+      const m = mrMole(3, 1.7); m.position.y = .3 - .22; g.add(m);
+      g.add(mrAim(mrHammer(.95), [.36, .36, .5], [.78, 1.45, -.2]));
+      g.userData.head = [1.25, .62, 0];
+      return g;
+    },
     // ショウギツネ: a plush fox spirit wearing a shogi king piece as a hat
     shogi() {
       const g = new T.Group(), F = soft(0xff9a4a, { under: 0xff7f9a, uk: .45 }), cream = soft(0xfff4e6, { under: 0xffd6e4, uk: .4 }), pink = soft(0xffb3c6);

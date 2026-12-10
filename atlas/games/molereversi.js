@@ -1,0 +1,403 @@
+/* =====================================================================
+   モグラたたきリバーシ (Mole Whack Reversi) on the 3D table — real time, no turns (3D only: no 2D page).
+   · Rules, spawner, AI: ../molereversi/engine.js (MoleEngine). Board, moles, hammers: Table3D.MODELS.molereversi
+     (atlas/models/molereversi.js). Spec: claude/molereversi-spec.md.
+   · You are black, the AI white. Moles pop out of the squares where somebody can play; the helmet says whose: black, white, or
+     half and half (both). Tap / click a mole of your colour → your disc goes in and flips, as in reversi. A mole of the other
+     colour only → it ducks, but your hammer is stunned for a moment. A move ahead of the other side → your hammer waits until
+     they hit (or have had their chances). Neither side can play → more discs wins.
+   · The page's clock is performance.now (shared/focusgate.js freezes it with the window), so the game pauses by itself.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const LG = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
+  // [ja, en, zh, zh-TW, ko, es, fr, pt, de, ru, tr, id, hi, ar]
+  const S = {
+    you: ['あなた', 'You', '你', '你', '나', 'Tú', 'Toi', 'Você', 'Du', 'Вы', 'Sen', 'Kamu', 'आप', 'أنت'],
+    ai: ['AI', 'AI', 'AI', 'AI', 'AI', 'IA', 'IA', 'IA', 'KI', 'ИИ', 'YZ', 'AI', 'AI', 'الذكاء'],
+    free: ['早い者勝ち！', 'First come, first served!', '先到先得！', '先搶先贏！', '먼저 치는 사람이 임자!', '¡El primero que llegue!', 'Premier arrivé, premier servi !', 'Quem chegar primeiro leva!', 'Wer zuerst haut, gewinnt!', 'Кто первый, того и тапки!', 'İlk vuran alır!', 'Siapa cepat dia dapat!', 'जो पहले मारे, उसका!', 'من يسبق يفز!'],
+    chance: ['チャンス！どんどん叩こう', 'Your chance: whack away!', '机会来了！快敲！', '機會來了！快敲！', '기회다! 마구 두드려!', '¡Tu oportunidad: a golpear!', 'À toi : tape !', 'Sua chance: martele!', 'Deine Chance: hau drauf!', 'Твой шанс: бей!', 'Fırsat senin: vur!', 'Kesempatanmu: pukul!', 'तुम्हारा मौका: ठोको!', 'فرصتك: اضرب!'],
+    wait: ['1手リード中：相手を待とう', 'A move ahead: wait for them', '领先一手：等等对手', '領先一手：等等對手', '한 수 앞섬: 상대를 기다려', 'Vas un golpe por delante: espera', 'Un coup d’avance : attends', 'Um lance à frente: espere', 'Einen Zug vorn: warte', 'На ход впереди: жди', 'Bir hamle öndesin: bekle', 'Unggul satu langkah: tunggu', 'एक चाल आगे: रुको', 'متقدّم بنقلة: انتظر'],
+    stun: ['ピヨピヨ… ハンマーが止まった', 'Dizzy! Your hammer is stuck', '晕了！锤子停住了', '暈了！槌子停住了', '어질어질… 망치가 멈췄다', '¡Mareo! El martillo se atasca', 'Étourdi ! Ton marteau est bloqué', 'Tonto! O martelo travou', 'Schwindelig! Hammer blockiert', 'Голова кругом! Молоток застрял', 'Sersem! Çekiç takıldı', 'Pusing! Palumu macet', 'चक्कर! हथौड़ा अटक गया', 'دوار! المطرقة توقفت'],
+    wrong: ['相手の色のモグラ！ハンマーが少し止まる', 'Their mole! Your hammer stops for a moment', '对手颜色的鼹鼠！锤子会停一下', '對手顏色的鼴鼠！槌子會停一下', '상대 색 두더지! 망치가 잠깐 멈춘다', '¡Topo rival! Tu martillo se para un momento', 'Taupe adverse ! Ton marteau s’arrête un instant', 'Toupeira do rival! O martelo para um pouco', 'Gegnerischer Maulwurf! Dein Hammer stockt kurz', 'Крот соперника! Молоток ненадолго замер', 'Rakibin köstebeği! Çekiç biraz durur', 'Tikus tanah lawan! Palumu berhenti sebentar', 'विरोधी का छछूंदर! हथौड़ा थोड़ी देर रुकेगा', 'خلد الخصم! مطرقتك تتوقف لحظة'],
+    locked: ['1手リード中！相手が叩くまで待とう', 'You’re a move ahead! Wait for them to whack', '你领先一手！等对手敲了再说', '你領先一手！等對手敲了再說', '한 수 앞섰다! 상대가 칠 때까지 기다려', '¡Vas un golpe por delante! Espera a que golpee', 'Tu as un coup d’avance ! Attends qu’il tape', 'Você está um lance à frente! Espere ele martelar', 'Du bist einen Zug vorn! Warte, bis er haut', 'Ты на ход впереди! Дождись удара соперника', 'Bir hamle öndesin! Onun vurmasını bekle', 'Kamu unggul satu langkah! Tunggu dia memukul', 'तुम एक चाल आगे हो! उसके ठोकने तक रुको', 'أنت متقدّم بنقلة! انتظر ضربته'],
+    nomove: ['打てる場所がない…相手のモグラだけ', 'No move for you: only their moles', '你没有可下的位置…只有对手的鼹鼠', '你沒有可下的位置…只有對手的鼴鼠', '둘 곳이 없다… 상대 두더지뿐', 'No tienes jugada: solo topos rivales', 'Aucun coup pour toi : que des taupes adverses', 'Sem lance para você: só toupeiras dele', 'Kein Zug für dich: nur seine Maulwürfe', 'Тебе некуда ходить: только кроты соперника', 'Hamlen yok: sadece onun köstebekleri', 'Tak ada langkahmu: hanya tikus tanah lawan', 'तुम्हारी कोई चाल नहीं: सिर्फ़ उसके छछूंदर', 'لا نقلة لك: خُلد الخصم فقط'],
+    aino: ['AIは打てる場所がない！', 'The AI has no move!', 'AI没有可下的位置！', 'AI沒有可下的位置！', 'AI는 둘 곳이 없다!', '¡La IA no tiene jugada!', 'L’IA n’a aucun coup !', 'A IA não tem lance!', 'Die KI hat keinen Zug!', 'ИИ некуда ходить!', 'YZ’nin hamlesi yok!', 'AI tak punya langkah!', 'AI की कोई चाल नहीं!', 'الذكاء بلا نقلة!'],
+    go: ['スタート！', 'Go!', '开始！', '開始！', '시작!', '¡Ya!', 'Partez !', 'Já!', 'Los!', 'Старт!', 'Başla!', 'Mulai!', 'शुरू!', 'انطلق!'],
+    end: ['そこまで！', 'That’s it!', '结束！', '結束！', '끝!', '¡Se acabó!', 'Terminé !', 'Acabou!', 'Ende!', 'Конец!', 'Bitti!', 'Selesai!', 'ख़त्म!', 'انتهى!'],
+    how: ['あそびかた', 'How to play', '玩法', '玩法', '하는 법', 'Cómo jugar', 'Comment jouer', 'Como jogar', 'So spielst du', 'Как играть', 'Nasıl oynanır', 'Cara bermain', 'कैसे खेलें', 'طريقة اللعب'],
+    ok: ['はじめる', 'Start', '开始', '開始', '시작', 'Empezar', 'Jouer', 'Começar', 'Los', 'Начать', 'Başla', 'Mulai', 'शुरू करें', 'ابدأ'],
+    never: ['もう表示しない', 'Don’t show again', '不再显示', '不再顯示', '다시 보지 않기', 'No volver a mostrar', 'Ne plus afficher', 'Não mostrar de novo', 'Nicht mehr zeigen', 'Больше не показывать', 'Bir daha gösterme', 'Jangan tampilkan lagi', 'फिर न दिखाएँ', 'لا تعرض مجددًا'],
+  };
+  // the how-to card: [black helmet = yours, the other colour, the split helmet, the one-move lead] — the helmets are drawn beside
+  const HOW = {
+    ja: ['黒いヘルメットのモグラを叩くと、そこに石が置けて挟んだ石が裏返る', '白いヘルメットは相手のモグラ。叩くと消えるけれど、ハンマーが少し止まる', '白黒半分のモグラはどちらも置ける。早い者勝ち！', '相手より1手多く打ったら、相手が叩くまでひと休み。打てる所がなくなったら終わり、石の多い方の勝ち'],
+    en: ['Whack a black-helmet mole: your disc goes in there and flips the flanked discs', 'White helmets are the AI’s. Whacking one makes it vanish, but stuns your hammer for a moment', 'Half-and-half moles can be played by both: first come, first served!', 'A move ahead? Wait until they whack. No moves left: most discs wins'],
+    zh: ['敲戴黑头盔的鼹鼠，就能在那里落子，夹住的棋子翻面', '白头盔是对手的鼹鼠。敲了会消失，但锤子会停一下', '黑白各半的鼹鼠双方都能下，先到先得！', '比对手多下一手就要等对手敲。没有可下的位置时结束，子多者胜'],
+    'zh-TW': ['敲戴黑頭盔的鼴鼠，就能在那裡落子，夾住的棋子翻面', '白頭盔是對手的鼴鼠。敲了會消失，但槌子會停一下', '黑白各半的鼴鼠雙方都能下，先搶先贏！', '比對手多下一手就要等對手敲。沒有可下的位置時結束，子多者勝'],
+    ko: ['검은 헬멧 두더지를 치면 그 자리에 돌을 두고, 낀 돌이 뒤집힌다', '흰 헬멧은 상대 두더지. 치면 사라지지만 망치가 잠깐 멈춘다', '흑백 반반 두더지는 둘 다 둘 수 있다. 먼저 치는 사람이 임자!', '상대보다 한 수 더 두면 상대가 칠 때까지 쉬기. 둘 곳이 없으면 끝, 돌이 많은 쪽이 승리'],
+    es: ['Golpea un topo de casco negro: tu ficha entra ahí y voltea las encerradas', 'Los cascos blancos son de la IA. Al golpearlo desaparece, pero tu martillo se aturde un momento', 'Los topos mitad y mitad valen para los dos: ¡el primero que llegue!', '¿Vas una jugada por delante? Espera a que golpee. Sin jugadas: gana quien tenga más fichas'],
+    fr: ['Tape une taupe au casque noir : ton pion se pose là et retourne ceux encadrés', 'Les casques blancs sont à l’IA. En taper un le fait disparaître, mais ton marteau est étourdi un instant', 'Les taupes mi-noires mi-blanches sont pour les deux : premier arrivé, premier servi !', 'Un coup d’avance ? Attends qu’il tape. Plus de coups : le plus de pions gagne'],
+    pt: ['Martele uma toupeira de capacete preto: sua peça entra ali e vira as cercadas', 'Capacetes brancos são da IA. Martelar um faz ela sumir, mas seu martelo fica tonto um instante', 'Toupeiras meio a meio servem para os dois: quem chegar primeiro leva!', 'Um lance à frente? Espere ele martelar. Sem lances: vence quem tiver mais peças'],
+    de: ['Hau einen Maulwurf mit schwarzem Helm: Dein Stein kommt dorthin und dreht die eingeschlossenen um', 'Weiße Helme gehören der KI. Draufhauen lässt ihn verschwinden, aber dein Hammer ist kurz benommen', 'Halb-halb-Maulwürfe dürfen beide nehmen: Wer zuerst haut, gewinnt!', 'Einen Zug vorn? Warte, bis er haut. Keine Züge mehr: Die meisten Steine gewinnen'],
+    ru: ['Бей крота в чёрной каске: твоя фишка встаёт туда и переворачивает зажатые', 'Белые каски — кроты ИИ. Удар заставит его исчезнуть, но молоток ненадолго замрёт', 'Кроты в чёрно-белых касках — для обоих: кто первый, того и ход!', 'На ход впереди? Жди удара соперника. Ходов нет — побеждает тот, у кого больше фишек'],
+    tr: ['Siyah kasklı köstebeğe vur: taşın oraya girer, arada kalanlar döner', 'Beyaz kasklar YZ’nin. Vurursan kaybolur ama çekicin bir an sersemler', 'Yarı yarıya köstebekler ikimiz için de: ilk vuran alır!', 'Bir hamle öndeysen onun vurmasını bekle. Hamle kalmazsa çok taşı olan kazanır'],
+    id: ['Pukul tikus tanah berhelm hitam: bidakmu masuk di situ dan membalik yang terapit', 'Helm putih milik AI. Memukulnya membuatnya hilang, tapi palumu pusing sebentar', 'Tikus tanah setengah-setengah bisa untuk keduanya: siapa cepat dia dapat!', 'Unggul satu langkah? Tunggu dia memukul. Tak ada langkah lagi: bidak terbanyak menang'],
+    hi: ['काले हेलमेट वाले छछूंदर को ठोको: वहाँ तुम्हारी गोटी लगेगी और घिरी गोटियाँ पलटेंगी', 'सफ़ेद हेलमेट AI के हैं। ठोकने से वह गायब होगा, पर हथौड़ा थोड़ी देर रुकेगा', 'आधे-आधे छछूंदर दोनों के लिए: जो पहले ठोके, उसका!', 'एक चाल आगे? उसके ठोकने तक रुको। चालें ख़त्म: ज़्यादा गोटियों वाला जीता'],
+    ar: ['اضرب خُلدًا بخوذة سوداء: يدخل حجرك هناك وتنقلب الأحجار المحاصرة', 'الخوذ البيضاء للذكاء. ضربها يخفيها، لكن مطرقتك تدوخ لحظة', 'الخُلد نصف أسود نصف أبيض لكليكما: من يسبق يفز!', 'متقدّم بنقلة؟ انتظر ضربته. لا نقلات: صاحب الأحجار الأكثر يفوز'],
+  };
+  const LVD = {
+    ja: ['入門：ゆっくり。見のがしも多い', '初級：返せる石の多いモグラを叩く', '中級：悪いマスのモグラは見送る', '上級：先を読み、速い。角のモグラはつぶしに来る'],
+    en: ['Beginner: slow, misses a lot', 'Novice: whacks the moles that flip the most', 'Intermediate: lets bad squares go by', 'Expert: reads ahead, quick, and squashes your corner moles'],
+    zh: ['入门：慢，常常看漏', '初级：敲能翻最多子的鼹鼠', '中级：坏位置的鼹鼠会放过', '高级：会预判，出手快，还会敲掉你角上的鼹鼠'],
+    'zh-TW': ['入門：慢，常常看漏', '初級：敲能翻最多子的鼴鼠', '中級：壞位置的鼴鼠會放過', '高級：會預判，出手快，還會敲掉你角上的鼴鼠'],
+    ko: ['입문: 느리고 자주 놓친다', '초급: 많이 뒤집는 두더지를 친다', '중급: 나쁜 칸의 두더지는 보낸다', '고급: 수를 읽고 빠르며, 네 귀 두더지를 뭉갠다'],
+    es: ['Principiante: lento, se le escapan muchos', 'Novato: golpea los topos que voltean más', 'Intermedio: deja pasar las malas casillas', 'Experto: lee la partida, es rápido y aplasta tus topos de esquina'],
+    fr: ['Débutant : lent, en rate beaucoup', 'Novice : tape les taupes qui retournent le plus', 'Intermédiaire : laisse passer les mauvaises cases', 'Expert : lit le jeu, rapide, et écrase tes taupes de coin'],
+    pt: ['Iniciante: lento, deixa passar muitas', 'Básico: martela as toupeiras que viram mais', 'Intermediário: deixa passar casas ruins', 'Especialista: lê o jogo, é rápido e amassa suas toupeiras de canto'],
+    de: ['Einsteiger: langsam, verpasst viele', 'Anfänger: haut die Maulwürfe, die am meisten drehen', 'Mittel: lässt schlechte Felder vorbeiziehen', 'Experte: denkt voraus, flink, und zerquetscht deine Eck-Maulwürfe'],
+    ru: ['Начальный: медленный, многое пропускает', 'Новичок: бьёт кротов, что переворачивают больше', 'Средний: пропускает плохие клетки', 'Эксперт: считает наперёд, быстр и давит твоих угловых кротов'],
+    tr: ['Başlangıç: yavaş, çok kaçırır', 'Acemi: en çok çeviren köstebeğe vurur', 'Orta: kötü karelerdekileri geçer', 'Uzman: ileriyi okur, hızlıdır, köşe köstebeklerini ezer'],
+    id: ['Pemula: lambat, sering terlewat', 'Dasar: memukul yang membalik paling banyak', 'Menengah: membiarkan kotak buruk lewat', 'Ahli: membaca ke depan, cepat, dan menghajar tikus tanah sudutmu'],
+    hi: ['शुरुआती: धीमा, बहुत छोड़ देता है', 'नौसिखिया: सबसे ज़्यादा पलटने वाले को ठोकता है', 'मध्यम: बुरे खानों वाले छोड़ देता है', 'माहिर: आगे सोचता है, तेज़ है, और तुम्हारे कोने के छछूंदर कुचल देता है'],
+    ar: ['مبتدئ: بطيء ويفوّت كثيرًا', 'مبتدئ متقدّم: يضرب الخُلد الذي يقلب أكثر', 'متوسط: يترك المربعات السيئة تمر', 'خبير: يقرأ مسبقًا، سريع، ويسحق خُلد زواياك'],
+  };
+  const WHO = {
+    ja: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'], en: ['First game', 'Knows the rules', 'Regular player', 'Strong player'],
+    zh: ['第一次玩', '学会规则的人', '熟练的人', '高手'], 'zh-TW': ['第一次玩', '學會規則的人', '熟練的人', '高手'], ko: ['처음', '규칙을 익힌 사람', '익숙한 사람', '강한 사람'],
+    es: ['Primera partida', 'Conoce las reglas', 'Jugador habitual', 'Jugador fuerte'], fr: ['Première partie', 'Connaît les règles', 'Joueur régulier', 'Bon joueur'],
+    pt: ['Primeira partida', 'Conhece as regras', 'Jogador habitual', 'Jogador forte'], de: ['Erstes Spiel', 'Kennt die Regeln', 'Regelmäßiger Spieler', 'Starker Spieler'],
+    ru: ['Первая игра', 'Знает правила', 'Опытный игрок', 'Сильный игрок'], tr: ['İlk oyun', 'Kuralları bilen', 'Düzenli oyuncu', 'Güçlü oyuncu'],
+    id: ['Main pertama', 'Tahu aturannya', 'Pemain biasa', 'Pemain kuat'], hi: ['पहला खेल', 'नियम जानने वाले', 'नियमित खिलाड़ी', 'मज़बूत खिलाड़ी'], ar: ['أول مرة', 'يعرف القواعد', 'لاعب معتاد', 'لاعب قوي'],
+  };
+  const li = l => Math.max(0, LG.indexOf(l)), tr = (k, l) => { const a = S[k]; return a ? (a[li(l)] || a[1]) : k; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function levelInfo(n, lang) { const b = n <= 3 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3; return { name: 'Lv.' + n, desc: (LVD[lang] || LVD.en)[b], who: (WHO[lang] || WHO.en)[b] }; }
+
+  /* ---------- sounds (WebAudio, the portal's sound switch) ---------- */
+  const SND = (() => {
+    let C = null;
+    const ac = () => { try { if (localStorage.getItem('atlas-sfx') === '0') return null; } catch (e) {} try { C = C || window.__atlasAC || (window.__atlasAC = new (window.AudioContext || window.webkitAudioContext)()); if (C.state === 'suspended') C.resume(); return C; } catch (e) { return null; } };
+    const tone = (a, t0, f0, f1, dur, vol, type) => { const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .006); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + .02); };
+    const noise = (a, t0, dur, vol, f, q) => { const n = a.createBufferSource(), b = a.createBuffer(1, Math.max(1, a.sampleRate * dur | 0), a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); n.buffer = b; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q || 1; const g = a.createGain(); g.gain.value = vol; n.connect(bp); bp.connect(g); g.connect(a.destination); n.start(t0); };
+    const at = f => { const a = ac(); if (a) try { f(a, a.currentTime + .005); } catch (e) {} };
+    return {
+      // the squeaky hammer: a soft thump and the bellows' two-tone squeak (higher for the AI's)
+      piko: ai => at((a, t) => { noise(a, t, .05, .35, 900, 1.2); const f = ai ? 1.18 : 1; tone(a, t + .005, 1500 * f, 2100 * f, .06, .09, 'square'); tone(a, t + .07, 2100 * f, 1300 * f, .09, .07, 'square'); }),
+      whiff: () => at((a, t) => { noise(a, t, .08, .12, 1800, .8); }),
+      pop: () => at((a, t) => { tone(a, t, 380, 760, .09, .06, 'sine'); }),
+      duck: () => at((a, t) => { tone(a, t, 700, 260, .1, .05, 'sine'); }),
+      put: () => at((a, t) => { tone(a, t, 260, 110, .09, .2); noise(a, t, .035, .45, 2600, 1.3); }),
+      flip: i => at((a, t) => { const k = Math.pow(1.06, Math.min(i, 14)); noise(a, t, .025, .26, 4200 * k, 2); tone(a, t, 900 * k, 600 * k, .05, .045, 'triangle'); }),
+      dizzy: () => at((a, t) => { for (let i = 0; i < 4; i++) tone(a, t + i * .09, i % 2 ? 1320 : 1760, 0, .08, .05, 'triangle'); }),
+      lock: () => at((a, t) => { tone(a, t, 620, 0, .06, .06, 'square'); tone(a, t + .07, 460, 0, .09, .05, 'square'); }),
+      beep: hi => at((a, t) => { tone(a, t, hi ? 1320 : 660, 0, hi ? .32 : .15, .09, 'square'); }),
+      win: () => at((a, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(a, t + i * .09, f, 0, .26, .08, 'triangle')); }),
+      lose: () => at((a, t) => { [392, 330, 262].forEach((f, i) => tone(a, t + i * .11, f, 0, .22, .07, 'triangle')); }),
+    };
+  })();
+
+  const HOWKEY = 'atlas-molereversi-how';
+  // (test hook, Playwright) the running game
+  let current = null;
+
+  function start(ctx) {
+    const T3 = ctx.Table3D, TH = window.THREE, E = window.MoleEngine, lang = ctx.lang, MD = T3.MODELS.molereversi;
+    const board = MD(true); T3.show('molereversi', board);
+    const SZ = board.userData.S, FY = board.userData.FY, cell = board.userData.cell, CW = SZ / 8;
+    const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = 1, AIC = 2;
+    const rated = ctx.mode === 'rated';
+    // ctx.tour (the rules course, atlas/rules/molereversi.js): no spawner, no AI, no countdown — the course puts the moles
+    // itself (api.tour) and hears every whack (tour.onHit(colour, sq, result))
+    const TOUR = ctx.tour || null;
+    const port = () => innerHeight > innerWidth * 1.1;
+    const baseFit = () => port() ? { w: SZ + 1.5, d: SZ + 1.9, y: FY, pitch: 1.3 } : { w: SZ + 2.6, d: SZ + 2.4, y: FY, pitch: 1.12 };
+    if (T3.fit) T3.fit(baseFit());
+    const onResize = () => { if (T3.fit) T3.fit(baseFit()); };
+    addEventListener('resize', onResize);
+    const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
+    const timers = []; const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
+
+    // the game (a saved one goes on from its board and hits)
+    const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
+    const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
+    let G = RS ? E.restore(RS) : E.create({ rule: TOUR ? STILL : undefined });
+    if (TOUR) G.nextSpawn = 1e12;
+    let AI = TOUR ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
+    let stopped = false, over = false, phase = TOUR ? 'play' : 'intro', raf = 0, last = 0, ended = false;
+
+    /* ---------- CSS: HUD extras, toasts, the how-to card, the countdown ---------- */
+    const css = document.createElement('style');
+    css.textContent = `.hud .mrm{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800;font-size:12.5px;line-height:1.2;white-space:nowrap;min-width:0}
+.hud .mrm .bar{width:96px;height:5px;border-radius:9px;background:rgba(0,0,0,.14);overflow:hidden}.hud .mrm .bar i{display:block;height:100%;background:#2f86c8;border-radius:9px}
+.hud .mrm.lk{color:#2f6fa8}.hud .mrm.ch{color:#d1451f}.hud .mrm.st{color:#b0700a}
+@media (max-width:560px){.hud .mrm>span:first-child{display:none}.hud .mrm .bar{width:40px}}   /* phones: the bar only (the message is in the toast) */
+.mrtoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;padding:9px 20px;border-radius:99px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 2.5px #8a5a3c,0 8px 20px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}
+.mrbig{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:90;font-weight:900;font-size:min(16vw,96px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 24px rgba(255,255,255,.6);pointer-events:none;animation:mrPop .6s cubic-bezier(.2,1.6,.4,1);-webkit-user-select:none;user-select:none;white-space:nowrap}
+.mrbig.g{color:#ffd23a;-webkit-text-stroke:2px #8a5a3c}@keyframes mrPop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+.mrfx{position:fixed;z-index:80;pointer-events:none;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 10px rgba(0,0,0,.35);transform:translate(-50%,-50%);animation:mrUp .8s ease-out forwards;white-space:nowrap;-webkit-user-select:none;user-select:none}@keyframes mrUp{to{transform:translate(-50%,-160%);opacity:0}}
+.mrhw{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px;-webkit-user-select:none;user-select:none}
+.mrhw-c{background:#fffdf7;color:#2a1d12;border-radius:26px;box-shadow:0 0 0 4px #8a5a3c,0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(560px,100%);max-height:100%;overflow:auto}
+.mrhw h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:#8a5a3c}
+.mrhw ol{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.mrhw li{display:flex;align-items:center;gap:12px;font-size:16.5px;font-weight:800;line-height:1.45}
+.mrhw li svg{flex:none;width:54px;height:54px}
+.mrhw label{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 12px;font-size:15px;font-weight:800;cursor:pointer}.mrhw label input{width:20px;height:20px;accent-color:#8a5a3c}
+.mrhw button{display:block;width:100%;padding:13px;border:0;border-radius:99px;background:#e0563a;color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #a83a22}
+@media (min-width:900px) and (min-height:640px) and (hover:hover){.mrhw-c{width:min(760px,80vw);padding:30px 34px 24px}.mrhw h2{font-size:32px}.mrhw li{font-size:20px;gap:16px}.mrhw li svg{width:68px;height:68px}.mrhw button{font-size:22px;padding:15px}}
+@media (max-width:420px){.mrhw li{font-size:14.5px}.mrhw li svg{width:44px;height:44px}}`;
+    document.head.appendChild(css);
+    let toastEl = null, toastT = 0;
+    function toast(m, ms) { if (toastEl) toastEl.remove(); clearTimeout(toastT); if (!m || stopped) return; toastEl = document.createElement('div'); toastEl.className = 'mrtoast'; toastEl.textContent = m; document.body.appendChild(toastEl); const el = toastEl; toastT = setTimeout(() => { el.remove(); if (toastEl === el) toastEl = null; }, ms || 1800); }
+    function big(m, cls, ms) { const el = document.createElement('div'); el.className = 'mrbig' + (cls ? ' ' + cls : ''); el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), ms || 800); }
+    function fxAt(sq, m, color) { if (!T3.project) return; const [x, z] = cell(sq), p = T3.project(x, z, FY + .9); const el = document.createElement('div'); el.className = 'mrfx'; el.textContent = m; if (color) el.style.color = color; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 850); }
+
+    /* ---------- HUD ---------- */
+    const names = [null, tr('you', lang), tr('ai', lang)];
+    let hudKey = '';
+    function hud() {
+      if (stopped || !ctx.hud) return;
+      const b = E.count(G.board, 1), w = E.count(G.board, 2);
+      let cls = '', msg = '', bar = -1;
+      if (phase !== 'play') msg = '';
+      else if (G.t < G.stun[HUM]) { cls = 'st'; msg = tr('stun', lang); bar = (G.stun[HUM] - G.t) / G.R.STUN; }
+      else if (E.locked(G, HUM)) { cls = 'lk'; msg = tr('wait', lang); bar = E.lockLeft(G, HUM) / G.R.REL; }
+      else if (E.locked(G, AIC)) { cls = 'ch'; msg = tr('chance', lang); }
+      else if (!E.legal(G.board, HUM).length && E.legal(G.board, AIC).length) { cls = 'lk'; msg = tr('nomove', lang); }
+      else msg = tr('free', lang);
+      const key = [b, w, cls, msg, bar < 0 ? -1 : Math.round(bar * 24)].join('|'); if (key === hudKey) return; hudKey = key;
+      const side = c => `<span class="hs ${phase === 'play' && ((c === HUM && cls === 'ch') || (c === AIC && cls === 'lk' && msg === tr('wait', lang))) ? 'on' : ''}"><i class="dk ${c === 1 ? 'b' : 'w'}"></i>${esc(names[c])}<b>${c === 1 ? b : w}</b></span>`;
+      ctx.hud(`${side(1)}<span class="mrm ${cls}"><span>${esc(msg)}</span>${bar >= 0 ? `<span class="bar"><i style="width:${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%"></i></span>` : ''}</span>${side(2)}`);
+    }
+
+    /* ---------- discs ---------- */
+    const RM = T3.rvMats(), DH = T3.rvDisc.H / 2, discs = {};
+    const pos = sq => cell(sq);
+    function makeDisc(sq, color) {
+      const inner = new TH.Group(); inner.add(T3.rvDisc(RM));
+      const outer = new TH.Group(); outer.add(inner); const ao = T3.contact(.42); ao.position.y = -DH + .002; outer.add(ao);
+      const [x, z] = pos(sq); outer.position.set(x, FY + DH, z); inner.rotation.x = color === 1 ? Math.PI : 0;
+      board.add(outer); discs[sq] = { outer, inner, color }; return discs[sq];
+    }
+    const anims = [];   // running tweens: { t0, dur, f(k), done }
+    function anim(dur, f, done, delay) { anims.push({ t0: performance.now() + (delay || 0), dur, f, done }); }
+    function dropDisc(sq, color, delay) { const d = makeDisc(sq, color); d.outer.position.y = FY + DH + 2; d.outer.visible = false; anim(220, k => { d.outer.visible = true; d.outer.position.y = FY + DH + (1 - k) * (1 - k) * 1.6; }, () => { if (!stopped) SND.put(); }, delay); }
+    function flipDisc(sq, color, delay, i) {
+      const d = discs[sq]; if (!d) return; d.color = color;
+      const to = color === 1 ? Math.PI : 0; let from = null;
+      anim(340, k => { if (from == null) from = d.inner.rotation.x; const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; d.inner.rotation.x = from + (to - from) * e; d.outer.position.y = FY + DH + Math.sin(k * Math.PI) * .6; }, null, delay);
+      later(() => SND.flip(i), delay + 170);
+    }
+    function rebuild() { Object.keys(discs).forEach(k => { board.remove(discs[k].outer); delete discs[k]; }); for (let s = 0; s < 64; s++) if (G.board[s]) makeDisc(s, G.board[s]); }
+    rebuild();
+
+    /* ---------- moles (one mesh per engine mole, from a small pool) ---------- */
+    const pool = [], vis = new Map();
+    function getMole() { const g = pool.pop() || MD.mole(); g.visible = true; board.add(g); return g; }
+    function freeMole(g) { g.visible = false; board.remove(g); g.userData.face(''); g.scale.set(1, 1, 1); g.userData.body.scale.set(1, 1, 1); g.userData.body.rotation.set(0, 0, 0); pool.push(g); }
+    const outBack = k => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
+    function moleFrame(now) {
+      const t = G.t, live = new Set();
+      for (const m of G.moles) {
+        live.add(m.id);
+        let v = vis.get(m.id);
+        if (!v) { if (m.gone) continue; v = { g: getMole(), y: MD.DOWN, k: m.k, gone: null, gy: 0 }; v.g.userData.helmet(m.k); const [x, z] = pos(m.sq); v.g.position.set(x, FY + MD.DOWN, z); v.g.rotation.y = (Math.random() - .5) * .5; vis.set(m.id, v); v.seed = Math.random() * 10; }
+        const g = v.g, body = g.userData.body, age = t - m.t0;
+        if (m.gone && !v.gone) { v.gone = m.gone; v.gy = v.y; v.gt = t; if (m.gone === 'hit') g.userData.face('bonk'); else if (m.gone === 'bonk') g.userData.face('dizzy'); }
+        let y;
+        if (!v.gone) {
+          const up = Math.min(1, age / .17), down = Math.max(0, (age - (G.R.LIFE - .16)) / .16);
+          y = MD.DOWN + (MD.UP - MD.DOWN) * outBack(up) - (MD.UP - MD.DOWN) * Math.min(1, down);
+          body.rotation.z = Math.sin(now / 260 + v.seed) * .07; body.position.y = Math.sin(now / 180 + v.seed) * .012;
+        } else {
+          const a = t - v.gt;
+          if (v.gone === 'hit') { const sq = Math.min(1, a / .1); body.scale.set(1 + .25 * sq, 1 - .4 * sq, 1 + .25 * sq); y = v.gy - Math.max(0, a - .1) / .22 * (MD.UP - MD.DOWN); }
+          else if (v.gone === 'bonk') { body.rotation.z = Math.sin(a * 22) * .25; g.userData.spinStars(a); y = v.gy - Math.max(0, a - .2) / .25 * (MD.UP - MD.DOWN); }
+          else if (v.gone === 'duck') { y = v.gy + (a < .06 ? a / .06 * .08 : .08 - (a - .06) / .12 * (MD.UP - MD.DOWN + .08)); }
+          else y = v.gy - a / .16 * (v.gy - MD.DOWN);
+          y = Math.max(MD.DOWN, y);
+        }
+        v.y = y; g.position.y = FY + y;
+        if (v.gone && y <= MD.DOWN + .001) { freeMole(g); vis.delete(m.id); m.shown = true; }
+      }
+      vis.forEach((v, id) => { if (!live.has(id)) { freeMole(v.g); vis.delete(id); } });
+    }
+
+    /* ---------- hammers: a swing onto the mole's head (yours from the near side, the AI's from the far side) ---------- */
+    const swings = [];
+    function swing(sq, ai, onHit) {
+      const h = MD.hammer(ai ? 'blue' : 'red'), L = h.userData.L, [x, z] = pos(sq), hy = FY + .62;
+      // the grip sits back toward its player (and a little to the side, as a right hand would)
+      const side = ai ? -1 : 1;
+      h.position.set(x + .35 * side, hy + .19, z + L * side); h.rotation.y = ai ? Math.PI : 0; h.rotation.order = 'YXZ'; h.rotation.x = 1.25;
+      board.add(h);
+      const s = { h, t0: performance.now(), hit: false, onHit }; swings.push(s);
+    }
+    function swingFrame(now) {
+      for (let i = swings.length - 1; i >= 0; i--) {
+        const s = swings[i], a = (now - s.t0) / 1000;
+        let r;
+        if (a < .08) r = 1.25 * (1 - Math.pow(a / .08, 2));   // down fast
+        else if (a < .2) r = -.06 * Math.sin((a - .08) / .12 * Math.PI);   // squash on the head
+        else r = Math.min(1.4, (a - .2) / .18 * 1.4);   // back up and away
+        s.h.rotation.x = r;
+        const hd = s.h.userData.head; if (a >= .08 && a < .2) { const k = Math.sin((a - .08) / .12 * Math.PI); hd.scale.set(1 + .12 * k, 1 - .18 * k, 1 + .12 * k); } else hd.scale.set(1, 1, 1);
+        if (!s.hit && a >= .08) { s.hit = true; if (s.onHit) s.onHit(); }
+        s.h.visible = a < .36;
+        if (a > .4) { board.remove(s.h); swings.splice(i, 1); }
+      }
+    }
+
+    /* ---------- the hits (both sides call this; the engine has already decided) ---------- */
+    function applyHit(c, sq) {
+      const r = E.hit(G, c, sq);
+      if (r.r === 'put') {
+        const fl = r.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
+        swing(sq, c === AIC, () => { SND.piko(c === AIC); });
+        dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i));
+        if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
+        if (c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
+      } else if (r.r === 'stun') {
+        swing(sq, c === AIC, () => { SND.piko(c === AIC); later(() => SND.dizzy(), 60); });
+        if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
+      } else if (r.r === 'locked' && c === HUM) { SND.lock(); toast(tr('locked', lang)); fxAt(sq, '🔒'); }
+      else if (r.r === 'miss' && c === HUM) { swing(sq, false, () => SND.whiff()); }
+      hudKey = ''; hud();
+      if (TOUR && TOUR.onHit) TOUR.onHit(c, sq, r);
+      return r;
+    }
+
+    /* ---------- input: the nearest mole to the pointer (on screen), or the hole under it ---------- */
+    function onDown(e) {
+      if (stopped || over || phase !== 'play') return;
+      if (e.button != null && e.button !== 0) return;
+      const pr = (x, z, y) => T3.project(x, z, y);
+      // the radius that counts as "on the mole": about half a square on screen
+      const a0 = pr(0, 0, FY), a1 = pr(CW, 0, FY), rad = Math.max(24, Math.hypot(a1.x - a0.x, a1.y - a0.y) * .62);
+      let best = null, bd = 1e9;
+      for (const m of G.moles) { if (m.gone || !E.hittable(G, m)) continue; const [x, z] = pos(m.sq); for (const hy of [.3, .55]) { const p = pr(x, z, FY + hy), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = m; } } }
+      if (best && bd <= rad) { applyHit(HUM, best.sq); return; }
+      const p = T3.pick(e, FY); if (!p) return;
+      const c = Math.floor((p.x + SZ / 2) / CW), r = Math.floor((p.z + SZ / 2) / CW);
+      if (c < 0 || c > 7 || r < 0 || r > 7) return;
+      const sq = r * 8 + c; if (G.board[sq]) return;
+      applyHit(HUM, sq);
+    }
+    ctx.el.addEventListener('pointerdown', onDown);
+
+    /* ---------- the loop ---------- */
+    let noMoveSaid = 0, aiNoSaid = 0;
+    function frame(now) {
+      if (stopped) return;
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
+      if (phase === 'play' && !over) {
+        const ev = E.step(G, dt);
+        for (const x of ev) if (x.e === 'up') SND.pop();
+        const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
+        // a side with nothing to play
+        const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
+        if (!TOUR && !am && hm && aiNoSaid !== G.n) { aiNoSaid = G.n; toast(tr('aino', lang)); }
+        if (!TOUR && !hm && am && noMoveSaid !== G.n) { noMoveSaid = G.n; toast(tr('nomove', lang)); }
+        if (G.over) finishGame();
+        if (ctx.hud) hud();
+      }
+      // tweens
+      for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (now < a.t0) continue; const k = Math.min(1, (now - a.t0) / a.dur); a.f(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
+      moleFrame(now); swingFrame(now);
+      kick(120);
+    }
+
+    /* ---------- the start: how-to (first time), 3-2-1 ---------- */
+    function countdown() {
+      phase = 'count'; hud();
+      [3, 2, 1].forEach((n, i) => later(() => { big(String(n)); SND.beep(false); }, i * 650));
+      later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
+    }
+    const helmSvg = k => `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/></svg>`;
+    const lockSvg = '<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="14" y="26" width="32" height="24" rx="5" fill="#2f86c8"/><path d="M21 26v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#2f86c8" stroke-width="5"/><circle cx="30" cy="37" r="4" fill="#fff"/></svg>';
+    let howEl = null;
+    function showHow() {
+      const H = HOW[lang] || HOW.en;
+      howEl = document.createElement('div'); howEl.className = 'mrhw'; howEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+      howEl.innerHTML = `<div class="mrhw-c"><h2>${esc(tr('how', lang))}</h2><ol>${[helmSvg(1), helmSvg(2), helmSvg(3), lockSvg].map((s, i) => `<li>${s}<span>${esc(H[i])}</span></li>`).join('')}</ol><label><input type="checkbox" id="mrNever">${esc(tr('never', lang))}</label><button type="button" id="mrGo">${esc(tr('ok', lang))}</button></div>`;
+      document.body.appendChild(howEl);
+      howEl.querySelector('#mrGo').addEventListener('click', () => { try { if (howEl.querySelector('#mrNever').checked) localStorage.setItem(HOWKEY, '1'); } catch (e) {} howEl.remove(); howEl = null; countdown(); });
+    }
+    let howOff = false; try { howOff = localStorage.getItem(HOWKEY) === '1'; } catch (e) {}
+    if (ctx.hud) hud();
+    if (ctx.onTurn) ctx.onTurn(-1);
+    raf = requestAnimationFrame(frame);
+    if (TOUR) {} else if (howOff || RS) later(countdown, 500); else later(showHow, 350);
+
+    /* ---------- the end ---------- */
+    function finishGame() {
+      if (over) return; over = true; phase = 'end';
+      const r = E.result(G);
+      if (TOUR) { if (TOUR.onOver) later(() => TOUR.onOver(r), 700); return; }
+      later(() => { big(tr('end', lang), 'g', 1000); }, 450);
+      later(() => {
+        if (ended) return; ended = true;
+        const me = HUM === 1 ? r.b : r.w, op = HUM === 1 ? r.w : r.b;
+        (me > op ? SND.win : SND.lose)();
+        ctx.onEnd({ win: me > op, draw: me === op, level, score: me + ' - ' + op });
+      }, 1500);
+    }
+    function finish(why) {   // resign / time
+      if (over) return; over = true; phase = 'end'; ended = true;
+      ctx.onEnd({ win: false, draw: false, level, score: ctx.t(why === 'time' ? 'act.timeout' : 'act.resigned') });
+    }
+
+    const api = {
+      human: 0, noBar: true, noUndo: true, noHint: true, noResign: true,
+      canUndo: () => false, undo() {}, canHint: () => false, hint: () => Promise.resolve(false),
+      canResign: () => !over, resign() { finish('resign'); }, timeout() { finish('time'); },
+      // 途中セーブ (atlas/app.js · shared/gamesave.js): the board, the hits, the clock — the game goes on after a fresh 3-2-1
+      canSave: () => !stopped && !over && !rated && G.n > 0,
+      snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n }),
+      stop() {
+        stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+        ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
+        css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove();
+        document.querySelectorAll('.mrbig,.mrfx').forEach(el => el.remove());
+        swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g));
+      },
+      _debug: { G: () => G, phase: () => phase, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
+    };
+    /* the rules course's hold on the table */
+    if (TOUR) api.tour = {
+      // a position: discs as given (new ones drop in), the hits [black, white] (the one-move lead), no moles
+      set(cells, o) {
+        o = o || {};
+        G = E.create({ board: cells, hits: o.hits || [0, 0], rule: Object.assign({}, STILL, o.rule || {}) });
+        G.nextSpawn = 1e12;
+        if (o.lockAcc != null) G.lockAcc = o.lockAcc;
+        over = false; ended = false; phase = 'play';
+        vis.forEach(v => freeMole(v.g)); vis.clear();
+        for (let sq = 0; sq < 64; sq++) {
+          const d = discs[sq], want = G.board[sq];
+          if (d && (!want || d.color !== want)) { board.remove(d.outer); delete discs[sq]; }
+          if (want && !discs[sq]) { if (o.instant) makeDisc(sq, want); else dropDisc(sq, want, 60); }
+        }
+        if (o.ai) { AI = E.ai(o.ai, AIC, 7); } else AI = null;
+        hudKey = ''; if (ctx.hud) hud(); kick(300);
+      },
+      // a mole at sq (its helmet follows the board), or on every legal square when sq is 'all'
+      mole(sq) { const k = G.kinds[sq]; if (!k || E.moleAt(G, sq)) return null; const m = { id: ++G.id, sq, k, t0: G.t - .2, gone: null, t1: 0 }; G.moles.push(m); SND.pop(); return m; },
+      clear() { G.moles.forEach(m => { if (!m.gone) { m.gone = 'duck'; m.t1 = G.t; } }); },
+      // the normal spawner on (a little rally against an AI)
+      live(lv) { G.R.SPAWN = E.RULE.SPAWN; G.R.LIFE = E.RULE.LIFE; G.nextSpawn = G.t + .3; AI = lv ? E.ai(lv, AIC, 11) : null; },
+      ai: sq => applyHit(AIC, sq),
+      G: () => G, cell: sq => { const [x, z] = pos(sq); return T3.project(x, z, FY + .4); }, dims: { S: SZ, Y: FY },
+    };
+    current = api;
+    return api;
+  }
+
+  window.Atlas3D = window.Atlas3D || {};
+  window.Atlas3D.molereversi = {
+    saveInfo: (d, lang) => { const x = d.snap && d.snap.board; if (!x) return ''; const b = x.filter(v => v === 1).length, w = x.filter(v => v === 2).length; return 'AI Lv.' + (d.level || 1) + ' · ' + b + ' − ' + w; },
+    levels: 20, sides: false, modes: ['ai'], table: true, aiOnly: true, tableModes: ['ai'], levelInfo, start, SND,
+    _cur: () => current,
+  };
+})();
