@@ -55,6 +55,8 @@ const CSS = `
 .gsv-btns button.gsv-del{border:0;background:linear-gradient(180deg,#ff7a6a,#d9483a);color:#fff}
 .gsv-btns button.gsv-cancel{grid-column:1/-1;margin-top:2px;padding:9px 8px;font-size:13.5px;background:transparent;border-color:transparent;color:var(--muted,#9aa)}
 .gsv-btns button:focus-visible{outline:2px solid var(--accent,#e2c275);outline-offset:2px}
+/* PC (a mouse, a wide window): one size up — 2026-12-10 ユーザー「UIをもう少し大きめに＠PC」 */
+@media (hover:hover) and (pointer:fine) and (min-width:760px){.gsv-box{width:min(500px,calc(100vw - 48px));padding:30px 28px 22px;border-radius:22px}.gsv-ic{width:58px;height:58px;margin-bottom:14px}.gsv-ic svg{width:30px;height:30px}.gsv-q{font-size:24px;margin-bottom:9px}.gsv-sub{font-size:15.5px;margin-bottom:24px}.gsv-btns{gap:14px}.gsv-btns button{padding:16px 10px;font-size:17px;border-radius:14px}.gsv-btns button.gsv-cancel{padding:11px 8px;font-size:15.5px}.gsv-toast{padding:13px 24px;font-size:16px;gap:10px}.gsv-toast svg{width:21px;height:21px}}
 @media (max-width:420px){.gsv-btns{grid-template-columns:1fr;gap:9px}.gsv-btns button.gsv-save{order:-1}.gsv-btns button{padding:13px 8px}}
 html[lang=ar] .gsv-box{direction:rtl}
 /* the Atlas's and the full games' light look (html.atlas-skin; the portal sets html.gsv-light) */
@@ -114,5 +116,94 @@ function toast(msg, lang) {
   el.innerHTML = icon + '<span></span>'; el.querySelector('span').textContent = msg || tx('saved', lang);
   requestAnimationFrame(() => el.classList.add('show')); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800);
 }
-window.GameSave = { get, put, clear, sid, ask, confirmDel, confirmOver, toast, tx, when, icon, T };
+/* page(o) — a game's own full page (2D / the full version, <game>/index.html): the menu's セーブ, the question when a link leaves the
+   page in the middle of a game, and the save the portal's card resumes. The page keeps its game in localStorage itself (o.keys,
+   written on every move); a save is a copy of those values, so 続きから writes them back and opens the page, which shows the game.
+     GameSave.page({ id: 'uttt',            // the Atlas id: the save is 'atlas-save-<id>' (one per game, shared with the 3D table)
+       keys: [STORE],                       // the page's own keys holding the game in progress (copied as they are; { k, p }: only the
+                                            //   entry p of the JSON in key k — a key that also holds the player's records)
+       flush: save,                         // (optional) writes them now
+       lang: () => LANG,
+       can: () => …,                        // a game that may be saved: vs the AI or two players — not rated, online, AI vs AI, a puzzle or lesson
+       live: () => …,                       // a saveable game is going on: can(), at least one move, not over
+       ply: () => moves.length,
+       info: () => ({ mode: settings.mode, level: settings.level }),   // the card's words (AI Lv.N / 二人で対戦)
+       drop: () => { … } })                 // (optional) セーブせずにやめる: the page's own game in progress is cleared (the next visit starts anew)
+   A page opened from 続きから (sessionStorage 'gsv-run:<id>' = the save's sid) goes on with that sid: played to its end, the save goes. */
+function page(o) {
+  const K = 'atlas-save-' + o.id, RUN = 'gsv-run:' + o.id;
+  const f = (fn, d) => { try { return fn ? fn() : d; } catch (e) { return d; } };
+  const lang = () => f(o.lang, '') || document.documentElement.lang || 'ja';
+  const can = () => !!f(o.can, false), live = () => can() && !!f(o.live, false) && (f(o.ply, 0) | 0) > 0;
+  let cur = null; try { cur = sessionStorage.getItem(RUN); sessionStorage.removeItem(RUN); } catch (e) {}
+  if (!cur) cur = sid();
+  function snap() {
+    f(o.flush);
+    const keys = {}, parts = {};
+    for (const k of o.keys || []) {
+      if (typeof k === 'string') { let v = null; try { v = localStorage.getItem(k); } catch (e) {} if (v != null) keys[k] = v; }
+      else if (k && k.k && k.p) { try { const d = JSON.parse(localStorage.getItem(k.k) || 'null'); if (d && d[k.p] != null) parts[k.k] = { p: k.p, v: JSON.stringify(d[k.p]) }; } catch (e) {} }   // (one entry of a key that holds more — the player's records beside the game: only the game is copied)
+    }
+    const inf = f(o.info, {}) || {};
+    return { v: 1, full: 1, sid: cur, mode: inf.mode === 'pvp' ? 'pvp' : 'ai', level: inf.level || 0, keys, parts, snap: { ply: f(o.ply, 0) | 0 } };
+  }
+  const write = () => put(K, snap());
+  const other = () => { const d = get(K); return !!(d && d.sid !== cur); };
+  function saveNow() {
+    const l = lang();
+    if (!live()) { toast(tx('none', l), l); return; }
+    const go = () => { if (live() && write()) toast(tx('saved', l), l); };
+    if (other()) confirmOver({ lang: l }).then(ok => { if (ok) go(); }); else go();
+  }
+  // the menu's セーブ: after 投了 (o.after), in the same look as its neighbours
+  let btn = null;
+  function mkBtn() {
+    const a = document.querySelector(o.after || '#btnResign'); if (!a || !a.parentNode || document.getElementById('btnSave')) return;
+    btn = document.createElement('button'); btn.type = 'button'; btn.id = 'btnSave'; btn.className = (a.className || 'btn').replace(/\b(primary|on|active)\b/g, '').trim();
+    btn.innerHTML = icon + '<span></span>'; btn.onclick = saveNow; a.after(btn); label();
+  }
+  // a menu laid out as a grid of as many columns as it had buttons (将棋: 7): one more column, rather than セーブ pushing the last
+  // button alone onto a second row. A layout of rows (4 columns for 8 buttons on a phone) is left as it is.
+  function fitCols() {
+    const c = btn && btn.parentNode; if (!c) return;
+    c.style.removeProperty('grid-template-columns');
+    const cs = getComputedStyle(c); if (cs.display !== 'grid') return;
+    const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length, n = [...c.children].filter(e => e.getClientRects().length).length;
+    if (n === cols + 1) c.style.setProperty('grid-template-columns', 'repeat(' + n + ', minmax(0, 1fr))', 'important');
+  }
+  function label() { if (!btn) return; const l = lang(); btn.lastChild.textContent = tx('btn', l); btn.title = tx('btn', l); btn.setAttribute('aria-label', tx('btn', l)); }
+  // the game's state, looked at now and then: a new game (no moves) is a new sid; the resumed game come to its end takes its save away
+  // (a game cleared, or one far shorter than a moment ago — a new game whose AI has already moved — is another game: an undo of a move or two is not)
+  let was = false, lastN = 0;
+  function tick() {
+    if (btn) { const h = !can(); if (btn.hidden !== h) { btn.hidden = h; fitCols(); } }
+    const n = f(o.ply, 0) | 0, on = live();
+    if (lastN > 0 && (n === 0 || n < lastN - 2)) cur = sid();
+    else if (was && !on && can() && n > 0) { const d = get(K); if (d && d.sid === cur) clear(K); }
+    was = on; lastN = n;
+  }
+  // a link that leaves the page (Home, the portal's logo …) in the middle of a game asks first
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.href, location.href); } catch (er) { return; }
+    if (u.origin !== location.origin || u.pathname === location.pathname || !live()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const href = a.href;
+    ask({ lang: lang(), over: other() }).then(k => {
+      if (!k) return;
+      if (k === 'save') write();
+      else {
+        window.__gsvQuit = true;   // (atlas/skin/common.js: no 続きから on the portal's home for this game)
+        try { const m = JSON.parse(localStorage.getItem('atlas-resume') || '{}') || {}, fd = (location.pathname.match(/([^/]+)\/(?:index\.html)?$/) || [])[1]; if (fd && m[fd]) { delete m[fd]; localStorage.setItem('atlas-resume', JSON.stringify(m)); } } catch (er) {}
+        f(o.drop);
+      }
+      location.href = href;
+    });
+  }, true);
+  const go = () => { mkBtn(); tick(); fitCols(); setInterval(tick, 700); addEventListener('resize', fitCols); addEventListener('load', fitCols); try { new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  return (window.GameSave.cur = { save: saveNow, live, snap, sid: () => cur });   // (GameSave.cur: the page's, for checks)
+}
+window.GameSave = { get, put, clear, sid, ask, confirmDel, confirmOver, toast, tx, when, icon, T, page };
 })();

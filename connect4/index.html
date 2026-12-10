@@ -1234,7 +1234,7 @@ body .info-line{font-size:12.5px}
 <script src="../shared/flipbtn.js?v=5fs"></script>
 <script src="../shared/cardbar.js?v=16l14"></script>
 <script src="../shared/watchpause.js?v=2l14"></script>
-<script src="../shared/resign.js?v=3l14"></script>
+<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=3"></script>
 <script src="../shared/ruletour.js?v=40tw"></script>
 <script src="../shared/tick.js?v=2l14"></script>
 <script src="i18n-online.js?v=l14-hb1"></script>
@@ -3345,6 +3345,11 @@ const rulesOffer = window.RulesOffer ? RulesOffer.init({ game: 'connect4', lang:
 if (window.GameRecord) GameRecord.init({ game: 'connect4', lang: () => LANG, menu: '.controls', sides: () => [pname(P1), pname(P2)] });   // 勝敗記録: menu button before the header bar takes the menu
 if (window.C4Coach) C4Coach.init();   // coach (coach.js): the switch goes into the icon set before the header bar takes it
 var HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules', '#btnLesson', '#btnPuzzle'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'connect4', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !(window.rtGame && rtGame()) && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => moves.length, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { moves = ''; cur = 0; save(); } });
 if (HB) HB.onChange(() => renderInfo());
 $('#langSel').onchange = e => {
   LANG = e.target.value; settings.lang = LANG; save(); applyI18n();
@@ -3444,7 +3449,7 @@ document.addEventListener('keydown', e => {
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=143')).then(() => load('../atlas/models/connect4.js?v=6l14')).then(() => load('../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../atlas/skin/connect4.js?v=7l14-aim-ol1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=2').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=236')).then(() => load('../atlas/tables3d.js?v=160')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/connect4.js?v=6l14')).then(() => load('../atlas/games/connect4-tiles.js?v=3l14')).then(() => load('../atlas/skin/connect4.js?v=7l14-aim-ol1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>

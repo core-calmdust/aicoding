@@ -1156,6 +1156,7 @@
     el.innerHTML = `<h3 class="rch" title="${esc(t('rc.h') + ' · ' + t('fav.hint'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>${esc(t('rc.h'))}</span></h3>
       <div class="rcl">${list.map(g => `<button class="rci${fav.includes(g.id) ? ' fav' : ''}${resumeOn(g) ? ' rs' : ''}" data-g="${g.id}" style="--c:${g.color}" aria-label="${esc(gname(g) + (resumeOn(g) ? ' ' + t('rs.go') : ''))}" title="${esc(resumeOn(g) ? gname(g) + ' · ' + t('rs.t') : gname(g))}"><span class="art">${artImg(g)}</span>${resumeOn(g) ? `<span class="tx"><span class="n">${esc(gname(g))}</span><span class="rsg">${esc(t('rs.go'))}</span></span>` : `<span class="n">${esc(gname(g))}</span>`}<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`;
     el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => { const g = A_.GAMES.find(x => x.id === b.dataset.g); if (g && resumeOn(g)) resumeGo(g); else flyOpen(b.dataset.g, b.querySelector('img')); }; });
+    svMark(el);
   }
   /* 続きから (2026-12-01): a game left in the middle on its full page (atlas/skin/common.js resumeMark: localStorage 'atlas-resume',
      { <folder>: ms }, kept 14 days) — its card in the strip says ▶ 続きから and opens the page with no level, which shows the saved
@@ -1210,6 +1211,18 @@
   function favMark() {
     document.querySelectorAll('#iconGrid .ic[data-g]').forEach(b => b.classList.toggle('fav', favOn(b.dataset.g)));
     document.querySelectorAll('#allGames [data-open]').forEach(a => { const c = a.closest('.glc'); if (c) c.classList.toggle('fav', favOn(a.dataset.open)); });
+    svMark(document);
+  }
+  /* (2026-12-10 ユーザー「セーブしたゲームはセーブアイコンみたいなのをゲーム一覧とかゲームアイコン群につけるといいかも」) a game with a
+     saved game in progress (途中セーブ, localStorage atlas-save-<id>) carries a small blue floppy on its icon — the home's icons, the
+     最近遊んだゲーム strip, the ゲーム tab's list */
+  function svHas(id) { try { const d = window.GameSave && GameSave.get('atlas-save-' + id); return !!(d && d.v === 1 && d.snap); } catch (e) { return false; } }
+  function svMark(scope) {
+    if (!window.GameSave) return;
+    const tip = GameSave.tx('data', lang);
+    const put = (host, on) => { let b = host.querySelector(':scope > .svb'); if (on && !b) { b = document.createElement('span'); b.className = 'svb'; b.innerHTML = GameSave.icon; host.appendChild(b); } if (b) { b.hidden = !on; b.title = tip; } };
+    (scope || document).querySelectorAll('.ic[data-g], .rci[data-g]').forEach(e => { const a = e.querySelector('.art'); if (a) put(a, svHas(e.dataset.g)); });
+    (scope || document).querySelectorAll('.glc [data-open]').forEach(a => { const c = a.closest('.glc'); if (c && !a.dataset.open.startsWith('mu-')) put(c, svHas(a.dataset.open)); });
   }
   function favToggle(id) {
     const g = A_.GAMES.find(x => x.id === id); if (!g) return;
@@ -2488,7 +2501,7 @@
   let svCur = null, resumeNext = null;   // svCur: the table game that can be saved { id, sid, opts, sess, ended } · resumeNext: 続きから's save, read by startPlay
   const svOn = S => !!(window.GameSave && svCur && S && svCur.sess === S && typeof S.snap === 'function');
   function svSnap() { if (!svOn(session) || svCur.ended) return null; let x = null; try { x = svCur.sess.snap(); } catch (e) { console.warn('save', e); } return x && typeof x === 'object' ? x : null; }
-  function svWrite(snap) { const c = svCur; return GameSave.put(SVK(c.id), Object.assign({ v: 1, sid: c.sid, snap, clk: TB.clk() }, c.opts)); }
+  function svWrite(snap) { const c = svCur, ok = GameSave.put(SVK(c.id), Object.assign({ v: 1, sid: c.sid, snap, clk: TB.clk() }, c.opts)); svMark(document); return ok; }
   function svOther() { const o = svCur && GameSave.get(SVK(svCur.id)); return !!(o && o.sid !== svCur.sid); }   // (a save of another game is there: it would be replaced)
   function svSaveNow() {
     const snap = svSnap(); if (!snap) { toast(GameSave.tx('none', lang)); return; }
@@ -2501,13 +2514,30 @@
     if (!window.GameSave || !ad || typeof ad.start !== 'function' || ad.ext) return;
     const d = GameSave.get(SVK(g.id)); if (!d || d.v !== 1 || !d.snap) return;
     const lvT = n => { const x = ad.levelInfo ? lvInfo(ad, g.id, n, lang) : null, nm = lvNm(x, n, lang, ad.levels) || lvNm({ name: 'Lv.' + n }, n, lang, ad.levels); return 'AI Lv.' + n + ' ' + nm; };   // (a level with no name of its own: its tier 入門…最上級)
-    const own = ad.saveInfo ? ad.saveInfo(d, lang) : null;   // (an adapter's own words for its save: 上海 · ペグ … have no AI level)
+    const own = ad.saveInfo && !d.full ? ad.saveInfo(d, lang) : null;   // (an adapter's own words for its save: 上海 · ペグ … have no AI level)
     const info = [own != null ? own : d.mode === 'pvp' ? t('bv.m.pvp') : ad.levels ? lvT(d.level || 1) : '', d.snap.ply > 0 ? GameSave.tx('ply', lang, { n: d.snap.ply }) : '', GameSave.when(d.at, lang)].filter(Boolean).join(' · ');
     const el = document.createElement('div'); el.className = 'bvsv'; el.id = 'bvSv';
     el.innerHTML = `<button type="button" class="bvsv-go"><span class="bvsv-ic">${GameSave.icon}</span><span class="bvsv-t"><b>${esc(GameSave.tx('resume', lang))} ▶</b><small>${esc(info)}</small></span></button><button type="button" class="bvsv-x" aria-label="${esc(GameSave.tx('del', lang))}" title="${esc(GameSave.tx('del', lang))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
     $('bvi').prepend(el);
-    el.querySelector('.bvsv-go').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} const x = GameSave.get(SVK(g.id)); if (!x || !x.snap) { el.remove(); return; } resumeNext = Object.assign({ id: g.id }, x); startPlay('table'); };
-    el.querySelector('.bvsv-x').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} GameSave.confirmDel({ lang }).then(ok => { if (!ok) return; GameSave.clear(SVK(g.id)); el.remove(); }); };
+    el.querySelector('.bvsv-go').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} const x = GameSave.get(SVK(g.id)); if (!x || !x.snap) { el.remove(); return; }
+      if (x.full) { svFull(g, x); return; }
+      resumeNext = Object.assign({ id: g.id }, x); startPlay('table'); };
+    el.querySelector('.bvsv-x').onclick = () => { try { SFX.tap && SFX.tap(); } catch (e) {} GameSave.confirmDel({ lang }).then(ok => { if (!ok) return; GameSave.clear(SVK(g.id)); el.remove(); svMark(document); }); };
+  }
+  // a save made on the game's full page (GameSave.page): its own keys go back as they were saved, and the page opens with no level —
+  // it shows the game it finds there. The look the player has chosen since (sound, board design …) stays: only the game is the save's.
+  const SV_KEEP = ['lang', 'sound', 'anim', 'bd', 'board', 'design', 'pieces', 'piece', 'stone', 'theme', 'coord', 'coords', 'last', 'hint', 'eval', 'num', 'coach', 'send', 'sfx', 'bgm', 'vol', 'zoom', 'speed', 'flip', 'arrows', 'legal', 'notation'];
+  function svFull(g, x) {
+    for (const k in x.keys || {}) {
+      let v = x.keys[k];
+      try { const now = JSON.parse(localStorage.getItem(k) || 'null'), sv = JSON.parse(v);
+        if (now && sv && typeof now.settings === 'object' && typeof sv.settings === 'object' && now.settings && sv.settings) { SV_KEEP.forEach(q => { if (q in now.settings) sv.settings[q] = now.settings[q]; }); v = JSON.stringify(sv); } } catch (e) {}
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+    for (const k in x.parts || {}) { try { const d = JSON.parse(localStorage.getItem(k) || '{}') || {}; d[x.parts[k].p] = JSON.parse(x.parts[k].v); localStorage.setItem(k, JSON.stringify(d)); } catch (e) {} }
+    try { sessionStorage.setItem('gsv-run:' + g.id, x.sid || ''); } catch (e) {}
+    if (window.AtlasLoading) AtlasLoading.show(lang);
+    setTimeout(() => { goFull('../' + g.href + '?skin=atlas'); }, 60);
   }
   function svLeaveAsk(go) {   // やめる: a game with something to keep asks first
     const snap = svSnap(); if (!snap) { go(); return; }
@@ -2825,7 +2855,7 @@
       onTurn: (s, info) => { if (rtR && info && s >= 0 && s < 2 && hSide == null) { hSide = info.human ? s : 1 - s; hudRt(); } if (tbOn && session === sess) TB.turn(s, info); if (npcT && session === sess && info) npcT.turn(info.ply); },
       onEnd: res => {
         if (session === sess) TB.end();
-        if (svCur && svCur.sess === sess && !svCur.ended) { svCur.ended = true; const o = GameSave.get(SVK(g.id)); if (o && o.sid === svCur.sid) GameSave.clear(SVK(g.id)); }   // (the saved game came to its end: its save goes)
+        if (svCur && svCur.sess === sess && !svCur.ended) { svCur.ended = true; const o = GameSave.get(SVK(g.id)); if (o && o.sid === svCur.sid) { GameSave.clear(SVK(g.id)); svMark(document); } }   // (the saved game came to its end: its save goes)
         const rtX = rtR && rtCur && rtCur.R === rtR ? rtSettleG(g.id, rtR, res.draw ? .5 : res.win ? 1 : 0, String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 40)) : null;
         if (res.online) { A_.recordPlay(W, g.id, Object.assign({}, res, { solo: true }));   /* (a win over a person is not a win over the AI: kept with the solo wins — shared/atlas.js recordPlay) */ recPush(g.id, { mode: 'online', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: res.side ? 1 : 0, opp: res.opp || '?', key: 'ol', why: String(res.why || res.score || '').slice(0, 60), via: '3d' }); }   // (online, atlas/online3d.js)
         else if (!res.pvp) { A_.recordPlay(W, g.id, res); recPush(g.id, { mode: pmode === 'rated' ? 'rated' : 'ai', res: res.draw ? 'd' : res.win ? 'w' : 'l', side: side % 2 === 0 ? 1 : 0, opp: res.solo ? res.opp : 'AI Lv.' + (res.level || level) + (variant && ad.variants ? ' · ' + ad.variants.name(variant, lang) : ''), key: res.solo ? res.key : (pmode === 'rated' ? 'rt:' : 'ai:') + (res.level || level) + (variant ? ':' + variant : ''), ...(ad.variants ? { v: variant || 'hon', vn: ad.variants.name(variant, lang) } : {}), why: res.solo ? res.why : String(res.score || '').replace(/<[^>]*>/g, '').slice(0, 60), via: '3d' }); }
@@ -3760,8 +3790,8 @@
       onRules: id => rulesGo(id, true), onHistoria: id => Historia.open(id), art: g => isMu(g) ? muArt(g) : artImg(g), badge: g => isMu(g) ? MU_BADGE : A_.badges(g).slice(0, 1).map(badgeHtml).join(''),
       pct: g => isMu(g) ? 0 : achPct(g), tags: A_.TAGS, cats: A_.CATS,
       // each part of the list as it goes in (gamelist.js puts the first screens in at once, the rest group by group after the first frame)
-      onChunk: el => el.querySelectorAll('[data-open]').forEach(a => { a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); };
-        const c = a.closest('.glc'); if (c) c.classList.toggle('fav', favOn(a.dataset.open)); }) });
+      onChunk: el => { el.querySelectorAll('[data-open]').forEach(a => { a.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); if (a.dataset.open.startsWith('mu-')) openMu(a.dataset.open.slice(3)); else openBoard(a.dataset.open); };
+        const c = a.closest('.glc'); if (c) c.classList.toggle('fav', favOn(a.dataset.open)); }); svMark(el); } });
     $('gNone2').hidden = !!list.length; $('gNone2').textContent = t('search.none');
     favMark();
   }

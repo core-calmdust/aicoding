@@ -1096,6 +1096,11 @@ if (window.RulesOffer) RulesOffer.init({ game: GID, lang: () => LANG, open: () =
 if (window.GameRecord) GameRecord.init({ game: GID, lang: () => LANG, menu: '.controls', sides: () => [t('first'), t('second')], variant: () => ({ k: game.rule, n: t('rule.' + game.rule) }), variants: () => RULES, variantName: k => t('rule.' + k), defVariant: 'finkel' });
 if (window.UrCoach) UrCoach.init();
 HB = window.HeaderBar ? HeaderBar.init({ order: ['#btnNew', '#btnUndo', '#btnResign', '#btnHint', '#btnRules'], lang: () => LANG }) : null;
+// 途中セーブ (shared/gamesave.js page(), 2026-12-10): the menu's セーブ, the question on leaving in the middle of a game, the portal's 続きから
+if (window.GameSave) GameSave.page({ id: 'ur', keys: [STORE], flush: save, lang: () => LANG,
+  can: () => !lesson && !puzzle && !special && !rgame && (settings.mode === 'ai' || settings.mode === 'pvp'),
+  live: () => canResign(), ply: () => game ? game.plies.length : 0, info: () => ({ mode: settings.mode, level: settings.level }),
+  drop: () => { game = null; save(); } });
 if (HB) HB.onChange(() => relayout(true));
 if (window.RecordExport) RecordExport.attach({ btn: '#btnShare', key: GID, title: t('meta.title'), lang: () => LANG, toast: m => toast(m), empty: () => !game.plies.length,
   formats: () => [{ id: 'txt', label: t('fmt.txt'), ext: 'txt', meta: 'self', text: () => recordText() }],
