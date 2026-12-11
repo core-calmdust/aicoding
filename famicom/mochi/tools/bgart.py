@@ -373,6 +373,7 @@ def plain_blocks(cv, L, y0, y1):
             if (cv.p[y:y + 16, x:x + 16] == cv.bg).all() and not cv.keep[y:y + 16, x:x + 16].any() and grid_clear(L, bx * 2, sr, 2, 2): out.append((x, y))
     return out
 
+LANTERNS = []
 def accent_lanterns(cv, L, n):
     # paper lanterns in the HUD's palette ($27 body, $38 glow, $30 shine), each alone in its block: in plain sky,
     # or in front of a far stalk that the lantern's body hides
@@ -392,6 +393,7 @@ def accent_lanterns(cv, L, n):
         if any(abs(x - q) < 40 and abs(y - r) < 60 for q, r in got): continue
         got.append((x, y))
         if len(got) == n: break
+    LANTERNS[:] = got
     for (x, y) in got:
         cv.rect(x, y, 16, 16, cv.bg)
         cv.rect(x + 7, y, 1, 3, 0x27)
@@ -731,6 +733,101 @@ def paint_moon(cv, L, P):
                 else: k = cv.bg
                 if k != cv.bg: cv.px(x, y + j, k)
 
+# ---------------- the background's life (こあ 2026-12-12「星がキラキラしたりと背景にも動きをつけられますか」) ----------------
+# Twinkling stars, flickering lantern light, burning windows: cells whose tiles change with the dango bob's 8 steps of
+# bank R2 (every 11 frames). They take R2 slots from 191 down, so they cost no CHR bank and no CPU: bg_anim already
+# switches R2. An object is 8 lists of pixel changes (one per step) over the finished picture.
+SHARED_ANIM = {}
+EXACT = (0x2A, 0x1A)    # firefly colours: only where the block's palette has them (no nearest colour)
+def _phase(i): return (i * 5) % 8
+def anim_twinkle(cv, n, ymax, arm, seed, min_d=28):
+    """n stars that sparkle in turn: a cross of four arms for one step, bright, then out and dim"""
+    cand = []
+    for y in range(26, ymax):
+        if y % 8 in (0, 7): continue
+        for x in range(1, W - 1):
+            if x % 8 in (0, 7) or cv.p[y, x] == cv.bg or cv.p[y, x] not in (0x30, 0x00, 0x27): continue
+            cy0, cx0 = y // 8 * 8, x // 8 * 8
+            if (cv.p[y - 1:y + 2, x - 1:x + 2] != cv.bg).sum() != 1 or cv.keep[cy0:cy0 + 8, cx0:cx0 + 8].any(): continue
+            cand.append((x, y))
+    R = random.Random(seed); R.shuffle(cand)
+    got = []
+    for (x, y) in cand:
+        if any(abs(x - q) < min_d and abs(y - r) < min_d for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    objs = []
+    for i, (x, y) in enumerate(got):
+        p = _phase(i); steps = []
+        for s in range(8):
+            k = (s + p) % 8
+            if k == 0: steps.append([(x, y, 0x30), (x - 1, y, arm), (x + 1, y, arm), (x, y - 1, arm), (x, y + 1, arm)])
+            elif k == 1: steps.append([(x, y, 0x30)])
+            elif k == 4: steps.append([(x, y, cv.bg)])
+            elif k == 5: steps.append([(x, y, arm)])
+            else: steps.append([])
+        objs.append(steps)
+    return objs
+def anim_fireflies(cv, n, y0, y1, seed, core=0x2A, glow=0x1A):
+    """fireflies in the dark between the stalks: each lights up, drifts a few pixels, and fades, in turn;
+    a firefly stays inside one empty cell (a tile of the bob banks)"""
+    cand = []
+    for sr in range(y0 // 8, y1 // 8):
+        for c in range(1, 31):
+            y, x = sr * 8, c * 8
+            if (cv.p[y:y + 8, x:x + 8] != cv.bg).any() or cv.keep[y:y + 8, x:x + 8].any(): continue
+            cand.append((x, y))
+    R = random.Random(seed); R.shuffle(cand)
+    got = []
+    for (x, y) in cand:
+        if any(abs(x - q) < 40 and abs(y - r) < 24 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    objs = []
+    for i, (x, y) in enumerate(got):
+        d = 1 if R.random() < 0.5 else -1; sx = x + (2 if d > 0 else 5); sy = y + 5
+        p = _phase(i); steps = []
+        path = [(sx, sy), (sx + d, sy - 1), (sx + d, sy - 2), (sx + 2 * d, sy - 3)]
+        for s in range(8):
+            k = (s + p) % 8
+            if k == 0: steps.append([(path[0][0], path[0][1], glow)])
+            elif k in (1, 2):
+                px_, py_ = path[k]
+                steps.append([(px_, py_, core)] + [(px_ + a, py_ + b, glow) for (a, b) in ((1, 0), (-1, 0), (0, 1), (0, -1))])
+            elif k == 3: steps.append([(path[3][0], path[3][1], glow)])
+            else: steps.append([])
+        objs.append(steps)
+    return objs
+def anim_flicker(pix, seed, dim):
+    """a light: pix = (x, y, colour when dimmed); dims two steps of eight, a different part each time"""
+    R = random.Random(seed); steps = []
+    for s in range(8):
+        if s in (2, 3, 6): steps.append([(x, y, d) for (x, y, d) in pix if R.random() < dim])
+        else: steps.append([])
+    return [steps]
+def anim_objects(cv, th, P):
+    objs = []
+    if th == 'bamboo':
+        objs += anim_twinkle(cv, 5, 170, 0x27, 3)
+        objs += anim_fireflies(cv, 16, 32, 200, 9)
+        for i, (x, y) in enumerate(LANTERNS):     # the shine in each paper lantern narrows and drops
+            pix = [(x + 6, yy, 0x27) for yy in range(y + 5, y + 12)] + [(x + 7, y + 5, 0x27), (x + 7, y + 6, 0x27)]
+            objs += anim_flicker(pix, 10 + i, 0.6)
+    elif th == 'shrine':
+        objs += anim_twinkle(cv, 8, 140, 0x00, 5)
+        for i, x in enumerate((20, 226)):          # the stone lanterns' fire
+            objs += anim_flicker([(xx, yy, 0x06) for xx in range(x + 3, x + 7) for yy in range(178, 183) if cv.p[yy, xx] == 0x16], 20 + i, 0.5)
+    elif th == 'workshop':
+        for i, (x, y) in enumerate(((10, 34), (232, 38))):   # the paper lanterns' glow
+            objs += anim_flicker([(xx, yy, 0x17) for xx in range(x + 1, x + 8) for yy in range(y + 3, y + 16) if cv.p[yy, xx] == 0x38 and (xx in (x + 1, x + 7) or yy in (y + 3, y + 4, y + 14))], 30 + i, 0.7)
+    elif th == 'castle':
+        wins = [(126, 40), (112, 76), (126, 76), (140, 76), (98, 112), (114, 112), (138, 112), (154, 112)]
+        for i, (wx, wy) in enumerate(wins):        # every window burning, unsteadily
+            objs += anim_flicker([(xx, yy, 0x08) for xx in (wx + 1, wx + 2) for yy in range(wy + 1, wy + 5) if cv.p[yy, xx] == 0x16], 40 + i, 0.5)
+    elif th == 'moon':
+        objs += anim_twinkle(cv, 10, 88, 0x00, 7)
+    return objs
+
 def paint_night(cv, L, P):
     # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
     R = random.Random(71)
@@ -872,6 +969,7 @@ def build_stage(si):
         extras = stage_extras(cv, L, th, P)
     else:
         extras = {'tiles': []}
+    aobjs = anim_objects(cv, th, P) if not is_bonus else []
     # conveyor / glass cells: forced to the floor palette, their tiles live in R3
     dyn = {}
     if not is_bonus:
@@ -930,6 +1028,31 @@ def build_stage(si):
             under = [tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten()) for sr in (r - 2, r - 1)]
             special.append((i, under))
     sp_id = {i: 136 + k * 2 for k, (i, _) in enumerate(special)}
+    # the background's life (anim_objects): the cells it touches get R2 slots of their own, from 191 down
+    anim, anim_tid = {}, {}
+    def pix_idx(x, y, col):
+        pi = attr[(x // 16, nt_row(y // 8) // 2)]
+        if col in P[pi]: return P[pi].index(col)
+        cc = rgb(col); ds = [dist(cc, q) for q in pal_rgb[pi]]; return ds.index(min(ds))
+    ok = []
+    for o in aobjs:
+        good = True
+        for st_ in o:
+            for (x, y, col) in st_:
+                cl = (x // 8, y // 8)
+                # (a colour the block's palette lacks takes its nearest, as the painting does; never the backdrop)
+                if (col != cv.bg and pix_idx(x, y, col) == 0) or cl in dset or cl in dyn or y < 24: good = False
+                if col in EXACT and col not in P[attr[(x // 16, nt_row(y // 8) // 2)]]: good = False
+        if good: ok.append(o)
+    acells = sorted({(x // 8, y // 8) for o in ok for st_ in o for (x, y, _) in st_})
+    afree = [t for t in range(191, 135, -1) if not (136 <= t < 136 + 2 * len(special))]
+    anim_tid = {cl: afree[i] for i, cl in enumerate(acells)}
+    for step in range(8):
+        img2 = cv.p.copy()
+        for o in ok:
+            for (x, y, col) in o[step]: img2[y, x] = col
+        for (c, sr) in acells:
+            anim.setdefault(anim_tid[(c, sr)], []).append(tuple(pix_idx(x, y, img2[y, x]) for y in range(sr * 8, sr * 8 + 8) for x in range(c * 8, c * 8 + 8)))
     under_of = {}
     cells = {}
     for sr in range(30):
@@ -940,6 +1063,7 @@ def build_stage(si):
                 if i in sp_id: cells[key] = ('fixed', sp_id[i] + (1 if k == 'b' else 0)); continue
                 cells[key] = ('fixed', TID_DANGO + g * 2 + (1 if k == 'b' else 0)); continue
             if key in dyn: cells[key] = ('fixed', dyn[key]); continue
+            if key in anim_tid: cells[key] = ('fixed', anim_tid[key]); continue
             if is_bonus and (sr >= 23 or key in BONUS_HUD): cells[key] = ('fixed', bonus_cell(c, sr)); continue
             t = tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten())
             cells[key] = ('st', tid_of(t))
@@ -970,7 +1094,7 @@ def build_stage(si):
         extras.setdefault('ids', {})['under%d_t' % i] = tid_of(under[0]); extras['ids']['under%d_b' % i] = tid_of(under[1])
     n_static = len(order)
     # reduce to the static budget by merging the most alike tiles
-    static_ids = [t for t in STATIC_IDS if not (136 <= t < 136 + 2 * len(special))]
+    static_ids = [t for t in STATIC_IDS if not (136 <= t < 136 + 2 * len(special)) and t not in anim]
     budget = len(static_ids)
     remap = list(range(n_static))
     if n_static > budget:
@@ -1021,7 +1145,10 @@ def build_stage(si):
     spec = [(sp_id[i], [list(u) for u in under]) for (i, under) in special]
     rows = [nt_row(sr) for sr in range(30)]
     CUR_RM = None
-    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras)
+    if th == 'moon': SHARED_ANIM.update(anim)
+    if is_bonus: anim = dict(SHARED_ANIM)    # (its R2 banks are the moon's: the same tiles keep them one set of 8)
+    print('  %s: %d background cells move (%d objects)' % (L['name'], len(acells), len(ok)), file=sys.stderr)
+    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras, anim=anim)
 
 def cell_tiles(cv, x, y, w, h):
     return [(x + i * 8, y + j * 8) for j in range(h) for i in range(w)]
@@ -1252,6 +1379,8 @@ def build_banks(st):
                 t = [dd[y][x] if dd[y][x] else uu[y * 8 + x] for y in range(8) for x in range(8)]
                 tid = tid0 + k - 128
                 b[tid * 16:(tid + 1) * 16] = tile_bytes(t)
+        for tid, tl in st.get('anim', {}).items():
+            b[(tid - 128) * 16:(tid - 127) * 16] = tile_bytes(list(tl[step]))
         for g in range(4):
             top, bot = dango_cells(dango_bob(step, g))
             for k, tt in enumerate((top, bot)):
