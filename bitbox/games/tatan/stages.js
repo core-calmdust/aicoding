@@ -64,14 +64,14 @@ const STAGES = [
 /* ---- the tutorial: short lessons on the real game (key: i18n line, goal: dango / moon / hop / fruit) ---- */
 const TUT = [
   { key: 'tt1', goal: 'dango', name: 'WALK', theme: 'creek', music: 'st1', start: [4, 24], build: [B(0, 24, 39, 27), Dg(24, [12, 20, 28, 35])] },
-  { key: 'tt2', goal: 'dango', name: 'JUMP', theme: 'creek', music: 'st1', water: 200, start: [3, 24], build: [B(0, 24, 7, 27), B(12, 24, 17, 27), B(22, 22, 27, 27), B(32, 20, 39, 27), Dg(24, [14]), Dg(22, [24]), Dg(20, [36]), Dg(18, [10])] },
+  { key: 'tt2', goal: 'dango', name: 'JUMP', theme: 'creek', music: 'st1', water: 200, start: [3, 24], build: [B(0, 24, 7, 27), B(12, 24, 17, 27), B(22, 22, 27, 27), B(32, 20, 39, 27), Dg(24, [14]), Dg(22, [24]), Dg(20, [36]), Dg(21, [9.5])] },
   { key: 'tt3', goal: 'dango', name: 'VINE', theme: 'creek', music: 'st1', start: [6, 24], build: [B(0, 24, 39, 27), F(10, 14, 26), V(16, 10, 24), Dg(18, [16]), Dg(13, [16]), Dg(10, [20, 24])] },
   { key: 'tt4', goal: 'dango', name: 'TWO VINES', theme: 'creek', music: 'st1', start: [6, 24], build: [B(0, 24, 39, 27), F(5, 16, 26), V(19, 5, 24), V(20, 5, 24), Dg(15, [19.5]), Dg(9, [19.5]), Dg(5, [24])] },
   { key: 'tt5', goal: 'dango', name: 'LEAP', theme: 'creek', music: 'st1', water: 200, start: [3, 24], build: [B(0, 24, 6, 27), B(33, 24, 39, 27), F(8, 0, 39), V(10, 8, 22), V(16, 8, 22), V(22, 8, 22), V(28, 8, 22), Dg(17, [13, 19, 25]), Dg(24, [36])] },
   { key: 'tt6', goal: 'dango', name: 'BARS', theme: 'falls', music: 'st2', water: 200, start: [3, 24], build: [B(0, 24, 7, 27), B(32, 24, 39, 27), Bar(19, 7, 32), Dg(21, [12, 18, 24], 0), Dg(24, [36])] },
-  { key: 'tt7', goal: 'dango', name: 'ROPES', theme: 'falls', music: 'st2', water: 200, period: 160, start: [3, 18], build: [B(0, 18, 7, 27), B(32, 18, 39, 27), ['swing', 160, 0, 120, 0.55, 160, 0], Dg(16, [14, 26], 0), Dg(18, [36])] },
+  { key: 'tt7', goal: 'dango', name: 'ROPES', theme: 'falls', music: 'st2', water: 200, period: 160, start: [3, 18], build: [B(0, 18, 7, 27), B(32, 18, 39, 27), ['swing', 160, 0, 140, 0.62, 160, 0], Dg(16, [14, 26], 0), Dg(18, [36])] },
   { key: 'tt8', goal: 'fruit', name: 'FRUIT', theme: 'creek', music: 'st1', start: [4, 24], build: [B(0, 24, 39, 27), F(12, 14, 26), V(20, 12, 24), Fr(176, 104, 0), Dg(12, [16, 25]), En('tanuki', 26, 24, -1, { pace: [20, 34] })] },
-  { key: 'tt9', goal: 'moon', name: 'MOON MOCHI', theme: 'creek', music: 'st1', start: [4, 24], moon: [30, 8], build: [B(0, 24, 39, 27), F(16, 8, 20), F(8, 24, 36), V(12, 16, 24), V(22, 8, 22), V(23, 8, 22), Dg(16, [10, 17]), Dg(8, [26, 34]), Dg(24, [30])] },
+  { key: 'tt9', goal: 'moon', name: 'MOON MOCHI', theme: 'creek', music: 'st1', start: [4, 24], moon: [30, 8], build: [B(0, 24, 39, 27), F(16, 8, 20), F(8, 21, 36), V(12, 16, 24), V(22, 8, 22), V(23, 8, 22), Dg(16, [10, 17]), Dg(8, [26, 34]), Dg(24, [30])] },
 ];
 window.TatanTutorial = TUT;
 window.TatanStages = STAGES;
