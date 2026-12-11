@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- ともしびギャラリー: a corner of the gallery at night — parquet squares, a plaster wall with a framed painting, a wall with its brass number
+       plate, and a brass oil lamp in the middle whose warm light runs along its row and column (the far corners stay in the dark) -->
+  <defs>
+    <linearGradient id="gl-bg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#34405f"/><stop offset="1" stop-color="#1d2338"/></linearGradient>
+    <radialGradient id="gl-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".95"/><stop offset=".55" stop-color="#ffc46a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gl-fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c98a52"/><stop offset="1" stop-color="#a86c3a"/></linearGradient>
+    <linearGradient id="gl-wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ebdc"/><stop offset="1" stop-color="#dccdb2"/></linearGradient>
+    <linearGradient id="gl-gs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6dc"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#f3dfae"/></linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#gl-bg)"/>
+  <g transform="translate(13 13)">
+    <rect width="70" height="70" rx="7" fill="#3b2416"/>
+    <!-- parquet: every floor square, planks across or down by turns -->
+    <g fill="url(#gl-fl)">
+      <rect x="25" y="2" width="20" height="20"/><rect x="48" y="2" width="20" height="20"/>
+      <rect x="2" y="25" width="20" height="20"/><rect x="25" y="25" width="20" height="20"/>
+      <rect x="2" y="48" width="20" height="20"/><rect x="25" y="48" width="20" height="20"/><rect x="48" y="48" width="20" height="20"/>
+    </g>
+    <g stroke="#6e4426" stroke-width=".9" opacity=".7">
+      <path d="M31.7 2v20M38.3 2v20M48 8.7h20M48 15.3h20M2 31.7h20M2 38.3h20M31.7 25v20M38.3 25v20M2 54.7h20M2 61.3h20M31.7 48v20M38.3 48v20M48 54.7h20M48 61.3h20"/>
+    </g>
+    <!-- the night on the floor the lamp doesn't reach -->
+    <g fill="#141a33" opacity=".55"><rect x="48" y="2" width="20" height="20"/><rect x="2" y="48" width="20" height="20"/><rect x="48" y="48" width="20" height="20"/></g>
+    <!-- the light along the lamp's row and column -->
+    <g fill="#ffd47e" opacity=".42"><rect x="25" y="2" width="20" height="20"/><rect x="2" y="25" width="20" height="20"/><rect x="25" y="48" width="20" height="20"/><rect x="25" y="25" width="20" height="20"/></g>
+    <!-- walls: plaster with a skirting board; a framed painting; a brass number plate -->
+    <rect x="2" y="2" width="20" height="20" rx="2" fill="url(#gl-wl)"/><rect x="2" y="18" width="20" height="4" fill="#bfae8e"/>
+    <rect x="6" y="5" width="12" height="10" rx="1" fill="#b8862e"/><rect x="7.6" y="6.6" width="8.8" height="6.8" fill="#6f9ac0"/><path d="M7.6 13.4l3-3.4 2 2 1.6-1.4 2.2 2.8Z" fill="#5f8a4a"/><circle cx="14.2" cy="8.6" r="1.1" fill="#ffe08a"/>
+    <rect x="48" y="25" width="20" height="20" rx="2" fill="url(#gl-wl)"/><rect x="48" y="41" width="20" height="4" fill="#bfae8e"/>
+    <rect x="52.5" y="28" width="11" height="11" rx="2" fill="#d6a648" stroke="#8a5f1a" stroke-width="1.1"/>
+    <text x="58" y="37.2" font-family="Jost,Arial,sans-serif" font-size="9.5" font-weight="800" text-anchor="middle" fill="#3a2410">1</text>
+    <!-- the lamp and its glow -->
+    <circle cx="35" cy="35" r="17" fill="url(#gl-glow)"/>
+    <path d="M28.5 43.5h13l-1.8-3.6h-9.4Z" fill="#a8762a" stroke="#6e4a14" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M30.6 40c-2.8-3.2-2.8-9.6 0-12.8h8.8c2.8 3.2 2.8 9.6 0 12.8Z" fill="url(#gl-gs)" stroke="#b5832a" stroke-width="1.2"/>
+    <path d="M35 37.6c-2.4-1.9-2.7-5 0-8.6 2.7 3.6 2.4 6.7 0 8.6Z" fill="#ff9c1e"/><path d="M35 36.6c-1-0.9-1.1-2.4 0-4 1.1 1.6 1 3.1 0 4Z" fill="#fff2b0"/>
+    <path d="M31.4 27.2v-2.4h7.2v2.4" fill="none" stroke="#8a5f1a" stroke-width="1.4"/>
+  </g>
+</svg>

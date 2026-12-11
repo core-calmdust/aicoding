@@ -99,6 +99,8 @@
       name: N('ゼロイチならべ', 'Zero One', '零一排排', '제로원', 'Cero Uno', 'Zéro Un', 'Zero Um', 'Null Eins', 'शून्य-एक', 'صفر وواحد', 'Ноль-один', '零一排排', 'Nol Satu', 'Sıfır Bir') },
     { id: 'quilt', cat: 'puzzle', store: ['aicoding-quilt'], href: 'quilt/', color: '#c98712', released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-11: 行・列・布に★を置き、★どうしが接しない論理パズル（スターバトル系）。パズル枠の新作、2D専用。claude/quilt-spec.md) */
       name: N('ほしぞらパッチワーク', 'Starry Patchwork', '星空拼布', '별하늘 패치워크', 'Patchwork estrellado', 'Patchwork étoilé', 'Patchwork estrelado', 'Sternenhimmel-Patchwork', 'तारों भरा पैचवर्क', 'باتشورك سماء النجوم', 'Звёздный пэчворк', '星空拼布', 'Patchwork Langit Bintang', 'Yıldızlı Patchwork') },
+    { id: 'gallery', cat: 'puzzle', store: ['aicoding-gallery'], href: 'gallery/', color: '#d9822b', alpha: true, released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-11: 床をすべて照らすようにあかりを置く論理パズル（美術館）。パズル枠の新作、2D専用。claude/gallery-spec.md) */
+      name: N('ともしびギャラリー', 'Lamplight Gallery', '灯火画廊', '등불 갤러리', 'Galería de faroles', 'Galerie aux lanternes', 'Galeria de lampiões', 'Laternengalerie', 'लालटेन गैलरी', 'معرض الفوانيس', 'Галерея фонарей', '燈火畫廊', 'Galeri Lentera', 'Fener Galerisi') },
     { id: 'sumcross', cat: 'puzzle', store: ['aicoding-sumcross'], href: 'sumcross/', color: '#d0543d', alpha: true, released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2020 },   /* (2026-12-11: たて・よこの合計に合うよう1〜9をうめる論理パズル（カックロ型、名前は独自）。2D専用。claude/sumcross-spec.md) */
       name: N('サムクロス', 'Sum Cross', '加总十字', '합계 크로스', 'Sumas cruzadas', 'Sum Cross', 'Soma Cruzada', 'Summenkreuz', 'जोड़ क्रॉस', 'تقاطع المجاميع', 'Sum Cross', '加總十字', 'Sum Cross', 'Sum Cross') },
     { id: 'nobiru', original: true, cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#f39a5a', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 780 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。2026-12-05 チンアナゴのアナゴンが水族館の砂地をうめる「にょろろんアナゴン」に。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
@@ -320,6 +322,8 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-zeroone-daily'), ru: rules('zeroone') }; },
     quilt: () => { const D = J('aicoding-quilt') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-quilt-daily'), ru: rules('quilt') }; },
+    gallery: () => { const D = J('aicoding-gallery') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-gallery-daily'), ru: rules('gallery') }; },
     sumcross: () => { const D = J('aicoding-sumcross') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (6 × 70)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2020, dl: daily('aicoding-sumcross-daily'), ru: rules('sumcross') }; },
     mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (hive 20 × 30, classic 20 × 30, variants 5 × 30); les: lessons done; daily: aicoding-mines-daily
@@ -692,6 +696,8 @@
     const zo = signedIn() ? J('aicoding-zeroone') : null; if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
     // ほしぞら (2026-12-11 user「大百科でログインしている場合は大百科の名前に」): only a signed-in player's name follows the portal; signed out, the name set in the game stays
     const qt = signedIn() ? J('aicoding-quilt') : null; if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
+    // ともしびギャラリー (2026-12-11, as ほしぞら): signed out, the name set in the game stays
+    const ga = signedIn() ? J('aicoding-gallery') : null; if (ga && typeof ga === 'object' && ga.name !== n12) { ga.name = n12; lsSet('aicoding-gallery', JSON.stringify(ga)); }
     // サムクロス (2026-12-11, as ほしぞら): signed out, the name set in the game stays
     const sx = signedIn() ? J('aicoding-sumcross') : null; if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }

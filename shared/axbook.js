@@ -39,6 +39,14 @@ const MOTIF = {
   zeroone: (() => { const D = ['010110', '101001', '011010', '100101']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 26, Y = 6 + y * 26; s += d === '1' ? `<rect x="${X}" y="${Y}" width="20" height="20" rx="5"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="16.4" height="16.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
   // ほしぬいキルト: stitched patches, a seam and stars
   quilt: '<g fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round"><path d="M12 4V108"/><path d="M38 4V108"/><path d="M64 4V108"/><path d="M90 4V108"/><path d="M116 4V108"/><path d="M142 4V108"/><path d="M168 4V108"/><path d="M12 4H168"/><path d="M12 30H168"/><path d="M12 56H168"/><path d="M12 82H168"/><path d="M12 108H168"/></g><g fill="none" stroke="#000" stroke-width="5"><path d="M12 30H64V82H116V56H168"/></g><g fill="#000"><path d="M25.0 8.0 27.4 13.7 33.6 14.2 28.9 18.3 30.3 24.3 25.0 21.1 19.7 24.3 21.1 18.3 16.4 14.2 22.6 13.7Z"/><path d="M77.0 34.0 79.4 39.7 85.6 40.2 80.9 44.3 82.3 50.3 77.0 47.0 71.7 50.3 73.1 44.3 68.4 40.2 74.6 39.7Z"/><path d="M155.0 8.0 157.4 13.7 163.6 14.2 158.9 18.3 160.3 24.3 155.0 21.1 149.7 24.3 151.1 18.3 146.4 14.2 152.6 13.7Z"/><path d="M51.0 86.0 53.4 91.7 59.6 92.2 54.9 96.3 56.3 102.3 51.0 99.0 45.7 102.3 47.1 96.3 42.4 92.2 48.6 91.7Z"/><path d="M129.0 60.0 131.4 65.7 137.6 66.2 132.9 70.3 134.3 76.3 129.0 73.0 123.7 76.3 125.1 70.3 120.4 66.2 126.6 65.7Z"/><path d="M103.0 86.0 105.4 91.7 111.6 92.2 106.9 96.3 108.3 102.3 103.0 99.0 97.7 102.3 99.1 96.3 94.4 92.2 100.6 91.7Z"/></g>',
+  // ともしびギャラリー: a corner of the gallery floor — walls (one with its number plate), brass lamps and the light they throw
+  gallery: (() => { const D = ['.Lx..2', '....L.', 'x1.x..', '.L...x']; let s = '<g fill="none" stroke="#000" stroke-width="1.2" opacity=".45">';
+    for (let i = 0; i <= 6; i++) s += `<path d="M${12 + i * 26} 4V108"/>`; for (let j = 0; j <= 4; j++) s += `<path d="M12 ${4 + j * 26}H168"/>`; s += '</g><g>';
+    D.forEach((r, y) => [...r].forEach((d, x) => { const X = 12 + x * 26, Y = 4 + y * 26, cx = X + 13, cy = Y + 13;
+      if (d === 'x') s += `<rect x="${X + 1.5}" y="${Y + 1.5}" width="23" height="23" rx="3"/>`;
+      else if (/\d/.test(d)) s += `<rect x="${X + 2.8}" y="${Y + 2.8}" width="20.4" height="20.4" rx="3" fill="none" stroke="#000" stroke-width="3"/><text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="16">${d}</text>`;
+      else if (d === 'L') s += `<circle cx="${cx}" cy="${cy}" r="6.5"/><g stroke="#000" stroke-width="2.4" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k * .785, c = Math.cos(a), n = Math.sin(a); return `<path d="M${(cx + c * 8.5).toFixed(1)} ${(cy + n * 8.5).toFixed(1)}L${(cx + c * 11).toFixed(1)} ${(cy + n * 11).toFixed(1)}"/>`; }).join('')}</g>`;
+    })); return s + '</g>'; })(),
   // サムクロス: a corner of the grid — clue blocks cut by the diagonal, the white cells as outlines
   sumcross: (() => { const D = ['KKKKKK', 'KWWKKW', 'KWWWWW', 'KKWWKW']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 27, Y = 4 + y * 27;
     s += d === 'K' ? `<path d="M${X + 5} ${Y}h17v17Z"/><path d="M${X} ${Y + 5}v17h17Z"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="18.4" height="18.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
@@ -281,6 +289,10 @@ const S7 = {
   // ほしぬいキルト: a stitched patch with a star each day; the seventh a little quilt of two stars
   quilt: [0, 1, 2, 3, 4, 5].map(() => '<rect x="5" y="5" width="30" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M20.0 11.0 22.6 17.4 29.5 17.9 24.3 22.4 25.9 29.1 20.0 25.5 14.1 29.1 15.7 22.4 10.5 17.9 17.4 17.4Z" fill="currentColor"/>')
     .concat(['<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"><rect x="4" y="4" width="32" height="32" rx="5"/><path d="M20 4V36M4 20H36"/></g><path d="M12.0 6.5 13.6 10.3 17.7 10.6 14.6 13.3 15.5 17.4 12.0 15.2 8.5 17.4 9.4 13.3 6.3 10.6 10.4 10.3Z" fill="currentColor"/><path d="M28.0 22.5 29.6 26.3 33.7 26.6 30.6 29.3 31.5 33.4 28.0 31.2 24.5 33.4 25.4 29.3 22.3 26.6 26.4 26.3Z" fill="currentColor"/>']),
+  // ともしびギャラリー: a little brass lamp that throws one more ray of light each day; the seventh a framed painting lit by its lamp, under a crown
+  gallery: [1, 2, 3, 4, 5, 6].map(n => `<path d="M13 34h14l-2-4H15Z" fill="currentColor"/><path d="M16.2 30c-2.8-3-2.8-8.6 0-11.6h7.6c2.8 3 2.8 8.6 0 11.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 27.4c-2.2-1.8-2.4-4.6 0-7.8 2.4 3.2 2.2 6 0 7.8Z" fill="currentColor"/><path d="M17 18.4v-2.2h6v2.2" fill="none" stroke="currentColor" stroke-width="2"/>`
+    + [...Array(n)].map((_, k) => { const a = Math.PI * (1.08 + k * .168), c = Math.cos(a), m = Math.sin(a); return `<path d="M${(20 + c * 11).toFixed(1)} ${(21 + m * 11).toFixed(1)}L${(20 + c * 16.5).toFixed(1)} ${(21 + m * 16.5).toFixed(1)}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`; }).join(''))
+    .concat(['<rect x="6" y="12" width="28" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="10.5" y="16.5" width="19" height="13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 28l5-6 3.5 3.5 2.5-2.5 5 5Z" fill="currentColor"/><circle cx="24.5" cy="20.5" r="1.8" fill="currentColor"/><path d="M12 10 13.5 3.5l4 4 2.5-5 2.5 5 4-4 1.5 6.5Z" fill="currentColor"/>']),
   // サムクロス: the day's digit in a white cell, a clue corner cut by the diagonal; the seventh a whole clue block under a crown
   sumcross: [1, 2, 3, 4, 5, 6].map(n => `<rect x="5" y="5" width="30" height="30" rx="6" ${SW}/><path d="M9 9h8l-8 8Z" fill="currentColor"/><text x="22" y="29" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="19" fill="currentColor">${n}</text>`)
     .concat([`<rect x="5" y="10" width="30" height="26" rx="6" ${SW}/><path d="M7.5 12.5 32.5 33.5" ${SW} stroke-width="2"/><text x="27" y="22" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">15</text><text x="13" y="32.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">7</text><path d="M12 9 13.5 3l4 3.5 2.5-4.5 2.5 4.5 4-3.5 1.5 6Z" fill="currentColor"/>`]),
@@ -321,17 +333,18 @@ const INK = {
   sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
   sumcross: ['#d0543d', '#e0825f', '#3d86c6', '#3fae5c', '#8a73d6', '#c94b74', '#e0a41c'],
   quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
+  gallery: ['#d9822b', '#c0563a', '#4f7fa8', '#5f9a4a', '#8a5fc0', '#a8834f', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', gallery: 'dots', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', gallery: 'gallery', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 
 /* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
    実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯
