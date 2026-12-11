@@ -508,7 +508,7 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {}, vrs = {};
-  tiers.forEach((k, i) => idle(() => { const J = dailyJ(d, k), cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
+  tiers.forEach((k, i) => idle(() => { const J = dailyJ(d, k), cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: true, pad: 6 });
     { const x = 'pclut'[Math.max(0, (J.k || 1) - 1)]; (rules[x] = rules[x] || []).push(t('d.' + k)); }
     if (J.vr) (vrs[J.vr] = vrs[J.vr] || []).push(t('d.' + k));
     // the day's rules: a variant rule first (tap: its card with the small board to try), then the techniques
@@ -640,7 +640,7 @@ function renderVar() {
         <span class="vtx"><b class="vnm">${esc(t('v.' + S.k))}</b><span class="vds">${esc(t('v.' + S.k + '.d'))}</span>
         ${open ? `<span class="vmeta num"><span>★ ${st}<small>/${L * 3}</small></span><span>${n}<small>/${L}</small></span></span><span class="vpg"><span class="vbar"><i style="width:${(n / L * 100).toFixed(1)}%"></i></span></span>` : `<span class="vlk">${esc(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(S.k)] - cl) }))}</span>`}</span></button>`; }).join('')}</div></div>`;
   $$('#varSec .vcard').forEach(b => { b.onclick = () => { const k = b.dataset.k; if (!vOpen(k)) { toastHome(t('v.lock', { n: Math.max(0, VOPEN[VKEYS.indexOf(k)] - cl) }), b); return; } SND.tap && SND.tap(); openVSet(k); }; });
-  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k), vi = VKEYS.indexOf(S.k); const J = S.s[Math.min(S.s.length - 1, 9 + vi * 6)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), HB.sceneOf(1000 + VKEYS.indexOf(S.k) * 40), { ink: 1, num: false, pad: h * .1 }); }));
+  requestAnimationFrame(() => $$('#varSec .vcard').forEach(b => { const S = vSet(b.dataset.k), vi = VKEYS.indexOf(S.k); const J = S.s[Math.min(S.s.length - 1, 9 + vi * 6)], cv = b.querySelector('canvas'), h = cv.getBoundingClientRect().height || 80; HB.thumb(cv, HE.parse(J), HB.sceneOf(1000 + VKEYS.indexOf(S.k) * 40), { ink: 1, num: true, pad: h * .1 }); }));
 }
 // a set: the same stage map as a level
 function openVSet(k) {
