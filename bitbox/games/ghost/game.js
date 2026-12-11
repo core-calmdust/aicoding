@@ -899,7 +899,7 @@ const G = {
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
     if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
-    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45);
+    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
     d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
@@ -911,10 +911,10 @@ const G = {
     const shake = gh.lit ? ((S.frame & 2) ? 1 : -1) : 0, f = (gh.t >> 3) & 1;
     if (gh.st === 'caught') { const k = 1 - gh.ct / 15; g.globalAlpha = Math.max(0.2, k); D.spr(D0.spr + '_lit', x - 8 * k, y - 8 * k, { s: Math.max(0.3, k) }); g.globalAlpha = 1; return; }
     if (gh.k === 'peek') {
-      // seen only in the light, and for a moment every half second as a shimmer
-      const shimmer = (gh.t % 32) < 2;
-      if (!gh.lit && !shimmer) return;
-      if (!gh.lit) { g.globalAlpha = 0.35; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
+      // seen only in the light, and for a moment every 0.4 s as a shimmer (its eyes glint in between, so it can be found)
+      const shimmer = (gh.t % 24) < 4;
+      if (!gh.lit && !shimmer) { if ((gh.t >> 2) & 1) { R(g, x - 3, y - 2, 1, 2, 'x'); R(g, x + 2, y - 2, 1, 2, 'x'); } return; }
+      if (!gh.lit) { g.globalAlpha = 0.45; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
     }
     if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
     const w = gh.k === 'pop' ? 4 : gh.k === 'imp' || gh.k === 'bal' ? 6 : 8;
