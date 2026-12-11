@@ -47,14 +47,14 @@ const V = {
 };
 // (the arpeggios sit 8 dB above the accompaniment channel's trim: they carry the harmony on their own)
 // each voice's level offset when a section hands it a part (0.75 dB steps, against the part's usual voice)
-const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: -11, harp: -11, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
+const VLV = { lead: 0, soft: 2, bell: 0, arp: 1, chord: 4, harp: 1, bass: 0, pad: 2, brass: 2, stab: 2, flute: 2, organ: 4, koto: 0, shaku: 1, epl: 0, square: 3 };
 // browser instrument -> [voice, level offset in 0.75 dB steps]
 function voiceOf(name) {
   if (/^lead12$/.test(name)) return ['lead', 3];
   if (/^lead/.test(name)) return ['lead', 0];
   if (name === 'ans' || name === 'ansV') return ['soft', 2];
   if (name === 'acc' || name === 'accW' || name === 'pluck' || name === 'bell' || name === 'vpluck') return ['bell', 0];
-  if (/^(ar|va|fa|fw|fwx)_/.test(name)) return ['chord', -11];
+  if (/^(ar|va|fa|fw|fwx)_/.test(name)) return ['chord', 4];
   if (/^t(bass|kick)/.test(name) || name === 'sbass') return ['bass', 0];
   if (name === 'vpad') return ['pad', 2];
   if (name === 'slead') return ['brass', 2];
@@ -87,7 +87,10 @@ const EXTRA = {
   palace: { harm: ['vlead', 8], spark: ['vpluck', 7] },
   bonus:  { harm: ['vlead', 8], spark: ['vpluck', 7] },
 };
-// songs whose fast chord arpeggios become arpeggio phrases (16th notes up and down two octaves of the chord, from its
-// root at each chord change); the short jingles keep theirs
-const PHRASE = new Set(['title', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus']);
+// songs whose fast chord arpeggios become arpeggio phrases (16th notes in one register, voice-led), and each song's
+// phrase level in dB: set by ear-matched measurement (tools/render.sh with SOLO 0 / 1 over the phrase bars) so the
+// phrase sits about 3 dB under that song's melody (こあ 2026-12-12「主旋律とアルペジオの音量が逆転」: the melody's
+// voice and level differ from song to song, so one level for all does not work); the short jingles keep their fast
+// arpeggios at the browser's balance (the chord voice's level, about 7 dB under the melody)
+const PHRASE = { title: 1.8, st1: -0.7, st2: 4.0, st3: 6.0, shrine: 0.3, palace: 2.8, bonus: 3.0 };
 module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS, EXTRA, PHRASE };
