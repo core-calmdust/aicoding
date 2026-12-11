@@ -166,7 +166,7 @@
   // TH: the slab; bv: its bevel; cr: corner radius; set: the stones that come with it; top / side: the finish;
   // plinth: a recessed black base (a shadow gap) / feet: ball feet
   const SPEC = {
-    alii: { TH: .42, bv: .035, cr: .12, set: 'kukui', top: { ns: .6, cc: 1, ccr: .05, env: 1 }, side: { ns: .5, cc: 1, ccr: .05, env: 1 } },   // the star compass (the key from the first design)
+    alii: { TH: .42, bv: .035, cr: .12, set: 'moon', top: { ns: .6, cc: 1, ccr: .05, env: 1 }, side: { ns: .5, cc: 1, ccr: .05, env: 1 } },   // the star compass (the key from the first design)
     horizon: { TH: .3, bv: .018, cr: .04, set: 'ceramic', top: { ns: 1, env: .8 }, side: { ns: .6, env: .7 }, plinth: { h: .16, inset: .22, color: '#121212', rough: .6 } },
     surf: { TH: .4, bv: .13, cr: .55, set: 'cowrie', top: { ns: .8, cc: 1, ccr: .03, env: 1.05 }, side: { ns: .5, cc: 1, ccr: .03, env: 1.05 } },
     heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
@@ -312,12 +312,12 @@
   }
   /* ---------- the six sets of stones (2026-12-11; Table3D.PIECES.konane, 'atlas-konane-pc3'; never picked → the board's own) ----------
      pebble   smooth coral and basalt pebbles (the quilt's)          beach    rough beach stones (the papamū's)
-     kukui    polished kukui nuts, black and natural cream (the koa board's: the nuts of the lei and the old lamps)
+     moon     gold-flecked obsidian and moonstone cabochons (the star compass's; the kukui nuts before it: a saved 'kukui' reads as moon)
      ceramic  lenses of matte black and glossy white porcelain with a brass pin (the horizon's)
      cowrie   cowrie shells: the dark humpback cowrie and the gold-ringed cowrie, glossy as porcelain (the surfboard's)
      pearl    Tahitian black pearls and South Sea white pearls (the lagoon's) */
-  const SETS = ['beach', 'pebble', 'kukui', 'ceramic', 'cowrie', 'pearl'];
-  const SET_OF = { papamu: 'beach', quilt: 'pebble', alii: 'kukui', horizon: 'ceramic', surf: 'cowrie', heirloom: 'pearl' };
+  const SETS = ['beach', 'pebble', 'moon', 'ceramic', 'cowrie', 'pearl'];
+  const SET_OF = { papamu: 'beach', quilt: 'pebble', alii: 'moon', horizon: 'ceramic', surf: 'cowrie', heirloom: 'pearl' };
   function curSet(look) {
     try { const P = X.PIECES && X.PIECES.konane; if (P) { const v = P.get(); if (SETS.includes(v)) return v; } } catch (e) {}
     return SET_OF[look] || 'pebble';
@@ -345,19 +345,45 @@
     g.translate(0, -y0, 0); g.computeVertexNormals(); g.computeBoundingSphere(); if (X.share) X.share(g); return (pgeo[k] = g);
   }
   const SETS_IMPL = {
-    // kukui: a rounded nut with a blunt point and a seam along its back; the shell finely wrinkled along its length
-    kukui(col) {
-      const TT = T();
-      const geo = blob('kk', [20, 12], (x, y, z) => {
-        const tip = Math.max(0, x); let X0 = x * R * .98 * (1 + .1 * tip * tip), Z0 = z * R * .84 * (1 - .12 * tip * tip);
-        let Y0 = y * (y > 0 ? .2 : .07) + (y > 0 ? .012 * Math.exp(-Math.pow(z / .16, 2)) * y : 0);   // the seam ridge
-        const w = 1 + (fbm(x * 2.2 + 4, z * 2.2 + y) - .5) * .08; return [X0 * w, Y0, Z0 * w];
-      });
-      const nm = nzTex('knKukuiN', SZ(256), (u, v) => { const a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = Math.sin(v * Math.PI);   // (round u: no seam; fading at the poles)
-        return (-Math.abs(fbm(c * 2.6 + v * .5 + 9, s * 2.6 + 3) - .5) * .009 - Math.abs(fbm(c * 5.4 + 2 + v, s * 5.4 + 7) - .5) * .004) * k + (fbm(c * 9 + v * 9, s * 9) - .5) * .0015; });   // shallow grooves from end to end, a fine grain
-      const m = col === 1
-        ? mat('kk1', () => phys({ color: '#140c08', roughness: .2, normalMap: nm, normalScale: new TT.Vector2(.9, .9), clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.25 }))
-        : mat('kk2', () => phys({ color: '#e6d6b4', roughness: .48, normalMap: nm, normalScale: new TT.Vector2(1.3, 1.3), clearcoat: .45, clearcoatRoughness: .3, envMapIntensity: .95 }));
+    // moon: polished cabochons for the star compass — black obsidian strewn with gold stardust (the flecks glint as metal),
+    // white moonstone with its blue glow (adularescence) and faint veils; mapped from above, so nothing gathers at the crown
+    moon(col) {
+      const TT = T(), k = gk('moonG');
+      const geo = pgeo[k] || (pgeo[k] = (() => {
+        const pts = [[0, 0], [R * .92, 0], [R * .99, .02], [R, .05], [R * .965, .1], [R * .85, .148], [R * .64, .188], [R * .34, .212], [0, .219]];
+        const g = new TT.LatheGeometry((X.lp || (a => a))(pts.map(([a, b]) => new TT.Vector2(a, b)), .002), LO() ? 20 : 32);
+        const P = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / (2 * R) + .5, P.getZ(i) / (2 * R) + .5);
+        if (X.share) X.share(g); return g; })());
+      let m;
+      if (col === 1) {
+        const W = SZ(512), fl = [];
+        for (let i = 0; i < 520; i++) { const a = hash(i, 3) * Math.PI * 2, r = Math.sqrt(hash(i, 7)) * .5; fl.push([.5 + r * Math.cos(a), .5 + r * Math.sin(a), .5 + Math.pow(hash(i, 11), 3) * 1.6, .45 + hash(i, 13) * .55]); }
+        const dots = (g2, Wd, fill) => { for (const [x, y, r, b] of fl) { g2.globalAlpha = b; g2.fillStyle = fill; g2.beginPath(); g2.arc(x * Wd, y * Wd, r * Wd / 512, 0, Math.PI * 2); g2.fill(); } g2.globalAlpha = 1; };
+        const map = X.canvasTex('knMoonB', W, W, (g2, Wd) => {
+          const gr = g2.createRadialGradient(Wd * .42, Wd * .4, 0, Wd * .5, Wd * .5, Wd * .55); gr.addColorStop(0, '#1a1c2a'); gr.addColorStop(1, '#0b0b10');
+          g2.fillStyle = gr; g2.fillRect(0, 0, Wd, Wd); dots(g2, Wd, '#f0c868');
+        }, 1);
+        map.encoding = TT.sRGBEncoding;
+        const mr = X.canvasTex('knMoonBmr', W, W, (g2, Wd) => { g2.fillStyle = 'rgb(0,30,0)'; g2.fillRect(0, 0, Wd, Wd); dots(g2, Wd, 'rgb(0,70,255)'); }, 1);   // (G roughness, B metal: the flecks are gold)
+        m = mat('moon1', () => phys({ map, roughnessMap: mr, metalnessMap: mr, roughness: 1, metalness: 1, color: '#ffffff', clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.35 }));
+      } else {
+        const map = X.canvasTex('knMoonW2', SZ(256), SZ(256), (g2, Wd) => {
+          const id = g2.createImageData(Wd, Wd), d = id.data;
+          for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) {
+            const u = x / Wd, v = y / Wd, veil = fbm(u * 5 + v * 2 + 3, v * 9 + 1), c = Math.hypot(u - .5, v - .5);
+            const k = Math.max(0, veil - .42) * 1.6, gl = Math.exp(-Math.pow(Math.hypot(u - .44, v - .42) / .2, 2)) * (.7 + .6 * (fbm(u * 7 + 1, v * 7 + 5) - .5)), e = Math.min(1, c / .5);
+            // (milky veils; a soft blue glow floating off the middle — the moonstone's adularescence; greyer, clearer towards the rim)
+            let r = 224 - 14 * k, g = 228 - 8 * k, bl = 234;
+            r += (140 - r) * gl * .72; g += (184 - g) * gl * .72; bl += (255 - bl) * gl * .72;
+            r -= 26 * e * e; g -= 20 * e * e; bl -= 10 * e * e;
+            const i = (y * Wd + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = bl; d[i + 3] = 255;
+          }
+          g2.putImageData(id, 0, 0);
+        }, 1);
+        map.encoding = TT.sRGBEncoding;
+        m = mat('moon2', () => phys(Object.assign({ map, color: '#ffffff', roughness: .12, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.2,
+          sheen: 1, sheenColor: '#8fc0ff', sheenRoughness: .3 }, X.lite ? {} : { iridescence: .6, iridescenceIOR: 1.45, iridescenceThicknessMinimum: 240, iridescenceThicknessMaximum: 420 })));
+      }
       return [new TT.Mesh(geo, m)];
     },
     // ceramic: a low porcelain lens, a brass pin set in its crown
@@ -441,6 +467,7 @@
   // col 1 black / 2 white; each stone turned a little differently
   let seed = 1;
   function piece(col, set) {
+    if (set === 'kukui') set = 'moon';
     if (!SETS.includes(set)) set = set === 'papamu' ? 'beach' : SET_OF[set] || 'pebble';   // (an old caller passing the look)
     const TT = T(), g = new TT.Group();
     seed = (seed * 16807) % 2147483647;

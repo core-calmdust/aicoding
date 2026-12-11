@@ -19,15 +19,51 @@ const THEMES = {
   bamboo: { sky: ['I', '2'], plat: ['g', 'h', 'h', 'h', 'i', 'i', 'j', '1'], node: 'j', ground: ['h', 'i', 'e', 'e', 'f', 'e', 'f', 'f'], lad: ['d', 'c'], pole: ['h', 'g', 'i'], accent: 'h' },
   shrine: { sky: ['I', '2'], plat: ['n', 'o', 'o', 'o', 'q', 'q', 'r', '1'], node: '1', ground: ['8', 'E', '8', '9', '8', '9', '9', '2'], lad: ['r', 'o'], pole: ['E', 'D', 'F'], accent: 'o' },
   workshop: { sky: ['f', 'e'], plat: ['G', 'c', 'c', 'd', 'c', 'd', 'e', 'f'], node: 'e', ground: ['c', 'd', 'd', 'e', 'd', 'e', 'e', 'f'], lad: ['e', 'c'], pole: ['E', 'D', 'F'], accent: 'n' },
-  castle: { sky: ['I', '2'], plat: ['6', '5', '4', '4', '3', '3', '2', '1'], node: '2', ground: ['8', '9', '8', '9', '9', '2', '9', '2'], lad: ['e', 'd'], pole: ['E', 'D', 'F'], accent: 'm' },
-  moon: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
+  // stage 4: the oni castle at a blood-red dusk, kawara roofs with copper-green patina (こあ 2026-12-11「ステージ4と5の雰囲気をしっかり変えて」)
+  castle: { sky: ['I', 'r'], plat: ['B', 'C', 'C', 'C', 'z', 'A', 'C', '1'], node: 'z', ground: ['8', '9', '9', '9', '9', '2', '9', '1'], lad: ['f', 'e'], pole: ['q', 'p', 'r'], accent: 'm', kawara: true, ishi: true, cloud: ['G', 'o', 'r'] },
+  // stage 5: the Mochi King's palace on the moon itself: black sky, the Earth overhead, white jade and gold
+  moon: { sky: ['0', 'I'], plat: ['7', 'm', 'D', 'D', 'E', 'E', 'n', '1'], node: 'E', ground: ['E', '8', '8', '9', '8', '9', '9', '2'], lad: ['n', 'm'], pole: ['q', 'p', 'r'], accent: 'x', regolith: true, cloud: ['D', 'm', 'n'] },
+  // bonus stage: the old violet night under a big moon
+  night: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
 };
 const WIND_T = 30;    // frames the gust's look lasts (the hit itself is S.gust, 16 frames)
 // wind lines: [end y (from the feet), delay, length, curl (0 none, -1 up, 1 down)]
 const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1], [-14, 3, 36, 0]];
 const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const EXTRA = ['tanuki', 'oni', 'wisp', 'crow', 'tanuki'];   // the extra enemy each later round adds (round 2 → 1, round 3 → 2 …)
+const KASA_REST = 30;  // frames a kasa-obake stands between hops
 const WOB_T = 48;     // frames a daruma sits up and wobbles between runs
+// the story (こあ 2026-12-11「ストーリーはもっとブラックに、Cuphead的な」→ カードで「餅の借金取り」): Pyon bit the Mochi
+// King's full-moon mochi and must pay with her soul — unless she collects the dango (the yokai's souls, rolled up) that
+// every yokai below owes him. Kurobane is his bailiff. After the fifth stage she chooses: serve him forever (BAD END)
+// or tear the contract (he makes her pay it all again, with interest: the next round).
+const OPENING = [
+  { sc: 'bite', l: ['THE NIGHT OF THE FULL MOON.', 'PYON SNUCK INTO THE MOON PALACE', 'AND BIT THE KING\'S OWN MOCHI.'] },
+  { sc: 'king', l: ['MOCHI KING: A THIEF IN MY PALACE!', 'THAT BITE WILL COST YOU', 'YOUR SOUL, LITTLE RABBIT...'] },
+  { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'EVERY YOKAI BELOW OWES ME DANGO -', 'THEIR SOULS, ROLLED UP ROUND.'] },
+  { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
+];
+const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
+const ENDS = {
+  serve: { sc: 'serve', l: ['PYON BOWED AND KISSED THE CONTRACT.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
+  tear: { sc: 'tear', l: ['PYON TORE THE CONTRACT TO PIECES!', 'MOCHI KING: INSOLENT RABBIT! THEN', 'PAY IT ALL AGAIN - WITH INTEREST!'] },
+};
+const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
+// Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
+// After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
+/* JA */
+const JA = {
+  bite: ['満月の夜。', 'ピョンは月の宮殿にしのびこみ、', '大王の餅をかじってしまった。'],
+  king: ['餅大王：わが宮殿にどろぼうめ！', 'そのひとくちの代わりに', 'おまえの魂をもらうぞ、子うさぎ…'],
+  deal: ['…だが、取り立て役をやるなら別だ。', '地上の妖怪はみな団子を借りている。', '団子とは、やつらの丸めた魂よ。'],
+  sign: ['ひとつ残らず持ってこい。', '見張りは取り立て人クロバネだ。', 'さあ…ここに判を押せ。'],
+  throne: ['餅大王：はっは！借金は返った…', '…いや、魂がひとつ足りぬな。', '永遠に仕えるか、契約を破るか？'],
+  serve: ['ピョンはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
+  tear: ['ピョンは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
+  quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
+  round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+};
+/* /JA */
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
@@ -43,7 +79,7 @@ function drawBackdrop(g, L, theme, stageNo) {
   }
   const R = rngLocal(stageNo * 977 + 13);
   const disc = (cx, cy, r, c) => { g.fillStyle = BB.PAL[c]; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
-  if (theme !== 'workshop') for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * 150 | 0; D.px(x, y, R() < 0.2 ? '7' : R() < 0.5 ? '5' : '3'); }
+  if (theme !== 'workshop' && theme !== 'castle') for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * 150 | 0; D.px(x, y, R() < 0.2 ? '7' : R() < 0.5 ? '5' : '3'); }
   if (theme === 'bamboo') {
     disc(262, 40, 26, '6'); disc(262, 40, 24, 'D'); disc(254, 34, 5, 'E'); disc(270, 48, 4, 'E'); disc(266, 30, 2, 'E');
     for (let i = 0; i < 14; i++) { // bamboo stalks in two depths
@@ -56,7 +92,25 @@ function drawBackdrop(g, L, theme, stageNo) {
     // seigaiha waves near the bottom
     for (let y = 150; y < H; y += 8) for (let x = ((y / 8) % 2) * 8; x < W; x += 16) for (let r = 7; r > 0; r -= 2) { g.fillStyle = BB.PAL[r % 4 === 3 ? '3' : '2']; for (let a = 0; a < 16; a++) { const t = Math.PI + a / 15 * Math.PI; g.fillRect(Math.round(x + 8 + Math.cos(t) * r), Math.round(y + 8 + Math.sin(t) * r), 1, 1); } }
     // a great torii behind the perch
-    D.rect(92, 14, 136, 7, 'r'); D.rect(86, 10, 148, 5, '1'); D.rect(104, 30, 112, 5, 'r'); D.rect(112, 14, 9, 210, 'r'); D.rect(199, 14, 9, 210, 'r'); D.rect(156, 21, 8, 9, 'r');
+    // a great torii behind the perch, modelled in light from the moon at the upper left (こあ 2026-12-11「鳥居に立体感が欲しい」)
+    for (const px of [112, 199]) {   // pillars: rounded by a highlight and a shadow side, a slight taper, black kamaki at the foot
+      for (let y = 30; y < 224; y++) { const t = (y - 30) / 194, ex = Math.round(t * 1.5), x0 = px - ex, w = 10 + ex * 2; D.rect(x0, y, w, 1, 'q'); D.rect(x0 + 2, y, 2, 1, 'p'); D.px(x0 + 2, y, 's'); D.rect(x0 + w - 5, y, 4, 1, 'r'); D.px(x0 + w - 5, y, (y & 1) ? 'r' : 'q'); D.px(x0, y, '1'); D.px(x0 + w - 1, y, '1'); }
+      D.rect(px - 3, 206, 16, 18, '1'); D.rect(px - 2, 206, 3, 18, '9'); D.rect(px - 3, 205, 16, 1, '8');
+    }
+    // nuki (the lower beam) runs through the pillars; its underside in shadow, its ends poking out
+    D.rect(99, 51, 122, 10, '1'); D.rect(100, 52, 120, 7, 'q'); D.rect(100, 52, 120, 1, 's'); D.rect(100, 53, 120, 1, 'p'); D.rect(100, 57, 120, 2, 'r'); D.rect(100, 52, 2, 7, 'r'); D.rect(218, 52, 2, 7, 'r');
+    for (const px of [112, 199]) D.rect(px, 59, 10, 3, 'r');   // shadow of the beam on the pillars
+    // gakuzuka strut and the plaque
+    D.rect(155, 32, 10, 20, 'q'); D.rect(155, 32, 2, 20, 'p'); D.rect(162, 32, 3, 20, 'r');
+    D.rect(151, 34, 18, 14, '1'); D.rect(152, 35, 16, 12, 'F'); D.rect(153, 36, 14, 10, '1'); D.rect(155, 38, 2, 6, 'm'); D.rect(159, 38, 2, 6, 'm'); D.rect(163, 38, 2, 6, 'm');
+    // shimaki (red beam) under the kasagi, then the black kasagi with upturned ends; top face catches the light, the front sits in shade
+    D.rect(89, 24, 142, 9, '1'); D.rect(90, 24, 140, 8, 'q'); D.rect(90, 25, 140, 1, 's'); D.rect(90, 26, 140, 1, 'p'); D.rect(90, 30, 140, 2, 'r');
+    for (let x = 80; x < 240; x++) {
+      const e = Math.max(0, Math.abs(x - 160) - 56), lift = Math.round(e * e / 70);   // the ends sweep up
+      const y = 16 - lift; D.rect(x, y, 1, 2, '9'); D.rect(x, y + 2, 1, 6, '1'); D.px(x, y + 8, '0');
+      if ((x & 7) === 0 && e === 0) D.px(x, y + 4, '2');
+    }
+    for (const px of [112, 199]) { D.rect(px - 1, 24, 12, 1, '1'); }
     for (const x of [30, 286]) { D.rect(x, 186, 12, 4, '9'); D.rect(x + 2, 178, 8, 8, '8'); D.rect(x + 3, 180, 6, 4, 'm'); D.rect(x - 2, 174, 16, 4, '9'); D.rect(x + 4, 190, 4, 26, '9'); }
   } else if (theme === 'workshop') {
     // asanoha lattice on the walls
@@ -65,13 +119,52 @@ function drawBackdrop(g, L, theme, stageNo) {
     D.rect(0, 0, W, 6, 'f');
     for (const [x, y] of [[40, 20], [150, 30], [270, 22], [96, 120], [230, 118]]) { D.rect(x + 3, 0, 1, y, '1'); disc(x + 4, y + 8, 7, 'n'); disc(x + 4, y + 8, 5, 'm'); D.rect(x, y + 1, 9, 2, '1'); D.rect(x, y + 14, 9, 2, '1'); }
   } else if (theme === 'castle') {
-    disc(250, 34, 22, '6'); disc(250, 34, 20, 'D');
-    for (let x = 0; x < W; x++) { const h = 30 + Math.sin(x / 37) * 10 + Math.sin(x / 13) * 4; D.rect(x, H - h - 40, 1, h + 40, '2'); }
-    // the keep
-    const kx = 40; D.rect(kx, 90, 50, 134, '1'); D.rect(kx - 8, 86, 66, 5, '3'); D.rect(kx + 6, 60, 38, 30, '1'); D.rect(kx - 2, 56, 54, 5, '3'); D.rect(kx + 14, 40, 22, 20, '1'); D.rect(kx + 8, 36, 34, 5, '3');
-    for (const [x, y] of [[kx + 12, 70], [kx + 30, 70], [kx + 10, 104], [kx + 24, 104], [kx + 38, 104], [kx + 22, 46]]) D.rect(x, y, 4, 5, 'm');
-    for (let i = 0; i < 6; i++) { const cx = (i * 71 + 30) % W, cy = 60 + (i * 37) % 90; for (let k = 0; k < 4; k++) disc(cx + k * 9, cy - (k % 2) * 3, 6, '3'); }
+    // a huge setting sun cut by bands of cloud, low on the horizon
+    disc(214, 150, 64, 'o'); disc(214, 150, 58, 'n'); disc(214, 150, 46, 'm'); disc(214, 150, 30, 'l');
+    for (const [y, h, c] of [[104, 2, 'r'], [116, 3, 'r'], [130, 4, 'o'], [144, 3, 'o'], [156, 2, 'n']]) D.rect(150, y, 130, h, c);
+    // smoke drifting across the sky
+    for (let i = 0; i < 5; i++) { const cy = 30 + i * 22, x0 = (i * 97) % W; for (let k = 0; k < 7; k++) disc((x0 + k * 11) % W, cy + (k % 3) - 1, 5 + (k % 2) * 2, i % 2 ? 'v' : 'r'); }
+    // far mountains, then the town's roofs, all in silhouette against the glow
+    for (let x = 0; x < W; x++) { const h = 40 + Math.sin(x / 41) * 12 + Math.sin(x / 15) * 5; D.rect(x, H - h - 30, 1, h + 30, 'v'); }
+    for (let i = 0; i < 16; i++) { const x = i * 22 - 6 + (i % 3) * 3, y = 176 + (i * 7) % 12, w = 24 + (i % 2) * 6; for (let k = 0; k < 6; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 4, y + 6, w + 8, H - y, '1'); if (i % 3 === 1) D.rect(x + 8, y + 10, 3, 3, 'n'); }
+    // the oni keep: black, gold shachihoko, every window burning
+    const kx = 30;
+    const roof = (x, y, w) => { for (let k = 0; k < 5; k++) D.rect(x - k, y + k, w + k * 2, 1, '1'); D.rect(x - 6, y + 5, 2, 1, 'm'); D.rect(x + w + 4, y + 5, 2, 1, 'm'); };
+    D.rect(kx, 92, 56, 132, '1'); roof(kx - 4, 86, 64); D.rect(kx + 8, 62, 40, 26, '1'); roof(kx + 4, 56, 48); D.rect(kx + 16, 40, 24, 18, '1'); roof(kx + 12, 34, 32);
+    D.rect(kx + 14, 30, 3, 4, 'm'); D.rect(kx + 39, 30, 3, 4, 'm'); D.px(kx + 13, 29, 'm'); D.px(kx + 42, 29, 'm');
+    for (const [x, y] of [[kx + 14, 68], [kx + 26, 68], [kx + 38, 68], [kx + 8, 102], [kx + 20, 102], [kx + 32, 102], [kx + 44, 102], [kx + 24, 44]]) { D.rect(x, y, 4, 6, 'o'); D.rect(x + 1, y + 1, 2, 4, 'l'); }
+    // stone base of the keep
+    for (let y = 150; y < H; y += 6) for (let x = kx - 10 + ((y / 6) % 2) * 5; x < kx + 66; x += 10) { D.rect(x, y, 9, 5, '2'); D.rect(x, y, 9, 1, '9'); }
+    // embers rising out of the town
+    for (let i = 0; i < 60; i++) { const x = R() * W | 0, y = 40 + R() * 150 | 0; D.px(x, y, R() < 0.3 ? 'l' : R() < 0.6 ? 'n' : 'o'); }
+    // crows in the distance
+    for (const [x, y] of [[120, 40], [132, 46], [146, 38], [268, 64], [280, 58]]) { D.px(x, y, '1'); D.px(x + 1, y + 1, '1'); D.px(x + 2, y, '1'); D.px(x - 1, y - 1, '1'); D.px(x + 3, y - 1, '1'); }
   } else if (theme === 'moon') {
+    // more stars, a few of them bright crosses
+    for (let i = 0; i < 90; i++) D.px(R() * W | 0, R() * 190 | 0, R() < 0.3 ? '7' : R() < 0.6 ? '6' : '4');
+    for (let i = 0; i < 8; i++) { const x = 10 + R() * 300 | 0, y = 8 + R() * 120 | 0; D.px(x, y, '7'); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); D.px(x, y - 1, '6'); D.px(x, y + 1, '6'); }
+    // the Earth, far away and half in shadow
+    const ex = 58, ey = 44, er = 22;
+    disc(ex, ey, er + 2, 'A'); disc(ex, ey, er, 'z');
+    for (const [x, y, r] of [[-8, -6, 7], [-2, 2, 6], [6, -10, 5], [9, 6, 6], [-12, 8, 4]]) disc(ex + x, ey + y, r, 'i');
+    for (const [x, y, r] of [[-6, -4, 3], [8, 4, 3]]) disc(ex + x, ey + y, r, 'h');
+    for (const [x, y, w] of [[-14, -14, 12], [-2, -2, 10], [-16, 12, 14], [4, 14, 8]]) D.rect(ex + x, ey + y, w, 2, 'D');
+    // night side: everything under a disc shifted to the right goes dark, with a dim rim of blue
+    for (let y = -er; y <= er; y++) for (let x = -er - 2; x <= er + 2; x++) { if (x * x + y * y > (er + 2) * (er + 2)) continue; const d = (x - 14) * (x - 14) + y * y; if (d < 18 * 18) D.px(ex + x, ey + y, x * x + y * y > er * er ? 'A' : d < 15 * 15 ? '2' : 'A'); }
+    // the Mochi King's palace: white jade walls, gold roofs, red pillars, far behind
+    const px0 = 176;
+    const groof = (x, y, w) => { for (let k = 0; k < 4; k++) D.rect(x - k, y + k, w + k * 2, 1, k ? 'H' : 'F'); D.rect(x - 6, y + 2, 3, 1, 'F'); D.rect(x + w + 3, y + 2, 3, 1, 'F'); };
+    D.rect(px0, 120, 112, 80, '2'); D.rect(px0, 120, 112, 1, '3');
+    for (let x = px0 + 6; x < px0 + 110; x += 14) D.rect(x, 124, 3, 76, 'r');
+    groof(px0 - 4, 114, 120);
+    D.rect(px0 + 24, 82, 64, 32, '2'); for (let x = px0 + 30; x < px0 + 86; x += 12) D.rect(x, 86, 3, 28, 'r'); groof(px0 + 20, 76, 72);
+    D.rect(px0 + 40, 54, 32, 22, '2'); D.rect(px0 + 52, 60, 8, 10, 'n'); D.rect(px0 + 54, 62, 4, 6, 'm'); groof(px0 + 36, 48, 40);
+    D.rect(px0 + 55, 36, 2, 12, 'n'); disc(px0 + 56, 34, 3, 'm');
+    for (const x of [px0 + 18, px0 + 94]) { D.rect(x, 130, 1, 6, '1'); disc(x, 140, 4, 'q'); D.rect(x - 2, 137, 5, 1, 'p'); }
+    // the lunar surface: grey regolith hills with craters, the Earth's blue light on their rims
+    for (let x = 0; x < W; x++) { const h = 22 + Math.sin(x / 29) * 6 + Math.sin(x / 11 + 1) * 3; D.rect(x, H - h, 1, h, '9'); D.px(x, H - h, '8'); }
+    for (let i = 0; i < 14; i++) { const cx = R() * W | 0, cy = 206 + R() * 14 | 0, r = 2 + R() * 4 | 0; disc(cx, cy, r, '2'); D.rect(cx - r + 1, cy - r, r * 2 - 1, 1, '8'); }
+  } else if (theme === 'night') {
     disc(160, 120, 92, '2'); disc(160, 120, 88, 'H'); disc(160, 120, 84, '3');
     for (let i = 0; i < 12; i++) disc(100 + R() * 120 | 0, 60 + R() * 120 | 0, 4 + R() * 9 | 0, '2');
     // kikkou (hexagon) lattice in the lower half
@@ -80,8 +173,8 @@ function drawBackdrop(g, L, theme, stageNo) {
   // tiles
   for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) {
     const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
-    if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c);
-    else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c);
+    if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c, r);
+    else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c, -1);
     else if (v === T.STICKY) drawSticky(g, x, y, c);
     if (v === T.LAD || v === T.LTOP) drawLadder(g, x, y, th, v === T.LTOP);
   }
@@ -90,8 +183,30 @@ function drawBackdrop(g, L, theme, stageNo) {
   D.use(prev);
 }
 function rngLocal(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function drawTile(g, x, y, rows, th, c) {
+function drawTile(g, x, y, rows, th, c, r) {
   for (let i = 0; i < 8; i++) { g.fillStyle = BB.PAL[rows[i]]; g.fillRect(x, y + i, 8, 1); }
+  const P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
+  if (r == null || r < 0) {
+    if (th.kawara) { // kawara: two rows of round-ended tiles, a gold crest on every other end cap
+      P('z', 0, 1, 1, 4); P('z', 4, 1, 1, 4); P('B', 1, 1, 1, 3); P('B', 5, 1, 1, 3);
+      P('1', 3, 6, 2, 1); P('1', 7, 6, 1, 1); P('A', 0, 6); P('A', 4, 6);
+      if ((c & 1) === 0) P('m', 1, 6, 2, 1);
+      return;
+    }
+    if (th.regolith === true && rows === th.plat) { // white jade with a gold rail: a cloud scroll on every other tile
+      if ((c & 1) === 0) { P('8', 2, 3, 2, 1); P('8', 4, 4, 2, 1); P('7', 1, 2); } else P('E', 7, 2, 1, 4);
+      return;
+    }
+  } else {
+    if (th.ishi) { // ishigaki: staggered dressed stones
+      const off = (r & 1) * 4; P('2', (off + 3) & 7, 1, 1, 5); P('8', (off + 4) & 7, 1, 2, 1);
+      return;
+    }
+    if (th.regolith) { // grey moon dust with tiny craters
+      if ((c * 7 + r * 3) % 5 === 0) { P('9', 2, 2, 3, 2); P('2', 3, 3, 2, 1); P('E', 2, 1, 3, 1); }
+      return;
+    }
+  }
   if ((c & 1) === 0) { g.fillStyle = BB.PAL[th.node]; g.fillRect(x + 7, y + 1, 1, 6); }
 }
 function drawSticky(g, x, y, c) {
@@ -120,8 +235,10 @@ const G = {
   S: null, L: null, bg: null, bgStage: -1,
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
-  scores() { const r = BB.load(); return (r.scores && r.scores[RECKEY]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
-  hi() { return this.scores()[0].s; },
+  // NORMAL and ARCADE keep separate tables (こあ 2026-12-11「アーケードモードとNORMALはスコアを分けて」)
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
   // NORMAL has continues, a limited stock that grows with the number of games played; ARCADE has none (こあ 2026-12-11)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },   // at most 2 (こあ 2026-12-11「コンティニューは最大2回まで」)
   selectMode() { const r = BB.load(); this.S = { mode: 'select', t: 0, sel: r.gm && r.gm[RECKEY] === 'arcade' ? 1 : 0 }; },
@@ -130,6 +247,7 @@ const G = {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
+    S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
   loadStage(fresh) {
     const S = this.S, def = STAGES[S.stage];
@@ -147,6 +265,8 @@ const G = {
     S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? Math.round((480 + i * 300) / this.oniHaste()) : 0 }));   // the oni come in after a while, one by one
     // later rounds bring more of them (こあ 2026-12-11「周回の難易度はもっと上げて良い・敵を増やしても良い」): from the tengu's perch, the extra oni from an oni door
     const oni = L.spawns.find(s => s.type === 'oni'), extra = EXTRA.slice(0, Math.max(0, S.round - 1));
+    // ARCADE only: the kasa-obake (one from the start of every stage, two from round 3) — こあ「アーケードは専用のちょっと厄介な敵」
+    if (S.gm === 'arcade') for (let k = 0; k < (S.round >= 3 ? 2 : 1); k++) S.en.push({ id: S.en.length, type: 'kasa', x: L.perch.x, y: L.perch.y, dir: k ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: L.perch.x, y: L.perch.y }, wait: Math.round((360 + k * 600) / this.oniHaste()), hops: 0 });
     extra.forEach((type, k) => { const h = type === 'oni' && oni ? oni : L.perch; S.en.push({ id: S.en.length, type, x: h.x, y: h.y, dir: k % 2 ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: h.x, y: h.y }, wait: Math.round((type === 'oni' ? 900 + k * 240 : type === 'crow' ? 420 : 300 + k * 200) / this.oniHaste()) }); });
     S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; S.winds = []; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
@@ -167,7 +287,7 @@ const G = {
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
     if (S.mode === 'gameover') { if (S.t > 300 || (S.t > 60 && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
-    if (S.mode === 'ending') { if (S.t > 900 || (S.t > 120 && (IN.p('a') || IN.p('st')))) this.startBonus(); return; }
+    if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.stepStory();
     if (S.bon) return this.stepBonus();
     const L = this.L;
     S.frame++;
@@ -310,6 +430,7 @@ const G = {
       }
       if (!hit(e, 6.5)) continue;
       if (e.st === 'stun') { this.kickOff(e); continue; }
+      if (e.hot) { this.kickOff(e); continue; }   // a daruma Pyon blew back is hers: touching it kicks it away (it used to kill her)
       return this.die();
     }
     if (S.onibi && Math.abs(Ph.wdx(S.onibi.x, P.x)) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
@@ -348,7 +469,7 @@ const G = {
     if (e.st === 'wait') { if (--e.wait <= 0) { if (e.type === 'crow') { e.st = 'fly'; e.dir = rng(S) < 0.5 ? 1 : -1; e.x = e.dir > 0 ? -12 : 332; e.y = 40 + rng(S) * 70; e.t = 0; } else if (e.type === 'oni') { e.st = 'spawn'; e.t = 0; e.x = e.home.x; e.y = e.home.y; Chip.sfx('door'); } else { e.st = 'spawn'; e.t = 0; e.x = L.perch.x + 12; e.y = L.perch.y; e.dir = rng(S) < 0.5 ? -1 : 1; } } return; }
     if (e.st === 'spawn') { if (e.t > 60) { e.st = 'walk'; e.dir = Ph.wdx(P.x, e.x) < 0 ? -1 : 1; } return; }
     // a stunned climber stays on its ladder and climbs on afterwards (it used to come round as 'walk' mid-ladder and stick)
-    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; } return; }
+    if (e.st === 'stun') { if (--e.stunT <= 0) { e.st = e.pre === 'climb' && e.lad ? 'climb' : 'walk'; e.pre = null; e.tgtT = 0; if (e.type === 'kasa' && !Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = 0; } } return; }
     if (e.type === 'crow') {
       if (e.st !== 'fly') { e.st = 'wait'; e.wait = 200; return; }
       e.x += e.dir * 1.0 * spd; e.y += Math.sin(e.t / 22) * 0.7;
@@ -367,6 +488,23 @@ const G = {
       return;
     }
     if (e.st === 'fall') { e.vy = Math.min(4, e.vy + 0.3); const ny = e.y + e.vy; const r = Math.floor(ny / 8); if (ny >= r * 8 && Math.floor(e.y / 8) < r && Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = e.roll > 0 ? 'roll' : 'walk'; e.vy = 0; } else e.y = ny; if (e.y > 230) { e.y = 216; e.st = 'walk'; } e.x = Ph.wrapX(e.x + e.vx); return; }
+    // kasa-obake: stands, hops toward Pyon; every third hop is a big one — up a floor if she is above
+    if (e.type === 'kasa') {
+      if (e.st === 'hop') {
+        e.vy = Math.min(4, e.vy + 0.3); const y0 = e.y; e.y += e.vy; e.x = Ph.wrapX(e.x + e.vx);
+        if (Ph.isSolid(Ph.tile(L, Math.floor((e.x + Math.sign(e.vx) * 5) / 8), Math.floor((e.y - 4) / 8)))) e.vx = -e.vx;
+        if (e.vy > 0) for (let r = Math.floor(y0 / 8) + 1; r * 8 <= e.y; r++) if (Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = 'walk'; e.vy = 0; e.t = 0; break; }
+        if (e.y > 230) { e.y = 216; e.st = 'walk'; e.t = 0; }
+        return;
+      }
+      if (e.t >= Math.round(KASA_REST / Math.min(1.6, spd))) {
+        e.hops = (e.hops || 0) + 1; const big = e.hops % 3 === 0, dx = Ph.wdx(P.x, e.x);
+        if (rng(S) < 0.75) e.dir = dx < 0 ? -1 : 1;
+        e.st = 'hop'; e.t = 0; e.vx = e.dir * (big ? 1.0 : 1.3) * Math.min(1.4, spd);
+        e.vy = big && P.y < e.y - 8 ? -6.4 : big ? -3.8 : -2.4;
+      }
+      return;
+    }
     if (e.type === 'tanuki') {
       if (e.st === 'crouch') { if (e.t > 22) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
       if (e.st === 'roll') {
@@ -429,7 +567,7 @@ const G = {
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     const la = Ph.ladderBelow(L, d.x, Math.round(d.y));
     if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.22) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
-    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; d.hot = 0; }
+    if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; }   // stays hot (harmless to Pyon) when it drops a floor (こあ「転がるダルマ：自分が当たっても死にます」)
   },
   die() {
     const S = this.S; S.mode = 'dying'; S.t = 0; Chip.stop(); Chip.sfx('die'); S.P.vy = -3; S.shake = 14;
@@ -448,10 +586,10 @@ const G = {
   stepClear() {
     const S = this.S;
     if (S.t === 30) Chip.play('clear');
-    if (S.t > 330 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
-    if (S.t > 330 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
+    if (S.t > 230 && S.bonus > 0) { const k = Math.min(S.bonus, 100); S.bonus -= k; this.addScore(k); if (S.t % 3 === 0) Chip.sfx('tick'); }
+    if (S.t > 230 && S.bonus <= 0 && !S.clearT) S.clearT = S.t;
     if (S.clearT && S.t > S.clearT + 90) {
-      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; Chip.play('allclear'); return; }
+      if (S.stage === STAGES.length - 1) { S.mode = 'ending'; S.t = 0; S.ec = 1; Chip.play('palace'); return; }
       S.stage++; this.loadStage(true);
     }
     this.stepFx();
@@ -474,83 +612,147 @@ const G = {
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
     if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
   },
-  /* ---- the bonus stage between rounds ---- */
+  /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
   startBonus() {
     const S = this.S; this.L = Ph.makeLevel(BONUS);
-    S.bon = { t: BONUS.time, n: 0, res: null }; S.got = this.L.dango.map(() => 0);
-    S.P = Ph.newPlayer(this.L); S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
+    const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
+    S.bon = { t: BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
+    S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
+    S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
     if (this.bgStage !== 'B') { this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, BONUS.theme, 6); this.bgStage = 'B'; }
     Chip.stop(); Chip.play('start');
   },
   endBonus(res) {
     const S = this.S; S.bon.res = res; S.mode = 'bend'; S.t = 0; Chip.stop();
-    if (res === 'perfect') { Chip.play('clear'); this.addScore(BONUS_PERFECT); } else if (res === 'miss') { Chip.sfx('die'); S.P.vy = -3; } else Chip.play('miss');
+    if (res === 'perfect') { Chip.play('clear'); this.addScore(BONUS_PERFECT); }
+    else if (res === 'miss') { Chip.sfx('die'); this.splash(S.P.x); }
+    else Chip.play('miss');
   },
+  splash(x) { for (let i = 0; i < 14; i++) { const a = Math.PI * (0.15 + 0.7 * i / 13); this.S.fx.push({ k: 'soup', x, y: 204, vx: Math.cos(a) * (1 + (i % 3) * 0.5), vy: -Math.sin(a) * (2.2 + (i % 4) * 0.4), t: 30 }); } },
+  padAt(x) { const B = this.S.bon; return B.pads.find(p => x > (p.x0 <= 8 ? 0 : p.x0 + 2) && x < (p.x1 >= 312 ? 320 : p.x1 - 2)); },   // the outer mochi reach the walls
   stepBonus() {
-    const S = this.S, L = this.L, P = S.P, B = S.bon;
-    S.frame++; Ph.stepClouds(L, S.frame);
-    const bp = S.frame % 240; L.blinkOn = bp < 190; L.blinkWarn = bp >= 150 && bp < 190;
-    if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; } this.stepFx(); return; }
+    const S = this.S, P = S.P, B = S.bon;
+    S.frame++;
+    // the cushions spring back on their own (a damped wobble) unless Pyon is pressing one down
+    for (const p of B.pads) if (!(P.st === 'sink' && p === B.on)) { p.v += -0.28 * p.d - 0.16 * p.v; p.d += p.v; }
+    if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; B.on = this.padAt(P.x); B.sink = 0; } this.stepFx(); return; }
     if (S.mode === 'bend') {
-      if (B.res === 'miss' && S.t > 20) { P.vy = Math.min(4, P.vy + 0.2); P.y += P.vy; }
+      if (B.res === 'miss') { P.y += 0.25; }
+      else if (P.st === 'air') this.bonusMove(false);
       if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) { S.bon = null; S.round++; S.stage = 0; this.loadStage(true); return; }
       this.stepFx(); return;
     }
-    // play
-    const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
-    for (const e of Ph.step(P, inp, L)) {
-      if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
-      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
-      else if (e === 'spring') Chip.sfx('spring');
-    }
-    L.dango.forEach((d, i) => {
-      if (d.got || !Ph.canTake(L, P, d.x, d.y, 7, 14)) return;
-      d.got = true; S.got[i] = 1; B.n++;
+    if (IN.p('a')) B.aT = S.frame;
+    this.bonusMove(true);
+    if (S.mode !== 'bplay') return;
+    for (const d of B.dango) {
+      if (d.got || Math.abs(P.x - d.x) > 9 || P.y - 14 > d.y || P.y < d.y - 14) continue;
+      d.got = true; B.n++;
       Chip.sfx('dango' + Math.min(11, (B.n - 1) % 12));
       this.addScore(BONUS_DANGO, d.x, d.y - 16, B.n % 10 === 0 ? 'm' : '7'); this.sparkle(d.x, d.y - 7, 6);
-    });
+    }
     this.stepFx();
-    if (B.n === L.dango.length) return this.endBonus('perfect');
-    const sp = Ph.tile(L, Math.floor(P.x / 8), Math.floor((P.y - 1) / 8));
-    if (sp === T.SPIKE || P.y > 236) return this.endBonus('miss');
+    if (B.n === B.dango.length) return this.endBonus('perfect');
     if (--B.t <= 0) return this.endBonus('time');
     if (B.t <= 300 && B.t % 60 === 0) Chip.sfx('tick');
   },
+  // Pyon in the bonus stage: steer in the air, sink into a mochi, bounce out
+  bonusMove(live) {
+    const S = this.S, P = S.P, B = S.bon;
+    if (P.st === 'sink') {
+      B.sink++; const k = B.sink / 9, depth = Math.sin(Math.min(1, k) * Math.PI) * 8;
+      if (B.on) { B.on.d = depth; B.on.v = 0; }
+      P.y = BONUS.top + depth;
+      if (live && IN.p('a')) B.aT = S.frame;
+      if (B.sink >= 9) {
+        // A pressed while sinking (or just before touching down): one step higher; DOWN: the smallest; otherwise one step lower
+        const good = live && S.frame - B.aT <= 14;
+        if (good) { B.lv = Math.min(3, B.lv + 1); Chip.sfx('spring'); this.sparkle(P.x, P.y - 4, 8); S.pops.push({ x: P.x, y: P.y - 18, t: 40, n: B.lv === 3 ? 'MAX!' : 'NICE!', c: B.lv === 3 ? 'm' : 'x' }); }
+        else { B.lv = live && IN.h('d') ? 0 : Math.max(0, B.lv - 1); Chip.sfx('jump'); }
+        B.aT = -99; P.st = 'air'; P.vy = -BONUS.bounce[B.lv]; P.y = BONUS.top;
+        if (B.on) B.on.v = -2.5;
+        this.dust(P.x, P.y, 4);
+      }
+      return;
+    }
+    // air: gentle steering with momentum, the walls of the screen bounce her back
+    const dir = live ? (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0) : 0;
+    if (dir) { P.vx = Math.max(-1.7, Math.min(1.7, P.vx + dir * 0.14)); P.face = dir; } else P.vx *= 0.96;
+    P.x += P.vx; if (P.x < 6) { P.x = 6; P.vx = Math.abs(P.vx) * 0.5; } if (P.x > 314) { P.x = 314; P.vx = -Math.abs(P.vx) * 0.5; }
+    const wasAbove = P.y <= BONUS.top; P.vy = Math.min(5, P.vy + 0.15); P.y += P.vy;
+    if (P.vy > 0 && wasAbove && P.y >= BONUS.top) {
+      const pad = this.padAt(P.x);
+      if (pad) { P.st = 'sink'; B.on = pad; B.sink = 0; P.y = BONUS.top; P.vx *= 0.6; Chip.sfx('land'); return; }
+    }
+    if (live && P.y > 206) this.endBonus('miss');   // into the zenzai
+  },
   drawBonus() {
-    const S = this.S, L = this.L, P = S.P, B = S.bon, ctx = D.g;
+    const S = this.S, P = S.P, B = S.bon, ctx = D.g, top = BONUS.top;
     D.clear('0');
     ctx.save(); ctx.translate(0, OY);
     ctx.drawImage(this.bg, 0, 0);
-    this.drawDynTiles();
-    for (const sp of L.springs) { const sq = sp.hit > 0 ? (sp.hit--, 2) : 0; D.rect(sp.x + 1, sp.y - 6 + sq, 14, 6 - sq, 'q'); D.rect(sp.x + 1, sp.y - 6 + sq, 14, 1, 'D'); D.rect(sp.x + 1, sp.y - 1, 14, 1, 'r'); D.rect(sp.x, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 15, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 4, sp.y - 4 + sq, 8, 2, 'm'); }
-    L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
-    for (const c of L.clouds) this.drawCloud(c);
-    for (const wx of [0, -320, 320]) {
-      if (wx) ctx.translate(wx, 0);
-      if (S.mode === 'bend' && B.res === 'miss') D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 20 ? S.t * 0.25 : 0 });
-      else if (S.mode === 'bend' && B.res === 'perfect') D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', P.x - 8, P.y - 16, { flip: P.face < 0 });
-      else this.drawPlayer();
-      if (wx) ctx.translate(-wx, 0);
+    // pots of zenzai in the gaps: lacquer bowls of red-bean soup, shiratama bobbing, steam rising
+    for (let i = 0; i + 1 < B.pads.length; i++) {
+      const x0 = B.pads[i].x1 - 2, x1 = B.pads[i + 1].x0 + 2, w = x1 - x0, cx = (x0 + x1) / 2;
+      for (let s = 0; s < 3; s++) { const sy = 190 - ((S.frame / 2 + s * 14 + i * 7) % 40), sx = cx - 8 + s * 8 + Math.round(Math.sin((S.frame + s * 30) / 12) * 2); ctx.globalAlpha = 0.5 * (1 - (190 - sy) / 40); D.rect(sx, sy, 1, 3, '8'); ctx.globalAlpha = 1; }
+      // the bowl: black lacquer outside, a red rim, narrowing to its foot
+      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
+      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
+      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
+      // the zenzai: dark red-bean soup with a shine, beans and shiratama bobbing, a bubble now and then
+      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
+      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
+      for (let b = 0; b < 3; b++) { const bx = x0 + 6 + ((b * 13 + i * 5) % (w - 12)), ph = (S.frame + b * 23) % 50; if (ph < 8) { D.px(bx, 202 - (ph >> 2), 'd'); D.px(bx + 1, 202 - (ph >> 2), 'c'); } }
+      for (let m = 0; m < 2; m++) { const mx = x0 + 7 + m * (w - 18) + Math.round(Math.sin((S.frame + m * 40) / 20) * 2), my = 201 + ((S.frame >> 4) + m) % 2; D.rect(mx, my, 5, 3, '1'); D.rect(mx + 1, my, 3, 2, 'D'); D.px(mx + 1, my, '7'); }
     }
-    for (const f of S.fx) D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
+    // the cushions: three huge soft mochi on red-and-white sanbo stands
+    for (const p of B.pads) {
+      const w = p.x1 - p.x0, d = Math.max(-4, p.d), cx = (p.x0 + p.x1) / 2, h = Math.max(8, 14 - d), half = w / 2 + Math.max(0, d) * 0.6, y0 = top + d;
+      // the stand: a plain wooden sanbo with a round window, a red-and-white cord on its tray
+      D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
+      for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
+      D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
+      for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
+      // the mochi: a soft, flat dome that squashes wide and springs back
+      for (let r = 0; r < h; r++) {
+        const yy = y0 + r, f = r / h, ww = Math.round(half * Math.pow(1 - Math.pow(1 - Math.min(1, (r + 0.5) / (h * 0.7)), 3), 1 / 3));
+        D.rect(cx - ww, yy, ww * 2, 1, r === 0 ? '1' : f > 0.78 ? p.k : p.c); D.px(cx - ww - 1, yy, '1'); D.px(cx + ww, yy, '1');
+      }
+      D.rect(cx - half * 0.6, y0 + 3, half * 0.55, 1, '7'); D.rect(cx - half * 0.5, y0 + 4, half * 0.25, 1, '7');
+      D.rect(cx - half, y0 + h, half * 2, 1, '1');
+    }
+    // dango float in rows, a faint glow on the higher ones
+    B.dango.forEach((d, i) => { if (d.got) return; const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; if (d.y < 60) D.spr('glow', d.x - 8, d.y - 18, { a: 0.25 + 0.15 * Math.sin((S.frame + i * 7) / 9) }); D.spr('dango_p', d.x - 4, d.y - 16 + bob); });
+    // Pyon
+    if (!(S.mode === 'bend' && B.res === 'miss' && S.t > 30)) {
+      let name = P.st === 'sink' ? (B.sink < 5 ? 'py_fall' : 'py_stand') : P.vy < -1 ? 'py_jump' : P.vy > 1 ? 'py_fall' : 'py_cheer';
+      if (S.mode === 'bend' && B.res === 'perfect') name = (S.t >> 4) & 1 ? 'py_cheer' : 'py_stand';
+      if (S.mode === 'bend' && B.res === 'miss') name = 'py_ouch';
+      ctx.save();
+      if (S.mode === 'bend' && B.res === 'miss') { ctx.beginPath(); ctx.rect(0, 0, 320, 203); ctx.clip(); }
+      D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
+      ctx.restore();
+    }
+    for (const f of S.fx) D.px(f.x, f.y, f.k === 'soup' ? (f.t & 4 ? 'q' : 'r') : f.k === 'dust' ? (f.t > 8 ? 'D' : 'E') : (f.t & 2 ? 'l' : '7'));
     for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
     ctx.restore();
-    // HUD: score, dango count and the clock
+    // HUD: score, the bounce steps, dango count and the clock
     D.rect(0, 0, 320, 16, '0');
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(6, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    D.text('BONUS STAGE', 160, 0, 'm', { a: 'c' }); D.text(B.n + '/' + L.dango.length, 160, 8, '7', { a: 'c' });
+    for (let i = 0; i < 4; i++) { const on = i <= B.lv; D.rect(64 + i * 7, 12 - i * 2, 5, 3 + i * 2, '1'); if (on) D.rect(65 + i * 7, 13 - i * 2, 3, 1 + i * 2, i === 3 ? 'm' : 'x'); }
+    D.text('BONUS STAGE', 160, 0, 'm', { a: 'c' }); D.text(B.n + '/' + B.dango.length, 160, 8, '7', { a: 'c' });
     const sec = Math.ceil(B.t / 60);
     D.text('TIME', 312, 0, 'p', { a: 'r' }); D.text(String(sec).padStart(2, '0'), 312, 8, sec <= 5 && (S.frame >> 3) & 1 ? 'p' : '7', { a: 'r' });
     if (S.mode === 'bintro') {
       const k = Math.min(1, S.t / 20);
-      D.rect(0, 84, 320, 72 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 72 * k - 1, 320, 1, 'm');
-      if (S.t > 20) { D.text('BONUS STAGE', 160, 92, 'm', { a: 'c', s: 2 }); D.text(BONUS.name, 160, 114, '7', { a: 'c' }); }
-      if (S.t > 60) { D.text('TAKE EVERY DANGO!', 160, 128, 'x', { a: 'c' }); D.text('FALL OR TIME UP = THE END', 160, 140, '8', { a: 'c' }); }
+      D.rect(0, 76, 320, 88 * k, '0'); D.rect(0, 76, 320, 1, 'm'); D.rect(0, 76 + 88 * k - 1, 320, 1, 'm');
+      if (S.t > 20) { D.text('BONUS STAGE', 160, 84, 'm', { a: 'c', s: 2 }); D.text(BONUS.name, 160, 106, '7', { a: 'c' }); }
+      if (S.t > 60) { D.text('TAKE EVERY DANGO!', 160, 120, 'x', { a: 'c' }); D.text('PRESS A AS YOU SINK IN = HIGHER', 160, 132, '7', { a: 'c' }); D.text('FALL IN THE ZENZAI OR TIME UP = END', 160, 146, '8', { a: 'c' }); }
     }
     if (S.mode === 'bend') {
-      const tx = B.res === 'perfect' ? 'PERFECT!' : B.res === 'miss' ? 'MISS...' : 'TIME UP';
+      const tx = B.res === 'perfect' ? 'PERFECT!' : B.res === 'miss' ? 'SPLASH!' : 'TIME UP';
       if (S.t > 20) this.banner(tx, B.res === 'perfect' ? 'm' : 'p', -16);
       if (S.t > 60) D.text(B.n + ' DANGO x ' + BONUS_DANGO + ' = ' + B.n * BONUS_DANGO, 160, 136, '7', { a: 'c' });
       if (S.t > 90 && B.res === 'perfect') D.text('PERFECT BONUS ' + BONUS_PERFECT, 160, 150, 'm', { a: 'c' });
@@ -575,14 +777,14 @@ const G = {
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
     const sc = this.scores().concat([{ n: S.name.join(''), s: S.score, me: 1 }]).sort((a, b) => b.s - a.s).slice(0, 10);
-    r.scores[RECKEY] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
-    this.S = this.attractState(); this.S.mode = 'scores'; this.S.hl = S.name.join('') + S.score;
+    r.scores[this.boardKey(S.gm)] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
     Chip.play('title'); if (this.onEnd) this.onEnd();
   },
   stepAttract() {
     const S = this.S;
     const len = S.mode === 'title' ? 600 : 420;
-    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; }
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = (this.boardTurn = (this.boardTurn || 0) + 1) % 2 ? 'normal' : 'arcade'; }
   },
   // particles
   dust(x, y, n) { for (let i = 0; i < n; i++) this.S.fx.push({ k: 'dust', x: x + (i - n / 2) * 3, y: y - 1, vx: (i - n / 2) * 0.25, vy: -0.3 - Math.random() * 0.3, t: 16 }); },
@@ -640,6 +842,7 @@ const G = {
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
     if (S.bon) return this.drawBonus();
+    if (S.mode === 'opening' || S.mode === 'ending' || S.mode === 'eserve' || S.mode === 'etear') return this.drawStory();
     const L = this.L;
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     D.clear('0');
@@ -693,12 +896,11 @@ const G = {
       const cs = S.cs || 0;
       [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
     }
-    if (S.mode === 'ending') this.drawEnding();
   },
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 160, 30, 'm', { a: 'c', s: 2 });
-    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'ONE CREDIT ONLY']];
+    const rows = [['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE']];
     rows.forEach((r, i) => {
       const y = 70 + i * 60, on = S.sel === i;
       D.rect(48, y, 224, 46, on ? '2' : '0'); D.frame(48, y, 224, 46, on ? 'm' : '9');
@@ -720,7 +922,7 @@ const G = {
       } else if (v === T.BLINK) {
         if (!L.blinkOn) { D.frame(x, y, 8, 3, '3'); continue; }
         if (L.blinkWarn && (S.frame >> 2) & 1) continue;
-        drawTile(g, x, y, th.plat, th, c); if ((c + (S.frame >> 4)) % 5 === 0) D.px(x + 3, y + 2, '7');
+        drawTile(g, x, y, th.plat, th, c, -1); if ((c + (S.frame >> 4)) % 5 === 0) D.px(x + 3, y + 2, '7');
       } else if (v === T.SPIKE) {
         for (let i = 0; i < 8; i += 4) { D.rect(x + i + 1, y + 4, 2, 4, '8'); D.rect(x + i + 1, y + 2, 2, 2, '6'); D.px(x + i + 1, y + 1, '7'); }
       }
@@ -740,9 +942,9 @@ const G = {
     if (c >= 70 && c < 76) { for (let i = 0; i < 4; i++) D.px(x + 2 + i * 7, y - 15 - (c - 70), '7'); this.S.shake = Math.max(this.S.shake || 0, c === 72 ? 3 : 0); if (c === 72) Chip.sfx('bonk'); }
   },
   drawCloud(c) {
-    const x = Math.round(c.x), y = c.y;
-    D.rect(x + 2, y, c.w - 4, 6, 'D'); D.rect(x, y + 2, c.w, 3, 'D'); D.rect(x + 4, y - 2, 8, 3, 'D'); D.rect(x + 12, y - 3, 7, 4, 'D');
-    D.rect(x + 2, y + 5, c.w - 4, 2, '6'); D.rect(x + 4, y + 7, c.w - 8, 1, '5');
+    const x = Math.round(c.x), y = c.y, k = THEMES[(this.S.bon ? BONUS : STAGES[this.S.stage]).theme].cloud || ['D', '6', '5'];
+    D.rect(x + 2, y, c.w - 4, 6, k[0]); D.rect(x, y + 2, c.w, 3, k[0]); D.rect(x + 4, y - 2, 8, 3, k[0]); D.rect(x + 12, y - 3, 7, 4, k[0]);
+    D.rect(x + 2, y + 5, c.w - 4, 2, k[1]); D.rect(x + 4, y + 7, c.w - 8, 1, k[2]);
   },
   drawTengu() {
     const S = this.S, tg = S.tengu, L = this.L; if (tg.st === 'gone') return;
@@ -768,6 +970,7 @@ const G = {
     if (e.type === 'wisp') { name = (side ? 'wisp_s' : 'wisp') + ((e.t >> 4) & 1); y += Math.round(Math.sin(e.t / 9) * 1.5) - 1; }
     else if (e.type === 'tanuki') { name = e.st === 'roll' || (e.st === 'fall' && e.roll) ? 'tanuki_ball' : e.st === 'crouch' ? 'tanuki1' : 'tanuki_s' + ((e.t >> 3) & 1); if (e.st === 'crouch') y += 1; }
     else if (e.type === 'crow') { name = 'crow' + ((e.t >> 3) & 1); flip = e.dir < 0; }
+    else if (e.type === 'kasa') { name = e.st === 'hop' || e.st === 'fall' ? 'kasa1' : 'kasa0'; flip = e.dir < 0; }
     if (e.st === 'spawn') a = (e.t >> 2) & 1 ? 0.3 : 0.9;
     if (e.st === 'kicked') { D.spr(name, x, y, { flip, rot: e.t * 0.4 }); return; }
     if (e.st === 'stun') { D.spr(name, x, y, { flip: (e.t >> 3) & 1, a: e.stunT < 50 && (e.stunT >> 2) & 1 ? 0.5 : 1 }); D.spr('stars', x + 4, y - 6 - ((e.t >> 3) & 1)); return; }
@@ -795,6 +998,11 @@ const G = {
     D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
     // holding the fan: it rides on her back and flickers as time runs out
     if (S.pow > 0 && P.fanT <= 0 && P.st !== 'lad' && P.st !== 'pole' && (S.pow > 120 || (S.frame >> 2) & 1)) D.spr('fan_ico', P.x - (P.face > 0 ? 11 : -3), P.y - 15);
+    // a small fan meter over her head, cyan → yellow → red as it runs out (こあ 2026-12-11「うちわのメーターはプレイヤーの頭上にも、小さめで色が変わる」)
+    if (S.pow > 0) {
+      const k = S.pow / POW_T, c = k > 0.5 ? 'x' : k > 0.2 ? 'm' : 'p', bx = Math.round(P.x) - 7, by = Math.round(P.y) - 21;
+      if (k > 0.2 || (S.frame >> 2) & 1) { D.rect(bx, by, 14, 4, '1'); D.rect(bx + 1, by + 1, 12, 2, '2'); D.rect(bx + 1, by + 1, Math.max(1, Math.ceil(12 * k)), 2, c); }
+    }
   },
   drawHud() {
     const S = this.S;
@@ -803,19 +1011,116 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' });
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
-    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow > 120 ? 'x' : 'p'); }
+    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); D.rect(74, 10, Math.ceil(32 * S.pow / POW_T), 4, S.pow / POW_T > 0.5 ? 'x' : S.pow / POW_T > 0.2 ? 'm' : 'p'); }
     D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
   },
   drawIntro() {
-    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20);
-    D.rect(0, 92, 320, 56 * k, '0'); D.rect(0, 92, 320, 1, 'm'); D.rect(0, 92 + 56 * k - 1, 320, 1, 'm');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 102, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 126, '7', { a: 'c' }); }
+    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20), bh = this.ja() ? 88 : 76;   // the Japanese line is 16px tall: a taller band so the king's words stay inside it
+    D.rect(0, 84, 320, bh * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + bh * k - 1, 320, 1, 'm');
+    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+    // the Mochi King's word on each debt (later rounds: the interest)
+    if (S.t > 50) {
+      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
+      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
+    }
   },
-  drawEnding() {
-    const S = this.S; D.rect(0, 40, 320, 160, '0'); D.frame(0, 40, 320, 160, 'm');
-    D.spr('moon', 152, 60, { s: 1 }); D.spr('py_cheer', 140, 100); D.spr('tg_idle0', 166, 92);
-    const lines = ['THE MOON MOCHI IS HOME!', 'KUROBANE SAYS SORRY...', 'BUT HE IS HUNGRY AGAIN.', 'ROUND ' + (S.round + 1) + ' - GET READY!'];
-    lines.forEach((l, i) => { if (S.t > 60 + i * 90) D.text(l, 160, 132 + i * 14, i === 3 ? 'm' : '7', { a: 'c' }); });
+  /* ---- the story: opening, the throne at the end of a round, and its two endings ---- */
+  ja() { return this.lang === 'ja' && window.MochiJP; },
+  storyLines(pn) { return this.ja() ? JA[pn.sc] : pn.l; },
+  // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
+  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jtext(str, x, y, c, o) {
+    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    for (const ch of str) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
+      const hx = MochiJP.g[ch]; if (hx) for (const [col, d] of [['0', 1], [c, 0]]) {
+        g.fillStyle = BB.PAL[col];
+        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + d, y + r + d, 1, 1); }
+      }
+      x0 += 16;
+    }
+  },
+  storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },
+  stepStory() {
+    const S = this.S, pn = this.storyPanel(), full = this.storyLines(pn).join('').length * 2 + 20, a = IN.p('a');
+    if (S.mode === 'opening') {
+      if (IN.p('st') && S.t > 10) { this.toFirstStage(); return; }
+      if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) this.toFirstStage(); return; }
+      if (a && S.t < full) S.t = full;
+      if (S.sp === 3 && S.t === 120) { Chip.sfx('bonk'); S.shake = 8; }   // the paw stamp
+      if (S.shake > 0) S.shake--;
+      return;
+    }
+    if (S.mode === 'ending') {
+      if (a && S.t < full) { S.t = full; return; }
+      if (S.t <= full) return;
+      if (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d')) { S.ec ^= 1; Chip.sfx('move'); }
+      if (a || IN.p('st')) {
+        Chip.stop();
+        if (S.ec === 0) { S.mode = 'eserve'; S.t = 0; Chip.play('over'); }
+        else { S.mode = 'etear'; S.t = 0; S.shake = 20; Chip.sfx('bonk'); Chip.sfx('kick'); }
+      }
+      return;
+    }
+    if (S.shake > 0) S.shake--;
+    if (a && S.t < full) { S.t = full; return; }
+    if ((a && S.t > full + 30) || S.t > full + 260) {
+      if (S.mode === 'eserve') { S.mode = 'gameover'; S.t = 300; this.afterGame(); }   // BAD END: the game is over
+      else this.startBonus();                                                         // torn: pay it all again
+    }
+  },
+  toFirstStage() { const S = this.S; S.mode = 'intro'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('start'); },
+  drawStory() {
+    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
+    const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
+    D.clear('0');
+    g.save(); g.translate(sh[0], sh[1]);
+    // a dark stage: deep night, a blood-red moon for the king's scenes
+    for (let i = 0; i < 50; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 150; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '3'); }
+    const red = sc !== 'bite', mx = 160, my = 70;
+    g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
+    g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
+    D.rect(0, 150, 320, 18, '1');
+    const kf = (t >> 4) & 1;
+    if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
+    if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
+    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('scroll', 124, 70, { s: 4 }); }
+    if (sc === 'sign') {
+      D.spr('scroll', 124, 70, { s: 4 }); D.spr('py_stand', 60, 112, { s: 2 });
+      if (t >= 120) D.spr('paw', 188, 118, { s: 2 });
+      D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true });
+    }
+    if (sc === 'throne') { D.spr('king' + kf, 112, 30, { s: 3 }); D.spr('py_stand', 40, 118, { s: 2 }); D.spr('tg_idle' + kf, 260, 104, { s: 2, flip: true }); }
+    if (sc === 'serve') { D.spr('king' + kf, 112, 34, { s: 3 }); D.spr('py_stand', 136, 104, { s: 3, tint: 'r' }); }
+    if (sc === 'tear') {
+      D.spr('king' + kf, 20, 50 + (S.shake ? (S.frame & 2) : 0), { s: 2 });
+      const k = Math.min(1, t / 40);
+      for (const [side, cx, w] of [[-1, 124, 48], [1, 172, 48]]) {   // the contract, torn in two
+        g.save(); g.translate(side * k * 22, k * (side < 0 ? 26 : 34)); g.translate(cx + 24, 106); g.rotate(side * k * 0.35); g.translate(-(cx + 24), -106);
+        g.beginPath(); g.rect(cx, 60, w, 90); g.clip(); D.spr('scroll', 124, 70, { s: 4 }); g.restore();
+      }
+      D.spr('py_cheer', 240, 112, { s: 2 });
+    }
+    g.restore();
+    // the text box, typed out
+    D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, sc === 'bite' ? '5' : 'q');
+    let n = Math.floor(t / 2); const jp = this.ja(), lines = this.storyLines(pn);
+    lines.forEach((ln, i) => {
+      const v = [...ln].slice(0, Math.max(0, n)).join(''); n -= [...ln].length; if (!v) return;
+      const c = i === 0 && /[:：]/.test(ln) ? 'p' : '7';
+      if (jp) this.jtext(v, 18, 173 + i * 18, c); else D.text(v, 18, 178 + i * 14, c);
+    });
+    const full = lines.join('').length * 2 + 20;
+    if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
+    if (S.mode === 'ending' && t > full) {
+      D.rect(60, 138, 200, 26, '0'); D.frame(60, 138, 200, 26, 'm');
+      (jp ? [[JA.serveW, 110], [JA.tearW, 210]] : [['SERVE', 110], ['TEAR IT UP', 210]]).forEach(([w, x], i) => {
+        const on = S.ec === i, ww = jp ? this.jw(w) : D.tw(w);
+        if (jp) this.jtext(w, x, 143, on ? 'm' : '8', { a: 'c' }); else D.text(w, x, 147, on ? 'm' : '8', { a: 'c' });
+        if (on && (t >> 3) & 1) D.text('>', x - ww / 2 - 10, 147, 'm');
+      });
+    }
+    if (S.mode === 'eserve' && t > full) this.banner('BAD END', 'q', -60);
   },
   drawAttract() {
     const S = this.S, t = S.t;
@@ -829,17 +1134,18 @@ const G = {
       D.spr('py_cheer', 92, 112, { s: 2 }); D.spr('tg_idle' + ((t >> 4) & 1), 196, 96, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
-      D.text('HI-SCORE ' + D.num(this.hi()), 160, 196, 'x', { a: 'c' });
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
       D.text('© 2026 BITBOX', 160, 222, '8', { a: 'c' });
       D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
-      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'CROW TENGU, MOCHI THIEF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
+      const rows = [['py_stand', 'PYON', 'THE MOON RABBIT', 'x'], ['tg_idle0', 'KUROBANE', 'THE MOCHI KING\'S BAILIFF', 'p'], ['wisp0', 'HITODAMA', 'FAST - FOLLOWS YOU', 'y'], ['tanuki0', 'TANUKI', 'ROLLS AT YOU', 'c'], ['oni0', 'ONI', 'TOO BIG TO JUMP OVER', 'x'], ['daruma0', 'DARUMA', 'JUMP OVER 100', 'q']];
       rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; D.spr(r[0], r[0] === 'oni0' ? 36 : r[0][0] === 't' && r[0][1] === 'g' ? 36 : 40, y - (r[0] === 'oni0' ? 8 : r[0][1] === 'g' ? 6 : 0)); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
       if (t > 220) { D.text('GET THE FAN - B = GUST', 160, 212, 'm', { a: 'c' }); D.text('200  400  800  1600  3200', 160, 224, '7', { a: 'c' }); }
     } else {
-      D.text('BEST 10', 160, 14, 'm', { a: 'c', s: 2 });
-      this.scores().forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
+      const bd = S.board || 'normal';
+      D.text('BEST 10', 160, 8, 'm', { a: 'c', s: 2 }); D.text(bd === 'arcade' ? 'ARCADE' : 'NORMAL', 160, 28, bd === 'arcade' ? 'p' : 'x', { a: 'c' });
+      this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
   logo(cx, y) {

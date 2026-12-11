@@ -43,7 +43,7 @@ build_ours() {
   YOO="$WORK/yo-ours"; REV=b3055ce46448da507af74c5d982c817ee991106c
   if [ ! -x "$YOO" ]; then
     [ -d "$WORK/src" ] || git clone -q https://github.com/yaneurao/YaneuraOu "$WORK/src"
-    git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && git -C "$WORK/src" apply "$HERE/yo-ours.patch"
+    git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && { [ -e "${YOPATCH:-$WORK/yo-ours.patch}" ] || { echo "the patch for YaneuraOu is not in this repository (it holds lines of a GPL program): put it at $WORK/yo-ours.patch or set YOPATCH"; exit 1; }; } && git -C "$WORK/src" apply "${YOPATCH:-$WORK/yo-ours.patch}"
     make -C "$WORK/src/source" -j"$J" TARGET_CPU=$CPU YANEURAOU_EDITION=YANEURAOU_ENGINE_MATERIAL MATERIAL_LEVEL=100 COMPILER=clang++ normal > "$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log"; exit 1; }
     cp "$WORK/src/source/YaneuraOu-by-gcc" "$YOO"
   fi

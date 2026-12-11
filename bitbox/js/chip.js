@@ -177,6 +177,9 @@ function compileSong(def, bank) {
     if (!ch[3]) ch[3] = r.N; else ch[3] = ch[3].concat(r.N).sort((a, b) => a.t - b.t);
     ch[4] = r.D; len = Math.max(len, r.len); if (r.loopAt != null && loop < 0) loop = r.loopAt;
   }
+  // key changes: [fromBar, toBar, semitones] shift every pitched note that starts in those bars (not noise or samples),
+  // so a section can jump to a new key without rewriting its parts
+  if (def.keys) { const bar = 16 * ctx.t16; ch.forEach((c, k) => { if (!c || k === 3 || k === 4) return; for (const n of c) for (const [b0, b1, st] of def.keys) if (n.t >= b0 * bar && n.t < b1 * bar) { n.p += st; break; } }); }
   for (const e of def.echo || []) { // [to, from, delayTicks, volDrop, transpose?]
     const to = CH.indexOf(e[0]), from = CH.indexOf(e[1]); if (!ch[from]) continue;
     const L = def.len || len;
@@ -208,6 +211,9 @@ const Chip = {
     if (this.ready) return this.ready;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return (this.ready = Promise.resolve(false));
     this.ctx = new AC({ latencyHint: 'interactive' });
+    // resume inside the tap/key that created it: the worklet loads asynchronously, and a resume() after that
+    // is outside the gesture, which some browsers ignore
+    if (this.ctx.state !== 'running') this.ctx.resume();
     if (!this.ctx.audioWorklet) { console.warn('chip: no AudioWorklet (needs https)'); return (this.ready = Promise.resolve(false)); }
     const url = (document.currentScript && document.currentScript.src) || '';
     this.ready = this.ctx.audioWorklet.addModule(window.BB_CHIP_WORKLET || 'js/chip-worklet.js').then(() => {
@@ -216,14 +222,22 @@ const Chip = {
       this.node.port.onmessage = e => { if (e.data.type === 'end' && this.onEnd) this.onEnd(this.cur); };
       this.node.port.postMessage({ type: 'insts', insts: this.bank.list, samples: SAMPLES });
       this.node.port.postMessage({ type: 'vol', m: this.musVol, s: this.sfxVol });
+      // a song asked for while the worklet was still loading (e.g. the very first key pressed START) was dropped
+      // before: start it now, unless it was a short jingle that has long finished (こあ 2026-12-11「BGMがならないことがある」)
+      const p = this.pend; this.pend = null;
+      if (p && this.cur === p.name && (p.s.loop >= 0 || Date.now() - p.when < 1500)) this.post({ type: 'play', song: p.s, tempo: p.tempo, at: p.at });
       return true;
     }).catch(err => { console.warn('chip', err); return false; });
     return this.ready;
   },
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
   post(m) { if (this.node) this.node.port.postMessage(m); },
-  play(name, o) { o = o || {}; this.cur = name; const s = this.songs[name]; if (!s) return; this.post({ type: 'play', song: s, tempo: o.tempo || 1, at: o.at || 0 }); },
-  stop() { this.cur = null; this.post({ type: 'stop' }); },
+  play(name, o) {
+    o = o || {}; this.cur = name; const s = this.songs[name]; if (!s) return;
+    if (!this.node) { this.pend = { name, s, tempo: o.tempo || 1, at: o.at || 0, when: Date.now() }; return; }
+    this.post({ type: 'play', song: s, tempo: o.tempo || 1, at: o.at || 0 });
+  },
+  stop() { this.cur = null; this.pend = null; this.post({ type: 'stop' }); },
   pause(on) { this.post({ type: 'pause', on }); },
   tempo(v) { this.post({ type: 'tempo', v }); },
   fade(to, ticks) { this.post({ type: 'fade', to, ticks }); },

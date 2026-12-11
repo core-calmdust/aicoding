@@ -14,6 +14,7 @@ const LANGS = BB_LANGS.map(l => l[0]);
 let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'); } catch (e) {} if (!l) { const n = (navigator.language || 'ja').toLowerCase(); l = n.startsWith('zh') ? (/tw|hk|hant/.test(n) ? 'zh-TW' : 'zh') : n.slice(0, 2); } return LANGS.includes(l) ? l : 'en'; })();
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 function applyLang() {
+  game.lang = lang;   // the story is drawn in Japanese for 'ja'
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   $('btnHow').setAttribute('aria-label', T('howto')); $('btnPause').setAttribute('aria-label', T('pause'));
@@ -185,7 +186,7 @@ function howBody() {
   const keys = isTouch()
     ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
     : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
-  return `<p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><p>${T('h6')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
+  return `<p class="story">${T('hs')}</p><p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><p>${T('h6')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
 }
 function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
 $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };
@@ -303,7 +304,7 @@ function loop(now) {
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
       if (!game.playing()) { if (IN.p('st') || IN.p('a')) { if (!(has3d && Cab.busy())) startFromAttract(); } }
-      else if (IN.p('st') && !['entry', 'select', 'continue'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
+      else if (IN.p('st') && !['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear'].includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       game.step();
       IN.endStep();
     }

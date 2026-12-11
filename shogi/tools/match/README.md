@@ -34,5 +34,5 @@ NODES=370000 DEPTHS="5 6" GAMES=60 bash shogi/tools/match/run-gikou.sh
 
 ## 木の突き合わせ（treecmp.sh、2026-12-11）
 
-`bash shogi/tools/match/treecmp.sh <開始局面の番号 1〜100> <深さ> [表示行数]`：同じ局面・同じ深さ・同じ評価関数で、こちらの探索と やねうら王の探索の節点を1行ずつ書き出し、最初に食い違う所から並べて表示する（`claude/shogi-search-comparison.md` 0.93）。`PARAMS=` で こちらの設定（既定は `spsa.py` の Y2）。
+`bash shogi/tools/match/treecmp.sh <局面の番号> <深さ> [表示行数]`：同じ局面・同じ深さ・同じ評価関数で、こちらの探索と やねうら王の探索の節点を1行ずつ書き出し、最初に食い違う所から並べて表示する（`claude/shogi-search-comparison.md` 0.93・0.94）。既定は 探索 v9（`spsa.py` の Y2）。探索 v10（やねうら王の探索の再実装、計測専用。リポジトリには置かない）のファイルを手元で入れてあるときは v10 が既定になり、序盤100局面（深さ10）と中終盤34局面（`POS=treecmp-mid.txt`、深さ9）は全行が一致する。`POS=` で局面のファイル（既定 openings.txt）、`PARAMS=` で こちらの設定（v9 は `spsa.py` の Y2 など）。
 

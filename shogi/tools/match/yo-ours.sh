@@ -2,7 +2,7 @@
 # YaneuraOu's search with OUR evaluation (the site's net), for matches at equal nodes: the difference is the search alone.
 # NET (default shogi/nnue-s1280.bin.gz, the site's net since 2026-11-27; NET=shogi/nnue.bin.gz = the 512 net before it).
 #   bash tools/match/yo-ours.sh [nodes (30000)] [our nodes (= nodes)] [games per process (60)] [processes (2)]
-# First run: clones YaneuraOu (the commit below) into $WORK (default ~/shogi-yo-ours), applies tools/match/yo-ours.patch
+# First run: clones YaneuraOu (the commit below) into $WORK (default ~/shogi-yo-ours), applies yo-ours.patch (kept outside this repository since 2026-12-11, as it holds lines of a GPL program: $WORK/yo-ours.patch or YOPATCH=<file>)
 # (a "MATERIAL_LEVEL 100" evaluation that reads our net (NUEQ or NUES) and computes it from scratch at every call: slow, so compare
 # at equal nodes, not time) and builds it. The evaluation was checked equal to engine.c's (NUES: 100 positions, 2026-11-27).
 # OURABL=<bits>: parts of YaneuraOu's search switched off, to measure what each is worth (1 null move, 2 LMR, 4 the pruning
@@ -15,7 +15,7 @@ N=${1:-30000}; ON=${2:-$N}; G=${3:-60}; P=${4:-2}; WORK=${WORK:-$HOME/shogi-yo-o
 REV=b3055ce46448da507af74c5d982c817ee991106c
 if [ ! -x "$WORK/yo-ours" ] || [ ! -e "$WORK/.patch2" ]; then   # (.patch2: the patch of 2026-11-27, which reads the NUES net too)
   [ -d "$WORK/src" ] || git clone -q https://github.com/yaneurao/YaneuraOu "$WORK/src"
-  git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && git -C "$WORK/src" apply "$HERE/yo-ours.patch"
+  git -C "$WORK/src" checkout -q $REV && git -C "$WORK/src" checkout -q -- . && { [ -e "${YOPATCH:-$WORK/yo-ours.patch}" ] || { echo "the patch for YaneuraOu is not in this repository (it holds lines of a GPL program): put it at $WORK/yo-ours.patch or set YOPATCH"; exit 1; }; } && git -C "$WORK/src" apply "${YOPATCH:-$WORK/yo-ours.patch}"
   CPU=AVX2; CXX=clang++; [ "$(uname -m)" = arm64 ] && CPU=APPLEM1
   make -C "$WORK/src/source" -j"$(getconf _NPROCESSORS_ONLN)" TARGET_CPU=$CPU YANEURAOU_EDITION=YANEURAOU_ENGINE_MATERIAL MATERIAL_LEVEL=100 COMPILER=$CXX normal > "$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log"; exit 1; }
   cp "$WORK/src/source/YaneuraOu-by-gcc" "$WORK/yo-ours"; touch "$WORK/.patch2"

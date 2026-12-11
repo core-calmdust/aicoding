@@ -761,11 +761,11 @@ body[data-theme=night] .ccoin>b{color:#ffd36b}body[data-theme=night] .ccoin smal
 .top .series{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:none;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .top .logo{font-size:20px;gap:6px;margin:0;line-height:1.08;min-width:0;max-width:100%;text-align:start}
 .top .icons{position:static;gap:0;flex:none}
-.top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:8px;color:var(--text)}.top .ib svg{width:22px;height:22px}
-.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+.top .ib{position:relative;width:38px;height:38px;border-radius:12px;background:transparent;box-shadow:none;margin-inline-start:0;color:var(--text)}.top .ib svg{width:22px;height:22px}
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:44px;transform:translate(-50%,-50%)}
 @media (max-width:520px){
   .top .logo{font-size:clamp(14px,4.4vw,17px)}
-  .top .logo span{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+  .top .logo span{white-space:nowrap}.top .logo.tlwrap span{white-space:normal;text-wrap:balance;overflow-wrap:break-word;word-break:keep-all}
   .top #homeLink{width:40px;height:40px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.06)}.top #homeLink svg{width:24px;height:24px}
 }
 @media (max-width:370px){.top .series{display:none}.top .lgmark{display:none}}
