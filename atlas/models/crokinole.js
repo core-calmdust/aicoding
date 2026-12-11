@@ -227,13 +227,12 @@
   function surfaceTex(look) {
     if (window.CK_DRAW_SURF) return drawSurface(look);   // (the tool that makes the images draws them)
     if (preTex[look]) return preTex[look];
-    const TT = T(), t = new TT.Texture(), c0 = document.createElement('canvas'); c0.width = c0.height = 4;
+    const TT = T(), c0 = document.createElement('canvas'); c0.width = c0.height = 4;
     { const g = c0.getContext('2d'); g.fillStyle = { neon: '#0b0c18', marq: '#c9a679', classic: '#e2c99a', modern: '#efe4d0', mcm: '#7c4524', winter: '#dce9f2' }[look] || '#d9c3a0'; g.fillRect(0, 0, 4, 4); }
-    t.image = c0; t.anisotropy = 4; t.encoding = TT.sRGBEncoding; t.needsUpdate = true;
-    const img = new Image(); img.decoding = 'async';
-    img.onload = () => { t.image = img; t.needsUpdate = true; if (X.kick) X.kick(300); };
-    img.onerror = () => { const d = drawSurface(look); t.image = d.image; t.needsUpdate = true; if (X.kick) X.kick(300); };
-    img.src = new URL('../img/tex/crokinole-' + look + (SZ(2048) < 2048 ? '-1k' : '') + '.webp?v=' + TEXV, HERE).href;   // (phones / light mode: the 1024² one)
+    // (through THREE.TextureLoader: its GPU-compressed copy (KTX_IMG, atlas/tools/img-ktx2.js) is read in place of the WebP when there is one)
+    const url = new URL('../img/tex/crokinole-' + look + (SZ(2048) < 2048 ? '-1k' : '') + '.webp?v=' + TEXV, HERE).href;   // (phones / light mode: the 1024² one)
+    const t = new TT.TextureLoader().load(url, () => { if (X.kick) X.kick(300); }, undefined, () => { const d = drawSurface(look); t.image = d.image; t.needsUpdate = true; if (X.kick) X.kick(300); });
+    if (!t.image) { t.image = c0; t.needsUpdate = true; } t.anisotropy = 4; t.encoding = TT.sRGBEncoding;
     return (preTex[look] = t);
   }
   function drawSurface(look) {

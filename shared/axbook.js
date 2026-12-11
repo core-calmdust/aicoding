@@ -37,6 +37,8 @@ const MOTIF = {
   hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
   hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
   zeroone: (() => { const D = ['010110', '101001', '011010', '100101']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 26, Y = 6 + y * 26; s += d === '1' ? `<rect x="${X}" y="${Y}" width="20" height="20" rx="5"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="16.4" height="16.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
+  // パールめぐり: a loop of cord through the grid, white pearls on its straights and black pearls on its corners
+  pearl: '<path d="M24 20H96V56H156V96H60V72H24Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><g fill="#fff" stroke="#000" stroke-width="4"><circle cx="60" cy="20" r="9"/><circle cx="126" cy="56" r="9"/><circle cx="108" cy="96" r="9"/><circle cx="24" cy="46" r="9"/></g><g><circle cx="96" cy="20" r="10"/><circle cx="156" cy="96" r="10"/><circle cx="60" cy="72" r="10"/></g>',
   // ほしぬいキルト: stitched patches, a seam and stars
   quilt: '<g fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round"><path d="M12 4V108"/><path d="M38 4V108"/><path d="M64 4V108"/><path d="M90 4V108"/><path d="M116 4V108"/><path d="M142 4V108"/><path d="M168 4V108"/><path d="M12 4H168"/><path d="M12 30H168"/><path d="M12 56H168"/><path d="M12 82H168"/><path d="M12 108H168"/></g><g fill="none" stroke="#000" stroke-width="5"><path d="M12 30H64V82H116V56H168"/></g><g fill="#000"><path d="M25.0 8.0 27.4 13.7 33.6 14.2 28.9 18.3 30.3 24.3 25.0 21.1 19.7 24.3 21.1 18.3 16.4 14.2 22.6 13.7Z"/><path d="M77.0 34.0 79.4 39.7 85.6 40.2 80.9 44.3 82.3 50.3 77.0 47.0 71.7 50.3 73.1 44.3 68.4 40.2 74.6 39.7Z"/><path d="M155.0 8.0 157.4 13.7 163.6 14.2 158.9 18.3 160.3 24.3 155.0 21.1 149.7 24.3 151.1 18.3 146.4 14.2 152.6 13.7Z"/><path d="M51.0 86.0 53.4 91.7 59.6 92.2 54.9 96.3 56.3 102.3 51.0 99.0 45.7 102.3 47.1 96.3 42.4 92.2 48.6 91.7Z"/><path d="M129.0 60.0 131.4 65.7 137.6 66.2 132.9 70.3 134.3 76.3 129.0 73.0 123.7 76.3 125.1 70.3 120.4 66.2 126.6 65.7Z"/><path d="M103.0 86.0 105.4 91.7 111.6 92.2 106.9 96.3 108.3 102.3 103.0 99.0 97.7 102.3 99.1 96.3 94.4 92.2 100.6 91.7Z"/></g>',
   // サムクロス: a corner of the grid — clue blocks cut by the diagonal, the white cells as outlines
@@ -123,7 +125,9 @@ function card(o, a, soon) {
 
 /* o: as for ach (open, $, $$, esc, t, lang, game, av, motif, COIN, fmtN, coinPill, claim, owed, claimed, medal, after) and
    SC, RORD, rarityOf(i), ownedMap(), myIcon(), chImg(i, cls), rar(r), talk(i, el), gacha() (opens it), list() (the achievements),
-   skin: null or { thumb(id), name(id), worn(), owned(), count, title, note, book(el, redraw) }, icons: { chars, skin } (svg inside) */
+   skin: null or { thumb(id), name(id), worn(), owned(), count, title, note, book(el, redraw) }, icons: { chars, skin } (svg inside),
+   more: optional extra tabs after the skins [{ k, title, ic (svg inside), col, have(), count, hero() → band html, book(el, redraw) }]
+   (2026-12-11 まいにち数独: its own home backgrounds) */
 const zs = {};
 function zk(o) {
   const { $, $$, esc, t, SC } = o, key = o.motif || 'x', s = zs[key] || (zs[key] = { mode: 'prof', rar: 'all', sel: -1 }), lang = o.lang();
@@ -133,15 +137,17 @@ function zk(o) {
   $('#zkGa').onclick = () => o.gacha();
   const draw = () => {
     const own = o.ownedMap(), cur = o.myIcon(), RO = SC.list;
-    if (s.mode !== 'skin' || !o.skin) s.mode = 'prof';
+    const MO = o.more || [], mo = MO.find(x => x.k === s.mode);
+    if (!(s.mode === 'skin' && o.skin) && !mo) s.mode = 'prof';
     const all = RO.map((d, i) => i).filter(i => o.rarityOf(i) !== 'SP'), have = all.filter(i => own[i]).length;
     const sk = o.skin, skOwn = sk ? sk.owned() : {}, skHave = sk ? Object.keys(skOwn).filter(id => skOwn[id]).length : 0;
-    const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : [])];
+    const tabs = [['prof', wt('chars', lang), o.icons.chars, '#9a6ff0', have, all.length], ...(sk ? [['skin', sk.title, o.icons.skin, 'var(--acc)', skHave, sk.count]] : []), ...MO.map(x => [x.k, x.title, x.ic, x.col || 'var(--acc)', x.have(), x.count])];
     { const av = $('#axAv'), h = avH(o); if (av && av._h !== h) { av._h = h; av.innerHTML = h; } }
-    $('#zkCnt').innerHTML = s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
+    $('#zkCnt').innerHTML = mo ? `${mo.have()}<small>/${mo.count}</small>` : s.mode === 'skin' ? `${skHave}<small>/${sk.count}</small>` : `${have}<small>/${all.length}</small>`;
     $('#zkTabs').style.setProperty('--cols', tabs.length);
     $('#zkTabs').innerHTML = tabs.map(([k, l, ic, col, d, n]) => `<button type="button" role="tab" data-k="${k}" class="axtab${k === s.mode ? ' on' : ''}" style="--pc:${col}" aria-selected="${k === s.mode}">${tile(ic)}<span class="axtl"><b>${esc(l)}</b><span class="axtb"><span class="axbar"><i style="width:${(d / Math.max(1, n) * 100).toFixed(1)}%"></i></span><small class="num">${d}/${n}</small></span></span></button>`).join('');
     $$('#zkTabs button').forEach(b => b.onclick = () => { if (s.mode === b.dataset.k) return; s.mode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
+    if (mo) { $('#zkHero').innerHTML = mo.hero(); mo.book($('#zkBody'), draw); return; }
     if (s.mode === 'skin') {
       const wi = sk.worn();
       // (2026-12-11 ユーザー「いつもの背景の上側の表示がおかしい」) the usual background (no skin worn, id ''): its picture is the page's
@@ -278,6 +284,11 @@ const S7 = {
     const c = x + 5.2, f = v => v.toFixed(1); return d === '1' ? `<path fill="currentColor" fill-rule="evenodd" d="M${f(x + 3)} ${y}h4.4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-4.4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM${f(c + 1.3)} ${f(y + 3)}V${f(y + 12)}H${f(c - 1.1)}V${f(y + 6)}L${f(c - 3)} ${f(y + 7)}V${f(y + 4.8)}L${f(c - .6)} ${f(y + 3)}Z"/>`
       : `<rect x="${x + .9}" y="${y + .9}" width="8.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="currentColor">0</text>`; }).join('')
     + (n === 7 ? '<path d="M12 11 13.5 4l4 4 2.5-5 2.5 5 4-4 1.5 7Z" fill="currentColor"/>' : '')),
+  // パールめぐり: a ring of cord gathering a pearl each day; the seventh a full necklace under a crown
+  pearl: [1, 2, 3, 4, 5, 6, 7].map(n => { const cy = n === 7 ? 23 : 20, r = n === 7 ? 11 : 13; let g = `<circle cx="20" cy="${cy}" r="${r}" ${SW} stroke-width="2"/>`;
+    for (let i = 0; i < 6; i++) { const a = (i / 6 - .25) * Math.PI * 2, x = (20 + r * Math.cos(a)).toFixed(1), y = (cy + r * Math.sin(a)).toFixed(1);
+      g += i < n ? `<circle cx="${x}" cy="${y}" r="3.9" fill="currentColor"/>` : `<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/>`; }
+    return g + (n === 7 ? '<path d="M13 9.5 14.5 3l4 3.6L20 2l1.5 4.6 4-3.6 1.5 6.5Z" fill="currentColor"/>' : ''); }),
   // ほしぬいキルト: a stitched patch with a star each day; the seventh a little quilt of two stars
   quilt: [0, 1, 2, 3, 4, 5].map(() => '<rect x="5" y="5" width="30" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M20.0 11.0 22.6 17.4 29.5 17.9 24.3 22.4 25.9 29.1 20.0 25.5 14.1 29.1 15.7 22.4 10.5 17.9 17.4 17.4Z" fill="currentColor"/>')
     .concat(['<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"><rect x="4" y="4" width="32" height="32" rx="5"/><path d="M20 4V36M4 20H36"/></g><path d="M12.0 6.5 13.6 10.3 17.7 10.6 14.6 13.3 15.5 17.4 12.0 15.2 8.5 17.4 9.4 13.3 6.3 10.6 10.4 10.3Z" fill="currentColor"/><path d="M28.0 22.5 29.6 26.3 33.7 26.6 30.6 29.3 31.5 33.4 28.0 31.2 24.5 33.4 25.4 29.3 22.3 26.6 26.4 26.3Z" fill="currentColor"/>']),
@@ -321,17 +332,18 @@ const INK = {
   sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
   sumcross: ['#d0543d', '#e0825f', '#3d86c6', '#3fae5c', '#8a73d6', '#c94b74', '#e0a41c'],
   quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
+  pearl: ['#a8545f', '#c27a5a', '#6f8f86', '#4f6fa0', '#9a5f8f', '#b0866a', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 
 /* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
    実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯

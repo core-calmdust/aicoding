@@ -14,7 +14,10 @@ const K = {
   WALK: 1.6, WALK_STICKY: 0.7, START: 1, ACC: 0.3, DEC: 0.28, SKID: 0.45, AIR_ACC: 0.3, AIR_DRAG: 0.04, AIR_RUN: 1.6, JUMP_KICK: 0,
   // a snappy arc: fast rise, a short hang at the top while A is held, a faster fall; ~23 frames, 29px high
   JUMP: 4.6, JUMP_STICKY: 3.45, G_UP: 0.36, G_APEX: 0.18, G_CUT: 0.85, G_DOWN: 0.55, MAXFALL: 5,
-  SPRING: 7.9, CLIMB: 1.15, POLE_HOP: 3.06,
+  // the jump pad: one floor up, softly (こあ 2026-12-11「もっとゆったり」→「2段分飛ぶけど1段分をふわっと飛ぶ感じでOK」→「ふんわりしすぎ」;
+  // was 7.9 with the normal gravity ~83px in 48 frames → 5.85 ~84px in 65 → 3.2/0.1/0.06/0.16 ~52px, apex at 37f, on the floor above at 56f
+  // → now the same ~52px with the apex at 24f and on the floor above at 37f)
+  SPRING: 4.75, G_SPR_UP: 0.21, G_SPR_APEX: 0.13, G_SPR_DOWN: 0.34, SPR_MAXFALL: 3.8, CLIMB: 1.15, POLE_HOP: 3.06,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13, CONV: 0.55,
 };
 
@@ -159,9 +162,12 @@ function step(P, inp, L) {
   // gravity
   if (P.st === 'air') {
     P.airT++;
-    const gg = P.vy < 0 ? (inp.jh ? (P.vy > -0.9 ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < 0.7 ? K.G_APEX : K.G_DOWN);
-    P.vy = Math.min(K.MAXFALL, P.vy + gg);
-  }
+    if (P.spr) { const gs = P.vy < 0 ? (P.vy > -0.9 ? K.G_SPR_APEX : K.G_SPR_UP) : (P.vy < 0.7 ? K.G_SPR_APEX : K.G_SPR_DOWN); P.vy = Math.min(K.SPR_MAXFALL, P.vy + gs); }
+    else {
+      const gg = P.vy < 0 ? (inp.jh ? (P.vy > -0.9 ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < 0.7 ? K.G_APEX : K.G_DOWN);
+      P.vy = Math.min(K.MAXFALL, P.vy + gg);
+    }
+  } else P.spr = false;
   // move x with solid walls
   let nx = P.x + P.vx + carry;
   const top = P.y - K.BODY, bot = P.y - 1;
@@ -187,7 +193,7 @@ function step(P, inp, L) {
     // springs
     for (const s of L.springs) {
       const sy = s.y - 6;
-      if (y0 <= sy && ny >= sy && P.x + K.FOOT > s.x + 2 && P.x - K.FOOT < s.x + s.w - 2) { ny = sy; P.vy = -K.SPRING; P.hop = true; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = ny; return ev; }
+      if (y0 <= sy && ny >= sy && P.x + K.FOOT > s.x + 2 && P.x - K.FOOT < s.x + s.w - 2) { ny = sy; P.vy = -K.SPRING; P.hop = true; P.spr = true; P.airT = 0; ev.push('spring'); s.hit = 12; P.y = ny; return ev; }
     }
     // tiles: every row top crossed
     for (let r = Math.floor(y0 / 8) + (y0 % 8 === 0 ? 1 : 1); r * 8 <= ny; r++) {

@@ -3,9 +3,9 @@
    Thumbnails: atlas/shots/<id>.webp (520×390), made by tools/shots.js — add the id to SHOTS when a new one lands. */
 (function () {
   'use strict';
-  const SHOTS = new Set(['slither', 'quilt', 'icereversi', 'molereversi', 'blackhole', 'neonmirror', 'zeroone', 'shogi', 'chess', 'checkers', 'ugolki', 'fanorona', 'alquerque', 'xiangqi', 'janggi', 'tafl', 'reversi', 'go', 'gomoku', 'dots', 'connect4', 'uttt', 'morris', 'hex',
+  const SHOTS = new Set(['slither', 'quilt', 'pearl', 'icereversi', 'molereversi', 'blackhole', 'neonmirror', 'zeroone', 'shogi', 'chess', 'checkers', 'ugolki', 'fanorona', 'alquerque', 'xiangqi', 'janggi', 'tafl', 'reversi', 'go', 'gomoku', 'dots', 'connect4', 'uttt', 'morris', 'hex',
     'mancala', 'backgammon', 'sudoku', 'speedsudoku', 'samegame', 'jailbreak', 'poker', 'baccarat', 'blackjack', 'guandan', 'bridge', 'hearts', 'liarsdice', 'domino', 'solitaire', 'ur', 'agon', 'konane', 'senet', 'ludo', 'carrom', 'crokinole', 'hockey', 'botao', 'amazons', 'peg', 'shanghai', 'latrunculi', 'foxgeese', 'patolli', 'hitblow', 'riichi', 'gbmj', 'cube4', 'mathcross', 'hitofude', 'slither', 'golf', 'hashi', 'nobiru', 'mines', 'chaturaji', 'vanished', 'sumcross']);
-  const SHOT_V = 68;                                   // bump after regenerating the thumbnails
+  const SHOT_V = 70;                                   // bump after regenerating the thumbnails
   const FX = ['ai', 'online', 'lessons', 'puzzles'];  // the feature icons shown on a card (labels come from the tag.* strings)
 
   const IC = {   // small line icons for the footer buttons
