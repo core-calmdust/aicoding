@@ -197,7 +197,10 @@
   }
   function sideTex(set = 'lux') {
     const key = 'chessSide2' + set; if (raw[key + 't']) return raw[key + 't'];
-    const t = new (T().CanvasTexture)(FRAME_BURL(set)); t.encoding = T().sRGBEncoding; t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(1, THICK / OW); t.anisotropy = 4;
+    // (the burl sheet itself: with its GPU-compressed copy (X.ktxOr) the sheet is never painted or fetched)
+    const t = new (T().CanvasTexture)(document.createElement('canvas')); t.encoding = T().sRGBEncoding; t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(1, THICK / OW); t.anisotropy = 4;
+    const draw = () => { t.image = FRAME_BURL(set); t.needsUpdate = true; };
+    if (X.ktxOr) X.ktxOr(key, t, draw); else draw();
     return (raw[key + 't'] = t);
   }
   // marbled resin of the piece bodies; x wraps round the lathe (seamless), y runs up the profile
