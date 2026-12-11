@@ -5,7 +5,9 @@
 #   Q <ply> <alpha> <beta> <move>                                     a quiescence node
 # The two traces are put side by side from the first line that differs.
 #   bash tools/match/treecmp.sh <position number (opening 1..100)> <depth> [lines to show (40)]
-# PARAMS: our search's parameters. Default "200=1,201=1,0=0": search v10 (shogi/search10.h), equal moves in a common order
+# PARAMS: our search's parameters. Default: search v9 with YaneuraOu's numbers (spsa.py Y2). Search v10 (a re-implementation of
+# YaneuraOu's search, for measuring only: kept out of this repository, 2026-12-11) is the default when its files are in
+# place (shogi/search10.h): "200=1,201=1,0=0", equal moves in a common order
 # and the histories' tables indexed by common keys — YaneuraOu gets the same (OURCANON, in the patch) — and no mate in one
 # in either (OURNOM1; the two mate-in-one routines find different mates, the only difference left). With these the two
 # trees are the same line for line: all 100 openings at depth 10 and the 34 middle and endgame positions of
@@ -29,7 +31,8 @@ NET=${NET:-$SHOGI/nnue-s1280.bin.gz}; gzip -dc "$NET" > "$WORK/site.bin" 2>/dev/
 m=$(od -An -t x4 -N 4 "$WORK/site.bin" | tr -d ' '); h=$(od -An -t d4 -j 4 -N 4 "$WORK/site.bin" | tr -d ' '); NF="-DNUE_H=$h"
 [ "$m" = 5345554e ] && NF="$NF -DNUE_KB=1 -DNUE_MB=8 -DNUE_L1=$(od -An -t d4 -j 16 -N 4 "$WORK/site.bin" | tr -d ' ') -DNUE_L2=$(od -An -t d4 -j 20 -N 4 "$WORK/site.bin" | tr -d ' ') -DNUE_MI=$(od -An -t d4 -j 24 -N 4 "$WORK/site.bin" | tr -d ' ')"
 ( cd "$HERE" && cc -O2 -DNATIVE -DSEARCH_TRACE $NF -w -o "$WORK/treecmp" treecmp.c )
-PARAMS=${PARAMS:-200=1,201=1,0=0}; POS=${POS:-$HERE/openings.txt}; [ -e "$POS" ] || POS="$HERE/$POS"
+[ -e "$SHOGI/search10.h" ] && DEF=200=1,201=1,0=0 || DEF=$(sed -n 's/^Y2 = "\([^"]*\)".*/\1/p' "$HERE/spsa.py")   # (search v10 is not in the repository: see the header)
+PARAMS=${PARAMS:-$DEF}; POS=${POS:-$HERE/openings.txt}; [ -e "$POS" ] || POS="$HERE/$POS"
 OP=$(sed -n "${K}p" "$POS"); [ -n "$OP" ] || { echo "no position $K"; exit 1; }
 cd "$WORK"
 echo "ours:      $(OPENINGS="$POS" OURTRACE=1 KPPARAMS="$PARAMS" ./treecmp site.bin "$D" $((K - 1)) 2> tr-ours.txt)"
