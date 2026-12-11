@@ -96,11 +96,11 @@ const PHRASE = { title: 1.8, st1: -0.7, st2: 4.0, st3: 6.0, shrine: 0.3, palace:
 // ---- the arrangement's motion over time (こあ 2026-12-12「FM音源を使いこなしてるとは思えず、Falcomの曲のように時間軸に
 // よってサウンドに変化がある感じが欲しい」): every 8-bar section has an intensity 0..3, and each FM channel moves with it —
 //   lead   the tone opens over the section (its modulators come up from dark to bright), feedback up in the climax, each
-//          note shaped from its key-on (a brass swell, a bright pick, a breath) and a vibrato that comes in late
+//          note shaped by the modulators' own envelope (a slower attack swells like brass or a breath, a faster decay picks bright) and a vibrato that comes in late
 //   acc    a filter-like sweep that opens every 2 bars, and in the busier sections the line walks left / right per bar
-//   bass   darker and round in the quiet sections, brighter with a slap from the key-on and more growl in the climax
+//   bass   darker and round in the quiet sections, brighter with a quicker snap and more growl in the climax
 //   V2     the pad opens slowly in the quiet sections; wider LFO chorus and tremolo as it builds
-//   saw    the brass swells from each key-on ("bwah"); more feedback in the climax
+//   saw    the brass swells on each note ("bwah", a slower modulator attack); more feedback in the climax
 //   chip   the LFO's rate rises with the intensity
 // (tools/music.js turns this into each song's timed changes; src/snd.c au_set lists the ops)
 const AUTO = {
@@ -116,21 +116,21 @@ const AUTO = {
 const L_ = 0x80, R_ = 0x40;
 // one section's spec per FM channel: ramp [from, to] over the section (modulator level, 0.75 dB steps, + darker) or
 // wah [from, to, bars] again every few bars; fb (feedback +-), pan (a place, or one per bar in turn), sens (ams << 4 | pms),
-// ssg (SSG-EG on the modulators), vd (frames before the vibrato), nsw [start, frames per step] from each key-on
+// ssg (SSG-EG on the modulators), vd (frames before the vibrato), ard / drd (the modulators' attack / first decay rate +-)
 function autoSection(I, voice) {
   const lead = (() => { const v = voice.P1 || 'lead';
     const r = { ramp: [8 - 2 * I, -3 - 2 * I], fb: I === 3 ? 1 : 0 };
-    if (v === 'lead') Object.assign(r, { nsw: [7, 2], vd: 16, sens: I ? 0x04 : 0x02 });
-    else if (v === 'koto' || v === 'epl' || v === 'bell') Object.assign(r, { nsw: [-10, 1], ramp: [4 - I, -2 - I] });
-    else if (v === 'shaku') Object.assign(r, { nsw: [10, 3], vd: 22, sens: 0x03 });
+    if (v === 'lead') Object.assign(r, { ard: -14, vd: 16, sens: I ? 0x04 : 0x02 });
+    else if (v === 'koto' || v === 'epl' || v === 'bell') Object.assign(r, { drd: 5, ramp: [4 - I, -2 - I] });
+    else if (v === 'shaku') Object.assign(r, { ard: -10, vd: 22, sens: 0x03 });
     else if (v === 'square') Object.assign(r, { ramp: [10 - 2 * I, -4 - 2 * I], vd: 14, sens: 0x03 });
     else if (v === 'organ') Object.assign(r, { vd: 12, sens: 0x03 });
-    else Object.assign(r, { nsw: [6, 2], vd: 16, sens: 0x03 });
+    else Object.assign(r, { ard: -8, vd: 16, sens: 0x03 });
     return r; })();
   const acc = I === 0 ? { ramp: [6, 2] } : { wah: [14 - 2 * I, -3 - I, 2], pan: I >= 2 ? [L_, R_] : 0 };
-  const bass = [{ ramp: [5, 3] }, { ramp: [1, 0], nsw: [-4, 2] }, { ramp: [-2, -3], nsw: [-7, 2] }, { ramp: [-4, -5], nsw: [-9, 1], fb: 1 }][I];
+  const bass = [{ ramp: [5, 3] }, { ramp: [1, 0], drd: 2 }, { ramp: [-2, -3], drd: 4 }, { ramp: [-4, -5], drd: 6, fb: 1 }][I];
   const v2 = [{ ramp: [12, 0] }, { ramp: [4, -2] }, { ramp: [0, -3], sens: 0x23 }, { ramp: [-2, -5], sens: 0x33 }][I];
-  const saw = { nsw: [9, 2], fb: I === 3 ? 1 : 0, ramp: [2 - I, -I] };
+  const saw = { ard: -8, fb: I === 3 ? 1 : 0, ramp: [2 - I, -I] };
   return { ch: [lead, acc, bass, v2, saw], lfo: 0x08 | [0, 1, 2, 3][I] };
 }
 module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS, EXTRA, PHRASE, AUTO, autoSection };

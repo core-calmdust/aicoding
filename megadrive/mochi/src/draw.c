@@ -434,7 +434,7 @@ static void draw_player(s16 wx) {
     if (S.fanT == 0 && P->st != ST_LAD && P->st != ST_POLE && (S.pow > 120 || ((S.frame >> 2) & 1))) spr_frame(F_FAN_ICO, x - (P->face > 0 ? 11 : -3), y - 15, 0);
   }
   if (S.mode == M_CLEAR) f = ((S.t >> 4) & 1) ? F_PY_CHEER : F_PY_STAND;
-  else if (P->st == ST_LAD || P->st == ST_POLE) f = F_PY_CLIMB0 + ((PX(P->y) / 6) & 1);
+  else if (P->st == ST_LAD || P->st == ST_POLE) f = F_PY_CLIMB0 + (udiv16((u16)PX(P->y), 6) & 1);   /* (on a ladder y >= 0) */
   else if (S.fanT > 0) f = F_PY_FAN;
   else if (P->st == ST_AIR) f = P->vy < 0 ? F_PY_JUMP : F_PY_FALL;
   else if (ABS(P->vx) > 51) f = F_PY_RUN0 + ((S.frame >> 3) & 3);
@@ -557,6 +557,12 @@ void game_vblank(void) {
     { extern u8 st_disp_on; if (st_disp_on) { st_disp_on = 0; vdp_display(1); } }
   }
 }
+/* (u8)(x * 34 / 10) without gcc's 32-bit library divide (~2 lines a frame for the two fans on the later stages): it repeats
+   every 1280 (34 × 1280 / 10 = 17 × 256), so x mod 1280 (from x / 1280 = (x >> 8) / 5, one divu) and then 16-bit math */
+static inline u8 ph34(u32 x) {
+  if (x >= 0x4FFFF00UL) return (u8)(x * 34 / 10);
+  { u16 y = (u16)(x - mulu16(udiv16(x >> 8, 5), 1280)); return (u8)udiv16(mulu16(y, 34), 10); }
+}
 void draw_play(void) {
   u8 i;
   if (screen_kind != SK_PLAY) return;
@@ -585,9 +591,9 @@ void draw_play(void) {
   draw_actors(); 
   for (i = 0; i < L.ncloud; i++) spr_frame(F_CLOUD_BAMBOO + DEF->theme, PX(L.cloud[i].x), PX(L.cloud[i].y), 0);
   if (S.moon_on) { u16 k = S.moon_t; s16 dy = k < 30 ? -30 + k : (s16)((ISIN((u8)(k < 15000 ? udiv16(mulu16(k, 41), 10) : (u32)k * 41 / 10)) * 2 + 8192) >> 14);
-    spr_frame(F_MOON, S.moon_x, S.moon_y + dy, 0); if (ISIN((u8)(k * 68 / 10)) > -8000 && (S.frame & 1)) spr_frame(F_GLOW, S.moon_x, S.moon_y, 0); }
+    spr_frame(F_MOON, S.moon_x, S.moon_y + dy, 0); if (ISIN((u8)udiv16(mulu16(k - (u16)mulu16(udiv16(k, 640), 640), 68), 10)) > -8000 && (S.frame & 1)) spr_frame(F_GLOW, S.moon_x, S.moon_y, 0); }
   if (!S.tut || DEF->goal == GOAL_MOON) draw_tengu();
-  for (i = 0; i < L.nfan; i++) { s16 b; if (S.fanGot[i]) continue; b = (s16)((ISIN((u8)((S.frame + i * 40) * 34 / 10)) * 2 + 8192) >> 14); spr_frame(F_FAN, L.fan[i].x - 8, L.fan[i].y - 18 + b, 0); if (S.frame & 1) spr_frame(F_GLOW, L.fan[i].x - 8, L.fan[i].y - 20 + b, 0); }
+  for (i = 0; i < L.nfan; i++) { s16 b; if (S.fanGot[i]) continue; b = (s16)((ISIN(ph34(S.frame + i * 40)) * 2 + 8192) >> 14); spr_frame(F_FAN, L.fan[i].x - 8, L.fan[i].y - 18 + b, 0); if (S.frame & 1) spr_frame(F_GLOW, L.fan[i].x - 8, L.fan[i].y - 20 + b, 0); }
   if (S.item_on && (S.item_t > 120 || ((S.item_t >> 3) & 1))) spr_frame(F_KAKI + S.item_kind, S.item_x - 8, S.item_y - 16, 0);
   for (i = 0; i < L.nmallet; i++) draw_mallet(&L.mallet[i]);
   for (i = 0; i < L.nspring; i++) { Spring *s = &L.spring[i]; spr_frame(s->hit ? F_SPRING1 : F_SPRING0, s->x, s->y, 0); if (s->hit) s->hit--; }

@@ -199,7 +199,7 @@ function autoEvents(name) {
       const rate = r[0] === r[1] ? 1 : Math.max(1, Math.min(255, Math.floor(span / Math.abs(r[0] - r[1]))));
       put(T, ch, 0, r[0]); put(T, ch, 1, rate); put(T, ch, 2, r[1]);
       put(T, ch, 3, c.fb || 0); put(T, ch, 5, c.sens == null ? 255 : c.sens); put(T, ch, 6, c.ssg || 0); put(T, ch, 7, c.vd || 0);
-      put(T, ch, 8, c.nsw ? c.nsw[0] : 0); put(T, ch, 9, c.nsw ? c.nsw[1] : 1);
+      put(T, ch, 8, c.ard || 0); put(T, ch, 9, c.drd || 0);
       const pan = Array.isArray(c.pan) ? c.pan : [c.pan || 0];
       for (let b = 0; b * bar < S; b++) {
         const t = T + b * bar;
@@ -216,7 +216,7 @@ function autoEvents(name) {
   const lpi = s.loop < 0 ? 0 : ev.findIndex(e => e[0] >= s.loop);
   return { bytes, lp: lpi < 0 ? 0 : lpi };
 }
-const AUTOS = SONGS.map(autoEvents);
+const AUTOS = SONGS.map(n => process.env.NOAUTO ? null : autoEvents(n));
 AUTOS.forEach((a, si) => { if (a) { c += `static const u8 AUTO_${si}[${a.bytes.length}] = {${a.bytes.join(',')}};\n`; total += a.bytes.length; } });
 c += `const SndSong SND_SONG[${SONGS.length}] = {${SONGS.map((n, si) => { const s = C.songs[n]; const offs = []; let base = 0;
   s.ch.forEach((ev, k) => { if (!ev.length) offs.push(0xFFFF); else { offs.push(base); base += encode(ev, s.len, s.loop, '').bytes.length; } });
