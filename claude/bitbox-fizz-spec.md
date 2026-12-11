@@ -44,3 +44,10 @@ PLONK（歩く・100）、BOING（跳びかかる・200）、WHIRR（ドロー�
 - 背景は面ごとの色の2層パララックス（遠景の工場・中景の配管と歯車）と、吸い上げられていく町の泡。
 - 曲：title「Shake It Up」・story/ending・st1「Bottling Line」（Eマイナー150）・st2「Ice Works」（Aマイナー128）・st3「Sugar Mill」（Gマイナー150）・st4「Flat Tower」（Cマイナー180）・boss（Dマイナー180）・ジングル（start/clear/miss/over）・entry・allclear。`node tools/bitbox-music-check.js fizz` で長さを検査。
 - 多言語は `games/fizz/i18n.js`（スマホのボタン名と ? の操作一覧、14言語）。画面内の文字はアーケードの英語。
+
+## 6. 筐体の印刷物（cab/）
+
+- `cab/art.js`（`FIZZ_ART`）：描き起こしのイラスト（SVG）。ピップ（缶を振る・缶のジェットで上昇）、缶、フラットボット5種（PLONK・BOING・WHIRR・SPOUT・BULK）、ボス4体（VENDO・CHILLER・GRINDER・バロン・フラット＝平たいシルクハット・片眼鏡・大きなひげ、ガラスのドームに乗り、炭酸を吸うホース）、キャップ・金のキャップ・ハート・レバー・ボタン。
+- `cab/cabinet.js`（`FIZZ_CAB`）：ロゴ（跳ねる FIZZ＝ライム→ミントのソーダ色・白縁・墨の輪郭・中に泡、最後の Z から泡が立つ／下に赤いリボンの FORCE）。左カード＝ロゴ・SHAKE IT, PIP!・ジェットのピップ・キャッチ・あそびかた（振る→FIZZ ゲージ図・振りすぎ注意、ジェット/POP/ラッシュ、ボス）・そうさ（レバーの左右矢印、A＝ジャンプ/空中でジェット、B＝ショット/長押しで POP、↓＋B・↑＋B・↓＋A）・料金。右カード＝ピップ・フラットボット（BULK は盾の注意つき）・得点表（キャップ100・金1000・缶・POP の×2×4×8・エクステンド）・ボス。
+- 長い言語で左カードがはみ出すときは、文字とピップを少しずつ縮めて料金プレートの上に収める（cardHow の k）。
+- 14言語。印刷フォントは `python3 tools/bitbox-cabfont.py <Dela> <MPLUSRounded> fizz` で `cab/` に作る（文言を変えたら作り直す）。
