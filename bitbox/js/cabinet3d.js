@@ -68,11 +68,20 @@ function themeOf(id) {
   return PRESETS[h % PRESETS.length];
 }
 
+// Memory (こあ 2026-12-11「メモリ問題とかスマホでも大丈夫そうですか」): a printed sheet is painted into its canvas, sent to the
+// GPU at once (R.initTexture), and the canvas is then shrunk to 1×1 — the picture lives on the GPU only, not twice. iOS
+// Safari stops drawing canvases past a total size, and seven cabinets of sheets were ~140 MB of canvas. Redrawing a sheet
+// (Cab.redraw: language, fonts, a lost GPU context) gives the canvas its size back, paints, sends and shrinks it again.
 function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso || 8;
   if (opt.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opt.repeat, opt.repeat); }
-  const a = { tex: t, draw: () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; draw(g, w, h); t.needsUpdate = true; } };
+  if (!opt.once) t.onUpdate = () => { if (c.width > 1) { c.width = 1; c.height = 1; } };
+  const a = { tex: t, draw: () => {
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; draw(g, w, h); t.needsUpdate = true;
+    if (!opt.once && R) R.initTexture(t);
+  } };
   a.draw(); if (!opt.once) arts.push(a);
   return t;
 }
@@ -98,6 +107,7 @@ function envMap() {
 }
 
 function build(main) {
+  const art0 = arts.length;
   const art = o;   // this cabinet's printed parts (the draw functions below are kept and called again by Cab.redraw)
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = art.aspect !== 'tate';
@@ -174,6 +184,7 @@ function build(main) {
     g.save(); path(); g.clip();
     if (s === 'L') { g.drawImage(sideArt, 0, 0); g.save(); g.translate(2 * aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); }
     else { g.save(); g.translate(aw, 0); g.scale(-1, 1); g.drawImage(sideArt, 0, 0); g.restore(); g.drawImage(sideArt, aw, 0); }
+    sideArt.width = sideArt.height = 1;   // only needed while the side is painted (memory, see canvasTex)
     g.lineJoin = 'round';
     const band = (TM.band != null ? TM.band : 0.2) * k, pin = 0.045 * k;
     path(); g.strokeStyle = TM.trim; g.lineWidth = 2 * (band + pin); g.stroke();
@@ -367,6 +378,7 @@ function build(main) {
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 2.6, C.cpz - C.bk + 1.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
+  cab.userData.arts = arts.slice(art0);   // this cabinet's sheets (Cab.row lets go of a cabinet no longer in the row)
   if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
@@ -402,6 +414,8 @@ const Cab = {
     THREE = window.THREE; if (!THREE) return false;
     cv = canvas; o = opts;
     try { R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' }); } catch (e) { return false; }
+    // the GPU context lost and given back (a phone pausing the tab): the sheets kept no canvas (canvasTex), so paint them again
+    canvas.addEventListener('webglcontextrestored', () => { setTimeout(() => { this.redraw(); this.touch(); dirty = true; }, 0); });
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.outputColorSpace = THREE.SRGBColorSpace;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x07050f); scene.fog = new THREE.Fog(0x07050f, 30, 62);
@@ -477,6 +491,9 @@ const Cab = {
     // the cabinet built first (Cab.init) stood in the scene on its own as well as in the row: drawn twice over, the same
     // place, every frame. Every cabinet is now only in the row (the first time a game stands there it is its own build)
     for (const id in built) if (built[id].parent) built[id].parent.remove(built[id]);
+    // a cabinet no longer in the row (more games than places in it) is let go: its meshes, materials and sheets
+    const keep = new Set(list.map(e => e.id)); keep.add(liveId);
+    for (const id in built) if (!keep.has(id)) this.drop(id);
     placed = [];
     for (const { k, id, art } of list) {
       if (!built[id]) {
@@ -488,6 +505,23 @@ const Cab = {
       c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
     }
     dirty = true;
+  },
+  // free a built cabinet (GPU buffers and textures; its sheets leave Cab.redraw's list); built again if it comes back
+  drop(id) {
+    const c = built[id]; if (!c) return;
+    const own = new Set(c.userData.arts || []);
+    for (let i = arts.length - 1; i >= 0; i--) if (own.has(arts[i])) arts.splice(i, 1);
+    const seen = new Set();
+    c.traverse(m => {
+      if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); }
+      for (const mt of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) {
+        if (seen.has(mt)) continue; seen.add(mt);
+        for (const k of ['map', 'emissiveMap']) if (mt[k] && !seen.has(mt[k]) && mt[k] !== scene.environment) { seen.add(mt[k]); mt[k].dispose(); }
+        mt.dispose();
+      }
+    });
+    const u = c.userData; if (u.still) u.still.dispose(); if (u.live && u.live !== scrTex) u.live.dispose();
+    delete built[id];
   },
   // the game played now: its tube shows canvas (the live screen); the one before goes back to its still
   setLive(id, canvas) {

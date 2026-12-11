@@ -88,11 +88,12 @@ const D = {
 };
 
 /* ---------------- input ---------------- */
-// actions: l r u d a (jump/confirm) b (fan/back) st (start/pause)
+// actions: l r u d a (jump/confirm) b (fan/back) st (start/pause) sel (a pad's SELECT: back to the hall at the title, the
+// pause menu in a game, close a menu — what Esc does on a keyboard; こあ 2026-12-11「selectボタンを押してもESCと同じように」)
 const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
   KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyJ: 'b', KeyC: 'b', ShiftLeft: 'b', Enter: 'st', Escape: 'st', KeyP: 'st' };
 const IN = {
-  held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
+  held: { l: 0, r: 0, u: 0, d: 0, a: 0, b: 0, st: 0, sel: 0 },   // bit sources: 1 keyboard, 2 pad, 4 touch
   press: {}, rel: {}, last: 'key',
   down(act, src) { if (!(this.held[act] & src)) { if (!this.held[act]) this.press[act] = true; this.held[act] |= src; } },
   up(act, src) { if (this.held[act] & src) { this.held[act] &= ~src; if (!this.held[act]) this.rel[act] = true; } },
@@ -118,7 +119,7 @@ function pollPad(padR) {
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
   const rA = padR === 'a', rr = b(5) || b(7);
-  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1) || (rA && (rr || b(11))), b: b(2) || b(3) || (!rA && rr), st: b(9) || b(8) };
+  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1) || (rA && (rr || b(11))), b: b(2) || b(3) || (!rA && rr), st: b(9), sel: b(8) };
   for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
   padPrev = now;
 }
