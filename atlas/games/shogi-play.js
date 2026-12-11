@@ -7,7 +7,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../board/shogi/', EV = '?v=20261211v16';   // the full game's engine version (board/shogi/index.html)
+  const BASE = '../board/shogi/', EV = '?v=20261212v17';   // the full game's engine version (board/shogi/index.html)
   // the full game's AI steps (board/shogi/index.html LEVELS), index = level - 1
   const LEVELS = [{ depth: 2, noise: 95, greedy: 1 },
     { depth: 2, noise: 60, greedy: 1 }, { depth: 3, noise: 80 }, { depth: 3, noise: 55 }, { depth: 3, noise: 35 },
