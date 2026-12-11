@@ -7,7 +7,7 @@ const OUT = process.argv[2] || '/tmp/sc', W = +process.argv[3] || 390, H = +proc
   try {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: W > 1000 ? 1 : 2, hasTouch: W < 1000, isMobile: W < 1000 });
     const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto('http://localhost:8737/abyss/?t=' + Date.now()); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); }, LANG); await p.reload(); await p.waitForTimeout(900);
+    await p.goto('http://localhost:8737/arcade/abyss/?t=' + Date.now()); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); }, LANG); await p.reload(); await p.waitForTimeout(900);
     await p.screenshot({ path: OUT + '-title.png' });
     await p.locator('#tRules').click(); await p.waitForTimeout(700); await p.screenshot({ path: OUT + '-rules.png' }); await p.locator('.ov .btn.go').click(); await p.waitForTimeout(300);
     // 主の階：道具を持って主の隣に立つ

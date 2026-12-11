@@ -7,7 +7,7 @@ const OUT = process.argv[2] || '/tmp/pl', W = +process.argv[3] || 390, H = +proc
   try {
     const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: W > 1000 ? 1 : 2, hasTouch: W < 1000, isMobile: W < 1000 });
     const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto('http://localhost:8737/abyss/?t=' + Date.now()); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('abyss-meta-v4', JSON.stringify({ seenRules: 1 })); }, LANG); await p.reload(); await p.waitForTimeout(600);
+    await p.goto('http://localhost:8737/arcade/abyss/?t=' + Date.now()); await p.evaluate(l => { localStorage.clear(); localStorage.setItem('aicoding-lang', l); localStorage.setItem('abyss-meta-v4', JSON.stringify({ seenRules: 1 })); }, LANG); await p.reload(); await p.waitForTimeout(600);
     await p.evaluate(s => { AbyssApp.S = AbyssEngine.newRun(s); AbyssApp.enterPlay(true); }, SEED); await p.waitForTimeout(900);
     const seen = {}; let taps = 0, turns = 0, idle = 0;
     const shot = async k => { if (seen[k]) return; seen[k] = 1; await p.waitForTimeout(1300); await p.screenshot({ path: `${OUT}-${k}.png` }); };

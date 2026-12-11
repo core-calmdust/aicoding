@@ -7,7 +7,7 @@ const { chromium } = require(path.join(execSync('npm root -g').toString().trim()
     for (const [W, H] of [[390, 844], [1440, 900]]) {
       const p = await b.newPage({ viewport: { width: W, height: H }, hasTouch: W < 1000, isMobile: W < 1000 });
       const errs = []; p.on('pageerror', e => errs.push(e.message));
-      await p.goto('http://localhost:8737/abyss/?t=' + Date.now()); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(600);
+      await p.goto('http://localhost:8737/arcade/abyss/?t=' + Date.now()); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('aicoding-lang', 'ja'); }); await p.reload(); await p.waitForTimeout(600);
       const scr = () => p.evaluate(() => document.body.dataset.screen), ovs = () => p.locator('.ov.in').count();
       await p.locator('#tNew').click(); await p.waitForTimeout(900);
       ok(await scr() === 'play' && await ovs() === 1, W + ' 初回は冒険の前にあそびかたが出る');

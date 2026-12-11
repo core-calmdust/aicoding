@@ -603,7 +603,7 @@ function goBack(fromPop) {
   // 答えが要るカードの途中なら、そのまま保存してタイトルへ（つづきからで同じカードに戻る）
   if (top) { ovStack.forEach(d => d.remove()); ovStack = []; busy = false; view = null; }
   if (document.body.dataset.screen === 'play') { save(); showTitle(); if (!fromPop) try { if (history.state && history.state.abyss === 'play') history.back(); } catch (e) {} return; }
-  if (!fromPop) location.href = '../';
+  if (!fromPop) location.href = '../../';
 }
 function applyLang() {
   document.documentElement.lang = LANG;
