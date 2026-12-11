@@ -36,8 +36,16 @@ static u8 drum_go; static u16 drum_ptr, drum_len;
 static inline u32 divu_w(u32 n, u16 d) { __asm__("divu.w %1,%0" : "+d"(n) : "dmi"(d)); return n; }   /* quotient low, remainder high */
 static inline s16 divs_w(s32 n, s16 d) { __asm__("divs.w %1,%0" : "+d"(n) : "dmi"(d)); return (s16)n; }
 /* pitch (1/16 semitones) -> octave from 960 (floored) and the step 0..191 inside it */
-#define OCT_BIAS 32
-static inline s16 oct_of(s16 p, u16 *sub) { u32 q = divu_w((u32)(u16)(p - 960 + 192 * OCT_BIAS), 192); *sub = q >> 16; return (s16)(u16)q - OCT_BIAS; }
+/* by tables (the divu cost ~140 cycles a call, several calls a voice a frame): note n = p >> 4 -> octave from note 60, 16 x (n - 60) mod 12 */
+#define OCT_N 160
+static const s8 oct_tab[OCT_N] = { -5,-5,-5,-5,-5,-5,-5,-5,-5,-5,-5,-5,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8 };
+static const u8 sem_tab[OCT_N] = { 0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48,64,80,96,112,128,144,160,176,0,16,32,48 };
+static inline s16 oct_of(s16 p, u16 *sub) {
+  s16 n = p >> 4;
+  if ((u16)n >= OCT_N) { u32 q = divu_w((u32)(u16)(p - 960 + 192 * 32), 192); *sub = q >> 16; return (s16)(u16)q - 32; }   /* (out of the table: never in the songs) */
+  *sub = sem_tab[n] + (p & 15); return oct_tab[n];
+}
+static const u8 out_tab[16][16] = { {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}, {0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}, {0,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2}, {0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3}, {0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4}, {0,1,1,1,2,2,2,3,3,3,4,4,4,5,5,5}, {0,1,1,2,2,2,3,3,4,4,4,5,5,6,6,6}, {0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,7}, {0,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8}, {0,1,2,2,3,3,4,5,5,6,6,7,8,8,9,9}, {0,1,2,2,3,4,4,5,6,6,7,8,8,9,10,10}, {0,1,2,3,3,4,5,6,6,7,8,9,9,10,11,11}, {0,1,2,3,4,4,5,6,7,8,8,9,10,11,12,12}, {0,1,2,3,4,5,6,7,7,8,9,10,11,12,13,13}, {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,14}, {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15} };   /* the worklet's round(iv × vol / 15) */
 
 /* ---- hardware ---- */
 static void z80_take(void) { Z80_BUSREQ = 0x100; while (Z80_BUSREQ & 0x100) { } }
@@ -65,8 +73,10 @@ static void fm_tl(u8 ch, u8 pi, u8 add) {   /* the carriers: their own level + v
   for (o = 0; o < 4; o++) if ((p->car >> o) & 1) { u16 a = p->op[o][1] + add; ymc(ch, 0x40 + OPOFS[o], a > 127 ? 127 : a); }
 }
 static void fm_key(u8 ch, u8 on) { ym(0, 0x28, (on ? 0xF0 : 0) | (ch >= 3 ? ch + 1 : ch)); }
-static void psg_vol(u8 c, u8 att) { PSG = 0x90 | (c << 5) | (att & 15); }
-static void psg_tone(u8 c, u16 per) { if (per > 1023) per = 1023; if (!per) per = 1; PSG = 0x80 | (c << 5) | (per & 15); PSG = per >> 4; }
+/* the PSG keeps what it was told: write only changes (each write is a trip through the VDP's bus) */
+static u8 psg_lv[4] = { 0xFF, 0xFF, 0xFF, 0xFF }; static u16 psg_lp[3] = { 0xFFFF, 0xFFFF, 0xFFFF };
+static void psg_vol(u8 c, u8 att) { att &= 15; if (psg_lv[c] == att) return; psg_lv[c] = att; PSG = 0x90 | (c << 5) | att; }
+static void psg_tone(u8 c, u16 per) { if (per > 1023) per = 1023; if (!per) per = 1; if (psg_lp[c] == per) return; psg_lp[c] = per; PSG = 0x80 | (c << 5) | (per & 15); PSG = per >> 4; }
 
 void snd_init(void) {
   u16 i; u8 c, o;
@@ -93,13 +103,13 @@ void snd_init(void) {
 }
 
 /* ---- the worklet's voice logic ---- */
-static void seq_step(u16 id, u8 *i, u8 released, u8 *val) {   /* SND_SEQ row: n, vals×n, next×n, next-after-release×n */
+static inline void seq_step(u16 id, u8 *i, u8 released, u8 *val) {   /* SND_SEQ row: n, vals×n, next×n, next-after-release×n */
   const u8 *r = SND_SEQ + id; u8 n = r[0], k = *i < n ? *i : n - 1;
   *val = r[1 + k]; *i = r[1 + n + (released ? n : 0) + k];
 }
-static void voff(Voice *v) { v->on = 0; v->out = 0; }
-static void release(Voice *v) { if (v->in && v->in->rel != 255) { v->rel = 1; v->iv = v->in->rel; } else voff(v); }
-static void trigger(Voice *v, u8 note) {
+static inline __attribute__((always_inline)) void voff(Voice *v) { v->on = 0; v->out = 0; }
+static inline __attribute__((always_inline)) void release(Voice *v) { if (v->in && v->in->rel != 255) { v->rel = 1; v->iv = v->in->rel; } else voff(v); }
+static inline __attribute__((always_inline)) void trigger(Voice *v, u8 note) {
   u8 was = v->on && v->out > 0;
   v->in = &SND_INST[v->sinst]; v->vo = v->svo; v->gate = v->sgate; v->vol = v->svol; v->vibd = v->svd; v->vibs = v->svs;
   v->rel = 0; v->iv = v->ia = v->ip = v->id = 0; v->pacc = 0; v->on = 1;
@@ -107,26 +117,25 @@ static void trigger(Voice *v, u8 note) {
   v->pitch = note;
   (void)was; v->kon = 1;   /* FM: every note strikes the envelope again */
 }
-static void frame(Voice *v) {
+static inline __attribute__((always_inline)) void frame(Voice *v) {
   const SndInst *in = v->in; u8 iv = 15, val;
   if (v->kind == K_D) return;
   if (!v->on) { v->out = 0; return; }
   if (v->gate) { v->gate--; if (!v->gate) { release(v); if (!v->on) return; } }
   if (in->vol != 0xFFFF) { u8 old = v->iv; seq_step(in->vol, &v->iv, v->rel, &val); iv = val; if (v->rel && v->iv == old && val == 0) { voff(v); return; } }
-  v->out = iv && v->vol ? (u8)divu_w((u16)(iv * v->vol + 14), 15) : 0;
+  v->out = out_tab[iv & 15][v->vol & 15];
   v->arp = 0;
   if (in->arp != 0xFFFF) { seq_step(in->arp, &v->ia, 0, &val); v->arp = (s8)val; }
   if (in->pit != 0xFFFF) { const u8 *r = SND_SEQ + in->pit; u8 n = r[0]; if (v->ip < n) { v->pacc += (s8)r[1 + v->ip]; v->ip = r[1 + n + v->ip]; } }
-  if (in->duty != 0xFFFF) { seq_step(in->duty, &v->id, 0, &val); v->duty = val; } else v->duty = in->d;
   if (v->vibd) v->vibp += v->vibs * 4;
 }
-static s16 p16(Voice *v) {   /* pitch in 1/16 semitones */
+static inline __attribute__((always_inline)) s16 p16(Voice *v) {   /* pitch in 1/16 semitones */
   s16 p = (v->pitch + v->arp) * 16 + v->pacc;
   if (v->vibd) p += divs_w((s16)SND_SIN[v->vibp] * v->vibd, 127);
   return p;
 }
 /* one tick of a stream: returns 0 when the stream has ended */
-static u8 stream(Voice *v) {
+static inline __attribute__((always_inline)) u8 stream(Voice *v) {
   const u8 *d = v->base;
   if (!d || !v->live) return 0;
   if (v->wait) { v->wait--; if (v->wait) return 1; }
@@ -148,7 +157,7 @@ static u8 stream(Voice *v) {
 }
 static void reset_voice(Voice *v) { u8 k = v->kind, p = v->hw_patch, ky = v->keyed; u16 f = v->hw_freq; u8 tl = v->hw_tl;
   memset(v, 0, sizeof *v); v->kind = k; v->hw_patch = p; v->keyed = ky; v->hw_freq = f; v->hw_tl = tl; }
-static void step_music(void) {
+static inline __attribute__((always_inline)) void step_music(void) {
   u8 c;
   if (tick >= song->len) {
     if (song->loop < 0) { playing = 0; for (c = 0; c < N_MUS; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; return; }
@@ -164,7 +173,7 @@ static void step_music(void) {
 #endif
   tick++;
 }
-static u8 step_sfx(void) {
+static inline __attribute__((always_inline)) u8 step_sfx(void) {
   u8 i, busy = 0;
   for (i = 0; i < 3; i++) {
     Voice *v = &sfx[i];
@@ -212,18 +221,19 @@ static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accomp
 #define H_ATT 2    /* the second voice under the melody (PSG tone 1) */
 #define S_ATT 1    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
 /* what a channel should hold this frame, worked out before the Z80's bus is taken (the drums stall while it is held) */
-static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5];
-static void fm_calc(u8 ch, Voice *v, u8 duck) {
+static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5]; static s16 fm_lp[5] = { -32768, -32768, -32768, -32768, -32768 };
+static inline __attribute__((always_inline)) void fm_calc(u8 ch, Voice *v, u8 duck) {
   u8 pi, tl; s16 p;
   if (!v->on || v->rel || paused || !v->in) { fm_on[ch] = 0; return; }
   fm_on[ch] = 1;
   pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
-  p = p16(v); { u16 sub; s16 o = oct_of(p, &sub); s16 bl = 4 + o; u16 fn = SND_FNUM[sub];
-    while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fm_fr[ch] = (bl << 11) | (fn & 0x7FF); }
+  p = p16(v);
+  if (p != fm_lp[ch]) { u16 sub; s16 o = oct_of(p, &sub); s16 bl = 4 + o; u16 fn = SND_FNUM[sub];   /* held notes skip this */
+    fm_lp[ch] = p; while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fm_fr[ch] = (bl << 11) | (fn & 0x7FF); }
   { s16 t = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; tl = t < 0 ? 0 : t > 127 ? 127 : t; }
   fm_pi[ch] = pi; fm_tlv[ch] = tl;
 }
-static void fm_out(u8 ch, Voice *v) {
+static inline __attribute__((always_inline)) void fm_out(u8 ch, Voice *v) {
   u8 pi, tl; u16 fr;
   if (!fm_on[ch]) {
     if (v->keyed) { fm_key(ch, 0); v->keyed = 0; }
@@ -236,7 +246,7 @@ static void fm_out(u8 ch, Voice *v) {
   if (tl != v->hw_tl) { fm_tl(ch, pi, tl); v->hw_tl = tl; }
   if (v->kon || !v->keyed) { if (v->keyed) fm_key(ch, 0); fm_key(ch, 1); v->keyed = 1; v->kon = 0; }
 }
-static void psg_voice(u8 ch, Voice *v, u8 on, s8 att) {   /* SFX pulses on PSG tone 0, 1 · V1 on tone 2 */
+static inline __attribute__((always_inline)) void psg_voice(u8 ch, Voice *v, u8 on, s8 att) {   /* SFX pulses on PSG tone 0, 1 · V1 on tone 2 */
   if (!on || !v->out || paused) { psg_vol(ch, 15); return; }
   { u16 sub; s16 p = p16(v), o = oct_of(p, &sub); u16 per = SND_PSGP[sub];
     s16 sh = 4 + o; psg_tone(ch, sh >= 0 ? per >> sh : (u16)MIN(1023, (u32)per << -sh)); }

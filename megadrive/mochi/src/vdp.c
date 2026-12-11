@@ -109,7 +109,11 @@ static void mq_run(void) {
   mq_n = 0; mq_used = 0;
 }
 void map_queue(u16 addr, const u16 *src, u8 n) {
-  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) { /* full: write now (we are between frames) */ wait_vblank(); }
+  if (mq_n >= MQ_N || mq_used + n > MQ_WORDS) { /* full: write now (we are between frames) */
+#ifdef VBTEST
+    { extern u16 vb_over; vb_over += 0x100; }
+#endif
+    wait_vblank(); }
   mq[mq_n].addr = addr; mq[mq_n].off = mq_used; mq[mq_n].n = n; mq_n++;
   memcpy(mq_data + mq_used, src, n * 2); mq_used += n;
 }
@@ -121,6 +125,9 @@ void map_queue1(u16 addr, u16 v) {   /* one cell, without map_queue's memcpy cal
 /* ---- V-blank ---- */
 extern void game_vblank(void);   /* scroll and the like: everything that must land in the blank */
 u16 lag;
+#ifdef VBTEST
+u16 vb_max, vb_over; u32 vb_sum; u32 tm_acc[5]; u16 tm_n; u8 tm_on;
+#endif
 #ifdef TESTPLAN
 u16 minsp = 0xFFFF;   /* the deepest stack seen at a V-int (the stack has ~1.2 KB above the bss) */
 #endif
@@ -131,14 +138,17 @@ void vint(void) {
   vframe++;
   if (vflag) {   /* the main loop finished its frame: push its DMA queue and palettes */
     if (pal_dirty) { dma_any(1, 0, pal_buf, 64); pal_dirty = 0; }
-    vdp_flush();
-    mq_run();
+    TM(2, vdp_flush());
+    TM(3, mq_run());
     game_vblank();
     vflag = 0;
+#ifdef VBTEST
+    { extern u16 vb_max, vb_over; u16 v = VDP_HV >> 8; if (v < 0xC0) { v += 0x100; vb_over++; } if (v > vb_max) vb_max = v; }
+#endif
   } else lag++;
   extern void snd_vblank(void);
 #ifndef PROF   /* PROF builds run the driver from the main loop, where the H-int profiler can see it */
-  snd_vblank();
+  TM(4, snd_vblank());
 #endif
 }
 void wait_vblank(void) {

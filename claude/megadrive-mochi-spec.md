@@ -24,7 +24,13 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
   - 団子：行ごとの並び（`lv_serial` でキャッシュ）を ±32px の行だけ調べる。揺れは1/3ずつ。点滅床は横の連なりを1回のマップ転送にまとめる。効果は `fx_hi` まで回す。
   - 音：FM のレジスタ値は Z80 バスを取る前に `fm_calc` で計算し、バスを取っている間は書くだけ（`fm_out`）。
   - `MQ_WORDS 1200`。スタックの余裕は約730バイト（TESTPLAN ビルドで最低スタックを記録）。
-  - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜4面で遅れ 0〜6%、5面で約5〜6%。
+  - うちわ（こあ 2026-12-11「うちわで攻撃した時に激オモ」、修正前はあおぐ間 5〜8割のフレームが遅れた）：
+    - 風の絵（5通り×30コマ、最大54セル）は毎フレーム違うコマなので、スプライトのキャッシュに入れない。プールの最後の64セル（`SPR_STREAM_N`）を「ストリーム」にして、`spr_stream` で毎フレーム DMA し直す（キャッシュ経由では連続した空きを探して古いコマを1つずつ追い出し、1回ごとに全コマを走査していた。これが主因）。画面外の左右のコピーは描かない。
+    - 葉っぱ7枚の動きは葉と向きだけで決まるので、`tools/leaves.js` が game.c と同じ整数計算で表（`data/leaves.c` LEAF_PATH）にする。step_fx は葉を動かさず、draw_fx が吹いた位置＋表で描く（Fx.vx＝表の t=0 の位置へのポインタ、Fx.ph＝色の属性のキャッシュ）。
+    - スプライト表のリンクは置くときに書く（spr_end は最後だけ 0 にする）。表を毎フレーム1周していた分（約6ライン）を省く。
+    - 音のドライバ：毎フレームの関数（frame・stream・fm_calc・fm_out・psg_voice など）は always_inline（関数呼び出しの出入りが重かった）。オクターブと音量の割り算は表、音高が変わらないFMチャンネルは周波数の計算を省く、PSG は値が変わった時だけ書く（mednafen は同じ値の書き直しで音が変わっていた）。変更前後で YM2612・PSG への書き込み列が5曲で一致することを確認済み。
+    - いま（あおぎ続ける `tools/fanplan.txt`、FANTEST＝うちわが切れない）：遅れ 1面 0.5%・2面 1.5%・3面 6%・4面 2%・5面 14%。あおがない時は 0〜1%。
+  - 計測：`sh tools/perf.sh late 面`（600フレーム中の遅れたフレーム数）、`prof`・`late-prof`・`fine`（H割り込みで関数ごとの時間）。ビルドの `STAGETEST=周*10+面番号（0始まり）`、`NODIE=1`（死なない）、`PROF`・`PROFTOP`・`PROFLATE`。いまは 1〜5面で遅れ 0〜1%。`PLAN=tools/fanplan.txt FANTEST=1` であおぎ続けた時、`VBTEST=1` で1フレームの部分ごとのライン数（step・draw・Vブランクの DMA・マップ・音）も出る。
 - 遅くなるもちの床：ブラウザ版は毎フレーム描く（drawDynTiles。泡・したたり）ので drawBackdrop には入らない。`gfx.js` が drawSticky の1コマ（f=60）を背景に焼き込む。
 - 確認：mednafen を Xvfb で `tools/run-emu.sh rom 秒 out.mov`（映像と音を mov に録る → ffmpeg で取り出す）。試験ビルド：`TEST=plan.txt`（入力列）、`SONGTEST=n`（曲だけ鳴らす）、`SOLO=c`（1パートだけ）、`STORYTEST=1`（エンディングから）、`BENCH=1`、`SNDTEST=1`。
 
