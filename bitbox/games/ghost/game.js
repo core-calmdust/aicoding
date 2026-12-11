@@ -231,6 +231,9 @@ const G = {
   // put the cart at x (the start or a checkpoint) with a clean screen
   spawnAt(x) {
     const S = this.S, L = this.L;
+    // a miss after the boss fell: start again on the last lap, near the station, not at the checkpoint before the ring
+    // (otherwise the cart rides the empty boss laps all over again)
+    if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.bossX + 5 * L.lap + 16);
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
     S.gh = []; S.fx = []; S.pops = []; S.shots = [];
@@ -323,7 +326,9 @@ const G = {
   },
   // the boss loop: the course repeats lap after lap, so everything slides back two laps at once
   shiftWorld(dx) {
-    const S = this.S; S.C.x += dx; S.cam.x += dx;
+    const S = this.S, L = this.L, C = S.C; C.x += dx; S.cam.x += dx;
+    // the cart moves onto the same piece of rail one or more laps away (the laps are copies of each other)
+    if (C.rail >= 0) { const r = L.rails[C.rail], i = L.rails.findIndex(q => Math.abs(q.x0 - (r.x0 + dx)) < 1 && Math.abs(q.x1 - (r.x1 + dx)) < 1 && Math.abs(q.y0 - r.y0) < 1); if (i >= 0) C.rail = i; else { const rb = Ph.railBelow(L, C.x, C.y - 4); C.rail = rb ? L.rails.indexOf(rb.r) : -1; } }
     for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) o.x += dx;
     if (S.boss && S.boss.wx != null) S.boss.wx += dx;
   },

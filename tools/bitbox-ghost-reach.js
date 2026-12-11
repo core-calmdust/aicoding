@@ -79,6 +79,15 @@ for (let si = 0; si < COURSES.length; si++) {
     console.log(`${lab.padEnd(9)} ${L.name.padEnd(17)} route ${route}: ${gaps} gaps, tightest window ${minW === 99 ? '-' : minW + 'f'}, ${(frames / 60).toFixed(0)}s${ok ? '' : '  FAIL'}`);
   }
   if (!L.tut) impCheck(L, lab);
+  // the boss ring: game.js wraps the world back by whole laps, so lap after lap must be the same track to the pixel
+  if (L.lap) {
+    let off = 0;
+    for (let x = L.bossX; x < L.bossX + L.lap; x += 2) for (let k = 1; k <= 4; k++) {
+      const a = Ph.railBelow(L, x, -999), b = Ph.railBelow(L, x + k * L.lap, -999);
+      if (!a !== !b || (a && Math.abs(a.y - b.y) > 0.5)) { if (!off++) console.log(`  ${lab}: lap ${k + 1} differs from lap 1 at x=${x} (lap ${L.lap})  << LAP MISMATCH`); }
+    }
+    if (off) bad++; else console.log(`${lab.padEnd(9)} ${L.name.padEnd(17)} boss laps repeat every ${L.lap}px`);
+  }
 }
 // ---- RAIL IMPs ----
 
