@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body style="background:#444;margin:0"><canvas id="c" width="1600" height="1000"></canvas>
+<script src="../../js/core.js"></script><script src="sprites.js"></script>
+<script>
+const S = window.RollerSprites; BB.defSprites(S);
+const c = document.getElementById('c'), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+const k = +(new URLSearchParams(location.search).get('k') || 5), only = new URLSearchParams(location.search).get('f');
+let x = 8, y = 8, rh = 0;
+for (const n in S) { if (only && !n.startsWith(only)) continue; const sc = BB.sprCanvas(n); const w = sc.width * k, h = sc.height * k;
+  if (x + w > 1590) { x = 8; y += rh + 18; rh = 0; }
+  g.fillStyle = '#6a6a8a'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.drawImage(sc, x, y, w, h); g.fillStyle = '#fff'; g.font = '10px monospace'; g.fillText(n, x, y + h + 11);
+  x += Math.max(w, 70) + 12; rh = Math.max(rh, h); }
+</script></body></html>
