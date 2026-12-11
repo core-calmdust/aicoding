@@ -15,6 +15,7 @@ const fs = require('fs'), path = require('path');
 const { conv, START } = require('./kif.js');
 const W = require('./wasm-engine.js').loadSync(), E = W.E;
 const ACC = 40, GAP = 100, TOP = 80, EVEN = 300;
+const SEEQ = new Set(['c_millennium']);
 const SRC = require('./src/castle.js');
 const id = process.argv[2], N = +(process.argv.find(a => a.startsWith('n=')) || 'n=40').slice(2), SEED = +(process.argv.find(a => a.startsWith('seed=')) || 'seed=1').slice(5);
 let rs = SEED >>> 0; const rnd = () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -49,7 +50,10 @@ const key = p => p.sfen().split(' ').slice(0, 3).join(' ');
 const after = (p, m) => { p.doMove(m); const b = p.board.slice(); p.undoMove(); return b; };
 const progress = p => p.legalMoves(true).filter(m => !E.isDrop(m) && cdist(after(p, m)) < cdist(p.board));
 const hangFree = p => { // nothing of the opponent's can be taken for free right now, and the side to move is not in check (quiet)
-  if (p.inCheck()) return false; return !p.legalMoves(true).some(m => !E.isDrop(m) && p.board[E.mTo(m)]); };
+  if (p.inCheck()) return false; return !p.legalMoves(true).some(m => !E.isDrop(m) && p.board[E.mTo(m)] && (!SEEQ.has(id) || p.see(m) > 0)); };
+// (2026-12-11 c_millennium: the castle's bishop on 6f always sees an opponent's piece, so no position is without a capture at all
+// (1800 tries, 0). There "quiet" is what the rule means: nothing can be taken for profit (SEE > 0) — a capture that loses material is
+// not a threat to the castle. lesson-verify.js checks the same.)
 const rookSq = fin.findIndex(x => x && E.colorOf(x) === 0 && E.typeOf(x) === 6), rookSet = b => E.typeOf(b[rookSq]) === 6 && E.colorOf(b[rookSq]) === 0;   // (④ the strategy settled: the rook on its square of the line)
 // seeds: the line's positions with ☗ to move and 3+ castle moves left, from the ply where the rook / the bishop are settled
 const seeds = []; for (let k = 2; k < usi.length; k++) { const p = new E.Position(); p.setSfen(sfens[k]); if (p.side === 0 && cdist(p.board) >= 2 && rookSet(p.board)) seeds.push(k); }
