@@ -8,6 +8,8 @@
 const { D, IN, rng } = BB;
 const Ph = window.GhostPhys, ST = window.GhostStages;
 BB.defSprites(window.GhostSprites);
+// ghost-count tiers: [ghosts caught in the stage, the bonus that tier adds at the station]
+const GTIERS = [[10, 1000], [20, 2000], [30, 3000], [40, 4000], [50, 5000]];
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
 const PAL = BB.PAL;
 const AIM = { u: -0.72, n: -0.2, d: 0.32 };
@@ -109,7 +111,7 @@ function bakeTheme(th) {
   const [mid, mg] = canvas(640, 240); o.mid = mid;
   if (th === 'midway') {
     // a big coaster lattice far away
-    for (let x = 0; x < 640; x++) { const y = 140 - Math.round(Math.sin(x / 640 * Math.PI * 4) * 22 + Math.sin(x / 640 * Math.PI * 2) * 14); R(fg, x, y, 1, 2, '2'); if (x % 12 === 0) { R(fg, x, y, 1, 240 - y, '2'); line(fg, x, y + 6, x + 12, 240, '2'); } }
+    for (let x = 0; x < 640; x++) { const y = 140 - Math.round(Math.sin(x / 640 * Math.PI * 4) * 22 + Math.sin(x / 640 * Math.PI * 2) * 14); R(fg, x, y, 1, 2, '2'); if (x % 12 === 0) R(fg, x, y, 1, 240 - y, '2'); for (let yy = y + 18; yy < 240; yy += 22) R(fg, x, yy, 1, 1, '2'); }
     // tents
     // tents: a striped cone roof with a pennant, striped walls, a warm glow in the doorway
     const tent = (g, x, w, a, b) => {
@@ -134,18 +136,24 @@ function bakeTheme(th) {
     for (let x = 0; x < 640; x += 160) { R(mg, x + 140, 120, 2, 120, '1'); disc(mg, x + 141, 118, 3, 'm'); disc(mg, x + 141, 118, 1, 'l'); }
   } else if (th === 'mirror') {
     // mirror panes on the wall: silver frames, glass with a slanted shine
+    // arched mirrors in gilt frames: the glass darkens downwards, a short gleam in the top corner says "glass"
+    const arch = (g, cx, top, bot, rad, c) => { fill(g, c); for (let y = top; y < bot; y++) { const dy = top + rad - y, hw = dy > 0 ? Math.round(Math.sqrt(Math.max(0, rad * rad - dy * dy))) : rad; g.fillRect(cx - hw, y, hw * 2, 1); } };
     for (let x = 0; x < 640; x += 80) {
-      R(fg, x + 12, 50, 56, 120, '1'); R(fg, x + 14, 52, 52, 116, '8'); R(fg, x + 16, 54, 48, 112, '4'); R(fg, x + 16, 54, 48, 112, '3');
-      for (let k = 0; k < 4; k++) line(fg, x + 20 + k * 3, 160, x + 58 + k * 3, 60, k < 2 ? '4' : '5');
-      R(fg, x + 12, 46, 56, 4, 'm'); R(fg, x + 36, 40, 8, 6, 'm');
+      const cx = x + 40;
+      arch(fg, cx, 44, 172, 30, '1'); arch(fg, cx, 45, 171, 29, 'n'); arch(fg, cx, 46, 170, 28, 'm'); arch(fg, cx, 49, 167, 25, 'n'); arch(fg, cx, 50, 166, 24, '5');
+      fill(fg, '4'); for (let y = 92; y < 166; y++) for (let xx = cx - 24; xx < cx + 24; xx++) if (y > 104 || ((xx + y) & 1)) fg.fillRect(xx, y, 1, 1);
+      fill(fg, '3'); for (let y = 132; y < 166; y++) for (let xx = cx - 24; xx < cx + 24; xx++) if (y > 146 || ((xx + y) & 1)) fg.fillRect(xx, y, 1, 1);
+      line(fg, cx - 16, 70, cx - 8, 60, '6', 2); line(fg, cx - 18, 80, cx - 14, 75, '6'); R(fg, cx - 9, 60, 1, 1, '7');
+      // the crest on top and the feet
+      disc(fg, cx, 40, 4, 'n'); disc(fg, cx, 40, 3, 'm'); R(fg, cx - 1, 38, 1, 1, 'l'); line(fg, cx - 10, 44, cx - 4, 40, 'm'); line(fg, cx + 10, 44, cx + 4, 40, 'm');
+      R(fg, cx - 30, 170, 60, 3, 'n'); R(fg, cx - 30, 170, 60, 1, 'm');
     }
-    for (let x = 0; x < 640; x += 128) { line(mg, x + 64, 0, x + 64, 24, '8'); for (let i = -2; i <= 2; i++) { R(mg, x + 60 + i * 8, 24, 2, 6, '8'); disc(mg, x + 61 + i * 8, 32, 2, 'l'); } R(mg, x + 44, 24, 42, 2, 'm'); }
   } else if (th === 'circus') {
     // the stands: rows of seats with a crowd of glowing eyes (ghost audience)
     for (let x = 0; x < 640; x++) { const y = 150 + Math.round(Math.sin(x / 640 * Math.PI * 2) * 4); R(fg, x, y, 1, 240 - y, 'f'); }
     for (let r = 0; r < 5; r++) for (let x = (r & 1) * 6; x < 640; x += 12) { const y = 160 + r * 10; R(fg, x, y, 10, 3, 'e'); if (hsh(x, r) < 0.45) { R(fg, x + 2, y - 6, 7, 6, '1'); R(fg, x + 3, y - 4, 1, 1, '7'); R(fg, x + 6, y - 4, 1, 1, '7'); } }
     // trapeze poles and ropes
-    for (let x = 80; x < 640; x += 320) { R(mg, x, 40, 3, 200, 'D'); R(mg, x + 3, 40, 1, 200, 'E'); line(mg, x, 40, x + 60, 100, 'E'); line(mg, x + 3, 40, x + 63, 100, 'E'); R(mg, x + 55, 100, 14, 2, 'm'); }
+    // (the trapeze rig is drawn live in drawAmbient so the bar can swing)
   } else if (th === 'tunnel') {
     for (let x = 0; x < 640; x += 64) { for (let y = 0; y < 240; y++) R(fg, x + Math.round(Math.sin(y / 40) * 3), y, 6, 1, '1'); R(fg, x + 2, 0, 2, 240, '2'); }
     for (let x = 20; x < 640; x += 150) { disc(mg, x, 90, 9, '1'); disc(mg, x - 3, 88, 2, '2'); disc(mg, x + 3, 88, 2, '2'); R(mg, x - 3, 94, 6, 1, '2'); }
@@ -398,6 +406,8 @@ const G = {
     const pts = D0.pts * mult; this.addScore(pts, g.x, g.y - 12, mult >= 4 ? 'm' : '7');
     S.pops.push({ x: g.x, y: g.y - 22, t: 40, n: 'GOTCHA!', c: 'x' });
     S.bat = Math.min(100, S.bat + (S.bonusRun ? 7 : 4)); S.caught++;
+    // ghost-count tiers: every 10 ghosts in a stage raises the bonus paid at the station (shown now, paid in the tally)
+    if (!S.tut && !S.bonusRun) { const tr = GTIERS.find(t => t[0] === S.caught); if (tr) { S.tierFx = { n: tr[0], p: tr[1], f: S.frame }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); } }
     if (S.tut) { const d = ST.TUT[S.tut.i]; if (!d.kind || d.kind === g.k) S.tut.c++; }
     Chip.sfx('catch' + Math.min(4, S.chain - 1));
     this.sparks(g.x, g.y, 10, 'l');
@@ -408,6 +418,7 @@ const G = {
     const S = this.S;
     for (const b of S.shots) {
       b.t++;
+      if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
       if (on && this.inBeam(b.x, b.y, 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= 4) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
       b.x += b.vx; b.y += b.vy; b.vy += b.g || 0;
@@ -445,15 +456,18 @@ const G = {
   stepRing(B) {
     const S = this.S, C = S.C;
     // he floats in the upper right, keeping pace with the cart
-    const csy = S.C.y - S.cam.y, open = B.st === 'open', tx = open ? 178 : 204, ty = Math.max(-6, csy - (open ? 86 : 108)) + Math.sin(B.t / 40) * (open ? 3 : 8);
+    const csy = S.C.y - S.cam.y, open = B.st === 'open', tx = open ? 178 : 220, ty = Math.max(-6, csy - (open ? 86 : 108)) + Math.sin(B.t / 40) * (open ? 3 : 8);
     if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'closed'; B.t = 0; } return; }
     B.sx += (tx + Math.sin(B.t / 70) * (open ? 6 : 24) - B.sx) * 0.06; B.sy += (ty - B.sy) * 0.08;
     const fast = B.hp < 50;
     const wx = S.cam.x + B.sx, wy = S.cam.y + B.sy;
     if (B.st === 'closed') {
       // tricks: juggling balls lobbed at the cart, or a cape full of popcorn
-      if (B.t === 40 || B.t === (fast ? 80 : 999)) {
-        for (let i = 0; i < 3; i++) { const tt = 48 + i * 6, dx = (C.x + C.vx * tt + 10) - (wx - 12), dy = (C.y - 16) - (wy + 22); S.shots.push({ k: 'ball', x: wx - 12, y: wy + 22, vx: dx / tt + C.vx * 0 , vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 14, c: 'pmx'[i] }); }
+      // the balls go up in a slow, high lob, a beat apart, and only the first is aimed at the cart: the others land
+      // short and long of it, so braking or speeding up (or the light) always gets through. Two balls, three when angry.
+      if (B.t === 40 || B.t === (fast ? 110 : 999)) {
+        const n = fast ? 3 : 2;
+        for (let i = 0; i < n; i++) { const tt = 70 + i * 8, dx = (C.x + C.vx * (tt + i * 24) + [8, -34, 52][i]) - (wx - 12), dy = (C.y - 16) - (wy + 22); S.shots.push({ k: 'ball', x: wx - 12, y: wy + 22, vx: dx / tt, vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 24, c: 'pmx'[i] }); }
         Chip.sfx('toss');
       }
       if (B.t === 120 && (B.cyc % 2 === 1 || fast)) { S.pack = (S.pack || 0) + 1; for (let i = 0; i < 4; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n: 4, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
@@ -622,6 +636,8 @@ const G = {
     const rows = [['TICKETS', S.tickets, 100], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
     const sec = Math.floor((S.tPlay || 0) / 60), left = Math.max(0, this.par() - sec);
     if (left > 0) rows.push(['TIME BONUS', left, 200]);
+    const tiers = GTIERS.filter(t => S.caught >= t[0]);
+    if (tiers.length) rows.push(['GHOST BONUS', 1, tiers.reduce((a, t) => a + t[1], 0), tiers.length]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
   },
@@ -792,6 +808,34 @@ const G = {
     for (let k = 0; k < 10; k++) { const a = a0 + k / 10 * Math.PI * 2, ex = x + Math.cos(a) * R0, ey = y + Math.sin(a) * R0; line(g, x, y, ex, ey, '2'); R(g, ex - 4, ey + 1, 8, 6, '2'); R(g, ex - 3, ey + 2, 6, 2, lit && (k + (S.frame >> 5)) % 3 === 0 ? 'm' : '1'); }
     line(g, x, y, x - 30, y + 110, '2', 2); line(g, x, y, x + 30, y + 110, '2', 2); disc(g, x, y, 4, '3');
   },
+  // a crystal chandelier: chain, a gilt bowl, two tiers of curled arms, candles with flickering flames, hanging drops
+  drawChandelier(g, x, y, k) {
+    const f = this.S.frame;
+    for (let i = 0; i < 18; i += 3) { R(g, x, y + i, 1, 2, '8'); R(g, x - 1, y + i + 2, 3, 1, '9'); }
+    const by = y + 26;
+    const arm = (dx, dy, len) => { for (const s of [-1, 1]) { for (let i = 0; i <= len; i++) { const t = i / len; R(g, x + s * Math.round(dx * t), Math.round(by + dy * t * t - 2 * t + 1), 1, 1, 'n'); } const cxp = x + s * dx, cyp = by + dy - 1; R(g, cxp - 2, cyp, 5, 2, 'm'); R(g, cxp - 2, cyp + 1, 5, 1, 'n');
+      R(g, cxp - 1, cyp - 5, 3, 5, 'D'); R(g, cxp - 1, cyp - 5, 1, 5, '7'); const fl = ((f >> 2) + cxp) & 3;
+      g.globalAlpha = 0.22; disc(g, cxp, cyp - 8, 5, 'l'); g.globalAlpha = 1; R(g, cxp, cyp - 8 - (fl === 0 ? 1 : 0), 1, 3, 'l'); R(g, cxp, cyp - 6, 1, 1, 'n');
+      R(g, cxp, cyp + 3, 1, 2, (f >> 4) + k & 1 ? 'x' : '6'); } };
+    arm(22, 8, 22); arm(12, 0, 12);
+    R(g, x - 6, by - 3, 13, 2, 'm'); R(g, x - 5, by - 1, 11, 3, 'n'); R(g, x - 4, by - 1, 4, 1, 'l'); R(g, x - 3, by + 2, 7, 2, 'n'); R(g, x - 1, by + 4, 3, 3, 'm');
+    R(g, x, by + 8, 1, 3, 'x'); R(g, x, by + 11, 1, 1, '7');
+    R(g, x - 1, by - 9, 3, 6, 'D'); R(g, x - 1, by - 9, 1, 6, '7'); g.globalAlpha = 0.22; disc(g, x, by - 12, 6, 'l'); g.globalAlpha = 1; R(g, x, by - 12 - ((f >> 3) & 1), 1, 3, 'l');
+  },
+  // the trapeze rig in the big top: candy-striped masts with platforms, a wire between them, a bar that swings
+  drawTrapeze(g, x, y, k) {
+    const f = this.S.frame, span = 150, top = y + 30;
+    for (const mx of [x, x + span]) {
+      for (let yy = top - 8; yy < y + 240; yy += 4) R(g, mx - 1, yy, 3, 4, ((yy - top) >> 2) & 1 ? 'q' : 'D');
+      R(g, mx - 1, top - 8, 1, 248, 'r'); disc(g, mx, top - 11, 3, 'n'); disc(g, mx, top - 11, 2, 'm');
+      R(g, mx - 10, top + 30, 21, 3, 'm'); R(g, mx - 10, top + 33, 21, 1, 'n'); for (let i = -8; i <= 8; i += 4) R(g, mx + i, top + 24, 1, 6, 'E'); R(g, mx - 9, top + 23, 19, 1, 'E');
+      R(g, mx + 2, top - 6, 7, 4, 'p'); R(g, mx + 2, top - 6, 7, 1, 's');
+    }
+    for (let i = 0; i <= span; i += 2) R(g, x + i, top - 4 + Math.round(Math.sin(i / span * Math.PI) * 3), 1, 1, 'E');
+    const ax = x + span / 2, a = Math.sin(f / 46 + k * 2) * 0.6, len = 58, bx = ax + Math.sin(a) * len, byy = top + Math.cos(a) * len;
+    line(g, ax - 8, top - 1, bx - 8, byy, 'E'); line(g, ax + 8, top - 1, bx + 8, byy, 'E');
+    R(g, Math.round(bx) - 10, Math.round(byy), 21, 2, 'm'); R(g, Math.round(bx) - 10, Math.round(byy) + 1, 21, 1, 'n');
+  },
   drawAmbient(g, th) {
     const S = this.S, f = S.frame, cx = S.cam.x;
     if (S.bonusRun) {   // the parade: fireworks over the park, now that its lights are back on
@@ -817,8 +861,9 @@ const G = {
           g.restore(); g.globalAlpha = 1;
         }
       }
-      for (let k = 0; k < 4; k++) { const x = ((k * 160 + f * 0.8 - cx * 0.15) % 640 + 640) % 640 - 160; line(g, x, 160, x + 30, 60, '6'); }
-    } else if (th === 'circus') { // two spotlights sweep the ring
+      for (let k = 0; k < 3; k++) this.drawChandelier(g, ((k * 192 + 96 - cx * 0.3) % 576 + 576) % 576 - 128, -Math.round(S.cam.y * 0.3) + 12, k);
+    } else if (th === 'circus') { // the trapeze rig, then two spotlights sweep the ring
+      for (let k = 0; k < 2; k++) this.drawTrapeze(g, ((k * 320 + 40 - cx * 0.35) % 640 + 640) % 640 - 200, -Math.round(S.cam.y * 0.35) - 12, k);
       for (let k = 0; k < 2; k++) { const a = Math.sin(f / 90 + k * 2) * 0.6 + Math.PI / 2, ox = k ? 280 : 40; g.globalAlpha = 0.12; fill(g, 'l'); g.beginPath(); g.moveTo(ox, 0); g.lineTo(ox + Math.cos(a - 0.12) * 300, Math.sin(a - 0.12) * 300); g.lineTo(ox + Math.cos(a + 0.12) * 300, Math.sin(a + 0.12) * 300); g.fill(); g.globalAlpha = 1; }
     } else if (th === 'manor') { // rain and the odd flash of lightning
       if (f % 400 < 6 && (f % 400) % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
@@ -834,7 +879,15 @@ const G = {
     for (let wx = Math.ceil(x0 / 32) * 32; wx < x1; wx += 32) {
       const y = Ph.yAt(r, wx) - cy, x = wx - cx;
       R(g, x - 1, y + 3, 3, gy - y - 3, T.post[0]); R(g, x - 1, y + 3, 1, gy - y - 3, T.post[1]);
-      if (wx + 32 < r.x1) { const y2 = Ph.yAt(r, wx + 32) - cy; for (let yy = y + 12; yy < gy - 8; yy += 24) { line(g, x, yy, x + 32, Math.min(gy - 1, yy + 20 + (y2 - y)), T.post[0]); } }
+      // a wooden coaster's bent: ledgers parallel to the rail every 28 px, a faint X brace in each panel
+      if (wx + 32 < r.x1) {
+        const y2 = Ph.yAt(r, wx + 32) - cy;
+        for (let k = 0; ; k++) {
+          const a = y + 12 + k * 28, b = y2 + 12 + k * 28; if (Math.min(a, b) > gy - 4) break;
+          for (let i = 2; i <= 30; i++) { const yy = Math.round(a + (b - a) * i / 32); if (yy < gy) R(g, x + i, yy, 1, 1, T.post[0]); }
+          for (let i = 3; i <= 29; i += 2) { const t = i / 32, y1 = a + (b - a) * t, ya = Math.round(y1 + 2 + 24 * t), yb = Math.round(y1 + 26 - 24 * t); if (ya < gy - 1) R(g, x + i, ya, 1, 1, T.post[0]); if (yb < gy - 1) R(g, x + i, yb, 1, 1, T.post[0]); }
+        }
+      }
     }
     for (let wx = x0; wx < x1; wx++) {
       const y = Math.round(Ph.yAt(r, wx) - cy), x = wx - cx;
@@ -1011,7 +1064,16 @@ const G = {
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text(S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
-    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : String(S.caught).padStart(3, '0'), 312, 8, '7', { a: 'r' });
+    const tf = S.tierFx && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
+    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : String(S.caught).padStart(3, '0'), 312, 8, tf >= 0 && (tf >> 2) & 1 ? 'm' : '7', { a: 'r' });
+    // a ghost-count tier reached: a plaque drops under the HUD, its stars show how far up the ladder this stage is
+    if (tf >= 0 && S.mode === 'play') {
+      const yy = 18 + Math.min(0, tf - 8) * 3 + (tf > 104 ? (tf - 104) * -3 : 0), w = 168, x = 160 - w / 2, k = GTIERS.findIndex(t => t[0] === S.tierFx.n);
+      D.rect(x, yy, w, 28, '0'); D.frame(x, yy, w, 28, (tf >> 3) & 1 ? 'm' : 'n');
+      D.text(S.tierFx.n + ' GHOSTS!', x + 8, yy + 5, 'C');
+      for (let i = 0; i < GTIERS.length; i++) D.text('★', x + w - 48 + i * 8, yy + 5, i <= k ? 'm' : '9');
+      D.text('STATION BONUS +' + S.tierFx.p, 160, yy + 16, (tf >> 2) & 1 ? 'l' : '7', { a: 'c' });
+    }
     }
     // bottom: the battery, the speed, the route ahead
     const by = 228; D.rect(0, by, SW, 12, '0'); D.rect(0, by, SW, 1, '2');
@@ -1043,7 +1105,9 @@ const G = {
     D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'm');
     D.text(S.bonusRun ? 'PARADE OVER!' : 'STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
     if (tm) D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
-    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'x'); D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
+    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : r[0] === 'GHOST BONUS' ? 'C' : 'x');
+      if (r[0] === 'GHOST BONUS') { for (let k = 0; k < GTIERS.length; k++) D.text('★', 172 + k * 8, y, k < r[3] ? 'm' : '9'); }
+      else D.text(r[0] === 'NO MISS' || r[0] === 'PERFECT!' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
   },
   drawContinue() {
     const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
