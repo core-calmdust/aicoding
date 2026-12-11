@@ -267,7 +267,7 @@
 "monmFelt512": {"g":"morris","l":"jeweller","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":39.6,"sha":"7563107f9dc8","k":1,"w":512,"hgt":512},
 "monmMac1024": {"g":"morris","l":"jeweller","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":42,"sha":"51adc26a1ec8","k":1,"w":1024,"hgt":1024},
 "monmMarble1024": {"g":"morris","l":"jeweller","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":35.1,"sha":"01b420ddf1d9","k":1,"w":1024,"hgt":1024},
-"mrField": {"g":"molereversi","l":"","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":35.2,"sha":"715be21c1975","k":1,"w":1024,"hgt":1024},
+"mrField": {"g":"molereversi","l":"","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":34.9,"sha":"1ade9993ba9a","k":2,"w":1024,"hgt":1024},
 "mrWood": {"g":"molereversi","l":"","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":41.5,"sha":"ab44fcf11d46","k":1,"w":1024,"hgt":1024},
 "pgMarble": {"g":"peg","l":"stone","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":41.1,"sha":"a8c89e6c4842","k":1,"w":512,"hgt":512},
 "pgWalnut": {"g":"peg","l":"walnut","lin":false,"rm":false,"mode":"etc1s","h":true,"psnr":39,"sha":"057658f064a3","k":1,"w":512,"hgt":512},

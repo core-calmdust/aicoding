@@ -7,6 +7,7 @@
      Table3D.MODELS.molereversi.hammer(c) → a squeaky toy hammer (c: 'red' the player's, 'blue' the computer's); pivot at the grip
      Table3D.MODELS.molereversi.UP / DOWN → the mole's height when up / hidden (relative to the field)
    The field is a felt plate with 64 real holes; each hole is a short dark tube, so a mole rises out of the cabinet (no clipping).
+   Every hole has a lawn lid hinged at its far edge (userData.lid): shut, the board shows only faint seams; it opens for a mole.
    ===================================================================== */
 (function () {
   'use strict';
@@ -25,14 +26,11 @@
       const c = W / 8;
       // a soft lighter patch in each square (mown-lawn stripes, alternate rows)
       for (let r = 0; r < 8; r++) { g.fillStyle = r % 2 ? 'rgba(255,255,220,.05)' : 'rgba(0,40,0,.05)'; g.fillRect(0, r * c, W, c); }
-      // soil rings round the holes (the tube itself is geometry: inside the ring the plate is cut)
+      // (2026-12-12 ユーザー「穴の感じが集合体恐怖症の人的には気持ち悪い」): no soil rings, no crumbs — every hole has a lid of
+      // the same lawn (the lids are geometry: board().userData.lids); only a faint seam round each lid shows on the closed board
       for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) {
         const x = (k + .5) * c, y = (r + .5) * c, R = HR / CELL * c;
-        const gr = g.createRadialGradient(x, y + 2, R * .9, x, y + 2, R * 1.42);
-        gr.addColorStop(0, 'rgba(70,42,20,.95)'); gr.addColorStop(.45, 'rgba(104,68,34,.85)'); gr.addColorStop(.8, 'rgba(90,70,30,.25)'); gr.addColorStop(1, 'rgba(60,90,30,0)');
-        g.fillStyle = gr; g.beginPath(); g.arc(x, y + 2, R * 1.42, 0, 7); g.fill();
-        // crumbs of soil
-        for (let i = 0; i < 26; i++) { const a = Math.random() * 7, d = R * (1.02 + Math.random() * .38); g.fillStyle = `rgba(${60 + Math.random() * 50 | 0},${38 + Math.random() * 30 | 0},${18 + Math.random() * 16 | 0},${.5 + Math.random() * .4})`; g.beginPath(); g.arc(x + Math.cos(a) * d, y + 2 + Math.sin(a) * d, 1.2 + Math.random() * 2.6, 0, 7); g.fill(); }
+        g.strokeStyle = 'rgba(20,60,20,.22)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, R * 1.01, 0, 7); g.stroke();
       }
       // the grid
       g.strokeStyle = 'rgba(14,50,18,.95)'; g.lineWidth = 7;
@@ -98,6 +96,22 @@
     };
     const tubes = new TT.Mesh(join(tg, FY - .1 - TUBE / 2 + .001, true), tm); tubes.receiveShadow = true; tubes.userData.keep = true; g.add(tubes);
     const bots = new TT.Mesh(join(botG, FY - .1 - TUBE + .01, false), bm); bots.userData.keep = true; g.add(bots);
+    // the lids (2026-12-12 集合体恐怖症への配慮): a disc of the same lawn over every hole, hinged at its far edge; it flips up and
+    // back while a mole is out (userData.lid(sq, k): k 0 shut … 1 open; the game eases k), so the closed board shows no holes
+    const lidG = new TT.CylinderGeometry(HR + .015, HR + .015, .05, 28, 1); lidG.translate(0, -.025, 0);
+    { const UV = lidG.attributes.uv, P = lidG.attributes.position; for (let i = 0; i < UV.count; i++) UV.setXY(i, .5 + P.getX(i) / S, .5 + P.getZ(i) / S); }
+    const lidM = own.lid || (own.lid = X.M({ map: X.felt('mrFelt', '#3f9a46'), color: 0xffffff, roughness: 1, sheen: new TT.Color(0x1d4a22) }));
+    const lids = new TT.InstancedMesh(lidG, lidM, 64); lids.userData.keep = true; lids.frustumCulled = false; lids.castShadow = true; lids.receiveShadow = true;
+    const lidK = new Float32Array(64), Mx = new TT.Matrix4(), Mr = new TT.Matrix4();
+    const lid = (sq, k) => {
+      k = Math.max(0, Math.min(1, k)); lidK[sq] = k;
+      const [x, z] = cell(sq), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      Mx.makeTranslation(x, FY + .001 + e * .02, z - HR); Mr.makeRotationX(-e * 1.75); Mx.multiply(Mr); Mr.makeTranslation(0, 0, HR); Mx.multiply(Mr);
+      lids.setMatrixAt(sq, Mx); lids.instanceMatrix.needsUpdate = true;
+    };
+    for (let sq = 0; sq < 64; sq++) lid(sq, 0);
+    g.add(lids);
+    g.userData.lid = lid; g.userData.lidK = lidK;
     // a brass name plate on the front with a mole and a hammer (no words: every language)
     const plq = X.canvasTex('mrPlaque', 512, 128, (c, W, Hh) => {
       const gr = c.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#f3d58a'); gr.addColorStop(.5, '#c9973e'); gr.addColorStop(1, '#8e6420'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh);
@@ -115,7 +129,7 @@
     // the showcase: the opening discs and three moles out (one of each helmet)
     const RM = X.rvMats(), pos = { 27: 0, 28: 1, 35: 1, 36: 0, 19: 1, 26: 1, 37: 0, 44: 1, 20: 0, 29: 1 };
     for (const k in pos) { const [x, z] = cell(+k), d = X.rvDisc(RM); if (!pos[k]) d.rotation.x = Math.PI; d.position.set(x, FY + X.rvDisc.H / 2, z); g.add(d); const c = X.contact(X.rvDisc.R); c.position.set(x, FY + .002, z); g.add(c); }
-    [[18, 1], [43, 2], [21, 3], [42, 1]].forEach(([sq, k], i) => { const m = mole(); m.userData.helmet(k); const [x, z] = cell(sq); m.position.set(x, FY + UP - (i === 3 ? .25 : 0), z); g.add(m); });
+    [[18, 1], [43, 2], [21, 3], [42, 1]].forEach(([sq, k], i) => { lid(sq, 1); const m = mole(); m.userData.helmet(k); const [x, z] = cell(sq); m.position.set(x, FY + UP - (i === 3 ? .25 : 0), z); g.add(m); });
     return g;
   }
 

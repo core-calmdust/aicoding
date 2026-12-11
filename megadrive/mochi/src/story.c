@@ -34,6 +34,9 @@ static void to_first_stage(void) {
   S.sp = 0; S.stage = 0;
 #ifdef STAGETEST
   S.stage = STAGETEST % 10;
+#if STAGETEST % 10 == 9
+  S.stage = 0; start_bonus(); return;   /* test builds: STAGETEST=r9 goes straight to the bonus stage */
+#endif
 #endif
   snd_stop(); load_stage(1);
 }

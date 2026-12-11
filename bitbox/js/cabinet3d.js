@@ -59,6 +59,7 @@ const THEMES = {
   roller: { body: '#f2357f', trim: '#36e2ff', ink: '#2a0a24', ball: '#36e2ff' },   // hot pink, neon cyan
   fizz: { body: '#19a9d6', trim: '#ff4b3a', ink: '#082a3c', ball: '#ff4b3a' },     // soda blue, can red
   tatan: { body: '#1e6b45', trim: '#ffcf3a', ink: '#0b2016', ball: '#ffcf3a' },    // bamboo green, moon gold
+  zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },
@@ -112,6 +113,28 @@ function canvasTex(w, h, draw, opt = {}) {
   a.draw(); if (!opt.once) arts.push(a);
   return t;
 }
+// The BITBOX logo (logo.svg) on every cabinet: one sharp texture drawn large once, shared by small planes laid on the
+// bezel and the speaker panel (こあ 2026-12-12「BITBOXのロゴが他と比べてボケて見える」: painted into those sheets it was
+// only 18–62 px tall)
+let logoMat = null;
+function logoDecal(on, h, y, a) {
+  if (!logoMat) logoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.62, visible: false, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), logoMat);
+  m.userData.logoH = h; m.position.set(0, y, 0.004); m.scale.set(h * 386 / 74, h, 1); on.add(m);
+  if (a < 1) { m.material = logoMat.clone(); m.material.opacity = a; m.userData.ownMat = true; }
+  (logoDecal.all || (logoDecal.all = [])).push(m);
+}
+function logoReady() {
+  if (!LOGO.naturalWidth) return;
+  const ar = LOGO.naturalWidth / LOGO.naturalHeight, H = 256, W = Math.round(H * ar);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(LOGO, 0, 0, W, H);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  for (const m of logoDecal.all || []) { m.material.map = t; m.material.visible = true; m.material.needsUpdate = true; m.scale.x = m.userData.logoH * ar; }
+  logoMat.map = t; logoMat.visible = true; logoMat.needsUpdate = true; logoTexReady = t;
+}
+let logoTexReady = null, carpetTex = null;
+// one tile of the carpet along the row, in world units (the floor is 130 wide, the pattern repeats 7 × 130 / 44 times)
+const CARPET_TILE = 44 / 7;
 function stillTex(c) { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; return t; }
 // the slim build has no Lambert: standard materials, rough unless said otherwise
 const mat = (p) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.72, metalness: 0 }, p));
@@ -266,9 +289,10 @@ function build(main, lod = 0) {
     g.strokeStyle = '#2e2a44'; g.lineWidth = 3; rr(g, sx - 16, sy - 16, sw * k + 32, sh * k + 32, 14); g.stroke();
     g.strokeStyle = TM.trim; g.globalAlpha = 0.6; g.lineWidth = 2; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = '#000'; rr(g, sx - 12, sy - 12, sw * k + 24, sh * k + 24, 12); g.fill();
-    if (LOGO.complete && LOGO.naturalWidth) { const lh = k * 0.11, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.globalAlpha = 0.85; g.drawImage(LOGO, w / 2 - lw / 2, sy + sh * k + k * 0.05, lw, lh); g.globalAlpha = 1; }
   }, { lod: LOD_SMALL });
   const bezel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat({ map: bezelTex, roughness: 0.4 }));
+  // the BITBOX logo under the tube: its own sharp decal, not painted into the bezel sheet (it came out soft there)
+  logoDecal(bezel, 0.11, -(sh / 2 + 0.05 + 0.055), 0.85);
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
   const sill = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.06, C.cpBack + 0.1), lam); sill.position.set(0, bot - 0.03, (C.cpBack + 0.1) / 2 - 0.05); cab.add(sill);
@@ -304,11 +328,11 @@ function build(main, lod = 0) {
       g.fillStyle = '#2a2738'; for (let y = 28; y < h - 26; y += 9) for (let x = cx - 138 + ((y / 9) % 2) * 4.5; x < cx + 138; x += 9) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
     }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (LOGO.complete && LOGO.naturalWidth) { const lh = 62, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.drawImage(LOGO, w / 2 - lw / 2, h / 2 - 44, lw, lh); }
     g.fillStyle = '#8a84a8'; g.font = '600 15px system-ui,sans-serif'; g.fillText('A R C A D E   S Y S T E M', w / 2, h / 2 + 34);
   }, { lod: LOD_SMALL });
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
+  logoDecal(sp, 62 / 128 * spLen, (13 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
   const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
@@ -425,6 +449,7 @@ function build(main, lod = 0) {
     }
   }, { repeat: 7, once: true });
   carpet.repeat.set(7 * 130 / 44, 7);   // the row runs far to either side
+  carpetTex = carpet;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(130, 44), mat({ map: carpet, roughness: 0.95, envMapIntensity: 0.1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, FL, -1); scene.add(floor);
   // lights: a cool key from the front left, warm marquee spill, the screen's glow
   scene.add(new THREE.HemisphereLight(0x8a80c8, 0x140c22, 0.9));
@@ -451,7 +476,7 @@ const Cab = {
     cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
-    LOGO.onload = () => this.redraw(); LOGO.src = (o.logo || 'logo.svg') + '?v=1';
+    LOGO.onload = () => { logoReady(); this.redraw(); }; LOGO.src = (o.logo || 'logo.svg') + '?v=2';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again
@@ -594,7 +619,9 @@ const Cab = {
     slide = { t0: performance.now(), dir, done };
   },
   // after the row was laid out around the cabinet walked to: the camera is back at 0 in front of it — the same view
-  settle() { if (!this.ok) return; slide = null; lodHold = performance.now() + 300; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
+  // the row is laid out again round the cabinet walked to and the camera put back at 0: the carpet is moved the same
+  // step, so the floor under the camera stays where it was (it seemed to be redrawn on every step, こあ 2026-12-12)
+  settle() { if (!this.ok) return; if (slide && carpetTex) carpetTex.offset.x = ((carpetTex.offset.x + slide.dir * SP / CARPET_TILE) % 1 + 1) % 1; slide = null; lodHold = performance.now() + 300; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
   // the page opens: the hall comes up out of the dark once the first frames (shaders, textures) are drawn
   arrive() { fadeIn = 3; cv.style.transition = 'none'; cv.style.opacity = '0'; },
   // a quick dip to the dark and back (switching to a game that is not next to this one)

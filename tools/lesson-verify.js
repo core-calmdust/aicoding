@@ -1949,6 +1949,8 @@ function checkers(opt) {
   require('./lesson-verify-ckbasic.js').verify({ E, W: ckW, X, L, pool, ckDist, only }).forEach(o => out.push(o));
   // (2026-11-24 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-ckstray.js)
   if (!only) require('./lesson-verify-ckstray.js').verify({ ck: ckW || (ckW = require(path.join(ROOT, 'board/checkers/tools/wasm.js')).loadSync()) }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  // (2026-12-12 担当A, 追85・追65) the gain puzzles: the net after a recapture, and the words of the clean rule (tools/lesson-verify-ck85.js)
+  if (!only) require('./lesson-verify-ck85.js').verify({ ck: ckW }).out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期 追14) the checkers warm-ups of CK_DONE (lessons.json step.ramp, the 2D words in ja and チェッカニ's 3D lines in
@@ -2541,6 +2543,8 @@ function tafl(opt) {
     }); });
   // (2026-12-12 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-tfstray.js)
   if (!(opt && opt.lessons)) require('./lesson-verify-tfstray.js').verify().out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
+  // (2026-12-12 担当A, 追14・追45) the basics' diagrams, b_hostile's warm-up and the tips (tools/lesson-verify-tftips.js)
+  if (!(opt && opt.lessons)) require('./lesson-verify-tftips.js').verify().forEach(o => out.push({ step: o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期) xiangqi: the basics in which a piece of the lesson's kind takes a piece that cannot be taken back (b_rook・b_horse・
@@ -2594,6 +2598,8 @@ function xiangqi(opt) {
       // (the trap: a capture taken back — by the lesson's piece; for the pawn, which loses little, any capture taken back at a loss)
       const trapK = wrongCaps.filter(m => takeBack(p, m) && (K === 7 ? VAL[T(p.at(mFrom(m)))] > VAL[T(p.at(mTo(m)))] : T(p.at(mFrom(m))) === K));
       if (all.length < 3) a(`③ ${all.length} legal moves`);
+      // 追34 the ask names the piece: among that kind's legal moves, the answer and 3 or more wrong ones
+      { const km = all.filter(m => T(p.at(mFrom(m))) === K).length; if (km < 4) a(`追34 the named piece has ${km} legal moves (needs the answer and 3 wrong)`); }
       if (!wrongCaps.length) a('③ the answer is the only capture on the board');
       if (j >= 2 && !trapK.length) a(`③ problem ${j + 1}: no capture that is taken back (the lesson's trap)`);
       // ④ the theme: a piece worth a horse's half or more, not the king; no free capture of as much by another piece
@@ -3894,6 +3900,7 @@ function hex(opt) {
         if (/\{|undefined|NaN/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ ${nm}: the praise 「${g}」` });
         if (v < 20 && /満点|変わらない|同じくらい/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ 追71 ${nm} worth ${v} praised as the best 「${g}」` });
         if (v < 20 && !/いちばん|緑の印|スワップ/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ 追71 ${nm} worth ${v}: the praise does not name the better move 「${g}」` }); } })); }
+  out.push(...require('./lesson-verify-hxtips.js').verify(opt));   // 追45 the tips against every problem (2026-12-12 担当A)
   return out;
 }
 // (2026-11-24 担当D) janggi on the 3D table: the puzzles (all themes) — tools/lesson-verify-janggi.js
@@ -4262,6 +4269,8 @@ function xiangqiOpen(opt) {
         } } }
     });
   }
+  // 追24 (2026-12-12 担当A): the right-answer headline okLine() keeps no mate line in any language (tools/lesson-verify-ok24.js)
+  out.push(...require('./lesson-verify-ok24.js').verify());
   return out;
 }
 // (2026-11-24 担当C, 追42) the 3D 詰め puzzles that play on after a move off the solution: the words after it must say what happened on
@@ -4474,7 +4483,8 @@ function morrisSix(opt) {
 function morrisSixDb(opt) { return require('./lesson-verify-mmsix.js').verify(opt); }
 function morrisBasic(opt) { return require('./lesson-verify-mmbasic.js').verify(opt); }
 // (2026-11-26 第2期 担当A) chess b_check・b_escape・b_mate — tools/lesson-verify-chbasic.js
-function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt); }
+function chessBasic(opt) { return require('./lesson-verify-chbasic.js').verify(opt).concat(require('./lesson-verify-chrest.js').verify());   // (+ the warm-ups, diagrams, frames and words: 追14・追75・追45・追37・追32, 2026-12-12 担当A)
+}
 const GAMES = { pz88, dupkey89, chessDrill, chessBasic, morrisBasic, morris72, morrisTwelve, morrisSix, morrisSixDb, near53, goOpen, open67, plural58, backgammon, gomokuOpen, bgOpen, chessOpen, xiangqiOpen, reversiOpen, ur, senet, patolli, foxgeese, konane, ugolki, fanorona, agon, latrunculi, latrunculiLs, stray, hex, connect4, mancala, gomoku, dots, amazons, reversi, checkers, tafl, xiangqi, shogi, shogiOpen, taflOpen, checkersOpen, openLines, janggi, hexOpen };
 module.exports = GAMES; Object.defineProperty(GAMES, '_gm', { value: { gmForbid, gmTrap } }); GAMES.mancalaWords = mancalaWords; Object.assign(GAMES, { chessOpenCtx, chessOpenProblem, chessOpenSet, chessOpenD }); Object.defineProperty(GAMES, '_hex', { value: { deep1: hxDeep1, ctx: hxCtx, near: hxNear, problem: hxProblem, d: hxD, pts: hxPts, kind: (sp, m) => { const X = hxX(); return X.HXA.kind(X.HXA.facts(sp, m)); } } }); Object.defineProperty(GAMES, '_mc', { value: { topic: mcTopic } }); Object.defineProperty(GAMES, '_ck', { value: { ckExact, ckPool, ckDist } });   // (_ck: for board/checkers/tools/eg_lessons.js)   // (not a game of the CLI: the words pass alone, for tests)
 Object.defineProperty(GAMES, '_xqStray', { value: xqStray42 });   // (the xiangqi 追42 check alone, with a broken pzwhy for tests)

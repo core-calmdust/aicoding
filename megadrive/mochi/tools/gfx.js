@@ -131,6 +131,9 @@ for (const ci of [15, 14]) for (const ch of FONT_CHARS) {
   for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) { let i = 0; if (g && y < 7 && x < 7 && g[y * 7 + x] === '#') i = ci; else if (g && y > 0 && x > 0 && y - 1 < 7 && x - 1 < 7 && g[(y - 1) * 7 + x - 1] === '#') i = 1; v = (v << 4) | i; } w.push(v >>> 0); }
   fontTiles.push(...w);
 }
+/* each colour set takes 64 tiles (VT_FONT + col * 64 in spr.c): pad the set out, or the second set starts early and the
+   yellow text shows the glyphs two places on (こあ「餅を連続で取ってる時にZAみたいな変な表示」: X10 drawn as Z32) */
+for (const set of [1, 0]) fontTiles.splice((set + 1) * FONT_CHARS.length * 8, 0, ...new Array((64 - FONT_CHARS.length) * 8).fill(0));
 
 /* ---------------- levels: the baked backdrop on plane B, the moving tiles on plane A ---------------- */
 const LV = A.STAGES.map((d, i) => ({ def: d, n: i + 1, id: 'S' + (i + 1) }))

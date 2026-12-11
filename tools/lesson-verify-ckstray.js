@@ -51,7 +51,7 @@ function verify(opt) {
     for (const m of blk.matchAll(/mid: '([^']*)'/g)) if (/\{n\} (moves|jugadas|coups|lances|Züge|Zügen|ходов|चालें)/.test(m[1])) add('pages', '3D', `追58 CKX.mid puts a plural noun after {n} (1 at the end): ${m[1]}`);
     if (c0 < 0) add('pages', '3D', 'atlas/puzzles.js has no CKX'); }
   const lazy = fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
-  if (!/"checkers": \[[^\]]*"\.\.\/checkers\/pzwhy\.js\?v=\d+"/.test(lazy)) add('pages', '3D', 'atlas/lazy.js does not load ../board/checkers/pzwhy.js for checkers');
+  if (!/"checkers": \[[^\]]*"\.\.\/(?:board\/)?checkers\/pzwhy\.js\?v=\d+"/.test(lazy)) add('pages', '3D', 'atlas/lazy.js does not load ../board/checkers/pzwhy.js for checkers');
   const app = fs.readFileSync(path.join(ROOT, 'board/checkers/app.js'), 'utf8'), b0 = app.indexOf('async function puzzleMove('), b1 = app.indexOf('\nfunction playMove2', b0), ab = app.slice(b0, b1);
   if (/t\('pz\.stray'\)/.test(ab)) add('pages', '2D', '追42 puzzleMove still says pz.stray after a wrong move');
   if (!/CheckersPzWhy/.test(ab)) add('pages', '2D', '追42 puzzleMove does not use CheckersPzWhy');

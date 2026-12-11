@@ -90,7 +90,9 @@ PALS = {
     # a black night (こあ: the blue was too strong), the torii, dark-red seigaiha waves, grey stone lanterns and flagstones
     'shrine':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x27], [0x0F, 0x00, 0x16, 0x06], [0x0F, 0x00, 0x30, 0x16]],
     # a dim wooden hall: red-brown walls (the backdrop) under a black kumiko lattice, black beams, warm lanterns
-    'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x17, 0x27], [0x07, 0x27, 0x30, 0x16]],
+    # (its HUD palette's colour 1 is black: no scenery uses it, and it is the banner panel's opaque black — the backdrop
+    # is the wall's brown here)
+    'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x17, 0x27], [0x07, 0x0F, 0x30, 0x16]],
     # a blood-red dusk: an indigo sky (the backdrop), the keep in black, a dim deep-red sun and maroon smoke
     # (the arcade toned its sun down: こあ「4面がちょっとギラギラしてて見づらい」), grey ishigaki in the HUD's
     'castle':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x08, 0x18, 0x28], [0x0F, 0x08, 0x18, 0x16], [0x0F, 0x00, 0x30, 0x16]],
@@ -371,6 +373,7 @@ def plain_blocks(cv, L, y0, y1):
             if (cv.p[y:y + 16, x:x + 16] == cv.bg).all() and not cv.keep[y:y + 16, x:x + 16].any() and grid_clear(L, bx * 2, sr, 2, 2): out.append((x, y))
     return out
 
+LANTERNS = []
 def accent_lanterns(cv, L, n):
     # paper lanterns in the HUD's palette ($27 body, $38 glow, $30 shine), each alone in its block: in plain sky,
     # or in front of a far stalk that the lantern's body hides
@@ -390,6 +393,7 @@ def accent_lanterns(cv, L, n):
         if any(abs(x - q) < 40 and abs(y - r) < 60 for q, r in got): continue
         got.append((x, y))
         if len(got) == n: break
+    LANTERNS[:] = got
     for (x, y) in got:
         cv.rect(x, y, 16, 16, cv.bg)
         cv.rect(x + 7, y, 1, 3, 0x27)
@@ -729,6 +733,101 @@ def paint_moon(cv, L, P):
                 else: k = cv.bg
                 if k != cv.bg: cv.px(x, y + j, k)
 
+# ---------------- the background's life (こあ 2026-12-12「星がキラキラしたりと背景にも動きをつけられますか」) ----------------
+# Twinkling stars, flickering lantern light, burning windows: cells whose tiles change with the dango bob's 8 steps of
+# bank R2 (every 11 frames). They take R2 slots from 191 down, so they cost no CHR bank and no CPU: bg_anim already
+# switches R2. An object is 8 lists of pixel changes (one per step) over the finished picture.
+SHARED_ANIM = {}
+EXACT = (0x2A, 0x1A)    # firefly colours: only where the block's palette has them (no nearest colour)
+def _phase(i): return (i * 5) % 8
+def anim_twinkle(cv, n, ymax, arm, seed, min_d=28):
+    """n stars that sparkle in turn: a cross of four arms for one step, bright, then out and dim"""
+    cand = []
+    for y in range(26, ymax):
+        if y % 8 in (0, 7): continue
+        for x in range(1, W - 1):
+            if x % 8 in (0, 7) or cv.p[y, x] == cv.bg or cv.p[y, x] not in (0x30, 0x00, 0x27): continue
+            cy0, cx0 = y // 8 * 8, x // 8 * 8
+            if (cv.p[y - 1:y + 2, x - 1:x + 2] != cv.bg).sum() != 1 or cv.keep[cy0:cy0 + 8, cx0:cx0 + 8].any(): continue
+            cand.append((x, y))
+    R = random.Random(seed); R.shuffle(cand)
+    got = []
+    for (x, y) in cand:
+        if any(abs(x - q) < min_d and abs(y - r) < min_d for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    objs = []
+    for i, (x, y) in enumerate(got):
+        p = _phase(i); steps = []
+        for s in range(8):
+            k = (s + p) % 8
+            if k == 0: steps.append([(x, y, 0x30), (x - 1, y, arm), (x + 1, y, arm), (x, y - 1, arm), (x, y + 1, arm)])
+            elif k == 1: steps.append([(x, y, 0x30)])
+            elif k == 4: steps.append([(x, y, cv.bg)])
+            elif k == 5: steps.append([(x, y, arm)])
+            else: steps.append([])
+        objs.append(steps)
+    return objs
+def anim_fireflies(cv, n, y0, y1, seed, core=0x2A, glow=0x1A):
+    """fireflies in the dark between the stalks: each lights up, drifts a few pixels, and fades, in turn;
+    a firefly stays inside one empty cell (a tile of the bob banks)"""
+    cand = []
+    for sr in range(y0 // 8, y1 // 8):
+        for c in range(1, 31):
+            y, x = sr * 8, c * 8
+            if (cv.p[y:y + 8, x:x + 8] != cv.bg).any() or cv.keep[y:y + 8, x:x + 8].any(): continue
+            cand.append((x, y))
+    R = random.Random(seed); R.shuffle(cand)
+    got = []
+    for (x, y) in cand:
+        if any(abs(x - q) < 40 and abs(y - r) < 24 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    objs = []
+    for i, (x, y) in enumerate(got):
+        d = 1 if R.random() < 0.5 else -1; sx = x + (2 if d > 0 else 5); sy = y + 5
+        p = _phase(i); steps = []
+        path = [(sx, sy), (sx + d, sy - 1), (sx + d, sy - 2), (sx + 2 * d, sy - 3)]
+        for s in range(8):
+            k = (s + p) % 8
+            if k == 0: steps.append([(path[0][0], path[0][1], glow)])
+            elif k in (1, 2):
+                px_, py_ = path[k]
+                steps.append([(px_, py_, core)] + [(px_ + a, py_ + b, glow) for (a, b) in ((1, 0), (-1, 0), (0, 1), (0, -1))])
+            elif k == 3: steps.append([(path[3][0], path[3][1], glow)])
+            else: steps.append([])
+        objs.append(steps)
+    return objs
+def anim_flicker(pix, seed, dim):
+    """a light: pix = (x, y, colour when dimmed); dims two steps of eight, a different part each time"""
+    R = random.Random(seed); steps = []
+    for s in range(8):
+        if s in (2, 3, 6): steps.append([(x, y, d) for (x, y, d) in pix if R.random() < dim])
+        else: steps.append([])
+    return [steps]
+def anim_objects(cv, th, P):
+    objs = []
+    if th == 'bamboo':
+        objs += anim_twinkle(cv, 5, 170, 0x27, 3)
+        objs += anim_fireflies(cv, 16, 32, 200, 9)
+        for i, (x, y) in enumerate(LANTERNS):     # the shine in each paper lantern narrows and drops
+            pix = [(x + 6, yy, 0x27) for yy in range(y + 5, y + 12)] + [(x + 7, y + 5, 0x27), (x + 7, y + 6, 0x27)]
+            objs += anim_flicker(pix, 10 + i, 0.6)
+    elif th == 'shrine':
+        objs += anim_twinkle(cv, 8, 140, 0x00, 5)
+        for i, x in enumerate((20, 226)):          # the stone lanterns' fire
+            objs += anim_flicker([(xx, yy, 0x06) for xx in range(x + 3, x + 7) for yy in range(178, 183) if cv.p[yy, xx] == 0x16], 20 + i, 0.5)
+    elif th == 'workshop':
+        for i, (x, y) in enumerate(((10, 34), (232, 38))):   # the paper lanterns' glow
+            objs += anim_flicker([(xx, yy, 0x17) for xx in range(x + 1, x + 8) for yy in range(y + 3, y + 16) if cv.p[yy, xx] == 0x38 and (xx in (x + 1, x + 7) or yy in (y + 3, y + 4, y + 14))], 30 + i, 0.7)
+    elif th == 'castle':
+        wins = [(126, 40), (112, 76), (126, 76), (140, 76), (98, 112), (114, 112), (138, 112), (154, 112)]
+        for i, (wx, wy) in enumerate(wins):        # every window burning, unsteadily
+            objs += anim_flicker([(xx, yy, 0x08) for xx in (wx + 1, wx + 2) for yy in range(wy + 1, wy + 5) if cv.p[yy, xx] == 0x16], 40 + i, 0.5)
+    elif th == 'moon':
+        objs += anim_twinkle(cv, 10, 88, 0x00, 7)
+    return objs
+
 def paint_night(cv, L, P):
     # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
     R = random.Random(71)
@@ -870,6 +969,7 @@ def build_stage(si):
         extras = stage_extras(cv, L, th, P)
     else:
         extras = {'tiles': []}
+    aobjs = anim_objects(cv, th, P) if not is_bonus else []
     # conveyor / glass cells: forced to the floor palette, their tiles live in R3
     dyn = {}
     if not is_bonus:
@@ -928,6 +1028,31 @@ def build_stage(si):
             under = [tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten()) for sr in (r - 2, r - 1)]
             special.append((i, under))
     sp_id = {i: 136 + k * 2 for k, (i, _) in enumerate(special)}
+    # the background's life (anim_objects): the cells it touches get R2 slots of their own, from 191 down
+    anim, anim_tid = {}, {}
+    def pix_idx(x, y, col):
+        pi = attr[(x // 16, nt_row(y // 8) // 2)]
+        if col in P[pi]: return P[pi].index(col)
+        cc = rgb(col); ds = [dist(cc, q) for q in pal_rgb[pi]]; return ds.index(min(ds))
+    ok = []
+    for o in aobjs:
+        good = True
+        for st_ in o:
+            for (x, y, col) in st_:
+                cl = (x // 8, y // 8)
+                # (a colour the block's palette lacks takes its nearest, as the painting does; never the backdrop)
+                if (col != cv.bg and pix_idx(x, y, col) == 0) or cl in dset or cl in dyn or y < 24: good = False
+                if col in EXACT and col not in P[attr[(x // 16, nt_row(y // 8) // 2)]]: good = False
+        if good: ok.append(o)
+    acells = sorted({(x // 8, y // 8) for o in ok for st_ in o for (x, y, _) in st_})
+    afree = [t for t in range(191, 135, -1) if not (136 <= t < 136 + 2 * len(special))]
+    anim_tid = {cl: afree[i] for i, cl in enumerate(acells)}
+    for step in range(8):
+        img2 = cv.p.copy()
+        for o in ok:
+            for (x, y, col) in o[step]: img2[y, x] = col
+        for (c, sr) in acells:
+            anim.setdefault(anim_tid[(c, sr)], []).append(tuple(pix_idx(x, y, img2[y, x]) for y in range(sr * 8, sr * 8 + 8) for x in range(c * 8, c * 8 + 8)))
     under_of = {}
     cells = {}
     for sr in range(30):
@@ -938,6 +1063,7 @@ def build_stage(si):
                 if i in sp_id: cells[key] = ('fixed', sp_id[i] + (1 if k == 'b' else 0)); continue
                 cells[key] = ('fixed', TID_DANGO + g * 2 + (1 if k == 'b' else 0)); continue
             if key in dyn: cells[key] = ('fixed', dyn[key]); continue
+            if key in anim_tid: cells[key] = ('fixed', anim_tid[key]); continue
             if is_bonus and (sr >= 23 or key in BONUS_HUD): cells[key] = ('fixed', bonus_cell(c, sr)); continue
             t = tuple(int(v) for v in idx[sr * 8:sr * 8 + 8, c * 8:c * 8 + 8].flatten())
             cells[key] = ('st', tid_of(t))
@@ -968,7 +1094,7 @@ def build_stage(si):
         extras.setdefault('ids', {})['under%d_t' % i] = tid_of(under[0]); extras['ids']['under%d_b' % i] = tid_of(under[1])
     n_static = len(order)
     # reduce to the static budget by merging the most alike tiles
-    static_ids = [t for t in STATIC_IDS if not (136 <= t < 136 + 2 * len(special))]
+    static_ids = [t for t in STATIC_IDS if not (136 <= t < 136 + 2 * len(special)) and t not in anim]
     budget = len(static_ids)
     remap = list(range(n_static))
     if n_static > budget:
@@ -1019,7 +1145,10 @@ def build_stage(si):
     spec = [(sp_id[i], [list(u) for u in under]) for (i, under) in special]
     rows = [nt_row(sr) for sr in range(30)]
     CUR_RM = None
-    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras)
+    if th == 'moon': SHARED_ANIM.update(anim)
+    if is_bonus: anim = dict(SHARED_ANIM)    # (its R2 banks are the moon's: the same tiles keep them one set of 8)
+    print('  %s: %d background cells move (%d objects)' % (L['name'], len(acells), len(ok)), file=sys.stderr)
+    return dict(miss=miss, rows=rows, alts=alt_out, eaten=eaten, special=spec, name=L['name'], theme=th, P=P, nt=nt, at=at, chr=chr_static, n_static=n_static, ids=ids, dango=dango, attr=attr, cv=cv, extras=extras, anim=anim)
 
 def cell_tiles(cv, x, y, w, h):
     return [(x + i * 8, y + j * 8) for j in range(h) for i in range(w)]
@@ -1174,42 +1303,51 @@ def bonus_r3():
     return bytes(r3)
 
 # ---------------- the banner panel (READY!, STAGE CLEAR! ... over the play field) ----------------
-# A banner is a solid red panel (palette 3, colour 3) with white letters (colour 2): every pixel of it is opaque, so the
-# sprites that text_front puts behind the background vanish under it (こあ 2026-12-12「真ん中のボックスが上に書かれて
-# いないので文字が読みづらくなる」). A line of text spans two rows, the letters 4 px down, so that it sits in the middle
-# of its 16 px: each character is an upper half (glyph rows 0-3 at tile rows 4-7) and a lower half (rows 4-6 at 0-2).
-# The play field's R3 holds only these halves, the panel's plain tile and the conveyor / glass tiles; the HUD keeps
-# the font in its own R3 (the last entry of bgN_banks), switched back at each NMI.
+# A banner is a black panel with red letters and white digits (the HUD's colours) between two red rules, as the arcade's
+# black box with its frame (こあ 2026-12-12「黒い札の赤白文字の方がいい」). The black is the backdrop (colour 0) where the
+# backdrop is black; on the workshop (a brown backdrop) it is the HUD palette's colour 1, black there. Sprites that cross
+# the panel are covered by black mask sprites (draw.s pn_mask), so nothing shows through it.
+# A line of text spans two rows, the letters 4 px down, so that it sits in the middle of its 16 px: each character is an
+# upper half (glyph rows 0-3 at tile rows 4-7) and a lower half (rows 4-6 at 0-2). The play field's R3 holds only these
+# halves, the panel's tiles and the conveyor / glass tiles; the HUD keeps the font in its own R3 (the last entry of
+# bgN_banks), switched back at each NMI.
 PANEL_CHARS = 'READY!HURPSGMOVTCLBN0123456789I?>'
-TID_PANEL = TID_BOX                                                 # 250: the plain panel
-def _panel():
-    up, lo, slots = {}, {}, [t for t in range(192, 256) if t not in (TID_CONVL, TID_CONVR, TID_BLINK, TID_PANEL)]
-    tiles = {}
-    def tile(rows, y0):
-        t = [[3] * 8 for _ in range(8)]
-        for j, r in enumerate(rows):
-            for q in range(7):
-                if r[q] == '#': t[y0 + j][q] = 2
-        key = tuple(map(tuple, t))
-        if key not in tiles: tiles[key] = slots[len(tiles)]
-        return tiles[key]
-    for ch in dict.fromkeys(PANEL_CHARS):
+TID_PANEL = TID_BOX                                                 # 250: plain black
+def _panel_slots():
+    up, lo, order, slots = {}, {}, [], [t for t in range(192, 256) if t not in (TID_CONVL, TID_CONVR, TID_BLINK, TID_PANEL)]
+    keys = {}
+    def key(ch, half):
         f = FONT[ch]; g = [f[r * 7:r * 7 + 7] for r in range(7)]
-        up[ch] = tile(g[0:4], 4); lo[ch] = tile(g[4:7], 0)
-    return up, lo, tiles
-PANEL_UP, PANEL_LO, PANEL_TILES = _panel()
-def panel_bank():
+        rows = g[0:4] if half == 0 else g[4:7]
+        k = (tuple(rows), half, ch.isdigit())
+        if k not in keys: keys[k] = slots[len(keys)]; order.append(k)
+        return keys[k]
+    for ch in dict.fromkeys(PANEL_CHARS):
+        up[ch] = key(ch, 0); lo[ch] = key(ch, 1)
+    n = len(keys)
+    return up, lo, keys, slots[n], n + 1
+PANEL_UP, PANEL_LO, PANEL_KEYS, TID_RULE, _PN = _panel_slots()
+assert _PN <= 60, _PN
+def panel_bank(bg):
+    # bg: the panel's black (0 the backdrop, 1 the workshop's)
     r3 = bytearray(1024)
     def put(tid, t): r3[(tid - 192) * 16:(tid - 191) * 16] = tile_bytes(t)
-    for t, tid in PANEL_TILES.items(): put(tid, [list(r) for r in t])
-    put(TID_PANEL, [[3] * 8 for _ in range(8)])
+    for k, tid in PANEL_KEYS.items():
+        rows, half, dig = k; t = [[bg] * 8 for _ in range(8)]; y0 = 4 if half == 0 else 0
+        for j, r in enumerate(rows):
+            for q in range(7):
+                if r[q] == '#': t[y0 + j][q] = 2 if dig else 3
+        put(tid, t)
+    put(TID_PANEL, [[bg] * 8 for _ in range(8)])
+    put(TID_RULE, [[3 if y == 3 else bg] * 8 for y in range(8)])         # the rules (the row above / below a line): 8 px off
     return bytes(r3)
 def panel_tables():
     # pn_up / pn_lo: font TID - 192 (what TX writes) → the panel's upper / lower half; a space or anything else → plain
     inv = {t: ch for ch, t in TID_FONT.items()}
     U = [PANEL_UP.get(inv.get(192 + i), TID_PANEL) for i in range(64)]
     L = [PANEL_LO.get(inv.get(192 + i), TID_PANEL) for i in range(64)]
-    return ['.segment "FIXED"', 'TID_PANEL = %d' % TID_PANEL, 'pn_up: .byte ' + ','.join(map(str, U)), 'pn_lo: .byte ' + ','.join(map(str, L))]
+    return ['.segment "FIXED"', 'TID_PANEL = %d' % TID_PANEL, 'TID_RULE = %d' % TID_RULE,
+            'pn_up: .byte ' + ','.join(map(str, U)), 'pn_lo: .byte ' + ','.join(map(str, L))]
 
 # ---------------- R2 / R3 banks ----------------
 def tile_bytes(t):
@@ -1241,6 +1379,8 @@ def build_banks(st):
                 t = [dd[y][x] if dd[y][x] else uu[y * 8 + x] for y in range(8) for x in range(8)]
                 tid = tid0 + k - 128
                 b[tid * 16:(tid + 1) * 16] = tile_bytes(t)
+        for tid, tl in st.get('anim', {}).items():
+            b[(tid - 128) * 16:(tid - 127) * 16] = tile_bytes(list(tl[step]))
         for g in range(4):
             top, bot = dango_cells(dango_bob(step, g))
             for k, tt in enumerate((top, bot)):
@@ -1286,7 +1426,7 @@ def build_banks(st):
     hud = bytes(r3)
     # the play field below the HUD gets its own R3 (core.s: the IRQ at row 3): the banner panel's letters in place of
     # the HUD's font (panel_bank), so that a banner is opaque and no character shows through it
-    r3 = bytearray(panel_bank())
+    r3 = bytearray(panel_bank(1 if P[0][0] != 0x0F else 0))
     out = []
     # a stage without conveyors / glass floors keeps one phase of them, so its 8 R3 entries share banks (the CHR room
     # pays for each stage's own name letters above)
