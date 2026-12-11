@@ -1694,7 +1694,7 @@
     },
     hitofude() {   // ひとふでライン (2026-12-10, the game's neon look, as its icon in icons3d.js): the night board of a stage being played —
       // a dark glass panel with a faint dot grid in a dark glossy frame lined with a thin cyan tube, the theme's colour chip in its corner,
-      // and the cat figure (hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
+      // and the cat figure (puzzle/hitofude/tools/shapes.js 'cat', the home screen's sample) traced in one stroke: the lines drawn so far one lit
       // neon tube in the line's colour (pink: the ミント theme near the end), the rest dim glass tubes, the points rings on little glass
       // posts (lit where the line has passed), the pen's glowing bead and ring on the curve it is drawing
       const TT = T(), g = new TT.Group(), W = 8.4, F = W + .5, Y = .78, k = 7.2 / 100, LC = 0xff4aa6;

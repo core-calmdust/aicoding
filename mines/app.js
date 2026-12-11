@@ -1,7 +1,7 @@
 /* キノコスイーパー — the page: home (continue, today's three boards, the 20 chapters), a chapter's stage map, time attack, the
    lessons (手筋), the play screen, the clear card, settings, rankings. Saves in localStorage 'aicoding-mines' (+ '-daily').
    The board itself is board.js, the engine (generator, solver, hints) engine.js, the rules tour and the lessons rules.js.
-   The shell (home, tabs, rewards, gacha, rankings, history) follows ひとふでライン (hitofude/app.js), the same family of puzzles. */
+   The shell (home, tabs, rewards, gacha, rankings, history) follows ひとふでライン (puzzle/hitofude/app.js), the same family of puzzles. */
 (function () {
 'use strict';
 const HE = window.MinesEngine, HB = window.MineBoard, SND = window.MineSound, I = window.MINES_I18N;

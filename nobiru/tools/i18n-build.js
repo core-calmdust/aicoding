@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* にょろろんアナゴン — builds nobiru/i18n.js: ひとふでライン's shared page words (hitofude/i18n.js) without its game words, and this game's
+/* にょろろんアナゴン — builds nobiru/i18n.js: ひとふでライン's shared page words (puzzle/hitofude/i18n.js) without its game words, and this game's
    own words (tools/i18n-src.js) over them. node nobiru/tools/i18n-build.js */
 'use strict';
 const fs = require('fs'), path = require('path');
 global.window = {};
-require(path.join(__dirname, '../../hitofude/i18n.js'));
+require(path.join(__dirname, '../../puzzle/hitofude/i18n.js'));
 const H = window.HITO_I18N, SRC = require('./i18n-src.js');
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const DROP = /^(shape|pal|v|th|lv|rule)\.|^(g\.miss|g\.hintStart|s\.theme|s\.hq|h\.lines)$/;

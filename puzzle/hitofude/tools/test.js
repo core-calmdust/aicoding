@@ -171,7 +171,7 @@ const grazeFree = P => { let md = Infinity; for (let i = 0; i < P.N; i++) for (l
 }
 // 今日の問題の変わり種 (2026-12-11): every figure of daily-var.json is drawable with its rule, every rule of the plan has its pool, and
 // the next year's rule days all find a figure
-{ const DV = require('../../shared/dailyvar.js'), V = require('../daily-var.json'); let n = 0;
+{ const DV = require('../../../shared/dailyvar.js'), V = require('../daily-var.json'); let n = 0;
   ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach(J => { const P = H.parse(J); ok(J.v === r && P.vr === r && !!H.solve(P, { budget: 400000 }) && J.tm > 0, 'daily-var ' + k + ' ' + r + ' #' + n); n++; })));
   let days = 0; ['m', 'h'].forEach(k => DV.days('hitofude', '2026-12-12', '2027-12-31', k, H.DVAR_PLAN).forEach(x => { days++; ok(V[k][x.r] && V[k][x.r].length, 'daily-var pool ' + k + ' ' + x.r); }));
   console.log(`daily variants: ${n} figures, ${days} rule days`); }

@@ -10,7 +10,7 @@ const { chromium } = require(path.join(require('child_process').execSync('npm ro
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('aicoding-lang', 'ja'); localStorage.setItem('aicoding-hitofude', JSON.stringify({ gift: 1, migSeen: 1, auto: false, seenRule: { o: 1, d: 1, c: 1 } })); });
-  await p.goto('http://127.0.0.1:8801/hitofude/?mock=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
+  await p.goto('http://127.0.0.1:8801/puzzle/hitofude/?mock=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
   await p.evaluate(() => { const B = HitoApp.B, c = B.create; B.create = (cv, o) => { const x = c(cv, o); window.__rb = x; return x; }; HitoRules.open(); });
   const cdp = await ctx.newCDPSession(p);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });

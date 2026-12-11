@@ -143,7 +143,7 @@ function migNote() {
   return true;
 }
 
-/* ---------------- its own skins (hitofude/skins.js, HitoSkins; 2026-12-02 ユーザー「現状のスキンは非対応にして（他のゲームはそのまま）
+/* ---------------- its own skins (puzzle/hitofude/skins.js, HitoSkins; 2026-12-02 ユーザー「現状のスキンは非対応にして（他のゲームはそのまま）
    こちら専用のスキンを用意しましょう（同じくガチャ形式で、初期スキンを数種類用意）」「数は同程度用意」): the shared skins are not used here.
    4 starters everyone has + 100 from the gacha (R 40 / SR 36 / SSR 16 / UR 8), kept in this game's save (DB().hsk, worn: DB().hskin).
    A skin colours the page (app.js skinVars, through C.onSkin) and puts its neon scene behind home, the stage map and the board. ---------------- */

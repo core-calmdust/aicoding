@@ -1,8 +1,8 @@
-/* builds mines/i18n.js: the shared words of the sister game (hitofude/i18n.js: rewards, gacha, rankings, sync, settings …) for the
+/* builds mines/i18n.js: the shared words of the sister game (puzzle/hitofude/i18n.js: rewards, gacha, rankings, sync, settings …) for the
    keys listed in SHARED, then this game's own words (tools/i18n-src.js, 14 languages each) over them. node mines/tools/build-i18n.js */
 const fs = require('fs'), path = require('path');
 const L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
-global.window = {}; require('../../hitofude/i18n.js'); const H = window.HITO_I18N;
+global.window = {}; require('../../puzzle/hitofude/i18n.js'); const H = window.HITO_I18N;
 const SHARED = ['series', 'home', 'back', 'ok', 'close', 'h.rules', 'h.levels', 'h.first', 'h.start', 'h.cont', 'h.slock', 'd.title', 'd.streak', 'd.e', 'd.m', 'd.h', 'd.short',
   'rk.title', 'rk.stars', 'rk.prep', 'rk.loading', 'rk.none', 'rk.err', 'rk.name', 'rk.join', 'rk.me', 'rk.th', 'g.pause', 'g.paused', 'g.resume', 'g.reset', 'g.hint', 'g.noHint',
   'c.time', 'c.best', 'c.newBest', 'c.hintGain', 'c.n1', 'c.again', 'c.list', 'c.next', 's.title', 's.sound', 's.vib', 's.auto', 's.name', 's.nameph', 's.lang',

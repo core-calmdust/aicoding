@@ -8,7 +8,7 @@
 <script src="../shared/chars/i18n.js?v=1"></script>
 <script src="../shared/chars/chars.js?v=2"></script>
 ```
-（`?v=` は main の最新に合わせる。`hitofude/app.js` より前に置く）
+（`?v=` は main の最新に合わせる。`puzzle/hitofude/app.js` より前に置く）
 
 ## 持ち物とコイン（まいにち数独の保存には書かない）
 ```js

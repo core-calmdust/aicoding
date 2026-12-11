@@ -15,7 +15,7 @@ const inView = (r, vw, vh) => r && r.width > 0 && r.left >= -1 && r.top >= -1 &&
     await p.addInitScript(([L, th]) => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.clear(); localStorage.setItem('aicoding-lang', L);
       localStorage.setItem('aicoding-hitofude', JSON.stringify({ theme: th, name: 'Test', gift: 1, migSeen: 1, login: { last: new Date(Date.now() - 0).toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } }));
       localStorage.setItem('mainichi-sudoku-v1', JSON.stringify({ pts: 200000, prof: { name: 'Test' } })); }, [L, th]);
-    await p.goto('http://localhost:' + (process.env.PORT || 8766) + '/hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+    await p.goto('http://localhost:' + (process.env.PORT || 8766) + '/puzzle/hitofude/', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
     await p.evaluate(() => { const m = document.getElementById('mw'); if (m && !m.hidden) document.querySelector('#mw .btn.go') && document.querySelector('#mw .btn.go').click(); });
     const st = await p.evaluate(() => ({ shared: !!window.SharedSkins, worn: HitoApp.M.skinNow() && HitoApp.M.skinNow().id, first: HitoSkins.starters[0] }));
     if (st.shared || st.worn !== st.first) bad.push(`${nm} ${L} ${th}: start ${JSON.stringify(st)}`);

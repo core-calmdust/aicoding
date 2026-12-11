@@ -9,7 +9,7 @@ let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chr
 const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/overlap-check';
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const SIZES = (process.env.MW ? process.env.MW.split(',').map(Number) : [1920, 1366, 390, 360]).map(w => [w, w >= 1000 ? (w === 1920 ? 1080 : 768) : (w === 390 ? 844 : 740)]);
-const GAMES = Object.entries({ sudoku: 'sudoku/?debug', speed: 'speed-sudoku/?debug', mathcross: 'mathcross/', hitofude: 'hitofude/' }).filter(([g]) => !process.env.MG || process.env.MG.split(',').includes(g));
+const GAMES = Object.entries({ sudoku: 'sudoku/?debug', speed: 'speed-sudoku/?debug', mathcross: 'mathcross/', hitofude: 'puzzle/hitofude/' }).filter(([g]) => !process.env.MG || process.env.MG.split(',').includes(g));
 fs.mkdirSync(OUT, { recursive: true });
 const bad = []; let screens = 0;
 (async () => {

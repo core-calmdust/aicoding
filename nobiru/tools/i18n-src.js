@@ -1,5 +1,5 @@
 /* にょろろんアナゴン（旧にょろろんアナゴン） — the game's own words (14 languages). node nobiru/tools/i18n-build.js merges them over ひとふでライン's shared
-   page words (hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
+   page words (puzzle/hitofude/i18n.js: menus, rankings, rewards, sync …) and writes nobiru/i18n.js. Order of every row:
    ja en zh zh-TW ko es fr pt de ru tr id hi ar */
 module.exports = {
   // (2026-12-09) the achievements' side pane: the coins waiting to be claimed

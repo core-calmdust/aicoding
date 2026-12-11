@@ -1,6 +1,6 @@
 /* プリズマティカ — the pictures of its own skins: neon line drawings of the city at night.
    (2026-12-09 ユーザー「ガチャで手に入るスキン…全部目がチカチカするので作り直して欲しい」「背景の感じはひとふでラインのバリエーション違い、
-   くらいの感じが良いです」: the same idiom as ひとふでライン's skins (hitofude/skins.js) — a calm dark page in the skin's hue and a scene
+   くらいの感じが良いです」: the same idiom as ひとふでライン's skins (puzzle/hitofude/skins.js) — a calm dark page in the skin's hue and a scene
    drawn in thin neon lines, each a soft wide glow under a bright core, kept to the bottom and the corners so the middle (the board,
    the cards) stays quiet. No filled buildings, no rows of lit windows, no lettering, no blur, no bright flecks: a few lines and dots.
    On the grid horizon, the game's own touch: a thin laser turned by a small mirror.)

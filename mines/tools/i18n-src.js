@@ -1,6 +1,6 @@
 /* はちみつスイーパー（旧キノコスイーパー） — the words of the page in 14 languages: [ja, en, zh, zh-TW, ko, es, fr, pt, de, ru, tr, id, hi, ar].
    node mines/tools/build-i18n.js merges these with the shared words of the sister games (rewards, gacha, rankings, sync…, taken from
-   hitofude/i18n.js) into mines/i18n.js. Change words here, then build. */
+   puzzle/hitofude/i18n.js) into mines/i18n.js. Change words here, then build. */
 module.exports = {
   title: ["はちみつスイーパー", "Honeycomb Sweeper", "蜂蜜扫雷", "蜂蜜踩地雷", "벌집 지뢰찾기", "Buscaabejas", "Démineur des ruches", "Caça-Abelhas", "Wabensucher", "Медовый сапёр", "Bal Peteği", "Penyapu Madu", "शहद स्वीपर", "كاسحة العسل"],
   lvw: ['章', 'Chapter', '章', '章', '장', 'Capítulo', 'Chapitre', 'Capítulo', 'Kapitel', 'Глава', 'Bölüm', 'Bab', 'अध्याय', 'الفصل'],

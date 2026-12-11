@@ -1,6 +1,6 @@
 /* にょろろんアナゴン — the page: home (continue, today's puzzles, the 12 chapters), a chapter's stages, the play screen, the clear card,
    settings, rankings. Saves in localStorage 'aicoding-nobiru' (+ '-daily'). The board itself is board.js, the rules tour rules.js.
-   The frame of the page is ひとふでライン's (hitofude/app.js), so the two games keep the same home, tabs, rewards and rankings. */
+   The frame of the page is ひとふでライン's (puzzle/hitofude/app.js), so the two games keep the same home, tabs, rewards and rankings. */
 (function () {
 'use strict';
 const HE = window.NobiEngine, HB = window.NobiBoard, SND = window.NobiSound, I = window.NOBI_I18N;
