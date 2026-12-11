@@ -382,6 +382,8 @@ const G = {
       else if (Ph.canTake(L, P, S.item.x, S.item.y, 12, 16)) { this.addScore(ITEM_PTS[S.item.kind], S.item.x, S.item.y - 20, 'm'); Chip.sfx('item'); this.sparkle(S.item.x, S.item.y - 8, 10); S.item = null; }
     }
     this.stepFruit();
+    // the bonus stage: every dango before the time runs out (no Moon Mochi)
+    if (S.bon) { S.bon.t--; if (left === 0) return this.endBonus('perfect'); if (S.bon.t <= 0) return this.endBonus('time'); }
     // the Moon Mochi comes down on its thread once every dango is taken
     if (L.goal && left === 0 && !S.moon && (!S.tut || this.def().goal === 'moon')) { S.moon = { x: L.goal.x, y: L.goal.y - 16, t: 0 }; Chip.sfx('door'); S.pops.push({ x: 160, y: 96, t: 90, n: 'THE MOON MOCHI!', c: 'm' }); }
     if (S.moon) {
@@ -409,6 +411,7 @@ const G = {
     for (const f of S.fr) {
       f.t++;
       if (f.st === 'hang') {
+        if (Math.abs(P.x - f.x) < 9 && P.y - K.BODY - 2 < f.y + 6 && P.y > f.y - 6 && f.kind === 2) { f.st = 'gone'; f.t = 0; Chip.sfx('pluck'); this.leafs(f.x, f.y - 4, 3); if (this.bossKnot) this.bossKnot(S.fr.indexOf(f)); continue; }   // a knot (final boss): its kine comes down
         if (Math.abs(P.x - f.x) < 9 && P.y - K.BODY - 2 < f.y + 6 && P.y > f.y - 6) { f.st = 'fall'; f.vy = 0; f.t = 0; Chip.sfx('pluck'); this.leafs(f.x, f.y - 6, 4); }
         continue;
       }
@@ -442,6 +445,7 @@ const G = {
   stepEnemies(ox) {
     const S = this.S, L = this.L, P = S.P, spd = this.spd();
     const all = S.en.concat(S.dar);
+    if (S.gust && S.gust.t === 4 && this.bossGust) this.bossGust(S.gust);
     if (S.gust && S.gust.t >= 2 && S.gust.t <= 12) {
       const gx0 = S.gust.dir > 0 ? S.gust.x + 2 : S.gust.x - 46, gx1 = gx0 + 44, gy0 = S.gust.y - 20, gy1 = S.gust.y + 2;
       for (const e of all) {
@@ -853,6 +857,7 @@ const G = {
   drawFruit(f) {
     const S = this.S, nm = FRUITS[f.kind % FRUITS.length];
     if (f.st === 'gone') return;
+    if (f.kind === 2) { D.spr('knot', f.x - 4, f.y - 4, { a: f.st === 'grow' ? f.t / 40 : 1 }); if (f.st === 'hang' && (S.frame >> 4) % 3 === 0) D.spr('glow', f.x - 8, f.y - 8, { a: 0.3 }); return; }
     if (f.st === 'grow') { const k = f.t / 40; D.spr(nm, f.x - 8, f.y - 8, { a: k }); return; }
     const sway = f.st === 'hang' ? Math.round(Math.sin((S.frame + f.x) / 20)) : 0;
     if (f.st === 'hang') { D.rect(f.x + sway, f.y - 12, 1, 5, 'i'); }

@@ -60,7 +60,8 @@ const STAGES = [
     ],
   },
   { // 3 — KUROBANE (boss): the tengu bailiff circles the cedar grove; drop the persimmons on him while he rests
-    name: 'CEDAR GROVE', theme: 'cedar', music: 'boss1', boss: 'kuro', bossName: 'KUROBANE', regrow: 420,
+    name: 'CEDAR GROVE', theme: 'cedar', music: 'boss1', boss: 'kuro', bossName: 'KUROBANE', regrow: 420, bonus: 10000,
+    perches: [[56, 128], [160, 128], [264, 128]],
     start: [20, 25],
     build: [
       B(0, 25, 39, 27),
@@ -110,7 +111,7 @@ const STAGES = [
     ],
   },
   { // 6 — THE MOCHI KING (boss): untie the knots at the vine tops and the great kine come down on him
-    name: 'THE GREAT MORTAR', theme: 'mortar', music: 'boss2', boss: 'king', bossName: 'MOCHI KING', regrow: 300,
+    name: 'THE GREAT MORTAR', theme: 'mortar', music: 'boss2', boss: 'king', bossName: 'MOCHI KING', regrow: 300, bonus: 15000,
     start: [20, 25], kine: [112, 208],
     build: [
       B(0, 25, 39, 27),
