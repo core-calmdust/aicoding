@@ -1,7 +1,7 @@
 /* PETTATATAN! (ぺったんたたん！, id 'tatan') — level grid and Tsukimi's movement. Pure logic (no drawing), shared with
    tools/bitbox-tatan-reach.js so the reachability check runs the exact same physics as the game.
    Playfield 320×224 = 40×28 tiles of 8px. y grows downward; a floor in row r has its top at y = 8r; Tsukimi's y is her
-   feet, her hands are HAND px above them. The sides are walls (no wrap, unlike the first game).
+   feet, her hands are HAND px above them. Left and right wrap, as in the first game.
    The athletics (claude/bitbox-tatan-spec.md §3):
    - vines: climb; two vines side by side (←/→ reaches for the next one) climb fast and slide slowly, one vine climbs
      slowly and slides fast. A with ←/→ leaps off sideways, A alone lets go. A vine hanging from a floor is climbed
@@ -30,7 +30,9 @@ const K = {
   LEAP_VX: 1.6, LEAP_VY: 2.7, DROP_VY: 0.4,
   BAR_V: 1.0, BAR_JUMP: 3.5, BAR_VX: 1.3,
   ROPE_CLIMB: 0.8, ROPE_KICK: 1.4, ROPE_MIN: 14,
-  REGRAB: 18,           // frames before the thing she just left can catch her again
+  REGRAB: 18,
+  CATCH_VY: 1.0,        // a vine is caught only once the jump has slowed to this (near its top) or is falling
+  MOUNT: 14,            // frames to haul herself over the top of a vine onto the floor it hangs from           // frames before the thing she just left can catch her again
 };
 
 function makeLevel(def) {
@@ -65,7 +67,10 @@ function makeLevel(def) {
   setTime(L, 0);
   return L;
 }
-const tile = (L, c, r) => (c < 0 || c >= W ? T.SOLID : r < 0 ? T.E : r >= H ? T.E : L.g[r * W + c]);
+// the playfield wraps left/right like the first game's (walk off one side, come in on the other): columns modulo W
+const tile = (L, c, r) => (r < 0 ? T.E : r >= H ? T.E : L.g[r * W + (((c % W) + W) % W)]);
+const wrapX = x => ((x % 320) + 320) % 320;
+const wdx = (a, b) => { let d = a - b; d -= Math.round(d / 320) * 320; return d; };   // shortest signed distance a−b across the wrap
 const isSolid = v => v === T.SOLID;
 const isTop = (v, L) => v === T.SOLID || v === T.PLAT || (v === T.BLINK && L.blinkOn);
 
@@ -105,7 +110,7 @@ function support(L, x, y) {
 // a vine whose rope her hands can reach at hand height hy (x within r of it)
 function vineAt(L, x, hy, r, skip) {
   let best = -1, bd = 1e9;
-  L.vines.forEach((v, i) => { if (i === skip) return; const d = Math.abs(v.x - x); if (d <= r && hy >= v.top + 1 && hy <= v.bot && d < bd) { bd = d; best = i; } });
+  L.vines.forEach((v, i) => { if (i === skip) return; const d = Math.abs(wdx(v.x, x)); if (d <= r && hy >= v.top + 1 && hy <= v.bot && d < bd) { bd = d; best = i; } });
   return best;
 }
 // the vine next to vine i on side dir (−1/1), close enough to hold both, at hand height hy
@@ -119,7 +124,7 @@ const vineRange = (L, P) => {   // the hands' range on the vine(s) she holds
   return { top: Math.max(a.top, b.top) + 2, bot: Math.min(a.bot, b.bot) };
 };
 function canTake(L, P, x, y, rx, h) {
-  return Math.abs(P.x - x) < rx && P.y - K.BODY < y && P.y > y - h;
+  return Math.abs(wdx(P.x, x)) < rx && P.y - K.BODY < y && P.y > y - h;
 }
 function newPlayer(L) { return { x: L.start.x, y: L.start.y, vx: 0, vy: 0, st: 'ground', face: 1, coy: 0, buf: 0, dropY: -1, vine: -1, vine2: -1, bar: -1, sw: -1, sd: 0, cool: 0, coolK: '', airT: 0, pl: false, pr: false, hop: false, spr: false }; }
 
@@ -146,7 +151,9 @@ function tryCatch(L, P, y0) {
       P.st = 'bar'; P.bar = i; P.y = b.y + K.HAND; P.vx = 0; P.vy = 0; return 'grab';
     }
   }
-  const vi = vineAt(L, P.x, hy, 4, -1);
+  // a vine is caught from the top of the jump on (not while still shooting up past it): a jump onto a vine takes her
+  // to about the same grip every time (こあ2 2026-12-11)
+  const vi = P.vy > -K.CATCH_VY ? vineAt(L, P.x, hy, 4, -1) : -1;
   if (vi >= 0 && !cooling(P, 'v' + vi)) {
     P.st = 'vine'; P.vine = vi; P.vine2 = -1; P.x = L.vines[vi].x; P.vx = 0; P.vy = 0;
     const R = vineRange(L, P); P.y = Math.max(R.top, Math.min(R.bot, hy)) + K.HAND;
@@ -194,7 +201,7 @@ function step(P, inp, L) {
     if (hy < R.top) {
       // at the top: climb over onto the floor the vine hangs from
       const top = Math.min(a.top, b.top);
-      if (dy < 0 && support(L, P.x, top) && hy <= R.top - 0) { P.y = top; P.st = 'ground'; leave(P, 'v' + P.vine); P.vine = -1; P.vine2 = -1; ev.push('step'); return ev; }
+      if (dy < 0 && support(L, P.x, top) && hy <= R.top - 0) { P.st = 'mount'; P.mt = 0; P.my0 = P.y; P.mtop = top; leave(P, 'v' + P.vine); P.vine = -1; P.vine2 = -1; ev.push('mount'); return ev; }
       ny = R.top + K.HAND;
     }
     if (hy > R.bot) {   // past the end of the vine: she drops off it
@@ -204,6 +211,14 @@ function step(P, inp, L) {
     P.y = ny;
     // a single vine that ends under her (shorter than its partner) — handled by vineRange; a partner that ends: let go of it
     if (P.vine2 >= 0) { const u = L.vines[P.vine2]; if (P.y - K.HAND < u.top + 2 || P.y - K.HAND > u.bot) P.vine2 = -1; }
+    return ev;
+  }
+
+  /* ---- hauling herself over the top of a vine onto its floor ---- */
+  if (P.st === 'mount') {
+    P.mt++; const k = Math.min(1, P.mt / K.MOUNT), e = k * k * (3 - 2 * k);
+    P.y = P.my0 + (P.mtop - P.my0) * e; P.vx = 0; P.vy = 0;
+    if (P.mt >= K.MOUNT) { P.y = P.mtop; P.st = 'ground'; ev.push('step'); }
     return ev;
   }
 
@@ -280,7 +295,7 @@ function step(P, inp, L) {
   const hitsSolid = x => { for (let yy = top; yy <= bot; yy += 4) { if (isSolid(tile(L, Math.floor(x / 8), Math.floor(yy / 8)))) return true; } return isSolid(tile(L, Math.floor(x / 8), Math.floor(bot / 8))); };
   if (P.vx + carry > 0 && hitsSolid(nx + K.HALFW)) { nx = Math.floor((nx + K.HALFW) / 8) * 8 - K.HALFW - 0.01; P.vx = 0; }
   else if (P.vx + carry < 0 && hitsSolid(nx - K.HALFW)) { nx = Math.floor((nx - K.HALFW) / 8) * 8 + 8 + K.HALFW; P.vx = 0; }
-  P.x = Math.max(K.HALFW, Math.min(320 - K.HALFW, nx));
+  P.x = wrapX(nx);
   if (P.st === 'ground') {
     P.y += carryY;
     const s = support(L, P.x, Math.round(P.y * 100) / 100);
@@ -315,5 +330,5 @@ function step(P, inp, L) {
   if (P.y > 240) ev.push('pit');
   return ev;
 }
-window.TatanPhys = { T, K, W, H, canTake, makeLevel, setTime, tile, isTop, isSolid, support, vineAt, partner, ropePt, swingAt, newPlayer, step };
+window.TatanPhys = { T, K, W, H, wrapX, wdx, canTake, makeLevel, setTime, tile, isTop, isSolid, support, vineAt, partner, ropePt, swingAt, newPlayer, step };
 })();
