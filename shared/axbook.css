@@ -445,7 +445,7 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
 .axb.axrk .rkmav{flex:none;width:52px;height:52px;border-radius:16px;overflow:hidden;display:block;box-shadow:0 0 0 2px var(--card),0 4px 10px -6px rgba(0,0,0,.4)}
 .axb.axrk .rkmav>*{display:block;width:100%;height:100%}.axb.axrk .rkmav>svg:first-child{position:absolute}
 .axb.axrk .rkmav{position:relative}
-.axb.axrk .rkmn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.axb.axrk .rkmn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:start}
 .axb.axrk .rkmn small{font-size:12px;font-weight:800;color:var(--mute)}
 .axb.axrk .rkmn b{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .axb.axrk .rkmr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:48%}
@@ -486,6 +486,9 @@ body[data-theme=night] .axb.axrk ol.rkl>li.me .rkn{color:color-mix(in srgb,var(-
 .axb.axrk .rknav .rksub{color:var(--text);font-weight:800}
 .axb.axrk .rksel{margin-top:4px;max-width:100%;height:32px;box-sizing:border-box;padding:0 10px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--pc) 40%,var(--axln));background:var(--card);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
 .axb.axrk .rknote{text-align:center;font-size:12.5px;font-weight:700;color:var(--mute);margin:-2px 8px 8px}
+.axb.axrk .rkpod+.rknote{margin-top:18px}
+/* a thin scrollbar in the pane's own colours (the browser's default is a white bar on dark skins) */
+.axb.axrk *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mute) 45%,transparent) transparent}
 @media (max-width:899.98px){
   :is(.modal,.axbox).axb.axrk .axw{gap:12px}
   :is(.modal,.axbox).axb.axrk .axtabs{grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));container-type:inline-size}
