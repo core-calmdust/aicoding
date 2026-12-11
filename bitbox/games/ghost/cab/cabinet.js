@@ -53,8 +53,12 @@ const base = (document.currentScript && document.currentScript.src || '').replac
 const INK = '#1e1030';
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function pic(g, k, cx, cy, h, o = {}) {   // draw an illustration by its height, centred at (cx, cy)
-  const i = CAB.img[k]; if (!i) return 0; const w = h * i.width / i.height;
-  g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha;
+  const i = CAB.img[k]; if (!i) return 0;
+  // Stella's cart picture is taller than the box its callers place (art.js rideBox): h is the cart-and-track box
+  const rb = (k === 'ride' || k === 'cheer') && window.GHOST_ART.rideBox, u = rb ? h / rb.u : 0;
+  if (rb) h = u * i.height / 4;
+  const w = h * i.width / i.height;
+  g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (rb) g.translate(0, rb.dy * u); if (o.rot) g.rotate(-o.rot); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha;
   if (o.shadow) { g.shadowColor = o.shadow; g.shadowBlur = h * 0.08; g.shadowOffsetY = h * 0.03; }
   if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = h * 0.25; }
   g.drawImage(i, -w / 2, -h / 2, w, h); g.restore(); return w;
@@ -215,7 +219,7 @@ function cardHow(g, w, h, dry) {
   // the picture: the moon over the park, Lumi's beam catching a ghost
   moonDisc(g, w - 120, 396, 64);
   skyline(g, 20, 330, w - 40, 170, 'rgba(70,40,130,.85)', 3);
-  beam(g, w / 2 + 87, 497, -0.8, 230, 0.3);
+  beam(g, w / 2 + 105, 482, -0.8, 230, 0.3);
   pic(g, 'sheetyL', w - 84, 392, 104, { rot: 0.12, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'pop', 70, 336, 52, { rot: -0.2, alpha: 0.85 });
   pic(g, 'ride', w / 2 - 20, 520, 260, { shadow: 'rgba(0,0,0,.45)' });
@@ -328,8 +332,8 @@ function marquee(g, w, h) {
   skyline(g, 0, h * 0.48, w * 0.5, h * 0.52, 'rgba(60,30,110,.9)', 1);
   g.save(); g.translate(w, 0); g.scale(-1, 1); skyline(g, 0, h * 0.5, w * 0.5, h * 0.5, 'rgba(60,30,110,.9)', 2); g.restore();
   // the cast at the ends: Lumi's beam reaching for a ghost, the Manor rolling in
-  beam(g, w * 0.165, h * 0.5, -0.2, h * 0.8, 0.22, 0.9);
-  pic(g, 'ride', w * 0.1, h * 0.58, h * 0.86, { shadow: 'rgba(0,0,0,.45)' });
+  beam(g, w * 0.112 + h * 0.415, h * 0.455, -0.2, h * 0.8, 0.22, 0.9);
+  pic(g, 'ride', w * 0.112, h * 0.58, h * 0.86, { shadow: 'rgba(0,0,0,.45)' });
   pic(g, 'sheetyL', w * 0.235, h * 0.36, h * 0.36, { rot: 0.15, glow: 'rgba(255,240,150,.9)' });
   pic(g, 'manor', w * 0.89, h * 0.54, h * 0.9, { shadow: 'rgba(0,0,0,.45)' });
   pic(g, 'bal', w * 0.77, h * 0.36, h * 0.44, { rot: -0.15 }); pic(g, 'pop', w * 0.735, h * 0.74, h * 0.24);
@@ -383,7 +387,8 @@ function side(g, w, h) {
   const ca = Math.max(-0.45, Math.atan2(P[ck - 1][1] - P[ck + 1][1], P[ck - 1][0] - P[ck + 1][0])), cs = w * 0.42;
   const cx = P[ck][0] + Math.sin(ca) * cs * 0.3, cy = P[ck][1] - Math.cos(ca) * cs * 0.3;
   pic(g, 'peek', w * 0.2, h * 0.4, w * 0.16, { alpha: 0.45 }); pic(g, 'sheetyL', w * 0.86, h * 0.2, w * 0.13, { alpha: 0.5 });
-  beam(g, cx + w * 0.1, cy - cs * 0.22, Math.atan2(h * 0.37 - cy + cs * 0.22, w * 0.2 - cx - w * 0.1), w * 0.85, 0.2, 1);
+  const bx = cx + (Math.cos(ca) * 0.482 + Math.sin(ca) * 0.145) * cs, by = cy + (Math.sin(ca) * 0.482 - Math.cos(ca) * 0.145) * cs;   // the flashlight's lens in the tipped picture
+  beam(g, bx, by, Math.atan2(h * 0.37 - by, w * 0.2 - bx), w * 0.85, 0.2, 1);
   pic(g, 'sheety', w * 0.24, h * 0.36, w * 0.2, { rot: -0.2 }); pic(g, 'bal', w * 0.08, h * 0.43, w * 0.14); pic(g, 'imp', w * 0.4, h * 0.42, w * 0.13, { rot: 0.2 });
   // Lumi's cart on the drop
   pic(g, 'ride', cx, cy, cs, { rot: ca, shadow: 'rgba(0,0,0,.6)' });
