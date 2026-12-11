@@ -1428,9 +1428,14 @@ async function openRank(tab = 'm') {
   } catch (e) { el.innerHTML = `<p class="note">${esc(t('rk.err'))}</p>`; }
 }
 function openSettings() {
-  const sw = (k, l) => `<label class="sw"><span>${esc(t(l))}</span><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''}><i></i></label>`;
-  const body = modal(`<h2 class="mh">${esc(t('set.title'))}</h2>${sw('snd', 'set.snd')}<div class="sw lrow"><span>${esc(t('set.lang'))}</span><span id="langSlot"></span></div>${sw('anim', 'set.anim')}${syncSection()}
-    <div class="mbtns"><button class="btn" id="setTut">${esc(t('help'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button></div>`);
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the puzzles' shared two-pane settings (AxBook.settings),
+  // in this game's comic look (.axcomic). The switches stay checkboxes (data-k, onchange); the language picker moves into its row
+  const sw = k => `<label class="sxsw"><input type="checkbox" data-k="${k}" ${DB.set[k] ? 'checked' : ''} aria-label="${esc(t('set.' + k))}"><i></i></label>`;
+  const body = AxBook.settings({ open: (h, cls) => modal(h, cls + ' mwide'), $, $$, esc, lang: () => lang, game: t('title') + ' ' + t('lg2'), title: t('set.title'), av: () => picHTML(), motif: 'bars', cls: 'axcomic', groups: [
+      { k: 'look', rows: [{ ic: 'fx', l: t('set.anim'), c: sw('anim') }] },
+      { k: 'sound', rows: [{ ic: 'snd', l: t('set.snd'), c: sw('snd') }] },
+      { k: 'gen', rows: [{ ic: 'lang', l: t('set.lang'), c: '<span id="langSlot"></span>' }, { sync: syncSection() }] }],
+    foot: `<button class="btn" id="setTut">${esc(t('help'))}</button><button class="btn" id="setReset">${esc(t('set.reset'))}</button>` }) || $('#modalBody');
   { const slot = $('#langSlot'), ls = $('#langSel'); if (slot && ls) { ls.value = lang; slot.append(ls.closest('.lsel') || ls); } }
   $$('[data-k]', body).forEach(c => { c.onchange = () => { DB.set[c.dataset.k] = c.checked ? 1 : 0; if (c.dataset.k === 'snd') { try { localStorage.setItem('atlas-sfx', c.checked ? '1' : '0'); } catch (e) {} if (c.checked) SND.coin(); } save(); }; });
   $('#setTut').onclick = () => tutorial();

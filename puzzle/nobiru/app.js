@@ -1349,18 +1349,59 @@ const isPhone = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 const AQIC = { auto: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2zM6 3v1H4v2H3v4h1v2h2v1h4v-1h2v-2h1V6h-1V4h-2V3zM7 5h2v3h2v2H7z"/></svg>',
   day: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/></svg>',
   night: '<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 1h4v1H8v1H7v2H6v6h1v2h1v1h2v1h3v1h-1v1H6v-1H4v-1H3v-2H2V5h1V3h1V2h2z"/></svg>' };
+const SETPX = {   // (2026-12-11) the settings' own pixel icons, on the same 24×24 grid as PXI
+  palette: ['........................', '........................', '........................', '........................', '.....#####....#####.....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '.....#####....#####.....', '........................', '........................', '.....#####....#####.....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '....#######..#######....', '.....#####....#####.....', '........................', '........................', '........................', '........................'],
+  pad: ['........................', '........................', '........................', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '...##################...', '...##################...', '...########..########...', '...########..########...', '...##################...', '...##################...', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '.........######.........', '........................', '........................', '........................'],
+  spk: ['........................', '........................', '........................', '........................', '...........#............', '..........##......##....', '.........###......###...', '........####.......##...', '.......#####...#...###..', '...#########..###...##..', '...#########...##...##..', '...#########...##...##..', '...#########...##...##..', '...#########...##...##..', '...#########..###...##..', '.......#####...#...###..', '........####.......##...', '.........###......###...', '..........##......##....', '...........#............', '........................', '........................', '........................', '........................'],
+  ff: ['........................', '........................', '........................', '........................', '........................', '...#........#.......##..', '...##.......##......##..', '...###......###.....##..', '...####.....####....##..', '...#####....#####...##..', '...######...######..##..', '...#######..#######.##..', '...#######..#######.##..', '...######...######..##..', '...#####....#####...##..', '...####.....####....##..', '...###......###.....##..', '...##.......##......##..', '...#........#.......##..', '........................', '........................', '........................', '........................', '........................'],
+  vib: ['........................', '........................', '........................', '........########........', '........########........', '........##....##........', '........##....##........', '........##....##........', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '...##...##....##...##...', '........##....##........', '........########........', '........########........', '........########........', '........########........', '........................', '........................', '........................'],
+  globe: ['........................', '........................', '.........######.........', '.......##########.......', '.....######..######.....', '....###..##..##..###....', '....##...#....#...##....', '...##...##....##...##...', '...##...##....##...##...', '..##....##....##....##..', '..##....##....##....##..', '..####################..', '..####################..', '..##....##....##....##..', '..##....##....##....##..', '...##...##....##...##...', '...##...##....##...##...', '....##...#....#...##....', '....###..##..##..###....', '.....######..######.....', '.......##########.......', '.........######.........', '........................', '........................'],
+  cloud: ['........................', '........................', '........................', '........................', '........................', '..........####..........', '........########........', '........########........', '.......##########.......', '.......####..######.....', '.....#####....######....', '....#####......######...', '...#####........#####...', '...#######....#######...', '...#######....#######...', '...#######....#######...', '....################....', '.....##############.....', '........................', '........................', '........................', '........................', '........................', '........................'],
+};
+// the kinds' names: the same words as the other puzzles' settings (shared/axbook.js W3)
+const SETW = {
+  look: ['見た目', 'Look', '外观', '外觀', '화면', 'Aspecto', 'Apparence', 'Aparência', 'Darstellung', 'Вид', 'Görünüm', 'Tampilan', 'रूप', 'المظهر'],
+  play: ['あそび', 'Play', '玩法', '玩法', '플레이', 'Juego', 'Jeu', 'Jogo', 'Spiel', 'Игра', 'Oyun', 'Permainan', 'खेल', 'اللعب'],
+  sound: ['音と振動', 'Sound & haptics', '声音与振动', '聲音與震動', '소리와 진동', 'Sonido y vibración', 'Son et vibrations', 'Som e vibração', 'Ton & Vibration', 'Звук и вибрация', 'Ses ve titreşim', 'Suara & getar', 'ध्वनि और कंपन', 'الصوت والاهتزاز'],
+  gen: ['全般', 'General', '通用', '一般', '일반', 'General', 'Général', 'Geral', 'Allgemein', 'Общие', 'Genel', 'Umum', 'सामान्य', 'عام'],
+};
+const SETL = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
+const setW = k => { let i = SETL.indexOf(LANG); if (i < 0) i = SETL.indexOf(String(LANG).split('-')[0]); return SETW[k][i < 0 ? 1 : i]; };
+let setSeen = 'look';
 function openSettings() {
+  // (2026-12-11 ユーザー「設定パネルのデザイン性が貧弱（他のパズルゲームも）」) the other puzzles' two-pane settings, in dots: PC — the eel and
+  // 設定 over the kinds (見た目・あそび・音と振動・全般) on the side, each kind's box of rows (a pixel tile, the name, the switch) on the right;
+  // phones — the same stacked, the kinds a row of tiles. A kind on the side takes the right pane to its box; the box in view lights its kind
   const sw = (k, on) => `<button class="sw${on ? ' on' : ''}" data-k="${k}" role="switch" aria-checked="${on}"><i></i></button>`;
-  openModal(`<h3>${esc(t('s.title'))}</h3>
-    ${M && M.hasSkins ? `<div class="srow"><span>${esc(M.hsT('title'))}</span><button type="button" class="btn ghost sm" id="sSkin">${esc(M.hsT('pick'))}</button></div>` : ''}
-    ${isPhone() ? '' : `<div class="srow"><span>${esc(t('s.sound'))}</span>${sw('snd', DB.snd)}</div>`}
-    <div class="srow"><span>${esc(t('s.vib'))}</span>${sw('vib', DB.vib)}</div>
-    <div class="srow"><span>${esc(t('s.auto'))}</span>${sw('auto', DB.auto)}</div>
-    ${window.NobiAqua ? `<div class="srow aqrow"><span>${esc(t('s.aq'))}</span><span class="segs aqseg" role="radiogroup">${NobiAqua.MODES.map(m => `<button type="button" role="radio" data-m="${m}" class="${NobiAqua.mode() === m ? 'on' : ''}" aria-checked="${NobiAqua.mode() === m}">${AQIC[m]}<span>${esc(t('s.aq.' + m))}</span></button>`).join('')}</span></div>` : ''}
-    <div class="srow"><span>${esc(t('s.name'))}</span><input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}"></div>
-    <button type="button" class="srow lrow" id="sLang" aria-haspopup="dialog"><span>${esc(t('s.lang'))}</span><span class="lval"><b lang="${LANG}">${LNAME[LANG]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
-    ${syncBox()}
-    <div class="mact"><button class="btn go" id="sClose">${esc(t('close'))}</button></div>`, 'set');
+  const PI = Object.fromEntries(Object.entries(SETPX).map(([k, v]) => [k, pxSvg(v)]));
+  const row = (ic, l, c, o = {}) => `<${o.btn ? 'button type="button"' : 'div'} class="srow nsr${o.cls ? ' ' + o.cls : ''}"${o.id ? ` id="${o.id}"` : ''}${o.attrs || ''}><i class="ptile" aria-hidden="true">${ic}</i><span class="nsl">${esc(l)}</span>${c ? `<span class="nsx">${c}</span>` : ''}${o.btn ? '<svg class="nsch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' : ''}</${o.btn ? 'button' : 'div'}>`;
+  const sk = M && M.hasSkins && window.NobiSkins ? skinId() : '';
+  const G = [
+    { k: 'look', col: '#9a6ff0', ic: PI.palette, rows: [
+      M && M.hasSkins ? row(IC.dress, M.hsT('title'), `${sk ? `<img class="nsimg" src="${NobiSkins.thumb(sk)}" alt=""><span class="nsv">${esc(NobiSkins.name(sk, LANG))}</span>` : ''}`, { btn: true, id: 'sSkin' }) : '',
+      window.NobiAqua ? row(AQIC.auto, t('s.aq'), `<span class="segs aqseg" role="radiogroup">${NobiAqua.MODES.map(m => `<button type="button" role="radio" data-m="${m}" class="${NobiAqua.mode() === m ? 'on' : ''}" aria-checked="${NobiAqua.mode() === m}">${AQIC[m]}<span>${esc(t('s.aq.' + m))}</span></button>`).join('')}</span>`, { cls: 'aqrow wide' }) : ''] },
+    { k: 'play', col: '#ec7a4a', ic: PI.pad, rows: [row(PI.ff, t('s.auto'), sw('auto', DB.auto))] },
+    { k: 'sound', col: '#2d8fd0', ic: PI.spk, rows: [isPhone() ? '' : row(PI.spk, t('s.sound'), sw('snd', DB.snd)), row(PI.vib, t('s.vib'), sw('vib', DB.vib))] },
+    { k: 'gen', col: '#20a8bf', ic: IC.gear, rows: [
+      row(PI.globe, t('s.lang'), `<b class="nsv" lang="${LANG}">${LNAME[LANG]}</b>`, { btn: true, id: 'sLang', attrs: ' aria-haspopup="dialog"' }),
+      row(IC.face, t('s.name'), `<input id="sName" maxlength="12" value="${esc(DB.name)}" placeholder="${esc(t('s.nameph'))}" enterkeyhint="done">`),
+      (() => { const h = syncBox(); return h ? `<div class="srow nsr nssy"><i class="ptile" aria-hidden="true">${PI.cloud}</i><div class="nssb">${h}</div></div>` : ''; })()] }]
+    .map(g => Object.assign(g, { rows: g.rows.filter(Boolean) })).filter(g => g.rows.length);
+  const lab = g => g.rows.map(r => (r.match(/<span class="nsl">([^<]*)</) || [])[1] || '').filter(Boolean).join(' · ');
+  const av = window.NobiSkins ? `<img class="axav" src="${NobiSkins.thumb(skinId())}" alt="">` : '';
+  openModal(`<div class="axw"><aside class="axside"><div class="axhd">${av}<div class="axht"><small>${esc(t('title'))}</small><h3>${esc(t('s.title'))}</h3></div></div>
+      <div class="axtabs" id="nsTabs" role="tablist">${G.map(g => `<button type="button" role="tab" data-k="${g.k}" class="axtab" style="--pc:${g.col};--bxt:${tintBox(g.col, .84)}"><i class="ptile">${g.ic}</i><span class="axtl"><b>${esc(setW(g.k))}</b><small class="nsum">${lab(g)}</small></span></button>`).join('')}</div></aside>
+    <section class="axmain"><div class="axbody nsb" id="nsBody">${G.map(g => `<section class="nsg" id="nsg-${g.k}" data-k="${g.k}" style="--pc:${g.col};--bxt:${tintBox(g.col, .84)}">${phd(g.ic, setW(g.k), { col: g.col })}<div class="nsc">${g.rows.join('')}</div></section>`).join('')}</div></section></div>`, 'axm nset');
+  const body = $('#nsBody'), tabs = $$('#nsTabs .axtab');
+  const mark = k => { setSeen = k; tabs.forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); };
+  const scroller = el => { for (let x = el.parentElement; x; x = x.parentElement) { const y = getComputedStyle(x).overflowY; if ((y === 'auto' || y === 'scroll') && x.scrollHeight > x.clientHeight + 2) return x; } return null; };
+  tabs.forEach(b => b.onclick = () => { const sec = $('#nsg-' + b.dataset.k); if (!sec) return; mark(b.dataset.k); if (SND && SND.tap) SND.tap();
+    const sc = scroller(sec); if (sc) sc.scrollTo({ top: sc.scrollTop + sec.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8, behavior: 'smooth' }); });
+  let rq = 0;
+  body.addEventListener('scroll', () => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; let k = G[0].k; const top = body.getBoundingClientRect().top + 40;
+    $$('#nsBody .nsg').forEach(x => { if (x.getBoundingClientRect().top <= top) k = x.dataset.k; });
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) k = G[G.length - 1].k; mark(k); }); }, { passive: true });
+  mark(G[0].k);
   wireSync();
   if ($('#sSkin')) $('#sSkin').onclick = () => M.openSkinPicker();
   $$('.aqseg button').forEach(b => { b.onclick = () => { NobiAqua.setMode(b.dataset.m); $$('.aqseg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); }; });
@@ -1369,7 +1410,8 @@ function openSettings() {
   $$('.sw').forEach(b => { b.onclick = () => { const k = b.dataset.k; DB[k] = !DB[k]; save(); b.classList.toggle('on', DB[k]); b.setAttribute('aria-checked', DB[k]); if (k === 'snd') { SND.on = DB.snd; try { localStorage.setItem('atlas-sfx', DB.snd ? '1' : '0'); } catch (e) {} } if (k === 'vib' && DB.vib && navigator.vibrate) navigator.vibrate(12); }; });
   $('#sLang').onclick = () => langPick(l => { LANG = l; try { localStorage.setItem('aicoding-lang', LANG); } catch (e) {} applyLang(); openSettings(); if (document.body.dataset.screen === 'home') renderHome(); else if (document.body.dataset.screen === 'level') { openLevel(curLevel); } });
   const nm = $('#sName'); nm.onchange = () => { DB.name = nm.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); save(); pushStars(); };
-  $('#sClose').onclick = () => { nm.onchange(); closeModal(); };
+  let nmT = 0; nm.oninput = () => { clearTimeout(nmT); nmT = setTimeout(() => nm.onchange(), 700); };   // (no 閉じる button now: the × may close it first)
+  nm.onkeydown = e => { if (e.key === 'Enter') nm.blur(); };
 }
 
 // ---- Google連携 (2026-12-02, like まいにち数独): the shared Atlas account (shared/atlas-account.js) keeps this game's saves, the
