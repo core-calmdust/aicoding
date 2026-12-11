@@ -24,7 +24,6 @@ if (!OLD || !NEW) { console.error('使い方: node tools/move-game.js <old> <cat
 if (OLD.includes('/')) { console.error('いまはトップのフォルダだけを動かせます: ' + OLD); process.exit(1); }
 if (!CATEGORIES.includes(NEW.split('/')[0]) || NEW.split('/').length !== 2) { console.error('移動先は <category>/<name>。カテゴリは ' + CATEGORIES.join(' / ') + '（tools/gamedirs.js）'); process.exit(1); }
 if (!fs.existsSync(path.join(ROOT, OLD))) { console.error('ありません: ' + OLD); process.exit(1); }
-if (fs.existsSync(path.join(ROOT, OLD, 'firebase-config.js')) && !process.argv.includes('--online')) { console.error('オンライン対戦のある作（firebase-config.js あり）は、atlas/olboard.js・atlas/online3d.js・shared/atlas-auth-frame.html が「../' + 'id/」でフォルダを組み立てているので、まだ動かせません（先にそちらを id→フォルダの表で引くようにする）'); process.exit(1); }
 if (fs.existsSync(path.join(ROOT, NEW))) { console.error('もうあります: ' + NEW); process.exit(1); }
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
@@ -80,6 +79,9 @@ function rewrite(fileBefore) {
 }
 for (const f of all) rewrite(f);
 
+// the id → folder table for code that builds a path from a game id (shared/gamedir.js: olboard / online3d / the sign-in frame)
+{ const f = 'shared/gamedir.js', cur = changes.get(f) || fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (!cur.includes(`'${OLD}':`)) changes.set(f, cur.replace('  /*MOVED-END*/', `  '${OLD}': '${NEW}',\n  /*MOVED-END*/`)); }
 // 5) bump ?v= of the readers of the outside files that changed
 let outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
 const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();

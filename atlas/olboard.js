@@ -70,7 +70,7 @@
   async function config(id) {
     if (CFG[id]) return CFG[id];
     FK.forEach(k => { delete window[k]; });
-    await loadScript('../' + id + '/' + G[id].cfg);
+    await loadScript('../' + (window.GameDir ? GameDir(id) : id) + '/' + G[id].cfg);
     const c = {}; FK.forEach(k => { if (window[k] !== undefined) c[k] = window[k]; });
     return CFG[id] = c;
   }
@@ -83,7 +83,7 @@
     put(c);
     const prev = window[S.mod];
     delete window[S.mod];
-    await loadScript('../' + id + '/' + S.js);
+    await loadScript('../' + (window.GameDir ? GameDir(id) : id) + '/' + S.js);
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);
