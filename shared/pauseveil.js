@@ -9,7 +9,7 @@
 // returns 1 when the veil's entry is on top — the game goes back one step more and hides its pause layer; the veil gives up the
 // entry (no back of its own) and lets that move through to the game. Before, the veil took the game's back for a back swipe,
 // resumed and stopped it there; the game's ‹ came only after its 650 ms fallback (a blank moment, a dead-feeling press).
-// Load before the game's script: <script src="../shared/pauseveil.js?v=3"></script>
+// Load before the game's script: <script src="../shared/pauseveil.js?v=4"></script>
 (function () {
   'use strict';
   if (window.PauseVeil) return;
@@ -89,7 +89,9 @@
   addEventListener('popstate', e => {
     if (skip) { const t = skip; skip = 0; if (Date.now() - t < 1500) { e.stopImmediatePropagation(); return; } }
     if (pass) { const t = pass; pass = 0; if (Date.now() - t < 1500) return; }   // the game's own back (leave): the game's
-    if (open && shown(open) && !(history.state && history.state.pv)) { pushed = false; e.stopImmediatePropagation(); resume(); }
+    // (2026-12-11) only a veil still on screen: the game may have left the paused screen by its own button (the title → home) a
+    // moment ago, its history move still on the way — that move is the game's, not a back swipe to resume (the veil hides on the next frame)
+    if (open && shown(open) && vis(open) && !(history.state && history.state.pv)) { pushed = false; e.stopImmediatePropagation(); resume(); }
   }, true);
   function leave() { if (!(pushed && history.state && history.state.pv)) return 0; pushed = false; skip = 0; pass = Date.now(); return 1; }
   window.PauseVeil = { check, topOf, N, leave };
