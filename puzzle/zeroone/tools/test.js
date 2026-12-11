@@ -126,7 +126,7 @@ const mD = k => med(DD[k].map(J => J.d));
 ok(mD('e') < mD('m') && mD('m') < mD('h'), `daily: かんたん < ふつう < むずかしい (${mD('e')} ${mD('m')} ${mD('h')})`);
 console.log(`daily puzzles checked: ${dn}, slowest build ${dt} ms (node), difficulty medians e ${mD('e')} · m ${mD('m')} · h ${mD('h')}`);
 // ---- 今日の問題の変わり種: every puzzle of daily-var.json has one solution and is solved by the tier's logic, and every rule day of the next year finds a pool
-{ const DV = require('../../shared/dailyvar.js'), DVJ = require('../daily-var.json'); let n = 0;
+{ const DV = require('../../../shared/dailyvar.js'), DVJ = require('../daily-var.json'); let n = 0;
   ['m', 'h'].forEach(k => Object.keys(DVJ[k]).forEach(r => DVJ[k][r].forEach(J => { const P = E.parse(J), c = E.countSolutions(P, 2, 200000), L = E.solveLogic(P, { maxT: E.DAILY[k].maxT, maxDepth: 14 });
     ok(c.n === 1 && !c.aborted && L.ok, 'daily-var ' + k + ' ' + r + ' #' + n);
     ok(r === 'eq' ? P.marks.length > 0 : r === 'rg' ? !!P.rg : r === 'bx' ? !!P.bx && !P.rg : !!P.bx && P.marks.length > 0, 'daily-var rule ' + k + ' ' + r); n++; })));

@@ -1514,7 +1514,7 @@
       const SOL = ['001011', '010101', '101100', '010011', '101010', '110100'], GIV = ['00.0..', '.1..0.', '1..1.0', '..0..1', '1.1...', '11....'];
       const OPEN = [[5, 3], [5, 4], [5, 5]], HERO = [5, 3], open = (i, j) => OPEN.some(([a, b]) => a === i && b === j);
       let sd = 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      // the colours of zeroone/board.js's mint scene: SCR the screen, FR the bezel, CEL a cell, NEON the lit 0 / 1, LED green
+      // the colours of puzzle/zeroone/board.js's mint scene: SCR the screen, FR the bezel, CEL a cell, NEON the lit 0 / 1, LED green
       const SCR = '#112528', FR = '#283b3e', CEL = '#1f3235', CELL = '#344649', NEON = ['#3fd9b8', '#ff8a5e'], DIG = ['#123b35', '#4a2318'];
       const RIM = .5, RAIL = 1.05, IN = half + .12;   // the bezel: RIM left / back, RAIL (with the LEDs) right / front
       const X0 = -IN - RIM, X1 = IN + RAIL, BW = X1 - X0, BC = (X0 + X1) / 2;
