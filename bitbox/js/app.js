@@ -21,6 +21,7 @@ function setGame(g) {
   SAVE = 'bitbox-save-' + g.id;
   BB.useSprites(g.id);
 }
+let dirtyScr = true;   // the screen must be drawn again even if the game has not stepped (present() below)
 setGame(game);
 
 /* ---------------- language ---------------- */
@@ -30,6 +31,7 @@ const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
 // a game's printed parts: its own (game.cab), else ones registered for it (BB_CABS[id])
 const cabOf = g => (g && g.cab) || (window.BB_CABS || {})[g && g.id] || null;
 function applyLang() {
+  dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
   if (window.Cab && Cab.ok) { stills(); Cab.redraw(); }
@@ -46,6 +48,7 @@ ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setIte
 const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true }, rec.set || {});
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
+  dirtyScr = true;
   $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt);
   document.body.classList.toggle('nocrt', !SET.crt); Chip.setVol(SET.snd ? 0.9 : 0, SET.snd ? 0.9 : 0);
 }
@@ -129,7 +132,6 @@ applyRot();
 /* ---------------- screens ---------------- */
 const low = document.createElement('canvas'); low.width = game.w; low.height = game.h; let lg = low.getContext('2d');
 const disp = $('disp'), dg = disp.getContext('2d');
-const mid = document.createElement('canvas'), mg = mid.getContext('2d');
 const isTouch = () => matchMedia('(pointer:coarse)').matches || IN.last === 'touch';
 const HDR = 46;
 // a touch screen held sideways (こあ 2026-12-11「スマホ横持ち：UIよりゲームのメイン画面をしっかり大きく」): in front of the screen
@@ -154,11 +156,15 @@ function placeScreen() {
   if (Cab.ok) rect = Cab.screenRect();
   if (!rect || !Cab.ok) { const L = layout(w, h); rect = { x: L.cx - L.h * AR / 2, y: L.cy - L.h / 2, w: L.h * AR, h: L.h }; }
   const s = $('scr'); s.style.left = rect.x + 'px'; s.style.top = rect.y + 'px'; s.style.width = rect.w + 'px'; s.style.height = rect.h + 'px';
-  const dpr = Math.min(3, devicePixelRatio || 1);
-  disp.width = Math.round(rect.w * dpr); disp.height = Math.round(rect.h * dpr);
-  const n = Math.max(1, Math.floor(Math.min(disp.width / game.w, disp.height / game.h)));
-  mid.width = game.w * n; mid.height = game.h * n; mg.imageSmoothingEnabled = false;
-  buildScan();
+  // the screen canvas holds the game at a whole n× (each dot a sharp n×n block); the browser stretches it the last bit to
+  // the screen's size as it composites the page (BITBOX heat, こあ 2026-12-11「スマホだとかなり熱くなる」: before, every frame
+  // was also resampled into a second full-resolution canvas — one big pass less per frame, and a smaller canvas to keep).
+  // n is the whole multiple at or just under the device pixels; when that leaves more than a third to stretch (small
+  // screens at 1×), one more, so the browser shrinks a little instead of blurring a big stretch
+  const dpr = Math.min(3, devicePixelRatio || 1), r = Math.min(rect.w * dpr / game.w, rect.h * dpr / game.h);
+  let n = Math.max(1, Math.floor(r)); if (r / n > 1.34) n++;
+  if (disp.width !== game.w * n || disp.height !== game.h * n) { disp.width = game.w * n; disp.height = game.h * n; }
+  buildScan(); dirtyScr = true;
   placePad();
 }
 function padSize(w, h) { const dp = Math.max(104, Math.min(156, h * 0.42)); return { dp, pbs: Math.min(78, dp * 0.52) }; }
@@ -198,20 +204,23 @@ function placePad() {
 const scan = document.createElement('canvas');
 function buildScan() {
   scan.width = disp.width; scan.height = disp.height; const g = scan.getContext('2d'), k = disp.height / game.h;
-  if (k < 2.2) return;                       // too small to show lines: leave it clear
+  if (k < 2) return;                         // too small to show lines: leave it clear
   g.fillStyle = 'rgba(0,0,0,.26)';
   for (let y = 0; y < game.h; y++) { const a = Math.round((y + 0.62) * k), b = Math.round((y + 1) * k); if (b > a) g.fillRect(0, a, scan.width, b - a); }
 }
 // a game whose draw throws would leave the screen black (GHOST TRAIN stage 3, a missing sprite): the error is reported
 // once and the frame keeps what was drawn up to it, so the game goes on
 const drawErr = new Set();
+// The picture changes only when the game has stepped (60 a second), so it is drawn only then: on a 120 Hz phone that
+// is every other display frame, and nothing at all while paused or under a menu. dirtyScr asks for one more drawing
+// (the screen resized, the language or the CRT setting changed, another game switched in; declared at the top)
 function present() {
+  dirtyScr = false;
   try { game.draw(lg); }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
-  mg.drawImage(low, 0, 0, mid.width, mid.height);
-  dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high';
-  dg.drawImage(mid, 0, 0, disp.width, disp.height);
+  dg.imageSmoothingEnabled = false;
+  dg.drawImage(low, 0, 0, disp.width, disp.height);
   if (SET.crt) dg.drawImage(scan, 0, 0);
 }
 
@@ -263,7 +272,8 @@ function artFor(e) {
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
 // and run by the game's step() — pure in the attract modes (no input, no sound) — while the hall is in view (こあ
-// 2026-12-11「隣のゲームが動くように（重くない程度に）」: 15 pictures a second, only while looking at the row)
+// 2026-12-11「隣のゲームが動くように（重くない程度に）」: 15 pictures a second, only while looking at the row, and only the
+// cabinets the camera actually sees — a phone held upright sees the middle one and the edges of its neighbours)
 const ATTRACT = ['title', 'cast', 'scores', 'howplay'];
 function runStill(gm, n) {
   const a = ARTS[gm.id]; if (!a) return;
@@ -278,9 +288,9 @@ let stillAcc = 0;
 function animStills(dt) {
   stillAcc += dt; if (stillAcc < 1000 / 15) return;
   const n = Math.min(8, Math.round(stillAcc / (1000 / 60))); stillAcc = 0;
-  let any = false;
-  for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game) { runStill(gm, n); any = true; } }
-  if (any) Cab.touch();
+  const seen = [];
+  for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game && Cab.seen(id)) { runStill(gm, n); seen.push(id); } }
+  if (seen.length) Cab.touch(seen);
 }
 function stills() { for (const id in ARTS) { const gm = gameOf(id); if (gm && gm !== game) drawStill(gm); } if (window.Cab && Cab.ok) Cab.touch(); }
 // a game's scripts arrived: its art follows the language, and its cards are drawn again once its fonts and pictures are in
@@ -297,6 +307,7 @@ ARTS[game.id] = art0;
 adopt(game);
 if (!has3d) { $('gl').style.background = 'radial-gradient(circle at 50% 40%,#2b2350,#07050f 70%)'; }
 function setView(v, instant) {
+  dirtyScr = true;
   if (v === 'play' && view === 'play') { document.body.classList.remove('attract'); placePad(); hint(); return; }   // already in front of the screen
   view = v === 'play' || !has3d ? 'play' : 'show';
   document.body.classList.toggle('attract', v !== 'play');
@@ -526,6 +537,7 @@ function goGame(id, dir) {
 }
 // the game at the middle of the row becomes the one played
 function bind(g) {
+  dirtyScr = true;
   resume(); Chip.stop(); wantOP = false; closeGamesPop();
   // the demo on each tube carries on where it was (こあ 2026-12-11「左右スクロールでタイトル画面に戻さない」): the game left
   // keeps running its attract loop as a neighbour, the one arrived at picks its neighbour's loop up
@@ -578,7 +590,7 @@ const STEP = 1000 / 60;
 let acc = 0, last = performance.now(), wasBusy = false, avgDt = STEP, seenDt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  BB.pollPad();
+  BB.pollPad(game.padR);
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (dt > 2 && dt < 40) { avgDt += (dt - avgDt) * 0.1; seenDt++; }
   const per = Math.max(1, Math.round(STEP / avgDt)), fr = STEP / per;
@@ -587,10 +599,10 @@ function loop(now) {
     const k = Math.round(dt / fr); if (Math.abs(dt - k * fr) < fr * 0.25) dt = k * fr;
     th = STEP * 0.75;
   }
+  let n = 0;
   if (ovKind) { stepOv(); IN.endStep(); }
   else if (!paused) {
     acc += dt;
-    let n = 0;
     while (acc >= th && n < 4) {
       acc -= STEP; n++;
       if (!game.playing()) {
@@ -605,12 +617,15 @@ function loop(now) {
     }
     if (n === 4) acc = 0;
   } else IN.endStep();
-  present();
+  // in front of the screen: drawn when the game stepped. In the hall the game is seen only as the cabinet's tube, so it
+  // is drawn only for the frames the 3D view draws (30 a second; 60 while the camera moves)
+  const due = has3d && view !== 'play' || (has3d && Cab.busy()) ? Cab.due(now) : n > 0 || dirtyScr;
+  if (due) present();
   if (has3d && view === 'show' && LIST.length > 1 && !document.hidden) animStills(dt);
   if (has3d) {
     Cab.frame(now);
     const busy = Cab.busy();
-    if (wasBusy && !busy && view === 'play') { placeScreen(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (!game.playing() && !Chip.cur) Chip.play('title'); } }
+    if (wasBusy && !busy && view === 'play') { placeScreen(); present(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (!game.playing() && !Chip.cur) Chip.play('title'); } }
     if (!wasBusy && busy) $('scr').hidden = true;
     wasBusy = busy;
   }

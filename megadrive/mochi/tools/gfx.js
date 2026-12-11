@@ -143,6 +143,8 @@ for (const lv of LV) {
   const def = lv.def, L = Ph.makeLevel(def); G.L = L;
   const bg = new FCanvas(320, 224), fg = new FCanvas(320, 224);
   A.consts.drawBackdrop(bg.ctx, L, def.theme, lv.n, fg.ctx);
+  // sticky mochi: the browser draws it every frame (drawDynTiles: bubbles, drips); here one still frame goes into the backdrop
+  { const D = A.BB.D, prev = D.use(bg.ctx); for (let r = 0; r < Ph.H; r++) for (let c = 0; c < Ph.W; c++) if (L.g[r * Ph.W + c] === T.STICKY) A.consts.drawSticky(bg.ctx, c * 8, r * 8, c, r, 60, L.g); D.use(prev); }
   if (lv.id === 'B') {   // MOCHI BOUNCE: the lacquer bowls of zenzai and the sanbo stands are part of the backdrop (drawBonus)
     const D = A.BB.D, prev = D.use(bg.ctx), pads = A.BONUS.pads.map(([x0, x1]) => ({ x0, x1 }));
     for (let i = 0; i + 1 < pads.length; i++) {

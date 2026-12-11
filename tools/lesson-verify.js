@@ -3930,13 +3930,17 @@ const hxNear = (pool, spec, id, extra) => { let d = 99; for (const [, b, own] of
 function hxProblem(P, P2) {   // ① ② ③ ④ (value side) of one problem from its two stored searches
   const E = require(path.join(ROOT, 'board/hex/engine.js')), w = [], q = E.Pos.from(P.s);
   if (q.winner()) return ['④ the game is already over'];
+  const full = {};   // (2026-12-11 定跡担当: the moves worth 20 points — the engine within 15 of the best, problemPoints — at most 2 and the same in both reads, every other move 12 points or less: the xiangqi/open rule. Hex has many twin moves, two ways to the same template; the 2D / 3D already give both 20 points)
   for (const [nm, X] of [['long', P], ['short', P2]]) { const sc = X.sc || [];
     if (!sc.length) { w.push(`① no ${nm} values`); continue; }
     if (sc.some(([m]) => !q.legal(m))) w.push(`① a ${nm} scored move is not legal`);
     if (sc.some((e, i) => i && e[1] > sc[i - 1][1])) w.push(`① the ${nm} values are not best first`);
     if (sc[0][0] !== P.best) w.push(`① the ${nm} search's top is ${sc[0][0]}, not the answer ${P.best}`);
-    const p2 = Math.max(0, ...sc.filter(e => e[0] !== P.best).map(e => hxPts(P, e[0], sc))); if (p2 > 12) w.push(`② a second move worth ${p2} points (${nm})`);
+    const F = sc.filter(e => hxPts(P, e[0], sc) === 20).map(e => e[0]); full[nm] = F.slice().sort((x, y) => x - y).join(',');
+    if (F.length > 2) w.push(`② ${F.length} moves worth 20 points (${nm})`);
+    const p2 = Math.max(0, ...sc.filter(e => e[0] !== P.best && !F.includes(e[0])).map(e => hxPts(P, e[0], sc))); if (p2 > 12) w.push(`② a second move worth ${p2} points (${nm})`);
     if (sc.length < 6) w.push(`② only ${sc.length} moves scored (${nm})`); }
+  if (full.long != null && full.short != null && full.long !== full.short) w.push(`② the moves worth 20 points differ between the reads (${full.long} / ${full.short})`);
   let legal = 0; for (let m = 0; m < P.s.n * P.s.n; m++) if (q.legal(m)) legal++; if (legal < 3) w.push(`③ ${legal} legal moves`);
   if (Math.abs(P.sc[0][1]) > 600) w.push(`④ decided already (${P.sc[0][1]})`);
   return w;
@@ -4370,7 +4374,8 @@ function morris72(opt) {
 // (from → to) under 16 at the engine's two fixed depths 9 and 10 (board/morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
-const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block']);
+// (2026-12-11) all 13 lessons of twelve (the 8 left were made again by the nine's ①〜⑧: lesson-verify-mmbasic.js verify({ variant: 'twelve' }))
+const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block', 'remove', 'fork', 'counter', 'openmill', 'mobility', 'blockade', 'defend', 'endgame']);
 function morrisTwelve(opt) {
   const fs = require('fs'), W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;

@@ -3,6 +3,7 @@
 #  1b) html／body を起点にした :has() がないか（tools/check-root-has.js）: ページ全体のスタイル再計算になる
 #  1c) three.js の使っている分だけのビルド（tools/three-slim.js --check）: 新しく使った three のクラスがビルドにあるか・全部入りを読むページがないか
 #  1d) ポータルの軽い代役（tools/check-lite.js）: atlas/index.html の軽い Historia の IDS が historia.js と同じか
+#  1e) BITBOX ぺったんたたん！の到達・詰み検査（tools/bitbox-tatan-reach.js）: tatan の物理・ステージを変えた PR だけ
 #  2) ひと通り開けるか（tools/smoke.mjs）: ポータルと主なゲームのページをヘッドレスの Chrome で開き、ページのエラーを見る
 name: atlas checks
 on:
@@ -26,6 +27,9 @@ jobs:
         run: node tools/check-lite.js
       - name: 博物館の地図・系統樹の「読み物」の一覧（museum.js READ_G）が read.js の物語と同じか
         run: node tools/museum-read-games.js --check
+      - name: BITBOX ぺったんたたん！の全ステージ・全チュートリアル・ボーナスが最後まで行けて詰みがないか（変えたときだけ）
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}" -- bitbox/games/tatan/physics.js bitbox/games/tatan/stages.js tools/bitbox-tatan-reach.js; then echo "変更なし"; else node tools/bitbox-tatan-reach.js all; fi
   smoke:
     runs-on: ubuntu-latest
     steps:

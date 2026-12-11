@@ -60,11 +60,11 @@ const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h
 // fr = the soft fringe round a shadow, deco = thin strings (not solid), wood = shelves and the skirting board
 const KING_HP = 8, KING_BURN = 44, KW = 28, KH = 22;
 const THEMES = {
-  nursery: { rings: [['a', 'D'], ['G', 'a'], ['b', 'G'], ['c', 'b'], ['d', 'c']], sh: 'f', fr: 'e', deco: 'e', wood: ['c', 'd', 'e', 'f'], paper: 'stars', ceil: ['e', 'd'] },
+  nursery: { rings: [['D', 'a'], ['G', 'a'], ['c', 'G'], ['d', 'c'], ['e', 'd']], sh: 'f', fr: 'e', deco: 'f', wood: ['c', 'd', 'e', 'f'], paper: 'stars', ceil: ['e', 'd'] },
   // the study: a green-shaded desk lamp on old striped paper, ink-green shadows
-  study: { rings: [['D', 'E'], ['E', 'D'], ['F', 'E'], ['e', 'F'], ['f', 'e']], sh: 'k', fr: 'j', deco: 'j', wood: ['F', 'e', 'f', 'k'], paper: 'stripes', ceil: ['k', 'j'], shade: ['j', 'i', 'g', 'dome'] },
+  study: { rings: [['D', 'E'], ['E', 'D'], ['F', 'E'], ['e', 'F'], ['f', 'e']], sh: 'k', fr: 'k', deco: 'j', wood: ['F', 'e', 'f', 'k'], paper: 'stripes', ceil: ['k', 'j'], shade: ['j', 'i', 'g', 'dome'] },
   // the kitchen: blue tiles in a cold light, a steel pendant lamp
-  kitchen: { rings: [['D', '6'], ['6', '5'], ['5', '4'], ['4', '3'], ['3', '2']], sh: '1', fr: '2', deco: '2', wood: ['8', '9', '2', '1'], paper: 'tiles', ceil: ['1', '2'], shade: ['9', '8', '7'] },
+  kitchen: { rings: [['7', 'D'], ['6', 'D'], ['4', '5'], ['3', '4'], ['2', '3']], sh: '1', fr: '2', deco: '2', wood: ['8', '9', '2', '1'], paper: 'tiles', ceil: ['1', '2'], shade: ['9', '8', '7'] },
 };
 function paper(kind, x, y) {
   if (kind === 'stars') { const cx = ((x % 32) + 32) % 32, cy = ((y + (Math.floor(x / 32) & 1) * 16) % 32 + 32) % 32; return (cx === 8 && cy >= 6 && cy <= 10) || (cy === 8 && cx >= 6 && cx <= 10) || (cx === 24 && cy === 24); }
@@ -124,7 +124,7 @@ const G = {
     S.W = { st: this.Wd.st, P, lv: this.Wd.lv };
     S.cam = { x: Math.max(0, Math.min(L.W - SW, x - 120)) };
     S.mon = L.mons.map((m, i) => S.killed[i] ? null : this.newMon(m, i)).filter(Boolean);
-    S.fx = []; S.pops = []; S.blobs = []; S.soot = []; S.boss = null; S.lock = null; S.shake = 0; S.cast = 0; S.castT = 0; S.dead = 0; S.lampUsed = S.lampUsed || 0; S.squeeze = 0;
+    S.fx = []; S.pops = []; S.blobs = []; S.soot = []; S.time = this.timeLimit() * 60; S.hurry = 0; S.spawnT = 420; S.cracks = []; S.stop = 0; S.flash = 0; S.go = 0; S.boss = null; S.lock = null; S.shake = 0; S.cast = 0; S.castT = 0; S.dead = 0; S.lampUsed = S.lampUsed || 0; S.squeeze = 0;
     Ph.mask(this.Wd, S.cam.x);
   },
   newMon(m, i) {
@@ -154,7 +154,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
     this.stepFx();
-    if (S.mode === 'intro') { this.world({}); this.stepCam(); if (S.t > 120) { S.mode = 'play'; S.t = 0; Chip.play(this.L.music); } return; }
+    if (S.mode === 'intro') { this.world({}); this.stepCam(); if (S.t > 90) { S.mode = 'play'; S.t = 0; S.go = 50; Chip.play(this.L.music); } return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepPlay();
@@ -168,7 +168,17 @@ const G = {
   },
   stepPlay() {
     const S = this.S, L = this.L, Wd = this.Wd, P = Wd.P;
+    if (S.go > 0) S.go--; if (S.flash > 0) S.flash--;
+    if (S.stop > 0) { S.stop--; return; }   // hit-stop: the world holds its breath for a few frames
     S.tPlay++;
+    // the clock runs down (arcade time): HURRY UP at 30, a miss at 0
+    if (!S.demo && !(S.lock != null && S.bossDone)) {
+      S.time--;
+      if (S.time === 30 * 60) { S.hurry = 1; this.sfx('hurry'); S.pops.push({ x: S.cam.x + 160, y: 70, t: 120, n: 'HURRY UP!', c: 'p' }); }
+      if (S.time <= 0) { S.time = 0; return this.die('time'); }
+    }
+    this.stepNight();
+    if (!this.live()) return;
     let inp;
     if (S.demo) { try { inp = this.pl(this.Wd); } catch (e) { inp = null; } if (!inp) { S.demoEnd = 1; inp = {}; } }
     else inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a'), lamp: IN.h('b') };
@@ -196,6 +206,31 @@ const G = {
     const [gx, gy] = L.goal;
     if (Math.abs(P.x - gx) < 12 && Math.abs(P.y - gy) < 6 && P.gnd && !S.demo && (!L.boss || S.bossDone)) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); this.sparks(gx, gy - 20, 24, 'l'); }
     if (S.chainT > 0 && --S.chainT === 0) S.chain = 0;
+  },
+  timeLimit() { return this.L.par + (this.easy() ? 120 : 90); },
+  // the Night does not wait: now and then a crack opens in the ceiling ahead and an inkcat drops out of it (more often
+  // when time is short, and as the rounds go by); never in the boss's room, never near the goal
+  stepNight() {
+    const S = this.S, L = this.L, P = this.Wd.P;
+    for (const c of S.cracks) {
+      c.t++;
+      if (c.t === 48) { const m = this.newMon({ k: 'cat', x: c.x, y: 18 }, null); m.on = 1; m.vy = 0; m.night = 1; S.mon.push(m); this.sfx('plop'); for (let i = 0; i < 5; i++) this.smoke(c.x - 4 + i * 2, 8); }
+    }
+    S.cracks = S.cracks.filter(c => c.t < 60);
+    if (S.lock != null || P.x > L.goal[0] - 260 || P.x < 200) return;
+    const rate = (S.hurry ? 2 : 1) * (1 + (S.round - 1) * 0.3) * (this.easy() ? 0.6 : 1);
+    S.spawnT -= rate;
+    if (S.spawnT > 0) return;
+    S.spawnT = 520 - Math.min(160, S.stage * 60);
+    if (S.mon.filter(m => m.night && !m.dead).length >= 2) return;
+    // ahead of Kage, just off the edge of the screen's middle, over something to land on
+    const M = this.Wd.M;
+    for (const dx of [150, 120, 170, 100]) {
+      const x = Math.round(P.x + P.face * dx); if (x < S.cam.x + 16 || x > S.cam.x + SW - 16) continue;
+      let floor = -1; for (let y = 30; y < WH; y++) if (Ph.at(M, x, y)) { floor = y; break; }
+      if (floor < 60 || this.band(x, floor - 6) <= 1) continue;
+      S.cracks.push({ x, t: 0 }); this.sfx('creak'); return;
+    }
   },
   stepCam() {
     const S = this.S, L = this.L, P = this.Wd.P, Wd = this.Wd;
@@ -464,7 +499,7 @@ const G = {
     const P = this.Wd.P; if (P.inv || m.st === 'burn' || m.st === 'stun') return;
     if (Math.abs(P.x - m.x) < (w / 2 + 3) && P.y > m.y - h - 1 && P.y - 14 < m.y) {
       if (P.vy > 0.4 && P.y < m.y - h + 5) {
-        P.vy = -3.2; P.jumping = false; P.gnd = 0; this.sfx('stomp');
+        P.vy = -3.2; P.jumping = false; P.gnd = 0; this.sfx('stomp'); this.S.stop = 3;
         if (m.k === 'cat') { m.st = 'stun'; m.t = 0; this.addScore(50, m.x, m.y - 14); }
         else this.kill(m, MON.blob.pts);
         return;
@@ -477,7 +512,10 @@ const G = {
     S.kills++; S.chain = Math.min(5, (S.chainT > 0 ? S.chain : 0) + 1); S.chainT = 90;
     const n = pts * (1 << (S.chain - 1)); this.addScore(n, m.x, m.y - 14, S.chain > 1 ? 'm' : '7');
     for (let i = 0; i < 8; i++) this.smoke(m.x + (i % 4) * 3 - 5, m.y - 3 - (i >> 2) * 4);
-    this.sparks(m.x, m.y - 5, 6, 'l'); this.sfx('poof' + Math.min(4, S.chain - 1));
+    this.sparks(m.x, m.y - 5, 10, 'l'); this.sparks(m.x, m.y - 5, 8, 'n'); this.sfx('poof' + Math.min(4, S.chain - 1));
+    S.stop = Math.max(S.stop, S.chain > 1 ? 4 : 2);
+    if (S.chain >= 2) S.pops.push({ x: m.x, y: m.y - 26, t: 40, n: S.chain + ' CHAIN!', c: S.chain >= 4 ? 'p' : 'l' });
+    if (S.chain >= 3) { S.flash = 6; S.shake = Math.max(S.shake, 8); }
   },
   stepItems() {
     const S = this.S, P = this.Wd.P;
@@ -529,8 +567,8 @@ const G = {
   clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   tally() {
     const S = this.S, rows = [['STARS', S.stars, 100], ['INK BURNT', S.kills, 100]];
-    const sec = Math.floor(S.tPlay / 60), left = Math.max(0, this.par() - sec);
-    if (left > 0) rows.push(['TIME BONUS', left, 100]);
+    const left = Math.floor(Math.max(0, S.time) / 60);
+    if (left > 0) rows.push(['TIME BONUS', left, 50]);
     if (S.stars >= this.L.items.filter(i => i.k === 'star').length) rows.push(['ALL STARS', 1, 5000]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0 };
@@ -605,8 +643,8 @@ const G = {
   },
   // the attract demo: stage 1 played by the pilot (the same route the check plays), Kage can't be hurt
   startDemo(si) {
-    // the attract demo plays the stages in turn (the first two: the later ones are kept for the players)
-    if (si == null) { this.demoN = ((this.demoN == null ? -1 : this.demoN) + 1) % 2; si = this.demoN; }
+    // the attract demo plays the stages in turn
+    if (si == null) { this.demoN = ((this.demoN == null ? -1 : this.demoN) + 1) % 3; si = this.demoN; }
     this.S = { mode: 'demo', demo: 1, t: 0, stage: si, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: 1, gm: 'normal', frame: 0 };
     const S = this.S; this.L = ST.build(si);
     S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; S.lampUsed = 1;
@@ -637,7 +675,10 @@ const G = {
     ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY + shk);
     this.drawWorld(ctx);
     ctx.restore();
+    if (S.flash > 0) dither(ctx, 0, PY, SW, WH, '7', S.flash & 1);
     this.drawHud();
+    if (S.mode === 'play' && S.go > 0 && (S.go > 30 || (S.go >> 2) & 1)) D.text('GO!', 160, 96, 'm', { a: 'c', s: 3, sh: '0' });
+    if (S.mode === 'dying' && S.why === 'time' && S.t > 20) this.banner('TIME UP', 'p');
     if (S.boss || (S.lock != null && !S.bossDone)) { this.drawKingBar(S.boss); if (S.bossT < 100 && (S.bossT >> 3) & 1) this.ja() ? this.jtext(JA.king + '！', 160, 100, 'q', { a: 'c', s: 2 }) : D.text('SOOT KING!', 160, 104, 'q', { a: 'c', s: 2, sh: '0' }); }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
@@ -699,6 +740,8 @@ const G = {
       const bob = Math.round(Math.sin((f + i * 9) / 11) * 1.5);
       if (it.k === 'star') D.spr(((f >> 3) + i) % 6 === 0 ? 'star1' : 'star', x - 4, it.y - 4 + bob); else D.spr('marble', x - 4, it.y - 4 + bob);
     });
+    // cracks opening in the ceiling (an inkcat is about to drop out)
+    for (const c of S.cracks || []) { const x = Math.round(c.x - cx), w = Math.min(14, 2 + c.t / 3); R(g, x - w / 2, 4, w, 3, '0'); line(g, x - w / 2, 5, x - w / 2 - 4, 9, '0'); line(g, x + w / 2, 5, x + w / 2 + 3, 10, '0'); if ((f >> 2) & 1) { R(g, x - 3, 6, 2, 1, 'p'); R(g, x + 2, 6, 2, 1, 'p'); } R(g, x - 1, 7, 2, Math.min(10, c.t / 4), '0'); }
     // the Night's creatures
     for (const m of S.mon) this.drawMon(g, m, cx, f);
     for (const b of S.blobs) this.drawMon(g, b, cx, f);
@@ -751,7 +794,7 @@ const G = {
     else if ((f % 180) < 8) spr = 'kage_blink';
     const flip = P.face < 0, sx = x - 6, sy = y - 18;
     // a faint rim so he is seen against the shadows he walks on
-    if (this.band(P.x, P.y - 8) === 9 || this.band(P.x, P.y - 3) === 9) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) D.spr(spr, sx + ox, sy + oy, { flip, tint: 'c' });
+    if (this.band(P.x, P.y - 8) >= 3 || this.band(P.x, P.y - 3) === 9) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1]]) D.spr(spr, sx + ox, sy + oy, { flip, tint: 'c' });
     D.spr(spr, sx, sy, { flip });
     if (S.cast && !P.dead) {   // the thread of light from his hands to the lamp
       const lp = this.Wd.st.lamps[Ph.zoneAt(this.L, P.x)], hx = x, hy = y - 18, lx = lp[0] - cx, ly = lp[1] + 4, n = 9;
@@ -819,7 +862,7 @@ const G = {
     D.text(D.num(S.score), 8, 8, '7');
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'G', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
-    const over = S.tPlay >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7');
+    const tl = Math.ceil(Math.max(0, S.time == null ? 0 : S.time) / 60), low = tl <= 30; D.text('TIME', 226, 0, 'l'); D.text(String(tl).padStart(3, '0'), 226, 8, low ? ((S.frame >> 3) & 1 ? 'p' : '7') : '7');
     D.spr('star', 268, 0); D.text(String(S.stars).padStart(2, '0'), 312, 0, 'm', { a: 'r' });
     const pr = Math.max(0, Math.min(1, this.Wd.P.x / L.goal[0])); D.rect(272, 11, 40, 1, '3'); D.rect(272 + Math.round(38 * pr), 9, 3, 5, 'G');
   },
@@ -836,7 +879,7 @@ const G = {
     const y0 = 100, h = (y0 - 56) + T.rows.length * 14 + 8;
     D.rect(40, 56, 240, h, '0'); D.frame(40, 56, 240, h, 'G');
     D.text('ROOM LIT!', 160, 64, 'm', { a: 'c', s: 2 });
-    D.text('TIME ' + this.clock(S.tPlay || 0) + '   PAR ' + this.clock(this.par() * 60), 160, 84, '7', { a: 'c' });
+    D.text('TIME LEFT ' + Math.floor(Math.max(0, S.time) / 60), 160, 84, '7', { a: 'c' });
     T.rows.forEach((r, i) => { if (i >= T.i) return; const y = y0 + i * 14; D.text(r[0], 52, y, r[0] === 'TIME BONUS' ? 'l' : 'G'); D.text(r[0] === 'NO MISS' || r[0] === 'ALL STARS' ? '' : r[1] + ' x ' + r[2], 212, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 268, y, 'm', { a: 'r' }); });
   },
   drawContinue() {

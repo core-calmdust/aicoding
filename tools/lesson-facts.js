@@ -253,6 +253,8 @@ const CHECKS = {
           }); }); }); });
     // (2026-11-26 第2期 担当A) nine b_place・b_mill・b_take・b_block: the strict ①〜⑧ — tools/lesson-verify-mmbasic.js (key = the 3D list index)
     require('./lesson-verify-mmbasic.js').verify().forEach(fa => bad(g, String(['b_place', 'b_mill', 'b_take', 'b_block'].indexOf(fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
+    // (2026-12-11) twelve: the 8 tactics lessons left in 第3期 (remove・fork・counter・openmill・mobility・blockade・defend・endgame) by the nine's ①〜⑧
+    require('./lesson-verify-mmbasic.js').verify({ variant: 'twelve' }).forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 担当A2) 追72 on every lesson of the three boards (the right (from → to) a third of the legal ones at most) — tools/lesson-verify.js morris72
     require('./lesson-verify.js').morris72().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
     // (2026-12-04 第3期 担当A2) twelve: ①② at the engine's depths 9 and 10 for the lessons verified in 第3期 — tools/lesson-verify.js morrisTwelve
