@@ -303,7 +303,7 @@
     const bumperTops = [compassTex(THREE, '#ffd27a'), compassTex(THREE, '#9cc8ff'), compassTex(THREE, '#ffb27a')];
     let bi = 0;
     const dropT = faceTex(THREE, '#a9262a', 'star'), tgtG = faceTex(THREE, '#2f8a55', 'star'), tgtV = faceTex(THREE, '#6a46b8', 'star');
-    const plasticM = new THREE.MeshPhysicalMaterial({ color: 0x24306a, roughness: .2, transparent: true, opacity: .82, clearcoat: 1, emissive: 0x0b1030, side: THREE.DoubleSide });
+    const plasticM = new THREE.MeshStandardMaterial({ color: 0x24306a, roughness: .12, transparent: true, opacity: .82, emissive: 0x0b1030, side: THREE.DoubleSide });
     return {
       theme: { wood: '#5b3a22', brass: 0xd8ab55, rubber: 0xf2efe6, flipperRubber: 0x9c1f26, bumperCap: 0xffb84a, rampTint: 0x9fc4ff, starPost: 'brass' },
       art: {
@@ -312,7 +312,7 @@
         targetMat: t => new THREE.MeshStandardMaterial({ map: /^u/.test(t.id) ? tgtV : tgtG, roughness: .35 }),
         dropMat: () => new THREE.MeshStandardMaterial({ map: dropT, roughness: .35 }),
         plastic: () => plasticM,
-        apronMat: T => new THREE.MeshPhysicalMaterial({ map: apron(T), roughness: .42, metalness: 0, clearcoat: .8, clearcoatRoughness: .2 }),
+        apronMat: T => new THREE.MeshStandardMaterial({ map: apron(T), roughness: .32, metalness: 0 }),
         toys,
       },
       modes: MODES, modeNames: MODE_NAMES, CONST,

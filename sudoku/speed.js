@@ -1318,7 +1318,7 @@ function openRank(tab) {
   if (!C.DB.prof.name) { C.openName(true); return; }
   rkDate = rkDate || C.today(); rkMonth = rkMonth || C.thisMonth();
   const FD = C.FIRST_SPEED, ON = C.ON, isD = k => DK.includes(+k), TC = { 30: 'e', 60: 'm', 90: 'h' }, T = { 'rk.none': 'rk.empty' };
-  AxBook.rank({ open: C.axOpen, $: C.ax$, $$: C.ax$$, esc, t: k => t(T[k] || k), lang: () => C.LANG, game: t('sp.title'), title: t('sp.rank.title'),
+  AxBook.rank({ open: C.axOpen, $: C.ax$, $$: C.ax$$, esc, t: k => t(T[k] || k), lang: () => C.LANG, game: t('sp.title'), title: t('rk.title'),
     av: () => C.iconSvg(C.DB.prof.ch, { still: true }), motif: 'speed', tab: tab != null ? String(tab) : undefined, tap: () => C.SFX.tap(),
     tabs: [...DK.map(d => ({ k: String(d), label: () => t('sp.dn', { s: dsec(d, rkDate) }), col: TC[d], ic: TC[d] })), { k: 'mo', label: t('rk.month') }, { k: 's', label: t('rk.total'), ic: 'sum' }, { k: 'col', label: t('sp.col') }],
     cols: 3, available: !!(ON && ON.available), avatar: i => C.rkAvatar(i, 64), joined: () => true, name: () => C.DB.prof.name, join: () => {},
