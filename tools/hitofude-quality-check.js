@@ -15,7 +15,7 @@
    Prints a table per level (score, difficulty, target times, reach) and exits 1 on any failure. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', 'hitofude');
+const ROOT = path.join(__dirname, '..', require('./gamedirs.js').dirOf('hitofude'));
 const H = require(path.join(ROOT, 'engine.js')), Q = require(path.join(ROOT, 'tools', 'quality.js'));
 const args = process.argv.slice(2), arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const SAMPLE = +arg('--sample', 0), ONLY = arg('--only', ''), OUT = arg('--json', '');

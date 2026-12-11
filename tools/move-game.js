@@ -76,6 +76,8 @@ for (const f of all) rewrite(f);
 
 // 5) bump ?v= of the readers of the outside files that changed
 const outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
+const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();
+const baseHas = f => { if (!baseCache.has(f)) { let t = false; try { t = git('show', `${BASE_REF}:${f}`); } catch (e) {} baseCache.set(f, t); } return baseCache.get(f); };
 const bumpV = v => /^\d+$/.test(v) ? String(+v + 1) : v + 'm';
 let nV = 0;
 if (outsideChanged.length) {
@@ -86,6 +88,7 @@ if (outsideChanged.length) {
     const next = cur.replace(VREF, (m, pre, ref, v) => {
       const t = P.normalize(P.join(P.dirname(fa), ref));
       if (!outsideChanged.includes(t)) return m;
+      if (baseHas(f) === false || !baseHas(f).includes(`${ref}?v=${v}`)) return m;   // already raised on this branch (an earlier move): once is enough
       nV++; return `${pre}${ref}?v=${bumpV(v)}`;
     });
     if (next !== cur) changes.set(fa, next);

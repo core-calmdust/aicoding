@@ -3,6 +3,7 @@
    続けてタップしても同じセリフが続かない、外側タップ・Esc・戻るで閉じる。画像は OUTDIR、一覧は claude/shared-talk-check/。
    node tools/shared-chars/talk-check.js [OUTDIR]（ML=ja,de / MW=390 で一部だけ） */
 const fs = require('fs'), path = require('path');
+const { fixUrl } = require('../gamedirs.js');   // (games moved into category folders: open them where they are now)
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 let sharp; try { sharp = require('sharp'); } catch (e) { sharp = require('/opt/npm-tools/node_modules/sharp'); }
 const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2] || '/tmp/talk-check';
@@ -25,7 +26,7 @@ const bad = []; let runs = 0; const shots = {};
       localStorage.setItem('aicoding-hitofude', JSON.stringify({ name: 'Mika', gift: 1, migSeen: 1, login: { last: new Date().toISOString().slice(0, 10), n: 1 }, f10: { id: '2026-12', at: 1 } })); }, L);
     for (const [g, [url, avSel]] of Object.entries(GAMES)) {
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-      await page.goto('http://local.test/' + url + (url.includes('?') ? '&' : '?') + 'lang=' + L); await page.waitForTimeout(1300);
+      await page.goto(fixUrl('http://local.test/' + url + (url.includes('?') ? '&' : '?') + 'lang=' + L)); await page.waitForTimeout(1300);
       await page.evaluate(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); const mw = document.getElementById('mw'); if (mw && !mw.hidden) mw.hidden = true; const ov = document.getElementById('ov'); if (ov && !ov.hidden) ov.hidden = true; });
       const tag = `${g} ${w} ${L}`;
       const measure = () => page.evaluate(() => {

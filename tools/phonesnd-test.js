@@ -22,6 +22,7 @@
    ONLY=nobiru MODE=token node tools/phonesnd-test.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium, devices } = require(path.join(cp.execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..'), BASE = 'http://snd.test/';
 const OLD = process.env.OLD ? cp.execSync('git show ' + (process.env.OLD === '1' ? 'origin/main' : process.env.OLD) + ':shared/phonesnd.js', { cwd: ROOT }).toString() : null;
@@ -123,7 +124,7 @@ async function page(b, url, opts) {
   const pg = await ctx.newPage(); pg.on('pageerror', e => console.log('  JS', e.message));
   await pg.addInitScript(webkitModel, opts);
   if (opts.storage) await pg.addInitScript(s => { for (const k in s) localStorage.setItem(k, typeof s[k] === 'string' ? s[k] : JSON.stringify(s[k])); }, opts.storage);
-  await pg.goto(BASE + url, { timeout: 180000 });
+  await pg.goto(fixUrl(BASE + url), { timeout: 180000 });
   const cdp = await ctx.newCDPSession(pg);
   return { ctx, pg, cdp };
 }
