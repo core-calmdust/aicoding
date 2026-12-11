@@ -20,7 +20,7 @@ python3 konane/tools/gen_konane3d.py [alii] [horizon] [surf] [heirloom] [n=6,8,1
 import os, sys, math
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, distance_transform_edt
+from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tafl', 'tools'))
@@ -345,6 +345,80 @@ def koa(U, V, ppu, sd=1, curl=1.0):
     return base, h, rough
 
 
+def koa3(Hp, Wp, ppu, sd=1):
+    """curly koa as in the photographs: a dense run of fine dark fibre lines (a few px apart) along the grain, each kinking in
+    small steps where the curl crosses — the kinks lined up across the board in bands, which catch the light (chatoyance);
+    fine pale lines between, a golden ground streaked lighter and darker. Hp × Wp px, ppu px per unit; the grain runs down
+    the picture (rows). returns albedo, height, roughness"""
+    rs = np.random.RandomState(sd); G.seed(sd)
+    sh = (Hp, Wp); s = ppu / 100.0
+    nz = lambda sy, sx, a=1.0: noise(sh, 0, a, aniso=(sy * s, sx * s))
+    y, x = np.mgrid[0:Hp, 0:Wp].astype(np.float32)
+    # ---- the curl: its phase down the grain (bands gently arched and tilted), its strength in patches, the step-shaped jog
+    sweep = nz(300, 160) * .16 * ppu
+    lam = .1 * ppu * (1 + .2 * nz(200, 200) + .08 * nz(40, 40))
+    ph = np.cumsum(1.0 / lam, axis=0) + nz(60, 120) * .9 + x / ppu * .22 + nz(220, 420) * 1.6
+    stre = np.clip(.9 + .22 * nz(120, 70) + .22 * nz(18, 140), .45, 1.3)
+    P = 2 * np.pi * ph
+    tri = (np.sin(P) + .34 * np.sin(2 * P) + .1 * np.sin(3 * P)) / 1.2   # (a slow lean then a quick jog back: the curl's hook, not a zigzag)
+    ph = ph - ph.min(); NB = int(ph.max()) + 3; ab = np.clip(rs.gamma(3.0, .36, NB), .4, 2.0)   # (each ripple its own depth: some deep, some hardly there)
+    tri = tri * np.interp(ph, np.arange(NB), ab)
+    D = sweep + stre * .03 * ppu * (tri + .3 * nz(5, 12))   # (+ each line's own touch: the kinks are not stamped)
+    xs = x + D
+    # ---- the lines: isolines of a warped coordinate q, unevenly spaced (a 1D density across the grain)
+    N1 = Wp * 3; xx1 = np.arange(N1) - Wp
+    dens = gaussian_filter(rs.standard_normal(N1), .05 * ppu); dens /= dens.std()
+    dens2 = gaussian_filter(rs.standard_normal(N1), .012 * ppu); dens2 /= dens2.std()
+    dens = np.clip(1 + .3 * dens + .2 * dens2, .35, 2) / (.03 * ppu)
+    Q1 = np.cumsum(dens)
+    q = np.interp(xs, xx1, Q1)
+    qy, qx = np.gradient(q)
+    gq = np.sqrt(qx ** 2 + qy ** 2) + 1e-6
+    idx = np.floor(q).astype(np.int64); fq = q - idx
+    NL = int(Q1[-1]) + 4
+    cl = gaussian_filter(rs.standard_normal(NL), 7.0); cl /= cl.std()   # (lines gather in darker runs)
+    wt = np.clip((.25 + rs.exponential(1.0, NL) ** 1.2 * .6) * (1 + .2 * cl), 0, 1.4) * (rs.rand(NL) < .93)
+    wd = (.0045 + rs.exponential(.0035, NL)) * ppu
+    brk = np.clip(.55 + .6 * nz(22, 1.5), 0, 1.3)   # (a line fades and comes back along its length)
+    dpx = np.abs(fq - .5) / gq   # (distance to the line at q = idx + .5, in px across it: even where it leans)
+    dark = wt[idx] * np.exp(-(dpx / wd[idx]) ** 2) * brk
+    lt = rs.exponential(1.0, NL) * .7 * (rs.rand(NL) < .7)
+    dl = np.minimum(fq, 1 - fq) / gq   # (the pale fibre between: at q = idx)
+    pale = lt[idx] * np.exp(-(dl / (.004 * ppu)) ** 2) * np.clip(.5 + .7 * nz(15, 1.5), 0, 1)
+    q2 = q * 2.6 + .3 * np.interp(xs, xx1, dens2 * 0 + gaussian_filter(rs.standard_normal(N1), 3.0) * 4)
+    i2 = np.floor(q2).astype(np.int64); f2 = q2 - i2; N2 = int(q2.max()) + 4; i2 = np.clip(i2, 0, N2 - 1)
+    w2 = rs.exponential(1.0, N2) * .22
+    fine2 = w2[np.clip(i2, 0, N2 - 1)] * np.exp(-((np.abs(f2 - .5) / (gq * 2.6)) / (.0028 * ppu)) ** 2) * np.clip(.4 + .8 * nz(9, 1), 0, 1)   # (the fibres between: hair-fine, broken)
+    dark = dark + fine2
+    # ---- the ground: broad streaks along the grain (through the warp), the fibre texture, pores
+    def streak(sig_u):
+        t1 = gaussian_filter(rs.standard_normal(N1), sig_u * ppu); t1 /= t1.std()
+        return np.interp(xs, xx1, t1)
+    B = streak(.16); M = streak(.045)
+    t = np.clip(.56 + .14 * B + .1 * M + .05 * nz(40, 10), 0, 1)
+    c0, c1, c2 = C('#7c3810'), C('#bf7230'), C('#e8b062')
+    base = np.where((t < .5)[..., None], mix(c0, c1, t / .5), mix(c1, c2, (t - .5) / .5))
+    NF = noise((Hp, N1), 0, 1, aniso=(3.5 * s, .22 * s))
+    fibre = map_coordinates(NF, [y, xs + Wp], order=1, mode='nearest')
+    base = base * (1 + .1 * fibre)[..., None]
+    PN = noise((Hp, N1), 0, 1, aniso=(.9 * s, .25 * s))
+    pore = np.clip((map_coordinates(PN, [y, xs + Wp], order=1, mode='nearest') - 2.1) * 1.5, 0, 1)
+    base = mix(base, C('#f2c888'), np.clip(pale, 0, 1) * .5)
+    dk = np.clip(dark * 1.15 + pore * .5, 0, 1)
+    base = mix(base, C('#4e1c06'), dk ** .8 * .78)
+    # ---- the light: the fibres' lean in the curl (bright one way, dark the other: bands across), and broad soft shading
+    sl = np.gradient(gaussian_filter(D - sweep, (2.5 * s, 1.5 * s)), axis=0); sl /= np.percentile(np.abs(sl), 97) + 1e-6
+    fine = np.tanh(sl * 1.4) * np.clip(stre, 0, 1)
+    hb = gaussian_filter(np.sin(2 * np.pi * (ph / 4.3 + nz(150, 200) * .35)) + .5 * np.sin(2 * np.pi * (ph / 2.6 + nz(90, 160) * .4)), (4 * s, 2 * s)) / 1.2
+    lum = 1 + .17 * fine + .12 * hb + .04 * nz(80, 30)
+    base = base * lum[..., None]
+    base = mix(base, C('#8a3a0e'), np.clip(-fine, 0, 1) * .18)   # (the shadowed side of a band goes red-brown, not grey)
+    base = gaussian_filter(base, (.3 * s, .3 * s, 0))
+    h = -dk * .03
+    rough = .34 - .05 * fine + .02 * dk
+    return base, h, rough
+
+
 def bowtie(m, cx, cy, ang, L, Wd, waist):
     """a pewa: the bow-tie patch that stops a crack in a calabash — two flared wings meeting at a narrow waist (px)"""
     ca, sa = math.cos(ang), math.sin(ang)
@@ -360,7 +434,7 @@ def alii(n):
     hw = T.Wp // 2
     hs = (T.Hp, hw)
     # the half slab: curly koa, the grain along the board's length (the lines ripple sideways: the curl, and its chatoyance)
-    alb, h, rough = koa(X, Z, k, 77)
+    alb, h, rough = koa3(T.Hp, T.Wp, T.Wp / T.Wu, 77)   # (fibre bundles drawn one by one: see koa3)
     seed(78 + n)
     h = h * .5; rough = rough + T.nz(3, .02)
     cc = np.full(sh, .6); metal = np.zeros(sh)
@@ -426,8 +500,8 @@ def alii_sides():
     lines, broad, mid = table(n, step, rs)
     idx = vp / step - n0
     L = np.interp(idx, np.arange(n), lines); B = np.interp(idx, np.arange(n), broad); M = np.interp(idx, np.arange(n), mid)
-    t = np.clip(.55 + .26 * B + .15 * M + .04 * wn(2 * s, 30 * s), 0, 1)
-    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#e8aa56')
+    t = np.clip(.5 + .24 * B + .15 * M + .04 * wn(2 * s, 30 * s), 0, 1)
+    lo, me, hi = C('#6e2c0a'), C('#b5601c'), C('#dc9a4a')
     ea = np.where((t < .5)[..., None], mix(lo, me, t / .5), mix(me, hi, (t - .5) / .5))
     ea = mix(ea, C('#3a1203'), np.clip(L, 0, 1) ** .9 * .5)
     chat = band * amt
