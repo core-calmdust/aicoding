@@ -19,7 +19,9 @@ const GUN_T = 10, SHELL_V = 5.5;                               // each turret fi
 const HULL_MAX = 100, CREW_MAX = 6, CREW_START = 4;
 const BS_T = 8 * 60;                                           // broadside gauge: 8 s to fill
 const FIX_T = 210;                                             // a repair: 3.5 s (a little less with crew to spare)
-const DMG = { ebul: 4, ebulB: 5, shard: 3, bomb: 10, flak: 6, ram: 5, bolt: 12, big: 8 };
+// こあ 2026-12-12「5機以上残して初見で全クリできた、耐久性が高すぎるのもあるかも」: an arcade first run should not see the end —
+// hits cost about 40% more, the crew patches the hull at a third of the old speed, pickups mend less, extends come later
+const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
 /* ---------------- pixel helpers (palette fills only) ---------------- */
 function ell(cx, cy, rx, ry, c) { cx = Math.round(cx); cy = Math.round(cy); for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.01)))); D.rect(cx - w, cy + dy, w * 2 + 1, 1, c); } }
@@ -92,8 +94,13 @@ const TWIN = { mode: null, a: 0, mx: 0, my: 0, t: 0, click: 0, live: 0 };
   const el = () => document.getElementById('disp');
   let tid = null, tx = 0, ty = 0;
   const on = () => performance.now() - TWIN.live < 200;   // only while this game is being played
+  // the system pointer is hidden over the screen while the guns follow the mouse: the crosshair drawn in the game is the
+  // pointer then (こあ 2026-12-12「マウスポインタだけ画面のマウスオーバーしてる時は消えるように」); it comes back off the
+  // screen, out of play, and when the pointer goes idle on another control
+  const hide = h => { const d = el(); if (d && (d.style.cursor === 'none') !== h) d.style.cursor = h ? 'none' : ''; };
+  setInterval(() => hide(on() && TWIN.mode === 'mouse'), 100);
   addEventListener('pointermove', e => {
-    const d = el(); if (!d || !on()) return;
+    const d = el(); if (!d || !on()) { hide(false); return; }
     if (e.pointerType === 'mouse') {
       if (document.body.classList.contains('rot')) return;
       const r = d.getBoundingClientRect(); if (!r.width) return;
@@ -160,7 +167,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 50000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 };
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
     Chip.stop(); Chip.play('story');
   },
@@ -177,10 +184,10 @@ const G = {
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
   },
   bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1); },
-  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * [1.5, 1.25, 1.1, 1.05, 1][S.stage] * (S.spot > 0 ? 0.55 : 1); },   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * (S.round - 1))) * [1.45, 1.2, 1.05, 1, 0.95][S.stage] * (S.spot > 0 ? 0.5 : 1); },   // a longer wait between shots early on
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 30000 ? 50000 : 80000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += 100000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -342,7 +349,7 @@ const G = {
   damage(n, wx, wy) {
     const S = this.S, P = S.P; if (P.inv > 0 || S.mode !== 'play') return;
     if (P.hitT > 0) n = Math.ceil(n / 2);            // a burst of shards landing together does not shred the ship
-    S.hull = Math.max(0, S.hull - (S.gm === 'easy' ? Math.ceil(n * 0.7) : n)); P.hitT = 8; S.hits++; S.patch = -90;
+    S.hull = Math.max(0, S.hull - (S.gm === 'easy' ? Math.ceil(n * 0.7) : n)); P.hitT = 8; S.hits++; S.patch = -180;
     S.fx.push({ k: 'hitF', x: wx, y: wy, t: 8 }); S.shake = Math.max(S.shake, 4); Chip.sfx('hurt');
     const dx = wx - (S.cam + P.x), dy = wy - P.y;
     for (const k in STN) {
@@ -392,7 +399,7 @@ const G = {
     }
     S.workers = S.workers.filter(w => !w.done);
     // patching the hull when nothing is broken
-    if (live && S.crew > 0 && !S.workers.length && S.hull < HULL_MAX) { S.patch++; if (S.patch >= (S.gm === 'easy' ? 0.6 : 1) * (100 - 10 * S.crew)) { S.patch = 0; S.hull++; } } else if (S.patch > 0) S.patch = 0;   // spare hands patch faster; a hit stops them a while
+    if (live && S.crew > 0 && !S.workers.length && S.hull < HULL_MAX) { S.patch++; if (S.patch >= (S.gm === 'easy' ? 0.5 : 1) * (240 - 20 * S.crew)) { S.patch = 0; S.hull++; } } else if (S.patch > 0) S.patch = 0;   // spare hands patch faster; a hit stops them a while
   },
   workerPos(w) {
     const R = ROUTE[w.k];
@@ -544,7 +551,7 @@ const G = {
       it.t++; it.y += 0.35; it.x += SCROLL + Math.sin(it.t / 20) * 0.3;
       if (play && (this.hitsShip(it.x, it.y) || this.hitsShip(it.x, it.y - 8))) {
         it.dead = 1;
-        if (it.k === 'R') { S.hull = Math.min(HULL_MAX, S.hull + 30); Chip.sfx('repair'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'REPAIR +30', c: 'C' }); }
+        if (it.k === 'R') { S.hull = Math.min(HULL_MAX, S.hull + 20); Chip.sfx('repair'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'REPAIR +20', c: 'C' }); }
         else if (S.power < 3) { S.power++; Chip.sfx('power'); S.pops.push({ x: it.x, y: it.y - 12, t: 60, n: 'POWER UP!', c: 'p' }); }
         else { this.addScore(3000, it.x, it.y - 12, 'm'); Chip.sfx('power'); }
         if (S.tut && TUT[S.tut.i].goal === 'item') S.tut.cnt = 1;
@@ -558,7 +565,7 @@ const G = {
       m.x += m.vx + SCROLL + Math.sin(m.t / 24) * 0.25; m.y += m.vy; if (m.nocatch > 0) m.nocatch--;
       if (play && !m.nocatch && !m.fall && (this.hitsShip(m.x, m.y + 6) || this.hitsShip(m.x, m.y - 4))) {
         m.dead = 1;
-        if (S.crew < CREW_MAX) { S.crew++; S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'CREW +1', c: 'x' }); } else { S.hull = Math.min(HULL_MAX, S.hull + 15); S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'HULL +15', c: 'C' }); }
+        if (S.crew < CREW_MAX) { S.crew++; S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'CREW +1', c: 'x' }); } else { S.hull = Math.min(HULL_MAX, S.hull + 10); S.pops.push({ x: m.x, y: m.y - 14, t: 60, n: 'HULL +10', c: 'C' }); }
         this.addScore(500, m.x, m.y - 4, 'x'); Chip.sfx('rescue');
         if (S.tut && TUT[S.tut.i].goal === 'man') S.tut.cnt++;
       }
@@ -590,10 +597,19 @@ const G = {
     if (def.theme === 'night' && play) {
       for (const bm of SC.beams(def, S.cam, S.frame)) {
         const dx = P.x - bm.x, dy = P.y - bm.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-        if (d < 260 && Math.abs(angDiff(bm.a, a)) < bm.w + 0.06) { if (S.spot <= 0) { Chip.sfx('alert'); S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); } S.spot = 150; }
+        if (d < 260 && Math.abs(angDiff(bm.a, a)) < bm.w + 0.06) {
+          // caught in a searchlight (こあ 2026-12-12「SPOTTED のデメリットがよくわからない」): every gun in sight answers at once
+          // with an aimed volley, and for the next 3 s the whole armada fires twice as often (fireMul) — a red frame, a
+          // siren and the HUD say so the whole time
+          if (S.spot <= 0) {
+            Chip.sfx('alert'); S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 60, n: 'SPOTTED!', c: 'p' });
+            for (const e of S.en) if (!e.dead && e.x > S.cam + 8 && e.x < S.cam + SW - 8 && e.y > 4 && e.y < PH - 4) this.aimed(e.x, e.y, 'ebul', 1.05);
+          }
+          S.spot = 180;
+        }
       }
     }
-    if (S.spot > 0) S.spot--;
+    if (S.spot > 0) { S.spot--; if (S.spot % 45 === 44) Chip.sfx('alert'); }
   },
   /* ---- effects ---- */
   boom(x, y, big) {
@@ -656,7 +672,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 50000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.crew = CREW_START; S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -779,6 +795,8 @@ const G = {
     ctx.save(); ctx.translate(sh[0], OY + sh[1]);
     ctx.beginPath(); ctx.rect(0, 0, SW, PH); ctx.clip();
     this.drawScene();
+    // spotted: the screen edge pulses red while the armada has the ship in its sights
+    if (S.spot > 0 && ((S.frame >> 2) & 1 || S.spot > 160)) { const c = S.spot > 60 ? 'p' : 'q'; D.rect(0, 0, SW, 2, c); D.rect(0, PH - 2, SW, 2, c); D.rect(0, 0, 2, PH, c); D.rect(SW - 2, 0, 2, PH, c); }
     // the mouse sight (twin-stick on a PC)
     if (TWIN.mode === 'mouse' && S.mode === 'play') { const x = Math.round(TWIN.mx), y = Math.round(TWIN.my), c = (S.frame >> 3) & 1 ? 'l' : 'm'; ring(x, y, 5, '0'); ring(x, y, 4, c); D.rect(x - 8, y, 3, 1, c); D.rect(x + 6, y, 3, 1, c); D.rect(x, y - 8, 1, 3, c); D.rect(x, y + 6, 1, 3, c); }
     ctx.restore();
@@ -958,12 +976,16 @@ const G = {
   },
   drawBullet(b, cam) {
     const x = b.x - cam, y = b.y, f = this.S.frame;
-    if (b.k === 'ebul') D.spr('ebul', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { p: 'q' } });
-    else if (b.k === 'ebulB') D.spr('ebulB', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { x: 'y' } });
-    else if (b.k === 'shard') D.spr('shard', x - 1, y - 1);
+    // enemy shots are drawn large, with a dark rim and a pulsing halo, so they read against cloud and sky alike
+    // (こあ 2026-12-12「敵の球を大きく表示（弾幕シューみたいになるので）」); the hit test is still the centre point
+    if (b.k === 'ebul' || b.k === 'ebulB') {
+      const [c1, c2, c3] = b.k === 'ebul' ? ['r', 'p', 's'] : ['A', 'y', 'x'], ph = (f + b.t) >> 2 & 1;
+      if (ph) ring(x, y, 6, c1, 1);
+      disc(x, y, 5, '1'); disc(x, y, 4, c1); disc(x, y, 3, ph ? c2 : c3); disc(x, y, 1, '7'); D.px(x - 2, y - 2, '7');
+    } else if (b.k === 'shard') { disc(x, y, 3, '1'); disc(x, y, 2, (f >> 1) & 1 ? 'n' : 'm'); D.px(x, y, '7'); }
     else if (b.k === 'bomb') D.spr('bomb', x - 1, y - 3);
     else if (b.k === 'flak') { D.spr('flak', x - 2, y - 2, { tint: (b.fuse - b.t < 20 ? (b.t >> 1) & 1 : (b.t >> 3) & 1) ? { o: 'p', m: '7' } : null }); }
-    else if (b.k === 'big') { disc(x, y, 4, '1'); disc(x, y, 3, (f >> 2) & 1 ? 'p' : 'o'); D.px(x - 1, y - 1, '7'); }
+    else if (b.k === 'big') { if ((f >> 2) & 1) ring(x, y, 8, 'o', 1); disc(x, y, 7, '1'); disc(x, y, 6, 'o'); disc(x, y, 4, (f >> 2) & 1 ? 'p' : 'n'); disc(x, y, 2, 'l'); D.px(x - 2, y - 2, '7'); }
   },
   drawFx(fx, cam) {
     const x = fx.x - cam, y = fx.y;
@@ -996,7 +1018,7 @@ const G = {
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'n', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     D.text(S.gm === 'arcade' ? 'ARCADE' : S.gm === 'easy' ? 'EASY' : 'NORMAL', 312, 0, '9', { a: 'r', sh: false });
-    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED', 312, 8, 'p', { a: 'r' });
+    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED FIRE x2', 312, 8, 'p', { a: 'r' });
   },
   drawGauges() {
     const S = this.S, y = OY + PH, f = S.frame;
