@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="../shared/latinfs.js?v=2l14"></script>
+<script src="../shared/pcscale.js?v=2"></script>
+<script src="../shared/focusgate.js?v=5"></script>
+<script src="../shared/phonesnd.js?v=4"></script>
+<meta name="theme-color" content="#e9f4f0">
+<title>ゼロイチならべ</title>
+<meta name="description" content="マスに0と1を置いていく論理パズル。同じ数字は3つ並べず、どの行・列も0と1が半分ずつ、同じ並びの列は作れません。解が一つに決まる1800ステージ、＝×しるし・ブロックなどの変わり種200問、今日の問題とランキング。">
+<meta property="og:title" content="ゼロイチならべ">
+<meta property="og:description" content="マスに0と1を置いていく論理パズル。1800ステージと変わり種200問、今日の問題とランキング。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/zeroone/">
+<meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/zeroone.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f9c8a'/%3E%3Crect x='7' y='17' width='24' height='30' rx='7' fill='%23e6f5f0'/%3E%3Crect x='33' y='17' width='24' height='30' rx='7' fill='%23ffdcc8'/%3E%3Ctext x='19' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%2323786a'%3E0%3C/text%3E%3Ctext x='45' y='40' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='%23c05a33'%3E1%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../shared/fonts/gf-jost-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-500-700.css?v=1" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=30"><link rel="stylesheet" href="../shared/axbook.css?v=13">
+</head>
+<body data-theme="mint" data-screen="home">
+<div class="bgscene" aria-hidden="true"></div>
+<div id="app">
+  <section class="screen" id="home">
+    <header class="top">
+      <div class="brand">
+        <a class="series" href="../atlas/" data-i18n="series">世界のボドゲ大百科</a>
+        <button class="logo" id="logo" type="button"><svg class="lgmark" viewBox="0 0 64 40" aria-hidden="true"><rect class="lg0" x="3" y="6" width="27" height="28" rx="7"/><rect class="lg1" x="34" y="6" width="27" height="28" rx="7"/><text class="lt0" x="16.5" y="27">0</text><text class="lt1" x="47.5" y="27">1</text></svg><span data-i18n="title">ゼロイチならべ</span></button>
+      </div>
+      <span class="sp"></span>
+      <div class="icons">
+        <button class="ib" id="btnAch" type="button" data-i18n-title="a.title"><i class="hdot"></i></button>
+        <button class="ib" id="btnHelp" type="button" data-i18n-title="h.rules"></button>
+        <button class="ib" id="btnSet" type="button" data-i18n-title="s.title"></button>
+        <a href="../" class="ib" id="homeLink" data-i18n-title="home"></a>
+      </div>
+    </header>
+    <main class="hwrap">
+      <section class="prof card" id="prof"></section>
+      <nav class="tabs" id="tabs" role="tablist"><i class="tabpill"></i>
+        <button type="button" role="tab" data-t="daily"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span data-i18n="tab.home">ホーム</span></button>
+        <button type="button" role="tab" data-t="stages"><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg><span data-i18n="h.levels">ステージ</span></button>
+        <button type="button" role="tab" data-t="var"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="17" cy="7.2" r="3.8"/><path d="M7.2 13.5 11 20.5H3.4z"/><path d="M14 14l6 6M20 14l-6 6"/></svg><span data-i18n="v.tab">変わり種</span></button>
+        <button type="button" role="tab" data-t="rec"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span data-i18n="r.title">記録</span></button>
+        <button type="button" role="tab" data-t="me" class="mob"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-i18n="tab.me">マイページ</span><i class="tdot"></i></button>
+      </nav>
+      <div class="tabp" data-p="daily" hidden>
+        <section class="hero card" id="hero">
+          <div class="hdemo"><canvas id="heroDemo"></canvas><span class="hdemo-tag" id="heroTag"></span></div>
+          <div class="htext"><small id="heroCap"></small><h2 id="heroTitle"></h2><p class="hsub" id="heroSub"></p>
+            <div class="hbtns"><button class="btn go big" id="heroGo" type="button"></button></div></div>
+          <div class="hside" id="heroSide"></div>
+        </section>
+        <div id="dailyP"></div>
+      </div>
+      <div class="tabp" data-p="stages">
+        <section class="card stpanel" id="lvGrid"></section>
+      </div>
+      <div class="tabp" data-p="var" hidden><section class="varsec" id="varSec"></section></div>
+      <div class="tabp" data-p="rec" hidden><div id="recP"></div></div>
+      <div class="tabp" data-p="me" hidden><div id="meP"></div></div>
+    </main>
+    <div class="htoast" id="homeToast"></div>
+  </section>
+
+  <section class="screen" id="level" hidden>
+    <header class="lbar"><button class="ib flat" id="lvBack" type="button" data-i18n-title="back"></button><div class="lvt" id="lvTitle"></div><div class="lvi" id="lvInfo"></div></header>
+    <main class="lwrap"><div class="stmap" id="stMap"><svg class="stpath" id="stPath" aria-hidden="true"></svg><div class="stgrid" id="stGrid"></div></div></main>
+  </section>
+
+  <section class="screen" id="play" hidden>
+    <div class="pleft">
+    <div class="pbar">
+      <button class="pb" id="pBack" type="button" data-i18n-title="back"></button>
+      <div class="pinfo"><div><small id="pLvL">LEVEL</small><b id="pLv">1</b></div><i></i><div><small id="pStL">STAGE</small><b id="pSt">1</b></div></div>
+      <div class="pright"><span class="ptime" id="pTime">0:00</span><button class="pb" id="pPause" type="button" data-i18n-title="g.pause"></button></div>
+    </div>
+    <div class="prule" id="pRule" hidden></div>
+    <div class="pside" id="pSide"></div>
+    </div>
+    <div class="pboard" id="pBoardWrap"><div class="ppal" id="pPal" aria-live="polite"></div><canvas id="board"></canvas><div class="ptoast" id="pToast" role="status"></div></div>
+    <div class="pctl">
+      <button class="cb" id="cPen" type="button" data-i18n-title="pen.lb"><span class="pdg" id="penG" aria-hidden="true"></span><span class="cbl" id="penL">切替</span><kbd class="pcx">P</kbd></button><i></i>
+      <button class="cb" id="cUndo" type="button" data-i18n-title="g.undo"><span class="cbl" data-i18n="g.undo">戻す</span><kbd class="pcx">Z</kbd></button><i></i>
+      <button class="cb" id="cReset" type="button" data-i18n-title="g.reset"><span class="cbl" data-i18n="g.reset">やり直し</span><kbd class="pcx">R</kbd></button><i></i>
+      <button class="cb" id="cHint" type="button" data-i18n-title="g.hint"><span class="cbl" data-i18n="g.hint">ヒント</span><sup id="hintN">5</sup><kbd class="pcx">H</kbd></button><i class="pcx"></i>
+      <button class="cb pcx" id="cRules" type="button" data-i18n-title="h.rules"><span class="cbl" data-i18n="h.rules">ルール</span></button>
+    </div>
+    <div class="pauseov" id="pauseOv" hidden data-pveil><div><b data-i18n="g.paused">一時停止中</b><button class="btn go big" id="pauseGo" data-pveil-go type="button" data-i18n="g.resume">つづける</button></div></div>
+  </section>
+</div>
+<div class="clearov" id="clearOv" hidden></div>
+<div class="mw" id="mw" hidden><div class="modal" id="modal"><div id="mBody"></div></div></div>
+<div class="mw rw" id="rulesWrap" hidden><div class="modal rmodal"><div id="rulesBody"></div></div></div>
+
+<script src="engine.js?v=4"></script>
+<script src="../shared/dailyvar.js?v=1"></script>
+<script src="i18n.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="board.js?v=9"></script>
+<script src="../sudoku/firebase-config.js?v=ac2"></script>
+<script src="../shared/onlinesec.js?v=2l14as1sh1"></script>
+<script src="online.js?v=2"></script>
+<script src="../shared/chars/roster.js?v=3"></script>
+<script src="../shared/chars/i18n.js?v=5"></script>
+<script src="../shared/chars/chars.js?v=8"></script>
+<script src="../shared/chars/talk.js?v=1"></script>
+<script src="../shared/skins/skins.js?v=7"></script>
+<script src="../shared/gacha-econ.js?v=2"></script>
+<script src="../shared/axbook.js?v=17"></script>
+<script src="meta.js?v=10"></script>
+<script src="../shared/wheelback.js?v=1"></script>
+<script src="../shared/pauseveil.js?v=2"></script>
+<script src="../shared/clearcenter.js?v=1"></script>
+<script src="../shared/sharecard.js?v=4"></script>
+<script src="app.js?v=29"></script>
+<script src="../shared/tapword.js?v=1"></script>
+<script src="rules.js?v=6"></script>
+<script src="../shared/rulelink.js?v=1l14" data-btn="#btnHelp"></script>
+<script src="../shared/homeback.js?v=2"></script>
+<script src="../shared/atlas.js?v=20261211zo3"></script>
+<script src="../shared/playtime.js?v=1" data-g="zeroone"></script>
+<script src="../shared/atlas-firebase-config.js?v=ac2l14"></script>
+<script src="../shared/atlas-account.js?v=20261211zo3"></script>
+</body>
+</html>
