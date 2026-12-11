@@ -7,7 +7,11 @@
      (S = 1920 below): supersampling keeps the wood grain as soft as on a real GPU. -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
 <body>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/* ?dbg=1: script errors (and a note when the page is drawn) printed in its corner — for a remote browser with no console */
+if (/[?&]dbg=1/.test(location.search)) { window.DBG = m => { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;bottom:0;margin:0;font:13px monospace;color:#c00;background:#fff;z-index:9;white-space:pre-wrap;max-width:100%'; d.textContent = m; (document.body || document.documentElement).appendChild(d); };
+  addEventListener('error', e => DBG(String(e.message) + ' @' + e.filename + ':' + e.lineno)); addEventListener('unhandledrejection', e => DBG('rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason))); }</script>
+<script>/* three.js as on the portal: r187 + the r128 compatibility layer (?three=128 loads the old CDN copy) */
+document.write(/[?&]three=128\b/.test(location.search) ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>' : '<script src="../vendor/three-r187.min.js?v=1"><\/script><script src="../vendor/three-compat.js?v=15"><\/script>');</script>
 <script src="../img/tex/baked.js?v=6"></script>
 <script src="../table3d.js"></script>
 <script src="../models/shanghai.js"></script>
@@ -31,7 +35,7 @@
 // (上海: the tile faces wait for their font — Noto Serif JP — before the scene is drawn)
 // (ドット＆ボックス: the handwriting on the notebook page — the bundled hand of atlas/models/dots.js, loaded before anything is drawn)
 const dotsHand = (() => { try { const f = new FontFace('Dots Hand', "url(../../shared/fonts/dots-hand-architects-daughter-latin.woff2) format('woff2')", { weight: '400', style: 'normal' }); document.fonts.add(f); return f.load().catch(() => {}); } catch (e) { return Promise.resolve(); } })();
-Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : Promise.resolve(), dotsHand]).then(function () {
+Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : Promise.resolve(), Promise.race([dotsHand, new Promise(r => setTimeout(r, 5000))])]).then(function () {
   const id = new URLSearchParams(location.search).get('id') || 'reversi', S = +new URLSearchParams(location.search).get('s') || 640;   // ?s=1920 with a software GPU
   const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   R.setPixelRatio(1); R.setSize(S, S); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -47,6 +51,8 @@ Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : P
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: .28 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const q = new URLSearchParams(location.search); let kind = q.get('kind') || 'icon';
+  // ?bg=000 / ?bg=fff: a solid page colour behind the transparent canvas (a screenshot on black and one on white give back the alpha)
+  if (q.get('bg')) document.body.style.background = '#' + q.get('bg').replace(/[^0-9a-f]/gi, '');
   const avm = kind === 'av' && id.match(/^(.+)-(\d)$/);
   const g = avm ? Avatars3D.make(avm[1], +avm[2]) : kind === 'mon' ? Icons3D.MONS[id]() : kind === 'piece' ? Icons3D.PIECES[id]() : (Icons3D.ICONS[id] || Table3D.MODELS[id])(); scene.add(g);
   if (kind === 'av') kind = 'mon';
@@ -85,7 +91,7 @@ Promise.all([(window.Table3D && Table3D.shanghai) ? Table3D.shanghai.ready() : P
   });
   if (part === 'top') floor.visible = false;
   // (textures drawn from a picture that is still on its way — the shogi icon's brush inscriptions: Icons3D.ready)
-  (Icons3D.ready ? Icons3D.ready() : Promise.resolve()).then(() => { R.render(scene, cam); window.SHOT = R.domElement.toDataURL('image/png'); });
+  (Icons3D.ready ? Icons3D.ready() : Promise.resolve()).then(() => { R.render(scene, cam); window.SHOT = R.domElement.toDataURL('image/png'); if (window.DBG) DBG('drawn'); });
 });
 </script>
 </body></html>

@@ -10,18 +10,20 @@
                 refuges, a black disc in a brass ring on the throne, a dot on each start square, a brass hairline in the frame
      'sami'     the Sámi tablut that Linnaeus saw in Lapland (1732): reindeer hide stitched with pewter thread and red and blue wool,
                 laid in a masur-birch frame engraved with the knife-handle patterns of duodji
-     'oseberg'  Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs (the Gotland
-                stones) at the corners and mid-sides, the grid cut and inlaid with silver wire (the Mammen axe), gilt-bronze whirl
-                bosses on the refuges, the Tiwaz rune in red on the start squares
-     'amber'    Baltic amber and silver: the squares polished slices of amber (light and deep honey in turn, the start squares cherry),
-                silver fillets, white-amber refuges in silver
-                filigree, an ebonised frame with a silver knot border, silver ball feet
+     'steel'    the Viking swordsmith (2026-12-11, in place of the Oseberg oak — ユーザー「木材系が続いているので大きくイメージが違うものに」):
+                pattern-welded steel, etched — the cells in turn the twisted-rod herringbone and the folded billet's waves —, brass wire
+                beaten into the grid, a forged iron frame inlaid with a silver zigzag over a copper hatch (the Viking stirrups and
+                spearheads), heat-blued start squares, a silver ring and copper sun-cross on the refuges, a gilt sun-wheel on the throne
+     'teak'     Danish modern (2026-12-11, in place of Baltic amber — ユーザー「琥珀の盤駒がちょっといまいち」): oiled teak with the grain
+                turned square by square, fumed-oak start squares, sterling stringing, a row of sterling beads on a fumed-oak strip round
+                the frame, repoussé blossom bosses at its corners, sterling refuges (a blossom disc; the throne a planished plaque)
    (tafl/tools/gen_tafl3d.py bakes tafl/img/3d-<look>-c|n|r.webp — the top: frame, margin and the field's ground —,
     3d-<look>-a-c|n|r.webp — an atlas of the cell swatches and the marks — and 3d-<look>-s|sn|sr.webp — the sides; the rule set's
     field (n × n, corner or edge escape, the attackers' start squares) is laid out from the atlas here, at run time)
    Sets: 'carved' (walnut and bone, the oak board's), 'royal' (ebony and boxwood with gold), 'mono' (black pucks, white spheres, a
-   white column king under a brass sphere), 'antler' (reindeer antler and smoked curly birch), 'glass' (Viking glass gaming pieces
-   as found at Birka: cobalt and trailed white), 'amber' (faceted jet, amber domes, the king under a silver crown)
+   white column king under a brass sphere), 'antler' (reindeer antler and smoked curly birch), 'umbo' (Viking shield bosses: blackened
+   iron and bronze, riveted; the king a gilt spangenhelm banded in silver — in place of the Birka glass set), 'silver' (fumed oak and satin sterling,
+   Danish modern: soft turned forms, the king under a sterling acorn; in place of the amber set)
    Table3D.MODELS.tafl(live, o) keeps the first board's interface: o.n = 11 | 9 | 7, o.edge, o.home, o.key;
    userData { top, S, n, cs, cell(f, r) → [x, z], piece(k: 1 att | 2 def | 3 king), FW (the board's width), look }
    ===================================================================== */
@@ -32,9 +34,10 @@
   const T = () => window.THREE;
   const LO = () => !!(X.coarse || X.lite);
   const S = 8.6;
-  const LOOKS = ['oak', 'royal', 'mono', 'sami', 'oseberg', 'amber'], SETS = ['carved', 'royal', 'mono', 'antler', 'glass', 'amber'];
-  const SET_OF = { oak: 'carved', royal: 'royal', mono: 'mono', sami: 'antler', oseberg: 'glass', amber: 'amber' };
-  const lookOk = k => LOOKS.includes(k) ? k : 'oak', setOk = k => SETS.includes(k) ? k : 'carved';
+  const LOOKS = ['oak', 'royal', 'mono', 'sami', 'steel', 'teak'], SETS = ['carved', 'royal', 'mono', 'antler', 'umbo', 'silver'];
+  const SET_OF = { oak: 'carved', royal: 'royal', mono: 'mono', sami: 'antler', steel: 'umbo', teak: 'silver' };
+  const OLD = { amber: 'teak', oseberg: 'steel' }, OLDS = { amber: 'silver', glass: 'umbo' };   // (2026-12-11: the amber and the Oseberg boards and their sets were replaced; a saved pick reads as the new one)
+  const lookOk = k => LOOKS.includes(OLD[k] || k) ? OLD[k] || k : 'oak', setOk = k => SETS.includes(OLDS[k] || k) ? OLDS[k] || k : 'carved';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.tafl; if (B) return lookOk(B.get()); } catch (e) {} return 'oak'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.tafl; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look] || 'carved'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../tafl/img/', s).href; } catch (e) {} return '../tafl/img/'; })();
@@ -57,16 +60,17 @@
       corner: [0, 0, 256], throne: [256, 0, 256], ground: '#d9bb86',
       top: { ns: .5, cc: 1, ccr: .035, env: 1.1 }, side: { cc: 1, ccr: .05, env: 1.1 },
       plinth: { h: .14, inset: .2, color: '#0b0806', rough: .22, cc: 1 } },
-    amber: { FW: 10.4, TH: .42, bv: .06, cr: .14, lw: .05, A: [0, 512, 512], B: [512, 512, 512], vary: .05, glowCell: true, home: { at: [512, 0, 256], crop: true },
-      corner: [0, 0, 256], throne: [256, 0, 256], ground: '#c87a1e', glow: .16,
-      top: { ns: .6, cc: 1, ccr: .03, env: 1.15 }, side: { cc: 1, ccr: .05, env: 1.1 },
-      feet: { h: .16, r: .17, inset: .55, color: '#d8d8d2' } },
+    teak: { FW: 10.4, TH: .4, bv: .05, cr: .06, lw: .045, A: [0, 512, 512], B: [512, 512, 512], vary: .04, home: { at: [512, 0, 256], crop: true },
+      corner: [0, 0, 256], throne: [256, 0, 256], ground: '#a8743f',
+      top: { ns: .55, cc: .35, ccr: .22, env: 1.0 }, side: { cc: .35, ccr: .25, env: .95 },
+      plinth: { h: .12, inset: .34, color: '#1e140c', rough: .55 } },
     sami: { FW: 10.6, TH: .5, bv: .06, cr: .08, lw: .06, rep: .2, home: { over: [512, 0, 256, 256] },
       corner: [0, 0, 256], throne: [256, 0, 256], ground: '#94603c',
       top: { ns: 1, env: .7 }, side: { env: .8 } },
-    oseberg: { FW: 10.8, TH: .6, bv: .05, cr: .05, lw: .07, home: { over: [512, 0, 256, 256] },
-      corner: [0, 0, 256], throne: [256, 0, 256], ground: '#6a4a2c',
-      top: { ns: 1, env: .75 }, side: { env: .75 } },
+    steel: { FW: 10.6, TH: .42, bv: .035, cr: .04, lw: .05, A: [0, 512, 512], B: [512, 512, 512], home: { at: [512, 0, 256], crop: true },
+      corner: [0, 0, 256], throne: [256, 0, 256], ground: '#8d9095',
+      top: { ns: .6, env: 1.1 }, side: { env: 1.05 },
+      plinth: { h: .1, inset: .3, color: '#16171a', rough: .45, metal: .6 } },
     mono: { FW: 10.2, TH: .34, bv: .03, cr: .03, lw: .045, home: { over: [512, 0, 256, 256] },
       noX: true, albers: { base: [235, 231, 223], tones: [[233, 228, 218], [222, 211, 190], [206, 182, 143], [186, 146, 96]] },
       corner: [0, 0, 256], throne: [256, 0, 256], ground: '#ebe7df',
@@ -135,7 +139,7 @@
   // of the GPU memory. KTX[look]: the rule keys baked (n + 'e' for an edge escape + the rule's own key). Anything else, or a file
   // that will not load, is laid out on canvases as before.
   const KH = { c: '-h', n: '-h', r: '-h' };   // (phones: the 1024 copies, -h — the same download as the WebP they had; 2026-12-11 ユーザー「通信量を下げつつ」)
-  const RK = ['11', '11etawlbwrdd', '9e', '7', '7ardri'], KTX = { royal: RK, mono: RK, sami: RK, oseberg: RK, amber: RK }, KV = 2;
+  const RK = ['11', '11etawlbwrdd', '9e', '7', '7ardri'], KTX = { royal: RK, mono: RK, sami: RK, steel: RK, teak: RK }, KV = 3;
   function canvasMaps(look, o, W, RW) {   // the canvases (W: the colour's and normal's size; RW the roughness's, 1024 on the page)
     const P = SPEC[look];
     const cv = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = c.height = i === 2 ? (RW || Math.min(W, 1024)) : W; const g = c.getContext('2d'); g.fillStyle = i === 0 ? P.ground : i === 1 ? '#8080ff' : '#ff9900'; g.fillRect(0, 0, c.width, c.height); return c; });
@@ -385,58 +389,86 @@
     }
     return p;
   };
-  // glass: the Birka gaming men — little domes of glass: attackers deep cobalt, nearly black, defenders milky white with a blue
-  // trail wound round them; the king taller, a knob on top in a silver collar
-  SETS_IMPL.glass = (k, r0) => {
+  // a beaten surface as a normal map (u round the lathe: the dents close round it); n: how many dents, r: their size (px of 256)
+  function dentN(key, n0, n = 2600, r = 3, amp = .35) {
+    const t = ptex(key, 256, 256, (g, W, H) => {
+      const hgt = new Float32Array(W * H), rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(n0);
+      for (let q = 0; q < n; q++) { const cx = rnd() * W, cy = rnd() * H, rr = r + rnd() * r, a = .5 + rnd() * .5;
+        for (let y = Math.max(0, cy - rr | 0); y < Math.min(H, cy + rr + 1); y++) for (let dx = -rr | 0; dx <= rr; dx++) { const x = ((cx + dx | 0) % W + W) % W, d = Math.hypot(dx, y - cy) / rr; if (d < 1) hgt[y * W + x] -= a * (1 - d * d); } }
+      const img = g.createImageData(W, H), d = img.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const h = i => hgt[i], gx = h(y * W + (x + 1) % W) - h(y * W + (x + W - 1) % W), gy = h(Math.min(H - 1, y + 1) * W + x) - h(Math.max(0, y - 1) * W + x);
+        let nx = -gx * amp, ny = gy * amp, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+        const i = (y * W + x) * 4; d[i] = (nx * .5 + .5) * 255; d[i + 1] = (ny * .5 + .5) * 255; d[i + 2] = (nz * .5 + .5) * 255; d[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    }); t.repeat.set(2, 1); return t;
+  }
+  // rivets: little domes in a ring, one geometry (one draw for them all)
+  function rivetGeo(key, n, R, rr, y) {
+    const k = gkey(key); if (pgeo[k]) return pgeo[k];
+    const TT = T(), s = new TT.SphereGeometry(rr, LO() ? 6 : 8, LO() ? 3 : 4, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(), sp = s.attributes.position.array, sn = s.attributes.normal.array;
+    const P = new Float32Array(sp.length * n), N = new Float32Array(sn.length * n);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + Math.PI / n, cx = Math.cos(a) * R, cz = Math.sin(a) * R;
+      for (let j = 0; j < sp.length; j += 3) { const o = i * sp.length + j; P[o] = sp[j] + cx; P[o + 1] = sp[j + 1] * .8 + y; P[o + 2] = sp[j + 2] + cz; N[o] = sn[j]; N[o + 1] = sn[j + 1]; N[o + 2] = sn[j + 2]; }
+    }
+    s.dispose();
+    const g = new TT.BufferGeometry(); g.setAttribute('position', new TT.BufferAttribute(P, 3)); g.setAttribute('normal', new TT.BufferAttribute(N, 3)); g.computeBoundingSphere();
+    if (X.share) X.share(g); return (pgeo[k] = g);
+  }
+  // umbo: Viking shield bosses (2026-12-11, in place of the Birka glass — ユーザー「オーセベリとセットの駒を大きくイメージが違うものに」):
+  // a flange riveted round a domed boss, beaten by hand — the attackers oil-blackened iron with bronze rivets, the defenders
+  // bronze with silvered rivets; the king a gilt spangenhelm, its four ribs and brow band silver, on a bronze flange
+  SETS_IMPL.umbo = (k, r0) => {
     const TT = T(), p = new TT.Group(), R = r0.toFixed(3);
-    const cob = mat('glC', () => phys({ color: '#0d1840', roughness: .06, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.5, emissive: lin('#030820') }));
-    const milk = mat('glW', () => phys({ map: ptex('tfGlW2', 512, 256, (g, W, H) => {
-      g.fillStyle = '#e4e9e6'; g.fillRect(0, 0, W, H);
-      // the trails: threads wound up the dome (each a helix: one turn per pitch, wavering a little as the glass was turned)
-      const trail = (col, w, ph, pitch) => { g.strokeStyle = col; g.lineWidth = w; for (let j = -2; j < 6; j++) { g.beginPath(); for (let x = 0; x <= W; x += 4) { const y = (j + x / W) * pitch * H + ph * H + Math.sin(x / W * Math.PI * 6) * H * .018; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } };
-      trail('rgba(24,58,138,.95)', 5, .08, .24); trail('rgba(214,168,58,.9)', 2.4, .16, .24);
-    }), color: 0xffffff, roughness: .05, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.35, emissive: lin('#1a2224'), emissiveIntensity: .5 }));
-    const silver = mat('glS', () => phys({ color: '#d9dbdc', roughness: .22, metalness: 1, envMapIntensity: 1.3 }));
-    const dome = (h, w) => [[0, 0], [w, 0], [w * 1.01, h * .04], [w * .97, h * .12], [w * .9, h * .3], [w * .76, h * .52], [w * .56, h * .72], [w * .34, h * .88], [w * .14, h * .97], [0, h]];
-    if (k === 1) p.add(part(lathe('glA' + R, sc(dome(1.1, 1), r0), LO() ? 14 : 22), cob));
-    else if (k === 2) p.add(part(lathe('glD' + R, sc(dome(1.25, .96), r0), LO() ? 14 : 22), milk));
-    else {
-      p.add(part(lathe('glK' + R, sc([[0, 0], [1.06, 0], [1.08, .05], [1.03, .14], [.94, .4], [.78, .8], [.6, 1.16], [.46, 1.4], [0, 1.42]], r0), LO() ? 14 : 22), milk));
-      p.add(part(ringGeo('glKR' + R, r0 * .46, r0 * .05), silver, r0 * 1.4));
-      p.add(part(lathe('glKk' + R, sc(arc(1.68, .3, -90, 90, 12), r0), LO() ? 12 : 20), cob));
+    const iron = mat('umI', () => phys({ color: '#5b5e64', roughness: .34, metalness: .88, envMapIntensity: 1.35, normalMap: dentN('tfUmD', 1066, 700, 6, .28), normalScale: new TT.Vector2(.5, .5) }));
+    const bronze = mat('umB', () => phys({ color: '#b48f5c', roughness: .3, metalness: .95, envMapIntensity: 1.35, normalMap: dentN('tfUmD', 1066, 700, 6, .28), normalScale: new TT.Vector2(.4, .4) }));
+    const gilt = mat('umG', () => phys({ color: '#d8b46a', roughness: .17, metalness: 1, envMapIntensity: 1.55, normalMap: dentN('tfUmD', 1066, 700, 6, .28), normalScale: new TT.Vector2(.55, .55) }));
+    const silv = mat('umS', () => phys({ color: '#d3d6da', roughness: .22, metalness: .9, envMapIntensity: 1.45 }));
+    // the boss: a flange (a turned-down rim), a short wall, a dome with a small button (units of r0; h: the dome's top)
+    const umbo = (fl, w, h) => [[0, 0], [fl, 0], [fl * 1.03, .03], [fl, .075], [w + .05, .09], [w, .11], [w * .96, .34], [w * 1.02, .37],
+      ...Array.from({ length: 10 }, (_, i) => { const a = (i + 1) / 11 * Math.PI / 2; return [w * 1.02 * Math.cos(a), .37 + (h - .45) * Math.sin(a)]; }), [.15, h - .06], [.15, h - .02], [.11, h], [0, h]];
+    if (k !== 3) {
+      const body = k === 1 ? iron : bronze, rv = k === 1 ? bronze : silv;
+      p.add(part(lathe('umP' + R, sc(umbo(1, .64, 1.12), r0), LO() ? 16 : 28), body));
+      p.add(part(rivetGeo('umR' + R, 5, r0 * .83, r0 * .075, r0 * .075), rv));
+    } else {   // the king: the spangenhelm, pointed, on a wider flange
+      const hp = t => [.76 * Math.pow(Math.cos(t * Math.PI / 2), .55), .16 + t * 1.6];   // the helmet's profile (t 0 → 1: brow → apex)
+      const prof = [[0, 0], [1.12, 0], [1.15, .03], [1.12, .075], [.8, .09], [.76, .12]];
+      p.add(part(lathe('umKf' + R, sc(prof.slice(0, 6).concat([[0, .12]]), r0), LO() ? 16 : 28), bronze));
+      p.add(part(lathe('umKh' + R, sc([[.76, .12], ...Array.from({ length: 13 }, (_, i) => hp(i / 12)), [0, 1.76]], r0), LO() ? 14 : 24), gilt));
+      const rk = gkey('umKr' + R);   // the four ribs (spangen): slices of the same profile, a little proud of it
+      const rib = pgeo[rk] || (pgeo[rk] = (() => { const g = new TT.LatheGeometry(Array.from({ length: 13 }, (_, i) => { const [a, b] = hp(i / 12 * .97); return new TT.Vector2(Math.max(.0005, (a + .028)) * r0, b * r0); }), 2, -.11, .22); if (X.share) X.share(g); return g; })());
+      for (let i = 0; i < 4; i++) { const m = new TT.Mesh(rib, silv); m.rotation.y = i * Math.PI / 2 + Math.PI / 4; p.add(m); }
+      p.add(part(ringGeo('umKb' + R, r0 * .765, r0 * .055), silv, r0 * .2));   // the brow band
+      p.add(part(lathe('umKk' + R, sc(arc(0, .11, -90, 90, 7), r0), LO() ? 10 : 14), silv, r0 * 1.74));   // the knob at the apex
+      p.add(part(rivetGeo('umKv' + R, 6, r0 * .95, r0 * .07, r0 * .075), silv));
     }
     return p;
   };
-  // amber: Baltic amber and Whitby jet — faceted jet attackers with a silver bead, amber domes for the defenders, the king of amber
-  // under a silver crown
-  SETS_IMPL.amber = (k, r0) => {
+  // silver: Danish modern (2026-12-11, in place of amber and jet) — soft turned forms; the attackers fumed oak with a sterling collar,
+  // the defenders satin sterling (planished: a fine hammered dimpling in the normals), the king a sterling baluster under an acorn
+  // (the silversmith's acorn: a dimpled cup, a smooth nut). The sterling is satin, half metal: a mirror would show the dark room.
+  SETS_IMPL.silver = (k, r0) => {
     const TT = T(), p = new TT.Group(), R = r0.toFixed(3);
-    const jet = mat('amJ', () => phys({ color: '#0c0b0b', roughness: .12, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.4, flatShading: true }));
-    const amb = mat('amA', () => { const t = ptex('tfAmA3', 256, 256, (g, W, H) => {   // Baltic amber: deep cognac at the foot, clearing to honey at the crown, a few sun spangles
-      const NZ = X.makeNoise ? X.makeNoise(523) : ((x, y) => .5), img = g.createImageData(W, H), d = img.data;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const u = x / W, v = y / H, a = wrapN(NZ, u, v, 3, 4, 3), b = wrapN(NZ, u, v, 22, 26, 2), up = Math.min(1, Math.max(0, (v - .15) / .8)), t = Math.min(1, Math.max(0, up * .75 + (a - .5) * .7)), sp = b > .78 ? Math.min(1, (b - .78) * 5) : 0;
-        const i = (y * W + x) * 4; d[i] = Math.min(255, 120 + 120 * t + 40 * sp); d[i + 1] = Math.min(255, 40 + 92 * t + 80 * sp); d[i + 2] = Math.min(255, 6 + 24 * t + 50 * sp); d[i + 3] = 255;
-      }
-      g.putImageData(img, 0, 0);
-    }); return phys({ map: t, color: 0xffffff, roughness: .06, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.2, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .22 }); });
-    const silver = mat('amS', () => phys({ color: '#dcdcd8', roughness: .2, metalness: 1, envMapIntensity: 1.35 }));
-    if (k === 1) {
-      p.add(part(lathe('amP' + R, sc([[0, 0], [.98, 0], [1, .1], [.92, .3], [.72, .62], [.5, .86], [.36, .98], [0, 1.0]], r0), 8), jet));
-      p.add(part(lathe('amPb' + R, sc(arc(.08, .14, -90, 90, 8), r0), 12), silver, r0 * .98));
-    } else if (k === 2) {
-      p.add(part(lathe('amD' + R, sc([[0, 0], [.94, 0], [.97, .05], [.95, .16], ...arc(.2, .92, 0, 90, 14).slice(1).map(([a, b]) => [a, .2 + (b - .2) * 1.05])], r0), LO() ? 14 : 22), amb));
-    } else {
-      p.add(part(lathe('amK' + R, sc([[0, 0], [1.06, 0], [1.08, .06], [1.03, .16], [.86, .3], [.72, .52], [.7, .8], [.74, 1.04], [.7, 1.3], [.58, 1.52], [.42, 1.68], [.36, 1.74], [0, 1.76]], r0), LO() ? 14 : 22), amb));
-      const h0 = r0 * 1.72, cr = new TT.Group();
-      cr.add(part(lathe('amCB' + R, sc([[.3, 0], [.36, .02], [.38, .14], [.34, .16]], r0), LO() ? 12 : 20), silver, h0));
-      for (let i = 0; i < 6; i++) {
-        const a = i / 6 * Math.PI * 2, c = new TT.Mesh(pgeo[gkey('amCS')] || (pgeo[gkey('amCS')] = new TT.ConeGeometry(.08, .28, 8)), silver);
-        c.scale.setScalar(r0); c.position.set(Math.cos(a) * r0 * .36, h0 + r0 * .28, Math.sin(a) * r0 * .36); cr.add(c);
-        const b = new TT.Mesh(pgeo[gkey('amCP')] || (pgeo[gkey('amCP')] = new TT.SphereGeometry(.05, LO() ? 6 : 8, LO() ? 4 : 6)), silver); b.scale.setScalar(r0); b.position.set(Math.cos(a) * r0 * .36, h0 + r0 * .44, Math.sin(a) * r0 * .36); cr.add(b);
-      }
-      cr.add(part(lathe('amFin' + R, sc([[0, 0], [.08, 0], [.05, .12], ...arc(.24, .12, -70, 90, 8)], r0)), silver, h0 + r0 * .1));
-      p.add(cr);
+    const oak = mat('svO', () => phys({ map: grainTex('tfSvO', [44, 30, 20], [96, 70, 50], 1.5), color: 0xffffff, roughness: .42, metalness: 0, clearcoat: .35, clearcoatRoughness: .25, envMapIntensity: 1.0 }));
+    const dents = (key, n0) => dentN(key, n0);
+    const ster = mat('svS', () => phys({ color: '#d2d4d7', roughness: .26, metalness: .85, envMapIntensity: 1.45, normalMap: dents('tfSvD2', 4242), normalScale: new TT.Vector2(.18, .18) }));
+    const sterP = mat('svP', () => phys({ color: '#dcdee1', roughness: .16, metalness: .9, envMapIntensity: 1.5 }));   // (the polished parts: the collar, the nut)
+    if (k === 1) {   // a low, soft bell of fumed oak, a sterling collar at its waist, a round crown
+      p.add(part(lathe('svA' + R, sc([[0, 0], [.96, 0], [1, .05], [.98, .12], [.86, .3], [.66, .52], [.52, .74], [.5, .86], ...arc(1.12, .34, -50, 90, 9)], r0)), oak));
+      p.add(part(ringGeo('svAR' + R, r0 * .52, r0 * .05), sterP, r0 * .8));
+    } else if (k === 2) {   // a planished sterling pebble on a narrow foot, a polished bead at its crown
+      p.add(part(lathe('svD2' + R, sc([[0, 0], [.76, 0], [.8, .04], [.75, .1], [.84, .16], [.96, .3], [.99, .46], [.92, .64], [.74, .82], [.46, .96], [.14, 1.02], [0, 1.03]], r0)), ster));
+      p.add(part(lathe('svDb' + R, sc(arc(.0, .12, -90, 90, 8), r0), LO() ? 10 : 16), sterP, r0 * 1.04));
+    } else {   // the king: a sterling baluster, a fumed-oak band, the acorn on top
+      p.add(part(lathe('svK' + R, sc([[0, 0], [1.04, 0], [1.07, .05], [1.0, .12], [.84, .24], [.66, .44], [.56, .74], [.54, 1.04], [.6, 1.24], [.66, 1.34], [.6, 1.42], [.4, 1.46], [.3, 1.5], [0, 1.5]], r0)), ster));
+      p.add(part(lathe('svKb' + R, sc([[.55, 0], [.58, .02], [.58, .12], [.55, .14]], r0), LO() ? 12 : 20), oak, r0 * 1.12));
+      const cup = sc([[.0, 0], [.16, 0], [.3, .06], [.4, .16], [.42, .26], [.4, .3], [0, .3]], r0), nut = sc([[0, 0], [.3, 0], ...arc(.06, .3, 0, 90, 10).slice(1).map(([a, b]) => [a, b * 1.6])], r0);
+      p.add(part(lathe('svKc' + R, cup), ster, r0 * 1.48));
+      p.add(part(lathe('svKn' + R, nut), sterP, r0 * 1.74));
+      p.add(part(lathe('svKs' + R, sc([[0, 0], [.05, 0], [.04, .14], [0, .16]], r0), 8), sterP, r0 * 2.24));
     }
     return p;
   };

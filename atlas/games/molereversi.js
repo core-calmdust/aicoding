@@ -15,12 +15,13 @@
   const S = {
     you: ['あなた', 'You', '你', '你', '나', 'Tú', 'Toi', 'Você', 'Du', 'Вы', 'Sen', 'Kamu', 'आप', 'أنت'],
     ai: ['AI', 'AI', 'AI', 'AI', 'AI', 'IA', 'IA', 'IA', 'KI', 'ИИ', 'YZ', 'AI', 'AI', 'الذكاء'],
-    free: ['早い者勝ち！', 'First come, first served!', '先到先得！', '先搶先贏！', '먼저 치는 사람이 임자!', '¡El primero que llegue!', 'Premier arrivé, premier servi !', 'Quem chegar primeiro leva!', 'Wer zuerst haut, gewinnt!', 'Кто первый, того и тапки!', 'İlk vuran alır!', 'Siapa cepat dia dapat!', 'जो पहले मारे, उसका!', 'من يسبق يفز!'],
-    chance: ['チャンス！どんどん叩こう', 'Your chance: whack away!', '机会来了！快敲！', '機會來了！快敲！', '기회다! 마구 두드려!', '¡Tu oportunidad: a golpear!', 'À toi : tape !', 'Sua chance: martele!', 'Deine Chance: hau drauf!', 'Твой шанс: бей!', 'Fırsat senin: vur!', 'Kesempatanmu: pukul!', 'तुम्हारा मौका: ठोको!', 'فرصتك: اضرب!'],
-    wait: ['1手リード中：相手を待とう', 'A move ahead: wait for them', '领先一手：等等对手', '領先一手：等等對手', '한 수 앞섬: 상대를 기다려', 'Vas un golpe por delante: espera', 'Un coup d’avance : attends', 'Um lance à frente: espere', 'Einen Zug vorn: warte', 'На ход впереди: жди', 'Bir hamle öndesin: bekle', 'Unggul satu langkah: tunggu', 'एक चाल आगे: रुको', 'متقدّم بنقلة: انتظر'],
+    free: ['1波に1回！よく選んで叩こう', 'One whack a wave: pick well!', '每波1次！选好再敲', '每波1次！選好再敲', '웨이브마다 1번! 잘 골라 때리자', 'Un golpe por oleada: ¡elige bien!', 'Un coup par vague : choisis bien !', 'Um golpe por onda: escolha bem!', 'Ein Schlag pro Welle: gut wählen!', 'Один удар за волну: выбирайте!', 'Dalga başına tek vuruş: iyi seç!', 'Satu pukulan per gelombang: pilih baik!', 'हर लहर में एक वार: सोचकर चुनो!', 'ضربة لكل موجة: أحسن الاختيار!'],
+    chance: ['AIはもう叩いた。じっくり選ぼう', 'The AI has whacked: take your pick', 'AI已经敲了，慢慢挑', 'AI已經敲了，慢慢挑', 'AI는 이미 때렸어. 천천히 골라', 'La IA ya golpeó: elige con calma', 'L’IA a tapé : choisis tranquille', 'A IA já bateu: escolha com calma', 'Die KI hat gehauen: wähl in Ruhe', 'ИИ уже ударил: выбирайте спокойно', 'YZ vurdu: sakince seç', 'AI sudah memukul: pilih dengan tenang', 'AI मार चुका: आराम से चुनो', 'ضرب الذكاء: اختر بهدوء'],
+    wait: ['叩いた！次の波を待とう', 'Whacked! Wait for the next wave', '敲过了！等下一波', '敲過了！等下一波', '때렸다! 다음 웨이브를 기다려', '¡Golpeado! Espera la próxima oleada', 'Tapé ! Attends la vague suivante', 'Batido! Espere a próxima onda', 'Gehauen! Warte auf die nächste Welle', 'Есть удар! Ждите следующую волну', 'Vurdun! Sonraki dalgayı bekle', 'Sudah! Tunggu gelombang berikutnya', 'मार दिया! अगली लहर का इंतज़ार करो', 'ضربت! انتظر الموجة التالية'],
     stun: ['ピヨピヨ… ハンマーが止まった', 'Dizzy! Your hammer is stuck', '晕了！锤子停住了', '暈了！槌子停住了', '어질어질… 망치가 멈췄다', '¡Mareo! El martillo se atasca', 'Étourdi ! Ton marteau est bloqué', 'Tonto! O martelo travou', 'Schwindelig! Hammer blockiert', 'Голова кругом! Молоток застрял', 'Sersem! Çekiç takıldı', 'Pusing! Palumu macet', 'चक्कर! हथौड़ा अटक गया', 'دوار! المطرقة توقفت'],
-    wrong: ['相手の色のモグラ！ハンマーが少し止まる', 'Their mole! Your hammer stops for a moment', '对手颜色的鼹鼠！锤子会停一下', '對手顏色的鼴鼠！槌子會停一下', '상대 색 두더지! 망치가 잠깐 멈춘다', '¡Topo rival! Tu martillo se para un momento', 'Taupe adverse ! Ton marteau s’arrête un instant', 'Toupeira do rival! O martelo para um pouco', 'Gegnerischer Maulwurf! Dein Hammer stockt kurz', 'Крот соперника! Молоток ненадолго замер', 'Rakibin köstebeği! Çekiç biraz durur', 'Tikus tanah lawan! Palumu berhenti sebentar', 'विरोधी का छछूंदर! हथौड़ा थोड़ी देर रुकेगा', 'خلد الخصم! مطرقتك تتوقف لحظة'],
-    locked: ['1手リード中！相手が叩くまで待とう', 'You’re a move ahead! Wait for them to whack', '你领先一手！等对手敲了再说', '你領先一手！等對手敲了再說', '한 수 앞섰다! 상대가 칠 때까지 기다려', '¡Vas un golpe por delante! Espera a que golpee', 'Tu as un coup d’avance ! Attends qu’il tape', 'Você está um lance à frente! Espere ele martelar', 'Du bist einen Zug vorn! Warte, bis er haut', 'Ты на ход впереди! Дождись удара соперника', 'Bir hamle öndesin! Onun vurmasını bekle', 'Kamu unggul satu langkah! Tunggu dia memukul', 'तुम एक चाल आगे हो! उसके ठोकने तक रुको', 'أنت متقدّم بنقلة! انتظر ضربته'],
+    wrong: ['相手のモグラをつぶした！この波はおしまい', 'You squashed their mole! That was your whack', '敲掉了对手的鼹鼠！这一波结束', '敲掉了對手的鼴鼠！這一波結束', '상대 두더지를 눌렀다! 이번 웨이브는 끝', '¡Aplastaste su topo! Ese era tu golpe', 'Tu as écrasé sa taupe ! C’était ton coup', 'Você amassou a toupeira dele! Era seu golpe', 'Seinen Maulwurf erwischt! Das war dein Schlag', 'Вы прибили его крота! Удар потрачен', 'Onun köstebeğini ezdin! Vuruşun buydu', 'Tikus lawan kamu pukul! Itu pukulanmu', 'विरोधी का छछूंदर दबा दिया! वार खर्च हुआ', 'سحقت خُلد خصمك! كانت تلك ضربتك'],
+    locked: ['この波はもう叩いたよ。次の波まで待とう', 'You already whacked this wave. Wait for the next', '这一波已经敲过了，等下一波吧', '這一波已經敲過了，等下一波吧', '이번 웨이브는 이미 때렸어. 다음까지 기다려', 'Ya golpeaste en esta oleada. Espera la próxima', 'Tu as déjà tapé cette vague. Attends la suivante', 'Você já bateu nesta onda. Espere a próxima', 'In dieser Welle hast du schon gehauen. Warte', 'В этой волне удар уже был. Ждите следующую', 'Bu dalgada zaten vurdun. Sonrakini bekle', 'Gelombang ini sudah kamu pukul. Tunggu berikutnya', 'इस लहर में वार हो चुका। अगली का इंतज़ार करो', 'ضربت في هذه الموجة. انتظر التالية'],
+    auto: ['モグラが勝手に置いていった！', 'Your mole put the disc down by itself!', '鼹鼠自己落子了！', '鼴鼠自己落子了！', '두더지가 멋대로 돌을 두고 갔다!', '¡Tu topo puso la ficha por su cuenta!', 'Ta taupe a posé ton pion toute seule !', 'Sua toupeira pôs a peça sozinha!', 'Dein Maulwurf hat von selbst gesetzt!', 'Крот сам поставил вашу фишку!', 'Köstebek taşını kendi koydu!', 'Tikus tanahmu menaruh bidak sendiri!', 'छछूंदर ने खुद ही गोटी रख दी!', 'وضع الخُلد حجرك بنفسه!'],
     nomove: ['打てる場所がない…相手のモグラだけ', 'No move for you: only their moles', '你没有可下的位置…只有对手的鼹鼠', '你沒有可下的位置…只有對手的鼴鼠', '둘 곳이 없다… 상대 두더지뿐', 'No tienes jugada: solo topos rivales', 'Aucun coup pour toi : que des taupes adverses', 'Sem lance para você: só toupeiras dele', 'Kein Zug für dich: nur seine Maulwürfe', 'Тебе некуда ходить: только кроты соперника', 'Hamlen yok: sadece onun köstebekleri', 'Tak ada langkahmu: hanya tikus tanah lawan', 'तुम्हारी कोई चाल नहीं: सिर्फ़ उसके छछूंदर', 'لا نقلة لك: خُلد الخصم فقط'],
     aino: ['AIは打てる場所がない！', 'The AI has no move!', 'AI没有可下的位置！', 'AI沒有可下的位置！', 'AI는 둘 곳이 없다!', '¡La IA no tiene jugada!', 'L’IA n’a aucun coup !', 'A IA não tem lance!', 'Die KI hat keinen Zug!', 'ИИ некуда ходить!', 'YZ’nin hamlesi yok!', 'AI tak punya langkah!', 'AI की कोई चाल नहीं!', 'الذكاء بلا نقلة!'],
     go: ['スタート！', 'Go!', '开始！', '開始！', '시작!', '¡Ya!', 'Partez !', 'Já!', 'Los!', 'Старт!', 'Başla!', 'Mulai!', 'शुरू!', 'انطلق!'],
@@ -31,36 +32,36 @@
   };
   // the how-to card: [black helmet = yours, the other colour, the split helmet, the one-move lead] — the helmets are drawn beside
   const HOW = {
-    ja: ['黒いヘルメットのモグラを叩くと、そこに石が置けて挟んだ石が裏返る', '白いヘルメットは相手のモグラ。叩くと消えるけれど、ハンマーが少し止まる', '白黒半分のモグラはどちらも置ける。早い者勝ち！', '相手より1手多く打ったら、相手が叩くまでひと休み。打てる所がなくなったら終わり、石の多い方の勝ち'],
-    en: ['Whack a black-helmet mole: your disc goes in there and flips the flanked discs', 'White helmets are the AI’s. Whacking one makes it vanish, but stuns your hammer for a moment', 'Half-and-half moles can be played by both: first come, first served!', 'A move ahead? Wait until they whack. No moves left: most discs wins'],
-    zh: ['敲戴黑头盔的鼹鼠，就能在那里落子，夹住的棋子翻面', '白头盔是对手的鼹鼠。敲了会消失，但锤子会停一下', '黑白各半的鼹鼠双方都能下，先到先得！', '比对手多下一手就要等对手敲。没有可下的位置时结束，子多者胜'],
-    'zh-TW': ['敲戴黑頭盔的鼴鼠，就能在那裡落子，夾住的棋子翻面', '白頭盔是對手的鼴鼠。敲了會消失，但槌子會停一下', '黑白各半的鼴鼠雙方都能下，先搶先贏！', '比對手多下一手就要等對手敲。沒有可下的位置時結束，子多者勝'],
-    ko: ['검은 헬멧 두더지를 치면 그 자리에 돌을 두고, 낀 돌이 뒤집힌다', '흰 헬멧은 상대 두더지. 치면 사라지지만 망치가 잠깐 멈춘다', '흑백 반반 두더지는 둘 다 둘 수 있다. 먼저 치는 사람이 임자!', '상대보다 한 수 더 두면 상대가 칠 때까지 쉬기. 둘 곳이 없으면 끝, 돌이 많은 쪽이 승리'],
-    es: ['Golpea un topo de casco negro: tu ficha entra ahí y voltea las encerradas', 'Los cascos blancos son de la IA. Al golpearlo desaparece, pero tu martillo se aturde un momento', 'Los topos mitad y mitad valen para los dos: ¡el primero que llegue!', '¿Vas una jugada por delante? Espera a que golpee. Sin jugadas: gana quien tenga más fichas'],
-    fr: ['Tape une taupe au casque noir : ton pion se pose là et retourne ceux encadrés', 'Les casques blancs sont à l’IA. En taper un le fait disparaître, mais ton marteau est étourdi un instant', 'Les taupes mi-noires mi-blanches sont pour les deux : premier arrivé, premier servi !', 'Un coup d’avance ? Attends qu’il tape. Plus de coups : le plus de pions gagne'],
-    pt: ['Martele uma toupeira de capacete preto: sua peça entra ali e vira as cercadas', 'Capacetes brancos são da IA. Martelar um faz ela sumir, mas seu martelo fica tonto um instante', 'Toupeiras meio a meio servem para os dois: quem chegar primeiro leva!', 'Um lance à frente? Espere ele martelar. Sem lances: vence quem tiver mais peças'],
-    de: ['Hau einen Maulwurf mit schwarzem Helm: Dein Stein kommt dorthin und dreht die eingeschlossenen um', 'Weiße Helme gehören der KI. Draufhauen lässt ihn verschwinden, aber dein Hammer ist kurz benommen', 'Halb-halb-Maulwürfe dürfen beide nehmen: Wer zuerst haut, gewinnt!', 'Einen Zug vorn? Warte, bis er haut. Keine Züge mehr: Die meisten Steine gewinnen'],
-    ru: ['Бей крота в чёрной каске: твоя фишка встаёт туда и переворачивает зажатые', 'Белые каски — кроты ИИ. Удар заставит его исчезнуть, но молоток ненадолго замрёт', 'Кроты в чёрно-белых касках — для обоих: кто первый, того и ход!', 'На ход впереди? Жди удара соперника. Ходов нет — побеждает тот, у кого больше фишек'],
-    tr: ['Siyah kasklı köstebeğe vur: taşın oraya girer, arada kalanlar döner', 'Beyaz kasklar YZ’nin. Vurursan kaybolur ama çekicin bir an sersemler', 'Yarı yarıya köstebekler ikimiz için de: ilk vuran alır!', 'Bir hamle öndeysen onun vurmasını bekle. Hamle kalmazsa çok taşı olan kazanır'],
-    id: ['Pukul tikus tanah berhelm hitam: bidakmu masuk di situ dan membalik yang terapit', 'Helm putih milik AI. Memukulnya membuatnya hilang, tapi palumu pusing sebentar', 'Tikus tanah setengah-setengah bisa untuk keduanya: siapa cepat dia dapat!', 'Unggul satu langkah? Tunggu dia memukul. Tak ada langkah lagi: bidak terbanyak menang'],
-    hi: ['काले हेलमेट वाले छछूंदर को ठोको: वहाँ तुम्हारी गोटी लगेगी और घिरी गोटियाँ पलटेंगी', 'सफ़ेद हेलमेट AI के हैं। ठोकने से वह गायब होगा, पर हथौड़ा थोड़ी देर रुकेगा', 'आधे-आधे छछूंदर दोनों के लिए: जो पहले ठोके, उसका!', 'एक चाल आगे? उसके ठोकने तक रुको। चालें ख़त्म: ज़्यादा गोटियों वाला जीता'],
-    ar: ['اضرب خُلدًا بخوذة سوداء: يدخل حجرك هناك وتنقلب الأحجار المحاصرة', 'الخوذ البيضاء للذكاء. ضربها يخفيها، لكن مطرقتك تدوخ لحظة', 'الخُلد نصف أسود نصف أبيض لكليكما: من يسبق يفز!', 'متقدّم بنقلة؟ انتظر ضربته. لا نقلات: صاحب الأحجار الأكثر يفوز'],
+    ja: ['黒いヘルメットのモグラを叩くと、そこに石が置けて挟んだ石が裏返る', '白いヘルメットは相手のモグラ。叩けば消せるけれど、その波の1回を使ってしまう', '白黒半分のモグラはどちらも置ける。早い者勝ち！', 'モグラは波で出る。叩けるのは1波に1回。見送ると、帰るモグラが勝手に置いていく。打てる所がなくなったら石の多い方の勝ち'],
+    en: ['Whack a black-helmet mole: your disc goes in there and flips the flanked discs', 'White helmets are the AI’s. Whacking one makes it vanish, but spends your one whack of the wave', 'Half-and-half moles can be played by both: first come, first served!', 'Moles come in waves: one whack per wave. Let them go and one puts your disc down at random. No moves left: most discs wins'],
+    zh: ['敲戴黑头盔的鼹鼠，就能在那里落子，夹住的棋子翻面', '白头盔是对手的鼹鼠。敲了会消失，但会用掉这一波的1次', '黑白各半的鼹鼠双方都能下，先到先得！', '鼹鼠成波出现，每波只能敲1次。放着不敲，回洞的鼹鼠会随便替你落子。都下不了就结束，子多者胜'],
+    'zh-TW': ['敲戴黑頭盔的鼴鼠，就能在那裡落子，夾住的棋子翻面', '白頭盔是對手的鼴鼠。敲了會消失，但會用掉這一波的1次', '黑白各半的鼴鼠雙方都能下，先搶先贏！', '鼴鼠成波出現，每波只能敲1次。放著不敲，回洞的鼴鼠會隨便替你落子。都下不了就結束，子多者勝'],
+    ko: ['검은 헬멧 두더지를 치면 그 자리에 돌을 두고, 낀 돌이 뒤집힌다', '흰 헬멧은 상대 두더지. 치면 사라지지만 그 웨이브의 1번을 써 버린다', '흑백 반반 두더지는 둘 다 둘 수 있다. 먼저 치는 사람이 임자!', '두더지는 웨이브로 나온다. 웨이브마다 1번. 그냥 보내면 돌아가는 두더지가 아무 데나 돌을 둔다. 둘 곳이 없으면 돌이 많은 쪽 승리'],
+    es: ['Golpea un topo de casco negro: tu ficha entra ahí y voltea las encerradas', 'Los cascos blancos son de la IA. Al golpearlo desaparece, pero gastas tu golpe de la oleada', 'Los topos mitad y mitad valen para los dos: ¡el primero que llegue!', 'Los topos salen en oleadas: un golpe por oleada. Si los dejas ir, uno pone tu ficha al azar. Sin jugadas, gana quien tenga más fichas'],
+    fr: ['Tape une taupe au casque noir : ton pion se pose là et retourne ceux encadrés', 'Les casques blancs sont à l’IA. En taper un le fait disparaître, mais tu perds ton coup de la vague', 'Les taupes mi-noires mi-blanches sont pour les deux : premier arrivé, premier servi !', 'Les taupes sortent par vagues : un coup par vague. Laisse-les filer et l’une pose ton pion au hasard. Plus de coups : le plus de pions gagne'],
+    pt: ['Martele uma toupeira de capacete preto: sua peça entra ali e vira as cercadas', 'Capacetes brancos são da IA. Martelar um faz ela sumir, mas gasta seu golpe da onda', 'Toupeiras meio a meio servem para os dois: quem chegar primeiro leva!', 'As toupeiras saem em ondas: um golpe por onda. Se deixar passar, uma põe sua peça ao acaso. Sem jogadas, vence quem tiver mais peças'],
+    de: ['Hau einen Maulwurf mit schwarzem Helm: Dein Stein kommt dorthin und dreht die eingeschlossenen um', 'Weiße Helme gehören der KI. Draufhauen lässt ihn verschwinden, kostet aber deinen Schlag der Welle', 'Halb-halb-Maulwürfe dürfen beide nehmen: Wer zuerst haut, gewinnt!', 'Maulwürfe kommen in Wellen: ein Schlag pro Welle. Lässt du sie gehen, setzt einer deinen Stein irgendwo. Keine Züge mehr: die meisten Steine gewinnen'],
+    ru: ['Бей крота в чёрной каске: твоя фишка встаёт туда и переворачивает зажатые', 'Белые каски — кроты ИИ. Удар уберёт крота, но потратит ваш удар в этой волне', 'Кроты в чёрно-белых касках — для обоих: кто первый, того и ход!', 'Кроты выходят волнами: один удар за волну. Упустите — крот сам поставит вашу фишку куда попало. Ходов нет — побеждает тот, у кого больше фишек'],
+    tr: ['Siyah kasklı köstebeğe vur: taşın oraya girer, arada kalanlar döner', 'Beyaz kasklar YZ’nin. Vurursan kaybolur ama dalgadaki vuruşunu harcarsın', 'Yarı yarıya köstebekler ikimiz için de: ilk vuran alır!', 'Köstebekler dalga dalga çıkar: dalga başına tek vuruş. Kaçırırsan biri taşını rastgele koyar. Hamle kalmayınca en çok taşı olan kazanır'],
+    id: ['Pukul tikus tanah berhelm hitam: bidakmu masuk di situ dan membalik yang terapit', 'Helm putih milik AI. Memukulnya membuatnya hilang, tapi menghabiskan pukulanmu di gelombang itu', 'Tikus tanah setengah-setengah bisa untuk keduanya: siapa cepat dia dapat!', 'Tikus keluar per gelombang: satu pukulan tiap gelombang. Kalau dibiarkan, satu menaruh bidakmu sembarangan. Tak ada langkah lagi: bidak terbanyak menang'],
+    hi: ['काले हेलमेट वाले छछूंदर को ठोको: वहाँ तुम्हारी गोटी लगेगी और घिरी गोटियाँ पलटेंगी', 'सफ़ेद हेलमेट AI के हैं। मारने से वह गायब होगा, पर उस लहर का तुम्हारा वार खर्च होगा', 'आधे-आधे छछूंदर दोनों के लिए: जो पहले ठोके, उसका!', 'छछूंदर लहरों में आते हैं: हर लहर में एक वार। छोड़ दो तो कोई छछूंदर तुम्हारी गोटी कहीं भी रख देगा। चाल न बचे तो ज़्यादा गोटियों वाला जीतेगा'],
+    ar: ['اضرب خُلدًا بخوذة سوداء: يدخل حجرك هناك وتنقلب الأحجار المحاصرة', 'الخوذ البيضاء للذكاء. ضربها يخفيها، لكنها تستهلك ضربتك في الموجة', 'الخُلد نصف أسود نصف أبيض لكليكما: من يسبق يفز!', 'تخرج الخُلود في موجات: ضربة واحدة لكل موجة. إن تركتها، يضع أحدها حجرك عشوائيًا. إن لم تبقَ حركات، يفوز صاحب الأحجار الأكثر'],
   };
   const LVD = {
-    ja: ['入門：ゆっくり。見のがしも多い', '初級：返せる石の多いモグラを叩く', '中級：悪いマスのモグラは見送る', '上級：先を読み、速い。角のモグラはつぶしに来る'],
-    en: ['Beginner: slow, misses a lot', 'Novice: whacks the moles that flip the most', 'Intermediate: lets bad squares go by', 'Expert: reads ahead, quick, and squashes your corner moles'],
-    zh: ['入门：慢，常常看漏', '初级：敲能翻最多子的鼹鼠', '中级：坏位置的鼹鼠会放过', '高级：会预判，出手快，还会敲掉你角上的鼹鼠'],
-    'zh-TW': ['入門：慢，常常看漏', '初級：敲能翻最多子的鼴鼠', '中級：壞位置的鼴鼠會放過', '高級：會預判，出手快，還會敲掉你角上的鼴鼠'],
-    ko: ['입문: 느리고 자주 놓친다', '초급: 많이 뒤집는 두더지를 친다', '중급: 나쁜 칸의 두더지는 보낸다', '고급: 수를 읽고 빠르며, 네 귀 두더지를 뭉갠다'],
-    es: ['Principiante: lento, se le escapan muchos', 'Novato: golpea los topos que voltean más', 'Intermedio: deja pasar las malas casillas', 'Experto: lee la partida, es rápido y aplasta tus topos de esquina'],
-    fr: ['Débutant : lent, en rate beaucoup', 'Novice : tape les taupes qui retournent le plus', 'Intermédiaire : laisse passer les mauvaises cases', 'Expert : lit le jeu, rapide, et écrase tes taupes de coin'],
-    pt: ['Iniciante: lento, deixa passar muitas', 'Básico: martela as toupeiras que viram mais', 'Intermediário: deixa passar casas ruins', 'Especialista: lê o jogo, é rápido e amassa suas toupeiras de canto'],
-    de: ['Einsteiger: langsam, verpasst viele', 'Anfänger: haut die Maulwürfe, die am meisten drehen', 'Mittel: lässt schlechte Felder vorbeiziehen', 'Experte: denkt voraus, flink, und zerquetscht deine Eck-Maulwürfe'],
-    ru: ['Начальный: медленный, многое пропускает', 'Новичок: бьёт кротов, что переворачивают больше', 'Средний: пропускает плохие клетки', 'Эксперт: считает наперёд, быстр и давит твоих угловых кротов'],
-    tr: ['Başlangıç: yavaş, çok kaçırır', 'Acemi: en çok çeviren köstebeğe vurur', 'Orta: kötü karelerdekileri geçer', 'Uzman: ileriyi okur, hızlıdır, köşe köstebeklerini ezer'],
-    id: ['Pemula: lambat, sering terlewat', 'Dasar: memukul yang membalik paling banyak', 'Menengah: membiarkan kotak buruk lewat', 'Ahli: membaca ke depan, cepat, dan menghajar tikus tanah sudutmu'],
-    hi: ['शुरुआती: धीमा, बहुत छोड़ देता है', 'नौसिखिया: सबसे ज़्यादा पलटने वाले को ठोकता है', 'मध्यम: बुरे खानों वाले छोड़ देता है', 'माहिर: आगे सोचता है, तेज़ है, और तुम्हारे कोने के छछूंदर कुचल देता है'],
-    ar: ['مبتدئ: بطيء ويفوّت كثيرًا', 'مبتدئ متقدّم: يضرب الخُلد الذي يقلب أكثر', 'متوسط: يترك المربعات السيئة تمر', 'خبير: يقرأ مسبقًا، سريع، ويسحق خُلد زواياك'],
+    ja: ['入門：ゆっくり。見のがしも多い', '初級：返せる石の多いモグラを叩く', '中級：出たモグラから一番いいマスを選ぶ', '上級：先を読み、速い。角のモグラはつぶしに来る'],
+    en: ['Beginner: slow, misses a lot', 'Novice: whacks the moles that flip the most', 'Intermediate: picks the best square in each wave', 'Expert: reads ahead, quick, and squashes your corner moles'],
+    zh: ['入门：慢，常常看漏', '初级：敲能翻最多子的鼹鼠', '中级：从每波里挑最好的格子', '高级：会预判，出手快，还会敲掉你角上的鼹鼠'],
+    'zh-TW': ['入門：慢，常常看漏', '初級：敲能翻最多子的鼴鼠', '中級：從每波裡挑最好的格子', '高級：會預判，出手快，還會敲掉你角上的鼴鼠'],
+    ko: ['입문: 느리고 자주 놓친다', '초급: 많이 뒤집는 두더지를 친다', '중급: 웨이브마다 가장 좋은 칸을 고른다', '고급: 수를 읽고 빠르며, 네 귀 두더지를 뭉갠다'],
+    es: ['Principiante: lento, se le escapan muchos', 'Novato: golpea los topos que voltean más', 'Intermedio: elige la mejor casilla de cada oleada', 'Experto: lee la partida, es rápido y aplasta tus topos de esquina'],
+    fr: ['Débutant : lent, en rate beaucoup', 'Novice : tape les taupes qui retournent le plus', 'Intermédiaire : choisit la meilleure case de chaque vague', 'Expert : lit le jeu, rapide, et écrase tes taupes de coin'],
+    pt: ['Iniciante: lento, deixa passar muitas', 'Básico: martela as toupeiras que viram mais', 'Intermediário: escolhe a melhor casa de cada onda', 'Especialista: lê o jogo, é rápido e amassa suas toupeiras de canto'],
+    de: ['Einsteiger: langsam, verpasst viele', 'Anfänger: haut die Maulwürfe, die am meisten drehen', 'Mittel: wählt in jeder Welle das beste Feld', 'Experte: denkt voraus, flink, und zerquetscht deine Eck-Maulwürfe'],
+    ru: ['Начальный: медленный, многое пропускает', 'Новичок: бьёт кротов, что переворачивают больше', 'Средний: выбирает лучшую клетку в каждой волне', 'Эксперт: считает наперёд, быстр и давит твоих угловых кротов'],
+    tr: ['Başlangıç: yavaş, çok kaçırır', 'Acemi: en çok çeviren köstebeğe vurur', 'Orta: her dalgada en iyi kareyi seçer', 'Uzman: ileriyi okur, hızlıdır, köşe köstebeklerini ezer'],
+    id: ['Pemula: lambat, sering terlewat', 'Dasar: memukul yang membalik paling banyak', 'Menengah: memilih petak terbaik tiap gelombang', 'Ahli: membaca ke depan, cepat, dan menghajar tikus tanah sudutmu'],
+    hi: ['शुरुआती: धीमा, बहुत छोड़ देता है', 'नौसिखिया: सबसे ज़्यादा पलटने वाले को ठोकता है', 'मध्यम: हर लहर में सबसे अच्छा खाना चुनता है', 'माहिर: आगे सोचता है, तेज़ है, और तुम्हारे कोने के छछूंदर कुचल देता है'],
+    ar: ['مبتدئ: بطيء ويفوّت كثيرًا', 'مبتدئ متقدّم: يضرب الخُلد الذي يقلب أكثر', 'متوسط: يختار أفضل خانة في كل موجة', 'خبير: يقرأ مسبقًا، سريع، ويسحق خُلد زواياك'],
   };
   const WHO = {
     ja: ['はじめて', 'ルールを覚えた人', '慣れた人', '強い人'], en: ['First game', 'Knows the rules', 'Regular player', 'Strong player'],
@@ -156,7 +157,7 @@
 .mrlkp b{font-weight:900;font-size:min(5.4vw,24px);color:#fff;background:#2f86c8;border-radius:99px;padding:6px 18px;box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.3);white-space:nowrap}
 .mrlkp .sh{transform-origin:30px 22px;animation:mrShut .32s .1s cubic-bezier(.5,0,.6,1.6) backwards}@keyframes mrShut{from{transform:translateY(-9px)}}
 .mrlkp.off{animation:mrLkOut .55s ease-out forwards}.mrlkp.off svg{width:min(22vw,96px);height:min(22vw,96px)}
-.mrlkp.nudge{animation:mrNudge .38s ease-out forwards}
+.mrlkp.nudge{animation:mrNudge .38s ease-out forwards}.mrlkp.mini svg{width:min(18vw,78px);height:min(18vw,78px)}.mrlkp.mini{animation:mrLkIn .6s cubic-bezier(.2,1.5,.4,1) forwards}
 @keyframes mrLkIn{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{opacity:1}30%{transform:translate(-50%,-50%) scale(1.06)}40%,78%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.9);opacity:0}}
 @keyframes mrLkOut{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
 @keyframes mrNudge{0%,100%{transform:translate(-50%,-50%)}20%{transform:translate(-56%,-50%) rotate(-8deg)}40%{transform:translate(-44%,-50%) rotate(8deg)}60%{transform:translate(-53%,-50%) rotate(-4deg)}80%{transform:translate(-48%,-50%)}}
@@ -168,17 +169,17 @@
        a blue glow round the screen while it lasts, an open padlock when it lets go ---------- */
     const lkSvg = open => `<svg viewBox="0 0 60 60" aria-hidden="true"><path class="sh" d="M19 27v-8a11 11 0 0 1 22 0v${open ? '-3' : '8'}" fill="none" stroke="#2f86c8" stroke-width="6" stroke-linecap="round"${open ? ' transform="translate(9 -5) rotate(18 41 19)"' : ''}/><rect x="11" y="26" width="38" height="28" rx="7" fill="#2f86c8"/><rect x="11" y="26" width="38" height="9" rx="4" fill="#5aa8e0"/><circle cx="30" cy="40" r="4.4" fill="#fff"/><rect x="28.2" y="41" width="3.6" height="7" rx="1.6" fill="#fff"/></svg>`;
     const lkV = document.createElement('div'); lkV.className = 'mrlkv'; document.body.appendChild(lkV);
-    let lkOn = false, lkPop = null;
+    let lkOn = false, lkPop = null, lkN = 0;
     function lockPop(kind) {
       if (lkPop) lkPop.remove();
-      const el = lkPop = document.createElement('div'); el.className = 'mrlkp' + (kind === 'off' ? ' off' : kind === 'nudge' ? ' nudge' : '');
-      el.innerHTML = lkSvg(kind === 'off') + (kind === 'off' ? '' : `<b>${esc(tr('wait', lang))}</b>`);
+      const el = lkPop = document.createElement('div'); el.className = 'mrlkp' + (kind === 'off' ? ' off' : kind === 'nudge' ? ' nudge' : kind === 'mini' ? ' mini' : '');
+      el.innerHTML = lkSvg(kind === 'off') + (kind === 'off' || kind === 'mini' ? '' : `<b>${esc(tr('wait', lang))}</b>`);
       document.body.appendChild(el); setTimeout(() => { el.remove(); if (lkPop === el) lkPop = null; }, kind === 'nudge' ? 700 : 950);
     }
     function lockFx() {
-      const on = !stopped && phase === 'play' && !over && E.locked(G, HUM);
+      const on = !stopped && phase === 'play' && !over && (!TOUR || G.wave > 0) && E.locked(G, HUM);   // (the course's still pages: no glow)
       if (on === lkOn) return; lkOn = on; lkV.classList.toggle('on', on);
-      if (on) lockPop('on'); else if (phase === 'play' && !over) lockPop('off');
+      if (on) lockPop(++lkN <= 3 ? 'on' : 'mini'); else if (phase === 'play' && !over && !G.R.WAVE) lockPop('off');   // (waves: it locks every wave — big the first three times, then a small padlock)
     }
     function big(m, cls, ms) { const el = document.createElement('div'); el.className = 'mrbig' + (cls ? ' ' + cls : ''); el.textContent = m; document.body.appendChild(el); setTimeout(() => el.remove(), ms || 800); }
     function fxAt(sq, m, color) { if (!T3.project) return; const [x, z] = cell(sq), p = T3.project(x, z, FY + .9); const el = document.createElement('div'); el.className = 'mrfx'; el.textContent = m; if (color) el.style.color = color; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 850); }
@@ -192,10 +193,11 @@
       let cls = '', msg = '', bar = -1;
       if (phase !== 'play') msg = '';
       else if (G.t < G.stun[HUM]) { cls = 'st'; msg = tr('stun', lang); bar = (G.stun[HUM] - G.t) / G.R.STUN; }
-      else if (E.locked(G, HUM)) { cls = 'lk'; msg = tr('wait', lang); bar = E.lockLeft(G, HUM) / G.R.REL; }
+      else if (E.locked(G, HUM)) { cls = 'lk'; msg = tr('wait', lang); bar = E.lockFrac(G, HUM); }
       else if (E.locked(G, AIC)) { cls = 'ch'; msg = tr('chance', lang); }
       else if (!E.legal(G.board, HUM).length && E.legal(G.board, AIC).length) { cls = 'lk'; msg = tr('nomove', lang); }
       else msg = tr('free', lang);
+      if (G.R.WAVE && phase === 'play' && G.wave > 0) bar = E.waveFrac(G);   // (waves: the bar is the time to the next wave, always)
       const key = [b, w, cls, msg, bar < 0].join('|');
       if (key === hudKey) { if (bar >= 0) { if (!barEl || !barEl.isConnected) barEl = document.querySelector('.hud .mrm .bar i'); const wd = Math.round(Math.max(0, Math.min(1, bar)) * 100) + '%'; if (barEl && barEl.style.width !== wd) barEl.style.width = wd; } return; }
       hudKey = key; barEl = null;
@@ -261,6 +263,7 @@
         let v = vis.get(m.id);
         if (!v) { if (m.gone) continue; v = { g: getMole(), y: MD.DOWN, k: m.k, gone: null, gy: 0 }; v.g.userData.helmet(m.k); const [x, z] = pos(m.sq); v.g.position.set(x, FY + MD.DOWN, z); v.g.rotation.y = (Math.random() - .5) * .5; vis.set(m.id, v); v.seed = Math.random() * 10; }
         const g = v.g, body = g.userData.body, age = t - m.t0;
+        if (!m.gone && v.k !== m.k) { v.k = m.k; g.userData.helmet(m.k); }   // (a half mole that only one side can still play)
         if (m.gone && !v.gone) { v.gone = m.gone; v.gy = v.y; v.gt = t; if (m.gone === 'hit') g.userData.face('bonk'); else if (m.gone === 'bonk') g.userData.face('dizzy'); }
         let y;
         if (!v.gone) {
@@ -271,6 +274,7 @@
           const a = t - v.gt;
           if (v.gone === 'hit') { const sq = Math.min(1, a / .1); body.scale.set(1 + .25 * sq, 1 - .4 * sq, 1 + .25 * sq); y = v.gy - Math.max(0, a - .1) / .22 * (MD.UP - MD.DOWN); }
           else if (v.gone === 'bonk') { body.rotation.z = Math.sin(a * 22) * .25; g.userData.spinStars(a); y = v.gy - Math.max(0, a - .2) / .25 * (MD.UP - MD.DOWN); }
+          else if (v.gone === 'auto') { const h = Math.min(1, a / .3); y = Math.max(v.gy, MD.UP) + Math.sin(h * Math.PI) * .22 - Math.max(0, a - .3) / .2 * (MD.UP - MD.DOWN); body.rotation.z = Math.sin(a * 16) * .12 * (1 - h); }   // (a hop: it puts the disc itself, then home)
           else if (v.gone === 'duck') { y = v.gy + (a < .06 ? a / .06 * .08 : .08 - (a - .06) / .12 * (MD.UP - MD.DOWN + .08)); }
           else y = v.gy - a / .16 * (v.gy - MD.DOWN);
           y = Math.max(MD.DOWN, y);
@@ -307,6 +311,16 @@
     }
 
     /* ---------- the hits (both sides call this; the engine has already decided) ---------- */
+    // a side that let its moles go: one of them puts the disc itself (engine AUTO)
+    let autoN = 0;
+    function autoFx(x) {
+      const sq = x.sq, c = x.c, fl = x.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
+      dropDisc(sq, c, 160); fl.forEach((s, i) => flipDisc(s, c, 340 + i * 60, i));
+      if (x.ducks && x.ducks.length) later(() => SND.duck(), 180);
+      if (c === HUM) { if (autoN++ < 3) toast(tr('auto', lang), 2200); later(() => fxAt(sq, '💨'), 120); }
+      hudKey = '';
+      if (TOUR && TOUR.onAuto) TOUR.onAuto(c, sq, x);
+    }
     function applyHit(c, sq) {
       const r = E.hit(G, c, sq);
       if (r.r === 'put') {
@@ -314,9 +328,9 @@
         swing(sq, c === AIC, () => { SND.piko(c === AIC); });
         dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i));
         if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
-        if (c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
+        if (!G.R.WAVE && c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
       } else if (r.r === 'stun') {
-        swing(sq, c === AIC, () => { SND.piko(c === AIC); later(() => SND.dizzy(), 60); });
+        swing(sq, c === AIC, () => { SND.piko(c === AIC); if (!G.R.WAVE) later(() => SND.dizzy(), 60); else SND.duck(); });
         if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
       } else if (r.r === 'locked' && c === HUM) { SND.lock(); lockPop('nudge'); }
       else if (r.r === 'miss' && c === HUM) { swing(sq, false, () => SND.whiff()); }
@@ -351,7 +365,8 @@
       const dt = Math.min(.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
       if (phase === 'play' && !over) {
         const ev = E.step(G, dt);
-        for (const x of ev) if (x.e === 'up') SND.pop();
+        if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
+        for (const x of ev) if (x.e === 'auto') autoFx(x);
         const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
         // a side with nothing to play
         const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
@@ -432,7 +447,7 @@
       set(cells, o) {
         o = o || {};
         G = E.create({ board: cells, hits: o.hits || [0, 0], rule: Object.assign({}, STILL, o.rule || {}) });
-        G.nextSpawn = 1e12;
+        G.nextSpawn = 1e12; if (o.wave) G.wave = o.wave;   // (wave > 0: a mole let go puts its disc itself — the course's 'let it go' page)
         if (o.lockAcc != null) G.lockAcc = o.lockAcc;
         over = false; ended = false; phase = 'play';
         vis.forEach(v => freeMole(v.g)); vis.clear();

@@ -1,0 +1,55 @@
+# ゼロイチならべ（zeroone/）仕様
+
+2026-12-11 ユーザー「同系統のパズル…1、2、3はバイナリパズルとして0と1を置くスタイルに」「いずれもスマートなUIで」「ルールの変わり種も用意できるのであればしっかりと、問題数は2000問くらいを目安に」。
+オリジナル作品（`original: true`）、ALPHA で公開。ページの骨組みは 橋をかけろ（hashi/）と同じ（ホーム・LEVEL×STAGE・変わり種・今日の3問・ランキング・実績・図鑑・ガチャ・シェア）。
+
+## 名前
+- 日本語「ゼロイチならべ」（仮）、英語 "Zero One"。14 言語の名前は shared/atlas.js の GAMES。
+- Takuzu・Binairo・0h h1 などの商標名は使わない。マスには白黒ではなく **0 と 1 の数字** を置く。
+
+## ルール（engine.js、DOMなし・node と共用）
+- 各マスに 0 か 1。① 同じ数字は縦にも横にも 3 つ並ばない ② どの行・どの列も 0 と 1 が同じ数 ③ 同じ並びの行（列）は 2 つない。
+- 盤は 4x4〜10x14（偶数×偶数）。packed：`{w,h,p:'01.'の文字列, m?, bx?, rg?, d, q, k, tm, tl, kind}`。
+- 変わり種のしるし：`m`＝辺の「＝」「×」（隣どうし同じ／ちがう）、`bx`＝[bw,bh] のブロック（各ブロックも 0 と 1 が同数）、`rg`＝いびつブロック（文字で領域を表す）、`tl`＝制限時間（秒）。
+
+## ソルバー・手筋・ヒント
+- 手筋は 5 つ（コード 'pclut'）：1 ならび（p）・2 かず（c）・3 れつ（l）・4 ちがう（u）・5 もしも（t、仮置きして矛盾）。
+- `metrics` が手筋の深さから難しさ D と品質 q を出す。ステージは q ≥ 70（多くは 80 台）、答えが一つであることを `countSolutions` で確かめる。
+- ヒント：まちがったマスがあればそれを赤く光らせる。なければ次の一手（置く数字を薄く）と、その根拠のマスを光らせ、手筋名のひとことを出す（`g.hint.<x|p|c|l|u|t|m|b>`）。
+- ヒントは手持ち制（初期 5、報酬で増える）。今日の問題は手持ちを使わず +15 秒。
+
+## ステージ（stages.json、tools/gen-stages.js）
+- 36 LEVEL × 50 STAGE ＝ 1800 問（LEVEL 1 は 4x4 の練習 5 問＋45 問）。6 LEVEL ずつのグループで使う手筋と盤が広がる：
+  - a（1–6）p・4x4〜8x8／b（7–12）pcl・6x6〜10x12／c（13–18）pclu／d（19–24）pclut・8x8〜10x12／e（25–30）pclut・〜10x14／f（31–36）pclut・10x10〜10x14
+- LEVEL の中は D がゆるやかに上がる。前の LEVEL と同じ問題は入れない（`--level` で作り直すときも前の LEVEL を読んで重複を除く）。
+- ★：ヒントを使った ★1、ヒントなしで目安時間（`tm`、10 分の 1 秒）を過ぎた・時間切れがあった ★2、ヒントなしで目安時間以内 ★3。
+
+## 変わり種（variants.json、tools/gen-variants.js）
+- 5 種 × 40 問 ＝ 200 問：＝×しるし（eq）・ブロック（bx）・いびつブロック（rg）・タイムアタック（time）・＝×とブロック（mix）。
+- 各ルールの初回は、ひとこと説明と小さなお試し盤（`VTUT`、本物の盤とエンジンで判定）。
+
+## 今日の問題
+- かんたん 6x6・ふつう 8x8・むずかしい 10x10 を日付から生成（`daily`、`GEN_V` を変えると以後の日だけ変わる）。
+- 変わり種の日（shared/dailyvar.js の方式）：ふつう・むずかしいは週のいくつかの日にルールつき。問題は daily-var.json（tools/gen-daily-var.js）。`DVAR_PLAN` は 2026-12-12 から ふつう eq/bx/rg、むずかしい eq/bx/rg/mix。
+- ランキングは初回クリアのみ登録（online.js、まいにち数独の Firebase を共用、パス `zeroone/s`・`zeroone/d/<日付>/<段>`）。sudoku/database.rules.json に zeroone の枠を追加（コンソールでの公開はユーザーの作業）。
+
+## 盤（board.js）と操作
+- タップで 空→0→1→空。ドラッグで同じ数字を続けて置ける。ペン切替ボタン（ツールバー先頭、`#cPen`）：「切替」（0→1→空）・「0」・「1」・「けす」。
+- キーボード：矢印でカーソル、0 / 1 で置く、Space・Backspace・Delete で消す、Z 戻す、P ペン切替、H ヒント、R やり直し。
+- 3 つ並び・数の超過・同じ並びの行列・＝×の違反は赤で知らせる。行・列がそろうと光る。
+- 色：0 はミント（#23786a の字）、1 はコーラル（#c05a33）。ページのテーマは `mint`（#e9f4f0）。スマホのマスは 35〜40px を目安。
+
+## 画面・報酬・保存
+- 橋をかけろと同じ：ホーム（つづきから・今日の3問・カレンダー・今日のランキング）、LEVEL×STAGE、変わり種タブ、ルールコース（rules.js）、実績・図鑑・ガチャ（2 ペイン）、結果のシェア（ShareCard、絵は images/atlas/zeroone.webp）。
+- 保存：localStorage `aicoding-zeroone`（アカウント同期、shared/atlas-account.js の mergeHito）、今日の問題 `aicoding-zeroone-daily`、ルールコース `aicoding-zeroone-rules`。
+- 14 言語（i18n.js は tools/build-i18n.js で i18n-src.js から作る）。
+
+## ポータル・トップページ
+- トップ index.html のゲーム定義（`key:'zo'`、`alpha:true`、`isNew:true`）と説明文、JSON-LD。
+- shared/atlas.js GAMES・READ、atlas/gamelist.js SHOTS、atlas/gamelist-i18n.js、atlas/i18n.js の about/hist、atlas/stamps.js（ヨーロッパ）、atlas/app.js の R3・PROP_ART、workers/atlas-share の PAGES、shared/axbook.js のモチーフ。
+- 絵：images/icons/zeroone.svg（手描き SVG）、images/zeroone.webp（1200×900 タイトルカード）、atlas/shots/zeroone.webp（520×390）、images/atlas/zeroone.webp（320×320）、images/atlas/p-zeroone.webp（200×200）。最初の版は PIL で描いた仮の絵。本番の画面を撮って差し替える。
+
+## 道具（zeroone/tools/）
+- `node zeroone/tools/test.js [--fast]`：ステージ・変わり種・今日の問題の答えが一つか、品質、難しさの並び、重複、i18n のキーを調べる。
+- `gen-stages.js [--level N]`・`gen-variants.js`・`gen-daily-var.js`・`quality.js`・`build-i18n.js`。
+- ブラウザの確認は tools/smoke.mjs（CI）：ステージ・今日の問題・変わり種を PC とスマホの大きさで開き、答えを置いてクリアのカードが出ること。

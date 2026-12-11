@@ -133,6 +133,7 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
   function NRp() { try { return E.dims().h; } catch (e) { return 5; } }
 
   /* ---------- the board (rebuilt for another board size: 9×5 / 5×5 / 3×3) ---------- */
+  const HAS3 = !!(T3.BOARDS && T3.BOARDS[GID]);   // the 3D boards / piece sets (fanorona: 6 + 6, 2026-12-10) — else the one set and its note
   const holder = new THREE.Group();
   let root = null, U = null, Y = 0, built = '';
   const P3 = new Map();      // point → { g, k }
@@ -140,18 +141,21 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
   let tok = 0, running = 0;  // a full re-sync cancels running animations
   function build() {
     const rule = (() => { try { return E.rule(); } catch (e) { return 'sivy'; } })();
-    const key = rule === 'alqf' ? 'alq' : rule;
+    const look = (() => { try { return HAS3 ? T3.BOARDS[GID].get() : ''; } catch (e) { return ''; } })(),
+      pcs = (() => { try { return T3.PIECES[GID] ? T3.PIECES[GID].get() : ''; } catch (e) { return ''; } })();
+    const key = (rule === 'alqf' ? 'alq' : rule) + '|' + look + '|' + pcs;   // (a 3D board or piece set picked: built afresh — the balls follow in mirror())
     if (key === built && root) return;
     built = key; tok++;
     if (root) holder.remove(root);
     P3.clear(); G[0].length = G[1].length = 0;
-    root = F3.board(rule); U = root.userData; Y = U.top; holder.add(root);
+    root = look ? F3.board(rule, look) : F3.board(rule); U = root.userData; Y = U.top; holder.add(root);
     T3.show(GID, holder, { still: true });
     skin.alignTo(U.NR + 1, Y);
     T3.kick(600);
   }
   build();
-  if (skin.view) skin.view({ key: 'atlas-' + GID + '-view', row: document.getElementById('bdRow'), img: '../images/atlas/' + GID + '.webp', cls: ['atlas-fanorona'].concat(ALQ ? ['atlas-alq3'] : []) });
+  const V = skin.view && (HAS3 ? skin.view({ key: 'atlas-' + GID + '-view', cls: ['atlas-fanorona'].concat(ALQ ? ['atlas-alq3'] : []) })   // (the 3D boards / piece sets have their own rows under the 2D ones)
+    : skin.view({ key: 'atlas-' + GID + '-view', row: document.getElementById('bdRow'), img: '../images/atlas/' + GID + '.webp', cls: ['atlas-fanorona'].concat(ALQ ? ['atlas-alq3'] : []) }));
   new MutationObserver(() => { build(); try { mirror(); syncGrooves(); } catch (e) {} }).observe(de, { attributes: true, attributeFilter: ['data-rule', 'data-variant'] });
   T3.kick(800);
   { let last = ''; const app = document.querySelector('.app');   // the online dock / header bar can move the board without resizing it
@@ -192,7 +196,7 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
     tr: ['Şam işi kakma 3D tahta', 'Kemik, abanoz ve sedef marketerili cevizden geleneksel Arap kakma tahtası (sedef çizgiler, noktalarda pirinç çiviler), pirinç (Beyaz) ve kobalt emaye (Siyah) taşlarla. Alınan taşlar üstteki ve alttaki kadife tepsilerde dizilir.'],
   };
   const fd = document.getElementById('fDesign');
-  if (fd) {
+  if (fd && !HAS3) {
     const p = document.createElement('p'); p.className = 'fn3dnote'; fd.appendChild(p);
     const paint = () => { const l = (document.getElementById('langSel') || {}).value || 'ja', n = (ALQ ? NOTE_ALQ : NOTE)[l] || (ALQ ? NOTE_ALQ : NOTE).en; p.innerHTML = ''; const b = document.createElement('b'); b.textContent = n[0]; p.append(b, n[1]); };
     paint(); const ls = document.getElementById('langSel'); if (ls) ls.addEventListener('change', () => setTimeout(paint, 30));
@@ -403,5 +407,15 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
   })();
 
   // test hooks (Playwright)
+  /* ---------- the new-game dialog's design tab: 「3D盤」「3D駒」 rows under the 2D boards (shared AtlasSkin.rows3d) ---------- */
+  if (HAS3) { const row = document.getElementById('bdRow'), h = row && (row.closest('.field') || row.parentNode), is3 = () => !V || V.is3d();
+    const re = () => { try { build(); mirror(); syncGrooves(); } catch (e) {} };
+    const go3 = () => { if (V && !V.is3d()) V.set(true); re(); };
+    const R3 = AtlasSkin.rows3d && h ? AtlasSkin.rows3d({ id: GID, host: h, is3, clear: row, board: go3, piece: go3, p3: { ja: '3D駒', en: '3D pieces', zh: '3D棋子', 'zh-TW': '3D棋子', ko: '3D 말', es: 'Piezas 3D', fr: 'Pièces 3D', pt: 'Peças 3D', de: '3D-Steine', ru: '3D-фишки', tr: '3D taşlar', id: 'Bidak 3D', hi: '3D मोहरे', ar: 'قطع ثلاثية الأبعاد' } }) : null;
+    if (row && R3) row.addEventListener('click', e => { if (e.target.closest('button') && V) { V.set(false); setTimeout(() => R3.paint(), 0); } }, true);   // a 2D board: the 2D page
+    if (R3 && typeof window.designPickers === 'function') { const od = window.designPickers; window.designPickers = function () { const r = od.apply(this, arguments); try { R3.paint(); } catch (e) {} return r; }; }
+    addEventListener('storage', e => { if (e.key === 'atlas-' + GID + '-board3' || e.key === 'atlas-' + GID + '-pc3') { re(); if (R3) R3.paint(); } });
+  }
+
   window.__fnSkin = { pieces: () => P3.size, grooves: () => G.map(L => L.length), at: i => { const [x, z] = xz(i); return T3.project(x, z, Y); }, running: () => running, errs };
 })();

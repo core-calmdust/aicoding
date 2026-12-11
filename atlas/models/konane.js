@@ -20,7 +20,7 @@
   const LO = () => !!(X.coarse || X.lite);
   const BX = .45, BZ = .8, TH = .5, RAD = .5, R = .36, PH = .22, CUP = .4, DEPTH = .07;   // side bands (x) / the bands with the count plates (z)
   const WOf = n => n + 2 * BX, HOf = n => n + 2 * BZ;
-  const LOOKS = ['papamu', 'quilt'];
+  const LOOKS = ['papamu', 'quilt', 'alii', 'horizon', 'surf', 'heirloom'];
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../konane/img/', s).href; } catch (e) {} return '../konane/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -28,8 +28,9 @@
     const TT = T(), p = Object.assign({}, o);
     if (p.color !== undefined) p.color = lin(p.color);
     if (p.emissive !== undefined) p.emissive = lin(p.emissive);
-    if (X.lite) { delete p.clearcoat; delete p.clearcoatRoughness; return new TT.MeshStandardMaterial(p); }
-    return new TT[p.clearcoat !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](p);
+    if (p.sheenColor !== undefined) p.sheenColor = lin(p.sheenColor);
+    if (X.lite) { ['clearcoat', 'clearcoatRoughness', 'clearcoatMap', 'sheen', 'sheenColor', 'sheenRoughness'].forEach(k => delete p[k]); return new TT.MeshStandardMaterial(p); }
+    return new TT[p.clearcoat !== undefined || p.sheen !== undefined ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](p);
   }
   const loadImg = src => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   // a small deterministic noise (value noise, two octaves) for the rock relief
@@ -144,6 +145,7 @@
   }
   function board(n, look) {
     n = n || 8; look = LOOKS.includes(look) ? look : (X.BOARDS && X.BOARDS.konane ? X.BOARDS.konane.get() : 'papamu');
+    if (SPEC[look]) return board2(n, look);
     const Q = look === 'quilt', TT = T(), g = new TT.Group(), tx = topTex(n, look), W = WOf(n), H = HOf(n);
     const topM = mat('top' + look + n, () => Q
       ? phys({ map: tx.map, normalMap: tx.nm, normalScale: new TT.Vector2(1, 1), color: '#ffffff', roughness: .82, metalness: 0, envMapIntensity: .75 })
@@ -154,7 +156,108 @@
     const slab = new TT.Mesh(slabGeo(n, look), [topM, sideM]); slab.castShadow = slab.receiveShadow = true; g.add(slab);
     g.userData.S = n; g.userData.top = TH + .002; g.userData.W = W; g.userData.H = H;
     g.userData.pt = (x, y) => [-n / 2 + x + .5, -n / 2 + y + .5];
-    g.userData.piece = col => piece(col, look); g.userData.sink = DEPTH * .55; g.userData.look = look;   // a stone rests a little down in its cup
+    g.userData.piece = col => piece(col, curSet(look)); g.userData.sink = DEPTH * .55; g.userData.look = look;   // a stone rests a little down in its cup
+    return g;
+  }
+
+  /* ---------- four boards baked whole (2026-12-11): konane/tools/gen_konane3d.py → konane/img/3d-<look>-<n>-c|n|r.webp (the
+     stand-ins, half size) and konane/tools/bake_konane_ktx2.js → konane/img/k/<look>-<n>-c|n|r.ktx2 (GPU-compressed: 2048 high on
+     PCs, 1024 (-h) on phones); the sides 3d-<look>-s|sn|sr.webp. The r map: R clearcoat, G roughness, B metalness ---------- */
+  // TH: the slab; bv: its bevel; cr: corner radius; set: the stones that come with it; top / side: the finish;
+  // plinth: a recessed black base (a shadow gap) / feet: ball feet
+  const SPEC = {
+    alii: { TH: .52, bv: .07, cr: .2, set: 'kukui', top: { ns: .8, cc: .7, ccr: .22, env: .85 }, side: { ns: .8, cc: .7, ccr: .22, env: .85 } },
+    horizon: { TH: .3, bv: .018, cr: .04, set: 'ceramic', top: { ns: 1, env: .8 }, side: { ns: .6, env: .7 }, plinth: { h: .16, inset: .22, color: '#121212', rough: .6 } },
+    surf: { TH: .4, bv: .13, cr: .55, set: 'cowrie', top: { ns: .8, cc: 1, ccr: .03, env: 1.05 }, side: { ns: .5, cc: 1, ccr: .03, env: 1.05 } },
+    heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
+      feet: { h: .14, r: .15, inset: .5, color: '#d9dde0' } },
+  };
+  const KV = 3, PV = 3;   // the KTX2 files' / the WebP pictures' version (?v=)
+  const KTX = { alii: [6, 8, 10], horizon: [6, 8, 10], surf: [6, 8, 10], heirloom: [6, 8, 10] };
+  const tops2 = {};
+  function topMat2(n, look) {
+    const key = look + n; if (tops2[key]) return tops2[key];
+    const TT = T(), P = SPEC[look], m = P.top;
+    const stand = (f, i) => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = f; g.fillRect(0, 0, 4, 4); const t = new TT.CanvasTexture(c); if (i === 0) t.encoding = TT.sRGBEncoding; return t; };
+    const tx = [P.ground || '#8a7a66', '#8080ff', '#00c000'].map(stand);
+    const M0 = phys(Object.assign({ map: tx[0], normalMap: tx[1], normalScale: new TT.Vector2(m.ns, m.ns), roughnessMap: tx[2], metalnessMap: tx[2], roughness: 1, metalness: 1, color: '#ffffff', envMapIntensity: m.env },
+      m.cc ? { clearcoat: m.cc, clearcoatRoughness: m.ccr, clearcoatMap: tx[2] } : {}));
+    const use = t => { t.forEach(x => { x.anisotropy = 8; }); M0.map = t[0]; M0.normalMap = t[1]; M0.roughnessMap = M0.metalnessMap = t[2]; if (M0.clearcoatMap !== undefined && m.cc) M0.clearcoatMap = t[2]; M0.needsUpdate = true; if (X.kick) X.kick(400); };
+    const webp = () => { const L = new TT.TextureLoader(); let k = 0; const t = ['c', 'n', 'r'].map((s, i) => { const x = L.load(IMG + `3d-${look}-${n}-${s}.webp?v=${PV}`, () => { if (++k === 3) use(t); }); if (i === 0) x.encoding = TT.sRGBEncoding; return x; }); };
+    if ((KTX[look] || []).includes(n) && X.ktx2) Promise.all(['c', 'n', 'r'].map(s => X.ktx2(IMG + `k/${look}-${n}-${s}${LO() ? '-h' : ''}.ktx2?v=${KV}`))).then(kt => {
+      if (kt.every(Boolean)) { use(kt); return; }
+      kt.forEach(t => t && t.dispose()); webp();
+    });
+    else webp();
+    return (tops2[key] = M0);
+  }
+  function sideMat2(look) {
+    return mat('side2-' + look, () => {
+      const TT = T(), L = new TT.TextureLoader(), done = () => { if (X.kick) X.kick(300); }, P = SPEC[look].side;
+      const ld = (k, srgb) => { const t = L.load(IMG + `3d-${look}-${k}.webp?v=${PV}`, done); if (srgb) t.encoding = TT.sRGBEncoding; t.wrapS = TT.RepeatWrapping; t.anisotropy = 4; return t; };
+      const r = ld('sr');
+      return phys(Object.assign({ map: ld('s', true), normalMap: ld('sn'), normalScale: new TT.Vector2(P.ns || 1, P.ns || 1), roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 1, color: '#ffffff', envMapIntensity: P.env || 1 },
+        P.cc ? { clearcoat: P.cc, clearcoatRoughness: P.ccr, clearcoatMap: r } : {}));
+    });
+  }
+  function outline(w, h, cr) {
+    const TT = T(), sh = new TT.Shape(), a = w / 2 - cr, b = h / 2 - cr;
+    sh.moveTo(-a, -h / 2); sh.lineTo(a, -h / 2); sh.absarc(a, -b, cr, -Math.PI / 2, 0, false); sh.lineTo(w / 2, b); sh.absarc(a, b, cr, 0, Math.PI / 2, false);
+    sh.lineTo(-a, h / 2); sh.absarc(-a, b, cr, Math.PI / 2, Math.PI, false); sh.lineTo(-w / 2, -b); sh.absarc(-a, -b, cr, Math.PI, Math.PI * 1.5, false);
+    return sh;
+  }
+  function smoothN(g, cosMin) {   // smooth the normals across the bevel's facets (not across the sharp turn onto the top)
+    const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, map = new Map(), key = i => Math.round(P[i * 3] * 2e3) + ',' + Math.round(P[i * 3 + 1] * 2e3) + ',' + Math.round(P[i * 3 + 2] * 2e3);
+    for (let i = 0; i < n; i++) { const k = key(i); let a = map.get(k); if (!a) map.set(k, a = []); a.push(i); }
+    const out = new Float32Array(N.length);
+    for (let i = 0; i < n; i++) {
+      const a = map.get(key(i)), nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2]; let sx = 0, sy = 0, sz = 0;
+      for (const j of a) { const mx = N[j * 3], my = N[j * 3 + 1], mz = N[j * 3 + 2]; if (mx * nx + my * ny + mz * nz >= cosMin) { sx += mx; sy += my; sz += mz; } }
+      const l = Math.hypot(sx, sy, sz) || 1; out[i * 3] = sx / l; out[i * 3 + 1] = sy / l; out[i * 3 + 2] = sz / l;
+    }
+    N.set(out); g.attributes.normal.needsUpdate = true;
+  }
+  const geos2 = {}, gk = k => k + (LO() ? '-lo' : '');
+  function slab2(n, look) {   // the slab: the top (the flat face and the upper part of the bevel, mapped over W × H) and the sides apart
+    const key = gk(look + n); if (geos2[key]) return geos2[key];
+    const TT = T(), P = SPEC[look], W = WOf(n), H = HOf(n), TH0 = P.TH, bv = P.bv;
+    const g0 = new TT.ExtrudeGeometry(outline(W, H, P.cr), { depth: TH0 - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv - .004, bevelSegments: LO() ? 3 : 6, curveSegments: LO() ? 5 : 10, steps: 1 });
+    g0.rotateX(-Math.PI / 2); g0.translate(0, bv, 0);
+    g0.scale((W - .004) / (W + 2 * (bv - .004)), 1, (H - .004) / (H + 2 * (bv - .004)));
+    const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals(); smoothN(g, .5);
+    const Pp = g.attributes.position, N = g.attributes.normal, nt = Pp.count / 3, top = [], side = [];
+    for (let t = 0; t < nt; t++) { let ny = 0, yy = 0; for (let j = 0; j < 3; j++) { ny += N.getY(t * 3 + j); yy += Pp.getY(t * 3 + j); } (ny / 3 > .5 && yy / 3 > TH0 * .5 ? top : side).push(t); }
+    const build = (tris, uvf) => {
+      const gg = new TT.BufferGeometry(), p = new Float32Array(tris.length * 9), nn = new Float32Array(tris.length * 9), uv = new Float32Array(tris.length * 6);
+      tris.forEach((t, i) => { for (let j = 0; j < 3; j++) { const s = t * 3 + j, o = i * 3 + j; p.set([Pp.getX(s), Pp.getY(s), Pp.getZ(s)], o * 3); nn.set([N.getX(s), N.getY(s), N.getZ(s)], o * 3); const [u, v] = uvf(Pp.getX(s), Pp.getY(s), Pp.getZ(s), N.getX(s), N.getZ(s)); uv[o * 2] = u; uv[o * 2 + 1] = v; } });
+      gg.setAttribute('position', new TT.BufferAttribute(p, 3)); gg.setAttribute('normal', new TT.BufferAttribute(nn, 3)); gg.setAttribute('uv', new TT.BufferAttribute(uv, 2));
+      gg.computeBoundingSphere(); if (X.share) X.share(gg); return gg;
+    };
+    const topG = build(top, (x, y, z) => [x / W + .5, .5 - z / H]);
+    const per = 2 * (W + H);
+    const sideG = build(side, (x, y, z, nx, nz) => { const along = Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? W + (z + H / 2) : 2 * W + H + (H / 2 - z)) : (nz > 0 ? W + H + (W / 2 - x) : x + W / 2); return [along / per * Math.round(per / 2.4), y / TH0]; });
+    g0.dispose(); if (g !== g0) g.dispose();
+    return (geos2[key] = { topG, sideG });
+  }
+  function board2(n, look) {
+    const TT = T(), P = SPEC[look], g = new TT.Group(), W = WOf(n), H = HOf(n);
+    const { topG, sideG } = slab2(n, look), base = P.plinth ? P.plinth.h : P.feet ? P.feet.h : 0;
+    const top = new TT.Mesh(topG, topMat2(n, look)), side = new TT.Mesh(sideG, sideMat2(look));
+    top.castShadow = top.receiveShadow = side.castShadow = side.receiveShadow = true;
+    top.position.y = side.position.y = base; g.add(top, side);
+    if (P.plinth) {
+      const q = P.plinth, key = gk('plinth-' + look + n);
+      const pg = geos2[key] || (geos2[key] = (() => { const e = new TT.ExtrudeGeometry(outline(W - 2 * q.inset, H - 2 * q.inset, Math.max(.02, P.cr)), { depth: q.h - .02, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 2, curveSegments: 6 }); e.rotateX(-Math.PI / 2); e.translate(0, .01, 0); if (X.share) X.share(e); return e; })());
+      const pl = new TT.Mesh(pg, mat('plinth-' + look, () => phys({ color: q.color, roughness: q.rough, metalness: 0, envMapIntensity: .8 }))); pl.castShadow = pl.receiveShadow = true; g.add(pl);
+    }
+    if (P.feet) {   // ball feet under the corners
+      const q = P.feet, key = gk('feet-' + look), fg = geos2[key] || (geos2[key] = (() => { const e = new TT.SphereGeometry(q.r, LO() ? 14 : 22, LO() ? 10 : 14); e.translate(0, q.r * .93, 0); if (X.share) X.share(e); return e; })());
+      const fm = mat('feet-' + look, () => phys({ color: q.color, roughness: .22, metalness: 1, envMapIntensity: 1.3 }));
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const f = new TT.Mesh(fg, fm); f.position.set(x * (W / 2 - q.inset), 0, z * (H / 2 - q.inset)); f.castShadow = true; g.add(f); }
+    }
+    g.userData.S = n; g.userData.top = base + P.TH + .002; g.userData.W = W; g.userData.H = H;
+    g.userData.pt = (x, y) => [-n / 2 + x + .5, -n / 2 + y + .5];
+    g.userData.piece = col => piece(col, curSet(look)); g.userData.sink = DEPTH * .55; g.userData.look = look;
     return g;
   }
 
@@ -204,14 +307,144 @@
       ? mat('pw', () => { const t = poreTex('w'); return phys({ color: '#f1ece2', roughness: .7, normalMap: t, normalScale: new TT.Vector2(.3, .3), envMapIntensity: .9 }); })
       : mat('pb', () => { const t = poreTex('b'); return phys({ color: '#181716', roughness: .34, normalMap: t, normalScale: new TT.Vector2(.25, .25), clearcoat: .5, clearcoatRoughness: .2, envMapIntensity: 1.3 }); });
   }
-  // col 1 black (basalt, Black) / 2 white (coral, White); each pebble turned a little differently
+  /* ---------- the six sets of stones (2026-12-11; Table3D.PIECES.konane, 'atlas-konane-pc3'; never picked → the board's own) ----------
+     pebble   smooth coral and basalt pebbles (the quilt's)          beach    rough beach stones (the papamū's)
+     kukui    polished kukui nuts, black and natural cream (the koa board's: the nuts of the lei and the old lamps)
+     ceramic  lenses of matte black and glossy white porcelain with a brass pin (the horizon's)
+     cowrie   cowrie shells: the dark humpback cowrie and the gold-ringed cowrie, glossy as porcelain (the surfboard's)
+     pearl    Tahitian black pearls and South Sea white pearls (the lagoon's) */
+  const SETS = ['beach', 'pebble', 'kukui', 'ceramic', 'cowrie', 'pearl'];
+  const SET_OF = { papamu: 'beach', quilt: 'pebble', alii: 'kukui', horizon: 'ceramic', surf: 'cowrie', heirloom: 'pearl' };
+  function curSet(look) {
+    try { const P = X.PIECES && X.PIECES.konane; if (P) { const v = P.get(); if (SETS.includes(v)) return v; } } catch (e) {}
+    return SET_OF[look] || 'pebble';
+  }
+  const nzTex = (key, W, f, kind) => {   // a normal map from a height function h(u, v) on a W × W canvas (u, v 0..1, wrapping)
+    const t = X.canvasTex(key, W, W, (g2, Wd) => {
+      const id = g2.createImageData(Wd, Wd), d = id.data, h = new Float32Array(Wd * Wd);
+      for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) h[y * Wd + x] = f(x / Wd, y / Wd);
+      for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) {
+        const L = h[y * Wd + (x + Wd - 1) % Wd], Rr = h[y * Wd + (x + 1) % Wd], U = h[((y + Wd - 1) % Wd) * Wd + x], D = h[((y + 1) % Wd) * Wd + x];
+        const dx = -(Rr - L) * Wd / 2, dz = -(D - U) * Wd / 2, l = Math.hypot(dx, 1, dz), i = (y * Wd + x) * 4;
+        d[i] = (dx / l * .5 + .5) * 255; d[i + 1] = (-dz / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255;
+      }
+      g2.putImageData(id, 0, 0);
+    }, 1);
+    t.encoding = T().LinearEncoding; t.wrapS = t.wrapT = T().RepeatWrapping; return t;
+  };
+  const pgeo = {};
+  // a deformed sphere (its own base flattened so it rests): f(x, y, z) → [x, y, z] on the unit sphere's points; then lifted to sit on y = 0
+  function blob(key, seg, f) {
+    const k = gk(key); if (pgeo[k]) return pgeo[k];
+    const TT = T(), g = new TT.SphereGeometry(1, LO() ? seg[0] * .7 | 0 : seg[0], LO() ? seg[1] * .7 | 0 : seg[1]), P = g.attributes.position;
+    let y0 = 1e9;
+    for (let i = 0; i < P.count; i++) { const q = f(P.getX(i), P.getY(i), P.getZ(i)); P.setXYZ(i, q[0], q[1], q[2]); y0 = Math.min(y0, q[1]); }
+    g.translate(0, -y0, 0); g.computeVertexNormals(); g.computeBoundingSphere(); if (X.share) X.share(g); return (pgeo[k] = g);
+  }
+  const SETS_IMPL = {
+    // kukui: a rounded nut with a blunt point and a seam along its back; the shell finely wrinkled along its length
+    kukui(col) {
+      const TT = T();
+      const geo = blob('kk', [20, 12], (x, y, z) => {
+        const tip = Math.max(0, x); let X0 = x * R * .98 * (1 + .1 * tip * tip), Z0 = z * R * .84 * (1 - .12 * tip * tip);
+        let Y0 = y * (y > 0 ? .2 : .07) + (y > 0 ? .012 * Math.exp(-Math.pow(z / .16, 2)) * y : 0);   // the seam ridge
+        const w = 1 + (fbm(x * 2.2 + 4, z * 2.2 + y) - .5) * .08; return [X0 * w, Y0, Z0 * w];
+      });
+      const nm = nzTex('knKukuiN', SZ(256), (u, v) => { const a = u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = Math.sin(v * Math.PI);   // (round u: no seam; fading at the poles)
+        return (-Math.abs(fbm(c * 2.6 + v * .5 + 9, s * 2.6 + 3) - .5) * .009 - Math.abs(fbm(c * 5.4 + 2 + v, s * 5.4 + 7) - .5) * .004) * k + (fbm(c * 9 + v * 9, s * 9) - .5) * .0015; });   // shallow grooves from end to end, a fine grain
+      const m = col === 1
+        ? mat('kk1', () => phys({ color: '#140c08', roughness: .2, normalMap: nm, normalScale: new TT.Vector2(.9, .9), clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.25 }))
+        : mat('kk2', () => phys({ color: '#e6d6b4', roughness: .48, normalMap: nm, normalScale: new TT.Vector2(1.3, 1.3), clearcoat: .45, clearcoatRoughness: .3, envMapIntensity: .95 }));
+      return [new TT.Mesh(geo, m)];
+    },
+    // ceramic: a low porcelain lens, a brass pin set in its crown
+    ceramic(col) {
+      const TT = T(), k = gk('cer');
+      const geo = pgeo[k] || (pgeo[k] = (() => { const pts = [[0, 0], [R * .9, 0], [R * .97, .012], [R, .04], [R * .985, .075], [R * .92, .11], [R * .76, .145], [R * .5, .167], [R * .2, .176], [0, .178]]; const g = new TT.LatheGeometry((X.lp || (a => a))(pts.map(([a, b]) => new TT.Vector2(a, b)), .002), LO() ? 18 : 28); if (X.share) X.share(g); return g; })());
+      const pk = gk('cerPin'), pin = pgeo[pk] || (pgeo[pk] = (() => { const g = new TT.CylinderGeometry(.034, .034, .012, LO() ? 10 : 16); g.translate(0, .176, 0); if (X.share) X.share(g); return g; })());
+      const m = col === 1
+        ? mat('ce1', () => phys({ color: '#1a1918', roughness: .58, envMapIntensity: .8 }))
+        : mat('ce2', () => phys({ color: '#f3f1eb', roughness: .14, clearcoat: .7, clearcoatRoughness: .08, envMapIntensity: 1.1 }));
+      const brass = mat('ceB', () => phys({ color: '#d0aa5c', roughness: .26, metalness: 1, envMapIntensity: 1.3 }));
+      return [new TT.Mesh(geo, m), new TT.Mesh(pin, brass)];
+    },
+    // cowrie: an egg-shaped dome, glossy; dark mottled brown with a pale line down the back / ivory with its golden ring
+    cowrie(col) {
+      const TT = T();
+      const geo = blob('cw', [20, 12], (x, y, z) => [x * R * 1.04, y * (y > 0 ? .25 : .05) * (1 + .1 * Math.max(0, -x)), z * R * .74 * (1 - .08 * x)]);
+      const map = col === 1
+        ? X.canvasTex('knCowrieB', SZ(256), SZ(128), (g2, W, H) => {   // u round the shell, v from the crown (0) to the base (1)
+          const id = g2.createImageData(W, H), d = id.data;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const u = x / W, v = y / H, a = u * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), st = Math.max(.08, Math.sin(v * Math.PI / 2));   // (round u without a seam)
+            const sp = fbm(ca * 3 + 5, sa * 3 + v * 4), side = Math.min(1, Math.max(0, (v - .5) / .4));
+            let dots = 0; { const gx = ca * 9 * st + 40, gy = sa * 9 * st + v * 7 + 40, ix = Math.floor(gx), iy = Math.floor(gy);   // round pale spots, one at most per cell, jittered
+              const cx = ix + .25 + hash(ix, iy) * .5, cy = iy + .25 + hash(iy + 7, ix + 3) * .5, rr = .12 + hash(ix + 11, iy + 5) * .14;
+              if (hash(ix + 2, iy + 9) > .45) { const d = Math.hypot(gx - cx, gy - cy); if (d < rr) dots = Math.min(1, (rr - d) / .05); } }
+            let r = 52 + sp * 26, gg = 28 + sp * 14, b = 14 + sp * 6;   // the humpback cowrie: deep chestnut, darker to the sides, a sprinkle of pale spots
+            if (dots > 0 && side < .7) { const k = dots * .85; r += (176 - r) * k; gg += (140 - gg) * k; b += (100 - b) * k; }
+            r *= 1 - side * .55; gg *= 1 - side * .55; b *= 1 - side * .5;
+            const ml = Math.abs(sa) * st;   // the mantle line: along the length over the back (sa = 0 there)
+            if (ml < .022 && v < .9) { const k = 1 - ml / .022; r += (150 - r) * k * .8; gg += (124 - gg) * k * .8; b += (94 - b) * k * .8; }
+            const i = (y * W + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+          }
+          g2.putImageData(id, 0, 0);
+        }, 1)
+        : X.canvasTex('knCowrieW', SZ(256), SZ(128), (g2, W, H) => {
+          const id = g2.createImageData(W, H), d = id.data;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const u = x / W, v = y / H, a = u * Math.PI * 2, n0 = fbm(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + v * 6) - .5, ring = Math.exp(-Math.pow((v - .3 - n0 * .03) / .02, 2));
+            let r = 240 + n0 * 14, gg = 232 + n0 * 14, b = 214 + n0 * 10; r = r * (1 - ring) + 228 * ring; gg = gg * (1 - ring) + 156 * ring; b = b * (1 - ring) + 40 * ring;
+            const i = (y * W + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+          }
+          g2.putImageData(id, 0, 0);
+        }, 1);
+      map.encoding = TT.sRGBEncoding;
+      const m = mat('cw' + col, () => phys({ map, color: '#ffffff', roughness: .16, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 }));
+      return [new TT.Mesh(geo, m)];
+    },
+    // pearl: a sphere sitting in the cup, the colours of the lagoon in its orient — black (Tahitian: peacock green, aubergine,
+    // steel blue overtones) and white (South Sea: silver-white with an aqua or a rosé orient); three of each, picked by the stone's seed
+    pearl(col, sd) {
+      const TT = T(), k = gk('prl'), r = .265, v = (sd >> 3) % 3;
+      const geo = pgeo[k] || (pgeo[k] = (() => { const g = new TT.SphereGeometry(r, LO() ? 18 : 32, LO() ? 12 : 22); g.translate(0, r * .86, 0); if (X.share) X.share(g); return g; })());
+      // the nacre: faint growth rings and a few tiny pits (u round the pearl without a seam)
+      // (a point on the sphere from (u, w): the noise is taken in 3D so nothing gathers at the poles)
+      const sph = (u, w) => { const a = u * Math.PI * 2, t = w * Math.PI; return [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)]; };
+      const n3 = (p, k, o) => (fbm(p[0] * k + p[2] * .7 + o, p[1] * k + 3) + fbm(p[2] * k + 9 + o, p[1] * k - p[0] * .6)) * .5;
+      const nm = nzTex('knPearlN3', SZ(256), (u, w) => { const p = sph(u, w), q = Math.sin(w * Math.PI);
+        return (n3(p, 2.4, 1) - .5) * .003 * q + Math.sin(p[1] * 46 + n3(p, 1.5, 4) * 5) * .00012 * q * q; });
+      const P = col === 1
+        ? [['#24302c', '#2f6b5c', '#7a4a7a', 300, 620], ['#2b2630', '#6b3f6e', '#2f6a6e', 340, 560], ['#232a33', '#3f6290', '#5d7a4a', 260, 520]][v]
+        : [['#cfcbc3', '#8fd2ca', '#eaa9a2', 380, 560], ['#d4cbc3', '#eca69c', '#a0cfd6', 420, 600], ['#cbcfce', '#a6c8ea', '#e6b5a6', 360, 520]][v];
+      // the orient: soft patches of the overtone colours across the body
+      const map = X.canvasTex('knPearlC' + col + v, SZ(256), SZ(128), (g2, W, H) => {
+        const id = g2.createImageData(W, H), d = id.data, c0 = new TT.Color(P[0]), c1 = new TT.Color(P[1]), c2 = new TT.Color(P[2]), o = new TT.Color();
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const p = sph(x / W, y / H);
+          const f1 = Math.max(0, n3(p, 1.5, v * 3) - .45) * 2.2, f2 = Math.max(0, n3(p, 1.8, 11 + v) - .5) * 2;
+          o.copy(c0).lerp(c1, Math.min(.55, f1 * .6)).lerp(c2, Math.min(.4, f2 * .5));
+          const i = (y * W + x) * 4; d[i] = o.r * 255; d[i + 1] = o.g * 255; d[i + 2] = o.b * 255; d[i + 3] = 255;
+        }
+        g2.putImageData(id, 0, 0);
+      }, 1);
+      map.encoding = TT.sRGBEncoding;
+      const iri = X.lite ? {} : { iridescence: 1, iridescenceIOR: col === 1 ? 1.42 : 1.5, iridescenceThicknessMinimum: P[3], iridescenceThicknessMaximum: P[4] };
+      const m = mat('prl' + col + v, () => phys(Object.assign({ map, color: '#ffffff', roughness: col === 1 ? .1 : .09, normalMap: nm, normalScale: new TT.Vector2(.8, .8),
+        clearcoat: 1, clearcoatRoughness: .025, envMapIntensity: col === 1 ? 1.6 : 1.6, sheen: 1, sheenColor: P[1], sheenRoughness: .28 }, iri)));
+      return [new TT.Mesh(geo, m)];
+    },
+  };
+  // col 1 black / 2 white; each stone turned a little differently
   let seed = 1;
-  function piece(col, look) {
-    const TT = T(), g = new TT.Group(), rough = look === 'papamu';
+  function piece(col, set) {
+    if (!SETS.includes(set)) set = set === 'papamu' ? 'beach' : SET_OF[set] || 'pebble';   // (an old caller passing the look)
+    const TT = T(), g = new TT.Group();
     seed = (seed * 16807) % 2147483647;
-    const body = new TT.Mesh(pebbleGeo(rough ? 1 + seed % 4 : 0), pieceMat(col, rough)); body.castShadow = body.receiveShadow = true;
-    body.rotation.y = seed / 2147483647 * Math.PI * 2;
-    g.add(body); g.userData = { col, h: PH };
+    const parts = SETS_IMPL[set] ? SETS_IMPL[set](col, seed) : [new TT.Mesh(pebbleGeo(set === 'beach' ? 1 + seed % 4 : 0), pieceMat(col, set === 'beach'))];
+    const rot = seed / 2147483647 * Math.PI * 2;
+    parts.forEach(b => { b.castShadow = b.receiveShadow = true; b.rotation.y = rot; g.add(b); });
+    g.userData = { col, h: PH, set };
     return g;
   }
 
@@ -225,5 +458,5 @@
     g.scale.setScalar(1);   // (the showcase: ≈ 9.7 across, as tafl)
     return g;
   };
-  X.konane = { board, piece, W: WOf, H: HOf, R, LOOKS };
+  X.konane = { board, piece, W: WOf, H: HOf, R, LOOKS, SETS, SET_OF, SPEC };
 })();

@@ -253,7 +253,7 @@ function renderHome() {
   renderLevels();
   // build today's three puzzles while the page is idle (a phone needs a moment for the hard one)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 400)), d = today();
-  ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); }, { timeout: 3000 + i * 1000 }));
+  ['e', 'm', 'h'].forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = dayJ(d, k); }, { timeout: 3000 + i * 1000 }));
   if (!curTab) curTab = DB.tab || 'daily';   // ホーム holds つづきから too, so a first visit starts there
   setTab(curTab, true);
 }
@@ -504,7 +504,7 @@ function renderDailyTab() {
   $('#dailyP').innerHTML = `<div class="dcols"><div class="card dmain">
       <div class="dtop"><h3><svg viewBox="0 0 24 24"><path d="M4 18 10 6l4 8 3-5 3 9"/></svg>${esc(t('d.title'))}</h3><button type="button" class="drkb" id="dRkB" aria-label="${esc(t('d.todayRank'))}" title="${esc(t('d.todayRank'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="6" width="6" height="15" rx="1.5" fill="#ffcd4d"/><rect x="2.5" y="11" width="6" height="10" rx="1.5" fill="#c9d3e0"/><rect x="15.5" y="13" width="6" height="8" rx="1.5" fill="#e09a62"/></svg><span>${esc(t('rk.title'))}</span></button></div>
       <div class="dsub"><b>${esc(dateL)}</b><span class="dchip">${stk ? `<span class="flame sm"></span>${esc(t('d.streak', { n: stk }))}` : `<span class="flame sm"></span>${esc(t('d.start'))}`}</span></div>
-      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}</span>
+      <div class="dcards">${tiers.map((k, i) => { const r = r0[k]; return `<div class="dcw">${r && window.ShareCard ? `<button type="button" class="dshr" data-k="${k}" aria-label="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}" title="${esc((ShareCard.TX[LANG] || ShareCard.TX.en).btn)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button>` : ''}<button class="dcard${r ? ' ok' : ''} t${i}" data-k="${k}" style="--i:${i}"><span class="dart"><canvas></canvas>${r ? '<span class="dchk">✓</span>' : ''}${(v => v ? `<span class="dvr"><i class="ric r${v.r}">${RULE_IC[v.r]}</i><b>${esc(t('rule.' + v.r))}</b></span>` : '')(dvRule(d, k))}</span>
         <span class="dlab">${esc(t('d.' + k))}</span><span class="ddots">${[0, 1, 2].map(j => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span><span class="dval">${r ? esc(rays(r.r || 0)) + ' · ' + fmt(r.t) : esc(t('d.none'))}</span></button></div>`; }).join('')}</div>
       <div class="drules" id="dRules"></div>
     </div><div class="card dcalc" id="dCal">${monthCal()}</div></div>
@@ -522,8 +522,8 @@ function renderDailyTab() {
   wireCal(); miniRank('e');
   // the day's figures and their rules (built while idle, or now)
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), rules = {};
-  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = HE.daily(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), skinSc() || HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
-    { const P0 = HE.parse(J), x = 'd.box'; (rules[x] = rules[x] || []).push([k, t('h.box', { w: P0.W, h: P0.H }) + ' · ' + kitText(P0), P0.split ? 's' : P0.inv.b ? 'b' : P0.colour ? 'c' : 'm']); }
+  tiers.forEach((k, i) => idle(() => { const key = d + ':' + k; if (!dailyCache[key]) dailyCache[key] = dayJ(d, k); const J = dailyCache[key], cv = $(`#dailyP .dcard[data-k="${k}"] canvas`); if (!J || !cv) return; HB.thumb(cv, HE.parse(J), skinSc() || HB.SC_ORDER[HB.palOfDaily(d, k)], { ink: r0[k] ? 1 : 0, num: false, pad: 6 });
+    { const P0 = HE.parse(J), x = 'd.box'; (rules[x] = rules[x] || []).push([k, t('h.box', { w: P0.W, h: P0.H }) + ' · ' + kitText(P0), J.dv || (P0.split ? 's' : P0.inv.b ? 'b' : P0.colour ? 'c' : 'm')]); }
     if (i === 2 || k === 'h') { const el = $('#dRules'); if (el) el.innerHTML = rules['d.box'] ? `<h4>${esc(t('d.rules'))}</h4>` + rules['d.box'].map(([k2, txt, ic]) => `<div class="drule"><i class="ric r${ic}">${RULE_IC[ic]}</i><div><b>${esc(t('d.' + k2))}</b><span>${esc(txt)}</span></div></div>`).join('') : ''; } }, { timeout: 500 + i * 250 }));
 }
 async function miniRank(k) {
@@ -850,7 +850,7 @@ function setupPlay(P, head) {
   // a rule seen for the first time: a card that explains it
   // a technique met for the first time (the first stage of the level that brings it): a card that explains it
   sideInfo();
-  const fresh = G.mode === 'stage' ? (G.s === 0 ? unknownRulesTo(G.l) : []) : [];
+  const fresh = G.mode === 'stage' ? (G.s === 0 ? unknownRulesTo(G.l) : []) : G.mode === 'daily' && G.dv && !knownRule(G.dv) ? [G.dv] : [];   // (a new piece's day: its card the first time)
   if (fresh.length) { fresh.forEach(x => { DB.seenRule[x] = 1; }); save(); setTimeout(() => ruleCard(fresh), 350); }
   else if (G.mode === 'stage' && G.l === 0 && G.s === 0) setTimeout(() => tip(t(isPhone() ? 'g.first' : 'g.firstPc'), 4600), 500);
 }
@@ -860,12 +860,23 @@ function play(l, s) {
   DB.last = [l, s]; save();
   setupPlay(P, [l + 1, s + 1]);
 }
+/* 新しい駒の日 (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」):
+   shared/dailyvar.js picks the days ふつう / むずかしい take a piece their box does not have, and which (each once per turn, some days
+   stay ordinary; かんたん never): ふつう ハーフミラー・色の鏡・片面ミラー, むずかしい 色の鏡・片面ミラー. The box is the j-th of that piece's
+   pool in daily-var.js (tools/gen-daily-var.js, the tier's par). New pieces join with a new plan entry from a later day. */
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['s', 'c', 'o'], h: ['c', 'o'] }];
+const dvRule = (d, k) => { if (k === 'e' || !window.DailyVar || !window.NeonMirrorDailyVar) return null; const v = DailyVar.pick('neonmirror', d, k, DVAR_PLAN), V = window.NeonMirrorDailyVar; return v && V[k] && V[k][v.r] && V[k][v.r].length ? v : null; };
+function dayJ(d, k) {
+  const v = dvRule(d, k); if (!v) return HE.daily(d, k);
+  const V = window.NeonMirrorDailyVar, L = V[k][v.r], [a, par] = L[v.j % L.length].split(':');
+  return { w: V.n, h: V.n, a: a.split(',').map(x => x.split('.').map(Number)), par: +par, dv: v.r };
+}
 function playDaily(k) {
   const d = today(), key = d + ':' + k;
-  const J = dailyCache[key] || (dailyCache[key] = HE.daily(d, k));
+  const J = dailyCache[key] || (dailyCache[key] = dayJ(d, k));
   if (!J) { toastHome('…'); return; }
   const P = HE.parse(J);
-  G = { mode: 'daily', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: skinSc() || HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', dv: J.dv || null, tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: skinSc() || HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), par: parOf(J), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
@@ -1231,30 +1242,21 @@ function fitRkB() {
 }
 addEventListener('resize', () => fitRkB()); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRkB());
 function openRank(tab) {
+  // (2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」) the shared 2-pane
+  // (AxBook.rank): the podium for the top three, your rank on every tab, the same size whatever comes
   const tabs = ['e', 'm', 'h', 's'];
-  openModal(`<h3>${esc(t('rk.title'))}</h3><div class="rtabs">${tabs.map(k => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(k === 's' ? t('rk.stars') : t('d.' + k))}</button>`).join('')}</div>
-    <div class="rlist" id="rList"></div><div class="rme" id="rMe"></div><div class="mact"><button class="btn go" id="rClose">${esc(t('close'))}</button></div>`, 'rank');
-  $('#rClose').onclick = closeModal;
-  $$('.rtabs button').forEach(b => { b.onclick = () => { $$('.rtabs button').forEach(x => x.classList.toggle('on', x === b)); loadRank(b.dataset.k); }; });
-  loadRank(tab);
-}
-const meHold = () => `<div class="rmine pend"><span>${esc(t('rk.me'))}</span><b>—</b><span>—</span></div>`;
-async function loadRank(k) {
-  const L = $('#rList'), me = $('#rMe'); if (!L) return;
-  if (!ON || !ON.available) { L.innerHTML = `<p class="rmsg">${esc(t('rk.prep'))}</p>`; me.innerHTML = ''; return; }
-  L.innerHTML = `<p class="rmsg">${esc(t('rk.loading'))}</p>`;
-  // (2026-12-10 ユーザー「順位表示でボックスサイズが変わるので、順位ありきのボックスサイズに最初からしておいて」) the row under the list is
-  // there from the start, the same height whatever comes: your rank (— while loading or without a record), or the join row
-  if (!DB.name) { if (!$('#rJoin')) { me.innerHTML = `<div class="rjoin"><span>${esc(t('rk.name'))}</span><input id="rName" maxlength="12" placeholder="${esc(t('s.nameph'))}"><button class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></div>`; $('#rJoin').onclick = () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) return; DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t, r[x].fr || r[x].r); }); setTimeout(() => loadRank((($('.rtabs button.on') || {}).dataset || {}).k || k), 600); }; } } else me.innerHTML = meHold();
-  const isS = k === 's', path = isS ? 'neonmirror/s' : `neonmirror/d/${today()}/${k}`;
-  try {
-    if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t, r: r.fr || r.r }).catch(() => {}); } }
-    const rows = await ON.top(path, 50, isS ? 's' : 'q', !isS);
-    if ($('#rList') !== L) return;
-    L.innerHTML = rows.length ? `<ol>${rows.map((r, i) => `<li class="${r.uid === ON.uid ? 'me' : ''}"><span class="rk">${i + 1}</span>${M ? M.rankAvatar(r.i) : ''}<span class="rn">${esc(r.n)}</span><b>${isS ? '★ ' + r.s : esc(rays(r.r)) + ' · ' + fmt(r.t)}</b></li>`).join('')}</ol>` : `<p class="rmsg">${esc(t('rk.none'))}</p>`;
-    // (the join row was put up at the start: re-drawing it here would wipe a name being typed)
-    if (DB.name) { const m = await ON.mine(path, isS ? 's' : 'q', !isS); me.innerHTML = m ? `<div class="rmine"><span>${esc(t('rk.me'))}</span><b>${m.rank}${esc(t('rk.th'))}</b><span>${isS ? '★ ' + m.me.s : esc(rays(m.me.r)) + ' · ' + fmt(m.me.t)}</span></div>` : meHold(); }
-  } catch (e) { if ($('#rList') === L) L.innerHTML = `<p class="rmsg">${esc(t('rk.err'))}</p>`; }
+  const val = (r, isS) => isS ? '★ ' + r.s : rays(r.r) + ' · ' + fmt(r.t);
+  AxBook.rank({ open: openModal, $, $$, esc, t, lang: () => LANG, game: t('title'), title: t('rk.title'), av: () => M ? M.avatarHtml() : LINE_AV, motif: 'neon', tab,
+    tabs: tabs.map(k => ({ k, label: k === 's' ? t('rk.stars') : t('d.' + k) })), available: !!(ON && ON.available), avatar: i => M ? M.rankAvatar(i) : '',
+    joined: () => !!DB.name, name: () => DB.name, join: v => { DB.name = v; save(); pushStars(); const r = (DD.days[today()] || {}); ['e', 'm', 'h'].forEach(x => { if (r[x]) pushDaily(x, r[x].f != null ? r[x].f : r[x].t, r[x].fr || r[x].r); }); },
+    load: async k => {
+      const isS = k === 's', path = isS ? 'neonmirror/s' : `neonmirror/d/${today()}/${k}`;
+      if (DB.name) { if (isS) await ON.putStars({ n: DB.name, i: M ? M.iconNum() : 0, s: totalStars() }).catch(() => {}); else { const r = (DD.days[today()] || {})[k]; if (r) await ON.putDaily(today(), k, { n: DB.name, i: M ? M.iconNum() : 0, t: r.f != null ? r.f : r.t, r: r.fr || r.r }).catch(() => {}); } }
+      const rows = await ON.top(path, 50, isS ? 's' : 'q', !isS);
+      let m = null;
+      if (DB.name) { m = await ON.mine(path, isS ? 's' : 'q', !isS).catch(() => null); }
+      return { rows: rows.map(r => ({ n: r.n, i: r.i, v: val(r, isS), me: r.uid === ON.uid })), mine: m ? { rank: m.rank, v: val(m.me, isS), i: m.me.i } : null };
+    } });
 }
 
 // ---------------------------------------------------------------- rules

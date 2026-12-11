@@ -95,6 +95,12 @@
       name: N('プリズマティカ', 'Prismatica', '棱镜光境', '프리즈마티카', 'Prismatica', 'Prismatica', 'Prismatica', 'Prismatica', 'प्रिज़्मैटिका', 'بريزماتيكا', 'Призматика', '稜鏡光境', 'Prismatica', 'Prismatica') },
     { id: 'hashi', cat: 'puzzle', store: ['aicoding-hashi'], href: 'hashi/', color: '#2b97a0', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1200 },   /* (2026-12-04: 島と島を橋でつなぐ論理パズル。大百科のパズル枠に単独で置く新作、2D専用。claude/hashi-spec.md) */
       name: N('橋をかけろ', 'Island Bridges', '岛屿连桥', '섬 다리 잇기', 'Puentes entre islas', 'Ponts des îles', 'Pontes entre ilhas', 'Inselbrücken', 'द्वीपों के पुल', 'جسور الجزر', 'Мосты островов', '島嶼連橋', 'Jembatan Pulau', 'Ada Köprüleri') },
+    { id: 'zeroone', original: true, cat: 'puzzle', store: ['aicoding-zeroone'], href: 'zeroone/', color: '#2f9c8a', alpha: true, released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-11: マスに0と1を置くバイナリパズル。3つ並べない・行と列は半分ずつ・同じ並びの列は作らない。大百科のパズル枠に単独で置く新作、2D専用。claude/zeroone-spec.md) */
+      name: N('ゼロイチならべ', 'Zero One', '零一排排', '제로원', 'Cero Uno', 'Zéro Un', 'Zero Um', 'Null Eins', 'शून्य-एक', 'صفر وواحد', 'Ноль-один', '零一排排', 'Nol Satu', 'Sıfır Bir') },
+    { id: 'quilt', cat: 'puzzle', store: ['aicoding-quilt'], href: 'quilt/', color: '#c98712', released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-11: 行・列・布に★を置き、★どうしが接しない論理パズル（スターバトル系）。パズル枠の新作、2D専用。claude/quilt-spec.md) */
+      name: N('ほしぞらパッチワーク', 'Starry Patchwork', '星空拼布', '별하늘 패치워크', 'Patchwork estrellado', 'Patchwork étoilé', 'Patchwork estrelado', 'Sternenhimmel-Patchwork', 'तारों भरा पैचवर्क', 'باتشورك سماء النجوم', 'Звёздный пэчворк', '星空拼布', 'Patchwork Langit Bintang', 'Yıldızlı Patchwork') },
+    { id: 'sumcross', cat: 'puzzle', store: ['aicoding-sumcross'], href: 'sumcross/', color: '#d0543d', alpha: true, released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2020 },   /* (2026-12-11: たて・よこの合計に合うよう1〜9をうめる論理パズル（カックロ型、名前は独自）。2D専用。claude/sumcross-spec.md) */
+      name: N('サムクロス', 'Sum Cross', '加总十字', '합계 크로스', 'Sumas cruzadas', 'Sum Cross', 'Soma Cruzada', 'Summenkreuz', 'जोड़ क्रॉस', 'تقاطع المجاميع', 'Sum Cross', '加總十字', 'Sum Cross', 'Sum Cross') },
     { id: 'nobiru', original: true, cat: 'puzzle', store: ['aicoding-nobiru'], href: 'nobiru/', color: '#f39a5a', released: '2026-12-04', official: '2026-12-08', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 780 },   /* (2026-12-04: のびるキャラで床をひと筆でうめるパズル。2026-12-05 チンアナゴのアナゴンが水族館の砂地をうめる「にょろろんアナゴン」に。大百科のパズル枠に単独で置く新作、2D専用。claude/nobiru-spec.md) */
       name: N('にょろろんアナゴン', 'Nyororon Anagon', '扭扭阿纳贡', '뇨로롱 아나곤', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'Nyororon Anagon', 'न्योरोरोन आनागोन', 'نيورورون أناغون', 'Нёророн Анагон', '扭扭阿納貢', 'Nyororon Anagon', 'Nyororon Anagon') },   /* (2026-12-05 renamed from のびのびニャロロン: a garden eel instead of a stretching cat) */
     { id: 'mathcross', cat: 'puzzle', store: ['aicoding-mathcross'], href: 'mathcross/', color: '#5b6abf', released: '2026-12-01', official: '2026-12-03', tags: ['daily', 'puzzles', 'netrank', 'mobile'], total: { pz: 1280 },   /* (2026-12-02: 800 stages + 480 variants; 2026-12-01: 計算クロスワード。2D専用のパズル系ページ、ランキングはまいにち数独の Firebase。claude/mathcross-spec.md) */
@@ -219,7 +225,9 @@
   }
   const updText = (u, l) => placeWord(l === 'ja' ? u[2] : l === 'en' ? u[3] : (u[4] && u[4][l]) || u[3], l);
   const UPD_LAST = window.ATLAS_UPD_LAST || {};   // (games whose latest line is archived: shared/atlas-updates-archive.js, tools/news-archive.js 2026-11-17)
-  const lastUpdate = id => (UPDATES.find(u => u[1] === id) || [])[0] || UPD_LAST[id] || null;
+  // a line's games: its id, or a list of ids for a group line (one card for several games with the same news, 2026-12-11)
+  const updIds = u => Array.isArray(u[1]) ? u[1] : [u[1]];
+  const lastUpdate = id => (UPDATES.find(u => updIds(u).includes(id)) || [])[0] || UPD_LAST[id] || null;
   // Badges — at most 2, in this priority (common rules 2026-11-08, claude/game-conventions-addendum.md):
   //   ALPHA    g.alpha (alone, like BETA; new titles start as alpha from 2026-11-15, then beta, until the owner says)
   //   BETA     g.beta (alone: it takes the place of NEW, ORIGINAL and UPDATE)
@@ -251,14 +259,14 @@
   // biggest slot) always goes to the newest NEW title (released within NEW_DAYS, BETA included) while there is one
   // (common rule 2026-11-08: NEWで一番大きく取り上げるのは新作タイトル)
   function news() {
-    const seen = new Set(), ups = UPDATES.filter(u => !seen.has(u[1]) && seen.add(u[1]));
+    const seen = new Set(), ups = UPDATES.filter(u => !seen.has(String(u[1])) && seen.add(String(u[1])));
     let lead = -1, best = '';
     ups.forEach((u, i) => { const g = GAMES.find(x => x.id === u[1]); if (g && newFrom(g) && daysSince(newFrom(g)) <= NEW_DAYS && newFrom(g) > best) { best = newFrom(g); lead = i; } });
     return lead > 0 ? [ups[lead], ...ups.slice(0, lead), ...ups.slice(lead + 1)] : ups;
   }
   // games ordered by the changelog (UPDATES is newest first); games without entries keep registry order
   function byUpdate() {
-    const rank = id => { const k = UPDATES.findIndex(u => u[1] === id); return k >= 0 ? k : UPD_LAST[id] ? 1e8 - +UPD_LAST[id].replace(/-/g, '') / 1e3 : 1e9; };   // (archived: after the recent ones, newest first)
+    const rank = id => { const k = UPDATES.findIndex(u => updIds(u).includes(id)); return k >= 0 ? k : UPD_LAST[id] ? 1e8 - +UPD_LAST[id].replace(/-/g, '') / 1e3 : 1e9; };   // (archived: after the recent ones, newest first)
     return GAMES.map((g, i) => ({ g, i, k: rank(g.id), a: g.alpha ? 1 : 0 })).sort((a, b) => a.a - b.a || a.k - b.k || a.i - b.i).map(x => x.g);   // ALPHA titles last (2026-12-01 owner: 末尾に)
   }
 
@@ -308,6 +316,12 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 720, dl: daily('aicoding-neonmirror-daily'), ru: rules('neonmirror') }; },
     hashi: () => { const D = J('aicoding-hashi') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 50), vst: 変わり種 '<rule>-<n>' (5 × 40)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1200, dl: daily('aicoding-hashi-daily'), ru: rules('hashi') }; },
+    zeroone: () => { const D = J('aicoding-zeroone') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (36 × 50), vst: 変わり種 '<rule>-<n>' (5 × 40)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-zeroone-daily'), ru: rules('zeroone') }; },
+    quilt: () => { const D = J('aicoding-quilt') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-quilt-daily'), ru: rules('quilt') }; },
+    sumcross: () => { const D = J('aicoding-sumcross') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (6 × 70)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2020, dl: daily('aicoding-sumcross-daily'), ru: rules('sumcross') }; },
     mines: () => { const D = J('aicoding-mines') || {}, v = Object.values(D.st || {});   // st: '章-面' → { s: stars 1-3, t: best ms } (hive 20 × 30, classic 20 × 30, variants 5 × 30); les: lessons done; daily: aicoding-mines-daily
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 1350, ls: Object.keys(D.les || {}).length, dl: daily('aicoding-mines-daily'), ru: rules('mines') }; },
     vanished: () => { const st = (J('aicoding-vanished') || {}).stats || {}; return { hd: st.games || 0, ru: rules('vanished') }; },
@@ -673,6 +687,9 @@
     const bh = J('aicoding-blackhole'); if (bh && typeof bh === 'object' && bh.name !== n12) { bh.name = n12; lsSet('aicoding-blackhole', JSON.stringify(bh)); }
     const nmr = J('aicoding-neonmirror'); if (nmr && typeof nmr === 'object' && nmr.name !== n12) { nmr.name = n12; lsSet('aicoding-neonmirror', JSON.stringify(nmr)); }
     const hs = J('aicoding-hashi'); if (hs && typeof hs === 'object' && hs.name !== n12) { hs.name = n12; lsSet('aicoding-hashi', JSON.stringify(hs)); }
+    const zo = J('aicoding-zeroone'); if (zo && typeof zo === 'object' && zo.name !== n12) { zo.name = n12; lsSet('aicoding-zeroone', JSON.stringify(zo)); }
+    const qt = J('aicoding-quilt'); if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
+    const sx = J('aicoding-sumcross'); if (sx && typeof sx === 'object' && sx.name !== n12) { sx.name = n12; lsSet('aicoding-sumcross', JSON.stringify(sx)); }
     const hf = J('aicoding-hitofude'); if (hf && typeof hf === 'object' && hf.name !== n12) { hf.name = n12; lsSet('aicoding-hitofude', JSON.stringify(hf)); }
     const sl = J('aicoding-slither'); if (sl && typeof sl === 'object' && sl.name !== n12) { sl.name = n12; lsSet('aicoding-slither', JSON.stringify(sl)); }
     const mw = J('aicoding-mines'); if (mw && typeof mw === 'object' && mw.name !== n12) { mw.name = n12; lsSet('aicoding-mines', JSON.stringify(mw)); }
@@ -726,7 +743,7 @@
     try { localStorage.setItem(key, JSON.stringify(out)); subs.forEach(k => localStorage.removeItem(k)); } catch (e) { return false; }
     return true;
   }
-  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, mergeRated, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
+  window.Atlas = { LANGS, GAMES, MUSEUM, muTouched, muPlayed, CATS, sfxOn, UPDATES, updIds, updText, TAGS, TIER_COINS, GACHA, SHOP_PRICE, badges, badgeText, updatedOn, news, byUpdate, recordPlay, mergeRated, shareName, lastUpdate, progress, allProgress, achievements, load, save, coins, claimLogin, pull, shop, buy, ymd, daysSince };
 })();
 
 /* =====================================================================

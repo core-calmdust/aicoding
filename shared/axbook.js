@@ -36,6 +36,12 @@ const TIER = ['#c98d4f', '#9fa9b8', '#e2b235', '#9a6ff0'];
 const MOTIF = {
   hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
   hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
+  zeroone: (() => { const D = ['010110', '101001', '011010', '100101']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 26, Y = 6 + y * 26; s += d === '1' ? `<rect x="${X}" y="${Y}" width="20" height="20" rx="5"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="16.4" height="16.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
+  // ほしぬいキルト: stitched patches, a seam and stars
+  quilt: '<g fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round"><path d="M12 4V108"/><path d="M38 4V108"/><path d="M64 4V108"/><path d="M90 4V108"/><path d="M116 4V108"/><path d="M142 4V108"/><path d="M168 4V108"/><path d="M12 4H168"/><path d="M12 30H168"/><path d="M12 56H168"/><path d="M12 82H168"/><path d="M12 108H168"/></g><g fill="none" stroke="#000" stroke-width="5"><path d="M12 30H64V82H116V56H168"/></g><g fill="#000"><path d="M25.0 8.0 27.4 13.7 33.6 14.2 28.9 18.3 30.3 24.3 25.0 21.1 19.7 24.3 21.1 18.3 16.4 14.2 22.6 13.7Z"/><path d="M77.0 34.0 79.4 39.7 85.6 40.2 80.9 44.3 82.3 50.3 77.0 47.0 71.7 50.3 73.1 44.3 68.4 40.2 74.6 39.7Z"/><path d="M155.0 8.0 157.4 13.7 163.6 14.2 158.9 18.3 160.3 24.3 155.0 21.1 149.7 24.3 151.1 18.3 146.4 14.2 152.6 13.7Z"/><path d="M51.0 86.0 53.4 91.7 59.6 92.2 54.9 96.3 56.3 102.3 51.0 99.0 45.7 102.3 47.1 96.3 42.4 92.2 48.6 91.7Z"/><path d="M129.0 60.0 131.4 65.7 137.6 66.2 132.9 70.3 134.3 76.3 129.0 73.0 123.7 76.3 125.1 70.3 120.4 66.2 126.6 65.7Z"/><path d="M103.0 86.0 105.4 91.7 111.6 92.2 106.9 96.3 108.3 102.3 103.0 99.0 97.7 102.3 99.1 96.3 94.4 92.2 100.6 91.7Z"/></g>',
+  // サムクロス: a corner of the grid — clue blocks cut by the diagonal, the white cells as outlines
+  sumcross: (() => { const D = ['KKKKKK', 'KWWKKW', 'KWWWWW', 'KKWWKW']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 27, Y = 4 + y * 27;
+    s += d === 'K' ? `<path d="M${X + 5} ${Y}h17v17Z"/><path d="M${X} ${Y + 5}v17h17Z"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="18.4" height="18.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
   loop: '<g>' + [0, 1, 2, 3, 4, 5, 6].map(x => [0, 1, 2, 3, 4].map(y => `<circle cx="${12 + x * 26}" cy="${8 + y * 26}" r="3.2"/>`).join('')).join('') + '</g><path d="M38 8H90V34H142V86H64V60H38Z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>',
   hive: (() => { let s = ''; const h = (x, y, f) => { const r = 15, p = [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1); }).join(' '); s += `<polygon points="${p}" ${f ? 'fill="#000"' : 'fill="none" stroke="#000" stroke-width="3.6"'}/>`; };
     [[28, 20, 0], [54, 20, 0], [80, 20, 1], [106, 20, 0], [41, 43, 0], [67, 43, 1], [93, 43, 0], [119, 43, 0], [28, 66, 0], [54, 66, 0], [80, 66, 0], [106, 66, 1], [132, 66, 0], [67, 89, 0], [93, 89, 0], [119, 89, 0]].forEach(([x, y, f]) => h(x, y, f)); return s; })(),
@@ -138,7 +144,12 @@ function zk(o) {
     $$('#zkTabs button').forEach(b => b.onclick = () => { if (s.mode === b.dataset.k) return; s.mode = b.dataset.k; draw(); $('#zkBody').scrollTop = 0; });
     if (s.mode === 'skin') {
       const wi = sk.worn();
-      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><span class="zkpic sk">${sk.thumb(wi)}</span><div class="axbt"><b>${esc(sk.name(wi))}</b><span class="zkdesc">${esc(sk.note)}</span></div>
+      // (2026-12-11 ユーザー「いつもの背景の上側の表示がおかしい」) the usual background (no skin worn, id ''): its picture is the page's
+      // own background as it is now, its name 「いつもの背景」 — an adapter's thumb / name only know the skins' ids
+      const defPic = () => { const cs = getComputedStyle(document.body), q = v => String(v).replace(/"/g, "'");
+        return `<span class="zkdef" style="background-color:${q(cs.backgroundColor)};background-image:${q(cs.backgroundImage)};background-size:${q(cs.backgroundSize)};background-position:${q(cs.backgroundPosition)}"></span>`; };
+      const nm = wi ? sk.name(wi) : sk.none || (window.SharedCharsI18n ? SharedCharsI18n.t('sk.none', lang) : '');
+      $('#zkHero').innerHTML = `<div class="axband zkb" style="--pc:var(--acc);--mo:${motifUrl(o.motif)}"><span class="zkpic sk">${wi ? sk.thumb(wi) : sk.defThumb ? sk.defThumb() : defPic()}</span><div class="axbt"><b>${esc(nm)}</b><span class="zkdesc">${esc(sk.note)}</span></div>
         <span class="axring">${ring(skHave / Math.max(1, sk.count))}<b class="num">${skHave}<small>/${sk.count}</small></b></span></div>`;
       sk.book($('#zkBody'), draw); return;
     }
@@ -261,6 +272,18 @@ const S7 = {
   // 橋をかけろ: an island with the day's number, bridges to the next day; the seventh a lighthouse island
   hashi: [1, 2, 3, 4, 5, 6].map(n => `<circle cx="20" cy="20" r="14" ${SW} stroke-width="3"/><text x="20" y="26.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="18" fill="currentColor">${n}</text>`)
     .concat(['<circle cx="20" cy="26" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 26V12l4-5 4 5v14M14.5 12h11M17 17h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 9l6 3M32 9l-6 3M20 3v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>']),
+  // ゼロイチならべ: the day counted in 0 and 1 on three tiles (001 … 110); the seventh 111 under a crown
+  zeroone: [1, 2, 3, 4, 5, 6, 7].map(n => [...n.toString(2).padStart(3, '0')].map((d, i) => { const x = 3 + i * 11.6, y = n === 7 ? 15 : 12;
+    // the 1 is cut out of the filled tile (evenodd), so it shows whatever colour the stamp is drawn in (a white text vanished on a white stamp)
+    const c = x + 5.2, f = v => v.toFixed(1); return d === '1' ? `<path fill="currentColor" fill-rule="evenodd" d="M${f(x + 3)} ${y}h4.4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-4.4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM${f(c + 1.3)} ${f(y + 3)}V${f(y + 12)}H${f(c - 1.1)}V${f(y + 6)}L${f(c - 3)} ${f(y + 7)}V${f(y + 4.8)}L${f(c - .6)} ${f(y + 3)}Z"/>`
+      : `<rect x="${x + .9}" y="${y + .9}" width="8.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="currentColor">0</text>`; }).join('')
+    + (n === 7 ? '<path d="M12 11 13.5 4l4 4 2.5-5 2.5 5 4-4 1.5 7Z" fill="currentColor"/>' : '')),
+  // ほしぬいキルト: a stitched patch with a star each day; the seventh a little quilt of two stars
+  quilt: [0, 1, 2, 3, 4, 5].map(() => '<rect x="5" y="5" width="30" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M20.0 11.0 22.6 17.4 29.5 17.9 24.3 22.4 25.9 29.1 20.0 25.5 14.1 29.1 15.7 22.4 10.5 17.9 17.4 17.4Z" fill="currentColor"/>')
+    .concat(['<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4 3" stroke-linecap="round"><rect x="4" y="4" width="32" height="32" rx="5"/><path d="M20 4V36M4 20H36"/></g><path d="M12.0 6.5 13.6 10.3 17.7 10.6 14.6 13.3 15.5 17.4 12.0 15.2 8.5 17.4 9.4 13.3 6.3 10.6 10.4 10.3Z" fill="currentColor"/><path d="M28.0 22.5 29.6 26.3 33.7 26.6 30.6 29.3 31.5 33.4 28.0 31.2 24.5 33.4 25.4 29.3 22.3 26.6 26.4 26.3Z" fill="currentColor"/>']),
+  // サムクロス: the day's digit in a white cell, a clue corner cut by the diagonal; the seventh a whole clue block under a crown
+  sumcross: [1, 2, 3, 4, 5, 6].map(n => `<rect x="5" y="5" width="30" height="30" rx="6" ${SW}/><path d="M9 9h8l-8 8Z" fill="currentColor"/><text x="22" y="29" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="19" fill="currentColor">${n}</text>`)
+    .concat([`<rect x="5" y="10" width="30" height="26" rx="6" ${SW}/><path d="M7.5 12.5 32.5 33.5" ${SW} stroke-width="2"/><text x="27" y="22" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">15</text><text x="13" y="32.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">7</text><path d="M12 9 13.5 3l4 3.5 2.5-4.5 2.5 4.5 4-3.5 1.5 6Z" fill="currentColor"/>`]),
   // すうじループ: a 4×4 field of dots and a loop that grows day by day
   loop: ['M7 7H16V16H7Z', 'M7 7H25V16H7Z', 'M7 7H25V25H7Z', 'M7 7H25V25H16V16H7Z', 'M7 7H34V16H25V25H16V16H7Z', 'M7 7H34V34H25V16H16V34H7Z', 'M7 34V7L13 16 20.5 7 28 16 34 7V34Z']
     .map(d => `<g fill="currentColor" opacity=".35">${[7, 16, 25, 34].map(x => [7, 16, 25, 34].map(y => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join('')).join('')}</g><path d="${d}" ${SW} stroke-width="3"/>`),
@@ -292,19 +315,110 @@ const S7 = {
 // each day's ink (the game's colours); the 7th is gold in every book
 const INK = {
   hito: ['#2fb5a8', '#f0698a', '#4f8ff0', '#9a6ff0', '#ef8a3a', '#3fae5c', '#e0a41c'], hashi: ['#3a8fe0', '#17a9b8', '#3fae5c', '#ef8a3a', '#e5533f', '#9a6ff0', '#e0a41c'],
+  zeroone: ['#2f9c8a', '#e0825f', '#3d86c6', '#8a73d6', '#3fae5c', '#e5533f', '#e0a41c'],
   loop: ['#5b8def', '#2fb5a8', '#9a6ff0', '#f0698a', '#ef8a3a', '#3fae5c', '#e0a41c'], hive: ['#e9a91c', '#ef7d3a', '#d9a514', '#5aa84a', '#f2b51e', '#c9792a', '#e0a41c'],
   void: ['#8a7bff', '#58c4ff', '#c9b6ff', '#ffd76a', '#ff7fc8', '#6ef0d2', '#e0a41c'], cross: ['#ef7d6a', '#f0a43a', '#e9c43a', '#5cc28a', '#4aa8e8', '#8f7ee8', '#e0a41c'],
   sudoku: ['#f07aa0', '#e8668f', '#d8577f', '#c94b74', '#b84a7c', '#a8508a', '#e0a41c'], pop: ['#e5533f', '#3a7fd0', '#e9b52c', '#3aa86a', '#e5533f', '#7b4fc9', '#e0a41c'],
+  sumcross: ['#d0543d', '#e0825f', '#3d86c6', '#3fae5c', '#8a73d6', '#c94b74', '#e0a41c'],
+  quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
-window.AxBook = { ach, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+
+/* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
+   実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯
+   （大きなタイル・日付・自分の順位のメダル）と、上位3人の表彰台＋4位からの列。読み込み中は同じ形の影、記録なしは空の表彰台。
+   箱の大きさは何が来ても変えない（2026-12-10）。
+   o: open(html, cls), $, $$, esc, t（rk.title rk.loading rk.none rk.err rk.prep rk.name rk.join rk.me rk.th s.nameph）, lang(), game, av() (my
+   avatar), motif, tab, tabs: [{ k, label, col?, ic?, sub? }]（e/m/h/s は色と絵が決まっている）, available, avatar(i) → html or '',
+   joined(), name(), join(name) → Promise/any（名前を保存して記録を送る）, load(k) → Promise<{ rows: [{ n, i, v, me }], mine: { rank, v, i } | null }>
+   （v は表示する値の文字）, title (optional), tap()
+   日付を行き来するゲーム用（2026-12-11 ユーザー「3本もそろえて」：まいにち数独・すぴーど数独・さんすうクロス）：cols（スマホのタブの列数）,
+   key(k)（読み込みの区別：日付など）, nav(k) → { label, prev, next } | null と step(k, ±1)（帯の日付送り）, sel(k) → { v, opts: [{ v, label, g }] } | null
+   と pick(k, v)（帯の選択欄）, note(k)（一覧の上の注意書き）。行の s は名前の下の小さな字。タブの label は関数でもよく、col/ic は RKC/RKI の名前でもよい。
+   t に rk.me / rk.th が無いゲームは W2 の言葉を使う。 */
+const W2 = {
+  today: ['今日の問題', 'Today’s puzzle', '今日谜题', '今日謎題', '오늘의 문제', 'Reto de hoy', 'Défi du jour', 'Desafio de hoje', 'Heutiges Rätsel', 'Задача дня', 'Bugünün bulmacası', 'Teka-teki hari ini', 'आज की पहेली', 'لغز اليوم'],
+  all: ['これまでの合計', 'All-time total', '累计', '累計', '누적 합계', 'Total histórico', 'Total cumulé', 'Total acumulado', 'Gesamtsumme', 'Всего за всё время', 'Tüm zamanlar', 'Total sepanjang waktu', 'अब तक का कुल', 'المجموع الكلي'],
+  me: ['あなた', 'You', '你', '你', '나', 'Tú', 'Vous', 'Você', 'Du', 'Вы', 'Sen', 'Kamu', 'आप', 'أنت'],
+  th: ['位', '', '名', '名', '위', '', '', '', '', '', '', '', '', ''],
+  top: ['上位 {n}人', 'Top {n}', '前 {n} 名', '前 {n} 名', '상위 {n}명', 'Top {n}', 'Top {n}', 'Top {n}', 'Top {n}', 'Топ {n}', 'İlk {n}', '{n} teratas', 'शीर्ष {n}', 'أفضل {n}'],
+};
+const w2 = (k, lang) => { const L = W2[k]; let i = LANGS.indexOf(lang); if (i < 0) i = LANGS.indexOf(String(lang).split('-')[0]); return L[i < 0 ? 1 : i]; };
+const MED = ['#e2b235', '#a7b1c0', '#c98d4f'];
+const RKC = { e: '#ff9b5e', m: '#7f9cf0', h: '#e9b23a', s: 'var(--acc)', mo: '#5fb397', col: '#c08ad6' };
+const bars = n => [['M6 19v-4', 1], ['M12 19v-8', 2], ['M18 19V6', 3]].map(([d, k]) => `<path d="${d}"${k > n ? ' opacity=".3"' : ''}/>`).join('');
+const RKI = { e: bars(1), m: bars(2), h: bars(3), s: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+  t: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7l1.4-1.4"/>',
+  mo: '<rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14h2M14 14h2M8 17h2"/>',
+  col: '<path d="M5 5.5c2.4-1.3 4.8-1.3 7 0v14c-2.2-1.3-4.6-1.3-7 0zM12 5.5c2.2-1.3 4.6-1.3 7 0v14c-2.4-1.3-4.8-1.3-7 0z"/>',
+  sum: '<path d="M7 4h10v3.5c0 3-2.2 5.5-5 5.5s-5-2.5-5-5.5zM12 13v4M8.5 20h7M7 6H4.5c0 2.6 1.2 4 3 4.3M17 6h2.5c0 2.6-1.2 4-3 4.3"/>' };
+const CROWN = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M4 24 2.5 7l10 7.5L20 2l7.5 12.5 10-7.5L36 24z" fill="currentColor"/><path d="M4 24h32" stroke="rgba(0,0,0,.18)" stroke-width="3"/><circle cx="2.5" cy="7" r="2.5" fill="currentColor"/><circle cx="20" cy="2.6" r="2.6" fill="currentColor"/><circle cx="37.5" cy="7" r="2.5" fill="currentColor"/></svg>';
+const LAUREL = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M22 54C9 47 6 31 12 18"/><path d="M42 54c13-7 16-23 10-36"/></g><g fill="currentColor"><ellipse cx="9" cy="24" rx="3.2" ry="6.5" transform="rotate(-20 9 24)"/><ellipse cx="9" cy="35" rx="3.2" ry="6.5" transform="rotate(-48 9 35)"/><ellipse cx="14" cy="45" rx="3.2" ry="6.5" transform="rotate(-70 14 45)"/><ellipse cx="55" cy="24" rx="3.2" ry="6.5" transform="rotate(20 55 24)"/><ellipse cx="55" cy="35" rx="3.2" ry="6.5" transform="rotate(48 55 35)"/><ellipse cx="50" cy="45" rx="3.2" ry="6.5" transform="rotate(70 50 45)"/></g></svg>';
+const rkS = {};   // the chosen tab, by game
+function rank(o) {
+  const { $, $$, esc } = o, key = 'rk' + (o.motif || 'x'), lang = () => o.lang(), T = o.tabs;
+  const t = k => { const v = o.t(k); return (k === 'rk.me' || k === 'rk.th') && (v == null || v === k) ? w2(k.slice(3), lang()) : v; };
+  const ck = k => k + '|' + (o.key ? o.key(k) : ''), lab = x => typeof x.label === 'function' ? x.label() : x.label;
+  rkS[key] = o.tab && T.some(x => x.k === o.tab) ? o.tab : rkS[key] && T.some(x => x.k === rkS[key]) ? rkS[key] : T[0].k;
+  const D = {}, P = {};   // the loaded boards, and the loads under way
+  const th = n => { const s = t('rk.th'); return s ? `${n}<small>${esc(s)}</small>` : `<small>#</small>${n}`; };
+  const colOf = x => RKC[x.col] || x.col || RKC[x.k] || 'var(--acc)', icOf = x => RKI[x.ic] || x.ic || RKI[x.k] || RKI.t;
+  const lav = (r, sz) => { const a = r && o.avatar ? o.avatar(r.i) : ''; if (a) return a; const n = Array.from((r && r.n) || '?')[0] || '?', h = [...String(r && r.n || '')].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 360, 17);
+    return `<span class="rkla" style="--h:${h}">${esc(n.toUpperCase())}</span>`; };
+  o.open(`<div class="axw rkw"><aside class="axside"><div class="axhd"><span class="axav pav">${avH(o)}</span><div class="axht"><small>${esc(o.game || '')}</small><h3>${esc(o.title || t('rk.title'))}</h3></div></div>
+      <div class="axtabs rkt" id="rkTabs" role="tablist" style="--cols:${o.cols || T.length}"></div></aside>
+    <section class="axmain"><div class="axhero" id="rkHero"></div><div class="axbody rkb" id="rkBody"></div></section>
+    <div class="rkmw" id="rkMe"></div></div>`, 'rank axb axrk' + (o.cols && o.cols < T.length ? ' rk2r' : '') + (o.cls ? ' ' + o.cls : ''));
+  const tabsDraw = () => {
+    const cur = rkS[key];
+    $('#rkTabs').innerHTML = T.map(x => { const d = D[ck(x.k)], m = d && d.mine;
+      return `<button type="button" role="tab" data-k="${x.k}" class="axtab${x.k === cur ? ' on' : ''}" style="--pc:${colOf(x)}" aria-selected="${x.k === cur}">${tile(icOf(x))}<span class="axtl"><b>${esc(lab(x))}</b><small class="rkmy num${m ? '' : ' no'}">${m ? th(m.rank) : '—'}</small></span>${m && m.rank <= 3 ? `<i class="rkdot" style="--mc:${MED[m.rank - 1]}"></i>` : ''}</button>`; }).join('');
+    $$('#rkTabs button').forEach(b => b.onclick = () => { if (rkS[key] === b.dataset.k) return; rkS[key] = b.dataset.k; if (o.tap) o.tap(); draw(); });
+  };
+  const meDraw = () => {
+    const el = $('#rkMe'); if (!el) return;
+    if (!o.available) { el.innerHTML = ''; return; }
+    if (!o.joined()) { if (!$('#rName')) { el.innerHTML = `<div class="rkme rkjoin"><span class="rkjt">${esc(t('rk.name'))}</span><span class="rkjr"><input id="rName" maxlength="12" autocomplete="nickname" placeholder="${esc(t('s.nameph'))}"><button type="button" class="btn go sm" id="rJoin">${esc(t('rk.join'))}</button></span></div>`;
+        $('#rJoin').onclick = async () => { const v = $('#rName').value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); if (!v) { $('#rName').focus(); return; } $('#rJoin').disabled = true; try { await o.join(v); } catch (e) {} setTimeout(() => { Object.keys(D).forEach(k => delete D[k]); Object.keys(P).forEach(k => delete P[k]); meDraw(); draw(); }, 600); };
+        $('#rName').onkeydown = e => { if (e.key === 'Enter') $('#rJoin').click(); }; }
+      return; }
+    const d = D[ck(rkS[key])], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
+    el.innerHTML = `<div class="rkme${m ? '' : ' pend'}"${med ? ` style="--mc:${med}"` : ''}><span class="rkmav">${avH(o)}</span><span class="rkmn"><small>${esc(t('rk.me'))}</small><b>${esc(o.name() || '')}</b></span><span class="rkmr"><b class="num">${m ? th(m.rank) : '—'}</b><small class="num">${m ? esc(m.v) : '—'}</small></span></div>`;
+  };
+  const get = k => { const c = ck(k); return P[c] || (P[c] = Promise.resolve().then(() => o.load(k)).then(d => { D[c] = d || { rows: [], mine: null }; }, () => { D[c] = { err: 1 }; }).then(() => { if (!$('#rkTabs')) return; tabsDraw(); if (c === ck(rkS[key])) { body(); meDraw(); band(); } })); };
+  const band = () => {
+    const x = T.find(y => y.k === rkS[key]), d = D[ck(x.k)], m = d && d.mine, med = m && m.rank <= 3 ? MED[m.rank - 1] : '';
+    const nv = o.nav && o.nav(x.k), sl = o.sel && o.sel(x.k);
+    const sub = x.sub != null ? x.sub : x.k === 's' ? w2('all', lang()) : (() => { try { return new Intl.DateTimeFormat(lang(), { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date()) + ' · ' + w2('today', lang()); } catch (e) { return w2('today', lang()); } })();
+    $('#rkHero').innerHTML = `<div class="axband rkband" style="--pc:${colOf(x)};--mo:${motifUrl(o.motif)}">${tile(icOf(x), true)}<div class="axbt"><b>${esc(lab(x))}</b>${nv ? `<span class="rknav"><button type="button" class="rknb" data-n="-1"${nv.prev ? '' : ' disabled'} aria-label="‹"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><small class="rksub num">${esc(nv.label)}</small><button type="button" class="rknb" data-n="1"${nv.next ? '' : ' disabled'} aria-label="›"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></span>` : sl ? `<select class="rksel" id="rkSel">${(() => { let g = null, h = ''; sl.opts.forEach(z => { if (z.g !== g) { if (g != null) h += '</optgroup>'; g = z.g; if (g != null) h += `<optgroup label="${esc(g)}">`; } h += `<option value="${esc(z.v)}"${z.v === sl.v ? ' selected' : ''}>${esc(z.label)}</option>`; }); return h + (g != null ? '</optgroup>' : ''); })()}</select>` : `<small class="rksub">${esc(sub)}</small>`}</div>
+      <span class="rkbadge${m ? '' : ' no'}${med ? ' med' : ''}"${med ? ` style="--mc:${med}"` : ''}><i>${LAUREL}</i><b class="num">${m ? th(m.rank) : '—'}</b><small>${esc(t('rk.me'))}</small></span></div>`;
+    $$('#rkHero .rknb').forEach(b => b.onclick = () => { if (b.disabled) return; o.step(x.k, +b.dataset.n); if (o.tap) o.tap(); draw(); });
+    const se = $('#rkSel'); if (se) se.onchange = () => { o.pick(x.k, se.value); if (o.tap) o.tap(); draw(); };
+  };
+  const pod = (r, p, me) => r ? `<div class="rkpo p${p}${me ? ' me' : ''}" style="--mc:${MED[p - 1]};--d:${[1, 0, 2][p - 1]}">${p === 1 ? `<i class="rkcr">${CROWN}</i>` : ''}<span class="rkpa">${lav(r)}</span>${me ? `<em class="rkyou">${esc(t('rk.me'))}</em>` : ''}<b class="rkpn">${esc(r.n)}</b><span class="rkpv num">${esc(r.v)}</span><span class="rkst"><b>${p}</b></span></div>`
+    : `<div class="rkpo p${p} empty" style="--mc:${MED[p - 1]};--d:${[1, 0, 2][p - 1]}"><span class="rkpa"></span><b class="rkpn">—</b><span class="rkpv">&nbsp;</span><span class="rkst"><b>${p}</b></span></div>`;
+  const body = () => {
+    const B = $('#rkBody'), k = rkS[key], d = D[ck(k)];
+    if (!o.available) { B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><p class="rkmsg">${esc(t('rk.prep'))}</p>`; return; }
+    if (!d) { B.innerHTML = `<div class="rkpod sk">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><ol class="rkl sk">${[0, 1, 2, 3, 4].map(i => `<li style="--d:${i}"><span class="rkn"></span><span class="rkav"></span><span class="rknm"></span><span class="rkv"></span></li>`).join('')}</ol><p class="rkmsg ld">${esc(t('rk.loading'))}</p>`; return; }
+    if (d.err) { B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(null, p)).join('')}</div><p class="rkmsg">${esc(t('rk.err'))}</p>`; return; }
+    const R = d.rows || [], me = r => !!r.me, m = d.mine, inTop = R.some(me);
+    const rows = R.slice(3).map((r, i) => `<li class="${me(r) ? 'me' : ''}" style="--d:${Math.min(i, 12)}"><span class="rkn num">${i + 4}</span><span class="rkav">${lav(r)}</span><span class="rknm"><span class="rknt">${esc(r.n)}${me(r) ? `<em>${esc(t('rk.me'))}</em>` : ''}</span>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span><b class="rkv num">${esc(r.v)}</b></li>`).join('');
+    const tail = m && !inTop && m.rank > R.length ? `<li class="gap" aria-hidden="true">⋮</li><li class="me" style="--d:0"><span class="rkn num">${m.rank}</span><span class="rkav">${lav({ n: o.name(), i: m.i })}</span><span class="rknm"><span class="rknt">${esc(o.name() || '')}<em>${esc(t('rk.me'))}</em></span>${m.s ? `<small>${esc(m.s)}</small>` : ''}</span><b class="rkv num">${esc(m.v)}</b></li>` : '';
+    B.innerHTML = `<div class="rkpod">${[2, 1, 3].map(p => pod(R[p - 1], p, R[p - 1] && me(R[p - 1]))).join('')}</div>${R.length ? `<div class="rkhd"><span>${esc(w2('top', lang()).replace('{n}', R.length))}</span></div>` : ''}${o.note && o.note(k) ? `<p class="rknote">${esc(o.note(k))}</p>` : ''}${rows || tail ? `<ol class="rkl">${rows}${tail}</ol>` : ''}${R.length ? '' : `<p class="rkmsg">${esc(t('rk.none'))}</p>`}`;
+    const mine = B.querySelector('li.me'); if (mine && R.length > 8) requestAnimationFrame(() => { const top = mine.offsetTop - B.clientHeight / 2; if (top > 0) B.scrollTop = top; });
+  };
+  const draw = () => { tabsDraw(); band(); meDraw(); $('#rkBody').scrollTop = 0; body(); if (o.available) get(rkS[key]).then(() => T.reduce((p, x) => p.then(() => $('#rkTabs') ? get(x.k) : 0), Promise.resolve())); };
+  draw();
+}
+window.AxBook = { ach, rank, zk, book, gacha, gachaUpdate, stamps, motifUrl, ring, COL, RCOL, TIER, word: wt };
 })();

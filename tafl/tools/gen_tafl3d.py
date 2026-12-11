@@ -13,11 +13,15 @@
              laid per rule set in atlas/models/tafl.js), black squares on the refuges, a black disc in a brass ring on the throne
     sami     the Sámi tablut Linnaeus saw in 1732: reindeer hide stitched with pewter thread (tenntråd) and red / blue wool,
              laid in a masur-birch frame engraved with the knife-handle patterns of Sámi duodji
-    oseberg  Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs at the corners
+    oseberg  (retired 2026-12-11: ユーザー「木材系が続いているので大きくイメージが違うものに」→ steel) Viking: an oiled oak slab, two ribbons carved weaving over and under round the margin with whirl discs at the corners
              and mid-sides, the grid cut and inlaid with silver wire as on the Mammen axe, gilt-bronze bosses on the refuges
-    amber    Baltic amber and silver: every cell a polished slice of amber (honey, cognac, lemon), silver fillets, corner squares of
-             white amber with silver filigree, an ebonised frame with a silver knot border
-python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [oseberg] [amber] [preview]"""
+    steel    the Viking swordsmith: pattern-welded steel cells (twisted-rod herringbone / folded billet waves) with brass wire in the
+             grid, a forged iron frame inlaid with a silver zigzag over copper hatching, heat-blued start squares, a gilt sun-wheel throne
+    amber    (retired 2026-12-11: ユーザー「琥珀の盤駒がちょっといまいち」→ teak) Baltic amber and silver
+    teak     Danish modern: oiled teak and sterling silver — the cells teak with the grain turned in turn (a quiet parquet), the start
+             squares fumed oak, sterling stringing, a beaded silver band on a fumed-oak strip round the frame (the silversmith's bead),
+             repoussé blossom bosses at the corners, the refuges sterling plaques
+python3 tafl/tools/gen_tafl3d.py [royal] [mono] [sami] [steel] [teak] [preview]"""
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -29,7 +33,7 @@ os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1732)
 TOP, AT = 2048, 1024
 S = 8.6   # the field (world units), as atlas/table3d.js MODELS.tafl
-FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4}
+FW = {'royal': 10.4, 'mono': 10.2, 'sami': 10.6, 'oseberg': 10.8, 'amber': 10.4, 'teak': 10.4, 'steel': 10.6}
 
 
 def seed(s):
@@ -682,6 +686,159 @@ def amber_board():
     _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-amber-sr.webp', 90)
 
 
+# =========================================================================================== teak (Danish modern)
+def teak(shape, axis=0, tone=1.0):
+    """oiled teak: golden brown, straight close grain, the fine dark mineral lines teak is known by, an oily depth"""
+    if axis == 1:
+        a, h = teak(shape[::-1], 0, tone); return a.transpose(1, 0, 2), h.T
+    a, h = wood(shape, 9, C('#c38d56') * tone, C('#a46c3a') * tone, C('#7a4a22') * tone, warpk=3, pore=.22)
+    rib = np.sin((grid_xy(shape)[0] + noise(shape, 0, 6, aniso=(4, 120))) / 46 * 2 * np.pi)   # quarter-sawn: a soft ribbon of light and dark bands
+    a = a * (1 + .045 * rib)[..., None]
+    y, x = grid_xy(shape)
+    ml = np.clip(noise(shape, 0, 1, aniso=(.55, 90)) - 1.9, 0, 1)   # the mineral streaks: thin, long, dark
+    a = mix(a, C('#3e2410') * tone, ml * .75)
+    a = a * (.96 + .05 * noise(shape, 0, 1, aniso=(25, 140)))[..., None]   # the oil: a soft depth that changes along the board
+    return np.clip(a, 0, 255), h * .35 - ml * .03
+
+
+def fumed_oak(shape, axis=0):
+    """fumed (ammonia-darkened) white oak, quarter-sawn: smoky brown, the silver-grey ray flecks across the grain"""
+    if axis == 1:
+        a, h = fumed_oak(shape[::-1]); return a.transpose(1, 0, 2), h.T
+    a, h = wood(shape, 24, C('#5e4330'), C('#463121'), C('#2a1b10'), warpk=9, pore=.55)
+    fl = np.clip(noise(shape, 0, 1, aniso=(1.4, 7)) - 1.25, 0, 1)   # the rays: short flakes along the grain
+    a = mix(a, C('#8a7562'), fl * .55)
+    return np.clip(a, 0, 255), h + fl * .03
+
+
+def sterling(shape, along=0, tarnish=0.0):
+    """satin sterling: cool white, brushed along the work (axis 0: x), a breath of tarnish in the low places"""
+    a = np.tile(C('#d9dadb'), shape + (1,)).astype(float)
+    br = noise(shape, 0, 1, aniso=(.5, 30) if along == 0 else (30, .5))
+    a = a * (.95 + .035 * br + .02 * noise(shape, 3, 1))[..., None]
+    return a, br * .004
+
+
+def blossom(shape, cx, cy, R, n=5, rot=0.0):
+    """a repoussé blossom (the silversmith's flower): n domed petals round a bud ringed with granules → height 0..1"""
+    y, x = grid_xy(shape); dx, dy = x - cx, y - cy; r = np.hypot(dx, dy) / R; th = np.arctan2(dy, dx) - rot
+    h = np.zeros(shape)
+    for i in range(n):
+        c = i / n * 2 * math.pi; d = np.angle(np.exp(1j * (th - c)))
+        u = np.clip((r - .26) / .7, 0, 1); wid = .62 * np.sin(np.pi * np.clip(u, 0, 1) ** .8) + .02
+        lat = np.abs(d) / (wid * math.pi / n * 1.9 + 1e-6)
+        pet = np.sqrt(np.clip(1 - lat ** 2, 0, 1)) * np.sin(np.pi * u) ** .6 * (r > .24) * (r < .97)
+        vein = np.exp(-(d / .03) ** 2) * (u > .15) * (u < .8) * .25
+        h = np.maximum(h, pet * .8 - vein * pet)
+    bud = np.sqrt(np.clip(1 - (r / .2) ** 2, 0, 1))
+    h = np.maximum(h, bud)
+    for i in range(10):
+        a = i / 10 * 2 * math.pi + .3; gx, gy = cx + math.cos(a + rot) * R * .24, cy + math.sin(a + rot) * R * .24
+        g = np.hypot(x - gx, y - gy) / (R * .045); h = np.maximum(h, np.sqrt(np.clip(1 - g ** 2, 0, 1)) * .55)
+    return h
+
+
+def hammered(shape, cell=9.0, s_=0):
+    """the planished surface: shallow overlapping dents → height (≤ 0)"""
+    m = np.zeros(shape); n = int(shape[0] * shape[1] / cell ** 2 * .9)
+    yy = rng.integers(0, shape[0], n); xx = rng.integers(0, shape[1], n); m[yy, xx] = rng.uniform(.6, 1.2, n)
+    return -gaussian_filter(m, cell * .45) * cell * cell * .9
+
+
+def teak_board():
+    seed(707)
+    T = Top('teak'); N = T.N; sh = T.shape; k = T.k
+    dist, side = sides_of(T); y, x = grid_xy(sh)
+    U = lambda u: u * k
+    # the frame: fumed oak, mitred (dark against the teak field and the table)
+    a1, h1 = fumed_oak(sh, 0); a2, h2 = fumed_oak(sh, 1)
+    hz = (side % 2 == 0); alb = np.where(hz[..., None], a1, a2); h = np.where(hz, h1, h2)
+    rough = np.full(sh, .5); metal = np.zeros(sh)
+    mit = np.minimum(np.abs(y - x), np.abs(y - (N - 1 - x)))
+    alb = mix(alb, alb * .6, (1 - sm(0, 1.4, mit)) * (dist < T.f0) * .7)
+    sv1, _ = sterling(sh, 0); sv2, _ = sterling(sh, 1); sv = np.where(hz[..., None], sv1, sv2)
+    def fillet(e0, e1):
+        global_ = np.clip(np.minimum(dist - e0, e1 - dist) + .5, 0, 1)
+        return global_
+    # the bead row runs between sterling fillets; one more near the edge, one at the field
+    fil = np.zeros(sh)
+    for e0, e1 in [(U(.11), U(.13)), (U(.28), U(.30)), (U(.52), U(.54)), (U(.865), U(.885))]: fil = np.maximum(fil, fillet(e0, e1))
+    # the beads: sterling half-spheres along the strip, a whole number per side
+    L = N - 2 * U(.41); n_b = int(round(L / U(.205))); P = L / n_b
+    along = np.where(side == 0, x, np.where(side == 1, y, np.where(side == 2, N - 1 - x, N - 1 - y))) - U(.41)
+    v = dist - U(.41); ph = (along / P) % 1 - .5
+    rb = U(.055); bd = np.hypot(ph * P, v) / rb
+    bead = np.clip((1 - bd) * rb + .5, 0, 1) * (along > -rb) * (along < L + rb) * (dist < U(.6))
+    dome = np.sqrt(np.clip(1 - bd ** 2, 0, 1))
+    # the corner bosses: a sterling disc with a repoussé blossom (clears the beads round it)
+    boss = np.zeros(sh); bh = np.zeros(sh)
+    for cx_, cy_, rot in [(U(.41), U(.41), 0), (N - U(.41), U(.41), .6), (U(.41), N - U(.41), 1.2), (N - U(.41), N - U(.41), 1.8)]:
+        R = U(.19); d = np.hypot(x - cx_, y - cy_)
+        clr_ = np.clip(U(.24) - d + .5, 0, 1); bead = bead * (1 - clr_); fil = fil * (1 - np.clip(U(.215) - d + .5, 0, 1))
+        disc = np.clip(R - d + .5, 0, 1); boss = np.maximum(boss, disc)
+        bh = np.maximum(bh, disc * (blossom(sh, cx_, cy_, R * .86, 5, rot) * .9 + .15 * np.sqrt(np.clip(1 - (d / R) ** 2, 0, 1))))
+        rim = np.clip(1 - np.abs(d - R + 2) / 2.2, 0, 1) * (d < R + 1); bh = np.maximum(bh, rim * .45)
+    met = np.maximum(np.maximum(fil, bead), boss)
+    alb = mix(alb, sv, met); metal = np.maximum(metal, met); rough = rough * (1 - met) + .3 * met
+    occ = np.clip(gaussian_filter(bh, 3) - bh, 0, 1)   # the recesses of the blossom: a little darker
+    alb = mix(alb, alb * .55, occ * boss * 1.2)
+    sh_ = np.clip(gaussian_filter(bead + boss, 3) - (bead + boss), 0, 1)   # each bead's / boss's soft shadow on the wood
+    alb = mix(alb, alb * .55, sh_ * (1 - met) * 1.4)
+    h = h * (1 - met) + fil * .015 + bead * dome * .5 + bh * .55 * boss
+    fld = dist >= U(.885)
+    fa, fh = teak(sh, 0)
+    alb = np.where(fld[..., None], fa, alb); h = np.where(fld, fh, h); rough = np.where(fld, .44, rough); metal = np.where(fld, 0, metal)
+    exp_maps('3d-teak', alb, h * 3, rough, metal, k=1.0, qn=76)
+    if 'preview' in sys.argv: preview(alb, h * 3, rough, metal, name='teak-top.png')   # (the preview's light exaggerates the grain)
+
+    # ---- atlas: A teak along, B teak across (the parquet), the start squares fumed oak, the refuges sterling plaques
+    at = Atlas(); s512 = (512, 512)
+    a, hh = teak(s512, 0); at.put(0, 512, a, hh * 6, np.full(s512, .44), np.zeros(s512), np.ones(s512))
+    a, hh = teak(s512, 1); at.put(512, 512, a, hh * 6, np.full(s512, .44), np.zeros(s512), np.ones(s512))
+    s = (256, 256); a, hh = fumed_oak(s, 0); at.put(512, 0, a, hh * 6, np.full(s, .5), np.zeros(s), np.ones(s))
+    yy, xx = grid_xy(s)
+    for slot, throne in ((0, False), (256, True)):
+        a, hh = fumed_oak(s, 0); hh = hh * 6; r = np.full(s, .5); m = np.zeros(s)
+        sv_, br = sterling(s, 0)
+        d = np.hypot(xx - 127.5, yy - 127.5); sq = np.maximum(np.abs(xx - 127.5), np.abs(yy - 127.5))
+        if throne:   # a planished sterling plaque, a fillet round it, the blossom raised in the middle
+            pl = np.clip(104 - sq + .5, 0, 1); fr = np.clip(1 - np.abs(sq - 114) / 2.5, 0, 1)
+            hm = hammered(s, 12) * .012
+            bl = blossom(s, 127.5, 127.5, 70, 6, .25)
+            mt = np.maximum(pl, fr)
+            a = mix(a, np.tile(C('#dcdddf'), s + (1,)) * (.99 + .6 * hm)[..., None], mt); m = mt; r = r * (1 - mt) + .28 * mt
+            occ = np.clip(gaussian_filter(bl, 2.5) - bl, 0, 1); a = mix(a, a * .45, occ * pl * 2.2)
+            hh = hh * (1 - mt) + (hm * .5 + bl * 1.0) * pl + fr * .15
+        else:   # a sterling disc with a five-petal blossom on the fumed oak, a fine square fillet inset
+            dc = np.clip(70 - d + .5, 0, 1); fr = np.clip(1 - np.abs(sq - 112) / 2.2, 0, 1)
+            bl = blossom(s, 127.5, 127.5, 60, 5, 0)
+            mt = np.maximum(dc, fr)
+            a = mix(a, np.tile(C('#dcdddf'), s + (1,)), mt); m = mt; r = r * (1 - mt) + .28 * mt
+            occ = np.clip(gaussian_filter(bl, 2.5) - bl, 0, 1); a = mix(a, a * .45, occ * dc * 2.2)
+            shd = np.clip(gaussian_filter(dc, 4) - dc, 0, 1); a = mix(a, a * .5, shd * 1.5)
+            hh = hh * (1 - mt) + (bl * 1.0 + .2 * np.sqrt(np.clip(1 - (d / 70) ** 2, 0, 1))) * dc + fr * .12
+        at.put(slot, 0, a, hh, r, m, np.ones(s))
+    def prof(t):   # sterling stringing: a satin strip with a fine dark joint either side
+        t = np.asarray(t, float); n = t.size
+        w = .5; g = (np.abs(t) < w).astype(float)
+        c = np.tile(C('#d9dadb'), (n, 1)) * (.86 + .14 * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)))[:, None]
+        jt = np.clip(1 - np.abs(np.abs(t) - w - .06) / .08, 0, 1)
+        c = c * (1 - .75 * jt)[:, None]
+        a = np.clip((w + .16 - np.abs(t)) / .1, 0, 1)
+        return c, g * .12, np.full(n, .3), g, a
+    put_lines(at, prof)
+    at.save('teak')
+    # ---- sides: fumed oak along the edge, a sterling fillet under the top
+    s = (128, 1024); a, hh = fumed_oak(s, 0); r = np.full(s, .5); m = np.zeros(s)
+    yy = np.arange(128)[:, None] / 127.0 * np.ones(s)
+    bead = np.abs(yy - .12) < .022
+    sv_, _ = sterling(s, 0)
+    a = np.where(bead[..., None], sv_, a); m = np.where(bead, 1, m); r = np.where(bead, .3, r)
+    hh = hh + np.where(bead, np.sqrt(np.clip(1 - ((yy - .12) / .022) ** 2, 0, 1)) * .5, 0)
+    _save(a, '3d-teak-s.webp', 90); n_ = normals(hh * 4); _save((n_ * .5 + .5) * 255, '3d-teak-sn.webp', 94)
+    _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-teak-sr.webp', 90)
+
+
 # =========================================================================================== sami
 def masur(shape, axis=0):
     """masur (curly) birch: honey-gold with the dark flame flecks of its figure"""
@@ -1058,7 +1215,168 @@ def oseberg():
     _save(a, '3d-oseberg-s.webp', 90); n_ = normals(hh * 3); _save((n_ * .5 + .5) * 255, '3d-oseberg-sn.webp', 90)
     _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-oseberg-sr.webp', 90)
 
+# =========================================================================================== steel
+#   (2026-12-11, in place of the Oseberg oak — ユーザー「木材系が続いているので大きくイメージが違うものに」) the Viking swordsmith's
+#   board: pattern-welded steel, etched — the cells in turn the twisted-rod herringbone of the Viking blades and the wavy
+#   pattern of the folded billet —, brass wire beaten into the grid, a forged iron frame inlaid with silver and copper wire as
+#   the Viking stirrups and spearheads were (a running zigzag over a copper hatch), heat-blued start squares
+def damascus(shape, kind='wave', sc=1.0, tone=1.0, blue=0.0):
+    """etched pattern-welded steel → albedo, height, roughness, metalness. kind 'twist': strips of twisted rod (the herringbone,
+       the stripes turned the other way strip by strip), 'wave': the folded billet's wavy layers"""
+    y, x = grid_xy(shape)
+    if kind == 'twist':
+        W = 74 * sc; st = np.floor(y / W); v = (y % W) / W
+        dirn = np.where(st % 2 == 0, 1.0, -1.0)
+        ph = (x + dirn * (v - .5) * W * 1.25 + noise(shape, 0, 3.5 * sc, aniso=(10 * sc, 30 * sc))) / (14 * sc)
+        ph = ph + .35 * np.sin(v * np.pi) * dirn   # the stripes bow a little across the strip (the rod was round)
+        lay = np.sin(ph * 2 * np.pi) + .35 * noise(shape, 0, 1, aniso=(1.2 * sc, 4 * sc))
+        weld = np.exp(-((np.minimum(v, 1 - v) * W) / (1.6 * sc)) ** 2)   # the weld seam between the strips: a dark line
+        lay = lay - weld * 1.6
+    else:
+        wv = noise(shape, 0, 16 * sc, aniso=(30 * sc, 70 * sc)) + noise(shape, 0, 4 * sc, aniso=(10 * sc, 20 * sc))
+        ph = (y + wv + 5 * sc * np.sin(x / (60 * sc))) / (7.5 * sc)
+        lay = np.sin(ph * 2 * np.pi) + .2 * noise(shape, 0, 1, aniso=(1.2 * sc, 8 * sc))
+    lt = sm(-.35, .45, lay)   # the light (nickel-rich, polished) layers against the dark (etched) ones
+    dark, light = C('#6b6f75') * tone, C('#b7babe') * tone
+    if blue:   # heat-bluing: deep blue-black, the light layers a cooler steel blue with a breath of straw / purple at the edges
+        dark = mix(dark, C('#151a2e'), blue); light = mix(light, C('#4d5f8c'), blue)
+    a = mix(np.tile(dark, shape + (1,)), np.tile(light, shape + (1,)), lt)
+    a = a * (.95 + .05 * noise(shape, 2 * sc, 1))[..., None]
+    if blue:
+        tint = noise(shape, 0, 1, aniso=(40 * sc, 40 * sc))
+        a = mix(a, a * np.array([1.15, .9, 1.1]), np.clip(tint, 0, 1) * .35 * blue)
+    h = lt * .35 + noise(shape, 1.5 * sc, .04)
+    rough = .52 - .24 * lt; metal = .62 + .38 * lt
+    return np.clip(a, 0, 255), h, rough, metal
+
+
+def forged(shape, sc=1.0):
+    """forged iron, oil-blackened: near black with a grey scale mottle and the soft dents of the hammer → alb, h, rough, metal"""
+    mot = fbm(shape, [(30 * sc, .35), (4 * sc, .5), (1 * sc, .4)])
+    a = mix(np.tile(C('#232427'), shape + (1,)), np.tile(C('#43454a'), shape + (1,)), np.clip(mot * .16 + .3, 0, 1))
+    hm = hammered(shape, 14 * sc) * .006
+    a = a * (1 + 3.0 * hm)[..., None]   # (the dents catch a little less light)
+    h = hm + noise(shape, 1 * sc, .02)
+    rough = np.clip(.5 + .08 * mot, .3, .7); metal = np.clip(.72 + .06 * mot, 0, 1)
+    return np.clip(a, 0, 255), h, rough, metal
+
+
+SILVER_W, COPPER_W, BRASS_W = C('#d6d7d8'), C('#c27a4e'), C('#cfa75e')
+
+
+def steel_board():
+    seed(1066)
+    T = Top('steel'); N = T.N; sh = T.shape; k = T.k
+    dist, side = sides_of(T); y, x = grid_xy(sh)
+    U = lambda u: u * k
+    alb, h, rough, metal = forged(sh)
+    along = np.where(side == 0, x, np.where(side == 1, y, np.where(side == 2, N - 1 - x, N - 1 - y)))
+    def line(e, w):   # an inlaid line at distance e (px) from the edge, w px wide
+        return np.clip(w / 2 - np.abs(dist - e) + .5, 0, 1)
+    # the inlaid band: silver lines either side, a zigzag of silver wire running over a fine copper hatch
+    b0, b1 = U(.17), U(.6); bw = b1 - b0
+    band = (dist > b0) & (dist < b1)
+    v = (dist - b0) / bw
+    L = N - 2 * b0; n_z = int(round(L / U(.36))); P = L / n_z   # a whole number of zigzags per side
+    t = ((along - b0) / P) % 1.0
+    zig = .2 + .6 * (1 - np.abs(t * 2 - 1))   # 0.2..0.8 across the band
+    wz = 2.6 / bw
+    silver = np.clip((wz / 2 - np.abs(v - zig)) * bw + .5, 0, 1) * band
+    for vv in (.06, .94): silver = np.maximum(silver, np.clip(1.3 - np.abs(v - vv) * bw + .5, 0, 1) * band)
+    hatch = (np.sin((along + dist) / 3.1 * np.pi) > .1).astype(float)   # copper wire laid in fine diagonal lines
+    hatch = gaussian_filter(hatch, .6)
+    tri = ((v < zig - wz) & (v > .1)) | ((v > zig + wz) & (v < .9))
+    above = (v < zig - wz) & (v > .1)
+    cu = hatch * np.where(above, 1, 0) * band
+    # (the other side of the zigzag: silver dots, one in each triangle)
+    tc = (np.floor((along - b0) / P) + .5) * P + b0; dd = np.hypot(along - tc, (v - .78) * bw)
+    dots = np.clip(U(.035) - dd + .5, 0, 1) * band * (v > zig + wz)
+    silver = np.maximum(silver, dots)
+    # the corners: a forged square plate with a silver ring and a copper sun-cross (the band stops at it)
+    cs_ = np.zeros(sh); cc_ = np.zeros(sh); plate = np.zeros(sh); ph = np.zeros(sh)
+    for cx_, cy_ in [(U(.385), U(.385)), (N - U(.385), U(.385)), (U(.385), N - U(.385)), (N - U(.385), N - U(.385))]:
+        q = np.maximum(np.abs(x - cx_), np.abs(y - cy_)); d = np.hypot(x - cx_, y - cy_)
+        pl = np.clip(U(.25) - q + .5, 0, 1); plate = np.maximum(plate, pl)
+        silver = silver * (1 - pl); cu = cu * (1 - pl)
+        cs_ = np.maximum(cs_, np.clip(2.2 - np.abs(d - U(.17)) + .5, 0, 1) + np.clip(1.6 - np.abs(q - U(.225)) + .5, 0, 1))
+        arm = (np.minimum(np.abs(x - cx_), np.abs(y - cy_)) < U(.018)) & (d < U(.135))
+        cc_ = np.maximum(cc_, gaussian_filter(arm.astype(float), .7) + np.clip(U(.045) - d + .5, 0, 1))
+        ph = np.maximum(ph, pl * (.08 + .02 * np.sqrt(np.clip(1 - (d / U(.3)) ** 2, 0, 1))))
+    cs_ = np.clip(cs_, 0, 1); cc_ = np.clip(cc_, 0, 1)
+    silver = np.maximum(silver, cs_)
+    # the lines either side of the band and at the field: brass
+    br = np.maximum(line(U(.075), 3.2), line(U(.905), 3.6))
+    alb = mix(alb, alb * .82, plate * .5)   # the corner plates a shade lighter than the frame? no: a little darker, finer forged
+    alb = mix(alb, np.tile(COPPER_W, sh + (1,)) * (.9 + .1 * noise(sh, 1, 1))[..., None], cu * .92)
+    alb = mix(alb, np.tile(COPPER_W, sh + (1,)), cc_)
+    alb = mix(alb, np.tile(SILVER_W, sh + (1,)) * (.95 + .05 * noise(sh, 1, 1))[..., None], silver)
+    alb = mix(alb, np.tile(BRASS_W, sh + (1,)), br)
+    wire = np.clip(silver + cu * .9 + cc_ + br, 0, 1)
+    rough = rough * (1 - wire) + .3 * wire; metal = np.maximum(metal, wire)
+    occ = np.clip(gaussian_filter(wire, 1.2) - wire, 0, 1)   # the iron beaten up round each wire: a fine dark edge
+    alb = mix(alb, alb * .5, occ * 1.5)
+    h = h + wire * .05 + ph
+    # the field: the ground under the cells (laid over at run time) — the etched steel
+    fld = dist >= U(1.0) - 1
+    fa, fh, fr, fm = damascus(sh, 'wave', 1.6)
+    alb = np.where(fld[..., None], fa, alb); h = np.where(fld, fh * .3, h); rough = np.where(fld, fr, rough); metal = np.where(fld, fm, metal)
+    exp_maps('3d-steel', alb, h * 3, rough, metal, k=1.0, qn=76)
+    if 'preview' in sys.argv: preview(alb, h * 3, rough, metal, name='steel-top.png')
+
+    # ---- atlas: A the twisted-rod herringbone, B the wavy billet (a shade darker): the cells in turn
+    at = Atlas(); s512 = (512, 512)
+    a, hh, r, m = damascus(s512, 'twist', 1.0); at.put(0, 512, a, hh, r, m, np.ones(s512))
+    a, hh, r, m = damascus(s512, 'wave', 1.0, tone=.8); at.put(512, 512, a, hh, r, m, np.ones(s512))
+    s = (256, 256); a, hh, r, m = damascus(s, 'wave', .8, blue=1.0); at.put(512, 0, a, hh, r, m * .9, np.ones(s))
+    yy, xx = grid_xy(s); d = np.hypot(xx - 127.5, yy - 127.5); sq = np.maximum(np.abs(xx - 127.5), np.abs(yy - 127.5)); th = np.arctan2(yy - 127.5, xx - 127.5)
+    for slot, throne in ((0, False), (256, True)):
+        a, hh, r, m = forged(s, .6)
+        sv = np.clip(2.4 - np.abs(sq - 112) + .5, 0, 1)   # a silver square fillet round the cell
+        if throne:   # a gilt sun-wheel: a ring, eight spokes, a domed boss — on the forged plate
+            ring = np.clip(5 - np.abs(d - 78) + .5, 0, 1) + np.clip(2 - np.abs(d - 92) + .5, 0, 1)
+            spk = np.clip(3.2 - np.abs(np.sin(th * 4)) * d + .5, 0, 1) * (d > 30) * (d < 76)
+            boss = np.clip(34 - d + .5, 0, 1); dome = np.sqrt(np.clip(1 - (d / 34) ** 2, 0, 1))
+            gold = np.clip(ring + spk + boss, 0, 1)
+            cu_ = np.clip(1.8 - np.abs(d - 104) + .5, 0, 1)   # and a copper ring outside
+            a = mix(a, np.tile(C('#e0b45e'), s + (1,)) * (.9 + .1 * dome)[..., None], gold)
+            a = mix(a, np.tile(COPPER_W, s + (1,)), cu_); a = mix(a, np.tile(SILVER_W, s + (1,)), sv)
+            wire = np.clip(gold + cu_ + sv, 0, 1)
+            occ = np.clip(gaussian_filter(gold, 3) - gold, 0, 1); a = mix(a, a * .45, occ * 2)
+            hh = hh + gold * .25 + boss * dome * 1.2 + (cu_ + sv) * .1
+            r = r * (1 - wire) + .22 * wire; m = np.maximum(m, wire)
+        else:   # a silver ring, a copper sun-cross, eight silver dots
+            ring = np.clip(2.6 - np.abs(d - 64) + .5, 0, 1)
+            arm = gaussian_filter(((np.minimum(np.abs(xx - 127.5), np.abs(yy - 127.5)) < 5) & (d < 52)).astype(float), .7)
+            dots = np.zeros(s)
+            for i in range(8):
+                aa = i / 8 * 2 * math.pi + math.pi / 8; dots = np.maximum(dots, np.clip(5 - np.hypot(xx - 127.5 - math.cos(aa) * 86, yy - 127.5 - math.sin(aa) * 86) + .5, 0, 1))
+            cdot = np.clip(13 - d + .5, 0, 1)
+            silv = np.clip(ring + dots + sv, 0, 1); cop = np.clip(arm + cdot, 0, 1)
+            a = mix(a, np.tile(COPPER_W, s + (1,)), cop); a = mix(a, np.tile(SILVER_W, s + (1,)), silv)
+            wire = np.clip(silv + cop, 0, 1); occ = np.clip(gaussian_filter(wire, 1.2) - wire, 0, 1); a = mix(a, a * .5, occ * 1.5)
+            hh = hh + wire * .1 + cdot * .2
+            r = r * (1 - wire) + .28 * wire; m = np.maximum(m, wire)
+        at.put(slot, 0, a, hh * 6, r, m, np.ones(s))
+    def prof(t):   # brass wire beaten into a groove in the steel: a round strip, a dark line either side
+        t = np.asarray(t, float); n = t.size
+        w = .42; g = (np.abs(t) < w).astype(float)
+        c = np.tile(BRASS_W, (n, 1)) * (.8 + .2 * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)))[:, None]
+        jt = np.clip(1 - np.abs(np.abs(t) - w - .07) / .09, 0, 1)
+        c = c * (1 - .8 * jt)[:, None]
+        a = np.clip((w + .18 - np.abs(t)) / .1, 0, 1)
+        return c, g * np.sqrt(np.clip(1 - (t / w) ** 2, 0, 1)) * .25, np.full(n, .26), g, a
+    put_lines(at, prof)
+    at.save('steel')
+    # ---- sides: forged iron along the edge, a brass line under the top
+    s = (128, 1024); a, hh, r, m = forged(s, .7)
+    yy = np.arange(128)[:, None] / 127.0 * np.ones(s)
+    bl = np.abs(yy - .13) < .02
+    a = np.where(bl[..., None], np.tile(BRASS_W, s + (1,)), a); m = np.where(bl, 1, m); r = np.where(bl, .28, r)
+    hh = hh + np.where(bl, np.sqrt(np.clip(1 - ((yy - .13) / .02) ** 2, 0, 1)) * .4, 0)
+    _save(a, '3d-steel-s.webp', 90); n_ = normals(hh * 4); _save((n_ * .5 + .5) * 255, '3d-steel-sn.webp', 90)
+    _save(np.dstack([np.full(s, 255.), r * 255, m * 255]), '3d-steel-sr.webp', 90)
+
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'oseberg', 'amber']
-    for k in todo: globals()[{'amber': 'amber_board'}.get(k, k)]()
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['royal', 'mono', 'sami', 'steel', 'teak']
+    for k in todo: globals()[{'amber': 'amber_board', 'teak': 'teak_board', 'steel': 'steel_board'}.get(k, k)]()

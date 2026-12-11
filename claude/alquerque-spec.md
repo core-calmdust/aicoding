@@ -11,6 +11,15 @@
 - ルールコース（atlas/rules/alquerque.js、案内役マンカラビ g-gem）：9ステップ（2Dチュートリアル TOUR_ALQ の局面）、連続取りは必ず続ける、正解で自動で次へ。`window.__aqRules`。
 - ポータル：FULL_SKIN に alquerque、Atlas3D.alquerque（levels 20、kyu/dan 表記はファノロナと同じ）。
 
+## 3D盤6種・駒6組（2026-12-11）
+- ユーザー指示「コナネ・アルケルケ・ファノロナも6種の盤駒に。最高峰の工芸品・歴史的遺産レベル。歴史／モダン・アブストラクト／提案／おしゃれ・Luxury」。既存のダマスカス象嵌は既定のまま。
+- 盤（`Table3D.BOARDS.alquerque`、保存キー `atlas-alquerque-board3`）：damascus「ダマスカス象嵌」（既定、実行時にキャンバスで描く）、cloister「回廊の石」（中世の回廊のベンチに刻まれた盤：石灰岩・V溝・点のくぼみ・メレルスの落書き・正の字・石工の印・鉛のちぎり）、alhambra「アルハンブラのタイル」（杉の額縁・星と十字のゼリージュ帯・白地・黒釉の線・青い星の点）、triangles「風車のコンポジション」（漆喰の板に4つの風車＝光線の三角を交互に、真鍮の点。ファノロナの「三角のコンポジション」と名前を分けた）、astrolabe「アストロラーベ」（真鍮の板にトレドの投影線・銀の象嵌線・目盛り・紺のベルベット・黒檀の台）、hardedge「ハードエッジ」（現代アート：盤全体と側面まで続く大きな色面＝電気的な青・ピンクの太陽・ライムの斜面・オレンジの3本縞・黒い太陽、境目はくっきり。線と点は白に黒の縁。[こあ 2026-12-11] シャグリーン→「もっとモダンアート路線で」リズムの円→「色調が風車と被る」群青と金箔→「方向性が違う、モダンアート路線でカラー・テーマを変えて、現代アートっぽさ」色の重なり→「もっと大胆に変えて良い」でこの盤に。保存値 shagreen・rhythm・ultra・overlap は hardedge に読み替え。既定の駒は deco）。
+- 駒（`Table3D.PIECES.alquerque`、`atlas-alquerque-pc3`、未選択なら盤の組＝ models/alquerque.js SET_OF）：brass「真鍮と七宝」 bone「骨と鹿角」 lustre「ラスター彩」 mono「磁器と玄武岩」 astro「銀と青鋼」 pop「ハードエッジの漆」（[こあ 2026-12-11]「オニキスの駒をハードエッジに合わせたものに」で白蝶貝とオニキス deco から置き換え：艶のある白・黒の漆の円盤、面に盤と同じ色面（白＝ピンクの太陽とオレンジの縞、黒＝青の四分円とライムの縞）、縁にピンク／ライムの帯。保存値 deco は pop に読み替え。ハードエッジの既定の駒）。
+- [こあ 2026-12-11]「（アストロラーベで）色がこうなってしまう」：銀と青鋼の駒が暗い部屋（緑の羅紗など）で真っ黒に見えた＝鏡面の金属が暗い部屋を映していた。銀は metalness .5・粗さ .3 のサテン、青鋼は明るい青＋クリアコート、真鍮の星と縁も粗さを上げた。金属の駒は明るい部屋だけで確かめないこと。
+- 盤・駒の選び方と作り直しは atlas/skin/fanorona.js・atlas/games/fanorona.js（GID 汎用、ファノロナと共通）。`board(rule, look)`、`userData.piece(col, scale)` は呼ぶたびに今の組で作る。
+- 絵：`alquerque/tools/gen_alq3d.py <look>`（ALQ_RES=2 既定：512px/単位で描き、ノイズ・木目・ぼかしは 2048 相当で作って拡大＝見た目は同じで線・象嵌だけ倍の精細さ。/tmp/alq-src に 4096 の色・法線 PNG、alquerque/img に 2048＋-h 1024 の WebP（KTX2 が読めない時の代役）と側面 -s/-b。色は 0–255。1盤 約7分・メモリ数GB）→ `node alquerque/tools/bake_alq_ktx2.js <look>`（Basis Universal の basisu コマンド。色・法線は ETC1S、PC の粗さ・金属は UASTC（[こあ 2026-12-11]「結構線がガクガクしてる」：ETC1S の4×4ブロックが金属とつや消しの境目（象嵌の線）を階段にしていた。UASTC で滑らか、1盤 最大約2MB増。スマホは ETC1S のまま）。異方性フィルタは GPU の上限（最大16）、alquerque/img/k。PC は色・法線 4096・粗さ 2048、スマホは 1024。npm の ktx2-encoder（WASM）は約1200万画素までで 4096 を扱えないので basisu をソースからビルドする：手順はスクリプト先頭。[こあ 2026-12-11]「盤の解像度を上げてほしい（圧縮は前提）」）。KTX2 が読めなければ WebP、`?noktx` で無効。スマホは -h。絵を変えたら models/alquerque.js の V・KV を上げる。
+- 見本：atlas/tools/boardicon.html?game=alquerque&look=（480→240）、boards.html（160×107）、alqpiece.html?set=（640×428→320×214 RGBA）。画像を変えたら tables3d.js の v を上げる。
+
 ## 対局設定の Pro モード（2026-11-08）
 対局設定の「AIの強さ」の PRO ボタン（`shared/proset.js` の `ProSet.ladder()`、addendum「対局設定の Pro モード」）。項目：思考の制限（時間／深さ／局面数）、定跡（ファノロナ本来のルールのみ。既定は Lv.15 以上。アルケルケには出さない）、手のばらつき（深さで読むときだけ）。変えた値は fanorona/engine.js `think` の `cfg`（LEVELS と同じキー）で渡す。レート戦では使わない。戦績のキーは `ai:pro<レベル>`、相手名に「PRO」。
 
