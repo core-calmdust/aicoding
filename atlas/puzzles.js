@@ -212,7 +212,7 @@
     }
     return o + '</svg>';
   };
-  // hex (2026-11-15): a position { n, b: n×n chars '.rb', side } as a small rhombus of hexagons, Red's edges top and bottom (hex/app.js miniSVG)
+  // hex (2026-11-15): a position { n, b: n×n chars '.rb', side } as a small rhombus of hexagons, Red's edges top and bottom (board/hex/app.js miniSVG)
   window.AtlasMini.hex = spec => {
     const n = (spec && spec.n) || 9, b = spec && spec.b ? String(spec.b) : '', R = 40 / (n * 1.5 + .5), w = R * 1.732, W = w * (n + (n - 1) / 2) + w, H = R * 1.5 * (n - 1) + 2 * R;
     const sx = 84 / Math.max(W, H * 1.0) * .96, ox = (84 - W * sx) / 2, oy = (84 - H * sx) / 2, hx = (x, y) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 6 + k * Math.PI / 3; return ((x + R * Math.cos(a)) * sx + ox).toFixed(1) + ',' + ((y + R * Math.sin(a)) * sx + oy).toFixed(1); }).join(' ');
@@ -630,11 +630,11 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'ck:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-crab.webp',
   };
-  /* ---------- hex (2026-11-15): hex/puzzles.json (詰めヘックス: themes "connect in N" (Win, Big) and "stop the connection" (Block,
+  /* ---------- hex (2026-11-15): board/hex/puzzles.json (詰めヘックス: themes "connect in N" (Win, Big) and "stop the connection" (Block,
      P.d = the opponent's moves to connect)), the full game's records 'aicoding-hex-puzzles' { '<theme>-<j>': stars }, the last theme
-     'aicoding-hex-pz-last'. Texts: hex/i18n.js (a sandbox). */
+     'aicoding-hex-pz-last'. Texts: board/hex/i18n.js (a sandbox). */
   BOOK.hex = {
-    url: '../hex/puzzles.json?v=1', KEY: 'aicoding-hex-puzzles', LAST: 'aicoding-hex-pz-last', data: null, I: null,
+    url: '../board/hex/puzzles.json?v=1', KEY: 'aicoding-hex-puzzles', LAST: 'aicoding-hex-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', Block: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', Big: '<path d="M3 9l4.5 3.5L12 6l4.5 6.5L21 9l-2 9H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1388,7 +1388,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · hex/app.js · amazons/app.js dailyPick: a course per weekday)
+    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · board/hex/app.js · amazons/app.js dailyPick: a course per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -2043,14 +2043,14 @@
       }
       amMarks(p); p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang) || X.retry); buttons();
     }
-    /* 詰めヘックス (= hex/app.js puzzleMove / blockMove; 2026-11-25 担当A 追88): the rule of every 詰め problem — nothing is judged on the
+    /* 詰めヘックス (= board/hex/app.js puzzleMove / blockMove; 2026-11-25 担当A 追88): the rule of every 詰め problem — nothing is judged on the
        way (no 「いい手」), a move off the solution is not taken back and the right cell is not shown by itself (「答え」). After a right
        move the defender answers with its longest resistance (hxDefence, as the 2D) and its cell is marked gold. After a move off the
-       solution the defender's reply (hex/pzwhy.js reply: the same cell as the 2D) is played and marked red, and ゴイシペン says what
+       solution the defender's reply (board/hex/pzwhy.js reply: the same cell as the 2D) is played and marked red, and ゴイシペン says what
        is on the board (HexPzWhy.facts: the stones still needed, the moves left, the opponent connected — tools/lesson-verify-hexpz.js).
        "Stop": a wrong cell stays, the opponent plays its quickest attack (red) and the words say it connects whatever comes. */
     const SPH = k => ctx.lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
-    async function hxDefence(list) {   // the longest resistance; ties broken by the engine's value (hex/app.js pickDefenceBest)
+    async function hxDefence(list) {   // the longest resistance; ties broken by the engine's value (board/hex/app.js pickDefenceBest)
       const sc = e => e.need === 0 ? 99 : e.need < 0 ? 50 : e.need, top = Math.max(...list.map(sc)), tied = list.filter(e => sc(e) === top);
       if (tied.length < 2) return tied[0].m;
       const an = await pz().analyze(400), v = m => { const e = an.find(x => x.m === m); return e ? e.v : -1e9; };
@@ -2102,7 +2102,7 @@
       pz().mark([[r, 'hl']]);
       say(line('mid') || fill(HA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    async function hxAuto(p) {   // 答え: the solver's line for both sides (hex/app.js pzAnswer); "stop": the one blocking cell
+    async function hxAuto(p) {   // 答え: the solver's line for both sides (board/hex/app.js pzAnswer); "stop": the one blocking cell
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       if (p.block) {
         const L = await pz().puzzle(p.k, true); if (p !== cur || stopped) return;
@@ -3307,7 +3307,7 @@
         const good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return; const E = pz().engine();
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'hx') {   // a dashed ring round the area of the answer (hex/app.js pzHint: the cells around it)
+      if (p.kind === 'hx') {   // a dashed ring round the area of the answer (board/hex/app.js pzHint: the cells around it)
         p.state = 'busy'; buttons(); const L = p.block ? await pz().puzzle(p.k, true) : await pz().puzzle(p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const good = (L || []).filter(x => p.block ? x.need === 0 : x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;
         p.hinted = true; pz().mark(good.slice(0, 3).map(x => [x.m, 'ring'])); say(B.tx(p.block ? 'pz.hintBlock' : 'pz.hintText', ctx.lang) || X.hintSay); return;

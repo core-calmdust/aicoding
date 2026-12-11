@@ -111,13 +111,13 @@ const AD = {
     return { key, after: (s, m) => s + m, start: () => '', legal, name: (s, m) => m, lines: ST.map(st => [st.ln.moves, st.mv]), probs };
   },
   hex() {   // (2026-11-25 担当B) the key: the board size, the 180° turn, the board flipped on its long diagonal with the colours swapped
-    const E = require(path.join(ROOT, 'hex/engine.js')), O = J('hex/openings.json'), WINT = 29000;
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), O = J('board/hex/openings.json'), WINT = 29000;
     const key = p => { const n = p.n, b = p.spec().b, V = [], rot = [...b].reverse().join('');
       V.push(b + p.side + (p.swapOk ? 's' : ''), rot + p.side + (p.swapOk ? 's' : ''));
       if (!p.swapOk) { const sw = { '.': '.', r: 'b', b: 'r' }, tr = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) tr.push(sw[b[c * n + r]]);
         const t = tr.join(''); V.push(t + (3 - p.side), [...t].reverse().join('') + (3 - p.side)); }
       return n + ':' + minOf(V) + (p.winner() ? '!' : ''); };
-    // the 20-point moves (= atlas/lessons3d.js HEX.points and hex/app.js problemPoints)
+    // the 20-point moves (= atlas/lessons3d.js HEX.points and board/hex/app.js problemPoints)
     const pts = (P, m) => { if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (P.sc.length ? Math.min(...P.sc.map(e => e[1])) - 60 : -1000);
       const wr = v => v > WINT ? 1 : v < -WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));

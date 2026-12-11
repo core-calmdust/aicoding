@@ -5290,12 +5290,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { bg: { pos: bgPos(f.pos, sd), dice: f.dice || null, lock: true } }, marks: f.play ? [{ m: f.play, cls: 'ok' }] : (f.marks || []).map(x => Array.isArray(x) ? { pt: (x[0] ^ sd) === 0 ? x[1] : 25 - x[1], cls: 'hl' } : null).filter(Boolean) };
     },
   };
-  /* hex (2026-11-15): hex/lessons.json (13 steps of 5 one-move problems on 7–11 boards: 'ok' kinds — 20 points or 0 — and 'sc' kinds
-     scored by the engine's values (= hex/app.js problemPoints)). Progress = the full game's ('aicoding-hex-lessons' { id: { best, clear } }).
-     Texts: hex/i18n.js, read into a sandbox. A position here is { spec: { n, b, side }, me: 1 Red / 2 Blue }; cells are named by their marks. */
-  const HX_ENG = '../hex/engine.js?v=4-pro1-mt1';   // (the table adapter's file: one cache)
+  /* hex (2026-11-15): board/hex/lessons.json (13 steps of 5 one-move problems on 7–11 boards: 'ok' kinds — 20 points or 0 — and 'sc' kinds
+     scored by the engine's values (= board/hex/app.js problemPoints)). Progress = the full game's ('aicoding-hex-lessons' { id: { best, clear } }).
+     Texts: board/hex/i18n.js, read into a sandbox. A position here is { spec: { n, b, side }, me: 1 Red / 2 Blue }; cells are named by their marks. */
+  const HX_ENG = '../board/hex/engine.js?v=4-pro1-mt1';   // (the table adapter's file: one cache)
   const hxEng = () => window.HexEngine ? Promise.resolve(window.HexEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = HX_ENG; sc.onload = () => window.HexEngine ? res(window.HexEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
-  const HEX_WINT = 29000;   // (hex/engine.js WINT)
+  const HEX_WINT = 29000;   // (board/hex/engine.js WINT)
   /* (2026-11-21 lesson loop) the hex opening practice in ゴイシペン's words, Japanese: the intro and the line's notes retold (each kind of
      note — bridge, block at a distance, touch, intrusion, edge template, swap — in varied lines), a varied question, a hint from what the
      best move does (never its cell: the ring of hxArea shows the area), why it is best, and for another move what it misses. The shapes
@@ -5432,7 +5432,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   }
   /* (2026-11-22 lesson loop) the hex lessons in ゴイシペン's words, Japanese, for the 3D table (no coordinates): a short intro per step
      (the first says what the game is and how it is won), five questions and five hints per step, and after the answer the praise with
-     why or, for a miss, the green cell and what yours gives up — read from the board (hex/engine.js winCells / need): the opponent
+     why or, for a miss, the green cell and what yours gives up — read from the board (board/hex/engine.js winCells / need): the opponent
      connects at once (the cell marked), your connection still a cell short, your only winning cell that the opponent blocks (gold), the
      opponent's double threat (gold), the green cell taken from you and the path it costs, a move that shortens nothing, a stone on the
      edge itself; the strategy steps from the cell's shape (HXA) and the AI's values. Cheers the player on (HX_CH). */
@@ -5602,7 +5602,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-hex-lessons', OKEY: 'aicoding-hex-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../hex/lessons.json?v=30261123b'), getJ('../hex/openings.json?v=20261204f6r2'), fetch('../hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../hex/ramps3d.json?v=3').catch(() => ({})), fetch('../hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/hex/lessons.json?v=30261123b'), getJ('../board/hex/openings.json?v=20261204f6r2'), fetch('../board/hex/i18n.js?v=20261124-p61').then(r => r.text()), hxEng().catch(() => null), getJ('../board/hex/ramps3d.json?v=3').catch(() => ({})), fetch('../board/hex/voice-pen-ja.js?v=4').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, , rt, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] hex texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; this.RT = rt || {};
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -5610,7 +5610,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     tx(k, lang, v) { const I = this.I || {}; let x = lang === 'ja' && this.V && this.V[k] != null ? this.V[k] : I[lang] && I[lang][k]; if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
     mini: sp => window.AtlasMini && AtlasMini.hex ? AtlasMini.hex(sp) : '',
-    // 定跡 (hex/openings.json): coordinates are not on the 3D board — a title with one is replaced by the set's short line, and the
+    // 定跡 (board/hex/openings.json): coordinates are not on the 3D board — a title with one is replaced by the set's short line, and the
     // notes name cells by their marks (the stone just played green, an earlier one gold)
     opTitle(g, lang) { const t = L(g.title, lang); return /\b[a-m](1[0-3]|[1-9])\b/.test(t) ? this.tx('op.' + g.id + '.short', lang) || t : t; },
     opSpec(g, k) { const E = window.HexEngine; if (!E) return null; const p = E.replay({ n: g.n, swap: g.swap }, g.study.line.slice(0, k)).pos; let b = ''; for (let i = 0; i < p.b.length; i++) b += p.b[i] === 1 ? 'r' : p.b[i] === 2 ? 'b' : '.'; return { n: g.n, b, side: p.side }; },
@@ -5623,7 +5623,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const s = this.data.ls.steps[+key]; if (!s) return null;
       const T = (k, v) => this.tx('ls.' + s.id + '.' + k, lang, v);
       // the warm-up (2026-11-15): explain on the first problem (its answers green) → the same problem turned 180° (a symmetry of Hex);
-      // texts hex/ramps3d.json (14 languages), ゴイシペン's own lines in ja (hex/voice-pen-ja.js ramp:<step>/<field>)
+      // texts board/hex/ramps3d.json (14 languages), ゴイシペン's own lines in ja (board/hex/voice-pen-ja.js ramp:<step>/<field>)
       const RT = this.RT || {}, V = lang === 'ja' ? (this.V || {}) : {}, W = f => V['ramp:' + s.id + '/' + f] != null ? { ja: V['ramp:' + s.id + '/' + f], __voice: true } : RT[s.id + '/' + f];
       const RU = (k, v) => fill(V['ui:' + k] != null ? V['ui:' + k] : L(RT['ui/' + k], lang), v || {});
       const P0 = (s.problems || [])[0]; let ramp = null;
@@ -5643,10 +5643,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }).filter((o, i) => !(ramp && i === 0)),   // (2026-11-24 第2期・追1: the warm-up's problem — shown with its answer, then turned 180° — is not asked again; lesson-verify.js hex hxWarm)
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // = hex/app.js problemPoints
+    points(P, m) {   // = board/hex/app.js problemPoints
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : (P.sc.length ? Math.min(...P.sc.map(e => e[1])) - 60 : -1000);
-      const wr = v => v > HEX_WINT ? 1 : v < -HEX_WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));   // (= hex/app.js wrOf)
+      const wr = v => v > HEX_WINT ? 1 : v < -HEX_WINT ? 0 : Math.max(0, Math.min(1, (v + 1000) / 2000));   // (= board/hex/app.js wrOf)
       if (mine >= best - 15 && !(best > HEX_WINT && mine < best)) return 20;
       if (best > HEX_WINT && mine <= HEX_WINT) return mine > 400 ? 8 : 0;
       if (mine < -HEX_WINT && best >= -HEX_WINT) return 0;
@@ -5721,8 +5721,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     spOk: lang => HXM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: { n: P.s.n, b: '.'.repeat(P.s.n * P.s.n), side: 1 }, me: 1, lock: true } } : null; },   // (the empty board of the lesson's size while the intro is read)
   };
-  const hxOk = P => { if (P.ok) return P.ok.slice(); const best = Math.max(...P.sc.map(e => e[1])); return P.sc.filter(e => e[1] >= best - 15).sort((a, b) => b[1] - a[1]).map(e => e[0]); };   // (the moves worth full points: hex/app.js problemPoints)
-  const hxArea = (sp, m) => {   // the hint (= hex/app.js): the answer and one empty cell next to it, never the answer alone
+  const hxOk = P => { if (P.ok) return P.ok.slice(); const best = Math.max(...P.sc.map(e => e[1])); return P.sc.filter(e => e[1] >= best - 15).sort((a, b) => b[1] - a[1]).map(e => e[0]); };   // (the moves worth full points: board/hex/app.js problemPoints)
+  const hxArea = (sp, m) => {   // the hint (= board/hex/app.js): the answer and one empty cell next to it, never the answer alone
     const n = sp.n, b = sp.b || ''; if (!(m >= 0 && m < n * n)) return [];
     const r = Math.floor(m / n), q = m % n, nb = [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0]].map(([dr, dq]) => [r + dr, q + dq]).filter(([a, c]) => a >= 0 && a < n && c >= 0 && c < n).map(([a, c]) => a * n + c).filter(x => b[x] === '.');
     return nb.length ? [nb[Math.floor(Math.random() * nb.length)], m] : [m];

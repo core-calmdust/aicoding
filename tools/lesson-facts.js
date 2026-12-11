@@ -506,13 +506,13 @@ const CHECKS = {
     require('./lesson-verify.js').connect4().forEach(fa => bad(G, String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-23 lesson loop) the hex lessons ('hex', key = the step's index): every answer is an empty cell, the best is among the
-  // answers, and the one-move problems are solved again by the exact solver of the engine (hex/tools/native.c serve, built to /tmp/hexn
+  // answers, and the one-move problems are solved again by the exact solver of the engine (board/hex/tools/native.c serve, built to /tmp/hexn
   // or $HEXN; without gcc only the legality is checked): the stored answers are exactly the moves that do the step's job —
   //   b_connect: the cells that win at once / b_block, t_stop: the only cells that stop a connection in 1 / 2 /
   //   b_bridge (2 moves), t_double (3 moves): the cells that force the connection in that many / b_save, b_edge, t_ladder, t_edge3: the
   //   cells that keep the shortest forced connection. The scored problems (s_*): the moves legal, the best one the top value.
   hex() {
-    const E = require(path.join(ROOT, 'hex/engine.js')), L = J('hex/lessons.json'), g = 'hex', cp = require('child_process');
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), L = J('board/hex/lessons.json'), g = 'hex', cp = require('child_process');
     require('./lesson-verify.js').hex().forEach(fa => bad(g, String(Math.max(0, L.steps.findIndex(s => s.id === fa.step))), `${fa.step}: ${fa.msg}`));   // (2026-11-24 第2期・追14・追1: the 3D warm-ups)
     let bin = process.env.HEXN || '/tmp/hexn';
     if (!fs.existsSync(bin)) { try { cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'hex'), stdio: 'ignore' }); } catch (e) { bin = null; } }
@@ -546,7 +546,7 @@ const CHECKS = {
   // and the engine's best value (or within 3% of it), and what each stored note says the move does true on the board — a bridge with an own
   // stone, touching the opponent, a swap, an intrusion into the opponent's bridge, the 2nd row
   'hex/open'() {
-    const E = require(path.join(ROOT, 'hex/engine.js')), O = J('hex/openings.json'), g = 'hex/open';
+    const E = require(path.join(ROOT, 'board/hex/engine.js')), O = J('board/hex/openings.json'), g = 'hex/open';
     const facts = (p, m) => { const n = p.n, NB = E.geo(n).NB, s = p.side, o = 3 - s, at = q => p.b[q], f = { adj: 0, touch: 0, bridge: 0, intrude: 0, row: 0 };
       NB[m].forEach(q => { if (at(q) === s) f.adj++; else if (at(q) === o) f.touch++; });
       const common = (a, q) => NB[a].filter(x => NB[q].includes(x));

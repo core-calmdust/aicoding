@@ -177,7 +177,7 @@
       name: N('フチボウ・ジ・ボタン', 'Futebol de Botão', '纽扣足球', '푸치보우 지 보탕', 'Fútbol de botones', 'Football de boutons', 'Futebol de botão', 'Knopffußball', 'बटन फ़ुटबॉल', 'كرة القدم بالأزرار', 'Пуговичный футбол', '鈕扣足球', 'Sepak bola kancing', 'Düğme futbolu') },
     { id: 'morris', cat: 'line', store: ['aicoding-morris', 'morris-online-name'], href: 'morris/', color: '#7552e0', released: '2026-10-18', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 1781, ls: 41 },
       name: N('ナイン・メンズ・モリス', "Nine Men's Morris", '九子棋', '나인 멘스 모리스', 'Molino', 'Jeu du moulin', 'Trilha', 'Mühle', 'नाइन मेन्स मोरिस', 'الطاحونة', 'Мельница', '九子棋', 'Nine Men\'s Morris', 'Dokuz Taş') },
-    { id: 'hex', cat: 'line', store: ['aicoding-hex', 'hex-online-name'], href: 'hex/', color: '#4f86e8', released: '2026-10-25', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 403, ls: 13 },
+    { id: 'hex', cat: 'line', store: ['aicoding-hex', 'hex-online-name'], href: 'board/hex/', color: '#4f86e8', released: '2026-10-25', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 403, ls: 13 },
       name: N('ヘックス', 'Hex', '六贯棋', '헥스', 'Hex', 'Hex', 'Hex', 'Hex', 'हेक्स', 'هيكس', 'Гекс', '六貫棋', 'Hex', 'Hex') },
   ];
   GAMES.forEach(g => { g.icon = 'images/icons/' + (g.id === 'speedsudoku' ? 'speed-sudoku' : g.id) + '.svg' + (g.id === 'hanafuda' || g.id === 'hearts' || g.id === 'guandan' || g.id === 'golf' ? '?v=2' : ''); });   // (?v: the 2026-11-28 recolour)

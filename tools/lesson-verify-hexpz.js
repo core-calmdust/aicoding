@@ -1,7 +1,7 @@
-// (2026-11-25 担当A, claude/lesson-quality.md 追88) 詰めヘックス (hex/puzzles.json) after a move off the solution, 2D and 3D alike:
-//   - the page code keeps the 詰め rule: hex/app.js puzzleMove / blockMove and atlas/puzzles.js hxMoved take no move back, show no
-//     right move by itself, say no 「いい手」 on the way (pz.good / HXX.mid 「いい調子」), and use hex/pzwhy.js (reply / facts / block);
-//   - every wrong first move of every puzzle (all themes, every legal cell): the defender's reply is hex/pzwhy.js reply() on the
+// (2026-11-25 担当A, claude/lesson-quality.md 追88) 詰めヘックス (board/hex/puzzles.json) after a move off the solution, 2D and 3D alike:
+//   - the page code keeps the 詰め rule: board/hex/app.js puzzleMove / blockMove and atlas/puzzles.js hxMoved take no move back, show no
+//     right move by itself, say no 「いい手」 on the way (pz.good / HXX.mid 「いい調子」), and use board/hex/pzwhy.js (reply / facts / block);
+//   - every wrong first move of every puzzle (all themes, every legal cell): the defender's reply is board/hex/pzwhy.js reply() on the
 //     engine's puzzle(defend) list (the same call as the page), and the words' facts hold on the board (⑦⑧):
 //       wLast — the move is the last one and does not connect, {k} = the stones still needed (pos.need, ≥ 1);
 //       wLost — the reply joined the opponent's own edges;
@@ -9,7 +9,7 @@
 //       wCut  — {k} ≤ {n}, and the solver proves no forced connection in {n} after the reply (its need is 0, not a budget stop);
 //       bWin / bLine — "stop" puzzles: the opponent's quickest attack (pzwhy attack) is played; bWin = it connected, bLine = after
 //       it every reply of the player still lets the opponent connect within {j} (the solver, all replies);
-//   - every word of hex/pzwhy.js (T: 14 languages, OWN.ja: 3 lines) for every key exists and leaves no {placeholder} unfilled.
+//   - every word of board/hex/pzwhy.js (T: 14 languages, OWN.ja: 3 lines) for every key exists and leaves no {placeholder} unfilled.
 // Usage: node tools/lesson-verify-hexpz.js [themeId] [--quick]   (lesson-verify.js hexpz calls verify())
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -19,26 +19,26 @@ const KEYS = ['answer', 'wLast', 'wLost', 'wFar', 'wCut', 'bWin', 'bLine'];
 function body(src, re, n) { const i = src.search(re); if (i < 0) return ''; return src.slice(i, i + n); }
 function codeChecks(opt) {
   const out = [], add = (q, msg) => out.push({ step: 'code88', q, msg });
-  const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'hex/app.js'), 'utf8');
+  const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/hex/app.js'), 'utf8');
   const atl = opt.atlas != null ? opt.atlas : fs.readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8');
-  const html = opt.html != null ? opt.html : fs.readFileSync(path.join(ROOT, 'hex/index.html'), 'utf8');
+  const html = opt.html != null ? opt.html : fs.readFileSync(path.join(ROOT, 'board/hex/index.html'), 'utf8');
   const pm = body(app, /async function puzzleMove\(/, 6000).split(/\nasync function blockMove|\nfunction playMove2/)[0];
   const bm = body(app, /async function blockMove\(/, 4000).split(/\nfunction playMove2/)[0];
   const hx = body(atl, /async function hxMoved\(/, 8000).split(/\n\s*async function hxAuto/)[0];
   if (!pm || !bm || !hx) { add('code', 'puzzleMove / blockMove / hxMoved not found'); return out; }
-  for (const [nm, s] of [['hex/app.js puzzleMove', pm], ['hex/app.js blockMove', bm], ['atlas/puzzles.js hxMoved', hx]]) {
+  for (const [nm, s] of [['board/hex/app.js puzzleMove', pm], ['board/hex/app.js blockMove', bm], ['atlas/puzzles.js hxMoved', hx]]) {
     if (/failBack|\bback\s*\(|const back\b/.test(s)) add(nm, 'takes the move back (failBack / back)');
     if (/moves\s*=\s*moves\.slice\(0,\s*cur\s*-\s*1\)|moves\s*=\s*\[\]|\.undo\(/.test(s)) add(nm, 'removes the played move (undo / moves = …)');
     if (/'ok'\s*\)|,\s*'ok'\]|cls:\s*'ok'/.test(s)) add(nm, 'marks the right move (\'ok\') after a wrong one');
     if (/pz\.good/.test(s)) add(nm, 'says pz.good 「いい手です」 on the way');
     if (/pz\.best|pz\.failWhy|pz\.failBlock|pz\.bl\./.test(s)) add(nm, 'names the right move / the old blunder words (pz.best · pz.failWhy · pz.failBlock · pz.bl.*)');
-    if (!/HexPzWhy|\bHW\(\)/.test(s)) add(nm, 'does not use hex/pzwhy.js (window.HexPzWhy)');
+    if (!/HexPzWhy|\bHW\(\)/.test(s)) add(nm, 'does not use board/hex/pzwhy.js (window.HexPzWhy)');
   }
   const mid = (atl.match(/const HXX = \{[\s\S]*?\n {2}\};/) || [''])[0];
   if (/いい調子|Good!|不错|不錯|좋아|¡Bien|Bien !|Boa!|Gut!|Отлично|Güzel|Bagus|बढ़िया|رائع/.test(mid)) add('atlas/puzzles.js HXX.mid', 'praises the move on the way (「いい調子」)');
-  if (!/pzwhy\.js/.test(html)) add('hex/index.html', 'does not load pzwhy.js');
+  if (!/pzwhy\.js/.test(html)) add('board/hex/index.html', 'does not load pzwhy.js');
   const lazy = opt.lazy != null ? opt.lazy : fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
-  if (!/"hex": \[[^\]]*\.\.\/hex\/pzwhy\.js/.test(lazy)) add('atlas/lazy.js', 'the hex 3D table does not load ../hex/pzwhy.js');
+  if (!/"hex": \[[^\]]*\.\.\/hex\/pzwhy\.js/.test(lazy)) add('atlas/lazy.js', 'the hex 3D table does not load ../board/hex/pzwhy.js');
   return out;
 }
 function wordChecks(W) {
@@ -60,9 +60,9 @@ function wordChecks(W) {
 }
 function boardChecks(opt) {
   const out = [], add = (q, msg) => out.push({ step: 'facts88', q, msg });
-  const E = opt.E || require(path.join(ROOT, 'hex/tools/wasm.js')).load();
-  const W = opt.W || require(path.join(ROOT, 'hex/pzwhy.js'));
-  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'hex/puzzles.json'), 'utf8'));
+  const E = opt.E || require(path.join(ROOT, 'board/hex/tools/wasm.js')).load();
+  const W = opt.W || require(path.join(ROOT, 'board/hex/pzwhy.js'));
+  const D = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/puzzles.json'), 'utf8'));
   const cnt = { puzzles: 0, wrong: 0, keys: {} };
   for (const T of D.themes) {
     if (opt.only && T.id !== opt.only) continue;
@@ -138,7 +138,7 @@ function boardChecks(opt) {
   return { out, cnt };
 }
 function verify(opt = {}) {
-  const W = opt.W || require(path.join(ROOT, 'hex/pzwhy.js'));
+  const W = opt.W || require(path.join(ROOT, 'board/hex/pzwhy.js'));
   const out = [...codeChecks(opt), ...wordChecks(W)];
   let cnt = null;
   if (!opt.noBoard) { const b = boardChecks(Object.assign({ W }, opt)); out.push(...b.out); cnt = b.cnt; }
