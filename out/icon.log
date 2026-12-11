@@ -1,0 +1,5 @@
+console: THREE.Material: 'bump' is not a property of THREE.MeshStandardMaterial.
+console: THREE.Material: 'bump' is not a property of THREE.MeshStandardMaterial.
+console: THREE.Material: 'bump' is not a property of THREE.MeshStandardMaterial.
+console: [.WebGL-0x161c0038f600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console: [.WebGL-0x161c0038f600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
