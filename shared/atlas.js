@@ -51,25 +51,25 @@
       name: N('さめが〜め POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!', 'SameGame POP!') },
     { id: 'jailbreak', original: true, cat: 'puzzle', store: ['jailbreak-slide-v1'], href: 'jailbreak/', color: '#f26b1d', released: '2026-10-25', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 1000 },
       name: N('だつごくスライダー！', 'Jailbreak Slider!', '越狱滑块！', '탈옥 슬라이더!', '¡Fuga Slider!', 'Évasion Slider !', 'Fuga Slider!', 'Ausbruch-Slider!', 'जेलब्रेक स्लाइडर!', 'الهروب سلايدر!', 'Побег-слайдер!', '越獄滑塊！', 'Slider Kabur!', 'Firar Kaydırmaca!') },
-    { id: 'poker', cat: 'card', store: ['aicoding-poker'], href: 'poker/', color: '#b9b4aa', released: '2026-10-29', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
+    { id: 'poker', cat: 'card', store: ['aicoding-poker'], href: 'card/poker/', color: '#b9b4aa', released: '2026-10-29', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('ポーカー', 'Poker', '扑克', '포커', 'Póker', 'Poker', 'Pôquer', 'Poker', 'पोकर', 'بوكر', 'Покер', '撲克', 'Poker', 'Poker') },
-    { id: 'baccarat', cat: 'card', store: ['aicoding-baccarat'], href: 'baccarat/', color: '#c9a44c', released: '2026-11-01', tags: ['classic', 'card', 'lessons', 'variants', 'mobile'], total: { ls: 17 },
+    { id: 'baccarat', cat: 'card', store: ['aicoding-baccarat'], href: 'card/baccarat/', color: '#c9a44c', released: '2026-11-01', tags: ['classic', 'card', 'lessons', 'variants', 'mobile'], total: { ls: 17 },
       name: N('バカラ', 'Baccarat', '百家乐', '바카라', 'Baccarat', 'Baccara', 'Bacará', 'Baccara', 'बैकारेट', 'باكارا', 'Баккара', '百家樂', 'Bakarat', 'Bakara') },
-    { id: 'blackjack', cat: 'card', store: ['aicoding-blackjack'], href: 'blackjack/', color: '#d4a54a', released: '2026-11-04', tags: ['classic', 'card', 'lessons', 'variants', 'mobile'], total: { ls: 16 },
+    { id: 'blackjack', cat: 'card', store: ['aicoding-blackjack'], href: 'card/blackjack/', color: '#d4a54a', released: '2026-11-04', tags: ['classic', 'card', 'lessons', 'variants', 'mobile'], total: { ls: 16 },
       name: N('ブラックジャック', 'Blackjack', '21点', '블랙잭', 'Blackjack', 'Blackjack', 'Blackjack', 'Blackjack', 'ब्लैकजैक', 'بلاك جاك', 'Блэкджек', '21點', 'Blackjack', 'Blackjack') },
-    { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
+    { id: 'guandan', cat: 'card', store: ['aicoding-guandan'], href: 'card/guandan/', color: '#b52a34', alpha: true, released: '2026-11-24', tags: ['classic', 'card', 'ai', 'lessons', 'mobile'], total: { ls: 12 },
       name: N('掼蛋', 'Guandan', '掼蛋', '관단', 'Guandan', 'Guandan', 'Guandan', 'Guandan', 'ग्वानदान', 'غواندان', 'Гуаньдань', '摜蛋', 'Guandan', 'Guandan') },
-    { id: 'hearts', cat: 'card', store: ['aicoding-hearts', 'aicoding-hearts-lessons'], href: 'hearts/', color: '#2a5cbc', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 13 },
+    { id: 'hearts', cat: 'card', store: ['aicoding-hearts', 'aicoding-hearts-lessons'], href: 'card/hearts/', color: '#2a5cbc', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'lessons', 'variants', 'mobile'], total: { ls: 13 },
       name: N("ハーツ", "Hearts", "红心大战", "하트", "Corazones", "Hearts", "Copas", "Hearts", "हार्ट्स", "القلوب", "Червы", "傷心小棧", "Hearts", "Hearts") },
-    { id: 'liarsdice', cat: 'card', also: ['race'], store: ['aicoding-liarsdice', 'aicoding-liarsdice-lessons', 'liarsdice-rated-v1'], href: 'liarsdice/', color: '#2f6a4e', alpha: true, released: '2026-11-28', tags: ['classic', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 4 },
+    { id: 'liarsdice', cat: 'card', also: ['race'], store: ['aicoding-liarsdice', 'aicoding-liarsdice-lessons', 'liarsdice-rated-v1'], href: 'card/liarsdice/', color: '#2f6a4e', alpha: true, released: '2026-11-28', tags: ['classic', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 4 },
       name: N("ライアーダイス", "Liar's Dice", "大话骰", "라이어 다이스", "Dados mentirosos", "Dés menteurs", "Dados mentirosos", "Lügenwürfel", "लायर्स डाइस", "نرد الكذّاب", "Кости лжеца", "大話骰", "Dadu Pembohong", "Yalancı Zar") },
-    { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
+    { id: 'bridge', cat: 'card', store: ['aicoding-bridge', 'aicoding-bridge-lessons', 'aicoding-bridge-pz'], href: 'card/bridge/', color: '#5b3f8c', alpha: true, released: '2026-12-04', tags: ['classic', 'card', 'ai', 'lessons', 'puzzles', 'variants', 'mobile'], total: { ls: 10, pz: 120 },
       name: N("コントラクトブリッジ", "Contract Bridge", "桥牌", "콘트랙트 브리지", "Bridge de contrato", "Bridge contrat", "Bridge de contrato", "Kontrakt-Bridge", "कॉन्ट्रैक्ट ब्रिज", "بريدج العقود", "Контрактный бридж", "橋牌", "Bridge Kontrak", "Kontrakt Briç") },
-    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
+    { id: 'hanafuda', cat: 'card', store: ['aicoding-hanafuda', 'aicoding-hanafuda-lessons', 'aicoding-hanafuda-rated'], href: 'card/hanafuda/', color: '#1d6a80', alpha: true, released: '2026-11-28', tags: ['classic', 'card', 'ai', 'rated', 'lessons', 'variants', 'mobile'], total: { ls: 18 },
       name: N('花札', 'Hanafuda', '花札', '하나후다', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'Hanafuda', 'हानाफ़ुदा', 'هانافودا', 'Ханафуда', '花札', 'Hanafuda', 'Hanafuda') },
-    { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'riichi/', color: '#2f7a5a', released: '2026-11-27', official: '2026-12-09', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
+    { id: 'riichi', cat: 'card', store: ['riichi-v1'], href: 'card/riichi/', color: '#2f7a5a', released: '2026-11-27', official: '2026-12-09', tags: ['classic', 'ai', 'online', 'lessons', 'mobile'], total: { ls: 40 },   /* (雀華 card/mahjong/ の土台をスキルなし・キャラなしで。2026-11-27) */
       name: N('麻雀', 'Riichi Mahjong', '立直麻将', '리치 마작', 'Mahjong riichi', 'Mahjong riichi', 'Mahjong riichi', 'Riichi-Mahjong', 'रीची माहजोंग', 'ماجونغ ريتشي', 'Риичи-маджонг', '立直麻將', 'Mahjong Riichi', 'Riichi Mahjong') },
-    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'gbmj/', color: '#9b2d30', released: '2026-11-29', official: '2026-12-09', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: { ls: 34 },   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」。2026-12-05 レッスン34本：カードにレッスンのタブ) */
+    { id: 'gbmj', cat: 'card', store: ['gbmj-v1'], href: 'card/gbmj/', color: '#9b2d30', released: '2026-11-29', official: '2026-12-09', tags: ['classic', 'ai', 'rated', 'lessons', 'mobile'], total: { ls: 34 },   /* (中国の公式ルール MCR 2006。2026-11-29 ユーザー「国標麻将をBETAとして出して」。2026-12-05 レッスン34本：カードにレッスンのタブ) */
       name: N('国標麻将', 'Chinese Official Mahjong', '国标麻将', '국표마작', 'Mahjong Oficial Chino', 'Mahjong officiel chinois', 'Mahjong Oficial Chinês', 'Chinesisches Wettkampf-Mahjong', 'चीनी आधिकारिक माहजोंग', 'الماجونغ الصيني الرسمي', 'Китайский спортивный маджонг', '國標麻將', 'Mahjong Resmi Tiongkok', 'Çin Resmî Mahjongu') },
     { id: 'solitaire', cat: 'puzzle', store: ['aicoding-solitaire'], href: 'solitaire/', color: '#2f6b4f', released: '2026-10-28', tags: ['classic', 'card', 'daily', 'variants', 'mobile'], total: {},
       name: N('ソリティア', 'Solitaire', '纸牌接龙', '솔리테어', 'Solitario', 'Solitaire', 'Paciência', 'Solitär', 'सॉलिटेयर', 'سوليتير', 'Пасьянс', '接龍', 'Solitaire', 'Solitaire') },
@@ -393,11 +393,11 @@
       const d = J('aicoding-hanafuda') || {}, ls = J('aicoding-hanafuda-lessons') || {};
       return { hd: d.hands || 0, ls: Object.values(ls).filter(Boolean).length, rt: rated('aicoding-hanafuda-rated'), ru: rules('hanafuda') };
     },
-    riichi: () => {   // hands played (the stats' counters), the rules course and lessons passed (the save of riichi/: ../mahjong/app.js with JANKA_CLASSIC)
+    riichi: () => {   // hands played (the stats' counters), the rules course and lessons passed (the save of card/riichi/: ../card/mahjong/app.js with JANKA_CLASSIC)
       const d = J('riichi-v1') || {}, ps = d.pstats || {}, h = ((ps.std && ps.std.hands) || 0) + ((ps.old && ps.old.hands) || 0);
       return { hd: h, ls: cntClear(d.lessons, 'pass'), ru: rules('riichi') };
     },
-    gbmj: () => {   // rated games, the tutorial (国標麻将 gbmj/: gbmj-v1 — the set, the rating, the tutorial)
+    gbmj: () => {   // rated games, the tutorial (国標麻将 card/gbmj/: gbmj-v1 — the set, the rating, the tutorial)
       const d = J('gbmj-v1') || {};
       // (2026-12-05) ls = the drill lessons passed (gbmj-v1 .ls, the 34 of the レッスン tab; the rules course g1–g14 and the tutorial are the ルール sheet's)
       return { rt: (d.rate && d.rate.n) || 0, ls: Object.keys(d.ls || {}).filter(k => !/^g\d+$/.test(k) && d.ls[k] && d.ls[k].pass).length, ru: rules('gbmj') };

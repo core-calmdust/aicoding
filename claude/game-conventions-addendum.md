@@ -110,7 +110,7 @@
 - 大百科フル機能版（`atlas/app.js` の TCS）：どのゲームの時計にも同じ6つのプリセットを足す（ID は `f<分>`、以前の f3・f10・f15 はそのまま）。
 - オンライン：持ち時間はレコードの `tc` で不変（secrules.py の `tcs` に (main, 0, inc)）。新しい持ち時間を足すときは secrules.py に足してルールを作り直し、**新ルールにしかない読める節（例：`secf`）で検出できたときだけ**その持ち時間を出す（旧ルールのままでも今までどおり動く）。将棋・リバーシのオンラインに「フィッシャー 5分＋1手10秒」（`tc: 'fis'`、プローブ `secf`）を追加済み（ルールの貼り替えが必要：`claude/online-security-setup.md`）。
 - オンライン画面の見た目（2026-11-12、将棋と online-ui.js の各ゲーム）：上に名前とレートの帯、その下に枠付きパネル2枚「レート戦」（ルール・持ち時間／しくみは折りたたみ／履歴・ランキング、下端に探すボタン）と「部屋で対戦」（公開中の部屋・部屋コード・部屋の形式・作るボタンを下端）。公開中の部屋は2段表示。オンライン対局の結果画面に「ロビーに戻る」。同じ場所への Firebase トランザクションは1つずつ（online.js の txn）。オンライン対局中（body.in-online）はフォーカス外でも止めない。チェス・五目並べ・リバーシ（各ページ独自のUI）は未対応。
-- **オンラインの名前は大百科の名前（2026-12-09 ユーザー「ポータルでログインしてるのにポータル名になってない」）**：オンライン対戦の表示名は大百科（マイページ・ホーム）の名前を使う。`shared/atlas.js` の `NAME_GAMES`（名前のキーが `<id>-online-name` でないものは `NAME_KEY_OF`）に全オンライン対応ゲームを登録し、大百科の3D卓のオンライン（`atlas/online3d.js`、キー `atlas-online-name`）・麻雀（`mahjong/online.js`、riichi/）は大百科の名前を直接読む。ゲーム内で名前を変えると大百科の名前も変わる。**オンライン対戦のある新作を足したら NAME_GAMES に追加する**（漏れると Player1234 のような既定名のままになる）。同期（atlas-synced）のあとにも全ゲームへ配り直す。
+- **オンラインの名前は大百科の名前（2026-12-09 ユーザー「ポータルでログインしてるのにポータル名になってない」）**：オンライン対戦の表示名は大百科（マイページ・ホーム）の名前を使う。`shared/atlas.js` の `NAME_GAMES`（名前のキーが `<id>-online-name` でないものは `NAME_KEY_OF`）に全オンライン対応ゲームを登録し、大百科の3D卓のオンライン（`atlas/online3d.js`、キー `atlas-online-name`）・麻雀（`card/mahjong/online.js`、riichi/）は大百科の名前を直接読む。ゲーム内で名前を変えると大百科の名前も変わる。**オンライン対戦のある新作を足したら NAME_GAMES に追加する**（漏れると Player1234 のような既定名のままになる）。同期（atlas-synced）のあとにも全ゲームへ配り直す。
 - 対応済み（2026-11-08）：将棋・リバーシ（対局設定＋オンライン）、ウル・セネト（対局設定）、大百科フル機能版の全ゲーム。もともとフィッシャーだけのゲーム（チェス・五目並べ・チェッカー・シャンチー・タフル・ヘックス・モリス・アゴン・ファノロナ・ウゴルキ・コナネ・囲碁のオンライン等）はそのまま。
 
 ## オプションボタン（規定・2026-11-07、`shared/headerbar.js`）
@@ -1257,11 +1257,11 @@
 - 確認ダイアログとトーストは PC（マウス・幅760px以上）で一回り大きく（2026-12-10 ユーザー「UIをもう少し大きめに＠PC」）。
 - フル機能版のメニューが列数固定のグリッド（将棋の7列など）で［セーブ］が1つだけ2行目に落ちるときは、列を1つ増やして1行に収める（gamesave.js `fitCols`）。
 - カードゲーム等の単体ページ（ハーツ・ブリッジ・掼蛋・消えた・ポーカー・花札）も `GameSave.page`。対局の状態だけ（`keys:[{k,p:'cur'}]`、花札は `'m'`）を写し、手数は出さない（`showPly:false`）。ソリティアは［元に戻す］の右に［セーブ］、今日のソリティアは対象外（2026-12-10 ユーザー「ソリティアは入れてください」）。
-- 大百科の麻雀（`riichi/`）はフリー対局だけ。右上のアイコン列に［セーブ］、終了ボタンでセーブの確認。セーブは局の始まり（既存の再開データ `riichi-resume-v1`）で、カードの続きからは `?go=free&resume=1` で確認なしに再開する。
+- 大百科の麻雀（`card/riichi/`）はフリー対局だけ。右上のアイコン列に［セーブ］、終了ボタンでセーブの確認。セーブは局の始まり（既存の再開データ `riichi-resume-v1`）で、カードの続きからは `?go=free&resume=1` で確認なしに再開する。
 - オートセーブ（2026-12-10 ユーザー「スマホで万が一があった時のためにオートセーブもしておいて、何かあったときに復旧できるようにしてほしい」）：大百科 3D卓は、セーブとは別の `atlas-auto-<id>` に、手番ごと・HUDの変化ごと（0.4秒に1回まで）とページが裏に回る／閉じるときに書く。やめる（どちらを選んでも）と対局の終わりで消すので、残っているのは途中で切れたときだけ。カードはそのとき「中断したところから ▶」（自動保存・…）をセーブより先に出す（×で消すとセーブのほうが出る）。フル機能版・単体ページは自分の保存キーに毎手書いているので開けばそのまま続き、麻雀は局の始まりから。
-- 国標麻将（`gbmj/`）も大百科の麻雀と同じ（フリー対局だけ・右上に［セーブ］・局の始まり `gbmj-resume-v1` を写す・続きからは `?go=free&resume=1`）。
+- 国標麻将（`card/gbmj/`）も大百科の麻雀と同じ（フリー対局だけ・右上に［セーブ］・局の始まり `gbmj-resume-v1` を写す・続きからは `?go=free&resume=1`）。
 - ブラックジャック・バカラは卓ごと（D.cur：シュー・持ち金・セッション）を保存。［セーブせずにやめる］は卓を離れる扱いで、場に出ている賭け金は戻らない（持ち金はそのとき残っている額）。手数は出さない。
-- 対象外：開発室のゲーム（ロア・海戦・雀華 `mahjong/` 本体）（2026-12-10 ユーザー「開発室のゲームは対象外でOK」）。
+- 対象外：開発室のゲーム（ロア・海戦・雀華 `card/mahjong/` 本体）（2026-12-10 ユーザー「開発室のゲームは対象外でOK」）。
 
 ## 盤・コース選びの「オプション」タブ（2026-12-11 ユーザー「フリックリンクスではオプションでアイテムの有無やホール数を選べるようにしたりと、マップを選べる3Dおはじき系ゲームで同様の仕様を導入したい」）
 - 開始時の盤選び（共通 `atlas/games/boardpick.js`）の opts に「選択肢の行」（`{ id, name, choices: [{ v, name, d }], val }`、d は選んだものの説明を行の下に）を追加。スイッチ（`{ on }`）と並べて使える。スマホ（幅560px以下・高さ500px以下）は「盤｜オプション」の2タブ、PCは盤の下に並べる。
@@ -1277,5 +1277,5 @@
 - **既存タイトルの移動**は1作ずつ、そのゲームを触っている作業がないときに `node tools/move-game.js <old> <category>/<name>`（`--dry` で下見）。相対パス（中から外・外から中）、リポジトリ基準の書き方（github.io の URL・localhost・md の `old/`）、変わったファイルを読む側の `?v=`、トップの `404.html` の転送表（MOVED）を直し、sw.js があったゲームは旧フォルダに自己解除の sw.js だけを残す（数か月後に消す）。
 - 旧URLは `404.html` が転送する（GitHub Pages はサーバー側の転送がないため。パスの残り・?・# を引き継ぐので、セーブ・部屋・共有リンクはそのまま）。localStorage はオリジン単位なのでセーブは移動で消えない。
 - トップのフォルダを一覧する道具は `fs.readdirSync(ROOT)` ではなく `require('./gamedirs.js')(ROOT)` を使う（カテゴリの中のゲームも「category/name」で出る）。
-- 移動済み：`seabattle` → `deduction/seabattle`（2026-12-11、試験的な1作目）、`hitblow` → `deduction/hitblow`（2026-12-11）、`vanished` → `deduction/vanished`（2026-12-11）、`stormshade` → `deduction/stormshade`（2026-12-11）、`slither` → `puzzle/slither`（2026-12-11）、`hitofude` → `puzzle/hitofude`（2026-12-11）、`nobiru` → `puzzle/nobiru`（2026-12-11）、`hashi` → `puzzle/hashi`（2026-12-11）、`mines` → `puzzle/mines`（2026-12-11）、`quilt` → `puzzle/quilt`（2026-12-11）、`pearl` → `puzzle/pearl`（2026-12-11）、`zeroone` → `puzzle/zeroone`（2026-12-11）、`sumcross` → `puzzle/sumcross`（2026-12-11）、`neonmirror` → `puzzle/neonmirror`（2026-12-11）、`blackhole` → `puzzle/blackhole`（2026-12-11）
+- 移動済み：`seabattle` → `deduction/seabattle`（2026-12-11、試験的な1作目）、`hitblow` → `deduction/hitblow`（2026-12-11）、`vanished` → `deduction/vanished`（2026-12-11）、`stormshade` → `deduction/stormshade`（2026-12-11）、`slither` → `puzzle/slither`（2026-12-11）、`hitofude` → `puzzle/hitofude`（2026-12-11）、`nobiru` → `puzzle/nobiru`（2026-12-11）、`hashi` → `puzzle/hashi`（2026-12-11）、`mines` → `puzzle/mines`（2026-12-11）、`quilt` → `puzzle/quilt`（2026-12-11）、`pearl` → `puzzle/pearl`（2026-12-11）、`zeroone` → `puzzle/zeroone`（2026-12-11）、`sumcross` → `puzzle/sumcross`（2026-12-11）、`neonmirror` → `puzzle/neonmirror`（2026-12-11）、`blackhole` → `puzzle/blackhole`（2026-12-11）、`poker` → `card/poker`（2026-12-11）、`blackjack` → `card/blackjack`（2026-12-11）、`baccarat` → `card/baccarat`（2026-12-11）、`bridge` → `card/bridge`（2026-12-11）、`hearts` → `card/hearts`（2026-12-11）、`guandan` → `card/guandan`（2026-12-11）、`hanafuda` → `card/hanafuda`（2026-12-11）、`liarsdice` → `card/liarsdice`（2026-12-11）、`riichi` → `card/riichi`（2026-12-11）、`gbmj` → `card/gbmj`（2026-12-11）、`mahjong` → `card/mahjong`（2026-12-11）、`lampblack` → `deduction/lampblack`（2026-12-11）、`lampblack-test` → `deduction/lampblack-test`（2026-12-11）
 - まだ動かさない：ローカルに学習データ・計測スクリプトがある AI 系（将棋・リバーシ・チェス・囲碁・五目など。2026-12-11 ユーザー「shogi はローカルフォルダにトレーニングデータが入っている」）。動かすときは Mac 側でデータも移すコマンドを添える。オンライン対戦のある作（firebase-config.js あり）は、id からフォルダを組み立てている箇所（atlas/olboard.js・atlas/online3d.js・shared/atlas-auth-frame.html）を先に直してから。

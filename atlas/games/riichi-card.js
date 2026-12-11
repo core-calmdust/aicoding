@@ -1,6 +1,6 @@
-/* 麻雀（riichi/、2026-11-27）— the Atlas' adapter for the game (card) (ユーザー「タイトル画面ではなく大百科のUIに統合」):
+/* 麻雀（card/riichi/、2026-11-27）— the Atlas' adapter for the game (card) (ユーザー「タイトル画面ではなく大百科のUIに統合」):
    the right column of the board card picks what to play — 段位戦 / フリー対局 / オンライン, 東風戦 / 半荘戦, the CPU's Lv.1–10 —
-   and the big button opens the game page straight onto the table (riichi/?go=…); ルール・レッスン・戦績 open its lists the same way.
+   and the big button opens the game page straight onto the table (card/riichi/?go=…); ルール・レッスン・戦績 open its lists the same way.
    The choice is the game's own (riichi-v1 .set: mode, len, clv), so the card and the game always agree.
    atlas/app.js: bvCard asks AtlasRiichiCard.html(lang) for the column and calls bind() after drawing it. */
 (function () {
@@ -39,7 +39,7 @@
   const tx = (k, l) => (TX[k] && (TX[k][l] || TX[k].en)) || k;
   const LVD = { ja: ['ルールを覚えたての人向け。鳴きもリーチも素直', '役を意識して手を進める', '押し引きを覚えた中級者', '守りも攻めも手ごわい上級者', '牌効率も読みも鋭い最強クラス'],
     en: ['For those who just learned the rules — plain calls and riichi', 'Builds hands with yaku in mind', 'Knows when to push and when to fold', 'Tough in attack and defence', 'Sharp efficiency and reads — the strongest'],
-    // (2026-11-30) the other 12 languages (the game's own words: riichi/i18n/<lang>.js)
+    // (2026-11-30) the other 12 languages (the game's own words: card/riichi/i18n/<lang>.js)
     zh: ['适合刚学会规则的人，鸣牌和立直都很直接', '会考虑役来推进手牌', '懂得进攻与防守取舍的中级者', '攻守都难缠的高手', '牌效与读牌都很犀利的最强等级'],
     'zh-TW': ['適合剛學會規則的人，鳴牌和立直都很直接', '會考慮役來推進手牌', '懂得進攻與防守取捨的中級者', '攻守都難纏的高手', '牌效與讀牌都很犀利的最強等級'],
     ko: ['규칙을 막 익힌 사람용. 울기도 리치도 솔직하다', '역을 의식하며 패를 진행한다', '밀고 당기기를 익힌 중급자', '공격도 수비도 까다로운 상급자', '패 효율도 읽기도 날카로운 최강 클래스'],
@@ -53,14 +53,14 @@
     hi: ['नियम अभी सीखने वालों के लिए — कॉल और रीची सीधे-सादे', 'याकु ध्यान में रखकर हाथ बनाता है', 'जानता है कब आगे बढ़ना है और कब बचाव करना है', 'हमले और बचाव दोनों में कड़ा', 'टाइल दक्षता और पढ़ने में तेज़ — सबसे मज़बूत'],
     ar: ['لمن تعلّم القواعد للتو — نداءات وريتشي بلا مكر', 'يبني يده واضعًا الياكو في حسابه', 'يعرف متى يهاجم ومتى ينسحب', 'عنيد في الهجوم والدفاع', 'كفاءة وقراءة حادّتان — الأقوى'] };
   function save() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../riichi/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
+  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../card/riichi/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
   const lenQ = z => '&len=' + (+z === 2 ? 'south' : 'east');
   /* the adapter (2026-11-28 ユーザー「ゲームカードの作りが他のゲームと全然違う」): the portal draws the card as for every game — 対戦 · レート戦 ·
      レッスン, 相手 (the Lv list with the Atlamo bosses and their rewards), 対局 (東風戦 / 半荘戦), 📖 ルール, the cup for the record —
      and adapter.ext opens the game page there (atlas/app.js: ext / extLabel / rtNow). The table is the portal's showcase only. */
   /* the rules course's list in the 3D view (2026-11-28 ユーザー「ルールコースの一覧メニューは3Dビューで出したい（少し小さくしても良い）」):
      the portal's own list sheet (.lvsheet, as the 相手 list), each step with its point and ✓ once passed (riichi-v1 .lessons);
-     a step opens on the game page (riichi/?go=lesson&id=…). The game's text is ja / en (the game page's languages). */
+     a step opens on the game page (card/riichi/?go=lesson&id=…). The game's text is ja / en (the game page's languages). */
   const RULES = [['r1', '麻雀ってどんなゲーム？', 'What is mahjong?', '4人で点数を取り合うゲーム', 'Four players, one score race'],
     ['r2', '牌の種類', 'The tiles', '萬子・筒子・索子・字牌、各4枚', 'Characters, dots, bamboo, honours — 4 of each'],
     ['r3', 'アガリの形', 'A winning hand', '4つの面子＋1つの雀頭', 'Four sets and a pair'],
@@ -71,14 +71,14 @@
     ['r8', '鳴き（ポン・チー）', 'Calls: pon and chi', '人の捨て牌で面子を作る', 'Make sets from discards'],
     ['r9', '点数と順位', 'Points and places', '親は1.5倍、流局はテンパイ料', 'Dealer ×1.5; tenpai payments at a draw']];
   const RTX = { ja: ['ルールコース', '全9ステップ・実際の卓で遊びながら覚えます', '合格'], en: ['Rules course', '9 steps, learnt by playing at a real table', 'Passed'],
-    // (2026-11-30) the other 12 languages: the steps' titles and points come from mahjong/lesson-l10n/<lang>.js (loaded for the sheet)
+    // (2026-11-30) the other 12 languages: the steps' titles and points come from card/mahjong/lesson-l10n/<lang>.js (loaded for the sheet)
     zh: ['规则课程', '共9步，在真正的牌桌上边玩边学', '合格'], 'zh-TW': ['規則課程', '共9步，在真正的牌桌上邊玩邊學', '合格'], ko: ['룰 코스', '전 9단계, 진짜 탁자에서 치면서 배워요', '합격'],
     es: ['Curso de reglas', '9 pasos, aprendiendo a jugar en una mesa de verdad', 'Aprobado'], fr: ['Cours des règles', '9 étapes, pour apprendre en jouant à une vraie table', 'Réussi'],
     de: ['Regelkurs', '9 Schritte, gelernt beim Spielen an einem echten Tisch', 'Bestanden'], pt: ['Curso de regras', '9 passos, aprendendo a jogar numa mesa de verdade', 'Aprovado'],
     ru: ['Курс правил', '9 шагов: учимся, играя за настоящим столом', 'Пройдено'], tr: ['Kural kursu', '9 adım, gerçek bir masada oynayarak öğren', 'Geçti'],
     ar: ['دورة القواعد', '9 خطوات، تتعلّمها باللعب على طاولة حقيقية', 'ناجح'], hi: ['नियम कोर्स', '9 क़दम, असली मेज़ पर खेलते हुए सीखो', 'पास'], id: ['Kursus aturan', '9 langkah, belajar sambil bermain di meja sungguhan', 'Lulus'] };
-  const L10N = l => !/^(ja|en)$/.test(l) && RTX[l];   // (a language whose lesson texts are in mahjong/lesson-l10n/<l>.js)
-  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/lesson-l10n.js?v=3'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
+  const L10N = l => !/^(ja|en)$/.test(l) && RTX[l];   // (a language whose lesson texts are in card/mahjong/lesson-l10n/<l>.js)
+  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../card/mahjong/lesson-l10n.js?v=3'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
     .then(() => window.MJLessonL10n && MJLessonL10n.need(l));
   function rulesSheet(l) {
     l = l || document.documentElement.lang || 'ja';
@@ -96,11 +96,11 @@
   }
   { const st = document.createElement('style'); st.textContent = '.lvsheet.rcrules .lvs-in{max-width:460px}.lvsheet.rcrules .lvs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.lvsheet.rcrules .lvs-h small{font-size:12px;font-weight:700;color:var(--ink2,#6a7088);flex-basis:100%;order:3}.lvsheet.rcrules .lvs-l button{padding-block:8px}.lvsheet.rcrules .lvs-l button b{font-size:15px}.lvsheet.rcrules .lvs-l small{font-size:12px}'; document.head.appendChild(st); }
   /* the lessons' and the rules course's lists for the Atlas's own list sheet (atlas/app.js lessonSheet: the same as every game's lessons —
-     2026-11-28 ユーザー「レイアウトはレッスンコースと同じように」「レッスンの問題一覧も3Dビューで」): the game's own data (mahjong/lessons.js and
-     what it needs, loaded once), each card a fan of the step's hand drawn with the game's tile faces (mahjong/tiles.js) */
+     2026-11-28 ユーザー「レイアウトはレッスンコースと同じように」「レッスンの問題一覧も3Dビューで」): the game's own data (card/mahjong/lessons.js and
+     what it needs, loaded once), each card a fan of the step's hand drawn with the game's tile faces (card/mahjong/tiles.js) */
   const SRC = ['engine.js?v=3', 'skills.js?v=11', 'game.js?v=19', 'drills.js?v=4', 'lessons.js?v=14'];
   let lsP = null;
-  const lsLoad = () => lsP || (lsP = SRC.reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()));
+  const lsLoad = () => lsP || (lsP = SRC.reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../card/mahjong/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()));
   function fan(ls) {
     const MJ = window.MJ, U = window.MJTiles; if (!MJ || !U) return '';
     const ty = MJ.parse(ls.pos.me).concat(ls.pos.drawn ? MJ.parse(ls.pos.drawn) : []), pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;

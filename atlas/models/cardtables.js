@@ -11,7 +11,7 @@
      baccarat   a rounded table: the PLAYER / BANKER boxes, the curved betting layout, both
                 hands dealt (a natural 9 for the Banker), chips, the shoe
      guandan    (2026-12-07) a deep red table: three pairs on the table, a hand with both jokers, the other seats' backs
-     hanafuda   (2026-12-07) a dark teal table with the game's own card pictures (hanafuda/img/cards)
+     hanafuda   (2026-12-07) a dark teal table with the game's own card pictures (card/hanafuda/img/cards)
      hearts     (2026-12-07) the blue felt, a trick with the queen of spades, your hand, rose backs, taken tricks, a score pad
      bridge     (2026-12-07) a square purple table: the dummy in suit columns, quitted tricks, the 4♠ bid card
    Cards: the same printed faces / back as the Solitaire mat (cream face, red lattice back).
@@ -208,7 +208,7 @@
     return g;
   };
 
-  /* ---------- 花札 (2026-12-07): a dark teal mat with the game's own cards (hanafuda/img/cards — CC BY-SA 4.0, see its LICENSE.md):
+  /* ---------- 花札 (2026-12-07): a dark teal mat with the game's own cards (card/hanafuda/img/cards — CC BY-SA 4.0, see its LICENSE.md):
      eight cards on the field, the black-backed stock, your hand, the other player's backs and a small pile of captures ---------- */
   const HW = .86, HD = 1.42, HH = .05, hfPics = {};
   function hfPic(name) {   // the card's picture, drawn smaller into a canvas (the files are 640 px wide: a fraction of that is plenty on the table)
@@ -216,7 +216,7 @@
     const TT = T(), cv = document.createElement('canvas'); cv.width = SZ(256); cv.height = SZ(424);
     const cx = cv.getContext('2d'); cx.fillStyle = name.startsWith('back') ? '#1d1b1a' : '#efe6d0'; cx.fillRect(0, 0, cv.width, cv.height);
     const t = new TT.CanvasTexture(cv); t.encoding = TT.sRGBEncoding; t.anisotropy = 4;
-    const im = new Image(); im.decoding = 'async'; im.onload = () => { cx.drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; }; im.src = '../hanafuda/img/cards/' + name + '.webp';
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { cx.drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; }; im.src = '../card/hanafuda/img/cards/' + name + '.webp';
     return (hfPics[name] = t);
   }
   function hfCard(g, name, x, y, z, ry = 0) {
