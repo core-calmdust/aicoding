@@ -1,0 +1,172 @@
+/* GHOST TRAIN — the five courses (claude/bitbox-ghost-spec.md §6). Each course is built with the rail builder in
+   physics.js; marks put things along it: 'cp' checkpoint flag, 'goal' the station gate, 'tk' a row of tickets over the
+   rail, 'arc' tickets in an arc over a gap, 'bat' a battery, 'candy'/'apple' bonus sweets, 'warn' a red lamp before a
+   gap (drawn on every gap automatically too), 'boss' where the boss loop starts.
+   Ghost waves: [x, type, y, extra] — x is the world x where the wave starts (spawned as it comes on screen), y in the
+   world (the playfield is 212 tall; courses with two levels are taller and the camera follows the cart).
+   tools/bitbox-ghost-reach.js runs every course: every broken rail must be cleared from cruise speed with no other input
+   and a take-off window of at least 8 frames, on every route. */
+(function (root) {
+'use strict';
+const Ph = root.GhostPhys, Track = Ph.Track;
+
+/* ---------------- 1. MOONLIT MIDWAY ---------------- */
+function c1() {
+  const t = new Track(-240, 150);
+  t.flat(560).mark('tk', { n: 6, sp: 14, h: 20, dx: -200 })
+    .hill(160, 28).flat(64).mark('tk', { n: 4, sp: 14, h: 20, dx: -48 })
+    .dip(176, 34).flat(72)
+    .gap(36).mark('arc', { n: 4, w: 36, h: 34 }).flat(176)
+    .hill(208, 52).mark('bat', { dx: -104, h: 70 }).flat(64)
+    .gap(44).mark('arc', { n: 5, w: 44, h: 40 }).flat(128)
+    .waves(3, 96, 16).flat(80).mark('cp')
+    .ramp(128, -36).flat(96).gap(48, 18).mark('arc', { n: 5, w: 48, h: 36 }).flat(112)
+    .dip(224, 48).mark('candy', { dx: -112, h: 30 }).flat(48).hill(160, 36).flat(64)
+    .gap(44).flat(72).gap(44).mark('tk', { n: 3, sp: 14, h: 22, dx: -40 }).flat(144).mark('bat', { dx: -60, h: 24 })
+    .waves(2, 128, 24).flat(64).mark('cp')
+    .hill(256, 64).flat(48).ramp(112, 28).flat(48)
+    .gap(52, -6).mark('arc', { n: 5, w: 52, h: 42 }).flat(96).dip(160, 30).flat(48)
+    .gap(40).flat(56).gap(40).flat(56).gap(40).mark('apple', { dx: -60, h: 56 }).flat(160)
+    .hill(192, 40).flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [420, 'sheet', 70], [700, 'sheet', 40], [900, 'sheet', 90], [1150, 'pop', 60, { n: 3 }],
+    [1500, 'sheet', 50], [1640, 'sheet', 96], [1900, 'pop', 40, { n: 4 }], [2300, 'sheet', 60], [2420, 'sheet', 30],
+    [2700, 'pop', 70, { n: 4 }], [3000, 'sheet', 40], [3100, 'sheet', 100], [3300, 'imp', 0], [3600, 'pop', 50, { n: 5 }],
+    [3900, 'sheet', 60], [4000, 'sheet', 30], [4300, 'pop', 80, { n: 4 }], [4550, 'sheet', 40], [4700, 'sheet', 90],
+  ];
+  return o;
+}
+
+/* ---------------- 2. HALL OF MIRRORS (two levels) ---------------- */
+function c2() {
+  const t = new Track(-240, 190);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .hill(176, 32).flat(64).gap(40).mark('arc', { n: 4, w: 40, h: 36 }).flat(96)
+    // the first fork: up over the mirrors (tickets, a peekaboo) or down through the hall (safer)
+    .mark('sign').flat(64)
+    .fork(a => a.flat(96).dip(192, 40).flat(64).hill(160, 30).flat(96).flat(64),
+          b => b.ramp(112, -84).flat(64).mark('tk', { n: 6, sp: 14, h: 20, dx: -64 }).gap(40).flat(96).mark('candy', { dx: -48, h: 26 }).flat(64).gap(40).flat(32).ramp(112, 84).flat(112))
+    .flat(64).mark('cp')
+    .waves(2, 112, 22).flat(48).gap(48, 10).mark('arc', { n: 5, w: 48, h: 40 }).flat(96)
+    .ramp(144, -60).flat(48).mark('bat', { dx: -24, h: 26 }).ramp(144, 60).flat(48)
+    .gap(44).flat(64).gap(44).flat(112)
+    .mark('sign').flat(64)
+    .fork(a => a.dip(176, 36).flat(48).gap(40).flat(64).hill(144, 30).flat(48).flat(40),
+          b => b.ramp(96, -96).flat(32).mark('tk', { n: 5, sp: 14, h: 20 }).waves(2, 96, 14).gap(48).mark('apple', { dx: -24, h: 40 }).flat(48).ramp(120, 96).flat(24))
+    .flat(64).mark('cp')
+    .hill(224, 56).flat(64).dip(192, 40).flat(48)
+    .gap(48).flat(48).gap(48, -8).flat(96).mark('bat', { dx: -48, h: 24 })
+    .waves(3, 88, 16).flat(96).gap(52, 8).mark('arc', { n: 5, w: 52, h: 44 }).flat(160)
+    .hill(160, 30).flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [450, 'sheet', 110], [760, 'pop', 100, { n: 4 }], [1000, 'peek', 70], [1160, 'imp', 0, { route: 'down' }], [1300, 'peek', 40],
+    [1700, 'sheet', 100], [1850, 'sheet', 130], [2100, 'imp', 0], [2300, 'peek', 90], [2500, 'pop', 80, { n: 5 }],
+    [2850, 'sheet', 110], [3000, 'imp', 0, { route: 'down' }], [3200, 'peek', 60], [3400, 'peek', 120],
+    [3700, 'pop', 100, { n: 4 }], [3900, 'imp', 0], [4150, 'sheet', 90], [4250, 'peek', 60], [4500, 'sheet', 120],
+  ];
+  o.H = 300;
+  return o;
+}
+
+/* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
+function c3() {
+  const t = new Track(-240, 128);
+  t.flat(520).mark('tk', { n: 6, sp: 14, h: 20, dx: -180 })
+    .dip(192, 36).flat(64).hill(192, 44).flat(48).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(112)
+    .waves(2, 112, 20).flat(64).gap(48, 12).flat(96).mark('bat', { dx: -48, h: 24 })
+    .hill(256, 60).mark('candy', { dx: -128, h: 76 }).flat(64).ramp(128, 24).flat(48).mark('cp')
+    .gap(40).flat(48).gap(40).flat(48).gap(40).mark('tk', { n: 3, sp: 14, h: 24, dx: -24 }).flat(128)
+    .dip(224, 32).flat(64).hill(160, 36).flat(64).gap(52, -4).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
+    .waves(2, 128, 26).flat(128).mark('bat', { dx: -64, h: 24 }).flat(64).mark('cp').flat(96);
+  // the ring: one lap repeated while the RINGMASTER lives (game.js wraps the cart back a lap at a time)
+  t.mark('boss', { lap: 960 });
+  for (let i = 0; i < 6; i++) t.flat(160).hill(160, 30).flat(96).gap(44).flat(128).dip(160, 26).flat(96).gap(40).flat(136);
+  t.flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [450, 'sheet', 60], [700, 'balloon', 0], [900, 'sheet', 40], [1100, 'pop', 70, { n: 4 }], [1350, 'balloon', 0],
+    [1500, 'balloon', 0, { dx: 60 }], [1800, 'sheet', 50], [1900, 'imp', 0], [2200, 'pop', 40, { n: 5 }], [2500, 'balloon', 0],
+    [2700, 'sheet', 90], [2900, 'balloon', 0], [3100, 'pop', 60, { n: 4 }],
+  ];
+  o.boss = 'ring';
+  return o;
+}
+
+/* ---------------- 4. TUNNEL OF TERROR (dark) ---------------- */
+function c4() {
+  const t = new Track(-240, 132);
+  t.flat(560).mark('tk', { n: 6, sp: 14, h: 20, dx: -200 })
+    .dip(160, 30).flat(64).gap(40).mark('arc', { n: 4, w: 40, h: 34 }).flat(128)
+    .hill(176, 36).flat(48).gap(44).flat(112).mark('bat', { dx: -56, h: 24 })
+    .waves(3, 96, 14).flat(64).gap(48, 10).flat(96).mark('cp')
+    .ramp(144, -48).flat(64).gap(44).flat(64).ramp(144, 48).flat(64)
+    .dip(208, 50).mark('candy', { dx: -104, h: 24 }).flat(64).gap(40).flat(48).gap(40).flat(96).mark('bat', { dx: -40, h: 24 })
+    .hill(224, 52).flat(64).gap(52, 4).mark('arc', { n: 5, w: 52, h: 42 }).flat(96).mark('cp')
+    .waves(2, 128, 22).flat(48).gap(44).flat(56).gap(44).flat(56).gap(44).mark('apple', { dx: -70, h: 60 }).flat(112)
+    .dip(176, 36).flat(64).hill(176, 36).flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [420, 'sheet', 60], [640, 'peek', 50], [900, 'pop', 60, { n: 4 }], [1100, 'imp', 0], [1300, 'sheet', 40], [1450, 'peek', 90],
+    [1700, 'balloon', 0], [1950, 'sheet', 60], [2100, 'peek', 40], [2350, 'pop', 80, { n: 5 }], [2600, 'imp', 0],
+    [2800, 'sheet', 50], [2950, 'peek', 100], [3200, 'balloon', 0], [3450, 'pop', 50, { n: 5 }], [3700, 'peek', 70],
+    [3900, 'sheet', 40], [4050, 'imp', 0], [4300, 'sheet', 90],
+  ];
+  o.dark = true;
+  return o;
+}
+
+/* ---------------- 5. HAUNTED MANOR (boss: the MANOR itself) ---------------- */
+function c5() {
+  const t = new Track(-240, 120);
+  t.flat(520).mark('tk', { n: 6, sp: 14, h: 20, dx: -180 })
+    .hill(192, 40).flat(48).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(96).dip(192, 40).flat(48)
+    .gap(48, -8).flat(64).waves(2, 112, 20).flat(64).mark('bat', { dx: -32, h: 24 })
+    .gap(40).flat(48).gap(40).flat(96).mark('cp')
+    .hill(240, 56).flat(48).ramp(128, 30).flat(64).gap(52, -10).mark('arc', { n: 5, w: 52, h: 46 }).flat(96)
+    .dip(208, 44).mark('candy', { dx: -104, h: 24 }).flat(64).gap(44).flat(64).gap(44).flat(96).mark('bat', { dx: -48, h: 24 })
+    .waves(3, 96, 18).flat(128).mark('cp').flat(96);
+  t.mark('boss', { lap: 1024 });
+  for (let i = 0; i < 6; i++) t.flat(192).dip(160, 28).flat(96).gap(44).flat(128).hill(160, 30).flat(64).gap(44).flat(136);
+  t.flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [450, 'sheet', 50], [650, 'peek', 80], [850, 'pop', 60, { n: 5 }], [1100, 'balloon', 0], [1250, 'imp', 0],
+    [1450, 'sheet', 40], [1550, 'sheet', 90], [1800, 'peek', 60], [2050, 'pop', 40, { n: 5 }], [2300, 'balloon', 0],
+    [2500, 'imp', 0], [2700, 'peek', 50], [2850, 'sheet', 100], [3000, 'pop', 70, { n: 4 }],
+  ];
+  o.boss = 'manor';
+  return o;
+}
+
+// resolve the marks into things in the world
+function finish(o, def) {
+  const L = Object.assign(o, def); L.join = Ph.K.JOIN; L.H = L.H || 212;
+  L.items = []; L.cps = []; L.signs = []; L.gaps = [];
+  const top = x => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1) { const y = Ph.yAt(r, x); if (best == null || y < best) best = y; } return best; };
+  const bot = x => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1) { const y = Ph.yAt(r, x); if (best == null || y > best) best = y; } return best; };
+  for (const m of L.marks) {
+    const x0 = m.x + (m.dx || 0);
+    if (m.k === 'tk') for (let i = 0; i < m.n; i++) { const x = x0 + i * m.sp, y = (m.route === 'down' ? bot : top)(x); if (y != null) L.items.push({ k: 'tk', x, y: y - m.h }); }
+    else if (m.k === 'arc') for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = m.x - 4 + f * (m.w + 8), base = (top(m.x - 1) || m.y); L.items.push({ k: 'tk', x, y: base - 12 - Math.sin(Math.PI * f) * m.h }); }
+    else if (m.k === 'bat' || m.k === 'candy' || m.k === 'apple') { const y = top(x0); L.items.push({ k: m.k, x: x0, y: (y != null ? y : m.y) - m.h }); }
+    else if (m.k === 'cp') L.cps.push(m.x);
+    else if (m.k === 'goal') L.goal = m.x;
+    else if (m.k === 'sign') L.signs.push({ x: m.x, y: m.y });
+    else if (m.k === 'gap') L.gaps.push({ x: m.x, w: m.w });
+    else if (m.k === 'boss') { L.bossX = m.x; L.lap = m.lap; }
+  }
+  L.x1 = Math.max(...L.rails.map(r => r.x1));
+  return L;
+}
+const DEFS = [
+  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1' },
+  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2' },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3' },
+  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4' },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5' },
+];
+function build(i) { const d = DEFS[i]; return finish(d.make(), { name: d.name, theme: d.theme, music: d.music, n: i }); }
+root.GhostStages = { DEFS, build, count: DEFS.length };
+})(typeof window !== 'undefined' ? window : globalThis);

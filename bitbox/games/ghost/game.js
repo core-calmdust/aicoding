@@ -1,0 +1,1035 @@
+/* GHOST TRAIN (internal id 'ghost') — a side-scrolling action game for the BITBOX cabinet (YOKO 320×240).
+   claude/bitbox-ghost-spec.md. Lumi rides the runaway ghost train through a closed amusement park at midnight:
+   A jumps the broken rails, B shines the flashlight, ↑↓ aim it (and pick the route at a fork), ←→ brake / speed up.
+   Ghosts caught in the light freeze and are sucked in; the battery runs down and the beam shrinks with it.
+   Game state S is plain JSON (seeded RNG in S.seed), so a game can be saved and resumed exactly. */
+(function () {
+'use strict';
+const { D, IN, rng } = BB;
+const Ph = window.GhostPhys, ST = window.GhostStages;
+BB.defSprites(window.GhostSprites);
+const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
+const PAL = BB.PAL;
+const AIM = { u: -0.72, n: -0.2, d: 0.32 };
+// ghosts: capture frames, points, hit radius
+const GH = {
+  sheet: { cap: 14, pts: 200, r: 7, spr: 'sheet' },
+  pop: { cap: 6, pts: 100, r: 4, spr: 'pop' },
+  imp: { cap: 20, pts: 300, r: 6, spr: 'imp' },
+  peek: { cap: 12, pts: 500, r: 7, spr: 'peek' },
+  bal: { cap: 10, pts: 300, r: 6, spr: 'bal' },
+  orb: { cap: 4, pts: 50, r: 4 },
+};
+const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
+const RECKEY = 'ghost';
+const OPENING = [
+  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND.', 'THE PARK CLOSED MANY YEARS AGO,', 'AND NO LIGHT HAS SHONE SINCE...'] },
+  { sc: 'train', l: ['BUT TONIGHT THE OLD GHOST TRAIN', 'RATTLED AWAKE ALL BY ITSELF -', 'AND THE GHOSTS GOT OUT!'] },
+  { sc: 'lumi', l: ['LUMI GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
+];
+const ENDING = [
+  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
+  { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
+];
+const INTRO_Q = ['ALL ABOARD! CATCH THEM ALL!', 'NOTHING IS WHAT IT SEEMS...', 'THE SHOW MUST GO ON!', 'KEEP THE LIGHT ON!', 'THE MANOR IS AWAKE!'];
+
+/* ================= backgrounds ================= */
+function fill(g, c) { g.fillStyle = PAL[c] || c; }
+function R(g, x, y, w, h, c) { fill(g, c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function disc(g, x, y, r, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
+function line(g, x0, y0, x1, y1, c, w) { fill(g, c); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w); } }
+function dither(g, x, y, w, h, c, ph) { fill(g, c); for (let yy = 0; yy < h; yy++) for (let xx = ((yy + (ph || 0)) & 1); xx < w; xx += 2) g.fillRect(x + xx, y + yy, 1, 1); }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
+// a seeded hash for baked detail
+const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function skyBands(g, h, cols) {
+  const n = cols.length, bh = h / n;
+  for (let i = 0; i < n; i++) { R(g, 0, Math.floor(i * bh), 320, Math.ceil(bh) + 1, cols[i]); if (i + 1 < n) dither(g, 0, Math.floor((i + 1) * bh) - 3, 320, 3, cols[i + 1], i); }
+}
+function stars(g, h, n, seed) { for (let i = 0; i < n; i++) { const x = Math.floor(hsh(i, seed) * 320), y = Math.floor(hsh(seed, i) * h); g.fillStyle = PAL[i % 5 ? '3' : i % 2 ? '5' : '6']; g.fillRect(x, y, 1, 1); } }
+// a moon with a soft halo of dither rings
+function moon(g, x, y, r) {
+  for (let k = 3; k >= 1; k--) { fill(g, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -r - k * 5; dy <= r + k * 5; dy++) for (let dx = -r - k * 5; dx <= r + k * 5; dx++) { const d = Math.hypot(dx, dy); if (d < r + k * 5 && d >= r + (k - 1) * 5 && ((dx + dy) & 1) === 0) g.fillRect(x + dx, y + dy, 1, 1); } }
+  disc(g, x, y, r, 'E'); disc(g, x - 1, y - 1, r - 1, 'D');
+  for (const [cx, cy, cr] of [[-5, -4, 4], [5, 3, 3], [2, -7, 2], [-4, 6, 2]]) { disc(g, x + cx, y + cy, cr, 'E'); }
+}
+const THEMES = {
+  midway: { sky: ['0', '1', 'I', 'H'], ground: ['k', 'j'], post: ['2', '3'], rail: ['8', '7', '9'], tie: 'e', far: '2', mid: '1' },
+  mirror: { sky: ['0', '1', '2', 'H'], ground: ['3', '2'], post: ['4', '5'], rail: ['8', '7', '9'], tie: 'u', far: 'H', mid: '1' },
+  circus: { sky: ['r', 'q', 'r', 'f'], ground: ['f', 'e'], post: ['e', 'd'], rail: ['m', 'l', 'n'], tie: 'f', far: 'r', mid: 'f' },
+  tunnel: { sky: ['0', '0', '1', '1'], ground: ['1', '0'], post: ['1', '2'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: '0' },
+  manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
+};
+// baked layers: sky (fixed), and three parallax strips 640 wide that repeat
+function bakeTheme(th) {
+  const T = THEMES[th], o = {};
+  const [sky, sg] = canvas(320, 240); o.sky = sky;
+  skyBands(sg, 240, T.sky);
+  if (th === 'midway') { stars(sg, 150, 90, 3); moon(sg, 258, 46, 15); }
+  if (th === 'manor') { stars(sg, 120, 40, 9); moon(sg, 64, 40, 12); for (let i = 0; i < 5; i++) { const y = 26 + i * 17, x = (i * 97 + 20) % 320, w = 50 + (i * 23) % 40; for (let k = 0; k < 5; k++) disc(sg, x + k * w / 5, y + (k % 2), 5 + (k % 3) * 2, '1'); R(sg, x - 4, y + 3, w + 4, 5, '1'); dither(sg, x - 4, y + 8, w + 8, 2, '1', 1); } }
+  if (th === 'mirror') { // a hall: panelled wall, arches
+    for (let x = 0; x < 320; x += 40) { R(sg, x, 0, 2, 240, '1'); R(sg, x + 2, 0, 1, 240, '3'); }
+    for (let i = 0; i < 8; i++) { const x = i * 40 + 20; for (let a = 0; a < 20; a++) { const yy = 30 - Math.round(Math.sin(a / 19 * Math.PI) * 10); R(sg, x - 19 + a * 2, yy, 2, 2, '3'); } }
+  }
+  if (th === 'circus') { // the tent seen from inside: stripes running up to the king pole
+    for (let i = -10; i < 22; i++) { const c = i & 1 ? 'r' : 'q'; fill(sg, c); for (let y = 0; y < 240; y++) { const k = y / 240, x0 = 160 + (i * 32 - 160) * (0.25 + k * 1.2), x1 = 160 + ((i + 1) * 32 - 160) * (0.25 + k * 1.2); sg.fillRect(Math.round(x0), y, Math.ceil(x1 - x0), 1); } }
+    dither(sg, 0, 0, 320, 240, '1', 0); R(sg, 156, 0, 8, 240, 'e'); R(sg, 157, 0, 2, 240, 'd');
+    for (let i = 0; i < 30; i++) { const x = (i * 53) % 320, y = 10 + (i * 37) % 60; R(sg, x, y, 1, 1, i % 3 ? 'm' : 'l'); }
+  }
+  if (th === 'tunnel') { for (let y = 0; y < 240; y += 8) for (let x = ((y / 8) & 1) * 8; x < 320; x += 16) { R(sg, x, y, 15, 7, '1'); R(sg, x, y, 15, 1, '2'); } }
+  // far strip
+  const [far, fg] = canvas(640, 240); o.far = far;
+  const [mid, mg] = canvas(640, 240); o.mid = mid;
+  if (th === 'midway') {
+    // a big coaster lattice far away
+    for (let x = 0; x < 640; x++) { const y = 140 - Math.round(Math.sin(x / 640 * Math.PI * 4) * 22 + Math.sin(x / 640 * Math.PI * 2) * 14); R(fg, x, y, 1, 2, '2'); if (x % 12 === 0) { R(fg, x, y, 1, 240 - y, '2'); line(fg, x, y + 6, x + 12, 240, '2'); } }
+    // tents
+    // tents: a striped cone roof with a pennant, striped walls, a warm glow in the doorway
+    const tent = (g, x, w, a, b) => {
+      const top = 112, eave = 146;
+      for (let y = top; y < eave; y++) { const k = (y - top) / (eave - top), ww = Math.round(w * k); for (let s = -ww; s < ww; s++) { const band = Math.floor((s / Math.max(1, ww) + 1) * 4); R(g, x + s, y, 1, 1, band & 1 ? a : b); } }
+      for (let i = -w; i < w; i += 8) { R(g, x + i, eave, 8, 3, (i / 8 & 1) ? a : b); disc(g, x + i + 4, eave + 3, 3, (i / 8 & 1) ? a : b); }
+      for (let i = -w + 2; i < w - 2; i += 6) R(g, x + i, eave + 4, 6, 240 - eave, (i / 6 & 1) ? '1' : 'H');
+      R(g, x - 9, eave + 30, 18, 240, '0'); R(g, x - 7, eave + 32, 14, 240, 'f'); dither(g, x - 7, eave + 32, 14, 12, 'e', 0); R(g, x - 4, eave + 40, 8, 240, 'e'); dither(g, x - 4, eave + 52, 8, 40, 'n', 1);
+      R(g, x, top - 12, 1, 12, '8'); R(g, x + 1, top - 12, 6, 2, 'p'); R(g, x + 1, top - 10, 4, 2, 'p');
+    };
+    tent(mg, 90, 46, 'r', 'H'); tent(mg, 300, 34, 'v', 'H'); tent(mg, 500, 56, 'r', '1');
+    // booths with a scalloped awning and a lit counter
+    const booth = (g, x) => {
+      R(g, x, 166, 56, 74, '1'); R(g, x + 4, 176, 48, 16, 'n'); R(g, x + 4, 176, 48, 2, 'm');
+      for (let i = 0; i < 6; i++) { R(g, x + 6 + i * 8, 182, 4, 10, 'pxCwlh'[i]); R(g, x + 6 + i * 8, 180, 4, 2, '7'); }
+      R(g, x + 2, 192, 52, 3, 'e');
+      for (let i = 0; i < 7; i++) { R(g, x + i * 8, 158, 8, 8, i & 1 ? 'q' : 'D'); disc(g, x + i * 8 + 4, 166, 4, i & 1 ? 'q' : 'D'); }
+      R(g, x - 2, 156, 60, 2, '1');
+    };
+    booth(mg, 170); booth(mg, 380); booth(mg, 580);
+    // lamp posts
+    for (let x = 0; x < 640; x += 160) { R(mg, x + 140, 120, 2, 120, '1'); disc(mg, x + 141, 118, 3, 'm'); disc(mg, x + 141, 118, 1, 'l'); }
+  } else if (th === 'mirror') {
+    // mirror panes on the wall: silver frames, glass with a slanted shine
+    for (let x = 0; x < 640; x += 80) {
+      R(fg, x + 12, 50, 56, 120, '1'); R(fg, x + 14, 52, 52, 116, '8'); R(fg, x + 16, 54, 48, 112, '4'); R(fg, x + 16, 54, 48, 112, '3');
+      for (let k = 0; k < 4; k++) line(fg, x + 20 + k * 3, 160, x + 58 + k * 3, 60, k < 2 ? '4' : '5');
+      R(fg, x + 12, 46, 56, 4, 'm'); R(fg, x + 36, 40, 8, 6, 'm');
+    }
+    for (let x = 0; x < 640; x += 128) { line(mg, x + 64, 0, x + 64, 24, '8'); for (let i = -2; i <= 2; i++) { R(mg, x + 60 + i * 8, 24, 2, 6, '8'); disc(mg, x + 61 + i * 8, 32, 2, 'l'); } R(mg, x + 44, 24, 42, 2, 'm'); }
+  } else if (th === 'circus') {
+    // the stands: rows of seats with a crowd of glowing eyes (ghost audience)
+    for (let x = 0; x < 640; x++) { const y = 150 + Math.round(Math.sin(x / 640 * Math.PI * 2) * 4); R(fg, x, y, 1, 240 - y, 'f'); }
+    for (let r = 0; r < 5; r++) for (let x = (r & 1) * 6; x < 640; x += 12) { const y = 160 + r * 10; R(fg, x, y, 10, 3, 'e'); if (hsh(x, r) < 0.45) { R(fg, x + 2, y - 6, 7, 6, '1'); R(fg, x + 3, y - 4, 1, 1, '7'); R(fg, x + 6, y - 4, 1, 1, '7'); } }
+    // trapeze poles and ropes
+    for (let x = 80; x < 640; x += 320) { R(mg, x, 40, 3, 200, 'D'); R(mg, x + 3, 40, 1, 200, 'E'); line(mg, x, 40, x + 60, 100, 'E'); line(mg, x + 3, 40, x + 63, 100, 'E'); R(mg, x + 55, 100, 14, 2, 'm'); }
+  } else if (th === 'tunnel') {
+    for (let x = 0; x < 640; x += 64) { for (let y = 0; y < 240; y++) R(fg, x + Math.round(Math.sin(y / 40) * 3), y, 6, 1, '1'); R(fg, x + 2, 0, 2, 240, '2'); }
+    for (let x = 20; x < 640; x += 150) { disc(mg, x, 90, 9, '1'); disc(mg, x - 3, 88, 2, '2'); disc(mg, x + 3, 88, 2, '2'); R(mg, x - 3, 94, 6, 1, '2'); }
+  } else if (th === 'manor') {
+    // the hill with the manor far off, dead trees and graves
+    for (let x = 0; x < 640; x++) { const y = 150 - Math.round(Math.sin(x / 640 * Math.PI * 2) * 18 + Math.sin(x / 101) * 4); R(fg, x, y, 1, 240 - y, '1'); }
+    R(fg, 300, 90, 60, 50, '1'); R(fg, 296, 80, 68, 10, '1'); R(fg, 320, 60, 20, 22, '1'); for (let i = 0; i < 4; i++) R(fg, 306 + i * 14, 100, 4, 6, i === 2 ? 'm' : 'I');
+    const tree = (g, x, h) => { R(g, x, 240 - h, 3, h, '0'); line(g, x + 1, 240 - h + 10, x - 12, 240 - h - 6, '0', 2); line(g, x + 1, 240 - h + 20, x + 14, 240 - h + 2, '0', 2); line(g, x - 8, 240 - h, x - 14, 240 - h - 4, '0'); };
+    for (let x = 40; x < 640; x += 190) tree(mg, x, 90 + (x % 3) * 10);
+    for (let x = 100; x < 640; x += 70) { R(mg, x, 210, 10, 30, '2'); R(mg, x + 1, 206, 8, 4, '2'); R(mg, x + 4, 214, 2, 6, '1'); R(mg, x + 2, 216, 6, 2, '1'); }
+  }
+  return o;
+}
+
+/* ================= the game ================= */
+const G = {
+  id: 'ghost', name: 'GHOST TRAIN', screen: 'yoko', w: SW, h: SH, color: '#7ee8ff',
+  music: window.GhostMusic,
+  padLabels: { a: 'jump', b: 'gLight' },
+  get cab() { return window.GHOST_CAB || null; },   // cab/cabinet.js loads after this file
+  i18n: {
+    ja: { gLight: 'ライト', gAim: 'ライトの向き・分岐', gSpeed: 'ブレーキ・加速' },
+    en: { gLight: 'Light', gAim: 'Aim the light · pick the route', gSpeed: 'Brake · speed up' },
+    zh: { gLight: '手电筒', gAim: '手电筒方向・选择路线', gSpeed: '刹车・加速' },
+    'zh-TW': { gLight: '手電筒', gAim: '手電筒方向・選擇路線', gSpeed: '剎車・加速' },
+    ko: { gLight: '손전등', gAim: '손전등 방향 · 갈림길 선택', gSpeed: '브레이크 · 가속' },
+    es: { gLight: 'Linterna', gAim: 'Apuntar la luz · elegir ruta', gSpeed: 'Frenar · acelerar' },
+    fr: { gLight: 'Lampe', gAim: 'Viser la lampe · choisir la voie', gSpeed: 'Freiner · accélérer' },
+    pt: { gLight: 'Lanterna', gAim: 'Mirar a luz · escolher a rota', gSpeed: 'Frear · acelerar' },
+    de: { gLight: 'Lampe', gAim: 'Lampe richten · Weg wählen', gSpeed: 'Bremsen · beschleunigen' },
+    ru: { gLight: 'Фонарик', gAim: 'Направить свет · выбрать путь', gSpeed: 'Тормоз · ускорение' },
+    tr: { gLight: 'Fener', gAim: 'Feneri çevir · yolu seç', gSpeed: 'Fren · hızlan' },
+    id: { gLight: 'Senter', gAim: 'Arahkan senter · pilih jalur', gSpeed: 'Rem · percepat' },
+    hi: { gLight: 'टॉर्च', gAim: 'टॉर्च की दिशा · रास्ता चुनें', gSpeed: 'ब्रेक · तेज़' },
+    ar: { gLight: 'مصباح', gAim: 'توجيه الضوء · اختيار المسار', gSpeed: 'فرملة · تسريع' },
+  },
+  howKeys(touch) {
+    return touch ? [['✚ ← →', 'gSpeed'], ['✚ ↑ ↓', 'gAim'], ['A', 'jump'], ['B', 'gLight']]
+      : [['← → / A D', 'gSpeed'], ['↑ ↓ / W S', 'gAim'], ['Z / Space', 'jump'], ['X / Shift', 'gLight'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+  },
+  S: null, L: null, bgs: {},
+  boot() { this.S = this.attractState(); },
+  attractState() { return { mode: 'title', t: 0 }; },
+  bg(th) { return this.bgs[th] || (this.bgs[th] = bakeTheme(th)); },
+  boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
+  scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'LMI', s: 50000 }, { n: 'BOO', s: 40000 }, { n: 'GHO', s: 30000 }, { n: 'STT', s: 25000 }, { n: 'POP', s: 20000 }, { n: 'IMP', s: 15000 }, { n: 'PEK', s: 10000 }, { n: 'BAL', s: 8000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 3000 }]; },
+  hi(gm) { return this.scores(gm)[0].s; },
+  contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
+  selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  newGame(gm) {
+    gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
+    const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 };
+    Chip.stop(); Chip.play('story');
+    if (this.onStart) this.onStart();
+  },
+  // per-mode and per-round tuning
+  easy() { return this.S.gm === 'easy'; },
+  spd() { return this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2); },
+  capMul() { return this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.15; },
+  drain() { return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1); },
+  loadStage(fresh) {
+    const S = this.S;
+    this.L = ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; }
+    this.spawnAt(S.cp);
+    S.mode = 'intro'; S.t = 0; S.stageF = S.frame;
+    Chip.stop(); Chip.play('start');
+  },
+  // put the cart at x (the start or a checkpoint) with a clean screen
+  spawnAt(x) {
+    const S = this.S, L = this.L;
+    S.C = Ph.newCart(L, x); S.C.inv = 90;
+    S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
+    S.gh = []; S.fx = []; S.pops = []; S.shots = [];
+    S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++;
+    S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
+    if (S.boss && !S.boss.dead) this.bossReset();
+  },
+  addScore(n, x, y, c) {
+    const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
+    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+  },
+  resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+
+  /* ================= step ================= */
+  step() {
+    const S = this.S; S.t++;
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.stepAttract();
+    if (S.mode === 'entry') return this.stepEntry();
+    if (S.mode === 'select') return this.stepSelect();
+    if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'opening' || S.mode === 'ending') return this.stepStory();
+    if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
+    S.frame++;
+    this.stepFx();
+    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130) { S.mode = 'play'; S.t = 0; Chip.play(ST.DEFS[S.stage].music); } return; }
+    if (S.mode === 'dying') return this.stepDying();
+    if (S.mode === 'clear') return this.stepClear();
+    this.stepPlay();
+  },
+  stepPlay() {
+    const S = this.S, L = this.L, C = S.C;
+    const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
+    const ev = Ph.step(C, inp, L);
+    for (const e of ev) {
+      if (e === 'jump') { Chip.sfx('jump'); this.sparks(C.x - 10, C.y, 4, '8'); }
+      else if (e === 'land') { Chip.sfx('land'); this.sparks(C.x - 6, C.y, 5, 'm'); S.shake = Math.max(S.shake || 0, 2); }
+      else if (e === 'fork') Chip.sfx('fork');
+      else if (e === 'clack' && C.vx > 0.9) Chip.sfx(S.frame & 32 ? 'clack' : 'clack2');
+    }
+    if (C.inv > 0) C.inv--;
+    // the light
+    const want = IN.h('u') ? AIM.u : IN.h('d') ? AIM.d : AIM.n;
+    S.aim += Math.max(-0.12, Math.min(0.12, want - S.aim));
+    const on = IN.h('b') && S.bat > 0;
+    if (IN.p('b')) { if (S.bat > 0) Chip.sfx('click'); else Chip.sfx('dud'); S.chain = 0; }
+    if (on && !S.lit) S.chain = 0;
+    S.lit = on ? 1 : 0;
+    if (on) { S.bat = Math.max(0, S.bat - this.drain()); S.litT++; if (S.bat === 0) Chip.sfx('dud'); if (S.litT % 20 === 0) Chip.sfx('hum'); }
+    else { S.litT = 0; if (S.bat < 25) S.bat = Math.min(25, S.bat + 0.05); }
+    if (S.bat < 20 && on && S.frame % 40 === 0) Chip.sfx('low');
+    // checkpoints
+    while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 40, t: 60, n: 'CHECK!', c: 'C' }); }
+    // items
+    L.items.forEach((it, i) => {
+      if (S.got[i]) return;
+      if (Math.abs(it.x - C.x) < 14 && it.y > C.y - 34 && it.y < C.y + 4) {
+        S.got[i] = 1;
+        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.addScore(10); this.sparks(it.x, it.y, 3, 's'); }
+        else if (it.k === 'bat') { S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
+        else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 10, 'm'); Chip.sfx('item'); this.sparks(it.x, it.y, 10, 'm'); }
+      }
+    });
+    if (S.tchainT > 0) S.tchainT--;
+    // ghost waves
+    while (S.wi < L.waves.length && L.waves[S.wi][0] < S.cam.x + 340) { this.spawnWave(L.waves[S.wi]); S.wi++; }
+    if (S.gm === 'arcade' && !S.boss && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
+    // the boss
+    if (L.boss && !S.boss && C.x >= L.bossX) this.bossStart();
+    if (S.boss) this.stepBoss();
+    this.stepGhosts(on);
+    this.stepShots(on);
+    this.stepCam();
+    // fell off
+    if (C.y > L.H + 24) return this.die('fall');
+    // the goal
+    if (L.goal && C.x >= L.goal && (!S.boss || S.boss.dead)) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); }
+  },
+  stepCam() {
+    const S = this.S, L = this.L, C = S.C;
+    const tx = C.x - CARTX + (C.vx - 1.6) * 18;
+    S.cam.x += (tx - S.cam.x) * 0.12;
+    const ty = Math.max(0, Math.min(L.H - PH, C.y - 132));
+    S.cam.y += (ty - S.cam.y) * 0.08;
+    if (S.boss && S.boss.lap && !S.boss.dead && C.x > L.bossX + 3 * L.lap) this.shiftWorld(-2 * L.lap);
+  },
+  // the boss loop: the course repeats lap after lap, so everything slides back two laps at once
+  shiftWorld(dx) {
+    const S = this.S; S.C.x += dx; S.cam.x += dx;
+    for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) o.x += dx;
+    if (S.boss && S.boss.wx != null) S.boss.wx += dx;
+  },
+  spawnWave(w) {
+    const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y;
+    const ex = S.cam.x + 336;
+    if (k === 'sheet') S.gh.push({ k, x: ex, y: y + (L.H > PH ? 0 : 0), by: y, t: 0, cap: 0, ph: rng(S) * 6, sp });
+    else if (k === 'pop') { const n = (o && o.n) || 4; S.pack = (S.pack || 0) + 1; for (let i = 0; i < n; i++) S.gh.push({ k, x: ex + i * 16, y, by: y, t: -i * 8, cap: 0, i, pack: S.pack, n, sp }); }
+    else if (k === 'peek') S.gh.push({ k, x: ex, y, t: 0, cap: 0, sp });
+    else if (k === 'bal') { }
+    else if (k === 'balloon') { const sx = 210 + ((o && o.dx) || 0); S.gh.push({ k: 'bal', x: S.cam.x + sx, sx, y: cy - 30, t: 0, cap: 0, st: 'down', sp }); }
+    else if (k === 'imp') {
+      const ix = x + 40, pick = (o && o.route === 'down') ? (a, b) => b > a : (a, b) => b < a;
+      let ry = null; for (const r of L.rails) if (ix >= r.x0 && ix < r.x1) { const yy = Ph.yAt(r, ix); if (ry == null || pick(ry, yy)) ry = yy; }
+      if (ry == null) return;
+      S.gh.push({ k, x: ix, y: ry, t: 0, cap: 0, st: 'sit', vy: 0, sp });
+    }
+  },
+  // the cart's box and the lamp
+  cartBox() { const C = this.S.C; return { x0: C.x - 14, x1: C.x + 16, y0: C.y - 26, y1: C.y - 2 }; },
+  lamp() { const S = this.S, C = S.C, a = S.aim; return { x: C.x + 3 + Math.cos(a) * 10, y: C.y - 18 + Math.sin(a) * 10, a }; },
+  beamLen() { return 40 + this.S.bat * 0.9; },
+  beamHalf() { return (10 + this.S.bat * 0.08) * Math.PI / 180; },
+  inBeam(x, y, r) {
+    const S = this.S; if (!S.lit) return false;
+    const o = this.lamp(), dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
+    if (d > this.beamLen() + r) return false;
+    if (d < r + 2) return true;
+    let da = Math.atan2(dy, dx) - o.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    return Math.abs(da) <= this.beamHalf() + Math.asin(Math.min(1, r / d));
+  },
+  hitsCart(x, y, r) { const b = this.cartBox(); return x + r > b.x0 && x - r < b.x1 && y + r > b.y0 && y - r < b.y1; },
+  stepGhosts(on) {
+    const S = this.S, C = S.C, L = this.L, cm = this.capMul();
+    for (const g of S.gh) {
+      g.t++;
+      const D0 = GH[g.k];
+      if (g.st === 'caught') { const o = this.lamp(); g.x += (o.x - g.x) * 0.25; g.y += (o.y - g.y) * 0.25; g.ct++; if (g.ct > 14) g.gone = 1; continue; }
+      const gy = g.k === 'imp' ? g.y - 6 : g.y, lit = on && this.inBeam(g.x, gy, D0.r);
+      g.lit = lit;
+      if (lit) {
+        g.cap += 1; if (g.cap === 1) Chip.sfx('freeze');
+        if (g.cap >= D0.cap * cm) { this.catchGhost(g); continue; }
+        if (g.k === 'imp' && g.st === 'hop') { g.vy += 0.3; g.y += g.vy; this.impLand(g); }
+        if (g.k === 'bal' && g.st === 'down') g.st = 'float';
+        continue;   // frozen in the light
+      }
+      g.cap = Math.max(0, g.cap - 0.5);
+      if (g.t < 0) continue;
+      const sp = g.sp;
+      if (g.k === 'sheet') {
+        g.x -= 0.45 * sp; g.by += Math.sign(C.y - 20 - g.by) * 0.12 * sp * (g.x > C.x ? 1 : 0);
+        g.y = g.by + Math.sin(g.t / 18 + g.ph) * 9;
+      } else if (g.k === 'pop') {
+        g.x -= 0.9 * sp; g.y = g.by + Math.sin((g.t) / 13) * 18;
+      } else if (g.k === 'peek') {
+        const dx = C.x + 4 - g.x, dy = C.y - 18 - g.y, d = Math.hypot(dx, dy) || 1;
+        if (g.x > C.x - 10) { g.x += dx / d * 0.55 * sp - 0.1; g.y += dy / d * 0.55 * sp; } else g.x -= 0.4;
+      } else if (g.k === 'bal') {
+        if (g.st === 'down') { g.x = S.cam.x + g.sx; g.y += 1.1 * sp; const rb = Ph.railBelow(L, g.x, g.y); const floor = rb ? rb.y - 26 : S.cam.y + 150; if (g.y >= floor) { g.st = 'float'; g.by = g.y; } }
+        else { g.x -= 0.35 * sp; g.y = g.by + Math.sin(g.t / 22) * 5; }
+      } else if (g.k === 'imp') {
+        if (g.st === 'sit') { if (g.x - C.x < 150) { g.st = 'hop'; g.vy = -2.6; Chip.sfx('boing'); } }
+        else { g.x -= 0.7 * sp; g.vy += 0.18; g.y += g.vy; this.impLand(g); }
+      }
+      if (!C.inv && S.mode === 'play' && this.hitsCart(g.x, g.k === 'imp' ? g.y - 6 : g.y, D0.r - 1)) { this.die('ghost'); return; }
+    }
+    S.gh = S.gh.filter(g => !g.gone && g.x > S.cam.x - 60 && g.y < S.cam.y + PH + 120);
+  },
+  impLand(g) {
+    if (g.vy < 0) return;
+    const rb = Ph.railBelow(this.L, g.x, g.y - 6);
+    if (rb && g.y >= rb.y) { g.y = rb.y; g.vy = -2.4 - (g.t % 3) * 0.3; if (g.x - this.S.cam.x < 330) Chip.sfx('boing'); }
+    if (!rb && g.y > this.S.cam.y + PH + 40) g.gone = 1;
+  },
+  catchGhost(g) {
+    const S = this.S, D0 = GH[g.k];
+    g.st = 'caught'; g.ct = 0;
+    const mult = Math.min(16, 1 << S.chain); S.chain++;
+    const pts = D0.pts * mult; this.addScore(pts, g.x, g.y - 12, mult >= 4 ? 'm' : '7');
+    S.pops.push({ x: g.x, y: g.y - 22, t: 40, n: 'GOTCHA!', c: 'x' });
+    S.bat = Math.min(100, S.bat + 4); S.caught++;
+    Chip.sfx('catch' + Math.min(4, S.chain - 1));
+    this.sparks(g.x, g.y, 10, 'l');
+    if (g.k === 'pop') { const left = S.gh.filter(o => o.pack === g.pack && o.k === 'pop' && o !== g && o.st !== 'caught').length; S.packCaught = S.packCaught || {}; S.packCaught[g.pack] = (S.packCaught[g.pack] || 0) + 1; if (S.packCaught[g.pack] === g.n) { this.addScore(1000, g.x, g.y - 34, 'm'); S.pops.push({ x: g.x, y: g.y - 44, t: 70, n: 'ALL CAUGHT!', c: 'm' }); Chip.sfx('item'); } }
+  },
+  // boss shots: juggling balls, ectoplasm orbs. Lit shots fizzle.
+  stepShots(on) {
+    const S = this.S;
+    for (const b of S.shots) {
+      b.t++;
+      if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
+      if (on && this.inBeam(b.x, b.y, 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= 4) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
+      b.x += b.vx; b.y += b.vy; b.vy += b.g || 0;
+      if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 3)) { this.die('ghost'); return; }
+      if (b.y > S.cam.y + PH + 30 || b.x < S.cam.x - 30 || b.x > S.cam.x + 360) b.gone = 1;
+    }
+    S.shots = S.shots.filter(b => !b.gone);
+  },
+
+  /* ---------------- bosses ---------------- */
+  bossStart() {
+    const S = this.S, L = this.L;
+    S.boss = L.boss === 'ring'
+      ? { k: 'ring', st: 'enter', t: 0, hp: 100, max: 100, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
+      : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
+    Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
+    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'THE RINGMASTER!' : 'THE MANOR AWAKES!', c: 'p' });
+  },
+  bossReset() {
+    const B = this.S.boss;
+    if (B.k === 'ring') { B.st = 'enter'; B.t = 0; B.sx = 360; }
+    else if (B.st === 'chase') { B.t = 0; B.wx = this.S.cam.x - 180; }
+    else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; }
+    B.waitLap = true;
+  },
+  stepBoss() {
+    const S = this.S, B = S.boss, C = S.C, L = this.L;
+    if (B.waitLap) { if (C.x < L.bossX) return; B.waitLap = false; Chip.play('boss'); }
+    B.t++; if (B.hit > 0) B.hit--;
+    if (!B.dead && S.frame % 360 === 200 && S.bat < 70) { S.shots.push({ k: 'cell', sx: 230 + rng(S) * 60, x: 0, y: S.cam.y - 10, vx: 0, vy: 0.8, g: 0, t: 0 }); }
+    if (B.dead) { B.t2 = (B.t2 || 0) + 1; return; }
+    if (B.k === 'ring') return this.stepRing(B);
+    return this.stepManor(B);
+  },
+  stepRing(B) {
+    const S = this.S, C = S.C;
+    // he floats in the upper right, keeping pace with the cart
+    const csy = S.C.y - S.cam.y, open = B.st === 'open', tx = open ? 178 : 204, ty = Math.max(-6, csy - (open ? 86 : 108)) + Math.sin(B.t / 40) * (open ? 3 : 8);
+    if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'closed'; B.t = 0; } return; }
+    B.sx += (tx + Math.sin(B.t / 70) * (open ? 6 : 24) - B.sx) * 0.06; B.sy += (ty - B.sy) * 0.08;
+    const fast = B.hp < 50;
+    const wx = S.cam.x + B.sx, wy = S.cam.y + B.sy;
+    if (B.st === 'closed') {
+      // tricks: juggling balls lobbed at the cart, or a cape full of popcorn
+      if (B.t === 40 || B.t === (fast ? 80 : 999)) {
+        for (let i = 0; i < 3; i++) { const tt = 48 + i * 6, dx = (C.x + C.vx * tt + 10) - (wx - 12), dy = (C.y - 16) - (wy + 22); S.shots.push({ k: 'ball', x: wx - 12, y: wy + 22, vx: dx / tt + C.vx * 0 , vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 14, c: 'pmx'[i] }); }
+        Chip.sfx('toss');
+      }
+      if (B.t === 120 && (B.cyc % 2 === 1 || fast)) { S.pack = (S.pack || 0) + 1; for (let i = 0; i < 4; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n: 4, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
+      if (B.t > (fast ? 150 : 190)) { B.st = 'open'; B.t = 0; Chip.sfx('hat'); }
+    } else if (B.st === 'open') {
+      // hat raised: his face is the weak point
+      if (this.inBeam(wx, wy + 18, 12)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(wx + (rng(S) * 20 - 10), wy + 18, 2, 'l'); }
+      if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
+      if (B.t > 110) { B.st = 'closed'; B.t = 0; B.cyc++; }
+    }
+  },
+  stepManor(B) {
+    const S = this.S, C = S.C, my = C.y - S.cam.y - 92;
+    B.my = B.my == null ? my : B.my + (my - B.my) * (B.st === 'chase' ? 0.15 : 0.05);
+    if (B.st === 'chase') {
+      // rolls along behind the cart, a little faster than cruise: hold → to stay ahead
+      const sp = 1.72 * (this.easy() ? 0.94 : 1) + (B.t > 600 ? 0.1 : 0);
+      B.wx += sp; B.wx = Math.max(B.wx, S.cam.x - 72);
+      B.sx = B.wx - S.cam.x; B.sy = 0;
+      if (B.t % 150 === 75) { for (let i = 0; i < 2; i++) S.shots.push({ k: 'orb', x: B.wx + 40, y: C.y - 100, vx: 2.2 + i * 0.6, vy: -1.2, g: 0.05, t: 0 }); Chip.sfx('spit'); }
+      if (B.t % 40 === 0) Chip.sfx('chomp');
+      if (!C.inv && B.wx + 84 > C.x - 14 && S.mode === 'play') { this.die('ghost'); return; }
+      if (B.t > (this.easy() ? 780 : 960)) { B.st = 'leap'; B.t = 0; B.lx = B.sx; Chip.sfx('roar'); }
+    } else if (B.st === 'leap') {
+      const k = Math.min(1, B.t / 70); B.sx = B.lx + (142 - B.lx) * k; B.sy = -Math.sin(k * Math.PI) * 90; B.wx = S.cam.x + B.sx;
+      if (B.t >= 70) { B.st = 'win'; B.t = 0; S.shake = 14; Chip.sfx('thud'); }
+    } else if (B.st === 'win' || B.st === 'door') {
+      B.sx += (142 + Math.sin(B.t / 50) * 8 - B.sx) * 0.05; B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;
+      const hx = S.cam.x + B.sx, hy = S.cam.y + this.manorY();
+      if (B.st === 'win') {
+        // the windows open one at a time: light the ghost face in an open one until it shatters
+        if (B.wo < 0 && B.t % 70 === 30) { const left = [0, 1, 2].filter(i => B.win[i]); B.wo = left[(B.t / 70 | 0) % left.length]; B.open = 0; Chip.sfx('creak'); }
+        if (B.wo >= 0) {
+          B.open++;
+          const w = this.manorWin(B.wo), wx = hx + w.x, wy = hy + w.y;
+          if (B.open > 12 && this.inBeam(wx, wy, 8)) { B.wcap[B.wo] += this.easy() ? 1.4 : 1; B.hit = 3; if (S.frame % 6 === 0) Chip.sfx('bosshit'); }
+          if (B.wcap[B.wo] >= 40) { B.win[B.wo] = 0; this.sparks(wx, wy, 16, '6'); Chip.sfx('glass'); this.addScore(2000, wx, wy - 10, 'm'); B.wo = -1; B.hp--; S.shake = 8; if (B.hp <= 0) { B.st = 'door'; B.t = 0; Chip.sfx('roar'); } }
+          else if (B.open === 40 || B.open === 80) { S.gh.push({ k: 'sheet', x: wx, y: wy, by: wy, t: 0, ph: 0, cap: 0, sp: this.spd() * 1.4 }); Chip.sfx('spit'); }
+          else if (B.open > 120) { B.wo = -1; }
+        }
+      } else {
+        // the door: a great eye at the heart of the house
+        const open = B.t > 40;
+        if (open && B.t % 90 === 60) { for (let i = -1; i <= 1; i++) { const a = Math.PI + i * 0.35; S.shots.push({ k: 'orb', x: hx + 48, y: hy + 70, vx: Math.cos(a) * 2, vy: Math.sin(a) * 2 - 0.4, g: 0.02, t: 0 }); } Chip.sfx('spit'); }
+        if (open && this.inBeam(hx + 48, hy + 70, 12)) { B.core -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(hx + 48 + rng(S) * 16 - 8, hy + 70, 2, 'l'); }
+        if (B.core <= 0) return this.bossDie(B, hx + 48, hy + 60);
+      }
+    }
+  },
+  manorY() { const B = this.S.boss; return Math.round((B && B.my != null ? B.my : 30) + (B ? B.sy : 0)); },
+  manorWin(i) { return [{ x: 20, y: 34 }, { x: 76, y: 34 }, { x: 48, y: 14 }][i]; },
+  bossDie(B, x, y) {
+    const S = this.S; B.dead = 1; B.t2 = 0; S.shots = []; for (const g of S.gh) { if (g.st !== 'caught') { g.st = 'caught'; g.ct = 0; } }
+    this.addScore(B.k === 'ring' ? 10000 : 20000, x, y - 20, 'm'); Chip.stop(); Chip.sfx('bossdie'); S.shake = 30;
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; S.fx.push({ k: 'conf', x, y, vx: Math.cos(a) * (1 + (i % 4) * 0.6), vy: Math.sin(a) * (1 + (i % 3) * 0.7) - 1, t: 60 + (i % 5) * 10, c: 'pmxCls'[i % 6] }); }
+    S.pops.push({ x, y: y - 40, t: 120, n: B.k === 'ring' ? 'BRAVO!' : 'THE MANOR FALLS!', c: 'm' });
+    // skip ahead to the last lap so the station comes soon (everything moves together: nothing seen jumps)
+    const L = this.L, lapN = Math.floor((S.C.x - L.bossX) / L.lap), jump = Math.max(0, 5 - lapN) * L.lap;
+    if (jump) this.shiftWorld(jump);
+    setTimeout(() => { if (this.S === S && S.mode === 'play') Chip.play(ST.DEFS[S.stage].music); }, 2500);
+  },
+
+  /* ---------------- miss, clear, continue ---------------- */
+  die(why) {
+    const S = this.S; if (S.mode !== 'play') return;
+    S.mode = 'dying'; S.t = 0; S.why = why; S.miss++;
+    Chip.stop(); Chip.sfx(why === 'fall' ? 'fall' : 'scream');
+    S.C.dvx = 1.2; S.C.dvy = why === 'fall' ? 0 : -3.5; S.C.rot = 0;
+  },
+  stepDying() {
+    const S = this.S, C = S.C;
+    if (S.t === 30) Chip.play('miss');
+    if (S.why !== 'fall') { C.x += C.dvx; C.y += C.dvy; C.dvy += 0.18; C.rot += 0.15; }
+    for (const g of S.gh) g.t++;
+    if (S.t > 150) {
+      S.lives--;
+      if (S.lives <= 0) {
+        if (S.cont > 0) { S.mode = 'continue'; S.t = 0; S.cs = 0; Chip.stop(); return; }
+        return this.gameOver();
+      }
+      this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start');
+    }
+  },
+  gameOver() { const S = this.S; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); },
+  stepContinue() {
+    const S = this.S;
+    if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
+    if (S.t % 60 === 1) Chip.sfx('tick');
+    if (IN.p('a') || IN.p('st')) {
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      return this.gameOver();
+    }
+    if (IN.p('b') || S.t > 600) this.gameOver();
+  },
+  tally() {
+    const S = this.S;
+    const rows = [['TICKETS', S.tickets, 10], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
+    if (!S.miss) rows.push(['NO MISS', 1, 5000]);
+    return { rows, i: 0, sh: 0 };
+  },
+  stepClear() {
+    const S = this.S, T = S.tally;
+    // the cart rolls on through the station gate
+    Ph.step(S.C, {}, this.L); this.stepCam();
+    if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[1] * r[2]); T.i++; Chip.sfx('tally'); }
+    if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
+      if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
+      S.stage++; this.loadStage(true);
+    }
+  },
+  /* ---------------- the story ---------------- */
+  storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : ENDING[S.sp]; },
+  stepStory() {
+    const S = this.S, pn = this.storyPanel(), full = pn.l.join('').length * 2 + 20, a = IN.p('a');
+    const panels = S.mode === 'opening' ? OPENING : ENDING;
+    if (S.mode === 'opening' && IN.p('st') && S.t > 10) { S.stage = 0; this.loadStage(true); return; }
+    if (a && S.t < full) { S.t = full; return; }
+    if ((a && S.t > full) || S.t > full + 220) {
+      S.sp++; S.t = 0;
+      if (S.sp >= panels.length) {
+        if (S.mode === 'opening') { S.stage = 0; this.loadStage(true); }
+        else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('ending'); }
+        else { S.round++; S.stage = 0; this.loadStage(true); }
+      }
+    }
+  },
+  stepSelect() {
+    const S = this.S;
+    if (IN.p('u')) { S.sel = (S.sel + 2) % 3; Chip.sfx('move'); }
+    if (IN.p('d')) { S.sel = (S.sel + 1) % 3; Chip.sfx('move'); }
+    if (IN.p('a') || IN.p('st')) { Chip.sfx('coin'); this.newGame(['easy', 'normal', 'arcade'][S.sel]); }
+    else if (IN.p('b')) { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  afterGame() {
+    const S = this.S, sc = this.scores();
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; Chip.play('entry'); }
+    else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
+  },
+  stepEntry() {
+    const S = this.S, AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.-♥★';
+    let k = AL.indexOf(S.name[S.ni]); if (k < 0) k = 0;
+    if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
+    if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
+    S.name[S.ni] = AL[k];
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
+    if (S.t > 3600) this.commitEntry();
+  },
+  commitEntry() {
+    const S = this.S, r = BB.load(); r.scores = r.scores || {};
+    const sc = this.scores().concat([{ n: S.name.join(''), s: S.score }]).sort((a, b) => b.s - a.s).slice(0, 10);
+    r.scores[this.boardKey(S.gm)] = sc; r.name = S.name.join(''); BB.save(r);
+    this.S = this.attractState(); this.S.mode = 'scores'; this.S.board = S.gm; this.S.hl = S.name.join('') + S.score;
+    Chip.play('title'); if (this.onEnd) this.onEnd();
+  },
+  stepAttract() {
+    const S = this.S, len = S.mode === 'title' ? 660 : 480;
+    if (S.t > len) { S.mode = S.mode === 'title' ? 'cast' : S.mode === 'cast' ? 'scores' : 'title'; S.t = 0; if (S.mode === 'scores') S.board = ['normal', 'arcade', 'easy'][(this.boardTurn = (this.boardTurn || 0) + 1) % 3]; }
+  },
+  // particles
+  sparks(x, y, n, c) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (this.S.frame || 0); this.S.fx.push({ k: 'sp', x, y, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 1.3 - 0.5, t: 18 + (i % 3) * 4, c }); } },
+  stepFx() {
+    const S = this.S; if (!S.fx) return;
+    for (const f of S.fx) { f.x += f.vx; f.y += f.vy; f.vy += f.k === 'conf' ? 0.05 : 0.06; if (f.k === 'conf') f.vx *= 0.97; f.t--; }
+    S.fx = S.fx.filter(f => f.t > 0);
+    for (const p of S.pops) { p.t--; if (p.t > 25) p.y -= 0.4; }
+    S.pops = S.pops.filter(p => p.t > 0);
+    if (S.shake > 0) S.shake--;
+  },
+
+  /* ================= draw ================= */
+  draw(ctx) {
+    const S = this.S; D.use(ctx);
+    if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.drawAttract();
+    if (S.mode === 'entry') return this.drawEntry();
+    if (S.mode === 'select') return this.drawSelect();
+    if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
+    if (S.mode === 'gameover' && S.fin) return this.drawTheEnd();
+    D.clear('0');
+    const sh = S.shake ? [(S.frame * 7 % 5) - 2, (S.frame * 3 % 5) - 2] : [0, 0];
+    ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, PH); ctx.clip();
+    ctx.translate(sh[0], PY + sh[1]);
+    this.drawWorld(ctx);
+    ctx.restore();
+    this.drawHud();
+    if (S.mode === 'intro') this.drawIntro();
+    if (S.mode === 'clear') this.drawClear();
+    if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
+    if (S.mode === 'continue') this.drawContinue();
+  },
+  drawWorld(ctx) {
+    const S = this.S, L = this.L, th = this.def().theme, T = THEMES[th], B = this.bg(th), cx = S.cam.x, cy = S.cam.y, g = ctx;
+    // sky and parallax strips
+    g.drawImage(B.sky, 0, -Math.round(cy * 0.05));
+    if (th === 'midway') this.drawFerris(g, 70 - ((cx * 0.08) % 900), 96 - cy * 0.08);
+    const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
+    strip(B.far, 0.15, -14); strip(B.mid, 0.35, -12);
+    this.drawAmbient(g, th);
+    // ground at the bottom of the world
+    const gy = Math.round(L.H - cy);
+    R(g, 0, gy, SW, 40, T.ground[0]); R(g, 0, gy, SW, 1, T.ground[1]);
+    for (let x = -((cx | 0) % 16); x < SW; x += 16) R(g, x, gy + 3, 8, 1, T.ground[1]);
+    // rails, ties, trestles
+    for (const r of L.rails) this.drawRail(g, r, T);
+    // gap lamps, signs, checkpoints, the goal
+    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { R(g, lx + 1, y - 25, 1, 1, '7'); } }
+    for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
+    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; D.spr('flag', x, y - 22, { tint: done ? { m: 'C', p: 'h' } : null }); });
+    if (L.goal) this.drawGate(g, L.goal - cx, cy);
+    // items
+    L.items.forEach((it, i) => {
+      if (S.got[i]) return; const x = it.x - cx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
+      const bob = Math.round(Math.sin((S.frame + i * 7) / 10) * 1.5);
+      if (it.k === 'tk') D.spr((S.frame >> 4) + i & 1 ? 'ticket' : 'ticket1', x - 4, y - 3 + bob);
+      else if (it.k === 'bat') { D.spr('glow', x - 7, y - 7 + bob, { a: 0.25 + 0.15 * Math.sin(S.frame / 6), tint: 'g' }); D.spr('battery', x - 4, y - 6 + bob); }
+      else D.spr(it.k, x - (it.k === 'candy' ? 6 : 5), y - 6 + bob);
+    });
+    // boss behind the track things
+    if (S.boss) this.drawBoss(g);
+    // ghosts
+    const dark = L.dark;
+    for (const gh of S.gh) this.drawGhost(g, gh);
+    for (const b of S.shots) this.drawShot(g, b);
+    // the cart
+    this.drawCart(g);
+    // particles, pops
+    for (const f of S.fx) { const x = f.x - cx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
+    if (dark) this.drawDark(g);
+    // the beam goes on top of the dark
+    if (S.lit && (S.mode === 'play')) this.drawBeam(g);
+    for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
+    if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - cx, S.C.y - cy - 44, 'm', { a: 'c' });
+  },
+  def() { return ST.DEFS[this.S.stage]; },
+  drawFerris(g, x, y) {
+    const S = this.S, R0 = 52, a0 = S.frame / 600, lit = S.stage > 0 || S.mode === 'ending';
+    fill(g, '2');
+    for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * R0), Math.round(y + Math.sin(a) * R0), 2, 2); }
+    for (let k = 0; k < 10; k++) { const a = a0 + k / 10 * Math.PI * 2, ex = x + Math.cos(a) * R0, ey = y + Math.sin(a) * R0; line(g, x, y, ex, ey, '2'); R(g, ex - 4, ey + 1, 8, 6, '2'); R(g, ex - 3, ey + 2, 6, 2, lit && (k + (S.frame >> 5)) % 3 === 0 ? 'm' : '1'); }
+    line(g, x, y, x - 30, y + 110, '2', 2); line(g, x, y, x + 30, y + 110, '2', 2); disc(g, x, y, 4, '3');
+  },
+  drawAmbient(g, th) {
+    const S = this.S, f = S.frame, cx = S.cam.x;
+    if (th === 'midway') { // string lights swinging over the midway
+      for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
+    } else if (th === 'mirror') {
+      // funhouse mirrors: the panes show Lumi and her cart, stretched tall
+      const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
+      if (C && S.mode !== 'dying') {
+        const px = C.x - cx, py = C.y - S.cam.y;
+        for (let k = -1; k < 9; k++) {
+          const gx = ox + k * 80 + 16, gy = oy + 54;
+          if (px + 18 < gx || px - 18 > gx + 48) continue;
+          g.save(); g.beginPath(); g.rect(gx, gy, 48, 112); g.clip(); g.globalAlpha = 0.3;
+          g.translate(px, gy + 92); g.scale(-1, 1.5 + 0.25 * Math.sin(f / 20 + k));
+          D.spr('lumi', -11, -26); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+          g.restore(); g.globalAlpha = 1;
+        }
+      }
+      for (let k = 0; k < 4; k++) { const x = ((k * 160 + f * 0.8 - cx * 0.15) % 640 + 640) % 640 - 160; line(g, x, 160, x + 30, 60, '6'); }
+    } else if (th === 'circus') { // two spotlights sweep the ring
+      for (let k = 0; k < 2; k++) { const a = Math.sin(f / 90 + k * 2) * 0.6 + Math.PI / 2, ox = k ? 280 : 40; g.globalAlpha = 0.12; fill(g, 'l'); g.beginPath(); g.moveTo(ox, 0); g.lineTo(ox + Math.cos(a - 0.12) * 300, Math.sin(a - 0.12) * 300); g.lineTo(ox + Math.cos(a + 0.12) * 300, Math.sin(a + 0.12) * 300); g.fill(); g.globalAlpha = 1; }
+    } else if (th === 'manor') { // rain and the odd flash of lightning
+      if (f % 400 < 6 && (f % 400) % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
+      for (let i = 0; i < 40; i++) { const x = (i * 83 + f * 3) % 340 - 10, y = (i * 47 + f * 7) % 230 - 10; R(g, x, y, 1, 4, '4'); }
+    } else if (th === 'tunnel') { for (let i = 0; i < 8; i++) { const x = ((i * 120 - cx * 0.35) % 960 + 960) % 960 - 60, on = ((f >> 3) + i * 5) % 37 < 3; if (on) { R(g, x, 70, 2, 2, 'm'); R(g, x + 6, 70, 2, 2, 'm'); } } }
+  },
+  drawRail(g, r, T) {
+    const S = this.S, cx = S.cam.x, cy = S.cam.y, L = this.L;
+    const x0 = Math.max(Math.floor(r.x0), Math.floor(cx) - 2), x1 = Math.min(Math.ceil(r.x1), Math.ceil(cx) + SW + 2);
+    if (x1 <= x0) return;
+    const gy = L.H - cy;
+    // trestles every 32 world px
+    for (let wx = Math.ceil(x0 / 32) * 32; wx < x1; wx += 32) {
+      const y = Ph.yAt(r, wx) - cy, x = wx - cx;
+      R(g, x - 1, y + 3, 3, gy - y - 3, T.post[0]); R(g, x - 1, y + 3, 1, gy - y - 3, T.post[1]);
+      if (wx + 32 < r.x1) { const y2 = Ph.yAt(r, wx + 32) - cy; for (let yy = y + 12; yy < gy - 8; yy += 24) { line(g, x, yy, x + 32, Math.min(gy - 1, yy + 20 + (y2 - y)), T.post[0]); } }
+    }
+    for (let wx = x0; wx < x1; wx++) {
+      const y = Math.round(Ph.yAt(r, wx) - cy), x = wx - cx;
+      R(g, x, y - 2, 1, 1, T.rail[1]); R(g, x, y - 1, 1, 1, T.rail[0]); R(g, x, y, 1, 1, T.rail[2]);
+      if (wx % 8 < 2) R(g, x, y + 1, 1, 2, T.tie);
+    }
+    // the ends of a broken rail: a bent stub
+    if (!Ph.nexts(L, r).length && r.x1 < L.x1 - 1) { const x = r.x1 - cx, y = r.y1 - cy; R(g, x, y - 3, 2, 2, T.rail[0]); R(g, x + 1, y - 4, 2, 1, T.rail[2]); }
+    if (L.rails.indexOf(r) && !L.rails.some(q => q !== r && Math.abs(q.x1 - r.x0) < 1.5 && Math.abs(q.y1 - r.y0) < 1.5)) { const x = r.x0 - cx, y = r.y0 - cy; R(g, x - 2, y - 2, 2, 3, T.rail[2]); }
+  },
+  drawGate(g, x, cy) {
+    if (x < -80 || x > SW + 80) return;
+    const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = (rb ? rb.y : 150) - cy, S = this.S;
+    R(g, x - 40, y - 70, 6, 70, '1'); R(g, x + 34, y - 70, 6, 70, '1'); R(g, x - 39, y - 70, 4, 70, 'q'); R(g, x + 35, y - 70, 4, 70, 'q');
+    R(g, x - 46, y - 84, 92, 18, '1'); R(g, x - 45, y - 83, 90, 16, 'v');
+    for (let i = 0; i < 12; i++) { const on = (i + (S.frame >> 3)) % 3 === 0; R(g, x - 44 + i * 8, y - 86, 3, 3, on ? 'l' : 'n'); }
+    D.text('STATION', x, y - 79, 'm', { a: 'c' });
+  },
+  drawCart(g) {
+    const S = this.S, C = S.C, cx = S.cam.x, cy = S.cam.y, x = C.x - cx, y = C.y - cy;
+    if (S.mode === 'dying' && S.why === 'fall' && y > PH + 30) return;
+    if (C.inv > 0 && S.mode === 'play' && (C.inv >> 2) & 1) return;
+    const rail = C.rail >= 0 ? this.L.rails[C.rail] : null;
+    let ang = rail ? Math.atan(Ph.at(rail, C.x).s) : Math.max(-0.5, Math.min(0.5, Math.atan2(C.vy, C.vx) * 0.6));
+    if (S.mode === 'dying' && S.why !== 'fall') ang = C.rot;
+    ang = Math.round(ang / 0.09) * 0.09;
+    g.save(); g.translate(Math.round(x), Math.round(y - 7)); g.rotate(ang);
+    // Lumi, then her arm and the flashlight, then the cart in front
+    const air = C.rail < 0, blink = (S.frame % 180) < 6;
+    const spr = S.mode === 'dying' ? 'lumi_ouch' : air ? 'lumi_jump' : blink ? 'lumi_blink' : 'lumi';
+    D.spr(spr, -11, -19 - (air ? 1 : 0) + (S.frame >> 3 & 1 && C.rail >= 0 && C.vx > 2 ? 1 : 0));
+    if (S.mode !== 'dying') {
+      const a = S.aim - ang, sx = 2, sy = -8, ex = sx + Math.cos(a) * 9, ey = sy + Math.sin(a) * 9;
+      line(g, sx, sy, ex, ey, 'm', 2); line(g, sx, sy + 1, ex, ey + 1, 'n');
+      g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, S.lit ? 'l' : '9'); g.restore();
+    }
+    D.spr((S.frame >> 2) & 1 && C.rail >= 0 ? 'cart1' : 'cart0', -16, -7);
+    g.restore();
+    // a headlamp glow at the front of the cart
+    if (C.rail >= 0 && S.mode === 'play' && (S.frame & 1)) R(g, x + 16, y - 9, 1, 1, '7');
+  },
+  drawBeam(g) {
+    const S = this.S, o = this.lamp(), cx = S.cam.x, cy = S.cam.y, len = this.beamLen(), h = this.beamHalf();
+    const flick = S.bat < 15 && (S.frame % 7 < 2);
+    if (flick) return;
+    const ox = o.x - cx, oy = o.y - cy;
+    const cone = (l, hh, a, c) => { g.globalAlpha = a; fill(g, c); g.beginPath(); g.moveTo(ox, oy); for (let k = -8; k <= 8; k++) { const t = o.a + hh * k / 8; g.lineTo(ox + Math.cos(t) * l, oy + Math.sin(t) * l); } g.closePath(); g.fill(); g.globalAlpha = 1; };
+    cone(len, h, 0.22, 'l'); cone(len * 0.82, h * 0.55, 0.2, 'l'); cone(len * 0.5, h * 0.3, 0.25, '7');
+    // dust motes drifting in the light
+    for (let i = 0; i < 7; i++) { const d = ((i * 37 + S.frame * (0.6 + i * 0.1)) % len), t = o.a + h * (((i * 53) % 17) / 8.5 - 1) * 0.8; R(g, ox + Math.cos(t) * d, oy + Math.sin(t) * d, 1, 1, '7'); }
+  },
+  drawDark(g) {
+    // darkness with holes: the cart's headlamp, the flashlight's cone, the warning lamps and a faint glow round ghosts
+    const S = this.S, cx = S.cam.x, cy = S.cam.y, L = this.L;
+    if (!this._dk) this._dk = canvas(SW, PH);
+    const [c, d] = this._dk;
+    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = 0.86; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
+    d.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, r, a) => { d.globalAlpha = a; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
+    const C = S.C;
+    hole(C.x - cx, C.y - cy - 14, 20, 0.85);
+    { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
+    if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
+    for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
+    for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45);
+    for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
+    L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
+    d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
+    g.drawImage(c, 0, 0);
+  },
+  drawGhost(g, gh) {
+    const S = this.S, x = gh.x - S.cam.x, y = gh.y - S.cam.y, D0 = GH[gh.k];
+    if (x < -24 || x > SW + 24) return;
+    const shake = gh.lit ? ((S.frame & 2) ? 1 : -1) : 0, f = (gh.t >> 3) & 1;
+    if (gh.st === 'caught') { const k = 1 - gh.ct / 15; g.globalAlpha = Math.max(0.2, k); D.spr(D0.spr + '_lit', x - 8 * k, y - 8 * k, { s: Math.max(0.3, k) }); g.globalAlpha = 1; return; }
+    if (gh.k === 'peek') {
+      // seen only in the light, and for a moment every half second as a shimmer
+      const shimmer = (gh.t % 32) < 2;
+      if (!gh.lit && !shimmer) return;
+      if (!gh.lit) { g.globalAlpha = 0.35; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
+    }
+    if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
+    const w = gh.k === 'pop' ? 4 : gh.k === 'imp' || gh.k === 'bal' ? 6 : 8;
+    if (gh.lit) D.spr('glow', x - 7, y - 7, { a: 0.35, tint: 'l' });
+    D.spr(D0.spr + (gh.lit ? '_lit' : f ? '1' : '0'), x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
+    // the capture ring fills round a ghost in the light
+    if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
+  },
+  drawShot(g, b) {
+    const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0) return;
+    if (b.k === 'cell') { const k = (S.frame >> 3) & 1; line(g, x, y - 14, x - 6, y - 6, '8'); line(g, x, y - 14, x + 6, y - 6, '8'); disc(g, x, y - 16, 6, k ? '7' : 'D'); D.spr('battery', x - 4, y - 6); return; }
+    if (b.k === 'ball') { disc(g, x, y, 4, '1'); disc(g, x, y, 3, b.c); R(g, x - 1, y - 2, 2, 1, '7'); }
+    else { const k = (S.frame >> 2) & 1; disc(g, x, y, 5, '1'); disc(g, x, y, 4, k ? 'B' : 'C'); disc(g, x - 1, y - 1, 2, '7'); }
+  },
+  drawBoss(g) {
+    const S = this.S, B = S.boss;
+    if (B.waitLap) return;
+    if (B.dead && B.t2 > 90) return;
+    const fl = B.hit && (S.frame & 2);
+    if (B.k === 'ring') {
+      const x = Math.round(B.sx), y = Math.round(B.sy), open = B.st === 'open', o = this.ringOpen(B);
+      if (B.dead) { g.globalAlpha = Math.max(0, 1 - B.t2 / 90); }
+      // the cape
+      fill(g, '1'); g.beginPath(); g.moveTo(x - 30, y + 14); g.lineTo(x + 30, y + 14); g.lineTo(x + 38, y + 70 + Math.sin(S.frame / 9) * 3); g.lineTo(x - 38, y + 70 + Math.sin(S.frame / 9 + 1) * 3); g.fill();
+      fill(g, 'q'); g.beginPath(); g.moveTo(x - 27, y + 16); g.lineTo(x + 27, y + 16); g.lineTo(x + 34, y + 67 + Math.sin(S.frame / 9) * 3); g.lineTo(x - 34, y + 67 + Math.sin(S.frame / 9 + 1) * 3); g.fill();
+      R(g, x - 10, y + 16, 20, 50, 'r');
+      for (let i = 0; i < 4; i++) R(g, x - 1, y + 24 + i * 9, 2, 2, 'm');
+      // the ghostly head
+      disc(g, x, y + 16, 16, '1'); disc(g, x, y + 16, 15, fl ? 'l' : '7'); disc(g, x + 4, y + 20, 11, fl ? 'l' : '6');
+      if (open) { disc(g, x - 6, y + 15, 4, '0'); disc(g, x + 6, y + 15, 4, '0'); R(g, x - 7, y + 14, 2, 2, 'q'); R(g, x + 5, y + 14, 2, 2, 'q'); R(g, x - 5, y + 24, 10, 3, '0'); R(g, x - 3, y + 25, 6, 2, 'q'); }
+      else { R(g, x - 9, y + 15, 6, 2, '1'); R(g, x + 3, y + 15, 6, 2, '1'); }
+      // the moustache
+      R(g, x - 10, y + 21, 8, 2, '1'); R(g, x + 2, y + 21, 8, 2, '1'); R(g, x - 12, y + 19, 3, 2, '1'); R(g, x + 9, y + 19, 3, 2, '1');
+      // the top hat: low over the eyes, or raised high
+      const hy = y - (open ? 22 + Math.min(10, o) : 0);
+      R(g, x - 18, hy + 4, 36, 4, '1'); R(g, x - 17, hy + 5, 34, 2, '2');
+      R(g, x - 12, hy - 22, 24, 27, '1'); R(g, x - 11, hy - 21, 22, 25, '2'); R(g, x - 11, hy - 2, 22, 4, 'q'); R(g, x - 9, hy - 19, 2, 16, '3');
+      if (!open) { R(g, x - 16, y + 8, 32, 6, '1'); R(g, x - 15, y + 9, 30, 4, '2'); }
+      // the cane
+      line(g, x + 26, y + 20, x + 34, y + 66, 'E', 2); disc(g, x + 26, y + 19, 3, 'm');
+      g.globalAlpha = 1;
+      if (!B.dead) this.bossBar('RINGMASTER', B.hp / B.max);
+    } else {
+      const x = Math.round(B.sx), y = this.manorY(), h = 96, fx = B.dead ? Math.min(1, B.t2 / 80) : 0;
+      if (B.dead) { g.globalAlpha = 1 - fx; }
+      const wob = B.st === 'chase' ? Math.sin(S.frame / 4) * 1.5 : 0;
+      // the house: purple boards, a crooked roof, three windows, the door-mouth
+      R(g, x + 4, y + 26 + fx * 30, 88, h - 34, '1'); R(g, x + 6, y + 28 + fx * 30, 84, h - 38, fl ? 'w' : 'v');
+      for (let k = 0; k < 10; k++) R(g, x + 6, y + 32 + k * 7 + fx * 30, 84, 1, 'H');
+      fill(g, '1'); g.beginPath(); g.moveTo(x - 4, y + 30); g.lineTo(x + 48, y - 8 + wob); g.lineTo(x + 100, y + 30); g.fill();
+      fill(g, '2'); g.beginPath(); g.moveTo(x + 2, y + 28); g.lineTo(x + 48, y - 4 + wob); g.lineTo(x + 94, y + 28); g.fill();
+      R(g, x + 66, y - 2, 8, 20, '1'); R(g, x + 67, y - 1, 6, 18, 'e');
+      for (let i = 0; i < 3; i++) {
+        const w = this.manorWin(i), wx = x + w.x, wy = y + w.y;
+        R(g, wx - 9, wy - 9, 18, 18, '1');
+        if (!B.win[i]) { R(g, wx - 8, wy - 8, 16, 16, '0'); line(g, wx - 8, wy - 8, wx + 2, wy + 4, '6'); line(g, wx + 7, wy - 8, wx - 1, wy + 7, '6'); continue; }
+        const open = B.wo === i && B.st === 'win';
+        R(g, wx - 8, wy - 8, 16, 16, open ? 'l' : 'I');
+        if (open) { D.spr('sheet_lit', wx - 8, wy - 8, { tint: B.hit ? 'l' : null }); const k = B.wcap[i] / 40; R(g, wx - 8, wy + 10, 16, 2, '1'); R(g, wx - 8, wy + 10, 16 * k, 2, 'x'); }
+        else { R(g, wx - 8, wy - 1, 16, 2, '1'); R(g, wx - 1, wy - 8, 2, 16, '1'); R(g, wx - 7, wy - 7, 6, 6, (S.frame >> 4) % 3 === i ? 'm' : 'n'); }
+      }
+      // the door: a mouth with teeth in the chase, an eye in the end
+      const dx = x + 38, dy = y + 54;
+      R(g, dx - 2, dy - 2, 24, 40, '1');
+      if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0'); const r = 9; disc(g, dx + 10, dy + 16, r, '7'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 5, fl ? 'l' : 'q'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 2, '0'); }
+      else {
+        const m = B.st === 'chase' ? Math.abs(Math.sin(S.frame / 9)) * 12 : 2;
+        R(g, dx, dy, 20, 36, 'e'); R(g, dx, dy + 14 - m / 2, 20, m + 4, '0');
+        for (let k = 0; k < 4; k++) { R(g, dx + 1 + k * 5, dy + 14 - m / 2, 3, 3, '7'); R(g, dx + 1 + k * 5, dy + 15 + m / 2, 3, 3, '7'); }
+        if (B.st === 'chase') { disc(g, x + 20, y + 34, 5, 'q'); disc(g, x + 76, y + 34, 5, 'q'); }
+      }
+      // wheels
+      for (const wx of [x + 18, x + 78]) { const a = S.frame / 5; disc(g, wx, y + h - 6, 9, '1'); disc(g, wx, y + h - 6, 7, '9'); for (let k = 0; k < 4; k++) line(g, wx, y + h - 6, wx + Math.cos(a + k * 1.57) * 6, y + h - 6 + Math.sin(a + k * 1.57) * 6, '8'); }
+      g.globalAlpha = 1;
+      if (!B.dead) {
+        if (B.st === 'chase') { const k = 1 - Math.min(1, B.t / (this.easy() ? 780 : 960)); this.bossBar('RUN!', k, 'p'); if ((S.frame >> 4) & 1) D.text('→→ SPEED UP', 250, 30, 'p', { a: 'c' }); }
+        else if (B.st === 'door') this.bossBar('THE MANOR', B.core / B.coreMax);
+        else this.bossBar('THE MANOR', B.hp / B.max);
+      }
+    }
+  },
+  ringOpen(B) { return B.st === 'open' ? B.t : 0; },
+  bossBar(name, k, c) { D.text(name, 8, 4, c || 'p'); D.rect(8, 13, 104, 5, '1'); D.rect(9, 14, Math.max(0, Math.round(102 * k)), 3, c === 'p' ? 'm' : 'p'); },
+
+  drawHud() {
+    const S = this.S, L = this.L;
+    D.rect(0, 0, SW, 16, '0');
+    D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
+    D.text(D.num(S.score), 8, 8, '7');
+    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
+    else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
+    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(String(S.caught).padStart(3, '0'), 312, 8, '7', { a: 'r' });
+    // bottom: the battery, the speed, the route ahead
+    const by = 228; D.rect(0, by, SW, 12, '0'); D.rect(0, by, SW, 1, '2');
+    const low = S.bat < 20, c = S.bat > 50 ? 'h' : S.bat > 20 ? 'm' : 'p';
+    D.text('BATTERY', 4, by + 3, low && (S.frame >> 3) & 1 ? 'p' : 'l');
+    D.rect(64, by + 3, 62, 7, '1'); D.rect(65, by + 4, 60, 5, '2'); D.rect(65, by + 4, Math.round(60 * S.bat / 100), 5, c); D.rect(126, by + 5, 2, 3, '1');
+    for (let i = 0; i < 6; i++) D.rect(65 + i * 10 + 9, by + 4, 1, 5, '1');
+    D.spr('ticket', 140, by + 4); D.text('x' + String(S.tickets).padStart(3, '0'), 150, by + 3, 's');
+    const sp = S.C ? S.C.vx : 1.6, n = Math.max(1, Math.min(5, Math.round((sp - 0.6) * 2)));
+    D.text('SPEED', 206, by + 3, '8'); for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false });
+    const pr = L.goal ? Math.max(0, Math.min(1, S.C.x / L.goal)) : 0; D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + Math.round(22 * pr), by + 4, 3, 5, 'm');
+  },
+  drawIntro() {
+    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
+    if (S.t > 110) return;
+    D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'x'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'x');
+    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'x', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
+    if (S.t > 40) D.text(S.miss || S.t0 ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' });
+  },
+  drawClear() {
+    const S = this.S, T = S.tally;
+    if (S.t < 30) return;
+    D.rect(60, 56, 200, 34 + T.rows.length * 14, '0'); D.frame(60, 56, 200, 34 + T.rows.length * 14, 'm');
+    D.text('STAGE CLEAR!', 160, 64, 'm', { a: 'c', s: 2 });
+    T.rows.forEach((r, i) => { if (i >= T.i) return; const y = 88 + i * 14; D.text(r[0], 72, y, 'x'); D.text(r[0] === 'NO MISS' ? '' : r[1] + ' x ' + r[2], 190, y, '7', { a: 'r' }); D.text(String(r[1] * r[2]), 250, y, 'm', { a: 'r' }); });
+  },
+  drawContinue() {
+    const S = this.S, n = Math.max(0, 9 - Math.floor(S.t / 60));
+    D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'x');
+    D.text('CONTINUE?', 160, 84, 'x', { a: 'c', s: 2 });
+    D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
+    D.text('CREDIT ' + S.cont, 160, 132, 'm', { a: 'c' });
+    [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = S.cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
+  },
+  banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  drawSelect() {
+    const S = this.S, t = S.t; D.clear('0');
+    this.nightBack(t);
+    D.text('SELECT MODE', 160, 22, 'x', { a: 'c', s: 2 });
+    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL RIDE'], ['ARCADE', 'NO CONTINUE', '+ PEEKABOO EVERYWHERE']];
+    rows.forEach((r, i) => {
+      const y = 50 + i * 48, on = S.sel === i;
+      D.rect(48, y, 224, 42, on ? '2' : '0'); D.frame(48, y, 224, 42, on ? 'x' : '9');
+      D.spr(on ? ((t >> 4) & 1 ? 'lumi_jump' : 'lumi') : 'lumi_blink', 58, y + 13, { a: on ? 1 : 0.5 });
+      D.text(r[0], 84, y + 6, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 23, on ? 'x' : '9'); D.text(r[2], 84, y + 32, on ? '7' : '9');
+    });
+    D.text('A / START = GO', 160, 212, '8', { a: 'c' });
+  },
+  nightBack(t) { for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '4'); } },
+  // dot-art copy of the printed logo (as ぺったんたん！ does): the cabinet's own logo() drawn small, then every pixel
+  // snapped to the palette (no blending: half-covered edge pixels are dropped or kept whole)
+  dotLogo() {
+    const CA = window.GHOST_CAB;
+    if (this._dl) return this._dl;
+    if (!CA || !CA.logo || !CA.ready) return null;
+    const W = 250, H = 100, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    CA.logo(g, W / 2, 46, 214, 40, true);
+    const im = g.getImageData(0, 0, W, H), d = im.data, pal = [...'17ghiBClmnoe8'].map(k => BB.RGB[k]);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
+      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
+      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return (this._dl = c);
+  },
+  // the logo: the printed one in dots (once the cabinet's fonts are in); before that big letters with a ghostly wobble
+  logo(cx, y) {
+    const dl = this.dotLogo();
+    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 12); return; }
+    const S = this.S || { t: 0 }, t = S.t || 0;
+    const word = (txt, yy, s, c1, c2, c3, wob) => {
+      const w = D.tw(txt, s); let x = Math.round(cx - w / 2);
+      [...txt].forEach((ch, i) => {
+        const dy = wob ? Math.round(Math.sin(t / 12 + i * 0.8) * 2) : 0;
+        D._t(ch, x + s, yy + dy + s, '1', s); D._t(ch, x + 1, yy + dy + 1, c3, s); D._t(ch, x, yy + dy, c1, s);
+        const g = D.g; g.save(); g.beginPath(); g.rect(x, yy + dy, 8 * s, 3 * s); g.clip(); D._t(ch, x, yy + dy, c2, s); g.restore();
+        x += 8 * s;
+      });
+    };
+    word('GHOST', y, 4, '6', '7', '3', true); word('TRAIN', y + 34, 4, 'p', 's', 'r', false);
+  },
+  drawAttract() {
+    const S = this.S, t = S.t;
+    D.clear('0'); const g = D.g;
+    if (S.mode === 'title') {
+      const B = this.bg('midway'); g.drawImage(B.sky, 0, -30);
+      this.S.frame = t; this.S.stage = 0;
+      this.drawFerris(g, 60, 150);
+      g.drawImage(B.mid, -((t * 0.3) % 640), 40); g.drawImage(B.mid, 640 - ((t * 0.3) % 640), 40);
+      R(g, 0, 214, SW, 26, '0');
+      // a little loop of track with Lumi riding it
+      for (let x = 0; x < SW; x++) { const y = 206 + Math.round(Math.sin((x + t * 1.6) / 40) * 4); R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); R(g, x, y + 1, 1, 1, '9'); if ((x + (t * 1.6 | 0)) % 8 < 2) R(g, x, y + 2, 1, 2, 'e'); }
+      const kx = (t * 1.2) % 420 - 50, ky = 206 + Math.round(Math.sin((kx + t * 1.6) / 40) * 4);
+      g.save(); g.translate(kx, ky - 7); D.spr('lumi', -11, -19); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
+      for (let i = 0; i < 3; i++) { const gx = (kx + 60 + i * 26) % 420 - 50, gy = 170 + Math.sin(t / 15 + i) * 8; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', gx, gy - i * 10); }
+      if (!this.dotLogo()) R(g, 40, 14, 240, 84, '0');
+      this.logo(160, 22);
+      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 120, 'm', { a: 'c' });
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 138, 'x', { a: 'c' });
+      D.text('© 2026 CALMDUST', 160, 226, '8', { a: 'c' });
+      D.text('FREE PLAY', 312, 226, '9', { a: 'r', sh: false });
+    } else if (S.mode === 'cast') {
+      this.nightBack(t);
+      D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
+      const rows = [['lumi', 'LUMI', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'SHEETY', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - CATCH ALL 1000', 'l', 100], ['imp0', 'RAIL IMP', 'HOPS ON THE TRACK - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 10, 5, 'u'); line(g, 48, y - 5, 48, y, '8'); } D.spr(r[0], 40 + w, y + w); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
+    } else {
+      this.nightBack(t);
+      const bd = S.board || 'normal';
+      D.text('BEST 10', 160, 8, 'x', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'm', { a: 'c' });
+      this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
+    }
+  },
+  drawStory() {
+    const S = this.S, pn = this.storyPanel(), t = S.t, sc = pn.sc, g = D.g;
+    D.clear('0');
+    const B = this.bg('midway');
+    S.frame = (S.frame || 0) + 1;
+    if (sc === 'park' || sc === 'lights' || sc === 'party') {
+      g.drawImage(B.sky, 0, -40); S.stage = sc === 'park' ? 0 : 5; this.drawFerris(g, 160, 100);
+      g.drawImage(B.mid, -60, 10);
+      if (sc !== 'park') { for (let i = 0; i < 30; i++) { const x = (i * 41) % 320, y = 40 + (i * 23) % 100; if ((i + (t >> 3)) % 4) R(g, x, y, 2, 2, 'lmpxC'[i % 5]); } }
+      if (sc === 'party') { for (let i = 0; i < 5; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 40 + i * 56, 120 + Math.sin(t / 15 + i) * 6); D.spr('lumi_cheer', 152, 126); }
+    } else if (sc === 'train') {
+      g.drawImage(B.sky, 0, -40);
+      for (let x = 0; x < SW; x++) { R(g, x, 151, 1, 1, '7'); R(g, x, 152, 1, 2, '8'); if (x % 8 < 2) R(g, x, 154, 1, 2, 'e'); }
+      const kx = Math.min(140, -40 + t * 1.5);
+      D.spr('cart0', kx, 138, { s: 2 }); disc(g, kx + 56, 150, 3, (t >> 3) & 1 ? 'l' : 'm');
+      for (let i = 0; i < 4; i++) D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', 190 + i * 30 + Math.sin(t / 12 + i) * 6, 60 + i * 14 - Math.min(40, t / 3));
+    } else if (sc === 'lumi') {
+      g.drawImage(B.sky, 0, -40);
+      D.spr('lumi_full', 136, 74, { s: 3 });
+      const a = -0.3; g.globalAlpha = 0.25; fill(g, 'l'); g.beginPath(); g.moveTo(186, 118); g.lineTo(330, 60); g.lineTo(330, 150); g.fill(); g.globalAlpha = 1;
+    }
+    D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, 'x');
+    let n = Math.floor(t / 2);
+    pn.l.forEach((ln, i) => { const v = ln.slice(0, Math.max(0, n)); n -= ln.length; if (v) D.text(v, 18, 178 + i * 14, i === 0 ? 'x' : '7'); });
+    if (S.mode === 'opening') D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false });
+  },
+  drawTheEnd() {
+    const S = this.S, g = D.g, t = S.t; D.clear('0');
+    const B = this.bg('midway'); g.drawImage(B.sky, 0, -40); this.drawFerris(g, 160, 96);
+    for (let i = 0; i < 30; i++) { const x = (i * 41) % 320, y = 40 + (i * 23) % 100; if ((i + (t >> 3)) % 4) R(g, x, y, 2, 2, 'lmpxC'[i % 5]); }
+    D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', 152, 150);
+    this.banner('THE END', 'm', 0); D.text('THANK YOU FOR PLAYING!', 160, 196, 'x', { a: 'c' }); D.text('SCORE ' + D.num(S.score), 160, 210, '7', { a: 'c' });
+  },
+  drawEntry() {
+    const S = this.S, t = S.t; D.clear('0'); this.nightBack(t);
+    D.text('CONGRATULATIONS!', 160, 30, 'x', { a: 'c', s: 2 });
+    D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
+    D.text('SCORE ' + D.num(S.score), 160, 84, 'm', { a: 'c' });
+    for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
+    D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
+    D.spr('lumi_cheer', 152, 192);
+  },
+  // ---- save support ----
+  snapshot() { return JSON.parse(JSON.stringify(this.S)); },
+  restore(S) { this.S = S; this.L = ST.build(S.stage); this.L.cruise = S.gm === 'easy' ? 1.45 : Ph.K.CRUISE; this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; },
+  canSave() { const m = this.S && this.S.mode; return (m === 'play' || m === 'intro') && !(this.S.boss && !this.S.boss.dead); },
+  playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
+  noPause: ['entry', 'select', 'continue', 'opening', 'ending'],
+};
+BB.add(G);
+})();
