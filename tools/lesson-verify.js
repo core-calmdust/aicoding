@@ -2539,6 +2539,8 @@ function tafl(opt) {
           if (c2 && !/取られ|はさまれ|ねらわれる/.test(t)) a(`⑦ ${x}: a piece of yours can be taken next, the words do not say it 「${t}」`); }
       }
     }); });
+  // (2026-12-12 担当A, 追42・追20) the puzzles: the words after a move off the solution — every wrong move × every reply (tools/lesson-verify-tfstray.js)
+  if (!(opt && opt.lessons)) require('./lesson-verify-tfstray.js').verify().out.forEach(o => out.push({ step: 'puzzle ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 第2期) xiangqi: the basics in which a piece of the lesson's kind takes a piece that cannot be taken back (b_rook・b_horse・

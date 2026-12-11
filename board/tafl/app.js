@@ -1979,6 +1979,17 @@ async function puzzleMove(m) {
     const b2 = posAt(cur).pos; playMove2(res.move);
     await sleep(moveDur(res.move, b2));
     if (puzzle !== Pz) return;
+    if (window.TaflPzWhy && !statusAt(cur).over) {   // (2026-12-12 追42・追20: what the reply did on the board — marked red — and whether the goal is still there in the moves left; the board waits for it)
+      const W = window.TaflPzWhy, w = W.why(E, b2, res.move, Pz.goal), left2 = Pz.n - Pz.used;
+      lessonMarks = []; markMove(b2, res.move, 'ng'); renderPuzzleCard(); update(false);
+      pzStatus(t('pz.checking'));
+      const L2 = await mateReq(left2);
+      if (puzzle !== Pz || tok !== busyToken) return;
+      const reach = (L2 || []).some(x => x.need > 0 && x.need <= left2);
+      Pz.busy = false; boardEl.classList.toggle('can', canHumanPlay());
+      pzStatus(W.say(LANG, w, reach, left2, Pz.goal));
+      return;
+    }
     Pz.busy = false;
     if (statusAt(cur).over) { Pz.state = 'fail'; playChime(false); renderPuzzleCard(); pzStatus(`<b class="ng">${t('pz.fail')}</b> ${PZBook.t('outOfMoves', { n: Pz.n })}`); return; }
     renderPuzzleCard(); boardEl.classList.toggle('can', canHumanPlay());
