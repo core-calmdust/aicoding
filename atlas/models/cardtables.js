@@ -216,7 +216,7 @@
     const TT = T(), cv = document.createElement('canvas'); cv.width = SZ(256); cv.height = SZ(424);
     const cx = cv.getContext('2d'); cx.fillStyle = name.startsWith('back') ? '#1d1b1a' : '#efe6d0'; cx.fillRect(0, 0, cv.width, cv.height);
     const t = new TT.CanvasTexture(cv); t.encoding = TT.sRGBEncoding; t.anisotropy = 4;
-    const im = new Image(); im.decoding = 'async'; im.onload = () => { cx.drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; }; im.src = '../hanafuda/img/cards/' + name + '.webp';
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { cx.drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; }; im.src = '../card/hanafuda/img/cards/' + name + '.webp';
     return (hfPics[name] = t);
   }
   function hfCard(g, name, x, y, z, ry = 0) {

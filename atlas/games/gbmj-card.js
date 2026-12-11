@@ -40,7 +40,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tx = (k, l, v) => { let s = (TX[k] && (TX[k][l] || TX[k].en)) || k; if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
   function save() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../gbmj/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
+  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../card/gbmj/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
   const LENS = [4, 8, 16];
   // the rules course's list: the tutorial and the fan list (each card a small fan of tiles drawn with the game's faces, card/mahjong/tiles.js)
   function fan(ids) {
@@ -51,7 +51,7 @@
   { const st = document.createElement('style'); st.textContent = '.gbfan{position:relative;display:flex;justify-content:center;align-items:center;height:100%;width:100%}.gbfan img{width:13%;margin:0 -1%;transform:translateY(var(--y)) rotate(var(--r));filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));border-radius:3px}'; document.head.appendChild(st); }
   // lessons: the rules course (g1–g14 with the tutorial and the fan list in among them) and the drills — card/gbmj/lesson-data.js, lesson-drills.js
   let lsP = null;
-  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=16', 'lesson-drills.js?v=20'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
+  const lsLoad = () => lsP || (lsP = ['lesson-data.js?v=16', 'lesson-drills.js?v=20'].reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../card/gbmj/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()).catch(() => { lsP = null; }));
   const ZI = { E: 27, S: 28, W: 29, N: 30, P: 31, F: 32, C: 33 };
   function parse(str) { const out = []; let b = []; for (const ch of String(str || '').replace(/\s+/g, '')) { if (/\d/.test(ch)) b.push(+ch); else if ('mps'.includes(ch)) { const B = { m: 0, p: 9, s: 18 }[ch]; for (const n of b) out.push(B + n - 1); b = []; } else if (ZI[ch] != null) out.push(ZI[ch]); } return out; }
   const lsFan = ls => { const ty = parse(ls.stages && ls.stages[0] && ls.stages[0].pos.me); const pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7); return pick.length ? fan(pick) : fan([0, 1, 2, 12, 13, 14, 24]); };

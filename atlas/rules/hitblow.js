@@ -4,14 +4,14 @@
    A short course: the code under the case's lid · a first guess with the real input tray · hit (pink) and blow (white),
    explained with the lid peeked open · the pins never say which gem they mean · a guided deduction (two clue rows → the
    learner lines up the answer) · one board, two players taking turns · the five rules (a ナンバー4 board) · the daily
-   puzzle and the puzzle book. Every answer is the game's own (../hitblow/engine.js feedback()).
+   puzzle and the puzzle book. Every answer is the game's own (../deduction/hitblow/engine.js feedback()).
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Gems: 0 赤い炎 · 1 黄色い稲妻 · 2 緑の葉 · 3 青いしずく · 4 紫の月 · 5 ピンクのハート (ナンバー: the digit).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/boss-hitblow-1-0.webp?v=h6', ENG = '../hitblow/engine.js?v=5', ROWS = 6;
+  const GUIDE = '../images/atlas/av/boss-hitblow-1-0.webp?v=h6', ENG = '../deduction/hitblow/engine.js?v=5', ROWS = 6;
   const loadEngine = () => window.HitBlowEngine ? Promise.resolve(window.HitBlowEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.HitBlowEngine ? res(window.HitBlowEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // z: the rule (engine RULES); rows: the rows on the board ({ g, by }: by 0 = you (mint) · 1 = the rival (pink) · 2 = a clue (grey)),
   // 'mine' = the learner's first row; sec: the hidden code; lid: the case open; act: what the step waits for; mark: what is pointed at

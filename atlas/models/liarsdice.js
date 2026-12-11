@@ -20,7 +20,7 @@
   const TW = 15, TD = 11, RIM = .95, TH = .5, RAD = 1.6;   // the table top (a rounded rectangle), its walnut rim band
   const LOOKS = ['baize', 'oxblood', 'tan', 'navy'], SETS = ['bone', 'ebony', 'boxwood', 'resin'];
   const D = .5, CUP = { r0: .98, r1: 1.12, h: 1.5 };   // a die's edge; the cup's mouth (r0, on the cloth), top (r1) and height
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../card/liarsdice/img/', s).href; } catch (e) {} return '../liarsdice/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../card/liarsdice/img/', s).href; } catch (e) {} return '../card/liarsdice/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {

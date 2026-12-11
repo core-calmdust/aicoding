@@ -8,7 +8,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/rashamo-1.webp', BASE = '../liarsdice/';
+  const GUIDE = '../images/atlas/av/rashamo-1.webp', BASE = '../card/liarsdice/';
   const NAME = { ja: 'ラシャモ', en: 'Baizemo', zh: '绒布台', 'zh-TW': '絨布台', ko: '라샤모', es: 'Baizemo', fr: 'Baizemo', pt: 'Baizemo', de: 'Baizemo', ru: 'Рашамо', tr: 'Baizemo', id: 'Baizemo', hi: 'राशामो', ar: 'راشامو' };
   const UI = {
     ja: { next: 'つぎへ', back: 'もどる', start: '対局してみる', again: 'もういちど', tap: 'あなたのカップをタップ' }, en: { next: 'Next', back: 'Back', start: 'Play a game', again: 'Again', tap: 'Tap your cup' },

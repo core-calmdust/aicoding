@@ -53,7 +53,7 @@
     hi: ['नियम अभी सीखने वालों के लिए — कॉल और रीची सीधे-सादे', 'याकु ध्यान में रखकर हाथ बनाता है', 'जानता है कब आगे बढ़ना है और कब बचाव करना है', 'हमले और बचाव दोनों में कड़ा', 'टाइल दक्षता और पढ़ने में तेज़ — सबसे मज़बूत'],
     ar: ['لمن تعلّم القواعد للتو — نداءات وريتشي بلا مكر', 'يبني يده واضعًا الياكو في حسابه', 'يعرف متى يهاجم ومتى ينسحب', 'عنيد في الهجوم والدفاع', 'كفاءة وقراءة حادّتان — الأقوى'] };
   function save() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../riichi/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
+  const go = q => { if (window.AtlasLoading) AtlasLoading.show(document.documentElement.lang); setTimeout(() => { location.href = '../card/riichi/?go=' + q; }, 300); };   // (the curtain first, as a full game opens: the game page shows the same one until its table is up)
   const lenQ = z => '&len=' + (+z === 2 ? 'south' : 'east');
   /* the adapter (2026-11-28 ユーザー「ゲームカードの作りが他のゲームと全然違う」): the portal draws the card as for every game — 対戦 · レート戦 ·
      レッスン, 相手 (the Lv list with the Atlamo bosses and their rewards), 対局 (東風戦 / 半荘戦), 📖 ルール, the cup for the record —
@@ -78,7 +78,7 @@
     ru: ['Курс правил', '9 шагов: учимся, играя за настоящим столом', 'Пройдено'], tr: ['Kural kursu', '9 adım, gerçek bir masada oynayarak öğren', 'Geçti'],
     ar: ['دورة القواعد', '9 خطوات، تتعلّمها باللعب على طاولة حقيقية', 'ناجح'], hi: ['नियम कोर्स', '9 क़दम, असली मेज़ पर खेलते हुए सीखो', 'पास'], id: ['Kursus aturan', '9 langkah, belajar sambil bermain di meja sungguhan', 'Lulus'] };
   const L10N = l => !/^(ja|en)$/.test(l) && RTX[l];   // (a language whose lesson texts are in card/mahjong/lesson-l10n/<l>.js)
-  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/lesson-l10n.js?v=3'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
+  const l10nLoad = l => (window.MJLessonL10n ? Promise.resolve() : new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../card/mahjong/lesson-l10n.js?v=3'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }))
     .then(() => window.MJLessonL10n && MJLessonL10n.need(l));
   function rulesSheet(l) {
     l = l || document.documentElement.lang || 'ja';
@@ -100,7 +100,7 @@
      what it needs, loaded once), each card a fan of the step's hand drawn with the game's tile faces (card/mahjong/tiles.js) */
   const SRC = ['engine.js?v=3', 'skills.js?v=11', 'game.js?v=19', 'drills.js?v=4', 'lessons.js?v=14'];
   let lsP = null;
-  const lsLoad = () => lsP || (lsP = SRC.reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../mahjong/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()));
+  const lsLoad = () => lsP || (lsP = SRC.reduce((p, f) => p.then(() => new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = '../card/mahjong/' + f; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })), Promise.resolve()));
   function fan(ls) {
     const MJ = window.MJ, U = window.MJTiles; if (!MJ || !U) return '';
     const ty = MJ.parse(ls.pos.me).concat(ls.pos.drawn ? MJ.parse(ls.pos.drawn) : []), pick = ty.filter((x, i) => i % 2 === 0).slice(0, 7), m = (pick.length - 1) / 2;
