@@ -666,7 +666,7 @@ function openRank(ds, lv0) {
   const LV = ['e', 'm', 'h'];
   AxBook.rank({ open: (h, cls) => dialog(h, 'big modal ' + cls), $, $$: q => [...document.querySelectorAll(q)], esc, t: k => T[k] ? t(T[k]) : t(k), lang: () => lang,
     game: t('title'), title: t('ranking'), av: myAv, motif: 'cross', tab, tap: () => SFX.tap(),
-    tabs: [...LV.map(k => ({ k, label: t('lv.' + k) })), { k: 'mo', label: t('monthRank') }, { k: 's', label: '★ ' + t('stages') }],
+    tabs: [...LV.map(k => ({ k, label: t('lv.' + k) })), { k: 'mo', label: t('monthRank') }, { k: 's', label: t('stages') }], cols: 3,
     available: !!(ON && ON.available), avatar: i => (M && M.iconFromNum(i | 0)) || '', joined: () => !!playerName(), name: () => playerName(),
     join: v => { S.name = v; save(); M.welcomeGift(v); if (ON.putStars) ON.putStars({ n: v, i: M.iconNum(M.myIcon()), s: totalStars() }); },
     key: k => LV.includes(k) ? day : k === 'mo' ? mon : '',
