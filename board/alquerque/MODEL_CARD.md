@@ -5,7 +5,7 @@
 強いレベル（四段・五段・PRO・分析）の評価は**学習した評価関数 `alqnet.bin.gz`**（小さな整数ネット、2026-11-21 採用、下の「採用したネット」）、
 それより下のレベルは**手作りの評価 `alqHand()`**（駒数・点の強さ・動ける数・跳ばれうる駒）です。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/alquerque/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/alquerque/
 - **バージョン**: 2026-11-22。学習した評価：1周目のネット（`fanorona/engine.js` の `ALQ_NETV = '1'`、`fanorona/alqnet.bin.gz`）
 - 仕様の詳細：`claude/alquerque-spec.md`「学習した評価関数と探索の検討」、ファノロナ側は `claude/fanorona-spec.md`
 
@@ -115,11 +115,11 @@
 - **確認**：`tools/nnue/wasmcheck.js`（仮ネット：engine.wasm・engine_simd.wasm・engine_mt.wasm のネットの値のチェックサムがネイティブ `aq check` と一致、2万局面の探索が一致、engine_mt.wasm 2スレッドがネットで動作）、旧版と新版の engine_simd.wasm の探索（20局面×3、20万局面）がネットあり・なしで一致、ブラウザ（headless Chrome、仮ネットを置いて）で1スレッド・マルチスレッドとも四段がネットで動作。
 - **速さ**（engine_simd.wasm、同じ探索を旧・新交互に同じプロセスで、CPU 時間）：ネットあり **約+27〜31%**（ネットなしの約 0.68 倍 → 0.88 倍）。ネットなし・SIMD なしは同じ。時間固定の対局は今回は測っていない。
 
-## Mac での学習（`alquerque/tools/nnue/`）
+## Mac での学習（`board/alquerque/tools/nnue/`）
 ```bash
-bash alquerque/tools/nnue/run.sh                                         # 既定：約2000万局面、1手1万6千局面読み
-WORK="/Volumes/Orico A 8TB/alquerque-nnue" bash alquerque/tools/nnue/run.sh   # データを外付けに
-ROUNDS=2 bash alquerque/tools/nnue/run.sh                                # 2周目（1周目のネットを先生に）
+bash board/alquerque/tools/nnue/run.sh                                         # 既定：約2000万局面、1手1万6千局面読み
+WORK="/Volumes/Orico A 8TB/alquerque-nnue" bash board/alquerque/tools/nnue/run.sh   # データを外付けに
+ROUNDS=2 bash board/alquerque/tools/nnue/run.sh                                # 2周目（1周目のネットを先生に）
 ```
 ビルド → 全コアで自己対局 → 学習 → 確認（エンジンが同じ値で読むか、手作り評価との対局：1手2万局面と1手0.1秒の各600局）→ 採用ファイル（`$WORK/r1/adopt/`）。
 途中で止めても続きから。時間の目安（M4 Pro 14コア）：自己対局 約1〜1.5時間、学習 約10〜20分、確認 約5〜10分。手順の詳細は `tools/nnue/README.md`。
@@ -127,6 +127,6 @@ ROUNDS=2 bash alquerque/tools/nnue/run.sh                                # 2周�
 ## 採用の基準
 1. エンジンがネットを学習器と同じ値で読む（`RESULT.txt`）。
 2. 同じ持ち時間（1手 0.1秒）で今の評価（1周目は手作り、2周目以降は前のネット）に 600局で勝ち越し、勝率の片側95%の下限が 50% を超える（`-> adopt`）。
-3. サイトに入れる前に `node alquerque/tools/nnue/wasmcheck.js <net> <data>` で WebAssembly の値の一致を確かめ、ブラウザで対局・分析を確認する。
+3. サイトに入れる前に `node board/alquerque/tools/nnue/wasmcheck.js <net> <data>` で WebAssembly の値の一致を確かめ、ブラウザで対局・分析を確認する。
    四段・五段の強さが変わるので、大百科のレベルの目安（`atlas/app.js` の RATING の alquerque、四段＝2355・五段＝2500）を対局で測り直し、
    三段との間が開きすぎるなら四段・五段の時間で調整する（4級〜三段は変わらない）。トップページの紹介文に「NNUE搭載」と学習量を書く（共通ルール）。

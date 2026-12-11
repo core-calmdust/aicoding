@@ -165,7 +165,7 @@ en: {
   },
 },
 };
-// Alquerque (alquerque/ runs this coach with the rule 'alq'): the texts that differ — jumps instead of approach /
+// Alquerque (board/alquerque/ runs this coach with the rule 'alq'): the texts that differ — jumps instead of approach /
 // withdrawal, the chain must go on, no backward steps, the waiting battle of the ending. Stored as 'A.<key>' (gloss: Agl);
 // tx() takes them first while the rule is 'alq'. Other languages: coach-i18n.js (FanoronaCoach.mergeAlq).
 const AQ = {

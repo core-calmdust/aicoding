@@ -329,7 +329,7 @@
     }
 
     /* ---------- AI: the game's engine worker ---------- */
-    function newWorker() { const w = new Worker(BASE + 'engine.js' + VER + (GG.id === 'alquerque' ? '&g=alq' : ''));   // (Alquerque: its endgame tables / net, as alquerque/index.html)
+    function newWorker() { const w = new Worker(BASE + 'engine.js' + VER + (GG.id === 'alquerque' ? '&g=alq' : ''));   // (Alquerque: its endgame tables / net, as board/alquerque/index.html)
       w.postMessage({ type: 'newgame', id: 0, rule: GG.rule }); return w; }
     function aiMove() {
       thinking = true; hud(L.think); showMust();

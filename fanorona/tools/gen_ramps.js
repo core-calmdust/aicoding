@@ -1,4 +1,4 @@
-// Adds the warm-up pages (tools/lesson_ramps.js) to fanorona/lessons.json without touching the problems (as alquerque/tools/gen_ramps.js):
+// Adds the warm-up pages (tools/lesson_ramps.js) to fanorona/lessons.json without touching the problems (as board/alquerque/tools/gen_ramps.js):
 //   explain — every move of seq must be legal in turn (by name); marks / look become point numbers
 //   try     — ok = the right moves by the rule (all of them, by name); the page refuses a "try" where every move is right
 // node tools/gen_ramps.js

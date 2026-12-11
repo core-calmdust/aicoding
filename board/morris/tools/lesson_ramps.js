@@ -1,10 +1,10 @@
 // Warm-up pages ("準備 i/n", addendum「レッスンの段階化」) before three lesson steps of nine men's morris (lessons.json): the same
-// form as Alquerque / Fanorona (alquerque/tools/lesson_ramps.js). Positions in the placing phase; moves by their page names
+// form as Alquerque / Fanorona (board/alquerque/tools/lesson_ramps.js). Positions in the placing phase; moves by their page names
 // (index.html mvName: "f2", "d1-d2", "g4×a7"). tools/gen_ramps.js works out the right answers with the rules (block = the
 // opponent has no "one more for a mill" point after it, fork = two of your own such points, remove = a mill whose removal leaves
 // the opponent no such point) and checks every move named in the texts. Texts in the 14 page languages.
 'use strict';
-const { UI, L14 } = require('../../../alquerque/tools/lesson_ramps.js');
+const { UI, L14 } = require('../../alquerque/tools/lesson_ramps.js');
 const P = o => Object.fromEntries(Object.entries(o).map(([l, v]) => [l, '<p>' + v.split('\n').join('</p><p>') + '</p>']));
 const ex = (b, h, seq, marks, t, body) => ({ k: 'explain', s: { b, h, side: 1, quiet: 0 }, seq, marks, t, body: P(body) });
 const tr = (b, h, rule, look, g, h2, y) => ({ k: 'try', s: { b, h, side: 1, quiet: 0 }, rule, look, g, h: h2, y });

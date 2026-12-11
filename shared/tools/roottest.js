@@ -74,7 +74,7 @@ function sandbox(game, mode) {
 async function run(game, mode) {
   const { S, log } = sandbox(game, mode);
   vm.runInContext(read(game + '/firebase-config.js'), S);
-  if (game === 'alquerque') S.OL_DB_PREFIX = 'alq/';   // (alquerque/index.html; the page runs fanorona/online.js)
+  if (game === 'alquerque') S.OL_DB_PREFIX = 'alq/';   // (board/alquerque/index.html; the page runs fanorona/online.js)
   const cfg = S.FIREBASE_CONFIG, prev = S.FIREBASE_CONFIG_PREV || null;
   const want = { pid: cfg.projectId, root: S.FIREBASE_ROOT || S.OL_DB_PREFIX || '' };
   const back = prev ? { pid: prev.projectId, root: game === 'alquerque' ? 'alq/' : (S.FIREBASE_ROOT_PREV || '') } : null;

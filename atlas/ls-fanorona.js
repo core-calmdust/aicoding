@@ -170,7 +170,7 @@
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
         return this.p || (this.p = Promise.all([getJ('../fanorona/lessons.json?v=15'), ld('../fanorona/i18n.js?v=15'),
-          loadJs('../fanorona/engine.js?v=fb5s-pro1-mt1-aq4', () => !!window.FanoronaEngine).then(() => loadJs('../fanorona/ls-facts.js?v=10', () => !!window.FanoronaLsFacts))])
+          loadJs('../fanorona/engine.js?v=fb5s-pro1-mt1-aq4m', () => !!window.FanoronaEngine).then(() => loadJs('../fanorona/ls-facts.js?v=10', () => !!window.FanoronaLsFacts))])
           .then(([d, a]) => { const w = { I18N: {} }; try { new Function('window', 'I18N', a)(w, w.I18N); } catch (e) { console.warn('[lessons3d] fanorona texts', e); }
             this.I = w.I18N; this.data = d; return this; })
           .catch(e => { this.p = null; throw e; }));

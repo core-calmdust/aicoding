@@ -1,9 +1,9 @@
 // Warm-up pages ("準備 i/n", addendum「レッスンの段階化」) before four lesson steps of Fanorona (the same form as Alquerque's,
-// alquerque/tools/lesson_ramps.js): "explain" = a board with arrows and a short lesson, "try" = one unscored move whose right
+// board/alquerque/tools/lesson_ramps.js): "explain" = a board with arrows and a short lesson, "try" = one unscored move whose right
 // answers tools/gen_ramps.js works out with the rules (max = the most captures, safe = no capture for the opponent after it,
 // net = the best of captures − the opponent's biggest capture back). Texts in the 14 page languages.
 'use strict';
-const { UI, L14 } = require('../../alquerque/tools/lesson_ramps.js');
+const { UI, L14 } = require('../../board/alquerque/tools/lesson_ramps.js');
 const P = o => Object.fromEntries(Object.entries(o).map(([l, v]) => [l, '<p>' + v.split('\n').join('</p><p>') + '</p>']));
 const ex = (b, seq, marks, t, body) => ({ k: 'explain', s: { b, side: 1 }, seq, marks, t, body: P(body) });
 const tr = (b, rule, look, g, h, y) => ({ k: 'try', s: { b, side: 1 }, rule, look, g, h, y });

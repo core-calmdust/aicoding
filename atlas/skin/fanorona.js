@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const THREE = window.THREE, T3 = window.Table3D, E = window.FanoronaEngine;
-  // Alquerque (alquerque/) runs on the same page scripts: its own board (atlas/models/alquerque.js, the same userData)
+  // Alquerque (board/alquerque/) runs on the same page scripts: its own board (atlas/models/alquerque.js, the same userData)
   const GID = (window.GAME && GAME.id) || 'fanorona', ALQ = GID === 'alquerque', F3 = T3 && (ALQ ? T3.alquerque : T3.fanorona);
   if (!THREE || !T3 || !F3 || !E || !window.AtlasSkin || typeof window.syncPieces !== 'function' || typeof window.animateStep !== 'function' || typeof window.renderReserves !== 'function') return;
   const boardDom = document.getElementById('board'), piecesDom = document.getElementById('pieces'), de = document.documentElement;

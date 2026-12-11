@@ -57,7 +57,7 @@
   - 補助は根を読まず `mt_idle` で分割点を待つ（`mt-helper.js`。ルールが揃ってから `mt_idle(250, …)`＝手の空いたとき 250ms ごとに戻り局面数を nps の表示へ）。`mt_idle` の無い古い wasm なら前の Lazy SMP のまま。
   - `search()` の残り深さ 3（`SPLIT_D`、`mt_split`）以上の節で最初の手を読んだ後、手の空いた補助がいれば（または上で待つ持ち主がいれば）残りの手を分割点（`SPt`、128個）に出す。手は1スレッドのループと同じ順（選択ソートの続き、busy marks で後回しにしていた手は最後）、各手の LMR も1スレッドと同じ。null window → 読み直しも同じ。カットで分割点に停止の印。取りの静止探索では分割しない。
   - 補助は分割点の局面と最後の取り以降の局面の履歴（繰り返しの判定用）を写す。根も分割点（2手目以降、各手の値は `rootVal` へ）。v4.1 と同じく、待つ持ち主の印・読みかけの手の二度読み（遅いコアのスレッドが上を止めない）・分割点の数の変数は専用のキャッシュライン。置換表・busy marks・学習評価・終盤DB はそのまま。
-  - `engine_mt.wasm?v=4`・`mt-helper.js?v=2`（`app.js`・`bench.html`）、`app.js` を読む `fanorona/index.html`・`alquerque/index.html` の `?v=` も上げた。
+  - `engine_mt.wasm?v=4`・`mt-helper.js?v=2`（`app.js`・`bench.html`）、`app.js` を読む `fanorona/index.html`・`board/alquerque/index.html` の `?v=` も上げた。
 - **作業機の確認（共用2コア、`tools/mtsim/` の「本当に同時」のシミュレーション、64局面ごとに同期、`bench.html` と同じ12局面、1スレッド300万局面の深さまでの時間、合計（括弧は幾何平均））**。遅いコアは `SIM_SLOW=8`（8番以降のスレッドが 2/5 の速さ）。
 
 | 同じ深さまでの時間 | 2 | 4 | 8 | 10 | 14 |
@@ -84,7 +84,7 @@
 
   - 揺れの内で同等。
 - headless Chrome（Playwright）：`bench.html`（1秒、1・2スレッド）と対局ページ（2スレッドの組で解析）がエラーなく動く。アルケルケは1スレッドのまま（変更なし）。※2026-11-14 からアルケルケのページもマルチスレッド（claude/alquerque-spec.md）。
-- `engine_mt.wasm?v=5`（`app.js`・`bench.html`）、`app.js` を読む `fanorona/index.html`・`alquerque/index.html` の `?v=` も上げた。
+- `engine_mt.wasm?v=5`（`app.js`・`bench.html`）、`app.js` を読む `fanorona/index.html`・`board/alquerque/index.html` の `?v=` も上げた。
 
 ## 探索の枝刈りの検証（2026-11-13、採用せず）
 チャンギ・シャンチー・コナネ・ウゴルキの「探索 v2」（学習なしの強化）と同じ考えの枝刈りをファノロナの `engine.c` で試したが、**強くならなかったので入れていない**（`engine.c` は変えていない）。同じことを繰り返さないための記録。
@@ -121,7 +121,7 @@
   - 途中の候補（データが少ない段階、各200〜300局）もディミ +3〜+19、アルケルケ −12 で、はっきりした伸びはなかった。
 - 分かったこと：損失は下がっても勝率に出ない。ファノロナ系は取りが強制で連続取りの読みがほとんどを決め、静かな局面の評価の細かい重みの効きが小さい（探索 v2 の枝刈りが合わなかったのと同じ理由と見ている）。アルケルケの今の重み（`AW`、`tools/alqmatch.c` で対局から決めた値）は対局で合わせてあり、勝敗への当てはめより強い。強くするなら終盤DBを大きくするか、学習型評価（Mac での計算）。
 
-## アルケルケの学習した評価の器（2026-11-20、`claude/alquerque-spec.md`・`alquerque/MODEL_CARD.md`）
+## アルケルケの学習した評価の器（2026-11-20、`claude/alquerque-spec.md`・`board/alquerque/MODEL_CARD.md`）
 - `engine.c` に `aqnEval()`・`aqn_buf`／`aqn_load`／`aqn_on`・`set_aqv` を追加（アルケルケで `AQV & 16` のときだけ使う）。`engine.js` は wasm の版を `WV`（`v=20261120aq`）に分け
   （表・学習評価・定跡の `V` はそのまま＝再ダウンロードなし）、`engine_mt.wasm?v=7`。
 - **ファノロナの手・値は変わらない**：ネイティブの前後の `engine.c`（ツィヴィ＋学習評価＋終盤DB・ディミ・アルケルケ・アルフォンソ式、各25局面の `best`・`values`・`analyze`）と、

@@ -5,7 +5,7 @@
 // ====================================================================== rules (shared with the engine)
 const E = window.FanoronaEngine, WIN = E.WIN, WINT = E.WINT;
 const P1 = 1, P2 = 2;                 // P1 = White (moves first), P2 = Black
-// the page's game (this script also runs Alquerque: alquerque/index.html sets window.GAME before loading it)
+// the page's game (this script also runs Alquerque: board/alquerque/index.html sets window.GAME before loading it)
 const GM = window.GAME || {};
 const GID = GM.id || 'fanorona', BASE = GM.base || 'sivy';
 const RULE_ORDER = GM.rules || ['sivy', 'dimy', 'telo'];   // 9x5 Fanoron-Tsivy (standard), 5x5 Fanoron-Dimy, 3x3 Fanoron-Telo
@@ -132,7 +132,7 @@ function save() {
 
 // ====================================================================== engine workers
 let jobId = 0;
-const ENGINE_URL = GM.engine || 'engine.js?v=fb5s-pro1-mt1-aq4';
+const ENGINE_URL = GM.engine || 'engine.js?v=fb5s-pro1-mt1-aq4m';
 function makeWorker() {
   const w = new Worker(ENGINE_URL);
   w.jobs = new Map();
@@ -153,13 +153,13 @@ function noteNps(nodes, ms) {
 }
 let aiW = makeWorker(), anaW = makeWorker();
 // multi-threaded search (shared/mtengine.js; common rule 2026-11-08「本編のマルチスレッド」; the Alquerque page too since
-// 2026-11-14 — its own sw.js, the engine files from ../fanorona/ through the stubs alquerque/engine.js and mt-helper.js): analysis, hints, the coach, the review box and the levels that think by time (四段・五段, rated
+// 2026-11-14 — its own sw.js, the engine files from ../fanorona/ through the stubs board/alquerque/engine.js and mt-helper.js): analysis, hints, the coach, the review box and the levels that think by time (四段・五段, rated
 // games too) go to the pool of threads when it is free (the lead keeps the level's own limits; the helpers fill the shared
 // table, so it reads deeper in the same time). The levels decided by depth / positions (15級〜三段) stay on the one-thread
 // workers, as does Fanoron-Telo (solved in JavaScript).
 const MT_DIR = GID === 'fanorona' ? '' : '../fanorona/';
 const MTP = window.MTEngine && (GID === 'fanorona' || GID === 'alquerque') ? MTEngine.use({
-  wasm: MT_DIR + 'engine_mt.wasm?v=8', lead: ENGINE_URL + '&mt=1', helper: 'mt-helper.js?v=2',   // (Alquerque: its own alquerque/mt-helper.js, which loads ours — a worker's script must be in the page's own scope)
+  wasm: MT_DIR + 'engine_mt.wasm?v=8', lead: ENGINE_URL + '&mt=1', helper: 'mt-helper.js?v=2',   // (Alquerque: its own board/alquerque/mt-helper.js, which loads ours — a worker's script must be in the page's own scope)
   slot: 4 << 20, initial: 1024, maximum: 16384,   // slot: TLS + the 1 MB move stack + the stack; maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now(), progress: () => {} } }),
   help: m => m.rule === 'telo' ? null : { io: E.setupIO(m.start, m.moves || []), rk: E.ruleKey() },   // (the page's rule is the job's: gv)
@@ -1160,7 +1160,7 @@ const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: (
 // page 1: what the game is (history / how to win / culture), read only — common spec
 const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: GM.img || '../images/atlas/fanorona.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const nCap = steps => steps.reduce((a, x) => a + x.cap.length, 0);
-// Alquerque (alquerque/): its own hands-on pages on the 5x5 board
+// Alquerque (board/alquerque/): its own hands-on pages on the 5x5 board
 const TOUR_ALQ = () => [
   introPage(),
   tourRead('aboard', () => `<div class="tour-pic">${miniSVG(E.Pos.from(null).spec(), { cls: '', marks: { 20: 'dash' } })}</div>`),
@@ -1920,7 +1920,7 @@ const PZ_TSVG = {   // course badges (step1..step3 / end4 / end5 show their numb
   count: '<path d="M4 7h9M4 12h6M4 17h9"/><path d="M16 9l4 3-4 3"/>',
   chain: '<path d="M4 18 9 9l5 6 6-9"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/>',
   gain2: '<path d="M5 19V9M12 19V5M19 19v-7"/>',
-  // Alquerque (alquerque/puzzles.json): the route of a jump / a sacrifice / three moves deep
+  // Alquerque (board/alquerque/puzzles.json): the route of a jump / a sacrifice / three moves deep
   route: '<path d="M4 19c4-1 4-7 8-7s4-6 8-7"/><path d="M12 12l5 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',
   sac: '<circle cx="9" cy="9" r="3.4"/><path d="M14 14l6 6M20 14l-6 6"/><path d="M4 20c1.5-3 3-4 5-4"/>',
   gain3: '<path d="M4 19V11M9 19V8M14 19V5M19 19v-4"/>',

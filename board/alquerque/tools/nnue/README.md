@@ -9,7 +9,7 @@
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash alquerque/tools/nnue/run.sh
+bash board/alquerque/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます（途中で止めても、もう一度同じコマンドを実行すれば続きから）。
@@ -26,7 +26,7 @@ bash alquerque/tools/nnue/run.sh
 ## データを外付けディスクに置く
 
 ```bash
-WORK="/Volumes/Orico A 8TB/alquerque-nnue" bash alquerque/tools/nnue/run.sh
+WORK="/Volumes/Orico A 8TB/alquerque-nnue" bash board/alquerque/tools/nnue/run.sh
 ```
 
 途中から再開するときも同じ `WORK` を指定してください。
@@ -47,7 +47,7 @@ WORK="/Volumes/Orico A 8TB/alquerque-nnue" bash alquerque/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-POSITIONS=40000000 NODES=24 JOBS=10 bash alquerque/tools/nnue/run.sh
+POSITIONS=40000000 NODES=24 JOBS=10 bash board/alquerque/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -67,7 +67,7 @@ POSITIONS=40000000 NODES=24 JOBS=10 bash alquerque/tools/nnue/run.sh
 周回（ネットで次のデータを作る）の例：1周目が終わったあとで
 
 ```bash
-ROUNDS=2 bash alquerque/tools/nnue/run.sh
+ROUNDS=2 bash board/alquerque/tools/nnue/run.sh
 ```
 
 1周目はそのまま（終わっていれば飛ばして）、`r2/` に2周目のデータ・ネット・採用ファイルを作ります。
@@ -85,7 +85,7 @@ ROUNDS=2 bash alquerque/tools/nnue/run.sh
 - 同じ持ち時間（1手 0.1秒）の対局で相手（1周目は手作り評価、2周目以降は前の周の採用ネット）に勝ち越し、
   勝率の片側 95% の下限が 50% を超える（`RESULT.txt` の `-> adopt`）。局面数固定の結果は参考。
 - サイトに入れる前に、Claude が WebAssembly（`engine.wasm`・`engine_simd.wasm`・`engine_mt.wasm`）で同じ値になることを
-  `node alquerque/tools/nnue/wasmcheck.js <net> <data>` で確かめ、ブラウザで対局・分析を確認し、レベル表（四段・五段の目安）を測り直す。
+  `node board/alquerque/tools/nnue/wasmcheck.js <net> <data>` で確かめ、ブラウザで対局・分析を確認し、レベル表（四段・五段の目安）を測り直す。
 
 ## ファイル
 

@@ -117,7 +117,7 @@
       name: N('チャトラジ', 'Chaturaji', '四人恰图兰卡', '차투라지', 'Chaturaji', 'Chaturaji', 'Chaturaji', 'Chaturaji', 'चतुराजी', 'تشاتوراجي', 'Чатураджи', '四人恰圖蘭卡', 'Chaturaji', 'Çaturaci') },
     { id: 'fanorona', cat: 'chess', store: ['aicoding-fanorona'], href: 'fanorona/', color: '#b5743a', released: '2026-11-01', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'openings', 'variants', 'mobile'], total: { pz: 200, ls: 12 },
       name: N("ファノロナ", "Fanorona", "法诺罗纳", "파노로나", "Fanorona", "Fanorona", "Fanorona", "Fanorona", "फ़ानोरोना", "فانورونا", "Фанорона", "法諾羅納", "Fanorona", "Fanorona") },
-    { id: 'alquerque', cat: 'chess', store: ['aicoding-alquerque'], href: 'alquerque/', color: '#9a2a24', released: '2026-11-01', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 240, ls: 11 },
+    { id: 'alquerque', cat: 'chess', store: ['aicoding-alquerque'], href: 'board/alquerque/', color: '#9a2a24', released: '2026-11-01', tags: ['classic', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 240, ls: 11 },
       name: N("アルケルケ", "Alquerque", "阿尔凯尔凯", "알케르케", "Alquerque", "Alquerque", "Alquerque", "Alquerque", "अलकेरके", "القِرْقة", "Алькерк", "阿爾凱爾凱", "Alquerque", "Alquerque") },
     { id: 'konane', cat: 'hist', also: ['chess'], store: ['aicoding-konane', 'konane-online-name'], href: 'board/konane/', color: '#0f8a7e', released: '2026-11-06', tags: ['historical', 'ai', 'online', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 226, ls: 9 },
       name: N("コナネ", "Kōnane", "科纳内", "코나네", "Kōnane", "Kōnane", "Kōnane", "Kōnane", "कोनाने", "كونانيه", "Конане", "科納內", "Kōnane", "Kōnane") },
