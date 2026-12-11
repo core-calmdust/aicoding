@@ -27,9 +27,11 @@ setGame(game);
 const LANGS = BB_LANGS.map(l => l[0]);
 let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'); } catch (e) {} if (!l) { const n = (navigator.language || 'ja').toLowerCase(); l = n.startsWith('zh') ? (/tw|hk|hant/.test(n) ? 'zh-TW' : 'zh') : n.slice(0, 2); } return LANGS.includes(l) ? l : 'en'; })();
 const T = k => (BB_I18N[lang] && BB_I18N[lang][k]) || BB_I18N.en[k] || k;
+// a game's printed parts: its own (game.cab), else ones registered for it (BB_CABS[id])
+const cabOf = g => (g && g.cab) || (window.BB_CABS || {})[g && g.id] || null;
 function applyLang() {
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
-  for (const g of BB.GAMES) { g.lang = lang; if (g.cab) g.cab.lang = lang; }
+  for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
   if (window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -248,7 +250,7 @@ function stills() { for (const id in ARTS) { const gm = gameOf(id); if (gm && gm
 // a game's scripts arrived: its art follows the language, and its cards are drawn again once its fonts and pictures are in
 function adopt(gm) {
   if (!gm) return;
-  gm.lang = lang; if (gm.cab) { gm.cab.lang = lang; gm.cab.onReady = () => { if (gm !== game) drawStill(gm); if (has3d) { Cab.redraw(); Cab.touch(); } }; }
+  gm.lang = lang; const cb = cabOf(gm); if (cb) { cb.lang = lang; cb.onReady = () => { if (gm !== game) drawStill(gm); if (has3d) { Cab.redraw(); Cab.touch(); } }; }
   if (gm !== game) drawStill(gm);
   if (has3d) { Cab.redraw(); Cab.touch(); }
 }
