@@ -13,7 +13,7 @@ window.RETRO_GAMES = [
   {
     id: 'pettantan-md', sys: 'md', rom: '../../megadrive/mochi/pettantan.bin', file: 'pettantan.bin',
     title: { ja: 'ぺったんたん！', en: 'PETTANTAN! – Dango Collector' }, from: '../../bitbox/',
-    art: '../../images/bitbox.webp?v=3',
+    art: '../../images/bitbox.webp?v=4',
     spec: 'SEGA MEGA DRIVE · 3/6-button pad · SRAM',
     pad: [['a', 'fan'], ['b', 'jump']], small: [['st', 'start']],
   },
