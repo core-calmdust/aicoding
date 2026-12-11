@@ -279,7 +279,7 @@
   function discRest(r, th = TH) { return th - grooveDepth(Math.min(r, GW)) + r; }
 
   /* ---------- the five boards beside the acacia one (baked pictures, the same slab and grooves) ---------- */
-  const LOOKS = ['acacia', 'stone', 'compo', 'lambared', 'palis', 'labra'], SETS = ['wood', 'pebble', 'ceramic', 'lacquer', 'horn', 'gem'];
+  const LOOKS = ['acacia', 'lambared', 'stone', 'compo', 'palis', 'labra'], SETS = ['wood', 'lacquer', 'pebble', 'ceramic', 'horn', 'gem'];   // (the red lamba second: こあ 2026-12-11)
   const SET_OF = { acacia: 'wood', stone: 'pebble', compo: 'ceramic', lambared: 'lacquer', palis: 'horn', labra: 'gem' };
   const DISC = k => k === 'lacquer';   // flat discs: they lie in the grooves on their face (discRest), they never roll
   const lookOk = k => LOOKS.includes(k) ? k : 'acacia', setOk = k => SETS.includes(k) ? k : 'wood';
@@ -488,8 +488,9 @@
       return phys({ map: t, color: 0xffffff, roughness: dark ? .3 : .34, metalness: 0, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .85 });
     }),
     lacquer: col => mat('lq' + col, () => {
-      // the 2D page's lacquer discs (fanorona/index.html data-pcs=lacquer): White natural cream wood with a baobab in madder ink,
-      // Black red lacquer with a traveller's palm (ravinala) in gold leaf — the emblems are the page's own (img/emb-*.svg)
+      // 「バオバブと旅人の木」 (the key stays 'lacquer', the 2D page's data-pcs): painted wooden discs, as Malagasy woodcraft — White pale
+      // wood with a baobab in madder paint, Black red-painted wood with a traveller's palm (ravinala, the island's emblem) in gold paint;
+      // a satin finish, not a lacquer gloss (2026-12-11) — the emblems are the 2D page's own (img/emb-*.svg)
       const TT = T(), dark = col === 2, S = LO() ? 256 : 512, N = NZ(dark ? 101 : 103);
       const draw = (g, W, rm) => {
         const s = W / 100 * .74, o = W * .13;
@@ -519,10 +520,10 @@
       });
       map.encoding = TT.sRGBEncoding; map.anisotropy = 4;
       const rm = X.canvasTex('fnLqR' + col + S, S, S, (g, W) => {   // G roughness, B metalness: the gold leaf a metal, the ink a little duller
-        g.fillStyle = dark ? 'rgb(255,70,0)' : 'rgb(255,120,0)'; g.fillRect(0, 0, W, W);
-        g.fillStyle = dark ? 'rgb(255,80,255)' : 'rgb(255,150,0)'; draw(g, W);
+        g.fillStyle = dark ? 'rgb(255,120,0)' : 'rgb(255,130,0)'; g.fillRect(0, 0, W, W);
+        g.fillStyle = dark ? 'rgb(255,90,200)' : 'rgb(255,150,0)'; draw(g, W);
       });
-      return phys({ map, roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: dark ? 1.05 : .8, clearcoat: dark ? 1 : .4, clearcoatRoughness: dark ? .08 : .3 });
+      return phys({ map, roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, color: 0xffffff, envMapIntensity: dark ? .9 : .8, clearcoat: dark ? .35 : .25, clearcoatRoughness: dark ? .35 : .4 });
     }),
     horn: col => mat('hn' + col, () => {
       const dark = col === 2, N = NZ(dark ? 81 : 83);
