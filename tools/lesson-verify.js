@@ -3199,7 +3199,7 @@ function shogiOpen(opt) {
           const sw = w.match(/「(中飛車|四間飛車|三間飛車|向かい飛車|袖飛車)」/); if (sw && !(F.pt === 6 && F.horiz && { 中飛車: 5, 四間飛車: 6, 三間飛車: 7, 向かい飛車: 8, 袖飛車: 3 }[sw[1]] === F.file)) bad(`not a swing to ${sw[1]}`);
           return w; };
         const g = claims(Q.good(A), FA, 'the answer');
-        if (!HD && /駒落ち|駒の多さ|上手|下手/.test(ask + g)) a(`⑧ an even game told as a handicap game 「${ask}」「${g}」`);
+        if (!HD && /駒落ち|駒の多さ|[上下]手[のがはをに（]/.test(ask + g + plain(Q.hintTx))) a(`⑧ an even game told as a handicap game 「${ask}」「${g}」`);
         const pcs = [...g.matchAll(/(\d+)%/g)].map(x => +x[1]); if (CP ? pcs.length : !pcs.length || pcs.some(x => x !== pc(n1))) a(`⑧ the praise gives ${pcs.join('/') || 'no'}% (the answer is ${pc(n1)}%) 「${g}」`);
         if (/角道を(開け|開く|通す)|角道が開/.test(g) && !(FA.b1 > FA.b0 + 1)) a(`⑦ the answer: the bishop's line is not opened 「${g}」`);
         if (/取る手|取り返|いただく/.test(g) && !FA.cap) a(`⑦ the answer takes nothing 「${g}」`);

@@ -3,6 +3,7 @@
 #include "game.h"
 #include "gfx.h"
 #include "texts.h"
+#include "card.h"
 
 u8 screen_kind;
 static u8 cur_lv = 0xFF;
@@ -245,32 +246,44 @@ static void banner_open(Canvas *c, u8 *id, u8 nid, const char *txt, u8 pc, s16 d
 static const u16 *ja_quote(u8 i) { return TX_QUOTE_JA[i]; }
 static const u16 *en_quote(u8 i) { return TX_QUOTE_EN[i]; }
 static s16 intro_h;
+/* the stage card (the browser's moonlit hand scroll, made ahead of time as tiles by tools/card.js, data/card.c): the bare
+   scroll unrolls from the middle with its lacquered rollers riding out to the edges (a few columns of cells a frame),
+   then the stage's parts are copied in one after another: the king, the red letters (a brush wipe, a column a frame),
+   his seal, the ribbon with the stage's name; his word is written at run time. It rolls back up before READY! */
+#define CARD_Y 56
+static u8 card_part;   /* parts copied in so far (bits) */
+static void card_cells(u8 x0, u8 x1, u8 y0, u8 y1, u8 m) {   /* copy cells (x0..x1, y0..y1) of map m */
+  u8 x, y; for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + x]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); }
+}
+static void card_edge(u8 x, u8 m) { u8 y; for (y = 0; y < CARD_CH; y++) { u16 t = CARD_MAPS[m][y * CARD_CW + (x < 20 ? 0 : CARD_CW - 1)]; cv_tile(&ov, x, y, t ? CARD_TILES + ((u32)t << 3) : 0, CARD_PAL); } }
 static void draw_intro(void) {
-  s16 bh = S.ja ? 88 : 76, y0 = 84 - 16; s16 k = S.t >= 20 ? bh : bh * S.t / 20;
-  if (ov_id != OV_INTRO) { ov_open(&ov, 0, y0, 320, bh, VT_TEXT, ov_ram, 1); ov_id = OV_INTRO; intro_h = 0; ov_key = 0; }
-  if (k != intro_h) {
-    if (intro_h) cv_rect(&ov, 0, y0 + intro_h - 1, 320, 1, PC_BLACK);
-    cv_rect(&ov, 0, y0 + intro_h, 320, k - intro_h, PC_BLACK);
-    cv_rect(&ov, 0, y0, 320, 1, PC('m')); if (k) cv_rect(&ov, 0, y0 + k - 1, 320, 1, PC('m'));
-    intro_h = k;
+  u8 m = (u8)(S.stage + 1); s16 h;
+  if (ov_id != OV_INTRO) { ov_open(&ov, 0, CARD_Y, 320, CARD_CH * 8, VT_TEXT, ov_ram, 1); ov_id = OV_INTRO; intro_h = 0; card_part = 0; ov_key = 0; }
+  /* how far the scroll is open: half-widths in cells, 1..20, unrolling over 16 frames and rolling up from frame 134 */
+  h = S.t >= 134 ? 20 - (S.t - 134) * 20 / 16 : (S.t + 1) * 20 / 16; if (h > 20) h = 20; if (h < 0) h = 0;
+  if (h > intro_h) {          /* opening: the old edges become scroll, the rollers move out */
+    s16 k; for (k = intro_h; k < h; k++) { if (k) { card_cells(20 - k, 20 - k, 0, CARD_CH - 1, 0); card_cells(19 + k, 19 + k, 0, CARD_CH - 1, 0); } card_edge(19 - k, 0); card_edge(20 + k, 0); }
+    intro_h = h;
+  } else if (h < intro_h) {   /* rolling up: the cells outside go, the rollers move in */
+    s16 k; u8 y; for (k = h; k < intro_h; k++) for (y = 0; y < CARD_CH; y++) { cv_tile(&ov, (u8)(19 - k), y, 0, 0); cv_tile(&ov, (u8)(20 + k), y, 0, 0); }
+    if (h) { card_edge(20 - h, 0); card_edge(19 + h, 0); }
+    intro_h = h;
   }
-  if (S.t > 20 && !(ov_key & 1)) {
-    char t[24]; u8 n = 0; const char *s;
-    ov_key |= 1;
-    if (S.round > 1) { s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; t[n++] = ' '; t[n++] = ' '; }
-    s = "STAGE "; while (*s) t[n++] = *s++; t[n++] = '1' + S.stage; t[n] = 0;
-    cv_text(&ov, t, 160, 92 - 16, PC('m'), 1, 2, 1); cv_text(&ov, DEF->name, 160, 114 - 16, PC('7'), 1, 1, 1);
-  }
-  if (S.t > 50 && !(ov_key & 2)) {
-    ov_key |= 2;
-    if (S.ja) {
-      if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, 128 - 16, PC('p'), 1, -1); }
-      else cv_wtext(&ov, ja_quote(S.stage), 160, 128 - 16, PC('p'), 1, -1);
-      cv_wtext(&ov, TX_sig_ja, 312, 150 - 16, PC('8'), 2, -1);
-    } else {
-      if (S.round > 1 && S.stage == 0) { char t[40]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; s = ": THE INTEREST HAS GROWN."; while (*s) t[n++] = *s++; t[n] = 0; cv_text(&ov, t, 160, 132 - 16, PC('p'), 1, 1, 1); }
-      else { const u16 *q = en_quote(S.stage); cv_wtext(&ov, q, 160, 132 - 16 - 4, PC('p'), 1, -1); }
-      cv_text(&ov, "- MOCHI KING", 312, 146 - 16, PC('8'), 2, 1, 1);
+  if (S.t < 134 && h == 20) {
+    if (S.t >= 26 && !(card_part & 1)) { card_part |= 1; card_cells(1, 6, 1, 5, m); }                         /* the king */
+    if (S.t >= 20 && S.t < 44) { s16 c = 9 + (S.t - 20); if (c <= 31) card_cells((u8)c, (u8)c, 2, 5, m); }      /* the letters, a column a frame */
+    if (S.t >= 44 && !(card_part & 2)) { card_part |= 2; card_cells(32, 37, 2, 5, m); }                       /* the seal */
+    if (S.t >= 36 && S.t < 44) { s16 k = (S.t - 36) * 3; card_cells((u8)MAX(1, 17 - k), (u8)MIN(38, 22 + k), 6, 7, m); }   /* the ribbon from the middle */
+    if (S.t >= 52 && !(card_part & 4)) {
+      card_part |= 4;
+      if (S.round > 1) { char t[12]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); cv_text(&ov, t, 279, CARD_Y + 51, CARD_PC_DARK, 1, 1, 0); }
+      if (S.ja) {
+        if (S.round > 1 && S.stage == 0) { u16 q[24]; u8 n = 0, k2 = 0; char d[4]; game_num(S.round, d, 1); while (d[k2]) q[n++] = TX_digits_ja[d[k2++] - '0']; k2 = 0; while (TX_round_ja[k2]) q[n++] = TX_round_ja[k2++]; q[n] = 0; cv_wtext(&ov, q, 160, CARD_Y + 63, PC_BLACK, 1, -1); }
+        else cv_wtext(&ov, ja_quote(S.stage), 160, CARD_Y + 63, PC_BLACK, 1, -1);
+      } else {
+        if (S.round > 1 && S.stage == 0) { char t[40]; u8 n = 0; const char *s = "ROUND "; while (*s) t[n++] = *s++; game_num(S.round, t + n, 1); while (t[n]) n++; s = ": THE INTEREST HAS GROWN."; while (*s) t[n++] = *s++; t[n] = 0; cv_text(&ov, t, 160, CARD_Y + 67, PC_BLACK, 1, 1, 0); }
+        else cv_wtext(&ov, en_quote(S.stage), 160, CARD_Y + 67 - 4, PC_BLACK, 1, -1);
+      }
     }
   }
   cv_flush(&ov);
