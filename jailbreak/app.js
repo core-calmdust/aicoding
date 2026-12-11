@@ -132,7 +132,14 @@ const DIFFS = [{ k: 'e', base: 3000 }, { k: 'm', base: 5000 }, { k: 'h', base: 8
 function dailyRec(ds, k) { const L = DL[k], n = dayNo(ds), i = ((n * (k === 'e' ? 1 : k === 'm' ? 7 : 13) + (k === 'h' ? 101 : 0)) % L.length + L.length) % L.length; return L[i]; }
 // medium: the rule of the day cycles (basic, key, plate, one-way, ice, patrol, dig) — the pool is stored in that order
 function dailyRecM(ds) { const L = DL.m, n = dayNo(ds), r = ((n % 7) + 7) % 7, blk = Math.floor(L.length / 7), j = ((Math.floor(n / 7) * 5) % blk + blk) % blk; return L[j * 7 + r] || L[0]; }
-const dRec = (ds, k) => k === 'm' ? dailyRecM(ds) : dailyRec(ds, k);
+/* 新しいルールの日 (2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」):
+   shared/dailyvar.js picks the days ふつう / むずかしい take a rule their list does not have, and which (each once per turn, some days
+   keep their list; かんたん never). The stage is the j-th of that rule's pool in daily-var.json (tools/daily-var.js, the tier's move band).
+   しのび足 is a way of playing and stays out. New rules join with a new plan entry from a later day, so past days keep theirs. */
+const DVAR_PLAN = [{ from: '2026-12-12', m: ['twin', 'tilt', 'big', 'laser', 'heavy', 'shutter', 'lights', 'vent'], h: ['key', 'plate', 'oneway', 'ice', 'patrol', 'twin', 'dig', 'big'] }];
+let DLV = null;
+const dvRec = (ds, k) => { if (k === 'e' || !DLV || !window.DailyVar) return null; const v = DailyVar.pick('jailbreak', ds, k, DVAR_PLAN), a = v && DLV[k] && DLV[k][v.r]; return a && a.length ? a[v.j % a.length] : null; };
+const dRec = (ds, k) => dvRec(ds, k) || (k === 'm' ? dailyRecM(ds) : dailyRec(ds, k));
 const dlOf = ds => { const r = DB.dl[ds] || (DB.dl[ds] = {}); for (const D of DIFFS) r[D.k] = r[D.k] || { s: 0, md: 0, mv: 0 }; r.sl = r.sl || { s: 0, a: 0 }; return r; };
 const dayPlayed = r => !!r && (DIFFS.some(D => r[D.k] && r[D.k].md > 0) || (r.sl && r.sl.a > 0));
 const dayGold = r => !!r && DIFFS.some(D => r[D.k] && r[D.k].md >= 3);
@@ -1580,7 +1587,7 @@ function bind() {
 }
 async function boot() {
   bind(); applyI18n(); applySkin();
-  try { [ST, DL] = await Promise.all([fetch('stages.json?v=4').then(r => r.json()), fetch('daily.json?v=2').then(r => r.json())]); } catch (e) { ST = DL = null; }
+  try { [ST, DL, DLV] = await Promise.all([fetch('stages.json?v=4').then(r => r.json()), fetch('daily.json?v=2').then(r => r.json()), fetch('daily-var.json?v=' + (window.JB_DVAR_V || 1)).then(r => r.json()).catch(() => null)]); } catch (e) { ST = DL = null; }
   showScreen('home'); renderHome();
   if (!DB.tut.basic && !Q.has('notut')) { DB.tut.basic = 1; save(); setTimeout(tutorial, 400); }
   loginBonus();

@@ -16,9 +16,10 @@
                the joints between them; a chalk-white frame on a black shadow plinth, brass dots at the points
     astrolabe  a brass plate engraved like the astrolabes of Toledo (al-Zarqālī, 11th c.): the field over the projection's arcs,
                the lines inlaid in silver, degree scales along the margins, pierced star pointers in the corners
-    ultra      modern art (2026-12-11, after the shagreen board and the rhythm disc): a monochrome of raw ultramarine pigment in a
-               frame of gold leaf; the lines and points gold leaf
-python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [ultra] [preview]
+    hardedge   contemporary art, bold (2026-12-11, after shagreen, rhythm, ultra and overlap): a hard-edge supergraphic over the
+               whole slab and its sides (electric blue, hot pink, lime, orange stripes, a black sun); the lines white edged in
+               black
+python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [hardedge] [preview]
 (uses the material helpers of tafl/tools/gen_tafl3d.py)"""
 import os, sys, math
 import numpy as np
@@ -554,70 +555,66 @@ def astrolabe():
     export_side('3d-astrolabe-b', wa, wh, np.full(s, .4), np.zeros(s))
 
 
-# =========================================================================================== ultra
-def pigment(shape, base, sc=1.0):
-    """raw pigment bound in a matt resin (the 1950s monochromes): a velvety, almost unlit colour, its grains catching a little light"""
-    a = np.tile(base, shape + (1,)).astype(np.float32) * (1 + .03 * fbm(shape, [(140 * sc, 1), (30 * sc, .6)]) + .035 * noise(shape, .7, 1))[..., None]
-    sp = G.rng.uniform(0, 1, shape)
-    a = mix(a, np.minimum(a * 1.35, 255), (sp > .985) * .5)        # the odd crystal of pigment catching the light
-    h = noise(shape, .8, .35) + noise(shape, 3, .25)
+# =========================================================================================== overlap
+def lacquer(shape, base, sc=1.0):
+    """a hand-rubbed lacquer ground: almost flat colour, the faintest cloud, a very fine orange-peel in the height"""
+    a = np.tile(base, shape + (1,)).astype(np.float32) * (1 + .012 * fbm(shape, [(200 * sc, 1), (60 * sc, .5)]))[..., None]
+    h = noise(shape, 1.4, .02) + noise(shape, 9, .025)
     return a, h
 
 
-def goldleaf(shape, sc=1.0, sheet=.42, seed_=0):
-    """gold leaf laid in square sheets: each sheet a touch different in tone, the overlaps a hair darker, fine wrinkles"""
-    st = np.random.default_rng(seed_)
-    gx = np.floor(XW / sheet + .17); gz = np.floor(ZW / sheet + .31)
-    cell = (gx * 73856093 + gz * 19349663).astype(np.int64) % 4096
-    tone = st.uniform(-1, 1, 4096)[cell]
-    a = np.tile(C('#e2bd6a'), shape + (1,)).astype(np.float32) * (1 + .055 * tone + .03 * noise(shape, 2.5, 1))[..., None]
-    fx = (XW / sheet + .17) % 1; fz = (ZW / sheet + .31) % 1
-    seam = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fz, 1 - fz)) * sheet
-    sm_ = np.clip(1 - seam / .006, 0, 1)
-    a = mix(a, a * .82, sm_ * .7)
-    wr = noise(shape, 1.6, 1) * .5 + noise(shape, 5, 1) * .5
-    h = sm_ * .5 + wr * .18
-    r = .13 + .06 * np.abs(wr) + .1 * sm_
-    return a, h, r
-
-
-def ultra():
-    """modern art (2026-12-11, in place of the rhythm disc): a monochrome of raw ultramarine pigment, framed in gold leaf — the
-    blue and the gold of the 1950s Nouveau Réalisme monochromes; the lines and points gold leaf on the blue"""
-    seed(1957)
-    BLUE = C('#1f37b4')
-    a, h = pigment(SH, BLUE)
-    L = Layers(a, h, r=.96)
-    ga, gh, gr = goldleaf(SH)
-    # the gold frame: a band of leaf round the blue, a crisp edge between them
-    fr = cov(EDGE - .44)
-    L.put(fr, a=ga, h=gh + 1.5, r=gr, m=1)
-    # the trays: a gold rim, the blue as deep velvet inside
-    tsd = tray_sd()
-    L.put(np.clip(1 - (np.abs(tsd - .026) - .016) / AA, 0, 1), a=ga, h=gh + 1.5, r=gr, m=1)
-    va = np.tile(C('#14206a'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
-    L.put(cov(tsd + .004), a=va, h=noise(SH, .8, .4), r=.97, m=0)
-    # the lines: strips of gold leaf, a hair raised; the points gold discs, the centre a ring
+def hardedge():
+    """contemporary art, bold (2026-12-11, after shagreen, a rhythm disc, an ultramarine monochrome and overlapping circles):
+    a hard-edge supergraphic over the whole slab — great flat fields of electric blue, hot pink, lime, orange stripes and a black
+    sun, meeting in knife-sharp edges and running on down the sides; the lines white edged in black, so they read on every field"""
+    seed(1965)
+    BLUE, PINK, LIME, ORNG, BLK, WHT = C('#2346ff'), C('#ff3d8b'), C('#c6ef3a'), C('#ff6b1a'), C('#141414'), C('#f7f5ef')
+    X_, Z_ = XW, ZW
+    col = np.tile(BLUE, SH + (1,)).astype(np.float32)
+    def lay(f, c):
+        nonlocal col
+        col = mix(col, c, np.clip(f, 0, 1))
+    lay(cov(np.hypot(X_ + 3.9, Z_ - 4.4) - 5.0), PINK)                       # a pink quarter-sun rising from the near left corner
+    d_l = (X_ * .8 - Z_ * .6)
+    lay(np.clip((d_l - 1.55) / AA + .5, 0, 1), LIME)                       # lime beyond a hard diagonal, far right
+    # three orange stripes across the pink and blue, parallel to the lime edge
+    for k in range(3):
+        o = -1.2 - k * .42
+        lay(band(d_l, o - .13, o + .13) * (np.hypot(X_ + 3.9, Z_ - 4.4) > 2.2), ORNG)
+    # the black sun in the far right corner, half over the lime (no point stands on it)
+    lay(cov(np.hypot(X_ - 3.0, Z_ + 3.6) - 1.25), BLK)
+    la, lh = lacquer(SH, C('#ffffff'), 1.3)
+    a = col * (la / 255.0)
+    L = Layers(a, lh, r=.26)
+    # the lines and points: white, edged in black, so they read on every field
+    lc, ec = WHT, BLK
     dl = seg_dist(XW, ZW, SEGS)
-    L.put(cov(dl - .03), a=ga, h=gh + 1.2, r=gr, m=1)
-    dp = pt_dist(XW, ZW); rr = np.hypot(XW, ZW)
-    L.put(cov(dp - .085) * (rr > .2), a=ga, h=gh + 1.8, r=gr, m=1)
-    L.put(band(rr, .1, .15), a=ga, h=gh + 1.8, r=gr, m=1)
-    L.put(cov(rr - .1), a=BLUE * .95, h=h, r=.96, m=0)
-    L.put(cov(rr - .04), a=ga, h=gh + 1.8, r=gr, m=1)
-    export('ultra', L, nk=1.0)
-    # ---- sides: the gold leaf (the frame turns down over the edge), a band of blue at the foot
+    L.put(cov(dl - .05), a=ec, r=.26, hadd=.6)
+    L.put(cov(dl - .027), a=lc, r=.22, hadd=.4)
+    dp = pt_dist(XW, ZW)
+    L.put(cov(dp - .11), a=ec, r=.26, hadd=.8)
+    L.put(cov(dp - .078), a=lc, r=.2, hadd=.8)
+    rr = np.hypot(XW, ZW)
+    L.put(cov(rr - .035), a=ec, r=.26, hadd=.9)
+    # the trays: a black rim, black felt inside
+    tsd = tray_sd()
+    L.put(np.clip(1 - (np.abs(tsd - .03) - .02) / AA, 0, 1), a=BLK, r=.2, hadd=.4)
+    fa = np.tile(C('#1b1a1a'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
+    L.put(cov(tsd + .004), a=fa, h=noise(SH, .8, .4), r=.95)
+    export('hardedge', L, nk=1.0)
+    # ---- sides: the fields run down over the edge as bold blocks (the picture goes three times round the slab)
     s = (192, 1536)
-    G.seed(12)
-    xs = np.linspace(0, 1, 1536)[None, :] * np.ones(s); ys = np.arange(192)[:, None] / 191.0 * np.ones(s)
-    tone = (np.floor(xs * 18) * 2654435761 % 997 / 997.0 - .5) * 2
-    a = np.tile(C('#e2bd6a'), s + (1,)) * (1 + .05 * tone + .03 * noise(s, 2.5, 1))[..., None]
-    foot = ys > .78
-    pa, _ = pigment(s, BLUE)
-    a = np.where(foot[..., None], pa, a)
-    export_side('3d-ultra-s', a, noise(s, 1.6, .5), np.where(foot, .96, .24), np.where(foot, 0., 1.))
+    G.seed(14)
+    u = np.linspace(0, 1, 1536)[None, :] * np.ones(s); v = np.arange(192)[:, None] / 191.0 * np.ones(s)
+    sa = np.tile(BLUE, s + (1,)).astype(np.float32)
+    seq = [(0, .18, PINK), (.18, .24, ORNG), (.27, .33, ORNG), (.36, .55, BLUE), (.55, .8, LIME), (.8, .9, BLK), (.9, 1.0, PINK)]
+    for u0, u1, c in seq:
+        f = np.clip(np.minimum(u - u0, u1 - u) * 1536 + .5, 0, 1)
+        sa = mix(sa, c, f)
+    a2, hh = lacquer(s, C('#ffffff'))
+    export_side('3d-hardedge-s', sa * (a2 / 255.0), hh, np.full(s, .26), np.zeros(s))
 
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra']
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'hardedge']
     for k in todo: globals()[k]()

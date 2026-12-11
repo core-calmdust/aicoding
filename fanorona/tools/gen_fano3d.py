@@ -522,7 +522,7 @@ def lambared(b):
     sh = b.shape; k = b.k; NC, NR = b.NC, b.NR
     kx, ky = b.kx, b.ky
     P = lambda c, r: ((c + 1.5) * kx, ((NR - 1 - r) + 2) * ky)   # point (c, r) of the 2D picture (r = 0 at the near side)
-    E0, BW = .12, 1.0                                             # the dark edge; the woven band (over the groove's axis at GM)
+    E0, BW = .16, .92                                             # the raffia piping; the woven band (centred on the groove's axis at GM)
     y0 = int(round(E0 * ky)); bh = int(round(BW * ky))
     geo = dict(S=k, W=b.Wp, H=b.Hp, P=P, cr=range(-3, NC + 2), rr=range(-3, NR + 2), bands=[(y0, bh), (b.Hp - y0 - bh, bh)])
     sd = {'sivy': 11, 'dimy': 23, 'telo': 5}[b.rule] + 100
@@ -533,12 +533,23 @@ def lambared(b):
     inB = (np.abs(np.abs(b.z) - (b.H / 2 - E0 - BW / 2)) < BW / 2)
     gold = inB & (alb[..., 0] > 175) & (alb[..., 1] > 120) & (alb[..., 2] < 120)
     metal = np.where(gold, .35, metal); rough = np.where(gold, .5, np.where(inB, .7, rough))
-    # the frame edge round the cloth: wine-dark lacquer
+    # the edge (2026-12-11, in place of a dark wooden frame): the cloth is stretched over the slab and its edge bound with a braided
+    # raffia piping — Madagascar's own fibre (rabane) — a three-strand plait in straw tones, round in section
     e = b.edge(); ed = sm(E0 + .004, E0 - .004, e)
-    wa, wh = rosewood(sh, k, 0, WN); wb, whb = rosewood(sh, k, 1, WN)
     along_x = (b.W / 2 - np.abs(b.x)) > (b.H / 2 - np.abs(b.z))
-    wood = np.where(along_x[..., None], wb, wa) * .8
-    alb = mix(alb, wood, ed); h = h * (1 - ed) + np.where(along_x, whb, wh) * ed - .0015 * (1 - ed); rough = rough * (1 - ed) + .32 * ed
+    t = np.where(along_x, b.x, b.z)                                   # along the edge
+    w = np.clip(e / E0, 0, 1)                                         # across the piping: 0 outer … 1 inner
+    pitch = .07
+    ph = (t / pitch + np.abs(w - .5) * 1.6) % 1                       # chevrons: the strands lean one way on each half
+    strand = np.clip(np.sin(np.pi * ph), 0, 1) ** .6
+    sid = np.floor(t / pitch + np.abs(w - .5) * 1.6) + (w > .5) * 7
+    tone = (np.sin(sid * 12.9898) * 43758.5453) % 1
+    fib = fbm(sh, [(k * .012, 1)])
+    raf = mix(C('#b99a5a'), C('#e2cd98'), np.clip(.3 + .5 * tone + .08 * fib, 0, 1)[..., None]) * (.5 + .5 * strand)[..., None]
+    raf = raf * (.86 + .14 * np.clip(np.sin(np.pi * w), 0, 1) ** .5)[..., None]
+    alb = mix(alb, raf, ed)
+    h = h * (1 - ed) + (np.clip(np.sin(np.pi * w), 0, 1) ** .5 * .012 + strand * .004) * ed - .0015 * (1 - ed)
+    rough = rough * (1 - ed) + .72 * ed
     alb = alb * (1 - .35 * sm(.03, 0, np.abs(e - E0)) * (1 - ed))[..., None]   # the cloth's turned edge in a little shade
     # the lines and points: cream, as the 2D SVG (stroke .04, points r .12 / .15 on the strong points), a soft shadow under them
     d, diag = b.lines()
@@ -564,10 +575,21 @@ def lambared(b):
 
 
 def lambared_sides():
+    """the sides: the cloth wraps round them — the woven band of the 2D page (dark, gold, red with gold lozenges, gold, dark)"""
     seed(19)
     s = (128, 1024); k = 128 / .6
-    a, h = rosewood(s, k, 0, WN)
-    sides('lambared', a * .85, h, np.full(s, .32), np.zeros(s), k)
+    H, W = s; v = (np.arange(H) + .5)[:, None] / H * np.ones((1, W)); u = np.arange(W)[None, :] * np.ones((H, 1))
+    B1, B2, B3 = C('#281e28'), C('#d69e34'), C('#8c1c22')
+    a = np.where((v < .24)[..., None] | (v > .76)[..., None], B1, np.where(((v < .31) | (v > .69))[..., None], B2, B3)).astype(float) * np.ones((H, W, 3))
+    p = W / 10; cx = (u % p) - p / 2; cy = (v - .5) * H
+    for R, col in ((H * .17, B2), (H * .095, B1), (H * .04, B2)):
+        m = (np.abs(cx) + np.abs(cy)) < R
+        a = np.where(m[..., None], col, a)
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    tex = np.where(((np.floor(xx / 3.2) + np.floor(yy / 3.2)) % 2) > 0, np.sin(2 * np.pi * xx / 3.2), np.sin(2 * np.pi * yy / 3.2)) * .5 + .5
+    a = a * (1 + .06 * (tex[..., None] - .5) + .03 * fbm(s, [(40, 1)])[..., None])
+    gold = ((np.abs(v - .275) < .035) | (np.abs(v - .725) < .035))
+    sides('lambared', a, tex * .0012, np.where(gold, .5, .82), np.where(gold, .3, 0.), k)
 
 
 # =========================================================================================== palis
