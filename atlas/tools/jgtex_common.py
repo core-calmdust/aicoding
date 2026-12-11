@@ -85,7 +85,7 @@ def frame_mask(inset_out, inset_in):
 # ---------- fonts: Google Fonts subsets fetched once (fonts.googleapis.com, the text= subset; kept in /tmp/fonts-jg) ----------
 FONTS = os.environ.get('JG_FONTS', '/tmp/fonts-jg')
 FAM = {'kai': 'LXGW WenKai TC:wght@700', 'cursive': 'Zhi Mang Xing', 'ming': 'Noto Serif KR:wght@900', 'seal': 'Noto Serif KR:wght@900',
-       'grass': 'Liu Jian Mao Cao', 'brush': 'Yuji Syuku'}   # (the pieces since 2026-12-12: Cho in true grass script 草書, Han in a brush 楷書)
+       'grass': 'Zhi Mang Xing', 'brush': 'Yuji Syuku'}   # (the pieces since 2026-12-12: Cho in the running-grass hand 行草 of real sets (2026-12-12 第3版: Liu Jian Mao Cao's wild 草書 read as a scrawl), Han in a brush 楷書)
 TEXT = '楚漢車包馬象士卒兵车马棊將帥宮'
 def font_path(kind):
     fam = FAM[kind]; f = os.path.join(FONTS, fam.replace(' ', '_').replace(':', '_').replace('@', '_') + '.ttf')

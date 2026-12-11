@@ -889,7 +889,7 @@
   PIECES.janggi = { list: ['boxwood', 'horn', 'jujube', 'bone', 'celadon', 'iron'],
     get: () => { const v = ls.get('atlas-janggi-pc3'); if (PIECES.janggi.list.includes(v)) return v; return { ginkgo: 'boxwood', hwagak: 'horn', jogakbo: 'celadon', oseok: 'bone', nakdong: 'jujube', seorap: 'iron' }[BOARDS.janggi.get()] || 'boxwood'; },
     set: k => ls.set('atlas-janggi-pc3', k),
-    thumb: k => new URL('img/pc3-janggi-' + k + '.webp?v=2', ME).href,
+    thumb: k => new URL('img/pc3-janggi-' + k + '.webp?v=3', ME).href,
     names: {
       boxwood: { ja: "黄楊（つげ）", en: "Boxwood", zh: "黄杨木", 'zh-TW': "黃楊木", ko: "회양목", es: "Boj", fr: "Buis", pt: "Buxo", de: "Buchsbaum", ru: "Самшит", tr: "Şimşir", id: "Kayu boks", hi: "बॉक्सवुड", ar: "خشب البقس" },
       horn: { ja: "華角", en: "Painted horn", zh: "华角", 'zh-TW': "華角", ko: "화각", es: "Cuerno pintado", fr: "Corne peinte", pt: "Chifre pintado", de: "Bemaltes Horn", ru: "Расписной рог", tr: "Boyalı boynuz", id: "Tanduk lukis", hi: "चित्रित सींग", ar: "قرن مرسوم" },

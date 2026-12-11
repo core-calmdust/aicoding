@@ -1,6 +1,6 @@
 # Writes the janggi 3D boards' and pieces' pictures (images/atlas/janggi3d/*.webp), 2026-12-11 — atlas/models/janggi.js reads them.
 #   python3 atlas/tools/janggi-tex.py [ginkgo hwagak … | pc | pc-boxwood …]      (numpy, scipy, Pillow)
-# The fonts (LXGW WenKai TC for Han's regular hand, Zhi Mang Xing for Cho's running cursive, Noto Serif KR for the seals) are
+# The fonts (Yuji Syuku for Han's brush regular hand, Zhi Mang Xing for Cho's running cursive, Noto Serif KR for the seals) are
 # Google Fonts subsets, fetched once into /tmp/fonts-jg (jgtex_common.font_path).
 # Boards (jgtex_boards.py): top-<look>, side-<look>, and the parts (legs, apron, stand …), each with "-m" (R height, G roughness, B metal).
 # Pieces (jgtex_pieces.py): pc-<set> (7 × 2 octagonal faces) and pcs-<set> (the sides), with "-m".

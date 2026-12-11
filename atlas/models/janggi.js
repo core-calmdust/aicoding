@@ -2,7 +2,7 @@
    Janggi on the 3D table — six boards and six sets of pieces (2026-12-11; made again for realism 2026-12-12; Table3D.BOARDS.janggi /
    PIECES.janggi). Every board keeps janggi's own marks: nine by ten lines and no river, both palaces with their diagonals; every set
    keeps the octagonal pieces in three sizes (the general biggest; chariot, cannon, horse, elephant; guard and soldier smallest), Cho 楚
-   green in true grass script 草書, Han 漢 red in a brush regular hand 楷書 — cut into the face and filled (atlas/tools/jgtex_pieces.py).
+   green in the running-grass hand 行草 of real sets, Han 漢 red in a brush regular hand 楷書 — cut into the face and filled (atlas/tools/jgtex_pieces.py).
    Boards ('atlas-janggi-board3', in the menus' order; the first the default) — real kinds of janggi board:
      ginkgo    銀杏の脚付き盤        one thick block of pale ginkgo, the lines black lacquer, a maker's seal; four turned legs, the bulb
                                     carved in ribs (참외 모양)
@@ -50,11 +50,11 @@
   }
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   const IMG = (() => { try { return new URL('../../images/atlas/janggi3d/', (document.currentScript && document.currentScript.src) || location.href).href; } catch (e) { return '../images/atlas/janggi3d/'; } })();
-  const V = '?v=2';   // (2026-12-12: the second making)
+  const V = '?v=2', VPC = '?v=3';   // (2026-12-12: the second making; the faces' lettering redone the same day)
   const texs = {};
   function imgTex(name, srgb = true, aniso = 8, wrap = false) {
     const key = name + (wrap ? '~w' : ''); if (texs[key]) return texs[key];
-    const TT = T(), t = new TT.TextureLoader().load(IMG + name + (LO() ? '-h' : '') + '.webp' + V, () => { if (X.kick) X.kick(300); });
+    const TT = T(), t = new TT.TextureLoader().load(IMG + name + (LO() ? '-h' : '') + '.webp' + (/^pc-/.test(name) ? VPC : V), () => { if (X.kick) X.kick(300); });
     if (srgb) t.encoding = TT.sRGBEncoding; t.anisotropy = aniso;
     if (wrap) t.wrapS = t.wrapT = TT.RepeatWrapping;
     return (texs[key] = t);
