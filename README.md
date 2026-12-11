@@ -58,7 +58,7 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 
 ## Folder index
 
-Every game keeps its own top-level folder, because the folder name is part of its public URL (`https://core-calmdust.github.io/aicoding/<folder>/`), its saves and its offline cache. The folders are therefore listed here by category instead of being moved. Add a new game here when you create its folder.
+All game folders by category. The folder name is part of each game's public URL (`https://core-calmdust.github.io/aicoding/<folder>/`). Add a new game here when you create its folder.
 
 | Category | Folders |
 |---|---|
