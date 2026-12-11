@@ -1270,14 +1270,33 @@
       // colours), one cell still empty, and a coral 1 coming down into it (the row and the column both need a 1 there)
       // (2026-12-11: the tiles a size smaller so the plinth shows round the patch, the coming 1 lower so the icon keeps it whole,
       // the digits turned to face the viewer — the icon is seen corner-on, so a tile's own up is 45° off the screen's)
-      const g = new T.Group(), Z = '#2f9c8a', O = '#e8805c', K = .94;
-      const tile = (c, s) => { const t = numTile(c, s, c === '0' ? Z : O, '#ffffff'), top = t.children[1], m = top.material.clone();
-        m.map = label('zo' + c + (c === '0' ? Z : O), c, { bg: c === '0' ? Z : O, fg: '#ffffff', font: '700 230px Fredoka, "Arial Rounded MT Bold", sans-serif', dy: 16 }).clone(); m.map.center.set(.5, .5); m.map.rotation = -Math.PI / 4; top.material = m; return t; };
-      const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'];
+      // (2026-12-11, ユーザー「もっとデジタルっぽい方がいい」→「合わせる」: the game's digital panel, as its 3D board in table3d.js — the
+      // plinth the dark bezel, a dark glass screen on it, the givens solid lit tiles with dark digits, two placed digits dark tiles
+      // outlined in their colour with the digit glowing, and the lines' LEDs in the bezel: green, dark for the row and the column
+      // of the empty cell)
+      const g = new T.Group(), K = .94, NEON = ['#3fd9b8', '#ff8a5e'], TURN = Math.PI / 4;
+      const face = (d, given) => X.canvasTex('ic-zo2' + d + (given ? 'g' : 'p'), 256, 256, (c, W) => {
+        c.font = `${given ? 700 : 600} 200px Fredoka, "Arial Rounded MT Bold", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (given) { const gr = c.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, d ? '#ff8458' : '#2cc8a6'); gr.addColorStop(1, d ? '#d4542a' : '#12927a'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+          c.fillStyle = d ? '#4a2318' : '#0f3b35'; c.fillText(String(d), W / 2, W / 2 + 14); return; }
+        c.fillStyle = d ? '#3a2e2c' : '#1f3e3b'; c.fillRect(0, 0, W, W); c.strokeStyle = NEON[d]; c.lineWidth = 24; c.strokeRect(12, 12, W - 24, W - 24);
+        c.translate(W / 2, W / 2); c.rotate(TURN); c.shadowColor = NEON[d]; c.shadowBlur = 28; c.fillStyle = d ? '#ffc0a8' : '#a6f2e0'; c.fillText(String(d), 0, 14); });   // (the outline stays square with the tile: the digit alone turned)
+      const tile = (d, given) => { const t = face(d, given).clone(); if (given) { t.center.set(.5, .5); t.rotation = -Math.PI / 4; } t.needsUpdate = true;
+        const side = given ? C(d ? 0xcf552c : 0x14a185, { emissive: parseInt(NEON[d].slice(1), 16), emissiveIntensity: .2 }) : C(d ? 0x2e2524 : 0x18302e, { roughness: .35 });
+        const b = rbox(.84, .3, .84, .13, side);
+        const top = mesh(new T.PlaneGeometry(.72, .72), M({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: given ? .22 : .9, roughness: given ? .55 : .3 }));
+        top.rotation.x = -Math.PI / 2; top.position.y = .302; top.castShadow = false; return grp(b, top); };
+      // the screen: dark glass on the bezel, the empty cell a dark square on it
+      g.add(at(rbox(3.08, .08, 3.08, .12, C(0x112528, { roughness: .18 }), true), 0, 0, 0));
+      const cells = ['0', '1', '1', '1', '0', null, '1', '0', '0'], placed = [1, 7];
       for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, c = cells[i];
-        const t = c ? tile(c, .84) : rbox(.84, .34, .84, .15, C(0xd6e8e0));
-        g.add(at(i === 4 ? HERO(t, 2) : t, x, 0, z)); }
-      g.add(HERO(at(tile('1', .84), K + .02, .78, -.02, .16, .12, -.1)));
+        const t = c ? tile(+c, !placed.includes(i)) : rbox(.84, .05, .84, .1, C(0x1f3235, { roughness: .3 }));
+        g.add(at(i === 4 ? HERO(t, 2) : t, x, .08, z)); }
+      // the LEDs in the bezel: one per row (right), one per column (front); dark where the empty cell's row and column are
+      const on = M({ color: 0x1f9a52, emissive: 0x2fd870, emissiveIntensity: .9, roughness: .3 }), off = C(0x0d1b1d, { roughness: .15 }), ring = C(0x0b1517, { roughness: .3 });
+      const led = (x, z, lit) => { g.add(at(mesh(new T.CylinderGeometry(.15, .15, .04, 24), ring), x, .02, z)); const l = mesh(new T.CylinderGeometry(.1, .12, .08, 24), lit ? on : off); l.castShadow = false; g.add(at(l, x, .06, z)); };
+      const E = 1.74; [-1, 0, 1].forEach(v => { led(E, v * K, v !== 0); led(v * K, E, v !== 1); });
+      g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
       return g;
     },
     quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =
@@ -2963,7 +2982,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0xeaf5f0, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
