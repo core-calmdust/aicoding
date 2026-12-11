@@ -1,6 +1,6 @@
 // node hanafuda/tools/flow-v.js [baseURL] : switching rules does not break こいこい (play, save, reload, rated, rules, lessons)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const BASE = process.argv[2] || 'http://localhost:8807/hanafuda/';
+const BASE = process.argv[2] || 'http://localhost:8807/card/hanafuda/';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
 (async () => {
   const b = await chromium.launch();

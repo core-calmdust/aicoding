@@ -2095,7 +2095,7 @@
       const sf = mesh(new T.CircleGeometry(.6, 40), M({ map: starTex, transparent: true, roughness: .3, metalness: .5 })); g0.add(at(sf, -1.0, .185, .95, -Math.PI / 2, 0, .3));
       return g0;
     },
-    hanafuda() {   // 花札 (hanafuda/, 2026-11-28): on an indigo-dyed cloth (the game's table colour) two chunky cards stand leaning back toward
+    hanafuda() {   // 花札 (card/hanafuda/, 2026-11-28): on an indigo-dyed cloth (the game's table colour) two chunky cards stand leaning back toward
       // the viewer — 芒に月 (the full moon over the pampas hill) in front, 桜に幕 (cherry blossom and the curtain) behind it — 松に赤短 (the red
       // ribbon on the pine) lies in front, and a squat stack of black-backed cards sits at the back. The faces are drawn here as simple shapes
       // (not the game's card art); the thick black edge is the backing paper folded over the face.

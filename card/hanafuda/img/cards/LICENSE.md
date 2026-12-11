@@ -1,9 +1,9 @@
 # 花札の札の絵のライセンス / License of the card pictures
 
-このフォルダ（`hanafuda/img/cards/`）の札の絵は **CC BY-SA 4.0**（クリエイティブ・コモンズ 表示-継承 4.0 国際）で公開します。
-ゲーム本体のコード（`hanafuda/*.js` など）はこのライセンスの対象ではありません。
+このフォルダ（`card/hanafuda/img/cards/`）の札の絵は **CC BY-SA 4.0**（クリエイティブ・コモンズ 表示-継承 4.0 国際）で公開します。
+ゲーム本体のコード（`card/hanafuda/*.js` など）はこのライセンスの対象ではありません。
 
-The card pictures in this folder (`hanafuda/img/cards/`) are released under **CC BY-SA 4.0**
+The card pictures in this folder (`card/hanafuda/img/cards/`) are released under **CC BY-SA 4.0**
 (Creative Commons Attribution-ShareAlike 4.0 International). The game code is not covered by this license.
 
 - ライセンス / License: https://creativecommons.org/licenses/by-sa/4.0/

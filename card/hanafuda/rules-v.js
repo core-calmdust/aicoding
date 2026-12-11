@@ -75,7 +75,7 @@ const KEYS = Object.keys(RV.ja);
 self.HF_RULES_V = { RV, KEYS, add(L, arr) { if (arr.length !== KEYS.length) console.warn('rules-v', L, arr.length, KEYS.length); RV[L] = {}; KEYS.forEach((k, i) => { RV[L][k] = arr[i]; }); } };
 const r = k => { const L = A.LANG(); return (RV[L] && RV[L][k]) || RV.en[k] || k; };
 const E = s => A.esc(s), T = (k, v) => A.t(k, v);
-const FACE = '../images/atlas/av/momiji-0.webp';
+const FACE = '../../images/atlas/av/momiji-0.webp';
 // the shared course shows its own ✓ / ✗ mark beside the message (a face here would squeeze the text on a phone)
 const say = k => E(r(k));
 

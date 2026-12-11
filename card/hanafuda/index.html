@@ -4,33 +4,33 @@
 <meta charset="utf-8">
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-hanafuda') || '{}') || {}).set || {}; const d = document.documentElement.dataset; d.back = S.back || 'black'; d.table = S.table || 'indigo'; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#141c27;--gob-face:#2b3038;--gob-face-h:#343941;--gob-face-a:#24292f;--gob-face-d:#20242a;--gob-rim:#454c56;--gob-rim-h:#5d6571;--gob-rim-d:#3c4756;--gob-rim2:#3f4c5f;--gob-rim2-h:#5f718a;--gob-ink:#efebe2;--gob-sub:#d0d1d0;--gob-ink-d:#616b79}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #141c27 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <title>花札 | 世界のボドゲ大百科</title>
 <meta name="description" content="日本の花札で遊ぶ「こいこい」「八八」「花合わせ」「おいちょかぶ」。月の札を合わせて取り、役を作って勝負。Lv.1〜20のAI、ルール・レッスン付き。">
 <meta property="og:title" content="花札 | 世界のボドゲ大百科">
 <meta property="og:description" content="日本の花札で遊ぶ「こいこい」「八八」「花合わせ」「おいちょかぶ」。月の札を合わせて取り、役を作って勝負。Lv.1〜20のAI、ルール・レッスン付き。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/hanafuda/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/card/hanafuda/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/hanafuda.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#10161f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310161f'/%3E%3Crect x='17' y='9' width='30' height='46' rx='3' fill='%2320181c'/%3E%3Crect x='20' y='12' width='24' height='40' fill='%23efe4cc'/%3E%3Ccircle cx='38' cy='18' r='9' fill='%23ba3024'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=28">
 </head>
 <body>
 <div class="app" id="app">
   <div class="brand">
-    <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1><span id="brandTitle">花札</span><small id="brandSub">こいこい</small></h1></div>
+    <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1><span id="brandTitle">花札</span><small id="brandSub">こいこい</small></h1></div>
     <span class="brand-r">
       <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Bahasa Indonesia</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select>
-      <a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
+      <a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
     </span>
   </div>
   <div class="controls">
@@ -91,7 +91,7 @@
 </div></div>
 <div class="overlay" id="resOverlay" data-ovback><div class="modal small res">
   <div id="resBody"></div>
-  <div class="modal-actions half"><button class="mbtn" id="resClose" data-ovback-close data-i18n="close"></button><a class="mbtn homebtn" id="resHome" href="../" hidden></a><button class="mbtn go" id="resNext" data-i18n="res.next"></button></div>
+  <div class="modal-actions half"><button class="mbtn" id="resClose" data-ovback-close data-i18n="close"></button><a class="mbtn homebtn" id="resHome" href="../../" hidden></a><button class="mbtn go" id="resNext" data-i18n="res.next"></button></div>
 </div></div>
 <div class="overlay" id="rulesOverlay" data-ovback><div class="modal rules-modal"><div id="rulesBody"></div></div></div>
 <div class="overlay" id="lessonOverlay" data-ovback><div class="modal wide lesson-modal" id="lessonModal"></div></div>
@@ -107,15 +107,15 @@
 <script src="ai.js?v=6"></script>
 <script src="ai-v.js?v=4"></script>
 <script src="cards.js?v=9"></script>
-<script src="../shared/rulesoffer.js?v=24hf"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/ruletour.js?v=40tw"></script>
-<script src="../shared/resign.js?v=3l14"></script><script src="../shared/gamesave.js?v=7"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="hanafuda"></script>
+<script src="../../shared/rulesoffer.js?v=24hf"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/ruletour.js?v=40tw"></script>
+<script src="../../shared/resign.js?v=3l14"></script><script src="../../shared/gamesave.js?v=7"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="hanafuda"></script>
 <script src="app.js?v=15-sv1"></script>
 <script src="app-v.js?v=9"></script>
-<script src="../shared/placement.js?v=3rs"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
 <script src="rated.js?v=2-rs1"></script>
 <script src="rules-v.js?v=5"></script>
 <script src="rules-v-more.js?v=2"></script>
@@ -124,7 +124,7 @@
 <script src="lessons-v-more.js?v=3"></script>
 <script src="lessons.js?v=8"></script>
 <script src="tutorial.js?v=6"></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/homeback.js?v=2"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>

@@ -228,7 +228,7 @@ const HOME_L = { ja: 'ホームへ', en: 'Home', zh: '返回首页', 'zh-TW': '�
 function resHome(on) {
   const b = $('#resHome'), a = document.querySelector('a.snd.home');
   b.hidden = !on; $('#resOverlay .modal-actions').classList.toggle('tri', !!on);
-  if (on) { b.textContent = HOME_L[LANG] || HOME_L.en; b.href = a ? a.href : '../'; }
+  if (on) { b.textContent = HOME_L[LANG] || HOME_L.en; b.href = a ? a.href : '../../'; }
 }
 function ylist(list) { return '<ul class="ylist">' + list.map(y => `<li><span>${esc(t('y.' + y.id))}</span><b>${esc(t('res.pts', { n: y.pts }))}</b></li>`).join('') + '</ul>'; }
 async function showKoi() {

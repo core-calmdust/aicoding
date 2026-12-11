@@ -9,7 +9,7 @@
 const path = require('path'), fs = require('fs');
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const [MODE = 'all', OUT = '/tmp/audit-v', FILT] = process.argv.slice(2);
-const BASE = process.env.BASE || 'http://localhost:8807/hanafuda/';
+const BASE = process.env.BASE || 'http://localhost:8807/card/hanafuda/';
 fs.mkdirSync(OUT, { recursive: true });
 const filt = FILT ? new RegExp(FILT) : null;
 const SIZES = [[1920, 1080, 1], [1366, 768, 1], [390, 844, 3], [360, 740, 2], [844, 390, 3]];

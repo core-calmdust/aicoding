@@ -2,7 +2,7 @@
 // the move of saved data from the old Lv.1–20 (chosen level, a match in progress, the record, the rated history; once only),
 // the level picker (max, description in each language) and a match started at a chosen level that the AI plays.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const BASE = process.argv[2] || 'http://127.0.0.1:8731/hanafuda/', OUT = process.argv[3] || '/tmp/hf/shots';
+const BASE = process.argv[2] || 'http://127.0.0.1:8731/card/hanafuda/', OUT = process.argv[3] || '/tmp/hf/shots';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
 (async () => {
   const b = await chromium.launch();

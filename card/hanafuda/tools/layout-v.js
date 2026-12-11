@@ -8,7 +8,7 @@
 // a dialog leaving the window, a name / tag row of the table that overflows, a pile of おいちょかぶ whose content overflows.
 const path = require('path');
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const [BASE, OUT, MODE] = [process.argv[2] || 'http://localhost:8807/hanafuda/', process.argv[3] || '/tmp/layout-v', process.argv[4] || 'all'];
+const [BASE, OUT, MODE] = [process.argv[2] || 'http://localhost:8807/card/hanafuda/', process.argv[3] || '/tmp/layout-v', process.argv[4] || 'all'];
 require('fs').mkdirSync(OUT, { recursive: true });
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const PC = [[1920, 1080], [1366, 768]], PH = [[390, 844], [360, 740], [844, 390]];
