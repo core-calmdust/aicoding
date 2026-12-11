@@ -1,16 +1,16 @@
 # ヒット＆ブロー（hitblow）仕様
 
 **3D専用タイトル**（2026-11-16 ユーザー：3Dのゲームとして実装、2Dは廃止）。大百科ポータルの3D卓で遊ぶ。**正式版**（2026-11-18 ユーザー指示。それまでは 2026-11-16 公開時から ALPHA。`shared/atlas.js` の alpha を外し、更新情報に「正式版になりました」の行）。
-URL：https://core-calmdust.github.io/aicoding/atlas/#games/hitblow （旧2Dページ `hitblow/` はここへ転送するだけ）。
+URL：https://core-calmdust.github.io/aicoding/atlas/#games/hitblow （旧2Dページ `deduction/hitblow/` はここへ転送するだけ）。
 
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `hitblow/engine.js` | ルール・種目・AI・今日の一問の生成（DOMなし。Node でも require 可、ブラウザでは `window.HitBlowEngine`） |
+| `deduction/hitblow/engine.js` | ルール・種目・AI・今日の一問の生成（DOMなし。Node でも require 可、ブラウザでは `window.HitBlowEngine`） |
 | `atlas/models/hitblow.js` | 3D盤「ミッドナイト」（`Table3D.hitblow`）：盤・宝石のコマ・答えのピン・答えのケース。ショーケース用 `MODELS.hitblow` |
 | `atlas/games/hitblow.js` | 3D卓での対局（`Atlas3D.hitblow`）：3D入力トレイの操作・AI・対人・レート戦・今日の一問、14言語の文言 |
-| `hitblow/tools/test_engine.js` | エンジンの検証（下記） |
-| `hitblow/tools/test_3d.js` | 3D卓の通しテスト（playwright＋Chrome） |
+| `deduction/hitblow/tools/test_engine.js` | エンジンの検証（下記） |
+| `deduction/hitblow/tools/test_3d.js` | 3D卓の通しテスト（playwright＋Chrome） |
 | `atlas/rules/hitblow.js` | 3Dルールコース（下記） |
 
 - 台帳：`shared/atlas.js` の GAMES（`only3d`、cat `deduce`（推理・数あて、2026-11-16 ユーザー。新しいカテゴリ：`shared/atlas.js` CATS・`atlas/app.js` CHIPS・i18n `cat.deduce` 14言語）、色 #2b3683、タグ 定番・AI・レート戦・今日の一問・ルール違い）、READ（今日の一問の日数・連続、レート戦）。`shared/atlas-updates.js` に1行。
@@ -152,7 +152,7 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/hitblow （旧2Dペ�
   `raceValue(S)` ＝ 候補 S から手番側が勝つ確率 ＝ max（g∈S）［1/|S| ＋ Σ（全ヒット以外の答え p）|p|/|S|・(1 − raceValue(p))］。|S|≤30 は正確に、それより大きい組は近似。
 - Lv.1〜7：盤の答えの一部を忘れる（各行を覚えている確率 10%→40%）。Lv.8〜17：直近の3行だけを見て、各行を 60%→92% で覚えている（Lv.17 は直近4行・85%）。Lv.18〜19：ありうる候補から（ときどき上の探索）、Lv.20：いつも上の探索。
 - 2026-11-17 調整（ユーザー：Lv.15 くらいで大体6問で当てられて終わる、体感 Lv.15 が Lv.19 くらい）：前は Lv.12〜17 がほぼ Lv.20 と同じ強さだった（ひとりで解く平均 4.2〜4.7 回）。人間に近い相手（各行を60%で覚えるAI）とのレースの勝率で、Lv.5 28%／Lv.8 32%／Lv.10 40%／Lv.12 49%／Lv.15 54%／Lv.17 61%／Lv.18 76%／Lv.20 80%（前は Lv.10 51%／Lv.14 71%／Lv.15〜17 69〜76%）。
-- 実測（`node hitblow/tools/test_engine.js`、カラー、Lv.15 との対戦の勝率）：Lv.1 2%／Lv.6 18%／Lv.11 33%／Lv.20 63%。1手の計算は最大でも約0.4秒（PC）。
+- 実測（`node deduction/hitblow/tools/test_engine.js`、カラー、Lv.15 との対戦の勝率）：Lv.1 2%／Lv.6 18%／Lv.11 33%／Lv.20 63%。1手の計算は最大でも約0.4秒（PC）。
 - 参考：情報量最大の手は、ランダムな候補より弱い（約46%）。
 
 ## 画面
@@ -194,5 +194,5 @@ URL：https://core-calmdust.github.io/aicoding/atlas/#games/hitblow （旧2Dペ�
 - アクションバー：投了・ヒント（AI戦・対人・今日の一問。レート戦は不可）。待ったはなし（答えを見た後なので）。
 
 ## 確認の道具
-- `node hitblow/tools/test_engine.js`（全量で約5〜10分。`--quick` は短いが、ひとりで解くレベル差の項目は数が足りずNGになることがある）：答えの計算、候補、ひとりで解く Lv.20 の回数、レース AI のレベル差、1手の時間、今日の一問（手がかりが正しい・答えが候補に残る・回数内に必ず解ける・日付で決まる）。
-- `node hitblow/tools/test_3d.js [画像の出力先]`（`python3 -m http.server 8780` を先に）：PC 1280×800 で AI戦を最後まで（ドックのボタン・キー・盤のタップ）、答えのピンが正しい、ケースが開く、二人で対戦（ナンバー3）、今日の一問 EASY（手がかりの行・記録）。スマホ 390×844 でカードのシートの今日の一問、レート戦（投了で負けが記録される）、レイアウト（3Dトレイがバーの上・画面内、盤とトレイが1つに収まる、ボタンの文字が折り返さない、横スクロールなし）。全種目の盤。
+- `node deduction/hitblow/tools/test_engine.js`（全量で約5〜10分。`--quick` は短いが、ひとりで解くレベル差の項目は数が足りずNGになることがある）：答えの計算、候補、ひとりで解く Lv.20 の回数、レース AI のレベル差、1手の時間、今日の一問（手がかりが正しい・答えが候補に残る・回数内に必ず解ける・日付で決まる）。
+- `node deduction/hitblow/tools/test_3d.js [画像の出力先]`（`python3 -m http.server 8780` を先に）：PC 1280×800 で AI戦を最後まで（ドックのボタン・キー・盤のタップ）、答えのピンが正しい、ケースが開く、二人で対戦（ナンバー3）、今日の一問 EASY（手がかりの行・記録）。スマホ 390×844 でカードのシートの今日の一問、レート戦（投了で負けが記録される）、レイアウト（3Dトレイがバーの上・画面内、盤とトレイが1つに収まる、ボタンの文字が折り返さない、横スクロールなし）。全種目の盤。

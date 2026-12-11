@@ -484,7 +484,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!stopped) { lockW = 0; lockH(); } });
     loadEngine().then(e => { if (stopped) return; E = e; later(() => go(0), 300); }).catch(() => say('⚠'));
     try { localStorage.setItem('aicoding-hitblow-rules-seen', '1'); } catch (e) {}
-    // (for the checks: hitblow/tools/test_rules.js)
+    // (for the checks: deduction/hitblow/tools/test_rules.js)
     const at = (kind, i) => { if (!TU) return null; const p = kind === 'pal' ? TU.pal(i) : kind === 'ok' ? [TU.ok[0], TU.ok[1]] : TU.sock(i); const [x, y] = scr(p[0], p[1], TOP + .2); return { x, y }; };
     const dbg = { step: () => step, played: () => played, busy: () => busy, secret: () => secret && secret.slice(), rows: () => rowsOn.filter(Boolean).map(o => ({ g: o.g.slice(), by: o.by, h: o.f.h, b: o.f.b })), input: () => input.slice(), at, lid: () => lidK };
     window.__hbRules = dbg;
