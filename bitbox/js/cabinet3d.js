@@ -24,7 +24,10 @@ let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 // again around it (Cab.row, Cab.setLive, Cab.settle) — the same picture, so nothing is seen to change.
 // the floor, and the back of the body (slim: the cabinet is shallow front to back)
 const FLOOR = -9, BACK = -2.6;
-const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
+const SP = 9.7, SLIDE_MS = 420, ARRIVE_MS = 320;
+// the walk to the next cabinet sets off at full speed the moment it is asked for and slows into place (it eased in
+// before, so the first tenth of a second hardly moved: こあ 2026-12-12「ボタンを押した瞬間に動くくらいクイックに」)
+const easeOut = k => 1 - Math.pow(1 - k, 3);
 let slide = null, camX = 0, fadeIn = 0, liveId = null;
 // Heat (こあ 2026-12-11「スマホだとかなり熱くなる」): while the view moves, a phone draws the hall at 1.5 device pixels per
 // CSS pixel (a little over half the pixels of 2×; the cabinet is in motion and the print stays readable); the frozen
@@ -83,7 +86,8 @@ function themeOf(id) {
 // few at a time between frames (lodQ).
 const LOD_SMALL = [1, 0.5, 0.5], LOD_BIG = [1, 1, 0.5];
 let curOwn = null;                  // the cabinet being built (its sheets take its level)
-const lodQ = [];                    // sheets waiting to be painted at their cabinet's new level
+const lodQ = [];
+let lodHold = 0;                    // sheets waiting to be painted at their cabinet's new level
 let scratch = null;
 function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -451,7 +455,8 @@ const Cab = {
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again
-  redraw() { if (!this.ok) return; for (const a of arts) a.draw(); dirty = true; },
+  // id: only that game's cabinet (its scripts, fonts or pictures arrived)
+  redraw(id) { if (!this.ok) return; if (id) { const b = built[id]; if (b) for (const a of b.userData.arts || []) a.draw(); } else for (const a of arts) a.draw(); dirty = true; },
   resize() {
     if (!this.ok) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     // keep the drawing buffer within what the browser will give: past it (a big Mac screen at 2x is ~4500 px wide) the
@@ -589,7 +594,7 @@ const Cab = {
     slide = { t0: performance.now(), dir, done };
   },
   // after the row was laid out around the cabinet walked to: the camera is back at 0 in front of it — the same view
-  settle() { if (!this.ok) return; slide = null; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
+  settle() { if (!this.ok) return; slide = null; lodHold = performance.now() + 300; camX = 0; orb.yaw = orb.pitch = orb.f = 0; rig.position.x = 0; for (const c of placed) c.visible = Math.abs(c.userData.k) <= 2; dirty = true; },
   // the page opens: the hall comes up out of the dark once the first frames (shaders, textures) are drawn
   arrive() { fadeIn = 3; cv.style.transition = 'none'; cv.style.opacity = '0'; },
   // a quick dip to the dark and back (switching to a game that is not next to this one)
@@ -598,7 +603,7 @@ const Cab = {
   frame(now) {
     if (!this.ok) return false;
     // sheets to paint at a cabinet's new level: a few at a time, never while the camera moves
-    if (lodQ.length && !slide && !anim && !fadeIn) {
+    if (lodQ.length && !slide && !anim && !fadeIn && now > lodHold) {   // (a moment after arriving: a quick next step goes first)
       const t0 = performance.now();
       do lodQ.shift().draw(); while (lodQ.length && performance.now() - t0 < 6);
       if (!lodQ.length) dirty = true;
@@ -607,7 +612,7 @@ const Cab = {
     if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
       const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
-      camX = slide.dir * SP * ease(k); rig.position.x = camX;
+      camX = slide.dir * SP * easeOut(k); rig.position.x = camX;
       this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; this.render();
       if (k >= 1) { const f = slide.done; slide.done = null; if (f) f(); }   // holds (busy) until the game is switched in and Cab.settle()
       return true;
