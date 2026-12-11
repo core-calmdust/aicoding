@@ -1250,15 +1250,68 @@ const G = {
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
     if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 28, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(28 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
   },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a hand scroll unrolls
+  // from the middle over the dimmed field: seigaiha borders, the stage number in red lacquer dropping in letter by letter,
+  // the Mochi King on the left, his red seal stamped on the right with the stage number, the stage's name on an indigo
+  // ribbon and his word on the debt. It rolls back up as READY! comes
   drawIntro() {
-    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20), bh = this.ja() ? 88 : 76;   // the Japanese line is 16px tall: a taller band so the king's words stay inside it
-    D.rect(0, 84, 320, bh * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + bh * k - 1, 320, 1, 'm');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    // the Mochi King's word on each debt (later rounds: the interest)
-    if (S.t > 50) {
-      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
-      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
+    const S = this.S, def = STAGES[S.stage], t = S.t, ja = this.ja(), K = BBCard, g = D.g;
+    const y0 = 58, y1 = ja ? 182 : 172, open = K.out(K.k(t, 2, 22)) * (1 - K.inn(K.k(t, 132, 150))), hw = Math.round(148 * open);
+    K.dim(SW, SH, '1', 9 * K.k(t, 0, 12) * (1 - K.k(t, 134, 150)), OY, SH);
+    if (hw < 2) return;
+    const x0 = 160 - hw, x1 = 160 + hw;
+    // the paper, its borders, then everything on it clipped to the unrolled part
+    D.rect(x0, y0 + 4, hw * 2, y1 - y0 - 8, 'D');
+    g.save(); g.beginPath(); g.rect(x0, y0, hw * 2, y1 - y0); g.clip();
+    D.rect(x0, y0 + 4, hw * 2, 1, 'E'); D.rect(x0, y1 - 5, hw * 2, 1, 'E');
+    g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y0 + 2, 320, 10); g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y1 - 12, 320, 10);
+    D.rect(0, y0 + 13, SW, 1, 'q'); D.rect(0, y0 + 15, SW, 1, 'q'); D.rect(0, y1 - 14, SW, 1, 'q'); D.rect(0, y1 - 16, SW, 1, 'q');
+    for (let x = (S.stage * 37) % 23; x < SW; x += 23) { D.px(x, y0 + 30 + (x * 7) % 50, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 60, 'E'); }   // fibres in the washi
+    const st = 'STAGE ' + (S.stage + 1), sty = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
+    if (S.round > 1) D.text('ROUND ' + S.round, 160, y0 + 18, 'e', { a: 'c', sh: false });
+    const by = y0 + (S.round > 1 ? 28 : 24);
+    K.big(st, 160, by, Object.assign(sty, { a: 'c', fx: i => { const k = K.k(t, 16 + i * 3, 30 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
+    // the king (talking while his word is being shown) and his seal, slammed down
+    if (t > 26) D.spr(t > 50 && t < 120 && (t >> 3) & 1 ? 'king1' : 'king0', 22, by - 6);
+    if (t > 44) {
+      const k = K.k(t, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);
+      if (k < 1) D.rect(sx + 3, sy + 3, sz, sz, 'E');
+      D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 2, sy + 2, sz - 4, sz - 4, 'D'); D.px(sx, sy, 'D'); D.px(sx + sz - 1, sy + sz - 1, 'D'); D.px(sx + sz - 1, sy + 3, 'p'); D.px(sx + 4, sy + sz - 1, 'p');
+      if (k >= 1) { D.text(String(S.stage + 1), 275, by + 3, 'D', { a: 'c', s: 2, sh: false }); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
     }
+    // the stage's name on a swallowtail ribbon
+    if (t > 34) {
+      const ry = by + 28, w = D.tw(def.name) + 28, k = K.out(K.k(t, 34, 46)), rw = Math.round(w * k), rx = 160 - (rw >> 1);
+      D.rect(rx, ry, rw, 13, 'H'); D.rect(rx, ry + 1, rw, 1, 'm'); D.rect(rx, ry + 11, rw, 1, 'm');
+      for (let i = 0; i < 6; i++) { D.rect(rx - 8 + i, ry + 1 + i, 8 - i, 1, 'I'); D.rect(rx - 8 + i, ry + 11 - i, 8 - i, 1, 'I'); D.rect(rx + rw, ry + 1 + i, 8 - i, 1, 'I'); D.rect(rx + rw, ry + 11 - i, 8 - i, 1, 'I'); }
+      if (k >= 1) D.text(def.name, 160, ry + 3, 'm', { a: 'c', sh: 'I' });
+    }
+    // the Mochi King's word on each debt (later rounds: the interest), in ink
+    if (t > 52) {
+      const qy = by + 48;
+      if (ja) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(K.type(q, t - 52, 0.5), 160, qy - 2, 'f', { a: 'c', layers: [['E', 1, 1], ['f', 0, 0]] }); if (t > 90) this.jtext(JA.sig, 300, qy + 18, 'q', { a: 'r', layers: [['q', 0, 0]] }); }
+      else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(K.type(q, t - 52, 0.8), 160, qy, 'f', { a: 'c', sh: 'E' }); if (t > 96) D.text('- MOCHI KING', 300, qy + 13, 'q', { a: 'r', sh: false }); }
+    }
+    g.restore();
+    // the wooden rollers at both ends, with gold caps
+    for (const rx of [x0 - 4, x1 - 4]) {
+      D.rect(rx, y0, 8, y1 - y0, 'e'); D.rect(rx + 1, y0, 2, y1 - y0, 'd'); D.rect(rx + 6, y0, 1, y1 - y0, 'f');
+      D.rect(rx - 1, y0 - 4, 10, 5, 'm'); D.rect(rx - 1, y0 - 4, 10, 1, 'l'); D.rect(rx - 1, y0, 10, 1, 'n');
+      D.rect(rx - 1, y1 - 1, 10, 5, 'm'); D.rect(rx - 1, y1 - 1, 10, 1, 'l'); D.rect(rx - 1, y1 + 3, 10, 1, 'n');
+    }
+  },
+  // the scroll's seigaiha border (indigo waves with a gold rim), drawn once
+  cardStrip() {
+    if (this._strip) return this._strip;
+    const c = document.createElement('canvas'); c.width = 320; c.height = 10; const prev = D.use(c.getContext('2d'));
+    D.rect(0, 0, 320, 10, 'H');
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 320; x++) {
+      let best = 99; for (const [cx, cy] of [[((x + 8) >> 4) * 16, 12], [(x >> 4) * 16 + 8, 18]]) { const d = Math.hypot(x - cx, y - cy); if (d < 12 && cy === 12) best = Math.min(best, d); else if (best === 99 && d < 12) best = d; }
+      if (best === 99) continue;
+      const r = Math.floor(best / 2); D.px(x, y, r === 5 ? 'm' : r % 2 ? '4' : 'H');
+    }
+    D.rect(0, 0, 320, 1, 'm'); D.rect(0, 9, 320, 1, 'm');
+    D.use(prev); return (this._strip = c);
   },
   /* ---- the story: opening, the throne at the end of a round, and its two endings ---- */
   ja() { return this.lang === 'ja' && window.MochiJP; },

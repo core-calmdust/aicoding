@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Dev tool: a pair of xiangqi pieces (atlas/models/xiangqi.js): Red's general and Black's chariot, for the portal's piece-set
+     pictures (atlas/img/pc3-xiangqi-<set>.webp, 2026-11-14). xqpiece.html?set=brass&w=640&h=428&el=40 → window.ICON -->
+<!-- Dev tool: one game's 3D board alone (no room, a transparent ground), seen from straight above (?el= for an angle) — the icons of the full
+     games' 「3D盤」 tiles (atlas/img/boardic-<game>-<look>.webp, 2026-11-09). boardicon.html?game=ludo&look=peg[&w=512&h=512]
+     → window.ICON (a PNG data URL) -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}#gl{position:absolute;inset:0}#gl canvas{display:block;width:100%!important;height:100%!important}</style></head>
+<body><div id="gl"></div>
+<script>try { localStorage.setItem('atlas-tod', 'day'); localStorage.removeItem('atlas-lite'); localStorage.setItem('atlas-table', '2'); localStorage.setItem('atlas-bright2', '1'); } catch (e) {}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../texgen.js"></script>
+<script src="../img/tex/baked.js?v=6"></script>
+<script src="../table3d.js"></script>
+<script src="../tables3d.js"></script>
+<script src="../models/chess.js"></script>
+<script src="../models/backgammon.js"></script>
+<script src="../models/goban.js"></script>
+<script src="../models/agon.js"></script>
+<script src="../models/konane.js"></script>
+<script src="../models/amazons.js"></script>
+<script src="../../board/senet/sprites.js"></script>
+<script src="../../board/senet/board2d.js"></script>
+<script src="../models/senet.js"></script>
+<script src="../models/janggi.js"></script>
+<script src="../../board/ludo/engine.js"></script>
+<script src="../../board/ludo/board2d.js"></script>
+<script src="../../board/ludo/board-art.js"></script>
+<script src="../models/ludo.js"></script>
+<script src="../../board/carrom/engine.js"></script>
+<script src="../models/carrom.js"></script>
+<script src="../../board/crokinole/engine.js"></script>
+<script src="../models/crokinole.js"></script>
+<script src="../models/xiangqi.js"></script>
+
+<script>
+(function () {
+  // Dev tool (2026-12-11): the janggi board / pieces from any angle for checking the models (atlas/models/janggi.js).
+  // jgview.html?look=celadon&set=iron&az=0&el=35&d=12&tx=0&ty=0&tz=0&w=1280&h=800&room=1 → window.ICON
+  const q = new URLSearchParams(location.search), X = window.Table3D, id = 'janggi', W = +q.get('w') || 1280, H = +q.get('h') || 800;
+  if (q.get('look')) X.BOARDS.janggi.set(q.get('look'));
+  if (q.get('set')) X.PIECES.janggi.set(q.get('set'));
+  X.mount(document.getElementById('gl'));
+  X.show(id, null, { still: true }); X.quiet(true); X.snap();
+  setTimeout(() => { X.kick(3000); setTimeout(() => (window.AtlasTexGen ? AtlasTexGen.settle() : Promise.resolve()).then(() => { X.kick(1500); setTimeout(shoot, 2500); }), 4000); }, 800);
+  function shoot() {
+    const T = THREE, scene = X._scene(), R = X.renderer();
+    const el = (+q.get('el') || 35) * Math.PI / 180, az = (+q.get('az') || 0) * Math.PI / 180, d = +q.get('d') || 12;
+    const tg = new T.Vector3(+q.get('tx') || 0, +q.get('ty') || 0, +q.get('tz') || 0);
+    const cam = new T.PerspectiveCamera(+q.get('fov') || 30, W / H, .05, 200);
+    cam.position.set(tg.x + Math.sin(az) * Math.cos(el) * d, tg.y + Math.sin(el) * d, tg.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(tg);
+    R.setPixelRatio(1); R.setSize(W, H, false); R.render(scene, cam);
+    window.ICON = R.domElement.toDataURL('image/png'); window.READY = true;
+  }
+})();
+</script>
+</body></html>

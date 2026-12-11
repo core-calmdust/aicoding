@@ -1155,12 +1155,61 @@ const G = {
     if (!S.tut && S.gm) D.text(S.gm === 'arcade' ? 'ARCADE' : S.gm === 'easy' ? 'EASY' : 'NORMAL', 314, y + 3, '9', { a: 'r', sh: false });
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): the sub's sonar console
+  // switches on over the sea: a riveted steel frame, a green scope with a sweeping beam, a ping ring and blips, the stage
+  // number typed out in glowing cyan, the area's name, and a depth counter that rolls down to the stage's depth band.
+  // It switches off like an old tube (squashed to a line, then a dot) as READY! comes
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 20), bh = 62;
+    const S = this.S, def = this.def(), t = S.t, K = BBCard;
     if (S.tut) return;
-    D.rect(0, 84, SW, bh * k, '0'); D.rect(0, 84, SW, 1, 'y'); D.rect(0, 84 + bh * k - 1, SW, 1, 'y');
-    if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'x', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 50) D.text('DEPTH ' + def.d0 + ' - ' + def.d1 + ' M', 160, 128, 'y', { a: 'c' });
+    const on = K.out(K.k(t, 0, 14)), off = K.k(t, 134, 148);
+    const X0 = 12, X1 = 308, Y0 = 62, Y1 = 166, cy = (Y0 + Y1) >> 1;
+    let hh = Math.round((Y1 - Y0) / 2 * on * (1 - K.inn(Math.min(1, off * 1.6)))), hw = Math.round((X1 - X0) / 2 * (off > 0.62 ? 1 - K.k(off, 0.62, 1) : 1));
+    if (off >= 1) return;
+    if (hh < 2) { if (hw > 0) { D.rect(160 - hw, cy - 1, hw * 2, 2, 'B'); D.rect(160 - (hw >> 1), cy, hw, 1, 'D'); } return; }
+    const g = D.g; g.save(); g.beginPath(); g.rect(160 - hw, cy - hh, hw * 2, hh * 2); g.clip();
+    // the frame: steel with rivets, a dark glass inside with scanlines
+    D.rect(X0, Y0, X1 - X0, Y1 - Y0, '9'); D.rect(X0, Y0, X1 - X0, 1, '8'); D.rect(X0, Y1 - 1, X1 - X0, 1, '2'); D.rect(X0 + 1, Y0 + 1, 1, Y1 - Y0 - 2, '8');
+    for (const x of [X0 + 4, X1 - 5]) for (let y = Y0 + 5; y < Y1 - 3; y += 12) { D.rect(x - 1, y - 1, 3, 3, '2'); D.px(x - 1, y - 1, '8'); }
+    D.rect(X0 + 9, Y0 + 5, X1 - X0 - 18, Y1 - Y0 - 10, '0'); D.frame(X0 + 8, Y0 + 4, X1 - X0 - 16, Y1 - Y0 - 8, '2');
+    for (let y = Y0 + 6; y < Y1 - 6; y += 2) D.rect(X0 + 9, y, X1 - X0 - 18, 1, '1');
+    // the scope
+    const sx = X0 + 50, sy = cy, R = 38;
+    K.disc(sx, sy, R, 'k'); K.ring(sx, sy, R, 'i'); K.ring(sx, sy, R + 1, '2'); K.ring(sx, sy, 27, 'j'); K.ring(sx, sy, 14, 'j');
+    D.rect(sx - R + 2, sy, R * 2 - 3, 1, 'j'); D.rect(sx, sy - R + 2, 1, R * 2 - 3, 'j');
+    const ang = t * 0.11;
+    for (let k = 9; k >= 0; k--) {   // the beam and its fading trail
+      const a = ang - k * 0.07, c = k === 0 ? 'B' : k < 3 ? 'C' : k < 6 ? 'i' : 'j';
+      for (let r = 2; r < R - 1; r++) D.px(sx + Math.cos(a) * r, sy + Math.sin(a) * r, c);
+    }
+    const pr = (t * 1.3) % 60; if (pr < R) K.ring(sx, sy, pr, pr < R - 12 ? 'C' : 'i');
+    const rr = K.rnd(S.stage * 977 + 13);
+    for (let i = 0; i < 4 + S.stage; i++) {   // blips: bright when the beam has just passed
+      const a = rr() * Math.PI * 2, r = 8 + rr() * (R - 12), bx = sx + Math.cos(a) * r, by = sy + Math.sin(a) * r;
+      const since = ((ang - a) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (since < 1.2) { D.rect(bx - 1, by - 1, 3, 3, since < 0.3 ? 'B' : 'C'); D.px(bx, by, 'D'); } else if (since < 2.6) D.px(bx, by, 'i');
+    }
+    D.text('SONAR', sx, Y1 - 13, 'i', { a: 'c', sh: false });
+    // the type-out: stage number, then the area's name
+    const tx = X0 + 98, tr = X1 - 12, mid = (tx + tr) >> 1;
+    const head = 'STAGE ' + K.num(S), n = Math.floor(K.clamp((t - 12) / 4, 0, head.length));
+    if (S.round > 1) D.text('ROUND ' + S.round, mid, Y0 + 10, 'y', { a: 'c', sh: false });
+    const sty = { s: 3, sp: head.length > 7 ? -2 : 0, fill: ['D', 'B', 'x', 'x', 'y', 'y', 'z'], ol: 'A', sh: '1', sd: 1, a: 'c' };
+    const by = Y0 + (S.round > 1 ? 20 : 16), bw = K.w(head, sty), bx = Math.min(mid, tr - 3 - (bw >> 1));
+    K.big(head, bx, by, Object.assign(sty, { fx: i => i >= n ? { hide: 1 } : null }));
+    if (n < head.length && t > 12) D.rect(bx - (bw >> 1) + n * (24 + sty.sp), by, 20, 21, 'x');   // the cursor while it types
+    if (t > 44) { const nm = '> ' + def.name; D.text(K.type(nm, t - 44, 1), tx + 4, by + 30, 'B', { sh: false }); }
+    // the depth: a counter rolling down to the band, and a gauge
+    if (t > 60) {
+      const k = K.out(K.k(t, 60, 100)), d = Math.round(def.d0 * k), dy = by + 46;
+      D.text('DEPTH', tx + 4, dy, 'y', { sh: false }); D.text(D.num(d, 4) + 'M', tr - 2, dy, k < 1 && (t >> 1) & 1 ? 'B' : 'x', { a: 'r', sh: false });
+      const gx = tx + 4, gw = tr - 2 - gx, gy = dy + 11, f0 = def.d0 / 6500, f1 = def.d1 / 6500;
+      D.rect(gx, gy, gw, 5, 'A'); D.frame(gx - 1, gy - 1, gw + 2, 7, '2');
+      D.rect(gx + Math.round(gw * f0 * k), gy, Math.max(2, Math.round(gw * (f1 - f0) * K.k(t, 96, 110))), 5, 'C');
+      D.rect(gx + Math.round(gw * f0 * k), gy - 2, 1, 9, 'D');
+      if (t > 104) D.text(def.d0 + '-' + def.d1 + 'M', tr - 2, gy + 9, 'i', { a: 'r', sh: false });
+    }
+    g.restore();
   },
   drawTutCap() {
     const S = this.S, tu = S.tut, lines = this.tutLines(); if (!lines) return;

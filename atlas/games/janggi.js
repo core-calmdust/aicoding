@@ -298,6 +298,9 @@
       deselect();
     }
     ctx.el.addEventListener('click', onClick);
+    // the board view's 駒 row (Table3D.PIECES) during a game: the pieces on the board are made again in the new set at once (2026-12-11)
+    const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === 'janggi') rebuild(); };
+    addEventListener('atlas-pieces', onPcs);
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-24, forked from atlas/games/xiangqi.js): a position from the puzzles / lessons, no AI; the
        caller judges each move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the
@@ -446,7 +449,7 @@
       stop() {
         stopped = true; jid++;
         timers.forEach(clearTimeout);
-        ctx.el.removeEventListener('click', onClick);
+        ctx.el.removeEventListener('click', onClick); removeEventListener('atlas-pieces', onPcs);
         if (worker) worker.terminate(); worker = null; if (hintW) hintW.terminate(); hintW = null; if (pzW) pzW.terminate(); pzW = null;
         Object.values(MAT).forEach(m => m.dispose()); Object.values(GEO).forEach(g => g.dispose());
         if (window.Atlas3D.janggi._dbg === dbg) delete window.Atlas3D.janggi._dbg;

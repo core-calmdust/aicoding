@@ -86,11 +86,12 @@ function cumulus(cx, base, size, cols, lx, seed) {
 }
 
 /* ============ SUNSET CLOUDSEA ============ */
-function sunsetBack(cam, f) {
+function sunsetBack(cam, f, S, t) {
   const g = D.g;
-  g.drawImage(vgrad(W, PH, ['I', 'v', 'u', 't', 'o', 'n', 'm'], [0, 0.18, 0.38, 0.56, 0.7, 0.8, 0.88]), 0, 0);
+  // the evening comes on over the stage: the violet creeps down, the sun sinks into the cloud sea
+  g.drawImage(skyAt(['I', 'v', 'u', 't', 'o', 'n', 'm'], [0, 0.18, 0.38, 0.56, 0.7, 0.8, 0.88], [0, 0.32, 0.54, 0.7, 0.8, 0.88, 0.94], t), 0, 0);
   // the sun, banded (it sits low, behind the cloud banks)
-  const sx = 236, sy = 136, r = 38;
+  const sx = 236, sy = 136 + Math.round(t * 20), r = 38;
   for (let dy = -r; dy <= r; dy++) {
     const w = Math.round(Math.sqrt(r * r - dy * dy)), yy = sy + dy;
     if (dy > 4 && ((dy - 4) % 7 < Math.min(4, 1 + (dy - 4) / 7))) continue;   // the cut bands
@@ -120,9 +121,11 @@ function sunsetBack(cam, f) {
       if ((x % 23) < 9 && top > 6) D.px(x, top - 1, 'G');
     }
   });
+  marks('sunset', 0, cam, f, S);
   tile(sea, cam * 0.45, PH - 46);
   // glitter on the cloud sea under the sun
   for (let i = 0; i < 26; i++) { const y = PH - 40 + (i * 7) % 36, w = 3 + (i * 5) % 9, x = sx - 18 + Math.round(Math.sin(f / 23 + i) * 10) + (i * 13) % 30 - 10; if (((f >> 3) + i) % 3) D.rect(x, y, w, 1, i % 4 ? 'm' : 'l'); }
+  marks('sunset', 1, cam, f, S);
 }
 function sunsetFront(cam, f) {
   tile(strip('sun-near', 800, 24, () => {
@@ -131,7 +134,7 @@ function sunsetFront(cam, f) {
 }
 
 /* ============ STORM FRONT ============ */
-function stormBack(cam, f, S) {
+function stormBack(cam, f, S, t) {
   const g = D.g, lit = S && S.storm > 0;
   g.drawImage(vgrad(W, PH, lit ? ['3', '4', '5', '4'] : ['0', '1', '2', '1'], [0, 0.4, 0.75, 1]), 0, 0);
   tile(strip(lit ? 'st-far-l' : 'st-far', 900, 170, () => {
@@ -146,15 +149,16 @@ function stormBack(cam, f, S) {
   }), cam * 0.18, 0);
   // beacons blink on the masts
   for (const [x, h] of [[140, 110], [560, 130], [900, 100]]) { const sx = ((x - cam * 0.18) % 1100 + 1100) % 1100; if (sx < W && ((f >> 5) & 1)) D.px(sx, PH - h - 4, 'p'); }
+  marks('storm', 0, cam, f, S);
   // the churning cloud floor
   tile(strip('st-sea', 700, 50, () => {
     for (let x = 0; x < 700; x++) { const top = 10 + Math.round(Math.sin(x / 15) * 4 + Math.sin(x / 41) * 5 + Math.sin(x / 6) * 1.5); for (let y = top; y < 50; y++) { const k = (y - top) / 50; D.px(x, y, y - top < 1 ? '4' : dith(x, y, k * 2) ? '1' : '2'); } }
   }), cam * 0.45, PH - 44);
-  // rain: far drizzle and near streaks
-  for (let i = 0; i < 70; i++) { const x = ((hsh(i, 21) * 360 - f * 1.4 - cam * 0.3) % 340 + 340) % 340 - 10, y = ((hsh(i, 22) * 260 + f * 3.2) % 230) - 10; D.px(x, y, '3'); D.px(x - 1, y + 2, '3'); }
+  // rain: far drizzle and near streaks, heavier the deeper into the storm
+  for (let i = 0, n = 70 + Math.round(t * 50); i < n; i++) { const x = ((hsh(i, 21) * 360 - f * 1.4 - cam * 0.3) % 340 + 340) % 340 - 10, y = ((hsh(i, 22) * 260 + f * 3.2) % 230) - 10; D.px(x, y, '3'); D.px(x - 1, y + 2, '3'); }
 }
-function stormFront(cam, f) {
-  for (let i = 0; i < 46; i++) { const x = ((hsh(i, 31) * 380 - f * 2.6 - cam * 1.2) % 360 + 360) % 360 - 20, y = ((hsh(i, 32) * 300 + f * 5.5) % 240) - 20; D.px(x, y, '5'); D.px(x - 1, y + 2, '5'); D.px(x - 2, y + 4, '4'); }
+function stormFront(cam, f, t) {
+  for (let i = 0, n = 46 + Math.round(t * 30); i < n; i++) { const x = ((hsh(i, 31) * 380 - f * 2.6 - cam * 1.2) % 360 + 360) % 360 - 20, y = ((hsh(i, 32) * 300 + f * 5.5) % 240) - 20; D.px(x, y, '5'); D.px(x - 1, y + 2, '5'); D.px(x - 2, y + 4, '4'); }
   tile(strip('st-near', 760, 22, () => {
     for (let i = 0; i < 8; i++) { const x = i * 95 + hsh(i, 33) * 40, r = 11 + hsh(i, 34) * 9; ell(x, 22, r * 1.8, r, '0'); ell(x + 3, 22, r * 1.3, r * 0.7, '1'); }
   }), cam * 1.3, PH - 16);
@@ -162,9 +166,9 @@ function stormFront(cam, f) {
 
 /* ============ RED CANYON ============ */
 const GROUND = 188;
-function canyonBack(cam, f) {
+function canyonBack(cam, f, S, t) {
   const g = D.g;
-  g.drawImage(vgrad(W, PH, ['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85]), 0, 0);
+  g.drawImage(skyAt(['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85], [0, 0.3, 0.56, 0.8, 0.94], t), 0, 0);
   // far mesas
   tile(strip('cy-far', 900, 90, () => {
     for (let i = 0; i < 9; i++) { const x = i * 100 + hsh(i, 41) * 40, w = 50 + hsh(i, 42) * 70, h = 26 + hsh(i, 43) * 40; for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.25 ? (y - h * 0.25) * 0.9 : 0); D.rect(x - ww / 2, 90 - h + y, ww, 1, y < 2 ? 'c' : 'd'); } }
@@ -194,6 +198,7 @@ function canyonBack(cam, f) {
       puff(xx, y, r, a < 50 ? '1' : '9', a < 50 ? '9' : '8', a < 70 ? 0 : (a - 70) / 56);
     }
   }
+  marks('canyon', 0, cam, f, S);
   // the canyon floor (moves with the world): rail, sleepers, slag channel glowing
   const fl = strip('cy-floor', 512, PH - GROUND + 2, () => {
     for (let x = 0; x < 512; x++) for (let y = 0; y < PH - GROUND + 2; y++) D.px(x, y, y < 1 ? 'c' : dith(x, y, hsh(x, y) * 0.6) ? 'f' : 'e');
@@ -213,13 +218,13 @@ function canyonFront(cam, f) {
 
 /* ============ MOONLIT ARMADA ============ */
 function stars(key, n, h, cols) { return strip(key, 640, h, () => { for (let i = 0; i < n; i++) D.px(hsh(i, 71) * 640, hsh(i, 72) * h, cols[i % cols.length]); }); }
-function nightBack(cam, f) {
+function nightBack(cam, f, S, t) {
   const g = D.g;
   g.drawImage(vgrad(W, PH, ['0', 'I', '1', '2', '3'], [0, 0.3, 0.6, 0.85, 1]), 0, 0);
   tile(stars('nt-stars', 120, 150, ['5', '6', '3', '4', '7']), cam * 0.02, 0);
   for (let i = 0; i < 6; i++) if (((f >> 4) + i * 3) % 7 === 0) D.px((i * 71 + 20) % W, (i * 37) % 120, '7');
   // the moon with its craters and halo
-  const mx = 74, my = 50;
+  const mx = 74 + Math.round(t * 80), my = 50 + Math.round(t * 8);   // the moon crosses the sky as the night goes on
   for (let k = 0; k < 2; k++) for (let i = 0; i < 120; i++) { const a = i / 120 * Math.PI * 2, rr = 30 + k * 8; if ((i + k) % (2 + k) === 0) D.px(mx + Math.cos(a) * rr, my + Math.sin(a) * rr, k ? '2' : '3'); }
   ell(mx, my, 22, 22, 'D'); ell(mx + 4, my - 2, 18, 18, '7'); ell(mx + 6, my - 4, 12, 12, 'D');
   for (const [x, y, r] of [[-8, -6, 4], [5, 8, 5], [-10, 9, 3], [9, -10, 3], [0, 0, 2]]) { ell(mx + x, my + y, r, r, 'E'); D.px(mx + x - 1, my + y - 1, '8'); }
@@ -233,6 +238,7 @@ function nightBack(cam, f) {
       for (let k = 0; k < 40; k++) D.px(x - L * 0.3 + k * 0.6, y + L * 0.07 + k * 1.6, '1');
     }
   }), cam * 0.08, 0);
+  marks('night', 0, cam, f, S);
   // moonlit cloud tops
   tile(strip('nt-sea', 700, 52, () => {
     for (let x = 0; x < 700; x++) { const top = 10 + Math.round(Math.sin(x / 17) * 3 + Math.sin(x / 47) * 6 + Math.sin(x / 6.1) * 1.4); for (let y = top; y < 52; y++) { const k = (y - top) / 42; D.px(x, y, y - top < 1 ? '6' : k < 0.2 ? (dith(x, y, k * 5) ? '4' : '5') : k < 0.6 ? (dith(x, y, (k - 0.2) * 2.5) ? '3' : '4') : (dith(x, y, (k - 0.6) * 2.5) ? '2' : '3')); } }
@@ -267,22 +273,26 @@ function nightFront(cam, f) {
 }
 
 /* ============ STRATOSPHERE ============ */
-function stratoBack(cam, f) {
+function stratoBack(cam, f, S, t) {
   const g = D.g;
-  g.drawImage(vgrad(W, PH, ['0', '0', 'I', 'H', 'v', 'u', 't'], [0, 0.25, 0.45, 0.6, 0.72, 0.8, 0.86]), 0, 0);
+  // the higher the ship climbs, the blacker the sky, the more stars, the lower the earth
+  g.drawImage(skyAt(['0', '0', 'I', 'H', 'v', 'u', 't'], [0, 0.25, 0.45, 0.6, 0.72, 0.8, 0.86], [0, 0.42, 0.6, 0.72, 0.82, 0.88, 0.93], t), 0, 0);
   tile(stars('sx-stars', 160, 120, ['6', '7', '5', '4']), cam * 0.015, 0);
+  if (t > 0.3) { const n = 40 + Math.round(Math.min(1, (t - 0.3) / 0.6) * 8) * 20; tile(stars('sx-stars2-' + n, n, 150, ['4', '5', '6']), cam * 0.01 + 200, 0); }
   // the aurora: two ribbons that ripple slowly
   for (let k = 0; k < 2; k++) for (let x = 0; x < W; x += 1) {
     const y0 = 30 + k * 22 + Math.sin((x + cam * 0.05) / 40 + f / 160 + k) * 10 + Math.sin(x / 13 + f / 70) * 2, h = 14 + Math.sin(x / 27 + f / 90) * 6;
-    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15); if (BAYER[((y0 + y | 0) & 3) * 4 + (x & 3)] < dens * 16) D.px(x, y0 + y, y < 2 ? 'B' : 'C'); }
+    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (BAYER[((y0 + y | 0) & 3) * 4 + (x & 3)] < dens * 16) D.px(x, y0 + y, y < 2 ? 'B' : 'C'); }
   }
   // the curve of the earth: a thin bright rim, the blue below, clouds on it scrolling slowly
-  const R = 1400, cy = PH - 18 + R;
+  marks('strato', 0, cam, f, S);
+  const R = 1400, cy = PH - 18 + R + Math.round(t * 14);
   for (let x = 0; x < W; x++) {
     const dx = x - 160, top = Math.round(cy - Math.sqrt(R * R - dx * dx));
     D.px(x, top - 2, 'x'); D.px(x, top - 1, '7'); for (let y = top; y < PH; y++) D.px(x, y, y - top < 3 ? 'y' : dith(x, y, (y - top) / 22) ? 'A' : 'z');
     for (let j = 0; j < 3; j++) { const u = x + cam * 0.1 + j * 97; if (hsh(Math.floor(u / 9), j) > 0.55) { const yy = top + 5 + j * 5 + (Math.floor(u / 9) % 3); if (yy < PH) D.px(x, yy, (u | 0) % 3 ? '6' : '5'); } }
   }
+  marks('strato', 1, cam, f, S);
   // wisps of high cloud
   tile(strip('sx-wisp', 700, 60, () => { for (let i = 0; i < 12; i++) { const x = hsh(i, 91) * 700, y = 10 + hsh(i, 92) * 40, w = 40 + hsh(i, 93) * 90; for (let k = 0; k < w; k += 1) if (dith(Math.round(x + k), y | 0, 0.5 * Math.sin(k / w * Math.PI))) D.px(x + k, y + Math.sin(k / 15) * 2, 's'); } }), cam * 0.5, 96);
 }
@@ -290,11 +300,424 @@ function stratoFront(cam, f) {
   for (let i = 0; i < 18; i++) { const x = ((hsh(i, 95) * 400 - cam * 1.5 - f * 0.4) % 360 + 360) % 360 - 20, y = 20 + hsh(i, 96) * 180; if (((f >> 2) + i) % 5 === 0) { D.px(x, y, '7'); D.px(x - 1, y, '6'); D.px(x + 1, y, '6'); } else D.px(x, y, '6'); }
 }
 
+/* ============ LANDMARKS: what the voyage passes (claude/bitbox-zeppelin-spec.md §5) ============
+   Every stage passes its own three set pieces, one in each third, the last one standing behind the boss. A landmark sits at
+   a camera position X with a parallax p: it comes in at the right edge when the camera reaches X and crosses at p × the
+   scroll (the far ones crawl, the near ones sweep by). The still parts are drawn once into a canvas; lights, fire, water,
+   smoke and trains move every frame. They take the light of their sky and stay darker than anything that shoots. */
+const ln = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) D.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
+const at = (X, p, w, cam) => { const sx = W + (X - cam) * p; return sx >= W || sx + w <= 0 ? null : Math.round(sx); };
+// a sky that moves with the voyage: the same colours, the stops sliding from s0 to s1 (in 12 cached steps)
+function skyAt(cols, s0, s1, t) { const q = Math.round(t * 12) / 12; return vgrad(W, PH, cols, s0.map((v, i) => Math.round((v + (s1[i] - v) * q) * 1000) / 1000)); }
+// a lattice leg from (x0,y0) up to (x1,y1), w wide, cross-braced
+function lattice(x0, y0, x1, y1, w0, w1, c, step) {
+  const n = Math.max(2, Math.round(Math.abs(y0 - y1) / step));
+  for (let i = 0; i <= n; i++) {
+    const a = i / n, x = x0 + (x1 - x0) * a, y = y0 + (y1 - y0) * a, w = w0 + (w1 - w0) * a;
+    if (i < n) { const b = (i + 1) / n, xb = x0 + (x1 - x0) * b, yb = y0 + (y1 - y0) * b, wb = w0 + (w1 - w0) * b; ln(x - w, y, xb + wb, yb, c); ln(x + w, y, xb - wb, yb, c); }
+    D.rect(x - w, y, w * 2 + 1, 1, c);
+  }
+  ln(x0 - w0, y0, x1 - w1, y1, c); ln(x0 + w0, y0, x1 + w1, y1, c);
+}
+// an airship hull along x0..x1 (nose at the right), the centre line tipped by `tilt` per px; per-pixel colour by fn(k, x, y)
+// where k runs 0 (top) .. 1 (keel). Returns the centre/half-height functions.
+function hull(x0, x1, cy0, ry, tilt, fn, skip, bluff) {
+  const cx = (x0 + x1) / 2, rx = (x1 - x0) / 2, cyAt = x => cy0 + (x - cx) * tilt, hhAt = x => { const u = (x - cx) / rx; return Math.abs(u) > 1 ? 0 : Math.round(ry * Math.pow(1 - u * u, bluff || 0.42)); };
+  for (let x = x0; x <= x1; x++) { if (skip && skip(x)) continue; const hh = hhAt(x), cy = cyAt(x); for (let y = -hh; y <= hh; y++) { const c = fn((y + hh) / (2 * hh + 0.01), x, Math.round(cy + y)); if (c) D.px(x, cy + y, c); } }
+  return { cyAt, hhAt };
+}
+
+/* ---- SUNSET CLOUDSEA: a derelict giant, the island with the lighthouse, the mooring mast of the outer port ---- */
+let WRECK;
+function wreckArt() {
+  return strip('lm-wreck', 250, 96, () => {
+    const bare = x => x < 100 || (x < 124 && hsh(x >> 2, 3) > 0.42);
+    // tears in the skin (the frame shows through: a ring every 9 px, the sky between)
+    const tear = (x, y) => { for (const [tx, ty, r] of [[150, 30, 6], [188, 44, 5], [132, 50, 4], [214, 34, 3]]) if ((x - tx) ** 2 + ((y - ty) * 1.6) ** 2 < r * r) return x % 9 === 0 || y === ty ? 'H' : 0; return -1; };
+    WRECK = hull(36, 246, 40, 24, -0.07, (k, x, y) => { const tr = tear(x, y); if (tr !== -1) return tr; return k < 0.07 ? 's' : k < 0.16 ? 't' : k < 0.36 ? (dith(x, y, (k - 0.16) * 5) ? 'v' : 'u') : x % 16 === 0 ? 'H' : k > 0.86 ? 'H' : 'v'; }, bare, 0.5);
+    const { cyAt, hhAt } = WRECK;
+    // the bare stern: the rings, the spine and keel, the girders dotted
+    for (let x = 36; x <= 124; x++) {
+      if (!bare(x)) continue;
+      const hh = hhAt(x), cy = cyAt(x);
+      D.px(x, cy - hh, 'u'); D.px(x, cy + hh, 'v');
+      if (x % 9 === 0) for (let y = -hh; y <= hh; y++) D.px(x, cy + y, y < -hh * 0.45 ? 'u' : 'v');
+      if ((x & 1) === 0) { D.px(x, cy - Math.round(hh * 0.5), 'H'); D.px(x, cy + Math.round(hh * 0.45), 'H'); D.px(x, cy, 'v'); }
+    }
+    // the rags of fabric hanging off the break
+    for (const [x, l] of [[102, 10], [108, 16], [114, 7], [121, 12], [127, 6], [94, 5]]) { const y0 = cyAt(x) + hhAt(x); for (let y = 0; y < l; y++) D.px(x + Math.round(Math.sin(y / 3 + x) * 1.2), y0 + y, y < l - 2 ? 'v' : 'H'); }
+    // the tail: the upper fin torn to its ribs, the lower one snapped and hanging
+    const ty = cyAt(44), th = hhAt(44);
+    for (let i = 0; i < 4; i++) ln(44 + i * 6, ty - th, 30 + i * 5, ty - th - 20 + i * 4, i ? 'H' : 'v');
+    ln(30, ty - th - 20, 50, ty - th - 9, 'v'); ln(30, ty - th - 20, 44, ty - th, 'v');
+    for (let i = 0; i < 9; i++) D.rect(32 + i, ty + th + 2 + i * 1.6, 7, 2, i < 2 ? 'u' : 'v');
+    // the gondola, hung by the one cable left, tipped down at the stern
+    const gx = 150, gy = cyAt(162) + hhAt(162) + 6;
+    ln(gx + 4, gy, gx + 8, gy - 6, 'H'); ln(gx + 24, gy - 3, gx + 22, gy - 7, 'H');
+    for (let i = 0; i < 28; i++) { const top = gy + Math.round((28 - i) * 0.16); D.rect(gx + i, top, 1, 8, 'v'); D.px(gx + i, top, 'u'); if (i % 4 === 2) D.px(gx + i, top + 3, i === 14 ? 'n' : 'I'); }
+    // two engine pods, one prop blade left on each
+    for (const ex of [118, 206]) { const ey = cyAt(ex) + hhAt(ex) + 2; ell(ex, ey, 7, 3, 'v'); D.rect(ex - 6, ey - 3, 10, 1, 'u'); ln(ex - 8, ey, ex - 9, ey - 7, 'H'); }
+  });
+}
+function wreckMark(cam, f) {
+  const sx = at(80, 0.45, 250, cam); if (sx == null) return;
+  const sy = 50 + (cam - 80) * 0.014 + Math.sin(f / 80) * 1.5, c = wreckArt();
+  D.g.drawImage(c, sx, Math.round(sy));
+  // smoke still curling up from the break
+  for (let j = 0; j < 9; j++) { const a = (f * 0.25 + j * 11) % 99; puff(sx + 112 - a * 0.35 + Math.sin(a / 8 + j) * 2, sy + WRECK.cyAt(112) - WRECK.hhAt(112) - a * 0.55, 2 + a / 16, 'v', 'u', a < 40 ? 0 : (a - 40) / 59); }
+}
+function isleArt() {
+  return strip('lm-isle', 150, 110, () => {
+    const c = 72, hw = 62, top = 34;
+    for (let x = c - hw; x <= c + hw; x++) {
+      const u = (x - c) / hw, edge = 1 - u * u, t = top + Math.round(Math.sin(x / 9) * 1.4 + (hsh(x >> 3, 5) - 0.5) * 2);
+      const bot = top + 5 + Math.round(edge * 62 * (0.7 + hsh(x >> 2, 6) * 0.4));
+      for (let y = t; y <= bot; y++) {
+        const d = y - t, band = ((y + Math.round(Math.sin(x / 7) * 2)) >> 3) & 1, lit = u > 0.25 + d * 0.006;
+        D.px(x, y, d < 1 ? 'h' : d < 3 ? 'i' : d < 5 ? 'j' : lit ? (band ? 't' : 'u') : u > 0.05 && dith(x, y, (u - 0.05) * 5) ? 'u' : band ? 'H' : 'v');
+      }
+      if (hsh(x, 7) > 0.8) { const l = 3 + hsh(x, 8) * 9; for (let y = 0; y < l; y++) D.px(x, bot + y, 'H'); }   // roots
+    }
+    // trees and a cottage on the grass
+    for (const [x, r] of [[26, 6], [36, 8], [48, 5], [112, 6], [122, 4]]) { D.rect(x, top - 4, 1, 5, 'j'); ell(x, top - r, r, r * 0.8, 'j'); ell(x + 1, top - r - 1, r - 2, r * 0.6, 'i'); D.px(x + 2, top - r - 2, 'h'); }
+    D.rect(62, top - 9, 16, 9, 'E'); D.rect(62, top - 9, 3, 9, 'F'); for (let i = 0; i < 6; i++) D.rect(60 + i, top - 10 - i, 20 - i * 2, 1, i < 2 ? 'e' : 'd'); D.rect(68, top - 6, 3, 3, 'n'); D.rect(73, top - 5, 2, 5, 'F');
+    // the lighthouse: white and red bands, a gallery, the lamp room
+    const lx = 96;
+    for (let y = 0; y < 36; y++) { const w = Math.round(4 + y * 0.09); D.rect(lx - w, top - 1 - y, w * 2 + 1, 1, ((y >> 3) & 1) ? 'q' : 'D'); D.px(lx - w, top - 1 - y, ((y >> 3) & 1) ? 'r' : 'E'); }
+    D.rect(lx - 6, top - 38, 13, 2, 'I'); D.rect(lx - 3, top - 44, 7, 6, 'I'); D.rect(lx - 2, top - 43, 5, 4, 'l');
+    for (let i = 0; i < 4; i++) D.rect(lx - 3 + i, top - 45 - i, 7 - i * 2, 1, 'q');
+  });
+}
+function isleMark(cam, f) {
+  const sx = at(760, 0.55, 150, cam); if (sx == null) return;
+  const sy = 44 + Math.round(Math.sin(f / 110) * 2), top = sy + 34;
+  // the waterfall off the left rim, down into the cloud sea (behind the island)
+  for (let y = top + 2; y < PH - 36; y++) {
+    const d = y - top, w = 3 + Math.floor(d / 30), x0 = sx + 14 - Math.floor(d / 40);
+    for (let x = 0; x < w; x++) { const st = ((y - f * 2 + x * 5) % 9); if (x === 0 || x === w - 1) { if (dith(x0 + x, y, 0.5)) D.px(x0 + x, y, 't'); } else D.px(x0 + x, y, st < 2 ? 'G' : st < 5 ? 's' : 't'); }
+  }
+  for (let j = 0; j < 5; j++) { const a = (f * 0.4 + j * 9) % 45; puff(sx + 12 + j * 3 - 6, PH - 40 - a * 0.3, 3 + a / 10, 's', 'D', a / 45); }
+  D.g.drawImage(isleArt(), sx, sy);
+  // the lamp turns: a beam that swings out to one side and back
+  const ph = f / 44, s = Math.sin(ph), L = Math.round(52 * Math.abs(s)), lx = sx + 96, ly = sy + 34 - 41;
+  if (Math.cos(ph) > -0.3) for (let i = 2; i < L; i++) { const hw = 1 + i * 0.13; for (let k = -hw; k <= hw; k++) { const x = lx + Math.sign(s) * i, y = Math.round(ly + k); if (dith(x, y, 0.55 * (1 - i / (L + 1)))) D.px(x, y, 'l'); } }
+  // gulls about the island
+  for (let i = 0; i < 4; i++) { const a = f / (60 + i * 9) + i * 1.7, x = sx + 72 + Math.cos(a) * (44 + i * 7), y = sy + 14 + Math.sin(a) * 9 + i * 3, w = ((f >> 3) + i) & 1; D.px(x - 1, y - w, 'v'); D.px(x, y, 'v'); D.px(x + 1, y - w, 'v'); }
+}
+function mastArt() {
+  return strip('lm-mast', 110, 150, () => {
+    lattice(40, 150, 40, 22, 11, 4, 'I', 9);
+    for (let y = 26; y < 150; y += 2) D.px(40 + Math.round(4 + (y - 22) / 128 * 7), y, 'v');   // the sun's side of the legs
+    D.rect(28, 20, 25, 3, 'I'); D.rect(28, 20, 25, 1, 'v'); D.rect(38, 8, 4, 12, 'I'); D.rect(39, 4, 2, 4, 'I');
+    // a moored blimp, nose to the mast, riding the wind
+    hull(44, 104, 18, 8, 0.05, (k, x, y) => k < 0.18 ? 'u' : k < 0.4 ? (dith(x, y, (k - 0.18) * 4.5) ? 'v' : 'u') : x % 12 === 0 ? 'I' : 'v');
+    for (let i = 0; i < 4; i++) ln(100 - i * 2, 18 - 2 + i * 2, 108, 10 + i * 5, 'I');
+    D.rect(66, 27, 14, 4, 'I'); D.px(70, 28, 'n'); D.px(74, 28, 'n');
+    // the cargo booms and their hooks
+    ln(40, 60, 14, 52, 'I'); ln(14, 52, 14, 74, 'H'); D.rect(12, 74, 5, 3, 'H');
+    ln(40, 96, 66, 90, 'I'); ln(66, 90, 66, 104, 'H'); D.rect(63, 104, 7, 5, 'v'); D.rect(63, 104, 7, 1, 'u');
+  });
+}
+function mastMark(cam, f) {
+  const sx = at(1240, 0.8, 110, cam); if (sx == null) return;
+  const sy = PH - 132;
+  D.g.drawImage(mastArt(), sx, sy);
+  if ((f >> 4) & 1) { D.px(sx + 40, sy + 3, 'p'); D.px(sx + 39, sy + 3, 'q'); D.px(sx + 41, sy + 3, 'q'); }
+  // the signal flags from the masthead to the boom, fluttering
+  for (let i = 0; i < 9; i++) { const a = i / 9, x = sx + 40 - a * 26, y = sy + 8 + a * 46 + Math.sin(a * Math.PI) * 6, wv = Math.round(Math.sin(f / 6 + i)); D.px(x, y, 'I'); D.rect(x - 1, y + 1, 3, 3 + wv, 'pmxCl'[i % 5]); D.px(x, y + 4 + wv, 'pmxCl'[i % 5]); }
+}
+
+/* ---- STORM FRONT: the lighthouse rock, a ship going down in flames, the eye of the storm ---- */
+function rockArt(lit) {
+  const c = lit ? ['3', '4', '5', '6'] : ['0', '1', '2', '3'];
+  return strip('lm-rock' + lit, 120, 190, () => {
+    // a sea stack: a flat crown, sheer sides that flare out at the foot, lit from the left by the lightning; strata cracks
+    for (let x = 4; x < 116; x++) {
+      const u = (x - 58) / 54, au = Math.abs(u); if (au > 1) continue;
+      const top = 64 + Math.round(Math.max(0, au - 0.22) ** 1.3 * 150 + (hsh(x >> 2, 9) - 0.5) * 6 + (hsh(x >> 3, 10) - 0.5) * 6);
+      for (let y = Math.max(0, top); y < 190; y++) {
+        const crack = ((y + Math.round(Math.sin(x / 6) * 2) + (x >> 4) * 5) % 13) === 0, d = y - top;
+        const sh = u + (hsh(x, y >> 3) - 0.5) * 0.12;
+        D.px(x, y, d < 1 ? c[3] : d < 3 && sh < 0.2 ? c[2] : crack ? c[0] : sh < -0.45 ? (dith(x, y, (sh + 0.75) * 2.5) ? c[1] : c[2]) : sh < 0.25 ? c[1] : dith(x, y, (sh - 0.25) * 2) ? c[0] : c[1]);
+      }
+    }
+    // the keeper's lighthouse on the crown of the rock: squat stone tower, the lamp room, the gallery
+    for (let y = 0; y < 34; y++) { const w = Math.round(9 - y * 0.08); D.rect(56 - w, 64 - y, w * 2 + 1, 1, c[2]); D.rect(56 - w, 64 - y, 2, 1, c[3]); D.rect(56 + w - 2, 64 - y, 3, 1, c[1]); }
+    for (let k = 0; k < 3; k++) D.rect(53, 40 + k * 8, 3, 4, lit ? 'm' : 'n');
+    D.rect(46, 29, 21, 2, c[0]); D.rect(50, 20, 13, 9, c[0]); D.rect(51, 21, 11, 7, 'l'); for (let i = 0; i < 5; i++) D.rect(49 + i, 19 - i, 15 - i * 2, 1, c[0]); D.rect(55, 12, 2, 3, c[0]);
+    D.rect(66, 58, 12, 7, c[1]); for (let i = 0; i < 4; i++) D.rect(65 + i, 57 - i, 14 - i * 2, 1, c[0]); D.px(70, 61, 'n');
+  });
+}
+function rockMark(cam, f, S) {
+  const sx = at(140, 0.45, 120, cam); if (sx == null) return;
+  const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188;
+  // the beam goes round: a long blade that sweeps out, thins as it turns away, and comes back from the other side
+  const ph = f / 52, s = Math.cos(ph), L = Math.round(170 * Math.abs(s)), lx = sx + 56, ly = sy + 24;
+  if (Math.sin(ph) > -0.6) for (let i = 4; i < L; i++) { const hw = 1.5 + i * 0.09; for (let k = -hw; k <= hw; k++) { const x = lx + Math.sign(s) * i, y = Math.round(ly + k + i * 0.04); if (dith(x, y, 0.5 * (1 - i / (L + 1)) * (1 - Math.abs(k) / (hw + 1) * 0.5))) D.px(x, y, '6'); } }
+  D.g.drawImage(rockArt(lit), sx, sy);
+  // the cloud breaking on the rock
+  for (let j = 0; j < 6; j++) { const a = (f * 0.7 + j * 13) % 60; puff(sx + 20 + j * 16 + Math.sin(j) * 6, PH - 46 - a * 0.5, 3 + a / 12, lit ? '5' : '3', lit ? '6' : '4', a / 60); }
+}
+function burnArt() {
+  return strip('lm-burn', 200, 90, () => {
+    const broken = x => x > 78 && x < 92;
+    const H = hull(8, 196, 40, 18, 0.2, (k, x, y) => k < 0.12 ? '3' : k < 0.35 ? (dith(x, y, (k - 0.12) * 4.3) ? '1' : '2') : x % 14 === 0 ? '0' : '1', broken);
+    // the twisted girders at the break, the gondola, a fin
+    for (let x = 79; x < 92; x += 3) { const cy = H.cyAt(x), hh = H.hhAt(x); ln(x, cy - hh, x + 2, cy - hh * 0.2, '2'); ln(x + 1, cy + hh * 0.3, x - 1, cy + hh, '1'); }
+    D.rect(120, H.cyAt(126) + H.hhAt(126) + 2, 26, 6, '1'); for (let i = 0; i < 5; i++) D.px(123 + i * 5, H.cyAt(126) + H.hhAt(126) + 4, i === 2 ? 'o' : '0');
+    for (let i = 0; i < 10; i++) D.rect(4 + i, H.cyAt(14) - H.hhAt(14) - 12 + i, 3, 12 - i, '1');
+  });
+}
+function burnMark(cam, f) {
+  const X = 720, sx = at(X, 0.4, 200, cam); if (sx == null) return;
+  const sy = Math.round(18 + (cam - X) * 0.085), c = burnArt();
+  // the smoke goes up behind it in a column, bent back by the wind
+  for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
+  D.g.drawImage(c, sx, sy);
+  // the fire at the break and along the back, flickering
+  for (let i = 0; i < 14; i++) { const x = sx + 76 + (hsh(i, 1) * 22 | 0), y = sy + 26 + (hsh(i, 2) * 34 | 0), r = 1 + ((f >> 2) + i) % 3; ell(x, y, r, r + 1, i % 3 ? 'o' : 'n'); if (((f >> 1) + i) % 4 === 0) D.px(x, y - r - 1, 'm'); }
+  for (let i = 0; i < 6; i++) { const x = sx + 120 + i * 12, y = sy + 52 + i * 2 - ((f >> 2) + i) % 4; D.px(x, y, 'o'); D.px(x, y - 1, 'n'); }
+  // embers falling away
+  for (let i = 0; i < 8; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 40 ? 'n' : 'o'); }
+}
+function eyeMark(cam, f) {
+  const sx = at(1330, 0.3, 200, cam); if (sx == null) return;
+  const cx = sx + 100, base = PH - 40, H = base + 6;
+  // the waterspout: narrow where it touches the cloud floor, opening into the wall cloud; bands wind round it
+  for (let y = 0; y < base; y++) {
+    const a = 1 - y / H, hw = Math.round(7 + a * a * 86), mid = Math.round(cx + Math.sin(y / 34 + f / 70) * 9 * (1 - a));
+    D.rect(mid - hw, y, hw * 2 + 1, 1, '1'); D.px(mid - hw, y, '2'); D.px(mid + hw, y, '0');
+    for (let b = 0; b < 4; b++) { const ph = f / 16 + b * 1.57 + y * 0.045, sn = Math.sin(ph); if (Math.cos(ph) > 0) { const x = mid + Math.round(sn * hw * 0.9), w = Math.max(1, Math.round(hw * 0.18 * Math.cos(ph))); D.rect(x - w, y, w * 2 + 1, 1, b & 1 ? '2' : '3'); } }
+  }
+  // the wall cloud it hangs from
+  D.g.drawImage(strip('lm-wall', 420, 48, () => {
+    for (let i = 0; i < 19; i++) { const a = Math.sin(i / 18 * Math.PI), x = 14 + i * 21 + hsh(i, 11) * 8, r = (6 + hsh(i, 12) * 8) + a * 12; ell(x, 10 + a * 10, r * 1.4, r * 0.7, '1'); ell(x - 2, 14 + a * 13, r * 1.1, r * 0.4, '2'); for (let k = -r; k < r; k += 2) if (dith(x + k, 0, 0.5)) D.px(x + k, 14 + a * 13 + r * 0.4, '3'); }
+  }), cx - 210, -10);
+  // lightning inside the funnel now and then, and the wreckage it carries round
+  if (f % 150 < 5) { let x = cx + 10, y = 4; while (y < base - 20) { const nx = x + (hsh(y, f >> 4) - 0.5) * 16; ln(x, y, nx, y + 10, '7'); x = nx; y += 10; } }
+  for (let i = 0; i < 9; i++) { const ph = f / (24 + i * 3) + i * 0.7, y = 30 + i * 15, hw = 7 + (1 - y / H) * (1 - y / H) * 86; if (Math.cos(ph) > -0.3) D.rect(cx + Math.sin(ph) * hw * 0.95, y + Math.cos(ph) * 3, 2, 1, i % 3 ? '0' : '4'); }
+}
+
+/* ---- RED CANYON: the arch and its train, the oil field, the dam behind the GOLIATH ---- */
+function archArt() {
+  return strip('lm-arch', 300, 110, () => {
+    // two mesas leaning in, joined by a natural bridge; the strata run through both
+    for (let y = 0; y < 110; y++) {
+      const L = 38 - y * 0.34 + (hsh(y >> 2, 14) - 0.5) * 5, R = 262 + y * 0.34 + (hsh(y >> 2, 15) - 0.5) * 5;
+      for (let x = Math.max(0, Math.round(L)); x < Math.min(300, Math.round(R)); x++) {
+        const top = 8 + Math.round((hsh(x >> 3, 13) - 0.5) * 3) + (x < 46 ? Math.round((46 - x) * 0.25) : x > 254 ? Math.round((x - 254) * 0.25) : 0);
+        if (y < top) continue;
+        const u = (x - 150) / 96, inner = Math.abs(u) < 1, bot = 26 + Math.round((1 - Math.sqrt(Math.max(0, 1 - u * u))) * 84);
+        if (inner && y >= bot) continue;
+        const band = ((y + Math.round(Math.sin(x / 19) * 3)) >> 3) % 3, edgeL = x - L < 3, edgeR = R - x < 3;
+        D.px(x, y, y - top < 2 ? 'c' : inner && bot - y < 3 ? 'f' : edgeR ? 'f' : edgeL ? 'c' : band === 1 ? 'e' : x > 150 && dith(x, y, 0.35) ? 'e' : 'd');
+      }
+    }
+    // the tunnel mouths in each pillar, the rails along the top
+    for (const tx of [40, 260]) { for (let y = 0; y < 9; y++) { const w = Math.round(Math.sqrt(1 - ((8 - y) / 9) ** 2) * 6); D.rect(tx - w, 2 + y, w * 2 + 1, 1, 'f'); } }
+    D.rect(30, 10, 240, 1, '9'); D.rect(30, 11, 240, 1, 'f');
+  });
+}
+function archMark(cam, f) {
+  const sx = at(140, 0.42, 300, cam); if (sx == null) return;
+  const sy = 64; D.g.drawImage(archArt(), sx, sy);
+  // the ore train runs over it, out of one tunnel and into the other
+  const g = D.g; g.save(); g.beginPath(); g.rect(sx + 40, 0, 220, PH); g.clip();
+  const tx = sx + ((f * 0.55) % 560) - 120, ty = sy + 10;
+  for (let k = 0; k < 7; k++) { const x = tx - k * 17; if (k === 0) { D.rect(x, ty - 8, 15, 7, '1'); D.rect(x + 2, ty - 11, 6, 3, '1'); D.rect(x + 10, ty - 12, 3, 4, '1'); D.px(x + 14, ty - 5, 'l'); D.rect(x + 3, ty - 7, 3, 2, 'n'); } else { D.rect(x, ty - 6, 15, 5, 'f'); D.rect(x, ty - 6, 15, 1, 'd'); D.rect(x + 2, ty - 8, 11, 2, k % 2 ? 'o' : '9'); } D.px(x + 3, ty - 1, '0'); D.px(x + 11, ty - 1, '0'); }
+  g.restore();
+  for (let j = 0; j < 7; j++) { const a = (f * 0.5 + j * 7) % 49, x = tx + 11 - a * 0.9; if (x > sx + 40 && x < sx + 260) puff(x, ty - 13 - a * 0.35, 1.5 + a / 12, '9', '8', a / 49); }
+}
+function fieldArt() {
+  return strip('lm-field', 220, 110, () => {
+    for (const [x, h] of [[30, 86], [96, 100], [160, 70]]) { lattice(x, 108, x, 108 - h, 13, 2, '1', 8); for (let y = 108 - h; y < 108; y += 3) D.px(x + 2 + (108 - y) / h * 11, y, 'e'); D.rect(x - 4, 106 - h, 9, 3, '1'); }
+    // the tanks and the pipes between them
+    for (const [x, r] of [[56, 13], [128, 16], [196, 12]]) { D.rect(x - r, 108 - r * 1.6, r * 2, r * 1.6, 'f'); ell(x, 108 - r * 1.6, r, 3, 'e'); D.rect(x - r, 108 - r * 1.6, 2, r * 1.6, 'e'); for (let y = 108 - r * 1.6 + 5; y < 108; y += 6) D.rect(x - r, y, r * 2, 1, '1'); }
+    D.rect(0, 100, 220, 2, '1'); D.rect(0, 100, 220, 1, 'e'); D.rect(70, 92, 44, 2, '1'); D.rect(144, 94, 40, 2, '1');
+    // the flare stack
+    D.rect(178, 30, 4, 78, '1'); D.rect(179, 30, 1, 78, 'e'); for (let y = 36; y < 108; y += 12) D.rect(176, y, 8, 1, '1');
+  });
+}
+function fieldMark(cam, f) {
+  const sx = at(920, 0.6, 220, cam); if (sx == null) return;
+  const sy = GROUND - 108;
+  // the flare's smoke behind it
+  for (let j = 0; j < 8; j++) { const a = (f * 0.45 + j * 10) % 80; puff(sx + 180 - a * 0.6, sy + 20 - a * 0.7, 2 + a / 12, '1', '9', a < 30 ? 0 : (a - 30) / 50); }
+  D.g.drawImage(fieldArt(), sx, sy);
+  // the flame: a tongue that leans with the wind and flickers
+  for (let i = 0; i < 9; i++) { const h = 3 + ((f * 3 + i * 7) % 5), x = sx + 180 - i * 0.6 - Math.round(Math.sin(f / 5 + i) * 1.2), y = sy + 29 - i * 1.6; D.rect(x - 2 + (i >> 2), y - h * 0.3, Math.max(1, 5 - (i >> 1)), 2, i < 3 ? 'l' : i < 6 ? 'm' : 'n'); }
+  // the pump jacks nod
+  for (const [px, ph] of [[8, 0], [74, 1.8], [140, 3.1]]) {
+    const a = Math.sin(f / 24 + ph) * 0.28, x = sx + px, y = sy + 92, ex = Math.cos(a) * 12, ey = Math.sin(a) * 12;
+    D.rect(x - 1, y, 3, 8, '1'); ln(x - 3, y + 8, x, y, '1'); ln(x + 3, y + 8, x, y, '1');
+    ln(x - ex, y - ey, x + ex, y + ey, '1'); D.rect(x + ex - 1, y + ey - 2, 3, 5, '1'); D.px(x + ex, y + ey - 2, 'e'); ln(x + ex, y + ey + 2, x + ex, y + 8, '9');
+  }
+}
+function damArt() {
+  return strip('lm-dam', 340, 110, () => {
+    // the face in the evening light: warm concrete, shadowed buttresses, darker towards the foot
+    for (let x = 0; x < 340; x++) for (let y = 0; y < 110; y++) { const t = y / 110, shade = x % 44 < 8; D.px(x, y, y < 2 ? 'G' : y < 4 ? 'b' : shade ? (dith(x, y, 0.3 + t * 0.5) ? 'f' : 'e') : dith(x, y, 0.15 + t * 0.7) ? 'e' : 'F'); }
+    for (let x = 0; x < 340; x += 44) { D.rect(x, 0, 1, 110, 'b'); for (let y = 10; y < 110; y += 14) D.rect(x + 2, y, 4, 1, 'f'); }
+    for (let y = 22; y < 110; y += 22) for (let x = 0; x < 340; x++) if (x % 44 >= 8 && dith(x, y, 0.5)) D.px(x, y, 'e');
+    // the gate housings over the spillways, the lamp posts on the crest
+    for (const gx of [116, 160, 204]) { D.rect(gx - 9, 0, 18, 14, 'e'); D.rect(gx - 9, 0, 18, 1, 'G'); D.rect(gx - 7, 14, 14, 6, 'f'); }
+    for (let x = 20; x < 340; x += 30) D.rect(x, -0, 1, 3, 'f');
+  });
+}
+function damMark(cam, f) {
+  const sx = at(1480, 0.4, 340, cam); if (sx == null) return;
+  const sy = GROUND - 90;
+  D.g.drawImage(damArt(), sx, sy);
+  // three spillways pour, the water striped down the face catching the sunset, spray at the foot
+  for (const gx of [116, 160, 204]) {
+    for (let y = sy + 20; y < GROUND; y++) { const w = 5 + ((y - sy) >> 5); for (let x = -w; x <= w; x++) { const st = (y - f * 3 + Math.abs(x) * 3) % 9; D.px(sx + gx + x, y, Math.abs(x) >= w - 1 ? (dith(sx + gx + x, y, 0.5) ? 'c' : 'b') : st < 2 ? 'a' : st < 5 ? 'b' : 'G'); } }
+    for (let j = 0; j < 4; j++) { const a = (f * 0.6 + j * 11 + gx) % 44; puff(sx + gx + (j - 1.5) * 8, GROUND - 4 - a * 0.4, 3 + a / 8, 'b', 'a', a / 44); }
+  }
+  for (let x = 20; x < 340; x += 30) if (((f >> 5) + x) % 3) D.px(sx + x, sy - 1, 'l');
+}
+
+/* ---- MOONLIT ARMADA: the floating harbour city, a dreadnought sunk in the clouds, the shipyard ---- */
+function cityArt() {
+  return strip('lm-city', 260, 150, () => {
+    // three gas bags hold it up
+    for (const [x, y, r] of [[60, 30, 28], [130, 20, 36], [200, 32, 26]]) { ell(x, y, r * 1.5, r * 0.75, '1'); ell(x + 4, y - 3, r * 1.3, r * 0.5, '2'); for (let i = -r; i < r; i += 3) D.px(x + i * 1.3, y - r * 0.75 + Math.abs(i) * 0.3, '4'); for (let k = 0; k < 4; k++) ln(x - r + k * r * 0.66, y + r * 0.7, x - r * 0.6 + k * r * 0.4, 92, '1'); }
+    // the skyline on the platform
+    for (let i = 0; i < 24; i++) { const x = 20 + i * 9 + (hsh(i, 21) * 4 | 0), h = 14 + hsh(i, 22) * 34 + (i > 8 && i < 15 ? 14 : 0), w = 6 + (hsh(i, 23) * 5 | 0); D.rect(x, 112 - h, w, h, '1'); D.rect(x, 112 - h, w, 1, '3'); for (let y = 114 - h; y < 110; y += 3) for (let q = 1; q < w - 1; q += 2) if (hsh(i * 97 + y, q) > 0.62) D.px(x + q, y, hsh(q, y) > 0.85 ? 'm' : hsh(q, y + 1) > 0.5 ? 'n' : 'o'); }
+    D.rect(118, 52, 3, 30, '1'); D.rect(108, 70, 24, 12, '1'); ell(120, 70, 12, 7, '2'); D.rect(119, 46, 1, 6, '1');
+    // the platform: a deck, a hull underneath with its ring of lamps
+    D.rect(10, 112, 240, 3, '2'); D.rect(10, 112, 240, 1, '4');
+    for (let y = 0; y < 30; y++) { const w = Math.round(120 * Math.sqrt(1 - (y / 30) ** 2)); D.rect(130 - w, 115 + y, w * 2, 1, y < 2 ? '3' : '1'); }
+    for (let i = 0; i < 18; i++) D.px(24 + i * 12, 118, 'n');
+  });
+}
+function cityMark(cam, f) {
+  const sx = at(120, 0.36, 260, cam); if (sx == null) return;
+  const sy = 26 + Math.round(Math.sin(f / 140) * 2);
+  D.g.drawImage(cityArt(), sx, sy);
+  // the windows go out and on, the masts blink red
+  for (let i = 0; i < 10; i++) { const k = ((f >> 6) * 7 + i * 13) % 24, x = sx + 22 + k * 9, y = sy + 80 + (hsh(i, f >> 6) * 26 | 0); D.px(x, y, (f >> 6) % 2 ? 'l' : '1'); }
+  if ((f >> 4) & 1) { D.px(sx + 119, sy + 46, 'p'); D.px(sx + 33, sy + 70, 'p'); D.px(sx + 210, sy + 76, 'p'); }
+}
+let SUNK;
+function sunkArt() {
+  return strip('lm-sunk', 230, 150, () => {
+    // the bow of a dreadnought rearing out of the clouds at an angle
+    const H = SUNK = hull(-120, 226, 130, 34, -0.42, (k, x, y) => k < 0.08 ? '5' : k < 0.22 ? (dith(x, y, (k - 0.08) * 7) ? '2' : '4') : (x + Math.round(y * 0.42)) % 22 === 0 ? '1' : k > 0.8 ? '1' : '2');
+    // rows of ports, the armoured belt, a turret with the guns drooping
+    for (let x = 60; x < 214; x += 5) { const cy = H.cyAt(x); if (hsh(x, 31) > 0.3) D.px(x, cy + 6, hsh(x, 32) > 0.75 ? 'n' : '1'); if (hsh(x, 33) > 0.4) D.px(x, cy + 14, '1'); }
+    for (let x = 40; x < 220; x++) D.px(x, H.cyAt(x) + 20, '1');
+    const tx = 150, ty = H.cyAt(tx) - H.hhAt(tx); D.rect(tx - 10, ty - 6, 20, 7, '2'); D.rect(tx - 10, ty - 6, 20, 1, '4'); ln(tx + 9, ty - 3, tx + 26, ty + 6, '1'); ln(tx + 9, ty - 1, tx + 25, ty + 9, '1');
+    const bx = 196, by = H.cyAt(bx) - H.hhAt(bx); D.rect(bx - 4, by - 10, 8, 10, '2'); D.rect(bx - 6, by - 12, 12, 2, '1'); ln(bx, by - 12, bx - 3, by - 24, '1');
+  });
+}
+function sunkMark(cam, f) {
+  const sx = at(940, 0.5, 230, cam); if (sx == null) return;
+  const sy = PH - 150 + 8 + Math.round(Math.sin(f / 90) * 1.5);
+  D.g.drawImage(sunkArt(), sx, sy);
+  // a lamp left burning on the bridge, swinging on its cable; ports flicker
+  const a = Math.sin(f / 40) * 0.5, lx = sx + 193 + Math.sin(a) * 8, ly = sy + 10 + Math.cos(a) * 8;
+  ln(sx + 193, sy + 3, lx, ly, '1'); D.px(lx, ly, 'l'); D.px(lx, ly + 1, 'm');
+  for (let i = 0; i < 4; i++) { const x = 90 + i * 30; if (((f >> 3) + i * 5) % 9 < 2) D.px(sx + x, sy + SUNK.cyAt(x) + 6, 'l'); }
+}
+function yardArt() {
+  return strip('lm-yard', 300, 160, () => {
+    // the frame of a new giant: the rings, the girders, the plating begun at the nose
+    const cx = 150, rx = 120, cy = 70, ry = 34;
+    for (let x = cx - rx; x <= cx + rx; x++) {
+      const u = (x - cx) / rx, hh = Math.round(ry * Math.pow(1 - u * u, 0.42));
+      D.px(x, cy - hh, '4'); D.px(x, cy - hh + 1, '3'); D.px(x, cy + hh, '3'); if ((x & 1) === 0) { D.px(x, cy - Math.round(hh * 0.55), '3'); D.px(x, cy + Math.round(hh * 0.5), '2'); D.px(x, cy, '3'); }
+      if ((x - 30) % 12 === 0) for (let y = -hh; y <= hh; y++) D.px(x, cy + y, y < -hh * 0.4 ? '4' : '3');
+      if (x > 220) for (let y = -hh; y <= hh; y++) { const k = (y + hh) / (2 * hh + 0.01); D.px(x, cy + y, k < 0.12 ? '4' : x % 10 === 0 ? '1' : '2'); }
+    }
+    // scaffold towers standing up out of the clouds, and two cranes
+    for (const x of [40, 104, 176, 240]) { lattice(x, 160, x, 30, 6, 5, '1', 8); D.rect(x - 7, 29, 15, 2, '2'); }
+    for (const [x, L, d] of [[60, 70, 1], [214, 60, -1]]) { D.rect(x - 2, 4, 4, 156, '1'); ln(x, 6, x + L * d, 12, '1'); ln(x, 8, x + L * d, 12, '1'); ln(x, 6, x - 14 * d, 12, '1'); D.rect(x - 14 * d - (d < 0 ? 0 : 3), 12, 4, 6, '1'); ln(x + L * d, 12, x + L * d, 40, '2'); D.rect(x + L * d - 2, 40, 5, 3, '2'); }
+  });
+}
+function yardMark(cam, f) {
+  const sx = at(1720, 0.42, 300, cam); if (sx == null) return;
+  const sy = PH - 154;
+  D.g.drawImage(yardArt(), sx, sy);
+  // the work lamps along the frame, and welders' sparks
+  for (let i = 0; i < 8; i++) D.px(sx + 40 + i * 30, sy + 36 + (i & 1) * 66, (i + (f >> 5)) % 4 ? 'm' : 'n');
+  for (let i = 0; i < 5; i++) { const k = ((f >> 4) + i * 3) % 7; if (k > 1) continue; const x = sx + 60 + (hsh(i, f >> 4) * 180 | 0), y = sy + 40 + (hsh(i + 9, f >> 4) * 60 | 0); D.px(x, y, '7'); D.px(x - 1, y, 'l'); D.px(x + 1, y, 'l'); D.px(x, y - 1, 'x'); for (let s = 0; s < 3; s++) D.px(x + s - 1, y + 2 + s + (f & 1), 'm'); }
+  if ((f >> 4) & 1) { D.px(sx + 60, sy + 3, 'p'); D.px(sx + 214, sy + 3, 'p'); }
+}
+
+/* ---- STRATOSPHERE: the sky spire, the observatory balloon, the CROWN's citadel ---- */
+function spireArt() {
+  return strip('lm-spire', 70, 240, () => {
+    for (let y = 0; y < 240; y++) { const w = Math.round(2 + (y / 240) ** 2 * 16); D.rect(35 - w, y, w * 2 + 1, 1, 'I'); D.px(35 + w, y, 'H'); D.px(35 - w, y, 'v'); if (y % 6 === 0 && w > 4) D.px(35, y, '1'); }
+    for (const [y, r] of [[40, 8], [96, 13], [150, 18], [200, 22]]) { D.rect(35 - r, y, r * 2 + 1, 3, '1'); D.rect(35 - r, y, r * 2 + 1, 1, 'v'); for (let i = -r + 2; i < r; i += 4) D.px(35 + i, y + 1, 'x'); }
+  });
+}
+function spireMark(cam, f) {
+  const sx = at(160, 0.24, 70, cam); if (sx == null) return;
+  D.g.drawImage(spireArt(), sx, PH - 230);
+  // the lift climbs the needle; the tip blinks
+  const y = PH - 230 + 230 - ((f * 0.6) % 230); D.rect(sx + 33, y, 5, 3, 'm'); D.px(sx + 35, y + 1, 'l');
+  if ((f >> 4) & 1) { D.px(sx + 35, PH - 231, 'p'); D.px(sx + 35, PH - 230, 'q'); }
+}
+function obsArt() {
+  return strip('lm-obs', 120, 150, () => {
+    // the great balloon, its gores lit from below by the earth, the net over it
+    const cx = 60, cy = 50, R = 44;
+    for (let y = -R; y <= R; y++) { const w = Math.round(R * Math.sqrt(1 - (y / R) ** 2) * (y > 0 ? 1 - y / R * 0.25 : 1)); for (let x = -w; x <= w; x++) { const lit = (y / R) * 0.8 + (x / R) * 0.2, gore = Math.round(Math.asin(Math.max(-1, Math.min(1, x / (w + 0.01)))) * 3.5) !== Math.round(Math.asin(Math.max(-1, Math.min(1, (x + 1) / (w + 0.01)))) * 3.5); D.px(cx + x, cy + y, gore ? 'I' : lit > 0.55 ? 't' : lit > 0.3 ? (dith(x, y, (lit - 0.3) * 4) ? 't' : 'u') : lit > 0 ? (dith(x, y, lit * 3.3) ? 'u' : 'v') : 'H'); } }
+    for (let k = 0; k < 6; k++) ln(cx - 30 + k * 12, cy + 34, cx - 8 + k * 3, 110, 'I');
+    // the gondola with the telescope dome
+    D.rect(cx - 16, 110, 32, 12, 'I'); D.rect(cx - 16, 110, 32, 1, 'v'); for (let i = 0; i < 5; i++) D.rect(cx - 13 + i * 6, 114, 3, 3, 'n');
+    ell(cx + 4, 108, 8, 6, 'H'); D.rect(cx - 4, 104, 16, 1, 'v'); ln(cx + 6, 104, cx + 18, 96, 'I'); ln(cx + 6, 105, cx + 18, 97, 'I');
+  });
+}
+function obsMark(cam, f) {
+  const X = 1060, sx = at(X, 0.5, 120, cam); if (sx == null) return;
+  const sy = Math.round(46 - (cam - X) * 0.03 + Math.sin(f / 70) * 2);
+  D.g.drawImage(obsArt(), sx, sy);
+  if ((f >> 5) & 1) D.px(sx + 60, sy + 124, 'p');
+  for (let i = 0; i < 3; i++) { const a = (f * 0.3 + i * 30) % 90; D.px(sx + 60 + Math.sin(a / 12 + i) * 4, sy + 125 + a * 0.6, 'x'); }   // ballast sand
+}
+function citadelArt() {
+  return strip('lm-citadel', 300, 170, () => {
+    const cx = 150;
+    // the dark balloons that hold the crown up
+    for (const [x, y, r] of [[34, 34, 18], [104, 18, 22], [196, 18, 22], [266, 34, 18]]) { ell(x, y, r * 1.3, r * 0.8, '1'); ell(x - 3, y - 4, r, r * 0.5, 'I'); for (let k = 0; k < 3; k++) ln(x - r * 0.6 + k * r * 0.6, y + r * 0.7, x - 10 + k * 10, 74, 'I'); }
+    // the hull: a crown turned up — a wide bowl, battlements, five spires, the tallest in the middle
+    for (let y = 0; y < 40; y++) { const w = Math.round(130 * Math.sqrt(1 - (y / 40) ** 1.5)); D.rect(cx - w, 120 + y, w * 2, 1, y < 2 ? 'H' : y < 6 ? 'I' : '1'); if (y === 10 || y === 24) for (let x = -w + 4; x < w - 4; x += 6) D.px(cx + x, 120 + y, 'o'); }
+    D.rect(cx - 130, 112, 260, 8, 'I'); for (let x = -130; x < 130; x += 10) D.rect(cx + x, 108, 6, 4, 'I'); D.rect(cx - 130, 112, 260, 1, 'H');
+    for (const [dx, h, w] of [[-100, 30, 7], [-52, 46, 9], [0, 74, 12], [52, 46, 9], [100, 30, 7]]) {
+      for (let y = 0; y < h; y++) { const ww = Math.round(w * (1 - y / h * 0.55)); D.rect(cx + dx - ww, 108 - y, ww * 2 + 1, 1, 'I'); D.px(cx + dx - ww, 108 - y, 'H'); }
+      for (let i = 0; i < 6; i++) D.rect(cx + dx - (6 - i), 108 - h - i * 2, (6 - i) * 2 + 1, 2, 'I');
+      ell(cx + dx, 108 - h - 14, 2, 2, 'o'); D.px(cx + dx, 108 - h - 14, 'n');
+      for (let y = 100 - h + 12; y < 104; y += 6) D.px(cx + dx, y, 'o');
+    }
+  });
+}
+function citadelMark(cam, f) {
+  const sx = at(1940, 0.34, 300, cam); if (sx == null) return;
+  const sy = 30 + Math.round(Math.sin(f / 120) * 2);
+  D.g.drawImage(citadelArt(), sx, sy);
+  // the jewels on the spires pulse; the windows of the bowl run like a marquee
+  const k = (f >> 3) % 5; for (const [dx, h] of [[-100, 30], [-52, 46], [0, 74], [52, 46], [100, 30]]) if (((dx + 100) / 50 | 0) === k) { ell(sx + 150 + dx, sy + 94 - h, 3, 3, 'n'); D.px(sx + 150 + dx, sy + 94 - h, 'm'); }
+  for (let x = -120; x < 120; x += 6) if (((x / 6 | 0) + (f >> 3)) % 5 === 0) D.px(sx + 150 + x, sy + 130, 'n');
+}
+
+const MARKS = {
+  sunset: [[wreckMark, isleMark], [mastMark]],
+  storm: [[eyeMark, burnMark, rockMark], []],
+  canyon: [[damMark, archMark, fieldMark], []],
+  night: [[cityMark, yardMark, sunkMark], []],
+  strato: [[spireMark], [citadelMark, obsMark]],
+};
+// layer 0: behind the cloud sea / floor; layer 1: in front of it
+let NOMARK = 0;
+function marks(theme, layer, cam, f, S) { if (NOMARK) return; for (const fn of MARKS[theme][layer]) fn(cam, f, S); }
+
 const BACK = { sunset: sunsetBack, storm: stormBack, canyon: canyonBack, night: nightBack, strato: stratoBack };
 const FRONT = { sunset: sunsetFront, storm: stormFront, canyon: canyonFront, night: nightFront, strato: stratoFront };
 window.ZepScenery = {
-  back(def, cam, f, S) { BACK[def.theme](cam, f, S); if (def.theme === 'night') drawBeams(nightBeams(cam, f), f); },
-  front(def, cam, f) { FRONT[def.theme](cam, f); },
+  // plain: the title screen's sky (no landmarks, no change with the voyage)
+  back(def, cam, f, S, plain) { const t = plain ? 0 : clamp(cam / Math.max(1, def.len - W), 0, 1); NOMARK = plain ? 1 : 0; BACK[def.theme](cam, f, S, t); if (def.theme === 'night') drawBeams(nightBeams(cam, f), f); },
+  front(def, cam, f) { FRONT[def.theme](cam, f, clamp(cam / Math.max(1, def.len - W), 0, 1)); },
   groundY(def) { return def.theme === 'canyon' ? GROUND : PH - 20; },
   beams(def, cam, f) { return def.theme === 'night' ? nightBeams(cam, f) : []; },
   ell, cumulus, vgrad, tile, strip, dith, hsh,
