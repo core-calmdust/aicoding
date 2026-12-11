@@ -400,6 +400,62 @@
       g.add(solid); g.add(soft); });
   }
   function fadeProp(root, on) { const L = root && root.userData && root.userData.bat; if (!L) return; for (const [bat, st, n] of L) { const a = bat.ge.attributes.color, arr = a.array, al = on ? .28 : 1; if (arr[st * 4 + 3] === al) continue; for (let i = st; i < st + n; i++) arr[i * 4 + 3] = al; if (a.addUpdateRange) a.addUpdateRange(st * 4, n * 4); a.needsUpdate = true; bat.faded += on ? 1 : -1; bat.soft.visible = bat.faded > 0; } }
+  /* (2026-12-11 ユーザー：見た目を変えずに軽く) what fuse() leaves apart — a prop that is one mesh by itself (a lane, a dome), and anything with
+     a picture on it (the city's blocks, the houses' walls) — was still a draw per prop, and another into the shadow map (the downtown: 40
+     blocks = 80 draws). batchRest() writes those of one material into one geometry as batchProps() does (each prop a range of vertices, the
+     alpha per vertex for the fade), keeping the material itself — its picture, its colour (per vertex now), its finish — so they look the
+     same. Only what stands still and is drawn solid: nothing see-through, nothing moving (userData or a name on it or above it, the flowing
+     pictures, the turning wheels), no shader of its own. */
+  const BATT = new WeakMap();   // (per material: a hole's own materials go with it)
+  function batTexMat(m0, faded) {
+    let L = BATT.get(m0); if (!L) BATT.set(m0, L = {}); const k = faded ? 'f' : 's'; if (L[k]) return L[k];
+    const m = m0.clone(); m.color = new (T().Color)(0xffffff); m.vertexColors = true;
+    if (faded) { m.transparent = true; m.depthWrite = false; m.alphaTest = 0; } else m.alphaTest = .5;
+    m.onBeforeCompile = sh => { if (faded) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'void main() {\n        if (vColor.a > .9) discard;'); };
+    m.customProgramCacheKey = () => 'gfbatT' + k;
+    return L[k] = m;
+  }
+  function batchRest(g) {
+    const TT = T(), B = new Map(), v = new TT.Vector3(), m4 = new TT.Matrix4(), n3 = new TT.Matrix3(), inv = new TT.Matrix4();
+    const moving = new Set([...FLOW, ...FLOWS, ...MILLS, ...GW, ...PUFFS]);
+    const MP = TT.Material.prototype, okMat = m => !!m && m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && !m.transparent && !m.vertexColors && !m.alphaMap && !m.bumpMap && !m.normalMap && !m.emissiveMap && !m.roughnessMap && !m.metalnessMap && !m.aoMap && !m.lightMap && !m.envMap && !m.alphaTest && !m.wireframe && !moving.has(m) && m.onBeforeCompile === MP.onBeforeCompile && m.customProgramCacheKey === MP.customProgramCacheKey;
+    const okMesh = (o, root) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.userData.fused || o.userData.bproxy || o.userData.batch || o.renderOrder || o.children.length || moving.has(o)) return false;
+      if (o !== root) { if (o.name) return false; for (const k in o.userData) return false; }
+      for (let p = o.parent; p && p !== root; p = p.parent) { if (p.name || moving.has(p)) return false; for (const k in p.userData) return false; }
+      const ge = o.geometry; if (!ge || !ge.attributes.position || !ge.attributes.normal || (ge.morphAttributes && ge.morphAttributes.position)) return false;
+      const ms = Array.isArray(o.material) ? o.material : [o.material]; if (!ms.every(okMat)) return false;
+      return !(ms.some(m => m.map) && !ge.attributes.uv) && !(Array.isArray(o.material) && !ge.groups.length); };
+    const parts = new Map();   // mesh → [[material, first index, count] …]
+    for (const root of g.children) {
+      if (!root.userData || !root.userData.prop || root.userData.nofuse || root.userData.flag || moving.has(root)) continue;
+      for (const k in root.userData) if (k !== 'prop' && k !== 'bat') { root.__nb = 1; break; } if (root.__nb) { delete root.__nb; continue; }
+      root.updateMatrixWorld(true);
+      root.traverse(o => { if (!okMesh(o, root)) return; const ge = o.geometry, n = ge.index ? ge.index.count : ge.attributes.position.count;
+        parts.set(o, { root, list: (Array.isArray(o.material) ? ge.groups.map(gr => [o.material[gr.materialIndex], gr.start, Math.min(gr.count, n - gr.start)]) : [[o.material, 0, n]]).filter(x => x[2] > 0) }); });
+    }
+    // a material with fewer than three props is left as it was, and so is every mesh with a part of that material (till nothing changes)
+    for (let again = true; again;) { again = false; const cnt = new Map(); parts.forEach(P => P.list.forEach(([m]) => cnt.set(m, (cnt.get(m) || 0) + 1)));
+      parts.forEach((P, o) => { if (P.list.some(([m]) => cnt.get(m) < 3)) { parts.delete(o); again = true; } }); }
+    inv.copy(g.matrixWorld).invert();
+    parts.forEach((P, o) => P.list.forEach(([m, st, c]) => { const k = m.uuid + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0); let e = B.get(k); if (!e) B.set(k, e = { m, L: [] }); e.L.push([P.root, o, st, c]); }));   // (as they cast and take shadows)
+    const done = new Set(parts.keys());
+    B.forEach(e => {
+      const m0 = e.m, L = e.L; const n = L.reduce((a, it) => a + it[3], 0), tex = !!m0.map;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = tex ? new Float32Array(n * 2) : null, col = new Float32Array(n * 4), c0 = m0.color;
+      const ge = new TT.BufferGeometry(), bat = { ge, faded: 0, solid: null, soft: null }; let w = 0, cast = false, recv = false;
+      for (const [root, o, st, cnt] of L) { const sg = o.geometry, P = sg.attributes.position, N = sg.attributes.normal, UV = sg.attributes.uv, ix = sg.index;
+        m4.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m4); const flip = m4.determinant() < 0, w0 = w;
+        for (let t = st; t < st + cnt; t += 3) for (let q = 0; q < 3; q++) { const i = ix ? ix.getX(t + (flip ? 2 - q : q)) : t + (flip ? 2 - q : q);
+          v.fromBufferAttribute(P, i).applyMatrix4(m4); pos[w * 3] = v.x; pos[w * 3 + 1] = v.y; pos[w * 3 + 2] = v.z;
+          v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor[w * 3] = v.x; nor[w * 3 + 1] = v.y; nor[w * 3 + 2] = v.z;
+          if (tex) { uv[w * 2] = UV.getX(i); uv[w * 2 + 1] = UV.getY(i); }
+          col[w * 4] = c0.r; col[w * 4 + 1] = c0.g; col[w * 4 + 2] = c0.b; col[w * 4 + 3] = 1; w++; }
+        (root.userData.bat || (root.userData.bat = [])).push([bat, w0, w - w0]); cast = cast || o.castShadow; recv = recv || o.receiveShadow; }
+      ge.setAttribute('position', new TT.BufferAttribute(pos, 3)); ge.setAttribute('normal', new TT.BufferAttribute(nor, 3)); if (tex) ge.setAttribute('uv', new TT.BufferAttribute(uv, 2)); ge.setAttribute('color', new TT.BufferAttribute(col, 4)); ge.computeBoundingSphere(); ge.userData.own = 1;
+      const solid = new TT.Mesh(ge, batTexMat(m0, false)), soft = new TT.Mesh(ge, batTexMat(m0, true)); solid.castShadow = cast; solid.receiveShadow = soft.receiveShadow = recv; soft.visible = false; soft.renderOrder = 2; solid.userData.batch = soft.userData.batch = 1; bat.solid = solid; bat.soft = soft;
+      g.add(solid); g.add(soft); });
+    done.forEach(o => { const sg = o.geometry; sg.computeBoundingBox(); const px = new TT.BufferGeometry(); px.boundingBox = sg.boundingBox.clone(); px.userData.own = 1; if (!sg.__shared) sg.dispose(); o.geometry = px; o.visible = false; o.castShadow = false; o.userData.bproxy = 1; });
+  }
   function fuse(root) {
     const TT = T(); if (!root || !root.isObject3D || root.isMesh || root.userData.nofuse) return root;
     root.updateMatrixWorld(true); const inv = new TT.Matrix4().copy(root.matrixWorld).invert(), B = {}, m4 = new TT.Matrix4(), n4 = new TT.Matrix4(), v = new TT.Vector3(), lum = c => c.r * .3 + c.g * .59 + c.b * .11;
@@ -441,6 +497,7 @@
   function geoOf(b) {
     const TT = T(), g = new TT.BufferGeometry();
     g.setAttribute('position', new TT.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new TT.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new TT.Float32BufferAttribute(b.u, 2));
+    g.userData.own = 1;   // (2026-12-11) the hole's own tiles: the game frees them with the hole (they stayed on the GPU, ~15 a hole)
     return g;
   }
 
@@ -647,7 +704,7 @@
     const cloth = new TT.Mesh(G1('flag', () => { const q = new TT.PlaneGeometry(5, 3.2, 10, 1); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin((x + 2.5) * 1.2) * .35 * (x + 2.5) / 5); } q.translate(2.5, 0, 0); q.computeVertexNormals(); return q; }), M('gflag-' + th, { color: lin(P.flag), roughness: .7, side: TT.DoubleSide }));
     cloth.position.y = 14.3; cloth.castShadow = true; flag.add(cloth);
     flag.userData.nofuse = 1; put(flag, cx, cy, cz); flag.userData.flag = true; g.userData.flag = flag;
-    batchProps(g);
+    batchProps(g); batchRest(g);
   }
   function tree(R, th) {
     const TT = T(), g = new TT.Group();
