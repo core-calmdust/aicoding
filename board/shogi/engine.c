@@ -1277,37 +1277,40 @@ static TLS int rootDepth = 1;
 #else
 #define S5 1
 #endif
-static int useMate1 = 1, rfpDepth = S5 ? 20 : 8, rfpMargin = S5 ? 47 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
+static int useMate1 = 1, rfpDepth = S5 ? 20 : 8, rfpMargin = S5 ? 44 : 112, nullAdapt = 1, histMalus = 0;   /* (2026-11-17: SPSA at 100 ms per move, tools/match/spsa.py: depth 6 -> 8, margin 90 -> 112, [9] 6000 -> 6749, [12] 4 -> 7, [16] 100 -> 123, [23] 200 -> 162, [27] 60 -> 85, LMR divisor 2.0 -> 2.03: +22 Elo at 300 ms over 1440 games) */
 /* before:   /* (2026-11: margin 120 -> 90, adaptive null move on, LMP count P[12] 6 -> 4: +190 Elo at 200k nodes) */
 /* (2026-11-18: search v4's switches on, measured together on the Mac against the search before: +73 Elo at 300k nodes and +70
    at 300 ms per move, 480 different games each. 24 improving, 28 = 4 null move reduction, 29 + 43 = 300 late move pruning at
    every depth, 30 = 8 futility by the reduced depth, 35 = 6 a ply less without a table move, 37 = 1 reductions from the second
    move, 38 losing captures reduced, 40 losing captures after the quiet moves, 42 = 170 history bonus linear in the depth.) */
-static int P[160] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
-                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 133 : 170, [43] = S5 ? 119 : 300,
+static int P[160] = {[5] = 1, [7] = 1, [9] = S5 ? 7465 : 6749, [12] = 7, [14] = 1, [16] = 123, [22] = 1, [23] = 162, [27] = S5 ? 57 : 85,
+                    [24] = 1, [28] = 4, [29] = 1, [30] = 8, [35] = 6, [37] = 1, [38] = 1, [40] = 1, [42] = S5 ? 133 : 170, [43] = S5 ? 147 : 300,
                     [44] = S5, [45] = S5, [46] = S5 ? 8 : 0, [47] = S5 ? 131 : 0, [48] = S5 ? 43 : 0, [52] = S5 ? 6 : 0, [53] = S5 ? 2 : 0, [58] = S5 ? 346 : 0, [62] = S5,
-                    [75] = S5 ? 5 : 0, [76] = S5 ? 57 : 0, [77] = S5 ? 46 : 0, [79] = S5 ? 3 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
+                    [75] = S5 ? 4 : 0, [76] = S5 ? 96 : 0, [77] = S5 ? 8 : 0, [79] = S5 ? 3 : 0,   /* (2026-11-20: the singular extension; 2026-11-26: retuned with search v6) */
                     /* (2026-11-26) search v6: fractional reductions (85-89, 92-97), pruning in the move loop at every node (91, 98-105, 81),
                        and the pruning before the loop, the table cut-off and the quiescence search re-balanced with it (110, 112-116,
                        rfpDepth 11 -> 18, rfpMargin 73 -> 67, the LMR divisor 2.14 -> 1.82): tuned together against YaneuraOu's search
                        (spsa.py --table v6all). Against it 57 -> 82 wins of 200, Gikou 2 25-23 -> 31-17 (MODEL_CARD.md).
                        Search v5 again: PARAMS="85=0,91=0,92=0,55=0,110=0,113=0,115=0,75=5,76=90,77=40,79=2,9=5049,43=246,17=214,2=73,1=11,112=0,114=0,116=0,81=0,86=0,87=0,88=0,89=0,93=0,95=0,96=0,97=0,98=0,99=0,100=0,101=0,102=0,103=0,104=0,105=0" */
                     [55] = 0, [85] = S5, [91] = S5, [92] = S5 ? 2 : 0, [110] = S5, [113] = S5, [115] = S5 ? 2 : 0,
-                    [86] = S5 ? 76 : 0, [88] = S5 ? 67 : 0, [87] = S5 ? 221 : 0, [89] = S5 ? 390 : 0, [93] = S5 ? 433 : 0, [95] = S5 ? 39 : 0, [96] = S5 ? 16 : 0, [97] = S5 ? 170 : 0,
-                    [98] = S5 ? 3055 : 0, [99] = S5 ? 224 : 0, [100] = S5 ? 305 : 0, [101] = S5 ? 181 : 0, [102] = S5 ? 45 : 0, [103] = S5 ? 157 : 0, [104] = S5 ? 66 : 0, [105] = S5 ? 14 : 0,
-                    [81] = S5 ? 3898 : 0, [112] = S5 ? 368 : 0, [114] = S5 ? 239 : 0, [116] = S5 ? 111 : 0,
+                    [86] = S5 ? 71 : 0, [88] = S5 ? 98 : 0, [87] = S5 ? 206 : 0, [89] = S5 ? 395 : 0, [93] = S5 ? 406 : 0, [95] = S5 ? 34 : 0, [96] = S5 ? 11 : 0, [97] = S5 ? 365 : 0,
+                    [98] = S5 ? 1955 : 0, [99] = S5 ? 98 : 0, [100] = S5 ? 294 : 0, [101] = S5 ? 79 : 0, [102] = S5 ? 53 : 0, [103] = S5 ? 151 : 0, [104] = S5 ? 71 : 0, [105] = S5 ? 19 : 0,
+                    [81] = S5 ? 4517 : 0, [112] = S5 ? 333 : 0, [114] = S5 ? 319 : 0, [116] = S5 ? 168 : 0,
                     /* (2026-12-06) search v9: the history statistics as one system (21, history v9), the root window (20), the
                        singular extension's triple step and the node a ply deeper (78, 80, 19), the small switches (8, 63, 84,
                        90, 117, 125), the check extension back (55 = 0), and every number above tuned again from YaneuraOu's
                        values (spsa.py --table v9, v9b: doc 0.69-0.75, MODEL_CARD.md). Against YaneuraOu's search with our
                        evaluation, 80000 nodes to its 40000: v7 -26 Elo, v9 +37; v9 against v7 +9 (same nodes), +13 (same time).
                        Search v7 again: engine.js SV7 (the list of everything that changed). */
-                    [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 187 : 0, [80] = S5 ? 114 : 0, [20] = S5 ? 26 : 0,
+                    [19] = S5 ? 1 : 0, [125] = S5 ? 1 : 0, [8] = S5 ? 1 : 0, [63] = S5 ? 1 : 0, [90] = S5 ? 1 : 0, [117] = S5 ? 1 : 0, [84] = S5 ? 100 : 0, [106] = S5 ? 700 : 0, [107] = S5 ? 90 : 0, [21] = S5 ? 1 : 0, [41] = S5 ? 16 : 0, [78] = S5 ? 245 : 0, [80] = S5 ? 191 : 0, [20] = S5 ? 41 : 0,
                     /* (2026-12-08) the third round of tuning, at 200000 nodes (doc 0.77, 0.78), and the good-capture threshold (13) */
                     [13] = S5 ? 100 : 0,
                     /* (2026-12-11) the root's late quiet moves at a reduced depth first (searchRoot; doc 0.95, 0.96: +21 to +27 Elo at 5000
                        nodes against YaneuraOu's search with our evaluation, 1000 games each; 70, 100 and 140 alike) */
-                    [130] = S5 ? 2 : 0, [131] = S5 ? 100 : 0
+                    [130] = S5 ? 2 : 0, [131] = S5 ? 107 : 0
+                    /* (2026-12-12) the fourth round of tuning (spsa.py --table v9d, 40000 nodes to YaneuraOu's 20000, 600 iterations; doc 0.98):
+                       32 of the numbers above and rfpMargin 47 -> 44, the reductions' divisor 2.48 -> 2.57. At 20000 nodes each, 2000 games:
+                       668 wins -> 718 (+18 Elo) */
 };   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
 static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
@@ -2769,7 +2772,7 @@ EXPORT(init) void init(void) {
     A1[c][p * 8 + d] = STEP[p * 8 + d] || SLIDE[p * 8 + d]; AS[c][p * 8 + d] = SLIDE[p * 8 + d];
   }
   for (int p = 0; p < 32; p++) { NDIRS[p] = 0; for (int d = 0; d < 8; d++) { if (STEP[p * 8 + d]) DIRS[p][NDIRS[p]++] = d; if (SLIDE[p * 8 + d]) DIRS[p][NDIRS[p]++] = d | 8; } }
-  lmrInit(S5 ? 2.48 : 2.03);   /* (1.61 until search v9) */
+  lmrInit(S5 ? 2.57 : 2.03);   /* (1.61 until search v9) */
     /* (2.14 until search v6) */
   zseed = 0x2545F4914F6CDD1DULL;
   for (int i = 0; i < 81 * 32; i++) { const unsigned long long r = rnd64(); ZB_L[i] = (i32)r; ZB_H[i] = (i32)(r >> 32); }
