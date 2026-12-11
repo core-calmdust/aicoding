@@ -1636,6 +1636,60 @@
       g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
       return g;
     },
+    gallery() {   // ともしびギャラリー (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 gallery floor on a walnut tray —
+      // honey parquet cells, plaster wall blocks with cream tops (the numbered ones carry a brass plate with the count), the puzzle nearly
+      // solved: seven brass oil lamps lit, their floor glowing warm along the rows and columns they light, the last lamp lifting off over
+      // its cell in the bottom-left corner, whose row and column are still in shadow
+      const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
+      const B0 = ['x.....', '....2x', '..3...', '...2..', '1x....', '.....x'];   // (solved with puzzle/gallery/engine.js: one answer)
+      const LAMPS = [[0, 4], [1, 2], [2, 1], [2, 4], [3, 2], [3, 5], [4, 3]], HERO = [5, 0];
+      const wall = (i, j) => i < 0 || j < 0 || i >= N || j >= N || B0[i][j] !== '.';
+      const lit = Array.from({ length: N }, () => Array(N).fill(0));
+      LAMPS.forEach(([i, j]) => { lit[i][j] = 1; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([di, dj]) => { for (let a = i + di, b = j + dj; !wall(a, b); a += di, b += dj) lit[a][b] = 1; }); });
+      let sd = 29; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      // the walnut tray
+      const walnut = M({ map: canvasTex('glWalnut', 512, 512, (c, W, H) => { c.fillStyle = '#6b4428'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '40,22,10' : '190,140,90'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 4, W, 1 + rnd() * 2); } }), roughness: .45, clearcoat: .4, clearcoatRoughness: .4, bump: false });
+      const BW = N * U + 1.0; g.add(mesh(RT(BW, .5, BW, .24, 2, 4, 1), walnut, 0, .25, 0));
+      const H0 = .5;
+      // the parquet cells: herringbone-ish oak strips, warm where a lamp reaches, dusky where none does yet
+      const floorM = k => M({ map: canvasTex('glFloor' + k, 256, 256, (c, W) => { c.fillStyle = k ? '#e9bf7c' : '#a88560'; c.fillRect(0, 0, W, W);
+        for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) { const x = q * W / 2, y = r * W / 4; c.fillStyle = `rgba(${k ? '255,230,170' : '80,55,35'},${(.08 + rnd() * .12).toFixed(3)})`; c.fillRect(x + 2, y + 2, W / 2 - 4, W / 4 - 4);
+          c.strokeStyle = k ? 'rgba(150,95,40,.35)' : 'rgba(50,32,18,.4)'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, W / 2 - 3, W / 4 - 3); }
+        if (k) { const gr = c.createRadialGradient(W / 2, W / 2, 10, W / 2, W / 2, W * .7); gr.addColorStop(0, 'rgba(255,236,170,.45)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, W); } }),
+        roughness: .55, emissive: k ? 0x5a3608 : 0x000000, emissiveIntensity: k ? .5 : 0, bump: false });
+      const FL = [floorM(0), floorM(1)], floorGeo = RT(U - .06, .08, U - .06, .03, 1, 2);
+      // plaster wall blocks, a brass plate with its count on the numbered ones
+      const plaster = M({ color: 0xe9dfcf, roughness: .85 }), wallTop = M({ color: 0xf6efe2, roughness: .8 });
+      const plateM = d => M({ map: canvasTex('glPlate' + d, 128, 128, (c, W) => { const gr = c.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#f2cf7a'); gr.addColorStop(1, '#b8862f'); c.fillStyle = gr; c.fillRect(0, 0, W, W);
+        c.strokeStyle = 'rgba(90,55,10,.55)'; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, W - 16);
+        c.font = '700 84px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4a2c0c'; c.fillText(d, W / 2, W / 2 + 6); }), roughness: .3, metalness: .6, bump: false });
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i), ch = B0[i][j];
+        if (ch === '.') { g.add(mesh(floorGeo, FL[lit[i][j]], x, H0 + .04, z)); continue; }
+        const blk = mesh(RT(U - .04, .62, U - .04, .06, 1, 2), [plaster, plaster, wallTop, plaster, plaster, plaster], x, H0 + .31, z); g.add(blk);
+        if (ch !== 'x') { const pl = mesh(new TT.BoxGeometry(U * .62, .05, U * .62), [plateM(ch), plateM(ch), plateM(ch), plateM(ch), plateM(ch), plateM(ch)], x, H0 + .645, z); pl.rotation.y = (rnd() - .5) * .06; g.add(pl); } }
+      // the lamps: a brass foot and font, a frosted glass chimney glowing, a small flame inside
+      const brass = M({ color: 0xc89a44, roughness: .28, metalness: .75, clearcoat: .5 });
+      const glass = M({ color: 0xfff1cf, emissive: 0xffb84a, emissiveIntensity: 1.1, roughness: .2, transparent: true, opacity: .82 });
+      const flame = M({ color: 0xffe08a, emissive: 0xffa22a, emissiveIntensity: 2.2, roughness: .4, bump: false });
+      const footG = new TT.CylinderGeometry(.26, .32, .12, 14), fontG = new TT.SphereGeometry(.22, 12, 7), neckG = new TT.CylinderGeometry(.08, .1, .1, 12),
+        chimG = new TT.LatheGeometry([[.13, 0], [.19, .08], [.2, .2], [.15, .34], [.11, .46], [.115, .5]].map(([r, y]) => new TT.Vector2(r, y)), 12), flameG = new TT.SphereGeometry(.06, 8, 5);
+      const lamp = () => { const l = new TT.Group();
+        l.add(mesh(footG, brass, 0, .06, 0)); const f = mesh(fontG, brass, 0, .24, 0); f.scale.y = .7; l.add(f); l.add(mesh(neckG, brass, 0, .42, 0));
+        const ch = mesh(chimG, glass, 0, .46, 0); ch.castShadow = false; l.add(ch); const fl = mesh(flameG, flame, 0, .6, 0); fl.scale.set(.8, 1.6, .8); fl.castShadow = false; l.add(fl); return l; };
+      LAMPS.forEach(([i, j]) => { const l = lamp(); l.position.set(cx(j) + (rnd() - .5) * .06, H0 + .08, cz(i) + (rnd() - .5) * .06); l.rotation.y = rnd() * 6; g.add(l); });
+      // the last lamp, lifting off over its corner cell, a little tilted
+      const hero = lamp(); hero.position.set(cx(HERO[1]) + .1, H0 + 1.7, cz(HERO[0]) - .05); hero.rotation.set(.18, .4, -.12); g.add(hero);
+      // a small framed painting leaning on the tray's side (the gallery's own touch)
+      const frameM = M({ color: 0xb98a3c, roughness: .35, metalness: .55 });
+      const art = M({ map: canvasTex('glArt', 256, 192, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#8fb6d8'); gr.addColorStop(.6, '#f2d9a0'); gr.addColorStop(1, '#6f9a5a'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#4e7a42'; c.beginPath(); c.moveTo(0, H * .78); c.quadraticCurveTo(W * .35, H * .55, W * .6, H * .72); c.quadraticCurveTo(W * .8, H * .62, W, H * .7); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+        c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(W * .72, H * .3, 18, 0, 7); c.fill(); }), roughness: .7, bump: false });
+      const pic = new TT.Group(); pic.add(mesh(new TT.BoxGeometry(1.5, 1.15, .1), frameM)); const cv = mesh(new TT.PlaneGeometry(1.24, .9), art, 0, 0, .056); cv.castShadow = false; pic.add(cv);
+      pic.position.set(BW / 2 + .5, .8, -1.1); pic.rotation.set(-.32, -Math.PI / 2 + .25, 0); g.add(pic);
+      return g;
+    },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
       // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
       // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it

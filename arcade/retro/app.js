@@ -140,7 +140,7 @@ function nesMachine(rom) {
   };
 }
 async function mdMachine(rom) {
-  const m = await RetroMD.create('md/mdcore.wasm?v=1', rom);
+  const m = await RetroMD.create('md/mdcore.wasm?v=1', rom, { six: !!game.six });
   let pos = 0, last = [0, 0];
   Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: m.w, h: m.h }; } });
   return Object.assign(m, {
@@ -426,7 +426,7 @@ function keyRows() {
     return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
   }
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
-  else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')], ['X Y Z', k('Q W E')]];
+  else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P')]);
   rows.push([T('howto'), k('H')]);

@@ -360,6 +360,7 @@
     zeroone: () => fromIcon('zeroone', [1, 2]),
     sumcross: () => fromIcon('sumcross'),
     quilt: () => fromIcon('quilt'),
+    gallery: () => fromIcon('gallery'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
       // the loop behind it (the icon's cord is one tube round the whole patch, so the piece is built here)
       const g = new T.Group(), P = pearlKit(), R = .66;
@@ -1297,6 +1298,26 @@
       const led = (x, z, lit) => { g.add(at(mesh(new T.CylinderGeometry(.15, .15, .04, 24), ring), x, .02, z)); const l = mesh(new T.CylinderGeometry(.1, .12, .08, 24), lit ? on : off); l.castShadow = false; g.add(at(l, x, .06, z)); };
       const E = 1.74; [-1, 0, 1].forEach(v => { led(E, v * K, v !== 0); led(v * K, E, v !== 1); });
       g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
+      return g;
+    },
+    gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
+      // brass "1" plate, a brass oil lamp already lit (its row and column glowing warm), and a second lamp coming down into the dark corner
+      const g = new T.Group(), K = .94;
+      const floor = on => rbox(.86, .16, .86, .1, C(on ? 0xf0c27c : 0xa8865f, on ? { emissive: 0x6a3e0a, emissiveIntensity: .45, roughness: .5 } : { roughness: .6 }));
+      const wallB = () => { const w = new T.Group(); w.add(rbox(.86, .62, .86, .08, C(0xeee3d1, { roughness: .85 })));
+        const pl = mesh(new T.BoxGeometry(.52, .04, .52), M({ map: label('glr1', '1', { bg: '#d9a54e', fg: '#4a2c0c', font: '700 220px Georgia, "Times New Roman", serif', dy: 12 }), roughness: .3, metalness: .55 }));
+        pl.position.y = .64; pl.rotation.y = Math.PI / 4; w.add(pl); return w; };
+      const brass = C(0xc89a44, { roughness: .28, metalness: .75 }), glass = C(0xfff1cf, { emissive: 0xffb84a, emissiveIntensity: 1.1, roughness: .2, transparent: true, opacity: .85 });
+      const lamp = () => { const l = new T.Group();
+        l.add(at(mesh(new T.CylinderGeometry(.22, .27, .1, 24), brass), 0, .05, 0)); const f = mesh(new T.SphereGeometry(.19, 24, 14), brass); f.scale.y = .7; l.add(at(f, 0, .2, 0));
+        l.add(at(mesh(new T.LatheGeometry([[.11, 0], [.16, .07], [.17, .18], [.13, .3], [.095, .4], [.1, .44]].map(([r, y]) => new T.Vector2(r, y)), 24), glass), 0, .36, 0));
+        const fl = mesh(new T.SphereGeometry(.05, 12, 8), C(0xffe08a, { emissive: 0xffa22a, emissiveIntensity: 2.2 })); fl.scale.set(.8, 1.6, .8); l.add(at(fl, 0, .5, 0)); return l; };
+      // cells: row 0 / column 0 lit by the lamp at the corner (0,0); (2,2) the dark one the coming lamp lights; (1,1) the numbered wall
+      const LIT = [1, 1, 1, 1, 0, 0, 1, 0, 0];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K;
+        if (i === 4) { g.add(at(wallB(), x, 0, z)); continue; }
+        g.add(at(floor(LIT[i]), x, 0, z)); if (i === 0) g.add(at(HERO(lamp(), 2), x, .16, z)); }
+      g.add(HERO(at(lamp(), K + .02, .72, K - .02, .14, .3, -.1)));
       return g;
     },
     quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =
@@ -2982,7 +3003,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

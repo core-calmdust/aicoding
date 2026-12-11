@@ -84,5 +84,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'samegame': 'puzzle/samegame',
   'peg': 'puzzle/peg',
   'domino': 'card/domino',
+  'gallery': 'puzzle/gallery',
   /*MOVED-END*/
 });
