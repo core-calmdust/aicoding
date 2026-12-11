@@ -12,7 +12,7 @@
 (function () {
 'use strict';
 let THREE, R, scene, cam, cv, o, cab, scrMesh, scrTex, dims, rig;
-let still = null, sg = null;
+let still = null, sg = null, shrunk = false;
 const arts = [];                    // { tex, draw } — redrawn by Cab.redraw()
 // the BITBOX logo (logo.svg, tools/bitbox-logo.py): printed on the speaker panel and under the tube
 const LOGO = new Image();
@@ -73,14 +73,36 @@ function themeOf(id) {
 // GPU at once (R.initTexture), and the canvas is then shrunk to 1×1 — the picture lives on the GPU only, not twice. iOS
 // Safari stops drawing canvases past a total size, and seven cabinets of sheets were ~140 MB of canvas. Redrawing a sheet
 // (Cab.redraw: language, fonts, a lost GPU context) gives the canvas its size back, paints, sends and shrinks it again.
+// Detail by distance (こあ 2026-12-12「GPUのテクスチャ：圧縮したりして軽減できませんか」). The sheets are painted at run time
+// (the language, the fonts), so they cannot be shipped pre-compressed; instead each cabinet keeps its sheets at the size
+// its place in the row needs. own.lod: 0 the cabinet in front (every sheet full size: it is zoomed into), 1 its
+// neighbours (the instruction cards, bezel, panel and grille — seen small from the hall — at half size, a quarter of
+// the memory), 2 the far ends of the row (only seen while walking: every sheet at half). opt.lod gives a sheet's scale
+// at each level. A sheet below full size is painted at full size on a shared scratch canvas (the games' art draws in
+// its own pixel units) and shrunk onto the texture's canvas. Cab.row changes the levels; the sheets are painted again a
+// few at a time between frames (lodQ).
+const LOD_SMALL = [1, 0.5, 0.5], LOD_BIG = [1, 1, 0.5];
+let curOwn = null;                  // the cabinet being built (its sheets take its level)
+const lodQ = [];                    // sheets waiting to be painted at their cabinet's new level
+let scratch = null;
 function canvasTex(w, h, draw, opt = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso || 8;
   if (opt.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(opt.repeat, opt.repeat); }
   if (!opt.once) t.onUpdate = () => { if (c.width > 1) { c.width = 1; c.height = 1; } };
-  const a = { tex: t, draw: () => {
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; draw(g, w, h); t.needsUpdate = true;
+  const own = curOwn;
+  const a = { tex: t, own, scale: () => (opt.lod && own ? opt.lod[own.lod] : 1), at: 1, draw: () => {
+    const sc = a.scale(); a.at = sc;
+    let dg = g;
+    if (sc < 1) { if (!scratch) scratch = document.createElement('canvas'); scratch.width = w; scratch.height = h; dg = scratch.getContext('2d'); }
+    else if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    dg.setTransform(1, 0, 0, 1, 0, 0); dg.clearRect(0, 0, w, h); dg.imageSmoothingEnabled = true; dg.imageSmoothingQuality = 'high'; draw(dg, w, h);
+    if (sc < 1) {
+      const pw = Math.max(1, Math.round(w * sc)), ph = Math.max(1, Math.round(h * sc));
+      c.width = pw; c.height = ph; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(scratch, 0, 0, pw, ph); scratch.width = scratch.height = 1;
+    }
+    t.needsUpdate = true;
     if (!opt.once && R) R.initTexture(t);
   } };
   a.draw(); if (!opt.once) arts.push(a);
@@ -107,8 +129,9 @@ function envMap() {
   return env;
 }
 
-function build(main) {
+function build(main, lod = 0) {
   const art0 = arts.length;
+  curOwn = { lod };
   const art = o;   // this cabinet's printed parts (the draw functions below are kept and called again by Cab.redraw)
   const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = art.aspect !== 'tate';
@@ -199,7 +222,7 @@ function build(main) {
       window.BBArt.plate(g, px, py, ps, art.no, art.title || '', TM.trim, TM.ink); g.restore();
     }
     noise(g, w, h, 2600, 0.04);
-  });
+  }, { lod: LOD_BIG });
   for (const s of ['L', 'R']) {
     const m = new THREE.Mesh(sideGeo, [bodyIn, tmold]); m.rotation.y = -Math.PI / 2;
     m.position.x = s === 'L' ? -hw - BV : hw + TH + BV; cab.add(m);
@@ -240,7 +263,7 @@ function build(main) {
     g.strokeStyle = TM.trim; g.globalAlpha = 0.6; g.lineWidth = 2; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = '#000'; rr(g, sx - 12, sy - 12, sw * k + 24, sh * k + 24, 12); g.fill();
     if (LOGO.complete && LOGO.naturalWidth) { const lh = k * 0.11, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.globalAlpha = 0.85; g.drawImage(LOGO, w / 2 - lw / 2, sy + sh * k + k * 0.05, lw, lh); g.globalAlpha = 1; }
-  });
+  }, { lod: LOD_SMALL });
   const bezel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat({ map: bezelTex, roughness: 0.4 }));
   cab.add(bezel);
   // the frame the bezel sits in (inside of the cabinet between the side panels)
@@ -252,7 +275,7 @@ function build(main) {
   // instruction cards (portrait, 1:4) left and right of the tube
   const GAPC = 0.24, chh = Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4), cw = chh / 4;   // a little air between the tube and the cards (こあ 2026-12-11)   // fits a laptop window under the header
   for (const s of ['L', 'R']) {
-    const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (art.card) art.card(g, w, h, s); });
+    const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (art.card) art.card(g, w, h, s); }, { lod: LOD_SMALL });
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     const card = new THREE.Mesh(new THREE.PlaneGeometry(cw, chh), mat({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
     card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + GAPC + cw / 2), 0, 0.006); cab.add(card);
@@ -279,11 +302,11 @@ function build(main) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (LOGO.complete && LOGO.naturalWidth) { const lh = 62, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.drawImage(LOGO, w / 2 - lw / 2, h / 2 - 44, lw, lh); }
     g.fillStyle = '#8a84a8'; g.font = '600 15px system-ui,sans-serif'; g.fillText('A R C A D E   S Y S T E M', w / 2, h / 2 + 34);
-  });
+  }, { lod: LOD_SMALL });
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
-  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); });
+  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
@@ -294,7 +317,7 @@ function build(main) {
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
   const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
-  const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
+  const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); }, { lod: LOD_SMALL });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [ink, ink, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), ink, ink, ink]);
   cpSlab.position.y = -0.05; cp.add(cpSlab);
@@ -343,7 +366,7 @@ function build(main) {
     const ny = (COIN * flen + CH / 2 + 0.3) * k, nh = Math.min(1.7 * k, h - ny - 0.4 * k);
     if (art.front) { g.save(); art.front(g, w / 2, ny + nh / 2, w - 1.2 * k, nh); g.restore(); }
     noise(g, w, h, 1800, 0.04);
-  });
+  }, { lod: LOD_BIG });
   sheet(fpts, mat({ map: frontTex, roughness: 0.34, envMapIntensity: 0.7 }));
   // the coin entry: a smoked-glass plate in a thin chrome rim, two coin slots lit in the trim colour, a slim return pocket
   {
@@ -379,7 +402,7 @@ function build(main) {
   // a soft contact shadow under the cabinet
   const shTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { once: true });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(bw + 2.6, C.cpz - C.bk + 1.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, FL + 0.01, (C.bk + C.cpz) / 2); cab.add(shadow);
-  cab.userData.arts = arts.slice(art0);   // this cabinet's sheets (Cab.row lets go of a cabinet no longer in the row)
+  cab.userData.arts = arts.slice(art0); cab.userData.own = curOwn;   // this cabinet's sheets (Cab.row lets go of a cabinet no longer in the row)
   if (!main) return;
 
   /* ---- the hall: a carpet with a cosmic pattern, dark walls ---- */
@@ -436,7 +459,7 @@ const Cab = {
     // screen no longer lines up with #scr (seams of old screen showing at the top, こあ 2026-12-11)
     const gl = R.getContext(), mx = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096]));
     let pr = Math.min(prCap, window.devicePixelRatio || 1, mx / w, mx / h);
-    R.setPixelRatio(pr); R.setSize(w, h, false);
+    R.setPixelRatio(pr); R.setSize(w, h, false); shrunk = false;
     if (gl.drawingBufferWidth < cv.width || gl.drawingBufferHeight < cv.height) { pr *= Math.min(gl.drawingBufferWidth / cv.width, gl.drawingBufferHeight / cv.height) * 0.98; R.setPixelRatio(pr); R.setSize(w, h, false); }
     cam.aspect = w / h; cam.updateProjectionMatrix();
     if (mode === 'play' && !anim) { this.place(this.playPose()); }
@@ -496,10 +519,19 @@ const Cab = {
     const keep = new Set(list.map(e => e.id)); keep.add(liveId);
     for (const id in built) if (!keep.has(id)) this.drop(id);
     placed = [];
+    // each cabinet's level of detail by its place: the one in front 0, the neighbours 1, the far ends 2
+    const lv = {}; for (const { k, id } of list) lv[id] = Math.min(lv[id] == null ? 9 : lv[id], k === 0 ? 0 : Math.abs(k) <= 2 ? 1 : 2);
+    if (lv[liveId] == null) lv[liveId] = 0;
+    for (const id in built) {
+      const own = built[id].userData.own; if (!own || own.lod === lv[id]) continue;
+      own.lod = lv[id];
+      for (const a of built[id].userData.arts) if (a.scale() !== a.at && !lodQ.includes(a)) lodQ.push(a);
+    }
+    lodQ.sort((p, q) => p.own.lod - q.own.lod);   // the cabinet in front first
     for (const { k, id, art } of list) {
       if (!built[id]) {
         const keep = [o, cab, scrMesh, scrTex, dims];
-        o = art; build(false); built[id] = cab;
+        o = art; build(false, lv[id]); built[id] = cab;
         [o, cab, scrMesh, scrTex, dims] = keep;
       }
       const c = built[id].parent ? built[id].clone() : built[id];
@@ -512,6 +544,7 @@ const Cab = {
     const c = built[id]; if (!c) return;
     const own = new Set(c.userData.arts || []);
     for (let i = arts.length - 1; i >= 0; i--) if (own.has(arts[i])) arts.splice(i, 1);
+    for (let i = lodQ.length - 1; i >= 0; i--) if (own.has(lodQ[i])) lodQ.splice(i, 1);
     const seen = new Set();
     c.traverse(m => {
       if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose(); }
@@ -564,6 +597,12 @@ const Cab = {
   // called every animation frame; returns true when it drew
   frame(now) {
     if (!this.ok) return false;
+    // sheets to paint at a cabinet's new level: a few at a time, never while the camera moves
+    if (lodQ.length && !slide && !anim && !fadeIn) {
+      const t0 = performance.now();
+      do lodQ.shift().draw(); while (lodQ.length && performance.now() - t0 < 6);
+      if (!lodQ.length) dirty = true;
+    }
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
     if ((slide && slide.t0 != null) || anim) { if (now - lastA < MOVE_MS) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
@@ -604,7 +643,7 @@ const Cab = {
       } scrTex.needsUpdate = true; this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
-    if (dirty) { this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
+    if (dirty) { if (shrunk) this.resize(); this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
     return false;
   },
   // the screen's rectangle in CSS px (valid in 'play' once the move has ended)
@@ -633,8 +672,11 @@ const Cab = {
     if (!still) { still = document.createElement('canvas'); still.className = 'cab-still'; still.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none'; cv.parentNode.insertBefore(still, cv.nextSibling); sg = still.getContext('2d'); }
     if (still.width !== cv.width || still.height !== cv.height) { still.width = cv.width; still.height = cv.height; }
     sg.drawImage(cv, 0, 0); still.hidden = false; cv.style.visibility = 'hidden';
+    // the hidden WebGL canvas gives up its drawing buffer while the game is played (with 4× antialiasing a phone's full
+    // screen buffer is ~40 MB of GPU memory); it gets its size back before the next picture (thaw, the frozen frame)
+    R.setSize(1, 1, false); shrunk = true;
   },
-  thaw() { if (still && !still.hidden) { still.hidden = true; cv.style.visibility = ''; } },
+  thaw() { if (shrunk) this.resize(); if (still && !still.hidden) { still.hidden = true; cv.style.visibility = ''; } },
 };
 window.Cab = Cab;
 })();
