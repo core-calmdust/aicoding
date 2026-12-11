@@ -108,7 +108,8 @@ function logo(g, cx, cy, maxW, size) {
   const pick = (A, i) => i === n - 1 ? A[A.length - 1] : A[i % (A.length - 1)];
   const lay = sz => { g.font = `400 ${sz}px ${FDL}`; const ws = ch.map((c, i) => g.measureText(c).width * pick(SC, i) * (ja && /[っ]/.test(c) ? 1 : 1)); const ov = sz * (ja ? 0.1 : 0.04); return { ws, W: ws.reduce((a, b) => a + b, 0) - ov * (n - 1), ov }; };
   let sz = size, L = lay(sz); while (L.W > maxW && sz > 10) { sz -= 2; L = lay(sz); }
-  g.save(); g.translate(cx, cy); g.rotate(-0.04); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  // the "!" and its pop lines hang far right, so centring the letter row reads left-heavy: push the whole logo right (koa 2026-12-11)
+  g.save(); g.translate(cx + sz * (ja ? 0.13 : 0.05), cy); g.rotate(-0.04); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const at = []; let x = -L.W / 2; ch.forEach((c, i) => { at.push([x + L.ws[i] / 2, pick(DY, i) * sz, pick(RO, i), pick(SC, i)]); x += L.ws[i] - L.ov; });
   const each = f => ch.forEach((c, i) => { const [px, py, r, k] = at[i]; g.save(); g.translate(px, py); g.rotate(r); g.font = `400 ${sz * k}px ${FDL}`; f(c, sz * k, i); g.restore(); });
   // pop lines off the "!" (drawn first so the letters sit over them)
