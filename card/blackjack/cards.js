@@ -1,4 +1,4 @@
-/* バカラ — card faces (baccarat/cards.js): the solitaire's card designs (same images, same CSS) */
+/* バカラ — card faces (card/baccarat/cards.js): the solitaire's card designs (same images, same CSS) */
 (function () {
 'use strict';
 const IMG = '../../solitaire/img/';

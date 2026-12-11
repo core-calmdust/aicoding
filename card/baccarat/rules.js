@@ -29,7 +29,7 @@ const RULES = {
     { p: 'AS 4D 3H', b: 'KS 7C', o: ['win', 'lose'], a: 0 },
   ],
 };
-const IMG = '../images/icons/baccarat.svg';
+const IMG = '../../images/icons/baccarat.svg';
 let cur = null; const tours = {}, mounts = {};
 const R = (v, k) => t('r.' + v + '.' + k), U = (k, o) => t('r.ui.' + k, o);
 function overview(v) {
