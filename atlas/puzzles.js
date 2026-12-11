@@ -296,7 +296,7 @@
       o += ch === 'b' ? `<circle cx="${x}" cy="${y}" r="${c * .4}" fill="#2a2826" stroke="#0b0b0b" stroke-width=".6"/>` : ch === 'w' ? `<circle cx="${x}" cy="${y}" r="${c * .4}" fill="#f6f1e6" stroke="#8d8270" stroke-width=".6"/>` : `<circle cx="${x}" cy="${y}" r="${c * .12}" fill="#7a5530"/>`; }
     return o + '</svg>';
   };
-  // latrunculi (2026-11-27 担当D): a latrunculi/puzzles.json spec { b: 64 chars '.bw' (h v c / H V C: the engine's
+  // latrunculi (2026-11-27 担当D): a board/latrunculi/puzzles.json spec { b: 64 chars '.bw' (h v c / H V C: the engine's
   // face-down letters, a red ring), side } — the 8×8 board of the Roman soldiers' game, turned for White to move (as the 3D table)
   window.AtlasMini.latrunculi = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, c = 10;
@@ -894,17 +894,17 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'ag:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-gold.webp',
   };
-  /* ---------- latrunculi (2026-11-27 担当D): latrunculi/puzzles.json ("take a counter within N", Seneca rules: the enclosed counter is
+  /* ---------- latrunculi (2026-11-27 担当D): board/latrunculi/puzzles.json ("take a counter within N", Seneca rules: the enclosed counter is
      removed at the start of the encloser's next turn; the opponent defends with its most stubborn reply — t2 … t4, corner, double;
-     latrunculi/app.js puzzleMove), the full game's records 'aicoding-latrunculi-puzzles' { '<theme>-<j>': stars }. Texts:
+     board/latrunculi/app.js puzzleMove), the full game's records 'aicoding-latrunculi-puzzles' { '<theme>-<j>': stars }. Texts:
      latrunculi/i18n-lt*.js (a sandbox, over the checkers words the page reuses); on the 3D table ポンメェ's words
-     (atlas/games/latrunculi-pz.js AtlasLatrPz, the board facts latrunculi/pzwhy.js). Checked by tools/lesson-verify-latrunculi.js. ---------- */
+     (atlas/games/latrunculi-pz.js AtlasLatrPz, the board facts board/latrunculi/pzwhy.js). Checked by tools/lesson-verify-latrunculi.js. ---------- */
   BOOK.latrunculi = {
-    url: '../latrunculi/puzzles.json?v=5', KEY: 'aicoding-latrunculi-puzzles', LAST: 'aicoding-latrunculi-pz-last', data: null, I: null,
+    url: '../board/latrunculi/puzzles.json?v=5', KEY: 'aicoding-latrunculi-puzzles', LAST: 'aicoding-latrunculi-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../latrunculi/i18n-lt.js?v=7'), ld('../latrunculi/i18n-lt-more.js?v=8')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/latrunculi/i18n-lt.js?v=7'), ld('../board/latrunculi/i18n-lt-more.js?v=8')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2538,12 +2538,12 @@
       }
       p.state = 'answer'; say(agT(p, 'pz.answerDone')); buttons();
     }
-    /* ラトルンクリのパズル (2026-11-27 担当D; = latrunculi/app.js puzzleMove): "take a counter within N" (Seneca rules). The moves
+    /* ラトルンクリのパズル (2026-11-27 担当D; = board/latrunculi/app.js puzzleMove): "take a counter within N" (Seneca rules). The moves
        that reach the goal are the engine's goalGood (the 2D asks the same, in the engine worker). The common rule of every 詰め
        problem: nothing is judged on the way — after a right move the defender answers with its most stubborn reply (goalReply, as
        the 2D) and the player goes on; the result shows when the goal is met, or once it can no longer be reached: after a move off
        the solution the defender's reply (the same goalReply) is played, marked red, and ポンメェ says what is on the board
-       (latrunculi/pzwhy.js facts, the 2D's: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun —
+       (board/latrunculi/pzwhy.js facts, the 2D's: wEnd · wLastPen · wLastBlk · wLast · wFree · wTook · wHit · wRun —
        tools/lesson-verify-latrunculi.js ⑦⑧). The right move is never shown by itself (「答え」). */
     const LTP = () => window.AtlasLatrPz, LTW = () => window.LatrPzWhy;
     const ltN = {};
@@ -2577,7 +2577,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(ltT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function ltAuto(p) {   // 答え: the solver's line for both sides (latrunculi/app.js pzAnswer)
+    async function ltAuto(p) {   // 答え: the solver's line for both sides (board/latrunculi/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(ltT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3260,7 +3260,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)).filter(q => q >= 0 && q < E.N))].map(q => [q, 'ring'])); say(agT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'lt') {   // 1) the idea (latrunculi/app.js pz.hint1) · 2) the counters that start a solution (gold rings) · 3) the move
+      if (p.kind === 'lt') {   // 1) the idea (board/latrunculi/app.js pz.hint1) · 2) the counters that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(ltT(p, 'pz.hint1', { n: left })); return; }

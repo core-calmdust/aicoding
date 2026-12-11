@@ -1,6 +1,6 @@
 # ラトルンクロルム NNUE 学習ツール（Mac）
 
-ラトルンクロルム（latrunculi/）のAIの評価関数を、学習した小さなネット（NNUE）にするための一式です。
+ラトルンクロルム（board/latrunculi/）のAIの評価関数を、学習した小さなネット（NNUE）にするための一式です。
 **先生はこのサイトのエンジン自身**（core.c の探索と手作りの評価）で、外部のエンジンやデータは使いません（サイトのコンセプト「自力で作る」）。
 自己対局でデータを作り → 学習し → 確認して → 採用できるファイルを作るところまで、コマンド1つで進みます。
 
@@ -8,7 +8,7 @@
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash latrunculi/tools/nnue/run.sh
+bash board/latrunculi/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます（**途中で止めても（Ctrl-C）、もう一度同じコマンドで続きから**）。
@@ -31,10 +31,10 @@ bash latrunculi/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-POSITIONS=10000000 NODES=8 bash latrunculi/tools/nnue/run.sh
-DATA="/Volumes/Orico A 8TB/latrunculi-nnue-data" bash latrunculi/tools/nnue/run.sh   # 大きなデータを外付けに
-ROUNDS=2 bash latrunculi/tools/nnue/run.sh                                         # 周回：できたネットを先生にして2周目
-RULES=seneca bash latrunculi/tools/nnue/run.sh                                     # シェードラー式だけ
+POSITIONS=10000000 NODES=8 bash board/latrunculi/tools/nnue/run.sh
+DATA="/Volumes/Orico A 8TB/latrunculi-nnue-data" bash board/latrunculi/tools/nnue/run.sh   # 大きなデータを外付けに
+ROUNDS=2 bash board/latrunculi/tools/nnue/run.sh                                         # 周回：できたネットを先生にして2周目
+RULES=seneca bash board/latrunculi/tools/nnue/run.sh                                     # シェードラー式だけ
 ```
 
 | 変数 | 既定 | 内容 |
@@ -57,7 +57,7 @@ RULES=seneca bash latrunculi/tools/nnue/run.sh                                  
 ## 終わったら
 
 `~/latrunculi-nnue-work/adopt/` にできた `.nnue` ファイルと `~/latrunculi-nnue-work/run.log` を Claude に渡してください。
-エンジン側（`latrunculi/engine.js` の `NETS`）は**ファイル名が空の間は今の手作り評価のまま**です。ファイルを `latrunculi/nets/` に置いて `NETS.<ルール>` にファイル名を書くだけで、そのルールの評価がネットに切り替わります（WebAssembly でも JavaScript の予備でも同じ値）。切り替えたらレベル表（`app.js` の `RT_LV`・大百科の `RATING`）を対局で測り直します。
+エンジン側（`board/latrunculi/engine.js` の `NETS`）は**ファイル名が空の間は今の手作り評価のまま**です。ファイルを `board/latrunculi/nets/` に置いて `NETS.<ルール>` にファイル名を書くだけで、そのルールの評価がネットに切り替わります（WebAssembly でも JavaScript の予備でも同じ値）。切り替えたらレベル表（`app.js` の `RT_LV`・大百科の `RATING`）を対局で測り直します。
 
 ## ファイル
 

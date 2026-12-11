@@ -1,5 +1,5 @@
 'use strict';
-// 狐とガチョウのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via latrunculi/coach.js) — shown while the player
+// 狐とガチョウのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via board/latrunculi/coach.js) — shown while the player
 // is to move against the AI (and in two-player games on one device): the position at a glance (形勢・残りのガチョウ・狐の動ける点),
 // the recommended plan with its reason, the candidate directions (分かれ道), prioritized "how to think" tips read from the
 // position (取れるガチョウ・後ろが空いたガチョウ・狐の逃げ道の数…), and the verdict on the previous move (◎○△✕).

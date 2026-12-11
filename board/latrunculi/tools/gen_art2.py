@@ -14,7 +14,7 @@ async def run(keys, outdir):
         for k in keys:
             kind = k.split('-')[0]; S, out, q = SIZE[kind]
             if os.environ.get('LT_QUICK'): S = S // 2
-            await pg.goto(f'http://localhost:8765/latrunculi/tools/art.html?k={k}&s={S}' + ('&aa=1' if os.environ.get('LT_QUICK') else ''))
+            await pg.goto(f'http://localhost:8765/board/latrunculi/tools/art.html?k={k}&s={S}' + ('&aa=1' if os.environ.get('LT_QUICK') else ''))
             await pg.wait_for_function("document.title==='done'||document.title.startsWith('ERR')", timeout=900000)
             t = await pg.title()
             if t != 'done': print(k, t); continue

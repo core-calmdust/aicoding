@@ -1,7 +1,7 @@
 /* =====================================================================
    Ludus latrunculorum on the 3D table — the 2D page's six designs in 3D (2026-11-19, remade from the 2D art of 2026-11-18/19):
    Table3D.BOARDS / PIECES.latrunculi, chosen in the full game's design tab and the portal's 盤 / 駒 rows.
-   Boards (the 2D page's rendered boards, latrunculi/img/2d/bd-<look>.webp — the grid is in the picture — on a slab whose
+   Boards (the 2D page's rendered boards, board/latrunculi/img/2d/bd-<look>.webp — the grid is in the picture — on a slab whose
    surround is the frame picture fr-<look>.webp; a relief from the picture's own shading):
      'stone' (the default) 石板 — a slab just dug up: broken, chipped edges, rough sides stained with soil, lying in a bed of
        earth with rubble, two broken-off pieces, a potsherd and a trowel ·
@@ -34,7 +34,7 @@
   const W = N + 2 * BX, H = N + 2 * BZ;
   const LOOKS = ['stone', 'wood', 'abstract', 'lux', 'giallo', 'pompeii'];
   const SETS = ['helm', 'wood', 'abstract', 'coin', 'glass', 'bone'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../latrunculi/img/2d/', s).href; } catch (e) {} return '../latrunculi/img/2d/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/latrunculi/img/2d/', s).href; } catch (e) {} return '../board/latrunculi/img/2d/'; })();
   const url = k => IMG + k + '.webp?v=7';   // (the 2D page's cache version, so the browser shares the files)
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
@@ -467,7 +467,7 @@
     g.putImageData(id, 0, 0);
   }, true);
   const oldStone = (k, col) => M('old' + k + col, { map: stoneTex(k), bumpMap: stoneTex(k), bumpScale: 1.6, color: '#ffffff', roughness: k === 'w' ? .62 : .72, metalness: 0, envMapIntensity: .7 });
-  // a 2D counter picture (latrunculi/img/2d/pc-*.webp) as a texture, for a face of a disc
+  // a 2D counter picture (board/latrunculi/img/2d/pc-*.webp) as a texture, for a face of a disc
   const picTex = k => mat('pic' + k, () => { const t = srgb(new (T().CanvasTexture)((() => { const c = document.createElement('canvas'); c.width = c.height = 2; return c; })())); t.anisotropy = 8;
     loadImg(k).then(im => { if (!im) return; t.image = im; t.needsUpdate = true; if (X.kick) X.kick(200); }); return t; });
   // a round face (y up, or facing down when down) with a picture whose disc fills `fill` of the picture

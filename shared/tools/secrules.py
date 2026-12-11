@@ -132,7 +132,7 @@ GAMES = {
     'agon': dict(host=('tafl', 'agon'), first='b', alt=True, tckey='tc', tcs={'std': (420000, 0, 5000), 'place': (480000, 0, 5000)},
                  legacy_byo=None, free=0, imm=['tc', 'v'], draw=True, abandon=True, hist=True, moves_max=6000, bg=False,
                  variant=('v', ['std', 'place'])),
-    # Ludus latrunculorum (2026-11-19): under the node latrunculi/ of the Tafl project; v = tc = 'seneca' / 'piso' / 'quintana';
+    # Ludus latrunculorum (2026-11-19): under the node board/latrunculi/ of the Tafl project; v = tc = 'seneca' / 'piso' / 'quintana';
     # b = Black (moves first; the placing phase alternates too); moves are 3 K64 chars each (from, to, the index among the legal
     # moves with that from / to — the removal of a turned-over counter is part of a move); a game can end drawn; draw offers (2026-11-19)
     'latrunculi': dict(host=('tafl', 'latrunculi'), first='b', alt=True, tckey='tc', tcs={'seneca': (480000, 0, 5000), 'piso': (480000, 0, 5000), 'quintana': (420000, 0, 5000)},

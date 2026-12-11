@@ -1,12 +1,12 @@
 /* =====================================================================
    Ludus latrunculorum (8×8) on the portal.
    · The board card (levels, sides, modes, 種目): Lv.1 … Lv.20 with the game's descriptions (latrunculi/i18n-lt*.js),
-     ratings = the game's RT_LV (latrunculi/app.js). 種目 = the full game's three reconstructions (the card's "size"
+     ratings = the game's RT_LV (board/latrunculi/app.js). 種目 = the full game's three reconstructions (the card's "size"
      value: 1 Schädler · 2 Piso · 3 Quintana).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full game's rules and AI —
-     ../latrunculi/engine.js on the page (placing, one step / leaps over one's own counters / rook moves, enclosing:
+     ../board/latrunculi/engine.js on the page (placing, one step / leaps over one's own counters / rook moves, enclosing:
      blocked and removed next turn or taken at once, the corner rule, no going back and forth, the 30-move rule)
-     and the same file as a Worker (levels 1..20), asked as latrunculi/app.js asks it.
+     and the same file as a Worker (levels 1..20), asked as board/latrunculi/app.js asks it.
      Input as on the page: while placing tap an empty square; then tap a counter and the square it goes to. When
      several blocked counters could be removed, tap the one to remove first (one: removed by itself).
      ctx.mode 'pvp': two players take turns on one device (Black first, at the bottom).
@@ -15,7 +15,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../latrunculi/', VER = '?v=12';   // same file / version as latrunculi/index.html → shared cache
+  const BASE = '../board/latrunculi/', VER = '?v=12';   // same file / version as board/latrunculi/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.LatrEngine) return Promise.resolve(window.LatrEngine);
@@ -325,9 +325,9 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
-    /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当D): a position from latrunculi/puzzles.json ("take a counter within N", Seneca
+    /* ---------- puzzle mode (ctx.pz, 2026-11-27 担当D): a position from board/latrunculi/puzzles.json ("take a counter within N", Seneca
        rules), no AI; atlas/puzzles.js judges each move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the
-       game's own (engine goalGood / goalReply, what latrunculi/app.js asks its worker), run in the engine worker. A removal waiting
+       game's own (engine goalGood / goalReply, what board/latrunculi/app.js asks its worker), run in the engine worker. A removal waiting
        at the start of the turn goes with the move as on the page (one: by itself; several: tap the one to remove first).
        Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring on its first square, dots along its path, a
        disc where it lands, a ring on the counter it removes). ---------- */
@@ -392,7 +392,7 @@
       start: () => E ? E.replay(START, []).pos : null,
       goal: () => E ? E.goalOf(E.replay(START, []).pos, { goal: (PZ && PZ.goal) || 'take' }) : null,
       engine: () => E,
-      // the first moves that reach the goal within `left` own moves whatever the reply (engine goalGood: what latrunculi/app.js accepts)
+      // the first moves that reach the goal within `left` own moves whatever the reply (engine goalGood: what board/latrunculi/app.js accepts)
       good: (left, mvs) => pzAsk('goal', left, (mvs || moves).slice()).then(r => r && r.list ? r.list.map(x => x.m) : []),
       // the defender's most stubborn reply (engine goalReply: the 2D's), `left` = the puzzle side's moves left after it
       reply: left => pzAsk('goalReply', left, moves.slice()).then(r => r && r.move != null && r.move >= 0 ? r.move : null),
@@ -497,7 +497,7 @@
     id: W7('untuk pemula', 'setelah tahu aturannya', 'mulai terbiasa', 'untuk pemain kuat', 'sulit bahkan bagi ahli', 'yang terkuat'),
     tr: W7('ilk kez oynayanlar için', 'kuralları bilince', 'alışmaya başlayınca', 'güçlü oyuncular için', 'uzmanlar için bile zor', 'en güçlüsü'),
   };
-  // 天上 (2026-11-22, latrunculi/app.js): Lv.1–20 people play, 天上Ⅰ〜Ⅵ above (the AI's benchmark, no rewards). LVX: level → the engine's
+  // 天上 (2026-11-22, board/latrunculi/app.js): Lv.1–20 people play, 天上Ⅰ〜Ⅵ above (the AI's benchmark, no rewards). LVX: level → the engine's
   const LVX = [[1], [2], [2, 3, 0.5], [3], [3, 4, 0.5], [4], [5], [6], [7], [8], [8, 9, 0.33], [8, 9, 0.67], [9], [9, 10, 0.5], [10], [11], [12], [13], [14], [15], [16], [18], [19], [20], [21], [22]], LV_HUMAN = 20;
   const engLv = n => { const s = LVX[(n | 0) - 1]; return !s ? n : s.length === 1 ? s[0] : Math.random() < s[2] ? s[1] : s[0]; };
   const lvOld = n => { const s = LVX[(n | 0) - 1]; return s ? s[0] : n; };

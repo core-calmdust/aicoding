@@ -247,9 +247,9 @@ function agPuzzleTexts() {
 // (2026-11-27 担当D) the 3D latrunculi puzzles: per theme as a player meets it (atlas/puzzles.js ltMoved with ポンメェ's words,
 //  atlas/games/latrunculi-pz.js): the greeting + goal, the hints, after a right move the reply line (no praise on the way: the 詰め
 //  rule) and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the defender's reply
-//  engine.js goalReply, the fact latrunculi/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 黒 / 2 = 白)
+//  engine.js goalReply, the fact board/latrunculi/pzwhy.js facts() names) — scored as a lesson; whose move from the puzzle (1 = 黒 / 2 = 白)
 function ltPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/latrunculi-pz.js')), W = require(path.join(ROOT, 'latrunculi/pzwhy.js')), E = require(path.join(ROOT, 'latrunculi/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/latrunculi-pz.js')), W = require(path.join(ROOT, 'board/latrunculi/pzwhy.js')), E = require(path.join(ROOT, 'board/latrunculi/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/puzzles.json'), 'utf8'));
   const name = c => c === 2 ? '白' : '黒';
   return PZ.themes.map((T, ti) => {
     const N = {}, tx = (k, v) => F.text('ja', k, ti * 2 + (N[k] = N[k] == null ? 0 : N[k] + 1) * (1 + Math.floor(ti / 5)), v);   // (= atlas/puzzles.js ltT: each line's variants in turn)

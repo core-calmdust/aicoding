@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rendered art for Fox and Geese, top view lit from the upper left (the helpers are latrunculi/tools/gen_art.py's).
+"""Rendered art for Fox and Geese, top view lit from the upper left (the helpers are board/latrunculi/tools/gen_art.py's).
   boards  img/bd-<key>.webp : the playing surface (1024 px, no lines — the page draws the lines and the 33 points)
   frames  img/fr-<key>.webp : a seamless 512 px tile for the frame round the board
   pieces  img/pc-<set>-f.webp / -g.webp : 256 px faces of the fox and of a goose

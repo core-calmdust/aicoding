@@ -1,8 +1,8 @@
 # Model Card: ルドゥス・ラトルンクロルム AI（`core.c` → `core-wasm.js`・`core_mt.wasm`、`engine.js`）
 
-ラトルンクロルム（latrunculi/）のAIの仕組み・強さの計測結果・学習した評価関数（NNUE）の作り方です。仕様の正本は `claude/latrunculi-spec.md`。
+ラトルンクロルム（board/latrunculi/）のAIの仕組み・強さの計測結果・学習した評価関数（NNUE）の作り方です。仕様の正本は `claude/latrunculi-spec.md`。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/latrunculi/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/latrunculi/
 - **作成**: core-calmdust（AIコーディングによる制作）
 - **バージョン**: v3（2026-11-20：C／WebAssembly 化・マルチスレッド・NNUE の仕組み）
 
@@ -72,12 +72,12 @@ Lv.1〜18 は変わらない（同じ手）。Lv.19・20 は同じ時間でよ�
 - **形**：(366 → H) ×2視点 → 1（SCReLU：0〜1 に切って2乗）。既定 H=128。量子化は W1・B1 ×127、W2 ×64（int16）。
 - **手作り評価への補正（residual）**：エンジンの値 ＝ 手作り評価 ＋ ネットの出力×SCALE。小さなデータで「手作り評価をまねる」ネットを作ると、駒の価値を半分ほどに見積もって駒を捨てて負けた（15万局面で 0〜5%）。補正の形にすると同じデータで同じ局面数の対局 **60%（+70 Elo、60局）**。
 - **差分更新**：`core.c` は中間層を手ごとに差分で更新（置く・動く・裏返る・取る・手持ち・取った数・手数の段の変化）。JavaScript の予備は毎回作り直して同じ整数を計算する。
-- **ファイル**：`"LTN1"`, H, 366, SCALE, FLAGS（1＝補正）, W1, B1, W2（int16）, B2（int32）。`latrunculi/nets/` に置き、`engine.js` の `NETS.<ルール>` にファイル名を書くと切り替わる（空の間は手作り評価）。
+- **ファイル**：`"LTN1"`, H, 366, SCALE, FLAGS（1＝補正）, W1, B1, W2（int16）, B2（int32）。`board/latrunculi/nets/` に置き、`engine.js` の `NETS.<ルール>` にファイル名を書くと切り替わる（空の間は手作り評価）。
 
 ### 学習の手順（ユーザーの Mac）
 
 ```bash
-bash latrunculi/tools/nnue/run.sh
+bash board/latrunculi/tools/nnue/run.sh
 ```
 
 ビルド → 全コアで自己対局（既定 2,000万局面＝3ルール合計、先生はこのエンジン自身が1手1万2千局面読んだ値。外部エンジンは使わない） → 学習 → 確認（差分更新の一致、手作り評価との対局：局面数固定 200局・1手0.1秒 200局） → 採用ファイル `~/latrunculi-nnue-work/adopt/lt-<ルール>-<日付>-r<周>.nnue`。途中で止めても再開できる。周回（`ROUNDS=2`：採用されたネットを先生に次のデータ）、データ置き場（`DATA=...`、外付け可）は `tools/nnue/README.md`。時間の目安は Mac mini（M4 Pro）で自己対局 1〜2時間、学習 10〜20分×3、確認 30〜60分。

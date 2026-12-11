@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// (2026-11-27 担当C) Ludus latrunculorum lessons (latrunculi/lessons.json, Seneca rules; the 2D latrunculi/app.js okAnswer and the
+// (2026-11-27 担当C) Ludus latrunculorum lessons (board/latrunculi/lessons.json, Seneca rules; the 2D board/latrunculi/app.js okAnswer and the
 // hint, later the 3D) — every problem of the 7 lessons, claude/lesson-quality.md ①〜⑨ and the 追N that bear on them, counted again on
-// the board here (the engine's moves and E.effect; the replies played out), not taken from latrunculi/ls-facts.js:
+// the board here (the engine's moves and E.effect; the replies played out), not taken from board/latrunculi/ls-facts.js:
 //  ① ok = exactly the moves reaching the lesson's goal (b_block encloses · b_edge encloses an edge counter · b_corner a corner
 //    counter · b_rescue frees your face-down counter · s_safe leaves no reply enclosing one of yours · s_double encloses 2+ ·
 //    s_two encloses and every reply leaves an enemy counter face down for your next turn, and = the engine's goalGood 2 'take');
@@ -20,7 +20,7 @@
 //    with taking it, ls.s_safe.ng and the tail ls.ng.reply: {r} is the opponent's legal move after it and leaves your {y} face
 //    down, ls.s_two.ng: {t} enclosed, after {r} no enemy counter is face down and {r} encloses your {h}; s_safe every wrong move
 //    has such a reply; no off-theme enclosure (ls.ng.other).
-//  ⑨ the 2D: latrunculi/index.html loads ls-facts.js (after engine.js) and i18n-lt-ls.js (after i18n-lt-more.js); app.js reads
+//  ⑨ the 2D: board/latrunculi/index.html loads ls-facts.js (after engine.js) and i18n-lt-ls.js (after i18n-lt-more.js); app.js reads
 //    LatrLsFacts.wrong for the words and LatrLsFacts.marks for the hint; the 14 languages have every key with its placeholders;
 //    追66・追68 no closeness word on these 0-point words; 追16 no rate / evaluation in the data or the words.
 //  3D (atlas/ls-latrunculi.js, READY = the 7 lessons): ⑧ every legal move's words, every line of the lists (k 0〜5): ja praise on a
@@ -33,8 +33,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'latrunculi/engine.js')); E.setRule('seneca');
-const F = require(path.join(ROOT, 'latrunculi/ls-facts.js')).make(E);
+const E = require(path.join(ROOT, 'board/latrunculi/engine.js')); E.setRule('seneca');
+const F = require(path.join(ROOT, 'board/latrunculi/ls-facts.js')).make(E);
 const LS3 = require(path.join(ROOT, 'atlas/ls-latrunculi.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const IDS = ['b_block', 'b_edge', 'b_corner', 'b_rescue', 's_safe', 's_double', 's_two'];
@@ -74,8 +74,8 @@ function loadI18n(src) {
 function verify(opt) {
   opt = opt || {};
   const out = [], add = (id, q, msg) => out.push({ id, q, msg });
-  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/puzzles.json'), 'utf8'));
+  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/puzzles.json'), 'utf8'));
   const pool = []; PZ.themes.forEach(T => T.puzzles.forEach((P, j) => pool.push({ tag: 'puzzle ' + T.id + '#' + (j + 1), b: norm(P.s.b) })));
   L.steps.forEach(st => st.problems.forEach((P, j) => pool.push({ tag: st.id + '#' + (j + 1), b: norm(P.s.b), st, j })));
   const ids = L.steps.map(s => s.id); for (const id of IDS) if (!ids.includes(id)) add(id, 0, 'the lesson is missing');
@@ -182,12 +182,12 @@ function verify(opt) {
     });
   }
   // ⑨ the 2D
-  const html = opt.index || fs.readFileSync(path.join(ROOT, 'latrunculi/index.html'), 'utf8'), app = opt.app || fs.readFileSync(path.join(ROOT, 'latrunculi/app.js'), 'utf8');
+  const html = opt.index || fs.readFileSync(path.join(ROOT, 'board/latrunculi/index.html'), 'utf8'), app = opt.app || fs.readFileSync(path.join(ROOT, 'board/latrunculi/app.js'), 'utf8');
   const at = s => html.indexOf(s);
   if (at('ls-facts.js') < 0 || at('ls-facts.js') < at('engine.js')) add('2D', 0, '⑨ index.html does not load ls-facts.js after engine.js');
   if (at('i18n-lt-ls.js') < 0 || at('i18n-lt-ls.js') < at('i18n-lt-more.js')) add('2D', 0, '⑨ index.html does not load i18n-lt-ls.js after i18n-lt-more.js');
   if (!/LatrLsFacts\.wrong\(|F\.wrong\(s\.id/.test(app) || !/LatrLsFacts\.marks\(/.test(app)) add('2D', 0, '⑨ app.js does not read LatrLsFacts.wrong / marks');
-  let I; try { I = loadI18n(opt.i18n || fs.readFileSync(path.join(ROOT, 'latrunculi/i18n-lt-ls.js'), 'utf8')); } catch (e) { add('2D', 0, '⑨ i18n-lt-ls.js does not load: ' + e.message); I = {}; }
+  let I; try { I = loadI18n(opt.i18n || fs.readFileSync(path.join(ROOT, 'board/latrunculi/i18n-lt-ls.js'), 'utf8')); } catch (e) { add('2D', 0, '⑨ i18n-lt-ls.js does not load: ' + e.message); I = {}; }
   for (const l of LANGS) for (const k in KEYS) {
     const v = I[l] && I[l][k]; if (!v) { add('2D', 0, `⑨ ${l} has no ${k}`); continue; }
     for (const p of KEYS[k]) if (!v.includes('{' + p + '}')) add('2D', 0, `⑨ ${l} ${k} has no {${p}}`);
@@ -198,12 +198,12 @@ function verify(opt) {
 }
 if (require.main === module) {
   if (process.argv.includes('--selftest')) {
-    const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/lessons.json'), 'utf8')), cp = () => JSON.parse(JSON.stringify(base));
-    const i18 = fs.readFileSync(path.join(ROOT, 'latrunculi/i18n-lt-ls.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'latrunculi/index.html'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'latrunculi/app.js'), 'utf8');
+    const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/lessons.json'), 'utf8')), cp = () => JSON.parse(JSON.stringify(base));
+    const i18 = fs.readFileSync(path.join(ROOT, 'board/latrunculi/i18n-lt-ls.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'board/latrunculi/index.html'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'board/latrunculi/app.js'), 'utf8');
     const T = [
       ['the answer changed to a wrong move', () => { const L = cp(), P = L.steps[0].problems[0], pos = E.Pos.from(P.s), m = pos.moves().find(x => !P.ok.includes(x)); P.ok = [m]; P.best = m; return { lessons: L }; }, /①/],
       ['a wrong move added to ok', () => { const L = cp(), P = L.steps[4].problems[0], pos = E.Pos.from(P.s), m = pos.moves().find(x => !P.ok.includes(x)); P.ok.push(m); return { lessons: L }; }, /①/],
-      ['s_two ok made the literal set of the old problem', () => { const L = cp(), O = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/tools/ls-old-s_two1.json'), 'utf8')); L.steps[6].problems[0] = O; return { lessons: L }; }, /①|②/],
+      ['s_two ok made the literal set of the old problem', () => { const L = cp(), O = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/tools/ls-old-s_two1.json'), 'utf8')); L.steps[6].problems[0] = O; return { lessons: L }; }, /①|②/],
       ['two problems swapped (easy → hard)', () => { const L = cp(), p = L.steps[1].problems; [p[0], p[4]] = [p[4], p[0]]; return { lessons: L }; }, /⑥/],
       ['a problem copied into another lesson slot', () => { const L = cp(); L.steps[0].problems[1] = JSON.parse(JSON.stringify(L.steps[0].problems[0])); return { lessons: L }; }, /⑤/],
       ['a language misses a key', () => ({ i18n: i18.replace("'ls.s_two.ng0': '<b>{x}</b> encloses", "'ls.s_two.xx': '<b>{x}</b> encloses") }), /⑨ en has no ls.s_two.ng0/],
@@ -222,7 +222,7 @@ if (require.main === module) {
     process.exit(bad || clean.length ? 1 : 0);
   }
   const { out } = verify();
-  let n = 0; const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'latrunculi/lessons.json'), 'utf8')); L.steps.forEach(s => n += s.problems.length);
+  let n = 0; const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/latrunculi/lessons.json'), 'utf8')); L.steps.forEach(s => n += s.problems.length);
   for (const o of out) console.log(`NG ${o.id} q${o.q} ${o.msg}`);
   const badQ = new Set(out.filter(o => o.q).map(o => o.id + '#' + o.q));
   console.log(`${out.length ? 'NG' : 'OK'} latrunculi lessons: ${n - badQ.size} of ${n} problems pass` + (out.length ? `, ${out.length} findings` : ''));
