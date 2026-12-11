@@ -162,7 +162,7 @@ GAMES = {
     'icereversi': dict(host=('backgammon', 'icereversi'), first='b', alt=False, nt=True, tckey='tc', tcs={'f2': (120000, 0, 5000), 'f1': (60000, 0, 3000)},
                        legacy_byo=None, free=8000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=4000, bg=False,
                        variant=('v', ['f2', 'f1']), state=True),
-    # Ludo & Pachisi (two players only): under the node ludo/ of the Kōnane project. v = tc = 'ludo' / 'pachisi'; b = seat 0
+    # Ludo & Pachisi (two players only): under the node board/ludo/ of the Kōnane project. v = tc = 'ludo' / 'pachisi'; b = seat 0
     # (moves first). As ur: extra throws (Ludo: a 6, a capture, a piece home; Pachisi: graces, captures) and the dice / cowrie
     # commit–reveal tokens: nt names the next writer; every action has 30 s (free), no reserve; dkey. A Pachisi game takes up to
     # ~800 throws (~37 characters each)

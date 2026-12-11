@@ -159,7 +159,7 @@
       name: N("パトリ", "Patolli", "帕托利", "파톨리", "Patolli", "Patolli", "Patolli", "Patolli", "पटोली", "باتولي", "Патолли", "帕托利", "Patolli", "Patolli") },
     { id: 'domino', cat: 'card', store: ['aicoding-domino'], href: 'domino/', color: '#3b3346', alpha: true, released: '2026-11-30', tags: ['classic', 'ai', 'rated', 'daily', 'lessons', 'puzzles', 'variants', 'mobile'], total: { pz: 260, ls: 12 },   /* (2026-11-30: ドロー・ブロック・オールファイブ・ペア戦。大百科の3D卓が本体、2D版あり。claude/domino-spec.md) */
       name: N('ドミノ', 'Dominoes', '多米诺骨牌', '도미노', 'Dominó', 'Dominos', 'Dominó', 'Domino', 'डोमिनोज़', 'الدومينو', 'Домино', '多米諾骨牌', 'Domino', 'Domino') },
-    { id: 'ludo', cat: 'race', also: ['hist'], store: ['aicoding-ludo', 'ludo-online-name'], href: 'ludo/', color: '#d9473b', released: '2026-11-08', official: '2026-11-09', tags: ['classic', 'ai', 'online', 'rated', 'variants', 'mobile'], total: {},
+    { id: 'ludo', cat: 'race', also: ['hist'], store: ['aicoding-ludo', 'ludo-online-name'], href: 'board/ludo/', color: '#d9473b', released: '2026-11-08', official: '2026-11-09', tags: ['classic', 'ai', 'online', 'rated', 'variants', 'mobile'], total: {},
       name: N('ルドー・パチーシ', 'Ludo & Pachisi', '鲁多与帕棋西', '루도 & 파치시', 'Ludo y Pachisi', 'Ludo et Pachisi', 'Ludo e Pachisi', 'Ludo & Pachisi', 'लूडो और पचीसी', 'لودو وباتشيسي', 'Лудо и Пачиси', '魯多與帕奇西', 'Ludo & Pachisi', 'Ludo ve Pachisi') },
     { id: 'carrom', cat: 'action', store: ['aicoding-carrom'], href: 'atlas/#games/carrom', only3d: true, color: '#c23a7a', released: '2026-11-09', tags: ['classic', 'ai', 'mobile'], total: {},
       name: N('キャロム', 'Carrom', '克朗棋', '캐롬', 'Carrom', 'Carrom', 'Carrom', 'Carrom', 'कैरम', 'كيرم', 'Карром', '克朗棋', 'Karambol', 'Carrom') },

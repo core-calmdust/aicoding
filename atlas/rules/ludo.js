@@ -1,6 +1,6 @@
 /* =====================================================================
    Ludo — rules tour on the 3D table (atlas/models/ludo.js), told by the guide character ヤドリン / Yardling (the starting yard itself, av/yadorin-1, atlas/avatars/boss/ludo.js; Ludy the monkey until 2026-12-05).
-   The same pages as the full game's tutorial (ludo/tour.js, the Ludo tour): the board and the start square, a 6 to come
+   The same pages as the full game's tutorial (board/ludo/tour.js, the Ludo tour): the board and the start square, a 6 to come
    out, moving by the die, capturing, the safe squares, the home column and the exact throw, how to win. Every page after
    the first has a task on the 3D board: roll the die (it comes up as staged, so the task always works) and move a piece.
    The words are Ludy's own, in all 14 languages (the tour's calm wording is not reused — common rule 2026-11-07).
@@ -172,7 +172,7 @@
       'win.t': 'الفوز', 'win.b': 'أوصل <b>الأربع كلها</b> وتفوز! بقيت للأحمر قطعة واحدة. أنهِها بأناقة!', 'win.k': 'ارمِ ثم أوصل آخر قطعة حمراء!', 'win.ok': 'رائع، وصلت كلها — لقد فزت! أنا سعيد لدرجة أن كل أعشاشي سترقص',
     },
   };
-  /* the pages (ludo/tour.js PAGES, the Ludo tour): pos = seat → path positions (missing → yard), roll = the die that
+  /* the pages (board/ludo/tour.js PAGES, the Ludo tour): pos = seat → path positions (missing → yard), roll = the die that
      comes up, check(m) → text key of a wrong choice, spot = a square to light up [seat, p], ok = the right-answer key */
   const PAGES = [
     { id: 'intro' },

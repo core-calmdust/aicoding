@@ -8,7 +8,7 @@
    Registers into Table3D:
      Table3D.MODELS.ludo(live, rule)   board (+ a few pieces unless live)    rule: 'ludo' (default) | 'pachisi'
      userData: { top, u, n, rule, xz(gx, gy) → [x, z] (2D grid units, cell centres = i + .5), piece(rule, seat) → Group, die(), cowrie(up) }
-   Needs ludo/engine.js and ludo/board2d.js on the page (window.LudoEngine, window.LudoBoard2D).
+   Needs board/ludo/engine.js and board/ludo/board2d.js on the page (window.LudoEngine, window.LudoBoard2D).
    ===================================================================== */
 (function () {
   'use strict';
@@ -290,7 +290,7 @@
       map.needsUpdate = true; if (X.kick) X.kick(300);
     };
     draw();
-    const wi = new Image(); wi.onload = () => { wood = wi; draw(); }; wi.src = new URL('../../ludo/img/wood-board.webp?v=2', ME).href;
+    const wi = new Image(); wi.onload = () => { wood = wi; draw(); }; wi.src = new URL('../../board/ludo/img/wood-board.webp?v=2', ME).href;
     if (B && A) { const d = A.peg(), n = 15, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${n + 2 * pad} ${n + 2 * pad}" width="${S}" height="${S}">${d}</svg>`;
       const pi = new Image(); pi.onload = () => { paint = pi; draw(); }; pi.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
     });

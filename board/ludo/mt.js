@@ -1,4 +1,4 @@
-/* ludo/mt.js — the threads (../shared/mtworkers.js; common rule 2026-11-08「本編のマルチスレッド」).
+/* ludo/mt.js — the threads (../../shared/mtworkers.js; common rule 2026-11-08「本編のマルチスレッド」).
    Without threads the position card (bar and graph) shows E.winProb, a logistic fit of the one-throw evaluation. With threads
    every position of the game is also played out to the end 128 times (Lv.20 for every seat, the same seeded throws for each position) on all cores, and
    the card shows those win chances as they come in (the latest position first). The AI's moves, the hint and the coach keep the

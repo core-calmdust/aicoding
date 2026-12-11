@@ -231,7 +231,7 @@
   };
   const pagesFor = rule => {
     const P = PAGES[rule].map(p => Object.assign({ title: () => T(p.id + '.t'), body: () => `<p>${T(p.id + '.b')}</p>`, task: taskOf(p.id) }, p));
-    P.unshift({ id: 'intro', title: () => T('intro.t'), body: '', html: () => RuleTour.intro({ lang: lang(), img: '../images/atlas/ludo.webp', origin: T('intro.origin'), players: T('intro.players'), time: T('intro.time'), history: T('intro.hist'), win: T('intro.win'), culture: T('intro.cult') }) });
+    P.unshift({ id: 'intro', title: () => T('intro.t'), body: '', html: () => RuleTour.intro({ lang: lang(), img: '../../images/atlas/ludo.webp', origin: T('intro.origin'), players: T('intro.players'), time: T('intro.time'), history: T('intro.hist'), win: T('intro.win'), culture: T('intro.cult') }) });
     return P;
   };
   /* ---------------- css ---------------- */

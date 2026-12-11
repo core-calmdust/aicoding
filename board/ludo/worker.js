@@ -1,4 +1,4 @@
-/* ludo/worker.js — the threads (../shared/mtworkers.js, ludo/mt.js): rollouts with the Lv.20 policy, one task per message.
+/* ludo/worker.js — the threads (../../shared/mtworkers.js, ludo/mt.js): rollouts with the Lv.20 policy, one task per message.
    { id, type:'wp', state, team, seed, count, plies } → { id, sum }  (E.wpTask: `count` playouts to the end → the wins of team)
      (each: true → { id, vals }: the result of every playout, for the page to add up in order — the same sum as one task)
    { id, type:'ping' } → { id } */
