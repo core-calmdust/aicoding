@@ -20,6 +20,7 @@
 .include "draw.s"
 .include "hud.s"
 .include "flow.s"
+.include "bonus.s"
 .include "save.s"
 .include "pics.s"
 .include "screens.s"

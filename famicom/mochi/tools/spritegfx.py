@@ -77,9 +77,11 @@ ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot']
 R4_SHARED = ['fan_ico'] + ['meter%d' % n for n in range(1, 4)] + ['wind0', 'wind1'] + ['burst%d' % f for f in range(3)] + ['pop%d' % i for i in range(len(sprites_extra.POP_CELLS))]
 R5_SHARED = ['moon', 'fan', 'onibi0', 'onibi1', 'crow0', 'crow1', 'daruma0', 'daruma_side', 'daruma_back', 'kine', 'handle']
 R6 = ['wisp0', 'wisp1', 'wisp_s0', 'wisp_s1', 'wisp_b0', 'wisp_b1', 'tanuki0', 'tanuki1', 'tanuki_ball', 'tanuki_s0', 'tanuki_s1', 'tanuki_b0', 'tanuki_b1', 'kasa0', 'kasa1', 'cloud']
+RB = ['b_nice', 'b_max', 'b_steam0', 'b_steam1', 'b_steam2', 'b_drop']   # the bonus stage's own R6 (no small yokai there)
 R7 = ['oni0', 'oni_s0', 'oni_s1', 'oni_b0', 'oni_b1', 'stars', 'puff0', 'puff1', 'puff2']
 ONLY = {n: [0] for n in PY}                     # Pyon keeps her own palette everywhere
 ONLY.update({n: [0] for n in R4_SHARED if n.startswith('pop')})
+ONLY.update({'b_nice': [2], 'b_max': [3], 'b_steam0': [0], 'b_steam1': [0], 'b_steam2': [0], 'b_drop': [1]})
 ONLY['fan_ico'] = [2, 3]; ONLY['fan'] = [2]
 for n in ('daruma0', 'daruma_side', 'daruma_back'): ONLY[n] = [1]
 
@@ -134,7 +136,9 @@ def build():
     for n in R6: put(n, r6, 2, r6)
     r7 = Bank('R7')
     for n in R7: put(n, r7, 3, r7)
-    return dict(meta=meta, py=py_banks, r5=r5_banks, r6=r6.data(), r7=r7.data(), r4n=len(r4.cells), r5n=len(r5.cells), r6n=len(r6.cells), r7n=len(r7.cells))
+    rb = Bank('RB')
+    for n in RB: put(n, rb, 2, rb)
+    return dict(meta=meta, py=py_banks, r5=r5_banks, r6=r6.data(), r7=r7.data(), rb=rb.data(), r4n=len(r4.cells), r5n=len(r5.cells), r6n=len(r6.cells), r7n=len(r7.cells))
 
 def asm_meta(meta, order):
     # metasprite tables: .byte width, then per cell: dx, dy, tile, attr ; $80 ends

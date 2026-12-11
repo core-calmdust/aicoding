@@ -68,6 +68,8 @@ DIG = {
  '9': ['###', '#.#', '###', '..#', '###'], 'U': ['#.#', '#.#', '#.#', '#.#', '###'], 'P': ['##.', '#.#', '##.', '#..', '#..'],
  '!': ['.#.', '.#.', '.#.', '...', '.#.'], 'F': ['###', '#..', '##.', '#..', '#..'], 'A': ['.#.', '#.#', '###', '#.#', '#.#'],
  'N': ['#.#', '###', '###', '###', '#.#'], ' ': ['...', '...', '...', '...', '...'],
+ 'I': ['###', '.#.', '.#.', '.#.', '###'], 'C': ['.##', '#..', '#..', '#..', '.##'], 'E': ['###', '#..', '##.', '#..', '###'],
+ 'M': ['#.#', '###', '###', '#.#', '#.#'], 'X': ['#.#', '#.#', '.#.', '#.#', '#.#'],
 }
 POP_CELLS = ['50', '00', ' 1', ' 2', ' 3', ' 4', ' 5', ' 6', ' 8', '10', '16', '20', '32', '1U', 'P!', 'FA', 'N!']
 def pop(cell):
@@ -114,6 +116,36 @@ def sym(rows):
     # mirror the left half onto the right: one tile + its H-flip draws the whole 16 px thing
     return [r[:8] + r[:8][::-1] for r in rows]
 
+def word(text):
+    # a word of 3x5 glyphs, 4 px apart, colour index 3 with a dark drop shadow (as the score pops)
+    w = (len(text) * 4 + 7) // 8 * 8
+    g = _grid(w, 16)
+    for i, ch in enumerate(text):
+        for y, row in enumerate(DIG[ch]):
+            for x, b in enumerate(row):
+                if b == '#': g[5 + y][i * 4 + x] = 'M'
+    for y in range(15, 0, -1):
+        for x in range(w - 1, 0, -1):
+            if g[y][x] == '.' and g[y - 1][x - 1] == 'M': g[y][x] = '1'
+    return _rows(g)
+
+def steam(frame):
+    # a wisp of steam off the zenzai, 8x16: a thin S-curve that drifts and thins out (colour 1 = white)
+    g = _grid(8, 16)
+    import math
+    for y in range(16):
+        if frame == 2 and y % 3 == 0: continue
+        if frame == 1 and y in (0, 1): continue
+        x = int(round(3.5 + math.sin((y + frame * 3) / 2.6) * 1.6))
+        g[y][x] = '7' if (y + frame) % 5 else '8'
+    return _rows(g)
+
+def drop():
+    # a drop of red-bean soup (splash), 8x16 with the drop on rows 6-8
+    g = _grid(8, 16)
+    for (x, y, c) in ((3, 6, 'q'), (4, 6, 'q'), (2, 7, 'q'), (3, 7, 'r'), (4, 7, 'r'), (5, 7, 'q'), (3, 8, 'q'), (4, 8, 'q')): g[y][x] = c
+    return _rows(g)
+
 def extras():
     S = {}
     for f in range(3): S['burst%d' % f] = sym(burst(f))
@@ -123,4 +155,7 @@ def extras():
     for f in range(2): S['wind%d' % f] = wind(f)
     S['handle'] = handle()
     S['cloud'] = cloud()
+    S['b_nice'] = word('NICE!'); S['b_max'] = word('MAX!')
+    for f in range(3): S['b_steam%d' % f] = steam(f)
+    S['b_drop'] = drop()
     return S

@@ -11,6 +11,22 @@ main:
   lda #2
   jsr set_bank8
   jsr title_enter
+.ifdef BONUS_TEST           ; (a test build straight into the bonus stage: ca65 -D BONUS_TEST)
+  lda #1
+  sta t0
+  lda #<game_new_a
+  sta far_ptr
+  lda #>game_new_a
+  sta far_ptr+1
+  lda #0
+  jsr far_call
+  lda #<bonus_enter
+  sta far_ptr
+  lda #>bonus_enter
+  sta far_ptr+1
+  lda #4
+  jsr far_call
+.endif
 @loop:
   jsr read_pad
   ldx g_mode
@@ -51,11 +67,11 @@ far_call:
 
 ; per mode: its bank, its frame and its end of frame
 ;            TITLE   SELECT  STORY   INTRO   READY   PLAY    DYING   CLEAR   CONT    OVER    ENTRY   PAUSE   BONUS   FIN
-mode_bank: .byte 2,      2,      2,      2,      0,      0,      0,      0,      0,      0,      2,      0,      0,      2
-mode_lo:   .byte <title_step, <select_step, <story_step, <intro_step, <ready_step, <play_frame, <dying_step, <clear_step, <cont_step, <over_step, <entry_step, <pause_step, <nothing, <fin_step
-mode_hi:   .byte >title_step, >select_step, >story_step, >intro_step, >ready_step, >play_frame, >dying_step, >clear_step, >cont_step, >over_step, >entry_step, >pause_step, >nothing, >fin_step
-end_lo:    .byte <scr_end, <scr_end, <scr_end, <scr_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <scr_end, <frame_end, <frame_end, <scr_end
-end_hi:    .byte >scr_end, >scr_end, >scr_end, >scr_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >scr_end, >frame_end, >frame_end, >scr_end
+mode_bank: .byte 2,      2,      2,      2,      0,      0,      0,      0,      0,      0,      2,      0,      4,      2
+mode_lo:   .byte <title_step, <select_step, <story_step, <intro_step, <ready_step, <play_frame, <dying_step, <clear_step, <cont_step, <over_step, <entry_step, <pause_step, <bonus_step, <fin_step
+mode_hi:   .byte >title_step, >select_step, >story_step, >intro_step, >ready_step, >play_frame, >dying_step, >clear_step, >cont_step, >over_step, >entry_step, >pause_step, >bonus_step, >fin_step
+end_lo:    .byte <scr_end, <scr_end, <scr_end, <scr_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <scr_end, <frame_end, <bonus_end, <scr_end
+end_hi:    .byte >scr_end, >scr_end, >scr_end, >scr_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >scr_end, >frame_end, >bonus_end, >scr_end
 
 .segment "GAME"
 nothing:

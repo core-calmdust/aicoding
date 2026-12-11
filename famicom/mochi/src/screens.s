@@ -1560,18 +1560,14 @@ round_end:
   jsr mus_play
   lda #SC_THRONE
   jmp story_enter
-; after tearing the contract: the bonus stage, then the next round (EASY: THE END)
+; after tearing the contract: the bonus stage (bonus.s), then the next round (EASY: THE END)
 tear_next:
-  lda g_gm
-  bne :+
-  jmp fin_enter
-: inc g_round
-  lda #0
-  sta g_stage
-  GAMECALL set_spdi
-  lda #MUS_START
-  jsr mus_play
-  jmp intro_enter
+  lda #<bonus_enter
+  sta far_ptr
+  lda #>bonus_enter
+  sta far_ptr+1
+  lda #4
+  jmp far_call
 
 ; screen modes' end of frame: nothing more (sprites and the queue are already set)
 scr_end:

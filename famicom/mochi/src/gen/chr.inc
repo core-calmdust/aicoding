@@ -3,6 +3,7 @@ CHR_PY = 8
 CHR_R5 = 21
 CHR_R6 = 51
 CHR_R7 = 52
+CHR_RB = 53
 NTG = 6
 PYF_STAND = 0
 PYF_BLINK = 1
@@ -393,6 +394,28 @@ ms_puff2: .byte 16
   .byte 0, 0, $FF, $00
   .byte 8, 0, $FF, $40
   .byte $80
+.segment "BONUS"
+ms_b_nice: .byte 24
+  .byte 0, 0, $81, $02
+  .byte 8, 0, $83, $02
+  .byte 16, 0, $85, $02
+  .byte $80
+ms_b_max: .byte 16
+  .byte 0, 0, $87, $03
+  .byte 8, 0, $89, $03
+  .byte $80
+ms_b_steam0: .byte 8
+  .byte 0, 0, $8B, $00
+  .byte $80
+ms_b_steam1: .byte 8
+  .byte 0, 0, $8D, $00
+  .byte $80
+ms_b_steam2: .byte 8
+  .byte 0, 0, $8F, $00
+  .byte $80
+ms_b_drop: .byte 8
+  .byte 0, 0, $91, $01
+  .byte $80
 TID_HEART = 236
 TID_STAR = 237
 TID_COPY = 238
@@ -403,8 +426,8 @@ TID_LPAR = 242
 TID_RPAR = 243
 TID_UP = 244
 TID_DOWN = 245
-CHR_SCRFONT = 121
-CHR_BLANK = 122
+CHR_SCRFONT = 145
+CHR_BLANK = 146
 PIC_ST_BITE_JA = 0
 PIC_ST_KING_JA = 1
 PIC_ST_DEAL_JA = 2

@@ -335,12 +335,21 @@ hud_labels:               ; NT row 2: 1UP ... HI-SCORE ... BONUS (once per stage
   inx
   cpx #30
   bne :-
+  lda #0                  ; a new stage opens on its STAGE side
+  sta hc_t
+  sta hc_side
   rts
 hud_row2:
-  .byte TID_D1, TID_U, TID_P, 0, 0, 0, 0, 0, 0, 0, 0, TID_H, TID_I, TID_DASH, TID_S, TID_C, TID_O, TID_R, TID_E, 0, 0, 0, 0, 0, 0, TID_B, TID_O, TID_N, TID_U, TID_S
+  .byte TID_D1, TID_U, TID_P, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, TID_B, TID_O, TID_N, TID_U, TID_S
 
 ; hud_update: whatever changed (queued writes)
 hud_update:
+  lda #<hud_center        ; the centre: STAGE n + its name / HI-SCORE in turns (bonus.s)
+  sta far_ptr
+  lda #>hud_center
+  sta far_ptr+1
+  lda #4
+  jsr far_call
   lda hud_dirty
   and #HUD_SCORE
   beq @ns
@@ -385,29 +394,6 @@ hud_update:
   sta hud_dirty
   rts                     ; one item a frame keeps the queue short
 @ns:
-  lda hud_dirty
-  and #HUD_HI
-  beq @nh
-  lda #$20
-  sta ptr+1
-  lda #$6D
-  sta ptr
-  lda #6
-  ldy #0
-  jsr vb_open
-  ldy #0
-: lda hi_d,y
-  clc
-  adc #TID_D0
-  sta vbuf,x
-  inx
-  iny
-  cpy #6
-  bne :-
-  lda hud_dirty
-  and #<~HUD_HI
-  sta hud_dirty
-  rts
 @nh:
   lda hud_dirty
   and #HUD_LIVES
@@ -465,119 +451,13 @@ hud_update:
 @nb:
   lda hud_dirty
   and #HUD_METER
-  bne @far4670
-  jmp @nm
-@far4670:
-  lda #$20
-  sta ptr+1
-  lda #$68
-  sta ptr
-  lda #5
-  ldy #0
-  jsr vb_open
-  lda pow
-  ora pow+1
-  bne :+
-  lda #0
-  sta vbuf,x
-  sta vbuf+1,x
-  sta vbuf+2,x
-  sta vbuf+3,x
-  sta vbuf+4,x
-  jmp @mdone
-: lda #TID_FANICO
-  sta vbuf,x
-  ; px lit = ceil(32 * pow / pow_max) → fill 4 cells of 8
-  stx t5
-  lda pow
-  sta m_a
-  lda pow+1
-  sta m_a+1
-  lda #32
-  jsr mulq                ; pow * 32 / 256
-  lda m_q
-  sta m_a
-  lda m_q+1
-  sta m_a+1
-  lda pow_max+1           ; / (pow_max / 256) → pow_max is 720 or 1080: / 2.8125 or 4.22 → use pow_max >> 6
-  lda pow_max
-  sta t0
-  lda pow_max+1
-  lsr
-  ror t0
-  lsr
-  ror t0
-  lsr
-  ror t0
-  lsr
-  ror t0
-  lsr
-  ror t0
-  lsr
-  ror t0
-  lda t0
-  lsr
-  lsr
-  jsr div16_8             ; ≈ pow * 32 / pow_max
-  lda m_a
-  cmp #32
-  bcc :+
-  lda #32
-: sta t6
-  ldx t5
-  ldy #4
-: lda t6
-  cmp #8
-  bcc :+
-  lda #8
-: sta t7
-  clc
-  adc #TID_METER
-  sta vbuf+1,x
-  lda t6
-  sec
-  sbc t7
-  sta t6
-  inx
-  dey
-  bne :--
+  beq @nm
 @mdone:
   lda hud_dirty
   and #<~HUD_METER
   sta hud_dirty
   rts
 @nm:
-  lda hud_dirty
-  and #HUD_STAGE
-  beq @r
-  lda #$20
-  sta ptr+1
-  lda #$75
-  sta ptr
-  lda #3
-  ldy #0
-  jsr vb_open
-  lda #0
-  sta vbuf,x
-  sta vbuf+1,x
-  lda g_round
-  cmp #2
-  bcc :+
-  clc
-  adc #TID_D0
-  cmp #TID_D9+1
-  bcc :++
-  lda #TID_D9
-: sta vbuf,x
-  lda #TID_DASH
-  sta vbuf+1,x
-: lda g_stage
-  clc
-  adc #TID_D1
-  sta vbuf+2,x
-  lda hud_dirty
-  and #<~HUD_STAGE
-  sta hud_dirty
 @r:
   rts
 

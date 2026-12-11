@@ -52,23 +52,37 @@ r = spritegfx.build()
 B_PY = 8; B_R5 = B_PY + len(r['py']); B_R6 = B_R5 + len(r['r5']); B_R7 = B_R6 + 1
 for i, d in enumerate(r['py']): put(B_PY + i, d)
 for i, d in enumerate(r['r5']): put(B_R5 + i, d)
-put(B_R6, r['r6']); put(B_R7, r['r7'])
-const('CHR_PY', B_PY); const('CHR_R5', B_R5); const('CHR_R6', B_R6); const('CHR_R7', B_R7)
+put(B_R6, r['r6']); put(B_R7, r['r7']); put(B_R7 + 1, r['rb'])
+const('CHR_PY', B_PY); const('CHR_R5', B_R5); const('CHR_R6', B_R6); const('CHR_R7', B_R7); const('CHR_RB', B_R7 + 1)
 const('NTG', len(spritegfx.TG))
 for i, n in enumerate(spritegfx.PY): const('PYF_' + n[3:].upper(), i)
 for i, n in enumerate(spritegfx.TG): const('TGF_' + n[3:].upper(), i)
 # ---- stage backgrounds (tools/bgart.py)
 import bgart
-NEXT[0] = B_R7 + 1
+NEXT[0] = B_R7 + 2
 stages = []
 for si in range(len(bgart.LV)):
     st = bgart.build_stage(si); st['banks'] = [alloc(b) for b in bgart.build_banks(st)]; stages.append(st)
-open(os.path.join(GEN, 'bg.inc'), 'w').write('\n'.join(bgart.emit(stages)) + '\n')
+BG = bgart.emit(stages)
+# the bonus stage below its split: cushion depth banks (plain; sakura + yomogi), bowl phases; its dango
+pl, ot, bw = bgart.bonus_banks()
+BL = bgart.LV[5]['bonus']
+dg = [(x, row[0]) for row in BL['rows'] for x in row[1:]]
+BG += ['.segment "BONUS"',
+       'bon_pbank0: .byte ' + ', '.join(str(alloc(b)) for b in pl) + '   ; d = -4..8',
+       'bon_pbank:  .byte ' + ', '.join(str(alloc(b)) for b in ot),
+       'bon_bowl:   .byte ' + ', '.join(str(alloc(b)) for b in bw),
+       'BON_ND = %d' % len(dg),
+       'bon_dx: .byte ' + ', '.join(str(x) for x, y in dg),
+       'bon_dy: .byte ' + ', '.join(str(y) for x, y in dg)]
+open(os.path.join(GEN, 'bg.inc'), 'w').write('\n'.join(BG) + '\n')
 inc.append('.segment "SCRDATA"')
 inc.append('spr_pal: .byte ' + ', '.join('$0F, $%02X, $%02X, $%02X' % tuple(q) for q in spritegfx.SPAL) + '   ; colour 0 is taken from the sky')
 inc.append('.segment "GAME"')
-order = list(r['meta'].keys())
+order = [n for n in r['meta'] if not n.startswith('b_')]
 inc += spritegfx.asm_meta(r['meta'], order)[2:]
+inc.append('.segment "BONUS"')
+inc += spritegfx.asm_meta(r['meta'], [n for n in r['meta'] if n.startswith('b_')])[2:]
 print('chr ok; %d of 256 banks used;' % NEXT[0], file=sys.stderr); print('chr ok; sprite banks py %d r5 %d' % (len(r['py']), len(r['r5'])))
 
 # ---- the picture screens (tools/screens.py, story.py, title.py)
