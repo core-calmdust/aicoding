@@ -25,6 +25,7 @@ URL: https://core-calmdust.github.io/aicoding/sumcross/ ／ 2026-12-11 ALPHA 公
 - ステージ 20 LEVEL × 80（1600）、`tools/gen-stages.js`（プール生成 → `--merge`。足りないレベルは `--level L --part n` で追い生成）。5面ずつのブロックで5面目が少し難しい。
 - 変わり種 6 × 70（420）、`tools/gen-variants.js`。
 - 今日の問題：やさしい 6×6／ふつう 8×8／むずかしい 9×10 を日付から生成（`daily`）。2026-12-12 から変わり種の日を混ぜる（`DVAR_PLAN`、盤は `daily-var.json`、`tools/gen-daily-var.js`、各32問）。
+  - 端末によって盤が変わらないこと：生成の乱数は並べ替えの比較関数の中で引かない（比較の回数はブラウザ次第。2026-12-11 に `nudge` の sort がこれで、同じ日でもPCとスマホで、温まったChromeでは呼ぶたびに盤が変わっていた）。Chrome（JITあり・なし）と node で同じ盤になることを確かめてから変える。
 - 合計 2020問＋毎日の問題。
 
 ## UI
