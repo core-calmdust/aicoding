@@ -182,7 +182,7 @@ function drawBackdrop(g, L, theme, stageNo, gf) {
     const v = L.g[r * Ph.W + c], x = c * 8, y = r * 8;
     if (v === T.SOLID) drawTile(g, x, y, th.ground, th, c, r);
     else if (v === T.PLAT || v === T.LTOP) drawTile(g, x, y, th.plat, th, c, -1);
-    else if (v === T.STICKY) drawSticky(g, x, y, c);
+    // (sticky mochi is drawn every frame by drawDynTiles: it bubbles and drips)
     if (v === T.LAD || v === T.LTOP) drawLadder(g, x, y, th, v === T.LTOP);
   }
   for (const p of L.poles) for (let r = p.r0; r <= p.r1; r++) drawPole(g, p.c * 8, r * 8, th, r);
@@ -297,10 +297,44 @@ function drawTile(g, x, y, rows, th, c, r) {
   }
   if ((c & 1) === 0) { g.fillStyle = BB.PAL[th.node]; g.fillRect(x + 7, y + 1, 1, 6); }
 }
-function drawSticky(g, x, y, c) {
-  const rows = ['D', 'D', 'a', 'a', 'E', 'a', 'E', 'F'];
-  for (let i = 0; i < 8; i++) { g.fillStyle = BB.PAL[rows[i]]; g.fillRect(x, y + i, 8, 1); }
-  g.fillStyle = BB.PAL.a; if (c % 3 === 0) { g.fillRect(x + 2, y + 8, 2, 2); g.fillRect(x + 2, y + 10, 1, 1); }
+// sticky mochi floor: sakura-pink, glossy, lumpy on top, bubbling and dripping, so it reads as goo at a glance on every
+// stage and never as just another floor (こあ 2026-12-11「5面の遅くなる床の色が普通の床とあまり変わらない」: the old
+// cream slab was all but the moon palace's white jade). Drawn per frame; Lg tells where a run of goo starts and ends.
+function drawSticky(g, x, y, c, r, f, Lg) {
+  const P = (k, px, py, w, h) => { g.fillStyle = BB.PAL[k]; g.fillRect(x + px, y + py, w || 1, h || 1); };
+  const at = cc => Lg[r * Ph.W + ((cc + Ph.W) % Ph.W)] === T.STICKY;
+  const lEnd = !at(c - 1), rEnd = !at(c + 1);
+  const body = ['s', 's', 't', 't', 't', 'u', 'u', 'r'];
+  P(body[0], lEnd ? 1 : 0, 0, 8 - (lEnd ? 1 : 0) - (rEnd ? 1 : 0), 1);
+  for (let i = 1; i < 8; i++) P(body[i], 0, i, 8, 1);
+  // lumps bulging over the top edge
+  const h1 = hsh(c, r * 3 + 1);
+  if (h1 < 0.7) { const bx = 1 + (h1 * 10 | 0) % 4; P('s', bx, -1, 3, 1); P('D', bx + 1, -1); }
+  // soft gloss: a short cream streak on the upper body, and pockets of air lower down
+  P('D', 1 + (c * 3) % 4, 1, 2, 1);
+  if (c % 2 === 0) { P('u', 2, 3); P('s', 2, 2); } else { P('u', 5, 4); P('s', 5, 3); }
+  // a sheen that slides along the goo now and then (wet, not stone)
+  const sx = ((f * 2) % 480) - 80 - c * 8;
+  if (sx >= -1 && sx < 8) { P('D', Math.max(0, sx), 1, sx < 0 ? 1 : Math.min(2, 8 - sx), 1); if (sx + 1 < 8) P('7', sx + 1, 0); }
+  // rounded ends: the goo slumps at the edge of its run
+  if (lEnd) { P('t', 0, 1); P('u', 0, 8); }
+  if (rEnd) { P('t', 7, 1); P('u', 7, 8); }
+  // drips hanging from the underside, stretching slowly; each lets a drop go now and then
+  const dh = hsh(c, r * 3 + 2);
+  if (dh < 0.75) {
+    const dx = 1 + (dh * 20 | 0) % 6, per = 150 + (dh * 120 | 0), ph = (f + (hsh(c, r * 3) * per | 0)) % per;
+    const len = ph < per - 40 ? 1 + Math.floor(ph / ((per - 40) / 3)) : 1;   // 1 → 3 px, then it lets go
+    P('u', dx, 8, 2, 1); if (len > 1) P('t', dx, 9, 1, len - 1); if (len > 2) P('u', dx + 1, 9, 1, len - 2);
+    if (ph >= per - 40) { const t = ph - (per - 40), dy = 11 + Math.round(t * t * 0.03); if (dy < 40) P('t', dx, dy, 1, 2); }
+  }
+  // a bubble swells on the surface, shines, and pops
+  const bh = hsh(c, r * 3 + 4);
+  if (bh < 0.55) {
+    const per = 200 + (bh * 200 | 0), ph = (f + (hsh(c, r * 5) * per | 0)) % per, bx = 2 + (bh * 30 | 0) % 4;
+    if (ph < 24) P('s', bx, -1, 2, 1);
+    else if (ph < 44) { P('s', bx - 1, -2, 4, 2); P('t', bx - 1, -1); P('D', bx, -2); }
+    else if (ph < 52) { P('D', bx - 2, -3); P('D', bx + 3, -3); P('s', bx - 1, -2); P('s', bx + 2, -2); }
+  }
 }
 function drawLadder(g, x, y, th, top) {
   g.fillStyle = BB.PAL[th.lad[0]]; g.fillRect(x + 1, y, 1, 8); g.fillRect(x + 6, y, 1, 8);
@@ -374,7 +408,7 @@ const G = {
     // ARCADE only: the kasa-obake (one from the start of every stage, two from round 3) — こあ「アーケードは専用のちょっと厄介な敵」
     if (S.gm === 'arcade') for (let k = 0; k < (S.round >= 3 ? 2 : 1); k++) S.en.push({ id: S.en.length, type: 'kasa', x: L.perch.x, y: L.perch.y, dir: k ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: L.perch.x, y: L.perch.y }, wait: Math.round((360 + k * 600) / this.oniHaste()), hops: 0 });
     extra.forEach((type, k) => { const h = type === 'oni' && oni ? oni : L.perch; S.en.push({ id: S.en.length, type, x: h.x, y: h.y, dir: k % 2 ? 1 : -1, st: 'wait', t: 0, vx: 0, vy: 0, home: { x: h.x, y: h.y }, wait: Math.round((type === 'oni' ? 900 + k * 240 : type === 'crow' ? 420 : 300 + k * 200) / this.oniHaste()) }); });
-    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; S.winds = []; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
+    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; S.winds = []; S.goo = null; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
   // round speed-up: 1.00 / 1.28 / 1.56 / 1.84 / 2.10 (was +0.18 a round up to 1.6; こあ「周回の難易度上昇はもっと上げて良い」)
@@ -408,7 +442,12 @@ const G = {
     const P = S.P;
     const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
     const ox = P.x;
+    const sup0 = P.st === 'ground' ? Ph.support(L, P.x, P.y) : null, onGoo = !!(sup0 && sup0.kind === T.STICKY);
     const ev = Ph.step(P, inp, L);
+    // on sticky mochi: pink blobs squish out under her feet, and a jump off it pulls strings of mochi that snap
+    if (onGoo && P.st === 'ground' && Math.abs(P.vx) > 0.2 && S.frame % 9 === 0) S.fx.push({ k: 'goo', x: P.x - P.face * 3, y: P.y - 1, vx: -P.face * 0.3, vy: -0.7, t: 14 });
+    if (onGoo && P.st === 'air') S.goo = { x: P.x, y: P.y, t: 0 };
+    else if (S.goo && (P.st !== 'air' || ++S.goo.t > 18)) S.goo = null;
     for (const e of ev) {
       if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
       else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
@@ -785,7 +824,7 @@ const G = {
     const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
     S.bon = { t: S.gm === 'easy' ? BONUS.time * 1.5 : BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
     S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
-    S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
+    S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.goo = null; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
     if (this.bgStage !== 'B') { this.bake(BONUS.theme, 6); this.bgStage = 'B'; }
     Chip.stop(); Chip.play('start');
@@ -1046,6 +1085,7 @@ const G = {
     // particles & pops
     for (const f of S.fx) {
       if (f.k === 'leaf') { const c = f.t < 6 && (f.t & 1) ? '' : f.c; if (c) { if ((f.t >> 1) & 1) D.rect(f.x, f.y, 2, 1, c); else D.rect(f.x, f.y, 1, 2, c); } }
+      else if (f.k === 'goo') { const big = f.t > 7; D.rect(f.x, f.y, big ? 2 : 1, big ? 2 : 1, big ? 's' : 't'); }
       else D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
     }
     for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
@@ -1096,6 +1136,8 @@ const G = {
         if (!L.blinkOn) { D.frame(x, y, 8, 3, '3'); continue; }
         if (L.blinkWarn && (S.frame >> 2) & 1) continue;
         drawTile(g, x, y, th.plat, th, c, -1); if ((c + (S.frame >> 4)) % 5 === 0) D.px(x + 3, y + 2, '7');
+      } else if (v === T.STICKY) {
+        drawSticky(g, x, y, c, r, S.frame, L.g);
       } else if (v === T.SPIKE) {
         for (let i = 0; i < 8; i += 4) { D.rect(x + i + 1, y + 4, 2, 4, '8'); D.rect(x + i + 1, y + 2, 2, 2, '6'); D.px(x + i + 1, y + 1, '7'); }
       }
@@ -1168,6 +1210,19 @@ const G = {
     else if (P.st === 'air') name = P.vy < 0 ? 'py_jump' : 'py_fall';
     else if (Math.abs(P.vx) > 0.2) name = 'py_run' + ((S.frame >> 3) & 3);
     else if ((S.frame % 200) > 192) name = 'py_blink';
+    // strings of mochi pulled up off a sticky floor: they stretch with her, thin out and snap (S.goo, set in the step)
+    if (S.goo && S.mode === 'play') {
+      const G0 = S.goo, t = G0.t, snap = t > 9;
+      for (const o of [-3, 2]) {   // one thin string from each foot, bowing out a little as it stretches
+        const x0 = G0.x + o, y0 = G0.y, x1 = P.x + o, y1 = P.y - 2, n = Math.max(1, Math.ceil(y0 - y1)), cut = snap ? 0.3 * (1 - (t - 10) / 9) : 1;
+        for (let i = 0; i <= n; i++) {
+          const k = i / n; if (k > cut && k < 1 - cut) continue;
+          const bow = Math.round(Math.sin(k * Math.PI) * Math.min(2, n / 8)) * (o < 0 ? -1 : 1);
+          D.px(x0 + (x1 - x0) * k + bow, y0 + (y1 - y0) * k, (i + (t >> 1)) % 5 === 0 ? 'D' : 's');
+        }
+        if (t < 8) D.rect(x0 - 1, y0 - 1, 3, 1, 't');   // where it pulls off the floor
+      }
+    }
     D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
     // holding the fan: it rides on her back and flickers as time runs out
     if (S.pow > 0 && P.fanT <= 0 && P.st !== 'lad' && P.st !== 'pole' && (S.pow > 120 || (S.frame >> 2) & 1)) D.spr('fan_ico', P.x - (P.face > 0 ? 11 : -3), P.y - 15);
