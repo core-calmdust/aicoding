@@ -549,7 +549,7 @@ if (game) {
   titleCard();
   checkRom(game).then((ok) => {
     if (!ok) { titleCard(); return; }
-    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); romId = romHash(romBytes); autoStart(); });
+    return fetch(game.rom, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); romId = romHash(romBytes); autoStart(); });
   }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
 } else {
   $('optRa').hidden = true; $('optScan').hidden = true; $('optSpr').hidden = true;
