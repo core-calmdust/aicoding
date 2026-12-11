@@ -346,6 +346,7 @@ const G = {
       else if (e === 'spring') Chip.sfx('spring');
       else if (e === 'grab' || e === 'reach') { Chip.sfx('grab'); this.leafs(P.x, P.y - 14, 3); }
       else if (e === 'drop') Chip.sfx('let');
+      else if (e === 'mount') Chip.sfx('climb');
     }
     if (ev.includes('climb') && S.frame % 10 === 0) Chip.sfx('climb');
     if (ev.includes('slide') && S.frame % 6 === 0) { Chip.sfx('slide'); if (P.vine2 < 0 && P.st === 'vine') this.leafs(P.x, P.y - 10, 1); }
@@ -458,7 +459,7 @@ const G = {
     for (const d of S.dar) this.stepDaruma(d);
     S.dar = S.dar.filter(d => !d.dead);
     if (S.kickT > 0) S.kickT--;
-    if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, P.x - o.x), sp = 0.42 * spd; if (o.stun > 0) o.stun--; else { o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; } }
+    if (S.onibi) { const o = S.onibi; o.t++; const ang = Math.atan2(P.y - 8 - o.y, Ph.wdx(P.x, o.x)), sp = 0.42 * spd; if (o.stun > 0) o.stun--; else { o.x += Math.cos(ang) * sp; o.y += Math.sin(ang) * sp; } }
     for (const d of S.dar) if (d.hot) for (const e of S.en) if (e.st !== 'kicked' && e.st !== 'wait' && e.st !== 'spawn' && Math.abs(e.x - d.x) < 12 && Math.abs(e.y - d.y) < 12) { if (e.type === 'oni') { if (e.st !== 'stun') this.stun(e, 170); d.vx = -d.vx; } else this.kickOff(e); }
     // jump-over scoring (small yokai on the floors)
     if (P.st === 'air') {
@@ -475,13 +476,13 @@ const G = {
     if (P.inv || S.mode !== 'play') return;
     for (const e of all) {
       if (e.st === 'kicked' || e.st === 'wait' || e.st === 'spawn') continue;
-      if (e.type === 'oni') { if (Math.abs(e.x - P.x) < 8.5 && P.y > e.y - 33 && P.y - 12 < e.y && e.st !== 'stun') return this.die(); continue; }
+      if (e.type === 'oni') { if (Math.abs(Ph.wdx(e.x, P.x)) < 8.5 && P.y > e.y - 33 && P.y - 12 < e.y && e.st !== 'stun') return this.die(); continue; }
       const ey = e.type === 'spider' ? e.y + 6 : e.y;
-      if (!(Math.abs(e.x - P.x) < 6.5 && Math.abs((ey - 6) - (P.y - 6)) < 7.5)) continue;
+      if (!(Math.abs(Ph.wdx(e.x, P.x)) < 6.5 && Math.abs((ey - 6) - (P.y - 6)) < 7.5)) continue;
       if (e.st === 'stun' || e.hot) { this.kickOff(e); continue; }
       return this.die();
     }
-    if (S.onibi && Math.abs(S.onibi.x - P.x) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
+    if (S.onibi && Math.abs(Ph.wdx(S.onibi.x, P.x)) < 7 && Math.abs(S.onibi.y - (P.y - 7)) < 8 && !(S.onibi.stun > 0)) return this.die();
     if (S.onibi && S.gust && S.gust.t > 2 && S.gust.t < 12 && Math.abs(S.onibi.x - (S.gust.x + S.gust.dir * 22)) < 24 && Math.abs(S.onibi.y - (S.gust.y - 8)) < 14) S.onibi.stun = 120;
   },
   kickOff(e, byFruit) {
@@ -536,8 +537,8 @@ const G = {
     if (e.st === 'walk' && !Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = 0; return; }
     if (e.type === 'kasa') {
       if (e.st === 'hop') {
-        e.vy = Math.min(4, e.vy + 0.3); const y0 = e.y; e.y += e.vy; e.x = Math.max(6, Math.min(314, e.x + e.vx));
-        if (e.x <= 6 || e.x >= 314 || Ph.isSolid(Ph.tile(L, Math.floor((e.x + Math.sign(e.vx) * 5) / 8), Math.floor((e.y - 4) / 8)))) e.vx = -e.vx;
+        e.vy = Math.min(4, e.vy + 0.3); const y0 = e.y; e.y += e.vy; e.x = Ph.wrapX(e.x + e.vx);
+        if (Ph.isSolid(Ph.tile(L, Math.floor((e.x + Math.sign(e.vx) * 5) / 8), Math.floor((e.y - 4) / 8)))) e.vx = -e.vx;
         if (e.vy > 0) for (let r = Math.floor(y0 / 8) + 1; r * 8 <= e.y; r++) if (Ph.support(L, e.x, r * 8)) { e.y = r * 8; e.st = 'walk'; e.vy = 0; e.t = 0; break; }
         if (e.y > this.water() || e.y > 236) { e.st = 'wait'; e.wait = 300; e.st0 = 'walk'; }
         return;
@@ -555,7 +556,7 @@ const G = {
       if (e.st === 'crouch') { if (e.t > 22) { e.st = 'roll'; e.t = 0; e.roll = 80; Chip.sfx('throw'); } return; }
       if (e.st === 'roll') {
         e.roll--; const nx = e.x + e.dir * 2.0 * spd;
-        if (nx < 6 || nx > 314 || Ph.isSolid(Ph.tile(L, Math.floor((nx + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) e.dir = -e.dir; else e.x = nx;
+        if (Ph.isSolid(Ph.tile(L, Math.floor((nx + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) e.dir = -e.dir; else e.x = Ph.wrapX(nx);
         if (!Ph.support(L, e.x, e.y)) { e.st = 'fall'; e.vy = 0; e.vx = e.dir * 1.2; e.roll = 0; return; }
         if (e.roll <= 0) { e.st = 'walk'; e.t = 0; }
         return;
@@ -566,10 +567,10 @@ const G = {
     const sp = (e.type === 'oni' ? 0.4 : 0.85) * spd * hurry;
     if (e.type === 'oni' && Math.abs(P.y - e.y) < 4 && e.t % 40 === 0) e.dir = P.x < e.x ? -1 : 1;
     const nx = e.x + e.dir * sp;
-    const lim = e.pace ? [e.pace[0] * 8, e.pace[1] * 8 + 8] : [6, 314];
+    const lim = e.pace ? [e.pace[0] * 8, e.pace[1] * 8 + 8] : [-1e9, 1e9];   // the sides wrap: a walker walks on round
     const ahead = Ph.support(L, nx + e.dir * 6, e.y);
     if (!ahead || nx < lim[0] || nx > lim[1] || Ph.isSolid(Ph.tile(L, Math.floor((nx + e.dir * 5) / 8), Math.floor((e.y - 4) / 8)))) e.dir = -e.dir;
-    else e.x = nx;
+    else e.x = Ph.wrapX(nx);
   },
   stepDaruma(d) {
     const S = this.S, L = this.L;
@@ -587,7 +588,7 @@ const G = {
     d.run = (d.run || 0) + 1;
     if (!d.hot && d.run > (d.runFor || (d.runFor = 70 + Math.floor(rng(S) * 50))) && Ph.support(L, d.x, d.y)) { d.st = 'wob'; d.wt = 0; d.runFor = 70 + Math.floor(rng(S) * 50); d.rot = 0; Chip.sfx('land'); return; }
     d.x += d.vx * d.spd; d.rot += d.vx * d.spd * 0.18;
-    if (d.x < 4 || d.x > 316) { d.dead = true; this.puff(Math.max(6, Math.min(314, d.x)), d.y - 8); return; }
+    d.x = Ph.wrapX(d.x);
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; }
   },
@@ -781,10 +782,10 @@ const G = {
     for (const f of S.fr) this.drawFruit(f);
     if (S.moon) this.drawMoon();
     if (this.def().boss && this.bossDraw) this.bossDraw();
-    for (const e of S.en) this.drawEnemy(e);
-    for (const d of S.dar) this.drawDaruma(d);
+    for (const e of S.en) this.wrapped(e.x, () => this.drawEnemy(e));
+    for (const d of S.dar) this.wrapped(d.x, () => this.drawDaruma(d));
     if (S.winds) for (const w of S.winds) this.drawWind(w);
-    this.drawPlayer();
+    this.wrapped(S.P.x, () => this.drawPlayer());
     if (S.onibi) D.spr('onibi' + ((S.frame >> 3) & 1), S.onibi.x - 8, S.onibi.y - 8, { a: S.onibi.stun > 0 ? 0.5 : 1 });
     if (this.def().water) this.drawWater(th);
     for (const f of S.fx) {
@@ -896,11 +897,14 @@ const G = {
     D.spr(fr, x, y, { flip: ((Math.floor(d.rot) % 4) + 4) % 4 === 3, rot: d.st === 'kicked' ? d.t * 0.3 : 0 });
     if (d.hot && (this.S.frame & 2)) D.frame(x + 2, y + 2, 12, 12, 'm');
   },
+  // the sides wrap: an actor near one edge is drawn on the other side too
+  wrapped(x, f) { f(); const g = D.g; if (x < 14 || x > 306) { g.save(); g.translate(x < 14 ? 320 : -320, 0); f(); g.restore(); } },
   drawPlayer() {
     const S = this.S, P = S.P; if (P.inv && (S.frame & 2) && S.mode === 'play') return;
     let name = 'py_stand', dx = 0, flip = P.face < 0;
     if (S.mode === 'dying') { D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 40 ? S.t * 0.25 : 0 }); return; }
     if (S.mode === 'clear') name = (S.t >> 4) & 1 ? 'py_cheer' : 'py_stand';
+    else if (P.st === 'mount') { name = P.mt < K.MOUNT / 2 ? 'py_climb' + ((P.mt >> 2) & 1) : 'py_jump'; }
     else if (P.st === 'vine' && P.vine2 < 0) { name = 'py_climb' + ((Math.floor(P.y / 5)) & 1); flip = false; }
     else if (P.st === 'vine' || P.st === 'bar' || P.st === 'swing') { name = 'py_hang' + ((Math.floor((P.st === 'bar' ? P.x : P.y) / 6)) & 1); flip = false; }
     else if (P.fanT > 0) name = 'py_fan';
