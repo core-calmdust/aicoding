@@ -13,6 +13,8 @@
 let THREE, R, scene, cam, cv, o, cab, scrMesh, scrTex, dims;
 let still = null, sg = null;
 const arts = [];                    // { tex, draw } — redrawn by Cab.redraw()
+// the BITBOX logo (logo.svg, tools/bitbox-logo.py): printed on the speaker panel and under the tube
+const LOGO = new Image();
 let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
@@ -97,10 +99,10 @@ function build() {
     const k = w / bw, sx = (bw - sw) / 2 * k, sy = (bh - sh) / 2 * k;
     g.fillStyle = '#08070c'; g.fillRect(0, 0, w, h);
     // a printed frame round the tube: two thin lines, rounded corners
-    g.strokeStyle = '#2e2a44'; g.lineWidth = 3; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke();
-    g.strokeStyle = '#ffc22e'; g.globalAlpha = 0.55; g.lineWidth = 2; rr(g, sx - 30, sy - 30, sw * k + 60, sh * k + 60, 24); g.stroke(); g.globalAlpha = 1;
+    g.strokeStyle = '#2e2a44'; g.lineWidth = 3; rr(g, sx - 16, sy - 16, sw * k + 32, sh * k + 32, 14); g.stroke();
+    g.strokeStyle = '#ffc22e'; g.globalAlpha = 0.55; g.lineWidth = 2; rr(g, sx - 22, sy - 22, sw * k + 44, sh * k + 44, 18); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = '#000'; rr(g, sx - 12, sy - 12, sw * k + 24, sh * k + 24, 12); g.fill();
-    g.fillStyle = '#5a5478'; g.font = `700 ${Math.round(k * 0.075)}px system-ui,sans-serif`; g.textAlign = 'center'; g.fillText('BITBOX', w / 2, sy + sh * k + Math.round(k * 0.16));
+    if (LOGO.complete && LOGO.naturalWidth) { const lh = k * 0.11, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.globalAlpha = 0.85; g.drawImage(LOGO, w / 2 - lw / 2, sy + sh * k + k * 0.05, lw, lh); g.globalAlpha = 1; }
   });
   const bezel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat({ map: bezelTex, roughness: 0.4 }));
   cab.add(bezel);
@@ -110,12 +112,12 @@ function build() {
   scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false }));
   scrMesh.position.z = 0.01; cab.add(scrMesh);
   // instruction cards (portrait, 1:4) left and right of the tube
-  const chh = Math.min(bh - 0.6, ((bw - sw) / 2 - 0.2) * 4), cw = chh / 4;   // fits a laptop window under the header
+  const GAPC = 0.24, chh = Math.min(bh - 0.6, ((bw - sw) / 2 - GAPC - 0.07) * 4), cw = chh / 4;   // a little air between the tube and the cards (こあ 2026-12-11)   // fits a laptop window under the header
   for (const s of ['L', 'R']) {
     const tex = canvasTex(512, Math.round(512 * chh / cw), (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); if (o.card) o.card(g, w, h, s); });
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     const card = new THREE.Mesh(new THREE.PlaneGeometry(cw, chh), mat({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
-    card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + 0.1 + cw / 2), 0, 0.006); cab.add(card);
+    card.position.set((s === 'L' ? -1 : 1) * (sw / 2 + GAPC + cw / 2), 0, 0.006); cab.add(card);
   }
   // glass over the whole bezel: a faint diagonal sheen
   const glassTex = canvasTex(512, 256, (g, w, h) => {
@@ -136,9 +138,10 @@ function build() {
       g.fillStyle = '#07060b'; rr(g, cx - 150, 18, 300, h - 36, 40); g.fill();
       g.fillStyle = '#2a2738'; for (let y = 28; y < h - 26; y += 9) for (let x = cx - 138 + ((y / 9) % 2) * 4.5; x < cx + 138; x += 9) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
     }
-    g.fillStyle = '#ffc22e'; g.font = '800 34px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BITBOX', w / 2, h / 2 - 6);
-    g.fillStyle = '#8a84a8'; g.font = '600 15px system-ui,sans-serif'; g.fillText('A R C A D E   S Y S T E M', w / 2, h / 2 + 24);
-  }, { once: true });
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (LOGO.complete && LOGO.naturalWidth) { const lh = 62, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight; g.drawImage(LOGO, w / 2 - lw / 2, h / 2 - 44, lw, lh); }
+    g.fillStyle = '#8a84a8'; g.font = '600 15px system-ui,sans-serif'; g.fillText('A R C A D E   S Y S T E M', w / 2, h / 2 + 34);
+  });
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
@@ -264,7 +267,9 @@ const Cab = {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x07050f); scene.fog = new THREE.Fog(0x07050f, 30, 62);
     scene.environment = envMap();
     cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    build(); this.ok = true; this.resize(); return true;
+    build(); this.ok = true; this.resize();
+    LOGO.onload = () => this.redraw(); LOGO.src = (o.logo || 'logo.svg') + '?v=1';
+    return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again
   redraw() { if (!this.ok) return; for (const a of arts) a.draw(); dirty = true; },
