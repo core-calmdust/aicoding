@@ -120,6 +120,10 @@ const hadSW = fs.existsSync(path.join(ROOT, OLD, 'sw.js'));
 git('mv', OLD, NEW);
 for (const [f, t] of changes) fs.writeFileSync(path.join(ROOT, f), t);
 
+// the moved game's own Service Worker: a new cache name (its files' paths changed: CLAUDE.md「sw.js があるゲームは CACHE 名も上げる」)
+{ const f = P.join(NEW, 'sw.js'), fp = path.join(ROOT, f);
+  if (fs.existsSync(fp)) { const t = fs.readFileSync(fp, 'utf8'), u = t.replace(/(CACHE\s*=\s*['"][\w.-]*?)(\d+)(['"])/, (m, a, n, b) => a + (+n + 1) + b);
+    if (u !== t) fs.writeFileSync(fp, u); } }
 // 6) the redirect table of 404.html
 const f404 = path.join(ROOT, '404.html');
 let h = fs.readFileSync(f404, 'utf8');
@@ -139,7 +143,6 @@ if (hadSW) {
 // which then land on 404.html and are sent to the new address. Delete this folder a few months after the move.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.includes('${OLD}')) await caches.delete(k);   // only this game's caches (the origin's other games share caches)
   await self.registration.unregister();
   for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
 })()));
