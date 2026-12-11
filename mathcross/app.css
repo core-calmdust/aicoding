@@ -1844,3 +1844,7 @@ html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:min(var(--pcz),1.25)
 .brow.dvar .bth .vbg{position:absolute;bottom:-4px;inset-inline-end:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:6px;background:var(--cc);color:#fff;font:700 10.5px var(--num);font-style:normal;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .brow .bt .dvn{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-size:11.5px;font-weight:800;vertical-align:2px;white-space:nowrap}
 .lv small.dvs,.lvrow.big .lv small.dvs{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-weight:800;line-height:1.4;max-width:100%}
+/* (2026-12-11 ユーザー「大きくなってない」— iPhone Safari) phones: the rule course's sheet is never shorter than about its own width. On a short screen (Safari's bars) the sheet only got what the words, tiles and buttons left, so the board fit itself small; now the sheet keeps its floor and the rest scrolls under it. The intro, tools and finish keep their own rows. */
+@media (max-width:760px){
+  .mxr:not(.is-read):not(.is-tools):not(.is-last){grid-template-rows:auto minmax(min(calc(100vw - 24px),64svh),1fr) var(--txh,auto) auto auto;overflow-y:auto;overscroll-behavior:contain}
+}
