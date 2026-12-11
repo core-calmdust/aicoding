@@ -49,6 +49,18 @@ ban_hi: .byte >bx_ready, >bx_hurry, >bx_clear, >bx_over, >bx_cont, >bx_pause
     .byte TID_DOT
   .elseif .strat(s, I) = 62
     .byte TID_GT
+  .elseif .strat(s, I) = 61
+    .byte TID_EQ
+  .elseif .strat(s, I) = 43
+    .byte TID_PLUS
+  .elseif .strat(s, I) = 44
+    .byte TID_COMMA
+  .elseif .strat(s, I) = 39
+    .byte TID_APOS
+  .elseif .strat(s, I) = 58
+    .byte TID_COLON
+  .elseif .strat(s, I) = 47
+    .byte TID_SLASH
   .else
     .byte 0
   .endif
@@ -145,30 +157,25 @@ hi_load:
   bpl :-
   rts
 
-; ---------------- stage intro (its own screen) ----------------
-intro_enter:
-  lda #M_INTRO
-  sta g_mode
-  lda #0
-  sta g_t
-  sta g_t+1
-  jsr ppu_off
-  jsr intro_screen        ; screens.s: STAGE n, its name, the Mochi King's word
-  jsr ppu_on
-  lda #MUS_START
-  jsr mus_play
-  rts
-intro_step:
-  inc g_t
-  lda g_t
-  cmp #150
-  bcc :+
-  jsr stage_enter
-: rts
+.macro SCRCALL r            ; a routine in the SCREENS bank
+  lda #<r
+  sta far_ptr
+  lda #>r
+  sta far_ptr+1
+  lda #2
+  jsr far_call
+.endmacro
+game_new_a:               ; (from the mode select) t0 = mode
+  lda t0
+  jmp game_new
 
 ; stage_enter: the stage on screen with Pyon at the start → READY
 stage_enter:
   jsr ppu_off
+  lda #0
+  sta irq_on
+  lda #29                 ; the GAME2 tables at $C000
+  jsr set_bankC
   lda g_stage
   jsr load_stage_data
   jsr floor_reach
@@ -508,8 +515,10 @@ stage_next:
   cmp #4
   bcs :+
   inc g_stage
-  jmp intro_enter
-: jmp round_end
+  SCRCALL intro_enter
+  rts
+: SCRCALL round_end
+  rts
 
 ; ---------------- continue ----------------
 cont_enter:
@@ -696,6 +705,6 @@ over_step:
   lda g_t
   cmp #255
   bcc @r
-: jmp after_game
+: SCRCALL after_game
 @r:
   rts

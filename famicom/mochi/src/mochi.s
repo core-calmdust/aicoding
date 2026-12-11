@@ -21,6 +21,7 @@
 .include "hud.s"
 .include "flow.s"
 .include "save.s"
+.include "pics.s"
 .include "screens.s"
 .include "main.s"
 .include "gen/chr.inc"

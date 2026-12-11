@@ -6,29 +6,58 @@ main:
   lda #%10100000
   sta ppu_ctrl
   jsr snd_init
-  lda #1
-  jsr game_new
-  jsr intro_enter
+  jsr save_check
+  cli                     ; the VRC6 IRQ (picture splits)
+  lda #2
+  jsr set_bank8
+  jsr title_enter
 @loop:
   jsr read_pad
-  lda g_mode
-  asl
-  tax
-  lda mode_tbl,x
+  ldx g_mode
+  lda mode_bank,x
+  jsr set_bank8
+  ldx g_mode
+  lda mode_lo,x
   sta far_ptr
-  lda mode_tbl+1,x
+  lda mode_hi,x
   sta far_ptr+1
   jsr @go
-  jsr frame_end
+  ldx g_mode
+  lda mode_bank,x
+  jsr set_bank8
+  ldx g_mode
+  lda end_lo,x
+  sta far_ptr
+  lda end_hi,x
+  sta far_ptr+1
+  jsr @go
   jsr wait_nmi
   jmp @loop
 @go:
   jmp (far_ptr)
 
+; far_call: A = bank, far_ptr = routine; back to the caller's bank after
+far_call:
+  tay
+  lda bank8
+  pha
+  tya
+  jsr set_bank8
+  jsr @go
+  pla
+  jmp set_bank8
+@go:
+  jmp (far_ptr)
+
+; per mode: its bank, its frame and its end of frame
+;            TITLE   SELECT  STORY   INTRO   READY   PLAY    DYING   CLEAR   CONT    OVER    ENTRY   PAUSE   BONUS   FIN
+mode_bank: .byte 2,      2,      2,      2,      0,      0,      0,      0,      0,      0,      2,      0,      0,      2
+mode_lo:   .byte <title_step, <select_step, <story_step, <intro_step, <ready_step, <play_frame, <dying_step, <clear_step, <cont_step, <over_step, <entry_step, <pause_step, <nothing, <fin_step
+mode_hi:   .byte >title_step, >select_step, >story_step, >intro_step, >ready_step, >play_frame, >dying_step, >clear_step, >cont_step, >over_step, >entry_step, >pause_step, >nothing, >fin_step
+end_lo:    .byte <scr_end, <scr_end, <scr_end, <scr_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <frame_end, <scr_end, <frame_end, <frame_end, <scr_end
+end_hi:    .byte >scr_end, >scr_end, >scr_end, >scr_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >frame_end, >scr_end, >frame_end, >frame_end, >scr_end
+
 .segment "GAME"
-mode_tbl:
-  .word nothing, nothing, nothing, intro_step, ready_step, play_frame, dying_step, clear_step
-  .word cont_step, over_step, nothing, pause_step, nothing, nothing
 nothing:
   rts
 ; frame_end: sprites, HUD, animated tiles, boxes — for the modes that show a stage

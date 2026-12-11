@@ -75,3 +75,6 @@ oam:       .res 256
 vbuf:      .res 160    ; VRAM updates: [len, hi, lo, data...] ... 0
 pal_buf:   .res 32
 chr_bank:  .res 8      ; R0-R7, written every NMI
+irq_on:    .res 1      ; the picture split: arm the VRC6 scanline IRQ each NMI
+irq_latch: .res 1
+irq_bank:  .res 4      ; R0-R3 for the part below the split

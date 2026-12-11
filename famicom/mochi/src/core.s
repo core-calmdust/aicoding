@@ -130,7 +130,16 @@ ppu_on:                 ; rendering back on from the next NMI
 
 nmi:
   pha
-  txa
+  ; the split (pictures): arm the scanline IRQ at a fixed time after the NMI
+  lda irq_on
+  beq :+
+  lda irq_latch
+  sta VRC_IRQL
+  lda #%00000010          ; scanline mode, enabled
+  sta VRC_IRQC
+  bne :++
+: sta VRC_IRQC
+: txa
   pha
   tya
   pha
@@ -159,37 +168,7 @@ nmi:
   lda #0
   sta pal_dirty
 @nopal:
-  ; queued VRAM writes: [len (bit 7 = down the column), hi, lo, data...], 0 ends
-  ldx #0
-@vb:
-  lda vbuf,x
-  beq @vbdone
-  tay
-  lda ppu_ctrl
-  and #%11111011
-  cpy #$80
-  bcc @across
-  ora #%00000100
-@across:
-  sta PPUCTRL
-  tya
-  and #$7f
-  tay
-  lda vbuf+1,x
-  sta PPUADDR
-  lda vbuf+2,x
-  sta PPUADDR
-  inx
-  inx
-  inx
-@vbb:
-  lda vbuf,x
-  sta PPUDATA
-  inx
-  dey
-  bne @vbb
-  jmp @vb
-@vbdone:
+  jsr vb_write
   lda #0
   sta vbuf
   sta vb_len
@@ -233,13 +212,91 @@ nmi:
   pla
   tax
   pla
-irq:
+  rti
+irq:                      ; the split: the lower part's CHR banks
+  pha
+  lda irq_bank+0
+  sta VRC_R0
+  lda irq_bank+1
+  sta VRC_R1
+  lda irq_bank+2
+  sta VRC_R2
+  lda irq_bank+3
+  sta VRC_R3
+  sta VRC_IRQA            ; acknowledge
+  lda #0
+  sta VRC_IRQC
+  pla
   rti
 
 ; ---------------- VRAM queue (main thread) ----------------
+; vb_write: the queue to the PPU (NMI, or the main thread with rendering off)
+vb_write:
+  ; queued VRAM writes: [len (bit 7 = down the column), hi, lo, data...], 0 ends
+  ldx #0
+@vb:
+  lda vbuf,x
+  beq @vbdone
+  tay
+  lda ppu_ctrl
+  and #%11111011
+  cpy #$80
+  bcc @across
+  ora #%00000100
+@across:
+  sta PPUCTRL
+  tya
+  and #$7f
+  tay
+  lda vbuf+1,x
+  sta PPUADDR
+  lda vbuf+2,x
+  sta PPUADDR
+  inx
+  inx
+  inx
+@vbb:
+  lda vbuf,x
+  sta PPUDATA
+  inx
+  dey
+  bne @vbb
+  jmp @vb
+@vbdone:
+  rts
+vb_flush:               ; rendering off: write the queue now
+  jsr vb_write
+  lda #0
+  sta vbuf
+  sta vb_len
+  rts
 ; vb_open: start an entry of A bytes at PPU address ptr (Y = 0 across, $80 down); returns X = where to write data
 vb_open:                ; (keeps t0-t9: only vb_t)
   sta vb_t
+  ; rendering off: what is queued goes now; on: a full queue waits for the next frame
+  lda nmi_mode
+  bne @on
+  lda vb_len
+  beq @go
+  tya
+  pha
+  jsr vb_flush
+  pla
+  tay
+  jmp @go
+@on:
+  lda vb_len
+  clc
+  adc vb_t
+  adc #4
+  cmp #VB_MAX
+  bcc @go
+  tya
+  pha
+  jsr wait_nmi
+  pla
+  tay
+@go:
   tya
   ora vb_t
   ldx vb_len
@@ -260,8 +317,9 @@ vb_open:                ; (keeps t0-t9: only vb_t)
   sta vbuf,y            ; keep it terminated
   rts
 ; vb_free: A = bytes still free in the queue (keeps a little room)
+VB_MAX = 124             ; what one vblank takes besides OAM DMA and a palette
 vb_free:
-  lda #150
+  lda #VB_MAX
   sec
   sbc vb_len
   bcs @ok

@@ -14,6 +14,8 @@ for line in io.lines(plan) do
     for i = 0, tonumber(pl, 16) - 1 do f:write(string.format("%02X", ppu.readbyte(a + i)), (i % 16 == 15) and "\n" or " ") end
     f:close()
   end
+  local rf = line:match("^PC%s+(%S+)")
+  if rf then local f = io.open(rf, "a"); f:write(string.format("%04X a=%02X x=%02X y=%02X\n", memory.getregister("pc"), memory.getregister("a"), memory.getregister("x"), memory.getregister("y"))); f:close() end
   local wa, wv = line:match("^W%s+(%x+)%s+(%x+)")
   if wa then memory.writebyte(tonumber(wa, 16), tonumber(wv, 16)) end
   local n, b, shot = line:match("^(%d+)%s+(%S+)%s*(%S*)")
