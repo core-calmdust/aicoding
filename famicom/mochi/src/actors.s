@@ -1561,6 +1561,28 @@ en_wait:
   beq :+
   rts
 : lda e_type,x
+  cmp #A_ONI
+  bne @onefine
+  ; one oni about at a time (こあ: several at once were too much): wait again while another is out
+  ldy #NA-1
+@oy:
+  tya
+  sta t0
+  cpx t0
+  beq @onx
+  lda e_type,y
+  cmp #A_ONI
+  bne @onx
+  lda e_st,y
+  beq @onx                  ; (still waiting)
+  lda #240
+  sta e_wl,x
+  rts
+@onx:
+  dey
+  bpl @oy
+@onefine:
+  lda e_type,x
   cmp #A_CROW
   bne @ncrow
   lda #ES_FLY
