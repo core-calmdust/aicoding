@@ -1,7 +1,7 @@
 # ビットパネル（zeroone/、旧名ゼロイチならべ）仕様
 
 2026-12-11 ユーザー「同系統のパズル…1、2、3はバイナリパズルとして0と1を置くスタイルに」「いずれもスマートなUIで」「ルールの変わり種も用意できるのであればしっかりと、問題数は2000問くらいを目安に」。
-オリジナル作品（`original: true`）、ALPHA で公開。ページの骨組みは 橋をかけろ（hashi/）と同じ（ホーム・LEVEL×STAGE・変わり種・今日の3問・ランキング・実績・図鑑・ガチャ・シェア）。
+オリジナル作品（`original: true`）、ALPHA で公開。ページの骨組みは 橋をかけろ（puzzle/hashi/）と同じ（ホーム・LEVEL×STAGE・変わり種・今日の3問・ランキング・実績・図鑑・ガチャ・シェア）。
 
 ## 名前
 - 日本語「ビットパネル」、英語 "Bit Panel"（2026-12-11 ユーザー「ビットパネルでOK」で「ゼロイチならべ／Zero One」から改名）。14 言語の名前は shared/atlas.js の GAMES、ゲーム内は zeroone/tools/i18n-src.js の title（と tt.master・lv の名前入りの行）、ルールコースの intro は rules.js、トップは index.html の JSON-LD と zo.title、きせかえの説明は shared/chars/i18n.js の sk.note。
