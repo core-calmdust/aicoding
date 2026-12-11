@@ -7,7 +7,7 @@ const store = {}; global.localStorage = { getItem: k => store[k] || null, setIte
 const args = process.argv.slice(2), num = args.filter(a => /^\d+$/.test(a));
 const games = +(num[0] || 3), TABLE = args.find(a => /^[a-z]+$/.test(a)) || 'observatory', LOG = args.includes('--log');
 const R = p => require(path.join(__dirname, '..', p));
-R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
+R('i18n.js'); R('engine.js'); R('tables/' + TABLE + '.js'); R('rules-core.js'); R('tables/' + TABLE + '-rules.js');
 const CONST = { orion: { s: [[0, 0]], l: [] }, cygnus: { s: [[0, 0]], l: [] }, scorpius: { s: [[0, 0]], l: [] }, lyra: { s: [[0, 0]], l: [] }, cassiopeia: { s: [[0, 0]], l: [] }, pegasus: { s: [[0, 0]], l: [] } };
 let seed = +(args[args.indexOf('--seed') + 1]) || 11;
 for (let g = 0; g < games; g++) {

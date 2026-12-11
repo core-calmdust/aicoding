@@ -192,6 +192,36 @@
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
 
+  /* ---------------- the apron: walnut under a brass edge, two cream cards, a compass rose between them ---------------- */
+  function apron(T) {
+    const THREE = root.THREE, W = T.W, w = 1024, h = Math.round(w * 104 / W), c = canvas(w, h), g = c.getContext('2d'), r = rng(9), sx = w / W, sy = h / 104;
+    const X = x => x * sx, Y = y => (44 - y) * sy;   // table y 44 (the top edge) … −60
+    g.drawImage(woodCanvas(w, h, r), 0, 0);
+    let gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // brass edge along the top outline
+    const edge = [[0, 44], [96, 44], [146, 30], [330, 30], [380, 44], [W - 40, 44]];
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    [[6, '#5a3d16'], [4, '#e2b55a'], [1.2, '#fff0c0']].forEach(([lw, col]) => { g.strokeStyle = col; g.lineWidth = lw * sx * .6; g.beginPath(); edge.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1]) + 2) : g.moveTo(X(p[0]), Y(p[1]) + 2)); g.stroke(); });
+    // the cards (rules, scores): cream paper, a brass frame, lines of print, a small constellation
+    const card = (x0, x1, title) => {
+      const y0 = 22, y1 = -40;
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X(x0) + 4, Y(y0) + 5, X(x1) - X(x0), Y(y1) - Y(y0));
+      gr = g.createLinearGradient(0, Y(y0), 0, Y(y1)); gr.addColorStop(0, '#f3e8cf'); gr.addColorStop(1, '#e2d2ae'); g.fillStyle = gr; g.fillRect(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0));
+      g.strokeStyle = '#b68a3e'; g.lineWidth = 3; g.strokeRect(X(x0) + 4, Y(y0) + 4, X(x1) - X(x0) - 8, Y(y1) - Y(y0) - 8);
+      g.fillStyle = '#4a3218'; g.font = `700 ${sy * 7}px "Cinzel", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(title, (X(x0) + X(x1)) / 2, Y(y0) + sy * 8);
+      for (let i = 0; i < 6; i++) { const yy = Y(y0) + sy * (17 + i * 6.4), ww = (X(x1) - X(x0)) * (.55 + r() * .3); g.fillStyle = 'rgba(74,50,24,.45)'; g.fillRect((X(x0) + X(x1)) / 2 - ww / 2, yy, ww, sy * 1.6); }
+    };
+    card(18, 128, 'OBSERVATORY'); card(W - 40 - 128, W - 40 - 18, 'ORRERY');
+    // the compass rose under the flippers' gap
+    const cx = X(238), cy = Y(-12), R = sy * 26;
+    g.save(); g.translate(cx, cy);
+    g.strokeStyle = '#d9b36a'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, R * .84, 0, Math.PI * 2); g.stroke();
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, L = k % 2 ? R * .55 : R * .95; gr = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L); gr.addColorStop(0, '#fff0c4'); gr.addColorStop(1, '#a9782c'); g.fillStyle = gr; g.beginPath(); g.moveTo(Math.cos(a) * L, Math.sin(a) * L); g.lineTo(Math.cos(a + .32) * R * .16, Math.sin(a + .32) * R * .16); g.lineTo(0, 0); g.lineTo(Math.cos(a - .32) * R * .16, Math.sin(a - .32) * R * .16); g.closePath(); g.fill(); }
+    g.restore();
+    grain(g, w, h, .06, r);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+
   /* ---------------- small textures and materials ---------------- */
   function compassTex(THREE, col) {
     const c = canvas(256, 256), g = c.getContext('2d');
@@ -282,7 +312,7 @@
         targetMat: t => new THREE.MeshStandardMaterial({ map: /^u/.test(t.id) ? tgtV : tgtG, roughness: .35 }),
         dropMat: () => new THREE.MeshStandardMaterial({ map: dropT, roughness: .35 }),
         plastic: () => plasticM,
-        apronMat: () => new THREE.MeshStandardMaterial({ color: 0x1a1220, roughness: .45, metalness: .2 }),
+        apronMat: T => new THREE.MeshPhysicalMaterial({ map: apron(T), roughness: .42, metalness: 0, clearcoat: .8, clearcoatRoughness: .2 }),
         toys,
       },
       modes: MODES, modeNames: MODE_NAMES, CONST,
