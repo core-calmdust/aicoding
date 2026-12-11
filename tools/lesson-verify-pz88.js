@@ -8,7 +8,14 @@
 const fs = require('fs'), path = require('path');
 const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
-const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
+const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi', 'checkers', 'tafl', 'xiangqi', 'gomoku', 'mancala'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
+// (2026-12-12 担当A 追88) the 3D table's own rule takes a move back in three places, and the 2D does the same there (⑨ the same rule on both):
+//  checkers・tafl・xiangqi — the last move, or a blunder (pzBlunder = 3D ckBlunder/tfBlunder/xqBlunder), is taken back with the right
+//  move marked and named (atlas/puzzles.js back()); gomoku — a 1-move puzzle is judged at once with the winning points (gmMoved
+//  p.n <= 1); mancala — a 'pick' puzzle shows the best pit (mcFail). Other moves off the solution are played on in both. Never allowed:
+//  「良い手です」(pz.good) on the way.
+const BACK = 'puzzleMove: takes the move back (failBack)', DROP = 'puzzleMove: removes the played move', OK = "puzzleMove: marks the right move ('ok') after a wrong one", NAME = 'puzzleMove: names the right move after a wrong one (pz.best · pz.failWhy · pz.failBlock)';
+const SAME3D = { checkers: [BACK, DROP, OK, NAME], tafl: [BACK, DROP, OK, NAME], xiangqi: [BACK, DROP, OK, NAME], gomoku: [DROP, OK, NAME], mancala: [OK] };
 function fnBody(src, name) {
   const i = src.search(new RegExp('\\n(async )?function ' + name + '\\(')); if (i < 0) return '';
   const j = src.indexOf('\n}', i + 1); return j < 0 ? src.slice(i) : src.slice(i, j + 2);
@@ -27,7 +34,7 @@ function scan(src) {
 }
 // (追91) the 3D table's words after the defender's reply in a 詰め puzzle (atlas/puzzles.js <X>.mid, every language) must not judge
 // the move (「いい調子！」「Good!」): it is said after a right move only, so praise tells the player the move was right.
-const MID_DONE = ['HXX', 'C4X', 'MMX'];   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
+const MID_DONE = ['HXX', 'C4X', 'MMX', 'MCX', 'TFX', 'AMX', 'CKX', 'XQX', 'GOX', 'GMX'];   // (2026-12-12 担当A: the last seven — 「相手も1手指したよ／打ったよ。あと{n}手」, mancala「あと{n}手。」)   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
 const PRAISE = /いい調子|いいね|いい手|その調子|ナイス|上手|\b(good|nice|great|well done)\b|¡?bien\b|\bbien !|\bboa\b|\bgut\b|отлично|хорошо|güzel|\bbagus\b|बढ़िया|शाबाश|رائع|أحسنت|不错|不錯|很好|좋아|잘했/i;
 function mids(src) {
   const R = {};
@@ -46,13 +53,17 @@ function verify(opt = {}) {
   }
   // (追91, C4X) the connect4 3D mate flow must not tell an on-track move from an off-track one by its words (pz.good / pz.yourMove only when on track)
   if (/onTrack \? B\.tx\('pz\.good'/.test(atl) || /p\.off \? fill\(C4\.mid/.test(atl)) out.push({ step: 'mid91', q: 'C4X', msg: 'the connect4 3D mate flow says other words after a right move (pz.good / pz.yourMove) than after a wrong one' });
+  // (2026-12-12 追91) no 「良い手です」(pz.good) said on its own after a right move in the 3D 詰め flows (checkers・tafl・morris・xiangqi・go
+  //  said it before the defender's reply, never after a wrong one), and mancala's 「正解！」 on the way; dots announces a deviation (pz.dev) by design
+  if (/\n {6}say\(B\.tx\('pz\.good', ctx\.lang\)\);/.test(atl)) out.push({ step: 'mid91', q: '3D', msg: 'a 3D 詰め flow says pz.good after a right move' });
+  if (/B\.tx\('pz\.good', ctx\.lang\) \+ ' ' \+ B\.tx\('pz\.(again|yourMove)'|p\.slip \? '' : B\.tx\('pz\.good'/.test(atl)) out.push({ step: 'mid91', q: 'MCX', msg: 'the mancala 3D flow says pz.good on the way' });
   const games = require('./gamedirs.js').gameIds(ROOT).filter(d => fs.existsSync(path.join(ROOT, dirOf(d), 'app.js')));
   for (const g of games) {
     const src = opt.src && opt.src[g] != null ? opt.src[g] : fs.readFileSync(path.join(ROOT, dirOf(g), 'app.js'), 'utf8');
     if (!/function puzzleMove\(/.test(src)) continue;
     const h = scan(src);
     if (!h.length) continue;
-    if (DONE.includes(g)) h.forEach(x => out.push({ step: 'pz88', q: g, msg: x })); else pending[g] = h.length;
+    if (DONE.includes(g)) h.filter(x => !(SAME3D[g] || []).includes(x)).forEach(x => out.push({ step: 'pz88', q: g, msg: x })); else pending[g] = h.length;
   }
   return { out, pending };
 }

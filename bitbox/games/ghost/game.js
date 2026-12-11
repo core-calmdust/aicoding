@@ -341,7 +341,7 @@ const G = {
     const S = this.S, L = this.L, C = S.C; C.x += dx; S.cam.x += dx;
     // the cart moves onto the same piece of rail one or more laps away (the laps are copies of each other)
     if (C.rail >= 0) { const r = L.rails[C.rail], i = L.rails.findIndex(q => Math.abs(q.x0 - (r.x0 + dx)) < 1 && Math.abs(q.x1 - (r.x1 + dx)) < 1 && Math.abs(q.y0 - r.y0) < 1); if (i >= 0) C.rail = i; else { const rb = Ph.railBelow(L, C.x, C.y - 4); C.rail = rb ? L.rails.indexOf(rb.r) : -1; } }
-    for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) o.x += dx;
+    for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) { o.x += dx; if (o.lx != null) o.lx += dx; }
     if (S.boss && S.boss.wx != null) S.boss.wx += dx;
   },
   spawnWave(w) {
@@ -437,7 +437,7 @@ const G = {
       b.t++;
       if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
-      if (on && this.inBeam(b.x, b.y, 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= 4) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
+      if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 12 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? 2 : 4)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
       b.x += b.vx; b.y += b.vy; b.vy += b.g || 0;
       if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 3)) { this.die('ghost'); return; }
       if (b.y > S.cam.y + PH + 30 || b.x < S.cam.x - 30 || b.x > S.cam.x + 360) b.gone = 1;
@@ -482,10 +482,23 @@ const G = {
       // tricks: juggling balls lobbed at the cart, or a cape full of popcorn
       // the balls go up in a slow, high lob, a beat apart, and only the first is aimed at the cart: the others land
       // short and long of it, so braking or speeding up (or the light) always gets through. Two balls, three when angry.
-      if (B.t === 40 || B.t === (fast ? 110 : 999)) {
-        const n = fast ? 3 : 2;
-        for (let i = 0; i < n; i++) { const tt = 70 + i * 8, dx = (C.x + C.vx * (tt + i * 24) + [8, -34, 52][i]) - (wx - 30), dy = (C.y - 16) - (wy + 30); S.shots.push({ k: 'ball', x: wx - 30, y: wy + 30, vx: dx / tt, vy: (dy - 0.5 * 0.06 * tt * tt) / tt, g: 0.06, t: -i * 24, c: 'pmx'[i] }); }
-        Chip.sfx('toss');
+      // (こあ 2026-12-11「ジャンプと合わせて回避しづらい」) a throw is announced: a wind-up of WIND frames (the juggling
+      // speeds up, the balls glow, a "!" over his hand), then each ball is timed to come down while the cart is on whole
+      // rail: its flight time is stretched or shortened (56..118 frames) so that, at the cart's speed, the cart is nowhere
+      // near a broken rail as it arrives. Dodging (or lighting) a ball never has to share a jump. A ball that cannot be
+      // timed so is not thrown. Each ball marks on the track where it will come down.
+      const WIND = 26;
+      if (B.t === 40 - WIND || (fast && B.t === 110 - WIND)) { B.wind = WIND; Chip.sfx('hat'); }
+      if (B.wind > 0 && --B.wind === 0) {
+        const n = fast ? 3 : 2, path = this.cartPath(200); let thrown = 0;
+        for (let i = 0; i < n; i++) {
+          // the first ball comes down on the front of the cart, the others a little and well ahead of it: all of them
+          // in front of the lamp, where the light can reach them (a ball dropping behind the cart could not be lit)
+          const tt = this.ringFlight(70 + i * 8, i * 24, path); if (!tt) continue;
+          const at = path[tt + i * 24], lx = at.x + [8, 56, 100][i], dx = lx - (wx - 30), dy = (at.y - 16) - (wy + 30);
+          S.shots.push({ k: 'ball', x: wx - 30, y: wy + 30, vx: dx / tt, vy: (dy - 0.5 * 0.03 * tt * tt) / tt, g: 0.03, t: -i * 24, c: 'pmx'[i], lx, ly: at.y }); thrown++;
+        }
+        if (thrown) Chip.sfx('toss');
       }
       if (B.t === 120 && (B.cyc % 2 === 1 || fast)) { S.pack = (S.pack || 0) + 1; for (let i = 0; i < 4; i++) S.gh.push({ k: 'pop', x: wx - 10 + i * 6, y: wy + 30, by: wy + 40 + i * 6, t: -i * 6, cap: 0, i, pack: S.pack, n: 4, sp: this.spd() * 1.1 }); Chip.sfx('cape'); }
       if (B.t > (fast ? 150 : 190)) { B.st = 'open'; B.t = 0; Chip.sfx('hat'); }
@@ -1017,9 +1030,16 @@ const G = {
     if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
   },
   drawShot(g, b) {
-    const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0) return;
+    const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0 && b.k !== 'ball') return;
     if (b.k === 'cell') { const k = (S.frame >> 3) & 1; line(g, x, y - 14, x - 6, y - 6, '8'); line(g, x, y - 14, x + 6, y - 6, '8'); disc(g, x, y - 16, 6, k ? '7' : 'D'); D.spr('battery', x - 4, y - 6); return; }
-    if (b.k === 'ball') { disc(g, x, y, 4, '1'); disc(g, x, y, 3, b.c); R(g, x - 1, y - 2, 2, 1, '7'); }
+    if (b.k === 'ball') {
+      // where it will come down: a blinking target on the track
+      if (b.lx != null) { const tx = Math.round(b.lx - S.cam.x), ty = Math.round(b.ly - S.cam.y) - 2, on = (S.frame >> 2) & 1;
+        const c1 = on ? 'l' : 'q', c2 = on ? 'q' : 'l', by = ty - 10 - ((S.frame >> 3) & 1) * 2;
+        for (let k = -8; k <= 8; k += 2) R(g, tx + k, ty - (Math.abs(k) > 5 ? 0 : 1), 2, 1, (k >> 1) & 1 ? c1 : c2);
+        R(g, tx - 5, ty + 1, 11, 1, '1');
+        R(g, tx - 4, by, 9, 2, '1'); R(g, tx - 3, by, 7, 1, c1); R(g, tx - 2, by + 2, 5, 2, '1'); R(g, tx - 1, by + 2, 3, 1, c1); R(g, tx, by + 4, 1, 1, c1); }
+      if (b.t >= 0) { disc(g, x, y, 4, '1'); disc(g, x, y, 3, b.c); R(g, x - 1, y - 2, 2, 1, '7'); } }
     else { const k = (S.frame >> 2) & 1; disc(g, x, y, 5, '1'); disc(g, x, y, 4, k ? 'B' : 'C'); disc(g, x - 1, y - 1, 2, '7'); }
   },
   drawBoss(g) {
@@ -1073,6 +1093,16 @@ const G = {
     }
   },
   ringOpen(B) { return B.st === 'open' ? B.t : 0; },
+  // where the cart will be over the next n frames if the player lets it ride (the real physics on a copy of the cart)
+  cartPath(n) { const C = Object.assign({}, this.S.C), out = [{ x: C.x, y: C.y, air: C.rail < 0 }]; for (let i = 0; i < n; i++) { Ph.step(C, {}, this.L); out.push({ x: C.x, y: C.y, air: C.rail < 0 }); } return out; },
+  // a flight time near tt (frames) for a ball thrown after `wait` frames, such that the cart is on whole rail from 30
+  // frames before it comes down until 12 after, with no broken rail anywhere near. 0 if there is none.
+  ringFlight(tt, wait, path) {
+    const gaps = this.L.marks.filter(m => m.k === 'gap');
+    const clear = (t) => { for (let k = Math.max(0, t - 30); k <= Math.min(path.length - 1, t + 12); k++) { const q = path[k]; if (q.air || gaps.some(m => m.x + m.w > q.x - 28 && m.x < q.x + 28)) return false; } return t < path.length; };
+    for (let d = 0; d <= 48; d += 2) for (const t of [tt + d, tt - d]) if (t >= 56 && t <= 118 && clear(t + wait)) return t;
+    return 0;
+  },
   // MR. MIDNIGHT: the showman of the dark. A ghost in a towering moon-banded top hat, a high red collar, a tattered
   // midnight cape over a purple waistcoat, a cane topped with a crescent moon. Hat down: only his eyes glow under the
   // brim and he grins with a mouthful of fangs. Hat up (the weak point): wide red eyes and a roar.
@@ -1136,7 +1166,14 @@ const G = {
     R(g, x - 10, hy - 6, 21, 6, 'v'); R(g, x - 10, hy - 6, 21, 1, 'w'); crescent(g, x + 1, hy - 3, 3, 2, -1, 'm');
     R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1');
     // juggling while the hat is down (the balls leave his hand when he throws)
-    if (!open && !B.dead && (B.t < 36 || B.t > 112)) for (let k = 0; k < 3; k++) { const a = f / 7 + k * 2.09, bx = x - 32 + Math.cos(a) * 7, by = y + 28 + Math.sin(a) * 12; disc(g, bx, by, 3, '1'); disc(g, bx, by, 2, 'pmx'[k]); R(g, bx - 1, by - 1, 1, 1, '7'); }
+    // (the wind-up before a throw: faster, higher, glowing)
+    const wind = B.wind > 0;
+    if (wind && !B.dead) { const ex = x - 32, ey = y - 6 - ((f >> 2) & 1); disc(g, ex, ey, 7, '1'); disc(g, ex, ey, 6, (f >> 2) & 1 ? 'q' : 'p'); R(g, ex - 1, ey - 4, 3, 5, '7'); R(g, ex - 1, ey + 2, 3, 2, '7'); }
+    if (!open && !B.dead && !this.S.shots.some(b => b.k === 'ball')) for (let k = 0; k < 3; k++) {
+      const a = f / (wind ? 3 : 7) + k * 2.09, bx = x - 32 + Math.cos(a) * (wind ? 9 : 7), by = y + (wind ? 20 : 28) + Math.sin(a) * (wind ? 16 : 12);
+      if (wind) { disc(g, bx, by, 5, (f >> 1) & 1 ? 'l' : 'm'); }
+      disc(g, bx, by, 3, '1'); disc(g, bx, by, 2, 'pmx'[k]); R(g, bx - 1, by - 1, 1, 1, '7');
+    }
   },
   bossBar(name, k, c) { D.text(name, 8, 4, c || 'p'); D.rect(8, 13, 104, 5, '1'); D.rect(9, 14, Math.max(0, Math.round(102 * k)), 3, c === 'p' ? 'm' : 'p'); },
 

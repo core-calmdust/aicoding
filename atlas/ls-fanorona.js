@@ -169,7 +169,7 @@
       LKEY: 'aicoding-fanorona-lessons', data: null, I: null, JA, READY,
       load() {
         const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-        return this.p || (this.p = Promise.all([getJ('../board/fanorona/lessons.json?v=15'), ld('../board/fanorona/i18n.js?v=15'),
+        return this.p || (this.p = Promise.all([getJ('../board/fanorona/lessons.json?v=15'), ld('../board/fanorona/i18n.js?v=15-pl61'),
           loadJs('../board/fanorona/engine.js?v=fb5s-pro1-mt1-aq4m', () => !!window.FanoronaEngine).then(() => loadJs('../board/fanorona/ls-facts.js?v=10', () => !!window.FanoronaLsFacts))])
           .then(([d, a]) => { const w = { I18N: {} }; try { new Function('window', 'I18N', a)(w, w.I18N); } catch (e) { console.warn('[lessons3d] fanorona texts', e); }
             this.I = w.I18N; this.data = d; return this; })
