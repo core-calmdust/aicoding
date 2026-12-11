@@ -48,6 +48,7 @@
 - トップ index.html のゲーム定義（`key:'zo'`、`alpha:true`、`isNew:true`）と説明文、JSON-LD。
 - shared/atlas.js GAMES・READ、atlas/gamelist.js SHOTS、atlas/gamelist-i18n.js、atlas/i18n.js の about/hist、atlas/stamps.js（ヨーロッパ）、atlas/app.js の R3・PROP_ART、workers/atlas-share の PAGES、shared/axbook.js のモチーフ。
 - 絵：images/icons/zeroone.svg（手描き SVG）、images/zeroone.webp（1200×900 タイトルカード）、atlas/shots/zeroone.webp（520×390）、images/atlas/zeroone.webp（320×320）、images/atlas/p-zeroone.webp（200×200）。最初の版は PIL で描いた仮の絵。本番の画面を撮って差し替える。
+- ヒストリア（2026-12-11）：`atlas/historia/s/zeroone.json`（地図：北京・パリ・コーク・マレーヒル・ベルギー〔ブリュッセルの位置〕、盤の図）と 14 言語の本文 `atlas/historia/<lang>/zeroone.json`。図は historia.js の `zeroone` 型（`p`＝与えられた数字の行〔'.' は空き〕、`f`＝順に置かれる `[x,y,d]`、`m`＝`[x,y,'r'|'d','='|'x']` の＝×）。盤は答えが一つの 6x6。案内役は `av/buriki-1`。
 
 ## 道具（zeroone/tools/）
 - `node zeroone/tools/test.js [--fast]`：ステージ・変わり種・今日の問題の答えが一つか、品質、難しさの並び、重複、i18n のキーを調べる。

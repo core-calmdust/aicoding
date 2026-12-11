@@ -239,8 +239,8 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (it returns a Promise then: app.js lays the board card out again), open() waits for the file;
    Historia.load() → Promise. historia.js hands the real one over (Historia._attach): the page's references to Historia stay good. */
 (function () {
-  var JS = 'historia.js?v=121', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
-  var IDS = 'molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross quilt'.split(' ');
+  var JS = 'historia.js?v=122', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
+  var IDS = 'molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished sumcross quilt zeroone'.split(' ');
   function load() { return R ? Promise.resolve(R) : p || (p = new Promise(function (res, rej) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; document.head.appendChild(l);
     var c = new Promise(function (r) { l.onload = l.onerror = r; }), s = document.createElement('script'); s.src = JS;
