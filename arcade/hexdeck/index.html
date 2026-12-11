@@ -5,17 +5,17 @@
 <meta property="og:title" content="ナンバーランズ NUMBERLANDS">
 <meta property="og:description" content="サイコロの代わりに共通のアクション札で資源を生産する、オリジナルの開拓ボードゲーム。7を引けばバースト。市場の特殊札・時代の変化・軍を駆使して称号を奪い合います。BOT3人と対戦でき、シナリオ「宝玉の導き」「蛮族の角笛」も。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/hexdeck/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/arcade/hexdeck/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/hexdeck.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="../shared/safetop.js?v=3"></script>
-<script src="../shared/latinfs.js?v=2"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/safetop.js?v=3"></script>
+<script src="../../shared/latinfs.js?v=2"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="../shared/fonts/gf-bodoni-moda-opsz-wght-6-96-600.css?v=1"><link rel="stylesheet" href="../shared/fonts/gf-shippori-mincho-b1-wght-700-800.css?v=1"><link rel="stylesheet" href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1">
+<link rel="stylesheet" href="../../shared/fonts/gf-bodoni-moda-opsz-wght-6-96-600.css?v=1"><link rel="stylesheet" href="../../shared/fonts/gf-shippori-mincho-b1-wght-700-800.css?v=1"><link rel="stylesheet" href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1">
 <style>
 /* 夜の海図：深い紺の海、象牙のカード、真鍮の縁取り。盤は見下ろし（パースなし） */
 :root{
@@ -5239,7 +5239,7 @@ window.HD_SE_ENEMY = "data:audio/mpeg;base64,SUQzBAAAAAAANFRDT04AAAAHAAADT3RoZXI
   document.addEventListener('pointerdown', e => { const d = $('sndPop'); if (d && !d.contains(e.target) && !e.target.closest('#btnSound')) d.remove(); });
   syncSoundBtn();
   if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('btnFull').hidden = true;   // iPhone などは全画面にできない
-  $('btnHome').onclick = () => { location.href = /^https?:/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.host) ? '../' : 'https://core-calmdust.github.io/aicoding/'; }; $('btnNew').onclick = newGameDialog; $('btnRules').onclick = rulesDialog; $('btnResign').onclick = resignDialog; $('btnHint').onclick = showHint;
+  $('btnHome').onclick = () => { location.href = /^https?:/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.host) ? '../../' : 'https://core-calmdust.github.io/aicoding/'; }; $('btnNew').onclick = newGameDialog; $('btnRules').onclick = rulesDialog; $('btnResign').onclick = resignDialog; $('btnHint').onclick = showHint;
   // スペース：山札を引く（2枚まで）→ 選んだ札を出す → 終了
   document.addEventListener('keydown', e => {
     if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -5689,5 +5689,5 @@ window.HD_SE_ENEMY = "data:audio/mpeg;base64,SUQzBAAAAAAANFRDT04AAAAHAAADT3RoZXI
   S = HD.newGame({ players: opts.players, goal: opts.goal, limit: opts.limit, sevens: opts.sevens, seed: (Math.random() * 2 ** 31) | 0 }); render(); tutAsk(() => mapPickDialog());   // 曲はマップを選んでから流す
   window.HDUI = { get S() { return S; }, render: () => render() };
 })();
-</script><script src="../shared/rangetouch.js?v=1"></script>
+</script><script src="../../shared/rangetouch.js?v=1"></script>
 
