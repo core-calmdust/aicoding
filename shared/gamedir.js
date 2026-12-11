@@ -82,5 +82,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'sudoku': 'puzzle/sudoku',
   'jailbreak': 'puzzle/jailbreak',
   'samegame': 'puzzle/samegame',
+  'peg': 'puzzle/peg',
   /*MOVED-END*/
 });

@@ -545,7 +545,7 @@
     ink: { ja: '漆黒', en: 'Ink black', zh: '漆黑', 'zh-TW': '漆黑', ko: '칠흑', es: 'Negro tinta', fr: 'Noir d’encre', pt: 'Preto tinta', de: 'Tintenschwarz', ru: 'Чёрный лак', tr: 'Mürekkep siyahı', id: 'Hitam tinta', hi: 'स्याह काला', ar: 'أسود حالك' },
     yosegi: { ja: '寄木細工', en: 'Yosegi marquetry', zh: '寄木细工', 'zh-TW': '寄木細工', ko: '요세기 세공', es: 'Marquetería yosegi', fr: 'Marqueterie yosegi', pt: 'Marchetaria yosegi', de: 'Yosegi-Intarsie', ru: 'Мозаика ёсэги', tr: 'Yosegi kakma', id: 'Marquetri yosegi', hi: 'योसेगी जड़ाई', ar: 'تطعيم يوسيغي' },
     sakura: { ja: '山桜', en: 'Wild cherry', zh: '山樱', 'zh-TW': '山櫻', ko: '산벚나무', es: 'Cerezo silvestre', fr: 'Merisier', pt: 'Cerejeira silvestre', de: 'Wildkirsche', ru: 'Дикая вишня', tr: 'Yaban kirazı', id: 'Ceri liar', hi: 'जंगली चेरी', ar: 'الكرز البري' } },
-  peg: {   // (the 2D page's own names: peg/i18n.js dz.bd.*)
+  peg: {   // (the 2D page's own names: puzzle/peg/i18n.js dz.bd.*)
     walnut: { ja: "ウォルナット", en: "Walnut", zh: "胡桃木", 'zh-TW': "胡桃木", ko: "월넛", es: "Nogal", fr: "Noyer", pt: "Nogueira", de: "Nussbaum", ru: "Орех", tr: "Ceviz", id: "Walnut", hi: "अखरोट", ar: "جوز" },
     maple: { ja: "ヴェルサイユ", en: "Versailles", zh: "凡尔赛", 'zh-TW': "凡爾賽", ko: "베르사유", es: "Versalles", fr: "Versailles", pt: "Versalhes", de: "Versailles", ru: "Версаль", tr: "Versay", id: "Versailles", hi: "वर्साय", ar: "فرساي" },
     stone: { ja: "大理石と真鍮", en: "Marble & brass", zh: "大理石与黄铜", 'zh-TW': "大理石與黃銅", ko: "대리석과 황동", es: "Mármol y latón", fr: "Marbre et laiton", pt: "Mármore e latão", de: "Marmor & Messing", ru: "Мрамор и латунь", tr: "Mermer ve pirinç", id: "Marmer & kuningan", hi: "संगमरमर और पीतल", ar: "رخام ونحاس" },
@@ -810,11 +810,11 @@
       ryoko: { ja: '菱湖', en: 'Ryōko', zh: '菱湖', 'zh-TW': '菱湖', ko: '료코', es: 'Ryōko', fr: 'Ryōko', pt: 'Ryōko', de: 'Ryōko', ru: 'Рёко', tr: 'Ryōko', id: 'Ryōko', hi: 'र्योको', ar: 'ريوكو' },
       futofude: { ja: '浮木', en: 'Ukiki', zh: '浮木', 'zh-TW': '浮木', ko: '우키키', es: 'Ukiki', fr: 'Ukiki', pt: 'Ukiki', de: 'Ukiki', ru: 'Укики', tr: 'Ukiki', id: 'Ukiki', hi: 'उकिकी', ar: 'أوكيكي' } } };   // (futofude: the key; 浮木 = マンボウ in dialect, after sunfish-shogi)
   // peg solitaire (atlas/models/peg.js SETS, 2026-11-11): the 2D page's marble sets ('aicoding-peg' settings.pg — the same choice in 2D and 3D);
-  // the pictures are the 2D page's own marbles (peg/img/m-<set>-<k>.webp)
+  // the pictures are the 2D page's own marbles (puzzle/peg/img/m-<set>-<k>.webp)
   PIECES.peg = { list: ['glass', 'pearl', 'peg', 'mod', 'rainbow', 'pop'],
     get: () => { try { const v = (JSON.parse(ls.get('aicoding-peg') || '{}').settings || {}).pg; return PIECES.peg.list.includes(v) ? v : 'glass'; } catch (e) { return 'glass'; } },
     set: k => { try { const o = JSON.parse(ls.get('aicoding-peg') || '{}') || {}; o.settings = o.settings || {}; o.settings.pg = k; ls.set('aicoding-peg', JSON.stringify(o)); } catch (e) {} },
-    thumb: k => new URL('../peg/img/m-' + k + '-1.webp?v=6', ME).href,
+    thumb: k => new URL('../puzzle/peg/img/m-' + k + '-1.webp?v=6', ME).href,
     names: {
       glass: { ja: "アンティークのビー玉", en: "Antique marbles", zh: "古董弹珠", 'zh-TW': "古董彈珠", ko: "앤티크 구슬", es: "Canicas antiguas", fr: "Billes anciennes", pt: "Bolinhas antigas", de: "Antike Murmeln", ru: "Старинные шарики", tr: "Antika bilyeler", id: "Kelereng antik", hi: "पुराने कंचे", ar: "كرات زجاجية عتيقة" },
       pearl: { ja: "陶器の玉", en: "Ceramic balls", zh: "陶瓷珠", 'zh-TW': "陶瓷珠", ko: "도자기 구슬", es: "Bolas de cerámica", fr: "Billes en céramique", pt: "Bolinhas de cerâmica", de: "Keramikkugeln", ru: "Керамические шарики", tr: "Seramik toplar", id: "Bola keramik", hi: "चीनी मिट्टी की गोलियाँ", ar: "كرات خزفية" },

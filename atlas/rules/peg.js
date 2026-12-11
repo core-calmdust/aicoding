@@ -4,14 +4,14 @@
    atlas/avatars/boss/peg.js; Bille the marble until 2026-12-05).
    A short hands-on course: the full board, a jump that takes, no diagonals, jumps in a row, the last marble on ◎
    (the Latin cross), the triangle's slanted lines, and the classic problem. Every task is checked by the game's own rules
-   (../peg/engine.js, window.PegEngine).
+   (../puzzle/peg/engine.js, window.PegEngine).
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    Holes as [row, col] of the engine's boards (the English board: 7×7 with the corners cut off, the middle is [3,3]).
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/anapoko-1.webp', ENG = '../peg/engine.js?v=1';
+  const GUIDE = '../images/atlas/av/anapoko-1.webp', ENG = '../puzzle/peg/engine.js?v=1';
   const loadEngine = () => window.PegEngine ? Promise.resolve(window.PegEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.PegEngine ? res(window.PegEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   // b: the board; p: the marbles ('full' = every hole but the middle); act: what the task accepts; glow: soft gold holes; goal: the ◎ hole
   const STEPS = [

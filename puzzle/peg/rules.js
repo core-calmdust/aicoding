@@ -86,7 +86,7 @@ let TOUR = null;
 function tour() {
   if (TOUR) return TOUR;
   const pages = [
-    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../images/atlas/peg.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
+    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../../images/atlas/peg.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
     { id: 'jump', title: () => w('jt'), body: () => w('jb'), task: () => w('jk'), setup(api) { mini(api, EN, P(EN, [[3, 1], [3, 2], [2, 4], [4, 4]]), { glow: [[3, 3]], ok: w('jok'), ng: w('jk'), check: (j) => j[0] === EN.at['3,1'] ? 'ok' : 'ng' }); } },
     { id: 'diag', title: () => w('dt'), body: () => w('db'), task: () => w('dk'), setup(api) { mini(api, EN, P(EN, [[2, 2], [3, 3], [3, 4]]), { diag: w('dng'), ok: w('dok'), check: () => 'ok' }); } },
     { id: 'chain', title: () => w('ct'), body: () => w('cb'), task: () => w('ck'), setup(api) { mini(api, EN, P(EN, [[3, 0], [3, 1], [2, 2]]), { glow: [[3, 0]], ok: w('cok'), check: (j, a) => a.reduce((s, v) => s + v, 0) === 1 ? 'ok' : !E.moves(EN, a).length ? 'ng' : null, ng: w('gng') }); } },

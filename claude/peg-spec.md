@@ -1,6 +1,6 @@
-# ペグソリテール（peg/）仕様
+# ペグソリテール（puzzle/peg/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/peg/ ／ 2026-11-11 BETA公開（2D版）。大百科のカテゴリはパズル（cat: puzzle、定番タグ）。テーマ色 #7d5ba6（夜のすみれ色、アクセントは真鍮色 #f1c879）。名前は元のフランス語名に寄せて「ペグソリテール」（ユーザー決定）。
+URL: https://core-calmdust.github.io/aicoding/puzzle/peg/ ／ 2026-11-11 BETA公開（2D版）。大百科のカテゴリはパズル（cat: puzzle、定番タグ）。テーマ色 #7d5ba6（夜のすみれ色、アクセントは真鍮色 #f1c879）。名前は元のフランス語名に寄せて「ペグソリテール」（ユーザー決定）。
 
 ## ルール・盤（engine.js、DOMなし・Worker／node 共用）
 - 玉は縦か横（三角は斜めの2線も、6方向）の隣の玉を跳び越え、その先の空いた穴へ。跳び越えた玉を取る。跳べる玉がなくなったら終わり。1本残せば成功、◎の穴なら「完璧」。連続して跳ぶのは1回ずつ別の手（「最短18手」は続けて跳ぶのを1手と数えたときの数）。
@@ -28,7 +28,7 @@ URL: https://core-calmdust.github.io/aicoding/peg/ ／ 2026-11-11 BETA公開（2
 - ルール説明（`rules.js`、`shared/ruletour.js`）：紹介 → 跳び越えて取る → ななめは跳べない → 続けて跳ぶ → 最後の1本を◎へ（十字架の形）→ 三角の盤のななめ線。各ページの盤は実際に動かせる小さな盤で、判定は engine.js。
 
 ## 盤と玉のデザイン（2026-11-11 作り直し、ユーザー指示「実在感のある高級な盤と駒、テーマ性とディテール」）
-- 2Dの盤と玉は絵（`peg/img/bd-<look>-<盤>.webp`＝SVG の viewBox 全体、`m-<玉>-<k>.webp`）。`tools/render_boards.py`（numpy：高さマップ＋色・つや・金属のマップから陰影・映り込み・くぼみの陰・卓への影）。穴・溝・縁の位置は app.js の geo() と同じ（R＝穴の外 1.22、溝は縁から 0.48）なので、ライブの穴と絵の穴がぴったり重なる。geo.json は app.js と同じ計算で作る。
+- 2Dの盤と玉は絵（`puzzle/peg/img/bd-<look>-<盤>.webp`＝SVG の viewBox 全体、`m-<玉>-<k>.webp`）。`tools/render_boards.py`（numpy：高さマップ＋色・つや・金属のマップから陰影・映り込み・くぼみの陰・卓への影）。穴・溝・縁の位置は app.js の geo() と同じ（R＝穴の外 1.22、溝は縁から 0.48）なので、ライブの穴と絵の穴がぴったり重なる。geo.json は app.js と同じ計算で作る。
 - 盤（キーは設定の bd のまま、2026-11-11 ユーザーの見直し：四隅の飾りはなし＝気が散る、縁の黒い切れ目のような線もなし）：walnut＝ウォルナット（ほぼ直線の淡い木目・明るめ、柘植と黒檀の象嵌線、溝の外に真鍮の縁）、maple＝ヴェルサイユ（黒檀、溝まで続く金銅の縁、穴に金の縁、溝は赤いビロード）、stone＝大理石と真鍮（カッラーラ大理石、真鍮の線1本）、night＝アブストラクト（写実なし：藍の地に平らな色面の円・クリームの細い弧と線・クリームの溝・平らな穴、ユーザー指示「抽象的な表現」）。
 - 玉（どれも6色、穴ごとに (i×7+3) mod 6）：glass＝アンティークのビー玉（中に3枚の羽根）、pearl＝陶器の玉（青磁・藍・黄土・朱・白・墨の釉薬、真珠はやめた）、steel＝宝石（丸い磨いた宝石：ルビー・サファイア・エメラルド・アメジスト・トパーズ・アクアマリン、中のきらめき）、peg＝漆塗りの木のペグ（赤・青・緑・黄・紫・白、ろくろの溝に木地）。
 - 大百科の3D盤も同じ絵を盤面に貼る（atlas/models/peg.js：ろくろの胴の上に絵の板、盤の切り替えは setSet で材質をその場で入れ替え＝残っていた盤でも選んだデザインになる）。取った玉は盤面の溝の絵の上に置く。盤面の板は不透明＋alphaTest、胴の縁やビードは絵より下に収め（突き抜けるとチカチカする）、玉は平らな盤面に載る高さ（中心 R×0.97）、接地の影は盤面より上。3Dの玉の色も2Dの6色の組に合わせる。
@@ -49,9 +49,9 @@ URL: https://core-calmdust.github.io/aicoding/peg/ ／ 2026-11-11 BETA公開（2
 
 ## 大百科・トップページ
 - `shared/atlas.js` の GAMES（BETA、total pz 145、進み具合 peg()）と更新情報、`atlas/i18n.js` の about.peg／hist.peg、`atlas/gamelist-i18n.js`、一覧の絵 `atlas/shots/peg.webp`（tools/shots.js）、トップページ `index.html`（key pg、pg.title／pg.desc 14言語）、アイコン `images/icons/peg.svg`、`images/peg.webp`（盤だけ）。
-- 大百科の3D（2026-11-11）：`atlas/models/peg.js`（ろくろ挽きの丸い盤／三角の盤、盤4種＝2D版のデザイン設定 settings.bd と共通、玉4種＝settings.pg）。`Table3D.BOARDS.peg`、盤のサムネ `atlas/img/board-peg-<look>.webp`（tools/boards.html）。3Dアイコン `images/atlas/peg.webp`（icons3d.js の peg：ウォルナットの盤の角で青い玉が赤い玉を跳び越える）。フル機能の3Dスキンはまだ（ルールコースの「遊んでみる」は peg/ へ）。
+- 大百科の3D（2026-11-11）：`atlas/models/peg.js`（ろくろ挽きの丸い盤／三角の盤、盤4種＝2D版のデザイン設定 settings.bd と共通、玉4種＝settings.pg）。`Table3D.BOARDS.peg`、盤のサムネ `atlas/img/board-peg-<look>.webp`（tools/boards.html）。3Dアイコン `images/atlas/peg.webp`（icons3d.js の peg：ウォルナットの盤の角で青い玉が赤い玉を跳び越える）。フル機能の3Dスキンはまだ（ルールコースの「遊んでみる」は puzzle/peg/ へ）。
 - 大百科の盤・駒の選択（2026-11-11）：場所パネルの「盤」4種と「駒」5種（tables3d.js の BOARDS.peg / PIECES.peg）は2D版の設定 settings.bd / settings.pg と同じキーで、名前も2D版と同じ。駒のサムネは2D版の玉の絵（m-<set>-1.webp）。
-- 3D卓で遊ぶ（2026-11-11）：`atlas/games/peg.js`（lazy F.peg play:true、グループに ../peg/i18n.js も読み込んで2D版の文言 PEG_I18N を使う）。カードはAIの強さ・手番なしで「盤」の段（adapter.sizes 1〜5＝英国式・欧州式・三角・ダイヤ・ドイツ式）。各盤の定番の空き穴から始めて、◎（定番のゴール）に1本残せば完璧。玉をタップ→跳べる穴が光る→穴をタップ。取った玉は溝へ転がる。下のバーは待った（何手でも）とヒント（2D版と同じソルバーをワーカーで）、投了ボタンは出さない（adapter.noResign）。終わりのカードは2D版の評価（完璧！／1本残し！／あと一歩！…）と残り本数、Lv.なし（adapter.solo、app.js）。戦績は 2D版と同じく mode 'ai'・相手＝盤の名前・via '3d'。
+- 3D卓で遊ぶ（2026-11-11）：`atlas/games/peg.js`（lazy F.peg play:true、グループに ../puzzle/peg/i18n.js も読み込んで2D版の文言 PEG_I18N を使う）。カードはAIの強さ・手番なしで「盤」の段（adapter.sizes 1〜5＝英国式・欧州式・三角・ダイヤ・ドイツ式）。各盤の定番の空き穴から始めて、◎（定番のゴール）に1本残せば完璧。玉をタップ→跳べる穴が光る→穴をタップ。取った玉は溝へ転がる。下のバーは待った（何手でも）とヒント（2D版と同じソルバーをワーカーで）、投了ボタンは出さない（adapter.noResign）。終わりのカードは2D版の評価（完璧！／1本残し！／あと一歩！…）と残り本数、Lv.なし（adapter.solo、app.js）。戦績は 2D版と同じく mode 'ai'・相手＝盤の名前・via '3d'。
 - 3Dルールコース `atlas/rules/peg.js`：案内役は**アナポコ**（Holepop、av/anapoko-1：体そのものがゲームの始めにひとつだけ空いている真ん中の穴。`atlas/avatars/boss/peg.js` の `AtlasBoss3D.guide`。2026-12-05 にビーユから交代、ヒストリアも同じ）。全7ステップ：盤の紹介 → 跳び越えて取る → ななめは跳べない → 続けて跳ぶ → 十字架を◎へ（失敗したら言葉をかけてやり直し）→ 三角の盤（盤ごと入れ替え）→ 定番の問題と最短18手。取った玉は盤の縁の溝へ転がる。
 - ヒストリア：historia/s/peg.json ＋14言語、盤の図は新しい type 'peg'（historia.js の diag）。地図はヴェルサイユ・ベルリン・ロンドン・ケンブリッジ・テネシー（mapdata.js）。
 
