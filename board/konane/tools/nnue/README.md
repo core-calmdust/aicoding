@@ -1,7 +1,7 @@
 # コナネの学習した評価関数（NNUE）を Mac で作る
 
-コナネの AI（`konane/core.c`）に、盤の大きさごとの小さなネット（`net-s8.bin.gz`・`net-s10.bin.gz`・`net-s6.bin.gz`）を学習させる道具です。
-先生はこのエンジン自身（探索 v3・手作り評価）だけで、外部のエンジンや棋譜は使いません。仕組みと採用の基準は `konane/MODEL_CARD.md`、
+コナネの AI（`board/konane/core.c`）に、盤の大きさごとの小さなネット（`net-s8.bin.gz`・`net-s10.bin.gz`・`net-s6.bin.gz`）を学習させる道具です。
+先生はこのエンジン自身（探索 v3・手作り評価）だけで、外部のエンジンや棋譜は使いません。仕組みと採用の基準は `board/konane/MODEL_CARD.md`、
 仕様は `claude/konane-spec.md`「学習した評価」。
 
 ## 1. いちばん簡単な使い方
@@ -9,7 +9,7 @@
 ターミナルでリポジトリのフォルダに移って、1行だけ実行します（Xcode のコマンドラインツールの `cc` があれば動きます）。
 
 ```bash
-bash konane/tools/nnue/run.sh
+bash board/konane/tools/nnue/run.sh
 ```
 
 ビルド → 全コアで自己対局（既定 約2000万局面）→ 学習（3つの盤を同時に）→ 確認 → 採用ファイルの作成、まで自動で進みます。
@@ -18,7 +18,7 @@ bash konane/tools/nnue/run.sh
 ### データを外付けディスクに置く
 
 ```bash
-WORK="/Volumes/Orico A 8TB/konane-nnue" bash konane/tools/nnue/run.sh
+WORK="/Volumes/Orico A 8TB/konane-nnue" bash board/konane/tools/nnue/run.sh
 ```
 
 置き場所（`WORK`）の既定は `~/konane-nnue-work`。1局面 40バイトなので、2000万局面で約 0.8GB です。
@@ -26,7 +26,7 @@ WORK="/Volumes/Orico A 8TB/konane-nnue" bash konane/tools/nnue/run.sh
 ### 2周目（1周目のネットを先生にする）
 
 ```bash
-ROUNDS=2 bash konane/tools/nnue/run.sh
+ROUNDS=2 bash board/konane/tools/nnue/run.sh
 ```
 
 1周目が済んでいれば2周目だけ進みます。2周目の先生は1周目に採用されたネット、比べる相手も1周目のネットです（データは1周目の分も合わせて学習）。
@@ -67,7 +67,7 @@ done. The nets to adopt: …/r1/adopt/net-<rule>.bin.gz, the results: …/r1/ado
 `adopt` フォルダ（`net-*.bin.gz` と `RESULT.txt`）と、`r1/train-*.log` の最後の数行を Claude に渡してください。
 `RESULT.txt` の各行の末尾が `-> adopt` の盤だけが採用候補です（`-> not adopted` は今の評価に勝ち越せなかった盤）。
 
-サイトに入れるとき（Claude の作業）：`konane/net-<rule>.bin.gz` に置き、`konane/engine.js` の `NETV` にその盤の版を書く → WebAssembly（1スレッド・core_mt.wasm）で読み込みと対局を確認 →
+サイトに入れるとき（Claude の作業）：`konane/net-<rule>.bin.gz` に置き、`board/konane/engine.js` の `NETV` にその盤の版を書く → WebAssembly（1スレッド・core_mt.wasm）で読み込みと対局を確認 →
 Lv.21〜23 の基準値（app.js の `RT_LV`、大百科の RATING）を測り直す → トップページの紹介文に「NNUE搭載」と学習量（14言語）。
 
 ## 5. ファイル

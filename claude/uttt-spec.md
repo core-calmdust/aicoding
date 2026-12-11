@@ -25,7 +25,7 @@ URL: https://core-calmdust.github.io/aicoding/board/uttt/ ／ トップは「コ
 - tools/selftest.js：JS のルール（engine.js Pos）と C コアの合法手・勝敗を全ルール違いでランダム照合。
 - Worker の障害対策（2026-11-28）：「1局通すと5回に1回 engine.js でエラー」の調査で、読み込み中の Worker を terminate（検討・AIの中断はページが Worker を捨てて作り直す）すると importScripts(core-wasm.js) が NetworkError になり、旧版はそれを console.error していたことを確認（実害なし）。engine.js はコアの読み込み失敗をその場で出さず、次の依頼で読み直し、だめならその依頼に error を返す。wasm のトラップ（RuntimeError）の後はインスタンスを作り直す。Worker 内の未捕捉エラー・messageerror は詳細（メッセージ・ファイル・行）を werror でページへ送る。app.js は onerror / onmessageerror / werror / error 付きの結果を `[uttt engine]` の console.warn で記録し、その Worker を作り直して、AIの着手と振り返りの解析は新しい Worker で再試行する（AIが止まったままにならない）。
 
-## 画面（konane/ から派生）
+## 画面（board/konane/ から派生）
 - 既定のデザインは「学校の石板＋チョーク」（2026-11-28 ユーザー指示。保存済みの選択は変えない＝未設定の人だけ）。
 - 盤（tools/gen_art.py のレンダリング画像）6種：学校の石板（既定、チョーク）・くるみと真鍮（木目・真鍮の象嵌・彫った溝）・和紙と墨（毛筆の線）・古紙とインク・大理石と金（脈は場で生成・金の象嵌）・桜材と黒檀。
 - 印（×○）4種：チョーク（既定、×＝白 #f2f1ea・○＝淡いピンク #eea6b9。黒板で目に痛くない本物のチョークの淡色、粉のかすれ・筆圧のむらつき）・漆と象牙のトークン（厚みと影のある駒）・墨と朱の筆・ペンとインク。フォントの文字やフラットなベクター線は使わない（毛筆は bristle_mask の筆の毛、各6変種＋取った小盤の大きな印3変種）。
@@ -125,7 +125,7 @@ URL: https://core-calmdust.github.io/aicoding/board/uttt/ ／ トップは「コ
 
 ## オンライン（2026-12-09）
 - それまでの online.js / online-ui.js はコナネのファイルの複製で、動かない状態だった（firebase-config.js は null で「準備中」表示）。アマゾンズの online.js / online-ui.js をもとに作り直した。
-- Firebase：コナネのプロジェクト konane-multiplay の節 `board/uttt/`（FIREBASE_ROOT、ユーザー指定の Konane-Group）。ルールは konane/database.rules.json（secrules.py に uttt を追加。konane-multiplay は5本目のため `MAX_OF` で上限 5・サイズ 95% の例外、整形後 約242KB／詰めると約231KB）。ルールの公開まではページは「準備中」（amazons と同じ olNotReady）。
+- Firebase：コナネのプロジェクト konane-multiplay の節 `board/uttt/`（FIREBASE_ROOT、ユーザー指定の Konane-Group）。ルールは board/konane/database.rules.json（secrules.py に uttt を追加。konane-multiplay は5本目のため `MAX_OF` で上限 5・サイズ 95% の例外、整形後 約242KB／詰めると約231KB）。ルールの公開まではページは「準備中」（amazons と同じ olNotReady）。
 - 手：K64 2文字（マス 0〜80）。b＝×（先手）。持ち時間 5分＋1手3秒（v＝tc＝'std'）。盤上の引き分け（大盤が埋まり3つ並ばない）は 'over'・win 0（0.5＋0.5）。引き分けの申し出はなし。
 - レート戦は主流ルール固定。部屋で対戦は部屋を作る人がオフラインと同じ3つのルール（決着した小盤に送られたら・引き分けた小盤は・大盤に3つ並ばずに終わったら）を選べる（shared/olroom.js、localStorage uttt-room-opts）。部屋・ゲームに `o`＝"fc=0;tie=1;cnt=0"（online.js ruleOfO/ruleOfG → UtttEngine のルールキー）。ゲームの o は変更不可（secrules imm）。
 - 名前のキーは konane-online-name のまま（shared/atlas.js NAME_KEY_OF）。

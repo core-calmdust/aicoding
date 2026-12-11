@@ -1,5 +1,5 @@
 'use strict';
-// ルドゥス・ラトルンクロルムのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via konane/coach.js) — shown while the
+// ルドゥス・ラトルンクロルムのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via board/konane/coach.js) — shown while the
 // player is to move against the AI (and in two-player games on one device): the position at a glance (形勢・取った数・盤上の駒),
 // the recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan explained with what it
 // does on the board, moves shown on hover / tap with arrows), prioritized "how to think" tips read from the position

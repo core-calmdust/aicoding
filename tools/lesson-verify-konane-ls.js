@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// (2026-11-25 担当C) Kōnane lessons on the 3D table (atlas/ls-konane.js READY) and in the 2D (konane/app.js okAnswer), checked on the
+// (2026-11-25 担当C) Kōnane lessons on the 3D table (atlas/ls-konane.js READY) and in the 2D (board/konane/app.js okAnswer), checked on the
 // board with a jump generator of this file (its own, not the engine's) — every problem of every READY lesson, ①〜⑨ and 追1〜:
 //  ① ok = exactly the moves that reach the goal (b_double: take 2 or more in one move · b_win: the opponent has no jump after it);
 //    best ∈ ok; the engine's legal moves = this file's jumps (from, to, stones taken).
@@ -11,12 +11,12 @@
 //    symmetries of the square, the colours as they are or swapped.
 //  ⑥ easy → hard in each lesson: d = wrong moves + 2 × near misses (b_double: the stopped line · b_win: a move leaving one jump) never
 //    goes down.
-//  ⑦⑧ every wrong move: konane/ls-facts.js (what the 2D and the 3D say) = this file's count: b_double 'stop' (the answer's line cut
+//  ⑦⑧ every wrong move: board/konane/ls-facts.js (what the 2D and the 3D say) = this file's count: b_double 'stop' (the answer's line cut
 //    short) or 'other' with what follows the landing square (edge / mine / empty / block); b_win 'left' with the opponent's jumps j
 //    and the stones taken c, and the gold jump r is one of the opponent's jumps then, drawn on the problem's board (its stone there,
 //    its landing square empty). The ja words (チェッカニ) are taken from the list of that fact and carry its numbers; no 「おしい」 on a
 //    0-point move (追66・追68); no evaluation words (追16).
-//  ⑨ the 2D: konane/app.js reads the same facts (KonaneLsFacts) for the words and the hint; konane/index.html loads ls-facts.js; every
+//  ⑨ the 2D: board/konane/app.js reads the same facts (KonaneLsFacts) for the words and the hint; board/konane/index.html loads ls-facts.js; every
 //    language has the keys (ls.b_double.why / ng.stop / ng.other / hint, ls.b_win.why / ng / ng1 / hint) with {m} and {x}; ng1 names
 //    one jump (no {j}: 追58); the warm-up's right move is a legal move of its board and its marks are squares of it (追75).
 //  s_count / s_stop (2026-11-25 05:33 担当C, strat()): this file's own exact solve (winsB on the board string) — ① ok = the winning
@@ -50,7 +50,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'konane/engine.js')), FACTS = require(path.join(ROOT, 'konane/ls-facts.js'));
+const E = require(path.join(ROOT, 'board/konane/engine.js')), FACTS = require(path.join(ROOT, 'board/konane/ls-facts.js'));
 const LSK = require(path.join(ROOT, 'atlas/ls-konane.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const D4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -249,8 +249,8 @@ function open1(id, P, q, add, fact, hintF, JA) {
 }
 function verify(opt) {
   opt = opt || {};
-  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
   const fact = opt.fact || FACTS.fact, hintF = opt.hint || FACTS.hint, JA = opt.ja || LSK.JA, READY = opt.ready || LSK.READY;
   const out = [], add = (id, q, msg) => out.push({ theme: 'lesson ' + id, q, msg });
   E.setRule('s8'); const N = 8, S = SYM(N);
@@ -343,15 +343,15 @@ function verify(opt) {
   }
   // ⑨ the 2D
   if (!opt.no2d) {
-    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'konane/app.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'konane/index.html'), 'utf8');
-    if (!/KonaneLsFacts\.fact\(E, s\.id, P\.s, m\)/.test(app)) add('2D', 0, '⑨ konane/app.js does not read the facts for the words (okAnswer)');
-    if (!/KonaneLsFacts\.hint\(E, s\.id, P\.s\)/.test(app)) add('2D', 0, '⑨ konane/app.js does not light the hint\'s stones (KonaneLsFacts.hint)');
-    if (!/<script src="ls-facts\.js/.test(html)) add('2D', 0, '⑨ konane/index.html does not load ls-facts.js');
+    const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/konane/app.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'board/konane/index.html'), 'utf8');
+    if (!/KonaneLsFacts\.fact\(E, s\.id, P\.s, m\)/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for the words (okAnswer)');
+    if (!/KonaneLsFacts\.hint\(E, s\.id, P\.s\)/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not light the hint\'s stones (KonaneLsFacts.hint)');
+    if (!/<script src="ls-facts\.js/.test(html)) add('2D', 0, '⑨ board/konane/index.html does not load ls-facts.js');
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
     for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) { try { new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); } catch (e) { add('2D', 0, '⑨ i18n: ' + e.message); } }
-    if (!/s_count\|s_stop|s_\(count\|stop[|)]/.test(app)) add('2D', 0, '⑨ konane/app.js does not read the facts for s_count / s_stop');
-    if (!/s_\(count\|stop\|go\|keep\|read\)/.test(app) || !/ls\.st\.tailN/.test(app)) add('2D', 0, '⑨ konane/app.js does not read the facts for s_go / s_keep / s_read');
-    if (!/b_\(open\|double\|win\|jump\)/.test(app) || !/'missT'/.test(app)) add('2D', 0, '⑨ konane/app.js does not read the facts for b_jump');
+    if (!/s_count\|s_stop|s_\(count\|stop[|)]/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for s_count / s_stop');
+    if (!/s_\(count\|stop\|go\|keep\|read\)/.test(app) || !/ls\.st\.tailN/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for s_go / s_keep / s_read');
+    if (!/b_\(open\|double\|win\|jump\)/.test(app) || !/'missT'/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for b_jump');
     const need = { 'ls.s_count.why': ['{m}', '{j}'], 'ls.s_count.ng.more0': ['{m}', '{x}', '{j}', '{j0}', '{r}'], 'ls.s_count.ng.moreN': ['{m}', '{x}', '{j}', '{j0}', '{r}', '{e}'], 'ls.s_count.hint': [],
       'ls.s_stop.why': ['{m}'], 'ls.s_stop.hint': [], ...Object.fromEntries(['goS', 'go', 'lose'].flatMap(h => [['ls.s_stop.ng.' + h + '0', ['{m}', '{x}', '{r}']], ['ls.s_stop.ng.' + h + 'N', ['{m}', '{x}', '{r}', '{e}']]])),
       'ls.s_go.why': ['{m}'], 'ls.s_go.hint': [], 'ls.s_go.ng.short': ['{x}', '{c}', '{n}', '{m}', '{r}'], 'ls.s_go.ng.shortS': ['{x}', '{r}'],
@@ -365,7 +365,7 @@ function verify(opt) {
   return { out, total: READY.reduce((a, id) => a + ((LS.steps.find(s => s.id === id) || {}).problems || []).length, 0) };
 }
 function selftest() {
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8')), clone = () => JSON.parse(JSON.stringify(base));
+  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8')), clone = () => JSON.parse(JSON.stringify(base));
   const st = (d, id) => d.steps.find(s => s.id === id);
   const cases = [
     ['the answer changed (①)', d => { const P = st(d, 'b_win').problems[1]; const p = E.Pos.from(P.s); const w = p.moves().find(m => m !== P.best); P.best = w; P.ok = [w]; }, /^①/],
@@ -403,7 +403,7 @@ function selftest() {
     ['b_jump: a problem where two enemy stones can jump (④)', d => { st(d, 'b_jump').problems[1] = JSON.parse(JSON.stringify(st(base, 'b_win').problems[0])); }, /^④/],
     ['b_jump: the target\'s own reply told as another (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return id === 'b_jump' && f.k === 'miss' ? Object.assign({}, f, { tgt: !f.tgt }) : f; } }],
     ['b_jump: the jumps left after the answer counted wrong (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return id === 'b_jump' && f.k === 'take' ? Object.assign({}, f, { j: f.j + 1 }) : f; } }],
-    ['b_jump: the 2D without missT (⑨)', null, /^⑨/, { app: fs.readFileSync(path.join(ROOT, 'konane/app.js'), 'utf8').replace(/'missT'/g, "'miss'") }],
+    ['b_jump: the 2D without missT (⑨)', null, /^⑨/, { app: fs.readFileSync(path.join(ROOT, 'board/konane/app.js'), 'utf8').replace(/'missT'/g, "'miss'") }],
     ['b_jump: a language without ng.missT (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.tr['ls.b_jump.ng.missT']; return I; })() }],
     // (2026-11-27 担当C) b_open
     ['b_open: the answer changed (①)', d => { const P = st(d, 'b_open').problems[3]; const p = E.Pos.from(P.s); const w = p.moves().find(m => m !== P.best); P.best = w; P.ok = [w]; }, /^①/],

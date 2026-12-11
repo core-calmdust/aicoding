@@ -1,5 +1,5 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Amazons (adapted from konane/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
+// Online play for Amazons (adapted from board/konane/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
 // rooms with codes, spectating, rematch, resign / timeout / abandon, presence — plus Google sign-in and cloud sync of
 // local progress (sync/<uid>). The game shares the Kōnane project (konane-multiplay) under its own node amazons/ (firebase-config.js).
 // Moves: six K64 characters per move — from, to, arrow, each square 0–99 as two characters (K64[sq >> 6] + K64[sq & 63]) —

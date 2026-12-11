@@ -16,7 +16,7 @@
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |
 | `backgammon-multi` | バックギャモン | ウル `board/ur/`・セネト `board/senet/`・カーリングリバーシ `icereversi/`（2026-12-09、パトリの枠を使用） | `board/backgammon/database.rules.json` |
 | `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `board/connect4/`・ドット＆ボックス `board/dots/` | `board/morris/database.rules.json` |
-| `konane-multiplay` | コナネ | アマゾンズ `board/amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `board/ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `board/uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `konane/database.rules.json` |
+| `konane-multiplay` | コナネ | アマゾンズ `board/amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `board/ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `board/uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `board/konane/database.rules.json` |
 | `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `board/carrom/`・クロキノール `board/crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
 
 **手順**
@@ -46,7 +46,7 @@
 
 ## 0.0.3 フリックリンクス（golf）のオンライン（2026-12-04）：konane-multiplay のルールの貼り替え
 - おはじき系DB（connect4-multiplay）はルールの大きさが上限に近いため、golf は `konane-multiplay` の `golf/` に置く（`golf/firebase-config.js`）。
-- `konane-multiplay` の「Realtime Database → ルール」に `konane/database.rules.json` の中身を全部貼って公開する
+- `konane-multiplay` の「Realtime Database → ルール」に `board/konane/database.rules.json` の中身を全部貼って公開する
   （`https://raw.githubusercontent.com/core-calmdust/aicoding/main/konane/database.rules.json`）。
   既存のゲームの部分は今までと同じで、`golf` の節が増えただけ。公開するまでフリックリンクスのオンラインは「準備中」（ほかは何も変わらない）。
 - 追加の設定（Authentication・承認済みドメイン・App Check）は不要（同じプロジェクト）。
@@ -102,7 +102,7 @@
 | ウゴルキ（2026-11-04 追加） | `ugolki-multiplay` | `ugolki/database.rules.json` | 登録する（サイトキー設定済み） |
 | アゴン（2026-11-05 追加） | `agon-multiplay` | `agon/database.rules.json` | 登録する（サイトキー設定済み） |
 | ウル王朝のゲーム（2026-11-05 追加） | `ur-multiplay` | `ur/database.rules.json` | 登録する（サイトキー設定済み） |
-| コナネ（2026-11-06 追加） | `konane-multiplay` | `konane/database.rules.json` | 登録する（サイトキー設定済み） |
+| コナネ（2026-11-06 追加） | `konane-multiplay` | `board/konane/database.rules.json` | 登録する（サイトキー設定済み） |
 | セネト（2026-11-07 追加） | `senet-multiplay` | `senet/database.rules.json` | 登録する（サイトキー設定済み） |
 | まいにち数独・すぴーど数独・さめが〜め・さんすうクロス（共用） | `everyday-sudoku-58be0` | `sudoku/database.rules.json`（2026-12-01 さんすうクロスの `mx` 節を追加、同日 `mx/m`（月間スコア）を追加。全体を貼り替えて公開。既存の節は変更なし） | 登録する |
 | 共通アカウント（ポータル・各ゲームの同期） | `board-game-atlas-a7055` | 変更なし（`shared/atlas-database.rules.json`） | 登録する |

@@ -288,7 +288,7 @@
     return o + '</svg>';
   };
   // fox and geese (2026-11-24): a board/foxgeese/puzzles.json spec { b: 49 chars '.fg' on the 7×7 grid of the cross } (the lines, the fox, the geese)
-  // kōnane (2026-11-24): a konane/puzzles.json spec { b: N×N chars '.bw', side } — the board turned for White to move (as the 2D)
+  // kōnane (2026-11-24): a board/konane/puzzles.json spec { b: N×N chars '.bw', side } — the board turned for White to move (as the 2D)
   window.AtlasMini.konane = spec => {
     const b = String(spec && spec.b || ''), N = Math.round(Math.sqrt(b.length)) || 8, fl = spec && spec.side === 2, c = 80 / N;
     let o = `<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="6" fill="#b98b55"/>`;
@@ -803,16 +803,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'fg:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/duck-0.webp',
   };
-  /* ---------- kōnane (2026-11-24 担当C): konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
-     and chain; konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
-     konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
+  /* ---------- kōnane (2026-11-24 担当C): board/konane/puzzles.json ("win in N": leave the opponent without a jump — w1…w5, the themes stop
+     and chain; board/konane/app.js puzzleMove), the full game's records 'aicoding-konane-puzzles' { '<theme>-<j>': stars }. Texts:
+     board/konane/i18n-kn.js + i18n-kn-more.js (a sandbox, over the I18N the page builds from checkers/i18n.js); on the 3D table
      パパモー's words (atlas/games/konane-pz.js AtlasKonanePz). Checked by tools/lesson-verify-konane.js. ---------- */
   BOOK.konane = {
-    url: '../konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
+    url: '../board/konane/puzzles.json?v=6', KEY: 'aicoding-konane-puzzles', LAST: 'aicoding-konane-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../konane/i18n-kn.js?v=3'), ld('../konane/i18n-kn-more.js?v=3-l14n')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/konane/i18n-kn.js?v=3'), ld('../board/konane/i18n-kn-more.js?v=3-l14n')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -1357,7 +1357,7 @@
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
     if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
-    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · board/foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
+    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · board/foxgeese/app.js · board/konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -2394,7 +2394,7 @@
       }
       return best;
     }
-    /* コナネのパズル (2026-11-24 担当C; = konane/app.js puzzleMove): "win in N" — after one of your moves the opponent has no jump. The
+    /* コナネのパズル (2026-11-24 担当C; = board/konane/app.js puzzleMove): "win in N" — after one of your moves the opponent has no jump. The
        winning moves are the engine's duelGood (the 2D asks the same). The common rule of every 詰め problem: nothing is judged on the
        way — after a winning move the defender answers with its most stubborn reply (duelReply, as the 2D) and the player goes on; the
        result shows when the opponent is left without a jump, or once the win can no longer be reached: after a move off the solution
@@ -2807,7 +2807,7 @@
       }
       p.state = 'answer'; say(faT(p, 'pz.answerDone')); buttons();
     }
-    async function knAuto(p) {   // 答え: the solver's line for both sides (konane/app.js pzAnswer)
+    async function knAuto(p) {   // 答え: the solver's line for both sides (board/konane/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(knT(p, 'pz.showing'));
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3288,7 +3288,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(ugT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'kn') {   // 1) the idea (konane/app.js pzHint) · 2) the stones that start a solution (gold rings) · 3) the move
+      if (p.kind === 'kn') {   // 1) the idea (board/konane/app.js pzHint) · 2) the stones that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(knT(p, 'pz.hint1', { n: left })); return; }

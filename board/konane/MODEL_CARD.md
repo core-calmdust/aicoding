@@ -4,7 +4,7 @@
 形勢の評価を組み合わせています。天上と分析は**学習した評価関数（盤の大きさごとの小さなネット、2026-11-22 採用）**、
 人が遊ぶレベルは**手作りの評価**（双方の跳べる手の数・跳べる石の数の差＋手番）です。
 
-- **ゲーム**: https://core-calmdust.github.io/aicoding/konane/
+- **ゲーム**: https://core-calmdust.github.io/aicoding/board/konane/
 - **バージョン**: 探索 v3（2026-11-20）。学習した評価：1周目のネット（3つの盤とも `NETV` = '1'、`net-<盤>.bin.gz`、2026-11-22）
 - 仕様の詳細：`claude/konane-spec.md`「探索 v3・学習した評価の仕組み」
 
@@ -86,11 +86,11 @@ Müller の decomposition search（囲碁の終盤）と同じく、盤が互い
 - **速さ**（wasm SIMD、`E.probe` 20万局面を旧・新交互に同じプロセスで、CPU 時間）：ネットあり **約 790k → 1,040k 局面/秒（+30%）**、ネットなしの約 0.55 倍 → 0.72 倍。SIMD なし・ネットなしは変わらず。
 - **時間固定の対局**（wasm、`tools/duel.js t 50`、1手50ミリ秒、v3＋仮ネット対 v3 手作り評価、s8、80局、仮ネット＝自己対局 約3.2万局面・先生3千局面）：旧 36.2%（−98 Elo）→ 新 47.5%（−17 Elo）。仮ネットは小さく弱いので目安。
 
-## Mac での学習（`konane/tools/nnue/`）
+## Mac での学習（`board/konane/tools/nnue/`）
 ```bash
-bash konane/tools/nnue/run.sh                                     # 既定：約2000万局面（8×8 50%・10×10 30%・6×6 20%）
-WORK="/Volumes/Orico A 8TB/konane-nnue" bash konane/tools/nnue/run.sh   # データを外付けに
-ROUNDS=2 bash konane/tools/nnue/run.sh                            # 2周目（1周目のネットを先生に）
+bash board/konane/tools/nnue/run.sh                                     # 既定：約2000万局面（8×8 50%・10×10 30%・6×6 20%）
+WORK="/Volumes/Orico A 8TB/konane-nnue" bash board/konane/tools/nnue/run.sh   # データを外付けに
+ROUNDS=2 bash board/konane/tools/nnue/run.sh                            # 2周目（1周目のネットを先生に）
 ```
 ビルド → 全コアで自己対局 → 学習（3つの盤を同時に）→ 確認（差分更新と学習器の値の検査、手作り評価との対局）→ 採用ファイル（`$WORK/r1/adopt/`）。
 途中で止めても続きから。時間の目安（M4 Pro 14コア）：自己対局 約2〜4時間、学習 約30〜60分、確認 約15〜25分。手順の詳細は `tools/nnue/README.md`。
@@ -98,7 +98,7 @@ ROUNDS=2 bash konane/tools/nnue/run.sh                            # 2周目（1�
 ## 採用の基準
 1. 差分更新の検査と学習器の値の検査で不一致 0。
 2. 同じ持ち時間（1手 0.1秒、探索 v3 どうし）で今の評価（1周目は手作り、2周目以降は前のネット）に 200局で勝ち越し、勝率の片側95%の下限が 50% を超える（`run.sh` が `-> adopt` と書いた盤だけ）。
-3. サイトに入れる前に `node konane/tools/check_nn.js <kn> <adopt フォルダ>`（SIMD・`KN_NOSIMD=1`・`KN_MT1=1`）で WebAssembly の一致を確かめ、ブラウザで天上の手・分析を確かめ、
+3. サイトに入れる前に `node board/konane/tools/check_nn.js <kn> <adopt フォルダ>`（SIMD・`KN_NOSIMD=1`・`KN_MT1=1`）で WebAssembly の一致を確かめ、ブラウザで天上の手・分析を確かめ、
    天上の基準値（`app.js` の `RT_LV` の 24〜26、大百科の RATING）を測り直す。トップページの紹介文に「NNUE搭載」と学習量を書く（共通ルール）。
 
 ## 上位レベルの隣どうしの対局（2026-11-20）

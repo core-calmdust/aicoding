@@ -1,11 +1,11 @@
 /* =====================================================================
    Kōnane (8×8) on the portal.
    · The board card (levels, sides, modes): Lv.1 … Lv.20 with the game's descriptions
-     (konane/i18n-kn*.js), ratings = the game's RT_LV (konane/app.js).
+     (konane/i18n-kn*.js), ratings = the game's RT_LV (board/konane/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full game's
-     rules and AI — ../konane/engine.js on the page (the two opening removals, orthogonal jumps,
+     rules and AI — ../board/konane/engine.js on the page (the two opening removals, orthogonal jumps,
      multiple jumps in one direction that may stop anywhere, the player who cannot jump loses)
-     and the same file as a Worker (levels 1..20), asked as konane/app.js asks it.
+     and the same file as a Worker (levels 1..20), asked as board/konane/app.js asks it.
      Input as on the page: in the opening tap the stone to lift off; then tap a stone and the
      square it lands on (any stop of its jump line).
      ctx.mode 'pvp': two players take turns on one device (Black first, at the bottom).
@@ -14,7 +14,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../konane/', VER = '?v=10-v3nn';   // same file / version as konane/index.html → shared cache
+  const BASE = '../board/konane/', VER = '?v=10-v3nn';   // same file / version as board/konane/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.KonaneEngine) return Promise.resolve(window.KonaneEngine);
@@ -263,9 +263,9 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
-    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当C): a position from konane/puzzles.json, no AI; atlas/puzzles.js judges each move
+    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当C): a position from board/konane/puzzles.json, no AI; atlas/puzzles.js judges each move
        (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's own (engine duelGood / duelReply, what
-       konane/app.js asks its worker), run here on the page: the puzzles are small (tools/lesson-verify-konane.js reads all 226 in a
+       board/konane/app.js asks its worker), run here on the page: the puzzles are small (tools/lesson-verify-konane.js reads all 226 in a
        few seconds). Marks: points [square, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring on its first square, dots along
        its path, a disc where it lands). ---------- */
     let pzOn = false;
@@ -305,7 +305,7 @@
       mark: pzMark,
       pos: () => pos ? pos.clone() : null,
       engine: () => E,
-      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what konane/app.js accepts)
+      // the first moves that win within `left` own moves whatever the reply (engine duelGood: what board/konane/app.js accepts)
       good: (left, mvs) => Promise.resolve(E ? E.duelGood(START, mvs || moves, left, (START && START.rule) || rule) || [] : []),
       // the defender's most stubborn reply (engine duelReply: the 2D's), `left` = the attacker's moves left after it
       reply: left => Promise.resolve(E ? E.duelReply(START, moves, left, (START && START.rule) || rule).move : null),

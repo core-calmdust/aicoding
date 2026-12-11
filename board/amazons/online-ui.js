@@ -1,5 +1,5 @@
 /* Amazons — online play UI (lobby dialog, PC dock / phone tab, online games, result & rematch, spectating),
-   first-visit profile dialog, Google link and cloud sync of local progress. The same as Kōnane (konane/online-ui.js).
+   first-visit profile dialog, Google link and cloud sync of local progress. The same as Kōnane (board/konane/online-ui.js).
    Loaded after the main script; uses its globals (settings, moves, cur, gv, playMove, update, renderInfo, toast, t, …). Backend: online.js (CheckersOnline).
    The game shares the Kōnane project under its own node (firebase-config.js): until those rules are published, ON.init() fails
    with 'not-configured' and the page shows 準備中 (olNC below; remembered in localStorage so the next visit starts that way). */

@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path');
 const E = require('../engine.js');
 const { RAMPS, UI } = require('./lesson_ramps.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const G = +(process.argv[2] || 160);
 let seed = 4242;
 const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };

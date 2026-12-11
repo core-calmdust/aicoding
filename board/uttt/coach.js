@@ -1,6 +1,6 @@
 
 'use strict';
-// アルティメット三目並べのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via konane/coach.js) — shown while the player
+// アルティメット三目並べのコーチ (common spec: shared/COACH.md, model: shogi/coach.js via board/konane/coach.js) — shown while the player
 // is to move against the AI (and in two-player games on one device): the position at a glance (形勢・取った小盤・送り先・局面),
 // the recommended plan with its reason, the candidate directions (分かれ道: each candidate's plan with the board facts after
 // it — the small board it wins or blocks, where it sends the opponent and what the opponent can do there), prioritized

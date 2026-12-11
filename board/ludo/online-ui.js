@@ -21,7 +21,7 @@ const OLX = {
 };
 const olx = k => { const L = typeof LANG === 'string' ? LANG : (document.documentElement.lang || 'en'); return (OLX[k] && (OLX[k][L] || OLX[k].en)) || k; };
 // online play set up here: a Firebase config (or the mock), and the shared project's rules know this game's node. Until the user
-// publishes konane/database.rules.json with the ludo/ node, OnlineSec.rehome() reports 'not-configured': the dock shows 準備中.
+// publishes board/konane/database.rules.json with the ludo/ node, OnlineSec.rehome() reports 'not-configured': the dock shows 準備中.
 // A device that has never connected starts in that state (no full bar that turns into 準備中 a moment later); the connection is
 // tried on every visit (dockStart) and the full dock comes as soon as it works (remembered: OK_KEY). NOCFG_KEY: the last verdict.
 const NOCFG_KEY = 'ludo-online-nocfg', OK_KEY = 'ludo-online-ok';

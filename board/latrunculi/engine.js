@@ -842,7 +842,7 @@ function cands(start, moves, ms, k, plies, onProgress, rule) {
 }
 
 // ---------------------------------------------------------------- several threads (shared/mtsplit.js, 2026-11-19; the same protocol as
-// konane/engine.js): mtPlan = what a 'think' / 'analyze' / 'cands' job searches on the threads (or its answer at once); mtV = the node
+// board/konane/engine.js): mtPlan = what a 'think' / 'analyze' / 'cands' job searches on the threads (or its answer at once); mtV = the node
 // after the root and m.line searched to depth m.d in the window (m.wa, m.wb); mtKids = that node's moves in this engine's order;
 // mtFin = the job's reply from the threads' raw result (the same shape as the one-thread worker's)
 let mtRule = null;

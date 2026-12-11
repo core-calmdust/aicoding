@@ -179,7 +179,7 @@ function fgPuzzleTexts() {
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the engine's duelReply, the
 //  fact why() names; a win in 1: the last-move words) — scored as a lesson; whose move from the puzzle (side 1 / 2)
 function knPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/konane-pz.js')), E = require(path.join(ROOT, 'konane/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/konane-pz.js')), E = require(path.join(ROOT, 'board/konane/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
   E.setRule(PZ.rule);
   const name = c => c === 2 ? '白' : '黒';
   return PZ.themes.map((T, ti) => {

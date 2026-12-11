@@ -1,5 +1,5 @@
 'use strict';
-// アマゾンズのコーチ (common spec: shared/COACH.md, model: konane/coach.js) — shown while the player is to move against the AI
+// アマゾンズのコーチ (common spec: shared/COACH.md, model: board/konane/coach.js) — shown while the player is to move against the AI
 // (and in two-player games on one device): the position at a glance (形勢・陣地・動けるマス・局面), the recommended plan with its
 // reason, the candidate directions (分かれ道: each candidate's plan with the territory it leaves, shown on hover / tap on the
 // board), prioritized "how to think" tips read from the position (閉じ込めのチャンス・囲まれそうなアマゾン・部屋の分かれ方…),
