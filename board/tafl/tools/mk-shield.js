@@ -2,7 +2,7 @@
 // (2026-11-25 第2期 担当A) the maker of t_shield problems: a shield wall on an edge (the taken count, the other end a corner / a piece, the
 // way in along / across the edge, the king in the wall or not) and random pieces around, kept when tools/lesson-verify-tfshield.js finds no
 // fault and d (the wrong moves that take one) is as asked.   node tafl/tools/mk-shield.js <taken> <corner|piece> <along|across> <king|-> <d> [seed]
-const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { shieldFacts } = require(path.join(__dirname, '../../tools/lesson-verify-tfshield.js'));
+const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { shieldFacts } = require(path.join(__dirname, '../../../tools/lesson-verify-tfshield.js'));
 const [K, END, DIR, KING, DW, SEED] = process.argv.slice(2), n = 11, want = +K, dW = +DW;
 let s = +(SEED || 1); const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, ri = k => Math.floor(rnd() * k);
 const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];

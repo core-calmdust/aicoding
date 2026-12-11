@@ -1,12 +1,12 @@
 'use strict';
-// (2026-11-27 第2期 担当A) tafl s_breakout「王の道を開く」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-27 第2期 担当A) tafl s_breakout「王の道を開く」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The defenders to move, the king on an edge with no open line yet: an own man stands between him and a corner. The answer moves that man
 // out of the way (off the line) so that the king's line to the corner opens and no attacker can get onto it in one move: whatever the
 // attackers play, the king runs into the corner next. breakFacts(E, P) → { all, C (per move: king = a king move, lines = the king's open
 // lines after it, forced = every attacker reply leaves the king a corner at once, oppWin, why = what follows a wrong move: 'shut' no line
 // opens / 'block' a line opens but an attacker reply shuts it), goal (the forced moves), wrong, ring (the moves of the answers' man), d (the
 // wrong moves that open a line: the near-misses) } and the faults (①②③④⑦ of the board).
-// Used by tools/lesson-verify.js tafl and by the maker (tafl/tools/mk-break.js).
+// Used by tools/lesson-verify.js tafl and by the maker (board/tafl/tools/mk-break.js).
 const n = 11;
 function breakFacts(E, P) {
   const p = E.Pos.from(P.s), me = p.turn, F = p.G.F, all = p.moves(), bad = [], CORNER = i => !!(F[i] & 2), EDGE = i => !!(F[i] & 1);

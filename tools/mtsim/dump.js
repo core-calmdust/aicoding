@@ -37,7 +37,7 @@ if (G === 'xiangqi' || G === 'janggi') {
   fs.writeFileSync('net_shogi.bin', gunzip(W + '/shogi/nnue.bin.gz'));
   if (E.defaultWeights) fs.writeFileSync('w_shogi.bin', Buffer.from(Int16Array.from(E.defaultWeights()).buffer));
 }
-if (G === 'tafl') {   // (2026-11-11) Copenhagen: tafl/bench.html's positions, IO = [variant, side, cells, nmoves, moves]
+if (G === 'tafl') {   // (2026-11-11) Copenhagen: board/tafl/bench.html's positions, IO = [variant, side, cells, nmoves, moves]
   const V = 'copenhagen';
   while (out.length < NPOS) {
     const pos = E.Pos.from(null, V), moves = [], len = 10 + rnd(30); let ok = true;
@@ -47,7 +47,7 @@ if (G === 'tafl') {   // (2026-11-11) Copenhagen: tafl/bench.html's positions, I
     a.push(moves.length); for (const m of moves) a.push(E.mFrom(m) | (E.mTo(m) << 8));
     out.push('P ' + a.join(' '));
   }
-  fs.writeFileSync('net_tafl.bin', gunzip(W + '/tafl/nnue-copenhagen.bin.gz'));
+  fs.writeFileSync('net_tafl.bin', gunzip(W + '/board/tafl/nnue-copenhagen.bin.gz'));
 }
 if (G === 'reversi') {   // (2026-11-13) bench.html's MID (36 empties) + self-play from seeded 8-ply openings to 36 empties;
   // pos_reversi_end.txt: bench.html's END (24 empties) and self-play, NEND (12) positions at END_E (20) empties. 64 cells + side.

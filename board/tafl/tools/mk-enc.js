@@ -4,7 +4,7 @@
 // piece slid out along a line from its square (the gap), random attackers around, the attackers to move; kept when
 // tools/lesson-verify-tfenc.js finds no fault. Prints one JSON per line.
 //   node tafl/tools/mk-enc.js <count> [seed] [room size] [defenders] [min d]
-const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { encFacts, encSig } = require(path.join(__dirname, '../../tools/lesson-verify-tfenc.js'));
+const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { encFacts, encSig } = require(path.join(__dirname, '../../../tools/lesson-verify-tfenc.js'));
 const [CNT, SEED, RS, ND, MIND] = process.argv.slice(2), n = 11, rsz = +(RS || 5), ndef = +(ND || 3), minD = +(MIND || 2);
 let s = (+(SEED || 1) * 2654435761) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ri = q => Math.floor(rnd() * q);
 const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];

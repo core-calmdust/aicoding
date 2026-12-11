@@ -2414,7 +2414,7 @@
       lv: [0, 100, 200, 305, 405, 510, 610, 715, 815, 915, 1020, 1120, 1225, 1325, 1430, 1530, 1685, 1885, 2090, 2295, 2500] },
     hex: { key: 'aicoding-hex-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, tc: { id: 'rt', main: 300, inc: 3 },   // (board/hex/app.js RT_STORE / RT_LV / rtClock: 11×11 with the swap rule, 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 270, 440, 695, 950, 1205, 1510, 1705, 1805, 1950, 2015, 2075, 2130, 2160, 2190, 2220, 2285, 2345, 2405, 2500] },
-    tafl: { key: 'aicoding-tafl-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, randSide: true, tc: { id: 'rt', main: 420, inc: 4 },   // (tafl/app.js RT_STORE / RT_LV / RT_CLOCK: Copenhagen, sides at random, 7 min + 4 s, 2026-11-15)
+    tafl: { key: 'aicoding-tafl-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 11, randSide: true, tc: { id: 'rt', main: 420, inc: 4 },   // (board/tafl/app.js RT_STORE / RT_LV / RT_CLOCK: Copenhagen, sides at random, 7 min + 4 s, 2026-11-15)
       lv: [0, 100, 230, 340, 470, 560, 655, 735, 810, 920, 1050, 1135, 1255, 1330, 1400, 1505, 1620, 1735, 1850, 1965, 2035, 2105, 2240, 2320, 2400, 2500, 2700, 2800, 2900, 3000, 3100],
       adj: (lv, side) => { const A = [0, 30, 30, 30, 30, 70, 70, 70, 70, 70, 200, 350]; const a = A[Math.max(1, Math.min(11, lv || 1))]; return side === 2 ? a : -a; } },   // (RT_SIDE: the defenders are expected to score more)
     morris: { key: 'aicoding-morris-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (board/morris/index.html RT_STORE / RT_LV / RT_CLOCK: Nine Men's Morris, 5 min + 3 s, 2026-11-16)

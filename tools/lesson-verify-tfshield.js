@@ -1,9 +1,9 @@
 'use strict';
-// (2026-11-25 第2期 担当A) tafl t_shield「シールドウォール」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-25 第2期 担当A) tafl t_shield「シールドウォール」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // shieldFacts(E, P) → { all, caps(m), goal, best caps, the wall (the taken men on one edge line, the lid, the other end: a corner / a
 // piece of yours, every front square a piece of yours), the way in (along the edge / across it), the king in the wall, d (the wrong moves
 // that take one: the near-misses) } and the faults (①②③④ and what the words lean on). Used by tools/lesson-verify.js tafl and by the maker
-// (tafl/tools/mk-shield.js).
+// (board/tafl/tools/mk-shield.js).
 const n = 11;
 function shieldFacts(E, P) {
   const p = E.Pos.from(P.s), me = p.turn, F = E.geo('copenhagen').F, all = p.moves(), bad = [], RC = i => [Math.floor(i / n), i % n];

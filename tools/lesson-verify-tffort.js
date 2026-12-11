@@ -1,11 +1,11 @@
 'use strict';
-// (2026-11-27 第2期 担当A) tafl t_fort「エッジフォート」: the facts of one problem, read with the rules (tafl/engine.js).
+// (2026-11-27 第2期 担当A) tafl t_fort「エッジフォート」: the facts of one problem, read with the rules (board/tafl/engine.js).
 // The defenders to move, the king on an edge, one wall piece missing. fortFacts(E, P) → { all, C (per move: res / why after it, the
 // attackers' replies: a capture (of a wall piece or not), a piece into the king's room, a win; force = the defender still wins at once
 // whatever the attackers do (a fort / an escape next move)), goal (the moves that make the fort at once), wrong, room (the king's room
 // before the move: the empty squares joined to him), d (the wrong moves that go next to the room: the near-misses) } and the faults
 // (①②③④⑦⑧ for the problem; the hint's claims are checked by tools/lesson-verify.js). Used by tools/lesson-verify.js tafl and by the
-// maker (tafl/tools/mk-fort.js).
+// maker (board/tafl/tools/mk-fort.js).
 const n = 11;
 function roomOf(p) { const b = p.b, k = p.king, seen = new Set([k]), st = [k], walls = new Set();
   while (st.length) { const s = st.pop(); for (const q of p.nb(s)) { if (seen.has(q)) continue; if (b[q] === 0) { seen.add(q); st.push(q); } else if (b[q] === 2) walls.add(q); } }

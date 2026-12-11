@@ -15,7 +15,7 @@ const minOf = a => a.reduce((x, y) => (y < x ? y : x));
 // each adapter: { lines: [[who, start, moves[]]], probs: [{ who, set, q, done, pos, ok[] }], key(pos), after(pos, m) }
 const AD = {
   tafl() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), CU = require(path.join(ROOT, 'tafl/tools/curate_openings.js')), O = J('tafl/openings.json');
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), CU = require(path.join(ROOT, 'board/tafl/tools/curate_openings.js')), O = J('board/tafl/openings.json');
     const S = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];
     const key = p => { const b = p.spec().b; return p.turn + ':' + minOf(S.map(T => { const o = Array(121); for (let i = 0; i < 121; i++) { const [r, c] = T((i / 11) | 0, i % 11); o[r * 11 + c] = b[i]; } return o.join(''); })) + (p.res ? '!' : ''); };
     return { key, after: (p, m) => p.clone().play(m), start: () => E.Pos.from(null, 'copenhagen'), legal: (p, m) => p.moves().includes(m), name: (p, m) => E.name(p, m),

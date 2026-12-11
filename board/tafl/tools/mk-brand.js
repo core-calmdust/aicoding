@@ -3,7 +3,7 @@
 // throne and the corners, 'corner' next to a corner, 'four' next to the throne), the attackers to move; kept when
 // tools/lesson-verify-tfbrand.js finds no fault, one answer, and ≥4 squares (8 symmetries) from every other brandubh board.
 // Prints one JSON per line: { P, kind, d, legal, ring }.   node tafl/tools/mk-brand.js <kind> <count> [seed] [mind]
-const path = require('path'), fs = require('fs'), E = require(path.join(__dirname, '../engine.js')), B = require(path.join(__dirname, '../../tools/lesson-verify-tfbrand.js'));
+const path = require('path'), fs = require('fs'), E = require(path.join(__dirname, '../engine.js')), B = require(path.join(__dirname, '../../../tools/lesson-verify-tfbrand.js'));
 const [KIND, CNT, SEED, MIND] = process.argv.slice(2), n = 7;
 let s = (+(SEED || 1) * 2654435761) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ri = q => Math.floor(rnd() * q);
 const L = JSON.parse(fs.readFileSync(path.join(__dirname, '../lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(__dirname, '../puzzles.json'), 'utf8'));

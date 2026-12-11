@@ -2,7 +2,7 @@
 // (2026-11-26 第2期 担当A) the maker of t_tuichi problems: the king inside, one edge line empty from corner to corner where he can land
 // (k squares from the nearer corner), random pieces around; kept when tools/lesson-verify-tftuichi.js finds no fault, the answers' shape
 // (tuichiSig) is as asked and d (the king's wrong moves that open just one line) is as asked.   node tafl/tools/mk-tuichi.js <sig> <d> [seed]
-const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { tuichiFacts, tuichiSig } = require(path.join(__dirname, '../../tools/lesson-verify-tftuichi.js'));
+const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { tuichiFacts, tuichiSig } = require(path.join(__dirname, '../../../tools/lesson-verify-tftuichi.js'));
 const [SG, DW, SEED] = process.argv.slice(2), n = 11, dW = +DW, k = +SG.split(',')[0];
 let s = +(SEED || 1); const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, ri = q => Math.floor(rnd() * q);
 const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];

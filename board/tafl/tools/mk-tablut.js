@@ -3,7 +3,7 @@
 // open line now), the defenders to move; kept when tools/lesson-verify-tftablut.js finds no fault (P.ok = every move that forces the
 // escape) and the board is ≥4 squares (8 symmetries) from every other tablut board. Prints one JSON per line: { P, d, kd, legal, no, shape }.
 //   node tafl/tools/mk-tablut.js <count> [seed]
-const path = require('path'), fs = require('fs'), E = require(path.join(__dirname, '../engine.js')), T = require(path.join(__dirname, '../../tools/lesson-verify-tftablut.js'));
+const path = require('path'), fs = require('fs'), E = require(path.join(__dirname, '../engine.js')), T = require(path.join(__dirname, '../../../tools/lesson-verify-tftablut.js'));
 const [CNT, SEED] = process.argv.slice(2), n = 9, TH = 40;
 let s = (+(SEED || 1) * 2654435761) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ri = q => Math.floor(rnd() * q);
 const L = JSON.parse(fs.readFileSync(path.join(__dirname, '../lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(__dirname, '../puzzles.json'), 'utf8'));

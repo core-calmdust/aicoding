@@ -13,7 +13,7 @@
 | `shogi-multiplay` | 将棋 | チェス `board/chess/`・シャンチー `board/xiangqi/`・チャンギ `board/janggi/` | `shogi/database.rules.json` |
 | `reversi-multiplay` | リバーシ | 囲碁 `board/go/`・五目並べ `board/gomoku/`・ヘックス `board/hex/` | `reversi/database.rules.json` |
 | `checkers-multiplay` | チェッカー | ウゴルキ `board/ugolki/`・ファノロナ `board/fanorona/`・アルケルケ `alq/` | `board/checkers/database.rules.json` |
-| `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `board/agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |
+| `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `board/agon/`・ラトルンクロルム `board/latrunculi/`・狐とガチョウ `board/foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `board/tafl/database.rules.json` |
 | `backgammon-multi` | バックギャモン | ウル `board/ur/`・セネト `board/senet/`・カーリングリバーシ `board/icereversi/`（2026-12-09、パトリの枠を使用） | `board/backgammon/database.rules.json` |
 | `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `board/connect4/`・ドット＆ボックス `board/dots/` | `board/morris/database.rules.json` |
 | `konane-multiplay` | コナネ | アマゾンズ `board/amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `board/ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `board/uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `board/konane/database.rules.json` |
@@ -60,7 +60,7 @@
   読めるのはその対局の2人だけ）。手順と方式は `claude/domino-spec.md`「オンライン対戦」。
 
 ## 0.0.1 ラトルンクロルム・狐とガチョウのオンライン（2026-11-19）：tafl-multiplay のルールの貼り替え
-- `tafl-multiplay` の「Realtime Database → ルール」に `tafl/database.rules.json` の中身を全部貼って公開する（`https://raw.githubusercontent.com/core-calmdust/aicoding/main/tafl/database.rules.json`）。
+- `tafl-multiplay` の「Realtime Database → ルール」に `board/tafl/database.rules.json` の中身を全部貼って公開する（`https://raw.githubusercontent.com/core-calmdust/aicoding/main/tafl/database.rules.json`）。
   タフル・アゴンの部分は今までと同じ。公開するまで2ゲームのオンラインは「準備中」（ほかは何も変わらない）。公開後は次に開いたときから使える。
 - 追加の設定（Authentication・承認済みドメイン・App Check）は不要（タフル・アゴンと同じプロジェクト）。
 - 2026-11-19 夕方：2ゲームに引き分けの提案を足した（ルールが変わったので、それより前に貼った場合は貼り直し）。

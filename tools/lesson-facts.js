@@ -262,14 +262,14 @@ const CHECKS = {
     // (2026-12-04 第3期 担当A4（手伝い：担当A2）) six: ①〜⑧ on the solved database for the lessons verified in 第3期 — tools/lesson-verify-mmsix.js
     require('./lesson-verify-mmsix.js').verify().forEach(fa => bad(g, '-', `${fa.step} q${fa.q}: ${fa.msg}`));
   },
-  // (2026-11-22 lesson loop) the tafl lessons ('tafl', key = the step's index in tafl/lessons.json): every accepted / scored move is legal and
+  // (2026-11-22 lesson loop) the tafl lessons ('tafl', key = the step's index in board/tafl/lessons.json): every accepted / scored move is legal and
   // the best one is the top of the stored values (within 15); what the step's words say the answer does holds on the board (atlas/lessons3d.js
   // tfLsJa): the king runs to the edge (b_move), a capture (b_cap), with a corner / the empty throne as the other side (b_hostile), no piece of
   // yours can be taken after it (b_safe), two or more taken at once (t_shield), the king with two open lines or out (t_tuichi / v_tablut), no
   // escape and no トゥイチ left for the king (t_block), the fort / the encirclement / the king's capture won (t_fort / t_encircle / v_brandubh),
   // and the N-move lines (b_escape / b_kingcap) replay legally to the escape / the capture
   'tafl'() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), L = J('tafl/lessons.json'), g = 'tafl';
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), L = J('board/tafl/lessons.json'), g = 'tafl';
     L.steps.forEach((st, si) => { const K = String(si), id = st.id;
       (st.problems || []).forEach((P, j) => { const w = `${id} q${j + 1}`, pos = E.Pos.from(P.s), legal = new Set(pos.moves()), me = pos.turn, F = pos.G.F;
         const ok = P.ok || (P.best != null ? [P.best] : []);
@@ -339,7 +339,7 @@ const CHECKS = {
     require('./lesson-verify.js').xiangqiOpen().forEach(fa => bad(G, fa.step, `q${fa.q}: ${fa.msg}`));
   },
   'tafl/open'() {
-    const E = require(path.join(ROOT, 'tafl/engine.js')), O = J('tafl/openings.json'), G = 'tafl/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/tafl/engine.js')), O = J('board/tafl/openings.json'), G = 'tafl/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const TF_BLOCK'), b = src.indexOf('  const TFJ_OP');
     const X = vm.runInNewContext(src.slice(a, b) + '\n;({ tfFacts })', {});
     const flip = (p, s) => { const q = p.clone(); q.turn = s; q.rehash(); return q; };
@@ -747,7 +747,7 @@ const CHECKS = {
 };
 
 const todo = games.length ? games : Object.keys(CHECKS);
-// (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (tafl/index.html loaded app.js twice: the 2D tafl stopped with
+// (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (board/tafl/index.html loaded app.js twice: the 2D tafl stopped with
 // 「Identifier 'P2' has already been declared」): no line of the games' and the 3D table's pages, scripts and data starts with one
 { const seen = new Set();
   for (const g of todo) for (const d of [path.join(ROOT, dirOf(g.split('/')[0])), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);

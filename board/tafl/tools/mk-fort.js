@@ -3,7 +3,7 @@
 // piece moved out to a square in line with its gap, an attacker in line with the gap from the other side (so a wrong move lets him in),
 // random pieces around, the defenders to move; kept when tools/lesson-verify-tffort.js finds no fault. Prints one JSON per line.
 //   node tafl/tools/mk-fort.js <count> [seed] [room squares max] [min d]
-const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { fortFacts, fortSig } = require(path.join(__dirname, '../../tools/lesson-verify-tffort.js'));
+const path = require('path'), E = require(path.join(__dirname, '../engine.js')), { fortFacts, fortSig } = require(path.join(__dirname, '../../../tools/lesson-verify-tffort.js'));
 const [CNT, SEED, RMAX, MIND] = process.argv.slice(2), n = 11, rmax = +(RMAX || 2), minD = +(MIND || 2);
 let s = (+(SEED || 1) * 2654435761) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ri = q => Math.floor(rnd() * q);
 const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];

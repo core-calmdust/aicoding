@@ -4,7 +4,7 @@
 // which every attackers' reply still leaves the king a way to a corner; block = an attackers' move after which the king has no
 // way to a corner) and checks every move named in the texts. Texts in the 14 page languages.
 'use strict';
-const { UI, L14 } = require('../../board/alquerque/tools/lesson_ramps.js');
+const { UI, L14 } = require('../../alquerque/tools/lesson_ramps.js');
 const P = o => Object.fromEntries(Object.entries(o).map(([l, v]) => [l, '<p>' + v.split('\n').join('</p><p>') + '</p>']));
 const sp = (b, side) => ({ v: 'copenhagen', b, side });
 const ex = (b, side, seq, marks, t, body) => ({ k: 'explain', s: sp(b, side), seq, marks, t, body: P(body) });

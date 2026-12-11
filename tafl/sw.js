@@ -1,6 +1,7 @@
-// Tafl page: makes the page cross-origin isolated for the multi-threaded search (see shared/mt-sw.js). No offline cache.
-// (pro/ has its own worker, pro/coi-sw.js, with the more specific scope.)
-importScripts('../shared/mt-sw.js?v=6');
+// tafl/ moved to board/tafl/ (2026-12-11). This worker only removes the old one and reloads its pages,
+// which then land on 404.html and are sent to the new address. Delete this folder a few months after the move.
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => { MTSW.handle(e, null); });
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.registration.unregister();
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
+})()));

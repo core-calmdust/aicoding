@@ -4,7 +4,7 @@
 // node tools/gen_openings.js [msPerPosition]
 const fs = require('fs'), path = require('path');
 const E = require('../engine.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(__dirname, '..', 'engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports;
 const io = () => new Int32Array(X.memory.buffer, X.io_ptr(), 8192);
 const MS = +process.argv[2] || 2500, V = 'copenhagen', n = 11;

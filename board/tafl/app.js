@@ -1048,7 +1048,7 @@ function tourPage(id, spec, o) {
 }
 const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), html });
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/tafl.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/tafl.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const TS = (a, d, k, side, v) => specOf({ v, a, d, k, side });
 const pic = (spec, o) => () => `<div class="tour-pic">${miniSVG(spec, Object.assign({ cls: '' }, o || {}))}</div>`;
 const TOUR_PAGES = [
@@ -2358,7 +2358,7 @@ function tfRecord() {
   moves.forEach((m, i) => { if (i % 2 === 0) tk.push((i / 2 + 1) + '.'); tk.push(mvIn(pos, m)); pos.play(m); });
   tk.push(res);
   const q = v => String(v || '?').replace(/["\\]/g, ''), d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/tafl"]\n[Date "${date}"]\n[Variant "${TF_NAME[gv]}"]\n[Attackers "${q(playerName(P1))}"]\n[Defenders "${q(playerName(P2))}"]\n[Result "${res}"]\n\n${RecordExport.lines(tk)}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/tafl"]\n[Date "${date}"]\n[Variant "${TF_NAME[gv]}"]\n[Attackers "${q(playerName(P1))}"]\n[Defenders "${q(playerName(P2))}"]\n[Result "${res}"]\n\n${RecordExport.lines(tk)}\n`;
 }
 async function tfDiagram(mode) {
   const RX = RecordExport, pos = posAt(cur).pos, n = pos.n, S = n >= 11 ? 50 : n >= 9 ? 58 : 70, B = S * n, M = 30, ink = '#141414';

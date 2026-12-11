@@ -21,8 +21,8 @@ configs:
 # Copenhagen Hnefatafl Self-Play Positions
 
 {POSITIONS} positions from {GAMES} self-play games of **Copenhagen Hnefatafl (11×11)**, produced while training the
-learned evaluation of the Hnefatafl AI in [CALMDUST COLLECTION](https://core-calmdust.github.io/aicoding/tafl/)
-(engine and tools: [core-calmdust/aicoding](https://github.com/core-calmdust/aicoding), `tafl/engine.c`, `tafl/tools/nn/`).
+learned evaluation of the Hnefatafl AI in [CALMDUST COLLECTION](https://core-calmdust.github.io/aicoding/board/tafl/)
+(engine and tools: [core-calmdust/aicoding](https://github.com/core-calmdust/aicoding), `board/tafl/engine.c`, `board/tafl/tools/nn/`).
 
 Each position comes with the engine's search value, the move that was played, the final result of the game and 16 hand-made
 features. Large public collections of Hnefatafl games are rare; this set is meant for training and testing evaluation

@@ -6224,12 +6224,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     };
     return { ask, hintTx, good, ng, own: true };
   }
-  /* hnefatafl (2026-11-15): tafl/lessons.json (16 steps of 5 problems): one move from P.ok (20 or 0), a strategy move scored by the
-     engine's values P.sc (= tafl/app.js problemPoints), or N moves that keep a forced escape / capture (P.n > 1, = seqAnswer: the engine's
+  /* hnefatafl (2026-11-15): board/tafl/lessons.json (16 steps of 5 problems): one move from P.ok (20 or 0), a strategy move scored by the
+     engine's values P.sc (= board/tafl/app.js problemPoints), or N moves that keep a forced escape / capture (P.n > 1, = seqAnswer: the engine's
      puzzle solver checks each move, the most stubborn defence answers). Progress = the full game's ('aicoding-tafl-lessons' { id: { best:
-     points, clear } }). Texts: tafl/i18n.js (a sandbox). The 3D board has no coordinates: the moves the texts name are their marks (a ring
+     points, clear } }). Texts: board/tafl/i18n.js (a sandbox). The 3D board has no coordinates: the moves the texts name are their marks (a ring
      on the piece, the destination square); the warm-ups name squares, so they stay in the full game; a notation paragraph is dropped. */
-  const TF_ENG = '../tafl/engine.js?v=nn2sr-lv25-zf1';   // (the table adapter's file: one cache)
+  const TF_ENG = '../board/tafl/engine.js?v=nn2sr-lv25-zf1';   // (the table adapter's file: one cache)
   const tfEng = () => window.TaflEngine ? Promise.resolve(window.TaflEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = TF_ENG; sc.onload = () => window.TaflEngine ? res(window.TaflEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const TFM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の手' : '赤い印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;
   /* (2026-11-21 lesson loop) the tafl openings in タフリン's words, Japanese, for the 3D table (no coordinates): her own intro, the
@@ -6237,7 +6237,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
      room widened / narrowed, a capture threat, a defender to the edge / a corner — with the stored AI verdict when it changes), a
      question naming the side to move, a hint from what the best move does (never where), and after the answer why it is played and
      what yours gives up (the king let out / caught, a piece left to be sandwiched, a capture missed, the king's room, openings.json sc). */
-  const TF_BLOCK = new Set([2, 12, 22, 8, 20, 32, 88, 100, 112, 98, 108, 118]);   // (the corner guard squares, = tafl/tools/gen_openings.js)
+  const TF_BLOCK = new Set([2, 12, 22, 8, 20, 32, 88, 100, 112, 98, 108, 118]);   // (the corner guard squares, = board/tafl/tools/gen_openings.js)
   function tfFacts(E, pos, m) {   // what a tafl move does (Copenhagen 11×11)
     const f = E.mFrom(m), t = E.mTo(m), att = pos.turn === 1, king = pos.at(f) === 3, n = pos.n, F = pos.G.F, me = pos.turn, op = me === 1 ? 2 : 1;
     const after = pos.clone().play(m), caps = after.lastCaps.length;
@@ -6785,7 +6785,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-tafl-lessons', OKEY: 'aicoding-tafl-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../tafl/lessons.json?v=18'), fetch('../tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../tafl/openings.json?v=20261125o').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
         .then(([ls, T, _, op]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] tafl texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -6803,13 +6803,13 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       const intro = String(T('intro') || '').replace(/<p>[^<]*?[a-k](?:1[01]|[1-9])-[a-k](?:1[01]|[1-9])[^]*?<\/p>/g, '');
       const sp = { m: TFM('ok', lang), x: TFM('ng', lang) };
       const RU = (k, v) => fill(L((this.data.ls.rampUi || {})[k], lang), v || {});
-      return { id: s.id, title: T('title'), intro: lang === 'ja' && TFJ_LS.intro[s.id] || intro, ramp: s.ramp && s.ramp.length ? s.ramp.slice() : null, RU,   // (the warm-up: tafl/lessons.json step.ramp — texts without coordinates from atlas/nocoord/tafl.json)
+      return { id: s.id, title: T('title'), intro: lang === 'ja' && TFJ_LS.intro[s.id] || intro, ramp: s.ramp && s.ramp.length ? s.ramp.slice() : null, RU,   // (the warm-up: board/tafl/lessons.json step.ramp — texts without coordinates from atlas/nocoord/tafl.json)
         probs: (s.problems || []).map(P => { const me = P.s.side === 2 ? 2 : 1, good = P.ok || [P.best], seq = (P.n || 1) > 1;
           return { pos: { spec: P.s, me }, kind: seq ? 'tfseq' : 'best', P, n: P.n || 1, me, ask: T('goal', { n: P.n || 1 }), ans: seq ? null : P.best != null ? P.best : good[0], hintTx: T('hint'), hint: E ? [...new Set(good.map(E.mFrom))] : null,
             why: '', good: () => T('why', sp), ng: () => T(seq ? 'ng' : 'why', Object.assign({ n: P.n || 1 }, sp)) }; }).map((o, i) => { if (lang === 'ja' && E) try { Object.assign(o, tfLsJa(E, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] tafl lesson', e); } return o; }),   // (2026-11-21 lesson loop: タフリン's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // (= tafl/app.js problemPoints)
+    points(P, m) {   // (= board/tafl/app.js problemPoints)
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       if (!P.sc) return m === P.best ? 20 : 0;
       const WIN = 30000, WINT = 29000, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 450) * 0.85;
@@ -6822,12 +6822,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     spOk: lang => TFM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), it = s && s.ramp && s.ramp[0]; if (it) return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } }; const P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= tafl/app.js loadRamp / rampMarks): the example move played out, the marked squares, the right moves
+    // the warm-up (= board/tafl/app.js loadRamp / rampMarks): the example move played out, the marked squares, the right moves
     rampPos: it => ({ spec: it.s, me: it.s.side === 2 ? 2 : 1 }), rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => (it.marks || []).map(([q, c]) => [q, c === 'ng' ? 'ng' : c === 'ok' ? 'ok' : 'hl']),
     rampOk: (it, u) => (it.ok || []).includes(u), rampAns: it => ({ m: (it.ok || [])[0] }), rampLook: it => (it.look || []).map(q => [q, 'ring']),
     rampSeq(it) { const E = window.TaflEngine; if (!E) return []; let p = E.Pos.from(it.s, it.s.v); const out = []; for (const [nm] of it.seq || []) { const m = p.moves().find(x => E.name(p, x) === nm); if (m === undefined) break; out.push(m); p = p.clone().play(m); } return out; },
-    // the openings (tafl/openings.json: 8 plans of the Copenhagen rules — the line to study, then 5 positions where the engine's move is the
+    // the openings (board/tafl/openings.json: 8 plans of the Copenhagen rules — the line to study, then 5 positions where the engine's move is the
     // answer, scored as the lessons; progress = the full game's 'aicoding-tafl-open' { id: { best, pass } })
     opening(key, lang) {
       const g = this.data.op && this.data.op.sets.find(x => x.id === key); if (!g) return null;
@@ -8062,7 +8062,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       if (p.kind === 'tfseq') return tfSeq(p, u, info);
       scored(p, D.points(p.P, u, p), undefined, u);
     }
-    // tafl: N moves that keep a forced escape / capture (= tafl/app.js seqAnswer); a move that lets it slip is taken back, a working one shown
+    // tafl: N moves that keep a forced escape / capture (= board/tafl/app.js seqAnswer); a move that lets it slip is taken back, a working one shown
     async function tfSeq(p, u, info) {
       const win = () => { p.why = p.good ? p.good() : ''; scored(p, PTS); }, used0 = Math.ceil(pz().moves().length / 2) - 1, left = p.n - used0, pre = pz().moves().slice(0, -1), here = () => !stopped && cur && cur.probs[cur.k] === p;
       say(D.tx('pz.checking', ctx.lang));
