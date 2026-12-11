@@ -1298,7 +1298,7 @@ const G = {
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
       if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
-      D.text('© 2026 BITBOX', 160, 222, '8', { a: 'c' });
+      D.text('© 2026 ARCHETYPES INC.', 8, 222, '8');
       D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });

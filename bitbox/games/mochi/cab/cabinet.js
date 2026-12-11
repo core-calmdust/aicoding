@@ -184,9 +184,10 @@ function cardHow(g, w, h) {
   text(g, T('drop'), w / 2, y + 22, 30, { max: iw - 40, color: '#2f6fd8' });
   return y + 58; });
   // footer: the price plate
-  y = Math.max(y + 24, h - 96); g.fillStyle = '#ffc22e'; rr(g, m + 30, y, iw - 60, 58, 29); g.fill();
+  y = Math.max(y + 24, h - 120); g.fillStyle = '#ffc22e'; rr(g, m + 30, y, iw - 60, 58, 29); g.fill();
   g.strokeStyle = INK; g.lineWidth = 3; rr(g, m + 36, y + 6, iw - 72, 46, 23); g.stroke();
   text(g, `${T('play')}  ¥100`, w / 2, y + 30, 32, { font: FD, weight: 400, color: INK, max: iw - 100 });
+  text(g, '© 2026 ARCHETYPES INC.', w / 2, y + 82, 18, { font: FDL, weight: 400, color: 'rgba(255,255,255,.6)' });
 }
 function cardCast(g, w, h) {
   const m = 26, iw = w - m * 2;
