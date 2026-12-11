@@ -4,7 +4,7 @@
    av/goaltan-1, atlas/avatars/boss/breakthrough.js): bright and encouraging.
    Steps: hello · the goal row (tap it) · a step forward · a step diagonally past a blocker · a capture (diagonal only) · reach the
    far row · stop an intruder · take the last pawn · the board sizes · play.
-   Every task is checked by the game's own rules (../breakthrough/engine.js); you play White, from the near side.
+   Every task is checked by the game's own rules (../board/breakthrough/engine.js); you play White, from the near side.
    Contract: AtlasRules.breakthrough = { start(ctx) → { stop(), panel } }; ctx = { el, Table3D, lang, panel, onStart(), onExit() }
    ===================================================================== */
 (function () {
@@ -329,7 +329,7 @@
     };
     document.addEventListener('keydown', onKey, true);
     requestAnimationFrame(() => el.classList.add('on'));
-    const load = window.BreakthroughEngine ? Promise.resolve(window.BreakthroughEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../breakthrough/engine.js?v=2'; s.onload = () => res(window.BreakthroughEngine); s.onerror = rej; document.head.appendChild(s); });
+    const load = window.BreakthroughEngine ? Promise.resolve(window.BreakthroughEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../board/breakthrough/engine.js?v=2'; s.onload = () => res(window.BreakthroughEngine); s.onerror = rej; document.head.appendChild(s); });
     load.then(e => { if (stopped) return; E = e; E.setRule('s8'); later(() => go(0), 200); });
     try { localStorage.setItem('aicoding-breakthrough-rules-seen', '1'); } catch (e) {}
     const dbg = { step: () => step, go: n => go(n), pos: () => pos, at: i => { const [x, z] = xz(i); return T3.project(x, z, Y); }, sq, okMoves: () => myMoves().filter(okMove).map(m => [E.mFrom(m), E.mTo(m)]), played: () => played, steps: STEPS.length };

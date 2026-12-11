@@ -327,7 +327,7 @@
     }
     return o + '</svg>';
   };
-  // breakthrough (2026-12-05): a breakthrough/puzzles.json / lessons.json spec { b: 64 chars '.wb', side } — the walnut board with
+  // breakthrough (2026-12-05): a board/breakthrough/puzzles.json / lessons.json spec { b: 64 chars '.wb', side } — the walnut board with
   // box-wood and ebony pawns, turned for Black to move (as the 3D table)
   window.AtlasMini.breakthrough = spec => {
     const b = String(spec && spec.b || ''), N = Math.round(Math.sqrt(b.length)) || 8, fl = spec && spec.side === 2, c = 80 / N;
@@ -924,17 +924,17 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'lt:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/av/pawn-0.webp',
   };
-  /* ---------- breakthrough (2026-12-05): breakthrough/puzzles.json (「N手で突破」 w2…w5 · trade · tempo · race = a win within N against
+  /* ---------- breakthrough (2026-12-05): board/breakthrough/puzzles.json (「N手で突破」 w2…w5 · trade · tempo · race = a win within N against
      the most stubborn defence, engine duelGood / duelReply; 「守り切れ」 def = the one move after which the attacker has no win within
-     P.def, engine duelReplies; breakthrough/app.js puzzleMove · pzDefMove), the full game's records 'aicoding-breakthrough-puzzles'
-     { '<theme>-<j>': stars }. Texts: breakthrough/i18n-bt.js (a sandbox, over the checkers words the page reuses); on the 3D table
+     P.def, engine duelReplies; board/breakthrough/app.js puzzleMove · pzDefMove), the full game's records 'aicoding-breakthrough-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/breakthrough/i18n-bt.js (a sandbox, over the checkers words the page reuses); on the 3D table
      ゴールタン's words (atlas/games/breakthrough-pz.js AtlasBtPz). ---------- */
   BOOK.breakthrough = {
-    url: '../breakthrough/puzzles.json?v=1', KEY: 'aicoding-breakthrough-puzzles', LAST: 'aicoding-breakthrough-pz-last', data: null, I: null,
+    url: '../board/breakthrough/puzzles.json?v=1', KEY: 'aicoding-breakthrough-puzzles', LAST: 'aicoding-breakthrough-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>', Def: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../breakthrough/i18n-bt.js?v=1')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/breakthrough/i18n-bt.js?v=1')]).then(([d, ...src]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2593,7 +2593,7 @@
       }
       p.state = 'answer'; say(ltT(p, 'pz.answerDone')); buttons();
     }
-    /* ブレイクスルーのパズル (2026-12-05; = breakthrough/app.js puzzleMove · pzDefMove). 「N手で突破」: the moves that still win within the
+    /* ブレイクスルーのパズル (2026-12-05; = board/breakthrough/app.js puzzleMove · pzDefMove). 「N手で突破」: the moves that still win within the
        moves left are the engine's duelGood (asked in the engine worker, as the 2D); nothing is judged on the way — after a right move the
        defender answers with its most stubborn reply (duelReply) and the player goes on; the result shows when the goal is met or can
        no longer be. After a move off the solution the defender's reply is played, marked red, and ビショパカ says what it did (took /
@@ -2644,7 +2644,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(btT(p, 'mid', { n: p.n - p.used })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function btAuto(p) {   // 答え: the solver's line for both sides (breakthrough/app.js pzAnswer)
+    async function btAuto(p) {   // 答え: the solver's line for both sides (board/breakthrough/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(btT(p, 'showing'));
       if (p.def) {
         const L = await pz().saves(p.def); if (p !== cur || stopped) return; const g = L.filter(e => e.need === 0).map(e => e.m);
@@ -3267,7 +3267,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)).filter(q => q >= 0 && q < E.NN))].map(q => [q, 'ring'])); say(ltT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'bt') {   // 1) the idea (breakthrough/app.js pz.hint1 / hintDef) · 2) the pieces to look at (P.look, gold rings — not the answer alone) · 3) the move
+      if (p.kind === 'bt') {   // 1) the idea (board/breakthrough/app.js pz.hint1 / hintDef) · 2) the pieces to look at (P.look, gold rings — not the answer alone) · 3) the move
         p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(btT(p, p.def ? 'hintDef' : 'hint1', { n: p.n - p.used })); return; }
         if (p.hl === 2 && p.used === 0 && p.P.look && p.P.look.length) { pz().mark(p.P.look.map(q => [q, 'ring'])); say(btT(p, p.def ? 'hintDef2' : 'hintText')); return; }

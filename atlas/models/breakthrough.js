@@ -1,7 +1,7 @@
 /* =====================================================================
    Breakthrough on the 3D table (2026-12-05) — six boards (Table3D.BOARDS.breakthrough, 'atlas-breakthrough-look') and six sets
    of pawns (Table3D.PIECES.breakthrough, 'atlas-breakthrough-pc3').
-   Boards: the 2D page's own four (breakthrough/img bd-<look>-<n>.webp squares in the fr-<look>.webp frame, as a raised slab):
+   Boards: the 2D page's own four (board/breakthrough/img bd-<look>-<n>.webp squares in the fr-<look>.webp frame, as a raised slab):
      walnut  ウォルナットの象嵌盤 (the default) · marble 大理石と孔雀石 · leather 緑の革張り · slate スレート
    and two drawn here: maple メープルとウェンジ (a tournament board, pale and dark woods in a black frame) ·
    lacquer 朱と黒の漆 (vermilion and black lacquer, a thin gold line round the field).
@@ -23,7 +23,7 @@
   const BW = .62, TH = .46, RAD = .32, R = .36;
   const LOOKS = ['walnut', 'marble', 'leather', 'slate', 'maple', 'lacquer'];
   const SETS = ['wood', 'stone', 'metal', 'glass', 'porcelain', 'lacquer'];
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../breakthrough/img/', s).href; } catch (e) {} return '../breakthrough/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/breakthrough/img/', s).href; } catch (e) {} return '../board/breakthrough/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {

@@ -1,6 +1,6 @@
-# ブレイクスルー（breakthrough/）仕様
+# ブレイクスルー（board/breakthrough/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはアマゾンズの次（cat: line、also: chess、ALPHA、2026-11-28 公開）。テーマ色 #c25f37（ガンメタルの地 #111417 に銅・朱のアクセント #e58a5c→#c25f37、真鍮 #e9b07c）。保存キー `aicoding-breakthrough`（-rules / -rated / -lessons / -puzzles / -daily / -open）。
+URL: https://core-calmdust.github.io/aicoding/board/breakthrough/ ／ トップはアマゾンズの次（cat: line、also: chess、ALPHA、2026-11-28 公開）。テーマ色 #c25f37（ガンメタルの地 #111417 に銅・朱のアクセント #e58a5c→#c25f37、真鍮 #e9b07c）。保存キー `aicoding-breakthrough`（-rules / -rated / -lessons / -puzzles / -daily / -open）。
 
 ## ルール（ゲームタブで 8×8・7×7・6×6）
 - 各自、手前の2段に駒を並べる（8×8 は16個ずつ）。白（P1、下）が先手。
@@ -61,7 +61,7 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 - headerbar・ruletour（実際の盤で：前へ・斜め前・取る・ゴール・ゴール目前は取る・全滅・盤の大きさ）・rulesoffer・pzbook・cardbar・coachkit・record・infotabs・ngtabs/nglux/pickdrop・placement・resign・luxintro・proset。
 - 盤の上下に「取られた数・先頭の駒のゴールまでの段数」。最後の手のマス（駒の下に塗る、2026-11-28 に駒の上に重なっていたのを直した）、取った印、勝った駒の光、脅威表示（取られる駒・自陣1歩手前の相手駒）、行き先と取りの輪。
 - コーチ（coach.js：BtCoach）：形勢・駒数・先頭・本陣・段階、候補手を「到達・勝ち筋・侵入を止める・得・交換・ランナー・攻め・壁・前進・手待ち」で説明。序盤の方針は出典の3つ（3段目の壁・3×2 ブロック・端から）。14言語（coach-i18n.js）。
-- オンライン：amazons の online.js 一式を移植（FIREBASE_ROOT `breakthrough/`）。ルールが公開されるまで「準備中」。
+- オンライン：amazons の online.js 一式を移植（FIREBASE_ROOT `board/breakthrough/`）。ルールが公開されるまで「準備中」。
 
 ## デザイン（tools/gen_art.py で手続き生成、img/）
 - 盤4種：ウォルナットの象嵌盤（既定）・大理石（白と緑）・緑の革張り・スレート。各 6/7/8 路の 1024px、a1 は暗いマス。枠 fr-*.webp（512px 継ぎ目なし）。
@@ -101,15 +101,15 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 
 ## 大百科の3D卓（2026-12-05）
 - ファイル：盤と駒 `atlas/models/breakthrough.js`（`Table3D.breakthrough`・`MODELS.breakthrough`）、卓で遊ぶ `atlas/games/breakthrough.js`（`Atlas3D.breakthrough`、`mx: true`）、ルールコース `atlas/rules/breakthrough.js`。読み込みは `atlas/lazy.js`（G・F）。`atlas/tables3d.js` に盤6種・駒6種と名前（14言語）・背景色、`atlas/app.js` の `MXG`・`RTG.breakthrough`。
-- 盤6種（`atlas-breakthrough-look`、先頭が既定）：ウォルナットの象嵌盤 walnut・大理石と孔雀石 marble・緑の革張り leather・スレート slate（以上は2D版の `breakthrough/img/bd-<look>-<n>.webp` と枠 `fr-<look>.webp` をそのまま3Dの厚い板に貼る＝2Dと同じ盤）・メープルとウェンジ maple・朱と黒の漆 lacquer（この2つはその場で描く）。6・7・8路どれも。枠に象嵌の線と座標（白から見て a〜, 1〜）。
+- 盤6種（`atlas-breakthrough-look`、先頭が既定）：ウォルナットの象嵌盤 walnut・大理石と孔雀石 marble・緑の革張り leather・スレート slate（以上は2D版の `board/breakthrough/img/bd-<look>-<n>.webp` と枠 `fr-<look>.webp` をそのまま3Dの厚い板に貼る＝2Dと同じ盤）・メープルとウェンジ maple・朱と黒の漆 lacquer（この2つはその場で描く）。6・7・8路どれも。枠に象嵌の線と座標（白から見て a〜, 1〜）。
 - 駒6種（`atlas-breakthrough-pc3`）：柘植と黒檀 wood（既定）・雪花石膏と縞瑪瑙 stone・銀と青銅 metal・シーグラスとコバルト glass（以上は2Dの4組に合わせる）・白磁と瑠璃釉 porcelain・朱漆と黒漆 lacquer（襟に色の輪）。形はろくろのポーン（台座・玉縁・胴・襟・頭）。周方向28分割、輪郭は `Table3D.lp` で間引き（32個で約5万三角形）。
 - 画像：盤アイコン `atlas/img/boardic-breakthrough-<look>.webp`（tools/boardicon.html、512²）、盤サムネ `board-breakthrough-<look>.webp`（boardicon.html ?pcs=wood&el=42、640×480）、駒 `pc3-breakthrough-<set>.webp`（新設 tools/btpiece.html、640×428 el=25）。
 - 卓で遊ぶ：AI（Lv.1〜20、2D版と同じ engine.js をワーカーで。`{ type: 'think', start: null, moves, level, rule }`）・レート戦（`RTG.breakthrough`：2D版と同じ記録 `aicoding-breakthrough-rated`・RT_LV・5分＋3秒・予備選）・二人で対戦。手番（白＝先手／黒）、盤の大きさ（8×8 標準・7×7 考案時・6×6 小さい盤）。駒をタップ→光るマス（前・斜め前は青緑の点、取れる駒は赤い輪）。動きは少し浮いて滑り、取られた駒ははじき飛ばされて消える。勝った駒は光って跳ねる。待った・ヒント（Lv.14の手）・投了・時間切れ。
 - ルールコース（案内役：ゴールタン Goaltan＝生きたゴールの段。最終列の8マスが体、ゴールに着いたポーン、市松のゴールの旗。明るく励ます丁寧な口調。`images/atlas/av/goaltan-1.webp`、2026-12-05 にビショパカから交代。ヒストリアの案内役も同じ）：10ステップ（あいさつ・ゴールの段をタップ・前へ1歩・斜め前へすり抜け・斜め前だけで取る・奥の段へ到達・自陣の手前の駒を取って止める・全部取って勝つ・盤の大きさ・対局へ）。課題は engine.js の合法手で判定、正解で解説ののち自動で次へ。14言語。
 - パズル・レッスンのタブ（2026-12-05）：3D卓で解く。記録は2D版と共通（`aicoding-breakthrough-puzzles` / `-lessons` / `-daily`、今日の一問も2D版と同じ選び方＝曜日ごとのテーマ `daily`）。
-  - パズル：`atlas/puzzles.js` の `BOOK.breakthrough`（kind `bt`、`breakthrough/puzzles.json`）。「N手で突破」は engine の厳密ソルバー（ワーカーの `duel` = duelGood・`duelReply`）で判定、「守り切れ」（`P.def`）は `replies`（duelReplies の need 0 が正解）→ 攻め側の最善の試み（Lv.16 の手）を見せて正解。途中で正誤を言わない詰めの共通ルール：手順を外した手は相手の最も粘る応手（赤）を指して、取られた／ふさがれた／ゴールされたを盤の事実で言う。ヒントは3段（考え方 → `P.look` の駒に金の輪 → 最初の一手を緑）。答え（目のボタン）は両者の手順を再生。
+  - パズル：`atlas/puzzles.js` の `BOOK.breakthrough`（kind `bt`、`board/breakthrough/puzzles.json`）。「N手で突破」は engine の厳密ソルバー（ワーカーの `duel` = duelGood・`duelReply`）で判定、「守り切れ」（`P.def`）は `replies`（duelReplies の need 0 が正解）→ 攻め側の最善の試み（Lv.16 の手）を見せて正解。途中で正誤を言わない詰めの共通ルール：手順を外した手は相手の最も粘る応手（赤）を指して、取られた／ふさがれた／ゴールされたを盤の事実で言う。ヒントは3段（考え方 → `P.look` の駒に金の輪 → 最初の一手を緑）。答え（目のボタン）は両者の手順を再生。
   - 案内役はビショパカ（`atlas/games/breakthrough-pz.js` AtlasBtPz：hi・goal・goalDef・mid・wEsc/wTook/wLost/wLast/wOver/wDef・held・hint1/hintText/hintDef/hintDef2 ほか、14言語。ja は言い回しを複数）。パネルの定型（正解・連続正解・ヒント3段目・全問クリア）も `AtlasPuzzleLines.breakthrough` に同じ声で。答えボタンの名前（RVX.lb）を14言語に（前は5言語以外が英語）。
-  - レッスン：`atlas/lessons3d.js` の `DATA.breakthrough` → `atlas/ls-breakthrough.js`（`breakthrough/lessons.json` の8ステップ・各5問、正解と誤答の事実は2D版のまま＝エンジンで検証済み）。ja はビショパカの手書きの台詞（導入・問い・最後の問い・ヒント・正解の理由・誤答の種類 recap/nocap/lose/esc/escT/slow/turn/lost ごとの説明、どれも2〜4通り）。他の言語は2D版の文で、手は印の色の点（緑＝正解・赤＝あなたの手・金＝相手の応手）で示す。ヒントは `P.look` の駒に金の輪。
+  - レッスン：`atlas/lessons3d.js` の `DATA.breakthrough` → `atlas/ls-breakthrough.js`（`board/breakthrough/lessons.json` の8ステップ・各5問、正解と誤答の事実は2D版のまま＝エンジンで検証済み）。ja はビショパカの手書きの台詞（導入・問い・最後の問い・ヒント・正解の理由・誤答の種類 recap/nocap/lose/esc/escT/slow/turn/lost ごとの説明、どれも2〜4通り）。他の言語は2D版の文で、手は印の色の点（緑＝正解・赤＝あなたの手・金＝相手の応手）で示す。ヒントは `P.look` の駒に金の輪。
   - ビショパカは丁寧語（です・ます）なので、lessons3d の「台詞を常体にする」変換（casualJa / varyJa）から外した（`POLITE`）。パネルの定型（正解・合格・不合格など）も丁寧語で（`VOICE.breakthrough`）。
   - パズル・レッスンの局面のサムネイル：`AtlasMini.breakthrough`（ウォルナット盤に柘植と黒檀、黒番は盤を回す）。
   - 黒番の局面では盤の枠の座標も回す（`board.userData.setFlip`、h…a・1…8 が上から）。前は白から見た座標のままだった。
@@ -131,7 +131,7 @@ URL: https://core-calmdust.github.io/aicoding/breakthrough/ ／ トップはア�
 
 ## フル機能版（`?skin=atlas`、2026-12-05）
 - 2D版があるので only3d にはしない。大百科のカードは他ゲームと同じく、赤「あそぶ」（3D卓）・白「2Dで遊ぶ」・茶「フル機能で遊ぶ」（`atlas/app.js` の FULL_SKIN）。
-- `breakthrough/index.html` に読み込み（loading 表示 → three.js → table3d / tables3d → `atlas/skin/common.js` → `atlas/models/breakthrough.js` → `atlas/skin/breakthrough.js`）。2D盤のDOMは透明にして上に残し（タップ・印・ヒント）、下に大百科と同じ3D盤（ポータルで選んだ盤・駒）を描く。駒は syncPieces / animateMove を写し、取った駒ははじき飛ばす。座標は3D盤の枠に刻む。デザインタブの盤の行の先頭に「3D」タイル（2Dの盤を選ぶと普通の2D画面）。
+- `board/breakthrough/index.html` に読み込み（loading 表示 → three.js → table3d / tables3d → `atlas/skin/common.js` → `atlas/models/breakthrough.js` → `atlas/skin/breakthrough.js`）。2D盤のDOMは透明にして上に残し（タップ・印・ヒント）、下に大百科と同じ3D盤（ポータルで選んだ盤・駒）を描く。駒は syncPieces / animateMove を写し、取った駒ははじき飛ばす。座標は3D盤の枠に刻む。デザインタブの盤の行の先頭に「3D」タイル（2Dの盤を選ぶと普通の2D画面）。
 - ポータルのバー・スキン・ボス（AtlasNPC、template の probe）・キャラ会話・続きから・パズル／レッスンの案内（ビショパカの吹き出し）は common.js 共通。
 - カードからの遷移：`?skin=atlas&lv=&side=&size=`（対局）、`&mode=rated|puzzle|lesson&sub=…`。`window.AtlasDeep(mode, sub, tc)`（app.js）が受ける（2D版も `?mode=` で同じ）。オンラインはないので online は扱わない。
 

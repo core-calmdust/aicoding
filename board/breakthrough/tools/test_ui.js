@@ -4,7 +4,7 @@
 // 1280×720 / 1100×1300 and phone 390×844 (no horizontal scroll, the board inside the window, button labels on one line).
 'use strict';
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
-const OUT = process.argv[2] || '/home/claude/bt-shots', PARTS = (process.argv[3] || 'basic,game,rules,dialog').split(','), URL = process.env.BT_URL || 'http://localhost:8791/breakthrough/';
+const OUT = process.argv[2] || '/home/claude/bt-shots', PARTS = (process.argv[3] || 'basic,game,rules,dialog').split(','), URL = process.env.BT_URL || 'http://localhost:8791/board/breakthrough/';
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const errs = []; let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('NG  ' + m); } else console.log('ok  ' + m); };

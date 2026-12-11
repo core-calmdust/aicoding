@@ -1037,7 +1037,7 @@ const tourPic = (spec, o) => `<div class="tour-pic">${miniSVG(spec, Object.assig
 const sq6 = nm => sqIdxN(nm, 6), sq8 = nm => sqIdxN(nm, 8);
 const colOf = (q, N) => q % N;
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/icons/breakthrough.svg?v=1', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/icons/breakthrough.svg?v=1', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const TOUR_PAGES = [
   introPage(),
   // the armies: two full ranks each; White starts and moves up the board
@@ -2323,7 +2323,7 @@ function knRec() {
   const st = statusAt(moves.length), res = st.over ? (st.winner === P1 ? '1-0' : '0-1') : '*';
   const tk = recordText().split(' ');
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, q = v => String(v || '?').replace(/["\\]/g, '');
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/breakthrough"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "${gv}"]\n\n${tk.concat([res]).join(' ')}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/breakthrough"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "${gv}"]\n\n${tk.concat([res]).join(' ')}\n`;
 }
 async function knDiagram(mode) {
   const RX = RecordExport, N = NS_(), S = Math.round(480 / N), B = S * N, pos = posAt(cur).pos;
