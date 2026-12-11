@@ -81,7 +81,8 @@ function c3() {
     .dip(224, 32).flat(64).hill(160, 36).flat(64).gap(52, -4).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
     .waves(2, 128, 26).flat(128).mark('bat', { dx: -64, h: 24 }).flat(64).mark('cp').flat(96);
   // the ring: one lap repeated while the RINGMASTER lives (game.js wraps the cart back a lap at a time)
-  t.mark('boss', { lap: 960 });
+  // (lap = the length of one lap below, summed so the two can never disagree: game.js wraps the world by whole laps)
+  t.mark('boss', { lap: 160 + 160 + 96 + 44 + 128 + 160 + 96 + 40 + 136 });
   for (let i = 0; i < 6; i++) t.flat(160).hill(160, 30).flat(96).gap(44).flat(128).dip(160, 26).flat(96).gap(40).flat(136);
   t.flat(320).mark('goal').flat(560);
   const o = t.done();
@@ -127,7 +128,7 @@ function c5() {
     .hill(240, 56).flat(48).ramp(128, 30).flat(64).gap(52, -10).mark('arc', { n: 5, w: 52, h: 46 }).flat(96)
     .dip(208, 44).mark('candy', { dx: -104, h: 24 }).flat(64).gap(44).flat(64).gap(44).flat(96).mark('bat', { dx: -48, h: 24 })
     .waves(3, 96, 18).flat(128).mark('cp').flat(96);
-  t.mark('boss', { lap: 1024 });
+  t.mark('boss', { lap: 192 + 160 + 96 + 44 + 128 + 160 + 64 + 44 + 136 });
   for (let i = 0; i < 6; i++) t.flat(192).dip(160, 28).flat(96).gap(44).flat(128).hill(160, 30).flat(64).gap(44).flat(136);
   t.flat(320).mark('goal').flat(560);
   const o = t.done();
