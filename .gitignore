@@ -31,3 +31,6 @@ wasmcheck-probe.txt
 /*.png
 !/favicon.png
 /t[0-9]*.html
+
+# macOS が作るフォルダの表示設定
+.DS_Store
