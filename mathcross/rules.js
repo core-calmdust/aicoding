@@ -236,7 +236,7 @@ function fit() {
   const L = live; if (!L || !R.sheet) return;
   const r = R.sheet.getBoundingClientRect(); if (!r.width || !r.height) return;
   const ph = isPhone(), pad = ph ? 18 : 44;
-  L.BD.fit(Math.max(60, r.width - pad), Math.max(60, r.height - pad), ph ? 80 : 108);
+  L.BD.fit(Math.max(60, r.width - pad), Math.max(60, r.height - pad), window.RuleBoard ? RuleBoard.cell(R.sheet, ph ? 80 : 108) : ph ? 80 : 108);   // (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the sheet
 }
 // phones: the words above the tiles keep one height on every task page (the tallest one's), so the board never jumps
 let fitW = 0;

@@ -311,7 +311,7 @@ function startBoard(P, my, cleared) {
   R.board.innerHTML = '<canvas class="hb-cv"></canvas><i class="hfr-finger" aria-hidden="true"></i><div class="hfr-shield" hidden></div>';
   const cv = R.board.querySelector('canvas');
   // (2026-12-07 ユーザー「スマホだと操作がしづらく、盤面をより大きく」) a phone's tank may grow its cells past the mini cap, up to the width it has
-  const b = HB.create(cv, { mini: true, maxCell: () => innerWidth <= 760 ? 104 : 88 * ((window.PCZ && PCZ.k0) || 1),   /* (2026-12-08 ユーザー「PC版もルールコースを見やすく」) PC: up to 88 px a cell (× the wide-window scale), was 64 */ theme: scOf(P), sound: SND, haptics: () => !demoOn && A.DB.vib, skin: A.skinId,
+  const b = HB.create(cv, { mini: true, maxCell: () => { const c = innerWidth <= 760 ? 104 : 88 * ((window.PCZ && PCZ.k0) || 1); return window.RuleBoard ? RuleBoard.cell(cv.parentElement, c) : c; },   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) RuleBoard: the board fills the stage */   /* (2026-12-08 ユーザー「PC版もルールコースを見やすく」) PC: up to 88 px a cell (× the wide-window scale), was 64 */ theme: scOf(P), sound: SND, haptics: () => !demoOn && A.DB.vib, skin: A.skinId,
     onDead: () => { if (demoOn || gen !== my) return; say(w(P.ng), 'ng'); setTimeout(() => { if (gen === my && live && !live.b.cleared) turn(P, my); }, 1900); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();
       const bt = R.prog.querySelector(`[data-go="${page}"]`); if (bt) bt.classList.add('ok'); R.tk.querySelector('.hfr-again').hidden = false;
