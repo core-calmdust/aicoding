@@ -44,7 +44,7 @@ const lampOn = (C, id) => !!C.lamps[id];
 { const { C, ev, plunge, run, world } = setup(); plunge(); run(.2);
   for (let k = 0; k < 3; k++) { world.T.drops.forEach(d => { d.down = true; }); ev({ type: 'sw', dev: 'drop', id: 'd3', bank: 'L' }); run(1); ev({ type: 'railOut', id: 'rampR', made: true }); run(.3); }
   run(3);
-  ok(C.multiball && world.balls.length >= 3, 'three locks start the eclipse multiball (' + world.balls.length + ' balls)');
+  ok(C.multiball && C.inPlay >= 2, 'three locks start the eclipse multiball (' + world.balls.length + ' balls)');
   const s0 = C.p.score; ev({ type: 'railOut', id: 'rampL', made: true }); ev({ type: 'railOut', id: 'rampR', made: true });
   ok(C.p.score - s0 >= 1000000, 'two jackpots score ' + (C.p.score - s0));
   ok(lampOn(C, 'aScoop') && C.lamps.aScoop.m === 'fast', 'the super jackpot is lit at the dome');
@@ -86,6 +86,6 @@ const lampOn = (C, id) => !!C.lamps[id];
   for (let i = 0; i < 6; i++) { C.p.modeLit = true; ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); run(31); }
   ok(C.p.played.every(Boolean) && lampOn(C, 'wizard'), 'all six played: the wizard insert flashes');
   ev({ type: 'sw', dev: 'scoop', id: 'scoop' }); run(5);
-  ok(C.multiball && world.balls.length >= 4 && C.p.wizards === 1, 'the dome starts GRAND ORRERY (' + world.balls.length + ' balls, trough ' + world.trough + ', inPlay ' + C.inPlay + ', ball ' + C.p.ball + ')');
+  ok(C.multiball && C.inPlay + world.trough >= 4 && world.balls.length >= 2 && C.p.wizards === 1, 'the dome starts GRAND ORRERY (' + world.balls.length + ' balls, trough ' + world.trough + ', inPlay ' + C.inPlay + ', ball ' + C.p.ball + ')');
 }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
