@@ -49,7 +49,7 @@
     /* ---------------- materials ---------------- */
     function materials(theme) {
       const std = (o) => new THREE.MeshStandardMaterial(o);
-      const phy = (o) => { if (!lite) return new THREE.MeshPhysicalMaterial(o); const q = Object.assign({}, o); ['clearcoat', 'clearcoatRoughness', 'transmission', 'ior', 'thickness'].forEach(k => delete q[k]); return new THREE.MeshStandardMaterial(q); };
+      const phy = (o) => { const q = Object.assign({}, o); ['clearcoat', 'clearcoatRoughness', 'transmission', 'ior', 'thickness'].forEach(k => delete q[k]); return new THREE.MeshStandardMaterial(q); };
       const walnut = woodTex(1024, 256, theme.wood || '#5b3a22', '30,16,8', 11);
       const brushed = brushedTex();
       const m = {
@@ -141,7 +141,7 @@
       /* the playfield: the art (a canvas), clear-coated */
       const pfTex = art.playfield(T, { lite });
       pfTex.anisotropy = 8; pfTex.colorSpace = THREE.SRGBColorSpace;
-      const pfMat = lite ? new THREE.MeshStandardMaterial({ map: pfTex, roughness: .32, metalness: 0 }) : new THREE.MeshPhysicalMaterial({ map: pfTex, roughness: .5, metalness: 0, clearcoat: 1, clearcoatRoughness: .06 });
+      const pfMat = new THREE.MeshStandardMaterial({ map: pfTex, roughness: .3, metalness: 0 });   // (a varnished board: one smooth layer, no clear-coat pass)
       const pfPlane = new THREE.Mesh(new THREE.PlaneGeometry(W * S, (H + 60) * S), pfMat);
       pfPlane.rotation.x = -Math.PI / 2; pfPlane.position.set(W / 2 * S, 0, -(H + 60) / 2 * S + 60 * S); pfPlane.receiveShadow = true; pf.add(pfPlane);
       // (the art's canvas spans y from −60 (under the apron) to H)
@@ -363,7 +363,7 @@
       const apronM = new THREE.Mesh(apronG, art.apronMat ? art.apronMat(T) : mats.whitePlastic); pf.add(apronM);
       // the apron's front wall down to the playfield
       box(W - 40, 30, 3, (W - 40) / 2, -58, 15, mats.whitePlastic).parent.remove(cab.children[cab.children.length - 1]);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry((W + 4) * S, (H + 80) * S), mats.glass); glass.rotation.x = -Math.PI / 2; glass.position.copy(P(W / 2, (H - 80) / 2, sideH - 4)); glass.renderOrder = 9; pf.add(glass);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry((W + 4) * S, (H + 80) * S), mats.glass); glass.rotation.x = -Math.PI / 2; glass.position.copy(P(W / 2, (H - 80) / 2, sideH - 4)); glass.renderOrder = 9; glass.visible = false; pf.add(glass);   // (a full-screen transparent layer that was all but invisible: off)
       // the backbox: a walnut box standing at the top end, the backglass and the display
       const bb = new THREE.Group(); G.add(bb);
       const top = P(W / 2, H + 20, sideH - 60).applyAxisAngle(new V3(1, 0, 0), T.slope * D2R);
@@ -375,7 +375,7 @@
       const bgTex = art.backglass ? art.backglass({ lite }) : null;
       const bgl = new THREE.Mesh(new THREE.PlaneGeometry((BW - 50) * S, (BH - 170) * S), new THREE.MeshBasicMaterial({ map: bgTex, toneMapped: false })); bgl.position.set(0, (BH - 160 + 170) / 2 * S + 40 * S, 1 * S); bb.add(bgl);
       if (bgTex) bgTex.colorSpace = THREE.SRGBColorSpace;
-      const dmdC = canvas(opt.dmdW || 768, opt.dmdH || 192), dmdT = new THREE.CanvasTexture(dmdC); dmdT.colorSpace = THREE.SRGBColorSpace;
+      const dmdC = canvas(opt.dmdW || 768, opt.dmdH || 192), dmdT = new THREE.CanvasTexture(dmdC); dmdT.colorSpace = THREE.SRGBColorSpace; dmdT.generateMipmaps = false; dmdT.minFilter = THREE.LinearFilter;
       const dmd = new THREE.Mesh(new THREE.PlaneGeometry((BW - 140) * S, (BW - 140) / 4 * S), new THREE.MeshBasicMaterial({ map: dmdT, toneMapped: false })); dmd.position.set(0, 75 * S, 2 * S); bb.add(dmd);
       bx(BW - 120, (BW - 120) / 4 + 14, 4, 0, 75, -1, mats.black);
       // short brass feet
