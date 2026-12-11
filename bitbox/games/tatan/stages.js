@@ -59,7 +59,85 @@ const STAGES = [
       En('spider', 22, 2, 1, { y1: 150, per: 240, ph: 0 }), En('crow', 0, 6, 1), En('wisp', 33, 16, 1, { mode: 'patrol' }),
     ],
   },
+  { // 3 — KUROBANE (boss): the tengu bailiff circles the cedar grove; drop the persimmons on him while he rests
+    name: 'CEDAR GROVE', theme: 'cedar', music: 'boss1', boss: 'kuro', bossName: 'KUROBANE', regrow: 420, bonus: 10000,
+    perches: [[56, 128], [160, 128], [264, 128]],
+    start: [20, 25],
+    build: [
+      B(0, 25, 39, 27),
+      F(16, 4, 9), F(16, 17, 22), F(16, 30, 35),
+      Bar(9, 3, 12), Bar(7, 14, 25), Bar(9, 27, 36),
+      V(2, 3, 25), V(13, 3, 25), V(26, 3, 25), V(37, 3, 25),
+      Fr(56, 86, 1), Fr(160, 70, 1), Fr(264, 86, 1),
+      ['fan', 20, 25],
+    ],
+  },
+  { // 4 — KARAKURI TOWER: elevators that never stop, a clockwork tower of floors and vines
+    name: 'KARAKURI TOWER', theme: 'tower', music: 'st3', bonus: 7000, period: 300,
+    start: [20, 25], moon: [21, 5],
+    build: [
+      B(0, 25, 39, 27),
+      ['elev', 8, 40, 200, 24, 3, 300, -1], ['elev', 288, 40, 200, 24, 3, 300, 1],
+      F(19, 5, 9), F(12, 5, 9), F(5, 5, 9),
+      F(19, 30, 34), F(12, 30, 34), F(5, 30, 34),
+      F(19, 12, 27), F(12, 13, 26), F(5, 15, 25),
+      V(12, 19, 25), V(27, 19, 25),
+      V(14, 12, 19), V(25, 12, 19),
+      V(17, 5, 12), V(23, 5, 12), V(24, 5, 12),
+      ['spring', 19, 25],
+      Dg(25, [4, 14, 25, 35]), Dg(19, [6, 15, 24, 33]), Dg(12, [7, 16, 23, 32]), Dg(5, [7, 17, 32]),
+      Dg(16, [14]), Dg(22, [27]), Dg(9, [23.5]),
+      Fr(200, 100, 2), Fr(120, 44, 0),
+      ['fan', 33, 19], ['item', 6, 12],
+      En('oni', 20, 19, 1, { pace: [13, 26] }), En('tanuki', 18, 12, -1), En('wisp', 17, 8, 1, { mode: 'patrol' }), En('crow', 0, 4, 1),
+    ],
+  },
+  { // 5 — CLOUD LADDER: ropes over the sea of clouds, floors that fade, a lift that climbs the sky
+    name: 'CLOUD LADDER', theme: 'cloud', music: 'st4', bonus: 8000, water: 206, period: 480,
+    start: [2, 21], moon: [36, 4],
+    build: [
+      B(0, 21, 5, 27), B(34, 21, 39, 27),
+      ['swing', 76, 0, 130, 0.5, 240, 0], ['swing', 160, 0, 130, 0.5, 240, 0.5], ['swing', 244, 0, 130, 0.5, 240, 0],
+      ['lift', 52, 168, 52, 72, 24, 480, 0],
+      F(9, 0, 5, 'blink'), F(16, 10, 13), F(16, 26, 29, 'blink'),
+      F(16, 34, 39), F(10, 34, 39), F(4, 32, 39),
+      V(35, 10, 16), V(36, 10, 16), V(33, 4, 10),
+      Bar(9, 13, 26),
+      Dg(21, [3, 36]), Dg(9, [1, 4]), Dg(16, [11, 28]),
+      Dg(14, [9.5, 19.5, 30], 4), Dg(9, [16, 23], 10), Dg(16, [37]), Dg(10, [38]), Dg(4, [34]),
+      Fr(160, 88, 0), Fr(64, 60, 1),
+      ['fan', 3, 9], ['item', 38, 16],
+      En('spider', 14, 1, 1, { y1: 110, per: 240, ph: 0.25 }), En('spider', 25, 1, 1, { y1: 110, per: 240, ph: 0.75 }), En('crow', 0, 5, 1), En('wisp', 35, 13, 1, { mode: 'patrol', pair: 1 }),
+    ],
+  },
+  { // 6 — THE MOCHI KING (boss): untie the knots at the vine tops and the great kine come down on him
+    name: 'THE GREAT MORTAR', theme: 'mortar', music: 'boss2', boss: 'king', bossName: 'MOCHI KING', regrow: 300, bonus: 15000,
+    start: [20, 25], kine: [112, 208],
+    build: [
+      B(0, 25, 39, 27),
+      F(14, 0, 4), F(14, 35, 39), F(6, 0, 4), F(6, 35, 39),
+      V(2, 14, 25), V(37, 14, 25), V(4, 6, 14), V(35, 6, 14),
+      V(10, 3, 17), V(29, 3, 17),
+      V(19, 6, 25), V(20, 6, 25),
+      Bar(10, 5, 9), Bar(10, 30, 34),
+      Fr(84, 36, 2), Fr(236, 36, 2),
+    ],
+  },
 ];
+
+/* ---- the bonus stage between rounds: ropes over the zenzai — catch every dango in 30 seconds ---- */
+window.TatanBonus = {
+  name: 'SKY SWINGS', theme: 'night', music: 'bonus', water: 200, time: 1800, period: 240,
+  start: [2, 20],
+  build: [
+    B(0, 20, 4, 27), B(35, 20, 39, 27),
+    ['swing', 72, 0, 120, 0.55, 240, 0], ['swing', 130, 0, 120, 0.55, 240, 0.5], ['swing', 190, 0, 120, 0.55, 240, 0], ['swing', 248, 0, 120, 0.55, 240, 0.5],
+    Bar(6, 8, 31),
+    Dg(20, [1, 3, 36, 38]),
+    Dg(15, [6, 13, 20, 27, 33]), Dg(12, [9, 16, 23, 30]), Dg(9, [7, 12, 19.5, 27, 32]),
+    Dg(6, [10, 14, 18, 22, 26, 30], 12), Dg(3, [16, 24]),
+  ],
+};
 
 /* ---- the tutorial: short lessons on the real game (key: i18n line, goal: dango / moon / hop / fruit) ---- */
 const TUT = [
