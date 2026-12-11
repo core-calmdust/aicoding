@@ -94,7 +94,8 @@ function drawSticky(g, x, y, c) {
 }
 function drawLadder(g, x, y, th, top) {
   g.fillStyle = BB.PAL[th.lad[0]]; g.fillRect(x + 1, y, 1, 8); g.fillRect(x + 6, y, 1, 8);
-  g.fillStyle = BB.PAL[th.lad[1]]; for (let i = top ? 2 : 1; i < 8; i += 3) g.fillRect(x + 2, y + i, 4, 1);
+  // rungs every 4px in every tile, so the spacing stays even across tiles (こあ 2026-12-11「ハシゴが不均等」)
+  g.fillStyle = BB.PAL[th.lad[1]]; for (let i = 2; i < 8; i += 4) g.fillRect(x + 2, y + i, 4, 1);
   g.fillStyle = BB.PAL['1']; g.fillRect(x, y, 1, 8); g.fillRect(x + 7, y, 1, 8);
 }
 function drawPole(g, x, y, th, r) {
