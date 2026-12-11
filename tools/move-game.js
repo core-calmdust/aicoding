@@ -24,7 +24,6 @@ if (!OLD || !NEW) { console.error('使い方: node tools/move-game.js <old> <cat
 if (OLD.includes('/')) { console.error('いまはトップのフォルダだけを動かせます: ' + OLD); process.exit(1); }
 if (!CATEGORIES.includes(NEW.split('/')[0]) || NEW.split('/').length !== 2) { console.error('移動先は <category>/<name>。カテゴリは ' + CATEGORIES.join(' / ') + '（tools/gamedirs.js）'); process.exit(1); }
 if (!fs.existsSync(path.join(ROOT, OLD))) { console.error('ありません: ' + OLD); process.exit(1); }
-if (fs.existsSync(path.join(ROOT, OLD, 'firebase-config.js')) && !process.argv.includes('--online')) { console.error('オンライン対戦のある作（firebase-config.js あり）は、atlas/olboard.js・atlas/online3d.js・shared/atlas-auth-frame.html が「../' + 'id/」でフォルダを組み立てているので、まだ動かせません（先にそちらを id→フォルダの表で引くようにする）'); process.exit(1); }
 if (fs.existsSync(path.join(ROOT, NEW))) { console.error('もうあります: ' + NEW); process.exit(1); }
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
@@ -80,6 +79,9 @@ function rewrite(fileBefore) {
 }
 for (const f of all) rewrite(f);
 
+// the id → folder table for code that builds a path from a game id (shared/gamedir.js: olboard / online3d / the sign-in frame)
+{ const f = 'shared/gamedir.js', cur = changes.get(f) || fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (!cur.includes(`'${OLD}':`)) changes.set(f, cur.replace('  /*MOVED-END*/', `  '${OLD}': '${NEW}',\n  /*MOVED-END*/`)); }
 // 5) bump ?v= of the readers of the outside files that changed
 let outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
 const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();
@@ -118,6 +120,10 @@ const hadSW = fs.existsSync(path.join(ROOT, OLD, 'sw.js'));
 git('mv', OLD, NEW);
 for (const [f, t] of changes) fs.writeFileSync(path.join(ROOT, f), t);
 
+// the moved game's own Service Worker: a new cache name (its files' paths changed: CLAUDE.md「sw.js があるゲームは CACHE 名も上げる」)
+{ const f = P.join(NEW, 'sw.js'), fp = path.join(ROOT, f);
+  if (fs.existsSync(fp)) { const t = fs.readFileSync(fp, 'utf8'), u = t.replace(/(CACHE\s*=\s*['"][\w.-]*?)(\d+)(['"])/, (m, a, n, b) => a + (+n + 1) + b);
+    if (u !== t) fs.writeFileSync(fp, u); } }
 // 6) the redirect table of 404.html
 const f404 = path.join(ROOT, '404.html');
 let h = fs.readFileSync(f404, 'utf8');
@@ -137,7 +143,6 @@ if (hadSW) {
 // which then land on 404.html and are sent to the new address. Delete this folder a few months after the move.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.includes('${OLD}')) await caches.delete(k);   // only this game's caches (the origin's other games share caches)
   await self.registration.unregister();
   for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
 })()));

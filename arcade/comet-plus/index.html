@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <script src="../shared/focusgate.js?v=5"></script>
-    <script src="../shared/phonesnd.js?v=4"></script>
+    <script src="../../shared/focusgate.js?v=5"></script>
+    <script src="../../shared/phonesnd.js?v=4"></script>
     <title>COMET OUTBURST+ (β2版) - 3Dサイバー弾幕シューティング・ドッジゲーム</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="description" content="「COMET OUTBURST+」は、シンセウェイヴのビートに乗りながら彗星群を潜り抜けるサイバー弾幕ドッジゲーム「COMET OUTBURST」の3D版。ポリゴンとカラフルなワイヤーフレームが交錯する電脳空間で、ハイスコアを目指せ。">
     <meta name="keywords" content="弾幕, ドッジゲーム, STG, シューティング, 3D, WebGL, three.js, synthwave, wireframe, AI, AI programming, javascript game">
     <meta name="author" content="CALMDUST">
-    <link rel="canonical" href="https://core-calmdust.github.io/aicoding/comet-plus/">
+    <link rel="canonical" href="https://core-calmdust.github.io/aicoding/arcade/comet-plus/">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,7 +17,7 @@
     <meta property="og:title" content="COMET OUTBURST+ (β2版) - 3Dサイバー弾幕シューティング・ドッジゲーム">
     <meta property="og:description" content="ポリゴンとワイヤーフレームが交錯する電脳空間で、彗星群を潜り抜けろ。COMET OUTBURST の3D強化版。">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://core-calmdust.github.io/aicoding/comet-plus/">
+    <meta property="og:url" content="https://core-calmdust.github.io/aicoding/arcade/comet-plus/">
     <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/comet-plus.webp">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -30,7 +30,7 @@
       "@context": "https://schema.org",
       "@type": "VideoGame",
       "name": "COMET OUTBURST+",
-      "url": "https://core-calmdust.github.io/aicoding/comet-plus/",
+      "url": "https://core-calmdust.github.io/aicoding/arcade/comet-plus/",
       "image": "https://core-calmdust.github.io/aicoding/images/comet-plus.webp",
       "description": "シンセウェイヴのビートに乗りながら彗星群を潜り抜けるサイバー弾幕ドッジゲーム「COMET OUTBURST」の3D版。",
       "author": { "@type": "Person", "name": "CALMDUST" },
@@ -42,7 +42,7 @@
 
     
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="../shared/fonts/gf-jura-wght-300-400-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-m-plus-1-wght-300-500-700.css?v=1" rel="stylesheet">
+    <link href="../../shared/fonts/gf-jura-wght-300-400-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-m-plus-1-wght-300-500-700.css?v=1" rel="stylesheet">
     <style>
         html, body {
             width: 100%;
@@ -330,7 +330,7 @@
                     <button type="button" id="effects-toggle-button" class="ib on" aria-label="Effects"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path class="off-x" d="M3 3l18 18"/></svg></button>
                     <button type="button" id="sound-toggle-button" class="ib on" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
                     <select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select>
-                    <a href="../" id="home-link" class="ib on" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
+                    <a href="../../" id="home-link" class="ib on" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>
                 </span>
             </div>
             <div id="stage">
@@ -339,7 +339,7 @@
                 <div id="touch-ui"><div class="tbtn" id="t-shot">SHOT</div></div>
                 <button type="button" id="m-pause" class="ib on notap" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
                 <button type="button" id="m-tbtn" class="notap"></button>
-                <div id="m-title-ui"><span id="m-tools" class="notap"></span><a href="../" id="m-home" class="notap"></a></div>
+                <div id="m-title-ui"><span id="m-tools" class="notap"></span><a href="../../" id="m-home" class="notap"></a></div>
             </div>
 
 
@@ -357,7 +357,7 @@
     </div>
 
 <script src="firebase-config.js?v=1"></script>
-<script src="../shared/onlinesec.js?v=2as1sh1"></script>
+<script src="../../shared/onlinesec.js?v=2as1sh1"></script>
 <script src="online.js?v=2pf"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -9240,6 +9240,6 @@ setInterval(() => { if (gameState === 'playing' && !document.hidden) audioHandle
 requestAnimationFrame(gameLoop);
 
 </script>
-<script src="../shared/langsel.js?v=2" defer></script>
+<script src="../../shared/langsel.js?v=2" defer></script>
 </body>
 </html>

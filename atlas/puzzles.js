@@ -716,11 +716,11 @@
   };
   /* ---------- hnefatafl (2026-11-15): tafl/puzzles.json (themes: escape the king in N · capture the king in N; Copenhagen, Brandubh,
      Tablut), progress = the full game's ('aicoding-tafl-puzzles' { '<theme>-<j>': stars }). Texts: tafl/i18n.js (a sandbox). */
-  /* ---------- mancala (2026-11-16): mancala/puzzles.json v3 (cats × rule sets → themes; kinds: pick · turn · end), progress = the full
+  /* ---------- mancala (2026-11-16): board/mancala/puzzles.json v3 (cats × rule sets → themes; kinds: pick · turn · end), progress = the full
      game's ('aicoding-mancala-v1-puzzles' { '<theme>-<j>': stars }). The portal's categories are the rule sets (the full game's rule tabs).
-     Texts: mancala/i18n.js + i18n-pz.js (a sandbox). */
+     Texts: board/mancala/i18n.js + i18n-pz.js (a sandbox). */
   BOOK.mancala = {
-    url: '../mancala/puzzles.json?v=3', KEY: 'aicoding-mancala-v1-puzzles', LAST: 'aicoding-mancala-v1-pz-last', data: null, I: null,
+    url: '../board/mancala/puzzles.json?v=3', KEY: 'aicoding-mancala-v1-puzzles', LAST: 'aicoding-mancala-v1-pz-last', data: null, I: null,
     RULES: ['kalah', 'basic', 'easy', 'sunka'],
     ICO: { kalah: '<circle cx="6" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="18" cy="12" r="2.6"/><path d="M3 6h18M3 18h18"/>', basic: '<circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>', easy: '<circle cx="12" cy="12" r="3.4"/>', sunka: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>' },
     prep(d) { const T = []; d.cats.forEach(C => C.themes.forEach(t => { t.rules = C.rules || t.puzzles[0].rules; t.cat = C.id; T.push(t); })); d.themes = T; d.levels = T;
@@ -1369,7 +1369,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: li, j: (h >>> 0) % D.levels[li].puzzles.length };
     }
-    if (id === 'mancala') {   // (mancala/app.js dailyPick: easier early in the week, harder at the weekend, by the puzzles' difficulty)
+    if (id === 'mancala') {   // (board/mancala/app.js dailyPick: easier early in the week, harder at the weekend, by the puzzles' difficulty)
       const D = B.data; if (!D || !D.themes) return null;
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h >>>= 0;
       const want = [[4, 5], [1, 2], [1, 3], [2, 3], [2, 4], [3, 4], [4, 5]][wd], pool = [];
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../mancala/i18n.js?v=20261107l15', '../mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -2837,7 +2837,7 @@
       }
       p.state = 'answer'; say(fgT(p, 'pz.answerDone')); buttons();
     }
-    /* マンカラのパズル (= mancala/app.js puzzleMove v2): pick — one move, judged by the stored exact values; turn — store `goal`
+    /* マンカラのパズル (= board/mancala/app.js puzzleMove v2): pick — one move, judged by the stored exact values; turn — store `goal`
        seeds within N moves (each extra turn counts), a move after which the goal can no longer be forced (pzReach) fails at once, another
        slip is played on; end — finish with the best result against a perfect defender (the worker's solver), a move that worsens the
        result or loses 6+ seeds fails at once. Pits are named by their rings (gold = the answer, red = your move). */
@@ -3233,7 +3233,7 @@
         if (p.hl === 2) { pz().mark(base.concat([...new Set(L.map(m => E.mFrom(m)))].map(q => [q, 'ring']))); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return; }
         pz().mark(base.concat([{ m: L[0], cls: 'ok' }])); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'mc') {   // a gold ring round a good pit (mancala/app.js: turn → pzTurnBest, else the solver's best / the stored answer)
+      if (p.kind === 'mc') {   // a gold ring round a good pit (board/mancala/app.js: turn → pzTurnBest, else the solver's best / the stored answer)
         const q = pz().state(); let k = -1;
         if (p.mk === 'turn') k = mcTurnBest(p, q.b);
         else if (p.used === 0) k = p.P.best;

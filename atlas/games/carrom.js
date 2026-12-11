@@ -1,6 +1,6 @@
 /* =====================================================================
    Carrom on the portal — table play (3D only: carrom has no 2D page).
-   · Rules, physics and AI: ../carrom/engine.js (CarromEngine), the AI thinks in ../carrom/worker.js.
+   · Rules, physics and AI: ../board/carrom/engine.js (CarromEngine), the AI thinks in ../board/carrom/worker.js.
    · Board, men, striker: Table3D.MODELS.carrom (atlas/models/carrom.js), the classic or the modern board (the 盤 row).
    · You always strike from the near side (player 0). "First" = you break and play white; "second" = the AI breaks with white.
      Two players on one device: the board turns so the player to strike is always at the bottom.
@@ -450,7 +450,7 @@
 
     /* ---------- the AI (a worker; the page thinks itself if workers are unavailable) ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker('../carrom/worker.js?v=8'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker('../board/carrom/worker.js?v=8'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(s, lv) {
       const seed = (Math.random() * 1e9) | 0;
       return new Promise(res => {

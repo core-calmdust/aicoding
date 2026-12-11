@@ -1523,7 +1523,7 @@ function rtSowPage(id, title, body, task, b, rules, judge, opt) {
 }
 const RT_PAGES = [
   // common spec: the first page introduces the game (history / how to win / culture); the menu / banner entries open here
-  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/mancala.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
+  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/mancala.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
   rtSowPage('sow', () => t('rl.sow.h'), () => `<p>${t('rl.sow')}</p>`, () => t('rt.sow.task'),
     B0([1, 2, 0, 1, 2, 9], [3, 1, 2, 2, 1, 3], 3, 4), 'kalah', () => true,
     { only: 5, onlyMsg: () => t('rt.sow.ng'), okMsg: () => t('rt.sow.ok') }),
@@ -2707,7 +2707,7 @@ function mcRecord() {
   const last = P[game.moves.length], sc = [last.b[6], last.b[13]];
   const res = last.over ? `${sc[0]}-${sc[1]}` : game.resigned != null ? (game.resigned ? '1-0' : '0-1') : '*';
   const q = v => String(v || '?').replace(/["\\]/g, ''), d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/mancala"]\n[Date "${date}"]\n[Variant "${game.rules}"]\n[Seeds "${game.seeds}"]\n[South "${q(sideName(0))}"]\n[North "${q(sideName(1))}"]\n[Result "${res}"]\n; pits 1–6 in sowing order from the mover's left; S = South (first player), N = North\n\n` + lines.map((l, i) => `${i + 1}. ${l.s ? 'N' : 'S'} ${l.p.join(' ')}`).join('\n') + '\n';
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/mancala"]\n[Date "${date}"]\n[Variant "${game.rules}"]\n[Seeds "${game.seeds}"]\n[South "${q(sideName(0))}"]\n[North "${q(sideName(1))}"]\n[Result "${res}"]\n; pits 1–6 in sowing order from the mover's left; S = South (first player), N = North\n\n` + lines.map((l, i) => `${i + 1}. ${l.s ? 'N' : 'S'} ${l.p.join(' ')}`).join('\n') + '\n';
 }
 async function mcDiagram(mode) {
   const RX = RecordExport, pos = P[cur], b = pos.b, S = 70, W = S * 8, H = S * 2.6, ink = '#151515';

@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#2b1f19;--gob-face:#3e3531;--gob-face-h:#483e39;--gob-face-a:#352e2a;--gob-face-d:#2f2926;--gob-rim:#5c504b;--gob-rim-h:#776962;--gob-rim-d:#5c4940;--gob-rim2:#644d42;--gob-rim2-h:#8f7061;--gob-ink:#f2eade;--gob-sub:#e3cdb9;--gob-ink-d:#7d6f67}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #2b1f19 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#0c0809">
 <meta name="description" content="宝石の種をまく本格マンカラ。カラハなど4ルールと世界の伝統ルール（オワレ・マンガラ・ボーネンシュピール・アヨアヨ）の8ルール、10段階AI（終盤は完全読み）、レッスンとパズル、今日の一問。">
 <title>Luxe Mancala</title>
@@ -17,12 +17,12 @@
 <meta property="og:title" content="Luxe Mancala — 宝石の種をまくマンカラ">
 <meta property="og:description" content="世界の伝統ルールを含む8つのルール、10段階AI、レッスン・パズル・今日の一問。登録不要でスマホでも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/mancala/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/mancala/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/mancala.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-great-vibes.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-600.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-great-vibes.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-600.css?v=1" rel="stylesheet">
 <style>
 :root{
   --bg:#0b0708; --bg2:#140d0f; --panel:#170f11; --panel2:#231619; --line:#3b2a24;
@@ -1293,7 +1293,7 @@ html[data-sk=ocean] .seed{box-shadow:0 calc(var(--u) * .025) calc(var(--u) * .04
 .modal-actions:has(#btnLessonNextStep) .mbtn{flex:1 1 auto!important;min-width:max-content!important;width:auto!important;white-space:nowrap!important;padding-left:12px!important;padding-right:12px!important;letter-spacing:.02em}
 .modal-actions:has(#btnLessonNextStep) #btnLessonNextStep{flex-basis:100%!important}
 </style>
-<script src="../shared/rangetouch.js?v=1l14"></script>
+<script src="../../shared/rangetouch.js?v=1l14"></script>
 </head>
 <body>
 <div id="bgfx" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><i class="sheen"></i></div>
@@ -1317,8 +1317,8 @@ html[data-sk=ocean] .seed{box-shadow:0 calc(var(--u) * .025) calc(var(--u) * .04
 
   <aside class="side"><div class="side-in">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Luxe Mancala<small data-i18n="sub"></small></h1></div>
-      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><button id="btnRot" class="snd" data-i18n-title="rot.title" aria-label="Landscape"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3.5h6.5a3 3 0 0 1 3 3"/><path d="M15.5 1.8l2 1.7-2 1.7"/></svg></button><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back">Luxe Mancala<small data-i18n="sub"></small></h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><button id="btnRot" class="snd" data-i18n-title="rot.title" aria-label="Landscape"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3.5h6.5a3 3 0 0 1 3 3"/><path d="M15.5 1.8l2 1.7-2 1.7"/></svg></button><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
 
     <div class="card lesson-card" id="lessonCard">
@@ -1577,7 +1577,7 @@ html[data-sk=ocean] .seed{box-shadow:0 calc(var(--u) * .025) calc(var(--u) * .04
                           : 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0;display:block';
     };
     fit(); addEventListener('resize', fit);
-  } else document.write('<script src="../shared/resign.js?v=3l14"><\/script><script src="../shared/gamesave.js?v=7"><\/script><script src="../shared/rulesoffer.js?v=24l14j"><\/script><script src="../shared/headerbar.js?v=75"><\/script><script src="../shared/flipbtn.js?v=5fs"><\/script><script src="../shared/cardbar.js?v=16l14"><\/script><script src="../shared/watchpause.js?v=2l14"><\/script><script src="../shared/ruletour.js?v=40tw"><\/script><script src="../shared/pzbook.js?v=10sk"><\/script><script src="rvcoach.js?v=20261107l14sq-ls"><\/script><script src="../shared/coachkit.js?v=17l14"><\/script><script src="../shared/record.js?v=17"><\/script><script src="coach.js?v=11sq-ls-rv"><\/script><script src="coach-i18n.js?v=4"><\/script><script src="../shared/tick.js?v=2l14"><\/script><script src="firebase-config.js?v=ac2sh1"><\/script><script src="../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="online.js?v=stale2pfas1tqsh1"><\/script><script src="../shared/export.js?v=9l14"><\/script><script src="../shared/mtengine.js?v=15"><\/script><script src="../shared/mtsplit.js?v=7"><\/script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"><\/script><script src="../shared/ponder.js?v=1"><\/script><script src="../shared/luxintro.js?v=3"><\/script><script src="app.js?v=20261204e3a3ob1-sv1"><\/script><script src="online-ui.js?v=20261031ck1plx1c"><\/script><script src="landtabs.js?v=11"><\/script>');
+  } else document.write('<script src="../../shared/resign.js?v=3l14"><\/script><script src="../../shared/gamesave.js?v=7"><\/script><script src="../../shared/rulesoffer.js?v=24l14j"><\/script><script src="../../shared/headerbar.js?v=75"><\/script><script src="../../shared/flipbtn.js?v=5fs"><\/script><script src="../../shared/cardbar.js?v=16l14"><\/script><script src="../../shared/watchpause.js?v=2l14"><\/script><script src="../../shared/ruletour.js?v=40tw"><\/script><script src="../../shared/pzbook.js?v=10sk"><\/script><script src="rvcoach.js?v=20261107l14sq-ls"><\/script><script src="../../shared/coachkit.js?v=17l14"><\/script><script src="../../shared/record.js?v=17"><\/script><script src="coach.js?v=11sq-ls-rv"><\/script><script src="coach-i18n.js?v=4"><\/script><script src="../../shared/tick.js?v=2l14"><\/script><script src="firebase-config.js?v=ac2sh1"><\/script><script src="../../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="online.js?v=stale2pfas1tqsh1"><\/script><script src="../../shared/export.js?v=9l14"><\/script><script src="../../shared/mtengine.js?v=15"><\/script><script src="../../shared/mtsplit.js?v=7"><\/script><script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p"><\/script><script src="../../shared/ponder.js?v=1"><\/script><script src="../../shared/luxintro.js?v=3"><\/script><script src="app.js?v=20261204e3a3ob1-sv1"><\/script><script src="online-ui.js?v=20261031ck1plx1c"><\/script><script src="landtabs.js?v=11"><\/script>');
 })();
 </script>
 <!-- World Board Game Atlas portal skin: mancala/?skin=atlas — 3D piano-black lacquer board, guide speech bubbles, portal look (all features kept) -->
@@ -1586,28 +1586,28 @@ html[data-sk=ocean] .seed{box-shadow:0 calc(var(--u) * .025) calc(var(--u) * .04
   if (!/[?&]skin=atlas\b/.test(location.search)) return;
   if (window.__ROTWRAP) { document.documentElement.classList.add('atlas-ready'); if (window.AtlasLoading) AtlasLoading.hide(); return; }   // phone landscape wrapper: the skin runs in the turned page inside
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
-  const css2 = document.createElement('link'); css2.rel = 'stylesheet'; css2.href = '../atlas/skin/mancala.css?v=19l14'; document.head.appendChild(css2);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104sk'; document.head.appendChild(css);
+  const css2 = document.createElement('link'); css2.rel = 'stylesheet'; css2.href = '../../atlas/skin/mancala.css?v=19l14'; document.head.appendChild(css2);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=244')).then(() => load('../atlas/tables3d.js?v=166')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/mancala.js?v=6l14')).then(() => load('../atlas/skin/mancala.js?v=11l14-ol1'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=244')).then(() => load('../../atlas/tables3d.js?v=166')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/mancala.js?v=6l14')).then(() => load('../../atlas/skin/mancala.js?v=11l14-ol1'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261211bitmmm" defer></script>
-<script src="../shared/playtime.js?v=1" data-g="mancala"></script>
-<script src="../shared/atlas-firebase-config.js?v=ac2l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/infotabs.js?v=24" defer></script>
-<script src="../shared/pickdrop.js?v=8l14"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
-<script src="../shared/nglux.js?v=24l16"></script><script src="../shared/ngdisp.js?v=1-nd1"></script>
-<script src="../shared/resumeng.js?v=1l14"></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/praline-badge.js?v=8" defer></script>
-<script src="../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/atlas.js?v=20261211bitmmm" defer></script>
+<script src="../../shared/playtime.js?v=1" data-g="mancala"></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac2l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+<script src="../../shared/pickdrop.js?v=8l14"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script><script src="../../shared/ngdisp.js?v=1-nd1"></script>
+<script src="../../shared/resumeng.js?v=1l14"></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/praline-badge.js?v=8" defer></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
 </body>
 </html>
