@@ -76,8 +76,8 @@ export const TEXT = {
     y: P('正解！まん中に置いて、黒の眼を1つにしました。', 'Right! The middle stone leaves Black only one eye.') },
   corner: {
     t: P('隅はすき間と「二の一」に注意', 'In the corner, mind the gap and the 2-1 point'),
-    body: P('<p>隅の黒石。端に<b>すき間</b>（<b>緑の丸</b>）があり、ここから白にハネこまれると眼の空間が狭くなります。</p><p>先にすき間をふさげば、一線に4つ並んだ空き点（直四）が残って生きられます。隅では「すき間をふさぐ」「二の一に打つ」を意識しましょう。</p>',
-      '<p>Black stones in the corner. There is a <b>gap</b> at the edge (<b>green circle</b>); a white hane there would shrink the eye space.</p><p>Close the gap first and four empty points in a row on the first line remain (a straight four): Black lives. In corners, think “close the gap” and “play the 2-1 point”.</p>'),
+    body: P('<p>隅の黒石。端に<b>すき間</b>（<b>緑の丸</b>）があり、ここから白にハネこまれると眼の空間が狭くなります。</p><p>先にすき間をふさげば、一線に6つ並んだ空き点が残って生きられます。隅では「すき間をふさぐ」「二の一に打つ」を意識しましょう。</p>',
+      '<p>Black stones in the corner. There is a <b>gap</b> at the edge (<b>green circle</b>); a white hane there would shrink the eye space.</p><p>Close the gap first and six empty points in a row on the first line remain: Black lives. In corners, think “close the gap” and “play the 2-1 point”.</p>'),
     g: P('黒番。向きを変えた隅の形で、黒石を生かそう。', 'Black to play, mirrored corner: make the black stones live.'),
     y: P('正解！すき間をふさいで、二眼の空間を守りました。', 'Right! The gap is closed and the eye space is safe.') },
   corners: {
@@ -118,6 +118,30 @@ export const TEXT = {
     y: P('正解！ハネて、相手の陣地を減らしました。', 'Right! The hane shrank White’s area.') },
 };
 
+// (2026-12-12 ⑤) these lessons' warm-ups are built on the diagram, which is no problem's board (it was problem 1 itself, so the
+// explain, the try and problem 1 were the same board): explain = the diagram with its marks, try = the diagram mirrored. The try's
+// answers in the diagram's own coordinates (every move within the tolerance — life & death: tsumego.js exact; the others: strong net
+// lessons-eng.mjs, see the diagram lines of the course modules), mirrored with it. The first ones keep the boards they had when their
+// problem 1 was remade in 第3期 (眼と二眼: its own board s / marks, not the diagram): built from problem 1 they would be problem 1 again.
+const FROM_DIAGRAM = {
+  atari: { ok: ['E4'], look: ['F3', 'D3', 'F5', 'D5'] },
+  escape: { ok: ['D3'], look: ['E2', 'C2', 'E4', 'C4'] },
+  connect: { ok: ['D3'], look: ['E2', 'C2', 'E4', 'C4'] },
+  direction: { ok: ['E2'], look: ['F1', 'D1', 'F3', 'D3'] },
+  eyes: { ok: ['D2'], look: ['E1', 'C1', 'E3', 'C3'], s: {'n': 7, 'stones': '............................wwwwww.bbb.bw..b.bbw.', 'turn': 1}, marks: [['D2',  'ok']] },
+  semeai: { ok: ['F1'], look: ['G2', 'E2'] },
+  tesuji: { ok: ['E5'], look: ['F4', 'D4', 'F6', 'D6'] },
+  live: { ok: ['D1'], look: ['E2', 'C2'] },
+  urgent: { ok: ['M9', 'L10', 'C3'], look: ['N8', 'L8', 'N10', 'L10'] },
+  kill: { ok: ['C1', 'E2'], look: ['B1', 'D1'] },
+  nakade: { ok: ['D2'], look: ['C2', 'E2'] },
+  corner: { ok: ['A2'], look: ['A1', 'B2'] },
+  corners: { ok: ['K10', 'K4', 'D10', 'K11', 'L10', 'L11', 'C10', 'D11', 'C11', 'K3', 'L4', 'L3'], look: ['C9', 'E9', 'C11', 'E11'] },
+  base: { ok: ['F11', 'K11'], look: ['G11', 'J11'] },
+  thickness: { ok: ['C3', 'L3'], look: ['D4', 'K4'] },
+  sente: { ok: ['A4'], look: ['B3', 'A5'] },
+  hane: { ok: ['A4'], look: ['B3', 'A5'] },
+};
 // the items: built from lessons.json (the lessons' diagrams and problems), so this runs after lessons-build.mjs
 export function build(D) {
   const out = {};
@@ -127,6 +151,10 @@ export function build(D) {
     const ok = [...Pb.ok, ...(Pb.good || [])].map(q => mirP(q, n)), a = ok[0], ax = C.indexOf(a[0]), ay = +a.slice(1);
     const look = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => [ax + dx, ay + dy]).filter(([x, y]) => x >= 0 && x < n && y >= 1 && y <= n).map(([x, y]) => C[x] + y);
     const tx = (j, f) => Object.assign({}, T[f], TR[`${id}/${j}/${f}`] || {});
+    const F = FROM_DIAGRAM[id];
+    if (F) { out[id] = [
+      { k: 'explain', s: F.s || d.s, marks: F.marks || d.marks, t: tx(0, 't'), body: tx(0, 'body') },
+      { k: 'try', s: mirS(F.s || d.s), ok: F.ok.map(q => mirP(q, d.s.n)), look: F.look.map(q => mirP(q, d.s.n)), g: tx(1, 'g'), h: s.hint, y: tx(1, 'y') }]; continue; }
     out[id] = [
       // explain: the problem itself (its verified answers marked green; the diagram's × too when the diagram is this problem)
       { k: 'explain', s: Pb.s, marks: Pb.ok.map(q => [q, 'ok']).concat(JSON.stringify(Pb.s) === JSON.stringify(d.s) ? (d.marks || []).filter(m => m[1] === 'x') : []), t: tx(0, 't'), body: tx(0, 'body') },

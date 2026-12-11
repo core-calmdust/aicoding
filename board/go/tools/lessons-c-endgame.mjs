@@ -7,8 +7,6 @@ export const course = {
   sub: { ja: '先手と後手、ハネツギ、二線のヨセ', en: 'Sente and gote, hane-and-connect, second-line moves' },
 };
 const E9 = '.........';
-const H = [E9, E9, '..O...O..', E9, '.OOOOOOOO', '.XXXXXXXX', E9, '..X...X..', E9];
-const Hg = [E9, E9, '..O...O..', E9, '.OOOOOOOO', '.XXX.XXXX', E9, '..X...X..', E9];
 const H3 = [E9, E9, '..O...O..', E9, '.OOOOOOOO', '.XXXXXXX.', E9, '..X...X..', E9];
 const Hgg = [E9, E9, '..O...O..', E9, '.OOOOOOOO', '.XX...XXX', E9, '..X...X..', E9];
 const V = ['...XO....', '...XO....', '...XO..O.', '...XO....', '.X.XO....', '...XO....', '...XO..O.', '...X.....', E9];
@@ -19,7 +17,6 @@ const SL = [E9, '..O...O..', E9, '....OOOO.', '.OOOOXXXX', '.XXXXX...', E9, '..X
 const SV = ['...XO....', '...XO....', '.X.XO.O..', '...XO....', '....O....', '.X.XO.O..', '...XO....', E9, E9];   // black: hane at the bottom vs own gap
 const ST = ['..XO.....', '..XO..O..', '..XOOO...', '..X..O...', '....XO...', '.X..XOOO.', '....XXXO.', '......XO.', E9];   // white: two sente moves
 const HT = [E9, '...OX....', '.O.OX.X..', '...OX....', 'OOOOX....', 'XXXXX.X..', E9, '..X...X..', E9];   // black: first-line hane at the top
-const HB = ['....XO...', '....XO...', '..X.XO.O.', '....XO...', '....XO...', '..X.XO.O.', '....XO...', E9, E9];   // white: hane at the bottom
 const HS = [E9, '..O...O..', E9, '.OOOOOOOO', '.OXXXXXXX', E9, '...X...X.', E9, E9];   // white: second-line slide down the left side
 const ENG = (o) => Object.assign({ komi: 7, visits: '200/80', gap: 1.5 }, o);
 export const steps = [
@@ -32,7 +29,7 @@ export const steps = [
     en: '<p>The late stage of the game, where the borders are settled, is called the <b>endgame</b> (yose).</p><p>A move the opponent must answer, so that you get to play again, is <b>sente</b>; a move the opponent can ignore is <b>gote</b>. Sente moves are “free”, so as a rule, <b>play sente moves first</b> when the sizes are similar.</p><p>Closing a gap in your own wall is usually gote. Before doing that, look for a hane on the opponent’s border.</p>' },
   goal: { ja: '一番大きいヨセを打ってください', en: 'Play the biggest endgame move' },
   hint: { ja: '相手が必ず受けるハネはどこでしょう？', en: 'Which hane must the opponent answer?' },
-  diagram: { rows: H3, marks: [['A5', 'ok'], ['J4', 'x']], arrows: [['B4', 'A5']] },
+  diagram: { rows: ['.........', '....O....', '.........', '..O...O..', '.........', '.OOOOOOOO', '.XXXXXXX.', '.........', '.........'], marks: [['A4', 'ok'], ['J3', 'x']], arrows: [['B3', 'A4']] },   // (2026-12-12) not a problem's board (⑤): A4 -31.54, A3 -33.3, J3 -35.45; after A4 White J3 is 2 worse than answering
   problems: [
     { rows: H3, turn: 1, ok: ['A5'], line: ['A5', 'A6', 'A4'],
       eng: ENG({ top: [{ m: 'A5', n: 188, lead: -13.5 }, { m: 'J4', n: 10, lead: -17.62 }], vals: { A5: -13.61, J4: -16.97, A4: -16.14, J3: -18.69, E3: -22.59 }, wrong: ['J4', 'A4', 'J3'] }),
@@ -64,16 +61,16 @@ export const steps = [
     en: '<p>Where a border is still open at the edge, the basic endgame move is <b>hane and connect</b>: the hane dents the opponent’s area by one line and the connection keeps your stones safe.</p><p>Simply drawing back on your own side loses the point your opponent then gains with their hane. Play the hane <b>before the opponent does</b>.</p><p>With a stone on the second line, <b>sliding along the second line</b> into the opponent’s area is a big move too; the defender’s key point is to <b>block it on the second line</b>.</p>' },
   goal: { ja: '境界の一番よいヨセを打ってください', en: 'Find the best endgame move on the border' },
   hint: { ja: '守るより、相手の側へ一歩踏み込めないか考えましょう。', en: 'Instead of defending, can you step one line into the opponent’s side?' },
-  diagram: { rows: H, marks: [['A5', 'ok'], ['A4', 'x']], arrows: [['B4', 'A5']] },
+  diagram: { rows: ['.........', '....O....', '.........', '..O...O..', '.........', '.OOOOOOOO', '.XXXXXXXX', '.........', '.........'], marks: [['A4', 'ok'], ['A3', 'x']], arrows: [['B3', 'A4']] },   // (2026-12-12) not a problem's board (⑤): A4 -30.7, A3 -33.39
   problems: [
     { rows: HT, turn: 1, ok: ['D9'], line: ['D9', 'C9', 'E9'],
       eng: ENG({ top: [{ m: 'D9', n: 195, lead: 35.1 }, { m: 'E9', n: 5, lead: 33.56 }], vals: { D9: 35.13, E9: 33.14, C9: 33.88, F9: 33.06 }, wrong: ['E9', 'F9'] }),
       why: { ja: '上の<bdi>D9</bdi>にハネて、白<bdi>C9</bdi>には<bdi>E9</bdi>とツぎます。白の陣地が1路へり、黒の陣地は守れます。', en: 'Hane at <bdi>D9</bdi> at the top; when White blocks at <bdi>C9</bdi>, connect at <bdi>E9</bdi>. White’s area shrinks by a line and Black’s stays intact.' },
       ng: { ja: '<bdi>E9</bdi>と下がるだけでは、白に<bdi>D9</bdi>と止められて、ハネる権利を白にゆずります（約2目の損）。', en: 'Just descending to <bdi>E9</bdi> lets White block at <bdi>D9</bdi>, and the hane is gone — about two points lost.' } },
-    { rows: HB, turn: 2, ok: ['E2'], line: ['E2', 'D2', 'F1'],
-      eng: ENG({ top: [{ m: 'E2', n: 191, lead: 1.55 }, { m: 'F2', n: 8, lead: 0.8 }, { m: 'F1', n: 1, lead: -0.08 }], vals: { E2: 1.63, F2: 0.05, E1: 0.24, D2: -3.86, F1: -1.76 }, wrong: ['F2', 'D2', 'F1'] }),
-      why: { ja: '下の<bdi>E2</bdi>にハネて、黒<bdi>D2</bdi>には<bdi>F1</bdi>で守ります。黒の陣地が1路へり、白の陣地は守れます。', en: 'Hane at <bdi>E2</bdi> at the bottom; when Black blocks at <bdi>D2</bdi>, guard with <bdi>F1</bdi>. Black’s area shrinks by a line and White’s stays intact.' },
-      ng: { ja: '<bdi>F2</bdi>と守るだけでは、黒にハネられる分、約1目半の損。<bdi>D2</bdi>まで深く入ると、黒に切られて取られます。', en: 'Defending at <bdi>F2</bdi> gives Black the hane — about one and a half points lost. Going as deep as <bdi>D2</bdi> gets cut off and captured.' } },
+    { rows: ['.........', '.........', '..O...O..', '.........', '.OOOOO...', '.XXXXOOOO', '....XXXX.', '..X......', '.........'], turn: 1, ok: ['A5'],   // (2026-12-12) was 1 stone from 先手と後手 problem 3 (⑤)
+      eng: ENG({ top: [{ m: 'A5', n: 186, lead: -21.44 }, { m: 'J3', n: 12, lead: -25.2 }, { m: 'A4', n: 2, lead: -25.63 }], vals: { A5: -21.28, J3: -25.17, A4: -23.61, J2: -26.48, E7: -29.68 }, wrong: ['A4', 'J3', 'J2', 'E7'] }),
+      why: { ja: '左端の<bdi>A5</bdi>にハネるのが一番大きいヨセ。境界に段がついていても、まず端でハネて白の陣地を1路へこませます。', en: 'The hane at the left edge, <bdi>A5</bdi>, is the biggest endgame move. Even with a step in the border, hane at the edge first and push White’s area back one line.' },
+      ng: { ja: '<bdi>A4</bdi>と下がるだけでは、ハネより2目以上小さい手。右の<bdi>J3</bdi>は後手で、もっと小さい手です。', en: 'Just descending to <bdi>A4</bdi> is over two points smaller than the hane. <bdi>J3</bdi> on the right is gote and smaller still.' } },
     { rows: M, turn: 1, ok: ['E2'], good: ['F1'], view: [0, 3, 8, 8],
       eng: ENG({ top: [{ m: 'E2', n: 195, lead: -10.17 }, { m: 'F1', n: 4, lead: -11.24 }], vals: { E1: -11.7, D2: -13.81, D1: -13.07, E2: -10.08, F1: -10.76, A5: -15.83, G6: -14.8 }, wrong: ['D2', 'D1', 'G6'] }),
       why: { ja: '二線の黒<bdi>C2</bdi>から<bdi>E2</bdi>と一間にすべり込むのが大きなヨセ。<bdi>D2</bdi>で切られる心配もありません（白は自分がアタリ）。', en: 'From the second-line stone <bdi>C2</bdi>, sliding one space to <bdi>E2</bdi> is the big move. White cannot cut at <bdi>D2</bdi>, because that stone would be in atari itself.' },
