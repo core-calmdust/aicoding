@@ -36,7 +36,7 @@ const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENE
 // them, and the lines' lights small sockets in the frame's own rail (right and below), inside the board, not floating beside it.
 // Sizes in cells: RIM the frame left and above the grid, GUT the rail right and below it (the lights sit in its middle), WM the
 // well's margin round the grid, SHX / SHY the room the shadow takes.
-const RIM = .22, GUT = .56, WM = .07, LC = (WM + GUT) / 2, SHX = .08, SHY = .2;
+const RIM = .18, GUT = .5, WM = .07, LC = (WM + GUT) / 2, SHX = .04, SHY = .16;
 for (const k in colOf) { const C = colOf[k]; C.fr = mix(mix(C.line, C.zi, .24), [200, 164, 118], .3); C.frD = mix(C.fr, [52, 36, 22], .34); C.well = mix(C.board, C.line, .3); C.sock = mix(C.empty, C.line, .5); }
 // the wood's grain: soft streaks and specks on a 256 px tile, made once and laid over the frame as a pattern
 let grainCv = null;
