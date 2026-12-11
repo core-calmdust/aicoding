@@ -2,9 +2,9 @@
 // the rules' goal (tools/lesson-verify.js amazons — amStrat) and that pass every check of a single problem. Usage:
 //   node amazons/tools/gen_strat2.js <step> <count> <seed> <out.json>   → [{P, d, G, all}]; then pick 5 with d going up (⑥) and
 // no two within 6 squares, and put them in lessons.json (s_trap: problems 4・5 with two exits). Run lesson-verify.js amazons after.
-const ROOT=require('path').join(__dirname,'..','..');const E=require(ROOT+'/amazons/engine.js');const {mFrom,mTo,mArrow,NB}=E;
+const ROOT=require('path').join(__dirname,'..','..');const E=require(ROOT+'/board/amazons/engine.js');const {mFrom,mTo,mArrow,NB}=E;
 const V=require(ROOT+'/tools/lesson-verify.js');
-const fs=require('fs');const L0=JSON.parse(fs.readFileSync(ROOT+'/amazons/lessons.json','utf8'));
+const fs=require('fs');const L0=JSON.parse(fs.readFileSync(ROOT+'/board/amazons/lessons.json','utf8'));
 const id=process.argv[2], N=+process.argv[3]||200, seed0=+process.argv[4]||1;
 let seed=seed0>>>0;const rnd=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};const ri=n=>Math.floor(rnd()*n);
 const nbr=i=>{const r=(i/10)|0,c=i%10,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<10&&cc>=0&&cc<10)o.push(rr*10+cc);}return o;};

@@ -3,19 +3,19 @@
 アマゾンズAIの評価関数を、自己対局で学習した小さなネットワークにするための一式です。
 先生は**サイトのアマゾンズAI自身**（MCTS＋評価 v3）です。外部のエンジンは使いません。
 自己対局の各局面について「探索した値」と「その対局の勝敗」を記録し、読まなくても同じ判断ができるように学習させます。
-ネットの形・入力は `amazons/MODEL_CARD.md`「学習した評価」を見てください。
+ネットの形・入力は `board/amazons/MODEL_CARD.md`「学習した評価」を見てください。
 
 ## 使い方
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash amazons/tools/nnue/run.sh
+bash board/amazons/tools/nnue/run.sh
 ```
 
 データを外付けディスクに置くとき（パスに空白があっても大丈夫）:
 
 ```bash
-WORK="/Volumes/Orico A 8TB/amazons-nnue" bash amazons/tools/nnue/run.sh
+WORK="/Volumes/Orico A 8TB/amazons-nnue" bash board/amazons/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます。途中で止めても（Ctrl+C）、もう一度同じコマンドを実行すれば続きから進みます。
@@ -41,7 +41,7 @@ WORK="/Volumes/Orico A 8TB/amazons-nnue" bash amazons/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-POS=10000000 NK=30 JOBS=10 bash amazons/tools/nnue/run.sh
+POS=10000000 NK=30 JOBS=10 bash board/amazons/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |
@@ -61,14 +61,14 @@ POS=10000000 NK=30 JOBS=10 bash amazons/tools/nnue/run.sh
 周回の例（2周）:
 
 ```bash
-ROUNDS=2 WORK="/Volumes/Orico A 8TB/amazons-nnue" bash amazons/tools/nnue/run.sh
+ROUNDS=2 WORK="/Volumes/Orico A 8TB/amazons-nnue" bash board/amazons/tools/nnue/run.sh
 ```
 
 ## 終わったら
 
-`作業フォルダ/adopt/net.js` ができていたら、それを `amazons/net.js` に置き換えるだけでAIが学習した評価に切り替わります
-（`amazons/engine.js` が `net.js` を読み、空でなければ MCTS のレベル（Lv.16 以上・レート戦・PRO の MCTS）の評価になります）。
-置き換えたら `amazons/engine.js` の `importScripts('net.js?v=N')` の N を1つ上げてください（ブラウザのキャッシュ）。
+`作業フォルダ/adopt/net.js` ができていたら、それを `board/amazons/net.js` に置き換えるだけでAIが学習した評価に切り替わります
+（`board/amazons/engine.js` が `net.js` を読み、空でなければ MCTS のレベル（Lv.16 以上・レート戦・PRO の MCTS）の評価になります）。
+置き換えたら `board/amazons/engine.js` の `importScripts('net.js?v=N')` の N を1つ上げてください（ブラウザのキャッシュ）。
 
 Claude に頼む場合は、`adopt/net.js`・`adopt/check.log`・`r*/train.log` の最後の数行を渡してください。
 レベル表（特に評価数で決める Lv.16〜18 と時間の Lv.19〜23）を測り直して調整します。
@@ -79,7 +79,7 @@ Claude に頼む場合は、`adopt/net.js`・`adopt/check.log`・`r*/train.log` 
 |---|---|
 | `run.sh` | 全部まとめて実行 |
 | `nn.c` | `nn selfplay`（自己対局と記録：序盤2〜8手は上位10候補からランダム、その後12手までは時々ほかのよく読まれた手、盤が分かれて数え上げで勝敗が決まったら終局）、`nn train`（学習）、`nn check`（固定局面の値：`check_net.js` で WebAssembly と照合）、`nn speed`（評価の速さ）、`nn tojs`（`net.js` の書き出し） |
-| `check_net.js` | `node amazons/tools/nnue/check_net.js net.bin vals.txt`：ネイティブと wasm（SIMD・SIMD なし・core_mt.wasm）で値が全部同じか |
+| `check_net.js` | `node board/amazons/tools/nnue/check_net.js net.bin vals.txt`：ネイティブと wasm（SIMD・SIMD なし・core_mt.wasm）で値が全部同じか |
 | `../native_match.c` | 対局（`AMZ_NET=net.bin`、`ev=3` が学習した評価） |
 | `../../core.c` | 評価（`EVM 3`）・ネットの読み込み（`nn_load`）・盤が分かれた後の数え上げ |
 

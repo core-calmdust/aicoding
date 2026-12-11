@@ -1299,19 +1299,19 @@ function dtIntro(L, X, E, lj, add, only) {
 // other amazons position (lessons, warm-ups, puzzles, the 8 symmetries) within 2 squares. ⑥ d never goes down, the last > problem 1.
 // ⑦⑧ ケロ's 3D words (atlas/lessons3d.js amLsJa): the question and hint of problem k fit its board, the praise's facts, and for EVERY
 // wrong move the reason it gives is the board's (short of / past the goal, the wrong way, a blocker, not in line, an arrow shot short,
-// the exits left). ⑨ the 2D (amazons/app.js lessonAnswer) and the 3D (points) both score P.ok.
+// the exits left). ⑨ the 2D (board/amazons/app.js lessonAnswer) and the 3D (points) both score P.ok.
 const AM_DONE = new Set(['b_queen', 'b_arrow', 'b_block', 'b_win', 's_trap', 's_escape', 's_wall', 's_fill']);
 function amazons(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'amazons/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'amazons/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/amazons/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/amazons/lessons.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext('const AMAZONS = { data: null };' + src.slice(src.indexOf('  const AMM = '), src.indexOf('  const AMAZONS = {')) + '\n;({ AMJ_LS, amLsJa, AMAZONS, AM_GM })', {});
   const AMGM = X.AM_GM || {};
   X.AMAZONS.data = { ls: L };
   const out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   // ⑨ both versions score the same list
-  const app = fs.readFileSync(path.join(ROOT, 'amazons/app.js'), 'utf8');
-  if (!/const pts = P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ amazons/app.js lessonAnswer does not score P.ok');
+  const app = fs.readFileSync(path.join(ROOT, 'board/amazons/app.js'), 'utf8');
+  if (!/const pts = P\.ok\.includes\(m\) \? 20 : 0;/.test(app)) add('-', -1, '⑨ board/amazons/app.js lessonAnswer does not score P.ok');
   if (!/points\(P, m\) \{ return \(P\.ok \|\| \[P\.best\]\)\.includes\(m\) \? 20 : 0; \}/.test(src)) add('-', -1, '⑨ the 3D AMAZONS.points does not score P.ok');
   const { mFrom, mTo, mArrow, RC } = E, N = E.sqName;
   const RCo = i => RC[i], al = (f, t) => { if (f == null || t == null) return false; const [r1, c1] = RCo(f), [r2, c2] = RCo(t); return f !== t && (r1 === r2 || c1 === c2 || Math.abs(r1 - r2) === Math.abs(c1 - c2)); };
@@ -1324,7 +1324,7 @@ function amazons(opt) {
   // ⑤ the pool: every position the game shows
   const pool = [];
   L.steps.forEach(st => { st.problems.forEach((q, j) => pool.push([`${st.id} q${j + 1}`, q.s.b])); (st.ramp || []).forEach((r, j) => pool.push([`${st.id} ramp ${j + 1}`, r.s.b])); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'amazons/puzzles.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/amazons/puzzles.json'), 'utf8'));
   (PZ.themes || []).forEach(th => (th.puzzles || []).forEach((q, j) => pool.push([`puzzle ${th.id} ${j + 1}`, q.s.b])));
   const SYM = [(r, c) => [r, c], (r, c) => [r, 9 - c], (r, c) => [9 - r, c], (r, c) => [9 - r, 9 - c], (r, c) => [c, r], (r, c) => [c, 9 - r], (r, c) => [9 - c, r], (r, c) => [9 - c, 9 - r]];
   const dist = (a, b) => { let best = 99; for (const S of SYM) { let d = 0; for (let i = 0; i < 100 && d < best; i++) { const [r, c] = S((i / 10) | 0, i % 10); if (a[i] !== b[r * 10 + c]) d++; } best = Math.min(best, d); } return best; };
@@ -1524,11 +1524,11 @@ function amazons(opt) {
   }
   // (2026-11-24 第2期 追14) the warm-ups (ramp: the explanation with its marks and the "try" with its answers) of all eight lessons:
   //  every move named is legal, the marks are the squares the words say, a try's answers are exactly the moves that reach its goal
-  //  (①②, the same goals as the problems), and the facts the 2D words (amazons/i18n-am-ls.js) and the 3D words (ケロ's AMJ_LS.ramp,
+  //  (①②, the same goals as the problems), and the facts the 2D words (board/amazons/i18n-am-ls.js) and the 3D words (ケロ's AMJ_LS.ramp,
   //  then atlas/nocoord/amazons.json) give — the squares, arrows, exits, rooms, counts, directions — are the board's (⑧).
   amWarm();
   function amWarm() {
-    const W2 = {}; try { const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons/i18n-am-ls.js'), 'utf8'))(w, w.I18N); Object.assign(W2, w.I18N.ja || {}); } catch (e) { add('-', -1, '追14 amazons/i18n-am-ls.js does not load'); }
+    const W2 = {}; try { const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board/amazons/i18n-am-ls.js'), 'utf8'))(w, w.I18N); Object.assign(W2, w.I18N.ja || {}); } catch (e) { add('-', -1, '追14 board/amazons/i18n-am-ls.js does not load'); }
     let NC = {}; try { NC = JSON.parse(fs.readFileSync(path.join(ROOT, 'atlas/nocoord/amazons.json'), 'utf8')); } catch (e) {}
     const SQ = '([a-j](?:10|[1-9]))', sqI = s => E.sqIdx(s), DIR8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
     const ray = (sq, f, d) => { const o = []; let [r, c] = RCo(f); for (;;) { r += d[0]; c += d[1]; if (r < 0 || r > 9 || c < 0 || c > 9) break; const t = r * 10 + c; o.push(t); if (sq[t]) break; } return o; };   // (the last may be the blocker)
@@ -1658,7 +1658,7 @@ function amazons(opt) {
   //  tells to shoot back has to say when not to (通り道・途中 / passage・middle) once a problem (or that try) has only wrong arrows back.
   am32();
   function am32() {
-    const I = {}; try { const w = { I18N: {} }; ['i18n-am-ls.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons', f), 'utf8'))(w, w.I18N)); Object.assign(I, w.I18N); } catch (e) { add('-', -1, '追32 amazons/i18n-am-ls.js does not load'); return; }
+    const I = {}; try { const w = { I18N: {} }; ['i18n-am-ls.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons', f), 'utf8'))(w, w.I18N)); Object.assign(I, w.I18N); } catch (e) { add('-', -1, '追32 board/amazons/i18n-am-ls.js does not load'); return; }
     let NC = {}; try { NC = JSON.parse(fs.readFileSync(path.join(ROOT, 'atlas/nocoord/amazons.json'), 'utf8')); } catch (e) {}
     const plain = t => String(t || '').replace(/<[^>]+>/g, ''), J = I.ja || {}, EN = I.en || {};
     const rampTx = (st, d) => (st.ramp || []).map((r, j) => ['t', 'body', 'g', 'h', 'y'].map(f => typeof r[f] !== 'string' ? '' : d === '3D' ? X.AMJ_LS.ramp[r[f]] || (NC[`${st.id}/${j}/${f}`] || {}).ja || '' : (d === 'en' ? EN : J)[r[f]] || '').join(' ')).join(' ');
@@ -4101,7 +4101,7 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
   // 追81 (2026-11-25 担当A): the line after a wrong move in a warm-up (<game>/lessons.json rampUi.ng, every language, and the 3D voice
   //  <game>/voice-*-ja.js 'ui:ng') is said whatever the move, so it does not say the move was close (gomoku's 「おしい！」 after e10, a
   //  move nowhere near the three). The games done: N81_DONE; the others are 「追81 未確認」 in claude/lesson-quality.md.
-  //  2026-11-25 担当A: all of 担当A's games (N81_DONE), and also board/hex/ramps3d.json ui/ng, amazons/i18n-am-ls.js ru.ng (every
+  //  2026-11-25 担当A: all of 担当A's games (N81_DONE), and also board/hex/ramps3d.json ui/ng, board/amazons/i18n-am-ls.js ru.ng (every
   //  language block), the generators <game>/tools/ramps.js and board/go/tools/data/lessons-i18n.json (so a rebuild does not bring the line
   //  back); regret openers (可惜・اقتربت・Schade・Dommage・Жаль・Sayang) count too.
   { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Жаль|Hampir|Sayang|Az kaldı|아깝|差一点|差一點|可惜|Schade|Dommage|Peccato|अफ़सोस/i;
@@ -4113,8 +4113,8 @@ function near53(opt) { const src = require('fs').readFileSync(path.join(ROOT, 'a
         for (const ln of t.split('\n')) if (NEAR_SRC.test(ln) && /もう一度考えて|もう一回考えて|局面を戻す|Think again|再想/.test(ln)) out.push({ step: d + '/' + f, q: 0, msg: `追81 the warm-up line source still opens with a closeness word 「${ln.trim().slice(0, 50)}」` }); }
       if (d === 'hex') { let R = null; try { R = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/hex/ramps3d.json'), 'utf8')); } catch (e) {}
         const v = R && R['ui/ng']; if (!v) out.push({ step: 'board/hex/ramps3d.json', q: 0, msg: '追81 no ui/ng' }); else for (const [l, x] of Object.entries(v)) if (NEAR.test(x)) out.push({ step: 'board/hex/ramps3d.json', q: 0, msg: `追81 ui/ng.${l} 「${x}」 says the move was close` }); }
-      if (d === 'amazons') { const t = fs.readFileSync(path.join(ROOT, 'amazons/i18n-am-ls.js'), 'utf8'), m = [...t.matchAll(/'ru\.ng':\s*'((?:[^'\\]|\\.)*)'/g)];
-        if (!m.length) out.push({ step: 'amazons/i18n-am-ls.js', q: 0, msg: '追81 no ru.ng' }); for (const x of m) if (NEAR.test(x[1])) out.push({ step: 'amazons/i18n-am-ls.js', q: 0, msg: `追81 ru.ng 「${x[1]}」 says the move was close` }); }
+      if (d === 'amazons') { const t = fs.readFileSync(path.join(ROOT, 'board/amazons/i18n-am-ls.js'), 'utf8'), m = [...t.matchAll(/'ru\.ng':\s*'((?:[^'\\]|\\.)*)'/g)];
+        if (!m.length) out.push({ step: 'board/amazons/i18n-am-ls.js', q: 0, msg: '追81 no ru.ng' }); for (const x of m) if (NEAR.test(x[1])) out.push({ step: 'board/amazons/i18n-am-ls.js', q: 0, msg: `追81 ru.ng 「${x[1]}」 says the move was close` }); }
       for (const f of fs.readdirSync(path.join(ROOT, d)).filter(f => /^voice-.*-ja\.js$/.test(f))) { const m = fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/'ui:ng':\s*'([^']*)'/); if (m && NEAR.test(m[1])) out.push({ step: d + '/' + f, q: 0, msg: `追81 the 3D warm-up's wrong-move line ui:ng 「${m[1]}」 says the move was close` }); } } }
     // amazons (2026-11-25 03:20 担当A): the warm-up's wrong-move line is ru.ng of amazons/i18n-am-ls*.js (2D app.js rampMove and the 3D RU('ng'), every language)
     { const fs = require('fs'), NEAR = /おしい|惜しい|いい線|あと少し|あと一歩|Close|Almost|Casi|Presque|Quase|Knapp|^Fast\b|लगभग|करीब|قريب|اقترب|Почти|Hampir|Az kaldı|아깝|差一点|差一點/i, w = { I18N: {} }; try { ['i18n-am-ls.js', 'i18n-am-ls-more.js', 'i18n-am-ls-more2.js'].forEach(f => new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'amazons', f), 'utf8'))(w, w.I18N)); } catch (e) { out.push({ step: 'amazons/i18n-am-ls', q: 0, msg: '追81 does not load' }); }

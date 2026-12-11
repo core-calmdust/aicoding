@@ -1,5 +1,5 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Breakthrough (adapted from amazons/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
+// Online play for Breakthrough (adapted from board/amazons/online.js, the same design as Checkers / Nine Men's Morris / Dots & Boxes): lobby, Elo rating with history, rating-based matchmaking,
 // rooms with codes, spectating, rematch, resign / timeout / abandon, presence — plus Google sign-in and cloud sync of
 // local progress (sync/<uid>). The game shares the Kōnane project (konane-multiplay) under its own node breakthrough/ (firebase-config.js);
 // until the rules with that node are published the page shows 準備中 (coming soon).

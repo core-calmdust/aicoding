@@ -117,7 +117,7 @@ GAMES = {
     'konane': dict(first='b', alt=True, tckey='tc', tcs={'s8': (300000, 0, 5000), 's6': (180000, 0, 3000)},
                    legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,
                    variant=('v', ['s8', 's6'])),
-    # Amazons: under the node amazons/ of the Kōnane project (konane-multiplay); v = tc = 'std' (10x10, the only board);
+    # Amazons: under the node board/amazons/ of the Kōnane project (konane-multiplay); v = tc = 'std' (10x10, the only board);
     # b = White (moves first); moves are 6 K64 chars each (from, to, arrow: two chars per square 0–99); at most 92 moves; no draws
     'amazons': dict(host=('konane', 'amazons'), first='b', alt=True, tckey='tc', tcs={'std': (600000, 0, 5000)},
                     legacy_byo=None, free=0, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=600, bg=False,

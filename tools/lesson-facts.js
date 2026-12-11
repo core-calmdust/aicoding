@@ -178,7 +178,7 @@ const CHECKS = {
     require('./lesson-verify.js').gomoku().forEach(fa => bad(g, String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   amazons() {
-    const E = require(path.join(ROOT, 'amazons/engine.js')), L = J('amazons/lessons.json'), NC = J('atlas/nocoord/amazons.json');
+    const E = require(path.join(ROOT, 'board/amazons/engine.js')), L = J('board/amazons/lessons.json'), NC = J('atlas/nocoord/amazons.json');
     const N = E.N || 10, rc = i => [Math.floor(i / N), i % N];
     // the squares a queen on q reaches, by direction: the whole ray and its last square
     const rays = (p, q) => { const [r0, c0] = rc(q), o = []; for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]) { const ray = []; let r = r0 + dr, c = c0 + dc; while (r >= 0 && r < N && c >= 0 && c < N && !p.sq[r * N + c]) { ray.push(r * N + c); r += dr; c += dc; } o.push(ray); } return o; };

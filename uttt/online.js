@@ -1,5 +1,5 @@
 window.maskMail = window.maskMail || (e => { e = String(e || ''); const i = e.indexOf('@'); if (i < 1) return e; const l = e.slice(0, i); return (l.length <= 2 ? l[0] : l.slice(0, 2)) + '***' + e.slice(i); }); // 連携中の表示用にメールアドレスの一部を隠す
-// Online play for Ultimate Tic-Tac-Toe (adapted from amazons/online.js, the same design as Kōnane / Checkers / Nine Men's Morris): lobby, Elo rating
+// Online play for Ultimate Tic-Tac-Toe (adapted from board/amazons/online.js, the same design as Kōnane / Checkers / Nine Men's Morris): lobby, Elo rating
 // with history, rating-based matchmaking, rooms with codes, spectating, rematch, resign / timeout / abandon, presence — plus Google sign-in
 // and cloud sync of local progress (sync/<uid>). The game shares the Kōnane project (konane-multiplay) under its own node uttt/ (firebase-config.js).
 // Moves: two K64 characters per move (the cell 0–80 = b * 9 + c as K64[m >> 6] + K64[m & 63]) appended to games/<gid>/moves

@@ -11,7 +11,7 @@
 | αβ | PVS・置換表・候補手リストのキャッシュ、残り深さごとに上位 K 手（Lv.9〜15・解析）。スレッドは Praline の YBW |
 | MCTS | 葉を1つ展開＝候補リスト（評価数百回）、評価の事前値、プログレッシブ・ワイドニング、implicit minimax、証明（勝ち・負け）、手番の偏りの補正、最後の手は「よく読まれた手のうち値が最良」。スレッドは1本の木を全スレッドで（tree-parallel） |
 | **終盤の数え上げ（新）** | 盤が分かれた後（両方が届く空きマスがない）は各領域で動ける回数を正確に数える（`core.c` の `sep*`）。MCTS の木の中では分かれた局面を証明済みの勝ち／負けにし、根では自分の領域を最長に埋める手を指す |
-| **学習した評価（新、器のみ）** | `core.c` の評価 `EVM 3`。`amazons/net.js` が空の間は v3 のまま（今は空） |
+| **学習した評価（新、器のみ）** | `core.c` の評価 `EVM 3`。`board/amazons/net.js` が空の間は v3 のまま（今は空） |
 
 ## 公開されている手法との比較
 
@@ -57,7 +57,7 @@
 ## 採用したネット（1周目、2026-11-22）
 | 項目 | 内容 |
 |---|---|
-| 学習 | 自己対局 2,000万局面（先生＝MCTS v3、1手2万評価）。`amazons/net.js`（版 29921310）、`importScripts('net.js?v=2')` |
+| 学習 | 自己対局 2,000万局面（先生＝MCTS v3、1手2万評価）。`board/amazons/net.js`（版 29921310）、`importScripts('net.js?v=2')` |
 | 対局（Mac、v3 と各400局） | 1手3万評価 77.0%（+210）、1手 CPU 0.1秒 77.2%（+212） |
 | WebAssembly（作業機） | `tools/nnue/check_net.js`：core-wasm.js SIMD・SIMD なし・core_mt.wasm がネイティブと 60局面×3値とも一致 |
 | ブラウザ（作業機） | ワーカーが net.js を取得（200）、Lv.16（v3）・Lv.19（ネット）の手 |
@@ -98,12 +98,12 @@ MCTS（エンジンの Lv.16〜23）に終盤の数え上げを入れた後で�
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash amazons/tools/nnue/run.sh                                     # 既定：約2000万局面・1周
-WORK="/Volumes/Orico A 8TB/amazons-nnue" bash amazons/tools/nnue/run.sh   # データを外付けに
-ROUNDS=2 bash amazons/tools/nnue/run.sh                            # 2周（2周目は採用されたネットが先生）
+bash board/amazons/tools/nnue/run.sh                                     # 既定：約2000万局面・1周
+WORK="/Volumes/Orico A 8TB/amazons-nnue" bash board/amazons/tools/nnue/run.sh   # データを外付けに
+ROUNDS=2 bash board/amazons/tools/nnue/run.sh                            # 2周（2周目は採用されたネットが先生）
 ```
 
-途中で止めても同じコマンドで続きから。時間の目安（M4 Pro 14コア）：自己対局 2000万局面 3〜6時間、学習 10〜30分、確認の対局 10〜20分。手順と設定は `amazons/tools/nnue/README.md`。
+途中で止めても同じコマンドで続きから。時間の目安（M4 Pro 14コア）：自己対局 2000万局面 3〜6時間、学習 10〜30分、確認の対局 10〜20分。手順と設定は `board/amazons/tools/nnue/README.md`。
 
 ## 試したが採用しなかったもの（今回）
 

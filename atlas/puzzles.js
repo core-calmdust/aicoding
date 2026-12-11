@@ -230,7 +230,7 @@
     for (let c = 0; c < 7; c++) for (let r = 0; r < 6; r++) { const v = g[c][r] || 0, x = 10 + c * 10.6, y = 71 - r * 10.6; o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.3" fill="${v === 1 ? '#e6b33a' : v === 2 ? '#eef0f2' : '#0a3a40'}"${v ? ` stroke="${v === 1 ? '#8a5a1c' : '#9aa3aa'}" stroke-width=".7"` : ''}/>`; }
     return o + '</svg>';
   };
-  // amazons (2026-11-15): a position { b: 100 chars '.wbx', side } on a small 10×10 board, the side to move at the bottom (amazons/app.js miniSVG)
+  // amazons (2026-11-15): a position { b: 100 chars '.wbx', side } on a small 10×10 board, the side to move at the bottom (board/amazons/app.js miniSVG)
   window.AtlasMini.amazons = spec => {
     const b = spec && spec.b ? String(spec.b) : '', fl = !!spec && spec.side === 2;
     let o = '<svg viewBox="0 0 84 84" aria-hidden="true"><rect width="84" height="84" rx="5" fill="#3a2a1c"/>';
@@ -692,12 +692,12 @@
     hi: { hi: 'मैं प्लॉपबन हूँ! कनेक्ट फ़ोर पहेलियों से गणना मज़बूत करें।', mid: 'विरोधी ने भी एक गोटी गिराई। बची चालें: {n} — अगला कौन-सा कॉलम?', out: 'चार नहीं जुड़े — चालों की सीमा: {n}…', bl: 'उफ़, यह गलती है।' },
     ar: { hi: 'أنا بلوب بن! لنقوِّ الحساب بألغاز أربعة في صف.', mid: 'أسقط الخصم قرصًا أيضًا. عدد النقلات المتبقية: {n}. أيّ عمود بعد ذلك؟', out: 'لا أربعة — حدّ النقلات: {n}…', bl: 'عفوًا، هذه نقلة خاطئة.' },
   };
-  /* ---------- amazons (2026-11-15): amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
+  /* ---------- amazons (2026-11-15): board/amazons/puzzles.json (themes of kind duel = immobilise the opponent in N, trap = box in the lit
      amazon in N, guard = keep yours free N times, read = read the ending out; all checked exactly by the engine — engine.js pzGood),
      the full game's records 'aicoding-amazons-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-amazons-pz-last'.
      Texts: amazons/i18n-am*.js (a sandbox). */
   BOOK.amazons = {
-    url: '../amazons/puzzles.json?v=2', KEY: 'aicoding-amazons-puzzles', LAST: 'aicoding-amazons-pz-last', data: null, I: null,
+    url: '../board/amazons/puzzles.json?v=2', KEY: 'aicoding-amazons-puzzles', LAST: 'aicoding-amazons-pz-last', data: null, I: null,
     ICO: { Win: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', Tac: '<path d="M4 4h16v16H4zM9 4v16M15 4v16M4 9h16M4 15h16"/>', End: '<path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 3"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1388,7 +1388,7 @@
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
       return { date, i: L, j: (h >>> 0) % D.themes[L].puzzles.length };
     }
-    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · board/hex/app.js · amazons/app.js dailyPick: a course per weekday)
+    if (id === 'checkers' || id === 'hex' || id === 'amazons' || id === 'tafl') {   // (tafl/app.js too; checkers/app.js · board/hex/app.js · board/amazons/app.js dailyPick: a course per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -1988,7 +1988,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* アマゾンズ・パズル (= amazons/app.js puzzleMove / pzOpponent / pzAnswer; the common rule of 2026-11-11): a move off the solution is not
+    /* アマゾンズ・パズル (= board/amazons/app.js puzzleMove / pzOpponent / pzAnswer; the common rule of 2026-11-11): a move off the solution is not
        called out — the game goes on, the opponent answers with its most stubborn reply, and the result shows only when the goal is
        reached or can no longer be (the moves used up, the guarded amazon boxed in, the game over). Squares are named by their marks. */
     const amName = c => { const n = window.Atlas3D && Atlas3D.amazons && Atlas3D.amazons.names ? Atlas3D.amazons.names(ctx.lang) : ['White', 'Black']; return n[c - 1]; };
@@ -2031,7 +2031,7 @@
       const left = Math.max(1, p.n - p.used);
       say(p.am === 'guard' ? fill(AA.guard, { n: left }) : line('mid') || fill(AA.reply, { n: left })); p.state = 'play'; pz().wait(); buttons();
     }
-    async function amAuto(p) {   // 答え: the solution for both sides (amazons/app.js pzAnswer)
+    async function amAuto(p) {   // 答え: the solution for both sides (board/amazons/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang) || '…');
       for (let step = 0; step < 8; step++) {
         if (p !== cur || stopped) return;
@@ -3225,7 +3225,7 @@
         const good = (L || []).filter(x => x.need && x.need <= left).map(x => x.c); if (!good.length) return;
         p.hinted = true; pz().mark(good.map(c => [c, 'ok'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'am') {   // 1) the theme's idea · 2) the amazons that start a solution · 3) the move (amazons/app.js pzHint)
+      if (p.kind === 'am') {   // 1) the theme's idea · 2) the amazons that start a solution · 3) the move (board/amazons/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().good(p.am, p.n - p.used, p.e); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!L || !L.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         const tg = amTarget(p), base = tg >= 0 ? [[tg, p.am === 'guard' ? 'ok' : 'ng']] : [];

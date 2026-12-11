@@ -2421,7 +2421,7 @@
       lv: [0, 100, 325, 825, 1270, 1550, 1665, 1830, 2080, 2335, 2500, 2700] },
     connect4: { key: 'c4-rated-v1', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt' },   // (board/connect4/rated.js RT_STORE / RT_LV, no clock, 2026-11-15)
       lv: [0, 100, 610, 1115, 1435, 1995, 2100, 2205, 2500, 2700] },
-    amazons: { key: 'aicoding-amazons-rated', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (amazons/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-11-15)
+    amazons: { key: 'aicoding-amazons-rated', start: 1000, flag: 'f', off: 0, from: 1, tc: { id: 'rt', main: 300, inc: 3 },   // (board/amazons/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-11-15)
       lv: [0, 100, 165, 280, 395, 435, 470, 560, 695, 830, 970, 1110, 1200, 1250, 1290, 1445, 1590, 1740, 1920, 2155, 2295, 2385, 2450, 2500, 2565, 2615, 2815, 2915, 3015] },
     backgammon: { key: 'aicoding-backgammon-v2-rated', start: 1000, flag: 'v', flagV: 1, off: 0, from: 1, tc: { id: 'rt' },   // (backgammon/app.js RT_STORE / rt-levels.js, 2026-11-15: one game without the cube, no clock — as the full game's rated game against the AI)
       lv: [0, 400, 1035, 1350, 1600, 1730, 1800, 1840, 1850, 1890, 1900] },

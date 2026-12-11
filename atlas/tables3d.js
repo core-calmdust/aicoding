@@ -575,7 +575,7 @@
   // choose a board for a game: the shared key is written and the showcase board (if it is that game's) is rebuilt at once
   X.setBoard = (id, k) => { const B = BOARDS[id]; if (!B || !B.list.includes(k)) return; B.set(k); try { dispatchEvent(new CustomEvent('atlas-board', { detail: { id, look: k } })); } catch (e) {} };
   // 駒: the games whose 3D figures come in sets (the board view's panel shows them as a row under 盤; the full game's 「3D駒」 too)
-  // amazons (atlas/models/amazons.js SETS): 'atlas-amazons-pc3'; the pictures are the full game's own (amazons/img/pc3-<set>-w.webp)
+  // amazons (atlas/models/amazons.js SETS): 'atlas-amazons-pc3'; the pictures are the full game's own (board/amazons/img/pc3-<set>-w.webp)
   const PIECES = {
     // xiangqi (atlas/models/xiangqi.js SETS, 2026-11-14): 'atlas-xiangqi-pc3'
     xiangqi: { list: ['boxwood', 'brass', 'ebony', 'urushi', 'jade', 'porcelain'], get: () => { const v = ls.get('atlas-xiangqi-pc3'); return PIECES.xiangqi.list.includes(v) ? v : 'boxwood'; }, set: k => ls.set('atlas-xiangqi-pc3', k),
@@ -600,7 +600,7 @@
         rmarble: { ja: '赤白の大理石', en: 'Red & white marble', zh: '红白大理石', 'zh-TW': '紅白大理石', ko: '적백 대리석', es: 'Mármol rojo y blanco', fr: 'Marbre rouge et blanc', pt: 'Mármore vermelho e branco', de: 'Rot-weißer Marmor', ru: 'Красно-белый мрамор', tr: 'Kırmızı beyaz mermer', id: 'Marmer merah putih', hi: 'लाल-सफ़ेद संगमरमर', ar: 'رخام أحمر وأبيض' },
       } },
     amazons: { list: ['statue', 'archer', 'bronze', 'totem', 'jade', 'pottery'], get: () => { const v = ls.get('atlas-amazons-pc3'); return PIECES.amazons.list.includes(v) ? v : 'statue'; }, set: k => ls.set('atlas-amazons-pc3', k),
-      thumb: k => new URL('../amazons/img/pc3-' + k + '-w.webp?v=3', ME).href,
+      thumb: k => new URL('../board/amazons/img/pc3-' + k + '-w.webp?v=3', ME).href,
       names: {
         statue: { ja: '大理石の女戦士像', en: 'Marble warriors', zh: '大理石女战士像', 'zh-TW': '大理石女戰士像', ko: '대리석 여전사상', es: 'Guerreras de mármol', fr: 'Guerrières de marbre', pt: 'Guerreiras de mármore', de: 'Marmorkriegerinnen', ru: 'Мраморные воительницы', tr: 'Mermer savaşçılar', id: 'Prajurit marmer', hi: 'संगमरमर की योद्धा', ar: 'محاربات من الرخام' },
         archer: { ja: '象牙と黒檀の弓兵', en: 'Ivory & ebony archers', zh: '象牙与乌木弓手', 'zh-TW': '象牙與烏木弓手', ko: '상아와 흑단 궁수', es: 'Arqueras de marfil y ébano', fr: 'Archères ivoire et ébène', pt: 'Arqueiras de marfim e ébano', de: 'Bogenschützinnen aus Elfenbein & Ebenholz', ru: 'Лучницы из слоновой кости и эбена', tr: 'Fildişi ve abanoz okçular', id: 'Pemanah gading & eboni', hi: 'हाथीदाँत और आबनूस की धनुर्धर', ar: 'رامياتٌ من العاج والأبنوس' },

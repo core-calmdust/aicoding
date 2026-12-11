@@ -52,5 +52,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'gomoku': 'board/gomoku',
   'connect4': 'board/connect4',
   'hex': 'board/hex',
+  'amazons': 'board/amazons',
   /*MOVED-END*/
 });

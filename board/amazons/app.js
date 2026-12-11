@@ -1226,7 +1226,7 @@ function tourPage(id, spec, o) {
 const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), html });
 const tourPic = (spec, o) => `<div class="tour-pic">${miniSVG(spec, Object.assign({ cls: '', simple: true }, o || {}))}</div>`;
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/amazons.webp?v=1', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/amazons.webp?v=1', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const TERR_SPEC = specOf({ w: ['b3', 'h2'], b: ['c8', 'h9'], x: lineOf('a6', 'j6'), side: P1 });   // a wall of arrows: White's room 48 squares, Black's 38
 const TOUR_PAGES = [
   introPage(),
@@ -2281,7 +2281,7 @@ function amRec() {
   const st = statusAt(moves.length), res = st.over ? (st.winner === P1 ? '1-0' : '0-1') : '*';
   const tk = recordText().split(' ');
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, q = v => String(v || '?').replace(/["\\]/g, '');
-  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/amazons"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "amazons"]\n\n${tk.concat([res]).join(' ')}\n`;
+  return `[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/amazons"]\n[Date "${date}"]\n[White "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n[Variant "amazons"]\n\n${tk.concat([res]).join(' ')}\n`;
 }
 async function amDiagram(mode) {
   const RX = RecordExport, N = NS_(), S = 48, B = S * N, pos = posAt(cur).pos;

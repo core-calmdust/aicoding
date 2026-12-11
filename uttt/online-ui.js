@@ -1,5 +1,5 @@
 /* Ultimate Tic-Tac-Toe — online play UI (lobby dialog, PC dock / phone tab, online games, result & rematch, spectating),
-   first-visit profile dialog, Google link and cloud sync of local progress. The same as Amazons (amazons/online-ui.js); a room's maker picks the rule (OLRoom: fc / tie / cnt).
+   first-visit profile dialog, Google link and cloud sync of local progress. The same as Amazons (board/amazons/online-ui.js); a room's maker picks the rule (OLRoom: fc / tie / cnt).
    Loaded after the main script; uses its globals (settings, moves, cur, gv, playMove, update, renderInfo, toast, t, …). Backend: online.js (CheckersOnline).
    The game shares the Kōnane project under its own node (firebase-config.js): until those rules are published, ON.init() fails
    with 'not-configured' and the page shows 準備中 (olNC below; remembered in localStorage so the next visit starts that way). */

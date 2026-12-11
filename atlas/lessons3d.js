@@ -5728,21 +5728,21 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     return nb.length ? [nb[Math.floor(Math.random() * nb.length)], m] : [m];
   };
   const HXM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の点' : k === 'hl' ? '金の印の点' : '赤い印の点') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a cell named by its mark)
-  /* amazons (2026-11-15): amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = amazons/app.js
-     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + amazons/
+  /* amazons (2026-11-15): board/amazons/lessons.json (8 steps of 5 one-move problems: any move in P.ok is right — 20 points or 0, = board/amazons/app.js
+     lessonAnswer). Progress = the full game's ('aicoding-amazons-lessons' { id: { best, clear } }). Texts: checkers/i18n.js + board/amazons/
      i18n-am*.js (the page's own order), read into a sandbox. The 3D board has no coordinates: the moves the texts name ({m}, {x}) are
      their marks on the board (the amazon's square ring, the destination dot, the arrow's diamond). The warm-ups (step.ramp) play here
      too, with texts without coordinates (atlas/nocoord/amazons.json, 2026-11-16); an intro's notation paragraph is dropped.
-     A position here is { spec: { b, side }, me }. Moves: amazons/engine.js move numbers. */
-  const AM_ENG = '../amazons/engine.js?v=17';   // (the table adapter's file: one cache)
+     A position here is { spec: { b, side }, me }. Moves: board/amazons/engine.js move numbers. */
+  const AM_ENG = '../board/amazons/engine.js?v=17';   // (the table adapter's file: one cache)
   const amEng = () => window.AmazonsEngine ? Promise.resolve(window.AmazonsEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = AM_ENG; sc.onload = () => window.AmazonsEngine ? res(window.AmazonsEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const AMM = (k, lang) => lang === 'ja' ? '\u0001' + (k === 'ok' ? '緑の印の手' : '赤い印の手') + '\u0002' : `<i class="ls-spot ${k}"></i>`;   // (a move named by its marks)
-  const AM_MK = { s_escape: 'ng' };   // (amazons/app.js MK_CLS: the squares a problem lights)
+  const AM_MK = { s_escape: 'ng' };   // (board/amazons/app.js MK_CLS: the squares a problem lights)
   const AM_GM = { 'b_queen/1': [['c8', 'hl']], 'b_arrow/1': [['h7', 'hl']], 'b_block/1': [['c7', 'hl']], 's_trap/1': [['j1', 'ng']], 's_escape/1': [['j10', 'ng']] };
   const amByName = (sp, nm) => { const E = window.AmazonsEngine; if (!E || !nm) return null; const p = E.Pos.from(sp), m = p.moves().find(x => E.name(p, x) === nm); return m === undefined ? null : m; };
   /* amazons lessons in ケロ's words, Japanese (2026-11-22 lesson loop): his own intros and warm-up lines (AMJ_LS), five questions and
      five hints per step, and after the answer the praise with why or, for a miss, the green move and what yours misses — read from the
-     board (amazons/engine.js): the line from the amazon to the square (縦・横・斜め and how far), where the arrow flies and what blocks
+     board (board/amazons/engine.js): the line from the amazon to the square (縦・横・斜め and how far), where the arrow flies and what blocks
      it, the exits left around an amazon (emptyAround / freeAt; the square just left counts), the trap the opponent's next move sets
      (boxed), the rooms the arrows cut the board into and the moves left in one (fillMax). Cheers the player on (AM_CH). */
   const AMJ_LS = {
@@ -5756,7 +5756,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       s_wall: '矢が並ぶと、盤はいくつかの<b>部屋</b>に分かれる。分かれたら、もうおたがいの部屋には入れないんだ。<br>最後は、自分の部屋で長く動けたほうの勝ち！ 壁のすき間は、白の部屋が広くなるようにふさぐケロ。',
       s_fill: '部屋が分かれたら、あとは何回動けるかの勝負！ 矢の置き方が悪いと<b>行けなくなるマス</b>ができちゃう。<br>矢は<b>行き止まりのすみ</b>へ。通り道の途中から動いたときは、元のマスに刺すと部屋がちぎれるケロ。',
     },
-    // the warm-ups: rp.<x>.<field> of amazons/lessons.json (t: the title, g: the goal, h: the hint, y: the praise)
+    // the warm-ups: rp.<x>.<field> of board/amazons/lessons.json (t: the title, g: the goal, h: the hint, y: the praise)
     ramp: {
       'rp.q1.t': 'クイーンと同じ動き！', 'rp.q2.g': '金の印のマスへアマゾンを動かしてみて！ タップはアマゾン→行き先→矢の3回。矢はどこでもOKケロ。', 'rp.q2.h': '金の印は、アマゾンと同じ縦の線の上にあるね。まっすぐ進めば1手で着くはず！', 'rp.q2.y': 'そうそう！ 縦にまっすぐ5マス、1手でひとっ跳びケロ。',
       'rp.a1.t': '動いて、撃つ！', 'rp.a2.g': '金の印のマスに矢を刺してみて！', 'rp.a2.h': 'いまの場所からは、金の印へ一直線じゃないケロ。まず金の印と並ぶマスへ動こう！', 'rp.a2.y': 'ナイス！ 動いた先から矢を撃てたね。',
@@ -5951,8 +5951,8 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../amazons/i18n-am.js?v=4', '../amazons/i18n-am-more.js?v=4', '../amazons/i18n-am-ls.js?v=6', '../amazons/i18n-am-ls-more.js?v=5', '../amazons/i18n-am-ls-more2.js?v=5'];
-      return (this.p = Promise.all([getJ('../amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
+      const tx = ['../checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=4', '../board/amazons/i18n-am-more.js?v=4', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -5977,10 +5977,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) { return (P.ok || [P.best]).includes(m) ? 20 : 0; },   // (= amazons/app.js lessonAnswer)
+    points(P, m) { return (P.ok || [P.best]).includes(m) ? 20 : 0; },   // (= board/amazons/app.js lessonAnswer)
     spOk: lang => AMM('ok', lang),
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), it = s && s.ramp && s.ramp[0]; if (it) return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } }; const P = s && s.problems && s.problems[0]; return P ? { pos: { spec: P.s, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
-    // the warm-up (= amazons/app.js loadRamp / rampMarks; its marks and looks count squares from 1): the example move played out, the marks,
+    // the warm-up (= board/amazons/app.js loadRamp / rampMarks; its marks and looks count squares from 1): the example move played out, the marks,
     // on a try the square or piece the goal names (AM_GM: the full game's texts name it by its coordinate)
     rampPos: it => ({ spec: it.s, me: it.s.side === 2 ? 2 : 1 }), rampBody: (it, lang) => L(it.body, lang),
     rampMarks: it => it.k === 'explain' ? (it.marks || []).map(([q, c]) => [q - 1, c === 'ng' ? 'ng' : c === 'ok' ? 'ok' : 'hl']) : (it.gm || []).map(([q, c]) => [window.AmazonsEngine.sqIdx(q), c]),
