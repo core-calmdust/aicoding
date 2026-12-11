@@ -20,7 +20,7 @@ const read = (moves, d) => { const pos = E.replay('renju', moves), X = new E.Eng
 const netBest = moves => { const r = N.read(moves, 6, 40).list.sort((a, b) => b.v - a.v); return r.length ? sqName(r[0].m) : null; };
 const WHYS = {}, WHY = f => { const k = f[0].replace(/ .*/, '') + ' ' + (f[0].match(/^\S+ (\S+ \S+)/) || ['', ''])[1]; WHYS[k] = (WHYS[k] || 0) + 1; };
 const O = JSON.parse(fs.readFileSync(OUT, 'utf8'));
-const V = require('../../tools/lesson-verify-gmopen.js'), G = { check: V.check, diff: V.diff, probOf: V.probOf, kind: V.kindOf, dist: (a, b) => V.distS(V.stonesOf(a), V.stonesOf(b)) };
+const V = require('../../../tools/lesson-verify-gmopen.js'), G = { check: V.check, diff: V.diff, probOf: V.probOf, kind: V.kindOf, dist: (a, b) => V.distS(V.stonesOf(a), V.stonesOf(b)) };
 for (const id of ids) {
   const g = O.sets.find(x => x.id === id); if (!g) { console.log('no set', id); continue; }
   const line = g.study.map(x => sqOf(x[0])), t0 = Date.now(), cands = [], seen = new Set();

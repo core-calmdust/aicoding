@@ -359,7 +359,7 @@ function gmForbid(E, id, P, j, st, add, six) {
   const cls = (c, m) => pos.cls[c][E.M2I[m]];
   six(emp.filter(m => !okM.includes(m) && !pos.forbidden(m) && (cls(1, m) >= C.F3 || cls(2, m) >= C.B4)).length);
   // ⑦⑧ the 3D words for every other empty point
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === id), W = X.GMW[id];
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === id), W = X.GMW[id];
   const J = X.gmLsJa(id, { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const G = X.GML.mk({ b: B, w: Wt }, 'renju'), DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
   const realThrees = u => { const r = G.info(u, 1); let n = 0; G.bd[u] = 1; const p2 = E.setup('renju', { b: B.concat([u]), w: Wt, side: 1 });
@@ -414,7 +414,7 @@ function gmFourThreeB(E, G, P, j, st, add, six) {
   if (P.ok.length * 3 > lg.length) add(`追72 ${P.ok.length} of the ${lg.length} legal points are right`);
   six(lg.filter(m => !P.ok.includes(nm(m)) && (cls(1, m) >= C.F3 || cls(2, m) >= C.B4)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'fourthreeB'), W = X.GMW.fourthree;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'fourthreeB'), W = X.GMW.fourthree;
   const J = X.gmLsJa('fourthreeB', { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const Gm = X.GML.mk({ b: B, w: Wt }, 'renju'), DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
   const realThrees = u => { const r = Gm.info(u, 1); let n = 0; Gm.bd[u] = 1; const p2 = E.setup('renju', { b: B.concat([u]), w: Wt, side: 1 });
@@ -470,7 +470,7 @@ function gmVcf(E, P, j, add, six) {
   else if (R.win) { if (pos.cls[1][E.M2I[ra]] === C.F4 || R.len < 3) add(`④ the answer wins at once (VCF length ${R.len}: an open four / a four-three, not a chase of fours)`); six(R.len); }
   { const pw = E.setup('renju', { b: B, w: Wt, side: 2 }); if (!wWin(pw)) add('④ White has no win if Black does not attack (「相手に休ませない」 has no point)'); }
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'vcf'), W = X.GMW.vcf;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(s => s.id === 'vcf'), W = X.GMW.vcf;
   const J = X.gmLsJa('vcf', { b: B, w: Wt, side: 1 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   for (const m of lg) { if (okM.includes(m)) continue; const th = {}, t = J.ng.call(th, m), r = four.get(m), bad = s => add(`⑧ ${nm(m)}: ${s} — ${t}`);
@@ -542,7 +542,7 @@ function gmDefend(E, P, j, add, six) {
   if (want.join() !== ok.join()) add(`①② the answers are ${ok}, the moves after which the opponent has no forced win ${want}`);
   six(lg.filter(m => !okM.includes(m) && (clsO(m) >= C.F3 || pos.cls[s][E.M2I[m]] >= C.B4)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'defend'), W = X.GMW.defend;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'defend'), W = X.GMW.defend;
   const J = X.gmLsJa('defend', { b: B, w: Wt, side: s }, rule, okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   const hasF = (t, k, args) => (W[k] || []).some(f => typeof f === 'function' && args.some(a => t.includes(f(a))));
@@ -606,7 +606,7 @@ function gmTrap(E, P, j, add, six) {
     const pf = E.setup('free', { b: B, w: Wt, side: 2 }); pf.make(a); if (!r.fp.some(q => pf.isLegal(q))) add(`④ in the free rule ${nm(a)} is not blockable either (no trap)`); }
   six(other.length + fl.filter(f => !used.has(f.m)).length);
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'trap'), W = X.GMW.trap;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'trap'), W = X.GMW.trap;
   const J = X.gmLsJa('trap', { b: B, w: Wt, side: 2 }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const Gm = X.GML.mk({ b: B, w: Wt }, 'renju'), has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   for (const q of new Set([].concat(...[...four.values()].map(r => r.fp)))) if (Gm.forb(q) !== fk.has(q)) add(`⑧ the 3D's forbidden test at ${nm(q)} (${Gm.forb(q)}) is not the engine's (${fk.has(q)})`);
@@ -659,7 +659,7 @@ function gmVct(E, P, j, add, six) {
   const ra = okM[0]; if (cls(ra) !== C.F3) add(`④ the answer ${nm(ra)} is not a three (class ${cls(ra)})`);
   if (win.get(ra) > 0) six(win.get(ra));
   // ⑦⑧ the 3D words
-  const X = gmJa(), L = require(path.join(ROOT, 'gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'vct'), W = X.GMW.vct;
+  const X = gmJa(), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), key = L.steps.findIndex(x => x.id === 'vct'), W = X.GMW.vct;
   const J = X.gmLsJa('vct', { b: B, w: Wt, side: s }, 'renju', okM, j, key); if (!J) { add('⑧ no 3D words'); return; }
   const has = (t, k) => (W[k] || []).some(x => typeof x === 'string' && t.includes(x));
   const gt = J.good.call({}, ra); if (/で止めさせ/.test(gt) && !/三で止めさせ/.test(gt)) add(`⑧ the praise names the answer's kind wrongly (it is a three) — ${gt}`);
@@ -690,13 +690,13 @@ function gmVctRamp(E, r, a) {
     if (!d) a(`⑧ the hint says the answers are on the diagonals — ${q} is not`); }
 }
 function gomoku(opt) {
-  const E = require(path.join(ROOT, 'gomoku/engine.js')), L = require(path.join(ROOT, 'gomoku/lessons.json')), PZ = require(path.join(ROOT, 'gomoku/puzzles.json'));
+  const E = require(path.join(ROOT, 'board/gomoku/engine.js')), L = require(path.join(ROOT, 'board/gomoku/lessons.json')), PZ = require(path.join(ROOT, 'board/gomoku/puzzles.json'));
   const C = E.C, G = gmWin(E), only = opt && opt.only, out = [];
   const cells = a => String(a || '').split(/\s+/).filter(Boolean).map(E.sqOf), nm = m => E.sqName(m);
   const pool = []; L.steps.forEach(st => { st.problems.forEach((P, j) => pool.push([`${st.id} q${j + 1}`, P])); (st.ramp || []).forEach((r, j) => { if (r.b || r.w) pool.push([`${st.id} warm-up ${j + 1}`, r]); }); });
   const walk = (o, pre) => { if (Array.isArray(o)) o.forEach((x, i) => walk(x, pre + '/' + i)); else if (o && typeof o === 'object') { if (typeof o.b === 'string' && typeof o.w === 'string' && o.side) pool.push(['puzzle' + pre, o]); else for (const k in o) walk(o[k], pre + '/' + k); } };
   walk(PZ.cats, ''); walk(PZ.old || {}, '/old');
-  require(path.join(ROOT, 'gomoku/openings.json')).sets.forEach(g => (g.problems || []).forEach((q, j) => pool.push([`opening ${g.id} ${j + 1}`, q])));   // (⑤ 追1: the openings' problems too, 2026-11-25 担当A)
+  require(path.join(ROOT, 'board/gomoku/openings.json')).sets.forEach(g => (g.problems || []).forEach((q, j) => pool.push([`opening ${g.id} ${j + 1}`, q])));   // (⑤ 追1: the openings' problems too, 2026-11-25 担当A)
   const st2 = P => { const s = []; cells(P.b).forEach(m => s.push([1, m % 15, Math.floor(m / 15)])); cells(P.w).forEach(m => s.push([2, m % 15, Math.floor(m / 15)])); return s; };
   const SY = [(x, y) => [x, y], (x, y) => [-x, y], (x, y) => [x, -y], (x, y) => [-x, -y], (x, y) => [y, x], (x, y) => [-y, x], (x, y) => [y, -x], (x, y) => [-y, -x]];
   const dist = (A, B) => { if (Math.abs(A.length - B.length) > 3) return 99; const Bs = new Set(B.map(([c, x, y]) => c + ',' + x + ',' + y)); let best = 99;

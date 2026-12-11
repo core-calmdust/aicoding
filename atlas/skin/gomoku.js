@@ -1,5 +1,5 @@
 /* =====================================================================
-   Gomoku & Renju — portal skin (gomoku/?skin=atlas)
+   Gomoku & Renju — portal skin (board/gomoku/?skin=atlas)
    The full gomoku page keeps every feature (AI, rated games, online play with
    the 2D version, lessons, openings, renju puzzles, review / analysis,
    forbidden-move marks…). This file:
@@ -44,7 +44,7 @@
     skip: 'st\\b|\\.st|\\.mk|winline|hintlbl|grid|frame|coach',
     start(lv, side, mode) {
       if (typeof openNewDialog !== 'function' || typeof draft !== 'object' || typeof segSync !== 'function' || !document.getElementById('btnStart')) return null;
-      // the portal's card: straight to 詰め連珠 / the lessons / the online match search (gomoku/app.js AtlasDeep, 2026-11-13)
+      // the portal's card: straight to 詰め連珠 / the lessons / the online match search (board/gomoku/app.js AtlasDeep, 2026-11-13)
       if (/^(puzzle|lesson|online)$/.test(mode)) { if (!window.AtlasDeep) return null; const q = new URLSearchParams(location.search); return AtlasDeep(mode, q.get('sub'), q.get('tc')); }
       openNewDialog();
       draft.mode = mode === 'rated' || mode === 'pvp' ? mode : 'ai';

@@ -867,7 +867,7 @@ function ruBoard(api, o) {
 const ruFive = (pos, c) => { const out = []; for (let m = 0; m < 225; m++) if (!pos.at(m) && pos.cls[c][E.M2I[m]] === E.C.FIVE) out.push(m); return out; };
 const RU_PAGES = [
   // common spec: the first page introduces the game (history / how to win / culture); the plain rules entries open here
-  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/gomoku.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
+  { id: 'intro', title: () => t('ri.t'), body: () => '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/gomoku.webp', origin: t('ri.origin'), players: t('ri.players'), time: t('ri.time'), history: t('ri.hist'), win: t('ri.win'), culture: t('ri.cult') }) },
   { id: 'place', title: () => t('ru.place.t'), body: () => t('ru.place.b'), task: () => t('ru.place.task'),
     setup(api) {
       let k = 0;

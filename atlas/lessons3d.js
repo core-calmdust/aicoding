@@ -2843,10 +2843,10 @@
       return Math.max(0, Math.round(PTS * (all.length - 1 - all.filter(v => v > mine + 1e-9).length) / (all.length - 1)));
     },
   };
-  /* gomoku / renju (2026-11-13): the lessons (gomoku/lessons.json: steps of 5 one-move problems, a warm-up ramp before some; 'pick'
+  /* gomoku / renju (2026-11-13): the lessons (board/gomoku/lessons.json: steps of 5 one-move problems, a warm-up ramp before some; 'pick'
      problems: tap the point, no stone is played — the forbidden points) and the 26 opening shapes (openings.json: the line with the
      AI's values and notes, then 5 practice positions scored by the stored values). Progress = the full game's ('aicoding-gomoku-lessons'
-     { id: { best, clear } }, 'aicoding-gomoku-open' { id: { best, pass } }). Texts: gomoku/i18n.js, read into a sandbox. A position here is
+     { id: { best, clear } }, 'aicoding-gomoku-open' { id: { best, pass } }). Texts: board/gomoku/i18n.js, read into a sandbox. A position here is
      { start: { b, w, side }, rule, me, last, pick, noForbid } (cells: row × 15 + column, a1 = 0). */
   /* (2026-11-14) no board coordinates (e10, D4, f5 …) in what the guide says — the 3D boards have none. A point is named by its mark
      on the board: ja 「緑に光っている点」, other languages a small dot of the mark's colour. ('\u0001…\u0002' = a ja phrase: say() drops the
@@ -2963,7 +2963,7 @@
       const d = F.five >= 0 ? D(F.five) : F.open4.length ? D(F.open4[0]) : F.fours.length ? D(F.fours[0]) : F.threes.length ? D(F.threes[0]) : F.twos.length ? D(F.twos[0]) : D(F.b3d);
       return { c: GOP.side(s), f: GOP.side(3 - s), d, d3: D(F.threes[0]), d4: D(F.fours[0]), dd: two, bd: D(F.b3d), da: D(F.adjS[0]), do: D(F.adjO[0]) };
     },
-    // (2026-11-24 第2期・担当B) a practice move's points = gomoku/app.js problemPoints (the game's sOfV: tanh(v / 900) × 0.85) — the 2D and
+    // (2026-11-24 第2期・担当B) a practice move's points = board/gomoku/app.js problemPoints (the game's sOfV: tanh(v / 900) × 0.85) — the 2D and
     // the 3D score every move the same (⑨); the words below pick their tone by it (追39・追53)
     pts(sc, u) {
       const W = 90000, sv = v => v > W ? 0.95 : v < -W ? -0.95 : Math.tanh(v / 900) * 0.85;
@@ -3352,7 +3352,7 @@
     LKEY: 'aicoding-gomoku-lessons', OKEY: 'aicoding-gomoku-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../gomoku/lessons.json?v=30261127a'), getJ('../gomoku/openings.json?v=20261126v9'), fetch('../gomoku/i18n.js?v=20261127a').then(r => r.text()), fetch('../gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/gomoku/lessons.json?v=30261127a'), getJ('../board/gomoku/openings.json?v=20261126v9'), fetch('../board/gomoku/i18n.js?v=20261127a').then(r => r.text()), fetch('../board/gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] gomoku texts', e); } this.I = w.I18N || {}; this.data = { ls, op };
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -3397,7 +3397,7 @@
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= 75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, u) {   // = gomoku/app.js problemPoints
+    points(P, u) {   // = board/gomoku/app.js problemPoints
       if (P.sc && P.sc.length) return GOP.pts(P.sc, u);   // (2026-11-24 第2期: the game's own sOfV, as the 2D — was a sigmoid of v / 200 and WINT 9000)
       return (P.ok || []).includes(u) ? 20 : 0;
     },
@@ -3406,7 +3406,7 @@
     rampMarks: it => (it.marks || []).map(([q, c]) => [GSQ(q), GMK[c] || 'hl']),
     rampOk: (it, u) => gCells(it.ok || []).includes(u), rampAns: it => GSQ((it.ok || [])[0]), rampLook: it => gCells(it.look || []).map(q => [q, 'ring']),
     rampSeq: it => gCells(it.seq || []), nm: m => GNM(m),
-    introPos(c) {   // the lesson's diagram (gomoku/lessons.json step.diagram: b, w stones; o = the point that matters, d = a point to avoid)
+    introPos(c) {   // the lesson's diagram (board/gomoku/lessons.json step.diagram: b, w stones; o = the point that matters, d = a point to avoid)
       const s = this.data.ls.steps.find(x => x.id === c.id), d = s && s.diagram; if (!d) return { pos: { start: null, rule: 'renju', me: 1, last: -1, lock: true, noForbid: true } };
       return { pos: { start: { b: gCells(d.b), w: gCells(d.w), side: 1 }, rule: 'free', me: 1, last: -1, lock: true, noForbid: true }, marks: [...gCells(d.o).map(q => [q, 'ok']), ...gCells(d.d).map(q => [q, 'ng'])] };
     },

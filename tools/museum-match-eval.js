@@ -116,15 +116,15 @@ function rvEval(cells, side, ms) {
   RV.clearTT(); const L = RV.analyze(cells, side, { time: ms, exact: 18 }); let b = L[0]; for (const x of L) if (x.score > b.score) b = x;
   return b;
 }
-// gomoku / renju (2026-12-04): gomoku/engine.js's search on the C core (core_simd.wasm) with the renju net (nn48.wasm + nn_renju.bin.gz),
+// gomoku / renju (2026-12-04): board/gomoku/engine.js's search on the C core (core_simd.wasm) with the renju net (nn48.wasm + nn_renju.bin.gz),
 // as the page's worker loads them; analyze() with the renju rule (the games are renju games). The net's output is the logit × 10000,
 // from the side to move; a found win (|v| > WINT) is sure.
 let GM = null;
 function gmEval(moves, ms) {
   if (!GM) {
-    GM = require(path.join(root, 'gomoku/engine.js'));
-    GM.useCore(fs.readFileSync(path.join(root, 'gomoku/core_simd.wasm')), 'wasm-simd');
-    GM.setNN('renju', fs.readFileSync(path.join(root, 'gomoku/nn48.wasm')), (b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))(zlib.gunzipSync(fs.readFileSync(path.join(root, 'gomoku/nn_renju.bin.gz'))))); GM.coreWeights();
+    GM = require(path.join(root, 'board/gomoku/engine.js'));
+    GM.useCore(fs.readFileSync(path.join(root, 'board/gomoku/core_simd.wasm')), 'wasm-simd');
+    GM.setNN('renju', fs.readFileSync(path.join(root, 'board/gomoku/nn48.wasm')), (b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))(zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/gomoku/nn_renju.bin.gz'))))); GM.coreWeights();
   }
   const r = GM.analyze('renju', moves, ms); if (!r.list.length) return null; let b = r.list[0]; for (const x of r.list) if (x.v > b.v) b = x;
   return { v: b.v, d: r.depth };
@@ -189,7 +189,7 @@ for (const G of M.GAMES) {
     }
     E[G.id] = { e: 'reversi-pattern', ms: MS, w };
   } else if (G.kind === 'gomoku') {
-    const ints = L.mv.map(u => GM ? GM.sqOf(u) : require(path.join(root, 'gomoku/engine.js')).sqOf(u));
+    const ints = L.mv.map(u => GM ? GM.sqOf(u) : require(path.join(root, 'board/gomoku/engine.js')).sqOf(u));
     const lost = [];   // (the side to move is proven lost: whatever it plays, the next position is still a win for the other side)
     for (let i = 0; i <= n; i++) {
       const r = gmEval(ints.slice(0, i), MS);

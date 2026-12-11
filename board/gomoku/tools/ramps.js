@@ -5,7 +5,7 @@
 // Hints go concept (h) → where to look (look) → the answer.  Texts: {ja,en,zh,ko,es,fr,pt,de,hi,ar}.
 'use strict';
 const fs = require('fs'), path = require('path'), E = require('../engine.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const FILE = path.join(__dirname, '..', 'lessons.json');
 const L = (ja, en, zh, ko, es, fr, pt, de, hi, ar) => ({ ja, en, zh, ko, es, fr, pt, de, hi, ar });
 // the same shape turned / mirrored on the board (k = 0..7), so a practice item does not look like the example

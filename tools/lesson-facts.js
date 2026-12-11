@@ -130,7 +130,7 @@ const CHECKS = {
   // no stone on a stone), every practice position loads, and its best answer is a legal move — not a black forbidden point, and when
   // the opponent has a four, the answer stops it (or makes five)
   'gomoku/open'() {
-    const E = require(path.join(ROOT, 'gomoku/engine.js')), O = J('gomoku/openings.json'), G = 'gomoku/open';
+    const E = require(path.join(ROOT, 'board/gomoku/engine.js')), O = J('board/gomoku/openings.json'), G = 'gomoku/open';
     O.sets.forEach(g => {
       try { E.replay('renju', g.study.map(x => E.sqOf(x[0]))); } catch (e) { bad(G, g.id, 'the line does not replay: ' + e.message); }
       (g.problems || []).forEach((P, j) => {
@@ -152,7 +152,7 @@ const CHECKS = {
   // or four-after-four left either), an open four (sfour), a four-three not forbidden (fourthree / fourthreeB), black's 3-3 / 4-4·overline
   // (forbid33 / forbid44), a white four whose every stop is black's forbidden point (trap), the first four of a four-after-four win (vcf)
   'gomoku'() {
-    const E = require(path.join(ROOT, 'gomoku/engine.js')), L = J('gomoku/lessons.json'), g = 'gomoku', C = E.C;
+    const E = require(path.join(ROOT, 'board/gomoku/engine.js')), L = J('board/gomoku/lessons.json'), g = 'gomoku', C = E.C;
     const cells = a => String(a || '').split(/\s+/).filter(Boolean).map(E.sqOf);
     const winPt = (pos, c) => { const k = pos.cls[c]; for (let m = 0; m < 225; m++) { const i = E.M2I[m]; if (pos.b[i] === E.EMPTY && (k[i] === C.FIVE || k[i] === C.F4) && !(c === E.BLACK && pos.renju && pos.forbidden(m))) return true; } return false; };
     L.steps.forEach((st, si) => { const K = String(si), id = st.id;

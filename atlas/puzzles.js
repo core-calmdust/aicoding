@@ -541,13 +541,13 @@
     },
     guide: '../images/atlas/g-disc.webp',
   });
-  /* ---------- gomoku / renju (2026-11-13): gomoku/puzzles.json (詰め連珠 500: cats × levels "win in N"), the full game's records
+  /* ---------- gomoku / renju (2026-11-13): board/gomoku/puzzles.json (詰め連珠 500: cats × levels "win in N"), the full game's records
      'aicoding-gomoku-puzzles' { '<cat>-<n>-<j>': stars } with its pinned old problems ('aicoding-gomoku-pz-old', puzzles.json old / cut),
-     the last set 'gomoku-pz-last' ('<c>:<l>'). Texts: the game's own (gomoku/i18n.js, read into a sandbox). Played under the renju rule. */
+     the last set 'gomoku-pz-last' ('<c>:<l>'). Texts: the game's own (board/gomoku/i18n.js, read into a sandbox). Played under the renju rule. */
   const GM_SQ = s => { const c = s.charCodeAt(0) - 97, r = +s.slice(1) - 1; return r * 15 + c; };
   const gmCells = a => String(a || '').split(/\s+/).filter(Boolean).map(GM_SQ);
   BOOK.gomoku = {
-    url: '../gomoku/puzzles.json?v=20261021f', KEY: 'aicoding-gomoku-puzzles', LAST: 'gomoku-pz-last', PIN: 'aicoding-gomoku-pz-old', data: null, I: null,
+    url: '../board/gomoku/puzzles.json?v=20261021f', KEY: 'aicoding-gomoku-puzzles', LAST: 'gomoku-pz-last', PIN: 'aicoding-gomoku-pz-old', data: null, I: null,
     ICO: { intro: '<path d="M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>', vcf: '<circle cx="5" cy="12" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="20" cy="12" r="2.2"/>', vct: '<circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/>', forbid: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>' },
     prep(d) { d.levels = []; d.cats.forEach((C, c) => C.levels.forEach((L, l) => d.levels.push({ c, l, n: L.n, cat: C.id, puzzles: L.puzzles }))); return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]) || (I.en && I.en[k]) || (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../connect4/i18n.js?v=20261107l14-p61', '../connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../morris/i18n.js?v=20261116-p61', '../morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -1777,7 +1777,7 @@
         await pz().play(b.move); if (p !== cur) return; rvCount();
       }
     }
-    /* 詰め連珠 (= gomoku/app.js puzzleMove): an obvious mistake ends it at once (the opponent's five not stopped, VCF without a four, a
+    /* 詰め連珠 (= board/gomoku/app.js puzzleMove): an obvious mistake ends it at once (the opponent's five not stopped, VCF without a four, a
        move that is neither four nor three); otherwise the move is played, the defender answers with its longest resistance and the
        player goes on until the count is used up. Winning within it solves it (after leaving the solution line: ★2). */
     const gmLeft = p => p.n - 2 * p.used;
@@ -1809,7 +1809,7 @@
       say(line('mid') || fill(GA.mid, { n: Math.max(1, gmLeft(p)) }));
       p.state = 'play'; gmWait(p); buttons();
     }
-    // the defender: the longest resistance; ties broken by the engine's evaluation (gomoku/app.js pickDefenceBest)
+    // the defender: the longest resistance; ties broken by the engine's evaluation (board/gomoku/app.js pickDefenceBest)
     async function gmDefence(list) {
       const sc = e => e.need === 0 ? 999 : e.need, top = list.length ? Math.max(...list.map(sc)) : 0, tied = list.filter(e => sc(e) === top);
       if (!tied.length) return null; if (tied.length < 2) return tied[0].m;
@@ -3189,7 +3189,7 @@
       say(B.tx('pz.answerDone', ctx.lang, { m: bgN(L[0].moves) }) + bgWhy(p, 0)); p.state = 'answer'; buttons();
     }
     function solved(p) {
-      const n = p.answered ? 1 : p.hinted || p.failed || p.off ? 2 : 3;   // (★3 first try · ★2 after a hint, a miss or leaving the line · ★1 after the answer — gomoku/app.js PZBook.starsFor)
+      const n = p.answered ? 1 : p.hinted || p.failed || p.off ? 2 : 3;   // (★3 first try · ★2 after a hint, a miss or leaving the line · ★1 after the answer — board/gomoku/app.js PZBook.starsFor)
       p.state = 'solved'; p.stars = n; chime(true); stars(n);
       if (p.daily) { dailySolved(p, p.hinted || p.failed); if (id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') B.save(p, n, true); if (id === 'reversi') { const pr = B.pr(); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'chess') { const pr = store.get(B.KEY, {}); pr[p.rk] = Math.max(B.sv(pr[p.rk]), n); store.set(B.KEY, pr); } if (id === 'go') { const pr = store.get(B.KEY, {}), v = pr[p.rk]; pr[p.rk] = Math.max(v === true ? 3 : +v || 0, n); store.set(B.KEY, pr); } }   // (as the full games: chess also keeps the stars, shogi only the streak)
       else B.save(p, n);
@@ -3317,7 +3317,7 @@
         const E = pz().engine(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length || !E) return;
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'gm') {   // a small area round the winning moves, not the point itself (gomoku/app.js pzHint)
+      if (p.kind === 'gm') {   // a small area round the winning moves, not the point itself (board/gomoku/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await pz().solve(gmLeft(p)); if (p !== cur) return; p.state = 'play'; gmWait(p); buttons();
         const good = (L || []).filter(x => x.need && x.need <= gmLeft(p)), mk = new Map(), occ = new Set(pz().moves().concat(p.start.b, p.start.w));
         for (const g of good) { const c = g.m % 15, r = Math.floor(g.m / 15); for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) { const cc = c + dc, rr = r + dr, q = rr * 15 + cc; if (cc >= 0 && cc < 15 && rr >= 0 && rr < 15 && !occ.has(q)) mk.set(q, 'hl'); } }

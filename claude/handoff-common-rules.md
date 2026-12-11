@@ -46,7 +46,7 @@
 | AI学習 | ユーザーの Mac mini（メモリ64GB）で実行。数千万局面規模で本格的に学習してよい（約2000万局面で目に見える効果、という経験則） |
 
 ### 主なフォルダ
-- ボードゲーム：`shogi/ chess/ reversi/ gomoku/ checkers/ board/go/ xiangqi/ morris/ dots/ connect4/ board/mancala/ backgammon/ tafl/ hex/ fanorona/ alquerque/ ugolki/ agon/ ur/ konane/ amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
+- ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ xiangqi/ morris/ dots/ connect4/ board/mancala/ backgammon/ tafl/ hex/ fanorona/ alquerque/ ugolki/ agon/ ur/ konane/ amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
 - カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ puzzle/solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`puzzle/speed-sudoku/` `samegame/` `jailbreak/`
 - 3D専用（2D版なし、大百科の3D卓が本体）：`board/carrom/` `board/crokinole/` `hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
@@ -204,7 +204,7 @@
 - **一覧ダイアログのタブ順**：ルール → レッスン → 定跡 → 詰め（パズル）。ルールは独立ダイアログにせずこのタブに置く。タブ名は短く（「レッスン」）。
 - **一覧はグラフィック付き**（手本：五目並べ）：見出し＋説明 → カテゴリタブ（アイコン＋名前＋進捗）→ カテゴリのヘッダーカード（説明・n/N 合格・進捗バー）→ 項目カードのグリッド（PC2列・スマホ1列）。カード左にその局面のミニ盤、右に番号／STEP・状態・名前・要点・説明2〜3行・進捗バー（定跡は評価バッジ）。アイコンはSVG（絵文字・記号は不可）。
   - 駒の動きを教える基本項目は「動きのアイコン」（小さな盤の中央に駒、矢印・点で方向。手本：チェス `LX_MOVE_ICON / lxMoveIcon`）。
-- **ミニ盤の切り出し拡大**：大きい盤（将棋9×9・五目15×15）や駒の少ない局面は注目部分を自動で切り出し（手動上書き `crop:[c0,r0,c1,r1]`）。パズルの正解手のマスを範囲決めに使わない。7×7以上になる・全体が大事な局面は全体表示。対象外：リバーシ・コネクトフォー・ドット・モリス・マンカラ・バックギャモン等の小盤／構造重視。実装：`shogi/lists-ui.js`（cropFor）、`gomoku/app.js`（thumbCrop）、`checkers/app.js`（cropOf）。
+- **ミニ盤の切り出し拡大**：大きい盤（将棋9×9・五目15×15）や駒の少ない局面は注目部分を自動で切り出し（手動上書き `crop:[c0,r0,c1,r1]`）。パズルの正解手のマスを範囲決めに使わない。7×7以上になる・全体が大事な局面は全体表示。対象外：リバーシ・コネクトフォー・ドット・モリス・マンカラ・バックギャモン等の小盤／構造重視。実装：`shogi/lists-ui.js`（cropFor）、`board/gomoku/app.js`（thumbCrop）、`checkers/app.js`（cropOf）。
 - **定跡カードは軽く**：名前・手順・狙い1行・稽古ボタンだけ。詳しい解説は通し稽古の中で（手本：リバーシの定石）。
 - **手順を見せる画面すべて**（棋譜・定跡解説・進行例）で ← → 1手ずつ、↓ ↑ で最初／最後。
 - 定跡解説のスマホ：盤のすぐ下に「⏮ ◀ ▶/⏸ ▶ ⏭ ＋ n / N」、▶で約1.2秒ごと自動再生（PCはスペース）。解説カードは高さを縮めない。

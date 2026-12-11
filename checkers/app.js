@@ -2475,7 +2475,7 @@ $('#langSel').onchange = e => {
   if ($('#lessonOverlay').classList.contains('show')) { if (!$('#lessonListView').classList.contains('hidden')) (document.querySelector('.ls-tabs button.sel[data-v=open]') ? openOpenings() : openLessons()); else if (!$('#lessonIntroView').classList.contains('hidden')) (openChoiceIdx >= 0 ? openOpeningChoice(openChoiceIdx) : openIntro(introIdx)); }
   if ($('#puzzleOverlay').classList.contains('show')) { if (!$('#pzListView').classList.contains('hidden')) openPuzzles(); else openPzGrid(pzLevel); }
 };
-// ---- the portal's 3D view card opens this page at a part of it (2026-11-14, as gomoku/app.js): ?mode=puzzle|lesson|rated|online &sub=… &tc=…
+// ---- the portal's 3D view card opens this page at a part of it (2026-11-14, as board/gomoku/app.js): ?mode=puzzle|lesson|rated|online &sub=… &tc=…
 // (the 3D skin calls it from its start(); the plain 2D page on load, below). null: not ready yet (called again)
 window.AtlasDeep = function (mode, sub, tc) {
   if (typeof openPuzzles !== 'function' || typeof openNewDialog !== 'function' || !$('#btnStart')) return null;

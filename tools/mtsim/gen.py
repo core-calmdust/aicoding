@@ -59,7 +59,7 @@ elif game == 'tafl':    # (2026-11-11; built with -DNATIVE: its native block, wi
     rep('#define EXPORT(name)\n#define TLS\n', '#define EXPORT(name)\n#define TLS _Thread_local\n')
     cut_threads('/* ------------------------------------------------------------------ threads (engine_mt.wasm')
     rep('  nodes++;\n', '  nodes++; SIM_NODE();\n', 0)
-elif game in ('ugolki', 'agon', 'konane', 'gomoku'):   # (gomoku 2026-11-12: clang -O2 -DMT -DNATIVE, SIM_NODE() in core.c's pmake, delayed stores 0; positions / tables: gomoku/tools/mtsim_pos.js)   # (2026-11-11: core.c with -DMT -DNATIVE; SIM_NODE() is in its search(); positions: ugolki/tools/mtsim_pos.js)
+elif game in ('ugolki', 'agon', 'konane', 'gomoku'):   # (gomoku 2026-11-12: clang -O2 -DMT -DNATIVE, SIM_NODE() in core.c's pmake, delayed stores 0; positions / tables: board/gomoku/tools/mtsim_pos.js)   # (2026-11-11: core.c with -DMT -DNATIVE; SIM_NODE() is in its search(); positions: ugolki/tools/mtsim_pos.js)
     pass
 elif game == 'amazons':
     rep('  init(); initBB(); evn++;\n', '  init(); initBB(); evn++; SIM_NODE();\n')

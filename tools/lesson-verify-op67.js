@@ -73,7 +73,7 @@ const AD = {
       probs: O.sets.flatMap(s => { const idx = s.drill || s.problems.map((P, k) => k); return idx.map((k, j) => ({ set: s.id, q: s.drill ? j + 1 : k + 1, done: !!s.drill, pos: E.Pos.fromFEN(s.problems[k].fen), ok: ok(s.problems[k]) })); }) };
   },
   gomoku() {
-    const G = require('./lesson-verify-gmopen.js'), E = require(path.join(ROOT, 'gomoku/engine.js')), O = J('gomoku/openings.json');
+    const G = require('./lesson-verify-gmopen.js'), E = require(path.join(ROOT, 'board/gomoku/engine.js')), O = J('board/gomoku/openings.json');
     // a position = { b: Set, w: Set } of cells (15×15); the key: the 8 symmetries and any shift, by the stones' places
     const SY = [(x, y) => [x, y], (x, y) => [-x, y], (x, y) => [x, -y], (x, y) => [-x, -y], (x, y) => [y, x], (x, y) => [-y, x], (x, y) => [y, -x], (x, y) => [-y, -x]];
     const key = p => minOf(SY.map(T => { const s = []; p.b.forEach(m => s.push([1, ...T(m % 15, (m / 15) | 0)])); p.w.forEach(m => s.push([2, ...T(m % 15, (m / 15) | 0)]));

@@ -7,7 +7,7 @@ const N = 15, { sqName, sqOf, M2I, I2M } = E;
 const games = fs.readFileSync(process.argv[2], 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const mined = fs.readFileSync(process.argv[3], 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const OUT = process.argv[4] || require('path').join(__dirname, '..', 'lessons.json');
-const { keepLangs } = require(require('path').join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(require('path').join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 let seed = 20261019; const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
 
 // ---------- brute-force line helpers on a plain grid (0 empty, 1 black, 2 white)
