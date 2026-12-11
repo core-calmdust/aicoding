@@ -227,6 +227,18 @@ class Chip extends AudioWorkletProcessor {
   process(_, outputs) {
     const out = outputs[0], L = out[0], R = out[1] || null, n = L.length;
     const mv = this.mus, sv = this.sfx;
+    // nothing sounding (the hall, a paused game whose notes have faded, between jingles) and the output stage settled:
+    // the block is left silent instead of mixing every voice for every sample (BITBOX heat, こあ 2026-12-11). The glides
+    // are put where they would have arrived, so the next sound starts exactly as before
+    if (!this.cut && !(this.playing || this.musOn) || (this.paused && this.pg <= 0.0005)) {
+      if (!this.cut && !this.sfxQ[0] && !this.sfxQ[1] && !this.sfxQ[2] && !sv[0].on && !sv[1].on && !sv[2].on && sv[0].outVol === 0 && sv[1].outVol === 0 && sv[2].outVol === 0
+        && Math.abs(this.lp) < 1e-6 && Math.abs(this.hpY) < 1e-6 && Math.abs(this.dcm) < 1e-6) {
+        L.fill(0); if (R) R.fill(0);
+        this.hpX = this.hpY = this.lp = this.dcm = this.lastM = 0;
+        this.duckT = 1; this.gS = this.mVol * this.fade; this.pg = this.paused ? 0 : 1;
+        return true;
+      }
+    }
     for (let i = 0; i < n; i++) {
       this.acc += 1;
       if (this.acc >= this.spt) { this.acc -= this.spt; this.stepSfx(); }

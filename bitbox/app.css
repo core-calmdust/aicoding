@@ -94,7 +94,7 @@ body.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
 body.lsp #top{bottom:0;height:auto;padding:0;background:none;border:0;pointer-events:none}
 body.lsp #top>*{pointer-events:auto}
 body.lsp #top .brand,body.lsp #top .sp{display:none}
-body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.74)}   /* no backdrop blur: over the live screen it was redone every frame (heat) */
 body.lsp #top .home,body.lsp #top #btnRot,body.lsp #top #btnHow{left:calc(var(--sl) + 8px)}
 body.lsp #top #btnGames,body.lsp #top #btnPause,body.lsp #top #btnOpt{right:calc(var(--sr) + 8px)}
 body.lsp .pop{top:8px;right:calc(var(--sr) + 52px);max-height:calc(100% - 16px);overflow:auto}

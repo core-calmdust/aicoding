@@ -26,6 +26,15 @@ let mode = 'show', anim = null, dirty = true, lastT = 0, layoutFn = null;
 const FLOOR = -9, BACK = -2.6;
 const SP = 9.7, SLIDE_MS = 560, ARRIVE_MS = 320;
 let slide = null, camX = 0, fadeIn = 0, liveId = null;
+// Heat (こあ 2026-12-11「スマホだとかなり熱くなる」): while the view moves, a phone draws the hall at 1.5 device pixels per
+// CSS pixel (a little over half the pixels of 2×; the cabinet is in motion and the print stays readable); the frozen
+// picture under the game is drawn once at the full 2×. The camera's moves are drawn at most 60 times a second (a 120 Hz
+// phone would otherwise draw them twice as often), the slow sway in the hall 30 times.
+const LITE = (() => { try { return (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || Math.min(screen.width, screen.height) < 700; } catch (e) { return false; } })();
+const PR_MOVE = LITE ? 1.5 : 2, PR_STILL = 2;
+let prCap = PR_MOVE, lastA = -1e9;
+const seenIds = new Set();          // the games whose cabinets were in the picture last drawn (their demos are run, app.js)
+const frus = new (window.THREE ? window.THREE.Frustum : Object)(), pv = window.THREE ? new window.THREE.Matrix4() : null;
 const orb = { yaw: 0, pitch: 0, f: 0, on: false, t: 0 };   // the view turned by dragging (Cab.orbit)
 const built = {};                   // game id → its cabinet, built once (userData: dims, scr: the tube, tex, art)
 let placed = [];                    // the cabinets standing in the row now
@@ -405,13 +414,15 @@ const Cab = {
     // buffer is silently clamped while three.js keeps the full-size viewport, so the picture is cut and shifted and the
     // screen no longer lines up with #scr (seams of old screen showing at the top, こあ 2026-12-11)
     const gl = R.getContext(), mx = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096]));
-    let pr = Math.min(2, window.devicePixelRatio || 1, mx / w, mx / h);
+    let pr = Math.min(prCap, window.devicePixelRatio || 1, mx / w, mx / h);
     R.setPixelRatio(pr); R.setSize(w, h, false);
     if (gl.drawingBufferWidth < cv.width || gl.drawingBufferHeight < cv.height) { pr *= Math.min(gl.drawingBufferWidth / cv.width, gl.drawingBufferHeight / cv.height) * 0.98; R.setPixelRatio(pr); R.setSize(w, h, false); }
     cam.aspect = w / h; cam.updateProjectionMatrix();
     if (mode === 'play' && !anim) { this.place(this.playPose()); }
     dirty = true;
   },
+  // the drawing buffer's density: PR_MOVE while the view moves, PR_STILL for the frozen frame in play
+  density(cap) { if (cap === prCap) return; prCap = cap; this.resize(); },
   // straight-on pose that puts the screen at the rectangle layoutFn wants ({cx, cy, h} in CSS px)
   playPose() {
     const w = cv.clientWidth, h = cv.clientHeight, L = layoutFn(w, h, dims);
@@ -457,6 +468,9 @@ const Cab = {
   row(list) {
     if (!this.ok) return;
     for (const c of placed) scene.remove(c);
+    // the cabinet built first (Cab.init) stood in the scene on its own as well as in the row: drawn twice over, the same
+    // place, every frame. Every cabinet is now only in the row (the first time a game stands there it is its own build)
+    for (const id in built) if (built[id].parent) built[id].parent.remove(built[id]);
     placed = [];
     for (const { k, id, art } of list) {
       if (!built[id]) {
@@ -465,7 +479,7 @@ const Cab = {
         [o, cab, scrMesh, scrTex, dims] = keep;
       }
       const c = built[id].parent ? built[id].clone() : built[id];
-      c.position.x = k * SP; c.userData.k = k; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
+      c.position.x = k * SP; c.userData.k = k; c.userData.id = id; c.visible = Math.abs(k) <= 2; scene.add(c); placed.push(c);
     }
     dirty = true;
   },
@@ -480,7 +494,16 @@ const Cab = {
     liveId = id; scrTex = u.live; scrMesh = u.scr; dims = u.dims; dirty = true;
   },
   // a still was redrawn (a game's title arrived, the language changed)
-  touch() { for (const id in built) { const u = built[id].userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  // ids: only these (the demos that moved, app.js); else all
+  touch(ids) { for (const id of ids || Object.keys(built)) { const b = built[id]; if (!b) continue; const u = b.userData; if (id !== liveId && u.still) u.still.needsUpdate = true; } dirty = true; },
+  // is game id's cabinet in the picture (as last drawn)?
+  seen(id) { return seenIds.has(id); },
+  // will the next Cab.frame(now) draw? (app.js draws the game for the tube only then)
+  due(now) {
+    if (!this.ok) return false;
+    if (slide || anim) return now - lastA >= 12;
+    return mode === 'show' && now - lastT >= 29;
+  },
   // dir +1: walk on to the next cabinet on the right, -1: back to the one on the left. done() runs on arrival; the walk
   // then holds there (busy) until Cab.settle()
   slideOut(dir, done) {
@@ -499,10 +522,11 @@ const Cab = {
   frame(now) {
     if (!this.ok) return false;
     if (fadeIn && --fadeIn === 0) { cv.style.transition = `opacity ${ARRIVE_MS}ms ease-out`; cv.style.opacity = '1'; }   // after the first frames (shaders, textures)
+    if ((slide && slide.t0 != null) || anim) { if (now - lastA < 12) return false; lastA = now; this.density(PR_MOVE); }
     if (slide && slide.t0 != null) {
       const k = Math.min(1, (now - slide.t0) / SLIDE_MS);
       camX = slide.dir * SP * ease(k); rig.position.x = camX;
-      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; R.render(scene, cam);
+      this.place(this.showPose()); this.thaw(); scrTex.needsUpdate = true; this.render();
       if (k >= 1) { const f = slide.done; slide.done = null; if (f) f(); }   // holds (busy) until the game is switched in and Cab.settle()
       return true;
     }
@@ -512,11 +536,12 @@ const Cab = {
       cam.position.lerpVectors(anim.from.p, to.p, e); cam.quaternion.slerpQuaternions(anim.from.q, to.q, e); cam.updateMatrixWorld();
       if (k >= 1) { anim = null; if (mode === 'play') { this.place(this.playPose()); dirty = true; } }
       else this.thaw();
-      scrTex.needsUpdate = true; R.render(scene, cam); return true;
+      scrTex.needsUpdate = true; this.render(); return true;
     }
     if (mode === 'show') {
       this.thaw();
-      if (now - lastT < 33) return false;
+      if (now - lastT < 29) return false;   // 30 a second (29: a frame time a hair short at 60 / 120 Hz must not skip one)
+      this.density(PR_MOVE);
       const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
       // after a few seconds left alone the turned view comes home the short way round; the neighbours step back in
       if (!orb.on && now - orb.t > 3500) {
@@ -527,10 +552,10 @@ const Cab = {
       const want = orb.on || Math.abs(orb.yaw) > 0.08 || orb.pitch > 0.08 ? 1 : 0;
       orb.f += (want - orb.f) * (1 - Math.exp(-dt * 4));
       for (const c of placed) { const kq = c.userData.k; if (kq) { c.position.x = kq * SP + Math.sign(kq) * 26 * ease(Math.min(1, orb.f)); c.visible = Math.abs(kq) <= 2 && orb.f < 0.98; } }
-      this.place(this.showPose()); scrTex.needsUpdate = true; R.render(scene, cam); return true;
+      this.place(this.showPose()); scrTex.needsUpdate = true; this.render(); return true;
     }
     // the frozen frame lies under #scr: draw its tube black, so an edge of it peeking past #scr never shows an old picture
-    if (dirty) { dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
+    if (dirty) { this.density(PR_STILL); dirty = false; const mt = scrMesh.material; mt.color.setRGB(0, 0, 0); R.render(scene, cam); this.freeze(); mt.color.setRGB(1, 1, 1); return true; }
     return false;
   },
   // the screen's rectangle in CSS px (valid in 'play' once the move has ended)
@@ -544,6 +569,13 @@ const Cab = {
   // where the control panel sits on screen (to line the touch controls up with it)
   panelY() { if (!this.ok) return null; const v = new THREE.Vector3(0, -dims.bh / 2 - 0.4, 1.2).project(cam); return (1 - v.y) / 2 * cv.clientHeight; },
   invalidate() { dirty = true; },
+  // draw the scene, and note which cabinets are in the picture
+  render() {
+    R.render(scene, cam);
+    pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frus.setFromProjectionMatrix(pv);
+    seenIds.clear();
+    for (const c of placed) if (c.visible && frus.intersectsSphere(new THREE.Sphere(new THREE.Vector3(c.position.x, -2.6, -0.2), 7.8))) seenIds.add(c.userData.id);
+  },
   // tooling (screenshots): look from p at t
   lookFrom(p, t) { mode = 'debug'; anim = null; cam.position.set(...p); cam.lookAt(...t); cam.updateMatrixWorld(); this.thaw(); R.render(scene, cam); },
   // in play the scene stands still: copy the frame into a plain 2D canvas and put the WebGL canvas away, so the page
