@@ -374,16 +374,48 @@ function marquee(g, w, h) {
 }
 // the side of the cabinet (the canvas has the cabinet's front on the right)
 function side(g, w, h) {
-  g.fillStyle = '#12052a'; g.fillRect(0, 0, w, h);
-  scene(g, 0, 0, w, h * 0.62, { hz: 0.78, sr: 0.24, sx: 0.55, seed: 3, stars: 160 });
-  g.fillStyle = '#12052a'; g.fillRect(0, h * 0.62, w, h * 0.38);
-  // three racing stripes (the BITBOX colours) sweeping toward the front
-  const cols = ['#ff3d6e', '#ffc22e', '#22b8e8'];
-  cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h * 0.7 + i * 34); g.bezierCurveTo(w * 0.35, h * 0.66 + i * 34, w * 0.65, h * 0.6 + i * 34, w, h * 0.58 + i * 34); g.lineTo(w, h * 0.58 + i * 34 + 22); g.bezierCurveTo(w * 0.65, h * 0.6 + i * 34 + 22, w * 0.35, h * 0.66 + i * 34 + 22, 0, h * 0.7 + i * 34 + 22); g.fill(); });
-  pic(g, 'rikoS', w * 0.7, h * 0.4, w * 0.36, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'biker', w * 0.26, h * 0.5, w * 0.22, { shadow: 'rgba(0,0,0,.5)' });
-  pic(g, 'punk', w * 0.3, h * 0.86, w * 0.16); pic(g, 'bull', w * 0.52, h * 0.9, w * 0.12); pic(g, 'cone', w * 0.66, h * 0.9, w * 0.06); pic(g, 'tape', w * 0.82, h * 0.88, w * 0.06, { rot: 0.2 });
-  logo(g, w * 0.56, h * 0.77, w * 0.6, w * 0.1);
+  // an airbrushed synthwave poster (こあ 2026-12-11「アート性の高い側面」): the striped sun on a neon horizon with wireframe
+  // hills, the highway running down out of it, Riko flying at you on a ribbon of light, the chrome title, the gang behind
+  const K = window.BBArt; if (!K) return;
+  const hz = h * 0.36;
+  sky(g, 0, 0, w, hz); stars(g, 0, 0, w, hz * 0.6, 170, 5);
+  K.glow(g, w * 0.5, hz - h * 0.08, w * 0.9, 'rgba(255,120,200,.45)', 0.8);
+  sun(g, w * 0.48, hz - h * 0.085, w * 0.42, hz);
+  // wireframe hills on the horizon
+  { g.save(); const hill = (x0, x1, top, col) => { g.fillStyle = '#1a0630'; g.strokeStyle = col; g.lineWidth = 1.6; g.shadowColor = col; g.shadowBlur = 6;
+      g.beginPath(); g.moveTo(x0, hz); const pk = (x0 + x1) / 2; g.lineTo(pk, hz - top); g.lineTo(x1, hz); g.closePath(); g.fill(); g.stroke();
+      for (let i = 1; i < 6; i++) { const t = i / 6; g.beginPath(); g.moveTo(x0 + (pk - x0) * t, hz - top * t); g.lineTo(x1 - (x1 - pk) * t, hz - top * t); g.stroke(); g.beginPath(); g.moveTo(pk, hz - top); g.lineTo(x0 + (x1 - x0) * t, hz); g.stroke(); } };
+    hill(-w * 0.3, w * 0.45, h * 0.06, '#36e2ff'); hill(w * 0.55, w * 1.3, h * 0.075, '#36e2ff'); hill(w * 0.2, w * 0.8, h * 0.035, '#ff6ad5'); g.restore(); }
+  skyline(g, w * 0.3, w * 0.4, hz, h * 0.03, 11, '#20082e', 'rgba(255,214,120,.8)');
+  palm(g, w * 0.06, hz + 2, h * 0.2, '#0c0216', 0.22); palm(g, w * 0.92, hz + 2, h * 0.16, '#0c0216', -0.3);
+  // the floor: the grid, and the highway running out of the sun to the front
+  grid(g, 0, hz, w, h * 0.26, w * 0.48, '#ff4dc4');
+  { g.save(); const vx = w * 0.48, y1 = hz + h * 0.26; g.fillStyle = 'rgba(10,2,24,.85)'; g.beginPath(); g.moveTo(vx - w * 0.02, hz); g.lineTo(vx + w * 0.02, hz); g.lineTo(vx + w * 0.5, y1); g.lineTo(vx - w * 0.5, y1); g.closePath(); g.fill();
+    g.strokeStyle = '#36e2ff'; g.lineWidth = 2; g.shadowColor = '#36e2ff'; g.shadowBlur = 8; for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(vx + s2 * w * 0.02, hz); g.lineTo(vx + s2 * w * 0.5, y1); g.stroke(); }
+    g.fillStyle = '#fff27a'; for (let i = 0; i < 9; i++) { const t0 = Math.pow(i / 9, 1.8), t1 = Math.pow((i + 0.5) / 9, 1.8), ya = hz + (y1 - hz) * t0, yb = hz + (y1 - hz) * t1, wa = 1 + t0 * w * 0.02, wb = 1 + t1 * w * 0.02; g.beginPath(); g.moveTo(vx - wa, ya); g.lineTo(vx + wa, ya); g.lineTo(vx + wb, yb); g.lineTo(vx - wb, yb); g.fill(); }
+    g.restore(); }
+  // the ribbon of light Riko leaves behind her, from the sun to her skates
+  const rx = w * 0.46, ry = h * 0.5;
+  { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(0, hz, 0, ry + h * 0.05); gr.addColorStop(0, 'rgba(54,226,255,0)'); gr.addColorStop(0.5, 'rgba(54,226,255,.55)'); gr.addColorStop(1, 'rgba(255,106,213,.9)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(w * 0.48, hz); g.bezierCurveTo(w * 0.2, h * 0.42, w * 0.9, h * 0.44, rx + w * 0.02, ry + h * 0.07); g.lineTo(rx - w * 0.12, ry + h * 0.06); g.bezierCurveTo(w * 0.62, h * 0.44, w * 0.1, h * 0.42, w * 0.47, hz); g.fill(); g.restore(); }
+  K.speed(g, rx, ry, 44, w * 0.36, w * 0.75, '#ffffff', 0.3, 17);
+  K.glow(g, rx, ry, w * 0.5, 'rgba(255,120,220,.4)');
+  pic(g, 'rikoA', rx, ry, w * 0.66, { rot: -0.08, shadow: 'rgba(20,0,40,.6)' });
+  for (const [x, y, r] of [[0.2, 0.46, 0.05], [0.74, 0.53, 0.035], [0.3, 0.57, 0.03]]) K.twinkle(g, w * x, h * y, w * r, '#fff');
+  // the lower half: night tarmac with a halftone sheen, the chrome title, the gang roaring after her
+  K.vgrad(g, 0, h * 0.62, w, h * 0.38, [[0, '#1a0630'], [1, '#07020e']]);
+  K.halftone(g, 0, h * 0.62, w, h * 0.38, w * 0.032, 'rgba(255,77,196,.22)', (x, y) => 1 - (y - h * 0.62) / (h * 0.38));
+  { g.save(); g.fillStyle = '#ff4dc4'; g.shadowColor = '#ff4dc4'; g.shadowBlur = 10; g.fillRect(0, h * 0.62, w, 3); g.restore(); }
+  logo(g, w * 0.52, h * 0.7, w * 0.92, w * 0.2);
+  // chrome horizon lines under the title
+  for (let i = 0; i < 4; i++) { const y = h * 0.775 + i * h * 0.008; g.fillStyle = ['#bdf4ff', '#5ac8ff', '#ff9ad6', '#ff4dc4'][i]; g.fillRect(w * (0.12 + i * 0.04), y, w * (0.76 - i * 0.08), h * 0.003); }
+  K.speed(g, w * 1.2, h * 0.88, 40, w * 0.1, w * 1.4, '#36e2ff', 0.25, 23);
+  pic(g, 'biker', w * 0.34, h * 0.86, w * 0.5, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'punk', w * 0.78, h * 0.84, w * 0.26, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'bull', w * 0.72, h * 0.95, w * 0.22);
+  pic(g, 'cone', w * 0.12, h * 0.95, w * 0.1); pic(g, 'tape', w * 0.5, h * 0.96, w * 0.1, { rot: 0.3 });
+  K.vignette(g, w, h, 0.35);
+  K.grain(g, w, h, 5000, 0.05, 15);
 }
 function panel(g, w, h, L) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a0b4a'); gr.addColorStop(1, '#10041e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

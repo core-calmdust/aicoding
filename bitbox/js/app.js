@@ -187,7 +187,8 @@ function artFor(e) {
   if (ARTS[e.id]) return ARTS[e.id];
   const tate = e.ori === 'tate', still = document.createElement('canvas'); still.width = tate ? 240 : 320; still.height = tate ? 320 : 240;
   const sg = still.getContext('2d'); sg.fillStyle = '#000'; sg.fillRect(0, 0, still.width, still.height);
-  const CAo = () => { const g = gameOf(e.id); return g && g.cab; };
+  // its printed parts: the game's own (game.cab), else ones registered for it (BB_CABS[id], a game whose cab is partly drawn)
+  const CAo = () => { const g = gameOf(e.id); return (g && g.cab) || (window.BB_CABS || {})[e.id] || null; };
   // the title screen's logo, drawn where the game draws it (game.logoAt, else the middle of the top) and cut to what it
   // covers; before the game's scripts are in, its name in the arcade font. Drawn into the box mw×mh round (cx, cy).
   const dotLogo = (g, cx, cy, mw, mh) => {
@@ -204,8 +205,9 @@ function artFor(e) {
   };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
+    no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     marquee(g, w, h) {
-      const CA = CAo(); if (CA) return CA.marquee(g, w, h);
+      const CA = CAo(); if (CA && CA.marquee) return CA.marquee(g, w, h);
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b1450'); gr.addColorStop(1, '#0d0820'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       dotLogo(g, w / 2, h / 2, w * 0.86, h * 0.84);
     },
@@ -216,9 +218,9 @@ function artFor(e) {
       if (CA && CA.logo) { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowOffsetY = mh * 0.03; g.shadowBlur = mh * 0.04; CA.logo(g, cx, cy, mw, Math.min(mh * 0.42, mw * 0.16)); return; }
       dotLogo(g, cx, cy, mw, mh * 0.8);
     },
-    card(g, w, h, side) { const CA = CAo(); if (CA) return CA.card(g, w, h, side); g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h); },
-    panel(g, w, h, L) { const CA = CAo(); if (CA) return CA.panel(g, w, h, L); g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h); },
-    side(g, w, h, s) { const CA = CAo(); if (!CA) return false; CA.side(g, w, h, s); return true; },   // false: the cabinet paints a plain one
+    card(g, w, h, side) { const CA = CAo(); if (CA && CA.card) return CA.card(g, w, h, side); g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h); },
+    panel(g, w, h, L) { const CA = CAo(); if (CA && CA.panel) return CA.panel(g, w, h, L); g.fillStyle = '#1b1640'; g.fillRect(0, 0, w, h); },
+    side(g, w, h, s) { const CA = CAo(); if (!CA || !CA.side) return false; CA.side(g, w, h, s); return true; },   // false: the cabinet paints a plain one
   });
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
@@ -274,6 +276,7 @@ function hint() {
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
   if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
+  if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24;
   el.style.bottom = hb + 'px';
@@ -418,11 +421,21 @@ let swipe = null;
 $('gl').addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') IN.last = 'touch';
   if (game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
+  // a mouse drags the view round the cabinet; a click (no drag) steps up to it
+  if (e.pointerType === 'mouse' && has3d) { swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: true, lx: e.clientX, ly: e.clientY, moved: 0 }; $('gl').setPointerCapture(e.pointerId); return; }
   if (LIST.length < 2) { approach(); return; }
   swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
+$('gl').addEventListener('pointermove', e => {
+  const s0 = swipe; if (!s0 || !s0.mouse || s0.id !== e.pointerId) return;
+  let [x, y] = toL(e.clientX, e.clientY); const [lx, ly] = toL(s0.lx, s0.ly); s0.lx = e.clientX; s0.ly = e.clientY;
+  s0.moved += Math.hypot(x - lx, y - ly);
+  if (s0.moved > 5) { Cab.orbit(x - lx, y - ly); document.body.classList.add('orbiting'); }
+});
+$('gl').addEventListener('lostpointercapture', () => { if (swipe && swipe.mouse) { swipe = null; Cab.orbitEnd(); document.body.classList.remove('orbiting'); } });
 $('gl').addEventListener('pointerup', e => {
   const s0 = swipe; swipe = null;
+  if (s0 && s0.mouse) { Cab.orbitEnd(); document.body.classList.remove('orbiting'); if (s0.moved <= 5 && s0.id === e.pointerId && !game.playing() && !ovKind && view === 'show' && !Cab.busy()) approach(); return; }
   if (!s0 || s0.id !== e.pointerId || game.playing() || ovKind || view !== 'show' || (has3d && Cab.busy())) return;
   let [dx, dy] = toL(e.clientX, e.clientY); const [sx, sy] = toL(s0.x, s0.y); dx -= sx; dy -= sy;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
@@ -476,12 +489,17 @@ function goGame(id, dir) {
 // the game at the middle of the row becomes the one played
 function bind(g) {
   resume(); Chip.stop(); wantOP = false; closeGamesPop();
-  const was = game; was.S = was.attractState(); if (ARTS[was.id]) ARTS[was.id].S = null;
+  // the demo on each tube carries on where it was (こあ 2026-12-11「左右スクロールでタイトル画面に戻さない」): the game left
+  // keeps running its attract loop as a neighbour, the one arrived at picks its neighbour's loop up
+  const was = game;
+  if (ARTS[was.id]) ARTS[was.id].S = ATTRACT.includes(was.S && was.S.mode) && !was.playing() ? was.S : null;
+  was.S = was.attractState();
   setGame(g); adopt(g); drawStill(was);
   low.width = g.w; low.height = g.h; lg = low.getContext('2d');
   Chip.useMusic(g.music);
   hookTut(g); hookRun(g); runSid = null;
   g.boot();
+  const aS = ARTS[g.id] && ARTS[g.id].S; if (aS && ATTRACT.includes(aS.mode) && view === 'show') g.S = aS;
   gi = LIST.findIndex(e => e.id === g.id);
   if (!LIST[gi] || !LIST[gi].dev) { try { localStorage.setItem('bitbox-last', g.id); } catch (e) {} }
   try { history.replaceState(null, '', '?g=' + encodeURIComponent(g.id)); } catch (e) {}

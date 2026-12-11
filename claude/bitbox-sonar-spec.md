@@ -70,3 +70,7 @@ B のソナーを打つと、暗闇の敵と地形が一瞬浮かび上がり、
 
 - `node tools/bitbox-sonar-check.js`：全ての面で通り道が 48px 以上・傾きが艇の速さで追える・敵の出る位置が岩の中にない・ボスの場所が広いこと。
 - `node tools/bitbox-music-check.js sonar`：曲の長さ・ループ点。
+
+## 9. 筐体の印刷物
+
+- `games/sonar/cab/cabinet.js`（SONAR_CAB、`BB_CABS.sonar` に登録）。仮デザインを作り直し（こあ 2026-12-11「Deep〜は丸ごと作り替える」）：本体は紺×黄。サイドは水深図（海面の光→沈没船→機雷の林→海底基地 IRON TIDE と Dreadclaw→深淵、左に 0〜6500M のゲージと面名）、ロゴは DEEP／SONAR の金属文字＋ソナーの輪。マーキーは横長のパノラマ。インストカードとコントロールパネルの絵は未。
