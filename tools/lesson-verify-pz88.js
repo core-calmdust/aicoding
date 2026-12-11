@@ -8,14 +8,15 @@
 const fs = require('fs'), path = require('path');
 const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
-const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi', 'checkers', 'tafl', 'xiangqi', 'gomoku', 'mancala'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
+const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi', 'checkers', 'tafl', 'xiangqi', 'gomoku', 'mancala', 'go'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
 // (2026-12-12 担当A 追88) the 3D table's own rule takes a move back in three places, and the 2D does the same there (⑨ the same rule on both):
 //  checkers・tafl・xiangqi — the last move, or a blunder (pzBlunder = 3D ckBlunder/tfBlunder/xqBlunder), is taken back with the right
 //  move marked and named (atlas/puzzles.js back()); gomoku — a 1-move puzzle is judged at once with the winning points (gmMoved
-//  p.n <= 1); mancala — a 'pick' puzzle shows the best pit (mcFail). Other moves off the solution are played on in both. Never allowed:
+//  p.n <= 1); mancala — a 'pick' puzzle shows the best pit (mcFail); go (2026-12-12) — the last move, a move outside the area
+//  (pz.bl.away) or a hopeless one (pz.bl.reach) is taken back with the right point marked (3D goMoved back()). Other moves off the solution are played on in both. Never allowed:
 //  「良い手です」(pz.good) on the way.
 const BACK = 'puzzleMove: takes the move back (failBack)', DROP = 'puzzleMove: removes the played move', OK = "puzzleMove: marks the right move ('ok') after a wrong one", NAME = 'puzzleMove: names the right move after a wrong one (pz.best · pz.failWhy · pz.failBlock)';
-const SAME3D = { checkers: [BACK, DROP, OK, NAME], tafl: [BACK, DROP, OK, NAME], xiangqi: [BACK, DROP, OK, NAME], gomoku: [DROP, OK, NAME], mancala: [OK] };
+const SAME3D = { go: [BACK, DROP, OK, NAME], checkers: [BACK, DROP, OK, NAME], tafl: [BACK, DROP, OK, NAME], xiangqi: [BACK, DROP, OK, NAME], gomoku: [DROP, OK, NAME], mancala: [OK] };
 function fnBody(src, name) {
   const i = src.search(new RegExp('\\n(async )?function ' + name + '\\(')); if (i < 0) return '';
   const j = src.indexOf('\n}', i + 1); return j < 0 ? src.slice(i) : src.slice(i, j + 2);
@@ -58,8 +59,10 @@ function verify(opt = {}) {
   if (/\n {6}say\(B\.tx\('pz\.good', ctx\.lang\)\);/.test(atl)) out.push({ step: 'mid91', q: '3D', msg: 'a 3D 詰め flow says pz.good after a right move' });
   if (/B\.tx\('pz\.good', ctx\.lang\) \+ ' ' \+ B\.tx\('pz\.(again|yourMove)'|p\.slip \? '' : B\.tx\('pz\.good'/.test(atl)) out.push({ step: 'mid91', q: 'MCX', msg: 'the mancala 3D flow says pz.good on the way' });
   const games = require('./gamedirs.js').gameIds(ROOT).filter(d => fs.existsSync(path.join(ROOT, dirOf(d), 'app.js')));
+  // (2026-12-12 担当A) go's puzzles are in learn.js (its puzzleMove was never read here): app.js + learn.js
+  const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
   for (const g of games) {
-    const src = opt.src && opt.src[g] != null ? opt.src[g] : fs.readFileSync(path.join(ROOT, dirOf(g), 'app.js'), 'utf8');
+    const src = opt.src && opt.src[g] != null ? opt.src[g] : rd(path.join(ROOT, dirOf(g), 'app.js')) + '\n' + rd(path.join(ROOT, dirOf(g), 'learn.js'));
     if (!/function puzzleMove\(/.test(src)) continue;
     const h = scan(src);
     if (!h.length) continue;

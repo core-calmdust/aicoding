@@ -4272,6 +4272,8 @@ function stray() {
   const src = require('fs').readFileSync(path.join(ROOT, 'atlas/puzzles.js'), 'utf8'), out = [];
   const fns = [...src.matchAll(/async function (\w+Moved)\(/g)].map(m => ({ name: m[1], at: m.index }));
   fns.forEach((f, i) => { const body = src.slice(f.at, i + 1 < fns.length ? fns[i + 1].at : src.length); if (/B\.tx\('pz\.stray'/.test(body)) out.push({ step: f.name === 'xqMoved' && /id === 'janggi' && window\.JanggiPzWhy\) return jgStray\(/.test(body) ? 'xiangqi' : STRAY_KIND[f.name] || f.name, q: 0, msg: '追42 a move off the solution: only pz.stray, the board\'s fact is not said' }); });
+  // (2026-12-12 担当A) go's words after a move off the solution, every tsumego × wrong move × reply (tools/lesson-verify-gostray.js)
+  require('./lesson-verify-gostray.js').verify().out.forEach(o => out.push({ step: 'go ' + o.step, q: o.q, msg: o.msg }));
   return out;
 }
 // (2026-11-24 担当C) fox and geese on the 3D table: the puzzles (all 5 themes, 250) and the lessons listed on the 3D (atlas/ls-foxgeese.js READY) — tools/lesson-verify-foxgeese.js
