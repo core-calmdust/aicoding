@@ -293,12 +293,13 @@ const title = {
    ===================================================================================================== */
 const start = {
   t16: 6, loop: false,
-  // a scoop into the run-up, the held top note sweeps its duty; the backing is a wide fast-arp chord, a riser into the crash
-  P1: '@leadG v14 o5 c8 @lead f8 a8 o6 c8 @leadD d4 c8 o5 a8 | @lead o6 c8 d8 @leadD f2.',
-  P2: '@fa_M v10 =53 4 =53 4 @fa_6 =58 4 @fa_M =60 4 | @fa_add9 v11 =65 1',
-  T: '@tbass q8 o2 f8 o3 f8 o2 f8 o3 f8 o2 a+8 o3 a+8 o3 c8 o2 c8 | o2 f8 a8 o3 c8 e8 f2',
-  V1: '@vlead v10 o4 a8 o5 c8 f8 a8 a+4 a8 f8 | o5 a8 a+8 o6 c2.',
-  S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | @slead v10 o3 f2. r4',
+  // the original fanfare melody (こあ「イントロのジングルはメロディが変わってておかしい」→ 旋律は元に戻した), with expression:
+  // a scoop into the first note, the long notes sweep their duty; wide fast-arp chords, a riser into the crash
+  P1: '@leadG v14 o5 c8 @lead f8 a8 @leadD o6 c4 @lead o5 a8 @leadD o6 c4 | @leadD o6 f2 r2',
+  P2: '@fa_M v10 =53 4. @fa_M =58 8 =60 2 | @fa_add9 v11 =65 2 r2',
+  T: '@tbass q8 o2 f8 o3 f8 o2 f8 a+8 o3 c8 o2 c8 o3 c8 o2 g8 | o2 f8 a8 o3 c8 e8 f4 r4',
+  V1: '@vlead v11 o5 a8 o6 c8 f8 a4 f8 a4 | o6 a2 r2',
+  S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | @slead v9 o3 f4 r4 r2',
   drums: 'k8 h8 s8 h8 k8 s16 s16 R4 | c4 r4 r2',
 };
 
