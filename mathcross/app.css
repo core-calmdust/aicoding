@@ -1846,9 +1846,9 @@ html.pcz .mxr-top,html.pcz .mxr-copy,html.pcz .mxr-nav{zoom:min(var(--pcz),1.25)
 .lv small.dvs,.lvrow.big .lv small.dvs{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--cc);color:#fff;font-weight:800;line-height:1.4;max-width:100%}
 /* (2026-12-11 ユーザー「極力スクロールしないで済むようなレイアウトにしてほしい（大きさはOK）」) phones, a rule step: the sheet stays as large and the step fits one
    screen — a tighter top and step dots, a smaller number and title, the words at 14.5px, lower tiles and buttons; the words take only their own
-   height (not the tallest page's) and the sheet gets the rest, never less than min(screen width - 40px, 46% of the screen height). */
+   height (not the tallest page's) and the sheet gets the rest, never less than min(screen width - 40px, 38% of the screen height — (2026-12-11 サムクロスで説明文が切れた) the words are never cut, the board gives way first). */
 @media (max-width:760px){
-  .mxr:not(.is-read):not(.is-tools):not(.is-last){grid-template-rows:auto minmax(min(calc(100vw - 40px),46svh),1fr) auto auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .mxr:not(.is-read):not(.is-tools):not(.is-last){grid-template-rows:auto minmax(min(calc(100vw - 40px),38svh),1fr) minmax(min-content,auto) auto auto;overflow-y:auto;overscroll-behavior:contain}
   .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-top{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:0}
   .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-x{width:34px;height:34px}
   .mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-steps{height:34px}.mxr:not(.is-read):not(.is-tools):not(.is-last) .mxr-steps button{width:28px;height:28px;font-size:13px}

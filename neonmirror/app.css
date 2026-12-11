@@ -1821,13 +1821,13 @@ body.hskon .card,body.hskon .lv,body.hskon .stt{background-color:color-mix(in sr
 /* (2026-12-11 ユーザー「極力スクロールしないで済むようなレイアウトにしてほしい（大きさはOK）」) phones, a rule step: the board stays as large,
    and the step fits one screen — a tighter top (step label, ✕, dots), smaller step number and title, the words at 14.5px, a one-line
    answer line and 42px buttons; the words take only their own height (not the tallest page's), and the stage gets all the rest, never
-   less than min(screen width - 40px, 46% of the screen height) — on an iPhone SE-height screen it may still scroll a little. */
+   less than min(screen width - 40px, 38% of the screen height — (2026-12-11 サムクロスで説明文が切れた) the words are never cut, the board gives way first) — on an iPhone SE-height screen it may still scroll a little. */
 @media (max-width:760px){
-  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto auto minmax(min(calc(100vw - 40px),46svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
+  .hfr:not(.is-intro):not(.is-fin){grid-template-rows:auto minmax(min-content,auto) minmax(min(calc(100vw - 40px),38svh),1fr) auto auto;overflow-y:auto;overscroll-behavior:contain}
   .hfr:not(.is-intro):not(.is-fin) .hfr-top{padding-top:6px;padding-bottom:0;row-gap:0}
   .hfr:not(.is-intro):not(.is-fin) .hfr-x{width:32px;height:32px}
   .hfr:not(.is-intro):not(.is-fin) .hfr-prog{height:26px}
-  .hfr:not(.is-intro):not(.is-fin) .hfr-head{padding-top:0;padding-bottom:4px;max-height:24svh}
+  .hfr:not(.is-intro):not(.is-fin) .hfr-head{padding-top:0;padding-bottom:4px;max-height:30svh}
   .hfr:not(.is-intro):not(.is-fin) .hfr-num{font-size:22px;margin-inline-end:6px}
   .hfr:not(.is-intro):not(.is-fin) .hfr-head h2{font-size:17px}
   .hfr:not(.is-intro):not(.is-fin) .hfr-body{margin-top:3px;font-size:14.5px;line-height:1.55}
