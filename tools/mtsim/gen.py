@@ -1,4 +1,4 @@
-# The "truly concurrent" multi-thread simulation of a game's engine_mt.wasm (2026-11-10; the method of morris/tools/mtsim,
+# The "truly concurrent" multi-thread simulation of a game's engine_mt.wasm (2026-11-10; the method of board/morris/tools/mtsim,
 # claude/game-conventions-addendum.md). Makes eng_<game>.c, a native copy of <repo>/<game>/engine.c built as with -DMT (the
 # shared table's and the busy marks' word reads / writes through simcore.h; a node tick at every node), for sim.c.
 #   (in a scratch folder with copies of simcore.h, sim.c, g_<game>.h, dump.js — the generated files stay out of the repository)

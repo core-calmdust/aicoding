@@ -7151,12 +7151,12 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     introPos(c) { const s = this.data.ls.steps.find(x => x.id === c.id), P = s && s.problems && s.problems[0]; return P ? { pos: { spec: { b: P.b.slice(), rules: this.rules(s), side: 0 }, me: 1, lock: true } } : null; },
   };
-  /* morris (2026-11-16): morris/lessons(-six|-twelve).json — one move each, scored as morris/index.html problemPoints (P.ok: one of
+  /* morris (2026-11-16): morris/lessons(-six|-twelve).json — one move each, scored as board/morris/index.html problemPoints (P.ok: one of
      these; P.sc: the stored values); the moves named by their marks (no coordinates on the 3D board: a sentence naming points is left
-     out). Progress = the full game's ('aicoding-morris-lessons' { '<six:|twelve:><id>': { best, clear } }). Texts: morris/i18n.js + i18n_more.js. */
+     out). Progress = the full game's ('aicoding-morris-lessons' { '<six:|twelve:><id>': { best, clear } }). Texts: board/morris/i18n.js + i18n_more.js. */
   const MMV = ['nine', 'six', 'twelve'], MMPRE = v => v === 'nine' ? '' : v + ':', MF = m => m & 31, MT = m => (m >> 5) & 31, MN = 31;
   const noCoord = x => String(x || '').replace(/<p>[^<]*\b[a-g][1-7]\b[^<]*<\/p>/g, '').replace(/[^。.!！?？]*\b[a-g][1-7]\b[^。.!！?？]*[。.!！?？]?/g, '').trim();
-  const MR_ENG = '../morris/engine.js?v=20261114eg-zf1';   // (= atlas/games/morris.js: the same file and version, one cache)
+  const MR_ENG = '../board/morris/engine.js?v=20261114eg-zf1';   // (= atlas/games/morris.js: the same file and version, one cache)
   const mrEng = () => window.MorrisEngine ? Promise.resolve(window.MorrisEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = MR_ENG; sc.onload = () => window.MorrisEngine ? res(window.MorrisEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   /* (2026-11-21 lesson loop) morris in Japanese: モリフク's own intro / questions / hints (short, no coordinates), and the feedback
      from the position itself — mrF: a mill and what it takes (a piece of the opponent's pair / one blocking your own line), the
@@ -7391,7 +7391,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-morris-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3mb`))), Promise.all(['../morris/i18n.js?v=20261204-a2', '../morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
+      return (this.p = Promise.all([Promise.all(MMV.map(v => getJ(`../board/morris/lessons${v === 'nine' ? '' : '-' + v}.json?v=20261204-a3mb`))), Promise.all(['../board/morris/i18n.js?v=20261204-a2', '../board/morris/i18n_more.js?v=20261128-mr'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mrEng().catch(() => null)])
         .then(([L, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] morris texts', e); } this.I = w.I18N || {};
           const steps = []; L.forEach((d, k) => d.steps.forEach(s => { if (s.problems && s.problems.length) steps.push(Object.assign({ v: MMV[k] }, s)); })); this.data = { steps }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -7413,7 +7413,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
             why: '', good: () => noCoord(T(P.wk || 'why', sp)), ng: () => noCoord(P.ok ? T('ng', sp) || T('why', sp) : T(P.wk || 'why', sp)) }; }).map((o, i) => { if (lang === 'ja' && window.MorrisEngine) try { Object.assign(o, mrLsJa(window.MorrisEngine, s, o.P, i, k => TFM(k, lang), +key) || {}); } catch (e) { console.warn('[lessons3d] morris lesson', e); } return o; }),   // (2026-11-21 lesson loop: モリフク's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), k = MMPRE(s.v) + s.id, o = pr[k] || { best: 0, clear: false }, pass = pts >= max * .75; pr[k] = { best: Math.max(o.best || 0, Math.round(pts / max * 100)), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, m) {   // (= morris/index.html problemPoints)
+    points(P, m) {   // (= board/morris/index.html problemPoints)
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const WIN = 30000, WINT = 29000, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;

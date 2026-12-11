@@ -217,8 +217,8 @@ const CHECKS = {
   // (b_win / sx_win), a mill piece opened with no opponent able to step into the gap (b_reopen), the side flying with 3 pieces (b_fly), the
   // point with the most neighbours (b_place 「となりが多い点」), a diagonal line (tw_diag)
   'morris'() {
-    const E = require(path.join(ROOT, 'morris/engine.js')), g = 'morris', NO = E.NONE; let key = 0;
-    [['nine', 'morris/lessons.json'], ['six', 'morris/lessons-six.json'], ['twelve', 'morris/lessons-twelve.json']].forEach(([v, f]) => {
+    const E = require(path.join(ROOT, 'board/morris/engine.js')), g = 'morris', NO = E.NONE; let key = 0;
+    [['nine', 'board/morris/lessons.json'], ['six', 'board/morris/lessons-six.json'], ['twelve', 'board/morris/lessons-twelve.json']].forEach(([v, f]) => {
       const G = E.geom(v);
       J(f).steps.forEach(st => { if (!(st.problems && st.problems.length)) return; const K = String(key++);
         st.problems.forEach((P, j) => { const pos = E.Pos.from(G, P.s), legal = new Set(pos.moves()), w = `${st.id} q${j + 1}`, me = pos.side, o = 3 - me;

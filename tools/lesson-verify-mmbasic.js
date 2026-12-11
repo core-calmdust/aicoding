@@ -1,5 +1,5 @@
 // (2026-11-26 第2期 担当A) nine men's morris「はじめてのモリス」b_place（交差点に置く）・b_mill（ミルを作る）・b_take（取る駒を選ぶ）・b_block（ふさぐ）:
-// every problem against the rules (morris/engine.js) and the site's engine (morris/engine_simd.wasm with evalnet.bin, root_values at two
+// every problem against the rules (board/morris/engine.js) and the site's engine (board/morris/engine_simd.wasm with evalnet.bin, root_values at two
 // fixed depths 9 and 10 = deterministic, 追4). Called from tools/lesson-verify.js morrisBasic (and lesson-facts.js morris).
 //  b_place ① ok = the set of placements on an empty junction (4 neighbours); every one of them scores 20 at both depths
 //          ② every other move scores under 16 (2D problemPoints = 3D MORRIS.points on the engine's values) at both depths
@@ -49,7 +49,7 @@ function engine() {
   const rv = (spec, D) => { X.new_game(); io().set(E.setupIO('nine', spec, [])); X.setup(); X.set_limit(0, 0); if (!X.root_values(D)) return null; const q = io(), M = new Map(); for (let k = 0; k < q[0]; k++) M.set(q[1 + 2 * k], q[2 + 2 * k]); return M; };
   return (ENG = { E, G, rv });
 }
-// = morris/index.html problemPoints on a full value map (P.sc form)
+// = board/morris/index.html problemPoints on a full value map (P.sc form)
 function ptsOf(E, V, m) {
   const WIN = E.WIN, WINT = E.WINT, sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
   const best = Math.max(...V.values()), mine = V.has(m) ? V.get(m) : -WIN;
@@ -74,13 +74,13 @@ function words3d() {
 }
 function verify(opt) {
   const { E, G, rv } = engine(), NO = E.NONE, out = [], add = (sid, q, m) => out.push({ step: sid, q, msg: m });
-  const L = (opt && opt.nine) || JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/lessons.json'), 'utf8'));
+  const L = (opt && opt.nine) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/lessons.json'), 'utf8'));
   const W = words3d(), SY = syms(G);
   // every other nine board (lessons / warm-ups / diagrams / puzzles)
   const others = [];
   L.steps.forEach(st => { (st.problems || []).forEach((P, j) => others.push({ w: `${st.id} q${j + 1}`, b: P.s.b }));
     (st.ramp || []).forEach((R, j) => R.s && others.push({ w: `${st.id} warm-up ${j + 1}`, b: R.s.b })); });
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'morris/puzzles.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/morris/puzzles.json'), 'utf8'));
   (PZ.themes || []).forEach(t => (t.puzzles || []).forEach((p, j) => p.s && others.push({ w: `puzzle ${t.id} ${j + 1}`, b: p.s.b })));
   const dist = (a, b) => { let best = 99; for (const T of SY) for (const sw of [0, 1]) { let d = 0; for (let i = 0; i < G.n; i++) { let v = +b[T[i]]; if (sw && v) v = 3 - v; if (+a[i] !== v) d++; } if (d < best) best = d; } return best; };
   const millPts = (pos, side) => { const c = pos.clone(); c.side = side; const S = new Set(); for (const x of c.moves()) if (E.mRm(x) !== NO) S.add(E.mTo(x)); return S; };

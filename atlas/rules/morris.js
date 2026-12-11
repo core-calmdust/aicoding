@@ -2,10 +2,10 @@
    Nine Men's Morris rules — a guided tour on the 3D table (the jeweller's board,
    atlas/models/morris.js, live pieces atlas/games/morris-pieces.js), told by the
    guide character (Millowl). The same lessons as the full game's hands-on rules
-   (morris/index.html TOUR_PAGES.nine), in friendlier words: the board, placing,
+   (board/morris/index.html TOUR_PAGES.nine), in friendlier words: the board, placing,
    a mill takes a piece, pieces in a mill are safe, moving, flying with three,
    two ways to win, draws, let's play.
-   Every task is checked live by the game's own rules (../morris/engine.js, the
+   Every task is checked live by the game's own rules (../board/morris/engine.js, the
    standard 'nine' rule the table plays); you play gold (moves first).
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/g-owl.webp', ENG = '../morris/engine.js?v=20261114eg-zf1', RULE = 'nine';
+  const GUIDE = '../images/atlas/g-owl.webp', ENG = '../board/morris/engine.js?v=20261114eg-zf1', RULE = 'nine';
   const loadEngine = () => window.MorrisEngine ? Promise.resolve(window.MorrisEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.MorrisEngine ? res(window.MorrisEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const NONE = 31, mFrom = m => m & 31, mTo = m => (m >> 5) & 31, mRm = m => (m >> 10) & 31;
   // gold / silver on the board, h: pieces in hand [gold, silver]; act: what the task accepts

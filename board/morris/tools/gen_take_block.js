@@ -3,7 +3,7 @@
 // node morris/tools/gen_take_block.js b_take|b_block [seed] [count] → JSON の候補（s, ok, best, d）
 'use strict';
 const path = require('path'), fs = require('fs');
-const V = require(path.join(__dirname, '../../tools/lesson-verify-mmbasic.js'));
+const V = require(path.join(__dirname, '../../../tools/lesson-verify-mmbasic.js'));
 const { E, G, rv } = V.engine(), NO = E.NONE, id = process.argv[2], N = +(process.argv[4] || 400);
 let sd = +(process.argv[3] || 1) >>> 0 || 1; const rnd = () => { sd ^= sd << 13; sd >>>= 0; sd ^= sd >>> 17; sd ^= sd << 5; sd >>>= 0; return sd / 4294967296; };
 const millPts = (pos, side) => { const c = pos.clone(); c.side = side; const S = new Set(); for (const x of c.moves()) if (E.mRm(x) !== NO) S.add(E.mTo(x)); return S; };

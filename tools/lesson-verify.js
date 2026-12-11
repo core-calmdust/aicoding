@@ -4322,15 +4322,15 @@ function chessDrill(opt) {
         if (q.P.ok.length * 3 > q.nLegal) note(s.id, `追72 ${q.P.ok.length} of the ${q.nLegal} moves are right (more than a third): ${q.pos}`); }); } }
   return out;
 }
-// 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by morris/index.html problemPoints from P.sc)
+// 追72 (2026-11-25 担当A) morris: the moves that count as right (P.ok, or 16 points or more by board/morris/index.html problemPoints from P.sc)
 // and a warm-up try's ok are a third of the legal moves at most — every lesson of the three boards (nine・six・twelve). 2026-11-25 it
 // found 22 problems (six 6・twelve 5・nine 11); all made again by 2026-12-04 (担当A2) and called from lesson-facts.js morris since.
 // ⑤ found 2026-12-04 by the check below (担当A2); PEND5 held the problems to be made again, now none: node -e "require('./tools/lesson-verify.js').morris72({ all: 1 })"
 const PEND5 = new Set([]);   // (2026-12-04 09:23 担当A2: all 10 made again — nine junction q2・mobility q3・fly q4／six sx_nofly q4・sx_win q3・mobility q1・q5・blockade q5・defend q3; six sx_win q4 passes once q3 is new)
 function morris72(opt) {
-  const fs = require('fs'), E = require(path.join(ROOT, 'morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
-  const html = fs.readFileSync(path.join(ROOT, 'morris/index.html'), 'utf8');
-  if (!html.includes('  if (mine >= best - 6 && !(best > WINT && mine < best)) return 20;\n  if (best > WINT && mine > WINT) return 16;')) out.push({ step: '-', q: 0, msg: '⑨ morris/index.html problemPoints changed (update morris72)' });
+  const fs = require('fs'), E = require(path.join(ROOT, 'board/morris/engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
+  const html = fs.readFileSync(path.join(ROOT, 'board/morris/index.html'), 'utf8');
+  if (!html.includes('  if (mine >= best - 6 && !(best > WINT && mine < best)) return 20;\n  if (best > WINT && mine > WINT) return 16;')) out.push({ step: '-', q: 0, msg: '⑨ board/morris/index.html problemPoints changed (update morris72)' });
   const sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : Math.tanh(v / 320) * 0.82;
   const pts = (P, m) => { if (P.ok) return P.ok.includes(m) ? 20 : 0; const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
     if (mine >= best - 6 && !(best > WINT && mine < best)) return 20; if (best > WINT && mine > WINT) return 16; if (best > WINT && mine <= WINT) return mine > -WINT && mine >= 150 ? 8 : mine > -60 ? 4 : 0;
@@ -4359,7 +4359,7 @@ function morris72(opt) {
   return out;
 }
 // (2026-12-04 第3期 担当A2) twelve men's morris, the lessons verified in 第3期 (TW_DONE): ① the answer scores 20 and ② every other
-// (from → to) under 16 at the engine's two fixed depths 9 and 10 (morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
+// (from → to) under 16 at the engine's two fixed depths 9 and 10 (board/morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
 const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block']);
@@ -4408,7 +4408,7 @@ function morrisTwelve(opt) {
   return out;
 }
 // (2026-12-04 第3期 担当A3（手伝い：担当A2）) six men's morris, the lessons verified in 第3期 (SX_DONE) by the solved database
-// (morris/six.mdb.gz read by morris/perfect.js; the engine's depth 9・10 values disagree with it in six): by (from → to)
+// (board/morris/six.mdb.gz read by board/morris/perfect.js; the engine's depth 9・10 values disagree with it in six): by (from → to)
 // ① the answer is a database win and the only best ② every other (from → to) is a draw or a loss (not 16 points: a slower win would be),
 // P.sc agrees with the database (win > WINT ⇔ win, loss < -WINT ⇔ loss, draw 0) and the answer's value is the exact plies to the end
 // (winner shortest, loser longest: 2D「N手で勝ち」) ④ blockade: the moving phase, the opponent 4+ pieces, the answer makes no mill and

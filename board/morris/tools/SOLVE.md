@@ -18,7 +18,7 @@
 ## 準備
 
 ```sh
-cd /Users/core_tan/Documents/GitHub/aicoding/morris
+cd /Users/core_tan/Documents/GitHub/aicoding/board/morris
 cc -O3 -o tools/solve tools/solve.c -lpthread
 ./tools/solve nine plan
 ```
@@ -40,7 +40,7 @@ node tools/solvedb.js check ~/morris-db/six-q50
 スリープで止まらないように `caffeinate -i` を付けます。ログは `~/morris-db/nine.log` に追記されます。
 
 ```sh
-cd /Users/core_tan/Documents/GitHub/aicoding/morris
+cd /Users/core_tan/Documents/GitHub/aicoding/board/morris
 caffeinate -i ./tools/solve nine -t 12 all 2>&1 | tee -a ~/morris-db/nine.log
 ```
 

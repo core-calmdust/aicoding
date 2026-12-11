@@ -3,7 +3,7 @@
 // node morris/tools/set_take_block.js b_take|b_block cand.jl [cand2.jl …]
 'use strict';
 const path = require('path'), fs = require('fs');
-const V = require(path.join(__dirname, '../../tools/lesson-verify-mmbasic.js'));
+const V = require(path.join(__dirname, '../../../tools/lesson-verify-mmbasic.js'));
 const { G } = V.engine(), SY = V.syms(G), id = process.argv[2];
 const LP = path.join(__dirname, '../lessons.json'), L = JSON.parse(fs.readFileSync(LP, 'utf8'));
 const cand = []; for (const f of process.argv.slice(3)) for (const ln of fs.readFileSync(f, 'utf8').split('\n')) if (ln.trim()) cand.push(JSON.parse(ln));

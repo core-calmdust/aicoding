@@ -1,4 +1,4 @@
-# The "truly concurrent" multi-thread simulation of engine_mt.wasm (2026-11-10, as morris/tools/mtsim; claude/fanorona-spec.md
+# The "truly concurrent" multi-thread simulation of engine_mt.wasm (2026-11-10, as board/morris/tools/mtsim; claude/fanorona-spec.md
 # 「マルチスレッドの見直し その2」). Makes eng_sim.c (a native copy of ../../engine.c with -DNATIVE -DMT) for sim.c: every
 # thread advances SIM_Q nodes per round, the clock is the round count; with "delay" a thread's table stores (and busy
 # marks) reach the others only at the end of the round, as when the threads really run at the same time.
