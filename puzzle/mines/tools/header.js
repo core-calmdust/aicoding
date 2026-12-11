@@ -1,11 +1,11 @@
 /* はちみつスイーパー — 共通ヘッダーが PC・タブレットのすべての画面で上に出ているかの検査（2026-12-05 ユーザー「上のメニューバー（共通ヘッダー）は常に出ているように」）。
    ホーム（下までスクロールしても）・ステージ一覧（章）・プレイ・結果カード・設定・ルールで、ヘッダーが上端 0px にあり、真ん中のロゴがほかに隠れず押せ、
    画面の中身（章の ‹ 帯・盤・左右の列・ダイアログ）がヘッダーの下から始まり、innerHeight をはみ出さないことを測る。スマホ（390×844）はヘッダーがホームだけ（従来どおり）。
-   node mines/tools/header.js [shotdir] [prod]   （prod：公開版 https://core-calmdust.github.io/aicoding/mines/） */
+   node mines/tools/header.js [shotdir] [prod]   （prod：公開版 https://core-calmdust.github.io/aicoding/puzzle/mines/） */
 const { chromium } = require('playwright');
 const SIZES = [[1920, 1080], [1440, 900], [1280, 1024], [1820, 1870], [1456, 1533], [1024, 768], [820, 1180], [1180, 820], [390, 844]];
 (async () => {
-  const srv = await require('./serve.js')(0), base = process.argv[3] === 'prod' ? 'https://core-calmdust.github.io/aicoding/mines/' : `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2] && process.argv[2] !== '_' ? process.argv[2] : null;
+  const srv = await require('./serve.js')(0), base = process.argv[3] === 'prod' ? 'https://core-calmdust.github.io/aicoding/puzzle/mines/' : `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2] && process.argv[2] !== '_' ? process.argv[2] : null;
   const b = await chromium.launch(); const res = []; let ng = 0;
   const R = (n, ok, d) => { if (!ok) ng++; res.push(`${ok ? 'OK' : 'NG'} ${n}${d ? ' — ' + d : ''}`); };
   for (const [w, h] of SIZES.filter(([w, h]) => !process.env.SIZE || process.env.SIZE === w + 'x' + h)) {

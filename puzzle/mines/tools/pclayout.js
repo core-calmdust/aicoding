@@ -7,7 +7,7 @@ const SIZES = [[1820, 1870], [1440, 900], [1920, 1080], [1456, 1533], [1024, 768
 const BOARDS = [['ch1-4', 'play(0,3)'], ['ch1-1', 'play(0,0)'], ['ch4-1', 'play(3,0)'], ['ch7-5', 'play(6,4)'], ['ch10-1', 'play(9,0)'], ['ch15-10', 'play(14,9)'], ['ch20-30', 'play(19,29)'], ['daily-h', "playDaily('h')"], ['classic-1-1', 'play(0,0)', 'classic'], ['classic-10-1', 'play(9,0)', 'classic'], ['classic-20-30', 'play(19,29)', 'classic']];
 (async () => {
   const srv = await require('./serve.js')(0), PROD = process.argv[3] === 'prod';
-  const base = PROD ? 'https://core-calmdust.github.io/aicoding/mines/' : `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2] && process.argv[2] !== '_' ? process.argv[2] : null;
+  const base = PROD ? 'https://core-calmdust.github.io/aicoding/puzzle/mines/' : `http://localhost:${srv.address().port}/mines/?mock=1`, shots = process.argv[2] && process.argv[2] !== '_' ? process.argv[2] : null;
   const b = await chromium.launch(); const out = []; let ng = 0;
   const R = (n, ok, d) => { if (!ok) ng++; out.push(`${ok ? 'OK' : 'NG'} ${n}${d ? ' — ' + d : ''}`); };
   for (const [w, h] of SIZES) {

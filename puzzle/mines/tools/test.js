@@ -174,7 +174,7 @@ const t0 = Date.now();
 
 // 今日の問題の変わり種 (2026-12-11): every board of daily-var.json solves from its start without a guess, every rule of the plan has its pool,
 // and the next year's rule days all find a board
-{ const V = require('../variant.js'), DV = require('../../shared/dailyvar.js'), J = require('../daily-var.json'); let n = 0;
+{ const V = require('../variant.js'), DV = require('../../../shared/dailyvar.js'), J = require('../daily-var.json'); let n = 0;
   ['m', 'h'].forEach(k => Object.keys(J[k]).forEach(r => J[k][r].forEach(b => { const P = V.parse(b), q = V.solveFrom(P, { maxTech: k === 'm' ? 3 : 4 }); ok(q.ok && P.v === r, 'daily-var ' + b.id); n++; })));
   let days = 0; ['m', 'h'].forEach(k => DV.days('mines', '2026-12-12', '2027-12-31', k, E.DVAR_PLAN).forEach(x => { days++; ok(J[k][x.r] && J[k][x.r].length, 'daily-var pool ' + k + ' ' + x.r); }));
   console.log(`daily variants: ${n} boards, ${days} rule days`); }
