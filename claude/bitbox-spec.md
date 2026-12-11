@@ -16,7 +16,7 @@
 - `index.html`：ヘッダー、`#hall`（`canvas#gl`＝3D筐体、`#scr`＝くっきり描くゲーム画面、`#pad`＝スマホの十字キーとAB、`#ov`＝メニュー）。
 - `js/core.js`（`window.BB`：パレット・フォント・描画・入力・乱数・記録）、`js/chip.js`＋`js/chip-worklet.js`（音源とMML）、`js/cabinet3d.js`（`window.Cab`）、`js/i18n.js`（筐体まわりの文言14言語）、`js/app.js`（ホール：配置・メニュー・セーブ・ループ）。
 - ゲームは `games/<id>/`（sprites・physics・stages・music・game など）。`BB.add(game)`。
-- 複数ゲーム（2026-12-11）：1ページ1本。`js/games.js` の `BB_LIST=[{id, ori:'yoko'|'tate', title, files:[...]}]` が収録一覧とローダー。`?g=<id>`（無ければ最後に遊んだもの `bitbox-last`、それも無ければ先頭）のファイルだけを順に読み、最後に app.js。切り替えはページの読み直し：ホール（筐体の前）では左右の ◀ ▶ と ←→、どこからでもヘッダーのゲーム一覧（プレイ中はセーブを聞く）。新作は games/<id>/ を作り games.js に1行足すだけ。
+- 複数ゲーム（2026-12-11）：1ページ1本。`js/games.js` の `BB_LIST=[{id, ori:'yoko'|'tate', title, files:[...]}]` が収録一覧とローダー。`?g=<id>`（無ければ最後に遊んだもの `bitbox-last`、それも無ければ先頭）のファイルだけを順に読み、最後に app.js。切り替えはページの読み直し：ホール（筐体の前）では左右の ◀ ▶ と ←→、どこからでもヘッダーのゲーム一覧（プレイ中はセーブを聞く）。新作は games/<id>/ を作り games.js に1行足すだけ。作っている途中は `dev: true`（一覧・◀▶に出さず、`?g=<id>` でだけ開く。最後に遊んだゲームにもしない）。
 - ゲームオブジェクトに app.js が求めるもの：mochi と同じ id・w・h・boot・step・draw・logo・attractState・selectMode・playing・canSave・snapshot・restore・S（mode・sid）・onStart/onEnd/lang、加えて `music={insts,songs,sfx}`（必須）、`resumeSong(S)`（つづきからの曲）、`cab`（印刷物、任意。MOCHI_CAB と同じ形、無ければ簡易版）、`saveLabel(S)`（任意）、`padLabels={a,b}`（スマホのボタン名の i18n キー、既定 jump/fan）、`howKeys(touch)`（? の操作一覧 [[キー, i18nキー]]、任意）、`i18n={ja:{...},en:{...}}`（BB_I18N に混ぜる）、`noPause`・`noPauseMenu`（START でポーズしない mode、任意）、チュートリアル（tutInfo・tutLines・startTutorial）は任意。
 - JS/CSS を変えたら `?v=` を上げる：共通は index.html、ゲームのファイルと app.js は games.js（ワークレットは `BB_CHIP_WORKLET` の `?v=`）。
 - 記録：localStorage `bitbox-v2`（`set`＝音・CRT、`scores.<id>`＝ベスト10）。あそびかた既読 `bitbox-howto-<id>`。
