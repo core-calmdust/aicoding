@@ -2,20 +2,20 @@
 
 3D専用のオリジナルタイトル（**開発中・大百科の一覧には未掲載**、URL から開ける状態でマージを重ねる。本人確認のあと ALPHA で公開し、そのとき大百科のカード・トップ・NEW・ルールコース・ヒストリアを入れる）。
 「見た目は卓上、中身は本格派」：実寸の物理、実機の作り（インサート・GI・クリアランプ・ワイヤーランプ・ドット表示）、追従カメラ。既存の台は再現しない（名前・配置・絵・音を使わない）。
-URL：https://core-calmdust.github.io/aicoding/pinball/（`?t=<台>` で台を選ぶ。既定は observatory。`?lite=1` で軽量描画、`?fps` でフレームレート表示）
+URL：https://core-calmdust.github.io/aicoding/arcade/pinball/（`?t=<台>` で台を選ぶ。既定は observatory。`?lite=1` で軽量描画、`?fps` でフレームレート表示）
 
 ## 構成（台を複数作る前提：共通部分と台ごとのデータを分ける）
 | ファイル | 役割 |
 |---|---|
-| `pinball/engine.js` | 物理（`PinPhys`、DOMなし、Node 兼用）。Builder（壁・ポスト・ラバー・バンパー・スリング・ターゲット・ドロップ・ロールオーバー・スピナー・ゲート・スクープ・キッカー・フリッパー・プランジャー・ランプ／ワイヤー・インサート）と World |
-| `pinball/model.js` | 3Dの台（`PinModel`）。台データ＋テーマから組み立てる。静的部品は素材ごとに結合、インサートはインスタンス描画 |
-| `pinball/rules-core.js` | ルールの共通部分（`PinRulesCore`）：プレイヤー・ボール・ボールセーブ・ティルト・ボーナス・ランプ状態・ドット表示のショー |
-| `pinball/audio.js` | 効果音（すべて合成）と音楽（台ごとのファイル、クロスフェードでループ） |
-| `pinball/game.js` | ページ：描画（HDR＋ブルーム＋トーンマップ）、部屋と照明、カメラ、操作、ループ |
-| `pinball/tables/<台>.js` | 台の配置（実寸 mm）。`PinTables.<台>` |
-| `pinball/tables/<台>-art.js` | 台の絵（盤面・バックグラス・プラスチック・トイ）。`PinArt.<台>` |
-| `pinball/tables/<台>-rules.js` | 台のルール。`PinRules.<台>` |
-| `pinball/tools/` | `view.js`（配置図SVG）・`shots.js`（クレードルからの打ち分け）・`fan.js`（角度ごとの行き先）・`autoplay.js`（ボットで通しプレイ）・`rulestest.js`（ルールの検査） |
+| `arcade/pinball/engine.js` | 物理（`PinPhys`、DOMなし、Node 兼用）。Builder（壁・ポスト・ラバー・バンパー・スリング・ターゲット・ドロップ・ロールオーバー・スピナー・ゲート・スクープ・キッカー・フリッパー・プランジャー・ランプ／ワイヤー・インサート）と World |
+| `arcade/pinball/model.js` | 3Dの台（`PinModel`）。台データ＋テーマから組み立てる。静的部品は素材ごとに結合、インサートはインスタンス描画 |
+| `arcade/pinball/rules-core.js` | ルールの共通部分（`PinRulesCore`）：プレイヤー・ボール・ボールセーブ・ティルト・ボーナス・ランプ状態・ドット表示のショー |
+| `arcade/pinball/audio.js` | 効果音（すべて合成）と音楽（台ごとのファイル、クロスフェードでループ） |
+| `arcade/pinball/game.js` | ページ：描画（HDR＋ブルーム＋トーンマップ）、部屋と照明、カメラ、操作、ループ |
+| `arcade/pinball/tables/<台>.js` | 台の配置（実寸 mm）。`PinTables.<台>` |
+| `arcade/pinball/tables/<台>-art.js` | 台の絵（盤面・バックグラス・プラスチック・トイ）。`PinArt.<台>` |
+| `arcade/pinball/tables/<台>-rules.js` | 台のルール。`PinRules.<台>` |
+| `arcade/pinball/tools/` | `view.js`（配置図SVG）・`shots.js`（クレードルからの打ち分け）・`fan.js`（角度ごとの行き先）・`autoplay.js`（ボットで通しプレイ）・`rulestest.js`（ルールの検査） |
 
 台を足すとき：`tables/<台>.js`・`-art.js`・`-rules.js` を作り、`index.html` で読み込む（台選びの画面は2台目のときに作る）。
 
@@ -46,7 +46,7 @@ URL：https://core-calmdust.github.io/aicoding/pinball/（`?t=<台>` で台を�
   - 台長になるとドームでウィザード「グランドオーラリー」（4球、6ショット全部がジャックポット、全部取るとドームで5倍スーパー）。
   - スキルショット（点滅するトップレーン、発射前にフリッパーで移動）。スーパースキル（左フリッパーを押したまま発射→8秒以内に望遠鏡ランプ）。トップレーン3つでボーナス倍率（最大5倍）、レーンはフリッパーで移動。
   - 右のふくらみのスタンドアップ3つでエクストラボール点灯（ドームで取得）。スピナー25回でキックバック再点灯。ショットのコンボ。ボールセーブ10秒（発射から）。ティルトは警告2回のあと3回目。ボーナス：星くず（バンパー・スピナー）・ランプ・オービット・星・星座。
-- 音楽：仮BGM（本人提供、`pinball/audio/bgm-observatory-temp.mp3`）。正式な曲ができたら差し替える。
+- 音楽：仮BGM（本人提供、`arcade/pinball/audio/bgm-observatory-temp.mp3`）。正式な曲ができたら差し替える。
 
 ## 操作
 - PC：←／左Shift／Z＝左フリッパー、→／右Shift／／＝右フリッパー、Enter・↓長押し＝プランジャー、Space＝台を揺らす（Q・E で左右）、Esc・P＝一時停止。
