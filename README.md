@@ -56,20 +56,45 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 | [Reversi v3.1](https://core-calmdust.github.io/aicoding/reversi_v3.html) | Previous version of Reversi V4 |
 | [Checkers (old)](https://core-calmdust.github.io/aicoding/checker.html) | Previous version of Checkers |
 
-## Project layout
+## Folder index
 
-```
-index.html          Top page (game galleries: icons + detail panel)
-atlas/              World Board Game Atlas portal (3D table, achievements, shop, gacha)
-shared/             Common modules for the board games
-                      headerbar.js (PC header bar) · ruletour.js (rules tutorial) · pzbook.js (puzzle collections)
-                      tick.js (byoyomi beeps) · placement.js (rating placement) · rulesoffer.js · atlas*.js (portal account / progress)
-shogi/ chess/ checkers/ go/ reversi/ gomoku/ dots/ morris/ connect4/ mancala/ backgammon/
-                    Board games (each: index.html, engine, i18n, lessons, puzzles, MODEL_CARD.md where a learned model is used)
-sudoku/ speed-sudoku/ samegame/ jailbreak/   Puzzle games
-comet/ comet-plus/  NEORETRO ARCADES (plus single-file games at the top level: pong.html, danmaku-inv.html)
-images/             Thumbnails, icons, logos
-```
+Every game keeps its own top-level folder, because the folder name is part of its public URL (`https://core-calmdust.github.io/aicoding/<folder>/`), its saves and its offline cache. The folders are therefore listed here by category instead of being moved. Add a new game here when you create its folder.
+
+| Category | Folders |
+|---|---|
+| Chess & Shogi family | [`shogi/`](shogi/) Shogi · [`chess/`](chess/) Chess · [`xiangqi/`](xiangqi/) Xiangqi · [`janggi/`](janggi/) Janggi · [`checkers/`](checkers/) Checkers · [`diamond/`](diamond/) Diamond Game · [`agon/`](agon/) Agon · [`alquerque/`](alquerque/) Alquerque · [`fanorona/`](fanorona/) Fanorona · [`tafl/`](tafl/) Hnefatafl · [`ugolki/`](ugolki/) Ugolki · [`loa/`](loa/) Lines of Action · [`overkill/`](overkill/) Shogi Overkill! |
+| Line-up & Territory | [`reversi/`](reversi/) Reversi · [`go/`](go/) Go · [`gomoku/`](gomoku/) Gomoku & Renju · [`connect4/`](connect4/) Connect Four · [`hex/`](hex/) Hex · [`amazons/`](amazons/) Amazons · [`breakthrough/`](breakthrough/) Breakthrough · [`morris/`](morris/) Nine Men's Morris · [`cube4/`](cube4/) 3D Four in a Row |
+| Paper & Pencil | [`dots/`](dots/) Dots and Boxes · [`uttt/`](uttt/) Ultimate Tic-Tac-Toe |
+| Race & Sowing | [`backgammon/`](backgammon/) Backgammon · [`ludo/`](ludo/) Ludo & Pachisi · [`mancala/`](mancala/) Mancala |
+| Ancient games | [`senet/`](senet/) Senet · [`ur/`](ur/) Royal Game of Ur · [`latrunculi/`](latrunculi/) Latrunculi · [`patolli/`](patolli/) Patolli · [`chaturaji/`](chaturaji/) Chaturaji · [`foxgeese/`](foxgeese/) Fox and Geese · [`konane/`](konane/) Konane |
+| Flick & Dexterity (3D, played in the portal; the folder holds the engine) | [`botao/`](botao/) Futebol de Botão · [`carrom/`](carrom/) Carrom · [`crokinole/`](crokinole/) Crokinole · [`golf/`](golf/) Flick Links · [`hockey/`](hockey/) Table Hockey · [`icereversi/`](icereversi/) Curling Reversi · [`molereversi/`](molereversi/) Whack-a-Mole Reversi |
+| Cards, Tiles & Dice | [`poker/`](poker/) Poker · [`blackjack/`](blackjack/) Blackjack · [`baccarat/`](baccarat/) Baccarat · [`bridge/`](bridge/) Contract Bridge · [`hearts/`](hearts/) Hearts · [`guandan/`](guandan/) Guandan · [`hanafuda/`](hanafuda/) Hanafuda · [`domino/`](domino/) Dominoes · [`liarsdice/`](liarsdice/) Liar's Dice · [`riichi/`](riichi/) Riichi Mahjong · [`gbmj/`](gbmj/) Chinese Official Mahjong · [`mahjong/`](mahjong/) JANKA (story mahjong) |
+| Puzzles | [`sudoku/`](sudoku/) Daily Sudoku · [`speed-sudoku/`](speed-sudoku/) Speed Sudoku · [`samegame/`](samegame/) SameGame POP! · [`jailbreak/`](jailbreak/) Jailbreak Slider! · [`blackhole/`](blackhole/) Voidscope · [`neonmirror/`](neonmirror/) Prismatica · [`nobiru/`](nobiru/) Nyororon Anagon · [`slither/`](slither/) Number Loop · [`hitofude/`](hitofude/) One Stroke Line · [`pearl/`](pearl/) Pearl Circuit · [`hashi/`](hashi/) Island Bridges · [`mines/`](mines/) Honeycomb Sweeper · [`quilt/`](quilt/) Starry Patchwork · [`zeroone/`](zeroone/) Bit Panel · [`mathcross/`](mathcross/) Math Crossword · [`sumcross/`](sumcross/) Sum Cross · [`solitaire/`](solitaire/) Solitaire · [`peg/`](peg/) Peg Solitaire |
+| Deduction & Mystery | [`hitblow/`](hitblow/) Hit & Blow · [`seabattle/`](seabattle/) Sea Battle · [`vanished/`](vanished/) The Vanished Collection · [`lampblack/`](lampblack/) Lampblack Werewolf · [`lampblack-test/`](lampblack-test/) Lampblack (staging copy) · [`stormshade/`](stormshade/) Stormshade |
+| Arcade & Action | [`comet/`](comet/) COMET OUTBURST · [`comet-plus/`](comet-plus/) COMET OUTBURST+ · [`pong.html`](pong.html) CYBER PONG XTREME+ · [`danmaku-inv.html`](danmaku-inv.html) DANMAKU INVADER XTREME+ · [`bitbox/`](bitbox/) BITBOX ARCADE · [`wyrm/`](wyrm/) WYRMSPHERE · [`dreadnoughts/`](dreadnoughts/) DREADNOUGHTS · [`pinball/`](pinball/) Clockwork Observatory · [`quiz/`](quiz/) NEON QUIZ · [`abyss/`](abyss/) Paper Abyss · [`hexdeck/`](hexdeck/) NUMBERLANDS |
+| Other | [`tradelab/`](tradelab/) TRADE LAB (trading-bot simulator) · [`software/`](software/) Software page assets (MiniMax H3 WebUI) · [`praline/`](praline/) Praline REV assets |
+| Previous versions | [`reversi_v3.html`](reversi_v3.html) Reversi v3.1 · [`checker.html`](checker.html) Checkers (old) |
+| Old names (redirect pages only) | [`scrawl/`](scrawl/) → abyss/ · [`wolflantern/`](wolflantern/) → lampblack/ |
+
+**Site and development**
+
+| Path | What it is |
+|---|---|
+| [`index.html`](index.html) | top page |
+| [`style.css`](style.css) | top page style |
+| [`atlas/`](atlas/) | World Board Game Atlas portal (3D table, achievements, shop, gacha) |
+| [`shared/`](shared/) | modules shared by the games (header bar, rules tutorial, puzzle books, saves, online, rating…) |
+| [`images/`](images/) | thumbnails, icons, logos |
+| [`claude/`](claude/) | specifications (start with handoff-common-rules.md) |
+| [`tools/`](tools/) | build, check and capture scripts |
+| [`workers/`](workers/) | Cloudflare Worker for share links |
+| [`.github/`](.github/) | CI |
+| [`dev/`](dev/) | test pages |
+| [`soundcheck/`](soundcheck/) | phone sound check page |
+| [`bench-all.html`](bench-all.html) | engine speed benchmark (all games) |
+| [`engine-health.html`](engine-health.html) | engine worker health check |
+
+Each board game folder has its own index.html, engine, i18n, lessons and puzzles, plus MODEL_CARD.md where a learned model is used.
 
 It is a static site with no build step. To run it locally, serve the folder with any static server (the games use Web Workers, WebAssembly and `fetch`, so opening the files directly does not work):
 
