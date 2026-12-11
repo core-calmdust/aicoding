@@ -11,7 +11,7 @@ const HOST = process.env.CHT_HOST || 'http://localhost:8804';
   const page = await ctx.newPage(), errs = [], bad = []; let n = 0;
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(`try{localStorage.clear();localStorage.setItem('aicoding-lang','ja');localStorage.setItem('aicoding-chaturaji-rules-seen','1');}catch(e){}`);
-  await page.goto(HOST + '/chaturaji/', { waitUntil: 'load', timeout: 600000 }); await page.waitForTimeout(2500);
+  await page.goto(HOST + '/board/chaturaji/', { waitUntil: 'load', timeout: 600000 }); await page.waitForTimeout(2500);
   const shown = () => page.evaluate(() => [...document.querySelectorAll('.overlay.show')].map(o => o.id).join(',') + '|' + document.body.className);
   const tap = async sel => { const el = await page.$(sel); if (!el || !(await el.isVisible())) return false; await el.tap(); await page.waitForTimeout(900); return true; };
   const check = async (name, open, close, ok) => { n++; await page.evaluate(open); await page.waitForTimeout(1500); const before = await shown(); let did = false; for (const c of close) if (await tap(c)) { did = true; break; } const after = await shown(); if (!did || !ok(after, before)) bad.push(`${name}: 閉じるボタン ${did ? '反応なし' : 'が見えない'}（${before} → ${after}）`); };

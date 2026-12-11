@@ -4,12 +4,12 @@
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-chaturaji') || '{}') || {}).settings || {}; document.documentElement.dataset.bd = ['sandal', 'cloth', 'marble', 'teak'].includes(S.bd) ? S.bd : 'sandal'; } catch (e) {}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#3a1a30;--gob-face:#483642;--gob-face-h:#533e4c;--gob-face-a:#402f39;--gob-face-d:#392b34;--gob-rim:#685060;--gob-rim-h:#85687a;--gob-rim-d:#6a465d;--gob-rim2:#754766;--gob-rim2-h:#a06a8e;--gob-ink:#f2eae0;--gob-sub:#e1ccc8;--gob-ink-d:#8d6d81}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #3a1a30 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/safetop.js?v=3"></script>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/safetop.js?v=3"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#1c0f1a">
 <meta name="description" content="4人で遊ぶ古代インドのチャトランガ「チャトラジ」。アル＝ビールーニー（11世紀）が記した、2本の長いサイコロで動かす駒が決まる同盟戦。王・象・馬・舟・歩兵、舟の勝利（ヴリハンナウカ）、玉座、王の交換。AI対戦Lv.1〜15、サイコロなしの版、4人ばらばらの点数戦、パズル、レッスン、レート戦。">
 <title>チャトラジ — 世界のボドゲ大百科</title>
@@ -17,12 +17,12 @@
 <meta property="og:title" content="チャトラジ — 4人で遊ぶ古代インドのチャトランガ">
 <meta property="og:description" content="サイコロが駒を選ぶ、4つの軍の同盟戦。王・象・馬・舟・歩兵、舟の勝利、玉座、王の交換。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/chaturaji/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/chaturaji/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/chaturaji.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-600.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-600.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=5">
 </head>
 <body class="no-online">
@@ -38,10 +38,10 @@
 
   <aside class="side">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0"><span id="brandTitle" data-i18n="title">チャトラジ</span><small id="brandSub" data-i18n="sub">4人制チャトランガ</small></h1></div>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0"><span id="brandTitle" data-i18n="title">チャトラジ</span><small id="brandSub" data-i18n="sub">4人制チャトランガ</small></h1></div>
       <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language">
         <option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option>
-      </select><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      </select><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
     <div class="side-in">
       <div class="card puzzle-card" id="puzzleCard">
@@ -106,7 +106,7 @@
       </div>
     </div>
     <div class="field" data-ng="design"><label data-i18n="ng.bd"></label><div class="dz-row bdrow" id="bdRow"></div></div>
-    <div class="field" data-ng="design" id="f3D"><label data-i18n="ng.bd3"></label><div class="dz-row bdrow b3row" id="bd3Row"></div><label data-i18n="ng.pc3" style="margin-top:12px"></label><div class="dz-row bdrow b3row" id="pc3Row"></div><p class="note" data-i18n="ng.d3"></p><a class="mbtn ghost play3d" id="play3d" href="../atlas/#games/chaturaji" data-i18n="ng.play3d"></a></div>
+    <div class="field" data-ng="design" id="f3D"><label data-i18n="ng.bd3"></label><div class="dz-row bdrow b3row" id="bd3Row"></div><label data-i18n="ng.pc3" style="margin-top:12px"></label><div class="dz-row bdrow b3row" id="pc3Row"></div><p class="note" data-i18n="ng.d3"></p><a class="mbtn ghost play3d" id="play3d" href="../../atlas/#games/chaturaji" data-i18n="ng.play3d"></a></div>
         <div class="modal-actions"><button class="mbtn ghost" id="btnCancelNew" data-i18n="close"></button><button class="mbtn go" id="btnStartNew" data-i18n="ng.go"></button></div>
   </div>
 </div>
@@ -119,7 +119,7 @@
     <p id="resSub"></p>
     <div class="res-ranks" id="resRanks"></div>
     <div class="modal-actions"><button class="mbtn ghost" id="resClose" data-i18n="close"></button><button class="mbtn" id="resNew" data-i18n="res.new"></button><button class="mbtn go" id="resAgain" data-i18n="res.again"></button></div>
-    <a class="mbtn ghost homebtn res-home" id="resHome" href="../"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span data-i18n="back"></span></a>
+    <a class="mbtn ghost homebtn res-home" id="resHome" href="../../"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span data-i18n="back"></span></a>
   </div>
 </div>
 
@@ -136,25 +136,25 @@
 
 <script src="i18n.js?v=4"></script>
 <script src="engine.js?v=3"></script>
-<script src="../shared/pzbook.js?v=10sk"></script>
-<script src="../shared/rulesoffer.js?v=25dmcj"></script>
-<script src="../shared/record.js?v=17"></script>
-<script src="../shared/playtime.js?v=1" data-g="chaturaji"></script>
-<script src="../shared/resign.js?v=3l14"></script>
-<script src="../shared/placement.js?v=3rs"></script>
-<script src="../shared/headerbar.js?v=75"></script>
-<script src="../shared/ruletour.js?v=40twm"></script>
+<script src="../../shared/pzbook.js?v=10sk"></script>
+<script src="../../shared/rulesoffer.js?v=25dmcj"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="../../shared/playtime.js?v=1" data-g="chaturaji"></script>
+<script src="../../shared/resign.js?v=3l14"></script>
+<script src="../../shared/placement.js?v=3rs"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/ruletour.js?v=40twm"></script>
 <script src="lessons.js?v=1"></script>
 <script src="board.js?v=1"></script>
 <script src="app.js?v=4-rs1"></script>
 <script src="rules.js?v=1"></script>
-<script src="../shared/ngtabs.js?v=38"></script>
-<script src="../shared/nglux.js?v=24l16"></script>
-<script src="../shared/atlas.js?v=20261211bitmmmmm" defer></script>
-<script src="../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/homeback.js?v=2"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script>
+<script src="../../shared/atlas.js?v=20261211bitmmmmm" defer></script>
+<script src="../../shared/atlas-firebase-config.js?v=ac1l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>

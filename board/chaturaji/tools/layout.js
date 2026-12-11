@@ -29,7 +29,7 @@ for (const [w, h, mob] of SIZES) for (const [name, act] of CASES) for (const lan
 }
 (async () => {
   const probs = []; let n = 0;
-  const { browser, page: p0 } = await open({ url: '/chaturaji/', w: 800, h: 600 }); await p0.close();
+  const { browser, page: p0 } = await open({ url: '/board/chaturaji/', w: 800, h: 600 }); await p0.close();
   const ctxOf = {};
   for (const J of jobs) {
     const tag = `${J.w}x${J.h}-${J.name}-${J.lang}${J.bd !== 'sandal' ? '-' + J.bd : ''}`; if (only && !only.test(tag)) continue; n++;
@@ -39,7 +39,7 @@ for (const [w, h, mob] of SIZES) for (const [name, act] of CASES) for (const lan
     const page = await ctxOf[key].newPage(), errs = [];
     page.on('pageerror', e => errs.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_FAILED|net::/.test(m.text())) errs.push(m.text()); });
     await page.addInitScript(`try{localStorage.clear();localStorage.setItem('aicoding-lang','${J.lang}');localStorage.setItem('aicoding-chaturaji-rules-seen','1');localStorage.setItem('aicoding-chaturaji',JSON.stringify({settings:{bd:'${J.bd}'}}));}catch(e){}`);
-    await page.goto(`http://localhost:8804/chaturaji/?lang=${J.lang}`, { waitUntil: 'load', timeout: 600000 });
+    await page.goto(`http://localhost:8804/board/chaturaji/?lang=${J.lang}`, { waitUntil: 'load', timeout: 600000 });
     await page.waitForTimeout(1500);
     if (J.act) { await page.evaluate(J.act); await page.waitForTimeout(1800); }
     const r = await page.evaluate(() => {

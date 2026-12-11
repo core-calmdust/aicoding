@@ -12,7 +12,7 @@ const HOST = process.env.CHT_HOST || 'http://localhost:8804', W = +(process.argv
   const run = async (q, which) => {
     const page = await ctx.newPage(); page.setDefaultTimeout(240000); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.addInitScript(`try{localStorage.setItem('aicoding-lang','ja');sessionStorage.setItem('aicoding-home','/atlas/');}catch(e){}`);
-    await page.goto(HOST + '/chaturaji/' + q, { waitUntil: 'load', timeout: 600000 }); await page.waitForTimeout(3000);
+    await page.goto(HOST + '/board/chaturaji/' + q, { waitUntil: 'load', timeout: 600000 }); await page.waitForTimeout(3000);
     await page.evaluate(() => document.querySelectorAll('.rt-skip, [data-x], .rto-close').forEach(b => { if (b.offsetParent) b.click(); }));
     await page.waitForFunction(() => window.__chtDbg && window.__chtDbg.G() && window.__chtDbg.G().s, null, { timeout: 120000 }); await page.evaluate(() => window.__chtDbg.end({ win: 0, why: 'resign', lost: 3 }));
     await page.waitForTimeout(1800);

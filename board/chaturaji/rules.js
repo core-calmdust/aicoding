@@ -110,7 +110,7 @@ let TOUR = null;
 function build() {
   const full = () => [0, 1, 2, 3].flatMap(k => E.START[k].map(([q, t]) => [q, k, t]));
   const pages = [
-    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../images/atlas/chaturaji.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
+    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../../images/atlas/chaturaji.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
     { id: 'team', title: () => w('tt'), body: () => w('tb'), task: () => w('tk'), setup(api) { mini(api, { pcs: full() }, { tap: (i, s) => s.b[i] === E.PC(1, K) ? 'ok' : s.b[i] ? 'ng' : null, ok: w('tok'), ng: w('tng') }); } },
     { id: 'dice', title: () => w('dt'), body: () => w('db'), task: () => w('dk'), setup(api) { mini(api, { pcs: homeRed().concat([[V(5, 6), 2, PA], [V(1, 6), 0, PA]]), dice: [3, 4] }, { check: (m, s) => [HO, EL].includes(E.typeOf(s.b[m.t])) ? 'ok' : 'ng', ok: w('dok') }); } },
     { id: 'king', title: () => w('kt'), body: () => w('kb'), task: () => w('kk'), setup(api) { mini(api, { pcs: [[V(3, 2), 3, K], [V(4, 3), 0, PA], [V(1, 1), 3, PA], [V(6, 6), 0, K], [V(6, 1), 2, K]], dice: [5, 5] }, { glow: [V(3, 2)], only: [V(3, 2)], check: (m, s, ev) => ev.cap ? 'ok' : 'ng', ok: w('kok') }); } },

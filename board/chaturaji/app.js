@@ -344,8 +344,8 @@ function renderNew() {
   // (2026-12-04) the Atlas 3D table's board and pieces (the same keys as atlas/tables3d.js: atlas-chaturaji-look / -pc3)
   const lg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const b3 = lg('atlas-chaturaji-look') || 'sandal', p3 = lg('atlas-chaturaji-pc3') || 'lac';
-  $('#bd3Row').innerHTML = LOOK3.map(l => `<button data-v="${l}" class="${l === b3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/boardic-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('b3.' + l))}</button>`).join('');
-  $('#pc3Row').innerHTML = SET3.map(l => `<button data-v="${l}" class="${l === p3 ? 'sel' : ''}"><span class="sw"><img src="../atlas/img/pc3-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('p3.' + l))}</button>`).join('');
+  $('#bd3Row').innerHTML = LOOK3.map(l => `<button data-v="${l}" class="${l === b3 ? 'sel' : ''}"><span class="sw"><img src="../../atlas/img/boardic-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('b3.' + l))}</button>`).join('');
+  $('#pc3Row').innerHTML = SET3.map(l => `<button data-v="${l}" class="${l === p3 ? 'sel' : ''}"><span class="sw"><img src="../../atlas/img/pc3-chaturaji-${l}.webp?v=3" alt="" loading="lazy"></span>${esc(t('p3.' + l))}</button>`).join('');
   $('#bdRow').innerHTML = B.LOOKS.map(l => `<button data-v="${l}" class="${l === settings.bd ? 'sel' : ''}"><span class="sw">${B.svg(E.newGame('biruni'), { look: l, mini: true })}</span>${esc(t('bd.' + l))}</button>`).join('');
 }
 $('#ngRules').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; draft.rule = b.dataset.r; draft.promo = ''; draft.swap = E.RULES[draft.rule].o.swap; renderNew(); };

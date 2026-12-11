@@ -2392,7 +2392,7 @@
   /* ---------- rated games against the AI on the 3D table (2026-11-10): the same record as the full game (its localStorage store,
      its ladder of level ratings, its placement — shared/placement.js — and Elo K), so a rated game here counts there too ---------- */
   const RTG = {
-    chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
+    chaturaji: { key: 'aicoding-chaturaji-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 1, tc: { id: 'rt' },   // (board/chaturaji/app.js RT_LV: the partnership game with stick dice, you + an AI partner against two AIs, no clock)
       lv: [0, 600, 675, 740, 800, 845, 885, 920, 960, 1005, 1045, 1085, 1125, 1160, 1195, 1225] },
     uttt: { key: 'aicoding-uttt-rated', start: 1000, flag: 'f', off: 0, from: 1, size: 9, tc: { id: 'rt', main: 300, inc: 3 },   // (board/uttt/app.js RT_STORE / RT_LV / RT_CLOCK 5 min + 3 s, 2026-12-05; Lv.1–20 of the 23)
       lv: [0, 100, 246, 551, 709, 831, 953, 1075, 1172, 1294, 1428, 1562, 1684, 1781, 1879, 1976, 2074, 2171, 2305, 2403, 2500] },
