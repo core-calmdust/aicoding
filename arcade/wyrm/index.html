@@ -2,23 +2,23 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <title>WYRMSPHERE (PRE-ALPHA)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<script src="../shared/safetop.js?v=3"></script>
+<script src="../../shared/safetop.js?v=3"></script>
 <meta name="description" content="竜に乗って変化し続ける洞窟を翔けるレールシューター。照準で最大8体をロックし、離してホーミング弾を放つ。命中のたびに和音が鳴り、敵を倒すとステージが進化する。">
 <meta property="og:title" content="WYRMSPHERE (PRE-ALPHA)">
 <meta property="og:description" content="竜に乗って変化し続ける洞窟を翔けるレールシューター。照準で最大8体をロックし、離してホーミング弾を放つ。命中のたびに和音が鳴り、敵を倒すとステージが進化する。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/wyrm/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/arcade/wyrm/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/wyrm.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="author" content="CALMDUST">
-<link rel="icon" href="../comet-plus/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../comet-plus/favicon.svg" type="image/svg+xml">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-open-sans-wght-300-400-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-jp-wght-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-open-sans-wght-300-400-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-jp-wght-500-700.css?v=1" rel="stylesheet">
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
@@ -205,7 +205,7 @@ body.mob #fs,body.mob .pc{display:none}
 <canvas id="ui"></canvas>
 <div id="flash"></div>
 
-<a id="home" class="btn" href="../" aria-label="ホーム" title="ホーム"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+<a id="home" class="btn" href="../../" aria-label="ホーム" title="ホーム"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></a>
 <button id="fs" class="btn" type="button" aria-label="フルスクリーン" title="フルスクリーン（F）"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button id="snd" class="btn" type="button" aria-label="サウンド" title="サウンド ON / OFF"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
 <div id="err">WebGLを初期化できませんでした。別のブラウザでお試しください。</div>

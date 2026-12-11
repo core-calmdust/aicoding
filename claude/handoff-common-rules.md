@@ -50,7 +50,7 @@
 - カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ puzzle/solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`puzzle/speed-sudoku/` `samegame/` `jailbreak/`
 - 3D専用（2D版なし、大百科の3D卓が本体）：`carrom/` `crokinole/` `hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
-- 開発室（アルファ）：`arcade/hexdeck/`（NUMBERLANDS）、`wyrm/`（WYRMSPHERE）
+- 開発室（アルファ）：`arcade/hexdeck/`（NUMBERLANDS）、`arcade/wyrm/`（WYRMSPHERE）
 - 共通：`shared/`、ポータル：`atlas/`、仕様書：`claude/`
 
 ### 典型的なゲームフォルダの中身（例：fanorona/）
@@ -61,7 +61,7 @@
 ## 2. 作業の進め方
 
 - **Git**：作業ブランチにコミット・プッシュ → main 向けPR → **確認なしでマージ**。マージ済みPRのブランチに追加作業するときは最新 main から作り直す。
-- **キャッシュ**：変更したファイルの `?v=N` を上げる。`atlas/` を変えたら `atlas/index.html` の該当 `?v=` を上げる。`wyrm/` を変えたら `const BUILD = N` を+1。
+- **キャッシュ**：変更したファイルの `?v=N` を上げる。`atlas/` を変えたら `atlas/index.html` の該当 `?v=` を上げる。`arcade/wyrm/` を変えたら `const BUILD = N` を+1。
 - **画面確認**：PC 1440×900 と 1280×720（ルール説明は 1280×720 でスクロールなしで下ボタンまで見えること）、縦長気味 PC 1100×1300、スマホ 390×844（ルール説明は 390×664 目安）をタッチで。
 - **報告**：日本語・簡潔。遊べるページはアーティファクトのカードで出す。
 - **ドキュメント**：仕様の決定はリポジトリの `claude/*.md` に残し、同じPRに含める（共通ルールは addendum へ追記）。共通ルールの追補は全員が触るので、更新したら早めにマージする。リポジトリは公開なので、未発表の企画など秘密にしたいことは書かない。
@@ -346,7 +346,7 @@
 - **zh-TW**：簡体字の機械的な字形変換で済ませない。台湾の用語・表記に直す（例：网络→網路、视频→影片、菜单→選單、积分→積分、设置→設定）。ブラウザの言語判定は `zh-TW`・`zh-HK`・`zh-Hant` を zh-TW に、それ以外の zh を zh に振り分ける（`startsWith('zh')` だけで判定しない）。
 - **用語の目安**：ru は「ИИ」（AI）、tr は「yapay zekâ／YZ」、id は「AI」、zh-TW は「AI」。チェッカーは ru「шашки」、tr「dama」、id「dam」。バックギャモンは ru「нарды」、tr「tavla」。マンカラは tr「mangala」、id「congklak」を添える。
 - **対局者名などの「AI」**（「AI Lv.6」「AI 10級」、振り返りの側名、情報行）：直書きせず各ゲームの `AIW()`（ru「ИИ」、tr「YZ」、他は「AI」。将棋は `aiP()`）で表示する。戦績に保存する `opp`・棋譜の書き出し（PGN/SGF）・オンラインのデータは従来どおり「AI」のまま（2026-11-07）。
-- **対応状況（2026-11-07）**：公開中の全ゲーム・大百科ポータル・トップページ・共通部品（`shared/*.js`、`shared/atlas.js` 含む）が14言語対応済み。**対象外（開発中のため保留、完成時に14言語にする）**：COMET（arcade/comet/）・NUMBERLANDS（arcade/hexdeck/）・クイズ（quiz/）・WYRMSPHERE（wyrm/）・麻雀（card/mahjong/、プレアルファ前）。言語判定は html の lang を先頭2文字だけで見ない（zh-TW が zh になる）。
+- **対応状況（2026-11-07）**：公開中の全ゲーム・大百科ポータル・トップページ・共通部品（`shared/*.js`、`shared/atlas.js` 含む）が14言語対応済み。**対象外（開発中のため保留、完成時に14言語にする）**：COMET（arcade/comet/）・NUMBERLANDS（arcade/hexdeck/）・クイズ（quiz/）・WYRMSPHERE（arcade/wyrm/）・麻雀（card/mahjong/、プレアルファ前）。言語判定は html の lang を先頭2文字だけで見ない（zh-TW が zh になる）。
 - **言語メニュー**：`shared/langsel.js` は言語が9つ以上なら2列表示。インドネシア語の表示名は「Indonesian」。
 - **道具**：`node tools/i18n-langs.js coverage` でゲームごとの未翻訳数、`extract <file> out.json` → 訳を書いた JSON を `apply <file> tr.json` で、`ar` の直後に4言語を同じ書式で差し込む（`{ ja:…, en:…, …, ar:… }` 形式のみ。`I18N.zh = {…}` のような言語ごとの代入形式は `missing <dir>` で一覧を出し、手で `I18N.ru = {…}` 等を足す）。HTML 内に直接書いた辞書と、コーチの `XxxCoach.merge({…})`（coach.js の ja/en と別ファイル）は数えられないので、手で確認する。生成スクリプトで作る翻訳ファイル（lessons.json・openings.json・i18n.js など）は、スクリプト側にも14言語を入れておく。10言語しか持たない生成スクリプト（ramps・gen_lessons・gen_openings など）は、書き出す直前に `tools/keep-langs.js` の `keepLangs(データ, 出力ファイル)` を通す（英文が同じ文言の ru／zh-TW／id／tr を今のファイルと HEAD から引き継ぐ。英文を変えた文言は一覧が出るので訳を足す）。生成物（i18n.js・lessons.json など）だけを手で直さず、元データも直す（作り直すと消える）。
 
@@ -363,7 +363,7 @@
 - **バックギャモン**：右上アイコン並びの手本、投了の点数選択の例外。
 - **チェス**：ルール説明の盤レイアウト、動きアイコンの手本。初心者向けフルコースあり。
 - **ポーカー**：対局設定3タブ・スマホ下タブ挙動の手本、コーチの原型。
-- 開発室（アルファ）：NUMBERLANDS（arcade/hexdeck/）、WYRMSPHERE（wyrm/、PRE-ALPHA）。仕様は各 spec を参照。
+- 開発室（アルファ）：NUMBERLANDS（arcade/hexdeck/）、WYRMSPHERE（arcade/wyrm/、PRE-ALPHA）。仕様は各 spec を参照。
 - **仕様書のないゲーム**（将棋・チェス・リバーシ・五目並べ・シャンチー・タフル・ヘックス・モリス・バックギャモン・ドット＆ボックス・コネクトフォー・まいにち数独・COMET OUTBURST+・WYRMSPHERE）は、各フォルダの `MODEL_CARD.md`・`README.md` などのコードが実質の仕様。
 
 ---
