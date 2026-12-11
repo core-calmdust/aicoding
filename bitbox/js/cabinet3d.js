@@ -45,6 +45,7 @@ function envMap() {
 }
 
 function build() {
+  const small = Math.min(screen.width, screen.height) < 700, Q = small ? 0.62 : 1;   // phones: lighter sheets for what is seen small
   const yoko = o.aspect !== 'tate';
   const sw = yoko ? 4 : 3, sh = yoko ? 3 : 4;                       // screen
   const bw = sw + (yoko ? 2.3 : 2.1), bh = sh + 1.1;                // bezel: an instruction card each side of the screen
@@ -73,19 +74,20 @@ function build() {
   const sideGeo = new THREE.ExtrudeGeometry(prof, { depth: TH, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelSegments: 3, curveSegments: 18 });
   const zN = z => (z + 3.6) / (C.mqz + 3.6), yN = y => (y - FL) / (C.roof - FL);
   const sideH = 1024, sideW = Math.round(sideH * (C.mqz + 3.6) / (C.roof - FL));
+  // one printed sheet for both sides: the right side reads it with u mirrored, so its text still reads the right way
+  const sideTex = canvasTex(Math.round(sideW * Q), Math.round(sideH * Q), (g, w, h) => {
+    g.fillStyle = '#121019'; g.fillRect(0, 0, w, h);
+    if (o.side) o.side(g, w, h, 'L');
+    noise(g, w, h, 3000, 0.05);
+  });
+  const sideMat = mat({ map: sideTex, roughness: 0.45, envMapIntensity: 0.6 });
   for (const s of ['L', 'R']) {
     const m = new THREE.Mesh(sideGeo, [lamIn, tmold]); m.rotation.y = -Math.PI / 2;
     m.position.x = s === 'L' ? -hw - BV : hw + TH + BV; cab.add(m);
-    // the printed art on the outside face
-    const tex = canvasTex(sideW, sideH, (g, w, h) => {
-      g.fillStyle = '#121019'; g.fillRect(0, 0, w, h);
-      if (o.side) { g.save(); if (s === 'R') { g.translate(w, 0); g.scale(-1, 1); } o.side(g, w, h, s, { mirror: s === 'R' }); g.restore(); }
-      noise(g, w, h, 3000, 0.05);
-    });
     const pts = prof.getPoints(18), shp = new THREE.Shape(s === 'L' ? pts : pts.map(p => new THREE.Vector2(-p.x, p.y)));
     const ag = new THREE.ShapeGeometry(shp, 18), uv = ag.attributes.uv, pos = ag.attributes.position;
-    for (let i = 0; i < uv.count; i++) { const z = s === 'L' ? pos.getX(i) : -pos.getX(i); uv.setXY(i, zN(z), yN(pos.getY(i))); }
-    const art = new THREE.Mesh(ag, mat({ map: tex, roughness: 0.45, envMapIntensity: 0.6 }));
+    for (let i = 0; i < uv.count; i++) { const z = s === 'L' ? pos.getX(i) : -pos.getX(i); uv.setXY(i, s === 'L' ? zN(z) : 1 - zN(z), yN(pos.getY(i))); }
+    const art = new THREE.Mesh(ag, sideMat);
     art.rotation.y = s === 'L' ? -Math.PI / 2 : Math.PI / 2;
     art.position.x = (s === 'L' ? -1 : 1) * (hw + TH + 2 * BV + 0.003); cab.add(art);
   }
@@ -140,7 +142,7 @@ function build() {
   const sp = new THREE.Mesh(new THREE.PlaneGeometry(bw, spLen), mat({ map: grille, roughness: 0.6 }));
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
-  const mqTex = canvasTex(1536, Math.round(1536 * mqH / bw), (g, w, h) => { if (o.marquee) o.marquee(g, w, h); });
+  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (o.marquee) o.marquee(g, w, h); });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
@@ -152,7 +154,7 @@ function build() {
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
   const L = o.layoutPanel || { stick: [-2.05, 0.05], a: [1.15, 0.12], b: [2.05, -0.02], start: [-0.1, -0.42] };
-  const cpTex = canvasTex(2048, Math.round(2048 * cpLen / bw), (g, w, h) => { if (o.panel) o.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
+  const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (o.panel) o.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [lam, lam, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), lam, lam, lam]);
   cpSlab.position.y = -0.05; cp.add(cpSlab);
@@ -197,19 +199,20 @@ function build() {
     g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; rr(g, 18, 18, w - 36, h - 36, 8); g.stroke();
     // price labels on the coin entries
     for (const x of [w * 0.3, w * 0.7]) {
-      g.fillStyle = '#16141c'; rr(g, x - 52, h * 0.06, 104, 44, 6); g.fill();
-      g.fillStyle = '#ffc22e'; g.font = '800 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥100', x, h * 0.06 + 23);
+      g.fillStyle = '#16141c'; rr(g, x - 56, h * 0.035, 112, 46, 6); g.fill();
+      g.fillStyle = '#ffc22e'; g.font = '800 26px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¥100', x, h * 0.035 + 24);
     }
     // the cash box door below
     g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.stroke();
-    g.fillStyle = '#16141c'; g.font = '700 18px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.585);
+    g.fillStyle = '#16141c'; g.font = '700 20px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.585);
+    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 ARCHETYPES INC.', w / 2, h * 0.965);
     noise(g, w, h, 2500, 0.08);
   }, { once: true });
   const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.05), [alu, alu, alu, alu, mat({ map: doorTex, metalness: 0.85, roughness: 0.38 }), alu]);
   door.position.set(0, doorY, 1.47); cab.add(door);
   for (const s of [-1, 1]) {   // coin entries: a lit red insert with the slot, a reject button, a return cup
-    const x = s * doorW * 0.2, y = doorY + doorH / 2 - 0.62;
+    const x = s * doorW * 0.2, y = doorY + doorH / 2 - 0.72;   // under the ¥100 plate
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.08), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); body.position.set(x, y, 1.52); cab.add(body);
     const ins = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.42), glow(0xff3048)); ins.position.set(x, y + 0.04, 1.561); cab.add(ins);
     const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.26), new THREE.MeshBasicMaterial({ color: 0x1a0306 })); slot.position.set(x, y + 0.05, 1.562); cab.add(slot);
@@ -217,7 +220,8 @@ function build() {
     const cup = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.1), mat({ color: 0x24222c, metalness: 0.6, roughness: 0.4 })); cup.position.set(x, y - 0.6, 1.53); cab.add(cup);
     const cupIn = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0x050507 })); cupIn.position.set(x, y - 0.6, 1.582); cab.add(cupIn);
   }
-  for (const y of [doorY - 0.25, doorY + doorH / 2 - 1.25]) { const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 24), chrome); lock.rotation.x = Math.PI / 2; lock.position.set(0, y, 1.5); cab.add(lock); }
+  for (const y of [doorY + doorH / 2 - 0.62 * doorH - 0.42, doorY + doorH / 2 - 1.12]) {   // the cash door's lock, and one between the return cups
+    const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 24), chrome); lock.rotation.x = Math.PI / 2; lock.position.set(0, y, 1.5); cab.add(lock); }
   const kickTex = canvasTex(512, 64, (g, w, h) => { brushed(g, w, h, '#6d707c'); }, { once: true });
   const kick = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.3, 0.06), [alu, alu, alu, alu, mat({ map: kickTex, metalness: 0.9, roughness: 0.42 }), alu]); kick.position.set(0, FL + 0.17, C.kz + 0.06); cab.add(kick);
   for (const x of [-hw + 0.1, hw - 0.1]) for (const z of [-3.3, 1.3]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), blackPl); f.position.set(x, FL + 0.025, z); cab.add(f); }
