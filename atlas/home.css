@@ -3115,3 +3115,4 @@ html .pl-btns button.dng{border:0;background:var(--coral);color:#fff;box-shadow:
 .usr .ugb{--c:#888;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:2px 11px 2px 3px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--ink);font:800 12.5px/1.2 var(--round);cursor:pointer;transition:transform .15s,background .15s}
 .usr .ugb img{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
 .usr .ugb:hover{background:color-mix(in srgb,var(--c) 20%,#fff)}.usr .ugb:active{transform:scale(.95)}
+@media (min-width:761px){.udg .usr.ugr{grid-column:span 2}.udg.one .usr.ugr{grid-column:1/-1}}   /* PC: a group card is two columns wide, so its game buttons sit in rows */
