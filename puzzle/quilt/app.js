@@ -948,7 +948,7 @@ function shareResult(R0) {
   else if (R0.mode === 'ta') { const nm = has('ta.' + R0.tier) ? t('ta.' + R0.tier) : ''; tag = `${t('ta.title')}${nm ? ' · ' + nm : ''}`; sub = `${nm ? nm + ' · ' : ''}${S}`; line = `${T} ${t('ta.title')} ${nm} ⏱${time} ${st}`.replace(/  +/g, ' '); }
   else { tag = `LEVEL ${R0.l + 1}${has('lv.' + (R0.l + 1)) ? ' · ' + t('lv.' + (R0.l + 1)) : ''}`; sub = `STAGE ${R0.l + 1}-${R0.s + 1} · ${S}`; line = `${T} LEVEL ${R0.l + 1}-${R0.s + 1} ⏱${time} ${st}`; }
   let av = ''; try { const h = M && M.avatarHtml ? M.avatarHtml() : ''; av = h || ''; /* (an <svg>, or a character bust's <img>: ShareCard draws either) */ } catch (e) {}
-  ShareCard.open({ id: 'quilt', lang: LANG, color: '#c98712', color2: '#fbf1dc', brandColor: '#9a6410', pic: '../images/atlas/quilt.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
+  ShareCard.open({ id: 'quilt', lang: LANG, color: '#c98712', color2: '#fbf1dc', brandColor: '#9a6410', pic: '../../images/atlas/quilt.webp', game: T, tag, head: time, sub, name: DB.name || '', avatar: av,
     text: line, url: location.origin + location.pathname.replace(/index\.html$/, ''), file: 'star-quilt.png', brand: 'CALMDUST COLLECTION', toast: s => (document.body.dataset.screen === 'play' ? tip(s, 2000) : toastHome(s)) });
 }
 document.addEventListener('click', e => {

@@ -1,6 +1,6 @@
-# ほしぞらパッチワーク（quilt/）仕様
+# ほしぞらパッチワーク（puzzle/quilt/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/quilt/ ／ 2026-12-11 ALPHA 公開。大百科のパズル枠に単独で置く新作（橋をかけろ・ひとふでライン・さんすうクロスと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。ポータルの形は橋をかけろ（puzzle/hashi/）と同じ。
+URL: https://core-calmdust.github.io/aicoding/puzzle/quilt/ ／ 2026-12-11 ALPHA 公開。大百科のパズル枠に単独で置く新作（橋をかけろ・ひとふでライン・さんすうクロスと同じ扱い）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。ポータルの形は橋をかけろ（puzzle/hashi/）と同じ。
 
 ## 名前
 - 日本語は **「ほしぞらパッチワーク」で仮置き**。海外では Star Battle として知られるパズル（2003年の世界パズル選手権で出題）を、パッチワークのキルトに金の星を縫いつける見た目にしたもの。他の製品の名前・見た目は使わない。
