@@ -92,5 +92,25 @@ STAGES.forEach((def, si) => {
     if (!ok) { console.log(`   ${o.k} at x ${o.x} y ${Math.round(y)} is out of reach`); bad++; }
   }
 });
+// 3. Never stuck: a careless player who only holds → (and presses A only after being stopped) must never be held in place,
+//    wherever she stands still on the ground. Falling into a pit or hitting the gang is fine here; standing still is not.
+STAGES.forEach((def, si) => {
+  if (only >= 0 && si !== only) return;
+  const L = PH.level(def), end = def.boss || def.obj.find(o => o.k === 'goal').x;
+  const stuck = [];
+  for (let x0 = 0; x0 < end - 20; x0 += 16) {
+    if (!isFinite(PH.ground(L, x0))) continue;
+    const P = PH.spawn(x0, L); let best = P.x, since = 0, jumpAt = -1;
+    for (let f = 0; f < 900 && P.x < x0 + 400 && P.x < end; f++) {
+      const jp = f === jumpAt, jh = jumpAt >= 0 && f >= jumpAt && f < jumpAt + 26;
+      const ev = PH.step(L, P, { r: true, jp, jh }, 0);
+      if (ev.fall || P.y > K.FALL_Y) break;
+      if (ev.wall && P.on === 'ground' && (jumpAt < 0 || f > jumpAt + 40)) jumpAt = f + 1;
+      if (P.x > best + 0.5) { best = P.x; since = 0; } else if (++since > 150) { stuck.push(Math.round(P.x)); break; }
+    }
+  }
+  const u = [...new Set(stuck.map(x => Math.round(x / 8) * 8))];
+  if (u.length) { console.log(`${String(si + 1).padStart(2)} ${def.name.padEnd(14)} held in place at x ${u.join(', ')}`); bad++; }
+});
 console.log(bad ? `${bad} problem(s)` : 'all clear');
 process.exit(bad ? 1 : 0);

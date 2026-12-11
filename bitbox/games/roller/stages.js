@@ -20,8 +20,24 @@ function stage(meta, lay) {
     word(xs, y) { 'BLAZE'.split('').forEach((c, i) => obj.push({ k: 'letter', c, x: xs[i], y: Array.isArray(y) ? y[i] : y })); },
   };
   lay(B);
+  banks(geo);
   obj.sort((a, b) => a.x - b.x);
   return Object.assign({ geo, obj }, meta);
+}
+
+// no dead stops: where the ground steps up by more than STEP (8 px) — a curb, a container, a rooftop — a bank ramp
+// leads up to it, so holding → always rolls on (a jump is for pits, barriers and the gang, never to get unstuck)
+function banks(geo) {
+  const solids = geo.filter(g => g.k === 'solid');
+  const groundAt = x => { let y = Infinity; for (const g of solids) if (x >= g.x0 && x < g.x1 && g.y < y) y = g.y; for (const g of geo) if (g.k === 'ramp' && x >= g.x0 && x < g.x1) y = Math.min(y, g.y - g.h * (x - g.x0) / (g.x1 - g.x0)); return y; };
+  for (const s of solids.slice()) {
+    if (s.wall) continue;
+    const before = groundAt(s.x0 - 1), h = before - s.y;
+    if (!isFinite(before) || h <= 8 || groundAt(s.x0) !== s.y) continue;
+    let w = Math.max(24, Math.round(h * 2.4));
+    while (w > 12 && groundAt(s.x0 - w) !== before) w -= 2;   // keep the bank on the level ground before it
+    geo.push({ k: 'ramp', x0: s.x0 - w, x1: s.x0, y: before, h, bank: true });
+  }
 }
 
 /* 1 SUNSET BLVD — learn the moves: push, jump, ramp, rail, kick, then the first punks */
@@ -64,7 +80,7 @@ const S1 = stage({ name: 'SUNSET BLVD', theme: 'sunset', music: 'st1', len: 5200
   B.o('check', 3260);
   B.o('punk', 3380); B.o('punk', 3480);
   B.o('barrier', 3600);
-  B.road(3800, 3880, 188); B.road(3880, 5600);       // up onto the boulevard
+  B.road(3800, 3880, 194); B.road(3880, 5600, 188);  // up onto the boulevard (two curbs)
   B.rail(3940, 4100, 160); B.rail(4140, 4300, 150);  // two rails: hop from one to the next
   B.tapes(3950, 150, 6, 26); B.tapes(4150, 140, 6, 26);
   B.o('letter', 4120, 120, { c: 'Z' });
