@@ -9,7 +9,9 @@ const T = { E: 0, SOLID: 1, PLAT: 2, LTOP: 3, LAD: 4, POLE: 5, CONVL: 6, CONVR: 
 const W = 40, H = 28;
 const K = {
   // ground: quick to get going, a short slide when you let go (inertia kept light: こあ 2026-12-11「慣性がちょっと強い」)
-  WALK: 1.6, WALK_STICKY: 0.7, ACC: 0.3, DEC: 0.28, SKID: 0.45, AIR_ACC: 0.3, AIR_DRAG: 0.04, AIR_RUN: 1.6, JUMP_KICK: 0,
+  // START: walking off from a stand moves a whole pixel on the very first frame (こあ 2026-12-11「歩き出しを早めて」);
+  // the speed then builds to WALK as before, and stopping / turning keep their slide
+  WALK: 1.6, WALK_STICKY: 0.7, START: 1, ACC: 0.3, DEC: 0.28, SKID: 0.45, AIR_ACC: 0.3, AIR_DRAG: 0.04, AIR_RUN: 1.6, JUMP_KICK: 0,
   // a snappy arc: fast rise, a short hang at the top while A is held, a faster fall; ~23 frames, 29px high
   JUMP: 4.6, JUMP_STICKY: 3.45, G_UP: 0.36, G_APEX: 0.18, G_CUT: 0.85, G_DOWN: 0.55, MAXFALL: 5,
   SPRING: 7.9, CLIMB: 1.15, POLE_HOP: 3.06,
@@ -140,6 +142,7 @@ function step(P, inp, L) {
   const want = dx * maxV;
   if (P.st === 'ground' && dx && dx * P.vx < -0.6) P.skid = 6; else if (P.skid > 0) P.skid--;
   if (P.vx < want) P.vx = Math.min(want, P.vx + acc); else if (P.vx > want) P.vx = Math.max(want, P.vx - acc);
+  if (P.st === 'ground' && dx && dx * P.vx >= 0 && dx * P.vx < K.START) P.vx = dx * Math.min(K.START, maxV);
   // jump / drop through
   if (P.st === 'ground') P.coy = K.COYOTE; else if (P.coy > 0) P.coy--;
   if (P.buf > 0 && P.coy > 0) {
