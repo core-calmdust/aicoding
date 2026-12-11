@@ -1109,17 +1109,56 @@ const G = {
     D.text('SPEED', 206, by + 3, '8'); for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false });
     const pr = L.goal ? Math.max(0, Math.min(1, S.C.x / L.goal)) : 0; D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + Math.round(22 * pr), by + 4, 3, 5, 'm');
   },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a midnight-park marquee
+  // drops on its chains with chasing bulbs round the edge and the stage number in light-bulb letters that switch on one by
+  // one, a ghost peeks out from behind it, and a ride ticket (ADMIT ONE, the stage's name) slides in under it
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
-    if (S.t > 110) return;
-    D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'x'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'x');
-    if (S.bonusRun) {
-      if (S.t > 16) { D.text('BONUS STAGE', 160, 92, 'p', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-      if (S.t > 40) { if (this.ja()) this.jtext(JA.bonus, 160, 128, 'm', { a: 'c' }); else D.text('CATCH THEM BEFORE THE LIGHT RUNS OUT!', 160, 130, 'm', { a: 'c' }); }
-      return;
+    const S = this.S, def = this.def(), t = S.t, K = BBCard, again = !S.bonusRun && (S.miss || S.t0);
+    if (t > 110) return;
+    const out = K.inn(K.k(t, 94, 110)), drop = K.out(K.k(t, 0, 18));
+    const head = S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + K.num(S);
+    const lit = { s: 3, bulb: 2.8, fill: ['l'], hi: 'D', ol: 'n' }, dim = { s: 3, bulb: 2.8, fill: ['e'], ol: 'f' }, hot = { s: 3, bulb: 2.8, fill: ['D'], ol: 'l' };
+    const tw = K.w(head, lit), pw = tw + 40, px = 160 - (pw >> 1), ph = 44;
+    const py = Math.round(62 - (1 - drop) * 110 - out * 120 + (drop < 1 ? 0 : K.swing(t - 18, 40, 30) * 1.5));
+    // chains up to the top of the screen
+    for (const cx of [px + 18, px + pw - 19]) for (let y = py - 2; y > PY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
+    // the board: a red frame round a dark panel, bulbs chasing round its edge
+    D.rect(px, py, pw, ph, 'q'); D.rect(px + 1, py + 1, pw - 2, 1, 'p'); D.rect(px + 3, py + 3, pw - 6, ph - 6, 'm'); D.rect(px + 4, py + 4, pw - 8, ph - 8, 'I'); D.rect(px, py + ph, pw, 2, 'r');
+    let n = 0; const chase = t >> 2;
+    const bulb = (x, y) => { const on = (n++ + chase) % 3 !== 0; D.rect(x - 1, y, 3, 1, on ? 'l' : 'd'); D.rect(x, y - 1, 1, 3, on ? 'l' : 'd'); if (on) D.px(x, y, 'D'); };
+    for (let x = px + 4; x < px + pw - 2; x += 6) bulb(x, py + 1);
+    for (let y = py + 7; y < py + ph - 2; y += 6) bulb(px + pw - 2, y);
+    for (let x = px + pw - 4; x > px + 2; x -= 6) bulb(x, py + ph - 2);
+    for (let y = py + ph - 7; y > py + 2; y -= 6) bulb(px + 1, y);
+    // the letters switch on one by one, then a flash runs through them now and then
+    const on0 = again ? -99 : 18, sweep = ((t - 50) / 3 | 0) % 24;
+    if (S.round > 1 && !S.bonusRun) D.text('ROUND ' + S.round, 160, py + 6, 'x', { a: 'c', sh: false });
+    K.big(head, 160, py + (S.round > 1 && !S.bonusRun ? 16 : 12), Object.assign(lit, { a: 'c', fx: i => t < on0 + i * 4 ? { c: dim } : t < on0 + i * 4 + 3 || (t > 50 && sweep === i) ? { c: hot } : null }));
+    // a ghost peeks round the board's right edge
+    if (t > 30) { const k = K.out(K.k(t, 30, 44)); D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', px + pw - 12 + Math.round(k * 10), py - 10 + Math.round(Math.sin(t / 8) * 2), { flip: true }); }
+    // the ticket
+    if (t > 26) {
+      const k = K.back(K.k(t, 26, 42)), tw2 = Math.max(D.tw('MOONLIGHT LAND'), D.tw(def.name)) + 74, th = 38;
+      const tx = Math.round(160 - (tw2 >> 1) + (1 - k) * 260 - out * 300), ty = py + ph + 12;
+      D.rect(tx + 2, ty + 2, tw2, th, '1');
+      D.rect(tx, ty, tw2, th, 'D'); D.frame(tx + 2, ty + 2, tw2 - 4, th - 4, 'q'); D.frame(tx + 3, ty + 3, tw2 - 6, th - 6, 's');
+      for (const [cx, cy] of [[tx, ty], [tx + tw2 - 1, ty], [tx, ty + th - 1], [tx + tw2 - 1, ty + th - 1]]) K.disc(cx, cy, 3, '1');   // punched corners
+      const sx = tx + 44; for (let y = ty + 3; y < ty + th - 3; y += 3) D.px(sx, y, 'F');   // the tear line
+      K.disc(sx, ty - 1, 3, '1'); K.disc(sx, ty + th, 3, '1');
+      D.text('ADMIT', tx + 23, ty + 7, 'q', { a: 'c', sh: false }); D.text('ONE', tx + 23, ty + 16, 'q', { a: 'c', sh: false });
+      D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 23, ty + 27, 'F', { a: 'c', sh: false });
+      D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
+      D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
+      D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      if (S.bonusRun || again) { const hx = tx + tw2 - 14, hy = ty + 8; K.disc(hx, hy, 3, '1'); }   // punched: already ridden
     }
-    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'x', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40) { const again = S.miss || S.t0; if (this.ja()) this.jtext(again ? JA.again : JA.intro[S.stage], 160, 128, 'm', { a: 'c' }); else D.text(again ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' }); }
+    // the line under it
+    if (t > 46 && t < 96) {
+      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() ? JA.intro[S.stage] : INTRO_Q[S.stage]);
+      const blink = t < 52 && (t >> 1) & 1;
+      const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16; D.rect(160 - (qw >> 1), y - 5, qw, 17, '1'); K.dith(160 - (qw >> 1) - 4, y - 5, 4, 17, '1', 8); K.dith(160 + (qw >> 1), y - 5, 4, 17, '1', 8);
+      if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }
+    }
   },
   drawClear() {
     const S = this.S, T = S.tally;
