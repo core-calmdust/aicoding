@@ -249,7 +249,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: gm === 'easy' ? 5 : 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 99 : this.contStock(), conts: 0 };
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: gm === 'easy' ? 5 : 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 };
     this.S = S; this.loadStage(true);
     S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
@@ -614,7 +614,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { if (S.gm !== 'easy') S.cont--; S.conts++; S.lives = S.gm === 'easy' ? 5 : 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.gm === 'easy' ? 5 : 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     // countdown over: stop whatever is still ringing and play the game-over jingle (こあ 2026-12-11「最後の音がロングで流れ続けるのでゲームオーバージングルに」)
@@ -905,7 +905,7 @@ const G = {
       D.rect(80, 76, 160, 84, '0'); D.frame(80, 76, 160, 84, 'm');
       D.text('CONTINUE?', 160, 84, 'm', { a: 'c', s: 2 });
       D.text(String(n), 160, 106, (S.t % 60) < 40 ? '7' : 'p', { a: 'c', s: 3 });
-      D.text(S.gm === 'easy' ? 'CREDIT FREE' : 'CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
+      D.text('CREDIT ' + S.cont, 160, 132, 'x', { a: 'c' });
       const cs = S.cs || 0;
       [['YES', 124], ['NO', 196]].forEach(([w, x], i) => { const on = cs === i; D.text(w, x, 146, on ? 'm' : '8', { a: 'c' }); if (on && (S.t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 10, 146, 'm'); });
     }
@@ -1186,7 +1186,8 @@ const G = {
   },
   // ---- save support ----
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
-  restore(S) { this.S = S; this.L = Ph.makeLevel(STAGES[S.stage]); this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; }); this.bgStage = -1; this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, STAGES[S.stage].theme, S.stage + 1); this.bgStage = S.stage; S.mode = 'ready'; S.t = 0; },
+  restore(S) { if (S.gm === 'easy' && S.cont > 2) S.cont = 2;   // saves from when EASY had unlimited continues
+    this.S = S; this.L = Ph.makeLevel(STAGES[S.stage]); this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; }); this.bgStage = -1; this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, STAGES[S.stage].theme, S.stage + 1); this.bgStage = S.stage; S.mode = 'ready'; S.t = 0; },
   canSave() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready'; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores'].includes(m); },
   // bezel art: drawn into the cabinet's side panels (2D canvas, its own size)
