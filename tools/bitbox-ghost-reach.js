@@ -2,12 +2,16 @@
 // For every broken rail the cart meets, try taking off on each frame before it (A held until landing) and keep the
 // frames that land on a rail; the longest run of good frames is the take-off window. Every window must be ≥ 8 frames
 // at cruise speed with no other input. Every route is driven: forks neutral (main), ↑ (upper) and ↓ (lower).
+// RAIL IMPs (§5) are checked too: ridden at brake, cruise and full speed on every route, and on the first and the
+// last loop's imp speed, the cart must meet each imp on solid rail: at least IMP_LAND px after landing from a broken
+// rail and IMP_END px before the next one, so there is always room to jump it (or light it) and land again.
+// An imp that no route ever meets (it hops into a gap) is an error too.
 //   node tools/bitbox-ghost-reach.js [-v]
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { console, Math, Error, Array, Object }; sb.globalThis = sb; vm.createContext(sb);
 for (const f of ['physics.js', 'stages.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/games/ghost', f), 'utf8'), sb, { filename: f });
 const Ph = sb.GhostPhys, ST = sb.GhostStages, verbose = process.argv.includes('-v');
-const MIN_WIN = 8;
+const MIN_WIN = 8, IMP_LAND = 120, IMP_END = 90, CARTX = 100;
 let bad = 0;
 const clone = c => Object.assign({}, c);
 function run(L, C, inp, n) { for (let i = 0; i < n; i++) { Ph.step(C, inp, L); if (C.y > L.H + 40) return false; } return true; }
@@ -74,6 +78,71 @@ for (let si = 0; si < COURSES.length; si++) {
     if (C.x < L.goal && ok) { console.log(`  ${lab} route ${route}: did not reach the goal (x=${Math.round(C.x)})`); bad++; }
     console.log(`${lab.padEnd(9)} ${L.name.padEnd(17)} route ${route}: ${gaps} gaps, tightest window ${minW === 99 ? '-' : minW + 'f'}, ${(frames / 60).toFixed(0)}s${ok ? '' : '  FAIL'}`);
   }
+  if (!L.tut) impCheck(L, lab);
+}
+// ---- RAIL IMPs ----
+
+// drive a course like the gap check does (take off in the middle of each window), calling each(C, landX) per frame
+function drive(L, base, each) {
+  const C = Ph.newCart(L, -200), seen = new Set(); let landX = -1e9, frames = 0;
+  const step = inp => { Ph.step(C, inp, L); frames++; return each(C, landX) !== false && C.y <= L.H + 40; };
+  while (C.x < L.goal + 40 && frames < 60 * 600) {
+    if (C.rail >= 0) {
+      const r = L.rails[C.rail];
+      if (!Ph.nexts(L, r).length && !seen.has(r) && r.x1 - C.x < 150) {
+        seen.add(r);
+        if (!tryJumpFree(L, C, base)) {
+          const good = []; for (let k = 0; k < 220; k++) good.push(tryJump(L, C, base, k, true, r.x1));
+          let best = 0, bs = -1, cur = 0; good.forEach((g, k) => { if (g) { cur++; if (cur > best) { best = cur; bs = k - cur + 1; } } else cur = 0; });
+          if (!best) return;
+          for (let k = bs + (best >> 1); k > 0; k--) if (!step(base)) return;
+          if (!step(Object.assign({}, base, { jp: true, jh: true }))) return;
+          let f = 0; while (C.rail < 0 && f++ < 300) if (!step(Object.assign({}, base, { jh: true }))) return;
+          landX = C.x; continue;
+        }
+      }
+    }
+    if (!step(base)) return;
+  }
+}
+function impCheck(L, lab) {
+  const imps = (L.waves || []).filter(w => w[1] === 'imp'); if (!imps.length) return;
+  const met = imps.map(() => false);
+  for (const route of ['n', 'u', 'd']) for (const pace of ['l', 'n', 'r']) for (const sp of [1, 2]) {
+    const base = { l: pace === 'l', r: pace === 'r', u: route === 'u', d: route === 'd', jp: false, jh: false };
+    const gh = imps.map(() => null), done = imps.map(() => false);
+    drive(L, base, (C, landX) => {
+      const camx = C.x - CARTX + (C.vx - 1.6) * 18;
+      imps.forEach((w, i) => {
+        if (done[i]) return;
+        let g = gh[i];
+        if (!g) {
+          if (w[0] >= camx + 340) return;
+          const ix = w[0] + 40, down = w[3] && w[3].route === 'down'; let ry = null;
+          for (const r of L.rails) if (ix >= r.x0 && ix < r.x1) { const yy = Ph.yAt(r, ix); if (ry == null || (down ? yy > ry : yy < ry)) ry = yy; }
+          if (ry == null) { done[i] = true; return; }
+          g = gh[i] = { x: ix, y: ry, vy: 0, st: 'sit', t: 0 };
+        }
+        g.t++;
+        if (g.st === 'sit') { if (g.x - C.x < 150) { g.st = 'hop'; g.vy = -2.6; } }
+        else {
+          g.x -= 0.7 * sp; g.vy += 0.18; g.y += g.vy;
+          if (g.vy >= 0) { const rb = Ph.railBelow(L, g.x, g.y - 6); if (rb && g.y >= rb.y) { g.y = rb.y; g.vy = -2.4 - (g.t % 3) * 0.3; } if (!rb && g.y > L.H + 40) { done[i] = true; return; } }
+        }
+        if (g.x < C.x - 80) { done[i] = true; return; }
+        const gy = g.y - 6, rr = 5;
+        if (g.x + rr > C.x - 14 && g.x - rr < C.x + 16 && gy + rr > C.y - 26 && gy - rr < C.y - 2) {
+          done[i] = true; met[i] = true;
+          const r = C.rail >= 0 ? L.rails[C.rail] : null, toEnd = r && !Ph.nexts(L, r).length ? r.x1 - C.x : 1e9, since = C.x - landX;
+          const msg = `  ${lab} imp at x=${w[0] + 40} route ${route} pace ${pace} speed ${sp}: met at x=${Math.round(C.x)}, ${C.rail < 0 ? 'IN THE AIR' : 'on the rail'}, ${Math.round(since)}px after landing, ${toEnd > 1e8 ? '-' : Math.round(toEnd) + 'px'} before a broken rail`;
+          if (C.rail < 0 || since < IMP_LAND || toEnd < IMP_END) { console.log(msg + '  << UNFAIR'); bad++; }
+          else if (verbose) console.log(msg);
+        }
+      });
+    });
+  }
+  imps.forEach((w, i) => { if (!met[i]) { console.log(`  ${lab} imp at x=${w[0] + 40}: no route ever meets it (it falls into a gap)  << WASTED`); bad++; } });
+  console.log(`${lab.padEnd(9)} ${L.name.padEnd(17)} ${imps.length} rail imps checked`);
 }
 function tryJumpFree(L, C0, base) {
   const C = clone(C0);
