@@ -72,4 +72,15 @@ const SECTIONS = {
   entry:    { P1: ['epl', 'organ'] },
   allclear: { P1: ['lead', 'organ'] },
 };
-module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS };
+// the two PSG parts tools/music.js adds (the second voice under the melody, the high broken-chord figure):
+// [browser instrument, volume 0..15 (, lowest pitch of the figure)]
+const EXTRA = {
+  title:  { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  st1:    { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  st2:    { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  st3:    { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  shrine: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  palace: { harm: ['vlead', 8], spark: ['vpluck', 7] },
+  bonus:  { harm: ['vlead', 8], spark: ['vpluck', 7] },
+};
+module.exports = { V, VLV, voiceOf, CARRIERS, SECTIONS, EXTRA };

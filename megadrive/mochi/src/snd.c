@@ -25,8 +25,10 @@ typedef struct {
   /* hardware state */
   u8 kon, keyed, hw_patch, hw_tl; u16 hw_freq;
 } Voice;
-static Voice mus[8], sfx[3];
-static const u8 MKIND[8] = { K_P, K_P, K_T, K_N, K_D, K_V, K_V, K_S };   /* V1 (index 5) plays on the PSG */
+#define N_MUS 10
+static Voice mus[N_MUS], sfx[3];
+/* V1 (index 5) plays on PSG tone 3; 8 and 9 are the Mega Drive's own parts on PSG tones 1 and 2 (an effect cuts in) */
+static const u8 MKIND[N_MUS] = { K_P, K_P, K_T, K_N, K_D, K_V, K_V, K_S, K_V, K_V };
 static const SndSong *song; static u16 tick, macc, tempo = 256; static u8 playing, paused, sfx_pri[3], sfx_live[3];
 static u8 drum_go; static u16 drum_ptr, drum_len;
 
@@ -83,7 +85,7 @@ void snd_init(void) {
   }
   for (c = 0; c < 4; c++) psg_vol(c, 15);
   z80_give();   /* the Z80 starts at 0 (it has been held since the reset) */
-  for (c = 0; c < 8; c++) { mus[c].kind = MKIND[c]; mus[c].hw_patch = 0xFF; }
+  for (c = 0; c < N_MUS; c++) { mus[c].kind = MKIND[c]; mus[c].hw_patch = 0xFF; }
   sfx[0].kind = sfx[1].kind = K_P; sfx[2].kind = K_N;
 #ifdef SNDTEST
   psg_tone(0, 254); psg_vol(0, 0);
@@ -149,14 +151,14 @@ static void reset_voice(Voice *v) { u8 k = v->kind, p = v->hw_patch, ky = v->key
 static void step_music(void) {
   u8 c;
   if (tick >= song->len) {
-    if (song->loop < 0) { playing = 0; for (c = 0; c < 8; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; return; }
+    if (song->loop < 0) { playing = 0; for (c = 0; c < N_MUS; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; return; }
     tick = song->loop;
   }
-  for (c = 0; c < 8; c++) stream(&mus[c]);
+  for (c = 0; c < N_MUS; c++) stream(&mus[c]);
 #ifdef SNDTEST
   if (tick < 8) { SRAM_CTRL = 1; SRAM[(300 + tick * 4) * 2] = mus[0].on; SRAM_CTRL = 0; }
 #endif
-  for (c = 0; c < 8; c++) frame(&mus[c]);
+  for (c = 0; c < N_MUS; c++) frame(&mus[c]);
 #ifdef SNDTEST
   if (tick < 8) { SRAM_CTRL = 1; SRAM[(301 + tick * 4) * 2] = mus[0].on; SRAM[(302 + tick * 4) * 2] = mus[0].out; SRAM[(303 + tick * 4) * 2] = mus[0].iv; SRAM_CTRL = 0; }
 #endif
@@ -180,7 +182,7 @@ static u8 step_sfx(void) {
 void snd_play(u8 n) {
   u8 c; const SndSong *s = &SND_SONG[n]; CS_BEGIN
   song = s; tick = 0; macc = 0; tempo = 256; paused = 0; playing = 1;
-  for (c = 0; c < 8; c++) { Voice *v = &mus[c]; reset_voice(v); v->base = s->ch[c] == 0xFFFF ? 0 : s->data + s->ch[c]; v->live = v->base != 0;
+  for (c = 0; c < N_MUS; c++) { Voice *v = &mus[c]; reset_voice(v); v->base = s->ch[c] == 0xFFFF ? 0 : s->data + s->ch[c]; v->live = v->base != 0;
 #ifdef SOLO
     if (c != SOLO) v->live = 0;
 #endif
@@ -188,7 +190,7 @@ void snd_play(u8 n) {
   drum_len = 0; drum_go = 1;
   CS_END
 }
-void snd_stop(void) { u8 c; CS_BEGIN playing = 0; for (c = 0; c < 8; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; CS_END }
+void snd_stop(void) { u8 c; CS_BEGIN playing = 0; for (c = 0; c < N_MUS; c++) voff(&mus[c]); drum_len = 0; drum_go = 1; CS_END }
 void snd_sfx(u8 id) {
   const SndSfx *s = &SND_SFX[id]; u8 i; CS_BEGIN
   for (i = 0; i < 3; i++) {
@@ -206,7 +208,9 @@ u8 snd_playing(void) { return playing; }
 /* ---- once per frame ---- */
 static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accompaniment, bass, V2, saw) */
 #define V1_ATT 2   /* the PSG echo voice, against the FM */
-#define NZ_ATT 0   /* music noise (hats, cymbals) */
+#define NZ_ATT 0
+#define H_ATT 2    /* the second voice under the melody (PSG tone 1) */
+#define S_ATT 2    /* the high broken-chord figure (PSG tone 2) */   /* music noise (hats, cymbals) */
 /* what a channel should hold this frame, worked out before the Z80's bus is taken (the drums stall while it is held) */
 static u8 fm_on[5], fm_pi[5], fm_tlv[5]; static u16 fm_fr[5];
 static void fm_calc(u8 ch, Voice *v, u8 duck) {
@@ -254,7 +258,9 @@ void snd_vblank(void) {
 #ifdef SNDTEST
   { static u16 n; if (n < 50) { SRAM_CTRL = 1; SRAM[(400 + n) * 2] = (u8)mus[0].pos | (mus[0].live << 7); SRAM[(450 + n) * 2] = mus[0].on | (mus[0].out << 1) | (mus[0].gate << 5); SRAM_CTRL = 0; } n++; }
 #endif
-  psg_voice(0, &sfx[0], sfx_live[0], -1); psg_voice(1, &sfx[1], sfx_live[1], -1);
+  /* tones 1 and 2: the music's own parts, unless an effect is sounding there */
+  if (sfx_live[0]) psg_voice(0, &sfx[0], 1, -1); else psg_voice(0, &mus[8], 1, H_ATT);
+  if (sfx_live[1]) psg_voice(1, &sfx[1], 1, -1); else psg_voice(1, &mus[9], 1, S_ATT);
   /* SFX noise clocks the noise from tone 3 (its pitch): the V1 voice gives tone 3 up while it sounds */
   psg_voice(2, &mus[5], !(sfx_live[2] && sfx[2].out), V1_ATT);
   nz = sfx_live[2] ? &sfx[2] : (!paused ? &mus[3] : 0);
