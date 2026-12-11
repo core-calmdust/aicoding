@@ -76,7 +76,7 @@ def grid_at(L, c, r):
 PALS = {
     # night grove under an indigo sky (as the arcade's): far stalks 0B, near stalks 0A lit 1A; the moon and stars in
     # the HUD's
-    'bamboo':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0A, 0x1A, 0x2A], [0x0F, 0x0B, 0x0A, 0x1A], [0x0F, 0x10, 0x30, 0x38]],
+    'bamboo':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0A, 0x1A, 0x2A], [0x0F, 0x0B, 0x0A, 0x1A], [0x0F, 0x27, 0x30, 0x38]],
     # a black night (こあ: the blue was too strong), the torii, dark-red seigaiha waves, grey stone lanterns and flagstones
     'shrine':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x27], [0x0F, 0x00, 0x16, 0x06], [0x0F, 0x00, 0x30, 0x38]],
     # a dim wooden hall: red-brown walls (the backdrop) under a black kumiko lattice, black beams, warm lanterns
@@ -313,12 +313,81 @@ def stars(cv, R, n, ymax, cols):
         x = int(R.random() * W); y = 24 + int(R.random() * (ymax - 24))
         cv.px(x, y, cols[0] if R.random() < 0.3 else cols[1])
 
+# ---------------- accents (こあ 2026-12-11「モノトーンの階調…差し色を入れたらリッチに」) ----------------
+def grid_clear(L, c0, r0, w, h):
+    # no floor, ladder or pole in these cells, nor a floor just above (its under-row structure)
+    FLR = (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY, T_SOLID)
+    for r in range(r0, r0 + h):
+        for c in range(c0, c0 + w):
+            if grid_at(L, c, r) != T_E or grid_at(L, c, r - 1) in FLR: return False
+    for p in L.get('poles', []):
+        if c0 <= p['c'] < c0 + w and p['r0'] <= r0 + h - 1 and p['r1'] >= r0: return False
+    return True
+
+def plain_blocks(cv, L, y0, y1):
+    """16x16 attribute blocks (in screen pixels) between y0 and y1 holding only the backdrop and nothing kept"""
+    out = []
+    for sr in range(y0 // 8, y1 // 8):
+        if nt_row(sr) % 2 or nt_row(sr + 1) != nt_row(sr) + 1: continue
+        y = sr * 8
+        for bx in range(16):
+            x = bx * 16
+            if (cv.p[y:y + 16, x:x + 16] == cv.bg).all() and not cv.keep[y:y + 16, x:x + 16].any() and grid_clear(L, bx * 2, sr, 2, 2): out.append((x, y))
+    return out
+
+def accent_lanterns(cv, L, n):
+    # paper lanterns in the HUD's palette ($27 body, $38 glow, $30 shine), each alone in its block: in plain sky,
+    # or in front of a far stalk that the lantern's body hides
+    got = []
+    cand = []
+    for sr in range(32 // 8, 200 // 8):
+        if nt_row(sr) % 2 or nt_row(sr + 1) != nt_row(sr) + 1: continue
+        y = sr * 8
+        for bx in range(16):
+            x = bx * 16
+            blk = cv.p[y:y + 16, x:x + 16]
+            if cv.keep[y:y + 16, x:x + 16].any() or not grid_clear(L, bx * 2, sr, 2, 2): continue
+            ys, xs = np.nonzero(blk != cv.bg)
+            if len(xs) and (not (blk[blk != cv.bg] == 0x0B).all() or xs.min() < 3 or xs.max() > 11): continue
+            cand.append((x, y))
+    for (x, y) in sorted(cand, key=lambda b: ((b[0] * 7 + b[1] * 3) % 17)):
+        if any(abs(x - q) < 40 and abs(y - r) < 60 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    for (x, y) in got:
+        cv.rect(x, y, 16, 16, cv.bg)
+        cv.rect(x + 7, y, 1, 3, 0x27)
+        cv.rect(x + 5, y + 3, 5, 1, 0x27)
+        cv.rect(x + 3, y + 4, 9, 9, 0x27); cv.rect(x + 4, y + 4, 7, 1, 0x38); cv.rect(x + 4, y + 12, 7, 1, 0x38)
+        cv.rect(x + 2, y + 6, 11, 5, 0x27)
+        cv.rect(x + 6, y + 5, 3, 7, 0x38); cv.px(x + 7, y + 7, 0x30); cv.px(x + 7, y + 8, 0x30)
+        for yy in (y + 6, y + 9): cv.rect(x + 3, yy, 3, 1, cv.bg); cv.rect(x + 9, yy, 3, 1, cv.bg)
+        cv.rect(x + 5, y + 13, 5, 1, 0x27); cv.rect(x + 7, y + 14, 1, 2, 0x38)
+
+def accent_sakura(cv, L, n, R, y0=32, y1=200):
+    # cherry blossoms in the dango's palette ($25 pink, $30 white), a cluster of two or three five-petal flowers
+    # alone in a block of plain sky (no green, so nothing reads as a dango)
+    blocks = plain_blocks(cv, L, y0, y1)
+    R.shuffle(blocks)
+    got = []
+    for (x, y) in blocks:
+        if any(abs(x - q) < 32 and abs(y - r) < 32 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == n: break
+    def flower(fx, fy):
+        for (dx, dy) in ((0, -2), (-2, -1), (2, -1), (-1, 2), (1, 2)):
+            cv.rect(fx + dx - (1 if dx < 0 else 0), fy + dy, 2 if dx else 1, 1, 0x25)
+            cv.px(fx + dx, fy + dy + (1 if dy < 0 else -1), 0x25)
+        cv.rect(fx - 1, fy - 1, 3, 3, 0x25); cv.px(fx, fy, 0x30)
+    for (x, y) in got:
+        flower(x + 5 + R.randrange(6), y + 5 + R.randrange(6))
+
 def paint_bamboo(cv, L, P):
     R = random.Random(11)
     # the moon, upper right
     cx, cy = 204, 44
-    cv.disc(cx, cy, 22, 0x38); cv.disc(cx, cy, 20, 0x30)
-    for (dx, dy, r) in ((-7, -5, 4), (6, 6, 3), (3, -9, 2), (-3, 8, 2)): cv.disc(cx + dx, cy + dy, r, 0x10)
+    cv.disc(cx, cy, 23, 0x27); cv.disc(cx, cy, 22, 0x38); cv.disc(cx, cy, 20, 0x30)   # a warm rim of glow
+    for (dx, dy, r) in ((-7, -5, 4), (6, 6, 3), (3, -9, 2), (-3, 8, 2)): cv.disc(cx + dx, cy + dy, r, 0x38)
     # bamboo stalks in two depths, placed where the dango blocks cut them least (a dango's 16x16 block can only
     # hold the dango's colours: a stalk through it shows a gap)
     def cut(x, w):
@@ -378,7 +447,8 @@ def paint_bamboo(cv, L, P):
         x = int(R.random() * W); y = 24 + int(R.random() * 150)
         bx, by = x & ~15, y & ~15
         if (cv.p[by:by + 16, bx:bx + 16] != cv.bg).any() or cv.keep[by:by + 16, bx:bx + 16].any(): continue
-        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x10)
+        cv.px(x, y, 0x30 if R.random() < 0.3 else 0x38)
+    accent_lanterns(cv, L, 3)
 
 def paint_shrine(cv, L, P):
     R = random.Random(23)
@@ -412,6 +482,7 @@ def paint_shrine(cv, L, P):
         cv.rect(x - 2, 174, 14, 3, 0x00); cv.rect(x - 1, 173, 12, 1, 0x00); cv.rect(x + 4, 171, 2, 2, 0x00)
         cv.rect(x + 1, 177, 8, 7, 0x00); cv.rect(x + 3, 178, 4, 5, 0x16); cv.rect(x + 4, 179, 2, 3, 0x06)
         cv.rect(x, 184, 10, 3, 0x00); cv.rect(x + 3, 187, 4, 29, 0x00); cv.rect(x + 1, 212, 8, 4, 0x00)
+    accent_sakura(cv, L, 7, random.Random(5))
 
 def paint_workshop(cv, L, P):
     # a timber-framed hall: red-brown plaster panels (the backdrop), black posts placed clear of the dango (a
