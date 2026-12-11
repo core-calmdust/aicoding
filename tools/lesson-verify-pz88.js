@@ -45,7 +45,7 @@ function verify(opt = {}) {
   }
   // (追91, C4X) the connect4 3D mate flow must not tell an on-track move from an off-track one by its words (pz.good / pz.yourMove only when on track)
   if (/onTrack \? B\.tx\('pz\.good'/.test(atl) || /p\.off \? fill\(C4\.mid/.test(atl)) out.push({ step: 'mid91', q: 'C4X', msg: 'the connect4 3D mate flow says other words after a right move (pz.good / pz.yourMove) than after a wrong one' });
-  const games = fs.readdirSync(ROOT).filter(d => fs.existsSync(path.join(ROOT, d, 'app.js')));
+  const games = require('./gamedirs.js')(ROOT).filter(d => fs.existsSync(path.join(ROOT, d, 'app.js')));
   for (const g of games) {
     const src = opt.src && opt.src[g] != null ? opt.src[g] : fs.readFileSync(path.join(ROOT, g, 'app.js'), 'utf8');
     if (!/function puzzleMove\(/.test(src)) continue;

@@ -58,7 +58,9 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 
 ## Folder index
 
-All game folders by category. The folder name is part of each game's public URL (`https://core-calmdust.github.io/aicoding/<folder>/`). Add a new game here when you create its folder.
+All game folders by category. The folder path is part of each game's public URL (`https://core-calmdust.github.io/aicoding/<folder>/`).
+
+New games go into a category folder — `board/`, `puzzle/`, `card/`, `deduction/`, `arcade/` or `lab/` — and older games move there one at a time with `node tools/move-game.js <old> <category>/<name>`, which rewrites the paths and adds the old address to the redirect table of [`404.html`](404.html) (so old links, saves and shared URLs keep working). Add a new game here when you create its folder.
 
 | Category | Folders |
 |---|---|
@@ -70,7 +72,7 @@ All game folders by category. The folder name is part of each game's public URL 
 | Flick & Dexterity (3D, played in the portal; the folder holds the engine) | [`botao/`](botao/) Futebol de Botão · [`carrom/`](carrom/) Carrom · [`crokinole/`](crokinole/) Crokinole · [`golf/`](golf/) Flick Links · [`hockey/`](hockey/) Table Hockey · [`icereversi/`](icereversi/) Curling Reversi · [`molereversi/`](molereversi/) Whack-a-Mole Reversi |
 | Cards, Tiles & Dice | [`poker/`](poker/) Poker · [`blackjack/`](blackjack/) Blackjack · [`baccarat/`](baccarat/) Baccarat · [`bridge/`](bridge/) Contract Bridge · [`hearts/`](hearts/) Hearts · [`guandan/`](guandan/) Guandan · [`hanafuda/`](hanafuda/) Hanafuda · [`domino/`](domino/) Dominoes · [`liarsdice/`](liarsdice/) Liar's Dice · [`riichi/`](riichi/) Riichi Mahjong · [`gbmj/`](gbmj/) Chinese Official Mahjong · [`mahjong/`](mahjong/) JANKA (story mahjong) |
 | Puzzles | [`sudoku/`](sudoku/) Daily Sudoku · [`speed-sudoku/`](speed-sudoku/) Speed Sudoku · [`samegame/`](samegame/) SameGame POP! · [`jailbreak/`](jailbreak/) Jailbreak Slider! · [`blackhole/`](blackhole/) Voidscope · [`neonmirror/`](neonmirror/) Prismatica · [`nobiru/`](nobiru/) Nyororon Anagon · [`slither/`](slither/) Number Loop · [`hitofude/`](hitofude/) One Stroke Line · [`pearl/`](pearl/) Pearl Circuit · [`hashi/`](hashi/) Island Bridges · [`mines/`](mines/) Honeycomb Sweeper · [`quilt/`](quilt/) Starry Patchwork · [`zeroone/`](zeroone/) Bit Panel · [`mathcross/`](mathcross/) Math Crossword · [`sumcross/`](sumcross/) Sum Cross · [`solitaire/`](solitaire/) Solitaire · [`peg/`](peg/) Peg Solitaire |
-| Deduction & Mystery | [`hitblow/`](hitblow/) Hit & Blow · [`seabattle/`](seabattle/) Sea Battle · [`vanished/`](vanished/) The Vanished Collection · [`lampblack/`](lampblack/) Lampblack Werewolf · [`lampblack-test/`](lampblack-test/) Lampblack (staging copy) · [`stormshade/`](stormshade/) Stormshade |
+| Deduction & Mystery | [`hitblow/`](hitblow/) Hit & Blow · [`deduction/seabattle/`](deduction/seabattle/) Sea Battle · [`vanished/`](vanished/) The Vanished Collection · [`lampblack/`](lampblack/) Lampblack Werewolf · [`lampblack-test/`](lampblack-test/) Lampblack (staging copy) · [`stormshade/`](stormshade/) Stormshade |
 | Arcade & Action | [`comet/`](comet/) COMET OUTBURST · [`comet-plus/`](comet-plus/) COMET OUTBURST+ · [`pong.html`](pong.html) CYBER PONG XTREME+ · [`danmaku-inv.html`](danmaku-inv.html) DANMAKU INVADER XTREME+ · [`bitbox/`](bitbox/) BITBOX ARCADE · [`wyrm/`](wyrm/) WYRMSPHERE · [`dreadnoughts/`](dreadnoughts/) DREADNOUGHTS · [`pinball/`](pinball/) Clockwork Observatory · [`quiz/`](quiz/) NEON QUIZ · [`abyss/`](abyss/) Paper Abyss · [`hexdeck/`](hexdeck/) NUMBERLANDS |
 | Other | [`tradelab/`](tradelab/) TRADE LAB (trading-bot simulator) · [`software/`](software/) Software page assets (MiniMax H3 WebUI) · [`praline/`](praline/) Praline REV assets |
 | Previous versions | [`reversi_v3.html`](reversi_v3.html) Reversi v3.1 · [`checker.html`](checker.html) Checkers (old) |
@@ -81,6 +83,7 @@ All game folders by category. The folder name is part of each game's public URL 
 | Path | What it is |
 |---|---|
 | [`index.html`](index.html) | top page |
+| [`404.html`](404.html) | not-found page; also forwards the old addresses of games moved into category folders |
 | [`style.css`](style.css) | top page style |
 | [`atlas/`](atlas/) | World Board Game Atlas portal (3D table, achievements, shop, gacha) |
 | [`shared/`](shared/) | modules shared by the games (header bar, rules tutorial, puzzle books, saves, online, rating…) |
