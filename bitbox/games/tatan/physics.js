@@ -17,9 +17,12 @@
 const T = { E: 0, SOLID: 1, PLAT: 2, BLINK: 9, SPIKE: 10 };
 const W = 40, H = 28;
 const K = {
-  // ground and jump: the first game's feel, unchanged (ぺったんたん！ physics.js)
+  // ground: the first game's feel. The jump floats longer than the first game's (こあ 2026-12-11「ジャンプ主体なので
+  // 滞空時間を少し長めに」): the same take-off, a wider and softer apex while the button is held, a gentler fall. A held
+  // jump stays in the air 34 frames (was 27) and rises 29px (was 28); a tapped jump is unchanged
   WALK: 1.6, START: 1, ACC: 0.3, DEC: 0.28, SKID: 0.45, AIR_ACC: 0.3, AIR_DRAG: 0.04, AIR_RUN: 1.6,
-  JUMP: 4.6, G_UP: 0.36, G_APEX: 0.18, G_CUT: 0.85, G_DOWN: 0.55, MAXFALL: 5,
+  JUMP: 4.6, G_UP: 0.38, G_APEX: 0.13, G_CUT: 0.85, G_DOWN: 0.5, MAXFALL: 4.8,
+  APEX_UP: 1.2, APEX_DN: 1.0,   // the apex band: rising slower than this / falling slower than this, the held gravity is G_APEX
   SPRING: 4.75, G_SPR_UP: 0.21, G_SPR_APEX: 0.13, G_SPR_DOWN: 0.34, SPR_MAXFALL: 3.8,
   COYOTE: 6, BUFFER: 8, HALFW: 4, FOOT: 3, BODY: 13,
   // athletics
@@ -285,7 +288,7 @@ function step(P, inp, L) {
     P.airT++;
     if (P.spr) { const gs = P.vy < 0 ? (P.vy > -0.9 ? K.G_SPR_APEX : K.G_SPR_UP) : (P.vy < 0.7 ? K.G_SPR_APEX : K.G_SPR_DOWN); P.vy = Math.min(K.SPR_MAXFALL, P.vy + gs); }
     else {
-      const gg = P.vy < 0 ? (inp.jh ? (P.vy > -0.9 ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < 0.7 ? K.G_APEX : K.G_DOWN);
+      const gg = P.vy < 0 ? (inp.jh ? (P.vy > -K.APEX_UP ? K.G_APEX : K.G_UP) : K.G_CUT) : (inp.jh && P.vy < K.APEX_DN ? K.G_APEX : K.G_DOWN);
       P.vy = Math.min(K.MAXFALL, P.vy + gg);
     }
   } else P.spr = false;
