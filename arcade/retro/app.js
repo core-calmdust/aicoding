@@ -382,6 +382,9 @@ function benchRunAhead() {
 }
 
 /* ---------------- saves ---------------- */
+// Mid-game saves are switched off for now (こあ 2026-12-11「一旦セーブ機能無効に」: a resumed state left the game
+// stuck). Old states are wiped on load. The cartridge's own battery RAM (high scores) still works.
+const SAVES = false;
 const SRAM_KEY = () => 'retro-sram-' + game.id, SAVE = () => 'retro-save-' + game.id, AUTO = () => 'retro-auto-' + game.id;
 function keepSram() {
   if (!M || !M.hasBattery() || !M.sramDirty()) return;
@@ -395,11 +398,11 @@ function snapshot() { return { sid: runSid, sys: game.sys, rom: romId, state: M.
 let romId = '';
 function romHash(b) { let h = 0x811C9DC5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return b.length.toString(36) + '-' + (h >>> 0).toString(36); }
 function fits(s) { return !!(s && s.sys === game.sys && s.state && s.rom === romId); }
-function getSave(k) { if (!romId) return null; const s = GameSave.get(k); if (s && !fits(s)) { GameSave.clear(k); return null; } return s; }
-function saveNow() { if (!M || !running) return false; keepSramForce(); return GameSave.put(SAVE(), snapshot()); }
+function getSave(k) { if (!SAVES) { GameSave.clear(k); return null; } if (!romId) return null; const s = GameSave.get(k); if (s && !fits(s)) { GameSave.clear(k); return null; } return s; }
+function saveNow() { if (!SAVES || !M || !running) return false; keepSramForce(); return GameSave.put(SAVE(), snapshot()); }
 function keepSramForce() { if (M && M.hasBattery()) { const b = M.getSram(); if (b) LS.set(SRAM_KEY(), RetroMD.b64(b)); } }
-window.addEventListener('pagehide', () => { if (M && running) { keepSramForce(); GameSave.put(AUTO(), snapshot()); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && M && running) { keepSramForce(); GameSave.put(AUTO(), snapshot()); } });
+window.addEventListener('pagehide', () => { if (M && running) { keepSramForce(); if (SAVES) GameSave.put(AUTO(), snapshot()); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && M && running) { keepSramForce(); if (SAVES) GameSave.put(AUTO(), snapshot()); } });
 
 /* ---------------- overlay cards ---------------- */
 let ovKind = null, ovItems = [], ovSel = 0;
@@ -451,7 +454,7 @@ function pauseCard() {
   const items = [{ k: 'resume', label: T('resume'), go: resume, def: true }];
   const sv = getSave(SAVE());
   if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
-  if (!GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
+  if (SAVES && !GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
   items.push({ k: 'reset', label: T('reset'), go: () => { M.reset(); resume(); } });
   items.push({ k: 'quit', label: T('quit'), go: quitAsk });
   ov('pause', `<h2>${esc(T('pause'))}</h2>` + items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join(''), items);
@@ -473,6 +476,7 @@ function togglePause() { if (!running) return; if (ovKind === 'help') { pauseCar
 function pause() { if (!running || paused) return; paused = true; if (ac) ac.suspend().catch(() => {}); pauseCard(); }
 function resume() { paused = false; ovClose(); if (ac) { ac.resume().catch(() => {}); if (outNode) outNode.port.postMessage({ flush: 1 }); } last = performance.now(); }
 function quitAsk() {
+  if (!SAVES) { keepSramForce(); stopGame(); return; }
   const old = GameSave.get(SAVE());
   GameSave.ask({ lang, over: old && old.sid !== runSid }).then((k) => {
     if (k === 'save') { saveNow(); stopGame(); }
@@ -512,7 +516,7 @@ async function boot(save) {
   running = true; paused = false; fill = 0; adj = 1;
   if (outNode) outNode.port.postMessage({ flush: 1 });
   applyVol();
-  document.body.classList.add('playing'); $('btnPause').hidden = false; $('btnSave').hidden = GameSave.phone();
+  document.body.classList.add('playing'); $('btnPause').hidden = false; $('btnSave').hidden = !SAVES || GameSave.phone();
   layout(); last = performance.now(); rafHz = [];
 }
 function showHint() {
