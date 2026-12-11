@@ -425,7 +425,10 @@ function nudge(R, P, v, cells, J, k) {
     const i = R.pick(cells); let used = 0;
     for (const r of P.cr[i]) if (r >= 0) for (const j of P.runs[r].cells) used |= 1 << v[j];
     const free = digitsOf(FULL & ~used); if (!free.length) continue;
-    if (k.ext && R() < k.ext) free.sort((a, b) => Math.abs(b - 5) - Math.abs(a - 5) + (R() - .5)); const d = k.ext && R() < k.ext ? free[0] : R.pick(free), old = v[i]; v[i] = d;
+    // (was a sort whose comparator drew from R: how often it is called is up to the browser, so the same seed gave other boards on
+    // other devices, and even from one call to the next once the page had warmed up. The same idea without it: a far-from-5 digit, ties by R)
+    let top = null; if (k.ext && R() < k.ext) { const far = Math.max(...free.map(x => Math.abs(x - 5))); top = free.filter(x => Math.abs(x - 5) === far); }
+    const d = k.ext && R() < k.ext ? (top ? R.pick(top) : free[0]) : R.pick(free), old = v[i]; v[i] = d;
     const sc = reach(parse(Object.assign({}, J, { a: J.a.slice(0, P.cells[i]) + d + J.a.slice(P.cells[i] + 1) })), k.t);
     v[i] = old; if (!best || sc > best.sc) best = { i, d, sc };
   }
