@@ -185,7 +185,8 @@
     springV(camS.pos, camS.vp, tp, w, dt); springV(camS.look, camS.vl, tl, w * 1.1, dt);
     cam.position.copy(camS.pos); cam.lookAt(camS.look);
     // nudge / tilt shake
-    const N = world.nudge; if (N) { cam.position.x += N.x * .00004; cam.position.z -= N.y * .00004; }
+    const N = world.nudge; if (N) { cam.position.x += N.x * .001; cam.position.z -= N.y * .001; }
+    if (!isFinite(cam.position.x + cam.position.y + cam.position.z)) { camS.init = false; camS.vp.set(0, 0, 0); camS.vl.set(0, 0, 0); }
     if (view.shake > 0) { view.shake = Math.max(0, view.shake - dt * 3); cam.position.x += (Math.random() - .5) * view.shake * .004; cam.position.y += (Math.random() - .5) * view.shake * .004; }
   }
 
