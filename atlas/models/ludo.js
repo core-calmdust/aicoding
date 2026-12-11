@@ -40,14 +40,17 @@
     const c = document.createElement('canvas'); c.width = c.height = S;
     const tex = new TT.CanvasTexture(c); tex.encoding = TT.sRGBEncoding; tex.anisotropy = 8;
     pics[key] = tex;
-    if (!B) return tex;
+    // (2026-12-11) drawn ahead and GPU-compressed (Table3D.ktxOr); else drawn here from the 2D board's SVG as before
+    return KO(key, tex, () => {
+    if (!B) return;
     const d = B.drawBoard(rule, design), pad = rule === 'pachisi' ? .25 : .32;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.n + 2 * pad} ${d.n + 2 * pad}" width="${S}" height="${S}">${d.svg}</svg>`;
     const img = new Image();
     img.onload = () => { const g = c.getContext('2d'); g.clearRect(0, 0, S, S); g.drawImage(img, 0, 0, S, S); tex.needsUpdate = true; if (X.kick) X.kick(300); };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    return tex;
+    });
   }
+  const KO = (key, t, draw) => X.ktxOr ? X.ktxOr(key, t, draw) : (draw(), t);
 
   /* ---------- pieces ---------- */
   const COLS = { ludo: [0xe2403a, 0x2fa65a, 0xf2c12e, 0x2f7ad8], pachisi: [0xf0c02c, 0xd63a2c, 0x2b2b31, 0x3a9a5a] };
@@ -256,11 +259,15 @@
     const map = new TT.CanvasTexture(mc); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
     const alpha = new TT.CanvasTexture(ac);
     pegPic.map = map; pegPic.alpha = alpha;
+    // (2026-12-11) both drawn ahead and GPU-compressed (Table3D.ktxOr); else drawn here as before
     const k = S / Wt, u = UP.ludo, o0 = (Wt - W) / 2;   // world → px; the board picture's square starts at o0
     const cell = (gx, gy) => [(o0 + (gx + pad) * u) * k, (o0 + (gy + pad) * u) * k], cpx = u * k;
     const holes = A ? A.holes() : [];
+    KO('ldPegA', alpha, () => {
     // the alpha map: white plank, black holes
     { const g = ac.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); g.fillStyle = '#000'; holes.forEach(([x, y]) => { const [px, py] = cell(x, y); g.beginPath(); g.arc(px, py, HOLE * cpx, 0, 7); g.fill(); }); alpha.needsUpdate = true; }
+    });
+    KO('ldPegMap', map, () => {
     let wood = null, paint = null;
     const draw = () => {
       const g = mc.getContext('2d');
@@ -286,6 +293,7 @@
     const wi = new Image(); wi.onload = () => { wood = wi; draw(); }; wi.src = new URL('../../ludo/img/wood-board.webp?v=2', ME).href;
     if (B && A) { const d = A.peg(), n = 15, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${n + 2 * pad} ${n + 2 * pad}" width="${S}" height="${S}">${d}</svg>`;
       const pi = new Image(); pi.onload = () => { paint = pi; draw(); }; pi.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+    });
     return pegPic;
   }
   function pegBoard(base, W, H, pad) {

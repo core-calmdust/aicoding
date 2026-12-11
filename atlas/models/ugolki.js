@@ -37,7 +37,14 @@
   function topTex() {
     if (topT) return topT;
     const TT = T(), ppu = SZ(LO() ? 110 : 150), Wp = Math.round(W * ppu), Hp = Math.round(H * ppu);
-    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = Wp; c.height = Hp;
+    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    const n = document.createElement('canvas'), nm = new TT.CanvasTexture(n); nm.anisotropy = 4;
+    // (2026-12-11) drawn only when atlas/tools/tex-ktx2.js has not baked a GPU-compressed copy (Table3D.ktxOr)
+    if (X.ktxOr) { X.ktxOr('ugTop', map, drawMap); X.ktxOr('ugTopN', nm, drawN); } else { drawMap(); drawN(); }
+    return (topT = { map, nm });
+    function drawMap() {
+    const g = c.getContext('2d');
     const ox = (W - S) / 2 * ppu, oy = (H - S) / 2 * ppu, F = S * ppu;
     const base = () => {   // a porcelain white with a soft cool glaze cloud (while the pictures load, and under the frame's flowers)
       const gr = g.createLinearGradient(0, 0, Wp, Hp); gr.addColorStop(0, '#f6f8fc'); gr.addColorStop(.5, '#eef1f8'); gr.addColorStop(1, '#f4f6fb'); g.fillStyle = gr; g.fillRect(0, 0, Wp, Hp);
@@ -47,8 +54,7 @@
       g.strokeStyle = COBALT2; g.lineWidth = ppu * .035; g.strokeRect(ox - ppu * .06, oy - ppu * .06, F + ppu * .12, F + ppu * .12);
       g.strokeStyle = 'rgba(29,63,154,.55)'; g.lineWidth = ppu * .012; g.strokeRect(ox - ppu * .13, oy - ppu * .13, F + ppu * .26, F + ppu * .26);
     };
-    base(); rim();
-    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    base(); rim(); map.needsUpdate = true;
     Promise.all([loadImg(IMG + 'fr-gzhel.webp'), loadImg(IMG + 'bd-gzhel.webp')]).then(([fr, bd]) => {
       base();
       if (fr) {   // the painted flowers, as the 2D frame shows them (the picture is a 2 × 2 sheet of motifs, ~1.9 squares each)
@@ -62,8 +68,10 @@
       rim();
       map.needsUpdate = true; if (X.kick) X.kick(300);
     });
+    }
+    function drawN() {
     // the relief: each tile a gently pillowed glazed square, a grout groove between them, a raised rim line round the field
-    const ns = SZ(LO() ? 48 : 64), nW = Math.round(W * ns), nH = Math.round(H * ns), n = document.createElement('canvas'); n.width = nW; n.height = nH;
+    const ns = SZ(LO() ? 48 : 64), nW = Math.round(W * ns), nH = Math.round(H * ns); n.width = nW; n.height = nH;
     const ng = n.getContext('2d'), img = ng.createImageData(nW, nH), d = img.data, hh = new Float32Array(nW * nH);
     const hAt = (x, z) => {   // world x, z → height (relative)
       const u = x + S / 2, v = z + S / 2;
@@ -82,9 +90,8 @@
       const dx = -(Rr - L) * ns / 2, dz = -(D - U) * ns / 2, l = Math.hypot(dx, 1, dz), i = (y * nW + x) * 4;
       d[i] = (dx / l * .5 + .5) * 255; d[i + 1] = (-dz / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255;
     }
-    ng.putImageData(img, 0, 0);
-    const nm = new TT.CanvasTexture(n); nm.anisotropy = 4;
-    return (topT = { map, nm });
+    ng.putImageData(img, 0, 0); nm.needsUpdate = true;
+    }
   }
 
   /* ---------- the slab: a rounded, bevelled porcelain block ---------- */

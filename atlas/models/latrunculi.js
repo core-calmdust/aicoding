@@ -104,7 +104,7 @@
       d[i * 4] = 0; d[i * 4 + 1] = Math.round((rr + (.2 - rr) * gold) * 255); d[i * 4 + 2] = Math.round(gold * 255); d[i * 4 + 3] = 255;
     }
     q.putImageData(id, 0, 0);
-    const t = metalTex(look); t.image = m; t.needsUpdate = true;
+    const t = metalTex(look); if (t.__ktx) return; t.image = m; t.needsUpdate = true;   // (its GPU-compressed copy already in: Table3D.ktxOr)
   }
   function metalTex(look) { return metals[look] || (metals[look] = (() => { const c = document.createElement('canvas'); c.width = c.height = 2; const q = c.getContext('2d'); q.fillStyle = 'rgb(0,' + Math.round(LK[look][3] * 255) + ',0)'; q.fillRect(0, 0, 2, 2); return new (T().CanvasTexture)(c); })()); }
 
@@ -150,6 +150,10 @@
     const nmT = new TT.CanvasTexture(nm); nmT.anisotropy = 4;
     { const q = nm.getContext('2d'); q.fillStyle = 'rgb(128,128,255)'; q.fillRect(0, 0, nW, nH); }
     const frKey = look === 'wood' ? 'fr-woodfield' : 'fr-' + look, bdKey = look === 'wood' ? 'bd-woodgrid' : 'bd-' + look;
+    // (2026-12-11) the three pictures (colour, normal, the gold's metal) composed ahead and GPU-compressed (Table3D.ktxOr): nothing to
+    // fetch or compose then; any of them missing → composed here as before
+    let comp = false;
+    const compose = () => { if (comp) return; comp = true;
     Promise.all([loadImg(frKey), loadImg(bdKey)]).then(([fr, bd]) => {
       const tile = ppu * K[2];
       if (look === 'giallo') { const mc = marble('rosso'), mt = ppu * 3.4; for (let y = 0; y < Hp; y += mt) for (let x = 0; x < Wp; x += mt) g.drawImage(mc, x, y, mt, mt); }
@@ -191,6 +195,10 @@
       ng.putImageData(img, 0, 0); nmT.needsUpdate = true;
       if (X.kick) X.kick(300);
     });
+    };
+    const KO = (k, t) => X.ktxOr ? X.ktxOr(k, t, compose) : (compose(), t);
+    KO('lt' + look, map); KO('lt' + look + 'N', nmT);
+    if (look === 'lux' || look === 'pompeii') KO('lt' + look + 'M', metalTex(look));
     return (tops[look] = { map, nm: nmT });
   }
   // stone: earth in the chips and along the broken edges, stains, lichen, two cracks

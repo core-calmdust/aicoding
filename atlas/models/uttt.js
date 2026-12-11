@@ -44,7 +44,12 @@
   function topTex(look) {
     if (tops[look]) return tops[look];
     const TT = T(), W = F + 2 * BW, ppu = SZ(LO() ? 72 : 102), Wp = Math.round(W * ppu), o = BW * ppu;
-    const c = document.createElement('canvas'); c.width = c.height = Wp; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = c.height = Wp;
+    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    // (2026-12-11) drawn only when atlas/tools/tex-ktx2.js has not baked a GPU-compressed copy (Table3D.ktxOr)
+    return (tops[look] = X.ktxOr ? X.ktxOr('utTop' + look, map, draw) : (draw(), map));
+    function draw() {
+    const g = c.getContext('2d');
     const [base, dark, light] = FR[look]; sd = look.length * 131;
     // four trapezoids meeting at the corners; each one's grain runs along its side
     const side = (pts, horiz) => {
@@ -66,15 +71,14 @@
     shade([[0, Wp], [Wp, Wp], [Wp - o, Wp - o], [o, Wp - o]], 'rgba(0,0,0,.12)'); shade([[Wp, 0], [Wp, Wp], [Wp - o, Wp - o], [Wp - o, o]], 'rgba(0,0,0,.08)');
     // the mitre joints, and a groove where the frame meets the board
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(1, ppu * .012); [[0, 0, o, o], [Wp, 0, Wp - o, o], [0, Wp, o, Wp - o], [Wp, Wp, Wp - o, Wp - o]].forEach(([a, b, x, y]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); });
-    g.fillStyle = look === 'slate' ? '#26302b' : '#3a2a1c'; g.fillRect(o, o, Wp - 2 * o, Wp - 2 * o);
-    const map = new TT.CanvasTexture(c); map.encoding = TT.sRGBEncoding; map.anisotropy = 8;
+    g.fillStyle = look === 'slate' ? '#26302b' : '#3a2a1c'; g.fillRect(o, o, Wp - 2 * o, Wp - 2 * o); map.needsUpdate = true;
     loadImg(IMG + 'bd-' + look + '.webp').then(im => {
       if (im) g.drawImage(im, o, o, Wp - 2 * o, Wp - 2 * o);
       // a soft inner shadow where the frame stands above the board
       const sh = ppu * .14; [[o, o, Wp - 2 * o, sh, 0, 1], [o, o, sh, Wp - 2 * o, 1, 0]].forEach(([x, y, w, h, vx, vy]) => { const gr = g.createLinearGradient(x, y, x + vx * sh, y + vy * sh); gr.addColorStop(0, 'rgba(0,0,0,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); });
       map.needsUpdate = true; if (X.kick) X.kick(300);
     });
-    return (tops[look] = map);
+    }
   }
   function sideTex(look) {
     return mat('sideT' + look, () => X.canvasTex('ut-side-' + look, 256, 64, (g, W, H) => {
