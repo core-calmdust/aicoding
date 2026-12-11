@@ -1144,6 +1144,18 @@ static long long stQ, stProbe, stHit, stTTcut, stCut, stCut1, stCutTT, stCutIdx,
 #define MATE 30000
 #define INF 32000
 #define MAXPLY 64
+/* (2026-12-11) search v10 (search10.h): the one-thread native builds; -DSEARCH10 for another one-thread build, -DNO_SEARCH10 without */
+#if defined(NATIVE) && !defined(MT) && !defined(NO_SEARCH10) && !defined(SEARCH10)
+#define SEARCH10
+#endif
+#ifdef SEARCH10
+static void yTTClear(void); static void yHistClear(void); static int y10On, yCanon;   /* set_param 200: search v10 on; 201: equal moves in a common order (tools/match/treecmp.sh) */
+#define Y10_TTCLEAR yTTClear()
+#define Y10_ON y10On
+#else
+#define Y10_TTCLEAR ((void)0)
+#define Y10_ON 0
+#endif
 #ifndef TT_BITS
 #define TT_BITS 20   /* (the one-thread table: 2^20 entries x 12 bytes; -DTT_BITS for tests) */
 #endif
@@ -1224,7 +1236,7 @@ static void tt2Clear(void);
 #endif
 EXPORT(tt_clear) void tt_clear(void) { memset(PL_TT, 0, sizeof PL_TT); memset(busyT, 0, sizeof busyT); tt2Clear(); }
 #else
-EXPORT(tt_clear) void tt_clear(void) { memset(tt, 0, sizeof tt); }
+EXPORT(tt_clear) void tt_clear(void) { memset(tt, 0, sizeof tt); Y10_TTCLEAR; }
 #endif
 
 #define NBUF (MAXPLY + 32)
@@ -1274,7 +1286,11 @@ static int P[128] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 
 };   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
 static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
-EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
+EXPORT(set_param) void set_param(int k, int v) {
+#ifdef SEARCH10
+  if (k == 200) { y10On = v; return; } if (k == 201) { yCanon = v; return; }
+#endif
+  if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 128) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
 /* experimental features (all off by default):
    P5 log-LMR, P6 counter-move ordering, P7 quiet checks in first qsearch ply, P10 razoring, P11 extend all checks, P12 LMP base;
    search v3 (2026-11-08, MODEL_CARD.md): P22 history v2 (gravity, malus, continuation history; on), P23 ProbCut margin (200, on),
@@ -2311,6 +2327,9 @@ static void rootMoveToFront(int idx) {
   for (int k = idx; k > 0; k--) { rootM[k] = rootM[k - 1]; rootS[k] = rootS[k - 1]; }
   rootM[0] = m; rootS[0] = s;
 }
+#ifdef SEARCH10
+#include "search10.h"
+#endif
 static double searchRoot(int depth, double alpha, double beta) {
   double best = -INF; int first = 1;
   pvLen[0] = 0;
@@ -2446,6 +2465,9 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
   res[0] = rootM[0]; res[1] = 0; res[3] = 1; res[4] = rootM[0]; resScore = 0;
   double prevScore = 0;
   int d0 = 1, rootRecov = 0;
+#ifdef SEARCH10
+  if (y10On) yNewSearch();
+#endif
 #ifdef MT
   /* (2026-11-09) every thread iterates 1, 2, 3, … like the main one: the helpers' start a ply ahead (every other one) was slower
      to the main thread's depth in the measurement (MODEL_CARD.md). The root key: the position, its history length and the root
@@ -2464,6 +2486,9 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
     rootDepth = depth;
     double alpha = -INF, beta = INF, delta = P[27] ? P[27] : 60, score;
     if (depth >= 4) { alpha = prevScore - delta; beta = prevScore + delta; }
+#ifdef SEARCH10
+    if (y10On) score = yIterate(depth); else
+#endif
     if (P[20]) {
       /* (P20, 2026-12-03) the window as Stockfish / YaneuraOu keep it: narrow (P20 + score^2 / 11000) around the last score;
          after a fail low the window moves below (beta = old alpha), after a fail high above, each time from the value the
@@ -2492,7 +2517,7 @@ EXPORT(root_search) int root_search(double timeMs, int maxDepth, int nodeLim) {
     }
     if (stopFlag && depth > 1) {
       /* aborted iteration: a root move that already beat the previous best in this iteration is kept */
-      if (P[14] && rootM[0] != res[0]) { res[0] = rootM[0]; res[3] = 1; res[4] = rootM[0]; }
+      if ((P[14] || Y10_ON) && rootM[0] != res[0]) { res[0] = rootM[0]; res[3] = 1; res[4] = rootM[0]; }
       break;
     }
     sortRoot();
@@ -2731,7 +2756,11 @@ EXPORT(init) void init(void) {
   for (int i = 0; i < 2 * 8 * 20; i++) { const unsigned long long r = rnd64(); ZHD_L[i] = (i32)r; ZHD_H[i] = (i32)(r >> 32); }
   { const unsigned long long r = rnd64(); ZSIDE_L = (i32)r; ZSIDE_H = (i32)(r >> 32); }
 }
-EXPORT(reset_search) void reset_search(void) { tmPrevScore = 1e9; tmPrevRed = 0.85; tmOpt = 0; memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
+EXPORT(reset_search) void reset_search(void) { 
+#ifdef SEARCH10
+  yHistClear();
+#endif
+  tmPrevScore = 1e9; tmPrevRed = 0.85; tmOpt = 0; memset(history, 0, sizeof history); memset(killers, 0, sizeof killers); memset(contH, 0, sizeof contH); memset(contH4, 0, sizeof contH4); if (H9) { h9Clear(); h9Seen = h9SharedSeen = h9Epoch; }
 #ifdef NATIVE
   memset(corrH, 0, sizeof corrH);
 #endif
