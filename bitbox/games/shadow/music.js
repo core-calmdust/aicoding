@@ -478,6 +478,7 @@ const SFX = {
   coin: { A: '@scoin =85 4 =90 22', pri: 2 },
   pause: { A: '@stone =74 4 =69 4 =74 8', pri: 2 },
   tick: { A: '@sbeep v6 =98 2', pri: 0 },
+  hurry: { A: '@scoin =86 3 =91 3 =86 3 =91 3 =86 3 =91 3 =98 14', B: '@stone v8 =74 3 =79 3 =74 3 =79 3 =74 3 =79 3 =86 14', pri: 4 },
 };
 // stars in a row climb a scale (D major pentatonic up)
 const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
