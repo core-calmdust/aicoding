@@ -43,6 +43,8 @@ const NEON = { mint: ['#3fd9b8', '#ff8a5e'], sky: ['#4fb0ff', '#ffc24d'], peach:
 const LED_OK = [80, 230, 140], LED_BAD = [255, 92, 88];
 for (const k in colOf) { const C = colOf[k]; C.scr = mix(C.zi, [12, 16, 24], .8); C.fr = mix(C.scr, [255, 255, 255], .1); C.frD = mix(C.scr, [0, 0, 0], .45);
   C.cel = mix(C.scr, [255, 255, 255], .06); C.celL = mix(C.scr, [255, 255, 255], .15); C.n0 = hex(NEON[k][0]); C.n1 = hex(NEON[k][1]); C.grid = mix(C.scr, [255, 255, 255], .4); }
+// the page round the panel (play screen, home demo, rules course) in the digital theme: the scene's deep tone, darker than the bezel
+for (const k in SCENES) SCENES[k].dk = '#' + mix(colOf[k].zi, [9, 12, 19], .9).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 /* the panel round a grid whose top left is (x, y), bw × bh, cells of size cell; rail: the rail right and below (the LEDs' room);
    rim / rail / wm in px. A smaller version (no rail, a thinner bezel) frames the still pictures. */
 function drawTray(g, C, x, y, bw, bh, cell, o) {

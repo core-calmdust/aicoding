@@ -191,22 +191,24 @@ function hexOklch(h) {
   return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360];
 }
 const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--card', '--board', '--line', '--mute'];
-/* the page: a light mint paper (cards white, the bars and buttons mint teal, a warm apricot second colour). A shared skin with a
-   colour moves the hue of the bars and soft fills to its page colour (a skin with almost no colour keeps the mint). */
+/* the page (2026-12-11 ユーザー「もっとデジタルっぽい方がいい」「盤だけじゃなくてカラーテーマとかも」): a dark digital page — a deep
+   navy ground, dark panels, the bars a deep teal, the buttons and marks a lit (neon) teal, a lit coral second colour, as the board's
+   panel. A shared skin with a colour moves the hue of the ground, the bars and the lit colour to its page colour (a skin with almost
+   no colour keeps the teal on navy). */
 function skinVars(I) {
-  let h = 172;
-  if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .02) h = Math.round(h0); }
+  let h = 172, g = 250;
+  if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .02) { h = Math.round(h0); g = h; } }
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
-  return { '--bar': o(.62, .085), '--bar2': o(.54, .085), '--acc': o(.6, .1), '--acc2': o(.7, .12, 35), '--soft': o(.955, .022), '--bg': o(.968, .014), '--card': o(.997, .004), '--board': o(.985, .01), '--line': o(.905, .02), '--mute': o(.52, .03) };
+  return { '--bar': o(.34, .055), '--bar2': o(.27, .045), '--acc': o(.8, .14), '--acc2': o(.74, .15, 35), '--soft': o(.27, .04), '--bg': o(.17, .028, g), '--card': o(.215, .03, g), '--board': o(.2, .03, g), '--line': o(.31, .035, g), '--mute': o(.72, .03, g) };
 }
 let themeKey = '';
 function applyTheme(I) {
   if (I === undefined) I = M && M.skinNow ? M.skinNow() : null;
-  const b = document.body, th = 'mint', v = skinVars(I), key = th + JSON.stringify(v || {});
+  const b = document.body, th = 'night', v = skinVars(I), key = th + JSON.stringify(v || {});
   if (key === themeKey) return; themeKey = key;
   DB.theme = th; b.dataset.theme = th;
   SKIN_VARS.forEach(k => b.style.setProperty(k, v[k]));
-  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = '#e9f4f0';
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = '#10141d';
 }
 function applyLang() {
   document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
@@ -549,7 +551,7 @@ function startDemo(J, scene) {
   const dk = JSON.stringify(J) + '|' + (scene || 'mint'); if (keepDemo && demoB && dk === demoKey) return; demoKey = dk;
   if (!demoB) demoB = HB.create(cv, { mini: true, passive: true, topGap: () => { const g = $('#heroTag'); return g && g.textContent ? g.offsetTop + g.offsetHeight + 6 : 0; }, theme: scene, sound: null, haptics: () => false,
     onDone: () => { const id = demoRun; setTimeout(() => { if (id !== demoRun) return; demoB.reset(); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 900); }, 1900); } });
-  demoB.setTheme(scene || 'mint'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'mint'].bg);
+  demoB.setTheme(scene || 'mint'); const hd = cv.closest('.hdemo'); if (hd) hd.style.setProperty('--hfb', HB.SCENES[scene || 'mint'].dk);
   const id = ++demoRun; demoLoops = 0;
   requestAnimationFrame(() => { const P = HE.parse(J); P.sol = HE.solve(P); demoB.load(P); setTimeout(() => { if (id === demoRun) demoLoop(id); }, 700); });
 }
@@ -877,7 +879,7 @@ function setupPlay(P, head) {
   $('#pRule').innerHTML = vk ? `<span class="rtag rv">${VIC[vk]}${esc(t('v.' + vk + '.s'))}</span>` : '';
   $('#pRule').hidden = !vk;
   if (G.mode === 'daily' && vk && !DB.vseen[vk]) { DB.vseen[vk] = 1; save(); setTimeout(() => vTutor(vk), 380); }
-  const sc = HB.SCENES[G.scene] ? G.scene : 'mint'; P.sol = P.sol || HE.solve(P); board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].bg); document.body.style.setProperty('--hfb', HB.SCENES[sc].bg);
+  const sc = HB.SCENES[G.scene] ? G.scene : 'mint'; P.sol = P.sol || HE.solve(P); board.setTheme(sc); $('#play').style.setProperty('--hfb', HB.SCENES[sc].dk); document.body.style.setProperty('--hfb', HB.SCENES[sc].dk);
   G.bp = P; board.setPalette(G.pal); if (SND.setTheme) SND.setTheme(G.pal, G.snd); showPal(G.pal); requestAnimationFrame(() => { if (G && G.bp === P) { const st = restoreCur(P); fitFrame(P); board.load(P, st || undefined); startTimer(); } updCtl(); tick(); });
   $('#pTime').textContent = G.tl ? fmt(G.tl).replace(/\.\d$/, '') : '0:00'; requestAnimationFrame(vChip);
   $('#cUndo').classList.remove('pulse');
