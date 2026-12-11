@@ -285,7 +285,7 @@ const G = {
     else { S.litT = 0; if (S.bat < 25 && !S.bonusRun) S.bat = Math.min(25, S.bat + 0.05); }
     if (S.bat < 20 && on && S.frame % 40 === 0) Chip.sfx('low');
     // checkpoints
-    while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 40, t: 60, n: 'CHECK!', c: 'C' }); }
+    while (S.cpi < L.cps.length && C.x >= L.cps[S.cpi]) { S.cp = L.cps[S.cpi]; S.cpi++; Chip.sfx('cp'); S.pops.push({ x: S.cp, y: C.y - 70, t: 60, n: 'CHECK!', c: 'C' }); }
     // items
     L.items.forEach((it, i) => {
       if (S.got[i]) return;
@@ -757,7 +757,7 @@ const G = {
     // gap lamps, signs, checkpoints, the goal
     for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { R(g, lx + 1, y - 25, 1, 1, '7'); } }
     for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
-    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; D.spr('flag', x, y - 22, { tint: done ? { m: 'C', p: 'h' } : null }); });
+    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     if (L.goal) this.drawGate(g, L.goal - cx, cy);
     // items
     L.items.forEach((it, i) => {
@@ -898,6 +898,28 @@ const G = {
     if (!Ph.nexts(L, r).length && r.x1 < L.x1 - 1) { const x = r.x1 - cx, y = r.y1 - cy; R(g, x, y - 3, 2, 2, T.rail[0]); R(g, x + 1, y - 4, 2, 1, T.rail[2]); }
     if (L.rails.indexOf(r) && !L.rails.some(q => q !== r && Math.abs(q.x1 - r.x0) < 1.5 && Math.abs(q.y1 - r.y0) < 1.5)) { const x = r.x0 - cx, y = r.y0 - cy; R(g, x - 2, y - 2, 2, 3, T.rail[2]); }
   },
+  // a checkpoint: a tall pole with a waving pennant and a CHECK plate. Red with a star until passed, then green with a tick.
+  drawCP(g, x, y, done) {
+    const f = this.S.frame, top = y - 52;
+    R(g, x - 5, y - 3, 12, 3, '1'); R(g, x - 4, y - 3, 10, 1, '9');
+    R(g, x, top, 2, y - top - 3, '9'); R(g, x, top, 1, y - top - 3, '7');
+    if (!done) { g.globalAlpha = 0.25 + 0.15 * Math.sin(f / 8); disc(g, x + 1, top - 2, 5, 'l'); g.globalAlpha = 1; }
+    disc(g, x + 1, top - 2, 2, done ? 'C' : 'm'); R(g, x, top - 3, 1, 1, '7');
+    // the pennant: 24 x 14, each column lifted by the wave
+    const W = 24, H = 14, body = done ? 'h' : 'p', edge = done ? 'i' : 'q';
+    for (let c = 0; c < W; c++) {
+      const k = c / W, dy = Math.round(Math.sin(c / 4 - f / 7) * 2 * k), hh = Math.round(H - k * 3);
+      R(g, x + 2 + c, top + dy + Math.round(k * 1.5), 1, hh, body); R(g, x + 2 + c, top + dy + Math.round(k * 1.5) + hh - 1, 1, 1, edge);
+      if (c === W - 1 || (c > W - 4 && c % 2)) R(g, x + 2 + c, top + dy + 1, 1, hh - 2, edge);
+    }
+    // the mark on the pennant (rides the wave at its column)
+    const mx = x + 9, my = top + Math.round(Math.sin(7 / 4 - f / 7) * 2 * 7 / W) + 3;
+    if (done) { for (const [px, py] of [[0, 4], [1, 5], [2, 6], [3, 5], [4, 4], [5, 3], [6, 2], [7, 1]]) R(g, mx + px, my + py, 2, 2, '7'); }
+    else { fill(g, 'l'); for (const [px, py, w] of [[3, 0, 1], [3, 1, 1], [0, 2, 7], [1, 3, 5], [2, 4, 3], [1, 5, 2], [4, 5, 2], [0, 6, 1], [6, 6, 1]]) g.fillRect(mx + px, my + py, w, 1); }
+    // the plate
+    const py = y - 30; R(g, x - 21, py, 44, 11, '0'); R(g, x - 20, py + 1, 42, 9, done ? 'j' : 'r');
+    D.text('CHECK', x + 1, py + 2, done ? 'C' : (f >> 4) & 1 ? 'l' : 'm', { a: 'c' });
+  },
   drawGate(g, x, cy) {
     if (x < -80 || x > SW + 80) return;
     const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = (rb ? rb.y : 150) - cy, S = this.S;
@@ -952,6 +974,7 @@ const G = {
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
     if (S.lit && !(S.bat < 15 && S.frame % 7 < 2)) { const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(); d.globalAlpha = 1; d.beginPath(); d.moveTo(o.x - cx, o.y - cy); for (let k = -8; k <= 8; k++) { const t = o.a + h * 1.1 * k / 8; d.lineTo(o.x - cx + Math.cos(t) * len, o.y - cy + Math.sin(t) * len); } d.closePath(); d.fill(); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
+    L.cps.forEach(x0 => { const x = x0 - cx; if (x < -40 || x > SW + 40) return; const rb = Ph.railBelow(L, x0, -999); if (rb) { hole(x + 1, rb.y - cy - 34, 24, 0.75); hole(x + 1, rb.y - cy - 34, 14, 0.9); } });
     for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
@@ -1086,17 +1109,56 @@ const G = {
     D.text('SPEED', 206, by + 3, '8'); for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false });
     const pr = L.goal ? Math.max(0, Math.min(1, S.C.x / L.goal)) : 0; D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + Math.round(22 * pr), by + 4, 3, 5, 'm');
   },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a midnight-park marquee
+  // drops on its chains with chasing bulbs round the edge and the stage number in light-bulb letters that switch on one by
+  // one, a ghost peeks out from behind it, and a ride ticket (ADMIT ONE, the stage's name) slides in under it
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
-    if (S.t > 110) return;
-    D.rect(0, 84, SW, 70 * k, '0'); D.rect(0, 84, SW, 1, 'x'); D.rect(0, 84 + 70 * k - 1, SW, 1, 'x');
-    if (S.bonusRun) {
-      if (S.t > 16) { D.text('BONUS STAGE', 160, 92, 'p', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-      if (S.t > 40) { if (this.ja()) this.jtext(JA.bonus, 160, 128, 'm', { a: 'c' }); else D.text('CATCH THEM BEFORE THE LIGHT RUNS OUT!', 160, 130, 'm', { a: 'c' }); }
-      return;
+    const S = this.S, def = this.def(), t = S.t, K = BBCard, again = !S.bonusRun && (S.miss || S.t0);
+    if (t > 110) return;
+    const out = K.inn(K.k(t, 94, 110)), drop = K.out(K.k(t, 0, 18));
+    const head = S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + K.num(S);
+    const lit = { s: 3, bulb: 2.8, fill: ['l'], hi: 'D', ol: 'n' }, dim = { s: 3, bulb: 2.8, fill: ['e'], ol: 'f' }, hot = { s: 3, bulb: 2.8, fill: ['D'], ol: 'l' };
+    const tw = K.w(head, lit), pw = tw + 40, px = 160 - (pw >> 1), ph = 44;
+    const py = Math.round(62 - (1 - drop) * 110 - out * 120 + (drop < 1 ? 0 : K.swing(t - 18, 40, 30) * 1.5));
+    // chains up to the top of the screen
+    for (const cx of [px + 18, px + pw - 19]) for (let y = py - 2; y > PY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
+    // the board: a red frame round a dark panel, bulbs chasing round its edge
+    D.rect(px, py, pw, ph, 'q'); D.rect(px + 1, py + 1, pw - 2, 1, 'p'); D.rect(px + 3, py + 3, pw - 6, ph - 6, 'm'); D.rect(px + 4, py + 4, pw - 8, ph - 8, 'I'); D.rect(px, py + ph, pw, 2, 'r');
+    let n = 0; const chase = t >> 2;
+    const bulb = (x, y) => { const on = (n++ + chase) % 3 !== 0; D.rect(x - 1, y, 3, 1, on ? 'l' : 'd'); D.rect(x, y - 1, 1, 3, on ? 'l' : 'd'); if (on) D.px(x, y, 'D'); };
+    for (let x = px + 4; x < px + pw - 2; x += 6) bulb(x, py + 1);
+    for (let y = py + 7; y < py + ph - 2; y += 6) bulb(px + pw - 2, y);
+    for (let x = px + pw - 4; x > px + 2; x -= 6) bulb(x, py + ph - 2);
+    for (let y = py + ph - 7; y > py + 2; y -= 6) bulb(px + 1, y);
+    // the letters switch on one by one, then a flash runs through them now and then
+    const on0 = again ? -99 : 18, sweep = ((t - 50) / 3 | 0) % 24;
+    if (S.round > 1 && !S.bonusRun) D.text('ROUND ' + S.round, 160, py + 6, 'x', { a: 'c', sh: false });
+    K.big(head, 160, py + (S.round > 1 && !S.bonusRun ? 16 : 12), Object.assign(lit, { a: 'c', fx: i => t < on0 + i * 4 ? { c: dim } : t < on0 + i * 4 + 3 || (t > 50 && sweep === i) ? { c: hot } : null }));
+    // a ghost peeks round the board's right edge
+    if (t > 30) { const k = K.out(K.k(t, 30, 44)); D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', px + pw - 12 + Math.round(k * 10), py - 10 + Math.round(Math.sin(t / 8) * 2), { flip: true }); }
+    // the ticket
+    if (t > 26) {
+      const k = K.back(K.k(t, 26, 42)), tw2 = Math.max(D.tw('MOONLIGHT LAND'), D.tw(def.name)) + 74, th = 38;
+      const tx = Math.round(160 - (tw2 >> 1) + (1 - k) * 260 - out * 300), ty = py + ph + 12;
+      D.rect(tx + 2, ty + 2, tw2, th, '1');
+      D.rect(tx, ty, tw2, th, 'D'); D.frame(tx + 2, ty + 2, tw2 - 4, th - 4, 'q'); D.frame(tx + 3, ty + 3, tw2 - 6, th - 6, 's');
+      for (const [cx, cy] of [[tx, ty], [tx + tw2 - 1, ty], [tx, ty + th - 1], [tx + tw2 - 1, ty + th - 1]]) K.disc(cx, cy, 3, '1');   // punched corners
+      const sx = tx + 44; for (let y = ty + 3; y < ty + th - 3; y += 3) D.px(sx, y, 'F');   // the tear line
+      K.disc(sx, ty - 1, 3, '1'); K.disc(sx, ty + th, 3, '1');
+      D.text('ADMIT', tx + 23, ty + 7, 'q', { a: 'c', sh: false }); D.text('ONE', tx + 23, ty + 16, 'q', { a: 'c', sh: false });
+      D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 23, ty + 27, 'F', { a: 'c', sh: false });
+      D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
+      D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
+      D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      if (S.bonusRun || again) { const hx = tx + tw2 - 14, hy = ty + 8; K.disc(hx, hy, 3, '1'); }   // punched: already ridden
     }
-    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'x', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40) { const again = S.miss || S.t0; if (this.ja()) this.jtext(again ? JA.again : JA.intro[S.stage], 160, 128, 'm', { a: 'c' }); else D.text(again ? 'TRY AGAIN!' : INTRO_Q[S.stage], 160, 130, 'm', { a: 'c' }); }
+    // the line under it
+    if (t > 46 && t < 96) {
+      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() ? JA.intro[S.stage] : INTRO_Q[S.stage]);
+      const blink = t < 52 && (t >> 1) & 1;
+      const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16; D.rect(160 - (qw >> 1), y - 5, qw, 17, '1'); K.dith(160 - (qw >> 1) - 4, y - 5, 4, 17, '1', 8); K.dith(160 + (qw >> 1), y - 5, 4, 17, '1', 8);
+      if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }
+    }
   },
   drawClear() {
     const S = this.S, T = S.tally;
