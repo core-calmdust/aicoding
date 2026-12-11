@@ -397,7 +397,7 @@ const G = {
       case 'kib':
         if (e.path === 'wave') { e.x -= 1.0; e.y = e.y0 + Math.sin(e.t / 18 + e.ph) * e.amp; }
         else if (e.path === 'line') { e.x -= 1.3; }
-        else { e.x -= 0.9; e.y += e.dir * 1.6; if ((e.dir < 0 && e.y < e.ty) || (e.dir > 0 && e.y > e.ty)) { e.path = 'line'; } }
+        else if (e.path === 'dive') { e.x -= 0.9; e.y += e.dir * 1.6; if ((e.dir < 0 && e.y < e.ty) || (e.dir > 0 && e.y > e.ty)) { e.path = 'line'; } }
         if (e.alert > 0 && !e.dove) { e.dove = 1; e.path = 'chase'; }
         if (e.path === 'chase') { e.vy += clamp(P.y - e.y, -1, 1) * 0.08; e.vy = clamp(e.vy, -1.3, 1.3); e.y += e.vy; e.x -= 1.7; }
         e.face = -1; break;
