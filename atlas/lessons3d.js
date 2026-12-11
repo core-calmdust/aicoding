@@ -6844,10 +6844,10 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
   };
-  /* mancala (2026-11-16): mancala/lessons.json (29 steps of 5 problems, by rule set and course = the full game's LS_RULESETS): one move,
-     scored by the stored values P.sc (= mancala/app.js problemPoints); after the move, back to the problem with the answer (gold ring),
+  /* mancala (2026-11-16): board/mancala/lessons.json (29 steps of 5 problems, by rule set and course = the full game's LS_RULESETS): one move,
+     scored by the stored values P.sc (= board/mancala/app.js problemPoints); after the move, back to the problem with the answer (gold ring),
      your move (red) and every pit's value. Progress = the full game's ('aicoding-mancala-v1-lessons' { id: { best, clear } }). Texts:
-     mancala/i18n.js + i18n-learn.js (a sandbox); a pit is named by its ring (the 3D board has no pit numbers). The warm-ups stay in the
+     board/mancala/i18n.js + i18n-learn.js (a sandbox); a pit is named by its ring (the 3D board has no pit numbers). The warm-ups stay in the
      full game. */
   const MC_SETS = { kalah: { basic: ['sow', 'extra', 'capture'], tactics: ['defend', 'chain', 'endgame'], kOpen: ['k_open', 'k_open6', 'k_tempo'], kMid: ['k_combo', 'k_hoard', 'k_starve', 'k_count'] },
     basic: { nOpen: ['n_open', 'n_chain'], nCap: ['n_cap', 'n_defend'], nEnd: ['n_play', 'n_end'] }, easy: { eOpen: ['e_open', 'e_chain'], eMid: ['e_block', 'e_keep', 'e_end'] },
@@ -6859,7 +6859,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
      lands (the store: one more turn, and the whole turn's gain; an empty pit of yours: the capture), the seeds sown to the
      opponent's row, what the opponent can take next (a capture / a chain of extra turns), the threats it removes, the end of the
      game. Right → the reason; wrong → the gold-ringed pit, what yours misses, and the AI's value gap. */
-  const MC_ENG = '../mancala/engine.js?v=20261114p1';   // (= atlas/games/mancala.js: the same file and version, one cache)
+  const MC_ENG = '../board/mancala/engine.js?v=20261114p1';   // (= atlas/games/mancala.js: the same file and version, one cache)
   const mcEng = () => window.MancalaEngine ? Promise.resolve(window.MancalaEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = MC_ENG; sc.onload = () => window.MancalaEngine ? res(window.MancalaEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const MCJ_GRP = { sow: 'sow', extra: 'extra', chain: 'extra', n_chain: 'extra', e_chain: 'extra', s_chain: 'extra', s_relay: 'extra', capture: 'cap', k_combo: 'cap', n_cap: 'cap', s_cap: 'cap',
     defend: 'def', n_defend: 'def', s_defend: 'def', e_block: 'blk', k_open: 'open', k_open6: 'open', n_open: 'open', e_open: 'open', endgame: 'end', k_count: 'end', n_end: 'end', e_end: 'end', s_end: 'end',
@@ -7111,7 +7111,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-mancala-v1-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../mancala/i18n.js?v=20261107l15', '../mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] mancala texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7144,7 +7144,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
         }).map((o, i) => { if (lang === 'ja' && window.MancalaEngine) try { Object.assign(o, mcLsJa(window.MancalaEngine, s, o.P, i, R, (P, k) => this.points(P, k), +key) || {}); } catch (e) { console.warn('[lessons3d] mancala lesson', e); } return o; }),   // (2026-11-21 lesson loop: マンカラビ's question, hint, why / what yours misses)
         save: (pts, max) => { const pr = J(this.LKEY, {}), o = pr[s.id] || { best: 0, clear: false }, pass = pts >= max * .75; pr[s.id] = { best: Math.max(o.best || 0, pts), clear: o.clear || pass }; put(this.LKEY, pr); return pass; } };
     },
-    points(P, k) {   // (= mancala/app.js problemPoints)
+    points(P, k) {   // (= board/mancala/app.js problemPoints)
       const sc = P.sc, all = sc.filter(v => v !== null), mine = sc[k], best = Math.max(...all), n = all.length;
       if (mine == null) return 0; if (n <= 1 || mine >= best - 1e-9) return 20;
       const r = all.filter(v => v > mine + 1e-9).length; return Math.min(15, Math.max(0, Math.round(20 * (n - 1 - r) / (n - 1))));   // (2026-11-23: only the gold pit is right)
@@ -8031,7 +8031,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       $('[data-a=hint]').onclick = () => { if (p.ans == null || p.ans < 0 || p.ans === '' || p.done) return; p.hinted = true;
         if (id === 'connect4' || id === 'uttt') { pz().mark(p.hintMk && p.hintMk.length ? p.hintMk : null); say(p.hintTx || X.hintSay); return; }   // (uttt: the small boards to look at, uttt/app.js lsHintMarks)
         if (id === 'reversi' && p.hintMk) { const mk = p.hintMk(); pz().mark(mk.length ? mk : null); say(p.hintTx || X.hintSay); return; }   // (2026-11-21: the lesson's own hint, not the answer ring)
-        if (id === 'mancala') { pz().mark(p.base.concat(p.hintMk ? p.hintMk() : [])); say(p.hintTx || X.hintSay); return; }   // (mancala/app.js lsHint: the store, the pits to capture, the threats — never the answer itself)   // (the threats the step's hint names: yours green, the opponent's red)
+        if (id === 'mancala') { pz().mark(p.base.concat(p.hintMk ? p.hintMk() : [])); say(p.hintTx || X.hintSay); return; }   // (board/mancala/app.js lsHint: the store, the pits to capture, the threats — never the answer itself)   // (the threats the step's hint names: yours green, the opponent's red)
         if (p.dHint) { pz().mark(p.hint.length ? p.hint.map(q => [q, 'ring']) : null); say(p.hintTx || X.hintSay); return; }   // (dots: the safe lines, or the step's words alone — never the answer)
         if (id === 'gomoku' && Array.isArray(p.hint) && !p.hint.length && p.hintTx) { say(p.hintTx); return; }   // (2026-11-21 the opening hint: words only when no stones to ring)
         if (p.hint && p.hint.length) { pz().mark((id === 'amazons' && p.marks ? p.marks : []).concat(p.hint.map(q => [q, 'ring']))); say(p.hintTx || X.hintSay); return; }   // (gomoku: the lesson's own hint points and words)

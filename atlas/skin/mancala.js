@@ -1,5 +1,5 @@
 /* =====================================================================
-   Mancala — portal skin (mancala/?skin=atlas)
+   Mancala — portal skin (board/mancala/?skin=atlas)
    The full Luxe Mancala page keeps every feature (AI, two players, AI vs AI,
    four rule sets, lessons, puzzles, review / analysis, online play…).
    This file:
@@ -70,7 +70,7 @@
     const home = ctr.parentElement, next = ctr.nextSibling, sp = bar.querySelector('.sp');
     const mq = matchMedia('(min-aspect-ratio: 1/1) and (pointer: coarse) and (max-height: 560px)');
     const apply = () => {
-      if (window.LandTabs) return;   // (the page's landscape layout — mancala/landtabs.js — has the menu in its own top row)
+      if (window.LandTabs) return;   // (the page's landscape layout — board/mancala/landtabs.js — has the menu in its own top row)
       if (mq.matches) { if (ctr.parentElement !== bar) bar.insertBefore(ctr, sp || bar.children[1]); de.classList.add('mc-barmenu'); }
       else { if (ctr.parentElement === bar) home.insertBefore(ctr, next && next.parentNode === home ? next : null); de.classList.remove('mc-barmenu'); }
     };

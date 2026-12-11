@@ -59,7 +59,7 @@
   {"@type":"VideoGame","name":"コネクトフォー","alternateName":"Connect Four with perfect-play AI","url":"https://core-calmdust.github.io/aicoding/connect4/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"アルティメット三目並べ","alternateName":"Ultimate Tic-Tac-Toe","url":"https://core-calmdust.github.io/aicoding/uttt/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"ドット・アンド・ボックス","alternateName":"Dots and Boxes with an exact solver","url":"https://core-calmdust.github.io/aicoding/dots/","genre":"Puzzle game","gamePlatform":"Web browser","isAccessibleForFree":true},
-  {"@type":"VideoGame","name":"マンカラ","alternateName":"Mancala (Kalah, Oware, Mangala, Bohnenspiel, Ayoayo) with a 10-level AI","url":"https://core-calmdust.github.io/aicoding/mancala/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
+  {"@type":"VideoGame","name":"マンカラ","alternateName":"Mancala (Kalah, Oware, Mangala, Bohnenspiel, Ayoayo) with a 10-level AI","url":"https://core-calmdust.github.io/aicoding/board/mancala/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"バックギャモン","alternateName":"Backgammon with neural-net AI","url":"https://core-calmdust.github.io/aicoding/backgammon/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"ファノロナ","alternateName":"Fanorona","url":"https://core-calmdust.github.io/aicoding/fanorona/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
   {"@type":"VideoGame","name":"アルケルケ","alternateName":"Alquerque","url":"https://core-calmdust.github.io/aicoding/alquerque/","genre":"Board game","gamePlatform":"Web browser","isAccessibleForFree":true},
@@ -1104,7 +1104,7 @@ const GAMES = [
   { id:'cube4',      href:'./atlas/#games/cube4', thumb:'images/cube4.webp?v=2', icon:'images/icons/cube4.svg?v=2', cat:'puzzle', kind:'3D BOARD GAME', key:'cb4', isNew:true, alpha:true, tags:['classic','ai','rated','daily','lessons','puzzles','mobile'], facts:{ ai:12, lessons:8, puzzles:180, players:'1–2' } },
   { id:'uttt',       href:'./uttt/',          thumb:'images/uttt.webp?v=2',    icon:'images/icons/uttt.webp?v=1',    cat:'paper', also:['line'], kind:'BOARD GAME', key:'ut',   isNew:true, alpha:true, tags:['classic','ai','online','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:20, lessons:8, puzzles:150, players:'1–2' } },
   { id:'dots',       href:'./dots/',          thumb:'images/dots.webp',        icon:'images/icons/dots.svg',        cat:'paper',      kind:'BOARD GAME', key:'dt',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:10, lessons:15, puzzles:450, players:'1–2' } },
-  { id:'mancala',    href:'./mancala/',       thumb:'images/mancala.webp',     icon:'images/icons/mancala.svg',     cat:'race',      kind:'BOARD GAME', key:'mc',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:10, lessons:29, puzzles:500, players:'1–2' } },
+  { id:'mancala',    href:'./board/mancala/',       thumb:'images/mancala.webp',     icon:'images/icons/mancala.svg',     cat:'race',      kind:'BOARD GAME', key:'mc',   isNew:true,  tags:['classic','ai','online','rated','daily','lessons','puzzles','variants','mobile'], facts:{ ai:10, lessons:29, puzzles:500, players:'1–2' } },
   { id:'backgammon', href:'./backgammon/',     thumb:'images/backgammon_v2.webp', icon:'images/icons/backgammon.svg', cat:'race', kind:'BOARD GAME', key:'bg2', isNew:true, tags:['classic','ai','online','rated','daily','lessons','puzzles','openings','mobile'], facts:{ ai:10, lessons:23, puzzles:500, players:'1–2' } },
   { id:'senet',      href:'./senet/',         thumb:'images/senet.webp?v=2',       icon:'images/icons/senet.svg?v=2',       cat:'hist', also:['race'], kind:'BOARD GAME', key:'sn',   isNew:true,  tags:['historical','ai','online','rated','variants','mobile'], facts:{ ai:20, players:'1–2' } },
   { id:'patolli',    href:'./patolli/',       thumb:'images/patolli.webp',        icon:'images/icons/patolli.svg',        cat:'hist', also:['race'], kind:'BOARD GAME', key:'pt',   isNew:true, alpha:true,  tags:['historical','ai','rated','variants','mobile'], facts:{ ai:20, players:'1–2' } },
@@ -1533,6 +1533,6 @@ makeGallery({ p: 'nx', games: ARCADE, cats: null, store: 'aicoding-arcade', hash
 <script src="shared/langsel.js?v=2" defer></script>
 <script>window.ATLAS_NO_ACH = 1;   // the top page reads only the badge rule from shared/atlas.js (no achievement banners here)</script>
 <script src="shared/atlas-updates.js?v=170" defer></script>
-<script src="shared/atlas.js?v=20261211bitmm" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
+<script src="shared/atlas.js?v=20261211bitmmm" defer onload="document.dispatchEvent(new Event('atlasready'))"></script>
 </body>
 </html>

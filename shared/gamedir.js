@@ -46,5 +46,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'tradelab': 'lab/tradelab',
   'carrom': 'board/carrom',
   'crokinole': 'board/crokinole',
+  'mancala': 'board/mancala',
   /*MOVED-END*/
 });

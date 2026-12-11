@@ -91,7 +91,7 @@ function connect4() {
 }
 
 // mancala (2026-11-23 第2期)：the lessons in MC_DONE (claude/lesson-quality.md 「検証の進み具合」), every problem, with the engine
-// (mancala/engine.js analyze with a cleared table: depth 18 (② also at 16), or the exact solve for the problems stored as exact —
+// (board/mancala/engine.js analyze with a cleared table: depth 18 (② also at 16), or the exact solve for the problems stored as exact —
 // deterministic, no clock):
 //   ① the gold pit (P.best) is the engine's best and the stored top; every stored value within 3 seeds of the engine (exact ones equal)
 //   ② the next best pit is at least 2 seeds worse (engine and stored)   ③ at least 3 legal pits
@@ -155,7 +155,7 @@ function mcTopic(id, b, A, E, R) {
 }
 const MC_DONE = new Set(['s_relay', 's_defend', 's_chain', 'e_open', 'e_block', 's_cap', 's_end', 'n_cap', 'n_defend', 'n_play', 'n_open', 'n_chain', 'n_end', 'sow', 'extra', 'capture', 'defend', 'chain', 'endgame', 'k_open', 'k_open6', 'k_combo', 'k_tempo', 'k_hoard', 'k_starve', 'k_count', 'e_chain', 'e_keep', 'e_end']);
 function mancala(opt) {
-  const E = require(path.join(ROOT, 'mancala/engine.js')), L = require(path.join(ROOT, 'mancala/lessons.json')), PZ = require(path.join(ROOT, 'mancala/puzzles.json'));
+  const E = require(path.join(ROOT, 'board/mancala/engine.js')), L = require(path.join(ROOT, 'board/mancala/lessons.json')), PZ = require(path.join(ROOT, 'board/mancala/puzzles.json'));
   const out = [], pend = [], only = opt && opt.only;
   const pool = []; L.steps.forEach(st => { st.problems.forEach((P, j) => pool.push([`${st.id} q${j + 1}`, P.b, st.rules || L.rules || 'kalah']));
     (st.ramp || []).forEach((r, j) => pool.push([`${st.id} warm-up ${j + 1}`, r.b]));
@@ -214,7 +214,7 @@ function mancala(opt) {
 }
 // mancalaWords (2026-11-23 第2期, the second pass over MC_DONE; mancala() runs it too): what mancala() cannot see —
 //   ① a board the engine solves exactly (to depth 60 with ≤22 seeds on the board) carries the exact values and is marked exact
-//   ② no other pit counts as right (16+ points) in the 2D lesson (mancala/app.js problemPoints) — with 6 legal pits the rank formula
+//   ② no other pit counts as right (16+ points) in the 2D lesson (board/mancala/app.js problemPoints) — with 6 legal pits the rank formula
 //     gave the 2nd best 16  ⑨ the 3D copy of the scoring (atlas/lessons3d.js) agrees with the 2D on every pit
 //   ⑦⑧ マンカラビ's words (atlas/lessons3d.js mcLsJa, run here) against the board and the engine: another turn / the captured count
 //     in the praise; for every wrong pit: "about as good" / "you lose" / the seeds lost / missing the store / capturing nothing / the
@@ -224,14 +224,14 @@ function mancala(opt) {
 function mancalaWords(opt) {
   opt = opt || {};
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'mancala/engine.js'));
-  if (!E.wasm) { const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'mancala/engine_simd.wasm'))), { env: { now: () => performance.now() } }); E.setWasm(x.exports); }
-  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'mancala/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'mancala/puzzles.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/mancala/engine.js'));
+  if (!E.wasm) { const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/mancala/engine_simd.wasm'))), { env: { now: () => performance.now() } }); E.setWasm(x.exports); }
+  const L = opt.lessons || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/mancala/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/mancala/puzzles.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext(src.slice(src.indexOf('  const MCJ_GRP = '), src.indexOf('  const MANCALA = {')) + '\n;({ mcLsJa, MCJ_GRP })', { Int8Array });
-  const app = fs.readFileSync(path.join(ROOT, 'mancala/app.js'), 'utf8'), pp = app.slice(app.indexOf('function problemPoints('), app.indexOf('\n}\n', app.indexOf('function problemPoints(')) + 3);
-  const PP = vm.runInNewContext(pp + ';problemPoints', {}), pts = (P, k) => P.sc[k] == null ? 0 : PP(P.sc, k);   // (the 2D lesson's scoring, mancala/app.js)
-  const P3 = vm.runInNewContext('({' + src.slice(src.indexOf('    points(P, k) {   // (= mancala/app.js problemPoints)'), src.indexOf('    introPos(c) {', src.indexOf('    points(P, k) {   // (= mancala/app.js problemPoints)'))) + '})', {});   // (the 3D lesson's copy)
+  const app = fs.readFileSync(path.join(ROOT, 'board/mancala/app.js'), 'utf8'), pp = app.slice(app.indexOf('function problemPoints('), app.indexOf('\n}\n', app.indexOf('function problemPoints(')) + 3);
+  const PP = vm.runInNewContext(pp + ';problemPoints', {}), pts = (P, k) => P.sc[k] == null ? 0 : PP(P.sc, k);   // (the 2D lesson's scoring, board/mancala/app.js)
+  const P3 = vm.runInNewContext('({' + src.slice(src.indexOf('    points(P, k) {   // (= board/mancala/app.js problemPoints)'), src.indexOf('    introPos(c) {', src.indexOf('    points(P, k) {   // (= board/mancala/app.js problemPoints)'))) + '})', {});   // (the 3D lesson's copy)
   const out = [], add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   const dist = (from, to) => { let c = 0, x = from; while (x !== to && c < 30) { x = x === 13 ? 0 : x + 1; if (x !== 13) c++; } return c; };
   const l1 = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0);
