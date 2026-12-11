@@ -265,6 +265,51 @@
         railMeshes.push({ r, fm, sm });
       });
 
+      /* a diverter's branch (a wireform from the fork) and its flap: a brass blade on a coil bracket at the fork */
+      const diverters = [];
+      T.rails.forEach(r => {
+        const br = r.branch; if (!br) return;
+        const seg = br.path, n = seg.length, wire = Mesher();
+        const frame = i => { const a = seg[Math.max(0, i - 1)], b = seg[Math.min(n - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; };
+        const off = (dx, dz) => seg.map((p, i) => { const f = frame(i); return [p[0] + f[0] * dx, p[1] + f[1] * dx, p[2] + dz]; });
+        [[-9, 0], [9, 0], [-17, 14], [17, 14]].forEach(([dx, dz]) => tube(wire, off(dx, dz), 1.5, false, n * 3));
+        for (let j = 6; j < n - 2; j += 10) { const p = seg[j]; if (p[2] > 12) cyl(wire, p[0], p[1], 1.6, p[2] - 2, 0, 8); }
+        pf.add(new THREE.Mesh(wire.build(), mats.steel));
+        // the flap: pivots at the fork on the branch's outer side; lies along the main rail (off) or swings across it (on)
+        const p0 = seg[0], q1 = seg[Math.min(n - 1, 3)], a = r.path;
+        const mt = (() => { let best = 0, bd = 1e9; a.forEach((p, i) => { const d = Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]); if (d < bd) { bd = d; best = i; } }); const u = a[Math.min(a.length - 1, best + 2)], v = a[Math.max(0, best - 2)]; return Math.atan2(u[1] - v[1], u[0] - v[0]); })();
+        const bt = Math.atan2(q1[1] - p0[1], q1[0] - p0[0]);
+        const grp = new THREE.Group(); grp.position.copy(P(p0[0], p0[1], p0[2] + 2)); pf.add(grp);
+        const flap = new THREE.Group(); grp.add(flap);
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(46 * S, 20 * S, 2.2 * S), mats.brass); bl.position.set(23 * S, 10 * S, 0); flap.add(bl);
+        const hinge = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * S, 2.6 * S, 26 * S, 12), mats.chrome); hinge.position.y = 12 * S; flap.add(hinge);
+        // the coil housing on a short arm beside the fork
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(6 * S, 6 * S, 18 * S, 16), mats.brass); coil.position.set(0, 30 * S, 0); grp.add(coil);
+        const wrap = new THREE.Mesh(new THREE.CylinderGeometry(6.4 * S, 6.4 * S, 10 * S, 16), new THREE.MeshStandardMaterial({ color: 0x8a3b1c, roughness: .45, metalness: .6 })); wrap.position.set(0, 30 * S, 0); grp.add(wrap);
+        // (a group's rotation.y = θ turns its +x onto the playfield's direction θ, as for the targets)
+        grp.position.copy(P(p0[0] - Math.cos(mt) * 20, p0[1] - Math.sin(mt) * 20, p0[2] + 2));   // the hinge a little before the fork
+        diverters.push({ r, flap, a0: mt, a1: bt });
+      });
+
+      /* moving targets (a carriage in a slot: the face rises out of the playfield) */
+      const movers = T.movers.map(M => {
+        const ex = M.p1[0] - M.p0[0], ey = M.p1[1] - M.p0[1], el = Math.hypot(ex, ey), ang = Math.atan2(ey, ex);
+        const slot = new THREE.Mesh(new THREE.BoxGeometry((el + M.w + 10) * S, 1 * S, 9 * S), mats.hole || mats.black); slot.position.copy(P((M.p0[0] + M.p1[0]) / 2, (M.p0[1] + M.p1[1]) / 2, .2)); slot.rotation.y = ang; pf.add(slot);
+        const grp = new THREE.Group(); grp.rotation.y = ang; pf.add(grp);
+        const face = new THREE.Mesh(new THREE.BoxGeometry((M.w + 2) * S, 26 * S, 5 * S), art.moverMat ? art.moverMat(M) : mats.whitePlastic); face.position.y = 15 * S; grp.add(face);
+        const stem = new THREE.Mesh(new THREE.BoxGeometry(8 * S, 8 * S, 7 * S), mats.black); stem.position.y = 3 * S; grp.add(stem);
+        const extra = art.moverDeco ? art.moverDeco(THREE, grp, M, S) : null;
+        return { M, grp, face, extra, hit: 0 };
+      });
+      /* up-posts and raised blades */
+      const bladeM = new THREE.MeshStandardMaterial({ color: 0xd2a650, metalness: .55, roughness: .32 });
+      const lifts = T.lifts.map(L => {
+        const grp = new THREE.Group(); pf.add(grp); const lm = Mesher();
+        for (let i = 0; i + 1 < L.pts.length; i++) { const a = L.pts[i], b = L.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]); tube(lm, [[a[0], a[1], 25], [b[0], b[1], 25]], 1.6, false, 4); const bx = new THREE.Mesh(new THREE.BoxGeometry(len * S, 24 * S, 3.4 * S), bladeM); bx.position.copy(P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 12)); bx.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]); grp.add(bx); }
+        L.pts.forEach(p => { cyl(lm, p[0], p[1], 3.6, 30, 0, 14); }); grp.add(new THREE.Mesh(lm.build(), mats.chrome));
+        return { L, grp };
+      });
+
       /* flippers */
       const flippers = T.flippers.map(f => {
         const grp = new THREE.Group(); grp.position.copy(P(f.x, f.y, 0));
@@ -422,11 +467,14 @@
         targets.forEach(o => { o.hit = Math.max(0, o.hit - dt * 8); o.face.position.z = -o.hit * 2.5 * S; });
         spinners.forEach(o => { o.plate.rotation.x = o.sp.ang; });
         gates.forEach(o => { o.wire.rotation.x = -o.gt.open * 1.2; });
+        diverters.forEach(o => { const k = o.r.div; let da = o.a1 - o.a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; o.flap.rotation.y = o.a0 + da * k; });
+        movers.forEach(o => { const M = o.M; o.grp.position.copy(P(M.x, M.y, (M.h - 1) * 30)); o.grp.visible = M.h > .01; o.hit = Math.max(0, o.hit - dt * 8); o.face.position.z = -o.hit * 2 * S; if (o.extra && o.extra.update) o.extra.update(M, dt, now); });
+        lifts.forEach(o => { o.grp.position.y = (o.L.h - 1) * 31 * S; o.grp.visible = o.L.h > .01; });
         slingMeshes.forEach(o => { const k = Math.max(0, 1 - (world.t - (o.sl.t || -9)) * 14); o.mesh.position.set(0, 0, 0); if (k > 0) { const a = o.sl.a, b = o.sl.b, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); const nx = dy / d, ny = -dx / d; o.mesh.position.copy(P(-nx * k * 3, -ny * k * 3, 0)); } });
         if (plunger && T.plunger) { plunger.grp.position.copy(plunger.base).add(P(0, T.plunger.pos, 0)); }
         toys.update && toys.update(world, dt, now);
       }
-      return { G, pf, mats, update, setLamps, bumpers, targets, drops, dmd: { canvas: dmdC, tex: dmdT, mesh: dmd }, backbox: bb, P, S, toys, flippers, glass, pfMat, dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } };
+      return { G, pf, mats, update, setLamps, bumpers, targets, drops, movers, lifts, diverters, dmd: { canvas: dmdC, tex: dmdT, mesh: dmd }, backbox: bb, P, S, toys, flippers, glass, pfMat, dispose() { G.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } };
     }
     return { build, P, S, Mesher, woodTex };
   }

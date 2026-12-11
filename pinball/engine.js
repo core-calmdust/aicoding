@@ -43,10 +43,18 @@
   function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
+  // a point at arc length s along a polyline with cumulative lengths cum (and its unit tangent)
+  function polyAt(P, cum, s) {
+    const len = cum[cum.length - 1]; s = clamp(s, 0, len); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+    const a = P[i - 1], c = P[i], d = cum[i] - cum[i - 1] || 1, k = (s - cum[i - 1]) / d;
+    return { x: a[0] + (c[0] - a[0]) * k, y: a[1] + (c[1] - a[1]) * k, z: a[2] + (c[2] - a[2]) * k, tx: (c[0] - a[0]) / d, ty: (c[1] - a[1]) / d, tz: (c[2] - a[2]) / d, i };
+  }
+  const railAt = (r, s) => polyAt(r.path, r.cum, s);
+
   /* ---------------- the builder ---------------- */
   // A table: { W, H, slope, prims (static segments / circles), flippers, rails, devices… }. Ids are the switch names.
   function Builder(o) {
-    const T = { W: o.W, H: o.H, slope: o.slope || 6.5, prims: [], flippers: [], rails: [], scoops: [], rollovers: [], spinners: [], gates: [], drops: [], targets: [], bumpers: [], slings: [], kickers: [], lamps: [], troughN: o.balls || 4, plunger: null, launch: null, drainY: o.drainY != null ? o.drainY : -40, deco: [], meta: o.meta || {} };
+    const T = { W: o.W, H: o.H, slope: o.slope || 6.5, prims: [], flippers: [], rails: [], scoops: [], rollovers: [], spinners: [], gates: [], drops: [], targets: [], bumpers: [], slings: [], kickers: [], lamps: [], movers: [], lifts: [], magnets: [], troughN: o.balls || 4, plunger: null, launch: null, drainY: o.drainY != null ? o.drainY : -40, deco: [], meta: o.meta || {} };
     let nid = 0;
     const prim = p => { p.n = nid++; if (p.on == null) p.on = true; if (p.h == null) p.h = 40; T.prims.push(p); return p; };
     const mat = m => typeof m === 'string' ? MATS[m] : m || MATS.wood;
@@ -97,6 +105,22 @@
         const r = { id, entry: o.entry, path: P, cum, len: s, exit: o.exit, wire: !!o.wire, minV: o.minV || 0, drag: o.drag != null ? o.drag : (o.wire ? .018 : .012), side: o.side != null ? o.side : .035, made: o.made || .97, vis: o.vis !== false, width: o.width || 52, style: o.style };
         T.rails.push(r); return r;
       },
+      // a diverter on a rail: past the fraction 'at' of the rail, while it is switched on (W.setDiverter), the ball leaves on
+      // the branch (3D points from there on) and ends in a scoop ('into') or drops on the playfield (exit)
+      branch(railId, o) {
+        const r = T.rails.find(q => q.id === railId), s0 = r.len * o.at, q = railAt(r, s0), P = [[q.x, q.y, q.z]].concat(o.path), cum = [0]; let s = 0;
+        for (let i = 1; i < P.length; i++) { s += hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); cum.push(s); }
+        r.branch = { id: o.id || railId + 'Div', path: P, cum, len: s, s0, into: o.into, exit: o.exit, drag: o.drag != null ? o.drag : .018, side: .035, wire: true, parent: r, flap: o.flap };
+        r.divOn = false; r.div = 0; return r.branch;
+      },
+      // a moving target: its carriage runs to and fro between p0 and p1 (the centre), the face w wide across the track
+      // (both faces hit); it rises out of the playfield when switched on (W.setMover) and sinks when off
+      mover(id, p0, p1, opt) { opt = opt || {}; const M = { id, p0, p1, w: opt.w || 26, r: opt.r || 3.5, speed: opt.speed || 110, pause: opt.pause || .35, pos: .5, dir: 1, wait: 0, up: false, h: 0, x: (p0[0] + p1[0]) / 2, y: (p0[1] + p1[1]) / 2, vx: 0, vy: 0, t: 0, m: MATS.target, lamp: opt.lamp }; T.movers.push(M); return M; },
+      // an up-post / a raised blade: a wall that rises from under the playfield when switched on (W.setLift)
+      lift(id, pts, opt) { opt = opt || {}; const ps = this.wall(pts, { r: opt.r || 2.5, mat: opt.mat || 'metal', h: opt.h || 30, vis: false, kind: 'lift' }); ps.forEach(p => { p.on = false; }); const L = { id, pts: pts.map(p => p.slice()), ps, up: false, h: 0, style: opt.style }; T.lifts.push(L); return L; },
+      // a magnet under the playfield: when armed (W.armMagnet), the first ball that comes within r is caught, held a moment,
+      // then (with a ride) carried along the ride's 3D path in rideT seconds and let go along out = [dir, v]
+      magnet(id, x, y, opt) { opt = opt || {}; const M = { id, x, y, r: opt.r || 24, armed: false, hold: opt.hold || .45, ride: opt.ride || null, rideT: opt.rideT || 2.4, out: opt.out || [-Math.PI / 2, 300] }; T.magnets.push(M); return M; },
       lamp(id, x, y, opt) { T.lamps.push(Object.assign({ id, x, y }, opt || {})); },
       deco(d) { T.deco.push(d); },
     };
@@ -161,6 +185,15 @@
     W.setTilt = on => { W.tilted = !!on; if (on) T.flippers.forEach(f => { f.on = false; }); };
     W.resetDrops = bank => { T.drops.forEach(d => { if (bank == null || d.bank === bank) { if (d.down) { d.down = false; d.p.on = true; emit('dropReset', { id: d.id }); } } }); };
     W.eject = (id, i) => { const S = T.scoops.find(s => s.id === id); if (!S || !S.held.length) return; const b = S.held.shift(); b.mode = 'pf'; b.held = null; b.x = S.x; b.y = S.y; b.z = 0; b.noScoop = W.t + .5; const [a, v] = S.eject; b.vx = Math.cos(a) * v + (rnd() - .5) * 40; b.vy = Math.sin(a) * v + (rnd() - .5) * 40; b.wx = b.wy = b.wz = 0; emit('eject', { id, ball: b.id }); };
+    W.setDiverter = (id, on) => { const r = T.rails.find(q => q.id === id); if (r && r.branch && r.divOn !== !!on) { r.divOn = !!on; emit('diverter', { id, on: !!on }); } };
+    W.setMover = (id, on) => { const M = T.movers.find(q => q.id === id); if (M && M.up !== !!on) { M.up = !!on; emit('mover', { id, on: !!on }); } };
+    W.parkMover = (id, sec) => { const M = T.movers.find(q => q.id === id); if (M) M.park = Math.max(M.park || 0, W.t + sec); };
+    W.setLift = (id, on) => { const L = T.lifts.find(q => q.id === id); if (L && L.up !== !!on) { L.up = !!on; emit('lift', { id, on: !!on }); } };
+    W.armMagnet = (id, on) => { const M = T.magnets.find(q => q.id === id); if (M) M.armed = !!on; };
+    // a lock: the ball held in a scoop goes up into the toy (it leaves the playfield; the rules keep count)
+    W.lockAway = id => { const S = T.scoops.find(s => s.id === id); if (!S || !S.held.length) return null; const b = S.held.shift(); b.mode = 'gone'; W.balls = W.balls.filter(q => q !== b); emit('locked', { id, ball: b.id }); return b; };
+    // a locked ball comes back down: a new ball in the scoop, ejected at once
+    W.spawnEject = id => { const S = T.scoops.find(s => s.id === id); if (!S) return null; const b = newBall(S.x, S.y); b.mode = 'held'; b.held = id; S.held.push(b); W.eject(id); return b; };
     W.armKicker = (id, on) => { const k = T.kickers.find(q => q.id === id); if (k) k.armed = !!on; };
     W.ballsIn = () => W.balls.filter(b => b.mode !== 'gone').length;
     W.heldIn = id => { const S = T.scoops.find(s => s.id === id); return S ? S.held.length : 0; };
@@ -259,6 +292,43 @@
         }
       }
     }
+    // the moving targets: a capsule across the track at the carriage, moving (its velocity goes into the contact)
+    function collideMovers(b) {
+      for (const M of T.movers) {
+        if (M.h < .6 || b.z > 26) continue;
+        const ex = M.p1[0] - M.p0[0], ey = M.p1[1] - M.p0[1], el = hyp(ex, ey), ux = ex / el, uy = ey / el;
+        const ax = M.x - ux * M.w / 2, ay = M.y - uy * M.w / 2, bx = M.x + ux * M.w / 2, by = M.y + uy * M.w / 2;
+        if (hyp(b.x - M.x, b.y - M.y) > M.w / 2 + M.r + BR + 2) continue;
+        const [qx, qy] = segClosest(b.x, b.y, ax, ay, bx, by); let dx = b.x - qx, dy = b.y - qy, d = hyp(dx, dy); const rr = M.r + BR;
+        if (d >= rr) continue; if (d < 1e-6) { dx = 0; dy = -1; d = 1; }
+        const nx = dx / d, ny = dy / d; b.x += nx * (rr - d); b.y += ny * (rr - d);
+        const vn = -((b.vx - M.vx) * nx + (b.vy - M.vy) * ny);
+        const J = contact(b, nx, ny, M.vx, M.vy, M.m, 0, 'mover');
+        if (J > 0) { if (vn > 120 && W.t - (b['mv' + M.id] || 0) > .04) { b['mv' + M.id] = W.t; emit('hit', { ball: b.id, kind: 'target', id: M.id, snd: 'target', v: vn }); } if (vn > 90 && W.t - M.t > .2) { M.t = W.t; emit('sw', { id: M.id, dev: 'mover', ball: b.id, v: vn, below: ny < -.3 }); } }
+      }
+    }
+    function stepMovers(dt) {
+      for (const M of T.movers) {
+        M.h = clamp(M.h + (M.up ? dt / .25 : -dt / .2), 0, 1);
+        const ex = M.p1[0] - M.p0[0], ey = M.p1[1] - M.p0[1], el = hyp(ex, ey);
+        let v = 0;
+        if (M.up && M.h >= 1 && M.park > W.t) {
+          // parked: it runs to the nearer end and waits there (out of the way of a ball the rules are about to eject)
+          const to = M.pos < .5 ? 0 : 1, d = to - M.pos; if (Math.abs(d) > 1e-4) { v = Math.sign(d) * M.speed * 1.4; M.pos += v / el * dt; if ((to - M.pos) * Math.sign(d) <= 0) { M.pos = to; v = 0; M.dir = to ? -1 : 1; } }
+        } else if (M.up && M.h >= 1) {
+          if (M.wait > 0) M.wait -= dt;
+          else {
+            // a smooth stroke: full speed in the middle, easing into each end (≈ 18 mm), a short pause there
+            const edge = Math.min(M.pos, 1 - M.pos) * el, k = clamp(edge / 18, .18, 1);
+            v = M.dir * M.speed * k; M.pos += v / el * dt;
+            if (M.pos >= 1) { M.pos = 1; M.dir = -1; M.wait = M.pause; } else if (M.pos <= 0) { M.pos = 0; M.dir = 1; M.wait = M.pause; }
+          }
+        }
+        M.x = M.p0[0] + ex * M.pos; M.y = M.p0[1] + ey * M.pos; M.vx = ex / el * v; M.vy = ey / el * v;
+      }
+      for (const L of T.lifts) { L.h = clamp(L.h + (L.up ? dt / .12 : -dt / .12), 0, 1); const on = L.h > .5; L.ps.forEach(p => { p.on = on; }); }
+      for (const r of T.rails) if (r.branch) r.div = clamp(r.div + (r.divOn ? dt / .15 : -dt / .15), 0, 1);
+    }
     function collidePlunger(b, dt) {
       const P = T.plunger; if (!P) return;
       if (Math.abs(b.x - P.x) > P.w / 2 || b.z > 20) return;
@@ -305,6 +375,7 @@
       const d = r.cum[i] - r.cum[i - 1] || 1;
       return { x: a[0] + (c[0] - a[0]) * k, y: a[1] + (c[1] - a[1]) * k, z: a[2] + (c[2] - a[2]) * k, tx: (c[0] - a[0]) / d, ty: (c[1] - a[1]) / d, tz: (c[2] - a[2]) / d, i };
     }
+    function stepRailPos(b) { const q = railPos(b.rail, b.s); b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.tx * b.u; b.vy = q.ty * b.u; b.vz = q.tz * b.u; }
     function railCurv(r, i) { if (i < 2 || i >= r.path.length) return 0; const a = r.path[i - 2], b = r.path[i - 1], c = r.path[i]; const d1 = hyp(b[0] - a[0], b[1] - a[1]), d2 = hyp(c[0] - b[0], c[1] - b[1]); if (!d1 || !d2) return 0; const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), t2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let da = t2 - t1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; return Math.abs(da) / ((d1 + d2) / 2); }
     function enterRails(b, ox, oy) {
       for (const r of T.rails) {
@@ -321,7 +392,7 @@
       return false;
     }
     function stepRail(b, dt) {
-      const r = b.rail, p = railPos(r, b.s);
+      const r = b.rail, p = railPos(r, b.s), s0 = b.s;
       // gravity along the path (rolling: 5/7), rolling drag, the side drag in curves (the ball pressed against the wall)
       const gT = (0 * p.tx) + (-gS * p.ty) + (-gC * p.tz);
       const kap = railCurv(r, p.i);
@@ -330,6 +401,10 @@
       if (Math.abs(b.u) < 25 && Math.abs(gT) < 40) a += (b.s > r.len * .5 ? 1 : -1) * 260;
       b.u += a * dt; b.s += b.u * dt;
       b.lat *= Math.max(0, 1 - dt * 6);
+      // the diverter: switched (and swung over) when the ball reaches it → on along the branch
+      if (r.branch && r.div > .9 && b.u > 0 && s0 < r.branch.s0 && b.s >= r.branch.s0) { b.rail = r.branch; b.s -= r.branch.s0; emit('railDiv', { id: r.id, ball: b.id }); return stepRailPos(b); }
+      // a ball rolling back up a branch (it never should) returns to its parent rail at the fork
+      if (r.parent && b.s <= 0 && b.u <= 0) { b.rail = r.parent; b.s = r.branch ? 0 : r.parent.branch.s0 + b.s; return stepRailPos(b); }
       const q = railPos(r, b.s);
       b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.tx * b.u; b.vy = q.ty * b.u; b.vz = q.tz * b.u;
       // rolling spin along the path
@@ -338,6 +413,11 @@
         const [ax, ay] = r.entry.a, [bx, by] = r.entry.b, ex = bx - ax, ey = by - ay, nL = hyp(ex, ey), nx = ey / nL, ny = -ex / nL;
         b.mode = 'pf'; b.rail = null; b.z = 0; b.vz = 0; b.x = (ax + bx) / 2 + ex / nL * b.lat - nx * 2; b.y = (ay + by) / 2 + ey / nL * b.lat - ny * 2; b.vx = nx * b.u * .9; b.vy = ny * b.u * .9;
         emit('railOut', { id: r.id, ball: b.id, made: false });
+      } else if (b.s >= r.len && r.into) {
+        // the rail ends in a scoop (the ball drops into it from above)
+        const S = T.scoops.find(s2 => s2.id === r.into); b.mode = 'held'; b.rail = null; b.held = S.id; b.x = S.x; b.y = S.y; b.z = 0; b.vx = b.vy = b.vz = 0; b.wx = b.wy = b.wz = 0; S.held.push(b);
+        emit('railOut', { id: r.parent ? r.parent.id : r.id, ball: b.id, made: true, div: true, v: Math.abs(b.u) });
+        emit('sw', { id: S.id, dev: 'scoop', ball: b.id, v: 0, via: r.parent ? r.parent.id : r.id });
       } else if (b.s >= r.len) {
         const X = r.exit || {}; b.mode = 'pf'; b.rail = null;
         const v = Math.abs(b.u) * (X.k != null ? X.k : .8), d = X.dir != null ? X.dir : Math.atan2(q.ty, q.tx);
@@ -364,6 +444,11 @@
           else if (W.t - (S.t || 0) > .2) { S.t = W.t; emit('hit', { ball: b.id, kind: 'scoopLip', id: S.id, snd: 'metal', v }); const k = .55; b.vx *= -k * .6; b.vy *= -k; }
         }
       }
+      for (const M of T.magnets) {
+        if (!M.armed || W.tilted || hyp(b.x - M.x, b.y - M.y) > M.r) continue;
+        M.armed = false; b.mode = 'mag'; b.held = M.id; b.mag = { M, t0: W.t, x0: b.x, y0: b.y, v: hyp(b.vx, b.vy) }; b.vx = b.vy = b.vz = 0;
+        emit('sw', { id: M.id, dev: 'magnet', ball: b.id }); return;
+      }
       for (const K of T.kickers) {
         if (hyp(b.x - K.x, b.y - K.y) < K.r && W.t - K.t > .5) {
           if (K.armed && !W.tilted) { K.t = W.t; b.vx = Math.cos(K.dir) * K.v; b.vy = Math.sin(K.dir) * K.v; emit('sw', { id: K.id, dev: 'kicker', ball: b.id, fired: true }); }
@@ -384,6 +469,26 @@
         } }
     }
 
+    /* ---- the magnet's catch and its ride: the ball is pulled onto the magnet, held, then carried along the ride ---- */
+    function stepMag(b, dt) {
+      const g = b.mag, M = g.M, t = W.t - g.t0;
+      if (b.mode === 'mag') {
+        const k = Math.min(1, t / .1), e = 1 - (1 - k) * (1 - k);
+        b.x = g.x0 + (M.x - g.x0) * e; b.y = g.y0 + (M.y - g.y0) * e; b.z = 0;
+        b.wx *= Math.max(0, 1 - dt * 20); b.wy *= Math.max(0, 1 - dt * 20);
+        if (t >= M.hold) { if (M.ride) { const P = [[M.x, M.y, 0]].concat(M.ride), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2])); b.mode = 'carry'; g.P = P; g.cum = cum; g.t1 = W.t; emit('carry', { id: M.id, ball: b.id }); } else release(b, M.x, M.y, 0); }
+        return;
+      }
+      // the ride: eased in and out along the path (a slow lift, a fast swing, a gentle set-down)
+      const k = clamp((W.t - g.t1) / M.rideT, 0, 1), e = k * k * (3 - 2 * k), L = g.cum[g.cum.length - 1];
+      const q = polyAt(g.P, g.cum, e * L), ox = b.x, oy = b.y, oz = b.z;
+      b.x = q.x; b.y = q.y; b.z = q.z;
+      const vx = (b.x - ox) / dt, vy = (b.y - oy) / dt; b.wx = -vy / BR; b.wy = vx / BR; b.vz = (b.z - oz) / dt;
+      if (k >= 1) { const [a, v] = M.out; release(b, b.x, b.y, b.z); b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; b.vz = 0; emit('release', { id: M.id, ball: b.id }); }
+    }
+    function release(b, x, y, z) { b.mode = 'pf'; b.held = null; b.x = x; b.y = y; b.z = z; b.vx = b.vy = b.vz = 0; b.mag = null; }
+    W.carrying = () => W.balls.find(b => b.mode === 'carry' || b.mode === 'mag') || null;
+
     /* ---- one fixed step ---- */
     function sub(dt) {
       W.t += dt;
@@ -391,14 +496,16 @@
       stepPlunger(dt);
       for (const S of T.spinners) { S.ang += S.w * dt; const d = S.w; S.w -= Math.sign(S.w) * Math.min(Math.abs(S.w), (2 + Math.abs(S.w) * .9) * dt); if (Math.floor(S.ang / Math.PI) !== Math.floor((S.ang - d * dt) / Math.PI)) emit('sw', { id: S.id, dev: 'spinner' }); }
       for (const G2 of T.gates) G2.open = Math.max(0, G2.open - dt * 4);
+      stepMovers(dt);
       for (let i = 0; i < W.balls.length; i++) {
         const b = W.balls[i];
         if (b.mode === 'rail') { stepRail(b, dt); continue; }
+        if (b.mode === 'mag' || b.mode === 'carry') { stepMag(b, dt); continue; }
         if (b.mode !== 'pf') continue;
         const ox = b.x, oy = b.y;
         stepBallPF(b, dt);
         if (enterRails(b, ox, oy)) continue;
-        for (let it = 0; it < 2; it++) { collideStatic(b); collideFlippers(b); collidePlunger(b, dt); }
+        for (let it = 0; it < 2; it++) { collideStatic(b); collideFlippers(b); collidePlunger(b, dt); if (T.movers.length) collideMovers(b); }
         triggers(b, ox, oy);
         if (b.y < T.drainY) { b.mode = 'gone'; emit('drain', { ball: b.id }); }
       }

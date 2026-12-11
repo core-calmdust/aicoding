@@ -7,12 +7,17 @@
        catches a star; all of them in time (40 / 38 / 35 / 30 s) complete the constellation
      · a round that runs out clouds over: the dome goes dark, the two green stand-ups relight it; a round lost to the
        drain is not lost: the dome stays lit. The drop bank adds 10 s during a round (else it relights the kickback)
-     · three constellations (the moon phases under the dial) → the eclipse multiball (3 balls): jackpots on both ramps,
+     · each constellation lights the lock: the dome (or the telescope ramp, its diverter switched) takes the ball up into the
+       dome, where it waits on the gallery; after the third constellation the dome lets the two locked balls and the new one
+       out → the eclipse multiball (3 balls): jackpots on both ramps,
        after both the super jackpot (totality) at the dome; its end promotes: apprentice → assistant → astronomer → director
      · the director's dome starts the wizard mode GRAND ORRERY (4 balls, every shot a jackpot, the dome a 5× super)
      · skill shot: the flashing top lane (the flippers move it before the plunge); super skill shot: plunge with the left
        flipper held, then make the telescope ramp in 8 s · lanes (lane change with the flippers) → bonus ×2…×5
-     · the upper targets light the extra ball at the dome; the spinner relights the kickback; combos between shots
+     · once a round the orrery's magnet takes a ball off the top arch, swings it round the sun and gives a star; the comet
+       sweeps across the dome's front in a round and the eclipse (+5 s / the jackpot up); the dome's doors rise for the extra
+       ball and the wizard
+     · the right bulge's stand-ups light the extra ball at the dome; the spinner relights the kickback; combos between shots
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -34,10 +39,11 @@
 
   function rules(A) {
     const W = A.world, T = A.T;
-    const C = Core(A, { balls: 3, ballSave: 10, newPlayer: () => ({ lanes: [0, 0, 0], bx: 1, dust: 0, caught: 0, consts: 0, rank: 0, rounds: 0, obs: 0, domeLit: true, tg: { t1: 0, t2: 0 }, up: { u1: 0, u2: 0, u3: 0 }, ebLit: false, ebGot: 0, kick: true, spins: 0, ramps: 0, orbits: 0, mb: 0, wizards: 0, jpBase: 500000, wizLit: false }) });
+    const C = Core(A, { balls: 3, ballSave: 10, newPlayer: () => ({ lanes: [0, 0, 0], bx: 1, dust: 0, caught: 0, consts: 0, rank: 0, rounds: 0, obs: 0, domeLit: true, tg: { t1: 0, t2: 0 }, up: { u1: 0, u2: 0, u3: 0 }, ebLit: false, ebGot: 0, locks: 0, lockLit: false, kick: true, spins: 0, ramps: 0, orbits: 0, mb: 0, wizards: 0, jpBase: 500000, wizLit: false }) });
     const au = () => A.audio;
     const chime = (n, l) => au() && au().chime(n, l);
     let round = null, mb = null, skill = null, lastShot = { t: -9, n: 0, id: null };
+    let physLocked = 0;   // balls up in the dome now (they go back to the trough at the end of the ball; the count stays the player's)
     const nameOf = key => S.modes[KEYS.indexOf(key)] || key.toUpperCase();
     const fmt = C.fmt;
     const fill = (s, o) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => o[k]);
@@ -51,7 +57,7 @@
     function flashBg(g, w, h, t) { if (t < .25 && Math.floor(t * 16) % 2 === 0) { g.fillStyle = '#555'; g.fillRect(0, 0, w, h); } }
     const pick = (n, from) => { const a = from.slice(), out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; };
     // what the dome does now (one meaning at a time, so the player always knows)
-    function domeGoal() { const p = C.p; if (mb || round) return null; if (p.wizLit) return 'wiz'; if (p.domeLit) return 'round'; if (p.ebLit) return 'eb'; return null; }
+    function domeGoal() { const p = C.p; if (mb || round) return null; if (p.wizLit) return 'wiz'; if (p.lockLit) return 'lock'; if (p.domeLit) return 'round'; if (p.ebLit) return 'eb'; return null; }
 
     /* ---------------- the lamps: everything says what to shoot next ---------------- */
     function shotLamps() {
@@ -62,6 +68,7 @@
       else {
         const d = domeGoal();
         if (d === 'wiz') C.lamp('aScoop', 'fast', WHITE);
+        else if (d === 'lock') { C.lamp('aScoop', 'fast', p.rounds >= 3 ? [1, .55, .25] : [1, .86, .5]); C.lamp('aRampL', 'blink', [1, .86, .5]); }
         else if (d === 'round') C.lamp('aScoop', 'blink', [.8, .9, 1]);
         else if (d === 'eb') C.lamp('aScoop', 'slow', [1, .55, .2]);
         if (!p.domeLit && !p.wizLit) C.lamp('aTgt', 'blink', [.5, 1, .6]);
@@ -94,14 +101,27 @@
       C.lamp('orbR', null);
       C.lamp('shootAgain', C.ballSaveActive() ? 'blink' : p.extra > 0 ? 'on' : null);
       shotLamps();
-      A.toys.state.ready = !mb && !round && (p.domeLit || p.wizLit);
+      A.toys.state.ready = !mb && !round && (p.domeLit || p.wizLit || p.lockLit);
       A.toys.state.active = !!round || !!(mb && mb.wiz);
+      gimmicks();
+    }
+    // the moving parts follow the state: the telescope's diverter (to the dome while the lock is lit), the orrery's magnet (once
+    // a round), the comet (a round, the eclipse), the dome's doors (the extra ball, the wizard)
+    function gimmicks() {
+      const p = C.p, on = C.state === 'play' && !C.tilted;
+      W.setDiverter('rampL', on && domeGoal() === 'lock');
+      W.armMagnet('orrery', on && !!round && round.mag === true);
+      W.setMover('comet', on && (!!round || !!(mb && !mb.wiz)));
+      const wings = on && ((p.ebLit && !mb) || !!(mb && mb.wiz));
+      W.setLift('wingL', wings); W.setLift('wingR', wings);
+      const ma = !!round && round.mag === true; C.lamp('magL', ma ? 'blink' : null); C.lamp('magR', ma ? 'blink' : null);
+      const st = A.toys.state; st.locks = p.locks; st.lockLit = on && domeGoal() === 'lock'; st.eclipse = !!(mb && !mb.wiz); st.orrery = !!round && round.mag === true;
     }
 
     /* ---------------- the observation round: catch tonight's stars ---------------- */
     function startRound() {
       const p = C.p, key = ORDER[p.obs % ORDER.length], st = STAGE[Math.min(3, p.rank)];
-      round = { key, col: COL[key], n: st.n, need: pick(st.n, POOL), got: [], t: st.t, t0: st.t };
+      round = { key, col: COL[key], n: st.n, need: pick(st.n, POOL), got: [], t: st.t, t0: st.t, mag: true };
       p.domeLit = false; p.tg = { t1: 0, t2: 0 };
       chime(KEYS.indexOf(key), 'l'); au() && au().play('whoosh');
       C.show({ dur: 2.6, pri: 4, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); constGlyph(g, key, 20, 16, 13, k, round ? round.got.length : 0, st.n); txt(g, nameOf(key), 82, 10, 13, { max: 88 }); txt(g, fill(S.catchN, { n: st.n }), 82, 24, 9, { max: 90 }); } });
@@ -119,12 +139,11 @@
     }
     function clearRound() {
       const p = C.p, r = round; round = null;
-      p.rounds++; p.obs++; p.consts++; p.domeLit = true;
+      p.rounds++; p.obs++; p.consts++; p.domeLit = true; p.lockLit = true;
       const v = C.score(500000 * (p.rank + 1) + 10000 * Math.ceil(r.t));
       chime(5, 'x'); A.flash(.6, .6, .8); A.shake(.5);
       const left = 3 - p.rounds;
-      C.show({ dur: 2.8, pri: 5, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); constGlyph(g, r.key, 20, 16, 13, 1, r.n, r.n, true); txt(g, nameOf(r.key) + ' ' + S.complete, 82, 9, 11, { max: 90 }); txt(g, t < 1.4 ? fmt(v) : left > 0 ? fill(S.toEclipse, { n: left }) : S.mb, 82, 23, 10, { max: 90 }); } });
-      if (p.rounds >= 3) C.after(1.4, () => { if (C.state === 'play' && !mb && !C.tilted) startMB(false); });
+      C.show({ dur: 2.8, pri: 5, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); constGlyph(g, r.key, 20, 16, 13, 1, r.n, r.n, true); txt(g, nameOf(r.key) + ' ' + S.complete, 82, 9, 11, { max: 90 }); txt(g, t < 1.2 ? fmt(v) : t < 2 ? (left > 0 ? S.lockLit : S.eclReady) : left > 0 ? fill(S.toEclipse, { n: left }) : S.domeGo, 82, 23, 10, { max: 90 }); } });
       refresh();
     }
     function failRound() {
@@ -141,7 +160,12 @@
       round = null;
       mb = { wiz: !!wiz, jps: 0, lit: new Set(wiz ? POOL : ['rampL', 'rampR']), superLit: false, jp: wiz ? 1000000 : p.jpBase };
       C.multiball = true;
-      const add = wiz ? 3 : 2; for (let i = 0; i < add; i++) C.addBall(.8 + i * 1.1);
+      if (wiz) for (let i = 0; i < 3; i++) C.addBall(.8 + i * 1.1);
+      else {
+        // the eclipse: the ball that came in and the two locked ones come back out of the dome, one after another
+        p.locks = 0; p.lockLit = false; W.parkMover('comet', 6.5);
+        for (let i = 0; i < 2; i++) C.after(3.2 + i * 1.1, () => { if (C.state !== 'play' || !mb) return; if (physLocked > 0) physLocked--; else W.trough = Math.max(0, W.trough - 1); W.spawnEject('scoop'); C.inPlay++; A.toys.state.release = (A.toys.state.release || 0) + 1; });
+      }
       C.saveOn(wiz ? 20 : 15);
       au() && au().play('rumble', { v: 2 }); chime(0, 'x');
       C.show({ dur: 3, pri: 6, draw: (g, w, h, k, t) => { eclipseAnim(g, w, h, k); txt(g, wiz ? S.wiz : S.mb, w / 2, 26, 11, { max: w - 4 }); } });
@@ -197,6 +221,7 @@
         if (e.id === 'rampL' && skill && skill.sup && C.t - skill.t < 8) { skill.sup = false; skill.used = true; award(1000000, S.superSkill, null, 'x', 5); chime(5, 'x'); A.flash(.6, .6, .7); }
         shot(e.id === 'rampL' ? 'rampL' : 'rampR'); skillOff(); refresh(); return;
       }
+      if (e.type === 'release' && e.id === 'orrery') { orreryStar(); return; }
       if (e.type !== 'sw') return;
       switch (e.dev) {
         case 'bumper': p.dust++; A.toys.state.spin = Math.min(3, A.toys.state.spin + .6); C.score(1000); break;
@@ -223,10 +248,27 @@
           }
           refresh(); break;
         case 'scoop': scoop(e); break;
+        case 'mover': comet(e); break;
+        case 'magnet': if (round && round.mag === true) round.mag = 'ride'; C.score(25000); au() && au().play('whoosh'); A.toys.state.spin = 3; refresh(); break;
         case 'kicker': if (e.fired) { p.kick = false; C.score(5000); refresh(); } break;
       }
       if (e.dev !== 'rollover') skillOff();
     };
+    // the orrery's catch: the ride round the sun brings down one of tonight's stars (the next one still waiting)
+    function orreryStar() {
+      if (round && round.mag === 'ride') {
+        round.mag = 'used'; const s = round.need.find(x => !round.got.includes(x));
+        C.show({ dur: 1.5, pri: 4, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.orrery, w / 2, 16, 12, { max: w - 4 }); } });
+        if (s) roundShot(s); else refresh();
+      } else refresh();
+    }
+    // the comet: hit from the front, it adds time to a round; in the eclipse it raises the jackpot
+    function comet(e) {
+      if (!e.below) return;
+      const p = C.p; C.score(25000); au() && au().play('bell', { x: 1760 }); A.flash(.3, .4, .6);
+      if (mb && !mb.wiz) { mb.jp += 50000; C.show({ dur: 1.2, pri: 3, replace: true, tag: 'comet', draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.comet + ' · ' + S.jpUp, w / 2, 10, 10, { max: w - 4 }); txt(g, fmt(mb ? mb.jp : 0), w / 2, 24, 12); } }); }
+      else if (round) { round.t = Math.min(round.t + 5, round.t0 + 20); C.show({ dur: 1.1, pri: 3, replace: true, tag: 'comet', draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.comet, w / 2, 10, 11, { max: w - 4 }); txt(g, S.more5, w / 2, 24, 12, { max: w - 4 }); } }); }
+    }
     function skillOff() { if (skill && C.plunged && !skill.sup && C.t - skill.t > .4) skill.used = true; }
     function rollover(e) {
       const p = C.p, id = e.id;
@@ -242,9 +284,12 @@
     }
     function scoop(e) {
       const p = C.p; let wait = 1.1;
+      W.parkMover('comet', 4);   // the comet keeps clear of the dome's eject (it waits at one end of its slot)
       shot('scoop');
       const d = domeGoal();
       if (d === 'wiz') { wait = 2.6; startMB(true); }
+      else if (d === 'lock' && p.rounds >= 3) { wait = 2.4; startMB(false); }
+      else if (d === 'lock') { lockBall(); return; }
       else if (d === 'round') { startRound(); wait = 2.2; }
       else if (!mb && !round) award(25000, null);
       // the extra ball is collected at the dome whenever it is lit (also with a round)
@@ -252,14 +297,25 @@
       refresh();
       C.after(wait, () => { while (W.heldIn('scoop')) W.eject('scoop'); A.toys.state.spin = 2; });
     }
+    // a lock: the ball goes up into the dome (it stays there, shown on the gallery), a new ball is launched
+    function lockBall() {
+      const p = C.p; p.locks++; p.lockLit = false;
+      const n = p.locks; C.score(100000 * n);
+      chime(n + 2, 'l'); au() && au().play('rumble', { v: .8 }); A.flash(.45, .35, .2); A.shake(.4);
+      C.show({ dur: 2.2, pri: 5, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.locked + ' ' + n, w / 2, 10, 13, { max: w - 4 }); txt(g, fill(S.toEclipse, { n: 3 - n }), w / 2, 24, 9, { max: w - 4 }); } });
+      if (p.ebLit && !mb) { p.ebLit = false; p.ebGot++; p.extra++; award(0, S.eb, false, 'x', 5); }
+      refresh();
+      C.after(1.5, () => { if (!W.heldIn('scoop')) return; W.lockAway('scoop'); physLocked++; C.inPlay = Math.max(0, C.inPlay - 1); A.toys.state.lockIn = (A.toys.state.lockIn || 0) + 1; C.addBall(.5); refresh(); });
+    }
     C.on.ballSaved = () => { C.show({ dur: 1.6, pri: 4, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.saved, w / 2, 16, 14, { max: w - 4 }); } }); chime(1, 's'); };
     C.on.tiltWarn = n => { C.show({ dur: 1.2, pri: 7, draw: (g, w, h, k, t) => { if (Math.floor(t * 8) % 2 === 0) txt(g, S.warn + (n > 1 ? ' ' + n : ''), w / 2, 16, 16); } }); A.shake(.8); };
-    C.on.tilt = () => { round = null; mb = null; C.lampsOff(); C.show({ dur: 3, pri: 9, draw: (g, w, h) => txt(g, S.tilt, w / 2, 16, 22) }); A.toys.state.ready = A.toys.state.active = false; };
+    C.on.tilt = () => { round = null; mb = null; C.lampsOff(); gimmicks(); C.show({ dur: 3, pri: 9, draw: (g, w, h) => txt(g, S.tilt, w / 2, 16, 22) }); A.toys.state.ready = A.toys.state.active = false; };
     C.on.shootAgain = () => { C.show({ dur: 1.6, pri: 4, draw: (g, w, h, k, t) => { flashBg(g, w, h, t); txt(g, S.shootAgain, w / 2, 16, 14, { max: w - 4 }); } }); };
     C.on.playerUp = i => { C.show({ dur: 1.5, pri: 4, draw: (g, w, h) => txt(g, S.player + ' ' + (i + 1), w / 2, 16, 14) }); };
     C.on.ballEnd = (p, tilted, next) => {
       // a round in progress is not lost: the dome stays lit for the next ball
       if (round) { round = null; p.domeLit = true; }
+      W.trough += physLocked; physLocked = 0; gimmicks(); W.setLift('wingL', false); W.setLift('wingR', false); W.setMover('comet', false); W.setDiverter('rampL', false); W.armMagnet('orrery', false);
       const parts = tilted ? [] : [[S.dust, p.dust * 1000], [S.ramp, p.ramps * 10000], [S.orbit, p.orbits * 5000], ['★', p.caught * 10000], [S.mode, p.consts * 100000]].filter(x => x[1] > 0);
       const base = parts.reduce((s, x) => s + x[1], 0), total = base * p.bx;
       const dur = tilted ? 1.2 : 1.1 + parts.length * .55 + 1.4;
@@ -279,7 +335,7 @@
     C.on.tick = dt => {
       if (round && !C.tilted && C.state === 'play') {
         // the clock stops while the ball sits in the dome or on the plunger
-        if (!W.heldIn('scoop') && C.inPlay > 0) { const tb = round.t; round.t -= dt; if (Math.ceil(tb) !== Math.ceil(round.t) && round.t <= 5 && round.t > 0) au() && au().play('tick'); }
+        if (!W.heldIn('scoop') && !W.carrying() && C.inPlay > 0) { const tb = round.t; round.t -= dt; if (Math.ceil(tb) !== Math.ceil(round.t) && round.t <= 5 && round.t > 0) au() && au().play('tick'); }
         if (round.t <= 0) failRound();
       }
       if (skill && !skill.used && C.plunged && C.t - skill.t > 7 && !skill.sup) skill.used = true;
