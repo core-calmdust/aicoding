@@ -1180,34 +1180,51 @@ draw_onibi:
 : jmp draw_meta
 
 ; ---------------- the whole frame ----------------
+NU = NA+5
+dr_grp_lo: .lobytes draw_onibi-1, draw_tengu-1, draw_items-1, draw_mallets-1, draw_clouds-1
+dr_grp_hi: .hibytes draw_onibi-1, draw_tengu-1, draw_items-1, draw_mallets-1, draw_clouds-1
+dr_grp:                     ; X = NA.. : jump to that group (its rts returns to our caller)
+  lda dr_grp_hi-NA,x
+  pha
+  lda dr_grp_lo-NA,x
+  pha
+  rts
 draw_play:
   lda #0
   sta oam_i
   sta ms_pri
   jsr draw_pyon
-  jsr draw_fx               ; pops and effects in front
-  jsr draw_onibi
-  ; the yokai, starting one further each frame
-  inc dr_rot
+  jsr draw_fx               ; pops and effects in front (few: puffs are capped)
+  ; everything else as units (16 yokai, then onibi, tengu, items,
+  ; mallets, clouds), starting at a different unit each frame so that on
+  ; a crowded line each thing blinks in turn instead of one always vanishing
   lda dr_rot
-  and #NA-1
+  clc
+  adc #8                    ; coprime with NU (21): every unit leads in turn
+  cmp #NU
+  bcc :+
+  sbc #NU
+: sta dr_rot
   sta dr_i
-  lda #NA
+  lda #NU
   sta dr_n
 @a:
   ldx dr_i
+  cpx #NA
+  bcs @g
   lda e_type,x
-  beq :+
+  beq @n
   jsr draw_actor
-: lda dr_i
-  clc
-  adc #1
-  and #NA-1
+  jmp @n
+@g:
+  jsr dr_grp
+@n:
+  inc dr_i
+  lda dr_i
+  cmp #NU
+  bcc :+
+  lda #0
   sta dr_i
-  dec dr_n
+: dec dr_n
   bne @a
-  jsr draw_tengu
-  jsr draw_items
-  jsr draw_mallets
-  jsr draw_clouds
   jmp oam_clear_rest

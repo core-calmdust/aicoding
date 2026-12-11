@@ -130,16 +130,32 @@ ppu_on:                 ; rendering back on from the next NMI
 
 nmi:
   pha
-  ; the split (pictures): arm the scanline IRQ at a fixed time after the NMI
+  ; the splits: arm the scanline IRQ at a fixed time after the NMI
   lda irq_on
-  beq :+
-  lda irq_latch
+  beq @irq0
+  bmi @bands
+  lda irq_latch           ; (pictures, bonus) one split: the lower part's CHR banks
   sta VRC_IRQL
   lda #%00000010          ; scanline mode, enabled
   sta VRC_IRQC
-  bne :++
-: sta VRC_IRQC
-: txa
+  bne @irq1
+@bands:                   ; (play) the bands: one IRQ per band, the counter reloads by itself (bands.s)
+  lda ppu_mask            ; not while the main thread loads VRAM (rendering off): the IRQ moves the PPU address
+  and #$18
+  beq @irq0
+  lda bd_lat
+  sta VRC_IRQL
+  lda #%00000011          ; scanline mode, enabled, stays enabled when acknowledged
+  sta VRC_IRQC
+  lda bd_lat+1            ; the reload at the first IRQ
+  sta VRC_IRQL
+  lda #0
+  sta bd_i
+  beq @irq1
+@irq0:
+  sta VRC_IRQC
+@irq1:
+  txa
   pha
   tya
   pha
@@ -197,9 +213,20 @@ nmi:
   sta PPUSCROLL
   lda ppu_mask
   sta PPUMASK
+  ; mirroring: horizontal on the play screen (its bands reach into the second nametable), vertical elsewhere
+  lda irq_on
+  and #$80
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  ora #$A0
+  sta VRC_CTRL
   lda #0
   sta nmi_ready
 @late:
+  cli                     ; the band splits may come while the sound runs
   inc frame
   ; music and sound effects run every frame, late frames too
   lda bank8
@@ -214,8 +241,43 @@ nmi_snd_done:
   tax
   pla
   rti
-irq:                      ; the split: the lower part's CHR banks
+irq:
   pha
+  bit irq_on
+  bpl @banks
+  ; a band: v to the band's first NT row; the last write lands in the hblank above the band (bands.s)
+  txa
+  pha
+  ldx bd_i
+  lda bd_hi,x
+  sta PPUADDR
+  lda scroll_y
+  and #7                  ; (the shake: fine y)
+  ora bd_y,x
+  sta PPUSCROLL
+  lda scroll_x
+  sta PPUSCROLL
+  lda bd_lat+2,x          ; the reload at the next IRQ
+  sta VRC_IRQL
+  inc bd_i
+  lda bd_lo,x
+  ldx #SPLIT_WAIT
+: dex
+  bne :-
+  sta PPUADDR
+  sta VRC_IRQA            ; acknowledge (stays enabled)
+  ; t back to the top of the screen (v keeps the band): a lag frame's NMI does not write the scroll
+  lda ppu_ctrl
+  sta PPUCTRL
+  lda scroll_x
+  sta PPUSCROLL
+  lda scroll_y
+  sta PPUSCROLL
+  pla
+  tax
+  pla
+  rti
+@banks:                   ; the split: the lower part's CHR banks
   lda irq_bank+0
   sta VRC_R0
   lda irq_bank+1

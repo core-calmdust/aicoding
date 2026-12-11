@@ -268,9 +268,28 @@ burst_at:
   sta t0
   lda #FX_BURST
   bne fx_new
-puff_at:
+puff_at:                  ; at most 2 dust puffs at once (sprites per line)
   sta t0
-  lda #FX_PUFF
+  stx t2
+  lda #0
+  sta t1
+  ldx #NFX-1
+@pc:
+  lda fx_t,x
+  beq @pn
+  lda fx_k,x
+  cmp #FX_PUFF
+  bne @pn
+  inc t1
+@pn:
+  dex
+  bpl @pc
+  ldx t2
+  lda t1
+  cmp #2
+  bcc :+
+  rts
+: lda #FX_PUFF
 fx_new:
   sta t1
   stx t2
