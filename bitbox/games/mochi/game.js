@@ -22,6 +22,10 @@ const THEMES = {
   castle: { sky: ['I', '2'], plat: ['6', '5', '4', '4', '3', '3', '2', '1'], node: '2', ground: ['8', '9', '8', '9', '9', '2', '9', '2'], lad: ['e', 'd'], pole: ['E', 'D', 'F'], accent: 'm' },
   moon: { sky: ['I', 'H'], plat: ['7', '6', 'w', 'w', '5', '4', '3', '2'], node: '6', ground: ['5', '4', '4', '3', '4', '3', '3', '2'], lad: ['8', '6'], pole: ['6', '7', '5'], accent: 'w' },
 };
+const WIND_T = 30;    // frames the gust's look lasts (the hit itself is S.gust, 16 frames)
+// wind lines: [end y (from the feet), delay, length, curl (0 none, -1 up, 1 down)]
+const WIND_L = [[-17, 0, 44, -1], [-11, 1, 50, 0], [-6, 0, 54, 0], [-1, 2, 46, 1], [-14, 3, 36, 0]];
+const CURL = [[1, 0], [2, -1], [2, -2], [1, -3], [0, -3], [-1, -2], [-1, -1], [0, -1]];
 const POW_T = 720;   // how long the fan lasts once picked up (12 s)
 const ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot'], ITEM_PTS = [500, 800, 1000, 2000, 5000];
 
@@ -138,7 +142,7 @@ const G = {
     const S = this.S, L = this.L;
     S.P = Ph.newPlayer(L); S.P.inv = 100;   // a short blink of safety at the start of a life
     S.en = L.spawns.map((s, i) => ({ id: i, type: s.type, x: s.x, y: s.y, dir: s.dir, st: s.type === 'crow' || s.type === 'oni' ? 'wait' : 'walk', t: 0, vx: 0, vy: 0, home: { x: s.x, y: s.y }, wait: s.type === 'crow' ? 240 : s.type === 'oni' ? 480 + i * 300 : 0 }));   // the oni come in after a while, one by one
-    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
+    S.dar = []; S.fx = []; S.pops = []; S.item = null; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust = null; S.winds = []; if (!S.fanGot) S.fanGot = L.fans.map(() => 0);
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
   spd() { return Math.min(1.6, 1 + (this.S.round - 1) * 0.18); },
@@ -184,7 +188,7 @@ const G = {
     });
     if (S.pow > 0) { S.pow--; if (S.pow < 120 && S.pow % 30 === 0) Chip.sfx('tick'); if (S.pow === 0) Chip.sfx('bonk'); }
     if (S.gcd > 0) S.gcd--;
-    if (IN.p('b') && S.pow > 0 && !S.gust && !S.gcd && P.st !== 'lad' && P.st !== 'pole') { S.gust = { x: P.x, y: P.y, dir: P.face, t: 0 }; S.gcd = 22; Chip.sfx('fan'); P.fanT = 16; }
+    if (IN.p('b') && S.pow > 0 && !S.gust && !S.gcd && P.st !== 'lad' && P.st !== 'pole') { S.gust = { x: P.x, y: P.y, dir: P.face, t: 0 }; S.gcd = 22; Chip.sfx('fan'); P.fanT = 16; this.blow(P); }
     if (P.fanT > 0) P.fanT--;
     if (S.gust) { S.gust.t++; if (S.gust.t > 16) S.gust = null; }
     // dango
@@ -482,10 +486,46 @@ const G = {
   dust(x, y, n) { for (let i = 0; i < n; i++) this.S.fx.push({ k: 'dust', x: x + (i - n / 2) * 3, y: y - 1, vx: (i - n / 2) * 0.25, vy: -0.3 - Math.random() * 0.3, t: 16 }); },
   sparkle(x, y, n) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; this.S.fx.push({ k: 'spark', x, y, vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 1.2, t: 20 }); } },
   puff(x, y) { for (let i = 0; i < 6; i++) this.S.fx.push({ k: 'dust', x: x + (i - 3) * 2, y, vx: (i - 3) * 0.3, vy: -0.6, t: 22 }); },
+  // the fan's gust, as seen: a swoosh off the fan, wind lines that spread and curl, leaves swept along (こあ 2026-12-11「風が出てる感じをしっかり」)
+  blow(P) {
+    const S = this.S, d = P.face; (S.winds = S.winds || []).push({ x: P.x, y: P.y, dir: d, t: 0, seed: (S.frame * 7) % 5 });
+    for (let i = 0; i < 7; i++) S.fx.push({ k: 'leaf', x: P.x + d * (6 + i * 2), y: P.y - 2 - ((i * 5) % 15), vx: d * (2.4 + (i % 3) * 0.5), vy: -0.3 + (i % 4) * 0.15, t: 26 + (i * 3) % 12, ph: i * 1.7, c: 'ghsDEgD'[i] });
+    if (P.st === 'ground') for (let i = 0; i < 4; i++) S.fx.push({ k: 'dust', x: P.x + d * (4 + i * 3), y: P.y - 1, vx: d * (1.2 + i * 0.4), vy: -0.2 - i * 0.1, t: 14 });
+  },
+  drawWind(w) {
+    const g = D.g, d = w.dir, t = w.t, ox = w.x + d * 8, oy = w.y - 6;
+    const ease = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - (1 - p) * (1 - p);
+    // 1. the swoosh: a bright crescent swept off the fan in the first frames
+    if (t < 8) {
+      const r = 6 + t * 1.6; g.globalAlpha = 1 - t / 9;
+      for (let a = -1.25; a <= 1.25; a += 0.6 / r) { const x = ox - d * 5 + d * Math.cos(a) * r, y = oy + Math.sin(a) * r * 1.15; D.px(x, y, t < 3 ? '7' : 'x'); if (Math.abs(a) < 0.8) D.px(x - d, y, t < 3 ? 'x' : 'y'); }
+      g.globalAlpha = 1;
+    }
+    // 2. wind lines: fan out from the fan, run ahead (head eases out, tail catches up), the outer ones curl at the end
+    for (let i = 0; i < WIND_L.length; i++) {
+      const [yt, dl, len, curl] = WIND_L[(i + w.seed) % WIND_L.length], k = t - dl - (i % 2);
+      if (k <= 0) continue;
+      const head = 1 + len * ease(k / 11), tail = 1 + len * ease((k - 5) / 11);
+      if (head - tail < 1 && !(curl && k < 22)) continue;
+      const yAt = x => oy + (yt - (oy - w.y)) * Math.min(1, x / 16) + (i % 2 ? Math.round(Math.sin((x + t * 1.5) / 6 + i) * 1.2) : 0);
+      for (let x = tail; x <= head; x++) {
+        const f = (x - tail) / Math.max(1, head - tail), c = f > 0.8 ? '7' : f > 0.25 ? 'x' : '5';
+        D.px(ox + d * x, yAt(x), c);
+      }
+      if (curl && k > 7 && k < 24) {   // a little spiral where the line ends
+        g.globalAlpha = k > 18 ? (24 - k) / 6 : 1;
+        const hx = ox + d * head, hy = yAt(head), s = curl, n = Math.min(CURL.length, (k - 7) * 2);
+        for (let j = 0; j < n; j++) D.px(hx + d * CURL[j][0], hy + s * CURL[j][1], j > n - 3 ? '7' : 'x');
+        g.globalAlpha = 1;
+      }
+    }
+  },
   stepFx() {
     const S = this.S;
     for (const f of S.fx) { f.x += f.vx; f.y += f.vy; f.vy += f.k === 'dust' ? -0.01 : 0.04; f.t--; }
+    for (const f of S.fx) if (f.k === 'leaf') { f.vx *= 0.95; f.vy = f.vy * 0.9 + 0.03 + Math.sin(f.t / 2.5 + f.ph) * 0.18; f.x = (f.x + 320) % 320; }
     S.fx = S.fx.filter(f => f.t > 0);
+    if (S.winds) { for (const w of S.winds) w.t++; S.winds = S.winds.filter(w => w.t < WIND_T); }
     for (const p of S.pops) { p.t--; p.y -= p.t > 30 ? 0.4 : 0; }
     S.pops = S.pops.filter(p => p.t > 0);
     if (S.shake > 0) S.shake--;
@@ -522,13 +562,16 @@ const G = {
       if (wx) ctx.translate(wx, 0);
       for (const e of S.en) this.drawEnemy(e);
       for (const d of S.dar) this.drawDaruma(d);
-      if (S.gust) { const gx = S.gust.dir > 0 ? S.gust.x + 4 : S.gust.x - 20; D.spr('gust' + ((S.gust.t >> 2) & 1), gx + S.gust.dir * S.gust.t, S.gust.y - 14, { flip: S.gust.dir < 0, a: 1 - S.gust.t / 18 }); }
+      if (S.winds) for (const w of S.winds) this.drawWind(w);
       this.drawPlayer();
       if (wx) ctx.translate(-wx, 0);
     }
     if (S.onibi) D.spr('onibi' + ((S.frame >> 3) & 1), S.onibi.x - 8, S.onibi.y - 8, { a: S.onibi.stun > 0 ? 0.5 : 1 });
     // particles & pops
-    for (const f of S.fx) D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
+    for (const f of S.fx) {
+      if (f.k === 'leaf') { const c = f.t < 6 && (f.t & 1) ? '' : f.c; if (c) { if ((f.t >> 1) & 1) D.rect(f.x, f.y, 2, 1, c); else D.rect(f.x, f.y, 1, 2, c); } }
+      else D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
+    }
     for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
     if (S.chainT > 0 && S.chain >= 2) D.text('x' + S.chain, S.P.x, S.P.y - 30, S.chain >= 5 ? 'm' : '6', { a: 'c' });
     ctx.restore();
