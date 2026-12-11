@@ -1,4 +1,4 @@
-// Alquerque: the texts that differ from Fanorona (the page reuses fanorona/i18n.js and these override it)
+// Alquerque: the texts that differ from Fanorona (the page reuses board/fanorona/i18n.js and these override it)
 (function (A) { for (const l in A) if (window.I18N && I18N[l]) Object.assign(I18N[l], A[l]); })({
 ja: {
   'meta.title': 'アルケルケ — 世界のボドゲ大百科', 'title': 'アルケルケ',

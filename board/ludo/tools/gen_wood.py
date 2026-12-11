@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ludo's 2D 木目 board (2026-11-09 v3): the wood under the paint — after fanorona/tools/gen_wood.py (long streaks along the
+"""Ludo's 2D 木目 board (2026-11-09 v3): the wood under the paint — after board/fanorona/tools/gen_wood.py (long streaks along the
 grain, heartwood bands, fibres, pores, an oiled sheen). A light maple-like board and a walnut frame.
 python3 ludo/tools/gen_wood.py  → ludo/img/wood-board.webp, wood-frame.webp"""
 import os, numpy as np

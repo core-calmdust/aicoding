@@ -1,4 +1,4 @@
-// The Alquerque learned evaluation in the site's WebAssembly builds (fanorona/engine.wasm, engine_simd.wasm, engine_mt.wasm)
+// The Alquerque learned evaluation in the site's WebAssembly builds (board/fanorona/engine.wasm, engine_simd.wasm, engine_mt.wasm)
 // against the native tools (aq check / aq probe): the same values on the same positions.
 //   node wasmcheck.js <net.bin> <data.bin> [n] [nodesK] [aqv]
 // Prints, for every build: the checksum of the net's value on the first n quiet records (aq check <net> <data> n prints the same),

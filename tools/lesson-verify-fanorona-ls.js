@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// (2026-11-27 担当E) Fanorona lessons on the 3D table (atlas/ls-fanorona.js READY; the same fanorona/lessons.json as the 2D):
+// (2026-11-27 担当E) Fanorona lessons on the 3D table (atlas/ls-fanorona.js READY; the same board/fanorona/lessons.json as the 2D):
 // every problem of the READY lessons against claude/lesson-quality.md ①〜⑨ and the 追N that bear on it.
-// The basics b_approach · b_withdraw · b_choose (accepted-move lists, 20 / 0 points = fanorona/app.js problemPoints, 3D points):
+// The basics b_approach · b_withdraw · b_choose (accepted-move lists, 20 / 0 points = board/fanorona/app.js problemPoints, 3D points):
 //  ① ok = [the move that takes the most] (the rules: every legal move's pieces taken, recounted here from the steps), best = ok[0];
 //    the engine (engine.wasm, fixed depths 7 and 9 — 追4, no clock: 追84) puts the answer first at both.
 //  ② no other move takes as many; the engine's second move 60 or more below at both depths (a move that throws a piece away is no
@@ -14,12 +14,12 @@
 //    mirrors, the half turn, each with the colours swapped) — against the puzzles, every lesson problem and ramp.
 //  ⑥ d = wrong moves + 2 × near misses (moves taking one fewer than the answer): strictly rising through the five.
 //  ⑦⑧ the words for every legal move (3D ja チェッカニ, the other languages' 2D words, and the 2D's keys) come from
-//    fanorona/ls-facts.js; the facts are recounted here (pieces taken, what ends the line: the board's edge / your own piece / an
+//    board/fanorona/ls-facts.js; the facts are recounted here (pieces taken, what ends the line: the board's edge / your own piece / an
 //    empty point; the same step's other line) and every number said is the board's; no {…} left; 追66・追68 no closeness word on a
 //    0-point move; 追20 no praise after a wrong move.
-//  ⑨ the 2D (fanorona/app.js) words a wrong move through FanoronaLsFacts for these lessons, the hint rings every piece that can
+//  ⑨ the 2D (board/fanorona/app.js) words a wrong move through FanoronaLsFacts for these lessons, the hint rings every piece that can
 //    capture (not the answer's piece alone), the 14 languages have the keys.
-//  追75 / 追14 the ramps (fanorona/lessons.json step.ramp, 2D): a try's right move names are legal moves of its board, its look
+//  追75 / 追14 the ramps (board/fanorona/lessons.json step.ramp, 2D): a try's right move names are legal moves of its board, its look
 //    points on the board; an explain's arrows are legal in turn; the b_choose explain's counts are the board's.
 // b_chain (keep capturing): chainProblem / chainWords below (the total of a chain, a move that stops while its piece could go on,
 //    a road that ends; the 2D keys why / ng / ngStop).
@@ -51,16 +51,16 @@
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..');
-const E = require(path.join(ROOT, 'fanorona/engine.js'));
-const F = require(path.join(ROOT, 'fanorona/ls-facts.js'));
+const E = require(path.join(ROOT, 'board/fanorona/engine.js'));
+const F = require(path.join(ROOT, 'board/fanorona/ls-facts.js'));
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const BASICS = ['b_approach', 'b_withdraw', 'b_choose'];
 let X = null;
 function engine() {
   if (X) return E;
-  X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'fanorona/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports;
-  const b = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'fanorona/egdb.bin.gz'))); E.loadEG(X, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  const nb = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'fanorona/evalnet.bin.gz'))); E.loadNet(X, nb.buffer.slice(nb.byteOffset, nb.byteOffset + nb.byteLength));
+  X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/fanorona/engine.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports;
+  const b = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/fanorona/egdb.bin.gz'))); E.loadEG(X, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  const nb = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'board/fanorona/evalnet.bin.gz'))); E.loadNet(X, nb.buffer.slice(nb.byteOffset, nb.byteOffset + nb.byteLength));
   E.attachWasm(X); E.setRule('sivy');
   return E;
 }
@@ -793,20 +793,20 @@ function words(id, P, LS3, i18n, bad) {
         }
       }
     }
-    // the 2D key the 2D uses for this move (fanorona/app.js lsKey) has all 14 languages
+    // the 2D key the 2D uses for this move (board/fanorona/app.js lsKey) has all 14 languages
     const key = 'ls.' + id + (m === best ? '.why' : f.k === 'same' ? '.ngSame' : '.ng');
     for (const lang of LANGS) { const tx = (i18n[lang] || {})[key]; if (!tx) bad(`⑨ 2D ${key} ${lang} missing`); else if (!/\{m\}/.test(tx) || (m !== best && !/\{x\}/.test(tx))) bad(`⑨ 2D ${key} ${lang}: {m}/{x}`); }
   }
 }
 function loadI18n() {
-  const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'fanorona/i18n.js'), 'utf8'))(w, w.I18N); return w.I18N;
+  const w = { I18N: {} }; new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board/fanorona/i18n.js'), 'utf8'))(w, w.I18N); return w.I18N;
 }
 function verify(opt) {
   opt = opt || {}; engine();
-  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/lessons.json'), 'utf8'));
-  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
+  const LS = opt.data || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/lessons.json'), 'utf8'));
+  const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
   const LS3 = opt.ls3 || require(path.join(ROOT, 'atlas/ls-fanorona.js'));
-  const i18n = opt.i18n || loadI18n(), app = opt.app || fs.readFileSync(path.join(ROOT, 'fanorona/app.js'), 'utf8');
+  const i18n = opt.i18n || loadI18n(), app = opt.app || fs.readFileSync(path.join(ROOT, 'board/fanorona/app.js'), 'utf8');
   const out = [], add = (id, q, m) => out.push({ id, q, msg: m });
   const PL = pool(LS, PZ);
   let n = 0, okN = 0;
@@ -847,8 +847,8 @@ function verify(opt) {
     if (st.problems.length && st.problems[3] && st.problems[3].s.side !== 2) add(id, 4, '追5 problem 4 is not Black\'s');
   }
   // ⑨ the 2D reads the facts for these lessons and rings every capturing piece for the hint
-  if (!/FanoronaLsFacts\.fact\(/.test(app) || !/FanoronaLsFacts\.hint\(/.test(app)) add('2D', 0, '⑨ fanorona/app.js does not use FanoronaLsFacts');
-  if (!fs.readFileSync(path.join(ROOT, 'fanorona/index.html'), 'utf8').includes('ls-facts.js')) add('2D', 0, '⑨ fanorona/index.html does not load ls-facts.js');
+  if (!/FanoronaLsFacts\.fact\(/.test(app) || !/FanoronaLsFacts\.hint\(/.test(app)) add('2D', 0, '⑨ board/fanorona/app.js does not use FanoronaLsFacts');
+  if (!fs.readFileSync(path.join(ROOT, 'board/fanorona/index.html'), 'utf8').includes('ls-facts.js')) add('2D', 0, '⑨ board/fanorona/index.html does not load ls-facts.js');
   // 追75 / 追14 the ramps (2D)
   LS.steps.forEach(st => (st.ramp || []).forEach((it, j) => {
     const p0 = E.Pos.from(it.s);
@@ -871,7 +871,7 @@ function verify(opt) {
 }
 function selftest() {
   engine();
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/lessons.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/lessons.json'), 'utf8'));
   const LS3 = require(path.join(ROOT, 'atlas/ls-fanorona.js'));
   const clone = () => JSON.parse(JSON.stringify(LS));
   const st = (d, id) => d.steps.find(s => s.id === id), COLS = 'abcdefghi', mirM = m => m.replace(/([a-i])(\d)/g, (x, c, r) => COLS[8 - COLS.indexOf(c)] + r);
@@ -963,7 +963,7 @@ function selftest() {
     const r = verify({ i18n: I }); const hit = r.out.some(o => /⑨/.test(o.msg)); if (!hit) fails++; console.log((hit ? 'ok   ' : 'MISS ') + '⑨ a 2D key missing');
   }
   {   // the 2D without the facts
-    const app = fs.readFileSync(path.join(ROOT, 'fanorona/app.js'), 'utf8').replace(/FanoronaLsFacts\.fact\(/g, 'Nope(');
+    const app = fs.readFileSync(path.join(ROOT, 'board/fanorona/app.js'), 'utf8').replace(/FanoronaLsFacts\.fact\(/g, 'Nope(');
     const r = verify({ app }); const hit = r.out.some(o => /⑨/.test(o.msg)); if (!hit) fails++; console.log((hit ? 'ok   ' : 'MISS ') + '⑨ the 2D without the facts');
   }
   return fails;

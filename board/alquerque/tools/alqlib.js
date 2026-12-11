@@ -1,4 +1,4 @@
-// Node helpers for the Alquerque content (puzzles.json / lessons.json): Fanorona's engine (fanorona/engine.js + engine.wasm,
+// Node helpers for the Alquerque content (puzzles.json / lessons.json): Fanorona's engine (board/fanorona/engine.js + engine.wasm,
 // the Alquerque endgame tables alqeg.bin.gz) with the rule set to 'alq' (R. C. Bell's rules, the page's base rule).
 'use strict';
 const path = require('path');

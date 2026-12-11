@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { init, rng, capN } = require('./lib.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'pt', 'de', 'hi', 'ar', 'ru', 'zh-TW', 'id', 'tr'];
 // ru plural of the piece count (1 фишка, 2–4 фишки, 5+ фишек) and of the capture count (2–4 взятия, 5+ взятий)
 const ruN = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };

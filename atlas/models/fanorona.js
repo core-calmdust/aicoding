@@ -3,12 +3,12 @@
      'acacia'  (the default until 2026-12-11, below; now 'lambared') the traditional carved acacia slab
      'stone'   「王の丘の石盤」 the boards pecked into the granite of the royal hills of Imerina (Ambohimanga)
      'compo'   「三角のコンポジション」 the board's own triangles as colour fields in honed mineral, shadow joints, brass dots
-     'lambared' 「ランバ（赤）」 the 2D page's own red lamba skin (fanorona/tools/gen_lamba.py) as a painted cotton cloth on the slab:
+     'lambared' 「ランバ（赤）」 the 2D page's own red lamba skin (board/fanorona/tools/gen_lamba.py) as a painted cotton cloth on the slab:
                  the lattice of red / indigo / ochre patches with leaves, the woven red-and-gold bands under the grooves, cream lines
                  (2026-12-11, in place of 「ランバの絹」 at the user's wish)
      'palis'   「紫檀と金」 book-matched Madagascar rosewood under a piano finish, gold wire, mother-of-pearl, green velvet grooves
      'labra'   「ラブラドライトと銀」 a polished slab of Malagasy labradorite, sterling silver lines and studs, black granite, suede
-   (fanorona/tools/gen_fano3d.py bakes each board whole per board size; fanorona/tools/bake_fano_ktx2.js → fanorona/img/k/
+   (board/fanorona/tools/gen_fano3d.py bakes each board whole per board size; board/fanorona/tools/bake_fano_ktx2.js → board/fanorona/img/k/
     <look>-<rule>-{c,n,r}[-h].ktx2 — GPU-compressed, 2048 / phones 1024 —, the 1024 WebP stand-ins img/3d-<look>-<rule>-*.webp and
     the sides img/3d-<look>-s|sn|sr.webp)
    Balls: 'wood' (pale rubberwood / ebony, the acacia board's), 'pebble' (river pebbles: milky quartz / basalt), 'ceramic' (satin glaze,
@@ -285,7 +285,7 @@
   const lookOk = k => LOOKS.includes(k) ? k : k === 'lamba' ? 'lambared' : 'lambared', setOk = k => SETS.includes(k) ? k : k === 'silver' ? 'lacquer' : 'wood';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.fanorona; if (B) return lookOk(B.get()); } catch (e) {} return 'lambared'; };
   const curSet = () => { try { const P = X.PIECES && X.PIECES.fanorona; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[curLook()] || 'lacquer'; };
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../fanorona/img/', s).href; } catch (e) {} return '../fanorona/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../board/fanorona/img/', s).href; } catch (e) {} return '../board/fanorona/img/'; })();
   const V = 4, KV = 4;   // the pictures' versions (?v=): the WebP (sides, stand-ins) / the KTX2
   // TH: the slab; edge: [kind 'round' | 'chamf', size]; top / side: the finish; rest: how high a ball's centre sits over a point
   // (a cup of radius a: TH + √(R² − a²); flat: TH + R; on a stud: + its height); plinth / feet: what it stands on

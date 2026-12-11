@@ -271,9 +271,9 @@ function ltPuzzleTexts() {
 // (2026-11-25 担当D) the 3D fanorona puzzles: per theme as a player meets it (atlas/puzzles.js faMoved with チェッカニ's words,
 //  atlas/games/fanorona-pz.js): the greeting + goal, the hints, after a right move the reply line (no praise on the way: the 詰め rule)
 //  and the cheer when solved, and for each of the first 5 puzzles the words after its first wrong move (the defender's reply
-//  fanorona/pzwhy.js pick, the fact facts() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
+//  board/fanorona/pzwhy.js pick, the fact facts() names) — scored as a lesson; whose move from the puzzle (side 1 = 白 / 2 = 黒)
 function faPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/fanorona-pz.js')), V = require('./lesson-verify-fanorona.js'), W = require(path.join(ROOT, 'fanorona/pzwhy.js')), E = require(path.join(ROOT, 'fanorona/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/fanorona-pz.js')), V = require('./lesson-verify-fanorona.js'), W = require(path.join(ROOT, 'board/fanorona/pzwhy.js')), E = require(path.join(ROOT, 'board/fanorona/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
   V.init();
   const name = c => c === 2 ? '黒' : '白', lead = (p, c) => p.count(c) - p.count(3 - c);
   return PZ.themes.map((T, ti) => {

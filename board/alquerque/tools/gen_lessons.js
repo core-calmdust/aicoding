@@ -1,6 +1,6 @@
-// Builds alquerque/lessons.json (read by fanorona/app.js on the Alquerque page; rule 'alq' = Bell's rules):
+// Builds alquerque/lessons.json (read by board/fanorona/app.js on the Alquerque page; rule 'alq' = Bell's rules):
 //   basics   — accepted-move lists (every right move counts) from random positions
-//   tactics  — engine-scored (fanorona/engine.c analyze, 1.5 s a position) from positions of engine games
+//   tactics  — engine-scored (board/fanorona/engine.c analyze, 1.5 s a position) from positions of engine games
 //   endgame  — engine-scored, few pieces: exact with the endgame tables (alqeg.bin.gz)
 // node tools/gen_lessons.js [seed]   (~5 min)
 'use strict';

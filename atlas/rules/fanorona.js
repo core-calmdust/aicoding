@@ -4,7 +4,7 @@
    A short hands-on course on the 9 × 5 board: the board and the start, a plain
    step along the lines, approach, withdrawal, picking one of the two, compulsory
    capture, capture chains (and their limits), how to win, draws.
-   Every task is checked live by the game's own rules (../fanorona/engine.js):
+   Every task is checked live by the game's own rules (../board/fanorona/engine.js):
    the player is White; the steps a task accepts come from the engine.
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
@@ -12,7 +12,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/akashiamo-1.webp', ENG = '../fanorona/engine.js?v=fb5s-pro1-mt1-aq4';
+  const GUIDE = '../images/atlas/av/akashiamo-1.webp', ENG = '../board/fanorona/engine.js?v=fb5s-pro1-mt1-aq4';
   const loadEngine = () => window.FanoronaEngine ? Promise.resolve(window.FanoronaEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.FanoronaEngine ? res(window.FanoronaEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
 
   // the boards (rows top → bottom = row 5 … row 1); 'w' White (you), 'b' Black

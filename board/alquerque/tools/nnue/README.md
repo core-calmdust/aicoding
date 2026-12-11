@@ -1,7 +1,7 @@
 # アルケルケ 学習した評価関数（NNUE 風）の学習ツール（Mac）
 
 アルケルケ AI（ベルのルール `alq`）の評価関数を、自己対局から学習した小さなネットワークにするための一式です。
-探索はファノロナと共通の `fanorona/engine.c`（サイトの WebAssembly と同じコード）をネイティブでビルドして使います。
+探索はファノロナと共通の `board/fanorona/engine.c`（サイトの WebAssembly と同じコード）をネイティブでビルドして使います。
 先生は**サイトのアルケルケ AI 自身**（手作りの評価 `alqHand()`＋取りの読み切り＋終盤DB）で、外部のエンジンは使いません。
 自己対局の各局面について「読んだ評価値」と「その対局の勝敗」を記録し、読まなくても同じ判断ができるように学習させます。
 
@@ -75,7 +75,7 @@ ROUNDS=2 bash board/alquerque/tools/nnue/run.sh
 ## 終わったら
 
 `$WORK/r<最後の周>/adopt/` の `alqnet.bin.gz` と `RESULT.txt` を Claude に渡してください。
-`fanorona/alqnet.bin.gz` に置き、`fanorona/engine.js` の `ALQ_NETV` に版（例 `'1'`）を入れるだけで有効になります
+`board/fanorona/alqnet.bin.gz` に置き、`board/fanorona/engine.js` の `ALQ_NETV` に版（例 `'1'`）を入れるだけで有効になります
 （空の間は今まで通りの手作り評価）。使うのは時間で考えるレベル（四段・五段）、局面数の制限のない PRO、分析・ヒント・コーチです。
 局面数で決まるレベル（4級〜三段）と深さで決まるレベル（15級〜5級）は今まで通り（下のレベルが強くならない）。
 

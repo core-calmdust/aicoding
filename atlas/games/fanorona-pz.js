@@ -1,8 +1,8 @@
 /* Fanorona puzzles on the 3D table (2026-11-25 担当D): チェッカニ's words (as atlas/rules/fanorona.js) for the puzzles of
-   fanorona/puzzles.json (BOOK.fanorona in atlas/puzzles.js): "win in N" (capture every ball or leave no move) and "gain g in N".
+   board/fanorona/puzzles.json (BOOK.fanorona in atlas/puzzles.js): "win in N" (capture every ball or leave no move) and "gain g in N".
    The rule of every 詰め problem (claude/game-conventions-addendum.md): no "right / wrong" in the middle; the result only when the
-   goal is reached or can no longer be. After a move off the solution the defender answers (fanorona/pzwhy.js pick, the same as the
-   2D) and the words name what is on the board (fanorona/pzwhy.js facts): wLast · wOver · wStuck · wTook · wRun (win), gShort ·
+   goal is reached or can no longer be. After a move off the solution the defender answers (board/fanorona/pzwhy.js pick, the same as the
+   2D) and the words name what is on the board (board/fanorona/pzwhy.js facts): wLast · wOver · wStuck · wTook · wRun (win), gShort ·
    gBack · gTook · gRun (gain) — {r} the balls the reply took, {k} the opponent's balls left, {a} taken / {b} lost so far, {g} the
    goal, {n} the moves left. Checked by tools/lesson-verify-fanorona.js (⑦⑧⑨, 追78).
    window.AtlasFanoronaPz = { T, text() } · module.exports the same (Node). */

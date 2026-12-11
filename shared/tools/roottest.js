@@ -19,7 +19,7 @@ const SOON = ['patolli'];   // online play not written yet: the config stays nul
 // previous project: before their rules are published they must end in 'not-configured' (the card shows 準備中).
 const FLICK = { carrom: 1, crokinole: 1, botao: 1, domino: 1, golf: 1 };   // (golf 2026-12-04: on the 3D table too, but in konane-multiplay — the flick database was full)
 GAMES.push(...Object.keys(FLICK));
-const scriptOf = g => g === 'alquerque' ? 'fanorona/online.js' : FLICK[g] ? 'atlas/online3d.js' : g + '/online.js';
+const scriptOf = g => g === 'alquerque' ? 'board/fanorona/online.js' : FLICK[g] ? 'atlas/online3d.js' : g + '/online.js';
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 function sandbox(game, mode) {
@@ -74,7 +74,7 @@ function sandbox(game, mode) {
 async function run(game, mode) {
   const { S, log } = sandbox(game, mode);
   vm.runInContext(read(game + '/firebase-config.js'), S);
-  if (game === 'alquerque') S.OL_DB_PREFIX = 'alq/';   // (board/alquerque/index.html; the page runs fanorona/online.js)
+  if (game === 'alquerque') S.OL_DB_PREFIX = 'alq/';   // (board/alquerque/index.html; the page runs board/fanorona/online.js)
   const cfg = S.FIREBASE_CONFIG, prev = S.FIREBASE_CONFIG_PREV || null;
   const want = { pid: cfg.projectId, root: S.FIREBASE_ROOT || S.OL_DB_PREFIX || '' };
   const back = prev ? { pid: prev.projectId, root: game === 'alquerque' ? 'alq/' : (S.FIREBASE_ROOT_PREV || '') } : null;

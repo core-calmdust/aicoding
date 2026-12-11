@@ -236,7 +236,7 @@ def stone_board():
 
 # ------------------------------------------------------------------------------------------- koa (a wooden papamū, as made today)
 def koa_slab(N, seed, light, mid, dark, pore, grain=1.0):
-    """a slab of koa seen along the grain (the same method as fanorona/tools/gen_wood.py): long flowing streaks, dark
+    """a slab of koa seen along the grain (the same method as board/fanorona/tools/gen_wood.py): long flowing streaks, dark
     heartwood bands, fine fibres and pore dashes, a soft oiled sheen — seamless (wrap)"""
     r_ = np.random.default_rng(seed)
     def nz(sy, sx):

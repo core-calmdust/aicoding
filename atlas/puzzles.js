@@ -347,7 +347,7 @@
       const ch = b[i]; if (ch === 'w' || ch === 'b') o += `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * .38}" fill="${ch === 'w' ? '#fbfaf4' : '#1f2a44'}" stroke="${ch === 'w' ? '#7d8aa0' : '#05080f'}" stroke-width=".7"/>`; }
     return o + '</svg>';
   };
-  // fanorona (2026-11-25): a fanorona/puzzles.json spec { b: 45 chars '.wb' (a1..i1, a2..i2 …), side } — the 9 × 5 lines, the board
+  // fanorona (2026-11-25): a board/fanorona/puzzles.json spec { b: 45 chars '.wb' (a1..i1, a2..i2 …), side } — the 9 × 5 lines, the board
   // turned for Black to move (as the 3D table)
   window.AtlasMini.fanorona = spec => {
     const b = String(spec && spec.b || ''), fl = spec && spec.side === 2, X = c => 6 + (fl ? 8 - c : c) * 9, Y = r => 60 - (fl ? 4 - r : r) * 12;
@@ -836,16 +836,16 @@
      its most stubborn reply — x2, w3 … b5; ugolki/app.js puzzleMove), the full game's records 'aicoding-ugolki-puzzles'
      { '<theme>-<j>': stars }. Texts: ugolki/i18n-ug*.js (a sandbox); on the 3D table モリフク's words (atlas/games/ugolki-pz.js
      AtlasUgolkiPz). Checked by tools/lesson-verify-ugolki.js. ---------- */
-  /* ---------- fanorona (2026-11-25 担当D): fanorona/puzzles.json ("win in N" — capture every piece or leave no move — and "gain g in
-     N"; the opponent defends with its most stubborn reply, fanorona/pzwhy.js pick; fanorona/app.js puzzleMove), the full game's records
-     'aicoding-fanorona-puzzles' { '<theme>-<j>': stars }. Texts: fanorona/i18n.js (a sandbox); on the 3D table チェッカニ's words
+  /* ---------- fanorona (2026-11-25 担当D): board/fanorona/puzzles.json ("win in N" — capture every piece or leave no move — and "gain g in
+     N"; the opponent defends with its most stubborn reply, board/fanorona/pzwhy.js pick; board/fanorona/app.js puzzleMove), the full game's records
+     'aicoding-fanorona-puzzles' { '<theme>-<j>': stars }. Texts: board/fanorona/i18n.js (a sandbox); on the 3D table チェッカニ's words
      (atlas/games/fanorona-pz.js AtlasFanoronaPz). Checked by tools/lesson-verify-fanorona.js. ---------- */
   BOOK.fanorona = {
-    url: '../fanorona/puzzles.json?v=5', KEY: 'aicoding-fanorona-puzzles', LAST: 'aicoding-fanorona-pz-last', data: null, I: null,
+    url: '../board/fanorona/puzzles.json?v=5', KEY: 'aicoding-fanorona-puzzles', LAST: 'aicoding-fanorona-pz-last', data: null, I: null,
     ICO: { Step: '<path d="M12 21v-8M12 13c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>', Tac: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', End: '<path d="M5 18h14M6 18l-1-9 4 3 3-6 3 6 4-3-1 9"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../fanorona/i18n.js?v=fb5l14-nd1-lf2')]).then(([d, ...src]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/fanorona/i18n.js?v=fb5l14-nd1-lf2')]).then(([d, ...src]) => {
         const w = { I18N: {} };
         for (const tx of src) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -2749,10 +2749,10 @@
       }
       p.state = 'answer'; say(ugT(p, 'pz.answerDone')); buttons();
     }
-    /* ファノロナのパズル (2026-11-25 担当D; = fanorona/app.js puzzleMove): "win in N" (capture every ball or leave no move) and "gain g in
+    /* ファノロナのパズル (2026-11-25 担当D; = board/fanorona/app.js puzzleMove): "win in N" (capture every ball or leave no move) and "gain g in
        N". The moves that reach the goal are the engine's exhaustive puzzle search (the 2D's request 'puzzle', in the engine worker).
        The common rule of every 詰め problem: nothing is judged on the way — after a right move the defender answers with its most
-       stubborn reply (fanorona/pzwhy.js pick, the 2D's) and the player goes on; the result shows when the goal is reached, or once it
+       stubborn reply (board/fanorona/pzwhy.js pick, the 2D's) and the player goes on; the result shows when the goal is reached, or once it
        can no longer be: after a move off the solution the defender's reply is played, marked red, and チェッカニ says what is on the
        board (FanoronaPzWhy.facts: the balls the reply took, the balls left, taken / lost, the moves left — tools/lesson-verify-fanorona.js
        ⑦⑧). The right move is never shown by itself (「答え」). */
@@ -2791,7 +2791,7 @@
       Z.mark([[E.mTo(r), 'hl']]);
       say(faT(p, 'mid', { n: p.n - p.used, g: p.g })); p.state = 'play'; Z.wait(); buttons();
     }
-    async function faAuto(p) {   // 答え: the solver's line for both sides (fanorona/app.js pzAnswer)
+    async function faAuto(p) {   // 答え: the solver's line for both sides (board/fanorona/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(faT(p, 'pz.showing'));
       const start = pz().start();
       for (let step = 0; step < 12; step++) {
@@ -3246,7 +3246,7 @@
         const Z = pz(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;
         p.hinted = true; Z.mark([...new Set(good.map(x => Z.mFrom(x.m) !== Z.NONE ? Z.mFrom(x.m) : Z.mTo(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'fa') {   // 1) the idea (pz.hint1) · 2) the balls that start a solution (gold rings, fanorona/app.js pzHint) · 3) the move
+      if (p.kind === 'fa') {   // 1) the idea (pz.hint1) · 2) the balls that start a solution (gold rings, board/fanorona/app.js pzHint) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(faT(p, 'pz.hint1', { n: left, g: p.g })); return; }

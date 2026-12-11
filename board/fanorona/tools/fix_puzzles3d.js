@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { init, rng, capN, selfPlay } = require('./lib.js');
-const V = require('../../tools/lesson-verify-fanorona.js');
+const V = require('../../../tools/lesson-verify-fanorona.js');
 const FILE = path.join(__dirname, '..', 'puzzles.json');
 (async () => {
   const E = await init(); V.init();

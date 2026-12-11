@@ -1,12 +1,12 @@
 # Model Card: アルケルケ AI（探索と学習した評価関数 `alqnet.bin.gz`）
 
-アルケルケの AI は、ファノロナと共通の探索エンジン `fanorona/engine.c`（WebAssembly：`engine.wasm`・`engine_simd.wasm`、
+アルケルケの AI は、ファノロナと共通の探索エンジン `board/fanorona/engine.c`（WebAssembly：`engine.wasm`・`engine_simd.wasm`、
 複数スレッドの `engine_mt.wasm`＝Praline の YBW）をルール `alq`（ベル式）／`alqf`（アルフォンソ式）で動かしています。
 強いレベル（四段・五段・PRO・分析）の評価は**学習した評価関数 `alqnet.bin.gz`**（小さな整数ネット、2026-11-21 採用、下の「採用したネット」）、
 それより下のレベルは**手作りの評価 `alqHand()`**（駒数・点の強さ・動ける数・跳ばれうる駒）です。
 
 - **ゲーム**: https://core-calmdust.github.io/aicoding/board/alquerque/
-- **バージョン**: 2026-11-22。学習した評価：1周目のネット（`fanorona/engine.js` の `ALQ_NETV = '1'`、`fanorona/alqnet.bin.gz`）
+- **バージョン**: 2026-11-22。学習した評価：1周目のネット（`board/fanorona/engine.js` の `ALQ_NETV = '1'`、`board/fanorona/alqnet.bin.gz`）
 - 仕様の詳細：`claude/alquerque-spec.md`「学習した評価関数と探索の検討」、ファノロナ側は `claude/fanorona-spec.md`
 
 ## 探索（ファノロナと共通）
@@ -43,7 +43,7 @@
 | 構造 | 100 → 64（2視点、手番側が先）→ clipped ReLU → 16 → clipped ReLU → 1 |
 | 数値 | すべて整数（int16 の1層目、int32 の和）。WebAssembly（SIMD あり・なし・マルチスレッド）とネイティブで同じ値。葉ごとに全体を計算（差分更新なし：この探索の葉は取りのない局面だけで、全体を計算しても手作り評価の約9割の速さ） |
 | 出力 | ロジット × K（K はデータから求める評価の尺度。手作り評価と同じ単位＝駒1枚 約100 になり、探索の窓・幅がそのまま使える） |
-| ファイル | `AQN1`（17,140 バイト、gzip 後 約9KB）。`fanorona/alqnet.bin.gz` に置き、`fanorona/engine.js` の `ALQ_NETV` に版を入れると有効（アルケルケのページ・3D・ちゃぶ台の AI。ファノロナのページは読まない） |
+| ファイル | `AQN1`（17,140 バイト、gzip 後 約9KB）。`board/fanorona/alqnet.bin.gz` に置き、`board/fanorona/engine.js` の `ALQ_NETV` に版を入れると有効（アルケルケのページ・3D・ちゃぶ台の AI。ファノロナのページは読まない） |
 | 学習データ | このエンジン自身の自己対局（手作り評価、序盤 2〜9手ランダム・途中 2% ランダム）。外部のエンジンは使わない。使うのは手番側に取りのない局面（探索の葉と同じ種類） |
 | 教師 | 0.7 × σ(探索値 / K) ＋ 0.3 × 勝敗（終盤DBの確定値は勝ち＝1・負け＝0）。左右反転の局面も学習 |
 | 学習器 | `tools/nnue/train.c`（C、Adam、全コアで勾配を分担、検証用 3%） |
@@ -111,7 +111,7 @@
 
 ## 推論の高速化（2026-11-20、値は同じ）
 
-- **wasm SIMD の `aqnEval`**（`fanorona/engine.c`）：1層目の和を i16x8 のレーンで（前の int16 の足し算と同じ折り返し）、0〜127 に切り、2層目の 16 個の和を `i32x4.dot_i16x8` で（整数なので同じ）。`engine.wasm`（SIMD なし）とネイティブは前のまま（バイナリも同じ）。ファノロナの評価には触れていない。
+- **wasm SIMD の `aqnEval`**（`board/fanorona/engine.c`）：1層目の和を i16x8 のレーンで（前の int16 の足し算と同じ折り返し）、0〜127 に切り、2層目の 16 個の和を `i32x4.dot_i16x8` で（整数なので同じ）。`engine.wasm`（SIMD なし）とネイティブは前のまま（バイナリも同じ）。ファノロナの評価には触れていない。
 - **確認**：`tools/nnue/wasmcheck.js`（仮ネット：engine.wasm・engine_simd.wasm・engine_mt.wasm のネットの値のチェックサムがネイティブ `aq check` と一致、2万局面の探索が一致、engine_mt.wasm 2スレッドがネットで動作）、旧版と新版の engine_simd.wasm の探索（20局面×3、20万局面）がネットあり・なしで一致、ブラウザ（headless Chrome、仮ネットを置いて）で1スレッド・マルチスレッドとも四段がネットで動作。
 - **速さ**（engine_simd.wasm、同じ探索を旧・新交互に同じプロセスで、CPU 時間）：ネットあり **約+27〜31%**（ネットなしの約 0.68 倍 → 0.88 倍）。ネットなし・SIMD なしは同じ。時間固定の対局は今回は測っていない。
 

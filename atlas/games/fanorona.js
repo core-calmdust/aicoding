@@ -1,12 +1,12 @@
 /* =====================================================================
    Fanorona (Fanoron-Tsivy, 9×5) on the portal.
    · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan
-     (fanorona/i18n.js), ratings = the game's RT_LV (fanorona/app.js).
+     (board/fanorona/i18n.js), ratings = the game's RT_LV (board/fanorona/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full
-     game's rules and AI — ../fanorona/engine.js on the page (legal steps, approach /
+     game's rules and AI — ../board/fanorona/engine.js on the page (legal steps, approach /
      withdrawal, compulsory capture, optional capture chains, threefold repetition and
      80 quiet plies) and the same file as a Worker (WebAssembly search, endgame database,
-     learned evaluation, opening book; levels 1..20), asked as fanorona/app.js asks it.
+     learned evaluation, opening book; levels 1..20), asked as board/fanorona/app.js asks it.
      Input as on the page: tap a ball, then where it goes; when approach and withdrawal both
      capture, tap a ball of the line to take; after a capture tap the next landing point to go
      on capturing, or the ball itself (anywhere else) to end the turn.
@@ -17,7 +17,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../fanorona/', VER = '?v=fb5s-pro1-mt1-aq4';   // same file / version as fanorona/index.html → shared cache
+  const BASE = '../board/fanorona/', VER = '?v=fb5s-pro1-mt1-aq4';   // same file / version as board/fanorona/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.FanoronaEngine) return Promise.resolve(window.FanoronaEngine);
@@ -28,7 +28,7 @@
       document.head.appendChild(s);
     }));
   }
-  // the game's own words (fanorona/i18n.js): colours, compulsory capture, approach / withdrawal, game-end reasons
+  // the game's own words (board/fanorona/i18n.js): colours, compulsory capture, approach / withdrawal, game-end reasons
   const TX = {
     ja: { n: ['先手（白）', '後手（黒）'], turn: '{p}の番', win: '{p}の勝ち', must: '取れる駒があるときは、必ず取らなければなりません（光っている駒）', stuck: 'その駒は動かせません', move: 'そこへは動けません', choose: '接近と離脱の両方で取れます。取る列の駒を押してください', own: '自分の駒を選んでください', more: '続けて取れます。次の点を押すか、駒を押して終わります', none: '駒をすべて取った', block: '動ける駒がない', rep: '同じ局面が3回', quiet: '80手取りなしで引き分け', chain: '連続取り！' },
     en: { n: ['White', 'Black'], turn: '{p} to move', win: '{p} wins', must: 'When a capture is possible you must capture (the glowing pieces)', stuck: 'That piece cannot move', move: 'It cannot move there', choose: 'Both approach and withdrawal capture: tap a piece of the line to take', own: 'Pick one of your pieces', more: 'You can capture again: tap the next point, or the piece to stop', none: 'All pieces captured', block: 'No piece can move', rep: 'Threefold repetition', quiet: 'Draw: 80 moves without a capture', chain: 'Capture chain!' },
@@ -390,9 +390,9 @@
     const onPcs = e => { if (!stopped && pos && e.detail && e.detail.id === GG.id) { try { rebuild(); if (sel && typeof drawSel === 'function') drawSel(); } catch (x) {} } };
     addEventListener('atlas-pieces', onPcs);
 
-    /* ---------- puzzle mode (ctx.pz, 2026-11-25 担当D): a position from fanorona/puzzles.json, no AI; atlas/puzzles.js judges each
+    /* ---------- puzzle mode (ctx.pz, 2026-11-25 担当D): a position from board/fanorona/puzzles.json, no AI; atlas/puzzles.js judges each
        move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's own exhaustive puzzle search
-       (engine.c puzzle(), the 2D's request 'puzzle') in the engine worker; the defender's reply is fanorona/pzwhy.js pick (the 2D's).
+       (engine.c puzzle(), the 2D's request 'puzzle') in the engine worker; the defender's reply is board/fanorona/pzwhy.js pick (the 2D's).
        Marks: points [i, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring where it starts, dots along its path, a disc where
        it lands, crosses on what it takes). ---------- */
     let pzOn = false, pzJ = 0;
@@ -454,7 +454,7 @@
       engine: () => E,
       // the first moves that reach the goal within `left` own moves whatever the reply (what the 2D accepts)
       good: (left, mvs) => pzAsk(left, false, mvs).then(L => L.filter(x => x.need > 0 && x.need <= left).sort((a, b) => a.need - b.need).map(x => x.m)),
-      // the defender's reply (fanorona/pzwhy.js pick over the search's list), `left` = the attacker's moves left after it
+      // the defender's reply (board/fanorona/pzwhy.js pick over the search's list), `left` = the attacker's moves left after it
       reply: left => pzAsk(left, true).then(L => { const F = window.FanoronaPzWhy; return L.length ? (F ? F.pick(E, pos, L) : L[0].m) : null; }),
     };
 

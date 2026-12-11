@@ -4,14 +4,14 @@
 <script>try { const S = (JSON.parse(localStorage.getItem('aicoding-fanorona') || '{}') || {}).settings || {}; document.documentElement.dataset.bd = S.bd || 'lambared'; document.documentElement.dataset.pcs = S.pcs || 'lacquer'; } catch (e) {}
 /* a wide window (16:10 or wider, as Backgammon's body.wide-side): the PC 9x5 board gets the column layout (CSS: html.sv-wide) */
 (function () { const m = matchMedia('(min-aspect-ratio: 8/5)'), f = () => document.documentElement.classList.toggle('sv-wide', m.matches); f(); if (m.addEventListener) m.addEventListener('change', f); else m.addListener(f); })();</script>
-<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search) && !(!/[?&]embed=1/.test(location.search) && (function () { try { return localStorage.getItem('aicoding-fanorona-landscape') === '1'; } catch (e) { return false; } })() && matchMedia('(pointer: coarse)').matches)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../atlas/skin/loading.css?v=3"><script src="../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
+<script>/* portal skin: show "loading" until the 3D board is ready */ if (/[?&]skin=atlas\b/.test(location.search) && !(!/[?&]embed=1/.test(location.search) && (function () { try { return localStorage.getItem('aicoding-fanorona-landscape') === '1'; } catch (e) { return false; } })() && matchMedia('(pointer: coarse)').matches)) { document.documentElement.classList.add('atlas-skin'); document.write('<style>html.atlas-skin{background:#fff6e2}html.atlas-skin body{opacity:0}html.atlas-skin.atlas-ready body{opacity:1;transition:opacity .2s}.atlas-load{visibility:hidden}</style><link rel="stylesheet" href="../../atlas/skin/loading.css?v=3"><script src="../../atlas/skin/loading.js?v=7"><\/script><script>AtlasLoading.show()<\/script>'); }</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="../shared/gobtn.css?v=10">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
 <style>:root{--gob-base:#3a1e10;--gob-face:#49372f;--gob-face-h:#544036;--gob-face-a:#403028;--gob-face-d:#3a2b24;--gob-rim:#6a5246;--gob-rim-h:#876a5d;--gob-rim-d:#6a4a3b;--gob-rim2:#764c38;--gob-rim2-h:#a26f57;--gob-ink:#f2eade;--gob-sub:#e3cdb9;--gob-ink-d:#916f5f}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #3a1e10 と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
-<script src="../shared/latinfs.js?v=2l14"></script>
-<script src="../shared/focusgate.js?v=5"></script>
-<script src="../shared/phonesnd.js?v=4"></script>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/focusgate.js?v=5"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
 <meta name="theme-color" content="#180c06">
 <meta name="description" content="マダガスカルの国民的ボードゲーム「ファノロナ」。近づいて取る・離れて取る独特の捕獲で、相手の列をまとめて取る。20段階のAI（15級〜五段）、レーティング戦、レッスン・序盤・詰めファノロナ・今日の一問。登録不要でスマホでも遊べます。">
 <title>ファノロナ — 世界のボドゲ大百科</title>
@@ -19,12 +19,12 @@
 <meta property="og:title" content="ファノロナ — 近づいて取る・離れて取るマダガスカルのボードゲーム">
 <meta property="og:description" content="20段階AI、レーティング戦、レッスン・序盤・詰めファノロナ・今日の一問。登録不要でスマホでも遊べます。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://core-calmdust.github.io/aicoding/fanorona/">
+<meta property="og:url" content="https://core-calmdust.github.io/aicoding/board/fanorona/">
 <meta property="og:image" content="https://core-calmdust.github.io/aicoding/images/fanorona.webp">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
+<link href="../../shared/fonts/gf-cormorant-garamond-ital-wght-0-600-0-700-1-600.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-b1-wght-600-800.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-devanagari-wght-400-500-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-noto-sans-arabic-wght-400-500-700.css?v=1" rel="stylesheet">
 <style>
 :root{
   --bg:#170b06; --bg2:#24120a; --panel:#2c160c; --panel2:#3a1d10; --line:#55311c;
@@ -1371,7 +1371,7 @@ body.lt-on .reserve .onb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(
   html[data-rule=sivy]:is(.sv-wide, :has(> body.dock-open:not(.ol-soon))) body .side-in:not(#zz):not(#zy) > #evalCard .graph{display:block!important;flex:none!important;height:clamp(40px, calc(var(--vh) * .075), 72px)!important}
 }
 </style>
-<script src="../shared/rangetouch.js?v=1l14"></script>
+<script src="../../shared/rangetouch.js?v=1l14"></script>
 </head>
 <body>
 <div class="app">
@@ -1399,8 +1399,8 @@ body.lt-on .reserve .onb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(
 
   <aside class="side">
     <div class="brand">
-      <div class="brand-l"><a class="series" href="../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back"><span id="brandTitle">Fanorona</span><small id="brandSub"></small></h1></div>
-      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><button id="btnLand" class="snd land" data-i18n-title="land.title" aria-label="Landscape"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 4.5h6M17 21a4 4 0 0 0 3-3"/><path d="M19.5 16.5 20 18l1.5-.5"/></svg></button><a href="../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series">世界のボドゲ大百科</a><h1 class="to-board" role="button" tabindex="0" data-i18n-title="brand.back"><span id="brandTitle">Fanorona</span><small id="brandSub"></small></h1></div>
+      <span class="brand-r"><button id="btnSound" class="snd" data-i18n-title="btn.sound.title" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="ru">Русский</option><option value="tr">Türkçe</option><option value="id">Indonesian</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><button id="btnLand" class="snd land" data-i18n-title="land.title" aria-label="Landscape"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 4.5h6M17 21a4 4 0 0 0 3-3"/><path d="M19.5 16.5 20 18l1.5-.5"/></svg></button><a href="../../" class="snd home" data-i18n-title="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a></span>
     </div>
     <div class="side-in">
 
@@ -1683,7 +1683,7 @@ body.lt-on .reserve .onb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(
     };
     fit(); addEventListener('resize', fit);
     try { history.replaceState(null, '', location.pathname); } catch (e) {}   // (the iframe took the room / record links along)
-  } else document.write('<script src="i18n.js?v=fb5l14-nd1-lf11"><\/script><script src="pzwhy.js?v=1"><\/script><script src="ls-facts.js?v=10"><\/script><script src="i18n-online.js?v=l14b"><\/script><script src="../shared/pzbook.js?v=10sk"><\/script><script src="../shared/placement.js?v=3rs"><\/script><script src="../shared/rulesoffer.js?v=24l14j"><\/script><script src="../shared/headerbar.js?v=75"><\/script><script src="../shared/flipbtn.js?v=5fs"><\/script><script src="../shared/cardbar.js?v=16l14"><\/script><script src="../shared/watchpause.js?v=2l14"><\/script><script src="../shared/tick.js?v=2l14"><\/script><script src="../shared/ruletour.js?v=40twm"><\/script><script src="engine.js?v=fb5s-pro1-mt1-aq4m"><\/script><script src="firebase-config.js?v=fa2sh1"><\/script><script src="../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="online.js?v=fb3pfas1tqsh1m"><\/script><script src="../shared/resign.js?v=3l14"><\/script><script src="../shared/gamesave.js?v=7"><\/script><script src="../shared/drawoffer.js?v=1l14"><\/script><script src="rvbox.js?v=fb3-l14-mt1"><\/script><script src="../shared/coachkit.js?v=17l14"><\/script><script src="../shared/seqprac.js?v=6"><\/script><script src="../shared/seqgame.js?v=4"><\/script><script src="../shared/record.js?v=17"><\/script><script src="coach.js?v=fb5sq-ls-rvm"><\/script><script src="coach-i18n.js?v=fb6-nd1"><\/script><script src="../shared/export.js?v=9l14"><\/script><script src="../shared/mtengine.js?v=15"><\/script><script>MTEngine.init({ sw: "sw.js?v=1", light: true }); if (MTEngine.coi && window.FanoronaOnline) FanoronaOnline.available = false;<\/script><script src="../shared/proset.js?v=5t2svhxbf-sp2-pd1p"><\/script><script src="../shared/ponder.js?v=1"><\/script><script src="../shared/luxintro.js?v=3"><\/script><script src="app.js?v=fb9rh1-crllv-dr1-rc1-l14-ai1-pro1-aim2-mt3-pt1sq-ybw1-lx2-pl1-nd1-aqpz1-aqmt1-rp1-pk1-pd1-aqn1-qa2-ns1-aq4-lf1-pzw1-lsf9-rs2-sv1m"><\/script><script src="online-ui.js?v=fb2p-dr1lx1ccm"><\/script><script src="landtabs.js?v=fb5mm"><\/script><script src="../shared/pickdrop.js?v=8l14"><\/script><script src="../shared/ngtabs.js?v=38"><\/script><script src="../shared/nglux.js?v=24l16"><\/script><script src="../shared/resumeng.js?v=1l14"><\/script>');
+  } else document.write('<script src="i18n.js?v=fb5l14-nd1-lf11"><\/script><script src="pzwhy.js?v=1"><\/script><script src="ls-facts.js?v=10"><\/script><script src="i18n-online.js?v=l14b"><\/script><script src="../../shared/pzbook.js?v=10sk"><\/script><script src="../../shared/placement.js?v=3rs"><\/script><script src="../../shared/rulesoffer.js?v=24l14j"><\/script><script src="../../shared/headerbar.js?v=75"><\/script><script src="../../shared/flipbtn.js?v=5fs"><\/script><script src="../../shared/cardbar.js?v=16l14"><\/script><script src="../../shared/watchpause.js?v=2l14"><\/script><script src="../../shared/tick.js?v=2l14"><\/script><script src="../../shared/ruletour.js?v=40twm"><\/script><script src="engine.js?v=fb5s-pro1-mt1-aq4m"><\/script><script src="firebase-config.js?v=fa2sh1"><\/script><script src="../../shared/onlinesec.js?v=2l14as1sh1"><\/script><script src="online.js?v=fb3pfas1tqsh1m"><\/script><script src="../../shared/resign.js?v=3l14"><\/script><script src="../../shared/gamesave.js?v=7"><\/script><script src="../../shared/drawoffer.js?v=1l14"><\/script><script src="rvbox.js?v=fb3-l14-mt1"><\/script><script src="../../shared/coachkit.js?v=17l14"><\/script><script src="../../shared/seqprac.js?v=6"><\/script><script src="../../shared/seqgame.js?v=4"><\/script><script src="../../shared/record.js?v=17"><\/script><script src="coach.js?v=fb5sq-ls-rvm"><\/script><script src="coach-i18n.js?v=fb6-nd1"><\/script><script src="../../shared/export.js?v=9l14"><\/script><script src="../../shared/mtengine.js?v=15"><\/script><script>MTEngine.init({ sw: "sw.js?v=1", light: true }); if (MTEngine.coi && window.FanoronaOnline) FanoronaOnline.available = false;<\/script><script src="../../shared/proset.js?v=5t2svhxbf-sp2-pd1p"><\/script><script src="../../shared/ponder.js?v=1"><\/script><script src="../../shared/luxintro.js?v=3"><\/script><script src="app.js?v=fb9rh1-crllv-dr1-rc1-l14-ai1-pro1-aim2-mt3-pt1sq-ybw1-lx2-pl1-nd1-aqpz1-aqmt1-rp1-pk1-pd1-aqn1-qa2-ns1-aq4-lf1-pzw1-lsf9-rs2-sv1m"><\/script><script src="online-ui.js?v=fb2p-dr1lx1ccm"><\/script><script src="landtabs.js?v=fb5mm"><\/script><script src="../../shared/pickdrop.js?v=8l14"><\/script><script src="../../shared/ngtabs.js?v=38"><\/script><script src="../../shared/nglux.js?v=24l16"><\/script><script src="../../shared/resumeng.js?v=1l14"><\/script>');
 })();
 </script>
 <!-- World Board Game Atlas portal skin: fanorona/?skin=atlas — 3D carved acacia board (scorched lines and points, grooves for the captured balls), matte wooden balls, guide speech bubbles, portal look (all features kept) -->
@@ -1691,24 +1691,24 @@ body.lt-on .reserve .onb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(
 (function () {
   if (!/[?&]skin=atlas\b/.test(location.search) || window.__ROTWRAP) return;
   document.documentElement.classList.add('atlas-skin');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../atlas/skin/skin.css?v=104skm'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../../atlas/skin/skin.css?v=104skm'; document.head.appendChild(css);
   const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=RocknRoll+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(f);
   const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
   if (window.AtlasLoading) { AtlasLoading.show(); setTimeout(() => AtlasLoading.hide(), 12000); }   // safety net
-  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../atlas/vendor/three-compat.js?v=15'))).then(() => load('../atlas/img/tex/baked.js?v=6')).then(() => load('../atlas/table3d.js?v=245')).then(() => load('../atlas/tables3d.js?v=173')).then(() => load('../atlas/skin/common.js?v=144')).then(() => load('../atlas/models/fanorona.js?v=9l14')).then(() => load('../atlas/skin/fanorona.js?v=8l15-ol1m'))
+  (/[?&]three=128\b/.test(location.search) ? load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js') : load('../../atlas/vendor/three-r187-slim.min.js?v=3').then(() => load('../../atlas/vendor/three-compat.js?v=15'))).then(() => load('../../atlas/img/tex/baked.js?v=6')).then(() => load('../../atlas/table3d.js?v=245')).then(() => load('../../atlas/tables3d.js?v=173')).then(() => load('../../atlas/skin/common.js?v=144')).then(() => load('../../atlas/models/fanorona.js?v=9l14')).then(() => load('../../atlas/skin/fanorona.js?v=8l15-ol1m'))
     .catch(() => { document.documentElement.classList.remove('atlas-skin'); if (window.AtlasLoading) AtlasLoading.hide(); });
 })();
 </script>
 <!-- World Board Game Atlas: shared account sync -->
-<script src="../shared/atlas.js?v=20261211bitmmmmm" defer></script>
-<script src="../shared/playtime.js?v=1" data-g="fanorona"></script>
-<script src="../shared/atlas-firebase-config.js?v=fa2l14" defer></script>
-<script src="../shared/atlas-account.js?v=20261211prl" defer></script>
-<script src="../shared/infotabs.js?v=24" data-strips defer></script>
-<script src="../shared/langsel.js?v=2l14" defer></script>
-<script src="../shared/rulelink.js?v=1l14"></script>
-<script src="../shared/praline-badge.js?v=8" data-place="dock" defer></script>
-<script src="../shared/lessonkeys.js?v=3"></script>
-<script src="../shared/ngdisp.js?v=1-nd1"></script>
+<script src="../../shared/atlas.js?v=20261211bitmmmmm" defer></script>
+<script src="../../shared/playtime.js?v=1" data-g="fanorona"></script>
+<script src="../../shared/atlas-firebase-config.js?v=fa2l14" defer></script>
+<script src="../../shared/atlas-account.js?v=20261211prl" defer></script>
+<script src="../../shared/infotabs.js?v=24" data-strips defer></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/rulelink.js?v=1l14"></script>
+<script src="../../shared/praline-badge.js?v=8" data-place="dock" defer></script>
+<script src="../../shared/lessonkeys.js?v=3"></script>
+<script src="../../shared/ngdisp.js?v=1-nd1"></script>
 </body>
 </html>

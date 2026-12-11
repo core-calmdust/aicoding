@@ -1,6 +1,6 @@
 # アルケルケ（board/alquerque/）仕様メモ
 
-- ページは fanorona/ のスクリプト（app.js・engine.js・online など）を `window.GAME = { id: 'alquerque', rules: ['alq', 'alqf'] … }` で動かす。エンジンの点番号は全盤共通で r×9+c（5×5でも9刻み）。
+- ページは board/fanorona/ のスクリプト（app.js・engine.js・online など）を `window.GAME = { id: 'alquerque', rules: ['alq', 'alqf'] … }` で動かす。エンジンの点番号は全盤共通で r×9+c（5×5でも9刻み）。
 - 2D盤：絨毯（medallion 既定・kilim・patch）、carved・chalk・damask、abstract・dark。駒：brass（既定、金と青）ほか。
 
 ## 3D（ポータル、2026-11-05）
@@ -21,14 +21,14 @@
 - 見本：atlas/tools/boardicon.html?game=alquerque&look=（480→240）、boards.html（160×107）、alqpiece.html?set=（640×428→320×214 RGBA）。画像を変えたら tables3d.js の v を上げる。
 
 ## 対局設定の Pro モード（2026-11-08）
-対局設定の「AIの強さ」の PRO ボタン（`shared/proset.js` の `ProSet.ladder()`、addendum「対局設定の Pro モード」）。項目：思考の制限（時間／深さ／局面数）、定跡（ファノロナ本来のルールのみ。既定は Lv.15 以上。アルケルケには出さない）、手のばらつき（深さで読むときだけ）。変えた値は fanorona/engine.js `think` の `cfg`（LEVELS と同じキー）で渡す。レート戦では使わない。戦績のキーは `ai:pro<レベル>`、相手名に「PRO」。
+対局設定の「AIの強さ」の PRO ボタン（`shared/proset.js` の `ProSet.ladder()`、addendum「対局設定の Pro モード」）。項目：思考の制限（時間／深さ／局面数）、定跡（ファノロナ本来のルールのみ。既定は Lv.15 以上。アルケルケには出さない）、手のばらつき（深さで読むときだけ）。変えた値は board/fanorona/engine.js `think` の `cfg`（LEVELS と同じキー）で渡す。レート戦では使わない。戦績のキーは `ai:pro<レベル>`、相手名に「PRO」。
 
 ## 評価関数の Texel 調整（2026-11-14、採用せず）
 - 強いレベルの評価（`alqHand()`）の重みを自己対局の勝敗に合わせたが、同じ時間で −37 Elo（400局）と弱くなったので変えていない。詳細は `claude/fanorona-spec.md`「評価関数の Texel 調整の検証」。
 
 ## パズル・レッスン・今日の一問（2026-11-14）
-- ファノロナの仕組み（fanorona/app.js の PZBook v2・レッスン・今日の一問）をそのまま使い、データだけ board/alquerque/ に置く：`puzzles.json`（240問）、`lessons.json`（11ステップ×5問）。ルールはベル式（`alq`、対局設定の既定）。序盤コースはなし（`.ls-tabs [data-v=open]` だけ隠す）。
-- 生成：`board/alquerque/tools/gen_puzzles.js`（約15秒）・`gen_lessons.js`（約10分）。共通の下回り `tools/alqlib.js`（fanorona/engine.js＋engine.wasm、終盤DB alqeg.bin.gz、ルール `alq`）。
+- ファノロナの仕組み（board/fanorona/app.js の PZBook v2・レッスン・今日の一問）をそのまま使い、データだけ board/alquerque/ に置く：`puzzles.json`（240問）、`lessons.json`（11ステップ×5問）。ルールはベル式（`alq`、対局設定の既定）。序盤コースはなし（`.ls-tabs [data-v=open]` だけ隠す）。
+- 生成：`board/alquerque/tools/gen_puzzles.js`（約15秒）・`gen_lessons.js`（約10分）。共通の下回り `tools/alqlib.js`（board/fanorona/engine.js＋engine.wasm、終盤DB alqeg.bin.gz、ルール `alq`）。
 - パズル（8テーマ×30）：ステップアップ＝step2・step3（2手・3手で勝て）、戦術＝route（1手で1枚得：跳ぶ道を選ぶ）・sac（2手で1枚得、初手は取りのない局面で駒を取らせる手）・gain2（2手で2枚得）・gain3（3手で2枚得）、終盤＝end4・end5（4手・5手で勝て）。勝ち＝全部取るか動けなくする。駒得＝手番の相手に取りがない状態で差が g 枚増える（engine.c puzzle()）。
   - 正しさ：初手の正解がただ一つ、ちょうど N 手（engine.c の総当たり。6枚以下は終盤DBで読み切り）。
   - 面白さ：`tools/fun.js`（claude/puzzle-fun-score.md）で70点以上、必要数の3倍以上を見て上位を採用。項目：options 20（初手の候補数）・key 20（いちばん多く取る手／取られない手が正解ではない）・tries 15（同じくらい取れる・安全な誤答の数）・depth 15・defence 10（正解のあとの相手の応手数）・paradox 15（正解が駒を取らせる手＝捨て駒、または最大の取りより少なく取る手）・natural 5。
@@ -42,23 +42,23 @@
 - 台帳：shared/atlas.js の GAMES（tags に daily・lessons・puzzles・variants、total pz 240・ls 11）と READ（`aicoding-alquerque-puzzles` / `-lessons` / `-daily`）。
 
 ## 本編のマルチスレッド（2026-11-14）
-- ファノロナと同じ組（`shared/mtengine.js`、`engine_mt.wasm`＝YBW＋busy marks、Praline）をアルケルケのページでも有効にした。ページの `board/alquerque/sw.js`（ページの分離。中身はファノロナと同じ）、エンジンのファイルは `../fanorona/`（fanorona/app.js の `MT_DIR`）。主スレッドは `../fanorona/engine.js?…&g=alq&mt=1` で、アルケルケの終盤DB（alqeg）を共有メモリに読み、補助も引く。対象はファノロナと同じ（分析・ヒント・コーチ・検討ボックス・時間で考える四段・五段・PRO のスレッド数）。
-- **ワーカーの入口はアルケルケのフォルダ（2026-11-20）**：`board/alquerque/engine.js`・`board/alquerque/mt-helper.js` は `../fanorona/` の同名ファイルを `importScripts` するだけの入口（エンジンのファイルは `self.FANORONA_BASE` から読む）。ワーカーのスクリプトはそのURLのスコープの Service Worker に振り分けられるため、`../fanorona/engine.js` を直接ワーカーにすると COOP モード（Safari・Firefox などでマルチスレッドをオン）で COEP ヘッダーが付かずブロックされ、AI がまったく指さなかった（DIP の Chrome では起きない）。大百科の3D（`atlas/games/fanorona.js`）は分離しないページなので `../fanorona/engine.js?…&g=alq` のまま。
+- ファノロナと同じ組（`shared/mtengine.js`、`engine_mt.wasm`＝YBW＋busy marks、Praline）をアルケルケのページでも有効にした。ページの `board/alquerque/sw.js`（ページの分離。中身はファノロナと同じ）、エンジンのファイルは `../board/fanorona/`（board/fanorona/app.js の `MT_DIR`）。主スレッドは `../board/fanorona/engine.js?…&g=alq&mt=1` で、アルケルケの終盤DB（alqeg）を共有メモリに読み、補助も引く。対象はファノロナと同じ（分析・ヒント・コーチ・検討ボックス・時間で考える四段・五段・PRO のスレッド数）。
+- **ワーカーの入口はアルケルケのフォルダ（2026-11-20）**：`board/alquerque/engine.js`・`board/alquerque/mt-helper.js` は `../board/fanorona/` の同名ファイルを `importScripts` するだけの入口（エンジンのファイルは `self.FANORONA_BASE` から読む）。ワーカーのスクリプトはそのURLのスコープの Service Worker に振り分けられるため、`../board/fanorona/engine.js` を直接ワーカーにすると COOP モード（Safari・Firefox などでマルチスレッドをオン）で COEP ヘッダーが付かずブロックされ、AI がまったく指さなかった（DIP の Chrome では起きない）。大百科の3D（`atlas/games/fanorona.js`）は分離しないページなので `../board/fanorona/engine.js?…&g=alq` のまま。
 - 2026-11-08 にアルケルケを1スレッドにした理由は記録がなく、性能の問題がないか調べてから有効にした：
-  - 「本当に同時」のシミュレーション（fanorona/tools/mtsim をアルケルケ用に：`set_rule(5,5)`・`set_alq(1)`・alqeg、乱数の16局面、1スレッドの予算 3M局面で届く深さまで）：同じ深さまでの時間 2・4・8スレッド **×1.88／×2.96／×4.45**（幾何平均 ×1.84／×2.81／×4.13）。遅くなる局面はない（読みの少ない局面でも ×1.4 以上）。ファノロナ（×1.83／×3.43／×5.78）より伸びが小さいのは盤が小さく取りが義務で手が少ないためで、悪化ではない。
+  - 「本当に同時」のシミュレーション（board/fanorona/tools/mtsim をアルケルケ用に：`set_rule(5,5)`・`set_alq(1)`・alqeg、乱数の16局面、1スレッドの予算 3M局面で届く深さまで）：同じ深さまでの時間 2・4・8スレッド **×1.88／×2.96／×4.45**（幾何平均 ×1.84／×2.81／×4.13）。遅くなる局面はない（読みの少ない局面でも ×1.4 以上）。ファノロナ（×1.83／×3.43／×5.78）より伸びが小さいのは盤が小さく取りが義務で手が少ないためで、悪化ではない。
   - headless Chrome（作業機、2コア）：ページが分離され（crossOriginIsolated）、組で解析が動く。終盤DBの局面（6局面）で組と1スレッドの解析の値・手・exact が全部一致。
   - 要計測（Mac）：対局ページの実時間。
 
 ## レッスンの準備ステップ（2026-11-15、addendum「レッスンの段階化」）
 - 4ステップに「準備 i/2」：b_chain（続けて跳ぶ）・b_safe（跳び返されない所へ）・b_block（動けなくする）・t_count（取り返しを数える）。それぞれ「考え方」（盤に矢印と印＋短い説明）と「やさしい練習」1問（採点なし。ヒント3段階：考え方→光る点→答え、誤答は戻してやり直し、「準備をとばす」）。
 - データ：`tools/lesson_ramps.js`（局面と14言語の文）→ `node tools/gen_ramps.js` が lessons.json の各ステップに `ramp`、全体に `rampUi` を足す（問題は変えない）。練習の正解はルールで全部求める（max＝いちばん多く取る、safe＝相手が何も取れない、block＝相手が動けない、net＝取る数−相手の最大の取り返し）。考え方の手順（seq）は1手ずつ合法か確かめる。
-- 画面は `fanorona/app.js` の準備ステップ（ウゴルキ・アゴン・コナネと同じ形。seq は `[手, 'ok'|'ng']` の列）。ファノロナは lessons.json に ramp がない間はこれまでどおり。
+- 画面は `board/fanorona/app.js` の準備ステップ（ウゴルキ・アゴン・コナネと同じ形。seq は `[手, 'ok'|'ng']` の列）。ファノロナは lessons.json に ramp がない間はこれまでどおり。
 
 
 ## 学習した評価関数と探索の検討（2026-11-20、`board/alquerque/MODEL_CARD.md`）
-- **学習した評価の仕組み**（2026-11-22 に1周目のネットを採用：`fanorona/alqnet.bin.gz`、`ALQ_NETV = '1'`。四段・五段・PRO・分析だけが使う）：`fanorona/engine.c` の `aqnEval()`（`AQV & 16` とネットがあるときだけ）。
+- **学習した評価の仕組み**（2026-11-22 に1周目のネットを採用：`board/fanorona/alqnet.bin.gz`、`ALQ_NETV = '1'`。四段・五段・PRO・分析だけが使う）：`board/fanorona/engine.c` の `aqnEval()`（`AQV & 16` とネットがあるときだけ）。
   入力は2視点 × 100（自駒25・相手駒25・相手が今跳べる自駒25・自分が今跳べる相手駒25、盤はその側が上へ進む向き）→ 64×2 → 16 → 1、整数だけ。
-  ファイル `fanorona/alqnet.bin.gz`（`AQN1`、17,140 バイト）を置き、`fanorona/engine.js` の `ALQ_NETV` に版を入れると、ワーカー（`&g=alq`）が読む
+  ファイル `board/fanorona/alqnet.bin.gz`（`AQN1`、17,140 バイト）を置き、`board/fanorona/engine.js` の `ALQ_NETV` に版を入れると、ワーカー（`&g=alq`）が読む
   （ページの組では主スレッドが共有メモリに読み、補助も同じものを引く）。
 - **使う所**：`engine.js` の `aqv(strong)` が探索ごとに `set_aqv` する。四段・五段・局面数の制限のない PRO・分析・ヒント・コーチは `AQV_STRONG`
   （ネットがあれば 27、なければ 11）、4級〜三段（局面数）は 11、15級〜5級（`values()`）は 0 のまま＝下のレベルは変えない。アルフォンソ式（`alqf`）は 11。
@@ -73,11 +73,11 @@
 - **終盤DBの拡張は見送り**：7枚（片側4枚まで）で展開 約34MB・ダウンロード 約9MB（今の約20倍）。6枚までの DB で 7〜8枚の局面の約5割はすでに読み切る。
 - **3D（大百科のちゃぶ台）の AI**：`atlas/games/fanorona.js` のワーカーがアルケルケでも `&g=alq` を付けるようにした（前はファノロナの学習評価・終盤DBを読み、アルケルケの終盤DBを使っていなかった）。
 - レベル表（大百科の RATING）：ネット採用（2026-11-22）で四段 2355→2390、五段 2500→2535（四段の1/10の時間で +60 Elo の ×0.55、MODEL_CARD「採用したネット」）。4級〜三段は変えない。トップの紹介文に「NNUE搭載・自己対局約2000万局面」（14言語）。キャッシュ：`engine.js?v=fb5s-pro1-mt1-aq4`（WV `20261122aq4`）、`alqnet.bin.gz?v=1`。
-- アルケルケには定跡（`openings.json`）とレッスン紹介の追加文（`lux.json`）がない。`window.GAME` の `open: false`・`lux: false` で `fanorona/app.js` が読みに行かない（前は 404。2026-11-20 直した）。定跡を作るときはファイルを置いて `open: false` を外す。
+- アルケルケには定跡（`openings.json`）とレッスン紹介の追加文（`lux.json`）がない。`window.GAME` の `open: false`・`lux: false` で `board/fanorona/app.js` が読みに行かない（前は 404。2026-11-20 直した）。定跡を作るときはファイルを置いて `open: false` を外す。
 
 ## 推論の高速化（2026-11-20）
-- `fanorona/engine.c` `aqnEval` を wasm SIMD に（1層目 i16x8、2層目 `i32x4.dot_i16x8`。値・局面数は同じ）。engine_simd.wasm のネットありの探索が約+30%。詳細は `board/alquerque/MODEL_CARD.md`「推論の高速化」。
-- 版：fanorona/engine.js の `WV`（`v=20261120aq3`）、`engine.js?v=fb5s-pro1-mt1-aq3`（fanorona/app.js・index.html・bench.html・alquerque/index.html・atlas/games/fanorona.js・atlas/rules/alquerque.js・atlas/rules/fanorona.js）、`engine_mt.wasm?v=8`、app.js `…-qa2-ns1`（両ページ）、atlas/lazy.js の fanorona・alquerque（games/fanorona 12・rules 10／8）。
+- `board/fanorona/engine.c` `aqnEval` を wasm SIMD に（1層目 i16x8、2層目 `i32x4.dot_i16x8`。値・局面数は同じ）。engine_simd.wasm のネットありの探索が約+30%。詳細は `board/alquerque/MODEL_CARD.md`「推論の高速化」。
+- 版：fanorona/engine.js の `WV`（`v=20261120aq3`）、`engine.js?v=fb5s-pro1-mt1-aq3`（board/fanorona/app.js・index.html・bench.html・alquerque/index.html・atlas/games/fanorona.js・atlas/rules/alquerque.js・atlas/rules/fanorona.js）、`engine_mt.wasm?v=8`、app.js `…-qa2-ns1`（両ページ）、atlas/lazy.js の fanorona・alquerque（games/fanorona 12・rules 10／8）。
 
 ## アトラモ（2026-12-05 担当D、作り直し）
 ゴルフの水準（体がゲームの道具・場所・記録、7体で別々の要素、Lvで豪華に、最上位は歴史の題材）で作り直した。体は `atlas/avatars/boss/alquerque.js`（盤と駒の色・材は `atlas/models/alquerque.js` のダマスカス象嵌に合わせた）。名前・体数・番号は変えていない。

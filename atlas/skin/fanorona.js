@@ -1,5 +1,5 @@
 /* =====================================================================
-   Fanorona — portal skin (fanorona/?skin=atlas)
+   Fanorona — portal skin (board/fanorona/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, online,
    lessons, openings, puzzles, review / analysis, the coach, the 5×5 and 3×3 boards…). This file:
      • draws the carved acacia board (atlas/models/fanorona.js) with the 3D table; the camera is
@@ -299,7 +299,7 @@ html.atlas-fanorona.lt-land body.lt-on .reserve .lbl{display:none!important}
     [0, 1].forEach(placeGroove);
     applySel(); T3.kick(300);
   }
-  // one step as the page animates it (animateStep in fanorona/app.js): the ball rolls along the line; its captures hop into the groove
+  // one step as the page animates it (animateStep in board/fanorona/app.js): the ball rolls along the line; its captures hop into the groove
   const STEP = 330, SLIDE = 300, POP = 280;
   function step3(stp, delay) {
     const o = P3.get(stp.from); if (!o) return false;

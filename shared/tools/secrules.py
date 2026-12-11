@@ -170,7 +170,7 @@ GAMES = {
                  legacy_byo=None, free=30000, imm=['tc', 'v'], draw=False, abandon=True, hist=True, moves_max=60000, bg=False,
                  variant=('v', ['ludo', 'pachisi'])),
     # Alquerque: under the node alq/ of the Checkers project (its own players / ratings / lobby / games; the page reuses the
-    # fanorona/ scripts with window.OL_DB_PREFIX = 'alq/'): v = 'alq'; b = the first player
+    # board/fanorona/ scripts with window.OL_DB_PREFIX = 'alq/'): v = 'alq'; b = the first player
     'alquerque': dict(host=('checkers', 'alq'), first='b', alt=True, tckey='tc', tcs={'alq': (300000, 0, 5000), 'alqf': (300000, 0, 5000)}, legacy_byo=None, free=0, imm=['tc', 'v'],
                       draw=True, abandon=True, hist=True, moves_max=6000, bg=False, variant=('v', ['alq', 'alqf'])),
     # Flick games (2026-11-16): Carrom and Crokinole, the 3D-only titles (atlas/games/<id>.js + atlas/online3d.js). A database of their own

@@ -1,7 +1,7 @@
-// Builds alquerque/puzzles.json (PZBook v2 data, read by fanorona/app.js on the Alquerque page; rule 'alq' = Bell's rules).
+// Builds alquerque/puzzles.json (PZBook v2 data, read by board/fanorona/app.js on the Alquerque page; rule 'alq' = Bell's rules).
 // "Win in N" from sparse positions and endgames, "win g pieces in N" from positions of engine games. Every puzzle:
 //   • exact: the first right move is unique and the goal is reached in exactly N own moves against every defence
-//     (the engine's exhaustive search fanorona/engine.c puzzle(); the endgame tables alqeg.bin.gz for 6 pieces or fewer)
+//     (the engine's exhaustive search board/fanorona/engine.c puzzle(); the endgame tables alqeg.bin.gz for 6 pieces or fewer)
 //   • fun ≥ 70 (tools/fun.js, claude/puzzle-fun-score.md), the best of 3× the need or more
 //   • not "one move in disguise" (Step / Tac themes): along the main line (the defender's most stubborn reply) every later own
 //     move of ours that is not forced (2+ legal moves) has few right moves (≤ 1/3 of them), and at least one later own move

@@ -46,7 +46,7 @@
 | AI学習 | ユーザーの Mac mini（メモリ64GB）で実行。数千万局面規模で本格的に学習してよい（約2000万局面で目に見える効果、という経験則） |
 
 ### 主なフォルダ
-- ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ board/xiangqi/ board/morris/ board/dots/ board/connect4/ board/mancala/ board/backgammon/ tafl/ board/hex/ fanorona/ board/alquerque/ ugolki/ board/agon/ board/ur/ board/konane/ board/amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
+- ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ board/xiangqi/ board/morris/ board/dots/ board/connect4/ board/mancala/ board/backgammon/ tafl/ board/hex/ board/fanorona/ board/alquerque/ ugolki/ board/agon/ board/ur/ board/konane/ board/amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
 - カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ puzzle/solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`puzzle/speed-sudoku/` `samegame/` `jailbreak/`
 - 3D専用（2D版なし、大百科の3D卓が本体）：`board/carrom/` `board/crokinole/` `hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）

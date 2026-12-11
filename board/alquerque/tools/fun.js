@@ -1,5 +1,5 @@
 // "Fun" score of an Alquerque puzzle (0–100; the common rule claude/puzzle-fun-score.md: adopt 70 and above, mine 3× the need).
-// A puzzle must be exact (the engine's exhaustive puzzle search, fanorona/engine.c puzzle(); first right move unique) AND
+// A puzzle must be exact (the engine's exhaustive puzzle search, board/fanorona/engine.c puzzle(); first right move unique) AND
 // worth solving:
 //   options (20)  legal first moves to choose from: 1 → 0 … 8+ → 1 (capturing is compulsory, so a capture-only position
 //                 offers few; a quiet position many)
