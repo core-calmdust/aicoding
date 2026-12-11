@@ -45,6 +45,8 @@ for (const q in FARPS) ins('fa_' + q, Object.assign(sus([12, 11, 10, 10, 9, 9, 9
 // root, fifth, octave, tenth, twelfth, double octave (sevenths / ninths in place where the chord has them), one note a frame
 const FARPW = { M: [0, 7, 12, 16, 19, 24], '7': [0, 7, 10, 16, 19, 22], maj7: [0, 7, 11, 16, 19, 23], add9: [0, 7, 14, 16, 19, 26] };
 for (const q in FARPW) ins('fw_' + q, Object.assign(sus([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7], [5, 3, 2, 1, 0]), { arp: FARPW[q], arpLoop: 0, duty: [2, 2, 1] }));
+// the start jingle's arpeggio runs twice as fast: two arp steps in every 60 Hz tick (worklet arpX; こあ「startのアルペジオ、もう少し早めがいい」)
+ins('fwx_M', Object.assign(sus([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7], [5, 3, 2, 1, 0]), { arp: FARPW.M, arpLoop: 0, arpX: 2, duty: [2, 2, 1] }));
 // bass and saw
 ins('tbass', { vol: [15] });
 ins('tbassP', { vol: [15], pit: [64, -24, -24, -16] });   // attack blip: starts 4 semitones up and drops in 3 frames
@@ -300,7 +302,7 @@ const start = {
   // exactly the jingle of the first release, every part (こあ 2026-12-11「イントロジングル：あれ、前からこんなんでしたっけ」)
   P1: '@lead v14 o5 c8 f8 a8 o6 c4 o5 a8 o6 c4 | o6 f2 r2',
   // the one change from the first release (こあ 2026-12-11「イントロジングル、高速アルペジオだけ和音を広げて」): the fast arpeggio spans the wide fa_ voicing
-  P2: '@fw_M v10 =53 4. =58 8 =60 2 | @fw_M =53 2 r2',   // two octaves wide (fw_), was fa_M
+  P2: '@fwx_M v10 =53 4. =58 8 =60 2 | @fwx_M =53 2 r2',   // two octaves wide (fw_), was fa_M
   T: '@tbass o2 f8 r8 f8 r8 a+8 r8 o3 c8 r8 | o2 f4 r4 r2',
   V1: '@vlead v11 o5 a8 o6 c8 f8 a4 f8 a4 | o6 a2 r2',
   S: '@sstab v10 o3 c8 r8 c8 r8 d8 r8 e8 r8 | o3 f4 r4 r2',
@@ -524,7 +526,8 @@ const clear = {
   // 2 bars (こあ 2026-12-11「クリアジングル：いい感じだけど少し長い」: the 4-bar 6.4 s version cut to its run-up and cadence, 3.2 s)
   P1: '@leadG v14 o5 c16 @lead f16 a16 o6 c16 f8 e8 @leadD f4 @lead c8 o5 a8 | o5 b-8 o6 d8 c8 e8 @leadD f4 r4',
   V1: '@vlead v10 o4 a16 o5 c16 f16 a16 a8 g8 a4 f8 c8 | o5 g8 b-8 a8 o6 c8 o5 a4 r4',
-  P2: '@fw_add9 v9 =53 1 | @fw_M =58 4 @fw_7 =60 4 @fw_maj7 v10 =53 4 r4',   // two octaves wide (fw_), was fa_
+  // the last chord is a plain F (こあ「clearの最後の部分ちょっと不協和」: the maj7's E rubbed against the tune's held F)
+  P2: '@fw_add9 v9 =53 1 | @fw_M =58 4 @fw_7 =60 4 @fw_M v10 =53 4 r4',   // two octaves wide (fw_), was fa_
   T: '@tbass q7 o2 f8 o3 f8 c8 o2 a8 f8 a8 o3 c8 e8 | o2 a+8 o3 a+8 o2 c8 o3 c8 o2 f8 o3 f8 r4',
   V2: '@vpad v8 o4 c1 | o4 d4 e4 f4 r4',
   S: '@sstab v9 o3 c8 r8 c8 r8 c8 r8 c8 r8 | o3 d8 r8 e8 r8 @slead v9 o3 f4 r4',

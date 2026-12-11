@@ -342,7 +342,7 @@ const G = {
     this.L = Ph.makeLevel(def);
     if (fresh) { S.got = this.L.dango.map(() => 0); S.bonus = def.bonus + (S.round - 1) * 1000; S.itemsShown = 0; S.moon = null; S.hurry = 0; S.fanGot = this.L.fans.map(() => 0); }
     this.L.dango.forEach((d, i) => { d.got = !!S.got[i]; });
-    S.mode = 'intro'; S.t = 0;
+    S.mode = 'intro'; S.t = 0; S.stageF = S.frame || 0;
     this.resetActors();
     const bk = S.tut ? 'T' + S.tut.i : S.stage;
     if (this.bgStage !== bk) { this.bake(def.theme, S.tut ? 20 + S.tut.i : S.stage + 1); this.bgStage = bk; }
@@ -1137,10 +1137,12 @@ const G = {
     }
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(6, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' });
+    // the centre takes turns (こあ 2026-12-11「ステージ表記をちゃんとした表記に。HI-SCOREとSTAGEが交互に」): STAGE n (ROUND-STAGE
+    // from round 2) with the stage's name, then HI-SCORE, about 3 seconds each; a new stage opens on its STAGE side
+    if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(this.def().name, 160, 8, '7', { a: 'c' }); }
+    else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     D.text('BONUS', 312, 0, 'p', { a: 'r' }); D.text(D.num(S.bonus, 4), 312, 8, S.bonus <= 1000 && (S.frame >> 4) & 1 ? 'p' : '7', { a: 'r' });
-    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 32, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(32 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
-    D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
+    if (S.pow > 0) { const on = S.pow > 120 || (S.frame >> 2) & 1; D.spr('fan_ico', 64, 8, { a: on ? 1 : 0.4 }); D.rect(74, 10, 28, 4, '1'); const pk = S.pow / this.powT(); D.rect(74, 10, Math.ceil(28 * pk), 4, pk > 0.5 ? 'x' : pk > 0.2 ? 'm' : 'p'); }
   },
   drawIntro() {
     const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20), bh = this.ja() ? 88 : 76;   // the Japanese line is 16px tall: a taller band so the king's words stay inside it
