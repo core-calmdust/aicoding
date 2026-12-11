@@ -389,7 +389,13 @@ function keepSram() {
 }
 function loadSram() { if (!M.hasBattery()) return; const s = LS.get(SRAM_KEY(), null); if (s) { try { M.setSram(RetroMD.unb64(s)); } catch (e) {} } }
 let runSid = null;
-function snapshot() { return { sid: runSid, sys: game.sys, state: M.saveState() }; }
+function snapshot() { return { sid: runSid, sys: game.sys, rom: romId, state: M.saveState() }; }
+// a state only fits the exact ROM it was taken from: after the ROM is updated an old state would run the new
+// program from the old one's RAM and show garbage (and be saved again on every tab switch), so it is dropped
+let romId = '';
+function romHash(b) { let h = 0x811C9DC5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return b.length.toString(36) + '-' + (h >>> 0).toString(36); }
+function fits(s) { return !!(s && s.sys === game.sys && s.state && s.rom === romId); }
+function getSave(k) { if (!romId) return null; const s = GameSave.get(k); if (s && !fits(s)) { GameSave.clear(k); return null; } return s; }
 function saveNow() { if (!M || !running) return false; keepSramForce(); return GameSave.put(SAVE(), snapshot()); }
 function keepSramForce() { if (M && M.hasBattery()) { const b = M.getSram(); if (b) LS.set(SRAM_KEY(), RetroMD.b64(b)); } }
 window.addEventListener('pagehide', () => { if (M && running) { keepSramForce(); GameSave.put(AUTO(), snapshot()); } });
@@ -428,10 +434,10 @@ function keyRows() {
   return `<div class="keys"><b>${esc(T('keys'))} · ${esc(T('gamepad'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;
 }
 function titleCard(err) {
-  const sv = GameSave.get(SAVE()), au = GameSave.get(AUTO());
+  const sv = getSave(SAVE()), au = getSave(AUTO());
   const items = [];
-  if (au && au.sys === game.sys) items.push({ k: 'auto', label: GameSave.tx('autoGo', lang), sub: GameSave.when(au.at, lang), go: () => boot(au), def: true });
-  if (sv && sv.sys === game.sys) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => boot(sv), def: !items.length });
+  if (au) items.push({ k: 'auto', label: GameSave.tx('autoGo', lang), sub: GameSave.when(au.at, lang), go: () => boot(au), def: true });
+  if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => boot(sv), def: !items.length });
   items.push({ k: 'new', label: T('start'), go: () => boot(null), def: !items.length });
   items.push({ k: 'dl', label: T('dl'), href: game.rom, file: game.file });
   const ready = romBytes != null;
@@ -443,8 +449,8 @@ function titleCard(err) {
 }
 function pauseCard() {
   const items = [{ k: 'resume', label: T('resume'), go: resume, def: true }];
-  const sv = GameSave.get(SAVE());
-  if (sv && sv.sys === game.sys && sv.state) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
+  const sv = getSave(SAVE());
+  if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
   if (!GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
   items.push({ k: 'reset', label: T('reset'), go: () => { M.reset(); resume(); } });
   items.push({ k: 'quit', label: T('quit'), go: quitAsk });
@@ -522,8 +528,7 @@ window.addEventListener('blur', () => { if (running && !paused && !document.hasF
 // session when there is one, otherwise power on. A saved game is loaded from the pause menu.
 function autoStart() {
   if (ovKind && ovKind !== 'title') { helpBack = 'start'; return; }
-  const au = GameSave.get(AUTO());
-  boot(au && au.sys === game.sys && au.state ? au : null);
+  boot(getSave(AUTO()));
 }
 syncOpts();
 if (game) {
@@ -537,7 +542,7 @@ if (game) {
   titleCard();
   checkRom(game).then((ok) => {
     if (!ok) { titleCard(); return; }
-    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); autoStart(); });
+    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); romId = romHash(romBytes); autoStart(); });
   }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
 } else {
   $('optRa').hidden = true; $('optScan').hidden = true;
