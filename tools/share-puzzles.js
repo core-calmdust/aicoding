@@ -71,7 +71,7 @@ const GAMES = {
   }, () => HashiApp.play(1, 0)),
   mathcross: {
     seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'さんすう' }, 'aicoding-mathcross-rules-seen': '1' },
-    url: 'mathcross/?lang=ja',
+    url: 'puzzle/mathcross/?lang=ja',
     async daily(h) { await h.p.waitForSelector('#dailyCard .lv[data-lv="m"]'); await h.tapSel('#dailyCard .lv[data-lv="m"]'); await h.p.waitForTimeout(1200); await h.closePops(); },
     async solve(h) {   // every blank but the last by the game's own hint chain (clicks), the last by real taps: the cell, then its digits
       const last = await h.p.evaluate(() => { const G = MathCross.G, E = MathCrossEngine, d = () => G.debug(); let n = 0;
@@ -104,7 +104,7 @@ const GAMES = {
   'speed-sudoku': {
     seed: { 'mainichi-sudoku-v1': { prof: { name: 'Tester', icon: -1, ch: 3 }, pts: 5000, ptsAll: 9000, icons: {}, ch: { 3: 1 }, mig2: { at: 1, coins: 0, n: 0, rows: [], gift: -1, seen: 1 }, daily: {}, seenTut: 1, seenHelp: 1, gm: 'sp', homeTab: 'daily', mt: 1, login, claim: {}, f10: 1, gift: 1,
       sp: { d: { [today]: { 60: { c: 7, t: 52000, p: 1840, a: 1, m: 1 } } }, st: { gs: { std: 1 } }, tut: 1, seen: 1 } } },
-    url: 'speed-sudoku/?debug=1', speed: true,
+    url: 'puzzle/speed-sudoku/?debug=1', speed: true,
     async daily(h) { await h.p.waitForSelector('.sdbtn[data-sd="30"]'); await h.tapSel('.sdbtn[data-sd="30"]'); await h.p.waitForTimeout(1200); await h.closePops(); },
     async solve(h) {   // a run, then pause → quit (the run's result, as a time-up would show it)
       h.p.once('dialog', d => d.accept()); await h.tapSel('#sGo'); await h.p.waitForTimeout(4200); await h.tapSel('#sPause'); await h.p.waitForTimeout(400); await h.tapSel('#sQuit'); },

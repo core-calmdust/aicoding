@@ -1,4 +1,4 @@
-# 掼蛋（グアンダン）仕様（guandan/）
+# 掼蛋（グアンダン）仕様（card/guandan/）
 
 - 公開：2026-11-24（ALPHA）。カードゲーム（2Dのみ・3D卓なし）。大百科 GAMES `guandan`（cat `card`、色 `#1f7d5e`）。
 - 品質の基準と検品の記録：`claude/guandan-quality.md`。
@@ -42,8 +42,8 @@
 - GameRecord `guandan`（variant `match` / `single`）、大百科 READ：ハンド数 `hd`・レッスン `ls`・ルール `ru`。
 
 ## 多言語
-- `i18n.js`（ja/en）＋ `i18n-src/<lang>.json`（12言語）→ `node guandan/tools/i18n-build.js` で `i18n-more.js` を作る（キーと {置き換え} を en と照合）。
+- `i18n.js`（ja/en）＋ `i18n-src/<lang>.json`（12言語）→ `node card/guandan/tools/i18n-build.js` で `i18n-more.js` を作る（キーと {置き換え} を en と照合）。
 - 中国語圏以外でも分かるよう、画面の言葉はその言語の言い方を主にし（Bomb, Level card, Wild…）、中国語の用語は用語集で拼音つきで説明。
 
 ## テスト
-- `node guandan/tools/test.js [試合数]`（ルールの単体＋自動対局）、`node guandan/tools/arena.js A B ハンド数 seed`（AI同士）。
+- `node card/guandan/tools/test.js [試合数]`（ルールの単体＋自動対局）、`node card/guandan/tools/arena.js A B ハンド数 seed`（AI同士）。

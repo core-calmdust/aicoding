@@ -5,8 +5,8 @@
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `carrom/engine.js` | ルール・物理・AI（DOMなし。ポータル・ルールコース・ワーカーで共用） |
-| `carrom/worker.js` | AIの思考（`CarromEngine.think` をワーカーで） |
+| `board/carrom/engine.js` | ルール・物理・AI（DOMなし。ポータル・ルールコース・ワーカーで共用） |
+| `board/carrom/worker.js` | AIの思考（`CarromEngine.think` をワーカーで） |
 | `atlas/models/carrom.js` | 3D盤6種（ネオン `neon`＝既定・モダンアート `modern`・クラシック `classic`・ラジャスタン `rajasthan`・バウハウス `bauhaus`・大富豪 `tycoon`）と駒・クイーン・ストライカー。盤ごとに駒の顔も変わる（`PRE`／`FACE`／`SIDE`） |
 | `atlas/games/carrom.js` | 3D卓での対局（`Atlas3D.carrom`） |
 | `atlas/rules/carrom.js` | ルールコース（案内役：盤のまん中の円のマンナカメ、`images/atlas/av/mannakame-1.webp`。2026-12-05 にカワウソのオットーから交代、ヒストリアも同じ） |
@@ -91,7 +91,7 @@
 - 3D卓でそのまま遊ぶ（2D版がないので、フル機能版を開かない）。共通部品 `atlas/online3d.js`（`Online3D`、クロキノールと共用）＋ `atlas/games/carrom.js` の `ctx.mode === 'online'`。
 - 入口：ゲームのカードの「レート戦」タブに「相手 AI ｜ オンライン」（その右に現在のレート）。オンラインで「スタート」→ ロビー（オンライン画面 2026-11-12 の形：名前とレートの帯、「レート戦」（ゲームの長さ・しくみ・推移・ランキング・探す）と「部屋で対戦」（公開中の部屋・部屋コード・公開／鍵付き・作る））。部屋はリンク `atlas/?room=<コード>#games/carrom` でも入れる。
 - ゲームの長さは AI 戦と同じ「1ボード」（`b1`）と「25点マッチ」（`m25`）。レート戦は同じ長さの人どうしで組む。レートは1つ（両方の長さで共通）、1500 から。戦績は mode `online`（相手の名前、`via: '3d'`）。
-- データベース：Firebase `connect4-multiplay`（旧コネクトフォーのプロジェクトを「おはじき系」グループとして再利用）の節 `carrom/`（`carrom/firebase-config.js`）。ルールは `shared/flick.database.rules.json`（`secrules.py` の HOSTS 'flick'）。公開されるまでは「オンライン（準備中）」で選べない（カードが `Online3D.probe` で一度だけ確かめる）。
+- データベース：Firebase `connect4-multiplay`（旧コネクトフォーのプロジェクトを「おはじき系」グループとして再利用）の節 `board/carrom/`（`board/carrom/firebase-config.js`）。ルールは `shared/flick.database.rules.json`（`secrules.py` の HOSTS 'flick'）。公開されるまでは「オンライン（準備中）」で選べない（カードが `Online3D.probe` で一度だけ確かめる）。
 - **打った側が正**：物理は端末ごとにビット単位で同じにならない（JS エンジンごとの Math.hypot・三角関数の差、スマホの1.35倍の駒）ので、打った人の書き込みに「ショット（位置・角度・強さ、量子化したもの。本人も量子化後のショットで計算する）」と「結果の局面（`s`：駒の位置・ポケット数・クイーン・ペナルティ・得点・次の番、メッセージ）」を一緒に入れる。相手側は同じ開始局面から同じショットを再生してアニメーションし、終わったら書かれた局面に合わせる（ふつうは見た目の飛びはない）。相手の打ち込みは、ストライカーを狙いの位置へ滑らせて点線を一瞬見せてから打つ（AI と同じ見せ方）。
 - 自分の駒を入れたときのもう一打・ブレイクのやり直しは、記録の `nt`（次に書く人）で手番を決める。ボードが終わったら両方の画面で次のボードを並べてから、次のブレイクを再生する。
 - **駒の大きさ（k）**：ロビー・部屋にその端末の大きさ（スマホ 1.35、PC 1）を載せ、対局は大きい方（どちらかがスマホなら 1.35）。記録の `k` は変えられない。対局中は両方の端末で `CarromEngine.setScale(k)`、3D の駒は横方向に k ÷ 端末の大きさで拡大、終わったら元に戻す。

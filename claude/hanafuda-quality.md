@@ -1,16 +1,16 @@
-# 花札（hanafuda/）品質評価表 — 追加ルール（八八・花合わせ・おいちょかぶ）
+# 花札（card/hanafuda/）品質評価表 — 追加ルール（八八・花合わせ・おいちょかぶ）
 
 2026-12-04 に、こいこいに並べて 八八・花合わせ・おいちょかぶ を追加したときの評価表。こいこい本体は既存のまま（壊していないことだけをこの表の J で見る）。
 **合格＝合計90点以上（100点満点）、かつ全観点で配点の8割以上。**
 自分で甘く採点しないこと：数値で測れるものは下の道具の出力で決め、見た目は制作を見ていない別エージェントにこの表とスクリーンショットだけを渡して採点させる（記録は最下部）。
 
-道具（すべて `hanafuda/tools/`）
-- `node hanafuda/tools/test-variants.js` … 3ルールの役・手役・場・精算の単体テスト＋乱数で最後まで打つ試験（八八・花合わせ 各4,000か月、おいちょかぶ 20,000回）
-- `node hanafuda/tools/bench-v.js <game> <LvA> <LvB> <回数>` … AI の段差（同じ配りを席を入れ替えて打つ）
-- `node hanafuda/tools/lesson-v-verify.js` … レッスンの答えの検証（エンジンの計算・AI の読み・おいちょかぶは全通りの数え上げ）
-- `node hanafuda/tools/layout-v.js <URL> <出力先> [skins|langs]` … レイアウト計測（PC 1920×1080・1366×768、スマホ 390×844・360×740・横 844×390、4スキン、14言語）
-- `node hanafuda/tools/i18n-v-build.js` … 12言語の文の組み立て（欠けたキーを数える）
-- 既存：`node hanafuda/tools/test-engine.js`（こいこい）、`node hanafuda/tools/ui-audit.js`（こいこいの全画面）
+道具（すべて `card/hanafuda/tools/`）
+- `node card/hanafuda/tools/test-variants.js` … 3ルールの役・手役・場・精算の単体テスト＋乱数で最後まで打つ試験（八八・花合わせ 各4,000か月、おいちょかぶ 20,000回）
+- `node card/hanafuda/tools/bench-v.js <game> <LvA> <LvB> <回数>` … AI の段差（同じ配りを席を入れ替えて打つ）
+- `node card/hanafuda/tools/lesson-v-verify.js` … レッスンの答えの検証（エンジンの計算・AI の読み・おいちょかぶは全通りの数え上げ）
+- `node card/hanafuda/tools/layout-v.js <URL> <出力先> [skins|langs]` … レイアウト計測（PC 1920×1080・1366×768、スマホ 390×844・360×740・横 844×390、4スキン、14言語）
+- `node card/hanafuda/tools/i18n-v-build.js` … 12言語の文の組み立て（欠けたキーを数える）
+- 既存：`node card/hanafuda/tools/test-engine.js`（こいこい）、`node card/hanafuda/tools/ui-audit.js`（こいこいの全画面）
 
 ## A. ルールの正しさ（20点）
 | # | 項目 | 点 | 満点の条件（測り方） |

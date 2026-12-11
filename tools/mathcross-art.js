@@ -1,5 +1,5 @@
 /* さんすうクロス — the illustrations (v5 2026-12-01): drawn here as SVG (paths, gradients, paper grain, watercolour bleed,
-   ink lines with a slight hand wobble, soft shading), rendered large in headless Chrome and saved as WebP in mathcross/art/.
+   ink lines with a slight hand wobble, soft shading), rendered large in headless Chrome and saved as WebP in puzzle/mathcross/art/.
    No outside images. node tools/mathcross-art.js  (needs playwright + sharp)
      masc-<mood>-<season>.webp  256×256  moods: normal happy think wow cheer blink · seasons: spring summer autumn winter
      ch-<id>.webp               480×288  the eight chapters of the puzzle book */

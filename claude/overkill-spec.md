@@ -1,10 +1,10 @@
-# わからせ将棋オーバーキル！（overkill/）仕様 — 草案
+# わからせ将棋オーバーキル！（arcade/overkill/）仕様 — 草案
 
 状態：**プレアルファ版を開発室に公開（2026-11-11。ユーザー指定：アルファではなくプレアルファ、表示は PRE-ALPHA のロゴ）**。
-- 実装済み：`overkill/engine.js`（ルール・特殊駒18種と能力・取られた特殊駒は消える・影武者・打ち歩詰め・千日手・αβ探索のAI〔Web Worker〕・Lv.1〜20）、`overkill/data.js`（駒の名前・説明・画面の文言 ja / en、プリセット）、`overkill/index.html`（タイトル＝わからせ／オーバーキル・Lv選択と最小コスト記録、デッキ編集＝自陣3段・コストメーター・問題チェック・プリセット・5枠保存、作戦卓の2D盤で対局、能力の照準・核スイッチ・2手戻す・爆発の演出）。トップの開発室に掲載（`index.html` の LAB、`images/overkill.webp`、`images/icons/overkill.svg`）。
+- 実装済み：`arcade/overkill/engine.js`（ルール・特殊駒18種と能力・取られた特殊駒は消える・影武者・打ち歩詰め・千日手・αβ探索のAI〔Web Worker〕・Lv.1〜20）、`arcade/overkill/data.js`（駒の名前・説明・画面の文言 ja / en、プリセット）、`arcade/overkill/index.html`（タイトル＝わからせ／オーバーキル・Lv選択と最小コスト記録、デッキ編集＝自陣3段・コストメーター・問題チェック・プリセット・5枠保存、作戦卓の2D盤で対局、能力の照準・核スイッチ・2手戻す・爆発の演出）。トップの開発室に掲載（`index.html` の LAB、`images/overkill.webp`、`images/icons/overkill.svg`）。
 - まだ：3D（専用の作戦卓と将棋の6種の盤）、オンライン（ランキング・同コスト対戦、shogi-multiplay）、14言語（今は ja / en）、お題、特殊駒の評価の学習、チュートリアル式のルール説明、大百科の別タイトルとしての登録。
 - アルファの簡略：獅子は「2マス以内へ跳ぶ＋居食い」（2回の連続移動は未実装）。ユーザーの考案（2026-11-11）。仕様の正本はこのファイル。決まったら「未決」を消して本文に移す。
-英語名（仮）：**Shogi Overkill!** ／ **大百科では別タイトル**（ユーザー決定 2026-11-11、フォルダ `overkill/`、大百科の id `overkill`）。将棋本体の仕様は `claude/shogi-spec.md`。
+英語名（仮）：**Shogi Overkill!** ／ **大百科では別タイトル**（ユーザー決定 2026-11-11、フォルダ `arcade/overkill/`、大百科の id `overkill`）。将棋本体の仕様は `claude/shogi-spec.md`。
 
 ## 1. コンセプト
 - **デッキ構築型の将棋**。相手は強いAI（ふつうの将棋の駒・ふつうのルール）。プレイヤーだけが「駒のチート」をできる。
@@ -60,11 +60,11 @@
 - **オンライン（ユーザー決定 2026-11-11）**：
   - ランキング：AIのレベルごとの「最小コストで勝ったデッキ」、お題ごとの記録。
   - **対人戦**：コスト上限を決めて（例：0／10／30／無制限）、両者がその上限以内のデッキで対戦。両者とも特殊駒を使える（取られた特殊駒はどちらの側でも消える）。レート戦あり。
-  - Firebase は将棋の `shogi-multiplay` を兼用（パスは `overkill/` 以下に分ける。セキュリティ規則・App Check は `claude/online-security-setup.md` どおり）。
+  - Firebase は将棋の `shogi-multiplay` を兼用（パスは `arcade/overkill/` 以下に分ける。セキュリティ規則・App Check は `claude/online-security-setup.md` どおり）。
 - デッキは保存できる（5枠程度）。デッキコード（文字列）で共有。プリセット（初心者向け・ネタデッキ）を用意。
 
 ## 6. AI
-- **実装済み（強いAI）**：`overkill/okengine.c` → `okengine.wasm` / `okengine_simd.wasm`（`overkill/tools/build-wasm.sh`）。Worker は `overkill/ok-ai.js`。
+- **実装済み（強いAI）**：`arcade/overkill/okengine.c` → `okengine.wasm` / `okengine_simd.wasm`（`arcade/overkill/tools/build-wasm.sh`）。Worker は `arcade/overkill/ok-ai.js`。
   - 将棋本体のエンジンと同じ探索（反復深化・aspiration・PVS・置換表・null move・LMR・killer/history・静止探索・王手延長）。
   - 評価は将棋本体の NNUE（`shogi/nnue.bin.gz`、H=512）を通常駒に使い、特殊駒は価値表＋相手玉への寄り（ポーンは前進）を足す。
   - 盤の層は新規：特殊駒18種の動きと能力（射撃・居食い・鉄砲・錬金・蘇生・爆発・結界・影武者〔玉の数で判定〕）。

@@ -80,7 +80,7 @@
   const snap = game => { if (window.FIREBASE_ROOT === game + '/' && window.FIREBASE_CONFIG) CFGS[game] = { cfg: window.FIREBASE_CONFIG, root: game + '/', key: window.FIREBASE_APPCHECK_SITE_KEY || null }; return CFGS[game]; };
   async function config(game) {
     if (CFGS[game] || snap(game)) return CFGS[game];
-    await loadScript('../' + game + '/firebase-config.js?v=1');
+    await loadScript('../' + (window.GameDir ? GameDir(game) : game) + '/firebase-config.js?v=1');
     return snap(game) || (CFGS[game] = { cfg: null, root: game + '/', key: null });
   }
 

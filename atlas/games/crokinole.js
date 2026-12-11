@@ -1,6 +1,6 @@
 /* =====================================================================
    Crokinole on the portal — table play (3D only, like carrom: no 2D page).
-   · Rules, physics and AI: ../crokinole/engine.js (CrokinoleEngine), the AI thinks in ../crokinole/worker.js.
+   · Rules, physics and AI: ../board/crokinole/engine.js (CrokinoleEngine), the AI thinks in ../board/crokinole/worker.js.
    · Board and discs: Table3D.MODELS.crokinole (atlas/models/crokinole.js), the boards of the 盤 row.
    · You always shoot from the near quadrant (player 0). "First" = you shoot first in round 1 (the AI has the hammer).
      Two players on one device: the board turns so the player to shoot is always at the bottom.
@@ -241,7 +241,7 @@
 
     /* ---------- the AI ---------- */
     let worker = null, wid = 0; const pend = {};
-    try { worker = new Worker('../crokinole/worker.js?v=6'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
+    try { worker = new Worker('../board/crokinole/worker.js?v=6'); worker.onmessage = e => { const d = e.data || {}, f = pend[d.id]; if (f) { delete pend[d.id]; f(d.shot || null); } }; worker.onerror = () => { worker = null; Object.keys(pend).forEach(k => { const f = pend[k]; delete pend[k]; f(null); }); }; } catch (e) { worker = null; }
     function think(s, lv) {
       const seed = (Math.random() * 1e9) | 0;
       return new Promise(res => {

@@ -20,7 +20,7 @@ const DAYS = +process.argv[2] || 4;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   await ctx.route('**/*', route => { const u = new URL(route.request().url()); if (u.host !== 'local.test') return route.abort(); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }); route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
   await ctx.addInitScript(() => { localStorage.setItem('aicoding-mathcross', JSON.stringify({ set: { skin: 'paper' }, login: { last: new Date().toLocaleDateString('sv'), n: 1 } })); localStorage.setItem('aicoding-mathcross-rules-seen', '1'); });
-  const page = await ctx.newPage(); await page.goto(HOST + '/mathcross/?lang=ja'); await page.waitForTimeout(800);
+  const page = await ctx.newPage(); await page.goto(HOST + '/puzzle/mathcross/?lang=ja'); await page.waitForTimeout(800);
   const res = {};
   for (let k = 0; k < DAYS; k++) for (const lv of ['e', 'm', 'h']) {
     const ds = new Date(Date.UTC(2026, 11, 2 + k)).toISOString().slice(0, 10);

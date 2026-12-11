@@ -2,7 +2,7 @@
    幕の流れ：タイトル → 事件をえらぶ → むずかしさと役 → 序幕（晩餐・ハンドアウト）→ 朝（遺体）
             →（昼：調べる・話を聞く → 夕：話し合い）× 2日 → 三日目：解答 → 真相と採点
    事件の中身はすべて engine.js（くじと推理）と cases/（文章）が決める。ここは見せ方だけ。
-   舞台・文字の帯・札（シート）の仕組みは、狼影灯（lampblack/game.js）から写したもの。 */
+   舞台・文字の帯・札（シート）の仕組みは、狼影灯（deduction/lampblack/game.js）から写したもの。 */
 (function () {
   'use strict';
   const E = window.SSEngine, ART = window.WLArt, SND = window.WLSound;

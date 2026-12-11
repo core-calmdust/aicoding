@@ -1,5 +1,5 @@
 'use strict';
-// Fanorona (ported from mancala/landtabs.js). Phone landscape (also the turned page of the "landscape on a phone held upright" option): a tab rail at the right edge
+// Fanorona (ported from board/mancala/landtabs.js). Phone landscape (also the turned page of the "landscape on a phone held upright" option): a tab rail at the right edge
 // (コーチ / 形勢・棋譜 / レッスン / 戦績 / オンライン). A tab slides a drawer in from the right over the board with the chosen
 // box; the same tab again, a tap on the board or a swipe to the right closes it; a swipe to the left from the right edge
 // opens it (the drawer follows the finger). 形勢 and 棋譜 share one page (thin graph, long move list). The レッスン tab holds

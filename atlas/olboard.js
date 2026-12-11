@@ -38,7 +38,7 @@
     connect4: { mod: 'C4Online', pre: [], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', V: ['std'], tc: { std: T(120000, 3000) } },
     go: { mod: 'GoOnline', pre: ['../go/rules.js?v=2', '../shared/olroom.js?v=1'], cfg: 'firebase-config.js?v=2sh1', js: 'online.js?v=stale2pfas1tqsh1ro1', rp: true, V: ['9', '13', '19'], tc: { 9: T(300000, 5000), 13: T(600000, 10000), 19: T(1200000, 15000) }, size: { 9: 9, 13: 13, 19: 19 } },
     dots: { mod: 'DotsOnline', pre: ['../dots/engine.js?v=20261115p'], cfg: 'firebase-config.js?v=ac1sh1', js: 'online.js?v=stale2pfas1tqsh1', shim: 'n', V: ['4', '3', '5'], tc: { 3: T(60000, 3000), 4: T(120000, 3000), 5: T(180000, 3000) }, size: { 3: 3, 4: 4, 5: 5 } },
-    mancala: { mod: 'MancalaOnline', pre: ['../mancala/engine.js?v=20261114p1'], cfg: 'firebase-config.js?v=ac2sh1', js: 'online.js?v=stale2pfas1tqsh1', dly: 5000, V: ['kalah4', 'kalah6', 'basic4', 'basic6', 'easy4', 'easy6', 'sunka4', 'sunka6'], tc: { kalah4: T(180000, 0), kalah6: T(300000, 0), basic4: T(180000, 0), basic6: T(300000, 0), easy4: T(180000, 0), easy6: T(300000, 0), sunka4: T(180000, 0), sunka6: T(300000, 0) }, size: { kalah4: 304, kalah6: 306, basic4: 204, basic6: 206, easy4: 104, easy6: 106, sunka4: 404, sunka6: 406 } },
+    mancala: { mod: 'MancalaOnline', pre: ['../board/mancala/engine.js?v=20261114p1'], cfg: 'firebase-config.js?v=ac2sh1', js: 'online.js?v=stale2pfas1tqsh1', dly: 5000, V: ['kalah4', 'kalah6', 'basic4', 'basic6', 'easy4', 'easy6', 'sunka4', 'sunka6'], tc: { kalah4: T(180000, 0), kalah6: T(300000, 0), basic4: T(180000, 0), basic6: T(300000, 0), easy4: T(180000, 0), easy6: T(300000, 0), sunka4: T(180000, 0), sunka6: T(300000, 0) }, size: { kalah4: 304, kalah6: 306, basic4: 204, basic6: 206, easy4: 104, easy6: 106, sunka4: 404, sunka6: 406 } },
     // the older family (window.Online): moves as text tokens (USI / UCI / squares), the variant = the clock (tc), byoyomi,
     // the board's end reported by the players (markOver). first: the record's side that moves first; win: how the record says the winner
     shogi: { mod: 'Online', fam: 'B', tok: ' ', first: 'b', win: 'c01', pre: [], cfg: 'firebase-config.js?v=ac1', js: 'online.js?v=stale2fisoas1rtftqsh1ro1', V: ['fast', 'long', 'blitz'], tc: { fast: { main: 300000, byo: 30000 }, long: { main: 600000, byo: 30000 }, blitz: { main: 0, byo: 30000 } } },
@@ -70,7 +70,7 @@
   async function config(id) {
     if (CFG[id]) return CFG[id];
     FK.forEach(k => { delete window[k]; });
-    await loadScript('../' + id + '/' + G[id].cfg);
+    await loadScript('../' + (window.GameDir ? GameDir(id) : id) + '/' + G[id].cfg);
     const c = {}; FK.forEach(k => { if (window[k] !== undefined) c[k] = window[k]; });
     return CFG[id] = c;
   }
@@ -83,7 +83,7 @@
     put(c);
     const prev = window[S.mod];
     delete window[S.mod];
-    await loadScript('../' + id + '/' + S.js);
+    await loadScript('../' + (window.GameDir ? GameDir(id) : id) + '/' + S.js);
     const M = window[S.mod];
     if (prev !== undefined) window[S.mod] = prev; else delete window[S.mod];
     if (!M) throw new Error('module ' + id);

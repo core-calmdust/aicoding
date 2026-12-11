@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Paper Abyss — 移転しました</title>
 <meta name="robots" content="noindex">
-<link rel="canonical" href="https://core-calmdust.github.io/aicoding/abyss/">
-<meta http-equiv="refresh" content="0; url=../abyss/">
+<link rel="canonical" href="https://core-calmdust.github.io/aicoding/arcade/abyss/">
+<meta http-equiv="refresh" content="0; url=../arcade/abyss/">
 <script>
-/* 旧 scrawl/ → abyss/ へ転送（クエリとハッシュも引き継ぐ）。保存データは同じオリジンの localStorage なのでそのまま残る。 */
+/* 旧 scrawl/ → arcade/abyss/ へ転送（クエリとハッシュも引き継ぐ）。保存データは同じオリジンの localStorage なのでそのまま残る。 */
 (function () {
   try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (/\/scrawl\/$/.test(new URL(r.scope).pathname)) r.unregister(); })).catch(() => {}); } catch (e) {}
-  location.replace('../abyss/' + location.search + location.hash);
+  location.replace('../arcade/abyss/' + location.search + location.hash);
 })();
 </script>
 </head>
 <body style="background:#3c2a1f;color:#f4e7cf;font-family:sans-serif;text-align:center;padding-top:30vh">
-<p>Paper Abyss は <a href="../abyss/" style="color:#ffd27a">abyss/</a> に移りました。</p>
+<p>Paper Abyss は <a href="../arcade/abyss/" style="color:#ffd27a">abyss/</a> に移りました。</p>
 </body>
 </html>

@@ -16,7 +16,7 @@ const stampAvg = GE.STAMP.reduce((a, b) => a + b, 0) / 7;
 const fmt = n => Math.round(n).toLocaleString('en');
 const R = GE.ACH_REW;
 // achievements a daily-only player reaches in the first 30 days (days 1–30 of a calendar month, 3 dailies a day, gold every day)
-// [name, tier or coins, day reached] — copied from the catalogues (sudoku/app.js catalog(), mathcross/meta.js catalog())
+// [name, tier or coins, day reached] — copied from the catalogues (sudoku/app.js catalog(), puzzle/mathcross/meta.js catalog())
 const ACH = {
   sudoku: [['first', 1, 1], ['perfect', 1, 1], ['tri1', 2, 1], ['ic10 (starter + free ten)', 1, 1], ['sk3', 1, 3], ['month 3 days (gold)', 3, 3], ['dc10', 1, 4], ['easy ≤3 min', 1, 5], ['perfH', 3, 6], ['sk7', 1, 7], ['login7', 1, 7], ['month 7 days (gold)', 3, 7], ['hc10', 1, 10], ['tri10', 3, 10], ['dc50', 2, 17], ['nohint50', 2, 17], ['sk30', 2, 30], ['login30', 2, 30], ['month all days (gold, +1)', 4, 30]],
   mathcross: [['first', 1, 1], ['perfect', 1, 1], ['tri1', 1, 1], ['ic10 (gift + free ten)', 1, 1], ['sk3', 1, 3], ['month 3 days (gold)', 3, 3], ['dc10', 1, 4], ['fast easy', 1, 5], ['perfH', 3, 6], ['sk7', 2, 7], ['login7', 1, 7], ['month 7 days (gold)', 3, 7], ['hc10', 1, 10], ['tri10', 2, 10], ['dc50', 2, 17], ['nohint50', 2, 17], ['sk30', 3, 30], ['tri30', 3, 30], ['login30', 2, 30], ['month all days (gold, +1)', 4, 30]],

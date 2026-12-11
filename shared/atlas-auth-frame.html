@@ -4,7 +4,7 @@
      credential of the shared Atlas sign-in, as that game page's own (default or named) app — so the game page
      finds itself already signed in (same origin → same saved session) and needs no second login.
      ?g=<game folder>  (its firebase-config.js is loaded)      messages: {op:'in', idToken, accessToken} | {op:'out'} -->
-<html><head><meta charset="utf-8"></head><body>
+<html><head><meta charset="utf-8"><script src="gamedir.js?v=1"></script></head><body>
 <script>
 (function () {
   'use strict';
@@ -14,7 +14,7 @@
   const reply = (id, o) => parent.postMessage(Object.assign({ atlasAuth: 1, g, id }, o), location.origin);
   let auth = null;
   const ready = (async () => {
-    await load('../' + g + '/firebase-config.js');
+    await load('../' + (window.GameDir ? GameDir(g) : g) + '/firebase-config.js');
     if (!window.FIREBASE_CONFIG) throw new Error('no-config');
     await load(FB + 'firebase-app-compat.js'); await load(FB + 'firebase-auth-compat.js');
     // the game page's own app → its saved session (a few games use a named app instead of the default one)

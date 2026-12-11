@@ -81,20 +81,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  NG  ') + m)
 
   // D. さんすうクロス v10 player (own S.mxc) + an unmigrated sudoku save
   await set({ 'mainichi-sudoku-v1': oldSave, 'aicoding-mathcross': { name: 'テスト', mxc: { zerolin: 2, hoshino: 1 }, icon: 'm:hoshino', gift: 1, set: {} } });
-  await open('mathcross/');
+  await open('puzzle/mathcross/');
   const L1 = await page.evaluate(() => window.SharedChars.ledger()), MX = await get('aicoding-mathcross');   // the ledger is append-only (one key per change): read the sum
   ok(L1 && L1.chMax && L1.chMax.zerolin === 2 && L1.icon2 === 'hoshino' && MX.mxcMoved === 1 && !MX.mxc, 'mathcross: v10 characters moved to the ledger once');
   const W1 = await page.evaluate(() => { const v = SharedChars.view(); return { pts: v.pts, n: Object.keys(v.ch).length, icon: v.icon }; });
   ok(W1.pts === 1000 + exp && W1.icon === SC.index('hoshino'), 'mathcross: wallet = sudoku as if paid (' + W1.pts + '), icon kept');
   ok(await page.evaluate(() => !!document.querySelector('.migbox')), 'mathcross: the renewal notice is shown');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'mig-mathcross-pc.png') });
-  await open('mathcross/'); ok(!(await page.evaluate(() => !!document.querySelector('.migbox'))), 'mathcross: notice only once');
+  await open('puzzle/mathcross/'); ok(!(await page.evaluate(() => !!document.querySelector('.migbox'))), 'mathcross: notice only once');
   // a gacha pull in mathcross (coins through the ledger)
   const before = W1.pts;
   // fold into sudoku
   await open('sudoku/?debug'); S = await get('mainichi-sudoku-v1');
   ok(S.pts === before && S.ch[SC.index('zerolin')] === 2 && S.ch[SC.index('hoshino')] === 1 && S.prof.ch === SC.index('hoshino') && !(await get('atlas-sudoku-ledger')), 'sudoku: takes the ledger (coins, characters, icon) — the same wallet');
-  await open('mathcross/'); const W2 = await page.evaluate(() => SharedChars.view().pts); ok(W2 === before, 'mathcross after the fold: same coins (' + W2 + ')');
+  await open('puzzle/mathcross/'); const W2 = await page.evaluate(() => SharedChars.view().pts); ok(W2 === before, 'mathcross after the fold: same coins (' + W2 + ')');
 
   // E. ranking numbers drawn from old rows
   await open('sudoku/?debug');

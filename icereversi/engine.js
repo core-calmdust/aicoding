@@ -5,7 +5,7 @@
    The board has NO rim: a disc whose centre goes over an edge falls off and is gone.
    A turn: the player flicks one disc of their colour onto the board from outside it — anywhere along any of the four sides,
    in any direction into the board, with the strength of their pull. The discs on the board are free: the flicked disc
-   knocks them about, and they knock others (the physics of the crokinole table, crokinole/engine.js: constant friction,
+   knocks them about, and they knock others (the physics of the crokinole table, board/crokinole/engine.js: constant friction,
    restitution .9). A disc lying on the board, once struck, slows down HEAVY times faster than the flicked disc (it sits
    on the felt; the flicked disc glides on its edge — see HEAVY). When everything has stopped, every disc that moved
    settles into the nearest empty cell (the nearest pair first); discs that did not move keep their cells. Then the

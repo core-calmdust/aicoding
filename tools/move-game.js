@@ -24,7 +24,6 @@ if (!OLD || !NEW) { console.error('使い方: node tools/move-game.js <old> <cat
 if (OLD.includes('/')) { console.error('いまはトップのフォルダだけを動かせます: ' + OLD); process.exit(1); }
 if (!CATEGORIES.includes(NEW.split('/')[0]) || NEW.split('/').length !== 2) { console.error('移動先は <category>/<name>。カテゴリは ' + CATEGORIES.join(' / ') + '（tools/gamedirs.js）'); process.exit(1); }
 if (!fs.existsSync(path.join(ROOT, OLD))) { console.error('ありません: ' + OLD); process.exit(1); }
-if (fs.existsSync(path.join(ROOT, OLD, 'firebase-config.js')) && !process.argv.includes('--online')) { console.error('オンライン対戦のある作（firebase-config.js あり）は、atlas/olboard.js・atlas/online3d.js・shared/atlas-auth-frame.html が「../' + 'id/」でフォルダを組み立てているので、まだ動かせません（先にそちらを id→フォルダの表で引くようにする）'); process.exit(1); }
 if (fs.existsSync(path.join(ROOT, NEW))) { console.error('もうあります: ' + NEW); process.exit(1); }
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
@@ -51,16 +50,22 @@ function rewrite(fileBefore) {
   const dirB = P.dirname(fileBefore), dirA = P.dirname(fileAfter), moved = inside(fileBefore);
   let out = src.replace(REL, (m, pre, ref) => {
     const clean = ref.replace(/[.,:]+$/, ''), tail = ref.slice(clean.length);
-    const target = P.normalize(P.join(dirB, clean));
+    // A script is resolved against the page that loads it, not its own folder (atlas/games/x.js runs in atlas/index.html):
+    // when the path does not exist from the file's folder, take the nearest folder above from which it does.
+    let base = dirB;
+    if (/\.(js|mjs)$/.test(fileBefore) && !fs.existsSync(path.join(ROOT, P.normalize(P.join(dirB, clean))))) {
+      for (let d = P.dirname(dirB); ; d = P.dirname(d)) { if (fs.existsSync(path.join(ROOT, P.normalize(P.join(d, clean))))) { base = d; break; } if (d === '.' || d === '/' || d === '') break; }
+    }
+    const target = P.normalize(P.join(base, clean));
     if (target.startsWith('..')) return m;   // points outside the repository (a URL of the site's parent): leave it
     const dirLike = clean.endsWith('/') || clean === '.' || clean === '..';
     if (moved) {   // 2) from inside the moved folder: only references that leave it change
       if (inside(target)) return m;
-      const r = rel(dirA, target, dirLike); if (r === clean) return m;
+      const r = rel(mapPath(base), target, dirLike); if (r === clean) return m;
       nRel++; return pre + r + tail;
     }
     if (!inside(target)) return m;   // 3) from elsewhere: only references into the moved folder change
-    const r = rel(dirA, mapPath(target), dirLike); if (r === clean) return m;
+    const r = rel(mapPath(base), mapPath(target), dirLike); if (r === clean) return m;
     nRel++; return pre + r + tail;
   });
   // 4) repo-rooted spellings
@@ -74,13 +79,17 @@ function rewrite(fileBefore) {
 }
 for (const f of all) rewrite(f);
 
+// the id → folder table for code that builds a path from a game id (shared/gamedir.js: olboard / online3d / the sign-in frame)
+{ const f = 'shared/gamedir.js', cur = changes.get(f) || fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (!cur.includes(`'${OLD}':`)) changes.set(f, cur.replace('  /*MOVED-END*/', `  '${OLD}': '${NEW}',\n  /*MOVED-END*/`)); }
 // 5) bump ?v= of the readers of the outside files that changed
-const outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
+let outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
 const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();
-const baseHas = f => { if (!baseCache.has(f)) { let t = false; try { t = git('show', `${BASE_REF}:${f}`); } catch (e) {} baseCache.set(f, t); } return baseCache.get(f); };
+const baseHas = f => { if (!baseCache.has(f)) { let t = false; try { t = execFileSync('git', ['show', `${BASE_REF}:${f}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) {} baseCache.set(f, t); } return baseCache.get(f); };
 const bumpV = v => /^\d+$/.test(v) ? String(+v + 1) : v + 'm';
 let nV = 0;
-if (outsideChanged.length) {
+for (let round = 0, seen = 0; outsideChanged.length > seen && round < 5; round++) {   // (a reader whose ?v= rose has changed too: its own readers rise in the next round — atlas/museum.js reads museum/read.js)
+  seen = outsideChanged.length;
   const VREF = /(["'(=\s])((?:\.\.?\/|[\w-])[\w./-]*\.(?:js|mjs|css|json))\?v=([\w.-]+)/g;
   for (const f of all) {
     const fa = mapPath(f); if (big(f)) continue;
@@ -91,7 +100,7 @@ if (outsideChanged.length) {
       if (baseHas(f) === false || !baseHas(f).includes(`${ref}?v=${v}`)) return m;   // already raised on this branch (an earlier move): once is enough
       nV++; return `${pre}${ref}?v=${bumpV(v)}`;
     });
-    if (next !== cur) changes.set(fa, next);
+    if (next !== cur) { changes.set(fa, next); if (!fa.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(fa) && !outsideChanged.includes(fa)) outsideChanged.push(fa); }
   }
 }
 
@@ -111,6 +120,10 @@ const hadSW = fs.existsSync(path.join(ROOT, OLD, 'sw.js'));
 git('mv', OLD, NEW);
 for (const [f, t] of changes) fs.writeFileSync(path.join(ROOT, f), t);
 
+// the moved game's own Service Worker: a new cache name (its files' paths changed: CLAUDE.md「sw.js があるゲームは CACHE 名も上げる」)
+{ const f = P.join(NEW, 'sw.js'), fp = path.join(ROOT, f);
+  if (fs.existsSync(fp)) { const t = fs.readFileSync(fp, 'utf8'), u = t.replace(/(CACHE\s*=\s*['"][\w.-]*?)(\d+)(['"])/, (m, a, n, b) => a + (+n + 1) + b);
+    if (u !== t) fs.writeFileSync(fp, u); } }
 // 6) the redirect table of 404.html
 const f404 = path.join(ROOT, '404.html');
 let h = fs.readFileSync(f404, 'utf8');
@@ -130,7 +143,6 @@ if (hadSW) {
 // which then land on 404.html and are sent to the new address. Delete this folder a few months after the move.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.includes('${OLD}')) await caches.delete(k);   // only this game's caches (the origin's other games share caches)
   await self.registration.unregister();
   for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
 })()));
