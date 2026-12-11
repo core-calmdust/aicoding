@@ -135,6 +135,9 @@ const KIT = {
   u: [null, 0, 0, 3],
   T: ['dkick', 13, 7, 4],
   x: ['drim', 2, 11, 5],
+  R: ['drise', 14, 12, -1],     // noise riser (rises over a beat) — a pseudo effect into a new section
+  Z: ['drev', 4, 12, -1],       // reverse cymbal swell
+  g: ['dhat', 0, 4, -1],        // ghost hat
 };
 function compileDrums(src, ctx) {
   src = expandRepeats(expandMacros(src, ctx.macros || {}));
