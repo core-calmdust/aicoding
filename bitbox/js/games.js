@@ -11,7 +11,7 @@ window.BB_LIST = [
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=1'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=3', 'games/fizz/game.js?v=4', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=3'] },
 ];
-window.BB_APP = 'js/app.js?v=25';
+window.BB_APP = 'js/app.js?v=26';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
