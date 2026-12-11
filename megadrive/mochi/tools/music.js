@@ -10,7 +10,7 @@
 // Streams (src/snd.c plays them), per channel:
 //   $00-$7F note (pitch, or noise period index, or drum sample) with the running attributes, then wait `delay` ticks
 //   $80 i instrument · $81 v volume · $82 d s vibrato · $83 g gate · $84 lo hi delay · $85 lo hi wait (no note)
-//   $86 end · $87 lo hi jump (byte offset within the song's data)
+//   $86 end · $87 lo hi jump (byte offset within the song's data) · $88 v voice override (255 = the instrument's own)
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../..');
@@ -61,11 +61,12 @@ if (seqBytes.length > 65000) throw new Error('sequences too long');
 function encode(ev, len, loop, label) {
   for (const e of ev) if (e[7] || e[9] || e[8] >= 0) throw new Error(label + ': portamento / slur / duty override are not supported');
   const out = [], pos = [];
-  const st0 = () => ({ inst: -1, vol: -1, vib: '', G: -1, D: -1 });
+  const st0 = () => ({ inst: -1, vol: -1, vib: '', G: -1, D: -1, vo: -1 });
   function evBytes(e, D, s, full) {
     const b = [];
     if (full || e[3] !== s.inst) { b.push(0x80, e[3]); s.inst = e[3]; }
     if (full || e[4] !== s.vol) { b.push(0x81, e[4]); s.vol = e[4]; }
+    { const vo = e[10] == null ? 255 : e[10]; if (full || vo !== s.vo) { b.push(0x88, vo); s.vo = vo; } }
     const vib = e[5] + ',' + e[6]; if (full || vib !== s.vib) { b.push(0x82, e[5], e[6]); s.vib = vib; }
     if (full || e[2] !== s.G) { if (e[2] > 255) throw new Error(label + ': gate > 255'); b.push(0x83, e[2]); s.G = e[2]; }
     if (full || D !== s.D) { b.push(0x84, D & 255, D >> 8); s.D = D; }
@@ -104,6 +105,10 @@ h += `extern const u8 SND_SEQ[];\nextern const SndInst SND_INST[];\n`;
 let total = 0;
 const NOISE_DROP = new Set(['dkick', 'dsnare', 'dsnareL', 'drim'].map(n => M.insts.findIndex(i => i.name === n)));
 for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => !NOISE_DROP.has(e[3]));
+// melody / accompaniment / counter-voice instruments by section (tools/fmvoices.js SECTIONS)
+{ const VNames = Object.keys(FV.V), CH = { P1: 0, P2: 1, V2: 6 };
+  for (const name of SONGS) { const sec = FV.SECTIONS[name]; if (!sec) continue; const s = C.songs[name], bar = 16 * (M.songs[name].t16 || 6), lp = Math.max(0, s.loop);
+    for (const part in sec) for (const e of s.ch[CH[part]]) { const k = Math.max(0, Math.floor((e[0] - lp) / (8 * bar))), vn = sec[part][k % sec[part].length]; e[10] = vn ? VNames.indexOf(vn) : 255; } } }
 SONGS.forEach((name, si) => {
   const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
   const bytes = [], offs = [];
@@ -166,7 +171,8 @@ const VN = Object.keys(FV.V);
 const regs = v => { const out = [(v.fb << 3) | v.alg]; v.ops.forEach((o, k) => { const [dt, mul, tl, ar, d1r, d2r, d1l, rr, rs] = o; out.push((dt << 4) | mul, tl, (rs << 6) | ar, ((v.am || []).includes(k) ? 0x80 : 0) | d1r, d2r, (d1l << 4) | rr); }); let m = 0; for (const k of FV.CARRIERS[v.alg]) m |= 1 << k; out.push(m, ((v.ams || 0) << 4) | (v.pms || 0)); return out; };
 c += `const FmPatch SND_PATCH[${VN.length}] = {${VN.map(n => `{${regs(FV.V[n]).join(',')}}`).join(',\n')}};\n`;
 c += `const u8 SND_IPATCH[${M.insts.length}][2] = {${M.insts.map(i => { const [vn, lv] = FV.voiceOf(i.name); return `{${VN.indexOf(vn)},${lv}}`; }).join(',')}};\n`;
-h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const u8 SND_IPATCH[][2];\n`;
+c += `const u8 SND_VLV[${VN.length}] = {${VN.map(n => FV.VLV[n] || 0).join(',')}};\n`;
+h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const u8 SND_IPATCH[][2];\nextern const u8 SND_VLV[];\n`;
 
 // ---- the Z80 program, its triangle table and the drum samples ----
 c += `const u8 SND_Z80[${ZD.bytes.length}] = {${[...ZD.bytes].join(',')}};\n`;

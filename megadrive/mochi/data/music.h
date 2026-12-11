@@ -16,8 +16,9 @@ extern const u16 SND_FNUM[192], SND_PSGP[192], SND_TRINC[192];
 extern const u16 SND_NOISE[16];
 extern const u8 SND_TLV[16], SND_PSGV[16], SND_PSGT[16];
 extern const s8 SND_SIN[256];
-extern const FmPatch SND_PATCH[9];
+extern const FmPatch SND_PATCH[14];
 extern const u8 SND_IPATCH[][2];
+extern const u8 SND_VLV[];
 #define Z80_VARS 0x1f00
 #define Z80_TRIPAGE 0x1b
 extern const u8 SND_Z80[69];

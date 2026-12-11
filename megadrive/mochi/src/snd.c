@@ -21,7 +21,7 @@ typedef struct {
   const SndInst *in; u8 kind, on, rel, gate, vol, iv, ia, ip, id, vibd, vibs, vibp, duty, out;
   s8 arp; s16 pitch, pacc;
   /* the stream */
-  const u8 *base; u16 pos, wait, delay; u8 sinst, svol, sgate, svd, svs, live;
+  const u8 *base; u16 pos, wait, delay; u8 sinst, svol, sgate, svd, svs, live, svo, vo;
   /* hardware state */
   u8 kon, keyed, hw_patch, hw_tl; u16 hw_freq;
 } Voice;
@@ -92,7 +92,7 @@ static void voff(Voice *v) { v->on = 0; v->out = 0; }
 static void release(Voice *v) { if (v->in && v->in->rel != 255) { v->rel = 1; v->iv = v->in->rel; } else voff(v); }
 static void trigger(Voice *v, u8 note) {
   u8 was = v->on && v->out > 0;
-  v->in = &SND_INST[v->sinst]; v->gate = v->sgate; v->vol = v->svol; v->vibd = v->svd; v->vibs = v->svs;
+  v->in = &SND_INST[v->sinst]; v->vo = v->svo; v->gate = v->sgate; v->vol = v->svol; v->vibd = v->svd; v->vibs = v->svs;
   v->rel = 0; v->iv = v->ia = v->ip = v->id = 0; v->pacc = 0; v->on = 1;
   if (v->kind == K_D) { if (note < 6) { drum_ptr = SND_DRUM_OFF[note][0]; drum_len = SND_DRUM_OFF[note][1]; drum_go = 1; } return; }
   v->pitch = note;
@@ -132,6 +132,7 @@ static u8 stream(Voice *v) {
       case 0x84: v->delay = d[v->pos] | (d[v->pos + 1] << 8); v->pos += 2; break;
       case 0x85: v->wait = d[v->pos] | (d[v->pos + 1] << 8); v->pos += 2; if (v->wait) return 1; break;
       case 0x86: v->live = 0; return 0;
+      case 0x88: v->svo = d[v->pos++]; break;
       default: v->pos = d[v->pos] | (d[v->pos + 1] << 8); break;
     }
   }
@@ -206,12 +207,12 @@ static void fm_out(u8 ch, Voice *v, u8 duck) {
     v->kon = 0;
     return;
   }
-  pi = SND_IPATCH[v->sinst][0];
+  pi = v->vo != 255 ? v->vo : SND_IPATCH[v->sinst][0];
   if (pi != v->hw_patch) { if (v->keyed) { fm_key(ch, 0); v->keyed = 0; } fm_patch(ch, pi); v->hw_patch = pi; v->hw_tl = 0xFF; }
   p = p16(v); { s16 o = p >= 960 ? (p - 960) / 192 : -((960 - p + 191) / 192); u16 sub = p - 960 - o * 192; s16 bl = 4 + o; u16 fn = SND_FNUM[sub];
     while (bl < 0) { fn >>= 1; bl++; } if (bl > 7) bl = 7; fr = (bl << 11) | (fn & 0x7FF); }
   if (fr != v->hw_freq) { ymc(ch, 0xA4, fr >> 8); ymc(ch, 0xA0, fr & 0xFF); v->hw_freq = fr; }
-  tl = SND_TLV[v->vol] + SND_IPATCH[v->sinst][1] + duck + TRIM[ch]; if (tl > 127) tl = 127;
+  tl = SND_TLV[v->vol] + (v->vo != 255 ? SND_VLV[pi] : SND_IPATCH[v->sinst][1]) + duck + TRIM[ch]; if (tl > 127) tl = 127;
   if (tl != v->hw_tl) { fm_tl(ch, pi, tl); v->hw_tl = tl; }
   if (v->kon || !v->keyed) { if (v->keyed) fm_key(ch, 0); fm_key(ch, 1); v->keyed = 1; v->kon = 0; }
 }
