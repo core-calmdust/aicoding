@@ -152,16 +152,16 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <script src="npc/roster.js?v=92"></script>
 <script src="art.js?v=28"></script>
 <script src="skins.js?v=32"></script>
-<script src="../shared/atlas-updates.js?v=157"></script>
+<script src="../shared/atlas-updates.js?v=158"></script>
 <script src="../shared/atlas.js?v=20261211qt1"></script>
 <script src="../shared/playtime.js?v=1"></script>
 <script src="../shared/atlas-firebase-config.js?v=ac1"></script>
 <script src="../shared/atlas-account.js?v=20261211qt1"></script>
-<script src="i18n/v.js?v=20261211qt1"></script>
+<script src="i18n/v.js?v=20261211mr3"></script>
 <script>/* the UI strings: only ja, en and the page language (atlas/i18n/<lang>.js, made from i18n.js by tools/i18n-split.js — 2026-11-10);
    when they were made from another version of i18n.js than FULL, the whole i18n.js loads instead. Edit i18n.js, bump FULL's ?v=, run the tool. */
 (function () {
-  var FULL = 'i18n.js?v=20261211qt1', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
+  var FULL = 'i18n.js?v=20261211mr3', S = window.ATLAS_I18N_SPLIT, v = FULL.split('v=')[1], l = 'ja';
   try { l = localStorage.getItem('aicoding-lang') || (function (x) { return /^zh-(tw|hk|mo|hant)/i.test(x) ? 'zh-TW' : String(x).slice(0, 2); })(navigator.language || 'ja'); } catch (e) {}
   if (!S || S.v !== v) { document.write('<script src="' + FULL + '"><\/script>'); return; }
   var L = ['ja', 'en']; if (S.langs.indexOf(l) >= 0 && L.indexOf(l) < 0) L.push(l);
@@ -210,7 +210,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=886"></script>
+<script src="lazy.js?v=887"></script>
 <script src="progress.js?v=1"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles-core.js?v=2"></script>
@@ -239,7 +239,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
    (it returns a Promise then: app.js lays the board card out again), open() waits for the file;
    Historia.load() → Promise. historia.js hands the real one over (Historia._attach): the page's references to Historia stay good. */
 (function () {
-  var JS = 'historia.js?v=117', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
+  var JS = 'historia.js?v=118', CSS = 'historia.css?v=20', R = null, p = null, hk = null, sy = null;
   var IDS = 'molereversi icereversi blackhole neonmirror golf hitofude slither nobiru cube4 agon alquerque baccarat backgammon blackjack checkers chess connect4 dots fanorona go gomoku hex jailbreak konane mancala morris poker reversi samegame shogi solitaire speedsudoku sudoku tafl ugolki ur xiangqi senet janggi ludo carrom crokinole hockey botao amazons peg shanghai latrunculi foxgeese patolli hitblow riichi gbmj guandan hanafuda diamond breakthrough domino chaturaji hearts liarsdice uttt bridge mines hashi mathcross vanished'.split(' ');
   function load() { return R ? Promise.resolve(R) : p || (p = new Promise(function (res, rej) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS; document.head.appendChild(l);
