@@ -291,7 +291,9 @@ function create(cv, opts) {
 
   // ---------------------------------------------------------- layout
   let fixCap = 0, fixTop = 0, fixOn = false;
-  const fitCell = (p, aw, ah, cap) => Math.min(aw / (p.n + G + .3), ah / (p.n + G + .3), cap || 1e9);
+  // room round the quilt: the pips' gutter on the top and left, the binding and its shade on the right and bottom (in cells)
+  const BM = .45;
+  const fitCell = (p, aw, ah, cap) => Math.min(aw / (p.n + G + BM), ah / (p.n + G + BM), cap || 1e9);
   function layout() {
     const R0 = cv.getBoundingClientRect(); W = R0.width; H = R0.height;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -308,7 +310,9 @@ function create(cv, opts) {
       if (top0 > pad && opts.topGapW && H < 520 && W > H * 1.3) { const c2 = fitCell(P, W - pad * 2, H - pad - bot, W > 900 ? 76 : 64); if (c2 > cell * 1.05) { cell = c2; top = pad; } }
     }
     gut = cell * G;
-    const full = cell * P.n + gut;
+    // (2026-12-11 ユーザーのPCのスクショ: the binding ran past the frame's right and bottom edges) centre the gutter, the quilt
+    // and its binding together, so the bound edge stays inside the frame
+    const bnd = opts.mini ? Math.max(1.5, cell * .12) : Math.max(3.5, cell * .17), full = cell * P.n + gut + bnd;
     ox = Math.round((W - full) / 2 + gut); oy = Math.round(top + (H - top - bot - full) / 2 + gut);
     paint();
   }
@@ -490,7 +494,7 @@ function create(cv, opts) {
     setTheme(k) { T = SCENES[k] || SCENES.cream; layout(); },
     setPalette() {}, resize: layout,
     frameFor(p, aw, ah, cap, top) { top = top || 0; const c = fitCell(p, aw, ah - top, cap); fixCap = cap; fixTop = top; fixOn = true;
-      const w = Math.floor(c * (p.n + G + .3)) + 4; return { tr: false, cell: c, w, h: w + top }; },
+      const w = Math.floor(c * (p.n + G + BM)) + 4; return { tr: false, cell: c, w, h: w + top }; },
     unframe() { fixCap = 0; fixTop = 0; fixOn = false; },
     destroy() { if (ro) ro.disconnect(); wcv.remove(); cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onCancel); P = null; },
     set(i, v) { return put(i, v, 'auto'); },

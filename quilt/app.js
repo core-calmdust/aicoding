@@ -738,7 +738,10 @@ function sideInfo() {
     const rs = RULES_OF(G.l);
     h += `<div class="psbox"><small>${esc(t('p.tech'))}</small><div class="pstech">${['f', 'n', 'l', 'c', 't'].map(x => `<button type="button" class="rtag r${x}${rs.includes(x) ? '' : ' off'}" data-rp="${x}">${RULE_IC[x]}${esc(t('rule.' + x))}</button>`).join('')}</div></div>`;
     h += `<div class="psbox"><small>${esc(t('r.cleared'))}</small><b class="num">${cl}<small> / ${n}</small></b><span class="psm" style="--f:${(cl / n).toFixed(3)}"><i></i></span></div>`;
-  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b></div>` + (G.dv ? `<div class="psbox"><small>${esc(t('v.title'))}</small><button type="button" class="rtag rv" data-vk="${G.dv}">${VIC[G.dv]}${esc(t('v.' + G.dv))}</button></div>` : '');
+  } else if (G.mode === 'daily') h += `<div class="psbox"><small>${esc(t('d.short'))}</small><b>${esc(t('d.' + G.tier))}</b><span class="pssz">${esc(t('h.size', { n: G.P.n, k: G.P.K }))}</span></div>`
+    // (2026-12-11) the day's technique (its page of the rules tour) and today's best time, so the panel is not left empty on PC
+    + `<div class="psbox"><small>${esc(t('d.rules'))}</small><div class="pstech"><button type="button" class="rtag r${G.kk}" data-rp="${G.kk}">${RULE_IC[G.kk]}${esc(t('rule.' + G.kk))}</button></div><span class="pssz">${esc(t('rule.' + G.kk + '.s'))}</span></div>`
+    + (((DD.days[G.date] || {})[G.tier]) ? `<div class="psbox"><small>${esc(t('c.best'))}</small><b class="num">${fmt(DD.days[G.date][G.tier].t)}</b></div>` : '') + (G.dv ? `<div class="psbox"><small>${esc(t('v.title'))}</small><button type="button" class="rtag rv" data-vk="${G.dv}">${VIC[G.dv]}${esc(t('v.' + G.dv))}</button></div>` : '');
   else if (G.mode === 'var') h += `<div class="psbox"><small>${esc(t('v.title'))}</small><b>${esc(t('v.' + G.vk + '.s'))}</b></div>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-rp]').forEach(b => { b.onclick = () => openRules(RULE_PAGE[b.dataset.rp] || 0); });
@@ -897,7 +900,7 @@ function playDaily(k) {
   const J = dailyJ(d, k);
   if (!J) { toastHome('…'); dvLoad().then(() => { if (document.body.dataset.screen === 'home') playDaily(k); }); return; }
   const P = HE.parse(J);
-  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.sceneOf((HB.palOfDaily(d, k) + 'emh'.indexOf(k) * 2) * 10), P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
+  G = { mode: 'daily', dv: J.vr || '', tier: k, date: d, snd: [...(d + k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7), pal: HB.palOfDaily(d, k), scene: HB.SC_ORDER[HB.palOfDaily(d, k)], kk: J.kk || 'f', P, acc: 0, running: false, hintUsed: 0, dead: 0, undos: 0, done: false, pen: 0 };
   setupPlay(P, [d.slice(5).replace('-', '/'), t('d.' + k), t('d.short'), t('d.tier')]);
 }
 // a stroke left half-way (back to the list or home, a swipe, the browser's back) is kept: coming back to the same puzzle puts the
