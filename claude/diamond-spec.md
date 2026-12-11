@@ -1,8 +1,8 @@
-# ダイヤモンドゲーム（diamond/）仕様
+# ダイヤモンドゲーム（board/diamond/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`、cat `chess`・also `race`、「定番」タグ、**ALPHA**（新作は ALPHA から）。2026-11-30 公開）。テーマ色 #3a2f86（ミッドナイト・インディゴ）。英名 Chinese Checkers、独名 Sternhalma。評価表は `claude/diamond-quality.md`。
+URL: https://core-calmdust.github.io/aicoding/board/diamond/ （大百科 id `diamond`、cat `chess`・also `race`、「定番」タグ、**ALPHA**（新作は ALPHA から）。2026-11-30 公開）。テーマ色 #3a2f86（ミッドナイト・インディゴ）。英名 Chinese Checkers、独名 Sternhalma。評価表は `claude/diamond-quality.md`。
 
-## ルール（`diamond/engine.js` → `window.DiamondEngine`、Node でも require 可）
+## ルール（`board/diamond/engine.js` → `window.DiamondEngine`、Node でも require 可）
 出典：en.wikipedia「Chinese checkers」「Halma」、ja.wikipedia「ダイヤモンドゲーム」、fgbradleys / vegard2（Masters Games の入れ替えルール）、M. Winther（陣地の扱い）、Schadd & Winands 2011「Best Reply Search for Multiplayer Games」（埋まれば勝ちの判定と多人数AI）。
 - 盤：六芒星の121マス（キューブ座標、`{x,y,z≤4}∪{x,y,z≥−4}`）。点0＝下、時計回りに1左下・2左上・3上・4右上・5右下。点 k の向かいは k+3。陣地＝三角10穴（`CAMP10`）、15個のときは三角＋となりの六角形の1列（`CAMP15`）。
 - 人数と席：2人＝0・3、3人＝0・2・4（空いた向かいへ）、4人＝0・1・3・4（向かい合う2隅を空ける）、6人＝全部。5人は不可。手番は時計回り。
@@ -20,15 +20,15 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
   - `super` スーパージャンプ：離れた駒も、手前と向こうが同じ空き数ならちょうど対称に跳び越せる。2個以上はまとめて越えない（フランスで人気の Super Chinese Checkers）。
 - 残り距離 `left(s, si)`：ゴールの頂点からの列数を駒ごとに並べ、理想の詰め方（0,1,1,2,2,2,…）との差の合計。HUD・プレイヤー欄の「残り n」。
 
-## AI（`think(s, level)`、`diamond/worker.js` で実行）
+## AI（`think(s, level)`、`board/diamond/worker.js` で実行）
 - Lv.1〜20（`LEVELS`、`LV_MAX`）。Lv.1〜5：1手読み＋ランダム手（55%→6%）とノイズ。Lv.6〜13：探索（深さ2〜4、ノイズ70→0）。Lv.14〜20：深さ5・5・6・6・7・7・8（ノイズなし、時間の上限 0.6〜3.2秒）、Lv.15 以上は2人で両軍がすれ違ったら IDA* で最短の上がりを読む。**2026-11-30：Lv.22 → Lv.20 に詰めた**（理由は下の「AIの段差」）。
 - 2人・標準の跳び（王駒・スーパージャンプ・入れ替え・ゴール固定・止まれない、のどれもないとき）：**高速探索 `searchFast`**（2026-11-30）。手を整数（f | t<<7 | 跳び<<14）で持ち、駒の一覧と Zobrist を差分で更新、置換表は型付き配列（2^20）、手の順は置換表の手→前進→history、後ろの遅い手は1段浅く読んでから読み直す（LMR）、葉は手番側の最大前進の7割を足す。約45万局面/秒（従来の約8万の5〜6倍）、中盤で深さ8に届く。それ以外のルールは従来の探索。
 - 2人（ほかのルール）：反復深化の negamax αβ、置換表（Zobrist 2×32bit）、history ヒューリスティック、深いノードは前進順の上位28手。評価＝相手のコスト−自分のコスト（コスト＝ゴール頂点までの列×100＋横のはみ出し×140＋最後尾の駒の遅れ＋終盤に頂点の穴が空いている罰）。
 - 3〜6人：**Best-Reply Search**（MAX＝自分、MIN＝相手全員の手から自分に最も不利な1手だけ、ほかはパス）。相手は前進順の上位7手。評価＝相手の最小コスト−自分のコスト。Schadd & Winands（2011）で中国チェッカーの3・4・6人とも max-n・paranoid に勝ち越した方式。
-- 計測：`node diamond/tools/match.js <rule> <人数> <LvA> <LvB> <局数> [seed]`（席を回し、最初の2手はランダム）。結果は「AIの段差」の表（下）。
+- 計測：`node board/diamond/tools/match.js <rule> <人数> <LvA> <LvB> <局数> [seed]`（席を回し、最初の2手はランダム）。結果は「AIの段差」の表（下）。
 - 負けが決まっても前進をやめない（評価が残り距離そのものなので投げやりにならない）。
 
-## 2D版（`diamond/index.html`・`app.js`・`board.js`・`rules.js`・`i18n.js`・`app.css`）
+## 2D版（`board/diamond/index.html`・`app.js`・`board.js`・`rules.js`・`i18n.js`・`app.css`）
 - ペグソリテールの2D版のレイアウトを土台に、ヘッダー（`shared/headerbar.js`）のメニュー順は 対局 → 待った → 投了 → ヒント → ルール → レッスン → パズル、右は 戦績・オプション・ホーム。
 - 盤は SVG。自分の陣地が下に来るよう回す（AI戦）。駒をタップ → 行き先の光る穴をタップ。跳びは1区間ずつ放物線（高さは距離に比例）、着地で軽くつぶれ、区間ごとに音程が上がるクリック音、最後は重い着地音。直前の手の道を点線で表示。
 - 対局設定：ゲームタブ＝4ルールのカード（絵つき）、ルールタブ＝対戦形式（AI／みんなで／レート戦）・人数・AIの強さ（Lv.N＋入門〜最上級）・あなたの色・居座り対策・手数の上限・ゴールから出ない、デザインタブ＝盤4種（くるみ・メープル・ブリキ・夜空）と駒2種（ビー玉・木のペグ）。読み込み直後はダイアログを出さず保存した対局を復元。
@@ -36,7 +36,7 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 結果：勝ち＝紙吹雪とファンファーレ、負け＝盤が揺れて下がる音。3人以上とみんなでは順位を表示。戦績 `GameRecord`（variant＝ルール＋人数）。
 - レート戦：2人・国際ルール、レートに最も近い Lv の AI（`RT_LV`：Lv.1 520 〜 Lv.20 1910、K=32、初期1000）、先後はランダム、待った・ヒントなし。記録 `aicoding-diamond-rated` {r,n,w,l,h}。
 - ルール：`shared/ruletour.js` の8ページ（紹介・ゴール・1歩・跳ぶ・連続・どの色も跳べる・上がり・居座り・王駒）。各ページで実際に動かす。既読 `aicoding-diamond-rules-seen`。
-- パズル：`puzzles.json`（158問、`node diamond/tools/gen_puzzles.js 7`）。灰色の駒は動かない、自分は赤で上のゴールへ。テーマ：ジャンプの連鎖（1手で★へ、2〜6跳び）60問／最短でゴールへ（1個、2〜5手）56問／N手で全部運ぶ（2〜3個、3〜7手）42問。基準手数＝幅優先探索の厳密な最短（`solveExact`）、「最短」「全部」は前進最大の貪欲手では基準に届かない問題だけ。途中で「ミス」と言わない：基準を過ぎたら「続けても、やり直してもOK」、基準より多くでゴールしたら「もっと短い道がある」（記録は付かない）。ヒント3段階（考え方→始める駒→手）。記録 `aicoding-diamond-puzzles`（`<theme>:<j>` → ★）。
+- パズル：`puzzles.json`（158問、`node board/diamond/tools/gen_puzzles.js 7`）。灰色の駒は動かない、自分は赤で上のゴールへ。テーマ：ジャンプの連鎖（1手で★へ、2〜6跳び）60問／最短でゴールへ（1個、2〜5手）56問／N手で全部運ぶ（2〜3個、3〜7手）42問。基準手数＝幅優先探索の厳密な最短（`solveExact`）、「最短」「全部」は前進最大の貪欲手では基準に届かない問題だけ。途中で「ミス」と言わない：基準を過ぎたら「続けても、やり直してもOK」、基準より多くでゴールしたら「もっと短い道がある」（記録は付かない）。ヒント3段階（考え方→始める駒→手）。記録 `aicoding-diamond-puzzles`（`<theme>:<j>` → ★）。
 
 ## 3D（大百科）
 - 盤・駒：`atlas/models/diamond.js`。**すべて高級品の仕上げ**（ユーザー指定 2026-11-30：安っぽいプラスチックは不可）。盤6種（`Table3D.BOARDS.diamond`、`atlas-diamond-look`）＝ウォールナットと真鍮（既定）・黒檀と白蝶貝・大理石と真鍮・黒曜石と金・漆と金蒔絵・革と金箔押し。どの盤も星形の厚板（面取り）＋真鍮／金の半丸の縁＋真鍮で縁取った穴（インスタンス描画）。陣地の色は宝石の深い色（ガーネット・アメジスト・エメラルド・サファイア・トパーズ・パール）。駒6種（`Table3D.PIECES.diamond`、`atlas-diamond-pc3`）＝手吹きガラス（既定、猫目の芯）・カットクリスタル（16面のブリリアント、フラットシェーディング）・削り出しの金属（旋盤の筋）・天然石（カーネリアン・アメジスト・マラカイト・ラピスラズリ・虎目石・ムーンストーン）・真珠・七宝。ガラス・クリスタル・金属・真珠などは宝飾撮影用のライトボックス（黒地にソフトボックス）の環境マップで映り込みを出す。王駒は金の冠（10の尖り＋真珠＋ルビー）。
@@ -53,7 +53,7 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 葉で手番側の最大の前進の7割を足す1手の静止探索（`QK`）を入れた（`DM_Q=0` で無効）。
 
 - 3Dのカード（`Atlas3D.diamond.mx`）：対戦・レート戦・パズルのタブ。
-  - パズル：`atlas/puzzles.js` の `BOOK.diamond`（kind `dm`）。2D と同じ問題と記録 `aicoding-diamond-puzzles`、今日のパズル `aicoding-diamond-daily`（テーマを日替わりで、問題は日付から）。途中で正誤を言わず、ゴールで基準以内ならクリア、基準を過ぎたら「続けても・もう一度でもOK」、基準より多くでゴールしたら「もっと短い道がある」。ヒント3段階（考え方→始めるビー玉→手）、答えは `P.s`（`node diamond/tools/check_puzzles.js --write` が全問の最短手順を検証して書く）。案内はビーダマライム（`pz3.*` の台詞、14言語）。一覧の小さな盤は `AtlasMini.diamond`。アダプタの `api.pz`（load・wait・play・moves・undo・mark・best・state）。
+  - パズル：`atlas/puzzles.js` の `BOOK.diamond`（kind `dm`）。2D と同じ問題と記録 `aicoding-diamond-puzzles`、今日のパズル `aicoding-diamond-daily`（テーマを日替わりで、問題は日付から）。途中で正誤を言わず、ゴールで基準以内ならクリア、基準を過ぎたら「続けても・もう一度でもOK」、基準より多くでゴールしたら「もっと短い道がある」。ヒント3段階（考え方→始めるビー玉→手）、答えは `P.s`（`node board/diamond/tools/check_puzzles.js --write` が全問の最短手順を検証して書く）。案内はビーダマライム（`pz3.*` の台詞、14言語）。一覧の小さな盤は `AtlasMini.diamond`。アダプタの `api.pz`（load・wait・play・moves・undo・mark・best・state）。
   - レート戦：`atlas/app.js` の `RTG.diamond`（2D と同じ `aicoding-diamond-rated`・同じ RT_LV、K は10局まで48・以後24、2人・国際ルール、時計なし）。2D のレート戦も同じ形式で記録。
 - AI戦のボス（`atlas/npc/roster.js`、20段階→8体、2026-12-05 ゴルフ水準に作り直し）：体そのものがダイヤモンドゲームの要素で、歴史の順に並ぶ。3Dは `atlas/avatars/boss/diamond.js`（sp-boss.js の `dmMarble` から移した）、専用口調 `atlas/npc/v/<lang>/diamond.js`（v: diamond1〜8、14言語×13行）、称号とまめちしきは `atlas/npc/t/<lang>.js`、画像 `images/atlas/av/boss-diamond-<n>-<0..3>.webp`（`node tools/boss-render.js diamond`）。8体全員が対戦に出るよう `AtlasNPC.BANDS.diamond = [3,3,3,3,2,2,2,2]`。
 
@@ -73,7 +73,7 @@ URL: https://core-calmdust.github.io/aicoding/diamond/ （大百科 id `diamond`
 - 出典：Wikipedia「Chinese checkers」（1892年ドイツの Stern-Halma／1928年 Bill と Jack Pressman の売り文句、最初の名は Hop Ching checkers／日本の diamond game／中国名 tiaoqi＝跳ぶ棋／フランスで人気の Super Chinese Checkers）、Wikipedia「Halma」（1883年か1884年、George Howard Monks、16×16、2人用の陣地は19マス、ギリシャ語 hálma＝跳ぶこと）、ja Wikipedia「ダイヤモンドゲーム」（王駒は一直線に並んだ駒をいくつでも跳び越せる）。
 
 ## レッスン（2D・3D、2026-11-30）
-- データ `diamond/lessons.json`（`node diamond/tools/gen_lessons.js 11`、検査 `node diamond/tools/check_lessons.js`）、言葉と盤の事実 `diamond/lessons.js`（`DiaLessons`、14言語、2D と 3D で共通）。記録 `aicoding-diamond-lessons` {id: {best（5問中の正解数）, clear}}、4問正解で合格。
+- データ `board/diamond/lessons.json`（`node board/diamond/tools/gen_lessons.js 11`、検査 `node board/diamond/tools/check_lessons.js`）、言葉と盤の事実 `board/diamond/lessons.js`（`DiaLessons`、14言語、2D と 3D で共通）。記録 `aicoding-diamond-lessons` {id: {best（5問中の正解数）, clear}}、4問正解で合格。
 - **概念 → 手順**の順：きほん＝1歩ずつ進む → 跳び越す → 連続ジャンプ → ゴールに入れる → 最後の1つ、作戦＝後ろのビー玉を見る（いちばん遠い手）→ はしごを作る（次の番に長く跳ぶための1歩）→ 最短の順番（全部入れるまでの手数）。各レッスンは導入（その考え方を最初の盤で説明）＋5問（易→難）。
 - 判定はその手の盤の事実で言う（何段上がったか・何回跳んだか・ゴールの中の数・次の番の最大の前進・全部入るまでの手数）。正解の手は緑、自分の手は赤の道で示す。上がらない手には「0段」「−2段」と言わず「横か下へ動く」と言う。「ミス」とは言わない。ヒントは輪で駒・穴を示し、答えそのものは示さない。
 - 2D：メニューに「レッスン」（ルール・レッスン・パズルのタブ）。一覧 → 導入 → 5問、正解なら少し待って自動で次へ（タップで止まる）。

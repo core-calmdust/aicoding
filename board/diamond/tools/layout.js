@@ -24,7 +24,7 @@ const CASES = [
   for (const [w, h, mob] of SIZES) for (const [name, act] of CASES) for (const lang of ['ja', 'de']) {
     if (lang === 'de' && !/^(board|new|puzzle-play|lesson-play)$/.test(name)) continue;
     const init = `try{localStorage.setItem('aicoding-lang','${lang}');${name === 'six' ? "localStorage.setItem('aicoding-diamond',JSON.stringify({settings:{rule:'std',n:6,mode:'pvp'}}));" : ''}}catch(e){}`;
-    const { browser, page } = await open({ url: '/diamond/?lang=' + lang, w, h, mobile: !!mob, init });
+    const { browser, page } = await open({ url: '/board/diamond/?lang=' + lang, w, h, mobile: !!mob, init });
     await page.waitForTimeout(1200);
     if (act) { await page.evaluate(act); await page.waitForTimeout(1400); }
     const r = await page.evaluate(() => {

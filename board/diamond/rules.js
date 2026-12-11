@@ -92,7 +92,7 @@ let TOUR = null;
 function build() {
   const mid = at(0, 0);
   const pages = [
-    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../images/atlas/diamond.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
+    { id: 'intro', title: () => w('intro'), body: '', html: () => RuleTour.intro({ lang: A.LANG, img: '../../images/atlas/diamond.webp', origin: w('origin'), players: w('players'), time: w('time'), history: w('hist'), win: w('win'), culture: w('cult') }) },
     { id: 'goal', title: () => w('gt'), body: () => w('gb'), task: () => w('gk'), setup(api) { mini(api, { red: R0, blue: R3 }, { tap: i => R3.includes(i) ? 'ok' : 'ng', ok: w('gok'), ng: w('gng') }); } },
     { id: 'step', title: () => w('st'), body: () => w('sb'), task: () => w('sk'), setup(api) { mini(api, { red: [mid] }, { glow: [mid], only: [mid], check: m => m.j ? 'ng' : 'ok', ok: w('sok'), ng: w('sk') }); } },
     { id: 'hop', title: () => w('ht'), body: () => w('hb'), task: () => w('hk'), setup(api) { const a = at(0, 2), b = at(0, 1); mini(api, { red: [a, b] }, { glow: [a], only: [a], check: m => m.j ? 'ok' : 'ng', ok: w('hok'), ng: w('hng') }); } },

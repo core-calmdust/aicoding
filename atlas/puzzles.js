@@ -396,7 +396,7 @@
       o += `<circle cx="${X(c).toFixed(1)}" cy="${Y(r).toFixed(1)}" r="3.9" fill="#fbf3e2" stroke="${red ? '#c0392b' : '#222'}" stroke-width=".8"/><text x="${X(c).toFixed(1)}" y="${(Y(r) + 2).toFixed(1)}" font-size="5.2" text-anchor="middle" fill="${red ? '#c0392b' : '#222'}" font-weight="700">${g}</text>`; c++; } });
     return o + '</svg>';
   };
-  // ダイヤモンドゲーム (2026-11-30): 'b:t' (diamond/puzzles.json) on the 121-hole star — yours red, the fixed marbles grey, the goal
+  // ダイヤモンドゲーム (2026-11-30): 'b:t' (board/diamond/puzzles.json) on the 121-hole star — yours red, the fixed marbles grey, the goal
   // holes ringed in gold (one goal hole: a star)
   const DMC = (() => { const a = []; for (let z = -8; z <= 8; z++) for (let x = -8; x <= 8; x++) { const y = -x - z; if ((x <= 4 && y <= 4 && z <= 4) || (x >= -4 && y >= -4 && z >= -4)) a.push([x + z / 2, z * Math.sqrt(3) / 2]); } return a.sort((p, q) => p[1] - q[1] || p[0] - q[0]); })();
   window.AtlasMini.diamond = cells => {
@@ -480,11 +480,11 @@
     guide: '../images/atlas/av/marble-2.webp',
     daily: null,
   };
-  // ダイヤモンドゲーム (2026-11-30): diamond/puzzles.json (chain · reach · all; par = the exact minimum, s = one shortest line),
+  // ダイヤモンドゲーム (2026-11-30): board/diamond/puzzles.json (chain · reach · all; par = the exact minimum, s = one shortest line),
   // the 2D page's records 'aicoding-diamond-puzzles' { '<theme>:<j>': stars }. Over the par the goal still counts as reached but
   // gives no record (the 2D page's pz.late) — nothing is called out on the way (common rule).
   BOOK.diamond = {
-    url: '../diamond/puzzles.json?v=2', KEY: 'aicoding-diamond-puzzles', LAST: 'aicoding-diamond-pz-last', data: null,
+    url: '../board/diamond/puzzles.json?v=2', KEY: 'aicoding-diamond-puzzles', LAST: 'aicoding-diamond-pz-last', data: null,
     prep(d) { const by = id => (d.themes.find(T => T.id === id) || { list: [] }).list; return { themes: [{ id: 'chain', grp: 'jump', list: by('chain') }, { id: 'reach', grp: 'goal', list: by('reach') }, { id: 'all', grp: 'goal', list: by('all') }] }; },
     PT(k, lang, v) { const D = window.DIA_I18N && DIA_I18N[k]; return D ? fill(D[lang] || D.en || D.ja || '', v || {}) : ''; },
     recs(T) { const m = store.get(this.KEY, {}); return T.list.map((_, j) => +m[T.id + ':' + j] || 0); },

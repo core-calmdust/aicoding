@@ -4,7 +4,7 @@ const T = [   // page → [tap, tap, …] as cube (x, z); 'goal' taps a hole of 
   [1, 'goal'], [2, [[0, 0], [1, 0]]], [3, [[0, 2], [0, 0]]], [4, [[0, 4], [0, -4]]], [5, [[-1, 2], [-1, 0]]], [6, 'win'], [7, 'win'], [8, [[-3, 3], [1, -1]]],
 ];
 (async () => {
-  const { browser, page, logs } = await open({ url: '/diamond/?lang=ja', w: 1366, h: 768 });
+  const { browser, page, logs } = await open({ url: '/board/diamond/?lang=ja', w: 1366, h: 768 });
   await page.waitForTimeout(1200);
   const res = [];
   for (const [pg, taps] of T) {

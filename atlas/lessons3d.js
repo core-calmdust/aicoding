@@ -7713,9 +7713,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const UTTT = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsUttt) return res(); const sc = document.createElement('script'); sc.src = 'ls-uttt.js?v=3'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsUttt.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
-  /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are diamond/lessons.json + diamond/lessons.js,
-     shared with the 2D page (atlas/ls-diamond.js loads them; tools: diamond/tools/gen_lessons.js · check_lessons.js) */
-  const DIAMOND = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsDiamond) return res(); const sc = document.createElement('script'); sc.src = 'ls-diamond.js?v=1'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  /* diamond (2026-11-30 担当G): the data, ビーダマライム's words and the board facts are board/diamond/lessons.json + board/diamond/lessons.js,
+     shared with the 2D page (atlas/ls-diamond.js loads them; tools: board/diamond/tools/gen_lessons.js · check_lessons.js) */
+  const DIAMOND = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsDiamond) return res(); const sc = document.createElement('script'); sc.src = 'ls-diamond.js?v=2'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsDiamond.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   // (2026-11-24 ユーザー指示: ur・senet・patolli のレッスンは廃止 — 双六系はマンカラ・バックギャモンのような戦略性の高いものを除いてレッスン・パズルを作らない。
