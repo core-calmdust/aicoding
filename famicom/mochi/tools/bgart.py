@@ -1173,6 +1173,44 @@ def bonus_r3():
     for i, t in enumerate(box): put(TID_BOX + i, t)
     return bytes(r3)
 
+# ---------------- the banner panel (READY!, STAGE CLEAR! ... over the play field) ----------------
+# A banner is a solid red panel (palette 3, colour 3) with white letters (colour 2): every pixel of it is opaque, so the
+# sprites that text_front puts behind the background vanish under it (こあ 2026-12-12「真ん中のボックスが上に書かれて
+# いないので文字が読みづらくなる」). A line of text spans two rows, the letters 4 px down, so that it sits in the middle
+# of its 16 px: each character is an upper half (glyph rows 0-3 at tile rows 4-7) and a lower half (rows 4-6 at 0-2).
+# The play field's R3 holds only these halves, the panel's plain tile and the conveyor / glass tiles; the HUD keeps
+# the font in its own R3 (the last entry of bgN_banks), switched back at each NMI.
+PANEL_CHARS = 'READY!HURPSGMOVTCLBN0123456789I?>'
+TID_PANEL = TID_BOX                                                 # 250: the plain panel
+def _panel():
+    up, lo, slots = {}, {}, [t for t in range(192, 256) if t not in (TID_CONVL, TID_CONVR, TID_BLINK, TID_PANEL)]
+    tiles = {}
+    def tile(rows, y0):
+        t = [[3] * 8 for _ in range(8)]
+        for j, r in enumerate(rows):
+            for q in range(7):
+                if r[q] == '#': t[y0 + j][q] = 2
+        key = tuple(map(tuple, t))
+        if key not in tiles: tiles[key] = slots[len(tiles)]
+        return tiles[key]
+    for ch in dict.fromkeys(PANEL_CHARS):
+        f = FONT[ch]; g = [f[r * 7:r * 7 + 7] for r in range(7)]
+        up[ch] = tile(g[0:4], 4); lo[ch] = tile(g[4:7], 0)
+    return up, lo, tiles
+PANEL_UP, PANEL_LO, PANEL_TILES = _panel()
+def panel_bank():
+    r3 = bytearray(1024)
+    def put(tid, t): r3[(tid - 192) * 16:(tid - 191) * 16] = tile_bytes(t)
+    for t, tid in PANEL_TILES.items(): put(tid, [list(r) for r in t])
+    put(TID_PANEL, [[3] * 8 for _ in range(8)])
+    return bytes(r3)
+def panel_tables():
+    # pn_up / pn_lo: font TID - 192 (what TX writes) → the panel's upper / lower half; a space or anything else → plain
+    inv = {t: ch for ch, t in TID_FONT.items()}
+    U = [PANEL_UP.get(inv.get(192 + i), TID_PANEL) for i in range(64)]
+    L = [PANEL_LO.get(inv.get(192 + i), TID_PANEL) for i in range(64)]
+    return ['.segment "FIXED"', 'TID_PANEL = %d' % TID_PANEL, 'pn_up: .byte ' + ','.join(map(str, U)), 'pn_lo: .byte ' + ','.join(map(str, L))]
+
 # ---------------- R2 / R3 banks ----------------
 def tile_bytes(t):
     lo = bytearray(8); hi = bytearray(8)
@@ -1210,7 +1248,7 @@ def build_banks(st):
                 b[tid * 16:(tid + 1) * 16] = tile_bytes(tt)
         banks.append(bytes(b))
     if th == 'night':
-        return banks + [bonus_r3()] * 8
+        return banks + [bonus_r3()] * 9
     # R3: font + HUD bits, then conveyor phase (4) x glass on/off (2)
     r3 = bytearray(1024)
     def put(tid, t): r3[(tid - 192) * 16:(tid - 191) * 16] = tile_bytes(t)
@@ -1245,6 +1283,10 @@ def build_banks(st):
     ]
     for i, t in enumerate(box): put(TID_BOX + i, t)
     F = P[1]
+    hud = bytes(r3)
+    # the play field below the HUD gets its own R3 (core.s: the IRQ at row 3): the banner panel's letters in place of
+    # the HUD's font (panel_bank), so that a banner is opaque and no character shows through it
+    r3 = bytearray(panel_bank())
     out = []
     # a stage without conveyors / glass floors keeps one phase of them, so its 8 R3 entries share banks (the CHR room
     # pays for each stage's own name letters above)
@@ -1260,7 +1302,7 @@ def build_banks(st):
             cv = Cv(P[0][0]); blink_tile(cv, 0, 0, on if has_glass else 1, P); b[(TID_BLINK - 192) * 16:(TID_BLINK - 191) * 16] = tile_bytes(cv_idx(cv, F))
             out.append(bytes(b))
     banks += out
-    return banks
+    return banks + [hud]
 
 def cv_idx(cv, pal):
     t = []
@@ -1279,7 +1321,7 @@ def preview(st, banks, path, z=2, ds=(0, 0, 0)):
         nr = st['rows'][sr]
         for c in range(32):
             tid = st['nt'][nr][c]
-            bank = banks[tid // 64] if tid < 128 else banks[2] if tid < 192 else banks[2 + BOB_STEPS]
+            bank = banks[tid // 64] if tid < 128 else banks[2] if tid < 192 else banks[-1] if sr < 3 else banks[2 + BOB_STEPS]
             if st['theme'] == 'night' and sr >= 23:
                 pl, ot, bw = BB
                 bank = [pl[ds[0] + 4], ot[ds[1] + 4], ot[ds[2] + 4], bw[0]][tid // 64]
@@ -1304,7 +1346,7 @@ def emit(stages):
     for si, st in enumerate(stages):
         L.append('bg%d_pal:' % si)
         L.append('  .byte ' + ', '.join('$%02X' % c for p in st['P'] for c in p))
-        L.append('bg%d_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass)' % si)
+        L.append('bg%d_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD' % si)
         L.append('  .byte ' + ', '.join(map(str, st['banks'])))
         L.append('bg%d_nt:' % si)
         flat = [v for row in st['nt'][:30] for v in row] + list(st['at'][:64])
@@ -1325,6 +1367,8 @@ def emit(stages):
         for (kind, cl, norm, other) in st['alts']:
             c, sr = cl[0]; nr = st['rows'][sr]; a = (0x2000 + nr * 32 if nr < 30 else 0x2800 + (nr - 30) * 32) + c
             L.append('  .byte %d, %d, $%02X, $%02X, %s, %s' % (0 if kind == 'spring' else 1, len(cl), a >> 8, a & 255, ', '.join(map(str, norm)), ', '.join(map(str, other))))
+    L += panel_tables()
+    L.append('.segment "SCRDATA"')
     for t in ('pal', 'banks', 'nt', 'nt2', 'rows', 'sp', 'eat', 'alt'):
         L.append('bg_%s_lo: .byte %s' % (t, ', '.join('<bg%d_%s' % (i, t) for i in range(len(stages)))))
         L.append('bg_%s_hi: .byte %s' % (t, ', '.join('>bg%d_%s' % (i, t) for i in range(len(stages)))))

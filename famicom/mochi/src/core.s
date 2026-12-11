@@ -226,6 +226,8 @@ nmi:
   lda #0
   sta nmi_ready
 @late:
+  lda chr_bank+3          ; (a late frame too: the HUD's R3 back from the play field's)
+  sta VRC_R3
   cli                     ; the band splits may come while the sound runs
   inc frame
   ; music and sound effects run every frame, late frames too
@@ -265,6 +267,8 @@ irq:
 : dex
   bne :-
   sta PPUADDR
+  ldx play_r3             ; the play field's R3 below the HUD (the first split, row 3; the same bank at the others)
+  stx VRC_R3
   sta VRC_IRQA            ; acknowledge (stays enabled)
   ; t back to the top of the screen (v keeps the band): a lag frame's NMI does not write the scroll
   lda ppu_ctrl
