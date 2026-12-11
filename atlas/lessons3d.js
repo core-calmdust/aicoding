@@ -3357,7 +3357,7 @@
     LKEY: 'aicoding-gomoku-lessons', OKEY: 'aicoding-gomoku-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/gomoku/lessons.json?v=30261127a'), getJ('../board/gomoku/openings.json?v=20261126v9'), fetch('../board/gomoku/i18n.js?v=20261127a').then(r => r.text()), fetch('../board/gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/gomoku/lessons.json?v=30261127a'), getJ('../board/gomoku/openings.json?v=20261126v9'), fetch('../board/gomoku/i18n.js?v=20261127a-pl61').then(r => r.text()), fetch('../board/gomoku/voice-pen-ja.js?v=5').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, tx, vp]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] gomoku texts', e); } this.I = w.I18N || {}; this.data = { ls, op };
           try { const v = {}; new Function('window', vp)(v); this.V = ((v.I18N || {})['ja@pen']) || {}; } catch (e) { this.V = {}; }   // (ゴイシペン's own lines, 3D, ja)
           return this; })
@@ -4016,7 +4016,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-checkers-lessons', OKEY: 'aicoding-checkers-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/checkers/lessons.json?v=30261127bk1-ts1-td1-tb1'), getJ('../board/checkers/openings.json?v=7'), getJ('../board/checkers/lux.json?v=1').catch(() => ({})), fetch('../board/checkers/i18n.js?v=20261107l14-nd1-bk1-bs1-ts1-td1-tb1-pl61').then(r => r.text()), ckEng(), fetch('../board/checkers/voice-crab-ja.js?v=8').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vc]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] checkers texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vc)(v); this.V = ((v.I18N || {})['ja@crab']) || {}; } catch (e) { this.V = {}; }   // (チェッカニ's own lines, 3D, ja)
           return this; })
@@ -4756,7 +4756,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-janggi-lessons', OKEY: null, data: null, I: null, V: {},
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/janggi/lessons.json?v=10'), fetch('../board/janggi/i18n.js?v=8').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=11', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=7', () => window.AtlasMini && window.AtlasMini.janggi)])
+      return (this.p = Promise.all([getJ('../board/janggi/lessons.json?v=10'), fetch('../board/janggi/i18n.js?v=8-pl61').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=11', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=7', () => window.AtlasMini && window.AtlasMini.janggi)])
         .then(([ls, tx]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] janggi texts', e); } this.I = w.I18N || {}; const D = (window.AtlasJanggiLs || {}).DONE || [];
           this.data = { ls: Object.assign({}, ls, { steps: ls.steps.filter(x => D.includes(x.id)) }) }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -5956,7 +5956,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-amazons-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
+      const tx = ['../board/checkers/i18n.js?v=20261107l14-nd1-bs1-ts1-td1-tb1-pl61', '../board/amazons/i18n-am.js?v=5', '../board/amazons/i18n-am-more.js?v=5', '../board/amazons/i18n-am-ls.js?v=6', '../board/amazons/i18n-am-ls-more.js?v=5', '../board/amazons/i18n-am-ls-more2.js?v=5'];
       return (this.p = Promise.all([getJ('../board/amazons/lessons.json?v=7'), Promise.all(tx.map(u => fetch(u).then(r => r.text()).catch(() => ''))), amEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + T.slice(1).join('\n'))(w); } catch (e) { console.warn('[lessons3d] amazons texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
@@ -6790,7 +6790,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-tafl-lessons', OKEY: 'aicoding-tafl-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/tafl/lessons.json?v=18'), fetch('../board/tafl/i18n.js?v=6ek-nd1-bm2-bs1-tu1-sc1-br1-sq1-tb1-pl61').then(r => r.text()).catch(() => ''), tfEng().catch(() => null), getJ('../board/tafl/openings.json?v=20261125o').catch(() => null)])
         .then(([ls, T, _, op]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] tafl texts', e); } this.I = w.I18N || {}; this.data = { ls, op }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7116,7 +7116,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-mancala-v1-lessons', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../board/mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
+      return (this.p = Promise.all([getJ('../board/mancala/lessons.json?v=20261204e3a3ob1'), Promise.all(['../board/mancala/i18n.js?v=20261107l15-pl61', '../board/mancala/i18n-learn.js?v=20261126l15'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')), mcEng().catch(() => null)])
         .then(([ls, T]) => { const w = {}; try { new Function('window', T)(w); } catch (e) { console.warn('[lessons3d] mancala texts', e); } this.I = w.I18N || {}; this.data = { ls }; return this; })
         .catch(e => { this.p = null; throw e; }));
     },
@@ -7696,7 +7696,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     .catch(e => { this.p = null; throw e; })); } };
   /* fanorona (2026-11-27 担当E): the data, チェッカニ's words and the board facts are in atlas/ls-fanorona.js (loaded the first time; only the
      lessons checked and rebuilt for the 3D, AtlasLsFanorona.READY — tools/lesson-verify-fanorona-ls.js) */
-  const FANORONA = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFanorona) return res(); const sc = document.createElement('script'); sc.src = 'ls-fanorona.js?v=11'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
+  const FANORONA = { load(lang) { return this.p || (this.p = new Promise((res, rej) => { if (window.AtlasLsFanorona) return res(); const sc = document.createElement('script'); sc.src = 'ls-fanorona.js?v=12'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })
     .then(() => { const U = AtlasLsFanorona.make({ getJ, J, put, L, fill }); Object.keys(U).forEach(k => { if (k !== 'load' && k !== 'p') this[k] = typeof U[k] === 'function' ? U[k].bind(U) : U[k]; }); return U.load(lang).then(() => { this.data = U.data; this.I = U.I; return this; }); })
     .catch(e => { this.p = null; throw e; })); } };
   /* agon (2026-11-27 担当F): the data, キンダイスン's words and the board facts are in atlas/ls-agon.js (loaded the first time; only the
