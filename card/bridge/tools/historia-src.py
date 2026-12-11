@@ -4,7 +4,7 @@
 # with it); Wikipedia "Culbertson–Lenz match" 1931–32 (150 rubbers); ACBL formed 1937; Wikipedia "Bermuda Bowl" — first held in Bermuda 1950;
 # WBF founded 1958; bridge at the 2018 Asian Games, Jakarta).
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'atlas', 'historia')
 S = {"map": {"pts": [[-0.13, 51.51], [-79.68, 9.08], [-74.0, 40.71], [-64.78, 32.3], [106.85, -6.21]], "route": [[0, 1], [1, 2], [2, 3], [2, 4]], "st": [0, 0, 1, 2, 3, 4]},
      "board": {"t": "bridge", "tr": ["3♥", "7♥", "A♥", "K♥"], "ord": [3, 0, 1, 2], "ct": "4♠"},
      "vars": [], "vars2": [{"e": "🎩"}, {"e": "🏆"}, {"e": "🌆"}, {"e": "🃏"}]}

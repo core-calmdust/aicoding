@@ -5,7 +5,7 @@
 # diamond-shaped; "Kakuro" — "Cross Sums" by Jacob E. Funk of Dell Magazines, 1966; the most popular logic puzzle in the Japanese press until
 # 1992, when sudoku overtook it; "Sudoku" — "Number Place", Dell, 1979). The reference app's trademarked name is never used.
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'atlas', 'historia')
 # 2 + 8 = 10 / 1 × 3 = 3 / 2 + 5 = 7 across; 2 × 1 = 2 / 8 − 3 = 5 / 10 − 3 = 7 down. ? = a blank that fills itself in
 S = {"map": {"pts": [[12.37, 51.34], [-0.13, 51.51], [8.54, 47.37], [-74.0, 40.71], [139.69, 35.69]], "route": [[0, 1], [1, 2], [1, 3], [3, 4]], "st": [0, 1, 1, 2, 3, 3, 4]},
      "board": {"t": "mathx", "w": 5, "h": 5, "c": ['0,0,2', '1,0,+', '2,0,?8', '3,0,=', '4,0,10', '0,1,×', '2,1,−', '4,1,−', '0,2,?1', '1,2,×', '2,2,3', '3,2,=', '4,2,?3',

@@ -10,12 +10,12 @@
 //   gcc -O3 -march=native -DNATIVE -w -o /tmp/hexn hex/tools/native.c -lm
 //   node hex/tools/op_curate.js c7 [--write] [--wide]     (several ids: c7,c9)
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..', '..');
 const E = require('../engine.js');
 const CHK = require(path.join(ROOT, 'tools/lesson-verify.js'))._hex;
 const ids = (process.argv[2] || '').split(',').filter(Boolean), WRITE = process.argv.includes('--write'), WIDE = process.argv.includes('--wide') || process.argv.includes('--wider'), WIDER = process.argv.includes('--wider');
 const SKIPK = ((process.argv.find(x => x.startsWith('--skip=')) || '').slice(7)).split(',').filter(Boolean);   // (--skip=save: kinds the set already has enough of — 3 of one kind at most — are not read further; a speed-up only)
-const OF = path.join(ROOT, 'hex/openings.json'), O = JSON.parse(fs.readFileSync(OF, 'utf8'));
+const OF = path.join(ROOT, 'board/hex/openings.json'), O = JSON.parse(fs.readFileSync(OF, 'utf8'));
 const MS = { 7: 1500, 9: 2000, 11: 2500 };
 function choose(keep, id) {   // easy → hard (hxD); ⑤ an answer cell at most twice, one kind of move at most 3 times, more than two moves apart
   keep.sort((x, y) => CHK.d(x) - CHK.d(y));

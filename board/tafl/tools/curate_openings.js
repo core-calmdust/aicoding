@@ -8,7 +8,7 @@
 // node tafl/tools/curate_openings.js gen a1,a2   (the candidates of these plans → tafl/tools/.curate/<id>.json)
 // node tafl/tools/curate_openings.js pick [--write]   (⑤ across the plans; --write: plans with 5+ kept get them in tafl/openings.json)
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..', '..');
 const E = require('../engine.js');
 const WM = new WebAssembly.Module(fs.readFileSync(path.join(__dirname, '..', 'engine.wasm')));
 let X = null; const fresh = () => { X = new WebAssembly.Instance(WM, { env: { now: () => Date.now(), progress: () => {} } }).exports; };   // (a new instance for each search: no hash table or history left over, so the values do not depend on what was searched before)
@@ -40,8 +40,8 @@ if (require.main !== module) return;
 const vm = require('vm');
 const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
 const TF = vm.runInNewContext(src.slice(src.indexOf('  const TF_BLOCK = '), src.indexOf('  const TFJ_OP = {')) + '\n;({ tfFacts })', {});
-const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/openings.json'), 'utf8'));
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'tafl/puzzles.json'), 'utf8'));
+const OP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/openings.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/tafl/puzzles.json'), 'utf8'));
 const SYM = [(r, c) => [r, c], (r, c) => [r, 10 - c], (r, c) => [10 - r, c], (r, c) => [10 - r, 10 - c], (r, c) => [c, r], (r, c) => [c, 10 - r], (r, c) => [10 - c, r], (r, c) => [10 - c, 10 - r]];
 const dist = (a, b) => { let best = 99; for (const S of SYM) { let d = 0; for (let i = 0; i < 121 && d < best; i++) { const [r, c] = S((i / 11) | 0, i % 11); if (a[i] !== b[r * 11 + c]) d++; } best = Math.min(best, d); } return best; };
 const pool = [];
@@ -84,7 +84,7 @@ for (const g of OP.sets) { const L = out[g.id].sort((a, b) => a.d - b.d), K = []
 if (process.argv.includes('--write')) {
   for (const g of OP.sets) { const K = kept[g.id]; if (K.length < 5) { console.error(g.id, 'stays (fewer than 5)'); continue; }
     g.problems = K.map(c => ({ s: c.s, sc: c.sc, best: c.best, dep: 6, mv: c.mv })); g.verified = 1; }
-  fs.writeFileSync(path.join(ROOT, 'tafl/openings.json'), JSON.stringify(OP));
+  fs.writeFileSync(path.join(ROOT, 'board/tafl/openings.json'), JSON.stringify(OP));
   if (process.argv.includes('--check')) {   // the words: drop the positions that fail ⑦⑧ and pick again (run again until nothing fails)
     const f = require(path.join(ROOT, 'tools/lesson-verify.js')).taflOpen().filter(x => x.q > 0);
     const bad = new Set(f.filter(x => /^[⑦⑧]/.test(x.msg)).map(x => OP.sets.find(g => g.id === x.step).problems[x.q - 1].s.b));

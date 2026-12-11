@@ -9,12 +9,12 @@
 // Usage: node konane/tools/ls_basics_gen.js [--write]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
-const E = require(path.join(ROOT, 'konane/engine.js')), F = require(path.join(ROOT, 'konane/ls-facts.js'));
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/konane/engine.js')), F = require(path.join(ROOT, 'board/konane/ls-facts.js'));
 E.setRule('s8');
 let seed = 20261125; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   // (mulberry32)
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
 const N = 8, SYM = []; for (let t = 0; t < 8; t++) SYM.push((r, c) => { let a = r, b = c; if (t & 4) [a, b] = [b, a]; if (t & 1) a = N - 1 - a; if (t & 2) b = N - 1 - b; return a * N + b; });
 const vars = b => { const o = []; for (const f of SYM) for (const sw of [0, 1]) { const x = Array(64).fill('.'); for (let i = 0; i < 64; i++) { const ch = b[i]; x[f((i / 8) | 0, i % 8)] = ch === '.' ? '.' : sw ? (ch === 'b' ? 'w' : 'b') : ch; } o.push(x.join('')); } return o; };
 const diff = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };
@@ -67,6 +67,6 @@ for (const id of ['b_double', 'b_win']) {
 }
 if (process.argv.includes('--write')) {
   for (const s of LS.steps) if (out[s.id]) s.problems = out[s.id];
-  fs.writeFileSync(path.join(ROOT, 'konane/lessons.json'), JSON.stringify(LS));
+  fs.writeFileSync(path.join(ROOT, 'board/konane/lessons.json'), JSON.stringify(LS));
   console.log('written');
 }

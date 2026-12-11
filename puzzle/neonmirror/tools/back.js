@@ -18,7 +18,7 @@
 const path = require('path');
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const BASE_ARG = process.argv.slice(2).find(a => /^https?:/.test(a)), base = (BASE_ARG || 'http://pz.local/').replace(/\/?$/, '/');
-const fs = require('fs'), ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+const fs = require('fs'), ROOT = path.join(__dirname, '..', '..', '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
 const todayS = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 let n = 0, bad = 0; const res = [], errs = [];

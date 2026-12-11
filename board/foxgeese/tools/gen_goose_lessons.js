@@ -7,8 +7,8 @@
 //   g_net : the fox has no jump and two points to step to, no move shuts it in now; exactly one goose move shuts it in next move whatever it does
 // Every legal move's fact (foxgeese/ls-facts.js) must be one the lesson has words for; ③ 6 legal moves or more.
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
-const E = require(path.join(ROOT, 'foxgeese/engine.js')), F = require(path.join(ROOT, 'foxgeese/ls-facts.js'));
+const ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/foxgeese/engine.js')), F = require(path.join(ROOT, 'board/foxgeese/ls-facts.js'));
 const V = require(path.join(ROOT, 'tools/lesson-verify-foxgeese.js'));
 E.setRule('g15');
 let seed = +(process.env.SEED || 20261124); const rand = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
@@ -65,7 +65,7 @@ function main() {
   if (process.env.FROM) { for (const f of process.env.FROM.split(',')) { const x = JSON.parse(fs.readFileSync(f, 'utf8')); for (const id in found) for (const c of x[id]) if (!found[id].some(y => y.s.b === c.s.b)) { const r = judgeLesson(id, c.s); if (r) found[id].push(r); } } }
   for (const id in found) console.log(id, found[id].length, 'candidates');
   // the pool for ⑤: the fox lessons and the puzzles
-  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
+  const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
   const pool = [];
   LS.steps.filter(s => !/^g_/.test(s.id)).forEach(s => s.problems.forEach(P => pool.push({ b: norm(P.s.b), ls: true })));
   PZ.themes.forEach(T => T.puzzles.forEach(P => pool.push({ b: norm(P.s.b) })));
@@ -89,7 +89,7 @@ function main() {
   if (process.argv.includes('--write')) {
     for (const id in pick) { if (pick[id].length < 5) { console.log('not enough for', id); return; } const st = LS.steps.find(s => s.id === id); st.problems = pick[id].map(x => ({ s: x.s, ok: x.ok, best: x.best })); }
     LS.version = (LS.version || 1) + 1;
-    fs.writeFileSync(path.join(ROOT, 'foxgeese/lessons.json'), JSON.stringify(LS));
+    fs.writeFileSync(path.join(ROOT, 'board/foxgeese/lessons.json'), JSON.stringify(LS));
     console.log('written');
   }
 }

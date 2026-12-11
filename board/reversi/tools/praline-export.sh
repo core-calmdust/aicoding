@@ -6,7 +6,7 @@
 # node.js, demo/, examples/, the manuals) lives in
 # the Praline repository only. Afterwards there: node rev/examples/node-play.js 18 22 (a quick check), then commit.
 set -e
-R=$(cd "$(dirname "$0")/.." && pwd); S=$(cd "$R/../shared/praline" && pwd); P=$1
+R=$(cd "$(dirname "$0")/.." && pwd); S=$(cd "$R/../../shared/praline" && pwd); P=$1
 [ -n "$P" ] && [ -d "$P/rev" ] || { echo "usage: sh reversi/tools/praline-export.sh <praline checkout (with rev/)>"; exit 1; }
 H='SPDX-License-Identifier: Apache-2.0 — Praline REV (https://github.com/core-calmdust/praline), Copyright 2026 core-calmdust'
 for f in engine.c engine.js; do { echo "/* $H */"; cat "$R/$f"; } > "$P/rev/$f"; done

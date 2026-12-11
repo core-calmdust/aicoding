@@ -4,8 +4,8 @@
 #   sh checkers/tools/eg6test.sh [pairs=1500] [workers=10]      (from the repository root; resumable: run it again)
 # Work files go to ~/eg6test. checkers/egdb6.bin.gz (CKZ3, 52 MB) is used when present; otherwise it is built (hours, ~3 GB).
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd); W=${EG6_DIR:-$HOME/eg6test}; PAIRS=${1:-1500}; NW=${2:-10}
-mkdir -p "$W/ckpt"; cd "$ROOT/checkers"
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd); W=${EG6_DIR:-$HOME/eg6test}; PAIRS=${1:-1500}; NW=${2:-10}
+mkdir -p "$W/ckpt"; cd "$ROOT/board/checkers"
 OMP=""; for d in /opt/homebrew/opt/libomp /usr/local/opt/libomp; do [ -d "$d" ] && OMP="-Xpreprocessor -fopenmp -I$d/include -L$d/lib -lomp"; done
 [ "$(uname)" = Linux ] && OMP="-fopenmp"
 CC=${CC:-cc}; ARCH=""; [ "$(uname -m)" = x86_64 ] && ARCH="-march=native"

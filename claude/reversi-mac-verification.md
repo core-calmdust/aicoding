@@ -76,7 +76,7 @@
 
 深さは伸ばすほど効きが落ちる（13 → 17 で +113、17 → 20 で +43）ので、時間ごとに「深さ」と「終盤」のどちらに使うのが得かを格子で測る。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "15,20,22,26;15,22,24,28;17,22,24,28;18,20,22,26;18,22,24,28;20,24,26,30;22,22,24,28"
 EDAX=$E node tools/edax-anchor.js --levels 21 --n 150 --bases "22,22,24,28;22,24,26,30;24,22,24,28;24,24,26,30"
@@ -115,7 +115,7 @@ node tools/edax-anchor.js --table      # これまでの全部の結果を、時
 ### 枝刈りの強さと仕組みを Edax 相手に測る（2026-11-20、道具を追加）
 `edax-anchor.js` に `--t`（枝刈りの強さ。今は 1.5、Edax・Egaroucid は約1.1）と `--variant`（試験ビルド：`nn`＝試しの読みの中では枝刈りしない、`p200`／`p400`＝静的評価が境から2石／4石以内のときだけ試す、`nn_p200`・`nn_p400`、`k150`、`v150_190`）を足した。試験ビルドは `tools/variants/`（サイトは読み込まない。`engine.c` を変えたら `sh tools/build-variants.sh` で作り直す）。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 B="17,20,22,26;18,20,22,26;19,20,22,26"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "$B" --t 1.1
@@ -136,7 +136,7 @@ node tools/edax-anchor.js --table
   3. 完全読み・勝敗読みで、置換表の手が今より4手以上浅い読みのものなら優先しない（"Othello is solved" の変更）。
   4. 空き7〜14マス専用の小さな置換表（Edax はスレッドごと 1024 個＝24KB で約10%）。本作は 512KB で試して −3〜4%（見送り）。もっと小さい表は未計測。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 node tools/variant-bench.js --variants g1,g2,lc,g2_lc --n 12 --depth 19 --empties 22 --rounds 4     # 約5分
 ```
 **Mac の結果（M4 Pro、2026-11-20、4回のうち最短、手と値はすべて同じ）**
@@ -174,7 +174,7 @@ node tools/variant-bench.js --variants g1,g2,lc,g2_lc --n 12 --depth 19 --emptie
 完全読みの置換表（16MB）のうち、空き8〜M マスの局面（引く回数の大半）を、キャッシュに収まる小さい表（2^L 個×24バイト、1個ずつ・常に上書き）に分ける。`-DSE_MAX=M -DSE_LOG=L`、試験ビルド `sM_L`（M＝10〜13、L＝10・12・14・16 の16通り。1スレッド版だけ。付けなければ同じバイナリ）。手と値は同じで、読む局面数は少し変わる。
 作業機（x86、揺れ ±5%）：空き22マスの完全読み12局面で、s10_10 ×0.952、s11_12 ×0.894、s11_14 ×0.929、s12_14 ×0.937、s12_16 ×0.938、s13_16 ×0.963（6通りとも今の版より速い）。
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 node tools/variant-bench.js --variants s10_10,s10_12,s10_14,s10_16,s11_10,s11_12,s11_14,s11_16,s12_10,s12_12,s12_14,s12_16,s13_10,s13_12,s13_14,s13_16 --n 12 --depth 12 --empties 22 --rounds 4     # 約7分。終盤の列を見る
 ```
 **Mac の結果（M4 Pro、2026-11-22、4回のうち最短、今の版 3.93秒との比）**
@@ -214,7 +214,7 @@ node tools/variant-bench.js --variants s10_10,s10_12,s10_14,s10_16,s11_10,s11_12
 - **nn（試しの読みの中では枝刈りしない）は見送り**：時間が 4〜5倍になり、強さは同じ深さの nn なしと変わらない。
 - p200（静的評価が境から2石以内のときだけ試す）は、深さ17 で −30、深さ19 で +19。向きがそろわず、効果は見えない。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.1 --bases "21,20,22,26;23,20,22,26;22,22,24,28;24,22,24,28;26,22,24,28"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.3 --bases "17,20,22,26;19,20,22,26;21,20,22,26;22,22,24,28;24,22,24,28"
@@ -237,7 +237,7 @@ node tools/edax-anchor.js --table
 - t=1.1 と 1.3 の差は誤差の中。
 - 1スレッド・同じ時間で Edax と互角だったので、5秒以上では **Edax を約30 Elo 上回る**見込み（Lv.34 の時間＝1局28秒で、Edax レベル24 相手に確かめる。下）。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.1 --bases "27,23,25,30;29,23,25,30"
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.3 --bases "26,23,25,30;28,23,25,30"
@@ -258,7 +258,7 @@ node tools/edax-anchor.js --table
 - 深さ26〜29 では、中盤の深さを足しても伸びない（空き30マスから終局まで読むので、それより前の深さの価値が頭打ち）。**天井で残っている使い道は、枝刈りで浮いた時間を終盤に回すこと**（深さ22・24 では終盤+2マスのほうが深さ+2 より得だった）。下で確かめる。
 - t=1.1〜1.3 が得なのは **1局10秒以下**（1秒以下 +55〜90、5〜9秒 +25〜35、Edax レベル18 相手）。当てはまるのは Lv.20〜32 あたり。
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 24 --n 150 --t 1.1 --bases "27,24,26,31;27,25,27,32;25,25,27,32"
 node tools/edax-anchor.js --table
@@ -268,7 +268,7 @@ node tools/edax-anchor.js --table
 - 入れた：**Lv.31＝深さ22・t=1.3**（計測済みの「22,22,24,28 t1.3」：+85 ± 16、5.25秒。前は +7 ± 16、4.87秒）。レベルごとの `t` を `engine.js` に追加。
 - 残り（Lv.29・30・32）は、今のレベルそのもの（Lv.30 は深さ20と16の混合、Lv.32 は追加の読み切りつきで、まだ直接測っていない）と候補を同じ相手で測ってから：
 ```sh
-cd reversi && git pull
+cd board/reversi && git pull
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --bases "L29;L30;L31;L32"
 EDAX=$E node tools/edax-anchor.js --levels 18 --n 150 --t 1.1 --bases "19,22,24,28;20,22,24,28;21,22,24,28"
@@ -357,7 +357,7 @@ node tools/edax-anchor.js --table
 4. 定石のてこ（今の定石・大きい定石が外の相手に何 Elo か）は、10手目からの序盤集では測れない。短い序盤からの対局の形を別に作る（未着手）。
 
 ```sh
-cd reversi
+cd board/reversi
 E=~/edax-reversi/bin/mEdax-armv8.5-a
 EDAX=$E node tools/edax-anchor.js --levels 18 --base 13,22,24,28 --n 150 --games g-end28.jsonl   # 終盤を2マス早く
 EDAX=$E node tools/edax-anchor.js --levels 18 --base 13,24,26,30 --n 150 --games g-end30.jsonl   # 4マス早く
@@ -445,7 +445,7 @@ k・nn・p は `engine.c` のテスト用ビルド（`frontier.js` が自動で�
 ### A0：Edax を物差しに（最初に）
 ```sh
 # Edax を用意（https://github.com/abulmo/edax-reversi を make build。bin/ に実行ファイルと data/eval.dat）
-cd reversi
+cd board/reversi
 EDAX=~/edax-reversi/bin/mEdax-arm64 node tools/edax-anchor.js --levels 12,15,18,21 --base lv28 --n 150
 EDAX=~/edax-reversi/bin/mEdax-arm64 node tools/edax-anchor.js --levels 15,18,21,24 --base lv31 --n 100
 ```
@@ -522,7 +522,7 @@ node frontier.js table --base lv28     # 名前の末尾 v150/190 が補正あ�
    補正あり・半分・1.5倍・片方だけ・深さ違い・終局までの読みの範囲違いを、同じ基準と比べる。伸びるなら、定数を重みファイルに入れる形（1手ごとの定数）で本採用する。
 1. **偏りを Mac でも測る**（Edax と Egaroucid for Console が要る。Egaroucid は https://github.com/Nyanyan/Egaroucid を cmake でビルド）：
 ```sh
-cd reversi
+cd board/reversi
 EDAX=~/edax-reversi/bin/mEdax-armv8.5-a EGAROUCID_DIR=~/Egaroucid/bin node tools/eval-accuracy.js --positions tools/train/pairs.bin --empties 49,48,41,40,33,32,27,26 --n 300 --ref-level 20 --threads 10
 EDAX=… EGAROUCID_DIR=… node tools/eval-accuracy.js --positions tools/train/pairs.bin --empties 45,44,37,36 --n 300 --ref-level 20 --threads 10 --weights tools/train/weights_v5.bin.gz --phases 60
 ```

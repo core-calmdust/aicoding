@@ -92,7 +92,7 @@ function ckEval(moves, ms) {
   if (!ckX) {
     ckX = require(path.join(root, 'board/checkers/tools/wasm.js')).loadSync(); const b = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/checkers/evalnet.bin.gz'))); ckX.K = new DataView(b.buffer, b.byteOffset, b.byteLength).getFloat32(24, true) || 35;
     for (const f of ['egdb5.bin.gz', 'egdb6.bin.gz']) {   // (the 5- and 6-piece classes too, as the page's analysis on a computer loads them; above the memory in use)
-      const X = ckX.X, g = zlib.gunzipSync(fs.readFileSync(path.join(root, 'checkers', f))), dv = new DataView(g.buffer, g.byteOffset, g.byteLength), nc = dv.getUint32(4, true), o = 8 + nc * 8;
+      const X = ckX.X, g = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board', 'checkers', f))), dv = new DataView(g.buffer, g.byteOffset, g.byteLength), nc = dv.getUint32(4, true), o = 8 + nc * 8;
       const base = (X.memory.buffer.byteLength + 15) & ~15; X.memory.grow(Math.ceil((g.length + 65536) / 65536));
       new Uint8Array(X.memory.buffer, base, g.length - o).set(g.subarray(o));
       const mg = dv.getUint32(0, true), add = mg === 0x335A4B43 ? X.eg_addz3 : mg === 0x325A4B43 ? X.eg_addz : X.eg_add; let off = base;

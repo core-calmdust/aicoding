@@ -497,7 +497,7 @@ typedef int Move;
 #define PL_SP_FIELDS \
   int kind; u64 P, O; u64 mf[SP_MV];   /* kind 0: midgame (depth), 1: solver (depth = empties); the node; each move's flips (0: not computed) */ \
   double mpcT, mpcA, mpcB, mpcC; int mpcOn, mpcMin, tEvalMin, tSearchMin, tSDepth, tKE, rootE;   /* the search settings */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 #define stopFlag aborted
 #ifndef CHK_Q
 #define CHK_Q 256
@@ -1409,7 +1409,7 @@ static int spSearch(SPt *s, int i, int a) {
   return v;
 }
 #define PL_MT_SPLIT 1
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 /* the split settings (tools/mtsim, bench pages): the midgame's least remaining depth, the solver's least empties, the busy
    marks' least depth / empties (99: none), the clock's interval in nodes, the moves searched at a null-window node before
    a split; <= 0 keeps a setting. mtv (v6): 5 the split points as v5 (no ALL node split at once), 6 as now (bench.html ?mtv=) */

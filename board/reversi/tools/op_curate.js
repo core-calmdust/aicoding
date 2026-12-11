@@ -6,15 +6,15 @@
 // ahead (|best| ≤ 6); 4+ squares (the 8 symmetries) from every board the game shows (every line's study positions, lessons, warm-ups,
 // puzzles) and from the problems kept before. Up to 5 per line, easy → hard (d: moves within 4 discs of the best, then legal moves).
 // usage: node reversi/tools/op_curate.js <set id or line moves>,…  → reversi/opcourse-probs.json { "<line moves>": [ problem… ] }
-const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..', '..');
 const RO = require(path.join(ROOT, 'tools/lesson-verify-rvopen.js')), X = RO.rx(), E = RO.eng(), ST = RO.steps();
-const IN = path.join(ROOT, 'reversi/opcourse-probs.json'), OUT = process.env.OP_OUT || IN, res = fs.existsSync(IN) ? JSON.parse(fs.readFileSync(IN, 'utf8')) : {};   // (2026-11-25 担当B: OP_OUT=<file> to run two sets of lines side by side and merge after; written after every line)
-const EV = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/opcourse-evals.json'), 'utf8'));
+const IN = path.join(ROOT, 'board/reversi/opcourse-probs.json'), OUT = process.env.OP_OUT || IN, res = fs.existsSync(IN) ? JSON.parse(fs.readFileSync(IN, 'utf8')) : {};   // (2026-11-25 担当B: OP_OUT=<file> to run two sets of lines side by side and merge after; written after every line)
+const EV = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/opcourse-evals.json'), 'utf8'));
 const GAP = 1.5, DEC = 4;   // (every other move 1.5+ discs below in both searches — ≤ 10 points; the checker's line is 1.2 / ≤ 11 — and |best| ≤ 4 where the checker says 6: a margin for the timed searches, 追26; 4 from 2026-11-25: a 4.9 read 6.9 once, 追84)
 const sqn = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
 const want = new Set(process.argv[2].split(','));
 const shown = []; ST.forEach(s => { for (let k = 0; k <= s.mv.length; k++) shown.push(X.rvAfter(s.mv.slice(0, k).join('')).split(':')[0]); });
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'reversi/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/reversi/puzzles.json'), 'utf8'));
 LS.lessons.forEach(l => { l.problems.forEach(p => shown.push(String(p.cells))); (l.warm || []).forEach(w => shown.push(String(w.cells))); });
 (PZ.levels || []).forEach(lv => lv.puzzles.forEach(p => shown.push(String(p.cells))));
 (process.env.OP_SKIP || '').split(',').filter(Boolean).forEach(z => shown.push(z.split(':')[0]));   // (2026-11-25 担当B: boards the checker's --deep failed, to leave out on a rerun)

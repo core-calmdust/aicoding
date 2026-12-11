@@ -6,8 +6,8 @@
 // node amazons/tools/gen_basics2.js [--dry]
 'use strict';
 const path = require('path'), fs = require('fs');
-const ROOT = path.join(__dirname, '..', '..');
-const E = require(path.join(ROOT, 'amazons/engine.js')), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
+const ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/amazons/engine.js')), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
 const { Pos, P1, P2, NB, mFrom, mTo, mArrow, RC } = E;
 let seed = 20261124;   // (mulberry32 below: the old LCG of gen_lessons.js loses its low bits in floats and loops)
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, ri = n => Math.floor(rnd() * n);
@@ -58,7 +58,7 @@ const NEED = {
   b_win: [c => c.nb === 1, c => c.nb === 2, c => c.ex === 2, c => c.open, c => c.nb === 2],
 };
 const GEN = { b_queen: cQueen, b_arrow: cArrow, b_block: cBlock, b_win: cWin };
-const file = path.join(ROOT, 'amazons/lessons.json'), L = JSON.parse(fs.readFileSync(file, 'utf8'));
+const file = path.join(ROOT, 'board/amazons/lessons.json'), L = JSON.parse(fs.readFileSync(file, 'utf8'));
 for (const id of Object.keys(GEN)) {
   const C = []; for (let t = 0; t < (id === 'b_win' ? 300000 : 20000) && C.length < 400; t++) { const c = GEN[id](); if (c) C.push(c); }
   const st = L.steps.find(s => s.id === id);

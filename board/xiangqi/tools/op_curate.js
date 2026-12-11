@@ -10,11 +10,11 @@
 //  - ⑦⑧ ショウギツネ's words (atlas/lessons3d.js xqOpJa) say a board fact for every legal wrong move (no vague line).
 // Five problems at most from the pool, in the order of d (the moves before + the 2nd move's points): easy → hard.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const ROOT = path.join(__dirname, '..', '..');
-const E = require(path.join(ROOT, 'xiangqi/engine.js'));
+const ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/xiangqi/engine.js'));
 let X = null;
 let MOD = null;   // a fresh instance for every search: the values do not depend on the searches before (deterministic)
-function boot() { if (!MOD) MOD = new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'xiangqi/engine.wasm'))); X = new WebAssembly.Instance(MOD, { env: { now: () => Date.now(), progress: () => {} } }).exports; E.setWasm(X); }
+function boot() { if (!MOD) MOD = new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/xiangqi/engine.wasm'))); X = new WebAssembly.Instance(MOD, { env: { now: () => Date.now(), progress: () => {} } }).exports; E.setWasm(X); }
 // every legal move's value at a fixed depth (the mover's view), best first
 function values(line, d) { boot(); X.new_game(); const io = () => new Int32Array(X.memory.buffer, X.io_ptr(), 8192);
   io().set(E.setupIO(null, line, [])); if (!X.setup()) return [];
@@ -32,7 +32,7 @@ const mat = (p, c) => { let s = 0; for (let q = 0; q < 90; q++) { const x = p.at
 const bd = fen => { const rows = fen.split(' ')[0].split('/'), out = []; for (const r of rows) for (const ch of r) { if (/\d/.test(ch)) for (let k = 0; k < +ch; k++) out.push('.'); else out.push(ch); } return out; };
 const dist = (a, b) => { let d1 = 0, d2 = 0; for (let i = 0; i < 90; i++) { const r = (i / 9) | 0, c = i % 9; if (a[i] !== b[i]) d1++; if (a[i] !== b[r * 9 + 8 - c]) d2++; } return Math.min(d1, d2); };
 function otherBoards(OP, skip) {   // every other xiangqi board of the site: [who, board]
-  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/puzzles.json'), 'utf8')), out = [];
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/lessons.json'), 'utf8')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8')), out = [];
   (L.steps || []).forEach(s => { (s.problems || []).forEach((q, j) => q.s && out.push([`${s.id} q${j + 1}`, bd(q.s)])); (s.ramp || []).forEach((r, j) => r.s && out.push([`${s.id} ramp ${j + 1}`, bd(r.s)])); });
   const walk = (o, w) => { if (!o || typeof o !== 'object') return; if (typeof o.s === 'string' && / [wb]$/.test(o.s)) out.push([w, bd(o.s)]); for (const k in o) if (k !== 's') walk(o[k], w); };
   walk(PZ, 'puzzle');
@@ -44,7 +44,7 @@ function words() { const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.
   return vm.runInNewContext(line('  const shSeed = ') + line('  const shPerm = ') + src.slice(src.indexOf('  const XQJ_OP = {'), src.indexOf('  /* (2026-11-21 lesson loop) the xiangqi lessons in')) + '\n;({ xqFacts, xqKind, xqNgFact, xqOpJa, xqOpVoice, XQJ_OP, XQN, XQV })', {}); }
 module.exports = { words, values, points, acc, rest, bd, dist, otherBoards, mat, VAL };
 if (require.main !== module) return;
-const OPF = path.join(ROOT, 'xiangqi/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
+const OPF = path.join(ROOT, 'board/xiangqi/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
 const args = process.argv.slice(2), only = (args.find(a => !a.startsWith('-')) || '').split(',').filter(Boolean), write = args.includes('--write');
 const D1 = 7, D2 = 8, t0 = Date.now();
 if (args.includes('--pick')) { pick(); return; }

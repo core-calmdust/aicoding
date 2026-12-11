@@ -575,7 +575,7 @@ static u8 ttAge;   /* the main thread advances it for every search */
 #define PL_TT_BITS TTM_BITS
 #define PL_TT_USED(w, c) ((w) >> 63)
 #define PL_TT_SCORE(w, c) (!((w) >> 63) ? -1000 : (int)(((w) >> 49) & 255) - ((((w) >> 59) & 15) != (u64)(ttAge & 15) ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline void tt_get(u64 key, TTE *e) {
   u64 w, c;
   if (plttFind(key, key, &w, &c)) { e->key = key; e->score = (i16)(w & 0xFFFF); e->eval = (i16)(w >> 16); e->move = (u32)(w >> 32) & 0x1FFFF; e->depth = (u8)(w >> 49); e->flag = (u8)((w >> 57) & 3); return; }
@@ -722,7 +722,7 @@ typedef int Move;   /* (a move is an int here) */
 #ifndef SIM_IDLE
 #define SIM_IDLE() MT_PAUSE()
 #endif
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 /* the moves searched before a split at an expected cut node (256: none there, as until 2026-11-12) */
 static int SP_CUTN = 1, SP_ALLN = 1;   /* (2026-11-12: 1 = split there too after the first move, 256 until then; SP_ALLN: the same at an expected all node) */
 #endif
@@ -1395,7 +1395,7 @@ static double spIdleNodes(void) { resNodes = nodes; resBuf[3] = (i32)nodes; retu
 #define PL_ROOT_GET(s, j) 0
 #define PL_NODES() spIdleNodes()
 #define now() js_now()   /* (Praline's clock) */
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 /* the owner: a split point for the moves ml[i0..n) (picked in the loop's order; the legal ones, numbered after `legal`);
    0 when no slot is free or fewer than two legal moves are left (the loop goes on alone with the same moves) */
 static int splitHere(Pos *p, int alpha, int beta, int depth, int ply, int cutNode, int pvNode, int chk, int improving, int ev, int *ml, int *sc, int i0, int n, int nR, int legal, int *best, int *bestMove) {

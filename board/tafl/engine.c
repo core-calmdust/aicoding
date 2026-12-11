@@ -645,7 +645,7 @@ static inline int vFromTT(int v, int ply) { return v > WINT ? v - ply : v < -WIN
 #define PL_TT_BITS TTM_BITS
 #define PL_TT_USED(w, c) ((w) >> 58)
 #define PL_TT_SCORE(w, c) (!((w) >> 58) ? -1000 : (int)(i8)((w) >> 32) - ((((w) >> 48) & 255) != ttAge ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 typedef struct { i16 v; u8 f, t; i8 d; u8 flag; } TTR;
 static inline int ttProbe(u64 key, TTR *r) {
   u64 w, c;
@@ -689,7 +689,7 @@ static inline int sameMove(const Move *a, const Move *b) { return a->f == b->f &
   int qp0, noise; u64 noiseSeed;               /* the quiet plies at the node, the weak levels' noise */ \
   Pos pos; int hn, hirr; u64 hk[SP_HK];        /* the position and the repetition history since the last capture */ \
   u8 red[SP_MV];                               /* the moves' reductions (as the one-thread loop) */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 #endif
 static inline int timeUp(void) {
   if (stopFlag) return 1;
@@ -1039,7 +1039,7 @@ static void spIdleReset(int fresh) {   // mt_idle: a helper's search state (fres
     lmrInit();
   }
 }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 // ---------------------------------------------------------------- root / host interface

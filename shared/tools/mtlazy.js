@@ -7,10 +7,11 @@
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { dirOf } = require('../../tools/gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 if (isMainThread) {
   const GAME = process.argv[2] || 'ugolki', D = +process.argv[3] || 8, NP = +process.argv[4] || 3, TH = (process.argv[5] || '1,2,4,8').split(',').map(Number);
   const RULE = { ugolki: 'c33', agon: 'std', konane: 's8' }[GAME];
-  const E = require(path.join(ROOT, GAME, 'engine.js'));
+  const E = require(path.join(ROOT, dirOf(GAME), 'engine.js'));
   const P = []; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   E.setRule(RULE);
   for (let g = 0; g < 2; g++) { const moves = []; for (let i = 0; i < 60; i++) { const { pos } = E.replay(null, moves); if (E.judge(pos).over || !pos.moves().length) break; const r = E.think(null, moves, 6 + g, rnd, RULE); if (r.move == null || r.move < 0) break; moves.push(r.move); if (i >= 9 && i % 10 === 9) P.push(moves.slice()); } }
@@ -38,7 +39,7 @@ if (isMainThread) {
   })();
 } else {
   const { GAME, RULE, moves, D, i, tt, ctl } = workerData;
-  const E = require(path.join(ROOT, GAME, 'engine.js')), MTTT = require(path.join(ROOT, 'shared', 'mttt.js'));
+  const E = require(path.join(ROOT, dirOf(GAME), 'engine.js')), MTTT = require(path.join(ROOT, 'shared', 'mttt.js'));
   const T = new MTTT.Table(tt, ctl, i); T.begin({ _ep: 1, id: 1, _age: 1 }); E.SH = T; E.setRule(RULE);
   let tot = 0, last = null;
   for (let d = 1; d <= (i ? 99 : D); d++) {

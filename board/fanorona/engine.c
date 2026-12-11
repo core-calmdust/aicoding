@@ -474,7 +474,7 @@ static inline int vFromTT(int v, int ply) { return v > WINT ? v - ply : v < -WIN
 #define PL_TT_WORDS 3
 #define PL_TT_USED(w, c) ((w) >> 58)
 #define PL_TT_SCORE(w, c) (!((w) >> 58) ? -1000 : (int)(i8)((w) >> 32) - ((((w) >> 48) & 255) != ttAge ? 16 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline void ttGet(u64 key, TTE *e) {
   u64 w, c;
   if (plttFind(key, key, &w, &c)) { e->key = key; e->cap = c; e->v = (i16)(w & 0xFFFF); e->f = (u8)(w >> 16); e->t = (u8)(w >> 24); e->d = (i8)(w >> 32); e->flag = (u8)((w >> 40) & 3); e->age = (u8)(w >> 48); return; }
@@ -536,7 +536,7 @@ static TLS u64 rootK;
 #define PL_SP_FIELDS \
   int qp0; Pos pos; u64 key; int hn, hirr; u64 hk[SP_HK];   /* the position, its key and the repetition history since the last capture */ \
   u8 red[SP_MV];                                            /* the moves' reductions (as the one-thread loop) */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static inline int timeUp(void) {
   if (stopFlag) return 1;
   if ((nodes & 1023) == 0) {
@@ -759,7 +759,7 @@ static void spIdleReset(int fresh) {   // mt_idle: a helper's search state (fres
     memset(killers, 0, sizeof(killers));
   }
 }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 

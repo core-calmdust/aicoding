@@ -21,7 +21,7 @@ function rx() {
   return X0;
 }
 function eng() {
-  if (ENG) return ENG; const zlib = require('zlib'), D = path.join(ROOT, 'reversi'), E = require(path.join(D, 'engine.js'));
+  if (ENG) return ENG; const zlib = require('zlib'), D = path.join(ROOT, 'board', 'reversi'), E = require(path.join(D, 'engine.js'));
   const raw = zlib.gunzipSync(fs.readFileSync(path.join(D, 'weights.bin.gz'))); E.setWeights(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2), 30); E.setBook(fs.readFileSync(path.join(D, 'book.bin')));
   const sqn = q => 'abcdefgh'[q & 7] + ((q >> 3) + 1);
   ENG = (pos, ms) => { const [cs, tm] = pos.split(':'); E.clearTT && E.clearTT(); return E.analyze(cs.split('').map(Number), +tm, { time: ms, exact: 16 }).sort((a, b) => b.score - a.score).map(x => [sqn(x.move), Math.round(x.score * 10) / 10]); };

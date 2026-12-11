@@ -1,7 +1,7 @@
 # 立体四目並べ — the portal's words for the game of the 16 posts (remade 2026-11-30): names, the top page's title / description,
 # the encyclopedia's about / history, the game list's tagline, the news line. python3 cube4/tools/tx/portal2.py (edits in place)
 import json, os, re
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..')
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..', '..')
 L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']
 NAME = {'ja': '立体四目並べ', 'en': '3D Four in a Row', 'zh': '立体四子棋', 'zh-TW': '立體四子棋', 'ko': '입체 사목', 'es': 'Cuatro en línea 3D', 'fr': 'Quatre en ligne 3D',
         'pt': 'Quatro em linha 3D', 'de': 'Vier in einer Reihe 3D', 'ru': 'Четыре в ряд 3D', 'tr': '3B Dörtlü Dizi', 'id': 'Empat Berjajar 3D', 'hi': '3D चार की कतार', 'ar': 'أربعة في صف ثلاثية الأبعاد'}

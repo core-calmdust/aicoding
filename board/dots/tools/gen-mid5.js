@@ -5,15 +5,15 @@
 // line and the mover after every other safe line (dtOpener); no other dots problem within 2 lines (8 symmetries). _countable: after the
 // best line every run of safe lines ends in plain chains with one number of long chains (the parity lesson's counting: not for mid5).
 // node dots/tools/gen-mid5.js [count] [seed] [tries] [lo] [hi] > out.jsonl   (the 10 of 2026-11-28: seeds 101 and 202, safe 3–8 by d)
-const path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '../..');
-const E = require(path.join(ROOT, 'dots/engine.js'));
+const path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/dots/engine.js'));
 const DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const want = +(process.argv[2] || 40); let seed = +(process.argv[3] || 1);
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   // (mulberry32)
 const n = 5, G = E.geom(n, n), dotsN = (n + 1) * (n + 1);
-const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/lessons.json'), 'utf8')), pool = [];
+const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/lessons.json'), 'utf8')), pool = [];
 L.steps.forEach(st => { if (st.id !== 'mid5') st.problems.forEach(q => pool.push(q)); });
-for (const f of fs.readdirSync(path.join(ROOT, 'dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/puzzles', f), 'utf8'));
+for (const f of fs.readdirSync(path.join(ROOT, 'board/dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/puzzles', f), 'utf8'));
   (d.levels || []).forEach(lv => (lv || []).forEach(q => { if (q && q.e) pool.push(q); })); }
 const dec = x => [...x].map(c => DK.indexOf(c));
 const near = (A, B) => { const Bs = new Set(B); for (const P of G.perms) { let d = 0; const A2 = new Set(A.map(e => P[e])); for (const e of A2) if (!Bs.has(e)) d++; for (const e of Bs) if (!A2.has(e)) d++; if (d <= 2) return true; } return false; };

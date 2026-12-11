@@ -7,8 +7,8 @@
 //   node chess/tools/op_curate.js --write    → writes set.drill (5〜7 problems) for the openings with 5 or more, removes it elsewhere
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const ROOT = path.join(__dirname, '../..'), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
-const OPF = path.join(ROOT, 'chess/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
+const ROOT = path.join(__dirname, '..', '..', '..'), V = require(path.join(ROOT, 'tools/lesson-verify.js'));
+const OPF = path.join(ROOT, 'board/chess/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
 const SF = '/usr/games/stockfish', hasSF = fs.existsSync(SF), sfCache = {};
 function sf(fen, moves) {   // Stockfish depth 18: the best value and the value of each listed move (mover's side, cp)
   const key = fen + '|' + moves.join(','); if (sfCache[key]) return sfCache[key];

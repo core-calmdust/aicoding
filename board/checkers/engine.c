@@ -623,7 +623,7 @@ static void ttStore(u64 key, int d, int flag, int v, const Move *m, int ply) {
 #define PL_TT_WAYS 2
 #define PL_TT_WORDS 3
 #define PL_TT_SCORE(w, c) ((int)(i8)(c) - ((((c) >> 16) & 255) != (u64)ttAge ? 8 : 0))
-#include "../shared/praline/praline_tt.h"
+#include "../../shared/praline/praline_tt.h"
 static inline void ttLoad(u64 key, TTE *e) {
   u64 a, b;
   if (plttFind(key, key, &a, &b)) {
@@ -678,7 +678,7 @@ static TLS u64 rootKey;
 #define PL_SP_FIELDS \
   int qp0; Pos pos; u64 key; int hn, hirr; u64 hk[SP_HK];   /* the position, its key and the repetition history since the last capture */ \
   u8 red[SP_MV];                                            /* the moves' reductions (as the one-thread loop) */
-#include "../shared/praline/praline.h"
+#include "../../shared/praline/praline.h"
 static inline int timeUp(void) {
   if (stopFlag) return 1;
   if ((nodes & nodeMask) == 0) { if ((tEnd > 0 && now() > tEnd) || (nodeLimit_on && nodes > nodeLimit) || gStop || (threadId == 0 && gHit == rootKey)) stopFlag = 1; }
@@ -1020,7 +1020,7 @@ static void spIdleReset(int fresh) {   // mt_idle: a helper's search state (fres
     memset(killers, 0, sizeof(killers));
   }
 }
-#include "../shared/praline/praline_ybw.h"
+#include "../../shared/praline/praline_ybw.h"
 #endif
 
 

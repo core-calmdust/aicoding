@@ -2,9 +2,9 @@
 // candidate boards from games of the engine against a noisy player, each kept only when it passes the strict checks of
 // tools/lesson-verify.js mancala (① ② ③ ④ ⑤ ⑥) — the words (⑦ ⑧) are checked afterwards by the verifier itself.
 //   node mancala/tools/mk-kmid.js <lesson> [games] [seed]   → JSON candidates on stdout (one per line)
-const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..');
-const E = require(path.join(ROOT, 'mancala/engine.js'));
-const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'mancala/engine_simd.wasm'))), { env: { now: () => performance.now() } }); E.setWasm(x.exports);
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/mancala/engine.js'));
+const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(ROOT, 'board/mancala/engine_simd.wasm'))), { env: { now: () => performance.now() } }); E.setWasm(x.exports);
 const id = process.argv[2], R = /^n_/.test(id) ? 'basic' : /^e_/.test(id) ? 'easy' : 'kalah',   // (2026-12-04 担当A3: e_* under the Easy rules)
     // (2026-11-28 担当A: n_open・n_chain・n_end under the Normal rules)
   NG = +(process.argv[3] || 300), OPEN = /^[kne]_open/.test(id), SEEDS = id === 'k_open6' ? 6 : 4;   // (k_open / k_open6: the opening lessons, 2026-11-26)

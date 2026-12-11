@@ -9,7 +9,7 @@
 // then the legal moves). Writes { id: [problems] } (each with its path from the start) for tools/op_apply.js.
 const fs = require('fs'), path = require('path');
 const W = require('./wasm.js').loadSync(), E = W.E;
-const ROOT = path.join(__dirname, '..', '..');
+const ROOT = path.join(__dirname, '..', '..', '..');
 const OP = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'openings.json'), 'utf8'));
 const WIN = 30000, WINT = 29000;
 const sOfV = v => v > WINT ? 0.9 + 0.1 * Math.min(1, 6 / (WIN - v + 1)) : v < -WINT ? -(0.9 + 0.1 * Math.min(1, 6 / (WIN + v + 1))) : v > WINT - 1000 ? 0.88 : v < -(WINT - 1000) ? -0.88 : Math.tanh(v / 260) * 0.82;

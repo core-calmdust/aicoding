@@ -11,8 +11,8 @@
 // agg.json: { "<board side castling>": ["<fen>", { "<uci>": games, ... }], ... } for every position of 40 games or more.
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '../..'), E = require(path.join(ROOT, 'chess/engine.js'));
-const OPF = path.join(ROOT, 'chess/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
+const ROOT = path.join(__dirname, '..', '..', '..'), E = require(path.join(ROOT, 'board/chess/engine.js'));
+const OPF = path.join(ROOT, 'board/chess/openings.json'), OP = JSON.parse(fs.readFileSync(OPF, 'utf8'));
 const key = fen => fen.split(' ').slice(0, 3).join(' ');
 const brd = fen => { const b = Array(64).fill('.'); fen.split(' ')[0].split('/').forEach((row, ri) => { let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { b[(7 - ri) * 8 + f] = ch; f++; } } }); return b.join(''); };
 const dist = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };

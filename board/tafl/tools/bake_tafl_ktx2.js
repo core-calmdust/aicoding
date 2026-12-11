@@ -6,7 +6,7 @@
      NORMAL=uastc で法線を UASTC に（既定 ETC1S）。SIZE=1024 でスマホ用の <look>-<rule>-{c,n,r}-h.ktx2（1024）。RULES=11,7 で一部だけ。
    焼いたら models/tafl.js の KTX[look] に rule を並べ、KV を上げる。盤面の絵（gen_tafl3d.py）を変えたら焼き直す。 */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(ROOT, 'tafl/img/k');
+const ROOT = path.resolve(__dirname, '..', '..', '..'), OUT = path.join(ROOT, 'board/tafl/img/k');
 const tmp = path.join(os.tmpdir(), 'ktx2-encoder-0.6');
 if (!fs.existsSync(path.join(tmp, 'node_modules/ktx2-encoder/package.json'))) { fs.mkdirSync(tmp, { recursive: true }); execFileSync('npm', ['i', '--prefix', tmp, '--no-save', '--no-package-lock', 'ktx2-encoder@0.6.0'], { stdio: 'inherit' }); }
 const LOOKS = process.argv.slice(2).length ? process.argv.slice(2) : ['royal', 'mono', 'sami', 'steel', 'teak'];

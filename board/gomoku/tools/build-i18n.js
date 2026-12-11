@@ -3,7 +3,7 @@
 // node tools/build-i18n.js
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), CHESS = path.join(ROOT, '..', '..', 'chess');
+const ROOT = path.join(__dirname, '..'), CHESS = path.join(ROOT, '..', 'chess');
 global.window = {};
 require(path.join(CHESS, 'i18n.js'));
 for (const f of ['i18n_basics.js', 'i18n_coach.js', 'i18n_sync.js']) { try { require(path.join(CHESS, f)); } catch (e) {} }

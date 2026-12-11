@@ -37,7 +37,7 @@ const game = process.argv[2], G = GAMES[game];
 if (!G) { console.log('usage: node shared/tools/genbook.js <game> [--rule r] [--plies 6] [--k 3] [--ms 8000] [--margin 12] [--workers cores-1]\ngames: ' + Object.keys(GAMES).join(' ')); process.exit(1); }
 const rule = argOf('rule', G.rule), plies = +argOf('plies', 6), K = +argOf('k', 3), ms = +argOf('ms', 8000), margin = +argOf('margin', 12);
 const NW = Math.max(1, +argOf('workers', Math.max(1, require('os').cpus().length - 1)));
-const dir = path.join(ROOT, game), out = argOf('out', path.join(dir, G.out(rule))), part = out + '.part';
+const dir = path.join(ROOT, require('../../tools/gamedirs.js').dirOf(game)), out = argOf('out', path.join(dir, G.out(rule))), part = out + '.part';
 const E = require(path.join(dir, 'engine.js'));
 const look = (moves, st) => {   // → { over, pk }: the game is over / the position's key (transpositions: the same pieces, side and counters)
   const { pos, hashes } = G.replay(E, moves, rule, st);

@@ -3,7 +3,7 @@
 # readers' puzzles; WonderSwan game 2000; Nintendo DS game in Japan 2006-11-16; in a North American puzzle pack 2007-06-17; known to be
 # NP-complete). The trademarked name is not used. python3 slither/tools/historia-src.py
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'atlas', 'historia')
 S = {"map": {"pts": [[139.69, 35.69], [-98.5, 39.5]], "route": [[0, 1]], "st": [0, 0, 0, 1]},
      "board": {"t": "graph", "n": [[10, 10], [55, 10], [55, 32], [90, 32], [90, 90], [70, 90], [70, 70], [10, 70]],
                "e": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]], "ink": [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7]], "head": 0},

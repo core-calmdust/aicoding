@@ -5,7 +5,7 @@
 # then raise book-${k}.json?v= in ugolki/engine.js.
 #   sh ugolki/tools/book.sh [plies=9] [k=3] [ms=15000] [workers=cores-1]      (from the repository root)
 set -e
-ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT"
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 NW=${4:-$(node -e "console.log(Math.max(1, require('os').cpus().length - 1))")}   # one position per core (genbook.js threads, 2026-11-20)
 PLIES=${1:-9}; K=${2:-3}; MS=${3:-15000}; W=${BOOK_DIR:-$HOME/ugbook}
 mkdir -p "$W"

@@ -18,12 +18,12 @@
 // Usage: node konane/tools/ls_strat_gen2.js [--write]
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../..');
-const E = require(path.join(ROOT, 'konane/engine.js')), F = require(path.join(ROOT, 'konane/ls-facts.js'));
+const ROOT = path.resolve(__dirname, '..', '..', '..');
+const E = require(path.join(ROOT, 'board/konane/engine.js')), F = require(path.join(ROOT, 'board/konane/ls-facts.js'));
 const IDS = process.env.IDS ? process.env.IDS.split(',') : ['s_go', 's_keep', 's_read'];
 let seed = +(process.env.SEED || 20261127); const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/lessons.json'), 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'konane/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/lessons.json'), 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/konane/puzzles.json'), 'utf8'));
 E.setRule('s6');
 for (const id of IDS) { const st = LS.steps.find(s => s.id === id); (st.ramp || []).forEach(r => { if (r.k !== 'try') return; const p = E.Pos.from(r.s); r.ok = p.moves().filter(m => !F.wins(p.clone().play(m))).map(m => E.name(p, m)); console.log(id, 'warm-up ok', r.ok.join(' ')); }); }
 E.setRule('s8');
@@ -86,6 +86,6 @@ for (const id of IDS) {
 }
 if (process.argv.includes('--write')) {
   for (const s of LS.steps) if (out[s.id]) { if (out[s.id].length < 5) { console.log('only', out[s.id].length, 'for', s.id, '— not written'); process.exit(1); } s.problems = out[s.id]; }
-  fs.writeFileSync(path.join(ROOT, 'konane/lessons.json'), JSON.stringify(LS));
+  fs.writeFileSync(path.join(ROOT, 'board/konane/lessons.json'), JSON.stringify(LS));
   console.log('written');
 }

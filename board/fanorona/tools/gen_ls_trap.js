@@ -9,7 +9,7 @@
 // Usage: node fanorona/tools/gen_ls_trap.js [--write] [seed]   (CANDS=<file of candidate lines> to pick from a saved search)
 'use strict';
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..', '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 const V = require(path.join(ROOT, 'tools/lesson-verify-fanorona-ls.js'));
 const write = process.argv.includes('--write'), seed = +(process.argv.filter(a => /^\d+$/.test(a))[0] || 20261128);
 function rng(s) { s = s >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -22,8 +22,8 @@ function randomPos(nm, no, side) {
   pts.slice(0, nm).forEach(i => (a[i] = me)); pts.slice(nm, nm + no).forEach(i => (a[i] = op));
   return { b: a.join(''), side };
 }
-const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/lessons.json'), 'utf8'));
-const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'fanorona/puzzles.json'), 'utf8'));
+const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/lessons.json'), 'utf8'));
+const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/fanorona/puzzles.json'), 'utf8'));
 const ID = 'e_trap';
 const taken = V.pool(LS, PZ).filter(A => !A.tag.startsWith(ID + '#'));
 const all = [];
@@ -60,6 +60,6 @@ const probs = got.map(x => x.P);
 probs.forEach((P, i) => { const r = V.trapProblem(P, {}); console.error(' ', i + 1, P.s.side, P.best, 'd', r.d, r.n, 'opp', r.no, 'replies', r.rn, [...new Set(r.kinds)].join(',')); });
 if (write) {
   LS.steps.find(s => s.id === ID).problems = probs;
-  fs.writeFileSync(path.join(ROOT, 'fanorona/lessons.json'), JSON.stringify(LS));
+  fs.writeFileSync(path.join(ROOT, 'board/fanorona/lessons.json'), JSON.stringify(LS));
   console.error('written');
 } else console.log(JSON.stringify(probs));

@@ -4,7 +4,7 @@
 # with 99 mines, NP-completeness shown in 2000, a world championship in Madrid in 2025; Wikipedia "Honeycomb conjecture" — Pappus of
 # Alexandria (4th century) on the bees' hexagons, proved by Thomas Hales in 1999). Product names are not used (see claude/mines-spec.md).
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'atlas', 'historia')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'atlas', 'historia')
 S = {"map": {"pts": [[29.92, 31.2], [-1.5, 52.5], [-122.12, 47.67], [-3.7, 40.42]], "route": [[0, 1], [1, 2], [1, 3]], "st": [0, 1, 2, 1, 3]},
      "board": {"t": "hive", "w": 7, "h": 5, "bee": [5, 1], "c": ['0,0,0', '1,0,0', '0,1,0', '2,0,1', '1,1,1', '0,2,0', '1,2,1', '0,3,1', '3,0,1', '4,0,0', '5,0,1', '6,0,1', '3,1,1', '4,1,1', '6,1,1', '2,2,2', '3,2,1', '4,2,1', '5,2,2', '6,2,1', '2,3,1', '3,3,1', '5,3,2', '6,3,1', '0,4,0', '1,4,1', '2,4,1', '3,4,0', '4,4,1', '5,4,2', '1,3,f', '2,1,f', '4,3,f', '5,1,c', '6,4,f']},
      "vars": [], "vars2": [{"e": "⬛"}, {"e": "⬡"}, {"e": "⭐"}, {"e": "⏱"}]}
