@@ -694,7 +694,7 @@
     backgammon: ['die', 'bgChecker'], checkers: ['king'], solitaire: ['card'], baccarat: ['cardH'], poker: ['chip'], ugolki: ['gzhel', 'gzhelB'], ur: ['urPiece'],
     connect4: ['c4'], agon: ['agonQueen'], fanorona: ['woodBall'], tafl: ['taflKing'], mancala: ['gem', 'gem2'], sudoku: ['tile'], samegame: ['block'],
     alquerque: ['coin'], hex: ['hexRed'], jailbreak: ['key'], dots: ['dotBar'], morris: ['checker'] };
-  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'quilt', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
+  ['speedsudoku', 'mathcross', 'slither', 'hitofude', 'mines', 'nobiru', 'hashi', 'quilt', 'sumcross', 'zeroone', 'cube4', 'blackhole', 'neonmirror', 'vanished', 'hitblow', 'peg', 'diamond',
     'konane', 'patolli', 'senet', 'latrunculi', 'chaturaji', 'amazons', 'breakthrough', 'uttt', 'foxgeese', 'domino', 'golf', 'icereversi', 'molereversi', 'ludo', 'carrom',
     'crokinole', 'hockey', 'botao', 'blackjack', 'guandan', 'hearts', 'liarsdice', 'bridge', 'hanafuda', 'riichi', 'gbmj', 'shanghai'].forEach(id => { PROP_ART[id] = [id]; });
   const PROPS = (() => {   // [piece image, game, x%, y%, width px, rotation] — dealt once per page load (a redraw keeps the same pieces)
