@@ -4370,7 +4370,8 @@ function morris72(opt) {
 // (from → to) under 16 at the engine's two fixed depths 9 and 10 (board/morris/engine_simd.wasm root_values, twelve has no evalnet; the piece
 // to take is a second choice on the same (from → to)); ④ mill: the placing phase (2D ls.mill.hint「置けばミルになる点」) and the answer
 // makes a mill; tw_diag (20:15): the placing phase, a diagonal mill, no other mill (⑧). node -e "console.log(require('./tools/lesson-verify.js').morrisTwelve())"
-const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block']);
+// (2026-12-11) all 13 lessons of twelve (the 8 left were made again by the nine's ①〜⑧: lesson-verify-mmbasic.js verify({ variant: 'twelve' }))
+const TW_DONE = new Set(['mill', 'junction', 'tw_diag', 'tw_dblock', 'block', 'remove', 'fork', 'counter', 'openmill', 'mobility', 'blockade', 'defend', 'endgame']);
 function morrisTwelve(opt) {
   const fs = require('fs'), W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js')), out = [], WIN = E.WIN, WINT = E.WINT;
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;

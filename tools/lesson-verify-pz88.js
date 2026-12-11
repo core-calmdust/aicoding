@@ -27,7 +27,7 @@ function scan(src) {
 }
 // (追91) the 3D table's words after the defender's reply in a 詰め puzzle (atlas/puzzles.js <X>.mid, every language) must not judge
 // the move (「いい調子！」「Good!」): it is said after a right move only, so praise tells the player the move was right.
-const MID_DONE = ['HXX', 'C4X'];   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
+const MID_DONE = ['HXX', 'C4X', 'MMX'];   // (C4X: 2026-12-04 担当A4 — also the connect4 3D mate flow says the same words on and off the solution)
 const PRAISE = /いい調子|いいね|いい手|その調子|ナイス|上手|\b(good|nice|great|well done)\b|¡?bien\b|\bbien !|\bboa\b|\bgut\b|отлично|хорошо|güzel|\bbagus\b|बढ़िया|शाबाश|رائع|أحسنت|不错|不錯|很好|좋아|잘했/i;
 function mids(src) {
   const R = {};
