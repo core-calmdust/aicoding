@@ -132,32 +132,23 @@ const STAGES = [
     ],
   },
 ];
-// the bonus stage between rounds (こあ 2026-12-11「周回するときに間にボーナスステージ」): no enemies, no lives lost —
-// a pit of spikes under steps, clouds and blinking floors; fall in or run out of time and it simply ends.
+// the bonus stage between rounds (こあ 2026-12-11「周回するときに間にボーナスステージ」→「同じジャンプアクションじゃなくて、
+// トランポリンで跳ねて上のアイテムを取る感じの餅版」): MOCHI BOUNCE. Pyon bounces on three huge soft mochi; press A while
+// she sinks in and the next bounce goes one step higher (4 steps), miss the timing and it sinks back a step, hold DOWN for
+// the smallest. No enemies and no lives lost: fall into a pot of zenzai between the mochi or run out of time and it ends.
 const BONUS = {
-  name: 'MOON BRIDGE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 2100,
-  start: [2, 27], perch: [18, 6],
-  build: [
-    F(27, 0, 39, 'solid'), ['spike', 26, 6, 33],
-    ['spring', 36, 27],
-    F(24, 8, 11), F(24, 28, 31),
-    F(21, 13, 16), F(21, 23, 26),
-    F(18, 3, 7), F(18, 17, 22, 'blink'), F(18, 32, 36),
-    F(15, 9, 12), F(15, 27, 30),
-    F(12, 15, 24),
-    F(9, 9, 13), F(9, 26, 30),
-    F(6, 14, 25),
-    ['cloud', 72, 200, 232, 200, 24, 330],
-    ['cloud', 16, 72, 48, 72, 24, 260], ['cloud', 280, 72, 248, 72, 24, 260],
-    Dg(27, [2, 4, 36, 38]),
-    Dg(24, [9, 10, 29, 30]),
-    Dg(21, [14, 15, 24, 25]),
-    Dg(25, [16, 20, 24]),
-    Dg(18, [4, 6, 18, 21, 33, 35]),
-    Dg(15, [10, 11, 28, 29]),
-    Dg(12, [16, 19, 20, 23]),
-    Dg(9, [10, 12, 27, 29, 3, 36]),
-    Dg(6, [15, 18, 21, 24]),
+  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 2400,
+  start: [20, 24], perch: [18, 6], build: [],
+  top: 196,                                                   // the resting top of the mochi cushions
+  pads: [[8, 88, 'D', 'E'], [124, 196, 's', 't'], [232, 312, 'g', 'h']],   // x from, x to, colour, shade: plain, sakura, yomogi
+  bounce: [4.0, 5.2, 6.2, 7.0],                               // launch speed per step (apex: feet at about 143 / 106 / 68 / 33)
+  // dango rows: [feet y, x…] — the lowest row is on every bounce, each row above needs one more step
+  rows: [
+    [150, 28, 48, 68, 140, 160, 180, 252, 272, 292],
+    [114, 16, 44, 72, 106, 132, 160, 188, 214, 248, 276, 304],
+    [78, 30, 62, 94, 128, 160, 192, 226, 258, 290],
+    [44, 48, 84, 120, 160, 200, 236, 272],
+    [28, 140, 180],
   ],
 };
 window.MochiStages = STAGES;
