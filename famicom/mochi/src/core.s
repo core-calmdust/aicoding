@@ -167,9 +167,12 @@ nmi:
   sta OAMADDR
   lda #>oam
   sta OAMDMA
-  ; palette
+  ; palette (a full queue first: the palette goes next frame)
   lda pal_dirty
   beq @nopal
+  lda vb_cost
+  cmp #VB_COST - PAL_COST + 1
+  bcs @nopal
   lda #$3f
   sta PPUADDR
   lda #0
@@ -188,6 +191,7 @@ nmi:
   lda #0
   sta vbuf
   sta vb_len
+  sta vb_cost
   ; CHR banks
   lda chr_bank+0
   sta VRC_R0
@@ -336,6 +340,7 @@ vb_flush:               ; rendering off: write the queue now
   lda #0
   sta vbuf
   sta vb_len
+  sta vb_cost
   rts
 ; vb_open: start an entry of A bytes at PPU address ptr (Y = 0 across, $80 down); returns X = where to write data
 vb_open:                ; (keeps t0-t9: only vb_t)
@@ -352,12 +357,14 @@ vb_open:                ; (keeps t0-t9: only vb_t)
   tay
   jmp @go
 @on:
-  lda vb_len
+  lda vb_cost
   clc
   adc vb_t
-  adc #4
-  cmp #VB_MAX
+  adc #VB_ENTRY
+  bcs :+
+  cmp #VB_COST + 1
   bcc @go
+:
   tya
   pha
   jsr wait_nmi
@@ -382,13 +389,25 @@ vb_open:                ; (keeps t0-t9: only vb_t)
   tay
   lda #0
   sta vbuf,y            ; keep it terminated
+  lda vb_cost
+  clc
+  adc vb_t
+  adc #VB_ENTRY
+  sta vb_cost
   rts
-; vb_free: A = bytes still free in the queue (keeps a little room)
-VB_MAX = 124             ; what one vblank takes besides OAM DMA and a palette
+; The queue is limited by the time vblank leaves for it, not by its bytes: NMI to its end is 2273 cycles, the
+; NMI's fixed part (OAM DMA, the CHR banks, scroll) about 680; a byte takes 15 cycles to write, an entry's start
+; about 52 (4 byte times). Counted so, VB_COST units fit with room to spare (a
+; full queue of small entries used to run on into the picture and write tiles in the wrong places: the story's
+; text, skipped with A, came out broken). A palette upload (~33 units) waits a frame when the queue is that full.
+VB_COST = 100
+VB_ENTRY = 4             ; an entry: its bytes + this (its start, ~52 cycles)
+PAL_COST = 33
+; vb_free: A = the queue's room (in byte times; an entry costs its bytes + 4)
 vb_free:
-  lda #VB_MAX
+  lda #VB_COST
   sec
-  sbc vb_len
+  sbc vb_cost
   bcs @ok
   lda #0
 @ok:
