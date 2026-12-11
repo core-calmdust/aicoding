@@ -6,7 +6,7 @@ import os, sys
 import numpy as np
 from PIL import Image
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'img')
-LOOKS = sys.argv[1:] or ['royal', 'mono', 'sami', 'oseberg', 'teak']
+LOOKS = sys.argv[1:] or ['royal', 'mono', 'sami', 'steel', 'teak']
 for look in LOOKS:
     for k, q in (('c', 90), ('n', 82), ('r', 90)):
         im = Image.open(os.path.join(D, f'3d-{look}-{k}.webp')).convert('RGB')
