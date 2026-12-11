@@ -27,6 +27,8 @@ function play(L, phase, log) {
     const why = ev.fall || P.y > 230 ? 'fell at x ' + P.x.toFixed(0) : P.squeezed ? 'squeezed at x ' + P.x.toFixed(0) : null;
     if (why) { if (process.env.TRACE) console.log(hist.join('\n')); return '#' + pl.step() + ' ' + JSON.stringify(L.sol[pl.step()]) + ': ' + why; }
   }
+  // a boss stage ends at the arena: the way there must be clear (the fight itself is not in this check)
+  if (L.boss) return P.x >= L.boss.arena + 30 && P.gnd ? null : 'ends at ' + P.x.toFixed(0) + ',' + P.y.toFixed(0) + ', not in the arena';
   const gx = L.goal[0], gy = L.goal[1];
   if (Math.abs(P.x - gx) > 40 || Math.abs(P.y - gy) > 4) return 'ends at ' + P.x.toFixed(0) + ',' + P.y.toFixed(0) + ', not at the goal ' + gx + ',' + gy;
   return null;

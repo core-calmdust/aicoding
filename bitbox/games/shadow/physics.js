@@ -331,13 +331,18 @@ function pilot(L) {
       };
     }
     if (k === 'waitGnd') {
-      const [, xa, xb, ya, yb] = c; let n = 0;
+      // c[5] (fresh): it must come into the window (if it is there already, wait till it has gone and comes again)
+      const [, xa, xb, ya, yb, fresh] = c; let n = 0, armed = !fresh;
       return Wd => {
-        for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) { const v = at(Wd.M, x, y); if (v && v !== 255 && !at(Wd.M, x, y - 1)) return true; }
+        let seen = false;
+        for (let x = xa; x <= xb && !seen; x++) for (let y = ya; y <= yb; y++) { const v = at(Wd.M, x, y); if (v && v !== 255 && !at(Wd.M, x, y - 1)) { seen = true; break; } }
+        if (seen && armed) return true;
+        if (!seen) armed = true;
         if (++n > 1200) throw new Error('nothing came'); return {};
       };
     }
     if (k === 'waitX') { let n = 0; return Wd => { if (Wd.P.x >= c[1]) return true; if (++n > 1500) throw new Error('never carried to x ' + c[1] + ' (at ' + Wd.P.x.toFixed(0) + ')'); return {}; }; }
+    if (k === 'waitY') { let n = 0; return Wd => { if (Wd.P.gnd && Wd.P.y <= c[1]) return true; if (++n > 1500) throw new Error('never lifted to y ' + c[1] + ' (at ' + Wd.P.y.toFixed(0) + ')'); return {}; }; }
     if (k === 'wait') { let n = 0; return () => ++n > c[1] ? true : {}; }
     if (k === 'ride') return () => true;
     throw new Error('unknown step ' + k);

@@ -363,6 +363,52 @@ const st1 = stage({
   drums: 'k4 h8 h8 x4 h8 h8 | k4 h8 h8 x4 R4 | L [k8 h8 x8 h8 r8 k8 s8 h8]7 k8 h8 x8 h8 k8 s16 s16 S8 c8 | [k8 g16 g16 x8 h8 k8 k8 s8 o8]7 k8 x16 x16 s8 Z4 S8 c8 h8 | [k8 h8 x8 h8 r8 k8 s8 h8]7 k8 h8 s8 s16 s16 R4 S8 c8',
 });
 
+/* STAGE 2 — "Midnight Study" (A minor, 128 bpm): a flute over a creeping Andalusian bass, books and ink */
+const st2 = stage({
+  t16: 7, base: 57, bassBase: 45, scale: A_HM, lead: '@flute v13 ~3,5',
+  intro: 'Am E7', A: 'Am G F E7 Am G F E7', B: 'Dm Am Dm E7 F C Dm E7', A2c: 'Am G F E7 Dm F E7 Am',
+  mA: 'o5 a4 e8 a8 o6 c4 o5 b8 a8 | o5 b4 g8 b8 o6 d4 c8 o5 b8 | o5 a8 g8 f8 a8 o6 c8 o5 a8 f8 a8 | o5 g+4 b4 e4 r4 |' +
+    'o5 a8 o6 c8 e8 c8 o5 a4 o6 e8 d8 | o6 d8 o5 b8 g8 b8 o6 d4 c4 | o5 a8 o6 c8 f8 e8 d8 c8 o5 b8 a8 | o5 g+2 r4 e8 g+8 |',
+  mB: 'o5 f4. a8 d4 f4 | o5 e4. a8 o6 c4 o5 a4 | o5 d8 f8 a8 o6 d8 c8 o5 a8 f8 d8 | o5 e4 g+4 b4 o6 d4 |' +
+    'o6 c4. o5 a8 f4 a4 | o5 g4. e8 c4 e4 | o5 f8 a8 o6 d8 f8 e8 d8 c8 o5 b8 | o5 b2 g+4 r4 |',
+  mA2: 'o5 a4 e8 a8 o6 c4 o5 b8 a8 | o5 b4 g8 b8 o6 d4 c8 o5 b8 | o5 a8 g8 f8 a8 o6 c8 o5 a8 f8 a8 | o5 g+4 b4 e4 r4 |' +
+    'o5 f8 a8 o6 d8 c8 o5 a4 f4 | o5 a8 o6 c8 f8 e8 d4 c4 | o5 b8 g+8 e8 g+8 b8 o6 d8 c8 o5 b8 | o5 a2 r2 |',
+  acc: sec([[2, ['0.......2.......']], [8, ['0..1..2.3..2..1.']], [8, ['0.1.2.3.2.1.0.1.', 'F-------F---F---']], [8, ['0..1..2.3..2..1.']]]),
+  bass: ['1.......5.......', '1.....5.8.......'],
+  V2: '@vpad ' + guide('Am E7 Am G F E7 Am G F E7 Dm Am Dm E7 F C Dm E7 Am G F E7 Dm F E7 Am', '1---------------', 69, 7),
+  drums: 'k4 r4 s4 r4 | k4 r4 s4 R4 | L [k8 r8 h8 h8 s8 r8 h8 h8]7 k8 r8 h8 h8 s8 s16 s16 S8 c8 | [k8 h8 h8 k8 s8 h8 g16 g16 h8]7 k8 h8 s8 h8 Z4 S8 c8 | [k8 r8 h8 h8 s8 r8 h8 h8]7 k8 h8 s8 s16 s16 R4 S8 c8',
+});
+
+/* STAGE 3 — "Kitchen Clatter" (C minor, 150 bpm): pans and spoons, an accordion polka with something in the stove */
+const st3 = stage({
+  t16: 6, base: 48, bassBase: 36, scale: C_HM, lead: '@accord v13 ~2,6',
+  intro: 'Cm G7', A: 'Cm Fm G7 Cm Ab Fm G7 G7', B: 'Eb Bb Cm G7 Ab Eb Fm G7', A2c: 'Cm Fm G7 Cm Ab Fm G7 Cm',
+  mA: 'o5 c8 e-8 g8 o6 c8 o5 b8 o6 c8 o5 g8 e-8 | o5 f8 a-8 o6 c8 f8 e-8 d8 c8 o5 a-8 | o5 b8 o6 d8 f8 d8 o5 b8 g8 a-8 b8 | o6 c4 o5 g4 c4 r4 |' +
+    'o5 e-8 a-8 o6 c8 e-8 d8 c8 o5 a-8 g8 | o5 f8 a-8 o6 c8 o5 a-8 f4 a-8 b8 | o6 c8 d8 e-8 d8 c8 o5 b8 a-8 f8 | o5 g4 b4 o6 d4 r4 |',
+  mB: 'o5 g4. b-8 o6 e-4 o5 b-4 | o5 f4. b-8 o6 d4 o5 b-4 | o5 g8 a-8 g8 f8 e-8 f8 g8 o6 c8 | o5 b4 o6 d4 f4 d4 |' +
+    'o6 c4. e-8 a-4 e-4 | o5 b-4. g8 e-4 g4 | o5 a-8 b8 o6 c8 d8 e-8 f8 g8 a-8 | o6 g2 f4 d4 |',
+  mA2: 'o5 c8 e-8 g8 o6 c8 o5 b8 o6 c8 o5 g8 e-8 | o5 f8 a-8 o6 c8 f8 e-8 d8 c8 o5 a-8 | o5 b8 o6 d8 f8 d8 o5 b8 g8 a-8 b8 | o6 c4 o5 g4 c4 r4 |' +
+    'o5 e-8 a-8 o6 c8 e-8 d8 c8 o5 a-8 g8 | o5 f8 a-8 o6 c8 o5 a-8 f4 a-8 b8 | o5 b8 o6 d8 f8 e-8 d8 c8 o5 b8 d8 | o5 c2 r2 |',
+  acc: sec([[2, ['0...2...1...3...']], [8, ['.1.2.1.2.1.2.1.3']], [8, ['0.21.3.20.21.3.2']], [8, ['.1.2.1.2.1.2.1.3']]]),
+  bass: ['1...5...1...5...', '1...5...8...5...'],
+  drums: 'k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 s16 s16 S8 c8 | L [k8 h16 h16 s8 h8 k8 k8 s8 h8]7 k8 h8 s8 h8 k8 s16 s16 S8 c8 | [k8 g16 g16 x8 h8 k8 k8 x8 o8]7 k8 x16 x16 s8 Z4 S8 c8 h8 | [k8 h16 h16 s8 h8 k8 k8 s8 h8]7 k8 h8 s8 s16 s16 R4 S8 c8',
+});
+
+/* BOSS — "Soot King" (G minor, 180 bpm): stamping, low and heavy, the lead hammering one note */
+const boss = stage({
+  t16: 5, base: 55, bassBase: 31, scale: G_HM, lead: '@lead v14 ~1,4',
+  intro: 'Gm D7', A: 'Gm Gm Eb D7 Gm Gm Cm D7', B: 'Eb F D7 Gm Eb Cm D7 D7', A2c: 'Gm Gm Eb D7 Gm Cm D7 Gm',
+  mA: 'o5 g8 g8 r8 g8 b-8 a8 g8 d8 | o5 g8 g8 r8 g8 o6 d8 c8 o5 b-8 a8 | o5 b-8 b-8 r8 b-8 o6 e-8 d8 c8 o5 b-8 | o5 a4 f+4 d4 f+8 a8 |' +
+    'o6 d8 d8 r8 d8 e-8 d8 c8 o5 b-8 | o5 a8 b-8 o6 c8 d8 g4 d4 | o6 e-8 d8 c8 o5 b-8 a8 g8 f+8 g8 | o5 a2 f+4 r4 |',
+  mB: 'o5 g4. b-8 o6 e-4 g4 | o6 f4. e-8 d4 c4 | o5 a8 b-8 o6 c8 d8 f+4 a4 | o6 g4 d4 o5 b-4 g4 |' +
+    'o5 g8 a8 b-8 o6 c8 d8 e-8 f8 g8 | o6 e-4 c4 o5 g4 e-4 | o5 f+8 g8 a8 b-8 o6 c8 d8 e-8 f+8 | o6 a2 r2 |',
+  mA2: 'o5 g8 g8 r8 g8 b-8 a8 g8 d8 | o5 g8 g8 r8 g8 o6 d8 c8 o5 b-8 a8 | o5 b-8 b-8 r8 b-8 o6 e-8 d8 c8 o5 b-8 | o5 a4 f+4 d4 f+8 a8 |' +
+    'o6 d8 d8 r8 d8 e-8 d8 c8 o5 b-8 | o6 c8 e-8 g8 e-8 c4 o5 g4 | o5 a8 o6 c8 d8 f+8 a8 f+8 d8 c8 | o5 g2 r2 |',
+  acc: sec([[2, ['0.0.0.0.0.0.0.0.']], [8, ['0.0.1.0.0.0.2.0.']], [8, ['F---F---F---F-F-']], [8, ['0.0.1.0.0.0.2.0.']]]),
+  bass: ['1.8.1.8.1.8.5.8.', '1.1.8.1.1.1.8.5.'],
+  drums: 'k8 k8 S8 k8 k8 k8 S8 S8 | k8 k8 S8 k8 Z4 S8 c8 | L [k8 h8 s8 k8 k8 h8 s8 h8]7 k8 h8 s8 h8 k8 s16 s16 S8 c8 | [k8 g16 g16 s8 k8 k8 k8 s8 o8]7 k8 s16 s16 s8 Z4 S8 c8 h8 | [k8 h8 s8 k8 k8 h8 s8 h8]7 k8 h8 s8 s16 s16 R4 S8 c8',
+});
+
 /* CLEAR — a warm lamp comes on: a run up and a ring of the bell (D major) */
 const clear = {
   t16: 6, loop: false,
@@ -414,6 +460,7 @@ const SFX = {
   sizzle: { N: '@ssizzle #2 20', pri: 2 },
   hiss: { N: '@shiss #6 14', B: '@swoo v6 =67 10', pri: 2 },
   plop: { A: '@splop =72 7', pri: 1 },
+  splash: { N: '@shiss #3 12', A: '@sjump v9 =48 10', pri: 2 },
   stomp: { A: '@sspring =60 10', N: '@sthud #9 4', pri: 2 },
   poof0: { A: '@spoof =79 14', N: '@snoise v8 #3 10', pri: 3 },
   poof1: { A: '@spoof =84 14', N: '@snoise v8 #3 10', pri: 3 },
@@ -436,5 +483,5 @@ const SFX = {
 const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
 for (let i = 0; i < 12; i++) SFX['st' + i] = { A: `@scoin =${81 + PENT[i]} 2 =${88 + PENT[i]} 6`, pri: 1 };
 
-window.ShadowMusic = { insts: I, songs: { title, story, start, st1, st2: st1, st3: st1, clear, miss, over, entry, ending }, sfx: SFX };
+window.ShadowMusic = { insts: I, songs: { title, story, start, st1, st2, st3, boss, clear, miss, over, entry, ending }, sfx: SFX };
 })();

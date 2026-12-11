@@ -17,6 +17,8 @@ const P32 = {}; for (const k in RGB) { const [r, g, b] = RGB[k]; P32[k] = (255 <
 const MON = {
   cat: { pts: 200, burn: 22, w: 12, h: 9 },
   blob: { pts: 100, burn: 10, w: 8, h: 6 },
+  spider: { pts: 300, burn: 16, w: 10, h: 8 },
+  eel: { pts: 500, burn: 18, w: 16, h: 6 },
 };
 const ITEM_PTS = { star: 0, marble: 1000 };
 const OPENING = [
@@ -39,7 +41,8 @@ const JA = {
   mio: ['目をさましたミオのとなりには、', 'ちゃんと影がいた。', 'ちょっと眠そうに、わらって。'],
   intro: ['ランプを動かせば、世界が動く！', '暗がりのインクに気をつけて…', 'かまどの中に何かいる！', '真夜中の影絵芝居がはじまる！', '時計が鳴りはじめた…'],
   again: 'もう一度！',
-  cast: { KAGE: 'カゲ', INKCAT: 'スミネコ', DRIPLET: 'ポタリ' },
+  king: 'スス大王',
+  cast: { KAGE: 'カゲ', INKCAT: 'スミネコ', DRIPLET: 'ポタリ', HANGSPIDER: 'ツリグモ', 'GLOOM EEL': 'ヤミウナギ' },
 };
 /* /JA */
 
@@ -55,11 +58,17 @@ const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h
 /* ---------------- rooms: the light on the wall ---------------- */
 // rings: the lamp's light from the hot centre out ([main, wallpaper print] per ring), then the far wall; sh = shadow,
 // fr = the soft fringe round a shadow, deco = thin strings (not solid), wood = shelves and the skirting board
+const KING_HP = 8, KING_BURN = 44, KW = 28, KH = 22;
 const THEMES = {
   nursery: { rings: [['a', 'D'], ['G', 'a'], ['b', 'G'], ['c', 'b'], ['d', 'c']], sh: 'f', fr: 'e', deco: 'e', wood: ['c', 'd', 'e', 'f'], paper: 'stars', ceil: ['e', 'd'] },
+  // the study: a green-shaded desk lamp on old striped paper, ink-green shadows
+  study: { rings: [['D', 'E'], ['E', 'D'], ['F', 'E'], ['e', 'F'], ['f', 'e']], sh: 'k', fr: 'j', deco: 'j', wood: ['F', 'e', 'f', 'k'], paper: 'stripes', ceil: ['k', 'j'], shade: ['j', 'i', 'g', 'dome'] },
+  // the kitchen: blue tiles in a cold light, a steel pendant lamp
+  kitchen: { rings: [['D', '6'], ['6', '5'], ['5', '4'], ['4', '3'], ['3', '2']], sh: '1', fr: '2', deco: '2', wood: ['8', '9', '2', '1'], paper: 'tiles', ceil: ['1', '2'], shade: ['9', '8', '7'] },
 };
 function paper(kind, x, y) {
   if (kind === 'stars') { const cx = ((x % 32) + 32) % 32, cy = ((y + (Math.floor(x / 32) & 1) * 16) % 32 + 32) % 32; return (cx === 8 && cy >= 6 && cy <= 10) || (cy === 8 && cx >= 6 && cx <= 10) || (cx === 24 && cy === 24); }
+  if (kind === 'tiles') return (x & 15) === 0 || (y & 15) === 0;
   if (kind === 'stripes') return (x % 12) === 0 || ((x % 12) === 6 && (y & 3) === 0);
   return false;
 }
@@ -100,7 +109,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     this.L = ST.build(S.stage);
-    if (fresh) { S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; }
+    if (fresh) { S.bossDone = 0; S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; }
     this.spawn();
     S.mode = 'intro'; S.t = 0; S.stageF = S.frame;
     Chip.stop(); Chip.play('start');
@@ -115,12 +124,14 @@ const G = {
     S.W = { st: this.Wd.st, P, lv: this.Wd.lv };
     S.cam = { x: Math.max(0, Math.min(L.W - SW, x - 120)) };
     S.mon = L.mons.map((m, i) => S.killed[i] ? null : this.newMon(m, i)).filter(Boolean);
-    S.fx = []; S.pops = []; S.blobs = []; S.cast = 0; S.castT = 0; S.dead = 0; S.lampUsed = S.lampUsed || 0; S.squeeze = 0;
+    S.fx = []; S.pops = []; S.blobs = []; S.soot = []; S.boss = null; S.lock = null; S.shake = 0; S.cast = 0; S.castT = 0; S.dead = 0; S.lampUsed = S.lampUsed || 0; S.squeeze = 0;
     Ph.mask(this.Wd, S.cam.x);
   },
   newMon(m, i) {
     if (m.k === 'cat') return { k: 'cat', i, x: m.x, y: m.y, ox: m.x, oy: m.y, d: -1, vy: 0, st: 'walk', t: 0, lit: 0, on: 0 };
     if (m.k === 'drip') return { k: 'drip', i, x: m.x, t: (m.ph || 0), on: 0, n: 0 };
+    if (m.k === 'spider') return { k: 'spider', i, x: m.x, top: m.top || 6, rest: m.len || 50, y: (m.top || 6) + (m.len || 50), st: 'hang', t: 0, lit: 0, on: 0, d: 1 };
+    if (m.k === 'eel') return { k: 'eel', i, x: m.x, y: m.y, ox: m.x, oy: m.y, span: m.span || 40, d: 1, vx: 0, vy: 0, st: 'swim', t: 0, lit: 0, on: 0, cd: 60 };
     return null;
   },
   addScore(n, x, y, c) {
@@ -174,6 +185,8 @@ const G = {
     // squeezed by a moving toy: pushed clear if at all possible; caught for a moment = a miss
     if (P.squeezed) { if (++S.squeeze > 8) return this.die('hit'); } else S.squeeze = 0;
     if (ev.fall || P.y > WH + 12) return this.die('fall');
+    if (L.boss && !S.bossDone) { this.stepArena(); if (!this.live()) return; }
+    else if (S.lock != null) this.clampArena();
     this.stepCam();
     this.stepMons();
     if (!this.live()) return;
@@ -181,11 +194,12 @@ const G = {
     // candles (checkpoints) and the goal
     L.cps.forEach((x, i) => { if (i > S.cpi && P.x >= x && P.gnd) { S.cpi = i; this.sfx('cp'); this.sparks(x, ST.FLOOR - 14, 10, 'm'); S.pops.push({ x, y: ST.FLOOR - 30, t: 60, n: 'CANDLE LIT', c: 'm' }); } });
     const [gx, gy] = L.goal;
-    if (Math.abs(P.x - gx) < 12 && Math.abs(P.y - gy) < 6 && P.gnd && !S.demo) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); this.sparks(gx, gy - 20, 24, 'l'); }
+    if (Math.abs(P.x - gx) < 12 && Math.abs(P.y - gy) < 6 && P.gnd && !S.demo && (!L.boss || S.bossDone)) { S.mode = 'clear'; S.t = 0; Chip.stop(); Chip.play('clear'); S.tally = this.tally(); this.sparks(gx, gy - 20, 24, 'l'); }
     if (S.chainT > 0 && --S.chainT === 0) S.chain = 0;
   },
   stepCam() {
     const S = this.S, L = this.L, P = this.Wd.P, Wd = this.Wd;
+    if (S.lock != null) { const d = S.lock - S.cam.x; S.cam.x += Math.abs(d) < 0.5 ? d : d * 0.12; if (S.shake > 0) S.shake--; return; }
     let tx = P.x - 140 + P.face * 16;
     if (S.cast) {   // keep the lamp in view while it is being moved
       const lp = Wd.st.lamps[Ph.zoneAt(L, P.x)];
@@ -212,6 +226,8 @@ const G = {
       if (m.x < x0 - 40 || m.x > x1 + 40) { continue; }
       if (m.k === 'cat') this.stepCat(m, sp);
       else if (m.k === 'drip') this.stepDrip(m);
+      else if (m.k === 'spider') this.stepSpider(m, sp);
+      else if (m.k === 'eel') this.stepEel(m, sp);
       if (!this.live()) return;
     }
     for (const b of S.blobs) { if (!b.dead) this.stepBlob(b, sp); if (!this.live()) return; }
@@ -282,6 +298,46 @@ const G = {
       }
     }
   },
+  // HANGSPIDER: bobs on its thread in the dark; drops when Kage passes under, waits, climbs back
+  stepSpider(m, sp) {
+    const P = this.Wd.P, C = MON.spider;
+    m.t++;
+    if (m.st === 'burn') { if (m.t >= m.burnT) this.kill(m, C.pts); else if (m.t % 3 === 0) this.smoke(m.x, m.y - 4); return; }
+    this.burnCheck(m, C.w, C.h, m.y - 4); if (m.st === 'burn') return;
+    if (m.st === 'hang') {
+      m.y = m.top + m.rest + Math.round(Math.sin(m.t / 30) * 3);
+      if (Math.abs(P.x - m.x) < 22 && P.y > m.y + 4 && m.t > 30 && !P.dead) { m.st = 'drop'; m.t = 0; m.vy = 0.5; this.sfx('hiss'); }
+    } else if (m.st === 'drop') {
+      m.vy = Math.min(3.2 * Math.min(1.3, sp), m.vy + 0.25); m.y += m.vy;
+      if (this.solidAt(m.x, m.y + 1) || m.y > m.top + 170) { m.st = 'wait'; m.t = 0; }
+    } else if (m.st === 'wait') { if (m.t > 45) { m.st = 'climb'; m.t = 0; } }
+    else if (m.st === 'climb') { m.y -= 0.8; if (m.y <= m.top + m.rest) { m.st = 'hang'; m.t = 0; } }
+    // the thread is cut by a shadow sweeping through it? no: threads are the Night's own, they pass through shadows
+    this.touch(m, C.w, C.h);
+  },
+  // GLOOM EEL: swims inside whatever shadow covers it (only its eyes show); leaps out at Kage walking above;
+  // a shadow sliding away leaves it in the open: in the bright rings it burns, elsewhere it falls till a shadow takes it
+  stepEel(m, sp) {
+    const P = this.Wd.P, C = MON.eel;
+    m.t++; if (m.cd > 0) m.cd--;
+    if (m.st === 'burn') { if (m.t >= m.burnT) this.kill(m, C.pts); else if (m.t % 3 === 0) this.smoke(m.x + (m.t % 9) - 4, m.y - 3); return; }
+    const cov = !!this.solidAt(m.x, m.y - 3);
+    if (m.st === 'swim') {
+      if (!cov) { m.st = 'open'; m.vy = 0; m.t = 0; }
+      else {
+        const ax = m.x + m.d * 10;
+        if (!this.solidAt(ax, m.y - 3) || Math.abs(ax - m.ox) > m.span) m.d = -m.d; else m.x += m.d * 0.45 * sp;
+        if (m.y > m.oy && this.solidAt(m.x, m.y - 4)) m.y -= 0.5; else if (m.y < m.oy && this.solidAt(m.x, m.y - 2)) m.y += 0.5;
+        if (!m.cd && P.gnd && !P.dead && Math.abs(P.x - m.x) < 28 && P.y < m.y && m.y - P.y < 80) { m.st = 'leap'; m.t = 0; m.vy = -4.4 - Math.min(1.2, (m.y - P.y) / 60); m.vx = Math.sign(P.x - m.x) * 0.5; m.d = Math.sign(P.x - m.x) || 1; this.sfx('splash'); }
+      }
+    } else if (m.st === 'leap' || m.st === 'open') {
+      m.vy = Math.min(4, m.vy + (m.st === 'leap' ? 0.17 : 0.25)); m.y += m.vy; m.x += m.vx;
+      if (m.vy > 0 && cov && m.t > 6) { m.st = 'swim'; m.cd = 90; m.vx = 0; m.oy = Math.max(m.oy, m.y); }
+      else if (!cov) { this.burnCheck(m, C.w, C.h, m.y - 3); if (m.st === 'burn') return; }
+      if (m.y > WH + 10) { m.dead = 1; return; }
+    }
+    if (!cov && m.st !== 'burn') this.touch(m, C.w, C.h);
+  },
   stepBlob(b, sp) {
     const S = this.S, P = this.Wd.P, C = MON.blob;
     b.t++;
@@ -291,6 +347,117 @@ const G = {
     if (!g) { b.x += b.vx; if (this.solidAt(b.x + Math.sign(b.vx) * 4, b.y - 3)) { b.x -= b.vx; b.vx = 0; } }
     else { b.vx = 0; if (b.t % 56 === 0) { b.d = P.x > b.x ? 1 : -1; b.vy = -2.4; b.y -= 1; b.vx = b.d * 0.9 * sp; } }
     this.touch(b, C.w, C.h);
+  },
+  /* ---------------- the boss: SOOT KING (the kitchen's stove) ----------------
+     claude/bitbox-shadow-spec.md §5. The arena is one screen; the lamp's two bright rings scorch him (a bar of soot
+     burns off), so he keeps to the dark and runs from the light when hurt. Stomp his head: stunned, he cannot run. */
+  clampArena() { const P = this.Wd.P, a = this.S.lock; if (P.x < a + 6) { P.x = a + 6; P.vx = Math.max(0, P.vx); } if (P.x > a + SW - 6) { P.x = a + SW - 6; P.vx = Math.min(0, P.vx); } },
+  stepArena() {
+    const S = this.S, L = this.L, P = this.Wd.P, B = L.boss;
+    if (!S.boss && S.lock == null && P.x >= B.arena + 30 && P.gnd) {
+      S.lock = B.arena; S.boss = { k: 'king', x: B.x, y: -10, vy: 0, d: -1, st: 'enter', t: 0, hp: KING_HP, lit: 0, hurt: 0, guard: 0, cd: 90, ph: 1, gnd: 0 };
+      S.bossT = 0; Chip.stop(); Chip.play('boss'); this.sfx('hiss');
+    }
+    if (S.lock != null) this.clampArena();
+    if (S.boss) { S.bossT++; this.stepKing(S.boss); }
+    // soot balls
+    for (const b of S.soot) {
+      b.vy = Math.min(4, b.vy + 0.13); b.x += b.vx; b.y += b.vy; b.t++;
+      if (!P.inv && !P.dead && Math.abs(P.x - b.x) < 6 && b.y > P.y - 15 && b.y < P.y + 2) { b.dead = 1; this.die('hit'); return; }
+      if (b.y > WH || this.solidAt(b.x, b.y + 2)) {
+        b.dead = 1;
+        if (b.y < WH && this.band(b.x, b.y - 3) > 1 && S.blobs.filter(q => !q.dead).length < 3) { S.blobs.push({ k: 'blob', x: b.x, y: Math.floor(b.y + 2), vy: 0, vx: 0, t: 0, st: 'walk', lit: 0, d: 1 }); this.sfx('plop'); }
+        else { this.smoke(b.x, b.y); this.smoke(b.x + 2, b.y - 2); this.sfx('sizzle'); }
+      } else if (this.band(b.x, b.y) === 0) { b.dead = 1; this.smoke(b.x, b.y); this.sfx('sizzle'); }   // the hot centre burns them in the air
+    }
+    S.soot = S.soot.filter(b => !b.dead);
+  },
+  kingBand(m) { return Math.min(this.band(m.x - 9, m.y - 10), this.band(m.x, m.y - 12), this.band(m.x + 9, m.y - 10)); },
+  // the darkest place on the floor of the arena (away from Kage a little)
+  kingHide(m) {
+    const a = this.S.lock, P = this.Wd.P; let best = m.x, bs = -1e9;
+    for (let x = a + 24; x <= a + SW - 24; x += 16) {
+      const lp = this.Wd.st.lamps[Ph.zoneAt(this.L, x)], d = Math.hypot(x - lp[0], ST.FLOOR - 10 - lp[1]);
+      const sc = d - Math.max(0, 70 - Math.abs(x - P.x)) * 0.8 - Math.abs(x - m.x) * 0.15;
+      if (sc > bs) { bs = sc; best = x; }
+    }
+    return best;
+  },
+  stepKing(m) {
+    const S = this.S, P = this.Wd.P, a = S.lock, sp = this.monSpd() * (m.ph === 2 ? 1.3 : 1);
+    m.t++; if (m.hurt > 0) m.hurt--;
+    if (m.st === 'enter') {
+      m.vy = Math.min(5, m.vy + 0.25); m.y += m.vy;
+      if (m.y > 40 && this.ground(m, KW, KH)) { m.st = 'prowl'; m.t = 0; S.shake = 18; this.sfx('stomp'); for (let i = 0; i < 10; i++) this.smoke(m.x - 14 + i * 3, m.y - 2); }
+      return;
+    }
+    if (m.st === 'die') {
+      if (m.t % 4 === 0) { this.smoke(m.x + ((m.t * 7) % 30) - 15, m.y - 4 - ((m.t * 3) % 20)); this.sfx('sizzle'); }
+      if (m.t === 150) {
+        S.shake = 24; this.sparks(m.x, m.y - 14, 30, 'l'); this.sparks(m.x, m.y - 14, 20, 'm'); this.sfx('poof4');
+        this.addScore(10000, m.x, m.y - 30, 'm'); S.kills++; S.boss = null; S.bossDone = 1; S.soot.length = 0;
+        for (const b of S.blobs) if (!b.dead) { b.st = 'burn'; b.t = 0; b.burnT = 12; }
+        Chip.stop(); Chip.play('entry');
+      }
+      return;
+    }
+    const g = this.ground(m, KW, KH);
+    // the light: the two bright rings scorch him
+    const b = this.kingBand(m);
+    // his coat of soot shields him; knocked loose by a stomp (stunned), the two bright rings burn it off
+    if (m.guard > 0) m.guard--;
+    if (b <= 1 && m.st === 'stun' && !m.guard) {
+      m.lit += b === 0 ? 2 : 1;
+      if (m.t % 3 === 0) this.smoke(m.x + ((m.t * 5) % 24) - 12, m.y - 18 - (m.t % 6));
+      if (m.lit >= KING_BURN) {
+        m.lit = 0; m.hp--; m.hurt = 16; m.guard = 40; this.sfx('sizzle'); this.addScore(500, m.x, m.y - 30);
+        for (let i = 0; i < 6; i++) this.smoke(m.x - 10 + i * 4, m.y - 20);
+        if (m.hp <= 0) { m.st = 'die'; m.t = 0; S.shake = 30; Chip.stop(); this.sfx('hurt'); return; }
+        if (m.hp === KING_HP >> 1 && m.ph === 1) { m.ph = 2; S.shake = 20; this.sfx('hiss'); m.st = 'flee'; m.t = 0; }
+      }
+    } else if (b <= 1 && m.st === 'prowl' && m.t > 30 && m.t % 2 === 0 && m.t % 20 === 0) { /* he shies from it: prowl already heads for the dark */ }
+    else if (m.lit > 0 && m.st !== 'stun') m.lit = 0;
+    const walk = (dir, v) => {
+      const ax = m.x + dir * (KW / 2 + 2);
+      if (ax < a + 14 || ax > a + SW - 14) return false;
+      if (this.solidAt(ax, m.y - 6) && this.solidAt(ax, m.y - 12)) { if (g) { m.vy = -3.6; m.y -= 1; } return false; }   // a toy's shadow in the way: over it
+      let ny = m.y; for (let u = 0; u < 4 && this.solidAt(m.x + dir, ny - 1); u++) ny--;
+      m.x += dir * v; m.y = ny; return true;
+    };
+    if (m.st === 'stun') { if (m.t > (m.ph === 2 ? 80 : 110)) { m.st = 'flee'; m.t = 0; } }
+    else if (m.st === 'flee') {
+      const lp = this.Wd.st.lamps[Ph.zoneAt(this.L, m.x)]; const dir = m.x < lp[0] ? -1 : 1; m.d = dir;
+      // cornered against the wall: a great leap back over the room (over Kage, if he is in the way)
+      if (!walk(dir, 1.7 * sp) && g) { m.st = 'pounce'; m.t = 0; m.d = -dir; m.vy = -4.6; m.y -= 1; m.vx = -dir * 2.6; this.sfx('hiss'); return; }
+      if (m.t > 60) { m.st = 'prowl'; m.t = 0; }
+    } else if (m.st === 'crouch') {
+      if (m.t > (m.ph === 2 ? 22 : 32)) { m.st = 'pounce'; m.t = 0; m.vy = -3.9; m.y -= 1; m.vx = m.d * 2.5 * Math.min(1.3, sp); this.sfx('hiss'); }
+    } else if (m.st === 'pounce') {
+      const nx = m.x + m.vx; if (nx > a + 16 && nx < a + SW - 16 && !this.solidAt(nx + Math.sign(m.vx) * KW / 2, m.y - 8)) m.x = nx; else m.vx = 0;
+      if (g && m.t > 6) { m.st = 'prowl'; m.t = 0; S.shake = 6; this.sfx('land'); }
+    } else if (m.st === 'spit') {
+      m.d = P.x > m.x ? 1 : -1;
+      if (m.t === 18) {
+        const n = m.ph === 2 ? 5 : 3, tt = 52;
+        for (let k = 0; k < n; k++) { const tx = P.x + (k - (n - 1) / 2) * 26; const y0 = m.y - 18; S.soot.push({ x: m.x + m.d * 12, y: y0, vx: (tx - m.x - m.d * 12) / tt, vy: (P.y - 2 - y0 - 0.5 * 0.13 * tt * tt) / tt, t: 0 }); }
+        this.sfx('plop');
+      }
+      if (m.t > 40) { m.st = 'prowl'; m.t = 0; }
+    } else {   // prowl: to the darkest spot, then (now and then) pounce or spit
+      if (g) {
+        const tx = this.kingHide(m), dx = tx - m.x;
+        if (Math.abs(dx) > 4) { m.d = Math.sign(dx); walk(m.d, 0.8 * sp); } else m.d = P.x > m.x ? 1 : -1;
+        if (--m.cd <= 0) {
+          const near = Math.abs(P.x - m.x) < 110 && Math.abs(P.y - m.y) < 40 && !P.dead;
+          m.d = P.x > m.x ? 1 : -1; m.st = near ? 'crouch' : 'spit'; m.t = 0; m.cd = m.ph === 2 ? 95 : 140;
+        }
+      }
+    }
+    // Kage and the king: from above, a stomp (stunned); otherwise lost, unless he is stunned (then he is only soot)
+    if (!P.inv && !P.dead && m.st !== 'stun' && Math.abs(P.x - m.x) < KW / 2 + 3 && P.y > m.y - KH - 1 && P.y - 14 < m.y) {
+      if (P.vy > 0.4 && P.y < m.y - KH + 8) { P.vy = -3.6; P.jumping = false; P.gnd = 0; this.sfx('stomp'); m.st = 'stun'; m.t = 0; m.vx = 0; this.addScore(100, m.x, m.y - 30); S.shake = 4; }
+      else if (!S.demo) this.die('hit');
+    }
   },
   // Kage meets a creature: from above it is squashed flat (cats: stunned, blobs: gone), otherwise he is lost
   touch(m, w, h) {
@@ -437,9 +604,11 @@ const G = {
     }
   },
   // the attract demo: stage 1 played by the pilot (the same route the check plays), Kage can't be hurt
-  startDemo() {
-    this.S = { mode: 'demo', demo: 1, t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: 1, gm: 'normal', frame: 0 };
-    const S = this.S; this.L = ST.build(0);
+  startDemo(si) {
+    // the attract demo plays the stages in turn (the first two: the later ones are kept for the players)
+    if (si == null) { this.demoN = ((this.demoN == null ? -1 : this.demoN) + 1) % 2; si = this.demoN; }
+    this.S = { mode: 'demo', demo: 1, t: 0, stage: si, round: 1, score: 0, lives: 3, nextLife: 1e9, seed: 1, gm: 'normal', frame: 0 };
+    const S = this.S; this.L = ST.build(si);
     S.got = this.L.items.map(() => 0); S.killed = this.L.mons.map(() => 0); S.cpi = -1; S.stars = 0; S.kills = 0; S.miss = 0; S.tPlay = 0; S.chain = 0; S.lampUsed = 1;
     this.spawn(); this.Wd.P.inv = 0; this.pl = Ph.pilot(this.L);
   },
@@ -464,10 +633,12 @@ const G = {
     if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
     if (S.mode === 'gameover' && S.fin) return this.drawTheEnd();
     D.clear('0');
-    ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY);
+    const shk = S.shake > 0 ? ((S.shake >> 1) & 1 ? 2 : -2) : 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY + shk);
     this.drawWorld(ctx);
     ctx.restore();
     this.drawHud();
+    if (S.boss || (S.lock != null && !S.bossDone)) { this.drawKingBar(S.boss); if (S.bossT < 100 && (S.bossT >> 3) & 1) this.ja() ? this.jtext(JA.king + '！', 160, 100, 'q', { a: 'c', s: 2 }) : D.text('SOOT KING!', 160, 104, 'q', { a: 'c', s: 2, sh: '0' }); }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover') this.banner('GAME OVER', 'p');
@@ -522,7 +693,7 @@ const G = {
     L.zones.forEach((z, zi) => { const lp = Wd.st.lamps[zi]; if (lp[0] - cx > -30 && lp[0] - cx < SW + 30) this.drawLamp(g, lp[0] - cx, lp[1], z, zi); });
     // candles, the goal, items
     L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -10 || x > SW + 10) return; D.spr('candle', x - 4, ST.FLOOR - 9); if (S.cpi >= i) D.spr((f >> 3) & 1 ? 'flame0' : 'flame1', x - 2, ST.FLOOR - 13); });
-    { const [gx, gy] = L.goal, x = gx - cx; if (x > -20 && x < SW + 20) { const on = S.mode === 'clear'; if (on) D.spr('glow', x - 7, gy - 22); D.spr(on ? 'moonlamp_on' : 'moonlamp', x - 8, gy - 18); } }
+    { const [gx, gy] = L.goal, x = gx - cx; if (x > -20 && x < SW + 20 && (!L.boss || S.bossDone)) { const on = S.mode === 'clear'; if (on) D.spr('glow', x - 7, gy - 22); D.spr(on ? 'moonlamp_on' : 'moonlamp', x - 8, gy - 18); } }
     L.items.forEach((it, i) => {
       if (S.got[i]) return; const x = it.x - cx; if (x < -10 || x > SW + 10) return;
       const bob = Math.round(Math.sin((f + i * 9) / 11) * 1.5);
@@ -531,6 +702,8 @@ const G = {
     // the Night's creatures
     for (const m of S.mon) this.drawMon(g, m, cx, f);
     for (const b of S.blobs) this.drawMon(g, b, cx, f);
+    if (S.boss) this.drawKing(g, S.boss, cx, f);
+    for (const b of S.soot) D.spr('soot', Math.round(b.x - cx) - 3, Math.round(b.y) - 3);
     // Kage, and the thread of light to the lamp while B is held
     this.drawKage(g, cx, f);
     for (const p of S.fx) { const x = p.x - cx, y = p.y; if (p.k === 'sm') R(g, x, y, p.t > 14 ? 2 : 1, p.t > 14 ? 2 : 1, p.t > 18 ? '9' : p.t > 8 ? '8' : 'E'); else R(g, x, y, 1, 1, p.t > 8 ? p.c : '7'); }
@@ -552,8 +725,15 @@ const G = {
     const S = this.S, f = S.frame, act = S.cast && Ph.zoneAt(this.L, this.Wd.P.x) === zi;
     line(g, x, 4, x, y - 9, '1');
     // a cloth lampshade (a trapezoid) with a fringe, the bulb glowing under it
-    for (let k = 0; k < 8; k++) R(g, x - 5 - k * 0.75, y - 9 + k, 10 + k * 1.5, 1, k < 2 ? 'o' : 'n');
-    R(g, x - 11, y - 1, 22, 1, 'o'); for (let k = -10; k <= 10; k += 3) R(g, x + k, y, 1, 2, 'o');
+    const sh = this.theme().shade || ['o', 'n', 'o'];
+    if (sh[3] === 'dome') {   // a banker's lamp: a green glass dome with a brass knob
+      R(g, x - 1, y - 11, 3, 2, 'm');
+      for (let k = 0; k < 8; k++) { const w = Math.round(6 + Math.sqrt(k + 1) * 5); R(g, x - w, y - 9 + k, w * 2 + 1, 1, k < 1 ? sh[0] : sh[1]); if (k > 1 && k < 6) R(g, x - w + 2, y - 9 + k, 2, 1, sh[2]); }
+      R(g, x - 15, y - 1, 31, 1, 'm');
+    } else {
+      for (let k = 0; k < 8; k++) R(g, x - 5 - k * 0.75, y - 9 + k, 10 + k * 1.5, 1, k < 2 ? sh[0] : sh[1]);
+      R(g, x - 11, y - 1, 22, 1, sh[2]); for (let k = -10; k <= 10; k += 3) R(g, x + k, y, 1, 2, sh[2]);
+    }
     disc(g, x, y + 2, 3, act && (f >> 2) & 1 ? '7' : 'l'); R(g, x - 1, y + 1, 2, 2, '7');
     if (act) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + f / 20, r0 = 9 + ((f >> 2) & 1); R(g, x + Math.cos(a) * r0, y + 2 + Math.sin(a) * r0, 1, 1, '7'); }
     // the "hold B" sign until the lamp has been used
@@ -578,6 +758,26 @@ const G = {
       for (let k = 1; k < n; k++) { const t = k / n, wob = Math.sin(f / 6 + k) * 2; if ((k + (f >> 2)) % 3) R(g, hx + (lx - hx) * t, hy + (ly - hy) * t + wob, 1, 1, k % 2 ? 'l' : '7'); }
     }
   },
+  drawKing(g, m, cx, f) {
+    const x = Math.round(m.x - cx), y = Math.round(m.y);
+    let spr = 'king_w' + ((m.x >> 3) & 1);
+    if (m.st === 'enter' || m.st === 'pounce') spr = 'king_jump';
+    else if (m.st === 'crouch') spr = 'king_crouch';
+    else if (m.st === 'spit') spr = 'king_spit';
+    else if (m.st === 'stun' || m.st === 'die') spr = 'king_stun';
+    const sh = (m.st === 'crouch' || m.st === 'die' || this.kingBand(m) <= 1) && (f & 2) ? 1 : 0;
+    if (m.st === 'die' && m.t > 100 && (f & 1)) return;
+    // a pool of soot under him
+    if (m.st !== 'enter') dither(g, x - 16, y - 1, 32, 2, '1', f & 1);
+    D.spr(spr, x - 17 + sh, y - 30, { flip: m.d < 0, tint: m.hurt && (f & 2) ? '7' : null });
+    if (m.st === 'stun') for (let k = 0; k < 3; k++) { const a = f / 9 + k * 2.1; D.spr('star', x + Math.round(Math.cos(a) * 12) - 4, y - 36 + Math.round(Math.sin(a) * 3) - 4); }
+  },
+  drawKingBar(m) {
+    const n = m ? m.hp : 0, wd = 120;
+    D.text(this.ja() ? '' : 'SOOT KING', 100, 22, '7', { sh: '0' });
+    if (this.ja()) this.jtext(JA.king, 100, 18, '7');
+    D.rect(100, 32, wd + 2, 5, '0'); for (let k = 0; k < KING_HP; k++) D.rect(101 + k * (wd / KING_HP), 33, wd / KING_HP - 1, 3, k < n ? (n <= KING_HP >> 1 ? 'q' : 'n') : '2');
+  },
   drawMon(g, m, cx, f) {
     if (m.dead) return;
     if (m.k === 'drip') {
@@ -590,8 +790,15 @@ const G = {
     }
     const x = Math.round(m.x - cx), y = Math.round(m.y); if (x < -20 || x > SW + 20) return;
     const burn = m.st === 'burn', flip = m.d > 0;
+    if (m.k === 'spider') { R(g, x, m.top, 1, y - 8 - m.top, '0'); }
+    if (m.k === 'eel' && !burn && this.solidAt(m.x, m.y - 3)) {   // hidden in the shadow: two red eyes, now and then
+      if ((m.t + m.i * 37) % 160 < 120 || m.st === 'leap') { const ex = x + (m.d > 0 ? 5 : -7); R(g, ex, y - 4, 2, 1, 'p'); R(g, ex + 3, y - 4, 2, 1, 'p'); }
+      return;
+    }
     let spr;
     if (m.k === 'cat') spr = m.st === 'crouch' ? 'cat_crouch' : m.st === 'pounce' ? 'cat_pounce' : m.st === 'stun' ? 'cat_flat' : (Math.floor(m.x / 5) & 1 ? 'cat0' : 'cat1');
+    else if (m.k === 'spider') spr = m.st === 'drop' || (m.t >> 3) & 1 ? 'spider0' : 'spider1';
+    else if (m.k === 'eel') spr = (m.t >> 3) & 1 ? 'eel0' : 'eel1';
     else spr = (m.t >> 3) & 1 ? 'blob0' : 'blob1';
     const s = BB.SPR[spr], w = s.w, h = s.h;
     if (burn) {   // writhing and shrinking into smoke
@@ -702,9 +909,10 @@ const G = {
     } else if (S.mode === 'cast') {
       this.stageBack(t, 40, 30);
       D.text('- CAST -', 160, 10, 'f', { a: 'c', s: 2, sh: false });
-      const rows = [['kage', 'KAGE', 'A SHADOW - B + PAD MOVES THE LAMP', 'f', 0], ['cat0', 'INKCAT', 'PROWLS THE DARK - POUNCES', 'f', 200], ['blob0', 'DRIPLET', 'DROPS FROM CRACKS IN THE CEILING', 'f', 100]];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 34; D.spr(r[0], 40, y - 4); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, '0', { layers: [['G', 1, 1], ['0', 0, 0]] }); else D.text(r[1], 76, y + 1, '0', { sh: 'G' }); D.text(r[2], 76, y + 13, 'e', { sh: false }); if (r[4]) D.text(String(r[4]), 304, y + 1, '0', { a: 'r', sh: false }); });
-      if (t > 160) { D.text('THE BRIGHT RINGS ROUND THE LAMP', 160, 176, '0', { a: 'c', sh: false }); D.text('BURN THE NIGHT\'S INK AWAY!', 160, 188, 'q', { a: 'c', sh: false }); }
+      const rows = [['kage', 'KAGE', 'A SHADOW. HOLD B: MOVE LAMP', 0], ['cat0', 'INKCAT', 'PROWLS THE DARK, POUNCES', 200], ['blob0', 'DRIPLET', 'DRIPS FROM THE CEILING', 100],
+        ['spider0', 'HANGSPIDER', 'DROPS ON YOU FROM ABOVE', 300], ['eel0', 'GLOOM EEL', 'SWIMS INSIDE THE SHADOWS', 500]];
+      rows.forEach((r, i) => { if (t < 20 + i * 24) return; const y = 38 + i * 27; D.spr(r[0], 52 - (r[0] === 'eel0' ? 9 : 6), y - 2); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, '0', { layers: [['G', 1, 1], ['0', 0, 0]] }); else D.text(r[1], 76, y, '0', { sh: 'G' }); D.text(r[2], 76, y + 11, 'e', { sh: false }); if (r[3]) D.text(String(r[3]), 312, y, '0', { a: 'r', sh: false }); });
+      if (t > 160) { D.text('THE BRIGHT RINGS ROUND THE LAMP', 160, 180, '0', { a: 'c', sh: false }); D.text('BURN THE NIGHT\'S INK AWAY!', 160, 192, 'q', { a: 'c', sh: false }); }
     } else {
       this.stageBack(t, 160, 20);
       const bd = S.board || 'normal';
