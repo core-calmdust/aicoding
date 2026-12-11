@@ -172,7 +172,7 @@
     heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
       feet: { h: .14, r: .15, inset: .5, color: '#d9dde0' } },
   };
-  const KV = 2, PV = 2;   // the KTX2 files' / the WebP pictures' version (?v=)
+  const KV = 3, PV = 3;   // the KTX2 files' / the WebP pictures' version (?v=)
   const KTX = { alii: [6, 8, 10], horizon: [6, 8, 10], surf: [6, 8, 10], heirloom: [6, 8, 10] };
   const tops2 = {};
   function topMat2(n, look) {
@@ -403,15 +403,35 @@
       const m = mat('cw' + col, () => phys({ map, color: '#ffffff', roughness: .16, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.2 }));
       return [new TT.Mesh(geo, m)];
     },
-    // pearl: a sphere sitting in the cup; black (Tahitian: dark grey with a peacock overtone) and white (South Sea: silver-white, rosé)
-    pearl(col) {
-      const TT = T(), k = gk('prl'), r = .265;
-      const geo = pgeo[k] || (pgeo[k] = (() => { const g = new TT.SphereGeometry(r, LO() ? 14 : 20, LO() ? 9 : 12); g.translate(0, r * .86, 0); if (X.share) X.share(g); return g; })());
-      const nm = nzTex('knPearlN', SZ(128), (u, v) => (fbm(u * 9, v * 6) - .5) * .003 + (hash(Math.floor(u * 50), Math.floor(v * 30)) > .992 ? -.004 : 0));
-      const iri = o => X.lite ? {} : Object.assign({ iridescence: 1, iridescenceIOR: 1.45 }, o);
-      const m = col === 1
-        ? mat('pr1', () => phys(Object.assign({ color: '#232827', roughness: .14, normalMap: nm, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.4, sheen: 1, sheenColor: '#4a6a52', sheenRoughness: .35 }, iri({ iridescenceThicknessMinimum: 280, iridescenceThicknessMaximum: 560 }))))
-        : mat('pr2', () => phys(Object.assign({ color: '#d2ccc3', roughness: .13, normalMap: nm, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.7, sheen: 1, sheenColor: '#ffd6cc', sheenRoughness: .3 }, iri({ iridescence: 1, iridescenceIOR: 1.5, iridescenceThicknessMinimum: 360, iridescenceThicknessMaximum: 520 }))));
+    // pearl: a sphere sitting in the cup, the colours of the lagoon in its orient — black (Tahitian: peacock green, aubergine,
+    // steel blue overtones) and white (South Sea: silver-white with an aqua or a rosé orient); three of each, picked by the stone's seed
+    pearl(col, sd) {
+      const TT = T(), k = gk('prl'), r = .265, v = (sd >> 3) % 3;
+      const geo = pgeo[k] || (pgeo[k] = (() => { const g = new TT.SphereGeometry(r, LO() ? 18 : 32, LO() ? 12 : 22); g.translate(0, r * .86, 0); if (X.share) X.share(g); return g; })());
+      // the nacre: faint growth rings and a few tiny pits (u round the pearl without a seam)
+      // (a point on the sphere from (u, w): the noise is taken in 3D so nothing gathers at the poles)
+      const sph = (u, w) => { const a = u * Math.PI * 2, t = w * Math.PI; return [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)]; };
+      const n3 = (p, k, o) => (fbm(p[0] * k + p[2] * .7 + o, p[1] * k + 3) + fbm(p[2] * k + 9 + o, p[1] * k - p[0] * .6)) * .5;
+      const nm = nzTex('knPearlN3', SZ(256), (u, w) => { const p = sph(u, w), q = Math.sin(w * Math.PI);
+        return (n3(p, 2.4, 1) - .5) * .003 * q + Math.sin(p[1] * 46 + n3(p, 1.5, 4) * 5) * .00012 * q * q; });
+      const P = col === 1
+        ? [['#24302c', '#2f6b5c', '#7a4a7a', 300, 620], ['#2b2630', '#6b3f6e', '#2f6a6e', 340, 560], ['#232a33', '#3f6290', '#5d7a4a', 260, 520]][v]
+        : [['#cfcbc3', '#8fd2ca', '#eaa9a2', 380, 560], ['#d4cbc3', '#eca69c', '#a0cfd6', 420, 600], ['#cbcfce', '#a6c8ea', '#e6b5a6', 360, 520]][v];
+      // the orient: soft patches of the overtone colours across the body
+      const map = X.canvasTex('knPearlC' + col + v, SZ(256), SZ(128), (g2, W, H) => {
+        const id = g2.createImageData(W, H), d = id.data, c0 = new TT.Color(P[0]), c1 = new TT.Color(P[1]), c2 = new TT.Color(P[2]), o = new TT.Color();
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const p = sph(x / W, y / H);
+          const f1 = Math.max(0, n3(p, 1.5, v * 3) - .45) * 2.2, f2 = Math.max(0, n3(p, 1.8, 11 + v) - .5) * 2;
+          o.copy(c0).lerp(c1, Math.min(.55, f1 * .6)).lerp(c2, Math.min(.4, f2 * .5));
+          const i = (y * W + x) * 4; d[i] = o.r * 255; d[i + 1] = o.g * 255; d[i + 2] = o.b * 255; d[i + 3] = 255;
+        }
+        g2.putImageData(id, 0, 0);
+      }, 1);
+      map.encoding = TT.sRGBEncoding;
+      const iri = X.lite ? {} : { iridescence: 1, iridescenceIOR: col === 1 ? 1.42 : 1.5, iridescenceThicknessMinimum: P[3], iridescenceThicknessMaximum: P[4] };
+      const m = mat('prl' + col + v, () => phys(Object.assign({ map, color: '#ffffff', roughness: col === 1 ? .1 : .09, normalMap: nm, normalScale: new TT.Vector2(.8, .8),
+        clearcoat: 1, clearcoatRoughness: .025, envMapIntensity: col === 1 ? 1.6 : 1.6, sheen: 1, sheenColor: P[1], sheenRoughness: .28 }, iri)));
       return [new TT.Mesh(geo, m)];
     },
   };
@@ -421,7 +441,7 @@
     if (!SETS.includes(set)) set = set === 'papamu' ? 'beach' : SET_OF[set] || 'pebble';   // (an old caller passing the look)
     const TT = T(), g = new TT.Group();
     seed = (seed * 16807) % 2147483647;
-    const parts = SETS_IMPL[set] ? SETS_IMPL[set](col) : [new TT.Mesh(pebbleGeo(set === 'beach' ? 1 + seed % 4 : 0), pieceMat(col, set === 'beach'))];
+    const parts = SETS_IMPL[set] ? SETS_IMPL[set](col, seed) : [new TT.Mesh(pebbleGeo(set === 'beach' ? 1 + seed % 4 : 0), pieceMat(col, set === 'beach'))];
     const rot = seed / 2147483647 * Math.PI * 2;
     parts.forEach(b => { b.castShadow = b.receiveShadow = true; b.rotation.y = rot; g.add(b); });
     g.userData = { col, h: PH, set };
