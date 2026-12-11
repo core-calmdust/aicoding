@@ -166,7 +166,7 @@ function setView(v) {
   document.body.classList.toggle('attract', v !== 'play');
   if (has3d) { Cab.view(v, layout); $('scr').hidden = true; }
   else { $('scr').hidden = false; placeScreen(); }
-  placePad(); hint();
+  placePad(); hint(); tutCap();
 }
 function hint() {
   const el = $('startHint');
@@ -176,7 +176,28 @@ function hint() {
   if (Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   el.style.bottom = (isTouch() && innerHeight > innerWidth ? Math.max(12, innerHeight * 0.03) + 200 : 24) + 'px';
 }
-addEventListener('resize', () => { if (has3d) Cab.resize(); placeScreen(); hint(); });
+// the tutorial's one line for the lesson being played, just under the screen (inside its bottom edge when there is no room)
+function tutCap() {
+  const el = $('tutCap'), ti = game.tutInfo && game.tutInfo();
+  el.hidden = !ti || !!ovKind; if (el.hidden) return;
+  const pad = isTouch() || IN.last === 'pad' || IN.last === 'touch';
+  el.textContent = '';
+  const b = document.createElement('b'); b.textContent = ti.n + '/' + ti.of; el.appendChild(b);
+  el.appendChild(document.createTextNode(T(ti.key).replace(/\{J\}/g, pad ? 'A' : 'Z').replace(/\{F\}/g, pad ? 'B' : 'X')));
+  el.classList.toggle('ok', ti.ok);
+  const r = $('scr').getBoundingClientRect(), w = Math.min(innerWidth - 16, Math.max(260, r.width));
+  el.style.maxWidth = w + 'px'; el.style.left = (r.width ? r.left + r.width / 2 : innerWidth / 2) + 'px';
+  const h = el.offsetHeight || 40, hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom;
+  const above = r.top - h - 8 >= hb + 4, below = r.bottom + h + 12 < innerHeight;
+  // on a phone the space under the screen is the pad: the line goes over the marquee above the screen, else inside its top
+  let top;
+  if (!r.height) top = innerHeight - h - 24;
+  else if (isTouch()) top = above ? r.top - h - 8 : r.top + r.height * 18 / 240;
+  else top = below ? r.bottom + 8 : above ? r.top - h - 8 : r.bottom - h - 8;
+  el.style.top = top + 'px';
+}
+game.onTut = tutCap;
+addEventListener('resize', () => { if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); });
 
 /* ---------------- overlays ---------------- */
 let ovKind = null, ovItems = [], ovSel = 0, ovDone = null;
@@ -186,11 +207,11 @@ function overlay(kind, title, items, body, onPick) {
   ov.innerHTML = `<div class="card">${title ? `<h2>${title}</h2>` : ''}${body || ''}${items.map((it, i) => `<button class="mi" data-i="${i}">${it.label}</button>`).join('')}</div>`;
   ov.querySelectorAll('.mi').forEach(b => b.onclick = () => pickOv(+b.dataset.i));
   ov.onclick = e => { if (e.target === ov && kind !== 'cont') closeOv('back'); };
-  markOv(); hint();
+  markOv(); hint(); tutCap();
 }
 function markOv() { $('ov').querySelectorAll('.mi').forEach((b, i) => b.classList.toggle('sel', i === ovSel && IN.last !== 'touch')); }
 function pickOv(i) { const it = ovItems[i]; if (!it) return; Chip.sfx('select'); closeOv(it.k); }
-function closeOv(k) { const f = ovDone; $('ov').hidden = true; $('ov').innerHTML = ''; ovKind = null; ovItems = []; ovDone = null; hint(); if (f) f(k); }
+function closeOv(k) { const f = ovDone; $('ov').hidden = true; $('ov').innerHTML = ''; ovKind = null; ovItems = []; ovDone = null; hint(); tutCap(); if (f) f(k); }
 function stepOv() {
   if (IN.p('u')) { ovSel = (ovSel + ovItems.length - 1) % ovItems.length; Chip.sfx('move'); markOv(); }
   if (IN.p('d')) { ovSel = (ovSel + 1) % ovItems.length; Chip.sfx('move'); markOv(); }
@@ -201,9 +222,17 @@ function howBody() {
   const keys = isTouch()
     ? [['✚', T('kMove')], ['A', T('kJump')], ['B', T('kFan')], ['↑', T('kPole')], ['↓+A', T('kDrop')]]
     : [['← → ↑ ↓ / WASD', T('kMove')], ['Z / Space', T('kJump')], ['X / Shift', T('kFan')], ['↓ + Z', T('kDrop')], ['Enter / P / Esc', T('kPause')], ['F', T('kFull')]];
-  return `<p class="story">${T('hs')}</p><p>${T('h1')}</p><p>${T('h2')}</p><p>${T('h3')}</p><p>${T('h4')}</p><p>${T('h5')}</p><p>${T('h6')}</p><div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>`;
+  // no wall of text any more (こあ 2026-12-11「文字だらけのは誰も読みません」): the keys, and the tutorial to learn by playing
+  return `<div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div><p class="tnote">${T('tutNote')}</p>`;
 }
-function showHow(after) { pausedForOv(); overlay('how', T('howT'), [{ k: 'ok', label: T('close') }], howBody(), () => { if (after) after(); }); }
+function showHow(after) {
+  pausedForOv();
+  const can = !game.playing() || game.S.mode === 'select';   // from the title or the mode select the tutorial can start right away
+  overlay('how', T('howT'), (can ? [{ k: 'tut', label: T('tutGo') }] : []).concat([{ k: 'ok', label: T('close') }]), howBody(), k => {
+    if (k === 'tut') { resume(); Chip.sfx('coin'); game.startTutorial(); runSid = null; setView('play'); return; }
+    if (after) after();
+  });
+}
 $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };
 let paused = false;
 function pausedForOv() { if (game.playing()) { paused = true; Chip.pause(true); } }

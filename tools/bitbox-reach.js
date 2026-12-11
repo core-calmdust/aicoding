@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const sb = { console, Math, Uint8Array, Object, Array, Error }; sb.window = sb; vm.createContext(sb);
 for (const f of ['physics.js', 'stages.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/games/mochi', f), 'utf8'), sb);
-const Ph = sb.MochiPhys, ST = sb.MochiStages, K = Ph.K;
+const Ph = sb.MochiPhys, ST = sb.MochiStages.concat(sb.MochiTutorial || []), K = Ph.K;   // the tutorial lessons too
 const only = +process.argv[2] || 0;
 let bad = 0;
 ST.forEach((def, si) => {
@@ -75,8 +75,8 @@ ST.forEach((def, si) => {
   const miss = base.dango.map((d, i) => got.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
   const missI = base.items.map((d, i) => items.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
   const missF = base.fans.map((d, i) => fans.has(i) ? null : `(${(d.x - 4) / 8},${d.y / 8})`).filter(Boolean);
-  const ok = !miss.length && !missI.length && !missF.length && perch;
+  const ok = !miss.length && !missI.length && !missF.length && (perch || (def.goal && def.goal !== 'moon'));   // a tutorial lesson has no tengu unless its goal is the Moon Mochi
   if (!ok) bad++;
-  console.log(`stage ${si + 1} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${missF.length ? '  fans missing ' + missF.join(' ') : ''}  fans ${fans.size}/${base.fans.length}${perch ? '' : '  PERCH UNREACHABLE'}`);
+  console.log(`stage ${si + 1} ${def.name.padEnd(15)} ${ok ? 'OK ' : 'NG '} states ${seen.size}  dango ${got.size}/${base.dango.length}${miss.length ? '  missing ' + miss.join(' ') : ''}${missI.length ? '  items missing ' + missI.join(' ') : ''}${missF.length ? '  fans missing ' + missF.join(' ') : ''}  fans ${fans.size}/${base.fans.length}${perch || (def.goal && def.goal !== 'moon') ? '' : '  PERCH UNREACHABLE'}`);
 });
 process.exit(bad ? 1 : 0);
