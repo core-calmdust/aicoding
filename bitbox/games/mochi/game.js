@@ -1015,12 +1015,12 @@ const G = {
     D.text((S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 240, 8, 'm', { a: 'r' });
   },
   drawIntro() {
-    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20);
-    D.rect(0, 84, 320, 76 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 76 * k - 1, 320, 1, 'm');
+    const S = this.S, def = STAGES[S.stage], k = Math.min(1, S.t / 20), bh = this.ja() ? 88 : 76;   // the Japanese line is 16px tall: a taller band so the king's words stay inside it
+    D.rect(0, 84, 320, bh * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + bh * k - 1, 320, 1, 'm');
     if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
     // the Mochi King's word on each debt (later rounds: the interest)
     if (S.t > 50) {
-      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 148, '8', { a: 'r' }); }
+      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
       else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
     }
   },
