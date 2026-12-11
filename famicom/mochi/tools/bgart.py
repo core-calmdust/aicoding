@@ -85,8 +85,9 @@ PALS = {
     # a blood-red dusk: an indigo sky (the backdrop), the keep in black, a dim deep-red sun and maroon smoke
     # (the arcade toned its sun down: こあ「4面がちょっとギラギラしてて見づらい」), grey ishigaki in the HUD's
     'castle':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0B, 0x1B, 0x2B], [0x0F, 0x00, 0x05, 0x16], [0x0F, 0x00, 0x30, 0x16]],
-    # the moon: white-jade floors with gold; the palace and the Earth in navy / blue / green; grey regolith in the HUD's
-    'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x01, 0x28, 0x30], [0x0F, 0x01, 0x11, 0x2A], [0x0F, 0x00, 0x30, 0x16]],
+    # the moon: white-jade floors with gold over grey; the palace in jade-grey, red and gold; the Earth's crescent,
+    # stars and grey regolith in the HUD's
+    'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x00, 0x28, 0x30], [0x0F, 0x10, 0x16, 0x28], [0x0F, 0x00, 0x30, 0x16]],
     # the bonus stage: 0 dango + the sakura cushion, 1 lacquer bowls / sanbo stands, 2 the yomogi cushion,
     # 3 HUD (digits colour 1, letters 3), the plain cushion, the moon and the hills
     'night':    [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x06, 0x16, 0x30], [0x0F, 0x2A, 0x30, 0x1A], [0x0F, 0x30, 0x13, 0x16]],
@@ -513,6 +514,45 @@ def paint_workshop(cv, L, P):
         cv.disc(x + 4, y + 9, 7, 0x27); cv.rect(x + 1, y + 4, 7, 10, 0x38); cv.rect(x + 3, y + 3, 3, 12, 0x38)
         for k in (5, 9, 13): cv.rect(x - 2, y + k, 13, 1, 0x27)            # ribs
         cv.rect(x + 1, y + 16, 7, 2, 0x0F); cv.px(x + 4, y + 18, 0x27)    # bottom cap and tassel
+    # rice bales (tawara) resting on the floors in free blocks, renji windows letting the moonlight in high up,
+    # and board seams over the whole wall
+    FLR = (T_PLAT, T_LTOP, T_SOLID)
+    blocks = plain_blocks(cv, L, 32, 216)
+    bales = [(x, y) for (x, y) in blocks if grid_at(L, x // 8, y // 8 + 2) in FLR and grid_at(L, x // 8 + 1, y // 8 + 2) in FLR]
+    for (x, y) in bales[::2][:6]:
+        by = y + 5
+        cv.rect(x + 2, by, 12, 11, 0x27); cv.rect(x + 1, by + 2, 14, 7, 0x27)
+        cv.rect(x + 3, by + 1, 10, 2, 0x38); cv.rect(x + 2, by + 3, 2, 3, 0x38)
+        for k in (4, 8, 11): cv.rect(x + k, by, 1, 11, 0x0F)
+        cv.rect(x, by + 4, 1, 4, 0x0F); cv.rect(x + 15, by + 4, 1, 4, 0x0F)
+        cv.rect(x + 1, by + 10, 14, 1, 0x0F)
+    used = set(bales[::2][:6])
+    wins = [(x, y) for (x, y) in blocks if y < 120 and (x, y) not in used and (x + 16, y) in blocks]
+    got = []
+    for (x, y) in sorted(wins, key=lambda b: (b[0] * 7 + b[1]) % 11):
+        if any(abs(x - q) < 64 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == 2: break
+    for (x, y) in got:
+        cv.rect(x + 1, y + 1, 30, 14, 0x0F); cv.rect(x + 3, y + 3, 26, 10, 0x38)
+        for xx in range(x + 5, x + 28, 3): cv.rect(xx, y + 3, 1, 10, 0x0F)
+        cv.rect(x + 3, y + 3, 26, 1, 0x27)
+
+def workshop_seams(cv, P):
+    # board seams over the wall, last (after the floors and props): only in blocks whose colours a palette with
+    # black can show
+    for by in range(24, 216, 8):
+        for x in range(4, W, 16):
+            bx = x // 16 * 16
+            ys = (by // 8) * 8
+            sr = ys // 8; mate = sr + 1 if nt_row(sr) % 2 == 0 else sr - 1
+            if nt_row(mate) // 2 != nt_row(sr) // 2: mate = sr
+            y0, y1 = min(sr, mate) * 8, max(sr, mate) * 8 + 8
+            blk = set(np.unique(cv.p[y0:y1, bx:bx + 16]).tolist()) | {0x0F}
+            if cv.keep[y0:y1, bx:bx + 16].any(): continue
+            if not any(blk <= set(P[k]) for k in (1, 2)): continue
+            for y in range(max(30, ys), ys + 8):
+                if cv.p[y, x] == cv.bg: cv.px(x, y, 0x0F)
 
 def paint_castle(cv, L, P):
     R = random.Random(41)
@@ -580,31 +620,74 @@ def paint_castle(cv, L, P):
     for i in range(16): cv.px(int(R.random() * W), 40 + int(R.random() * 160), 0x16)
 
 def paint_moon(cv, L, P):
+    # the Mochi King's palace (as the arcade's: white jade walls, gold roofs, red pillars) on a starry black sky,
+    # the Earth as a thin crescent in the HUD's grey and white (こあ avoids blue), a silver osmanthus tree with gold
+    # blossoms (the moon's tree), red lanterns, grey regolith hills
     R = random.Random(53)
     stars(cv, R, 70, 190, [0x30, 0x00])
-    # the Earth: blue seas, green land, a night side
-    ex, ey, er = 46, 44, 18
-    cv.disc(ex, ey, er, 0x11)
-    for (x, y, r) in ((-6, -5, 6), (-2, 2, 5), (5, -8, 4), (7, 5, 5), (-10, 7, 3)): cv.disc(ex + x, ey + y, r, 0x2A)
-    for y in range(-er, er + 1):
-        for x in range(-er, er + 1):
-            if x * x + y * y > er * er: continue
-            if (x - 13) ** 2 + y * y < 16 * 16: cv.px(ex + x, ey + y, 0x01)
-    # the Mochi King's palace: its tiers hang under the floors (the row under a floor is in the floor's block: navy
-    # roofs with a gold edge fit its palette), blue-lit windows in the free row below, navy pillars
+    for (x, y) in ((22, 36), (98, 30), (172, 44), (236, 30), (150, 92), (14, 132)):
+        cv.px(x, y, 0x30); cv.px(x - 1, y, 0x00); cv.px(x + 1, y, 0x00); cv.px(x, y - 1, 0x00); cv.px(x, y + 1, 0x00)
+    # the Earth: its night side black (it hides the stars), a white crescent, grey cloud bands on the lit part
+    ex, ey, er = 46, 46, 17
+    for y in range(-er - 1, er + 2):
+        for x in range(-er - 1, er + 2):
+            d = x * x + y * y
+            if d > (er + 1) ** 2: continue
+            dn = (x - 9) ** 2 + (y - 3) ** 2
+            if d > er * er: c = 0x00 if dn >= (er + 2) ** 2 else cv.bg
+            elif dn < (er - 1) ** 2: c = cv.bg
+            elif dn < (er + 2) ** 2: c = 0x00
+            else: c = 0x30
+            cv.px(ex + x, ey + y, c)
+    for (y, x0, w) in ((-9, -12, 5), (-3, -16, 4), (4, -15, 6), (10, -11, 5)):
+        for k in range(w):
+            if (ex + x0 + k - ex) ** 2 + y * y <= er * er and cv.p[ey + y, ex + x0 + k] == 0x30: cv.px(ex + x0 + k, ey + y, 0x00)
+    # the palace: its tiers hang under the floors (the row under a floor is in the floor's block: a gold eave over
+    # grey tiles), gold-lit lattice windows framed in red in the free row below, red pillars
+    def lad_blk(x, y):
+        c0, r0 = (x // 16) * 2, (y // 16) * 2
+        return any(grid_at(L, c, r) == T_LAD for c in (c0, c0 + 1) for r in range(r0 - 1, r0 + 3))
+    def P_(x, y, c):
+        if 0 <= x < W and not lad_blk(x, y): cv.px(x, y, c)
+    def R_(x, y, w, h, c):
+        for yy in range(y, y + h):
+            for xx in range(x, x + w): P_(xx, yy, c)
     tiers = ((8, 168, 232), (13, 156, 244), (18, 146, 252), (23, 140, 256))
     for (row, x0, x1) in tiers:
         y = row * 8
         for x in range(x0, min(x1, W)):
             e = min(x - x0, x1 - 1 - x); lift = 2 if e < 2 else (1 if e < 5 else 0)
-            cv.rect(x, y - lift, 1, 1, 0x28); cv.rect(x, y + 1 - lift, 1, 5 + lift, 0x01)
-            if (x - x0) % 4 == 0: cv.px(x, y + 3, 0x0F)
+            R_(x, y - lift, 1, 1, 0x28); R_(x, y + 1 - lift, 1, 5 + lift, 0x00)
+            if (x - x0) % 4 == 0: R_(x, y + 2, 1, 3, 0x0F)
+            P_(x, y + 5, 0x28 if (x - x0) % 4 == 2 else 0x00)
         for x in range(x0 + 6, min(x1, W) - 4, 12):
-            cv.rect(x, y + 8, 6, 7, 0x11); cv.rect(x + 2, y + 8, 1, 7, 0x01); cv.rect(x, y + 11, 6, 1, 0x01)
-        for x in range(x0 + 2, min(x1, W), 12): cv.rect(x, y + 6, 2, 34 if row < 23 else 26, 0x01)
+            R_(x - 1, y + 8, 8, 7, 0x16); R_(x, y + 8, 6, 6, 0x28)
+            R_(x + 2, y + 8, 1, 6, 0x16); R_(x, y + 10, 6, 1, 0x16)
+        for x in range(x0 + 2, min(x1, W), 12): R_(x, y + 8, 2, 32 if row < 23 else 24, 0x16); P_(x, y + 8, 0x10)
+    # the spire on the top roof
     cx = 200
-    cv.rect(cx - 1, 34, 2, 20, 0x28); cv.disc(cx, 32, 2, 0x28); cv.rect(cx - 4, 50, 8, 2, 0x28)
-    for k in range(3): cv.rect(cx - 3 + k, 44 - k * 4, 6 - k * 2, 1, 0x28)
+    cv.rect(cx - 1, 36, 2, 26, 0x28); cv.disc(cx, 34, 2, 0x28); cv.px(cx, 33, 0x10)
+    for k in range(3): cv.rect(cx - 4 + k, 46 - k * 4, 8 - k * 2, 1, 0x16)
+    cv.rect(cx - 5, 58, 10, 2, 0x16)
+    # sky lanterns drifting up over the open left side: gold paper with red bands (not a red ball: ころりん is one), each alone in its block
+    got = []
+    for (x, y) in sorted(plain_blocks(cv, L, 64, 200), key=lambda b: ((b[0] * 5 + b[1] * 3) % 13)):
+        if x > 136 or any(abs(x - q) < 40 and abs(y - r) < 40 for q, r in got): continue
+        got.append((x, y))
+        if len(got) == 4: break
+    for (x, y) in got:
+        x += 4; y += 2
+        cv.rect(x + 2, y, 4, 1, 0x16); cv.rect(x + 1, y + 1, 6, 8, 0x28); cv.rect(x + 2, y + 9, 4, 1, 0x28)
+        cv.rect(x + 1, y + 1, 6, 1, 0x16); cv.rect(x + 1, y + 8, 6, 1, 0x16)
+        cv.rect(x + 1, y + 2, 1, 6, 0x16); cv.rect(x + 3, y + 3, 1, 4, 0x10)
+        cv.rect(x + 2, y + 10, 4, 1, 0x16); cv.px(x + 4, y + 12, 0x16)
+    # far regolith hills along the bottom, lit rims
+    for x in range(W):
+        h = int(8 + 4 * math.sin(x / 23) + 2 * math.sin(x / 9 + 1))
+        y0 = 216 - h
+        if not grid_clear(L, x // 16 * 2, 25, 2, 2): continue
+        for y in range(y0, 216):
+            if cv.p[y, x] == cv.bg: cv.px(x, y, 0x00 if y > y0 else 0x30)
 
 def paint_night(cv, L, P):
     # MOCHI BOUNCE: a clear night, a big full moon rising behind low hills (palette 3), stars
@@ -745,6 +828,7 @@ def build_stage(si):
     if not is_bonus:
         draw_grid(cv, L, th, P)
         extras = stage_extras(cv, L, th, P)
+        if th == 'workshop': workshop_seams(cv, P)
     else:
         extras = {'tiles': []}
     # conveyor / glass cells: forced to the floor palette, their tiles live in R3
