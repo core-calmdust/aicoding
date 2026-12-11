@@ -4,7 +4,7 @@
    For every page × width (phones 320/360/375/390/414/430 and PC 1366/1920) × 14 languages, on the home screen:
    - the title logo (its drawn text and mark, measured with a Range so text spilling out of its box counts) and the series link
      must not cross any header button (getBoundingClientRect, 1 px tolerance), and must stay inside the window;
-   - every header button keeps a tap area of at least 44×44 px: points across a 44 px square around its centre (1 px tolerance for pixel snapping; inside the
+   - every header button keeps a tap area 44 px tall and as wide as the button itself (icons sit side by side with no gap since 2026-12-11, ユーザー「右側のアイコンの間隔を詰めて」): points across that box around its centre (1 px tolerance for pixel snapping; inside the
      window) must all hit that button (document.elementFromPoint), so a padded hit area counts and a neighbour stealing taps fails;
    - the header itself does not spill sideways, and the page is not wider than the window. */
 const path = require('path'), fs = require('fs');
@@ -34,7 +34,7 @@ const probe = () => {
   if (logo && vis(logo)) logo.querySelectorAll('b, small, span').forEach(e => { if (vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') out.push(`title cut: “${e.textContent.trim().slice(0, 24)}” (${e.scrollWidth}>${e.clientWidth})`); });
   for (const b of btns.filter(b => b.matches('.ib'))) {
     const r = b.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; let miss = 0;
-    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const x = cx - 21 + i * 7, y = cy - 21 + j * 7; if (x < 0 || x >= vw || y < 0) continue; const el = document.elementFromPoint(x, y); if (!el || el.closest('.ib') !== b) miss++; }
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const hw = Math.min(44, r.width) / 2 - 1, x = cx - hw + i * hw / 3, y = cy - 21 + j * 7; if (x < 0 || x >= vw || y < 0) continue; const el = document.elementFromPoint(x, y); if (!el || el.closest('.ib') !== b) miss++; }
     if (miss) out.push(`tap area under 44 px: ${b.id ? '#' + b.id : '.' + b.className.split(' ').join('.')} (${Math.round(r.width)}×${Math.round(r.height)}, ${miss} of 49 points miss)`);
   }
   const tr = top.getBoundingClientRect(); if (top.scrollWidth > top.clientWidth + 1) out.push(`header spills sideways (${top.scrollWidth} > ${top.clientWidth})`);

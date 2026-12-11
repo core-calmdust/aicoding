@@ -705,8 +705,8 @@ html:is([lang=zh-TW]) body{--font:'PingFang TC','Microsoft JhengHei','Noto Sans 
    44×44 square (an invisible ::after, buttons spaced 44 px apart); on phones the title shrinks with the width (clamp) and,
    if it still does not fit, wraps to two balanced lines inside the header instead of sliding under the buttons.
    Checked by sudoku/tools/header-check.js (6 phone widths + PC × 14 languages, also すぴーど数独 and さんすうクロス). */
-.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-.top .ib{margin-inline-start:8px}
+.top .ib::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:44px;transform:translate(-50%,-50%)}
+.top .ib{margin-inline-start:0}
 .brand{gap:2px}
 .logo{min-width:0;max-width:100%;text-align:start}
 .logo b{min-width:0}
