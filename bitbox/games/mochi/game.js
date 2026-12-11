@@ -234,10 +234,10 @@ const G = {
     } else if (tg.st === 'wind') {
       if (tg.t === 24) {
         const L = this.L, side = rng(S) < 0.5 ? -1 : 1;
-        S.dar.push({ x: L.perch.x + 12 + side * 6, y: L.perch.y, vx: side, vy: -1.6, st: 'air', t: 0, rot: 0, spd: (1.25 + S.stage * 0.08) * this.spd(), id: S.frame });
+        S.dar.push({ x: L.perch.x + 12 + side * 6, y: L.perch.y, vx: side, vy: -1.6, st: 'air', t: 0, rot: 0, spd: (0.95 + S.stage * 0.06) * this.spd(), id: S.frame });   // a daruma rolls a little slower than Pyon runs
         Chip.sfx('throw');
       }
-      if (tg.t > 40) { tg.st = 'idle'; tg.t = 0; tg.next = Math.round(def.throwEvery / this.spd() * (0.75 + rng(S) * 0.5) * (S.hurry ? 0.7 : 1)); }
+      if (tg.t > 40) { tg.st = 'idle'; tg.t = 0; tg.next = Math.round(def.throwEvery * 1.45 / this.spd() * (0.75 + rng(S) * 0.5) * (S.hurry ? 0.7 : 1)); }
     } else if (tg.st === 'angry') {
       if (tg.t === 50) { S.moon = { x: this.L.perch.x + 4, y: this.L.perch.y - 16, t: 0 }; Chip.sfx('door'); }
       if (tg.t > 60) { tg.st = 'fly'; tg.t = 0; }
@@ -399,7 +399,7 @@ const G = {
     d.x = Ph.wrapX(d.x);
     if (Ph.isSolid(Ph.tile(L, Math.floor((d.x + d.vx * 6) / 8), Math.floor((d.y - 4) / 8)))) d.vx = -d.vx;
     const la = Ph.ladderBelow(L, d.x, Math.round(d.y));
-    if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.33) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
+    if (la && Math.abs(d.x - la.cx) < d.spd && d.lastLad !== la.c * 100 + d.y && !d.back) { d.lastLad = la.c * 100 + d.y; if (rng(S) < 0.22) { d.st = 'lad'; d.lad = la; d.x = la.cx; d.y += 1; return; } }
     if (!Ph.support(L, d.x, d.y)) { d.st = 'air'; d.vy = 0; d.back = 0; d.hot = 0; }
   },
   die() {
@@ -429,7 +429,7 @@ const G = {
   },
   afterGame() {
     const S = this.S, sc = this.scores();
-    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; S.name = ['A', 'A', 'A']; S.ni = 0; S.cur = 0; Chip.play('entry'); }
+    if (S.score > sc[sc.length - 1].s) { S.mode = 'entry'; S.t = 0; const last = BB.load().name; S.name = (typeof last === 'string' && last.length === 3 ? last : 'AAA').split(''); S.ni = 0; S.cur = 0; Chip.play('entry'); }   // the last name entered comes back (こあ 2026-12-11)
     else { this.S = this.attractState(); Chip.play('title'); if (this.onEnd) this.onEnd(); }
   },
   stepEntry() {
@@ -438,14 +438,15 @@ const G = {
     if (IN.p('u') || IN.p('r')) { k = (k + 1) % AL.length; Chip.sfx('move'); }
     if (IN.p('d') || IN.p('l')) { k = (k + AL.length - 1) % AL.length; Chip.sfx('move'); }
     S.name[S.ni] = AL[k];
-    if (IN.p('a') || IN.p('st')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
+    if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }   // START: take the name as it stands
+    if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
     if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
     if (S.t > 3600) this.commitEntry();
   },
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
     const sc = this.scores().concat([{ n: S.name.join(''), s: S.score, me: 1 }]).sort((a, b) => b.s - a.s).slice(0, 10);
-    r.scores[RECKEY] = sc.map(x => ({ n: x.n, s: x.s })); BB.save(r);
+    r.scores[RECKEY] = sc.map(x => ({ n: x.n, s: x.s })); r.name = S.name.join(''); BB.save(r);
     this.S = this.attractState(); this.S.mode = 'scores'; this.S.hl = S.name.join('') + S.score;
     Chip.play('title'); if (this.onEnd) this.onEnd();
   },
@@ -655,7 +656,7 @@ const G = {
     D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
     D.text('SCORE ' + D.num(S.score), 160, 84, 'x', { a: 'c' });
     for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
-    D.text('↑↓ SELECT   A OK   B BACK', 160, 170, '8', { a: 'c' });
+    D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
     D.spr('py_cheer', 152, 190);
   },
   // ---- save support ----
