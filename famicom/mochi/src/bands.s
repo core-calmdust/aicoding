@@ -158,6 +158,8 @@ bands_load:
   sta ptr+1
   ldy #0
   lda (ptr),y
+  clc
+  adc #1                  ; and first the HUD's split at row 3 (no move: v as it runs), for the play field's R3
   sta bd_n
   lda #0
   ldx #MAXSP + 1
@@ -170,9 +172,12 @@ bands_load:
 @s:
   cpx bd_n
   beq @done
+  lda #3
+  cpx #0
+  beq :+
   iny
   lda (ptr),y             ; k
-  sta t1
+: sta t1
   asl
   asl
   asl

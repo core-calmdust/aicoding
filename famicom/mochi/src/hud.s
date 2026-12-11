@@ -51,16 +51,20 @@ sbg_banks:               ; the stage's CHR bank table (deduplicated banks) → b
   sta ptr
   lda bg_banks_hi,x
   sta ptr+1
-  ldy #17
+  ldy #18
 : lda (ptr),y
   sta bg_tab,y
   dey
   bpl :-
-  ldx #3
+  ldx #2
 : lda bg_tab,x
   sta chr_bank,x
   dex
   bpl :-
+  lda bg_tab+18             ; R3: the HUD's above the split at row 3, the play field's below it
+  sta chr_bank+3
+  lda bg_tab+10
+  sta play_r3
   lda #CHR_R6             ; sprite banks R6 R7 (R4 Pyon, R5 tengu: set while drawing)
   sta chr_bank+6
   lda #CHR_R7
@@ -157,7 +161,8 @@ stage_bg:
   jmp set_bank8
 
 .segment "WRAM"
-bg_tab:   .res 18          ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass)
+bg_tab:   .res 19          ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass: the play field), R3 of the HUD
+play_r3:  .res 1           ; the play field's R3 (the IRQ at row 3 puts it in; bg_anim picks it)
 
 .segment "GAME"
 ; bg_anim: the dango bob (bank R2, 8 steps over 88 frames) and the conveyors / glass floors (bank R3)
@@ -184,7 +189,7 @@ bg_anim:
 @on:
   ldy t0
   lda bg_tab+10,y
-  sta chr_bank+3
+  sta play_r3
   ; springs squashed while their timer runs
   ldx alt_n
   beq @r
@@ -247,6 +252,10 @@ alt_put:
   sta ptr
   lda alt_data+1,y
   sta t7                  ; cells
+  jsr box_hides           ; under a box: not now (it is put again when the box goes, box_tick)
+  bcc :+
+  rts
+:
   tya
   clc
   adc #4
@@ -300,6 +309,8 @@ bg_eat:
   ldy #32
   lda t1
   sta (ptr2),y
+  jsr box_hides2          ; under a box: the box puts it back from the copy when it goes
+  bcs @r
   lda #2
   ldy #$80
   jsr vb_open
@@ -307,6 +318,7 @@ bg_eat:
   sta vbuf,x
   lda t1
   sta vbuf+1,x
+@r:
   rts
 
 ; ---------------- the HUD ----------------
@@ -496,6 +508,8 @@ box_lp:   .res 1
 box_open:
   sta box_scr
   stx box_scr+1
+  lda #0                  ; a plain box (banner_show makes it a panel)
+  sta box_sp
   lda box_on
   beq :+
   ; restore the old one at once is too much for a frame: just let the new one start after it is gone
@@ -564,7 +578,7 @@ box_tick:
   ldy #0
   jsr vb_open
   ldy box_w
-  lda #0
+  lda box_sp              ; the panel's plain tile, or blank
 : sta vbuf,x
   inx
   dey
@@ -599,6 +613,9 @@ box_tick:
   lda #BOX_SHOWN
   sta box_ph
   rts
+: ldx box_sp
+  beq :+
+  jmp box_line_pn
 : clc
   adc box_r0
   jsr sr_rowaddr
@@ -667,6 +684,7 @@ box_tick:
   lda #0
   sta t6
   jsr box_attr
+  jsr alt_redo
   lda #0
   sta box_on
   sta box_ph
@@ -815,4 +833,183 @@ box_attr:                 ; t6 = 1: palette 3 over the box, 0: back to the copy
   bcs @far9270
   jmp @ar
 @far9270:
+  rts
+
+; ---------------- banner panels (READY!, STAGE CLEAR! ... on the play field) ----------------
+; A banner_show box is a solid panel (bgart.py: the banner panel): its blank cells are TID_PANEL and each line of text
+; is two rows, the letters' upper halves (pn_up) over their lower halves (pn_lo), centred in the 16 px.
+.segment "WRAM"
+box_sp:   .res 1          ; 0: a plain box (the bonus stage's), TID_PANEL: a banner panel
+pn_buf:   .res 12         ; a line made on the fly (pn_bput)
+pn_row:   .res 1
+pn_col:   .res 1
+pn_n:     .res 1
+pn_c:     .res 1
+pn_h:     .res 1
+pn_y0:    .res 1
+pn_x:     .res 1
+.segment "FIXED"
+; box_line_pn: (box_tick, BOX_LINES) A = the line's row in the box, Y = box_lp on it, ptr2 = the script
+box_line_pn:
+  pha
+  iny
+  lda (ptr2),y
+  clc
+  adc box_c0
+  sta pn_col
+  iny
+  lda (ptr2),y
+  sta pn_n
+  iny
+  pla
+  jsr pn_put
+  sty box_lp
+  rts
+; pn_bput: pn_put from pn_buf
+pn_bput:
+  ldy #<pn_buf
+  sty ptr2
+  ldy #>pn_buf
+  sty ptr2+1
+  ldy #0
+; pn_put: A = row in the box, pn_col = screen column, pn_n = characters at ptr2 + Y (font TIDs as TX writes them,
+; 0 = a space); upper halves in that row, lower halves in the next. Returns Y past the text.
+pn_put:
+  clc
+  adc box_r0
+  sta pn_row
+  sty pn_y0
+  lda #0
+  sta pn_h
+@half:
+  lda pn_row
+  clc
+  adc pn_h
+  jsr sr_rowaddr
+  lda ptr
+  clc
+  adc pn_col
+  sta ptr
+  lda pn_n
+  sta pn_c
+  ldy #0
+  jsr vb_open
+  ldy pn_y0
+@c:
+  stx pn_x
+  lda (ptr2),y
+  sec
+  sbc #192
+  bcc @sp
+  tax
+  lda pn_h
+  bne @lo
+  lda pn_up,x
+  bcs @put
+@lo:
+  lda pn_lo,x
+  bcs @put
+@sp:
+  lda #TID_PANEL
+@put:
+  ldx pn_x
+  sta vbuf,x
+  inx
+  iny
+  dec pn_c
+  bne @c
+  inc pn_h
+  lda pn_h
+  cmp #2
+  bne @half
+  rts
+
+; box_hides: is the run of t7 cells from PPU address ptr (on one NT row; bg_eat: and the row below) under the box?
+; carry set: yes (box_on in any phase: being filled, shown or put back)
+.segment "WRAM"
+bh_r:     .res 1
+bh_e:     .res 1
+.segment "FIXED"
+box_hides:
+  lda box_on
+  beq @no
+  lda ptr                 ; the NT row: (hi & 3) * 8 + lo / 32, + 30 in the second nametable
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  sta bh_r
+  lda ptr+1
+  and #3
+  asl
+  asl
+  asl
+  ora bh_r
+  ldx ptr+1
+  cpx #$28
+  bcc :+
+  adc #29                 ; (carry set: + 30)
+: sta bh_r
+  lda box_c0              ; columns: c < c0 + w and c + n > c0
+  clc
+  adc box_w
+  sta bh_e
+  lda ptr
+  and #31
+  cmp bh_e
+  bcs @no
+  clc
+  adc t7
+  cmp box_c0
+  beq @no
+  bcc @no
+  ldx box_r0
+  ldy box_h
+@r:
+  lda row_nt,x
+  cmp bh_r
+  beq @yes
+  inx
+  dey
+  bne @r
+@no:
+  clc
+  rts
+@yes:
+  sec
+  rts
+; alt_redo: the springs' and mortars' tiles again (a box over them has gone)
+alt_redo:
+  lda #$FF
+  ldx #3
+: sta spr_sq,x
+  dex
+  bpl :-
+  ldx #2
+: sta mal_dn,x
+  dex
+  bpl :-
+  rts
+; box_hides2: (bg_eat) the cell at ptr or the one below it
+box_hides2:
+  lda #1
+  sta t7
+  jsr box_hides
+  bcs @r
+  lda ptr
+  pha
+  clc
+  adc #32
+  sta ptr
+  lda ptr+1
+  pha
+  adc #0
+  sta ptr+1
+  jsr box_hides
+  pla
+  sta ptr+1
+  pla
+  sta ptr
+@r:
   rts

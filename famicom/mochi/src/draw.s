@@ -1217,17 +1217,18 @@ draw_play:
   jmp oam_clear_rest
 
 ; text_front: the sprites over a banner box (READY!, STAGE CLEAR ...) or over the HUD go behind the background,
-; so that letters are never hidden by a character (2026-12-11): a sprite still shows through the box's and
-; the HUD's backdrop-coloured pixels, only the letters cover it
+; so that letters are never hidden by a character (2026-12-11). A banner on the play field is a solid panel
+; (hud.s pn_put, 2026-12-12): every pixel of it is opaque, so they vanish under it; the bonus stage's plain boxes
+; and the HUD still let them show through their backdrop-coloured pixels
 text_front:                 ; (the HUD band is done in draw_meta, ms_hy)
   lda box_on
   beq @r
-  lda box_r0                ; box: y from r0 * 8 - 8 to (r0 + h) * 8, x from c0 * 8 - 7 to (c0 + w) * 8
-  asl
+  lda box_r0                ; box: y from r0 * 8 - 16 (8x16 sprites: a kine coming down into it) to (r0 + h) * 8,
+  asl                       ; x from c0 * 8 - 7 to (c0 + w) * 8
   asl
   asl
   sec
-  sbc #8
+  sbc #16
   sta t0
   lda box_r0
   clc

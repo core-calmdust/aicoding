@@ -1191,6 +1191,7 @@ step_enemy:
 @ns:
   cmp #ES_STUN
   bne @nst
+  jsr stun_drop
   dec e_stun,x
   beq :+
   rts
@@ -1231,7 +1232,10 @@ step_enemy:
   bne :+
   jmp en_climb
 : cmp #ES_FALL
-  bne :+
+  beq @fall
+  jsr walk_drop
+  bcc :+
+@fall:
   jmp en_fall
 : lda e_type,x
   cmp #A_KASA
@@ -2692,4 +2696,55 @@ contact:
   adc #1
 : clc
   adc gust_x
+  rts
+
+; ---------------- a floor that blinks away under an enemy (5面, as the arcade's stepEnemy) ----------------
+.segment "FIXED"
+; stun_drop: X stunned (not off a ladder) with nothing under it drops where it is, still stunned
+stun_drop:
+  lda e_pre,x
+  cmp #ES_CLIMB
+  beq @r
+  lda e_xh,x
+  jsr sup_at
+  bne @r
+  lda #77
+  jsr grav
+  jsr fall_land
+  bcc :+
+  lda #0
+  sta e_vyl,x
+  sta e_vyh,x
+: lda e_yh,x
+  cmp #230
+  bcc @r
+  lda #216
+  sta e_yh,x
+  lda #0
+  sta e_yl,x
+  sta e_vyl,x
+  sta e_vyh,x
+@r:
+  rts
+; walk_drop: X walking or crouching with nothing under it falls instead of pacing on thin air (carry set)
+walk_drop:
+  lda e_st,x
+  cmp #ES_WALK
+  beq :+
+  cmp #ES_CROUCH
+  bne @no
+: lda e_xh,x
+  jsr sup_at
+  bne @no
+  lda #ES_FALL
+  sta e_st,x
+  lda #0
+  sta e_vyl,x
+  sta e_vyh,x
+  sta e_vxl,x
+  sta e_vxh,x
+  sec
+  rts
+@no:
+  clc
   rts
