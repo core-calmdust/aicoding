@@ -8,7 +8,14 @@
 const fs = require('fs'), path = require('path');
 const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
-const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
+const DONE = ['hex', 'fanorona', 'janggi', 'agon', 'latrunculi', 'checkers', 'tafl', 'xiangqi', 'gomoku', 'mancala'];   // (janggi: 2026-11-27 担当D; agon: 2026-11-27 担当F; latrunculi: 2026-11-27 担当D)
+// (2026-12-12 担当A 追88) the 3D table's own rule takes a move back in three places, and the 2D does the same there (⑨ the same rule on both):
+//  checkers・tafl・xiangqi — the last move, or a blunder (pzBlunder = 3D ckBlunder/tfBlunder/xqBlunder), is taken back with the right
+//  move marked and named (atlas/puzzles.js back()); gomoku — a 1-move puzzle is judged at once with the winning points (gmMoved
+//  p.n <= 1); mancala — a 'pick' puzzle shows the best pit (mcFail). Other moves off the solution are played on in both. Never allowed:
+//  「良い手です」(pz.good) on the way.
+const BACK = 'puzzleMove: takes the move back (failBack)', DROP = 'puzzleMove: removes the played move', OK = "puzzleMove: marks the right move ('ok') after a wrong one", NAME = 'puzzleMove: names the right move after a wrong one (pz.best · pz.failWhy · pz.failBlock)';
+const SAME3D = { checkers: [BACK, DROP, OK, NAME], tafl: [BACK, DROP, OK, NAME], xiangqi: [BACK, DROP, OK, NAME], gomoku: [DROP, OK, NAME], mancala: [OK] };
 function fnBody(src, name) {
   const i = src.search(new RegExp('\\n(async )?function ' + name + '\\(')); if (i < 0) return '';
   const j = src.indexOf('\n}', i + 1); return j < 0 ? src.slice(i) : src.slice(i, j + 2);
@@ -56,7 +63,7 @@ function verify(opt = {}) {
     if (!/function puzzleMove\(/.test(src)) continue;
     const h = scan(src);
     if (!h.length) continue;
-    if (DONE.includes(g)) h.forEach(x => out.push({ step: 'pz88', q: g, msg: x })); else pending[g] = h.length;
+    if (DONE.includes(g)) h.filter(x => !(SAME3D[g] || []).includes(x)).forEach(x => out.push({ step: 'pz88', q: g, msg: x })); else pending[g] = h.length;
   }
   return { out, pending };
 }

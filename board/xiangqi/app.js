@@ -1897,7 +1897,7 @@ async function puzzleMove(m) {
     pzStatus(W ? `<b class="ng">${t('pz.stray')}</b> ${W.say(LANG, wy, reach, left2)}` : `<b class="ng">${t('pz.stray')}</b> ${PZBook.t('movesLeft', { n: Pz.n - Pz.used })}`);
     return;
   }
-  pzStatus(t('pz.good'));
+  pzStatus(t('pz.checking'));   // (2026-12-12 追88・追91: the same words as after a move off the solution — no 「良い手です」 on the way, as the 3D table)
   const dl = await mateReq(Pz.n - Pz.used, true);
   if (!dl || puzzle !== Pz || tok !== busyToken) return;
   await sleep(Math.max(0, dm + 250));
