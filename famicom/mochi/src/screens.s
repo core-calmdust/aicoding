@@ -2,6 +2,7 @@
 .segment "GAME"
 ; intro_screen: (rendering off) STAGE n and its name on black, with the stage's font bank
 intro_screen:
+  jsr oam_clear
   lda g_stage
   jsr stage_bg_banks
   ; clear the nametable

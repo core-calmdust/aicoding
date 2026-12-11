@@ -327,6 +327,9 @@ rand:                   ; A = random byte
   rts
 
 ; ---------------- OAM ----------------
+oam_clear:              ; hide every sprite
+  lda #0
+  sta oam_i
 oam_clear_rest:         ; hide sprites from oam_i to the end
   ldx oam_i
   lda #$ff

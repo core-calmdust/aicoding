@@ -492,7 +492,7 @@ clear_bonus_text:
 : lda sc_dig,y
   clc
   adc #TID_D0
-  sta vbuf+4,x
+  sta vbuf+6,x            ; after "BONUS "
   inx
   iny
   cpy #6

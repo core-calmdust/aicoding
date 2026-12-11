@@ -44,26 +44,22 @@ sbg_pal:
   lda #1
   sta pal_dirty
   rts
-sbg_banks:
-  lda t9
-  asl
-  sta t0
-  asl
-  asl
-  asl
-  clc
-  adc t0                  ; x 18
-  clc
-  adc #CHR_BG
-  sta bg_bank
-  sta chr_bank+0
-  clc
-  adc #1
-  sta chr_bank+1
-  adc #1
-  sta chr_bank+2
-  adc #8
-  sta chr_bank+3
+sbg_banks:               ; the stage's CHR bank table (deduplicated banks) → bg_tab, R0-R3
+  ldx t9
+  lda bg_banks_lo,x
+  sta ptr
+  lda bg_banks_hi,x
+  sta ptr+1
+  ldy #17
+: lda (ptr),y
+  sta bg_tab,y
+  dey
+  bpl :-
+  ldx #3
+: lda bg_tab,x
+  sta chr_bank,x
+  dex
+  bpl :-
   lda #CHR_R6             ; sprite banks R6 R7 (R4 Pyon, R5 tengu: set while drawing)
   sta chr_bank+6
   lda #CHR_R7
@@ -158,7 +154,7 @@ stage_bg:
   jmp set_bank8
 
 .segment "WRAM"
-bg_bank:  .res 1
+bg_tab:   .res 18          ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass)
 
 .segment "GAME"
 ; bg_anim: the dango bob (bank R2, 8 steps over 88 frames) and the conveyors / glass floors (bank R3)
@@ -171,9 +167,8 @@ bg_anim:
   jsr div16_8
   lda m_a
   and #7
-  clc
-  adc #2
-  adc bg_bank
+  tay
+  lda bg_tab+2,y
   sta chr_bank+2
   ; conveyor phase (frame >> 2) & 3, glass shown unless off or blinking off in its warning
   lda g_frame
@@ -190,10 +185,8 @@ bg_anim:
 @off:
   inc t0
 @on:
-  lda bg_bank
-  clc
-  adc #10
-  adc t0
+  ldy t0
+  lda bg_tab+10,y
   sta chr_bank+3
   ; springs squashed while their timer runs
   ldx alt_n
