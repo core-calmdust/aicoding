@@ -214,8 +214,7 @@ stage_enter:
   jsr set_spdi
   jsr life_reset
   lda #0
-  sta g_frame
-  sta g_frame+1
+  GF_ZERO
   sta blink_ph
   jsr draw_play
   jsr ppu_on
