@@ -266,7 +266,8 @@ const S7 = {
     .concat(['<circle cx="20" cy="26" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 26V12l4-5 4 5v14M14.5 12h11M17 17h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 9l6 3M32 9l-6 3M20 3v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>']),
   // ゼロイチならべ: the day counted in 0 and 1 on three tiles (001 … 110); the seventh 111 under a crown
   zeroone: [1, 2, 3, 4, 5, 6, 7].map(n => [...n.toString(2).padStart(3, '0')].map((d, i) => { const x = 3 + i * 11.6, y = n === 7 ? 15 : 12;
-    return d === '1' ? `<rect x="${x}" y="${y}" width="10.4" height="15" rx="3" fill="currentColor"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="#fff">1</text>`
+    // the 1 is cut out of the filled tile (evenodd), so it shows whatever colour the stamp is drawn in (a white text vanished on a white stamp)
+    const c = x + 5.2, f = v => v.toFixed(1); return d === '1' ? `<path fill="currentColor" fill-rule="evenodd" d="M${f(x + 3)} ${y}h4.4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-4.4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM${f(c + 1.3)} ${f(y + 3)}V${f(y + 12)}H${f(c - 1.1)}V${f(y + 6)}L${f(c - 3)} ${f(y + 7)}V${f(y + 4.8)}L${f(c - .6)} ${f(y + 3)}Z"/>`
       : `<rect x="${x + .9}" y="${y + .9}" width="8.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="currentColor">0</text>`; }).join('')
     + (n === 7 ? '<path d="M12 11 13.5 4l4 4 2.5-5 2.5 5 4-4 1.5 7Z" fill="currentColor"/>' : '')),
   // ほしぬいキルト: a stitched patch with a star each day; the seventh a little quilt of two stars
