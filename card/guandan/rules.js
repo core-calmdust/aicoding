@@ -32,7 +32,7 @@ const PAGES = [
   { id: 'trib', m: 'tap', L: 5, hand: 'AS KH 5H 5C 9D 3S', a: '5C' },
   { id: 'goA', m: 'opt', optKeys: ['o14', 'o13', 'o23'], a: 1 },
 ];
-const IMG = '../images/icons/guandan.svg?v=1';
+const IMG = '../../images/icons/guandan.svg?v=1';
 let tour = null, view = 'rules';
 const R = (id, k) => t('r.' + id + '.' + k);
 function overview() {

@@ -192,7 +192,7 @@ const PICS = {
   vars: () => `<div class="tp-pics grid">${row('JD', esc(T('tu.pOmni')))}${row('KS AS', esc(T('tu.pMaria')))}${row('QH AH', esc(T('tu.pSpot')))}</div>`,
 };
 
-/* ---------- spotlight + bubble (as in guandan/tutorial.js) ---------- */
+/* ---------- spotlight + bubble (as in card/guandan/tutorial.js) ---------- */
 function ensure() {
   if (layer) return;
   layer = document.createElement('div'); layer.id = 'tutLayer'; layer.className = 'gd-tl ht-tl';
