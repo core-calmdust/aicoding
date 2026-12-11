@@ -1,8 +1,8 @@
 /* =====================================================================
    Liar's dice on the portal's 3D table (2026-12-05) — Perudo rules (ones wild, palifico, calza), 2–6 players, you and the AI.
-   · The board card: Lv.1 … Lv.20 (liarsdice/ai.js, the same for every computer player), the number of players (2–6, default 4).
+   · The board card: Lv.1 … Lv.20 (card/liarsdice/ai.js, the same for every computer player), the number of players (2–6, default 4).
    · Table play: start(ctx) runs the game with ../liarsdice/engine.js (LD: the rules) and ../liarsdice/ai.js (LDAI.decide, a few
-     milliseconds a move — on the page, no worker). The words are the 2D page's own (liarsdice/i18n.js + i18n-more.js, 14 languages,
+     milliseconds a move — on the page, no worker). The words are the 2D page's own (card/liarsdice/i18n.js + i18n-more.js, 14 languages,
      read into a sandbox).
    · The round: every cup rattles (shaken, the dice sound) and is turned over onto the cloth; yours is lifted aside and your dice
      show in front of you. A bid goes up beside the seat that made it. Dudo / calza: every cup is lifted, the dice that count are lit
@@ -366,7 +366,7 @@
     hi: ['शुरुआती: कभी-कभी अपने पासे भी नहीं देखता', 'नौसिखिया–मध्यम: बोलियों से हाथ पढ़ना शुरू करता है', 'उन्नत: सोचता है मेज़ बोली को कैसे देखती है, और झांसा देता है', 'विशेषज्ञ: चुनने से पहले पूरा दौर आज़माता है'],
     ar: ['مبتدئ: ينسى أحيانًا النظر إلى نرده', 'مبتدئ–متوسط: يبدأ قراءة الأيدي من المزايدات', 'متقدم: يفكر كيف ترى الطاولة المزايدة، ويخادع', 'خبير: يجرّب الجولة حتى نهايتها قبل أن يختار'],
   };
-  const RATING = [0, 400, 600, 625, 905, 935, 1055, 1215, 1285, 1370, 1445, 1525, 1665, 1695, 1725, 1755, 1785, 1810, 1840, 1870, 1900];   // liarsdice/rated.js RT_LV
+  const RATING = [0, 400, 600, 625, 905, 935, 1055, 1215, 1285, 1370, 1445, 1525, 1665, 1695, 1725, 1755, 1785, 1810, 1840, 1870, 1900];   // card/liarsdice/rated.js RT_LV
   function levelInfo(n, lang) { const D = LVD[lang] || LVD.en; return { name: '', desc: D[n <= 4 ? 0 : n <= 8 ? 1 : n <= 16 ? 2 : 3], rating: RATING[n] }; }
   const sx = l => TX[l] || TX.en;
   // the players cards' pictures: the cloth with that many cups round it

@@ -35,7 +35,7 @@ const CARD = s => CS(s).map(id => `#htHand .cd[data-c="${id}"]`).join(', ');
 const TR = s => `.htr.s${s}`, TRICK = '.htr', SEAT = s => s === 0 ? '.me-plate .plate' : `.hseat.s${s} .plate`;
 /* the steps. k: info (read, then Next) · pass (pick these three, then Pass) · play (play this card) · auto (the rest runs by itself).
    when: the moment the step waits for. at: one ring per entry (an entry may be a list: one ring around them all).
-   see: what the text talks about without a ring — the bubble must not cover it either (as in liarsdice/tutorial.js).
+   see: what the text talks about without a ring — the bubble must not cover it either (as in card/liarsdice/tutorial.js).
    pics: small cards in the bubble (PICS). center: no spotlight, the bubble in the middle. tab: phones — the bottom tab to open
    (and the page scrolled to it). atP: what to ring on phones instead of at. meter: the gauge under the text (who takes this
    trick and its points if you play the selected card). */

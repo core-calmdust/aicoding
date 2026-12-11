@@ -1,5 +1,5 @@
 /* =====================================================================
-   Liar's dice on the 3D table (2026-12-05) — the 2D page's own table (liarsdice/img): a walnut rim round the cloth, leather dice
+   Liar's dice on the 3D table (2026-12-05) — the 2D page's own table (card/liarsdice/img): a walnut rim round the cloth, leather dice
    cups (each seat its own leather), and dice.
      cloths (Table3D.BOARDS.liarsdice, 'atlas-liarsdice-look'): baize 緑のラシャ (the default) · oxblood 赤茶の革 · tan 生成りの革 · navy 紺のラシャ
        — felt-<look>.webp, the rim rim.webp (walnut), drawn round the cloth with a stitched edge
@@ -20,7 +20,7 @@
   const TW = 15, TD = 11, RIM = .95, TH = .5, RAD = 1.6;   // the table top (a rounded rectangle), its walnut rim band
   const LOOKS = ['baize', 'oxblood', 'tan', 'navy'], SETS = ['bone', 'ebony', 'boxwood', 'resin'];
   const D = .5, CUP = { r0: .98, r1: 1.12, h: 1.5 };   // a die's edge; the cup's mouth (r0, on the cloth), top (r1) and height
-  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../liarsdice/img/', s).href; } catch (e) {} return '../liarsdice/img/'; })();
+  const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../card/liarsdice/img/', s).href; } catch (e) {} return '../liarsdice/img/'; })();
   const lin = c => new (T().Color)(c).convertSRGBToLinear();
   const mats = {}, mat = (k, f) => mats[k] || (mats[k] = f());
   function phys(o) {

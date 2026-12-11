@@ -7,7 +7,7 @@
 const A = window.LdApp, LD = window.LD, $ = s => document.querySelector(s);
 const esc = s => A.esc(s), t = (k, v) => A.t(k, v);
 const R = (id, k, v) => t('r.' + id + '.' + k, v);
-const IMG = '../images/icons/liarsdice.svg?v=1';
+const IMG = '../../images/icons/liarsdice.svg?v=1';
 const N = p => A.nameOf(p);
 // a felt panel with rows of seats: [{ p, dice: [..], cup: bool, hl: face (highlight matches), wild }]
 function felt(inner) { return `<div class="rtl">${inner}</div>`; }

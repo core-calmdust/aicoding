@@ -2287,7 +2287,7 @@
       g.add(HERO(at(ring, .72, 1.72, -.66, -Math.PI / 2 + .6, 0, .3)));
       return g;
     },
-    liarsdice() {   // ライアーダイス (liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
+    liarsdice() {   // ライアーダイス (card/liarsdice/, 2026-12-05): the game's green baize in a walnut frame; a stitched leather dice cup lies on
       // its side, mouth toward the viewer, and its five bone dice have rolled out in front — three 5s and a 1 (the wild one) and a 3:
       // “four fives” would be true
       const g0 = new T.Group();

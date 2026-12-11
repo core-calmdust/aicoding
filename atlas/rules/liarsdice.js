@@ -1,9 +1,9 @@
 /* =====================================================================
    ライアーダイス rules — a guided tour on the 3D table (the cloth and dice chosen in the portal, atlas/models/liarsdice.js), told by
-   ラシャモ / Baizemo (a living table of green baize, av/rashamo-1, 2026-12-05; formerly ダイスン, the gacha's dice dog). The words are the 2D page's own rules tour (liarsdice/i18n.js r.*, 14
+   ラシャモ / Baizemo (a living table of green baize, av/rashamo-1, 2026-12-05; formerly ダイスン, the gacha's dice dog). The words are the 2D page's own rules tour (card/liarsdice/i18n.js r.*, 14
    languages, read into a sandbox) with the table acting each step out: every cup shaken and turned over, your cup lifted (a task:
    tap it), a bid at a seat, a raise, a dudo — every cup lifted and the dice that count lit one by one —, the ones counted as wild,
-   calza, palifico, the lost die and the end. Four seats, Perudo rules (liarsdice/engine.js).
+   calza, palifico, the lost die and the end. Four seats, Perudo rules (card/liarsdice/engine.js).
    Contract: AtlasRules.liarsdice = { start(ctx) → { stop(), panel } }; ctx = { el, Table3D, lang, panel, onStart(), onExit() }
    ===================================================================== */
 (function () {
