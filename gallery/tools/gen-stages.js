@@ -32,7 +32,7 @@ const LV = [
   { g: 'e', n: 11, maxT: 5, needT: 5, trials: 6, minT: 2, minQ: 70, wd: .17 },
   { g: 'e', n: 12, maxT: 5, needT: 5, trials: 6, minT: 2, minQ: 70, wd: .18 },
   { g: 'e', n: 12, maxT: 5, needT: 5, trials: 9, minT: 3, minQ: 70, wd: .17 },
-  { g: 'e', n: 12, maxT: 5, needT: 5, trials: 14, minT: 4, minQ: 70, wd: .16 },
+  { g: 'e', n: 12, maxT: 5, needT: 5, trials: 14, minT: 3, minQ: 70, wd: .16 },   // minT 4 was too rare (about one in 20 minutes); the picks lean to the hardest
 ];
 const TEACH = { g: 'a', n: 5, maxT: 1, needT: 1, wd: .22 };
 const LETTER = ['', 'f', 'n', 'l', 'c', 't'];   // fill · only · shade · count · trial
