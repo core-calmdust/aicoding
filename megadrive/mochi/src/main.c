@@ -1,6 +1,7 @@
 /* PETTANTAN! – Dango Collector (ぺったんたん！) for the Mega Drive / Genesis. © 2026 CALMDUST */
 #include "game.h"
 s16 isin(u16 a) { return (s16)(ISIN((u8)(a >> 2)) >> 6); }
+u16 hbuf_n = 999;
 int main(void) {
   vdp_init();
   __asm__ volatile("move.w #0x2000, %sr");
@@ -22,9 +23,38 @@ int main(void) {
 #ifdef TESTPLAN
     u16 v0 = vframe;
 #endif
+#ifdef PROF
+    { extern void snd_vblank(void); snd_vblank(); }
+#endif
+#ifdef PROFLATE
+    { extern u16 hbuf_n; hbuf_n = 0; }
+#endif
     game_frame();
+#ifdef PROFLATE
+    { extern u16 hbuf_n; extern u32 big_ram[]; u16 k, n = hbuf_n; hbuf_n = 999; if (vframe != v0) for (k = 0; k < n; k++) { u32 a = (big_ram[8800 + k] - PROFLATE_BASE) >> PROFLATE_SH; if (a < 1024) ((u16 *)(big_ram + 9048))[a]++; } }
+#endif
 #ifdef TESTPLAN
-    { static u16 it; u16 d = vframe - v0; if (it < 200) { SRAM_CTRL = 1; SRAM[(300 + it) * 2] = (u8)(d > 255 ? 255 : d); SRAM_CTRL = 0; } it++; }
+    /* SRAM 90..95: frames of play that ran past their V-blank, frames counted, the lowest stack pointer */
+    { static u16 it, late, n; u16 d = vframe - v0; extern u16 minsp;
+      if (S.mode == M_PLAY) it++;
+      if (it >= 30 && it < 630 && S.mode == M_PLAY) { n++; if (d) late++; }
+      SRAM_CTRL = 1; SRAM[90 * 2] = late >> 8; SRAM[91 * 2] = late; SRAM[92 * 2] = n >> 8; SRAM[93 * 2] = n; SRAM[94 * 2] = minsp >> 8; SRAM[95 * 2] = minsp; SRAM_CTRL = 0;
+#ifdef PROF
+      if (it == 60) { extern u32 big_ram[]; memset(big_ram + 9048, 0, 2048); vdp_reg(10, 3); }
+      if (it == 560) { extern u32 big_ram[]; u16 *h = (u16 *)(big_ram + 9048); u16 j; vdp_reg(10, 0xFF); SRAM_CTRL = 1;
+#ifdef PROFTOP
+        for (j = 0; j < 62; j++) { u16 k, b = 0, bc = 0; for (k = 0; k < 1024; k++) if (h[k] > bc) { bc = h[k]; b = k; } h[b] = 0;
+          SRAM[(260 + j * 4) * 2] = b >> 8; SRAM[(261 + j * 4) * 2] = b; SRAM[(262 + j * 4) * 2] = bc >> 8; SRAM[(263 + j * 4) * 2] = bc; }
+#else
+#ifdef PROFLATE
+        for (j = 0; j < 250; j++) { u16 c = h[j] >> 2; SRAM[(260 + j) * 2] = c > 255 ? 255 : c; }
+#else
+        for (j = 0; j < 250; j++) { u16 c = (h[j * 4] + h[j * 4 + 1] + h[j * 4 + 2] + h[j * 4 + 3] + 7) >> 4; SRAM[(260 + j) * 2] = c > 255 ? 255 : c; }
+#endif
+#endif
+        SRAM_CTRL = 0; }
+#endif
+    }
 #endif
     }
     wait_vblank();

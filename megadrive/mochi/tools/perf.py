@@ -1,0 +1,30 @@
+# PETTANTAN! (Mega Drive): reads what a tools/perf.sh run left in the SRAM file (odd bytes; see main.c TESTPLAN / PROF).
+import glob, subprocess, sys, collections, os
+mode = sys.argv[1]; base = int(sys.argv[2], 16); sh = int(sys.argv[3])
+elf = os.path.join(os.path.dirname(__file__), '..', 'build', 'rom.elf')
+d = open(glob.glob('/tmp/mdt/.mednafen/sav/pf*.sav')[0], 'rb').read(); g = lambda i: d[i * 2 + 1]
+print('late', g(90) << 8 | g(91), 'of', g(92) << 8 | g(93), 'lowest stack %x' % (0xFF0000 | g(94) << 8 | g(95)))
+if mode in ('prof', 'late-prof'):
+    syms = []
+    for l in subprocess.run(['m68k-linux-gnu-nm', '-n', '-S', elf], capture_output=True, text=True).stdout.split('\n'):
+        p = l.split()
+        if len(p) == 4 and p[2] in 'tT': syms.append((int(p[0], 16), int(p[1], 16), p[3]))
+    tot = collections.Counter()
+    for j in range(250):
+        c = g(260 + j)
+        if not c: continue
+        lo, hi = j * 512, j * 512 + 512
+        ov = [(max(lo, a), min(hi, a + s), n) for a, s, n in syms if a < hi and a + s > lo]
+        L = sum(b - a for a, b, n in ov) or 1
+        for a, b, n in ov: tot[n] += c * (b - a) / L
+    s = sum(tot.values()) or 1
+    for n, c in tot.most_common(40): print('%5.1f%% %s' % (100 * c / s, n))
+elif mode == 'fine':
+    rows = []
+    for j in range(62):
+        b = g(260 + j * 4) << 8 | g(261 + j * 4); c = g(262 + j * 4) << 8 | g(263 + j * 4)
+        if c: rows.append((b * (1 << sh) + base, c))
+    out = subprocess.run(['m68k-linux-gnu-addr2line', '-e', elf, '-f'] + [hex(a) for a, c in rows], capture_output=True, text=True).stdout.split('\n')
+    agg = collections.Counter()
+    for k, (a, c) in enumerate(rows): agg[out[2 * k] + ' ' + out[2 * k + 1].split('/')[-1]] += c
+    for n, c in agg.most_common(40): print(c, n)

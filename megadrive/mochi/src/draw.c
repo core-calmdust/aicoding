@@ -22,7 +22,7 @@ void game_num(u32 v, char *o, u8 pad);
 /* ---- plane A cells: the shadow copy, written through unless a canvas covers the cell ---- */
 static u8 covered(Canvas *c, u8 x, u8 y) {
   if (!c->shown || x < c->cx || y < c->cy || x >= c->cx + c->cw || y >= c->cy + c->ch) return 0;
-  return c->tpal[(y - c->cy) * c->cw + (x - c->cx)] != 0xFF;
+  return c->tpal[(u16)mulu16((u8)(y - c->cy), c->cw) + (x - c->cx)] != 0xFF;   /* mulu.w, not a library multiply */
 }
 static void pa_set(u8 x, u8 y, u16 v) {
   if (x >= 40 || y >= 28 || planeA_shadow[y * 40 + x] == v) return;
@@ -34,6 +34,8 @@ static void pa_set(u8 x, u8 y, u16 v) {
 /* ---- level setup ---- */
 static u8 conv_phase; static u16 blink_key;
 static u8 dango_bob[MAX_DANGO];
+static void dango_cells(u8 i, u8 show, u8 bob);
+void dango_hide(u8 i) { if (dango_bob[i] != 2) { dango_bob[i] = 2; dango_cells(i, 0, 0); } }
 static u16 dango_attr(u8 k) { return TILE_ATTR(DANGO_PAL, 0, 0, 0, VT_DANGO + k); }
 static void dango_cells(u8 i, u8 show, u8 bob) {
   u8 c = (u8)((L.dango[i].x - 4) >> 3), r = (u8)((L.dango[i].y - 16) >> 3), r2 = r + 2;
@@ -62,22 +64,37 @@ static void update_dyn(void) {
     if (dyn_slot[DK_CONVR0] != 0xFF) vdp_dma_vram((VT_DYN + 39) * 32, G->dyn + (dyn_slot[DK_CONVR0 + ph]) * 8, 16);
   }
   if (dyn_slot[DK_BLINK0] != 0xFF) {
-    u8 bp = S.frame % 240, on = bp < 190, warn = bp >= 150 && bp < 190, hide = warn && ((S.frame >> 2) & 1);
-    u16 key = (u16)((on ? 1 : 0) | (hide ? 2 : 0)) | ((u16)((S.frame >> 4) % 5) << 2);
+    u8 bp = umod32_16(S.frame, 240), on = bp < 190, warn = bp >= 150 && bp < 190, hide = warn && ((S.frame >> 2) & 1);
+    u16 key = (u16)((on ? 1 : 0) | (hide ? 2 : 0)) | ((u16)umod32_16(S.frame >> 4, 5) << 2);
     if (key != blink_key) {
+      /* the blinking tiles, listed once per level (scanning the 1120 cells cost ~45 lines in the frames it ran) */
+      /* as runs along a row: each run goes to the V-blank queue as one write (a cell at a time cost ~20 lines) */
+      static u8 bser = 0xFF, nb, bx[24], by[24], bn[24]; extern u8 lv_serial; u8 k, s5 = (u8)(key >> 2);
+      if (bser != lv_serial) { bser = lv_serial; nb = 0;
+        for (y = 0; y < 28; y++) for (x = 0; x < 40; x++) if (L.g[y * 40 + x] == T_BLINK) {
+          if (nb && by[nb - 1] == y && bx[nb - 1] + bn[nb - 1] == x) bn[nb - 1]++; else if (nb < 24) { bx[nb] = x; by[nb] = y; bn[nb++] = 1; } } }
       blink_key = key;
-      for (y = 0; y < 28; y++) for (x = 0; x < 40; x++) if (L.g[y * 40 + x] == T_BLINK) {
-        u16 a;
-        if (!on) a = dyn_attr(DK_BLINKOFF);
-        else if (hide) a = 0;
-        else a = dyn_attr(((x + (S.frame >> 4)) % 5 == 0 ? DK_BLINKS0 : DK_BLINK0) + (x & 1));
-        pa_set(x, y, a);
+      for (k = 0; k < nb; k++) {
+        u16 buf[40], *sh; u8 j, n = bn[k], ch = 0; x = bx[k]; y = by[k]; sh = planeA_shadow + y * 40 + x;
+        for (j = 0; j < n; j++, x++) {
+          u16 a;
+          if (!on) a = dyn_attr(DK_BLINKOFF);
+          else if (hide) a = 0;
+          else { u8 m = x + s5; while (m >= 5) m -= 5; a = dyn_attr((m == 0 ? DK_BLINKS0 : DK_BLINK0) + (x & 1)); }   /* (x + frame/16) % 5 */
+          buf[j] = a; if (sh[j] != a) { sh[j] = a; ch = 1; }
+        }
+        if (!ch) continue;
+        x = bx[k];
+        if (ov.shown || ov2.shown) { for (j = 0; j < n; j++) if (!covered(&ov, x + j, y) && !covered(&ov2, x + j, y)) map_queue1(VR_PLANEA + ((u16)y * PLANE_W + x + j) * 2, buf[j]); }
+        else map_queue(VR_PLANEA + ((u16)y * PLANE_W + x) * 2, buf, n);
       }
     }
   }
 }
 static void hud_reset(void);
+static u16 mkey = 0xFFFF;   /* what the meter tiles in VRAM show (draw_player) */
 void play_screen(u8 lv) {
+  mkey = 0xFFFF;
   const LevelGfx *G = &LEVEL_GFX[lv]; u8 i, y; static u16 row[40];
   wait_vblank(); vdp_display(0);
   screen_kind = SK_PLAY; cur_lv = lv;
@@ -118,7 +135,42 @@ void play_screen(u8 lv) {
 
 /* ---- the HUD (window plane, rows 0-1) ---- */
 static u32 h_score = 0xFFFFFFFF, h_hi; static u8 h_mid = 0xFF, h_bonusc = 0xFF, h_fan = 0xFF, h_tut = 0xFF, h_bl = 0xFF; static s16 h_bonus = -1, h_bt = -1, h_bn = -1;
-static void hud_reset(void) { cv_rect(&hud, 0, 0, 320, 16, PC_BLACK); h_score = 0xFFFFFFFF; h_mid = 0xFF; h_bonus = -1; h_bonusc = 0xFF; h_fan = 0xFF; h_tut = 0xFF; h_bl = 0xFF; h_bt = -1; h_bn = -1; }
+static char hs_s[8], hs_b[8], hs_h[8];   /* the strings on the HUD now: only the characters that change are redrawn */
+static void hs_set(char *d, const char *s) { u8 i = 0; while (i < 7 && s[i]) { d[i] = s[i]; i++; } d[i] = 0; }
+/* a number on a cell-aligned HUD row; old: what is there now (0 = the cells hold something else) */
+static void hud_num(const char *b, char *old, s16 x, s16 y, u8 pc, u8 align, s16 rx, s16 rw) {
+  if (!cv_celltext(&hud, b, old, x, y, pc, align, PC_BLACK)) { cv_rect(&hud, rx, y, rw, 8, PC_BLACK); cv_text(&hud, b, x, y, pc, align, 1, 0); }
+  if (old) hs_set(old, b);
+}
+#define MID_CX 13
+#define MID_W 14
+static char hs_hc[8]; static u8 h_midc, h_mid2, mid_tp[2][2 * MID_W];
+static u32 *mid_cache(u8 v) { return big_ram + 7600 + (u16)v * (2 * MID_W * 8); }   /* 2 × 896 bytes, clear of ov_ram's canvases in play */
+static void mid_render(u8 mid, u32 hi) {
+  char b[12];
+  cv_fillcells(&hud, MID_CX, 0, MID_W, PC_BLACK); cv_fillcells(&hud, MID_CX, 1, MID_W, PC_BLACK);
+  if (mid == 0) {
+    char t[16]; u8 n = 0; const char *s = "STAGE "; while (*s) t[n++] = *s++;
+    if (S.round > 1) { game_num(S.round, t + n, 1); while (t[n]) n++; t[n++] = '-'; }
+    t[n++] = '1' + S.stage; t[n] = 0;
+    if (!cv_celltext(&hud, t, 0, 160, 0, PC('m'), 1, PC_BLACK)) cv_text(&hud, t, 160, 0, PC('m'), 1, 1, 0);
+    if (!cv_celltext(&hud, DEF->name, 0, 160, 8, PC('7'), 1, PC_BLACK)) cv_text(&hud, DEF->name, 160, 8, PC('7'), 1, 1, 0);
+  } else {
+    if (!cv_celltext(&hud, "HI-SCORE", 0, 160, 0, PC('x'), 1, PC_BLACK)) cv_text(&hud, "HI-SCORE", 160, 0, PC('x'), 1, 1, 0);
+    hs_h[0] = 0; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112);
+  }
+}
+static void mid_save(u8 v) {
+  u8 r, k; u32 *d = mid_cache(v);
+  for (r = 0; r < 2; r++) { u16 t = r * 40 + MID_CX; memcpy(d + r * MID_W * 8, hud.tiles + ((u32)t << 3), MID_W * 32); for (k = 0; k < MID_W; k++) mid_tp[v][r * MID_W + k] = hud.tpal[t + k]; }
+}
+static void mid_load(u8 v, u8 r) {   /* one row of a kept side (a row a frame: the two together cost ~60 lines) */
+  u8 k; const u32 *d = mid_cache(v); u16 t = r * 40 + MID_CX;
+  memcpy(hud.tiles + ((u32)t << 3), d + r * MID_W * 8, MID_W * 32);
+  for (k = 0; k < MID_W; k++) { u8 p = mid_tp[v][r * MID_W + k]; if (hud.tpal[t + k] != p) { hud.tpal[t + k] = p; hud.maprows |= 1UL << r; } hud.dirty[t + k] = 1; }
+  hud.anyd = 1;
+}
+static void hud_reset(void) { cv_rect(&hud, 0, 0, 320, 16, PC_BLACK); hs_s[0] = hs_b[0] = hs_h[0] = 0; h_midc = 0; h_mid2 = 0; h_score = 0xFFFFFFFF; h_mid = 0xFF; h_bonus = -1; h_bonusc = 0xFF; h_fan = 0xFF; h_tut = 0xFF; h_bl = 0xFF; h_bt = -1; h_bn = -1; }
 static void draw_hud(void) {
   char b[12];
   if (S.tut) {
@@ -130,11 +182,11 @@ static void draw_hud(void) {
       for (i = 0; i < N_TUT; i++) cv_rect(&hud, 112 + i * 10, 6, 7, 4, i < S.tut_i || (i == S.tut_i && S.tut_ok) ? PC('m') : i == S.tut_i ? PC('7') : PC('2'));
       h_fan = 0xFF;
     }
-    { u16 k = S.pow > 0 ? (u16)((s32)S.pow * 256 / powT()) : 0; u8 key = k ? (u8)(k >> 3) + 1 : 0; if (key != h_fan) { h_fan = key; cv_rect(&hud, 238, 6, 24, 4, PC_BLACK); if (k) { cv_rect(&hud, 238, 6, 24, 4, PC_BLACK); cv_rect(&hud, 238, 6, (s16)((24 * k + 255) >> 8), 4, k > 128 ? PC('x') : k > 51 ? PC('m') : PC('p')); } } }
+    { u16 k = S.pow > 0 ? udiv16((u32)S.pow << 8, powT()) : 0; u8 key = k ? (u8)(k >> 3) + 1 : 0; if (key != h_fan) { h_fan = key; cv_rect(&hud, 238, 6, 24, 4, PC_BLACK); if (k) { cv_rect(&hud, 238, 6, 24, 4, PC_BLACK); cv_rect(&hud, 238, 6, (s16)((24 * k + 255) >> 8), 4, k > 128 ? PC('x') : k > 51 ? PC('m') : PC('p')); } } }
     cv_flush(&hud); return;
   }
   if (S.bon) {
-    if (S.score != h_score) { h_score = S.score; game_num(S.score, b, 6); cv_rect(&hud, 8, 8, 48, 8, PC_BLACK); cv_text(&hud, b, 8, 8, PC('7'), 0, 1, 0); }
+    if (S.score != h_score) { h_score = S.score; game_num(S.score, b, 6); hud_num(b, hs_s, 8, 8, PC('7'), 0, 8, 48); }
     if (h_mid != 0xFE) { h_mid = 0xFE; cv_rect(&hud, 0, 0, 320, 8, PC_BLACK); cv_text(&hud, "1UP", 8, 0, PC('p'), 0, 1, 0); cv_text(&hud, "BONUS STAGE", 160, 0, PC('m'), 1, 1, 0); cv_text(&hud, "TIME", 312, 0, PC('p'), 2, 1, 0); }
     if (h_bl != S.b_lv) { u8 i; h_bl = S.b_lv; cv_rect(&hud, 60, 0, 36, 16, PC_BLACK);
       for (i = 0; i < 4; i++) { if (i <= S.b_lv) cv_rect(&hud, 65 + i * 7, 13 - i * 2, 3, 1 + i * 2, i == 3 ? PC('m') : PC('x')); } }
@@ -142,31 +194,32 @@ static void draw_hud(void) {
     { s16 sec = (S.b_t + 59) / 60; s16 key = sec * 2 + (sec <= 5 && ((S.frame >> 3) & 1)); if (key != h_bt) { h_bt = key; game_num(sec < 0 ? 0 : sec, b, 2); cv_rect(&hud, 280, 8, 40, 8, PC_BLACK); cv_text(&hud, b, 312, 8, (key & 1) ? PC('p') : PC('7'), 2, 1, 0); } }
     cv_flush(&hud); return;
   }
-  if (S.score != h_score) { h_score = S.score; game_num(S.score, b, 6); cv_rect(&hud, 8, 8, 48, 8, PC_BLACK); cv_text(&hud, b, 8, 8, PC('7'), 0, 1, 0); }
+  if (S.score != h_score) { h_score = S.score; game_num(S.score, b, 6); hud_num(b, hs_s, 8, 8, PC('7'), 0, 8, 48); }
   {
-    u8 mid = ((S.frame - S.stageF) / 180) % 2;
+    u8 mid; mid = umod32_16(S.frame - S.stageF, 360) >= 180;
     u32 hi = sav_scores(S.gm)[0].s; if (S.score > hi) hi = S.score;
-    if (mid != h_mid || (mid == 1 && hi != h_hi)) {
-      h_mid = mid; h_hi = hi;
-      cv_rect(&hud, 104, 0, 112, 16, PC_BLACK);
-      if (h_bl != 1) { h_bl = 1; cv_text(&hud, "1UP", 8, 0, PC('p'), 0, 1, 0); cv_text(&hud, "BONUS", 312, 0, PC('p'), 2, 1, 0); }
-      if (mid == 0) {
-        char t[16]; u8 n = 0; const char *s = "STAGE "; while (*s) t[n++] = *s++;
-        if (S.round > 1) { game_num(S.round, t + n, 1); while (t[n]) n++; t[n++] = '-'; }
-        t[n++] = '1' + S.stage; t[n] = 0;
-        cv_text(&hud, t, 160, 0, PC('m'), 1, 1, 0); cv_text(&hud, DEF->name, 160, 8, PC('7'), 1, 1, 0);
-      } else { cv_text(&hud, "HI-SCORE", 160, 0, PC('x'), 1, 1, 0); game_num(hi, b, 6); cv_text(&hud, b, 160, 8, PC('7'), 1, 1, 0); }
+    /* the middle swaps every 3 s. Drawing a side costs the 68000 over half a frame, so both sides are drawn once
+       per stage and kept (tiles and palettes of the 2×14 cells) in big_ram past the overlays; a swap copies them back. */
+    if (!h_midc) {
+      h_bl = 1; cv_text(&hud, "1UP", 8, 0, PC('p'), 0, 1, 0); cv_text(&hud, "BONUS", 312, 0, PC('p'), 2, 1, 0);
+      mid_render(1, hi); mid_save(1); hs_set(hs_hc, hs_h);
+      mid_render(0, hi); mid_save(0); h_midc = 1; h_mid = 0; h_hi = hi;
     }
+    if (mid != h_mid) { h_mid = mid; mid_load(mid, 0); h_mid2 = 1; }
+    else if (h_mid2) { h_mid2 = 0; mid_load(mid, 1); if (mid == 1) { hs_set(hs_h, hs_hc); h_hi = 0xFFFFFFFF; } }
+    else if (mid == 1 && hi != h_hi) { h_hi = hi; game_num(hi, b, 6); hud_num(b, hs_h, 160, 8, PC('7'), 1, 104, 112); }
   }
-  { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); cv_rect(&hud, 272, 8, 48, 8, PC_BLACK); cv_text(&hud, b, 312, 8, col ? PC('p') : PC('7'), 2, 1, 0); } }
-  { u16 k = S.pow > 0 ? (u16)((s32)S.pow * 256 / powT()) : 0; u8 on = S.pow > 120 || ((S.frame >> 2) & 1); u8 key = k ? ((u8)(k >> 3) + 1) | (on ? 0x80 : 0) : 0;
-    if (key != h_fan) { h_fan = key; cv_rect(&hud, 74, 10, 28, 4, PC_BLACK); if (k) cv_rect(&hud, 74, 10, (s16)((28 * k + 255) >> 8), 4, k > 128 ? PC('x') : k > 51 ? PC('m') : PC('p')); } }
+  { u8 col = S.bonus <= 1000 && ((S.frame >> 4) & 1); if (S.bonus != h_bonus || col != h_bonusc) { if (col != h_bonusc) hs_b[0] = 0; h_bonus = S.bonus; h_bonusc = col; game_num(S.bonus < 0 ? 0 : S.bonus, b, 4); hud_num(b, hs_b, 312, 8, col ? PC('p') : PC('7'), 2, 272, 48); } }
+  { u16 k = S.pow > 0 ? udiv16((u32)S.pow << 8, powT()) : 0; u8 on = S.pow > 120 || ((S.frame >> 2) & 1); u8 key = k ? ((u8)(k >> 3) + 1) | (on ? 0x80 : 0) : 0;
+    if (key != h_fan) { h_fan = key; cv_hbar(&hud, 74, 10, 28, 4, k ? (s16)((28 * k + 255) >> 8) : 0, k > 128 ? PC('x') : k > 51 ? PC('m') : PC('p'), PC_BLACK); } }
   cv_flush(&hud);
 }
 static void hud_sprites(void) {
   u8 i;
   if (S.tut) { if (S.pow > 0) spr_frame(F_FAN_ICO, 228, 4, SF_PRI); return; }
-  for (i = 0; i + 1 < S.lives && i < 6; i++) spr_frame(F_LIFE, 36 + i * 9, 0, SF_PRI);
+  /* the life icons: one frame drawn, the others copies of its table entries further right (each spr_frame costs ~5 lines) */
+  if (S.lives > 1) { u8 n0 = nspr, k, j; spr_frame(F_LIFE, 36, 0, SF_PRI); k = nspr - n0;
+    for (i = 1; i + 1 < S.lives && i < 6; i++) for (j = 0; j < k && nspr < 80; j++) { u16 *a = sat + ((u16)(n0 + j) << 2), *b = sat + ((u16)nspr << 2); b[0] = a[0]; b[1] = a[1]; b[2] = a[2]; b[3] = a[3] + i * 9; nspr++; } }
   if (!S.bon && S.pow > 0 && (S.pow > 120 || ((S.frame >> 2) & 1) || (S.frame & 1))) spr_frame(F_FAN_ICO, 64, 8, SF_PRI);
 }
 
@@ -312,12 +365,13 @@ static void draw_overlays(void) {
 }
 
 /* ---- sprites ---- */
-static void dot(s32 x, s32 y, u8 l, u8 shape) {
-  u8 pc = spc[l]; spr_tile(VT_MISC + shape * 15 + (pc & 15) - 1, PX(x), PX(y), 1, 1, (u16)(pc >> 4) << 13);
+static inline void dot(s32 x, s32 y, u8 l, u8 shape) {
+  u8 pc = spc[l]; spr_put8(((u16)(pc >> 4) << 13) | (VT_MISC + shape * 15 + (pc & 15) - 1), PX(x), PX(y));
 }
 static void draw_fx(void) {
   u8 i, n = 0;
-  for (i = 0; i < MAX_FX && spr_count() < 76; i++) {
+  extern u8 fx_hi;
+  for (i = 0; i < fx_hi && nspr < 76; i++) {
     Fx *f = &S.fx[i]; if (f->t <= 0) continue;
     if (f->k == FK_LEAF) { if (f->t < 6 && (f->t & 1)) continue; dot(f->x, f->y, LIDX[(u8)f->c], ((f->t >> 1) & 1) ? 1 : 2); }
     else dot(f->x, f->y, f->k == FK_DUST ? LIDX[f->t > 8 ? 'E' : '8'] : f->k == FK_SOUP ? LIDX[(f->t & 4) ? 'q' : 'r'] : LIDX[(f->t & 2) ? 'l' : '7'], 0);
@@ -335,12 +389,14 @@ static void draw_player(s16 wx) {
   if (S.mode == M_DYING) { spr_rot(F_PY_OUCH, x - 8, y - 16, S.t > 40 ? (s32)S.t * 64 : 0, 0); return; }
   /* the meter and the fan on her back first: they sit in front of her (earlier in the table) */
   if (S.pow > 0) {
-    u16 k = (u16)((s32)S.pow * 256 / powT());
+    u16 k = udiv16((u32)S.pow << 8, powT());
     if (k > 51 || ((S.frame >> 2) & 1)) {
       static u32 mt[16]; u8 c = k > 128 ? 'x' : k > 51 ? 'm' : 'p', pc = spc[LIDX[c]], pal = pc >> 4, ci = pc & 15, bi, r; s16 wfill = (s16)((12 * k + 255) >> 8);
       bi = 1; { u8 p2 = spc[LIDX['2']]; if ((p2 >> 4) == pal) bi = p2 & 15; }
-      for (r = 0; r < 8; r++) { u8 xx; u32 a = 0, b = 0; for (xx = 0; xx < 16; xx++) { u8 v = 0; if (r < 4 && xx < 14) { v = 1; if (r >= 1 && r <= 2 && xx >= 1 && xx <= 12) v = xx - 1 < wfill ? ci : bi; } if (xx < 8) a |= (u32)v << ((7 - xx) * 4); else b |= (u32)v << ((15 - xx) * 4); } mt[r] = a; mt[8 + r] = b; }
-      vdp_dma_vram(VT_METER * 32, mt, 32);
+      { u16 key = ((u16)wfill << 8) | (ci << 4) | bi;   /* rebuilt only when it changes (~25 lines of the 68000) */
+        if (key != mkey) { mkey = key;
+          for (r = 0; r < 8; r++) { u8 xx; u32 a = 0, b = 0; for (xx = 0; xx < 16; xx++) { u8 v = 0; if (r < 4 && xx < 14) { v = 1; if (r >= 1 && r <= 2 && xx >= 1 && xx <= 12) v = xx - 1 < wfill ? ci : bi; } if (xx < 8) a |= (u32)v << ((7 - xx) * 4); else b |= (u32)v << ((15 - xx) * 4); } mt[r] = a; mt[8 + r] = b; }
+          vdp_dma_vram(VT_METER * 32, mt, 32); } }
       spr_tile(VT_METER, x - 7, y - 21, 2, 1, (u16)pal << 13);
     }
     if (S.fanT == 0 && P->st != ST_LAD && P->st != ST_POLE && (S.pow > 120 || ((S.frame >> 2) & 1))) spr_frame(F_FAN_ICO, x - (P->face > 0 ? 11 : -3), y - 15, 0);
@@ -350,7 +406,7 @@ static void draw_player(s16 wx) {
   else if (S.fanT > 0) f = F_PY_FAN;
   else if (P->st == ST_AIR) f = P->vy < 0 ? F_PY_JUMP : F_PY_FALL;
   else if (ABS(P->vx) > 51) f = F_PY_RUN0 + ((S.frame >> 3) & 3);
-  else if ((S.frame % 200) > 192) f = F_PY_BLINK;
+  else if ((umod32_16(S.frame, 200)) > 192) f = F_PY_BLINK;
   spr_frame(f, x - 8, y - 16, fl);
 }
 static u16 kick_base(u16 f) {
@@ -379,10 +435,10 @@ static void draw_enemy(Actor *e, s16 wx) {
   else if (e->type == EN_TANUKI) { f = e->st == ES_ROLL || (e->st == ES_FALL && e->roll > 0) ? F_TANUKI_BALL : e->st == ES_CROUCH ? F_TANUKI1 : F_TANUKI_S0 + ((e->t >> 3) & 1); if (e->st == ES_CROUCH) y++; }
   else if (e->type == EN_CROW) f = F_CROW0 + ((e->t >> 3) & 1);
   else if (e->type == EN_KASA) f = e->st == ES_HOP || e->st == ES_FALL ? F_KASA1 : F_KASA0;
-  if (e->st == ES_SPAWN) { if ((e->t >> 2) & 1 ? (S.frame % 3 == 0) : 1) spr_frame(f, x, y, fl); return; }
+  if (e->st == ES_SPAWN) { if ((e->t >> 2) & 1 ? (umod32_16(S.frame, 3) == 0) : 1) spr_frame(f, x, y, fl); return; }
   if (e->st == ES_KICKED) { spr_rot(kick_base(f), x, y, (s32)e->t * 102, fl); return; }
   if (e->st == ES_STUN) { spr_frame(F_STARS, x + 4, y - 6 - ((e->t >> 3) & 1), 0); if (!(e->stunT < 50 && ((e->stunT >> 2) & 1) && (S.frame & 1))) spr_frame(f, x, y, ((e->t >> 3) & 1) ? SF_H : 0); return; }
-  if (e->type == EN_TANUKI && e->st == ES_ROLL) { spr_rot(F_TANUKI_BALL, x, y, (s32)e->t * 90 * e->dir, 0); return; }
+  if (e->type == EN_TANUKI && e->st == ES_ROLL) { spr_rot(F_TANUKI_BALL, x, y, e->dir < 0 ? -((s32)e->t * 90) : (s32)e->t * 90, 0); return; }
   spr_frame(f, x, y, fl);
 }
 static void draw_daruma(Actor *d, s16 wx) {
@@ -410,21 +466,27 @@ static void draw_wind(Wind *w, s16 wx) {
 }
 static void draw_mallet(const Mallet *m) {
   u8 c = mallet_cycle(m), down = c >= 70 && c < 84; s16 h, hy;
-  if (c < 40) h = 4 + c * 55 / 100; else if (c < 70) h = 26; else if (c < 74) h = 26 - (c - 70) * 13 / 2; else if (c < 84) h = 0; else h = (c - 84) * 35 / 100;
+  if (c < 40) h = 4 + udiv16((u16)c * 55, 100); else if (c < 70) h = 26; else if (c < 74) h = 26 - (c - 70) * 13 / 2; else if (c < 84) h = 0; else h = udiv16((u16)(c - 84) * 35, 100);
   hy = m->y - 22 - h;
   if (c >= 70 && c < 76) { u8 i; for (i = 0; i < 4; i++) dot(FX(m->x + 2 + i * 7), FX(m->y - 15 - (c - 70)), LIDX['7'], 0); }
   spr_frame(F_KINEFULL, m->x, hy, 0);
   spr_frame(down ? F_USU_MOCHI_FLAT : F_USU_MOCHI, m->x + 3, m->y - 16 + (down ? 1 : 0), 0);
   spr_frame(F_USU, m->x, m->y - 13, 0);
 }
+static u8 wrap_near(s16 px, s16 wx) { return wx == 0 || (wx < 0 ? px > 320 - 64 : px < 64); }
 static void draw_actors(void) {
-  s16 wxs[3] = { 0, -320, 320 }; u8 k, i;
+  static const s16 wxs[3] = { 0, -320, 320 }; u8 k, i, el[MAX_EN], er[MAX_EN], nl = 0, nr = 0;
   for (k = 0; k < 3; k++) {
     s16 wx = wxs[k];
-    draw_player(wx);
+    /* the copies one screen to either side only for what stands near that edge (each draw costs ~a scanline) */
+    if (wrap_near(PX(S.P.x), wx)) draw_player(wx);
     for (i = 0; i < MAX_WINDS; i++) if (S.winds[i].t >= 0 && S.winds[i].t < 30) draw_wind(&S.winds[i], wx);
-    for (i = 0; i < MAX_DAR; i++) if (S.dar[i].used) draw_daruma(&S.dar[i], wx);
-    for (i = 0; i < S.nen; i++) draw_enemy(&S.en[i], wx);
+    for (i = 0; i < MAX_DAR; i++) if (S.dar[i].used && wrap_near(PX(S.dar[i].x), wx)) draw_daruma(&S.dar[i], wx);
+    if (k == 0) {   /* one pass over the enemies; the few near an edge are noted for the two copy passes */
+      nl = nr = 0;
+      for (i = 0; i < S.nen; i++) { Actor *e = &S.en[i]; s16 px; if (e->st == ES_WAIT) continue; px = PX(e->x); draw_enemy(e, 0); if (px > 320 - 64) el[nl++] = i; else if (px < 64) er[nr++] = i; }
+    } else if (k == 1) { for (i = 0; i < nl; i++) draw_enemy(&S.en[el[i]], wx); }
+    else { for (i = 0; i < nr; i++) draw_enemy(&S.en[er[i]], wx); }
   }
 }
 static void draw_bonus_sprites(void) {
@@ -466,27 +528,35 @@ void draw_play(void) {
   set_scroll();
   if (S.paused) shx = shy = spr_dx = spr_dy = 0;
   spr_begin();
-  hud_sprites();
+  hud_sprites(); 
   if (S.bon) { draw_bonus_sprites(); draw_hud(); draw_overlays(); spr_end(); return; }
-  update_dyn();
+  update_dyn(); 
   /* dango on plane A */
-  for (i = 0; i < L.ndango; i++) {
-    u8 bob = ISIN((u8)((S.frame + i * 9) * 745 >> 8)) > 9830 ? 1 : 0, want = S.got[i] ? 2 : bob;
-    if (dango_bob[i] != want) { dango_bob[i] = want; dango_cells(i, !S.got[i], bob); }
-  }
-  draw_pops();
-  draw_fx();
+  { u16 ph = (u16)S.frame * 745;   /* the low 16 bits of (frame + 9 i) * 745 are all the >> 8 and (u8) keep */
+    static u8 blo = 0xFF, bn;        /* ISIN(a) > 9830 holds for a in [blo, blo + bn): one compare in the loop */
+    if (blo == 0xFF) { u16 a; blo = 0; bn = 0; for (a = 0; a < 256; a++) if (ISIN(a) > 9830) { if (!bn) blo = a; bn++; } }
+    /* a third of the dango each frame (a 1-pixel bob lands at most two frames late); a dango taken goes at once (dango_hide) */
+    static u8 third; if (++third >= 3) third = 0;
+    i = third; ph += (u16)i * (9 * 745);
+    for (; i < L.ndango; i += 3, ph += 27 * 745) {
+      u8 bob, want;
+      if (dango_bob[i] == 2) continue;
+      bob = (u8)((u8)(ph >> 8) - blo) < bn; want = S.got[i] ? 2 : bob;
+      if (dango_bob[i] != want) { dango_bob[i] = want; dango_cells(i, !S.got[i], bob); }
+    } }
+  draw_pops(); 
+  draw_fx(); 
   if (S.onibi_on && !(S.ob_stun > 0 && (S.frame & 1))) spr_frame(F_ONIBI0 + ((S.frame >> 3) & 1), PX(S.ob_x) - 8, PX(S.ob_y) - 8, 0);
-  draw_actors();
+  draw_actors(); 
   for (i = 0; i < L.ncloud; i++) spr_frame(F_CLOUD_BAMBOO + DEF->theme, PX(L.cloud[i].x), PX(L.cloud[i].y), 0);
-  if (S.moon_on) { u16 k = S.moon_t; s16 dy = k < 30 ? -30 + k : (s16)((ISIN((u8)(k * 41 / 10)) * 2 + 8192) >> 14);
+  if (S.moon_on) { u16 k = S.moon_t; s16 dy = k < 30 ? -30 + k : (s16)((ISIN((u8)(k < 15000 ? udiv16(mulu16(k, 41), 10) : (u32)k * 41 / 10)) * 2 + 8192) >> 14);
     spr_frame(F_MOON, S.moon_x, S.moon_y + dy, 0); if (ISIN((u8)(k * 68 / 10)) > -8000 && (S.frame & 1)) spr_frame(F_GLOW, S.moon_x, S.moon_y, 0); }
   if (!S.tut || DEF->goal == GOAL_MOON) draw_tengu();
   for (i = 0; i < L.nfan; i++) { s16 b; if (S.fanGot[i]) continue; b = (s16)((ISIN((u8)((S.frame + i * 40) * 34 / 10)) * 2 + 8192) >> 14); spr_frame(F_FAN, L.fan[i].x - 8, L.fan[i].y - 18 + b, 0); if (S.frame & 1) spr_frame(F_GLOW, L.fan[i].x - 8, L.fan[i].y - 20 + b, 0); }
   if (S.item_on && (S.item_t > 120 || ((S.item_t >> 3) & 1))) spr_frame(F_KAKI + S.item_kind, S.item_x - 8, S.item_y - 16, 0);
   for (i = 0; i < L.nmallet; i++) draw_mallet(&L.mallet[i]);
   for (i = 0; i < L.nspring; i++) { Spring *s = &L.spring[i]; spr_frame(s->hit ? F_SPRING1 : F_SPRING0, s->x, s->y, 0); if (s->hit) s->hit--; }
-  draw_hud();
-  draw_overlays();
-  spr_end();
+  draw_hud(); 
+  draw_overlays(); 
+  spr_end(); 
 }

@@ -23,7 +23,15 @@ static s32 spd(void) { if (S.gm == GM_EASY) return 184; { s32 v = 256 + (S.round
 static s32 oniHaste(void) { return S.gm == GM_EASY ? 205 : 256 + (S.round - 1) * 51; }
 s16 powT(void) { return S.gm == GM_EASY ? POW_T * 3 / 2 : POW_T; }
 static s16 hasted(s32 n) { return (s16)((n * 256 + oniHaste() / 2) / oniHaste()); }
-static void utoa(u32 v, char *o, u8 pad) { char b[12]; u8 n = 0; do { b[n++] = '0' + v % 10; v /= 10; } while (v); while (n < pad) b[n++] = '0'; while (n) *o++ = b[--n]; *o = 0; }
+/* decimal digits: divu.w (one instruction) while the quotient fits 16 bits, the library division above that */
+static void utoa(u32 v, char *o, u8 pad) {
+  char b[12]; u8 n = 0;
+  do {
+    if (v < 655360UL) { u32 x = v; __asm__("divu.w #10,%0" : "+d"(x)); b[n++] = '0' + (u8)(x >> 16); v = x & 0xFFFF; }
+    else { u32 q = v / 10; b[n++] = '0' + (u8)(v - q * 10); v = q; }
+  } while (v);
+  while (n < pad) b[n++] = '0'; while (n) *o++ = b[--n]; *o = 0;
+}
 void game_num(u32 v, char *o, u8 pad) { utoa(v, o, pad); }
 
 static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
@@ -38,9 +46,11 @@ static void add_score(u32 n, s32 x, s32 y, u8 col) {
   if (x != -1) { char b[8]; utoa(n, b, 1); pop(x, y, b, col, 50); }
   if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
 }
-static Fx *fx_new(void) { u8 i; for (i = 0; i < MAX_FX; i++) if (S.fx[i].t <= 0) return &S.fx[i]; return 0; }
+static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) take the slots after it without rescanning */
+u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */
+static Fx *fx_new(void) { u8 i, k = fx_hint; for (i = 0; i < MAX_FX; i++) { Fx *f = &S.fx[k]; if (++k >= MAX_FX) k = 0; if (f->t <= 0) { u8 n = k ? k : MAX_FX; if (n > fx_hi) fx_hi = n; fx_hint = k; return f; }   /* n: f's index + 1 (k has moved past it) */ } return 0; }
 static void dust(s32 x, s32 y, u8 n) { u8 i; for (i = 0; i < n; i++) { Fx *f = fx_new(); if (!f) return; f->k = FK_DUST; f->x = x + (i * 2 - n) * 384; f->y = y - 256; f->vx = (i * 2 - n) * 32; f->vy = -77 - (rnd16() * 77 >> 16); f->t = 16; } }
-static void sparkle(s32 x, s32 y, u8 n) { u8 i; for (i = 0; i < n; i++) { Fx *f = fx_new(); u16 a = (u16)(i * 256 / n); if (!f) return; f->k = FK_SPARK; f->x = x; f->y = y; f->vx = (s32)ICOS(a) * 307 >> 14; f->vy = (s32)ISIN(a) * 307 >> 14; f->t = 20; } }
+static void sparkle(s32 x, s32 y, u8 n) { u8 i; for (i = 0; i < n; i++) { Fx *f = fx_new(); u16 a = udiv16((u16)i << 8, n); if (!f) return; f->k = FK_SPARK; f->x = x; f->y = y; f->vx = (s32)ICOS(a) * 307 >> 14; f->vy = (s32)ISIN(a) * 307 >> 14; f->t = 20; } }
 static void puff(s32 x, s32 y) { u8 i; for (i = 0; i < 6; i++) { Fx *f = fx_new(); if (!f) return; f->k = FK_DUST; f->x = x + (i - 3) * 512; f->y = y; f->vx = (i - 3) * 77; f->vy = -154; f->t = 22; } }
 static void splash(s32 x) { u8 i; for (i = 0; i < 14; i++) { Fx *f = fx_new(); u16 a = (u16)(128 * (15 + 70 * i / 13) / 100); if (!f) return; f->k = FK_SOUP; f->x = x; f->y = FX(204); f->vx = (s32)ICOS(a) * (256 + (i % 3) * 128) >> 14; f->vy = -((s32)ISIN(a) * (563 + (i % 4) * 102) >> 14); f->t = 30; } }
 static void blow(void) {
@@ -53,11 +63,14 @@ static void blow(void) {
 }
 static void step_fx(void) {
   u8 i;
-  for (i = 0; i < MAX_FX; i++) {
+  { u8 hi = 0;
+  for (i = 0; i < fx_hi; i++) {
     Fx *f = &S.fx[i]; if (f->t <= 0) continue;
+    hi = i + 1;
     f->x += f->vx; f->y += f->vy; f->vy += f->k == FK_DUST ? -3 : 10; f->t--;
-    if (f->k == FK_LEAF) { f->vx = f->vx * 243 >> 8; f->vy = (f->vy * 230 >> 8) + 8 + ((s32)ISIN((u8)(((f->t * 4173) >> 8) + f->ph)) * 46 >> 14); f->x = wrapX(f->x); }
+    if (f->k == FK_LEAF) { f->vx = (s32)(s16)f->vx * 243 >> 8; f->vy = ((s32)(s16)f->vy * 230 >> 8) + 8 + ((s32)(s16)ISIN((u8)((((s32)f->t * 4173) >> 8) + f->ph)) * 46 >> 14); f->x = wrapX(f->x); }   /* (s16): muls.w, not a library multiply */
   }
+  fx_hi = hi; }
   for (i = 0; i < MAX_WINDS; i++) if (S.winds[i].t >= 0 && S.winds[i].t < 30) S.winds[i].t++;
   for (i = 0; i < MAX_POPS; i++) { Pop *p = &S.pops[i]; if (p->t > 0) { p->t--; if (p->t > 30) p->y -= 102; } }
   if (S.shake) S.shake--;
@@ -90,7 +103,7 @@ static void reset_actors(void) {
     }
   }
   for (i = 0; i < S.nen; i++) S.en[i].relset = 0;
-  memset(S.fx, 0, sizeof S.fx); memset(S.pops, 0, sizeof S.pops); for (i = 0; i < MAX_WINDS; i++) S.winds[i].t = -1;
+  memset(S.fx, 0, sizeof S.fx); fx_hi = 0; memset(S.pops, 0, sizeof S.pops); for (i = 0; i < MAX_WINDS; i++) S.winds[i].t = -1;
   S.item_on = 0; S.chain = 0; S.chainT = 0; S.kick = 0; S.kickT = 0; S.pow = 0; S.gcd = 0; S.gust_on = 0;
   S.tg_st = 0; S.tg_t = 0; S.tg_next = 120; S.onibi_on = 0; S.clearT = 0;
   (void)hs;
@@ -117,6 +130,9 @@ void new_game(u8 gm) {
   S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = 20000; S.gm = gm; S.tut = 0; S.bon = 0;
   S.cont = gm == GM_ARCADE ? 0 : gm == GM_EASY ? 2 : (u8)MIN(2, 1 + sav_plays() / 3); S.conts = 0; S.frame = 0;
   S.mode = M_OPENING; S.t = 0; S.sp = 0;
+#ifdef STAGETEST
+  S.round = STAGETEST / 10;   /* test builds: STAGETEST=rs starts round r, stage s+1 (story.c) */
+#endif
   scr_story_enter();
   snd_stop(); snd_play(MU_PALACE);
 }
@@ -165,7 +181,11 @@ static void kick_off(Actor *e) {
   e->st = ES_KICKED; e->t = 0; e->vy = -819; e->vx = wdx(e->x, S.P.x) < 0 ? -358 : 358; snd_sfx(SFX_KICK); sparkle(e->x, e->y - FX(8), 6);
   if (e->type == EN_DARUMA) e->dead = 0;
 }
-static void die(void) { S.mode = M_DYING; S.t = 0; if (!S.tut) snd_stop(); snd_sfx(SFX_DIE); S.P.vy = -768; S.shake = 14; }
+static void die(void) {
+#ifdef NODIE
+  return;
+#endif
+  S.mode = M_DYING; S.t = 0; if (!S.tut) snd_stop(); snd_sfx(SFX_DIE); S.P.vy = -768; S.shake = 14; }
 
 static u8 sup(s32 x, s32 y) { return support(&L, x, y, 0); }
 static u8 solid_at(s32 x, s32 y) { return is_solid(tile_at(&L, (s16)(wrapX(x) >> 11), (s16)(y >> 11))); }
@@ -222,16 +242,16 @@ static void step_enemy(Actor *e, s32 sp0) {
   }
   if (e->type == EN_CROW) {
     if (e->st != ES_FLY) { e->st = ES_WAIT; e->wait = 200; return; }
-    e->x += e->dir * sp0; e->y += (s32)ISIN((u8)(e->t * 474 >> 8)) * 179 >> 14;
+    e->x += e->dir < 0 ? -sp0 : sp0; e->y += (s32)ISIN((u8)(e->t * 474 >> 8)) * 179 >> 14;
     if (e->t > 60 && ABS(e->x - P->x) < FX(50) && P->y - FX(10) > e->y && !e->swoop) e->swoop = 1;
     if (e->swoop) { e->y += 154; if (e->y > P->y + FX(30)) e->swoop = 0; }
     if (e->x < FX(-20) || e->x > FX(340)) { e->st = ES_WAIT; e->wait = 200 + (rnd16() * 160 >> 16); e->swoop = 0; }
     return;
   }
-  sp = (e->type == EN_ONI ? 102 : e->type == EN_WISP ? 184 : 218) * sp0 >> 8; if (S.hurry) sp = sp * 307 >> 8;
+  sp = muls16(e->type == EN_ONI ? 102 : e->type == EN_WISP ? 184 : 218, (s16)sp0) >> 8; if (S.hurry) sp = (s32)(s16)sp * 307 >> 8;   /* muls.w */
   if (e->st == ES_CLIMB) {
     s32 top, bot; ladder_span(&L, e->lad_c, e->y + (e->cdir > 0 ? 256 : 0), &top, &bot);
-    e->y += e->cdir * (sp * (e->type == EN_ONI ? 230 : 205) >> 8);
+    { s32 cs = muls16((s16)sp, e->type == EN_ONI ? 230 : 205) >> 8; e->y += e->cdir < 0 ? -cs : cs; }
     if (e->cdir < 0 && e->y <= top) { e->y = top; e->st = ES_WALK; e->cool = 24; e->tgtT = 0; }
     else if (e->cdir > 0 && e->y >= bot) { e->y = bot; e->st = ES_WALK; e->cool = 24; e->tgtT = 0; }
     return;
@@ -266,7 +286,7 @@ static void step_enemy(Actor *e, s32 sp0) {
   if (e->type == EN_TANUKI) {
     if (e->st == ES_CROUCH) { if (e->t > 22) { e->st = ES_ROLL; e->t = 0; e->roll = 80; snd_sfx(SFX_THROW); } return; }
     if (e->st == ES_ROLL) {
-      e->roll--; e->x = wrapX(e->x + e->dir * (512 * sp0 >> 8));
+      e->roll--; e->x = wrapX(e->x + (e->dir < 0 ? -(sp0 * 2) : sp0 * 2));   /* 512 * sp0 >> 8 */
       if (solid_px(e->x + e->dir * FX(5), e->y - FX(4))) e->dir = -e->dir;
       if (!sup(e->x, e->y)) { e->st = ES_FALL; e->vy = 0; e->vx = e->dir * 307; return; }
       if (e->roll <= 0) { e->st = ES_WALK; e->t = 0; }
@@ -289,7 +309,7 @@ static void step_enemy(Actor *e, s32 sp0) {
     if (e->has_tgt && e->tgt_lad < 0 && ABS(wdx(FX(e->tgt_x), e->x)) < FX(2)) e->tgtT = 0;
   }
   {
-    s32 nx = wrapX(e->x + e->dir * sp);
+    s32 nx = wrapX(e->x + (e->dir < 0 ? -sp : sp));
     u8 ahead = sup(wrapX(nx + e->dir * FX(4)), e->y);
     if (!ahead || solid_px(nx + e->dir * FX(5), e->y - FX(4))) { e->dir = -e->dir; e->tgtT = MIN(e->tgtT > 0 ? e->tgtT : 0, 20); }
     else e->x = nx;
@@ -306,7 +326,7 @@ static void step_daruma(Actor *d) {
   }
   if (d->st == ES_AIR) {
     s32 y0 = d->y; s16 r;
-    d->vy = MIN(1024, d->vy + 64); d->x = wrapX(d->x + (d->vx * d->spd >> 8) * 179 / 256); d->y += d->vy;
+    d->vy = MIN(1024, d->vy + 64); d->x = wrapX(d->x + ((s32)(s16)(muls16((s16)d->vx, (s16)d->spd) >> 8) * 179 / 256)); d->y += d->vy;
     if (d->vy > 0) for (r = floor8(y0) + 1; FX(r * 8) <= d->y; r++) if (sup(d->x, FX(r * 8))) { d->y = FX(r * 8); if (d->vy > 563) { d->vy = -358; snd_sfx(SFX_BONK); } else { d->vy = 0; d->st = ES_ROLL; } break; }
     if (d->y > FX(236)) d->dead = 1;
     d->rot += d->vx * 51 >> 8; return;
@@ -319,7 +339,7 @@ static void step_daruma(Actor *d) {
   d->run++;
   if (!d->runFor) d->runFor = 70 + (rnd16() * 50 >> 16);
   if (!d->hot && d->run > d->runFor && sup(d->x, d->y) && ladder_below(&L, d->x, (d->y + 128) & ~255) < 0) { d->st = ES_WOB; d->wt = 0; d->runFor = 70 + (rnd16() * 50 >> 16); d->rot = 0; snd_sfx(SFX_LAND); return; }
-  d->x += d->vx * d->spd >> 8; d->rot += (d->vx * d->spd >> 8) * 46 >> 8;
+  { s32 m = muls16((s16)d->vx, (s16)d->spd) >> 8; d->x += m; d->rot += (s32)(s16)m * 46 >> 8; }   /* |vx|, spd < 32768: muls.w */
   if (d->x < FX(6) || d->x > FX(314)) { if (d->y >= FX(216)) { d->dead = 1; puff(MAX(FX(6), MIN(FX(314), d->x)), d->y - FX(8)); return; } }
   d->x = wrapX(d->x);
   if (solid_px(d->x + SGN(d->vx) * FX(6), d->y - FX(4))) d->vx = -d->vx;
@@ -351,13 +371,17 @@ static void step_enemies(s32 ox) {
       }
     }
   }
-  for (i = 0; i < S.nen; i++) step_enemy(&S.en[i], sp);
+  for (i = 0; i < S.nen; i++) { Actor *e = &S.en[i];
+    if (e->st == ES_WAIT && e->wait > 1) { e->t++; if (S.kickT > 0) S.kickT--; e->wait--; continue; }   /* step_enemy's waiting branch, without its call */
+    step_enemy(e, sp); }
   for (i = 0; i < MAX_DAR; i++) if (S.dar[i].used) { step_daruma(&S.dar[i]); if (S.dar[i].dead) S.dar[i].used = 0; }
   if (S.onibi_on) {
-    s32 dx = (P->x - S.ob_x) >> 4, dy = (P->y - FX(8) - S.ob_y) >> 4, len = 0, v = 107 * sp >> 8, q;
-    { u32 sq = (u32)(dx * dx + dy * dy), r = 0, b = 1UL << 30; while (b > sq) b >>= 2; while (b) { if (sq >= r + b) { sq -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } len = (s32)r; }
+    s32 dx = (P->x - S.ob_x) >> 4, dy = (P->y - FX(8) - S.ob_y) >> 4, len = 0, v = (s32)(s16)sp * 107 >> 8, q;
+    { u32 sq = (u32)(muls16((s16)dx, (s16)dx) + muls16((s16)dy, (s16)dy)), r = 0, b = 1UL << 30; while (b > sq) b >>= 2; while (b) { if (sq >= r + b) { sq -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } len = (s32)r; }
     S.ob_t++;
-    if (len) { q = v * dx / len; S.ob_x += q; if (S.ob_stun > 0) S.ob_x -= q; q = v * dy / len; S.ob_y += q; if (S.ob_stun > 0) S.ob_y -= q; }
+    if (len) {   /* |v|, |dx|, |dy| and len fit 16 bits: muls.w and divs.w (gcc's 32-bit ones are library calls) */
+      q = sdiv16(muls16((s16)v, (s16)dx), (s16)len); S.ob_x += q; if (S.ob_stun > 0) S.ob_x -= q;
+      q = sdiv16(muls16((s16)v, (s16)dy), (s16)len); S.ob_y += q; if (S.ob_stun > 0) S.ob_y -= q; }
     if (S.ob_stun > 0) S.ob_stun--;
   }
   /* a hot daruma knocks out what it hits */
@@ -379,7 +403,8 @@ static void step_enemies(s32 ox) {
     }
     if (n) { add_score(n == 1 ? 100 : n == 2 ? 300 : 600, P->x, P->y - FX(24), 3); snd_sfx(SFX_ITEM); }
   }
-  for (j = 0; j < 2; j++) for (i = 0; i < (j ? MAX_DAR : S.nen); i++) { Actor *e = j ? &S.dar[i] : &S.en[i]; if (!e->used) continue; if (e->over) e->over--; e->rel = wdx(P->x, e->x); e->relset = 1; }
+  { Actor *e = S.en, *end = S.en + S.nen; s32 px = P->x;
+    for (j = 0; j < 2; j++, e = S.dar, end = S.dar + MAX_DAR) for (; e < end; e++) { if (!e->used) continue; if (e->over) e->over--; e->rel = wdx(px, e->x); e->relset = 1; } }
   /* contact */
   if (S.inv) return;
   for (j = 0; j < 2; j++) for (i = 0; i < (j ? MAX_DAR : S.nen); i++) {
@@ -398,7 +423,7 @@ static void step_enemies(s32 ox) {
 }
 
 u8 mallet_cycle(const Mallet *m);
-u8 mallet_cycle(const Mallet *m) { return (u8)((S.frame + m->phase * 4) % 96); }
+u8 mallet_cycle(const Mallet *m) { return (u8)umod32_16(S.frame + m->phase * 4, 96); }
 static u8 mallet_down(const Mallet *m) { u8 c = mallet_cycle(m); return c >= 70 && c < 84; }
 
 /* ---- the tutorial ---- */
@@ -413,7 +438,6 @@ static void step_tut(u8 left) {
 static void end_tutorial(u8 done) { if (done) sav_set_tut(); scr_select_enter(); if (done) S.sel = 1; snd_stop(); snd_play(MU_TITLE); }
 
 /* ---- step ---- */
-static u8 left_count(void) { u8 i, n = 0; for (i = 0; i < L.ndango; i++) if (!S.got[i]) n++; return n; }
 static void step_dying(void) {
   Player *P = &S.P;
   if (S.t > 40) { P->vy = MIN(1024, P->vy + 51); P->y += P->vy; }
@@ -456,7 +480,7 @@ static void step_play(void) {
   if (ev & EV_JUMP) { snd_sfx(SFX_JUMP); dust(P->x, P->y, 3); }
   if (ev & EV_LAND) { snd_sfx(SFX_LAND); dust(P->x, P->y, 4); }
   if (ev & EV_SPRING) snd_sfx(SFX_SPRING);
-  if ((ev & EV_CLIMB) && S.frame % 10 == 0) snd_sfx(SFX_CLIMB);
+  if ((ev & EV_CLIMB) && umod32_16(S.frame, 10) == 0) snd_sfx(SFX_CLIMB);
   if (S.inv) S.inv--;
   if (P->skid == 5 && P->st == ST_GROUND) dust(P->x - P->face * FX(4), P->y, 3);
   for (i = 0; i < L.nfan; i++) {
@@ -471,19 +495,28 @@ static void step_play(void) {
   if (S.fanT) S.fanT--;
   if (S.gust_on) { S.gust_t++; if (S.gust_t > 16) S.gust_on = 0; }
   /* dango */
-  for (i = 0; i < L.ndango; i++) {
+  /* the level's dango come in runs of one row: only the runs near the player's height are tried (a loop over all
+     48 cost ~8 lines of the 68000 every frame); left counts the got[] bytes four at a time (each is 0 or 1) */
+  { static u8 rser = 0xFF, nrun, rs[MAX_DANGO + 1]; static s16 ry[MAX_DANGO]; extern u8 lv_serial;
+    s16 ppy = PX(P->y), ppx = PX(P->x); u8 r;
+    if (rser != lv_serial) { rser = lv_serial; nrun = 0; for (i = 0; i < L.ndango; i++) if (!i || L.dango[i].y != L.dango[i - 1].y) { ry[nrun] = L.dango[i].y; rs[nrun++] = i; } rs[nrun] = L.ndango; }
+    { const u32 *g = (const u32 *)S.got; u32 sum = 0; u8 k; for (k = 0; k < MAX_DANGO / 4; k++) sum += g[k];
+      sum += sum >> 16; sum += sum >> 8; left = L.ndango - (u8)sum; }
+  for (r = 0; r < nrun; r++) { s16 dy = ry[r] - ppy; if (dy > 32 || dy < -32) continue;   /* far outside can_take's reach */
+  for (i = rs[r]; i < rs[r + 1]; i++) {
     if (S.got[i]) continue;
+    { s16 dx = ppx - L.dango[i].x; if (dx > 160) dx -= 320; else if (dx < -160) dx += 320; if (dx > 8 || dx < -8) continue; }   /* can_take wants |dx| < 7 */
     if (can_take(&L, P, FX(L.dango[i].x), FX(L.dango[i].y), 7, 14)) {
-      S.got[i] = 1;
+      S.got[i] = 1; left--; { extern void dango_hide(u8 i); dango_hide(i); }
       S.chain = S.chainT > 0 ? MIN(12, S.chain + 1) : 1; S.chainT = 70;
       snd_sfx(SFX_DANGO0 + MIN(11, S.chain - 1));
       add_score(50 * MIN(10, S.chain), FX(L.dango[i].x), FX(L.dango[i].y - 16), S.chain >= 5 ? 1 : 0);
       sparkle(FX(L.dango[i].x), FX(L.dango[i].y - 7), 6);
     }
-  }
+  } } }
   if (S.chainT) S.chainT--;
-  left = left_count(); total = L.ndango; taken = total - left;
-  if (S.itemsShown < 2 && taken >= total * (S.itemsShown + 1) / 3 && L.nitem) { S.itemsShown++; S.item_on = 1; S.item_x = L.item.x; S.item_y = L.item.y; S.item_t = 600; S.item_kind = MIN(4, S.stage); snd_sfx(SFX_DOOR); }
+  total = L.ndango; taken = total - left;
+  if (S.itemsShown < 2 && L.nitem && taken >= udiv16(mulu16(total, S.itemsShown + 1), 3)) { S.itemsShown++; S.item_on = 1; S.item_x = L.item.x; S.item_y = L.item.y; S.item_t = 600; S.item_kind = MIN(4, S.stage); snd_sfx(SFX_DOOR); }
   if (S.item_on) {
     if (--S.item_t <= 0) S.item_on = 0;
     else if (can_take(&L, P, FX(S.item_x), FX(S.item_y), 12, 16)) { add_score(ITEM_PTS[S.item_kind], FX(S.item_x), FX(S.item_y - 20), 1); snd_sfx(SFX_ITEM); sparkle(FX(S.item_x), FX(S.item_y - 8), 10); S.item_on = 0; }
@@ -495,7 +528,7 @@ static void step_play(void) {
       S.mode = M_CLEAR; S.t = 0; snd_stop(); snd_sfx(SFX_MOON); add_score(1000, FX(S.moon_x + 8), FX(S.moon_y - 8), 1); return;
     }
   }
-  if (S.frame % 100 == 0 && S.bonus > 0 && !S.tut) {
+  if (umod32_16(S.frame, 100) == 0 && S.bonus > 0 && !S.tut) {
     S.bonus -= 100;
     if (S.bonus <= 0) { S.bonus = 0; S.hurry = 1; snd_tempo(294); snd_sfx(SFX_WARN); pop(FX(160), FX(100), "HURRY!", 2, 120); S.onibi_on = 1; S.ob_x = FX(160); S.ob_y = FX(-10); S.ob_stun = 0; S.ob_t = 0; }
   }
@@ -521,7 +554,7 @@ void start_bonus(void) {
   S.b_t = S.gm == GM_EASY ? BONUS_TIME * 3 / 2 : BONUS_TIME; S.b_n = 0; S.b_res = 0; S.b_lv = 0; S.b_aT = -99; S.b_sink = 0; S.b_on = 0xFF;
   memset(S.b_got, 0, sizeof S.b_got); for (i = 0; i < 3; i++) { S.pad_d[i] = 0; S.pad_v[i] = 0; }
   memset(&S.P, 0, sizeof S.P); S.P.x = FX(160); S.P.y = FX(BONUS_TOP); S.P.face = 1; S.P.st = 9; /* sink */ S.inv = 0; S.fanT = 0;
-  memset(S.fx, 0, sizeof S.fx); memset(S.pops, 0, sizeof S.pops); for (i = 0; i < MAX_WINDS; i++) S.winds[i].t = -1;
+  memset(S.fx, 0, sizeof S.fx); fx_hi = 0; memset(S.pops, 0, sizeof S.pops); for (i = 0; i < MAX_WINDS; i++) S.winds[i].t = -1;
   S.chain = 0; S.chainT = 0; S.pow = 0; S.nen = 0; memset(S.dar, 0, sizeof S.dar); S.moon_on = 0; S.onibi_on = 0; S.item_on = 0;
   S.mode = M_BINTRO; S.t = 0;
   play_screen(STAGE_BONUS);
@@ -612,7 +645,7 @@ static void step(void) {
   if (S.bon) { step_bonus(); return; }
   S.frame++;
   clouds_step(&L, S.frame);
-  { u8 bp = S.frame % 240, i; L.blinkOn = bp < 190;
+  { u8 bp = umod32_16(S.frame, 240), i; L.blinkOn = bp < 190;
     for (i = 0; i < L.nmallet; i++) if (mallet_cycle(&L.mallet[i]) == 72) { S.shake = MAX(S.shake, 3); snd_sfx(SFX_BONK); } }
   if (S.mode == M_INTRO) { if (S.t > 150) { S.mode = M_READY; S.t = 0; } return; }
   if (S.mode == M_READY) { if (S.t == 1) { snd_play(DEF->music); if (S.hurry) snd_tempo(294); } if (S.t > 70) { S.mode = M_PLAY; S.t = 0; } step_fx(); return; }

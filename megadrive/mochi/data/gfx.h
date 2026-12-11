@@ -13,7 +13,7 @@
 #define VT_TEXTN 496
 #define VT_SPR 1200
 #define VT_SPRN 336
-typedef struct { u16 t; u8 w, h, pal; s8 dx, dy; } SprPart;
+typedef struct { u16 t; u8 w, h, pal; s8 dx, dy; u8 sz; } SprPart;
 typedef struct { u16 p0; u8 n; s8 ox, oy; u8 w, h; u8 tiles; } SprFrame;
 typedef struct { const u32 *tiles; u16 ntiles; const u16 *map; const u16 *pal; const u32 *dyn; u8 ndyn; const u8 *dynkey; const u8 *dynpal; } LevelGfx;
 #define N_LETTERS 45

@@ -14,6 +14,7 @@ typedef struct {
   u8 pri, shown, mapdirty, used;
   u32 maprows;                       /* rows whose map needs rewriting (when mapdirty is 0) */
   s16 ox, oy;                        /* pixel origin of the canvas on screen */
+  u8 anyd;                           /* some tile is dirty (cv_flush skips the scan otherwise) */
 } Canvas;
 extern u8 PCL[64];                   /* letter -> pc for the current screen (cv_setup) */
 #define PC(ch) (PCL[LIDX[(u8)(ch)]])
@@ -30,6 +31,9 @@ void cv_bits(Canvas *c, s16 x, s16 y, u32 bits, u8 n, u8 pc);   /* n ≤ 24 pixe
 void cv_blit16(Canvas *c, s16 x, s16 y, const u16 *rows, u8 n, u8 rep, u8 pc);   /* rows ≤ 16 px, bit 15 leftmost, each rep× tall */
 s16 cv_tw(const char *s, u8 sc);
 s16 cv_text(Canvas *c, const char *s, s16 x, s16 y, u8 pc, u8 align, u8 sc, u8 shadow);  /* align 0 left 1 centre 2 right */
+u8 cv_celltext(Canvas *c, const char *s, const char *old, s16 x, s16 y, u8 pc, u8 align, u8 bg);   /* fast: cell-aligned rows only */
+void cv_fillcells(Canvas *c, u8 cx, u8 cy, u8 w, u8 pc);
+void cv_hbar(Canvas *c, s16 x, s16 y, s16 w, s16 h, s16 fw, u8 pcFill, u8 pcBg);
 s16 cv_wtw(const u16 *s);
 s16 cv_wtext(Canvas *c, const u16 *s, s16 x, s16 y, u8 pc, u8 align, s16 maxch);         /* Japanese 16 px + ASCII */
 void cv_wbig(Canvas *c, const u16 *s, s16 x, s16 y, u8 rows, u8 pc);   /* the JP title: 2× glyphs, first rows rows */

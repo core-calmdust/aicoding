@@ -72,7 +72,30 @@ _exc:
 _extint:
     rte
 
+| H-int: a sampling profiler for PROF test builds (main.c turns it on with reg 10 = 3: a sample every 4 lines);
+| counts the interrupted PC in 1024 buckets of 128 bytes from PROF_BASE, in the free tail of big_ram.
+    .set PROF_BASE, 0
 _hint:
+    movem.l %d0/%a0, -(%sp)
+    .ifdef PROFLATE
+    move.w  hbuf_n, %d0                 | PROFLATE: keep this frame's samples; main.c counts them only if the frame ran late
+    cmp.w   #128, %d0
+    bcc.s   7f
+    addq.w  #1, hbuf_n
+    lsl.w   #2, %d0
+    lea     big_ram+35200, %a0
+    move.l  10(%sp), (%a0,%d0.w)
+    bra.s   7f
+    .endif
+    move.l  10(%sp), %d0
+    sub.l   #PROF_BASE, %d0
+    lsr.l   #7, %d0
+    cmp.l   #1024, %d0
+    bcc.s   7f
+    add.l   %d0, %d0
+    lea     big_ram+36192, %a0
+    addq.w  #1, (%a0,%d0.l)
+7:  movem.l (%sp)+, %d0/%a0
     rte
 
 _vint:
