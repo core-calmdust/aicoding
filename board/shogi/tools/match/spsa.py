@@ -160,6 +160,9 @@ _y5 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y5.split(',')))
 TABLES['v9d'] = [(n, k, _y5.get(k, d), min(lo, _y5.get(k, d)), max(hi, _y5.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9c']] + [('rootLmrFrom', 130, 2, 1, 8, 1), ('rootLmrPct', 131, 100, 20, 260, 15)]
 V9D_BASE = ','.join(f'{k}={v}' for k, v in _y5.items() if k not in [t[1] for t in TABLES['v9d']])
 
+# (2026-12-12) the fourth round's values (doc 0.98) = engine.c's defaults. test --set y6
+Y6 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=4,76=96,77=8,79=3,86=71,88=98,87=206,89=395,93=406,95=34,96=11,97=365,98=1955,99=98,100=294,101=79,102=53,103=151,104=71,105=19,81=4517,9=7465,43=147,17=257,2=44,1=20,112=333,114=319,116=168,78=245,80=191,20=41,13=100,130=2,131=107"
+
 PARAMS = TABLES['v4']
 
 THREADS = 1; THREADS_VS = 0      # (--threads-vs: the threads of the defaults' side in test, when not the same)
@@ -234,6 +237,7 @@ def main():
     if a.base == 'v9c': a.base = V9C_BASE
     if a.base == 'v9d': a.base = V9D_BASE
     if getattr(a, 'set', None) and a.set.startswith('y5'): a.set = Y5 + a.set[2:]
+    if getattr(a, 'set', None) and a.set.startswith('y6'): a.set = Y6 + a.set[2:]
     if getattr(a, 'set', None) and a.set.startswith('y4'): a.set = Y4 + a.set[2:]   # search v9 after the second round (doc 0.74)
     if getattr(a, 'set', None) and a.set.startswith('y3'): a.set = Y3 + a.set[2:]   # y3 or y3,k=v,..
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
