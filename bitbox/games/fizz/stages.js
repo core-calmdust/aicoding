@@ -565,11 +565,66 @@ const S4 = [
   BOSSROOM,
 ];
 
-const SIGNS1 = ['shake', 'shot', 'jet', 'pop', 'rush'];
+/* ---------------- the can's set pieces, put into every stage ----------------
+   SHAFT: a block 8 tiles tall — only a flight on the can gets over it (a jump is 2 tiles).
+   GAP: 11 tiles of nothing (or syrup) — a jump is 4; fly across spraying down and back.
+   HERD: a crowd of bots on open ground — fill one, herd the balloons together with the spray, pop one: the chain.
+   TOWN: a street of Bubble Town the Baron flattened — grey until fizz lands on it (stage.flat; fizzed % pays at the end). */
+const shaft = (fl, top, guard) => [
+  '....................',
+  '....................',
+  `.......${top}........`,
+  '......#######.......',
+  '......#######.......',
+  '......#######.......',
+  '......#######.......',
+  '......#######.......',
+  '......#######.......',
+  `..${guard}...#######.......`,
+  '......#######.......',
+  fl.repeat(20),
+  '####################'];
+const gap = (fl, pit, mid) => [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  `........${mid}...........`,
+  '.....o.o.o.o.o......',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  fl.repeat(3) + pit.repeat(11) + fl.repeat(6),
+  '###' + (pit === '.' ? '.' : pit).repeat(11) + '######'];
+const herd = (fl, row, extra) => [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  extra || '....................',
+  '....................',
+  '.........o..........',
+  '....................',
+  '....................',
+  row,
+  fl.repeat(20),
+  '####################'];
+// put set pieces in after the given chunk indexes (counted in the original list), last first so the indexes hold
+function insert(list, adds) { adds.slice().sort((a, b) => b[0] - a[0]).forEach(([at, ch]) => list.splice(at + 1, 0, ch)); return list; }
+insert(S1, [[3, shaft('#', 'o.o.c', '.')], [5, herd('#', '...w.w...h...w.w....')], [6, gap('#', '.', '.')], [8, herd('#', '..w..h..w..w..h..w..', '......d.......d.....')]]);
+insert(S2, [[1, herd('I', '...w..w..h..w..w....')], [3, shaft('I', 'o.c.o', '.')], [6, gap('I', '.', 'd')], [8, herd('I', '.s...w.h.w.h.w...s..', '.....d.....d........')]]);
+insert(S3, [[1, shaft('#', 'o.c.o', '.')], [4, herd('#', '..h..w..w..w..h.....', '.........b..........')], [5, gap('#', '~', '.')], [8, herd('#', '.t..w.w.h.w.w..t....')]]);
+insert(S4, [[1, herd('#', '..w.h.w.T.w.h.w.....')], [3, shaft('#', 'c.o.c', 'h')], [6, gap('#', '^', 'd')], [8, herd('#', 'T..w.h.w..h.w.h..T..', '....d.....b.....d...')]]);
+// the flattened streets: chunk numbers (after the set pieces went in) drawn grey until fizzed
+const flatCols = ks => ks.map(k => [k * 20, k * 20 + 19]);
+const SIGNS1 = ['shake', 'spray', 'fly', 'pop', 'hot'];
 window.FizzStages = [
-  { name: 'BOTTLING LINE', theme: 'plant', music: 'st1', boss: 'vendo', map: join(S1), signs: SIGNS1 },
-  { name: 'ICE WORKS', theme: 'ice', music: 'st2', boss: 'chiller', map: join(S2), signs: [] },
-  { name: 'SUGAR MILL', theme: 'sugar', music: 'st3', boss: 'grinder', map: join(S3), signs: [] },
-  { name: 'FLAT TOWER', theme: 'tower', music: 'st4', boss: 'baron', map: join(S4), signs: [] },
+  { name: 'BOTTLING LINE', theme: 'plant', music: 'st1', boss: 'vendo', map: join(S1), signs: SIGNS1, flat: flatCols([6, 7, 11]) },
+  { name: 'ICE WORKS', theme: 'ice', music: 'st2', boss: 'chiller', map: join(S2), signs: [], flat: flatCols([2, 3, 11]) },
+  { name: 'SUGAR MILL', theme: 'sugar', music: 'st3', boss: 'grinder', map: join(S3), signs: [], flat: flatCols([5, 6, 11]) },
+  { name: 'FLAT TOWER', theme: 'tower', music: 'st4', boss: 'baron', map: join(S4), signs: [], flat: flatCols([2, 3, 11, 12]) },
 ];
 })();
