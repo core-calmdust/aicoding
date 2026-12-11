@@ -165,7 +165,7 @@ function skinCtx() {
 }
 const openSkinPicker = () => { if (SSK) { closeModal(); setTimeout(() => SSK.openPicker(skinCtx()), 60); } };
 const skT = k => window.SharedCharsI18n ? SharedCharsI18n.t(k, LANG()) : k;
-const hsT = k => window.SharedCharsI18n ? SharedCharsI18n.t({ title: 'sk.tab.sk', pick: 'sk.picker', ga: 'sk.tab.sk' }[k] || k, LANG()) : k;
+const hsT = k => window.SharedCharsI18n ? SharedCharsI18n.t({ title: 'sk.tab.sk', pick: 'sk.picker', ga: 'sk.tab.sk', note: 'sk.note' }[k] || k, LANG()) : k;
 applySkin();
 addEventListener('resize', () => { clearTimeout(applySkin.t); applySkin.t = setTimeout(applySkin, 200); });
 addEventListener('storage', e => { if (SC && (SC.isLedgerKey(e.key) || e.key === SC.SAVE)) applySkin(); });
