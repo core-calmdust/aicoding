@@ -15,7 +15,7 @@
   const D2R = Math.PI / 180;
 
   function build() {
-    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX } });
+    const B = P.Builder({ W, H, slope: 6.5, balls: 4, drainY: -30, meta: { name: 'observatory', CX, pace: .8 } });
     const mx = x => 2 * CX - x, mir = p => [mx(p[0]), p[1]];
     const ARC_C = [265, 830], ARC_R = 247;
     const rail3 = (ctrl, n) => { const pts = []; for (let i = 0; i < ctrl.length - 1; i++) { const a = ctrl[i], c = ctrl[i + 1]; for (let k = 0; k < n; k++) { const t = k / n; pts.push([0, 1, 2].map(j => a[j] + (c[j] - a[j]) * t)); } } pts.push(ctrl[ctrl.length - 1].slice()); return smooth(pts); };
@@ -31,8 +31,8 @@
     B.gate('g_shooter', [476, 806], [512, 806], { dir: -1 });
 
     /* ---- the bottom: flippers, inlanes, outlanes, slingshots ---- */
-    B.flipper('fl', 157, 170, { side: 'left' });
-    B.flipper('fr', mx(157), 170, { side: 'right' });
+    B.flipper('fl', 160, 170, { side: 'left' });
+    B.flipper('fr', mx(160), 170, { side: 'right' });
     // the outer outlane walls, curving to the drain
     const outW = [[16, 345], [16, 110], [26, 64], [60, 30], [100, 20]];
     B.wall(outW, { r: 2, mat: 'metal', h: 40, style: 'apron' }); B.wall(outW.map(mir), { r: 2, mat: 'metal', h: 40, style: 'apron' });
