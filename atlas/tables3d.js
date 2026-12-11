@@ -207,7 +207,7 @@
     // fanorona (atlas/models/fanorona.js, 2026-12-11): six boards — the carved acacia (the default) + the royal hill's granite, a
     // composition of triangles, the red lamba cloth (the 2D page's own skin, in place of the lamba silk 2026-12-11), rosewood and gold,
     // labradorite and silver; 'atlas-fanorona-board3' (a saved 'lamba' reads as 'lambared')
-    fanorona: { list: ['acacia', 'lambared', 'stone', 'compo', 'palis', 'labra'], get: () => { let v = ls.get('atlas-fanorona-board3'); if (v === 'lamba') v = 'lambared'; return BOARDS.fanorona.list.includes(v) ? v : 'acacia'; }, set: k => ls.set('atlas-fanorona-board3', k) },
+    fanorona: { list: ['lambared', 'acacia', 'compo', 'stone', 'palis', 'labra'], get: () => { let v = ls.get('atlas-fanorona-board3'); if (v === 'lamba') v = 'lambared'; return BOARDS.fanorona.list.includes(v) ? v : 'lambared'; }, set: k => ls.set('atlas-fanorona-board3', k) },
     tafl: { list: ['oak', 'royal', 'mono', 'sami', 'oseberg', 'teak'], get: () => { const v = ls.get('atlas-tafl-board3') === 'amber' ? 'teak' : ls.get('atlas-tafl-board3'); return BOARDS.tafl.list.includes(v) ? v : 'oak'; }, set: k => ls.set('atlas-tafl-board3', k) },
     // alquerque (atlas/models/alquerque.js, 2026-12-11): six boards — the first Damascene inlay (the default) + a cloister bench's limestone,
     // the Alhambra's tilework, an abstract pinwheel of triangles, an astrolabe's brass plate, overlapping circles of transparent colour (shagreen → rhythm → ultra until 2026-12-11); 'atlas-alquerque-board3'
@@ -875,10 +875,10 @@
       pearl: { ja: '黒蝶真珠と白蝶真珠', en: 'Black & white pearls', zh: '黑珍珠与白珍珠', 'zh-TW': '黑珍珠與白珍珠', ko: '흑진주와 백진주', es: 'Perlas negras y blancas', fr: 'Perles noires et blanches', pt: 'Pérolas negras e brancas', de: 'Schwarze & weiße Perlen', ru: 'Чёрный и белый жемчуг', tr: 'Siyah ve beyaz inciler', id: 'Mutiara hitam & putih', hi: 'काले और सफ़ेद मोती', ar: 'لآلئ سوداء وبيضاء' },
     } };
   // fanorona (atlas/models/fanorona.js SETS, 2026-12-11): 'atlas-fanorona-pc3'; never picked → the set the board came with
-  PIECES.fanorona = { list: ['wood', 'lacquer', 'pebble', 'ceramic', 'horn', 'gem'],
-    get: () => { let v = ls.get('atlas-fanorona-pc3'); if (v === 'silver') v = 'lacquer'; if (PIECES.fanorona.list.includes(v)) return v; return { stone: 'pebble', compo: 'ceramic', lambared: 'lacquer', palis: 'horn', labra: 'gem' }[BOARDS.fanorona.get()] || 'wood'; },
+  PIECES.fanorona = { list: ['lacquer', 'wood', 'ceramic', 'pebble', 'horn', 'gem'],
+    get: () => { let v = ls.get('atlas-fanorona-pc3'); if (v === 'silver') v = 'lacquer'; if (PIECES.fanorona.list.includes(v)) return v; return { acacia: 'wood', stone: 'pebble', compo: 'ceramic', lambared: 'lacquer', palis: 'horn', labra: 'gem' }[BOARDS.fanorona.get()] || 'lacquer'; },
     set: k => ls.set('atlas-fanorona-pc3', k),
-    thumb: k => new URL('img/pc3-fanorona-' + k + '.webp?v=3', ME).href,
+    thumb: k => new URL('img/pc3-fanorona-' + k + '.webp?v=4', ME).href,
     names: {
       wood: { ja: '白木と黒檀', en: 'Pale wood & ebony', zh: '白木与乌木', 'zh-TW': '白木與烏木', ko: '백목과 흑단', es: 'Madera clara y ébano', fr: 'Bois clair et ébène', pt: 'Madeira clara e ébano', de: 'Helles Holz & Ebenholz', ru: 'Светлое дерево и эбен', tr: 'Açık ahşap ve abanoz', id: 'Kayu terang & eboni', hi: 'हल्की लकड़ी और आबनूस', ar: 'خشب فاتح وأبنوس' },
       pebble: { ja: '川の小石', en: 'River pebbles', zh: '河卵石', 'zh-TW': '河卵石', ko: '강 조약돌', es: 'Guijarros de río', fr: 'Galets de rivière', pt: 'Seixos de rio', de: 'Flusskiesel', ru: 'Речная галька', tr: 'Dere çakılları', id: 'Kerikil sungai', hi: 'नदी के कंकड़', ar: 'حصى النهر' },
