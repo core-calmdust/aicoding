@@ -190,7 +190,7 @@ attr_row_now:
 ; palettes of the font screens: 0 title-like (yellow letters / white digits), and per-row colours
 font_pals:
   ; 0: cast / scores / select / entry: P0 yellow, P1 grey, P2 cyan, P3 pink / red
-  .byte $0F,$10,$30,$28, $0F,$10,$00,$10, $0F,$10,$30,$2C, $0F,$10,$30,$26
+  .byte $0F,$10,$30,$27, $0F,$10,$00,$10, $0F,$10,$30,$2A, $0F,$10,$30,$26
 spr_pal_scr:
   .byte $0F,$0F,$30,$25, $0F,$0F,$30,$16, $0F,$0F,$12,$21, $0F,$0F,$17,$28
 
@@ -270,12 +270,12 @@ title_hi:
   ldy #24
   ldx #6
   jsr num_at
-  TXT 27, 9, w_copy, 13
+  TXT 27, 8, w_copy, 15
   rts
 w_normal: TX "NORMAL "
 w_arcade: TX "ARCADE "
 w_copy:   .byte TID_COPY, 0
-          TX "2026 BITBOX"
+          TX "2026 CALMDUST"
 w_push:   TX "PUSH START"
 
 title_step:
@@ -361,7 +361,7 @@ cast_name_n:  .byte 7, 8, 7, 6, 5, 7
 cast_desc_lo: .byte <d_py, <d_tg, <d_wi, <d_ta, <d_on, <d_da
 cast_desc_hi: .byte >d_py, >d_tg, >d_wi, >d_ta, >d_on, >d_da
 cast_desc_n:  .byte 15, 24, 22, 21, 21, 22
-cast_pal:     .byte 2, 3, 2, 0, 2, 3      ; the name's colour: cyan, pink, cyan, yellow, cyan, red
+cast_pal:     .byte 2, 3, 2, 0, 2, 3      ; the name's colour: green, pink, green, gold, green, red
 c_py: TX "TSUKIMI"
 c_tg: TX "KUROBANE"
 c_wi: TX "YURARIN"
@@ -604,7 +604,7 @@ scores_show:              ; the table at_board, row at_hl blinking
   bne @row
   jmp scr_on
 sc_rowpal: .byte 0, 0, 0, 0, 1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2   ; block rows: rank 1 in row 7 = block 3
-board_pal: .byte 0, 2, 3      ; EASY yellow, NORMAL cyan, ARCADE pink
+board_pal: .byte 0, 2, 3      ; EASY gold, NORMAL green, ARCADE pink
 w_best: TX "BEST 10"
 mode_w_lo: .byte <w_easy, <w_normal, <w_arcade
 mode_w_hi: .byte >w_easy, >w_normal, >w_arcade
