@@ -4,6 +4,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 
 ## 1. 構成
 - `arcade/retro/index.html`：`?g=<id>` なしは一覧（ロビー）、ありはプレイヤー。
+- 「あそぶ」で一発でゲームが始まる（こあ 2026-12-11、タイトルカードなし）。ROMを読み終えたら即起動、中断データ（`retro-auto-<id>`）があればその続きから。手動セーブからの再開はポーズメニュー。「やめる」はロビーへ戻る。
 - `arcade/retro/games.js`（`RETRO_GAMES`）：id・sys（`nes`/`md`）・ROMのURL（各ゲームのフォルダのROM。例 `../famicom/mochi/pettantan.nes`、`../megadrive/mochi/pettantan.bin`）・タッチボタン（`pad`/`small`）。ROMが無い（HEADが404）間は「ROMは準備中です」。
 - `arcade/retro/nes/nes.js`（`RetroNES`）：このサイトで書いたファミコンのエミュレータ（他のエミュレータのコードなし、nesdev の資料から）。CPU はバスアクセスごとに PPU 3ドット・APU 1サイクル進める。PPU はドット単位の背景パイプライン、APU は5ch＋DMC DMA、マッパー 0/1/2/3/4/7 と VRC6（24/26、拡張音源2パルス＋ノコギリ、スキャンライン/サイクルIRQ）。パレットは NTSC 信号（YIQ）から合成。VRC6 の音量バランスは bitbox の chip-worklet.js と同じ。
 - `arcade/retro/md/mdcore.wasm`：mdcore（MIT、GPL・非商用条項のないメガドライブコア）を upstream の build.sh でそのままビルド（`arcade/retro/md/README.md` に commit）。`arcade/retro/md.js` が wasm の md_* を直接呼ぶ。
@@ -24,7 +25,8 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 - ファミコン：十字＝矢印/WASD、A＝Z・Space・K、B＝X・C・J、START＝Enter、SELECT＝Shift・Backspace。
 - メガドラ：A＝Z・A、B＝X・S・Space、C＝C・D、X/Y/Z＝Q/W/E、START＝Enter、MODE＝Shift（6ボタン有効）。
 - ゲームパッド（標準配置）：ファミコンは下/左＝B・右/上＝A、メガドラは左＝A・下＝B・右＝C。Home ボタンでメニュー。
-- Esc / P でポーズメニュー（つづける・セーブ（PCのみ）・リセット・やめる）。タッチ端末は十字キー＋ゲームの pad ボタン＋SELECT/START。
+- 操作方法はヘッダーの本アイコン（または H キー）で開く「あそびかた」カード（こあ 2026-12-11）。開いている間ゲームは止まり、「とじる」/Esc/H で再開。PCはキー表、タッチ端末は画面ボタンの表。タイトル・ポーズのカードには操作表を出さない。
+- Esc / P でポーズメニュー（つづける・セーブから再開（あれば）・セーブ（PCのみ）・リセット・やめる）。タッチ端末は十字キー＋ゲームの pad ボタン＋SELECT/START。
 
 ## 5. セーブ
 - ゲーム内のバッテリーセーブ（ハイスコア等）：localStorage `retro-sram-<id>`（約1秒ごと・やめる時・ページを離れる時）。
