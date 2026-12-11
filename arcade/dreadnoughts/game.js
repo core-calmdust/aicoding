@@ -1,5 +1,5 @@
 // DREADNOUGHTS — the game: title → sortie → fleet draft → deploy → battle → result, on the 3D world (world.js).
-// The rules, the AI (Lv.1–20, Lv.19–20 plan ahead in a worker) and the draft model are the 2D 海戦ゲーム's (../deduction/seabattle/).
+// The rules, the AI (Lv.1–20, Lv.19–20 plan ahead in a worker) and the draft model are the 2D 海戦ゲーム's (../../deduction/seabattle/).
 (function () {
 'use strict';
 const E = window.SeaEngine, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -581,7 +581,7 @@ let aiW = null, aiWid = 0;
 function planMove(st, level) {
   const plain = () => E.chooseAction(st, level, Math.random);
   if (!E.PLAN || !E.PLAN[level]) return Promise.resolve(plain());
-  if (aiW === null) { try { aiW = new Worker('../deduction/seabattle/ai-worker.js?v=1'); } catch (e) { aiW = false; } }
+  if (aiW === null) { try { aiW = new Worker('../../deduction/seabattle/ai-worker.js?v=1'); } catch (e) { aiW = false; } }
   if (!aiW) return Promise.resolve(E.planAction(st, level, Math.random));
   const id = ++aiWid, engine = new URL($('script[src*="engine.js"]').getAttribute('src'), location.href).href;
   return new Promise(res => {
@@ -799,7 +799,7 @@ function applyLang() {
 // ---------- boot ----------
 function boot() {
   const T = window.THREE, test = document.createElement('canvas');
-  if (!T || !(test.getContext('webgl2') || test.getContext('webgl'))) { $('#load').remove(); const n = $('#nogl'); n.classList.remove('hide'); n.innerHTML = `<div><div class="logo" style="font-size:44px">DREADNOUGHTS</div><p style="margin-top:18px;color:var(--mute)">${LANG === 'ja' ? 'このゲームには WebGL が必要です。' : 'This game needs WebGL.'}</p><p><a style="color:var(--gold)" href="../deduction/seabattle/">${LANG === 'ja' ? '2D版の海戦ゲームで遊ぶ' : 'Play the 2D Sea Battle'}</a></p></div>`; return; }
+  if (!T || !(test.getContext('webgl2') || test.getContext('webgl'))) { $('#load').remove(); const n = $('#nogl'); n.classList.remove('hide'); n.innerHTML = `<div><div class="logo" style="font-size:44px">DREADNOUGHTS</div><p style="margin-top:18px;color:var(--mute)">${LANG === 'ja' ? 'このゲームには WebGL が必要です。' : 'This game needs WebGL.'}</p><p><a style="color:var(--gold)" href="../../deduction/seabattle/">${LANG === 'ja' ? '2D版の海戦ゲームで遊ぶ' : 'Play the 2D Sea Battle'}</a></p></div>`; return; }
   World.init(cv, { safe: safeRect });
   applyLang();
   if (restore()) { phaseUI(); render(); World.refit(); World.sail(false); World.show(G.view ? 'z1' : 'z0'); if (G.phase === 'deploy') enterDeploy(); else if (G.phase === 'battle' && G.st.turn === 1) aiTurn(); else if (G.phase === 'over') showResult(); }

@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); await p.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
-  await p.goto('http://localhost:8765/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
+  await p.goto('http://localhost:8765/arcade/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
   await p.click('#mPlay'); await p.evaluate(() => document.querySelector('.rc[data-r="classic"]').click()); await p.click('#sGo'); await p.waitForTimeout(2000); await p.click('#dGo'); await p.waitForTimeout(3000);
   for (const c of [11, 33, 66]) { await p.waitForFunction(() => !DN.G().busy && DN.G().st.turn === 0, null, { timeout: 60000 }); const pt = await p.evaluate(c => DN.World.screenOf(1, c), c); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(500); }
   await p.waitForFunction(() => !DN.G().busy && DN.G().st.turn === 0, null, { timeout: 60000 });

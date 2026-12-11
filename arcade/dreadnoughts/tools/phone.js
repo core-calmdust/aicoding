@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'ja-JP' }); await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   const shot = k => p.screenshot({ path: `${out}/${w}-${k}.png` });
-  await p.goto('http://localhost:8765/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500); await shot('1title');
+  await p.goto('http://localhost:8765/arcade/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500); await shot('1title');
   await p.tap('#mPlay'); await p.waitForTimeout(400); await shot('2setup');
   await p.tap('#sGo'); await p.waitForTimeout(2500);
   await p.waitForFunction(() => { const G = DN.G(); return !G.busy && G.draft.turn === 0; }, null, { timeout: 30000 });

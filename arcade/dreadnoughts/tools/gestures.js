@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'ja-JP' }); await ctx.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
   const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); const cdp = await ctx.newCDPSession(p);
   const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: i })) });
-  await p.goto('http://localhost:8765/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
+  await p.goto('http://localhost:8765/arcade/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
   await p.tap('#mPlay'); await p.waitForTimeout(400); await p.tap('#sGo'); await p.waitForTimeout(2500);
   await p.evaluate(() => { window.__pick = c => { c.click(); const b = document.querySelector('#cardPop:not(.hide) #cpPick:not(.hide)'); if (b) b.click(); }; });
   for (let n = 0; n < 80; n++) { if (await p.evaluate(() => DN.G().phase) !== 'draft') break; await p.evaluate(() => { const G = DN.G(); if (G.busy || G.draft.turn !== 0) return; const c = document.querySelector('#drGrid .card:not(.off)'); if (c) { __pick(c); document.querySelector('#drOk').click(); } }); await p.waitForTimeout(500); }

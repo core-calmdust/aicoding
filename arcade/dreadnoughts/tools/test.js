@@ -13,7 +13,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'NG  ') + m); if 
     const shot = async k => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-${k}.png` }); };
     const tap = async pt => { if (touch) await p.touchscreen.tap(pt.x, pt.y); else await p.mouse.click(pt.x, pt.y); };
     const myTurn = () => p.waitForFunction(() => { const G = DN.G(); return G.phase !== 'battle' || (!G.busy && G.st.turn === 0); }, null, { timeout: 90000 }).catch(() => {});
-    await p.goto('http://localhost:8765/dreadnoughts/', { waitUntil: 'load' });
+    await p.goto('http://localhost:8765/arcade/dreadnoughts/', { waitUntil: 'load' });
     await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(2500);
     ok(await p.evaluate(() => DN.G().phase === 'title' && !document.querySelector('#scrTitle').classList.contains('hide')), name + ': the title screen');
     const lg = await p.evaluate(() => { const r = document.querySelector('.logo').getBoundingClientRect(); return r.right <= innerWidth + 1 && document.querySelector('.logo').scrollWidth <= document.querySelector('.logo').clientWidth + 2; });

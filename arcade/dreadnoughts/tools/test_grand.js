@@ -5,7 +5,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'NG  ') + m); if 
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: 'ja-JP' }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
-  await p.goto('http://localhost:8765/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
+  await p.goto('http://localhost:8765/arcade/dreadnoughts/'); await p.evaluate(() => localStorage.removeItem('aicoding-dreadnoughts')); await p.reload(); await p.waitForTimeout(2500);
   await p.click('#mPlay'); await p.evaluate(() => document.querySelector('.rc[data-r="grand"]').click());
   ok(await p.evaluate(() => /大艦隊/.test(document.querySelector('.rc.on').textContent)), 'the 大艦隊 rule is offered and chosen');
   await p.click('#sGo'); await p.waitForTimeout(1500);
