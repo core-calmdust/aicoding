@@ -39,6 +39,8 @@ static void ym(u8 port, u8 reg, u8 val) {
 }
 static void ymc(u8 ch, u8 reg, u8 val) { ym(ch >= 3, reg + (ch >= 3 ? ch - 3 : ch), val); }   /* a channel register, ch 0..5 */
 static const u8 OPOFS[4] = { 0, 8, 4, 12 };   /* op1..op4 -> register offset (S1 S3 S2 S4 order in the map) */
+/* the stereo field: lead, bass, saw (brass) and drums in the middle, the accompaniment left, the VRC6 voice right */
+static const u8 PAN[6] = { 0xC0, 0x80, 0xC0, 0x40, 0xC0, 0xC0 };
 static void fm_patch(u8 ch, u8 pi) {
   const FmPatch *p = &SND_PATCH[pi]; u8 o;
   for (o = 0; o < 4; o++) {
@@ -47,6 +49,7 @@ static void fm_patch(u8 ch, u8 pi) {
     ymc(ch, 0x50 + of, r[2]); ymc(ch, 0x60 + of, r[3]); ymc(ch, 0x70 + of, r[4]); ymc(ch, 0x80 + of, r[5]);
   }
   ymc(ch, 0xB0, p->algfb);
+  ymc(ch, 0xB4, PAN[ch] | p->lfo);
 }
 static void fm_tl(u8 ch, u8 pi, u8 add) {   /* the carriers: their own level + volume */
   const FmPatch *p = &SND_PATCH[pi]; u8 o;
@@ -65,7 +68,7 @@ void snd_init(void) {
   for (i = 0; i < 256; i++) Z80_RAM[Z80_TRIPAGE * 256 + i] = SND_TRI[i];
   for (i = 0; i < 16; i++) Z80_RAM[Z80_VARS + i] = 0;
   { u32 a = (u32)SND_DRUMS >> 15; for (i = 0; i < 9; i++) { BANKR = (u8)(a & 1); a >>= 1; } }
-  ym(0, 0x22, 0); ym(0, 0x27, 0); ym(0, 0x2B, 0x80);
+  ym(0, 0x22, 0x09); ym(0, 0x27, 0); ym(0, 0x2B, 0x80);   /* LFO on, 5.56 Hz */
   for (c = 0; c < 6; c++) {
     fm_key(c, 0);
     for (o = 0; o < 4; o++) { ymc(c, 0x40 + OPOFS[o], 127); ymc(c, 0x50 + OPOFS[o], 31); ymc(c, 0x60 + OPOFS[o], 0); ymc(c, 0x70 + OPOFS[o], 0); ymc(c, 0x80 + OPOFS[o], 0x0F); ymc(c, 0x90 + OPOFS[o], 0); }
@@ -193,8 +196,8 @@ void snd_pause(u8 on) { paused = on; }
 u8 snd_playing(void) { return playing; }
 
 /* ---- once per frame ---- */
-static const u8 TRIM[5] = { 13, 14, 14, 18, 21 };   /* per FM channel (lead, accompaniment, bass, V2, saw) */
-#define V1_ATT 4   /* the PSG echo voice, against the FM */
+static const u8 TRIM[5] = { 0, 9, 6, 12, 19 };   /* per FM channel (lead, accompaniment, bass, V2, saw) */
+#define V1_ATT 2   /* the PSG echo voice, against the FM */
 #define NZ_ATT 0   /* music noise (hats, cymbals) */
 static void fm_out(u8 ch, Voice *v, u8 duck) {
   u8 pi, tl; u16 fr; s16 p;
