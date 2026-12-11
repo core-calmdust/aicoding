@@ -84,7 +84,7 @@ PALS = {
     'workshop': [[0x07, 0x25, 0x30, 0x2A], [0x07, 0x0F, 0x17, 0x38], [0x07, 0x0F, 0x17, 0x27], [0x07, 0x27, 0x30, 0x16]],
     # a blood-red dusk: an indigo sky (the backdrop), the keep in black, a dim deep-red sun and maroon smoke
     # (the arcade toned its sun down: こあ「4面がちょっとギラギラしてて見づらい」), grey ishigaki in the HUD's
-    'castle':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x0B, 0x1B, 0x2B], [0x0F, 0x00, 0x05, 0x16], [0x0F, 0x00, 0x30, 0x16]],
+    'castle':   [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x08, 0x18, 0x28], [0x0F, 0x08, 0x18, 0x16], [0x0F, 0x00, 0x30, 0x16]],
     # the moon: white-jade floors with gold over grey; the palace in jade-grey, red and gold; the Earth's crescent,
     # stars and grey regolith in the HUD's
     'moon':     [[0x0F, 0x25, 0x30, 0x2A], [0x0F, 0x00, 0x28, 0x30], [0x0F, 0x00, 0x10, 0x30], [0x0F, 0x00, 0x30, 0x16]],
@@ -564,43 +564,45 @@ def paint_castle(cv, L, P):
             d = x * x + y * y
             if d > r * r: continue
             band = (y + 4) % 9 >= 7 and y > -12
-            cv.px(cx + x, cy + y, 0x05 if (band or d > (r - 3) ** 2) else 0x16)
+            cv.px(cx + x, cy + y, 0x08 if (band or d > (r - 3) ** 2) else 0x16)
     for (x, y) in ((-12, -14), (8, -6), (-4, 10), (14, 14)):                    # maria, darker
-        cv.disc(cx + x, cy + y, 3, 0x05)
-    # smoke drifting across the night: long overlapping puffs on a flat base, a dark streak along the underside
-    for (y0, x0, n) in ((44, 176, 9), (62, 0, 8), (98, 196, 8), (126, 0, 7), (168, 200, 7)):
-        for k in range(n):
-            px, py, pr = (x0 + k * 7) % W, y0 - (k % 3 == 1) - 2 * (k % 4 == 2), 3 + (k % 3 == 1) + (k % 4 == 2)
-            cv.disc(px, py, pr, 0x05)
-        for k in range(n * 7 - 4):
-            cv.rect((x0 - 2 + k) % W, y0, 1, 3, 0x05); cv.px((x0 + k) % W, y0 + 3, 0x0F)
+        cv.disc(cx + x, cy + y, 3, 0x08)
+    # the darkest violet's ground pattern low behind the keep: kikko (tortoise-shell hexagons), as the shrine's
+    # seigaiha; not in the row under a floor (it shares the floor's block)
+    under = {r + 1 for r in range(28) for c in range(32) if grid_at(L, c, r) in (T_PLAT, T_LTOP, T_CONVL, T_CONVR, T_BLINK, T_STICKY)}
+    for y in range(128, 216):
+        if (y // 8) in under: continue
+        for x in range(W):
+            u = (x + ((y // 7) % 2) * 6) % 12; v = y % 7
+            on = (v == 0 and 3 <= u <= 8) or (v in (1, 2, 3) and u in (3 - v, 8 + v)) or (v in (4, 5, 6) and u in (v - 4, 15 - v) and (x + y) % 2 == 0)
+            if on and cv.p[y, x] == cv.bg: cv.px(x, y, 0x08)
     # the oni keep, stepped to the stage's roofs (the floors are its eaves): black walls with grey edges and posts,
     # grey tiled roofs, every window burning
     def wall(x, y, w, h, wins):
-        cv.rect(x, y, w, h, 0x0F); cv.rect(x, y, 1, h, 0x00); cv.rect(x + w - 1, y, 1, h, 0x00)
-        for xx in range(x + 8, x + w - 4, 8): cv.rect(xx, y, 1, h, 0x00)       # posts
+        cv.rect(x, y, w, h, 0x0F); cv.rect(x, y, 1, h, 0x18); cv.rect(x + w - 1, y, 1, h, 0x18)
+        for xx in range(x + 8, x + w - 4, 8): cv.rect(xx, y, 1, h, 0x18)       # posts
         for (wx, wy) in wins:
-            cv.rect(wx - 1, wy - 1, 6, 8, 0x0F); cv.rect(wx, wy, 4, 6, 0x05); cv.rect(wx + 1, wy + 1, 2, 4, 0x16)
-            cv.rect(wx, wy + 3, 4, 1, 0x05)
+            cv.rect(wx - 1, wy - 1, 6, 8, 0x0F); cv.rect(wx, wy, 4, 6, 0x08); cv.rect(wx + 1, wy + 1, 2, 4, 0x16)
+            cv.rect(wx, wy + 3, 4, 1, 0x08)
     def roof(x0, x1, y0, y1, xb0, xb1):     # a hip roof: top edge x0..x1 at y0 out to xb0..xb1 at y1
         for y in range(y0, y1):
             t = (y - y0) / max(1, y1 - y0 - 1)
             a = round(x0 + (xb0 - x0) * t); b = round(x1 + (xb1 - x1) * t)
-            cv.rect(a, y, b - a, 1, 0x00 if (y - y0) % 2 == 0 else 0x0F)
-            cv.px(a, y, 0x00); cv.px(b - 1, y, 0x00)
+            cv.rect(a, y, b - a, 1, 0x18 if (y - y0) % 2 == 0 else 0x0F)
+            cv.px(a, y, 0x18); cv.px(b - 1, y, 0x18)
             if (y - y0) % 2:
-                for xx in range(a + 2, b - 2, 3): cv.px(xx, y, 0x00)
+                for xx in range(a + 2, b - 2, 3): cv.px(xx, y, 0x18)
     # the top storey against the moon, its roof running out into the top floor (row 7)
     wall(118, 36, 20, 14, [(126, 40)])
     roof(122, 134, 28, 36, 112, 144)
-    cv.rect(122, 26, 12, 2, 0x00)                                                # the ridge
+    cv.rect(122, 26, 12, 2, 0x18)                                                # the ridge
     for (sx, d) in ((120, -1), (134, 1)):                                        # shachihoko, tails up
-        cv.rect(sx, 20, 2, 4, 0x0F); cv.px(sx + d, 19, 0x0F); cv.px(sx + d * 2, 18, 0x0F); cv.px(sx, 20, 0x00)
+        cv.rect(sx, 20, 2, 4, 0x0F); cv.px(sx + d, 19, 0x0F); cv.px(sx + d * 2, 18, 0x0F); cv.px(sx, 20, 0x18)
     roof(104, 152, 50, 56, 92, 164)
     # the second storey, between the ladders, its roof meeting the row-12 floors
     wall(104, 72, 48, 18, [(112, 76), (126, 76), (140, 76)])
     roof(100, 156, 90, 96, 96, 160)
-    cv.rect(96, 96, 64, 8, 0x0F); cv.rect(96, 96, 64, 1, 0x05)                  # the eave's lit lip
+    cv.rect(96, 96, 64, 8, 0x0F); cv.rect(96, 96, 64, 1, 0x08)                  # the eave's lit lip
     # the third storey
     wall(88, 104, 80, 30, [(98, 112), (114, 112), (138, 112), (154, 112)])
     # the base below the row-17 roof: a gate in the ishigaki
@@ -609,14 +611,14 @@ def paint_castle(cv, L, P):
         a = round(84 - 8 * t); b = round(172 + 8 * t)
         for x in range(a, b):     # dark dressed stones, their top-left edges catching the light
             k = ((x - (y // 6) % 2 * 6) % 12 == 0) or y % 6 == 0
-            cv.px(x, y, 0x00 if k else 0x0F)
-        cv.px(a, y, 0x30 if y % 6 else 0x00)
+            cv.px(x, y, 0x0F if k else 0x08)
+        cv.px(a, y, 0x18 if y % 6 else 0x0F)
     cv.rect(112, 176, 32, 40, 0x0F)                                              # the gate
-    cv.rect(110, 172, 36, 4, 0x00); cv.rect(110, 172, 36, 1, 0x30)
-    for xx in range(114, 144, 6): cv.rect(xx, 180, 1, 36, 0x05)                  # its studded doors, glowing through
+    cv.rect(110, 172, 36, 4, 0x08); cv.rect(110, 172, 36, 1, 0x18)
+    for xx in range(114, 144, 6): cv.rect(xx, 180, 1, 36, 0x16)                  # its studded doors, glowing through
     # crows far off, lit from below
     for (x, y) in ((40, 30), (50, 36), (62, 28), (214, 60), (226, 54)):
-        for (dx, dy) in ((0, 0), (1, 1), (2, 0), (-1, -1), (3, -1)): cv.px(x + dx, y + dy, 0x05)
+        for (dx, dy) in ((0, 0), (1, 1), (2, 0), (-1, -1), (3, -1)): cv.px(x + dx, y + dy, 0x08)
     # embers drifting up
     for i in range(16): cv.px(int(R.random() * W), 40 + int(R.random() * 160), 0x16)
 
