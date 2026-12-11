@@ -34,8 +34,8 @@ SC.setIcon(i);                  // アイコンを選んだ（3作共通）
 
 ## リニューアルのお知らせ
 - 旧キャラの払い戻しは、まいにち数独が自分の保存で1回だけ行う。ひとふでラインは払わない。
-- 初めて共通図鑑を使う版を開いたとき、`SC.view().mig`（`{ n, coins, rows, gift }`、n>0 なら払い戻しの対象者）があれば、さんすうクロスと同じお知らせを1回だけ出してよい（文は `SharedCharsI18n.t('mig.mx', lang)` など。見本は `mathcross/meta.js` の `migNote`）。
+- 初めて共通図鑑を使う版を開いたとき、`SC.view().mig`（`{ n, coins, rows, gift }`、n>0 なら払い戻しの対象者）があれば、さんすうクロスと同じお知らせを1回だけ出してよい（文は `SharedCharsI18n.t('mig.mx', lang)` など。見本は `puzzle/mathcross/meta.js` の `migNote`）。
 
 ## スキン（2026-12-02 実装済み、shared-chars-spec.md の「スキン」が正）
 - `<script src="../shared/skins/skins.js?v=2">` を chars.js の後に読む。ホームの背景の要素（position:fixed の全画面）に `SharedSkins.layer(el, id)` で描く（'' で消す）。着ているスキンは `SC.view().skin`、持っているのは `SC.view().sk`。
-- ガチャの画面にタブ「キャラ｜スキン」を置き、スキンは `SharedSkins.openGacha(ctx)`、設定は `SharedSkins.openPicker(ctx)`。ctx の作り方は `mathcross/meta.js` の `skinCtx()`（台帳に spend・refund・sk・skin を書く）をそのまま使える。
+- ガチャの画面にタブ「キャラ｜スキン」を置き、スキンは `SharedSkins.openGacha(ctx)`、設定は `SharedSkins.openPicker(ctx)`。ctx の作り方は `puzzle/mathcross/meta.js` の `skinCtx()`（台帳に spend・refund・sk・skin を書く）をそのまま使える。

@@ -6,13 +6,13 @@
                when there are 9 blanks or fewer, otherwise forced cells first; must be exactly 1
      · steps : every step of the chain is proved one-to-one by the operation rules (× by 0, ÷ by 0, 0 ÷ x are refused) and
                the single equation of the step has exactly one answer in 0..(4 × max)
-   (2026-12-02) also mathcross/stages/<chapter>.json (stages 1-100) and the 変わり種 files mathcross/variants/<id>.json: a variant
-   with a constraint of its own (tiles, primes, equal results, blank operators) is checked by mathcross/variants.js audit() — the
+   (2026-12-02) also puzzle/mathcross/stages/<chapter>.json (stages 1-100) and the 変わり種 files puzzle/mathcross/variants/<id>.json: a variant
+   with a constraint of its own (tiles, primes, equal results, blank operators) is checked by puzzle/mathcross/variants.js audit() — the
    constraint is part of the written rule; every blank is first bounded soundly over 0, 1, 2, … and then counted exactly.
    Prints the number of puzzles with more than one answer (or a free unknown) per file; exit 1 if any. */
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), V = require('../mathcross/variants.js');
-const MX = path.join(__dirname, '../mathcross'), dir = d => { try { return fs.readdirSync(path.join(MX, d)).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => path.join(MX, d, f)); } catch (e) { return []; } };
+const E = require('../puzzle/mathcross/engine.js'), V = require('../puzzle/mathcross/variants.js');
+const MX = path.join(__dirname, '../puzzle/mathcross'), dir = d => { try { return fs.readdirSync(path.join(MX, d)).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => path.join(MX, d, f)); } catch (e) { return []; } };
 const files = process.argv.slice(2).length ? process.argv.slice(2) : [path.join(MX, 'daily.json'), path.join(MX, 'stages.json')].concat(dir('stages'), dir('variants'));
 let total = 0;
 for (const f of files) {

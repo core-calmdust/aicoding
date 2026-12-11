@@ -1,12 +1,12 @@
-# DREADNOUGHTS: FLEET TACTICS（dreadnoughts/）
+# DREADNOUGHTS: FLEET TACTICS（arcade/dreadnoughts/）
 
 海戦ゲーム（deduction/seabattle/）とは別枠の3D専用タイトル。開発室に ALPHA で掲載（2026-11-21 ユーザー決定）。
 2D版は「海戦ゲーム」の名前のまま、3Dの海（デザイン「3D 外洋」）も2D版に残す。
 
 ## 構成
-- `dreadnoughts/index.html` … 全画面の3Dキャンバス＋独自HUD（大百科のテンプレは使わない）。2026-11-23 ユーザー指摘で**モダンウォーフェア風**に変更：金・黄色系と立体的なボタンはやめ、フラットな暗いガラス＋白の細線、選択・決定は白塗り＋黒文字、状態の小さな印だけ戦術グリーン（`--acc` #a6d65c）、敵は赤。フォントは Rajdhani（ロゴ・英字・数字）と Zen Kaku Gothic New（日本語）だけ（明朝・セリフ体は使わない）。
-- `dreadnoughts/world.js` … 3Dの世界（`window.World`）。1つの夕暮れの外洋に海域を2つ（自軍 z=+7、敵 z=−7、各10×10）。水面シェーダーにマス・グリッド・命中跡・索敵範囲・照準・波紋を描く。艦は `deduction/seabattle/ships3d.js` の50種モデル。カメラは HUD の空き領域（safe rect）に海域が収まるように合わせ、海域間を弧を描いて移動。タイトルでは艦隊が航行。カード用の艦の静止画（portrait）とドラフト／図鑑の回転プレビューもここ。
-- `dreadnoughts/game.js` … 画面と進行。ルール・AI（Lv.1〜20、Lv.19〜20はワーカーで先読み）・ドラフトモデル・テキストは2D版（`deduction/seabattle/engine.js` `ai-worker.js` `draft-model.js` `i18n.js`）を共用。独自の文言は game.js の `DN`（ja/en）。
+- `arcade/dreadnoughts/index.html` … 全画面の3Dキャンバス＋独自HUD（大百科のテンプレは使わない）。2026-11-23 ユーザー指摘で**モダンウォーフェア風**に変更：金・黄色系と立体的なボタンはやめ、フラットな暗いガラス＋白の細線、選択・決定は白塗り＋黒文字、状態の小さな印だけ戦術グリーン（`--acc` #a6d65c）、敵は赤。フォントは Rajdhani（ロゴ・英字・数字）と Zen Kaku Gothic New（日本語）だけ（明朝・セリフ体は使わない）。
+- `arcade/dreadnoughts/world.js` … 3Dの世界（`window.World`）。1つの夕暮れの外洋に海域を2つ（自軍 z=+7、敵 z=−7、各10×10）。水面シェーダーにマス・グリッド・命中跡・索敵範囲・照準・波紋を描く。艦は `deduction/seabattle/ships3d.js` の50種モデル。カメラは HUD の空き領域（safe rect）に海域が収まるように合わせ、海域間を弧を描いて移動。タイトルでは艦隊が航行。カード用の艦の静止画（portrait）とドラフト／図鑑の回転プレビューもここ。
+- `arcade/dreadnoughts/game.js` … 画面と進行。ルール・AI（Lv.1〜20、Lv.19〜20はワーカーで先読み）・ドラフトモデル・テキストは2D版（`deduction/seabattle/engine.js` `ai-worker.js` `draft-model.js` `i18n.js`）を共用。独自の文言は game.js の `DN`（ja/en）。
 - 保存キー `aicoding-dreadnoughts`（設定と配置・対局中の手順）。効果音は `atlas-sfx` と共通。
 
 ## 画面
@@ -37,7 +37,7 @@
 - 座標の文字は海域ごとに1枚の板（スプライト40個→1回の描画）。粒子は使っている範囲だけ転送・描画。影はPCF。
 - 画面の解像度はPC 1.75倍・スマホ1.5倍まで、毎秒の平均で50fpsを切ると0.15ずつ下げ、余裕が続くと戻す。全画面のシート（ドラフト・図鑑など）が開いている間は海の描画を半分に間引く。
 - UIの backdrop-filter（すりガラス）はすべてやめて不透明寄りのガラス色に。粒子ノイズの全画面アニメもやめた。
-- 目安（SwiftShader・1280×800・同じ解像度）：1フレーム約800ms → 約250ms。`node dreadnoughts/tools/perf.js` で内訳を測れる。艦の見た目の確認は `dreadnoughts/tools/ship.html?k=battleship&zoom=2`（`tools/shots.js` で連続撮影）。
+- 目安（SwiftShader・1280×800・同じ解像度）：1フレーム約800ms → 約250ms。`node arcade/dreadnoughts/tools/perf.js` で内訳を測れる。艦の見た目の確認は `arcade/dreadnoughts/tools/ship.html?k=battleship&zoom=2`（`tools/shots.js` で連続撮影）。
 
 ## スマホのレイアウト（2026-11-23 作り直し：読みやすさと押しやすさが前提）
 - 上から：メニュー・ロゴ・ヒントのバー（サウンドボタンは出さない＝本体のサイレントスイッチ任せ）→ 状況の帯（手番の札・状況文2行まで・形勢％）→「敵の海域／自軍の海域」の切り替え（全幅・残り隻数つき）→ 盤 → 表示中の海域側の艦隊ストリップ（押すと両軍のカード一覧）→ スキルのボタン列（横スクロール）。配置中はストリップの下に「並べ直す／出撃」の2ボタン。
@@ -51,7 +51,7 @@
 - 海は2本指のピンチで拡大（最大3.2倍）、指でスライドすると盤が動く（スライドは砲撃・回転にならない。配置中に艦を押してのドラッグは艦の移動のまま）。海域を切り替えると元の見え方に戻る。
 - 戦闘中（2026-11-23 ユーザー指摘：スクロールせずに全部見えること）：艦隊ストリップは艦の数で等分（6隻まで1行、艦名は小さめで省略可）。スキルのボタンは小さなタイル（上にクールタイムのリングとアイコン、下に小さくスキル名と状態）を等分で並べ、4〜6個が1行に収まる（幅60〜96px）。それ以上あるときだけ横スクロール（ドックがタッチを受ける）。
 - タップできる所は高さ40〜56px。ノッチ・ホームバーの余白（safe-area）を取る。
-- 確認：`node dreadnoughts/tools/phone.js 出力先 390x844`（全画面を撮る）、`node dreadnoughts/tools/gestures.js 出力先`（配置の艦の強調・ピンチ・スライド・スキルの横スクロール）。
+- 確認：`node arcade/dreadnoughts/tools/phone.js 出力先 390x844`（全画面を撮る）、`node arcade/dreadnoughts/tools/gestures.js 出力先`（配置の艦の強調・ピンチ・スライド・スキルの横スクロール）。
 
 ## 省電力（2026-11-23 ユーザー指摘：スマホのバッテリー消費）
 - 描画のフレーム数を状況で変える：カメラ移動・砲撃と着弾（3秒）・揺れ・操作中（最後の操作から1.5秒）だけ60fps。それ以外はスマホ30fps（20秒触らなければ20fps）、PCは60fps（30秒触らなければ30fps）。シートが開いている間は最大30fps。I キーの3D DEBUGの「frame cap」で今の上限が見える。
@@ -115,4 +115,4 @@
 - 縦長の画面（幅/高さ < 0.8）では、海域のカメラを真上（89.9°）から望遠（fov 8°）で見下ろし、盤がほぼ正方形の平面図になる。上下のバーの間で、盤（座標の文字込み）を左右いっぱいに収める（world.js `poseFor`）。PC・横長は従来どおり斜め見下ろし。
 
 ## テスト
-`node dreadnoughts/tools/test.js`（ローカルサーバー :8765、SwiftShader の WebGL）。大艦隊と連続攻撃は `node dreadnoughts/tools/test_grand.js`。PC とスマホで タイトル→図鑑→設定→ドラフト→配置→砲撃→勝利→タイトル を通す。
+`node arcade/dreadnoughts/tools/test.js`（ローカルサーバー :8765、SwiftShader の WebGL）。大艦隊と連続攻撃は `node arcade/dreadnoughts/tools/test_grand.js`。PC とスマホで タイトル→図鑑→設定→ドラフト→配置→砲撃→勝利→タイトル を通す。

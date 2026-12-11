@@ -9,7 +9,7 @@
        backMul cross order), share of puzzles that need two or more kinds of inverse steps
      · target rate (meta.ok) and generation time
    Exit 1 if any puzzle is not unique or a level's target rate is below 95 %. */
-const E = require('../mathcross/engine.js'), POOL = require('../mathcross/pools.js');
+const E = require('../puzzle/mathcross/engine.js'), POOL = require('../puzzle/mathcross/pools.js');
 const N = +(process.argv[2] || 1000);
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };

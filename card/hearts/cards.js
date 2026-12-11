@@ -1,9 +1,9 @@
 /* ハーツ — card faces (hearts/cards.js). The same card designs as the solitaire / poker / guandan pages (court art and
-   full decks from solitaire/img, the CSS of the poker family). Engine ids (engine.js: suit*13 + rank-2, suits ♣♦♠♥) are
+   full decks from puzzle/solitaire/img, the CSS of the poker family). Engine ids (engine.js: suit*13 + rank-2, suits ♣♦♠♥) are
    mapped to the shared face layout (suits ♠♥♦♣ = s0..s3, the symbols #s0..#s3 in index.html). */
 (function () {
 'use strict';
-const IMG = '../../solitaire/img/';
+const IMG = '../../puzzle/solitaire/img/';
 const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const PIPS = {
   1: [[.5, .5]], 2: [[.5, 0], [.5, 1]], 3: [[.5, 0], [.5, .5], [.5, 1]], 4: [[0, 0], [1, 0], [0, 1], [1, 1]],

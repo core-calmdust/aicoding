@@ -1,4 +1,4 @@
-/* すぴーど数独 — speed mode (4×4 time attack). Shared by まいにち数独 (sudoku/) and the stand-alone app (speed-sudoku/).
+/* すぴーど数独 — speed mode (4×4 time attack). Shared by まいにち数独 (sudoku/) and the stand-alone app (puzzle/speed-sudoku/).
    app.js calls SudokuSpeed.init(core) at boot; everything the two apps share (profile, coins, character icons,
    modals, sound, sync) comes from `core`. Speed records live in DB.sp of the same store, so progress is shared. */
 (function () {
