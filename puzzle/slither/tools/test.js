@@ -171,7 +171,7 @@ VR.sets.forEach(S => { t('variant set ' + S.k, S.s.length === 30, S.s.length); S
 }
 
 // 今日の問題の変わり種 (2026-12-11): every puzzle of daily-var.json has one answer, and the next year's rule days all find a puzzle
-{ const DV = require('../../shared/dailyvar.js'), V = require('../daily-var.json'); let m = 0, days = 0;
+{ const DV = require('../../../shared/dailyvar.js'), V = require('../daily-var.json'); let m = 0, days = 0;
   ['m', 'h'].forEach(k => Object.keys(V[k]).forEach(r => V[k][r].forEach(J => { t('daily-var ' + k + ' ' + r + ' #' + m + ' unique', E.count(E.parse(J), 2, 1).n === 1 && J.tm > 0); m++; })));
   ['m', 'h'].forEach(k => DV.days('slither', '2026-12-12', '2027-12-31', k, E.DVAR_PLAN).forEach(x => { days++; t('daily-var pool ' + k + ' ' + x.r, !!(V[k][x.r] && V[k][x.r].length)); }));
   console.log(`daily variants: ${m} puzzles, ${days} rule days`); }

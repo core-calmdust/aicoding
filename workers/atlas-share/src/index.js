@@ -7,14 +7,14 @@
    Once a card has expired, the page says so (with the game's picture as its preview) and keeps the button to the game.
    Nothing here draws a picture: drawing one on the Worker takes ~110 ms of CPU, past the free plan's 10 ms.
    (2026-12-07 ユーザー「リンクのプレビューを画像にする」, the puzzles' own pages — shared/sharecard.js) A card sent from a game's own
-   page (meta p: 1, a game of PAGES) gets the link /g/<game>/<id>: the same score page, whose button goes to that page (slither/ …).
+   page (meta p: 1, a game of PAGES) gets the link /g/<game>/<id>: the same score page, whose button goes to that page (puzzle/slither/ …).
    Free plan budget: KV 1,000 writes/day (one per share), 100,000 reads/day, 1 GB; the app falls back to atlas/s/<game>.html
    whenever this answers anything but 200. */
 
 const MAX_BYTES = 300 * 1024, W = 1200, H = 630;
 const GAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/, ID_RE = /^[A-Za-z0-9]{10}$/;
 // the puzzles that share from their own page (the folder a person is sent to)
-const PAGES = { slither: 'slither/', mines: 'mines/', hashi: 'hashi/', sumcross: 'sumcross/', zeroone: 'zeroone/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/', jailbreak: 'jailbreak/', samegame: 'samegame/' };
+const PAGES = { slither: 'puzzle/slither/', mines: 'mines/', hashi: 'hashi/', sumcross: 'sumcross/', zeroone: 'zeroone/', hitofude: 'hitofude/', mathcross: 'mathcross/', nobiru: 'nobiru/', sudoku: 'sudoku/', 'speed-sudoku': 'speed-sudoku/', jailbreak: 'jailbreak/', samegame: 'samegame/' };
 const LOCALE = { ja: 'ja_JP', en: 'en_US', zh: 'zh_CN', 'zh-TW': 'zh_TW', ko: 'ko_KR', es: 'es_ES', fr: 'fr_FR', pt: 'pt_BR', de: 'de_DE', hi: 'hi_IN', ar: 'ar_AR', ru: 'ru_RU', id: 'id_ID', tr: 'tr_TR' };
 // (2026-12-08 ユーザー「ゲーム紹介ではなくスコア表示で」「共有ボタンは全てスコア」) the page a person opens shows the card itself (the score), with a
 // button to the game: no more sending them on at once. The words of that page, in the 14 languages of the apps.

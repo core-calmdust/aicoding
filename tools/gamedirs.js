@@ -21,6 +21,6 @@ const MOVED = (() => { try { const h = fs.readFileSync(path.join(__dirname, '..'
   for (const m of h.matchAll(/'([a-z0-9-]+)': '([a-z0-9-]+\/[a-z0-9-]+)'/g)) o[m[1]] = m[2]; return o; } catch (e) { return {}; } })();
 // the folder of a game id, relative to the repository root ('slither' → 'puzzle/slither' once moved)
 const dirOf = id => MOVED[id] || id;
-// a page URL written with the old folder (base + 'slither/?x') → the folder it lives in now; for tools that open games by id
+// a page URL written with the old folder (base + 'puzzle/slither/?x') → the folder it lives in now; for tools that open games by id
 const fixUrl = u => String(u).replace(/^((?:[a-z]+:\/\/[^/]+)?\/?(?:aicoding\/)?)([a-z0-9-]+)(?=\/|$|\?|#)/, (m, pre, id) => pre + dirOf(id));
 module.exports.MOVED = MOVED; module.exports.dirOf = dirOf; module.exports.fixUrl = fixUrl;
