@@ -59,6 +59,7 @@ const THEMES = {
   roller: { body: '#f2357f', trim: '#36e2ff', ink: '#2a0a24', ball: '#36e2ff' },   // hot pink, neon cyan
   fizz: { body: '#19a9d6', trim: '#ff4b3a', ink: '#082a3c', ball: '#ff4b3a' },     // soda blue, can red
   tatan: { body: '#1e6b45', trim: '#ffcf3a', ink: '#0b2016', ball: '#ffcf3a' },    // bamboo green, moon gold
+  zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
 };
 const PRESETS = [
   { body: '#e8b21e', trim: '#d8321e', ink: '#2a1a08', ball: '#d8321e' },

@@ -155,6 +155,7 @@ const G = {
   },
   tutNote: 'zTutNote',
   logoAt: [160, 58],
+  get cab() { return window.ZEP_CAB || null; },   // cab/cabinet.js loads after this file
 
   /* ---------------- records ---------------- */
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
@@ -1252,8 +1253,27 @@ const G = {
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
-  // IRON ZEPPELIN in riveted steel letters: a dark outline, steel rows from white to gunmetal, a brass rule with rivets
+  // the in-game logo: the printed one (cab/cabinet.js ZEP_CAB.logo) snapped to the palette, else the dot letters below
+  dotLogo() {
+    if (this._dl) return this._dl;
+    const CA = window.ZEP_CAB; if (!CA || !CA.logo || !CA.ready) return null;
+    const W = 300, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    CA.logo(g, W / 2, 50, 268, 50);
+    const im = g.getImageData(0, 0, W, H), d = im.data, pal = [...'1279867DEFlmnopqr'].map(k => BB.RGB[k]);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
+      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
+      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return (this._dl = c);
+  },
+  // IRON ZEPPELIN in riveted steel letters (until the print fonts arrive): a dark outline, steel rows from white to
+  // gunmetal, a brass rule with rivets
   logo(cx, y) {
+    const dl = this.dotLogo();
+    if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 64); return; }
     const draw = (txt, s, yy, cols, ol) => {
       const w = D.tw(txt, s), x = Math.round(cx - w / 2);
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [2, 2], [1, 2], [2, 1], [3, 3], [2, 3], [3, 2]]) D._t(txt, x + dx, yy + dy, ol || '1', s);
