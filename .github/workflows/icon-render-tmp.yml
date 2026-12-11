@@ -1,0 +1,21 @@
+# 一時：大百科アイコンの描画（ヘッドレス Chrome＋swiftshader）。結果は artifact。使い終わったらブランチごと消す。
+name: icon render tmp
+on:
+  push:
+    branches: [icon-render-tmp]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-package-lock puppeteer-core@24.10.0
+      - run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          CHROME=$(command -v google-chrome || command -v chromium) node tools/icon-render-tmp.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: icons, path: out/ }
