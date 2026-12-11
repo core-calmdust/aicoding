@@ -7,6 +7,7 @@
 'use strict';
 const { D, IN, rng } = BB;
 const STAGES = window.SonarStages, TRAIN = window.SonarTrain, CV = window.SonarCave;
+const SC = window.SonarScenery;
 const SW = 320, SH = 240, OY = 16, PH = 212, COL = CV.COL;
 const RECKEY = 'sonar';
 
@@ -56,7 +57,7 @@ function spanAt(def, x0, x1) { let t = 0, b = PH; for (let i = colAt(def, x0); i
 
 /* ---------------- themes: rock and water colours of each dive ---------------- */
 const THEMES = {
-  shelf: { rock: ['E', 'F', 'F', 'e'], edge: 'D', deco: 'g', sky: ['x', 'y', 'y', 'z'], snow: '6' },
+  shelf: { rock: ['F', 'e', 'e', 'f'], edge: 'E', deco: 'g', sky: ['x', 'y', 'y', 'z'], snow: '6' },
   kelp: { rock: ['F', 'e', 'e', 'f'], edge: 'E', deco: 'h', sky: ['y', 'z', 'z', 'A'], snow: '6' },
   trench: { rock: ['9', '3', '2', '1'], edge: '8', deco: 'w', sky: ['z', 'A', 'A', '1'], snow: '5' },
   reef: { rock: ['u', 'v', 'H', '1'], edge: 't', deco: 'C', sky: ['A', '1', '1', '0'], snow: '4' },
@@ -79,14 +80,14 @@ function rockTex(theme) {
 /* ---------------- texts ---------------- */
 const OPENING = [
   { sc: 'base', l: ['6500 M BELOW THE WAVES,', 'THE DEEP BASE ABYSSAL-1', 'WENT SILENT.'] },
-  { sc: 'ping', l: ['ITS LAST SIGNAL WAS A SONAR PING...', 'AND THE ECHO OF', 'SOMETHING ENORMOUS.'] },
-  { sc: 'dive', l: ['PILOT MARU TAKES THE', 'MINI-SUB PEARL DOWN ALONE.', 'DIVE!'] },
+  { sc: 'ping', l: ["ITS LAST SIGNAL: 'THE IRON TIDE", "HAS TAKEN THE SEA FLOOR.'", 'THEN, THE ECHO OF SOMETHING HUGE.'] },
+  { sc: 'dive', l: ['PILOT MARU TAKES THE', 'ATTACK SUB PEARL DOWN ALONE.', 'DIVE!'] },
 ];
 const ENDING = [
-  { sc: 'found', l: ['IN THE MAW OF THE ABYSS,', 'MARU FOUND ABYSSAL-1.', 'THE CREW WAS SAFE.'] },
+  { sc: 'found', l: ['IN THE MAW OF THE ABYSS,', 'MARU BROKE THE IRON TIDE.', 'THE CREW OF ABYSSAL-1 IS SAFE.'] },
   { sc: 'deeper', l: ['BUT THE SONAR KEPT PINGING...', 'FROM EVEN DEEPER.', ''] },
 ];
-const BOSSNAME = { crag: 'CRAGCLAW', ribbon: 'RIBBONTAIL', inkmaw: 'INKMAW', lumen: 'MOTHER LUMEN', gloom: 'GLOOMJAW' };
+const BOSSNAME = { crag: 'DREADCLAW', ribbon: 'CHAINTAIL', inkmaw: 'INKMAW', lumen: 'TIDE FORTRESS', gloom: 'GLOOMJAW' };
 
 /* ---------------- TRAINING: lessons on an easy shelf, played for real (の the tutorial) ---------------- */
 const TUT = [
@@ -103,15 +104,15 @@ const TUT = [
    lk (locked), face (-1 swims left), k (kind). E[k]: hp, pts, hit half-size, lockable, glow, step, draw, eyes.
    ===================================================================================================== */
 const E = {
-  kib: { hp: 1, pts: 100, hw: 5, hh: 3, eyes: [[-3, -1]] },
-  lamp: { hp: 2, pts: 200, hw: 6, hh: 4, glowAt: [-5, -5, 22], eyes: [[-3, 0]] },
-  puf: { hp: 3, pts: 300, hw: 6, hh: 5, eyes: [[-3, -2]] },
+  kib: { hp: 1, pts: 100, hw: 5, hh: 3, eyes: [[-4, 0]] },
+  lamp: { hp: 2, pts: 200, hw: 6, hh: 4, glowAt: [-5, -5, 22], eyes: [[-5, 0]] },
+  puf: { hp: 3, pts: 300, hw: 6, hh: 5, eyes: [[-2, 0], [-1, 0]] },
   jel: { hp: 4, pts: 400, hw: 6, hh: 6, glowAt: [0, -2, 30] },
-  urch: { hp: 2, pts: 300, hw: 6, hh: 6, eyes: [[0, 0]] },
-  squ: { hp: 2, pts: 300, hw: 5, hh: 5, eyes: [[-3, -4]] },
-  crab: { hp: 3, pts: 300, hw: 7, hh: 5, eyes: [[-2, -3], [2, -3]] },
+  urch: { hp: 2, pts: 300, hw: 6, hh: 6, eyes: [[-1, -3]] },
+  squ: { hp: 2, pts: 300, hw: 5, hh: 5, eyes: [[-3, -5], [-2, -5]] },
+  crab: { hp: 3, pts: 300, hw: 7, hh: 5, eyes: [[-6, 3], [2, 3]] },
   gulp: { hp: 3, pts: 500, hw: 7, hh: 5, eyes: [[-5, -3]] },
-  naut: { hp: 4, pts: 500, hw: 7, hh: 7, eyes: [[-6, 4]] },
+  naut: { hp: 4, pts: 500, hw: 7, hh: 7, eyes: [[-5, 4], [4, 4]] },
 };
 
 const G = {
@@ -817,8 +818,8 @@ const G = {
       const x0 = ((i * 107 - cam * 0.2) % 430 + 430) % 430 - 60, wd = 14 + (i % 2) * 8, sw = Math.sin((f + i * 70) / 80) * 5;
       for (let y = 0; y < 160; y++) { const dens = (1 - y / 160) * 7, xx = Math.round(x0 + y * 0.4 + sw * y / 160); for (let x = 0; x < wd; x++) if (BAYER[(y & 3) * 4 + ((xx + x) & 3)] < dens * Math.sin(Math.PI * (x + 0.5) / wd)) D.px(xx + x, y, 'x'); }
     }
-    // far rocks (parallax)
-    for (let i = -1; i < 7; i++) { const base = Math.floor(cam * 0.35 / 60) + i, x = base * 60 - cam * 0.35, h = 30 + hsh(base, def.n) * 50; ell(x + 30, PH, 36, h, w[2]); }
+    // far: the wrecks, the minefields, the pipelines, the base (scenery.js)
+    SC.begin(); SC.far(def, cam, f, def.theme);
     // marine snow
     for (let i = 0; i < 40; i++) { const x = ((hsh(i, 5) * 400 - cam * 0.6 - f * 0.1) % 340 + 340) % 340 - 10, y = ((hsh(i, 6) * 240 + f * (0.08 + hsh(i, 7) * 0.1)) % 220); D.px(x, y, th.snow); }
     // the cave
@@ -836,6 +837,7 @@ const G = {
     for (const fx of S.fx) this.drawFx(fx, cam);
     // ---- the dark ----
     this.drawDark(def);
+    SC.shine((x, y) => this.open(x, y));
     // ---- what shines through ----
     for (const b of S.bubs) D.spr(b.big ? 'bub' : 'bubS', b.x - cam - 2, b.y - 2);
     for (const e of S.en) this.drawGlowing(e);
@@ -854,6 +856,7 @@ const G = {
     // the boss's health
     if (S.boss && S.boss.st !== 'enter') { const B = S.boss; D.rect(110, 2, 100, 4, '1'); D.rect(110, 2, Math.ceil(100 * B.hp / B.max), 4, B.hp < B.max * 0.3 ? 'p' : 'n'); D.frame(109, 1, 102, 6, '9'); }
   },
+  open(x, y) { const def = this.def(), ci = Math.floor((this.S.cam + x) / COL); return y > (def.top[ci] || 0) && y < (def.bot[ci] == null ? PH : def.bot[ci]); },
   drawCave(def, th) {
     const S = this.S, cam = S.cam, tex = rockTex(def.theme), g = D.g;
     const c0 = Math.floor(cam / COL), off = cam - c0 * COL;
@@ -861,6 +864,7 @@ const G = {
       const ci = c0 + i, x = Math.round(i * COL - off), t = def.top[Math.min(def.top.length - 1, ci)], b = def.bot[Math.min(def.bot.length - 1, ci)], tx = ((ci * COL) % 64 + 64) % 64;
       if (t > 0) { g.drawImage(tex, tx, 0, COL, t, x, 0, COL, t); D.rect(x, t - 2, COL, 2, th.edge); D.rect(x, t, COL, 1, th.rock[3]); }
       if (b < PH) { g.drawImage(tex, tx, b, COL, PH - b, x, b, COL, PH - b); D.rect(x, b, COL, 2, th.edge); if (hsh(ci, 4) > 0.6) D.px(x + 1, b - 1, th.edge); }
+      SC.surface(def, def.theme, ci, x, t, b, S.frame); SC.props(def, def.theme, ci, x, b, S.frame);
       // decorations on the rock: weed tufts, shells, coral
       const hv = hsh(ci, def.n * 3);
       if (b < PH && hv > 0.86) this.deco(x, b, def.theme, hv, 1);
@@ -917,7 +921,7 @@ const G = {
     if (b.k === 'orb') D.spr('orb', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { x: 'y' } });
     else if (b.k === 'orbB') D.spr('orbB', x - 2, y - 2, { tint: (f >> 2) & 1 ? null : { B: 'C' } });
     else if (b.k === 'spine') D.spr('spine', x - 1, y - 1);
-    else if (b.k === 'rock') { disc(x, y, 3, 'F'); D.px(x - 1, y - 1, 'E'); D.px(x + 2, y + 1, 'e'); }
+    else if (b.k === 'rock') { D.rect(x - 3, y - 3, 7, 7, '1'); D.rect(x - 2, y - 3, 5, 7, '9'); D.rect(x - 2, y - 2, 5, 1, '8'); D.rect(x - 3, y, 7, 1, '2'); D.px(x, y + 2, (f >> 2) & 1 ? 'p' : 'q'); }   // a depth charge
   },
   // what shows in the dark: eyes (always), glowing creatures, and the outlines the sonar revealed
   drawGlowing(e) {
@@ -927,7 +931,7 @@ const G = {
     if (e.rev > 0 && (e.rev > 50 || (e.rev >> 2) & 1) && e.k !== 'jel' && this.def().amb < 0.9) { this.drawEnemy(e, e.flash ? '7' : e.rev > 100 ? SONAR : SONAR_DIM); }
     if (e.k === 'jel') { const on = (e.t % 70) < 30 || e.alert; D.spr('jel' + ((e.t % 70) < 20 ? 1 : 0), x - 7, y - 8, { tint: on ? null : { s: 't', '7': 's' }, flip: e.face > 0 }); return; }
     if (e.k === 'lamp') { const l = e.face > 0 ? x + 5 : x - 5; D.spr('orb', l - 2, y - 7, { tint: ((f >> 3) & 1) || e.alert ? null : { x: 'l', '7': 'l' } }); }
-    for (const [dx, dy] of ty.eyes || []) { const ex = x + (e.face > 0 ? -dx : dx), ey = e.up && (e.k === 'crab' || e.k === 'urch') ? y - dy : y + dy; if (e.k === 'gulp') { if (e.out > 0.4) D.px(x + (e.up ? 3 : -3), y + (e.up ? 5 : -5), 'p'); continue; } D.px(ex, ey, e.alert ? 'p' : 'l'); }
+    for (const [dx, dy] of ty.eyes || []) { const ex = x + (e.face > 0 ? -dx : dx), ey = e.up && (e.k === 'crab' || e.k === 'urch') ? y - dy : y + dy; if (e.k === 'gulp') { if (e.out > 0.4) D.px(x + (e.up ? 3 : -3), y + (e.up ? 5 : -5), 'p'); continue; } D.px(ex, ey, e.alert ? ((f >> 2) & 1 ? 'p' : '7') : (f >> 5) % 3 ? 'q' : 'p'); }
   },
   reticle(x, y, f) {
     const r = 9 + ((f >> 2) & 1), c = (f >> 3) & 1 ? 'l' : 'p';
@@ -972,6 +976,7 @@ const G = {
     for (const it of S.items) add(it.x - cam, it.y, 20, 0.7);
     for (const fx of S.fx) if (fx.k === 'flash') add(fx.x - cam, fx.y, fx.r * 3, 0.9 * fx.t / 14);
     if (S.boss) this.bossLights(add);
+    SC.glow(add, (x, y) => this.open(x, y));
     if (S.ping) {   // the ring itself lights what it passes
       const r = this.ringR(S.ping.t), px = S.ping.x - cam, py = S.ping.y, k = 0.95 * (1 - S.ping.t / PING_T * 0.6);
       for (let by = 0; by < LH; by++) for (let bx = 0; bx < LW; bx++) { const d = Math.abs(Math.hypot(bx * 2 + 1 - px, by * 2 + 1 - py) - r); if (d < 12) { const v = (1 - d / 12) * k; const o = by * LW + bx; if (v > Lm[o]) Lm[o] = v; } }
@@ -1001,42 +1006,50 @@ const G = {
     if (B.st === 'die' && (t >> 2) & 1) return;
     switch (B.k) {
       case 'crag': {
-        // a giant hermit crab in a spiral conch: ridged shell, armoured body, two claws and eyes on stalks
+        // DREADCLAW: an armoured walker of the Iron Tide. A riveted dome with a deck gun, a hull of plates and grilles,
+        // hydraulic legs, a piston arm with the snapping claw, two camera periscopes (its weak spots)
         const sx = x + 22, sy = y - 6;
-        ell(sx, sy, 36, 31, C('1')); ell(sx, sy, 34, 29, C('o')); ell(sx + 3, sy - 3, 29, 24, C('n'));
-        for (let k = 0; k < 4; k++) { ell(sx + 4 + k * 5, sy - 4 - k * 4, 22 - k * 5, 18 - k * 4, C(k % 2 ? 'n' : 'o')); }
-        ell(sx + 22, sy - 18, 4, 3, C('G'));
-        for (let i = 0; i < 6; i++) { const a = -2.6 + i * 0.42, px = sx + Math.cos(a) * 33, py = sy + Math.sin(a) * 28; D.rect(px - 1, py - 4, 3, 5, C('a')); D.px(px, py - 5, C('D')); }
-        for (let i = 0; i < 5; i++) line(sx - 26 + i * 4, sy + 18 - i * 6, sx - 18 + i * 4, sy + 20 - i * 6, C('d'));
-        // body and legs
-        ell(x - 4, y + 8, 21, 15, C('1')); ell(x - 4, y + 8, 19, 13, C('q')); ell(x - 6, y + 4, 14, 8, C('p'));
-        for (let i = 0; i < 6; i++) D.px(x - 14 + i * 4, y + 12 + (i % 2), C('r'));
-        for (let i = 0; i < 3; i++) { const lx = x - 16 + i * 9, k = (t >> 3) + i & 1; line(lx, y + 18, lx - 6, y + 26 + k, C('r')); line(lx - 6, y + 26 + k, lx - 9, y + 30, C('q')); }
-        // the snapping claw (shoots across the floor) and the guard claw
+        ell(sx, sy, 36, 31, C('1')); ell(sx, sy, 34, 29, C('9')); ell(sx + 3, sy - 5, 27, 21, C('8')); ell(sx + 6, sy - 12, 14, 8, C('6'));
+        for (const dy of [-16, -4, 8, 20]) { const w = Math.round(34 * Math.sqrt(Math.max(0, 1 - dy * dy / (29 * 29)))); D.rect(sx - w, sy + dy, w * 2, 1, C('2')); for (let k = -w + 3; k < w - 2; k += 6) D.px(sx + k, sy + dy - 1, C('6')); }
+        D.rect(sx - 30, sy + 14, 60, 4, C('1')); for (let k = 0; k < 60; k += 2) D.rect(sx - 30 + k, sy + 15, 1, 2, C(((k >> 1) & 1) ? 'm' : '1'));
+        // deck gun on the dome, pointing ahead
+        D.rect(sx - 6, sy - 30, 16, 7, C('1')); D.rect(sx - 5, sy - 29, 14, 5, C('9')); D.rect(sx - 4, sy - 29, 12, 1, C('8'));
+        D.rect(sx - 34, sy - 28, 29, 4, C('1')); D.rect(sx - 33, sy - 27, 27, 2, C('8')); D.rect(sx - 36, sy - 29, 4, 6, C('1')); D.rect(sx - 35, sy - 28, 2, 4, C('2'));
+        D.rect(sx + 14, sy - 8, 8, 5, C('1')); D.rect(sx + 15, sy - 7, 6, 3, C('2')); D.px(sx + 18, sy - 6, C(((t >> 4) & 1) ? 'p' : 'q'));
+        for (let k = 0; k < 4; k++) D.px(sx - 16 + k * 3, sy - 22 + (k & 1), C('d'));
+        // the hull below
+        D.rect(x - 26, y - 4, 44, 24, C('1')); D.rect(x - 25, y - 3, 42, 22, C('9')); D.rect(x - 25, y - 3, 42, 3, C('8')); D.rect(x - 25, y + 16, 42, 3, C('2'));
+        for (let k = 0; k < 5; k++) D.rect(x - 21 + k * 8, y + 4, 5, 8, C('1'));
+        for (let k = 0; k < 5; k++) D.rect(x - 20 + k * 8, y + 5, 3, 1, C('2'));
+        for (let k = 0; k < 7; k++) D.px(x - 23 + k * 6, y + 1, C('6'));
+        // hydraulic legs
+        for (let i = 0; i < 3; i++) { const lx = x - 16 + i * 13, k = ((t >> 3) + i) & 1; line(lx, y + 18, lx - 6, y + 26 + k, C('1')); line(lx + 1, y + 18, lx - 5, y + 26 + k, C('8')); disc(lx - 6, y + 26 + k, 2, C('2')); D.rect(lx - 10, y + 29 + k, 8, 2, C('9')); }
+        // the piston arm and the snapping claw (it shoots across the floor), and the guard claw
         const op = B.claw || 0, cx = x - 30 - op * 70, cy = y + 14;
-        for (let k = 0; k <= 8; k++) { const xx = x - 16 + (cx + 8 - (x - 16)) * k / 8; disc(xx, y + 10 + (cy - y - 10) * k / 8, 3, C(k % 2 ? 'q' : 'r')); }
-        ell(cx, cy, 13, 9, C('1')); ell(cx, cy, 12, 8, C('q')); ell(cx - 1, cy - 2, 9, 5, C('p'));
-        const gap = op > 0.2 ? 2 + ((t >> 2) & 1) * 2 : 1; D.rect(cx - 15, cy - gap, 10, gap * 2, '0'); D.px(cx - 13, cy - gap - 1, C('D')); D.px(cx - 13, cy + gap, C('D'));
-        ell(x - 22, y + 24, 10, 6, C('q')); ell(x - 23, y + 23, 7, 3, C('p'));
-        // eyes on stalks
-        for (const [ex, ey] of [[-6, -34], [6, -36]]) { line(x + ex * 0.4, y - 4, x + ex, y + ey + 4, C('q')); line(x + ex * 0.4 + 1, y - 4, x + ex + 1, y + ey + 4, C('r')); disc(x + ex, y + ey, 5, C('1')); disc(x + ex, y + ey, 4, C('D')); disc(x + ex - 1, y + ey + ((t >> 5) & 1), 2, '0'); }
+        for (let k = 0; k <= 8; k++) { const xx = x - 16 + (cx + 8 - (x - 16)) * k / 8, yy = y + 10 + (cy - y - 10) * k / 8; D.rect(xx - 3, yy - 3, 6, 6, C('1')); D.rect(xx - 2, yy - 2, 4, 4, C(k % 2 ? '8' : 'm')); }
+        ell(cx, cy, 13, 9, C('1')); ell(cx, cy, 12, 8, C('9')); ell(cx - 1, cy - 3, 9, 4, C('8')); D.px(cx + 3, cy - 4, C('6'));
+        const gap = op > 0.2 ? 2 + ((t >> 2) & 1) * 2 : 1; D.rect(cx - 15, cy - gap, 10, gap * 2, '0'); D.rect(cx - 15, cy - gap - 1, 3, 1, C('7')); D.rect(cx - 15, cy + gap, 3, 1, C('7'));
+        ell(x - 22, y + 24, 10, 6, C('1')); ell(x - 22, y + 24, 9, 5, C('9')); ell(x - 23, y + 22, 6, 2, C('8'));
+        // camera periscopes
+        for (const [ex, ey] of [[-6, -34], [6, -36]]) { line(x + ex * 0.4, y - 4, x + ex, y + ey + 4, C('1')); line(x + ex * 0.4 + 1, y - 4, x + ex + 1, y + ey + 4, C('8')); disc(x + ex, y + ey, 5, C('1')); disc(x + ex, y + ey, 4, C('9')); disc(x + ex - 1, y + ey, 2, C('q')); D.px(x + ex - 2, y + ey - 1, C('7')); }
         break;
       }
       case 'ribbon': {
+        // CHAINTAIL: a mechanical sea serpent, armoured rings on a cable; every fifth ring a reactor (weak spot)
         const sg = B.seg;
         for (let i = sg.length - 1; i >= 1; i--) {
           const s = sg[i], r = Math.round(Math.max(4, 8 - i * 0.22)), sx = s.x - cam;
-          disc(sx, s.y, r + 1, C('1')); disc(sx, s.y, r, C('i')); disc(sx, s.y - 1, r - 1, C('h')); D.px(sx - 1, s.y - r + 2, C('g'));
-          if (i % 2 === 0) { D.rect(sx - 1, s.y - r - 4, 3, 4, C('q')); D.px(sx, s.y - r - 5, C('p')); }
-          if (i % 5 === 0) { disc(sx, s.y, 4, C('1')); disc(sx, s.y, 3, C('m')); }
+          disc(sx, s.y, r + 1, C('1')); disc(sx, s.y, r, C('9')); disc(sx, s.y - 1, r - 2, C('8')); D.rect(sx - r, s.y, r * 2 + 1, 1, C('2')); D.px(sx - 1, s.y - r + 2, C('6'));
+          if (i % 2 === 0) { D.rect(sx - 1, s.y - r - 4, 3, 4, C('1')); D.px(sx, s.y - r - 3, C('8')); D.px(sx, s.y - r - 5, C(((t >> 3) + i) & 1 ? 'p' : 'q')); }
+          if (i % 5 === 0) { disc(sx, s.y, 5, C('1')); disc(sx, s.y, 4, C('2')); disc(sx, s.y, 3, C('y')); D.px(sx - 1, s.y - 1, C('x')); }
         }
         const h = sg[0], hx = h.x - cam, ang = Math.atan2(h.vy || 0, (h.vx || -1)), fx = Math.cos(ang), fy = Math.sin(ang);
-        ell(hx, h.y, 14, 11, C('1')); ell(hx, h.y, 13, 10, C('i')); ell(hx + fx * 2, h.y - 2, 10, 7, C('h'));
-        // jaw: a dark mouth line toward where it swims, teeth; a fin crest
-        for (let k = 3; k < 14; k++) D.px(hx + fx * k + fy * 2, h.y + fy * k + 2, '0');
-        for (let k = 5; k < 13; k += 3) D.px(hx + fx * k + fy * 1, h.y + fy * k + 1, C('D'));
-        disc(hx + fx * 5 - fy * 4, h.y + fy * 5 - 4, 2, C('l')); D.px(hx + fx * 6 - fy * 4, h.y + fy * 5 - 4, '0');
-        for (let k = -2; k <= 2; k++) D.rect(hx - fx * 4 + k * 2, h.y - 13 + Math.abs(k), 2, 4, C('q'));
+        ell(hx, h.y, 14, 11, C('1')); ell(hx, h.y, 13, 10, C('9')); ell(hx + fx * 2, h.y - 3, 10, 6, C('8')); ell(hx + fx * 3, h.y - 5, 5, 2, C('6'));
+        // the jaw: a dark slot toward where it swims, saw teeth; a fin of plates; one red eye
+        for (let k = 3; k < 14; k++) { D.px(hx + fx * k + fy * 2, h.y + fy * k + 2, '0'); D.px(hx + fx * k + fy * 3, h.y + fy * k + 3, '0'); }
+        for (let k = 4; k < 14; k += 2) D.px(hx + fx * k + fy * 1, h.y + fy * k + 1, C('7'));
+        disc(hx + fx * 5 - fy * 4, h.y + fy * 5 - 4, 2, C('1')); D.px(hx + fx * 5 - fy * 4, h.y + fy * 5 - 4, C('p'));
+        for (let k = -2; k <= 2; k++) { D.rect(hx - fx * 4 + k * 3, h.y - 13 + Math.abs(k), 2, 4, C('1')); D.px(hx - fx * 4 + k * 3, h.y - 12 + Math.abs(k), C('m')); }
         break;
       }
       case 'inkmaw': {
@@ -1055,13 +1068,18 @@ const G = {
         break;
       }
       case 'lumen': {
+        // TIDE FORTRESS: the heart of the enemy base, a dome hung from the rock. Armour rings, a ring of lit ports,
+        // two gun pods (weak) and the core that opens to fire (weak while open); cables trail below
         const pul = (t >> 3) & 1;
-        ell(x, y - 14, 40, 26, C('1')); ell(x, y - 14, 38, 24, C('u')); ell(x, y - 16, 34, 20, C('t')); ell(x - 6, y - 22, 20, 10, C('s')); ell(x - 10, y - 26, 8, 4, C('7'));
-        for (let i = 0; i < 9; i++) D.rect(x - 34 + i * 8, y + 2, 5, 4, C(i % 2 ? 't' : 's'));
-        D.rect(x - 38, y + 6, 77, 3, C('u'));
-        for (let i = 0; i < 9; i++) { const tx = x - 32 + i * 8; for (let k = 0; k < 44; k++) D.px(tx + Math.sin((k + t / 2 + i * 5) / 6) * 3, y + 10 + k, k % 3 ? C('s') : C('t')); }
-        for (const dx of [-30, 30]) { disc(x + dx, y + 4, 9, C('1')); disc(x + dx, y + 4, 8, C('v')); disc(x + dx, y + 4, 5, C(pul ? 'B' : 'C')); }
-        disc(x, y + 4, 12, C('1')); disc(x, y + 4, 11, C(B.open ? 'v' : 'u')); disc(x, y + 4, B.open ? 8 : 4, C(B.open ? 'l' : 'w'));
+        ell(x, y - 14, 40, 26, C('1')); ell(x, y - 14, 38, 24, C('9')); ell(x, y - 17, 33, 19, C('8')); ell(x - 8, y - 26, 16, 7, C('6'));
+        for (const dy of [-30, -20, -8]) { const w = Math.round(38 * Math.sqrt(Math.max(0, 1 - Math.pow((dy + 14) / 24, 2)))); D.rect(x - w, y + dy, w * 2, 1, C('2')); for (let k = -w + 4; k < w - 3; k += 7) D.px(x + k, y + dy - 1, C('6')); }
+        D.rect(x - 2, y - 48, 4, 10, C('1')); D.rect(x - 1, y - 47, 2, 9, C('8')); D.px(x, y - 49, C(pul ? 'p' : 'q'));
+        for (let i = 0; i < 9; i++) { D.rect(x - 34 + i * 8, y - 3, 5, 4, C('1')); D.rect(x - 33 + i * 8, y - 2, 3, 2, C(((t >> 4) + i) % 3 ? 'x' : 'y')); }
+        D.rect(x - 38, y + 1, 77, 2, C('1')); for (let k = 0; k < 76; k += 2) D.rect(x - 38 + k, y + 3, 1, 4, C(((k >> 1) & 1) ? 'm' : '1')); D.rect(x - 38, y + 7, 77, 2, C('1'));
+        for (let i = 0; i < 9; i++) { const tx = x - 32 + i * 8; for (let k = 0; k < 44; k++) { const xx = tx + Math.sin((k + t / 2 + i * 5) / 6) * 3 * k / 44; D.px(xx, y + 10 + k, C(k % 4 === 3 ? '8' : '2')); } D.px(tx + Math.sin((44 + t / 2 + i * 5) / 6) * 3, y + 54, C(((t >> 3) + i) & 1 ? 'p' : 'r')); }
+        for (const dx of [-30, 30]) { disc(x + dx, y + 4, 9, C('1')); disc(x + dx, y + 4, 8, C('9')); disc(x + dx, y + 2, 6, C('8')); disc(x + dx, y + 4, 4, C('1')); disc(x + dx, y + 4, 3, C(pul ? 'p' : 'q')); D.rect(x + dx - (dx < 0 ? 14 : -6), y + 8, 8, 3, C('1')); }
+        disc(x, y + 4, 12, C('1')); disc(x, y + 4, 11, C(B.open ? '2' : '9'));
+        if (B.open) { disc(x, y + 4, 8, C('n')); disc(x, y + 4, 5, C('l')); } else { D.rect(x - 10, y + 3, 21, 2, C('1')); D.rect(x - 1, y - 6, 2, 21, C('1')); disc(x, y + 4, 3, C('2')); }
         break;
       }
       case 'gloom': {
@@ -1088,9 +1106,9 @@ const G = {
     if (this.def().amb < 0.9 && ((B.rev > 0 && (B.rev > 50 || (B.rev >> 2) & 1)) || (B.k === 'gloom' && S.flash))) this.drawBoss(B.rev > 100 || S.flash ? SONAR : SONAR_DIM);
     // bioluminescent markings: the shape of the dark bosses can always be guessed
     if (B.k === 'gloom') { const L = B.lure; for (let i = 0; i < 8; i++) D.px(x - 20 + i * 9, y + 18 - Math.abs(i - 4), (f >> 4) + i & 1 ? 'B' : 'C'); disc(L.x - cam, L.y, 5, (f >> 2) & 1 ? 'B' : '7'); ring(L.x - cam, L.y, 8 + ((f >> 3) & 1), 'C', 2); D.px(x - 6, y - 14, 'w'); if (B.mouth) for (let i = 0; i < 9; i++) D.px(x - 33 + i * 5, y + 3, 'D'); }
-    if (B.k === 'lumen') { for (const dx of [-30, 30]) disc(x + dx, y + 4, 4, (f >> 3) & 1 ? 'B' : 'C'); if (B.open) disc(x, y + 4, 7, 'l'); for (let i = 0; i < 9; i++) D.px(x - 32 + i * 8, y + 4, 's'); }
-    if (B.k === 'crag') for (const [ex, ey] of [[-6, -34], [6, -36]]) D.px(x + ex - 1, y + ey, 'l');
-    if (B.k === 'ribbon') { const h = B.seg[0]; D.px(h.x - cam, h.y - 4, 'l'); B.seg.forEach((s, i) => { if (i && i % 5 === 0) disc(s.x - cam, s.y, 2, (f >> 3) & 1 ? 'l' : 'm'); }); }
+    if (B.k === 'lumen') { for (const dx of [-30, 30]) disc(x + dx, y + 4, 3, (f >> 3) & 1 ? 'p' : 'q'); if (B.open) disc(x, y + 4, 6, 'l'); for (let i = 0; i < 9; i++) D.px(x - 32 + i * 8, y - 1, ((f >> 4) + i) % 3 ? 'x' : 'y'); D.px(x, y - 49, (f >> 3) & 1 ? 'p' : 'q'); }
+    if (B.k === 'crag') for (const [ex, ey] of [[-6, -34], [6, -36]]) D.px(x + ex - 1, y + ey, (f >> 3) & 1 ? 'p' : 'q');
+    if (B.k === 'ribbon') { B.seg.forEach((s, i) => { if (i && i % 5 === 0) disc(s.x - cam, s.y, 2, (f >> 3) & 1 ? 'x' : 'y'); }); }
     if (B.k === 'inkmaw') { D.px(x - 1, y + 2, 'm'); D.px(x, y + 2, 'm'); for (const a of B.arms || []) { D.px(a.tx - cam, a.ty, 't'); } for (let i = 0; i < 7; i++) D.px(x + 3 + i * 7, y - 21 + (i % 2) * 5, (f >> 3) + i & 1 ? 'w' : 't'); }
     // a hit: the weak spot flashes white
     if (B.flash) for (const p of this.bossParts()) if (p.weak) disc(p.x - cam, p.y, Math.min(4, p.r - 2), B.flash & 2 ? '7' : 'l');
@@ -1170,7 +1188,7 @@ const G = {
     const S = this.S, t = S.t; D.clear('0');
     this.waterBg(t);
     D.text('SELECT MODE', 160, 14, 'x', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'GENTLE SEA - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'MORE CREATURES'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
+    const rows = [['EASY', 'CONTINUE x 2', 'CALM SEA - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'MORE ENEMIES'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
     rows.forEach((r, i) => {
       const y = 36 + i * 44, on = S.sel === i;
       D.rect(44, y, 232, 40, on ? 'A' : '0'); D.frame(44, y, 232, 40, on ? 'x' : '9');
@@ -1231,6 +1249,12 @@ const G = {
     const S = this.S, t = S.t;
     D.clear('0'); this.waterBg(S.frame);
     if (S.mode === 'title') {
+      // the war below: a sunken battleship, a minefield on chains, the enemy base with its lights, the sea floor
+      SC.begin(); const fr = S.frame;
+      SC.base(214, 214, '1', '0', fr, 3, 0.6); SC.warship(6, 210, -1, '1', '0', fr); SC.mines(150, 214, '1', '0', fr, 2);
+      for (let x = 0; x < SW; x++) { const h = 214 - Math.round(4 + Math.sin(x / 23) * 3 + Math.sin(x / 7) * 1.5); D.rect(x, h, 1, SH - h, '0'); }
+      SC.shine(() => true);
+      for (let k = 0; k < 5; k++) { const dx = ((t * 1.3 + k * 90) % 420) - 50; D.spr('kib' + ((t >> 3) & 1), 320 - dx, 132 + k * 9 + Math.round(Math.sin((t + k * 20) / 14) * 3)); }
       // the sonar rings behind the logo
       for (let k = 0; k < 3; k++) { const r = ((t * 0.8 + k * 50) % 150); ring(160, 70, r, r < 40 ? 'x' : r < 100 ? 'y' : 'z', 1.5); }
       this.logo(160, 46);
@@ -1259,8 +1283,8 @@ const G = {
       D.text('THE DARK HIDES THEM. THE PING', 160, 180, '7', { a: 'c' }); D.text('SHOWS THEM - AND WAKES THEM.', 160, 192, '7', { a: 'c' });
       D.text('A: TORPEDO   WATCH YOUR AIR', 160, 212, 'y', { a: 'c' });
     } else if (S.mode === 'cast') {
-      D.text('- SEA LIFE -', 160, 8, 'x', { a: 'c', s: 2 });
-      const rows = [['kib0', 'KIBBLE', 'SCHOOLS', 100], ['lamp0', 'LAMPLET', 'SHOOTS LIGHT', 200], ['puf0', 'PUFFLE', 'SPINES WHEN WOKEN', 300], ['jel0', 'JELLO', 'GLOWS', 400], ['squ0', 'SQUIBB', 'DASHES IN THE DARK', 300], ['crab0', 'SNAPPER', 'ROCK TURRET', 300], ['naut0', 'SHELLBACK', 'CARRIES ITEMS', 500]];
+      D.text('- ENEMY FILE -', 160, 8, 'x', { a: 'c', s: 2 });
+      const rows = [['kib0', 'DART', 'RUNS IN PACKS', 100], ['lamp0', 'SPOTTER', 'SEARCHLIGHT SCOUT', 200], ['puf0', 'DRIFT MINE', 'BURSTS WHEN WOKEN', 300], ['jel0', 'GLOW JELLY', 'LIGHTS THE DEEP', 400], ['squ0', 'HARDSUIT', 'RUSHES IN THE DARK', 300], ['crab0', 'TURRET', 'GUNS ON THE ROCK', 300], ['naut0', 'CARGO POD', 'CARRIES ITEMS', 500]];
       rows.forEach((r, i) => { if (t < 16 + i * 24) return; const y = 32 + i * 26, sp = BB.SPR[r[0]]; D.spr(r[0], 52 - (sp.w >> 1), y + 6 - (sp.h >> 1)); D.text(r[1], 76, y, 'x'); D.text(r[2], 76, y + 9, '8'); D.text(String(r[3]), 290, y + 4, '7', { a: 'r' }); });
     } else {
       const bd = S.board || 'normal';
