@@ -38,7 +38,7 @@ function codeChecks(opt) {
   if (/いい調子|Good!|不错|不錯|좋아|¡Bien|Bien !|Boa!|Gut!|Отлично|Güzel|Bagus|बढ़िया|رائع/.test(mid)) add('atlas/puzzles.js HXX.mid', 'praises the move on the way (「いい調子」)');
   if (!/pzwhy\.js/.test(html)) add('board/hex/index.html', 'does not load pzwhy.js');
   const lazy = opt.lazy != null ? opt.lazy : fs.readFileSync(path.join(ROOT, 'atlas/lazy.js'), 'utf8');
-  if (!/"hex": \[[^\]]*\.\.\/hex\/pzwhy\.js/.test(lazy)) add('atlas/lazy.js', 'the hex 3D table does not load ../board/hex/pzwhy.js');
+  if (!/"hex": \[[^\]]*\.\.\/board\/hex\/pzwhy\.js/.test(lazy)) add('atlas/lazy.js', 'the hex 3D table does not load ../board/hex/pzwhy.js');
   return out;
 }
 function wordChecks(W) {

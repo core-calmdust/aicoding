@@ -471,7 +471,7 @@ function verify(opt) {
 function load2D() {
   const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
   for (const f of ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js']) {
-    const tx = fs.readFileSync(path.join(ROOT, 'ugolki', f), 'utf8');
+    const tx = fs.readFileSync(path.join(ROOT, 'board', 'ugolki', f), 'utf8');
     try { new Function('window', 'I18N', 'document', 'navigator', 'localStorage', tx)(w, w.I18N, { documentElement: {}, querySelectorAll: () => [] }, { language: 'ja' }, { getItem: () => null, setItem() {} }); } catch (e) { console.error(f, e.message); }
   }
   return w.I18N || {};

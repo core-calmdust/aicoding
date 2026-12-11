@@ -11,9 +11,10 @@
 // Deductions: the same ending three sentences running (−25); one ending on more than half the sentences of a text of 4+
 // (−15); a sentence over 85 characters (−5 each); a text with 5+ sentences and no ！／？／invitation (−10).
 const fs = require('fs'), path = require('path');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.resolve(__dirname, '..');
-const files = process.argv.slice(2).length ? process.argv.slice(2) : require('./gamedirs.js')(ROOT).filter(d => { try { return fs.statSync(path.join(ROOT, d)).isDirectory(); } catch (e) { return false; } })
-  .flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => /^voice-.*-ja\.js$/.test(f)).map(f => path.join(ROOT, d, f)));
+const files = process.argv.slice(2).length ? process.argv.slice(2) : require('./gamedirs.js')(ROOT).filter(d => { try { return fs.statSync(path.join(ROOT, dirOf(d))).isDirectory(); } catch (e) { return false; } })
+  .flatMap(d => fs.readdirSync(path.join(ROOT, dirOf(d))).filter(f => /^voice-.*-ja\.js$/.test(f)).map(f => path.join(ROOT, dirOf(d), f)));
 const TIC = { dicepup: /ワン/g, fox: /コン(?![ト-ヾ])/g, knight: /ピョン/g, pen: /ペン(?!ギ)/g, crab: /カニ/g };
 const plain = s => String(s).replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/\{\w+\}/g, '0');
 const sentences = s => (plain(s).match(/[^。！？\n]+[。！？]+|[^。！？\n]+$/gm) || []).map(x => x.trim()).filter(Boolean);
@@ -25,7 +26,7 @@ function ending(sn) {   // the kind of ending of one sentence
 }
 let bad = 0, n = 0;
 // the backgammon warm-ups (board/backgammon/ramps.json): ダイスン's lines too
-if (!process.argv.slice(2).length) files.push(path.join(ROOT, 'backgammon', 'ramps.json'));
+if (!process.argv.slice(2).length) files.push(path.join(ROOT, 'board', 'backgammon', 'ramps.json'));
 for (const f of files) {
   const w = {};
   if (/\.json$/.test(f)) { const D = JSON.parse(fs.readFileSync(f, 'utf8')), o = {}; for (const st in D.steps || {}) D.steps[st].forEach((it, i) => ['b', 'g', 'h', 'y'].forEach(k => { if (it[k] && it[k].ja) o[st + '/' + i + '/' + k] = it[k].ja; })); for (const k in D.ui || {}) o['ui.' + k] = D.ui[k].ja; w.I18N = { 'ja@dicepup': o }; }

@@ -39,7 +39,7 @@ const DONE = new Set(['b_place', 'b_mill', 'b_take', 'b_block', 'b_move', 'b_reo
 let ENG = null;
 function engine() {
   if (ENG) return ENG;
-  const W = path.join(ROOT, 'morris'), E = require(path.join(W, 'engine.js'));
+  const W = path.join(ROOT, 'board', 'morris'), E = require(path.join(W, 'engine.js'));
   const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(W, 'engine_simd.wasm'))), { env: { now: () => Date.now(), progress: () => {} } }).exports, mem = X.memory;
   const b = fs.readFileSync(path.join(W, 'evalnet.bin')), dv = new DataView(b.buffer, b.byteOffset), H = dv.getUint32(4, true);
   const f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + 4 * (71 * H + 2 * H + 1)));

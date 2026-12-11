@@ -11,7 +11,7 @@
    the best puzzle that is not too basic and not like the day before at the same level. Fixed seeds: the same files every run. */
 const fs = require('fs'), path = require('path');
 const E = require('../puzzle/mathcross/engine.js'), PL = require('../puzzle/mathcross/pools.js'), Q = require('./mathcross-qlib.js'), SH = require('./mathcross-shapes.js');
-const OUT = path.join(__dirname, '..', 'mathcross');
+const OUT = path.join(__dirname, '..', 'puzzle', 'mathcross');
 const FROM = '2026-12-01', DAYS = +(process.argv.find((a, i) => i >= 2 && /^\d+$/.test(a)) || 400);
 const KEEP = (() => { const i = process.argv.indexOf('--keep'); if (i > 0) return process.argv[i + 1]; const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
 const OLD = (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'daily.json'), 'utf8')); } catch (e) { return null; } })();

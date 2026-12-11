@@ -348,7 +348,7 @@ function verify(opt) {
     if (!/KonaneLsFacts\.hint\(E, s\.id, P\.s\)/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not light the hint\'s stones (KonaneLsFacts.hint)');
     if (!/<script src="ls-facts\.js/.test(html)) add('2D', 0, '⑨ board/konane/index.html does not load ls-facts.js');
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
-    for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) { try { new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); } catch (e) { add('2D', 0, '⑨ i18n: ' + e.message); } }
+    for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) { try { new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); } catch (e) { add('2D', 0, '⑨ i18n: ' + e.message); } }
     if (!/s_count\|s_stop|s_\(count\|stop[|)]/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for s_count / s_stop');
     if (!/s_\(count\|stop\|go\|keep\|read\)/.test(app) || !/ls\.st\.tailN/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for s_go / s_keep / s_read');
     if (!/b_\(open\|double\|win\|jump\)/.test(app) || !/'missT'/.test(app)) add('2D', 0, '⑨ board/konane/app.js does not read the facts for b_jump');
@@ -385,7 +385,7 @@ function selftest() {
     ['s_stop: the landed stone said not taken (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return f.k === 'go' ? Object.assign({}, f, { spring: !f.spring }) : f; } }],
     ['s_count: the hint lights the answer only (⑦)', null, /^[④⑦]/, { hint: (E2, id, s) => id === 's_count' ? [E2.mFrom(st(base, id).problems.find(P => P.s.b === s.b).best)] : FACTS.hint(E2, id, s) }],
     ['s_stop: a warm-up answer not the winning set (①)', d => { const r = st(d, 's_stop').ramp.find(x => x.k === 'try'); r.ok = r.ok.slice(0, 1); }, /^① warm-up/],
-    ['a language without s_stop.ng.goSN (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.fr['ls.s_stop.ng.goSN']; return I; })() }],
+    ['a language without s_stop.ng.goSN (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); delete I.fr['ls.s_stop.ng.goSN']; return I; })() }],
     ['s_go: the answer changed to a stop of its line (①)', d => { const P = st(d, 's_go').problems[0]; const p = E.Pos.from(P.s); const w = p.moves().find(m => m !== P.best && E.mFrom(m) === E.mFrom(P.best)); P.best = w; P.ok = [w]; }, /^①/],
     ['s_keep: order reversed (⑥)', d => { st(d, 's_keep').problems.reverse(); }, /^⑥/],
     ['s_read: a duplicate of an s_go problem, mirrored (⑤)', d => { const b = st(d, 's_go').problems[2].s.b; let o = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) o += b[(7 - r) * 8 + c]; st(d, 's_read').problems[1].s.b = o; }, /^⑤/],
@@ -394,7 +394,7 @@ function selftest() {
     ['s_read: a fewer move told as lose (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return f.k === 'fewer' ? Object.assign({}, f, { k: 'lose' }) : f; } }],
     ['s_read: the gold reply is not a refutation (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); if (id !== 's_read' || f.k === 'read') return f; const q = E2.Pos.from(s).play(m), o = q.moves().find(r => FACTS.wins(q.clone().play(r))); return o != null ? Object.assign({}, f, { r: o }) : f; } }],
     ['s_go: a warm-up answer that is no move (追75)', d => { st(d, 's_go').ramp.find(x => x.k === 'try').ok = ['g6-e6-c6', 'b5-b7']; }, /^(追75|① warm-up)/],
-    ['a language without ls.st.tailN (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.ko['ls.st.tailN']; return I; })() }],
+    ['a language without ls.st.tailN (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); delete I.ko['ls.st.tailN']; return I; })() }],
     ['「おしい」 for 0 points (追66)', null, /^追66/, { ja: Object.assign({}, LSK.JA, { soft: ['おしい！'] }) }],
     ['the 2D words without the facts (⑨)', null, /^⑨/, { app: 'function okAnswer() {}' }],
     // (2026-11-27 担当C) b_jump
@@ -404,7 +404,7 @@ function selftest() {
     ['b_jump: the target\'s own reply told as another (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return id === 'b_jump' && f.k === 'miss' ? Object.assign({}, f, { tgt: !f.tgt }) : f; } }],
     ['b_jump: the jumps left after the answer counted wrong (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return id === 'b_jump' && f.k === 'take' ? Object.assign({}, f, { j: f.j + 1 }) : f; } }],
     ['b_jump: the 2D without missT (⑨)', null, /^⑨/, { app: fs.readFileSync(path.join(ROOT, 'board/konane/app.js'), 'utf8').replace(/'missT'/g, "'miss'") }],
-    ['b_jump: a language without ng.missT (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.tr['ls.b_jump.ng.missT']; return I; })() }],
+    ['b_jump: a language without ng.missT (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); delete I.tr['ls.b_jump.ng.missT']; return I; })() }],
     // (2026-11-27 担当C) b_open
     ['b_open: the answer changed (①)', d => { const P = st(d, 'b_open').problems[3]; const p = E.Pos.from(P.s); const w = p.moves().find(m => m !== P.best); P.best = w; P.ok = [w]; }, /^①/],
     ['b_open: every jump right (the old lesson, ②追72)', d => { const P = st(d, 'b_open').problems[1]; P.ok = E.Pos.from(P.s).moves(); }, /^(①|②|追72)/],
@@ -413,8 +413,8 @@ function selftest() {
     ['b_open: a position the opening never reaches (④)', d => { const P = st(d, 'b_open').problems[4]; P.s = Object.assign({}, P.s, { n: 4 }); }, /^④/],
     ['b_open: the opponent\'s jumps counted wrong (⑧)', null, /^⑧/, { fact: (E2, id, s, m) => { const f = FACTS.fact(E2, id, s, m); return id === 'b_open' && f.k === 'many' ? Object.assign({}, f, { j: f.j + 1 }) : f; } }],
     ['b_open: a win claimed in the words (追16)', null, /^追16/, { ja: Object.assign({}, LSK.JA, { w: Object.assign({}, LSK.JA.w, { few: LSK.JA.w.few.map(t => t + 'これで勝ちだ！') }) }) }],
-    ['b_open: a language without ng (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.id['ls.b_open.ng']; return I; })() }],
-    ['a language without ng1 (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'))({ I18N: I }, I); delete I.de['ls.b_win.ng1']; return I; })() }],
+    ['b_open: a language without ng (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); delete I.id['ls.b_open.ng']; return I; })() }],
+    ['a language without ng1 (⑨)', null, /^⑨/, { i18n: (() => { const I = {}; LANGS.forEach(l => { I[l] = {}; }); for (const f of ['i18n-kn.js', 'i18n-kn-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'))({ I18N: I }, I); delete I.de['ls.b_win.ng1']; return I; })() }],
   ];
   let ok = 0; const key = x => x.theme + '#' + x.q + ' ' + x.msg, base0 = new Set(verify({ data: clone() }).out.map(key));
   for (const [name, f, re, o] of cases) { const d = clone(); if (f) f(d); const r = verify(Object.assign({ data: d }, o || {})); const hit = r.out.some(x => re.test(x.msg) && !base0.has(key(x))); console.log((hit ? 'caught ' : 'MISSED ') + name); if (hit) ok++; }

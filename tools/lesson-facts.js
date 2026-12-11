@@ -7,6 +7,7 @@
 //   node tools/lesson-facts.js [game,…] [--json out.json]     → exit code 1 if anything is wrong
 // tools/lesson-quality.js reads the result (a lesson with a wrong fact fails, whatever its words score; openings too: '<game>/open' → opening id).
 const fs = require('fs'), path = require('path');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2), games = (args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--json') || '').split(',').filter(Boolean);
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -515,7 +516,7 @@ const CHECKS = {
     const E = require(path.join(ROOT, 'board/hex/engine.js')), L = J('board/hex/lessons.json'), g = 'hex', cp = require('child_process');
     require('./lesson-verify.js').hex().forEach(fa => bad(g, String(Math.max(0, L.steps.findIndex(s => s.id === fa.step))), `${fa.step}: ${fa.msg}`));   // (2026-11-24 第2期・追14・追1: the 3D warm-ups)
     let bin = process.env.HEXN || '/tmp/hexn';
-    if (!fs.existsSync(bin)) { try { cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'hex'), stdio: 'ignore' }); } catch (e) { bin = null; } }
+    if (!fs.existsSync(bin)) { try { cp.execSync(`gcc -O3 -march=native -DNATIVE -w -o ${bin} tools/native.c -lm`, { cwd: path.join(ROOT, 'board', 'hex'), stdio: 'ignore' }); } catch (e) { bin = null; } }
     const run = cmds => { const r = cp.spawnSync(bin, ['serve'], { input: cmds.join('\n') + '\nquit\n', encoding: 'utf8', maxBuffer: 1 << 26 }); return r.stdout.trim().split('\n'); };
     const KIND = { b_connect: 'now', b_block: ['stop', 1], t_stop: ['stop', 2], b_bridge: ['make', 2], t_double: ['make', 3], b_save: ['keep', 5], b_edge: ['keep', 4], t_ladder: ['keep', 6], t_edge3: ['keep', 3] };
     const sp = s => `setpos ${s.n} ${s.side} ${s.sw ? 1 : 0} ${s.b}`, todo = [];
@@ -749,7 +750,7 @@ const todo = games.length ? games : Object.keys(CHECKS);
 // (2026-11-24 第2期・担当B, 追21) a merge left its conflict markers in a page (tafl/index.html loaded app.js twice: the 2D tafl stopped with
 // 「Identifier 'P2' has already been declared」): no line of the games' and the 3D table's pages, scripts and data starts with one
 { const seen = new Set();
-  for (const g of todo) for (const d of [path.join(ROOT, g.split('/')[0]), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);
+  for (const g of todo) for (const d of [path.join(ROOT, dirOf(g.split('/')[0])), path.join(ROOT, 'atlas'), path.join(ROOT, 'shared')]) { if (seen.has(d) || !fs.existsSync(d)) continue; seen.add(d);
     for (const f of fs.readdirSync(d)) { if (!/\.(html|js|json|css)$/.test(f)) continue;
       const t = fs.readFileSync(path.join(d, f), 'utf8'); if (/^(<{7}|>{7}) |^={7}$/m.test(t)) bad(g, '-', `追21 conflict markers left in ${path.relative(ROOT, path.join(d, f))}`); } } }
 // (2026-11-24 報告, 追62) #3575 merged claude/lesson-quality.md with its conflict markers and two different 追56 lines (担当B と担当C が同じ番号):

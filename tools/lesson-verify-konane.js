@@ -131,7 +131,7 @@ function verify(opt) {
   // ⑨ the 2D: the words after a move off the solution in every language, the move never taken back
   if (!opt.no2d) {
     const w = { I18N: {} }; LANGS.forEach(l => { w.I18N[l] = {}; });
-    const src = opt.i18n || ['i18n-kn.js', 'i18n-kn-more.js'].map(f => fs.readFileSync(path.join(ROOT, 'konane', f), 'utf8'));
+    const src = opt.i18n || ['i18n-kn.js', 'i18n-kn-more.js'].map(f => fs.readFileSync(path.join(ROOT, 'board', 'konane', f), 'utf8'));
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
     for (const tx of src) { try { const ww = { I18N: I }; new Function('window', 'I18N', tx)(ww, I); } catch (e) { add('2D', -1, '⑨ i18n: ' + e.message); } }
     const all = Object.assign({}, ...[I, (typeof window !== 'undefined' ? {} : {})]);

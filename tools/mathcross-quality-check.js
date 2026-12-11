@@ -44,7 +44,7 @@ for (const lv of ['e', 'm', 'h']) {
   if (same || basic || nu || over) { fail++; console.log(`[daily ${lv}] same ${same} basic ${basic} not unique ${nu} over-similar ${over}`); }
 }
 // stages 26-100 per chapter
-const MX = path.join(ROOT, 'mathcross'), more = [];
+const MX = path.join(ROOT, 'puzzle', 'mathcross'), more = [];
 md += '## 26〜100問目（章ごと、同じレベルの練習）\n\n| 章 | 問題数 | 隣の類似度 平均 | 最大 | 2軸以上同じ隣 | 初級すぎる | 25問内の最大類似度 | 盤の構造 | 面白さ 平均 | 違反 |\n|---|---|---|---|---|---|---|---|---|---|\n';
 for (const ch of PL.CHAPTERS) {
   let L; try { L = load(path.join(MX, 'stages', ch.id + '.json')).list; } catch (e) { continue; }

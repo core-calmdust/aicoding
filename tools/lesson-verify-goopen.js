@@ -53,7 +53,7 @@ function canon(p) {
 }
 // the 3D scoring as written (atlas/lessons3d.js GO.points) and the 2D one (board/go/learn.js problemPoints)
 function scorers() {
-  const s3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), m3 = s3.match(/\n\s+points: (\(P, u\) => \(P\.ok \|\| \[\]\)\.includes\(u\) \? 20 [^\n]*?),\s+\/\/ = go\/learn\.js problemPoints/);
+  const s3 = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), m3 = s3.match(/\n\s+points: (\(P, u\) => \(P\.ok \|\| \[\]\)\.includes\(u\) \? 20 [^\n]*?),\s+\/\/ = (?:board\/)?go\/learn\.js problemPoints/);
   const s2 = fs.readFileSync(path.join(ROOT, 'board/go/learn.js'), 'utf8'), a = s2.indexOf('function problemPoints(P, m, n) {'), b = s2.indexOf('\n}', a);
   if (!m3 || a < 0) return null;
   const p3 = vm.runInNewContext(m3[1]), p2 = vm.runInNewContext('(' + s2.slice(a, b + 2) + ')', { gtps: (a, n) => (a || []).map(q => R.parseCoord(q, n)) });

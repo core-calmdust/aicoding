@@ -24,3 +24,5 @@ const dirOf = id => MOVED[id] || id;
 // a page URL written with the old folder (base + 'puzzle/slither/?x') → the folder it lives in now; for tools that open games by id
 const fixUrl = u => String(u).replace(/^((?:[a-z]+:\/\/[^/]+)?\/?(?:aicoding\/)?)([a-z0-9-]+)(?=\/|$|\?|#)/, (m, pre, id) => pre + dirOf(id));
 module.exports.MOVED = MOVED; module.exports.dirOf = dirOf; module.exports.fixUrl = fixUrl;
+// the game ids (folder names without the category), for tools that use the folder name as the game's id
+module.exports.gameIds = root => gameDirs(root).map(d => d.split('/').pop());

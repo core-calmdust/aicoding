@@ -162,7 +162,7 @@ function verify(opt) {
   // ⑨ the 2D: the words after a move off the solution in every language, the move never taken back
   if (!opt.no2d) {
     const I = {}; LANGS.forEach(l => { I[l] = {}; });
-    const src = opt.i18n || ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js', 'i18n-ug-pzwhy.js'].map(f => fs.readFileSync(path.join(ROOT, 'ugolki', f), 'utf8'));
+    const src = opt.i18n || ['i18n-ug.js', 'i18n-ug-more.js', 'i18n-ug-eu.js', 'i18n-ug-hiar.js', 'i18n-ug-pzwhy.js'].map(f => fs.readFileSync(path.join(ROOT, 'board', 'ugolki', f), 'utf8'));
     const app = opt.app != null ? opt.app : fs.readFileSync(path.join(ROOT, 'board/ugolki/app.js'), 'utf8');
     if (!/function pzWhy\(/.test(app)) add('2D', -1, '⑦⑨ board/ugolki/app.js does not say why after a move off the solution (pzWhy)');
     if (/moves = moves\.slice\(0, cur - 1\); cur = moves\.length; Pz\.used--/.test(app)) add('2D', -1, '⑨ board/ugolki/app.js takes a move off the solution back (the 詰め rule: play on, no right move shown)');

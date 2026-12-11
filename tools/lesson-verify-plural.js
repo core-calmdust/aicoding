@@ -17,6 +17,7 @@
 // Usage: node tools/lesson-verify-plural.js   (lesson-verify.js plural58 calls verify(); verify({ src }) for a broken copy in tests)
 'use strict';
 const fs = require('fs'), path = require('path');
+const { dirOf } = require('./gamedirs.js');   // (a game id → its folder, also after a move into a category folder)
 const ROOT = path.join(__dirname, '..');
 const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
 const I18N_DONE = ['xiangqi', 'chess', 'hex', 'morris', 'connect4', 'reversi'];   // (追61) the games whose <game>/i18n.js pz.* words are checked (fixed)
@@ -87,8 +88,8 @@ function verify(opt) {
   // 追61: the game's own 2D words (<game>/i18n.js, pz.*) that the 3D puzzle also says (B.tx: the goal 「mate within 1 moves」, the
   // solved line, the reason of a wrong move). The games in I18N_DONE are checked; the others are counted as pending (追61 未確認).
   const vm = require('vm'), pending = {};
-  for (const g of require('./gamedirs.js')(ROOT)) {
-    const f = path.join(ROOT, g, 'i18n.js'); if (!fs.existsSync(f)) continue;
+  for (const g of require('./gamedirs.js').gameIds(ROOT)) {
+    const f = path.join(ROOT, dirOf(g), 'i18n.js'); if (!fs.existsSync(f)) continue;
     const w = {}; try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: w, self: w }); } catch (e) { continue; }
     const I = (opt.i18n && opt.i18n[g]) || w.I18N; if (!I) continue;
     const T = [];
@@ -96,7 +97,7 @@ function verify(opt) {
     if (I18N_DONE.includes(g)) all.push(...T);
     else { const c = T.filter(t => RULE[t.lang] && check(t).length).length; if (c) pending[g] = c; }
   }
-  for (const g of I18N_DONE) if (!fs.existsSync(path.join(ROOT, g, 'i18n.js'))) add(g, `追61 ${g}/i18n.js is missing`);
+  for (const g of I18N_DONE) if (!fs.existsSync(path.join(ROOT, dirOf(g), 'i18n.js'))) add(g, `追61 ${g}/i18n.js is missing`);
   let n = 0;
   for (const t of all) { if (!RULE[t.lang]) continue; n++; const b = check(t); if (b.length) add(`${t.where}.${t.key}`, `${/i18n\.js$/.test(t.where) ? "追61" : "追58"} a number that can be 1 next to a plural word ${b.join(' ')}: ${t.s}`); }
   if (n < 150) add('-', `追58 only ${n} texts with a number were seen (the blocks moved?)`);

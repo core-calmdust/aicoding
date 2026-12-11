@@ -145,7 +145,7 @@ function verify(opt) {
   }
   // ⑨ the 2D words for a move off the solution exist in every language (pz.why.*: board/foxgeese/i18n-fg.js · i18n-fg-more.js)
   { const w = { I18N: {} }, L = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']; L.forEach(l => { w.I18N[l] = {}; });
-    for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'foxgeese', f), 'utf8'))(w, w.I18N);
+    for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'foxgeese', f), 'utf8'))(w, w.I18N);
     for (const l of L) for (const k of ['cap', 'farWin', 'trap', 'farTake', 'lastWin', 'lastTake']) { const x = w.I18N[l]['pz.why.' + k]; if (!x) add('2D', -1, `⑨ ${l}: no pz.why.${k}`); else if (/勝率|評価/.test(x)) add('2D', -1, `追16 ${l}: pz.why.${k}`); }
     const app = opt.app ? '' : fs.readFileSync(path.join(ROOT, 'board/foxgeese/app.js'), 'utf8'); if (!/function pzWhy\(/.test(app) || !/pzStatus\(why \|\| t\('pz\.reply'/.test(app)) add('2D', -1, '⑦⑨ board/foxgeese/app.js does not say why after a move off the solution (pzWhy)'); }
   if (!opt.noLessons) out.push(...verifyLessons(opt));
@@ -173,7 +173,7 @@ function verifyLessons(opt) {
   const F = opt.facts || require(path.join(ROOT, 'board/foxgeese/ls-facts.js')), A = require(path.join(ROOT, 'atlas/ls-foxgeese.js'));
   const out = [], add = (id, j, m) => out.push({ theme: 'lesson ' + id, q: j + 1, msg: m });
   const w = { I18N: {} }, LG = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar']; LG.forEach(l => { w.I18N[l] = {}; });
-  for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'foxgeese', f), 'utf8'))(w, w.I18N);
+  for (const f of ['i18n-fg.js', 'i18n-fg-more.js']) new Function('window', 'I18N', fs.readFileSync(path.join(ROOT, 'board', 'foxgeese', f), 'utf8'))(w, w.I18N);
   const JA = opt.ja || A.JA;
   const caps = p => p.foxMoves([]).filter(m => p.clone().play(m).cap > p.cap);
   const firstG = p => new Set(caps(p).map(m => E.jumped(m)[0]));
