@@ -9,6 +9,9 @@ const SW = 320, SH = 240, OY = 16, FH = 208;          // playfield: y 16..224 on
 const PMAX = Ph.PRESS_MAX, SEG = Ph.SEG;
 const RECKEY = 'fizz';
 const SHAKE_ADD = 15;                                   // pressure per lever reversal (about 7 reversals a segment)
+// the can fills by itself as Pip plays: running sloshes it, landings and stomps jolt it, every pop splashes back in.
+// Shaking is only a quick top-up, and the one way past full (the hot-can gamble)
+const RUN_FILL = 1.15, IDLE_FILL = 0.35, LAND_FILL = 8, STOMP_FILL = 30, POP_FILL = 10;
 const SPRAY_HOLD = 8;                                   // B held this long opens the can
 const SPRAY_PUFF = 0.45, BUBBLE_PUFF = 1.5;             // fizz one spray blob / one bubble puts into a bot
 const BAL_T = 360, POP_R = 46;                          // a balloon floats this long; a pop's ring reaches this far
@@ -222,12 +225,14 @@ const G = {
     const ev = Ph.step(P, inp, L);
     for (const e of ev) {
       if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
-      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
+      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); this.addFizz(LAND_FILL); }
       else if (e === 'lift') { this.dust(P.x, P.y, 6); }
       else if (e === 'rev') this.shook();
     }
     if (spraying) this.spray(); else if (S.sprayT) { S.sprayT = 0; Chip.sfx('sprayEnd'); }
-    if (S.bHeld === SPRAY_HOLD && S.fz <= 0 && !S.over) { Chip.sfx('dud'); S.pops.push({ x: P.x, y: P.y - 34, t: 40, n: 'SHAKE IT!', c: 'p' }); }
+    // the can fills as Pip moves (and slowly while he stands); not while it is open
+    if (!spraying && ctl && S.mode === 'play') this.addFizz(P.st === 'ground' ? IDLE_FILL + RUN_FILL * Math.min(1, Math.abs(P.vx) / K.WALK) : IDLE_FILL);
+    if (S.bHeld === SPRAY_HOLD && S.fz <= 0 && !S.over) { Chip.sfx('dud'); S.pops.push({ x: P.x, y: P.y - 34, t: 40, n: 'EMPTY!', c: 'p' }); }
     // the gamble: past full the can is hot. B lets it blow as a geyser; wait too long and it blows in Pip's hand
     if (S.over) {
       S.fuse--;
@@ -275,13 +280,17 @@ const G = {
     return false;
   },
   pbox() { const P = this.S.P; return { x0: P.x - 4, x1: P.x + 4, y0: P.y - 18, y1: P.y - 1 }; },
+  // fizz into the can (never past full here): a chime and a number at each new segment
+  addFizz(n, shk) {
+    const S = this.S, P = S.P; if (S.fz >= PMAX || S.over || n <= 0) return;
+    const was = Math.floor(S.fz / SEG); S.fz = Math.min(PMAX, S.fz + n); const now = Math.floor(S.fz / SEG);
+    if (now > was || S.fz >= PMAX) { Chip.sfx(S.fz >= PMAX ? 'full' : 'seg'); S.pops.push({ x: P.x, y: P.y - 34, t: 30, n: S.fz >= PMAX ? 'MAX!' : now + '!', c: S.fz >= PMAX ? 'p' : 'C' }); }
+    else if (shk) Chip.sfx('shk');
+  },
   shook() {
     const S = this.S, P = S.P;
-    if (S.fz < PMAX) {
-      const was = Math.floor(S.fz / SEG); S.fz = Math.min(PMAX, S.fz + SHAKE_ADD);
-      Chip.sfx(S.fz >= PMAX ? 'full' : Math.floor(S.fz / SEG) > was ? 'seg' : 'shk');
-      if (Math.floor(S.fz / SEG) > was) S.pops.push({ x: P.x, y: P.y - 34, t: 30, n: S.fz >= PMAX ? 'MAX!' : Math.floor(S.fz / SEG) + '!', c: S.fz >= PMAX ? 'p' : 'C' });
-    } else {
+    if (S.fz < PMAX) this.addFizz(SHAKE_ADD, true);
+    else {
       // past full: the can heats up. Each shake raises the geyser's multiplier and shortens the fuse
       if (!S.over) { S.fuse = FUSE; S.pops.push({ x: P.x, y: P.y - 36, t: 50, n: 'DANGER!', c: 'p' }); }
       S.over = Math.min(OVER_MAX, S.over + OVER_ADD); S.fuse -= FUSE_CUT;
@@ -436,7 +445,7 @@ const G = {
   popEnemy(e, chain) {
     const S = this.S, d = EN[e.type];
     if (e.dead) return;
-    e.dead = 1;
+    e.dead = 1; this.addFizz(POP_FILL);
     const mul = Math.min(16, 1 << chain) * (S.geyMulNow || 1), pts = d.pts * mul;
     S.chain = Math.max(S.chain || 0, chain + 1); S.chainT = 90;
     this.addScore(pts, e.x, e.y - d.h * 1.7, chain ? 'm' : '7');
@@ -630,7 +639,7 @@ const G = {
     if (Ph.boxHitsSolid(this.L, e.x, e.y - d.h * 1.6)) { e.y -= e.vy; e.vy = 0; }
     const b = this.ebox(e);
     if (S.mode === 'play' && hit(this.pbox(), b)) {
-      if (P.vy > 0.5 && P.y < b.y0 + 8) { P.vy = -5.6; P.st = 'air'; Chip.sfx('boing'); this.popEnemy(e, 0); return; }   // stomp: pop and bounce
+      if (P.vy > 0.5 && P.y < b.y0 + 8) { P.vy = -5.6; P.st = 'air'; Chip.sfx('boing'); this.addFizz(STOMP_FILL); this.popEnemy(e, 0); return; }   // stomp: pop and bounce
       e.vx = Math.sign(e.x - P.x) * 0.8;   // a nudge
     }
     if (e.bal < 90 && (e.bal >> 2) % 2) e.flash = 1;
@@ -970,9 +979,10 @@ const G = {
       for (let i = 0; i < w; i += 8) D.px(x + i + ((f >> 3) % 8), y + 1, (i >> 3) % 2 ? 'm' : 'C');   // chasing bulbs
       const cx = x + 22, cy = y + 24;
       if (kind === 'shake') {
-        const ph = (f >> 3) & 1; D.text(ph ? '←' : '→', cx - 12, y + 6, 'm'); D.text(ph ? '→' : '←', cx + 4, y + 6, 'm');
-        D.spr(ph ? 'pip_shake' : 'pip_stand', cx - 8, cy - 8 + 0, { s: 1 }); D.spr(ph ? 'can_hot' : 'can', cx + (ph ? 1 : -2), cy - 6 + (ph ? -6 : 2));
-        D.text('SHAKE!', x + 44, y + 8, 'C'); D.text('= FIZZ', x + 44, y + 20, '7');
+        // the can fills by itself as Pip runs (bubbles rise out of it); the gauge fills along
+        const fr = (f >> 3) % 3; D.spr('pip_run' + fr, cx - 8, cy - 8 + (fr === 1 ? -1 : 0)); D.spr('can', cx + 4, cy + 2);
+        for (let i = 0; i < 3; i++) D.px(cx + 6 + i * 2, cy - 2 - ((f + i * 9) % 18) / 2, i % 2 ? '7' : 'B');
+        D.text('RUN =', x + 44, y + 8, 'C'); D.text('FIZZ UP', x + 44, y + 20, '7');
         for (let i = 0; i < 4; i++) D.rect(x + 44 + i * 13, y + 32, 11, 6, i <= (f >> 5) % 4 ? 'C' : '2');
       } else if (kind === 'spray') {
         const ph = f % 90, on = ph > 20 && ph < 70, back = on ? (ph - 20) * 0.5 : ph >= 70 ? 25 : 0;
@@ -992,6 +1002,7 @@ const G = {
         D.text('FILL IT', x + 44, y + 8, 'm'); D.text('POP IT', x + 44, y + 20, '7'); D.text('CHAIN!', x + 44, y + 32, 'x');
       } else if (kind === 'hot') {
         const ph = (f >> 3) & 1;
+        D.text(ph ? '←' : '→', cx - 12, y + 6, 'm'); D.text(ph ? '→' : '←', cx + 4, y + 6, 'm');
         D.spr(ph ? 'pip_shake' : 'pip_stand', cx - 8, cy - 8); D.spr('can_hot', cx + (ph ? 1 : -2), cy - 6 + (ph ? -6 : 2));
         D.text('MAX AND', x + 44, y + 8, 'p'); D.text('SHAKE ON', x + 44, y + 20, '7'); D.text(k.B + ' BLOW!', x + 44, y + 32, 'm');
       }
@@ -1285,7 +1296,7 @@ const G = {
     const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
     D.rect(0, 82, 320, 60 * k, '0'); D.rect(0, 82, 320, 1, 'C'); D.rect(0, 82 + 60 * k - 1, 320, 1, 'C');
     if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'C', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40 && S.stage === 0 && S.round === 1) D.text('SHAKE THE CAN!  ← → ← →', 160, 128, 'm', { a: 'c' });
+    if (S.t > 40 && S.stage === 0 && S.round === 1) D.text('RUN AND THE CAN FIZZES UP!', 160, 128, 'm', { a: 'c' });
   },
   drawClear() {
     const S = this.S;
@@ -1370,7 +1381,7 @@ const G = {
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'C', { a: 'c', s: 2 });
       CAST.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 28; const big = r[0].startsWith('tank'); D.spr(r[0], big ? 36 : 40, y - (r[0].startsWith('pip') ? 8 : big ? 4 : 0), { flip: false }); D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 10, '8'); });
-      if (t > 220) { D.text('SHAKE ← → TO FILL THE FIZZ', 160, 212, 'C', { a: 'c' }); D.text('HOLD SHOT TO SPRAY  POP THE BALLOONS', 160, 224, '7', { a: 'c' }); }
+      if (t > 220) { D.text('RUN TO FIZZ UP  SHAKE ← → FOR MORE', 160, 212, 'C', { a: 'c' }); D.text('HOLD SHOT TO SPRAY  POP THE BALLOONS', 160, 224, '7', { a: 'c' }); }
     } else {
       const bd = S.board || 'normal';
       D.text('BEST 10', 160, 8, 'C', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'm' : 'x', { a: 'c' });
