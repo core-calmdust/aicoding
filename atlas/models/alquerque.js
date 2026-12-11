@@ -15,7 +15,7 @@
      alhambra  — cedar frame, zellige star-and-cross band, black-glazed lines    lustre
      triangles — a plaster slab with four pinwheels of rays (modern abstract)   mono
      astrolabe — a brass astrolabe plate (Toledo projection, silver inlay)       astro
-     rhythm    — modern art: an Orphist 'rhythm' disc in flat lacquer on dove grey  deco (was shagreen, 2026-12-11)
+     ultra     — modern art: a raw-ultramarine monochrome framed in gold leaf    deco (was shagreen, then rhythm, 2026-12-11)
    The baked boards' tops come from alquerque/tools/gen_alq3d.py <look> (2048 + -h 1024 webp) and are
    read as KTX2 (alquerque/tools/bake_alq_ktx2.js → alquerque/img/k, ?noktx turns it off); on failure
    the WebP is used. Phones read the 1024 copies. Bump V / KV after regenerating.
@@ -319,10 +319,10 @@
      copies alquerque/img/k/<look>-c|n|r(-h).ktx2 by alquerque/tools/bake_alq_ktx2.js; the sides 3d-<look>-s|sn|sr): every board
      keeps the slab of the first one (7 × 8, the two trays at ±GZ) so the full page's frame and the grooves stay as they are.
      ===================================================================== */
-  const LOOKS = ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm'];
+  const LOOKS = ['damascus', 'cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra'];
   const SETS = ['brass', 'bone', 'lustre', 'mono', 'astro', 'deco'];
-  const SET_OF = { damascus: 'brass', cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', rhythm: 'deco' };
-  const lookOk = k => LOOKS.includes(k = k === 'shagreen' ? 'rhythm' : k) ? k : 'damascus', setOk = k => SETS.includes(k) ? k : 'brass';
+  const SET_OF = { damascus: 'brass', cloister: 'bone', alhambra: 'lustre', triangles: 'mono', astrolabe: 'astro', ultra: 'deco' };
+  const lookOk = k => LOOKS.includes(k = k === 'shagreen' || k === 'rhythm' ? 'ultra' : k) ? k : 'damascus', setOk = k => SETS.includes(k) ? k : 'brass';
   const curLook = () => { try { const B = X.BOARDS && X.BOARDS.alquerque; if (B) return lookOk(B.get()); } catch (e) {} return 'damascus'; };
   const curSet = look => { try { const P = X.PIECES && X.PIECES.alquerque; if (P) return setOk(P.get()); } catch (e) {} return SET_OF[look || curLook()] || 'brass'; };
   const IMG = (() => { try { const s = document.currentScript && document.currentScript.src; if (s) return new URL('../../alquerque/img/', s).href; } catch (e) {} return '../alquerque/img/'; })();
@@ -334,7 +334,7 @@
     alhambra: { TH: .5, bv: .045, rad: .2, top: { ns: .9, env: 1.05 }, side: { env: .8, cc: .35, ccr: .25 }, wall: { color: '#1d5a3c', rough: .14, env: 1 } },
     triangles: { TH: .36, bv: .022, rad: .06, top: { ns: .8, env: .7 }, side: { env: .7 }, wall: { color: '#1e1d1c', rough: .95, env: .4 }, plinth: { h: .14, inset: .3, color: '#151515', rough: .55 } },
     astrolabe: { TH: .46, bv: .03, rad: .16, top: { ns: .8, env: 1.2 }, side: { env: 1.15 }, base: { env: .8, cc: .6, ccr: .2 }, TD: .12 },
-    rhythm: { TH: .44, bv: .03, rad: .1, top: { ns: .6, env: .9, cc: .7, ccr: .08 }, side: { env: .9, cc: .7, ccr: .08 }, wall: { color: '#1b1a19', rough: .9, env: .35 } },
+    ultra: { TH: .44, bv: .03, rad: .08, top: { ns: .8, env: 1.05 }, side: { env: 1.1 }, wall: { color: '#14206a', rough: .95, env: .3 } },
   };
   const geosL = {}, gk = k => k + (LO() ? '-lo' : '');
   function smoothN(g, cosMin) {   // (shared vertices of the bevel: smooth normals across faces within cosMin)

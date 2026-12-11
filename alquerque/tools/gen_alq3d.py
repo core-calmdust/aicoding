@@ -16,9 +16,9 @@
                the joints between them; a chalk-white frame on a black shadow plinth, brass dots at the points
     astrolabe  a brass plate engraved like the astrolabes of Toledo (al-Zarqālī, 11th c.): the field over the projection's arcs,
                the lines inlaid in silver, degree scales along the margins, pierced star pointers in the corners
-    rhythm     modern art (replaced the shagreen board, 2026-12-11): one great 'rhythm' disc in the manner of 1930s Orphism, its
-               rings cut into quarters in flat lacquer colours on a dove-grey ground; the lines black lacquer edged in ivory
-python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [rhythm] [preview]
+    ultra      modern art (2026-12-11, after the shagreen board and the rhythm disc): a monochrome of raw ultramarine pigment in a
+               frame of gold leaf; the lines and points gold leaf
+python3 alquerque/tools/gen_alq3d.py [cloister] [alhambra] [triangles] [astrolabe] [ultra] [preview]
 (uses the material helpers of tafl/tools/gen_tafl3d.py)"""
 import os, sys, math
 import numpy as np
@@ -554,73 +554,70 @@ def astrolabe():
     export_side('3d-astrolabe-b', wa, wh, np.full(s, .4), np.zeros(s))
 
 
-# =========================================================================================== rhythm
-def lacquer(shape, base, sc=1.0):
-    """a hand-rubbed lacquer ground: almost flat colour, the faintest cloud, a very fine orange-peel in the height"""
-    a = np.tile(base, shape + (1,)).astype(np.float32) * (1 + .012 * fbm(shape, [(200 * sc, 1), (60 * sc, .5)]))[..., None]
-    h = noise(shape, 1.4, .02) + noise(shape, 9, .025)
+# =========================================================================================== ultra
+def pigment(shape, base, sc=1.0):
+    """raw pigment bound in a matt resin (the 1950s monochromes): a velvety, almost unlit colour, its grains catching a little light"""
+    a = np.tile(base, shape + (1,)).astype(np.float32) * (1 + .03 * fbm(shape, [(140 * sc, 1), (30 * sc, .6)]) + .035 * noise(shape, .7, 1))[..., None]
+    sp = G.rng.uniform(0, 1, shape)
+    a = mix(a, np.minimum(a * 1.35, 255), (sp > .985) * .5)        # the odd crystal of pigment catching the light
+    h = noise(shape, .8, .35) + noise(shape, 3, .25)
     return a, h
 
 
-def rhythm():
-    """modern art: 'rhythm' discs in the manner of 1930s Orphism — one great disc on the field, its rings cut into quarters, the
-    colours stepping round from ring to ring; flat lacquer colour on a dove-grey ground, the lines black lacquer edged in ivory"""
-    seed(1930)
-    GROUND = C('#a9a39a')
-    a, h = lacquer(SH, GROUND)
-    L = Layers(a, h, r=.3)
-    IVORY, INK = C('#f1e8d6'), C('#1b1a19')
-    PAL = [C('#d4563b'), C('#e7b04a'), C('#3f69ad'), C('#efe4cc'), C('#4e9b93'), C('#e2a593'), C('#9ab6d3'), C('#8f9a5e')]
-    rr = np.hypot(XW, ZW); th = np.arctan2(ZW, XW)
-    RD = 2.62                                 # the great disc (the corner points sit just inside its last ring)
-    RING = [0, .34, .78, 1.22, 1.66, 2.1, RD + .26]
-    q = (np.floor((th + math.pi) / (math.pi / 2)).astype(int)) % 4
-    ring = np.zeros(SH, int)
-    for i, r0 in enumerate(RING[1:]): ring += (rr >= r0)
-    # each ring's quarters step through the palette, the step reversed every other ring (the disc seems to turn)
-    idx = np.where(ring % 2 == 0, ring * 3 + q, ring * 3 + (3 - q) + 2) % len(PAL)
-    col = np.zeros(SH + (3,), np.float32)
-    for k, c in enumerate(PAL): col = np.where((idx == k)[..., None], c, col)
-    # the centre: a black disc with an ivory dot (the eye of the rhythm)
-    col = np.where((rr < RING[1])[..., None], INK, col)
-    col = np.where((rr < .12)[..., None], IVORY, col)
-    disc = cov(rr - RING[-1])
-    la, lh = lacquer(SH, C('#ffffff'), 1.3)
-    L.put(disc, a=col * (la / 255.0), h=lh + 1.2, r=.26)
-    # thin ivory joints between the rings and the quarters (painted, not cut)
-    edge = np.full(SH, 9.0)
-    for r0 in RING[1:]: edge = np.minimum(edge, np.abs(rr - r0))
-    for k in range(4):
-        ang = -math.pi + k * math.pi / 2
-        ux, uz = math.cos(ang), math.sin(ang)
-        d = np.abs(-XW * uz + ZW * ux); d = np.where(XW * ux + ZW * uz > RING[1], d, 9)
-        edge = np.minimum(edge, d)
-    L.put(np.clip(1 - (edge - .004) / AA, 0, 1) * disc * (rr > RING[1] - .01), a=IVORY * .96, r=.3)
-    # the lines: black lacquer with a hairline of ivory each side, so they read on every colour
-    dl = seg_dist(XW, ZW, SEGS)
-    L.put(cov(dl - .04), a=IVORY, r=.28, hadd=.6)
-    L.put(cov(dl - .026), a=INK, r=.22, hadd=.4)
-    # the points: black dots ringed in ivory, the middle one in the centre's eye already
-    dp = pt_dist(XW, ZW)
-    side = rr > .2
-    L.put(cov(dp - .1) * side, a=IVORY, r=.26, hadd=.8)
-    L.put(cov(dp - .072) * side, a=INK, r=.2, hadd=.8)
-    # the trays: a black lacquer rim, black felt inside
+def goldleaf(shape, sc=1.0, sheet=.42, seed_=0):
+    """gold leaf laid in square sheets: each sheet a touch different in tone, the overlaps a hair darker, fine wrinkles"""
+    st = np.random.default_rng(seed_)
+    gx = np.floor(XW / sheet + .17); gz = np.floor(ZW / sheet + .31)
+    cell = (gx * 73856093 + gz * 19349663).astype(np.int64) % 4096
+    tone = st.uniform(-1, 1, 4096)[cell]
+    a = np.tile(C('#e2bd6a'), shape + (1,)).astype(np.float32) * (1 + .055 * tone + .03 * noise(shape, 2.5, 1))[..., None]
+    fx = (XW / sheet + .17) % 1; fz = (ZW / sheet + .31) % 1
+    seam = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fz, 1 - fz)) * sheet
+    sm_ = np.clip(1 - seam / .006, 0, 1)
+    a = mix(a, a * .82, sm_ * .7)
+    wr = noise(shape, 1.6, 1) * .5 + noise(shape, 5, 1) * .5
+    h = sm_ * .5 + wr * .18
+    r = .13 + .06 * np.abs(wr) + .1 * sm_
+    return a, h, r
+
+
+def ultra():
+    """modern art (2026-12-11, in place of the rhythm disc): a monochrome of raw ultramarine pigment, framed in gold leaf — the
+    blue and the gold of the 1950s Nouveau Réalisme monochromes; the lines and points gold leaf on the blue"""
+    seed(1957)
+    BLUE = C('#1f37b4')
+    a, h = pigment(SH, BLUE)
+    L = Layers(a, h, r=.96)
+    ga, gh, gr = goldleaf(SH)
+    # the gold frame: a band of leaf round the blue, a crisp edge between them
+    fr = cov(EDGE - .44)
+    L.put(fr, a=ga, h=gh + 1.5, r=gr, m=1)
+    # the trays: a gold rim, the blue as deep velvet inside
     tsd = tray_sd()
-    L.put(np.clip(1 - (np.abs(tsd - .03) - .02) / AA, 0, 1), a=INK, r=.2, hadd=.4)
-    fa = np.tile(C('#1d1c1c'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
-    L.put(cov(tsd + .004), a=fa, h=noise(SH, .8, .4), r=.95)
-    export('rhythm', L, nk=1.0)
-    # ---- sides: the dove-grey lacquer, a black line under the top
+    L.put(np.clip(1 - (np.abs(tsd - .026) - .016) / AA, 0, 1), a=ga, h=gh + 1.5, r=gr, m=1)
+    va = np.tile(C('#14206a'), SH + (1,)) * (1 + .08 * noise(SH, .8, 1) + .05 * noise(SH, 6, 1))[..., None]
+    L.put(cov(tsd + .004), a=va, h=noise(SH, .8, .4), r=.97, m=0)
+    # the lines: strips of gold leaf, a hair raised; the points gold discs, the centre a ring
+    dl = seg_dist(XW, ZW, SEGS)
+    L.put(cov(dl - .03), a=ga, h=gh + 1.2, r=gr, m=1)
+    dp = pt_dist(XW, ZW); rr = np.hypot(XW, ZW)
+    L.put(cov(dp - .085) * (rr > .2), a=ga, h=gh + 1.8, r=gr, m=1)
+    L.put(band(rr, .1, .15), a=ga, h=gh + 1.8, r=gr, m=1)
+    L.put(cov(rr - .1), a=BLUE * .95, h=h, r=.96, m=0)
+    L.put(cov(rr - .04), a=ga, h=gh + 1.8, r=gr, m=1)
+    export('ultra', L, nk=1.0)
+    # ---- sides: the gold leaf (the frame turns down over the edge), a band of blue at the foot
     s = (192, 1536)
-    G.seed(11)
-    a, hh = lacquer(s, GROUND)
-    yy = np.arange(192)[:, None] / 191.0 * np.ones(s)
-    gl = np.abs(yy - .2) < .018
-    a = np.where(gl[..., None], INK, a)
-    export_side('3d-rhythm-s', a, hh, np.full(s, .3), np.zeros(s))
+    G.seed(12)
+    xs = np.linspace(0, 1, 1536)[None, :] * np.ones(s); ys = np.arange(192)[:, None] / 191.0 * np.ones(s)
+    tone = (np.floor(xs * 18) * 2654435761 % 997 / 997.0 - .5) * 2
+    a = np.tile(C('#e2bd6a'), s + (1,)) * (1 + .05 * tone + .03 * noise(s, 2.5, 1))[..., None]
+    foot = ys > .78
+    pa, _ = pigment(s, BLUE)
+    a = np.where(foot[..., None], pa, a)
+    export_side('3d-ultra-s', a, noise(s, 1.6, .5), np.where(foot, .96, .24), np.where(foot, 0., 1.))
 
 
 if __name__ == '__main__':
-    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'rhythm']
+    todo = [a for a in sys.argv[1:] if a != 'preview'] or ['cloister', 'alhambra', 'triangles', 'astrolabe', 'ultra']
     for k in todo: globals()[k]()
