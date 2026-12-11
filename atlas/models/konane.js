@@ -172,7 +172,7 @@
     heirloom: { TH: .4, bv: .05, cr: .16, set: 'pearl', top: { ns: .6, cc: 1, ccr: .03, env: 1.1 }, side: { ns: .6, cc: 1, ccr: .04, env: 1.1 },
       feet: { h: .14, r: .15, inset: .5, color: '#d9dde0' } },
   };
-  const KV = 4, PV = 4;   // the KTX2 files' / the WebP pictures' version (?v=)
+  const KV = 5, PV = 5;   // the KTX2 files' / the WebP pictures' version (?v=)
   const KTX = { alii: [6, 8, 10], horizon: [6, 8, 10], surf: [6, 8, 10], heirloom: [6, 8, 10] };
   const tops2 = {};
   function topMat2(n, look) {
