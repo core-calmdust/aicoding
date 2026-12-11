@@ -92,7 +92,25 @@ function drawBackdrop(g, L, theme, stageNo) {
     // seigaiha waves near the bottom
     for (let y = 150; y < H; y += 8) for (let x = ((y / 8) % 2) * 8; x < W; x += 16) for (let r = 7; r > 0; r -= 2) { g.fillStyle = BB.PAL[r % 4 === 3 ? '3' : '2']; for (let a = 0; a < 16; a++) { const t = Math.PI + a / 15 * Math.PI; g.fillRect(Math.round(x + 8 + Math.cos(t) * r), Math.round(y + 8 + Math.sin(t) * r), 1, 1); } }
     // a great torii behind the perch
-    D.rect(92, 14, 136, 7, 'r'); D.rect(86, 10, 148, 5, '1'); D.rect(104, 30, 112, 5, 'r'); D.rect(112, 14, 9, 210, 'r'); D.rect(199, 14, 9, 210, 'r'); D.rect(156, 21, 8, 9, 'r');
+    // a great torii behind the perch, modelled in light from the moon at the upper left (こあ 2026-12-11「鳥居に立体感が欲しい」)
+    for (const px of [112, 199]) {   // pillars: rounded by a highlight and a shadow side, a slight taper, black kamaki at the foot
+      for (let y = 30; y < 224; y++) { const t = (y - 30) / 194, ex = Math.round(t * 1.5), x0 = px - ex, w = 10 + ex * 2; D.rect(x0, y, w, 1, 'q'); D.rect(x0 + 2, y, 2, 1, 'p'); D.px(x0 + 2, y, 's'); D.rect(x0 + w - 5, y, 4, 1, 'r'); D.px(x0 + w - 5, y, (y & 1) ? 'r' : 'q'); D.px(x0, y, '1'); D.px(x0 + w - 1, y, '1'); }
+      D.rect(px - 3, 206, 16, 18, '1'); D.rect(px - 2, 206, 3, 18, '9'); D.rect(px - 3, 205, 16, 1, '8');
+    }
+    // nuki (the lower beam) runs through the pillars; its underside in shadow, its ends poking out
+    D.rect(99, 51, 122, 10, '1'); D.rect(100, 52, 120, 7, 'q'); D.rect(100, 52, 120, 1, 's'); D.rect(100, 53, 120, 1, 'p'); D.rect(100, 57, 120, 2, 'r'); D.rect(100, 52, 2, 7, 'r'); D.rect(218, 52, 2, 7, 'r');
+    for (const px of [112, 199]) D.rect(px, 59, 10, 3, 'r');   // shadow of the beam on the pillars
+    // gakuzuka strut and the plaque
+    D.rect(155, 32, 10, 20, 'q'); D.rect(155, 32, 2, 20, 'p'); D.rect(162, 32, 3, 20, 'r');
+    D.rect(151, 34, 18, 14, '1'); D.rect(152, 35, 16, 12, 'F'); D.rect(153, 36, 14, 10, '1'); D.rect(155, 38, 2, 6, 'm'); D.rect(159, 38, 2, 6, 'm'); D.rect(163, 38, 2, 6, 'm');
+    // shimaki (red beam) under the kasagi, then the black kasagi with upturned ends; top face catches the light, the front sits in shade
+    D.rect(89, 24, 142, 9, '1'); D.rect(90, 24, 140, 8, 'q'); D.rect(90, 25, 140, 1, 's'); D.rect(90, 26, 140, 1, 'p'); D.rect(90, 30, 140, 2, 'r');
+    for (let x = 80; x < 240; x++) {
+      const e = Math.max(0, Math.abs(x - 160) - 56), lift = Math.round(e * e / 70);   // the ends sweep up
+      const y = 16 - lift; D.rect(x, y, 1, 2, '9'); D.rect(x, y + 2, 1, 6, '1'); D.px(x, y + 8, '0');
+      if ((x & 7) === 0 && e === 0) D.px(x, y + 4, '2');
+    }
+    for (const px of [112, 199]) { D.rect(px - 1, 24, 12, 1, '1'); }
     for (const x of [30, 286]) { D.rect(x, 186, 12, 4, '9'); D.rect(x + 2, 178, 8, 8, '8'); D.rect(x + 3, 180, 6, 4, 'm'); D.rect(x - 2, 174, 16, 4, '9'); D.rect(x + 4, 190, 4, 26, '9'); }
   } else if (theme === 'workshop') {
     // asanoha lattice on the walls
@@ -594,83 +612,147 @@ const G = {
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
     if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
   },
-  /* ---- the bonus stage between rounds ---- */
+  /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
   startBonus() {
     const S = this.S; this.L = Ph.makeLevel(BONUS);
-    S.bon = { t: BONUS.time, n: 0, res: null }; S.got = this.L.dango.map(() => 0);
-    S.P = Ph.newPlayer(this.L); S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
+    const dango = []; for (const [y, ...xs] of BONUS.rows) for (const x of xs) dango.push({ x, y, got: false });
+    S.bon = { t: BONUS.time, n: 0, res: null, lv: 0, aT: -99, sink: 0, best: 0, dango, pads: BONUS.pads.map(([x0, x1, c, k]) => ({ x0, x1, c, k, d: 0, v: 0 })) };
+    S.P = { x: 160, y: BONUS.top, vx: 0, vy: 0, face: 1, st: 'sink', fanT: 0, inv: 0 };
+    S.fx = []; S.pops = []; S.chain = 0; S.chainT = 0; S.pow = 0; S.winds = []; S.en = []; S.dar = []; S.moon = null; S.onibi = null; S.item = null;
     S.mode = 'bintro'; S.t = 0;
     if (this.bgStage !== 'B') { this.bg = this.bg || document.createElement('canvas'); this.bg.width = 320; this.bg.height = 224; drawBackdrop(this.bg.getContext('2d'), this.L, BONUS.theme, 6); this.bgStage = 'B'; }
     Chip.stop(); Chip.play('start');
   },
   endBonus(res) {
     const S = this.S; S.bon.res = res; S.mode = 'bend'; S.t = 0; Chip.stop();
-    if (res === 'perfect') { Chip.play('clear'); this.addScore(BONUS_PERFECT); } else if (res === 'miss') { Chip.sfx('die'); S.P.vy = -3; } else Chip.play('miss');
+    if (res === 'perfect') { Chip.play('clear'); this.addScore(BONUS_PERFECT); }
+    else if (res === 'miss') { Chip.sfx('die'); this.splash(S.P.x); }
+    else Chip.play('miss');
   },
+  splash(x) { for (let i = 0; i < 14; i++) { const a = Math.PI * (0.15 + 0.7 * i / 13); this.S.fx.push({ k: 'soup', x, y: 204, vx: Math.cos(a) * (1 + (i % 3) * 0.5), vy: -Math.sin(a) * (2.2 + (i % 4) * 0.4), t: 30 }); } },
+  padAt(x) { const B = this.S.bon; return B.pads.find(p => x > (p.x0 <= 8 ? 0 : p.x0 + 2) && x < (p.x1 >= 312 ? 320 : p.x1 - 2)); },   // the outer mochi reach the walls
   stepBonus() {
-    const S = this.S, L = this.L, P = S.P, B = S.bon;
-    S.frame++; Ph.stepClouds(L, S.frame);
-    const bp = S.frame % 240; L.blinkOn = bp < 190; L.blinkWarn = bp >= 150 && bp < 190;
-    if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; } this.stepFx(); return; }
+    const S = this.S, P = S.P, B = S.bon;
+    S.frame++;
+    // the cushions spring back on their own (a damped wobble) unless Pyon is pressing one down
+    for (const p of B.pads) if (!(P.st === 'sink' && p === B.on)) { p.v += -0.28 * p.d - 0.16 * p.v; p.d += p.v; }
+    if (S.mode === 'bintro') { if (S.t === 150) Chip.play(window.MochiMusic && window.MochiMusic.songs[BONUS.music] ? BONUS.music : 'st2'); if (S.t > 170) { S.mode = 'bplay'; S.t = 0; B.on = this.padAt(P.x); B.sink = 0; } this.stepFx(); return; }
     if (S.mode === 'bend') {
-      if (B.res === 'miss' && S.t > 20) { P.vy = Math.min(4, P.vy + 0.2); P.y += P.vy; }
+      if (B.res === 'miss') { P.y += 0.25; }
+      else if (P.st === 'air') this.bonusMove(false);
       if (S.t > 260 || (S.t > 90 && (IN.p('a') || IN.p('st')))) { S.bon = null; S.round++; S.stage = 0; this.loadStage(true); return; }
       this.stepFx(); return;
     }
-    // play
-    const inp = { l: IN.h('l'), r: IN.h('r'), u: IN.h('u'), d: IN.h('d'), jp: IN.p('a'), jh: IN.h('a') };
-    for (const e of Ph.step(P, inp, L)) {
-      if (e === 'jump') { Chip.sfx('jump'); this.dust(P.x, P.y, 3); }
-      else if (e === 'land') { Chip.sfx('land'); this.dust(P.x, P.y, 4); }
-      else if (e === 'spring') Chip.sfx('spring');
-    }
-    L.dango.forEach((d, i) => {
-      if (d.got || !Ph.canTake(L, P, d.x, d.y, 7, 14)) return;
-      d.got = true; S.got[i] = 1; B.n++;
+    if (IN.p('a')) B.aT = S.frame;
+    this.bonusMove(true);
+    if (S.mode !== 'bplay') return;
+    for (const d of B.dango) {
+      if (d.got || Math.abs(P.x - d.x) > 9 || P.y - 14 > d.y || P.y < d.y - 14) continue;
+      d.got = true; B.n++;
       Chip.sfx('dango' + Math.min(11, (B.n - 1) % 12));
       this.addScore(BONUS_DANGO, d.x, d.y - 16, B.n % 10 === 0 ? 'm' : '7'); this.sparkle(d.x, d.y - 7, 6);
-    });
+    }
     this.stepFx();
-    if (B.n === L.dango.length) return this.endBonus('perfect');
-    const sp = Ph.tile(L, Math.floor(P.x / 8), Math.floor((P.y - 1) / 8));
-    if (sp === T.SPIKE || P.y > 236) return this.endBonus('miss');
+    if (B.n === B.dango.length) return this.endBonus('perfect');
     if (--B.t <= 0) return this.endBonus('time');
     if (B.t <= 300 && B.t % 60 === 0) Chip.sfx('tick');
   },
+  // Pyon in the bonus stage: steer in the air, sink into a mochi, bounce out
+  bonusMove(live) {
+    const S = this.S, P = S.P, B = S.bon;
+    if (P.st === 'sink') {
+      B.sink++; const k = B.sink / 9, depth = Math.sin(Math.min(1, k) * Math.PI) * 8;
+      if (B.on) { B.on.d = depth; B.on.v = 0; }
+      P.y = BONUS.top + depth;
+      if (live && IN.p('a')) B.aT = S.frame;
+      if (B.sink >= 9) {
+        // A pressed while sinking (or just before touching down): one step higher; DOWN: the smallest; otherwise one step lower
+        const good = live && S.frame - B.aT <= 14;
+        if (good) { B.lv = Math.min(3, B.lv + 1); Chip.sfx('spring'); this.sparkle(P.x, P.y - 4, 8); S.pops.push({ x: P.x, y: P.y - 18, t: 40, n: B.lv === 3 ? 'MAX!' : 'NICE!', c: B.lv === 3 ? 'm' : 'x' }); }
+        else { B.lv = live && IN.h('d') ? 0 : Math.max(0, B.lv - 1); Chip.sfx('jump'); }
+        B.aT = -99; P.st = 'air'; P.vy = -BONUS.bounce[B.lv]; P.y = BONUS.top;
+        if (B.on) B.on.v = -2.5;
+        this.dust(P.x, P.y, 4);
+      }
+      return;
+    }
+    // air: gentle steering with momentum, the walls of the screen bounce her back
+    const dir = live ? (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0) : 0;
+    if (dir) { P.vx = Math.max(-1.7, Math.min(1.7, P.vx + dir * 0.14)); P.face = dir; } else P.vx *= 0.96;
+    P.x += P.vx; if (P.x < 6) { P.x = 6; P.vx = Math.abs(P.vx) * 0.5; } if (P.x > 314) { P.x = 314; P.vx = -Math.abs(P.vx) * 0.5; }
+    const wasAbove = P.y <= BONUS.top; P.vy = Math.min(5, P.vy + 0.15); P.y += P.vy;
+    if (P.vy > 0 && wasAbove && P.y >= BONUS.top) {
+      const pad = this.padAt(P.x);
+      if (pad) { P.st = 'sink'; B.on = pad; B.sink = 0; P.y = BONUS.top; P.vx *= 0.6; Chip.sfx('land'); return; }
+    }
+    if (live && P.y > 206) this.endBonus('miss');   // into the zenzai
+  },
   drawBonus() {
-    const S = this.S, L = this.L, P = S.P, B = S.bon, ctx = D.g;
+    const S = this.S, P = S.P, B = S.bon, ctx = D.g, top = BONUS.top;
     D.clear('0');
     ctx.save(); ctx.translate(0, OY);
     ctx.drawImage(this.bg, 0, 0);
-    this.drawDynTiles();
-    for (const sp of L.springs) { const sq = sp.hit > 0 ? (sp.hit--, 2) : 0; D.rect(sp.x + 1, sp.y - 6 + sq, 14, 6 - sq, 'q'); D.rect(sp.x + 1, sp.y - 6 + sq, 14, 1, 'D'); D.rect(sp.x + 1, sp.y - 1, 14, 1, 'r'); D.rect(sp.x, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 15, sp.y - 6 + sq, 1, 6 - sq, '1'); D.rect(sp.x + 4, sp.y - 4 + sq, 8, 2, 'm'); }
-    L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
-    for (const c of L.clouds) this.drawCloud(c);
-    for (const wx of [0, -320, 320]) {
-      if (wx) ctx.translate(wx, 0);
-      if (S.mode === 'bend' && B.res === 'miss') D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 20 ? S.t * 0.25 : 0 });
-      else if (S.mode === 'bend' && B.res === 'perfect') D.spr((S.t >> 4) & 1 ? 'py_cheer' : 'py_stand', P.x - 8, P.y - 16, { flip: P.face < 0 });
-      else this.drawPlayer();
-      if (wx) ctx.translate(-wx, 0);
+    // pots of zenzai in the gaps: lacquer bowls of red-bean soup, shiratama bobbing, steam rising
+    for (let i = 0; i + 1 < B.pads.length; i++) {
+      const x0 = B.pads[i].x1 - 2, x1 = B.pads[i + 1].x0 + 2, w = x1 - x0, cx = (x0 + x1) / 2;
+      for (let s = 0; s < 3; s++) { const sy = 190 - ((S.frame / 2 + s * 14 + i * 7) % 40), sx = cx - 8 + s * 8 + Math.round(Math.sin((S.frame + s * 30) / 12) * 2); ctx.globalAlpha = 0.5 * (1 - (190 - sy) / 40); D.rect(sx, sy, 1, 3, '8'); ctx.globalAlpha = 1; }
+      // the bowl: black lacquer outside, a red rim, narrowing to its foot
+      for (let y = 205; y < 222; y++) { const k = (y - 205) / 17, ins = Math.round(k * k * 7); D.rect(x0 + ins, y, w - ins * 2, 1, '1'); if (y < 218) D.rect(x0 + ins + 1, y, w - ins * 2 - 2, 1, y === 205 ? 'q' : 'I'); }
+      D.rect(x0 + 9, 207, 3, 8, 'r'); D.rect(x0 + 8, 222, w - 16, 2, '1'); D.rect(x0 + 9, 222, w - 18, 1, 'I');
+      D.rect(x0 - 1, 201, w + 2, 4, '1'); D.rect(x0, 202, w, 2, 'q'); D.rect(x0, 202, w, 1, 'p');
+      // the zenzai: dark red-bean soup with a shine, beans and shiratama bobbing, a bubble now and then
+      D.rect(x0 + 1, 203, w - 2, 2, 'e'); D.rect(x0 + 4, 203, w - 12, 1, 'd');
+      for (let b = 0; b < 5; b++) D.px(x0 + 3 + ((b * 7 + i * 3) % (w - 6)), 204, 'f');
+      for (let b = 0; b < 3; b++) { const bx = x0 + 6 + ((b * 13 + i * 5) % (w - 12)), ph = (S.frame + b * 23) % 50; if (ph < 8) { D.px(bx, 202 - (ph >> 2), 'd'); D.px(bx + 1, 202 - (ph >> 2), 'c'); } }
+      for (let m = 0; m < 2; m++) { const mx = x0 + 7 + m * (w - 18) + Math.round(Math.sin((S.frame + m * 40) / 20) * 2), my = 201 + ((S.frame >> 4) + m) % 2; D.rect(mx, my, 5, 3, '1'); D.rect(mx + 1, my, 3, 2, 'D'); D.px(mx + 1, my, '7'); }
     }
-    for (const f of S.fx) D.px(f.x, f.y, f.k === 'dust' ? (f.t > 8 ? 'E' : '8') : (f.t & 2 ? 'l' : '7'));
+    // the cushions: three huge soft mochi on red-and-white sanbo stands
+    for (const p of B.pads) {
+      const w = p.x1 - p.x0, d = Math.max(-4, p.d), cx = (p.x0 + p.x1) / 2, h = Math.max(8, 14 - d), half = w / 2 + Math.max(0, d) * 0.6, y0 = top + d;
+      // the stand: a plain wooden sanbo with a round window, a red-and-white cord on its tray
+      D.rect(p.x0 + 6, 214, w - 12, 10, '1'); D.rect(p.x0 + 7, 214, w - 14, 10, 'F'); D.rect(p.x0 + 7, 214, w - 14, 1, 'e');
+      for (let k = -1; k <= 1; k += 2) { D.rect(cx + k * 16 - 5, 216, 10, 8, '1'); D.rect(cx + k * 16 - 4, 217, 8, 7, 'f'); D.rect(cx + k * 16 - 3, 216, 6, 1, '1'); }
+      D.rect(p.x0 - 1, 209, w + 2, 6, '1'); D.rect(p.x0, 210, w, 4, 'E'); D.rect(p.x0, 210, w, 1, 'D');
+      for (let x = p.x0 + 1; x < p.x1 - 1; x += 4) D.rect(x, 212, 2, 1, (x >> 2) & 1 ? 'q' : '7');
+      // the mochi: a soft, flat dome that squashes wide and springs back
+      for (let r = 0; r < h; r++) {
+        const yy = y0 + r, f = r / h, ww = Math.round(half * Math.pow(1 - Math.pow(1 - Math.min(1, (r + 0.5) / (h * 0.7)), 3), 1 / 3));
+        D.rect(cx - ww, yy, ww * 2, 1, r === 0 ? '1' : f > 0.78 ? p.k : p.c); D.px(cx - ww - 1, yy, '1'); D.px(cx + ww, yy, '1');
+      }
+      D.rect(cx - half * 0.6, y0 + 3, half * 0.55, 1, '7'); D.rect(cx - half * 0.5, y0 + 4, half * 0.25, 1, '7');
+      D.rect(cx - half, y0 + h, half * 2, 1, '1');
+    }
+    // dango float in rows, a faint glow on the higher ones
+    B.dango.forEach((d, i) => { if (d.got) return; const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; if (d.y < 60) D.spr('glow', d.x - 8, d.y - 18, { a: 0.25 + 0.15 * Math.sin((S.frame + i * 7) / 9) }); D.spr('dango_p', d.x - 4, d.y - 16 + bob); });
+    // Pyon
+    if (!(S.mode === 'bend' && B.res === 'miss' && S.t > 30)) {
+      let name = P.st === 'sink' ? (B.sink < 5 ? 'py_fall' : 'py_stand') : P.vy < -1 ? 'py_jump' : P.vy > 1 ? 'py_fall' : 'py_cheer';
+      if (S.mode === 'bend' && B.res === 'perfect') name = (S.t >> 4) & 1 ? 'py_cheer' : 'py_stand';
+      if (S.mode === 'bend' && B.res === 'miss') name = 'py_ouch';
+      ctx.save();
+      if (S.mode === 'bend' && B.res === 'miss') { ctx.beginPath(); ctx.rect(0, 0, 320, 203); ctx.clip(); }
+      D.spr(name, P.x - 8, P.y - 16, { flip: P.face < 0 });
+      ctx.restore();
+    }
+    for (const f of S.fx) D.px(f.x, f.y, f.k === 'soup' ? (f.t & 4 ? 'q' : 'r') : f.k === 'dust' ? (f.t > 8 ? 'D' : 'E') : (f.t & 2 ? 'l' : '7'));
     for (const p of S.pops) D.text(p.n, p.x, p.y - 8, p.c, { a: 'c' });
     ctx.restore();
-    // HUD: score, dango count and the clock
+    // HUD: score, the bounce steps, dango count and the clock
     D.rect(0, 0, 320, 16, '0');
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(6, S.lives - 1); i++) D.spr('life', 36 + i * 9, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    D.text('BONUS STAGE', 160, 0, 'm', { a: 'c' }); D.text(B.n + '/' + L.dango.length, 160, 8, '7', { a: 'c' });
+    for (let i = 0; i < 4; i++) { const on = i <= B.lv; D.rect(64 + i * 7, 12 - i * 2, 5, 3 + i * 2, '1'); if (on) D.rect(65 + i * 7, 13 - i * 2, 3, 1 + i * 2, i === 3 ? 'm' : 'x'); }
+    D.text('BONUS STAGE', 160, 0, 'm', { a: 'c' }); D.text(B.n + '/' + B.dango.length, 160, 8, '7', { a: 'c' });
     const sec = Math.ceil(B.t / 60);
     D.text('TIME', 312, 0, 'p', { a: 'r' }); D.text(String(sec).padStart(2, '0'), 312, 8, sec <= 5 && (S.frame >> 3) & 1 ? 'p' : '7', { a: 'r' });
     if (S.mode === 'bintro') {
       const k = Math.min(1, S.t / 20);
-      D.rect(0, 84, 320, 72 * k, '0'); D.rect(0, 84, 320, 1, 'm'); D.rect(0, 84 + 72 * k - 1, 320, 1, 'm');
-      if (S.t > 20) { D.text('BONUS STAGE', 160, 92, 'm', { a: 'c', s: 2 }); D.text(BONUS.name, 160, 114, '7', { a: 'c' }); }
-      if (S.t > 60) { D.text('TAKE EVERY DANGO!', 160, 128, 'x', { a: 'c' }); D.text('FALL OR TIME UP = THE END', 160, 140, '8', { a: 'c' }); }
+      D.rect(0, 76, 320, 88 * k, '0'); D.rect(0, 76, 320, 1, 'm'); D.rect(0, 76 + 88 * k - 1, 320, 1, 'm');
+      if (S.t > 20) { D.text('BONUS STAGE', 160, 84, 'm', { a: 'c', s: 2 }); D.text(BONUS.name, 160, 106, '7', { a: 'c' }); }
+      if (S.t > 60) { D.text('TAKE EVERY DANGO!', 160, 120, 'x', { a: 'c' }); D.text('PRESS A AS YOU SINK IN = HIGHER', 160, 132, '7', { a: 'c' }); D.text('FALL IN THE ZENZAI OR TIME UP = END', 160, 146, '8', { a: 'c' }); }
     }
     if (S.mode === 'bend') {
-      const tx = B.res === 'perfect' ? 'PERFECT!' : B.res === 'miss' ? 'MISS...' : 'TIME UP';
+      const tx = B.res === 'perfect' ? 'PERFECT!' : B.res === 'miss' ? 'SPLASH!' : 'TIME UP';
       if (S.t > 20) this.banner(tx, B.res === 'perfect' ? 'm' : 'p', -16);
       if (S.t > 60) D.text(B.n + ' DANGO x ' + BONUS_DANGO + ' = ' + B.n * BONUS_DANGO, 160, 136, '7', { a: 'c' });
       if (S.t > 90 && B.res === 'perfect') D.text('PERFECT BONUS ' + BONUS_PERFECT, 160, 150, 'm', { a: 'c' });
