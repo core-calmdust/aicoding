@@ -108,7 +108,8 @@ for (const name of SONGS) C.songs[name].ch[3] = C.songs[name].ch[3].filter(e => 
 // melody / accompaniment / counter-voice instruments by section (tools/fmvoices.js SECTIONS)
 { const VNames = Object.keys(FV.V), CH = { P1: 0, P2: 1, V2: 6 };
   for (const name of SONGS) { const sec = FV.SECTIONS[name]; if (!sec) continue; const s = C.songs[name], bar = 16 * (M.songs[name].t16 || 6), lp = Math.max(0, s.loop);
-    for (const part in sec) for (const e of s.ch[CH[part]]) { const k = Math.max(0, Math.floor((e[0] - lp) / (8 * bar))), vn = sec[part][k % sec[part].length]; e[10] = vn ? VNames.indexOf(vn) : 255; } } }
+    for (const part in sec) for (const e of s.ch[CH[part]]) { if (FV.voiceOf((M.insts[e[3]] || {}).name || '')[0] === 'chord') { e[10] = 255; continue; }   /* the fast chord arpeggios keep their own voice */
+      const k = Math.max(0, Math.floor((e[0] - lp) / (8 * bar))), vn = sec[part][k % sec[part].length]; e[10] = vn ? VNames.indexOf(vn) : 255; } } }
 SONGS.forEach((name, si) => {
   const s = C.songs[name]; if (!s) throw new Error('no song ' + name);
   const bytes = [], offs = [];
@@ -168,32 +169,32 @@ h += 'extern const s8 SND_SIN[256];\n';
 
 // ---- FM voices: SND_PATCH (registers) and SND_IPATCH (browser instrument -> voice, level) ----
 const VN = Object.keys(FV.V);
-const regs = v => { const out = [(v.fb << 3) | v.alg]; v.ops.forEach((o, k) => { const [dt, mul, tl, ar, d1r, d2r, d1l, rr, rs] = o; out.push((dt << 4) | mul, tl, (rs << 6) | ar, ((v.am || []).includes(k) ? 0x80 : 0) | d1r, d2r, (d1l << 4) | rr); }); let m = 0; for (const k of FV.CARRIERS[v.alg]) m |= 1 << k; out.push(m, ((v.ams || 0) << 4) | (v.pms || 0)); return out; };
+const regs = v => { const out = [(v.fb << 3) | v.alg]; v.ops.forEach((o, k) => { const [dt, mul, tl, ar, d1r, d2r, d1l, rr, rs] = o; out.push((dt << 4) | mul, tl, (rs << 6) | ar, ((v.am || []).includes(k) ? 0x80 : 0) | d1r, d2r, (d1l << 4) | rr); }); let m = 0; for (const k of FV.CARRIERS[v.alg]) m |= 1 << k; out.push(m, (v.pan || 0) | ((v.ams || 0) << 4) | (v.pms || 0)); return out; };
 c += `const FmPatch SND_PATCH[${VN.length}] = {${VN.map(n => `{${regs(FV.V[n]).join(',')}}`).join(',\n')}};\n`;
-c += `const u8 SND_IPATCH[${M.insts.length}][2] = {${M.insts.map(i => { const [vn, lv] = FV.voiceOf(i.name); return `{${VN.indexOf(vn)},${lv}}`; }).join(',')}};\n`;
-c += `const u8 SND_VLV[${VN.length}] = {${VN.map(n => FV.VLV[n] || 0).join(',')}};\n`;
-h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const u8 SND_IPATCH[][2];\nextern const u8 SND_VLV[];\n`;
+c += `const s8 SND_IPATCH[${M.insts.length}][2] = {${M.insts.map(i => { const [vn, lv] = FV.voiceOf(i.name); return `{${VN.indexOf(vn)},${lv}}`; }).join(',')}};\n`;
+c += `const s8 SND_VLV[${VN.length}] = {${VN.map(n => FV.VLV[n] || 0).join(',')}};\n`;
+h += `extern const FmPatch SND_PATCH[${VN.length}];\nextern const s8 SND_IPATCH[][2];\nextern const s8 SND_VLV[];\n`;
 
 // ---- the Z80 program, its triangle table and the drum samples ----
 c += `const u8 SND_Z80[${ZD.bytes.length}] = {${[...ZD.bytes].join(',')}};\n`;
 h += `#define Z80_VARS 0x${ZD.VARS.toString(16)}\n#define Z80_TRIPAGE 0x${ZD.TRIPAGE.toString(16)}\nextern const u8 SND_Z80[${ZD.bytes.length}];\n`;
 // the 2A03 mixer: triangle step t adds t/8227, a DPCM level d adds d/22638 (same nonlinear stage): in DAC units the
 // triangle step is worth 22638/8227 ≈ 2.75 DPCM levels. The DAC: 1 DPCM level = KD units around 0x80.
-const KD = 0.9, KT = KD * 22638 / 8227, DK = 120;   /* the drums' peak on the DAC (of ±127) */
+const KD = 0.9, KT = KD * 22638 / 8227, DK = 110;   /* the drums' peak on the DAC (of ±127) */
 const TRI = new Array(256).fill(0);   /* the bass is on FM now: the Z80's triangle path adds nothing */ void KT;
 c += `const u8 SND_TRI[256] = {${TRI.join(',')}};\n`;
 h += 'extern const u8 SND_TRI[256];\n';
 // the drum kit as 8-bit PCM at the Z80's rate: the browser kit's pieces (bitbox/js/chip.js SAMPLES: kick, snare, low tom,
-// high tom, taiko, clap), rebuilt heavier for the Mega Drive arrangement — driven through a soft clip, a click on the
+// high tom, taiko, clap), rebuilt punchier for the Mega Drive arrangement (driven a little less since こあ「ちょっと重すぎる」) — driven through a soft clip, a click on the
 // kick, a ringing body and a gated-room tail on the snare and clap — and played near the DAC's full scale
 let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 const sweep = (t, f1, f0, k) => 2 * Math.PI * (f0 * t + (f1 - f0) * (1 - Math.exp(-t * k)) / k);   // phase of f0 + (f1-f0)e^-kt
 const clip = (x, d) => Math.tanh(x * d) / Math.tanh(d);
 let hp = 0, hpx = 0; const hpf = x => { hp = 0.75 * (hp + x - hpx); hpx = x; return hp; };    // brightens the noise
 const KIT = [
-  [0.26, t => clip(Math.sin(sweep(t, 210, 46, 30)) * Math.exp(-t * 9) + (t < 0.003 ? (rnd() * 2 - 1) * 0.7 : 0), 2.2), 1],
+  [0.26, t => clip(Math.sin(sweep(t, 210, 46, 30)) * Math.exp(-t * 9) + (t < 0.003 ? (rnd() * 2 - 1) * 0.6 : 0), 1.6), 1],
   [0.30, t => { const body = (Math.sin(2 * Math.PI * 186 * t) * 0.55 + Math.sin(2 * Math.PI * 332 * t) * 0.25) * Math.exp(-t * 26);
-    const n = hpf(rnd() * 2 - 1); return clip(body + n * (0.9 * Math.exp(-t * 20) + 0.22 * Math.exp(-t * 6) * (t < 0.24 ? 1 : 0)), 1.8); }, 777],
+    const n = hpf(rnd() * 2 - 1); return clip(body + n * (0.9 * Math.exp(-t * 20) + 0.22 * Math.exp(-t * 6) * (t < 0.2 ? 1 : 0)), 1.5); }, 777],
   [0.30, t => clip(Math.sin(sweep(t, 160, 88, 18)) * Math.exp(-t * 9) + (t < 0.002 ? 0.5 : 0), 1.8)],
   [0.24, t => clip(Math.sin(sweep(t, 240, 146, 18)) * Math.exp(-t * 10) + (t < 0.002 ? 0.5 : 0), 1.8)],
   [0.44, t => clip(Math.sin(sweep(t, 120, 58, 12)) * Math.exp(-t * 6) + (t < 0.005 ? (rnd() * 2 - 1) * 0.5 : 0), 2.0)],
