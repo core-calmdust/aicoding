@@ -1,6 +1,7 @@
-// Dots and Boxes page: makes the page cross-origin isolated for the shared table of the exact solver (the analysis on several workers)
-// (shared/mtworkers.js shared mode, shared/mt-sw.js). No offline cache.
-importScripts('../shared/mt-sw.js?v=5');
+// dots/ moved to board/dots/ (2026-12-11). This worker only removes the old one and reloads its pages,
+// which then land on 404.html and are sent to the new address. Delete this folder a few months after the move.
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => { MTSW.handle(e, null); });
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await self.registration.unregister();
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
+})()));

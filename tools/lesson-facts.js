@@ -712,7 +712,7 @@ const CHECKS = {
   },
   // (2026-11-23 第2期) dots & boxes: the strict ①〜⑧ of the verified lessons (DT_DONE) with the exact solver — tools/lesson-verify.js dots
   dots() {
-    const L = J('dots/lessons.json');
+    const L = J('board/dots/lessons.json');
     require('./lesson-verify.js').dots().forEach(fa => bad('dots', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) checkers: the strict ①〜⑨ of the verified endgames (CK_DONE: e_kings・e_men・e_draw) from the endgame database — tools/lesson-verify.js checkers

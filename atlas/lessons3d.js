@@ -7425,20 +7425,20 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     },
     introPos(c) { const s = this.data.steps.find(x => x.id === c.id), P = s && s.problems[0]; return P ? { pos: { spec: { v: s.v, s: P.s }, me: P.s.side === 2 ? 2 : 1, lock: true } } : null; },
   };
-  /* dots & boxes (2026-11-16): dots/lessons.json (15 steps; problem 0 is the worked example, the next five are played) — one line each,
-     scored by rank among the solver's values (= dots/learn.js rankPoints); after the line, back to the problem with the best line green
-     and yours red. Progress = the full game's ('dots-lessons-v2' { id: { best, clear } }). Texts: dots/i18n.js + i18n-learn.js + the long
+  /* dots & boxes (2026-11-16): board/dots/lessons.json (15 steps; problem 0 is the worked example, the next five are played) — one line each,
+     scored by rank among the solver's values (= board/dots/learn.js rankPoints); after the line, back to the problem with the best line green
+     and yours red. Progress = the full game's ('dots-lessons-v2' { id: { best, clear } }). Texts: board/dots/i18n.js + i18n-learn.js + the long
      texts content/text.<lang>.json (a sandbox). The hint: the safe lines in gold (the steps about safe lines) or the step's words. */
   const DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const dDecE = x => [...x].map(c => DK.indexOf(c)), dDecO = x => [...x].map(c => c === '.' ? -1 : +c), dDecV = x => [...x].map((c, e) => c === '.' ? null : [e, DK.indexOf(c) - 30]).filter(Boolean);
-  const dRank = (vals, mine) => { const d = [...new Set(vals.map(x => x[1]))].sort((a, b) => b - a); if (d.length <= 1) return 20; const i = d.indexOf(mine); return i < 0 ? 0 : i === 0 ? 20 : Math.min(15, Math.max(0, Math.round(20 * (d.length - 1 - i) / (d.length - 1)))); };   // (= dots/learn.js rankPoints: a worse line never reaches 16)
+  const dRank = (vals, mine) => { const d = [...new Set(vals.map(x => x[1]))].sort((a, b) => b - a); if (d.length <= 1) return 20; const i = d.indexOf(mine); return i < 0 ? 0 : i === 0 ? 20 : Math.min(15, Math.max(0, Math.round(20 * (d.length - 1 - i) / (d.length - 1)))); };   // (= board/dots/learn.js rankPoints: a worse line never reaches 16)
   const dSafe = (n, edges) => { const HN = (n + 1) * n, E = HN + n * (n + 1), on = new Set(edges), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
     const cnt = bx => be(bx).filter(e => on.has(e)).length, eb = e => { const o = []; for (let bx = 0; bx < n * n; bx++) if (be(bx).includes(e)) o.push(bx); return o; };
     const out = []; for (let e = 0; e < E; e++) if (!on.has(e) && eb(e).every(bx => cnt(bx) < 2)) out.push(e); return out; };
   /* (2026-11-21 lesson loop) dots in Japanese: ハコピヨ's own intro / questions / hints / tips (short, no coordinates), and the
      feedback from the position itself — dFacts: boxes a line takes (k), boxes it hands over (m: the opponent's run of captures),
      an end-opened 2-chain (ret: the opponent can hand it back), the safe lines left (ns). Right → the reason; wrong → the green line,
-     what the red one overlooks, and the boxes it costs ((best − v) / 2, as dots/learn.js finalAt). */
+     what the red one overlooks, and the boxes it costs ((best − v) / 2, as board/dots/learn.js finalAt). */
   const dFacts = (n, edges) => { const HN = (n + 1) * n, E = HN + n * (n + 1), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
     const ob = []; for (let e = 0; e < E; e++) ob.push([]); for (let bx = 0; bx < n * n; bx++) be(bx).forEach(e => ob[e].push(bx));
     const cnt = (on, bx) => be(bx).filter(e => on.has(e)).length, cap = on => { for (let bx = 0; bx < n * n; bx++) if (cnt(on, bx) === 3) return bx; return -1; };
@@ -7609,9 +7609,9 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
   const DOTS = {
     LKEY: 'dots-lessons-v2', data: null, I: null, got: {},
     load(lang) {
-      const T = () => Promise.all([...new Set(['ja', 'en', lang || 'en'])].filter(l => !this.got[l]).map(l => getJ(`../dots/content/text.${l}.json?v=20261128ex1`).then(d => { this.got[l] = 1; if (this.I) this.I[l] = Object.assign(this.I[l] || {}, d); }).catch(() => {})));
+      const T = () => Promise.all([...new Set(['ja', 'en', lang || 'en'])].filter(l => !this.got[l]).map(l => getJ(`../board/dots/content/text.${l}.json?v=20261128ex1`).then(d => { this.got[l] = 1; if (this.I) this.I[l] = Object.assign(this.I[l] || {}, d); }).catch(() => {})));
       if (this.p) return this.p.then(() => T()).then(() => this);
-      return (this.p = Promise.all([getJ('../dots/lessons.json?v=30261128ex1'), Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n'))])
+      return (this.p = Promise.all([getJ('../board/dots/lessons.json?v=30261128ex1'), Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n'))])
         .then(([ls, X]) => { const w = {}; try { new Function('window', 'with (window) {' + X + '\n}')(w); } catch (e) { console.warn('[lessons3d] dots texts', e); } this.I = w.I18N || {}; this.data = { ls }; return T(); }).then(() => this)
         .catch(e => { this.p = null; throw e; }));
     },

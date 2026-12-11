@@ -257,7 +257,7 @@
     const S = { pts: [[0, 0], [2, 0], [4, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [0, 4], [2, 4], [4, 4]], k: 4,
       ln: [[0, 2], [3, 5], [10, 12], [13, 15], [0, 13], [3, 10], [5, 12], [2, 15], [1, 4], [6, 7], [8, 9], [11, 14]] };
     return { nine: N, six: S, twelve: Object.assign({}, N, { ln: N.ln.concat([[0, 6], [2, 6 + 2], [21, 15], [23, 17]]) }) }; })();
-  // dots & boxes (2026-11-16): { n, e: the drawn lines (dots/learn.js 64-letter code), o: the boxes' owners ('.', '0', '1') }
+  // dots & boxes (2026-11-16): { n, e: the drawn lines (board/dots/learn.js 64-letter code), o: the boxes' owners ('.', '0', '1') }
   window.AtlasMini.dots = spec => {
     const K = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', n = +spec.n || 3, HN = (n + 1) * n, u = 64 / n, P = (r, c) => [10 + c * u, 10 + r * u];
     const on = new Set([...String(spec.e || '')].map(c => K.indexOf(c))), own = String(spec.o || '');
@@ -1010,20 +1010,20 @@
   /* ---------- morris (2026-11-16): morris/puzzles(-six|-twelve).json ("win in N" / "mill in N", themes per rule set), the full game's
      records 'aicoding-morris-puzzles2' { '<six:|twelve:><theme>-<j>': stars } (board/morris/index.html pzKey). Texts: board/morris/i18n.js + i18n_more.js (a sandbox). */
   const MMV = ['nine', 'six', 'twelve'], MMPRE = v => v === 'nine' ? '' : v + ':';
-  /* ---------- dots & boxes (2026-11-16): dots/puzzles/<theme>.json in the order of puzzles/index.json (easy → hard, by the solver), the
-     full game's records 'dots-puzzles-v2' { '<theme>-<lv>-<k>': 1 · 0.5 · 0.25 } (= dots/learn.js pzKey / pzEnc). Texts: dots/i18n.js +
-     i18n-learn.js (a sandbox) + the long texts content/text.<lang>.json. Played to the end of the game against the solver (dots/learn.js
+  /* ---------- dots & boxes (2026-11-16): board/dots/puzzles/<theme>.json in the order of puzzles/index.json (easy → hard, by the solver), the
+     full game's records 'dots-puzzles-v2' { '<theme>-<lv>-<k>': 1 · 0.5 · 0.25 } (= board/dots/learn.js pzKey / pzEnc). Texts: board/dots/i18n.js +
+     i18n-learn.js (a sandbox) + the long texts content/text.<lang>.json. Played to the end of the game against the solver (board/dots/learn.js
      puzzle v2). */
   const DTG = [['T', ['take', 'double', 'longchain', 'loop', 'sacrifice', 'count']], ['R', ['real3', 'real4', 'real5']]];
   const DTK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const dtE = x => [...x].map(c => DTK.indexOf(c)), dtO = x => [...x].map(c => c === '.' ? -1 : +c), dtV = x => [...x].map((c, e) => c === '.' ? null : [e, DTK.indexOf(c) - 30]).filter(Boolean);
   BOOK.dots = {
-    url: '../dots/puzzles/index.json', KEY: 'dots-puzzles-v2', LAST: 'dots-pz-last3d', data: null, I: null,
+    url: '../board/dots/puzzles/index.json', KEY: 'dots-puzzles-v2', LAST: 'dots-pz-last3d', data: null, I: null,
     fetch() {
       const lang = (document.documentElement.lang || 'ja'), langs = [...new Set(['ja', 'en', lang])];
-      return fetch('../dots/puzzles/index.json?v=20261116').then(r => r.json()).then(ix => Promise.all([
-        Promise.all(DTG.flatMap(g => g[1]).filter(id => ix.cats.some(c => c.id === id)).map(id => fetch(`../dots/puzzles/${id}.json?v=20261116`).then(r => r.json()).then(d => [id, d]))),
-        Promise.all(langs.map(l => fetch(`../dots/content/text.${l}.json?v=20261021L`).then(r => r.json()).then(d => [l, d]).catch(() => [l, {}])))]).then(([F, C]) => ({ ix, F, C })));
+      return fetch('../board/dots/puzzles/index.json?v=20261116').then(r => r.json()).then(ix => Promise.all([
+        Promise.all(DTG.flatMap(g => g[1]).filter(id => ix.cats.some(c => c.id === id)).map(id => fetch(`../board/dots/puzzles/${id}.json?v=20261116`).then(r => r.json()).then(d => [id, d]))),
+        Promise.all(langs.map(l => fetch(`../board/dots/content/text.${l}.json?v=20261021L`).then(r => r.json()).then(d => [l, d]).catch(() => [l, {}])))]).then(([F, C]) => ({ ix, F, C })));
     },
     prep({ ix, F, C }) {
       const files = Object.fromEntries(F), themes = [];
@@ -1376,7 +1376,7 @@
       D.themes.forEach((T, L) => T.puzzles.forEach((P, j) => { const k = B.diff(P); if (k >= want[0] && k <= want[1]) pool.push([L, j]); }));
       if (!pool.length) return null; const [L, j] = pool[h % pool.length]; return { date, i: L, j };
     }
-    if (id === 'dots') {   // (dots/learn.js dailyPick: a theme by the day; Mon–Tue its easy third, Wed–Thu the middle, Fri–Sun the hard third)
+    if (id === 'dots') {   // (board/dots/learn.js dailyPick: a theme by the day; Mon–Tue its easy third, Wed–Thu the middle, Fri–Sun the hard third)
       const D = B.data; if (!D || !D.themes || !D.themes.length) return null;
       const w = (now.getDay() + 6) % 7, part = w <= 1 ? 0 : w <= 3 ? 1 : 2; let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15;
       const L = (day * 7 + (h & 3)) % D.themes.length, m = D.themes[L].puzzles.length, a = Math.floor(m * part / 3), b = Math.floor(m * (part + 1) / 3);
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../dots/i18n.js?v=20261116', '../dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -2223,10 +2223,10 @@
       await pz().play(r); if (p !== cur) return;
       say(fill(MO.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
-    /* ドットの詰め (= dots/learn.js puzzle v2): the game is played to the end against the solver; the final score must reach the target.
+    /* ドットの詰め (= board/dots/learn.js puzzle v2): the game is played to the end against the solver; the final score must reach the target.
        Off the solution line play goes on (★★ at most); an obvious mistake is taken back at once with the best line shown green:
        take — a box was there to take (and taking was best) but the line closes none; give — a box handed over while a safe line was best. */
-    function dtPos(n, by) {   // the before-position's facts (dots/engine.js Pos: completes / gives / safe lines)
+    function dtPos(n, by) {   // the before-position's facts (board/dots/engine.js Pos: completes / gives / safe lines)
       const HN = (n + 1) * n, E = HN + n * (n + 1), be = bx => { const r = Math.floor(bx / n), c = bx % n; return [r * n + c, (r + 1) * n + c, HN + r * (n + 1) + c, HN + r * (n + 1) + c + 1]; };
       const eb = e => { const o = []; if (e < HN) { const r = Math.floor(e / n), c = e % n; if (r > 0) o.push((r - 1) * n + c); if (r < n) o.push(r * n + c); } else { const f = e - HN, r = Math.floor(f / (n + 1)), c = f % (n + 1); if (c > 0) o.push(r * n + c - 1); if (c < n) o.push(r * n + c); } return o; };
       const cnt = bx => be(bx).filter(e => by[e] >= 0).length, legal = []; for (let e = 0; e < E; e++) if (by[e] < 0) legal.push(e);
@@ -3240,7 +3240,7 @@
         else { p.state = 'busy'; buttons(); const L = await pz().solve(q.b, 0); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons(); if (L && L.length) k = L.reduce((a, x) => x.v > a.v ? x : a).m; }
         if (k < 0) return; p.hinted = true; pz().mark([{ at: k, cls: 'hl' }]); say(B.tx(p.mk === 'turn' ? 'pz.hintTurn' : 'pz.hintEnd', ctx.lang) || X.hintSay); return;
       }
-      if (p.kind === 'dt') { p.hinted = true; const T = B.data.themes[p.i]; say(B.tx('pz.hintText', ctx.lang, { t: B.tx('pc.' + T.id + '.t', ctx.lang) }) + '<br><small>' + B.tx('pc.' + T.id + '.long', ctx.lang) + '</small>'); return; }   // (dots/learn.js: the theme, never the line)
+      if (p.kind === 'dt') { p.hinted = true; const T = B.data.themes[p.i]; say(B.tx('pz.hintText', ctx.lang, { t: B.tx('pc.' + T.id + '.t', ctx.lang) }) + '<br><small>' + B.tx('pc.' + T.id + '.long', ctx.lang) + '</small>'); return; }   // (board/dots/learn.js: the theme, never the line)
       if (p.kind === 'mm') {   // the piece to use, or the point to place on (board/morris/index.html pzHint)
         p.state = 'busy'; buttons(); const L = await mmReq(p, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const Z = pz(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length) return;

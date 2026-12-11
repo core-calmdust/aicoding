@@ -1,4 +1,4 @@
-/* レーティング戦 — solo rated games against the AI with a local Elo rating (same scheme as dots/rated.js).
+/* レーティング戦 — solo rated games against the AI with a local Elo rating (same scheme as board/dots/rated.js).
  * Loaded after the main script; it wraps a few of the main script's functions instead of editing them.
  * Ratings of the AI levels and how they were measured: see RATING.md.
  *

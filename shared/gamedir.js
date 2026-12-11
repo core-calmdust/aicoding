@@ -55,5 +55,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'amazons': 'board/amazons',
   'breakthrough': 'board/breakthrough',
   'morris': 'board/morris',
+  'dots': 'board/dots',
   /*MOVED-END*/
 });

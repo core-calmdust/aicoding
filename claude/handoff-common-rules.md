@@ -46,7 +46,7 @@
 | AI学習 | ユーザーの Mac mini（メモリ64GB）で実行。数千万局面規模で本格的に学習してよい（約2000万局面で目に見える効果、という経験則） |
 
 ### 主なフォルダ
-- ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ xiangqi/ board/morris/ dots/ board/connect4/ board/mancala/ backgammon/ tafl/ board/hex/ fanorona/ alquerque/ ugolki/ agon/ ur/ konane/ board/amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
+- ボードゲーム：`shogi/ chess/ reversi/ board/gomoku/ checkers/ board/go/ xiangqi/ board/morris/ board/dots/ board/connect4/ board/mancala/ backgammon/ tafl/ board/hex/ fanorona/ alquerque/ ugolki/ agon/ ur/ konane/ board/amazons/`（アマゾンズは2026-11-10 BETA、`claude/amazons-spec.md`）
 - カードゲーム（2D専用）：`card/poker/ card/blackjack/ card/baccarat/ puzzle/solitaire/`、麻雀：`card/mahjong/`
 - パズル系ポータル（別ルール）：`sudoku/`（まいにち数独）`puzzle/speed-sudoku/` `samegame/` `jailbreak/`
 - 3D専用（2D版なし、大百科の3D卓が本体）：`board/carrom/` `board/crokinole/` `hockey/` `botao/`（フチボウ・ジ・ボタン、2026-11-15 ALPHA、`claude/botao-spec.md`）（engine.js・worker.js のみ。画面は `atlas/games/<id>.js`）
@@ -190,7 +190,7 @@
 - PCの文字：見出し25px・本文16.5px・課題18px。スマホ：見出し17.5px・本文14px（行高1.62）。
 - **スマホは本文をスクロールさせない**（390×664目安）。収まらなければ**本文を短く**（日本語で2行程度・約30〜90字、10言語同内容、タイトルは独仏西でも1行）。盤を最大化したいゲームは `aspect: 'fill'`（手本：将棋）。
 - 横長盤（縦横比1.2以上）はスマホで左右いっぱい（自動）。
-- 独自のルール画面を持つゲーム（`dots/learn.js`、`sudoku/tutorial.js`）も同じスワイプ判定を組み込む。
+- 独自のルール画面を持つゲーム（`board/dots/learn.js`、`sudoku/tutorial.js`）も同じスワイプ判定を組み込む。
 
 ### 8-2. 3Dポータルのルールコース（`atlas/rules/*.js`）
 - **キャラクターが可愛く進行**（硬い口調にしない、楽しく分かる台詞、10言語）。

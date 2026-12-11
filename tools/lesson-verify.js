@@ -815,9 +815,9 @@ function gomoku(opt) {
   return out;
 }
 // dots & boxes (2026-11-23 第2期)：the lessons in DT_DONE, every problem (problem 0 is the worked example of the 2D intro and the 3D
-// intro; 1–5 are the 3D lesson; 1 + four of 2–9 the 2D lesson), with the exact solver (dots/engine.js Solver.all, every legal line):
+// intro; 1–5 are the 3D lesson; 1 + four of 2–9 the 2D lesson), with the exact solver (board/dots/engine.js Solver.all, every legal line):
 //   ① the stored value of every legal line equals the solver's   ② the best value is at least one box (2) above the next, and no
-//      worse line counts as right (16+ points) in the 2D (dots/learn.js rankPoints) or the 3D (atlas/lessons3d.js dRank) scoring
+//      worse line counts as right (16+ points) in the 2D (board/dots/learn.js rankPoints) or the 3D (atlas/lessons3d.js dRank) scoring
 //      ⑨ the two scorings agree on every line   ③ at least 3 legal lines and at least 2 worse than the best
 //   ④ the lesson's move: safe = a 3×3 board, no box to take, the best lines are exactly the safe lines; third = the same on a 4×4 with
 //      a trap (an inner line safe on one side, a third side on the other); take = a box to take and every best line takes one;
@@ -831,17 +831,17 @@ function gomoku(opt) {
 const DT_DONE = new Set(['safe', 'third', 'take', 'chain', 'hard', 'double', 'control', 'parity', 'sacrifice', 'loop', 'count', 'open3', 'mid4', 'mid5', 'exam']);
 function dots(opt) {
   const fs = require('fs'), vm = require('vm');
-  const E = require(path.join(ROOT, 'dots/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/lessons.json'), 'utf8'));
+  const E = require(path.join(ROOT, 'board/dots/engine.js')), L = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/lessons.json'), 'utf8'));
   const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const X = vm.runInNewContext(src.slice(src.indexOf('  const DK = '), src.indexOf('  const DOTS = {')) + '\n;({ dDecE, dDecV, dDecO, dRank, dFacts, dotsJa, DTJ })', {});
-  const lj = fs.readFileSync(path.join(ROOT, 'dots/learn.js'), 'utf8'), rp = lj.slice(lj.indexOf('function rankPoints('), lj.indexOf('\n}\n', lj.indexOf('function rankPoints(')) + 3);
+  const lj = fs.readFileSync(path.join(ROOT, 'board/dots/learn.js'), 'utf8'), rp = lj.slice(lj.indexOf('function rankPoints('), lj.indexOf('\n}\n', lj.indexOf('function rankPoints(')) + 3);
   const RP = vm.runInNewContext(rp + ';rankPoints', {});
   const out = [], only = opt && opt.only, add = (id, j, m) => out.push({ step: id, q: j + 1, msg: m });
   const pool = []; L.steps.forEach(st => st.problems.forEach((q, j) => pool.push([`${st.id} q${j + 1}`, q])));
-  for (const f of fs.readdirSync(path.join(ROOT, 'dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/puzzles', f), 'utf8'));
+  for (const f of fs.readdirSync(path.join(ROOT, 'board/dots/puzzles'))) { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/puzzles', f), 'utf8'));
     (d.levels || []).forEach((lv, i) => (lv || []).forEach((q, j) => { if (q && q.e) pool.push([`puzzle ${d.cat} ${i + 1}-${j + 1}`, q]); })); }
-  // (2026-11-27 担当A) ⑤ the opening book too for open3 (dots/openings.json: every position along every line, the drill's included)
-  { const OB = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/openings.json'), 'utf8')), DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // (2026-11-27 担当A) ⑤ the opening book too for open3 (board/dots/openings.json: every position along every line, the drill's included)
+  { const OB = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/openings.json'), 'utf8')), DK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     for (const set of OB.sets || []) for (const ln of set.lines || []) for (let k = 1; k <= ln.moves.length; k++) pool.push([`opening ${set.id} ${ln.id} move ${k}`, { n: set.n, e: ln.moves.slice(0, k), book: 1 }]); }
   const dist = (a, b) => { if (a.n !== b.n) return 99; const G = E.geom(a.n, a.n), A = X.dDecE(a.e), B = new Set(X.dDecE(b.e)); let best = 99;
     for (const P of G.perms) { const A2 = new Set(A.map(e => P[e])); let d = 0; for (const e of A2) if (!B.has(e)) d++; for (const e of B) if (!A2.has(e)) d++; best = Math.min(best, d); } return best; };
@@ -1050,7 +1050,7 @@ function dots(opt) {
           if (k + rest !== v2 && /箱取られ|箱が相手のものに|ぺろり/.test(W3(x.m))) a(`⑦ the red line ${x.m}: taking the ${k} boxes it hands over is not among the opponent's best replies (yGive 「${k}箱取られる」)`); }
         // 追45: the intros (2D body, 3D intro) recommend no kind of line that is wrong in a problem (the old 「中央の箱の辺や、盤を分断する線」:
         // in 8 of the 10 problems every edge of the centre box was a losing line) — they speak of the safe line that decides who opens first
-        if (j === 0) { const ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/content/text.ja.json'), 'utf8')), t = plain([].concat(ja['ls.open3.body'] || []).join(' ') + ' ' + X.DTJ.open3.intro);
+        if (j === 0) { const ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/content/text.ja.json'), 'utf8')), t = plain([].concat(ja['ls.open3.body'] || []).join(' ') + ' ' + X.DTJ.open3.intro);
           if (/中央の箱|真ん中の箱|盤を分(け|断)/.test(t)) a(`追45 the open3 intro recommends a kind of line (the centre box / a line that cuts the board): 「${t}」`); }
         d = safe.length;
       } else if (id === 'mid4' || id === 'mid5') {
@@ -1227,7 +1227,7 @@ function dtTakeAll(p0, e) { const p = p0.clone(); p.play(e); for (;;) { const c 
 // there (2+), a line safe on one side only; take = a box to take and the best line takes; chain = no safe line, and 「…と、輪になった
 // ループに分かれ」 only with a loop on the board.
 function dtIntro(L, X, E, lj, add, only) {
-  const fs = require('fs'), vm = require('vm'), ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'dots/content/text.ja.json'), 'utf8'));
+  const fs = require('fs'), vm = require('vm'), ja = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/dots/content/text.ja.json'), 'utf8'));
   const cut = (a, b) => lj.slice(lj.indexOf(a), lj.indexOf(b, lj.indexOf(a)));
   const EM = vm.runInNewContext(cut('function exampleMarks(', '\n}\n') + '\n}\n;exampleMarks', {});
   const LF = vm.runInNewContext(cut('const LFIGS = ', '})();') + '})();\n;LFIGS', {});

@@ -153,7 +153,7 @@ function rulesRender(keepState) {
   if (P.intro) h += `<h2>${escH(t('intro.t'))}</h2>`;
   else h += `<h2>${escH(t('ru.p' + P.id + '.t'))}</h2><div class="lesson-intro ru-body">${t('ru.p' + P.id + '.b')}</div>`;
   if (P.intro) {
-    h += window.RuleTour ? `<div class="ru-intro">${RuleTour.intro({ lang: LANG, img: '../images/atlas/dots.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') })}</div>`
+    h += window.RuleTour ? `<div class="ru-intro">${RuleTour.intro({ lang: LANG, img: '../../images/atlas/dots.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') })}</div>`
       : `<div class="lesson-intro ru-body"><p>${t('intro.hist')}</p><p>${t('intro.win')}</p><p>${t('intro.cult')}</p></div>`;
   } else if (P.sizes) {
     h += `<div class="ru-sizes">${[3, 4, 5].map(k => `<figure>${miniSVG({ R: k, C: k })}<figcaption><b>${k} × ${k}</b><br>${escH(t('ru.size', { d: (k + 1) * (k + 1), e: 2 * k * (k + 1), b: k * k }))}</figcaption></figure>`).join('')}</div>`;
