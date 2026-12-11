@@ -6,7 +6,7 @@
    dev: true — still being made: not in the hall's list (open it with ?g=<id>), never picked as the last game played. */
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=41', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=7'] },
-  { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=1', 'games/roller/stages.js?v=2', 'games/roller/music.js?v=2', 'games/roller/game.js?v=2'] },
+  { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=1', 'games/roller/stages.js?v=2', 'games/roller/music.js?v=2', 'games/roller/game.js?v=3', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=1'] },
   { id: 'sonar', dev: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=1', 'games/sonar/stages.js?v=1', 'games/sonar/music.js?v=1', 'games/sonar/game.js?v=1', 'games/sonar/i18n.js?v=1'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=1', 'games/fizz/stages.js?v=1', 'games/fizz/music.js?v=1', 'games/fizz/i18n.js?v=1', 'games/fizz/game.js?v=1'] },
   { id: 'ghost', dev: true, ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=1', 'games/ghost/music.js?v=1', 'games/ghost/game.js?v=1', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=1'] },

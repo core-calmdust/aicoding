@@ -17,7 +17,7 @@ own = [l for l in TX if l not in ('zh', 'zh-TW', 'ko', 'hi', 'ar')]
 text = ''.join(v for l in own for v in TX[l].values())
 ascii_ = ''.join(chr(c) for c in range(32, 127))
 # what the cards print besides TX: the logo, the subtitle, marks and numbers
-EXTRA = {'mochi': 'ぺったんたん！DANGO COLLECTOR PETTANTAN!', 'ghost': 'GHOST TRAIN MIDNIGHT COASTER 1P START ©“”'}
+EXTRA = {'mochi': 'ぺったんたん！DANGO COLLECTOR PETTANTAN!', 'ghost': 'GHOST TRAIN MIDNIGHT COASTER 1P START ©“”', 'roller': 'ROLLER BLAZE BLAZE THROUGH THE SUNSET CITY! 1P START ©“”★'}
 extra = EXTRA.get(GAME, '') + '¥〜「」○×・→←↑↓1234567890'
 def cut(src, dst, chars):
     o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['*']; o.name_IDs = ['*']; o.notdef_outline = True
