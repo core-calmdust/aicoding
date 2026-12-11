@@ -3900,6 +3900,7 @@ function hex(opt) {
         if (/\{|undefined|NaN/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ ${nm}: the praise 「${g}」` });
         if (v < 20 && /満点|変わらない|同じくらい/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ 追71 ${nm} worth ${v} praised as the best 「${g}」` });
         if (v < 20 && !/いちばん|緑の印|スワップ/.test(g)) out.push({ step: st.id, q: j + 1, msg: `⑧ 追71 ${nm} worth ${v}: the praise does not name the better move 「${g}」` }); } })); }
+  out.push(...require('./lesson-verify-hxtips.js').verify(opt));   // 追45 the tips against every problem (2026-12-12 担当A)
   return out;
 }
 // (2026-11-24 担当D) janggi on the 3D table: the puzzles (all themes) — tools/lesson-verify-janggi.js
