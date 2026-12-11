@@ -82,3 +82,7 @@ kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;borde
 .cabnav:hover{background:rgba(40,28,80,.8)}
 #cabPrev{left:max(14px,4vw)}#cabNext{right:max(14px,4vw)}
 body:not(.hall) .cabnav,body:not(.attract) .cabnav{display:none}
+#cabDots{position:absolute;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:7px 13px;border-radius:999px;background:rgba(10,6,25,.75);border:1px solid var(--line);pointer-events:none}
+#cabDots i{width:8px;height:8px;border-radius:50%;background:rgba(207,198,255,.28);transition:background .2s,transform .2s}
+#cabDots i.on{background:var(--yel);transform:scale(1.25);box-shadow:0 0 8px rgba(255,210,63,.6)}
+body:not(.hall) #cabDots,body:not(.attract) #cabDots{display:none}
