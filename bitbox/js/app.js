@@ -201,25 +201,18 @@ function hint() {
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   el.style.bottom = (isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : 24) + 'px';
 }
-// the tutorial's one line for the lesson being played, just under the screen (inside its bottom edge when there is no room)
+// the tutorial's line: the game draws it on the screen (Japanese, and the languages the arcade font can spell); for the others
+// (accents, other scripts) the same box is laid over the top of the screen, just under the HUD
+game.tutStr = k => T(k);
+game.tutKeys = () => isTouch() || IN.last === 'pad' ? { J: 'A', F: 'B' } : { J: 'Z', F: 'X' };
 function tutCap() {
   const el = $('tutCap'), ti = game.tutInfo && game.tutInfo();
-  el.hidden = !ti || !!ovKind; if (el.hidden) return;
-  const pad = isTouch() || IN.last === 'pad' || IN.last === 'touch';
-  el.textContent = '';
-  const b = document.createElement('b'); b.textContent = ti.n + '/' + ti.of; el.appendChild(b);
-  el.appendChild(document.createTextNode(T(ti.key).replace(/\{J\}/g, pad ? 'A' : 'Z').replace(/\{F\}/g, pad ? 'B' : 'X')));
+  el.hidden = !ti || !!ovKind || !!game.tutLines(); if (el.hidden) return;
+  el.textContent = T(ti.key).replace(/\{J\}/g, game.tutKeys().J).replace(/\{F\}/g, game.tutKeys().F);
   el.classList.toggle('ok', ti.ok);
-  const q = rect || { x: 0, y: 0, w: 0, h: 0 }, r = { left: q.x, top: q.y, width: q.w, height: q.h, bottom: q.y + q.h }, w = Math.min(VW() - 16, Math.max(260, r.width));   // the screen in layout coordinates
-  el.style.maxWidth = w + 'px'; el.style.left = (r.width ? r.left + r.width / 2 : VW() / 2) + 'px';
-  const h = el.offsetHeight || 40, hb = HDR;
-  const above = r.top - h - 8 >= hb + 4, below = r.bottom + h + 12 < VH();
-  // on a phone the space under the screen is the pad: the line goes over the marquee above the screen, else inside its top
-  let top;
-  if (!r.height) top = VH() - h - 24;
-  else if (isTouch()) top = above ? r.top - h - 8 : r.top + r.height * 18 / 240;
-  else top = below ? r.bottom + 8 : above ? r.top - h - 8 : r.bottom - h - 8;
-  el.style.top = top + 'px';
+  const q = rect || { x: 0, y: 0, w: VW(), h: VH() }, k = q.w / 320;   // the screen in layout coordinates
+  el.style.maxWidth = Math.round(q.w * 0.96) + 'px'; el.style.left = (q.x + q.w / 2) + 'px'; el.style.top = Math.round(q.y + 20 * k) + 'px';
+  el.style.fontSize = Math.max(11, Math.min(20, Math.round(q.w / 30))) + 'px';
 }
 game.onTut = tutCap;
 addEventListener('resize', relayout);
