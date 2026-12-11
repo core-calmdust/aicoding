@@ -87,6 +87,11 @@ for n in ('daruma0', 'daruma_side', 'daruma_back'): ONLY[n] = [1]
 
 def build():
     S = load()
+    # the pestle head: 16 wide instead of 20 (the four middle columns of its body out), two sprites instead of
+    # three on its lines; drawn at x + 4 so it stays centred on its hit box [x + 2, x + 22)
+    S['kine'] = [r[:6] + r[10:] for r in S['kine']]
+    for n in TG:      # 24 tall: 8 empty rows on top, so the 8x16 sprites' empty half is over the head (draw_tengu: y - 8)
+        S[n] = ['.' * len(S[n][0])] * 8 + S[n]
     meta = {}     # name -> (width, [(dx, dy, bankslot, cell, pal, flip)])
     def put(name, bank, slot_base, b):
         rows = S[name]; w = len(rows[0]); out = []

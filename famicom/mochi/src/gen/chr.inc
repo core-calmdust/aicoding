@@ -198,61 +198,60 @@ ms_daruma_back: .byte 16
   .byte 0, 0, $6D, $01
   .byte 8, 0, $6D, $41
   .byte $80
-ms_kine: .byte 20
+ms_kine: .byte 16
   .byte 0, 0, $6F, $03
   .byte 8, 0, $71, $03
-  .byte 16, 0, $73, $03
   .byte $80
 ms_handle: .byte 8
-  .byte 0, 0, $75, $03
+  .byte 0, 0, $73, $03
   .byte $80
 ms_tg_idle0: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
-  .byte 16, 0, $49, $03
-  .byte 16, 16, $4B, $02
+  .byte 8, 16, $47, $01
+  .byte 16, 0, $49, $01
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_tg_idle1: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
-  .byte 16, 0, $49, $03
-  .byte 16, 16, $4B, $02
+  .byte 8, 16, $47, $01
+  .byte 16, 0, $49, $01
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_tg_throw: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
+  .byte 8, 16, $47, $01
   .byte 16, 0, $49, $03
-  .byte 16, 16, $43, $42
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_tg_angry: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
-  .byte 16, 0, $49, $03
-  .byte 16, 16, $4B, $02
+  .byte 8, 16, $47, $01
+  .byte 16, 0, $49, $01
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_tg_fly0: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
+  .byte 8, 16, $47, $01
   .byte 16, 0, $49, $01
-  .byte 16, 16, $43, $42
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_tg_fly1: .byte 24
   .byte 0, 0, $41, $02
   .byte 0, 16, $43, $02
   .byte 8, 0, $45, $01
-  .byte 8, 16, $47, $00
+  .byte 8, 16, $47, $01
   .byte 16, 0, $49, $01
-  .byte 16, 16, $43, $42
+  .byte 16, 16, $4B, $03
   .byte $80
 ms_kaki: .byte 16
   .byte 0, 0, $4D, $03
