@@ -209,7 +209,7 @@ function build() {
     g.fillStyle = 'rgba(0,0,0,.18)'; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.fill();
     g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; rr(g, w * 0.2, h * 0.62, w * 0.6, h * 0.3, 8); g.stroke();
     g.fillStyle = '#16141c'; g.font = '700 20px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('1 COIN  1 PLAY', w / 2, h * 0.585);
-    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 ARCHETYPES INC.', w / 2, h * 0.965);
+    g.font = '600 13px system-ui,sans-serif'; g.fillStyle = 'rgba(22,20,28,.75)'; g.fillText('© 2026 CALMDUST', w / 2, h * 0.965);
     noise(g, w, h, 2500, 0.08);
   }, { once: true });
   const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.05), [alu, alu, alu, alu, mat({ map: doorTex, metalness: 0.85, roughness: 0.38 }), alu]);
