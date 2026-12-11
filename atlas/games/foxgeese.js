@@ -1,13 +1,13 @@
 /* =====================================================================
    Fox and Geese (the cross of 33 points) on the portal.
    · The board card (levels, sides, modes, 種目): Lv.1 … Lv.20 with the game's descriptions (foxgeese/i18n-fg*.js),
-     ratings = the game's RT_LV (foxgeese/app.js). 種目 = the full game's four rules (the card's "size" value:
+     ratings = the game's RT_LV (board/foxgeese/app.js). 種目 = the full game's four rules (the card's "size" value:
      15 = 15 geese that never step back (the default) · 17 = 17 geese that move only forward or sideways · 13 = the
      traditional 13 geese (they may step back) · 113 = 13 geese that never step back). 先手 = the fox (it moves first).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself with the full game's rules and AI —
-     ../foxgeese/engine.js on the page (steps along the lines, the fox's jumps — several in one move, it may stop,
+     ../board/foxgeese/engine.js on the page (steps along the lines, the fox's jumps — several in one move, it may stop,
      capturing is never compulsory — the fox shut in, five geese or fewer, no draws: the third repetition or 40 quiet moves each (the default limit) is the fox's win) and the same file as
-     a Worker (levels 1..20), asked as foxgeese/app.js asks it.
+     a Worker (levels 1..20), asked as board/foxgeese/app.js asks it.
      Input as on the page: tap a piece and the point it goes to. The fox's jumps are tapped one landing at a time;
      to stop where it could jump on, tap that landing point (or the fox) once more.
      ctx.mode 'pvp': two players take turns on one device. The board is never turned: the geese are always near.
@@ -16,7 +16,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../foxgeese/', VER = '?v=13';   // same file / version as foxgeese/index.html → shared cache
+  const BASE = '../board/foxgeese/', VER = '?v=13';   // same file / version as board/foxgeese/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.FoxEngine) return Promise.resolve(window.FoxEngine);
@@ -89,7 +89,7 @@
     s.textContent = `.hud .hs.fgq{gap:3px;font-size:12px;padding:4px 9px;color:#6a6578;background:rgba(60,50,30,.07)}.hud .hs.fgq b{font-weight:900}.hud .hs.fgq.lo{color:#d83a3a;background:rgba(216,58,58,.1)}@media (max-width:420px){.bv.playing .hud .hs.fgq{padding:3px 6px!important;font-size:11px!important}}.fgtoast{position:fixed;left:50%;bottom:calc(var(--tbclear,18px) + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:min(92vw,520px);padding:10px 18px;border-radius:99px;background:#5d6a1f;color:#fff;font-weight:700;font-size:14px;text-align:center;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);pointer-events:none}`;
     document.head.appendChild(s);
   }
-  // the sides' icons (../foxgeese/img/ic-fox.svg · ic-goose.svg: the full game's turn icons) in the HUD and the side pulldown
+  // the sides' icons (../board/foxgeese/img/ic-fox.svg · ic-goose.svg: the full game's turn icons) in the HUD and the side pulldown
   const ICON = c => `../foxgeese/img/ic-${c === 1 ? 'fox' : 'goose'}.svg`;
   const DK = [1, 2].map(c => `background:url(${ICON(c)}) center/contain no-repeat;border-radius:0;box-shadow:none`);
   // the card's side choice (atlas/app.js: adapter.sideOpts / optInfo icon): your side and who moves first — 1 狐・先手 (the default) ·
@@ -301,8 +301,8 @@
       refresh(); legal = pos.moves(); const wait = moves.length ? (rebuild(), showMarks(), 300) : setup(); hud('');
       later(() => { busy = false; next(); }, wait + 200);
     }
-    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当C): a position from foxgeese/puzzles.json, no AI; atlas/puzzles.js judges each move
-       (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's worker, asked as foxgeese/app.js asks it
+    /* ---------- puzzle mode (ctx.pz, 2026-11-24 担当C): a position from board/foxgeese/puzzles.json, no AI; atlas/puzzles.js judges each move
+       (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver is the game's worker, asked as board/foxgeese/app.js asks it
        ({ type: 'goal', start, moves, n, g, rule }). Marks: points [point, 'ok'|'ng'|'hl'|'ring'] or a whole move { m, cls } (a ring on its
        first point, dots along its path, a disc on its last). ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
@@ -349,7 +349,7 @@
       mark: pzMark,
       pos: () => pos ? pos.clone() : null,
       engine: () => E,
-      // the first moves that reach the goal within `left` own moves whatever the reply (engine goalGood: what foxgeese/app.js accepts)
+      // the first moves that reach the goal within `left` own moves whatever the reply (engine goalGood: what board/foxgeese/app.js accepts)
       good: (left, goal, mvs) => pzReq(Object.assign({ type: 'goal', n: left, g: { goal } }, mvs ? { moves: mvs } : {})).then(r => (r && r.list ? r.list.map(x => x.m) : [])),
     };
 

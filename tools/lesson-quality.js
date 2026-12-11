@@ -158,7 +158,7 @@ function gameLevel(raw, ls) {
 }
 
 function fgPuzzleTexts() {
-  const F = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js')), E = require(path.join(ROOT, 'foxgeese/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'foxgeese/puzzles.json'), 'utf8'));
+  const F = require(path.join(ROOT, 'atlas/games/foxgeese-pz.js')), E = require(path.join(ROOT, 'board/foxgeese/engine.js')), PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/foxgeese/puzzles.json'), 'utf8'));
   E.setRule(PZ.rule);
   return PZ.themes.map((T, ti) => {
     const N = {}, tx = (k, v) => F.text('ja', k, N[k] = N[k] == null ? ti * 2 : N[k] + 1, v);   // (= atlas/puzzles.js fgT: each line's variants in turn)

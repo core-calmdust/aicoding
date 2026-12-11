@@ -1,5 +1,5 @@
 /* =====================================================================
-   Fox and Geese — portal skin (foxgeese/?skin=atlas)
+   Fox and Geese — portal skin (board/foxgeese/?skin=atlas)
    The full page keeps every feature (AI in 20 levels, rated games, two players, lessons, puzzles, the daily puzzle,
    review / analysis, the coach, both rule sets…). This file:
      • draws the 3D board (atlas/models/foxgeese.js: six boards, six sets of pieces — Table3D.BOARDS / PIECES.foxgeese,

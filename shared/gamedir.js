@@ -64,5 +64,6 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'latrunculi': 'board/latrunculi',
   'patolli': 'board/patolli',
   'chaturaji': 'board/chaturaji',
+  'foxgeese': 'board/foxgeese',
   /*MOVED-END*/
 });

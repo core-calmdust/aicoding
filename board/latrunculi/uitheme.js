@@ -1,5 +1,5 @@
 /* Ludus Latrunculorum — the page's UI theme (2026-11-19, user: テーマカラーも遺跡っぽさを強調した感じに): the purple of the old theme
-   becomes dusty sandstone and earth. Same method as foxgeese/uitheme.js: the page's and the shared components' style sheets are
+   becomes dusty sandstone and earth. Same method as board/foxgeese/uitheme.js: the page's and the shared components' style sheets are
    read once and override rules are written under html[data-ui=ruin] with the colours mapped (purple / magenta hues → warm stone
    brown, a little desaturated; reds, greens and neutrals stay). The board, the pieces and the marks are left alone. Not used with
    the portal skin (?skin=atlas). */

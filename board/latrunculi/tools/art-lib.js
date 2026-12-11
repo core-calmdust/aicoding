@@ -1,5 +1,5 @@
 /* GLSL library for tools/art.html (Ludus Latrunculorum 2D art, 2026-11-18): noise, the 8×8 grid and the lighting
-   (copied from foxgeese/tools/art-lib.js, the board geometry replaced). */
+   (copied from board/foxgeese/tools/art-lib.js, the board geometry replaced). */
 (function () {
   window.ART_LIB = `
 #define PI 3.14159265

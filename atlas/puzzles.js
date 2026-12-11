@@ -287,7 +287,7 @@
       o += `<circle cx="${x}" cy="${y}" r="${r}" fill="${ch === 'a' ? '#2a1a10' : '#f6ecd4'}" stroke="${ch === 'a' ? '#000' : '#8a7550'}" stroke-width=".6"/>`; if (ch === 'k') o += `<circle cx="${x}" cy="${y}" r="${r * .45}" fill="#e2b13c"/>`; }
     return o + '</svg>';
   };
-  // fox and geese (2026-11-24): a foxgeese/puzzles.json spec { b: 49 chars '.fg' on the 7×7 grid of the cross } (the lines, the fox, the geese)
+  // fox and geese (2026-11-24): a board/foxgeese/puzzles.json spec { b: 49 chars '.fg' on the 7×7 grid of the cross } (the lines, the fox, the geese)
   // kōnane (2026-11-24): a konane/puzzles.json spec { b: N×N chars '.bw', side } — the board turned for White to move (as the 2D)
   window.AtlasMini.konane = spec => {
     const b = String(spec && spec.b || ''), N = Math.round(Math.sqrt(b.length)) || 8, fl = spec && spec.side === 2, c = 80 / N;
@@ -774,16 +774,16 @@
     look(i, lang) { const T = this.data.themes[i], P = T.puzzles[0]; return { desc: this.tx('pz.th.' + T.id + '.sub', lang), board: P ? 'tf:' + JSON.stringify(P.s) : '' }; },
     guide: '../images/atlas/g-puffin.webp',
   };
-  /* ---------- fox and geese (2026-11-24 担当C): foxgeese/puzzles.json (13 geese, traditional: w2–w4 the geese shut the fox in within N,
-     t2–t3 the fox takes a goose within N — foxgeese/app.js puzzleMove), the full game's records 'aicoding-foxgeese-puzzles'
-     { '<theme>-<j>': stars }. Texts: foxgeese/i18n-fg.js + i18n-fg-more.js (a sandbox); on the 3D table ドミダック's words
+  /* ---------- fox and geese (2026-11-24 担当C): board/foxgeese/puzzles.json (13 geese, traditional: w2–w4 the geese shut the fox in within N,
+     t2–t3 the fox takes a goose within N — board/foxgeese/app.js puzzleMove), the full game's records 'aicoding-foxgeese-puzzles'
+     { '<theme>-<j>': stars }. Texts: board/foxgeese/i18n-fg.js + i18n-fg-more.js (a sandbox); on the 3D table ドミダック's words
      (atlas/games/foxgeese-pz.js AtlasFoxgeesePz). Checked by tools/lesson-verify-foxgeese.js. ---------- */
   BOOK.foxgeese = {
-    url: '../foxgeese/puzzles.json?v=6', KEY: 'aicoding-foxgeese-puzzles', LAST: 'aicoding-foxgeese-pz-last', data: null, I: null,
+    url: '../board/foxgeese/puzzles.json?v=6', KEY: 'aicoding-foxgeese-puzzles', LAST: 'aicoding-foxgeese-pz-last', data: null, I: null,
     ICO: { Win: '<circle cx="12" cy="12" r="3"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/>', Tac: '<path d="M5 19L19 5M14 5h5v5"/>' },
     fetch() {
       const ld = u => fetch(u).then(r => r.text()).catch(() => '');
-      return Promise.all([fetch(this.url).then(r => r.json()), ld('../foxgeese/i18n-fg.js?v=10'), ld('../foxgeese/i18n-fg-more.js?v=15')]).then(([d, a, b]) => {
+      return Promise.all([fetch(this.url).then(r => r.json()), ld('../board/foxgeese/i18n-fg.js?v=10'), ld('../board/foxgeese/i18n-fg-more.js?v=15')]).then(([d, a, b]) => {
         const w = { I18N: {} }; ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'].forEach(l => { w.I18N[l] = {}; });
         for (const tx of [a, b]) { try { new Function('window', 'I18N', tx)(w, w.I18N); } catch (e) {} }
         this.I = w.I18N; d.levels = d.themes; return d;
@@ -1357,7 +1357,7 @@
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
     if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
-    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
+    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · board/foxgeese/app.js · konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -2326,7 +2326,7 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* 狐とガチョウのパズル (2026-11-24 担当C; = foxgeese/app.js puzzleMove): "shut the fox in within N" (the geese) / "take a goose within N"
+    /* 狐とガチョウのパズル (2026-11-24 担当C; = board/foxgeese/app.js puzzleMove): "shut the fox in within N" (the geese) / "take a goose within N"
        (the fox). The goal set is the engine's goalGood (the 2D asks the same). A move off it is played on (the user's rule for every 詰め
        problem: no "mistake" — it only costs the stars); the defender answers with a move that leaves the goal out of reach (a capture /
        the fox shut in first: AtlasFoxgeesePz.pickReply) and ドミダック says what happened on the board (AtlasFoxgeesePz.why, checked by
@@ -2822,7 +2822,7 @@
       }
       p.state = 'answer'; say(knT(p, 'pz.answerDone')); buttons();
     }
-    async function fgAuto(p) {   // 答え: the solver's line for both sides (foxgeese/app.js pzAnswer)
+    async function fgAuto(p) {   // 答え: the solver's line for both sides (board/foxgeese/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(fgT(p, 'pz.showing'));
       for (let step = 0; step < 12; step++) {
         if (p !== cur || stopped) return;
@@ -3295,7 +3295,7 @@
         if (p.hl === 2) { pz().mark([...new Set(good.map(m => E.mFrom(m)))].map(q => [q, 'ring'])); say(knT(p, 'pz.hintText')); return; }
         pz().mark([{ m: good[0], cls: 'ok' }]); say(line('hint') || X.hintSay); return;
       }
-      if (p.kind === 'fg') {   // 1) the idea (foxgeese/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
+      if (p.kind === 'fg') {   // 1) the idea (board/foxgeese/app.js pz.hint1) · 2) the pieces that start a solution (gold rings) · 3) the move
         p.state = 'busy'; buttons(); const left = p.n - p.used, good = await pz().good(left, p.goal); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         if (!good.length) return; const E = pz().engine(); p.hinted = true; p.hl = Math.min(3, (p.hl || 0) + 1);
         if (p.hl === 1) { say(fgT(p, 'pz.hint1', { n: left })); return; }

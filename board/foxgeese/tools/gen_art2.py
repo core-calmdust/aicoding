@@ -12,7 +12,7 @@ async def run(keys, outdir):
         pg = await b.new_page()
         for k in keys:
             kind = k.split('-')[0]; S, out, q = SIZE[kind]
-            await pg.goto(f'http://localhost:8765/foxgeese/tools/art.html?k={k}&s={S}')
+            await pg.goto(f'http://localhost:8765/board/foxgeese/tools/art.html?k={k}&s={S}')
             await pg.wait_for_function("document.title==='done'||document.title.startsWith('ERR')", timeout=900000)
             t = await pg.title()
             if t != 'done': print(k, t); continue

@@ -115,7 +115,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - `think`：ばらつきなし（Lv.19〜20）で勝率がまったく同じ手が並ぶとき、いつも先頭の駒を選んでいて Lv.18 より弱かった（400局で 33.5%）。同点の中から無作為に選ぶようにした。`selftest.js` に Lv.19 対 Lv.18 の確認を足した。
 
 ## 5. フル3D（`board/patolli/?skin=atlas`、2026-11-16。大百科の一覧への登録は §6）
-`board/ur/`・`foxgeese/` と同じ形。2D の DOM 盤（`#frame`）は透明のまま上に残り、タップ・行き先の印・矢印・すき間のラベルと数・支払いで飛ぶ玉はすべて DOM 側。three.js の盤と駒はその下に、DOM 盤とぴったり重ねて描く。
+`board/ur/`・`board/foxgeese/` と同じ形。2D の DOM 盤（`#frame`）は透明のまま上に残り、タップ・行き先の印・矢印・すき間のラベルと数・支払いで飛ぶ玉はすべて DOM 側。three.js の盤と駒はその下に、DOM 盤とぴったり重ねて描く。
 ### ファイル
 - `atlas/models/patolli.js`（`Table3D.patolli`・`Table3D.MODELS.patolli`）：盤・駒・豆・宝の玉。**画像ファイルは使わず**、色とでこぼこ（法線マップ）は canvas で描く。
 - `atlas/skin/patolli.js`：ページとの橋渡し（`window.PatolliSkin3D`）。

@@ -4,14 +4,14 @@
    A short hands-on course of the default game (15 geese that never step back): the board, the fox's step, the jump
    that takes a goose, two jumps in one move, the geese's step (forward, sideways or diagonally forward only), guarding
    the goose in front of the fox, shutting the fox in (the geese win), five geese or fewer (the fox wins), the four rules.
-   Every task is checked live by the game's own rules (../foxgeese/engine.js); you play the side that is to move.
+   Every task is checked live by the game's own rules (../board/foxgeese/engine.js); you play the side that is to move.
    The board has no coordinates, so the texts never name a point: the guide says "the glowing point".
    Contract: AtlasRules[id] = { start(ctx) → { stop(), panel } }
    ctx = { el, Table3D, lang, panel (DOM host), onStart(), onExit() }
    ===================================================================== */
 (function () {
   'use strict';
-  const GUIDE = '../images/atlas/av/jujika-1.webp', ENG = '../foxgeese/engine.js?v=13', N = 7;
+  const GUIDE = '../images/atlas/av/jujika-1.webp', ENG = '../board/foxgeese/engine.js?v=13', N = 7;
   const loadEngine = () => window.FoxEngine ? Promise.resolve(window.FoxEngine) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = ENG; s.onload = () => window.FoxEngine ? res(window.FoxEngine) : rej(); s.onerror = rej; document.head.appendChild(s); });
   const G13 = ['a3', 'b3', 'c3', 'd3', 'e3', 'f3', 'g3', 'c2', 'd2', 'e2', 'c1', 'd1', 'e1'], G15 = G13.concat(['a4', 'g4']);   // (the start of the default rules, g15)
   // f: the fox's point · g: the geese ('a1' … 'g7': files from the left, rank 1 nearest) · side: 2 = the geese are to move ·
