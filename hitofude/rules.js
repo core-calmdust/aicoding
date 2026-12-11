@@ -282,7 +282,7 @@ function startBoard(P, my, cleared) {
   // board's room (the cap on its closest points' gap lifted); a page that shows the counts of lines keeps room at the sides for the
   // counts (set beside their points, see place) and a band at the foot for the legend (線が奇数本の点), so neither ever sits on a point
   const ph = () => innerWidth <= 760;
-  const b = HB.create(cv, { mini: true, gapMax: () => .62,   /* (2026-12-11 ユーザー「ルールコースの盤が小さいのも共通で修正」) PC too: a small figure grows to fill its stage */ pad: () => ph() ? (P.odd ? 50 : 26) : 0, padTop: () => ph() ? 28 : 0, botGap: () => ph() && P.odd ? 58 : 0, theme: A.theme, onLayout: () => requestAnimationFrame(place), sound: SND, haptics: () => !demoOn && A.DB.vib,
+  const b = HB.create(cv, { mini: true, gapMax: () => ph() ? .62 : 0, pad: () => ph() ? (P.odd ? 50 : 26) : 0, padTop: () => ph() ? 28 : 0, botGap: () => ph() && P.odd ? 58 : 0, theme: A.theme, onLayout: () => requestAnimationFrame(place), sound: SND, haptics: () => !demoOn && A.DB.vib,
     onMove: (st, ev) => { if (demoOn || !live) return; if (ev.type === 'start') { say(''); if (P.start && st.start != null && live.P.deg[st.start] % 2 === 0 && live.P.deg.some(x => x & 1)) say(w(P.start), 'ng'); } },
     onDead: () => { if (demoOn || gen !== my) return; say(w(P.ng), 'ng'); setTimeout(() => { if (gen === my && live) turn(P, my); }, 1900); },
     onDone: () => { if (demoOn || gen !== my) return; mark(P.id); say(w(P.ok), 'ok'); A.SND.hint();
