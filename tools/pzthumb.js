@@ -7,6 +7,7 @@
    After retaking: bump the ?v= of the picture in index.html (GAMES thumb) and run `node tools/shots.js <id>` (atlas/shots,
    then SHOT_V in atlas/gamelist.js and its ?v= in atlas/index.html). Needs Playwright (global) and Python Pillow. */
 const fs = require('fs'), path = require('path'), { execSync, execFileSync } = require('child_process');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium } = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.resolve(__dirname, '..'), HOST = 'http://pz.local/';
 const ALL = ['slither', 'mines', 'hitofude', 'nobiru', 'hashi', 'blackhole', 'neonmirror', 'sumcross'];
@@ -24,7 +25,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       r.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' } });
     });
     const p = await ctx.newPage(); p.on('pageerror', e => console.error(id, 'pageerror', e.message));
-    await p.goto(HOST + id + '/tools/thumb.html', { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await p.goto(fixUrl(HOST + id + '/tools/thumb.html'), { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 });
     await p.evaluate(() => document.fonts.ready);
     const png = path.join('/tmp', 'pzthumb-' + id + '.png'); await p.screenshot({ path: png });

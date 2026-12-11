@@ -22,6 +22,7 @@
    ONLY=nobiru MODE=token node tools/phonesnd-test.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium, devices } = require(path.join(cp.execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..'), BASE = 'http://snd.test/';
 const OLD = process.env.OLD ? cp.execSync('git show ' + (process.env.OLD === '1' ? 'origin/main' : process.env.OLD) + ':shared/phonesnd.js', { cwd: ROOT }).toString() : null;
@@ -123,7 +124,7 @@ async function page(b, url, opts) {
   const pg = await ctx.newPage(); pg.on('pageerror', e => console.log('  JS', e.message));
   await pg.addInitScript(webkitModel, opts);
   if (opts.storage) await pg.addInitScript(s => { for (const k in s) localStorage.setItem(k, typeof s[k] === 'string' ? s[k] : JSON.stringify(s[k])); }, opts.storage);
-  await pg.goto(BASE + url, { timeout: 180000 });
+  await pg.goto(fixUrl(BASE + url), { timeout: 180000 });
   const cdp = await ctx.newCDPSession(pg);
   return { ctx, pg, cdp };
 }
@@ -142,7 +143,7 @@ async function phase(pg, name, fn, want) {
 }
 async function nobiru(b, mode) {
   const d = (x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'))(new Date());
-  const { ctx, pg, cdp } = await page(b, 'nobiru/?mock=1&stage=3-5', { mode, stuck: false, storage: { 'aicoding-nobiru': { name: 'x', gift: 1, migSeen: 1, auto: 0, snd: true, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: d, n: 1 } } } });
+  const { ctx, pg, cdp } = await page(b, 'puzzle/nobiru/?mock=1&stage=3-5', { mode, stuck: false, storage: { 'aicoding-nobiru': { name: 'x', gift: 1, migSeen: 1, auto: 0, snd: true, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: d, n: 1 } } } });
   await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1200);
   const geo = await pg.evaluate(() => { const B = NobiApp.board, m = B.metrics, r = document.getElementById('pBoardWrap').getBoundingClientRect(), dp = (m.dpr || window.devicePixelRatio || 1); return { x: r.left, y: r.top, x0: m.x0, y0: m.y0, cs: m.cs, sol: B.puzzle.sol, w: B.puzzle.w, dpr: dp }; });
   // (metrics are CSS px)
@@ -243,10 +244,10 @@ async function game(b, mode, dir, obj) {
       if (!only || only === 'nobiru') {
         console.log(`-- nobiru, WebKit model: ${mode}`);
         const r = await nobiru(b, mode);
-        chk(r.tap1.h > 0 && r.tap1.l === 0, `nobiru/${mode}: the first tap sounds (${r.tap1.h} heard, ${r.tap1.l} lost)`);
-        chk(r.drag1.l === 0, `nobiru/${mode}: drags after it sound (${r.drag1.h} heard, ${r.drag1.l} lost)`);
-        chk(r.dragBack.h > 0 && r.dragBack.l === 0, `nobiru/${mode}: after hidden → shown the first drag sounds (${r.dragBack.h} heard, ${r.dragBack.l} lost)`);
-        chk(r.drag2.l === 0 && r.tap2.l === 0, `nobiru/${mode}: and keeps sounding (${r.drag2.h + r.tap2.h} heard, ${r.drag2.l + r.tap2.l} lost)`);
+        chk(r.tap1.h > 0 && r.tap1.l === 0, `puzzle/nobiru/${mode}: the first tap sounds (${r.tap1.h} heard, ${r.tap1.l} lost)`);
+        chk(r.drag1.l === 0, `puzzle/nobiru/${mode}: drags after it sound (${r.drag1.h} heard, ${r.drag1.l} lost)`);
+        chk(r.dragBack.h > 0 && r.dragBack.l === 0, `puzzle/nobiru/${mode}: after hidden → shown the first drag sounds (${r.dragBack.h} heard, ${r.dragBack.l} lost)`);
+        chk(r.drag2.l === 0 && r.tap2.l === 0, `puzzle/nobiru/${mode}: and keeps sounding (${r.drag2.h + r.tap2.h} heard, ${r.drag2.l + r.tap2.l} lost)`);
       }
       if (!only || only === 'tap') {
         console.log(`-- a tap game (STUCK after hidden), WebKit model: ${mode}`);

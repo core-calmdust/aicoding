@@ -24,6 +24,7 @@ if (!OLD || !NEW) { console.error('使い方: node tools/move-game.js <old> <cat
 if (OLD.includes('/')) { console.error('いまはトップのフォルダだけを動かせます: ' + OLD); process.exit(1); }
 if (!CATEGORIES.includes(NEW.split('/')[0]) || NEW.split('/').length !== 2) { console.error('移動先は <category>/<name>。カテゴリは ' + CATEGORIES.join(' / ') + '（tools/gamedirs.js）'); process.exit(1); }
 if (!fs.existsSync(path.join(ROOT, OLD))) { console.error('ありません: ' + OLD); process.exit(1); }
+if (fs.existsSync(path.join(ROOT, OLD, 'firebase-config.js')) && !process.argv.includes('--online')) { console.error('オンライン対戦のある作（firebase-config.js あり）は、atlas/olboard.js・atlas/online3d.js・shared/atlas-auth-frame.html が「../' + 'id/」でフォルダを組み立てているので、まだ動かせません（先にそちらを id→フォルダの表で引くようにする）'); process.exit(1); }
 if (fs.existsSync(path.join(ROOT, NEW))) { console.error('もうあります: ' + NEW); process.exit(1); }
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
@@ -65,7 +66,7 @@ function rewrite(fileBefore) {
   // 4) repo-rooted spellings
   const esc = OLD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   out = out.replace(new RegExp(`(github\\.io/aicoding/|localhost:\\d+/|127\\.0\\.0\\.1:\\d+/|["'\`(]/)${esc}(?=[/"'\`?#)])`, 'g'), (m, pre) => { nAbs++; return pre + NEW; });
-  if (!moved || /\.md$/i.test(fileBefore)) {
+  if ((!moved || /\.md$/i.test(fileBefore)) && !/\.svg$/i.test(fileBefore)) {   // (an svg's comments: leave them, or its ?v= would have to rise)
     // `seabattle/`, (seabattle/), node seabattle/tools/…, 'seabattle/engine.js' read from the repository root by node tools
     out = out.replace(new RegExp(`(^|[\\s\`'"(\\[（「『])${esc}/`, 'gm'), (m, pre) => { nAbs++; return pre + NEW + '/'; });
   }
@@ -75,6 +76,8 @@ for (const f of all) rewrite(f);
 
 // 5) bump ?v= of the readers of the outside files that changed
 const outsideChanged = [...changes.keys()].filter(f => !f.startsWith(NEW + '/') && /\.(js|mjs|css|json)$/.test(f));
+const BASE_REF = (process.argv.find(a => a.startsWith('--base=')) || '--base=origin/main').slice(7), baseCache = new Map();
+const baseHas = f => { if (!baseCache.has(f)) { let t = false; try { t = git('show', `${BASE_REF}:${f}`); } catch (e) {} baseCache.set(f, t); } return baseCache.get(f); };
 const bumpV = v => /^\d+$/.test(v) ? String(+v + 1) : v + 'm';
 let nV = 0;
 if (outsideChanged.length) {
@@ -85,12 +88,19 @@ if (outsideChanged.length) {
     const next = cur.replace(VREF, (m, pre, ref, v) => {
       const t = P.normalize(P.join(P.dirname(fa), ref));
       if (!outsideChanged.includes(t)) return m;
+      if (baseHas(f) === false || !baseHas(f).includes(`${ref}?v=${v}`)) return m;   // already raised on this branch (an earlier move): once is enough
       nV++; return `${pre}${ref}?v=${bumpV(v)}`;
     });
     if (next !== cur) changes.set(fa, next);
   }
 }
 
+// ids written alone (no slash) that tools or pages may turn into a folder: listed for a look by hand
+const lone = [];
+for (const f of all) { if (inside(f) || big(f) || /\.md$/i.test(f) || !/\.(js|mjs|html)$/.test(f)) continue;
+  const t = changes.get(mapPath(f)) || fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (new RegExp(`['"\`]${OLD}['"\`]`).test(t) && /(path\.join|readFileSync|existsSync|tools\/|\$\{[a-z]+\}\/)/.test(t) && f.startsWith('tools/')) lone.push(f); }
+if (lone.length) console.log('要確認（id からフォルダを組み立てているかもしれない道具）: ' + lone.join(' '));
 console.log(`${OLD} → ${NEW}: 相対パス ${nRel} か所・リポジトリ基準 ${nAbs} か所・?v= ${nV} か所、${changes.size} ファイル`);
 for (const f of [...changes.keys()].sort()) if (!f.startsWith(NEW + '/')) console.log('  ' + f);
 if (DRY) process.exit(0);
@@ -109,6 +119,10 @@ if (!h.includes(mark)) { console.error('404.html に ' + mark + ' がありま�
 if (!h.includes(`'${OLD}': '${NEW}'`)) h = h.replace(mark, `'${OLD}': '${NEW}',\n    ${mark}`);
 fs.writeFileSync(f404, h);
 
+// the list of moved games in the addendum
+const fAdd = path.join(ROOT, 'claude/game-conventions-addendum.md');
+if (fs.existsSync(fAdd)) { const t = fs.readFileSync(fAdd, 'utf8'), m = t.match(/^- 移動済み：.*$/m);
+  if (m && !m[0].includes('`' + OLD + '` →')) fs.writeFileSync(fAdd, t.replace(m[0], m[0].replace(/。?$/, '') + `、\`${OLD}\` → \`${NEW}\`（${new Date().toISOString().slice(0, 10)}）`)); }
 // 7) a self-unregistering Service Worker at the old place
 if (hadSW) {
   fs.mkdirSync(path.join(ROOT, OLD), { recursive: true });
@@ -123,5 +137,5 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 `);
   git('add', P.join(OLD, 'sw.js'));
 }
-git('add', '-A', '404.html', NEW, ...[...changes.keys()].filter(f => !f.startsWith(NEW + '/')));
+git('add', '-A', '404.html', 'claude/game-conventions-addendum.md', NEW, ...[...changes.keys()].filter(f => !f.startsWith(NEW + '/')));
 console.log('済み。git diff --cached を見て、node tools/check-v.js origin/main とページの確認を。' + (hadSW ? `\n旧フォルダ ${OLD}/ に解除用の sw.js を置きました。` : ''));

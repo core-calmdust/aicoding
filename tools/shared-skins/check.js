@@ -1,4 +1,4 @@
-/* 共通スキンの確認：数独・すぴーど数独・さんすうクロスで、スキンを着たホームを4画面サイズ×ja/de/ar×明暗で撮り（ひとふでは hitofude/tools/skins.js）、スキンガチャ（引く→着てみる→このまま着る）を通す。
+/* 共通スキンの確認：数独・すぴーど数独・さんすうクロスで、スキンを着たホームを4画面サイズ×ja/de/ar×明暗で撮り（ひとふでは puzzle/hitofude/tools/skins.js）、スキンガチャ（引く→着てみる→このまま着る）を通す。
    node tools/shared-skins/check.js OUTDIR */
 const fs = require('fs'), path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }

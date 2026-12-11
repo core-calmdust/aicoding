@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Dev tool (消えた所蔵品): the museum model (atlas/models/vanished.js) drawn straight from above → the 2D page's board
+     (vanished/img/board.webp), or at an angle (?view=hero) for the thumbnails. Run with: node vanished/tools/shot.js
+     Query: ?px=2048 (size) &view=top|hero|room&r=<room> (one room close up, for the room cards) -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body>
+<script src="../../../atlas/vendor/three-r187.min.js"></script>
+<script src="../../../atlas/vendor/three-compat.js"></script>
+<script src="../../../atlas/table3d.js"></script>
+<script src="../../../atlas/models/vanished.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), S = +q.get('px') || 2048, view = q.get('view') || 'top', room = +(q.get('r') || 0), H0 = +q.get('h') || S;
+  const X = window.Table3D;
+  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setPixelRatio(1); R.setSize(S, H0); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = +(q.get('exp') || .95);
+  document.body.appendChild(R.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x5a4a3a, .5));
+  const key = new THREE.DirectionalLight(0xfff2e0, 1.15); key.position.set(-7, 12, -9); key.castShadow = true;
+  key.shadow.mapSize.set(4096, 4096); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50 }); key.shadow.bias = -.0004; key.shadow.radius = 3;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xcfe0ff, .22); fill.position.set(8, 10, 6); scene.add(fill);
+  const pm = new THREE.PMREMGenerator(R), env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x9a948c, side: THREE.BackSide })));
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: 0xbcbcbc })); lamp.position.set(0, 14, 0); lamp.rotation.x = Math.PI / 2; env.add(lamp);
+  scene.environment = pm.fromScene(env, .04).texture;
+  const g = X.MODELS.vanished(q.get('pawns') !== '1'); scene.add(g);
+  const U = X.vanished;
+  let cam;
+  if (view === 'top') {
+    const h = U.museum().userData.HALF;
+    cam = new THREE.OrthographicCamera(-h, h, h, -h, .1, 100); cam.position.set(0, 40, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  } else if (view === 'room') {
+    const [x, z] = U.center(room), h = U.S / 2 + .02;
+    cam = new THREE.OrthographicCamera(-h, h, h, -h, .1, 100); cam.position.set(x, 40, z); cam.up.set(0, 0, -1); cam.lookAt(x, 0, z);
+  } else {
+    cam = new THREE.PerspectiveCamera(30, S / H0, .1, 200); cam.position.set(0, 21, 19); cam.lookAt(0, -.6, .6);
+  }
+  let n = 0;
+  function draw() { R.render(scene, cam); if (++n < 6) setTimeout(draw, 250); else window.SHOT = R.domElement.toDataURL('image/png'); }
+  setTimeout(draw, 600);
+})();
+</script>
+</body></html>

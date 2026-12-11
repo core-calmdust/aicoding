@@ -8,6 +8,7 @@
    the main board's (ひとふでライン: the board at least 300 px tall); phone: the dialog at least the screen width − 24 px; OK 44 px or more;
    the board answers the tap. */
 const path = require('path'), fs = require('fs'), crypto = require('crypto');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8813/').replace(/\/?$/, '/');
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -34,7 +35,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
       const ctx = await b.newContext(phone ? { viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: w, height: h } });
       const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.addInitScript(([g, seed, td]) => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', 'ja'); localStorage.setItem('aicoding-' + g, JSON.stringify(Object.assign({ gift: 1, migSeen: 1, login: { last: td, n: 1 }, auto: false, name: 't' }, seed))); }, [g, G.seed, today]);
-      await p.goto(base + g + '/?nofreeze&mock=1', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+      await p.goto(fixUrl(base + g + '/?nofreeze&mock=1'), { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
       await p.evaluate(G.stage); await p.waitForTimeout(1500);
       const mainCell = await p.evaluate(G.main);
       await p.evaluate(() => { const e = document.querySelector('#mw #mX'); if (e && e.offsetParent) e.click(); });
