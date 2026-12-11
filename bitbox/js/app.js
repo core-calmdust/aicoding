@@ -554,7 +554,7 @@ function bind(g) {
   low.width = g.w; low.height = g.h; lg = low.getContext('2d');
   Chip.useMusic(g.music);
   hookTut(g); hookRun(g); runSid = null;
-  g.boot();
+  g.boot(); try { g.draw(lg); } catch (e) {}   // its tube is never shown blank for a frame
   const aS = ARTS[g.id] && ARTS[g.id].S; if (aS && ATTRACT.includes(aS.mode) && view === 'show') g.S = aS;
   gi = LIST.findIndex(e => e.id === g.id);
   if (!LIST[gi] || !LIST[gi].dev) { try { localStorage.setItem('bitbox-last', g.id); } catch (e) {} }

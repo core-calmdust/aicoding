@@ -14,7 +14,7 @@ window.BB_LIST = [
   { id: 'zeppelin', dev: true, ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=3', 'games/zeppelin/scenery.js?v=2', 'games/zeppelin/music.js?v=8', 'games/zeppelin/game.js?v=6', 'games/zeppelin/bosses.js?v=2', 'games/zeppelin/i18n.js?v=2'] },
   { id: 'tatan', ori: 'yoko', title: 'PETTATATAN!', files: ['games/tatan/i18n.js?v=2', 'games/tatan/sprites.js?v=1', 'games/tatan/physics.js?v=3', 'games/tatan/stages.js?v=4', 'games/tatan/music.js?v=2', 'games/tatan/jpfont.js?v=2', 'games/tatan/game.js?v=4', 'games/tatan/bosses.js?v=1', 'games/mochi/cab/art.js?v=2', 'games/tatan/cab/art.js?v=1', 'games/tatan/cab/cabinet.js?v=1'] },
 ];
-window.BB_APP = 'js/app.js?v=34';
+window.BB_APP = 'js/app.js?v=35';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
