@@ -246,7 +246,9 @@ class Chip extends AudioWorkletProcessor {
     const s = this.song; if (!s) return;
     if (this.fade !== this.fadeTo) { this.fade += this.fadeStep; if ((this.fadeStep > 0 && this.fade >= this.fadeTo) || (this.fadeStep < 0 && this.fade <= this.fadeTo)) this.fade = this.fadeTo; }
     if (this.tick >= s.len) {
-      if (s.loop < 0) { this.playing = false; for (const v of this.mus) v.on = false; this.port.postMessage({ type: 'end' }); return; }
+      // a jingle that has ended goes fully quiet: before, its voices were switched off but kept their last level, so a held
+      // note droned on forever (こあ 2026-12-11「最後の音がロングで流れ続ける」)
+      if (s.loop < 0) { this.playing = false; this.musOn = false; for (const v of this.mus) { v.on = false; v.outVol = 0; v.dmc = null; } this.port.postMessage({ type: 'end' }); return; }
       this.seek(s.loop);
     }
     for (let c = 0; c < s.ch.length; c++) {

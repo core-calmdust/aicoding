@@ -1,4 +1,4 @@
-/* MOCHI MOON — a single-screen action game for the BITBOX cabinet (YOKO 320×240).
+/* PETTANTAN! – Dango Collector (ぺったんたん！; internal id 'mochi') — a single-screen action game for the BITBOX cabinet (YOKO 320×240).
    Pyon the moon rabbit climbs five stages to win back the Moon Mochi that Kurobane the crow tengu stole.
    Collect every dango on the screen: Kurobane drops the Moon Mochi and flees; touch it to clear the stage.
    A (jump) — variable height, coyote time and a jump buffer; Pyon has inertia. The playfield wraps left/right.
@@ -61,7 +61,9 @@ const JA = {
   serve: ['ピョンはひれ伏し、契約に従った。', 'いまは大王のために取り立てを続け、', '地上で笑うことは二度とない。'],
   tear: ['ピョンは契約書をびりびりに破った！', '餅大王：生意気なうさぎめ！ならば', '利息をつけて、ぜんぶ払い直せ！'],
   quotes: ['たぬきどもの借りだ。根こそぎ取れ。', '神とて借りは返すものよ。', '払わぬなら、餅のようについてしまえ。', '鬼は決して払わぬ。払わせろ。', '帰ってこい、小さな取り立て人よ。'],
-  round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
+  title: 'ぺったんたん！',
+  // digits: full-width, so the round number matches the 16px kana (koa 2026-12-11)
+  digits: '０１２３４５６７８９', round: '周目：利息がふくらんだぞ。', sig: '― 餅大王', serveW: '仕える', tearW: '破る',
 };
 /* /JA */
 const BONUS_DANGO = 100, BONUS_PERFECT = 10000;   // bonus stage: points per dango and for taking them all
@@ -232,7 +234,7 @@ function drawPole(g, x, y, th, r) {
 /* ---------------- the game ---------------- */
 const RECKEY = 'mochi';
 const G = {
-  id: 'mochi', name: 'MOCHI MOON', screen: 'yoko', w: SW, h: SH, color: '#ffd23f',
+  id: 'mochi', name: 'PETTANTAN!', screen: 'yoko', w: SW, h: SH, color: '#ffd23f',
   S: null, L: null, bg: null, bgStage: -1,
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0, page: 0 }; },
@@ -583,7 +585,7 @@ const G = {
     if (S.t === 50) Chip.play('miss');
     if (S.t > 200) {
       S.lives--;
-      if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); Chip.play('over'); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }
+      if (S.lives <= 0) { if (S.cont > 0) { S.mode = 'continue'; S.t = 0; Chip.stop(); } else { S.mode = 'gameover'; S.t = 0; Chip.play('over'); } return; }   // the continue countdown is just its ticks; the game-over jingle comes when it ends
       this.resetActors(); S.mode = 'ready'; S.t = 0;
     }
     this.stepFx();
@@ -613,9 +615,10 @@ const G = {
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
       if (S.cs === 0) { if (S.gm !== 'easy') S.cont--; S.conts++; S.lives = S.gm === 'easy' ? 5 : 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; Chip.play(STAGES[S.stage].music); return; }
-      S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; Chip.sfx('select'); return;
+      S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
-    if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 61; return; }
+    // countdown over: stop whatever is still ringing and play the game-over jingle (こあ 2026-12-11「最後の音がロングで流れ続けるのでゲームオーバージングルに」)
+    if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
     if (S.t % 60 === 0 && S.t > 0) Chip.sfx('tick');
   },
   /* ---- the bonus stage between rounds: MOCHI BOUNCE (see stages.js) ---- */
@@ -1030,7 +1033,7 @@ const G = {
     if (S.t > 20) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'm', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
     // the Mochi King's word on each debt (later rounds: the interest)
     if (S.t > 50) {
-      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? S.round + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
+      if (this.ja()) { const q = S.round > 1 && S.stage === 0 ? String(S.round).replace(/\d/g, d => JA.digits[d]) + JA.round : JA.quotes[S.stage]; this.jtext(q, 160, 128, 'p', { a: 'c' }); this.jtext(JA.sig, 312, 150, '8', { a: 'r' }); }
       else { const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ': THE INTEREST HAS GROWN.' : QUOTES[S.stage]; D.text(q, 160, 132, 'p', { a: 'c' }); D.text('- MOCHI KING', 312, 146, '8', { a: 'r' }); }
     }
   },
@@ -1038,16 +1041,17 @@ const G = {
   ja() { return this.lang === 'ja' && window.MochiJP; },
   storyLines(pn) { return this.ja() ? JA[pn.sc] : pn.l; },
   // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
-  jw(str) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w; },
+  jw(str, sc) { let w = 0; for (const ch of str) w += ch.charCodeAt(0) < 128 ? 8 : 16; return w * (sc || 1); },
   jtext(str, x, y, c, o) {
-    o = o || {}; const w = this.jw(str), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    o = o || {}; const sc = o.s || 1, w = this.jw(str, sc), g = D.g; let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
+    const layers = o.layers || [['0', 1, 1], [c, 0, 0]];   // [colour, dx, dy, rows] drawn in order: a drop shadow, then the face
     for (const ch of str) {
-      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4, c); x0 += 8; continue; }
-      const hx = MochiJP.g[ch]; if (hx) for (const [col, d] of [['0', 1], [c, 0]]) {
+      if (ch.charCodeAt(0) < 128) { D.text(ch, x0, y + 4 * sc, c, { s: sc }); x0 += 8 * sc; continue; }
+      const hx = MochiJP.g[ch]; if (hx) for (const [col, dx, dy, clip] of layers) {
         g.fillStyle = BB.PAL[col];
-        for (let r = 0; r < 16; r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b + d, y + r + d, 1, 1); }
+        for (let r = 0; r < (clip || 16); r++) { const bits = parseInt(hx.substr(r * 4, 4), 16); if (bits) for (let b = 0; b < 16; b++) if (bits & (0x8000 >> b)) g.fillRect(x0 + b * sc + dx, y + r * sc + dy, sc, sc); }
       }
-      x0 += 16;
+      x0 += 16 * sc;
     }
   },
   storyPanel() { const S = this.S; return S.mode === 'opening' ? OPENING[S.sp] : S.mode === 'ending' ? ENDING : ENDS[S.mode === 'eserve' ? 'serve' : 'tear']; },
@@ -1094,9 +1098,9 @@ const G = {
     const kf = (t >> 4) & 1;
     if (sc === 'bite') { D.spr('fullmoon', 152, 96, { s: 3, }); D.spr(t > 60 ? 'py_cheer' : 'py_stand', 92, 104, { s: 3 }); if (t > 60) { g.fillStyle = BB.PAL['0']; for (const [bx, by, r] of [[198, 108, 6], [191, 101, 4]]) { g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); } } }
     if (sc === 'king') { D.spr('king' + kf, 112, 38 + (t < 30 ? 30 - t : 0), { s: 3 }); D.spr('py_ouch', 30, 120, { s: 2 }); }
-    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('scroll', 124, 70, { s: 4 }); }
+    if (sc === 'deal') { D.spr('king' + kf, 20, 62, { s: 2 }); D.spr('contract', 124, 70, { s: 2 }); }
     if (sc === 'sign') {
-      D.spr('scroll', 124, 70, { s: 4 }); D.spr('py_stand', 60, 112, { s: 2 });
+      D.spr('contract', 124, 70, { s: 2 }); D.spr('py_stand', 60, 112, { s: 2 });
       if (t >= 120) D.spr('paw', 188, 118, { s: 2 });
       D.spr('tg_idle' + kf, 250, 100, { s: 2, flip: true });
     }
@@ -1107,7 +1111,7 @@ const G = {
       const k = Math.min(1, t / 40);
       for (const [side, cx, w] of [[-1, 124, 48], [1, 172, 48]]) {   // the contract, torn in two
         g.save(); g.translate(side * k * 22, k * (side < 0 ? 26 : 34)); g.translate(cx + 24, 106); g.rotate(side * k * 0.35); g.translate(-(cx + 24), -106);
-        g.beginPath(); g.rect(cx, 60, w, 90); g.clip(); D.spr('scroll', 124, 70, { s: 4 }); g.restore();
+        g.beginPath(); g.rect(cx, 60, w, 90); g.clip(); D.spr('contract', 124, 70, { s: 2 }); g.restore();
       }
       D.spr('py_cheer', 240, 112, { s: 2 });
     }
@@ -1158,11 +1162,18 @@ const G = {
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
+  // the title (こあ 2026-12-11 改題「ぺったんたん！」/ 英語版「PETTANTAN! – Dango Collector」)
   logo(cx, y) {
-    const txt = 'MOCHI MOON', s = 3, w = D.tw(txt, s), x = Math.round(cx - w / 2);
+    if (this.ja()) {
+      this.jtext(JA.title, cx, y - 8, 'p', { a: 'c', s: 2, layers: [['1', 3, 3], ['1', 4, 3], ['r', 2, 2], ['r', 3, 2], ['p', 0, 0], ['p', 1, 0], ['s', 0, 0, 5], ['s', 1, 0, 5], ['7', 0, 0, 2], ['7', 1, 0, 2]] });
+      D.text('DANGO COLLECTOR', cx, y + 28, 'm', { a: 'c' });
+      return;
+    }
+    const txt = 'PETTANTAN!', s = 3, w = D.tw(txt, s), x = Math.round(cx - w / 2);
     D._t(txt, x + 3, y + 3, '1', s); D._t(txt, x + 2, y + 2, 'r', s); D._t(txt, x, y, 'p', s);
     const g = D.g; g.save(); g.beginPath(); g.rect(x, y, w, 9); g.clip(); D._t(txt, x, y, 's', s); g.restore();
     g.save(); g.beginPath(); g.rect(x, y, w, 3); g.clip(); D._t(txt, x, y, '7', s); g.restore();
+    D.text('DANGO COLLECTOR', cx, y + 28, 'm', { a: 'c' });
   },
   drawEntry() {
     const S = this.S, t = S.t; D.clear('0');
