@@ -28,6 +28,8 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 遅くなるもちの床：ブラウザ版は毎フレーム描く（drawDynTiles。泡・したたり）ので drawBackdrop には入らない。`gfx.js` が drawSticky の1コマ（f=60）を背景に焼き込む。
 - 確認：mednafen を Xvfb で `tools/run-emu.sh rom 秒 out.mov`（映像と音を mov に録る → ffmpeg で取り出す）。試験ビルド：`TEST=plan.txt`（入力列）、`SONGTEST=n`（曲だけ鳴らす）、`SOLO=c`（1パートだけ）、`STORYTEST=1`（エンディングから）、`BENCH=1`、`SNDTEST=1`。
 
+- 面の開始（ステージカード、こあ 2026-12-11「メガドラは負荷・容量問題さえクリアできれば」）：ブラウザ版の月夜の絵巻物（bitbox/games/mochi drawIntro）を、`node tools/card.js` で前もってタイルにした `data/card.c`（地の巻物＋面ごとの絵、301タイル約9.4KB＋マップ5.6KB）で出す。重ねる表示は plane A のキャンバス（VT_TEXT は最大496タイル）なので 320×96（40×12セル、画面 y 56〜151）に収め、色はタイルごとに1パレットなのでスプライト用の1本目（P2）だけで描く。`tools/gfx.js` で P2 の並びが変わったら card.js も実行し直す。draw.c `draw_intro`：巻物が中央から1フレーム約2列ずつ開き（漆の軸が外へ動く）、王さま→題字（1フレーム1列のはけ塗り）→名前のリボン→判子を `cv_tile` で写し、大王の一言（と2周目以降の ROUND n）だけその場で書く。134フレームから巻き戻る。1フレームの転送は最大約48タイル。ブラウザ版との違い：文字が跳ねない、背景を暗くしない、署名「- MOCHI KING」は王さまの絵で代える。
+
 ## 2. 操作
 
 - B（C も同じ）＝ジャンプ、A＝うちわ、START＝スタート・ポーズ。メニューは B / C / START で決定、ネーム入力の戻るは A。
