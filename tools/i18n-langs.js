@@ -141,7 +141,7 @@ function dicts(src, file, into) { // into: Map(namespace → Map(lang → Set(ke
 function walk(d, out) { for (const f of fs.readdirSync(d)) { if (f === 'node_modules' || f.startsWith('.')) continue; const p = path.join(d, f), s = fs.statSync(p); if (s.isDirectory()) walk(p, out); else if (/\.(js|json)$/.test(f) && s.size < 30e6) out.push(p); } return out; }
 function coverage(dirs) {
   const root = path.join(__dirname, '..');
-  if (!dirs.length) dirs = fs.readdirSync(root).filter(d => !d.startsWith('.') && !['tools', 'claude', 'images'].includes(d) && fs.statSync(path.join(root, d)).isDirectory());
+  if (!dirs.length) dirs = require('./gamedirs.js')(root).filter(d => !d.startsWith('.') && !['tools', 'claude', 'images'].includes(d) && fs.statSync(path.join(root, d)).isDirectory());
   const rows = [];
   for (const d of dirs) {
     const files = walk(path.isAbsolute(d) ? d : path.join(root, d), []).filter(f => !/[\\/]tools[\\/]/.test(f));
