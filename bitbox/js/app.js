@@ -366,7 +366,8 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 /* ---------------- other games (spec §1) ---------------- */
 // one game per page (?g=<id>, see games.js): switching loads the page for the other game. In the hall ◀ ▶ step through
 // the cabinets; the header's list picks one from anywhere (asking to save first while a game is on, like the home link)
-const LIST = window.BB_LIST || [], gi = LIST.findIndex(g => g.id === game.id);
+// a game still being made (dev: true in games.js) opens only by its ?g= address and is listed only while it is open
+const LIST = (window.BB_LIST || []).filter(g => !g.dev || g.id === game.id), gi = LIST.findIndex(g => g.id === game.id);
 function goGame(id) {
   if (id === game.id) return;
   const go = () => { location.href = '?g=' + encodeURIComponent(id); };
