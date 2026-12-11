@@ -1641,7 +1641,7 @@
       // solved: seven brass oil lamps lit, their floor glowing warm along the rows and columns they light, the last lamp lifting off over
       // its cell in the bottom-left corner, whose row and column are still in shadow
       const TT = T(), g = new TT.Group(), N = 6, U = 1.2, half = N * U / 2;
-      const B0 = ['x.....', '....2x', '..3...', '...2..', '1x....', '.....x'];   // (solved with gallery/engine.js: one answer)
+      const B0 = ['x.....', '....2x', '..3...', '...2..', '1x....', '.....x'];   // (solved with puzzle/gallery/engine.js: one answer)
       const LAMPS = [[0, 4], [1, 2], [2, 1], [2, 4], [3, 2], [3, 5], [4, 3]], HERO = [5, 0];
       const wall = (i, j) => i < 0 || j < 0 || i >= N || j >= N || B0[i][j] !== '.';
       const lit = Array.from({ length: N }, () => Array(N).fill(0));

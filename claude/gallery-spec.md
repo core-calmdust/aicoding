@@ -1,6 +1,6 @@
-# ともしびギャラリー（gallery/）仕様
+# ともしびギャラリー（puzzle/gallery/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/gallery/ ／ 2026-12-11 公開。大百科のパズル枠に単独で置く新作（ほしぞらパッチワーク・ゼロイチならべ・サムクロスと同じポータル型）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。2D専用。
+URL: https://core-calmdust.github.io/aicoding/puzzle/gallery/ ／ 2026-12-11 公開。大百科のパズル枠に単独で置く新作（ほしぞらパッチワーク・ゼロイチならべ・サムクロスと同じポータル型）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。2D専用。
 
 ## 名前
 - 「ともしびギャラリー」。美術館（Light Up）として知られるパズルを、夜の美術館の床をあかりで照らす見た目にした。
