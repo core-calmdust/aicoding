@@ -7,13 +7,13 @@
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=17', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=9', 'games/mochi/music.js?v=16', 'games/mochi/jpfont.js?v=7', 'games/mochi/game.js?v=42', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=8'] },
   { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=1', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=4', 'games/ghost/music.js?v=1', 'games/ghost/jpfont.js?v=1', 'games/ghost/game.js?v=5', 'games/ghost/cab/art.js?v=1', 'games/ghost/cab/cabinet.js?v=3'] },
-  { id: 'sonar', ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=3', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=1'] },
+  { id: 'sonar', ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=3', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=2'] },
   { id: 'roller', dev: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=4', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=2'] },
   { id: 'shadow', dev: true, ori: 'yoko', title: 'SHADOWPLAY', files: ['games/shadow/sprites.js?v=1', 'games/shadow/physics.js?v=1', 'games/shadow/stages.js?v=1', 'games/shadow/music.js?v=1', 'games/shadow/game.js?v=1'] },
   { id: 'fizz', dev: true, ori: 'yoko', title: 'FIZZ FORCE', files: ['games/fizz/sprites.js?v=1', 'games/fizz/physics.js?v=2', 'games/fizz/stages.js?v=2', 'games/fizz/music.js?v=2', 'games/fizz/i18n.js?v=3', 'games/fizz/game.js?v=4', 'games/fizz/cab/art.js?v=2', 'games/fizz/cab/cabinet.js?v=4'] },
   { id: 'zeppelin', dev: true, ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=1', 'games/zeppelin/stages.js?v=1', 'games/zeppelin/scenery.js?v=1', 'games/zeppelin/music.js?v=1', 'games/zeppelin/game.js?v=1', 'games/zeppelin/bosses.js?v=1', 'games/zeppelin/i18n.js?v=1'] },
 ];
-window.BB_APP = 'js/app.js?v=27';
+window.BB_APP = 'js/app.js?v=28';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
