@@ -8,6 +8,7 @@ const Ph = window.FizzPhys, STAGES = window.FizzStages, T = Ph.T, TS = Ph.TS, K 
 const SW = 320, SH = 240, OY = 16, FH = 208;          // playfield: y 16..224 on screen, 13 rows of 16
 const PMAX = Ph.PRESS_MAX, SEG = Ph.SEG;
 const RECKEY = 'fizz';
+const INTRO_Q = ['RUN AND THE CAN FIZZES UP!', 'KEEP YOUR COOL ON THE ICE!', 'SWEET, STICKY, AND STACKED!', 'ALL THE WAY TO THE TOP!'];   // the line Pip shouts on each stage card
 const SHAKE_ADD = 15;                                   // pressure per lever reversal (about 7 reversals a segment)
 // the can fills by itself as Pip plays: running sloshes it, landings and stomps jolt it, every pop splashes back in.
 // Shaking is only a quick top-up, and the one way past full (the hot-can gamble)
@@ -1292,12 +1293,71 @@ const G = {
     else if (S.mode === 'play') { const pct = Math.min(1, S.cam / Math.max(1, (this.L.boss ? this.L.boss.x : this.L.W * TS - SW))); D.text('>>', 218, 229, '9'); D.rect(236, 232, 76, 1, '2'); D.rect(236 + Math.round(72 * pct), 230, 4, 5, 'C'); D.rect(310, 230, 2, 5, 'p'); }
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a pop-art comic panel
+  // drops in: speed lines, a red starburst with Ben-Day dots, the stage number in fat yellow comic letters that pop up one
+  // by one, a FIZZ! sound effect, the stage's name in a yellow caption box and Pip shouting the stage's line in a balloon
   drawIntro() {
-    const S = this.S, def = this.def(), k = Math.min(1, S.t / 16);
-    D.rect(0, 82, 320, 60 * k, '0'); D.rect(0, 82, 320, 1, 'C'); D.rect(0, 82 + 60 * k - 1, 320, 1, 'C');
-    if (S.t > 16) { D.text((S.round > 1 ? 'ROUND ' + S.round + '  ' : '') + 'STAGE ' + (S.stage + 1), 160, 92, 'C', { a: 'c', s: 2 }); D.text(def.name, 160, 114, '7', { a: 'c' }); }
-    if (S.t > 40 && S.stage === 0 && S.round === 1) D.text('RUN AND THE CAN FIZZES UP!', 160, 128, 'm', { a: 'c' });
+    const S = this.S, def = this.def(), t = S.t, C = BBCard, g = D.g;
+    const X0 = 22, X1 = 298, Y0 = 52, Y1 = 178, cx = 160, cy = 96;
+    const dy = Math.round(-(1 - C.bounce(C.k(t, 0, 18))) * 150 - C.inn(C.k(t, 104, 120)) * 200);
+    if (Y1 + dy < 0) return;
+    g.save(); g.translate(0, dy);
+    D.rect(X0 + 4, Y0 + 4, X1 - X0, Y1 - Y0, '0');   // the panel's drop shadow
+    g.drawImage(this.cardPanel(X1 - X0, Y1 - Y0, cx - X0, cy - Y0), X0, Y0);
+    // the burst grows with a pop
+    const bk = C.back(C.k(t, 8, 20)); if (bk > 0.02) g.drawImage(this.cardBurst(Math.round(bk * 20) / 20), 0, 0, 260, 110, cx - 130, cy - 55, 260, 110);
+    // the stage number
+    const sty = { s: 3, fill: ['l', 'l', 'm', 'm', 'm', 'n', 'n'], hi: 'D', ol: '0', ow: 2, sh: '0', sd: 3, a: 'c' };
+    const head = 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), by = cy - 11;
+    C.big(head, cx, by, Object.assign(sty, { sp: head.length > 7 ? -1 : 0, fx: i => { const k = C.k(t, 16 + i * 3, 26 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(C.back(k) - 1) * 10 - (1 - k) * 8 }; } }));
+    // FIZZ! in the top right corner
+    if (t > 40) { const k = C.back(C.k(t, 40, 50)); C.big('FIZZ!', X1 - 12, Y0 + 8 - (1 - k) * 6, { s: 2, ital: 4, fill: ['7', 'x', 'x', 'y', 'y', 'z', 'z'], ol: '0', ow: 1, sh: '0', sd: 2, a: 'r', fx: i => ({ dy: Math.round(Math.sin(t / 5 + i) * 1.5) }) }); }
+    // the caption box with the stage's name
+    if (t > 26) {
+      const k = C.out(C.k(t, 26, 36)), w = D.tw(def.name) + 14, x = X0 - 6, y = Y0 - 8 + Math.round((k - 1) * 20);
+      D.rect(x + 2, y + 2, w, 15, '0'); D.rect(x, y, w, 15, 'l'); D.frame(x, y, w, 15, '0'); D.text(def.name, x + 7, y + 4, '0', { sh: false });
+    }
+    // Pip and the balloon
+    if (t > 34) {
+      const k = C.back(C.k(t, 34, 44)), px = X0 + 10, py = Y1 - 38 + Math.round((1 - k) * 30);
+      g.save(); g.beginPath(); g.rect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6); g.clip();
+      D.spr((t >> 3) & 1 ? 'pip_cheer' : 'pip_stand', px, py, { s: 2 }); g.restore();
+      const q = S.round > 1 && S.stage === 0 ? 'ROUND ' + S.round + ' - MORE FIZZ!' : INTRO_Q[S.stage] || 'SHAKE IT UP!';
+      if (t > 46) {
+        const tx = C.type(q, t - 46, 1.2), bw = D.tw(q) + 16, bx = Math.min(X1 - 10 - bw, px + 46), byy = Y1 - 34;
+        D.rect(bx - 1, byy - 1, bw + 2, 21, '0'); D.rect(bx, byy, bw, 19, 'D'); D.rect(bx + 1, byy - 1, bw - 2, 1, '0');
+        for (let i = 0; i < 6; i++) { D.rect(bx - 6 + i, byy + 12 - (i >> 1), 7 - i, 1, '0'); if (i > 0 && i < 5) D.rect(bx - 5 + i, byy + 12 - (i >> 1), 5 - i, 1, 'D'); }   // the tail, pointing at Pip
+        D.text(tx, bx + 8, byy + 6, '0', { sh: false });
+      }
+    }
+    g.restore();
   },
+  // the comic panel: white with speed lines aimed at the burst, a thick black border (drawn once)
+  cardPanel(w, h, cx, cy) {
+    if (this._panel) return this._panel;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const prev = D.use(c.getContext('2d'));
+    D.rect(0, 0, w, h, 'D');
+    for (let i = 0; i < 64; i++) {
+      const a = i / 64 * Math.PI * 2 + (i % 3) * 0.02, r0 = 70 + (i * 37 % 30), len = 220;
+      for (let r = r0; r < len; r++) { const x = cx + Math.cos(a) * r * 1.4, y = cy + Math.sin(a) * r * 0.75; if (x < 0 || y < 0 || x >= w || y >= h) break; D.px(x, y, i % 4 === 0 ? '8' : 'E'); }
+    }
+    D.rect(0, 0, w, 3, '0'); D.rect(0, h - 3, w, 3, '0'); D.rect(0, 0, 3, h, '0'); D.rect(w - 3, 0, 3, h, '0');
+    D.use(prev); return (this._panel = c);
+  },
+  // the starburst at a size (0..1+): black rim, red with Ben-Day dots
+  cardBurst(k) {
+    this._burst = this._burst || {}; if (this._burst[k]) return this._burst[k];
+    const c = document.createElement('canvas'); c.width = 260; c.height = 110; const g = c.getContext('2d'), prev = D.use(g);
+    const N = 16, rad = a => { const f = (a / (Math.PI * 2) * N) % 1, tri = Math.abs(f - 0.5) * 2; return (0.62 + 0.38 * tri) * k; };
+    for (let y = 0; y < 110; y++) for (let x = 0; x < 260; x++) {
+      const dx = (x - 130) / 128, dy = (y - 55) / 54, d = Math.hypot(dx, dy), r = rad(Math.atan2(dy, dx) + Math.PI);
+      if (d > r) continue;
+      if (d > r - 0.045) { D.px(x, y, '0'); continue; }
+      D.px(x, y, (x % 6 < 2 && y % 6 < 2) || ((x + 3) % 6 < 2 && (y + 3) % 6 < 2) ? 'q' : 'p');
+    }
+    D.use(prev); return (this._burst[k] = c);
+  },
+
   drawClear() {
     const S = this.S;
     if (S.t > 20) this.banner('STAGE CLEAR!', 'C', -30);

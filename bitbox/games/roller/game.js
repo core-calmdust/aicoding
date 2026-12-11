@@ -770,10 +770,54 @@ const G = {
     for (let i = 0; i < a.hp; i++) D.rect(146 + i * 9, 20, 7, 6, i < a.hp - (a.hits || 0) ? 'p' : '2');
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 96 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 96 + (dy || 0), w, 26, c); D.text(txt, 160, 102 + (dy || 0), c, { a: 'c', s: 2 }); },
+  // the stage card (こあ 2026-12-11「STAGE1とかのUIをゲームのデザインに合わせて凝ったグラフィックに」): a synthwave strip wipes in
+  // on a slant: a dusk sky, a striped sun sinking into a neon grid that runs at you, the stage number in slanted chrome
+  // letters that skate in from the right trailing speed lines, the street's name in neon, then a big chrome GO!
+  // that bounces up as the strip wipes away to the right
   drawIntro() {
-    const S = this.S;
-    if (S.t < 120) { this.banner('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 'm', -20); D.text(this.def().name, 160, 116, '7', { a: 'c' }); }
-    if (S.t >= 90 && (S.t >> 3) & 1) D.text('GO!', 160, 136, 'p', { a: 'c', s: 2 });
+    const S = this.S, t = S.t, C = BBCard, g = D.g, Y0 = 62, Y1 = 170, HZ = 136;
+    const inK = C.out(C.k(t, 0, 12)), outK = C.inn(C.k(t, 112, 130));
+    const sl = 40, xl = Math.round(-sl + (SW + sl * 2) * outK), xr = Math.round(-sl + (SW + sl * 2) * inK);   // the strip's left and right edges (slanted)
+    if (xr <= xl - sl) return;
+    g.save(); g.beginPath(); g.moveTo(xl + sl, Y0); g.lineTo(xr + sl, Y0); g.lineTo(xr, Y1); g.lineTo(xl, Y1); g.closePath(); g.clip();
+    // the sky, banded with dithered steps
+    const sky = ['I', 'H', 'v', 'u', 't', 'p', 'n'], bh = (HZ - Y0) / sky.length;
+    for (let i = 0; i < sky.length; i++) { const y = Math.round(Y0 + i * bh); D.rect(0, y, SW, Math.ceil(bh), sky[i]); if (i + 1 < sky.length) C.dith(0, y + Math.ceil(bh) - 3, SW, 3, sky[i + 1], 6); }
+    for (let i = 0; i < 18; i++) { const x = (i * 71 + S.stage * 23) % SW, y = Y0 + 3 + (i * 37) % 30; D.px(x, y, (t + i * 5) % 40 < 4 ? '7' : '5'); }
+    // the sun: stripes cut out of its lower half
+    const sx = 160, sy = HZ - 2, R = 38;
+    for (let y = -R; y <= 0; y++) {
+      const hw = Math.round(Math.sqrt(R * R - y * y)), yy = sy + y, gap = y > -16 && ((y + 16) % 6) < 1 + ((y + 16) / 6 | 0);
+      if (gap) continue; D.rect(sx - hw, yy, hw * 2 + 1, 1, y < -26 ? 'l' : y < -14 ? 'm' : y < -6 ? 'n' : 'o');
+    }
+    // the grid floor running at you
+    D.rect(0, HZ, SW, Y1 - HZ, '1'); D.rect(0, HZ, SW, 1, 't');
+    for (let i = 0; i < 6; i++) { const z = ((i + (t % 12) / 12) / 6), y = Math.round(HZ + (Y1 - HZ) * z * z); D.rect(0, y, SW, 1, z > 0.3 ? 'u' : 'v'); }
+    for (let i = -7; i <= 7; i++) { const x0 = 160 + i * 10, x1 = 160 + i * 64; for (let y = HZ; y < Y1; y += 1) { const k = (y - HZ) / (Y1 - HZ); D.px(x0 + (x1 - x0) * k, y, 'u'); } }
+    D.rect(0, Y0, SW, 2, 'x'); D.rect(0, Y1 - 2, SW, 2, 't');
+    // the stage number: chrome, slanted, skating in from the right with speed lines
+    const sty = { s: 3, ital: 6, fill: ['D', '6', 'x', '4', 'H', 'u', 't'], hi: '7', ol: '1', ol2: 'x', sh: 'I', sd: 2 };
+    if (S.round > 1) D.text('ROUND ' + S.round, 160, Y0 + 7, 'l', { a: 'c', sh: 'I' });
+    const head = 'STAGE ' + C.num(S), by = Y0 + (S.round > 1 ? 18 : 14);
+    C.big(head, 160, by, Object.assign(sty, { a: 'c', fx: i => {
+      const k = C.out(C.k(t, 6 + i * 3, 20 + i * 3)); if (k <= 0) return { hide: 1 };
+      const dx = (1 - k) * 260; if (dx > 2) for (let j = 0; j < 4; j++) D.rect(160 - 82 + i * 24 + dx + 22, by + 3 + j * 5, 20 + dx * 0.3, 1, j & 1 ? 'x' : '7');
+      return { dx };
+    } }));
+    // the street's name in neon
+    if (t > 34) {
+      const k = C.k(t, 34, 44), flick = k < 1 && (t & 2);
+      const nm = { s: 1, fill: ['7', 'l', 'l', 'l', 'l', 'm', 'm'], ol: 'q', ol2: 'I', a: 'c', sp: 1 };
+      if (!flick) C.big(this.def().name, 160, by + 30, nm);
+    }
+    // GO!
+    if (t >= 88) {
+      const k = C.k(t, 88, 102), go = { s: 5, ital: 8, fill: ['7', 'l', 'm', 'm', 'n', 'o', 'q'], hi: '7', ol: '0', ol2: 'x', ow2: 1, sh: 'I', sd: 3, a: 'c' };
+      const dy = (1 - C.bounce(k)) * 40; if ((t >> 2) & 1 || k < 1) C.big('GO!', 162, Y1 - 46 + dy, go);
+    }
+    g.restore();
+    // the strip's neon edges
+    for (const [x, c] of [[xl, 'x'], [xr, 't']]) if (x > -sl && x < SW + sl) for (let y = Y0; y < Y1; y++) { const xx = x + sl * (Y1 - y) / (Y1 - Y0); D.rect(xx - 1, y, 3, 1, c); }
   },
   drawClear() {
     const S = this.S;
