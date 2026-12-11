@@ -1332,7 +1332,8 @@ body.clr #play .pboard,body.clr #play .pctl{pointer-events:none}
   #play .cbl{font-size:13px;max-width:100%}
   #play .cb sup{position:absolute;top:5px;inset-inline-start:calc(50% + 10px);margin:0;padding:1px 6px;font-size:13px}
   #play .cb kbd{display:none}
-  #play .pside{gap:8px;padding:12px 14px}
+  /* (2026-12-11: the card as tall as what it holds, not stretched to the controls — at 1100 px it was a large empty white panel) */
+  #play .pside{flex:0 1 auto;gap:8px;padding:12px 14px}
   #play .psbox{padding-top:7px;gap:3px}
   #play .pstech{gap:4px}#play .pstech .rtag{font-size:13px;padding:3px 9px 3px 7px}#play .pstech .rtag svg{width:15px;height:15px}
 }
