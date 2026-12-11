@@ -1,11 +1,11 @@
-# プリズマティカ（neonmirror/）仕様
+# プリズマティカ（puzzle/neonmirror/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
+URL: https://core-calmdust.github.io/aicoding/puzzle/neonmirror/ ／ 2026-12-08 ALPHA 公開、2026-12-09 正式版（ユーザー指示）。ヴォイドスコープの派生で、大百科のカテゴリは推理（`cat: 'deduce'`）、トップページではパズル枠。ヴォイドスコープと同じ「2D単独ページ」の作り（ステージ・今日の3問・ランキング・ルールコース・ガチャ）。タグ `daily puzzles netrank mobile`。大百科の色 `#a3248f`（ネオンのマゼンタ）。
 
 ## 名前
 - ja プリズマティカ／en Prismatica／zh 棱镜光境／zh-TW 稜鏡光境／ko 프리즈마티카／es Prismatica／fr Prismatica／pt Prismatica／de Prismatica／ru Призматика／tr Prismatica／id Prismatica／hi प्रिज़्मैटिका／ar بريزماتيكا。
 - サブタイトル（i18n `sub`）：ja レーザー反射パズル／en Laser reflection puzzle ほか14言語。ページの `<title>` は「名前 — サブタイトル」、ロゴの右に小さく（幅420px以下では隠す）。トップの絵にも入れる。
-- 2026-12-09 ユーザー指示で「ネオンミラー」（Neon Mirrors）から改名。フォルダ `neonmirror/`・保存キー・DBの節・ゲームid は据え置き。
+- 2026-12-09 ユーザー指示で「ネオンミラー」（Neon Mirrors）から改名。フォルダ `puzzle/neonmirror/`・保存キー・DBの節・ゲームid は据え置き。
 - 光線探査の推理ゲームと「鏡でレーザーを導くパズル」の仕組みだけを借り、名前・絵柄はオリジナル。
 
 ## ルール（engine.js、DOMなし・node と共用）
@@ -35,16 +35,16 @@ URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA �
   - e ミックス：6×6 鏡2+ブロック+ハーフ → 6×6 3色+ブロック → 6×6 白+ピンク+シアン+ブロック+ハーフ → 7×7 鏡3+ブロック+ハーフ
   - f 片面ミラー（LEVEL 21〜24「裏と表」「片道の光」「すれちがう光」「鏡の向こう側」）：5×5 鏡1+片面1 → 5×5 片面2 → 6×6 鏡2+片面2 → 6×6 鏡2+片面2+ブロック。どの面も「片面ミラーの裏を通る光」（タグ t）があり、LEVEL 22 からは「撃ち返すと別の出口に出る光」（タグ w）も必ずある。コースの色 `#b98ee6`。
 - 候補はプール（大きさと駒）ごとに子プロセスで並列に作り tools/cands/ に置く。各面に CPU の撃ち順 `o` を保存（ホームのお手本はこれを再生）。コース内で LEVEL の難しさの中央値が上がる（test.js で確認）。
-- 作り直し：`node neonmirror/tools/gen-stages.js --jobs 4`／`--reselect`（cands から選び直すだけ）。
+- 作り直し：`node puzzle/neonmirror/tools/gen-stages.js --jobs 4`／`--reselect`（cands から選び直すだけ）。
 - 盤は 7×7 まで（スマホで盤を大きく保つため、ヒントの計算もスマホで数秒以内）。
 
 ## 今日の問題（daily.js、tools/gen-daily.js）
 - かんたん 6×6 鏡3、ふつう 6×6 鏡3+ブロック1、むずかしい 6×6 鏡3+ブロック1+ハーフミラー1（par 10 以上の盤だけ：`DAILY.h.min`。駒だけではふつうと同じ手数になったため。種を順に試して最初に当たった盤）。
 - 2026-12-01 から1200日分を前もって作る（子プロセスで並列）。行は `cell.code,…:par`。表の外の日は `dailyGen`。各段で同じ配置は二度出ない。`--tiers h` でその段だけ作り直せる（他の段は今の daily.js の行を残す）。
-- **新しい駒の日**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を、その段の箱に無い駒の箱に（ふつう：ハーフミラー・色の鏡・片面ミラー、むずかしい：色の鏡・片面ミラー）。日割りは共通の shared/dailyvar.js、表は app.js `DVAR_PLAN`。箱は `neonmirror/daily-var.js`（`node neonmirror/tools/gen-daily-var.js`：6×6、コースと同じ「駒が働く」タグ必須、答え1つ、par ふつう 8〜11・むずかしい 10〜13、表と同じ箱なし、各30）。今日の札に駒の札（狭い札はアイコンを省く）、今日の盤の行も駒のアイコン、初めての駒は説明カード。
+- **新しい駒の日**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を、その段の箱に無い駒の箱に（ふつう：ハーフミラー・色の鏡・片面ミラー、むずかしい：色の鏡・片面ミラー）。日割りは共通の shared/dailyvar.js、表は app.js `DVAR_PLAN`。箱は `puzzle/neonmirror/daily-var.js`（`node puzzle/neonmirror/tools/gen-daily-var.js`：6×6、コースと同じ「駒が働く」タグ必須、答え1つ、par ふつう 8〜11・むずかしい 10〜13、表と同じ箱なし、各30）。今日の札に駒の札（狭い札はアイコンを省く）、今日の盤の行も駒のアイコン、初めての駒は説明カード。
 
 ## ランキング（online.js、まいにち数独の Firebase を共用）
-- `neonmirror/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（q ＝ 本数×10⁸＋タイム）、`neonmirror/s/<uid>` ＝ `{ n, i, s }`。ルールは `sudoku/database.rules.json` の `"neonmirror"` 節。**公開はユーザーがコンソールで行う**。`?mock=1` で端末内の模擬データ。
+- `puzzle/neonmirror/d/<日付>/<e|m|h>/<uid>` ＝ `{ n, i, t, r, q }`（q ＝ 本数×10⁸＋タイム）、`puzzle/neonmirror/s/<uid>` ＝ `{ n, i, s }`。ルールは `sudoku/database.rules.json` の `"neonmirror"` 節。**公開はユーザーがコンソールで行う**。`?mock=1` で端末内の模擬データ。
 
 ## 保存
 - `aicoding-neonmirror`：`st`（'L-S' → { s, t, r }）、`cur`（途中の撃った結果と置いた駒）、hints、guide、snd、vib、auto、name、seenRule（m b s c o）、tot、claim、nsk・nskin（専用スキン）など。`aicoding-neonmirror-daily`。
@@ -79,7 +79,7 @@ URL: https://core-calmdust.github.io/aicoding/neonmirror/ ／ 2026-12-08 ALPHA �
 - 各ステップはお手本（発射口が光り、指がタップし、何が起きたかを一文で。駒は指でパレットを選び、向きはタップの回数で）→ あなたの番（本物の盤で撃ち、駒を置き、答え合わせ）。
 - 駒パレットは、ステージ（盤のエリア）が横に広いとき（スマホ）は盤の横に縦一列、そうでなければ盤の下。iPhone 13 mini 375×635 で盤が最大になる方を選ぶ（`kitGap`）。
 
-## 道具（neonmirror/tools/）
+## 道具（puzzle/neonmirror/tools/）
 - test.js（`--fast`）：手作りの盤でのレーザーの動き・全ステージの一意性（素朴な全列挙つき）・駒とタグ・CPU の撃ち順で決まること・コース内の難しさ・ルールの盤・今日の問題・14言語の文。
 - boardtest.html：盤だけの確認（`?inv=m3b1&w=6&fire=&mark=&reveal=`）。thumb.html：トップページの絵（`node tools/pzthumb.js neonmirror`）。build-i18n.js：i18n.js を作る（文は i18n-src.js）。
 

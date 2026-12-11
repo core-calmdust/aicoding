@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../shared/gobtn.css?v=10">
+<style>:root{--gob-base:#153a4c;--gob-face:#3b4f5a;--gob-face-h:#435965;--gob-face-a:#344751;--gob-face-d:#32414a;--gob-rim:#526d7c;--gob-rim-h:#69889a;--gob-rim-d:#44697d;--gob-rim2:#3d708a;--gob-rim2-h:#5b98b8;--gob-ink:#eeebe2;--gob-sub:#cbd3ce;--gob-ink-d:#6b8fa3}   /* 主ボタン・副ボタンの色＝この卓・パネルの色 #153a4c と同じ色相で、控えめに明るく（shared/gobtn.css） */</style>
+<script src="../../shared/latinfs.js?v=2l14"></script>
+<script src="../../shared/phonesnd.js?v=4"></script>
+<meta name="theme-color" content="#0a2230">
+<title>海戦ゲーム | 世界のボドゲ大百科</title>
+<meta name="description" content="海戦ゲーム（Sea Battle）— 見えない海にかくれた艦隊を探して沈める、紙とペン生まれの定番ゲーム。確率マップのヒント、3つのルール、Lv.1〜20のAI。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a2230'/%3E%3Cpath d='M10 36h36l8-6v12l-8 6H10z' fill='%23b9c9d0'/%3E%3Ccircle cx='24' cy='22' r='6' fill='%23ff8f6b'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="../../shared/fonts/gf-outfit-wght-400-500-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-cormorant-garamond-wght-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-shippori-mincho-wght-600-700.css?v=1" rel="stylesheet"><link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700-900.css?v=1" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a2230; --bg2:#0d2a3a; --panel:#0f2c3c; --panel2:#153a4c; --line:#285a70;
+  --text:#eaf6f8; --muted:#b3d0d8; --dim:#7ba3af;
+  --accent:#8fe6d4; --brass:#8fe6d4; --hit:#ff8f6b; --good:#8fe6d4; --red:#ff8f6b;
+  --pad:14px; --side:360px;
+  --font:'Zen Kaku Gothic New','Outfit',system-ui,sans-serif; --num:'Outfit','Zen Kaku Gothic New',sans-serif;
+  /* the sea (デザイン: abyss) */
+  --w1:#1f6484; --w2:#0a2c44; --v1:rgba(190,240,250,.20); --v2:rgba(0,0,0,.16); --grid:rgba(190,235,245,.17); --lbl:#86b1be; --rim:rgba(200,240,250,.34);
+  --h1:#e4ecef; --h2:#a3b5bd; --h3:#62808d; --d1:#f4f8f9; --d2:#aebfc7; --ink:#27414f; --miss:#eaf7fa; --sunk:#5d4a4a; --heat:#ffd27a;
+}
+body.bd-chart{--w1:#efe7d2; --w2:#cfe0db; --v1:rgba(255,255,255,.4); --v2:rgba(90,110,120,.10); --grid:rgba(40,80,105,.24); --rim:rgba(40,80,105,.5);
+  --h1:#6c86a0; --h2:#405a76; --h3:#263b52; --d1:#a3b7c9; --d2:#5f7890; --ink:#16283a; --miss:#2f5876; --sunk:#8a5a4a; --heat:#e0762f}
+body.bd-radar{--w1:#123327; --w2:#051610; --v1:rgba(140,255,200,.16); --v2:rgba(0,0,0,.2); --grid:rgba(130,255,195,.2); --rim:rgba(130,255,195,.4);
+  --h1:#d6e8dc; --h2:#93ad9d; --h3:#577364; --d1:#eef7f1; --d2:#a4bcae; --ink:#1e3a2c; --miss:#c9f7df; --sunk:#5a4a42; --heat:#9dffb0}
+body.bd-dawn{--w1:#4a4674; --w2:#b97b6c; --v1:rgba(255,225,205,.22); --v2:rgba(20,10,40,.14); --grid:rgba(255,235,225,.2); --rim:rgba(255,235,225,.4);
+  --h1:#f0e8e6; --h2:#b7a9ae; --h3:#77697a; --d1:#fbf6f4; --d2:#c2b5b9; --ink:#3a2f45; --miss:#fff3ec; --sunk:#5b4250; --heat:#ffe08a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-text-size-adjust:100%}
+body{background:radial-gradient(1200px 700px at 22% -12%, #16506a 0%, transparent 60%), radial-gradient(900px 600px at 112% 112%, #3a2a3c 0%, transparent 60%), var(--bg);min-height:100lvh}
+button{font:inherit;color:inherit}
+.hidden{display:none!important}
+.app{display:flex;flex-direction:column;gap:8px;padding:10px var(--pad) 24px;max-width:1500px;margin:0 auto}
+.side,.top{display:flex;flex-direction:column;gap:8px;min-width:0}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand-l{min-width:0}
+.series{display:block;font-size:11px;letter-spacing:.14em;color:var(--dim);text-decoration:none}
+.brand h1{margin:2px 0 0;font-family:var(--num);font-size:25px;font-weight:700;letter-spacing:.1em;line-height:1.1;color:#fff;white-space:nowrap}
+.brand h1 small{font-size:11px;margin-inline-start:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);letter-spacing:.14em;vertical-align:4px;font-weight:600}
+.brand-r{display:flex;align-items:center;gap:6px}
+.snd{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;color:var(--muted);text-decoration:none}
+.snd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.snd.off .on-w{display:none}.snd:not(.off) .off-x{display:none}
+#langSel{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:0 8px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.controls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:8px}
+.btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
+.btn.primary{color:var(--text);border-color:rgba(143,230,212,.5)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.on{border-color:var(--heat);color:var(--heat)}
+
+/* ---------- the board ---------- */
+.board-area{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:var(--bw);min-height:28px;padding:0 4px}
+.bhead .bt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;letter-spacing:.08em;white-space:nowrap}
+.bhead .bt i{width:9px;height:9px;border-radius:50%;background:var(--hit);box-shadow:0 0 0 4px rgba(255,143,107,.18)}
+body.view-own .bhead .bt i{background:var(--accent);box-shadow:0 0 0 4px rgba(143,230,212,.18)}
+.bhead .bs{font-family:var(--num);font-size:14.5px;color:var(--muted);white-space:nowrap;display:flex;gap:5px;align-items:center}
+.bhead .bs b{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--heat)}.bhead .bs b.u{background:none;box-shadow:inset 0 0 0 1.5px var(--dim)}
+.board-area{--bw:min(100%, calc(100lvh - 300px), 760px)}
+.frame{position:relative;width:var(--bw);aspect-ratio:1;min-width:270px;border-radius:18px;background:linear-gradient(160deg,#17404f,#0b2532);border:1px solid var(--line);box-shadow:0 24px 50px -22px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.07);padding:1.2%}
+.frame svg{display:block;width:100%;height:100%;touch-action:manipulation;transition:opacity .22s, transform .22s}
+body.swapping .frame svg{opacity:0;transform:scale(.975)}
+body.placing .frame svg{touch-action:none}
+.frame.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,0)}80%{transform:translate(2px,1px)}}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);padding:10px 24px;border-radius:999px;background:rgba(8,28,40,.9);border:1px solid var(--accent);color:var(--accent);font-weight:700;font-size:19px;letter-spacing:.06em;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:5;backdrop-filter:blur(4px)}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast.hit{border-color:var(--hit);color:var(--hit)}
+/* svg parts */
+.sb-w1{stop-color:var(--w1)}.sb-w2{stop-color:var(--w2)}.sb-v1{stop-color:var(--v1)}.sb-v2{stop-color:var(--v2)}
+.sb-h1{stop-color:var(--h1)}.sb-h2{stop-color:var(--h2)}.sb-h3{stop-color:var(--h3)}.sb-d1{stop-color:var(--d1)}.sb-d2{stop-color:var(--d2)}
+.sb-grid{stroke:var(--grid);stroke-width:.28;fill:none}
+.sb-rim{fill:none;stroke:var(--rim);stroke-width:.4}
+.sb-lbl{font-family:var(--num);font-size:3.5px;font-weight:600;fill:var(--lbl);text-anchor:middle}
+.sb-hull{stroke:var(--ink);stroke-width:.35}
+.sb-top{stroke:var(--ink);stroke-width:.25}.sb-fun{fill:var(--ink);opacity:.75}.sb-dot{fill:var(--ink)}
+.sb-gun{stroke:var(--ink);stroke-width:.55;stroke-linecap:round;fill:none}
+.sb-run{stroke:var(--ink);stroke-width:.3;stroke-dasharray:2 1.4;opacity:.6;fill:none}.sb-seam{stroke:var(--ink);stroke-width:.25;opacity:.5;fill:none}
+.sb-shadow{opacity:.45}.sb-shadow *{fill:#001018!important;stroke:none!important}
+.sb-deck{stroke:var(--ink);stroke-width:.18;opacity:.55}.sb-lift{fill:none;stroke:var(--ink);stroke-width:.22;opacity:.55}.sb-fin{fill:var(--h3);stroke:var(--ink);stroke-width:.25}.sb-run.a{stroke-dasharray:none;opacity:.35}
+.sb-ship.sunk :is(.sb-hull,.sb-top,.sb-deck,.sb-fin){fill:var(--sunk)}.sb-ship.sunk{opacity:.92}
+.sb-ship.ghost{opacity:.8}.sb-ship.bad .sb-hull{fill:#e2634a}
+.sb-ship.pick .sb-hull{stroke:var(--heat);stroke-width:.7}
+body.placing .frame .sb-ship{cursor:grab}
+.sb-heat{fill:var(--heat)}
+.sb-glow{fill:rgba(255,210,122,.22);stroke:var(--heat);stroke-width:.5;animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{to{fill:rgba(255,210,122,.5)}}
+.sb-hit{fill:#ff7a4d;stroke:#fff3e6;stroke-width:.5}
+.sb-miss{fill:var(--miss);opacity:.9}.sb-missring{fill:none;stroke:var(--miss);stroke-width:.3;opacity:.42}
+.sb-last{fill:none;stroke:var(--miss);stroke-width:.45;opacity:.8;stroke-dasharray:2.2 1.5}
+.sb-best circle{fill:none;stroke:var(--heat);stroke-width:.6}.sb-best path{stroke:var(--heat);stroke-width:.6;stroke-linecap:round}
+.sb-best{animation:best 1s ease-in-out infinite alternate}@keyframes best{to{opacity:.45}}
+.sb-scan rect{fill:rgba(143,230,212,.07);stroke:#8fe6d4;stroke-width:.45;stroke-dasharray:2.4 1.6;opacity:.6}.sb-scan circle{fill:#0d3140;stroke:#8fe6d4;stroke-width:.4}.sb-scan text{font-family:var(--num);font-size:3.6px;font-weight:700;fill:#8fe6d4;text-anchor:middle}
+.sb-scan.new rect{opacity:1;fill:rgba(143,230,212,.12)}.sb-scan{pointer-events:none}
+/* the new ships (2026-11-20): a dented plate (armored), a shot under the smoke (?), the smoke over a sea */
+.sb-dent{fill:rgba(255,196,90,.18);stroke:#ffc45a;stroke-width:.7}.sb-dentx{fill:none;stroke:#ffc45a;stroke-width:.55;stroke-linecap:round;stroke-linejoin:round}
+.sb-mine path{stroke:#ff8a6a;stroke-width:.7;stroke-linecap:round}.sb-mine circle{fill:#3a1e1a;stroke:#ff8a6a;stroke-width:.7}
+.sb-lit path{stroke:rgba(200,225,235,.55);stroke-width:.7;stroke-linecap:round}.sb-lit.on rect{fill:rgba(255,170,90,.16);stroke:#ffaa5a;stroke-width:.6;stroke-dasharray:1.4 1}.sb-lit.on text{fill:#ffcf9a;font-size:4.6px;font-weight:800;text-anchor:middle}
+.sb-fogc{fill:rgba(220,228,240,.28);stroke:rgba(230,236,245,.7);stroke-width:.35;stroke-dasharray:1 .8}.sb-fogq{font:800 4.4px var(--font,system-ui);fill:#eef3fa;text-anchor:middle}
+.sb-smoke{fill:rgba(205,214,228,.16);pointer-events:none}.sb-fx-smoke{fill:rgba(225,232,242,.45);animation:sbpuff .9s ease-out forwards}@keyframes sbpuff{from{transform-box:fill-box;transform-origin:center;transform:scale(.5);opacity:.9}to{transform-box:fill-box;transform-origin:center;transform:scale(1.8);opacity:0}}
+.sb-fx-scan{fill:rgba(143,230,212,.25);stroke:#8fe6d4;stroke-width:.6;animation:scanbox .9s ease-out both}@keyframes scanbox{from{opacity:0}30%{opacity:1}to{opacity:0}}
+.sb-fx-ring.scan{stroke:#8fe6d4;stroke-width:.7;animation-duration:.9s}
+.sb-aim rect{fill:rgba(255,255,255,.1);stroke:#fff;stroke-width:.4}.sb-aim path{stroke:#fff;stroke-width:.4;stroke-linecap:round}
+.sb-aim{pointer-events:none}
+.sb-fx{pointer-events:none}
+.sb-fx-lock circle{fill:none;stroke:#fff;stroke-width:.5}.sb-fx-lock path{stroke:#fff;stroke-width:.5;stroke-linecap:round}
+.sb-fx-lock > *{transform-box:fill-box;transform-origin:center}
+.sb-fx-lock{animation:lock .38s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lock{from{opacity:0;scale:2.6;rotate:40deg}to{opacity:1;scale:1;rotate:0deg}}
+.sb-fx-ring{fill:none;stroke:var(--miss);stroke-width:.5;transform-box:fill-box;transform-origin:center;animation:ring .8s ease-out both}
+.sb-fx-ring.d2{animation-delay:.16s}.sb-fx-ring.hit{stroke:#ffb070;animation-duration:.6s}
+@keyframes ring{from{transform:scale(.4);opacity:.95}to{transform:scale(3.3);opacity:0}}
+.sb-fx-drop{fill:var(--miss);transform-box:fill-box;transform-origin:center;animation:drop .5s ease-out both}
+@keyframes drop{from{transform:scale(1.5);opacity:1}to{transform:scale(.2);opacity:0}}
+.sb-fx-blast{transform-box:fill-box;transform-origin:center;animation:blast .7s ease-out both}
+@keyframes blast{from{transform:scale(.3);opacity:1}60%{opacity:.9}to{transform:scale(2.5);opacity:0}}
+.sb-fx-sparks path{stroke:#ffd9a8;stroke-width:.5;stroke-linecap:round;animation:spark .6s ease-out both}
+@keyframes spark{from{stroke-dasharray:3 9;stroke-dashoffset:0;opacity:1}to{stroke-dasharray:3 9;stroke-dashoffset:-6;opacity:0}}
+
+/* ---------- side ---------- */
+.label{font-size:12.5px;letter-spacing:.14em;color:var(--dim)}
+.deploy{display:none}
+body.placing .deploy{display:block}
+.deploy h3{margin:0 0 4px;font-size:18px;letter-spacing:.06em}
+.deploy p{margin:0 0 12px;font-size:14.5px;color:var(--muted);line-height:1.6}
+.deploy .acts{display:flex;gap:10px}
+.deploy .acts button{flex:1 1 0;height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.deploy .acts button.go{background:linear-gradient(180deg,#a8f0e0,#5fcdb8);border-color:#c4f7ec;color:#06302b}
+.radar{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
+body.placing .radar{display:none}
+.mini{position:relative;padding:0;border:1px solid var(--line);border-radius:12px;background:#0b2532;cursor:pointer;overflow:hidden;aspect-ratio:1;width:132px}
+.mini svg{display:block;width:100%;height:100%}
+.mini .cap{position:absolute;left:0;right:0;bottom:0;padding:10px 6px 4px;font-size:11.5px;letter-spacing:.06em;text-align:center;color:#fff;background:linear-gradient(180deg,transparent,rgba(4,18,26,.82));white-space:nowrap}
+.mini:hover{border-color:var(--accent)}
+.fleets{display:flex;flex-direction:column;gap:10px;min-width:0}
+.fl .fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14.5px;font-weight:700;white-space:nowrap}
+.fl .fh span{font-family:var(--num);font-weight:500;font-size:13.5px;color:var(--muted)}
+.fl.turn .fh b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-inline-start:7px;vertical-align:2px;animation:best 0.8s ease-in-out infinite alternate}
+.pips{display:flex;gap:5px 6px;margin-top:6px}
+.pips{flex-wrap:nowrap}.pip{display:flex;gap:1.5px}.pip i{width:6.4px;height:11px;border-radius:2px;background:var(--h2)}
+.pip i:first-child{border-radius:2px 2px 2px 5px}.pip i:last-child{border-radius:2px 6px 6px 2px}
+.pip i.x{background:var(--hit)}.pip.dead{opacity:.5}.pip.dead i{background:var(--hit)}
+.fl.foe .pip i{background:#6f8f9c}.fl.foe .pip.dead i{background:var(--hit)}
+.status{font-size:15.5px;color:var(--text);padding:10px 14px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line);display:flex;align-items:center;line-height:1.45}
+.evalrow{display:flex;justify-content:space-between;align-items:baseline}
+.evalrow .val{font-family:var(--num);font-weight:600;font-size:16px}
+.evalbar{position:relative;height:10px;border-radius:999px;background:#3a2a30;overflow:hidden;margin:8px 0}
+.evalbar .fill{position:absolute;inset:0 auto 0 0;width:50%;background:linear-gradient(90deg,#5fcdb8,#a8f0e0);border-radius:999px;transition:width .5s}
+.evalbar .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.5)}
+.graph{display:block;width:100%;height:52px}
+.kifu-card{display:flex;flex-direction:column;min-height:0}
+.kifu-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kifu{flex:1;min-height:60px;max-height:190px;overflow-y:auto;margin-top:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 8px;align-content:start;font-family:var(--num);font-size:14px;color:var(--muted);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.kifu .k{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:2px 4px;border-radius:6px}
+.kifu .k em{font-style:normal;color:var(--dim);font-size:12px;min-width:1.7em;text-align:end}
+.kifu .k i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--accent)}.kifu .k i.s1{background:#c7a3b1}
+.kifu .k .x{color:var(--hit);font-weight:600}.kifu .k .s{color:#ffd27a;font-weight:700}
+.kifu .empty{grid-column:1/-1;color:var(--dim);font-size:14px;padding:6px 0;font-family:var(--font)}
+
+/* タクティクス: the draft (deploy) and the skill bar (battle) */
+.draft{display:none}
+body.drafting .draft{display:block}body.drafting .deploy{display:none}
+.draft .dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.draft .dh b{margin-inline-end:auto}
+#btnShipList{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-size:12.5px;cursor:pointer;white-space:nowrap}
+#shipList .sl{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}#shipList .sl b{font-size:15px}#shipList .sl small{display:block;font-size:12.5px;color:var(--muted);line-height:1.45}#shipList .sl .dc{font-family:var(--num);font-size:14px;color:var(--heat)}#shipList .pip i{width:8px;height:12px}
+.draft .dh b{font-size:17px;letter-spacing:.06em}.draft .dh span{font-family:var(--num);font-size:16px;font-weight:600;color:var(--accent)}.draft .dh span.me{color:var(--heat)}
+.dr{display:grid;grid-template-columns:54px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}
+.dr .dn{min-width:0}.dr .dn b{display:block;font-size:15px;white-space:nowrap}.dr .dn small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnPick{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink,#e8f4f6);font-size:15.5px;font-weight:700;cursor:pointer;letter-spacing:.04em}
+#btnPick.go{border-color:#c4f7ec;background:linear-gradient(180deg,#a8f0e0,#5fcdb8);color:#06302b}
+.drf{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 4px}.drf span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:var(--muted)}.drf span.out{opacity:.35;text-decoration:line-through}
+.drf .g0,.pc.g0 .pcost,#pickGrid h3.g0{--rc:#ff9f7a}.drf .g1,.pc.g1 .pcost,#pickGrid h3.g1{--rc:#7fd8ff}.drf .g2,.pc.g2 .pcost,#pickGrid h3.g2{--rc:#9ff0c8}.drf .g3,.pc.g3 .pcost,#pickGrid h3.g3{--rc:#c9c9d6}
+.drf span{border-color:color-mix(in srgb,var(--rc) 40%,transparent)}
+#pickOverlay .modal{width:min(1080px,calc(100vw - 32px));padding:20px 22px}
+.pkh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:-20px;z-index:2;background:linear-gradient(180deg,#184156 80%,rgba(24,65,86,0));margin:-20px -22px 0;padding:20px 22px 10px}
+.pkh h2{margin:0}#pickHead{display:flex;gap:14px;align-items:baseline}#pickHead b{color:var(--heat);font-size:16px}#pickHead span{font-family:var(--num);color:var(--muted);font-size:14px}
+#pickGrid h3{margin:14px 0 8px;font-size:13px;letter-spacing:.16em;color:var(--rc)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pc{position:relative;display:flex;flex-direction:column;gap:8px;padding:12px 12px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.1)}
+.pc .pt{display:flex;align-items:center;gap:8px}.pc .pt b{font-size:16px}.pc .pt em{margin-inline-start:auto;font-style:normal;font-family:var(--num);color:var(--muted);font-size:13px}
+.pc .pcost{min-width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:15px;color:#08202a;background:var(--rc)}
+.pc .pa{min-height:34px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:9px;background:rgba(0,0,0,.18);padding:6px}.pc .pa .pship{flex:1;display:flex;justify-content:center}.pc .pa .pship svg{height:22px;width:auto;max-width:100%}
+.pc .pa.wide{justify-content:flex-start;padding:8px}.pc .pa.wide .pship svg{height:18px}
+.reach{width:132px;height:132px;flex:none}.reach rect{fill:rgba(255,255,255,.06)}.reach rect.a{fill:#ff8a5c}.reach rect.s{fill:#58c8ff}.reach rect.p{fill:rgba(255,138,92,.38)}.reach rect.m{fill:none;stroke:#ff8a5c;stroke-width:1.2;stroke-dasharray:2 1.5}.reach rect.aim{fill:none;stroke:#fff;stroke-width:1.4}.reach .arw{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#pickTabs{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;padding-top:4px}#pickTabs button{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer}#pickTabs button em{font-style:normal;font-family:var(--num);margin-inline-start:6px;opacity:.75;font-weight:500}
+#pickTabs button.on{color:#08202a;background:var(--rc);border-color:var(--rc)}#pickTabs .g0{--rc:#ff9f7a}#pickTabs .g1{--rc:#7fd8ff}#pickTabs .g2{--rc:#9ff0c8}#pickTabs .g3{--rc:#c9c9d6}
+#pickGrid{padding-top:12px}
+.flv{margin-inline-start:8px;height:24px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap}.fl .fh{align-items:center}.fl .fh span{margin-inline-start:auto}
+.dw .flv{float:right;margin:0}#pickHead .flv{height:30px;font-size:13px}
+:is(#fleetOverlay,#shipsOverlay) .modal{width:min(1080px,calc(100vw - 32px));padding:20px 22px}#fleetTabs{flex-basis:100%;display:flex;gap:6px;padding-top:4px}#fleetTabs button{height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer}#fleetTabs button.on{background:#e8f4f6;color:#08202a}
+#fleetGrid{padding-top:12px}.pc .pst{font-size:13px;font-weight:700;text-align:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--muted)}.pc .pst.r{color:#06302b;background:linear-gradient(180deg,#a8f0e0,#5fcdb8)}.pc .pst.x{color:#ffb4a0;background:rgba(226,99,74,.16)}.pc.sunk{opacity:.6}.pc.sunk .pa{filter:grayscale(1)}
+@media (max-width: 600px){ :is(#fleetOverlay,#shipsOverlay){padding:8px} :is(#fleetOverlay,#shipsOverlay) .modal{width:100%;max-height:calc(100dvh - 16px);padding:14px} }
+.pc .ps{display:flex;align-items:center;gap:7px}.pc .ps .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}.pc .ps b{font-size:14.5px}.pc .ps small{margin-inline-start:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pc p{margin:0;font-size:13px;line-height:1.5;color:#cfe2e8;flex:1}
+.pc button{height:38px;border-radius:10px;border:1px solid #c4f7ec;background:linear-gradient(180deg,#a8f0e0,#5fcdb8);color:#06302b;font-size:14.5px;font-weight:700;cursor:pointer}
+.pc button:disabled{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--dim);cursor:default}
+.pc.off:not(.taken){opacity:.72}.pc.taken{outline:2px solid var(--heat);outline-offset:-2px}
+#pickLegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-top:8px}#pickLegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}#pickLegend .a{background:#ff8a5c}#pickLegend .s{background:#58c8ff}#pickLegend .p{background:rgba(255,138,92,.38)}#pickLegend .m{border:1.2px dashed #ff8a5c}#pickLegend .t{border:1.4px solid #fff}#pickLegend b{font-weight:500}
+@media (max-width: 600px){ .pc .pa.wide{flex-direction:column;align-items:center;gap:6px} .pc .pa.wide .pship svg{height:14px} .reach{width:112px;height:112px} #pickOverlay{padding:8px} #pickOverlay .modal{width:100%;max-height:calc(100dvh - 16px);padding:14px} .pkh{margin:-14px -14px 0;padding:14px 14px 8px;top:-14px} .pg{grid-template-columns:1fr 1fr;gap:8px} .pc{padding:9px;gap:6px} .pc .pt b{font-size:14px} .pc p{font-size:12px} .pc .ps small{display:none} .pc button{height:34px;font-size:13.5px} }
+.dr .dn{cursor:pointer}.dr.open .dn small{white-space:normal;overflow:visible;color:#d6e8ee}
+.dr .dc{font-family:var(--num);font-size:14px;color:var(--heat);white-space:nowrap}
+.dr button{height:36px;min-width:64px;padding:0 12px;border-radius:10px;border:1px solid #c4f7ec;background:linear-gradient(180deg,#a8f0e0,#5fcdb8);color:#06302b;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dr button:disabled{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--dim)}.dr.out{opacity:.45}.dr .dn b em{font-style:normal;font-family:var(--num);font-weight:500;color:var(--muted);margin-inline-start:8px;font-size:14px}
+#drWho{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.dw{padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.18);min-width:0}.dw.turn{border-color:var(--heat)}
+.dw .fh{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}.dw .fh span{font-family:var(--num);font-weight:500;font-size:13px;color:var(--muted)}
+.dw .pips{flex-wrap:wrap;min-height:28px;align-items:center}.dw .none{color:var(--dim)}
+#btnDrStop{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:15.5px;font-weight:700;cursor:pointer}#btnDrStop:disabled{opacity:.4;cursor:default}
+.dr button:disabled{opacity:.3;cursor:default}.dr .n{font-family:var(--num);font-weight:700;font-size:16px;text-align:center}
+.dr .pip i{width:8px;height:12px}
+.skills{display:none;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px;padding:8px}
+body.tac:not(.placing) .skills{display:grid}
+.sk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.2);cursor:pointer;min-width:0}
+.sk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sk b{font-size:13.5px;white-space:nowrap}.sk small{font-family:var(--num);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.sk.ready{border-color:rgba(143,230,212,.55);color:var(--text)}.sk.ready small{color:var(--accent)}
+.sk.armed{background:var(--accent);border-color:#c4f7ec;color:#06302b}.sk.armed small{color:#06302b}
+.sk.wait{color:var(--dim);cursor:default}.sk.lost{color:var(--dim);opacity:.45;cursor:default}.sk.lost b{text-decoration:line-through}
+.sk:disabled{cursor:default}
+.fl .cds{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.fl .cds span{font-family:var(--num);font-size:12.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.fl .cds span.r{border-color:var(--hit);color:var(--hit)}.fl .cds span.x{opacity:.4;text-decoration:line-through}
+/* ---------- PC: board + 360px side ---------- */
+@media (min-width:1040px) and (min-aspect-ratio:3/4){
+  .app{display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-areas:"top top" "board side";gap:18px 24px;align-items:start;padding-top:18px}
+  .top{grid-area:top}.board-area{grid-area:board}.side{grid-area:side}
+  .board-area{--bw:min(100%, calc(100vh - 170px), 860px)}
+  html:is(.hb-on,.hb-atlas){--vh:calc(100vh - var(--hb-h, 56px));--bd:min(calc(var(--vh) - 40px - 34px), calc(100vw - var(--side) - 24px - 64px), 1000px)}
+  @supports (height:100dvh){html:is(.hb-on,.hb-atlas){--vh:calc(100dvh - var(--hb-h, 56px))}}
+  html:is(.hb-on,.hb-atlas) body{overflow:hidden}
+  html:is(.hb-on,.hb-atlas) .top{display:none}
+  html:is(.hb-on,.hb-atlas) .app{max-width:none;margin:0;height:var(--vh);grid-template-columns:var(--bd) var(--side);grid-template-areas:"board side";justify-content:center;align-content:center;align-items:stretch;gap:0 24px;padding:20px 32px}
+  html:is(.hb-on,.hb-atlas) .board-area{--bw:var(--bd);align-self:center}
+  html:is(.hb-on,.hb-atlas) .frame{min-width:0}
+  html:is(.hb-on,.hb-atlas) .side{height:var(--bd);max-height:var(--bd);align-self:end;overflow-y:auto;overscroll-behavior:contain;gap:10px}   /* (the board's caption sits above its box: the side starts where the box starts — 2026-11-20 user) */
+  html:not(.hb-on):not(.hb-atlas) .side{margin-top:34px}
+  html:is(.hb-on,.hb-atlas) .side > *{flex:none}
+  html:is(.hb-on,.hb-atlas) .side > .kifu-card{flex:1 1 auto;min-height:110px}
+  html:is(.hb-on,.hb-atlas) .kifu{max-height:none}
+  .radar{grid-template-columns:150px minmax(0,1fr)}.mini{width:150px}
+}
+/* ---------- phones ---------- */
+@media (pointer: coarse) and (max-width: 760px){
+  body.drafting .board-area{--bw:min(62%, calc(100lvh - 590px))}body.drafting .frame{min-width:170px}
+  .controls .btn{font-size:11.5px;padding:7px 0}.controls .btn svg{width:18px;height:18px}
+  .brand h1{font-size:22px}
+  .board-area{--bw:min(100%, calc(100lvh - 318px))}
+  .radar{grid-template-columns:104px minmax(0,1fr);gap:12px}.mini{width:104px}
+  .card{padding:10px 12px}
+}
+.mtabs{display:none;background:linear-gradient(180deg,#123446,#0a2230);border-top:1px solid var(--line)}
+.mtabs button{background:none;border:0;color:var(--muted);position:relative;cursor:pointer}
+.mtabs button.sel{color:var(--accent)}
+
+/* ---------- dialogs ---------- */
+.overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(3,14,20,.66);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s;padding:16px}
+.overlay.show{opacity:1;pointer-events:auto}
+/* (2026-12-03) a dialog that is not shown is not painted (it keeps its layout and fades as before): before, every hidden dialog was a full-screen layer with its own blur of the page — about 20 MB each on a phone at 3× (reversi: claude/game-conventions-addendum.md) */
+.overlay{visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+.overlay.show{visibility:visible;transition:opacity .2s,visibility 0s}
+.modal{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:linear-gradient(180deg,#184156,#0e2c3b);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 40px 80px rgba(0,0,0,.6)}
+.modal h2{margin:0 0 14px;font-size:21px;letter-spacing:.08em;font-family:var(--num)}
+.field{margin:0 0 14px}
+.field > label{display:block;font-size:12.5px;letter-spacing:.1em;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg button{flex:1;height:40px;border:0;border-radius:9px;background:none;cursor:pointer;font-size:15px;color:var(--muted);white-space:nowrap}
+.seg button.on{background:var(--accent);color:#06302b;font-weight:700}
+.ng-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+@media (max-width:640px){.ng-cols{grid-template-columns:1fr;gap:0}}
+@media (hover: hover) and (pointer: fine) and (min-width: 820px){ #newOverlay .modal{width:min(980px,calc(100vw - 64px))} }
+.level-wrap{display:flex;flex-direction:column-reverse;gap:6px}
+.level-wrap input{width:100%;margin:0;accent-color:var(--accent);height:32px;touch-action:pan-y}
+.level-name{font-weight:700;color:var(--accent);font-size:18px;font-family:var(--num);display:flex;align-items:baseline;gap:10px;min-height:24px}
+.level-name small{font-weight:500;font-size:14px;color:var(--muted)}
+.dsg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dsg button{display:flex;flex-direction:column;gap:6px;align-items:center;padding:7px 7px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.22);cursor:pointer;font-size:14px;color:var(--muted);white-space:nowrap}
+#newOverlay .modal #bdRow.dsg{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:100%}
+.dsg button svg{display:block;width:100%;height:auto;aspect-ratio:1.5;border-radius:8px}
+.dsg button.on{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent)}
+.ngt-gcard .gart svg{width:auto!important;height:64px!important}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.mbtn{height:46px;min-width:128px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:16px;font-weight:600;white-space:nowrap}
+.mbtn.go{background:linear-gradient(180deg,#a8f0e0,#5fcdb8);border-color:#c4f7ec;color:#06302b;font-weight:800}
+#newOverlay .modal-actions .mbtn{flex:1 1 0}
+#resultOverlay .modal{width:min(480px,100%);text-align:center}
+.result-big{font-family:var(--num);font-size:38px;font-weight:700;letter-spacing:.12em;margin:4px 0 2px}
+.result-big.win{color:var(--accent)}.result-big.lose{color:var(--hit)}
+.result-sub{color:var(--muted);font-size:16px;margin-bottom:14px}
+.result-rows{display:grid;gap:8px;margin:0 0 16px;text-align:start}
+.result-rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:15.5px;white-space:nowrap}
+.result-rows div b{font-weight:700}.result-rows div span{font-family:var(--num);color:var(--muted)}
+#resultOverlay .modal-actions{justify-content:center}#resultOverlay .mbtn{flex:1 1 0}
+#rulesOverlay .modal{display:flex;flex-direction:column}
+@media (min-width: 900px) and (min-height: 561px){ #rulesOverlay .modal{width:min(1000px,calc(100vw - 64px));height:min(880px,calc(100dvh - 32px));max-height:none} }
+@media not all and (min-width: 900px) and (min-height: 561px){ #rulesOverlay{padding:10px} #rulesOverlay .modal{width:100%;height:calc(100dvh - 20px);padding:14px} }
+#rulesBody{flex:1;min-height:0;display:flex;flex-direction:column}
+#rulesBody > .rt{flex:1;min-height:0}
+.rt-fleet{display:grid;gap:8px;margin:6px 0 0;font-size:15px}
+.rt-fleet div{display:flex;align-items:center;gap:12px}.rt-fleet .pip i{width:16px;height:18px}
+
+/* the pick sheet and the fleet sheet: a fixed-size gilt panel (2026-11-20 user: タブで大きさを変えない・Luxury) */
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux{--gold:#d8b46a;--gold2:#f3dea6;--gold3:#9c7a3c;--ink2:#0a1622;width:min(1120px,calc(100vw - 32px));height:min(840px,calc(100dvh - 32px));max-height:none;display:flex;flex-direction:column;overflow:hidden;padding:0!important;border-radius:20px;
+  background:radial-gradient(120% 80% at 50% -10%,#1d3a52 0%,#0f2233 45%,#081420 100%);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 5px rgba(8,20,32,.9),inset 0 0 0 6px color-mix(in srgb,var(--gold) 22%,transparent),0 40px 90px -30px rgba(0,0,0,.9)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pkh{position:static;margin:0;padding:24px 30px 0;background:none;flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux h2{font-family:'Shippori Mincho','Cormorant Garamond',serif;font-weight:700;font-size:26px;letter-spacing:.18em;margin:0;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,var(--gold3));-webkit-background-clip:text;background-clip:text;color:transparent}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pkh::after{content:'';flex-basis:100%;height:1px;margin-top:2px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 70%,transparent) 20%,color-mix(in srgb,var(--gold) 70%,transparent) 80%,transparent);order:5}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead{margin-inline-start:auto;gap:16px}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead b{font-family:'Shippori Mincho',serif;color:var(--gold2);font-size:16px;letter-spacing:.08em}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead span{color:#b9c8cf;font-family:'Cormorant Garamond',var(--num);font-size:17px;letter-spacing:.04em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs{order:6;gap:4px;padding:0}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button{height:40px;padding:0 18px;border-radius:0;border:0;border-bottom:2px solid transparent;background:none;color:#8fa4ae;font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.12em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button em{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold3)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button.on{color:var(--gold2);background:none;border-bottom-color:var(--gold)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button.on em{color:var(--gold)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rc);margin-inline-end:8px;vertical-align:2px;opacity:.85}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickLegend{order:7;padding:6px 0 10px;color:#8fa4ae}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickGrid,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux :is(#fleetGrid,#shipGrid){flex:1;min-height:0;overflow-y:auto;padding:18px 30px 22px;overscroll-behavior:contain;scrollbar-color:color-mix(in srgb,var(--gold) 40%,transparent) transparent}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions{flex:none;margin:0;padding:14px 30px 20px;border-top:1px solid color-mix(in srgb,var(--gold) 22%,transparent);background:rgba(4,12,20,.35)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions .mbtn{border-color:color-mix(in srgb,var(--gold) 45%,transparent);color:var(--gold2);background:rgba(0,0,0,.2);font-family:'Shippori Mincho',serif;letter-spacing:.1em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pg{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{border-radius:14px;padding:14px;gap:10px;background:linear-gradient(165deg,#16304a 0%,#0e2133 55%,#0a1826 100%);border:1px solid color-mix(in srgb,var(--gold) 26%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 30px -20px rgba(0,0,0,.9)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc::before{content:'';position:absolute;left:14px;right:14px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--rc,var(--gold));opacity:.75}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.g0{--rc:#ff9f7a}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.g1{--rc:#7fd8ff}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.g2{--rc:#9ff0c8}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.g3{--rc:#c9c9d6}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt b{font-family:'Shippori Mincho',serif;font-size:17px;letter-spacing:.06em;color:#f4ecd8}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt em{font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--gold3)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pcost{min-width:32px;height:32px;border-radius:50%;font-family:'Cormorant Garamond',serif;font-size:19px;color:#2a1d08;background:radial-gradient(circle at 35% 30%,#fff2c8,#e3c07a 45%,#a8823f 100%);box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 -2px 3px rgba(0,0,0,.25)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa{background:rgba(2,10,18,.55);border:1px solid color-mix(in srgb,var(--gold) 16%,transparent);border-radius:10px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps b{color:var(--gold2);font-size:15px;letter-spacing:.04em}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps .ic{color:var(--gold)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps small{color:#8fa4ae}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc p{color:#c9d6dc}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button{border-radius:999px;border:1px solid #f3dea6;background:linear-gradient(180deg,#f6e3ae,#d8b46a 55%,#b48d48);color:#2a1d08;font-family:'Shippori Mincho',serif;font-weight:700;letter-spacing:.2em;box-shadow:0 6px 16px -8px rgba(216,180,106,.7)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button:disabled{background:rgba(0,0,0,.25);border-color:color-mix(in srgb,var(--gold) 25%,transparent);color:#7f8f97;box-shadow:none;letter-spacing:.1em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.taken{outline:none;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 26px -8px rgba(216,180,106,.6)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst{border-radius:999px;background:rgba(0,0,0,.25);border:1px solid color-mix(in srgb,var(--gold) 20%,transparent);color:#b9c8cf}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst.r{background:linear-gradient(180deg,#f6e3ae,#d8b46a 55%,#b48d48);color:#2a1d08;border-color:#f3dea6}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec{margin-bottom:22px}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec h3{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-family:'Shippori Mincho',serif;font-size:17px;letter-spacing:.14em;color:var(--gold2)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 55%,transparent),transparent)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec h3 small{font-family:'Cormorant Garamond',serif;color:#8fa4ae;font-size:15px;letter-spacing:.04em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .none{color:#8fa4ae;margin:0}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pship{flex-direction:column;align-items:center;gap:7px}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen{display:flex;align-items:center;gap:3px}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen i{width:9px;height:9px;border-radius:2px;background:linear-gradient(180deg,#f3dea6,#b48d48)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen b{white-space:nowrap;margin-inline-start:6px;font-family:'Shippori Mincho',serif;font-size:13px;color:var(--gold2);letter-spacing:.06em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead > *{white-space:nowrap}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux{font-variant-numeric:lining-nums tabular-nums}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux :is(#pickHead span,.pcost,.pt em,#pickTabs button em,.fsec h3 small){font-variant-numeric:lining-nums tabular-nums;font-feature-settings:'lnum' 1,'tnum' 1}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead span{font-family:var(--num);font-size:15px;letter-spacing:.02em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt em{font-family:var(--num);font-size:13px;color:#a08a5c}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pcost{font-family:var(--num);font-size:16px;font-weight:700}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button em{font-family:var(--num);font-size:13px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec h3 small{font-family:var(--num);font-size:13px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa{overflow:hidden}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa.wide{flex-direction:column;align-items:center;gap:8px;padding:10px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa .pship{max-width:100%;min-width:0}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa .pship svg{height:16px;max-width:100%}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen b{font-family:var(--num);font-weight:600}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .flv{border-color:color-mix(in srgb,var(--gold) 50%,transparent);color:var(--gold2);background:rgba(0,0,0,.25);font-family:'Shippori Mincho',serif;letter-spacing:.06em}
+@media (max-width: 600px){ :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead b{font-size:14px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead span{font-size:15px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead{gap:6px 10px;flex-wrap:wrap;min-width:0} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead .flv{margin-inline-start:auto;height:28px;font-size:12.5px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pkh{min-width:0} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux{overflow-x:hidden} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickLegend{gap:4px 10px;font-size:11px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux{width:100%;height:calc(100dvh - 16px);border-radius:16px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pkh{padding:16px 16px 0} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux h2{font-size:21px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead{margin-inline-start:0;flex-basis:100%;justify-content:space-between} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs{overflow-x:auto;flex-wrap:nowrap} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button{padding:0 11px;font-size:14px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickGrid,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux :is(#fleetGrid,#shipGrid){padding:12px 12px 16px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pg{grid-template-columns:1fr 1fr;gap:9px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{padding:10px;gap:7px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt b{font-size:14.5px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions{padding:10px 14px 14px} }
+
+/* chic pass (2026-11-20 user: 黄色系のボタンをやめてシックに・全体を見直す): dark lacquer with gilt hairlines, gold only as line and lettering */
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux{background:radial-gradient(130% 90% at 50% -20%,#17314a 0%,#0c1c2b 50%,#070f18 100%)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{background:linear-gradient(170deg,#0f2131 0%,#0b1824 60%,#09141e 100%);border-color:rgba(216,180,106,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 36px -26px rgba(0,0,0,.95)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc:hover{border-color:rgba(216,180,106,.36)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc::before{height:1px;left:22px;right:22px;opacity:.55}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pcost{background:#08131d;color:var(--gold2);box-shadow:0 0 0 1px rgba(216,180,106,.65),inset 0 0 0 3px #08131d,inset 0 0 0 4px rgba(216,180,106,.22);font-weight:600}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa{background:rgba(1,7,13,.6);border-color:rgba(216,180,106,.12)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect{fill:rgba(255,255,255,.045)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect.a{fill:#d9805c}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect.s{fill:#5fb2d6}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect.p{fill:rgba(217,128,92,.32)}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect.m{stroke:#d9805c}:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach rect.aim{stroke:#f3e7c9}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions .mbtn{height:40px;border-radius:6px;border:1px solid rgba(216,180,106,.55);background:linear-gradient(180deg,rgba(216,180,106,.10),rgba(216,180,106,.03));color:#ead9ae;font-family:'Shippori Mincho',serif;font-weight:600;letter-spacing:.32em;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);transition:background .18s,border-color .18s,color .18s}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button:not(:disabled):hover,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions .mbtn:hover{background:linear-gradient(180deg,rgba(216,180,106,.22),rgba(216,180,106,.08));border-color:rgba(243,222,166,.85);color:#fff6dc}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button:disabled{border-color:rgba(255,255,255,.07);background:transparent;color:#5f6f77;letter-spacing:.16em}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.taken{border-color:rgba(216,180,106,.8);box-shadow:0 0 0 1px rgba(216,180,106,.35),0 0 30px -14px rgba(216,180,106,.55)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.taken button:disabled{color:var(--gold2);border-color:rgba(216,180,106,.3)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst{border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,.08);color:#9fb0b8;letter-spacing:.12em;font-weight:600}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst.r{background:linear-gradient(180deg,rgba(216,180,106,.12),rgba(216,180,106,.03));border-color:rgba(216,180,106,.55);color:#ead9ae}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst.x{background:transparent;border-color:rgba(226,99,74,.35);color:#e79a86}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .flv{border-radius:6px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button.on{color:#f3e7c9;border-bottom-width:1px;border-bottom-color:var(--gold)}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions{background:linear-gradient(180deg,rgba(3,9,15,.2),rgba(3,9,15,.55))}
+#btnPick{border-radius:8px;border:1px solid rgba(216,180,106,.45);background:linear-gradient(180deg,#132a3c,#0c1c2a);color:#ead9ae;font-family:'Shippori Mincho',serif;letter-spacing:.14em}
+#btnPick.go{border-color:rgba(216,180,106,.85);background:linear-gradient(180deg,#183248,#0e2131);color:#f6ead0;box-shadow:0 0 0 1px rgba(216,180,106,.25),0 0 22px -10px rgba(216,180,106,.6)}
+
+/* phones: one compact row per ship (2026-11-20 user: スマホはコンパクトに) */
+@media (max-width: 600px){
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pkh{padding:12px 14px 0;gap:4px 10px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux h2{font-size:18px;letter-spacing:.14em}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead{flex-basis:auto;margin-inline-start:auto} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead b{display:none} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickHead span{font-size:13px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button{height:34px;padding:0 9px;font-size:13px;letter-spacing:.06em} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickTabs button::before{margin-inline-end:5px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickLegend{padding:4px 0 6px;font-size:10.5px;gap:2px 8px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickGrid,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux :is(#fleetGrid,#shipGrid){padding:10px 10px 12px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pg{grid-template-columns:1fr;gap:8px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{display:grid;grid-template-columns:78px minmax(0,1fr) auto;grid-template-areas:"pa pt pt" "pa ps ps" "pa tx tx" "pa . bt";gap:3px 10px;padding:9px 10px 9px 9px;align-items:start}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc::before{left:12px;right:12px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt{grid-area:pt;gap:7px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt b{font-size:14.5px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pcost{min-width:24px;width:24px;height:24px;font-size:13px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa.wide{grid-area:pa;flex-direction:column;justify-content:center;gap:4px;padding:5px;min-height:78px;align-self:stretch}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach{width:66px;height:66px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa .pship svg{height:10px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa.wide .pship svg{display:none}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen{gap:2px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen i{width:6px;height:6px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .plen b{font-size:11px;margin-inline-start:3px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps{grid-area:ps;gap:5px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps b{font-size:13px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps .ic svg{width:16px;height:16px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .ps small{display:inline;font-size:10.5px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc p{grid-area:tx;font-size:11.5px;line-height:1.45}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc button,:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pst{grid-area:bt;height:32px;padding:0 16px;font-size:12.5px;letter-spacing:.2em;justify-self:end;align-self:end;display:flex;align-items:center}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions{padding:8px 10px 10px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .modal-actions .mbtn{height:40px;font-size:14px;letter-spacing:.16em}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec{margin-bottom:14px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .fsec h3{font-size:14.5px;margin-bottom:8px}
+}
+
+/* compact cards (2026-11-20 user: 選ぶボタン廃止・長さは名前の横・艦の絵は省略) */
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt{gap:8px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pt b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .plen{display:inline-flex;gap:2px;flex:none;margin-inline-start:2px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .plen i{width:7px;height:7px;border-radius:1.5px;background:linear-gradient(180deg,#f3dea6,#b48d48);opacity:.9}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa{justify-content:center;padding:8px;min-height:0} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach{width:118px;height:118px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.can{cursor:pointer} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.can:hover{border-color:rgba(243,222,166,.7);transform:translateY(-2px);box-shadow:0 0 0 1px rgba(216,180,106,.25),0 18px 36px -22px rgba(216,180,106,.45)} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{transition:transform .16s,border-color .16s,box-shadow .16s}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.can:focus-visible{outline:1px solid var(--gold2);outline-offset:2px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.off:not(.taken){opacity:.5} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pwhy{align-self:flex-end;font-size:11.5px;letter-spacing:.12em;color:#a08a5c;border:1px solid rgba(216,180,106,.25);border-radius:4px;padding:2px 8px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.taken .pwhy{color:var(--gold2);border-color:rgba(216,180,106,.6)}
+@media (max-width: 600px){
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc{grid-template-columns:72px minmax(0,1fr);grid-template-areas:"pa pt" "pa ps" "pa tx" "pa wy";gap:2px 10px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc.nodia{grid-template-columns:minmax(0,1fr);grid-template-areas:"pt" "ps" "tx" "wy"}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pa{min-height:72px;padding:4px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .reach{width:62px;height:62px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .pwhy{grid-area:wy;justify-self:end;font-size:10.5px;padding:1px 6px}
+  :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux .pc .plen i{width:6px;height:6px}
+}
+
+/* ========== Luxury everywhere (2026-11-20 user: UIのLuxury化は全てのUIに) — lacquered navy, gilt hairlines and lettering, Mincho headings ========== */
+:root{--gold:#d8b46a;--gold2:#f3dea6;--gold3:#9c7a3c;--gl:rgba(216,180,106,.24);--gl2:rgba(216,180,106,.5);--serif:'Shippori Mincho','Cormorant Garamond',serif;
+  --bg:#060e16;--panel:#0a1722;--panel2:#0f2131;--line:rgba(216,180,106,.2);--text:#efe8d8;--muted:#b4c0c4;--dim:#7d8e95;--accent:#d8b46a;--brass:#d8b46a}
+#newOverlay,#rulesOverlay,#resultOverlay{--ngl-a:#d8b46a;--ngl-hi:#e8cc8a}
+body{background:radial-gradient(1200px 700px at 20% -15%, #15304a 0%, transparent 60%), radial-gradient(900px 600px at 110% 115%, #2a2234 0%, transparent 60%), var(--bg)}
+.series{color:#9c8a66;letter-spacing:.2em}
+.brand h1{font-family:var(--serif);letter-spacing:.16em;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,var(--gold3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand h1 small{-webkit-text-fill-color:var(--gold);border-color:var(--gl2);color:var(--gold);font-family:var(--num);letter-spacing:.2em}
+.snd,#langSel{background:linear-gradient(180deg,#102335,#0a1824);border-color:var(--gl);color:var(--gold2)}
+.snd:hover{border-color:var(--gl2)}
+.card{background:linear-gradient(170deg,#0f2131 0%,#0b1824 60%,#09141e 100%);border:1px solid var(--gl);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 40px -28px rgba(0,0,0,.95)}
+.btn{background:linear-gradient(180deg,rgba(216,180,106,.07),rgba(216,180,106,.015));border-color:var(--gl);color:#cdbf9e;border-radius:8px}
+.btn svg{color:var(--gold)}
+.btn:hover:not(:disabled){border-color:rgba(243,222,166,.7);color:var(--gold2);background:linear-gradient(180deg,rgba(216,180,106,.16),rgba(216,180,106,.04))}
+.btn.primary{border-color:var(--gl2);color:var(--gold2)}
+.btn.on{border-color:var(--gold);color:var(--gold2);background:linear-gradient(180deg,rgba(216,180,106,.2),rgba(216,180,106,.06))}
+.label,.kifu-head b,.evalrow > b,.evalrow > span:first-child{font-family:var(--serif);letter-spacing:.18em;color:#bda873}
+.bhead .bt{font-family:var(--serif);letter-spacing:.16em;color:var(--gold2)}
+.frame{background:linear-gradient(160deg,#0f2232,#081521);border-color:var(--gl2);box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 4px rgba(6,14,22,.9),inset 0 0 0 5px var(--gl),0 30px 60px -26px rgba(0,0,0,.9)}
+.toast{background:rgba(6,14,22,.92);border-color:var(--gl2);color:var(--gold2);font-family:var(--serif);letter-spacing:.12em}
+.toast.hit{border-color:rgba(255,143,107,.6);color:#ffb39a}
+.deploy h3,.draft .dh b{font-family:var(--serif);letter-spacing:.16em;color:var(--gold2)}
+.deploy .acts button,#btnDrStop,.mbtn{border-radius:6px;border:1px solid var(--gl2);background:linear-gradient(180deg,rgba(216,180,106,.10),rgba(216,180,106,.03));color:#ead9ae;font-family:var(--serif);font-weight:600;letter-spacing:.2em;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.deploy .acts button:hover,#btnDrStop:not(:disabled):hover,.mbtn:hover{border-color:rgba(243,222,166,.85);color:#fff6dc;background:linear-gradient(180deg,rgba(216,180,106,.22),rgba(216,180,106,.08))}
+.deploy .acts button.go,.mbtn.go{border-color:var(--gold);color:#fff3d6;background:linear-gradient(180deg,#183248,#0e2131);box-shadow:0 0 0 1px rgba(216,180,106,.25),0 0 22px -10px rgba(216,180,106,.6)}
+#btnDrStop:disabled{border-color:rgba(255,255,255,.07);background:transparent;color:#5f6f77}
+.mini{border-color:var(--gl);background:#081521}.mini:hover{border-color:var(--gl2)}
+.fl .fh b{font-family:var(--serif);letter-spacing:.1em;color:#f1e6c8}
+.fl.turn .fh b::after{background:var(--gold)}
+.status{background:rgba(2,8,14,.45);border-color:var(--gl);color:#efe6cf}
+.evalbar{background:#2a1f26}.evalbar .fill{background:linear-gradient(90deg,#9c7a3c,#e8cc8a)}
+.kifu .k i{background:var(--gold)}.kifu .k .s{color:var(--gold2)}
+.sk{border-radius:8px;border-color:var(--gl);background:linear-gradient(180deg,rgba(216,180,106,.06),rgba(216,180,106,.01))}
+.sk svg{color:var(--gold)}
+.sk.ready{border-color:var(--gl2);color:var(--gold2)}.sk.ready small{color:var(--gold)}
+.sk.ready:hover{border-color:rgba(243,222,166,.85);background:linear-gradient(180deg,rgba(216,180,106,.18),rgba(216,180,106,.05))}
+.sk.armed{background:linear-gradient(180deg,#1b3850,#10263a);border-color:var(--gold);color:#fff3d6;box-shadow:0 0 0 1px rgba(216,180,106,.3),0 0 22px -8px rgba(216,180,106,.7)}.sk.armed small{color:var(--gold2)}.sk.armed svg{color:var(--gold2)}
+.modal{background:radial-gradient(130% 90% at 50% -20%,#17314a 0%,#0c1c2b 50%,#070f18 100%);border:1px solid var(--gl2);box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 5px rgba(8,20,32,.9),inset 0 0 0 6px var(--gl),0 40px 90px -30px rgba(0,0,0,.9)}
+.modal h2{font-family:var(--serif);letter-spacing:.18em;background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,var(--gold3));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* the draft card on the side: one button and a compact row per side */
+#btnPick{height:44px}
+.draft .dw{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:9px 12px;border-radius:8px;border:1px solid var(--gl);background:rgba(2,8,14,.35);cursor:pointer;text-align:start;float:none;height:auto}
+.draft .dw:hover{border-color:var(--gl2)}.draft .dw.turn{border-color:var(--gold);box-shadow:0 0 18px -10px rgba(216,180,106,.7)}
+.draft .dw b{font-family:var(--serif);letter-spacing:.08em;color:#f1e6c8;font-size:14px;white-space:nowrap}
+.draft .dw .pips{flex:1;min-width:0;margin:0;overflow:hidden}.draft .dw .pip i{background:#c7b48a}
+.draft .dw em{font-style:normal;font-family:var(--num);font-size:13px;color:var(--muted);white-space:nowrap}
+#drWho{display:block}#btnDrStop{margin-top:10px}
+.draft .dw.flv{margin:8px 0 0;float:none;font-size:inherit}
+.flv.eye{width:28px;height:24px;padding:0;display:inline-grid;place-items:center;margin-inline-start:6px;border-radius:6px;border:1px solid var(--gl);background:rgba(0,0,0,.25);color:var(--gold)}.flv.eye svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}.flv.eye:hover{border-color:var(--gl2);color:var(--gold2)}
+#flFoe .cds span{border-color:var(--gl);color:#cdbf9e}#flFoe .cds span.r{border-color:var(--gl2);color:var(--gold2)}
+/* the dialogs shared with the series (new game, rules, results) */
+#newOverlay .modal,#rulesOverlay .modal,#resultOverlay .modal,#shipsOverlay .modal{border-radius:18px}
+#shipsOverlay .modal h2{margin-bottom:10px}#shipList .sl{border-top-color:var(--gl)}#shipList .sl b{font-family:var(--serif);color:#f1e6c8}#shipList .sl .dc{color:var(--gold)}
+
+/* the pick sheet's three views: 選ぶ／相手の艦／自分の艦 (2026-11-20 user: 右上で切り替え、閉じる不要) */
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews{order:4;flex-basis:100%;display:flex;gap:0;align-items:center}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews button{height:34px;padding:0 16px;border:1px solid var(--gl);background:rgba(0,0,0,.25);color:#b9a77c;font-family:var(--serif);font-size:14px;letter-spacing:.1em;cursor:pointer;margin-inline-start:-1px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews button:first-child{border-radius:6px 0 0 6px;margin:0} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews button[data-v=mine]{border-radius:0 6px 6px 0}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews button.on{background:linear-gradient(180deg,rgba(216,180,106,.2),rgba(216,180,106,.06));color:var(--gold2);border-color:var(--gl2);position:relative;z-index:1}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews .all{margin-inline-start:auto;border-radius:6px;font-size:12.5px;height:30px}
+:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux[data-view=foe] :is(#pickTabs,#pickLegend),:is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux[data-view=mine] :is(#pickTabs,#pickLegend){display:none}
+@media (max-width: 600px){ :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews button{padding:0 10px;font-size:12.5px;height:32px} :is(#pickOverlay,#fleetOverlay,#shipsOverlay) .modal.lux #pickViews .all{font-size:11.5px;padding:0 8px} }
+
+/* no small board in the fleet card (2026-11-20 user): the other sea is one tap away in the board's caption */
+#miniBtn{display:none!important} .radar,.radar{grid-template-columns:minmax(0,1fr)!important}
+.bhead .swap{display:none;height:28px;padding:0 12px;border-radius:6px;border:1px solid var(--gl);background:rgba(0,0,0,.25);color:#cdbf9e;font-family:var(--serif);font-size:13px;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.bhead .swap:hover{border-color:var(--gl2);color:var(--gold2)} body.can-swap .bhead .swap{display:inline-flex;align-items:center}
+.bhead .bs:empty{display:none}.bhead{gap:10px}
+
+/* PC: the side reads fleets → 形勢 → skills; the status line moves into the board's caption (2026-11-20 user) */
+@media (min-width:1040px) and (min-aspect-ratio:3/4){
+  .side > #draftCard,.side > #deployCard{order:0}.side > #radarCard{order:1}.side > #evalCard{order:2}.side > #skillCard{order:3}.side > *{order:4}
+  .bhead .status{flex:1 1 auto;min-width:0;min-height:0;padding:0 6px;border:0;background:none;border-radius:0;display:block;text-align:center;font-family:var(--serif);font-size:14.5px;letter-spacing:.06em;color:#e6d6ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* the board's caption: bigger letters, the status centred on the board (2026-11-20 user) */
+.bhead{position:relative;min-height:34px}.bhead .bt{font-size:19px}.bhead .bt i{width:10px;height:10px}
+.bhead .swap{height:32px;font-size:14.5px;padding:0 14px}
+@media (min-width:1040px) and (min-aspect-ratio:3/4){
+  .bhead .status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 420px);font-size:17px;padding:0}
+  html:not(.hb-on):not(.hb-atlas) .side{margin-top:40px}
+  html:is(.hb-on,.hb-atlas) .side{height:var(--bd);max-height:var(--bd)}
+}
+
+.bhead .swap{padding:0;gap:0;overflow:hidden;border-color:var(--gl2)}.bhead .swap span{padding:0 14px;height:100%;display:inline-flex;align-items:center;color:#9d8e6c}
+
+/* the switch is the caption (自分の艦隊｜相手の艦隊): the title is shown only while there is no switch (deploy, draft) */
+body.can-swap .bhead .bt{display:none} .bhead .swap{order:-1}
+@media (min-width:1040px) and (min-aspect-ratio:3/4){ .bhead .status{font-size:15.5px;letter-spacing:.04em} }
+.bhead .swap{height:34px;font-size:15px} .bhead .swap span{padding:0 6px 0 16px;color:var(--gold2)}.bhead .swap i{font-style:normal;padding:0 14px 0 8px;height:100%;display:inline-flex;align-items:center;color:#9d8e6c;border-left:1px solid var(--gl);font-size:15px}.bhead .swap:hover i{color:var(--gold2)}
+.brand .ttl-sub{margin-top:3px;font-family:var(--serif);font-size:12.5px;letter-spacing:.3em;color:#bfae86;white-space:nowrap}
+/* in the shared header bar (PC) the subtitle sits beside the logo, the bar is one line tall */
+.brand h1 .ttl-in{display:none}.hb .hb-title .ttl-sub{display:none}.hb .hb-title h1 .ttl-in{display:inline;margin-inline-start:14px;font-style:normal;font-size:13px;letter-spacing:.3em;-webkit-text-fill-color:#bfae86;color:#bfae86;vertical-align:3px}
+@media (max-width:600px){.brand .ttl-sub{font-size:11px;letter-spacing:.22em;margin-top:1px}}
+.reach.emb .r1{fill:rgba(216,180,106,.035);stroke:rgba(216,180,106,.28);stroke-width:.8}.reach.emb .r2{fill:rgba(216,180,106,.07);stroke:rgba(216,180,106,.55);stroke-width:1}.reach.emb .r3{fill:none;stroke:rgba(216,180,106,.25);stroke-width:.6}.reach.emb .tk{stroke:rgba(216,180,106,.45);stroke-width:.9;stroke-linecap:round}.reach.emb .emi{fill:none;stroke:var(--gold2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:600px){#pickGrid .pc,#fleetOverlay .pc{min-height:102px}}
+.pc.sel{border-color:var(--gold2)!important;box-shadow:0 0 0 2px var(--gold),0 0 34px -10px rgba(216,180,106,.75)!important;background:linear-gradient(180deg,rgba(216,180,106,.12),rgba(216,180,106,.03))}.pc .psel{position:absolute;right:12px;bottom:10px;padding:3px 12px;border-radius:999px;background:var(--gold);color:#0b1520;font-size:12px;font-weight:700;letter-spacing:.12em}.pc{position:relative}
+/* 全艦の一覧 (2026-11-20 user: 画像付き・コスト／カテゴリで並べ替え・見やすい大きさ) */
+#shipsOverlay .slh{display:none}
+#shipsOverlay .slsort{display:flex;gap:0;margin-inline-start:auto;border:1px solid rgba(216,180,106,.4);border-radius:6px;overflow:hidden}
+#shipsOverlay .slsort button{height:32px;padding:0 14px;border:0;background:transparent;color:#a99a78;font-family:'Shippori Mincho',serif;font-size:13.5px;letter-spacing:.12em;cursor:pointer}
+#shipsOverlay .slsort button+button{border-left:1px solid rgba(216,180,106,.25)}
+#shipsOverlay .slsort button.on{color:var(--gold2);background:linear-gradient(180deg,rgba(216,180,106,.18),rgba(216,180,106,.05))}
+#shipsOverlay .sltabs{order:6;flex-basis:100%;display:flex;gap:4px;flex-wrap:wrap}
+#shipsOverlay .sltabs button{height:34px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:#8fa4ae;font-family:'Shippori Mincho',serif;font-size:14.5px;letter-spacing:.12em;cursor:pointer}
+#shipsOverlay .sltabs button em{font-style:normal;margin-inline-start:6px;color:#a08c62;font-family:var(--num);font-size:12px}
+#shipsOverlay .sltabs button.on{color:var(--gold2);border-bottom-color:var(--gold)}
+#shipsOverlay .sltabs button::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:7px;vertical-align:2px;background:var(--rc,#d8b46a)}
+#shipsOverlay .sltabs button.g0{--rc:#ff9f7a}#shipsOverlay .sltabs button.g1{--rc:#7fd8ff}#shipsOverlay .sltabs button.g2{--rc:#9ff0c8}#shipsOverlay .sltabs button.g3{--rc:#c9c9d6}
+#shipsOverlay .pc.onf{box-shadow:0 0 0 1px rgba(216,180,106,.35)}
+#shipsOverlay .pg{grid-auto-rows:1fr}#shipsOverlay .pc{min-height:328px}@media (max-width:600px){#shipsOverlay .pc{min-height:120px}}
+#shipsOverlay .pa{position:relative}#shipsOverlay .pc .pon{position:absolute;top:8px;right:8px;white-space:nowrap;padding:1px 9px;background:rgba(5,12,20,.8);border-radius:999px;border:1px solid rgba(216,180,106,.5);color:var(--gold2);font-size:11.5px;letter-spacing:.12em}
+@media (max-width:600px){#shipsOverlay .slsort button{height:30px;padding:0 10px;font-size:12.5px}#shipsOverlay .sltabs button{height:30px;padding:0 8px;font-size:13px}}
+@media (min-width:601px){#pickGrid .pc,#fleetOverlay .pc{min-height:328px}}
+/* PC: the legend sits in the footer, left of 決定 (2026-11-20 user; phones keep it under the tabs — app.js placeLegend) */
+#pickOverlay .modal-actions{align-items:center}#pickOverlay .modal.lux .modal-actions #pickLegend{padding:0;flex:1 1 auto;margin:0 auto 0 0;order:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}
+#pickOverlay .modal-actions #btnPickOk{flex:0 0 auto;min-width:180px}
+#pickOverlay .modal.lux:not([data-view="pick"]) .modal-actions #pickLegend{visibility:hidden}
+@media (max-width:600px){#pickOverlay .modal-actions #btnPickOk{flex:1 1 100%}}
+#pickHead span.pend{color:var(--gold2)}   /* (the cost left already takes the chosen cards off, 2026-11-20 user) */
+.pc .pwhy.pdup{color:var(--gold2);border-color:rgba(216,180,106,.55)}.pc.dup .pcost{color:var(--gold2)}
+#pickOverlay .modal-actions #btnPickClose{flex:0 0 auto;min-width:120px}
+@media (max-width:600px){#pickOverlay .modal-actions #btnPickClose{flex:0 0 34%;min-width:0}#pickOverlay .modal-actions #btnPickOk{flex:1 1 0!important}}
+@media (max-width:600px){.brand h1{font-size:19px;letter-spacing:.1em}}   /* (DREADNOUGHTS + BETA must clear the buttons on the right) */
+
+/* ---- the 3D sea (board3d.js, 2026-11-21): a canvas under the (transparent) SVG that keeps the pointer ---- */
+.frame canvas.sb3d{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;transition:opacity .22s}
+.frame.sb3d-on > svg#bsvg{position:relative;z-index:1;opacity:0!important;transform:none!important}
+.frame.sb3d-on{background:#06131c;overflow:hidden}
+.frame:not(.sb3d-on) canvas.sb3d{display:none}
+body.swapping .frame canvas.sb3d{opacity:.0}
+.frame.sb3d-on .toast{z-index:2}
+.frame .sb3d-vig{position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 95% at 50% 46%,transparent 58%,rgba(2,8,14,.5) 100%),linear-gradient(180deg,rgba(255,214,150,.07),transparent 30%);transition:opacity .22s}
+.frame:not(.sb3d-on) .sb3d-vig{display:none}
+body.swapping .frame .sb3d-vig{opacity:0}
+.brand h1 .ttl-in:empty,.brand .ttl-sub:empty{display:none!important}
+</style>
+</head>
+<body class="no-online placing">
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-l"><a class="series" href="../../" data-i18n="series"></a><h1><span id="ttlName">海戦ゲーム</span><em class="ttl-in" id="ttlSub2"></em><small data-i18n="beta"></small></h1><div class="ttl-sub" id="ttlSub"></div></div>
+      <span class="brand-r"><button id="btnSound" class="snd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off-x" d="M16 9l6 6M22 9l-6 6"/></svg></button><select id="langSel" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select><a href="../../" class="snd home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg></a></span>
+    </div>
+    <div class="card controls">
+      <button class="btn primary" id="btnNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="btn.new"></span></button>
+      <button class="btn" id="btnResign"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span></span></button>
+      <button class="btn" id="btnHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2h5c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg><span data-i18n="btn.hint"></span></button>
+      <button class="btn" id="btnRules"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 8h8M8 12h6"/></svg><span data-i18n="btn.rules"></span></button>
+    </div>
+  </header>
+  <div class="board-area" id="boardArea">
+    <div class="bhead"><span class="bt"><i></i><span id="bTitle"></span></span><span class="bs" id="bSub"></span><button id="btnSwap" class="swap"></button></div>
+    <div class="frame" id="frame">
+      <svg id="bsvg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="card draft" id="draftCard"><div class="dh"><b data-i18n="dr.t"></b><span id="drTurn"></span></div><div id="drRows"></div><div id="drWho"></div></div>
+    <div class="card skills" id="skillCard"></div>
+    <div class="card deploy" id="deployCard">
+      <h3 data-i18n="dep.t"></h3><p id="depText"></p>
+      <div class="acts"><button id="btnShuffle" data-i18n="dep.shuffle"></button><button id="btnGo" class="go" data-i18n="dep.go"></button></div>
+    </div>
+    <div class="card radar" id="radarCard">
+      <button class="mini" id="miniBtn"><svg id="msvg" xmlns="http://www.w3.org/2000/svg"></svg><span class="cap" id="miniCap"></span></button>
+      <div class="fleets">
+        <div class="fl foe" id="flFoe"><div class="fh"><b></b><button class="flv eye" data-p="1" data-i18n-title="fv.see" title=""><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><span></span></div><div class="pips"></div><div class="cds"></div></div>
+        <div class="fl" id="flMe"><div class="fh"><b></b><button class="flv eye" data-p="0" data-i18n-title="fv.see" title=""><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><span></span></div><div class="pips"></div></div>
+      </div>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="card" id="evalCard">
+      <div class="evalrow"><span class="label" data-i18n="eval"></span><span class="val" id="evalText">—</span></div>
+      <div class="evalbar"><div class="fill" id="evalFill"></div><div class="mid"></div></div>
+      <svg class="graph" id="graph" viewBox="0 0 300 52" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card kifu-card"><div class="kifu-head"><span class="label" data-i18n="kifu"></span></div><div class="kifu" id="kifu"></div></div>
+  </aside>
+</div>
+
+<nav class="mtabs" id="mtabs"><button data-t="game" class="sel"></button></nav>
+
+<!-- new game -->
+<div class="overlay" id="newOverlay">
+  <div class="modal">
+    <h2 data-i18n="ng.title"></h2>
+    <div class="field" id="fRules" data-ng="game">
+      <label data-i18n="ng.rule"></label>
+      <div class="ngt-gcards few" id="ruleCards" style="--ngt-cols:4"></div>
+    </div>
+    <div class="ng-cols"><div class="ng-col">
+      <div class="field" id="fLevel"><label data-i18n="ng.level"></label><div class="level-wrap"><input type="range" min="1" max="20" step="1" id="levelRange"><div class="level-name" id="levelName"></div></div></div>
+      <div class="field" id="fFirst"><label data-i18n="ng.first"></label><div class="seg" id="segFirst"><button data-v="you" data-i18n="ng.you"></button><button data-v="random" data-i18n="ng.random"></button><button data-v="ai" data-i18n="ng.ai"></button></div></div>
+    </div><div class="ng-col">
+      <div class="field" id="fAdj"><label data-i18n="ng.adj"></label><div class="seg" id="segAdj"><button data-v="0" data-i18n="ng.adj0"></button><button data-v="1" data-i18n="ng.adj1"></button></div></div>
+      <div class="field" id="fDesign" data-ng="design"><label data-i18n="ng.design"></label><div class="dsg" id="bdRow"></div></div>
+    </div></div>
+    <div class="modal-actions"><button class="mbtn" id="btnCancelNew" data-i18n="close"></button><button class="mbtn go" id="btnStart" data-i18n="start"></button></div>
+  </div>
+</div>
+
+<!-- rules (shared/ruletour.js) -->
+<div class="overlay" id="pickOverlay"><div class="modal lux"><div class="pkh"><h2 data-i18n="dr.t"></h2><div id="pickHead"></div><div id="pickViews"></div><div id="pickTabs"></div></div><div id="pickGrid"></div><div class="modal-actions"><div id="pickLegend"><span><i class="t"></i><b data-i18n="pk.lg.t"></b></span><span><i class="a"></i><b data-i18n="pk.lg.a"></b></span><span><i class="s"></i><b data-i18n="pk.lg.s"></b></span><span><i class="p"></i><b data-i18n="pk.lg.p"></b></span><span><i class="m"></i><b data-i18n="pk.lg.m"></b></span></div><button class="mbtn" id="btnPickClose" data-i18n="close"></button><button class="mbtn primary" id="btnPickOk" data-i18n="pk.ok"></button></div></div></div>
+<div class="overlay" id="fleetOverlay"><div class="modal lux"><div class="pkh"><h2 data-i18n="fv.t"></h2></div><div id="fleetGrid"></div><div class="modal-actions"><button class="mbtn" id="btnFleetClose" data-i18n="close"></button></div></div></div>
+<div class="overlay" id="shipsOverlay"><div class="modal lux"><div class="pkh"><h2 data-i18n="dr.all"></h2><div id="slSort" class="slsort"></div><div id="slTabs" class="sltabs"></div></div><div id="shipGrid"></div><div class="modal-actions"><button class="mbtn" id="btnShipsClose" data-i18n="close"></button></div></div></div>
+<div class="overlay" id="rulesOverlay"><div class="modal"><div id="rulesBody"></div></div></div>
+
+<!-- result -->
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <div class="result-big" id="resultTitle"></div>
+    <div class="result-sub" id="resultSub"></div>
+    <div class="result-rows" id="resultRows"></div>
+    <div class="modal-actions"><button class="mbtn" id="btnResClose" data-i18n="close"></button><button class="mbtn go" id="btnAgain" data-i18n="again"></button></div>
+  </div>
+</div>
+
+<script src="i18n.js?v=45"></script>
+<script src="../../shared/rulesoffer.js?v=24sea"></script>
+<script src="../../shared/headerbar.js?v=75"></script>
+<script src="../../shared/resign.js?v=3l14"></script>
+<script src="../../shared/ruletour.js?v=40tw"></script>
+<script src="draft-model.js?v=2"></script><script src="engine.js?v=40"></script>
+<script src="board.js?v=10"></script>
+<script>window.SEA3D_V = 2;</script><script src="board3d.js?v=4"></script>
+<script src="../../shared/record.js?v=17"></script>
+<script src="app.js?v=66"></script>
+<script src="tour.js?v=2"></script>
+<script src="../../shared/ngtabs.js?v=38"></script>
+<script src="../../shared/nglux.js?v=24l16"></script>
+<script src="../../shared/atlas.js?v=20261211glr3" defer></script>
+<script src="../../shared/langsel.js?v=2l14" defer></script>
+<script src="../../shared/infotabs.js?v=24" defer></script>
+</body>
+</html>

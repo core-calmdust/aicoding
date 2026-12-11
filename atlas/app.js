@@ -2715,7 +2715,7 @@
     $('bvTable').onclick = () => { const m = M(); if (m === 'puzzle') startPlay('full', 'puzzle', 'cont'); else if (m === 'lesson') startPlay('full', 'lesson', $('bvLsK').value); else startPlay('full'); };   // フル機能で遊ぶ
     $('bvLsList').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} if (ad && ad.ext && !ad.lsList) { extGo('lesson'); return; } lessonSheet(g, $('bvLsK').value); };
     $('bvPz').onclick = e => { if (ownPz && ad.bookSheet && e.target.closest('[data-hbbook]')) { try { SFX.tap && SFX.tap(); } catch (x) {} ad.bookSheet(lang, k => ownGo(k)); return; } const d = e.target.closest('[data-daily]'); if (d) { try { SFX.tap && SFX.tap(); } catch (x) {} ownGo(d.dataset.daily); return; } const b = e.target.closest('[data-pz]'); if (b) { try { SFX.tap && SFX.tap(); } catch (x) {} const k = b.dataset.pz; if (k === 'list') puzzleSheet(g); else startPuzzle({ daily: k }); } };   // (on the 3D table, 2026-11-11)
-    $('bvRtRec').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openRec(g, 'all', ad && ad.ext ? 'rec' : 'rt');   /* (麻雀 riichi, 2026-11-28 ユーザー「戦績も3Dビューで見られるように」: the Atlas's own record sheet — riichi/ writes GameRecord 'riichi') */ };
+    $('bvRtRec').onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} openRec(g, 'all', ad && ad.ext ? 'rec' : 'rt');   /* (麻雀 riichi, 2026-11-28 ユーザー「戦績も3Dビューで見られるように」: the Atlas's own record sheet — card/riichi/ writes GameRecord 'riichi') */ };
     $('bvLsK').addEventListener('change', () => { pref[id + ':lsk'] = $('bvLsK').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (x) {} const cl = $('bv2d') || $('bvi').querySelector('.R .act > a.btn'); if (cl && M() === 'lesson') cl.href = mx2d(g, 'lesson'); });
     // レート戦's time control: a picker button + list sheet (the same UI as the level); its list follows 相手
     const bt = $('bvRtTc'), paint = () => { const opp = $('bvRtOpp').value, c = rtTc(id, opp); $('bvRtTcL').hidden = !c || !!(Atlas3D[id] && Atlas3D[id].mx); $('bvRtNote').hidden = !!c || opp === 'online' || !!(Atlas3D[id] && Atlas3D[id].mx) || !RTG[id]; /* (a rated game that opens the full game keeps that game's own clock — patolli: 30 s a move — so no "no clock" note) */ if (c) { bt.dataset.v = c.id; bt.innerHTML = `<span>${esc(tcName(c))}</span><i>▾</i>`; } };
@@ -2733,8 +2733,8 @@
     };
   }
   // a game played on its own page (ソリティア, 2026-11-16): on phones あそぶ opens a sheet of the page's own menus — each game type,
-  // today's deal of it — that open the page straight there (solitaire/app.js ?v= · ?daily=). Names: the page's own i18n (a sandbox).
-  const MENU_SHEET = { solitaire: { list: ['klondike', 'spider', 'freecell', 'golf', 'tripeaks', 'pyramid'], i18n: '../solitaire/i18n.js?v=31' } };
+  // today's deal of it — that open the page straight there (puzzle/solitaire/app.js ?v= · ?daily=). Names: the page's own i18n (a sandbox).
+  const MENU_SHEET = { solitaire: { list: ['klondike', 'spider', 'freecell', 'golf', 'tripeaks', 'pyramid'], i18n: '../puzzle/solitaire/i18n.js?v=31' } };
   let menuI18n = {};
   function menuSheet(g) {
     const M = MENU_SHEET[g.id], old = $('bvMS'); if (old) old.remove();

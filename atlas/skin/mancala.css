@@ -1,4 +1,4 @@
-/* ===== mancala skin (mancala/?skin=atlas): the piano-black 3D board under the see-through DOM board =====
+/* ===== mancala skin (board/mancala/?skin=atlas): the piano-black 3D board under the see-through DOM board =====
    #board (9.2 × 3.7 units) = the 3D board's top; the page's cups sit on the carved hollows (atlas/skin/mancala.js) */
 html.atlas-mancala .frame{background:transparent!important;box-shadow:none!important;border:0!important}
 html.atlas-mancala .frame::before,html.atlas-mancala .frame::after,html.atlas-mancala .board::before,html.atlas-mancala .board::after{display:none!important}

@@ -1,12 +1,12 @@
-# すうじループ（slither/）仕様
+# すうじループ（puzzle/slither/）仕様
 
-URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公開。大百科のパズル枠に単独で置く新作（さんすうクロス・ひとふでラインと同じ作り）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。評価は `claude/slither-quality.md`、問題の品質は `claude/slither-puzzle-quality.md`。
-画面・報酬・ガチャ・スキン・音の仕組みは**ひとふでライン（`claude/hitofude-spec.md`）を土台**にしている（コードは slither/ に複製して、盤・エンジン・ルールコース・文言を入れ替えた）。ここには違いだけを書く。
+URL: https://core-calmdust.github.io/aicoding/puzzle/slither/ ／ 2026-12-04 ALPHA 公開。大百科のパズル枠に単独で置く新作（さんすうクロス・ひとふでラインと同じ作り）。カテゴリはパズル、タグ `daily puzzles variants netrank mobile`。評価は `claude/slither-quality.md`、問題の品質は `claude/slither-puzzle-quality.md`。
+画面・報酬・ガチャ・スキン・音の仕組みは**ひとふでライン（`claude/hitofude-spec.md`）を土台**にしている（コードは puzzle/slither/ に複製して、盤・エンジン・ルールコース・文言を入れ替えた）。ここには違いだけを書く。
 
 ## 名前（仮）と商標
 - フォルダ・id は `slither`。画面の名前は仮に **「すうじループ」**（en Number Loop／zh 数字环／zh-TW 數字環／ko 숫자 루프／es Lazo de números／fr Boucle de chiffres／pt Laço de números／de Zahlenschleife／ru Числовая петля／tr Sayı Döngüsü／id Lingkar Angka／hi अंक घेरा／ar حلقة الأرقام）。
 - 「スリザーリンク（SLITHERLINK）」は（株）ニコリの登録商標（ニコリ公式のパズル紹介ページに明記）。ゲーム名・ロゴ・説明文には使わない。紹介文では「1989年に日本のパズル雑誌で生まれた」「英語では Loop the Loop、Fences とも」とだけ書く。
-- 正式な名前はユーザーが決める。候補：すうじループ／ナンバーループ／ループライン／かこみループ／わっかリンク。i18n の `title`（slither/tools/i18n-src.py）と index.html の title・説明、大百科の登録（shared/atlas.js の name、atlas/gamelist-i18n.js、トップページ）を変えれば差し替わる。
+- 正式な名前はユーザーが決める。候補：すうじループ／ナンバーループ／ループライン／かこみループ／わっかリンク。i18n の `title`（puzzle/slither/tools/i18n-src.py）と index.html の title・説明、大百科の登録（shared/atlas.js の name、atlas/gamelist-i18n.js、トップページ）を変えれば差し替わる。
 
 ## ルール（engine.js、DOM なし・node と共用）
 - w×h のマスに 0〜3 の数字（空白あり）。マスの辺に沿って**1つの輪**を描く（枝分かれ・交差なし）。数字はそのマスの4辺のうち輪が通る本数。
@@ -27,7 +27,7 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
   - 作り方（`tools/hooklib.js`）：輪を作る（易しい帯は太めの領域に1マスの出っぱり・入り江を足す＝`engine.addTips`。0の隣の3ができる）→ 全マスの数字から入口（0・0の隣の3・3と3・角の1〜3）を盤の3×3の区画ごとに1つ選んで残す → 残りの数字を段階までのソルバーで解ける限り消す → 帯の目標（`BANDS`、claude/slither-puzzle-quality.md「6. 入口」）を `engine.hookInfo` で検査、外れたら作り直す → 全探索で答えが1つ。
   - LEVEL ごとの帯：LEVEL 1 入門・2〜6 易・7 9 11 13〜16 18 内と外・8 10 12 形まで大・17 19〜21 もしもの一手。盤の大きさ・等級・新しい手筋の LEVEL（7 内と外・17 もしもの一手）・並びは前のまま（記録のキーも前のまま）。
   - 等級2の分け方：`k` = 'a'（定石：入口と数えで盤の半分以上が決まり、角の組の推論が10マスあたり1.4回以下）／'b'（角の組の推論が要る）。易の帯（LEVEL 2〜6・今日のふつう・タイムアタック）は全部 'a'。
-  - 手順：`node slither/tools/gen-hooks.js cand` → `gen-hooks.js pick` → `node slither/tools/gen-small.js`（LEVEL 1 と今日のかんたん）。
+  - 手順：`node puzzle/slither/tools/gen-hooks.js cand` → `gen-hooks.js pick` → `node puzzle/slither/tools/gen-small.js`（LEVEL 1 と今日のかんたん）。
   - 記録（app.js `DB.pv = 3`）：クリアと★はそのまま。ベストタイムは作り直した面のものを消す（前の時間 `t` は読まない。新しい時間は `b`）。途中の盤は捨てる（途中の盤には問題の印 `p` を付け、違う問題の上には戻さない）。変わり種（vst）も同じ。
 - **LEVEL 1「ちいさな輪」（2026-12-06 ユーザー「簡単問題は4x4がいいかも」→「4x4だとイージーすぎるかもななで5x4 6x4とかのちょっとコンパクトので良いかも」→「入門をLEVEL1にする」）**：5×4（1〜8面、最初の2面は数えるだけ）→ 6×4（9〜15面）の15面。等級2まで（内と外・もしもの一手なし）、面白さ45以上（最初の2面を除く）、D の中央値 4.86（LEVEL 2 の 5.1 より下）。`tools/gen-small.js` が作り、stages.json の先頭に置く（`intro: 1`。作り直すと置き換える。gen-stages.js build のあとに実行）。最初から開いていて、LEVEL 2 も最初から開いている（飛ばせる）。最後の面の「次へ」は LEVEL 2-1。盤の大きさの札は「5–6×4」。色と音の番号は変わり種の後ろ（VBASE+90〜）で、LEVEL 2〜21 の色と音は前のまま。
 - それまでの LEVEL 1〜20 は LEVEL 2〜21 になった。**記録の保存キーは前のまま**：LEVEL n の面 s は `'<n-1>-<s>'`（LEVEL n-1 だったときのキー）、ちいさな輪は `'0-<s>'`。クリア・★・タイムは何も移さずに同じ面に出る（共通アカウントの同期は st をキーごとに合わせるので、古い版の端末とも番号が混ざらない）。場所で LEVEL を指すものは、新しい版の最初の起動で1回だけ移す：途中の盤（cur `'s:0-3'` → `'s:1-3'`）・つづきから（last）・開いたままにする LEVEL（op）。移したら `lvv: 2`（2回は移さない）。前の版の履歴の項目（`l` だけの level / play）は1つ上の LEVEL として開く。LEVEL 達成の実績・★のランキングは数で数えるので変わらない。`tools/migrate.js` が古い版の保存で検査。
@@ -49,7 +49,7 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 - かんたん（5×5・等級2）・ふつう（6×6・等級2）・むずかしい（8×8・等級2・数字少なめ）の3問（2026-12-05 ユーザー「デイリーが全体的に難しすぎ。今の『かんたん』が『ふつう』くらいでよい」で3段階とも1段下げた。前は 6×6／8×8／10×10 の内と外）。箱は D5・De・Dm（tools/gen-stages.js の DAILY_KEY）。日付の順（dailyIndex の並び）で隣り合う日の問題も、回転・反転込みで似すぎないように入れ替えてある（test.js が検査）。daily.json にかんたん・ふつう各120問、むずかしい60問の箱を用意し、日付から `dailyIndex`（2026-01-01 からの日数を素数の歩幅で並べ替え、箱の数の日数で全問が1回ずつ）で選ぶ。すべての端末で同じ問題。箱の順番を変えるときは `DAILY_V` を上げる。
 - 連続日数・ベストタイム・ランキングはひとふでラインと同じ（保存 `aicoding-slither-daily`）。
 
-- **今日の問題の変わり種**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を変わり種（かたちの盤・すくない数字）に。日割りは共通の shared/dailyvar.js、表は engine.js `DVAR_PLAN`（時間制限は遊び方なので入れない）。問題は `slither/daily-var.json`（`node slither/tools/gen-daily-var.js`、変わり種と同じ作り方・別の種。ふつう＝かたち grade 2・すくない 6×6、むずかしい＝かたち grade 3・すくない 7×7 grade 3）。今日の札に変わり種の札、今日の盤の行・遊ぶ画面にルールの札、初めての変わり種は説明から。
+- **今日の問題の変わり種**（2026-12-11 ユーザー「全てのパズルゲームで、ルールを追加した場合はデイリーのふつう〜難しいに取り入れて欲しい」）：ふつう・むずかしいの一部の日を変わり種（かたちの盤・すくない数字）に。日割りは共通の shared/dailyvar.js、表は engine.js `DVAR_PLAN`（時間制限は遊び方なので入れない）。問題は `puzzle/slither/daily-var.json`（`node puzzle/slither/tools/gen-daily-var.js`、変わり種と同じ作り方・別の種。ふつう＝かたち grade 2・すくない 6×6、むずかしい＝かたち grade 3・すくない 7×7 grade 3）。今日の札に変わり種の札、今日の盤の行・遊ぶ画面にルールの札、初めての変わり種は説明から。
 
 ## 変わり種（variants.json）
 - 2026-12-07 から入口から作った問題（かたち：帯 shape、タイムアタック：帯 easy、少ない数字：帯 few）。記録はステージと同じ扱い（クリア・★は残し、ベストタイムは消す）。
@@ -93,9 +93,9 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 ## 結果のシェア（2026-12-07 ユーザー「共有ボタンが欲しい」）
 - 部品は `shared/sharecard.js`（ShareCard）。大百科の `atlas/share.js`（AtlasShare）と同じ共有カード（1200×630：ゲームの絵 images/atlas/slither.webp・名前・結果・プレイヤーのアバターと名前・サイト名と住所）とシート（共有する＝Web Share・画像を保存・画像をコピー（PC）・テキストをコピー・SNS の行）。atlas/share.js はそのままでは使えない（見た目は atlas/home.css、共有文は「ゲーム — 結果 #世界のボドゲ大百科」、リンクは大百科のゲームページ、カードは大百科の共有 Worker に送る）ので、言葉（TX、14言語）・SNS の並び・描き方を引き継いだ共通の部品にした。画像は端末の中で作り、リンクのプレビュー用に共有の Worker へ送る（下）。
 - 置き場所：クリアの結果カード（今日の問題・ステージ・変わり種）の「結果をシェア」（44px、ボタンの並びの上の行）。ホームの今日の問題の札：解いた段の右上に丸いボタン（44px）。
-- リンクのプレビュー（2026-12-07 ユーザー「リンクのプレビューを画像にする」）：大百科と同じく、描いたカードを共有の Worker（workers/atlas-share/）へ送り、返ってきたリンク `…/g/slither/<ID>` を共有文と SNS に使う（そのページの og:image が結果カード、開くと slither/ へ。30日で期限切れ、その後は slither/ へ）。送れないとき（上限・通信なし）は slither/ のリンク。
+- リンクのプレビュー（2026-12-07 ユーザー「リンクのプレビューを画像にする」）：大百科と同じく、描いたカードを共有の Worker（workers/atlas-share/）へ送り、返ってきたリンク `…/g/slither/<ID>` を共有文と SNS に使う（そのページの og:image が結果カード、開くと puzzle/slither/ へ。30日で期限切れ、その後は puzzle/slither/ へ）。送れないとき（上限・通信なし）は puzzle/slither/ のリンク。
 - 共有文：今日の問題は答えの線を明かさない1行「すうじループ 12/8 ふつう ⏱1:23.4 ★★★」と URL。ステージ「すうじループ LEVEL 3-12 ⏱…」、変わり種「すうじループ タイムアタック 5 ⏱…」。
-- 検査：`node slither/tools/share.js [baseURL]`（iPhone 相当・PC、実タップ）。
+- 検査：`node puzzle/slither/tools/share.js [baseURL]`（iPhone 相当・PC、実タップ）。
 
 ## ランキング（online.js）
 - まいにち数独の Firebase（everyday-sudoku）の `slit/` 以下（`slit/d/<日付>/<e|m|h>/<uid>`、`slit/s/<uid>`、★の上限 1800）。ルールは `sudoku/database.rules.json` の `"slit"` 節。**公開はユーザーがコンソールで行う**（ひとふでラインと同じ手順）。公開前はランキングが「接続できませんでした」になるだけで、ゲームは遊べる。
@@ -130,7 +130,7 @@ URL: https://core-calmdust.github.io/aicoding/slither/ ／ 2026-12-04 ALPHA 公�
 
 - ユーザー指示で ALPHA → 正式版。`shared/atlas.js` から `alpha` を外し `official: '2026-12-08'`、トップページ `index.html` の `alpha:true` を外した。更新情報に「正式版になりました」の行。
 - トップの facts の面数を 690 → 705（615＋変わり種90）に。
-- **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/slither.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（夜のガラス盤、LEVEL 6 の 7×8 を答えの約8割まで）。作り方は `slither/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js slither`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/slither.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。
+- **トップページの絵**（2026-12-08 ユーザー「SSをすうじループみたいな感じのレイアウトに」「文字と線は中央寄せ」）：`images/slither.webp`（1200×900、OGP 画像も同じ）は、左にタイトル（日本語2行・グラデーションの線・英語名、左の列の中央にそろえる）、右の角丸パネルに盤（夜のガラス盤、LEVEL 6 の 7×8 を答えの約8割まで）。作り方は `puzzle/slither/tools/thumb.html`（ゲームの board.js で描く）、撮影は `node tools/pzthumb.js slither`（配置は共通の `tools/pzthumb.css`。ローカルサーバ不要）。撮り直したら `index.html` の thumb の `?v=` を上げる。大百科一覧のサムネ `atlas/shots/slither.webp` は以前のプレイ画面の切り抜きのまま（tools/shots.js のレシピは外した）。
 
 ## 2026-12-09 実績・キャラ図鑑をミッションの形に
 

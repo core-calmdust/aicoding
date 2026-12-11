@@ -6,6 +6,7 @@
    the top), above the bottom band (the game's button band when it spans the bottom) — at 1440×900 · 1920×1080 · 1024×768 (PC) and
    iPhone 375 · 390 · 430 (portrait, touch). Passes at ±2 px both ways (a card taller than the area: it fills the area). */
 const path = require('path'), fs = require('fs');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const args = process.argv.slice(2), base = (args.find(a => /^https?:/.test(a)) || 'http://127.0.0.1:8812/').replace(/\/?$/, '/');
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null; if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -47,7 +48,7 @@ const GAMES = {
     await h.p.waitForTimeout(600);
     const mv = await h.p.evaluate(() => { const B = HashiApp.board, P = B.puzzle, m = []; for (let e = 0; e < P.E; e++) for (let v = B.state.br[e]; v < P.sol[e]; v++) m.push([B.nodeXY(P.edges[e].a), B.nodeXY(P.edges[e].b)]); return m; });
     for (const [a, c] of mv) { await h.tap(a[0], a[1]); await h.p.waitForTimeout(50); await h.tap(c[0], c[1]); await h.p.waitForTimeout(90); } }),
-  mathcross: { seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'c' }, 'aicoding-mathcross-rules-seen': '1' }, url: 'mathcross/?lang=ja',
+  mathcross: { seed: { 'aicoding-mathcross': { set: { skin: 'paper', input: 'key', slots: true }, login, gift: 1, name: 'c' }, 'aicoding-mathcross-rules-seen': '1' }, url: 'puzzle/mathcross/?lang=ja',
     play: () => 'MathCross.startStage(0, 0)', card: '#ov:not([hidden]) #dlg', top: 'header.top, .top, .hdr, header', bar: '#play .pbar, #play .phead', band: '#play .ptray, #pad',
     async solve(h) { await h.p.waitForTimeout(800);
       const last = await h.p.evaluate(() => { const G = MathCross.G, E = MathCrossEngine, d = () => G.debug();
@@ -68,7 +69,7 @@ const GAMES = {
       const ctx = await b.newContext(phone ? { viewport: { width: w, height: hgt }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: w, height: hgt } });
       const p = await ctx.newPage();
       await p.addInitScript(seed => { if (sessionStorage.getItem('i')) return; sessionStorage.setItem('i', 1); localStorage.setItem('aicoding-lang', 'ja'); for (const k in seed) localStorage.setItem(k, typeof seed[k] === 'string' ? seed[k] : JSON.stringify(seed[k])); }, G.seed);
-      await p.goto(base + G.url, { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+      await p.goto(fixUrl(base + G.url), { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
       const tap = async (x, y) => { if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
       await p.evaluate(G.play()); await p.waitForTimeout(1200);
       await p.evaluate(() => { for (const q of ['#mw #mX', '#lvx .lvxgo', '#lvx button']) { const e = document.querySelector(q); if (e && e.offsetParent) e.click(); } }); await p.waitForTimeout(500);

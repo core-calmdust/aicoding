@@ -320,6 +320,16 @@ function drawPole(g, x, y, th, r) {
 const RECKEY = 'mochi';
 const G = {
   id: 'mochi', name: 'PETTANTAN!', screen: 'yoko', w: SW, h: SH, color: '#ffd23f',
+  // what the hall (app.js) asks of every game (spec §1)
+  music: window.MochiMusic,
+  get cab() { return window.MOCHI_CAB || null; },   // cab/cabinet.js loads after this file
+  resumeSong(S) { return STAGES[S.stage].music; },
+  saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
+  padLabels: { a: 'jump', b: 'fan' },
+  howKeys(touch) {
+    return touch ? [['✚', 'kMove'], ['A', 'kJump'], ['B', 'kFan'], ['↑', 'kPole'], ['↓+A', 'kDrop']]
+      : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', 'kJump'], ['X / Shift', 'kFan'], ['↓ + Z', 'kDrop']];
+  },
   S: null, L: null, bg: null, fg: null, bgStage: -1,
   bake(theme, n) { for (const k of ['bg', 'fg']) { this[k] = this[k] || document.createElement('canvas'); this[k].width = 320; this[k].height = 224; } drawBackdrop(this.bg.getContext('2d'), this.L, theme, n, this.fg.getContext('2d')); },
   boot() { this.S = this.attractState(); },
@@ -1341,6 +1351,7 @@ const G = {
   },
   logo(cx, y) {
     const dl = this.dotLogo(this.ja());
+    // the right nudge is in MOCHI_CAB.logo itself
     if (dl) { D.g.drawImage(dl, Math.round(cx - dl.width / 2), y - 46); D.text('DANGO COLLECTOR', cx, y + 30, 'm', { a: 'c' }); return; }
     if (this.ja()) {
       this.jtext(JA.title, cx, y - 8, 'p', { a: 'c', s: 2, layers: [['1', 3, 3], ['1', 4, 3], ['r', 2, 2], ['r', 3, 2], ['p', 0, 0], ['p', 1, 0], ['s', 0, 0, 5], ['s', 1, 0, 5], ['7', 0, 0, 2], ['7', 1, 0, 2]] });

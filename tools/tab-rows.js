@@ -15,7 +15,7 @@ const tabG = seed => ({ seed: k => ({ [k]: Object.assign({ gift: 1, migSeen: 1, 
 const GAMES = {
   slither: tabG({ seenRule: { c: 1, t: 1 } }), hitofude: tabG({ seenRule: { o: 1, d: 1, c: 1 } }), hashi: tabG({ seenRule: { f: 1, l: 1, i: 1, c: 1, t: 1 } }),
   mines: tabG({ st: {}, seenTech: { 2: 1, 3: 1, 4: 1 } }), nobiru: tabG({ seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 } }),
-  mathcross: { seed: () => ({ 'aicoding-mathcross': { set: { skin: 'paper' }, login: { last: today, n: 1 }, gift: 1, name: 't' }, 'aicoding-mathcross-rules-seen': '1' }), url: 'mathcross/', tabs: ['daily', 'book', 'var', 'rec', 'me', 'free'], rank: '#dmRank' },
+  mathcross: { seed: () => ({ 'aicoding-mathcross': { set: { skin: 'paper' }, login: { last: today, n: 1 }, gift: 1, name: 't' }, 'aicoding-mathcross-rules-seen': '1' }), url: 'puzzle/mathcross/', tabs: ['daily', 'book', 'var', 'rec', 'me', 'free'], rank: '#dmRank' },
 };
 const SEL = '.segs, .seg, .rtabs, [role=tablist]';
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  ✗ ' + m); } };

@@ -1,4 +1,4 @@
-# トレードラボ TRADE LAB（`tradelab/`）仕様
+# トレードラボ TRADE LAB（`lab/tradelab/`）仕様
 
 開発室（ALPHA）のタイトル。ボドゲ大百科とは無関係（大百科・NEWS には載せない）。2026-12-07 公開。
 
@@ -8,8 +8,8 @@
 - **「確実に利益を出せる BOT はない」ことを画面上部に常に表示**する（ユーザー依頼の「確実に利益」は約束できないため。過剰最適化を見抜く仕組みを中心に据える）。
 
 ## データ
-- 銘柄一覧：`tradelab/symbols.json`（画面と取得スクリプトで共通）。市場は 日本株／米国株／先物／為替／暗号資産（ユーザーが選べる）。
-- 株・先物・為替：Yahoo Finance の日足（`auto_adjust`＝配当・分割調整済み）。`.github/workflows/trade-data.yml` が平日2回（16:40・6:40 JST）と手動で `tradelab/tools/fetch_data.py` を実行し、**`trade-data` ブランチ**に1銘柄1ファイルの JSON を置く（main を毎日汚さないため）。画面は `raw.githubusercontent.com/.../trade-data/` から読む（CORS 可）。`?data=<フォルダ>/` で差し替え可（手元の確認用）。
+- 銘柄一覧：`lab/tradelab/symbols.json`（画面と取得スクリプトで共通）。市場は 日本株／米国株／先物／為替／暗号資産（ユーザーが選べる）。
+- 株・先物・為替：Yahoo Finance の日足（`auto_adjust`＝配当・分割調整済み）。`.github/workflows/trade-data.yml` が平日2回（16:40・6:40 JST）と手動で `lab/tradelab/tools/fetch_data.py` を実行し、**`trade-data` ブランチ**に1銘柄1ファイルの JSON を置く（main を毎日汚さないため）。画面は `raw.githubusercontent.com/.../trade-data/` から読む（CORS 可）。`?data=<フォルダ>/` で差し替え可（手元の確認用）。
 - 暗号資産：ブラウザから Binance の公開 API（`data-api.binance.vision`、CORS 可）を直接読む。今日の足まで（ライブ）。ペーパートレード画面を開いている間は1分ごとに最新足を更新。
 - 円換算：米ドル建ては同じ日の USD/JPY（約定は始値、評価は終値。休日は直前の値）。為替損益も含む。
 - データの掃除（`data.js` の `clean`）：Yahoo の日足には、数日だけ単位が10倍・1/10倍になったバー（ETF 1306・1321 で確認）や長い空白の前の古い断片がある。今日から遡り、10のべき乗ちょうどの段差（バー全体・バー内の一部の値）を戻し、60日以上の空白より前は捨てる。これがないと「全銘柄で鍛える」の平均が+900%台に化けた（2026-12）。
@@ -45,7 +45,7 @@
 - 計算は Worker（`engine.js` をそのまま Worker として読む）。
 
 ## 精査と測定（2026-12-07）
-ユーザー依頼「実装に問題がないか・運用スコアを改善できる点はないか精査」。測定は `tradelab/tools/select-exp.js`（前進検証：銘柄ごとに終点を今日・1〜3年前の4通り、前半で選抜し、見せていない後半で選ばれた BOT を採点。`select-cmp.js` で同じ条件どうしの差と標準誤差）。株・先物・為替27銘柄。暗号資産は未測定。
+ユーザー依頼「実装に問題がないか・運用スコアを改善できる点はないか精査」。測定は `lab/tradelab/tools/select-exp.js`（前進検証：銘柄ごとに終点を今日・1〜3年前の4通り、前半で選抜し、見せていない後半で選ばれた BOT を採点。`select-cmp.js` で同じ条件どうしの差と標準誤差）。株・先物・為替27銘柄。暗号資産は未測定。
 - **直した不具合**
   - 損切り・利確の水準を円換算の建値で見ていた → 実際の注文と同じく銘柄の通貨の建値で判定（米ドル建てで為替が動くとずれていた。次の注文の表示とも不一致だった）。
   - 先物・為替の破産判定が終値だけだった → 日中の道筋でも判定。為替は国内FXのロスカット（必要証拠金4%・維持率50%＝評価額の2%を割ると強制決済。symbols.json の `mm`）、先物は資産0で退場（`mm:0`）。
@@ -88,7 +88,7 @@
   1. `git fetch origin main trade-data trade-report`。trade-data の数字（^GSPC・^VIX・^TNX・^N225・USDJPY=X・先物の直近の終値、1日・5日・20日の変化、50日・200日平均との位置）を集計する。
   2. Web 検索で直近の米国市場の引け・東京市場・為替・暗号資産のニュースを確かめる（数字は trade-data を優先）。
   3. 市場ごとに −1／0／1 を決め、要約を ja・en で書く。判断材料がなければ 0。
-  4. trade-report を取り出し、`node tradelab/tools/report-add.js <reports.json> '<json>'`（形式と日付を検査。今日以外の日付は書けない）→ コミット → `git push origin HEAD:trade-report`。
+  4. trade-report を取り出し、`node lab/tradelab/tools/report-add.js <reports.json> '<json>'`（形式と日付を検査。今日以外の日付は書けない）→ コミット → `git push origin HEAD:trade-report`。
   5. **過去の日付は書き換えない**（値動きを見てから直すと比較が無意味になる）。書き損じは同じ日のうちだけ直せる。
 - 適用ルール（先に固定。変えるなら記録をやり直す）：`data.js` `reportGate`。レポートの日付以降の終値での判断に、最大5日間（暦日）効く。弱気＝買いの目標を半分、強気＝売りの目標を半分、中立＝そのまま。
 - 画面：ペーパートレードの上に最新のレポート（市場ごとの見方と要約）。各 BOT のカードに「市況レポートあり」の成績（同じ BOT をレポートの規則つきで動かした結果）を、なしの成績と並べる。次の注文はレポートなしのまま。選抜には使わない。
@@ -102,5 +102,5 @@
 ## 画面
 - タブ：BOT選抜｜ペーパートレード｜しくみ。PC は左に設定（360px）、右に結果。スマホは縦1列、実行後は結果へスクロール。
 - ボタンは `shared/gobtn.css`（案4c、`--gob-base` はパネル色）。プルダウンは独自（select を使わない。言語は `shared/langsel.js`）。
-- 文言は14言語：`tradelab/tools/i18n-src/<言語>.json`（ja が正）→ `python3 tradelab/tools/i18n-build.py` で `i18n.js` を作る。
+- 文言は14言語：`lab/tradelab/tools/i18n-src/<言語>.json`（ja が正）→ `python3 lab/tradelab/tools/i18n-build.py` で `i18n.js` を作る。
 - 保存：設定 `tradelab-set`、ペーパートレード `tradelab-paper`（localStorage、最大12体）。

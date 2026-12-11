@@ -542,16 +542,17 @@ const miss = {
   V1: '@vlead v10 o4 e8 d+8 d8 c+8 c4. r8 | o3 b4 r4 r2',
   drums: 'r2 r4 s16 s16 S8 | k4 r4 r2',
 };
-const overP1 = express('@lead v12 ~3,4 o5 e4 d8 c8 o4 b4 a4 | o5 c4 o4 b8 a8 g+2 | o4 a4 b8 o5 c8 d4 c8 o4 b8 | o4 a1');
+// 2 bars = 256 frames: it ends before the GAME OVER screen moves on at 300 (こあ「ゲームオーバー曲が長すぎて切れてる」、was 4 bars)
+const overP1 = express('@lead v12 ~3,4 o5 e4 d8 c8 o4 b4 g+4 | o4 a1');
 const over = {
   t16: 8, loop: false,
   P1: overP1,
-  P2: '@ar_m v9 =57 1 | @ar_M =52 1 | @ar_m =50 2 @ar_M =52 2 | @fa_m v8 =57 1',
-  T: '@tbass q7 o2 a2 e2 | o2 e2 g+2 | o2 d2 e2 | o2 a1',
+  P2: '@ar_m v9 =57 2 @ar_M =52 2 | @fa_m v8 =57 1',
+  T: '@tbass q7 o2 a2 e2 | o2 a1',
   V1: '',
-  V2: '@vpad v9 o4 c1 | o3 b1 | o4 a2 g+2 | o4 e1',
-  S: '@slead v7 o3 a1 | o3 g+1 | o3 f2 e2 | o3 a1',
-  drums: 'T4 r4 T4 r4 | T4 r4 T4 r4 | T4 r4 T8 T8 T8 T8 | Z2 c2',
+  V2: '@vpad v9 o4 c2 o3 b2 | o4 e1',
+  S: '@slead v7 o3 a2 g+2 | o3 a1',
+  drums: 'T4 r4 T8 T8 T8 T8 | Z2 c2',
   echo: [['V1', 'P1', 12, 6, 0, 'vecho']],
 };
 // name entry — calm, Bb major, 112 bpm

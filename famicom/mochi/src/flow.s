@@ -1,0 +1,726 @@
+; PETTANTAN! (Famicom) — the modes of a game: stage intro, READY, play, miss, stage clear, continue, game over.
+M_TITLE    = 0
+M_SELECT   = 1
+M_STORY    = 2
+M_INTRO    = 3
+M_READY    = 4
+M_PLAY     = 5
+M_DYING    = 6
+M_CLEAR    = 7
+M_CONTINUE = 8
+M_GAMEOVER = 9
+M_ENTRY    = 10
+M_PAUSE    = 11
+M_BONUS    = 12
+M_FIN      = 13
+
+.segment "WRAM"
+g_cont:    .res 1       ; continues left
+g_conts:   .res 1       ; continues used
+cs_sel:    .res 1
+clr_t:     .res 2
+g_from:    .res 1
+
+.segment "GAME"
+; ---------------- banners ----------------
+BAN_READY = 0
+BAN_HURRY = 1
+BAN_CLEAR = 2
+BAN_OVER  = 3
+BAN_CONT  = 4
+BAN_PAUSE = 5
+ban_lo: .byte <bx_ready, <bx_hurry, <bx_clear, <bx_over, <bx_cont, <bx_pause
+ban_hi: .byte >bx_ready, >bx_hurry, >bx_clear, >bx_over, >bx_cont, >bx_pause
+.macro TX s
+.repeat .strlen(s), I
+  .if .strat(s, I) = 32
+    .byte 0
+  .elseif .strat(s, I) >= 48 && .strat(s, I) <= 57
+    .byte TID_D0 + .strat(s, I) - 48
+  .elseif .strat(s, I) >= 65 && .strat(s, I) <= 90
+    .byte TID_A + .strat(s, I) - 65
+  .elseif .strat(s, I) = 33
+    .byte TID_EXCL
+  .elseif .strat(s, I) = 63
+    .byte TID_QUES
+  .elseif .strat(s, I) = 45
+    .byte TID_DASH
+  .elseif .strat(s, I) = 46
+    .byte TID_DOT
+  .elseif .strat(s, I) = 62
+    .byte TID_GT
+  .elseif .strat(s, I) = 61
+    .byte TID_EQ
+  .elseif .strat(s, I) = 43
+    .byte TID_PLUS
+  .elseif .strat(s, I) = 44
+    .byte TID_COMMA
+  .elseif .strat(s, I) = 39
+    .byte TID_APOS
+  .elseif .strat(s, I) = 58
+    .byte TID_COLON
+  .elseif .strat(s, I) = 47
+    .byte TID_SLASH
+  .else
+    .byte 0
+  .endif
+.endrepeat
+.endmacro
+bx_ready: .byte 13, 12, 8, 2
+  .byte 0, 1, 6
+  TX "READY!"
+  .byte $FF
+bx_hurry: .byte 3, 12, 8, 2
+  .byte 0, 1, 6
+  TX "HURRY!"
+  .byte $FF
+bx_clear: .byte 11, 8, 16, 4
+  .byte 0, 2, 12
+  TX "STAGE CLEAR!"
+  .byte $FF
+bx_over:  .byte 13, 10, 12, 2
+  .byte 0, 1, 9
+  TX "GAME OVER"
+  .byte $FF
+bx_cont:  .byte 9, 8, 16, 10
+  .byte 1, 3, 9
+  TX "CONTINUE?"
+  .byte 7, 4, 3
+  TX "YES"
+  .byte 7, 10, 2
+  TX "NO"
+  .byte $FF
+bx_pause: .byte 13, 12, 8, 2
+  .byte 0, 1, 5
+  TX "PAUSE"
+  .byte $FF
+
+banner_show:              ; A = BAN_*
+  tay
+  lda ban_lo,y
+  ldx ban_hi,y
+  jmp box_open
+
+; ---------------- a new game ----------------
+; game_new: A = mode (0 EASY, 1 NORMAL, 2 ARCADE)
+game_new:
+  sta g_gm
+  lda #1
+  sta g_round
+  lda #0
+  sta g_stage
+  sta g_conts
+  ldx #5
+: sta score_d,x
+  sta nl_d,x
+  dex
+  bpl :-
+  lda #2
+  sta nl_d+1              ; 020000
+  ldx #3
+  ldy #2                  ; NORMAL: continues (save: grows with plays; at most 2)
+  lda g_gm
+  bne :+
+  ldx #5
+: cmp #2
+  bne :+
+  ldy #0
+: stx lives
+  sty g_cont
+  jsr set_spdi
+  jsr hi_load
+  rts
+
+set_spdi:                 ; round 1-5 → 0-4, EASY → 5
+  lda g_gm
+  bne :+
+  lda #5
+  sta g_spdi
+  rts
+: lda g_round
+  sec
+  sbc #1
+  cmp #5
+  bcc :+
+  lda #4
+: sta g_spdi
+  rts
+
+; the high score shown: the best of this mode's table (save.s)
+hi_load:
+  lda g_gm
+  jsr save_best           ; → sc_dig[0..5]
+  ldx #5
+: lda sc_dig,x
+  sta hi_d,x
+  dex
+  bpl :-
+  rts
+
+.macro SCRCALL r            ; a routine in the SCREENS bank
+  lda #<r
+  sta far_ptr
+  lda #>r
+  sta far_ptr+1
+  lda #2
+  jsr far_call
+.endmacro
+game_new_a:               ; (from the mode select) t0 = mode
+  lda t0
+.ifdef STAGE_TEST           ; (test build: ca65 -D STAGE_TEST=n -D ROUND_TEST=r starts there)
+  jsr game_new
+  lda #STAGE_TEST
+  sta g_stage
+  lda #ROUND_TEST
+  sta g_round
+  jmp set_spdi
+.else
+  jmp game_new
+.endif
+
+; stage_enter: the stage on screen with Pyon at the start → READY
+stage_enter:
+  jsr ppu_off
+  lda #0
+  sta irq_on
+  lda #29                 ; the GAME2 tables at $C000
+  jsr set_bankC
+  lda g_stage
+  jsr load_stage_data
+  jsr floor_reach
+  lda g_stage
+  jsr stage_bg
+  lda #$80                ; the bands (bands.s)
+  sta irq_on
+  jsr hud_labels
+  ; the mortars' phases
+  ldx mal_n
+  beq :++
+  dex
+: lda mal_ph,x
+  asl
+  asl
+  sta mal_c,x
+  lda #0
+  sta mal_dn,x
+  dex
+  bpl :-
+: ldx #3
+  lda #0
+: sta spr_sq,x
+  dex
+  bpl :-
+  jsr stage_fresh
+  jsr set_spdi
+  jsr life_reset
+  lda #0
+  sta g_frame
+  sta g_frame+1
+  sta blink_ph
+  jsr draw_play
+  jsr ppu_on
+ready_enter:
+  lda #M_READY
+  sta g_mode
+  lda #0
+  sta g_t
+  sta g_t+1
+  lda #BAN_READY
+  jsr banner_show
+  rts
+
+ready_step:
+  inc g_t
+  lda g_t
+  cmp #1
+  bne :+
+  jsr stage_music
+: jsr world_tick
+  jsr fx_step
+  lda g_t
+  cmp #71
+  bcc :+
+  lda #M_PLAY
+  sta g_mode
+  lda #0
+  sta g_t
+  jsr box_close
+: rts
+
+stage_music:              ; (after a miss in the HURRY!, the song comes back at the HURRY! tempo, as in the arcade)
+  ldy g_stage
+  lda stage_song,y
+  jsr mus_play
+  lda g_hurry
+  beq :+
+  lda #MUS_TEMPO_UP
+  jmp mus_tempo
+: rts
+stage_song: .byte MUS_ST1, MUS_SHRINE, MUS_ST2, MUS_ST3, MUS_PALACE
+
+; ---------------- play ----------------
+play_frame:
+  ; START pauses
+  lda pad_new
+  and #BTN_ST
+  beq :+
+  lda #M_PAUSE
+  sta g_mode
+  lda #BAN_PAUSE
+  jsr banner_show
+  jsr mus_pause
+  lda #SFX_PAUSE
+  jsr sfx
+  rts
+: jsr play_step
+  cmp #1
+  bne :+
+  jmp die
+: cmp #2
+  bne :+
+  jmp clear_enter
+: ; HURRY! banner off after 2 s
+  lda box_on
+  beq :+
+  lda g_t
+  inc g_t
+  cmp #120
+  bcc :+
+  jsr box_close
+: rts
+pause_step:
+  lda pad_new
+  and #BTN_ST
+  beq :+
+  lda #M_PLAY
+  sta g_mode
+  lda #250
+  sta g_t                 ; (no HURRY! timer left)
+  jsr box_close
+  jsr mus_resume
+: rts
+
+; ---------------- a miss ----------------
+die:
+  lda #M_DYING
+  sta g_mode
+  lda #0
+  sta g_t
+  sta g_t+1
+  jsr mus_stop
+  lda #SFX_DIE
+  jsr sfx
+  lda #<(-768)
+  sta p_vy
+  lda #>(-768)
+  sta p_vy+1
+  lda #14
+  sta shake
+  jsr box_close
+  rts
+dying_step:
+  inc g_t
+  bne :+
+  inc g_t+1
+: lda g_t
+  cmp #41
+  bcc @nf
+  lda p_y+1
+  cmp #240
+  bcs @nf
+  ; vy = min(4, vy + 0.2); y += vy
+  clc
+  lda p_vy
+  adc #51
+  sta p_vy
+  lda p_vy+1
+  adc #0
+  sta p_vy+1
+  bmi :+
+  cmp #4
+  bcc :+
+  lda #4
+  sta p_vy+1
+  lda #0
+  sta p_vy
+: clc
+  lda p_y
+  adc p_vy
+  sta p_y
+  lda p_y+1
+  adc p_vy+1
+  bcc :+
+  lda #240
+: cmp #240
+  bcc :+
+  lda #240
+: sta p_y+1
+@nf:
+  lda g_t
+  cmp #50
+  bne :+
+  lda #MUS_MISS
+  jsr mus_play
+: jsr world_tick
+  jsr fx_step
+  lda g_t
+  cmp #201
+  bcc @r
+  dec lives
+  lda hud_dirty
+  ora #HUD_LIVES
+  sta hud_dirty
+  lda lives
+  bne @again
+  lda g_cont
+  beq :+
+  jmp cont_enter
+: jmp over_enter
+@again:
+  jsr life_reset
+  jsr ready_enter
+@r:
+  rts
+
+; ---------------- stage clear ----------------
+clear_enter:
+  lda #M_CLEAR
+  sta g_mode
+  lda #0
+  sta g_t
+  sta g_t+1
+  sta clr_t
+  jsr mus_stop
+  lda #SFX_MOON
+  jsr sfx
+  lda #POP_1000
+  sta sc_pop
+  lda #PAL_YEL
+  sta sc_pal
+  lda perch_x
+  clc
+  adc #12
+  sta sc_x
+  lda perch_y
+  sec
+  sbc #24
+  sta sc_y
+  jsr score_pop
+  lda #0
+  sta moon_on
+  rts
+clear_step:
+  inc g_t
+  bne :+
+  inc g_t+1
+: jsr world_tick
+  jsr fx_step
+  lda g_t+1
+  bne @late
+  lda g_t
+  cmp #30
+  bne :+
+  lda #MUS_CLEAR
+  jsr mus_play
+  lda #BAN_CLEAR
+  jsr banner_show
+: lda g_t
+  cmp #150
+  bne :+
+  jsr clear_bonus_text
+: lda g_t
+  cmp #231
+  bcs @late
+  rts
+@late:
+  lda clr_t
+  bne @wait
+  ; count the bonus into the score, 100 a frame
+  lda g_bonus
+  ora g_bonus+1
+  beq @done
+  sec
+  lda g_bonus
+  sbc #100
+  sta g_bonus
+  lda g_bonus+1
+  sbc #0
+  sta g_bonus+1
+  lda #100
+  sta sc_add
+  lda #0
+  sta sc_add+1
+  jsr score_add
+  lda hud_dirty
+  ora #HUD_BONUS
+  sta hud_dirty
+  jsr clear_bonus_text
+  lda g_t
+  jsr mod3
+  bne :+
+  lda #SFX_TICK
+  jsr sfx
+: rts
+@done:
+  lda #1
+  sta clr_t
+  lda #0
+  sta clr_t+1
+  rts
+@wait:
+  inc clr_t+1
+  lda clr_t+1
+  cmp #90
+  bcc :+
+  jsr box_close
+  jmp stage_next
+: rts
+mod3:
+: cmp #3
+  bcc :+
+  sbc #3
+  jmp :-
+: cmp #0
+  rts
+
+; the line under STAGE CLEAR!: BONUS nnnn
+clear_bonus_text:
+  lda box_ph
+  cmp #BOX_SHOWN
+  bne @r
+  lda #2
+  jsr box_rowaddr
+  lda ptr
+  clc
+  adc #11
+  sta ptr
+  lda #10
+  ldy #0
+  jsr vb_open
+  stx t5
+  ldy #0
+: lda bonus_word,y
+  sta vbuf,x
+  inx
+  iny
+  cpy #6
+  bne :-
+  lda g_bonus
+  sta sc_add
+  lda g_bonus+1
+  sta sc_add+1
+  jsr bin_digits
+  ldx t5
+  ldy #2
+: lda sc_dig,y
+  clc
+  adc #TID_D0
+  sta vbuf+6,x            ; after "BONUS "
+  inx
+  iny
+  cpy #6
+  bne :-
+@r:
+  rts
+bonus_word:
+  TX "BONUS "
+
+; to the next stage (after the fifth: the throne, the ending choice and the bonus stage — screens.s)
+stage_next:
+  lda g_stage
+  cmp #4
+  bcs :+
+  inc g_stage
+  SCRCALL intro_enter
+  rts
+: SCRCALL round_end
+  rts
+
+; ---------------- continue ----------------
+cont_enter:
+  lda #M_CONTINUE
+  sta g_mode
+  lda #0
+  sta g_t
+  sta g_t+1
+  sta cs_sel
+  jsr mus_stop
+  lda #BAN_CONT
+  jsr banner_show
+  rts
+cont_step:
+  inc g_t
+  bne :+
+  inc g_t+1
+: jsr world_tick
+  jsr fx_step
+  lda box_ph
+  cmp #BOX_SHOWN
+  beq :+
+  rts
+: ; the count 9..0 (one a second)
+  lda g_t
+  sta m_a
+  lda g_t+1
+  sta m_a+1
+  lda #60
+  jsr div16_8
+  sta t9                  ; frames into this second
+  lda #9
+  sec
+  sbc m_a
+  bcs :+
+  jmp @no                 ; count over
+: sta t8
+  lda t9
+  bne :+
+  lda m_a
+  beq :+
+  lda #SFX_TICK
+  jsr sfx
+: ; the number, CREDIT n and the cursor
+  lda #3
+  jsr box_rowaddr
+  lda ptr
+  clc
+  adc #15
+  sta ptr
+  lda #1
+  ldy #0
+  jsr vb_open
+  lda t8
+  clc
+  adc #TID_D0
+  sta vbuf,x
+  lda #0
+  jsr cont_cursor
+  lda #1
+  jsr cont_cursor
+  lda #5
+  jsr box_rowaddr
+  lda ptr
+  clc
+  adc #12
+  sta ptr
+  lda #8
+  ldy #0
+  jsr vb_open
+  ldy #0
+: lda credit_word,y
+  sta vbuf,x
+  inx
+  iny
+  cpy #7
+  bne :-
+  lda g_cont
+  clc
+  adc #TID_D0
+  sta vbuf,x
+  ; input
+  lda g_t+1
+  bne :+
+  lda g_t
+  cmp #21
+  bcc @r
+: lda pad_new
+  and #BTN_L|BTN_R|BTN_U|BTN_D
+  beq :+
+  lda cs_sel
+  eor #1
+  sta cs_sel
+  lda #SFX_MOVE
+  jsr sfx
+: lda pad_new
+  and #BTN_A|BTN_ST
+  beq @r
+  lda cs_sel
+  bne @no
+  ; YES: on from this stage, lives back, the score from 0
+  dec g_cont
+  inc g_conts
+  lda #3
+  ldx g_gm
+  bne :+
+  lda #5
+: sta lives
+  lda #0
+  ldx #5
+: sta score_d,x
+  sta nl_d,x
+  dex
+  bpl :-
+  lda #2
+  sta nl_d+1
+  lda #SFX_COIN
+  jsr sfx
+  jsr box_close
+  jsr life_reset
+  lda #HUD_SCORE|HUD_LIVES
+  ora hud_dirty
+  sta hud_dirty
+  jmp ready_enter
+@no:
+  lda #0
+  sta g_cont
+  jsr box_close
+  jmp over_enter
+@r:
+  rts
+credit_word:
+  TX "CREDIT "
+cont_cursor:              ; A = 0 (YES) / 1 (NO): '>' blinking before the chosen one
+  sta t6
+  lda #7
+  jsr box_rowaddr
+  lda ptr
+  clc
+  ldy t6
+  adc cur_col,y
+  sta ptr
+  lda #1
+  ldy #0
+  jsr vb_open
+  lda #0
+  ldy t6
+  cpy cs_sel
+  bne :+
+  lda g_frame
+  and #8
+  beq :+
+  lda #TID_GT
+: sta vbuf,x
+  rts
+cur_col: .byte 11, 17
+
+; ---------------- game over ----------------
+over_enter:
+  lda #M_GAMEOVER
+  sta g_mode
+  lda #0
+  sta g_t
+  sta g_t+1
+  lda #MUS_OVER
+  jsr mus_play
+  lda #BAN_OVER
+  jsr banner_show
+  rts
+over_step:
+  inc g_t
+  bne :+
+  inc g_t+1
+: jsr world_tick
+  jsr fx_step
+  lda g_t+1
+  bne :+
+  lda g_t
+  cmp #61
+  bcc @r
+  lda pad_new
+  and #BTN_A|BTN_ST
+  bne :+
+  lda g_t
+  cmp #255
+  bcc @r
+: SCRCALL after_game
+@r:
+  rts

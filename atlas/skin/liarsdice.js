@@ -1,5 +1,5 @@
 /* =====================================================================
-   Liar's Dice — portal skin (liarsdice/?skin=atlas, 2026-12-05)
+   Liar's Dice — portal skin (card/liarsdice/?skin=atlas, 2026-12-05)
    The full page keeps every feature (AI in 20 levels, 2–6 players, the rule presets, rated games, lessons, the tutorial,
    the probability calculator, review, statistics, the coach…). This file:
      • draws the 3D table of the portal (atlas/models/liarsdice.js: the walnut rim and the cloth chosen in the portal's 盤 row)

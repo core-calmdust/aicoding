@@ -182,7 +182,7 @@ winProb(state, d)；evaluate(state, n, d) → [{ move, wp }]；think(state, n, l
 - 口調（v：`patolli1`〜`7`、`atlas/npc/v/<lang>/patolli.js`、14言語・各13行）：豆の「チュン」、ござ編みの「ピョン」、小石集めの「キッキ」、記録の紳士、ゴムで描く「ホー」、復元の学者（史料にないことを慎重に語る）、賽の神。称号は `t/<lang>.js` の `bosses.patolli`（まめちしきは従来の4本）。
 - ルールの案内役（2026-12-05）：**ペタテン**（Petaten、zh 草席席）＝生きたござの盤（平たいペタテ、上にゴムで描いたX、豆5つ、豆の手）。画像 `images/atlas/av/petaten-1.webp`（旧ダイスン g-dice）。`atlas/rules/patolli.js` の GUIDE と name、ヒストリアは `historia.js` の GUIDE。
 - **トップページ**：`index.html` の一覧（狐とガチョウの次、`alpha:true`、key `pt`）、アイコン `images/icons/patolli.svg`、JSON-LD。ゲーム一覧のサムネ `atlas/shots/patolli.webp`（`node tools/shots.js patolli`）。
-- **キャッシュ番号**：登録で上げたもの＝`shared/atlas.js`（読み込む全ページ。`patolli/`・`loa/`・`hitblow/` に残っていた古い番号も同じ値にそろえた）、`shared/atlas-updates.js`、`atlas/` の app・lazy・gamelist・gamelist-i18n・historia・worldmap・i18n（`node tools/i18n-split.js`）・npc/roster・npc/npc（中の `V`＝台詞ファイルの番号も）、`atlas/skin/common.js`（npc.js の番号を書いているので、読み込む全ページ）。
+- **キャッシュ番号**：登録で上げたもの＝`shared/atlas.js`（読み込む全ページ。`patolli/`・`board/loa/`・`deduction/hitblow/` に残っていた古い番号も同じ値にそろえた）、`shared/atlas-updates.js`、`atlas/` の app・lazy・gamelist・gamelist-i18n・historia・worldmap・i18n（`node tools/i18n-split.js`）・npc/roster・npc/npc（中の `V`＝台詞ファイルの番号も）、`atlas/skin/common.js`（npc.js の番号を書いているので、読み込む全ページ）。
 - 機械的な確認：14言語のキー・{置き換え}・配列の長さの一致と「ja 以外にかなが無い」こと（新しい文言の表すべて）、`node --check`、JSON。
 - **大百科アイコン（2026-11-16）**：`atlas/icons3d.js` の ICONS.patolli を `atlas/tools/icons.html`（1920px で描画）→ `atlas/tools/icon-post.py` で `images/atlas/patolli.webp`（320×320、共通の位置規定どおり）。`atlas/app.js` の R3 に登録、画像の `?v=12`。
 

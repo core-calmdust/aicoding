@@ -1,15 +1,15 @@
-# ひとふでライン（hitofude/）品質評価
+# ひとふでライン（puzzle/hitofude/）品質評価
 
 合格ライン：**合計90点以上、かつ全観点で8割以上**。採点は計測の数字（下のツール）と、画面のコマ撮り・スクリーンショットの目視で行う。自分に甘くしないため、数字で決まる項目は数字どおりに付ける。
 
-## 計測ツール（hitofude/tools/）
-- `node hitofude/tools/test.js` — ルール・ソルバー・ヒント・480ステージ・今日の問題（400日×3）の検査
-- `node hitofude/tools/feel.js [--n 40]` — Chrome＋playwright でスマホ（390×844）のタッチ操作を再現。人の手らしい揺れ（吸着半径の±30%）・速い払い（40px刻み）・点の行き過ぎ・巻き戻しを混ぜて解答をなぞり、1本ごとに判定が合っているかを確かめる。描画中のフレーム間隔と入力処理時間も測る
-- `node hitofude/tools/frames.js <dir>` — 演出のコマ撮り（なぞり途中・着点・巻き戻し・ヒント・クリアの光）
-- `node hitofude/tools/inkjourney.js <dir> [url] [面,面…]` ＋ `python3 hitofude/tools/sheet.py <dir>` — インクの色のコマ撮り（面ごとに進み具合 0/25/50/75/100%・節目の光・色の移り途中・2本戻した後・再読み込みの復元・クリアの一巡）と一覧 overview.png（各コマの下に盤から読んだ線の色）。線全体が進み具合の色か（描く・戻す・ヒント・復元・クリア）を盤の色で検査
-- `node hitofude/tools/lvframes.js <dir> [url] [LEVEL]`（`NOSHOT=1` でフレーム計測だけ）— LEVEL達成のカードと LEVEL の幕間のコマ撮り（スマホ・PC×若葉・夜）、それぞれのフレーム間隔、タップの早送り
-- `node hitofude/tools/tabs.js` — ホームのタブの左右の端がプロフィールの帯・カードと揃うか、均等か、選択の板が選んだタブの下にあるか（PC）、スマホでは画面の下いっぱいのバーか（6サイズ×6テーマ×3タブ）
-- `node hitofude/tools/layout.js [--langs all]` — PC 1920×1080／1366×768、スマホ 390×844／360×740、スマホ横 844×390 × 言語 × 6テーマで、はみ出し・文字の切れ・ボタン文字の折り返し・小さい文字・盤と操作バーの重なりを検査
+## 計測ツール（puzzle/hitofude/tools/）
+- `node puzzle/hitofude/tools/test.js` — ルール・ソルバー・ヒント・480ステージ・今日の問題（400日×3）の検査
+- `node puzzle/hitofude/tools/feel.js [--n 40]` — Chrome＋playwright でスマホ（390×844）のタッチ操作を再現。人の手らしい揺れ（吸着半径の±30%）・速い払い（40px刻み）・点の行き過ぎ・巻き戻しを混ぜて解答をなぞり、1本ごとに判定が合っているかを確かめる。描画中のフレーム間隔と入力処理時間も測る
+- `node puzzle/hitofude/tools/frames.js <dir>` — 演出のコマ撮り（なぞり途中・着点・巻き戻し・ヒント・クリアの光）
+- `node puzzle/hitofude/tools/inkjourney.js <dir> [url] [面,面…]` ＋ `python3 puzzle/hitofude/tools/sheet.py <dir>` — インクの色のコマ撮り（面ごとに進み具合 0/25/50/75/100%・節目の光・色の移り途中・2本戻した後・再読み込みの復元・クリアの一巡）と一覧 overview.png（各コマの下に盤から読んだ線の色）。線全体が進み具合の色か（描く・戻す・ヒント・復元・クリア）を盤の色で検査
+- `node puzzle/hitofude/tools/lvframes.js <dir> [url] [LEVEL]`（`NOSHOT=1` でフレーム計測だけ）— LEVEL達成のカードと LEVEL の幕間のコマ撮り（スマホ・PC×若葉・夜）、それぞれのフレーム間隔、タップの早送り
+- `node puzzle/hitofude/tools/tabs.js` — ホームのタブの左右の端がプロフィールの帯・カードと揃うか、均等か、選択の板が選んだタブの下にあるか（PC）、スマホでは画面の下いっぱいのバーか（6サイズ×6テーマ×3タブ）
+- `node puzzle/hitofude/tools/layout.js [--langs all]` — PC 1920×1080／1366×768、スマホ 390×844／360×740、スマホ横 844×390 × 言語 × 6テーマで、はみ出し・文字の切れ・ボタン文字の折り返し・小さい文字・盤と操作バーの重なりを検査
 - いずれも repo 直下をローカル配信（`npx http-server -p 8765 -c-1`）してから実行
 
 ## 観点と配点（100点）

@@ -13,8 +13,8 @@ The feel of '80s arcades, rebuilt with neon and modern game design.
 
 | # | Title | Genre |
 |---|---|---|
-| #4 | [COMET OUTBURST+](https://core-calmdust.github.io/aicoding/comet-plus/) 🧪 beta | 3D shooter (polygons & wireframes, portrait mode on phones, gamepad) |
-| #3 | [COMET OUTBURST](https://core-calmdust.github.io/aicoding/comet/) | Shooter (gamepad) |
+| #4 | [COMET OUTBURST+](https://core-calmdust.github.io/aicoding/arcade/comet-plus/) 🧪 beta | 3D shooter (polygons & wireframes, portrait mode on phones, gamepad) |
+| #3 | [COMET OUTBURST](https://core-calmdust.github.io/aicoding/arcade/comet/) | Shooter (gamepad) |
 | #2 | [DANMAKU INVADER XTREME+](https://core-calmdust.github.io/aicoding/danmaku-inv.html) | Bullet hell (gamepad) |
 | #1 | [CYBER PONG XTREME+](https://core-calmdust.github.io/aicoding/pong.html) | Versus action (phones, gamepad) |
 
@@ -38,10 +38,10 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 | [Dots and Boxes](https://core-calmdust.github.io/aicoding/dots/) 🌐 | Line-up & Territory | 10 levels | 15 steps | 450 | Perfect play on 3×3 and 4×4, WebAssembly solver for 5×5 endgames, solver-verified openings |
 | [Nine Men's Morris](https://core-calmdust.github.io/aicoding/morris/) 🌐 | Line-up & Territory | 10 levels | 21 steps | 600 | Nine / Twelve / Six rule sets, learned evaluation, 6 opening studies ([model card](morris/MODEL_CARD.md)) |
 | [Connect Four](https://core-calmdust.github.io/aicoding/connect4/) | Line-up & Territory | 8 levels | 23 steps | 306 | Fully solved — perfect play from move 1 at the top level |
-| [Mancala](https://core-calmdust.github.io/aicoding/mancala/) | Race & Sowing | 10 levels | 29 steps | 500 | Normal / Easy / Kalah / Sungka, exact endgame solving, physics-based seeds |
+| [Mancala](https://core-calmdust.github.io/aicoding/board/mancala/) | Race & Sowing | 10 levels | 29 steps | 500 | Normal / Easy / Kalah / Sungka, exact endgame solving, physics-based seeds |
 | [Backgammon](https://core-calmdust.github.io/aicoding/backgammon/) | Race & Sowing | 10 levels | 23 steps | 500 | Neural net from wildbg plus self-play training, exact bear-off database, doubling cube, 3/5/7-point matches |
 | [Daily Sudoku](https://core-calmdust.github.io/aicoding/sudoku/) | Puzzles | — | — | 1,300 | Three daily puzzles with medals, online rankings, 500-character gacha, 20 themes, 10 variant rule sets, flick input |
-| [Speed Sudoku](https://core-calmdust.github.io/aicoding/speed-sudoku/) | Puzzles | — | — | 500 stages | 4×4 time attack, 30/60/90-second daily rankings, special rules |
+| [Speed Sudoku](https://core-calmdust.github.io/aicoding/puzzle/speed-sudoku/) | Puzzles | — | — | 500 stages | 4×4 time attack, 30/60/90-second daily rankings, special rules |
 | [SameGame POP!](https://core-calmdust.github.io/aicoding/samegame/) | Puzzles | — | — | 400 stages | Pop-art tile clearing, daily puzzle and rankings, BLITZ and Rising modes, missions |
 | [Jailbreak Slide](https://core-calmdust.github.io/aicoding/jailbreak/) | Puzzles | — | — | 1,000 stages | Sliding-block prison escape: 600-stage course, 3 dailies + Searchlight with rankings, 12 modes (keys, pressure plates, ice, guards, digging, tilting cells…), BFS-verified optimal moves |
 
@@ -56,20 +56,48 @@ Classic board games and puzzles from around the world, each with a serious AI, s
 | [Reversi v3.1](https://core-calmdust.github.io/aicoding/reversi_v3.html) | Previous version of Reversi V4 |
 | [Checkers (old)](https://core-calmdust.github.io/aicoding/checker.html) | Previous version of Checkers |
 
-## Project layout
+## Folder index
 
-```
-index.html          Top page (game galleries: icons + detail panel)
-atlas/              World Board Game Atlas portal (3D table, achievements, shop, gacha)
-shared/             Common modules for the board games
-                      headerbar.js (PC header bar) · ruletour.js (rules tutorial) · pzbook.js (puzzle collections)
-                      tick.js (byoyomi beeps) · placement.js (rating placement) · rulesoffer.js · atlas*.js (portal account / progress)
-shogi/ chess/ checkers/ go/ reversi/ gomoku/ dots/ morris/ connect4/ mancala/ backgammon/
-                    Board games (each: index.html, engine, i18n, lessons, puzzles, MODEL_CARD.md where a learned model is used)
-sudoku/ speed-sudoku/ samegame/ jailbreak/   Puzzle games
-comet/ comet-plus/  NEORETRO ARCADES (plus single-file games at the top level: pong.html, danmaku-inv.html)
-images/             Thumbnails, icons, logos
-```
+All game folders by category. The folder path is part of each game's public URL (`https://core-calmdust.github.io/aicoding/<folder>/`).
+
+New games go into a category folder — `board/`, `puzzle/`, `card/`, `deduction/`, `arcade/` or `lab/` — and older games move there one at a time with `node tools/move-game.js <old> <category>/<name>`, which rewrites the paths and adds the old address to the redirect table of [`404.html`](404.html) (so old links, saves and shared URLs keep working). Add a new game here when you create its folder.
+
+| Category | Folders |
+|---|---|
+| Chess & Shogi family | [`shogi/`](shogi/) Shogi · [`chess/`](chess/) Chess · [`xiangqi/`](xiangqi/) Xiangqi · [`janggi/`](janggi/) Janggi · [`checkers/`](checkers/) Checkers · [`diamond/`](diamond/) Diamond Game · [`agon/`](agon/) Agon · [`alquerque/`](alquerque/) Alquerque · [`fanorona/`](fanorona/) Fanorona · [`tafl/`](tafl/) Hnefatafl · [`ugolki/`](ugolki/) Ugolki · [`board/loa/`](board/loa/) Lines of Action · [`arcade/overkill/`](arcade/overkill/) Shogi Overkill! |
+| Line-up & Territory | [`reversi/`](reversi/) Reversi · [`go/`](go/) Go · [`gomoku/`](gomoku/) Gomoku & Renju · [`connect4/`](connect4/) Connect Four · [`hex/`](hex/) Hex · [`amazons/`](amazons/) Amazons · [`breakthrough/`](breakthrough/) Breakthrough · [`morris/`](morris/) Nine Men's Morris · [`cube4/`](cube4/) 3D Four in a Row |
+| Paper & Pencil | [`dots/`](dots/) Dots and Boxes · [`uttt/`](uttt/) Ultimate Tic-Tac-Toe |
+| Race & Sowing | [`backgammon/`](backgammon/) Backgammon · [`ludo/`](ludo/) Ludo & Pachisi · [`board/mancala/`](board/mancala/) Mancala |
+| Ancient games | [`senet/`](senet/) Senet · [`ur/`](ur/) Royal Game of Ur · [`latrunculi/`](latrunculi/) Latrunculi · [`patolli/`](patolli/) Patolli · [`chaturaji/`](chaturaji/) Chaturaji · [`foxgeese/`](foxgeese/) Fox and Geese · [`konane/`](konane/) Konane |
+| Flick & Dexterity (3D, played in the portal; the folder holds the engine) | [`botao/`](botao/) Futebol de Botão · [`board/carrom/`](board/carrom/) Carrom · [`board/crokinole/`](board/crokinole/) Crokinole · [`golf/`](golf/) Flick Links · [`hockey/`](hockey/) Table Hockey · [`icereversi/`](icereversi/) Curling Reversi · [`molereversi/`](molereversi/) Whack-a-Mole Reversi |
+| Cards, Tiles & Dice | [`card/poker/`](card/poker/) Poker · [`card/blackjack/`](card/blackjack/) Blackjack · [`card/baccarat/`](card/baccarat/) Baccarat · [`card/bridge/`](card/bridge/) Contract Bridge · [`card/hearts/`](card/hearts/) Hearts · [`card/guandan/`](card/guandan/) Guandan · [`card/hanafuda/`](card/hanafuda/) Hanafuda · [`domino/`](domino/) Dominoes · [`card/liarsdice/`](card/liarsdice/) Liar's Dice · [`card/riichi/`](card/riichi/) Riichi Mahjong · [`card/gbmj/`](card/gbmj/) Chinese Official Mahjong · [`card/mahjong/`](card/mahjong/) JANKA (story mahjong) |
+| Puzzles | [`sudoku/`](sudoku/) Daily Sudoku · [`puzzle/speed-sudoku/`](puzzle/speed-sudoku/) Speed Sudoku · [`samegame/`](samegame/) SameGame POP! · [`jailbreak/`](jailbreak/) Jailbreak Slider! · [`puzzle/blackhole/`](puzzle/blackhole/) Voidscope · [`puzzle/neonmirror/`](puzzle/neonmirror/) Prismatica · [`puzzle/nobiru/`](puzzle/nobiru/) Nyororon Anagon · [`puzzle/slither/`](puzzle/slither/) Number Loop · [`puzzle/hitofude/`](puzzle/hitofude/) One Stroke Line · [`puzzle/pearl/`](puzzle/pearl/) Pearl Circuit · [`puzzle/hashi/`](puzzle/hashi/) Island Bridges · [`puzzle/mines/`](puzzle/mines/) Honeycomb Sweeper · [`puzzle/quilt/`](puzzle/quilt/) Starry Patchwork · [`puzzle/zeroone/`](puzzle/zeroone/) Bit Panel · [`puzzle/mathcross/`](puzzle/mathcross/) Math Crossword · [`puzzle/sumcross/`](puzzle/sumcross/) Sum Cross · [`puzzle/solitaire/`](puzzle/solitaire/) Solitaire · [`peg/`](peg/) Peg Solitaire |
+| Deduction & Mystery | [`deduction/hitblow/`](deduction/hitblow/) Hit & Blow · [`deduction/seabattle/`](deduction/seabattle/) Sea Battle · [`deduction/vanished/`](deduction/vanished/) The Vanished Collection · [`deduction/lampblack/`](deduction/lampblack/) Lampblack Werewolf · [`deduction/lampblack-test/`](deduction/lampblack-test/) Lampblack (staging copy) · [`deduction/stormshade/`](deduction/stormshade/) Stormshade |
+| Arcade & Action | [`arcade/comet/`](arcade/comet/) COMET OUTBURST · [`arcade/comet-plus/`](arcade/comet-plus/) COMET OUTBURST+ · [`pong.html`](pong.html) CYBER PONG XTREME+ · [`danmaku-inv.html`](danmaku-inv.html) DANMAKU INVADER XTREME+ · [`bitbox/`](bitbox/) BITBOX ARCADE · [`arcade/retro/`](arcade/retro/) BITBOX CONSOLE (Famicom / Mega Drive ROM player) · [`arcade/wyrm/`](arcade/wyrm/) WYRMSPHERE · [`arcade/dreadnoughts/`](arcade/dreadnoughts/) DREADNOUGHTS · [`arcade/pinball/`](arcade/pinball/) Clockwork Observatory · [`arcade/quiz/`](arcade/quiz/) NEON QUIZ · [`arcade/abyss/`](arcade/abyss/) Paper Abyss · [`arcade/hexdeck/`](arcade/hexdeck/) NUMBERLANDS |
+| Other | [`lab/tradelab/`](lab/tradelab/) TRADE LAB (trading-bot simulator) · [`software/`](software/) Software page assets (MiniMax H3 WebUI) · [`praline/`](praline/) Praline REV assets |
+| Previous versions | [`reversi_v3.html`](reversi_v3.html) Reversi v3.1 · [`checker.html`](checker.html) Checkers (old) |
+| Old names (redirect pages only) | [`scrawl/`](scrawl/) → arcade/abyss/ · [`wolflantern/`](wolflantern/) → deduction/lampblack/ |
+
+**Site and development**
+
+| Path | What it is |
+|---|---|
+| [`index.html`](index.html) | top page |
+| [`404.html`](404.html) | not-found page; also forwards the old addresses of games moved into category folders |
+| [`style.css`](style.css) | top page style |
+| [`atlas/`](atlas/) | World Board Game Atlas portal (3D table, achievements, shop, gacha) |
+| [`shared/`](shared/) | modules shared by the games (header bar, rules tutorial, puzzle books, saves, online, rating…) |
+| [`images/`](images/) | thumbnails, icons, logos |
+| [`claude/`](claude/) | specifications (start with handoff-common-rules.md) |
+| [`tools/`](tools/) | build, check and capture scripts |
+| [`workers/`](workers/) | Cloudflare Worker for share links |
+| [`.github/`](.github/) | CI |
+| [`dev/`](dev/) | test pages |
+| [`soundcheck/`](soundcheck/) | phone sound check page |
+| [`bench-all.html`](bench-all.html) | engine speed benchmark (all games) |
+| [`engine-health.html`](engine-health.html) | engine worker health check |
+
+Each board game folder has its own index.html, engine, i18n, lessons and puzzles, plus MODEL_CARD.md where a learned model is used.
 
 It is a static site with no build step. To run it locally, serve the folder with any static server (the games use Web Workers, WebAssembly and `fetch`, so opening the files directly does not work):
 

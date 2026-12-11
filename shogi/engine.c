@@ -581,7 +581,41 @@ static int lva(int sq, int by) {
   return best;
 }
 static inline int imax(int a, int b) { return a > b ? a : b; }
+/* (2026-12-11, seePins / set_param 132) The exchange knows pins: a piece that stands alone between its own king and a slider
+   of the other side takes part only on a square of that line (it may take the pinner, or a piece between). The pins are those
+   of the position before the exchange (kept by the position's key); one ends when its pinner has left its square in the exchange. */
+static int seePins;
+static TLS i32 spL = 0x7fffffff, spH; static TLS u8 spDir[81], spBy[81];
+static void seePinSet(void) {
+  if (spL == hl && spH == hh) return;
+  spL = hl; spH = hh; memset(spDir, 0, sizeof spDir);
+  for (int c = 0; c < 2; c++) {
+    const int k = king[c]; if (k < 0 || k > 80) continue;
+    const u8 *as = AS[c ^ 1];
+    for (int d = 0; d < 8; d++) {
+      const i8 *r = RAYT[k * 8 + d]; int s, own = -1;
+      for (; (s = *r) >= 0; r++) { const int p = board[s]; if (!p) continue;
+        if (own < 0) { if ((p >= WF) != c) break; own = s; continue; }
+        if ((p >= WF) != c && as[p * 8 + OPPD[d]]) { spDir[own] = (u8)(d + 1); spBy[own] = (u8)s; }
+        break; }
+    }
+  }
+}
+static inline int seePinned(int s, int sq, int by) { return spDir[s] && board[spBy[s]] && spBy[s] != sq && LDIR[king[by] * 81 + sq] != spDir[s] - 1; }
+static int lvaP(int sq, int by) {
+  const u8 *a1 = A1[by], *as = AS[by];
+  int best = -1, bv = 1000000000;
+  for (int d = 0; d < 8; d++) {
+    const i8 *r = RAYT[sq * 8 + d]; int s = r[0]; if (s < 0) continue;
+    int p = board[s], dd = OPPD[d];
+    if (p) { if (a1[p * 8 + dd] && !seePinned(s, sq, by)) { int v = VALUE[typeOf(p)]; if (v < bv) { bv = v; best = s; } } continue; }
+    while ((s = *++r) >= 0) { p = board[s]; if (p) { if (as[p * 8 + dd] && !seePinned(s, sq, by)) { int v = VALUE[typeOf(p)]; if (v < bv) { bv = v; best = s; } } break; } }
+  }
+  if (bv > VALUE[KE]) { int kn = KE + (by ? WF : 0); for (int i = 0; i < KN_FROM_N[by][sq]; i++) if (board[KN_FROM[by][sq][i]] == kn && !seePinned(KN_FROM[by][sq][i], sq, by)) { bv = VALUE[KE]; best = KN_FROM[by][sq][i]; break; } }
+  return best;
+}
 static int see(int m) {
+  if (seePins) seePinSet();
   int us = side, from = m & 127, to = (m >> 7) & 127, drop = from > 80;
   int piece = drop ? (from - 80) + (us ? WF : 0) : board[from];
   int promo = !drop && ((m >> 14) & 1);
@@ -594,7 +628,7 @@ static int see(int m) {
   board[to] = piece;
   int curV = VALUE[typeOf(piece)], s2 = us ^ 1, d = 0, nr = 0;
   for (;;) {
-    int sq = lva(to, s2); if (sq < 0) break;
+    int sq = seePins ? lvaP(to, s2) : lva(to, s2); if (sq < 0) break;
     d++; gain[d] = curV - gain[d - 1];
     if (imax(-gain[d - 1], gain[d]) < 0 || d >= 46) break;
     curV = VALUE[typeOf(board[sq])]; rem[nr++] = sq; rem[nr++] = board[sq]; board[sq] = 0; s2 ^= 1;
@@ -1277,7 +1311,7 @@ static int P[160] = {[5] = 1, [7] = 1, [9] = S5 ? 7459 : 6749, [12] = 7, [14] = 
 };   /* (2026-11-08 search v3: [22] history v2, [23] ProbCut, rfpDepth 3 -> 6) */
 static void lmrInit(double div);
 static int h9Epoch = 1;   /* counts the changes of P21 (history v9 on / off): the tables are filled anew, engine.c h9Sync */
-EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 160) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); }
+EXPORT(set_param) void set_param(int k, int v) { if (k == 0) useMate1 = v; else if (k == 1) rfpDepth = v; else if (k == 2) rfpMargin = v; else if (k == 3) nullAdapt = v; else if (k == 4) histMalus = v; if (k == 21 && k < 128 && P[k] != v) h9Epoch++; if (k >= 0 && k < 160) P[k] = v; if (k == 17 && v > 0) lmrInit(v / 100.0); if (k == 132) seePins = v; }
 /* experimental features (all off by default):
    P5 log-LMR, P6 counter-move ordering, P7 quiet checks in first qsearch ply, P10 razoring, P11 extend all checks, P12 LMP base;
    search v3 (2026-11-08, MODEL_CARD.md): P22 history v2 (gravity, malus, continuation history; on), P23 ProbCut margin (200, on),

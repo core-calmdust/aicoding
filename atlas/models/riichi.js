@@ -1,13 +1,13 @@
 /* =====================================================================
-   麻雀（riichi/、2026-11-27）— the portal's showcase: an automatic mahjong table in play, the table itself being the place
+   麻雀（card/riichi/、2026-11-27）— the portal's showcase: an automatic mahjong table in play, the table itself being the place
    (2026-11-28 ユーザー「3Dビューの時点ではまだ背景は大百科の方に」: the Atlas's places as for every game — the solo dark room is off;
    MODELS.riichi.solo only with window.RIICHI_SOLO, a debug switch).
-     the quiet green felt of riichi/ (images/mahjong/tex/felt-green.webp) inside walnut rails; the centre console with its
+     the quiet green felt of card/riichi/ (images/mahjong/tex/felt-green.webp) inside walnut rails; the centre console with its
      round display (東1局) and the four score windows; the four walls of blue-backed tiles, one of them broken open with the
      dora indicator turned up; each player's 13 tiles standing (the near hand faces the viewer, the others show their backs),
      the six discards of each river, and a riichi stick laid out at the right seat.
-   Tile faces: the game's own painter (mahjong/tiles.js MJTiles.canvas), loaded with this file.
-   The game itself is played on its own page (riichi/?go=…, from the card): the portal's 3D table only shows it.
+   Tile faces: the game's own painter (card/mahjong/tiles.js MJTiles.canvas), loaded with this file.
+   The game itself is played on its own page (card/riichi/?go=…, from the card): the portal's 3D table only shows it.
    ===================================================================== */
 (function () {
   'use strict';
@@ -26,7 +26,7 @@
     });
     const m = M({ map: tex, roughness: .3, bump: false }); faces.push([m, t, red]); return m;
   });
-  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, mahjong/tiles.js) is
+  // (2026-11-28 ユーザー「牌のフォントをゲーム中のものと同じに（負荷は変えずに）」) the game's own tile art (上海's two sheets, card/mahjong/tiles.js) is
   // fetched once; when it is in, the faces already drawn with the stand-in glyphs are painted again in place — same textures, same cost
   const faces = []; let artOn = false;
   function artLater() {
@@ -57,7 +57,7 @@
     const body = mesh(RB(S + 1.4, H - .1, S + 1.4, .2, 2), M({ color: 0x241a14, roughness: .55 }), 0, (H - .1) / 2, 0); g.add(body);
     const wm = mat('wood', () => M({ map: wood('rcwood', '#7a4a2a', '#3a2010'), roughness: .28 }));
     for (let k = 0; k < 4; k++) { const r = mesh(RB(S + 1.4, .34, .7, .14, 2), wm, 0, H + .07, S / 2 + .35); const p = new TT.Group(); p.add(r); p.rotation.y = k * Math.PI / 2; g.add(p); }
-    // the felt (the same cloth as riichi/'s table)
+    // the felt (the same cloth as card/riichi/'s table)
     const felt = canvasTex('rcfelt', 512, 512, c => {
       const gr = c.createRadialGradient(256, 256, 40, 256, 256, 380); gr.addColorStop(0, '#2e7656'); gr.addColorStop(1, '#174431'); c.fillStyle = gr; c.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.035)`; c.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5); }

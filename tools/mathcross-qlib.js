@@ -5,7 +5,7 @@
      sim(a, b)         → similarity 0..1 of two puzzles (shape / operators / techniques / blanks / number range / answers)
      sameAxes(a, b)    → how many of shape, operators, techniques are the same (the "two or more" rule for neighbours)
      sequenceReport(list of metrics, opts) → chapter checks (neighbour rule, similarity caps, basic runs, difficulty curve) */
-const E = require('../mathcross/engine.js');
+const E = require('../puzzle/mathcross/engine.js');
 
 // ---------- techniques (finer than engine kinds) ----------
 // one-operator step [a, b, r] with the unknown at `at`:

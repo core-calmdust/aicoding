@@ -4,7 +4,7 @@
    withTails(base, add, maxW, maxH)  : a catalogue shape with 1..add tree equations hung on it
    variants(id | eqs)                : the shape in all its turned / mirrored forms (engine.transformShape), deduplicated
    The page never loads this: the stages store their shapes inside the puzzle code. */
-const E = require('../mathcross/engine.js');
+const E = require('../puzzle/mathcross/engine.js');
 const key = eqs => JSON.stringify(E.normalize(eqs).map(e => e.join(',')).sort());
 function readable(eqs) {
   const L = new Map();

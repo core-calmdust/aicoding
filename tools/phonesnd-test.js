@@ -22,6 +22,7 @@
    ONLY=nobiru MODE=token node tools/phonesnd-test.js */
 'use strict';
 const path = require('path'), fs = require('fs'), cp = require('child_process');
+const { fixUrl } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const { chromium, devices } = require(path.join(cp.execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..'), BASE = 'http://snd.test/';
 const OLD = process.env.OLD ? cp.execSync('git show ' + (process.env.OLD === '1' ? 'origin/main' : process.env.OLD) + ':shared/phonesnd.js', { cwd: ROOT }).toString() : null;
@@ -123,7 +124,7 @@ async function page(b, url, opts) {
   const pg = await ctx.newPage(); pg.on('pageerror', e => console.log('  JS', e.message));
   await pg.addInitScript(webkitModel, opts);
   if (opts.storage) await pg.addInitScript(s => { for (const k in s) localStorage.setItem(k, typeof s[k] === 'string' ? s[k] : JSON.stringify(s[k])); }, opts.storage);
-  await pg.goto(BASE + url, { timeout: 180000 });
+  await pg.goto(fixUrl(BASE + url), { timeout: 180000 });
   const cdp = await ctx.newCDPSession(pg);
   return { ctx, pg, cdp };
 }
@@ -142,7 +143,7 @@ async function phase(pg, name, fn, want) {
 }
 async function nobiru(b, mode) {
   const d = (x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'))(new Date());
-  const { ctx, pg, cdp } = await page(b, 'nobiru/?mock=1&stage=3-5', { mode, stuck: false, storage: { 'aicoding-nobiru': { name: 'x', gift: 1, migSeen: 1, auto: 0, snd: true, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: d, n: 1 } } } });
+  const { ctx, pg, cdp } = await page(b, 'puzzle/nobiru/?mock=1&stage=3-5', { mode, stuck: false, storage: { 'aicoding-nobiru': { name: 'x', gift: 1, migSeen: 1, auto: 0, snd: true, seenRule: { w: 1, o: 1, s: 1, z: 1, f: 1 }, login: { last: d, n: 1 } } } });
   await pg.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); await pg.waitForTimeout(1200);
   const geo = await pg.evaluate(() => { const B = NobiApp.board, m = B.metrics, r = document.getElementById('pBoardWrap').getBoundingClientRect(), dp = (m.dpr || window.devicePixelRatio || 1); return { x: r.left, y: r.top, x0: m.x0, y0: m.y0, cs: m.cs, sol: B.puzzle.sol, w: B.puzzle.w, dpr: dp }; });
   // (metrics are CSS px)
@@ -167,7 +168,7 @@ async function nobiru(b, mode) {
 }
 async function tapGame(b, mode) {
   // さんすうクロス: the home screen; every tap on a button sounds (its sfx) — the context is made inside a click
-  const { ctx, pg } = await page(b, 'mathcross/', { mode, stuck: true });
+  const { ctx, pg } = await page(b, 'puzzle/mathcross/', { mode, stuck: true });
   await pg.waitForTimeout(2500);
   // the way the games do it: a click handler makes the context (once), resumes it if needed and plays a short tone
   await pg.evaluate(() => { addEventListener('click', () => { if (!window.__myc) window.__myc = new AudioContext(); const c = __myc; if (c.state !== 'running') c.resume();
@@ -185,7 +186,7 @@ async function late(b, mode) {
   // v4 (2026-12-07 ユーザー「すごい遅延が音に起きる事がある」): the context is interrupted (iOS: back from another app — suspended,
   // and only a real tap can start it again). A drag asks for a sound: it must not come out a second later, when the next tap
   // starts the context (before v4 it did — counted lost here). The tap's own sound must be heard.
-  const { ctx, pg, cdp } = await page(b, 'mathcross/', { mode, stuck: false });
+  const { ctx, pg, cdp } = await page(b, 'puzzle/mathcross/', { mode, stuck: false });
   await pg.waitForTimeout(2500);
   await pg.evaluate(() => { const ring = () => { if (!window.__lc) window.__lc = new AudioContext(); const c = __lc; if (c.state !== 'running') c.resume();
       const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(c.destination); o.start(c.currentTime); o.stop(c.currentTime + 0.05); };
@@ -203,7 +204,7 @@ async function late(b, mode) {
 }
 async function pause(b, mode) {
   // a context the game suspends on purpose (COMET OUTBURST+'s pause) must not be resumed by phonesnd on a click
-  const { ctx, pg } = await page(b, 'mathcross/', { mode, stuck: false });
+  const { ctx, pg } = await page(b, 'puzzle/mathcross/', { mode, stuck: false });
   await pg.waitForTimeout(1500);
   await pg.touchscreen.tap(195, 40);
   await pg.evaluate(() => { window.__pc = new AudioContext(); });   // (made in a tap's wake: transient mode unlocks it; token mode: resume in the next tap)
@@ -243,10 +244,10 @@ async function game(b, mode, dir, obj) {
       if (!only || only === 'nobiru') {
         console.log(`-- nobiru, WebKit model: ${mode}`);
         const r = await nobiru(b, mode);
-        chk(r.tap1.h > 0 && r.tap1.l === 0, `nobiru/${mode}: the first tap sounds (${r.tap1.h} heard, ${r.tap1.l} lost)`);
-        chk(r.drag1.l === 0, `nobiru/${mode}: drags after it sound (${r.drag1.h} heard, ${r.drag1.l} lost)`);
-        chk(r.dragBack.h > 0 && r.dragBack.l === 0, `nobiru/${mode}: after hidden → shown the first drag sounds (${r.dragBack.h} heard, ${r.dragBack.l} lost)`);
-        chk(r.drag2.l === 0 && r.tap2.l === 0, `nobiru/${mode}: and keeps sounding (${r.drag2.h + r.tap2.h} heard, ${r.drag2.l + r.tap2.l} lost)`);
+        chk(r.tap1.h > 0 && r.tap1.l === 0, `puzzle/nobiru/${mode}: the first tap sounds (${r.tap1.h} heard, ${r.tap1.l} lost)`);
+        chk(r.drag1.l === 0, `puzzle/nobiru/${mode}: drags after it sound (${r.drag1.h} heard, ${r.drag1.l} lost)`);
+        chk(r.dragBack.h > 0 && r.dragBack.l === 0, `puzzle/nobiru/${mode}: after hidden → shown the first drag sounds (${r.dragBack.h} heard, ${r.dragBack.l} lost)`);
+        chk(r.drag2.l === 0 && r.tap2.l === 0, `puzzle/nobiru/${mode}: and keeps sounding (${r.drag2.h + r.tap2.h} heard, ${r.drag2.l + r.tap2.l} lost)`);
       }
       if (!only || only === 'tap') {
         console.log(`-- a tap game (STUCK after hidden), WebKit model: ${mode}`);

@@ -1,0 +1,553 @@
+/* BITBOX CONSOLE — the ROM player page (lobby + player).
+   Display: the picture always fills a 4:3 frame (こあ 2026-12-11「ドットバイドットじゃなくて4:3」), drawn sharp-bilinear
+   (integer nearest-neighbour upscale, then a smooth fit) with optional scanlines.
+   Latency (こあ 2026-12-11「ビシっと遅れないように」): inputs are read right before each emulated frame, frames are locked
+   to the display's refresh when it is ~60 Hz (no accumulator jitter), the canvas is low-latency (desynchronized), the
+   audio buffer is kept short with rate control, and run-ahead (emulate one frame ahead, show it, roll back) removes
+   the game's own one-frame input delay.                                                                             */
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && !matchMedia('(pointer: fine)').matches);
+const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+
+/* ---------------- language ---------------- */
+const LANGS = RETRO_LANGS.map((l) => l[0]);
+let lang = (() => { let l = null; try { l = localStorage.getItem('aicoding-lang'); } catch (e) {} if (!l) { const n = (navigator.language || 'ja').toLowerCase(); l = n.startsWith('zh') ? (/tw|hk|hant/.test(n) ? 'zh-TW' : 'zh') : n.slice(0, 2); } return LANGS.includes(l) ? l : 'en'; })();
+const T = (k) => (RETRO_I18N[lang] && RETRO_I18N[lang][k]) || RETRO_I18N.en[k] || k;
+const titleOf = (g) => g.title[lang] || (lang === 'ja' ? g.title.ja : g.title.en);
+const ls = $('langSel');
+RETRO_LANGS.forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; ls.appendChild(o); });
+ls.value = lang;
+ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} applyLang(); });
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
+  if (game) { $('ttl').innerHTML = esc(titleOf(game)) + '<small>' + esc(T(game.sys)) + '</small>'; document.title = titleOf(game) + ' — ' + T(game.sys); buildPad(); }
+  else { document.title = 'BITBOX CONSOLE — ' + T('lobbyT'); renderLobby(); }
+  if (ovKind) ovRefresh();
+  showHint();
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------------- settings ---------------- */
+const SET = Object.assign({ snd: true, scan: true, ra: true }, LS.get('retro-set', {}));
+const saveSet = () => LS.set('retro-set', SET);
+function syncOpts() {
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optScan').setAttribute('aria-pressed', SET.scan);
+  $('optRa').setAttribute('aria-pressed', SET.ra);
+  $('optFull').setAttribute('aria-pressed', !!fsEl()); $('optFull').hidden = !canFull;
+  document.body.classList.toggle('nocrt', !SET.scan);
+}
+$('btnOpt').onclick = (e) => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
+document.addEventListener('pointerdown', (e) => { if (!$('optPop').hidden && !$('optPop').contains(e.target) && e.target !== $('btnOpt') && !e.target.closest('.lsel-pop')) $('optPop').hidden = true; });
+$('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); syncOpts(); applyVol(); };
+$('optScan').onclick = () => { SET.scan = !SET.scan; saveSet(); syncOpts(); dirty = true; };
+$('optRa').onclick = () => { SET.ra = !SET.ra; saveSet(); syncOpts(); };
+$('optFull').onclick = () => toggleFull();
+
+/* ---------------- fullscreen (F) ---------------- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function toggleFull() {
+  if (!canFull) return;
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else { const d = document.documentElement; const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); }
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => { document.body.classList.toggle('fs', !!fsEl()); syncOpts(); layout(); }));
+// in full screen the header slides away; it comes back when the mouse reaches the top
+document.addEventListener('mousemove', (e) => { if (fsEl()) document.body.classList.toggle('showtop', e.clientY < 56); });
+
+/* ---------------- lobby ---------------- */
+const params = new URLSearchParams(location.search);
+const game = RETRO_GAMES.find((g) => g.id === params.get('g')) || null;
+const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
+const avail = {};   // rom url → true / false (HEAD)
+function checkRom(g) {
+  if (g.rom in avail) return Promise.resolve(avail[g.rom]);
+  return fetch(g.rom, { method: 'HEAD', cache: 'no-cache' }).then((r) => (avail[g.rom] = r.ok)).catch(() => (avail[g.rom] = false));
+}
+function renderLobby() {
+  const L = $('list');
+  L.innerHTML = RETRO_GAMES.map((g) => {
+    const ok = avail[g.rom];
+    return `<article class="gc"><div class="art" style="background-image:url('${g.art}')"><span class="sys ${g.sys}">${esc(T(g.sys))}</span></div>
+      <div class="bd"><h2>${esc(titleOf(g))}</h2><div class="sub">${esc(T(g.sys + 'Sys'))}</div><div class="spec">${esc(g.spec)}</div>
+      ${ok === false ? `<div class="soon">${esc(T('notReady'))}</div>` : ''}
+      <div class="acts"><a class="btn go" href="?g=${g.id}" aria-disabled="${ok === false}">▶ ${esc(T('play'))}</a>
+      <a class="btn" href="${g.rom}" download="${g.file}" aria-disabled="${ok !== true}">${DL}${esc(T('dl'))}</a></div></div></article>`;
+  }).join('');
+}
+
+/* ---------------- audio ---------------- */
+let ac = null, outNode = null, gainNode = null, audioOn = false, fill = 0, adj = 1;
+function audioInit() {
+  if (ac) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { ac = new AC({ latencyHint: 'interactive' }); } catch (e) { ac = new AC(); }
+  gainNode = ac.createGain(); gainNode.connect(ac.destination); applyVol();
+  if (ac.audioWorklet) ac.audioWorklet.addModule('audio-worklet.js?v=1').then(() => {
+    outNode = new AudioWorkletNode(ac, 'retro-out', { outputChannelCount: [2], numberOfInputs: 0 });
+    outNode.connect(gainNode);
+    outNode.port.onmessage = (e) => { fill = e.data.fill; };
+  }).catch(() => {});
+  const st = () => { audioOn = ac.state === 'running'; showHint(); };
+  ac.onstatechange = st; st();
+}
+function audioUnlock() { if (ac && ac.state !== 'running' && running && !paused) ac.resume().catch(() => {}); }
+['pointerdown', 'keydown', 'touchend', 'click'].forEach((ev) => window.addEventListener(ev, audioUnlock, true));
+function applyVol() { if (gainNode) gainNode.gain.value = SET.snd ? (game && game.sys === 'md' ? 0.9 : 1.25) : 0; }
+// keep ~2 video frames of sound queued: enough to ride out a late frame, short enough not to lag
+function rateControl() {
+  if (!ac) return 1;
+  const target = ac.sampleRate * 0.034;
+  const e = (fill - target) / target;
+  adj += (Math.max(-0.006, Math.min(0.006, e * 0.004)) - (adj - 1)) * 0.05;
+  return adj;
+}
+function pushAudio(l, r) {
+  if (!outNode || !audioOn || paused || !l.length) return;
+  if (fill > ac.sampleRate * 0.12) { outNode.port.postMessage({ flush: 1 }); fill = 0; }   // fell behind (tab stall): drop the backlog
+  outNode.port.postMessage(r ? { l, r } : { l }, r ? [l.buffer, r.buffer] : [l.buffer]);
+}
+
+/* ---------------- machine ---------------- */
+let M = null, running = false, paused = false, romBytes = null, dirty = false;
+const disp = $('disp');
+let dctx = disp.getContext('2d', { alpha: false, desynchronized: true });
+const src = document.createElement('canvas'), sctx = src.getContext('2d', { alpha: false });
+const big = document.createElement('canvas'), bctx = big.getContext('2d', { alpha: false });
+let srcImg = null;
+
+function nesMachine(rom) {
+  const n = new RetroNES(rom, { sampleRate: ac ? ac.sampleRate : 48000 });
+  const B = RetroNES.BTN;
+  return {
+    sys: 'nes', n, fps: 1789773 / 29780.5,
+    BTN: { a: B.A, b: B.B, sel: B.SELECT, st: B.START, u: B.UP, d: B.DOWN, l: B.LEFT, r: B.RIGHT },
+    setButtons(p, m) { n.setButtons(p, m); },
+    runFrame() { n.runFrame(); },
+    // the TV shows 224 of the 240 lines (top and bottom 8 hidden): the ROM keeps its HUD inside that
+    view: { x: 0, y: 8, w: 256, h: 224 },
+    frame() { return new Uint8ClampedArray(n.image.buffer); }, stride: 256,
+    audio() { const s = n.takeSamples(); return { l: s }; },
+    setRate(a) { n.speedAdj = a; },
+    reset() { n.reset(false); },
+    hasBattery() { return n.hasBattery(); }, getSram() { return n.getSram().slice(); }, setSram(b) { n.setSram(b); },
+    sramDirty() { const d = n.sramDirty; n.sramDirty = false; return d; },
+    snap() { return n.snap(); }, unsnap(s) { n.unsnap(s); },
+    saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); return true; },
+  };
+}
+async function mdMachine(rom) {
+  const m = await RetroMD.create('md/mdcore.wasm?v=1', rom);
+  let pos = 0, last = [0, 0];
+  Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: m.w, h: m.h }; } });
+  return Object.assign(m, {
+    rateAdj: 1, setRate(a) { this.rateAdj = a; },
+    // resample the core's ~53 kHz stereo to the device rate (linear), honouring the rate control
+    audio() { const { n, data, rate } = m.raw(); return resample(n, data, rate); },
+  });
+  function resample(n, data, rate) {
+    const out = ac ? ac.sampleRate : 48000, ratio = rate / out * (m.rateAdj || 1);
+    const cnt = n ? Math.max(0, Math.ceil((n - 1 - pos) / ratio)) : 0;
+    const l = new Float32Array(cnt), r = new Float32Array(cnt);
+    let p = pos;
+    for (let i = 0; i < cnt; i++, p += ratio) {
+      const k = Math.floor(p), f = p - k;
+      const l0 = k >= 0 ? data[2 * k] : last[0], r0 = k >= 0 ? data[2 * k + 1] : last[1];
+      const l1 = data[2 * k + 2], r1 = data[2 * k + 3];
+      l[i] = (l0 + (l1 - l0) * f) / 32768; r[i] = (r0 + (r1 - r0) * f) / 32768;
+    }
+    pos = p - n;
+    if (n) { last = [data[2 * n - 2], data[2 * n - 1]]; }
+    return { l, r };
+  }
+}
+
+/* ---------------- input ---------------- */
+// keyboard: arrows / WASD to move. Famicom: Z, Space, K = A · X, C, J = B · Enter = START · Shift, Backspace = SELECT.
+// Mega Drive: A/Z = A · S/X/Space = B · D/C = C · Q W E = X Y Z · Enter = START · Shift = MODE.   Esc / P: menu.  F: full screen.
+const KEYS = {
+  nes: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
+  md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
+};
+const held = new Set(), tapped = new Set(); let touchHeld = new Set();   // tapped: pressed since the last frame (a quick tap still counts once)
+// standard gamepad → console buttons, laid out like the original pads (Famicom: B left of A; Mega Drive: A B C in a row)
+const PADMAP = {
+  nes: [[0, 'b'], [2, 'b'], [1, 'a'], [3, 'a'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
+  md: [[2, 'a'], [0, 'b'], [1, 'c'], [4, 'x'], [3, 'y'], [5, 'z'], [8, 'mode'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
+};
+// a game can lay the face buttons out like its arcade original (games.js padFace)
+function padMap() {
+  const base = PADMAP[game.sys], f = game.padFace;
+  if (!f) return base;
+  const out = base.filter(([, n]) => !(n in f));
+  for (const n of ['a', 'b', 'c']) if (f[n]) for (const i of f[n]) out.push([i, n]);
+  return out;
+}
+let padPrev = {};
+function readPads() {
+  const out = [new Set(), new Set()];
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  let port = 0;
+  for (const p of gps) {
+    if (!p || port > 1) continue;
+    const s = out[port], map = padMap();
+    for (const [i, n] of map) if (p.buttons[i] && p.buttons[i].pressed) s.add(n);
+    const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+    if (ax < -0.45) s.add('l'); if (ax > 0.45) s.add('r'); if (ay < -0.45) s.add('u'); if (ay > 0.45) s.add('d');
+    // the pad's own buttons for the page: Start/A on the title card, Home (16) opens the menu
+    const now = {}; for (let i = 0; i < p.buttons.length; i++) now[i] = p.buttons[i] && p.buttons[i].pressed;
+    const pr = padPrev[p.index] || {};
+    if (now[16] && !pr[16] && running) togglePause();
+    if (ovKind) { if ((now[0] && !pr[0]) || (now[9] && !pr[9]) || (now[1] && !pr[1])) ovGo(); if ((now[12] && !pr[12]) || (ay < -0.6 && !pr.ay)) ovMove(-1); if ((now[13] && !pr[13]) || (ay > 0.6 && !pr.ay)) ovMove(1); now.ay = Math.abs(ay) > 0.6; }
+    padPrev[p.index] = now;
+    port++;
+  }
+  return out;
+}
+function maskOf(set) { let m = 0; for (const n of set) m |= M.BTN[n] || 0; return m; }
+function inputs() {
+  const pads = readPads();
+  const p1 = new Set([...held, ...tapped, ...touchHeld, ...pads[0]]); tapped.clear();
+  // a real pad cannot press opposite directions at once; games can glitch on it
+  if (p1.has('l') && p1.has('r')) { p1.delete('l'); p1.delete('r'); }
+  if (p1.has('u') && p1.has('d')) { p1.delete('u'); p1.delete('d'); }
+  M.setButtons(0, running && !paused && !ovKind ? maskOf(p1) : 0);
+  M.setButtons(1, running && !paused && !ovKind ? maskOf(pads[1]) : 0);
+}
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleFull(); e.preventDefault(); return; }
+  if (!game) return;
+  if (ovKind) {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { ovMove(-1); e.preventDefault(); }
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') { ovMove(1); e.preventDefault(); }
+    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ') { if (!e.repeat) ovGo(); e.preventDefault(); }
+    else if ((e.code === 'Escape' || e.code === 'KeyP') && ovKind === 'pause') { resume(); e.preventDefault(); }
+    else if ((e.code === 'Escape' || e.code === 'KeyH') && ovKind === 'help') { if (!e.repeat) ovGo(); e.preventDefault(); }
+    return;
+  }
+  if ((e.code === 'Escape' || e.code === 'KeyP') && running) { if (!e.repeat) togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyH' && !e.repeat) { helpCard(); e.preventDefault(); return; }
+  const k = KEYS[game.sys][e.code];
+  if (k) { held.add(k); tapped.add(k); e.preventDefault(); }
+}, true);
+window.addEventListener('keyup', (e) => { if (!game) return; const k = KEYS[game.sys][e.code]; if (k) { held.delete(k); e.preventDefault(); } }, true);
+window.addEventListener('blur', () => { held.clear(); });
+
+/* touch pad */
+function buildPad() {
+  if (!game) return;
+  $('pbtns').innerHTML = game.pad.map(([b, lbl], i) => `<button class="pb c${i + 1}" data-b="${b}"><span>${b.toUpperCase()}</span><small>${esc(T(lbl))}</small></button>`).join('');
+  $('psmall').innerHTML = game.small.map(([b, lbl]) => `<button class="sb" data-b="${b}">${esc(T(lbl === 'start' ? 'start_' : lbl).toUpperCase())}</button>`).join('');
+}
+const touches = new Map();   // pointerId → button names
+function padFrom(e) {
+  const dp = $('dpad').getBoundingClientRect();
+  if (e.target.closest && e.target.closest('#dpad')) {
+    const cx = dp.left + dp.width / 2, cy = dp.top + dp.height / 2, dx = e.clientX - cx, dy = e.clientY - cy;
+    const s = new Set(); if (Math.hypot(dx, dy) < dp.width * 0.12) return s;
+    const a = Math.atan2(dy, dx) * 180 / Math.PI;   // 8 ways, diagonals in 45° wedges around the corners
+    if (a > -157.5 && a < -22.5) s.add('u'); if (a > 22.5 && a < 157.5) s.add('d');
+    if (a > 112.5 || a < -112.5) s.add('l'); if (a > -67.5 && a < 67.5) s.add('r');
+    return s;
+  }
+  const b = e.target.closest && e.target.closest('[data-b]');
+  return new Set(b ? [b.dataset.b] : []);
+}
+function padUpdate() {
+  touchHeld = new Set(); for (const s of touches.values()) for (const b of s) touchHeld.add(b);
+  document.querySelectorAll('#dpad i').forEach((i) => i.classList.toggle('on', touchHeld.has(i.className.split(' ')[0])));
+  document.querySelectorAll('#pad [data-b]').forEach((b) => b.classList.toggle('on', touchHeld.has(b.dataset.b)));
+}
+const pad = $('pad');
+pad.addEventListener('pointerdown', (e) => { if (e.target === pad) return; e.preventDefault(); try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch (x) {} touches.set(e.pointerId, padFrom(e)); padUpdate(); for (const b of touchHeld) tapped.add(b); if (ovKind) ovGo(); });
+pad.addEventListener('pointermove', (e) => { if (!touches.has(e.pointerId)) return; const el = document.elementFromPoint(e.clientX, e.clientY); touches.set(e.pointerId, el && pad.contains(el) ? padFrom({ target: el, clientX: e.clientX, clientY: e.clientY }) : new Set()); padUpdate(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pad.addEventListener(ev, (e) => { if (touches.delete(e.pointerId)) padUpdate(); }));
+pad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---------------- display ---------------- */
+let boxW = 0, boxH = 0, dpr = 1;
+function layout() {
+  if (!game) return;
+  const W = innerWidth, H = innerHeight, hdr = fsEl() ? 0 : 46;
+  const touch = isTouch, portrait = H > W;
+  $('pad').hidden = !touch || !running;
+  let aw = W - 16, ah = H - hdr - 16, top = hdr + 8;
+  if (touch && running) {
+    if (portrait) { ah = Math.min(ah, (H - hdr) * 0.56); }
+    else { aw = W - 2 * Math.min(230, W * 0.26); }
+  }
+  // 4:3 always
+  let w = Math.min(aw, ah * 4 / 3), h = w * 3 / 4;
+  w = Math.floor(w); h = Math.floor(h);
+  const st = $('stage');
+  st.style.width = w + 'px'; st.style.height = h + 'px';
+  st.style.left = Math.round((W - w) / 2) + 'px';
+  st.style.top = Math.round(touch && running && portrait ? top : top + (ah - h) / 2) + 'px';
+  if (touch && running) {
+    const p = $('pad');
+    if (portrait) {
+      const y0 = top + h + 10, room = H - y0 - 14;
+      const dp = Math.max(110, Math.min(170, room * 0.82, W * 0.42));
+      p.style.top = y0 + 'px'; p.style.height = room + 'px'; p.style.bottom = '';
+      p.style.setProperty('--dp', dp + 'px'); p.style.setProperty('--pbs', Math.round(dp * 0.52) + 'px');
+    } else {
+      p.style.top = hdr + 'px'; p.style.height = (H - hdr) + 'px';
+      const dp = Math.max(110, Math.min(160, (W - w) / 2 - 30, H * 0.42));
+      p.style.setProperty('--dp', dp + 'px'); p.style.setProperty('--pbs', Math.round(dp * 0.5) + 'px');
+    }
+  }
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  boxW = Math.round(w * dpr); boxH = Math.round(h * dpr);
+  if (disp.width !== boxW || disp.height !== boxH) { disp.width = boxW; disp.height = boxH; }
+  const hb = $('hint'); hb.style.top = (parseFloat(st.style.top) + h + (touch && running ? -50 : 14)) + 'px';
+  dirty = true;
+}
+window.addEventListener('resize', layout);
+function draw() {
+  if (!M) return;
+  const v = M.view, fr = M.frame();
+  if (src.width !== M.stride || src.height !== (v.y + v.h)) { src.width = M.stride; src.height = v.y + v.h; srcImg = null; }
+  if (!srcImg) srcImg = sctx.createImageData(M.stride, v.y + v.h);
+  srcImg.data.set(fr.subarray(0, srcImg.data.length));
+  sctx.putImageData(srcImg, 0, 0);
+  // sharp-bilinear: nearest-neighbour to the integer multiple at or above the target, then one smooth step down
+  const kx = Math.max(1, Math.ceil(boxW / v.w)), ky = Math.max(1, Math.ceil(boxH / v.h));
+  if (big.width !== v.w * kx || big.height !== v.h * ky) { big.width = v.w * kx; big.height = v.h * ky; }
+  bctx.imageSmoothingEnabled = false;
+  bctx.drawImage(src, v.x, v.y, v.w, v.h, 0, 0, big.width, big.height);
+  dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'medium';
+  dctx.drawImage(big, 0, 0, boxW, boxH);
+  if (SET.scan) {
+    const rh = boxH / v.h;
+    if (rh >= 2) {
+      // a dark band under every source line (40% of the line), as on a CRT
+      dctx.fillStyle = 'rgba(0,0,0,' + (rh >= 3 ? 0.34 : 0.24) + ')';
+      const bh = Math.max(1, Math.round(rh * 0.4));
+      for (let y = 0; y < v.h; y++) dctx.fillRect(0, Math.round((y + 1) * rh) - bh, boxW, bh);
+    }
+  }
+  dirty = false;
+}
+
+/* ---------------- main loop ---------------- */
+let last = 0, acc = 0, rafHz = [], syncMode = false, raRun = false;
+function frameStep(show) {
+  inputs();
+  const ra = SET.ra && raRun;
+  if (ra) {
+    // run-ahead: emulate this frame for real (keep its sound), then one more with the same input and show that,
+    // and roll back. What you press appears one frame sooner than the game itself would show it.
+    M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
+    if (show) { const sn = M.snap(); M.runFrame(); M.audio(); draw(); M.unsnap(sn); }
+  } else {
+    M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
+    if (show) draw();
+  }
+  if (M.setRate) M.setRate(rateControl());
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!running || paused || !M) { if (dirty && M) draw(); last = now; return; }
+  const dt = Math.min(now - last, 100); last = now;
+  // measure the display refresh; at ~60 Hz lock one emulated frame to each refresh (rate control absorbs the 0.1 %)
+  if (dt > 0) { rafHz.push(1000 / dt); if (rafHz.length > 30) rafHz.shift(); }
+  if (rafHz.length >= 20) { const s = rafHz.slice().sort((a, b) => a - b), med = s[s.length >> 1]; syncMode = med > 58.5 && med < 61.5; }
+  const period = 1000 / M.fps;
+  if (syncMode) {
+    let n = dt > period * 1.6 ? 2 : 1;   // a missed refresh: catch up one frame
+    while (n-- > 0) frameStep(n === 0);
+    acc = 0;
+  } else {
+    acc += dt; let n = 0;
+    while (acc >= period && n < 4) { acc -= period; n++; }
+    for (let i = 0; i < n; i++) frameStep(i === n - 1);
+    if (!n && dirty) draw();
+  }
+  if (++sramTick >= 60) { sramTick = 0; keepSram(); }
+}
+let sramTick = 0;
+requestAnimationFrame(loop);
+// run-ahead costs a second frame of emulation: keep it only when the device has room (measured)
+function benchRunAhead() {
+  const t0 = performance.now(); let n = 0;
+  const sn = M.snap();
+  while (performance.now() - t0 < 60) { M.runFrame(); M.audio(); n++; }
+  M.unsnap(sn);
+  const per = (performance.now() - t0) / n;
+  raRun = per < 5.5;   // two frames + a snapshot well inside a 16.7 ms refresh
+}
+
+/* ---------------- saves ---------------- */
+const SRAM_KEY = () => 'retro-sram-' + game.id, SAVE = () => 'retro-save-' + game.id, AUTO = () => 'retro-auto-' + game.id;
+function keepSram() {
+  if (!M || !M.hasBattery() || !M.sramDirty()) return;
+  const b = M.getSram(); if (b) LS.set(SRAM_KEY(), RetroMD.b64(b));
+}
+function loadSram() { if (!M.hasBattery()) return; const s = LS.get(SRAM_KEY(), null); if (s) { try { M.setSram(RetroMD.unb64(s)); } catch (e) {} } }
+let runSid = null;
+function snapshot() { return { sid: runSid, sys: game.sys, rom: romId, state: M.saveState() }; }
+// a state only fits the exact ROM it was taken from: after the ROM is updated an old state would run the new
+// program from the old one's RAM and show garbage (and be saved again on every tab switch), so it is dropped
+let romId = '';
+function romHash(b) { let h = 0x811C9DC5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return b.length.toString(36) + '-' + (h >>> 0).toString(36); }
+function fits(s) { return !!(s && s.sys === game.sys && s.state && s.rom === romId); }
+function getSave(k) { if (!romId) return null; const s = GameSave.get(k); if (s && !fits(s)) { GameSave.clear(k); return null; } return s; }
+function saveNow() { if (!M || !running) return false; keepSramForce(); return GameSave.put(SAVE(), snapshot()); }
+function keepSramForce() { if (M && M.hasBattery()) { const b = M.getSram(); if (b) LS.set(SRAM_KEY(), RetroMD.b64(b)); } }
+window.addEventListener('pagehide', () => { if (M && running) { keepSramForce(); GameSave.put(AUTO(), snapshot()); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && M && running) { keepSramForce(); GameSave.put(AUTO(), snapshot()); } });
+
+/* ---------------- overlay cards ---------------- */
+let ovKind = null, ovItems = [], ovSel = 0;
+function ov(kind, html, items) {
+  ovKind = kind; ovItems = items; ovSel = Math.max(0, items.findIndex((i) => i.def));
+  const o = $('ov'); o.hidden = false; o.innerHTML = `<div class="card">${html}</div>`;
+  o.querySelectorAll('[data-k]').forEach((b) => { b.onclick = (e) => { if (b.tagName === 'A' && b.getAttribute('download') != null) return; e.preventDefault(); ovSel = +b.dataset.i; ovGo(); }; b.onmouseenter = () => { ovSel = +b.dataset.i; ovPaint(); }; });
+  ovPaint(); showHint();
+}
+function ovPaint() { document.querySelectorAll('#ov [data-k]').forEach((b) => b.classList.toggle('sel', +b.dataset.i === ovSel)); }
+function ovMove(d) { if (!ovItems.length) return; ovSel = (ovSel + d + ovItems.length) % ovItems.length; ovPaint(); }
+function ovGo() { const it = ovItems[ovSel]; if (!it) return; if (it.href) { const a = document.querySelector(`#ov [data-i="${ovSel}"]`); if (a) a.click(); return; } it.go(); }
+function ovClose() { ovKind = null; ovItems = []; $('ov').hidden = true; $('ov').innerHTML = ''; showHint(); }
+function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 'pause') pauseCard(); else if (ovKind === 'help') helpCard(true); }
+const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
+function keyRows() {
+  const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
+  const lbl = (b) => { const p = game.pad.find((q) => q[0] === b); return p ? T(p[1]) : ''; };
+  let rows;
+  if (isTouch) {
+    const pb = (b) => `<kbd>${b.toUpperCase()}</kbd>`;
+    rows = [[T('move'), '<kbd>✚</kbd>']].concat(game.pad.map(([b, l]) => [T(l), pb(b)]), game.small.map(([b, l]) => [l.toUpperCase(), pb(T(l === 'start' ? 'start_' : l))]));
+    rows.push([T('menu'), '<kbd>❚❚</kbd>']);
+    return `<div class="keys"><b>${esc(T('keys'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div><p class="note">${esc(T('gamepad'))}</p>`;
+  }
+  if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), k('Z Space')], ['B ' + lbl('b'), k('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')], ['X Y Z', k('Q W E')]];
+  if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
+  rows.push([T('menu'), k('Esc P')]);
+  rows.push([T('howto'), k('H')]);
+  if (canFull) rows.push([T('fsKey'), k('F')]);
+  return `<div class="keys"><b>${esc(T('keys'))} · ${esc(T('gamepad'))}</b>${rows.map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;
+}
+function titleCard(err) {
+  const sv = getSave(SAVE()), au = getSave(AUTO());
+  const items = [];
+  if (au) items.push({ k: 'auto', label: GameSave.tx('autoGo', lang), sub: GameSave.when(au.at, lang), go: () => boot(au), def: true });
+  if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => boot(sv), def: !items.length });
+  items.push({ k: 'new', label: T('start'), go: () => boot(null), def: !items.length });
+  items.push({ k: 'dl', label: T('dl'), href: game.rom, file: game.file });
+  const ready = romBytes != null;
+  const html = `<h2>${esc(titleOf(game))}</h2><p class="sys2">${esc(T(game.sys + 'Sys'))}</p>` +
+    (err ? `<p class="err">${esc(err)}</p>` : '') +
+    (ready ? items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join('') + `<p class="note">${esc(T('dlNote'))}</p>` : `<p class="note">${esc(avail[game.rom] === false ? T('notReady') : T('loading'))}</p>`) +
+    `<p class="note">${esc(T('batt'))}</p>`;
+  ov('title', html, ready ? items : []);
+}
+function pauseCard() {
+  const items = [{ k: 'resume', label: T('resume'), go: resume, def: true }];
+  const sv = getSave(SAVE());
+  if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => { try { M.loadState(sv.state); runSid = sv.sid || runSid; } catch (e) {} resume(); } });
+  if (!GameSave.phone()) items.push({ k: 'save', label: GameSave.tx('btn', lang), go: () => { if (saveNow()) GameSave.toast(null, lang); resume(); } });
+  items.push({ k: 'reset', label: T('reset'), go: () => { M.reset(); resume(); } });
+  items.push({ k: 'quit', label: T('quit'), go: quitAsk });
+  ov('pause', `<h2>${esc(T('pause'))}</h2>` + items.map((it, i) => mi(it, i, it.sub ? `<small>${esc(it.sub)}</small>` : '')).join(''), items);
+}
+// the book button (こあ 2026-12-11「本のアイコンで操作方法」): the controls, over a frozen game
+let helpBack = null;
+function helpCard(refresh) {
+  if (!game) return;
+  if (!refresh) {
+    if (ovKind === 'help') { ovGo(); return; }
+    if (running && !paused) { paused = true; if (ac) ac.suspend().catch(() => {}); helpBack = 'run'; }
+    else helpBack = ovKind;
+  }
+  const close = () => { if (helpBack === 'run') resume(); else if (helpBack === 'pause') pauseCard(); else if (helpBack === 'start') { ovClose(); autoStart(); } else if (helpBack === 'title') titleCard(); else ovClose(); };
+  ov('help', `<h2>${esc(T('howto'))}</h2><p class="sys2">${esc(titleOf(game))} · ${esc(T(game.sys))}</p>` + keyRows() + mi({ k: 'close', label: T('close') }, 0), [{ k: 'close', label: T('close'), go: close, def: true }]);
+}
+$('btnHelp').onclick = (e) => { e.stopPropagation(); helpCard(); };
+function togglePause() { if (!running) return; if (ovKind === 'help') { pauseCard(); return; } if (paused) resume(); else pause(); }
+function pause() { if (!running || paused) return; paused = true; if (ac) ac.suspend().catch(() => {}); pauseCard(); }
+function resume() { paused = false; ovClose(); if (ac) { ac.resume().catch(() => {}); if (outNode) outNode.port.postMessage({ flush: 1 }); } last = performance.now(); }
+function quitAsk() {
+  const old = GameSave.get(SAVE());
+  GameSave.ask({ lang, over: old && old.sid !== runSid }).then((k) => {
+    if (k === 'save') { saveNow(); stopGame(); }
+    else if (k === 'quit') { keepSramForce(); stopGame(); }
+  });
+}
+function stopGame() {
+  keepSramForce(); GameSave.clear(AUTO());
+  running = false; paused = false; held.clear(); touches.clear(); padUpdate();
+  if (ac) ac.suspend().catch(() => {});
+  document.body.classList.remove('playing'); $('btnPause').hidden = true; $('btnSave').hidden = true;
+  M = null; dctx.fillStyle = '#000'; dctx.fillRect(0, 0, disp.width, disp.height);
+  location.href = './';
+}
+$('btnPause').onclick = () => togglePause();
+$('btnSave').innerHTML = GameSave.icon;
+$('btnSave').onclick = () => { if (saveNow()) GameSave.toast(null, lang); };
+$('home').addEventListener('click', (e) => {
+  if (!game) return;
+  e.preventDefault();
+  if (running) { if (!paused) pause(); quitAsk(); return; }
+  location.href = './';
+});
+
+/* ---------------- start a game ---------------- */
+async function boot(save) {
+  audioInit(); if (ac) ac.resume().catch(() => {});
+  ovClose();
+  try {
+    M = game.sys === 'nes' ? nesMachine(romBytes) : await mdMachine(romBytes);
+  } catch (e) { M = null; titleCard(T('err') + ' (' + e.message + ')'); return; }
+  loadSram();
+  runSid = GameSave.sid();
+  if (save && save.state) { try { M.loadState(save.state); runSid = save.sid || runSid; } catch (e) {} }
+  GameSave.clear(AUTO());
+  benchRunAhead();
+  running = true; paused = false; fill = 0; adj = 1;
+  if (outNode) outNode.port.postMessage({ flush: 1 });
+  applyVol();
+  document.body.classList.add('playing'); $('btnPause').hidden = false; $('btnSave').hidden = GameSave.phone();
+  layout(); last = performance.now(); rafHz = [];
+}
+function showHint() {
+  const h = $('hint');
+  if (!game || !running || paused || ovKind || audioOn || !SET.snd) { h.hidden = true; return; }
+  h.hidden = false; h.innerHTML = '♪ ' + esc(T('sndTap'));
+}
+// pause when the window goes to the back (focusgate stops the frames; stop the sound and show the menu)
+window.addEventListener('blur', () => { if (running && !paused && !document.hasFocus()) pause(); });
+
+/* ---------------- boot the page ---------------- */
+// あそぶ goes straight into the game (こあ 2026-12-11「一発でゲームが出る」): carry on from an unfinished
+// session when there is one, otherwise power on. A saved game is loaded from the pause menu.
+function autoStart() {
+  if (ovKind && ovKind !== 'title') { helpBack = 'start'; return; }
+  boot(getSave(AUTO()));
+}
+syncOpts();
+if (game) {
+  document.body.classList.remove('lobby');
+  $('lobby').hidden = true; $('play').hidden = false;
+  $('home').href = './';
+  $('optRa').hidden = false;
+  $('btnHelp').hidden = false;
+  buildPad(); layout();
+  audioInit();
+  titleCard();
+  checkRom(game).then((ok) => {
+    if (!ok) { titleCard(); return; }
+    return fetch(game.rom).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { romBytes = new Uint8Array(b); romId = romHash(romBytes); autoStart(); });
+  }).catch((e) => titleCard(T('err') + ' (' + e.message + ')'));
+} else {
+  $('optRa').hidden = true; $('optScan').hidden = true;
+  renderLobby();
+  Promise.all(RETRO_GAMES.map(checkRom)).then(renderLobby);
+}
+applyLang();
+})();

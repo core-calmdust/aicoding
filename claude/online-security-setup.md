@@ -15,9 +15,9 @@
 | `checkers-multiplay` | チェッカー | ウゴルキ `ugolki/`・ファノロナ `fanorona/`・アルケルケ `alq/` | `checkers/database.rules.json` |
 | `tafl-multiplay`（表示名 **Tafl-Agon-Group**、2026-11-19 改名。プロジェクトIDは変わらない） | タフル | アゴン `agon/`・ラトルンクロルム `latrunculi/`・狐とガチョウ `foxgeese/`（2026-11-19 追加、もとのプロジェクトはないので公開までは「準備中」。これで満員） | `tafl/database.rules.json` |
 | `backgammon-multi` | バックギャモン | ウル `ur/`・セネト `senet/`・カーリングリバーシ `icereversi/`（2026-12-09、パトリの枠を使用） | `backgammon/database.rules.json` |
-| `ninemens-multiplay` | モリス | マンカラ `mancala/`・コネクトフォー `connect4/`・ドット＆ボックス `dots/` | `morris/database.rules.json` |
+| `ninemens-multiplay` | モリス | マンカラ `board/mancala/`・コネクトフォー `connect4/`・ドット＆ボックス `dots/` | `morris/database.rules.json` |
 | `konane-multiplay` | コナネ | アマゾンズ `amazons/`（2026-11-16 追加。もとのプロジェクトはないので、公開までは「準備中」）・ルドー・パチーシ `ludo/`（2026-11-16 追加、同じく公開までは「準備中」）・アルティメット三目並べ `uttt/`（2026-12-09 追加、5本目＝secrules の MAX_OF。公開までは「準備中」） | `konane/database.rules.json` |
-| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `carrom/`・クロキノール `crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
+| `connect4-multiplay`（表示名 **Flick-Action-Group**、2026-11-17 改名。プロジェクトIDは変わらない。おはじき系。旧コネクトフォーのプロジェクトを再利用、2026-11-16） | （なし） | キャロム `board/carrom/`・クロキノール `board/crokinole/`・フチボウ `botao/`（2026-11-17、ルール公開済み）・ドミノ `domino/`（2026-12-01 追加、公開までは「準備中」。これで満員） | `shared/flick.database.rules.json` |
 
 **手順**
 1. 上の7プロジェクトで「Realtime Database → ルール」に表のファイルの中身を全部貼って公開する（ルートのゲームの部分は今までと同じ）。
@@ -27,7 +27,7 @@
 3. 数日たって古いキャッシュがなくなったら、各 `firebase-config.js` の `_PREV` の部分を消し、古いプロジェクト
    （`chess-multiplay` `xiangqi-multiplay` `go-multiplay` `renju-multiplay` `hex-multiplay` `ugolki-multiplay` `fanorona-multi`
    `ur-multiplay` `senet-multiplay` `mankara-multiplay` `dot-and-box-multiplay`）を削除できます。
-   **`agon-multiplay` は削除しない**（2026-11-18 から表示名「Janka-Database」として雀華 `mahjong/` 専用。ルールは `mahjong/database.rules.json`）。
+   **`agon-multiplay` は削除しない**（2026-11-18 から表示名「Janka-Database」として雀華 `card/mahjong/` 専用。ルールは `card/mahjong/database.rules.json`）。
    **`connect4-multiplay` は削除しない**（おはじき系のデータベースとして使い続ける。下の「おはじき系」）。
    削除したプロジェクトの ID は30日間再利用できません。
 - 統合先の Authentication・承認済みドメイン・App Check はそのまま使えます（追加の設定は不要）。

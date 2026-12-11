@@ -29,6 +29,7 @@
    失敗が1つでもあれば終了コード 1。新作・修正の公開前に通す（claude/game-conventions-addendum.md）。 */
 'use strict';
 const path = require('path'), fs = require('fs');
+const { fixUrl, dirOf } = require('./gamedirs.js');   // (games moved into category folders: open them where they are now)
 const PW = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'));
 const ROOT = path.join(__dirname, '..');
 const HOST = 'uia.test', BASE = `http://${HOST}/`;
@@ -82,7 +83,7 @@ for (const g of ['agon', 'alquerque', 'amazons', 'backgammon', 'breakthrough', '
   'baccarat', 'blackjack', 'bridge', 'chaturaji', 'diamond', 'domino', 'guandan', 'hearts', 'liarsdice', 'poker', 'hanafuda']) R[g] = R[g] || BOARD;
 
 function themesOf(g) {
-  const dir = path.join(ROOT, g); let txt = '';
+  const dir = path.join(ROOT, dirOf(g)); let txt = '';
   for (const f of fs.readdirSync(dir)) if (/\.(html|css)$/.test(f)) txt += fs.readFileSync(path.join(dir, f), 'utf8');
   const out = new Map(); for (const m of txt.matchAll(/\b(html|body)\[data-(bd|theme|skin)="?([a-z0-9_-]+)"?\]/g)) out.set(m[2] + '=' + m[3], { el: m[1], k: m[2], v: m[3] });
   return [...out.values()];
@@ -91,7 +92,7 @@ function games() {
   if (only.length) return only;
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const s = new Set(); for (const m of html.matchAll(/href:\s*'\.\/([a-z0-9-]+)\/'/g)) s.add(m[1]);
-  return [...s].filter(g => fs.existsSync(path.join(ROOT, g, 'index.html')));
+  return [...s].filter(g => fs.existsSync(path.join(ROOT, dirOf(g), 'index.html')));
 }
 
 // ---------------------------------------------------------------- in the page
@@ -228,7 +229,7 @@ async function auditResult(browser, game, rec, res) {
       const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {})); page.on('pageerror', e => { if (res.errors.length < 6) res.errors.push(e.message.slice(0, 140)); });
       const tag = `${game}/${endName}/${act}`;
       try {
-        await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500);
+        await page.goto(fixUrl(BASE + game + '/'), { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500);
         await dismiss(page);
         await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page); await sleep(page, 800); await dismiss(page);
         const fPlay = await page.evaluate(() => __ua.fp());
@@ -317,7 +318,7 @@ async function auditTour(browser, game, rec, res) {
   const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {})); page.on('pageerror', e => { if (res.errors.length < 6) res.errors.push(e.message.slice(0, 140)); });
   const tag = `${game}/tour`;
   try {
-    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    await page.goto(fixUrl(BASE + game + '/'), { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
     for (const s of (rec.tourStart || [])) { if (s.tap) { await tapSel(page, s.tap); await sleep(page, 900); } else await run(page, [s], rec); }
     const opener = await page.evaluate(q => { if (q) return __ua.find(q); const l = [...document.querySelectorAll('#btnRules, #btnHelp, #btnRule, [data-act=rules], button, a[role=button]')].filter(__ua.vis); const b = l.find(e => /^(btnRules|btnHelp|btnRule)$/.test(e.id)) || l.find(e => /^(ルール|遊び方|あそびかた|ルールコース)$/.test((e.textContent || e.getAttribute('aria-label') || '').trim())); return b ? __ua.mark(b) : null; }, rec.rules || null);
     if (!opener) { res.info.push('ルールコースの入口が見つからない'); await ctx.close(); return; }
@@ -396,7 +397,7 @@ async function auditAlign(browser, game, rec, res) {
   const page = await ctx.newPage(); page.on('dialog', d => d.dismiss().catch(() => {}));
   const tag = `${game}/align`;
   try {
-    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    await page.goto(fixUrl(BASE + game + '/'), { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
     // the common top bar (series / logo / home): on every screen on PC・タブレット (2026-12-05 ユーザー「上のメニューバーは常に出ているように」)
     const hdr = () => page.evaluate(() => { const l = [...document.querySelectorAll('header.top, .hb, .atlas-top, header.hdr, .brand')].filter(e => { const r = e.getBoundingClientRect(); if (r.width < Math.min(innerWidth * .3, 340) || r.height < 20 || r.top > 70 || r.bottom < 20) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const st = getComputedStyle(n); if (st.display === 'none' || st.visibility === 'hidden') return false; } return !!e.querySelector('a[href], .series, .logo, h1'); }); return l.length ? (l[0].className || l[0].tagName).toString().split(' ')[0] : ''; }).catch(() => '');
     const h0 = await hdr();
@@ -491,7 +492,7 @@ async function auditHdr(browser, game, rec, res) {
   const openBy = async (sels, re) => { const s = await page.evaluate(([q, rx]) => { const l = [...document.querySelectorAll(q + ', button, a[role=button]')].filter(__ua.vis); const r = new RegExp(rx); const b = l.find(e => e.matches(q)) || l.find(e => r.test((e.textContent || e.getAttribute('aria-label') || e.title || '').trim())); return b ? __ua.mark(b) : null; }, [sels, re]).catch(() => null); if (!s) return false; await tapSel(page, s); await sleep(page, 1300); return true; };
   const closeAll = async () => { for (let k = 0; k < 3; k++) { await page.keyboard.press('Escape').catch(() => {}); await sleep(page, 300); } await dismiss(page); };
   try {
-    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    await page.goto(fixUrl(BASE + game + '/'), { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
     await shot('ホーム', await look());
     if (await openBy('#btnRules, #btnHelp, #btnRule, [data-act=rules]', '^(ルール|遊び方|あそびかた|ルールコース)$')) { await shot('ルール', await look()); await closeAll(); }
     if (await openBy('#btnSet, #btnSettings, #setBtn, .hbo-gear, #btnOpts', '^(設定|オプション)$')) { await shot('設定', await look()); await closeAll(); }
@@ -516,7 +517,7 @@ async function auditPause(browser, game, rec, res) {
   const veil = () => page.evaluate(() => { const v = [...document.querySelectorAll('[data-pveil].pv-on')].find(e => e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'); /* (not the opacity: it fades in) */ if (!v) return null; const r = v.getBoundingClientRect(); const s = getComputedStyle(v); const bars = [...document.querySelectorAll('header.top, .pbar, .gbar, .sgbar, .hb')].filter(__ua.vis).map(b => b.getBoundingClientRect()).filter(b => b.top < 4 || b.top < r.top); const cover = bars.some(b => b.bottom > r.top + 2); return { top: Math.round(r.top), blur: s.backdropFilter || s.webkitBackdropFilter, cover }; }).catch(() => null);
   const pause = async () => { const s = await page.evaluate(q => __ua.find(q), PB).catch(() => null); if (!s) return false; await tapSel(page, s); await sleep(page, 900); return true; };
   try {
-    await page.goto(BASE + game + '/', { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
+    await page.goto(fixUrl(BASE + game + '/'), { timeout: 180000, waitUntil: 'load' }); await sleep(page, 2500); await dismiss(page);
     const end = Object.values(rec.ends || {})[0]; await run(page, end.start || [], rec); await sleep(page, 1500); await dismiss(page);
     { const go = await page.evaluate(() => { const b = [...document.querySelectorAll('.scov.on button, .sbrief button')].filter(__ua.vis).find(e => /スタート|はじめる|start/i.test(e.textContent)); return b ? __ua.mark(b) : null; }).catch(() => null); if (go) { await tapSel(page, go); await sleep(page, 4500); } }   // (すぴーど数独: the brief's スタート and its count-down first)
     if (!await pause()) { res.fails.push({ type: 'PAUSE', where: tag, how: '一時停止のボタンが見つからない' }); await ctx.close(); return; }

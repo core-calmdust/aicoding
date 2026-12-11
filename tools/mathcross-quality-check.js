@@ -6,15 +6,15 @@
    · daily: per level, day after day (from --from, default 2026-12-03; earlier days are published and kept): neighbour rule, not basic
    · with --out: report.md (tables), chapters.csv, curve.png, similarity.png, and with --before also
      thumbs-first-before.png / thumbs-first-after.png (chapter 1 as small boards) and compare-first.png
-   · (2026-12-02) stages 26-100 of every chapter (mathcross/stages/<id>.json): neighbour rule, no basic puzzles, similarity within
+   · (2026-12-02) stages 26-100 of every chapter (puzzle/mathcross/stages/<id>.json): neighbour rule, no basic puzzles, similarity within
      any 25 in a row; and the 変わり種 files: the rule's audit (variants.js), neighbour rule, scores. With --vout DIR: variants.md,
      a sheet of boards per variant (variant-<id>.png) and the counts.
    Exit 1 if anything fails. */
 const fs = require('fs'), path = require('path');
-const E = require('../mathcross/engine.js'), PL = require('../mathcross/pools.js'), Q = require('./mathcross-qlib.js'), V = require('../mathcross/variants.js');
+const E = require('../puzzle/mathcross/engine.js'), PL = require('../puzzle/mathcross/pools.js'), Q = require('./mathcross-qlib.js'), V = require('../puzzle/mathcross/variants.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const ROOT = path.join(__dirname, '..');
-const STAGES = arg('--stages', path.join(ROOT, 'mathcross/stages.json')), DAILY = arg('--daily', path.join(ROOT, 'mathcross/daily.json'));
+const STAGES = arg('--stages', path.join(ROOT, 'puzzle/mathcross/stages.json')), DAILY = arg('--daily', path.join(ROOT, 'puzzle/mathcross/daily.json'));
 const VOUT = arg('--vout', null), BEFORE = arg('--before', null), OUT = arg('--out', null), FROMD = arg('--from', '2026-12-03'), FAST = process.argv.includes('--fast');
 const load = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 

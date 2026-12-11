@@ -5,8 +5,8 @@
 ## 構成
 | ファイル | 役割 |
 |---|---|
-| `crokinole/engine.js` | ルール・物理・AI（DOMなし。ポータル・ルールコース・ワーカー・topdown で共用。`CrokinoleEngine`） |
-| `crokinole/worker.js` | AIの思考（`think` をワーカーで） |
+| `board/crokinole/engine.js` | ルール・物理・AI（DOMなし。ポータル・ルールコース・ワーカー・topdown で共用。`CrokinoleEngine`） |
+| `board/crokinole/worker.js` | AIの思考（`think` をワーカーで） |
 | `atlas/models/crokinole.js` | 3D盤6種（寄木細工 `marq`＝既定・クラシック・モダンアート・ミッドセンチュリー・カナダの冬・ネオン）とディスク。`userData`：top・K（cm→3D）・xz・piece(c)・dot(c)・look |
 | `atlas/games/crokinole.js` | 3D卓での対局（`Atlas3D.crokinole`）。操作は `Atlas3D.carrom.Hand`、効果音・操作カードもキャロムのもの（「ストライカー」を言語ごとに「ディスク」へ置き換え `SWAP`） |
 | `atlas/rules/crokinole.js` | ルールコース（案内役：ビーバーのメイプル、`images/atlas/av/beaver-1.webp`） |
@@ -70,7 +70,7 @@
 
 ## オンライン対戦（2026-11-16）
 - キャロムと同じしくみ（`atlas/online3d.js`、`claude/carrom-spec.md` の「オンライン対戦」）。入口はカードの「レート戦」タブの「相手 AI ｜ オンライン」→ ロビー。
-- ゲームの長さは「4ラウンド」（`r4`）と「100点先取」（`p100`）。データベースは `connect4-multiplay` の節 `crokinole/`（`crokinole/firebase-config.js`、ルール `shared/flick.database.rules.json`）。
+- ゲームの長さは「4ラウンド」（`r4`）と「100点先取」（`p100`）。データベースは `connect4-multiplay` の節 `board/crokinole/`（`board/crokinole/firebase-config.js`、ルール `shared/flick.database.rules.json`）。
 - 打った側が正：書き込みにショットと結果の局面（`s`：ディスク・残り枚数・20の数・ラウンドの点・次の番、メッセージ）。相手側は同じショットを再生して、終わったら書かれた局面に合わせる。ラウンドが終わったら両方の画面で次のラウンドを並べてから、次の1投を再生する（先手はラウンドごとに交代＝`nt`）。
 - 1投45秒、待った・ヒントなし、操作カード・盤選びなし、揺らぎは盤に関係なく std、自分の側が手前。8ラウンドで同点の引き分けは `win: 0`（両者 0.5 を申告）。
 - 受け取った局面の確認：ディスクが1枚だけ増え、色・残り枚数・ラウンド・得点の増え方が合っていること（合わなければ「食い違い」で終了、レート対象外）。
