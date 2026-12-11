@@ -40,14 +40,14 @@ function shogiEval(usi, ms) {   // { v: score for the side to move, d: depth } a
   return mv ? { v: X.res_score(), d: r[1] } : null;
 }
 const shogiW = (v, sente) => { const s = sente ? v : -v; if (Math.abs(s) > SH.MATE - 1000) return s > 0 ? 1 : 0; return 1 / (1 + Math.exp(-s / 600)); };
-// xiangqi: engine_simd.wasm + nnue.bin.gz, loaded as xiangqi/engine.js's worker does; the levels' deep search (best()). The NNUE's
+// xiangqi: engine_simd.wasm + nnue.bin.gz, loaded as board/xiangqi/engine.js's worker does; the levels' deep search (best()). The NNUE's
 // output is the logit of the expected score × 220 (engine.c XQ_K), from the side to move.
-const XQ = require(path.join(root, 'xiangqi/engine.js'));
+const XQ = require(path.join(root, 'board/xiangqi/engine.js'));
 let xqX = null;
 function xqWasm() {
   if (xqX) return xqX;
-  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'xiangqi/engine_simd.wasm'))), { env: { now: () => Date.now(), progress() {} } }).exports;
-  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'xiangqi/nnue.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), H = dv.getInt32(4, true), IN = 1260;
+  const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(root, 'board/xiangqi/engine_simd.wasm'))), { env: { now: () => Date.now(), progress() {} } }).exports;
+  const buf = zlib.gunzipSync(fs.readFileSync(path.join(root, 'board/xiangqi/nnue.bin.gz'))), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), H = dv.getInt32(4, true), IN = 1260;
   if (dv.getUint32(0, true) !== 0x5845554E || dv.getInt32(8, true) !== IN || H !== X.xq_h()) throw new Error('xiangqi: the net does not fit the build');
   const a = buf.buffer; let o = buf.byteOffset + 12;
   new Int16Array(X.memory.buffer, X.xq_w1_ptr(), IN * H).set(new Int16Array(a.slice(o, o + IN * H * 2))); o += IN * H * 2;

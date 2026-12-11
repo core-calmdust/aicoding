@@ -1,5 +1,5 @@
 'use strict';
-// Janggi (Korean chess) — page script, forked from xiangqi/app.js (the same structure: board + side panel, AI (20 steps)
+// Janggi (Korean chess) — page script, forked from board/xiangqi/app.js (the same structure: board + side panel, AI (20 steps)
 // in Web Workers, rated games vs the AI, lessons, puzzles (PZBook v2), post-game review with a coach, share / paste,
 // daily puzzle; online play: online.js + online-ui.js, 準備中). Janggi differences: the horse / elephant set-up (상차림)
 // chosen before the game (settings.setup; the AI picks its own), no draws (repetition / long games are decided by the
@@ -122,7 +122,7 @@ function save() {
 
 // ====================================================================== engine workers
 let jobId = 0;
-const ENGINE_URL = 'engine.js?v=7';
+const ENGINE_URL = 'engine.js?v=8';
 function makeWorker() {
   const w = new Worker(ENGINE_URL);
   w.jobs = new Map();
@@ -147,7 +147,7 @@ let aiW = makeWorker(), anaW = makeWorker();
 // lead keeps the level's own limits; the helpers fill the shared table, so it reads deeper in the same time). The levels
 // decided by depth / positions only (Lv.1–18) stay on the one-thread workers.
 const MTP = window.MTEngine ? MTEngine.use({
-  wasm: 'engine_mt.wasm?v=9', lead: ENGINE_URL + '&mt=1', helper: 'mt-helper.js?v=3', slot: 2 << 20, initial: 1152, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
+  wasm: 'engine_mt.wasm?v=9', lead: ENGINE_URL + '&mt=1', helper: 'mt-helper.js?v=4', slot: 2 << 20, initial: 1152, maximum: 16384,   // maximum = engine_mt.wasm's (1 GiB)
   imports: mem => ({ env: { memory: mem, now: () => Date.now(), progress: () => {} } }),
   help: m => { const L = m.type === 'think' ? m.cfg || E.LEVELS[m.level] || {} : { s: 1 }; return { io: E.setupIO(m.start, m.moves || [], []), nn: m.type === 'think' ? (E.netFor(L) ? 1 : 0) : 1 }; },   // (the evaluation the lead uses: engine.js wNN)
 }) : null;

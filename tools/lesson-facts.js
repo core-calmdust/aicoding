@@ -304,7 +304,7 @@ const CHECKS = {
   // gives check, a rook "over the river" is over it, a central cannon is on the middle file, a horse "to the edge" is on an edge file,
   // and a miss said to leave "a piece to be taken for nothing" (ただで取られ) leaves that piece attacked and unprotected.
   'xiangqi/open'() {
-    const E = require(path.join(ROOT, 'xiangqi/engine.js')), O = J('xiangqi/openings.json'), G = 'xiangqi/open', vm = require('vm');
+    const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), O = J('board/xiangqi/openings.json'), G = 'xiangqi/open', vm = require('vm');
     const src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8'), a = src.indexOf('  const XQN ='), b = src.indexOf('  /* (2026-11-21 lesson loop) the xiangqi lessons in');
     const ctx = { shSeed: s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }, shPerm: (seed, n) => [...Array(n).keys()] };
     const X = vm.runInNewContext(src.slice(src.indexOf('  const XQJ_OP = {'), a) + src.slice(a, b) + '\n;({ xqFacts, xqKind, xqWhyJa, xqOpJa, xqOpVoice, xqNotesJa, XQN })', ctx);
@@ -728,7 +728,7 @@ const CHECKS = {
   // (2026-11-24 第2期) xiangqi: the strict ①〜⑨ of the verified basics (XQ_DONE: b_rook・b_horse・b_cannon・b_pawn・b_mate1) — the goal set from the
   // rules (a capture by the lesson's piece that cannot be taken back), the stored engine values, the pool and ショウギツネ's words — tools/lesson-verify.js xiangqi
   xiangqi() {
-    const L = J('xiangqi/lessons.json');
+    const L = J('board/xiangqi/lessons.json');
     require('./lesson-verify.js').xiangqi().forEach(fa => bad('xiangqi', String(L.steps.findIndex(s => s.id === fa.step)), `${fa.step} q${fa.q}: ${fa.msg}`));
   },
   // (2026-11-24 第2期) shogi: the strict ①〜⑨ of the verified steps (SH_DONE: k20) — the goal set from the rules, the stored candidates,

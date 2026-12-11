@@ -1,6 +1,6 @@
 // Janggi (Korean chess) — rules (for the page) and the AI worker (WebAssembly search from engine.c).
 // Works as a Web Worker (postMessage API), as a plain <script> (window.JanggiEngine) and as a Node module.
-// Same API as xiangqi/engine.js (the page code is shared in spirit).
+// Same API as board/xiangqi/engine.js (the page code is shared in spirit).
 //
 // Board: 90 points, sq = row * 9 + col. Row 0 = Han's back rank (top), row 9 = Cho's back rank (bottom); col 0 = the
 // left file seen from Cho. Pieces: 1 K General (楚/漢) 2 A Guard (士) 3 E Elephant (象) 4 H Horse (馬) 5 R Chariot (車)

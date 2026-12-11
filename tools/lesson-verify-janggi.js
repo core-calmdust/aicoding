@@ -78,7 +78,7 @@ function checkOne(P, ck, n) {
 function puzzles(opt) {
   const PZ = (opt && opt.puzzles) || JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
   const LS = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8'));
-  const XQ = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/puzzles.json'), 'utf8'));
+  const XQ = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8'));
   const out = [], add = (th, j, msg) => out.push({ step: 'puzzle ' + th, q: j + 1, msg });
   // ⑤ the pool: the lessons (problems), the lessons' reserve, xiangqi's puzzles, and the janggi puzzles in order
   const pool = [];
@@ -242,7 +242,7 @@ function lessons(opt) {
   const E = engine(), vm = require('vm'), out = [], add = (id, j, m) => out.push({ step: 'lesson ' + id, q: j + 1, msg: m });
   const LS = (opt && opt.lessons) || JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/lessons.json'), 'utf8'));
   const PZ = JSON.parse(fs.readFileSync(path.join(ROOT, 'janggi/puzzles.json'), 'utf8'));
-  const XL = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/lessons.json'), 'utf8')), XP = JSON.parse(fs.readFileSync(path.join(ROOT, 'xiangqi/puzzles.json'), 'utf8'));
+  const XL = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/lessons.json'), 'utf8')), XP = JSON.parse(fs.readFileSync(path.join(ROOT, 'board/xiangqi/puzzles.json'), 'utf8'));
   const app = fs.readFileSync(path.join(ROOT, 'janggi/app.js'), 'utf8'), src = fs.readFileSync(path.join(ROOT, 'atlas/lessons3d.js'), 'utf8');
   const lsSrc = (opt && opt.lsSrc) || fs.readFileSync(path.join(ROOT, 'atlas/games/janggi-ls.js'), 'utf8');
   const w = {}; try { vm.runInNewContext(lsSrc, { window: w }); } catch (e) { add('-', -1, '⑧ atlas/games/janggi-ls.js: ' + e.message); return out; }

@@ -1,4 +1,4 @@
-// (2026-11-26 第2期 担当A) xiangqi「両取り」t_fork: the board facts, read by the rules alone (xiangqi/engine.js), on top of the
+// (2026-11-26 第2期 担当A) xiangqi「両取り」t_fork: the board facts, read by the rules alone (board/xiangqi/engine.js), on top of the
 // exchange count of tools/lesson-verify-xqtrade.js (the lesson's values 車9・炮4.5・馬4・仕と相2・兵1／川を渡ると2):
 //  · threats(q, me): the pieces of the side not `me` (not the general) that `me` would win something on if it were `me`'s turn
 //    (the swap list > 0), the biggest first — [{ s, t, g }].

@@ -1,17 +1,17 @@
 /* =====================================================================
    Xiangqi on the portal.
    · The board card (levels, sides, modes): level names = the game's 15 kyu … 5 dan,
-     ratings = the game's RT_LV (xiangqi/app.js).
+     ratings = the game's RT_LV (board/xiangqi/app.js).
    · Table play (ちゃぶ台で遊ぶ): start(ctx) plays on the 3D table itself, with the
-     full game's rules and AI — ../xiangqi/engine.js on the page (legal moves, mate,
+     full game's rules and AI — ../board/xiangqi/engine.js on the page (legal moves, mate,
      stalemate, repetition rules) and the same engine as a Worker (WebAssembly search,
-     levels 1..20), exactly as xiangqi/app.js asks it ({ type:'think', moves, level }).
+     levels 1..20), exactly as board/xiangqi/app.js asks it ({ type:'think', moves, level }).
      Board and pieces: Table3D.MODELS.xiangqi (atlas/table3d.js: userData.pt / piece).
    Rendering is on demand: animations kick Table3D; nothing loops while idle.
    ===================================================================== */
 (function () {
   'use strict';
-  const BASE = '../xiangqi/', VER = '?v=20261114w-zf1';   // same file / version as xiangqi/index.html → shared cache
+  const BASE = '../board/xiangqi/', VER = '?v=20261114w-zf1';   // same file / version as board/xiangqi/index.html → shared cache
   let engP = null;
   function loadEngine() {
     if (window.XiangqiEngine) return Promise.resolve(window.XiangqiEngine);
@@ -271,7 +271,7 @@
 
     /* ---------- puzzle / lesson mode (ctx.pz, 2026-11-14, as atlas/games/checkers.js): a position from the puzzles / lessons, no AI; the
        caller judges each move (ctx.pz.moved(m, info)) and plays the replies (api.pz.play). The solver and the evaluation come from the
-       game's worker, asked as xiangqi/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: points (glows,
+       game's worker, asked as board/xiangqi/app.js asks them ({ type: 'puzzle' | 'analyze' | 'think', start, moves }). Marks: points (glows,
        gold rings) and arrows — the 3D board has no coordinates, so the guide names moves by their marks. ---------- */
     let pzOn = false, pzW = null, pzJ = 0;
     const pzMk = new TH.Group(); board.add(pzMk);

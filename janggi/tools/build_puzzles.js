@@ -2,7 +2,7 @@
 // Input: positions harvested from engine self-play by `jg mates` (tools/native.c): "G k fen move ply" (unique mate in k)
 // and "C k fen move ply" (unique mate in k by checks only). Every puzzle is re-verified with the WebAssembly solver the
 // page uses, normalised to Cho to move, de-duplicated, played out (attacker: shortest mate, defender: longest resistance)
-// and sorted into themes by length: mate1–3 (any moves) and ck3–5 (checks only). (Forked from xiangqi/tools/build_puzzles.js.)
+// and sorted into themes by length: mate1–3 (any moves) and ck3–5 (checks only). (Forked from board/xiangqi/tools/build_puzzles.js.)
 const fs = require('fs'), path = require('path');
 const { load } = require('./wasm.js');
 const flipFen = f => {   // rotate 180 degrees and swap the colours: Han to move becomes Cho to move

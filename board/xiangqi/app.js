@@ -1068,7 +1068,7 @@ function tourPage(id, spec, o) {
 }
 const tourRead = (id, html) => ({ id, title: () => t('tr.' + id + '.t'), body: () => t('tr.' + id + '.b').split('\n').map(x => `<p>${x}</p>`).join(''), html });
 // page 1: what the game is (history / how to win / culture), read only — common spec
-const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../images/atlas/xiangqi.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
+const introPage = () => ({ id: 'intro', title: () => t('intro.t'), body: '', html: () => RuleTour.intro({ lang: LANG, img: '../../images/atlas/xiangqi.webp', origin: t('intro.origin'), players: t('intro.players'), time: t('intro.time'), history: t('intro.hist'), win: t('intro.win'), culture: t('intro.cult') }) });
 const sq = n => (9 - +n[1]) * 9 + 'abcdefghi'.indexOf(n[0]);   // 'e0' → point (ICCS: files a-i, ranks 0-9 from Red's side)
 const TOUR_PAGES = [
   introPage(),
@@ -2295,7 +2295,7 @@ function xqPgn(fmt) {
   });
   tk.push(res);
   const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, q = v => String(v || '?').replace(/["\\]/g, '');
-  return `[Game "Chinese Chess"]\n[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/xiangqi"]\n[Date "${date}"]\n[Round "-"]\n[Red "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n${startSpec ? `[FEN "${xqFen(E.Pos.from(startSpec), 0)}"]\n` : ''}[Format "${fmt}"]\n\n${RecordExport.lines(tk)}\n`;
+  return `[Game "Chinese Chess"]\n[Event "World Board Game Atlas"]\n[Site "core-calmdust.github.io/aicoding/board/xiangqi"]\n[Date "${date}"]\n[Round "-"]\n[Red "${q(playerName(P1))}"]\n[Black "${q(playerName(P2))}"]\n[Result "${res}"]\n${startSpec ? `[FEN "${xqFen(E.Pos.from(startSpec), 0)}"]\n` : ''}[Format "${fmt}"]\n\n${RecordExport.lines(tk)}\n`;
 }
 function xqFen(pos, ply) { return pos.fen() + ' - - 0 ' + (1 + (ply >> 1)); }
 async function xqDiagram(mode) {

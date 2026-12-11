@@ -1,6 +1,6 @@
 // A helper thread of the main page's multi-thread search (shared/mtengine.js): engine_mt.wasm on the shared memory. While
 // the lead (engine.js?…&mt=1) works on a job, this takes moves at the split points the lead's search opens (engine.c
-// mt_idle, Young Brothers Wait, 2026-11-10; xiangqi/MODEL_CARD.md「マルチスレッド その3：YBW」; an engine_mt.wasm without it:
+// mt_idle, Young Brothers Wait, 2026-11-10; board/xiangqi/MODEL_CARD.md「マルチスレッド その3：YBW」; an engine_mt.wasm without it:
 // Lazy SMP, the same root position again and again — the threads
 // share the transposition table), until the page stops every thread (ctl[0] = 1 and mt_stop).
 // The job: { io: the setup buffer of engine.c setup() (JanggiEngine.setupIO), nn: 1 = the NNUE evaluation like the lead }.

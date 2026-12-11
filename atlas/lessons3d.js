@@ -4076,18 +4076,18 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
       return { pos: { spec: it.s, me: it.s.side === 2 ? 2 : 1, lock: true } };   // (its marks belong to the end of the example line: not here)
     },
   };
-  /* xiangqi (2026-11-14, as checkers): the lessons (xiangqi/lessons.json: 16 steps of 5 one-move problems — 'ok' kinds and 'sc' kinds
-     scored by the engine's values (= xiangqi/app.js problemPoints), warm-up ramps before some steps) and the 14 named openings
+  /* xiangqi (2026-11-14, as checkers): the lessons (board/xiangqi/lessons.json: 16 steps of 5 one-move problems — 'ok' kinds and 'sc' kinds
+     scored by the engine's values (= board/xiangqi/app.js problemPoints), warm-up ramps before some steps) and the 14 named openings
      (openings.json: the line move by move with its notes, then practice positions). Progress = the full game's
-     ('aicoding-xiangqi-lessons' { id: { best, clear } }, 'aicoding-xiangqi-open' { id: { best, pass } }). Texts: xiangqi/i18n.js (a
+     ('aicoding-xiangqi-lessons' { id: { best, clear } }, 'aicoding-xiangqi-open' { id: { best, pass } }). Texts: board/xiangqi/i18n.js (a
      sandbox). The 3D board has no coordinates: the moves the texts name ({m}, {x}) become their arrows. A position here is
-     { spec: FEN, me: 1 Red / 2 Black }. Moves: xiangqi/engine.js move numbers; the ramps name points and moves in ICCS (e3, e3d5). */
-  const XQ_ENG = '../xiangqi/engine.js?v=20261114w-zf1';   // (the table adapter's file: one cache)
+     { spec: FEN, me: 1 Red / 2 Black }. Moves: board/xiangqi/engine.js move numbers; the ramps name points and moves in ICCS (e3, e3d5). */
+  const XQ_ENG = '../board/xiangqi/engine.js?v=20261114w-zf1';   // (the table adapter's file: one cache)
   const xqEng = () => window.XiangqiEngine ? Promise.resolve(window.XiangqiEngine) : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = XQ_ENG; sc.onload = () => window.XiangqiEngine ? res(window.XiangqiEngine) : rej(new Error('engine')); sc.onerror = rej; document.head.appendChild(sc); });
   const xqMe = fen => / b$/.test(String(fen || '')) ? 2 : 1;
   const xqSq = n => { const f = 'abcdefghi'.indexOf(String(n)[0]), r = +String(n).slice(1); return f < 0 || !(r >= 0 && r <= 9) ? -1 : (9 - r) * 9 + f; };
   const xqParse = (fen, nm) => { const E = window.XiangqiEngine; if (!E) return null; try { return E.parse(E.Pos.from(fen), nm); } catch (e) { return null; } };
-  const xqS = v => { const E = window.XiangqiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 450) * 0.82; };   // (= xiangqi/app.js sOfV)
+  const xqS = v => { const E = window.XiangqiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 450) * 0.82; };   // (= board/xiangqi/app.js sOfV)
   /* (2026-11-21 lesson loop) the xiangqi openings in ショウギツネ's words, Japanese, for the 3D table (no coordinates): her own intro,
      the line's notes rebuilt from the board (what each move does — rook out / up / over the river, horse out / to the edge, central
      cannon, the palace corner, pawns opening the horse's way, recaptures — with the stored AI verdict), a varied question, a hint from
@@ -4676,7 +4676,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
     LKEY: 'aicoding-xiangqi-lessons', OKEY: 'aicoding-xiangqi-open', data: null, I: null,
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../xiangqi/openings.json?v=6'), getJ('../xiangqi/lux.json?v=1').catch(() => ({})), fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
+      return (this.p = Promise.all([getJ('../board/xiangqi/lessons.json?v=30261126xe1-er1-tc1-tf1-ep1-ck1-df1'), getJ('../board/xiangqi/openings.json?v=6'), getJ('../board/xiangqi/lux.json?v=1').catch(() => ({})), fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()), xqEng(), fetch('../board/xiangqi/voice-fox-ja.js?v=3').then(r => r.ok ? r.text() : '').catch(() => '')])
         .then(([ls, op, lux, tx, , vf]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] xiangqi texts', e); } this.I = w.I18N || {}; this.data = { ls, op, lux };
           try { const v = {}; new Function('window', vf)(v); this.V = ((v.I18N || {})['ja@fox']) || {}; } catch (e) { this.V = {}; }   // (ショウギツネ's own lines, 3D, ja)
           return this; })
@@ -4715,7 +4715,7 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
           return o; }),
         save: (pts, max) => { const pr = J(this.OKEY, {}), o = pr[g.id] || { best: 0, pass: false }, pass = pts >= max * .75; pr[g.id] = { best: Math.max(o.best || 0, pts), pass: o.pass || pass }; put(this.OKEY, pr); return pass; } };
     },
-    points(P, m) {   // = xiangqi/app.js problemPoints
+    points(P, m) {   // = board/xiangqi/app.js problemPoints
       const E = window.XiangqiEngine, WIN = E ? E.WIN : 30000, WINT = E ? E.WINT : 29000;
       if (P.ok) return P.ok.includes(m) ? 20 : 0;
       const val = new Map(P.sc), best = Math.max(...P.sc.map(e => e[1])), mine = val.has(m) ? val.get(m) : -WIN;
@@ -4744,14 +4744,14 @@ o.good = function (u) { this._hl = []; return [u == null || u === ok ? pk(H.good
      'aicoding-janggi-lessons' { id: { best, clear } }. Texts: janggi/i18n.js; in Japanese ショウギツネ's own words (atlas/games/janggi-ls.js
      AtlasJanggiLs: intro, question, hints, why / what yours misses from the board). Only the checked steps (AtlasJanggiLs.DONE) are
      listed (claude/lesson-quality.md「検証の進み具合」; tools/lesson-verify-janggi.js). No openings on the 3D table (app.js NO_OPEN3D). */
-  const JG_ENG = '../janggi/engine.js?v=7';   // (the table adapter's file: one cache)
+  const JG_ENG = '../janggi/engine.js?v=8';   // (the table adapter's file: one cache)
   const jgScript = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok() ? res() : rej(new Error(src)); sc.onerror = rej; document.head.appendChild(sc); });
   const jgS = v => { const E = window.JanggiEngine, W = E ? E.WIN : 30000, WT = E ? E.WINT : 29000; return v > WT ? 0.9 + 0.1 * Math.min(1, 6 / (W - v + 1)) : v < -WT ? -(0.9 + 0.1 * Math.min(1, 6 / (W + v + 1))) : v > WT - 1000 ? 0.88 : v < -(WT - 1000) ? -0.88 : Math.tanh(v / 800) * 0.82; };   // (= janggi/app.js sOfV)
   const JANGGI = Object.assign({}, XIANGQI, {
     LKEY: 'aicoding-janggi-lessons', OKEY: null, data: null, I: null, V: {},
     load() {
       if (this.p) return this.p;
-      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=7').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=10', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=6', () => window.AtlasMini && window.AtlasMini.janggi)])
+      return (this.p = Promise.all([getJ('../janggi/lessons.json?v=10'), fetch('../janggi/i18n.js?v=8').then(r => r.text()), jgScript(JG_ENG, () => window.JanggiEngine), jgScript('games/janggi-ls.js?v=10', () => window.AtlasJanggiLs), jgScript('games/janggi-pz.js?v=6', () => window.AtlasMini && window.AtlasMini.janggi)])
         .then(([ls, tx]) => { const w = {}; try { new Function('window', tx)(w); } catch (e) { console.warn('[lessons3d] janggi texts', e); } this.I = w.I18N || {}; const D = (window.AtlasJanggiLs || {}).DONE || [];
           this.data = { ls: Object.assign({}, ls, { steps: ls.steps.filter(x => D.includes(x.id)) }) }; return this; })
         .catch(e => { this.p = null; throw e; }));

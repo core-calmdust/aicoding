@@ -33,7 +33,7 @@ const AD = {
       probs: O.sets.flatMap(g => (g.problems || []).map((P, j) => ({ set: g.id, q: j + 1, done: DONE.has(g.id), pos: E.Pos.from(P.s), ok: (P.sc || []).filter(x => pts20(P.sc, x[0])).map(x => x[0]) }))) };
   },
   xiangqi() {
-    const E = require(path.join(ROOT, 'xiangqi/engine.js')), CU = require(path.join(ROOT, 'xiangqi/tools/op_curate.js')), O = J('xiangqi/openings.json');
+    const E = require(path.join(ROOT, 'board/xiangqi/engine.js')), CU = require(path.join(ROOT, 'board/xiangqi/tools/op_curate.js')), O = J('board/xiangqi/openings.json');
     const rows = f => f.split(' ')[0].split('/').map(r => r.replace(/\d/g, d => '.'.repeat(+d)));
     const sc = c => (c === '.' ? c : c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase());
     const key = p => { const f = p.fen(), R = rows(f), s = f.split(' ')[1], m = R.map(r => [...r].reverse().join('')), V = [[R, s], [m, s]];

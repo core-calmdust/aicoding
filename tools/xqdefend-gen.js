@@ -8,7 +8,7 @@
 //   node tools/xqdefend-gen.js <games> <seed> <out.json>
 'use strict';
 const fs = require('fs'), path = require('path');
-const { load } = require(path.join(__dirname, '../xiangqi/tools/wasm.js'));
+const { load } = require(path.join(__dirname, '../board/xiangqi/tools/wasm.js'));
 const judgeWith = (E, F) => p => { const T = E.typeOf, mTo = E.mTo, mFrom = E.mFrom, me = p.side;
   if (p.inCheck() || F.turned(p).inCheck()) return null;
   const all = p.moves(); if (all.length < 3) return null;

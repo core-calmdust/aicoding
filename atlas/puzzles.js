@@ -1164,10 +1164,10 @@
     hi: { hi: 'मैं चेकरैब हूँ! चेकर्स पहेलियों से गणना मज़बूत करें।', out: 'लक्ष्य तक नहीं पहुँचे — चालों की सीमा: {n}…', mid: 'बढ़िया! बची चालें: {n}।' },
     ar: { hi: 'أنا تشيكراب! لنقوِّ الحساب بألغاز الداما.', out: 'لم يتحقق الهدف — حدّ النقلات: {n}…', mid: 'رائع! بقي {n}.' },
   };
-  /* ---------- xiangqi (2026-11-14): xiangqi/puzzles.json (500 mates: 10 themes × 50, "mate in N" / checks-only 連将), the full game's
-     records 'aicoding-xiangqi-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-xiangqi-pz-last'. Texts: xiangqi/i18n.js (a sandbox). */
+  /* ---------- xiangqi (2026-11-14): board/xiangqi/puzzles.json (500 mates: 10 themes × 50, "mate in N" / checks-only 連将), the full game's
+     records 'aicoding-xiangqi-puzzles' { '<theme>-<j>': stars }, the last theme 'aicoding-xiangqi-pz-last'. Texts: board/xiangqi/i18n.js (a sandbox). */
   BOOK.xiangqi = {
-    url: '../xiangqi/puzzles.json?v=1', KEY: 'aicoding-xiangqi-puzzles', LAST: 'aicoding-xiangqi-pz-last', data: null, I: null,
+    url: '../board/xiangqi/puzzles.json?v=1', KEY: 'aicoding-xiangqi-puzzles', LAST: 'aicoding-xiangqi-pz-last', data: null, I: null,
     ICO: { Mate: '<path d="M7 21h10M9 17h6l1-7 3-3-4-1-3-4-3 4-4 1 3 3z"/>', Check: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', Pattern: '<path d="M3 9l4.5 3.5L12 6l4.5 6.5L21 9l-2 9H5z"/>' },
     prep(d) { d.levels = d.themes; return d; },
     tx(k, lang, v) { const I = this.I || {}; let x = (I[lang] && I[lang][k]); if (x === undefined) x = I.en && I.en[k]; if (x === undefined) x = (I.ja && I.ja[k]) || ''; return v ? fill(x, v) : x; },
@@ -1357,7 +1357,7 @@
       return { date, i: c, j: a + h % Math.max(1, b - a) };
     }
     if (id === 'diamond') { const D = B.data; if (!D || !D.themes) return null; const L = day % D.themes.length; return { date, i: L, j: (day * 7919 + 13) % D.themes[L].list.length }; }   // (ダイヤモンドゲーム: the themes in turn, a puzzle by the date)
-    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (xiangqi/app.js · janggi/app.js · board/foxgeese/app.js · board/konane/app.js dailyPick: a theme per weekday)
+    if (id === 'xiangqi' || id === 'janggi' || id === 'foxgeese' || id === 'konane' || id === 'ugolki' || id === 'agon' || id === 'fanorona' || id === 'latrunculi' || id === 'breakthrough' || id === 'uttt') {   // (board/xiangqi/app.js · janggi/app.js · board/foxgeese/app.js · board/konane/app.js dailyPick: a theme per weekday)
       const D = B.data; if (!D || !D.themes) return null;
       const ids = D.daily || D.themes.map(x => x.id), L = Math.max(0, D.themes.findIndex(x => x.id === ids[now.getDay() % ids.length]));
       let h = Math.imul(day, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
@@ -1457,7 +1457,7 @@
   const catsOf = (id, lang) => loadBook(id).then(B => B.cats ? { cats: B.cats(lang), guide: B.guide } : null);
   function loadBook(id) {
     const B = BOOK[id]; if (B.data) return Promise.resolve(B);
-    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=7').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
+    return B.p || (B.p = Promise.all([B.fetch ? B.fetch() : fetch(B.url).then(r => r.json()), id === 'peg' ? fetch('../peg/daily.json?v=2').then(r => r.json()).catch(() => null) : id === 'gomoku' ? fetch('../board/gomoku/i18n.js?v=20261112c1').then(r => r.text()).catch(() => '') : id === 'go' ? fetch('../board/go/i18n.js?v=20261113').then(r => r.text()).catch(() => '') : id === 'checkers' ? fetch('../checkers/i18n.js?v=20261107l14-nd1').then(r => r.text()).catch(() => '') : id === 'hex' ? fetch('../board/hex/i18n.js?v=20261115-p61').then(r => r.text()).catch(() => '') : id === 'connect4' ? Promise.all(['../board/connect4/i18n.js?v=20261107l14-p61', '../board/connect4/learn.js?v=20261107l14'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'dots' ? Promise.all(['../board/dots/i18n.js?v=20261116', '../board/dots/i18n-learn.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => 'with (window) {' + L.join('\n;\n') + '\n}') : id === 'morris' ? Promise.all(['../board/morris/i18n.js?v=20261116-p61', '../board/morris/i18n_more.js?v=20261116'].map(f => fetch(f).then(r => r.text()).catch(() => ''))).then(L => L.join('\n')) : id === 'tafl' ? fetch('../tafl/i18n.js?v=6ek-nd1-bm2').then(r => r.text()).catch(() => '') : id === 'mancala' ? Promise.all(['../board/mancala/i18n.js?v=20261107l15', '../board/mancala/i18n-pz.js?v=20261107l14'].map(u => fetch(u).then(r => r.text()).catch(() => ''))).then(a => a.join('\n;\n')) : id === 'amazons' ? Promise.all(['../checkers/i18n.js?v=20261107l14-nd1', 'i18n-am.js?v=4', 'i18n-am-more.js?v=4', 'i18n-am-pz.js?v=3'].map(f => fetch(f[0] === '.' ? f : '../board/amazons/' + f).then(r => r.text()).catch(() => ''))).then(L => L[0] + '\nvar I18N = window.I18N = window.I18N || {};\n' + L.slice(1).join('\n')) : id === 'xiangqi' ? fetch('../board/xiangqi/i18n.js?v=4lv-l14-pro-nd2-p61').then(r => r.text()).catch(() => '') : id === 'janggi' ? fetch('../janggi/i18n.js?v=8').then(r => r.text()).catch(() => '') : id === 'backgammon' ? Promise.all([AtlasBgTexts(), AtlasBgExplain()]).then(r => r[0]) : null]).then(([d, dl]) => {
       B.data = id === 'shogi' || id === 'peg' || id === 'diamond' || id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'backgammon' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots' ? B.prep(d) : d; if (id === 'peg') B.daily = dl;
       if (id === 'gomoku' || id === 'go' || id === 'checkers' || id === 'xiangqi' || id === 'janggi' || id === 'hex' || id === 'amazons' || id === 'connect4' || id === 'tafl' || id === 'mancala' || id === 'morris' || id === 'dots') { const w = {}; try { new Function('window', dl)(w); } catch (e) {} B.I = w.I18N || {}; }
       if (id === 'backgammon') B.I = dl || {};   // (a sandbox: the page's own words stay untouched)
@@ -2978,12 +2978,12 @@
       }
       p.state = 'answer'; say(B.tx('pz.answerDone', ctx.lang)); buttons();
     }
-    /* xiangqi mates (= xiangqi/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers with
+    /* xiangqi mates (= board/xiangqi/app.js puzzleMove, PZBook v2): a move off the solution is not stopped at once — the defender answers with
        the engine's move and the player goes on until the count is used up; mating within it still counts (★2). An obvious mistake (getting
        mated at once, or not a check in a checks-only puzzle) is taken back with the right move shown. Moves are named by their arrows. */
     const xqReq = (p, n, defend, mvs) => pz().puzzle(n, defend, p.ck, mvs);
     const xqReached = q => q.status() === -1;
-    function xqBlunder(p, before, m) {   // (= xiangqi/app.js pzBlunder)
+    function xqBlunder(p, before, m) {   // (= board/xiangqi/app.js pzBlunder)
       const after = before.clone().play(m); if (after.status() !== 0) return null;
       if (p.ck && !after.inCheck()) return 'nock';
       for (const x of after.moves()) if (after.clone().play(x).status() === -1) return 'lose';
@@ -3054,7 +3054,7 @@
       say(line('mid') || fill(QA.mid, { n: p.n - p.used })); p.state = 'play'; pz().wait(); buttons();
     }
     let jgN = 0;
-    async function jgStray(p, mid, r, W0, bl) {   // (bl: janggi's pz.bl.lose / pz.bl.nock, 追88 — the puzzle ends after the reply)   // (2026-11-24 担当A: xiangqi too, W0 = xiangqi/pzwhy.js with ショウギツネ's own words OWN)
+    async function jgStray(p, mid, r, W0, bl) {   // (bl: janggi's pz.bl.lose / pz.bl.nock, 追88 — the puzzle ends after the reply)   // (2026-11-24 担当A: xiangqi too, W0 = board/xiangqi/pzwhy.js with ショウギツネ's own words OWN)
       const E = pz().engine(), W = W0 || window.JanggiPzWhy, w = W.why(E, mid, r), left = p.n - p.used, own = (W0 ? W0.OWN || {} : (window.AtlasJanggiPz || {}).why || {})[ctx.lang];
       pz().mark(w.k === 'pass' ? null : [[{ m: r }, 'ng'], [E.mTo(r), 'ng']]);   // (the reply: a red arrow and its point)
       if (bl || pz().state().over || left <= 0) { p.failed = true; p.state = 'fail'; streak = 0; chime(false); say((bl === 'nock' ? B.tx('pz.bl.nock', ctx.lang, { n: p.n }) + ' ' : '') + W.say(ctx.lang, w, null, 0, own, jgN++) + (w.k === 'mated' ? '' : ' ' + fill(QA.out, { n: p.n })) + ' ' + (line('retry') || X.retry)); buttons(); return; }
@@ -3062,7 +3062,7 @@
       const reach = (L || []).some(e => e.need > 0 && e.need <= left);
       say(W.say(ctx.lang, w, reach, left, own, jgN++)); p.state = 'play'; pz().wait(); buttons();
     }
-    async function xqAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (xiangqi/app.js pzAnswer)
+    async function xqAuto(p) {   // 答え: the stored first move, then the solver's best line for both sides (board/xiangqi/app.js pzAnswer)
       p.state = 'busy'; buttons(); say(B.tx('pz.showing', ctx.lang));
       for (let step = 0; step < 24; step++) {
         if (p !== cur || stopped) return;
@@ -3214,7 +3214,7 @@
         pz().reset(); pz().mark(fr.map(f => ({ from: f, cls: 'ring' }))); pz().wait();
         say(B.tx('pz.hintText', ctx.lang, { n: fr.length }) + (p.P.sit ? ' ' + B.tx(p.P.sit[0], ctx.lang, p.P.sit[1]) : p.P.theme ? ' ' + B.tx('pz.themeHint.' + p.P.theme, ctx.lang) : '')); return;
       }
-      if (p.kind === 'xq') {   // the pieces to move (gold rings), not the whole move (xiangqi/app.js pzHint)
+      if (p.kind === 'xq') {   // the pieces to move (gold rings), not the whole move (board/xiangqi/app.js pzHint)
         p.state = 'busy'; buttons(); const L = await xqReq(p, p.n - p.used); if (p !== cur) return; p.state = 'play'; pz().wait(); buttons();
         const E = pz().engine(), good = (L || []).filter(x => x.need > 0 && x.need <= p.n - p.used); if (!good.length || !E) return;
         p.hinted = true; pz().mark([...new Set(good.map(x => E.mFrom(x.m)))].map(q => [q, 'ring'])); say(B.tx('pz.hintText', ctx.lang) || X.hintSay); return;

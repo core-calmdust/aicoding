@@ -3,7 +3,7 @@
 // 20-ply study line, plus practice problems (engine values of every move in positions of the line).
 const fs = require('fs'), path = require('path');
 const { load } = require('./wasm.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 // ru / zh-TW / id / tr: looked up by the English text in tools/op_new4.json ({ en: [ru, zh-TW, id, tr] }); texts with a
 // placeholder ({n}, {m}) are looked up by the English template (the template is filled for each language). A new text
 // needs its 4 translations there (the generator stops otherwise).

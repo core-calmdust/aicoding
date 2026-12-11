@@ -2,7 +2,7 @@
 // 「Nice! 1 moves left」「No mate within 1 moves」「Win by 1 discs or more」「Quedan 1 jugadas」「За 1 ходов」「1 चालों में」「1 نقلات」:
 // every text with the number placeholder {n} (the moves left / the limit / the margin / the empties of the 3D puzzles' guide) in
 //   - atlas/puzzles.js: every top-level `const X = { … }` block of words (TX, RV, C4X, MCX, MMX, TFX, AMX, HXX, CKX, XQX, JGX, BGX, GOX, GMX),
-//   - xiangqi/pzwhy.js · board/hex/pzwhy.js: T and OWN (the words after a move off the solution, 3D and 2D),
+//   - board/xiangqi/pzwhy.js · board/hex/pzwhy.js: T and OWN (the words after a move off the solution, 3D and 2D),
 //   - atlas/games/ugolki-pz.js T · ugolki/i18n-ug-pzwhy.js (every count {k} {n} {b} {s} {o}, 2026-11-27 担当D),
 // by language:
 //   en      the word after the number ends in -s (moves, discs, squares, times…) or is "empty" (→ "empty squares");
@@ -22,7 +22,7 @@ const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 't
 const I18N_DONE = ['xiangqi', 'chess', 'hex', 'morris', 'connect4', 'reversi'];   // (追61) the games whose <game>/i18n.js pz.* words are checked (fixed)
 // (追69) the plural verb before the number is found in any case: 「Te toca (quedan {n})」「Sua vez (restam {n})」「Ваш ход (осталось {n})」 were missed
 // because the rule only knew the capitalised Quedan / Restam / Осталось.
-const NUM = '\\{n\\}';   // ({g} is a piece in xiangqi/pzwhy.js: the general)
+const NUM = '\\{n\\}';   // ({g} is a piece in board/xiangqi/pzwhy.js: the general)
 const after = new RegExp(NUM + '[\\s\\u00a0]+([^\\s<>,.;:!?…()—–।\\-\'"]+)', 'g');
 const RULE = {
   en: { w: w => /s$/i.test(w) || /^empty$/i.test(w) },
@@ -69,8 +69,8 @@ function verify(opt) {
   const B = blocks(src), all = [];
   for (const [name, o] of Object.entries(B)) { if (o && o.__err) { add(name, `atlas/puzzles.js ${name} could not be read: ${o.__err}`); continue; } all.push(...texts('atlas/puzzles.js ' + name, o)); }
   for (const need of ['TX', 'RV', 'C4X', 'MCX', 'MMX', 'TFX', 'AMX', 'HXX', 'CKX', 'XQX', 'JGX', 'BGX', 'GOX', 'GMX']) if (!B[need]) add(need, `atlas/puzzles.js has no ${need} (the check would see nothing)`);
-  const XW = opt.xq || require(path.join(ROOT, 'xiangqi/pzwhy.js'));
-  all.push(...texts('xiangqi/pzwhy.js T', XW.T), ...texts('xiangqi/pzwhy.js OWN', XW.OWN));
+  const XW = opt.xq || require(path.join(ROOT, 'board/xiangqi/pzwhy.js'));
+  all.push(...texts('board/xiangqi/pzwhy.js T', XW.T), ...texts('board/xiangqi/pzwhy.js OWN', XW.OWN));
   const HW = opt.hx || require(path.join(ROOT, 'board/hex/pzwhy.js'));   // (追88) 詰めヘックス's words after a move off the solution
   all.push(...texts('board/hex/pzwhy.js T', HW.T), ...texts('board/hex/pzwhy.js OWN', HW.OWN));
   // (追58, 2026-11-27 担当D) ugolki's words after a move off the solution, 3D (atlas/games/ugolki-pz.js T) and 2D

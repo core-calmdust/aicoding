@@ -1,5 +1,5 @@
 // node janggi/tools/gen_lessons.js dump.txt mates.txt[,mates2.txt…] [ms]  → janggi/lessons.json
-// (Forked from xiangqi/tools/gen_lessons.js.) Lesson problems are picked automatically and checked by the engine:
+// (Forked from board/xiangqi/tools/gen_lessons.js.) Lesson problems are picked automatically and checked by the engine:
 //   * middlegame steps: positions of engine self-play games (`jg dump`, tools/native.c) whose best move is clearly better
 //     than every other move and is of the step's kind (a chariot capture, a fork, a defence …);
 //   * mate steps: positions harvested by `jg mates` (unique mate in 1 / 2 / 3), re-verified with the page's solver and

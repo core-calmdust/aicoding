@@ -11,7 +11,7 @@ if (G === 'xiangqi' || G === 'janggi') {
     for (let i = 0; i < len; i++) { const L = p.moves(); if (!L.length) { ok = false; break; } const m = L[rnd(L.length)]; p.play(m); moves.push(m); }
     if (ok && p.moves().length > 1) out.push('P ' + E.setupIO(null, moves, []).join(' '));
   }
-  if (G === 'xiangqi') fs.writeFileSync('net_xiangqi.bin', gunzip(W + '/xiangqi/nnue.bin.gz'));
+  if (G === 'xiangqi') fs.writeFileSync('net_xiangqi.bin', gunzip(W + '/board/xiangqi/nnue.bin.gz'));
 } else if (G === 'chess') {   // the setup string (FEN moves …) as character codes
   while (out.length < NPOS) {
     const pos = E.Pos.fromFEN(E.START), moves = [], len = 8 + rnd(24); let ok = true;

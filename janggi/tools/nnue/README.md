@@ -4,7 +4,7 @@
 先生は**サイトのチャンギAI自身**です（外部のエンジンは使いません）。自己対局の各局面について「探索した評価値」と「その対局の勝敗」を記録し、読まなくても同じ判断ができるように学習させます。
 周回（`ROUNDS`）を重ねると、前の周のネットを先生にして次の周のデータを作ります（自己強化ループ）。
 
-ネットワークの形・ファイル形式・学習器はシャンチーと共通です（`xiangqi/tools/nnue/train.c`）。
+ネットワークの形・ファイル形式・学習器はシャンチーと共通です（`board/xiangqi/tools/nnue/train.c`）。
 
 ## 使い方
 
@@ -74,5 +74,5 @@ ROUNDS=3 DATA="/Volumes/Orico A 8TB/janggi-data" bash janggi/tools/nnue/run.sh  
 | `../native.c` | `jg datagen`（自己対局と記録）、`jg nncheck`（差分更新の一致）、`jg serve`（対局用）、`jg iobest`（wasm との照合）、`jg scale` |
 | `../duel.py` | 2つのエンジンの対局（`jg@net.bin` でネット付き。`JOBS=N` で並列） |
 | `../check_wasm.js` | wasm 各版（engine.wasm・engine_simd.wasm・engine_mt.wasm）とネイティブの一致検査 |
-| `../../../xiangqi/tools/nnue/train.c` | 学習器（(1260→256)×2視点→1、SCReLU） |
-| `../../../xiangqi/tools/nnue/xq.h` | 記録の形式（1局面 56バイト）と入力特徴 |
+| `../../../board/xiangqi/tools/nnue/train.c` | 学習器（(1260→256)×2視点→1、SCReLU） |
+| `../../../board/xiangqi/tools/nnue/xq.h` | 記録の形式（1局面 56バイト）と入力特徴 |

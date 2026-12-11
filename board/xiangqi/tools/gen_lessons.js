@@ -7,7 +7,7 @@
 // Each problem stores the engine value of every legal move (sc), so near-best answers earn partial points.
 const fs = require('fs'), path = require('path');
 const { load } = require('./wasm.js');
-const { keepLangs } = require(path.join(__dirname, '../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
+const { keepLangs } = require(path.join(__dirname, '../../../tools', 'keep-langs.js'));   // keeps ru / zh-TW / id / tr of unchanged texts
 const VAL = [0, 0, 200, 200, 400, 900, 450, 100];
 let rs = 12345; const rnd = n => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs % n; };
 (async () => {

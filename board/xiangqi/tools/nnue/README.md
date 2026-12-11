@@ -8,7 +8,7 @@ Pikafish は Mac の中で先生役として使うだけで、サイトには何
 
 ```bash
 cd ~/Documents/GitHub/aicoding
-bash xiangqi/tools/nnue/run.sh
+bash board/xiangqi/tools/nnue/run.sh
 ```
 
 自動で次の順に進みます（途中で止めても、もう一度実行すれば続きから）。
@@ -28,7 +28,7 @@ bash xiangqi/tools/nnue/run.sh
 ## 設定（任意）
 
 ```bash
-GAMES=50000 NODES=6000 bash xiangqi/tools/nnue/run.sh
+GAMES=50000 NODES=6000 bash board/xiangqi/tools/nnue/run.sh
 ```
 
 | 変数 | 既定 | 内容 |

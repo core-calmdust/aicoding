@@ -80,7 +80,7 @@ wasm の αβ エンジン（`engine_mt.wasm`、`-DMT`）の**仕事を分ける
 
 | ゲーム | エンジン | 方式 | Praline の部品 |
 |---|---|---|---|
-| シャンチー（`xiangqi/`） | C（wasm、NNUE） | **YBW**（分割の深さ3）＋busy marks | mtengine・**praline.h／praline_ybw.h（移行済み）**・proset・ponder |
+| シャンチー（`board/xiangqi/`） | C（wasm、NNUE） | **YBW**（分割の深さ3）＋busy marks | mtengine・**praline.h／praline_ybw.h（移行済み）**・proset・ponder |
 | チャンギ（`janggi/`） | C（wasm） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset・ponder |
 | チェッカー（`checkers/`） | C（wasm、NNUE・終盤DB） | **YBW**（3）＋busy marks | mtengine・**praline（移行済み）**・proset |
 | タフル（`tafl/`） | C（wasm、NNUE） | **YBW**（3、busy marks なし） | mtengine・**praline（移行済み）**・proset・ponder |
@@ -430,7 +430,7 @@ Many cores (nuts) held together by shared memory (caramel).
 ## 待ち方の改善：パーキング（2026-11-18）
 - **手の空いた補助の待ち方**（`praline_ybw.h`）：`mt_idle` で参加できる分割点も二度読みする手もない空振りが `PL_PARK_SPIN`（2048）回続いたら、`memory.atomic.wait32` で眠る（最長 `PL_PARK_NS`＝0.2ms）。分割点を開いた持ち主（`spRun`）が眠っている補助を起こす（`plWake`：`memory.atomic.notify`）。短い隙間は今までどおり回って待つので、参加の遅れは同じ。長い隙間（深い節の最初の手を持ち主がひとりで読む間、探索の終わり際）に全コアが回り続けない＝発熱・スマホの電池・big.LITTLE のほかのスレッドの取り分のため。探索の結果は変わらない（補助がいつ見直すかだけ）。
 - **分割点のロック**：`spLock` を test-and-test-and-set に（取れなかったスレッドは自分のキャッシュの読みで待ち、比較交換を連打しない）。
-- wasm のスレッド版だけ（`__wasm_atomics__`）。シミュレータ（ネイティブ）と `-DPL_NO_PARK` では入らない。実行中は `mt_park(0)` で切れる：ページの **`?park=0`**（`shared/mtengine.js` がページ自身のインスタンスから呼ぶ。フラグは共有メモリ）で前の待ち方と比べられる（例 `xiangqi/bench.html?park=0`）。
+- wasm のスレッド版だけ（`__wasm_atomics__`）。シミュレータ（ネイティブ）と `-DPL_NO_PARK` では入らない。実行中は `mt_park(0)` で切れる：ページの **`?park=0`**（`shared/mtengine.js` がページ自身のインスタンスから呼ぶ。フラグは共有メモリ）で前の待ち方と比べられる（例 `board/xiangqi/bench.html?park=0`）。
 - 作り直した `engine_mt.wasm`／`core_mt.wasm`：シャンチー・チャンギ・チェッカー・タフル・モリス・ファノロナ（アルケルケ）・チェス・マンカラ・アマゾンズ・ウゴルキ・アゴン・コナネ・五目並べ（将棋・リバーシは別の作業中のため次にその wasm を作るときに入る）。宣言するメモリのページ数は前と同じ。
 - **一致の確認**：1スレッドは配信中の版と全一致（`tools/mtsim/wasm1.js`：シャンチー・チャンギ・タフル深さ9／チェス深さ11、モリス `check_wasm.js` 深さ13、チェッカー・ファノロナ bench の12局面・深さ12、マンカラ `mtcheck.js` 425件、ウゴルキ・アゴン・コナネ `check_ab.js`、アマゾンズ `check_ab.js quick`）。実スレッド：マンカラ `mtcheck.js 3`（解けた8局面が1スレッドと同じ）、五目並べ `check-mt.js 1,2`（手10/10一致）、アマゾンズ MCTS `mt_node.js check 1 2`。headless Chrome の `engine-health.html` で全ゲーム「分離○・オン・組が動作」。シミュレータ（`tools/mtsim`、チャンギ）も生成・実行できる。
 - **リバーシ（2026-11-19）**：`reversi/engine_mt.wasm` を作り直した（`?v=16`、`mt_park` あり。宣言するメモリ・取り込みは前と同じ、`engine.wasm` は同じバイナリ）。1スレッドは配信中の版と全一致（`tools/mt-one.js --quick` の21行）、実スレッドは `tools/mt-bench.js 20 6`（1・2lazy・2split で石差が一致）と `levelmatch --plan L29:L29 --threads 2` の通し対局。`reversi/bench.html?park=0` で前の待ち方と比べられる。PRO（`pro/pro.js`）は自前の組なので `?park=0` は効かない（常にオン）。将棋はまだ。
